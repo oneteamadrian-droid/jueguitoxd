@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEURO-AIM // Entrenador de Reflejos</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f172a;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --pink: #f43f5e;
+      --amber: #f59e0b;
+      --green: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* HUD Superior */
+    #hud {
+      height: 58px;
+      background: rgba(15, 23, 42, 0.9);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      z-index: 10;
+    }
+
+    .brand {
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      font-size: 1rem;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand span {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 0.8rem;
+      letter-spacing: 0.5px;
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 75px;
+    }
+
+    .stat-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stat-value.highlight { color: var(--cyan); }
+    .stat-value.warn { color: var(--amber); }
+    .stat-value.danger { color: var(--pink); }
+
+    .hud-controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button.icon-btn {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button.icon-btn:hover {
+      background: #334155;
+      border-color: var(--cyan);
+    }
+
+    /* Área de Juego */
+    #arena-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #0d1526 0%, #070b14 100%);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    canvas.playing {
+      cursor: none;
+    }
+
+    /* Overlays (Menú y Resultados) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 11, 20, 0.86);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 20px;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid #293548;
+      border-radius: 16px;
+      padding: 28px 32px;
+      max-width: 640px;
+      width: 100%;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+    }
+
+    .card h1 {
+      margin: 0 0 8px 0;
+      font-size: 1.7rem;
+      letter-spacing: 0.5px;
+      color: #fff;
+    }
+
+    .card p.subtitle {
+      margin: 0 0 22px 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .section-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--cyan);
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .option-grid.three {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .opt-btn {
+      background: #0b1220;
+      border: 1px solid #243247;
+      border-radius: 10px;
+      padding: 12px 14px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .opt-btn:hover {
+      border-color: #475569;
+      background: #131e33;
+    }
+
+    .opt-btn.active {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.08);
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.35);
+    }
+
+    .opt-btn .opt-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 3px;
+      display: block;
+    }
+
+    .opt-btn .opt-desc {
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.3;
+      display: block;
+    }
+
+    .start-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #06b6d4, #3b82f6);
+      color: #04101d;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .start-btn:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .start-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* Resultados */
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 18px 0 22px 0;
+    }
+
+    .res-box {
+      background: #09101d;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .res-box .label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+    }
+
+    .res-box .val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-top: 4px;
+      color: #fff;
+    }
+
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      background: rgba(34, 211, 238, 0.15);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      margin-bottom: 10px;
+    }
+
+    .hint-footer {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HUD -->
+  <header id="hud">
+    <div class="brand">
+      NEURO-AIM <span>// REFLEX TRAINER</span>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-item">
+        <span class="stat-label">Puntos</span>
+        <span id="hud-score" class="stat-value highlight">0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Precisión</span>
+        <span id="hud-acc" class="stat-value">100%</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Reacción</span>
+        <span id="hud-rt" class="stat-value warn">-- ms</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Racha</span>
+        <span id="hud-combo" class="stat-value">x1.0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Tiempo</span>
+        <span id="hud-time" class="stat-value">45s</span>
+      </div>
+    </div>
+
+    <div class="hud-controls">
+      <button id="btn-mute" class="icon-btn">Sonido: ON</button>
+      <button id="btn-abort" class="icon-btn" style="display:none;">Salir (ESC)</button>
+    </div>
+  </header>
+
+  <!-- Arena -->
+  <main id="arena-wrap">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Menú Principal -->
+    <div id="menu-overlay" class="overlay">
+      <div class="card">
+        <h1>Entrena tus Reflejos Reales</h1>
+        <p class="subtitle">
+          Los objetivos usan <strong>quiebres de inercia, frenadas en seco, acelerones y esquives</strong> para romper tu predicción automática. No anticipes: reacciona.
+        </p>
+
+        <div class="section-title">1. Modo de entrenamiento</div>
+        <div class="option-grid" id="mode-select">
+          <button class="opt-btn active" data-mode="tracking">
+            <span class="opt-title">Persecución Caótica</span>
+            <span class="opt-desc">Mantén el puntero dentro del núcleo sin hacer clic mientras hace amagues bruscos.</span>
+          </button>
+          <button class="opt-btn" data-mode="hunter">
+            <span class="opt-title">Caza Evasiva (Clic)</span>
+            <span class="opt-desc">Haz clic en el objetivo. Si te acercas o dudas, puede cambiar de ritmo o esquivar.</span>
+          </button>
+        </div>
+
+        <div class="section-title">2. Dificultad (Tamaño y Caos)</div>
+        <div class="option-grid three" id="diff-select">
+          <button class="opt-btn" data-diff="normal">
+            <span class="opt-title">Estándar</span>
+            <span class="opt-desc">Ideal para calentar y dominar los quiebres.</span>
+          </button>
+          <button class="opt-btn active" data-diff="hard">
+            <span class="opt-title">Difícil</span>
+            <span class="opt-desc">Objetivos más pequeños y fintas frecuentes.</span>
+          </button>
+          <button class="opt-btn" data-diff="nightmare">
+            <span class="opt-title">Pesadilla</span>
+            <span class="opt-desc">Evasión agresiva, micro-objetivos y velocidad alta.</span>
+          </button>
+        </div>
+
+        <div class="section-title">3. Duración</div>
+        <div class="option-grid three" id="time-select">
+          <button class="opt-btn" data-time="30"><span class="opt-title">30 seg</span></button>
+          <button class="opt-btn active" data-time="45"><span class="opt-title">45 seg</span></button>
+          <button class="opt-btn" data-time="60"><span class="opt-title">60 seg</span></button>
+        </div>
+
+        <button id="btn-start" class="start-btn">INICIAR SESIÓN</button>
+        <div class="hint-footer">Consejo: Usa un DPI cómodo y apoya la muñeca o antebrazo de forma relajada.</div>
+      </div>
+    </div>
+
+    <!-- Pantalla de Resultados -->
+    <div id="results-overlay" class="overlay hidden">
+      <div class="card">
+        <div id="res-rank" class="rank-badge">RANGO S</div>
+        <h1>Sesión Completada</h1>
+        <p id="res-summary" class="subtitle">Análisis de tu rendimiento visomotor.</p>
+
+        <div class="results-grid">
+          <div class="res-box">
+            <div class="label">Puntuación Final</div>
+            <div id="res-score" class="val" style="color: var(--cyan);">0</div>
+          </div>
+          <div class="res-box">
+            <div class="label">Mejor Marca (Modo)</div>
+            <div id="res-best" class="val" style="color: var(--green);">0</div>
+          </div>
+          <div class="res-box">
+            <div class="label">Precisión Global</div>
+            <div id="res-acc" class="val">0%</div>
+          </div>
+          <div class="res-box">
+            <div class="label">Reacción Media</div>
+            <div id="res-rt" class="val" style="color: var(--amber);">-- ms</div>
+          </div>
+        </div>
+
+        <button id="btn-retry" class="start-btn">REPETIR ENTRENAMIENTO</button>
+        <button id="btn-menu" class="icon-btn" style="width:100%; margin-top:10px; padding:10px;">Cambiar Modo / Dificultad</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      // --- ELEMENTOS DOM ---
+      const canvas = document.getElementById("game-canvas");
+      const ctx = canvas.getContext("2d");
+      const wrap = document.getElementById("arena-wrap");
+
+      const hudScore = document.getElementById("hud-score");
+      const hudAcc = document.getElementById("hud-acc");
+      const hudRt = document.getElementById("hud-rt");
+      const hudCombo = document.getElementById("hud-combo");
+      const hudTime = document.getElementById("hud-time");
+
+      const btnMute = document.getElementById("btn-mute");
+      const btnAbort = document.getElementById("btn-abort");
+      const btnStart = document.getElementById("btn-start");
+      const btnRetry = document.getElementById("btn-retry");
+      const btnMenu = document.getElementById("btn-menu");
+
+      const menuOverlay = document.getElementById("menu-overlay");
+      const resultsOverlay = document.getElementById("results-overlay");
+
+      // --- AUDIO SINTETIZADO (Web Audio API) ---
+      const AudioSys = {
+        ctx: null,
+        muted: false,
+        lastTick: 0,
+        init() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume();
+          }
+        },
+        playTone(freq, duration, type = "sine", vol = 0.08, slideTo = null) {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+          }
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        },
+        hit(combo) {
+          const pitch = Math.min(980, 420 + combo * 28);
+          this.playTone(pitch, 0.09, "triangle", 0.12, pitch * 1.35);
+        },
+        miss() {
+          this.playTone(150, 0.12, "sawtooth", 0.08, 85);
+        },
+        feint() {
+          this.playTone(260, 0.06, "sine", 0.035, 520);
+        },
+        trackTick(combo) {
+          const now = performance.now();
+          if (now - this.lastTick < 75) return;
+          this.lastTick = now;
+          const pitch = Math.min(880, 320 + combo * 35);
+          this.playTone(pitch, 0.035, "sine", 0.03);
+        },
+        finish() {
+          this.playTone(523.25, 0.15, "triangle", 0.1);
+          setTimeout(() => this.playTone(659.25, 0.15, "triangle", 0.1), 110);
+          setTimeout(() => this.playTone(783.99, 0.28, "triangle", 0.12), 220);
+        }
+      };
+
+      // --- CONFIGURACIÓN Y ESTADO ---
+      const CONFIG = {
+        mode: "tracking",    // "tracking" | "hunter"
+        diff: "hard",        // "normal" | "hard" | "nightmare"
+        duration: 45
+      };
+
+      const DIFF_PARAMS = {
+        normal: {
+          radius: 30,
+          minSpeed: 210,
+          maxSpeed: 420,
+          maneuverMin: 0.45,
+          maneuverMax: 1.05,
+          evadeChance: 0.25,
+          evadeRadius: 90,
+          targetLife: 2.3
+        },
+        hard: {
+          radius: 23,
+          minSpeed: 290,
+          maxSpeed: 580,
+          maneuverMin: 0.30,
+          maneuverMax: 0.80,
+          evadeChance: 0.55,
+          evadeRadius: 115,
+          targetLife: 1.75
+        },
+        nightmare: {
+          radius: 17,
+          minSpeed: 370,
+          maxSpeed: 760,
+          maneuverMin: 0.22,
+          maneuverMax: 0.62,
+          evadeChance: 0.82,
+          evadeRadius: 140,
+          targetLife: 1.35
+        }
+      };
+
+      let width = 800;
+      let height = 600;
+      let dpr = 1;
+
+      const state = {
+        running: false,
+        timeLeft: 45,
+        score: 0,
+        combo: 1.0,
+        streakTime: 0,
+        // Tracking stats
+        trackTotalTime: 0,
+        trackOnTime: 0,
+        // Hunter stats
+        clicks: 0,
+        hits: 0,
+        // Reaction recovery stats
+        reactionSamples: [],
+        awaitingRecovery: false,
+        lostTargetAfterManeuver: false,
+        stimulusTimestamp: 0,
+        lastHovered: false
+      };
+
+      const mouse = {
+        x: 0,
+        y: 0,
+        prevX: 0,
+        prevY: 0,
+        inside: false,
+        trail: []
+      };
+
+      const target = {
+        x: 400,
+        y: 300,
+        vx: 200,
+        vy: 150,
+        speed: 300,
+        angle: 0,
+        angVel: 0,
+        radius: 23,
+        baseRadius: 23,
+        maneuverTimer: 0.5,
+        pulseTimer: 0,
+        evadeCooldown: 0,
+        flash: 0,
+        spawnTime: 0,
+        lifeTimer: 0,
+        maxLife: 2,
+        trail: [],
+        patternLabel: ""
+      };
+
+      const particles = [];
+      const floatingTexts = [];
+
+      // --- REDIMENSIONAMIENTO ---
+      function resizeCanvas() {
+        const rect = wrap.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = rect.width;
+        height = rect.height;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      // --- CONTROLES DE MENÚ ---
+      function setupOptionGroup(containerId, attr, configKey) {
+        const el = document.getElementById(containerId);
+        el.querySelectorAll(".opt-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            AudioSys.init();
+            el.querySelectorAll(".opt-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            const val = btn.dataset[attr];
+            CONFIG[configKey] = configKey === "duration" ? Number(val) : val;
+          });
+        });
+      }
+
+      setupOptionGroup("mode-select", "mode", "mode");
+      setupOptionGroup("diff-select", "diff", "diff");
+      setupOptionGroup("time-select", "time", "duration");
+
+      btnMute.addEventListener("click", () => {
+        AudioSys.init();
+        AudioSys.muted = !AudioSys.muted;
+        btnMute.textContent = AudioSys.muted ? "Sonido: OFF" : "Sonido: ON";
+      });
+
+      btnAbort.addEventListener("click", abortToMenu);
+      btnStart.addEventListener("click", startGame);
+      btnRetry.addEventListener("click", startGame);
+      btnMenu.addEventListener("click", () => {
+        resultsOverlay.classList.add("hidden");
+        menuOverlay.classList.remove("hidden");
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && state.running) {
+          abortToMenu();
+        }
+      });
+
+      // --- MOUSE TRACKING ---
+      canvas.addEventListener("mousemove", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        mouse.prevX = mouse.x;
+        mouse.prevY = mouse.y;
+        mouse.x = e.clientX - rect.left;
+        mouse.y = e.clientY - rect.top;
+        mouse.inside = true;
+      });
+
+      canvas.addEventListener("mouseleave", () => {
+        mouse.inside = false;
+      });
+
+      canvas.addEventListener("mousedown", (e) => {
+        if (!state.running || CONFIG.mode !== "hunter" || e.button !== 0) return;
+        const rect = canvas.getBoundingClientRect();
+        const cx = e.clientX - rect.left;
+        const cy = e.clientY - rect.top;
+        handleHunterClick(cx, cy);
+      });
+
+      // --- UTILIDADES ---
+      function rand(min, max) {
+        return min + Math.random() * (max - min);
+      }
+
+      function clamp(v, min, max) {
+        return Math.max(min, Math.min(max, v));
+      }
+
+      function dist(x1, y1, x2, y2) {
+        return Math.hypot(x2 - x1, y2 - y1);
+      }
+
+      function spawnParticles(x, y, color, count = 14, speed = 220) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const s = rand(speed * 0.25, speed);
+          particles.push({
+            x, y,
+            vx: Math.cos(a) * s,
+            vy: Math.sin(a) * s,
+            life: 1,
+            decay: rand(1.8, 3.4),
+            size: rand(2, 4.5),
+            color
+          });
+        }
+      }
+
+      function addFloatingText(x, y, text, color = "#fff") {
+        floatingTexts.push({
+          x, y,
+          text,
+          color,
+          life: 1,
+          vy: -48
+        });
+      }
+
+      // --- LÓGICA DEL OBJETIVO (MOVIMIENTO IMPREDECIBLE) ---
+      function resetTargetPosition(awayFromMouse = false) {
+        const p = DIFF_PARAMS[CONFIG.diff];
+        const pad = 70;
+        let nx = rand(pad, Math.max(pad + 10, width - pad));
+        let ny = rand(pad, Math.max(pad + 10, height - pad));
+
+        if (awayFromMouse) {
+          for (let i = 0; i < 6; i++) {
+            const tx = rand(pad, Math.max(pad + 10, width - pad));
+            const ty = rand(pad, Math.max(pad + 10, height - pad));
+            if (dist(tx, ty, mouse.x, mouse.y) > Math.min(width, height) * 0.28) {
+              nx = tx;
+              ny = ty;
+              break;
+            }
+          }
+        }
+
+        target.x = nx;
+        target.y = ny;
+        target.baseRadius = p.radius;
+        target.radius = p.radius;
+        target.angle = rand(0, Math.PI * 2);
+        target.speed = rand(p.minSpeed, p.maxSpeed);
+        target.angVel = rand(-3.5, 3.5);
+        target.maneuverTimer = rand(p.maneuverMin, p.maneuverMax);
+        target.pulseTimer = rand(0.4, 1.2);
+        target.evadeCooldown = 0.25;
+        target.flash = 0.7;
+        target.trail = [];
+        target.spawnTime = performance.now();
+        target.maxLife = p.targetLife;
+        target.lifeTimer = p.targetLife;
+      }
+
+      function triggerUnpredictableManeuver(reason = "random") {
+        const p = DIFF_PARAMS[CONFIG.diff];
+        const roll = Math.random();
+
+        // Si el jugador estaba encima o muy cerca en modo tracking, iniciamos medición de reflejo de recuperación
+        const d = dist(mouse.x, mouse.y, target.x, target.y);
+        if (CONFIG.mode === "tracking" && d <= target.radius * 1.9 && !state.awaitingRecovery) {
+          state.awaitingRecovery = true;
+          state.lostTargetAfterManeuver = false;
+          state.stimulusTimestamp = performance.now();
+        }
+
+        if (reason === "evade") {
+          // Esquive perpendicular o en ángulo agudo respecto al vector del mouse
+          const awayAngle = Math.atan2(target.y - mouse.y, target.x - mouse.x);
+          const side = Math.random() < 0.5 ? 1 : -1;
+          target.angle = awayAngle + side * rand(0.35, 1.15);
+          target.speed = p.maxSpeed * rand(1.05, 1.25);
+          target.angVel = side * rand(2.5, 6.0);
+          target.evadeCooldown = CONFIG.diff === "nightmare" ? 0.42 : 0.65;
+          target.flash = 1.0;
+          AudioSys.feint();
+          spawnParticles(target.x, target.y, "#f43f5e", 6, 130);
+          return;
+        }
+
+        if (roll < 0.38) {
+          // 1. Quiebre brusco de dirección (Amague 95° - 170°)
+          const turn = (Math.random() < 0.5 ? 1 : -1) * rand(1.65, 2.95);
+          target.angle += turn;
+          target.speed = rand(p.minSpeed * 0.9, p.maxSpeed * 1.1);
+          target.angVel = rand(-5.2, 5.2);
+          target.flash = 0.85;
+          AudioSys.feint();
+        } else if (roll < 0.70) {
+          // 2. Frenada en seco -> engaña el timing humano
+          target.speed = p.minSpeed * rand(0.18, 0.38);
+          target.angVel = (Math.random() < 0.5 ? 1 : -1) * rand(4.5, 8.0);
+          target.maneuverTimer = rand(0.18, 0.34); // Saldrá disparado pronto
+          target.flash = 0.5;
+          return;
+        } else {
+          // 3. Acelerón explosivo con ligera desviación
+          target.angle += rand(-0.9, 0.9);
+          target.speed = p.maxSpeed * rand(1.05, 1.3);
+          target.angVel = rand(-2.2, 2.2);
+          target.flash = 0.9;
+          AudioSys.feint();
+        }
+
+        target.maneuverTimer = rand(p.maneuverMin, p.maneuverMax);
+      }
+
+      function updateTarget(dt) {
+        const p = DIFF_PARAMS[CONFIG.diff];
+
+        target.maneuverTimer -= dt;
+        target.evadeCooldown -= dt;
+        target.flash = Math.max(0, target.flash - dt * 3.5);
+
+        // Escalado dinámico sutil según la racha (mantiene el reto vivo)
+        const comboScale = clamp(1 - (state.combo - 1) * 0.045, 0.72, 1);
+        target.radius = Math.max(11, target.baseRadius * comboScale);
+
+        // Modo Hunter: vida límite del objetivo
+        if (CONFIG.mode === "hunter") {
+          target.lifeTimer -= dt;
+          if (target.lifeTimer <= 0) {
+            state.combo = 1.0;
+            AudioSys.miss();
+            addFloatingText(target.x, target.y, "ESCAPÓ", "#f43f5e");
+            resetTargetPosition(true);
+            return;
+          }
+        }
+
+        // Evasión reactiva si el cursor se acerca demasiado
+        const dMouse = dist(mouse.x, mouse.y, target.x, target.y);
+        if (mouse.inside && target.evadeCooldown <= 0 && dMouse < p.evadeRadius && dMouse > target.radius * 0.75) {
+          if (Math.random() < p.evadeChance) {
+            triggerUnpredictableManeuver("evade");
+          } else {
+            target.evadeCooldown = 0.35;
+          }
+        }
+
+        // Maniobra aleatoria temporizada
+        if (target.maneuverTimer <= 0) {
+          triggerUnpredictableManeuver("random");
+        }
+
+        // Curvatura caótica continua
+        target.angVel += rand(-14, 14) * dt;
+        target.angVel = clamp(target.angVel, -7.5, 7.5);
+        target.angle += target.angVel * dt;
+
+        // Mover
+        target.vx = Math.cos(target.angle) * target.speed;
+        target.vy = Math.sin(target.angle) * target.speed;
+        target.x += target.vx * dt;
+        target.y += target.vy * dt;
+
+        // Evitar bordes de forma NO lineal (no rebota como pelota predecible, gira hacia adentro con ángulo impredecible)
+        const margin = target.radius + 26;
+        let hitEdge = false;
+        if (target.x < margin) {
+          target.x = margin;
+          target.angle = rand(-0.9, 0.9);
+          hitEdge = true;
+        } else if (target.x > width - margin) {
+          target.x = width - margin;
+          target.angle = Math.PI + rand(-0.9, 0.9);
+          hitEdge = true;
+        }
+        if (target.y < margin) {
+          target.y = margin;
+          target.angle = Math.PI * 0.5 + rand(-0.9, 0.9);
+          hitEdge = true;
+        } else if (target.y > height - margin) {
+          target.y = height - margin;
+          target.angle = -Math.PI * 0.5 + rand(-0.9, 0.9);
+          hitEdge = true;
+        }
+
+        if (hitEdge) {
+          target.angVel = rand(-4, 4);
+          target.speed = clamp(target.speed * rand(0.85, 1.15), p.minSpeed * 0.7, p.maxSpeed * 1.2);
+        }
+
+        // Estela del objetivo
+        target.trail.push({ x: target.x, y: target.y, r: target.radius });
+        if (target.trail.length > 12) target.trail.shift();
+      }
+
+      // --- MECÁNICAS DE JUEGO ---
+      function handleHunterClick(cx, cy) {
+        state.clicks++;
+        const d = dist(cx, cy, target.x, target.y);
+
+        if (d <= target.radius + 3) {
+          // Acierto!
+          state.hits++;
+          const rt = Math.round(performance.now() - target.spawnTime);
+          if (rt > 90 && rt < 3000) {
+            state.reactionSamples.push(rt);
+          }
+
+          state.combo = Math.min(8.0, +(state.combo + 0.25).toFixed(2));
+          const pts = Math.round(120 * state.combo);
+          state.score += pts;
+
+          AudioSys.hit(state.combo);
+          spawnParticles(target.x, target.y, "#22d3ee", 18, 280);
+          addFloatingText(target.x, target.y - 12, `+${pts} (${rt}ms)`, "#22d3ee");
+
+          resetTargetPosition(true);
+        } else {
+          // Fallo!
+          state.combo = 1.0;
+          state.score = Math.max(0, state.score - 25);
+          AudioSys.miss();
+          spawnParticles(cx, cy, "#f43f5e", 8, 120);
+          addFloatingText(cx, cy - 10, "FALLO", "#f43f5e");
+        }
+      }
+
+      function updateTrackingMode(dt) {
+        state.trackTotalTime += dt;
+        const d = dist(mouse.x, mouse.y, target.x, target.y);
+        const hovering = mouse.inside && d <= target.radius + 2;
+
+        // Medición de tiempo de recuperación tras amague
+        if (state.awaitingRecovery) {
+          if (!hovering) {
+            state.lostTargetAfterManeuver = true;
+          } else if (state.lostTargetAfterManeuver && hovering) {
+            const rt = Math.round(performance.now() - state.stimulusTimestamp);
+            if (rt >= 70 && rt <= 1600) {
+              state.reactionSamples.push(rt);
+            }
+            state.awaitingRecovery = false;
+            state.lostTargetAfterManeuver = false;
+          }
+          // Expirar si pasó demasiado tiempo
+          if (performance.now() - state.stimulusTimestamp > 1700) {
+            state.awaitingRecovery = false;
+            state.lostTargetAfterManeuver = false;
+          }
+        }
+
+        if (hovering) {
+          state.trackOnTime += dt;
+          state.streakTime += dt;
+          state.combo = Math.min(8.0, +(1 + state.streakTime * 0.45).toFixed(2));
+          state.score += Math.round(240 * dt * state.combo);
+          AudioSys.trackTick(state.combo);
+        } else {
+          state.streakTime = Math.max(0, state.streakTime - dt * 3.2);
+          state.combo = Math.max(1.0, +(1 + state.streakTime * 0.45).toFixed(2));
+        }
+
+        state.lastHovered = hovering;
+      }
+
+      // --- CICLO PRINCIPAL ---
+      let lastTime = performance.now();
+
+      function startGame() {
+        AudioSys.init();
+        resizeCanvas();
+
+        state.running = true;
+        state.timeLeft = CONFIG.duration;
+        state.score = 0;
+        state.combo = 1.0;
+        state.streakTime = 0;
+        state.trackTotalTime = 0;
+        state.trackOnTime = 0;
+        state.clicks = 0;
+        state.hits = 0;
+        state.reactionSamples = [];
+        state.awaitingRecovery = false;
+        state.lostTargetAfterManeuver = false;
+        state.lastHovered = false;
+
+        particles.length = 0;
+        floatingTexts.length = 0;
+
+        menuOverlay.classList.add("hidden");
+        resultsOverlay.classList.add("hidden");
+        canvas.classList.add("playing");
+        btnAbort.style.display = "inline-block";
+
+        resetTargetPosition(true);
+        lastTime = performance.now();
+        requestAnimationFrame(loop);
+      }
+
+      function abortToMenu() {
+        state.running = false;
+        canvas.classList.remove("playing");
+        btnAbort.style.display = "none";
+        resultsOverlay.classList.add("hidden");
+        menuOverlay.classList.remove("hidden");
+      }
+
+      function endGame() {
+        state.running = false;
+        canvas.classList.remove("playing");
+        btnAbort.style.display = "none";
+        AudioSys.finish();
+
+        // Calcular estadísticas finales
+        let acc = 100;
+        if (CONFIG.mode === "tracking") {
+          acc = state.trackTotalTime > 0 ? Math.round((state.trackOnTime / state.trackTotalTime) * 100) : 0;
+        } else {
+          acc = state.clicks > 0 ? Math.round((state.hits / state.clicks) * 100) : 0;
+        }
+
+        const avgRt = state.reactionSamples.length > 0
+          ? Math.round(state.reactionSamples.reduce((a, b) => a + b, 0) / state.reactionSamples.length)
+          : null;
+
+        // Guardar mejor puntuación por modo y dificultad
+        const storageKey = `neuroaim_best_${CONFIG.mode}_${CONFIG.diff}_${CONFIG.duration}`;
+        const prevBest = Number(localStorage.getItem(storageKey) || 0);
+        const best = Math.max(prevBest, state.score);
+        localStorage.setItem(storageKey, String(best));
+
+        // Rango
+        let rank = "C";
+        let rankDesc = "Buen inicio. Sigue entrenando tu lectura visual.";
+        if (acc >= 75 && state.score > 4000) { rank = "S+"; rankDesc = "¡Reflejos de élite! Control sobresaliente ante el caos."; }
+        else if (acc >= 62 && state.score > 2600) { rank = "S"; rankDesc = "Excelente reacción y corrección de puntería."; }
+        else if (acc >= 48 && state.score > 1600) { rank = "A"; rankDesc = "Muy sólido. Ya respondes rápido a los amagues."; }
+        else if (acc >= 32) { rank = "B"; rankDesc = "Vas por buen camino. Concéntrate en no anticipar de más."; }
+
+        document.getElementById("res-rank").textContent = `RANGO ${rank}`;
+        document.getElementById("res-summary").textContent = rankDesc;
+        document.getElementById("res-score").textContent = state.score.toLocaleString("es-ES");
+        document.getElementById("res-best").textContent = best.toLocaleString("es-ES") + (state.score >= prevBest && state.score > 0 ? " ★" : "");
+        document.getElementById("res-acc").textContent = `${acc}%`;
+        document.getElementById("res-rt").textContent = avgRt ? `${avgRt} ms` : "-- ms";
+
+        resultsOverlay.classList.remove("hidden");
+      }
+
+      function updateHUD() {
+        hudScore.textContent = state.score.toLocaleString("es-ES");
+        hudCombo.textContent = `x${state.combo.toFixed(1)}`;
+        hudTime.textContent = `${Math.ceil(state.timeLeft)}s`;
+        hudTime.className = "stat-value" + (state.timeLeft <= 8 ? " danger" : "");
+
+        let acc = 100;
+        if (CONFIG.mode === "tracking") {
+          acc = state.trackTotalTime > 0 ? Math.round((state.trackOnTime / state.trackTotalTime) * 100) : 100;
+        } else {
+          acc = state.clicks > 0 ? Math.round((state.hits / state.clicks) * 100) : 100;
+        }
+        hudAcc.textContent = `${acc}%`;
+
+        if (state.reactionSamples.length > 0) {
+          const avg = Math.round(state.reactionSamples.reduce((a, b) => a + b, 0) / state.reactionSamples.length);
+          hudRt.textContent = `${avg} ms`;
+        } else {
+          hudRt.textContent = "-- ms";
+        }
+      }
+
+      function drawGrid() {
+        ctx.strokeStyle = "rgba(30, 41, 59, 0.45)";
+        ctx.lineWidth = 1;
+        const step = 60;
+        ctx.beginPath();
+        for (let x = step; x < width; x += step) {
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+        }
+        for (let y = step; y < height; y += step) {
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+        }
+        ctx.stroke();
+      }
+
+      function drawTarget() {
+        const isHover = mouse.inside && dist(mouse.x, mouse.y, target.x, target.y) <= target.radius + 2;
+
+        // Estela del objetivo
+        for (let i = 0; i < target.trail.length; i++) {
+          const t = target.trail[i];
+          const alpha = (i / target.trail.length) * 0.22;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, t.r * (0.45 + 0.5 * (i / target.trail.length)), 0, Math.PI * 2);
+          ctx.fillStyle = isHover ? `rgba(16, 185, 129, ${alpha})` : `rgba(34, 211, 238, ${alpha})`;
+          ctx.fill();
+        }
+
+        // Anillo de vida en modo Hunter
+        if (CONFIG.mode === "hunter") {
+          const pct = clamp(target.lifeTimer / target.maxLife, 0, 1);
+          ctx.beginPath();
+          ctx.arc(target.x, target.y, target.radius + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+          ctx.strokeStyle = pct < 0.35 ? "#f43f5e" : "#f59e0b";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+
+        // Glow exterior cuando hace quiebre o está en tracking
+        if (target.flash > 0 || isHover) {
+          ctx.beginPath();
+          ctx.arc(target.x, target.y, target.radius + 6 + target.flash * 8, 0, Math.PI * 2);
+          ctx.strokeStyle = isHover
+            ? "rgba(16, 185, 129, 0.7)"
+            : `rgba(244, 63, 94, ${target.flash * 0.75})`;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // Cuerpo principal del objetivo
+        const grad = ctx.createRadialGradient(
+          target.x - target.radius * 0.25,
+          target.y - target.radius * 0.25,
+          2,
+          target.x,
+          target.y,
+          target.radius
+        );
+
+        if (isHover) {
+          grad.addColorStop(0, "#a7f3d0");
+          grad.addColorStop(0.55, "#10b981");
+          grad.addColorStop(1, "#047857");
+        } else {
+          grad.addColorStop(0, "#cffafe");
+          grad.addColorStop(0.55, "#06b6d4");
+          grad.addColorStop(1, "#1d4ed8");
+        }
+
+        ctx.beginPath();
+        ctx.arc(target.x, target.y, target.radius, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Centro de precisión (bullseye)
+        ctx.beginPath();
+        ctx.arc(target.x, target.y, Math.max(3, target.radius * 0.24), 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+      }
+
+      function drawCrosshair() {
+        if (!mouse.inside) return;
+
+        // Estela sutil del puntero
+        mouse.trail.push({ x: mouse.x, y: mouse.y });
+        if (mouse.trail.length > 6) mouse.trail.shift();
+
+        if (mouse.trail.length > 1) {
+          ctx.beginPath();
+          ctx.moveTo(mouse.trail[0].x, mouse.trail[0].y);
+          for (let i = 1; i < mouse.trail.length; i++) {
+            ctx.lineTo(mouse.trail[i].x, mouse.trail[i].y);
+          }
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+
+        const x = mouse.x;
+        const y = mouse.y;
+        const isHover = dist(x, y, target.x, target.y) <= target.radius + 2;
+
+        ctx.strokeStyle = isHover ? "#10b981" : "#ffffff";
+        ctx.lineWidth = 1.8;
+
+        const gap = 4;
+        const len = 9;
+        ctx.beginPath();
+        ctx.moveTo(x - gap - len, y); ctx.lineTo(x - gap, y);
+        ctx.moveTo(x + gap, y); ctx.lineTo(x + gap + len, y);
+        ctx.moveTo(x, y - gap - len); ctx.lineTo(x, y - gap);
+        ctx.moveTo(x, y + gap); ctx.lineTo(x, y + gap + len);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(x, y, 1.8, 0, Math.PI * 2);
+        ctx.fillStyle = isHover ? "#10b981" : "#f43f5e";
+        ctx.fill();
+      }
+
+      function updateAndDrawEffects(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vx *= 0.94;
+          pt.vy *= 0.94;
+          pt.life -= pt.decay * dt;
+          if (pt.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = pt.life;
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.font = "700 13px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "center";
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.life -= 1.4 * dt;
+          if (ft.life <= 0) {
+            floatingTexts.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = ft.life;
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function loop(now) {
+        if (!state.running) return;
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        state.timeLeft -= dt;
+        if (state.timeLeft <= 0) {
+          state.timeLeft = 0;
+          updateHUD();
+          endGame();
+          return;
+        }
+
+        updateTarget(dt);
+        if (CONFIG.mode === "tracking") {
+          updateTrackingMode(dt);
+        }
+
+        ctx.clearRect(0, 0, width, height);
+        drawGrid();
+        drawTarget();
+        updateAndDrawEffects(dt);
+        drawCrosshair();
+        updateHUD();
+
+        requestAnimationFrame(loop);
+      }
+    })();
+  </script>
+</body>
+</html>

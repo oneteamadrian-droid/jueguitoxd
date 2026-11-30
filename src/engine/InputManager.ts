@@ -1,0 +1,327 @@
+export interface PointerState {
+  screenX: number;
+  screenY: number;
+  worldX: number;
+  worldY: number;
+  inside: boolean;
+  primaryHeld: boolean;
+  secondaryHeld: boolean;
+}
+
+export interface InputSnapshot {
+  moveX: number;
+  moveY: number;
+  dashBuffered: boolean;
+  primaryHeld: boolean;
+  primaryJustPressed: boolean;
+  secondaryHeld: boolean;
+  virtualAimActive: boolean;
+  virtualAimAngle: number;
+  pointer: PointerState;
+}
+
+/**
+ * Unified input hub separating continuous held intents from edge-triggered
+ * justPressed actions, with dash/shot input buffering, focus-loss cleanup,
+ * live DOMRect screen-to-world projection, and virtual mobile twin-stick inputs.
+ */
+export class InputManager {
+  private readonly keysHeld = new Set<string>();
+  private readonly keysJustPressed = new Set<string>();
+
+  private primaryHeld = false;
+  private primaryJustPressed = false;
+  private secondaryHeld = false;
+
+  // Virtual touch controls state (mobile twin-stick + action buttons)
+  private virtualMoveX = 0;
+  private virtualMoveY = 0;
+  private virtualAimActive = false;
+  private virtualAimAngle = -Math.PI * 0.5;
+  private virtualPrimaryHeld = false;
+  private virtualSecondaryHeld = false;
+
+  private dashBufferTimer = 0;
+  private flickBufferTimer = 0;
+
+  private canvas: HTMLCanvasElement | null = null;
+  private canvasRect: DOMRect | null = null;
+  private resizeObserver: ResizeObserver | null = null;
+
+  public readonly pointer: PointerState = {
+    screenX: 0,
+    screenY: 0,
+    worldX: 0,
+    worldY: 0,
+    inside: false,
+    primaryHeld: false,
+    secondaryHeld: false,
+  };
+
+  private onKeyShortcut?: (code: string) => void;
+  private onWheel?: (dir: 1 | -1) => void;
+
+  public attach(
+    canvas: HTMLCanvasElement,
+    onKeyShortcut?: (code: string) => void,
+    onWheel?: (dir: 1 | -1) => void,
+  ): void {
+    this.detach();
+    this.canvas = canvas;
+    this.onKeyShortcut = onKeyShortcut;
+    this.onWheel = onWheel;
+    this.updateRect();
+
+    this.resizeObserver = new ResizeObserver(() => this.updateRect());
+    this.resizeObserver.observe(canvas);
+
+    window.addEventListener('keydown', this.handleKeyDown);
+    window.addEventListener('keyup', this.handleKeyUp);
+    window.addEventListener('blur', this.handleWindowBlur);
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
+
+    canvas.addEventListener('pointermove', this.handlePointerMove);
+    canvas.addEventListener('pointerdown', this.handlePointerDown);
+    window.addEventListener('pointerup', this.handlePointerUp);
+    canvas.addEventListener('pointerleave', this.handlePointerLeave);
+    canvas.addEventListener('contextmenu', this.handleContextMenu);
+    canvas.addEventListener('wheel', this.handleWheel, { passive: true });
+  }
+
+  public detach(): void {
+    window.removeEventListener('keydown', this.handleKeyDown);
+    window.removeEventListener('keyup', this.handleKeyUp);
+    window.removeEventListener('blur', this.handleWindowBlur);
+    document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+    window.removeEventListener('pointerup', this.handlePointerUp);
+
+    if (this.canvas) {
+      this.canvas.removeEventListener('pointermove', this.handlePointerMove);
+      this.canvas.removeEventListener('pointerdown', this.handlePointerDown);
+      this.canvas.removeEventListener('pointerleave', this.handlePointerLeave);
+      this.canvas.removeEventListener('contextmenu', this.handleContextMenu);
+      this.canvas.removeEventListener('wheel', this.handleWheel);
+    }
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
+    this.canvas = null;
+    this.canvasRect = null;
+    this.clearAll();
+  }
+
+  public updateRect(): void {
+    if (!this.canvas) return;
+    this.canvasRect = this.canvas.getBoundingClientRect();
+  }
+
+  public setVirtualMove(x: number, y: number): void {
+    const mag = Math.hypot(x, y);
+    if (mag > 1) {
+      this.virtualMoveX = x / mag;
+      this.virtualMoveY = y / mag;
+    } else {
+      this.virtualMoveX = x;
+      this.virtualMoveY = y;
+    }
+  }
+
+  public setVirtualAim(dx: number, dy: number, firing: boolean): void {
+    const mag = Math.hypot(dx, dy);
+    if (mag > 0.14) {
+      this.virtualAimActive = true;
+      this.virtualAimAngle = Math.atan2(dy, dx);
+      this.virtualPrimaryHeld = firing;
+    } else {
+      this.virtualAimActive = false;
+      this.virtualPrimaryHeld = false;
+    }
+  }
+
+  public setVirtualTrack(active: boolean): void {
+    this.virtualSecondaryHeld = active;
+  }
+
+  public triggerVirtualDash(): void {
+    this.dashBufferTimer = 0.14;
+  }
+
+  public clearAll(): void {
+    this.keysHeld.clear();
+    this.keysJustPressed.clear();
+    this.primaryHeld = false;
+    this.primaryJustPressed = false;
+    this.secondaryHeld = false;
+    this.virtualMoveX = 0;
+    this.virtualMoveY = 0;
+    this.virtualAimActive = false;
+    this.virtualPrimaryHeld = false;
+    this.virtualSecondaryHeld = false;
+    this.pointer.primaryHeld = false;
+    this.pointer.secondaryHeld = false;
+    this.dashBufferTimer = 0;
+    this.flickBufferTimer = 0;
+  }
+
+  public updateWorldPointer(cameraX: number, cameraY: number, viewportWidth: number, viewportHeight: number): void {
+    this.pointer.worldX = cameraX - viewportWidth * 0.5 + this.pointer.screenX;
+    this.pointer.worldY = cameraY - viewportHeight * 0.5 + this.pointer.screenY;
+  }
+
+  public tickBuffers(dt: number): void {
+    if (this.dashBufferTimer > 0) this.dashBufferTimer = Math.max(0, this.dashBufferTimer - dt);
+    if (this.flickBufferTimer > 0) this.flickBufferTimer = Math.max(0, this.flickBufferTimer - dt);
+  }
+
+  public consumeDashBuffer(): boolean {
+    if (this.dashBufferTimer > 0) {
+      this.dashBufferTimer = 0;
+      return true;
+    }
+    return false;
+  }
+
+  public consumeFlickBuffer(): boolean {
+    if (this.flickBufferTimer > 0) {
+      this.flickBufferTimer = 0;
+      return true;
+    }
+    return false;
+  }
+
+  public getSnapshot(): InputSnapshot {
+    let moveX = 0;
+    let moveY = 0;
+    if (this.keysHeld.has('KeyA') || this.keysHeld.has('ArrowLeft')) moveX -= 1;
+    if (this.keysHeld.has('KeyD') || this.keysHeld.has('ArrowRight')) moveX += 1;
+    if (this.keysHeld.has('KeyW') || this.keysHeld.has('ArrowUp')) moveY -= 1;
+    if (this.keysHeld.has('KeyS') || this.keysHeld.has('ArrowDown')) moveY += 1;
+
+    if (moveX !== 0 && moveY !== 0) {
+      const inv = 1 / Math.SQRT2;
+      moveX *= inv;
+      moveY *= inv;
+    }
+
+    if (Math.abs(this.virtualMoveX) > 0.05 || Math.abs(this.virtualMoveY) > 0.05) {
+      moveX = this.virtualMoveX;
+      moveY = this.virtualMoveY;
+    }
+
+    const secondaryActive =
+      this.secondaryHeld ||
+      this.virtualSecondaryHeld ||
+      this.keysHeld.has('ShiftLeft') ||
+      this.keysHeld.has('ShiftRight') ||
+      this.keysHeld.has('KeyK');
+
+    return {
+      moveX,
+      moveY,
+      dashBuffered: this.dashBufferTimer > 0,
+      primaryHeld: this.primaryHeld || this.virtualPrimaryHeld || this.keysHeld.has('KeyJ'),
+      primaryJustPressed: this.primaryJustPressed || this.flickBufferTimer > 0,
+      secondaryHeld: secondaryActive,
+      virtualAimActive: this.virtualAimActive,
+      virtualAimAngle: this.virtualAimAngle,
+      pointer: this.pointer,
+    };
+  }
+
+  public endFixedStep(): void {
+    this.keysJustPressed.clear();
+    this.primaryJustPressed = false;
+  }
+
+  private readonly handleKeyDown = (e: KeyboardEvent): void => {
+    const target = e.target as HTMLElement | null;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+      return;
+    }
+
+    const isFresh = !this.keysHeld.has(e.code);
+    this.keysHeld.add(e.code);
+
+    if (isFresh) {
+      this.keysJustPressed.add(e.code);
+      if (e.code === 'Space') {
+        this.dashBufferTimer = 0.13;
+      }
+      if (e.code === 'KeyJ') {
+        this.flickBufferTimer = 0.12;
+      }
+      if (this.onKeyShortcut) {
+        this.onKeyShortcut(e.code);
+      }
+    }
+
+    if (
+      e.code === 'Space' ||
+      e.code === 'ArrowUp' ||
+      e.code === 'ArrowDown' ||
+      e.code === 'ArrowLeft' ||
+      e.code === 'ArrowRight'
+    ) {
+      e.preventDefault();
+    }
+  };
+
+  private readonly handleKeyUp = (e: KeyboardEvent): void => {
+    this.keysHeld.delete(e.code);
+  };
+
+  private readonly handleWindowBlur = (): void => {
+    this.clearAll();
+  };
+
+  private readonly handleVisibilityChange = (): void => {
+    if (document.hidden) {
+      this.clearAll();
+    }
+  };
+
+  private readonly handlePointerMove = (e: PointerEvent): void => {
+    const rect = this.canvasRect ?? this.canvas?.getBoundingClientRect();
+    if (!rect) return;
+    this.pointer.screenX = e.clientX - rect.left;
+    this.pointer.screenY = e.clientY - rect.top;
+    this.pointer.inside = true;
+  };
+
+  private readonly handlePointerDown = (e: PointerEvent): void => {
+    this.handlePointerMove(e);
+    if (e.button === 0) {
+      this.primaryHeld = true;
+      this.primaryJustPressed = true;
+      this.flickBufferTimer = 0.12;
+      this.pointer.primaryHeld = true;
+    } else if (e.button === 2) {
+      this.secondaryHeld = true;
+      this.pointer.secondaryHeld = true;
+    }
+  };
+
+  private readonly handlePointerUp = (e: PointerEvent): void => {
+    if (e.button === 0) {
+      this.primaryHeld = false;
+      this.pointer.primaryHeld = false;
+    } else if (e.button === 2) {
+      this.secondaryHeld = false;
+      this.pointer.secondaryHeld = false;
+    }
+  };
+
+  private readonly handlePointerLeave = (): void => {
+    this.pointer.inside = false;
+  };
+
+  private readonly handleContextMenu = (e: MouseEvent): void => {
+    e.preventDefault();
+  };
+
+  private readonly handleWheel = (e: WheelEvent): void => {
+    if (!this.onWheel || Math.abs(e.deltaY) < 4) return;
+    this.onWheel(e.deltaY > 0 ? 1 : -1);
+  };
+}

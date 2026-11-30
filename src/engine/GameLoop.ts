@@ -1,0 +1,148 @@
+export interface GameLoopConfig {
+  /** Fixed simulation step in seconds (default: 1/60s = 60Hz). */
+  fixedDt: number;
+  /** Maximum accepted real frame delta to prevent tunneling / spiral of death. */
+  maxFrameDt: number;
+  /** Hard cap on simulation substeps executed per animation frame. */
+  maxSubSteps: number;
+}
+
+export interface GameLoopCallbacks {
+  /** Called zero or more times per frame with exact fixedDt (paused during hitstop). */
+  onFixedUpdate: (fixedDt: number) => void;
+  /** Called once per frame with clamped real dt (runs even during hitstop for VFX/shake). */
+  onVisualUpdate?: (realDt: number) => void;
+  /** Called once per frame with interpolation factor alpha in [0, 1]. */
+  onRender: (alpha: number, realDt: number) => void;
+}
+
+export const DEFAULT_LOOP_CONFIG: GameLoopConfig = {
+  fixedDt: 1 / 60,
+  maxFrameDt: 0.05,
+  maxSubSteps: 5,
+};
+
+/**
+ * Deterministic fixed-timestep game loop with accumulator, spiral-of-death guard,
+ * simulation-level hitstop freeze, and render interpolation alpha.
+ */
+export class GameLoop {
+  private readonly config: GameLoopConfig;
+  private readonly callbacks: GameLoopCallbacks;
+
+  private rafId: number | null = null;
+  private running = false;
+  private lastTimestampMs = 0;
+  private accumulator = 0;
+  private hitstopRemaining = 0;
+  private totalSimTime = 0;
+  private totalTicks = 0;
+
+  constructor(callbacks: GameLoopCallbacks, config?: Partial<GameLoopConfig>) {
+    this.callbacks = callbacks;
+    this.config = {
+      ...DEFAULT_LOOP_CONFIG,
+      ...config,
+    };
+  }
+
+  public get fixedDt(): number {
+    return this.config.fixedDt;
+  }
+
+  public get isRunning(): boolean {
+    return this.running;
+  }
+
+  public get simTime(): number {
+    return this.totalSimTime;
+  }
+
+  public get tickCount(): number {
+    return this.totalTicks;
+  }
+
+  public get hitstopTime(): number {
+    return this.hitstopRemaining;
+  }
+
+  /**
+   * Freezes physics/simulation steps for a brief weight-scaled impact window (30-80ms)
+   * while visual updates (hit flashes, screen shake) and rendering continue at full framerate.
+   */
+  public triggerHitstop(durationSec: number): void {
+    if (durationSec <= 0) return;
+    this.hitstopRemaining = Math.max(this.hitstopRemaining, Math.min(durationSec, 0.12));
+  }
+
+  public resetAccumulator(): void {
+    this.accumulator = 0;
+    this.hitstopRemaining = 0;
+  }
+
+  public start(): void {
+    if (this.running) return;
+    this.running = true;
+    this.lastTimestampMs = performance.now();
+    this.accumulator = 0;
+    this.rafId = requestAnimationFrame(this.frame);
+  }
+
+  public stop(): void {
+    this.running = false;
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+  }
+
+  /**
+   * Executes one full frame step given a raw elapsed delta in seconds.
+   * Exposed publicly so unit tests can verify fixed-timestep determinism without rAF.
+   */
+  public stepFrame(rawDtSeconds: number): { stepsExecuted: number; alpha: number; clampedDt: number } {
+    const safeRaw = Number.isFinite(rawDtSeconds) && rawDtSeconds > 0 ? rawDtSeconds : 0;
+    const clampedDt = Math.min(safeRaw, this.config.maxFrameDt);
+
+    if (this.callbacks.onVisualUpdate) {
+      this.callbacks.onVisualUpdate(clampedDt);
+    }
+
+    let stepsExecuted = 0;
+
+    if (this.hitstopRemaining > 0) {
+      this.hitstopRemaining = Math.max(0, this.hitstopRemaining - clampedDt);
+    } else {
+      this.accumulator += clampedDt;
+      while (this.accumulator >= this.config.fixedDt && stepsExecuted < this.config.maxSubSteps) {
+        this.callbacks.onFixedUpdate(this.config.fixedDt);
+        this.accumulator -= this.config.fixedDt;
+        this.totalSimTime += this.config.fixedDt;
+        this.totalTicks += 1;
+        stepsExecuted += 1;
+      }
+
+      // Discard excess accumulated time if maxSubSteps was hit to avoid spiral of death.
+      if (stepsExecuted >= this.config.maxSubSteps && this.accumulator > this.config.fixedDt) {
+        this.accumulator = this.config.fixedDt * 0.5;
+      }
+    }
+
+    const alpha = Math.max(0, Math.min(1, this.accumulator / this.config.fixedDt));
+    this.callbacks.onRender(alpha, clampedDt);
+
+    return { stepsExecuted, alpha, clampedDt };
+  }
+
+  private readonly frame = (nowMs: number): void => {
+    if (!this.running) return;
+    const rawDt = (nowMs - this.lastTimestampMs) / 1000;
+    this.lastTimestampMs = nowMs;
+
+    this.stepFrame(rawDt);
+
+    if (this.running) {
+      this.rafId = requestAnimationFrame(this.frame);
+    }
+  };
+}

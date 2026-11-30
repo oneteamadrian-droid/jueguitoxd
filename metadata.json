@@ -1,0 +1,6 @@
+{
+  "name": "NEURO-DRIFT",
+  "description": "Precision-aiming procedural arena roguelike built with a modular fixed-timestep HTML5 Canvas engine.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
