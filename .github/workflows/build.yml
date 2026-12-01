@@ -4,7 +4,7 @@ on: [push]
 
 jobs:
   build:
-    runs-on: windows-recent
+    runs-on: windows-latest
     steps:
       - name: Checkout del código
         uses: actions/checkout@v4
@@ -21,6 +21,10 @@ jobs:
         run: npm run build
 
       - name: Guardar archivos del juego
+        uses: actions/upload-artifact@v4
+        with:
+          name: Juego-Compilado
+          path: dist/
         uses: actions/upload-artifact@v4
         with:
           name: Juego-Compilado
