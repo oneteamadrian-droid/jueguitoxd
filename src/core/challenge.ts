@@ -44,7 +44,7 @@ export function buildChallengeUrl(
 
 export function buildChallengeShareText(seed: string, score?: number, room?: number): string {
   if (score !== undefined && score > 0 && room !== undefined && room > 0) {
-    return `Can you beat my ${Math.floor(score).toLocaleString()} pts (Room ${room}) in NEURO-DRIFT on Seed ${seed}?`;
+    return `¿Puedes superar mis ${Math.floor(score).toLocaleString()} pts (Sala ${room}) en Solo un Roguelike Normal (Semilla ${seed})?`;
   }
-  return `Play NEURO-DRIFT with me on the same procedural dungeon (Seed ${seed})!`;
+  return `¡Juega conmigo a Solo un Roguelike Normal en la misma mazmorra (Semilla ${seed})!`;
 }

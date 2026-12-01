@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
+import { summarizeAppearance } from '../core/character';
 import type { FriendChallenge } from '../core/challenge';
+import type { CharacterAppearance } from '../core/types';
+import { HeroPreviewCanvas } from './CharacterCustomizer';
 import { PWAInstallButton } from './PWAInstallButton';
 import { ShareSeedButton } from './ShareSeedButton';
 
@@ -7,20 +10,24 @@ interface TitleOverlayProps {
   seed: string;
   bestScore: number;
   challenge: FriendChallenge | null;
+  appearance: CharacterAppearance;
   isTouchDevice: boolean;
-  onStart: (seed: string) => void;
+  onStart: (seed?: string) => void;
   onRerollSeed: () => string;
   onSeedChange: (seed: string) => void;
+  onOpenCustomizer: () => void;
 }
 
 export const TitleOverlay: React.FC<TitleOverlayProps> = ({
   seed,
   bestScore,
   challenge,
+  appearance,
   isTouchDevice,
   onStart,
   onRerollSeed,
   onSeedChange,
+  onOpenCustomizer,
 }) => {
   const [seedInput, setSeedInput] = useState(seed);
 
@@ -29,167 +36,172 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
     setSeedInput(next);
   };
 
-  const handleSeedEdit = (val: string) => {
-    const cleaned = val.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12);
-    setSeedInput(cleaned);
-    if (cleaned.length >= 2) {
-      onSeedChange(cleaned);
-    }
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onStart(seedInput);
   };
 
   return (
-    <div className="fixed inset-0 z-20 flex flex-col justify-between pointer-events-none">
-      {/* Left directional scrim creating 35-40% calm negative space over live arena */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background:
-            'linear-gradient(95deg, rgba(7, 11, 19, 0.94) 0%, rgba(7, 11, 19, 0.8) 46%, rgba(7, 11, 19, 0.2) 78%, rgba(7, 11, 19, 0.08) 100%)',
-        }}
-      />
-
-      {/* Top safe spacer */}
-      <div className="relative z-10 h-6 md:h-10" />
-
-      {/* Left-third Title Emblem & Primary Start CTA */}
-      <div className="relative z-10 px-6 sm:px-10 md:px-16 max-w-xl pointer-events-auto">
-        <div className="mb-5 md:mb-7">
-          {/* Bespoke inline SVG reticle crest + geometric title lockup */}
-          <svg
-            viewBox="0 0 460 118"
-            className="w-full max-w-[360px] sm:max-w-[440px] h-auto"
-            role="img"
-            aria-label="NEURO-DRIFT"
-          >
-            {/* Geometric reticle emblem */}
-            <g transform="translate(46, 56)">
-              <circle cx="0" cy="0" r="34" fill="none" stroke="#1e293b" strokeWidth="3" />
-              <circle
-                cx="0"
-                cy="0"
-                r="26"
-                fill="none"
-                stroke="#22d3ee"
-                strokeWidth="2.5"
-                strokeDasharray="24 10"
-              />
-              <polygon points="0,-16 14,10 0,4 -14,10" fill="#f8fafc" stroke="#070b13" strokeWidth="2" />
-              <circle cx="0" cy="-1" r="3.5" fill="#f43f5e" />
-              <line x1="-42" y1="0" x2="-22" y2="0" stroke="#22d3ee" strokeWidth="2.5" />
-              <line x1="22" y1="0" x2="42" y2="0" stroke="#22d3ee" strokeWidth="2.5" />
-              <line x1="0" y1="-42" x2="0" y2="-22" stroke="#22d3ee" strokeWidth="2.5" />
-              <line x1="0" y1="22" x2="0" y2="42" stroke="#22d3ee" strokeWidth="2.5" />
-            </g>
-
-            {/* Primary Wordmark */}
-            <text
-              x="104"
-              y="62"
-              fill="#f8fafc"
-              fontFamily="'Outfit', system-ui, sans-serif"
-              fontWeight="800"
-              fontSize="46"
-              letterSpacing="2"
-            >
-              NEURO
-            </text>
-            <rect x="275" y="45" width="14" height="4.5" rx="1" fill="#f43f5e" />
-            <text
-              x="298"
-              y="62"
-              fill="#22d3ee"
-              fontFamily="'Outfit', system-ui, sans-serif"
-              fontWeight="800"
-              fontSize="46"
-              letterSpacing="2"
-            >
-              DRIFT
-            </text>
-            <line x1="106" y1="74" x2="444" y2="74" stroke="#334155" strokeWidth="1.5" />
-            <text
-              x="106"
-              y="96"
-              fill="#94a3b8"
-              fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
-              fontWeight="600"
-              fontSize="14"
-              letterSpacing="1.4"
-            >
-              PRECISION ARENA ROGUELIKE
-            </text>
-          </svg>
-        </div>
-
-        {challenge && challenge.targetScore !== null && (
-          <div
-            data-testid="friend-challenge-banner"
-            className="mb-5 text-sm text-amber-300 font-medium"
-          >
-            Friend Challenge · Beat{' '}
-            <span className="font-mono-tabular font-bold text-amber-200">
-              {challenge.targetScore.toLocaleString()} pts
-            </span>
-            {challenge.targetRoom ? ` (Room ${challenge.targetRoom})` : ''} on Seed{' '}
-            <span className="font-mono-tabular font-bold text-slate-100">{challenge.seed}</span>
+    <div
+      className="fixed inset-0 z-20 flex flex-col items-center justify-center px-4 py-5 select-none overflow-y-auto"
+      style={{
+        background:
+          'radial-gradient(circle at 50% 38%, rgba(28, 39, 68, 0.52) 0%, rgba(12, 16, 28, 0.86) 58%, rgba(7, 10, 18, 0.96) 100%)',
+      }}
+    >
+      <div className="w-full max-w-2xl flex flex-col items-center text-center my-auto">
+        {/* Reto de amigo si viene desde enlace compartido */}
+        {challenge && (
+          <div className="mb-3 bg-[#101624] border border-violet-400/70 px-4 py-2 text-xs sm:text-sm text-slate-200 font-medium">
+            {challenge.targetScore ? (
+              <>
+                Reto de amigo: supera{' '}
+                <strong className="font-mono text-sky-300 tabular-nums">
+                  {challenge.targetScore.toLocaleString()} pts
+                </strong>
+                {challenge.targetRoom ? ` (Sala ${challenge.targetRoom})` : ''} en semilla{' '}
+                <strong className="font-mono text-violet-300">{challenge.seed}</strong>
+              </>
+            ) : (
+              <>
+                Semilla compartida activa:{' '}
+                <strong className="font-mono text-sky-300">{challenge.seed}</strong>
+              </>
+            )}
           </div>
         )}
 
-        <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-md mb-6 md:mb-8">
-          Conquer infinite 5-room biome stages against shielded elites, elemental hazards, and stage
-          bosses. Switch between Flick Pulse, hitscan Rail Sniper, and Blast Rockets on the fly.
+        {/* Título principal estilo Halo CE: "SOLO UN ROGUELIKE NORMAL" EXACTAMENTE del mismo tamaño */}
+        <div className="w-full max-w-xl mb-3">
+          <div className="flex items-center justify-center gap-3 mb-2.5">
+            <span className="h-px flex-1 bg-gradient-to-r from-transparent via-blue-400/75 to-violet-400/90" />
+            <span className="text-[11px] font-mono uppercase tracking-[0.28em] text-slate-400 whitespace-nowrap">
+              oneteamadrian
+            </span>
+            <span className="h-px flex-1 bg-gradient-to-l from-transparent via-blue-400/75 to-violet-400/90" />
+          </div>
+
+          <h1
+            data-testid="game-title"
+            className="font-display font-bold uppercase tracking-[0.14em] text-2xl sm:text-3xl md:text-[34px] leading-tight text-transparent bg-clip-text bg-gradient-to-r from-slate-100 via-sky-200 to-violet-300 drop-shadow-[0_4px_18px_rgba(59,130,246,0.35)]"
+            style={{ textWrap: 'balance' }}
+          >
+            SOLO UN ROGUELIKE NORMAL
+          </h1>
+
+          <div className="mt-2.5 h-[2px] w-full bg-gradient-to-r from-transparent via-sky-400/70 to-transparent" />
+        </div>
+
+        <p className="text-xs sm:text-sm text-slate-300 max-w-lg leading-relaxed mb-4">
+          Combate táctico procedural con sinergias elementales, economía de Oro y biomas que cambian dinámicamente en cada sala.
         </p>
 
-        {/* Primary CTA + World Seed Control */}
-        <div className="flex flex-wrap items-center gap-3 mb-4">
+        {/* Tarjeta compacta del Personaje Personalizable */}
+        <div
+          data-testid="hero-summary-card"
+          className="w-full max-w-md halo-panel p-3 mb-4 flex items-center justify-between gap-3.5 text-left"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <HeroPreviewCanvas appearance={appearance} size={74} zoom={1.38} weapon="flick" className="shrink-0" />
+            <div className="min-w-0">
+              <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-sky-300">
+                Unidad Activa
+              </div>
+              <div className="font-display font-bold text-sm sm:text-base text-slate-100 truncate">
+                {summarizeAppearance(appearance)}
+              </div>
+              <div className="text-[11px] font-mono text-slate-400 mt-0.5">
+                Casco, dorsal, hombreras y colores
+              </div>
+            </div>
+          </div>
+
           <button
             type="button"
-            data-start="true"
-            onClick={() => onStart(seedInput || seed)}
-            className="min-h-[48px] px-8 py-3 rounded-lg bg-cyan-400 hover:bg-cyan-300 active:translate-y-px text-[#070b13] font-display font-bold text-lg tracking-wide transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+            data-testid="open-customizer-button"
+            onClick={onOpenCustomizer}
+            className="min-h-[44px] px-3.5 py-2 bg-[#1a2236] hover:bg-violet-600/35 border border-violet-400/75 hover:border-sky-300 text-slate-100 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            Play
+            Personalizar
+          </button>
+        </div>
+
+        {/* Formulario principal de inicio y semilla */}
+        <form onSubmit={handleSubmit} className="w-full max-w-md flex flex-col gap-2.5">
+          <button
+            type="submit"
+            data-testid="play-button"
+            className="w-full min-h-[52px] bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 hover:from-blue-500 hover:via-indigo-500 hover:to-violet-500 active:scale-[0.99] text-slate-50 font-display font-bold text-lg uppercase tracking-[0.14em] transition-all cursor-pointer border border-sky-300/85 shadow-[0_8px_28px_rgba(79,142,247,0.34)]"
+          >
+            {challenge ? 'Aceptar Reto y Jugar' : 'Iniciar Partida'}
           </button>
 
-          <div className="flex items-center min-h-[48px] rounded-lg bg-[#101827] border border-slate-700/90 px-3 py-1.5 gap-2">
-            <label htmlFor="run-seed-input" className="text-xs font-medium text-slate-400 whitespace-nowrap">
-              Seed
+          <div className="flex items-center gap-2 bg-[#0e131e] border border-slate-600/80 px-3 py-1.5">
+            <label htmlFor="seed-field" className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">
+              Semilla
             </label>
             <input
-              id="run-seed-input"
+              id="seed-field"
               type="text"
               value={seedInput}
-              onChange={(e) => handleSeedEdit(e.target.value)}
-              aria-label="World generation seed"
-              className="w-24 bg-transparent text-slate-100 font-mono-tabular text-sm font-bold tracking-wider focus:outline-none"
+              maxLength={12}
+              onChange={(e) => {
+                const val = e.target.value.toUpperCase();
+                setSeedInput(val);
+                onSeedChange(val);
+              }}
+              className="flex-1 bg-transparent font-mono text-sm font-bold text-sky-200 tracking-widest focus:outline-none min-w-0"
+              aria-label="Semilla de mazmorra"
             />
             <button
               type="button"
               onClick={handleReroll}
-              className="min-h-[34px] px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="min-h-[34px] px-3 bg-[#1a2234] hover:bg-[#25314a] border border-slate-500/80 text-[11px] font-mono font-bold uppercase text-slate-200 transition-colors cursor-pointer"
             >
-              Reroll
+              Cambiar
             </button>
           </div>
-        </div>
+        </form>
 
-        {/* Share with Friends & Install App Actions */}
-        <div className="flex flex-wrap items-center gap-3 mb-5">
-          <ShareSeedButton seed={seedInput || seed} label="Share Seed with Friends" />
+        {/* Botones de compartir e instalar app + récord */}
+        <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5">
+          <ShareSeedButton seed={seedInput} label="Compartir con Amigos" />
           <PWAInstallButton />
+          {bestScore > 0 && (
+            <div className="px-3 py-1.5 bg-[#0e131e] border border-slate-600/80 text-xs font-mono text-violet-300 tabular-nums">
+              Récord: <span className="font-bold text-slate-100">{bestScore.toLocaleString()}</span>
+            </div>
+          )}
         </div>
 
-        {bestScore > 0 && (
-          <div className="text-sm text-slate-400 font-mono-tabular">
-            Best Score · <span className="text-slate-100 font-bold">{bestScore.toLocaleString()}</span>
-          </div>
-        )}
-      </div>
-
-      {/* Single flat, borderless control-hint line in bottom safe margin */}
-      <div className="relative z-10 px-6 sm:px-10 md:px-16 pb-6 md:pb-7 text-xs md:text-sm text-slate-400 tracking-wide">
-        {isTouchDevice
-          ? 'Left Stick Move · Right Stick Aim & Fire · Switch Weapon · Dash · Track'
-          : 'WASD Move · Mouse Aim & Fire · 1-3 / Q Weapons · RMB Track · Space Dash · Esc Pause'}
+        {/* Controles compactos */}
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-[11px] font-mono text-slate-400">
+          {isTouchDevice ? (
+            <>
+              <span><strong className="text-slate-200">Izq.</strong> Mover</span>
+              <span>·</span>
+              <span><strong className="text-slate-200">Der.</strong> Disparar</span>
+              <span>·</span>
+              <span><strong className="text-violet-300">Espada</strong> 0 Maná</span>
+              <span>·</span>
+              <span><strong className="text-sky-300">Pulso</strong> Rompebalas</span>
+            </>
+          ) : (
+            <>
+              <span><strong className="text-slate-200">WASD</strong> Mover</span>
+              <span>·</span>
+              <span><strong className="text-slate-200">Clic Izq.</strong> Disparar</span>
+              <span>·</span>
+              <span><strong className="text-violet-300">Clic Der./E</strong> Espada</span>
+              <span>·</span>
+              <span><strong className="text-sky-300">C</strong> Pulso</span>
+              <span>·</span>
+              <span><strong className="text-slate-200">Espacio</strong> Dash</span>
+              <span>·</span>
+              <span><strong className="text-slate-200">1-2/Q</strong> Armas (máx. 2)</span>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

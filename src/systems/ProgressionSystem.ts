@@ -2,40 +2,101 @@ import { ARENA_CONFIG } from '../core/config';
 import type { World } from '../core/World';
 
 export interface ProgressionOutcome {
+  advanceDirectRoom: boolean;
   enterUpgradeDraft: boolean;
   triggerGameOver: boolean;
 }
 
 /**
- * Monitors room clear condition, unlocks the North exit portal, detects when the
- * player enters the portal to draft an upgrade, and handles defeat beat timing.
+ * Monitors room completion, 3-wave Bonus Challenge escalation,
+ * directional exit gates (N/S/E/W), and Stage Perk / Boss Reward modals.
  */
 export function updateProgressionSystem(world: World, dt: number): ProgressionOutcome {
   world.roomElapsedTime += dt;
 
-  // Brief final beat on player defeat before showing Game Over modal
   if (world.player.hp <= 0) {
     world.defeatBeatTimer -= dt;
     if (world.defeatBeatTimer <= 0) {
-      return { enterUpgradeDraft: false, triggerGameOver: true };
+      return { advanceDirectRoom: false, enterUpgradeDraft: false, triggerGameOver: true };
     }
-    return { enterUpgradeDraft: false, triggerGameOver: false };
+    return { advanceDirectRoom: false, enterUpgradeDraft: false, triggerGameOver: false };
   }
 
-  // Unlock North Exit Gate once all enemies have finished dying
-  if (!world.room.exitGate.unlocked && world.livingEnemyCount() === 0) {
+  // Handle optional 3-Wave Challenge inside the Bonus Sanctuary
+  const obelisk = world.room.challengeObelisk;
+  if (world.room.isBonusRoom && obelisk && obelisk.state === 'active') {
+    if (world.livingEnemyCount() === 0) {
+      if (obelisk.currentWave < obelisk.totalWaves) {
+        obelisk.waveDelayTimer += dt;
+        if (obelisk.waveDelayTimer >= 0.85) {
+          obelisk.waveDelayTimer = 0;
+          obelisk.currentWave += 1;
+          world.spawnChallengeWave(obelisk.currentWave);
+          world.spawnFloatingText(
+            obelisk.x,
+            obelisk.y - 54,
+            `DESAFÍO · OLEADA ${obelisk.currentWave}/${obelisk.totalWaves}`,
+            '#f43f5e',
+            1.2,
+          );
+        }
+      } else {
+        world.completeChallengeReward();
+        world.bus.emit('roomCleared', {
+          roomNumber: world.room.roomNumber,
+          floorNumber: world.room.floorNumber,
+          isBossRoom: false,
+        });
+      }
+    }
+  }
+
+  // Unlock exit gate once all enemies are defeated in standard combat rooms
+  if (!world.room.isBonusRoom && !world.room.exitGate.unlocked && world.livingEnemyCount() === 0) {
     world.room.exitGate.unlocked = true;
     if (!world.roomClearAnnounced) {
       world.roomClearAnnounced = true;
       const clearBonus = world.room.isBossRoom ? 1200 * world.room.floorNumber : 250 * world.room.roomNumber;
       world.addScore(clearBonus);
+
+      const gate = world.room.exitGate;
+      const labelX =
+        gate.direction === 'east'
+          ? world.room.width - ARENA_CONFIG.wallThickness - 90
+          : gate.direction === 'west'
+            ? ARENA_CONFIG.wallThickness + 90
+            : gate.x + gate.width * 0.5;
+      const labelY =
+        gate.direction === 'south'
+          ? world.room.height - ARENA_CONFIG.wallThickness - 36
+          : gate.direction === 'north'
+            ? ARENA_CONFIG.wallThickness + 36
+            : gate.y + gate.height * 0.5;
+
+      const isStageEnd = world.room.roomInStage === world.room.roomsInCurrentStage;
+      const banner = world.room.isBossRoom
+        ? '¡JEFE DERROTADO! · PUERTA ABIERTA'
+        : isStageEnd
+          ? '¡ETAPA COMPLETA! · ELIGE RELIQUIA'
+          : 'PUERTA ABIERTA';
+
       world.spawnFloatingText(
-        world.room.exitGate.x + world.room.exitGate.width * 0.5,
-        ARENA_CONFIG.wallThickness + 34,
-        world.room.isBossRoom ? 'STAGE CLEAR · PORTAL OPEN' : 'PORTAL OPEN',
-        world.room.isBossRoom ? '#fde047' : '#10b981',
-        world.room.isBossRoom ? 1.25 : 1.15,
+        labelX,
+        labelY,
+        banner,
+        world.room.isBossRoom ? '#fde047' : isStageEnd ? '#f5b942' : '#34d399',
+        world.room.isBossRoom ? 1.25 : 1.12,
       );
+
+      if (world.room.npc && world.room.npc.usesLeft > 0) {
+        const npcLabel = world.room.npc.kind === 'blacksmith' ? 'HERRERO DISPONIBLE' : 'CURANDERO DISPONIBLE';
+        const npcColor = world.room.npc.kind === 'blacksmith' ? '#fb923c' : '#34d399';
+        world.spawnFloatingText(world.room.npc.x, world.room.npc.y - 46, npcLabel, npcColor, 1.0);
+      }
+      if (world.room.weaponDrop && !world.room.weaponDrop.collected) {
+        world.spawnFloatingText(world.room.weaponDrop.x, world.room.weaponDrop.y - 42, '¡ARMA DISPONIBLE!', '#fde047', 1.05);
+      }
+
       world.bus.emit('roomCleared', {
         roomNumber: world.room.roomNumber,
         floorNumber: world.room.floorNumber,
@@ -44,17 +105,39 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
     }
   }
 
-  // Check if player stepped into the unlocked North Exit Portal
+  // Check if player stepped into the unlocked directional exit gate
   if (world.room.exitGate.unlocked) {
     const gate = world.room.exitGate;
     const p = world.player;
-    const inGateX = p.x > gate.x + 8 && p.x < gate.x + gate.width - 8;
-    const inGateY = p.y < ARENA_CONFIG.wallThickness + p.radius + 8;
-    if (inGateX && inGateY) {
-      world.rollUpgradeChoices();
-      return { enterUpgradeDraft: true, triggerGameOver: false };
+    const wall = ARENA_CONFIG.wallThickness;
+
+    let enteredGate = false;
+    if (gate.direction === 'north') {
+      enteredGate = p.x > gate.x + 8 && p.x < gate.x + gate.width - 8 && p.y < wall + p.radius + 6;
+    } else if (gate.direction === 'south') {
+      enteredGate =
+        p.x > gate.x + 8 && p.x < gate.x + gate.width - 8 && p.y > world.room.height - wall - p.radius - 6;
+    } else if (gate.direction === 'east') {
+      enteredGate =
+        p.y > gate.y + 8 && p.y < gate.y + gate.height - 8 && p.x > world.room.width - wall - p.radius - 6;
+    } else {
+      enteredGate = p.y > gate.y + 8 && p.y < gate.y + gate.height - 8 && p.x < wall + p.radius + 6;
+    }
+
+    if (enteredGate) {
+      if (world.room.isBonusRoom) {
+        return { advanceDirectRoom: true, enterUpgradeDraft: false, triggerGameOver: false };
+      }
+
+      const isStageEnd = world.room.roomInStage >= world.room.roomsInCurrentStage;
+      if (isStageEnd) {
+        world.rollStagePerks(world.room.isBossRoom);
+        return { advanceDirectRoom: false, enterUpgradeDraft: true, triggerGameOver: false };
+      }
+
+      return { advanceDirectRoom: true, enterUpgradeDraft: false, triggerGameOver: false };
     }
   }
 
-  return { enterUpgradeDraft: false, triggerGameOver: false };
+  return { advanceDirectRoom: false, enterUpgradeDraft: false, triggerGameOver: false };
 }

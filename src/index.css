@@ -5,6 +5,13 @@
     --font-display: 'Outfit', system-ui, sans-serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --halo-bg: #080b12;
+    --halo-panel: #0e131e;
+    --halo-surface: #151c2c;
+    --halo-border: #3a4661;
+    --halo-blue: #38bdf8;
+    --halo-cobalt: #4f8ef7;
+    --halo-purple: #8b5cf6;
   }
 
   html,
@@ -15,7 +22,8 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: #080d17;
+    background-color: #080b12;
+    color: #e2e8f0;
     font-family: var(--font-sans);
     user-select: none;
     -webkit-user-select: none;
@@ -33,7 +41,16 @@
 
 .hud-stroke {
   paint-order: stroke fill;
-  -webkit-text-stroke: 3px rgba(8, 13, 23, 0.85);
+  -webkit-text-stroke: 3px rgba(8, 11, 18, 0.9);
+}
+
+/* Halo CE tactical panel with subtle corner glow & hairline steel border */
+.halo-panel {
+  background-color: rgba(13, 18, 29, 0.92);
+  border: 1px solid rgba(100, 116, 139, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(148, 163, 184, 0.14),
+    0 10px 28px rgba(4, 7, 15, 0.65);
 }
 
 @media (prefers-reduced-motion: reduce) {

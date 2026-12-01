@@ -1,13 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { parseChallengeParams, type FriendChallenge } from './core/challenge';
 import { GameController } from './core/GameController';
-import type { HudSnapshot } from './core/types';
+import type { HudSnapshot, RoomNpcKind } from './core/types';
+import { BossIntroOverlay } from './ui/BossIntroOverlay';
+import { CharacterCustomizer } from './ui/CharacterCustomizer';
 import { GameHud } from './ui/GameHud';
+import { IntroSplash } from './ui/IntroSplash';
 import { OfflineIndicator } from './ui/PWAInstallButton';
 import { StatusModal } from './ui/StatusModal';
 import { TitleOverlay } from './ui/TitleOverlay';
 import { TouchControls } from './ui/TouchControls';
 import { UpgradeModal } from './ui/UpgradeModal';
+import { VoiceCommsPanel } from './ui/VoiceCommsPanel';
 
 function detectTouchCapable(): boolean {
   if (typeof window === 'undefined') return false;
@@ -22,12 +26,32 @@ function detectTouchCapable(): boolean {
   );
 }
 
+function shouldShowIntroInitially(): boolean {
+  if (typeof window === 'undefined') return true;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('autostart') === '1' || params.get('skipIntro') === '1') {
+    return false;
+  }
+  return true;
+}
+
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const controllerRef = useRef<GameController | null>(null);
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [challenge, setChallenge] = useState<FriendChallenge | null>(null);
   const [isTouchMode, setIsTouchMode] = useState<boolean>(() => detectTouchCapable());
+  const [showIntro, setShowIntro] = useState<boolean>(() => shouldShowIntroInitially());
+  const [showCustomizer, setShowCustomizer] = useState<boolean>(false);
+
+  const handleFinishIntro = useCallback(() => {
+    setShowIntro(false);
+    controllerRef.current?.audio.unlock();
+  }, []);
+
+  const handleVoiceSpeakingChange = useCallback((speaking: boolean) => {
+    controllerRef.current?.setMusicDucking(speaking);
+  }, []);
 
   useEffect(() => {
     const onResize = () => setIsTouchMode(detectTouchCapable());
@@ -44,8 +68,13 @@ export default function App() {
     setChallenge(parsedChallenge);
     const seedParam = parsedChallenge?.seed ?? params.get('seed') ?? undefined;
     const autostart = params.get('autostart') === '1';
+    const startBonus = params.get('bonus') === '1';
     const roomParam = Number(params.get('room') || 1);
     const startingRoom = Number.isFinite(roomParam) && roomParam >= 1 ? Math.floor(roomParam) : 1;
+    const npcParam = params.get('npc');
+    const forcedNpc: RoomNpcKind | undefined =
+      npcParam === 'blacksmith' || npcParam === 'healer' ? npcParam : undefined;
+    const startWithTwoWeapons = params.get('weapons') === '2';
 
     const controller = new GameController(canvas, seedParam);
     controllerRef.current = controller;
@@ -55,7 +84,14 @@ export default function App() {
     });
 
     if (autostart) {
-      controller.startNewRun(undefined, false, startingRoom);
+      controller.startNewRun(
+        undefined,
+        false,
+        startingRoom,
+        startBonus,
+        forcedNpc,
+        startWithTwoWeapons,
+      );
     }
 
     return () => {
@@ -69,8 +105,8 @@ export default function App() {
   const showTouchControls = Boolean(isPlaying && isTouchMode);
 
   return (
-    <main className="relative w-screen h-screen overflow-hidden bg-[#070b13]">
-      {/* Isolated Canvas mount: HUD state updates never recreate or reset the loop */}
+    <main className="relative w-screen h-screen overflow-hidden bg-[#080b12]">
+      {/* Canvas aislado */}
       <div className="absolute inset-0">
         <canvas
           ref={canvasRef}
@@ -79,18 +115,35 @@ export default function App() {
         />
       </div>
 
-      {hud?.phase === 'title' && (
+      {/* Pantalla inicial de presentación "oneteamadrian" */}
+      {showIntro && <IntroSplash onFinish={handleFinishIntro} />}
+
+      {!showIntro && hud?.phase === 'title' && (
         <TitleOverlay
           seed={hud.seed}
           bestScore={hud.bestScore}
           challenge={challenge}
+          appearance={hud.appearance}
           isTouchDevice={isTouchMode}
-          onStart={(seed) => controllerRef.current?.startNewRun(seed)}
+          onStart={(seed) => {
+            setShowCustomizer(false);
+            controllerRef.current?.startNewRun(seed);
+          }}
           onRerollSeed={() => {
             setChallenge(null);
             return controllerRef.current?.rerollSeed() ?? hud.seed;
           }}
           onSeedChange={(seed) => controllerRef.current?.setSeed(seed)}
+          onOpenCustomizer={() => setShowCustomizer(true)}
+        />
+      )}
+
+      {hud?.phase === 'boss_intro' && hud.boss && (
+        <BossIntroOverlay
+          boss={hud.boss}
+          stageNumber={hud.floorNumber}
+          aestheticLabel={hud.activeAestheticLabel}
+          onSkip={() => controllerRef.current?.skipBossIntro()}
         />
       )}
 
@@ -99,7 +152,15 @@ export default function App() {
           hud={hud}
           showTouchControls={showTouchControls}
           onSelectWeapon={(w) => controllerRef.current?.switchWeapon(w)}
+          onMelee={() => controllerRef.current?.triggerMelee()}
+          onAbility={() => controllerRef.current?.triggerAbility()}
+          onOpenAltar={() => controllerRef.current?.openBonusAltar()}
+          onSpinGashapon={() => controllerRef.current?.spinGashapon()}
+          onStartChallenge={() => controllerRef.current?.startChallengeWaves()}
+          onOpenNpc={() => controllerRef.current?.openRoomNpc()}
+          onInteractWeaponDrop={() => controllerRef.current?.interactWeaponDrop()}
           onToggleMute={() => controllerRef.current?.toggleMute()}
+          onToggleMusicMute={() => controllerRef.current?.toggleMusicMute()}
           onPause={() => controllerRef.current?.pause()}
           onRestart={() => controllerRef.current?.startNewRun()}
         />
@@ -108,21 +169,22 @@ export default function App() {
       {hud && showTouchControls && (
         <TouchControls
           dashReadyPct={hud.dashReadyPct}
-          trackingLocked={hud.trackingLocked}
+          meleeReadyPct={hud.meleeReadyPct}
+          abilityReadyPct={hud.abilityReadyPct}
+          hyperReflexActive={hud.hyperReflexActive}
           activeWeapon={hud.activeWeapon}
+          unlockedWeapons={hud.unlockedWeapons}
           onMove={(x, y) => controllerRef.current?.input.setVirtualMove(x, y)}
           onAim={(dx, dy, firing) => {
             controllerRef.current?.audio.unlock();
             controllerRef.current?.input.setVirtualAim(dx, dy, firing);
           }}
+          onMelee={() => controllerRef.current?.triggerMelee()}
           onDash={() => {
             controllerRef.current?.audio.unlock();
             controllerRef.current?.input.triggerVirtualDash();
           }}
-          onTrackChange={(active) => {
-            controllerRef.current?.audio.unlock();
-            controllerRef.current?.input.setVirtualTrack(active);
-          }}
+          onAbility={() => controllerRef.current?.triggerAbility()}
           onCycleWeapon={() => {
             controllerRef.current?.audio.unlock();
             controllerRef.current?.cycleWeapon(1);
@@ -132,18 +194,47 @@ export default function App() {
 
       {hud?.phase === 'upgrade' && (
         <UpgradeModal
-          roomNumber={hud.roomNumber}
+          mode={hud.upgradeMode}
+          stageNumber={hud.floorNumber}
+          bossWeaponOffer={hud.bossWeaponOffer}
+          pendingWeaponOffer={hud.pendingWeaponOffer}
+          unlockedWeapons={hud.unlockedWeapons}
+          weaponLevels={hud.weaponLevels}
+          npcUsesLeft={hud.npcUsesLeft}
           choices={hud.upgradeChoices}
+          gold={hud.gold}
+          rerollCost={hud.rerollCost}
           onSelect={(id) => controllerRef.current?.selectUpgrade(id)}
+          onReroll={() => controllerRef.current?.rerollUpgrades()}
+          onSkipCursedPact={() => controllerRef.current?.skipCursedPact()}
+          onReplaceWeaponSlot={(slot) => controllerRef.current?.replaceWeaponSlot(slot)}
+          onDeclineWeaponOffer={() => controllerRef.current?.declineWeaponOffer()}
         />
       )}
 
-      {hud && (hud.phase === 'paused' || hud.phase === 'gameover') && (
+      {hud && (hud.phase === 'paused' || hud.phase === 'gameover') && !showCustomizer && (
         <StatusModal
           hud={hud}
           onResume={() => controllerRef.current?.resume()}
           onRestart={() => controllerRef.current?.startNewRun()}
           onReturnToTitle={() => controllerRef.current?.returnToTitle()}
+          onOpenCustomizer={() => setShowCustomizer(true)}
+        />
+      )}
+
+      {hud && showCustomizer && (
+        <CharacterCustomizer
+          appearance={hud.appearance}
+          onChange={(next) => controllerRef.current?.setCharacterAppearance(next)}
+          onClose={() => setShowCustomizer(false)}
+        />
+      )}
+
+      {!showIntro && !showCustomizer && (
+        <VoiceCommsPanel
+          hud={hud}
+          hideOnTouchPlaying={showTouchControls}
+          onSpeakingChange={handleVoiceSpeakingChange}
         />
       )}
 

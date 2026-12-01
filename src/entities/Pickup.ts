@@ -2,7 +2,7 @@ import type { PickupEntity } from '../core/types';
 
 export function createPickup(
   id: number,
-  kind: 'vitality' | 'shard',
+  kind: 'vitality' | 'shard' | 'mana',
   x: number,
   y: number,
   vx: number,
@@ -16,9 +16,9 @@ export function createPickup(
     y,
     vx,
     vy,
-    radius: kind === 'vitality' ? 11 : 9,
+    radius: kind === 'vitality' ? 11 : kind === 'mana' ? 10 : 8.5,
     value,
     life: 16,
-    bobPhase: (id * 1.37) % (Math.PI * 2),
+    bobPhase: Math.random() * Math.PI * 2,
   };
 }

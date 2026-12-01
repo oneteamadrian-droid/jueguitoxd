@@ -1,3 +1,4 @@
+import { getCoopScaling } from '../core/config';
 import type { EnemyArchetype, EnemyEntity, Vec2 } from '../core/types';
 import type { SeededRng } from '../engine/SeededRng';
 
@@ -81,6 +82,7 @@ export interface CreateEnemyOptions {
   isElite?: boolean;
   hasShield?: boolean;
   bossName?: string;
+  playerCount?: number;
 }
 
 export function createEnemy(
@@ -94,6 +96,7 @@ export function createEnemy(
   const cfg = ENEMY_CONFIGS[archetype];
   const isBoss = archetype === 'boss';
   const isElite = !isBoss && Boolean(options.isElite);
+  const coop = getCoopScaling(options.playerCount ?? 1);
 
   const hpScale = 1 + (roomNumber - 1) * 0.17;
   const speedScale = 1 + Math.min(0.45, (roomNumber - 1) * 0.042);
@@ -101,9 +104,10 @@ export function createEnemy(
   const eliteHpMult = isElite ? 1.85 : 1;
   const eliteSpeedMult = isElite ? 1.22 : 1;
   const eliteRadiusMult = isElite ? 1.28 : 1;
+  const coopHpMult = isBoss ? coop.bossHpMult : coop.enemyHpMult;
 
-  const maxHp = Math.round(cfg.baseHp * hpScale * eliteHpMult);
-  const baseSpeed = cfg.baseSpeed * speedScale * eliteSpeedMult;
+  const maxHp = Math.round(cfg.baseHp * hpScale * eliteHpMult * coopHpMult);
+  const baseSpeed = cfg.baseSpeed * speedScale * eliteSpeedMult * coop.enemySpeedMult;
   const radius = Math.round(cfg.radius * eliteRadiusMult);
 
   // Energy shields scale cleanly: Bosses always have an energy shield; random enemies gain shields from room 2+

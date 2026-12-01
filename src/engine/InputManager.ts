@@ -12,6 +12,8 @@ export interface InputSnapshot {
   moveX: number;
   moveY: number;
   dashBuffered: boolean;
+  meleeBuffered: boolean;
+  abilityBuffered: boolean;
   primaryHeld: boolean;
   primaryJustPressed: boolean;
   secondaryHeld: boolean;
@@ -22,8 +24,8 @@ export interface InputSnapshot {
 
 /**
  * Unified input hub separating continuous held intents from edge-triggered
- * justPressed actions, with dash/shot input buffering, focus-loss cleanup,
- * live DOMRect screen-to-world projection, and virtual mobile twin-stick inputs.
+ * justPressed actions, with dash/shot/melee/ability input buffering, focus-loss cleanup,
+ * live DOMRect screen-to-world projection, mouse-wheel weapon switching, and virtual mobile sticks.
  */
 export class InputManager {
   private readonly keysHeld = new Set<string>();
@@ -43,6 +45,8 @@ export class InputManager {
 
   private dashBufferTimer = 0;
   private flickBufferTimer = 0;
+  private meleeBufferTimer = 0;
+  private abilityBufferTimer = 0;
 
   private canvas: HTMLCanvasElement | null = null;
   private canvasRect: DOMRect | null = null;
@@ -147,6 +151,14 @@ export class InputManager {
     this.dashBufferTimer = 0.14;
   }
 
+  public triggerVirtualMelee(): void {
+    this.meleeBufferTimer = 0.16;
+  }
+
+  public triggerVirtualAbility(): void {
+    this.abilityBufferTimer = 0.18;
+  }
+
   public clearAll(): void {
     this.keysHeld.clear();
     this.keysJustPressed.clear();
@@ -162,6 +174,8 @@ export class InputManager {
     this.pointer.secondaryHeld = false;
     this.dashBufferTimer = 0;
     this.flickBufferTimer = 0;
+    this.meleeBufferTimer = 0;
+    this.abilityBufferTimer = 0;
   }
 
   public updateWorldPointer(cameraX: number, cameraY: number, viewportWidth: number, viewportHeight: number): void {
@@ -172,6 +186,8 @@ export class InputManager {
   public tickBuffers(dt: number): void {
     if (this.dashBufferTimer > 0) this.dashBufferTimer = Math.max(0, this.dashBufferTimer - dt);
     if (this.flickBufferTimer > 0) this.flickBufferTimer = Math.max(0, this.flickBufferTimer - dt);
+    if (this.meleeBufferTimer > 0) this.meleeBufferTimer = Math.max(0, this.meleeBufferTimer - dt);
+    if (this.abilityBufferTimer > 0) this.abilityBufferTimer = Math.max(0, this.abilityBufferTimer - dt);
   }
 
   public consumeDashBuffer(): boolean {
@@ -185,6 +201,22 @@ export class InputManager {
   public consumeFlickBuffer(): boolean {
     if (this.flickBufferTimer > 0) {
       this.flickBufferTimer = 0;
+      return true;
+    }
+    return false;
+  }
+
+  public consumeMeleeBuffer(): boolean {
+    if (this.meleeBufferTimer > 0) {
+      this.meleeBufferTimer = 0;
+      return true;
+    }
+    return false;
+  }
+
+  public consumeAbilityBuffer(): boolean {
+    if (this.abilityBufferTimer > 0) {
+      this.abilityBufferTimer = 0;
       return true;
     }
     return false;
@@ -210,7 +242,6 @@ export class InputManager {
     }
 
     const secondaryActive =
-      this.secondaryHeld ||
       this.virtualSecondaryHeld ||
       this.keysHeld.has('ShiftLeft') ||
       this.keysHeld.has('ShiftRight') ||
@@ -220,6 +251,8 @@ export class InputManager {
       moveX,
       moveY,
       dashBuffered: this.dashBufferTimer > 0,
+      meleeBuffered: this.meleeBufferTimer > 0,
+      abilityBuffered: this.abilityBufferTimer > 0,
       primaryHeld: this.primaryHeld || this.virtualPrimaryHeld || this.keysHeld.has('KeyJ'),
       primaryJustPressed: this.primaryJustPressed || this.flickBufferTimer > 0,
       secondaryHeld: secondaryActive,
@@ -250,6 +283,12 @@ export class InputManager {
       }
       if (e.code === 'KeyJ') {
         this.flickBufferTimer = 0.12;
+      }
+      if (e.code === 'KeyE' || e.code === 'KeyF') {
+        this.meleeBufferTimer = 0.15;
+      }
+      if (e.code === 'KeyC' || e.code === 'KeyX') {
+        this.abilityBufferTimer = 0.18;
       }
       if (this.onKeyShortcut) {
         this.onKeyShortcut(e.code);
@@ -297,6 +336,8 @@ export class InputManager {
       this.flickBufferTimer = 0.12;
       this.pointer.primaryHeld = true;
     } else if (e.button === 2) {
+      // Right Click triggers Melee Sword Slash!
+      this.meleeBufferTimer = 0.16;
       this.secondaryHeld = true;
       this.pointer.secondaryHeld = true;
     }

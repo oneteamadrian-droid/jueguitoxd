@@ -2,11 +2,12 @@ import type { GameEvents, GamePhase } from './types';
 import type { EventBus } from '../engine/EventBus';
 
 const VALID_TRANSITIONS: Record<GamePhase, readonly GamePhase[]> = {
-  title: ['playing'],
-  playing: ['paused', 'upgrade', 'gameover', 'title'],
+  title: ['playing', 'boss_intro'],
+  boss_intro: ['playing', 'paused', 'title'],
+  playing: ['boss_intro', 'paused', 'upgrade', 'gameover', 'title'],
   paused: ['playing', 'title'],
-  upgrade: ['playing', 'paused', 'title'],
-  gameover: ['playing', 'title'],
+  upgrade: ['playing', 'boss_intro', 'paused', 'title'],
+  gameover: ['playing', 'boss_intro', 'title'],
 };
 
 /**
@@ -56,8 +57,9 @@ export class RunStateMachine {
 
   private syncBodyDataset(): void {
     if (typeof document !== 'undefined' && document.body) {
-      // Collapse 'upgrade' to 'playing' for external game-shell observers while keeping exact phase in data-phase.
-      document.body.dataset.state = this.current === 'upgrade' ? 'playing' : this.current;
+      // Collapse 'upgrade' and 'boss_intro' to 'playing' for external game-shell observers while keeping exact phase in data-phase.
+      document.body.dataset.state =
+        this.current === 'upgrade' || this.current === 'boss_intro' ? 'playing' : this.current;
       document.body.dataset.phase = this.current;
     }
   }

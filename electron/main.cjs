@@ -1,0 +1,117 @@
+const { app, BrowserWindow, globalShortcut } = require('electron');
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+};
+
+function resolveDistDir() {
+  const packagedDist = path.join(__dirname, 'dist');
+  if (fs.existsSync(path.join(packagedDist, 'index.html'))) {
+    return packagedDist;
+  }
+  return path.resolve(__dirname, '..', 'dist');
+}
+
+function startLocalServer(distDir) {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
+      let relPath = decodeURIComponent(reqUrl.pathname);
+      if (relPath === '/') relPath = '/index.html';
+
+      const safePath = path.normalize(relPath).replace(/^(\.\.[/\\])+/, '');
+      let filePath = path.join(distDir, safePath);
+
+      if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+        filePath = path.join(distDir, 'index.html');
+      }
+
+      const ext = path.extname(filePath).toLowerCase();
+      res.writeHead(200, {
+        'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+        'Cache-Control': 'no-cache',
+      });
+      fs.createReadStream(filePath).pipe(res);
+    });
+
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      resolve({ server, port: addr.port });
+    });
+  });
+}
+
+let mainWindow = null;
+let localServer = null;
+
+async function createWindow() {
+  const distDir = resolveDistDir();
+  const started = await startLocalServer(distDir);
+  localServer = started.server;
+
+  const iconPath = path.join(distDir, 'pwa-512x512.png');
+
+  mainWindow = new BrowserWindow({
+    width: 1366,
+    height: 840,
+    minWidth: 960,
+    minHeight: 620,
+    title: 'Solo un Roguelike Normal — oneteamadrian',
+    backgroundColor: '#120e16',
+    autoHideMenuBar: true,
+    icon: fs.existsSync(iconPath) ? iconPath : undefined,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+
+  mainWindow.setMenuBarVisibility(false);
+  await mainWindow.loadURL(`http://127.0.0.1:${started.port}/?touch=0`);
+
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
+}
+
+app.whenReady().then(() => {
+  createWindow();
+
+  globalShortcut.register('F11', () => {
+    if (mainWindow) {
+      mainWindow.setFullScreen(!mainWindow.isFullScreen());
+    }
+  });
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createWindow();
+    }
+  });
+});
+
+app.on('window-all-closed', () => {
+  globalShortcut.unregisterAll();
+  if (localServer) {
+    localServer.close();
+    localServer = null;
+  }
+  if (process.platform !== 'darwin') {
+    app.quit();
+  }
+});

@@ -48,7 +48,7 @@ export function triggerEnemyFeint(
   }
 
   world.spawnParticles(enemy.x, enemy.y, '#f43f5e', 6, 145, [2, 3.6]);
-  world.bus.emit('enemyFeint', { enemyId: enemy.id, x: enemy.x, y: enemy.y });
+  world.bus.emit('enemyFeint', { enemyId: enemy.id, archetype: enemy.archetype, x: enemy.x, y: enemy.y });
 }
 
 function tryAcquireAttackToken(world: World, enemy: EnemyEntity): boolean {
@@ -104,7 +104,8 @@ export function updateEnemyAISystem(
         world.spawnParticles(e.x, e.y, '#7dd3fc', 1, 45, [1.8, 3.2]);
       }
     }
-    const chillMult = e.freezeTimer > 0 ? (e.isBoss ? 0.68 : 0.45) : 1.0;
+    const pactSpeedMult = player.stats.enemySpeedModifier * (1 + world.curses * 0.07);
+    const chillMult = (e.freezeTimer > 0 ? (e.isBoss ? 0.68 : 0.45) : 1.0) * pactSpeedMult;
 
     if (e.poisonTimer > 0) {
       e.poisonTimer = Math.max(0, e.poisonTimer - dt);
@@ -185,6 +186,7 @@ export function updateEnemyAISystem(
               color: '#f43f5e',
             });
           }
+          world.bus.emit('enemyAttack', { enemyId: e.id, archetype: e.archetype, x: e.x, y: e.y });
           releaseAttackToken(world, e);
           e.attackState = 'idle';
           e.attackCooldown = randRange(2.2, 3.3) * eliteCadence;
@@ -208,6 +210,9 @@ export function updateEnemyAISystem(
         e.vx = Math.cos(targetAngle) * burst;
         e.vy = Math.sin(targetAngle) * burst;
         world.spawnParticles(e.x, e.y, '#10b981', 5, 130, [1.8, 3.4]);
+        if (!ambientOnly) {
+          world.bus.emit('enemyFeint', { enemyId: e.id, archetype: 'zigzag', x: e.x, y: e.y });
+        }
       } else {
         e.vx *= Math.pow(0.95, dt * 60);
         e.vy *= Math.pow(0.95, dt * 60);
@@ -227,6 +232,7 @@ export function updateEnemyAISystem(
           pierceLeft: 0,
           color: '#34d399',
         });
+        world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'zigzag', x: e.x, y: e.y });
         e.attackCooldown = 1.9;
       }
     } else if (e.archetype === 'blinker') {
@@ -263,6 +269,7 @@ export function updateEnemyAISystem(
               color: '#ec4899',
             });
           }
+          world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'blinker', x: e.x, y: e.y });
           releaseAttackToken(world, e);
           e.attackState = 'recovery';
           e.attackTimer = 0.5;
@@ -323,6 +330,7 @@ export function updateEnemyAISystem(
             );
           }
           world.spawnParticles(e.x, e.y, '#fb923c', 10, 170);
+          world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'mortar', x: e.x, y: e.y });
           releaseAttackToken(world, e);
           e.attackState = 'recovery';
           e.attackTimer = 0.5;
@@ -404,6 +412,7 @@ export function updateEnemyAISystem(
             });
           }
           world.spawnParticles(e.x, e.y, '#f59e0b', 8, 170);
+          world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'sniper', x: e.x, y: e.y });
           releaseAttackToken(world, e);
           e.attackState = 'recovery';
           e.attackTimer = 0.45;
@@ -454,6 +463,7 @@ export function updateEnemyAISystem(
           e.attackTimer = 0.42;
           e.vx = Math.cos(e.telegraphAngle) * (e.baseSpeed * 4.4 * chillMult);
           e.vy = Math.sin(e.telegraphAngle) * (e.baseSpeed * 4.4 * chillMult);
+          world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'bulwark', x: e.x, y: e.y });
         }
       } else if (e.attackState === 'active') {
         e.attackTimer -= dt;
@@ -496,7 +506,8 @@ export function updateEnemyAISystem(
         e.bossPhase = 2;
         e.shield = Math.round(e.maxShield * 0.65);
         world.spawnShockwave(e.x, e.y, 210, '#ef4444', 0.45);
-        world.spawnFloatingText(e.x, e.y - e.radius - 20, 'PHASE II · OVERDRIVE', '#fde047', 1.35);
+        world.spawnFloatingText(e.x, e.y - e.radius - 20, 'FASE II · FURIA', '#fde047', 1.35);
+        world.bus.emit('bossPhaseChanged', { x: e.x, y: e.y, phase: 2 });
 
         if (!e.bossSummonedAdds) {
           e.bossSummonedAdds = true;
@@ -552,6 +563,7 @@ export function updateEnemyAISystem(
                 '#ef4444',
               );
             }
+            world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'spiral' });
             e.attackState = 'recovery';
             e.attackTimer = p2 ? 0.45 : 0.65;
           } else if (pattern === 1) {
@@ -563,6 +575,7 @@ export function updateEnemyAISystem(
             e.vy = Math.sin(e.telegraphAngle) * chargeSpeed;
             e.reflexWindowTimer = 0.55;
             e.feintTimestampMs = performance.now();
+            world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'charge' });
           } else {
             // Special Attack 3: Twin Fan Sniper Volley
             const count = p2 ? 7 : 5;
@@ -584,6 +597,7 @@ export function updateEnemyAISystem(
               });
             }
             world.spawnParticles(e.x, e.y, '#fde047', 16, 220);
+            world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'volley' });
             e.attackState = 'recovery';
             e.attackTimer = p2 ? 0.42 : 0.6;
           }
@@ -614,6 +628,7 @@ export function updateEnemyAISystem(
             });
           }
           world.spawnShockwave(e.x, e.y, 130, '#ef4444', 0.35);
+          world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'slam' });
           e.attackState = 'recovery';
           e.attackTimer = p2 ? 0.48 : 0.68;
         }
@@ -678,6 +693,13 @@ export function updateEnemyAISystem(
         e.vx *= -0.2;
         e.vy *= -0.2;
         world.spawnParticles(e.x, e.y, e.isBoss ? '#ef4444' : '#c084fc', 14, 210);
+        world.bus.emit('enemyAttack', {
+          enemyId: e.id,
+          archetype: e.archetype,
+          x: e.x,
+          y: e.y,
+          variant: e.isBoss ? 'slam' : 'wall_slam',
+        });
       }
     }
 

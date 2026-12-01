@@ -1,0 +1,37 @@
+{
+  "name": "neuro-drift-desktop",
+  "version": "1.0.0",
+  "description": "NEURO-DRIFT — Windows Desktop Standalone Build",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.neurodrift.roguelike",
+    "productName": "NEURO-DRIFT",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "dist/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "dist/pwa-512x512.png"
+    },
+    "portable": {
+      "artifactName": "NEURO-DRIFT-Windows.exe"
+    }
+  }
+}

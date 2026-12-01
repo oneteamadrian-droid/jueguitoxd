@@ -5,6 +5,7 @@ export function createEmptyProjectile(): ProjectileEntity {
     active: false,
     id: 0,
     owner: 'player',
+    ownerSlot: 0,
     kind: 'bolt',
     x: 0,
     y: 0,
@@ -14,13 +15,17 @@ export function createEmptyProjectile(): ProjectileEntity {
     vy: 0,
     radius: 5,
     damage: 10,
+    manaRefund: 0,
     splashRadius: 0,
     selfDamage: 0,
     life: 0,
     maxLife: 1,
     pierceLeft: 0,
+    bouncesLeft: 0,
+    isSplitChild: false,
+    chainLeft: 0,
     hitIds: [],
-    color: '#22d3ee',
+    color: '#38bdf8',
   };
 }
 
@@ -29,6 +34,7 @@ export function initProjectile(
   params: {
     id: number;
     owner: 'player' | 'enemy';
+    ownerSlot?: number;
     kind?: ProjectileKind;
     x: number;
     y: number;
@@ -36,16 +42,21 @@ export function initProjectile(
     vy: number;
     radius: number;
     damage: number;
+    manaRefund?: number;
     splashRadius?: number;
     selfDamage?: number;
     maxLife: number;
     pierceLeft: number;
+    bouncesLeft?: number;
+    isSplitChild?: boolean;
+    chainLeft?: number;
     color: string;
   },
 ): ProjectileEntity {
   proj.active = true;
   proj.id = params.id;
   proj.owner = params.owner;
+  proj.ownerSlot = params.ownerSlot ?? 0;
   proj.kind = params.kind ?? (params.owner === 'player' ? 'bolt' : 'enemy');
   proj.x = params.x;
   proj.y = params.y;
@@ -55,11 +66,15 @@ export function initProjectile(
   proj.vy = params.vy;
   proj.radius = params.radius;
   proj.damage = params.damage;
+  proj.manaRefund = params.manaRefund ?? 0;
   proj.splashRadius = params.splashRadius ?? 0;
   proj.selfDamage = params.selfDamage ?? 0;
   proj.life = params.maxLife;
   proj.maxLife = params.maxLife;
   proj.pierceLeft = params.pierceLeft;
+  proj.bouncesLeft = params.bouncesLeft ?? 0;
+  proj.isSplitChild = params.isSplitChild ?? false;
+  proj.chainLeft = params.chainLeft ?? 0;
   proj.hitIds.length = 0;
   proj.color = params.color;
   return proj;

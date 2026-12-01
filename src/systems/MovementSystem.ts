@@ -24,7 +24,7 @@ export function updateMovementSystem(world: World, input: InputManager, dt: numb
     }
     if (player.poisonExposure >= 1.45) {
       player.poisonExposure = 0;
-      world.damagePlayer(1, 'Venom Cloud');
+      world.damagePlayer(1, 'Nube Tóxica');
     }
   } else if (player.poisonExposure > 0) {
     player.poisonExposure = Math.max(0, player.poisonExposure - dt * 0.6);
@@ -86,8 +86,9 @@ export function updateMovementSystem(world: World, input: InputManager, dt: numb
     player.dashTimer = Math.max(0, player.dashTimer - dt);
     player.vx = player.dashDirX * player.stats.dashSpeed;
     player.vy = player.dashDirY * player.stats.dashSpeed;
-    if (Math.random() < 0.65) {
-      world.spawnParticles(player.x, player.y, '#38bdf8', 1, 60, [2, 3.5]);
+    world.spawnDashGhost(player.x, player.y, player.aimAngle, world.appearance.visorColor);
+    if (Math.random() < 0.72) {
+      world.spawnParticles(player.x, player.y, world.appearance.visorColor, 1, 75, [2, 3.8]);
     }
   } else {
     const trackFactor = player.trackingActive ? 0.84 : 1.0;
@@ -104,6 +105,9 @@ export function updateMovementSystem(world: World, input: InputManager, dt: numb
 
   const movedDist = Math.hypot(player.x - player.prevX, player.y - player.prevY);
   player.walkDistance += movedDist;
+  if (movedDist > 2.4 && player.dashTimer <= 0 && Math.random() < 0.16) {
+    world.spawnParticles(player.x, player.y + player.radius * 0.72, '#94a3b8', 1, 34, [1.6, 2.8]);
+  }
 
   // Non-square perimeter wall blocks, interior pillars, intact hazard barrels, and arena bounds
   for (let i = 0; i < world.room.wallBlocks.length; i++) {
@@ -117,6 +121,18 @@ export function updateMovementSystem(world: World, input: InputManager, dt: numb
     if (!h.detonated) {
       resolveCircleVsCircle(player, h);
     }
+  }
+  if (world.room.bonusAltar) {
+    resolveCircleVsCircle(player, { x: world.room.bonusAltar.x, y: world.room.bonusAltar.y, radius: 26 });
+  }
+  if (world.room.gashapon) {
+    resolveCircleVsCircle(player, { x: world.room.gashapon.x, y: world.room.gashapon.y, radius: 26 });
+  }
+  if (world.room.challengeObelisk) {
+    resolveCircleVsCircle(player, { x: world.room.challengeObelisk.x, y: world.room.challengeObelisk.y, radius: 26 });
+  }
+  if (world.room.npc) {
+    resolveCircleVsCircle(player, { x: world.room.npc.x, y: world.room.npc.y, radius: 24 });
   }
   clampEntityToArena(player, world.room);
 }

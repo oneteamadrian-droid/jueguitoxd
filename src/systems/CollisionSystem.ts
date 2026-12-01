@@ -1,11 +1,7 @@
 import { ARENA_CONFIG } from '../core/config';
-import type { EnemyEntity, ObstacleRect } from '../core/types';
+import type { EnemyEntity, ObstacleRect, ProjectileEntity } from '../core/types';
 import type { World } from '../core/World';
 
-/**
- * Exact swept segment-vs-circle intersection test so high-velocity flick bolts
- * can never tunnel through agile small enemies between fixed ticks.
- */
 export function segmentIntersectsCircle(
   x1: number,
   y1: number,
@@ -31,30 +27,75 @@ export function segmentIntersectsCircle(
   return ox * ox + oy * oy <= radius * radius;
 }
 
-function pointHitsSolids(x: number, y: number, radius: number, solids: readonly ObstacleRect[]): boolean {
+function findHitSolid(x: number, y: number, radius: number, solids: readonly ObstacleRect[]): ObstacleRect | null {
   for (let i = 0; i < solids.length; i++) {
     const r = solids[i];
     const cx = Math.max(r.x, Math.min(x, r.x + r.w));
     const cy = Math.max(r.y, Math.min(y, r.y + r.h));
     const dx = x - cx;
     const dy = y - cy;
-    if (dx * dx + dy * dy <= radius * radius) return true;
+    if (dx * dx + dy * dy <= radius * radius) return r;
   }
-  return false;
+  return null;
+}
+
+function applyChainLightning(world: World, originEnemy: EnemyEntity, proj: ProjectileEntity): void {
+  const chainCount = proj.chainLeft;
+  if (chainCount <= 0) return;
+
+  let currentX = originEnemy.x;
+  let currentY = originEnemy.y;
+  const visited = new Set<number>([originEnemy.id]);
+  let chainsRemaining = chainCount;
+  const arcDamage = Math.max(12, Math.round(proj.damage * 0.65));
+
+  while (chainsRemaining > 0) {
+    let best: EnemyEntity | null = null;
+    let bestDist = 220;
+    for (let i = 0; i < world.enemies.length; i++) {
+      const e = world.enemies[i];
+      if (e.dying || visited.has(e.id)) continue;
+      const d = Math.hypot(e.x - currentX, e.y - currentY);
+      if (d < bestDist) {
+        bestDist = d;
+        best = e;
+      }
+    }
+    if (!best) break;
+    visited.add(best.id);
+    chainsRemaining -= 1;
+
+    world.spawnBeamFlash(currentX, currentY, best.x, best.y, '#c084fc', 3.4, 0.14);
+    world.damageEnemy(best, arcDamage, 0, 0, false);
+
+    // Trigger elemental reactions on chained targets too!
+    if (best.freezeTimer > 0) {
+      best.freezeTimer = 0;
+      world.triggerElementalReaction(best, 'thermal_shock');
+    } else if (best.poisonTimer > 0) {
+      best.poisonTimer = 0;
+      world.triggerElementalReaction(best, 'acid_burst');
+    }
+
+    currentX = best.x;
+    currentY = best.y;
+  }
 }
 
 const queryBuffer: EnemyEntity[] = [];
 
 /**
- * Advances pooled projectiles (including AoE Rockets), detonates elemental hazards,
- * ticks Cryo & Venom status zones on enemies and players alike, triggers Mortar strikes,
- * and resolves enemy contact & magnetic pickups.
+ * Advances pooled projectiles with real mechanical synergies:
+ * - Ricochet off arena walls & obstacles (+25% dmg per bounce)
+ * - Split-on-hit angled shrapnel
+ * - Cryo / Venom / Chain Lightning & Elemental Reactions (Choque Térmico, Explosión Ácida)
+ * - Destructible crates & biome-specific environmental traps
  */
 export function updateCollisionSystem(world: World, dt: number): void {
   const player = world.player;
   const room = world.room;
+  const allSolids = [...room.wallBlocks, ...room.obstacles];
 
-  // 1. Rebuild SpatialHashGrid with living enemies
   world.enemyGrid.clear();
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
@@ -63,12 +104,10 @@ export function updateCollisionSystem(world: World, dt: number): void {
     }
   }
 
-  // 2. Advance & collide pooled projectiles
   world.projectiles.forEachActive((proj) => {
     proj.prevX = proj.x;
     proj.prevY = proj.y;
 
-    // Rockets accelerate gently and leave exhaust smoke particles
     if (proj.kind === 'rocket') {
       const accel = 1 + 0.55 * dt;
       proj.vx *= accel;
@@ -82,26 +121,54 @@ export function updateCollisionSystem(world: World, dt: number): void {
     proj.y += proj.vy * dt;
     proj.life -= dt;
 
-    const hitWall =
-      proj.life <= 0 ||
-      proj.x < ARENA_CONFIG.wallThickness ||
-      proj.x > room.width - ARENA_CONFIG.wallThickness ||
-      proj.y < ARENA_CONFIG.wallThickness ||
-      proj.y > room.height - ARENA_CONFIG.wallThickness ||
-      pointHitsSolids(proj.x, proj.y, proj.radius, room.wallBlocks) ||
-      pointHitsSolids(proj.x, proj.y, proj.radius, room.obstacles);
-
-    if (hitWall) {
+    if (proj.life <= 0) {
       if (proj.kind === 'rocket') {
         world.detonateExplosion(proj.x, proj.y, proj.splashRadius, proj.damage, proj.selfDamage, 'rocket', true);
-      } else {
-        world.spawnParticles(proj.x, proj.y, proj.color, 4, 120, [1.5, 3]);
       }
       world.projectiles.release(proj);
       return;
     }
 
-    // Check impact with destructible elemental hazards (both player & enemy shots can trigger them!)
+    const wall = ARENA_CONFIG.wallThickness;
+    const hitLeft = proj.x < wall;
+    const hitRight = proj.x > room.width - wall;
+    const hitTop = proj.y < wall;
+    const hitBottom = proj.y > room.height - wall;
+    const hitObs = findHitSolid(proj.x, proj.y, proj.radius, allSolids);
+
+    if (hitLeft || hitRight || hitTop || hitBottom || hitObs) {
+      if (proj.owner === 'player' && proj.kind !== 'rocket' && proj.bouncesLeft > 0) {
+        proj.bouncesLeft -= 1;
+        proj.damage = Math.round(proj.damage * 1.25);
+
+        if (hitLeft || hitRight) {
+          proj.vx = -proj.vx;
+          proj.x = hitLeft ? wall + 2 : room.width - wall - 2;
+        } else if (hitTop || hitBottom) {
+          proj.vy = -proj.vy;
+          proj.y = hitTop ? wall + 2 : room.height - wall - 2;
+        } else if (hitObs) {
+          const prevInsideX = proj.prevX >= hitObs.x && proj.prevX <= hitObs.x + hitObs.w;
+          if (prevInsideX) {
+            proj.vy = -proj.vy;
+            proj.y = proj.prevY;
+          } else {
+            proj.vx = -proj.vx;
+            proj.x = proj.prevX;
+          }
+        }
+        world.spawnParticles(proj.x, proj.y, '#fbbf24', 5, 165, [1.8, 3.4]);
+      } else {
+        if (proj.kind === 'rocket') {
+          world.detonateExplosion(proj.x, proj.y, proj.splashRadius, proj.damage, proj.selfDamage, 'rocket', true);
+        } else {
+          world.spawnParticles(proj.x, proj.y, proj.color, 4, 120, [1.5, 3]);
+        }
+        world.projectiles.release(proj);
+        return;
+      }
+    }
+
     for (let hIdx = 0; hIdx < world.hazards.length; hIdx++) {
       const hazard = world.hazards[hIdx];
       if (hazard.detonated) continue;
@@ -124,8 +191,10 @@ export function updateCollisionSystem(world: World, dt: number): void {
         } else {
           world.damageHazard(hazard, Math.max(12, proj.damage));
         }
-        world.projectiles.release(proj);
-        return;
+        if (proj.kind !== 'slash_wave') {
+          world.projectiles.release(proj);
+          return;
+        }
       }
     }
 
@@ -154,7 +223,7 @@ export function updateCollisionSystem(world: World, dt: number): void {
           )
         ) {
           proj.hitIds.push(enemy.id);
-          if (proj.hitIds.length === 1) {
+          if (proj.hitIds.length === 1 && proj.kind !== 'pet_bolt' && proj.kind !== 'pet_frost' && !proj.isSplitChild) {
             world.shotsHit += 1;
           }
 
@@ -164,14 +233,72 @@ export function updateCollisionSystem(world: World, dt: number): void {
             return;
           }
 
+          if (proj.manaRefund > 0) {
+            world.restoreMana(proj.manaRefund, false);
+          }
+
+          // Elemental statuses & reactions!
+          const isPlayerShot = proj.kind !== 'pet_bolt' && proj.kind !== 'pet_frost';
+          if (proj.kind === 'pet_frost' || (isPlayerShot && player.synergies.cryoRounds)) {
+            enemy.freezeTimer = Math.max(enemy.freezeTimer, 2.6);
+          }
+          if (isPlayerShot && player.synergies.venomRounds) {
+            enemy.poisonTimer = Math.max(enemy.poisonTimer, 3.6);
+          }
+
+          const isElectric = proj.kind === 'plasma' || (isPlayerShot && player.synergies.chainLightning);
+          if (isElectric) {
+            if (enemy.freezeTimer > 0) {
+              enemy.freezeTimer = 0;
+              world.triggerElementalReaction(enemy, 'thermal_shock');
+            } else if (enemy.poisonTimer > 0) {
+              enemy.poisonTimer = 0;
+              world.triggerElementalReaction(enemy, 'acid_burst');
+            }
+          }
+
           const speed = Math.hypot(proj.vx, proj.vy) || 1;
           world.damageEnemy(
             enemy,
             proj.damage,
             (proj.vx / speed) * 145,
             (proj.vy / speed) * 145,
-            true,
+            proj.kind === 'bolt' || proj.kind === 'pellet' || proj.kind === 'plasma',
           );
+
+          // Chain lightning arcs to nearby targets
+          if (proj.chainLeft > 0) {
+            applyChainLightning(world, enemy, proj);
+          }
+
+          // Synergy: Split-on-hit spawns 2 angled shrapnel bolts
+          if (isPlayerShot && !proj.isSplitChild && player.synergies.splitOnHit && proj.kind !== 'slash_wave') {
+            const baseAng = Math.atan2(proj.vy, proj.vx);
+            const childSpeed = Math.max(640, speed * 0.85);
+            const childDmg = Math.max(10, Math.round(proj.damage * 0.55));
+            for (const delta of [-0.48, 0.48]) {
+              const ca = baseAng + delta;
+              const child = world.spawnProjectile({
+                owner: 'player',
+                kind: 'bolt',
+                x: enemy.x + Math.cos(ca) * (enemy.radius + 6),
+                y: enemy.y + Math.sin(ca) * (enemy.radius + 6),
+                vx: Math.cos(ca) * childSpeed,
+                vy: Math.sin(ca) * childSpeed,
+                radius: 4,
+                damage: childDmg,
+                manaRefund: 0,
+                maxLife: 0.42,
+                pierceLeft: 0,
+                bouncesLeft: Math.min(1, proj.bouncesLeft),
+                isSplitChild: true,
+                chainLeft: 0,
+                color: '#fde047',
+              });
+              child.hitIds.push(enemy.id);
+            }
+          }
+
           if (proj.pierceLeft > 0) {
             proj.pierceLeft -= 1;
           } else {
@@ -192,13 +319,69 @@ export function updateCollisionSystem(world: World, dt: number): void {
           player.radius + proj.radius - 2,
         )
       ) {
-        world.damagePlayer(proj.damage, proj.kind === 'boss_orb' ? 'Boss Barrage' : 'enemy fire');
+        world.damagePlayer(proj.damage, proj.kind === 'boss_orb' ? 'Ráfaga del Jefe' : 'proyectil enemigo');
         world.projectiles.release(proj);
       }
     }
   });
 
-  // 3. Tick Elemental Status Zones (Cryo frost & Venom poison affect enemies & player equally)
+  // Biome-specific environmental traps
+  for (let t = 0; t < world.biomeTraps.length; t++) {
+    const trap = world.biomeTraps[t];
+    trap.cycleTimer += dt;
+
+    if (trap.kind === 'spikes' || trap.kind === 'lava_vent' || trap.kind === 'void_rift') {
+      const cycle = trap.cycleTimer % 3.6;
+      const wasActive = trap.active;
+      trap.active = cycle >= 2.2 && cycle < 3.2;
+      if (trap.active && !wasActive) {
+        world.spawnParticles(
+          trap.x,
+          trap.y,
+          trap.kind === 'lava_vent' ? '#f97316' : trap.kind === 'void_rift' ? '#ec4899' : '#e2e8f0',
+          10,
+          140,
+          [2, 4],
+        );
+      }
+      if (trap.active) {
+        if (player.hp > 0 && Math.hypot(player.x - trap.x, player.y - trap.y) <= trap.radius - 4) {
+          const label =
+            trap.kind === 'lava_vent'
+              ? 'Respiradero de Magma'
+              : trap.kind === 'void_rift'
+                ? 'Grieta del Vacío'
+                : 'Pinchos de Hierro';
+          world.damagePlayer(1, label);
+        }
+        for (let i = 0; i < world.enemies.length; i++) {
+          const e = world.enemies[i];
+          if (!e.dying && !e.isBoss && Math.hypot(e.x - trap.x, e.y - trap.y) <= trap.radius) {
+            e.hp -= 18 * dt;
+            if (e.hp <= 0) {
+              world.damageEnemy(e, 1, 0, 0, false);
+            }
+          }
+        }
+      }
+    } else if (trap.kind === 'ice_patch') {
+      if (player.hp > 0 && Math.hypot(player.x - trap.x, player.y - trap.y) <= trap.radius) {
+        player.vx *= 1 + 0.14 * dt * 6;
+        player.vy *= 1 + 0.14 * dt * 6;
+      }
+    } else if (trap.kind === 'acid_pool') {
+      if (player.hp > 0 && Math.hypot(player.x - trap.x, player.y - trap.y) <= trap.radius - 4) {
+        player.poisonTimer = Math.max(player.poisonTimer, 0.75);
+      }
+      for (let i = 0; i < world.enemies.length; i++) {
+        const e = world.enemies[i];
+        if (!e.dying && Math.hypot(e.x - trap.x, e.y - trap.y) <= trap.radius) {
+          e.poisonTimer = Math.max(e.poisonTimer, 1.5);
+        }
+      }
+    }
+  }
+
   for (let z = world.statusZones.length - 1; z >= 0; z--) {
     const zone = world.statusZones[z];
     zone.life -= dt;
@@ -220,7 +403,6 @@ export function updateCollisionSystem(world: World, dt: number): void {
       );
     }
 
-    // Affect enemies in zone
     for (let i = 0; i < world.enemies.length; i++) {
       const e = world.enemies[i];
       if (e.dying) continue;
@@ -233,7 +415,6 @@ export function updateCollisionSystem(world: World, dt: number): void {
       }
     }
 
-    // Affect player equally in zone
     if (player.hp > 0 && Math.hypot(player.x - zone.x, player.y - zone.y) <= zone.radius) {
       if (zone.kind === 'cryo') {
         player.freezeTimer = Math.max(player.freezeTimer, 0.85);
@@ -243,7 +424,6 @@ export function updateCollisionSystem(world: World, dt: number): void {
     }
   }
 
-  // 4. Tick Mortar / Boss Ground Impact Telegraphs
   for (let m = world.mortarTelegraphs.length - 1; m >= 0; m--) {
     const mortar = world.mortarTelegraphs[m];
     mortar.timer -= dt;
@@ -251,11 +431,11 @@ export function updateCollisionSystem(world: World, dt: number): void {
       world.bus.emit('explosion', { x: mortar.x, y: mortar.y, radius: mortar.radius, kind: 'explosive' });
       world.spawnShockwave(mortar.x, mortar.y, mortar.radius, mortar.color, 0.3);
       world.spawnParticles(mortar.x, mortar.y, mortar.color, 18, 250, [2.4, 5.2]);
+      world.addFloorDecal(mortar.x, mortar.y, 'scorch', '#09090b', mortar.radius * 0.45, 0.48);
 
       if (player.hp > 0 && Math.hypot(player.x - mortar.x, player.y - mortar.y) <= mortar.radius + player.radius * 0.4) {
-        world.damagePlayer(mortar.damage, 'Artillery Strike');
+        world.damagePlayer(mortar.damage, 'Impacto de Mortero');
       }
-      // Mortar blasts can also chain-detonate hazards!
       for (let hIdx = 0; hIdx < world.hazards.length; hIdx++) {
         const h = world.hazards[hIdx];
         if (!h.detonated && Math.hypot(h.x - mortar.x, h.y - mortar.y) <= mortar.radius + h.radius) {
@@ -266,14 +446,12 @@ export function updateCollisionSystem(world: World, dt: number): void {
     }
   }
 
-  // Clean up detonated hazards from list
   for (let h = world.hazards.length - 1; h >= 0; h--) {
     if (world.hazards[h].detonated) {
       world.hazards.splice(h, 1);
     }
   }
 
-  // 5. Enemy-to-Player contact collision
   if (player.hp > 0) {
     const nearby = world.enemyGrid.queryRadius(player.x, player.y, player.radius + 54, queryBuffer);
     for (let i = 0; i < nearby.length; i++) {
@@ -284,20 +462,20 @@ export function updateCollisionSystem(world: World, dt: number): void {
       const minDist = player.radius + e.radius - 3;
       if (dx * dx + dy * dy <= minDist * minDist) {
         const label = e.isBoss
-          ? e.bossName ?? 'Stage Boss'
+          ? e.bossName ?? 'Jefe de Etapa'
           : e.archetype === 'bulwark'
-            ? 'Bulwark Charger'
+            ? 'Ariete Blindado'
             : e.archetype === 'zigzag'
-              ? 'Volt Viper'
+              ? 'Acosador Voltaico'
               : e.archetype === 'blinker'
-                ? 'Phase Blinker'
+                ? 'Acechador de Fase'
                 : e.archetype === 'mortar'
-                  ? 'Artillery Turret'
+                  ? 'Artillero de Escoria'
                   : e.archetype === 'swarmer'
-                    ? 'Swarmer'
+                    ? 'Enjambre Cuchilla'
                     : e.archetype === 'sniper'
-                      ? 'Sniper Drone'
-                      : 'Feinter Core';
+                      ? 'Francotirador Óptico'
+                      : 'Centinela de Hoja';
         if (world.damagePlayer(1, label)) {
           const dist = Math.hypot(dx, dy) || 1;
           player.vx += (dx / dist) * 280;
@@ -307,7 +485,6 @@ export function updateCollisionSystem(world: World, dt: number): void {
     }
   }
 
-  // 6. Magnetic pickups
   for (let i = world.pickups.length - 1; i >= 0; i--) {
     const p = world.pickups[i];
     p.life -= dt;
@@ -321,8 +498,8 @@ export function updateCollisionSystem(world: World, dt: number): void {
     const dy = player.y - p.y;
     const dist = Math.hypot(dx, dy) || 1;
 
-    if (dist < 165 && player.hp > 0) {
-      const pull = (1 - dist / 165) * 640;
+    if (dist < 175 && player.hp > 0) {
+      const pull = (1 - dist / 175) * 660;
       p.vx += (dx / dist) * pull * dt;
       p.vy += (dy / dist) * pull * dt;
     }
@@ -336,11 +513,16 @@ export function updateCollisionSystem(world: World, dt: number): void {
       if (p.kind === 'vitality') {
         player.hp = Math.min(player.maxHp, player.hp + p.value);
         player.trailHp = Math.max(player.trailHp, player.hp);
-        world.spawnFloatingText(p.x, p.y - 10, `+${p.value} HP`, '#10b981', 1.0);
+        world.spawnFloatingText(p.x, p.y - 10, `+${p.value} Vida`, '#10b981', 1.0);
         world.spawnParticles(p.x, p.y, '#10b981', 8, 150);
+      } else if (p.kind === 'mana') {
+        world.restoreMana(p.value, false);
+        world.spawnFloatingText(p.x, p.y - 10, `+${p.value} Maná`, '#38bdf8', 0.95);
+        world.spawnParticles(p.x, p.y, '#38bdf8', 8, 150);
       } else {
         world.shards += p.value;
         world.addScore(p.value * 5);
+        world.spawnFloatingText(p.x, p.y - 10, `+${p.value} Oro`, '#fbbf24', 0.85);
         world.spawnParticles(p.x, p.y, '#f59e0b', 6, 130);
       }
       world.bus.emit('pickupCollected', { kind: p.kind, value: p.value, x: p.x, y: p.y });
