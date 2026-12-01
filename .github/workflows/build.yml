@@ -1,19 +1,27 @@
 name: Build Game
+
 on: [push]
+
 jobs:
   build:
     runs-on: windows-recent
     steps:
-      - name: Checkout código
+      - name: Checkout del código
         uses: actions/checkout@v4
 
       - name: Instalar Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: '22'
 
       - name: Instalar dependencias
         run: npm install --legacy-peer-deps
 
       - name: Compilar proyecto
         run: npm run build
+
+      - name: Guardar archivos del juego
+        uses: actions/upload-artifact@v4
+        with:
+          name: Juego-Compilado
+          path: dist/
