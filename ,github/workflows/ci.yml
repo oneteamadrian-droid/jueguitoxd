@@ -1,0 +1,49 @@
+name: CI (revisión automática)
+
+# Se ejecuta en cada subida de código y en cada Pull Request.
+# Si algo se rompe, verás una ❌ roja en GitHub y NO se publicará nada roto.
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Revisar tipos (TypeScript)
+        run: npm run typecheck
+
+      - name: Pruebas automáticas (incluye cooperativo de 6 jugadores)
+        run: npm test
+
+      - name: Compilar el juego
+        run: npm run build
+
+      - name: Probar que el servidor multijugador arranca
+        run: |
+          NODE_ENV=production PORT=3123 node server.ts &
+          SERVER_PID=$!
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:3123/api/health; then echo; kill $SERVER_PID; exit 0; fi
+            sleep 1
+          done
+          echo "El servidor no respondió"; kill $SERVER_PID; exit 1
+
+      - name: Guardar el juego compilado
+        uses: actions/upload-artifact@v4
+        with:
+          name: Juego-Compilado
+          path: dist/
+          if-no-files-found: error
