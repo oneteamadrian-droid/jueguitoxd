@@ -6,3 +6,8 @@ coverage/
 *.log
 .env*
 !.env.example
+electron/server.cjs
+electron/dist/
+electron/release/
+electron/node_modules/
+dev-dist/

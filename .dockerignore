@@ -1,0 +1,8 @@
+node_modules
+dist
+electron/dist
+electron/release
+electron/node_modules
+.git
+.github
+*.log
