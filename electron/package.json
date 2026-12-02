@@ -1,7 +1,7 @@
 {
-  "name": "neuro-drift-desktop",
+  "name": "solo-un-roguelike-normal-desktop",
   "version": "1.0.0",
-  "description": "NEURO-DRIFT — Windows Desktop Standalone Build",
+  "description": "Solo un Roguelike Normal — Windows desktop build (includes LAN host server)",
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
@@ -12,26 +12,29 @@
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "com.neurodrift.roguelike",
-    "productName": "NEURO-DRIFT",
+    "appId": "com.oneteamadrian.jueguitoxd",
+    "productName": "Solo un Roguelike Normal",
     "directories": {
       "output": "release"
     },
     "files": [
       "main.cjs",
+      "server.cjs",
       "dist/**/*"
     ],
     "win": {
       "target": [
         {
           "target": "portable",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "dist/pwa-512x512.png"
     },
     "portable": {
-      "artifactName": "NEURO-DRIFT-Windows.exe"
+      "artifactName": "SoloUnRoguelikeNormal-Windows.exe"
     }
   }
 }

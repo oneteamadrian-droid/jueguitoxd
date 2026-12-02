@@ -10,7 +10,12 @@ import { WebSocket, WebSocketServer } from 'ws';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const PORT = Number(process.env.PORT || 3000);
+const BASE_PORT = Number(process.env.PORT || 3000);
+/** Real listening port (differs from BASE_PORT only when the desktop app had to pick the next free one). */
+let PORT = BASE_PORT;
+const EMBEDDED = process.env.EMBEDDED_SERVER === '1';
+/** Version of the wire protocol: host and joiners must match or the match would desync. */
+const PROTOCOL_VERSION = '1.0';
 const IS_PROD = process.env.NODE_ENV === 'production';
 
 function createGeminiClient(): GoogleGenAI | null {
@@ -69,7 +74,11 @@ interface MultiplayerRoom {
 }
 
 const MAX_ROOMS = 64;
-const MAX_ROOM_PLAYERS = 4;
+const MAX_ROOM_PLAYERS = 6;
+const MAX_CONNECTIONS_PER_IP = 16;
+const MAX_INPUT_MSGS_PER_SEC = 90;
+const HEARTBEAT_MS = 20_000;
+const ROOM_IDLE_TTL_MS = 6 * 60 * 60 * 1000;
 const VALID_HELMETS = new Set(['spartan', 'reaper', 'cyber', 'knight', 'oni']);
 const VALID_BACK = new Set(['jetpack', 'cape', 'katana', 'halo_ring', 'core']);
 const VALID_SHOULDERS = new Set(['heavy', 'scarf', 'spiked', 'sleek']);
@@ -100,8 +109,10 @@ function sanitizeAppearancePayload(raw: unknown, slot: number): SafeAppearance {
     { helmet: 'cyber', backGear: 'core', shoulderStyle: 'sleek', armorColor: '#1e3a4c', visorColor: '#34d399' },
     { helmet: 'reaper', backGear: 'cape', shoulderStyle: 'scarf', armorColor: '#3b2d4d', visorColor: '#fbbf24' },
     { helmet: 'oni', backGear: 'katana', shoulderStyle: 'spiked', armorColor: '#3f2438', visorColor: '#f472b6' },
+    { helmet: 'knight', backGear: 'halo_ring', shoulderStyle: 'sleek', armorColor: '#4a3b1e', visorColor: '#fb923c' },
+    { helmet: 'cyber', backGear: 'katana', shoulderStyle: 'scarf', armorColor: '#2e2a4a', visorColor: '#a78bfa' },
   ];
-  const base = defaults[Math.max(0, Math.min(3, slot))];
+  const base = defaults[Math.max(0, Math.min(defaults.length - 1, Math.floor(slot) || 0))];
   if (!raw || typeof raw !== 'object') return { ...base };
   const obj = raw as Record<string, unknown>;
   return {
@@ -182,7 +193,18 @@ function generateRoomCode(existing: Map<string, MultiplayerRoom>): string {
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '4mb' }));
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '256kb' }));
+  // Read-only lobby endpoints may be called from a client hosted on another origin (e.g. GitHub Pages).
+  app.use('/api', (req, res, next) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
 
   const rooms = new Map<string, MultiplayerRoom>();
   const socketMembership = new WeakMap<WebSocket, { clientId: string; roomCode: string | null }>();
@@ -230,7 +252,19 @@ async function startServer() {
       return;
     }
 
-    // Reassign contiguous slots in lobby, or migrate host if host left
+    // The match state lives in the host's browser: if the host leaves mid-run the run cannot continue.
+    if (removed.isHost && room.inProgress) {
+      const closed = JSON.stringify({ type: 'room_closed', reason: 'host_left' });
+      for (const m of room.members) {
+        const mi = socketMembership.get(m.ws);
+        if (mi) mi.roomCode = null;
+        if (m.ws.readyState === WebSocket.OPEN) m.ws.send(closed);
+      }
+      rooms.delete(room.roomCode);
+      return;
+    }
+
+    // Lobby: reassign contiguous slots and migrate host if needed
     if (!room.inProgress) {
       room.members.forEach((m, i) => {
         m.slot = i;
@@ -240,6 +274,14 @@ async function startServer() {
       room.members[0].isHost = true;
       room.members[0].ready = true;
     }
+
+    // Tell the host that a squad member dropped so it can remove their avatar.
+    if (room.inProgress) {
+      const host = room.members.find((m) => m.isHost);
+      if (host && host.ws.readyState === WebSocket.OPEN) {
+        host.ws.send(JSON.stringify({ type: 'player_left', slot: removed.slot }));
+      }
+    }
     broadcastRoomState(room);
   };
 
@@ -248,6 +290,9 @@ async function startServer() {
       ok: true,
       liveAvailable: Boolean(process.env.GEMINI_API_KEY?.trim()),
       multiplayerRooms: rooms.size,
+      maxPlayersPerRoom: MAX_ROOM_PLAYERS,
+      version: '1.0.0',
+      protocol: PROTOCOL_VERSION,
     });
   });
 
@@ -282,7 +327,7 @@ async function startServer() {
   // Real-time voice conversation WebSocket bridge using Gemini Live API (gemini-3.8-live)
   const wss = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 });
 
-  // Real-time LAN & Online co-op multiplayer room server (up to 4 players per room)
+  // Real-time LAN & Online co-op multiplayer room server (up to 6 players per room)
   const mpWss = new WebSocketServer({ noServer: true, maxPayload: 128 * 1024 });
 
   httpServer.on('upgrade', (request, socket, head) => {
@@ -298,9 +343,37 @@ async function startServer() {
     }
   });
 
-  mpWss.on('connection', (clientWs: WebSocket) => {
+  const connectionsPerIp = new Map<string, number>();
+
+  mpWss.on('connection', (clientWs: WebSocket, request: import('http').IncomingMessage) => {
+    const ip = String(request.headers['x-forwarded-for'] ?? request.socket.remoteAddress ?? 'unknown').split(',')[0].trim();
+    const open = connectionsPerIp.get(ip) ?? 0;
+    if (open >= MAX_CONNECTIONS_PER_IP) {
+      clientWs.close(1013, 'too_many_connections');
+      return;
+    }
+    connectionsPerIp.set(ip, open + 1);
+
     const clientId = crypto.randomUUID();
     socketMembership.set(clientWs, { clientId, roomCode: null });
+    let alive = true;
+    clientWs.on('pong', () => {
+      alive = true;
+    });
+    const heartbeat = setInterval(() => {
+      if (!alive) {
+        clientWs.terminate();
+        return;
+      }
+      alive = false;
+      try {
+        clientWs.ping();
+      } catch {
+        // ignore
+      }
+    }, HEARTBEAT_MS);
+    let inputWindowStart = Date.now();
+    let inputWindowCount = 0;
 
     const sendError = (message: string) => {
       if (clientWs.readyState === WebSocket.OPEN) {
@@ -323,6 +396,10 @@ async function startServer() {
         removeFromRoom(clientWs);
         if (rooms.size >= MAX_ROOMS) {
           sendError('Servidor de salas lleno. Intenta de nuevo en unos momentos.');
+          return;
+        }
+        if (typeof msg.protocol === 'string' && msg.protocol !== PROTOCOL_VERSION) {
+          sendError('Tu juego es de otra versión que el servidor. Recarga la página (Ctrl+F5) o actualiza la app.');
           return;
         }
         const mode: NetRoomMode = msg.mode === 'lan' ? 'lan' : 'online';
@@ -357,6 +434,10 @@ async function startServer() {
 
       if (type === 'join_room') {
         removeFromRoom(clientWs);
+        if (typeof msg.protocol === 'string' && msg.protocol !== PROTOCOL_VERSION) {
+          sendError('Tu juego es de otra versión que el servidor. Recarga la página (Ctrl+F5) o actualiza la app.');
+          return;
+        }
         const roomCode = sanitizeRoomCode(msg.roomCode);
         const room = rooms.get(roomCode);
         if (!room) {
@@ -368,7 +449,7 @@ async function startServer() {
           return;
         }
         if (room.members.length >= MAX_ROOM_PLAYERS) {
-          sendError('La sala ya alcanzó el límite de 4 jugadores.');
+          sendError(`La sala ya alcanzó el límite de ${MAX_ROOM_PLAYERS} jugadores.`);
           return;
         }
 
@@ -380,7 +461,13 @@ async function startServer() {
             break;
           }
         }
-        const name = sanitizePlayerName(msg.playerName, `J${assignedSlot + 1}`);
+        const baseName = sanitizePlayerName(msg.playerName, `J${assignedSlot + 1}`);
+        // Two heroes must never share a name on screen: "Ana" + "Ana" becomes "Ana" + "Ana 2".
+        const taken = new Set(room.members.map((m) => m.name.toLowerCase()));
+        let name = baseName;
+        for (let n = 2; taken.has(name.toLowerCase()) && n < 20; n++) {
+          name = `${baseName.slice(0, 13)} ${n}`;
+        }
         const appearance = sanitizeAppearancePayload(msg.appearance, assignedSlot);
         room.members.push({
           clientId,
@@ -424,6 +511,7 @@ async function startServer() {
           sendError('Solo el anfitrión puede iniciar la partida.');
           return;
         }
+        if (room.inProgress) return; // ignore double clicks / duplicate packets
         room.inProgress = true;
         const publicPlayers = room.members.map((m) => ({
           clientId: m.clientId,
@@ -450,6 +538,13 @@ async function startServer() {
       }
 
       if (type === 'input') {
+        const now = Date.now();
+        if (now - inputWindowStart >= 1000) {
+          inputWindowStart = now;
+          inputWindowCount = 0;
+        }
+        inputWindowCount += 1;
+        if (inputWindowCount > MAX_INPUT_MSGS_PER_SEC) return;
         const command = sanitizeInputCommand(msg.command);
         if (!command) return;
         const host = room.members.find((m) => m.isHost);
@@ -481,6 +576,36 @@ async function startServer() {
         return;
       }
 
+      if (type === 'end_game') {
+        // Host returns everyone to the lobby after a run ends.
+        if (!member.isHost) return;
+        room.inProgress = false;
+        for (const m of room.members) m.ready = m.isHost;
+        broadcastRoomState(room);
+        return;
+      }
+
+      if (type === 'room_event') {
+        // Reliable host -> everyone broadcast (room layout, phase changes, game over...).
+        if (!member.isHost || !msg.event || typeof msg.event !== 'object') return;
+        const serialized = JSON.stringify({ type: 'room_event', event: msg.event });
+        for (const m of room.members) {
+          if (m.ws !== clientWs && m.ws.readyState === WebSocket.OPEN) m.ws.send(serialized);
+        }
+        return;
+      }
+
+      if (type === 'direct') {
+        // Host -> one squad member (private state such as upgrade choices and stats).
+        if (!member.isHost || !msg.payload || typeof msg.payload !== 'object') return;
+        const targetSlot = typeof msg.slot === 'number' ? msg.slot : -1;
+        const target = room.members.find((m) => m.slot === targetSlot && m.ws !== clientWs);
+        if (target && target.ws.readyState === WebSocket.OPEN) {
+          target.ws.send(JSON.stringify({ type: 'direct', payload: msg.payload }));
+        }
+        return;
+      }
+
       if (type === 'state_snapshot') {
         if (!member.isHost || !msg.snapshot || typeof msg.snapshot !== 'object') return;
         const serialized = JSON.stringify({
@@ -495,14 +620,30 @@ async function startServer() {
       }
     });
 
-    clientWs.on('close', () => {
+    const cleanup = () => {
+      clearInterval(heartbeat);
+      const n = connectionsPerIp.get(ip) ?? 1;
+      if (n <= 1) connectionsPerIp.delete(ip);
+      else connectionsPerIp.set(ip, n - 1);
       removeFromRoom(clientWs);
-    });
-
-    clientWs.on('error', () => {
-      removeFromRoom(clientWs);
-    });
+    };
+    let cleaned = false;
+    const cleanupOnce = () => {
+      if (cleaned) return;
+      cleaned = true;
+      cleanup();
+    };
+    clientWs.on('close', cleanupOnce);
+    clientWs.on('error', cleanupOnce);
   });
+
+  // Drop abandoned rooms (e.g. a host that vanished without closing the socket).
+  setInterval(() => {
+    const now = Date.now();
+    for (const [code, room] of rooms) {
+      if (now - room.createdAt > ROOM_IDLE_TTL_MS) rooms.delete(code);
+    }
+  }, 10 * 60 * 1000).unref();
 
   wss.on('connection', async (clientWs: WebSocket) => {
     const ai = createGeminiClient();
@@ -641,16 +782,44 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(__dirname, 'dist');
+    const distDir = process.env.GAME_DIST_DIR ? path.resolve(process.env.GAME_DIST_DIR) : path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }
 
-  httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`[Server] Solo un Roguelike Normal running at http://localhost:${PORT}`);
+  // The desktop app may find 3000 busy (e.g. a second copy): it walks up to the next free port.
+  const maxAttempts = EMBEDDED ? 10 : 1;
+  await new Promise<void>((resolve, reject) => {
+    let attempt = 0;
+    const tryListen = () => {
+      const port = BASE_PORT + attempt;
+      const onError = (err: NodeJS.ErrnoException) => {
+        httpServer.off('listening', onListening);
+        if (err.code === 'EADDRINUSE' && attempt + 1 < maxAttempts) {
+          attempt += 1;
+          tryListen();
+        } else {
+          reject(err);
+        }
+      };
+      const onListening = () => {
+        httpServer.off('error', onError);
+        PORT = port;
+        console.log(`[Server] Solo un Roguelike Normal running at http://localhost:${PORT}`);
+        resolve();
+      };
+      httpServer.once('error', onError);
+      httpServer.once('listening', onListening);
+      httpServer.listen(port, '0.0.0.0');
+    };
+    tryListen();
   });
+}
+
+export function getServerPort(): number {
+  return PORT;
 }
 
 startServer().catch((err) => {

@@ -3,7 +3,9 @@ import {
   ARENA_CONFIG,
   BIOME_PALETTES,
   ENGINE_CONFIG,
+  getCoopScaling,
   MAX_EQUIPPED_WEAPONS,
+  MAX_PLAYERS,
   PET_CONFIGS,
   WEAPON_META_MAP,
 } from './config';
@@ -44,6 +46,7 @@ import type {
   HazardKind,
   HudSnapshot,
   MortarTelegraph,
+  MultiplayerMode,
   MuzzleFlashEffect,
   ParticleEntity,
   PetEntity,
@@ -57,6 +60,8 @@ import type {
   RoomNpcKind,
   ShockwaveEffect,
   SlashEffect,
+  SquadMemberHud,
+  SquadSeat,
   StatusZoneEntity,
   UpgradeModalMode,
   UpgradeOption,
@@ -99,6 +104,14 @@ export function petKindForStage(stageNumber: number): PetKind | null {
   return petCycle[slot % petCycle.length];
 }
 
+function readHapticsPref(): boolean {
+  try {
+    return window.localStorage.getItem('jueguitoxd.haptics') !== '0';
+  } catch {
+    return true;
+  }
+}
+
 export class World {
   public seed: string;
   public rng: SeededRng;
@@ -106,7 +119,22 @@ export class World {
   public readonly aestheticMode: AestheticStyle = 'auto';
   public appearance: CharacterAppearance = loadCharacterAppearance();
   public room: RoomLayout;
-  public player: PlayerEntity;
+  /**
+   * The ACTING player. Every single-player system reads `world.player`; in co-op the controller
+   * temporarily points it at each squad member in turn (see withPlayer) and restores it to the local player.
+   */
+  public player!: PlayerEntity;
+  /** All squad members (index order == join order). Always contains at least the local player. */
+  public players: PlayerEntity[] = [];
+  /** Seats to create on the next resetRun (empty = classic solo run). */
+  public squadRoster: SquadSeat[] = [];
+  /** Slot controlled by this machine (host = 0). */
+  public localSlot = 0;
+  public netRole: 'solo' | 'host' | 'client' = 'solo';
+  public multiplayerMode: MultiplayerMode = 'solo';
+  public roomCode: string | null = null;
+  /** Slot that owns the currently open modal (upgrade draft / NPC / weapon swap). */
+  public modalOwnerSlot = 0;
   public pet: PetEntity | null = null;
   public enemies: EnemyEntity[] = [];
   public pickups: PickupEntity[] = [];
@@ -130,6 +158,8 @@ export class World {
 
   public score = 0;
   public bestScore = readBestScore();
+  /** Phone vibration feedback (on by default; set localStorage 'jueguitoxd.haptics' to '0' to disable). */
+  public localHaptics = readHapticsPref();
   /** Gold / Oro currency (mirrored as shards for backwards compatibility) */
   public shards = 35;
   public curses = 0;
@@ -191,7 +221,7 @@ export class World {
     this.enemyGrid = new SpatialHashGrid<EnemyEntity>(ENGINE_CONFIG.spatialCellSize);
 
     this.room = generateRoomLayout(this.seed, 1, 'south');
-    this.player = createPlayer(this.room.playerSpawn);
+    this.initPlayers();
     this.spawnRoomHazards();
     this.spawnRoomTraps();
     this.initAmbientMotes();
@@ -204,6 +234,164 @@ export class World {
 
   public set gold(val: number) {
     this.shards = Math.max(0, Math.round(val));
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Co-op squad support (up to MAX_PLAYERS). The classic systems keep reading `world.player`.
+  // ---------------------------------------------------------------------------------------------
+
+  public get playerCount(): number {
+    return Math.max(1, this.players.length);
+  }
+
+  public getSpawnOffset(index: number, count: number): { x: number; y: number } {
+    if (count <= 1) return { x: 0, y: 0 };
+    const ang = (index / count) * Math.PI * 2 - Math.PI * 0.5;
+    return { x: Math.cos(ang) * 38, y: Math.sin(ang) * 38 };
+  }
+
+  /** (Re)creates every squad member from `squadRoster` and points `player` at the local one. */
+  public initPlayers(): void {
+    const seats: SquadSeat[] =
+      this.squadRoster.length > 0
+        ? this.squadRoster.slice(0, MAX_PLAYERS)
+        : [{ slot: 0, name: 'J1', appearance: this.appearance }];
+    const spawn = this.room.playerSpawn;
+    const list: PlayerEntity[] = seats.map((seat, i) => {
+      const off = this.getSpawnOffset(i, seats.length);
+      return createPlayer(
+        { x: spawn.x + off.x, y: spawn.y + off.y },
+        { slot: seat.slot, name: seat.name, appearance: seat.appearance },
+      );
+    });
+    this.players = list;
+    this.player = list.find((p) => p.slot === this.localSlot) ?? list[0];
+  }
+
+  public getLocalPlayer(): PlayerEntity {
+    return this.players.find((p) => p.slot === this.localSlot) ?? this.players[0] ?? this.player;
+  }
+
+  public getPlayerBySlot(slot: number): PlayerEntity | null {
+    return this.players.find((p) => p.slot === slot) ?? null;
+  }
+
+  /** Runs `fn` with `world.player` pointing at `p`, always restoring the previous acting player. */
+  public withPlayer<T>(p: PlayerEntity, fn: () => T): T {
+    const prev = this.player;
+    this.player = p;
+    try {
+      return fn();
+    } finally {
+      this.player = prev;
+    }
+  }
+
+  public livingPlayers(): PlayerEntity[] {
+    return this.players.filter((p) => p.hp > 0);
+  }
+
+  public allPlayersDown(): boolean {
+    for (let i = 0; i < this.players.length; i++) {
+      if (this.players[i].hp > 0) return false;
+    }
+    return true;
+  }
+
+  public nearestLivingPlayer(x: number, y: number): PlayerEntity | null {
+    let best: PlayerEntity | null = null;
+    let bestD = Infinity;
+    for (let i = 0; i < this.players.length; i++) {
+      const p = this.players[i];
+      if (p.hp <= 0) continue;
+      const d = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y);
+      if (d < bestD) {
+        bestD = d;
+        best = p;
+      }
+    }
+    return best;
+  }
+
+  /** Living players whose body overlaps the given circle. */
+  public playersInCircle(x: number, y: number, radius: number): PlayerEntity[] {
+    const out: PlayerEntity[] = [];
+    for (let i = 0; i < this.players.length; i++) {
+      const p = this.players[i];
+      if (p.hp > 0 && Math.hypot(p.x - x, p.y - y) <= radius) out.push(p);
+    }
+    return out;
+  }
+
+  /**
+   * Teammates revive a downed ally by standing next to them. More helpers = faster revive.
+   */
+  public updateRevive(dt: number): void {
+    if (this.players.length <= 1) return;
+    const REVIVE_SECONDS = 2.6;
+    const REVIVE_RANGE = 74;
+    for (let i = 0; i < this.players.length; i++) {
+      const d = this.players[i];
+      if (d.hp > 0) continue;
+      d.downed = true;
+      let helpers = 0;
+      for (let j = 0; j < this.players.length; j++) {
+        const h = this.players[j];
+        if (h.hp > 0 && Math.hypot(h.x - d.x, h.y - d.y) <= REVIVE_RANGE) helpers += 1;
+      }
+      if (helpers > 0) {
+        d.reviveProgress = Math.min(1, d.reviveProgress + (dt / REVIVE_SECONDS) * (1 + 0.5 * (helpers - 1)));
+      } else {
+        d.reviveProgress = Math.max(0, d.reviveProgress - dt * 0.45);
+      }
+      if (d.reviveProgress >= 1) {
+        this.revivePlayer(d, Math.max(1, Math.ceil(d.maxHp * 0.5)));
+      }
+    }
+  }
+
+  public revivePlayer(p: PlayerEntity, hp: number): void {
+    p.hp = Math.min(p.maxHp, Math.max(1, hp));
+    p.trailHp = p.hp;
+    p.downed = false;
+    p.reviveProgress = 0;
+    p.invulnTimer = 1.6;
+    p.vx = 0;
+    p.vy = 0;
+    this.spawnParticles(p.x, p.y, '#34d399', 22, 230, [2.4, 4.8]);
+    this.spawnShockwave(p.x, p.y, 70, '#34d399', 0.4);
+    this.spawnFloatingText(p.x, p.y - 30, '¡REANIMADO!', '#34d399', 1.15);
+    this.bus.emit('playerRevived', { slot: p.slot, x: p.x, y: p.y });
+  }
+
+  /**
+   * Remote client: adopt the room the host just loaded. Entities (enemies, hazards, pickups, shots)
+   * are NOT created here; they arrive in snapshots.
+   */
+  public applyRemoteRoom(layout: RoomLayout): void {
+    this.clearTransientRoomState();
+    this.room = layout;
+    this.enemies = [];
+    this.hazards = [];
+    this.biomeTraps = [];
+    this.spawnRoomTraps();
+    this.initAmbientMotes();
+    this.roomClearAnnounced = layout.exitGate.unlocked;
+  }
+
+  /** Remote client: after resetRun(), throw away the locally generated entities (the host is the authority). */
+  public enterClientMirror(): void {
+    this.netRole = 'client';
+    this.enemies = [];
+    this.hazards = [];
+    this.pickups = [];
+    this.projectiles.clear();
+    this.statusZones = [];
+    this.mortarTelegraphs = [];
+  }
+
+  public getCoop() {
+    return getCoopScaling(this.playerCount);
   }
 
   public setCharacterAppearance(next: CharacterAppearance): void {
@@ -221,7 +409,11 @@ export class World {
     return id;
   }
 
+  /** Remote clients display the reroll price computed by the host. */
+  public rerollCostOverride: number | null = null;
+
   public getRerollCost(): number {
+    if (this.netRole === 'client' && this.rerollCostOverride !== null) return this.rerollCostOverride;
     return 25 + this.rerollCountInModal * 15;
   }
 
@@ -277,9 +469,9 @@ export class World {
       const nextStage = Math.max(2, describeRoomProgress(safeRoom).stageNumber + 1);
       this.pendingNextRoomNumber = safeRoom + 1;
       this.room = generateBonusRoomLayout(this.seed, safeRoom, nextStage, 'south');
-      this.player = createPlayer(this.room.playerSpawn);
+      this.initPlayers();
       if (startWithTwoWeapons) {
-        this.player.unlockedWeapons = ['flick', 'shotgun'];
+        for (const p of this.players) p.unlockedWeapons = ['flick', 'shotgun'];
       }
       this.spawnRoomHazards();
       this.spawnRoomTraps();
@@ -293,9 +485,9 @@ export class World {
 
     this.room = generateRoomLayout(this.seed, safeRoom, 'south', forcedNpc);
     this.pendingNextRoomNumber = safeRoom + 1;
-    this.player = createPlayer(this.room.playerSpawn);
+    this.initPlayers();
     if (startWithTwoWeapons) {
-      this.player.unlockedWeapons = ['flick', 'shotgun'];
+      for (const p of this.players) p.unlockedWeapons = ['flick', 'shotgun'];
     }
     this.remapDuplicateWeaponDrop();
     this.spawnRoomHazards();
@@ -412,22 +604,35 @@ export class World {
   }
 
   private placePlayerAtSpawn(): void {
-    this.player.x = this.room.playerSpawn.x;
-    this.player.y = this.room.playerSpawn.y;
-    this.player.prevX = this.player.x;
-    this.player.prevY = this.player.y;
-    this.player.vx = 0;
-    this.player.vy = 0;
-    this.player.invulnTimer = 0.85;
-    this.player.freezeTimer = 0;
-    this.player.poisonTimer = 0;
-    this.player.poisonExposure = 0;
-    this.player.trackingActive = false;
-    this.player.trackingLockedEnemyId = null;
+    const n = this.players.length;
+    for (let i = 0; i < n; i++) {
+      const p = this.players[i];
+      const off = this.getSpawnOffset(i, n);
+      p.x = this.room.playerSpawn.x + off.x;
+      p.y = this.room.playerSpawn.y + off.y;
+      p.prevX = p.x;
+      p.prevY = p.y;
+      p.vx = 0;
+      p.vy = 0;
+      p.invulnTimer = 0.85;
+      p.freezeTimer = 0;
+      p.poisonTimer = 0;
+      p.poisonExposure = 0;
+      p.trackingActive = false;
+      p.trackingLockedEnemyId = null;
+      // Fallen squad members get back on their feet (at half health) when the team reaches a new room.
+      if (p.hp <= 0 && n > 1) {
+        p.hp = Math.max(1, Math.ceil(p.maxHp * 0.5));
+        p.trailHp = p.hp;
+        p.downed = false;
+        p.reviveProgress = 0;
+      }
+    }
 
     if (this.pet) {
-      this.pet.x = this.player.x - 42;
-      this.pet.y = this.player.y + 12;
+      const lead = this.players[0] ?? this.player;
+      this.pet.x = lead.x - 42;
+      this.pet.y = lead.y + 12;
       this.pet.prevX = this.pet.x;
       this.pet.prevY = this.pet.y;
       this.pet.vx = 0;
@@ -460,7 +665,9 @@ export class World {
     this.syncStagePet(nextProgress.stageNumber);
     if (this.pet) this.pet.healUsedThisStage = false;
     this.placePlayerAtSpawn();
-    this.restoreMana(Math.round(this.player.maxMana * 0.45));
+    for (const sp of this.players) {
+      this.withPlayer(sp, () => this.restoreMana(Math.round(sp.maxMana * 0.45)));
+    }
     const stations = this.getSanctuaryStationLabels().join(' · ').toUpperCase();
     this.spawnFloatingText(
       this.room.width * 0.5,
@@ -550,18 +757,21 @@ export class World {
         createEnemy(this.allocId(), 'boss', bossPos, roomNumber, spawnRng, {
           bossName: palette.bossName,
           hasShield: true,
+          playerCount: this.playerCount,
         }),
       );
       if (this.room.floorNumber >= 6) {
         const escort1 = this.room.enemySpawns[1] ?? { x: 340, y: 200 };
         const escort2 = this.room.enemySpawns[2] ?? { x: this.room.width - 340, y: 200 };
-        this.enemies.push(createEnemy(this.allocId(), 'zigzag', escort1, roomNumber, spawnRng, { hasShield: true }));
-        this.enemies.push(createEnemy(this.allocId(), 'sniper', escort2, roomNumber, spawnRng, { hasShield: true }));
+        this.enemies.push(createEnemy(this.allocId(), 'zigzag', escort1, roomNumber, spawnRng, { hasShield: true, playerCount: this.playerCount }));
+        this.enemies.push(createEnemy(this.allocId(), 'sniper', escort2, roomNumber, spawnRng, { hasShield: true, playerCount: this.playerCount }));
       }
       return;
     }
 
-    const desiredCount = Math.min(this.room.enemySpawns.length, 3 + Math.floor(roomNumber * 0.95));
+    const coop = getCoopScaling(this.playerCount);
+    const baseCount = Math.min(this.room.enemySpawns.length, 3 + Math.floor(roomNumber * 0.95));
+    const desiredCount = Math.min(22, baseCount + coop.enemyCountBonus);
     const pool: EnemyArchetype[] =
       roomNumber === 1
         ? ['feinter', 'zigzag', 'swarmer', 'sniper']
@@ -582,11 +792,21 @@ export class World {
             : spawnRng.pick(pool);
 
       const hasShield = isElite ? spawnRng.chance(0.75) : shieldChance > 0 && spawnRng.chance(shieldChance);
-      const pos = this.room.enemySpawns[i % this.room.enemySpawns.length];
+      const spawnPts = this.room.enemySpawns;
+      const basePos = spawnPts[i % spawnPts.length];
+      const edge = ARENA_CONFIG.wallThickness + 36;
+      const pos =
+        i < spawnPts.length
+          ? basePos
+          : {
+              x: Math.max(edge, Math.min(this.room.width - edge, basePos.x + spawnRng.range(-52, 52))),
+              y: Math.max(edge, Math.min(this.room.height - edge, basePos.y + spawnRng.range(-52, 52))),
+            };
       this.enemies.push(
         createEnemy(this.allocId(), archetype, pos, roomNumber, spawnRng, {
           isElite,
           hasShield,
+          playerCount: this.playerCount,
         }),
       );
     }
@@ -875,7 +1095,7 @@ export class World {
 
   public spawnChallengeWave(wave: number): void {
     const waveRng = new SeededRng(`${this.seed}:challenge:${this.room.floorNumber}:${wave}`);
-    const count = 3 + wave;
+    const count = 3 + wave + Math.floor(getCoopScaling(this.playerCount).enemyCountBonus * 0.6);
     const pool: EnemyArchetype[] = ['feinter', 'zigzag', 'sniper', 'blinker', 'bulwark', 'swarmer'];
     const spawns = this.room.enemySpawns;
     for (let i = 0; i < count; i++) {
@@ -888,7 +1108,7 @@ export class World {
         { x: pt.x + waveRng.range(-24, 24), y: pt.y + waveRng.range(-24, 24) },
         Math.max(2, this.room.roomNumber + wave - 1),
         waveRng,
-        { isElite, hasShield: wave >= 2 && i % 2 === 0 },
+        { isElite, hasShield: wave >= 2 && i % 2 === 0, playerCount: this.playerCount },
       );
       this.enemies.push(enemy);
       this.spawnShockwave(enemy.x, enemy.y, 44, '#f43f5e', 0.28);
@@ -935,7 +1155,9 @@ export class World {
 
   public rollStagePerks(isBossReward: boolean): UpgradeOption[] {
     this.rerollCountInModal = 0;
-    const draftRng = new SeededRng(`${this.seed}:stage:${this.room.floorNumber}:${this.room.roomNumber}`);
+    const draftRng = new SeededRng(
+      `${this.seed}:stage:${this.room.floorNumber}:${this.room.roomNumber}${this.player.slot > 0 ? `:p${this.player.slot}` : ''}`,
+    );
     const pool = [...STAGE_PERK_POOL];
     draftRng.shuffle(pool);
     this.upgradeChoices = pool.slice(0, 3);
@@ -1120,6 +1342,8 @@ export class World {
     const slot = this.projectiles.acquire();
     return initProjectile(slot, {
       ...params,
+      // Shots belong to whoever is acting when they are fired (needed for per-player synergies and kill credit).
+      ownerSlot: params.owner === 'player' ? this.player.slot : 0,
       id: this.allocId(),
     });
   }
@@ -1574,24 +1798,37 @@ export class World {
     this.player.hp = Math.max(0, this.player.hp - amount);
     this.player.invulnTimer = 0.85;
     this.player.hitFlashTimer = 0.16;
-    this.combo = 1.0;
-    this.comboDecayTimer = 0;
+    if (this.players.length <= 1) {
+      this.combo = 1.0;
+      this.comboDecayTimer = 0;
+    } else {
+      // Shared team combo: any hit hurts it, but it does not collapse with 6 players on screen.
+      this.combo = Math.max(1.0, +(this.combo * 0.8).toFixed(2));
+    }
 
     this.spawnParticles(this.player.x, this.player.y, '#f43f5e', 18, 270);
     this.spawnFloatingText(this.player.x, this.player.y - 26, `-${amount}`, '#f43f5e', 1.18);
 
     if (this.player.hp <= 0) {
+      this.player.downed = true;
+      this.player.reviveProgress = 0;
       this.defeatReason = `Derrotado por ${sourceLabel} en Etapa ${this.room.floorNumber} · Sala ${this.room.roomInStage}`;
-      this.defeatBeatTimer = 0.5;
+      if (this.allPlayersDown()) {
+        this.defeatBeatTimer = 0.5;
+      } else {
+        this.spawnFloatingText(this.player.x, this.player.y - 44, `${this.player.name} CAÍDO · ¡REANÍMALO!`, '#fbbf24', 1.05);
+        this.bus.emit('playerDowned', { slot: this.player.slot, x: this.player.x, y: this.player.y });
+      }
     }
 
-    this.bus.emit('playerDamaged', { amount, remainingHp: this.player.hp });
+    this.bus.emit('playerDamaged', { amount, remainingHp: this.player.hp, slot: this.player.slot });
     return true;
   }
 
   public addScore(points: number): void {
     this.score += Math.round(points);
-    if (this.score > this.bestScore) {
+    // Squad runs have inflated shared scores: they never overwrite the personal solo record.
+    if (this.players.length <= 1 && this.netRole === 'solo' && this.score > this.bestScore) {
       this.bestScore = this.score;
       writeBestScore(this.bestScore);
     }
@@ -1868,6 +2105,31 @@ export class World {
       appliedUpgrades: [...this.appliedUpgrades],
       upgradeChoices: [...this.upgradeChoices],
       defeatReason: this.defeatReason,
+      multiplayerMode: this.multiplayerMode,
+      localPlayerSlot: this.localSlot,
+      playerCount: this.playerCount,
+      difficultyLabel: getCoopScaling(this.playerCount).label,
+      difficultyHpPct: Math.round(getCoopScaling(this.playerCount).enemyHpMult * 100),
+      roomCode: this.roomCode,
+      isRemoteClient: this.netRole === 'client',
+      modalOwnerSlot: this.modalOwnerSlot,
+      modalOwnerName: this.getPlayerBySlot(this.modalOwnerSlot)?.name ?? '',
+      modalSecondsLeft: 0,
+      squad: this.players.map(
+        (p): SquadMemberHud => ({
+          slot: p.slot,
+          name: p.name,
+          hp: p.hp,
+          maxHp: p.maxHp,
+          mana: Math.round(p.mana),
+          maxMana: p.maxMana,
+          downed: p.hp <= 0,
+          reviveProgress: p.reviveProgress,
+          activeWeapon: p.activeWeapon,
+          accentColor: p.appearance.visorColor,
+          isLocal: p.slot === this.localSlot,
+        }),
+      ),
       minimap: {
         roomWidth: this.room.width,
         roomHeight: this.room.height,
@@ -1881,6 +2143,13 @@ export class World {
         exitHeight: this.room.exitGate.height,
         playerX: Math.round(this.player.x),
         playerY: Math.round(this.player.y),
+        players: this.players.map((p) => ({
+          slot: p.slot,
+          x: Math.round(p.x),
+          y: Math.round(p.y),
+          color: p.appearance.visorColor,
+          downed: p.hp <= 0,
+        })),
         enemies: this.enemies
           .filter((e) => !e.dying)
           .map((e) => ({

@@ -54,7 +54,7 @@ export function triggerEnemyFeint(
 function tryAcquireAttackToken(world: World, enemy: EnemyEntity): boolean {
   if (enemy.isBoss) return true;
   if (enemy.hasAttackToken) return true;
-  if (world.activeAttackTokens >= ARENA_CONFIG.maxAttackTokens) return false;
+  if (world.activeAttackTokens >= ARENA_CONFIG.maxAttackTokens + world.getCoop().attackTokensBonus) return false;
   enemy.hasAttackToken = true;
   world.activeAttackTokens += 1;
   return true;
@@ -77,12 +77,18 @@ export function updateEnemyAISystem(
   dt: number,
   ambientOnly = false,
 ): void {
-  const player = world.player;
+  // Pact modifiers (cursed pacts) live on whichever squad member took them: the strongest one applies to the room.
+  let pactStat = 1;
+  for (let k = 0; k < world.players.length; k++) {
+    pactStat = Math.max(pactStat, world.players[k].stats.enemySpeedModifier);
+  }
 
   for (let i = world.enemies.length - 1; i >= 0; i--) {
     const e = world.enemies[i];
     e.prevX = e.x;
     e.prevY = e.y;
+    // Every enemy hunts the closest living squad member (falls back to the acting player when all are down).
+    const player = world.nearestLivingPlayer(e.x, e.y) ?? world.player;
 
     // KO dissolve transition instead of abrupt disappearance
     if (e.dying) {
@@ -104,7 +110,7 @@ export function updateEnemyAISystem(
         world.spawnParticles(e.x, e.y, '#7dd3fc', 1, 45, [1.8, 3.2]);
       }
     }
-    const pactSpeedMult = player.stats.enemySpeedModifier * (1 + world.curses * 0.07);
+    const pactSpeedMult = pactStat * (1 + world.curses * 0.07);
     const chillMult = (e.freezeTimer > 0 ? (e.isBoss ? 0.68 : 0.45) : 1.0) * pactSpeedMult;
 
     if (e.poisonTimer > 0) {
@@ -513,8 +519,8 @@ export function updateEnemyAISystem(
           e.bossSummonedAdds = true;
           const add1 = { x: Math.max(120, e.x - 110), y: Math.max(120, e.y) };
           const add2 = { x: Math.min(world.room.width - 120, e.x + 110), y: Math.max(120, e.y) };
-          world.enemies.push(createEnemy(world.allocId(), 'swarmer', add1, world.room.roomNumber, world.rng));
-          world.enemies.push(createEnemy(world.allocId(), 'zigzag', add2, world.room.roomNumber, world.rng));
+          world.enemies.push(createEnemy(world.allocId(), 'swarmer', add1, world.room.roomNumber, world.rng, { playerCount: world.players.length }));
+          world.enemies.push(createEnemy(world.allocId(), 'zigzag', add2, world.room.roomNumber, world.rng, { playerCount: world.players.length }));
         }
       }
 

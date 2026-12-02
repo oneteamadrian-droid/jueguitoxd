@@ -1,5 +1,5 @@
 import { clampEntityToArena, resolveCircleVsCircle, resolveCircleVsRect, type World } from '../core/World';
-import type { InputManager } from '../engine/InputManager';
+import type { PlayerInputSource } from '../engine/InputManager';
 
 const DASH_DURATION = 0.14;
 
@@ -7,7 +7,7 @@ const DASH_DURATION = 0.14;
  * Updates player locomotion, buffered dash with i-frames, elemental status effects
  * (cryo slow & venom exposure), squash-and-stretch recovery, and non-square arena collisions.
  */
-export function updateMovementSystem(world: World, input: InputManager, dt: number): void {
+export function updateMovementSystem(world: World, input: PlayerInputSource, dt: number): void {
   const player = world.player;
   player.prevX = player.x;
   player.prevY = player.y;
@@ -43,7 +43,12 @@ export function updateMovementSystem(world: World, input: InputManager, dt: numb
   player.scaleY += (1 - player.scaleY) * scaleDamp;
 
   // Combo decay if player stops landing hits
-  if (world.comboDecayTimer > 0) {
+  // The combo is shared by the whole squad: only the lead player's pass decays it (once per tick).
+  const visorColor = (player.slot === world.localSlot ? world.appearance : player.appearance).visorColor;
+  const isLeadPlayer = world.players.length <= 1 || player === world.players[0];
+  if (!isLeadPlayer) {
+    // no-op
+  } else if (world.comboDecayTimer > 0) {
     world.comboDecayTimer = Math.max(0, world.comboDecayTimer - dt);
   } else if (world.combo > 1.0) {
     world.combo = Math.max(1.0, +(world.combo - dt * 0.65).toFixed(2));
@@ -86,9 +91,9 @@ export function updateMovementSystem(world: World, input: InputManager, dt: numb
     player.dashTimer = Math.max(0, player.dashTimer - dt);
     player.vx = player.dashDirX * player.stats.dashSpeed;
     player.vy = player.dashDirY * player.stats.dashSpeed;
-    world.spawnDashGhost(player.x, player.y, player.aimAngle, world.appearance.visorColor);
+    world.spawnDashGhost(player.x, player.y, player.aimAngle, visorColor);
     if (Math.random() < 0.72) {
-      world.spawnParticles(player.x, player.y, world.appearance.visorColor, 1, 75, [2, 3.8]);
+      world.spawnParticles(player.x, player.y, visorColor, 1, 75, [2, 3.8]);
     }
   } else {
     const trackFactor = player.trackingActive ? 0.84 : 1.0;

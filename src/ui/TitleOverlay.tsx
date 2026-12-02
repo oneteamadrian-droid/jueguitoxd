@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { summarizeAppearance } from '../core/character';
 import type { FriendChallenge } from '../core/challenge';
+import { dailyKey, formatPlayTime, type Profile } from '../core/profile';
 import type { CharacterAppearance } from '../core/types';
 import { HeroPreviewCanvas } from './CharacterCustomizer';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -16,6 +17,10 @@ interface TitleOverlayProps {
   onRerollSeed: () => string;
   onSeedChange: (seed: string) => void;
   onOpenCustomizer: () => void;
+  onOpenMultiplayer: () => void;
+  onStartDaily: () => void;
+  profile: Profile;
+  dailySeedCode: string;
 }
 
 export const TitleOverlay: React.FC<TitleOverlayProps> = ({
@@ -28,6 +33,10 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
   onRerollSeed,
   onSeedChange,
   onOpenCustomizer,
+  onOpenMultiplayer,
+  onStartDaily,
+  profile,
+  dailySeedCode,
 }) => {
   const [seedInput, setSeedInput] = useState(seed);
 
@@ -135,6 +144,45 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
           >
             {challenge ? 'Aceptar Reto y Jugar' : 'Iniciar Partida'}
           </button>
+
+          <button
+            type="button"
+            data-testid="multiplayer-button"
+            onClick={onOpenMultiplayer}
+            className="w-full min-h-[46px] bg-[#101828] hover:bg-emerald-600/25 active:scale-[0.99] text-slate-50 font-display font-bold text-base uppercase tracking-[0.12em] transition-all cursor-pointer border border-emerald-300/70"
+          >
+            Multijugador · hasta 6 · LAN / Online
+          </button>
+
+          <button
+            type="button"
+            data-testid="daily-button"
+            onClick={onStartDaily}
+            className="w-full min-h-[46px] bg-[#101828] hover:bg-amber-500/20 active:scale-[0.99] text-slate-50 font-display font-bold text-base uppercase tracking-[0.12em] transition-all cursor-pointer border border-amber-300/70 flex items-center justify-center gap-2"
+          >
+            Reto diario
+            <span className="text-[11px] font-mono font-bold tracking-wider text-amber-300 normal-case">
+              {dailySeedCode}
+              {profile.daily[dailyKey()] ? ` · tu mejor: ${profile.daily[dailyKey()].toLocaleString()}` : ' · misma mazmorra para todos hoy'}
+            </span>
+          </button>
+
+          {profile.runs > 0 && (
+            <div data-testid="profile-row" className="grid grid-cols-4 gap-1 text-center text-[10px] font-mono uppercase tracking-wider text-slate-400">
+              <div className="bg-[#0b101a] border border-slate-700 py-1.5">
+                <div className="text-slate-100 text-sm font-bold tabular-nums">{profile.runs}</div>partidas
+              </div>
+              <div className="bg-[#0b101a] border border-slate-700 py-1.5">
+                <div className="text-slate-100 text-sm font-bold tabular-nums">E{profile.bestStage}·{profile.bestRoom}</div>mejor
+              </div>
+              <div className="bg-[#0b101a] border border-slate-700 py-1.5">
+                <div className="text-slate-100 text-sm font-bold tabular-nums">{profile.kills.toLocaleString()}</div>bajas
+              </div>
+              <div className="bg-[#0b101a] border border-slate-700 py-1.5">
+                <div className="text-slate-100 text-sm font-bold tabular-nums">{formatPlayTime(profile.playSeconds)}</div>jugado
+              </div>
+            </div>
+          )}
 
           <div className="flex items-center gap-2 bg-[#0e131e] border border-slate-600/80 px-3 py-1.5">
             <label htmlFor="seed-field" className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">

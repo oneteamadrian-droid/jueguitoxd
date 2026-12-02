@@ -1,3 +1,4 @@
+import { MAX_PLAYERS } from '../core/config';
 import type {
   CharacterAppearance,
   LobbyPlayerInfo,
@@ -28,7 +29,71 @@ export interface RemoteClientAction {
   slotIndex?: 0 | 1;
 }
 
+const SERVER_URL_KEY = 'jueguitoxd.serverUrl';
+/** Must match PROTOCOL_VERSION in server.ts. */
+export const NET_PROTOCOL_VERSION = '1.0';
+
+export interface ServerEndpoints {
+  /** e.g. http://192.168.1.20:3000 (no trailing slash) */
+  http: string;
+  /** e.g. ws://192.168.1.20:3000/api/multiplayer */
+  ws: string;
+  /** Normalized text shown to the player */
+  display: string;
+}
+
+/**
+ * Turns whatever a person typed ("192.168.1.20", "192.168.1.20:3000", "mi-juego.onrender.com",
+ * "https://mi-juego.onrender.com") into HTTP + WebSocket endpoints. Returns null if it is not usable.
+ */
+export function parseServerAddress(raw: string): ServerEndpoints | null {
+  let text = raw.trim();
+  if (!text) return null;
+  text = text.replace(/\s+/g, '');
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) {
+    const looksLocal = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(text) || /^\d+\.\d+\.\d+\.\d+/.test(text);
+    text = `${looksLocal ? 'http' : 'https'}://${text}`;
+  }
+  try {
+    const url = new URL(text);
+    if (url.protocol === 'ws:') url.protocol = 'http:';
+    if (url.protocol === 'wss:') url.protocol = 'https:';
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    if (!url.hostname) return null;
+    if (url.hostname !== 'localhost' && !url.hostname.includes('.')) return null;
+    const hasPort = Boolean(url.port);
+    const needsDefaultPort = url.protocol === 'http:' && !hasPort && /^(\d+\.){3}\d+$/.test(url.hostname);
+    const host = needsDefaultPort ? `${url.hostname}:3000` : url.host;
+    const http = `${url.protocol}//${host}`;
+    const ws = `${url.protocol === 'https:' ? 'wss:' : 'ws:'}//${host}/api/multiplayer`;
+    return { http, ws, display: host };
+  } catch {
+    return null;
+  }
+}
+
+export function loadSavedServerAddress(): string {
+  try {
+    return window.localStorage.getItem(SERVER_URL_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveServerAddress(value: string): void {
+  try {
+    window.localStorage.setItem(SERVER_URL_KEY, value);
+  } catch {
+    // storage unavailable (private mode): the address just will not be remembered
+  }
+}
+
 export interface MultiplayerClientCallbacks {
+  onRoomEvent?: (event: Record<string, unknown>) => void;
+  onDirect?: (payload: Record<string, unknown>) => void;
+  onRoomClosed?: (reason: string) => void;
+  onPlayerLeft?: (slot: number) => void;
+  onDisconnected?: () => void;
   onLobbyChange?: (state: MultiplayerLobbyState) => void;
   onGameStarted?: (payload: { seed: string; players: LobbyPlayerInfo[]; mySlot: number; isHost: boolean; roomCode: string; mode: 'lan' | 'online' }) => void;
   onRemoteInput?: (slot: number, command: PlayerInputCommand) => void;
@@ -43,6 +108,8 @@ export interface MultiplayerClientCallbacks {
  */
 export class MultiplayerClient {
   private ws: WebSocket | null = null;
+  /** null = same origin as the page (the game is being served by our own server.ts). */
+  private endpoints: ServerEndpoints | null = null;
   private callbacks: MultiplayerClientCallbacks;
   private state: MultiplayerLobbyState = {
     status: 'disconnected',
@@ -61,6 +128,37 @@ export class MultiplayerClient {
     this.callbacks = callbacks;
   }
 
+  /** Points the client at a specific server (LAN PC address or an online host). null = same origin. */
+  public setServer(endpoints: ServerEndpoints | null): void {
+    if (this.endpoints?.ws !== endpoints?.ws) {
+      this.disconnect();
+    }
+    this.endpoints = endpoints;
+  }
+
+  public getServer(): ServerEndpoints | null {
+    return this.endpoints;
+  }
+
+  private httpBase(): string {
+    return this.endpoints ? this.endpoints.http : '';
+  }
+
+  /** True when the server answers /api/health (used to validate a typed address). */
+  public async pingServer(): Promise<{ ok: boolean; maxPlayers: number }> {
+    try {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 4500);
+      const res = await fetch(`${this.httpBase()}/api/health`, { cache: 'no-store', signal: controller.signal });
+      window.clearTimeout(timer);
+      if (!res.ok) return { ok: false, maxPlayers: 0 };
+      const data = (await res.json()) as { ok?: boolean; maxPlayersPerRoom?: number };
+      return { ok: Boolean(data.ok), maxPlayers: data.maxPlayersPerRoom ?? 4 };
+    } catch {
+      return { ok: false, maxPlayers: 0 };
+    }
+  }
+
   public getState(): MultiplayerLobbyState {
     return {
       ...this.state,
@@ -75,7 +173,7 @@ export class MultiplayerClient {
   public async fetchRooms(mode?: 'lan' | 'online'): Promise<RoomSummary[]> {
     try {
       const qs = mode ? `?mode=${encodeURIComponent(mode)}` : '';
-      const res = await fetch(`/api/rooms${qs}`, { cache: 'no-store' });
+      const res = await fetch(`${this.httpBase()}/api/rooms${qs}`, { cache: 'no-store' });
       if (!res.ok) return [];
       const data = (await res.json()) as { rooms?: RoomSummary[] };
       return Array.isArray(data.rooms) ? data.rooms : [];
@@ -86,7 +184,7 @@ export class MultiplayerClient {
 
   public async fetchNetworkInfo(): Promise<NetworkInfo | null> {
     try {
-      const res = await fetch('/api/network-info', { cache: 'no-store' });
+      const res = await fetch(`${this.httpBase()}/api/network-info`, { cache: 'no-store' });
       if (!res.ok) return null;
       return (await res.json()) as NetworkInfo;
     } catch {
@@ -113,7 +211,7 @@ export class MultiplayerClient {
         return;
       }
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const url = `${protocol}//${window.location.host}/api/multiplayer`;
+      const url = this.endpoints ? this.endpoints.ws : `${protocol}//${window.location.host}/api/multiplayer`;
       this.patchState({ status: 'connecting', error: null });
 
       const ws = new WebSocket(url);
@@ -154,6 +252,7 @@ export class MultiplayerClient {
         window.clearTimeout(timeout);
         if (this.ws === ws) {
           this.ws = null;
+          const wasInRoom = this.state.roomCode !== null;
           this.patchState({
             status: 'disconnected',
             roomCode: null,
@@ -162,6 +261,7 @@ export class MultiplayerClient {
             inProgress: false,
             players: [],
           });
+          if (wasInRoom) this.callbacks.onDisconnected?.();
         }
       };
     });
@@ -176,6 +276,7 @@ export class MultiplayerClient {
     await this.ensureSocket();
     this.send({
       type: 'create_room',
+      protocol: NET_PROTOCOL_VERSION,
       mode: params.mode,
       playerName: params.playerName,
       seed: params.seed,
@@ -191,6 +292,7 @@ export class MultiplayerClient {
     await this.ensureSocket();
     this.send({
       type: 'join_room',
+      protocol: NET_PROTOCOL_VERSION,
       roomCode: params.roomCode.trim().toUpperCase(),
       playerName: params.playerName,
       appearance: params.appearance,
@@ -222,6 +324,22 @@ export class MultiplayerClient {
   public sendSnapshot(snapshot: NetWorldSnapshot): void {
     if (!this.isConnected() || !this.state.roomCode || !this.state.isHost) return;
     this.send({ type: 'state_snapshot', snapshot });
+  }
+
+  public sendRoomEvent(event: Record<string, unknown>): void {
+    if (!this.isConnected() || !this.state.roomCode || !this.state.isHost) return;
+    this.send({ type: 'room_event', event });
+  }
+
+  public sendDirect(slot: number, payload: Record<string, unknown>): void {
+    if (!this.isConnected() || !this.state.roomCode || !this.state.isHost) return;
+    this.send({ type: 'direct', slot, payload });
+  }
+
+  /** Host only: finish the run and bring everyone back to the lobby. */
+  public endGame(): void {
+    if (!this.state.isHost) return;
+    this.send({ type: 'end_game' });
   }
 
   public leaveRoom(): void {
@@ -311,7 +429,7 @@ export class MultiplayerClient {
     if (type === 'remote_input') {
       const slot = typeof msg.slot === 'number' ? msg.slot : -1;
       const command = msg.command as PlayerInputCommand | undefined;
-      if (slot >= 0 && slot <= 3 && command) {
+      if (slot >= 0 && slot < MAX_PLAYERS && command) {
         this.callbacks.onRemoteInput?.(slot, command);
       }
       return;
@@ -320,7 +438,7 @@ export class MultiplayerClient {
     if (type === 'remote_action') {
       const slot = typeof msg.slot === 'number' ? msg.slot : -1;
       const action = msg.action as RemoteClientAction | undefined;
-      if (slot >= 0 && slot <= 3 && action) {
+      if (slot >= 0 && slot < MAX_PLAYERS && action) {
         this.callbacks.onRemoteAction?.(slot, action);
       }
       return;
@@ -331,6 +449,29 @@ export class MultiplayerClient {
       if (snapshot) {
         this.callbacks.onSnapshot?.(snapshot);
       }
+      return;
+    }
+
+    if (type === 'room_event') {
+      const event = msg.event as Record<string, unknown> | undefined;
+      if (event && typeof event === 'object') this.callbacks.onRoomEvent?.(event);
+      return;
+    }
+
+    if (type === 'direct') {
+      const payload = msg.payload as Record<string, unknown> | undefined;
+      if (payload && typeof payload === 'object') this.callbacks.onDirect?.(payload);
+      return;
+    }
+
+    if (type === 'player_left') {
+      if (typeof msg.slot === 'number') this.callbacks.onPlayerLeft?.(msg.slot);
+      return;
+    }
+
+    if (type === 'room_closed') {
+      this.patchState({ roomCode: null, mode: null, isHost: false, inProgress: false, players: [] });
+      this.callbacks.onRoomClosed?.(typeof msg.reason === 'string' ? msg.reason : 'closed');
       return;
     }
 

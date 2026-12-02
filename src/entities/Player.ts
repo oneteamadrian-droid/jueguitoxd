@@ -9,7 +9,7 @@ export interface CreatePlayerOptions {
 
 export function createPlayer(spawn: Vec2, options: CreatePlayerOptions = {}): PlayerEntity {
   const stats = { ...BASE_PLAYER_STATS };
-  const slot = Math.max(0, Math.min(3, options.slot ?? 0));
+  const slot = Math.max(0, Math.min(PLAYER_SLOT_PRESETS.length - 1, Math.floor(options.slot ?? 0)));
   const preset = PLAYER_SLOT_PRESETS[slot];
   const appearance: CharacterAppearance = options.appearance
     ? { ...options.appearance }

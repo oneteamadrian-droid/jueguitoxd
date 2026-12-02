@@ -1,7 +1,7 @@
 import { ARENA_CONFIG, WEAPON_META_MAP } from '../core/config';
 import type { EnemyEntity, HazardEntity, ObstacleRect } from '../core/types';
 import type { World } from '../core/World';
-import type { InputManager } from '../engine/InputManager';
+import type { PlayerInputSource } from '../engine/InputManager';
 
 function raycastSolids(
   ox: number,
@@ -62,7 +62,9 @@ export function executeActiveAbility(world: World): boolean {
   world.spawnShockwave(player.x, player.y, radius, '#00f0ff', 0.38);
   world.spawnShockwave(player.x, player.y, radius * 0.68, '#f43f5e', 0.28);
   world.spawnParticles(player.x, player.y, '#00f0ff', 28, 340, [2.4, 5.2]);
-  world.spawnFloatingText(player.x, player.y - 40, '¡PULSO DE RUPTURA!', '#00f0ff', 1.18);
+  // In a squad only the local hero gets the big callouts, otherwise 6 players bury the screen in text.
+  const showCallouts = world.players.length <= 1 || player.slot === world.localSlot;
+  if (showCallouts) world.spawnFloatingText(player.x, player.y - 40, '¡PULSO DE RUPTURA!', '#00f0ff', 1.18);
 
   let converted = 0;
   world.projectiles.forEachActive((proj) => {
@@ -99,7 +101,7 @@ export function executeActiveAbility(world: World): boolean {
     }
   }
 
-  if (converted > 0) {
+  if (converted > 0 && showCallouts) {
     world.spawnFloatingText(player.x, player.y - 60, `+${converted * 3} ORO · +${converted * 6} MANÁ`, '#fbbf24', 0.96);
   }
 
@@ -232,7 +234,7 @@ export function executeMeleeSlash(world: World): boolean {
 
 export function updateWeaponSystem(
   world: World,
-  input: InputManager,
+  input: PlayerInputSource,
   dt: number,
   onTrackTick?: (combo: number) => void,
 ): void {

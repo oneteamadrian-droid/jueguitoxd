@@ -5,6 +5,13 @@ export type GamePhase = 'title' | 'boss_intro' | 'playing' | 'paused' | 'upgrade
 
 export type MultiplayerMode = 'solo' | 'local' | 'lan' | 'online';
 
+/** A seat in the squad roster (one per connected player). */
+export interface SquadSeat {
+  slot: number;
+  name: string;
+  appearance: CharacterAppearance;
+}
+
 export interface PlayerInputCommand {
   moveX: number;
   moveY: number;
@@ -87,227 +94,38 @@ export interface NetFxEvent {
   isReflexCrit?: boolean;
   kind?: string;
   variant?: string;
+  angle?: number;
+  radius?: number;
+  hits?: number;
+  deflected?: number;
+  amount?: number;
+  slot?: number;
+  value?: number;
+  dirX?: number;
+  dirY?: number;
+  phase?: number;
+  isBossRoom?: boolean;
 }
 
-export interface NetWorldSnapshot {
-  tick: number;
-  phase: GamePhase;
-  seed: string;
-  roomNumber: number;
-  floorNumber: number;
-  isBonusRoom: boolean;
-  entryDirection: ExitDirection;
-  exitUnlocked: boolean;
-  score: number;
-  gold: number;
-  curses: number;
-  combo: number;
-  bossIntroTimer: number;
-  gashaponMessage: string;
+/** Everything a squad member needs privately (never broadcast): stats, upgrade offers, modal ownership. */
+export interface NetPrivateState {
+  stats: PlayerStats;
+  synergies: PlayerSynergies;
+  appliedUpgrades: string[];
+  rerollCost: number;
+  modalOwnerSlot: number;
   upgradeMode: UpgradeModalMode;
+  upgradeChoices: Array<Omit<UpgradeOption, 'apply'>>;
   bossWeaponOffer: WeaponId | null;
   pendingWeaponOffer: WeaponId | null;
-  upgradeChoiceIds: string[];
-  defeatReason: string;
-  players: Array<{
-    slot: number;
-    name: string;
-    x: number;
-    y: number;
-    aimAngle: number;
-    hp: number;
-    maxHp: number;
-    mana: number;
-    maxMana: number;
-    downed: boolean;
-    reviveProgress: number;
-    invulnTimer: number;
-    hitFlashTimer: number;
-    dashTimer: number;
-    dashCooldownTimer: number;
-    meleeCooldownTimer: number;
-    abilityCooldownTimer: number;
-    hyperReflexTimer: number;
-    freezeTimer: number;
-    poisonTimer: number;
-    activeWeapon: WeaponId;
-    unlockedWeapons: WeaponId[];
-    weaponLevels: Record<WeaponId, number>;
-    appearance: CharacterAppearance;
-    walkDistance: number;
-    trackingActive: boolean;
-    trackingBeamEndX: number;
-    trackingBeamEndY: number;
-  }>;
-  enemies: Array<{
-    id: number;
-    archetype: EnemyArchetype;
-    isElite: boolean;
-    isBoss: boolean;
-    bossName?: string;
-    bossPhase: 1 | 2;
-    x: number;
-    y: number;
-    radius: number;
-    hp: number;
-    maxHp: number;
-    shield: number;
-    maxShield: number;
-    angle: number;
-    hitFlashTimer: number;
-    freezeTimer: number;
-    poisonTimer: number;
-    feintFlash: number;
-    attackState: 'idle' | 'windup' | 'active' | 'recovery';
-    attackTimer: number;
-    telegraphAngle: number;
-    telegraphDuration: number;
-    blinkTargetX: number;
-    blinkTargetY: number;
-    dying: boolean;
-    deathTimer: number;
-    maxDeathTimer: number;
-  }>;
-  projectiles: Array<{
-    id: number;
-    owner: 'player' | 'enemy';
-    kind: ProjectileKind;
-    x: number;
-    y: number;
-    vx: number;
-    vy: number;
-    radius: number;
-    color: string;
-  }>;
-  hazards: Array<{
-    id: number;
-    kind: HazardKind;
-    x: number;
-    y: number;
-    radius: number;
-    hp: number;
-    maxHp: number;
-    hitFlashTimer: number;
-  }>;
-  pickups: Array<{
-    id: number;
-    kind: 'vitality' | 'shard' | 'mana';
-    x: number;
-    y: number;
-    radius: number;
-    value: number;
-  }>;
-  statusZones: StatusZoneEntity[];
-  mortarTelegraphs: MortarTelegraph[];
-  pet: {
-    kind: PetKind;
-    name: string;
-    abilityLabel: string;
-    x: number;
-    y: number;
-    facing: number;
-    bobPhase: number;
-  } | null;
-  sanctuaryState?: {
-    altarUsed?: boolean;
-    gashaponUses?: number;
-    gashaponExploded?: boolean;
-    obeliskState?: 'idle' | 'active' | 'completed';
-    obeliskWave?: number;
-    npcUses?: number;
-    weaponDropCollected?: boolean;
-  };
-  fxEvents: NetFxEvent[];
-}
-
-export type MultiplayerMode = 'solo' | 'local' | 'lan' | 'online';
-
-export interface PlayerInputCommand {
-  moveX: number;
-  moveY: number;
-  aimAngle: number;
-  hasExplicitAim: boolean;
-  aimWorldX?: number;
-  aimWorldY?: number;
-  primaryHeld: boolean;
-  primaryJustPressed: boolean;
-  secondaryHeld: boolean;
-  dashPressed: boolean;
-  meleePressed: boolean;
-  abilityPressed: boolean;
-  interactPressed: boolean;
-  weaponSwitchSlot?: 0 | 1;
-  cycleWeaponDelta?: 1 | -1;
-}
-
-export interface SquadMemberHud {
-  slot: number;
-  name: string;
-  hp: number;
-  maxHp: number;
-  mana: number;
-  maxMana: number;
-  downed: boolean;
-  reviveProgress: number;
-  activeWeapon: WeaponId;
-  accentColor: string;
-  isLocal: boolean;
-}
-
-export interface LobbyPlayerInfo {
-  clientId: string;
-  slot: number;
-  name: string;
-  ready: boolean;
-  isHost: boolean;
-  appearance: CharacterAppearance;
-}
-
-export interface RoomSummary {
-  roomCode: string;
-  hostName: string;
-  mode: 'lan' | 'online';
-  seed: string;
-  playerCount: number;
-  maxPlayers: number;
-  inProgress: boolean;
-}
-
-export interface NetworkInfo {
-  port: number;
-  lanAddresses: string[];
-  originHint: string;
-}
-
-export interface NetFxEvent {
-  type:
-    | 'shot'
-    | 'melee'
-    | 'ability'
-    | 'explosion'
-    | 'hit'
-    | 'kill'
-    | 'dash'
-    | 'hurt'
-    | 'pickup'
-    | 'clear'
-    | 'boss_phase'
-    | 'enemy_attack'
-    | 'reaction'
-    | 'shield_break';
-  x?: number;
-  y?: number;
-  weapon?: WeaponId;
-  archetype?: EnemyArchetype;
-  isBoss?: boolean;
-  isElite?: boolean;
-  isReflexCrit?: boolean;
-  kind?: string;
-  variant?: string;
+  modalSecondsLeft: number;
 }
 
 export interface NetWorldSnapshot {
   tick: number;
+  roomSerial: number;
+  modalOwnerSlot: number;
+  modalSecondsLeft: number;
   phase: GamePhase;
   seed: string;
   roomNumber: number;
@@ -1004,7 +822,9 @@ export interface GameEvents extends Record<string, unknown> {
     isElite: boolean;
   };
   playerDashed: { x: number; y: number; dirX: number; dirY: number };
-  playerDamaged: { amount: number; remainingHp: number };
+  playerDamaged: { amount: number; remainingHp: number; slot?: number };
+  playerDowned: { slot: number; x: number; y: number };
+  playerRevived: { slot: number; x: number; y: number };
   pickupCollected: { kind: 'vitality' | 'shard' | 'mana'; value: number; x: number; y: number };
   roomCleared: { roomNumber: number; floorNumber: number; isBossRoom: boolean };
   phaseChanged: { from: GamePhase; to: GamePhase };
@@ -1133,5 +953,10 @@ export interface HudSnapshot {
   roomCode: string | null;
   isRemoteClient: boolean;
   squad: SquadMemberHud[];
+  /** Slot of the squad member whose upgrade/NPC window is open (only that player sees the choices). */
+  modalOwnerSlot: number;
+  modalOwnerName: string;
+  /** Seconds left before the open window auto-resolves (co-op only; 0 in solo). */
+  modalSecondsLeft: number;
   minimap: MinimapSnapshot;
 }

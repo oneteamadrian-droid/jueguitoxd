@@ -23,11 +23,25 @@ export interface InputSnapshot {
 }
 
 /**
+ * The minimal input surface consumed by the movement/weapon systems.
+ * InputManager (local keyboard/touch) and RemoteInput (network squad member) both implement it,
+ * which is what lets the exact same single-player systems drive every player in co-op.
+ */
+export interface PlayerInputSource {
+  tickBuffers(dt: number): void;
+  consumeDashBuffer(): boolean;
+  consumeFlickBuffer(): boolean;
+  consumeMeleeBuffer(): boolean;
+  consumeAbilityBuffer(): boolean;
+  getSnapshot(): InputSnapshot;
+}
+
+/**
  * Unified input hub separating continuous held intents from edge-triggered
  * justPressed actions, with dash/shot/melee/ability input buffering, focus-loss cleanup,
  * live DOMRect screen-to-world projection, mouse-wheel weapon switching, and virtual mobile sticks.
  */
-export class InputManager {
+export class InputManager implements PlayerInputSource {
   private readonly keysHeld = new Set<string>();
   private readonly keysJustPressed = new Set<string>();
 

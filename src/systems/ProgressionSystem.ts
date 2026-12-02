@@ -14,7 +14,7 @@ export interface ProgressionOutcome {
 export function updateProgressionSystem(world: World, dt: number): ProgressionOutcome {
   world.roomElapsedTime += dt;
 
-  if (world.player.hp <= 0) {
+  if (world.allPlayersDown()) {
     world.defeatBeatTimer -= dt;
     if (world.defeatBeatTimer <= 0) {
       return { advanceDirectRoom: false, enterUpgradeDraft: false, triggerGameOver: true };
@@ -108,20 +108,23 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
   // Check if player stepped into the unlocked directional exit gate
   if (world.room.exitGate.unlocked) {
     const gate = world.room.exitGate;
-    const p = world.player;
     const wall = ARENA_CONFIG.wallThickness;
 
+    // Any living squad member stepping into the open gate carries the whole team through.
     let enteredGate = false;
-    if (gate.direction === 'north') {
-      enteredGate = p.x > gate.x + 8 && p.x < gate.x + gate.width - 8 && p.y < wall + p.radius + 6;
-    } else if (gate.direction === 'south') {
-      enteredGate =
-        p.x > gate.x + 8 && p.x < gate.x + gate.width - 8 && p.y > world.room.height - wall - p.radius - 6;
-    } else if (gate.direction === 'east') {
-      enteredGate =
-        p.y > gate.y + 8 && p.y < gate.y + gate.height - 8 && p.x > world.room.width - wall - p.radius - 6;
-    } else {
-      enteredGate = p.y > gate.y + 8 && p.y < gate.y + gate.height - 8 && p.x < wall + p.radius + 6;
+    for (const p of world.livingPlayers()) {
+      if (gate.direction === 'north') {
+        enteredGate = p.x > gate.x + 8 && p.x < gate.x + gate.width - 8 && p.y < wall + p.radius + 6;
+      } else if (gate.direction === 'south') {
+        enteredGate =
+          p.x > gate.x + 8 && p.x < gate.x + gate.width - 8 && p.y > world.room.height - wall - p.radius - 6;
+      } else if (gate.direction === 'east') {
+        enteredGate =
+          p.y > gate.y + 8 && p.y < gate.y + gate.height - 8 && p.x > world.room.width - wall - p.radius - 6;
+      } else {
+        enteredGate = p.y > gate.y + 8 && p.y < gate.y + gate.height - 8 && p.x < wall + p.radius + 6;
+      }
+      if (enteredGate) break;
     }
 
     if (enteredGate) {

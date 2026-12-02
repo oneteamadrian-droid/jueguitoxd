@@ -4,8 +4,11 @@ import { GameController } from './core/GameController';
 import type { HudSnapshot, RoomNpcKind } from './core/types';
 import { BossIntroOverlay } from './ui/BossIntroOverlay';
 import { CharacterCustomizer } from './ui/CharacterCustomizer';
+import { CoopEndModal, CoopMenu, SquadHud, Toast } from './ui/CoopOverlays';
 import { GameHud } from './ui/GameHud';
 import { IntroSplash } from './ui/IntroSplash';
+import { emptyProfile, type Profile } from './core/profile';
+import { MultiplayerLobby } from './ui/MultiplayerLobby';
 import { OfflineIndicator } from './ui/PWAInstallButton';
 import { StatusModal } from './ui/StatusModal';
 import { TitleOverlay } from './ui/TitleOverlay';
@@ -43,6 +46,12 @@ export default function App() {
   const [isTouchMode, setIsTouchMode] = useState<boolean>(() => detectTouchCapable());
   const [showIntro, setShowIntro] = useState<boolean>(() => shouldShowIntroInitially());
   const [showCustomizer, setShowCustomizer] = useState<boolean>(false);
+  const [showLobby, setShowLobby] = useState<boolean>(false);
+  const [profile, setProfile] = useState<Profile>(emptyProfile());
+  const [inRoom, setInRoom] = useState<boolean>(false);
+  const [coopMenu, setCoopMenu] = useState<boolean>(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<number | undefined>(undefined);
 
   const handleFinishIntro = useCallback(() => {
     setShowIntro(false);
@@ -78,9 +87,24 @@ export default function App() {
 
     const controller = new GameController(canvas, seedParam);
     controllerRef.current = controller;
+    if (params.get('debug') === '1') {
+      // Test/diagnostic hook only (never active in normal play).
+      (window as unknown as { __game?: GameController }).__game = controller;
+    }
 
     const unsubscribe = controller.subscribe((snapshot) => {
       setHud(snapshot);
+    });
+    const unsubProfile = controller.subscribeProfile(setProfile);
+    const unsubLobby = controller.subscribeLobby((state) => setInRoom(state.roomCode !== null));
+    const unsubNotice = controller.subscribeNotice((n) => {
+      if (n.kind === 'menu') {
+        setCoopMenu((open) => !open);
+      } else {
+        setToast(n.text);
+        window.clearTimeout(toastTimer.current);
+        toastTimer.current = window.setTimeout(() => setToast(null), 6000);
+      }
     });
 
     if (autostart) {
@@ -96,12 +120,22 @@ export default function App() {
 
     return () => {
       unsubscribe();
+      unsubLobby();
+      unsubProfile();
+      unsubNotice();
+      window.clearTimeout(toastTimer.current);
       controller.destroy();
       controllerRef.current = null;
     };
   }, []);
 
   const isPlaying = hud?.phase === 'playing';
+  const isSquadRun = Boolean(hud && hud.multiplayerMode !== 'solo');
+  const isHostPlayer = Boolean(hud && !hud.isRemoteClient);
+  const iOwnModal = Boolean(hud && hud.modalOwnerSlot === hud.localPlayerSlot);
+  // A squad run leaves the personal menu closed whenever the phase changes under it.
+  const menuOpen = coopMenu && isSquadRun && (hud?.phase === 'playing' || hud?.phase === 'upgrade');
+  const lobbyOpen = !showIntro && hud?.phase === 'title' && (showLobby || inRoom);
   const showTouchControls = Boolean(isPlaying && isTouchMode);
 
   return (
@@ -118,7 +152,7 @@ export default function App() {
       {/* Pantalla inicial de presentación "oneteamadrian" */}
       {showIntro && <IntroSplash onFinish={handleFinishIntro} />}
 
-      {!showIntro && hud?.phase === 'title' && (
+      {!showIntro && hud?.phase === 'title' && !lobbyOpen && (
         <TitleOverlay
           seed={hud.seed}
           bestScore={hud.bestScore}
@@ -135,6 +169,23 @@ export default function App() {
           }}
           onSeedChange={(seed) => controllerRef.current?.setSeed(seed)}
           onOpenCustomizer={() => setShowCustomizer(true)}
+          onOpenMultiplayer={() => setShowLobby(true)}
+          onStartDaily={() => {
+            setShowCustomizer(false);
+            setChallenge(null);
+            controllerRef.current?.startDailyChallenge();
+          }}
+          profile={profile}
+          dailySeedCode={controllerRef.current?.getDailySeed() ?? ''}
+        />
+      )}
+
+      {lobbyOpen && controllerRef.current && hud && (
+        <MultiplayerLobby
+          controller={controllerRef.current}
+          appearance={hud.appearance}
+          seed={hud.seed}
+          onClose={() => setShowLobby(false)}
         />
       )}
 
@@ -166,6 +217,8 @@ export default function App() {
         />
       )}
 
+      {hud && (hud.phase === 'playing' || hud.phase === 'upgrade') && <SquadHud hud={hud} />}
+
       {hud && showTouchControls && (
         <TouchControls
           dashReadyPct={hud.dashReadyPct}
@@ -192,7 +245,7 @@ export default function App() {
         />
       )}
 
-      {hud?.phase === 'upgrade' && (
+      {hud?.phase === 'upgrade' && iOwnModal && (
         <UpgradeModal
           mode={hud.upgradeMode}
           stageNumber={hud.floorNumber}
@@ -212,7 +265,32 @@ export default function App() {
         />
       )}
 
-      {hud && (hud.phase === 'paused' || hud.phase === 'gameover') && !showCustomizer && (
+      {hud && isSquadRun && hud.phase === 'gameover' && (
+        <CoopEndModal
+          hud={hud}
+          isHost={isHostPlayer}
+          onRetry={() => controllerRef.current?.startNewRun()}
+          onBackToLobby={() => controllerRef.current?.endCoopRunToLobby()}
+          onLeave={() => controllerRef.current?.leaveCoop()}
+        />
+      )}
+
+      {menuOpen && (
+        <CoopMenu
+          isHost={isHostPlayer}
+          onResume={() => setCoopMenu(false)}
+          onLeave={() => {
+            setCoopMenu(false);
+            controllerRef.current?.leaveCoop();
+          }}
+          onBackToLobby={() => {
+            setCoopMenu(false);
+            controllerRef.current?.endCoopRunToLobby();
+          }}
+        />
+      )}
+
+      {hud && !isSquadRun && (hud.phase === 'paused' || hud.phase === 'gameover') && !showCustomizer && (
         <StatusModal
           hud={hud}
           onResume={() => controllerRef.current?.resume()}
@@ -238,6 +316,7 @@ export default function App() {
         />
       )}
 
+      <Toast text={toast} />
       <OfflineIndicator />
     </main>
   );

@@ -55,13 +55,54 @@ function startLocalServer(distDir) {
   });
 }
 
+/**
+ * Starts the bundled game server (static files + multiplayer rooms) inside the app.
+ * That is what lets this PC host LAN games for phones and other PCs without installing anything.
+ * Returns the port, or null if it could not start (the app then falls back to the offline static server).
+ */
+async function startGameServer(distDir) {
+  const serverFile = path.join(__dirname, 'server.cjs');
+  if (!fs.existsSync(serverFile)) return null;
+  try {
+    process.env.EMBEDDED_SERVER = '1';
+    process.env.NODE_ENV = 'production';
+    process.env.GAME_DIST_DIR = distDir;
+    process.env.PORT = process.env.PORT || '3000';
+    const mod = require(serverFile);
+    for (let i = 0; i < 60; i++) {
+      await new Promise((r) => setTimeout(r, 150));
+      const port = typeof mod.getServerPort === 'function' ? mod.getServerPort() : Number(process.env.PORT);
+      const ok = await new Promise((resolve) => {
+        const req = http.get({ host: '127.0.0.1', port, path: '/api/health', timeout: 800 }, (res) => {
+          res.resume();
+          resolve(res.statusCode === 200);
+        });
+        req.on('error', () => resolve(false));
+        req.on('timeout', () => {
+          req.destroy();
+          resolve(false);
+        });
+      });
+      if (ok) return port;
+    }
+  } catch (err) {
+    console.error('[app] No se pudo iniciar el servidor integrado:', err);
+  }
+  return null;
+}
+
 let mainWindow = null;
 let localServer = null;
 
 async function createWindow() {
   const distDir = resolveDistDir();
-  const started = await startLocalServer(distDir);
-  localServer = started.server;
+  let port = await startGameServer(distDir);
+  if (port === null) {
+    // Fallback: play offline (solo) from a minimal static server; multiplayer can still JOIN other hosts.
+    const started = await startLocalServer(distDir);
+    localServer = started.server;
+    port = started.port;
+  }
 
   const iconPath = path.join(distDir, 'pwa-512x512.png');
 
@@ -82,7 +123,7 @@ async function createWindow() {
   });
 
   mainWindow.setMenuBarVisibility(false);
-  await mainWindow.loadURL(`http://127.0.0.1:${started.port}/?touch=0`);
+  await mainWindow.loadURL(`http://127.0.0.1:${port}/?touch=0`);
 
   mainWindow.on('closed', () => {
     mainWindow = null;
