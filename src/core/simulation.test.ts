@@ -221,14 +221,16 @@ test('Economy & Gambling: Reroll spends Oro, Gashapon deducts Oro & yields valid
   assert.equal(world.gold, goldBeforeReroll - cost);
   assert.ok(world.getRerollCost() > cost, 'Reroll cost should escalate per reroll');
 
-  // Test Gashapon spin
+  // Test Gashapon spin (with progressive cost inflation)
   const gash = world.room.gashapon;
   assert.ok(gash);
   const goldBeforeGash = world.gold;
+  const gashCostBefore = gash.cost;
   const usesBefore = gash.usesLeft;
   const result = world.spinGashapon();
   assert.ok(result !== null, 'Gashapon spin should succeed with sufficient Oro');
-  assert.equal(world.gold, goldBeforeGash - gash.cost);
+  assert.equal(world.gold, goldBeforeGash - gashCostBefore);
+  assert.ok(gash.cost > gashCostBefore, 'Gashapon cost should inflate progressively after each spin');
   assert.ok(gash.usesLeft < usesBefore);
 
   // Test 3-Wave Challenge Obelisk

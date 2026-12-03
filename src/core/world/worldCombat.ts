@@ -1,4 +1,5 @@
 import { WEAPON_META_MAP } from '../config';
+import { ECONOMY_BALANCE } from '../../data/balance';
 import { FEEL } from '../../data/feel';
 import type { EnemyEntity, HazardEntity, HazardKind } from '../types';
 import type { World } from '../World';
@@ -7,16 +8,22 @@ import { createPickup } from '../../entities/Pickup';
 import {
   getRelicCritChance,
   getRelicCritMultiplier,
-  getRelicDamageMultiplier,
   getRelicDamageTakenBonus,
 } from '../../systems/RelicSystem';
 import {
-  getRoomGoldDropMultiplier,
   onBlockedByBossTransition,
   onEnemyDamagedEncounter,
   onEnemyKilledEncounter,
 } from '../../systems/encounterHooks';
 import { onEnemyHitRelics, onEnemyKilledRelics } from '../../systems/relicCombatHooks';
+import { applyExpandedRelicOnHit, getExpandedRelicStats, hasAnchorRule } from '../../systems/relicExpandedHooks';
+import { recordCodexDiscovery } from '../codex';
+import {
+  clampIncomingBossDamage,
+  computeEffectivePlayerDamageMultiplier,
+  spawnBalancedEnemyGoldDrops,
+  tryOpenSecretWallAt,
+} from './balanceScaling';
 import { writeBestScore } from './worldPersistence';
 
 export function damageHazard(world: World, hazard: HazardEntity, amount: number): boolean {
@@ -40,7 +47,10 @@ export function triggerHazard(world: World, hazard: HazardEntity): void {
     world.spawnParticles(hazard.x, hazard.y, '#78350f', 8, 160, [2.0, 4.2]);
     world.addFloorDecal(hazard.x, hazard.y, 'crack', '#57534e', 22, 0.45);
     const goldMult = 1 + world.curses * 0.35;
-    const goldVal = Math.round(world.rng.int(10, 18) * goldMult);
+    const goldVal = Math.max(
+      2,
+      Math.round(world.rng.int(ECONOMY_BALANCE.crateGoldMin, ECONOMY_BALANCE.crateGoldMax) * goldMult),
+    );
     world.pickups.push(createPickup(world.allocId(), 'shard', hazard.x, hazard.y, world.rng.range(-70, 70), world.rng.range(-70, 70), goldVal));
     if (world.rng.chance(0.4)) {
       world.pickups.push(createPickup(world.allocId(), 'mana', hazard.x, hazard.y, world.rng.range(-85, 85), world.rng.range(-85, 85), 22));
@@ -119,6 +129,7 @@ export function detonateExplosion(
   world.spawnParticles(x, y, color, FEEL.particles.explosionMain, 340, [2.8, 6.2]);
   world.spawnParticles(x, y, '#fef08a', FEEL.particles.explosionCore, 220, [2, 4.2]);
   world.addFloorDecal(x, y, 'scorch', '#09090b', Math.min(54, radius * 0.42), 0.56);
+  tryOpenSecretWallAt(world, x, y, radius);
 
   let enemiesHit = 0;
   for (let i = 0; i < world.enemies.length; i++) {
@@ -185,7 +196,7 @@ export function damageEnemy(
 
   let isReflexCrit = false;
   let reactionMs: number | undefined;
-  const scaledRaw = Math.max(1, Math.round(rawDamage * getRelicDamageMultiplier(world.player)));
+  const scaledRaw = Math.max(1, Math.round(rawDamage * computeEffectivePlayerDamageMultiplier(world.player)));
   let finalDamage = scaledRaw;
 
   if (allowReflexCrit) {
@@ -206,6 +217,10 @@ export function damageEnemy(
       }
       world.reflexCrits += 1;
     }
+  }
+
+  if (enemy.isBoss) {
+    finalDamage = clampIncomingBossDamage(enemy, finalDamage);
   }
 
   let remainingToHp = finalDamage;
@@ -279,6 +294,7 @@ export function damageEnemy(
   }
 
   onEnemyHitRelics(world, world.player, enemy, finalDamage, isReflexCrit);
+  applyExpandedRelicOnHit(world, world.player, enemy);
   if (enemy.hp > 0) {
     onEnemyDamagedEncounter(world, enemy);
   }
@@ -291,12 +307,18 @@ export function damageEnemy(
       enemy.hasAttackToken = false;
       world.activeAttackTokens = Math.max(0, world.activeAttackTokens - 1);
     }
+    if (enemy.isBoss) {
+      world.route.bossesDefeated += 1;
+      if (enemy.bossArchetype) recordCodexDiscovery('bosses', enemy.bossArchetype);
+    } else {
+      recordCodexDiscovery('enemies', enemy.archetype);
+    }
+
     const cfg = ENEMY_CONFIGS[enemy.archetype];
     const eliteMult = enemy.isElite ? 2.2 : 1.0;
     const awarded = Math.round(cfg.scoreValue * eliteMult * world.combo);
     world.addScore(awarded);
 
-    // Persistent combat scars on the arena floor (pool-capped inside addFloorDecal)
     world.addFloorDecal(enemy.x, enemy.y, 'splatter', cfg.color, enemy.isBoss ? 48 : enemy.radius * 1.18, 0.38);
     if (enemy.isBoss || enemy.isElite) {
       world.addFloorDecal(enemy.x, enemy.y, 'scorch', '#09090b', enemy.isBoss ? 34 : 20, 0.44);
@@ -325,7 +347,6 @@ export function damageEnemy(
       enemy.isBoss ? 1.38 : 1.12,
     );
 
-    // Synergy: Blood Siphon (heal 1 Heart every 5 kills)
     if (world.player.synergies.bloodSiphon) {
       world.player.synergies.killCounter += 1;
       if (world.player.synergies.killCounter >= 5) {
@@ -338,33 +359,18 @@ export function damageEnemy(
       }
     }
 
-    // Synergy: Volatile Kills (dead enemy explodes into shrapnel!)
-    if (world.player.synergies.volatileKills) {
-      world.detonateExplosion(enemy.x, enemy.y, 96, 38, 0, 'explosive', true);
+    const killBlast = getExpandedRelicStats(world.player).onKillExplodeDmg;
+    if (world.player.synergies.volatileKills || killBlast > 0) {
+      world.detonateExplosion(enemy.x, enemy.y, 92, Math.max(38, killBlast), 0, 'explosive', false);
     }
 
     onEnemyKilledRelics(world, world.player, enemy, finalDamage);
     onEnemyKilledEncounter(world, enemy);
 
     const dropAngle = world.rng.range(0, Math.PI * 2);
-    const curseGoldMult = (1 + world.curses * 0.35) * getRoomGoldDropMultiplier(world);
-    const shardCount = enemy.isBoss ? 6 : enemy.isElite ? 3 : 1;
-    for (let s = 0; s < shardCount; s++) {
-      const a = dropAngle + (s * Math.PI * 2) / shardCount;
-      world.pickups.push(
-        createPickup(
-          world.allocId(),
-          'shard',
-          enemy.x,
-          enemy.y,
-          Math.cos(a) * 125,
-          Math.sin(a) * 125,
-          Math.round((12 + world.room.roomNumber * 2) * curseGoldMult),
-        ),
-      );
-    }
+    spawnBalancedEnemyGoldDrops(world, enemy, dropAngle);
 
-    if (enemy.isBoss || enemy.isElite || (world.player.hp < world.player.maxHp && world.rng.chance(0.24))) {
+    if (enemy.isBoss || enemy.isElite || (world.player.hp < world.player.maxHp && world.rng.chance(0.22))) {
       world.pickups.push(
         createPickup(
           world.allocId(),
@@ -378,7 +384,7 @@ export function damageEnemy(
       );
     }
 
-    if (enemy.isBoss || enemy.isElite || (world.player.mana < world.player.maxMana * 0.75 && world.rng.chance(0.32))) {
+    if (enemy.isBoss || enemy.isElite || (world.player.mana < world.player.maxMana * 0.75 && world.rng.chance(0.3))) {
       world.pickups.push(
         createPickup(
           world.allocId(),
@@ -413,6 +419,15 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
     return false;
   }
 
+  // Anchor Relic: Égida de Éter absorbs incoming hit with 55 Mana before HP
+  if (hasAnchorRule(world.player, 'mana_shield') && world.player.mana >= 55) {
+    world.player.mana = Math.max(0, world.player.mana - 55);
+    world.player.invulnTimer = 0.7;
+    world.spawnShockwave(world.player.x, world.player.y, 64, '#38bdf8', 0.25);
+    world.spawnFloatingText(world.player.x, world.player.y - 28, 'ESCUDO DE ÉTER (-55 MP)', '#38bdf8', 1.02);
+    return false;
+  }
+
   const effectiveAmount = amount + getRelicDamageTakenBonus(world.player);
   world.player.hp = Math.max(0, world.player.hp - effectiveAmount);
   world.player.invulnTimer = 0.85;
@@ -426,7 +441,6 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
     world.combo = 1.0;
     world.comboDecayTimer = 0;
   } else {
-    // Shared team combo: any hit hurts it, but it does not collapse with 6 players on screen.
     world.combo = Math.max(1.0, +(world.combo * 0.8).toFixed(2));
   }
 
@@ -451,7 +465,6 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
 
 export function addScore(world: World, points: number): void {
   world.score += Math.round(points);
-  // Squad runs have inflated shared scores: they never overwrite the personal solo record.
   if (world.players.length <= 1 && world.netRole === 'solo' && world.score > world.bestScore) {
     world.bestScore = world.score;
     writeBestScore(world.bestScore);

@@ -113,6 +113,10 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
       ctrl.audio.playPlasmaZap();
       trauma(ctrl, FEEL.shake.trauma.shotPlasma);
       kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.plasma);
+    } else if (weapon === 'stinger') {
+      ctrl.audio.playPlasmaZap();
+      trauma(ctrl, FEEL.shake.trauma.shotStinger);
+      kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.stinger);
     } else {
       ctrl.audio.playFlickShot();
       trauma(ctrl, FEEL.shake.trauma.shotFlick);
@@ -323,7 +327,11 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
         ctrl.openRoomNpc();
       } else if (ctrl.world.isNearWeaponDrop()) {
         ctrl.interactWeaponDrop();
+      } else {
+        ctrl.openNarrativeEvent();
       }
+    } else if (code === 'KeyF' && ctrl.world.room.isBonusRoom) {
+      ctrl.transmuteCommonRelics();
     } else if (code === 'Digit1') {
       switchWeaponSlotShortcut(ctrl, state, 0);
     } else if (code === 'Digit2') {
@@ -373,7 +381,8 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
       } else if (
         ctrl.world.upgradeMode === 'cursed_pact' ||
         ctrl.world.upgradeMode === 'blacksmith' ||
-        ctrl.world.upgradeMode === 'healer'
+        ctrl.world.upgradeMode === 'healer' ||
+        ctrl.world.upgradeMode === 'narrative_event'
       ) {
         ctrl.skipCursedPact();
       }

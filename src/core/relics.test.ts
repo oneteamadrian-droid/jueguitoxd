@@ -61,9 +61,9 @@ function spawnDummy(world: World, x: number, y: number, hp = 120) {
   return e;
 }
 
-test('Relic catalog integrity: 16 rule-changing relics and 6 emergent tag synergies', () => {
-  assert.equal(RELIC_CATALOG.length, 16, 'Catalog must define exactly 16 relics');
-  assert.equal(TAG_SYNERGIES.length, 6, 'Catalog must define exactly 6 emergent tag synergies');
+test('Relic catalog integrity: 140+ rule-changing relics and 2/4/6 emergent tag synergies', () => {
+  assert.ok(RELIC_CATALOG.length >= 140, `Catalog must define at least 140 relics, got ${RELIC_CATALOG.length}`);
+  assert.ok(TAG_SYNERGIES.length >= 18, `Catalog must define at least 18 tag synergies, got ${TAG_SYNERGIES.length}`);
 
   const ids = new Set<string>();
   const validRarities = new Set(['common', 'rare', 'epic', 'cursed']);
@@ -83,11 +83,14 @@ test('Relic catalog integrity: 16 rule-changing relics and 6 emergent tag synerg
     assert.ok(def.accentColor.startsWith('#'));
   }
 
+  const seenThresholds = new Set<number>();
   for (const syn of TAG_SYNERGIES) {
-    assert.equal(syn.threshold, 2);
+    assert.ok(syn.threshold === 2 || syn.threshold === 4 || syn.threshold === 6);
+    seenThresholds.add(syn.threshold);
     assert.ok(syn.requiredTags.length >= 1);
     assert.ok(syn.name.trim().length > 0);
   }
+  assert.ok(seenThresholds.has(2) && seenThresholds.has(4) && seenThresholds.has(6));
 });
 
 test('Relic combat rules: Rebote Cinético, Prisma Fracturado (relicGen <= 1), and Bobina Voltaica', () => {
@@ -334,11 +337,11 @@ test('RNG control: 3 unique offers, excludes max-stacked relics, skip-for-gold, 
     }
   }
 
-  // Skip for gold awards gold and closes choices
+  // Skip for gold awards balanced gold (18-32 AU across stages) and closes choices
   world.rollRelicDraft('skip-check');
   const goldBefore = world.gold;
   const rewarded = world.skipUpgradeForGold();
-  assert.ok(rewarded >= 25, 'Skipping draft must award at least +25 Gold');
+  assert.ok(rewarded >= 18, 'Skipping draft must award balanced skip gold (>= 18 AU)');
   assert.equal(world.gold, goldBefore + rewarded);
   assert.equal(world.upgradeChoices.length, 0);
 

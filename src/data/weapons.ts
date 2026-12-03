@@ -62,6 +62,16 @@ export const WEAPON_LIST: readonly WeaponMeta[] = [
     color: '#f43f5e',
     tagline: 'Explosión área (daño propio) · 28 Maná',
   },
+  {
+    id: 'stinger',
+    keyHint: '6',
+    label: 'Aguijoneador Óseo',
+    shortLabel: 'Aguijón',
+    manaCost: 11,
+    manaRefund: 7,
+    color: '#e879f9',
+    tagline: 'Clava aguijones (5 = detonación) · Detona Hielo/Veneno',
+  },
 ];
 
 export const WEAPON_META_MAP: Record<WeaponId, WeaponMeta> = {
@@ -70,4 +80,5 @@ export const WEAPON_META_MAP: Record<WeaponId, WeaponMeta> = {
   sniper: WEAPON_LIST[2],
   plasma: WEAPON_LIST[3],
   rocket: WEAPON_LIST[4],
+  stinger: WEAPON_LIST[5],
 };

@@ -45,17 +45,13 @@ import type { EventBus } from '../engine/EventBus';
 import { ObjectPool } from '../engine/ObjectPool';
 import { generateSeedCode, SeededRng } from '../engine/SeededRng';
 import { SpatialHashGrid } from '../engine/SpatialHashGrid';
+import { createInitialEconomyState, ECONOMY_BALANCE, type RunEconomyState } from '../data/balance';
 import type { ShakeScale } from '../data/feel';
+import type { NarrativeEventId } from '../data/narrativeEvents';
 import * as combat from './world/worldCombat';
 import { buildHudSnapshot as buildWorldHudSnapshot } from './world/worldHudSnapshot';
 import * as interactions from './world/worldInteractions';
-import {
-  readBestScore,
-  readHapticsPref,
-  readShakeScalePref,
-  sanitizeShakeScale,
-  writeShakeScalePref,
-} from './world/worldPersistence';
+import { readBestScore, readHapticsPref, readShakeScalePref, sanitizeShakeScale, writeShakeScalePref } from './world/worldPersistence';
 import * as lifecycle from './world/worldRoomLifecycle';
 import * as spawning from './world/worldSpawning';
 import * as squad from './world/worldSquad';
@@ -116,6 +112,12 @@ export class World {
     ambushDelayTimer: 0,
     ambushRewardGranted: false,
   };
+  public economy: RunEconomyState = createInitialEconomyState();
+  public route: { bossesDefeated: number; biomeOverrideIndex: number | null; activeEventId: NarrativeEventId | null } = {
+    bossesDefeated: 0,
+    biomeOverrideIndex: null,
+    activeEventId: null,
+  };
 
   public readonly projectiles: ObjectPool<ProjectileEntity>;
   public readonly particles: ObjectPool<ParticleEntity>;
@@ -130,7 +132,7 @@ export class World {
   /** Screen-shake accessibility multiplier persisted in localStorage (1 = 100%, 0.5 = 50%, 0 = OFF). */
   public shakeScale: ShakeScale = readShakeScalePref();
   /** Gold / Oro currency (mirrored as shards for backwards compatibility) */
-  public shards = 35;
+  public shards: number = ECONOMY_BALANCE.startingGold;
   public curses = 0;
   public rerollCountInModal = 0;
   /** Remote clients display the reroll price computed by the host. */

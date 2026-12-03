@@ -17,7 +17,7 @@ export const SHAPE_AESTHETIC_BIAS: Record<RoomShape, ResolvedAesthetic> = {
   cathedral: 'gothic',
 };
 
-export const ALL_DROP_WEAPONS: readonly WeaponId[] = ['shotgun', 'sniper', 'plasma', 'rocket', 'flick'];
+export const ALL_DROP_WEAPONS: readonly WeaponId[] = ['shotgun', 'sniper', 'plasma', 'rocket', 'stinger', 'flick'];
 
 export const EXIT_DIRECTIONS: readonly ExitDirection[] = ['north', 'east', 'west', 'south'];
 
@@ -90,7 +90,7 @@ export const BONUS_SANCTUARY_CONSTANTS = {
   stationPool: ['gashapon', 'altar', 'obelisk'] as readonly ('gashapon' | 'altar' | 'obelisk')[],
   twoStationOffsets: [-155, 155] as readonly number[],
   threeStationOffsets: [-220, 0, 220] as readonly number[],
-  gashapon: { radius: 34, cost: 30, usesLeft: 5 },
+  gashapon: { radius: 34, cost: 45, usesLeft: 5 },
   altar: { radius: 36 },
   obelisk: { radius: 34, totalWaves: 3 },
   pillarSize: 58,

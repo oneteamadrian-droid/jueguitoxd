@@ -1,5 +1,7 @@
 import type { GameController } from '../GameController';
 import { shouldSpawnBonusSanctuary } from '../RoomGenerator';
+import { shouldOfferBiomeForkAfterBoss } from '../world/runMap';
+import { openBiomeForkModal } from '../world/worldEvents';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import {
   blurActiveElement,
@@ -58,6 +60,24 @@ function advanceAfterStagePerk(ctrl: GameController, state: ControllerState): vo
     emitHudNow(ctrl, state);
     return;
   }
+
+  // After defeating Boss #2 or Boss #4, present a 2-biome route fork (2 distinct biomes & bosses)
+  if (
+    state.draftIsBoss &&
+    shouldOfferBiomeForkAfterBoss(ctrl.world.route.bossesDefeated) &&
+    ctrl.world.upgradeMode !== 'biome_choice'
+  ) {
+    state.draftIsBoss = false;
+    openBiomeForkModal(ctrl.world);
+    ctrl.world.modalOwnerSlot = ctrl.world.localSlot;
+    state.modalSecondsLeft = MODAL_TIMEOUT_SECONDS;
+    if (!ctrl.fsm.is('upgrade')) ctrl.fsm.transition('upgrade');
+    ctrl.input.clearAll();
+    emitHudNow(ctrl, state);
+    return;
+  }
+  state.draftIsBoss = false;
+
   const spawnSanctuary = shouldSpawnBonusSanctuary(ctrl.world.seed, ctrl.world.room.floorNumber);
   if (spawnSanctuary) {
     ctrl.world.loadBonusRoom();
@@ -123,7 +143,9 @@ export function rerollUpgradesCore(ctrl: GameController, state: ControllerState)
   if (
     ctrl.world.upgradeMode === 'blacksmith' ||
     ctrl.world.upgradeMode === 'healer' ||
-    ctrl.world.upgradeMode === 'weapon_swap'
+    ctrl.world.upgradeMode === 'weapon_swap' ||
+    ctrl.world.upgradeMode === 'narrative_event' ||
+    ctrl.world.upgradeMode === 'biome_choice'
   ) {
     return;
   }
@@ -169,10 +191,11 @@ export function skipCursedPactCore(ctrl: GameController, state: ControllerState)
     skipUpgradeForGoldCore(ctrl, state);
     return;
   }
-  if (mode !== 'cursed_pact' && mode !== 'blacksmith' && mode !== 'healer') {
+  if (mode !== 'cursed_pact' && mode !== 'blacksmith' && mode !== 'healer' && mode !== 'narrative_event') {
     return;
   }
   ctrl.world.upgradeChoices = [];
+  ctrl.world.route.activeEventId = null;
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
   ctrl.fsm.transition('playing');
@@ -197,12 +220,18 @@ export function selectUpgradeCore(ctrl: GameController, state: ControllerState, 
     return;
   }
 
-  if (mode === 'cursed_pact') {
+  if (mode === 'cursed_pact' || mode === 'narrative_event') {
     ctrl.input.clearAll();
     ctrl.loop.resetAccumulator();
     ctrl.fsm.transition('playing');
+    syncSoundtrack(ctrl);
     blurActiveElement();
     emitHudNow(ctrl, state);
+    return;
+  }
+
+  if (mode === 'biome_choice') {
+    advanceAfterStagePerk(ctrl, state);
     return;
   }
 
@@ -220,7 +249,8 @@ export function abandonModal(ctrl: GameController, state: ControllerState): void
   w.upgradeChoices = [];
   w.pendingWeaponOffer = null;
   w.bossWeaponOffer = null;
-  if (state.draftActive || w.pendingAdvanceAfterWeaponSwap) {
+  w.route.activeEventId = null;
+  if (state.draftActive || w.pendingAdvanceAfterWeaponSwap || w.upgradeMode === 'biome_choice') {
     w.pendingAdvanceAfterWeaponSwap = false;
     afterStageDraftPick(ctrl, state);
     return;
@@ -244,7 +274,7 @@ export function autoResolveModal(ctrl: GameController, state: ControllerState): 
     const mode = w.upgradeMode;
     if (mode === 'weapon_swap') {
       declineWeaponOfferCore(ctrl, state);
-    } else if (mode === 'cursed_pact' || mode === 'blacksmith' || mode === 'healer') {
+    } else if (mode === 'cursed_pact' || mode === 'blacksmith' || mode === 'healer' || mode === 'narrative_event') {
       skipCursedPactCore(ctrl, state);
     } else if (w.upgradeChoices[0]) {
       selectUpgradeCore(ctrl, state, w.upgradeChoices[0].id);

@@ -297,7 +297,9 @@ export function drawReticle(
           ? '#c26c38'
           : w === 'plasma'
             ? '#be1847'
-            : theme.accentOverride;
+            : w === 'stinger'
+              ? '#e879f9'
+              : theme.accentOverride;
   const r = w === 'shotgun' ? 16 : w === 'sniper' ? 11 : 13;
 
   ctx.save();

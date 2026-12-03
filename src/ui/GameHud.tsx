@@ -20,6 +20,8 @@ interface GameHudProps {
   onStartChallenge: () => void;
   onOpenNpc: () => void;
   onInteractWeaponDrop: () => void;
+  onOpenNarrativeEvent: () => void;
+  onTransmuteCommons: () => void;
   onToggleMute: () => void;
   onToggleMusicMute: () => void;
   onPause: () => void;
@@ -44,6 +46,8 @@ export const GameHud: React.FC<GameHudProps> = ({
   onStartChallenge,
   onOpenNpc,
   onInteractWeaponDrop,
+  onOpenNarrativeEvent,
+  onTransmuteCommons,
   onToggleMute,
   onToggleMusicMute,
   onPause,
@@ -90,6 +94,8 @@ export const GameHud: React.FC<GameHudProps> = ({
           enemiesRemaining={hud.enemiesRemaining}
           biomeName={hud.biomeName}
           activeAestheticLabel={hud.activeAestheticLabel}
+          riskSkulls={hud.riskSkulls}
+          secretWallFound={hud.secretWallFound}
         />
 
         <RelicPickupBanner banner={hud.relicBanner} />
@@ -106,12 +112,17 @@ export const GameHud: React.FC<GameHudProps> = ({
           npcUsesLeft={hud.npcUsesLeft}
           nearWeaponDrop={hud.nearWeaponDrop}
           unlockedWeaponsCount={hud.unlockedWeapons.length}
+          nearNarrativeEvent={hud.nearNarrativeEvent}
+          narrativeEventTitle={hud.narrativeEventTitle}
+          canTransmuteCommons={hud.canTransmuteCommons}
           gashaponMessage={hud.gashaponMessage}
           onSpinGashapon={onSpinGashapon}
           onOpenAltar={onOpenAltar}
           onStartChallenge={onStartChallenge}
           onOpenNpc={onOpenNpc}
           onInteractWeaponDrop={onInteractWeaponDrop}
+          onOpenNarrativeEvent={onOpenNarrativeEvent}
+          onTransmuteCommons={onTransmuteCommons}
         />
       </div>
 

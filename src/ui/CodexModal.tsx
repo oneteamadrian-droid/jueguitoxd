@@ -1,0 +1,235 @@
+import React, { useMemo, useState } from 'react';
+import { getCodexSnapshot } from '../core/codex';
+import { WEAPON_LIST } from '../data/weapons';
+import { BOSS_CATALOG } from '../data/bosses';
+import { NARRATIVE_EVENTS } from '../data/narrativeEvents';
+import { RELIC_CATALOG, RELIC_RARITY_META, TAG_SYNERGIES } from '../data/relics';
+
+interface CodexModalProps {
+  onClose: () => void;
+}
+
+type CodexTab = 'relics' | 'synergies' | 'weapons' | 'bestiary' | 'events';
+
+const NORMAL_ENEMY_LABELS: ReadonlyArray<{ id: string; name: string; role: string }> = [
+  { id: 'feinter', name: 'Acechador de Hoja', role: 'Asesino encapuchado de cuchillas curvas y fintas' },
+  { id: 'zigzag', name: 'Sabueso Cibernético', role: 'Flanqueador veloz de ráfagas diagonales' },
+  { id: 'swarmer', name: 'Garrapata Ósea', role: 'Drone arácnido de presión en enjambre' },
+  { id: 'bulwark', name: 'Juggernaut Acorazado', role: 'Coloso de escudo metálico y carga sísmica' },
+  { id: 'blinker', name: 'Acólito de Fase', role: 'Teletransportador ocultista de abanico rúnico' },
+  { id: 'mortar', name: 'Artillero de Asedio', role: 'Trípode de mortero dorsal con bombardeo AoE' },
+  { id: 'sniper', name: 'Tirador Inquisidor', role: 'Rifle largo óptico con línea de mira tensa' },
+  { id: 'censor', name: 'Incensario Inquisitorial', role: 'Sacerdote de área con incensario y zonas de ceniza' },
+  { id: 'lancer', name: 'Lancero de Hierro', role: 'Flanqueador agresivo de lanza neumática telescópica' },
+];
+
+export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
+  const [tab, setTab] = useState<CodexTab>('relics');
+  const codex = useMemo(() => getCodexSnapshot(), []);
+
+  const relicSet = useMemo(() => new Set(codex.relics), [codex.relics]);
+  const synSet = useMemo(() => new Set(codex.synergies), [codex.synergies]);
+  const weapSet = useMemo(() => new Set(codex.weapons), [codex.weapons]);
+  const enemySet = useMemo(() => new Set(codex.enemies), [codex.enemies]);
+  const bossSet = useMemo(() => new Set(codex.bosses), [codex.bosses]);
+  const eventSet = useMemo(() => new Set(codex.events), [codex.events]);
+
+  const tabs: Array<{ id: CodexTab; label: string; count: string }> = [
+    { id: 'relics', label: 'Reliquias', count: `${codex.relics.length}/${RELIC_CATALOG.length}` },
+    { id: 'synergies', label: 'Sinergias', count: `${codex.synergies.length}/${TAG_SYNERGIES.length}` },
+    { id: 'weapons', label: 'Arsenal', count: `${codex.weapons.length}/${WEAPON_LIST.length}` },
+    {
+      id: 'bestiary',
+      label: 'Bestiario',
+      count: `${codex.enemies.length + codex.bosses.length}/${NORMAL_ENEMY_LABELS.length + BOSS_CATALOG.length}`,
+    },
+    { id: 'events', label: 'Eventos', count: `${codex.events.length}/${NARRATIVE_EVENTS.length}` },
+  ];
+
+  return (
+    <div
+      data-testid="codex-modal"
+      className="fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6 bg-[#060609]/92 y2k-scanlines select-none"
+    >
+      <div className="y2k-frame y2k-frame-reticle w-full max-w-4xl max-h-[86vh] flex flex-col p-4 sm:p-6 border-[#c9973e]">
+        <div className="flex items-start justify-between gap-3 mb-3">
+          <div>
+            <div className="y2k-label text-[10px] font-bold text-[#c9973e]">
+              ARCHIVO PERSISTENTE // SALAS SECRETAS: {codex.secretRoomsFound}
+            </div>
+            <h2 className="font-display font-bold text-2xl sm:text-3xl uppercase tracking-[0.08em] text-[#e5dfd2]">
+              Códice de la Mazmorra
+            </h2>
+          </div>
+          <button
+            type="button"
+            data-testid="close-codex-button"
+            onClick={onClose}
+            className="y2k-btn-ghost min-h-[38px] px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-[0.14em] cursor-pointer"
+          >
+            Cerrar [Esc]
+          </button>
+        </div>
+
+        {/* Category Tabs */}
+        <div className="flex flex-wrap gap-1.5 mb-3 pb-2 border-b border-[#32353f]">
+          {tabs.map((t) => {
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`y2k-cut-sm px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.12em] border cursor-pointer transition-colors ${
+                  active
+                    ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]'
+                    : 'bg-[#0c0d11] border-[#3a3e47] text-[#9b968a] hover:text-[#e5dfd2]'
+                }`}
+              >
+                {t.label} <span className="text-[#c9973e]">{t.count}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Content Grid */}
+        <div className="flex-1 overflow-y-auto pr-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          {tab === 'relics' &&
+            RELIC_CATALOG.map((r) => {
+              const seen = relicSet.has(r.id);
+              const rm = RELIC_RARITY_META[r.rarity];
+              return (
+                <div
+                  key={r.id}
+                  className="bg-[#0c0d11] border p-2.5 text-left"
+                  style={{ borderColor: seen ? rm.border : '#262933', opacity: seen ? 1 : 0.6 }}
+                >
+                  <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase mb-1">
+                    <span style={{ color: seen ? rm.color : '#6d6a63' }}>
+                      {rm.label}
+                      {r.isAnchor ? ' // ANCLA' : ''}
+                    </span>
+                    <span className="text-[#c9973e]">{seen ? r.glyph : '?'}</span>
+                  </div>
+                  <div className="font-display font-bold text-sm text-[#e5dfd2] uppercase">
+                    {seen ? r.name : '???'}
+                  </div>
+                  <p className="text-[11px] text-[#9b968a] mt-1 leading-snug">
+                    {seen ? r.shortDesc : 'Descúbrela en una incursión para registrar sus propiedades.'}
+                  </p>
+                </div>
+              );
+            })}
+
+          {tab === 'synergies' &&
+            TAG_SYNERGIES.map((syn) => {
+              const seen = synSet.has(syn.id);
+              return (
+                <div
+                  key={syn.id}
+                  className="bg-[#0c0d11] border p-3 text-left"
+                  style={{ borderColor: seen ? syn.accentColor : '#262933', opacity: seen ? 1 : 0.65 }}
+                >
+                  <div className="flex items-center justify-between text-[10px] font-mono uppercase mb-1">
+                    <span style={{ color: syn.accentColor }}>
+                      NIVEL {syn.tier} // {syn.requirementLabel}
+                    </span>
+                    <span>{syn.glyph}</span>
+                  </div>
+                  <div className="font-display font-bold text-sm uppercase text-[#e5dfd2]">
+                    {seen ? syn.name : 'SINERGIA OCULTA'}
+                  </div>
+                  <p className="text-[11px] text-[#9b968a] mt-1">
+                    {seen ? syn.shortDesc : `Combina ${syn.requirementLabel} en la misma build.`}
+                  </p>
+                </div>
+              );
+            })}
+
+          {tab === 'weapons' &&
+            WEAPON_LIST.map((w) => {
+              const seen = weapSet.has(w.id);
+              return (
+                <div
+                  key={w.id}
+                  className="bg-[#0c0d11] border p-3 text-left"
+                  style={{ borderColor: seen ? w.color : '#262933', opacity: seen ? 1 : 0.6 }}
+                >
+                  <div className="text-[10px] font-mono uppercase text-[#c9973e] mb-1">
+                    {w.manaCost} MP // +{w.manaRefund} REF
+                  </div>
+                  <div className="font-display font-bold text-base uppercase text-[#e5dfd2]">
+                    {seen ? w.label : 'ARMA DESCONOCIDA'}
+                  </div>
+                  <p className="text-[11px] text-[#9b968a] mt-1">
+                    {seen ? w.tagline : 'Equípala en un pedestal o cofre de jefe.'}
+                  </p>
+                </div>
+              );
+            })}
+
+          {tab === 'bestiary' && (
+            <>
+              {NORMAL_ENEMY_LABELS.map((e) => {
+                const seen = enemySet.has(e.id);
+                return (
+                  <div
+                    key={e.id}
+                    className="bg-[#0c0d11] border border-[#3a3e47] p-3 text-left"
+                    style={{ opacity: seen ? 1 : 0.6 }}
+                  >
+                    <div className="text-[10px] font-mono uppercase text-[#9b968a] mb-1">HOSTIL NORMAL</div>
+                    <div className="font-display font-bold text-sm uppercase text-[#e5dfd2]">
+                      {seen ? e.name : 'HOSTIL NO REGISTRADO'}
+                    </div>
+                    <p className="text-[11px] text-[#9b968a] mt-1">{seen ? e.role : 'Abate a esta unidad.'}</p>
+                  </div>
+                );
+              })}
+              {BOSS_CATALOG.map((b) => {
+                const seen = bossSet.has(b.id);
+                return (
+                  <div
+                    key={b.id}
+                    className="bg-[#120d11] border p-3 text-left"
+                    style={{ borderColor: seen ? b.accentColor : '#3a2229', opacity: seen ? 1 : 0.6 }}
+                  >
+                    <div className="text-[10px] font-mono uppercase text-[#d92638] mb-1">JEFE DE 3 FASES</div>
+                    <div className="font-display font-bold text-sm uppercase text-[#e5dfd2]">
+                      {seen ? b.name : 'JEFE DESCONOCIDO'}
+                    </div>
+                    <p className="text-[11px] text-[#9b968a] mt-1">
+                      {seen ? b.title : 'Derrota a este jefe en su bioma correspondiente.'}
+                    </p>
+                  </div>
+                );
+              })}
+            </>
+          )}
+
+          {tab === 'events' &&
+            NARRATIVE_EVENTS.map((ev) => {
+              const seen = eventSet.has(ev.id);
+              return (
+                <div
+                  key={ev.id}
+                  className="bg-[#0c0d11] border p-3 text-left"
+                  style={{ borderColor: seen ? ev.accentColor : '#262933', opacity: seen ? 1 : 0.6 }}
+                >
+                  <div className="text-[10px] font-mono uppercase mb-1" style={{ color: ev.accentColor }}>
+                    {ev.eyebrow}
+                  </div>
+                  <div className="font-display font-bold text-sm uppercase text-[#e5dfd2]">
+                    {seen ? ev.title : 'ENCUENTRO DESCONOCIDO'}
+                  </div>
+                  <p className="text-[11px] text-[#9b968a] mt-1">
+                    {seen ? ev.prompt : 'Interactúa con hitos narrativos en la mazmorra.'}
+                  </p>
+                </div>
+              );
+            })}
+        </div>
+      </div>
+    </div>
+  );
+};

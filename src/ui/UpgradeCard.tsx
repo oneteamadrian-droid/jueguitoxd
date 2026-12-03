@@ -21,6 +21,9 @@ const TAG_ACCENT: Record<UpgradeOption['tag'], string> = {
   Forja: 'text-[#c26c38]',
   Curación: 'text-[#2ea893]',
   Reliquia: 'text-[#c9973e]',
+  Ancla: 'text-[#f59e0b]',
+  Evento: 'text-[#a855f7]',
+  Ruta: 'text-[#38bdf8]',
 };
 
 export const UpgradeCard: React.FC<UpgradeCardProps> = ({
@@ -90,6 +93,11 @@ export const UpgradeCard: React.FC<UpgradeCardProps> = ({
                 {opt.tag}
                 {targetMeta ? ` // ${targetMeta.shortLabel}` : ''}
                 {opt.curseCost ? ` // +${opt.curseCost} MLD` : ''}
+              </span>
+            )}
+            {opt.isAnchor && (
+              <span className="px-1.5 py-0.5 bg-[#21190c] border border-[#f59e0b] text-[#fde047] font-bold">
+                ANCLA
               </span>
             )}
             {opt.relicId && (opt.currentStacks ?? 0) > 0 && (

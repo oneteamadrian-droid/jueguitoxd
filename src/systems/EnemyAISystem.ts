@@ -1,4 +1,5 @@
 import type { World } from '../core/World';
+import { BOSS_BALANCE, getStageEnemyCadenceMultiplier } from '../data/balance';
 import { ENCOUNTER_CONSTANTS } from '../data/encounters';
 import type { PointerState } from '../engine/InputManager';
 import {
@@ -11,17 +12,20 @@ import {
   integrateAndResolveEnemyMotion,
   resolveEnemyTarget,
   triggerEnemyFeint,
+  updatePlayerCampingState,
 } from './enemyAI/enemyAITactics';
 import { updateBossAI } from './enemyAI/enemyBossAI';
 import { updateBlinkerAI, updateMortarAI, updateSniperAI } from './enemyAI/enemyRangedAI';
 import { updateBulwarkAI, updateFeinterAI, updateSwarmerAI, updateZigZagAI } from './enemyAI/enemySkirmisherAI';
+import { updateCensorAI, updateLancerAI } from './enemyAI/enemySpecialistAI';
 
 export { triggerEnemyFeint };
 
 /**
- * Updates all 8 enemy AI policies:
- * Feinter, Swarmer, Sniper, Bulwark, ZigZag Dasher, Phase Blinker, Mortar Bomber, and Multi-Phase Stage Boss.
- * Applies Cryo chill slowdowns, Venom DoT ticks, Elite Affixes, Room Mutators, and non-square wall collisions.
+ * Updates all 10 enemy AI policies:
+ * Feinter, Swarmer, Sniper, Bulwark, ZigZag Dasher, Phase Blinker, Mortar Bomber,
+ * Inquisitorial Censor, Iron Lancer, and Multi-Phase Stage Boss.
+ * Applies Cryo chill, Venom DoT, Stinger stack decay, Anti-Camping pressure, Stage scaling, and Elite Affixes.
  */
 export function updateEnemyAISystem(
   world: World,
@@ -32,6 +36,14 @@ export function updateEnemyAISystem(
   const pactStat = getRoomPactSpeedStat(world);
   const mutatorSpeedMult = getRoomEnemySpeedMultiplier(world);
   const mutatorCadenceMult = getRoomEnemyCadenceMultiplier(world);
+  const stageCadenceMult = getStageEnemyCadenceMultiplier(world.room.floorNumber);
+
+  // Track stationary/camping duration per player so ranged & flanker AI punish standing still
+  if (!ambientOnly) {
+    for (let p = 0; p < world.players.length; p++) {
+      updatePlayerCampingState(world.players[p], dt);
+    }
+  }
 
   for (let i = world.enemies.length - 1; i >= 0; i--) {
     const e = world.enemies[i];
@@ -50,6 +62,18 @@ export function updateEnemyAISystem(
         world.enemies.splice(i, 1);
       }
       continue;
+    }
+
+    // Decay rolling boss 1s burst damage window and embedded Stinger crystal stacks
+    if (e.isBoss && e.bossRecentDamage > 0) {
+      const decayRate = e.maxHp * (BOSS_BALANCE.dpsSoftThresholdRatio / BOSS_BALANCE.dpsWindowSec);
+      e.bossRecentDamage = Math.max(0, e.bossRecentDamage - decayRate * dt);
+    }
+    if (e.stingerTimer > 0) {
+      e.stingerTimer = Math.max(0, e.stingerTimer - dt);
+      if (e.stingerTimer <= 0) {
+        e.stingerStacks = 0;
+      }
     }
 
     // Elite affix periodic behaviors (Berserker <=50% rage, Bastion 4s shield regen)
@@ -89,12 +113,12 @@ export function updateEnemyAISystem(
     const distToPlayer = Math.hypot(dxToPlayer, dyToPlayer) || 1;
     const angleToPlayer = Math.atan2(dyToPlayer, dxToPlayer);
     const berserkerCadence = e.eliteAffix === 'berserker' && e.eliteTriggered ? ENCOUNTER_CONSTANTS.berserkerCadenceMult : 1.0;
-    const eliteCadence = (e.isElite ? 0.78 : 1.0) * berserkerCadence * mutatorCadenceMult;
+    const eliteCadence = (e.isElite ? 0.78 : 1.0) * berserkerCadence * mutatorCadenceMult * stageCadenceMult;
 
     if (e.archetype === 'feinter') {
-      updateFeinterAI(world, e, pointer, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
+      updateFeinterAI(world, e, player, pointer, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
     } else if (e.archetype === 'zigzag') {
-      updateZigZagAI(world, e, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult);
+      updateZigZagAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult);
     } else if (e.archetype === 'blinker') {
       updateBlinkerAI(world, e, player, dt, ambientOnly, angleToPlayer, chillMult, eliteCadence);
     } else if (e.archetype === 'mortar') {
@@ -102,9 +126,13 @@ export function updateEnemyAISystem(
     } else if (e.archetype === 'swarmer') {
       updateSwarmerAI(world, e, dt, distToPlayer, angleToPlayer, chillMult);
     } else if (e.archetype === 'sniper') {
-      updateSniperAI(world, e, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
+      updateSniperAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
     } else if (e.archetype === 'bulwark') {
       updateBulwarkAI(world, e, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
+    } else if (e.archetype === 'censor') {
+      updateCensorAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
+    } else if (e.archetype === 'lancer') {
+      updateLancerAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
     } else if (e.archetype === 'boss') {
       updateBossAI(world, e, player, dt, ambientOnly, angleToPlayer, chillMult);
     }

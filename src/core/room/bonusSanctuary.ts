@@ -3,6 +3,7 @@ import { BONUS_SANCTUARY_CONSTANTS, EXIT_DIRECTIONS } from '../../data/roomTempl
 import { ARENA_CONFIG } from '../config';
 import type { BonusAltar, ChallengeObelisk, ExitDirection, GashaponMachine, RoomLayout } from '../types';
 import { SeededRng } from '../../engine/SeededRng';
+import { rollNarrativeLandmark } from '../world/runMap';
 import { pickDynamicMapAesthetic } from './roomConnectivity';
 import {
   buildDoorExclusionZone,
@@ -31,13 +32,17 @@ export function generateBonusRoomLayout(
   completedRoomNumber: number,
   nextStageNumber: number,
   entryDirection: ExitDirection = 'south',
+  biomeIndexOverride?: number,
 ): RoomLayout {
   const width = ARENA_CONFIG.roomWidth;
   const height = ARENA_CONFIG.roomHeight;
   const wall = ARENA_CONFIG.wallThickness;
   const rng = new SeededRng(`${runSeed}:bonus:${nextStageNumber}`);
 
-  const biomeIndex = (nextStageNumber - 1) % BIOME_PALETTES.length;
+  const biomeIndex =
+    biomeIndexOverride !== undefined
+      ? ((Math.floor(biomeIndexOverride) % BIOME_PALETTES.length) + BIOME_PALETTES.length) % BIOME_PALETTES.length
+      : (nextStageNumber - 1) % BIOME_PALETTES.length;
   const biomeId = BIOME_PALETTES[biomeIndex].id;
 
   const exitOptions: ExitDirection[] = EXIT_DIRECTIONS.filter((d) => d !== entryDirection);
@@ -101,8 +106,29 @@ export function generateBonusRoomLayout(
   });
 
   const pillar = BONUS_SANCTUARY_CONSTANTS.pillarSize;
+  const obstacles = [
+    { x: width * 0.5 - 310, y: height * 0.5 - 195, w: pillar, h: pillar },
+    { x: width * 0.5 + 252, y: height * 0.5 - 195, w: pillar, h: pillar },
+    { x: width * 0.5 - 310, y: height * 0.5 + 137, w: pillar, h: pillar },
+    { x: width * 0.5 + 252, y: height * 0.5 + 137, w: pillar, h: pillar },
+  ];
   const resolvedAesthetic = pickDynamicMapAesthetic(biomeIndex, 'octagonal', false, true, rng.fork(61));
   const floorDetails = generateFloorDetails(rng, width, height, wall);
+  const avoidPts = [
+    playerSpawn,
+    { x: exitGate.x + exitGate.width * 0.5, y: exitGate.y + exitGate.height * 0.5 },
+    ...(gashapon ? [{ x: (gashapon as GashaponMachine).x, y: (gashapon as GashaponMachine).y }] : []),
+    ...(bonusAltar ? [{ x: (bonusAltar as BonusAltar).x, y: (bonusAltar as BonusAltar).y }] : []),
+    ...(challengeObelisk ? [{ x: (challengeObelisk as ChallengeObelisk).x, y: (challengeObelisk as ChallengeObelisk).y }] : []),
+  ];
+  const narrativeLandmark = rollNarrativeLandmark(
+    runSeed,
+    nextStageNumber,
+    width,
+    height,
+    avoidPts,
+    [...wallBlocks, ...obstacles],
+  );
 
   return {
     roomNumber: completedRoomNumber,
@@ -116,6 +142,7 @@ export function generateBonusRoomLayout(
     isEliteRoom: false,
     isBonusRoom: true,
     mutator: 'none',
+    riskSkulls: 0,
     biomeIndex,
     biomeId,
     resolvedAesthetic,
@@ -125,12 +152,7 @@ export function generateBonusRoomLayout(
     height,
     playerSpawn,
     wallBlocks,
-    obstacles: [
-      { x: width * 0.5 - 310, y: height * 0.5 - 195, w: pillar, h: pillar },
-      { x: width * 0.5 + 252, y: height * 0.5 - 195, w: pillar, h: pillar },
-      { x: width * 0.5 - 310, y: height * 0.5 + 137, w: pillar, h: pillar },
-      { x: width * 0.5 + 252, y: height * 0.5 + 137, w: pillar, h: pillar },
-    ],
+    obstacles,
     hazardSpawns: [
       { kind: 'crate', x: width * 0.5 - 360, y: height * 0.5 - 88 },
       { kind: 'crate', x: width * 0.5 + 360, y: height * 0.5 - 88 },
@@ -150,6 +172,8 @@ export function generateBonusRoomLayout(
     challengeObelisk,
     npc: null,
     weaponDrop: null,
+    secretWall: null,
+    narrativeLandmark,
     exitGate,
   };
 }

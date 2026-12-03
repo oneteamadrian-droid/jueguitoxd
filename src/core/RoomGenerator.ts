@@ -30,6 +30,7 @@ export function generateRoomLayout(
   roomNumber: number,
   entryDirection: ExitDirection = 'south',
   forcedNpc?: RoomNpcKind,
+  biomeIndexOverride?: number,
 ): RoomLayout {
   const width = ARENA_CONFIG.roomWidth;
   const height = ARENA_CONFIG.roomHeight;
@@ -37,7 +38,10 @@ export function generateRoomLayout(
 
   const progress = describeRoomProgress(roomNumber);
   const floorNumber = progress.stageNumber;
-  const biomeIndex = (floorNumber - 1) % BIOME_PALETTES.length;
+  const biomeIndex =
+    biomeIndexOverride !== undefined
+      ? ((Math.floor(biomeIndexOverride) % BIOME_PALETTES.length) + BIOME_PALETTES.length) % BIOME_PALETTES.length
+      : (floorNumber - 1) % BIOME_PALETTES.length;
   const biomeId = BIOME_PALETTES[biomeIndex].id;
 
   const baseRng = new SeededRng(`${runSeed}:room:${roomNumber}`);

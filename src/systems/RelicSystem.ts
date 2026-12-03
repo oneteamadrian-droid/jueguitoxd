@@ -1,6 +1,8 @@
 import { ENGINE_CONFIG } from '../core/config';
+import { recordCodexDiscovery } from '../core/codex';
 import type { EnemyEntity, PlayerEntity, StatusZoneEntity, UpgradeOption } from '../core/types';
 import type { World } from '../core/World';
+import { computeSkipGoldReward } from '../data/balance';
 import {
   computeActiveTagSynergies,
   getRelicStacks,
@@ -13,6 +15,7 @@ import {
   type TagSynergyId,
 } from '../data/relics';
 import type { SeededRng } from '../engine/SeededRng';
+import { applyExpandedRelicOnAcquire, getExpandedRelicStats } from './relicExpandedHooks';
 
 /** Hard anti-lag ceiling: max relic procs allowed across a single 60 Hz simulation tick. */
 export const MAX_RELIC_PROCS_PER_TICK = 12;
@@ -112,12 +115,12 @@ export function getRelicDamageMultiplier(player: PlayerEntity): number {
 
 export function getRelicDamageTakenBonus(player: PlayerEntity): number {
   const glass = getRelicCount(player, 'glass_cannon');
-  return glass * RELIC_MAP.glass_cannon.params.extraDamageTaken;
+  return glass * RELIC_MAP.glass_cannon.params.extraDamageTaken + getExpandedRelicStats(player).damageTakenDelta;
 }
 
 export function getRelicCritChance(player: PlayerEntity): number {
   const glass = getRelicCount(player, 'glass_cannon');
-  let chance = glass * RELIC_MAP.glass_cannon.params.critChanceBonus;
+  let chance = glass * RELIC_MAP.glass_cannon.params.critChanceBonus + getExpandedRelicStats(player).critChance;
   if (player.relicTempCritTimer > 0) {
     chance += RELIC_MAP.crimson_fang.params.tempCritBonus;
   }
@@ -125,7 +128,7 @@ export function getRelicCritChance(player: PlayerEntity): number {
 }
 
 export function getRelicCritMultiplier(player: PlayerEntity, enemy: EnemyEntity): number {
-  let mult = player.stats.reflexCritMultiplier;
+  let mult = player.stats.reflexCritMultiplier + getExpandedRelicStats(player).critMult;
   if (getRelicCount(player, 'brittle_frost') > 0 && enemy.freezeTimer > 0) {
     mult += RELIC_MAP.brittle_frost.params.critBonusVsFrozen;
   }
@@ -136,29 +139,38 @@ export function getRelicCritMultiplier(player: PlayerEntity, enemy: EnemyEntity)
 }
 
 export function getEffectiveDashCooldown(player: PlayerEntity): number {
-  const mult = hasTagSynergy(player, 'phantom_sprinter')
-    ? TAG_SYNERGY_MAP.phantom_sprinter.params.dashCooldownMult
-    : 1;
-  return player.stats.dashCooldown * mult;
+  const mult =
+    (hasTagSynergy(player, 'phantom_sprinter') ? TAG_SYNERGY_MAP.phantom_sprinter.params.dashCooldownMult : 1) *
+    getExpandedRelicStats(player).dashCdMult;
+  return Math.max(0.32, player.stats.dashCooldown * mult);
 }
 
 export function getEffectiveFireCooldown(player: PlayerEntity, baseCooldown: number): number {
-  if (player.relicFrenzyTimer > 0) {
-    return baseCooldown * RELIC_MAP.room_echo.params.frenzyCooldownMult;
-  }
-  return baseCooldown;
+  const rateFactor = 1 / Math.max(0.5, 1 + getExpandedRelicStats(player).fireRatePct);
+  const frenzy = player.relicFrenzyTimer > 0 ? RELIC_MAP.room_echo.params.frenzyCooldownMult : 1;
+  return Math.max(0.075, baseCooldown * rateFactor * frenzy);
 }
 
 export function getExtraBouncesFromRelics(player: PlayerEntity): number {
-  return getRelicCount(player, 'kinetic_ricochet') * RELIC_MAP.kinetic_ricochet.params.extraBounces;
+  return (
+    getRelicCount(player, 'kinetic_ricochet') * RELIC_MAP.kinetic_ricochet.params.extraBounces +
+    getExpandedRelicStats(player).extraBounces
+  );
 }
 
 export function getExtraPierceFromRelics(player: PlayerEntity): number {
-  return getRelicCount(player, 'piercing_core') * RELIC_MAP.piercing_core.params.extraPierce;
+  return (
+    getRelicCount(player, 'piercing_core') * RELIC_MAP.piercing_core.params.extraPierce +
+    getExpandedRelicStats(player).extraPierce
+  );
 }
 
 export function getGoldMultiplierFromRelics(player: PlayerEntity): number {
-  return 1 + getRelicCount(player, 'midas_spark') * RELIC_MAP.midas_spark.params.goldBonus;
+  return (
+    1 +
+    getRelicCount(player, 'midas_spark') * RELIC_MAP.midas_spark.params.goldBonus +
+    getExpandedRelicStats(player).goldBonusPct
+  );
 }
 
 export function getOrbitalOrbCount(player: PlayerEntity): number {
@@ -189,6 +201,9 @@ export function grantRelic(world: World, player: PlayerEntity, relicId: RelicId)
   activatedSynergies: TagSynergyId[];
 } {
   const def = RELIC_MAP[relicId];
+  if (!def) {
+    return { stacks: 0, activatedSynergies: [] };
+  }
   const prevSynergyIds = new Set(computeActiveTagSynergies(player.relics).map((s) => s.id));
   const current = getRelicCount(player, relicId);
   const nextStacks = Math.min(def.maxStacks, current + 1);
@@ -197,6 +212,10 @@ export function grantRelic(world: World, player: PlayerEntity, relicId: RelicId)
   if (!player.relicOrder.includes(relicId)) {
     player.relicOrder.push(relicId);
   }
+  if (nextStacks > current) {
+    applyExpandedRelicOnAcquire(player, def);
+  }
+  recordCodexDiscovery('relics', relicId);
 
   const newlyActivated = computeActiveTagSynergies(player.relics).filter((s) => !prevSynergyIds.has(s.id));
 
@@ -204,10 +223,11 @@ export function grantRelic(world: World, player: PlayerEntity, relicId: RelicId)
   world.spawnShockwave(player.x, player.y, 76, def.accentColor, 0.28);
 
   if (newlyActivated.length > 0) {
-    const primarySyn = newlyActivated[0];
+    const primarySyn = newlyActivated[newlyActivated.length - 1];
+    const tierTag = primarySyn.tier === 3 ? 'ASCENSIÓN' : primarySyn.tier === 2 ? 'BUILD' : 'SINERGIA';
     world.relicBanner = {
-      title: `¡SINERGIA ACTIVADA: ${primarySyn.name.toUpperCase()}!`,
-      subtitle: `${def.name} · ${primarySyn.shortDesc}`,
+      title: `¡${tierTag}: ${primarySyn.name.toUpperCase()}!`,
+      subtitle: `${primarySyn.requirementLabel} · ${primarySyn.shortDesc}`,
       accentColor: primarySyn.accentColor,
       kind: 'synergy',
       life: RELIC_BANNER_DURATION_SEC,
@@ -216,7 +236,7 @@ export function grantRelic(world: World, player: PlayerEntity, relicId: RelicId)
     world.spawnFloatingText(
       player.x,
       player.y - 44,
-      `¡SINERGIA: ${primarySyn.name.toUpperCase()}!`,
+      `¡${tierTag}: ${primarySyn.name.toUpperCase()}!`,
       primarySyn.accentColor,
       1.18,
     );
@@ -247,6 +267,7 @@ export function grantRelic(world: World, player: PlayerEntity, relicId: RelicId)
   });
 
   for (let i = 0; i < newlyActivated.length; i++) {
+    recordCodexDiscovery('synergies', newlyActivated[i].id);
     world.bus.emit('synergyActivated', {
       synergyId: newlyActivated[i].id,
       name: newlyActivated[i].name,
@@ -261,7 +282,7 @@ export function grantRelic(world: World, player: PlayerEntity, relicId: RelicId)
 }
 
 export function getSkipGoldReward(world: World): number {
-  return 25 + Math.max(0, world.room.floorNumber - 1) * 8;
+  return computeSkipGoldReward(world.room.floorNumber);
 }
 
 export function skipUpgradeForGold(world: World): number {
@@ -322,11 +343,12 @@ export function buildRelicDraftOptions(
     return {
       id: def.id,
       title: def.name,
-      tag: 'Reliquia',
+      tag: def.isAnchor ? 'Ancla' : 'Reliquia',
       summary: def.shortDesc,
       buffText: def.buffText,
       nerfText: def.nerfText,
-      isCursed: def.rarity === 'cursed',
+      isCursed: def.rarity === 'cursed' || Boolean(def.isAnchor && def.nerfText),
+      isAnchor: def.isAnchor,
       relicId: def.id,
       rarity: def.rarity,
       relicTags: def.tags,

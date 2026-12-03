@@ -5,6 +5,7 @@ import {
 } from '../upgrades';
 import type { EnemyEntity, UpgradeOption, WeaponId } from '../types';
 import type { World } from '../World';
+import { computeRerollCost } from '../../data/balance';
 import { computeActiveTagSynergies } from '../../data/relics';
 import { SeededRng } from '../../engine/SeededRng';
 import {
@@ -14,7 +15,7 @@ import {
 
 export function getRerollCost(world: World): number {
   if (world.netRole === 'client' && world.rerollCostOverride !== null) return world.rerollCostOverride;
-  return 25 + world.rerollCountInModal * 15;
+  return computeRerollCost(world.rerollCountInModal, world.economy.runRerolls);
 }
 
 export function rollRelicDraft(world: World, contextKey = 'room1'): UpgradeOption[] {
@@ -37,7 +38,7 @@ export function rollStagePerks(world: World, isBossReward: boolean): UpgradeOpti
   world.upgradeMode = isBossReward ? 'boss_reward' : 'stage_perk';
 
   if (isBossReward) {
-    const lockedOrder: WeaponId[] = ['shotgun', 'sniper', 'plasma', 'rocket'];
+    const lockedOrder: WeaponId[] = ['shotgun', 'sniper', 'plasma', 'rocket', 'stinger'];
     const locked = lockedOrder.filter((w) => !world.player.unlockedWeapons.includes(w));
     world.bossWeaponOffer = locked.length > 0 ? draftRng.pick(locked) : null;
   } else {
@@ -59,16 +60,18 @@ export function rollCursedPacts(world: World): UpgradeOption[] {
 
 /**
  * Re-rolls currently offered relics/pacts inside the Upgrade Modal by spending Gold (Oro).
+ * Escalates progressively per modal reroll (+45%) and across the run.
  */
 export function rerollUpgradeChoices(world: World): boolean {
   const cost = world.getRerollCost();
   if (world.gold < cost) return false;
   world.gold -= cost;
   world.rerollCountInModal += 1;
+  world.economy.runRerolls += 1;
 
   const prevIds = new Set(world.upgradeChoices.map((u) => u.id));
   const rerollRng = new SeededRng(
-    `${world.seed}:reroll:${world.room.floorNumber}:${world.room.roomNumber}:${world.rerollCountInModal}`,
+    `${world.seed}:reroll:${world.room.floorNumber}:${world.room.roomNumber}:${world.rerollCountInModal}:${world.economy.runRerolls}`,
   );
 
   if (world.upgradeMode === 'cursed_pact') {
@@ -106,7 +109,6 @@ export function applyUpgradeById(world: World, upgradeId: string): boolean {
   const found = world.upgradeChoices.find((u) => u.id === upgradeId);
   if (!found) return false;
 
-  // Gold-priced NPC services (Blacksmith / Healer)
   if (found.goldCost && found.goldCost > 0) {
     if (world.gold < found.goldCost) return false;
     world.gold -= found.goldCost;
@@ -124,6 +126,11 @@ export function applyUpgradeById(world: World, upgradeId: string): boolean {
   }
 
   if (world.upgradeMode === 'blacksmith' || world.upgradeMode === 'healer') {
+    if (world.upgradeMode === 'blacksmith') {
+      world.economy.blacksmithUses += 1;
+    } else {
+      world.economy.healerUses += 1;
+    }
     if (world.room.npc) {
       world.room.npc.usesLeft = Math.max(0, world.room.npc.usesLeft - 1);
       world.spawnParticles(
@@ -139,8 +146,8 @@ export function applyUpgradeById(world: World, upgradeId: string): boolean {
     if (world.room.npc && world.room.npc.usesLeft > 0) {
       world.upgradeChoices =
         world.upgradeMode === 'blacksmith'
-          ? buildBlacksmithUpgrades(world.player)
-          : buildHealerServices(world.player, world.curses);
+          ? buildBlacksmithUpgrades(world.player, world.economy.blacksmithUses)
+          : buildHealerServices(world.player, world.curses, world.economy.healerUses);
     } else {
       world.upgradeChoices = [];
     }
@@ -164,6 +171,7 @@ export function applyUpgradeById(world: World, upgradeId: string): boolean {
       world.player.stats.sniperDamage = Math.round(world.player.stats.sniperDamage * 1.15);
       world.player.stats.plasmaDamage = Math.round(world.player.stats.plasmaDamage * 1.15);
       world.player.stats.rocketDamage = Math.round(world.player.stats.rocketDamage * 1.15);
+      world.player.stats.stingerDamage = Math.round(world.player.stats.stingerDamage * 1.15);
       world.appliedUpgrades.push('Maestría de Arsenal (+15%)');
     }
     return true;

@@ -17,6 +17,7 @@ interface TitleOverlayProps {
   onRerollSeed: () => string;
   onSeedChange: (seed: string) => void;
   onOpenCustomizer: () => void;
+  onOpenCodex: () => void;
   onOpenMultiplayer: () => void;
   onStartDaily: () => void;
   profile: Profile;
@@ -33,6 +34,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
   onRerollSeed,
   onSeedChange,
   onOpenCustomizer,
+  onOpenCodex,
   onOpenMultiplayer,
   onStartDaily,
   profile,
@@ -218,8 +220,16 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
           </div>
         </form>
 
-        {/* Botones de compartir e instalar app + récord */}
+        {/* Botones de Códice, compartir e instalar app + récord */}
         <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5">
+          <button
+            type="button"
+            data-testid="open-codex-button"
+            onClick={onOpenCodex}
+            className="y2k-btn-ghost min-h-[38px] px-3.5 py-1.5 border-[#c9973e]/80 font-mono text-xs font-bold uppercase tracking-[0.12em] cursor-pointer"
+          >
+            ◈ Códice
+          </button>
           <ShareSeedButton seed={seedInput} label="Compartir con Amigos" />
           <PWAInstallButton />
           {bestScore > 0 && (

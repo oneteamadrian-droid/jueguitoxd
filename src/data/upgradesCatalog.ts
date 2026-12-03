@@ -1,4 +1,5 @@
 import type { UpgradeOption, WeaponId } from '../core/types';
+import { ECONOMY_BALANCE } from './balance';
 
 /**
  * Reliquias Generales de Etapa:
@@ -118,6 +119,8 @@ export const CURSED_PACT_POOL: readonly UpgradeOption[] = [
       player.stats.rocketDamage = Math.round(player.stats.rocketDamage * 1.45);
       player.stats.shotgunDamage = Math.round(player.stats.shotgunDamage * 1.45);
       player.stats.plasmaDamage = Math.round(player.stats.plasmaDamage * 1.45);
+      player.stats.stingerDamage = Math.round(player.stats.stingerDamage * 1.45);
+      player.stats.stingerDetonationDamage = Math.round(player.stats.stingerDetonationDamage * 1.35);
       player.stats.meleeDamage = Math.round(player.stats.meleeDamage * 1.45);
       player.stats.pierceCount += 1;
       player.synergies.ricochet = Math.min(4, player.synergies.ricochet + 1);
@@ -160,6 +163,7 @@ export const CURSED_PACT_POOL: readonly UpgradeOption[] = [
       player.stats.rocketCooldown = Math.max(0.48, +(player.stats.rocketCooldown * 0.74).toFixed(3));
       player.stats.shotgunCooldown = Math.max(0.32, +(player.stats.shotgunCooldown * 0.74).toFixed(3));
       player.stats.plasmaCooldown = Math.max(0.22, +(player.stats.plasmaCooldown * 0.74).toFixed(3));
+      player.stats.stingerCooldown = Math.max(0.09, +(player.stats.stingerCooldown * 0.74).toFixed(3));
       player.stats.abilityCooldown = Math.max(4.5, +(player.stats.abilityCooldown * 0.65).toFixed(2));
       player.synergies.phantomSlash = true;
       player.stats.enemySpeedModifier = +(player.stats.enemySpeedModifier * 1.16).toFixed(2);
@@ -193,9 +197,9 @@ export interface BlacksmithWeaponOfferSpec {
 }
 
 export const BLACKSMITH_FORGE_PRICING = {
-  baseCost: 35,
-  costPerLevel: 20,
-  overclockBaseCost: 45,
+  baseCost: ECONOMY_BALANCE.blacksmithBaseCost,
+  costPerLevel: ECONOMY_BALANCE.blacksmithLevelStep,
+  overclockBaseCost: ECONOMY_BALANCE.blacksmithOverclockBase,
   maxOffers: 3,
 } as const;
 
@@ -230,13 +234,19 @@ export const BLACKSMITH_WEAPON_OFFERS: Record<WeaponId, BlacksmithWeaponOfferSpe
     summary: '+30% daño explosivo, +28px radio y elimina el daño propio del Lanzacohetes.',
     costOffset: 0,
   },
+  stinger: {
+    idPrefix: 'forge-stinger-compound',
+    titleSuffix: 'Aguijones Compuestos',
+    summary: 'Reduce las cargas para detonar a 4 aguijones y +26% daño explosivo de supercombinación.',
+    costOffset: 0,
+  },
 };
 
 export const BLACKSMITH_SOLO_FLICK_OFFER: BlacksmithWeaponOfferSpec = {
   idPrefix: 'forge-flick-core',
   titleSuffix: 'Núcleo Sobrecalentado',
   summary: '+32% daño de Pulso Táctico y +5 Maná extra recuperado en cada acierto.',
-  costOffset: 5,
+  costOffset: 8,
 };
 
 export const BLACKSMITH_OVERCLOCK_MIN_COOLDOWN: Record<WeaponId, number> = {
@@ -245,6 +255,7 @@ export const BLACKSMITH_OVERCLOCK_MIN_COOLDOWN: Record<WeaponId, number> = {
   sniper: 0.35,
   plasma: 0.18,
   rocket: 0.42,
+  stinger: 0.09,
 };
 
 export interface HealerServiceSpec {
@@ -262,7 +273,7 @@ export const HEALER_SERVICES_CATALOG = {
     title: 'Sutura de Campo',
     tag: 'Curación',
     serviceKey: 'heal_hp',
-    goldCost: 25,
+    goldCost: ECONOMY_BALANCE.healerBaseCosts.mend,
     summary: 'Restaura +2 Corazones de vida y +45 Maná al instante.',
   },
   vitality: {
@@ -270,7 +281,7 @@ export const HEALER_SERVICES_CATALOG = {
     title: 'Elixir de Sangre Pura',
     tag: 'Curación',
     serviceKey: 'max_hp',
-    goldCost: 50,
+    goldCost: ECONOMY_BALANCE.healerBaseCosts.vitality,
     summary: 'Aumenta +1 Corazón Máximo de forma permanente y cura +2 Corazones.',
   },
   purify: {
@@ -278,7 +289,7 @@ export const HEALER_SERVICES_CATALOG = {
     title: 'Exorcismo de Maldición',
     tag: 'Curación',
     serviceKey: 'purify_curse',
-    goldCost: 40,
+    goldCost: ECONOMY_BALANCE.healerBaseCosts.purify,
     summary: 'Elimina 1 Maldición activa (reduce la velocidad extra enemiga) y restaura +1 Corazón.',
   },
   manaTonic: {
@@ -286,7 +297,7 @@ export const HEALER_SERVICES_CATALOG = {
     title: 'Destilado de Éter',
     tag: 'Curación',
     serviceKey: 'mana_tonic',
-    goldCost: 30,
+    goldCost: ECONOMY_BALANCE.healerBaseCosts.manaTonic,
     summary: 'Rellena tu Maná al 100%, otorga +20 Maná Máximo y +1.5 regeneración de Maná.',
   },
 } as const satisfies Record<string, HealerServiceSpec>;

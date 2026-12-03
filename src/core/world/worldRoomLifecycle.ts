@@ -15,6 +15,7 @@ import type {
   WeaponId,
 } from '../types';
 import type { World } from '../World';
+import { createInitialEconomyState, ECONOMY_BALANCE } from '../../data/balance';
 import { FEEL } from '../../data/feel';
 import { SeededRng } from '../../engine/SeededRng';
 import { activatePendingRoomEcho } from '../../systems/relicMobilityHooks';
@@ -45,7 +46,9 @@ export function resetRun(
   }
   world.rng = new SeededRng(world.seed);
   world.score = 0;
-  world.shards = startInBonusRoom || forcedNpc ? 95 : 35;
+  world.shards = startInBonusRoom || forcedNpc ? ECONOMY_BALANCE.sandboxStartingGold : ECONOMY_BALANCE.startingGold;
+  world.economy = createInitialEconomyState();
+  world.route = { bossesDefeated: 0, biomeOverrideIndex: null, activeEventId: null };
   world.curses = 0;
   world.rerollCountInModal = 0;
   world.combo = 1.0;
@@ -132,7 +135,7 @@ function remapDuplicateWeaponDrop(world: World): void {
   const drop = world.room.weaponDrop;
   if (!drop) return;
   if (world.player.unlockedWeapons.includes(drop.weaponId)) {
-    const candidates: WeaponId[] = (['shotgun', 'sniper', 'plasma', 'rocket', 'flick'] as WeaponId[]).filter(
+    const candidates: WeaponId[] = (['shotgun', 'sniper', 'plasma', 'rocket', 'stinger', 'flick'] as WeaponId[]).filter(
       (w) => !world.player.unlockedWeapons.includes(w),
     );
     if (candidates.length > 0) {
@@ -208,18 +211,19 @@ export function clearTransientRoomState(world: World): void {
 }
 
 export function initAmbientMotes(world: World): void {
-  world.ambientMotes = [];
   const wall = ARENA_CONFIG.wallThickness;
-  const count = 24; // lightweight for mobile 60fps
+  const count = 28; // fixed pool <= 32, zero per-frame allocations
+  const moteRng = new SeededRng(`${world.seed}:motes:${world.room.roomNumber}:${world.room.biomeId}`);
+  world.ambientMotes.length = 0;
   for (let i = 0; i < count; i++) {
     world.ambientMotes.push({
-      x: wall + Math.random() * (world.room.width - wall * 2),
-      y: wall + Math.random() * (world.room.height - wall * 2),
-      vx: (Math.random() - 0.5) * 16,
-      vy: -8 - Math.random() * 14,
-      size: 1.4 + Math.random() * 2.2,
-      alpha: 0.25 + Math.random() * 0.45,
-      phase: Math.random() * Math.PI * 2,
+      x: wall + moteRng.next() * (world.room.width - wall * 2),
+      y: wall + moteRng.next() * (world.room.height - wall * 2),
+      vx: (moteRng.next() - 0.5) * 16,
+      vy: -8 - moteRng.next() * 14,
+      size: 1.4 + moteRng.next() * 2.2,
+      alpha: 0.26 + moteRng.next() * 0.44,
+      phase: moteRng.next() * Math.PI * 2,
     });
   }
 }
@@ -264,7 +268,6 @@ function placePlayerAtSpawn(world: World): void {
     p.poisonExposure = 0;
     p.trackingActive = false;
     p.trackingLockedEnemyId = null;
-    // Fallen squad members get back on their feet (at half health) when the team reaches a new room.
     if (p.hp <= 0 && n > 1) {
       p.hp = Math.max(1, Math.ceil(p.maxHp * 0.5));
       p.trailHp = p.hp;
@@ -289,6 +292,7 @@ export function getSanctuaryStationLabels(world: World): string[] {
   if (world.room.gashapon) labels.push('Gashapon');
   if (world.room.bonusAltar) labels.push('Altar');
   if (world.room.challengeObelisk) labels.push('Obelisco');
+  if (world.room.narrativeLandmark && !world.room.narrativeLandmark.used) labels.push('Evento');
   return labels;
 }
 
@@ -301,7 +305,13 @@ export function loadBonusRoom(world: World): void {
   world.pendingNextRoomNumber = nextRoomNumber;
   clearTransientRoomState(world);
   world.roomClearAnnounced = true;
-  world.room = generateBonusRoomLayout(world.seed, completedRoom, nextProgress.stageNumber, entryDir);
+  world.room = generateBonusRoomLayout(
+    world.seed,
+    completedRoom,
+    nextProgress.stageNumber,
+    entryDir,
+    world.route.biomeOverrideIndex ?? undefined,
+  );
   world.spawnRoomHazards();
   world.spawnRoomTraps();
   initAmbientMotes(world);
@@ -329,7 +339,13 @@ export function loadNextCombatRoom(world: World): void {
 
   clearTransientRoomState(world);
   world.roomClearAnnounced = false;
-  world.room = generateRoomLayout(world.seed, nextRoomNumber, entryDir);
+  world.room = generateRoomLayout(
+    world.seed,
+    nextRoomNumber,
+    entryDir,
+    undefined,
+    world.route.biomeOverrideIndex ?? undefined,
+  );
   world.pendingNextRoomNumber = nextRoomNumber + 1;
   remapDuplicateWeaponDrop(world);
 

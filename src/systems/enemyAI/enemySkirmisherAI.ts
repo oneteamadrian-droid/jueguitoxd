@@ -1,8 +1,16 @@
-import type { EnemyEntity } from '../../core/types';
+import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { ANTI_CAMPING_BALANCE, getStageEnemyProjSpeedMultiplier } from '../../data/balance';
 import { FEEL } from '../../data/feel';
 import type { PointerState } from '../../engine/InputManager';
-import { randRange, releaseAttackToken, triggerEnemyFeint, tryAcquireAttackToken } from './enemyAITactics';
+import {
+  computeLeadAimAngle,
+  getPlayerCampingPressure,
+  randRange,
+  releaseAttackToken,
+  triggerEnemyFeint,
+  tryAcquireAttackToken,
+} from './enemyAITactics';
 
 const FEINTER_ELITE_SPREADS = [-0.18, 0, 0.18] as const;
 const SINGLE_SPREAD = [0] as const;
@@ -16,6 +24,7 @@ function applyWindupSquash(e: EnemyEntity): void {
 export function updateFeinterAI(
   world: World,
   e: EnemyEntity,
+  player: PlayerEntity,
   pointer: PointerState,
   dt: number,
   ambientOnly: boolean,
@@ -24,6 +33,9 @@ export function updateFeinterAI(
   chillMult: number,
   eliteCadence: number,
 ): void {
+  const projSpeedMult = getStageEnemyProjSpeedMultiplier(world.room.floorNumber);
+  const campPressure = getPlayerCampingPressure(player);
+
   e.maneuverTimer -= dt * chillMult;
   if (!ambientOnly && pointer.inside && e.evadeCooldown <= 0) {
     const dMouse = Math.hypot(pointer.worldX - e.x, pointer.worldY - e.y);
@@ -39,38 +51,46 @@ export function updateFeinterAI(
   e.angVel = Math.max(-6.4, Math.min(6.4, e.angVel));
   e.angle += e.angVel * dt * chillMult;
 
-  if (!ambientOnly && distToPlayer > 460) {
+  if (!ambientOnly && campPressure > 0.1) {
+    // Anti-camping tactical flank: arc tangentially around stationary player instead of running into fire line
+    const flankSide = e.id % 2 === 0 ? 1 : -1;
+    const flankTarget = angleToPlayer + flankSide * (distToPlayer > 170 ? 0.95 : 1.25);
+    const diff = Math.atan2(Math.sin(flankTarget - e.angle), Math.cos(flankTarget - e.angle));
+    e.angle += diff * dt * (2.6 + campPressure * 2.4);
+  } else if (!ambientOnly && distToPlayer > 460) {
     const diff = Math.atan2(Math.sin(angleToPlayer - e.angle), Math.cos(angleToPlayer - e.angle));
     e.angle += diff * dt * 2.2;
   }
 
-  const desiredVx = Math.cos(e.angle) * e.speed * chillMult;
-  const desiredVy = Math.sin(e.angle) * e.speed * chillMult;
+  const flankSpeedMult = 1 + campPressure * ANTI_CAMPING_BALANCE.flankSpeedBoost;
+  const desiredVx = Math.cos(e.angle) * e.speed * flankSpeedMult * chillMult;
+  const desiredVy = Math.sin(e.angle) * e.speed * flankSpeedMult * chillMult;
   e.vx += (desiredVx - e.vx) * Math.min(1, dt * 8);
   e.vy += (desiredVy - e.vy) * Math.min(1, dt * 8);
 
   if (!ambientOnly && world.roomElapsedTime > 1.7 && e.attackState === 'idle' && e.attackCooldown <= 0) {
-    if (distToPlayer < 430 && tryAcquireAttackToken(world, e)) {
+    if (distToPlayer < 450 && tryAcquireAttackToken(world, e)) {
       e.attackState = 'windup';
       e.telegraphDuration = 0.48;
       e.attackTimer = e.telegraphDuration;
-      e.telegraphAngle = angleToPlayer;
+      e.telegraphAngle = computeLeadAimAngle(e.x, e.y, player, 350 * projSpeedMult, campPressure);
       world.bus.emit('enemyTelegraph', { enemyId: e.id, archetype: e.archetype, x: e.x, y: e.y });
     }
   } else if (e.attackState === 'windup') {
-    e.telegraphAngle = angleToPlayer;
+    e.telegraphAngle = computeLeadAimAngle(e.x, e.y, player, 350 * projSpeedMult, campPressure);
     e.attackTimer -= dt * chillMult;
     applyWindupSquash(e);
     if (e.attackTimer <= 0) {
       const spreads = e.isElite ? FEINTER_ELITE_SPREADS : SINGLE_SPREAD;
+      const spd = 350 * projSpeedMult;
       for (let s = 0; s < spreads.length; s++) {
         const a = e.telegraphAngle + spreads[s];
         world.spawnProjectile({
           owner: 'enemy',
           x: e.x + Math.cos(a) * (e.radius + 6),
           y: e.y + Math.sin(a) * (e.radius + 6),
-          vx: Math.cos(a) * 350,
-          vy: Math.sin(a) * 350,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
           radius: 6,
           damage: 1,
           maxLife: 2.2,
@@ -83,36 +103,43 @@ export function updateFeinterAI(
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: e.archetype, x: e.x, y: e.y });
       releaseAttackToken(world, e);
       e.attackState = 'idle';
-      e.attackCooldown = randRange(2.2, 3.3) * eliteCadence;
+      const campCadence = 1 - (1 - ANTI_CAMPING_BALANCE.cadenceTightenMult) * campPressure;
+      e.attackCooldown = randRange(2.1, 3.1) * eliteCadence * campCadence;
     }
   }
 }
 
 /**
- * Zig-Zag Dasher: rapid alternating diagonal bursts toward the player.
+ * Zig-Zag Dasher: rapid alternating diagonal bursts toward the player,
+ * escalating angular flanking speed when the player camps in one spot.
  */
 export function updateZigZagAI(
   world: World,
   e: EnemyEntity,
+  player: PlayerEntity,
   dt: number,
   ambientOnly: boolean,
   distToPlayer: number,
   angleToPlayer: number,
   chillMult: number,
 ): void {
-  e.maneuverTimer -= dt * chillMult;
+  const campPressure = getPlayerCampingPressure(player);
+  const projSpeedMult = getStageEnemyProjSpeedMultiplier(world.room.floorNumber);
+  e.maneuverTimer -= dt * chillMult * (1 + campPressure * 0.25);
   if (e.maneuverTimer <= 0) {
     e.zigzagSign *= -1;
-    e.maneuverTimer = randRange(0.36, 0.56);
+    e.maneuverTimer = randRange(0.34, 0.54);
     e.feintFlash = 0.85;
     e.reflexWindowTimer = 0.42;
     e.feintTimestampMs = performance.now();
 
+    const flankArc = distToPlayer > 170 ? 0.78 + campPressure * 0.34 : 0.42 + campPressure * 0.28;
     const targetAngle = ambientOnly
       ? e.angle + e.zigzagSign * 1.15
-      : angleToPlayer + e.zigzagSign * (distToPlayer > 170 ? 0.78 : 0.42);
+      : angleToPlayer + e.zigzagSign * flankArc;
     e.angle = targetAngle;
-    const burst = e.baseSpeed * (e.isElite ? 1.72 : 1.52) * chillMult;
+    const flankBoost = 1 + campPressure * ANTI_CAMPING_BALANCE.flankSpeedBoost;
+    const burst = e.baseSpeed * (e.isElite ? 1.72 : 1.52) * flankBoost * chillMult;
     e.vx = Math.cos(targetAngle) * burst;
     e.vy = Math.sin(targetAngle) * burst;
     e.squashX = FEEL.squash.enemyLunge.y;
@@ -127,13 +154,15 @@ export function updateZigZagAI(
   }
 
   // Elite Zig-Zag occasionally fires a quick flanking shard mid-dash
-  if (!ambientOnly && e.isElite && world.roomElapsedTime > 1.8 && e.attackCooldown <= 0 && distToPlayer < 380) {
+  if (!ambientOnly && e.isElite && world.roomElapsedTime > 1.8 && e.attackCooldown <= 0 && distToPlayer < 400) {
+    const spd = 390 * projSpeedMult;
+    const aim = computeLeadAimAngle(e.x, e.y, player, spd, campPressure);
     world.spawnProjectile({
       owner: 'enemy',
-      x: e.x + Math.cos(angleToPlayer) * (e.radius + 6),
-      y: e.y + Math.sin(angleToPlayer) * (e.radius + 6),
-      vx: Math.cos(angleToPlayer) * 390,
-      vy: Math.sin(angleToPlayer) * 390,
+      x: e.x + Math.cos(aim) * (e.radius + 6),
+      y: e.y + Math.sin(aim) * (e.radius + 6),
+      vx: Math.cos(aim) * spd,
+      vy: Math.sin(aim) * spd,
       radius: 5.5,
       damage: 1,
       maxLife: 1.8,
@@ -143,7 +172,7 @@ export function updateZigZagAI(
     e.squashX = FEEL.squash.enemyFire.x;
     e.squashY = FEEL.squash.enemyFire.y;
     world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'zigzag', x: e.x, y: e.y });
-    e.attackCooldown = 1.9;
+    e.attackCooldown = 1.85 * (1 - (1 - ANTI_CAMPING_BALANCE.cadenceTightenMult) * campPressure);
   }
 }
 

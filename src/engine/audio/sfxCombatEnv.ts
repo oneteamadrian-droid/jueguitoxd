@@ -114,6 +114,13 @@ export function playTelegraphSfx(bus: AudioBusContext, archetype: EnemyArchetype
     // Hollow artillery breach load thump
     playTone(bus, 195 * jitter, 0.16, 'triangle', jitterVolume(0.07), 115);
     playTone(bus, 340 * jitter, 0.14, 'sine', jitterVolume(0.045), 510);
+  } else if (archetype === 'censor') {
+    // Swinging bronze censer chime + ash crackle
+    playTone(bus, 410 * jitter, 0.22, 'triangle', jitterVolume(0.06), 310 * jitter, true);
+    playNoiseBurst(bus, 0.14, jitterVolume(0.036), 1900, 'bandpass', 2.6);
+  } else if (archetype === 'lancer') {
+    // Pneumatic lance lock-on hiss
+    playFilteredSfx(bus, 620 * jitter, 0.18, 'sawtooth', jitterVolume(0.065), 2600, 1180 * jitter, 'bandpass', 3.4);
   } else if (archetype === 'boss') {
     // Ominous low brass boss warning
     playFilteredSfx(bus, 110 * jitter, 0.36, 'sawtooth', jitterVolume(0.11), 980, 146, 'lowpass', 2.4, true);
@@ -144,6 +151,14 @@ export function playEnemyAttackSfx(bus: AudioBusContext, archetype: EnemyArchety
       playFilteredSfx(bus, 135 * jitter, 0.2, 'sawtooth', jitterVolume(0.095), 760, 56);
       playNoiseBurst(bus, 0.12, jitterVolume(0.06), 620, 'bandpass', 1.4);
     }
+  } else if (archetype === 'censor') {
+    // Hollow bronze swing & fiery ember swoosh
+    playTone(bus, 285 * jitter, 0.18, 'triangle', jitterVolume(0.085), 140);
+    playNoiseBurst(bus, 0.14, jitterVolume(0.06), 1100, 'bandpass', 1.6);
+  } else if (archetype === 'lancer') {
+    // Pneumatic lance thrust crack
+    playFilteredSfx(bus, 980 * jitter, 0.12, 'sawtooth', jitterVolume(0.085), 2900, 210, 'bandpass', 2.4);
+    playNoiseBurst(bus, 0.07, jitterVolume(0.055), 2100, 'highpass', 1.5);
   } else if (archetype === 'mortar') {
     // Artillery lob thump + whistling arc
     playTone(bus, 160 * jitter, 0.15, 'sine', jitterVolume(0.09), 64);

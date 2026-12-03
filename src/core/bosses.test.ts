@@ -111,16 +111,18 @@ test('3-phase boss state machine handles progressive transitions, transition inv
   boss.maxShield = 120;
   assert.equal(boss.bossPhase, 1);
 
-  // Drop boss to ~60% HP -> triggers Phase 2 immediately
-  const dmgToP2 = Math.ceil(boss.maxHp * 0.4);
-  world.damageEnemy(boss, dmgToP2, 0, 0, false);
+  // Drop boss below 66% HP via sequential hits (respecting the new ~14% boss single-hit cap) -> triggers Phase 2
+  for (let hit = 0; hit < 10 && boss.bossPhase === 1; hit++) {
+    boss.bossRecentDamage = 0;
+    world.damageEnemy(boss, Math.ceil(boss.maxHp * 0.14), 0, 0, false);
+  }
   assert.equal(boss.bossPhase, 2);
   assert.ok(boss.phaseTransitionTimer > 0.9, 'Entering Phase 2 must activate ~1.1s transition timer');
   assert.equal(events.length, 1);
   assert.equal(events[0].phase, 2);
   assert.ok(events[0].taunt && events[0].taunt.length > 4);
 
-  // Spawn an enemy bullet hugging the boss and verify transition clears it + blocks incoming damage
+  // Verify transition blocks incoming damage
   const hpDuringTransition = boss.hp;
   const blocked = world.damageEnemy(boss, 99, 0, 0, false);
   assert.equal(blocked.finalDamage, 0, 'Boss must be invulnerable during phaseTransitionTimer');
@@ -138,10 +140,12 @@ test('3-phase boss state machine handles progressive transitions, transition inv
   }
   assert.equal(boss.phaseTransitionTimer, 0);
 
-  // Now drop boss below 33% HP -> triggers Phase 3 & Voltaic Judge purges shield
+  // Now drop boss below 33% HP via sequential hits -> triggers Phase 3 & Voltaic Judge purges shield
   boss.shield = 0;
-  const dmgToP3 = Math.ceil(boss.hp - boss.maxHp * 0.28);
-  world.damageEnemy(boss, dmgToP3, 0, 0, false);
+  for (let hit = 0; hit < 10 && boss.bossPhase === 2; hit++) {
+    boss.bossRecentDamage = 0;
+    world.damageEnemy(boss, Math.ceil(boss.maxHp * 0.14), 0, 0, false);
+  }
   assert.equal(boss.bossPhase, 3);
   assert.ok(boss.phaseTransitionTimer > 0.9);
   assert.equal(boss.shield, 0, 'Voltaic Judge must purge shield permanently in Phase 3');
@@ -149,7 +153,7 @@ test('3-phase boss state machine handles progressive transitions, transition inv
   assert.equal(events.length, 2);
   assert.equal(events[1].phase, 3);
 
-  // Part B: Massive single hit from 100% straight to 20% HP never skips an event or gets stuck
+  // Part B: 14% single-hit ceiling blocks 1-shotting AND crossing both 66%/33% thresholds chains cleanly 2 -> 3
   const massive = createArenaWorld('MASSIVEHIT', 13);
   const massiveEvents: number[] = [];
   massive.world.bus.on('bossPhaseChanged', ({ phase }) => massiveEvents.push(phase));
@@ -158,8 +162,17 @@ test('3-phase boss state machine handles progressive transitions, transition inv
   assert.ok(mBoss);
   mBoss.shield = 0;
   const hugeHit = Math.round(mBoss.maxHp * 0.8);
-  massive.world.damageEnemy(mBoss, hugeHit, 0, 0, false);
-  assert.equal(mBoss.bossPhase, 2, 'Massive hit enters Phase 2 cleanly first');
+  const res = massive.world.damageEnemy(mBoss, hugeHit, 0, 0, false);
+  assert.ok(
+    res.finalDamage <= Math.ceil(mBoss.maxHp * 0.15),
+    'Single massive hit must be capped to ~14% boss maxHp',
+  );
+  assert.equal(mBoss.bossPhase, 1, 'Single capped hit cannot skip Phase 1 immediately');
+
+  // Force low HP (20%) to verify FSM safety-net still chains Phase 2 -> Phase 3 without ever sticking
+  mBoss.hp = Math.round(mBoss.maxHp * 0.2);
+  massive.world.damageEnemy(mBoss, 1, 0, 0, false);
+  assert.equal(mBoss.bossPhase, 2, 'Crossing both thresholds enters Phase 2 cleanly first');
   assert.deepEqual(massiveEvents, [2]);
 
   // Simulate 2.6 seconds: Phase 2 transition finishes -> chains cleanly into Phase 3 -> resumes fighting

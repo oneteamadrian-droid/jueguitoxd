@@ -1,5 +1,6 @@
 import { ARENA_CONFIG, type AestheticThemeConfig, type BiomePalette } from '../../core/config';
 import type { World } from '../../core/World';
+import { hashDeterministic } from './arenaPropsLayer';
 import { INK } from './drawUtils';
 import { drawGothicArchFloorMark, drawRitualSigil } from './sigilArt';
 import { getComicHatchPattern, getConcreteGrainPattern } from './surfaceCache';
@@ -11,7 +12,7 @@ export function drawStyledFloor(
   theme: AestheticThemeConfig,
   pulseClock: number,
 ): void {
-  const { width, height, floorDetails, isBonusRoom } = world.room;
+  const { width, height, floorDetails, isBonusRoom, roomNumber, exitGate } = world.room;
   const wall = ARENA_CONFIG.wallThickness;
   const innerW = width - wall * 2;
   const innerH = height - wall * 2;
@@ -29,27 +30,41 @@ export function drawStyledFloor(
     ctx.fillRect(wall, wall, innerW, innerH);
   }
 
-  // 3. Subtle aesthetic mineral glaze + controlled center focal light
+  // 3. Subtle aesthetic mineral glaze
   ctx.fillStyle = theme.floorOverlay;
   ctx.fillRect(wall, wall, innerW, innerH);
 
-  const floorGrad = ctx.createRadialGradient(cx, cy, 72, cx, cy, Math.max(width, height) * 0.64);
-  floorGrad.addColorStop(0, isBonusRoom ? 'rgba(201, 151, 62, 0.06)' : 'rgba(229, 223, 210, 0.032)');
-  floorGrad.addColorStop(0.55, 'rgba(6, 6, 9, 0.08)');
-  floorGrad.addColorStop(1, 'rgba(6, 6, 9, 0.56)');
-  ctx.fillStyle = floorGrad;
-  ctx.fillRect(wall, wall, innerW, innerH);
-
-  // 4. Clipped brutalist monolithic slabs, gothic quadrant etchings & aesthetic architecture
+  // 4. Clipped monolithic slabs with tonal variation, worn joints, conduits & environmental narrative
   ctx.save();
   ctx.beginPath();
   ctx.rect(wall, wall, innerW, innerH);
   ctx.clip();
 
-  // Monolithic cast-concrete expansion joints (dark ink mortar + hairline mineral edge)
   const slabSize = 128;
-  ctx.strokeStyle = 'rgba(6, 6, 9, 0.52)';
-  ctx.lineWidth = 2;
+  // Deterministic subtle tonal variation between cast-concrete slabs (kills "flat paper" sheet look)
+  for (let sx = wall; sx < width - wall; sx += slabSize) {
+    for (let sy = wall; sy < height - wall; sy += slabSize) {
+      const h = hashDeterministic(sx, sy, roomNumber * 13) % 7;
+      if (h === 0 || h === 1) {
+        ctx.fillStyle = 'rgba(6, 6, 9, 0.14)';
+        ctx.fillRect(sx, sy, slabSize, slabSize);
+      } else if (h === 2) {
+        ctx.fillStyle = 'rgba(229, 223, 210, 0.026)';
+        ctx.fillRect(sx, sy, slabSize, slabSize);
+      }
+      // Occasional oil/ash smudge in slab corner
+      if (h === 5) {
+        ctx.fillStyle = 'rgba(6, 6, 9, 0.2)';
+        ctx.beginPath();
+        ctx.ellipse(sx + slabSize * 0.62, sy + slabSize * 0.58, 28, 16, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // Monolithic cast-concrete expansion joints (dark ink mortar + worn hairline bevel)
+  ctx.strokeStyle = 'rgba(6, 6, 9, 0.56)';
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
   for (let x = wall + slabSize; x < width - wall; x += slabSize) {
     ctx.moveTo(x, wall);
@@ -61,7 +76,7 @@ export function drawStyledFloor(
   }
   ctx.stroke();
 
-  ctx.strokeStyle = 'rgba(229, 223, 210, 0.035)';
+  ctx.strokeStyle = 'rgba(229, 223, 210, 0.045)';
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let x = wall + slabSize; x < width - wall; x += slabSize) {
@@ -73,6 +88,34 @@ export function drawStyledFloor(
     ctx.lineTo(width - wall, y + 1.5);
   }
   ctx.stroke();
+
+  // Recessed floor conduits / industrial pipes running along upper & lower service trenches
+  const pipeY1 = wall + 64;
+  const pipeY2 = height - wall - 64;
+  ctx.strokeStyle = 'rgba(6, 6, 9, 0.62)';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(wall + 120, pipeY1);
+  ctx.lineTo(width - wall - 120, pipeY1);
+  ctx.moveTo(wall + 120, pipeY2);
+  ctx.lineTo(width - wall - 120, pipeY2);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(wall + 120, pipeY1 - 1);
+  ctx.lineTo(width - wall - 120, pipeY1 - 1);
+  ctx.moveTo(wall + 120, pipeY2 - 1);
+  ctx.lineTo(width - wall - 120, pipeY2 - 1);
+  ctx.stroke();
+
+  // Worn scuff marks & grime leading into the exit doorway threshold
+  const gateCx = exitGate.x + exitGate.width * 0.5;
+  const gateCy = exitGate.y + exitGate.height * 0.5;
+  ctx.fillStyle = 'rgba(6, 6, 9, 0.24)';
+  ctx.beginPath();
+  ctx.ellipse(gateCx, gateCy, 66, 46, 0, 0, Math.PI * 2);
+  ctx.fill();
 
   // Subtle gothic pointed-arch architectural floor etchings in the 4 nave quadrants
   const archW = Math.min(200, innerW * 0.2);
@@ -169,7 +212,7 @@ export function drawStyledFloor(
   }
   ctx.restore();
 
-  // 5. Angular concrete debris, ink cracks & metal bolts
+  // 5. Angular concrete debris, recessed cracks with highlight bevel, and floor rivets
   for (let i = 0; i < floorDetails.length; i++) {
     const d = floorDetails[i];
     ctx.save();
@@ -182,13 +225,17 @@ export function drawStyledFloor(
       ctx.fillRect(-d.size * 0.55, -d.size * 0.34, d.size * 1.1, d.size * 0.68);
       ctx.strokeRect(-d.size * 0.55, -d.size * 0.34, d.size * 1.1, d.size * 0.68);
     } else if (d.variant === 'crack') {
-      ctx.strokeStyle = 'rgba(6, 6, 9, 0.65)';
-      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = 'rgba(6, 6, 9, 0.72)';
+      ctx.lineWidth = 2.1;
       ctx.beginPath();
       ctx.moveTo(-d.size * 0.55, 0);
       ctx.lineTo(-d.size * 0.1, -d.size * 0.22);
       ctx.lineTo(d.size * 0.2, d.size * 0.08);
       ctx.lineTo(d.size * 0.55, d.size * 0.16);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(229, 223, 210, 0.08)';
+      ctx.lineWidth = 1;
+      ctx.translate(0, 1.5);
       ctx.stroke();
     } else {
       ctx.fillStyle = palette.floorAccent;

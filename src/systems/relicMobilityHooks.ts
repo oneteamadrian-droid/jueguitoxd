@@ -9,8 +9,11 @@ import {
   tryConsumeRelicProc,
 } from './RelicSystem';
 
+import { getExpandedRelicStats, hasAnchorRule } from './relicExpandedHooks';
+
 /**
- * Dash hooks: Estela de Napalm, Paso Espectral, and Velocista Fantasma synergy.
+ * Dash hooks: Estela de Napalm, Paso Espectral, Velocista Fantasma synergy,
+ * expanded Relics 2.0 dash shockwaves, and hyper_dash_assassin Anchor rule.
  */
 export function onPlayerDashRelics(
   world: World,
@@ -24,6 +27,7 @@ export function onPlayerDashRelics(
   const inferno = hasTagSynergy(player, 'sustained_inferno');
   const radiusMult = inferno ? TAG_SYNERGY_MAP.sustained_inferno.params.radiusMult : 1;
   const fireDmgMult = inferno ? TAG_SYNERGY_MAP.sustained_inferno.params.damageMult : 1;
+  const expanded = getExpandedRelicStats(player);
 
   // 1. Estela de Napalm: drops 3 burning ember zones behind the player
   const napalmStacks = getRelicCount(player, 'napalm_trail');
@@ -82,6 +86,30 @@ export function onPlayerDashRelics(
         world.damageEnemy(e, cfg.pulseDamage, px * cfg.pulseKnockback, py * cfg.pulseKnockback, false);
       }
     }
+  }
+
+  // 4. Expanded Relics 2.0 dash shockwave
+  if (expanded.onDashShockDmg > 0 && tryConsumeRelicProc(world, player, 'expanded_dash_shock', 0.12)) {
+    const r = 112;
+    world.spawnShockwave(player.x, player.y, r, '#e11d48', 0.26);
+    for (let i = 0; i < world.enemies.length; i++) {
+      const e = world.enemies[i];
+      if (e.dying) continue;
+      if (Math.hypot(e.x - player.x, e.y - player.y) <= r + e.radius) {
+        world.damageEnemy(e, expanded.onDashShockDmg, nx * 160, ny * 160, false);
+      }
+    }
+  }
+
+  // 5. Anchor Rule hyper_dash_assassin: dash resets weapon cooldown + 1.6s crit surge
+  if (hasAnchorRule(player, 'hyper_dash_assassin')) {
+    player.flickCooldownTimer = 0;
+    player.shotgunCooldownTimer = 0;
+    player.sniperCooldownTimer = 0;
+    player.plasmaCooldownTimer = 0;
+    player.rocketCooldownTimer = 0;
+    player.stingerCooldownTimer = 0;
+    player.relicTempCritTimer = Math.max(player.relicTempCritTimer, 1.6);
   }
 }
 

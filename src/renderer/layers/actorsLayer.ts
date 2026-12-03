@@ -1,8 +1,10 @@
 import { PET_CONFIGS } from '../../core/config';
 import type { PetEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { getHeroVisualTraits } from '../../data/relics';
 import { drawCharacterSprite } from '../CharacterSprite';
 import { drawContactShadow, INK, lerp } from './drawUtils';
+import { drawHeroTransformBack, drawHeroTransformFront } from './heroTransformLayer';
 import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
 
 export function drawPet(ctx: CanvasRenderingContext2D, pet: PetEntity, alpha: number): void {
@@ -211,10 +213,12 @@ function drawOnePlayer(
 
   const bodyKickX = -Math.cos(p.aimAngle) * p.recoilKick * 0.3;
   const bodyKickY = -Math.sin(p.aimAngle) * p.recoilKick * 0.3;
+  const heroTraits = getHeroVisualTraits(p.relics);
 
   ctx.save();
   ctx.translate(bodyKickX, -walkBob + bodyKickY);
   ctx.scale(p.squashX, p.squashY);
+  drawHeroTransformBack(ctx, p, heroTraits, pulseClock);
   drawCharacterSprite(ctx, {
     appearance,
     aimAngle: p.aimAngle,
@@ -223,9 +227,10 @@ function drawOnePlayer(
     hitFlash: p.hitFlashTimer > 0,
     dashing: p.dashTimer > 0,
     hyperReflex: p.hyperReflexTimer > 0,
-    showWeapon: true,
+    showWeapon: p.activeWeapon !== 'stinger',
     recoilKick: p.recoilKick,
   });
+  drawHeroTransformFront(ctx, p, heroTraits, pulseClock);
   ctx.restore();
 
   if (squad) drawNameTag(ctx, p, appearance.visorColor, isLocal);
