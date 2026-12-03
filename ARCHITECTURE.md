@@ -27,7 +27,10 @@ Resumen técnico basado exclusivamente en el código real del repositorio (`solo
 src/ui/* (React HUD, menús, modales, lobby, controles táctiles, voz)
    │  suscripción a HudSnapshot / Profile / LobbyState + callbacks de acciones
    ▼
-src/core/GameController.ts (orquestador central: GameLoop, FSM, audio, input, co-op)
+src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FSM, audio, input, co-op)
+   │       └── src/core/controller/{controllerState,controllerActions,controllerFeedback,
+   │                                  controllerLoop,controllerModals,controllerCoopHost,
+   │                                  controllerCoopClient}.ts
    ├──▶ src/core/World.ts (estado de sala, jugadores, enemigos, pools y fachada de simulación)
    │       ├── src/core/world/{worldGeometry,worldPersistence,worldSquad,worldRoomLifecycle,
    │       │                   worldSpawning,worldInteractions,worldUpgrades,worldVfx,
@@ -44,8 +47,8 @@ src/core/GameController.ts (orquestador central: GameLoop, FSM, audio, input, co
    └──▶ server.ts (vía WebSocket /api/multiplayer y /api/live; HTTP /api/health, /api/network-info, /api/rooms)
 ```
 
-- **Simulación autoritativa**: en solitario y en co-op (host), `GameController.hostFixedUpdate` ejecuta el paso fijo (`fixedDt`) llamando a `MovementSystem`, `WeaponSystem`, `EnemyAISystem`, `CollisionSystem`, `PetSystem`, `ProgressionSystem` y `world.updateVisualPools`.
-- **Co-op LAN / Online (hasta 6 jugadores)**: el host corre la simulación real y emite snapshots cada 3 ticks (20 Hz) mediante `src/core/netSnapshot.ts`; los clientes remotos envían input cada 2 ticks (30 Hz) e interpolan en `clientFixedUpdate`.
+- **Simulación autoritativa**: en solitario y en co-op (host), `hostFixedUpdate` (`src/core/controller/controllerLoop.ts`) ejecuta el paso fijo (`fixedDt`) llamando a `MovementSystem`, `WeaponSystem`, `EnemyAISystem`, `CollisionSystem`, `PetSystem`, `ProgressionSystem` y `world.updateVisualPools`.
+- **Co-op LAN / Online (hasta 6 jugadores)**: el host corre la simulación real y emite snapshots cada 3 ticks (20 Hz) mediante `src/core/netSnapshot.ts` (`controllerCoopHost.ts`); los clientes remotos envían input cada 2 ticks (30 Hz) e interpolan en `clientFixedUpdate` (`controllerCoopClient.ts`).
 
 ## 3. Puntos de Entrada
 

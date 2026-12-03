@@ -1,0 +1,181 @@
+import type { GameController } from '../GameController';
+import { updateEnemyAISystem } from '../../systems/EnemyAISystem';
+import { updateProgressionSystem } from '../../systems/ProgressionSystem';
+import { clientFixedUpdate } from './controllerCoopClient';
+import { coopHostAfterTick, runSquadSystems } from './controllerCoopHost';
+import { enterBossIntro, pollGamepad, syncSoundtrack } from './controllerFeedback';
+import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controllerModals';
+import {
+  buildHudKey,
+  emitHudNow,
+  recordFinishedRun,
+  snapCameraToLocal,
+  type ControllerState,
+} from './controllerState';
+
+export { buildHudKey, emitHudNow };
+
+export function fixedUpdate(ctrl: GameController, state: ControllerState, fixedDt: number): void {
+  if (ctrl.world.netRole === 'client') {
+    clientFixedUpdate(ctrl, state, fixedDt);
+    return;
+  }
+  hostFixedUpdate(ctrl, state, fixedDt);
+  if (ctrl.world.netRole === 'host') coopHostAfterTick(ctrl, state);
+}
+
+export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fixedDt: number): void {
+  const phase = ctrl.fsm.phase;
+  ctrl.input.updateWorldPointer(
+    ctrl.camera.x,
+    ctrl.camera.y,
+    ctrl.renderer.viewportWidth,
+    ctrl.renderer.viewportHeight,
+  );
+
+  if (phase === 'title') {
+    updateEnemyAISystem(ctrl.world, ctrl.input.pointer, fixedDt, true);
+    ctrl.input.endFixedStep();
+    return;
+  }
+
+  if (phase === 'boss_intro') {
+    ctrl.world.bossIntroTimer = Math.max(0, ctrl.world.bossIntroTimer - fixedDt);
+    if (ctrl.world.bossIntroTimer <= 0) {
+      ctrl.skipBossIntro();
+    }
+    ctrl.input.endFixedStep();
+    return;
+  }
+
+  if (phase !== 'playing') {
+    if (phase === 'upgrade' && ctrl.world.players.length > 1) {
+      // Squad windows time out so one slow (or disconnected) player can never freeze the whole room.
+      state.modalSecondsLeft -= fixedDt;
+      if (state.modalSecondsLeft <= 0) autoResolveModal(ctrl, state);
+    }
+    ctrl.input.endFixedStep();
+    return;
+  }
+
+  pollGamepad(ctrl, state);
+  state.runSeconds += fixedDt;
+  ctrl.input.tickBuffers(fixedDt);
+  runSquadSystems(ctrl, state, fixedDt);
+
+  const livingBoss = ctrl.world.getLivingBoss();
+  if (livingBoss) {
+    ctrl.audio.setBossMusicIntensity(livingBoss.bossPhase === 2);
+  }
+
+  const outcome = updateProgressionSystem(ctrl.world, fixedDt);
+  // If completing a Challenge Obelisk offered a 3rd weapon while player holds 2 -> open weapon_swap!
+  if (ctrl.world.pendingWeaponOffer && ctrl.world.upgradeMode === 'weapon_swap' && ctrl.fsm.is('playing')) {
+    ctrl.input.clearAll();
+    enterUpgradePhase(ctrl, state);
+    emitHudNow(ctrl, state);
+    ctrl.input.endFixedStep();
+    return;
+  }
+  if (outcome.triggerGameOver) {
+    ctrl.audio.setMusicState('paused', ctrl.world.room.biomeId, false);
+    ctrl.audio.playDefeat();
+    ctrl.input.clearAll();
+    ctrl.fsm.transition('gameover');
+    recordFinishedRun(ctrl, state);
+    emitHudNow(ctrl, state);
+  } else if (outcome.enterUpgradeDraft) {
+    ctrl.audio.setMusicState('explore', ctrl.world.room.biomeId, false);
+    ctrl.input.clearAll();
+    if (ctrl.world.players.length > 1) {
+      // Everyone drafts a relic, one after another (each with a time limit).
+      state.draftActive = true;
+      state.draftIsBoss = ctrl.world.room.isBossRoom;
+      state.draftQueue = ctrl.world.players.map((p) => p.slot);
+      const first = state.draftQueue.shift() ?? ctrl.world.localSlot;
+      beginDraftFor(ctrl, state, first);
+    } else {
+      enterUpgradePhase(ctrl, state);
+      emitHudNow(ctrl, state);
+    }
+  } else if (outcome.advanceDirectRoom) {
+    ctrl.world.loadNextCombatRoom();
+    snapCameraToLocal(ctrl);
+    ctrl.input.clearAll();
+    ctrl.loop.resetAccumulator();
+    if (ctrl.world.room.isBossRoom && ctrl.world.getLivingBoss()) {
+      enterBossIntro(ctrl, state);
+    } else {
+      syncSoundtrack(ctrl);
+      emitHudNow(ctrl, state);
+    }
+  }
+
+  ctrl.input.endFixedStep();
+}
+
+export function visualUpdate(ctrl: GameController, state: ControllerState, realDt: number): void {
+  const phase = ctrl.fsm.phase;
+
+  if (phase === 'title') {
+    ctrl.world.updateVisualPools(realDt);
+    ctrl.camera.updateAmbientPan(ctrl.world.room.width, ctrl.world.room.height, realDt);
+    return;
+  }
+
+  if (phase === 'boss_intro') {
+    ctrl.world.updateVisualPools(realDt * 0.25);
+    const boss = ctrl.world.getLivingBoss();
+    if (boss) {
+      ctrl.camera.updateFollow(
+        boss.x,
+        boss.y,
+        0,
+        0,
+        ctrl.world.room.width,
+        ctrl.world.room.height,
+        ctrl.renderer.viewportWidth,
+        ctrl.renderer.viewportHeight,
+        realDt,
+      );
+    }
+    return;
+  }
+
+  if (phase === 'playing') {
+    ctrl.world.updateVisualPools(realDt);
+    const me = ctrl.world.getLocalPlayer();
+    // A fallen player spectates the nearest living teammate instead of staring at their own body.
+    const camTarget = me.hp > 0 ? me : (ctrl.world.nearestLivingPlayer(me.x, me.y) ?? me);
+    const aimOffsetX = me.hp > 0 && ctrl.input.pointer.inside ? ctrl.input.pointer.worldX - me.x : 0;
+    const aimOffsetY = me.hp > 0 && ctrl.input.pointer.inside ? ctrl.input.pointer.worldY - me.y : 0;
+    ctrl.camera.updateFollow(
+      camTarget.x,
+      camTarget.y,
+      aimOffsetX,
+      aimOffsetY,
+      ctrl.world.room.width,
+      ctrl.world.room.height,
+      ctrl.renderer.viewportWidth,
+      ctrl.renderer.viewportHeight,
+      realDt,
+    );
+
+    state.hudThrottleTimer += realDt;
+    if (state.hudThrottleTimer >= 0.08) {
+      state.hudThrottleTimer = 0;
+      const snap = ctrl.getSnapshot();
+      const key = buildHudKey(snap);
+      if (key !== state.lastHudKey) {
+        state.lastHudKey = key;
+        for (const listener of state.subscribers) {
+          listener(snap);
+        }
+      }
+    }
+  }
+}
+
+export function render(ctrl: GameController, alpha: number, realDt: number): void {
+  ctrl.renderer.render(ctrl.world, ctrl.camera, ctrl.input.pointer, ctrl.fsm.phase, alpha, realDt);
+}

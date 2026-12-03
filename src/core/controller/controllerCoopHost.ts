@@ -1,0 +1,182 @@
+import type { GameController } from '../GameController';
+import { buildNetSnapshot, buildPrivateState, capFxEvents } from '../netSnapshot';
+import type { PlayerEntity } from '../types';
+import type { RemoteClientAction } from '../../engine/MultiplayerClient';
+import type { RemoteInput } from '../../engine/RemoteInput';
+import { updateCollisionSystem } from '../../systems/CollisionSystem';
+import { updateEnemyAISystem } from '../../systems/EnemyAISystem';
+import { updateMovementSystem } from '../../systems/MovementSystem';
+import { updatePetSystem } from '../../systems/PetSystem';
+import { updateWeaponSystem } from '../../systems/WeaponSystem';
+import {
+  abandonModal,
+  declineWeaponOfferCore,
+  replaceWeaponSlotCore,
+  rerollUpgradesCore,
+  runAsModalOwner,
+  selectUpgradeCore,
+  skipCursedPactCore,
+} from './controllerModals';
+import { emitHudNow, SNAPSHOT_EVERY_TICKS, type ControllerState } from './controllerState';
+
+export function coopAfterRunStart(ctrl: GameController, state: ControllerState): void {
+  state.netRoomRef = null;
+  state.lastSentPhase = '';
+  state.lastPrivateSent.clear();
+  state.fxBuffer.length = 0;
+  for (const ri of state.remoteInputs.values()) ri.clear();
+  if (!state.suppressAnnounce) {
+    ctrl.net.sendRoomEvent({ kind: 'run_start', seed: ctrl.world.seed });
+  }
+}
+
+// ---------------------------------------------------------------- host: simulate every squad member
+
+export function runSquadSystems(ctrl: GameController, state: ControllerState, dt: number): void {
+  const w = ctrl.world;
+  const local = w.getLocalPlayer();
+  w.withPlayer(local, () => {
+    updateMovementSystem(w, ctrl.input, dt);
+    updateWeaponSystem(w, ctrl.input, dt, (combo) => ctrl.audio.playTrackTick(combo));
+  });
+
+  if (w.players.length > 1) {
+    for (const p of w.players) {
+      if (p === local) continue;
+      const ri = state.remoteInputs.get(p.slot);
+      if (!ri) continue;
+      ri.tickBuffers(dt);
+      w.withPlayer(p, () => {
+        updateMovementSystem(w, ri, dt);
+        updateWeaponSystem(w, ri, dt, () => undefined);
+      });
+      drainRemoteOneShots(ctrl, p, ri);
+    }
+  }
+
+  // The companion pet follows (and heals) the first squad member still standing.
+  const lead = w.livingPlayers()[0];
+  if (lead) w.withPlayer(lead, () => updatePetSystem(w, dt));
+  updateEnemyAISystem(w, ctrl.input.pointer, dt, false);
+  updateCollisionSystem(w, dt);
+  w.updateRevive(dt);
+}
+
+function drainRemoteOneShots(ctrl: GameController, p: PlayerEntity, ri: RemoteInput): void {
+  const w = ctrl.world;
+  const sw = ri.takeWeaponSwitch();
+  if (sw !== null) w.withPlayer(p, () => w.switchWeaponSlot(sw));
+  const cy = ri.takeCycleDelta();
+  if (cy !== null && p.unlockedWeapons.length > 1) w.withPlayer(p, () => w.cycleWeapon(cy));
+  if (ri.takeInteract()) hostInteract(ctrl, p.slot);
+}
+
+/** Same priority order as the E key, but evaluated for a remote squad member. */
+function hostInteract(ctrl: GameController, slot: number): void {
+  const w = ctrl.world;
+  const p = w.getPlayerBySlot(slot);
+  if (!p || p.hp <= 0 || !ctrl.fsm.is('playing')) return;
+  w.withPlayer(p, () => {
+    if (w.isNearBonusAltar()) ctrl.openBonusAltar();
+    else if (w.isNearGashapon()) ctrl.spinGashapon();
+    else if (w.isNearChallengeObelisk()) ctrl.startChallengeWaves();
+    else if (w.isNearNpc()) ctrl.openRoomNpc();
+    else if (w.isNearWeaponDrop()) ctrl.interactWeaponDrop();
+  });
+}
+
+export function handleRemoteAction(
+  ctrl: GameController,
+  state: ControllerState,
+  slot: number,
+  a: RemoteClientAction,
+): void {
+  if (ctrl.world.netRole !== 'host' || !a || typeof a.type !== 'string') return;
+  switch (a.type) {
+    case 'interact':
+      hostInteract(ctrl, slot);
+      break;
+    case 'select_upgrade':
+      if (typeof a.upgradeId === 'string') {
+        const id = a.upgradeId;
+        runAsModalOwner(ctrl, slot, () => selectUpgradeCore(ctrl, state, id));
+      }
+      break;
+    case 'reroll_upgrades':
+      runAsModalOwner(ctrl, slot, () => rerollUpgradesCore(ctrl, state));
+      break;
+    case 'skip_pact':
+      runAsModalOwner(ctrl, slot, () => skipCursedPactCore(ctrl, state));
+      break;
+    case 'replace_weapon':
+      if (a.slotIndex === 0 || a.slotIndex === 1) {
+        const idx = a.slotIndex;
+        runAsModalOwner(ctrl, slot, () => replaceWeaponSlotCore(ctrl, state, idx));
+      }
+      break;
+    case 'decline_weapon':
+      runAsModalOwner(ctrl, slot, () => declineWeaponOfferCore(ctrl, state));
+      break;
+    default:
+      break;
+  }
+  state.lastPrivateSent.delete(slot);
+}
+
+export function handlePlayerLeft(ctrl: GameController, state: ControllerState, slot: number): void {
+  const w = ctrl.world;
+  if (w.netRole !== 'host') return;
+  const idx = w.players.findIndex((p) => p.slot === slot);
+  if (idx <= 0) return; // the host (index 0) can never "leave" this way
+  const gone = w.players[idx];
+  w.players.splice(idx, 1);
+  state.remoteInputs.delete(slot);
+  state.lastPrivateSent.delete(slot);
+  state.draftQueue = state.draftQueue.filter((s) => s !== slot);
+  w.spawnFloatingText(gone.x, gone.y - 30, `${gone.name} se desconectó`, '#94a3b8', 1.0);
+  if (ctrl.fsm.is('upgrade') && w.modalOwnerSlot === slot) abandonModal(ctrl, state);
+  emitHudNow(ctrl, state);
+}
+
+// ---------------------------------------------------------------- host: network output
+
+export function coopHostAfterTick(ctrl: GameController, state: ControllerState): void {
+  const w = ctrl.world;
+  if (!ctrl.net.isConnected()) return;
+  state.netTick += 1;
+
+  if (w.room !== state.netRoomRef) {
+    state.netRoomRef = w.room;
+    state.roomSerial += 1;
+    ctrl.net.sendRoomEvent({ kind: 'room', serial: state.roomSerial, layout: w.room });
+    state.lastSentPhase = '';
+  }
+
+  const phase = ctrl.fsm.phase;
+  const phaseChanged = phase !== state.lastSentPhase;
+  if (phaseChanged || state.netTick % SNAPSHOT_EVERY_TICKS === 0) {
+    const fx = capFxEvents(state.fxBuffer.splice(0));
+    ctrl.net.sendSnapshot(
+      buildNetSnapshot(w, {
+        tick: state.netTick,
+        phase,
+        roomSerial: state.roomSerial,
+        modalSecondsLeft: state.modalSecondsLeft,
+        fx,
+      }),
+    );
+    state.lastSentPhase = phase;
+  }
+  if (phaseChanged || state.netTick % 6 === 0) sendPrivateStates(ctrl, state);
+}
+
+function sendPrivateStates(ctrl: GameController, state: ControllerState): void {
+  for (const slot of state.remoteInputs.keys()) {
+    const st = buildPrivateState(ctrl.world, slot, Math.ceil(Math.max(0, state.modalSecondsLeft)));
+    if (!st) continue;
+    const key = JSON.stringify(st);
+    if (state.lastPrivateSent.get(slot) === key) continue;
+    state.lastPrivateSent.set(slot, key);
+    ctrl.net.sendDirect(slot, { kind: 'private', state: st });
+  }
+}

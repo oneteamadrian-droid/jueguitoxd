@@ -1,0 +1,261 @@
+import type { GameController } from '../GameController';
+import { shouldSpawnBonusSanctuary } from '../RoomGenerator';
+import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
+import {
+  blurActiveElement,
+  emitHudNow,
+  MODAL_TIMEOUT_SECONDS,
+  snapCameraToLocal,
+  type ControllerState,
+} from './controllerState';
+
+// ---------------------------------------------------------------- upgrade windows (one owner at a time)
+
+export function enterUpgradePhase(ctrl: GameController, state: ControllerState): void {
+  ctrl.world.modalOwnerSlot = ctrl.world.player.slot;
+  state.modalSecondsLeft = MODAL_TIMEOUT_SECONDS;
+  ctrl.fsm.transition('upgrade');
+}
+
+/** Runs a modal action as the window's owner, ignoring anybody else's clicks. */
+export function runAsModalOwner(ctrl: GameController, fromSlot: number, fn: () => void): void {
+  const w = ctrl.world;
+  const owner = w.getPlayerBySlot(w.modalOwnerSlot) ?? w.player;
+  if (w.players.length > 1 && fromSlot !== owner.slot) return;
+  w.withPlayer(owner, fn);
+}
+
+export function beginDraftFor(ctrl: GameController, state: ControllerState, slot: number): void {
+  const w = ctrl.world;
+  const p = w.getPlayerBySlot(slot);
+  if (!p) {
+    afterStageDraftPick(ctrl, state);
+    return;
+  }
+  w.withPlayer(p, () => w.rollStagePerks(state.draftIsBoss));
+  w.modalOwnerSlot = slot;
+  state.modalSecondsLeft = MODAL_TIMEOUT_SECONDS;
+  if (!ctrl.fsm.is('upgrade')) ctrl.fsm.transition('upgrade');
+  ctrl.input.clearAll();
+  emitHudNow(ctrl, state);
+}
+
+function advanceAfterStagePerk(ctrl: GameController, state: ControllerState): void {
+  state.draftActive = false;
+  const spawnSanctuary = shouldSpawnBonusSanctuary(ctrl.world.seed, ctrl.world.room.floorNumber);
+  if (spawnSanctuary) {
+    ctrl.world.loadBonusRoom();
+  } else {
+    ctrl.world.loadNextCombatRoom();
+  }
+  snapCameraToLocal(ctrl);
+  ctrl.input.clearAll();
+  ctrl.loop.resetAccumulator();
+  if (!spawnSanctuary && ctrl.world.room.isBossRoom && ctrl.world.getLivingBoss()) {
+    enterBossIntro(ctrl, state);
+  } else {
+    ctrl.fsm.transition('playing');
+    syncSoundtrack(ctrl);
+    blurActiveElement();
+    emitHudNow(ctrl, state);
+  }
+}
+
+export function afterStageDraftPick(ctrl: GameController, state: ControllerState): void {
+  if (state.draftActive && state.draftQueue.length > 0) {
+    const next = state.draftQueue.shift();
+    if (next !== undefined) {
+      beginDraftFor(ctrl, state, next);
+      return;
+    }
+  }
+  advanceAfterStagePerk(ctrl, state);
+}
+
+function finishWeaponSwapTransition(ctrl: GameController, state: ControllerState): void {
+  const shouldAdvanceStage = ctrl.world.pendingAdvanceAfterWeaponSwap;
+  ctrl.world.pendingAdvanceAfterWeaponSwap = false;
+  if (shouldAdvanceStage) {
+    afterStageDraftPick(ctrl, state);
+    return;
+  }
+  ctrl.input.clearAll();
+  ctrl.loop.resetAccumulator();
+  ctrl.fsm.transition('playing');
+  blurActiveElement();
+  emitHudNow(ctrl, state);
+}
+
+export function replaceWeaponSlotCore(ctrl: GameController, state: ControllerState, slotIndex: 0 | 1): void {
+  if (!ctrl.fsm.is('upgrade') || ctrl.world.upgradeMode !== 'weapon_swap') return;
+  ctrl.audio.unlock();
+  if (!ctrl.world.replaceWeaponSlot(slotIndex)) return;
+  ctrl.audio.playWeaponSwitch();
+  finishWeaponSwapTransition(ctrl, state);
+}
+
+export function declineWeaponOfferCore(ctrl: GameController, state: ControllerState): void {
+  if (!ctrl.fsm.is('upgrade') || ctrl.world.upgradeMode !== 'weapon_swap') return;
+  ctrl.audio.unlock();
+  if (!ctrl.world.declineWeaponOffer()) return;
+  ctrl.audio.playPickup();
+  finishWeaponSwapTransition(ctrl, state);
+}
+
+export function rerollUpgradesCore(ctrl: GameController, state: ControllerState): void {
+  if (!ctrl.fsm.is('upgrade')) return;
+  if (
+    ctrl.world.upgradeMode === 'blacksmith' ||
+    ctrl.world.upgradeMode === 'healer' ||
+    ctrl.world.upgradeMode === 'weapon_swap'
+  ) {
+    return;
+  }
+  ctrl.audio.unlock();
+  if (ctrl.world.rerollUpgradeChoices()) {
+    ctrl.audio.playReroll();
+    emitHudNow(ctrl, state);
+  }
+}
+
+export function skipCursedPactCore(ctrl: GameController, state: ControllerState): void {
+  if (!ctrl.fsm.is('upgrade')) return;
+  if (ctrl.world.upgradeMode === 'weapon_swap') {
+    declineWeaponOfferCore(ctrl, state);
+    return;
+  }
+  if (
+    ctrl.world.upgradeMode !== 'cursed_pact' &&
+    ctrl.world.upgradeMode !== 'blacksmith' &&
+    ctrl.world.upgradeMode !== 'healer'
+  ) {
+    return;
+  }
+  ctrl.world.upgradeChoices = [];
+  ctrl.input.clearAll();
+  ctrl.loop.resetAccumulator();
+  ctrl.fsm.transition('playing');
+  blurActiveElement();
+  emitHudNow(ctrl, state);
+}
+
+export function selectUpgradeCore(ctrl: GameController, state: ControllerState, upgradeId: string): void {
+  if (!ctrl.fsm.is('upgrade')) return;
+  const mode = ctrl.world.upgradeMode;
+  if (!ctrl.world.applyUpgradeById(upgradeId)) return;
+  ctrl.audio.playPickup();
+
+  if (mode === 'blacksmith' || mode === 'healer') {
+    if (ctrl.world.upgradeChoices.length === 0) {
+      ctrl.input.clearAll();
+      ctrl.loop.resetAccumulator();
+      ctrl.fsm.transition('playing');
+      blurActiveElement();
+    }
+    emitHudNow(ctrl, state);
+    return;
+  }
+
+  if (mode === 'cursed_pact') {
+    ctrl.input.clearAll();
+    ctrl.loop.resetAccumulator();
+    ctrl.fsm.transition('playing');
+    blurActiveElement();
+    emitHudNow(ctrl, state);
+    return;
+  }
+
+  // If Boss reward offered a weapon while player already carries 2 weapons -> open weapon_swap modal!
+  if (ctrl.world.pendingWeaponOffer && ctrl.world.upgradeMode === 'weapon_swap') {
+    emitHudNow(ctrl, state);
+    return;
+  }
+
+  afterStageDraftPick(ctrl, state);
+}
+
+export function abandonModal(ctrl: GameController, state: ControllerState): void {
+  const w = ctrl.world;
+  w.upgradeChoices = [];
+  w.pendingWeaponOffer = null;
+  w.bossWeaponOffer = null;
+  if (state.draftActive || w.pendingAdvanceAfterWeaponSwap) {
+    w.pendingAdvanceAfterWeaponSwap = false;
+    afterStageDraftPick(ctrl, state);
+    return;
+  }
+  ctrl.input.clearAll();
+  ctrl.loop.resetAccumulator();
+  ctrl.fsm.transition('playing');
+  emitHudNow(ctrl, state);
+}
+
+export function autoResolveModal(ctrl: GameController, state: ControllerState): void {
+  const w = ctrl.world;
+  const ownerSlot = w.modalOwnerSlot;
+  const owner = w.getPlayerBySlot(ownerSlot);
+  if (!owner) {
+    abandonModal(ctrl, state);
+    return;
+  }
+  w.withPlayer(owner, () => {
+    const mode = w.upgradeMode;
+    if (mode === 'weapon_swap') {
+      declineWeaponOfferCore(ctrl, state);
+    } else if (mode === 'cursed_pact' || mode === 'blacksmith' || mode === 'healer') {
+      skipCursedPactCore(ctrl, state);
+    } else if (w.upgradeChoices[0]) {
+      selectUpgradeCore(ctrl, state, w.upgradeChoices[0].id);
+    }
+  });
+  // Safety net: if the window is still open for the same player, force it shut.
+  if (ctrl.fsm.is('upgrade') && w.modalOwnerSlot === ownerSlot && state.modalSecondsLeft <= 0) {
+    abandonModal(ctrl, state);
+  }
+}
+
+// ---- public modal API (UI + keyboard). Remote clients forward the click to the host.
+
+function isLocalModalOwner(ctrl: GameController): boolean {
+  return ctrl.world.modalOwnerSlot === ctrl.world.localSlot;
+}
+
+export function selectUpgrade(ctrl: GameController, state: ControllerState, upgradeId: string): void {
+  if (ctrl.world.netRole === 'client') {
+    if (isLocalModalOwner(ctrl)) ctrl.net.sendAction({ type: 'select_upgrade', upgradeId });
+    return;
+  }
+  runAsModalOwner(ctrl, ctrl.world.localSlot, () => selectUpgradeCore(ctrl, state, upgradeId));
+}
+
+export function rerollUpgrades(ctrl: GameController, state: ControllerState): void {
+  if (ctrl.world.netRole === 'client') {
+    if (isLocalModalOwner(ctrl)) ctrl.net.sendAction({ type: 'reroll_upgrades' });
+    return;
+  }
+  runAsModalOwner(ctrl, ctrl.world.localSlot, () => rerollUpgradesCore(ctrl, state));
+}
+
+export function skipCursedPact(ctrl: GameController, state: ControllerState): void {
+  if (ctrl.world.netRole === 'client') {
+    if (isLocalModalOwner(ctrl)) ctrl.net.sendAction({ type: 'skip_pact' });
+    return;
+  }
+  runAsModalOwner(ctrl, ctrl.world.localSlot, () => skipCursedPactCore(ctrl, state));
+}
+
+export function replaceWeaponSlot(ctrl: GameController, state: ControllerState, slotIndex: 0 | 1): void {
+  if (ctrl.world.netRole === 'client') {
+    if (isLocalModalOwner(ctrl)) ctrl.net.sendAction({ type: 'replace_weapon', slotIndex });
+    return;
+  }
+  runAsModalOwner(ctrl, ctrl.world.localSlot, () => replaceWeaponSlotCore(ctrl, state, slotIndex));
+}
+
+export function declineWeaponOffer(ctrl: GameController, state: ControllerState): void {
+  if (ctrl.world.netRole === 'client') {
+    if (isLocalModalOwner(ctrl)) ctrl.net.sendAction({ type: 'decline_weapon' });
+    return;
+  }
+  runAsModalOwner(ctrl, ctrl.world.localSlot, () => declineWeaponOfferCore(ctrl, state));
+}
