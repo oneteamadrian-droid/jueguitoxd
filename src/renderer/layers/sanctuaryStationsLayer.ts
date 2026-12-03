@@ -1,5 +1,5 @@
 import type { World } from '../../core/World';
-import { INK } from './drawUtils';
+import { drawContactShadow, INK } from './drawUtils';
 
 const GASHAPON_CAPSULES = [
   { x: -11, y: -15, c: '#fbbf24' },
@@ -21,9 +21,8 @@ export function drawGashaponMachine(
   ctx.save();
   ctx.translate(g.x + shakeX, g.y);
 
-  // Shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.48)';
-  ctx.fillRect(-30, 14, 60, 16);
+  // Grounded contact shadow
+  drawContactShadow(ctx, 0, 22, 34, 12, 0.62);
 
   if (g.exploded) {
     ctx.fillStyle = '#27272a';
@@ -105,8 +104,7 @@ export function drawBonusAltar(
   const bob = Math.sin(pulseClock * 3.5) * 4;
 
   ctx.save();
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
-  ctx.fillRect(altar.x - 36, altar.y + 14, 72, 14);
+  drawContactShadow(ctx, altar.x, altar.y + 22, 40, 12, 0.64);
 
   // Brutalist obsidian pedestal
   ctx.fillStyle = '#271e36';
@@ -172,8 +170,7 @@ export function drawChallengeObelisk(
   ctx.save();
   ctx.translate(ob.x, ob.y);
 
-  ctx.fillStyle = 'rgba(0,0,0,0.48)';
-  ctx.fillRect(-26, 16, 52, 12);
+  drawContactShadow(ctx, 0, 22, 30, 11, 0.64);
 
   // Tall sharp spiked crimson obelisk
   ctx.fillStyle = ob.state === 'completed' ? '#334155' : '#1e1b2e';

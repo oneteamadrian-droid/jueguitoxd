@@ -14,28 +14,31 @@ export function drawStyledFloor(
   const innerH = height - wall * 2;
 
   // 1. Coherent base floor surface
-  ctx.fillStyle = isBonusRoom ? '#181422' : palette.floorBase;
+  ctx.fillStyle = isBonusRoom ? '#14101d' : palette.floorBase;
   ctx.fillRect(wall, wall, innerW, innerH);
 
-  // 2. Aesthetic tint glaze
+  // 2. Aesthetic tint glaze + figure-ground contrast recession so actors pop in < 100ms
   ctx.fillStyle = theme.floorOverlay;
   ctx.fillRect(wall, wall, innerW, innerH);
+  ctx.fillStyle = isBonusRoom ? 'rgba(6, 5, 12, 0.18)' : 'rgba(5, 7, 13, 0.24)';
+  ctx.fillRect(wall, wall, innerW, innerH);
 
-  // 3. Dramatic central pool of light for high figure-ground readability
+  // 3. Dramatic central pool of light with deeper perimeter falloff for arcade readability
   const cx = width * 0.5;
   const cy = height * 0.5;
-  const floorGrad = ctx.createRadialGradient(cx, cy, 70, cx, cy, Math.max(width, height) * 0.62);
-  floorGrad.addColorStop(0, isBonusRoom ? 'rgba(251, 191, 36, 0.09)' : 'rgba(255, 255, 255, 0.055)');
-  floorGrad.addColorStop(0.65, 'rgba(0, 0, 0, 0)');
-  floorGrad.addColorStop(1, 'rgba(0, 0, 0, 0.36)');
+  const floorGrad = ctx.createRadialGradient(cx, cy, 64, cx, cy, Math.max(width, height) * 0.62);
+  floorGrad.addColorStop(0, isBonusRoom ? 'rgba(251, 191, 36, 0.08)' : 'rgba(255, 255, 255, 0.045)');
+  floorGrad.addColorStop(0.58, 'rgba(0, 0, 0, 0.06)');
+  floorGrad.addColorStop(1, 'rgba(0, 0, 0, 0.46)');
   ctx.fillStyle = floorGrad;
   ctx.fillRect(wall, wall, innerW, innerH);
 
-  // 4. Distinct architectural floor motifs per Aesthetic Style
+  // 4. Distinct architectural floor motifs per Aesthetic Style (subdued so bullets always win)
   ctx.save();
   ctx.beginPath();
   ctx.rect(wall, wall, innerW, innerH);
   ctx.clip();
+  ctx.globalAlpha = 0.78;
 
   if (theme.pattern === 'brutalism') {
     // Raw monolithic concrete seam blocks + subtle industrial hazard bands near perimeter

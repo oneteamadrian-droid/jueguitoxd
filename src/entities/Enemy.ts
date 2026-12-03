@@ -164,6 +164,9 @@ export function createEnemy(
     dying: false,
     deathTimer: 0,
     maxDeathTimer: isBoss ? 0.85 : 0.3,
+    squashX: 1,
+    squashY: 1,
+    recoilKick: 0,
     trail: [],
   };
 }

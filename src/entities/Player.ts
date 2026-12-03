@@ -73,6 +73,9 @@ export function createPlayer(spawn: Vec2, options: CreatePlayerOptions = {}): Pl
     poisonExposure: 0,
     scaleX: 1,
     scaleY: 1,
+    squashX: 1,
+    squashY: 1,
+    recoilKick: 0,
     walkDistance: 0,
     stats,
     synergies: {

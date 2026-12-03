@@ -1,10 +1,17 @@
 import { ARENA_CONFIG } from '../../core/config';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { FEEL } from '../../data/feel';
 import { randRange, releaseAttackToken, tryAcquireAttackToken } from './enemyAITactics';
 
 const SNIPER_ELITE_SPREADS = [-0.1, 0, 0.1] as const;
 const SINGLE_SPREAD = [0] as const;
+
+function applyWindupSquash(e: EnemyEntity): void {
+  const progress = 1 - Math.max(0, e.attackTimer / Math.max(0.01, e.telegraphDuration));
+  e.squashX = 1 + (FEEL.squash.enemyTelegraph.x - 1) * progress;
+  e.squashY = 1 - (1 - FEEL.squash.enemyTelegraph.y) * progress;
+}
 
 /**
  * Phase Blinker: telegraphs destination ring, teleports there, then fires a 3-shot fan.
@@ -23,12 +30,15 @@ export function updateBlinkerAI(
     e.vx *= 0.82;
     e.vy *= 0.82;
     e.attackTimer -= dt * chillMult;
+    applyWindupSquash(e);
     if (e.attackTimer <= 0) {
       world.spawnParticles(e.x, e.y, '#ec4899', 12, 180, [2, 4]);
       e.x = e.blinkTargetX;
       e.y = e.blinkTargetY;
       e.prevX = e.x;
       e.prevY = e.y;
+      e.squashX = FEEL.squash.enemyLunge.x;
+      e.squashY = FEEL.squash.enemyLunge.y;
       e.reflexWindowTimer = 0.55;
       e.feintTimestampMs = performance.now();
       world.spawnParticles(e.x, e.y, '#f472b6', 14, 210, [2, 4.4]);
@@ -108,6 +118,7 @@ export function updateMortarAI(
     e.vy *= 0.84;
     e.angle = angleToPlayer;
     e.attackTimer -= dt * chillMult;
+    applyWindupSquash(e);
     if (e.attackTimer <= 0) {
       const leadX = player.x + player.vx * 0.32;
       const leadY = player.y + player.vy * 0.32;
@@ -125,6 +136,8 @@ export function updateMortarAI(
           '#fb923c',
         );
       }
+      e.squashX = FEEL.squash.enemyFire.x;
+      e.squashY = FEEL.squash.enemyFire.y;
       world.spawnParticles(e.x, e.y, '#fb923c', 10, 170);
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'mortar', x: e.x, y: e.y });
       releaseAttackToken(world, e);
@@ -179,6 +192,7 @@ export function updateSniperAI(
     }
     e.angle = e.telegraphAngle;
     e.attackTimer -= dt * chillMult;
+    applyWindupSquash(e);
     if (e.attackTimer <= 0) {
       const spreads = e.isElite ? SNIPER_ELITE_SPREADS : SINGLE_SPREAD;
       for (let s = 0; s < spreads.length; s++) {
@@ -196,6 +210,8 @@ export function updateSniperAI(
           color: '#f59e0b',
         });
       }
+      e.squashX = FEEL.squash.enemyFire.x;
+      e.squashY = FEEL.squash.enemyFire.y;
       world.spawnParticles(e.x, e.y, '#f59e0b', 8, 170);
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'sniper', x: e.x, y: e.y });
       releaseAttackToken(world, e);

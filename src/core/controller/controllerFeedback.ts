@@ -1,4 +1,5 @@
 import type { GameController } from '../GameController';
+import { FEEL } from '../../data/feel';
 import { BOSS_INTRO_DURATION, emitHudNow, type ControllerState } from './controllerState';
 
 export function enterBossIntro(ctrl: GameController, state: ControllerState): void {
@@ -44,9 +45,28 @@ function hitstop(ctrl: GameController, seconds: number): void {
   ctrl.loop.triggerHitstop(seconds);
 }
 
+/** Epic brief slow-motion strictly restricted to solo sessions so co-op never desyncs. */
+function slowMo(ctrl: GameController, scale: number, durationSec: number): void {
+  if (
+    ctrl.world.netRole !== 'solo' ||
+    ctrl.world.multiplayerMode !== 'solo' ||
+    ctrl.world.players.length > 1
+  ) {
+    return;
+  }
+  ctrl.loop.triggerSlowMo(scale, durationSec);
+}
+
 /** With several players shooting at once, screen shake is damped so it stays readable. */
 function trauma(ctrl: GameController, amount: number): void {
-  ctrl.camera.addTrauma(ctrl.world.netRole === 'solo' ? amount : amount * 0.5);
+  const factor = ctrl.world.netRole === 'solo' ? 1 : FEEL.shake.coopAttenuation;
+  ctrl.camera.addTrauma(amount * factor);
+}
+
+/** Directional recoil/impact kick on the camera, damped in co-op. */
+function kickCamera(ctrl: GameController, dx: number, dy: number, force: number): void {
+  const factor = ctrl.world.netRole === 'solo' ? 1 : FEEL.shake.coopAttenuation;
+  ctrl.camera.kick(dx, dy, force * factor);
 }
 
 /** Short vibration on phones that support it (damage, dash, big kills). Never throws. */
@@ -74,71 +94,89 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     if (isBoss) haptic(ctrl, 60);
   });
   ctrl.bus.on('playerDashed', () => haptic(ctrl, 8));
-  ctrl.bus.on('shotFired', ({ weapon }) => {
+  ctrl.bus.on('shotFired', ({ weapon, angle }) => {
+    const rx = -Math.cos(angle);
+    const ry = -Math.sin(angle);
     if (weapon === 'sniper') {
       ctrl.audio.playSniperShot();
-      trauma(ctrl, 0.28);
+      trauma(ctrl, FEEL.shake.trauma.shotSniper);
+      kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.sniper);
     } else if (weapon === 'rocket') {
       ctrl.audio.playRocketLaunch();
-      trauma(ctrl, 0.22);
+      trauma(ctrl, FEEL.shake.trauma.shotRocket);
+      kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.rocket);
     } else if (weapon === 'shotgun') {
       ctrl.audio.playShotgunBlast();
-      trauma(ctrl, 0.26);
+      trauma(ctrl, FEEL.shake.trauma.shotShotgun);
+      kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.shotgun);
     } else if (weapon === 'plasma') {
       ctrl.audio.playPlasmaZap();
-      trauma(ctrl, 0.14);
+      trauma(ctrl, FEEL.shake.trauma.shotPlasma);
+      kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.plasma);
     } else {
       ctrl.audio.playFlickShot();
-      trauma(ctrl, 0.08);
+      trauma(ctrl, FEEL.shake.trauma.shotFlick);
+      kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.flick);
     }
   });
 
-  ctrl.bus.on('meleeSwung', ({ hits, deflected }) => {
+  ctrl.bus.on('meleeSwung', ({ hits, deflected, angle }) => {
     ctrl.audio.playMeleeSlash(hits, deflected);
     if (deflected > 0) {
-      hitstop(ctrl, 0.036);
-      trauma(ctrl, 0.28);
+      hitstop(ctrl, FEEL.hitstop.parry);
+      trauma(ctrl, FEEL.shake.trauma.meleeParry);
+      kickCamera(ctrl, -Math.cos(angle), -Math.sin(angle), FEEL.shake.kickForce.parry);
     } else if (hits > 0) {
-      trauma(ctrl, 0.22);
+      trauma(ctrl, FEEL.shake.trauma.meleeHit);
     } else {
-      trauma(ctrl, 0.06);
+      trauma(ctrl, FEEL.shake.trauma.meleeMiss);
     }
   });
 
   ctrl.bus.on('abilityUsed', () => {
     ctrl.audio.playAbilityPulse();
-    hitstop(ctrl, 0.045);
-    trauma(ctrl, 0.45);
+    hitstop(ctrl, FEEL.hitstop.ability);
+    trauma(ctrl, FEEL.shake.trauma.ability);
   });
 
   ctrl.bus.on('elementalReaction', () => {
     ctrl.audio.playElementalReaction();
-    hitstop(ctrl, 0.04);
-    trauma(ctrl, 0.36);
+    hitstop(ctrl, FEEL.hitstop.elementalReaction);
+    trauma(ctrl, FEEL.shake.trauma.elementalReaction);
   });
 
   ctrl.bus.on('gashaponSpun', ({ outcome }) => {
     ctrl.audio.playGashaponSpin(outcome);
-    trauma(ctrl, outcome === 'explode' ? 0.55 : outcome === 'jackpot' ? 0.25 : 0.1);
+    trauma(
+      ctrl,
+      outcome === 'explode'
+        ? FEEL.shake.trauma.gashaponExplode
+        : outcome === 'jackpot'
+          ? FEEL.shake.trauma.gashaponJackpot
+          : FEEL.shake.trauma.gashaponNormal,
+    );
   });
 
   ctrl.bus.on('lowMana', () => {
     ctrl.audio.playLowMana();
   });
 
-  ctrl.bus.on('explosion', ({ kind }) => {
+  ctrl.bus.on('explosion', ({ kind, x, y }) => {
     ctrl.audio.playExplosion(kind);
     if (kind === 'crate') {
-      trauma(ctrl, 0.14);
+      trauma(ctrl, FEEL.shake.trauma.explosionCrate);
       return;
     }
-    hitstop(ctrl, kind === 'rocket' || kind === 'explosive' ? 0.05 : 0.03);
-    trauma(ctrl, kind === 'rocket' || kind === 'explosive' ? 0.52 : 0.3);
+    const isHeavy = kind === 'rocket' || kind === 'explosive';
+    hitstop(ctrl, isHeavy ? FEEL.hitstop.explosionHeavy : FEEL.hitstop.explosionLight);
+    trauma(ctrl, isHeavy ? FEEL.shake.trauma.explosionHeavy : FEEL.shake.trauma.explosionLight);
+    const me = ctrl.world.getLocalPlayer();
+    kickCamera(ctrl, me.x - x, me.y - y, FEEL.shake.kickForce.explosion * (isHeavy ? 1 : 0.65));
   });
 
   ctrl.bus.on('shieldBroken', () => {
     ctrl.audio.playShieldBreak();
-    trauma(ctrl, 0.18);
+    trauma(ctrl, FEEL.shake.trauma.shieldBreak);
   });
 
   ctrl.bus.on('enemyFeint', ({ archetype }) => {
@@ -153,11 +191,16 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     }
   });
 
-  ctrl.bus.on('enemyAttack', ({ archetype, variant }) => {
+  ctrl.bus.on('enemyAttack', ({ archetype, variant, x, y }) => {
     if (ctrl.fsm.is('playing')) {
       ctrl.audio.playEnemyAttack(archetype, variant);
       if (archetype === 'boss' || variant === 'wall_slam') {
-        trauma(ctrl, variant === 'slam' ? 0.42 : 0.24);
+        const isSlam = variant === 'slam' || variant === 'wall_slam';
+        trauma(ctrl, isSlam ? FEEL.shake.trauma.bossSlam : FEEL.shake.trauma.bossAttack);
+        if (isSlam) {
+          const me = ctrl.world.getLocalPlayer();
+          kickCamera(ctrl, me.x - x, me.y - y, FEEL.shake.kickForce.bossSlam);
+        }
       }
     }
   });
@@ -165,42 +208,45 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
   ctrl.bus.on('bossPhaseChanged', () => {
     ctrl.audio.playBossPhaseChange();
     ctrl.audio.setBossMusicIntensity(true);
-    hitstop(ctrl, 0.06);
-    trauma(ctrl, 0.58);
+    hitstop(ctrl, FEEL.hitstop.bossPhase);
+    trauma(ctrl, FEEL.shake.trauma.bossPhase);
   });
 
   ctrl.bus.on('enemyHit', ({ isReflexCrit }) => {
     ctrl.audio.playHit(ctrl.world.combo, isReflexCrit);
     if (isReflexCrit) {
-      hitstop(ctrl, 0.048);
-      trauma(ctrl, 0.32);
+      hitstop(ctrl, FEEL.hitstop.crit);
+      trauma(ctrl, FEEL.shake.trauma.hitCrit);
     } else {
-      trauma(ctrl, 0.08);
+      trauma(ctrl, FEEL.shake.trauma.hitNormal);
     }
   });
 
   ctrl.bus.on('enemyKilled', ({ isBoss, isElite, archetype }) => {
     ctrl.audio.playKill(isBoss, archetype, isElite);
-    hitstop(ctrl, isBoss ? 0.085 : isElite ? 0.06 : 0.042);
-    trauma(ctrl, isBoss ? 0.72 : isElite ? 0.42 : 0.28);
+    hitstop(ctrl, isBoss ? FEEL.hitstop.killBoss : isElite ? FEEL.hitstop.killElite : FEEL.hitstop.kill);
+    trauma(ctrl, isBoss ? FEEL.shake.trauma.killBoss : isElite ? FEEL.shake.trauma.killElite : FEEL.shake.trauma.killNormal);
     if (isBoss) {
+      slowMo(ctrl, FEEL.slowMo.bossKillScale, FEEL.slowMo.bossKillDurationSec);
       syncSoundtrack(ctrl);
+    } else if (!ctrl.world.room.isBonusRoom && ctrl.world.livingEnemyCount() === 0) {
+      slowMo(ctrl, FEEL.slowMo.roomClearScale, FEEL.slowMo.roomClearDurationSec);
     }
   });
 
   ctrl.bus.on('playerDashed', () => {
     ctrl.audio.playDash();
-    trauma(ctrl, 0.14);
+    trauma(ctrl, FEEL.shake.trauma.playerDash);
   });
 
   ctrl.bus.on('playerDamaged', ({ slot }) => {
     ctrl.audio.playPlayerHurt();
     if (slot === undefined || slot === ctrl.world.localSlot) {
       haptic(ctrl, 35);
-      hitstop(ctrl, 0.065);
-      trauma(ctrl, 0.55);
+      hitstop(ctrl, FEEL.hitstop.playerHurt);
+      trauma(ctrl, FEEL.shake.trauma.playerHurtLocal);
     } else {
-      trauma(ctrl, 0.12);
+      trauma(ctrl, FEEL.shake.trauma.playerHurtAlly);
     }
   });
 
@@ -208,8 +254,11 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     ctrl.audio.playPickup(kind);
   });
 
-  ctrl.bus.on('roomCleared', () => {
+  ctrl.bus.on('roomCleared', ({ isBossRoom }) => {
     ctrl.audio.playRoomClear();
+    if (!isBossRoom && ctrl.loop.timeScale >= 0.99) {
+      slowMo(ctrl, FEEL.slowMo.roomClearScale, FEEL.slowMo.roomClearDurationSec);
+    }
     syncSoundtrack(ctrl);
   });
 }

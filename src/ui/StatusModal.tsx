@@ -1,5 +1,6 @@
 import React from 'react';
 import type { HudSnapshot } from '../core/types';
+import { SHAKE_SCALE_OPTIONS, type ShakeScale } from '../data/feel';
 import { ShareSeedButton } from './ShareSeedButton';
 
 interface StatusModalProps {
@@ -8,6 +9,7 @@ interface StatusModalProps {
   onRestart: () => void;
   onReturnToTitle: () => void;
   onOpenCustomizer: () => void;
+  onSetShakeScale: (scale: ShakeScale) => void;
 }
 
 export const StatusModal: React.FC<StatusModalProps> = ({
@@ -16,6 +18,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   onRestart,
   onReturnToTitle,
   onOpenCustomizer,
+  onSetShakeScale,
 }) => {
   const isGameOver = hud.phase === 'gameover';
 
@@ -74,6 +77,40 @@ export const StatusModal: React.FC<StatusModalProps> = ({
             </div>
             <div className="text-xs font-mono text-sky-200 bg-[#090d16] border border-slate-700 p-2 leading-relaxed">
               {hud.appliedUpgrades.join(' · ')}
+            </div>
+          </div>
+        )}
+
+        {!isGameOver && (
+          <div className="mb-4 bg-[#090d16] border border-slate-700 p-2.5">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                Sacudida de Pantalla
+              </span>
+              <span className="text-[10px] font-mono font-bold text-sky-300">
+                {SHAKE_SCALE_OPTIONS.find((opt) => opt.value === hud.shakeScale)?.label ?? '100%'}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Sacudida de Pantalla">
+              {SHAKE_SCALE_OPTIONS.map((opt) => {
+                const active = hud.shakeScale === opt.value;
+                return (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    data-testid={`shake-scale-${opt.label.toLowerCase()}`}
+                    aria-pressed={active}
+                    onClick={() => onSetShakeScale(opt.value)}
+                    className={`min-h-[36px] font-mono text-xs font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-sky-500/25 border-sky-300 text-sky-100'
+                        : 'bg-[#121927] hover:bg-[#1a2438] border-slate-700 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}

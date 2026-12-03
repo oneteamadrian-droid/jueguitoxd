@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyRun, dailyKey, dailySeed, emptyProfile, formatPlayTime, sanitizeProfile } from './profile';
+import type { GameEvents } from './types';
+import { World } from './World';
+import { sanitizeShakeScale } from './world/worldPersistence';
+import { FEEL, SHAKE_SCALE_OPTIONS } from '../data/feel';
+import { Camera } from '../engine/Camera';
+import { EventBus } from '../engine/EventBus';
+import { GameLoop } from '../engine/GameLoop';
 import { GamepadAdapter, type PadLike } from '../engine/GamepadAdapter';
 import { InputManager } from '../engine/InputManager';
 
@@ -100,4 +107,131 @@ test('gamepad: shooting while running aims along the movement direction', () => 
   assert.equal(s.virtualAimActive, true);
   assert.ok(Math.abs(Math.abs(s.virtualAimAngle) - Math.PI) < 0.01);
   assert.equal(s.primaryHeld, true);
+});
+
+test('FEEL catalog integrity and Camera shakeScale (1, 0.5, 0) + directional kick', () => {
+  assert.deepEqual(
+    SHAKE_SCALE_OPTIONS.map((o) => o.value),
+    [1, 0.5, 0],
+  );
+  assert.equal(sanitizeShakeScale('0'), 0);
+  assert.equal(sanitizeShakeScale('0.5'), 0.5);
+  assert.equal(sanitizeShakeScale('invalid'), 1);
+
+  assert.ok(FEEL.hitFlash.enemySec >= 0.08 && FEEL.hitFlash.enemySec <= 0.12);
+  assert.ok(FEEL.hitFlash.shieldSec >= 0.09 && FEEL.hitFlash.shieldSec <= 0.12);
+  assert.ok(FEEL.hitFlash.playerSec >= 0.14 && FEEL.hitFlash.playerSec <= 0.2);
+  assert.ok(FEEL.slowMo.bossKillScale > 0 && FEEL.slowMo.bossKillScale < 1);
+  assert.ok(FEEL.slowMo.roomClearScale > 0 && FEEL.slowMo.roomClearScale < 1);
+  assert.ok(FEEL.audio.volumeJitterMin >= 0.85 && FEEL.audio.volumeJitterMax <= 1.15);
+  assert.ok(FEEL.audio.volumeJitterMin < 1 && FEEL.audio.volumeJitterMax > 1);
+
+  const camFull = new Camera();
+  camFull.setShakeScale(1);
+  camFull.addTrauma(0.8);
+  camFull.kick(-1, 0, 8);
+  camFull.updateShake(0.016);
+  const fullMag = Math.hypot(camFull.shakeX, camFull.shakeY);
+  assert.ok(fullMag > 1, 'shakeScale=1 must produce noticeable shake + directional kick');
+
+  const camHalf = new Camera();
+  camHalf.setShakeScale(0.5);
+  camHalf.addTrauma(0.8);
+  camHalf.kick(-1, 0, 8);
+  camHalf.updateShake(0.016);
+  const halfMag = Math.hypot(camHalf.shakeX, camHalf.shakeY);
+  assert.ok(Math.abs(halfMag - fullMag * 0.5) < 1e-6, 'shakeScale=0.5 must halve the combined shake offset');
+
+  const camOff = new Camera();
+  camOff.setShakeScale(0);
+  camOff.addTrauma(1.0);
+  camOff.kick(1, -1, 12);
+  camOff.updateShake(0.016);
+  assert.equal(camOff.shakeX, 0, 'shakeScale=0 must force shakeX to exact 0');
+  assert.equal(camOff.shakeY, 0, 'shakeScale=0 must force shakeY to exact 0');
+});
+
+test('GameLoop triggerSlowMo scales accumulation smoothly and returns cleanly to 1.0', () => {
+  const fixedDts: number[] = [];
+  const fixedDt = 1 / 60;
+  const loop = new GameLoop(
+    {
+      onFixedUpdate: (dt) => fixedDts.push(dt),
+      onRender: () => {},
+    },
+    { fixedDt, maxFrameDt: 0.05, maxSubSteps: 5 },
+  );
+
+  assert.equal(loop.timeScale, 1);
+  loop.triggerSlowMo(0.3, 0.2);
+  assert.ok(Math.abs(loop.timeScale - 0.3) < 1e-6, 'slowMo must start at requested scale');
+
+  // Step 0.05s at 0.3x -> only 0.015s accumulated (< 1/60s), so 0 fixed ticks execute
+  const early = loop.stepFrame(0.05);
+  assert.equal(early.stepsExecuted, 0);
+  assert.ok(loop.timeScale < 1, 'slowMo should still be active midway');
+
+  // Advance well past 0.2s total duration; verify timeScale ramps smoothly back to exact 1.0
+  for (let i = 0; i < 6; i++) {
+    loop.stepFrame(0.04);
+  }
+  assert.equal(loop.timeScale, 1, 'timeScale must return strictly to 1.0 after slowMo finishes');
+
+  // Every fixed update that ran must have received exact fixedDt
+  assert.ok(fixedDts.length > 0);
+  for (const dt of fixedDts) {
+    assert.ok(Math.abs(dt - fixedDt) < 1e-9);
+  }
+
+  // Subsequent normal frame executes full normal cadence without residual slow-mo state
+  loop.resetAccumulator();
+  const resumed = loop.stepFrame(fixedDt * 2);
+  assert.equal(resumed.stepsExecuted, 2);
+  assert.equal(loop.timeScale, 1);
+});
+
+test('Player and Enemy elastic squashX/squashY recover smoothly to 1 without altering coordinates or radius', () => {
+  const bus = new EventBus<GameEvents>(3);
+  const world = new World(bus, 'FEEL99');
+  const player = world.player;
+  const enemy = world.enemies[0];
+  assert.ok(enemy, 'initial room must have at least one enemy');
+
+  // Initial rest state
+  assert.equal(player.squashX, 1);
+  assert.equal(player.squashY, 1);
+  assert.equal(player.recoilKick, 0);
+  assert.equal(enemy.squashX, 1);
+  assert.equal(enemy.squashY, 1);
+  assert.equal(enemy.recoilKick, 0);
+
+  const origPlayer = { x: player.x, y: player.y, r: player.radius };
+  const origEnemy = { x: enemy.x, y: enemy.y, r: enemy.radius };
+
+  player.squashX = FEEL.squash.playerDash.x;
+  player.squashY = FEEL.squash.playerDash.y;
+  player.recoilKick = FEEL.squash.playerShot.sniper.recoil;
+  enemy.squashX = FEEL.squash.enemyCritHit.x;
+  enemy.squashY = FEEL.squash.enemyCritHit.y;
+  enemy.recoilKick = FEEL.squash.enemyCritHit.recoil;
+
+  // Step visual pools only for 0.6s -> elastic recovery returns cleanly to (1, 1, 0)
+  for (let i = 0; i < 36; i++) {
+    world.updateVisualPools(1 / 60);
+  }
+
+  assert.equal(player.squashX, 1);
+  assert.equal(player.squashY, 1);
+  assert.equal(player.recoilKick, 0);
+  assert.equal(enemy.squashX, 1);
+  assert.equal(enemy.squashY, 1);
+  assert.equal(enemy.recoilKick, 0);
+
+  // Strictly visual: coordinates and collision radii are untouched
+  assert.equal(player.x, origPlayer.x);
+  assert.equal(player.y, origPlayer.y);
+  assert.equal(player.radius, origPlayer.r);
+  assert.equal(enemy.x, origEnemy.x);
+  assert.equal(enemy.y, origEnemy.y);
+  assert.equal(enemy.radius, origEnemy.r);
 });

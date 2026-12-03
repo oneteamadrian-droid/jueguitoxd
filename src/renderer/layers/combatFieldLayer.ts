@@ -1,6 +1,6 @@
 import type { HazardEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
-import { INK } from './drawUtils';
+import { drawContactShadow, INK } from './drawUtils';
 
 export function drawStatusZones(ctx: CanvasRenderingContext2D, world: World): void {
   for (let i = 0; i < world.statusZones.length; i++) {
@@ -62,8 +62,7 @@ export function drawHazards(
     ctx.save();
     ctx.translate(h.x, h.y);
 
-    ctx.fillStyle = 'rgba(5, 5, 10, 0.45)';
-    ctx.fillRect(-h.radius * 0.8, h.radius * 0.45, h.radius * 1.6, h.radius * 0.6);
+    drawContactShadow(ctx, 0, h.radius * 0.78, h.radius * 1.05, h.radius * 0.42, 0.58);
 
     if (h.kind === 'crate') {
       // Destructible Tactical Supply Crate (gives Gold + Mana/Health)
@@ -161,13 +160,14 @@ export function drawPickups(ctx: CanvasRenderingContext2D, world: World): void {
     const bobY = Math.sin(p.bobPhase) * 3.5;
 
     ctx.save();
-    ctx.translate(p.x, p.y + bobY);
+    ctx.translate(p.x, p.y);
 
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-    ctx.fillRect(-6, 8 - bobY * 0.5, 12, 4);
+    const shadowScale = 1 - Math.max(0, -bobY) * 0.04;
+    drawContactShadow(ctx, 0, 10, 8.5 * shadowScale, 3.6 * shadowScale, 0.54);
 
+    ctx.translate(0, bobY);
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.2;
 
     if (p.kind === 'vitality') {
       ctx.fillStyle = '#ef4444';

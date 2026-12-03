@@ -1,6 +1,6 @@
 import { WEAPON_META_MAP } from '../../core/config';
 import type { World } from '../../core/World';
-import { INK } from './drawUtils';
+import { drawContactShadow, INK } from './drawUtils';
 
 export function drawRoomNpc(
   ctx: CanvasRenderingContext2D,
@@ -19,8 +19,7 @@ export function drawRoomNpc(
   ctx.translate(npc.x, npc.y);
 
   // Ground shadow & interaction ring
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
-  ctx.fillRect(-34, 16, 68, 14);
+  drawContactShadow(ctx, 0, 21, 38, 12, 0.64);
 
   if (cleared && !exhausted) {
     ctx.strokeStyle =
@@ -176,8 +175,7 @@ export function drawWeaponDrop(
   ctx.translate(drop.x, drop.y);
 
   // Shadow & pedestal
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
-  ctx.fillRect(-22, 10, 44, 10);
+  drawContactShadow(ctx, 0, 15, 26, 9, 0.62);
 
   ctx.fillStyle = '#1f192c';
   ctx.strokeStyle = cleared ? meta.color : '#475569';

@@ -1,6 +1,6 @@
 import type { World } from '../../core/World';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
-import { lerp } from './drawUtils';
+import { drawContactShadow, lerp } from './drawUtils';
 import { drawAggressiveEnemy } from './enemySilhouettesLayer';
 
 export function drawEnemies(
@@ -22,7 +22,7 @@ export function drawEnemies(
       ctx.translate(drawX, drawY);
       ctx.rotate((1 - ratio) * 2.2);
       ctx.fillStyle = '#ffffff';
-      const sz = e.radius * ratio * 1.4;
+      const sz = e.radius * ratio * 1.45;
       ctx.fillRect(-sz * 0.5, -sz * 0.5, sz, sz);
       ctx.restore();
       continue;
@@ -85,7 +85,7 @@ export function drawEnemies(
       const tp = e.trail[t];
       const ratio = (t + 1) / e.trail.length;
       ctx.fillStyle = cfg.color;
-      ctx.globalAlpha = ratio * 0.18;
+      ctx.globalAlpha = ratio * 0.2;
       ctx.beginPath();
       ctx.moveTo(tp.x, tp.y - tp.r * 0.8);
       ctx.lineTo(tp.x + tp.r * 0.8, tp.y);
@@ -97,15 +97,21 @@ export function drawEnemies(
     ctx.globalAlpha = 1;
 
     const bob = Math.sin(pulseClock * 8 + e.id) * (e.isBoss ? 2.5 : 1.6);
+    const isHitFlash = e.hitFlashTimer > 0;
 
     ctx.save();
     ctx.translate(drawX, drawY);
 
-    // Ground shadow
-    ctx.fillStyle = 'rgba(4, 4, 8, 0.52)';
-    ctx.beginPath();
-    ctx.ellipse(0, e.radius * 0.88, e.radius * 0.92, e.radius * 0.36, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // Crisp grounded contact shadow anchoring enemy/boss to floor
+    const shadowScale = 1 - bob * 0.025;
+    drawContactShadow(
+      ctx,
+      0,
+      e.radius * 0.9,
+      e.radius * (e.isBoss ? 1.05 : 0.98) * shadowScale,
+      e.radius * (e.isBoss ? 0.42 : 0.39) * shadowScale,
+      e.isBoss ? 0.7 : 0.62,
+    );
 
     if (e.isElite) {
       ctx.strokeStyle = '#fbbf24';
@@ -123,32 +129,45 @@ export function drawEnemies(
       ctx.stroke();
     }
 
-    const bodyColor =
-      e.hitFlashTimer > 0
-        ? '#ffffff'
-        : e.freezeTimer > 0
-          ? '#38bdf8'
-          : e.poisonTimer > 0
-            ? '#a3e635'
-            : cfg.color;
+    const bodyColor = isHitFlash
+      ? '#ffffff'
+      : e.freezeTimer > 0
+        ? '#38bdf8'
+        : e.poisonTimer > 0
+          ? '#a3e635'
+          : cfg.color;
 
-    ctx.translate(0, bob);
-    drawAggressiveEnemy(ctx, e, bodyColor, world.player.x - drawX, world.player.y - drawY, pulseClock);
+    ctx.save();
+    ctx.translate(e.recoilKick, bob);
+    ctx.scale(e.squashX, e.squashY);
+
+    // High-contrast crisp white impact flare halo during hit-flash window
+    if (isHitFlash) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+      ctx.beginPath();
+      ctx.arc(0, 0, e.radius * 1.24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    drawAggressiveEnemy(ctx, e, bodyColor, world.player.x - drawX, world.player.y - drawY, pulseClock, isHitFlash);
+    ctx.restore();
 
     // Energy Shield Hex-Dome
     if (e.shield > 0) {
       const sRatio = Math.max(0.25, e.shield / Math.max(1, e.maxShield));
-      ctx.fillStyle = e.shieldFlashTimer > 0 ? 'rgba(255, 255, 255, 0.45)' : 'rgba(56, 189, 248, 0.14)';
+      ctx.fillStyle = e.shieldFlashTimer > 0 ? 'rgba(255, 255, 255, 0.55)' : 'rgba(56, 189, 248, 0.14)';
       ctx.strokeStyle = e.shieldFlashTimer > 0 ? '#ffffff' : '#38bdf8';
       ctx.lineWidth = e.isBoss ? 3.2 : 2.2;
       ctx.beginPath();
-      ctx.arc(0, 0, e.radius + 6, 0, Math.PI * 2);
+      ctx.arc(0, bob, e.radius + 6, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.strokeStyle = '#e0f2fe';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(0, 0, e.radius + 6, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * sRatio);
+      ctx.arc(0, bob, e.radius + 6, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * sRatio);
       ctx.stroke();
     }
 
@@ -159,7 +178,7 @@ export function drawEnemies(
       const barW = e.radius * 2.2;
       const bx = drawX - barW * 0.5;
       const by = drawY - e.radius - 14;
-      ctx.fillStyle = 'rgba(6, 6, 10, 0.9)';
+      ctx.fillStyle = 'rgba(5, 7, 12, 0.94)';
       ctx.fillRect(bx - 1, by - 1, barW + 2, 6);
       ctx.fillStyle = e.isElite ? '#fbbf24' : '#f43f5e';
       ctx.fillRect(bx, by, barW * Math.max(0, e.hp / e.maxHp), 4);

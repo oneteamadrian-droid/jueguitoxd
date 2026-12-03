@@ -40,7 +40,7 @@ src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FS
    │       ├── src/core/{RoomGenerator,upgrades,character,config,types,challenge,profile,netSnapshot}.ts
    │       │   ├── src/core/room/{roomGeometry,roomConnectivity,bonusSanctuary,combatRoomBuilder,fixedRoomLayouts}.ts
    │       │   ├── src/core/net/{snapshotSerializer,snapshotApplier,netFxPipeline}.ts
-   │       │   └── src/data/{weapons,biomes,aesthetics,pets,coopPresets,upgradesCatalog,roomTemplates}.ts
+   │       │   └── src/data/{weapons,biomes,aesthetics,pets,coopPresets,upgradesCatalog,roomTemplates,feel}.ts
    │       └── src/entities/{Player,Enemy,Projectile,Pickup}.ts
    ├──▶ src/systems/{Movement,Weapon,EnemyAI,Collision,Pet,Progression}System.ts (simulación a 60 Hz)
    │       ├── src/systems/enemyAI/{enemyAITactics,enemySkirmisherAI,enemyRangedAI,enemyBossAI}.ts
@@ -50,14 +50,14 @@ src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FS
    │       └── src/engine/audio/{musicProfiles,audioUtils,musicSequencer,sfxWeapons,sfxCombatEnv}.ts
    ├──▶ src/renderer/{CanvasRenderer,CharacterSprite}.ts (renderizado 2D en HTML5 Canvas)
    │       └── src/renderer/layers/{arenaFloorLayer,arenaWallsLayer,sanctuaryStationsLayer,
-   │                                npcStationsLayer,combatFieldLayer,enemiesLayer,
+   │                                npcStationsLayer,combatFieldLayer,combatFeedbackLayer,enemiesLayer,
    │                                enemySilhouettesLayer,actorsLayer,effectsOverlayLayer,drawUtils}.ts
    └──▶ server.ts (vía WebSocket /api/multiplayer y /api/live; HTTP /api/health, /api/network-info, /api/rooms)
 ```
 
 - **Simulación autoritativa**: en solitario y en co-op (host), `hostFixedUpdate` (`src/core/controller/controllerLoop.ts`) ejecuta el paso fijo (`fixedDt`) llamando a `MovementSystem`, `WeaponSystem`, `EnemyAISystem`, `CollisionSystem`, `PetSystem`, `ProgressionSystem` y `world.updateVisualPools`.
 - **Co-op LAN / Online (hasta 6 jugadores)**: el host corre la simulación real y emite snapshots cada 3 ticks (20 Hz) mediante `src/core/netSnapshot.ts` (`controllerCoopHost.ts`); los clientes remotos envían input cada 2 ticks (30 Hz) e interpolan en `clientFixedUpdate` (`controllerCoopClient.ts`).
-- **Catálogos data-driven y generación modular de salas**: `src/data/` concentra los catálogos estáticos (re-exportados por `config.ts` y `upgrades.ts` para compatibilidad), mientras `src/core/room/` descompone geometría, conectividad BFS, santuarios bonus y salas de combate detrás de la fachada `RoomGenerator.ts`.
+- **Catálogos data-driven y Game Feel centralizado**: `src/data/` concentra catálogos estáticos y `src/data/feel.ts` (`FEEL`) centraliza trauma/kick de cámara, hitstop, slow-mo solo-mode, hit-flash, squash & stretch, knockback y variación procedural de audio; `src/core/room/` descompone la generación modular detrás de `RoomGenerator.ts`.
 
 ## 3. Puntos de Entrada
 

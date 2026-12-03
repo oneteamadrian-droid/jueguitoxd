@@ -41,10 +41,17 @@ import type { EventBus } from '../engine/EventBus';
 import { ObjectPool } from '../engine/ObjectPool';
 import { generateSeedCode, SeededRng } from '../engine/SeededRng';
 import { SpatialHashGrid } from '../engine/SpatialHashGrid';
+import type { ShakeScale } from '../data/feel';
 import * as combat from './world/worldCombat';
 import { buildHudSnapshot as buildWorldHudSnapshot } from './world/worldHudSnapshot';
 import * as interactions from './world/worldInteractions';
-import { readBestScore, readHapticsPref } from './world/worldPersistence';
+import {
+  readBestScore,
+  readHapticsPref,
+  readShakeScalePref,
+  sanitizeShakeScale,
+  writeShakeScalePref,
+} from './world/worldPersistence';
 import * as lifecycle from './world/worldRoomLifecycle';
 import * as spawning from './world/worldSpawning';
 import * as squad from './world/worldSquad';
@@ -103,6 +110,8 @@ export class World {
   public bestScore = readBestScore();
   /** Phone vibration feedback (on by default; set localStorage 'jueguitoxd.haptics' to '0' to disable). */
   public localHaptics = readHapticsPref();
+  /** Screen-shake accessibility multiplier persisted in localStorage (1 = 100%, 0.5 = 50%, 0 = OFF). */
+  public shakeScale: ShakeScale = readShakeScalePref();
   /** Gold / Oro currency (mirrored as shards for backwards compatibility) */
   public shards = 35;
   public curses = 0;
@@ -167,6 +176,11 @@ export class World {
 
   public getCoop() {
     return getCoopScaling(this.playerCount);
+  }
+
+  public setShakeScale(scale: ShakeScale): void {
+    this.shakeScale = sanitizeShakeScale(scale);
+    writeShakeScalePref(this.shakeScale);
   }
 
   public allocId(): number {

@@ -1,7 +1,7 @@
 import type { AestheticThemeConfig, BiomePalette } from '../../core/config';
 import type { World } from '../../core/World';
 import type { PointerState } from '../../engine/InputManager';
-import { INK, lerp } from './drawUtils';
+import { INK } from './drawUtils';
 
 function drawLightPool(
   ctx: CanvasRenderingContext2D,
@@ -164,96 +164,6 @@ export function drawMuzzleFlashes(ctx: CanvasRenderingContext2D, world: World): 
   ctx.restore();
 }
 
-export function drawProjectiles(ctx: CanvasRenderingContext2D, world: World, alpha: number): void {
-  world.projectiles.forEachActive((proj) => {
-    const px = lerp(proj.prevX, proj.x, alpha);
-    const py = lerp(proj.prevY, proj.y, alpha);
-
-    ctx.save();
-    if (proj.owner === 'enemy') {
-      // Ultra high-contrast enemy bullet: dark ring + bright neon core + pure white center
-      ctx.fillStyle = proj.color;
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.arc(px, py, proj.radius + 1.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(px, py, Math.max(2.2, proj.radius * 0.48), 0, Math.PI * 2);
-      ctx.fill();
-    } else if (proj.kind === 'slash_wave') {
-      const ang = Math.atan2(proj.vy, proj.vx);
-      ctx.translate(px, py);
-      ctx.rotate(ang);
-      ctx.strokeStyle = '#f43f5e';
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.arc(-6, 0, 16, -0.95, 0.95);
-      ctx.stroke();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.arc(-6, 0, 16, -0.8, 0.8);
-      ctx.stroke();
-    } else if (proj.kind === 'rocket') {
-      const ang = Math.atan2(proj.vy, proj.vx);
-      ctx.translate(px, py);
-      ctx.rotate(ang);
-      ctx.fillStyle = '#f43f5e';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(12, 0);
-      ctx.lineTo(-9, -6.5);
-      ctx.lineTo(-6, 0);
-      ctx.lineTo(-9, 6.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    } else if (proj.kind === 'plasma') {
-      ctx.fillStyle = 'rgba(192, 132, 252, 0.35)';
-      ctx.beginPath();
-      ctx.arc(px, py, proj.radius + 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#e879f9';
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(px, py, proj.radius * 0.82, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    } else {
-      // Sharp elongated bolt / pellet
-      const ang = Math.atan2(proj.vy, proj.vx);
-      ctx.translate(px, py);
-      ctx.rotate(ang);
-      ctx.fillStyle = proj.color;
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.8;
-      ctx.fillRect(-proj.radius * 1.4, -proj.radius * 0.72, proj.radius * 2.8, proj.radius * 1.44);
-      ctx.strokeRect(-proj.radius * 1.4, -proj.radius * 0.72, proj.radius * 2.8, proj.radius * 1.44);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-proj.radius * 0.6, -proj.radius * 0.32, proj.radius * 1.4, proj.radius * 0.64);
-    }
-    ctx.restore();
-  });
-}
-
-export function drawParticles(ctx: CanvasRenderingContext2D, world: World): void {
-  world.particles.forEachActive((pt) => {
-    const ratio = Math.max(0, pt.life / pt.maxLife);
-    ctx.save();
-    ctx.globalAlpha = ratio;
-    ctx.fillStyle = pt.color;
-    const sz = pt.size * (0.45 + ratio * 0.65);
-    ctx.fillRect(pt.x - sz * 0.5, pt.y - sz * 0.5, sz, sz);
-    ctx.restore();
-  });
-}
-
 export function drawAmbientMotes(
   ctx: CanvasRenderingContext2D,
   world: World,
@@ -294,22 +204,6 @@ export function drawAmbientMotes(
       ctx.fillRect(m.x, m.y, m.size * 1.5, m.size * 0.75);
     }
   }
-  ctx.restore();
-}
-
-export function drawFloatingTexts(ctx: CanvasRenderingContext2D, world: World): void {
-  ctx.save();
-  ctx.textAlign = 'center';
-  world.floatingTexts.forEachActive((ft) => {
-    const ratio = Math.max(0, ft.life / ft.maxLife);
-    ctx.globalAlpha = Math.min(1, ratio * 1.45);
-    ctx.font = `900 ${Math.round(14 * ft.scale)}px ui-sans-serif, system-ui, sans-serif`;
-    ctx.strokeStyle = 'rgba(6, 6, 10, 0.96)';
-    ctx.lineWidth = 4.2;
-    ctx.strokeText(ft.text, ft.x, ft.y);
-    ctx.fillStyle = ft.color;
-    ctx.fillText(ft.text, ft.x, ft.y);
-  });
   ctx.restore();
 }
 

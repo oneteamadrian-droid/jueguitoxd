@@ -1,3 +1,5 @@
+import { FEEL } from '../../data/feel';
+
 export interface AudioBusContext {
   readonly ctx: AudioContext | null;
   readonly sfxGain: GainNode | null;
@@ -6,6 +8,17 @@ export interface AudioBusContext {
   readonly noiseBuffer: AudioBuffer | null;
   readonly muted: boolean;
   readonly musicMuted: boolean;
+}
+
+/** Applies subtle organic volume variation (±10% from FEEL) so rapid bursts never sound robotic. */
+export function jitterVolume(baseVolume: number): number {
+  const span = FEEL.audio.volumeJitterMax - FEEL.audio.volumeJitterMin;
+  return baseVolume * (FEEL.audio.volumeJitterMin + Math.random() * span);
+}
+
+/** Returns a random pitch multiplier centered at 1.0 using a FEEL jitter spread. */
+export function jitterPitch(spread: number = FEEL.audio.pitchJitterMedium): number {
+  return 1 + (Math.random() * 2 - 1) * spread;
 }
 
 export function createWhiteNoiseBuffer(ctx: AudioContext, durationSec = 1.2): AudioBuffer {
@@ -229,4 +242,15 @@ export function playTone(
   if (sendToDelay && delaySend) gain.connect(delaySend);
   osc.start(now);
   osc.stop(now + duration + 0.01);
+}
+
+/**
+ * Short, crisp high-definition impact confirmation transient (crunch + click)
+ * tuned low enough to reinforce crits, kills, and parries without saturating the compressor.
+ */
+export function playImpactCrunch(bus: AudioBusContext, volume: number, freqHz = 1850): void {
+  const v = jitterVolume(volume);
+  const p = jitterPitch(FEEL.audio.pitchJitterTight);
+  playNoiseBurst(bus, 0.024, v, freqHz * p, 'bandpass', 2.6);
+  playTone(bus, freqHz * 0.48 * p, 0.032, 'triangle', v * 0.72, freqHz * 0.22 * p);
 }
