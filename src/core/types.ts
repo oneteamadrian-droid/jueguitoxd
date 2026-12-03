@@ -1,6 +1,11 @@
+import type { BossArchetypeId, BossPhase } from '../data/bosses';
+import type { EliteAffixId, RoomMutatorId } from '../data/encounters';
 import type { RelicId } from '../data/relics';
 import type { PlayerStats, PlayerSynergies, UpgradeOption } from './entityTypes';
-import type { MortarTelegraph, StatusZoneEntity } from './roomTypes';
+import type { BossBeamTelegraph, MortarTelegraph, StatusZoneEntity } from './roomTypes';
+
+export type { BossArchetypeId, BossPhase } from '../data/bosses';
+export type { EliteAffixId, RoomMutatorId } from '../data/encounters';
 
 export type GamePhase = 'title' | 'boss_intro' | 'playing' | 'paused' | 'upgrade' | 'gameover';
 
@@ -105,6 +110,7 @@ export interface NetFxEvent {
   dirX?: number;
   dirY?: number;
   phase?: number;
+  taunt?: string;
   isBossRoom?: boolean;
 }
 
@@ -181,9 +187,14 @@ export interface NetWorldSnapshot {
     id: number;
     archetype: EnemyArchetype;
     isElite: boolean;
+    eliteAffix?: EliteAffixId;
+    eliteTriggered?: boolean;
     isBoss: boolean;
+    bossArchetype?: BossArchetypeId;
     bossName?: string;
-    bossPhase: 1 | 2;
+    bossPhase: BossPhase;
+    phaseTransitionTimer?: number;
+    bossTelegraphKind?: string;
     x: number;
     y: number;
     radius: number;
@@ -237,6 +248,10 @@ export interface NetWorldSnapshot {
   }>;
   statusZones: StatusZoneEntity[];
   mortarTelegraphs: MortarTelegraph[];
+  bossBeams?: BossBeamTelegraph[];
+  bossTaunt?: string;
+  roomMutator?: RoomMutatorId;
+  ambushWave?: number;
   pet: {
     kind: PetKind;
     name: string;

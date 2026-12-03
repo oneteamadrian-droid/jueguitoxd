@@ -1,12 +1,130 @@
-import { ARENA_CONFIG } from '../../core/config';
-import type { EnemyEntity, PlayerEntity } from '../../core/types';
+import type { BossPhase, EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import {
+  BOSS_PHASE_FLASH_SEC,
+  BOSS_PHASE_TRANSITION_SEC,
+  BOSS_TAUNT_DURATION_SEC,
+  getBossConfig,
+  type BossArchetypeConfig,
+} from '../../data/bosses';
 import { FEEL } from '../../data/feel';
-import { createEnemy } from '../../entities/Enemy';
-import { randRange } from './enemyAITactics';
+import {
+  executeBossPatternRelease,
+  startBossPatternWindup,
+  updateBossPatternActive,
+} from './bossPatterns';
+
+function clearHostileProjectilesNearBoss(world: World, e: EnemyEntity, radius: number): void {
+  const rSq = radius * radius;
+  world.projectiles.forEachActive((proj) => {
+    if (proj.owner !== 'enemy') return;
+    const dx = proj.x - e.x;
+    const dy = proj.y - e.y;
+    if (dx * dx + dy * dy <= rSq) {
+      world.projectiles.release(proj);
+    }
+  });
+}
+
+function gentlyRepelNearbyPlayers(world: World, e: EnemyEntity, radius: number, impulse: number): void {
+  for (let i = 0; i < world.players.length; i++) {
+    const p = world.players[i];
+    if (p.hp <= 0) continue;
+    const dx = p.x - e.x;
+    const dy = p.y - e.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < radius) {
+      const nx = dist > 0.1 ? dx / dist : 0;
+      const ny = dist > 0.1 ? dy / dist : 1;
+      p.vx += nx * impulse;
+      p.vy += ny * impulse;
+      const safeDist = e.radius + p.radius + 22;
+      if (dist < safeDist) {
+        p.x = e.x + nx * safeDist;
+        p.y = e.y + ny * safeDist;
+      }
+    }
+  }
+}
+
+function enterBossPhase(
+  world: World,
+  e: EnemyEntity,
+  nextPhase: Exclude<BossPhase, 1>,
+  cfg: BossArchetypeConfig,
+): void {
+  e.bossPhase = nextPhase;
+  e.phaseTransitionTimer = BOSS_PHASE_TRANSITION_SEC;
+  e.attackState = 'idle';
+  e.attackTimer = 0;
+  e.attackCooldown = 0.42;
+  e.bossPatternIndex = 0;
+  e.bossSubStep = 0;
+  e.bossTelegraphKind = undefined;
+  e.vx = 0;
+  e.vy = 0;
+
+  // Voltaic Judge purges its shield permanently on Phase 3 for high-speed Overload
+  if (cfg.id === 'voltaic_judge' && nextPhase === 3) {
+    e.shield = 0;
+    e.maxShield = 0;
+  } else if (e.maxShield > 0) {
+    const restoreRatio = nextPhase === 2 ? 0.55 : 0.35;
+    e.shield = Math.max(e.shield, Math.round(e.maxShield * restoreRatio));
+  }
+
+  clearHostileProjectilesNearBoss(world, e, e.radius + 170);
+  world.bossBeams = [];
+  gentlyRepelNearbyPlayers(world, e, 220, 340);
+
+  e.squashX = FEEL.squash.bossPhase.x;
+  e.squashY = FEEL.squash.bossPhase.y;
+
+  const taunt = nextPhase === 2 ? cfg.phaseTaunts.phase2 : cfg.phaseTaunts.phase3;
+  const roman = nextPhase === 2 ? 'II' : 'III';
+  world.encounter.bossTaunt = taunt;
+  world.encounter.bossTauntTimer = BOSS_TAUNT_DURATION_SEC;
+  world.encounter.bossPhaseFlashTimer = BOSS_PHASE_FLASH_SEC;
+
+  world.spawnShockwave(e.x, e.y, 240, cfg.sigilColor, 0.52);
+  world.spawnShockwave(e.x, e.y, 150, cfg.accentColor, 0.36);
+  world.spawnParticles(e.x, e.y, cfg.sigilColor, 26, 290, [2.6, 5.6]);
+  world.spawnFloatingText(e.x, e.y - e.radius - 24, `FASE ${roman}`, cfg.sigilColor, 1.38);
+
+  world.bus.emit('bossPhaseChanged', {
+    x: e.x,
+    y: e.y,
+    phase: nextPhase,
+    taunt,
+  });
+}
 
 /**
- * Multi-Phase Stage Boss with 3 rotating special attacks + Phase 2 Enrage at <= 50% HP.
+ * Evaluates 3-phase thresholds (66% -> Phase 2, 33% -> Phase 3).
+ * Never skips or drops an event even if a single massive hit crosses both thresholds:
+ * advances 1 -> 2, holds invulnerability for ~1.1s, then immediately advances 2 -> 3.
+ */
+export function evaluateBossPhaseTransition(world: World, e: EnemyEntity): boolean {
+  if (!e.isBoss || e.dying || e.hp <= 0 || e.phaseTransitionTimer > 0) {
+    return false;
+  }
+  const cfg = getBossConfig(e.bossArchetype, world.room.biomeIndex);
+  const [p2Threshold, p3Threshold] = cfg.phaseThresholds;
+  const ratio = e.hp / Math.max(1, e.maxHp);
+
+  if (e.bossPhase === 1 && ratio <= p2Threshold) {
+    enterBossPhase(world, e, 2, cfg);
+    return true;
+  }
+  if (e.bossPhase === 2 && ratio <= p3Threshold) {
+    enterBossPhase(world, e, 3, cfg);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Data-driven 3-Phase Boss FSM supporting all 5 biome archetypes with deterministic patterns.
  */
 export function updateBossAI(
   world: World,
@@ -17,39 +135,33 @@ export function updateBossAI(
   angleToPlayer: number,
   chillMult: number,
 ): void {
-  if (e.bossPhase === 1 && e.hp <= e.maxHp * 0.5) {
-    e.bossPhase = 2;
-    e.shield = Math.round(e.maxShield * 0.65);
-    e.squashX = FEEL.squash.bossPhase.x;
-    e.squashY = FEEL.squash.bossPhase.y;
-    world.spawnShockwave(e.x, e.y, 210, '#ef4444', 0.45);
-    world.spawnFloatingText(e.x, e.y - e.radius - 20, 'FASE II · FURIA', '#fde047', 1.35);
-    world.bus.emit('bossPhaseChanged', { x: e.x, y: e.y, phase: 2 });
+  const cfg = getBossConfig(e.bossArchetype, world.room.biomeIndex);
 
-    if (!e.bossSummonedAdds) {
-      e.bossSummonedAdds = true;
-      const add1 = { x: Math.max(120, e.x - 110), y: Math.max(120, e.y) };
-      const add2 = { x: Math.min(world.room.width - 120, e.x + 110), y: Math.max(120, e.y) };
-      world.enemies.push(
-        createEnemy(world.allocId(), 'swarmer', add1, world.room.roomNumber, world.rng, {
-          playerCount: world.players.length,
-        }),
-      );
-      world.enemies.push(
-        createEnemy(world.allocId(), 'zigzag', add2, world.room.roomNumber, world.rng, {
-          playerCount: world.players.length,
-        }),
-      );
+  if (e.phaseTransitionTimer > 0) {
+    e.vx *= 0.82;
+    e.vy *= 0.82;
+    e.angle = angleToPlayer;
+    clearHostileProjectilesNearBoss(world, e, e.radius + 70);
+    gentlyRepelNearbyPlayers(world, e, e.radius + 95, 180 * dt * 10);
+    if (world.rng.chance(0.35)) {
+      world.spawnParticles(e.x, e.y, cfg.sigilColor, 1, 140, [2.2, 4.4]);
     }
+    e.phaseTransitionTimer = Math.max(0, e.phaseTransitionTimer - dt);
+    if (e.phaseTransitionTimer <= 0) {
+      // If a massive hit crossed both 66% and 33%, chain cleanly into Phase 3 without sticking
+      evaluateBossPhaseTransition(world, e);
+    }
+    return;
   }
 
-  const p2 = e.bossPhase === 2;
-  const pattern = e.bossPatternIndex % 3;
+  if (evaluateBossPhaseTransition(world, e)) {
+    return;
+  }
 
   if (e.attackState === 'windup') {
     e.vx *= 0.84;
     e.vy *= 0.84;
-    if (pattern !== 0 || e.attackTimer > e.telegraphDuration * 0.35) {
+    if (e.bossTelegraphKind !== 'blink' && e.bossTelegraphKind !== 'seismic' && e.attackTimer > e.telegraphDuration * 0.35) {
       e.telegraphAngle = angleToPlayer;
     }
     e.angle = e.telegraphAngle;
@@ -59,138 +171,41 @@ export function updateBossAI(
     e.squashY = 1 - (1 - FEEL.squash.enemyTelegraph.y) * progress;
 
     if (e.attackTimer <= 0) {
-      if (pattern === 0) {
-        // Special Attack 1: Radial Spiral Barrage + Mortar Strikes
-        const spokes = p2 ? 14 : 10;
-        const offset = world.roomElapsedTime * 1.4;
-        for (let k = 0; k < spokes; k++) {
-          const a = offset + (k * Math.PI * 2) / spokes;
-          world.spawnProjectile({
-            owner: 'enemy',
-            kind: 'boss_orb',
-            x: e.x + Math.cos(a) * (e.radius + 8),
-            y: e.y + Math.sin(a) * (e.radius + 8),
-            vx: Math.cos(a) * (p2 ? 330 : 280),
-            vy: Math.sin(a) * (p2 ? 330 : 280),
-            radius: 7.5,
-            damage: 1,
-            maxLife: 3.1,
-            pierceLeft: 0,
-            color: '#ef4444',
-          });
-        }
-        const strikeCount = p2 ? 3 : 2;
-        const wall = ARENA_CONFIG.wallThickness + 55;
-        for (let s = 0; s < strikeCount; s++) {
-          world.spawnMortarTelegraph(
-            Math.max(wall, Math.min(world.room.width - wall, player.x + randRange(-140, 140))),
-            Math.max(wall, Math.min(world.room.height - wall, player.y + randRange(-140, 140))),
-            70,
-            1.05,
-            1,
-            '#ef4444',
-          );
-        }
-        e.squashX = FEEL.squash.enemyFire.x;
-        e.squashY = FEEL.squash.enemyFire.y;
-        world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'spiral' });
-        e.attackState = 'recovery';
-        e.attackTimer = p2 ? 0.45 : 0.65;
-      } else if (pattern === 1) {
-        // Special Attack 2: High-Speed Charge Slam -> Shockwave Burst
-        e.attackState = 'active';
-        e.attackTimer = 0.46;
-        const chargeSpeed = e.baseSpeed * (p2 ? 4.3 : 3.7) * chillMult;
-        e.vx = Math.cos(e.telegraphAngle) * chargeSpeed;
-        e.vy = Math.sin(e.telegraphAngle) * chargeSpeed;
-        e.squashX = FEEL.squash.enemyLunge.x;
-        e.squashY = FEEL.squash.enemyLunge.y;
-        e.reflexWindowTimer = 0.55;
-        e.feintTimestampMs = performance.now();
-        world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'charge' });
-      } else {
-        // Special Attack 3: Twin Fan Sniper Volley
-        const count = p2 ? 7 : 5;
-        const half = (count - 1) * 0.5;
-        for (let k = 0; k < count; k++) {
-          const a = e.telegraphAngle + (k - half) * 0.16;
-          world.spawnProjectile({
-            owner: 'enemy',
-            kind: 'boss_orb',
-            x: e.x + Math.cos(a) * (e.radius + 10),
-            y: e.y + Math.sin(a) * (e.radius + 10),
-            vx: Math.cos(a) * (p2 ? 520 : 460),
-            vy: Math.sin(a) * (p2 ? 520 : 460),
-            radius: 7,
-            damage: 1,
-            maxLife: 2.3,
-            pierceLeft: 0,
-            color: '#fde047',
-          });
-        }
-        e.squashX = FEEL.squash.enemyFire.x;
-        e.squashY = FEEL.squash.enemyFire.y;
-        world.spawnParticles(e.x, e.y, '#fde047', 16, 220);
-        world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'volley' });
-        e.attackState = 'recovery';
-        e.attackTimer = p2 ? 0.42 : 0.6;
-      }
+      executeBossPatternRelease(world, e, player, cfg, chillMult);
     }
-  } else if (e.attackState === 'active') {
-    // Boss Charge Slam active phase
-    e.attackTimer -= dt;
-    if (Math.random() < 0.75) {
-      world.spawnParticles(e.x, e.y, '#ef4444', 2, 120, [3, 5.5]);
-    }
-    if (e.attackTimer <= 0) {
-      // Slam shockwave ring
-      const ringCount = p2 ? 10 : 8;
-      for (let k = 0; k < ringCount; k++) {
-        const a = (k * Math.PI * 2) / ringCount;
-        world.spawnProjectile({
-          owner: 'enemy',
-          kind: 'boss_orb',
-          x: e.x + Math.cos(a) * (e.radius + 6),
-          y: e.y + Math.sin(a) * (e.radius + 6),
-          vx: Math.cos(a) * 300,
-          vy: Math.sin(a) * 300,
-          radius: 7,
-          damage: 1,
-          maxLife: 2.4,
-          pierceLeft: 0,
-          color: '#f97316',
-        });
-      }
-      world.spawnShockwave(e.x, e.y, 130, '#ef4444', 0.35);
-      world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'slam' });
-      e.attackState = 'recovery';
-      e.attackTimer = p2 ? 0.48 : 0.68;
-    }
-  } else if (e.attackState === 'recovery') {
+    return;
+  }
+
+  if (e.attackState === 'active') {
+    updateBossPatternActive(world, e, player, cfg, dt);
+    return;
+  }
+
+  if (e.attackState === 'recovery') {
     e.vx *= 0.88;
     e.vy *= 0.88;
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.bossPatternIndex += 1;
+      e.bossSubStep = 0;
+      e.bossTelegraphKind = undefined;
       e.attackState = 'idle';
-      e.attackCooldown = p2 ? 0.95 : 1.45;
+      e.attackCooldown = 1.28 * cfg.phaseCooldownMult[e.bossPhase];
     }
-  } else {
-    // Boss stalking movement
-    const orbit = angleToPlayer + Math.sin(world.roomElapsedTime * 1.4) * 0.45;
-    const speed = e.baseSpeed * (p2 ? 1.24 : 1.0) * chillMult;
-    const desiredVx = Math.cos(orbit) * speed;
-    const desiredVy = Math.sin(orbit) * speed;
-    e.vx += (desiredVx - e.vx) * Math.min(1, dt * 4);
-    e.vy += (desiredVy - e.vy) * Math.min(1, dt * 4);
-    e.angle = angleToPlayer;
+    return;
+  }
 
-    if (!ambientOnly && world.roomElapsedTime > 1.2 && e.attackCooldown <= 0) {
-      e.attackState = 'windup';
-      e.telegraphDuration = p2 ? 0.56 : 0.72;
-      e.attackTimer = e.telegraphDuration;
-      e.telegraphAngle = angleToPlayer;
-      world.bus.emit('enemyTelegraph', { enemyId: e.id, archetype: e.archetype, x: e.x, y: e.y });
-    }
+  // Boss stalking movement
+  const orbitWave = Math.sin(world.roomElapsedTime * (1.2 + e.bossPhase * 0.25)) * 0.48;
+  const orbit = angleToPlayer + orbitWave;
+  const speed = e.baseSpeed * cfg.phaseSpeedMult[e.bossPhase] * chillMult;
+  const desiredVx = Math.cos(orbit) * speed;
+  const desiredVy = Math.sin(orbit) * speed;
+  e.vx += (desiredVx - e.vx) * Math.min(1, dt * 4.2);
+  e.vy += (desiredVy - e.vy) * Math.min(1, dt * 4.2);
+  e.angle = angleToPlayer;
+
+  if (!ambientOnly && world.roomElapsedTime > 1.0 && e.attackCooldown <= 0) {
+    startBossPatternWindup(world, e, player, cfg, angleToPlayer);
   }
 }

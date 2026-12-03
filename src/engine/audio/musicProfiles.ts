@@ -80,10 +80,17 @@ export const TITLE_CHIME_STEPS: Record<number, number> = {
   28: 6,
 };
 
-export function computeMusicStepMs(mode: MusicMode, biome: BiomeId, bossPhase2: boolean): number {
+export function computeMusicStepMs(
+  mode: MusicMode,
+  biome: BiomeId,
+  bossIntensity: boolean | 1 | 2 | 3,
+): number {
   const profile = BIOME_MUSIC_PROFILES[biome] ?? BIOME_MUSIC_PROFILES.tech;
   if (mode === 'boss') {
-    return bossPhase2 ? 96 : 106;
+    const level = typeof bossIntensity === 'boolean' ? (bossIntensity ? 2 : 1) : bossIntensity;
+    if (level >= 3) return 86;
+    if (level === 2) return 96;
+    return 106;
   }
   if (mode === 'combat') {
     return profile.stepMs;

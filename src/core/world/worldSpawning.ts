@@ -1,8 +1,11 @@
-import { ARENA_CONFIG, BIOME_PALETTES, getCoopScaling } from '../config';
+import { ARENA_CONFIG, getCoopScaling } from '../config';
 import type { EnemyArchetype } from '../types';
 import type { World } from '../World';
+import { BOSS_TAUNT_DURATION_SEC, getBossForBiomeIndex } from '../../data/bosses';
+import { ROOM_MUTATOR_MAP, rollEliteAffix } from '../../data/encounters';
 import { createEnemy } from '../../entities/Enemy';
 import { SeededRng } from '../../engine/SeededRng';
+import { resetEncounterRuntime } from '../../systems/encounterHooks';
 
 export function spawnRoomHazards(world: World): void {
   world.hazards = world.room.hazardSpawns.map((h) => ({
@@ -35,6 +38,7 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
   world.activeAttackTokens = 0;
   world.roomElapsedTime = 0;
   world.roomClearAnnounced = false;
+  resetEncounterRuntime(world, ambientTitleMode ? 'none' : world.room.mutator);
 
   const spawnRng = new SeededRng(`${world.seed}:spawns:${roomNumber}`);
 
@@ -48,15 +52,19 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
   }
 
   if (world.room.isBossRoom) {
-    const palette = BIOME_PALETTES[world.room.biomeIndex % BIOME_PALETTES.length];
+    const bossCfg = getBossForBiomeIndex(world.room.biomeIndex);
     const bossPos = world.room.enemySpawns[0] ?? { x: world.room.width * 0.5, y: 240 };
     world.enemies.push(
       createEnemy(world.allocId(), 'boss', bossPos, roomNumber, spawnRng, {
-        bossName: palette.bossName,
+        bossArchetype: bossCfg.id,
+        bossName: bossCfg.name,
         hasShield: true,
         playerCount: world.playerCount,
       }),
     );
+    world.encounter.bossTaunt = bossCfg.phaseTaunts.intro;
+    world.encounter.bossTauntTimer = BOSS_TAUNT_DURATION_SEC;
+
     if (world.room.floorNumber >= 6) {
       const escort1 = world.room.enemySpawns[1] ?? { x: 340, y: 200 };
       const escort2 = world.room.enemySpawns[2] ?? { x: world.room.width - 340, y: 200 };
@@ -67,8 +75,15 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
   }
 
   const coop = getCoopScaling(world.playerCount);
+  const mutator = world.room.mutator;
   const baseCount = Math.min(world.room.enemySpawns.length, 3 + Math.floor(roomNumber * 0.95));
-  const desiredCount = Math.min(22, baseCount + coop.enemyCountBonus);
+  let desiredCount = Math.min(22, baseCount + coop.enemyCountBonus);
+  if (mutator === 'ambush_waves') {
+    desiredCount = Math.max(3, Math.round(desiredCount * 0.65));
+  } else if (mutator === 'elite_hunt') {
+    desiredCount = Math.max(4, desiredCount);
+  }
+
   const pool: EnemyArchetype[] =
     roomNumber === 1
       ? ['feinter', 'zigzag', 'swarmer', 'sniper']
@@ -77,9 +92,10 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
         : ['feinter', 'zigzag', 'sniper', 'blinker', 'mortar', 'bulwark', 'swarmer'];
 
   const shieldChance = roomNumber <= 1 ? 0 : Math.min(0.65, 0.18 + (roomNumber - 2) * 0.065);
+  const eliteSlots = mutator === 'elite_hunt' ? 2 : world.room.isEliteRoom ? 1 : 0;
 
   for (let i = 0; i < desiredCount; i++) {
-    const isElite = world.room.isEliteRoom && i === 0;
+    const isElite = i < eliteSlots;
     const archetype: EnemyArchetype = isElite
       ? spawnRng.pick(['feinter', 'zigzag', 'sniper', 'blinker', 'bulwark', 'mortar'])
       : i === 0
@@ -88,6 +104,7 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
           ? 'zigzag'
           : spawnRng.pick(pool);
 
+    const eliteAffix = isElite ? rollEliteAffix(spawnRng, roomNumber) : undefined;
     const hasShield = isElite ? spawnRng.chance(0.75) : shieldChance > 0 && spawnRng.chance(shieldChance);
     const spawnPts = world.room.enemySpawns;
     const basePos = spawnPts[i % spawnPts.length];
@@ -102,9 +119,21 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
     world.enemies.push(
       createEnemy(world.allocId(), archetype, pos, roomNumber, spawnRng, {
         isElite,
+        eliteAffix,
         hasShield,
         playerCount: world.playerCount,
       }),
+    );
+  }
+
+  if (mutator !== 'none') {
+    const meta = ROOM_MUTATOR_MAP[mutator];
+    world.spawnFloatingText(
+      world.room.width * 0.5,
+      world.room.height * 0.5 - 70,
+      `${meta.icon} ${meta.name.toUpperCase()}`,
+      meta.accentColor,
+      1.18,
     );
   }
 }

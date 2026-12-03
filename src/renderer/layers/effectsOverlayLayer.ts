@@ -87,13 +87,15 @@ export function drawDynamicLighting(
   // 5. Boss intimidating ground aura
   const boss = world.getLivingBoss();
   if (boss) {
+    const p3 = boss.bossPhase === 3;
+    const p2 = boss.bossPhase === 2;
     drawLightPool(
       ctx,
       boss.x,
       boss.y,
-      boss.bossPhase === 2 ? 210 : 155,
-      boss.bossPhase === 2 ? '#ef4444' : '#a855f7',
-      boss.bossPhase === 2 ? 0.22 + Math.sin(pulseClock * 11) * 0.05 : 0.15,
+      p3 ? 245 : p2 ? 205 : 155,
+      p3 ? '#f43f5e' : p2 ? '#ef4444' : palette.accent,
+      p3 ? 0.28 + Math.sin(pulseClock * 15) * 0.06 : p2 ? 0.22 + Math.sin(pulseClock * 11) * 0.05 : 0.15,
     );
   }
 

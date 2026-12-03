@@ -40,10 +40,10 @@ src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FS
    │       ├── src/core/{RoomGenerator,upgrades,character,config,types,challenge,profile,netSnapshot}.ts
    │       │   ├── src/core/room/{roomGeometry,roomConnectivity,bonusSanctuary,combatRoomBuilder,fixedRoomLayouts}.ts
    │       │   ├── src/core/net/{snapshotSerializer,snapshotApplier,netFxPipeline}.ts
-   │       │   └── src/data/{weapons,biomes,aesthetics,pets,coopPresets,upgradesCatalog,roomTemplates,feel,relics}.ts
+   │       │   └── src/data/{weapons,biomes,aesthetics,pets,coopPresets,upgradesCatalog,roomTemplates,feel,relics,bosses,encounters}.ts
    │       └── src/entities/{Player,Enemy,Projectile,Pickup}.ts
    ├──▶ src/systems/{Movement,Weapon,EnemyAI,Collision,Pet,Progression,Relic}System.ts (simulación a 60 Hz)
-   │       ├── src/systems/enemyAI/{enemyAITactics,enemySkirmisherAI,enemyRangedAI,enemyBossAI}.ts
+   │       ├── src/systems/enemyAI/{enemyAITactics,enemySkirmisherAI,enemyRangedAI,enemyBossAI,bossPatterns,bossPatternsLate}.ts
    │       └── src/systems/weapons/{weaponBallistics,weaponFiring,weaponMeleeAndAbility}.ts
    ├──▶ src/engine/{GameLoop,InputManager,GamepadAdapter,RemoteInput,Camera,EventBus,AudioEngine,
    │                ObjectPool,SpatialHashGrid,SeededRng,MultiplayerClient,LiveVoiceClient}.ts
@@ -57,7 +57,7 @@ src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FS
 
 - **Simulación autoritativa**: en solitario y en co-op (host), `hostFixedUpdate` (`src/core/controller/controllerLoop.ts`) ejecuta el paso fijo (`fixedDt`) llamando a `MovementSystem`, `WeaponSystem`, `EnemyAISystem`, `CollisionSystem`, `PetSystem`, `ProgressionSystem` y `world.updateVisualPools`.
 - **Co-op LAN / Online (hasta 6 jugadores)**: el host corre la simulación real y emite snapshots cada 3 ticks (20 Hz) mediante `src/core/netSnapshot.ts` (`controllerCoopHost.ts`); los clientes remotos envían input cada 2 ticks (30 Hz) e interpolan en `clientFixedUpdate` (`controllerCoopClient.ts`).
-- **Catálogos data-driven, Reliquias y Game Feel centralizado**: `src/data/` concentra catálogos estáticos (`feel.ts`, `relics.ts` con 16 reliquias y 6 sinergias por etiquetas ejecutadas por `src/systems/RelicSystem.ts`); `src/core/room/` descompone la generación modular detrás de `RoomGenerator.ts`.
+- **Catálogos data-driven, Reliquias, Jefes y Encuentros**: `src/data/` concentra catálogos estáticos (`feel.ts`, `relics.ts` con 16 reliquias y 6 sinergias ejecutadas por `src/systems/RelicSystem.ts`, `bosses.ts` con 5 jefes de 3 fases por bioma, `encounters.ts` con 4 afijos de élite y 4 mutadores de sala aplicados por `src/systems/encounterHooks.ts`; siluetas/telégrafos en `renderer/layers/boss{Silhouettes,Telegraphs}Layer.ts`); `src/core/room/` descompone la generación modular detrás de `RoomGenerator.ts`.
 
 ## 3. Puntos de Entrada
 
@@ -80,6 +80,7 @@ src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FS
 4. **`src/core/polish.test.ts`** (5 tests): semilla diaria determinista (`dailySeed`), resiliencia de `profile.ts` ante almacenamiento corrupto, acumulación de estadísticas/récords con límite de 30 entradas diarias, y mapeo de sticks/gatillos/deadzone/apuntado en `GamepadAdapter`.
 5. **`src/core/network.test.ts`** (8 tests): topes de ráfagas en `capFxEvents`, replay completo de los 14 FX en `applyNetFx`, grabación/tope de 120/desuscripción en `bindHostFxCollector`, interpolación vs. snap > 260 px, liberación al pool y purga de `tracked`, sincronización de `sanctuaryState`/hazards/pickups/zonas/morteros/mascota y estado privado por slot (`buildPrivateState`/`applyPrivateState`).
 6. **`src/core/relics.test.ts`** (6 tests): catálogo de 16 reliquias y 6 sinergias por etiquetas (`src/data/relics.ts`), reglas de combate (`src/systems/RelicSystem.ts`), activación automática de `TAG_SYNERGIES`, control de azar (3 ofertas únicas, exclusión `maxStacks`, saltar por oro, gancho de Sala 1) y estrés anti-bucles de 40 impactos/bajas.
+7. **`src/core/bosses.test.ts`** (5 tests): catálogo de 5 jefes por bioma, máquina de 3 fases (invulnerabilidad y golpe masivo 100%→20%), simulación estable de los 5 arquetipos, 4 afijos de élite y mutadores de sala.
 
 ## 5. CI/CD y Despliegue Actual
 

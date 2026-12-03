@@ -1,3 +1,5 @@
+import type { BossArchetypeId, BossPhase } from '../data/bosses';
+import type { EliteAffixId } from '../data/encounters';
 import type { RelicId, RelicRarity, RelicTag, TagSynergyId } from '../data/relics';
 import type { Poolable } from '../engine/ObjectPool';
 import type { SpatialEntry } from '../engine/SpatialHashGrid';
@@ -136,10 +138,17 @@ export interface EnemyEntity extends SpatialEntry {
   id: number;
   archetype: EnemyArchetype;
   isElite: boolean;
+  eliteAffix?: EliteAffixId;
+  eliteTriggered?: boolean;
+  eliteRegenTimer: number;
   isBoss: boolean;
+  bossArchetype?: BossArchetypeId;
   bossName?: string;
-  bossPhase: 1 | 2;
+  bossPhase: BossPhase;
+  phaseTransitionTimer: number;
   bossPatternIndex: number;
+  bossSubStep: number;
+  bossTelegraphKind?: string;
   bossSummonedAdds: boolean;
   x: number;
   y: number;
@@ -289,7 +298,7 @@ export interface GameEvents extends Record<string, unknown> {
   enemyFeint: { enemyId: number; archetype: EnemyArchetype; x: number; y: number };
   enemyTelegraph: { enemyId: number; archetype: EnemyArchetype; x: number; y: number };
   enemyAttack: { enemyId: number; archetype: EnemyArchetype; x: number; y: number; variant?: string };
-  bossPhaseChanged: { x: number; y: number; phase: number };
+  bossPhaseChanged: { x: number; y: number; phase: number; taunt?: string };
   enemyHit: { enemyId: number; damage: number; x: number; y: number; isReflexCrit: boolean; reactionMs?: number };
   enemyKilled: {
     enemyId: number;

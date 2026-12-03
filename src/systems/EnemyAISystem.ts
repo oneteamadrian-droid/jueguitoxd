@@ -1,5 +1,11 @@
 import type { World } from '../core/World';
+import { ENCOUNTER_CONSTANTS } from '../data/encounters';
 import type { PointerState } from '../engine/InputManager';
+import {
+  getRoomEnemyCadenceMultiplier,
+  getRoomEnemySpeedMultiplier,
+  updateEliteAffixTick,
+} from './encounterHooks';
 import {
   getRoomPactSpeedStat,
   integrateAndResolveEnemyMotion,
@@ -15,7 +21,7 @@ export { triggerEnemyFeint };
 /**
  * Updates all 8 enemy AI policies:
  * Feinter, Swarmer, Sniper, Bulwark, ZigZag Dasher, Phase Blinker, Mortar Bomber, and Multi-Phase Stage Boss.
- * Applies Cryo chill slowdowns, Venom DoT ticks, Elite attack enhancements, and non-square wall collisions.
+ * Applies Cryo chill slowdowns, Venom DoT ticks, Elite Affixes, Room Mutators, and non-square wall collisions.
  */
 export function updateEnemyAISystem(
   world: World,
@@ -24,6 +30,8 @@ export function updateEnemyAISystem(
   ambientOnly = false,
 ): void {
   const pactStat = getRoomPactSpeedStat(world);
+  const mutatorSpeedMult = getRoomEnemySpeedMultiplier(world);
+  const mutatorCadenceMult = getRoomEnemyCadenceMultiplier(world);
 
   for (let i = world.enemies.length - 1; i >= 0; i--) {
     const e = world.enemies[i];
@@ -44,6 +52,9 @@ export function updateEnemyAISystem(
       continue;
     }
 
+    // Elite affix periodic behaviors (Berserker <=50% rage, Bastion 4s shield regen)
+    updateEliteAffixTick(world, e, dt);
+
     // Status effects: Cryo chill & Poison DoT
     if (e.freezeTimer > 0) {
       e.freezeTimer = Math.max(0, e.freezeTimer - dt);
@@ -51,7 +62,7 @@ export function updateEnemyAISystem(
         world.spawnParticles(e.x, e.y, '#7dd3fc', 1, 45, [1.8, 3.2]);
       }
     }
-    const pactSpeedMult = pactStat * (1 + world.curses * 0.07);
+    const pactSpeedMult = pactStat * (1 + world.curses * 0.07) * (e.isBoss ? 1 : mutatorSpeedMult);
     const chillMult = (e.freezeTimer > 0 ? (e.isBoss ? 0.68 : 0.45) : 1.0) * pactSpeedMult;
 
     if (e.poisonTimer > 0) {
@@ -60,7 +71,7 @@ export function updateEnemyAISystem(
       if (Math.random() < 0.2) {
         world.spawnParticles(e.x, e.y, '#84cc16', 1, 55, [2, 3.5]);
       }
-      if (e.poisonTickAccum >= 0.45) {
+      if (e.poisonTickAccum >= 0.45 && !(e.isBoss && e.phaseTransitionTimer > 0)) {
         e.poisonTickAccum = 0;
         const poisonDmg = e.isBoss ? 14 : 10;
         world.damageEnemy(e, poisonDmg, 0, 0, false);
@@ -77,7 +88,8 @@ export function updateEnemyAISystem(
     const dyToPlayer = player.y - e.y;
     const distToPlayer = Math.hypot(dxToPlayer, dyToPlayer) || 1;
     const angleToPlayer = Math.atan2(dyToPlayer, dxToPlayer);
-    const eliteCadence = e.isElite ? 0.78 : 1.0;
+    const berserkerCadence = e.eliteAffix === 'berserker' && e.eliteTriggered ? ENCOUNTER_CONSTANTS.berserkerCadenceMult : 1.0;
+    const eliteCadence = (e.isElite ? 0.78 : 1.0) * berserkerCadence * mutatorCadenceMult;
 
     if (e.archetype === 'feinter') {
       updateFeinterAI(world, e, pointer, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);

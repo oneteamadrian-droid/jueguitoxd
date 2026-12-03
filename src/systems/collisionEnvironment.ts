@@ -157,6 +157,18 @@ export function updateEnvironmentCollisions(
       world.spawnParticles(mortar.x, mortar.y, mortar.color, 18, 250, [2.4, 5.2]);
       world.addFloorDecal(mortar.x, mortar.y, 'scorch', '#09090b', mortar.radius * 0.45, 0.48);
 
+      if (mortar.spawnZoneKind && world.statusZones.length < 10) {
+        world.statusZones.push({
+          id: world.allocId(),
+          kind: mortar.spawnZoneKind,
+          x: mortar.x,
+          y: mortar.y,
+          radius: Math.max(52, Math.round(mortar.radius * 0.92)),
+          life: 3.6,
+          maxLife: 3.6,
+        });
+      }
+
       for (const victim of world.playersInCircle(mortar.x, mortar.y, mortar.radius + 16 * 0.4)) {
         world.withPlayer(victim, () => world.damagePlayer(mortar.damage, 'Impacto de Mortero'));
       }
@@ -167,6 +179,47 @@ export function updateEnvironmentCollisions(
         }
       }
       world.mortarTelegraphs.splice(m, 1);
+    }
+  }
+
+  // Boss telegraphed sigil beams & voltaic lightning grid lines
+  for (let b = world.bossBeams.length - 1; b >= 0; b--) {
+    const beam = world.bossBeams[b];
+    if (beam.sweepRate && beam.originX !== undefined && beam.originY !== undefined) {
+      const cos = Math.cos(beam.sweepRate * dt);
+      const sin = Math.sin(beam.sweepRate * dt);
+      const r1x = beam.x1 - beam.originX;
+      const r1y = beam.y1 - beam.originY;
+      beam.x1 = beam.originX + r1x * cos - r1y * sin;
+      beam.y1 = beam.originY + r1x * sin + r1y * cos;
+      const r2x = beam.x2 - beam.originX;
+      const r2y = beam.y2 - beam.originY;
+      beam.x2 = beam.originX + r2x * cos - r2y * sin;
+      beam.y2 = beam.originY + r2x * sin + r2y * cos;
+    }
+    beam.timer -= dt;
+    if (beam.timer <= 0) {
+      const mx = (beam.x1 + beam.x2) * 0.5;
+      const my = (beam.y1 + beam.y2) * 0.5;
+      world.spawnBeamFlash(beam.x1, beam.y1, beam.x2, beam.y2, beam.color, Math.max(8, beam.width * 0.65), 0.24);
+      world.spawnParticles(mx, my, beam.color, 14, 220, [2.2, 4.6]);
+      world.bus.emit('enemyAttack', { enemyId: -1, archetype: 'boss', x: mx, y: my, variant: 'sigil_beam' });
+
+      const dx = beam.x2 - beam.x1;
+      const dy = beam.y2 - beam.y1;
+      const lenSq = dx * dx + dy * dy;
+      for (let pi = 0; pi < world.players.length; pi++) {
+        const victim = world.players[pi];
+        if (victim.hp <= 0) continue;
+        const t = lenSq > 1e-6 ? Math.max(0, Math.min(1, ((victim.x - beam.x1) * dx + (victim.y - beam.y1) * dy) / lenSq)) : 0;
+        const nx = beam.x1 + t * dx;
+        const ny = beam.y1 + t * dy;
+        const hitRad = victim.radius + beam.width * 0.45;
+        if ((victim.x - nx) * (victim.x - nx) + (victim.y - ny) * (victim.y - ny) <= hitRad * hitRad) {
+          world.withPlayer(victim, () => world.damagePlayer(beam.damage, beam.label ?? 'Haz Sigilista'));
+        }
+      }
+      world.bossBeams.splice(b, 1);
     }
   }
 
@@ -183,7 +236,7 @@ export function updateEnvironmentCollisions(
     const nearby = world.enemyGrid.queryRadius(victim.x, victim.y, victim.radius + 54, queryBuffer);
     for (let i = 0; i < nearby.length; i++) {
       const e = nearby[i];
-      if (e.dying) continue;
+      if (e.dying || (e.isBoss && e.phaseTransitionTimer > 0)) continue;
       const dx = victim.x - e.x;
       const dy = victim.y - e.y;
       const minDist = victim.radius + e.radius - 3;

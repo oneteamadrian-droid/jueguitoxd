@@ -1,3 +1,4 @@
+import type { RoomMutatorId } from '../data/encounters';
 import type {
   BiomeId,
   BiomeTrapKind,
@@ -103,6 +104,35 @@ export interface MortarTelegraph {
   maxTimer: number;
   damage: number;
   color: string;
+  spawnZoneKind?: 'cryo' | 'poison' | 'fire';
+}
+
+export interface BossBeamTelegraph {
+  id: number;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  width: number;
+  timer: number;
+  maxTimer: number;
+  damage: number;
+  color: string;
+  sweepRate?: number;
+  originX?: number;
+  originY?: number;
+  label?: string;
+}
+
+export interface RoomEncounterRuntime {
+  bossTaunt: string;
+  bossTauntTimer: number;
+  bossPhaseFlashTimer: number;
+  mutatorBannerTimer: number;
+  ambushWave: 1 | 2;
+  ambushTotalWaves: 1 | 2;
+  ambushDelayTimer: number;
+  ambushRewardGranted: boolean;
 }
 
 export interface BeamFlash {
@@ -225,6 +255,7 @@ export interface RoomLayout {
   isBossRoom: boolean;
   isEliteRoom: boolean;
   isBonusRoom: boolean;
+  mutator: RoomMutatorId;
   biomeIndex: number;
   biomeId: BiomeId;
   resolvedAesthetic: ResolvedAesthetic;

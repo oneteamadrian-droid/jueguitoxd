@@ -22,7 +22,7 @@ export class MusicSequencer {
   private currentStepMs = 122;
   private musicMode: MusicMode = 'title';
   private musicBiome: BiomeId = 'tech';
-  private bossPhase2 = false;
+  private bossPhaseLevel: 1 | 2 | 3 = 1;
 
   constructor(private readonly bus: AudioBusContext) {}
 
@@ -38,16 +38,19 @@ export class MusicSequencer {
     return this.musicMode === 'boss' && this.timer !== null;
   }
 
-  public setBossPhase2(phase2: boolean): void {
-    this.bossPhase2 = phase2;
+  public setBossPhase2(phaseOrFlag: boolean | 1 | 2 | 3): void {
+    this.bossPhaseLevel =
+      typeof phaseOrFlag === 'boolean' ? (phaseOrFlag ? 2 : 1) : phaseOrFlag >= 3 ? 3 : phaseOrFlag === 2 ? 2 : 1;
   }
 
-  public setState(mode: MusicMode, biome: BiomeId, bossPhase2 = false): boolean {
-    const nextStepMs = computeMusicStepMs(mode, biome, bossPhase2);
+  public setState(mode: MusicMode, biome: BiomeId, bossIntensity: boolean | 1 | 2 | 3 = false): boolean {
+    const level: 1 | 2 | 3 =
+      typeof bossIntensity === 'boolean' ? (bossIntensity ? 2 : 1) : bossIntensity >= 3 ? 3 : bossIntensity === 2 ? 2 : 1;
+    const nextStepMs = computeMusicStepMs(mode, biome, level);
     const tempoChanged = Math.abs(nextStepMs - this.currentStepMs) >= 4;
     this.musicMode = mode;
     this.musicBiome = biome;
-    this.bossPhase2 = bossPhase2;
+    this.bossPhaseLevel = level;
     this.currentStepMs = nextStepMs;
     return tempoChanged;
   }
@@ -193,40 +196,43 @@ export class MusicSequencer {
       return;
     }
 
-    // BOSS MODE (+ Phase 2 Overdrive)
+    // BOSS MODE (+ Phase 2 Overdrive + Phase 3 Climax)
+    const p2 = this.bossPhaseLevel >= 2;
+    const p3 = this.bossPhaseLevel >= 3;
     // 1. Heavy double-kick
-    if (barStep % 4 === 0 || barStep === 14 || (this.bossPhase2 && (barStep === 6 || barStep === 10))) {
-      playMusicTone(this.bus, 140, 0.11, 'sine', 0.135, 34, 340, false);
+    if (barStep % 4 === 0 || barStep === 14 || (p2 && (barStep === 6 || barStep === 10)) || (p3 && barStep === 2)) {
+      playMusicTone(this.bus, p3 ? 152 : 140, 0.11, 'sine', 0.135, 34, 340, false);
     }
     // 2. Industrial metallic snare
-    if (barStep === 4 || barStep === 12) {
+    if (barStep === 4 || barStep === 12 || (p3 && barStep === 15)) {
       playMusicNoise(this.bus, 0.095, 0.064, 1300, true);
       playMusicTone(this.bus, 225, 0.065, 'triangle', 0.055, 88, 1100, false);
     }
-    // 3. Relentless 16th hi-hats in Phase 2
-    if (barStep % 2 === 1 || this.bossPhase2) {
-      playMusicNoise(this.bus, 0.026, barStep % 4 === 2 ? 0.026 : 0.015, 5200, false);
+    // 3. Relentless 16th hi-hats in Phase 2/3
+    if (barStep % 2 === 1 || p2) {
+      playMusicNoise(this.bus, 0.026, barStep % 4 === 2 ? 0.026 : 0.015, p3 ? 6200 : 5200, false);
     }
     // 4. Aggressive pulsing octave bassline
     const bassIdx = profile.bassPattern[barStep] % scale.length;
-    const bassFreq = scale[bassIdx] * (this.bossPhase2 && barStep % 2 === 1 ? 1.0 : 0.5);
-    playMusicTone(this.bus, bassFreq, 0.095, 'sawtooth', 0.062, undefined, this.bossPhase2 ? 980 : 640, false);
+    const bassFreq = scale[bassIdx] * (p2 && barStep % 2 === 1 ? 1.0 : 0.5);
+    playMusicTone(this.bus, bassFreq, 0.095, 'sawtooth', 0.062, undefined, p3 ? 1180 : p2 ? 980 : 640, false);
     // 5. Boss lead arpeggio
-    if (barStep % 2 === 0 || this.bossPhase2) {
-      const noteFreq = scale[profile.arpPattern[barStep] % scale.length] * (this.bossPhase2 ? 2 : 1.5);
+    if (barStep % 2 === 0 || p2) {
+      const mult = p3 && barStep % 4 === 0 ? 3 : p2 ? 2 : 1.5;
+      const noteFreq = scale[profile.arpPattern[barStep] % scale.length] * mult;
       playMusicTone(
         this.bus,
         noteFreq,
         0.095,
         'square',
-        this.bossPhase2 ? 0.032 : 0.025,
+        p3 ? 0.036 : p2 ? 0.032 : 0.025,
         undefined,
-        1950,
+        p3 ? 2350 : 1950,
         barStep % 4 === 0,
       );
     }
     // 6. Dramatic brass bar chord
-    if (barStep === 0) {
+    if (barStep === 0 || (p3 && barStep === 8)) {
       playMusicPad(this.bus, root * 2, 0.85, 0.036, 1180);
       playMusicPad(this.bus, scale[4] * 1.5, 0.85, 0.028, 1320);
     }

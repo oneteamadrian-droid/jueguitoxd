@@ -6,6 +6,7 @@ import type {
   AmbientMote,
   BeamFlash,
   BiomeTrapEntity,
+  BossBeamTelegraph,
   ChainArcEffect,
   CharacterAppearance,
   DashGhostEffect,
@@ -28,6 +29,7 @@ import type {
   ProjectileEntity,
   RelicBannerNotice,
   ResolvedAesthetic,
+  RoomEncounterRuntime,
   RoomLayout,
   RoomNpcKind,
   ShockwaveEffect,
@@ -96,6 +98,7 @@ export class World {
   public ambientMotes: AmbientMote[] = [];
   public statusZones: StatusZoneEntity[] = [];
   public mortarTelegraphs: MortarTelegraph[] = [];
+  public bossBeams: BossBeamTelegraph[] = [];
   public beamFlashes: BeamFlash[] = [];
   public chainArcs: ChainArcEffect[] = [];
   public slashes: SlashEffect[] = [];
@@ -103,6 +106,16 @@ export class World {
   public muzzleFlashes: MuzzleFlashEffect[] = [];
   public dashGhosts: DashGhostEffect[] = [];
   public relicBanner: RelicBannerNotice | null = null;
+  public encounter: RoomEncounterRuntime = {
+    bossTaunt: '',
+    bossTauntTimer: 0,
+    bossPhaseFlashTimer: 0,
+    mutatorBannerTimer: 0,
+    ambushWave: 1,
+    ambushTotalWaves: 1,
+    ambushDelayTimer: 0,
+    ambushRewardGranted: false,
+  };
 
   public readonly projectiles: ObjectPool<ProjectileEntity>;
   public readonly particles: ObjectPool<ParticleEntity>;

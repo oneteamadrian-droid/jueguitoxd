@@ -87,9 +87,14 @@ export function buildNetSnapshot(
       id: e.id,
       archetype: e.archetype,
       isElite: e.isElite,
+      ...(e.eliteAffix ? { eliteAffix: e.eliteAffix } : {}),
+      ...(e.eliteTriggered ? { eliteTriggered: true } : {}),
       isBoss: e.isBoss,
+      ...(e.bossArchetype ? { bossArchetype: e.bossArchetype } : {}),
       bossName: e.bossName,
       bossPhase: e.bossPhase,
+      ...(e.phaseTransitionTimer > 0 ? { phaseTransitionTimer: r2(e.phaseTransitionTimer) } : {}),
+      ...(e.bossTelegraphKind ? { bossTelegraphKind: e.bossTelegraphKind } : {}),
       x: r1(e.x),
       y: r1(e.y),
       radius: r1(e.radius),
@@ -135,6 +140,12 @@ export function buildNetSnapshot(
     })),
     statusZones: world.statusZones.map((z) => ({ ...z })),
     mortarTelegraphs: world.mortarTelegraphs.map((m) => ({ ...m })),
+    ...(world.bossBeams.length > 0 ? { bossBeams: world.bossBeams.map((b) => ({ ...b })) } : {}),
+    ...(world.encounter.bossTauntTimer > 0 && world.encounter.bossTaunt
+      ? { bossTaunt: world.encounter.bossTaunt }
+      : {}),
+    ...(room.mutator && room.mutator !== 'none' ? { roomMutator: room.mutator } : {}),
+    ...(world.encounter.ambushTotalWaves > 1 ? { ambushWave: world.encounter.ambushWave } : {}),
     pet: world.pet
       ? {
           kind: world.pet.kind,

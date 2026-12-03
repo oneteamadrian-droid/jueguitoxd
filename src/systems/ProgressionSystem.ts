@@ -1,5 +1,7 @@
 import { ARENA_CONFIG } from '../core/config';
 import type { World } from '../core/World';
+import { ENCOUNTER_CONSTANTS } from '../data/encounters';
+import { spawnAmbushSecondWave, spawnEliteHuntClearReward } from './encounterHooks';
 import { onRoomClearedRelics } from './relicMobilityHooks';
 
 export interface ProgressionOutcome {
@@ -10,7 +12,7 @@ export interface ProgressionOutcome {
 
 /**
  * Monitors room completion, 3-wave Bonus Challenge escalation,
- * directional exit gates (N/S/E/W), and Stage Perk / Boss Reward modals.
+ * Ambush Wave rooms, directional exit gates (N/S/E/W), and Stage Perk / Boss Reward modals.
  */
 export function updateProgressionSystem(world: World, dt: number): ProgressionOutcome {
   world.roomElapsedTime += dt;
@@ -50,6 +52,23 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
         });
       }
     }
+  }
+
+  // Handle Ambush Waves mutator (2 short consecutive waves before unlocking exit)
+  const ambushPending =
+    !world.room.isBonusRoom &&
+    !world.room.isBossRoom &&
+    world.room.mutator === 'ambush_waves' &&
+    world.encounter.ambushWave < world.encounter.ambushTotalWaves;
+
+  if (ambushPending && !world.room.exitGate.unlocked && world.livingEnemyCount() === 0) {
+    world.encounter.ambushDelayTimer += dt;
+    if (world.encounter.ambushDelayTimer >= ENCOUNTER_CONSTANTS.ambushWaveDelaySec) {
+      world.encounter.ambushDelayTimer = 0;
+      world.encounter.ambushWave = 2;
+      spawnAmbushSecondWave(world);
+    }
+    return { advanceDirectRoom: false, enterUpgradeDraft: false, triggerGameOver: false };
   }
 
   // Unlock exit gate once all enemies are defeated in standard combat rooms
@@ -102,6 +121,20 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
       if (world.room.roomNumber === 1 && !world.room1RelicDraftOffered) {
         world.room1RelicDraftOffered = true;
         world.pendingRelicDraft = true;
+      }
+
+      if (world.room.mutator === 'ambush_waves' && !world.encounter.ambushRewardGranted) {
+        world.encounter.ambushRewardGranted = true;
+        world.pendingRelicDraft = true;
+        world.spawnFloatingText(
+          world.room.width * 0.5,
+          world.room.height * 0.5 - 32,
+          '⚔ EMBOSCADA SUPERADA · RELIQUIA EXTRA',
+          '#fbbf24',
+          1.18,
+        );
+      } else if (world.room.mutator === 'elite_hunt') {
+        spawnEliteHuntClearReward(world);
       }
 
       world.bus.emit('roomCleared', {

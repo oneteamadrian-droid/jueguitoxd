@@ -208,22 +208,22 @@ export class AudioEngine {
     this.syncBusGains();
   }
 
-  public setMusicState(mode: MusicMode, biome: BiomeId, bossPhase2 = false): void {
-    const tempoChanged = this.sequencer.setState(mode, biome, bossPhase2);
+  public setMusicState(mode: MusicMode, biome: BiomeId, bossIntensity: boolean | 1 | 2 | 3 = false): void {
+    const tempoChanged = this.sequencer.setState(mode, biome, bossIntensity);
     this.syncBusGains();
     this.sequencer.syncTimerAfterStateChange(tempoChanged);
   }
 
   // Backward-compatible boss helpers
-  public startBossMusic(biome: BiomeId, phase2 = false): void {
-    this.setMusicState('boss', biome, phase2);
+  public startBossMusic(biome: BiomeId, phaseOrFlag: boolean | 1 | 2 | 3 = false): void {
+    this.setMusicState('boss', biome, phaseOrFlag);
   }
 
-  public setBossMusicIntensity(phase2: boolean): void {
+  public setBossMusicIntensity(phaseOrFlag: boolean | 1 | 2 | 3): void {
     if (this.sequencer.mode === 'boss') {
-      this.setMusicState('boss', this.sequencer.biome, phase2);
+      this.setMusicState('boss', this.sequencer.biome, phaseOrFlag);
     } else {
-      this.sequencer.setBossPhase2(phase2);
+      this.sequencer.setBossPhase2(phaseOrFlag);
     }
   }
 

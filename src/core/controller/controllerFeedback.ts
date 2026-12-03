@@ -28,7 +28,7 @@ export function syncSoundtrack(ctrl: GameController): void {
   if (ctrl.fsm.is('playing')) {
     const boss = ctrl.world.getLivingBoss();
     if (ctrl.world.room.isBossRoom && boss) {
-      ctrl.audio.setMusicState('boss', biome, boss.bossPhase === 2);
+      ctrl.audio.setMusicState('boss', biome, boss.bossPhase);
     } else if (ctrl.world.livingEnemyCount() > 0) {
       ctrl.audio.setMusicState('combat', biome, false);
     } else {
@@ -205,10 +205,11 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     }
   });
 
-  ctrl.bus.on('bossPhaseChanged', () => {
+  ctrl.bus.on('bossPhaseChanged', ({ phase }) => {
     ctrl.audio.playBossPhaseChange();
-    ctrl.audio.setBossMusicIntensity(true);
+    ctrl.audio.setBossMusicIntensity(phase >= 3 ? 3 : phase === 2 ? 2 : 1);
     hitstop(ctrl, FEEL.hitstop.bossPhase);
+    slowMo(ctrl, FEEL.slowMo.bossPhaseScale, FEEL.slowMo.bossPhaseDurationSec);
     trauma(ctrl, FEEL.shake.trauma.bossPhase);
   });
 

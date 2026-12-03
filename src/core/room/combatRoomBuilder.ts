@@ -1,3 +1,4 @@
+import { rollRoomMutator } from '../../data/encounters';
 import { ALL_DROP_WEAPONS, OBSTACLE_SIZE_CHOICES } from '../../data/roomTemplates';
 import { ARENA_CONFIG } from '../config';
 import type {
@@ -213,6 +214,23 @@ export function buildProceduralCombatCandidate(
     enemySpawns.push({ x: sx, y: sy });
   }
 
+  const mutatorRng = baseRng.fork(909);
+  const mutator = rollRoomMutator(mutatorRng, roomNumber, false, false);
+  if (mutator === 'volatile_arena') {
+    let extraAdded = 0;
+    for (let tries = 0; tries < 60 && extraAdded < 4; tries++) {
+      const hx = Math.round(mutatorRng.range(wall + 96, width - wall - 96));
+      const hy = Math.round(mutatorRng.range(wall + 96, height - wall - 96));
+      if (Math.hypot(hx - playerSpawn.x, hy - playerSpawn.y) < 175) continue;
+      if (pointInsideObstacles(hx, hy, 42, allSolids)) continue;
+      if (hazardSpawns.some((h) => Math.hypot(h.x - hx, h.y - hy) < 92)) continue;
+      if (npc && Math.hypot(npc.x - hx, npc.y - hy) < 88) continue;
+      if (enemySpawns.some((e) => Math.hypot(e.x - hx, e.y - hy) < 58)) continue;
+      hazardSpawns.push({ kind: 'explosive', x: hx, y: hy });
+      extraAdded += 1;
+    }
+  }
+
   return {
     desiredSpawns,
     candidate: {
@@ -223,6 +241,7 @@ export function buildProceduralCombatCandidate(
       isBossRoom: false,
       isEliteRoom: progress.isEliteRoom,
       isBonusRoom: false,
+      mutator,
       biomeIndex,
       biomeId,
       resolvedAesthetic: pickDynamicMapAesthetic(biomeIndex, shape, false, false, baseRng.fork(61)),

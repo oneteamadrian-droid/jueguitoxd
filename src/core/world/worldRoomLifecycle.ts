@@ -79,10 +79,21 @@ export function resetRun(
   world.floorDecals = [];
   world.statusZones = [];
   world.mortarTelegraphs = [];
+  world.bossBeams = [];
   world.beamFlashes = [];
   world.chainArcs = [];
   world.slashes = [];
   world.shockwaves = [];
+  world.encounter = {
+    bossTaunt: '',
+    bossTauntTimer: 0,
+    bossPhaseFlashTimer: 0,
+    mutatorBannerTimer: 0,
+    ambushWave: 1,
+    ambushTotalWaves: 1,
+    ambushDelayTimer: 0,
+    ambushRewardGranted: false,
+  };
 
   const safeRoom = Math.max(1, Math.floor(startingRoom));
   if (startInBonusRoom) {
@@ -173,6 +184,7 @@ export function clearTransientRoomState(world: World): void {
   world.floorDecals = [];
   world.statusZones = [];
   world.mortarTelegraphs = [];
+  world.bossBeams = [];
   world.beamFlashes = [];
   world.chainArcs = [];
   world.slashes = [];
@@ -183,6 +195,16 @@ export function clearTransientRoomState(world: World): void {
   world.roomElapsedTime = 0;
   world.gashaponMessage = '';
   world.gashaponMessageTimer = 0;
+  world.encounter = {
+    bossTaunt: '',
+    bossTauntTimer: 0,
+    bossPhaseFlashTimer: 0,
+    mutatorBannerTimer: 0,
+    ambushWave: 1,
+    ambushTotalWaves: 1,
+    ambushDelayTimer: 0,
+    ambushRewardGranted: false,
+  };
 }
 
 export function initAmbientMotes(world: World): void {
