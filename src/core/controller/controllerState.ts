@@ -111,7 +111,20 @@ export function blurActiveElement(): void {
 
 export function snapCameraToLocal(ctrl: GameController): void {
   const me = ctrl.world.getLocalPlayer();
-  ctrl.camera.snapTo(me.x, me.y);
+  const targetZoom = ctrl.camera.computeTargetZoom(
+    ctrl.renderer.viewportWidth,
+    ctrl.renderer.viewportHeight,
+    ctrl.world.room.isBossRoom,
+  );
+  ctrl.camera.setZoom(targetZoom);
+  ctrl.camera.snapToClamped(
+    me.x,
+    me.y,
+    ctrl.world.room.width,
+    ctrl.world.room.height,
+    ctrl.renderer.viewportWidth,
+    ctrl.renderer.viewportHeight,
+  );
 }
 
 export function emitNotice(state: ControllerState, n: MpNotice): void {

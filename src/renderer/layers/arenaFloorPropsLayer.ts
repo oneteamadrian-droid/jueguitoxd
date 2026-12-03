@@ -33,11 +33,17 @@ export function drawArenaFloorProps(
     const gx = Math.round(candidates[i].x - grateW * 0.5);
     const gy = Math.round(candidates[i].y - grateH * 0.5);
 
-    // Avoid overlapping solid obstacles or sanctuary stations
+    // Avoid overlapping solid obstacles or non-square wallBlock cutouts
     let blocked = gx < wall + 20 || gy < wall + 20;
     for (let o = 0; o < room.obstacles.length && !blocked; o++) {
       const ob = room.obstacles[o];
       if (gx < ob.x + ob.w + 8 && gx + grateW > ob.x - 8 && gy < ob.y + ob.h + 8 && gy + grateH > ob.y - 8) {
+        blocked = true;
+      }
+    }
+    for (let wbIdx = 0; wbIdx < room.wallBlocks.length && !blocked; wbIdx++) {
+      const wb = room.wallBlocks[wbIdx];
+      if (gx < wb.x + wb.w + 12 && gx + grateW > wb.x - 12 && gy < wb.y + wb.h + 12 && gy + grateH > wb.y - 12) {
         blocked = true;
       }
     }

@@ -1,8 +1,8 @@
 import { BIOME_PALETTES } from '../../data/biomes';
-import { SHAPE_AESTHETIC_BIAS } from '../../data/roomTemplates';
 import { ARENA_CONFIG } from '../config';
 import type { ResolvedAesthetic, RoomLayout, RoomShape, Vec2 } from '../types';
 import { SeededRng } from '../../engine/SeededRng';
+import { pointInsideObstacles } from './roomGeometry';
 
 const GRID_CELL = ARENA_CONFIG.tileSize;
 
@@ -16,11 +16,12 @@ export interface RoomProgressInfo {
 }
 
 /**
- * Dynamic aesthetic driven strictly by the Biome + Procedural Map Generation (room shape + seed).
+ * Macro-cohesive dynamic aesthetic tied to the active Biome palette so stages transition
+ * cleanly at ecosystem scale instead of snapping abruptly between unrelated themes room-by-room.
  */
 export function pickDynamicMapAesthetic(
   biomeIndex: number,
-  shape: RoomShape,
+  _shape: RoomShape,
   isBossRoom: boolean,
   isBonusRoom: boolean,
   rng: SeededRng,
@@ -30,50 +31,28 @@ export function pickDynamicMapAesthetic(
     return palette.defaultAesthetic;
   }
   if (isBonusRoom) {
-    return rng.chance(0.5) ? palette.secondaryAesthetic : 'gothic';
+    return palette.secondaryAesthetic;
   }
-  const roll = rng.next();
-  if (roll < 0.5) return palette.defaultAesthetic;
-  if (roll < 0.82) return palette.secondaryAesthetic;
-  return SHAPE_AESTHETIC_BIAS[shape];
+  return rng.chance(0.7) ? palette.defaultAesthetic : palette.secondaryAesthetic;
 }
 
+/**
+ * Long-run stage cadence: every stage spans 5 rooms (4 progression rooms + 1 Biome Boss finale).
+ * Room 3 of each stage is the mid-stage Elite encounter.
+ */
 export function describeRoomProgress(roomNumber: number): RoomProgressInfo {
   const safeRoom = Math.max(1, Math.floor(roomNumber));
-  const roomsPerNormal = ARENA_CONFIG.roomsPerStage; // 4
-  const roomsPerBossStage = roomsPerNormal + 1; // 5
-  const cycleLen = roomsPerNormal * 2 + roomsPerBossStage; // 13 rooms per 3 stages
-
-  const cycleIdx = Math.floor((safeRoom - 1) / cycleLen);
-  const inCycle = (safeRoom - 1) % cycleLen;
-
-  let stageOffset = 0;
-  let roomInStage = 1;
-  let roomsInCurrentStage: number = roomsPerNormal;
-
-  if (inCycle < roomsPerNormal) {
-    stageOffset = 0;
-    roomInStage = inCycle + 1;
-    roomsInCurrentStage = roomsPerNormal;
-  } else if (inCycle < roomsPerNormal * 2) {
-    stageOffset = 1;
-    roomInStage = inCycle - roomsPerNormal + 1;
-    roomsInCurrentStage = roomsPerNormal;
-  } else {
-    stageOffset = 2;
-    roomInStage = inCycle - roomsPerNormal * 2 + 1;
-    roomsInCurrentStage = roomsPerBossStage;
-  }
-
-  const stageNumber = cycleIdx * ARENA_CONFIG.stagesPerBoss + stageOffset + 1;
-  const isBossRoom = roomsInCurrentStage === roomsPerBossStage && roomInStage === roomsPerBossStage;
-  const isLastRoomOfStage = roomInStage === roomsInCurrentStage;
-  const isEliteRoom = !isBossRoom && safeRoom % 3 === 0;
+  const roomsPerStage = ARENA_CONFIG.roomsPerStage; // 5 (4 progression + 1 Boss)
+  const stageNumber = Math.floor((safeRoom - 1) / roomsPerStage) + 1;
+  const roomInStage = ((safeRoom - 1) % roomsPerStage) + 1;
+  const isBossRoom = stageNumber % ARENA_CONFIG.stagesPerBoss === 0 && roomInStage === roomsPerStage;
+  const isLastRoomOfStage = roomInStage === roomsPerStage;
+  const isEliteRoom = !isBossRoom && roomInStage === 3;
 
   return {
     stageNumber,
     roomInStage,
-    roomsInCurrentStage,
+    roomsInCurrentStage: roomsPerStage,
     isBossRoom,
     isLastRoomOfStage,
     isEliteRoom,
@@ -81,14 +60,20 @@ export function describeRoomProgress(roomNumber: number): RoomProgressInfo {
 }
 
 export function validateRoomConnectivity(layout: RoomLayout): boolean {
-  const cols = Math.floor((layout.width - ARENA_CONFIG.wallThickness * 2) / GRID_CELL);
-  const rows = Math.floor((layout.height - ARENA_CONFIG.wallThickness * 2) / GRID_CELL);
-  const originX = ARENA_CONFIG.wallThickness;
-  const originY = ARENA_CONFIG.wallThickness;
+  const wall = ARENA_CONFIG.wallThickness;
+  const cols = Math.floor((layout.width - wall * 2) / GRID_CELL);
+  const rows = Math.floor((layout.height - wall * 2) / GRID_CELL);
+  const originX = wall;
+  const originY = wall;
 
   const blocked = new Uint8Array(cols * rows);
   const idx = (c: number, r: number) => r * cols + c;
   const allSolids = [...layout.wallBlocks, ...layout.obstacles];
+
+  // Zero tolerance: playerSpawn must never sit inside any solid wall block or obstacle
+  if (pointInsideObstacles(layout.playerSpawn.x, layout.playerSpawn.y, 16, allSolids)) {
+    return false;
+  }
 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -147,6 +132,21 @@ export function validateRoomConnectivity(layout: RoomLayout): boolean {
     }
   }
 
+  const isReachable = (pt: Vec2, clearRadius: number): boolean => {
+    if (pointInsideObstacles(pt.x, pt.y, clearRadius, allSolids)) return false;
+    const [pc, pr] = toCell(pt);
+    if (visited[idx(pc, pr)]) return true;
+    // Allow 1-cell neighbor reachability when an entity sits near the bevel of a grid cell
+    for (const [dc, dr] of dirs) {
+      const nc = pc + dc;
+      const nr = pr + dr;
+      if (nc >= 0 && nc < cols && nr >= 0 && nr < rows && visited[idx(nc, nr)]) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   const gate = layout.exitGate;
   const exitPoint: Vec2 =
     gate.direction === 'north'
@@ -157,13 +157,18 @@ export function validateRoomConnectivity(layout: RoomLayout): boolean {
           ? { x: layout.width - originX - GRID_CELL * 0.6, y: gate.y + gate.height * 0.5 }
           : { x: originX + GRID_CELL * 0.6, y: gate.y + gate.height * 0.5 };
 
-  const [exitC, exitR] = toCell(exitPoint);
-  if (!visited[idx(exitC, exitR)]) return false;
+  if (!isReachable(exitPoint, 16)) return false;
 
   for (const spawn of layout.enemySpawns) {
-    const [sc, sr] = toCell(spawn);
-    if (!visited[idx(sc, sr)]) return false;
+    if (!isReachable(spawn, 18)) return false;
   }
+
+  for (const hz of layout.hazardSpawns) {
+    if (!isReachable(hz, 16)) return false;
+  }
+
+  if (layout.npc && !isReachable(layout.npc, 22)) return false;
+  if (layout.weaponDrop && !isReachable(layout.weaponDrop, 20)) return false;
 
   return true;
 }

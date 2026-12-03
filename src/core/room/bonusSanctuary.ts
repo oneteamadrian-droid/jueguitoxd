@@ -55,7 +55,7 @@ export function generateBonusRoomLayout(
     buildDoorExclusionZone(entryDirection, width, height, wall),
     buildDoorExclusionZone(exitDirection, width, height, wall),
   ];
-  const wallBlocks = buildRoomShapeWallBlocks('octagonal', width, height, wall, doorZones);
+  const wallBlocks = buildRoomShapeWallBlocks('octagonal', width, height, wall, doorZones, entryDirection, exitDirection);
 
   // Choose 2 stations (~65% of the time) OR all 3 stations (~35% of the time)
   const stationPool = [...BONUS_SANCTUARY_CONSTANTS.stationPool];
@@ -107,13 +107,13 @@ export function generateBonusRoomLayout(
 
   const pillar = BONUS_SANCTUARY_CONSTANTS.pillarSize;
   const obstacles = [
-    { x: width * 0.5 - 310, y: height * 0.5 - 195, w: pillar, h: pillar },
-    { x: width * 0.5 + 252, y: height * 0.5 - 195, w: pillar, h: pillar },
-    { x: width * 0.5 - 310, y: height * 0.5 + 137, w: pillar, h: pillar },
-    { x: width * 0.5 + 252, y: height * 0.5 + 137, w: pillar, h: pillar },
+    { x: width * 0.5 - 350, y: height * 0.5 - 215, w: pillar, h: pillar },
+    { x: width * 0.5 + 286, y: height * 0.5 - 215, w: pillar, h: pillar },
+    { x: width * 0.5 - 350, y: height * 0.5 + 151, w: pillar, h: pillar },
+    { x: width * 0.5 + 286, y: height * 0.5 + 151, w: pillar, h: pillar },
   ];
   const resolvedAesthetic = pickDynamicMapAesthetic(biomeIndex, 'octagonal', false, true, rng.fork(61));
-  const floorDetails = generateFloorDetails(rng, width, height, wall);
+  const floorDetails = generateFloorDetails(rng, width, height, wall, wallBlocks);
   const avoidPts = [
     playerSpawn,
     { x: exitGate.x + exitGate.width * 0.5, y: exitGate.y + exitGate.height * 0.5 },
@@ -134,10 +134,7 @@ export function generateBonusRoomLayout(
     roomNumber: completedRoomNumber,
     floorNumber: nextStageNumber,
     roomInStage: 0,
-    roomsInCurrentStage:
-      nextStageNumber % ARENA_CONFIG.stagesPerBoss === 0
-        ? ARENA_CONFIG.roomsPerStage + 1
-        : ARENA_CONFIG.roomsPerStage,
+    roomsInCurrentStage: ARENA_CONFIG.roomsPerStage,
     isBossRoom: false,
     isEliteRoom: false,
     isBonusRoom: true,

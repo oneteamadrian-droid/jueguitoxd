@@ -161,10 +161,20 @@ export function openNpcOffers(world: World): boolean {
   world.bossWeaponOffer = null;
   if (npc.kind === 'blacksmith') {
     world.upgradeMode = 'blacksmith';
-    world.upgradeChoices = buildBlacksmithUpgrades(world.player, world.economy.blacksmithUses);
+    world.upgradeChoices = buildBlacksmithUpgrades(
+      world.player,
+      world.economy.blacksmithUses,
+      world.room.floorNumber,
+      world.economy.sealedRelicPurchases,
+    );
   } else {
     world.upgradeMode = 'healer';
-    world.upgradeChoices = buildHealerServices(world.player, world.curses, world.economy.healerUses);
+    world.upgradeChoices = buildHealerServices(
+      world.player,
+      world.curses,
+      world.economy.healerUses,
+      world.room.floorNumber,
+    );
   }
   return true;
 }

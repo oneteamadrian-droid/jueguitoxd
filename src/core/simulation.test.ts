@@ -52,13 +52,15 @@ test('RoomGenerator builds deterministic BFS-connected rooms with directional do
 
   assert.ok(seenDirections.size >= 2, 'Doors must not appear only at the top (north)');
 
-  // Stage 1 = rooms 1..4 (no boss), Stage 2 = rooms 5..8 (no boss), Stage 3 = rooms 9..13 (Boss on room 13!)
-  assert.equal(describeRoomProgress(4).isLastRoomOfStage, true);
+  // 5-room stages: Stage 1 = rooms 1..5 (Boss on 5), Stage 2 = rooms 6..10 (Boss on 10), Stage 3 = rooms 11..15 (Boss on 15)
+  assert.equal(describeRoomProgress(4).isLastRoomOfStage, false);
   assert.equal(describeRoomProgress(4).isBossRoom, false);
-  assert.equal(describeRoomProgress(5).stageNumber, 2);
-  assert.equal(describeRoomProgress(13).stageNumber, 3);
-  assert.equal(describeRoomProgress(13).isBossRoom, true);
-  assert.equal(describeRoomProgress(14).stageNumber, 4);
+  assert.equal(describeRoomProgress(5).isLastRoomOfStage, true);
+  assert.equal(describeRoomProgress(5).isBossRoom, true);
+  assert.equal(describeRoomProgress(6).stageNumber, 2);
+  assert.equal(describeRoomProgress(15).stageNumber, 3);
+  assert.equal(describeRoomProgress(15).isBossRoom, true);
+  assert.equal(describeRoomProgress(16).stageNumber, 4);
   assert.equal(describeRoomProgress(3).isEliteRoom, true);
 
   // Bonus Sanctuary contains 2 or 3 stations (Gashapon / Cursed Pact Altar / Challenge Obelisk)
@@ -351,9 +353,9 @@ test('Perks occur only at end of stage; Boss at Stage 3 grants perk + unlocks a 
   assert.equal(midOutcome.advanceDirectRoom, true);
   assert.equal(midOutcome.enterUpgradeDraft, false);
 
-  world.resetRun('BOSS13', false, 13);
+  world.resetRun('BOSS13', false, 15);
   const boss = world.getLivingBoss();
-  assert.ok(boss, 'Room 13 must spawn the Stage 3 Boss');
+  assert.ok(boss, 'Room 15 must spawn the Stage 3 Boss');
   assert.ok(world.pet, 'Stage 3 must include an active companion pet');
 
   world.rollStagePerks(true);
@@ -362,7 +364,8 @@ test('Perks occur only at end of stage; Boss at Stage 3 grants perk + unlocks a 
     world.bossWeaponOffer === 'shotgun' ||
       world.bossWeaponOffer === 'sniper' ||
       world.bossWeaponOffer === 'plasma' ||
-      world.bossWeaponOffer === 'rocket',
+      world.bossWeaponOffer === 'rocket' ||
+      world.bossWeaponOffer === 'stinger',
   );
   const offered = world.bossWeaponOffer;
   world.applyUpgradeById(world.upgradeChoices[0].id);
@@ -378,7 +381,7 @@ test('Perks occur only at end of stage; Boss at Stage 3 grants perk + unlocks a 
 test('Stage 2 companion pet assists in combat and follows hero', () => {
   const bus = new EventBus<GameEvents>();
   const world = new World(bus, 'PET2');
-  world.resetRun('PET2', false, 5);
+  world.resetRun('PET2', false, 6);
 
   assert.ok(world.pet && world.pet.kind === 'hound', 'Stage 2 should spawn Mastín de Acero');
   const enemy = world.enemies[0];
@@ -547,10 +550,14 @@ test('General perks are never weapon-specific; Blacksmith upgrades target equipp
 
   const blacksmithOffers = buildBlacksmithUpgrades(world.player);
   assert.ok(blacksmithOffers.length >= 2);
-  for (const offer of blacksmithOffers) {
+  const forgeOffers = blacksmithOffers.filter((o) => o.serviceKey !== 'sealed_relic');
+  const sealedOffer = blacksmithOffers.find((o) => o.serviceKey === 'sealed_relic');
+  assert.ok(forgeOffers.length >= 2, 'Blacksmith must offer weapon forge upgrades');
+  assert.ok(sealedOffer && (sealedOffer.goldCost ?? 0) >= 85, 'Blacksmith must include Paid Sealed Relic sink');
+  for (const offer of forgeOffers) {
     assert.ok(
       offer.targetWeapon && world.player.unlockedWeapons.includes(offer.targetWeapon),
-      'Blacksmith upgrades must ONLY target currently equipped weapons',
+      'Blacksmith forge upgrades must ONLY target currently equipped weapons',
     );
     assert.ok((offer.goldCost ?? 0) > 0, 'Blacksmith upgrades must cost Oro');
   }

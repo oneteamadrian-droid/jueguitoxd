@@ -1,21 +1,54 @@
-import { AESTHETIC_THEMES, BIOME_PALETTES, ENGINE_CONFIG, getCoopScaling } from '../config';
+import {
+  AESTHETIC_THEMES,
+  BASE_PLAYER_STATS,
+  BIOME_PALETTES,
+  ENGINE_CONFIG,
+  getCoopScaling,
+} from '../config';
 import type {
   BossHudInfo,
   GamePhase,
+  HudHeroStats,
   HudRelicEntry,
   HudSnapshot,
   HudTagSynergyEntry,
   RoomMutatorHudInfo,
   SquadMemberHud,
+  WeaponId,
 } from '../types';
 import type { World } from '../World';
 import { getBossConfig } from '../../data/bosses';
 import { ROOM_MUTATOR_MAP } from '../../data/encounters';
 import { NARRATIVE_EVENT_MAP } from '../../data/narrativeEvents';
-import { computeActiveTagSynergies, RELIC_MAP } from '../../data/relics';
-import { getRelicCount, getSkipGoldReward } from '../../systems/RelicSystem';
-import { countCommonRelicStacks } from '../../systems/relicExpandedHooks';
+import { computeActiveTagSynergies, countRelicTags, RELIC_MAP, TAG_SYNERGY_MAP } from '../../data/relics';
+import {
+  getEffectiveDashCooldown,
+  getExtraBouncesFromRelics,
+  getExtraPierceFromRelics,
+  getRelicCount,
+  getRelicCritChance,
+  getRelicDamageMultiplier,
+  getRelicDamageTakenBonus,
+  getSkipGoldReward,
+  hasTagSynergy,
+} from '../../systems/RelicSystem';
+import {
+  countCommonRelicStacks,
+  getExpandedRelicStats,
+  hasAnchorRule,
+} from '../../systems/relicExpandedHooks';
 import { isNearNarrativeLandmark } from './worldEvents';
+
+function computeActiveWeaponDamageRatio(world: World): number {
+  const s = world.player.stats;
+  const w: WeaponId = world.player.activeWeapon;
+  if (w === 'sniper') return s.sniperDamage / Math.max(1, BASE_PLAYER_STATS.sniperDamage);
+  if (w === 'rocket') return s.rocketDamage / Math.max(1, BASE_PLAYER_STATS.rocketDamage);
+  if (w === 'shotgun') return s.shotgunDamage / Math.max(1, BASE_PLAYER_STATS.shotgunDamage);
+  if (w === 'plasma') return s.plasmaDamage / Math.max(1, BASE_PLAYER_STATS.plasmaDamage);
+  if (w === 'stinger') return s.stingerDamage / Math.max(1, BASE_PLAYER_STATS.stingerDamage);
+  return s.flickDamage / Math.max(1, BASE_PLAYER_STATS.flickDamage);
+}
 
 export function buildHudSnapshot(
   world: World,
@@ -146,6 +179,32 @@ export function buildHudSnapshot(
       ? NARRATIVE_EVENT_MAP[world.room.narrativeLandmark.eventId].title
       : null;
 
+  const expandedStats = getExpandedRelicStats(world.player);
+  const effectiveDmgMult =
+    computeActiveWeaponDamageRatio(world) *
+    getRelicDamageMultiplier(world.player) *
+    (1 + expandedStats.damagePct);
+  const executionerCritBonus = hasTagSynergy(world.player, 'executioner')
+    ? TAG_SYNERGY_MAP.executioner.params.critMultBonus
+    : 0;
+  const heroStats: HudHeroStats = {
+    damageMultPct: Math.round(effectiveDmgMult * 100),
+    critChancePct: Math.round(getRelicCritChance(world.player) * 100),
+    critMult: Number(
+      (world.player.stats.reflexCritMultiplier + expandedStats.critMult + executionerCritBonus).toFixed(2),
+    ),
+    moveSpeed: Math.round(world.player.stats.moveSpeed * (1 + expandedStats.moveSpeedPct)),
+    fireRatePct: Math.round((1 + expandedStats.fireRatePct) * 100),
+    dashCooldownSec: Number(getEffectiveDashCooldown(world.player).toFixed(2)),
+    abilityCooldownSec: Number(world.player.stats.abilityCooldown.toFixed(1)),
+    pierceCount: world.player.stats.pierceCount + getExtraPierceFromRelics(world.player),
+    ricochetCount: world.player.synergies.ricochet + getExtraBouncesFromRelics(world.player),
+    manaRegen: Number(world.player.stats.manaRegen.toFixed(1)),
+    extraDamageTaken: getRelicDamageTakenBonus(world.player),
+    hasManaShield: hasAnchorRule(world.player, 'mana_shield'),
+    tagCounts: countRelicTags(world.player.relics),
+  };
+
   return {
     phase,
     upgradeMode: world.upgradeMode,
@@ -174,6 +233,7 @@ export function buildHudSnapshot(
     relics,
     tagSynergies,
     relicBanner,
+    heroStats,
     skipRewardGold: getSkipGoldReward(world),
     canTransmuteCommons: world.room.isBonusRoom && commonStacks >= 3,
     commonRelicStacks: commonStacks,

@@ -160,15 +160,15 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
                 : `ETAPA ${stageNumber} SUPERADA // DRAFT DE RELIQUIAS`;
 
   const heading = isRelicDraft
-    ? 'Elige tu Reliquia Inicial'
+    ? 'Elige tu Reliquia Mayor'
     : isBoss
       ? 'Elige tu Reliquia de Victoria'
       : isPact
         ? 'Sella un Pacto de Sangre'
         : isBlacksmith
-          ? 'Mejora tus Armas Equipadas'
+          ? 'Forja Profunda y Reliquia Sellada'
           : isHealer
-            ? 'Servicios de Curación'
+            ? 'Servicios de Alquimia y Purga'
             : isNarrative
               ? 'Elige tu Destino'
               : isBiomeFork
@@ -178,13 +178,13 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
   const subtitle = isRelicDraft
     ? 'Combina 2, 4 o 6 reliquias con la misma etiqueta ([FUEGO], [CADENA], [REBOTE], etc.) para escalar sinergias emergentes.'
     : isBoss
-      ? 'Elige 1 de 3 reliquias para potenciar tu build y recibe además la oferta de arma del arsenal del jefe.'
+      ? 'Elige 1 de 3 reliquias de alto rango para potenciar tu build y recibe además la oferta de arma del arsenal del jefe.'
       : isPact
         ? 'Cada pacto otorga poder inmediato aplicable a cualquier arma a cambio de Vida Máxima o Maldición.'
         : isBlacksmith
-          ? 'El Herrero ofrece 3 rutas distintas de forja para tus armas equipadas (los precios escalan con cada mejora).'
+          ? 'Forja tus armas en múltiples niveles (+55% por nivel) o invierte oro acumulado en una Reliquia Sellada Rara/Épica.'
           : isHealer
-            ? 'Paga con Oro para restaurar salud, ampliar tu vida máxima o purificar maldiciones activas.'
+            ? 'Restaura salud, amplía tu vida máxima o paga por purgar maldiciones activas y recuperar vitalidad comprometida.'
             : isNarrative
               ? 'Cada decisión conlleva un precio real en vida, oro o riesgo táctico.'
               : isBiomeFork

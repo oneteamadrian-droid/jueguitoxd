@@ -327,7 +327,7 @@ export type WeaponId = 'flick' | 'sniper' | 'rocket' | 'shotgun' | 'plasma' | 's
 
 export type BiomeId = 'tech' | 'lava' | 'ice' | 'toxic' | 'void';
 
-export type RoomShape = 'octagonal' | 'cross' | 'hourglass' | 'l_wing' | 'cathedral';
+export type RoomShape = 'l_wing' | 't_hall' | 'cross' | 'gallery' | 'octagonal' | 'cathedral' | 'hourglass';
 
 export type ExitDirection = 'north' | 'south' | 'east' | 'west';
 

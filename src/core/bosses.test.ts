@@ -35,7 +35,7 @@ function countActiveProjectiles(world: World): number {
   return n;
 }
 
-function createArenaWorld(seed: string, roomNumber = 13): { world: World; input: InputManager } {
+function createArenaWorld(seed: string, roomNumber = 15): { world: World; input: InputManager } {
   const bus = new EventBus<GameEvents>(4);
   const world = new World(bus, seed);
   world.resetRun(seed, false, roomNumber);
@@ -100,7 +100,7 @@ test('Boss catalog defines 5 unique biome-aligned archetypes with [0.66, 0.33] t
 
 test('3-phase boss state machine handles progressive transitions, transition invulnerability, and 100%->20% massive hits cleanly', () => {
   // Part A: Progressive damage 1 -> 2 -> 3 with invulnerability window and event emissions
-  const { world, input } = createArenaWorld('PHASEPROG', 13);
+  const { world, input } = createArenaWorld('PHASEPROG', 15);
   const events: Array<{ phase: number; taunt?: string }> = [];
   world.bus.on('bossPhaseChanged', ({ phase, taunt }) => events.push({ phase, taunt }));
 
@@ -154,7 +154,7 @@ test('3-phase boss state machine handles progressive transitions, transition inv
   assert.equal(events[1].phase, 3);
 
   // Part B: 14% single-hit ceiling blocks 1-shotting AND crossing both 66%/33% thresholds chains cleanly 2 -> 3
-  const massive = createArenaWorld('MASSIVEHIT', 13);
+  const massive = createArenaWorld('MASSIVEHIT', 15);
   const massiveEvents: number[] = [];
   massive.world.bus.on('bossPhaseChanged', ({ phase }) => massiveEvents.push(phase));
 
@@ -196,7 +196,7 @@ test('All 5 boss archetypes simulate cleanly across Phases 1, 2, and 3 without N
   ];
 
   for (const arch of archetypes) {
-    const { world, input } = createArenaWorld(`SIM_${arch.toUpperCase()}`, 13);
+    const { world, input } = createArenaWorld(`SIM_${arch.toUpperCase()}`, 15);
     const attacksPerPhase = [0, 0, 0, 0];
     world.bus.on('enemyAttack', ({ archetype }) => {
       const b = world.getLivingBoss();
@@ -239,7 +239,7 @@ test('All 5 boss archetypes simulate cleanly across Phases 1, 2, and 3 without N
     // Co-op snapshot round-trip preserves optional boss archetype & phase safely
     const snap = buildNetSnapshot(world, { tick: 10, phase: 'playing', roomSerial: 1, modalSecondsLeft: 0, fx: [] });
     const mirrorWorld = new World(new EventBus<GameEvents>(4), `SIM_${arch.toUpperCase()}`);
-    mirrorWorld.resetRun(`SIM_${arch.toUpperCase()}`, false, 13);
+    mirrorWorld.resetRun(`SIM_${arch.toUpperCase()}`, false, 15);
     applyNetSnapshot(mirrorWorld, JSON.parse(JSON.stringify(snap)), new ClientMirrorState(), 0);
     const mirroredBoss = mirrorWorld.getLivingBoss();
     assert.equal(mirroredBoss?.bossArchetype, arch);
@@ -335,7 +335,7 @@ test('Room mutators never appear in Room 1/Boss/Bonus, and ambush_waves, cursed_
   for (let i = 0; i < 20; i++) {
     const seed = `MUTCHECK${i}`;
     assert.equal(generateRoomLayout(seed, 1, 'south').mutator, 'none', 'Room 1 must never have a mutator');
-    assert.equal(generateRoomLayout(seed, 13, 'south').mutator, 'none', 'Boss room 13 must never have a mutator');
+    assert.equal(generateRoomLayout(seed, 15, 'south').mutator, 'none', 'Boss room 15 must never have a mutator');
     assert.equal(generateBonusRoomLayout(seed, 4, 2, 'south').mutator, 'none', 'Bonus Sanctuary must never have a mutator');
   }
 

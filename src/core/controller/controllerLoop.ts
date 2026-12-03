@@ -31,6 +31,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
     ctrl.camera.y,
     ctrl.renderer.viewportWidth,
     ctrl.renderer.viewportHeight,
+    ctrl.camera.zoom,
   );
 
   if (phase === 'title') {
@@ -85,14 +86,14 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
     recordFinishedRun(ctrl, state);
     emitHudNow(ctrl, state);
   } else if (ctrl.world.pendingRelicDraft && ctrl.fsm.is('playing')) {
-    // Early 60s Room 1 clear hook, Ambush Waves mutator bonus, or Sanctuary Challenge Obelisk relic reward!
+    // High-risk major relic sources: Sanctuary Challenge Obelisk, Ambush Waves mutator, or Secret Room breach!
     ctrl.world.pendingRelicDraft = false;
     ctrl.input.clearAll();
     const draftContext = ctrl.world.room.isBonusRoom
       ? 'obelisk'
       : ctrl.world.room.mutator === 'ambush_waves'
         ? `ambush_${ctrl.world.room.roomNumber}`
-        : 'room1';
+        : `secret_${ctrl.world.room.roomNumber}`;
     if (ctrl.world.players.length > 1) {
       state.draftActive = true;
       state.draftIsBoss = false;
@@ -142,12 +143,14 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
 
   if (phase === 'title') {
     ctrl.world.updateVisualPools(realDt);
+    ctrl.camera.updateZoom(ctrl.renderer.viewportWidth, ctrl.renderer.viewportHeight, false, realDt);
     ctrl.camera.updateAmbientPan(ctrl.world.room.width, ctrl.world.room.height, realDt);
     return;
   }
 
   if (phase === 'boss_intro') {
     ctrl.world.updateVisualPools(realDt * 0.25);
+    ctrl.camera.updateZoom(ctrl.renderer.viewportWidth, ctrl.renderer.viewportHeight, true, realDt);
     const boss = ctrl.world.getLivingBoss();
     if (boss) {
       ctrl.camera.updateFollow(
@@ -167,6 +170,12 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
 
   if (phase === 'playing') {
     ctrl.world.updateVisualPools(realDt);
+    ctrl.camera.updateZoom(
+      ctrl.renderer.viewportWidth,
+      ctrl.renderer.viewportHeight,
+      ctrl.world.room.isBossRoom,
+      realDt,
+    );
     const me = ctrl.world.getLocalPlayer();
     // A fallen player spectates the nearest living teammate instead of staring at their own body.
     const camTarget = me.hp > 0 ? me : (ctrl.world.nearestLivingPlayer(me.x, me.y) ?? me);

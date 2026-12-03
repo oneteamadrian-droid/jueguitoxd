@@ -31,15 +31,25 @@ export function getObstaclePropVariant(rect: ObstacleRect, roomNumber: number): 
   return 'monolith';
 }
 
+function pointBlockedByRects(x: number, y: number, rects: readonly ObstacleRect[], pad: number): boolean {
+  for (let i = 0; i < rects.length; i++) {
+    const r = rects[i];
+    if (x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Deterministic corner brazier / beacon light positions inside each room,
- * automatically kept clear of wallBlocks and exit gates (zero RNG calls).
+ * automatically shifted clear of non-square wallBlock cutouts & obstacles (zero RNG calls).
  */
 export function getRoomCornerLightAnchors(room: RoomLayout): CornerLightAnchor[] {
   const wall = ARENA_CONFIG.wallThickness;
   const inset = wall + 46;
   const kind: 'brazier' | 'beacon' =
-    room.biomeId === 'ice' || room.biomeId === 'void' ? 'beacon' : 'brazier';
+    room.biomeId === 'ice' || room.biomeId === 'void' || room.biomeId === 'tech' ? 'beacon' : 'brazier';
   const raw = [
     { x: inset, y: inset },
     { x: room.width - inset, y: inset },
@@ -47,18 +57,42 @@ export function getRoomCornerLightAnchors(room: RoomLayout): CornerLightAnchor[]
     { x: room.width - inset, y: room.height - inset },
   ];
 
+  const cx = room.width * 0.5;
+  const cy = room.height * 0.5;
   const out: CornerLightAnchor[] = [];
   for (let i = 0; i < raw.length; i++) {
     let x = raw[i].x;
     let y = raw[i].y;
-    // Nudge inward if a corner chamfer wallBlock occupies that corner
-    for (let w = 0; w < room.wallBlocks.length; w++) {
-      const wb = room.wallBlocks[w];
-      if (x >= wb.x - 18 && x <= wb.x + wb.w + 18 && y >= wb.y - 18 && y <= wb.y + wb.h + 18) {
-        x = x < room.width * 0.5 ? wb.x + wb.w + 26 : wb.x - 26;
-        y = y < room.height * 0.5 ? wb.y + wb.h + 26 : wb.y - 26;
+    const dirX = x < cx ? 1 : -1;
+    const dirY = y < cy ? 1 : -1;
+
+    // Iteratively step inward toward room interior if a stepped L/T/cross/octagon cutout blocks the corner
+    for (let step = 0; step < 6; step++) {
+      let moved = false;
+      for (let w = 0; w < room.wallBlocks.length; w++) {
+        const wb = room.wallBlocks[w];
+        if (x >= wb.x - 20 && x <= wb.x + wb.w + 20 && y >= wb.y - 20 && y <= wb.y + wb.h + 20) {
+          const shiftX = dirX > 0 ? wb.x + wb.w + 28 : wb.x - 28;
+          const shiftY = dirY > 0 ? wb.y + wb.h + 28 : wb.y - 28;
+          if (Math.abs(shiftX - x) <= Math.abs(shiftY - y)) {
+            x = shiftX;
+          } else {
+            y = shiftY;
+          }
+          moved = true;
+        }
       }
+      if (!moved) break;
     }
+
+    // If still overlapping an interior obstacle (e.g. Gallery colonnade), nudge gently toward room center
+    if (pointBlockedByRects(x, y, room.obstacles, 18)) {
+      x += dirX * 52;
+      y += dirY * 36;
+    }
+
+    x = Math.max(wall + 24, Math.min(room.width - wall - 24, x));
+    y = Math.max(wall + 24, Math.min(room.height - wall - 24, y));
     out.push({ x, y, kind });
   }
   return out;

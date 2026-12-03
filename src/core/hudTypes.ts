@@ -109,6 +109,22 @@ export interface MinimapSnapshot {
   weaponDrop: Vec2 | null;
 }
 
+export interface HudHeroStats {
+  damageMultPct: number;
+  critChancePct: number;
+  critMult: number;
+  moveSpeed: number;
+  fireRatePct: number;
+  dashCooldownSec: number;
+  abilityCooldownSec: number;
+  pierceCount: number;
+  ricochetCount: number;
+  manaRegen: number;
+  extraDamageTaken: number;
+  hasManaShield: boolean;
+  tagCounts: Record<RelicTag, number>;
+}
+
 export interface HudSnapshot {
   phase: GamePhase;
   upgradeMode: UpgradeModalMode;
@@ -137,6 +153,7 @@ export interface HudSnapshot {
   relics: HudRelicEntry[];
   tagSynergies: HudTagSynergyEntry[];
   relicBanner: HudRelicBanner | null;
+  heroStats: HudHeroStats;
   skipRewardGold: number;
   canTransmuteCommons: boolean;
   commonRelicStacks: number;

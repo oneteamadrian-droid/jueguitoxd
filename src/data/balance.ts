@@ -8,6 +8,7 @@ export interface RunEconomyState {
   healerUses: number;
   gashaponSpins: number;
   runRerolls: number;
+  sealedRelicPurchases: number;
 }
 
 export function createInitialEconomyState(): RunEconomyState {
@@ -16,6 +17,7 @@ export function createInitialEconomyState(): RunEconomyState {
     healerUses: 0,
     gashaponSpins: 0,
     runRerolls: 0,
+    sealedRelicPurchases: 0,
   };
 }
 
@@ -71,46 +73,51 @@ export const ANTI_CAMPING_BALANCE = {
 } as const;
 
 export const ECONOMY_BALANCE = {
-  /** Reduced starting gold on standard runs to make early purchases meaningful. */
-  startingGold: 15,
+  /** Tight starting gold calibrated so Stage 1 Rooms 1-4 accumulate ~55-85 AU before Boss 1. */
+  startingGold: 10,
   sandboxStartingGold: 120,
-  /** Normal enemy drop tuned so Stage 1 Room 1 yields ~12-20 AU instead of 50+ AU. */
-  normalBaseGold: 3,
-  normalGoldPerStage: 1.4,
-  normalGoldPerRoom: 0.35,
-  /** Concentrated gold payouts on elites, risk mutators, and bosses. */
-  eliteDropCount: 3,
-  eliteBaseGoldPerShard: 11,
-  eliteGoldPerStage: 3.5,
-  bossDropCount: 6,
-  bossBaseGoldPerShard: 16,
-  bossGoldPerStage: 6,
-  crateGoldMin: 4,
-  crateGoldMax: 8,
-  /** Strategic base prices + progressive per-use inflation (+35-50%). */
-  blacksmithBaseCost: 50,
-  blacksmithLevelStep: 25,
-  blacksmithOverclockBase: 62,
-  blacksmithInflationPerUse: 0.4,
+  /** Stage 1 normal enemy yields 2 AU (~10-14 AU per combat room), scaling cleanly in Stages 2-5. */
+  normalBaseGold: 2,
+  normalGoldPerStage: 0.9,
+  normalGoldPerRoom: 0.08,
+  /** Focused gold payouts on elites, risk mutators, and bosses. */
+  eliteDropCount: 2,
+  eliteBaseGoldPerShard: 5,
+  eliteGoldPerStage: 2.5,
+  bossDropCount: 5,
+  bossBaseGoldPerShard: 10,
+  bossGoldPerStage: 4,
+  crateGoldMin: 2,
+  crateGoldMax: 4,
+  /** Deep Weapon Forge (+55% per weapon level) + per-use Blacksmith inflation. */
+  blacksmithBaseCost: 48,
+  blacksmithLevelStep: 22,
+  blacksmithLevelInflation: 0.55,
+  blacksmithOverclockBase: 58,
+  blacksmithInflationPerUse: 0.22,
+  /** Paid Sealed Rare/Epic Relic gold sink (85-145 AU across Stages 1-5 + repeat inflation). */
+  sealedRelicBaseCost: 85,
+  sealedRelicPerStage: 15,
+  sealedRelicInflationPerPurchase: 0.35,
   healerBaseCosts: {
     mend: 38,
-    manaTonic: 45,
-    purify: 58,
-    vitality: 75,
+    manaTonic: 52,
+    purify: 82,
+    vitality: 78,
   },
-  healerInflationPerUse: 0.4,
+  healerInflationPerUse: 0.42,
   gashaponBaseCost: 45,
   gashaponInflationPerSpin: 0.38,
   rerollBaseCost: 35,
-  rerollModalInflation: 0.45,
-  rerollRunInflation: 0.15,
-  /** Balanced "Skip for gold" reward (18-30 AU across stages 1-4+). */
+  rerollModalInflation: 0.5,
+  rerollRunInflation: 0.18,
+  /** Balanced "Skip for gold" reward (18-32 AU across stages 1-4+). */
   skipRewardBase: 18,
   skipRewardPerStage: 4,
   skipRewardMax: 32,
   /** Secret room cache bonus gold. */
-  secretRoomBaseGold: 24,
-  secretRoomGoldPerStage: 6,
+  secretRoomBaseGold: 22,
+  secretRoomGoldPerStage: 5,
 } as const;
 
 export const STINGER_WEAPON_BALANCE = {
@@ -259,5 +266,36 @@ export function computeSkipGoldReward(stageNumber: number): number {
   return Math.min(
     ECONOMY_BALANCE.skipRewardMax,
     ECONOMY_BALANCE.skipRewardBase + (s - 1) * ECONOMY_BALANCE.skipRewardPerStage,
+  );
+}
+
+/**
+ * Deep Weapon Forge gold sink: aggressive +55% exponential scaling per weapon level
+ * plus Blacksmith per-use inflation so late-run excess gold has a deep high-value sink.
+ */
+export function computeDeepForgeCost(
+  baseCost: number,
+  weaponLevel: number,
+  blacksmithUses = 0,
+): number {
+  const safeBase = Math.max(1, baseCost);
+  const safeLvl = Math.max(0, Math.floor(weaponLevel));
+  const safeUses = Math.max(0, Math.floor(blacksmithUses));
+  const levelFactor = Math.pow(1 + ECONOMY_BALANCE.blacksmithLevelInflation, safeLvl);
+  const useFactor = Math.pow(1 + ECONOMY_BALANCE.blacksmithInflationPerUse, safeUses);
+  return Math.round(safeBase * levelFactor * useFactor);
+}
+
+/**
+ * Paid Sealed Relic gold sink (85-145 AU scaled by stage + repeat purchase inflation),
+ * opening a guaranteed Rare/Epic relic draft.
+ */
+export function computeSealedRelicCost(stageNumber: number, sealedRelicPurchases = 0): number {
+  const s = Math.max(1, Math.floor(stageNumber));
+  const stageBase = ECONOMY_BALANCE.sealedRelicBaseCost + (s - 1) * ECONOMY_BALANCE.sealedRelicPerStage;
+  return computeInflatedCost(
+    stageBase,
+    sealedRelicPurchases,
+    ECONOMY_BALANCE.sealedRelicInflationPerPurchase,
   );
 }

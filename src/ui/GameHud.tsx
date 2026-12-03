@@ -12,6 +12,8 @@ import { WeaponSlotsBar } from './hud/WeaponSlotsBar';
 interface GameHudProps {
   hud: HudSnapshot;
   showTouchControls: boolean;
+  buildDrawerOpen: boolean;
+  onToggleBuildDrawer: () => void;
   onSelectWeapon: (weapon: WeaponId) => void;
   onMelee: () => void;
   onAbility: () => void;
@@ -29,15 +31,17 @@ interface GameHudProps {
 }
 
 /**
- * HUD Y2K Industrial / Cyber-Oculto:
- * - Arriba-Izquierda: HP //, MP //, DSH //, PLS // [C], Reliquias/Sinergias y Mascota.
+ * HUD Y2K Industrial / Cyber-Oculto minimalista:
+ * - Arriba-Izquierda: HP //, MP //, DSH //, Mascota y chip táctico [TAB] BUILD.
  * - Arriba-Centro: Barra de Jefe de 3 Fases o Sector/Mutador + banner de reliquia + acciones [E].
  * - Arriba-Derecha: Telemetría AU/MLD/PTS/CMB, Controles y Minimapa táctico.
- * - Abajo (escritorio): 2 Ranuras de Arma [1]/[2], Espada y Pulso.
+ * - Abajo (escritorio): 2 Ranuras de Arma [1]/[2], Espada y Pulso [C].
  */
 export const GameHud: React.FC<GameHudProps> = ({
   hud,
   showTouchControls,
+  buildDrawerOpen,
+  onToggleBuildDrawer,
   onSelectWeapon,
   onMelee,
   onAbility,
@@ -55,7 +59,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   <div className="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-2 sm:p-3.5 select-none">
     {/* Barra superior */}
     <div className="flex items-start justify-between gap-1.5 sm:gap-3">
-      {/* Arriba-Izquierda: Vida, Maná, Dash, Pulso, Reliquias/Sinergias y Mascota */}
+      {/* Arriba-Izquierda: Vida, Maná, Dash, Mascota y chip [TAB] BUILD */}
       <div className="flex flex-col gap-1.5 shrink-0">
         <PlayerVitalsPanel
           hp={hud.hp}
@@ -65,14 +69,17 @@ export const GameHud: React.FC<GameHudProps> = ({
           maxMana={hud.maxMana}
           lowManaFlash={hud.lowManaFlash}
           dashReadyPct={hud.dashReadyPct}
-          abilityReadyPct={hud.abilityReadyPct}
-          hyperReflexActive={hud.hyperReflexActive}
           playerFrozen={hud.playerFrozen}
           playerPoisoned={hud.playerPoisoned}
-          activeSynergies={hud.activeSynergies}
           pet={hud.pet}
         />
-        <RelicBuildBar relics={hud.relics} tagSynergies={hud.tagSynergies} />
+        <RelicBuildBar
+          relics={hud.relics}
+          tagSynergies={hud.tagSynergies}
+          activeSynergiesCount={hud.activeSynergies.length}
+          drawerOpen={buildDrawerOpen}
+          onToggleDrawer={onToggleBuildDrawer}
+        />
       </div>
 
       {/* Arriba-Centro: Jefe o Encabezado + Banner de Reliquia/Sinergia + Acciones Contextuales */}

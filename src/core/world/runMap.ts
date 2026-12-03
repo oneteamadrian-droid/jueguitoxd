@@ -71,7 +71,7 @@ export function generateBiomeRunPlan(
   const hasNarrativeEvent = rng.chance(0.62);
 
   const isBossStage = safeStage % ARENA_CONFIG.stagesPerBoss === 0;
-  const totalRooms = isBossStage ? ARENA_CONFIG.roomsPerStage + 1 : ARENA_CONFIG.roomsPerStage;
+  const totalRooms = ARENA_CONFIG.roomsPerStage;
   const nodes: RunMapNode[] = [];
 
   for (let r = 1; r <= totalRooms; r++) {

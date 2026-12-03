@@ -192,9 +192,16 @@ export class InputManager implements PlayerInputSource {
     this.abilityBufferTimer = 0;
   }
 
-  public updateWorldPointer(cameraX: number, cameraY: number, viewportWidth: number, viewportHeight: number): void {
-    this.pointer.worldX = cameraX - viewportWidth * 0.5 + this.pointer.screenX;
-    this.pointer.worldY = cameraY - viewportHeight * 0.5 + this.pointer.screenY;
+  public updateWorldPointer(
+    cameraX: number,
+    cameraY: number,
+    viewportWidth: number,
+    viewportHeight: number,
+    cameraZoom = 1,
+  ): void {
+    const z = Math.max(0.25, Number.isFinite(cameraZoom) ? cameraZoom : 1);
+    this.pointer.worldX = cameraX + (this.pointer.screenX - viewportWidth * 0.5) / z;
+    this.pointer.worldY = cameraY + (this.pointer.screenY - viewportHeight * 0.5) / z;
   }
 
   public tickBuffers(dt: number): void {
@@ -311,6 +318,7 @@ export class InputManager implements PlayerInputSource {
 
     if (
       e.code === 'Space' ||
+      e.code === 'Tab' ||
       e.code === 'ArrowUp' ||
       e.code === 'ArrowDown' ||
       e.code === 'ArrowLeft' ||

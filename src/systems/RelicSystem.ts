@@ -295,14 +295,31 @@ export function skipUpgradeForGold(world: World): number {
   return reward;
 }
 
-function pickWeightedRelic(pool: RelicDefinition[], rng: SeededRng): RelicDefinition {
+export type RelicDraftTier = 'standard' | 'boss_major' | 'rare_epic';
+
+function getTierWeight(def: RelicDefinition, tier: RelicDraftTier): number {
+  if (tier === 'boss_major') {
+    if (def.rarity === 'epic') return def.weight * 3.0;
+    if (def.rarity === 'rare') return def.weight * 2.2;
+    if (def.rarity === 'cursed') return def.weight * 1.4;
+    return def.weight * 0.35;
+  }
+  if (tier === 'rare_epic') {
+    if (def.rarity === 'epic') return def.weight * 2.1;
+    if (def.rarity === 'rare') return def.weight * 1.7;
+    return def.weight * 0.15;
+  }
+  return def.weight;
+}
+
+function pickWeightedRelic(pool: RelicDefinition[], rng: SeededRng, tier: RelicDraftTier): RelicDefinition {
   let totalWeight = 0;
   for (let i = 0; i < pool.length; i++) {
-    totalWeight += pool[i].weight;
+    totalWeight += getTierWeight(pool[i], tier);
   }
   let roll = rng.next() * totalWeight;
   for (let i = 0; i < pool.length; i++) {
-    roll -= pool[i].weight;
+    roll -= getTierWeight(pool[i], tier);
     if (roll <= 0) return pool[i];
   }
   return pool[pool.length - 1];
@@ -314,9 +331,15 @@ export function buildRelicDraftOptions(
   count: number,
   rng: SeededRng,
   excludeIds?: ReadonlySet<string>,
+  tier: RelicDraftTier = 'standard',
 ): UpgradeOption[] {
   const eligible = RELIC_CATALOG.filter((def) => getRelicCount(player, def.id) < def.maxStacks);
-  const preferred = excludeIds ? eligible.filter((def) => !excludeIds.has(def.id)) : eligible;
+  const tieredEligible =
+    tier === 'rare_epic'
+      ? eligible.filter((def) => def.rarity === 'rare' || def.rarity === 'epic')
+      : eligible;
+  const basePool = tieredEligible.length >= count ? tieredEligible : eligible;
+  const preferred = excludeIds ? basePool.filter((def) => !excludeIds.has(def.id)) : basePool;
 
   const chosen: RelicDefinition[] = [];
   const chosenIds = new Set<RelicId>();
@@ -324,7 +347,7 @@ export function buildRelicDraftOptions(
   const drawFrom = (source: RelicDefinition[]): void => {
     const remaining = source.filter((def) => !chosenIds.has(def.id));
     while (chosen.length < count && remaining.length > 0) {
-      const picked = pickWeightedRelic(remaining, rng);
+      const picked = pickWeightedRelic(remaining, rng, tier);
       chosen.push(picked);
       chosenIds.add(picked.id);
       const idx = remaining.indexOf(picked);
@@ -333,6 +356,9 @@ export function buildRelicDraftOptions(
   };
 
   drawFrom([...preferred]);
+  if (chosen.length < count) {
+    drawFrom([...basePool]);
+  }
   if (chosen.length < count) {
     drawFrom([...eligible]);
   }

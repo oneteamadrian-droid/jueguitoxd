@@ -60,6 +60,7 @@ src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FS
 - **Co-op LAN / Online (hasta 6 jugadores)**: el host corre la simulación real y emite snapshots cada 3 ticks (20 Hz) mediante `src/core/netSnapshot.ts` (`controllerCoopHost.ts`); los clientes remotos envían input cada 2 ticks (30 Hz) e interpolan en `clientFixedUpdate` (`controllerCoopClient.ts`).
 - **Catálogos data-driven, Reliquias 2.0, Balance y Rutas**: `src/data/` concentra `balance.ts` (curvas de jefes 2.8×–4.2×, techo 14%/golpe, soft-cap de daño y economía progresiva), `relics.ts` (144 reliquias, anclas, 18 sinergias 2/4/6 en `RelicSystem.ts` + `relicExpandedHooks.ts`), `weaponUpgrades.ts` (3 rutas×6 armas incl. `stinger`), `narrativeEvents.ts`, `bosses.ts` y `encounters.ts`; `src/core/world/{balanceScaling,runMap,worldEvents}.ts` y `src/core/codex.ts` gobiernan bifurcaciones tras Jefe #2/#4, salas secretas y Códice persistente.
 - **Dirección artística brutalista, enemigos articulados e iluminación 2D 60 FPS**: `enemyArticulatedLayer.ts` + `enemyArticulatedSpecials.ts` renderizan los 9 enemigos normales (`feinter`..`sniper` + `censor`/`lancer`) con múltiples planos, tinta `#060609` y equipo Élite físico; `arenaPropsLayer.ts`, `lightingLayer.ts` (sprites radiales cacheados) y `heroTransformLayer.ts` añaden profundidad 3/4, props deterministas e iluminación 2D.
+- **Escala, cámara cercana, HUD `[TAB]` y ritmo largo (Fase 4.2)**: `src/core/room/roomShapes.ts` genera salas amplias no cuadradas (`1360×880`–`1680×1040`: L, T, Cruz, Galería, Octógono) con `roomAtmosphere.ts` (iluminación variada por bioma) y `organicVfxLayer.ts` (nubes de gas, escarcha cristalina, brasas); `Camera` (~`1.28×`–`1.35×` + lookahead/clamping) y `offscreenIndicatorsLayer.ts` aseguran legibilidad, `BuildInspectorDrawer.tsx` (`[TAB]`) despeja el HUD, y las etapas de 5 salas calibran el oro con Forja Profunda, Reliquia Sellada y Purga de Maldiciones.
 
 ## 3. Puntos de Entrada
 
@@ -74,7 +75,7 @@ src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FS
   - En dev (`NODE_ENV !== 'production'`) monta Vite en `middlewareMode`; en prod sirve `dist/` (o `GAME_DIST_DIR`) como SPA.
 - **Desktop Windows (`electron/main.cjs`)**: arranca `electron/server.cjs` embebido (`EMBEDDED_SERVER=1`) o un servidor HTTP estático de respaldo y abre `BrowserWindow`.
 
-## 4. Suite de Tests Existente (47 tests, `node:test` vía `tsx --test`)
+## 4. Suite de Tests Existente (71 tests, `node:test` vía `tsx --test`)
 
 1. **`src/engine/engine.test.ts`** (9 tests): paso fijo y alpha de interpolación en `GameLoop`, clamp de deltas/substeps, pausa por hitstop, determinismo de `SeededRng`, límite de recursión en `EventBus`, reutilización sin crecimiento en `ObjectPool`, consultas en `SpatialHashGrid`, mezcla de entrada táctil en `InputManager` y round-trip de URLs de reto (`challenge.ts`).
 2. **`src/core/simulation.test.ts`** (14 tests): generación determinista BFS de salas y jefes cada 3 etapas (`RoomGenerator`), economía de maná y arma inicial, espada cuerpo a cuerpo (daño, desvío de proyectiles, recuperación de maná), sinergias mecánicas y reacciones elementales, economía/gashapon/obelisco de 3 oleadas, escopeta/plasma/habilidad activa/cajas, perks de etapa y pactos malditos, mascota en etapa 2, estética dinámica y FSM de intro de jefe, personalización de personaje, santuarios bonus, NPCs (Herrero/Curandero) con tope de 2 armas y efectos/audio atmosféricos.
@@ -84,6 +85,7 @@ src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FS
 6. **`src/core/relics.test.ts`** (6 tests): catálogo de 16 reliquias y 6 sinergias por etiquetas (`src/data/relics.ts`), reglas de combate (`src/systems/RelicSystem.ts`), activación automática de `TAG_SYNERGIES`, control de azar (3 ofertas únicas, exclusión `maxStacks`, saltar por oro, gancho de Sala 1) y estrés anti-bucles de 40 impactos/bajas.
 7. **`src/core/bosses.test.ts`** (5 tests): catálogo de 5 jefes por bioma, máquina de 3 fases (invulnerabilidad y golpe masivo 100%→20%), simulación estable de los 5 arquetipos, 4 afijos de élite y mutadores de sala.
 8. **`src/core/balance.test.ts`** (7 tests): escalado HP de jefes (2.8×–4.2×+) y techo 14%/golpe, economía/inflación progresiva, soft-cap de daño, props/iluminación deterministas sin mutar `SeededRng`, presión anti-camping + `censor`/`lancer`, supercombinación de `stinger`, Reliquias 2.0, bifurcaciones de bioma, salas secretas, eventos narrativos y Códice.
+9. **`src/core/pacingAndRooms.test.ts`** (3 tests): 100 semillas de salas grandes no cuadradas (L, T, Cruz, Galería, Jefe) verificadas por BFS sin spawns atrapados, cámara cercana con zoom/lookahead/clamping e indicadores fuera de pantalla, etapas de 5 salas sin draft gratuito en Sala 1, economía Etapa 1 calibrada (~55–85 AU) y los 3 sumideros de oro (Forja Profunda, Reliquia Sellada, Purga).
 
 ## 5. CI/CD y Despliegue Actual
 

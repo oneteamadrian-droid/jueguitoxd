@@ -10,10 +10,12 @@ import type {
 } from '../core/types';
 
 export const SHAPE_AESTHETIC_BIAS: Record<RoomShape, ResolvedAesthetic> = {
-  octagonal: 'brutalism',
+  l_wing: 'brutalism',
+  t_hall: 'futurism',
   cross: 'steampunk',
-  hourglass: 'futurism',
-  l_wing: 'nanopunk',
+  gallery: 'y2k',
+  octagonal: 'brutalism',
+  hourglass: 'nanopunk',
   cathedral: 'gothic',
 };
 
@@ -21,7 +23,18 @@ export const ALL_DROP_WEAPONS: readonly WeaponId[] = ['shotgun', 'sniper', 'plas
 
 export const EXIT_DIRECTIONS: readonly ExitDirection[] = ['north', 'east', 'west', 'south'];
 
-export const NON_BOSS_SHAPES: readonly RoomShape[] = ['octagonal', 'cross', 'hourglass', 'l_wing'];
+export const NON_BOSS_SHAPES: readonly RoomShape[] = ['l_wing', 't_hall', 'cross', 'gallery'];
+
+/** Real world dimensions per architecture (1360x880 to 1680x1040) requiring dynamic camera pan. */
+export const ROOM_SHAPE_SIZES: Record<RoomShape, { readonly width: number; readonly height: number }> = {
+  l_wing: { width: 1520, height: 960 },
+  t_hall: { width: 1560, height: 980 },
+  cross: { width: 1500, height: 960 },
+  gallery: { width: 1660, height: 880 },
+  cathedral: { width: 1680, height: 1040 },
+  octagonal: { width: 1440, height: 920 },
+  hourglass: { width: 1480, height: 920 },
+};
 
 export const BIOME_TRAP_BY_BIOME: Record<BiomeId, BiomeTrapKind> = {
   tech: 'spikes',
@@ -42,15 +55,15 @@ export const BIOME_HAZARD_POOLS: Record<BiomeId, readonly HazardKind[]> = {
 export const FLOOR_DETAIL_VARIANTS: readonly FloorDetail['variant'][] = ['stone', 'stone', 'crack', 'speck'];
 
 export const FLOOR_DETAIL_CONFIG = {
-  count: 26,
-  margin: 40,
+  count: 34,
+  margin: 44,
   minSize: 10,
-  maxSize: 26,
+  maxSize: 28,
 } as const;
 
 export const OBSTACLE_SIZE_CHOICES = {
-  widths: [66, 86, 108] as readonly number[],
-  heights: [54, 72, 90] as readonly number[],
+  widths: [70, 92, 114] as readonly number[],
+  heights: [58, 76, 94] as readonly number[],
 } as const;
 
 export const DOOR_GEOMETRY = {
@@ -67,31 +80,31 @@ export const DOOR_GEOMETRY = {
 } as const;
 
 export const ROOM_SHAPE_DIMENSIONS = {
-  crossWidthRatio: 0.21,
-  crossHeightRatio: 0.22,
-  octagonalOuterW: 148,
-  octagonalOuterH: 104,
-  octagonalInnerW: 84,
-  octagonalInnerH: 160,
-  hourglassPinchW: 190,
-  hourglassPinchH: 190,
-  lWingTopLeftW: 280,
-  lWingTopLeftH: 195,
-  lWingBottomRightW: 250,
-  lWingBottomRightH: 200,
-  cathedralCornerW: 152,
-  cathedralCornerH: 114,
-  doorClearanceMargin: 18,
+  crossWidthRatio: 0.24,
+  crossHeightRatio: 0.25,
+  galleryCornerW: 168,
+  galleryCornerH: 122,
+  bossOctagonOuterW: 240,
+  bossOctagonOuterH: 136,
+  bossOctagonInnerW: 136,
+  bossOctagonInnerH: 236,
+  octagonalOuterW: 186,
+  octagonalOuterH: 118,
+  octagonalInnerW: 108,
+  octagonalInnerH: 188,
+  hourglassPinchW: 215,
+  hourglassPinchH: 215,
+  doorClearanceMargin: 24,
 } as const;
 
 export const BONUS_SANCTUARY_CONSTANTS = {
   spawnChance: 0.55,
   twoStationChance: 0.65,
   stationPool: ['gashapon', 'altar', 'obelisk'] as readonly ('gashapon' | 'altar' | 'obelisk')[],
-  twoStationOffsets: [-155, 155] as readonly number[],
-  threeStationOffsets: [-220, 0, 220] as readonly number[],
+  twoStationOffsets: [-170, 170] as readonly number[],
+  threeStationOffsets: [-240, 0, 240] as readonly number[],
   gashapon: { radius: 34, cost: 45, usesLeft: 5 },
   altar: { radius: 36 },
   obelisk: { radius: 34, totalWaves: 3 },
-  pillarSize: 58,
+  pillarSize: 64,
 } as const;

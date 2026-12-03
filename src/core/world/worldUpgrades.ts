@@ -11,6 +11,7 @@ import { SeededRng } from '../../engine/SeededRng';
 import {
   buildRelicDraftOptions,
   skipUpgradeForGold as skipRelicDraftForGold,
+  type RelicDraftTier,
 } from '../../systems/RelicSystem';
 
 export function getRerollCost(world: World): number {
@@ -18,12 +19,25 @@ export function getRerollCost(world: World): number {
   return computeRerollCost(world.rerollCountInModal, world.economy.runRerolls);
 }
 
-export function rollRelicDraft(world: World, contextKey = 'room1'): UpgradeOption[] {
+function inferDraftTier(contextKey: string): RelicDraftTier {
+  if (contextKey.startsWith('sealed')) return 'rare_epic';
+  if (contextKey.startsWith('obelisk') || contextKey.startsWith('ambush') || contextKey.startsWith('secret')) {
+    return 'boss_major';
+  }
+  return 'standard';
+}
+
+export function rollRelicDraft(
+  world: World,
+  contextKey = 'major',
+  tierOverride?: RelicDraftTier,
+): UpgradeOption[] {
   world.rerollCountInModal = 0;
+  const tier = tierOverride ?? inferDraftTier(contextKey);
   const draftRng = new SeededRng(
     `${world.seed}:relic:${contextKey}:${world.room.floorNumber}:${world.room.roomNumber}${world.player.slot > 0 ? `:p${world.player.slot}` : ''}`,
   );
-  world.upgradeChoices = buildRelicDraftOptions(world, world.player, 3, draftRng);
+  world.upgradeChoices = buildRelicDraftOptions(world, world.player, 3, draftRng, undefined, tier);
   world.upgradeMode = 'relic_draft';
   world.bossWeaponOffer = null;
   return world.upgradeChoices;
@@ -34,7 +48,8 @@ export function rollStagePerks(world: World, isBossReward: boolean): UpgradeOpti
   const draftRng = new SeededRng(
     `${world.seed}:stage:${world.room.floorNumber}:${world.room.roomNumber}${world.player.slot > 0 ? `:p${world.player.slot}` : ''}`,
   );
-  world.upgradeChoices = buildRelicDraftOptions(world, world.player, 3, draftRng);
+  const tier: RelicDraftTier = isBossReward ? 'boss_major' : 'standard';
+  world.upgradeChoices = buildRelicDraftOptions(world, world.player, 3, draftRng, undefined, tier);
   world.upgradeMode = isBossReward ? 'boss_reward' : 'stage_perk';
 
   if (isBossReward) {
@@ -60,7 +75,7 @@ export function rollCursedPacts(world: World): UpgradeOption[] {
 
 /**
  * Re-rolls currently offered relics/pacts inside the Upgrade Modal by spending Gold (Oro).
- * Escalates progressively per modal reroll (+45%) and across the run.
+ * Escalates progressively per modal reroll (+50%) and across the run (+18%).
  */
 export function rerollUpgradeChoices(world: World): boolean {
   const cost = world.getRerollCost();
@@ -90,7 +105,8 @@ export function rerollUpgradeChoices(world: World): boolean {
     }
     world.upgradeChoices = nextChoices;
   } else {
-    world.upgradeChoices = buildRelicDraftOptions(world, world.player, 3, rerollRng, prevIds);
+    const tier: RelicDraftTier = world.upgradeMode === 'boss_reward' ? 'boss_major' : 'standard';
+    world.upgradeChoices = buildRelicDraftOptions(world, world.player, 3, rerollRng, prevIds, tier);
   }
 
   world.bus.emit('rerollUsed', { cost });
@@ -112,6 +128,21 @@ export function applyUpgradeById(world: World, upgradeId: string): boolean {
   if (found.goldCost && found.goldCost > 0) {
     if (world.gold < found.goldCost) return false;
     world.gold -= found.goldCost;
+  }
+
+  // Paid Sealed Relic gold sink: opens immediate Rare/Epic relic draft
+  if (found.serviceKey === 'sealed_relic') {
+    world.economy.blacksmithUses += 1;
+    world.economy.sealedRelicPurchases += 1;
+    if (world.room.npc) {
+      world.room.npc.usesLeft = Math.max(0, world.room.npc.usesLeft - 1);
+      world.spawnParticles(world.room.npc.x, world.room.npc.y, '#c9973e', 24, 240);
+    }
+    world.appliedUpgrades.push(`Reliquia Sellada (${found.goldCost ?? 0} AU)`);
+    world.gashaponMessage = 'Sello roto · Elige una Reliquia Rara o Épica';
+    world.gashaponMessageTimer = 2.8;
+    rollRelicDraft(world, `sealed_${world.economy.sealedRelicPurchases}`, 'rare_epic');
+    return true;
   }
 
   found.apply(world.player);
@@ -146,8 +177,18 @@ export function applyUpgradeById(world: World, upgradeId: string): boolean {
     if (world.room.npc && world.room.npc.usesLeft > 0) {
       world.upgradeChoices =
         world.upgradeMode === 'blacksmith'
-          ? buildBlacksmithUpgrades(world.player, world.economy.blacksmithUses)
-          : buildHealerServices(world.player, world.curses, world.economy.healerUses);
+          ? buildBlacksmithUpgrades(
+              world.player,
+              world.economy.blacksmithUses,
+              world.room.floorNumber,
+              world.economy.sealedRelicPurchases,
+            )
+          : buildHealerServices(
+              world.player,
+              world.curses,
+              world.economy.healerUses,
+              world.room.floorNumber,
+            );
     } else {
       world.upgradeChoices = [];
     }

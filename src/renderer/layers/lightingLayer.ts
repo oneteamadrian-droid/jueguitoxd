@@ -1,6 +1,7 @@
 import { ARENA_CONFIG, type AestheticThemeConfig, type BiomePalette } from '../../core/config';
 import type { World } from '../../core/World';
 import { getRoomCornerLightAnchors } from './arenaPropsLayer';
+import { resolveRoomLightingMood } from './roomAtmosphere';
 
 export interface SceneLightSource {
   x: number;
@@ -54,6 +55,7 @@ export function collectRoomLightSources(
 ): SceneLightSource[] {
   const lights: SceneLightSource[] = [];
   const room = world.room;
+  const mood = resolveRoomLightingMood(room);
 
   // 1. Corner braziers / beacons casting warm or cold biome light onto nearby concrete
   const anchors = getRoomCornerLightAnchors(room);
@@ -63,10 +65,36 @@ export function collectRoomLightSources(
     lights.push({
       x: a.x,
       y: a.y,
-      radius: 175 + Math.sin(pulseClock * 6 + i) * 8,
+      radius: (mood === 'bright_atrium' ? 210 : 185) + Math.sin(pulseClock * 6 + i) * 8,
       color: a.kind === 'brazier' ? '#f97316' : palette.accent,
-      alpha: Math.max(0.08, 0.2 + flicker),
+      alpha: Math.max(0.08, (mood === 'bright_atrium' ? 0.16 : 0.21) + flicker),
       kind: 'brazier',
+    });
+  }
+
+  // 1b. Soft overhead skylight pools in bright_atrium rooms so large halls feel well-lit and airy
+  if (mood === 'bright_atrium') {
+    const skylightColor =
+      room.biomeId === 'ice'
+        ? '#bae6fd'
+        : room.biomeId === 'toxic'
+          ? '#d9f99d'
+          : '#f1f5f9';
+    lights.push({
+      x: room.width * 0.35,
+      y: room.height * 0.48,
+      radius: 260,
+      color: skylightColor,
+      alpha: 0.11,
+      kind: 'station',
+    });
+    lights.push({
+      x: room.width * 0.65,
+      y: room.height * 0.52,
+      radius: 260,
+      color: skylightColor,
+      alpha: 0.11,
+      kind: 'station',
     });
   }
 
@@ -77,9 +105,9 @@ export function collectRoomLightSources(
     lights.push({
       x: p.x,
       y: p.y,
-      radius: p.hyperReflexTimer > 0 ? 170 : 124,
+      radius: p.hyperReflexTimer > 0 ? 170 : 128,
       color: p.hyperReflexTimer > 0 ? '#fde047' : palette.pillarHighlight,
-      alpha: p.hyperReflexTimer > 0 ? 0.17 : 0.095,
+      alpha: p.hyperReflexTimer > 0 ? 0.17 : mood === 'bright_atrium' ? 0.065 : 0.095,
       kind: 'player',
     });
   }
@@ -116,7 +144,7 @@ export function collectRoomLightSources(
     lights.push({
       x: g.x + g.width * 0.5,
       y: g.y + g.height * 0.5,
-      radius: 145 + Math.sin(pulseClock * 5) * 12,
+      radius: 150 + Math.sin(pulseClock * 5) * 12,
       color: room.isBonusRoom ? '#c9973e' : palette.accent,
       alpha: 0.2,
       kind: 'portal',
@@ -206,8 +234,8 @@ export function collectRoomLightSources(
 }
 
 /**
- * Optimized 2D atmospheric lighting pass:
- * - Subtle `multiply` biome edge penumbra creating architectural depth
+ * Optimized 2D atmospheric lighting pass with cohesive macro-scale mood variation:
+ * - Soft `multiply` edge penumbra scaled by lighting mood (airy in bright_atrium, deep in dramatic)
  * - `lighter` cached radial light sprites casting real warm/cool color pools on the floor
  */
 export function drawSceneLighting(
@@ -220,22 +248,24 @@ export function drawSceneLighting(
   const wall = ARENA_CONFIG.wallThickness;
   const innerW = room.width - wall * 2;
   const innerH = room.height - wall * 2;
+  const mood = resolveRoomLightingMood(room);
 
-  // Pass 1: Soft biome corner penumbra (`multiply`) so central arena and light sources pop with depth
+  // Pass 1: Mood-calibrated perimeter penumbra (`multiply`)
+  const penumbraAlpha = mood === 'bright_atrium' ? 0.08 : mood === 'balanced' ? 0.18 : 0.3;
   ctx.save();
   ctx.globalCompositeOperation = 'multiply';
-  const shadowColor =
+  const rgb =
     room.biomeId === 'lava'
-      ? 'rgba(26, 12, 12, 0.28)'
+      ? '26, 12, 12'
       : room.biomeId === 'ice'
-        ? 'rgba(10, 20, 28, 0.28)'
+        ? '10, 20, 28'
         : room.biomeId === 'toxic'
-          ? 'rgba(14, 22, 12, 0.28)'
+          ? '14, 22, 12'
           : room.biomeId === 'void'
-            ? 'rgba(20, 10, 24, 0.32)'
-            : 'rgba(14, 14, 18, 0.28)';
-  ctx.fillStyle = shadowColor;
-  const band = 92;
+            ? '20, 10, 24'
+            : '14, 14, 18';
+  ctx.fillStyle = `rgba(${rgb}, ${penumbraAlpha.toFixed(2)})`;
+  const band = mood === 'bright_atrium' ? 68 : 96;
   ctx.fillRect(wall, wall, innerW, band);
   ctx.fillRect(wall, room.height - wall - band, innerW, band);
   ctx.fillRect(wall, wall + band, band, Math.max(0, innerH - band * 2));
@@ -259,7 +289,7 @@ export function drawSceneLighting(
 }
 
 /**
- * Biome-tuned atmospheric screen vignette + low-HP / boss tension pulse + Y2K corner registration ticks.
+ * Biome- & mood-tuned atmospheric screen vignette + low-HP / boss tension pulse + Y2K corner ticks.
  */
 export function drawAtmosphericVignette(
   ctx: CanvasRenderingContext2D,
@@ -272,10 +302,12 @@ export function drawAtmosphericVignette(
   const cx = viewportWidth * 0.5;
   const cy = viewportHeight * 0.5;
   const outerR = Math.hypot(cx, cy);
-  const vig = ctx.createRadialGradient(cx, cy, outerR * 0.46, cx, cy, outerR);
+  const mood = resolveRoomLightingMood(world.room);
+  const midAlpha = mood === 'bright_atrium' ? 0.09 : mood === 'balanced' ? 0.19 : 0.28;
+  const vig = ctx.createRadialGradient(cx, cy, outerR * (mood === 'bright_atrium' ? 0.58 : 0.46), cx, cy, outerR);
   vig.addColorStop(0, 'rgba(6, 6, 9, 0)');
-  vig.addColorStop(0.75, 'rgba(6, 6, 9, 0.28)');
-  vig.addColorStop(1, theme.vignetteTint);
+  vig.addColorStop(0.75, `rgba(6, 6, 9, ${midAlpha.toFixed(2)})`);
+  vig.addColorStop(1, mood === 'bright_atrium' ? 'rgba(6, 6, 9, 0.24)' : theme.vignetteTint);
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, viewportWidth, viewportHeight);
 

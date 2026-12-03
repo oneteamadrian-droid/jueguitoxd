@@ -118,10 +118,6 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
       }
 
       onRoomClearedRelics(world);
-      if (world.room.roomNumber === 1 && !world.room1RelicDraftOffered) {
-        world.room1RelicDraftOffered = true;
-        world.pendingRelicDraft = true;
-      }
 
       if (world.room.mutator === 'ambush_waves' && !world.encounter.ambushRewardGranted) {
         world.encounter.ambushRewardGranted = true;
@@ -129,7 +125,7 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
         world.spawnFloatingText(
           world.room.width * 0.5,
           world.room.height * 0.5 - 32,
-          '⚔ EMBOSCADA SUPERADA · RELIQUIA EXTRA',
+          '⚔ EMBOSCADA SUPERADA · RELIQUIA MAYOR',
           '#fbbf24',
           1.18,
         );

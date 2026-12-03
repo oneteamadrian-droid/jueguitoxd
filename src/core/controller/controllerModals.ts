@@ -36,7 +36,12 @@ export function beginDraftFor(ctrl: GameController, state: ControllerState, slot
   }
   w.withPlayer(p, () => {
     if (state.draftIsMidRun) {
-      w.rollRelicDraft(w.room.isBonusRoom ? 'obelisk' : 'room1');
+      const midContext = w.room.isBonusRoom
+        ? 'obelisk'
+        : w.room.mutator === 'ambush_waves'
+          ? 'ambush'
+          : 'secret';
+      w.rollRelicDraft(midContext);
     } else {
       w.rollStagePerks(state.draftIsBoss);
     }
@@ -210,6 +215,12 @@ export function selectUpgradeCore(ctrl: GameController, state: ControllerState, 
   ctrl.audio.playPickup();
 
   if (mode === 'blacksmith' || mode === 'healer') {
+    // Purchasing the Paid Sealed Relic immediately transitions into a mid-run Rare/Epic relic draft
+    if (ctrl.world.upgradeMode === 'relic_draft' && ctrl.world.upgradeChoices.length > 0) {
+      state.draftIsMidRun = true;
+      emitHudNow(ctrl, state);
+      return;
+    }
     if (ctrl.world.upgradeChoices.length === 0) {
       ctrl.input.clearAll();
       ctrl.loop.resetAccumulator();

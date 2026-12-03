@@ -28,13 +28,14 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
   const equippedSlots = unlockedWeapons
     .slice(0, MAX_EQUIPPED_WEAPONS)
     .map((id) => WEAPON_META_MAP[id]);
+  const meleeReady = meleeReadyPct >= 0.99;
   const abilityReady = abilityReadyPct >= 0.99;
 
   return (
-    <div className="flex items-end justify-center gap-2 pointer-events-none">
+    <div className="flex items-end justify-center pointer-events-none">
       <div
         data-testid="weapon-bar"
-        className="pointer-events-auto y2k-frame y2k-frame-reticle flex items-center gap-1.5 p-1.5"
+        className="pointer-events-auto y2k-frame y2k-frame-reticle flex items-center gap-1.5 p-1"
       >
         {Array.from({ length: MAX_EQUIPPED_WEAPONS }, (_, slotIdx) => {
           const w = equippedSlots[slotIdx];
@@ -43,16 +44,13 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
               <div
                 key={`empty-slot-${slotIdx}`}
                 data-testid={`weapon-slot-${slotIdx + 1}-empty`}
-                className="y2k-cut-sm flex items-center gap-2 min-h-[44px] px-2.5 py-1 border border-dashed border-[#3f434e] bg-[#0a0b0e] text-[#6d6a63]"
-                title="Ranura vacía — Puedes llevar un máximo de 2 armas a la vez"
+                className="y2k-cut-sm flex items-center gap-1.5 h-[36px] px-2 border border-dashed border-[#343843] bg-[#0a0b0e]/90 text-[#5c5a54]"
+                title="Ranura de arma vacía"
               >
-                <span className="inline-flex items-center justify-center w-5 h-5 font-mono text-[11px] font-bold bg-[#181a20] border border-[#3a3e47] text-[#6d6a63]">
+                <span className="inline-flex items-center justify-center w-4 h-4 font-mono text-[10px] font-bold bg-[#15171d] border border-[#323640]">
                   {slotIdx + 1}
                 </span>
-                <div className="leading-tight">
-                  <div className="font-mono font-bold text-xs uppercase tracking-wider">Vacía</div>
-                  <div className="text-[10px] font-mono text-[#6d6a63] hidden md:block">Máx. 2 armas</div>
-                </div>
+                <span className="font-mono text-[10px] uppercase tracking-wider">—</span>
               </div>
             );
           }
@@ -69,37 +67,33 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
                 e.currentTarget.blur();
                 onSelectWeapon(w.id);
               }}
-              className={`y2k-cut-sm relative flex items-center gap-2 min-h-[44px] px-2.5 py-1 border text-left transition-colors cursor-pointer ${
+              className={`y2k-cut-sm relative flex items-center gap-1.5 h-[36px] px-2.5 border text-left transition-colors cursor-pointer ${
                 active
                   ? 'bg-[#1c1a1c] border-[#e5dfd2] text-[#e5dfd2]'
                   : 'bg-[#0e1015] border-[#3d414b] text-[#9b968a] hover:text-[#e5dfd2] hover:border-[#7d818d]'
               }`}
             >
               <span
-                className={`inline-flex items-center justify-center w-5 h-5 font-mono text-[11px] font-bold ${
+                className={`inline-flex items-center justify-center w-4 h-4 font-mono text-[10px] font-bold ${
                   active ? 'bg-[#d92638] text-[#e5dfd2]' : 'bg-[#1a1c22] text-[#9b968a]'
                 }`}
               >
                 {slotIdx + 1}
               </span>
-              <div className="leading-tight">
-                <div className="font-display font-bold text-xs uppercase tracking-wider flex items-center gap-1">
-                  <span>{w.shortLabel}</span>
-                  {forgeLevel > 0 && (
-                    <span className="font-mono-tabular text-[10px] text-[#c9973e]">
-                      +{forgeLevel}
-                    </span>
-                  )}
-                </div>
-                <div className="text-[10px] font-mono-tabular text-[#9b968a] hidden md:block">
-                  {w.manaCost} MP
-                </div>
-              </div>
+              <span className="font-display font-bold text-xs uppercase tracking-wider flex items-center gap-1">
+                <span>{w.shortLabel}</span>
+                {forgeLevel > 0 && (
+                  <span className="font-mono-tabular text-[10px] text-[#c9973e]">+{forgeLevel}</span>
+                )}
+              </span>
+              <span className="font-mono-tabular text-[9px] text-[#8d887d] hidden sm:inline">
+                {w.manaCost}MP
+              </span>
             </button>
           );
         })}
 
-        <div className="w-px h-8 bg-[#3f434e] mx-0.5" />
+        <div className="w-px h-6 bg-[#3a3e48] mx-0.5" />
 
         {/* Espada Cuerpo a Cuerpo */}
         <button
@@ -108,21 +102,27 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
             e.currentTarget.blur();
             onMelee();
           }}
-          className="y2k-cut-sm flex items-center gap-2 min-h-[44px] px-2.5 py-1 border bg-[#191114] border-[#d92638]/80 hover:border-[#e5dfd2] text-[#e5dfd2] text-left transition-colors cursor-pointer"
-          title="Ataque cuerpo a cuerpo: 0 Maná, corta balas y recupera maná"
+          className={`y2k-cut-sm relative overflow-hidden flex items-center gap-1.5 h-[36px] px-2.5 border text-left transition-colors cursor-pointer ${
+            meleeReady
+              ? 'bg-[#191114] border-[#d92638]/80 hover:border-[#e5dfd2] text-[#e5dfd2]'
+              : 'bg-[#101116] border-[#3d414b] text-[#8d887d]'
+          }`}
+          title="Espada [RMB / E]"
         >
-          <span className="inline-flex items-center justify-center px-1.5 h-5 font-mono text-[10px] font-bold bg-[#9e1b29] text-[#e5dfd2]">
-            RMB/E
+          <span className="inline-flex items-center justify-center px-1 h-4 font-mono text-[9px] font-bold bg-[#9e1b29] text-[#e5dfd2]">
+            RMB
           </span>
-          <div className="leading-tight">
-            <div className="font-display font-bold text-xs uppercase tracking-wider">Espada</div>
-            <div className="text-[10px] font-mono text-[#c9973e] hidden md:block">
-              {meleeReadyPct >= 0.99 ? '0 MP' : 'REC.'}
-            </div>
-          </div>
+          <span className="font-display font-bold text-xs uppercase tracking-wider">Espada</span>
+          <span
+            className="pointer-events-none absolute bottom-0 left-0 h-[2px] transition-[width] duration-75"
+            style={{
+              width: `${Math.round(meleeReadyPct * 100)}%`,
+              backgroundColor: meleeReady ? '#d92638' : '#6c6962',
+            }}
+          />
         </button>
 
-        {/* Habilidad Activa: Pulso de Ruptura [C] */}
+        {/* Pulso de Ruptura [C] (único indicador en HUD) */}
         <button
           type="button"
           data-testid="ability-button"
@@ -130,32 +130,37 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
             e.currentTarget.blur();
             onAbility();
           }}
-          className={`y2k-cut-sm flex items-center gap-2 min-h-[44px] px-2.5 py-1 border text-left transition-colors cursor-pointer ${
+          className={`y2k-cut-sm relative overflow-hidden flex items-center gap-1.5 h-[36px] px-2.5 border text-left transition-colors cursor-pointer ${
             hyperReflexActive
-              ? 'bg-[#211b10] border-[#e5dfd2] text-[#e5dfd2]'
+              ? 'bg-[#211b10] border-[#fde047] text-[#fde047]'
               : abilityReady
                 ? 'bg-[#171611] border-[#c9973e] hover:border-[#e5dfd2] text-[#e5dfd2]'
-                : 'bg-[#0e1015] border-[#3a3e47] text-[#6d6a63]'
+                : 'bg-[#0e1015] border-[#3a3e47] text-[#7a766d]'
           }`}
-          title="Pulso de Ruptura [C]: Convierte balas enemigas en Oro y Maná, otorga Hiper-Reflejo"
+          title="Pulso de Ruptura [C]"
         >
           <span
-            className={`inline-flex items-center justify-center px-1.5 h-5 font-mono text-[10px] font-bold ${
-              abilityReady ? 'bg-[#c9973e] text-[#060609]' : 'bg-[#20232b] text-[#7e7a72]'
+            className={`inline-flex items-center justify-center px-1.5 h-4 font-mono text-[9px] font-bold ${
+              hyperReflexActive
+                ? 'bg-[#fde047] text-[#060609]'
+                : abilityReady
+                  ? 'bg-[#c9973e] text-[#060609]'
+                  : 'bg-[#20232b] text-[#7e7a72]'
             }`}
           >
             C
           </span>
-          <div className="leading-tight">
-            <div className="font-display font-bold text-xs uppercase tracking-wider">Pulso</div>
-            <div className="text-[10px] font-mono-tabular hidden md:block">
-              {hyperReflexActive
-                ? 'REFLEJO'
-                : abilityReady
-                  ? 'LISTO'
-                  : `${Math.round(abilityReadyPct * 100)}%`}
-            </div>
-          </div>
+          <span className="font-display font-bold text-xs uppercase tracking-wider">Pulso</span>
+          <span className="font-mono-tabular text-[9px] font-bold">
+            {hyperReflexActive ? 'ACT' : abilityReady ? 'OK' : `${Math.round(abilityReadyPct * 100)}%`}
+          </span>
+          <span
+            className="pointer-events-none absolute bottom-0 left-0 h-[2px] transition-[width] duration-75"
+            style={{
+              width: `${Math.round(abilityReadyPct * 100)}%`,
+              backgroundColor: hyperReflexActive ? '#fde047' : abilityReady ? '#c9973e' : '#505564',
+            }}
+          />
         </button>
       </div>
     </div>

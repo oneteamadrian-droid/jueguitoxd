@@ -257,6 +257,7 @@ export function clientFixedUpdate(ctrl: GameController, state: ControllerState, 
     ctrl.camera.y,
     ctrl.renderer.viewportWidth,
     ctrl.renderer.viewportHeight,
+    ctrl.camera.zoom,
   );
   state.clientClock += dt;
   state.clientTick += 1;

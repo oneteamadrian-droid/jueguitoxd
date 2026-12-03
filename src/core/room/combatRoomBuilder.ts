@@ -20,6 +20,7 @@ import { SeededRng } from '../../engine/SeededRng';
 import { computeRoomRiskSkulls, rollSecretWallForRoom } from '../world/runMap';
 import { pickDynamicMapAesthetic, type RoomProgressInfo } from './roomConnectivity';
 import { findClearPoint, pickBiomeHazardKind, pointInsideObstacles, rectsOverlap } from './roomGeometry';
+import { buildGalleryColonnadeObstacles } from './roomShapes';
 
 export interface CombatRoomBuildContext {
   roomNumber: number;
@@ -64,6 +65,7 @@ export function buildProceduralCombatCandidate(
     exitGate,
     spawnZone,
     exitZone,
+    doorZones,
     wallBlocks,
     floorDetails,
     baseRng,
@@ -71,53 +73,57 @@ export function buildProceduralCombatCandidate(
   } = ctx;
 
   const rng = baseRng.fork(attempt);
-  const obstacles: ObstacleRect[] = [];
-  const mirrored = shape !== 'l_wing' && rng.chance(0.6);
-  const pairCount = rng.int(2, Math.min(4, 2 + Math.floor(roomNumber / 3)));
+  const obstacles: ObstacleRect[] =
+    shape === 'gallery' ? buildGalleryColonnadeObstacles(width, height, wall, doorZones, wallBlocks) : [];
 
-  for (let i = 0; i < pairCount * 4 && obstacles.length < (mirrored ? pairCount * 2 : pairCount + 2); i++) {
-    const w = rng.pick(OBSTACLE_SIZE_CHOICES.widths);
-    const h = rng.pick(OBSTACLE_SIZE_CHOICES.heights);
-    const minX = wall + 92;
-    const maxX = mirrored ? width * 0.5 - w - 58 : width - wall - w - 92;
-    const minY = wall + 100;
-    const maxY = height - wall - h - 100;
-    if (maxX <= minX || maxY <= minY) continue;
+  if (shape !== 'gallery') {
+    const mirrored = shape !== 'l_wing' && rng.chance(0.62);
+    const pairCount = rng.int(2, Math.min(4, 2 + Math.floor(roomNumber / 3)));
 
-    const x = Math.round(rng.range(minX, maxX));
-    const y = Math.round(rng.range(minY, maxY));
-    const rect: ObstacleRect = { x, y, w, h };
+    for (let i = 0; i < pairCount * 5 && obstacles.length < (mirrored ? pairCount * 2 : pairCount + 3); i++) {
+      const w = rng.pick(OBSTACLE_SIZE_CHOICES.widths);
+      const h = rng.pick(OBSTACLE_SIZE_CHOICES.heights);
+      const minX = wall + 96;
+      const maxX = mirrored ? width * 0.5 - w - 64 : width - wall - w - 96;
+      const minY = wall + 104;
+      const maxY = height - wall - h - 104;
+      if (maxX <= minX || maxY <= minY) continue;
 
-    if (rectsOverlap(rect, spawnZone, 24) || rectsOverlap(rect, exitZone, 24)) continue;
-    if (wallBlocks.some((wb) => rectsOverlap(rect, wb, 58))) continue;
-    if (obstacles.some((o) => rectsOverlap(rect, o, 76))) continue;
+      const x = Math.round(rng.range(minX, maxX));
+      const y = Math.round(rng.range(minY, maxY));
+      const rect: ObstacleRect = { x, y, w, h };
 
-    obstacles.push(rect);
+      if (rectsOverlap(rect, spawnZone, 28) || rectsOverlap(rect, exitZone, 28)) continue;
+      if (wallBlocks.some((wb) => rectsOverlap(rect, wb, 64))) continue;
+      if (obstacles.some((o) => rectsOverlap(rect, o, 82))) continue;
 
-    if (mirrored) {
-      const mirrorRect: ObstacleRect = { x: width - x - w, y, w, h };
-      if (
-        !rectsOverlap(mirrorRect, spawnZone, 24) &&
-        !rectsOverlap(mirrorRect, exitZone, 24) &&
-        !wallBlocks.some((wb) => rectsOverlap(mirrorRect, wb, 58)) &&
-        !obstacles.some((o) => rectsOverlap(mirrorRect, o, 68))
-      ) {
-        obstacles.push(mirrorRect);
+      obstacles.push(rect);
+
+      if (mirrored) {
+        const mirrorRect: ObstacleRect = { x: width - x - w, y, w, h };
+        if (
+          !rectsOverlap(mirrorRect, spawnZone, 28) &&
+          !rectsOverlap(mirrorRect, exitZone, 28) &&
+          !wallBlocks.some((wb) => rectsOverlap(mirrorRect, wb, 64)) &&
+          !obstacles.some((o) => rectsOverlap(mirrorRect, o, 76))
+        ) {
+          obstacles.push(mirrorRect);
+        }
       }
     }
   }
 
   const allSolids = [...wallBlocks, ...obstacles];
 
-  // Destructible Crates + Elemental Barrels
-  const desiredHazards = rng.int(4, 7);
+  // Destructible Crates + Elemental Barrels (scaled cleanly for larger arenas)
+  const desiredHazards = rng.int(5, 8);
   const hazardSpawns: Array<{ kind: HazardKind; x: number; y: number }> = [];
-  for (let tries = 0; tries < 85 && hazardSpawns.length < desiredHazards; tries++) {
-    const hx = Math.round(rng.range(wall + 88, width - wall - 88));
-    const hy = Math.round(rng.range(wall + 88, height - wall - 88));
-    if (Math.hypot(hx - playerSpawn.x, hy - playerSpawn.y) < 165) continue;
-    if (pointInsideObstacles(hx, hy, 42, allSolids)) continue;
-    if (hazardSpawns.some((h) => Math.hypot(h.x - hx, h.y - hy) < 110)) continue;
+  for (let tries = 0; tries < 100 && hazardSpawns.length < desiredHazards; tries++) {
+    const hx = Math.round(rng.range(wall + 90, width - wall - 90));
+    const hy = Math.round(rng.range(wall + 90, height - wall - 90));
+    if (Math.hypot(hx - playerSpawn.x, hy - playerSpawn.y) < 175) continue;
+    if (pointInsideObstacles(hx, hy, 46, allSolids)) continue;
+    if (hazardSpawns.some((h) => Math.hypot(h.x - hx, h.y - hy) < 120)) continue;
     const kind: HazardKind =
       hazardSpawns.length === 0
         ? 'explosive'
@@ -132,27 +138,27 @@ export function buildProceduralCombatCandidate(
   }
 
   // Biome-specific environmental hazards
-  const desiredTraps = rng.int(2, 3);
+  const desiredTraps = rng.int(2, 4);
   const biomeTrapSpawns: Array<{ kind: BiomeTrapKind; x: number; y: number; radius: number }> = [];
-  for (let tries = 0; tries < 50 && biomeTrapSpawns.length < desiredTraps; tries++) {
+  for (let tries = 0; tries < 65 && biomeTrapSpawns.length < desiredTraps; tries++) {
     const tx = Math.round(rng.range(wall + 130, width - wall - 130));
     const ty = Math.round(rng.range(wall + 130, height - wall - 130));
-    if (Math.hypot(tx - playerSpawn.x, ty - playerSpawn.y) < 190) continue;
-    if (pointInsideObstacles(tx, ty, 58, allSolids)) continue;
-    if (biomeTrapSpawns.some((t) => Math.hypot(t.x - tx, t.y - ty) < 170)) continue;
+    if (Math.hypot(tx - playerSpawn.x, ty - playerSpawn.y) < 195) continue;
+    if (pointInsideObstacles(tx, ty, 62, allSolids)) continue;
+    if (biomeTrapSpawns.some((t) => Math.hypot(t.x - tx, t.y - ty) < 185)) continue;
     biomeTrapSpawns.push({
       kind: trapKind,
       x: tx,
       y: ty,
-      radius: trapKind === 'ice_patch' || trapKind === 'acid_pool' ? 54 : 42,
+      radius: trapKind === 'ice_patch' || trapKind === 'acid_pool' ? 56 : 44,
     });
   }
 
-  // Occasional Blacksmith (Herrero) or Healer (Curandero) in stage rooms (~40% chance, never every room!)
+  // Occasional Blacksmith (Herrero) or Healer (Curandero) in stage rooms (~44% chance, 3 uses for deep gold sinks)
   const npcRng = baseRng.fork(404);
   let npc: RoomNpcEntity | null = null;
-  if (forcedNpc || (roomNumber >= 2 && npcRng.chance(0.42))) {
-    const npcKind: RoomNpcKind = forcedNpc ?? (npcRng.chance(0.55) ? 'blacksmith' : 'healer');
+  if (forcedNpc || (roomNumber >= 2 && npcRng.chance(0.44))) {
+    const npcKind: RoomNpcKind = forcedNpc ?? (npcRng.chance(0.58) ? 'blacksmith' : 'healer');
     const npcPos = findClearPoint(
       npcRng,
       width,
@@ -161,8 +167,8 @@ export function buildProceduralCombatCandidate(
       playerSpawn,
       allSolids,
       [...hazardSpawns, ...biomeTrapSpawns],
-      155,
-      85,
+      165,
+      92,
     );
     if (npcPos) {
       npc = {
@@ -170,7 +176,7 @@ export function buildProceduralCombatCandidate(
         x: npcPos.x,
         y: npcPos.y,
         radius: 30,
-        usesLeft: 2,
+        usesLeft: 3,
       };
     }
   }
@@ -187,8 +193,8 @@ export function buildProceduralCombatCandidate(
       playerSpawn,
       allSolids,
       [...hazardSpawns, ...biomeTrapSpawns, ...(npc ? [npc] : [])],
-      175,
-      92,
+      180,
+      96,
     );
     if (dropPos) {
       weaponDrop = {
@@ -201,16 +207,16 @@ export function buildProceduralCombatCandidate(
     }
   }
 
-  const desiredSpawns = Math.min(17, 7 + Math.floor(roomNumber * 0.95));
+  const desiredSpawns = Math.min(18, 7 + Math.floor(roomNumber * 0.95));
   const enemySpawns: Vec2[] = [];
-  for (let tries = 0; tries < 180 && enemySpawns.length < desiredSpawns; tries++) {
-    const sx = rng.range(wall + 78, width - wall - 78);
-    const sy = rng.range(wall + 78, height - wall - 78);
+  for (let tries = 0; tries < 220 && enemySpawns.length < desiredSpawns; tries++) {
+    const sx = rng.range(wall + 84, width - wall - 84);
+    const sy = rng.range(wall + 84, height - wall - 84);
     if (Math.hypot(sx - playerSpawn.x, sy - playerSpawn.y) < ARENA_CONFIG.safeSpawnRadius) continue;
-    if (pointInsideObstacles(sx, sy, 48, allSolids)) continue;
-    if (hazardSpawns.some((h) => Math.hypot(h.x - sx, h.y - sy) < 62)) continue;
-    if (npc && Math.hypot(npc.x - sx, npc.y - sy) < 80) continue;
-    const minSpacing = enemySpawns.length >= 10 ? 64 : 82;
+    if (pointInsideObstacles(sx, sy, 50, allSolids)) continue;
+    if (hazardSpawns.some((h) => Math.hypot(h.x - sx, h.y - sy) < 66)) continue;
+    if (npc && Math.hypot(npc.x - sx, npc.y - sy) < 86) continue;
+    const minSpacing = enemySpawns.length >= 10 ? 70 : 90;
     if (enemySpawns.some((e) => Math.hypot(e.x - sx, e.y - sy) < minSpacing)) continue;
     enemySpawns.push({ x: sx, y: sy });
   }
@@ -219,14 +225,14 @@ export function buildProceduralCombatCandidate(
   const mutator = rollRoomMutator(mutatorRng, roomNumber, false, false);
   if (mutator === 'volatile_arena') {
     let extraAdded = 0;
-    for (let tries = 0; tries < 60 && extraAdded < 4; tries++) {
+    for (let tries = 0; tries < 70 && extraAdded < 4; tries++) {
       const hx = Math.round(mutatorRng.range(wall + 96, width - wall - 96));
       const hy = Math.round(mutatorRng.range(wall + 96, height - wall - 96));
-      if (Math.hypot(hx - playerSpawn.x, hy - playerSpawn.y) < 175) continue;
-      if (pointInsideObstacles(hx, hy, 42, allSolids)) continue;
-      if (hazardSpawns.some((h) => Math.hypot(h.x - hx, h.y - hy) < 92)) continue;
-      if (npc && Math.hypot(npc.x - hx, npc.y - hy) < 88) continue;
-      if (enemySpawns.some((e) => Math.hypot(e.x - hx, e.y - hy) < 58)) continue;
+      if (Math.hypot(hx - playerSpawn.x, hy - playerSpawn.y) < 180) continue;
+      if (pointInsideObstacles(hx, hy, 46, allSolids)) continue;
+      if (hazardSpawns.some((h) => Math.hypot(h.x - hx, h.y - hy) < 96)) continue;
+      if (npc && Math.hypot(npc.x - hx, npc.y - hy) < 90) continue;
+      if (enemySpawns.some((e) => Math.hypot(e.x - hx, e.y - hy) < 60)) continue;
       hazardSpawns.push({ kind: 'explosive', x: hx, y: hy });
       extraAdded += 1;
     }
@@ -242,7 +248,7 @@ export function buildProceduralCombatCandidate(
     false,
     mutator !== 'none',
   );
-  const secretWall = rollSecretWallForRoom(
+  const rawSecretWall = rollSecretWallForRoom(
     seedTag,
     roomNumber,
     entryDirection,
@@ -251,6 +257,10 @@ export function buildProceduralCombatCandidate(
     height,
     wall,
   );
+  const secretWall =
+    rawSecretWall && !wallBlocks.some((wb) => rectsOverlap(rawSecretWall, wb, 16))
+      ? rawSecretWall
+      : null;
 
   return {
     desiredSpawns,

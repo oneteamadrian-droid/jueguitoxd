@@ -78,7 +78,7 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
   const coop = getCoopScaling(world.playerCount);
   const mutator = world.room.mutator;
   const stageBonus = getStageExtraEnemyCount(world.room.floorNumber);
-  const baseCount = Math.min(world.room.enemySpawns.length, 4 + Math.floor(roomNumber * 0.85) + stageBonus);
+  const baseCount = Math.min(world.room.enemySpawns.length, 5 + Math.floor((roomNumber - 1) * 0.85) + stageBonus);
   let desiredCount = Math.min(22, baseCount + coop.enemyCountBonus);
   if (mutator === 'ambush_waves') {
     desiredCount = Math.max(3, Math.round(desiredCount * 0.65));

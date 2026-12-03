@@ -1,12 +1,20 @@
 import { FEEL } from '../data/feel';
 
+export interface CameraBounds {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
 /**
- * 2D camera with smooth exponential damping, ambient title-screen pan,
- * aim lookahead, directional kick impulse, and decaying quadratic trauma screen-shake.
+ * 2D dynamic close-framing camera with responsive zoom (~1.28x-1.35x), smooth exponential damping,
+ * capped aim lookahead, tight room-boundary clamping, directional kick impulse, and quadratic trauma shake.
  */
 export class Camera {
   public x = 0;
   public y = 0;
+  public zoom: number = FEEL.camera.baseZoom;
   public shakeX = 0;
   public shakeY = 0;
   public trauma = 0;
@@ -17,6 +25,53 @@ export class Camera {
   private kickY = 0;
   private ambientAngle = 0;
 
+  public setZoom(nextZoom: number): void {
+    if (!Number.isFinite(nextZoom)) return;
+    this.zoom = Math.max(FEEL.camera.minZoom, Math.min(FEEL.camera.maxZoom, nextZoom));
+  }
+
+  /**
+   * Computes the responsive close zoom target (~1.28x-1.35x desktop, gentler on compact mobile viewports)
+   * so the hero, articulated enemies, and 2D lighting hold visual prominence across aspect ratios.
+   */
+  public computeTargetZoom(viewportWidth: number, viewportHeight: number, isBossRoom = false): number {
+    const safeW = Math.max(320, viewportWidth);
+    const safeH = Math.max(240, viewportHeight);
+    if (safeW <= 820) {
+      return isBossRoom ? Math.max(FEEL.camera.minZoom, FEEL.camera.mobileZoom - 0.04) : FEEL.camera.mobileZoom;
+    }
+    const base = isBossRoom ? FEEL.camera.bossZoom : FEEL.camera.baseZoom;
+    // Scale gently upward on ultra-wide / 1080p+ screens so hero never shrinks
+    const hiResFactor = safeW > 1440 && safeH > 820 ? Math.min(0.08, ((safeW - 1440) / 1100) * 0.08) : 0;
+    return Math.min(FEEL.camera.maxZoom, +(base + hiResFactor).toFixed(3));
+  }
+
+  public updateZoom(viewportWidth: number, viewportHeight: number, isBossRoom: boolean, dt: number): void {
+    const target = this.computeTargetZoom(viewportWidth, viewportHeight, isBossRoom);
+    const blend = 1 - Math.exp(-FEEL.camera.zoomLerpRate * Math.max(0, dt));
+    this.zoom += (target - this.zoom) * blend;
+  }
+
+  public getVisibleWorldSize(viewportWidth: number, viewportHeight: number): { width: number; height: number } {
+    const z = Math.max(0.5, this.zoom);
+    return {
+      width: viewportWidth / z,
+      height: viewportHeight / z,
+    };
+  }
+
+  public getVisibleWorldBounds(viewportWidth: number, viewportHeight: number): CameraBounds {
+    const vis = this.getVisibleWorldSize(viewportWidth, viewportHeight);
+    const halfW = vis.width * 0.5;
+    const halfH = vis.height * 0.5;
+    return {
+      left: this.x - halfW,
+      right: this.x + halfW,
+      top: this.y - halfH,
+      bottom: this.y + halfH,
+    };
+  }
+
   public snapTo(x: number, y: number): void {
     this.x = x;
     this.y = y;
@@ -24,6 +79,18 @@ export class Camera {
     this.shakeY = 0;
     this.kickX = 0;
     this.kickY = 0;
+  }
+
+  public snapToClamped(
+    x: number,
+    y: number,
+    roomWidth: number,
+    roomHeight: number,
+    viewportWidth: number,
+    viewportHeight: number,
+  ): void {
+    this.snapTo(x, y);
+    this.clampToRoom(roomWidth, roomHeight, viewportWidth, viewportHeight);
   }
 
   public setShakeScale(scale: number): void {
@@ -73,10 +140,19 @@ export class Camera {
     viewportHeight: number,
     dt: number,
   ): void {
-    const desiredX = targetX + aimOffsetX * 0.08;
-    const desiredY = targetY + aimOffsetY * 0.08;
+    let lookX = aimOffsetX * FEEL.camera.lookaheadFactor;
+    let lookY = aimOffsetY * FEEL.camera.lookaheadFactor;
+    const lookMag = Math.hypot(lookX, lookY);
+    if (lookMag > FEEL.camera.maxLookaheadPx && lookMag > 1e-4) {
+      const scale = FEEL.camera.maxLookaheadPx / lookMag;
+      lookX *= scale;
+      lookY *= scale;
+    }
 
-    const blend = 1 - Math.exp(-9 * dt);
+    const desiredX = targetX + lookX;
+    const desiredY = targetY + lookY;
+
+    const blend = 1 - Math.exp(-FEEL.camera.followLerpRate * dt);
     this.x += (desiredX - this.x) * blend;
     this.y += (desiredY - this.y) * blend;
 
@@ -88,8 +164,8 @@ export class Camera {
     this.ambientAngle += dt * 0.35;
     const centerX = roomWidth * 0.5;
     const centerY = roomHeight * 0.5;
-    this.x = centerX + Math.cos(this.ambientAngle) * 70;
-    this.y = centerY + Math.sin(this.ambientAngle * 0.7) * 42;
+    this.x = centerX + Math.cos(this.ambientAngle) * 85;
+    this.y = centerY + Math.sin(this.ambientAngle * 0.7) * 52;
     this.trauma = 0;
     this.kickX = 0;
     this.kickY = 0;
@@ -98,20 +174,22 @@ export class Camera {
   }
 
   private clampToRoom(roomWidth: number, roomHeight: number, viewportWidth: number, viewportHeight: number): void {
-    const margin = 80;
-    if (viewportWidth >= roomWidth + margin * 2) {
+    const vis = this.getVisibleWorldSize(viewportWidth, viewportHeight);
+    const margin = FEEL.camera.clampMarginWorldPx;
+
+    if (vis.width >= roomWidth + margin * 2) {
       this.x = roomWidth * 0.5;
     } else {
-      const halfW = viewportWidth * 0.5;
+      const halfW = vis.width * 0.5;
       const minX = halfW - margin;
       const maxX = roomWidth - halfW + margin;
       this.x = Math.max(minX, Math.min(maxX, this.x));
     }
 
-    if (viewportHeight >= roomHeight + margin * 2) {
+    if (vis.height >= roomHeight + margin * 2) {
       this.y = roomHeight * 0.5;
     } else {
-      const halfH = viewportHeight * 0.5;
+      const halfH = vis.height * 0.5;
       const minY = halfH - margin;
       const maxY = roomHeight - halfH + margin;
       this.y = Math.max(minY, Math.min(maxY, this.y));

@@ -24,14 +24,14 @@ export const ENGINE_CONFIG = {
 } as const;
 
 export const ARENA_CONFIG = {
-  roomWidth: 1280,
-  roomHeight: 820,
+  roomWidth: 1440,
+  roomHeight: 920,
   wallThickness: 48,
   tileSize: 64,
-  safeSpawnRadius: 270,
+  safeSpawnRadius: 280,
   maxAttackTokens: 4,
-  roomsPerStage: 4,
-  stagesPerBoss: 3,
+  roomsPerStage: 5,
+  stagesPerBoss: 1,
 } as const;
 
 export const MAX_EQUIPPED_WEAPONS = 2;
