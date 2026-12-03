@@ -1,12 +1,15 @@
 import { getCoopScaling, MAX_EQUIPPED_WEAPONS, WEAPON_META_MAP } from '../config';
+import { recordCodexDiscovery } from '../codex';
 import { buildBlacksmithUpgrades, buildHealerServices } from '../upgrades';
 import type { EnemyArchetype, WeaponId } from '../types';
 import type { World } from '../World';
+import { computeInflatedCost, ECONOMY_BALANCE } from '../../data/balance';
 import { RELIC_CATALOG } from '../../data/relics';
 import { createEnemy } from '../../entities/Enemy';
 import { createPickup } from '../../entities/Pickup';
 import { SeededRng } from '../../engine/SeededRng';
 import { getRelicCount, grantRelic } from '../../systems/RelicSystem';
+import { getExpandedRelicStats } from '../../systems/relicExpandedHooks';
 
 /**
  * Equips a weapon if the player has a free slot (< 2 weapons).
@@ -16,6 +19,7 @@ export function offerWeapon(
   world: World,
   weapon: WeaponId,
 ): { equipped: boolean; needsSwap: boolean; duplicateGold: number } {
+  recordCodexDiscovery('weapons', weapon);
   if (world.player.unlockedWeapons.includes(weapon)) {
     world.gold += 25;
     world.spawnFloatingText(world.player.x, world.player.y - 38, 'ARMA DUPLICADA · +25 ORO', '#fbbf24', 0.96);
@@ -47,6 +51,7 @@ export function replaceWeaponSlot(world: World, slotIndex: 0 | 1): boolean {
   world.player.unlockedWeapons[slotIndex] = incoming;
   world.player.activeWeapon = incoming;
   world.pendingWeaponOffer = null;
+  recordCodexDiscovery('weapons', incoming);
   const meta = WEAPON_META_MAP[incoming];
   const prevMeta = WEAPON_META_MAP[prev];
   world.appliedUpgrades.push(`Cambio: ${meta.shortLabel} (por ${prevMeta.shortLabel})`);
@@ -100,7 +105,8 @@ export function restoreMana(world: World, amount: number, showText = false): num
 }
 
 export function spendMana(world: World, cost: number): boolean {
-  const effective = Math.max(1, Math.round(cost * world.player.stats.manaCostMultiplier));
+  const relicManaMult = getExpandedRelicStats(world.player).manaCostMult;
+  const effective = Math.max(1, Math.round(cost * world.player.stats.manaCostMultiplier * relicManaMult));
   if (world.player.mana < effective) {
     world.player.lowManaFlashTimer = 0.45;
     if (world.lowManaTextCooldown <= 0) {
@@ -155,10 +161,10 @@ export function openNpcOffers(world: World): boolean {
   world.bossWeaponOffer = null;
   if (npc.kind === 'blacksmith') {
     world.upgradeMode = 'blacksmith';
-    world.upgradeChoices = buildBlacksmithUpgrades(world.player);
+    world.upgradeChoices = buildBlacksmithUpgrades(world.player, world.economy.blacksmithUses);
   } else {
     world.upgradeMode = 'healer';
-    world.upgradeChoices = buildHealerServices(world.player, world.curses);
+    world.upgradeChoices = buildHealerServices(world.player, world.curses, world.economy.healerUses);
   }
   return true;
 }
@@ -175,12 +181,7 @@ export function interactWithWeaponDrop(world: World): { needsSwap: boolean; equi
 }
 
 /**
- * Soul Knight / Isaac-inspired Gashapon Gambling Machine:
- * Spends Gold (30 Oro) for a volatile capsule pull:
- * - 22% JACKPOT: Unlocks a new weapon or grants a random mechanical Synergy Relic!
- * - 35% CONSUMABLES: Spawns Vitality Heart + Mana Orb + Gold rebate!
- * - 25% JUNK: Chatarra oxidada (tiny score/scrap).
- * - 18% OVERLOAD: Machine overheats and EXPLODES!
+ * Soul Knight / Isaac-inspired Gashapon Gambling Machine with progressive per-spin inflation.
  */
 export function spinGashapon(world: World): {
   ok: boolean;
@@ -192,21 +193,28 @@ export function spinGashapon(world: World): {
   if (!g || g.exploded || g.usesLeft <= 0) {
     return { ok: false, label: 'Máquina fuera de servicio' };
   }
-  if (world.gold < g.cost) {
-    world.gashaponMessage = `Necesitas ${g.cost} Oro para girar`;
+  const currentCost = g.cost;
+  if (world.gold < currentCost) {
+    world.gashaponMessage = `Necesitas ${currentCost} Oro para girar`;
     world.gashaponMessageTimer = 2.2;
-    world.spawnFloatingText(g.x, g.y - 44, `FALTA ORO (${g.cost})`, '#f43f5e', 1.0);
+    world.spawnFloatingText(g.x, g.y - 44, `FALTA ORO (${currentCost})`, '#f43f5e', 1.0);
     return { ok: false, label: world.gashaponMessage };
   }
 
-  world.gold -= g.cost;
+  world.gold -= currentCost;
   g.usesLeft -= 1;
+  world.economy.gashaponSpins += 1;
+  g.cost = computeInflatedCost(
+    ECONOMY_BALANCE.gashaponBaseCost,
+    world.economy.gashaponSpins,
+    ECONOMY_BALANCE.gashaponInflationPerSpin,
+  );
   g.shakeTimer = 0.35;
 
   const roll = world.rng.next();
   if (roll < 0.24) {
     g.lastOutcome = 'jackpot';
-    const unequippedWeapons: WeaponId[] = (['shotgun', 'sniper', 'plasma', 'rocket', 'flick'] as WeaponId[]).filter(
+    const unequippedWeapons: WeaponId[] = (['shotgun', 'sniper', 'plasma', 'rocket', 'stinger', 'flick'] as WeaponId[]).filter(
       (w) => !world.player.unlockedWeapons.includes(w),
     );
 
@@ -296,7 +304,7 @@ export function startChallengeWaves(world: World): boolean {
 export function spawnChallengeWave(world: World, wave: number): void {
   const waveRng = new SeededRng(`${world.seed}:challenge:${world.room.floorNumber}:${wave}`);
   const count = 3 + wave + Math.floor(getCoopScaling(world.playerCount).enemyCountBonus * 0.6);
-  const pool: EnemyArchetype[] = ['feinter', 'zigzag', 'sniper', 'blinker', 'bulwark', 'swarmer'];
+  const pool: EnemyArchetype[] = ['feinter', 'zigzag', 'sniper', 'blinker', 'bulwark', 'swarmer', 'lancer', 'censor'];
   const spawns = world.room.enemySpawns;
   for (let i = 0; i < count; i++) {
     const pt = spawns[i % spawns.length];
@@ -321,11 +329,11 @@ export function completeChallengeReward(world: World): { needsWeaponSwap: boolea
   obelisk.state = 'completed';
   world.room.exitGate.unlocked = true;
 
-  const bonusGold = Math.round((65 + world.room.floorNumber * 18) * (1 + world.curses * 0.35));
+  const bonusGold = Math.round((55 + world.room.floorNumber * 16) * (1 + world.curses * 0.35));
   world.gold += bonusGold;
   world.addScore(800 * world.room.floorNumber);
 
-  const unequippedWeapons: WeaponId[] = (['shotgun', 'sniper', 'plasma', 'rocket', 'flick'] as WeaponId[]).filter(
+  const unequippedWeapons: WeaponId[] = (['shotgun', 'sniper', 'plasma', 'rocket', 'stinger', 'flick'] as WeaponId[]).filter(
     (w) => !world.player.unlockedWeapons.includes(w),
   );
 

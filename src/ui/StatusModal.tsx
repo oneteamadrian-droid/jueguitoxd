@@ -9,6 +9,7 @@ interface StatusModalProps {
   onRestart: () => void;
   onReturnToTitle: () => void;
   onOpenCustomizer: () => void;
+  onOpenCodex: () => void;
   onSetShakeScale: (scale: ShakeScale) => void;
 }
 
@@ -18,6 +19,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   onRestart,
   onReturnToTitle,
   onOpenCustomizer,
+  onOpenCodex,
   onSetShakeScale,
 }) => {
   const isGameOver = hud.phase === 'gameover';
@@ -143,6 +145,14 @@ export const StatusModal: React.FC<StatusModalProps> = ({
               Personalizar Personaje
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={onOpenCodex}
+            className="y2k-btn-ghost w-full min-h-[42px] border-[#c9973e]/65 font-mono text-xs font-bold uppercase tracking-[0.14em] cursor-pointer"
+          >
+            ◈ Abrir Códice
+          </button>
 
           <button
             type="button"

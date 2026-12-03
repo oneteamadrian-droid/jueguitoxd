@@ -1,7 +1,9 @@
 import { clampEntityToArena, resolveCircleVsCircle, resolveCircleVsRect, type World } from '../core/World';
+import { tryOpenSecretWallAt } from '../core/world/balanceScaling';
 import { FEEL } from '../data/feel';
 import type { PlayerInputSource } from '../engine/InputManager';
 import { getEffectiveDashCooldown } from './RelicSystem';
+import { getExpandedRelicStats, hasAnchorRule } from './relicExpandedHooks';
 import { onPlayerDashRelics } from './relicMobilityHooks';
 
 const DASH_DURATION = 0.14;
@@ -63,6 +65,7 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
   }
 
   const snap = input.getSnapshot();
+  const dashDisabled = hasAnchorRule(player, 'no_dash_double_shot');
 
   // Aim orientation toward virtual twin-stick or world pointer
   if (snap.virtualAimActive) {
@@ -71,8 +74,8 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
     player.aimAngle = Math.atan2(snap.pointer.worldY - player.y, snap.pointer.worldX - player.x);
   }
 
-  // Trigger buffered Dash
-  if (player.dashTimer <= 0 && player.dashCooldownTimer <= 0 && input.consumeDashBuffer()) {
+  // Trigger buffered Dash (disabled if holding Anchor relic Fortaleza Gemela)
+  if (!dashDisabled && player.dashTimer <= 0 && player.dashCooldownTimer <= 0 && input.consumeDashBuffer()) {
     const hasMove = Math.abs(snap.moveX) > 0.01 || Math.abs(snap.moveY) > 0.01;
     player.dashDirX = hasMove ? snap.moveX : Math.cos(player.aimAngle);
     player.dashDirY = hasMove ? snap.moveY : Math.sin(player.aimAngle);
@@ -97,6 +100,8 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
       dirX: player.dashDirX,
       dirY: player.dashDirY,
     });
+  } else if (dashDisabled) {
+    input.consumeDashBuffer();
   }
 
   if (player.dashTimer > 0) {
@@ -110,8 +115,9 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
   } else {
     const trackFactor = player.trackingActive ? 0.84 : 1.0;
     const chillFactor = player.freezeTimer > 0 ? 0.65 : 1.0;
-    const targetVx = snap.moveX * player.stats.moveSpeed * trackFactor * chillFactor;
-    const targetVy = snap.moveY * player.stats.moveSpeed * trackFactor * chillFactor;
+    const relicSpeedMult = 1 + getExpandedRelicStats(player).moveSpeedPct;
+    const targetVx = snap.moveX * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor;
+    const targetVy = snap.moveY * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor;
     const accel = 1 - Math.exp(-18 * dt);
     player.vx += (targetVx - player.vx) * accel;
     player.vy += (targetVy - player.vy) * accel;
@@ -119,6 +125,11 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
 
   player.x += player.vx * dt;
   player.y += player.vy * dt;
+
+  // Dashing directly into a cracked Secret Wall breaks it open!
+  if (player.dashTimer > 0) {
+    tryOpenSecretWallAt(world, player.x, player.y, player.radius + 16);
+  }
 
   const movedDist = Math.hypot(player.x - player.prevX, player.y - player.prevY);
   player.walkDistance += movedDist;
@@ -150,6 +161,13 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
   }
   if (world.room.npc) {
     resolveCircleVsCircle(player, { x: world.room.npc.x, y: world.room.npc.y, radius: 24 });
+  }
+  if (world.room.narrativeLandmark) {
+    resolveCircleVsCircle(player, {
+      x: world.room.narrativeLandmark.x,
+      y: world.room.narrativeLandmark.y,
+      radius: world.room.narrativeLandmark.radius,
+    });
   }
   clampEntityToArena(player, world.room);
 }

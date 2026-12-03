@@ -17,6 +17,7 @@ import type {
   WeaponDropEntity,
 } from '../types';
 import { SeededRng } from '../../engine/SeededRng';
+import { computeRoomRiskSkulls, rollSecretWallForRoom } from '../world/runMap';
 import { pickDynamicMapAesthetic, type RoomProgressInfo } from './roomConnectivity';
 import { findClearPoint, pickBiomeHazardKind, pointInsideObstacles, rectsOverlap } from './roomGeometry';
 
@@ -191,7 +192,7 @@ export function buildProceduralCombatCandidate(
     );
     if (dropPos) {
       weaponDrop = {
-        weaponId: dropRng.pick([...ALL_DROP_WEAPONS.slice(0, 4)]),
+        weaponId: dropRng.pick([...ALL_DROP_WEAPONS.slice(0, 5)]),
         x: dropPos.x,
         y: dropPos.y,
         radius: 26,
@@ -231,6 +232,26 @@ export function buildProceduralCombatCandidate(
     }
   }
 
+  const seedTag = `${floorNumber}:${roomNumber}:${biomeId}:${shape}`;
+  const riskSkulls = computeRoomRiskSkulls(
+    seedTag,
+    floorNumber,
+    progress.roomInStage,
+    false,
+    progress.isEliteRoom,
+    false,
+    mutator !== 'none',
+  );
+  const secretWall = rollSecretWallForRoom(
+    seedTag,
+    roomNumber,
+    entryDirection,
+    exitGate.direction,
+    width,
+    height,
+    wall,
+  );
+
   return {
     desiredSpawns,
     candidate: {
@@ -242,6 +263,7 @@ export function buildProceduralCombatCandidate(
       isEliteRoom: progress.isEliteRoom,
       isBonusRoom: false,
       mutator,
+      riskSkulls,
       biomeIndex,
       biomeId,
       resolvedAesthetic: pickDynamicMapAesthetic(biomeIndex, shape, false, false, baseRng.fork(61)),
@@ -261,6 +283,8 @@ export function buildProceduralCombatCandidate(
       challengeObelisk: null,
       npc,
       weaponDrop,
+      secretWall,
+      narrativeLandmark: null,
       exitGate,
     },
   };

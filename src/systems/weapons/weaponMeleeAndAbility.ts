@@ -1,6 +1,8 @@
 import type { World } from '../../core/World';
+import { tryOpenSecretWallAt } from '../../core/world/balanceScaling';
 import { FEEL } from '../../data/feel';
 import { getRelicCount } from '../RelicSystem';
+import { getExpandedRelicStats } from '../relicExpandedHooks';
 import { onMeleeDeflectRelics } from '../relicMobilityHooks';
 import { normalizeAngleDiff } from './weaponBallistics';
 
@@ -26,6 +28,7 @@ export function executeActiveAbility(world: World): boolean {
   world.spawnShockwave(player.x, player.y, radius, '#00f0ff', 0.38);
   world.spawnShockwave(player.x, player.y, radius * 0.68, '#f43f5e', 0.28);
   world.spawnParticles(player.x, player.y, '#00f0ff', 28, 340, [2.4, 5.2]);
+  tryOpenSecretWallAt(world, player.x, player.y, radius);
   // In a squad only the local hero gets the big callouts, otherwise 6 players bury the screen in text.
   const showCallouts = world.players.length <= 1 || player.slot === world.localSlot;
   if (showCallouts) world.spawnFloatingText(player.x, player.y - 40, '¡PULSO DE RUPTURA!', '#00f0ff', 1.18);
@@ -85,6 +88,7 @@ export function executeMeleeSlash(world: World): boolean {
   const arcHalf = (135 * Math.PI) / 360;
   const dirX = Math.cos(player.aimAngle);
   const dirY = Math.sin(player.aimAngle);
+  const meleeDmg = Math.round(player.stats.meleeDamage * (1 + getExpandedRelicStats(player).meleeDamagePct));
 
   player.meleeCooldownTimer = player.stats.meleeCooldown;
   player.squashX = FEEL.squash.playerMelee.x;
@@ -121,7 +125,7 @@ export function executeMeleeSlash(world: World): boolean {
       vx: dirX * 760,
       vy: dirY * 760,
       radius: 15,
-      damage: Math.round(player.stats.meleeDamage * 0.72),
+      damage: Math.round(meleeDmg * 0.72),
       manaRefund: 8,
       maxLife: 0.48,
       pierceLeft: 3,
@@ -145,7 +149,7 @@ export function executeMeleeSlash(world: World): boolean {
         hits += 1;
         const nx = dist > 0.1 ? dx / dist : dirX;
         const ny = dist > 0.1 ? dy / dist : dirY;
-        world.damageEnemy(e, player.stats.meleeDamage, nx * FEEL.knockback.melee, ny * FEEL.knockback.melee, true);
+        world.damageEnemy(e, meleeDmg, nx * FEEL.knockback.melee, ny * FEEL.knockback.melee, true);
         if (player.synergies.cryoRounds || getRelicCount(player, 'brittle_frost') > 0) {
           e.freezeTimer = Math.max(e.freezeTimer, 2.2);
         }
@@ -163,7 +167,7 @@ export function executeMeleeSlash(world: World): boolean {
     if (dist <= range + h.radius) {
       const ang = Math.atan2(dy, dx);
       if (Math.abs(normalizeAngleDiff(ang, player.aimAngle)) <= arcHalf + 0.14) {
-        world.damageHazard(h, player.stats.meleeDamage);
+        world.damageHazard(h, meleeDmg);
       }
     }
   }

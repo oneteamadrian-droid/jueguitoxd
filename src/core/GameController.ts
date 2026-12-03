@@ -205,6 +205,14 @@ export class GameController {
     actions.interactWeaponDrop(this, this.state);
   }
 
+  public openNarrativeEvent(): void {
+    actions.openNarrativeEvent(this, this.state);
+  }
+
+  public transmuteCommonRelics(): void {
+    actions.transmuteCommonRelics(this, this.state);
+  }
+
   public rerollSeed(): string {
     return actions.rerollSeed(this);
   }

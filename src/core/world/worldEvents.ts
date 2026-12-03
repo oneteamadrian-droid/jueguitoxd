@@ -1,0 +1,177 @@
+import { NARRATIVE_EVENT_MAP, type NarrativeChoiceDef } from '../../data/narrativeEvents';
+import { RELIC_CATALOG, RELIC_MAP, isRelicId } from '../../data/relics';
+import { SeededRng } from '../../engine/SeededRng';
+import { createEnemy } from '../../entities/Enemy';
+import { grantRelic } from '../../systems/RelicSystem';
+import { countCommonRelicStacks, transmuteThreeCommonsIntoRare } from '../../systems/relicExpandedHooks';
+import { recordCodexDiscovery } from '../codex';
+import type { UpgradeOption } from '../types';
+import type { World } from '../World';
+import { getBiomeForkChoices } from './runMap';
+
+function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): void {
+  const p = world.player;
+  const eff = choice.effect;
+
+  if (eff.maxHpDelta) {
+    p.stats.maxHp = Math.max(2, p.stats.maxHp + eff.maxHpDelta);
+    p.maxHp = p.stats.maxHp;
+    p.hp = Math.min(p.hp, p.maxHp);
+    p.trailHp = Math.min(p.trailHp, p.maxHp);
+  }
+  if (eff.hpDelta) {
+    p.hp = Math.max(1, Math.min(p.maxHp, p.hp + eff.hpDelta));
+    p.trailHp = Math.max(p.hp, p.trailHp);
+  }
+  if (eff.goldDelta) {
+    world.gold += eff.goldDelta;
+  }
+  if (eff.curseDelta) {
+    world.curses += eff.curseDelta;
+  }
+  if (eff.maxManaDelta) {
+    p.stats.maxMana += eff.maxManaDelta;
+    p.maxMana = p.stats.maxMana;
+    p.mana = Math.min(p.maxMana, p.mana + eff.maxManaDelta);
+  }
+  if (eff.fireRatePct) {
+    const mult = Math.max(0.75, 1 - eff.fireRatePct);
+    p.stats.flickCooldown = Math.max(0.09, +(p.stats.flickCooldown * mult).toFixed(3));
+    p.stats.shotgunCooldown = Math.max(0.28, +(p.stats.shotgunCooldown * mult).toFixed(3));
+    p.stats.sniperCooldown = Math.max(0.35, +(p.stats.sniperCooldown * mult).toFixed(3));
+    p.stats.plasmaCooldown = Math.max(0.18, +(p.stats.plasmaCooldown * mult).toFixed(3));
+    p.stats.rocketCooldown = Math.max(0.42, +(p.stats.rocketCooldown * mult).toFixed(3));
+    p.stats.stingerCooldown = Math.max(0.09, +(p.stats.stingerCooldown * mult).toFixed(3));
+  }
+  if (eff.upgradeActiveWeapon) {
+    p.weaponLevels[p.activeWeapon] = (p.weaponLevels[p.activeWeapon] ?? 0) + 1;
+    p.stats.flickDamage = Math.round(p.stats.flickDamage * 1.15);
+    p.stats.shotgunDamage = Math.round(p.stats.shotgunDamage * 1.15);
+    p.stats.sniperDamage = Math.round(p.stats.sniperDamage * 1.15);
+    p.stats.plasmaDamage = Math.round(p.stats.plasmaDamage * 1.15);
+    p.stats.rocketDamage = Math.round(p.stats.rocketDamage * 1.15);
+    p.stats.stingerDamage = Math.round(p.stats.stingerDamage * 1.15);
+  }
+  if (eff.sacrificeCommonForGold) {
+    let removed = false;
+    for (const id of [...p.relicOrder]) {
+      if (!isRelicId(id)) continue;
+      if (RELIC_MAP[id].rarity !== 'common') continue;
+      const held = p.relics[id] ?? 0;
+      if (held <= 0) continue;
+      if (held <= 1) {
+        delete p.relics[id];
+        const idx = p.relicOrder.indexOf(id);
+        if (idx >= 0) p.relicOrder.splice(idx, 1);
+      } else {
+        p.relics[id] = held - 1;
+      }
+      removed = true;
+      break;
+    }
+    world.gold += removed ? eff.sacrificeCommonForGold : Math.round(eff.sacrificeCommonForGold * 0.45);
+  }
+  if (eff.grantRelicRarity) {
+    const rng = new SeededRng(`${world.seed}:event:${choice.id}:${world.room.floorNumber}:${world.score}`);
+    const pool = RELIC_CATALOG.filter(
+      (def) => def.rarity === eff.grantRelicRarity && (p.relics[def.id] ?? 0) < def.maxStacks,
+    );
+    const chosen = rng.pick(pool.length > 0 ? pool : [...RELIC_CATALOG]);
+    grantRelic(world, p, chosen.id);
+  }
+  if (eff.triggerAmbush) {
+    const ambushRng = new SeededRng(`${world.seed}:evambush:${world.room.roomNumber}`);
+    const posA = { x: world.room.width * 0.3, y: world.room.height * 0.35 };
+    const posB = { x: world.room.width * 0.7, y: world.room.height * 0.35 };
+    world.enemies.push(
+      createEnemy(world.allocId(), 'lancer', posA, Math.max(2, world.room.roomNumber), ambushRng, {
+        isElite: true,
+        playerCount: world.playerCount,
+      }),
+      createEnemy(world.allocId(), 'feinter', posB, Math.max(2, world.room.roomNumber), ambushRng, {
+        playerCount: world.playerCount,
+      }),
+    );
+    world.room.exitGate.unlocked = false;
+    world.spawnFloatingText(world.room.width * 0.5, world.room.height * 0.35, '¡EMBOSCADA DEL MERCADER!', '#d92638', 1.2);
+  }
+}
+
+export function isNearNarrativeLandmark(world: World): boolean {
+  const lm = world.room.narrativeLandmark;
+  if (!lm || lm.used) return false;
+  if (world.livingEnemyCount() > 0) return false;
+  return Math.hypot(world.player.x - lm.x, world.player.y - lm.y) <= lm.radius + world.player.radius + 54;
+}
+
+export function openNarrativeLandmarkModal(world: World): boolean {
+  const lm = world.room.narrativeLandmark;
+  if (!lm || lm.used || world.livingEnemyCount() > 0) return false;
+  const ev = NARRATIVE_EVENT_MAP[lm.eventId];
+  recordCodexDiscovery('events', ev.id);
+  world.route.activeEventId = ev.id;
+  world.upgradeMode = 'narrative_event';
+  world.bossWeaponOffer = null;
+  world.rerollCountInModal = 0;
+
+  world.upgradeChoices = ev.choices.map(
+    (choice): UpgradeOption => ({
+      id: choice.id,
+      title: choice.title,
+      tag: 'Evento',
+      summary: choice.summary,
+      buffText: choice.buffText,
+      nerfText: choice.nerfText,
+      isCursed: true,
+      goldCost: choice.goldCost,
+      glyph: choice.glyph,
+      accentColor: choice.accentColor,
+      apply: () => {
+        applyNarrativeChoice(world, choice);
+        lm.used = true;
+        world.route.activeEventId = null;
+      },
+    }),
+  );
+  return true;
+}
+
+/** Opens the post-Boss #2 / Boss #4 biome fork modal letting the player choose between 2 distinct biomes & bosses. */
+export function openBiomeForkModal(world: World): UpgradeOption[] {
+  const [optA, optB] = getBiomeForkChoices(world.seed, world.route.bossesDefeated, world.room.biomeId);
+  world.upgradeMode = 'biome_choice';
+  world.bossWeaponOffer = null;
+  world.rerollCountInModal = 0;
+  const skullsText = (n: number) => '☠'.repeat(n);
+
+  const makeChoice = (fork: typeof optA): UpgradeOption => ({
+    id: `biome-route-${fork.biomeId}`,
+    title: fork.biomeName,
+    tag: 'Ruta',
+    summary: `${fork.fusionLabel} · Riesgo ${skullsText(fork.riskSkulls)} · Jefe final: ${fork.boss.name} (${fork.boss.title}).`,
+    reactionHint: `Riesgo: ${fork.riskSkulls}/3 Calaveras · Jefe distinto`,
+    glyph: '❖',
+    accentColor: fork.accentColor,
+    apply: () => {
+      world.route.biomeOverrideIndex = fork.biomeIndex;
+      world.gashaponMessage = `Ruta fijada: ${fork.biomeName} (${fork.boss.name})`;
+      world.gashaponMessageTimer = 3.2;
+    },
+  });
+
+  world.upgradeChoices = [makeChoice(optA), makeChoice(optB)];
+  return world.upgradeChoices;
+}
+
+/** Combines 3 common relic stacks into 1 guaranteed rare relic inside the Bonus Sanctuary. */
+export function transmuteCommonRelicsInSanctuary(world: World): boolean {
+  if (!world.room.isBonusRoom) return false;
+  if (countCommonRelicStacks(world.player) < 3) return false;
+  const reward = transmuteThreeCommonsIntoRare(world, world.player, (w, p, id) => {
+    grantRelic(w, p, id);
+  });
+  if (!reward) return false;
+  world.gashaponMessage = `Transmutado: 3 Comunes → ${reward.name} (Rara)`;
+  world.gashaponMessageTimer = 3.2;
+  return true;
+}

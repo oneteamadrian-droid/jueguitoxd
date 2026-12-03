@@ -157,54 +157,131 @@ export function drawWallsAndBlocks(
   palette: BiomePalette,
   theme: AestheticThemeConfig,
 ): void {
-  const { width, height, wallBlocks } = world.room;
+  const { width, height, wallBlocks, secretWall } = world.room;
   const w = ARENA_CONFIG.wallThickness;
   const concretePattern = getConcreteGrainPattern(ctx, `${palette.id}:wall`);
   const hatchPattern = getComicHatchPattern(ctx, '#060609', 7, 1.6);
+  const parapetH = Math.max(18, w - 18);
+  const frontWallH = w - parapetH;
 
-  // Outer perimeter monolithic concrete ramparts
+  // 1. Base ambient occlusion & projected diagonal wall shadows onto the arena floor
+  ctx.fillStyle = 'rgba(6, 6, 9, 0.54)';
+  ctx.fillRect(w, w, width - w * 2, 16);
+  ctx.fillRect(w, w, 14, height - w * 2);
+  ctx.fillRect(width - w - 12, w, 12, height - w * 2);
+  ctx.fillStyle = 'rgba(6, 6, 9, 0.34)';
+  ctx.fillRect(w, height - w - 9, width - w * 2, 9);
+
+  // 2. Outer perimeter monolithic concrete ramparts (dark vertical wall body)
   ctx.fillStyle = palette.wallFill;
   ctx.fillRect(0, 0, width, w);
   ctx.fillRect(0, height - w, width, w);
   ctx.fillRect(0, 0, w, height);
   ctx.fillRect(width - w, 0, w, height);
 
-  // Raised beveled upper cap around all four walls
+  // 3. Elevated 3/4 upper dark parapet roof cap around all 4 walls
   ctx.fillStyle = palette.wallTop;
-  ctx.fillRect(4, 4, width - 8, w - 15);
-  ctx.fillRect(4, height - w + 4, width - 8, w - 10);
-  ctx.fillRect(4, 4, w - 12, height - 8);
-  ctx.fillRect(width - w + 8, 4, w - 12, height - 8);
+  ctx.fillRect(3, 3, width - 6, parapetH);
+  ctx.fillRect(3, height - w + 5, width - 6, w - 8);
+  ctx.fillRect(3, 3, w - 12, height - 6);
+  ctx.fillRect(width - w + 9, 3, w - 12, height - 6);
 
   if (concretePattern) {
     ctx.fillStyle = concretePattern;
-    ctx.fillRect(4, 4, width - 8, w - 15);
-    ctx.fillRect(4, height - w + 4, width - 8, w - 10);
-    ctx.fillRect(4, 4, w - 12, height - 8);
-    ctx.fillRect(width - w + 8, 4, w - 12, height - 8);
+    ctx.fillRect(3, 3, width - 6, parapetH);
+    ctx.fillRect(3, height - w + 5, width - 6, w - 8);
+    ctx.fillRect(3, 3, w - 12, height - 6);
+    ctx.fillRect(width - w + 9, 3, w - 12, height - 6);
   }
 
-  // Shaded comic-hatched inner south-facing wall drop along north wall
+  // 4. Differentiated vertical north wall face (masonry courses + comic hatching + bottom grime)
+  ctx.fillStyle = 'rgba(6, 6, 9, 0.42)';
+  ctx.fillRect(w, parapetH + 2, width - w * 2, frontWallH - 2);
   if (hatchPattern) {
     ctx.save();
-    ctx.fillStyle = 'rgba(6, 6, 9, 0.45)';
-    ctx.fillRect(w, w - 11, width - w * 2, 11);
+    ctx.globalAlpha = 0.65;
     ctx.fillStyle = hatchPattern;
-    ctx.fillRect(w, w - 11, width - w * 2, 11);
+    ctx.fillRect(w, parapetH + 2, width - w * 2, frontWallH - 2);
     ctx.restore();
   }
 
-  // Subtle oxidized steel hairline framing the arena pit
+  // Masonry joint seams & steel rivets along parapet roof and vertical wall face
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(w, parapetH + 2);
+  ctx.lineTo(width - w, parapetH + 2);
+  for (let mx = w + 64; mx < width - w - 20; mx += 64) {
+    ctx.moveTo(mx, 4);
+    ctx.lineTo(mx, w);
+    ctx.moveTo(mx, height - w);
+    ctx.lineTo(mx, height - 4);
+  }
+  for (let my = w + 64; my < height - w - 20; my += 64) {
+    ctx.moveTo(4, my);
+    ctx.lineTo(w, my);
+    ctx.moveTo(width - w, my);
+    ctx.lineTo(width - 4, my);
+  }
+  ctx.stroke();
+
+  // Crisp parapet top highlight lip & rivets
+  ctx.fillStyle = 'rgba(229, 223, 210, 0.16)';
+  ctx.fillRect(w, parapetH, width - w * 2, 1.5);
+  ctx.fillStyle = 'rgba(229, 223, 210, 0.12)';
+  for (let rx = w + 32; rx < width - w - 16; rx += 64) {
+    ctx.fillRect(rx - 1.5, parapetH - 7, 3, 3);
+  }
+
+  // 5. Subtle oxidized steel hairline + heavy comic ink inner arena lip
   ctx.strokeStyle = theme.trimStroke;
   ctx.globalAlpha = 0.52;
   ctx.lineWidth = 1.6;
   ctx.strokeRect(w - 4, w - 4, width - w * 2 + 8, height - w * 2 + 8);
   ctx.globalAlpha = 1;
 
-  // Heavy comic ink inner arena lip
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3.4;
   ctx.strokeRect(w, w, width - w * 2, height - w * 2);
+
+  // 6. Secret Room Cracked Perimeter Wall (subtle crack tell; glowing breached stone alcove once opened)
+  if (secretWall) {
+    ctx.save();
+    if (!secretWall.opened) {
+      ctx.fillStyle = 'rgba(6, 6, 9, 0.32)';
+      ctx.fillRect(secretWall.x, secretWall.y, secretWall.w, secretWall.h);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      const sx = secretWall.x + secretWall.w * 0.5;
+      const sy = secretWall.y + secretWall.h * 0.5;
+      ctx.moveTo(sx - 12, sy - 10);
+      ctx.lineTo(sx - 2, sy - 1);
+      ctx.lineTo(sx + 10, sy - 7);
+      ctx.moveTo(sx - 2, sy - 1);
+      ctx.lineTo(sx + 6, sy + 11);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(201, 151, 62, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#07060a';
+      ctx.fillRect(secretWall.x + 2, secretWall.y + 2, secretWall.w - 4, secretWall.h - 4);
+      ctx.strokeStyle = '#c9973e';
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(secretWall.x + 2, secretWall.y + 2, secretWall.w - 4, secretWall.h - 4);
+      drawRitualSigil(
+        ctx,
+        secretWall.x + secretWall.w * 0.5,
+        secretWall.y + secretWall.h * 0.5,
+        Math.min(secretWall.w, secretWall.h) * 0.42,
+        0,
+        '#fde047',
+        1,
+      );
+    }
+    ctx.restore();
+  }
 
   for (let i = 0; i < wallBlocks.length; i++) {
     drawBrutalistBlock(ctx, wallBlocks[i], palette, theme, true, concretePattern, hatchPattern);

@@ -1,7 +1,75 @@
 import { ARENA_CONFIG } from '../../core/config';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import { clampEntityToArena, resolveCircleVsCircle, resolveCircleVsRect, type World } from '../../core/World';
+import { ANTI_CAMPING_BALANCE } from '../../data/balance';
 import type { PointerState } from '../../engine/InputManager';
+
+interface CampingRecord {
+  anchorX: number;
+  anchorY: number;
+  stillSec: number;
+}
+
+const campingTrackers = new WeakMap<PlayerEntity, CampingRecord>();
+
+export function resetCampingTracker(player: PlayerEntity): void {
+  campingTrackers.set(player, { anchorX: player.x, anchorY: player.y, stillSec: 0 });
+}
+
+/**
+ * Tracks whether a player remains stationary/camping inside ANTI_CAMPING_BALANCE.radiusPx
+ * for more than triggerSec (1.4s), allowing enemy AI to tighten lead shots and flank.
+ */
+export function updatePlayerCampingState(player: PlayerEntity, dt: number): void {
+  if (player.hp <= 0) {
+    resetCampingTracker(player);
+    return;
+  }
+  const rec = campingTrackers.get(player);
+  if (!rec) {
+    campingTrackers.set(player, { anchorX: player.x, anchorY: player.y, stillSec: 0 });
+    return;
+  }
+  const distFromAnchor = Math.hypot(player.x - rec.anchorX, player.y - rec.anchorY);
+  if (distFromAnchor >= ANTI_CAMPING_BALANCE.radiusPx) {
+    rec.anchorX = player.x;
+    rec.anchorY = player.y;
+    rec.stillSec = Math.max(0, rec.stillSec - 1.0);
+  } else {
+    rec.stillSec = Math.min(ANTI_CAMPING_BALANCE.triggerSec + ANTI_CAMPING_BALANCE.rampSec + 1, rec.stillSec + dt);
+  }
+}
+
+/** Returns 0 when player is actively moving, ramping smoothly from 0 -> 1 after >1.4s in <45px radius. */
+export function getPlayerCampingPressure(player: PlayerEntity): number {
+  const rec = campingTrackers.get(player);
+  if (!rec || rec.stillSec <= ANTI_CAMPING_BALANCE.triggerSec) return 0;
+  return Math.min(1, (rec.stillSec - ANTI_CAMPING_BALANCE.triggerSec) / Math.max(0.1, ANTI_CAMPING_BALANCE.rampSec));
+}
+
+/**
+ * Computes a soft predictive aim angle toward a moving or camping player.
+ * Scales lead time with camping pressure so stationary/predictable players get punished cleanly.
+ */
+export function computeLeadAimAngle(
+  ex: number,
+  ey: number,
+  player: PlayerEntity,
+  projSpeed: number,
+  campPressure: number,
+): number {
+  const dx = player.x - ex;
+  const dy = player.y - ey;
+  const dist = Math.hypot(dx, dy) || 1;
+  const baseAngle = Math.atan2(dy, dx);
+  const leadWeight = 0.15 + Math.max(0, Math.min(1, campPressure)) * 0.85;
+  const rawLead = Math.min(ANTI_CAMPING_BALANCE.maxLeadSec, dist / Math.max(180, projSpeed)) * leadWeight;
+  const tx = player.x + player.vx * rawLead;
+  const ty = player.y + player.vy * rawLead;
+  const leadAngle = Math.atan2(ty - ey, tx - ex);
+  const diff = Math.atan2(Math.sin(leadAngle - baseAngle), Math.cos(leadAngle - baseAngle));
+  return baseAngle + Math.max(-0.42, Math.min(0.42, diff));
+}
 
 export function randRange(min: number, max: number): number {
   return min + Math.random() * (max - min);
@@ -115,18 +183,20 @@ export function integrateAndResolveEnemyMotion(world: World, e: EnemyEntity, dt:
       const toCenter = Math.atan2(world.room.height * 0.5 - e.y, world.room.width * 0.5 - e.x);
       e.angle = toCenter + randRange(-0.6, 0.6);
     } else if (
-      (e.archetype === 'bulwark' || (e.archetype === 'boss' && e.bossTelegraphKind === 'charge')) &&
+      (e.archetype === 'bulwark' ||
+        e.archetype === 'lancer' ||
+        (e.archetype === 'boss' && e.bossTelegraphKind === 'charge')) &&
       e.attackState === 'active'
     ) {
       releaseAttackToken(world, e);
       e.vx *= -0.2;
       e.vy *= -0.2;
-      world.spawnParticles(e.x, e.y, e.isBoss ? '#ef4444' : '#c084fc', 14, 210);
+      world.spawnParticles(e.x, e.y, e.isBoss ? '#ef4444' : e.archetype === 'lancer' ? '#e11d48' : '#c084fc', 14, 210);
       if (e.isBoss && e.bossSubStep > 0) {
         e.attackTimer = 0;
       } else {
         e.attackState = 'recovery';
-        e.attackTimer = 0.55;
+        e.attackTimer = e.archetype === 'lancer' ? 0.42 : 0.55;
         world.bus.emit('enemyAttack', {
           enemyId: e.id,
           archetype: e.archetype,
@@ -142,7 +212,7 @@ export function integrateAndResolveEnemyMotion(world: World, e: EnemyEntity, dt:
   if (
     e.archetype === 'feinter' ||
     e.archetype === 'zigzag' ||
-    ((e.archetype === 'bulwark' || e.archetype === 'boss') && e.attackState === 'active')
+    ((e.archetype === 'bulwark' || e.archetype === 'lancer' || e.archetype === 'boss') && e.attackState === 'active')
   ) {
     e.trail.push({ x: e.x, y: e.y, r: e.radius });
     if (e.trail.length > 9) e.trail.shift();

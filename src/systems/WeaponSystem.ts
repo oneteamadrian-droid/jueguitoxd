@@ -1,4 +1,5 @@
 import type { World } from '../core/World';
+import { isNearNarrativeLandmark } from '../core/world/worldEvents';
 import type { PlayerInputSource } from '../engine/InputManager';
 import { updateTrackingBeam } from './weapons/weaponBallistics';
 import { handlePrimaryWeaponFire } from './weapons/weaponFiring';
@@ -18,6 +19,7 @@ export function updateWeaponSystem(
   if (player.sniperCooldownTimer > 0) player.sniperCooldownTimer = Math.max(0, player.sniperCooldownTimer - dt);
   if (player.plasmaCooldownTimer > 0) player.plasmaCooldownTimer = Math.max(0, player.plasmaCooldownTimer - dt);
   if (player.rocketCooldownTimer > 0) player.rocketCooldownTimer = Math.max(0, player.rocketCooldownTimer - dt);
+  if (player.stingerCooldownTimer > 0) player.stingerCooldownTimer = Math.max(0, player.stingerCooldownTimer - dt);
   if (player.meleeCooldownTimer > 0) player.meleeCooldownTimer = Math.max(0, player.meleeCooldownTimer - dt);
   if (player.abilityCooldownTimer > 0) player.abilityCooldownTimer = Math.max(0, player.abilityCooldownTimer - dt);
   if (player.hyperReflexTimer > 0) player.hyperReflexTimer = Math.max(0, player.hyperReflexTimer - dt);
@@ -45,7 +47,8 @@ export function updateWeaponSystem(
       !world.isNearGashapon() &&
       !world.isNearChallengeObelisk() &&
       !world.isNearNpc() &&
-      !world.isNearWeaponDrop()
+      !world.isNearWeaponDrop() &&
+      !isNearNarrativeLandmark(world)
     ) {
       executeMeleeSlash(world);
     }

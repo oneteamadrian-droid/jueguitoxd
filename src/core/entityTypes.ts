@@ -47,6 +47,10 @@ export interface PlayerStats {
   plasmaDamage: number;
   plasmaCooldown: number;
   plasmaChains: number;
+  stingerDamage: number;
+  stingerCooldown: number;
+  stingerThreshold: number;
+  stingerDetonationDamage: number;
   meleeDamage: number;
   meleeRange: number;
   meleeCooldown: number;
@@ -96,6 +100,7 @@ export interface PlayerEntity {
   rocketCooldownTimer: number;
   shotgunCooldownTimer: number;
   plasmaCooldownTimer: number;
+  stingerCooldownTimer: number;
   meleeCooldownTimer: number;
   abilityCooldownTimer: number;
   hyperReflexTimer: number;
@@ -150,6 +155,8 @@ export interface EnemyEntity extends SpatialEntry {
   bossSubStep: number;
   bossTelegraphKind?: string;
   bossSummonedAdds: boolean;
+  /** Rolling 1-second accumulated boss damage for soft extreme-DPS dampening. */
+  bossRecentDamage: number;
   x: number;
   y: number;
   prevX: number;
@@ -171,6 +178,9 @@ export interface EnemyEntity extends SpatialEntry {
   freezeTimer: number;
   poisonTimer: number;
   poisonTickAccum: number;
+  /** Embedded stinger needles awaiting supercombine detonation. */
+  stingerStacks: number;
+  stingerTimer: number;
   maneuverTimer: number;
   evadeCooldown: number;
   feintFlash: number;
@@ -265,12 +275,25 @@ export interface PickupEntity {
 export interface UpgradeOption {
   id: string;
   title: string;
-  tag: 'Sinergia' | 'Elemental' | 'Espada' | 'Balística' | 'Sangre' | 'Pacto Oscuro' | 'Forja' | 'Curación' | 'Reliquia';
+  tag:
+    | 'Sinergia'
+    | 'Elemental'
+    | 'Espada'
+    | 'Balística'
+    | 'Sangre'
+    | 'Pacto Oscuro'
+    | 'Forja'
+    | 'Curación'
+    | 'Reliquia'
+    | 'Ancla'
+    | 'Evento'
+    | 'Ruta';
   summary: string;
   reactionHint?: string;
   buffText?: string;
   nerfText?: string;
   isCursed?: boolean;
+  isAnchor?: boolean;
   curseCost?: number;
   goldCost?: number;
   targetWeapon?: WeaponId;

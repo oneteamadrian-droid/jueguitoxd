@@ -1,6 +1,6 @@
 import type { EnemyEntity, PlayerEntity, ProjectileEntity } from '../core/types';
 import type { World } from '../core/World';
-import { RELIC_MAP, TAG_SYNERGY_MAP } from '../data/relics';
+import { getHeroVisualTraits, RELIC_MAP, TAG_SYNERGY_MAP } from '../data/relics';
 import {
   canSpawnRelicProjectile,
   getRelicCount,
@@ -9,6 +9,7 @@ import {
   spawnStatusZoneCapped,
   tryConsumeRelicProc,
 } from './RelicSystem';
+import { applyExpandedRelicOnHit, getExpandedRelicStats, hasAnchorRule } from './relicExpandedHooks';
 
 export interface ShotRelicPlan {
   overcharged: boolean;
@@ -21,7 +22,8 @@ export interface ShotRelicPlan {
 /**
  * Evaluates pre-fire relic rules:
  * - Batería de Sobrecarga: < 25% mana or every 5th shot => 0 mana, larger explosive shot
- * - Eco de Sala: every 3rd shot => +1 extra parallel projectile
+ * - Eco de Sala / Ancla Fortaleza Gemela: extra parallel projectile
+ * - Pacto de Sangre (blood_cast) & expanded mana cost modifiers
  */
 export function prepareShotWithRelics(
   world: World,
@@ -31,6 +33,7 @@ export function prepareShotWithRelics(
   player.relicShots += 1;
   const batteryStacks = getRelicCount(player, 'overload_battery');
   const echoStacks = getRelicCount(player, 'room_echo');
+  const expanded = getExpandedRelicStats(player);
 
   let overcharged = false;
   if (batteryStacks > 0) {
@@ -43,7 +46,8 @@ export function prepareShotWithRelics(
   }
 
   const extraParallel =
-    echoStacks > 0 && player.relicShots % RELIC_MAP.room_echo.params.everyNShots === 0;
+    hasAnchorRule(player, 'no_dash_double_shot') ||
+    (echoStacks > 0 && player.relicShots % RELIC_MAP.room_echo.params.everyNShots === 0);
 
   if (overcharged) {
     const cfg = RELIC_MAP.overload_battery.params;
@@ -57,9 +61,13 @@ export function prepareShotWithRelics(
     };
   }
 
+  const bloodCastFree =
+    hasAnchorRule(player, 'blood_cast') && player.maxMana > 0 && player.mana / player.maxMana < 0.25;
+  const scaledMana = bloodCastFree ? 0 : Math.max(0, Math.round(baseManaCost * expanded.manaCostMult));
+
   return {
     overcharged: false,
-    manaCost: baseManaCost,
+    manaCost: scaledMana,
     extraParallel,
     damageMult: 1,
     radiusMult: 1,
@@ -68,7 +76,7 @@ export function prepareShotWithRelics(
 
 /**
  * Stamps visual & rule metadata onto freshly spawned player projectiles so the Canvas renderer
- * distinguishes relic-augmented shots (overcharged, frost, ricochet, piercing, prismatic).
+ * distinguishes relic-augmented shots (overcharged, frost, ricochet, piercing, prismatic, Relics 2.0 tint).
  */
 export function decoratePlayerProjectile(
   player: PlayerEntity,
@@ -87,6 +95,9 @@ export function decoratePlayerProjectile(
     proj.relicTint = '#c084fc';
   } else if (getRelicCount(player, 'kinetic_ricochet') > 0 || getRelicCount(player, 'fractured_prism') > 0) {
     proj.relicTint = '#fde047';
+  } else {
+    const visualTint = getHeroVisualTraits(player.relics).bulletTint;
+    if (visualTint) proj.relicTint = visualTint;
   }
 }
 
@@ -201,6 +212,9 @@ export function onProjectileHitEnemyRelics(
     const boost = 1 + pierceStacks * RELIC_MAP.piercing_core.params.damageGainPerPierce;
     proj.damage = Math.max(1, Math.round(proj.damage * boost));
   }
+
+  // Relics 2.0 expanded passive on-hit hooks (freeze, poison, burn, mana siphon)
+  applyExpandedRelicOnHit(world, player, enemy);
 }
 
 /**
@@ -214,14 +228,15 @@ function fireVoltaicArcs(
   procKey: string,
 ): void {
   const stacks = getRelicCount(player, 'voltaic_coil');
-  if (stacks <= 0) return;
+  const expandedChains = getExpandedRelicStats(player).onHitChainTargets;
+  if (stacks <= 0 && expandedChains <= 0) return;
   if (!tryConsumeRelicProc(world, player, procKey, 0.08)) return;
 
   const cfg = RELIC_MAP.voltaic_coil.params;
   const extraTargets = hasTagSynergy(player, 'voltaic_storm')
     ? TAG_SYNERGY_MAP.voltaic_storm.params.extraChainTargets
     : 0;
-  let jumpsLeft = cfg.baseTargets + (stacks - 1) + extraTargets;
+  let jumpsLeft = (stacks > 0 ? cfg.baseTargets + (stacks - 1) : 0) + expandedChains + extraTargets;
   const arcDamage = Math.max(cfg.minDamage, Math.round(baseDamage * cfg.damageRatio));
 
   let fromX = originEnemy.x;
@@ -272,7 +287,7 @@ export function onEnemyHitRelics(
 
 /**
  * Kill hook: Bobina Voltaica, Cadáver Volátil, Esporas Necróticas, Escarcha Quebradiza,
- * Plaga Criogénica synergy, and Colmillo Carmesí.
+ * Plaga Criogénica synergy, Relics 2.0 kill blasts, and Colmillo Carmesí.
  */
 export function onEnemyKilledRelics(
   world: World,
@@ -304,6 +319,11 @@ export function onEnemyKilledRelics(
       tickAccum: 0,
       ownerSlot: player.slot,
     });
+  } else {
+    const expandedBlast = getExpandedRelicStats(player).onKillExplodeDmg;
+    if (expandedBlast > 0 && tryConsumeRelicProc(world, player, 'expanded_kill_blast', 0.1)) {
+      world.detonateExplosion(enemy.x, enemy.y, 92, expandedBlast, 0, 'explosive', false);
+    }
   }
 
   // 3. Esporas Necróticas: persistent poison pool

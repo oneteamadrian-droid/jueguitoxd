@@ -238,6 +238,24 @@ export interface FloorDetail {
   rotation: number;
 }
 
+export interface SecretWallEntity {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  side: ExitDirection;
+  opened: boolean;
+  rewardClaimed: boolean;
+}
+
+export interface NarrativeLandmark {
+  eventId: 'blood_altar' | 'cursed_merchant' | 'chained_prisoner' | 'forgotten_forge';
+  x: number;
+  y: number;
+  radius: number;
+  used: boolean;
+}
+
 export interface ExitGate {
   x: number;
   y: number;
@@ -256,6 +274,8 @@ export interface RoomLayout {
   isEliteRoom: boolean;
   isBonusRoom: boolean;
   mutator: RoomMutatorId;
+  /** Risk rating (0-3 skulls) from deterministic runMap generator. */
+  riskSkulls?: 0 | 1 | 2 | 3;
   biomeIndex: number;
   biomeId: BiomeId;
   resolvedAesthetic: ResolvedAesthetic;
@@ -275,6 +295,8 @@ export interface RoomLayout {
   challengeObelisk: ChallengeObelisk | null;
   npc: RoomNpcEntity | null;
   weaponDrop: WeaponDropEntity | null;
+  secretWall?: SecretWallEntity | null;
+  narrativeLandmark?: NarrativeLandmark | null;
   exitGate: ExitGate;
 }
 

@@ -41,6 +41,7 @@ export function buildBossRoomLayout(ctx: CombatRoomBuildContext): RoomLayout {
     isEliteRoom: false,
     isBonusRoom: false,
     mutator: 'none',
+    riskSkulls: 3,
     biomeIndex: ctx.biomeIndex,
     biomeId,
     resolvedAesthetic: pickDynamicMapAesthetic(ctx.biomeIndex, ctx.shape, true, false, baseRng.fork(61)),
@@ -67,6 +68,8 @@ export function buildBossRoomLayout(ctx: CombatRoomBuildContext): RoomLayout {
     challengeObelisk: null,
     npc: null,
     weaponDrop: null,
+    secretWall: null,
+    narrativeLandmark: null,
     exitGate: ctx.exitGate,
   };
 }
@@ -84,6 +87,7 @@ export function buildFallbackRoomLayout(ctx: CombatRoomBuildContext): RoomLayout
     isEliteRoom: progress.isEliteRoom,
     isBonusRoom: false,
     mutator: rollRoomMutator(baseRng.fork(909), ctx.roomNumber, false, false),
+    riskSkulls: progress.isEliteRoom ? 2 : 1,
     biomeIndex: ctx.biomeIndex,
     biomeId: ctx.biomeId,
     resolvedAesthetic: pickDynamicMapAesthetic(ctx.biomeIndex, 'octagonal', false, false, baseRng.fork(61)),
@@ -114,6 +118,8 @@ export function buildFallbackRoomLayout(ctx: CombatRoomBuildContext): RoomLayout
     challengeObelisk: null,
     npc: forcedNpc ? { kind: forcedNpc, x: width * 0.5 - 240, y: height * 0.5 + 140, radius: 30, usesLeft: 2 } : null,
     weaponDrop: null,
+    secretWall: null,
+    narrativeLandmark: null,
     exitGate: ctx.exitGate,
   };
 }

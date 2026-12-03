@@ -11,8 +11,11 @@ import type {
 import type { World } from '../World';
 import { getBossConfig } from '../../data/bosses';
 import { ROOM_MUTATOR_MAP } from '../../data/encounters';
+import { NARRATIVE_EVENT_MAP } from '../../data/narrativeEvents';
 import { computeActiveTagSynergies, RELIC_MAP } from '../../data/relics';
 import { getRelicCount, getSkipGoldReward } from '../../systems/RelicSystem';
+import { countCommonRelicStacks } from '../../systems/relicExpandedHooks';
+import { isNearNarrativeLandmark } from './worldEvents';
 
 export function buildHudSnapshot(
   world: World,
@@ -49,6 +52,8 @@ export function buildHudSnapshot(
     weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.sniperCooldownTimer / world.player.stats.sniperCooldown));
   } else if (world.player.activeWeapon === 'plasma') {
     weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.plasmaCooldownTimer / world.player.stats.plasmaCooldown));
+  } else if (world.player.activeWeapon === 'stinger') {
+    weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.stingerCooldownTimer / world.player.stats.stingerCooldown));
   } else {
     weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.rocketCooldownTimer / world.player.stats.rocketCooldown));
   }
@@ -96,10 +101,11 @@ export function buildHudSnapshot(
   const obelisk = world.room.challengeObelisk;
 
   const relics: HudRelicEntry[] = world.player.relicOrder
-    .map((id) => {
+    .map((id): HudRelicEntry | null => {
       const stacks = getRelicCount(world.player, id);
       if (stacks <= 0) return null;
       const def = RELIC_MAP[id];
+      if (!def) return null;
       return {
         id,
         name: def.name,
@@ -109,6 +115,7 @@ export function buildHudSnapshot(
         glyph: def.glyph,
         accentColor: def.accentColor,
         stacks,
+        isAnchor: def.isAnchor,
       };
     })
     .filter((entry): entry is HudRelicEntry => entry !== null);
@@ -120,6 +127,7 @@ export function buildHudSnapshot(
     shortDesc: syn.shortDesc,
     glyph: syn.glyph,
     accentColor: syn.accentColor,
+    tier: syn.tier,
   }));
 
   const relicBanner = world.relicBanner
@@ -130,6 +138,13 @@ export function buildHudSnapshot(
         kind: world.relicBanner.kind,
       }
     : null;
+
+  const commonStacks = countCommonRelicStacks(world.player);
+  const nearNarrative = isNearNarrativeLandmark(world);
+  const narrativeTitle =
+    nearNarrative && world.room.narrativeLandmark
+      ? NARRATIVE_EVENT_MAP[world.room.narrativeLandmark.eventId].title
+      : null;
 
   return {
     phase,
@@ -160,6 +175,12 @@ export function buildHudSnapshot(
     tagSynergies,
     relicBanner,
     skipRewardGold: getSkipGoldReward(world),
+    canTransmuteCommons: world.room.isBonusRoom && commonStacks >= 3,
+    commonRelicStacks: commonStacks,
+    nearNarrativeEvent: nearNarrative,
+    narrativeEventTitle: narrativeTitle,
+    riskSkulls: world.room.riskSkulls ?? (world.room.isBossRoom ? 3 : world.room.isEliteRoom ? 2 : 1),
+    secretWallFound: Boolean(world.room.secretWall?.opened),
     playerFrozen: world.player.freezeTimer > 0,
     playerPoisoned: world.player.poisonTimer > 0,
     pet: world.pet
@@ -171,7 +192,7 @@ export function buildHudSnapshot(
       : null,
     nearBonusAltar: world.isNearBonusAltar(),
     nearGashapon: world.isNearGashapon(),
-    gashaponCost: world.room.gashapon?.cost ?? 30,
+    gashaponCost: world.room.gashapon?.cost ?? 45,
     gashaponUsesLeft: world.room.gashapon?.usesLeft ?? 0,
     nearChallengeObelisk: world.isNearChallengeObelisk(),
     challengeState: obelisk ? obelisk.state : 'none',

@@ -162,6 +162,31 @@ export function drawProjectiles(ctx: CanvasRenderingContext2D, world: World, alp
 
       ctx.fillStyle = '#f5f1e6';
       ctx.fillRect(-r * 0.55, -r * 0.28, r * 1.3, r * 0.56);
+    } else if (proj.kind === 'stinger') {
+      const activeColor = proj.relicTint ?? '#e879f9';
+      drawSharpTrail(ctx, px, py, proj.vx, proj.vy, activeColor, proj.radius * 0.95, 30);
+      const ang = Math.atan2(proj.vy, proj.vx);
+      const r = proj.radius;
+      ctx.translate(px, py);
+      ctx.rotate(ang);
+
+      // Barbed crystalline bone needle with crisp comic ink contour
+      ctx.fillStyle = activeColor;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(r * 2.35, 0);
+      ctx.lineTo(0, -r * 0.85);
+      ctx.lineTo(r * 0.35, -r * 0.25);
+      ctx.lineTo(-r * 1.45, 0);
+      ctx.lineTo(r * 0.35, r * 0.25);
+      ctx.lineTo(0, r * 0.85);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fdf4ff';
+      ctx.fillRect(-r * 0.4, -1.2, r * 2.0, 2.4);
     } else {
       // Player primary bolt: razor spearhead dart + dark ink outline + bright bone core
       const activeColor = proj.relicTint ?? proj.color;

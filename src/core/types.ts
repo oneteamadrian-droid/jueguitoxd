@@ -280,7 +280,9 @@ export type UpgradeModalMode =
   | 'cursed_pact'
   | 'blacksmith'
   | 'healer'
-  | 'weapon_swap';
+  | 'weapon_swap'
+  | 'narrative_event'
+  | 'biome_choice';
 
 export type RoomNpcKind = 'blacksmith' | 'healer';
 
@@ -317,9 +319,11 @@ export type EnemyArchetype =
   | 'zigzag'
   | 'blinker'
   | 'mortar'
+  | 'censor'
+  | 'lancer'
   | 'boss';
 
-export type WeaponId = 'flick' | 'sniper' | 'rocket' | 'shotgun' | 'plasma';
+export type WeaponId = 'flick' | 'sniper' | 'rocket' | 'shotgun' | 'plasma' | 'stinger';
 
 export type BiomeId = 'tech' | 'lava' | 'ice' | 'toxic' | 'void';
 
@@ -340,6 +344,7 @@ export type ProjectileKind =
   | 'rocket'
   | 'pellet'
   | 'plasma'
+  | 'stinger'
   | 'slash_wave'
   | 'enemy'
   | 'boss_orb'

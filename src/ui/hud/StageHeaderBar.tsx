@@ -31,6 +31,8 @@ export interface StageHeaderBarProps {
   enemiesRemaining: number;
   biomeName: string;
   activeAestheticLabel: string;
+  riskSkulls?: 0 | 1 | 2 | 3;
+  secretWallFound?: boolean;
 }
 
 export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
@@ -50,6 +52,8 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
   enemiesRemaining,
   biomeName,
   activeAestheticLabel,
+  riskSkulls = 0,
+  secretWallFound = false,
 }) => {
   if (boss) {
     const hpPct = Math.max(0, Math.min(100, (boss.hp / Math.max(1, boss.maxHp)) * 100));
@@ -161,7 +165,16 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
               <span>
                 SEC E{floorNumber} // {roomInStage}/{roomsInCurrentStage}
               </span>
+              {riskSkulls > 0 && (
+                <span
+                  className={riskSkulls >= 3 ? 'text-[#d92638]' : 'text-[#c9973e]'}
+                  title={`Riesgo ${riskSkulls}/3`}
+                >
+                  {'☠'.repeat(riskSkulls)}
+                </span>
+              )}
               {isEliteRoom && <span className="text-[#d92638]">· ÉLITE</span>}
+              {secretWallFound && <span className="text-[#fde047]">· ★ SECRETO</span>}
               {roomMutator && (
                 <span
                   data-testid="room-mutator-badge"

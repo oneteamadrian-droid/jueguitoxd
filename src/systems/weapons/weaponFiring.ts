@@ -1,6 +1,7 @@
 import { WEAPON_META_MAP } from '../../core/config';
 import type { EnemyEntity, HazardEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { STINGER_WEAPON_BALANCE } from '../../data/balance';
 import { FEEL } from '../../data/feel';
 import { RELIC_MAP } from '../../data/relics';
 import type { InputSnapshot } from '../../engine/InputManager';
@@ -401,6 +402,57 @@ function fireRocketWeapon(
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: 'rocket' });
 }
 
+function fireStingerWeapon(
+  world: World,
+  player: PlayerEntity,
+  dirX: number,
+  dirY: number,
+  muzzleX: number,
+  muzzleY: number,
+  bounces: number,
+  pierce: number,
+): void {
+  const meta = WEAPON_META_MAP.stinger;
+  const plan = tryBeginShot(world, player, meta.manaCost);
+  if (!plan) return;
+
+  const damage = Math.round(player.stats.stingerDamage * plan.damageMult);
+  const rad = 5.2 * plan.radiusMult;
+  const stingerSpeed = STINGER_WEAPON_BALANCE.projectileSpeed;
+  const spawnNeedle = (ox: number, oy: number, isBonus: boolean): void => {
+    const p = world.spawnProjectile({
+      owner: 'player',
+      kind: 'stinger',
+      x: muzzleX + ox,
+      y: muzzleY + oy,
+      vx: dirX * stingerSpeed,
+      vy: dirY * stingerSpeed,
+      radius: isBonus ? rad * 0.88 : rad,
+      damage: isBonus ? Math.max(8, Math.round(damage * 0.72)) : damage,
+      manaRefund: isBonus ? 0 : meta.manaRefund,
+      maxLife: 1.05,
+      pierceLeft: pierce,
+      bouncesLeft: bounces,
+      chainLeft: player.synergies.chainLightning ? 1 : 0,
+      color: plan.overcharged ? '#fbbf24' : '#e879f9',
+    });
+    decoratePlayerProjectile(player, p, plan.overcharged);
+  };
+
+  spawnNeedle(0, 0, false);
+  if (plan.extraParallel && canSpawnRelicProjectile(world)) {
+    const off = RELIC_MAP.room_echo.params.parallelOffset;
+    spawnNeedle(-dirY * off, dirX * off, true);
+  }
+
+  world.shotsFired += 1;
+  player.stingerCooldownTimer = getEffectiveFireCooldown(player, player.stats.stingerCooldown);
+  applyShotSquash(player, 'stinger');
+  world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, plan.overcharged ? '#fbbf24' : '#e879f9', 22, 0.07);
+  world.spawnDirectionalParticles(muzzleX, muzzleY, dirX, dirY, '#f5d0fe', 6, 210);
+  world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: 'stinger' });
+}
+
 /**
  * Dispatches primary weapon firing patterns and mana consumption for the active weapon.
  */
@@ -423,5 +475,7 @@ export function handlePrimaryWeaponFire(world: World, snap: InputSnapshot): void
     fireSniperWeapon(world, player, snap, dirX, dirY, muzzleX, muzzleY, pierce);
   } else if (player.activeWeapon === 'rocket' && player.rocketCooldownTimer <= 0) {
     fireRocketWeapon(world, player, dirX, dirY, muzzleX, muzzleY);
+  } else if (player.activeWeapon === 'stinger' && player.stingerCooldownTimer <= 0) {
+    fireStingerWeapon(world, player, dirX, dirY, muzzleX, muzzleY, bounces, pierce);
   }
 }

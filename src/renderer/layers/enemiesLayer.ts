@@ -43,7 +43,7 @@ export function drawEnemies(
       if (e.archetype === 'blinker') {
         drawRitualSigil(ctx, e.blinkTargetX, e.blinkTargetY, e.radius + 9 * (1 - progress), pulseClock * 2, '#d92638', 1);
       } else {
-        const lineLen = e.archetype === 'sniper' ? 600 : 220;
+        const lineLen = e.archetype === 'sniper' ? 600 : e.archetype === 'lancer' ? 320 : 220;
         const tx = drawX + Math.cos(e.telegraphAngle) * lineLen;
         const ty = drawY + Math.sin(e.telegraphAngle) * lineLen;
         const telColor =
@@ -51,7 +51,9 @@ export function drawEnemies(
             ? '#c9973e'
             : e.archetype === 'bulwark'
               ? '#e5dfd2'
-              : '#d92638';
+              : e.archetype === 'censor'
+                ? '#f97316'
+                : '#d92638';
         ctx.globalAlpha = 0.58 + progress * 0.42;
         ctx.strokeStyle = INK;
         ctx.lineWidth = 4.6 + progress * 2.4;
@@ -155,6 +157,31 @@ export function drawEnemies(
 
     drawAggressiveEnemy(ctx, e, bodyColor, world.player.x - drawX, world.player.y - drawY, pulseClock, isHitFlash);
     ctx.restore();
+
+    // Embedded Stinger bone-crystal needles visibly sticking into target until Supercombine
+    if (e.stingerStacks > 0) {
+      const count = Math.min(6, e.stingerStacks);
+      const glow = 0.75 + 0.25 * Math.sin(pulseClock * 18);
+      ctx.save();
+      ctx.globalAlpha = glow;
+      for (let s = 0; s < count; s++) {
+        const sa = -0.8 + s * 0.45 + (e.id % 3) * 0.25;
+        ctx.save();
+        ctx.rotate(sa);
+        ctx.fillStyle = '#e879f9';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(e.radius * 0.5, -2.4);
+        ctx.lineTo(e.radius + 11, 0);
+        ctx.lineTo(e.radius * 0.5, 2.4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
 
     // Faceted polygonal energy shield dome (ink-cased)
     if (e.shield > 0) {

@@ -1,6 +1,11 @@
 import type { GameController, HudSubscriber } from '../GameController';
 import { dailySeed, type Profile } from '../profile';
 import type { CharacterAppearance, HudSnapshot, RoomNpcKind, WeaponId } from '../types';
+import {
+  isNearNarrativeLandmark,
+  openNarrativeLandmarkModal,
+  transmuteCommonRelicsInSanctuary,
+} from '../world/worldEvents';
 import { FEEL, type ShakeScale } from '../../data/feel';
 import { generateSeedCode } from '../../engine/SeededRng';
 import { coopAfterRunStart } from './controllerCoopHost';
@@ -239,6 +244,31 @@ export function interactWeaponDrop(ctrl: GameController, state: ControllerState)
   }
   blurActiveElement();
   emitHudNow(ctrl, state);
+}
+
+export function openNarrativeEvent(ctrl: GameController, state: ControllerState): void {
+  if (!ctrl.fsm.is('playing')) return;
+  if (forwardInteractIfClient(ctrl)) return;
+  if (!isNearNarrativeLandmark(ctrl.world)) return;
+  ctrl.audio.unlock();
+  if (openNarrativeLandmarkModal(ctrl.world)) {
+    ctrl.audio.playPickup();
+    ctrl.input.clearAll();
+    enterUpgradePhase(ctrl, state);
+    blurActiveElement();
+    emitHudNow(ctrl, state);
+  }
+}
+
+export function transmuteCommonRelics(ctrl: GameController, state: ControllerState): void {
+  if (!ctrl.fsm.is('playing')) return;
+  if (ctrl.world.netRole === 'client') return;
+  ctrl.audio.unlock();
+  if (transmuteCommonRelicsInSanctuary(ctrl.world)) {
+    ctrl.audio.playRelicPickup(true);
+    blurActiveElement();
+    emitHudNow(ctrl, state);
+  }
 }
 
 export function rerollSeed(ctrl: GameController): string {

@@ -136,10 +136,12 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
   const isPact = mode === 'cursed_pact';
   const isBlacksmith = mode === 'blacksmith';
   const isHealer = mode === 'healer';
+  const isNarrative = mode === 'narrative_event';
+  const isBiomeFork = mode === 'biome_choice';
   const isNpcMode = isBlacksmith || isHealer;
   const isSkippableRelicDraft = isRelicDraft || mode === 'stage_perk' || isBoss;
   const offeredWeaponMeta = bossWeaponOffer ? WEAPON_META_MAP[bossWeaponOffer] : null;
-  const canReroll = !isNpcMode && gold >= rerollCost;
+  const canReroll = !isNpcMode && !isNarrative && !isBiomeFork && gold >= rerollCost;
 
   const eyebrow = isRelicDraft
     ? `BOTÍN DE RELIQUIA // ETAPA ${stageNumber}`
@@ -151,7 +153,11 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
           ? 'HERRERO DE CAMPO // FORJA DE ARMAS'
           : isHealer
             ? 'CURANDERO ERRANTE // ALQUIMIA'
-            : `ETAPA ${stageNumber} SUPERADA // DRAFT DE RELIQUIAS`;
+            : isNarrative
+              ? 'ENCUENTRO NARRATIVO // DECISIÓN IRREVERSIBLE'
+              : isBiomeFork
+                ? 'BIFURCACIÓN DE RUTA // ELIGE PRÓXIMO BIOMA'
+                : `ETAPA ${stageNumber} SUPERADA // DRAFT DE RELIQUIAS`;
 
   const heading = isRelicDraft
     ? 'Elige tu Reliquia Inicial'
@@ -163,21 +169,30 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
           ? 'Mejora tus Armas Equipadas'
           : isHealer
             ? 'Servicios de Curación'
-            : 'Altera tus Mecánicas de Combate';
+            : isNarrative
+              ? 'Elige tu Destino'
+              : isBiomeFork
+                ? 'Selecciona el Siguiente Sector'
+                : 'Altera tus Mecánicas de Combate';
 
   const subtitle = isRelicDraft
-    ? 'Combina 2 reliquias con la misma etiqueta ([FUEGO], [CADENA], [REBOTE], etc.) para desbloquear sinergias emergentes.'
+    ? 'Combina 2, 4 o 6 reliquias con la misma etiqueta ([FUEGO], [CADENA], [REBOTE], etc.) para escalar sinergias emergentes.'
     : isBoss
       ? 'Elige 1 de 3 reliquias para potenciar tu build y recibe además la oferta de arma del arsenal del jefe.'
       : isPact
         ? 'Cada pacto otorga poder inmediato aplicable a cualquier arma a cambio de Vida Máxima o Maldición.'
         : isBlacksmith
-          ? 'Solo el Herrero ofrece mejoras específicas para las armas que llevas en tus 2 ranuras actuales.'
+          ? 'El Herrero ofrece 3 rutas distintas de forja para tus armas equipadas (los precios escalan con cada mejora).'
           : isHealer
             ? 'Paga con Oro para restaurar salud, ampliar tu vida máxima o purificar maldiciones activas.'
-            : 'Todas las reliquias cambian reglas de combate y se combinan por etiquetas para activar sinergias.';
+            : isNarrative
+              ? 'Cada decisión conlleva un precio real en vida, oro o riesgo táctico.'
+              : isBiomeFork
+                ? 'Cada bioma ofrece un entorno distinto, nivel de riesgo propio y un jefe final diferente.'
+                : 'Todas las reliquias cambian reglas de combate y se combinan por etiquetas para activar sinergias.';
 
-  const eyebrowColor = isPact ? 'text-[#d92638]' : isHealer ? 'text-[#2ea893]' : 'text-[#c9973e]';
+  const eyebrowColor =
+    isPact ? 'text-[#d92638]' : isHealer ? 'text-[#2ea893]' : isNarrative ? 'text-[#a855f7]' : isBiomeFork ? 'text-[#38bdf8]' : 'text-[#c9973e]';
 
   return (
     <div
@@ -207,7 +222,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
               USOS RESTANTES:{' '}
               <span className={isBlacksmith ? 'text-[#c26c38]' : 'text-[#2ea893]'}>{npcUsesLeft}</span>
             </div>
-          ) : (
+          ) : !isNarrative && !isBiomeFork ? (
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -233,6 +248,10 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
                   Saltar (+{skipRewardGold} Oro) [Esc]
                 </button>
               )}
+            </div>
+          ) : (
+            <div className="text-xs font-mono uppercase tracking-wider text-[#9b968a]">
+              {isBiomeFork ? 'ELIGE 1 DE 2 RUTAS' : 'DECISIÓN ÚNICA'}
             </div>
           )}
         </div>
@@ -264,8 +283,10 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
           </div>
         )}
 
-        {/* Tarjetas de 3 opciones */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 w-full">
+        {/* Tarjetas de opciones (2 columnas para bifurcación de bioma, 3 columnas para el resto) */}
+        <div
+          className={`grid grid-cols-1 ${isBiomeFork ? 'md:grid-cols-2 max-w-2xl' : 'md:grid-cols-3'} gap-3.5 w-full`}
+        >
           {choices.map((opt, idx) => (
             <UpgradeCard
               key={opt.id}
@@ -278,15 +299,19 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
           ))}
         </div>
 
-        {/* Botón de salida para Pactos, Herrero y Curandero */}
-        {(isPact || isNpcMode) && (
+        {/* Botón de salida para Pactos, Herrero, Curandero y Eventos Narrativos */}
+        {(isPact || isNpcMode || isNarrative) && (
           <button
             type="button"
             data-testid="skip-pact-button"
             onClick={onSkipCursedPact}
             className="y2k-btn-ghost mt-4 min-h-[44px] px-6 py-2 font-mono font-bold uppercase text-xs tracking-[0.14em] cursor-pointer"
           >
-            {isPact ? 'Rechazar Pacto y Volver al Santuario [Esc]' : 'Salir y Volver a la Sala [Esc]'}
+            {isPact
+              ? 'Rechazar Pacto y Volver al Santuario [Esc]'
+              : isNarrative
+                ? 'Marcharse sin Intervenir [Esc]'
+                : 'Salir y Volver a la Sala [Esc]'}
           </button>
         )}
       </div>

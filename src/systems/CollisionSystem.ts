@@ -1,6 +1,7 @@
 import { ARENA_CONFIG } from '../core/config';
 import type { EnemyEntity, ObstacleRect, ProjectileEntity } from '../core/types';
 import type { World } from '../core/World';
+import { applyStingerNeedleHit } from '../core/world/balanceScaling';
 import { FEEL } from '../data/feel';
 import { updateEnvironmentCollisions } from './collisionEnvironment';
 import { getRelicCount } from './RelicSystem';
@@ -92,6 +93,7 @@ const queryBuffer: EnemyEntity[] = [];
  * Advances pooled projectiles with real mechanical synergies:
  * - Ricochet off arena walls & obstacles (+25% dmg per bounce)
  * - Split-on-hit angled shrapnel
+ * - Stinger bone needles with gentle homing & 5-stack Supercombine explosions
  * - Cryo / Venom / Chain Lightning & Elemental Reactions (Choque Térmico, Explosión Ácida)
  * - Destructible crates & biome-specific environmental traps
  */
@@ -119,6 +121,30 @@ export function updateCollisionSystem(world: World, dt: number): void {
       proj.vy *= accel;
       if (Math.random() < 0.65) {
         world.spawnParticles(proj.x, proj.y, '#94a3b8', 1, 45, [2.4, 4.2]);
+      }
+    } else if (proj.kind === 'stinger' && proj.owner === 'player') {
+      // Gentle magnetic curve toward nearest enemy within cone
+      let nearest: EnemyEntity | null = null;
+      let bestDist = 250;
+      for (let i = 0; i < world.enemies.length; i++) {
+        const cand = world.enemies[i];
+        if (cand.dying || proj.hitIds.includes(cand.id)) continue;
+        const d = Math.hypot(cand.x - proj.x, cand.y - proj.y);
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = cand;
+        }
+      }
+      if (nearest) {
+        const curSpeed = Math.hypot(proj.vx, proj.vy) || 880;
+        const curAng = Math.atan2(proj.vy, proj.vx);
+        const wantAng = Math.atan2(nearest.y - proj.y, nearest.x - proj.x);
+        const diff = Math.atan2(Math.sin(wantAng - curAng), Math.cos(wantAng - curAng));
+        if (Math.abs(diff) < 1.05) {
+          const nextAng = curAng + Math.max(-4.5 * dt, Math.min(4.5 * dt, diff));
+          proj.vx = Math.cos(nextAng) * curSpeed;
+          proj.vy = Math.sin(nextAng) * curSpeed;
+        }
       }
     }
 
@@ -268,8 +294,13 @@ export function updateCollisionSystem(world: World, dt: number): void {
             proj.damage,
             (proj.vx / speed) * FEEL.knockback.projectile,
             (proj.vy / speed) * FEEL.knockback.projectile,
-            proj.kind === 'bolt' || proj.kind === 'pellet' || proj.kind === 'plasma',
+            proj.kind === 'bolt' || proj.kind === 'pellet' || proj.kind === 'plasma' || proj.kind === 'stinger',
           );
+
+          // Stinger weapon: embed needle & detonate Supercombine at 5 stacks (4 upgraded)
+          if (proj.kind === 'stinger' && !enemy.dying) {
+            applyStingerNeedleHit(world, player, enemy);
+          }
 
           // Chain lightning arcs to nearby targets
           if (proj.chainLeft > 0) {

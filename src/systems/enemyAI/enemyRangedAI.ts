@@ -1,8 +1,15 @@
 import { ARENA_CONFIG } from '../../core/config';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { ANTI_CAMPING_BALANCE, getStageEnemyProjSpeedMultiplier } from '../../data/balance';
 import { FEEL } from '../../data/feel';
-import { randRange, releaseAttackToken, tryAcquireAttackToken } from './enemyAITactics';
+import {
+  computeLeadAimAngle,
+  getPlayerCampingPressure,
+  randRange,
+  releaseAttackToken,
+  tryAcquireAttackToken,
+} from './enemyAITactics';
 
 const SNIPER_ELITE_SPREADS = [-0.1, 0, 0.1] as const;
 const SINGLE_SPREAD = [0] as const;
@@ -26,6 +33,9 @@ export function updateBlinkerAI(
   chillMult: number,
   eliteCadence: number,
 ): void {
+  const projSpeedMult = getStageEnemyProjSpeedMultiplier(world.room.floorNumber);
+  const campPressure = getPlayerCampingPressure(player);
+
   if (e.attackState === 'windup') {
     e.vx *= 0.82;
     e.vy *= 0.82;
@@ -43,7 +53,8 @@ export function updateBlinkerAI(
       e.feintTimestampMs = performance.now();
       world.spawnParticles(e.x, e.y, '#f472b6', 14, 210, [2, 4.4]);
 
-      const postAngle = Math.atan2(player.y - e.y, player.x - e.x);
+      const spd = 355 * projSpeedMult;
+      const postAngle = computeLeadAimAngle(e.x, e.y, player, spd, campPressure);
       const count = e.isElite ? 5 : 3;
       const half = (count - 1) * 0.5;
       for (let k = 0; k < count; k++) {
@@ -52,8 +63,8 @@ export function updateBlinkerAI(
           owner: 'enemy',
           x: e.x + Math.cos(a) * (e.radius + 6),
           y: e.y + Math.sin(a) * (e.radius + 6),
-          vx: Math.cos(a) * 355,
-          vy: Math.sin(a) * 355,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
           radius: 6,
           damage: 1,
           maxLife: 2.1,
@@ -72,7 +83,8 @@ export function updateBlinkerAI(
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(2.1, 3.0) * eliteCadence;
+      const campCadence = 1 - (1 - ANTI_CAMPING_BALANCE.cadenceTightenMult) * campPressure;
+      e.attackCooldown = randRange(2.0, 2.9) * eliteCadence * campCadence;
     }
   } else {
     const orbitAngle = angleToPlayer + (e.id % 2 === 0 ? 1.25 : -1.25);
@@ -85,12 +97,12 @@ export function updateBlinkerAI(
     if (!ambientOnly && world.roomElapsedTime > 1.6 && e.attackCooldown <= 0) {
       if (tryAcquireAttackToken(world, e)) {
         const flankAngle = angleToPlayer + (Math.random() < 0.5 ? 1 : -1) * randRange(0.9, 1.8);
-        const dist = randRange(210, 310);
+        const dist = randRange(200, 300);
         const wall = ARENA_CONFIG.wallThickness + 56;
         e.blinkTargetX = Math.max(wall, Math.min(world.room.width - wall, player.x + Math.cos(flankAngle) * dist));
         e.blinkTargetY = Math.max(wall, Math.min(world.room.height - wall, player.y + Math.sin(flankAngle) * dist));
         e.attackState = 'windup';
-        e.telegraphDuration = 0.62;
+        e.telegraphDuration = 0.6;
         e.attackTimer = e.telegraphDuration;
         e.telegraphAngle = Math.atan2(e.blinkTargetY - e.y, e.blinkTargetX - e.x);
         world.bus.emit('enemyTelegraph', { enemyId: e.id, archetype: e.archetype, x: e.x, y: e.y });
@@ -113,6 +125,8 @@ export function updateMortarAI(
   chillMult: number,
   eliteCadence: number,
 ): void {
+  const campPressure = getPlayerCampingPressure(player);
+
   if (e.attackState === 'windup') {
     e.vx *= 0.84;
     e.vy *= 0.84;
@@ -120,18 +134,20 @@ export function updateMortarAI(
     e.attackTimer -= dt * chillMult;
     applyWindupSquash(e);
     if (e.attackTimer <= 0) {
-      const leadX = player.x + player.vx * 0.32;
-      const leadY = player.y + player.vy * 0.32;
+      const leadScale = 0.3 + campPressure * 0.22;
+      const leadX = player.x + player.vx * leadScale;
+      const leadY = player.y + player.vy * leadScale;
       const wall = ARENA_CONFIG.wallThickness + 44;
       const tx = Math.max(wall, Math.min(world.room.width - wall, leadX));
       const ty = Math.max(wall, Math.min(world.room.height - wall, leadY));
-      world.spawnMortarTelegraph(tx, ty, 68, 0.95, 1, '#f97316');
-      if (e.isElite) {
+      const impactDelay = Math.max(0.72, 0.95 - campPressure * 0.16);
+      world.spawnMortarTelegraph(tx, ty, 68, impactDelay, 1, '#f97316');
+      if (e.isElite || campPressure > 0.65) {
         world.spawnMortarTelegraph(
-          Math.max(wall, Math.min(world.room.width - wall, player.x + randRange(-85, 85))),
-          Math.max(wall, Math.min(world.room.height - wall, player.y + randRange(-85, 85))),
-          62,
-          1.1,
+          Math.max(wall, Math.min(world.room.width - wall, player.x + randRange(-72, 72))),
+          Math.max(wall, Math.min(world.room.height - wall, player.y + randRange(-72, 72))),
+          60,
+          impactDelay + 0.18,
           1,
           '#fb923c',
         );
@@ -150,7 +166,8 @@ export function updateMortarAI(
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(2.4, 3.4) * eliteCadence;
+      const campCadence = 1 - (1 - ANTI_CAMPING_BALANCE.cadenceTightenMult) * campPressure;
+      e.attackCooldown = randRange(2.3, 3.2) * eliteCadence * campCadence;
     }
   } else {
     let dir = 0;
@@ -177,6 +194,7 @@ export function updateMortarAI(
 export function updateSniperAI(
   world: World,
   e: EnemyEntity,
+  player: PlayerEntity,
   dt: number,
   ambientOnly: boolean,
   distToPlayer: number,
@@ -184,11 +202,15 @@ export function updateSniperAI(
   chillMult: number,
   eliteCadence: number,
 ): void {
+  const projSpeedMult = getStageEnemyProjSpeedMultiplier(world.room.floorNumber);
+  const campPressure = getPlayerCampingPressure(player);
+  const shotSpeed = 580 * projSpeedMult;
+
   if (e.attackState === 'windup') {
     e.vx *= 0.85;
     e.vy *= 0.85;
     if (e.attackTimer > e.telegraphDuration * 0.3) {
-      e.telegraphAngle = angleToPlayer;
+      e.telegraphAngle = computeLeadAimAngle(e.x, e.y, player, shotSpeed, campPressure);
     }
     e.angle = e.telegraphAngle;
     e.attackTimer -= dt * chillMult;
@@ -201,8 +223,8 @@ export function updateSniperAI(
           owner: 'enemy',
           x: e.x + Math.cos(a) * (e.radius + 8),
           y: e.y + Math.sin(a) * (e.radius + 8),
-          vx: Math.cos(a) * 580,
-          vy: Math.sin(a) * 580,
+          vx: Math.cos(a) * shotSpeed,
+          vy: Math.sin(a) * shotSpeed,
           radius: 6.5,
           damage: 1,
           maxLife: 2.0,
@@ -224,7 +246,8 @@ export function updateSniperAI(
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(1.7, 2.5) * eliteCadence;
+      const campCadence = 1 - (1 - ANTI_CAMPING_BALANCE.cadenceTightenMult) * campPressure;
+      e.attackCooldown = randRange(1.65, 2.4) * eliteCadence * campCadence;
     }
   } else {
     let dir = 0;
@@ -240,12 +263,12 @@ export function updateSniperAI(
     e.vy += (desiredVy - e.vy) * Math.min(1, dt * 5);
     e.angle = angleToPlayer;
 
-    if (!ambientOnly && world.roomElapsedTime > 1.5 && e.attackCooldown <= 0 && distToPlayer < 620) {
+    if (!ambientOnly && world.roomElapsedTime > 1.5 && e.attackCooldown <= 0 && distToPlayer < 640) {
       if (tryAcquireAttackToken(world, e)) {
         e.attackState = 'windup';
-        e.telegraphDuration = 0.65;
+        e.telegraphDuration = Math.max(0.5, 0.65 - campPressure * 0.12);
         e.attackTimer = e.telegraphDuration;
-        e.telegraphAngle = angleToPlayer;
+        e.telegraphAngle = computeLeadAimAngle(e.x, e.y, player, shotSpeed, campPressure);
         world.bus.emit('enemyTelegraph', { enemyId: e.id, archetype: e.archetype, x: e.x, y: e.y });
       }
     }

@@ -6,13 +6,15 @@ import { onGoldPickupRelics } from './relicMobilityHooks';
 
 function contactLabelForEnemy(e: EnemyEntity): string {
   if (e.isBoss) return e.bossName ?? 'Jefe de Etapa';
-  if (e.archetype === 'bulwark') return 'Ariete Blindado';
-  if (e.archetype === 'zigzag') return 'Acosador Voltaico';
-  if (e.archetype === 'blinker') return 'Acechador de Fase';
-  if (e.archetype === 'mortar') return 'Artillero de Escoria';
-  if (e.archetype === 'swarmer') return 'Enjambre Cuchilla';
-  if (e.archetype === 'sniper') return 'Francotirador Óptico';
-  return 'Centinela de Hoja';
+  if (e.archetype === 'bulwark') return 'Juggernaut Acorazado';
+  if (e.archetype === 'zigzag') return 'Sabueso Cibernético';
+  if (e.archetype === 'blinker') return 'Acólito de Fase';
+  if (e.archetype === 'mortar') return 'Artillero de Asedio';
+  if (e.archetype === 'swarmer') return 'Garrapata Ósea';
+  if (e.archetype === 'sniper') return 'Tirador Inquisidor';
+  if (e.archetype === 'censor') return 'Incensario Inquisitorial';
+  if (e.archetype === 'lancer') return 'Lancero de Hierro';
+  return 'Acechador de Hoja';
 }
 
 /**

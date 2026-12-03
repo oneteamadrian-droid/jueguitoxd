@@ -14,12 +14,17 @@ export interface InteractionPromptsProps {
   npcUsesLeft: number;
   nearWeaponDrop: WeaponId | null;
   unlockedWeaponsCount: number;
+  nearNarrativeEvent: boolean;
+  narrativeEventTitle: string | null;
+  canTransmuteCommons: boolean;
   gashaponMessage: string;
   onSpinGashapon: () => void;
   onOpenAltar: () => void;
   onStartChallenge: () => void;
   onOpenNpc: () => void;
   onInteractWeaponDrop: () => void;
+  onOpenNarrativeEvent: () => void;
+  onTransmuteCommons: () => void;
 }
 
 export const InteractionPrompts: React.FC<InteractionPromptsProps> = React.memo(({
@@ -34,12 +39,17 @@ export const InteractionPrompts: React.FC<InteractionPromptsProps> = React.memo(
   npcUsesLeft,
   nearWeaponDrop,
   unlockedWeaponsCount,
+  nearNarrativeEvent,
+  narrativeEventTitle,
+  canTransmuteCommons,
   gashaponMessage,
   onSpinGashapon,
   onOpenAltar,
   onStartChallenge,
   onOpenNpc,
   onInteractWeaponDrop,
+  onOpenNarrativeEvent,
+  onTransmuteCommons,
 }) => (
   <>
     {/* Acciones interactivas del Santuario Bonus */}
@@ -89,6 +99,36 @@ export const InteractionPrompts: React.FC<InteractionPromptsProps> = React.memo(
         className="pointer-events-auto y2k-cut-sm min-h-[44px] px-4 py-2 bg-[#231015] hover:bg-[#9e1b29] border border-[#d92638] text-[#e5dfd2] font-mono font-bold uppercase tracking-[0.12em] text-xs cursor-pointer transition-colors"
       >
         [E] Desafío de 3 Oleadas (+Oro y Reliquia)
+      </button>
+    )}
+
+    {/* Transmutación de 3 Reliquias Comunes -> 1 Rara en el Santuario */}
+    {phase === 'playing' && canTransmuteCommons && (
+      <button
+        type="button"
+        data-testid="transmute-commons-button"
+        onClick={(e) => {
+          e.currentTarget.blur();
+          onTransmuteCommons();
+        }}
+        className="pointer-events-auto y2k-cut-sm min-h-[44px] px-4 py-2 bg-[#0c1a24] hover:bg-[#38bdf8] hover:text-[#060609] border border-[#38bdf8] text-[#e5dfd2] font-mono font-bold uppercase tracking-[0.12em] text-xs cursor-pointer transition-colors"
+      >
+        [F] Transmutar 3 Comunes → 1 Rara
+      </button>
+    )}
+
+    {/* Acción contextual de Evento Narrativo */}
+    {phase === 'playing' && nearNarrativeEvent && (
+      <button
+        type="button"
+        data-testid="open-narrative-event-button"
+        onClick={(e) => {
+          e.currentTarget.blur();
+          onOpenNarrativeEvent();
+        }}
+        className="pointer-events-auto y2k-cut-sm min-h-[44px] px-4 py-2 bg-[#1c1226] hover:bg-[#a855f7] hover:text-[#060609] border border-[#a855f7] text-[#e5dfd2] font-mono font-bold uppercase tracking-[0.12em] text-xs cursor-pointer transition-colors"
+      >
+        [E] Evento: {narrativeEventTitle ?? 'Encuentro Oscuro'}
       </button>
     )}
 

@@ -31,6 +31,7 @@ export interface HudRelicEntry {
   glyph: string;
   accentColor: string;
   stacks: number;
+  isAnchor?: boolean;
 }
 
 export interface HudTagSynergyEntry {
@@ -40,6 +41,7 @@ export interface HudTagSynergyEntry {
   shortDesc: string;
   glyph: string;
   accentColor: string;
+  tier?: 1 | 2 | 3;
 }
 
 export interface HudRelicBanner {
@@ -136,6 +138,12 @@ export interface HudSnapshot {
   tagSynergies: HudTagSynergyEntry[];
   relicBanner: HudRelicBanner | null;
   skipRewardGold: number;
+  canTransmuteCommons: boolean;
+  commonRelicStacks: number;
+  nearNarrativeEvent: boolean;
+  narrativeEventTitle: string | null;
+  riskSkulls: 0 | 1 | 2 | 3;
+  secretWallFound: boolean;
   playerFrozen: boolean;
   playerPoisoned: boolean;
   pet: PetHudInfo | null;

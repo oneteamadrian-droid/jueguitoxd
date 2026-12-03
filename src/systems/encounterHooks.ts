@@ -160,8 +160,8 @@ export function spawnAmbushSecondWave(world: World): void {
   );
   const pool: EnemyArchetype[] =
     roomNumber <= 2
-      ? ['feinter', 'zigzag', 'swarmer', 'sniper']
-      : ['feinter', 'zigzag', 'sniper', 'blinker', 'mortar', 'bulwark', 'swarmer'];
+      ? ['feinter', 'zigzag', 'swarmer', 'sniper', 'lancer']
+      : ['feinter', 'zigzag', 'sniper', 'blinker', 'mortar', 'bulwark', 'swarmer', 'censor', 'lancer'];
   const spawns = world.room.enemySpawns;
   const wall = ARENA_CONFIG.wallThickness + 44;
 

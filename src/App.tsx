@@ -4,6 +4,7 @@ import { GameController } from './core/GameController';
 import type { HudSnapshot, RoomNpcKind } from './core/types';
 import { BossIntroOverlay } from './ui/BossIntroOverlay';
 import { CharacterCustomizer } from './ui/CharacterCustomizer';
+import { CodexModal } from './ui/CodexModal';
 import { CoopEndModal, CoopMenu, SquadHud, Toast } from './ui/CoopOverlays';
 import { GameHud } from './ui/GameHud';
 import { IntroSplash } from './ui/IntroSplash';
@@ -46,6 +47,7 @@ export default function App() {
   const [isTouchMode, setIsTouchMode] = useState<boolean>(() => detectTouchCapable());
   const [showIntro, setShowIntro] = useState<boolean>(() => shouldShowIntroInitially());
   const [showCustomizer, setShowCustomizer] = useState<boolean>(false);
+  const [showCodex, setShowCodex] = useState<boolean>(false);
   const [showLobby, setShowLobby] = useState<boolean>(false);
   const [profile, setProfile] = useState<Profile>(emptyProfile());
   const [inRoom, setInRoom] = useState<boolean>(false);
@@ -161,6 +163,7 @@ export default function App() {
           isTouchDevice={isTouchMode}
           onStart={(seed) => {
             setShowCustomizer(false);
+            setShowCodex(false);
             controllerRef.current?.startNewRun(seed);
           }}
           onRerollSeed={() => {
@@ -169,9 +172,11 @@ export default function App() {
           }}
           onSeedChange={(seed) => controllerRef.current?.setSeed(seed)}
           onOpenCustomizer={() => setShowCustomizer(true)}
+          onOpenCodex={() => setShowCodex(true)}
           onOpenMultiplayer={() => setShowLobby(true)}
           onStartDaily={() => {
             setShowCustomizer(false);
+            setShowCodex(false);
             setChallenge(null);
             controllerRef.current?.startDailyChallenge();
           }}
@@ -210,6 +215,8 @@ export default function App() {
           onStartChallenge={() => controllerRef.current?.startChallengeWaves()}
           onOpenNpc={() => controllerRef.current?.openRoomNpc()}
           onInteractWeaponDrop={() => controllerRef.current?.interactWeaponDrop()}
+          onOpenNarrativeEvent={() => controllerRef.current?.openNarrativeEvent()}
+          onTransmuteCommons={() => controllerRef.current?.transmuteCommonRelics()}
           onToggleMute={() => controllerRef.current?.toggleMute()}
           onToggleMusicMute={() => controllerRef.current?.toggleMusicMute()}
           onPause={() => controllerRef.current?.pause()}
@@ -292,13 +299,14 @@ export default function App() {
         />
       )}
 
-      {hud && !isSquadRun && (hud.phase === 'paused' || hud.phase === 'gameover') && !showCustomizer && (
+      {hud && !isSquadRun && (hud.phase === 'paused' || hud.phase === 'gameover') && !showCustomizer && !showCodex && (
         <StatusModal
           hud={hud}
           onResume={() => controllerRef.current?.resume()}
           onRestart={() => controllerRef.current?.startNewRun()}
           onReturnToTitle={() => controllerRef.current?.returnToTitle()}
           onOpenCustomizer={() => setShowCustomizer(true)}
+          onOpenCodex={() => setShowCodex(true)}
           onSetShakeScale={(scale) => controllerRef.current?.setShakeScale(scale)}
         />
       )}
@@ -311,7 +319,9 @@ export default function App() {
         />
       )}
 
-      {!showIntro && !showCustomizer && (
+      {showCodex && <CodexModal onClose={() => setShowCodex(false)} />}
+
+      {!showIntro && !showCustomizer && !showCodex && (
         <VoiceCommsPanel
           hud={hud}
           hideOnTouchPlaying={showTouchControls}

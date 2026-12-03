@@ -5,7 +5,9 @@ import type { Camera } from '../engine/Camera';
 import type { PointerState } from '../engine/InputManager';
 import { drawPet, drawPlayer } from './layers/actorsLayer';
 import { drawBiomeTraps, drawFloorDecals, drawStyledFloor } from './layers/arenaFloorLayer';
-import { drawExitGate, drawObstacles, drawWallsAndBlocks } from './layers/arenaWallsLayer';
+import { drawArenaFloorProps } from './layers/arenaFloorPropsLayer';
+import { drawArenaProps } from './layers/arenaPropsLayer';
+import { drawExitGate, drawWallsAndBlocks } from './layers/arenaWallsLayer';
 import {
   drawBeamFlashes,
   drawHazards,
@@ -24,11 +26,10 @@ import {
 import {
   drawAmbientMotes,
   drawDashGhosts,
-  drawDynamicLighting,
   drawMuzzleFlashes,
   drawReticle,
-  drawVignette,
 } from './layers/effectsOverlayLayer';
+import { drawAtmosphericVignette, drawSceneLighting } from './layers/lightingLayer';
 import { drawBossBeamTelegraphs } from './layers/bossTelegraphsLayer';
 import { drawEnemies } from './layers/enemiesLayer';
 import { drawRoomNpc, drawWeaponDrop } from './layers/npcStationsLayer';
@@ -112,13 +113,14 @@ export class CanvasRenderer {
     drawStyledFloor(ctx, world, palette, theme, this.pulseClock);
     drawFloorDecals(ctx, world);
     drawBiomeTraps(ctx, world);
+    drawArenaFloorProps(ctx, world, palette, this.pulseClock);
     drawStatusZones(ctx, world);
-    drawDynamicLighting(ctx, world, palette, this.pulseClock);
+    drawSceneLighting(ctx, world, palette, this.pulseClock);
     drawMortarTelegraphs(ctx, world);
     drawBossBeamTelegraphs(ctx, world, this.pulseClock);
     drawWallsAndBlocks(ctx, world, palette, theme);
     drawExitGate(ctx, world, palette, theme, this.pulseClock);
-    drawObstacles(ctx, world, palette, theme);
+    drawArenaProps(ctx, world, palette, theme, this.pulseClock);
 
     // Sanctuary Landmarks (Gashapon, Sacrifice Altar, Challenge Obelisk)
     if (world.room.gashapon) {
@@ -161,8 +163,8 @@ export class CanvasRenderer {
 
     ctx.restore();
 
-    // Crisp atmospheric edge vignette + low-HP / boss tension pulse
-    drawVignette(ctx, world, theme, this.viewportWidth, this.viewportHeight, this.pulseClock);
+    // Crisp biome-tuned atmospheric edge vignette + low-HP / boss tension pulse
+    drawAtmosphericVignette(ctx, world, theme, this.viewportWidth, this.viewportHeight, this.pulseClock);
 
     // Custom sharp tactical crosshair during active play
     if (phase === 'playing' && pointer.inside) {
