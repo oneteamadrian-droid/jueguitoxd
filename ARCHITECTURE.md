@@ -1,0 +1,70 @@
+# ARCHITECTURE.md — Solo un Roguelike Normal
+
+Resumen técnico basado exclusivamente en el código real del repositorio (`solo-un-roguelike-normal` v1.0.0).
+
+## 1. Stack Real y Scripts (`package.json`)
+
+- **Runtime**: Node.js `>= 22.18` (`"type": "module"`), TypeScript `^7.0.2`.
+- **Frontend**: React `^19.0.1`, Vite `^8.3.0`, Tailwind CSS `^4.3.3` (`@tailwindcss/vite`), `lucide-react`, `motion`, `vite-plugin-pwa` `^2.0.0`.
+- **Backend / Realtime**: Express `^4.21.2`, `ws` `^8.23.1`, `@google/genai` `^3.6.1`, `dotenv`.
+- **Build / Tests / Desktop**: `tsx` `^4.21.0` (tests con `node:test`), `esbuild` `^0.25.0` (bundle CJS del servidor), Electron `^35` + `electron-builder` `^25` en `electron/`.
+
+| Script | Comando | Uso |
+| :--- | :--- | :--- |
+| `dev` | `tsx server.ts` | Servidor Express + WS + Vite middleware en modo desarrollo |
+| `start` | `node server.ts` | Servidor en producción (requiere `dist/` compilado) |
+| `build` | `vite build` | Compila cliente SPA + PWA en `dist/` |
+| `preview` | `vite preview` | Previsualiza `dist/` estático |
+| `typecheck` / `lint` | `tsc --noEmit` | Verificación estática de tipos |
+| `test` | `tsx --test src/engine/engine.test.ts src/core/simulation.test.ts src/core/coop.test.ts src/core/polish.test.ts` | Ejecuta los 4 archivos de pruebas (39 tests) |
+| `verify` | `npm run typecheck && npm run test && npm run build` | Pipeline local completo |
+| `build:server` | `node scripts/bundle-server.mjs` | Empaqueta `server.ts` a `electron/server.cjs` con `esbuild` |
+| `build:exe` | `npm run build && npm run build:server && node scripts/prepare-electron.mjs` | Prepara `electron/dist` y `electron/server.cjs` para Electron |
+
+## 2. Flujo Real de Capas
+
+```text
+src/ui/* (React HUD, menús, modales, lobby, controles táctiles, voz)
+   │  suscripción a HudSnapshot / Profile / LobbyState + callbacks de acciones
+   ▼
+src/core/GameController.ts (orquestador central: GameLoop, FSM, audio, input, co-op)
+   ├──▶ src/core/World.ts (estado de sala, jugadores, enemigos, pools, combate, HUD snapshot)
+   │       ├── src/core/{RoomGenerator,upgrades,character,config,types,challenge,profile,netSnapshot}.ts
+   │       └── src/entities/{Player,Enemy,Projectile,Pickup}.ts
+   ├──▶ src/systems/{Movement,Weapon,EnemyAI,Collision,Pet,Progression}System.ts (simulación a 60 Hz)
+   ├──▶ src/engine/{GameLoop,InputManager,GamepadAdapter,RemoteInput,Camera,EventBus,AudioEngine,
+   │                ObjectPool,SpatialHashGrid,SeededRng,MultiplayerClient,LiveVoiceClient}.ts
+   ├──▶ src/renderer/{CanvasRenderer,CharacterSprite}.ts (renderizado 2D en HTML5 Canvas)
+   └──▶ server.ts (vía WebSocket /api/multiplayer y /api/live; HTTP /api/health, /api/network-info, /api/rooms)
+```
+
+- **Simulación autoritativa**: en solitario y en co-op (host), `GameController.hostFixedUpdate` ejecuta el paso fijo (`fixedDt`) llamando a `MovementSystem`, `WeaponSystem`, `EnemyAISystem`, `CollisionSystem`, `PetSystem`, `ProgressionSystem` y `world.updateVisualPools`.
+- **Co-op LAN / Online (hasta 6 jugadores)**: el host corre la simulación real y emite snapshots cada 3 ticks (20 Hz) mediante `src/core/netSnapshot.ts`; los clientes remotos envían input cada 2 ticks (30 Hz) e interpolan en `clientFixedUpdate`.
+
+## 3. Puntos de Entrada
+
+- **Cliente web**:
+  1. `index.html` monta `<div id="root">` y carga `/src/main.tsx`.
+  2. `src/main.tsx` registra el Service Worker PWA (`virtual:pwa-register`) y renderiza `<App />`.
+  3. `src/App.tsx` crea la instancia de `GameController(canvas, seedParam)`, enlaza suscripciones reactivas (`HudSnapshot`, `Profile`, `MultiplayerLobbyState`, `MpNotice`) y compone los overlays de `src/ui/*`.
+- **Servidor (`server.ts`)**:
+  - `startServer()` inicia Express + `http.createServer` en `0.0.0.0:${PORT || 3000}`.
+  - Endpoints HTTP: `GET /api/health`, `GET /api/network-info`, `GET /api/rooms`.
+  - Upgrades WebSocket: `/api/multiplayer` (salas co-op hasta 6 jugadores, máx. 64 salas, relay host/clientes) y `/api/live` (proxy de voz en tiempo real con Gemini Live API "ORION" si `GEMINI_API_KEY` está configurada).
+  - En dev (`NODE_ENV !== 'production'`) monta Vite en `middlewareMode`; en prod sirve `dist/` (o `GAME_DIST_DIR`) como SPA.
+- **Desktop Windows (`electron/main.cjs`)**: arranca `electron/server.cjs` embebido (`EMBEDDED_SERVER=1`) o un servidor HTTP estático de respaldo y abre `BrowserWindow`.
+
+## 4. Suite de Tests Existente (39 tests, `node:test` vía `tsx --test`)
+
+1. **`src/engine/engine.test.ts`** (9 tests): paso fijo y alpha de interpolación en `GameLoop`, clamp de deltas/substeps, pausa por hitstop, determinismo de `SeededRng`, límite de recursión en `EventBus`, reutilización sin crecimiento en `ObjectPool`, consultas en `SpatialHashGrid`, mezcla de entrada táctil en `InputManager` y round-trip de URLs de reto (`challenge.ts`).
+2. **`src/core/simulation.test.ts`** (14 tests): generación determinista BFS de salas y jefes cada 3 etapas (`RoomGenerator`), economía de maná y arma inicial, espada cuerpo a cuerpo (daño, desvío de proyectiles, recuperación de maná), sinergias mecánicas y reacciones elementales, economía/gashapon/obelisco de 3 oleadas, escopeta/plasma/habilidad activa/cajas, perks de etapa y pactos malditos, mascota en etapa 2, estética dinámica y FSM de intro de jefe, personalización de personaje, santuarios bonus, NPCs (Herrero/Curandero) con tope de 2 armas y efectos/audio atmosféricos.
+3. **`src/core/coop.test.ts`** (11 tests): escalado de dificultad 1–6 jugadores, spawn de escuadrón de 6 héroes, compatibilidad del modo solitario, estabilidad de simulación de 25s con 6 jugadores, targeting al jugador vivo más cercano, derribo/reanimación y derrota total, reincorporación al cambiar de sala, serialización/reconstrucción de `netSnapshot`, privacidad de modales por dueño de slot, latching de `RemoteInput` y parsing en `parseServerAddress`.
+4. **`src/core/polish.test.ts`** (5 tests): semilla diaria determinista (`dailySeed`), resiliencia de `profile.ts` ante almacenamiento corrupto, acumulación de estadísticas/récords con límite de 30 entradas diarias, y mapeo de sticks/gatillos/deadzone/apuntado en `GamepadAdapter`.
+
+## 5. CI/CD y Despliegue Actual
+
+- **`.github/workflows/ci.yml`**: corre en todo `push` y `pull_request` sobre Ubuntu + Node 22 (`npm ci`, `npm run typecheck`, `npm test`, `npm run build`, smoke test de `NODE_ENV=production PORT=3123 node server.ts` contra `/api/health`, y sube `dist/` como artefacto).
+- **`.github/workflows/release.yml`**: corre en tags `v*` o `workflow_dispatch`; construye el `.exe` portable en `windows-latest` (`npm run build:exe` + `electron-builder`) y el `.zip` web en `ubuntu-latest`, adjuntándolos a GitHub Releases en tags.
+- **`.github/worlkflows/pages.yml`**: workflow manual (`workflow_dispatch`) para compilar y publicar `dist/` en GitHub Pages. *Nota*: reside en una carpeta con errata (`.github/worlkflows/` en lugar de `.github/workflows/`), por lo que GitHub Actions actualmente no lo detecta.
+- **`render.yaml` + `Dockerfile`**: despliegan el servicio web + WebSockets completo en Render.com (`runtime: docker`, `plan: free`, `healthCheckPath: /api/health`, `autoDeploy: true`, imagen `node:22-slim` ejecutando `node server.ts`).
+- **`vite.config.ts`**: usa `base: './'` (rutas relativas) y `VitePWA` (`registerType: 'autoUpdate'`), compatible tanto con subrutas estáticas como con raíz de dominio o empaquetado Electron.
