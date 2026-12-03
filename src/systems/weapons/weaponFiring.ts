@@ -4,16 +4,15 @@ import type { World } from '../../core/World';
 import { STINGER_WEAPON_BALANCE } from '../../data/balance';
 import { FEEL } from '../../data/feel';
 import { RELIC_MAP } from '../../data/relics';
+import { computeWeaponTagResonanceBonus } from '../../data/weapons';
 import type { InputSnapshot } from '../../engine/InputManager';
 import {
-  canSpawnRelicProjectile,
-  getEffectiveFireCooldown,
-  getExtraBouncesFromRelics,
-  getExtraPierceFromRelics,
-  getRelicCount,
+  canSpawnRelicProjectile, getEffectiveFireCooldown, getExtraBouncesFromRelics,
+  getExtraPierceFromRelics, getRelicCount,
 } from '../RelicSystem';
 import { decoratePlayerProjectile, prepareShotWithRelics, type ShotRelicPlan } from '../relicCombatHooks';
 import { raycastRoomSolids } from './weaponBallistics';
+import { fireExoticWeapon } from './weaponExoticMechanics';
 
 function applyShotSquash(player: PlayerEntity, weapon: keyof typeof FEEL.squash.playerShot): void {
   const s = FEEL.squash.playerShot[weapon];
@@ -30,6 +29,7 @@ function tryBeginShot(world: World, player: PlayerEntity, baseManaCost: number):
     player.relicShots = Math.max(0, player.relicShots - 1);
     return null;
   }
+  plan.damageMult *= computeWeaponTagResonanceBonus(player, player.activeWeapon);
   return plan;
 }
 
@@ -477,5 +477,10 @@ export function handlePrimaryWeaponFire(world: World, snap: InputSnapshot): void
     fireRocketWeapon(world, player, dirX, dirY, muzzleX, muzzleY);
   } else if (player.activeWeapon === 'stinger' && player.stingerCooldownTimer <= 0) {
     fireStingerWeapon(world, player, dirX, dirY, muzzleX, muzzleY, bounces, pierce);
+  } else if (
+    !['flick', 'shotgun', 'plasma', 'sniper', 'rocket', 'stinger'].includes(player.activeWeapon) &&
+    player.weaponCooldownTimer <= 0
+  ) {
+    fireExoticWeapon(world, player, snap, dirX, dirY, muzzleX, muzzleY, bounces, pierce);
   }
 }

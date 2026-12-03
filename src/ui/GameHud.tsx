@@ -159,6 +159,7 @@ export const GameHud: React.FC<GameHudProps> = ({
         unlockedWeapons={hud.unlockedWeapons}
         activeWeapon={hud.activeWeapon}
         weaponLevels={hud.weaponLevels}
+        weaponChargePct={hud.weaponChargePct ?? 0}
         meleeReadyPct={hud.meleeReadyPct}
         abilityReadyPct={hud.abilityReadyPct}
         hyperReflexActive={hud.hyperReflexActive}

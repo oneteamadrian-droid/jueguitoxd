@@ -1,6 +1,7 @@
 import type { World } from '../../core/World';
 import { FEEL } from '../../data/feel';
 import { INK, lerp } from './drawUtils';
+import { drawExoticProjectile } from './exoticProjectilesLayer';
 
 /**
  * Draws a razor-sharp tapered vector streak behind a projectile along its negative velocity vector,
@@ -51,7 +52,7 @@ function drawSharpTrail(
  * Sharp comic-ink projectiles: bold #060609 outer silhouette + bone-white hot core + tapered blade trail.
  * Enemy hazards render as distinct rotated sigil-diamonds/darts while player bolts render as razor spears.
  */
-export function drawProjectiles(ctx: CanvasRenderingContext2D, world: World, alpha: number): void {
+export function drawProjectiles(ctx: CanvasRenderingContext2D, world: World, alpha: number, clock = 0): void {
   world.projectiles.forEachActive((proj) => {
     const px = lerp(proj.prevX, proj.x, alpha);
     const py = lerp(proj.prevY, proj.y, alpha);
@@ -187,6 +188,8 @@ export function drawProjectiles(ctx: CanvasRenderingContext2D, world: World, alp
 
       ctx.fillStyle = '#fdf4ff';
       ctx.fillRect(-r * 0.4, -1.2, r * 2.0, 2.4);
+    } else if (drawExoticProjectile(ctx, proj, px, py, clock)) {
+      // Exotic projectile rendered by exoticProjectilesLayer
     } else {
       // Player primary bolt: razor spearhead dart + dark ink outline + bright bone core
       const activeColor = proj.relicTint ?? proj.color;

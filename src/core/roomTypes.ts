@@ -317,3 +317,18 @@ export interface PetEntity {
   healUsedThisStage: boolean;
   bobPhase: number;
 }
+
+export interface TurretPodEntity {
+  id: number;
+  ownerSlot: number;
+  weaponId: WeaponId;
+  x: number;
+  y: number;
+  aimAngle: number;
+  life: number;
+  maxLife: number;
+  fireCooldown: number;
+  fireInterval: number;
+  damage: number;
+  color: string;
+}

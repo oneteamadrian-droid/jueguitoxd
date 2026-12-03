@@ -158,6 +158,9 @@ export function applyNetSnapshot(world: World, snap: NetWorldSnapshot, state: Cl
     p.trackingActive = sp.trackingActive;
     p.trackingBeamEndX = sp.trackingBeamEndX;
     p.trackingBeamEndY = sp.trackingBeamEndY;
+    p.weaponCharge = sp.weaponCharge ?? 0;
+    p.weaponCharging = (sp.weaponCharge ?? 0) > 0;
+    p.beamHeat = sp.beamHeat ?? 0;
     track(state, seen, `p${sp.slot}`, p, sp.x, sp.y, now, p === local ? 0.5 : 0.35, true);
   }
   world.player = local;
@@ -290,6 +293,7 @@ export function applyNetSnapshot(world: World, snap: NetWorldSnapshot, state: Cl
 
   world.statusZones = snap.statusZones.map((z) => ({ ...z }));
   world.mortarTelegraphs = snap.mortarTelegraphs.map((m) => ({ ...m }));
+  world.turrets = snap.turrets ? snap.turrets.map((t) => ({ ...t })) : [];
   world.bossBeams = snap.bossBeams ? snap.bossBeams.map((b) => ({ ...b })) : [];
   if (snap.roomMutator !== undefined) {
     world.room.mutator = snap.roomMutator;

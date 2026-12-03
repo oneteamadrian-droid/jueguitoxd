@@ -1,5 +1,6 @@
-import { WEAPON_META_MAP } from '../../core/config';
+import { WEAPON_META_MAP, WEAPON_RARITY_META } from '../../core/config';
 import type { World } from '../../core/World';
+import { drawPedestalWeaponSprite } from '../weaponSprites';
 import { drawContactShadow, INK } from './drawUtils';
 import { drawCrosshairBrackets } from './sigilArt';
 
@@ -155,6 +156,7 @@ export function drawWeaponDrop(
   if (!drop || drop.collected) return;
 
   const meta = WEAPON_META_MAP[drop.weaponId];
+  const rarityMeta = WEAPON_RARITY_META[meta.rarity];
   const cleared = world.room.exitGate.unlocked;
   const near = world.isNearWeaponDrop();
   const closeDuringCombat = !cleared && isPlayerCloseTo(world, drop.x, drop.y, 92);
@@ -163,10 +165,10 @@ export function drawWeaponDrop(
   ctx.save();
   ctx.translate(drop.x, drop.y);
 
-  // Clean armory weapon cradle halo (no occult pentagram)
+  // Clean armory weapon cradle halo colored by rarity
   ctx.save();
   ctx.globalAlpha = cleared ? (near ? 0.85 : 0.48) : 0.16;
-  ctx.strokeStyle = cleared ? meta.color : '#686d78';
+  ctx.strokeStyle = cleared ? rarityMeta.color : '#686d78';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(0, 6, 30, 0, Math.PI * 2);
@@ -185,31 +187,13 @@ export function drawWeaponDrop(
   ctx.fillRect(-20, -2, 40, 16);
   ctx.strokeRect(-20, -2, 40, 16);
 
-  ctx.strokeStyle = cleared ? meta.color : '#4b4f5a';
+  ctx.strokeStyle = cleared ? rarityMeta.border : '#4b4f5a';
   ctx.lineWidth = 1.6;
   ctx.strokeRect(-17, 1, 34, 10);
 
   ctx.save();
   ctx.translate(0, -18 + bob);
-  ctx.fillStyle = cleared ? meta.color : '#595d68';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.moveTo(-16, -5);
-  ctx.lineTo(14, -5);
-  ctx.lineTo(18, 0);
-  ctx.lineTo(12, 5);
-  ctx.lineTo(-4, 5);
-  ctx.lineTo(-8, 10);
-  ctx.lineTo(-14, 10);
-  ctx.lineTo(-12, 3);
-  ctx.lineTo(-16, 3);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#e5dfd2';
-  ctx.fillRect(-6, -2, 14, 3);
+  drawPedestalWeaponSprite(ctx, drop.weaponId, cleared, pulseClock);
   ctx.restore();
 
   // Hide sealed weapon labels during active combat unless player walks up to the pedestal
@@ -218,12 +202,12 @@ export function drawWeaponDrop(
     ctx.textAlign = 'center';
     ctx.strokeStyle = INK;
     ctx.lineWidth = 4;
-    ctx.fillStyle = !cleared ? '#7e7a72' : near ? '#e5dfd2' : '#c9973e';
+    ctx.fillStyle = !cleared ? '#7e7a72' : near ? '#e5dfd2' : rarityMeta.color;
     const label = !cleared
       ? `${meta.shortLabel.toUpperCase()} · SELLADA`
       : near
-        ? `[E] ${meta.label.toUpperCase()}`
-        : meta.label.toUpperCase();
+        ? `[E] ${meta.label.toUpperCase()} · ${rarityMeta.label.toUpperCase()}`
+        : `${meta.label.toUpperCase()} · ${rarityMeta.label.toUpperCase()}`;
     ctx.strokeText(label, 0, -44);
     ctx.fillText(label, 0, -44);
   }

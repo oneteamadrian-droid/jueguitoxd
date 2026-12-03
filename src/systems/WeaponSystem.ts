@@ -1,7 +1,10 @@
+import { WEAPON_META_MAP } from '../core/config';
 import type { World } from '../core/World';
 import { isNearNarrativeLandmark } from '../core/world/worldEvents';
 import type { PlayerInputSource } from '../engine/InputManager';
 import { updateTrackingBeam } from './weapons/weaponBallistics';
+import { updateChargeAndBeamWeapons } from './weapons/weaponChargeAndBeam';
+import { updateExoticSummons } from './weapons/weaponExoticMechanics';
 import { handlePrimaryWeaponFire } from './weapons/weaponFiring';
 import { executeActiveAbility, executeMeleeSlash } from './weapons/weaponMeleeAndAbility';
 
@@ -20,14 +23,23 @@ export function updateWeaponSystem(
   if (player.plasmaCooldownTimer > 0) player.plasmaCooldownTimer = Math.max(0, player.plasmaCooldownTimer - dt);
   if (player.rocketCooldownTimer > 0) player.rocketCooldownTimer = Math.max(0, player.rocketCooldownTimer - dt);
   if (player.stingerCooldownTimer > 0) player.stingerCooldownTimer = Math.max(0, player.stingerCooldownTimer - dt);
+  if (player.weaponCooldownTimer > 0) player.weaponCooldownTimer = Math.max(0, player.weaponCooldownTimer - dt);
+  if (player.meleeComboResetTimer > 0) {
+    player.meleeComboResetTimer = Math.max(0, player.meleeComboResetTimer - dt);
+    if (player.meleeComboResetTimer <= 0) player.meleeComboStep = 0;
+  }
   if (player.meleeCooldownTimer > 0) player.meleeCooldownTimer = Math.max(0, player.meleeCooldownTimer - dt);
   if (player.abilityCooldownTimer > 0) player.abilityCooldownTimer = Math.max(0, player.abilityCooldownTimer - dt);
   if (player.hyperReflexTimer > 0) player.hyperReflexTimer = Math.max(0, player.hyperReflexTimer - dt);
   if (player.lowManaFlashTimer > 0) player.lowManaFlashTimer = Math.max(0, player.lowManaFlashTimer - dt);
 
+  updateExoticSummons(world, dt);
+
   if (player.hp <= 0) {
     player.trackingActive = false;
     player.trackingLockedEnemyId = null;
+    player.weaponCharging = false;
+    player.weaponCharge = 0;
     return;
   }
 
@@ -56,8 +68,9 @@ export function updateWeaponSystem(
 
   const snap = input.getSnapshot();
   const wantsFire = input.consumeFlickBuffer() || snap.primaryHeld;
+  const activeMeta = WEAPON_META_MAP[player.activeWeapon];
 
-  if (wantsFire) {
+  if (!updateChargeAndBeamWeapons(world, activeMeta, snap, wantsFire, dt) && wantsFire) {
     handlePrimaryWeaponFire(world, snap);
   }
 

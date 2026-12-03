@@ -9,6 +9,8 @@ import {
   type AudioBusContext,
 } from './audioUtils';
 
+export { playExoticWeaponShotSfx } from './sfxWeaponsExotic';
+
 // =========================================================================
 // VARIED MULTI-LAYERED WEAPON FIRING & PLAYER ACTION SFX
 // =========================================================================

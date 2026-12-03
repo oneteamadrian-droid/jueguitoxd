@@ -88,11 +88,14 @@ export function buildBlacksmithUpgrades(
           p.stats.stingerDamage = Math.round(p.stats.stingerDamage * 1.3);
           p.stats.stingerDetonationDamage = Math.round(p.stats.stingerDetonationDamage * 1.25);
           p.stats.stingerCooldown = Math.max(minCd, +(p.stats.stingerCooldown * 0.86).toFixed(3));
-        } else {
+        } else if (p.activeWeapon === 'rocket') {
           p.stats.rocketDamage = Math.round(p.stats.rocketDamage * 1.3);
           p.stats.rocketCooldown = Math.max(minCd, +(p.stats.rocketCooldown * 0.86).toFixed(3));
+        } else {
+          p.stats.exoticDamageMult = +((p.stats.exoticDamageMult ?? 1) * 1.12).toFixed(3);
+          p.stats.exoticCooldownMult = Math.max(0.55, +((p.stats.exoticCooldownMult ?? 1) * 0.92).toFixed(3));
         }
-        p.weaponLevels[p.activeWeapon] += 1;
+        p.weaponLevels[p.activeWeapon] = (p.weaponLevels[p.activeWeapon] ?? 0) + 1;
       },
     });
   }

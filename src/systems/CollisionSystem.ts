@@ -6,6 +6,12 @@ import { FEEL } from '../data/feel';
 import { updateEnvironmentCollisions } from './collisionEnvironment';
 import { getRelicCount } from './RelicSystem';
 import { onProjectileBounceRelics, onProjectileHitEnemyRelics } from './relicCombatHooks';
+import {
+  onExoticProjectileBounce,
+  onExoticProjectileExpireOrWall,
+  onExoticProjectileHitEnemy,
+  stepExoticProjectileMotion,
+} from './weapons/exoticProjectileCollision';
 
 export function segmentIntersectsCircle(
   x1: number,
@@ -148,6 +154,10 @@ export function updateCollisionSystem(world: World, dt: number): void {
       }
     }
 
+    if (stepExoticProjectileMotion(world, player, proj, dt)) {
+      return;
+    }
+
     proj.x += proj.vx * dt;
     proj.y += proj.vy * dt;
     proj.life -= dt;
@@ -155,6 +165,8 @@ export function updateCollisionSystem(world: World, dt: number): void {
     if (proj.life <= 0) {
       if (proj.kind === 'rocket') {
         world.detonateExplosion(proj.x, proj.y, proj.splashRadius, proj.damage, proj.selfDamage, 'rocket', true);
+      } else {
+        onExoticProjectileExpireOrWall(world, player, proj);
       }
       world.projectiles.release(proj);
       return;
@@ -165,12 +177,14 @@ export function updateCollisionSystem(world: World, dt: number): void {
     const hitRight = proj.x > room.width - wall;
     const hitTop = proj.y < wall;
     const hitBottom = proj.y > room.height - wall;
-    const hitObs = findHitSolid(proj.x, proj.y, proj.radius, allSolids);
+    const solidList = proj.kind === 'acid_flask' && proj.life > 0.08 ? room.wallBlocks : allSolids;
+    const hitObs = findHitSolid(proj.x, proj.y, proj.radius, solidList);
 
     if (hitLeft || hitRight || hitTop || hitBottom || hitObs) {
-      if (proj.owner === 'player' && proj.kind !== 'rocket' && proj.bouncesLeft > 0) {
+      if (proj.owner === 'player' && proj.kind !== 'rocket' && proj.kind !== 'acid_flask' && proj.bouncesLeft > 0) {
         proj.bouncesLeft -= 1;
         onProjectileBounceRelics(player, proj);
+        onExoticProjectileBounce(proj);
 
         if (hitLeft || hitRight) {
           proj.vx = -proj.vx;
@@ -192,6 +206,8 @@ export function updateCollisionSystem(world: World, dt: number): void {
       } else {
         if (proj.kind === 'rocket') {
           world.detonateExplosion(proj.x, proj.y, proj.splashRadius, proj.damage, proj.selfDamage, 'rocket', true);
+        } else if (proj.kind === 'singularity_orb' || proj.kind === 'acid_flask' || proj.kind === 'flame') {
+          onExoticProjectileExpireOrWall(world, player, proj);
         } else {
           world.spawnParticles(proj.x, proj.y, proj.color, 4, 120, [1.5, 3]);
         }
@@ -258,8 +274,12 @@ export function updateCollisionSystem(world: World, dt: number): void {
             world.shotsHit += 1;
           }
 
-          if (proj.kind === 'rocket') {
-            world.detonateExplosion(proj.x, proj.y, proj.splashRadius, proj.damage, proj.selfDamage, 'rocket', true);
+          if (proj.kind === 'rocket' || proj.kind === 'acid_flask') {
+            if (proj.kind === 'rocket') {
+              world.detonateExplosion(proj.x, proj.y, proj.splashRadius, proj.damage, proj.selfDamage, 'rocket', true);
+            } else {
+              onExoticProjectileExpireOrWall(world, player, proj);
+            }
             world.projectiles.release(proj);
             return;
           }
@@ -289,12 +309,13 @@ export function updateCollisionSystem(world: World, dt: number): void {
           }
 
           const speed = Math.hypot(proj.vx, proj.vy) || 1;
+          const allowCrit = isPlayerShot && proj.kind !== 'slash_wave' && proj.kind !== 'singularity_orb';
           world.damageEnemy(
             enemy,
-            proj.damage,
+            proj.kind === 'singularity_orb' ? Math.max(8, Math.round(proj.damage * 0.35)) : proj.damage,
             (proj.vx / speed) * FEEL.knockback.projectile,
             (proj.vy / speed) * FEEL.knockback.projectile,
-            proj.kind === 'bolt' || proj.kind === 'pellet' || proj.kind === 'plasma' || proj.kind === 'stinger',
+            allowCrit,
           );
 
           // Stinger weapon: embed needle & detonate Supercombine at 5 stacks (4 upgraded)
@@ -345,6 +366,10 @@ export function updateCollisionSystem(world: World, dt: number): void {
 
           // Data-driven relic projectile impact hooks (Prisma Fracturado, Batería, Núcleo Perforante)
           onProjectileHitEnemyRelics(world, player, proj, enemy);
+          if (onExoticProjectileHitEnemy(world, player, proj, enemy)) {
+            world.projectiles.release(proj);
+            return;
+          }
 
           if (proj.pierceLeft > 0) {
             proj.pierceLeft -= 1;

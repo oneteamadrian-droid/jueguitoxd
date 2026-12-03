@@ -28,6 +28,7 @@ import { InputManager } from '../engine/InputManager';
 import { segmentIntersectsCircle, updateCollisionSystem } from '../systems/CollisionSystem';
 import { updatePetSystem } from '../systems/PetSystem';
 import { updateProgressionSystem } from '../systems/ProgressionSystem';
+import { ALL_WEAPON_IDS } from '../data/weapons';
 import { executeActiveAbility, executeMeleeSlash, updateWeaponSystem } from '../systems/WeaponSystem';
 
 test('RoomGenerator builds deterministic BFS-connected rooms with directional doors (N/S/E/W), crates, traps, and Boss every 3 stages', () => {
@@ -358,14 +359,14 @@ test('Perks occur only at end of stage; Boss at Stage 3 grants perk + unlocks a 
   assert.ok(boss, 'Room 15 must spawn the Stage 3 Boss');
   assert.ok(world.pet, 'Stage 3 must include an active companion pet');
 
+  const equippedBeforeBoss = [...world.player.unlockedWeapons];
   world.rollStagePerks(true);
   assert.equal(world.upgradeMode, 'boss_reward');
   assert.ok(
-    world.bossWeaponOffer === 'shotgun' ||
-      world.bossWeaponOffer === 'sniper' ||
-      world.bossWeaponOffer === 'plasma' ||
-      world.bossWeaponOffer === 'rocket' ||
-      world.bossWeaponOffer === 'stinger',
+    world.bossWeaponOffer !== null &&
+      ALL_WEAPON_IDS.includes(world.bossWeaponOffer) &&
+      !equippedBeforeBoss.includes(world.bossWeaponOffer),
+    'Boss chest must offer a rarity-weighted catalog weapon not already equipped',
   );
   const offered = world.bossWeaponOffer;
   world.applyUpgradeById(world.upgradeChoices[0].id);

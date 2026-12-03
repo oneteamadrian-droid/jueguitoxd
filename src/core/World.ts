@@ -2,43 +2,13 @@ import { ENGINE_CONFIG, getCoopScaling } from './config';
 import { generateRoomLayout } from './RoomGenerator';
 import { loadCharacterAppearance } from './character';
 import type {
-  AestheticStyle,
-  AmbientMote,
-  BeamFlash,
-  BiomeTrapEntity,
-  BossBeamTelegraph,
-  ChainArcEffect,
-  CharacterAppearance,
-  DashGhostEffect,
-  EnemyEntity,
-  FloatingTextEntity,
-  FloorDecal,
-  FloorDecalKind,
-  GameEvents,
-  GamePhase,
-  HazardEntity,
-  HazardKind,
-  HudSnapshot,
-  MortarTelegraph,
-  MultiplayerMode,
-  MuzzleFlashEffect,
-  ParticleEntity,
-  PetEntity,
-  PickupEntity,
-  PlayerEntity,
-  ProjectileEntity,
-  RelicBannerNotice,
-  ResolvedAesthetic,
-  RoomEncounterRuntime,
-  RoomLayout,
-  RoomNpcKind,
-  ShockwaveEffect,
-  SlashEffect,
-  SquadSeat,
-  StatusZoneEntity,
-  UpgradeModalMode,
-  UpgradeOption,
-  WeaponId,
+  AestheticStyle, AmbientMote, BeamFlash, BiomeTrapEntity, BossBeamTelegraph, ChainArcEffect,
+  CharacterAppearance, DashGhostEffect, EnemyEntity, FloatingTextEntity, FloorDecal, FloorDecalKind,
+  GameEvents, GamePhase, HazardEntity, HazardKind, HudSnapshot, MortarTelegraph, MultiplayerMode,
+  MuzzleFlashEffect, ParticleEntity, PetEntity, PickupEntity, PlayerEntity, ProjectileEntity,
+  RelicBannerNotice, ResolvedAesthetic, RoomEncounterRuntime, RoomLayout, RoomNpcKind,
+  ShockwaveEffect, SlashEffect, SquadSeat, StatusZoneEntity, TurretPodEntity,
+  UpgradeModalMode, UpgradeOption, WeaponId,
 } from './types';
 import { createEmptyProjectile } from '../entities/Projectile';
 import type { EventBus } from '../engine/EventBus';
@@ -95,6 +65,7 @@ export class World {
   public statusZones: StatusZoneEntity[] = [];
   public mortarTelegraphs: MortarTelegraph[] = [];
   public bossBeams: BossBeamTelegraph[] = [];
+  public turrets: TurretPodEntity[] = [];
   public beamFlashes: BeamFlash[] = [];
   public chainArcs: ChainArcEffect[] = [];
   public slashes: SlashEffect[] = [];

@@ -12,11 +12,11 @@ import type {
   FloorDecalKind,
   ResolvedAesthetic,
   RoomNpcKind,
-  WeaponId,
 } from '../types';
 import type { World } from '../World';
 import { createInitialEconomyState, ECONOMY_BALANCE } from '../../data/balance';
 import { FEEL } from '../../data/feel';
+import { rollWeightedWeaponDrop } from '../../data/weapons';
 import { SeededRng } from '../../engine/SeededRng';
 import { activatePendingRoomEcho } from '../../systems/relicMobilityHooks';
 import { petKindForStage } from './worldPersistence';
@@ -83,6 +83,7 @@ export function resetRun(
   world.statusZones = [];
   world.mortarTelegraphs = [];
   world.bossBeams = [];
+  world.turrets = [];
   world.beamFlashes = [];
   world.chainArcs = [];
   world.slashes = [];
@@ -135,12 +136,12 @@ function remapDuplicateWeaponDrop(world: World): void {
   const drop = world.room.weaponDrop;
   if (!drop) return;
   if (world.player.unlockedWeapons.includes(drop.weaponId)) {
-    const candidates: WeaponId[] = (['shotgun', 'sniper', 'plasma', 'rocket', 'stinger', 'flick'] as WeaponId[]).filter(
-      (w) => !world.player.unlockedWeapons.includes(w),
+    drop.weaponId = rollWeightedWeaponDrop(
+      world.rng,
+      world.room.floorNumber,
+      world.player.unlockedWeapons,
+      'pedestal',
     );
-    if (candidates.length > 0) {
-      drop.weaponId = world.rng.pick(candidates);
-    }
   }
 }
 
@@ -188,6 +189,7 @@ export function clearTransientRoomState(world: World): void {
   world.statusZones = [];
   world.mortarTelegraphs = [];
   world.bossBeams = [];
+  world.turrets = [];
   world.beamFlashes = [];
   world.chainArcs = [];
   world.slashes = [];

@@ -227,7 +227,7 @@ function drawOnePlayer(
     hitFlash: p.hitFlashTimer > 0,
     dashing: p.dashTimer > 0,
     hyperReflex: p.hyperReflexTimer > 0,
-    showWeapon: p.activeWeapon !== 'stinger',
+    showWeapon: true,
     recoilKick: p.recoilKick,
   });
   drawHeroTransformFront(ctx, p, heroTraits, pulseClock);
