@@ -2,8 +2,9 @@ import type { World } from '../../core/World';
 import { ELITE_AFFIX_MAP } from '../../data/encounters';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { drawBossTelegraphsAndSigils } from './bossTelegraphsLayer';
-import { drawContactShadow, lerp } from './drawUtils';
+import { drawContactShadow, INK, lerp } from './drawUtils';
 import { drawAggressiveEnemy } from './enemySilhouettesLayer';
+import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
 
 export function drawEnemies(
   ctx: CanvasRenderingContext2D,
@@ -23,71 +24,67 @@ export function drawEnemies(
       ctx.globalAlpha = ratio;
       ctx.translate(drawX, drawY);
       ctx.rotate((1 - ratio) * 2.2);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#f5f1e6';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.4;
       const sz = e.radius * ratio * 1.45;
       ctx.fillRect(-sz * 0.5, -sz * 0.5, sz, sz);
+      ctx.strokeRect(-sz * 0.5, -sz * 0.5, sz, sz);
       ctx.restore();
       continue;
     }
 
-    // High-visibility Telegraph visuals (Bosses use dedicated sigil telegraph layer)
+    // High-contrast ink-cased telegraph visuals
     if (e.isBoss) {
       drawBossTelegraphsAndSigils(ctx, e, drawX, drawY, pulseClock);
     } else if (e.attackState === 'windup') {
       const progress = 1 - Math.max(0, e.attackTimer / Math.max(0.01, e.telegraphDuration));
       ctx.save();
       if (e.archetype === 'blinker') {
-        ctx.strokeStyle = '#ec4899';
-        ctx.lineWidth = 2.6;
-        ctx.setLineDash([6, 4]);
-        ctx.beginPath();
-        ctx.arc(e.blinkTargetX, e.blinkTargetY, e.radius + 8 * (1 - progress), 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
+        drawRitualSigil(ctx, e.blinkTargetX, e.blinkTargetY, e.radius + 9 * (1 - progress), pulseClock * 2, '#d92638', 1);
       } else {
-        ctx.strokeStyle =
-          e.archetype === 'sniper'
-            ? '#fbbf24'
-            : e.archetype === 'bulwark'
-              ? '#c084fc'
-              : '#f43f5e';
-        ctx.lineWidth = 2.2 + progress * 2.2;
-        ctx.globalAlpha = 0.5 + progress * 0.5;
-        ctx.setLineDash([10, 6]);
         const lineLen = e.archetype === 'sniper' ? 600 : 220;
+        const tx = drawX + Math.cos(e.telegraphAngle) * lineLen;
+        const ty = drawY + Math.sin(e.telegraphAngle) * lineLen;
+        const telColor =
+          e.archetype === 'sniper'
+            ? '#c9973e'
+            : e.archetype === 'bulwark'
+              ? '#e5dfd2'
+              : '#d92638';
+        ctx.globalAlpha = 0.58 + progress * 0.42;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 4.6 + progress * 2.4;
+        ctx.setLineDash([11, 5]);
         ctx.beginPath();
         ctx.moveTo(drawX, drawY);
-        ctx.lineTo(drawX + Math.cos(e.telegraphAngle) * lineLen, drawY + Math.sin(e.telegraphAngle) * lineLen);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+
+        ctx.strokeStyle = telColor;
+        ctx.lineWidth = 2.2 + progress * 1.8;
         ctx.stroke();
         ctx.setLineDash([]);
       }
       ctx.restore();
     }
 
-    // Reflex Crit counter diamond
+    // Reflex Crit counter target brackets
     if (e.reflexWindowTimer > 0) {
       ctx.save();
-      ctx.translate(drawX, drawY);
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 2.4;
       ctx.globalAlpha = Math.min(1, e.reflexWindowTimer * 2.4);
-      const rr = e.radius + 10;
-      ctx.beginPath();
-      ctx.moveTo(0, -rr);
-      ctx.lineTo(rr, 0);
-      ctx.lineTo(0, rr);
-      ctx.lineTo(-rr, 0);
-      ctx.closePath();
-      ctx.stroke();
+      drawCrosshairBrackets(ctx, drawX, drawY, e.radius + 11, '#c9973e', 2.4);
       ctx.restore();
     }
 
-    // Sharp motion afterimages for dashers
+    // Sharp comic motion afterimages for dashers
     for (let t = 0; t < e.trail.length; t++) {
       const tp = e.trail[t];
       const ratio = (t + 1) / e.trail.length;
       ctx.fillStyle = cfg.color;
-      ctx.globalAlpha = ratio * 0.2;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.4;
+      ctx.globalAlpha = ratio * 0.24;
       ctx.beginPath();
       ctx.moveTo(tp.x, tp.y - tp.r * 0.8);
       ctx.lineTo(tp.x + tp.r * 0.8, tp.y);
@@ -95,6 +92,7 @@ export function drawEnemies(
       ctx.lineTo(tp.x - tp.r * 0.8, tp.y);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
     }
     ctx.globalAlpha = 1;
 
@@ -106,101 +104,111 @@ export function drawEnemies(
     ctx.save();
     ctx.translate(drawX, drawY);
 
-    // Crisp grounded contact shadow anchoring enemy/boss to floor
+    // Heavy grounded comic ink contact shadow
     const shadowScale = 1 - bob * 0.025;
     drawContactShadow(
       ctx,
       0,
       e.radius * 0.9,
-      e.radius * (e.isBoss ? 1.05 : 0.98) * shadowScale,
-      e.radius * (e.isBoss ? 0.42 : 0.39) * shadowScale,
-      e.isBoss ? 0.7 : 0.62,
+      e.radius * (e.isBoss ? 1.08 : 1.02) * shadowScale,
+      e.radius * (e.isBoss ? 0.44 : 0.4) * shadowScale,
+      e.isBoss ? 0.8 : 0.72,
     );
 
     if (e.isElite || affixCfg) {
-      const auraColor = berserkerRaging ? '#ef4444' : (affixCfg?.accentColor ?? '#fbbf24');
+      const auraColor = berserkerRaging ? '#d92638' : (affixCfg?.accentColor ?? '#c9973e');
       ctx.save();
-      ctx.strokeStyle = auraColor;
-      ctx.lineWidth = berserkerRaging ? 3.2 : 2.4;
-      ctx.globalAlpha = berserkerRaging ? 0.92 : 0.78;
-      ctx.beginPath();
-      const er = e.radius + (berserkerRaging ? 10 : 7);
-      for (let s = 0; s < 6; s++) {
-        const a = (s * Math.PI) / 3 + pulseClock * (berserkerRaging ? 3.2 : 1.2);
-        const x = Math.cos(a) * er;
-        const y = Math.sin(a) * er;
-        if (s === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      ctx.stroke();
+      ctx.globalAlpha = berserkerRaging ? 0.92 : 0.72;
+      drawRitualSigil(ctx, 0, 2, e.radius + (berserkerRaging ? 12 : 9), pulseClock * (berserkerRaging ? 2.4 : 0.9), auraColor, 1);
       ctx.restore();
     }
 
     const bodyColor = isHitFlash
       ? '#ffffff'
       : berserkerRaging
-        ? '#ef4444'
+        ? '#d92638'
         : e.freezeTimer > 0
-          ? '#38bdf8'
+          ? '#2ea893'
           : e.poisonTimer > 0
-            ? '#a3e635'
+            ? '#b8cc2e'
             : cfg.color;
 
     ctx.save();
     ctx.translate(e.recoilKick, bob);
     ctx.scale(e.squashX, e.squashY);
 
-    // High-contrast crisp white impact flare halo during hit-flash window
+    // Crisp comic impact flash square diamond (zero blurry glow blob)
     if (isHitFlash) {
       ctx.save();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.6;
+      const fr = e.radius * 1.28;
       ctx.beginPath();
-      ctx.arc(0, 0, e.radius * 1.24, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(0, -fr);
+      ctx.lineTo(fr, 0);
+      ctx.lineTo(0, fr);
+      ctx.lineTo(-fr, 0);
+      ctx.closePath();
+      ctx.stroke();
       ctx.restore();
     }
 
     drawAggressiveEnemy(ctx, e, bodyColor, world.player.x - drawX, world.player.y - drawY, pulseClock, isHitFlash);
     ctx.restore();
 
-    // Energy Shield Hex-Dome
+    // Faceted polygonal energy shield dome (ink-cased)
     if (e.shield > 0) {
       const sRatio = Math.max(0.25, e.shield / Math.max(1, e.maxShield));
-      ctx.fillStyle = e.shieldFlashTimer > 0 ? 'rgba(255, 255, 255, 0.55)' : 'rgba(56, 189, 248, 0.14)';
-      ctx.strokeStyle = e.shieldFlashTimer > 0 ? '#ffffff' : '#38bdf8';
-      ctx.lineWidth = e.isBoss ? 3.2 : 2.2;
+      const sr = e.radius + 7;
       ctx.beginPath();
-      ctx.arc(0, bob, e.radius + 6, 0, Math.PI * 2);
+      for (let s = 0; s < 6; s++) {
+        const a = (s * Math.PI) / 3 + Math.PI / 6;
+        const sx = Math.cos(a) * sr;
+        const sy = bob + Math.sin(a) * sr;
+        if (s === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.closePath();
+      ctx.fillStyle = e.shieldFlashTimer > 0 ? 'rgba(255, 255, 255, 0.45)' : 'rgba(229, 223, 210, 0.1)';
       ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = e.isBoss ? 5 : 4;
       ctx.stroke();
-      ctx.strokeStyle = '#e0f2fe';
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = e.shieldFlashTimer > 0 ? '#ffffff' : '#dad5c7';
+      ctx.lineWidth = e.isBoss ? 2.6 : 2;
+      ctx.stroke();
+
+      ctx.strokeStyle = '#2ea893';
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.arc(0, bob, e.radius + 6, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * sRatio);
+      ctx.arc(0, bob, sr + 2, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * sRatio);
       ctx.stroke();
     }
 
     ctx.restore();
 
-    // Sharp crisp enemy HP bar + Elite Affix Badge
+    // Crisp brutalist enemy HP bar + Y2K Elite Affix Tag
     if (!e.isBoss && (e.hp < e.maxHp || e.isElite || affixCfg)) {
       const barW = e.radius * 2.2;
       const bx = drawX - barW * 0.5;
-      const by = drawY - e.radius - 14;
-      ctx.fillStyle = 'rgba(5, 7, 12, 0.94)';
-      ctx.fillRect(bx - 1, by - 1, barW + 2, 6);
-      ctx.fillStyle = berserkerRaging ? '#ef4444' : e.isElite ? '#fbbf24' : '#f43f5e';
+      const by = drawY - e.radius - 15;
+      ctx.fillStyle = INK;
+      ctx.fillRect(bx - 1.5, by - 1.5, barW + 3, 7);
+      ctx.fillStyle = '#1b1d24';
+      ctx.fillRect(bx, by, barW, 4);
+      ctx.fillStyle = berserkerRaging ? '#d92638' : e.isElite ? '#c9973e' : '#d92638';
       ctx.fillRect(bx, by, barW * Math.max(0, e.hp / e.maxHp), 4);
 
       if (affixCfg) {
         const tag = `${affixCfg.glyph} ${affixCfg.shortTag}`;
         ctx.save();
-        ctx.font = '700 9px monospace';
+        ctx.font = '700 9px "JetBrains Mono", ui-monospace, monospace';
         const tw = ctx.measureText(tag).width + 8;
         const tx = drawX - tw * 0.5;
-        const ty = by - 14;
-        ctx.fillStyle = 'rgba(7, 10, 18, 0.92)';
+        const ty = by - 15;
+        ctx.fillStyle = INK;
+        ctx.fillRect(tx + 2, ty + 2, tw, 12);
+        ctx.fillStyle = '#0e1015';
         ctx.fillRect(tx, ty, tw, 12);
         ctx.strokeStyle = affixCfg.accentColor;
         ctx.lineWidth = 1.2;

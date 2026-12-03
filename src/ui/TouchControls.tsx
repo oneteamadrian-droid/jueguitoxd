@@ -20,9 +20,9 @@ interface TouchControlsProps {
 const STICK_RADIUS = 42;
 
 /**
- * Controles táctiles angulares de alto contraste en español:
- * Joystick Izq. (Mover), Joystick Der. (Disparar), Espada (0 Maná),
- * Pulso de Ruptura (Rompebalas) y Dash, con áreas táctiles >= 44px.
+ * Controles táctiles brutalistas Y2K de alto contraste:
+ * Joystick Izq. (Mover), Joystick Der. (Disparar), Espada (0 MP),
+ * Pulso de Ruptura y Dash, con áreas táctiles >= 44px.
  */
 export const TouchControls: React.FC<TouchControlsProps> = ({
   dashReadyPct,
@@ -129,7 +129,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               e.stopPropagation();
               onCycleWeapon();
             }}
-            className="pointer-events-auto min-w-[80px] min-h-[44px] px-3 border bg-[#0c111b]/92 border-sky-400/80 text-sky-200 text-xs font-mono font-bold uppercase tracking-wide cursor-pointer"
+            className="pointer-events-auto y2k-cut-sm min-w-[80px] min-h-[44px] px-3 border bg-[#0e1015]/95 border-[#e5dfd2] text-[#e5dfd2] text-xs font-mono font-bold uppercase tracking-wider cursor-pointer"
             style={{ touchAction: 'none' }}
           >
             {currentWeaponMeta.shortLabel} ↻
@@ -144,14 +144,14 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
           onPointerMove={handleMoveDrag}
           onPointerUp={handleMoveUp}
           onPointerCancel={handleMoveUp}
-          className="pointer-events-auto relative w-28 h-28 rounded-full border-2 border-slate-500/80 bg-[#0c111b]/78 flex items-center justify-center"
+          className="pointer-events-auto relative w-28 h-28 rounded-full border-2 border-[#5a5f6b] bg-[#0a0b0e]/82 flex items-center justify-center"
           style={{ touchAction: 'none' }}
         >
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 pointer-events-none">
+          <span className="y2k-label text-[10px] font-bold text-[#9b968a] pointer-events-none">
             MOVER
           </span>
           <div
-            className="absolute w-11 h-11 rounded-full border-2 border-sky-300 bg-sky-400/25 pointer-events-none"
+            className="absolute w-11 h-11 rounded-full border-2 border-[#e5dfd2] bg-[#e5dfd2]/20 pointer-events-none"
             style={{
               transform: `translate3d(${moveKnob.x}px, ${moveKnob.y}px, 0)`,
               opacity: moveKnob.active ? 1 : 0.78,
@@ -171,12 +171,12 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               e.stopPropagation();
               onAbility();
             }}
-            className={`min-w-[54px] min-h-[48px] px-2.5 border text-[11px] font-mono font-bold uppercase transition-colors cursor-pointer ${
+            className={`y2k-cut-sm min-w-[54px] min-h-[48px] px-2.5 border text-[11px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer ${
               hyperReflexActive
-                ? 'bg-sky-500/35 border-sky-300 text-sky-100'
+                ? 'bg-[#211b10] border-[#e5dfd2] text-[#e5dfd2]'
                 : abilityReady
-                  ? 'bg-violet-500/30 border-violet-300 text-violet-100'
-                  : 'bg-[#0c111b]/85 border-slate-700 text-slate-500'
+                  ? 'bg-[#1b160d] border-[#c9973e] text-[#c9973e]'
+                  : 'bg-[#0c0d11]/90 border-[#3a3e47] text-[#6d6a63]'
             }`}
             style={{ touchAction: 'none' }}
           >
@@ -191,10 +191,10 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               e.stopPropagation();
               onMelee();
             }}
-            className={`min-w-[60px] min-h-[48px] px-2.5 border text-[11px] font-mono font-bold uppercase transition-colors cursor-pointer ${
+            className={`y2k-cut-sm min-w-[60px] min-h-[48px] px-2.5 border text-[11px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer ${
               meleeReadyPct >= 0.99
-                ? 'bg-indigo-500/30 border-violet-300 text-violet-100'
-                : 'bg-[#0c111b]/85 border-slate-700 text-slate-500'
+                ? 'bg-[#231015] border-[#d92638] text-[#e5dfd2]'
+                : 'bg-[#0c0d11]/90 border-[#3a3e47] text-[#6d6a63]'
             }`}
             style={{ touchAction: 'none' }}
           >
@@ -208,10 +208,10 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               e.stopPropagation();
               onDash();
             }}
-            className={`min-w-[52px] min-h-[48px] px-2.5 border text-[11px] font-mono font-bold uppercase transition-colors cursor-pointer ${
+            className={`y2k-cut-sm min-w-[52px] min-h-[48px] px-2.5 border text-[11px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer ${
               dashReadyPct >= 0.99
-                ? 'bg-sky-500/25 border-sky-300 text-sky-100'
-                : 'bg-[#0c111b]/85 border-slate-700 text-slate-500'
+                ? 'bg-[#191b21] border-[#e5dfd2] text-[#e5dfd2]'
+                : 'bg-[#0c0d11]/90 border-[#3a3e47] text-[#6d6a63]'
             }`}
             style={{ touchAction: 'none' }}
           >
@@ -227,14 +227,14 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
           onPointerMove={handleAimDrag}
           onPointerUp={handleAimUp}
           onPointerCancel={handleAimUp}
-          className="pointer-events-auto relative w-28 h-28 rounded-full border-2 border-violet-400/70 bg-[#0c111b]/78 flex items-center justify-center"
+          className="pointer-events-auto relative w-28 h-28 rounded-full border-2 border-[#d92638]/80 bg-[#0a0b0e]/82 flex items-center justify-center"
           style={{ touchAction: 'none' }}
         >
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-violet-300/90 pointer-events-none">
+          <span className="y2k-label text-[10px] font-bold text-[#d92638] pointer-events-none">
             DISPARAR
           </span>
           <div
-            className="absolute w-11 h-11 rounded-full border-2 border-violet-300 bg-violet-500/30 pointer-events-none"
+            className="absolute w-11 h-11 rounded-full border-2 border-[#d92638] bg-[#d92638]/28 pointer-events-none"
             style={{
               transform: `translate3d(${aimKnob.x}px, ${aimKnob.y}px, 0)`,
               opacity: aimKnob.active ? 1 : 0.78,

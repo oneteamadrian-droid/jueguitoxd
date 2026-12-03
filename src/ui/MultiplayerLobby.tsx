@@ -174,25 +174,24 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
   const allReady = lobby.players.every((p) => p.isHost || p.ready);
 
   const input =
-    'bg-[#0b101a] border border-slate-600/80 px-3 min-h-[42px] text-sm font-mono text-sky-100 focus:outline-none focus:border-sky-300 min-w-0';
+    'bg-[#08090c] border border-[#4a4e59] px-3 min-h-[42px] text-sm font-mono text-[#e5dfd2] focus:outline-none focus:border-[#c9973e] min-w-0';
   const btnPrimary =
-    'min-h-[46px] px-4 bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 disabled:opacity-40 disabled:cursor-not-allowed border border-sky-300/80 text-white font-display font-bold uppercase tracking-wider text-sm transition-colors cursor-pointer';
+    'y2k-btn-primary min-h-[46px] px-4 disabled:opacity-40 disabled:cursor-not-allowed font-display font-bold uppercase tracking-[0.14em] text-sm cursor-pointer';
   const btnGhost =
-    'min-h-[42px] px-3 bg-[#161e30] hover:bg-[#222d47] disabled:opacity-40 border border-slate-500/80 text-slate-100 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer';
+    'y2k-btn-ghost min-h-[42px] px-3 disabled:opacity-40 font-mono text-xs font-bold uppercase tracking-[0.12em] cursor-pointer';
 
   return (
     <div
       data-testid="multiplayer-lobby"
-      className="fixed inset-0 z-40 flex items-center justify-center p-3 select-none overflow-y-auto"
-      style={{ backgroundColor: 'rgba(5, 8, 15, 0.93)' }}
+      className="fixed inset-0 z-40 flex items-center justify-center p-3 select-none overflow-y-auto bg-[#060609]/94 y2k-scanlines"
     >
-      <div className="w-full max-w-xl bg-[#0e131f] border border-blue-400/60 p-4 sm:p-5 shadow-2xl my-auto">
+      <div className="y2k-frame y2k-frame-reticle w-full max-w-xl border-[#5a5f6b] p-4 sm:p-5 my-auto">
         <div className="flex items-start justify-between gap-3 mb-3">
           <div>
-            <div className="text-[11px] font-mono uppercase tracking-[0.22em] text-violet-300">
-              Cooperativo · hasta {MAX_PLAYERS} jugadores
+            <div className="y2k-label text-[10px] font-bold text-[#c9973e]">
+              COOPERATIVO // HASTA {MAX_PLAYERS} JUGADORES
             </div>
-            <h2 className="font-display font-bold text-2xl uppercase text-slate-100">Multijugador</h2>
+            <h2 className="font-display font-bold text-2xl uppercase tracking-[0.06em] text-[#e5dfd2]">Multijugador</h2>
           </div>
           <button type="button" onClick={inRoom ? handleLeave : onClose} className={btnGhost} data-testid="lobby-close">
             {inRoom ? 'Salir de la sala' : 'Volver'}
@@ -200,7 +199,7 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
         </div>
 
         {lobby.error && (
-          <div role="alert" className="mb-3 border border-rose-400/70 bg-rose-950/40 text-rose-200 text-xs font-mono px-3 py-2">
+          <div role="alert" className="mb-3 border border-[#d92638] bg-[#210b10] text-[#e5dfd2] text-xs font-mono px-3 py-2">
             {lobby.error}
           </div>
         )}
@@ -209,7 +208,7 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
               <label className="flex flex-col gap-1">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Tu nombre</span>
+                <span className="y2k-label text-[9px] text-[#9b968a]">TU NOMBRE //</span>
                 <input
                   className={input}
                   value={name}
@@ -220,17 +219,17 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
                 />
               </label>
               <div className="flex flex-col gap-1">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Tipo de partida</span>
+                <span className="y2k-label text-[9px] text-[#9b968a]">TIPO DE PARTIDA //</span>
                 <div className="grid grid-cols-2 gap-1">
                   {(['lan', 'online'] as const).map((m) => (
                     <button
                       key={m}
                       type="button"
                       onClick={() => setMode(m)}
-                      className={`min-h-[42px] text-xs font-mono font-bold uppercase tracking-wider border cursor-pointer transition-colors ${
+                      className={`y2k-cut-sm min-h-[42px] text-xs font-mono font-bold uppercase tracking-wider border cursor-pointer transition-colors ${
                         mode === m
-                          ? 'bg-violet-600/40 border-sky-300 text-white'
-                          : 'bg-[#121a2a] border-slate-600/80 text-slate-300 hover:bg-[#1b2540]'
+                          ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]'
+                          : 'bg-[#101218] border-[#3a3e47] text-[#9b968a] hover:bg-[#191b21]'
                       }`}
                     >
                       {m === 'lan' ? 'Red local (LAN)' : 'Online'}
@@ -241,20 +240,20 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
             </div>
 
             {/* Server */}
-            <div className="mb-3 border border-slate-700 bg-[#090d16] p-2.5 text-xs font-mono">
+            <div className="mb-3 border border-[#3a3e47] bg-[#08090c] p-2.5 text-xs font-mono">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-300">
-                  Servidor:{' '}
-                  {serverStatus === 'checking' && <span className="text-amber-300">comprobando…</span>}
+                <span className="text-[#dad5c7]">
+                  SERVIDOR //{' '}
+                  {serverStatus === 'checking' && <span className="text-[#c9973e]">comprobando…</span>}
                   {serverStatus === 'ok' && (
-                    <span className="text-emerald-300" data-testid="server-ok">
+                    <span className="text-[#2ea893]" data-testid="server-ok">
                       conectado ✔ {net.getServer()?.display ?? '(este sitio)'}
                     </span>
                   )}
-                  {serverStatus === 'down' && <span className="text-rose-300">sin conexión</span>}
+                  {serverStatus === 'down' && <span className="text-[#d92638]">sin conexión</span>}
                 </span>
                 {sameOrigin && (
-                  <button type="button" className="text-sky-300 underline cursor-pointer" onClick={() => setUseOther((v) => !v)}>
+                  <button type="button" className="text-[#c9973e] underline cursor-pointer" onClick={() => setUseOther((v) => !v)}>
                     {useOther ? 'usar este sitio' : 'usar otro servidor'}
                   </button>
                 )}
@@ -283,12 +282,12 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
                   </button>
                 </form>
               )}
-              {serverError && <div className="mt-2 text-rose-300">{serverError}</div>}
+              {serverError && <div className="mt-2 text-[#d92638]">{serverError}</div>}
               {serverStatus === 'ok' && sameOrigin && !useOther && netInfo && netInfo.lanAddresses.length > 0 && mode === 'lan' && (
-                <div className="mt-2 text-slate-400 leading-relaxed">
+                <div className="mt-2 text-[#9b968a] leading-relaxed">
                   Para que otros dispositivos de tu red se unan, que abran:{' '}
                   {netInfo.lanAddresses.map((a) => (
-                    <strong key={a} className="text-sky-300 mr-2">
+                    <strong key={a} className="text-[#c9973e] mr-2">
                       http://{a}:{netInfo.port}
                     </strong>
                   ))}
@@ -327,25 +326,25 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
               </button>
             </div>
 
-            <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1 flex items-center justify-between">
-              <span>Salas abiertas ({mode === 'lan' ? 'red local' : 'online'})</span>
-              <button type="button" className="text-sky-300 underline cursor-pointer" onClick={() => void refreshRooms()}>
+            <div className="y2k-label text-[9px] text-[#9b968a] mb-1 flex items-center justify-between">
+              <span>SALAS ABIERTAS ({mode === 'lan' ? 'RED LOCAL' : 'ONLINE'})</span>
+              <button type="button" className="text-[#c9973e] underline cursor-pointer" onClick={() => void refreshRooms()}>
                 actualizar
               </button>
             </div>
             <div className="flex flex-col gap-1 max-h-40 overflow-y-auto">
               {rooms.length === 0 && (
-                <div className="text-xs font-mono text-slate-500 border border-dashed border-slate-700 p-3 text-center">
+                <div className="text-xs font-mono text-[#7e7a72] border border-dashed border-[#3a3e47] p-3 text-center">
                   No hay salas abiertas. Crea una y comparte el código.
                 </div>
               )}
               {rooms.map((r) => (
-                <div key={r.roomCode} className="flex items-center justify-between gap-2 bg-[#090d16] border border-slate-700 px-3 py-2">
+                <div key={r.roomCode} className="flex items-center justify-between gap-2 bg-[#08090c] border border-[#3a3e47] px-3 py-2">
                   <div className="min-w-0 text-xs font-mono">
-                    <div className="text-slate-100 truncate">
-                      {r.hostName} · <span className="text-sky-300">{r.roomCode}</span>
+                    <div className="text-[#e5dfd2] truncate">
+                      {r.hostName} // <span className="text-[#c9973e]">{r.roomCode}</span>
                     </div>
-                    <div className="text-slate-400">
+                    <div className="text-[#9b968a]">
                       {r.playerCount}/{r.maxPlayers} jugadores
                     </div>
                   </div>
@@ -365,10 +364,10 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
 
         {inRoom && (
           <>
-            <div className="flex items-center justify-between gap-3 mb-3 bg-[#090d16] border border-slate-700 p-3">
+            <div className="flex items-center justify-between gap-3 mb-3 bg-[#08090c] border border-[#3a3e47] p-3">
               <div>
-                <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Código de sala</div>
-                <div className="font-mono font-bold text-3xl tracking-[0.3em] text-sky-200" data-testid="room-code">
+                <div className="y2k-label text-[9px] text-[#9b968a]">CÓDIGO DE SALA //</div>
+                <div className="font-mono font-bold text-3xl tracking-[0.3em] text-[#c9973e]" data-testid="room-code">
                   {lobby.roomCode}
                 </div>
               </div>
@@ -378,10 +377,10 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
             </div>
 
             {lobby.isHost && lobby.mode === 'lan' && netInfo && netInfo.lanAddresses.length > 0 && (
-              <div data-testid="lan-address" className="mb-3 border border-sky-400/40 bg-sky-950/20 px-3 py-2 text-xs font-mono text-slate-300 leading-relaxed">
+              <div data-testid="lan-address" className="mb-3 border border-[#c9973e]/50 bg-[#17130b] px-3 py-2 text-xs font-mono text-[#dad5c7] leading-relaxed">
                 Otros dispositivos de tu Wi‑Fi: abran{' '}
                 {netInfo.lanAddresses.map((a) => (
-                  <strong key={a} className="text-sky-300 mr-2 select-all">
+                  <strong key={a} className="text-[#c9973e] mr-2 select-all">
                     http://{a}:{netInfo.port}
                   </strong>
                 ))}
@@ -396,31 +395,31 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
                   <div
                     key={slot}
                     className={`flex items-center gap-2 px-3 py-2 border ${
-                      p ? 'bg-[#101828] border-slate-600' : 'bg-transparent border-dashed border-slate-700'
+                      p ? 'bg-[#12141a] border-[#4a4e59]' : 'bg-transparent border-dashed border-[#32353f]'
                     }`}
                   >
-                    <span className="inline-block w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: PLAYER_SLOT_COLORS[slot] }} />
+                    <span className="inline-block w-3 h-3 shrink-0" style={{ backgroundColor: PLAYER_SLOT_COLORS[slot] }} />
                     {p ? (
                       <>
-                        <span className="text-sm font-mono text-slate-100 truncate flex-1">
+                        <span className="text-sm font-mono text-[#e5dfd2] truncate flex-1">
                           {p.name}
                           {p.slot === lobby.mySlot ? ' (tú)' : ''}
                         </span>
-                        <span className={`text-[10px] font-mono font-bold uppercase ${p.isHost ? 'text-amber-300' : p.ready ? 'text-emerald-300' : 'text-slate-400'}`}>
+                        <span className={`text-[10px] font-mono font-bold uppercase ${p.isHost ? 'text-[#c9973e]' : p.ready ? 'text-[#2ea893]' : 'text-[#9b968a]'}`}>
                           {p.isHost ? 'Anfitrión' : p.ready ? 'Listo' : 'Esperando'}
                         </span>
                       </>
                     ) : (
-                      <span className="text-xs font-mono text-slate-500">Plaza libre</span>
+                      <span className="text-xs font-mono text-[#6d6a63]">Plaza libre</span>
                     )}
                   </div>
                 );
               })}
             </div>
 
-            <div className="mb-3 text-xs font-mono text-slate-300 border border-slate-700 bg-[#090d16] px-3 py-2">
+            <div className="mb-3 text-xs font-mono text-[#dad5c7] border border-[#3a3e47] bg-[#08090c] px-3 py-2">
               Dificultad adaptada a {count} {count === 1 ? 'jugador' : 'jugadores'}:{' '}
-              <span className="text-violet-300 font-bold">{scaling.label}</span>
+              <span className="text-[#c9973e] font-bold">{scaling.label}</span>
             </div>
 
             {lobby.isHost ? (
@@ -444,7 +443,7 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
               </button>
             )}
             {lobby.isHost && (
-              <p className="mt-2 text-[11px] font-mono text-slate-500 leading-relaxed">
+              <p className="mt-2 text-[11px] font-mono text-[#7e7a72] leading-relaxed">
                 Tú eres el anfitrión: la partida se calcula en tu dispositivo. Si sales, termina para todos. Usa un PC o un
                 móvil potente con buena conexión.
               </p>

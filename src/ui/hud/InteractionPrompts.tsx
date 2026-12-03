@@ -52,15 +52,15 @@ export const InteractionPrompts: React.FC<InteractionPromptsProps> = React.memo(
           e.currentTarget.blur();
           onSpinGashapon();
         }}
-        className={`pointer-events-auto min-h-[44px] px-4 py-2 border font-mono font-bold uppercase text-xs shadow-xl transition-colors ${
+        className={`pointer-events-auto y2k-cut-sm min-h-[44px] px-4 py-2 border font-mono font-bold uppercase tracking-[0.12em] text-xs transition-colors ${
           gashaponUsesLeft > 0 && gold >= gashaponCost
-            ? 'bg-blue-600 hover:bg-blue-500 border-sky-300 text-white cursor-pointer'
-            : 'bg-[#121826] border-slate-600 text-slate-500 cursor-not-allowed'
+            ? 'bg-[#211b10] hover:bg-[#c9973e] hover:text-[#060609] border-[#c9973e] text-[#e5dfd2] cursor-pointer'
+            : 'bg-[#101116] border-[#3a3e47] text-[#6d6a63] cursor-not-allowed'
         }`}
       >
         {gashaponUsesLeft <= 0
           ? 'Gashapon Agotado'
-          : `Girar Gashapon (${gashaponCost} Oro) [E] · ${gashaponUsesLeft} rest.`}
+          : `[E] Girar Gashapon (${gashaponCost} Oro) · ${gashaponUsesLeft} rest.`}
       </button>
     )}
 
@@ -72,9 +72,9 @@ export const InteractionPrompts: React.FC<InteractionPromptsProps> = React.memo(
           e.currentTarget.blur();
           onOpenAltar();
         }}
-        className="pointer-events-auto min-h-[44px] px-4 py-2 bg-violet-700 hover:bg-violet-600 border border-violet-300 text-white font-mono font-bold uppercase text-xs shadow-xl cursor-pointer transition-colors"
+        className="pointer-events-auto y2k-btn-primary min-h-[44px] px-4 py-2 font-mono font-bold uppercase tracking-[0.12em] text-xs cursor-pointer"
       >
-        Abrir Altar de Sacrificio [E]
+        [E] Abrir Altar de Sacrificio
       </button>
     )}
 
@@ -86,9 +86,9 @@ export const InteractionPrompts: React.FC<InteractionPromptsProps> = React.memo(
           e.currentTarget.blur();
           onStartChallenge();
         }}
-        className="pointer-events-auto min-h-[44px] px-4 py-2 bg-indigo-700 hover:bg-indigo-600 border border-sky-300 text-white font-mono font-bold uppercase text-xs shadow-xl cursor-pointer transition-colors"
+        className="pointer-events-auto y2k-cut-sm min-h-[44px] px-4 py-2 bg-[#231015] hover:bg-[#9e1b29] border border-[#d92638] text-[#e5dfd2] font-mono font-bold uppercase tracking-[0.12em] text-xs cursor-pointer transition-colors"
       >
-        Desafío de 3 Oleadas (+Oro y Reliquia) [E]
+        [E] Desafío de 3 Oleadas (+Oro y Reliquia)
       </button>
     )}
 
@@ -101,15 +101,15 @@ export const InteractionPrompts: React.FC<InteractionPromptsProps> = React.memo(
           e.currentTarget.blur();
           onOpenNpc();
         }}
-        className={`pointer-events-auto min-h-[44px] px-4 py-2 border font-mono font-bold uppercase text-xs shadow-xl cursor-pointer transition-colors ${
+        className={`pointer-events-auto y2k-cut-sm min-h-[44px] px-4 py-2 border font-mono font-bold uppercase tracking-[0.12em] text-xs cursor-pointer transition-colors ${
           nearNpc === 'blacksmith'
-            ? 'bg-violet-700 hover:bg-violet-600 border-violet-300 text-white'
-            : 'bg-blue-700 hover:bg-blue-600 border-sky-300 text-white'
+            ? 'bg-[#221610] hover:bg-[#c26c38] hover:text-[#060609] border-[#c26c38] text-[#e5dfd2]'
+            : 'bg-[#0e1e1c] hover:bg-[#2ea893] hover:text-[#060609] border-[#2ea893] text-[#e5dfd2]'
         }`}
       >
         {nearNpc === 'blacksmith'
-          ? `Herrero: Mejorar Arma (${npcUsesLeft} usos) [E]`
-          : `Curandero: Vida y Cura (${npcUsesLeft} usos) [E]`}
+          ? `[E] Herrero: Mejorar Arma (${npcUsesLeft} usos)`
+          : `[E] Curandero: Vida y Cura (${npcUsesLeft} usos)`}
       </button>
     )}
 
@@ -122,18 +122,18 @@ export const InteractionPrompts: React.FC<InteractionPromptsProps> = React.memo(
           e.currentTarget.blur();
           onInteractWeaponDrop();
         }}
-        className="pointer-events-auto min-h-[44px] px-4 py-2 bg-blue-600 hover:bg-blue-500 border border-sky-300 text-white font-mono font-bold uppercase text-xs shadow-xl cursor-pointer transition-colors"
+        className="pointer-events-auto y2k-cut-sm min-h-[44px] px-4 py-2 bg-[#16181f] hover:bg-[#e5dfd2] hover:text-[#060609] border border-[#e5dfd2] text-[#e5dfd2] font-mono font-bold uppercase tracking-[0.12em] text-xs cursor-pointer transition-colors"
       >
         {unlockedWeaponsCount >= MAX_EQUIPPED_WEAPONS
-          ? `Intercambiar por ${WEAPON_META_MAP[nearWeaponDrop].label} [E]`
-          : `Equipar ${WEAPON_META_MAP[nearWeaponDrop].label} [E]`}
+          ? `[E] Intercambiar por ${WEAPON_META_MAP[nearWeaponDrop].label}`
+          : `[E] Equipar ${WEAPON_META_MAP[nearWeaponDrop].label}`}
       </button>
     )}
 
     {gashaponMessage && (
       <div
         data-testid="sanctuary-toast"
-        className="bg-[#0e1422]/95 border border-sky-400/75 px-3 py-1.5 text-[11px] font-mono font-bold text-sky-200 shadow-lg text-center"
+        className="y2k-cut-sm bg-[#0c0d11]/96 border border-[#c9973e] px-3 py-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-[#e5dfd2] text-center"
       >
         {gashaponMessage}
       </div>

@@ -1,6 +1,6 @@
 import type { CharacterAppearance, WeaponId } from '../core/types';
 
-const INK = '#05070c';
+const INK = '#060609';
 
 export interface CharacterRenderParams {
   appearance: CharacterAppearance;
@@ -44,9 +44,9 @@ export function drawCharacterSprite(
   } = params;
 
   const armorBase = hitFlash ? '#ffffff' : dashing ? appearance.visorColor : appearance.armorColor;
-  const armorDark = hitFlash ? '#e2e8f0' : shadeHex(appearance.armorColor, 0.58);
-  const armorLight = hitFlash ? '#ffffff' : shadeHex(appearance.armorColor, 1.32);
-  const visorGlow = hyperReflex ? '#38bdf8' : appearance.visorColor;
+  const armorDark = hitFlash ? '#e5dfd2' : shadeHex(appearance.armorColor, 0.54);
+  const armorLight = hitFlash ? '#ffffff' : shadeHex(appearance.armorColor, 1.3);
+  const visorGlow = hyperReflex ? '#e5dfd2' : appearance.visorColor;
   const aimX = Math.cos(aimAngle);
   const aimY = Math.sin(aimAngle);
   const sway = Math.sin(clock * 6.2) * 2.4;
@@ -54,11 +54,11 @@ export function drawCharacterSprite(
   // 1. BACK GEAR (behind torso)
   ctx.save();
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.7;
 
   if (appearance.backGear === 'jetpack') {
     // Twin armored thruster pods + pulsing plasma vents
-    ctx.fillStyle = '#334155';
+    ctx.fillStyle = '#2d313a';
     ctx.fillRect(-16, -6, 7, 17);
     ctx.strokeRect(-16, -6, 7, 17);
     ctx.fillRect(9, -6, 7, 17);
@@ -92,9 +92,8 @@ export function drawCharacterSprite(
     ctx.fill();
     ctx.stroke();
 
-    // Glowing inner trim line
     ctx.strokeStyle = visorGlow;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(-14 + sway * 0.6, 17);
     ctx.lineTo(-4 + sway * 0.4, 13.5);
@@ -102,14 +101,18 @@ export function drawCharacterSprite(
     ctx.lineTo(4 + sway * 0.4, 13.5);
     ctx.stroke();
   } else if (appearance.backGear === 'katana') {
-    // Crossed cyber-katanas behind back
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 3.2;
+    // Crossed cyber-katanas behind back with heavy ink casing
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(-17, -16);
     ctx.lineTo(15, 14);
     ctx.moveTo(17, -16);
     ctx.lineTo(-15, 14);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#d4d0c5';
+    ctx.lineWidth = 2.6;
     ctx.stroke();
 
     ctx.strokeStyle = visorGlow;
@@ -121,15 +124,18 @@ export function drawCharacterSprite(
     ctx.lineTo(13, -12);
     ctx.stroke();
   } else if (appearance.backGear === 'halo_ring') {
-    // Floating rotating Forerunner orbital ring
+    // Floating rotating geometric orbital ring
     const ringSpin = clock * 2.2;
-    ctx.strokeStyle = visorGlow;
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4.2;
     ctx.beginPath();
     ctx.arc(0, -4, 19.5, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.strokeStyle = visorGlow;
+    ctx.lineWidth = 2;
+    ctx.stroke();
 
-    ctx.fillStyle = '#e2e8f0';
+    ctx.fillStyle = '#e5dfd2';
     for (let i = 0; i < 3; i++) {
       const ang = ringSpin + (i * Math.PI * 2) / 3;
       const rx = Math.cos(ang) * 19.5;
@@ -140,7 +146,7 @@ export function drawCharacterSprite(
     }
   } else {
     // Dorsal energy core fin
-    ctx.fillStyle = '#1e293b';
+    ctx.fillStyle = '#1b1d24';
     ctx.fillRect(-10, -8, 20, 14);
     ctx.strokeRect(-10, -8, 20, 14);
     ctx.fillStyle = visorGlow;
@@ -151,16 +157,16 @@ export function drawCharacterSprite(
   // 2. LOWER BOOTS / LEGS
   ctx.fillStyle = armorDark;
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2.6;
   ctx.fillRect(-9, 12, 6, 6);
   ctx.strokeRect(-9, 12, 6, 6);
   ctx.fillRect(3, 12, 6, 6);
   ctx.strokeRect(3, 12, 6, 6);
 
-  // 3. ARMORED TORSO & CHEST PLATE
+  // 3. ARMORED TORSO & CHEST PLATE (Comic ink heavy contour + hard shadow cut)
   ctx.fillStyle = armorBase;
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 2.9;
   ctx.beginPath();
   ctx.moveTo(-13, -4);
   ctx.lineTo(13, -4);
@@ -170,7 +176,7 @@ export function drawCharacterSprite(
   ctx.fill();
   ctx.stroke();
 
-  // Layered chest harness & glowing core stripe
+  // Layered chest harness + hard ink shadow plane
   ctx.fillStyle = armorDark;
   ctx.beginPath();
   ctx.moveTo(-9, -2);
@@ -179,12 +185,16 @@ export function drawCharacterSprite(
   ctx.lineTo(-6, 9);
   ctx.closePath();
   ctx.fill();
+  if (!hitFlash) {
+    ctx.fillStyle = 'rgba(6, 6, 9, 0.34)';
+    ctx.fillRect(-12, 5, 11, 8);
+  }
 
   ctx.fillStyle = visorGlow;
   ctx.fillRect(-2.5, 1, 5, 5);
 
   // Waist tactical belt
-  ctx.fillStyle = '#1e293b';
+  ctx.fillStyle = '#15171d';
   ctx.fillRect(-11, 9.5, 22, 3.5);
   ctx.fillStyle = armorLight;
   ctx.fillRect(-3, 9.5, 6, 3.5);
@@ -192,7 +202,7 @@ export function drawCharacterSprite(
   // 4. SHOULDERS / MANTLE STYLE
   ctx.save();
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.7;
   if (appearance.shoulderStyle === 'heavy') {
     // Wide beveled Spartan MK-V pauldrons
     ctx.fillStyle = armorLight;
@@ -270,7 +280,7 @@ export function drawCharacterSprite(
   // 5. HELMET / HEAD SILHOUETTE (5 distinct styles)
   ctx.save();
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 2.9;
 
   if (appearance.helmet === 'spartan') {
     // Iconic Halo CE MK-V armored helmet with polarized wide visor
@@ -436,42 +446,46 @@ export function drawCharacterSprite(
       ctx.translate(-kickOffset, 0);
     }
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2.8;
 
     if (activeWeapon === 'sniper') {
-      ctx.fillStyle = '#64748b';
+      ctx.fillStyle = '#4c515c';
       ctx.fillRect(6, -3.5, 28, 7);
       ctx.strokeRect(6, -3.5, 28, 7);
       ctx.fillStyle = visorGlow;
       ctx.fillRect(14, -1.6, 14, 3.2);
     } else if (activeWeapon === 'shotgun') {
-      ctx.fillStyle = '#475569';
+      ctx.fillStyle = '#383c45';
       ctx.fillRect(5, -5.5, 20, 11);
       ctx.strokeRect(5, -5.5, 20, 11);
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#8b8f99';
       ctx.fillRect(18, -4.5, 7, 4);
       ctx.fillRect(18, 0.5, 7, 4);
     } else if (activeWeapon === 'plasma') {
-      ctx.fillStyle = '#6d28d9';
+      ctx.fillStyle = '#4a1d2c';
       ctx.fillRect(6, -4.5, 20, 9);
       ctx.strokeRect(6, -4.5, 20, 9);
-      ctx.fillStyle = '#c084fc';
+      ctx.fillStyle = '#e5dfd2';
       ctx.beginPath();
-      ctx.arc(26, 0, 4.2, 0, Math.PI * 2);
+      ctx.moveTo(30, 0);
+      ctx.lineTo(25, -4.5);
+      ctx.lineTo(21, 0);
+      ctx.lineTo(25, 4.5);
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
     } else if (activeWeapon === 'rocket') {
-      ctx.fillStyle = '#334155';
+      ctx.fillStyle = '#2d3139';
       ctx.fillRect(4, -6.5, 22, 13);
       ctx.strokeRect(4, -6.5, 22, 13);
-      ctx.fillStyle = '#8b5cf6';
+      ctx.fillStyle = '#d92638';
       ctx.fillRect(20, -4.5, 6, 9);
     } else {
-      // Pulso Táctico Carbine (Halo-inspired assault carbine)
-      ctx.fillStyle = '#334155';
+      // Industrial Pulse Carbine
+      ctx.fillStyle = '#2e323b';
       ctx.fillRect(7, -3.8, 20, 7.6);
       ctx.strokeRect(7, -3.8, 20, 7.6);
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#e5dfd2';
       ctx.fillRect(15, -2.2, 10, 3);
     }
     ctx.restore();

@@ -51,13 +51,15 @@ src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FS
    ├──▶ src/renderer/{CanvasRenderer,CharacterSprite}.ts (renderizado 2D en HTML5 Canvas)
    │       └── src/renderer/layers/{arenaFloorLayer,arenaWallsLayer,sanctuaryStationsLayer,
    │                                npcStationsLayer,combatFieldLayer,combatFeedbackLayer,enemiesLayer,
-   │                                enemySilhouettesLayer,actorsLayer,effectsOverlayLayer,drawUtils}.ts
+   │                                enemySilhouettesLayer,actorsLayer,effectsOverlayLayer,drawUtils,
+   │                                surfaceCache,sigilArt}.ts
    └──▶ server.ts (vía WebSocket /api/multiplayer y /api/live; HTTP /api/health, /api/network-info, /api/rooms)
 ```
 
 - **Simulación autoritativa**: en solitario y en co-op (host), `hostFixedUpdate` (`src/core/controller/controllerLoop.ts`) ejecuta el paso fijo (`fixedDt`) llamando a `MovementSystem`, `WeaponSystem`, `EnemyAISystem`, `CollisionSystem`, `PetSystem`, `ProgressionSystem` y `world.updateVisualPools`.
 - **Co-op LAN / Online (hasta 6 jugadores)**: el host corre la simulación real y emite snapshots cada 3 ticks (20 Hz) mediante `src/core/netSnapshot.ts` (`controllerCoopHost.ts`); los clientes remotos envían input cada 2 ticks (30 Hz) e interpolan en `clientFixedUpdate` (`controllerCoopClient.ts`).
 - **Catálogos data-driven, Reliquias, Jefes y Encuentros**: `src/data/` concentra catálogos estáticos (`feel.ts`, `relics.ts` con 16 reliquias y 6 sinergias ejecutadas por `src/systems/RelicSystem.ts`, `bosses.ts` con 5 jefes de 3 fases por bioma, `encounters.ts` con 4 afijos de élite y 4 mutadores de sala aplicados por `src/systems/encounterHooks.ts`; siluetas/telégrafos en `renderer/layers/boss{Silhouettes,Telegraphs}Layer.ts`); `src/core/room/` descompone la generación modular detrás de `RoomGenerator.ts`.
+- **Dirección artística brutalista y sigilismo 60 FPS**: `src/renderer/layers/surfaceCache.ts` cachea patrones offscreen (`CanvasPattern`) de concreto y achurado cómic una sola vez por clave, y `src/renderer/layers/sigilArt.ts` provee primitivas vectoriales sin asignaciones por frame para sigilos funcionales, arcos góticos y retícula Y2K.
 
 ## 3. Puntos de Entrada
 

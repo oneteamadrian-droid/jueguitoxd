@@ -6,7 +6,7 @@ interface RelicPickupBannerProps {
 }
 
 /**
- * Non-blocking 2.4s notification banner rendered when acquiring a relic or activating a tag synergy.
+ * Non-blocking 2.4s Y2K notification plate rendered when acquiring a relic or activating a tag synergy.
  */
 export const RelicPickupBanner: React.FC<RelicPickupBannerProps> = React.memo(({ banner }) => {
   if (!banner) return null;
@@ -15,19 +15,20 @@ export const RelicPickupBanner: React.FC<RelicPickupBannerProps> = React.memo(({
   return (
     <div
       data-testid="relic-pickup-banner"
-      className="pointer-events-none px-3.5 py-2 bg-[#0b101d]/95 border shadow-xl text-center max-w-[360px]"
+      className="pointer-events-none y2k-frame px-3.5 py-2 text-center max-w-[360px]"
       style={{
         borderColor: banner.accentColor,
-        boxShadow: isSynergy ? `0 0 22px ${banner.accentColor}44` : `0 0 12px ${banner.accentColor}26`,
+        borderLeftWidth: isSynergy ? '3px' : '1px',
+        borderRightWidth: isSynergy ? '3px' : '1px',
       }}
     >
       <div
-        className="font-mono font-bold text-[11px] sm:text-xs uppercase tracking-wider"
+        className="font-mono font-bold text-[11px] sm:text-xs uppercase tracking-[0.16em]"
         style={{ color: banner.accentColor }}
       >
         {banner.title}
       </div>
-      <div className="text-[10px] sm:text-[11px] text-slate-300 leading-snug mt-0.5 line-clamp-2">
+      <div className="text-[10px] sm:text-[11px] font-mono text-[#dad5c7] leading-snug mt-0.5 line-clamp-2">
         {banner.subtitle}
       </div>
     </div>

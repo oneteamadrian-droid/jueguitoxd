@@ -139,7 +139,7 @@ export default function App() {
   const showTouchControls = Boolean(isPlaying && isTouchMode);
 
   return (
-    <main className="relative w-screen h-screen overflow-hidden bg-[#080b12]">
+    <main className="relative w-screen h-screen overflow-hidden bg-[#060609]">
       {/* Canvas aislado */}
       <div className="absolute inset-0">
         <canvas

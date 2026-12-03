@@ -27,11 +27,11 @@ interface GameHudProps {
 }
 
 /**
- * HUD táctico estilo Halo CE (Escala de grises + Azules tácticos + Morados/Púrpuras):
- * - Arriba-Izquierda: Vida, Maná (azul eléctrico), Dash (plata-azul), Pulso [C] (violeta), Reliquias/Sinergias y Mascota.
- * - Arriba-Centro: Barra de Jefe o estado de etapa/bioma + banner de reliquia/sinergia + acciones contextuales.
- * - Arriba-Derecha: Oro, Maldiciones, Puntos, Controles y Minimapa.
- * - Abajo (escritorio): 2 Ranuras de Arma [1]/[2] con nivel de forja, Espada y Pulso.
+ * HUD Y2K Industrial / Cyber-Oculto:
+ * - Arriba-Izquierda: HP //, MP //, DSH //, PLS // [C], Reliquias/Sinergias y Mascota.
+ * - Arriba-Centro: Barra de Jefe de 3 Fases o Sector/Mutador + banner de reliquia + acciones [E].
+ * - Arriba-Derecha: Telemetría AU/MLD/PTS/CMB, Controles y Minimapa táctico.
+ * - Abajo (escritorio): 2 Ranuras de Arma [1]/[2], Espada y Pulso.
  */
 export const GameHud: React.FC<GameHudProps> = ({
   hud,

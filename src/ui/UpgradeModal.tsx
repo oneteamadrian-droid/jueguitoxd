@@ -24,8 +24,8 @@ interface UpgradeModalProps {
 }
 
 /**
- * Modal táctico para Draft de Reliquias (Sala 1, Etapa, Jefe, Obelisco),
- * Altar de Sacrificio, Herrero, Curandero e Intercambio de 2 Armas.
+ * Modal brutalista Y2K para Draft de Reliquias, Altar de Sacrificio,
+ * Herrero, Curandero e Intercambio de 2 Armas.
  */
 export const UpgradeModal: React.FC<UpgradeModalProps> = ({
   mode,
@@ -56,33 +56,30 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
     return (
       <div
         data-testid="weapon-swap-modal"
-        className="fixed inset-0 z-30 flex items-center justify-center p-4 sm:p-6 select-none overflow-y-auto"
-        style={{ backgroundColor: 'rgba(7, 10, 17, 0.92)' }}
+        className="fixed inset-0 z-30 flex items-center justify-center p-4 sm:p-6 select-none overflow-y-auto bg-[#060609]/92 y2k-scanlines"
       >
-        <div className="w-full max-w-2xl flex flex-col items-center my-auto bg-[#0e131f] border border-blue-400/75 p-5 sm:p-6 shadow-2xl">
-          <div className="text-xs font-mono font-bold uppercase tracking-[0.22em] text-sky-300 mb-1">
-            Límite de 2 Armas Alcanzado
+        <div className="y2k-frame y2k-frame-reticle w-full max-w-2xl flex flex-col items-center my-auto p-5 sm:p-6 border-[#c9973e]">
+          <div className="y2k-label text-[11px] font-bold text-[#c9973e] mb-1">
+            LÍMITE DE ARSENAL // 2 RANURAS
           </div>
-          <h2 className="font-display font-bold text-2xl sm:text-3xl uppercase text-slate-100 tracking-tight text-center mb-2">
+          <h2 className="font-display font-bold text-2xl sm:text-3xl uppercase text-[#e5dfd2] tracking-[0.06em] text-center mb-2">
             Elige Qué Arma Conservar
           </h2>
-          <p className="text-xs sm:text-sm text-slate-400 text-center max-w-lg mb-4">
+          <p className="text-xs sm:text-sm text-[#9b968a] text-center max-w-lg mb-4">
             Solo puedes llevar 2 armas a la vez. Reemplaza una ranura para equipar la nueva arma o descártala por +20 Oro.
           </p>
 
-          <div className="w-full bg-[#151d2e] border border-violet-400/70 p-4 mb-4 flex items-center justify-between gap-3">
+          <div className="w-full y2k-cut-sm bg-[#16181f] border border-[#d92638] p-4 mb-4 flex items-center justify-between gap-3">
             <div className="text-left">
-              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-violet-300">
-                Arma Encontrada
-              </div>
-              <div className="font-display font-bold text-lg sm:text-xl text-slate-50">
+              <div className="y2k-label text-[10px] font-bold text-[#d92638]">ARMA ENCONTRADA //</div>
+              <div className="font-display font-bold text-lg sm:text-xl uppercase text-[#e5dfd2]">
                 {incomingMeta.label}
               </div>
-              <div className="text-xs font-mono text-slate-300 mt-0.5">{incomingMeta.tagline}</div>
+              <div className="text-xs font-mono text-[#c7c2b6] mt-0.5">{incomingMeta.tagline}</div>
             </div>
-            <div className="text-right shrink-0 font-mono">
-              <div className="text-xs font-bold text-sky-300 tabular-nums">{incomingMeta.manaCost} Maná</div>
-              <div className="text-[10px] text-slate-400 uppercase">Coste tiro</div>
+            <div className="text-right shrink-0 font-mono-tabular">
+              <div className="text-xs font-bold text-[#e5dfd2]">{incomingMeta.manaCost} MP</div>
+              <div className="text-[10px] text-[#9b968a] uppercase tracking-wider">COSTE TIRO</div>
             </div>
           </div>
 
@@ -99,22 +96,22 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
                   type="button"
                   data-testid={`replace-slot-${idx + 1}`}
                   onClick={() => onReplaceWeaponSlot(idx)}
-                  className="group flex flex-col justify-between text-left p-4 bg-[#121826] hover:bg-[#1a243a] border border-slate-600 hover:border-sky-400 transition-colors cursor-pointer"
+                  className="y2k-card group flex flex-col justify-between text-left p-4 cursor-pointer"
                 >
                   <div>
-                    <div className="flex items-center justify-between text-[11px] font-mono uppercase mb-1.5">
-                      <span className="text-violet-300 font-bold">Reemplazar Ranura {idx + 1}</span>
-                      <span className="text-slate-400 group-hover:text-sky-300 font-bold">[{idx + 1}]</span>
+                    <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider mb-1.5">
+                      <span className="text-[#c9973e] font-bold">REEMPLAZAR RANURA {idx + 1}</span>
+                      <span className="text-[#9b968a] group-hover:text-[#e5dfd2] font-bold">[{idx + 1}]</span>
                     </div>
-                    <div className="font-display font-bold text-base text-slate-100">
+                    <div className="font-display font-bold text-base uppercase text-[#e5dfd2]">
                       {meta.label}{' '}
-                      {lvl > 0 && <span className="font-mono text-xs text-violet-300">Forja +{lvl}</span>}
+                      {lvl > 0 && <span className="font-mono text-xs text-[#c9973e]">+{lvl}</span>}
                     </div>
-                    <div className="text-xs font-mono text-slate-400 mt-1">{meta.tagline}</div>
+                    <div className="text-xs font-mono text-[#9b968a] mt-1">{meta.tagline}</div>
                   </div>
-                  <div className="mt-3 pt-2 border-t border-slate-700 text-[11px] font-mono font-bold uppercase text-sky-300 flex items-center justify-between">
-                    <span>Equipar {incomingMeta.shortLabel} aquí</span>
-                    <span>→</span>
+                  <div className="mt-3 pt-2 border-t border-[#32353f] text-[11px] font-mono font-bold uppercase tracking-wider text-[#e5dfd2] flex items-center justify-between">
+                    <span>EQUIPAR {incomingMeta.shortLabel}</span>
+                    <span className="text-[#d92638]">→</span>
                   </div>
                 </button>
               );
@@ -125,7 +122,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
             type="button"
             data-testid="decline-weapon-button"
             onClick={onDeclineWeaponOffer}
-            className="w-full min-h-[44px] px-5 py-2 bg-[#161e2e] hover:bg-[#212d45] border border-slate-600 text-slate-200 font-mono font-bold uppercase text-xs tracking-wider transition-colors cursor-pointer"
+            className="y2k-btn-ghost w-full min-h-[44px] px-5 py-2 font-mono font-bold uppercase text-xs tracking-[0.14em] cursor-pointer"
           >
             Conservar mis 2 Armas Actuales (+20 Oro por chatarra) [Esc]
           </button>
@@ -145,16 +142,16 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
   const canReroll = !isNpcMode && gold >= rerollCost;
 
   const eyebrow = isRelicDraft
-    ? `Botín de Reliquia · Etapa ${stageNumber}`
+    ? `BOTÍN DE RELIQUIA // ETAPA ${stageNumber}`
     : isBoss
-      ? `Jefe de Etapa ${stageNumber} Eliminado`
+      ? `JEFE DE ETAPA ${stageNumber} ELIMINADO`
       : isPact
-        ? 'Santuario Bonus · Altar de Sacrificio'
+        ? 'SANTUARIO BONUS // ALTAR DE SACRIFICIO'
         : isBlacksmith
-          ? 'Herrero de Campo · Forja de Armas'
+          ? 'HERRERO DE CAMPO // FORJA DE ARMAS'
           : isHealer
-            ? 'Curandero Errante · Alquimia y Purificación'
-            : `Etapa ${stageNumber} Superada · Draft de Reliquias`;
+            ? 'CURANDERO ERRANTE // ALQUIMIA'
+            : `ETAPA ${stageNumber} SUPERADA // DRAFT DE RELIQUIAS`;
 
   const heading = isRelicDraft
     ? 'Elige tu Reliquia Inicial'
@@ -180,38 +177,35 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
             ? 'Paga con Oro para restaurar salud, ampliar tu vida máxima o purificar maldiciones activas.'
             : 'Todas las reliquias cambian reglas de combate y se combinan por etiquetas para activar sinergias.';
 
-  const eyebrowColor = isPact || isBlacksmith ? 'text-violet-300' : 'text-sky-300';
+  const eyebrowColor = isPact ? 'text-[#d92638]' : isHealer ? 'text-[#2ea893]' : 'text-[#c9973e]';
 
   return (
     <div
       data-testid="upgrade-modal"
-      className="fixed inset-0 z-30 flex items-center justify-center p-4 sm:p-6 select-none overflow-y-auto"
-      style={{ backgroundColor: 'rgba(7, 10, 17, 0.92)' }}
+      className="fixed inset-0 z-30 flex items-center justify-center p-4 sm:p-6 select-none overflow-y-auto bg-[#060609]/92 y2k-scanlines"
     >
       <div className="w-full max-w-4xl flex flex-col items-center my-auto">
-        <div className={`text-xs font-mono font-bold uppercase tracking-[0.24em] mb-1 ${eyebrowColor}`}>
-          {eyebrow}
-        </div>
+        <div className={`y2k-label text-[11px] font-bold mb-1 ${eyebrowColor}`}>{eyebrow}</div>
 
-        <h2 className="font-display font-bold text-2xl sm:text-4xl uppercase text-slate-100 tracking-tight text-center mb-1.5">
+        <h2 className="font-display font-bold text-2xl sm:text-4xl uppercase text-[#e5dfd2] tracking-[0.06em] text-center mb-1.5">
           {heading}
         </h2>
 
-        <p className="text-xs sm:text-sm text-slate-400 text-center max-w-xl mb-4">{subtitle}</p>
+        <p className="text-xs sm:text-sm text-[#9b968a] text-center max-w-xl mb-4">{subtitle}</p>
 
         {/* Barra de Economía + Reroll + Saltar (+Oro) */}
-        <div className="w-full flex flex-wrap items-center justify-between gap-2 mb-4 bg-[#0f1523] border border-slate-600/80 px-3.5 py-2">
+        <div className="y2k-frame w-full flex flex-wrap items-center justify-between gap-2 mb-4 px-3.5 py-2.5">
           <div className="flex items-center gap-3 text-xs font-mono">
-            <span className="text-slate-400 uppercase">Tu Oro:</span>
-            <span data-testid="modal-gold" className="text-amber-300 font-bold text-sm tabular-nums">
+            <span className="y2k-label text-[#9b968a]">AU // ORO:</span>
+            <span data-testid="modal-gold" className="text-[#c9973e] font-bold text-sm font-mono-tabular">
               {gold}
             </span>
           </div>
 
           {isNpcMode ? (
-            <div className="text-xs font-mono font-bold uppercase text-slate-300 tabular-nums">
-              Usos restantes:{' '}
-              <span className={isBlacksmith ? 'text-violet-300' : 'text-sky-300'}>{npcUsesLeft}</span>
+            <div className="text-xs font-mono font-bold uppercase tracking-wider text-[#dad5c7] tabular-nums">
+              USOS RESTANTES:{' '}
+              <span className={isBlacksmith ? 'text-[#c26c38]' : 'text-[#2ea893]'}>{npcUsesLeft}</span>
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
@@ -220,10 +214,10 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
                 data-testid="reroll-button"
                 disabled={!canReroll}
                 onClick={onReroll}
-                className={`min-h-[38px] px-4 py-1.5 border font-mono text-xs font-bold uppercase tracking-wider transition-colors ${
+                className={`y2k-cut-sm min-h-[38px] px-4 py-1.5 border font-mono text-xs font-bold uppercase tracking-[0.12em] transition-colors ${
                   canReroll
-                    ? 'bg-[#1a2236] hover:bg-blue-600 hover:text-white border-sky-400 text-sky-200 cursor-pointer'
-                    : 'bg-[#111726] border-slate-700 text-slate-500 cursor-not-allowed'
+                    ? 'bg-[#171920] hover:bg-[#e5dfd2] hover:text-[#060609] border-[#e5dfd2] text-[#e5dfd2] cursor-pointer'
+                    : 'bg-[#0e1015] border-[#32353f] text-[#5e5c56] cursor-not-allowed'
                 }`}
               >
                 Re-lanzar ({rerollCost} Oro) [R]
@@ -234,7 +228,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
                   type="button"
                   data-testid="skip-for-gold-button"
                   onClick={onSkipForGold}
-                  className="min-h-[38px] px-4 py-1.5 bg-[#1a1812] hover:bg-amber-600/30 border border-amber-400/75 text-amber-200 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                  className="y2k-cut-sm min-h-[38px] px-4 py-1.5 bg-[#1c170d] hover:bg-[#c9973e] hover:text-[#060609] border border-[#c9973e] text-[#c9973e] font-mono text-xs font-bold uppercase tracking-[0.12em] transition-colors cursor-pointer"
                 >
                   Saltar (+{skipRewardGold} Oro) [Esc]
                 </button>
@@ -247,31 +241,31 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
         {isBoss && (
           <div
             data-testid="boss-weapon-reward"
-            className="w-full mb-4 bg-[#14192a] border border-violet-400/75 px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-2"
+            className="y2k-frame w-full mb-4 border-[#d92638] px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-2"
           >
             <div className="flex items-center gap-3">
-              <span className="px-2 py-1 bg-violet-600 text-white font-mono font-bold text-[11px] uppercase tracking-wider shrink-0">
-                Arsenal Jefe
+              <span className="y2k-cut-sm px-2.5 py-1 bg-[#9e1b29] text-[#e5dfd2] font-mono font-bold text-[10px] uppercase tracking-[0.16em] shrink-0">
+                ARSENAL JEFE
               </span>
               <div className="text-left">
-                <div className="font-display font-bold text-sm sm:text-base text-slate-100">
+                <div className="font-display font-bold text-sm sm:text-base uppercase tracking-wide text-[#e5dfd2]">
                   {offeredWeaponMeta
                     ? `Oferta de Arma: ${offeredWeaponMeta.label}`
                     : 'Maestría Total (+15% daño en todo tu arsenal)'}
                 </div>
                 {offeredWeaponMeta && (
-                  <div className="text-xs font-mono text-slate-300">{offeredWeaponMeta.tagline}</div>
+                  <div className="text-xs font-mono text-[#9b968a]">{offeredWeaponMeta.tagline}</div>
                 )}
               </div>
             </div>
-            <span className="text-[11px] font-mono text-sky-300 font-bold shrink-0 uppercase">
+            <span className="text-[11px] font-mono text-[#c9973e] font-bold shrink-0 uppercase tracking-wider">
               {unlockedWeapons.length >= 2 && offeredWeaponMeta ? 'Podrás elegir ranura' : 'Incluida al elegir'}
             </span>
           </div>
         )}
 
         {/* Tarjetas de 3 opciones */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 w-full">
           {choices.map((opt, idx) => (
             <UpgradeCard
               key={opt.id}
@@ -290,7 +284,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
             type="button"
             data-testid="skip-pact-button"
             onClick={onSkipCursedPact}
-            className="mt-4 min-h-[44px] px-6 py-2 bg-[#141b2a] hover:bg-[#1f2940] border border-slate-500/80 text-slate-200 font-mono font-bold uppercase text-xs tracking-wider transition-colors cursor-pointer"
+            className="y2k-btn-ghost mt-4 min-h-[44px] px-6 py-2 font-mono font-bold uppercase text-xs tracking-[0.14em] cursor-pointer"
           >
             {isPact ? 'Rechazar Pacto y Volver al Santuario [Esc]' : 'Salir y Volver a la Sala [Esc]'}
           </button>
