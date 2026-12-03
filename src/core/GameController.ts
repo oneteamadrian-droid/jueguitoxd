@@ -275,6 +275,10 @@ export class GameController {
     modals.skipCursedPact(this, this.state);
   }
 
+  public skipUpgradeForGold(): void {
+    modals.skipUpgradeForGold(this, this.state);
+  }
+
   public replaceWeaponSlot(slotIndex: 0 | 1): void {
     modals.replaceWeaponSlot(this, this.state, slotIndex);
   }

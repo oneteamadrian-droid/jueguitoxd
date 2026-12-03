@@ -257,9 +257,11 @@ export default function App() {
           choices={hud.upgradeChoices}
           gold={hud.gold}
           rerollCost={hud.rerollCost}
+          skipRewardGold={hud.skipRewardGold}
           onSelect={(id) => controllerRef.current?.selectUpgrade(id)}
           onReroll={() => controllerRef.current?.rerollUpgrades()}
           onSkipCursedPact={() => controllerRef.current?.skipCursedPact()}
+          onSkipForGold={() => controllerRef.current?.skipUpgradeForGold()}
           onReplaceWeaponSlot={(slot) => controllerRef.current?.replaceWeaponSlot(slot)}
           onDeclineWeaponOffer={() => controllerRef.current?.declineWeaponOffer()}
         />

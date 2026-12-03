@@ -7,16 +7,24 @@ export function drawStatusZones(ctx: CanvasRenderingContext2D, world: World): vo
     const z = world.statusZones[i];
     const fade = Math.min(1, z.life / 1.2);
     const isCryo = z.kind === 'cryo';
+    const isFire = z.kind === 'fire';
     ctx.save();
-    ctx.globalAlpha = 0.24 * fade;
-    ctx.fillStyle = isCryo ? '#38bdf8' : '#84cc16';
+    ctx.globalAlpha = (isFire ? 0.3 : 0.24) * fade;
+    ctx.fillStyle = isCryo ? '#38bdf8' : isFire ? '#f97316' : '#84cc16';
     ctx.beginPath();
     ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
     ctx.fill();
-    ctx.globalAlpha = 0.6 * fade;
-    ctx.strokeStyle = isCryo ? '#bae6fd' : '#bef264';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([8, 6]);
+    if (isFire) {
+      ctx.globalAlpha = 0.22 * fade;
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(z.x, z.y, z.radius * 0.58, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 0.68 * fade;
+    ctx.strokeStyle = isCryo ? '#bae6fd' : isFire ? '#fdba74' : '#bef264';
+    ctx.lineWidth = isFire ? 2.4 : 2;
+    ctx.setLineDash(isFire ? [6, 5] : [8, 6]);
     ctx.stroke();
     ctx.restore();
   }

@@ -93,6 +93,7 @@ export function startNewRun(
   ctrl.loop.resetAccumulator();
   state.draftQueue = [];
   state.draftActive = false;
+  state.draftIsMidRun = false;
   state.runKills = 0;
   state.runSeconds = 0;
   ctrl.world.resetRun(

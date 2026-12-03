@@ -17,6 +17,7 @@ import type {
 import type { World } from '../World';
 import { FEEL } from '../../data/feel';
 import { SeededRng } from '../../engine/SeededRng';
+import { activatePendingRoomEcho } from '../../systems/relicMobilityHooks';
 import { petKindForStage } from './worldPersistence';
 
 const MAX_FLOOR_DECALS = FEEL.particles.maxFloorDecals;
@@ -66,6 +67,10 @@ export function resetRun(
   world.gashaponMessage = '';
   world.gashaponMessageTimer = 0;
   world.lowManaTextCooldown = 0;
+  world.room1RelicDraftOffered = false;
+  world.pendingRelicDraft = false;
+  world.relicProcsThisTick = 0;
+  world.relicBanner = null;
 
   world.projectiles.clear();
   world.particles.clear();
@@ -75,6 +80,7 @@ export function resetRun(
   world.statusZones = [];
   world.mortarTelegraphs = [];
   world.beamFlashes = [];
+  world.chainArcs = [];
   world.slashes = [];
   world.shockwaves = [];
 
@@ -168,6 +174,7 @@ export function clearTransientRoomState(world: World): void {
   world.statusZones = [];
   world.mortarTelegraphs = [];
   world.beamFlashes = [];
+  world.chainArcs = [];
   world.slashes = [];
   world.shockwaves = [];
   world.muzzleFlashes = [];
@@ -312,6 +319,7 @@ export function loadNextCombatRoom(world: World): void {
   }
 
   placePlayerAtSpawn(world);
+  activatePendingRoomEcho(world);
   world.spawnRoomHazards();
   world.spawnRoomTraps();
   initAmbientMotes(world);

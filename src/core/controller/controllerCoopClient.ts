@@ -79,6 +79,7 @@ export function resetToSoloState(ctrl: GameController, state: ControllerState): 
   state.lastPrivateSent.clear();
   state.draftQueue = [];
   state.draftActive = false;
+  state.draftIsMidRun = false;
   state.mirror = new ClientMirrorState();
   state.pendingSnap = null;
   state.pendingFx = [];

@@ -2,15 +2,30 @@ import {
   buildBlacksmithUpgrades,
   buildHealerServices,
   CURSED_PACT_POOL,
-  STAGE_PERK_POOL,
 } from '../upgrades';
 import type { EnemyEntity, UpgradeOption, WeaponId } from '../types';
 import type { World } from '../World';
+import { computeActiveTagSynergies } from '../../data/relics';
 import { SeededRng } from '../../engine/SeededRng';
+import {
+  buildRelicDraftOptions,
+  skipUpgradeForGold as skipRelicDraftForGold,
+} from '../../systems/RelicSystem';
 
 export function getRerollCost(world: World): number {
   if (world.netRole === 'client' && world.rerollCostOverride !== null) return world.rerollCostOverride;
   return 25 + world.rerollCountInModal * 15;
+}
+
+export function rollRelicDraft(world: World, contextKey = 'room1'): UpgradeOption[] {
+  world.rerollCountInModal = 0;
+  const draftRng = new SeededRng(
+    `${world.seed}:relic:${contextKey}:${world.room.floorNumber}:${world.room.roomNumber}${world.player.slot > 0 ? `:p${world.player.slot}` : ''}`,
+  );
+  world.upgradeChoices = buildRelicDraftOptions(world, world.player, 3, draftRng);
+  world.upgradeMode = 'relic_draft';
+  world.bossWeaponOffer = null;
+  return world.upgradeChoices;
 }
 
 export function rollStagePerks(world: World, isBossReward: boolean): UpgradeOption[] {
@@ -18,9 +33,7 @@ export function rollStagePerks(world: World, isBossReward: boolean): UpgradeOpti
   const draftRng = new SeededRng(
     `${world.seed}:stage:${world.room.floorNumber}:${world.room.roomNumber}${world.player.slot > 0 ? `:p${world.player.slot}` : ''}`,
   );
-  const pool = [...STAGE_PERK_POOL];
-  draftRng.shuffle(pool);
-  world.upgradeChoices = pool.slice(0, 3);
+  world.upgradeChoices = buildRelicDraftOptions(world, world.player, 3, draftRng);
   world.upgradeMode = isBossReward ? 'boss_reward' : 'stage_perk';
 
   if (isBossReward) {
@@ -45,7 +58,7 @@ export function rollCursedPacts(world: World): UpgradeOption[] {
 }
 
 /**
- * Re-rolls currently offered perks/pacts inside the Upgrade Modal by spending Gold (Oro).
+ * Re-rolls currently offered relics/pacts inside the Upgrade Modal by spending Gold (Oro).
  */
 export function rerollUpgradeChoices(world: World): boolean {
   const cost = world.getRerollCost();
@@ -53,27 +66,36 @@ export function rerollUpgradeChoices(world: World): boolean {
   world.gold -= cost;
   world.rerollCountInModal += 1;
 
-  const sourcePool = world.upgradeMode === 'cursed_pact' ? CURSED_PACT_POOL : STAGE_PERK_POOL;
   const prevIds = new Set(world.upgradeChoices.map((u) => u.id));
   const rerollRng = new SeededRng(
     `${world.seed}:reroll:${world.room.floorNumber}:${world.room.roomNumber}:${world.rerollCountInModal}`,
   );
 
-  const fresh = sourcePool.filter((u) => !prevIds.has(u.id));
-  const fallback = [...sourcePool];
-  rerollRng.shuffle(fresh);
-  rerollRng.shuffle(fallback);
+  if (world.upgradeMode === 'cursed_pact') {
+    const sourcePool = CURSED_PACT_POOL;
+    const fresh = sourcePool.filter((u) => !prevIds.has(u.id));
+    const fallback = [...sourcePool];
+    rerollRng.shuffle(fresh);
+    rerollRng.shuffle(fallback);
 
-  const nextChoices: UpgradeOption[] = [...fresh.slice(0, 3)];
-  for (const opt of fallback) {
-    if (nextChoices.length >= 3) break;
-    if (!nextChoices.some((c) => c.id === opt.id)) {
-      nextChoices.push(opt);
+    const nextChoices: UpgradeOption[] = [...fresh.slice(0, 3)];
+    for (const opt of fallback) {
+      if (nextChoices.length >= 3) break;
+      if (!nextChoices.some((c) => c.id === opt.id)) {
+        nextChoices.push(opt);
+      }
     }
+    world.upgradeChoices = nextChoices;
+  } else {
+    world.upgradeChoices = buildRelicDraftOptions(world, world.player, 3, rerollRng, prevIds);
   }
-  world.upgradeChoices = nextChoices;
+
   world.bus.emit('rerollUsed', { cost });
   return true;
+}
+
+export function skipUpgradeForGold(world: World): number {
+  return skipRelicDraftForGold(world);
 }
 
 export function rollUpgradeChoices(world: World): UpgradeOption[] {
@@ -195,5 +217,8 @@ export function getActiveSynergyLabels(world: World): string[] {
   if (s.phantomSlash) out.push('Filo Espectral');
   if (s.volatileKills) out.push('Volátil');
   if (s.bloodSiphon) out.push('Sifón');
+  for (const syn of computeActiveTagSynergies(world.player.relics)) {
+    out.push(`${syn.glyph} ${syn.name}`);
+  }
   return out;
 }

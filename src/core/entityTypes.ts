@@ -1,3 +1,4 @@
+import type { RelicId, RelicRarity, RelicTag, TagSynergyId } from '../data/relics';
 import type { Poolable } from '../engine/ObjectPool';
 import type { SpatialEntry } from '../engine/SpatialHashGrid';
 import type {
@@ -112,6 +113,17 @@ export interface PlayerEntity {
   walkDistance: number;
   stats: PlayerStats;
   synergies: PlayerSynergies;
+  /** Data-driven relic inventory (RelicId -> stack count) and ordered acquisition list. */
+  relics: Record<string, number>;
+  relicOrder: RelicId[];
+  relicKills: number;
+  relicShots: number;
+  relicFrenzyTimer: number;
+  relicEchoPending: boolean;
+  relicTempCritTimer: number;
+  relicOrbAngle: number;
+  relicOrbHitTimers: Record<number, number>;
+  relicProcCooldowns: Record<string, number>;
 }
 
 export interface EnemyTrailPoint {
@@ -195,6 +207,11 @@ export interface ProjectileEntity extends Poolable {
   pierceLeft: number;
   bouncesLeft: number;
   isSplitChild: boolean;
+  /** Generation depth for split/derived projectiles (0 = primary shot, 1 = derived; never splits again). */
+  relicGen: number;
+  overcharged: boolean;
+  explosiveOnHit: boolean;
+  relicTint: string | null;
   chainLeft: number;
   hitIds: number[];
   color: string;
@@ -239,7 +256,7 @@ export interface PickupEntity {
 export interface UpgradeOption {
   id: string;
   title: string;
-  tag: 'Sinergia' | 'Elemental' | 'Espada' | 'Balística' | 'Sangre' | 'Pacto Oscuro' | 'Forja' | 'Curación';
+  tag: 'Sinergia' | 'Elemental' | 'Espada' | 'Balística' | 'Sangre' | 'Pacto Oscuro' | 'Forja' | 'Curación' | 'Reliquia';
   summary: string;
   reactionHint?: string;
   buffText?: string;
@@ -249,6 +266,13 @@ export interface UpgradeOption {
   goldCost?: number;
   targetWeapon?: WeaponId;
   serviceKey?: 'heal_hp' | 'purify_curse' | 'max_hp' | 'mana_tonic';
+  relicId?: RelicId;
+  rarity?: RelicRarity;
+  relicTags?: readonly RelicTag[];
+  currentStacks?: number;
+  activatesSynergies?: string[];
+  glyph?: string;
+  accentColor?: string;
   apply: (player: PlayerEntity) => void;
 }
 
@@ -282,5 +306,7 @@ export interface GameEvents extends Record<string, unknown> {
   playerRevived: { slot: number; x: number; y: number };
   pickupCollected: { kind: 'vitality' | 'shard' | 'mana'; value: number; x: number; y: number };
   roomCleared: { roomNumber: number; floorNumber: number; isBossRoom: boolean };
+  relicAcquired: { relicId: RelicId; name: string; rarity: RelicRarity; stacks: number; slot: number };
+  synergyActivated: { synergyId: TagSynergyId; name: string; slot: number };
   phaseChanged: { from: GamePhase; to: GamePhase };
 }

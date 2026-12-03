@@ -32,7 +32,13 @@ export function beginDraftFor(ctrl: GameController, state: ControllerState, slot
     afterStageDraftPick(ctrl, state);
     return;
   }
-  w.withPlayer(p, () => w.rollStagePerks(state.draftIsBoss));
+  w.withPlayer(p, () => {
+    if (state.draftIsMidRun) {
+      w.rollRelicDraft(w.room.isBonusRoom ? 'obelisk' : 'room1');
+    } else {
+      w.rollStagePerks(state.draftIsBoss);
+    }
+  });
   w.modalOwnerSlot = slot;
   state.modalSecondsLeft = MODAL_TIMEOUT_SECONDS;
   if (!ctrl.fsm.is('upgrade')) ctrl.fsm.transition('upgrade');
@@ -42,6 +48,16 @@ export function beginDraftFor(ctrl: GameController, state: ControllerState, slot
 
 function advanceAfterStagePerk(ctrl: GameController, state: ControllerState): void {
   state.draftActive = false;
+  if (state.draftIsMidRun) {
+    state.draftIsMidRun = false;
+    ctrl.input.clearAll();
+    ctrl.loop.resetAccumulator();
+    ctrl.fsm.transition('playing');
+    syncSoundtrack(ctrl);
+    blurActiveElement();
+    emitHudNow(ctrl, state);
+    return;
+  }
   const spawnSanctuary = shouldSpawnBonusSanctuary(ctrl.world.seed, ctrl.world.room.floorNumber);
   if (spawnSanctuary) {
     ctrl.world.loadBonusRoom();
@@ -118,17 +134,42 @@ export function rerollUpgradesCore(ctrl: GameController, state: ControllerState)
   }
 }
 
+export function skipUpgradeForGoldCore(ctrl: GameController, state: ControllerState): void {
+  if (!ctrl.fsm.is('upgrade')) return;
+  const mode = ctrl.world.upgradeMode;
+  if (mode !== 'relic_draft' && mode !== 'stage_perk' && mode !== 'boss_reward') return;
+  ctrl.audio.unlock();
+  ctrl.world.skipUpgradeForGold();
+  ctrl.audio.playPickup('shard');
+
+  if (mode === 'boss_reward' && ctrl.world.bossWeaponOffer) {
+    const offered = ctrl.world.bossWeaponOffer;
+    ctrl.world.bossWeaponOffer = null;
+    const res = ctrl.world.offerWeapon(offered);
+    if (res.needsSwap) {
+      ctrl.world.pendingAdvanceAfterWeaponSwap = true;
+      emitHudNow(ctrl, state);
+      return;
+    }
+  } else {
+    ctrl.world.bossWeaponOffer = null;
+  }
+
+  afterStageDraftPick(ctrl, state);
+}
+
 export function skipCursedPactCore(ctrl: GameController, state: ControllerState): void {
   if (!ctrl.fsm.is('upgrade')) return;
-  if (ctrl.world.upgradeMode === 'weapon_swap') {
+  const mode = ctrl.world.upgradeMode;
+  if (mode === 'weapon_swap') {
     declineWeaponOfferCore(ctrl, state);
     return;
   }
-  if (
-    ctrl.world.upgradeMode !== 'cursed_pact' &&
-    ctrl.world.upgradeMode !== 'blacksmith' &&
-    ctrl.world.upgradeMode !== 'healer'
-  ) {
+  if (mode === 'relic_draft' || mode === 'stage_perk' || mode === 'boss_reward') {
+    skipUpgradeForGoldCore(ctrl, state);
+    return;
+  }
+  if (mode !== 'cursed_pact' && mode !== 'blacksmith' && mode !== 'healer') {
     return;
   }
   ctrl.world.upgradeChoices = [];
@@ -184,6 +225,7 @@ export function abandonModal(ctrl: GameController, state: ControllerState): void
     afterStageDraftPick(ctrl, state);
     return;
   }
+  state.draftIsMidRun = false;
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
   ctrl.fsm.transition('playing');
@@ -242,6 +284,14 @@ export function skipCursedPact(ctrl: GameController, state: ControllerState): vo
     return;
   }
   runAsModalOwner(ctrl, ctrl.world.localSlot, () => skipCursedPactCore(ctrl, state));
+}
+
+export function skipUpgradeForGold(ctrl: GameController, state: ControllerState): void {
+  if (ctrl.world.netRole === 'client') {
+    if (isLocalModalOwner(ctrl)) ctrl.net.sendAction({ type: 'skip_pact' });
+    return;
+  }
+  runAsModalOwner(ctrl, ctrl.world.localSlot, () => skipUpgradeForGoldCore(ctrl, state));
 }
 
 export function replaceWeaponSlot(ctrl: GameController, state: ControllerState, slotIndex: 0 | 1): void {

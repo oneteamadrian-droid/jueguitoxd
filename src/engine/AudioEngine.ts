@@ -13,9 +13,11 @@ import {
   playGashaponSpinSfx,
   playKillSfx,
   playPickupSfx,
+  playRelicPickupSfx,
   playRerollSfx,
   playRoomClearSfx,
   playShieldBreakSfx,
+  playSynergyActivatedSfx,
   playTelegraphSfx,
 } from './audio/sfxCombatEnv';
 import {
@@ -342,6 +344,14 @@ export class AudioEngine {
 
   public playRoomClear(): void {
     playRoomClearSfx(this.bus);
+  }
+
+  public playRelicPickup(isRareOrHigher = false): void {
+    playRelicPickupSfx(this.bus, isRareOrHigher);
+  }
+
+  public playSynergyActivated(): void {
+    playSynergyActivatedSfx(this.bus);
   }
 
   public playDefeat(): void {

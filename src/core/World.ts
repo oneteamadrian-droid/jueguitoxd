@@ -6,6 +6,7 @@ import type {
   AmbientMote,
   BeamFlash,
   BiomeTrapEntity,
+  ChainArcEffect,
   CharacterAppearance,
   DashGhostEffect,
   EnemyEntity,
@@ -25,6 +26,7 @@ import type {
   PickupEntity,
   PlayerEntity,
   ProjectileEntity,
+  RelicBannerNotice,
   ResolvedAesthetic,
   RoomLayout,
   RoomNpcKind,
@@ -95,10 +97,12 @@ export class World {
   public statusZones: StatusZoneEntity[] = [];
   public mortarTelegraphs: MortarTelegraph[] = [];
   public beamFlashes: BeamFlash[] = [];
+  public chainArcs: ChainArcEffect[] = [];
   public slashes: SlashEffect[] = [];
   public shockwaves: ShockwaveEffect[] = [];
   public muzzleFlashes: MuzzleFlashEffect[] = [];
   public dashGhosts: DashGhostEffect[] = [];
+  public relicBanner: RelicBannerNotice | null = null;
 
   public readonly projectiles: ObjectPool<ProjectileEntity>;
   public readonly particles: ObjectPool<ParticleEntity>;
@@ -131,6 +135,9 @@ export class World {
   public pendingWeaponOffer: WeaponId | null = null;
   public pendingAdvanceAfterWeaponSwap = false;
   public pendingNextRoomNumber = 2;
+  public room1RelicDraftOffered = false;
+  public pendingRelicDraft = false;
+  public relicProcsThisTick = 0;
   public activeAttackTokens = 0;
   public roomElapsedTime = 0;
   public roomClearAnnounced = false;
@@ -346,6 +353,9 @@ export class World {
   public getRerollCost(): number {
     return upgrades.getRerollCost(this);
   }
+  public rollRelicDraft(contextKey = 'room1'): UpgradeOption[] {
+    return upgrades.rollRelicDraft(this, contextKey);
+  }
   public rollStagePerks(isBossReward: boolean): UpgradeOption[] {
     return upgrades.rollStagePerks(this, isBossReward);
   }
@@ -354,6 +364,9 @@ export class World {
   }
   public rerollUpgradeChoices(): boolean {
     return upgrades.rerollUpgradeChoices(this);
+  }
+  public skipUpgradeForGold(): number {
+    return upgrades.skipUpgradeForGold(this);
   }
   public rollUpgradeChoices(): UpgradeOption[] {
     return upgrades.rollUpgradeChoices(this);

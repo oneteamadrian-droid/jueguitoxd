@@ -3,6 +3,8 @@ import type { EnemyEntity, ObstacleRect, ProjectileEntity } from '../core/types'
 import type { World } from '../core/World';
 import { FEEL } from '../data/feel';
 import { updateEnvironmentCollisions } from './collisionEnvironment';
+import { getRelicCount } from './RelicSystem';
+import { onProjectileBounceRelics, onProjectileHitEnemyRelics } from './relicCombatHooks';
 
 export function segmentIntersectsCircle(
   x1: number,
@@ -142,7 +144,7 @@ export function updateCollisionSystem(world: World, dt: number): void {
     if (hitLeft || hitRight || hitTop || hitBottom || hitObs) {
       if (proj.owner === 'player' && proj.kind !== 'rocket' && proj.bouncesLeft > 0) {
         proj.bouncesLeft -= 1;
-        proj.damage = Math.round(proj.damage * 1.25);
+        onProjectileBounceRelics(player, proj);
 
         if (hitLeft || hitRight) {
           proj.vx = -proj.vx;
@@ -242,7 +244,7 @@ export function updateCollisionSystem(world: World, dt: number): void {
 
           // Elemental statuses & reactions!
           const isPlayerShot = proj.kind !== 'pet_bolt' && proj.kind !== 'pet_frost';
-          if (proj.kind === 'pet_frost' || (isPlayerShot && player.synergies.cryoRounds)) {
+          if (proj.kind === 'pet_frost' || (isPlayerShot && (player.synergies.cryoRounds || getRelicCount(player, 'brittle_frost') > 0))) {
             enemy.freezeTimer = Math.max(enemy.freezeTimer, 2.6);
           }
           if (isPlayerShot && player.synergies.venomRounds) {
@@ -274,8 +276,15 @@ export function updateCollisionSystem(world: World, dt: number): void {
             applyChainLightning(world, enemy, proj);
           }
 
-          // Synergy: Split-on-hit spawns 2 angled shrapnel bolts
-          if (isPlayerShot && !proj.isSplitChild && player.synergies.splitOnHit && proj.kind !== 'slash_wave') {
+          // Legacy Synergy: Split-on-hit spawns 2 angled shrapnel bolts (skip if fractured_prism already handles it)
+          if (
+            isPlayerShot &&
+            !proj.isSplitChild &&
+            proj.relicGen < 1 &&
+            player.synergies.splitOnHit &&
+            getRelicCount(player, 'fractured_prism') <= 0 &&
+            proj.kind !== 'slash_wave'
+          ) {
             const baseAng = Math.atan2(proj.vy, proj.vx);
             const childSpeed = Math.max(640, speed * 0.85);
             const childDmg = Math.max(10, Math.round(proj.damage * 0.55));
@@ -295,12 +304,16 @@ export function updateCollisionSystem(world: World, dt: number): void {
                 pierceLeft: 0,
                 bouncesLeft: Math.min(1, proj.bouncesLeft),
                 isSplitChild: true,
+                relicGen: 1,
                 chainLeft: 0,
                 color: '#fde047',
               });
               child.hitIds.push(enemy.id);
             }
           }
+
+          // Data-driven relic projectile impact hooks (Prisma Fracturado, Batería, Núcleo Perforante)
+          onProjectileHitEnemyRelics(world, player, proj, enemy);
 
           if (proj.pierceLeft > 0) {
             proj.pierceLeft -= 1;

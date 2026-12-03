@@ -246,6 +246,22 @@ export function playRoomClearSfx(bus: AudioBusContext): void {
   setTimeout(() => playTone(bus, 783.99, 0.32, 'sine', 0.115, undefined, true), 190);
 }
 
+export function playRelicPickupSfx(bus: AudioBusContext, isRareOrHigher = false): void {
+  const jitter = jitterPitch(FEEL.audio.pitchJitterTight);
+  playTone(bus, 587.33 * jitter, 0.12, 'triangle', jitterVolume(0.095), 880 * jitter, true);
+  setTimeout(
+    () => playTone(bus, (isRareOrHigher ? 1174.66 : 987.77) * jitter, 0.22, 'sine', jitterVolume(0.105), undefined, true),
+    75,
+  );
+}
+
+export function playSynergyActivatedSfx(bus: AudioBusContext): void {
+  playTone(bus, 440, 0.16, 'triangle', 0.11, 659.25, true);
+  setTimeout(() => playTone(bus, 659.25, 0.18, 'triangle', 0.11, 880, true), 80);
+  setTimeout(() => playTone(bus, 880, 0.26, 'sine', 0.125, 1318.5, true), 160);
+  setTimeout(() => playTone(bus, 1318.5, 0.36, 'sine', 0.115, undefined, true), 240);
+}
+
 export function playDefeatSfx(bus: AudioBusContext): void {
   playTone(bus, 310, 0.22, 'sawtooth', 0.11, 200, true);
   setTimeout(() => playTone(bus, 200, 0.36, 'sawtooth', 0.12, 86, true), 150);

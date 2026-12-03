@@ -31,6 +31,7 @@ import {
 } from './layers/effectsOverlayLayer';
 import { drawEnemies } from './layers/enemiesLayer';
 import { drawRoomNpc, drawWeaponDrop } from './layers/npcStationsLayer';
+import { drawChainArcs, drawOrbitalOrbs } from './layers/relicEffectsLayer';
 import {
   drawBonusAltar,
   drawChallengeObelisk,
@@ -146,9 +147,11 @@ export class CanvasRenderer {
     }
     drawDashGhosts(ctx, world);
     drawPlayer(ctx, world, alpha, this.pulseClock);
+    drawOrbitalOrbs(ctx, world, alpha, this.pulseClock);
     drawMuzzleFlashes(ctx, world);
     drawSlashes(ctx, world);
     drawBeamFlashes(ctx, world);
+    drawChainArcs(ctx, world, this.pulseClock);
     drawProjectiles(ctx, world, alpha);
     drawParticles(ctx, world);
     drawAmbientMotes(ctx, world, theme);

@@ -7,6 +7,7 @@ import { updateCollisionSystem } from '../../systems/CollisionSystem';
 import { updateEnemyAISystem } from '../../systems/EnemyAISystem';
 import { updateMovementSystem } from '../../systems/MovementSystem';
 import { updatePetSystem } from '../../systems/PetSystem';
+import { beginRelicTick, updateRelicSystem } from '../../systems/RelicSystem';
 import { updateWeaponSystem } from '../../systems/WeaponSystem';
 import {
   abandonModal,
@@ -34,6 +35,7 @@ export function coopAfterRunStart(ctrl: GameController, state: ControllerState):
 
 export function runSquadSystems(ctrl: GameController, state: ControllerState, dt: number): void {
   const w = ctrl.world;
+  beginRelicTick(w);
   const local = w.getLocalPlayer();
   w.withPlayer(local, () => {
     updateMovementSystem(w, ctrl.input, dt);
@@ -58,6 +60,7 @@ export function runSquadSystems(ctrl: GameController, state: ControllerState, dt
   const lead = w.livingPlayers()[0];
   if (lead) w.withPlayer(lead, () => updatePetSystem(w, dt));
   updateEnemyAISystem(w, ctrl.input.pointer, dt, false);
+  updateRelicSystem(w, dt);
   updateCollisionSystem(w, dt);
   w.updateRevive(dt);
 }

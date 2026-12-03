@@ -49,6 +49,10 @@ export interface SpawnProjectileParams {
   pierceLeft: number;
   bouncesLeft?: number;
   isSplitChild?: boolean;
+  relicGen?: number;
+  overcharged?: boolean;
+  explosiveOnHit?: boolean;
+  relicTint?: string | null;
   chainLeft?: number;
   color: string;
 }
@@ -263,6 +267,19 @@ export function updateVisualPools(world: World, dt: number): void {
       world.floatingTexts.release(ft);
     }
   });
+
+  if (world.relicBanner) {
+    world.relicBanner.life -= dt;
+    if (world.relicBanner.life <= 0) {
+      world.relicBanner = null;
+    }
+  }
+  for (let i = world.chainArcs.length - 1; i >= 0; i--) {
+    world.chainArcs[i].life -= dt;
+    if (world.chainArcs[i].life <= 0) {
+      world.chainArcs.splice(i, 1);
+    }
+  }
 
   for (let i = world.beamFlashes.length - 1; i >= 0; i--) {
     world.beamFlashes[i].life -= dt;

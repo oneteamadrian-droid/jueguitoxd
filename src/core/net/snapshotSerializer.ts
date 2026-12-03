@@ -167,6 +167,8 @@ export function buildPrivateState(world: World, slot: number, modalSecondsLeft: 
   return {
     stats: { ...p.stats },
     synergies: { ...p.synergies },
+    relics: { ...p.relics },
+    relicOrder: [...p.relicOrder],
     appliedUpgrades: [...world.appliedUpgrades],
     rerollCost: world.getRerollCost(),
     modalOwnerSlot: world.modalOwnerSlot,

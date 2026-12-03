@@ -1,3 +1,4 @@
+import type { RelicId } from '../data/relics';
 import type { PlayerStats, PlayerSynergies, UpgradeOption } from './entityTypes';
 import type { MortarTelegraph, StatusZoneEntity } from './roomTypes';
 
@@ -111,6 +112,8 @@ export interface NetFxEvent {
 export interface NetPrivateState {
   stats: PlayerStats;
   synergies: PlayerSynergies;
+  relics?: Record<string, number>;
+  relicOrder?: RelicId[];
   appliedUpgrades: string[];
   rerollCost: number;
   modalOwnerSlot: number;
@@ -256,6 +259,7 @@ export interface NetWorldSnapshot {
 }
 
 export type UpgradeModalMode =
+  | 'relic_draft'
   | 'stage_perk'
   | 'boss_reward'
   | 'cursed_pact'

@@ -146,20 +146,46 @@ export function drawProjectiles(ctx: CanvasRenderingContext2D, world: World, alp
       ctx.fill();
     } else {
       // Sharp elongated bolt / pellet with halo + bright white core + directional streak
-      drawProjectileTrail(ctx, px, py, proj.vx, proj.vy, proj.color, proj.radius * 0.95, 26);
+      const activeColor = proj.relicTint ?? proj.color;
+      drawProjectileTrail(
+        ctx,
+        px,
+        py,
+        proj.vx,
+        proj.vy,
+        activeColor,
+        proj.radius * (proj.overcharged ? 1.35 : 0.95),
+        proj.overcharged ? 36 : 26,
+      );
       const ang = Math.atan2(proj.vy, proj.vx);
       ctx.translate(px, py);
       ctx.rotate(ang);
 
-      ctx.save();
-      ctx.globalAlpha = 0.34;
-      ctx.fillStyle = proj.color;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, proj.radius * 2.1, proj.radius * 1.25, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      if (proj.overcharged) {
+        ctx.save();
+        ctx.globalAlpha = 0.45;
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(0, 0, proj.radius * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.globalAlpha = 0.85;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, proj.radius * 1.55, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.globalAlpha = 0.34;
+        ctx.fillStyle = activeColor;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, proj.radius * 2.1, proj.radius * 1.25, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
-      ctx.fillStyle = proj.color;
+      ctx.fillStyle = activeColor;
       ctx.strokeStyle = INK;
       ctx.lineWidth = 2.0;
       ctx.fillRect(-proj.radius * 1.45, -proj.radius * 0.74, proj.radius * 2.9, proj.radius * 1.48);
