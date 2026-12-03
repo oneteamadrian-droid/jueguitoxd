@@ -17,13 +17,15 @@ import {
   drawTrackingBeam,
 } from './layers/combatFieldLayer';
 import {
+  drawFloatingTexts,
+  drawParticles,
+  drawProjectiles,
+} from './layers/combatFeedbackLayer';
+import {
   drawAmbientMotes,
   drawDashGhosts,
   drawDynamicLighting,
-  drawFloatingTexts,
   drawMuzzleFlashes,
-  drawParticles,
-  drawProjectiles,
   drawReticle,
   drawVignette,
 } from './layers/effectsOverlayLayer';

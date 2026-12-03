@@ -15,10 +15,11 @@ import type {
   WeaponId,
 } from '../types';
 import type { World } from '../World';
+import { FEEL } from '../../data/feel';
 import { SeededRng } from '../../engine/SeededRng';
 import { petKindForStage } from './worldPersistence';
 
-const MAX_FLOOR_DECALS = 64;
+const MAX_FLOOR_DECALS = FEEL.particles.maxFloorDecals;
 
 export function setCharacterAppearance(world: World, next: CharacterAppearance): void {
   world.appearance = sanitizeAppearance(next);

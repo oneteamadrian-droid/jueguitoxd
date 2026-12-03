@@ -1,4 +1,5 @@
 import { ARENA_CONFIG } from '../config';
+import { FEEL } from '../../data/feel';
 import type { FloatingTextEntity, ParticleEntity, ProjectileEntity, ProjectileKind } from '../types';
 import type { World } from '../World';
 import { initProjectile } from '../../entities/Projectile';
@@ -118,7 +119,7 @@ export function spawnDashGhost(
   color: string,
 ): void {
   world.dashGhosts.push({ x, y, aimAngle, life: 0.22, maxLife: 0.22, color });
-  if (world.dashGhosts.length > 10) {
+  if (world.dashGhosts.length > FEEL.particles.maxDashGhosts) {
     world.dashGhosts.shift();
   }
 }
@@ -301,20 +302,48 @@ export function updateVisualPools(world: World, dt: number): void {
     }
   }
 
-  if (world.player.hitFlashTimer > 0) {
-    world.player.hitFlashTimer = Math.max(0, world.player.hitFlashTimer - dt);
+  for (let i = 0; i < world.players.length; i++) {
+    const p = world.players[i];
+    if (p.hitFlashTimer > 0) {
+      p.hitFlashTimer = Math.max(0, p.hitFlashTimer - dt);
+    }
+    relaxEntitySquash(p, dt);
+    p.scaleX = p.squashX;
+    p.scaleY = p.squashY;
   }
   for (let i = 0; i < world.enemies.length; i++) {
-    if (world.enemies[i].hitFlashTimer > 0) {
-      world.enemies[i].hitFlashTimer = Math.max(0, world.enemies[i].hitFlashTimer - dt);
+    const e = world.enemies[i];
+    if (e.hitFlashTimer > 0) {
+      e.hitFlashTimer = Math.max(0, e.hitFlashTimer - dt);
     }
-    if (world.enemies[i].shieldFlashTimer > 0) {
-      world.enemies[i].shieldFlashTimer = Math.max(0, world.enemies[i].shieldFlashTimer - dt);
+    if (e.shieldFlashTimer > 0) {
+      e.shieldFlashTimer = Math.max(0, e.shieldFlashTimer - dt);
     }
+    relaxEntitySquash(e, dt);
   }
   for (let i = 0; i < world.hazards.length; i++) {
     if (world.hazards[i].hitFlashTimer > 0) {
       world.hazards[i].hitFlashTimer = Math.max(0, world.hazards[i].hitFlashTimer - dt);
     }
   }
+}
+
+/**
+ * Exponentially eases purely visual squash & stretch and recoil kick back to rest (1, 1, 0)
+ * without touching entity coordinates, velocities, hitboxes, or RNG.
+ */
+export function relaxEntitySquash(
+  entity: { squashX: number; squashY: number; recoilKick: number },
+  dt: number,
+): void {
+  if (dt <= 0) return;
+  const squashBlend = 1 - Math.exp(-FEEL.squash.recoverRate * dt);
+  entity.squashX += (1 - entity.squashX) * squashBlend;
+  entity.squashY += (1 - entity.squashY) * squashBlend;
+  if (Math.abs(entity.squashX - 1) < 0.002) entity.squashX = 1;
+  if (Math.abs(entity.squashY - 1) < 0.002) entity.squashY = 1;
+
+  const recoilBlend = 1 - Math.exp(-FEEL.squash.recoilRecoverRate * dt);
+  entity.recoilKick += (0 - entity.recoilKick) * recoilBlend;
+  if (Math.abs(entity.recoilKick) < 0.05) entity.recoilKick = 0;
 }

@@ -1,8 +1,18 @@
 import { WEAPON_META_MAP } from '../../core/config';
 import type { EnemyEntity, HazardEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { FEEL } from '../../data/feel';
 import type { InputSnapshot } from '../../engine/InputManager';
 import { raycastRoomSolids } from './weaponBallistics';
+
+function applyShotSquash(player: PlayerEntity, weapon: keyof typeof FEEL.squash.playerShot): void {
+  const s = FEEL.squash.playerShot[weapon];
+  player.squashX = s.x;
+  player.squashY = s.y;
+  player.scaleX = s.x;
+  player.scaleY = s.y;
+  player.recoilKick = s.recoil;
+}
 
 function applySniperSynergies(world: World, player: PlayerEntity, target: EnemyEntity): void {
   if (player.synergies.cryoRounds) target.freezeTimer = Math.max(target.freezeTimer, 3.0);
@@ -49,8 +59,7 @@ function fireFlickWeapon(
 
   world.shotsFired += 1;
   player.flickCooldownTimer = player.stats.flickCooldown;
-  player.scaleX = 0.88;
-  player.scaleY = 1.12;
+  applyShotSquash(player, 'flick');
   world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, '#38bdf8', 20, 0.075);
   world.spawnDirectionalParticles(muzzleX, muzzleY, dirX, dirY, '#bae6fd', 5, 195);
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: 'flick' });
@@ -93,10 +102,9 @@ function fireShotgunWeapon(
   }
   world.shotsFired += 1;
   player.shotgunCooldownTimer = player.stats.shotgunCooldown;
-  player.scaleX = 0.82;
-  player.scaleY = 1.2;
-  player.vx -= dirX * 115;
-  player.vy -= dirY * 115;
+  applyShotSquash(player, 'shotgun');
+  player.vx -= dirX * FEEL.knockback.shotgunRecoil;
+  player.vy -= dirY * FEEL.knockback.shotgunRecoil;
   world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, '#fb923c', 34, 0.1);
   world.spawnDirectionalParticles(muzzleX, muzzleY, dirX, dirY, '#fdba74', 12, 260, 0.55);
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: 'shotgun' });
@@ -132,8 +140,7 @@ function firePlasmaWeapon(
   });
   world.shotsFired += 1;
   player.plasmaCooldownTimer = player.stats.plasmaCooldown;
-  player.scaleX = 0.86;
-  player.scaleY = 1.14;
+  applyShotSquash(player, 'plasma');
   world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, '#c084fc', 26, 0.09);
   world.spawnDirectionalParticles(muzzleX, muzzleY, dirX, dirY, '#d8b4fe', 8, 225);
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: 'plasma' });
@@ -203,7 +210,13 @@ function fireSniperWeapon(
     hitAnything = true;
     hitEnemyCount = 1;
     const shieldBonus = directEnemy.shield > 0 ? player.stats.sniperShieldBreak : 1;
-    world.damageEnemy(directEnemy, Math.round(player.stats.sniperDamage * shieldBonus), dirX * 260, dirY * 260, true);
+    world.damageEnemy(
+      directEnemy,
+      Math.round(player.stats.sniperDamage * shieldBonus),
+      dirX * FEEL.knockback.sniper,
+      dirY * FEEL.knockback.sniper,
+      true,
+    );
     applySniperSynergies(world, player, directEnemy);
     world.spawnDirectionalParticles(directEnemy.x, directEnemy.y, dirX, dirY, '#fde047', 16, 300);
   } else if (directHazard) {
@@ -236,7 +249,13 @@ function fireSniperWeapon(
       endX = target.x;
       endY = target.y;
       const shieldBonus = target.shield > 0 ? player.stats.sniperShieldBreak : 1;
-      world.damageEnemy(target, Math.round(player.stats.sniperDamage * shieldBonus), dirX * 250, dirY * 250, true);
+      world.damageEnemy(
+        target,
+        Math.round(player.stats.sniperDamage * shieldBonus),
+        dirX * FEEL.knockback.sniper,
+        dirY * FEEL.knockback.sniper,
+        true,
+      );
       applySniperSynergies(world, player, target);
       world.spawnDirectionalParticles(target.x, target.y, dirX, dirY, '#fde047', 14, 280);
     }
@@ -263,10 +282,9 @@ function fireSniperWeapon(
   world.shotsFired += 1;
   if (hitAnything) world.shotsHit += 1;
   player.sniperCooldownTimer = player.stats.sniperCooldown;
-  player.scaleX = 0.78;
-  player.scaleY = 1.24;
-  player.vx -= dirX * 140;
-  player.vy -= dirY * 140;
+  applyShotSquash(player, 'sniper');
+  player.vx -= dirX * FEEL.knockback.sniperRecoil;
+  player.vy -= dirY * FEEL.knockback.sniperRecoil;
 
   world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, '#fbbf24', 36, 0.11);
   world.spawnBeamFlash(muzzleX, muzzleY, endX, endY, '#fbbf24', 6.5, 0.2);
@@ -305,10 +323,9 @@ function fireRocketWeapon(
 
   world.shotsFired += 1;
   player.rocketCooldownTimer = player.stats.rocketCooldown;
-  player.scaleX = 0.82;
-  player.scaleY = 1.2;
-  player.vx -= dirX * 95;
-  player.vy -= dirY * 95;
+  applyShotSquash(player, 'rocket');
+  player.vx -= dirX * FEEL.knockback.rocketRecoil;
+  player.vy -= dirY * FEEL.knockback.rocketRecoil;
   world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, '#f43f5e', 30, 0.1);
   world.spawnDirectionalParticles(muzzleX, muzzleY, -dirX, -dirY, '#fdba74', 10, 195);
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: 'rocket' });

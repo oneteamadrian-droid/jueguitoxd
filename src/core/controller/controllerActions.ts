@@ -1,6 +1,7 @@
 import type { GameController, HudSubscriber } from '../GameController';
 import { dailySeed, type Profile } from '../profile';
 import type { CharacterAppearance, HudSnapshot, RoomNpcKind, WeaponId } from '../types';
+import { FEEL, type ShakeScale } from '../../data/feel';
 import { generateSeedCode } from '../../engine/SeededRng';
 import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
@@ -192,7 +193,7 @@ export function startChallengeWaves(ctrl: GameController, state: ControllerState
   if (ctrl.world.startChallengeWaves()) {
     ctrl.audio.playBossIntroStinger();
     ctrl.audio.setMusicState('combat', ctrl.world.room.biomeId, false);
-    ctrl.camera.addTrauma(0.35);
+    ctrl.camera.addTrauma(FEEL.shake.trauma.challengeStart);
     blurActiveElement();
     emitHudNow(ctrl, state);
   }
@@ -305,6 +306,12 @@ export function toggleMusicMute(ctrl: GameController, state: ControllerState): v
 
 export function setMusicDucking(ctrl: GameController, ducked: boolean): void {
   ctrl.audio.setMusicDucking(ducked);
+}
+
+export function setShakeScale(ctrl: GameController, state: ControllerState, scale: ShakeScale): void {
+  ctrl.world.setShakeScale(scale);
+  ctrl.camera.setShakeScale(ctrl.world.shakeScale);
+  emitHudNow(ctrl, state);
 }
 
 export function destroy(ctrl: GameController, state: ControllerState): void {

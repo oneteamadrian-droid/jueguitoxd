@@ -136,6 +136,7 @@ export function buildHudSnapshot(
     trackingLocked: world.player.trackingLockedEnemyId !== null,
     muted,
     musicMuted,
+    shakeScale: world.shakeScale,
     fixedHz: ENGINE_CONFIG.fixedHz,
     tickCount,
     appliedUpgrades: [...world.appliedUpgrades],

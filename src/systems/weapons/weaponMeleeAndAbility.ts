@@ -1,4 +1,5 @@
 import type { World } from '../../core/World';
+import { FEEL } from '../../data/feel';
 import { normalizeAngleDiff } from './weaponBallistics';
 
 /**
@@ -15,6 +16,10 @@ export function executeActiveAbility(world: World): boolean {
   player.abilityCooldownTimer = player.stats.abilityCooldown;
   player.hyperReflexTimer = 2.4;
   player.invulnTimer = Math.max(player.invulnTimer, 0.35);
+  player.squashX = 1.24;
+  player.squashY = 0.80;
+  player.scaleX = player.squashX;
+  player.scaleY = player.squashY;
 
   world.spawnShockwave(player.x, player.y, radius, '#00f0ff', 0.38);
   world.spawnShockwave(player.x, player.y, radius * 0.68, '#f43f5e', 0.28);
@@ -47,7 +52,7 @@ export function executeActiveAbility(world: World): boolean {
       if (e.shield > 0) {
         e.shield = Math.max(0, e.shield - 45);
       }
-      world.damageEnemy(e, 34, nx * 360, ny * 360, true);
+      world.damageEnemy(e, 34, nx * FEEL.knockback.ability, ny * FEEL.knockback.ability, true);
     }
   }
 
@@ -80,8 +85,11 @@ export function executeMeleeSlash(world: World): boolean {
   const dirY = Math.sin(player.aimAngle);
 
   player.meleeCooldownTimer = player.stats.meleeCooldown;
-  player.scaleX = 1.18;
-  player.scaleY = 0.86;
+  player.squashX = FEEL.squash.playerMelee.x;
+  player.squashY = FEEL.squash.playerMelee.y;
+  player.scaleX = player.squashX;
+  player.scaleY = player.squashY;
+  player.recoilKick = FEEL.squash.playerMelee.recoil;
   world.spawnSlashEffect(player.x, player.y, player.aimAngle, range, arcHalf * 2, '#f8fafc');
   world.addFloorDecal(
     player.x + dirX * (range * 0.45),
@@ -135,7 +143,7 @@ export function executeMeleeSlash(world: World): boolean {
         hits += 1;
         const nx = dist > 0.1 ? dx / dist : dirX;
         const ny = dist > 0.1 ? dy / dist : dirY;
-        world.damageEnemy(e, player.stats.meleeDamage, nx * 290, ny * 290, true);
+        world.damageEnemy(e, player.stats.meleeDamage, nx * FEEL.knockback.melee, ny * FEEL.knockback.melee, true);
         if (player.synergies.cryoRounds) e.freezeTimer = Math.max(e.freezeTimer, 2.2);
         if (player.synergies.venomRounds) e.poisonTimer = Math.max(e.poisonTimer, 3.0);
       }

@@ -1,0 +1,286 @@
+import type { Poolable } from '../engine/ObjectPool';
+import type { SpatialEntry } from '../engine/SpatialHashGrid';
+import type {
+  CharacterAppearance,
+  EnemyArchetype,
+  GamePhase,
+  HazardKind,
+  ProjectileKind,
+  WeaponId,
+} from './types';
+
+export interface PlayerSynergies {
+  ricochet: number;
+  splitOnHit: boolean;
+  cryoRounds: boolean;
+  venomRounds: boolean;
+  chainLightning: boolean;
+  phantomSlash: boolean;
+  bloodSiphon: boolean;
+  volatileKills: boolean;
+  killCounter: number;
+}
+
+export interface PlayerStats {
+  maxHp: number;
+  maxMana: number;
+  manaRegen: number;
+  manaCostMultiplier: number;
+  moveSpeed: number;
+  flickDamage: number;
+  flickCooldown: number;
+  flickSpeed: number;
+  flickManaBonus: number;
+  sniperDamage: number;
+  sniperCooldown: number;
+  sniperShieldBreak: number;
+  rocketDamage: number;
+  rocketCooldown: number;
+  rocketSplashRadius: number;
+  rocketSelfDamage: number;
+  shotgunDamage: number;
+  shotgunCooldown: number;
+  shotgunPellets: number;
+  plasmaDamage: number;
+  plasmaCooldown: number;
+  plasmaChains: number;
+  meleeDamage: number;
+  meleeRange: number;
+  meleeCooldown: number;
+  abilityCooldown: number;
+  trackDps: number;
+  trackRange: number;
+  dashCooldown: number;
+  dashSpeed: number;
+  reflexCritMultiplier: number;
+  pierceCount: number;
+  enemySpeedModifier: number;
+}
+
+export interface PlayerEntity {
+  slot: number;
+  name: string;
+  appearance: CharacterAppearance;
+  downed: boolean;
+  reviveProgress: number;
+  x: number;
+  y: number;
+  prevX: number;
+  prevY: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  aimAngle: number;
+  hp: number;
+  maxHp: number;
+  trailHp: number;
+  mana: number;
+  maxMana: number;
+  lowManaFlashTimer: number;
+  invulnTimer: number;
+  hitFlashTimer: number;
+  dashTimer: number;
+  dashCooldownTimer: number;
+  dashDirX: number;
+  dashDirY: number;
+  /** Strictly capped at 2 equipped weapons (MAX_EQUIPPED_WEAPONS = 2) */
+  unlockedWeapons: WeaponId[];
+  activeWeapon: WeaponId;
+  /** Blacksmith forge level per weapon */
+  weaponLevels: Record<WeaponId, number>;
+  flickCooldownTimer: number;
+  sniperCooldownTimer: number;
+  rocketCooldownTimer: number;
+  shotgunCooldownTimer: number;
+  plasmaCooldownTimer: number;
+  meleeCooldownTimer: number;
+  abilityCooldownTimer: number;
+  hyperReflexTimer: number;
+  trackingActive: boolean;
+  trackingLockedEnemyId: number | null;
+  trackingBeamEndX: number;
+  trackingBeamEndY: number;
+  freezeTimer: number;
+  poisonTimer: number;
+  poisonExposure: number;
+  scaleX: number;
+  scaleY: number;
+  /** Strictly visual elastic deformation & recoil kick (never serialized in net snapshots). */
+  squashX: number;
+  squashY: number;
+  recoilKick: number;
+  walkDistance: number;
+  stats: PlayerStats;
+  synergies: PlayerSynergies;
+}
+
+export interface EnemyTrailPoint {
+  x: number;
+  y: number;
+  r: number;
+}
+
+export interface EnemyEntity extends SpatialEntry {
+  id: number;
+  archetype: EnemyArchetype;
+  isElite: boolean;
+  isBoss: boolean;
+  bossName?: string;
+  bossPhase: 1 | 2;
+  bossPatternIndex: number;
+  bossSummonedAdds: boolean;
+  x: number;
+  y: number;
+  prevX: number;
+  prevY: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  baseRadius: number;
+  hp: number;
+  maxHp: number;
+  shield: number;
+  maxShield: number;
+  shieldFlashTimer: number;
+  angle: number;
+  angVel: number;
+  speed: number;
+  baseSpeed: number;
+  hitFlashTimer: number;
+  freezeTimer: number;
+  poisonTimer: number;
+  poisonTickAccum: number;
+  maneuverTimer: number;
+  evadeCooldown: number;
+  feintFlash: number;
+  zigzagSign: number;
+  blinkTargetX: number;
+  blinkTargetY: number;
+  reflexWindowTimer: number;
+  feintTimestampMs: number;
+  attackState: 'idle' | 'windup' | 'active' | 'recovery';
+  attackTimer: number;
+  attackCooldown: number;
+  telegraphAngle: number;
+  telegraphDuration: number;
+  hasAttackToken: boolean;
+  dying: boolean;
+  deathTimer: number;
+  maxDeathTimer: number;
+  /** Strictly visual elastic deformation & lateral impact kick (never serialized in net snapshots). */
+  squashX: number;
+  squashY: number;
+  recoilKick: number;
+  trail: EnemyTrailPoint[];
+}
+
+export interface ProjectileEntity extends Poolable {
+  id: number;
+  owner: 'player' | 'enemy';
+  ownerSlot: number;
+  kind: ProjectileKind;
+  x: number;
+  y: number;
+  prevX: number;
+  prevY: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  damage: number;
+  manaRefund: number;
+  splashRadius: number;
+  selfDamage: number;
+  life: number;
+  maxLife: number;
+  pierceLeft: number;
+  bouncesLeft: number;
+  isSplitChild: boolean;
+  chainLeft: number;
+  hitIds: number[];
+  color: string;
+}
+
+export interface ParticleEntity extends Poolable {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  size: number;
+  color: string;
+  drag: number;
+}
+
+export interface FloatingTextEntity extends Poolable {
+  x: number;
+  y: number;
+  vy: number;
+  text: string;
+  color: string;
+  life: number;
+  maxLife: number;
+  scale: number;
+}
+
+export interface PickupEntity {
+  id: number;
+  kind: 'vitality' | 'shard' | 'mana';
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  value: number;
+  life: number;
+  bobPhase: number;
+}
+
+export interface UpgradeOption {
+  id: string;
+  title: string;
+  tag: 'Sinergia' | 'Elemental' | 'Espada' | 'Balística' | 'Sangre' | 'Pacto Oscuro' | 'Forja' | 'Curación';
+  summary: string;
+  reactionHint?: string;
+  buffText?: string;
+  nerfText?: string;
+  isCursed?: boolean;
+  curseCost?: number;
+  goldCost?: number;
+  targetWeapon?: WeaponId;
+  serviceKey?: 'heal_hp' | 'purify_curse' | 'max_hp' | 'mana_tonic';
+  apply: (player: PlayerEntity) => void;
+}
+
+export interface GameEvents extends Record<string, unknown> {
+  shotFired: { x: number; y: number; angle: number; weapon: WeaponId };
+  meleeSwung: { x: number; y: number; angle: number; hits: number; deflected: number };
+  abilityUsed: { x: number; y: number; converted: number };
+  elementalReaction: { x: number; y: number; kind: 'thermal_shock' | 'acid_burst' };
+  gashaponSpun: { outcome: 'jackpot' | 'consumable' | 'junk' | 'explode'; label: string };
+  rerollUsed: { cost: number };
+  lowMana: { x: number; y: number };
+  explosion: { x: number; y: number; radius: number; kind: HazardKind | 'rocket' };
+  shieldBroken: { enemyId: number; x: number; y: number };
+  enemyFeint: { enemyId: number; archetype: EnemyArchetype; x: number; y: number };
+  enemyTelegraph: { enemyId: number; archetype: EnemyArchetype; x: number; y: number };
+  enemyAttack: { enemyId: number; archetype: EnemyArchetype; x: number; y: number; variant?: string };
+  bossPhaseChanged: { x: number; y: number; phase: number };
+  enemyHit: { enemyId: number; damage: number; x: number; y: number; isReflexCrit: boolean; reactionMs?: number };
+  enemyKilled: {
+    enemyId: number;
+    archetype: EnemyArchetype;
+    x: number;
+    y: number;
+    scoreAwarded: number;
+    isBoss: boolean;
+    isElite: boolean;
+  };
+  playerDashed: { x: number; y: number; dirX: number; dirY: number };
+  playerDamaged: { amount: number; remainingHp: number; slot?: number };
+  playerDowned: { slot: number; x: number; y: number };
+  playerRevived: { slot: number; x: number; y: number };
+  pickupCollected: { kind: 'vitality' | 'shard' | 'mana'; value: number; x: number; y: number };
+  roomCleared: { roomNumber: number; floorNumber: number; isBossRoom: boolean };
+  phaseChanged: { from: GamePhase; to: GamePhase };
+}

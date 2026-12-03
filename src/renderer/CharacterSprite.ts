@@ -1,6 +1,6 @@
 import type { CharacterAppearance, WeaponId } from '../core/types';
 
-const INK = '#080b12';
+const INK = '#05070c';
 
 export interface CharacterRenderParams {
   appearance: CharacterAppearance;
@@ -11,6 +11,7 @@ export interface CharacterRenderParams {
   dashing?: boolean;
   hyperReflex?: boolean;
   showWeapon?: boolean;
+  recoilKick?: number;
 }
 
 function shadeHex(hex: string, factor: number): string {
@@ -39,6 +40,7 @@ export function drawCharacterSprite(
     dashing = false,
     hyperReflex = false,
     showWeapon = true,
+    recoilKick = 0,
   } = params;
 
   const armorBase = hitFlash ? '#ffffff' : dashing ? appearance.visorColor : appearance.armorColor;
@@ -425,12 +427,16 @@ export function drawCharacterSprite(
   }
   ctx.restore();
 
-  // 6. HELD WEAPON ORIENTED TOWARD AIM ANGLE
+  // 6. HELD WEAPON ORIENTED TOWARD AIM ANGLE (with snappy recoil kickback)
   if (showWeapon) {
     ctx.save();
     ctx.rotate(aimAngle);
+    const kickOffset = Math.max(-4, Math.min(12, recoilKick));
+    if (Math.abs(kickOffset) > 0.05) {
+      ctx.translate(-kickOffset, 0);
+    }
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2.4;
 
     if (activeWeapon === 'sniper') {
       ctx.fillStyle = '#64748b';

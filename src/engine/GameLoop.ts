@@ -1,3 +1,5 @@
+import { FEEL } from '../data/feel';
+
 export interface GameLoopConfig {
   /** Fixed simulation step in seconds (default: 1/60s = 60Hz). */
   fixedDt: number;
@@ -24,7 +26,7 @@ export const DEFAULT_LOOP_CONFIG: GameLoopConfig = {
 
 /**
  * Deterministic fixed-timestep game loop with accumulator, spiral-of-death guard,
- * simulation-level hitstop freeze, and render interpolation alpha.
+ * simulation-level hitstop freeze, smooth slow-motion time scaling, and render interpolation alpha.
  */
 export class GameLoop {
   private readonly config: GameLoopConfig;
@@ -35,6 +37,9 @@ export class GameLoop {
   private lastTimestampMs = 0;
   private accumulator = 0;
   private hitstopRemaining = 0;
+  private slowMoScale = 1;
+  private slowMoElapsed = 0;
+  private slowMoDuration = 0;
   private totalSimTime = 0;
   private totalTicks = 0;
 
@@ -66,18 +71,54 @@ export class GameLoop {
     return this.hitstopRemaining;
   }
 
+  /** Current simulation time scale in (0, 1]; smoothly eases back to 1.0 during the slow-mo tail. */
+  public get timeScale(): number {
+    if (this.slowMoDuration <= 0 || this.slowMoElapsed >= this.slowMoDuration) {
+      return 1;
+    }
+    const progress = Math.max(0, Math.min(1, this.slowMoElapsed / this.slowMoDuration));
+    const rampStart = 1 - FEEL.slowMo.returnRampRatio;
+    if (progress <= rampStart) {
+      return this.slowMoScale;
+    }
+    const t = (progress - rampStart) / Math.max(0.001, 1 - rampStart);
+    const eased = t * t * (3 - 2 * t);
+    return this.slowMoScale + (1 - this.slowMoScale) * eased;
+  }
+
   /**
-   * Freezes physics/simulation steps for a brief weight-scaled impact window (30-80ms)
+   * Freezes physics/simulation steps for a brief weight-scaled impact window (30-90ms)
    * while visual updates (hit flashes, screen shake) and rendering continue at full framerate.
    */
   public triggerHitstop(durationSec: number): void {
     if (durationSec <= 0) return;
-    this.hitstopRemaining = Math.max(this.hitstopRemaining, Math.min(durationSec, 0.12));
+    this.hitstopRemaining = Math.max(
+      this.hitstopRemaining,
+      Math.min(durationSec, FEEL.hitstop.maxDurationSec),
+    );
+  }
+
+  /**
+   * Briefly slows simulation accumulation while keeping fixedDt strictly invariant,
+   * returning smoothly to 1.0. Callers must restrict this to solo mode so co-op never desyncs.
+   */
+  public triggerSlowMo(scale: number, durationSec: number): void {
+    if (!Number.isFinite(scale) || !Number.isFinite(durationSec) || durationSec <= 0) return;
+    const targetScale = Math.max(FEEL.slowMo.minScale, Math.min(1, scale));
+    if (targetScale >= 1) return;
+
+    const remaining = Math.max(0, this.slowMoDuration - this.slowMoElapsed);
+    this.slowMoScale = remaining > 0 ? Math.min(this.slowMoScale, targetScale) : targetScale;
+    this.slowMoDuration = Math.max(remaining, durationSec);
+    this.slowMoElapsed = 0;
   }
 
   public resetAccumulator(): void {
     this.accumulator = 0;
     this.hitstopRemaining = 0;
+    this.slowMoScale = 1;
+    this.slowMoElapsed = 0;
+    this.slowMoDuration = 0;
   }
 
   public start(): void {
@@ -113,7 +154,8 @@ export class GameLoop {
     if (this.hitstopRemaining > 0) {
       this.hitstopRemaining = Math.max(0, this.hitstopRemaining - clampedDt);
     } else {
-      this.accumulator += clampedDt;
+      const currentScale = this.timeScale;
+      this.accumulator += clampedDt * currentScale;
       while (this.accumulator >= this.config.fixedDt && stepsExecuted < this.config.maxSubSteps) {
         this.callbacks.onFixedUpdate(this.config.fixedDt);
         this.accumulator -= this.config.fixedDt;
@@ -125,6 +167,15 @@ export class GameLoop {
       // Discard excess accumulated time if maxSubSteps was hit to avoid spiral of death.
       if (stepsExecuted >= this.config.maxSubSteps && this.accumulator > this.config.fixedDt) {
         this.accumulator = this.config.fixedDt * 0.5;
+      }
+
+      if (this.slowMoDuration > 0) {
+        this.slowMoElapsed += clampedDt;
+        if (this.slowMoElapsed >= this.slowMoDuration) {
+          this.slowMoScale = 1;
+          this.slowMoElapsed = 0;
+          this.slowMoDuration = 0;
+        }
       }
     }
 

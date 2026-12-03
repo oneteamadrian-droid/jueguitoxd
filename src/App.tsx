@@ -297,6 +297,7 @@ export default function App() {
           onRestart={() => controllerRef.current?.startNewRun()}
           onReturnToTitle={() => controllerRef.current?.returnToTitle()}
           onOpenCustomizer={() => setShowCustomizer(true)}
+          onSetShakeScale={(scale) => controllerRef.current?.setShakeScale(scale)}
         />
       )}
 

@@ -1,4 +1,5 @@
 import { WEAPON_META_MAP } from '../config';
+import { FEEL } from '../../data/feel';
 import type { EnemyEntity, HazardEntity, HazardKind } from '../types';
 import type { World } from '../World';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
@@ -8,7 +9,7 @@ import { writeBestScore } from './worldPersistence';
 export function damageHazard(world: World, hazard: HazardEntity, amount: number): boolean {
   if (hazard.detonated) return false;
   hazard.hp -= amount;
-  hazard.hitFlashTimer = 0.08;
+  hazard.hitFlashTimer = FEEL.hitFlash.hazardSec;
   if (hazard.hp <= 0) {
     world.triggerHazard(hazard);
     return true;
@@ -102,8 +103,8 @@ export function detonateExplosion(
   const color = kind === 'rocket' ? '#fb7185' : '#f97316';
   world.bus.emit('explosion', { x, y, radius, kind });
   world.spawnShockwave(x, y, radius, color, 0.34);
-  world.spawnParticles(x, y, color, 28, 340, [2.8, 6.2]);
-  world.spawnParticles(x, y, '#fef08a', 14, 220, [2, 4.2]);
+  world.spawnParticles(x, y, color, FEEL.particles.explosionMain, 340, [2.8, 6.2]);
+  world.spawnParticles(x, y, '#fef08a', FEEL.particles.explosionCore, 220, [2, 4.2]);
   world.addFloorDecal(x, y, 'scorch', '#09090b', Math.min(54, radius * 0.42), 0.56);
 
   let enemiesHit = 0;
@@ -119,7 +120,7 @@ export function detonateExplosion(
       const dmg = Math.round(enemyDamage * falloff);
       const nx = dist > 0.1 ? dx / dist : 0;
       const ny = dist > 0.1 ? dy / dist : -1;
-      world.damageEnemy(e, dmg, nx * 240, ny * 240, false);
+      world.damageEnemy(e, dmg, nx * FEEL.knockback.explosionEnemy, ny * FEEL.knockback.explosionEnemy, false);
     }
   }
 
@@ -136,8 +137,8 @@ export function detonateExplosion(
       if (world.damagePlayer(playerSelfDamage, label)) {
         const nx = pdist > 0.1 ? pdx / pdist : 0;
         const ny = pdist > 0.1 ? pdy / pdist : 1;
-        world.player.vx += nx * 320;
-        world.player.vy += ny * 320;
+        world.player.vx += nx * FEEL.knockback.explosionPlayer;
+        world.player.vy += ny * FEEL.knockback.explosionPlayer;
       }
     }
   }
@@ -189,24 +190,33 @@ export function damageEnemy(
     const absorbed = Math.min(enemy.shield, remainingToHp);
     enemy.shield -= absorbed;
     remainingToHp -= absorbed;
-    enemy.shieldFlashTimer = 0.095;
-    world.spawnDirectionalParticles(enemy.x, enemy.y, knockX || 1, knockY || 0, '#38bdf8', 7, 230);
+    enemy.shieldFlashTimer = FEEL.hitFlash.shieldSec;
+    world.spawnDirectionalParticles(enemy.x, enemy.y, knockX || 1, knockY || 0, '#38bdf8', FEEL.particles.shieldSparks, 230);
 
     if (enemy.shield <= 0) {
       enemy.shield = 0;
       world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 16, '¡ESCUDO ROTO!', '#38bdf8', 1.12);
       world.spawnShockwave(enemy.x, enemy.y, enemy.radius + 38, '#38bdf8', 0.25);
-      world.spawnParticles(enemy.x, enemy.y, '#7dd3fc', 16, 260, [2.2, 4.6]);
+      world.spawnParticles(enemy.x, enemy.y, '#7dd3fc', FEEL.particles.shieldBreakBurst, 260, [2.2, 4.6]);
       world.bus.emit('shieldBroken', { enemyId: enemy.id, x: enemy.x, y: enemy.y });
     }
   }
 
   if (remainingToHp > 0) {
     enemy.hp -= remainingToHp;
-    enemy.hitFlashTimer = 0.085; // crisp white flash
+    enemy.hitFlashTimer = FEEL.hitFlash.enemySec;
   }
 
-  const knockResist = enemy.isBoss ? 0.14 : enemy.isElite ? 0.45 : 1.0;
+  const hitSquash = isReflexCrit ? FEEL.squash.enemyCritHit : FEEL.squash.enemyHit;
+  enemy.squashX = hitSquash.x;
+  enemy.squashY = hitSquash.y;
+  enemy.recoilKick = hitSquash.recoil * (knockX < 0 ? -1 : 1);
+
+  const knockResist = enemy.isBoss
+    ? FEEL.knockback.resistBoss
+    : enemy.isElite
+      ? FEEL.knockback.resistElite
+      : FEEL.knockback.resistNormal;
   enemy.vx += knockX * knockResist;
   enemy.vy += knockY * knockResist;
 
@@ -227,12 +237,22 @@ export function damageEnemy(
 
   if (isReflexCrit) {
     const label = reactionMs ? `CRÍT ${finalDamage} · ${reactionMs}ms` : `CRÍT ${finalDamage}!`;
-    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 10, label, '#f59e0b', 1.2);
-    world.spawnDirectionalParticles(enemy.x, enemy.y, hitDirX, hitDirY, '#f59e0b', 14, 310);
+    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 10, label, '#f59e0b', FEEL.particles.damagePopScaleCrit);
+    world.spawnDirectionalParticles(enemy.x, enemy.y, hitDirX, hitDirY, '#f59e0b', FEEL.particles.hitSparksCrit, 320);
   } else if (finalDamage >= 8) {
-    const dmgColor = enemy.shield > 0 ? '#7dd3fc' : '#ffffff';
-    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 8, `${Math.round(finalDamage)}`, dmgColor, 0.96);
-    world.spawnDirectionalParticles(enemy.x, enemy.y, hitDirX, hitDirY, enemy.shield > 0 ? '#38bdf8' : '#f43f5e', 6, 220);
+    const isHeavyHit = finalDamage >= FEEL.particles.damagePopHighThreshold;
+    const dmgColor = enemy.shield > 0 ? '#7dd3fc' : isHeavyHit ? '#fef08a' : '#ffffff';
+    const dmgScale = isHeavyHit ? FEEL.particles.damagePopScaleHigh : 0.96;
+    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 8, `${Math.round(finalDamage)}`, dmgColor, dmgScale);
+    world.spawnDirectionalParticles(
+      enemy.x,
+      enemy.y,
+      hitDirX,
+      hitDirY,
+      enemy.shield > 0 ? '#38bdf8' : '#f43f5e',
+      FEEL.particles.hitSparksNormal,
+      230,
+    );
   }
 
   if (enemy.hp <= 0) {
@@ -248,10 +268,24 @@ export function damageEnemy(
     const awarded = Math.round(cfg.scoreValue * eliteMult * world.combo);
     world.addScore(awarded);
 
-    // Persistent combat scar on the arena floor
-    world.addFloorDecal(enemy.x, enemy.y, 'splatter', cfg.color, enemy.isBoss ? 48 : enemy.radius * 1.15, 0.34);
+    // Persistent combat scars on the arena floor (pool-capped inside addFloorDecal)
+    world.addFloorDecal(enemy.x, enemy.y, 'splatter', cfg.color, enemy.isBoss ? 48 : enemy.radius * 1.18, 0.38);
+    if (enemy.isBoss || enemy.isElite) {
+      world.addFloorDecal(enemy.x, enemy.y, 'scorch', '#09090b', enemy.isBoss ? 34 : 20, 0.44);
+    }
 
-    world.spawnParticles(enemy.x, enemy.y, cfg.color, enemy.isBoss ? 48 : 22, enemy.isBoss ? 400 : 320, [2.5, 6.0]);
+    const burstCount = enemy.isBoss
+      ? FEEL.particles.killBurstBoss
+      : enemy.isElite
+        ? FEEL.particles.killBurstElite
+        : FEEL.particles.killBurstNormal;
+    const sparkCount = enemy.isBoss
+      ? FEEL.particles.killDirectionalBoss
+      : enemy.isElite
+        ? FEEL.particles.killDirectionalElite
+        : FEEL.particles.killDirectionalNormal;
+    world.spawnParticles(enemy.x, enemy.y, cfg.color, burstCount, enemy.isBoss ? 400 : 320, [2.5, 6.0]);
+    world.spawnDirectionalParticles(enemy.x, enemy.y, hitDirX, hitDirY, '#fef08a', sparkCount, enemy.isBoss ? 420 : 340, 0.72);
     if (enemy.isBoss) {
       world.spawnShockwave(enemy.x, enemy.y, 230, '#fde047', 0.55);
     }
@@ -260,7 +294,7 @@ export function damageEnemy(
       enemy.y - enemy.radius - 16,
       enemy.isBoss ? `¡JEFE CAÍDO! +${awarded}` : `+${awarded}`,
       enemy.isBoss ? '#fde047' : '#fbbf24',
-      enemy.isBoss ? 1.35 : 1.08,
+      enemy.isBoss ? 1.38 : 1.12,
     );
 
     // Synergy: Blood Siphon (heal 1 Heart every 5 kills)
@@ -350,7 +384,12 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
 
   world.player.hp = Math.max(0, world.player.hp - amount);
   world.player.invulnTimer = 0.85;
-  world.player.hitFlashTimer = 0.16;
+  world.player.hitFlashTimer = FEEL.hitFlash.playerSec;
+  world.player.squashX = FEEL.squash.playerDamage.x;
+  world.player.squashY = FEEL.squash.playerDamage.y;
+  world.player.scaleX = world.player.squashX;
+  world.player.scaleY = world.player.squashY;
+  world.player.recoilKick = FEEL.squash.playerDamage.recoil;
   if (world.players.length <= 1) {
     world.combo = 1.0;
     world.comboDecayTimer = 0;
@@ -360,7 +399,7 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
   }
 
   world.spawnParticles(world.player.x, world.player.y, '#f43f5e', 18, 270);
-  world.spawnFloatingText(world.player.x, world.player.y - 26, `-${amount}`, '#f43f5e', 1.18);
+  world.spawnFloatingText(world.player.x, world.player.y - 26, `-${amount}`, '#f43f5e', 1.2);
 
   if (world.player.hp <= 0) {
     world.player.downed = true;

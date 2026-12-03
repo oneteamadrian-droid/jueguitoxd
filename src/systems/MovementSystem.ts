@@ -1,4 +1,5 @@
 import { clampEntityToArena, resolveCircleVsCircle, resolveCircleVsRect, type World } from '../core/World';
+import { FEEL } from '../data/feel';
 import type { PlayerInputSource } from '../engine/InputManager';
 
 const DASH_DURATION = 0.14;
@@ -37,10 +38,9 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
     player.trailHp = player.hp;
   }
 
-  // Exponentially damp squash-and-stretch back to (1, 1)
-  const scaleDamp = 1 - Math.exp(-16 * dt);
-  player.scaleX += (1 - player.scaleX) * scaleDamp;
-  player.scaleY += (1 - player.scaleY) * scaleDamp;
+  // Keep legacy scaleX/scaleY mirrors synchronized with visual squash state
+  player.scaleX = player.squashX;
+  player.scaleY = player.squashY;
 
   // Combo decay if player stops landing hits
   // The combo is shared by the whole squad: only the lead player's pass decays it (once per tick).
@@ -76,8 +76,17 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
     player.dashDirY = hasMove ? snap.moveY : Math.sin(player.aimAngle);
     player.dashTimer = DASH_DURATION;
     player.dashCooldownTimer = player.stats.dashCooldown;
-    player.scaleX = 1.26;
-    player.scaleY = 0.78;
+
+    // Stretch along the dash direction while keeping sprite orientation readable
+    const dirLenSq = player.dashDirX * player.dashDirX + player.dashDirY * player.dashDirY || 1;
+    const horizWeight = (player.dashDirX * player.dashDirX) / dirLenSq;
+    const stretch = FEEL.squash.playerDash.x;
+    const compress = FEEL.squash.playerDash.y;
+    player.squashX = compress + (stretch - compress) * horizWeight;
+    player.squashY = stretch - (stretch - compress) * horizWeight;
+    player.scaleX = player.squashX;
+    player.scaleY = player.squashY;
+
     world.spawnParticles(player.x, player.y, '#22d3ee', 10, 210, [2, 4]);
     world.bus.emit('playerDashed', {
       x: player.x,

@@ -16,6 +16,7 @@ import { GameLoop } from '../engine/GameLoop';
 import { InputManager } from '../engine/InputManager';
 import { MultiplayerClient } from '../engine/MultiplayerClient';
 import type { MultiplayerLobbyState } from '../engine/MultiplayerClient';
+import type { ShakeScale } from '../data/feel';
 import type { Profile } from './profile';
 import { CanvasRenderer } from '../renderer/CanvasRenderer';
 import * as actions from './controller/controllerActions';
@@ -53,6 +54,7 @@ export class GameController {
     this.fsm = new RunStateMachine(this.bus, 'title');
     this.world = new World(this.bus, initialSeed);
     this.camera = new Camera();
+    this.camera.setShakeScale(this.world.shakeScale);
     this.input = new InputManager();
     this.audio = new AudioEngine();
     this.renderer = new CanvasRenderer(canvas);
@@ -233,6 +235,10 @@ export class GameController {
 
   public setMusicDucking(ducked: boolean): void {
     actions.setMusicDucking(this, ducked);
+  }
+
+  public setShakeScale(scale: ShakeScale): void {
+    actions.setShakeScale(this, this.state, scale);
   }
 
   public destroy(): void {

@@ -1,0 +1,243 @@
+import type {
+  BiomeId,
+  BiomeTrapKind,
+  ExitDirection,
+  FloorDecalKind,
+  HazardKind,
+  PetKind,
+  ResolvedAesthetic,
+  RoomNpcKind,
+  RoomShape,
+  Vec2,
+  WeaponId,
+} from './types';
+
+export interface ObstacleRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface HazardEntity {
+  id: number;
+  kind: HazardKind;
+  x: number;
+  y: number;
+  radius: number;
+  hp: number;
+  maxHp: number;
+  hitFlashTimer: number;
+  detonated: boolean;
+}
+
+export interface BiomeTrapEntity {
+  id: number;
+  kind: BiomeTrapKind;
+  x: number;
+  y: number;
+  radius: number;
+  cycleTimer: number;
+  active: boolean;
+}
+
+export interface FloorDecal {
+  x: number;
+  y: number;
+  radius: number;
+  rotation: number;
+  kind: FloorDecalKind;
+  color: string;
+  alpha: number;
+}
+
+export interface AmbientMote {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  alpha: number;
+  phase: number;
+}
+
+export interface StatusZoneEntity {
+  id: number;
+  kind: 'cryo' | 'poison';
+  x: number;
+  y: number;
+  radius: number;
+  life: number;
+  maxLife: number;
+}
+
+export interface MortarTelegraph {
+  id: number;
+  x: number;
+  y: number;
+  radius: number;
+  timer: number;
+  maxTimer: number;
+  damage: number;
+  color: string;
+}
+
+export interface BeamFlash {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  life: number;
+  maxLife: number;
+  color: string;
+  width: number;
+}
+
+export interface SlashEffect {
+  x: number;
+  y: number;
+  angle: number;
+  radius: number;
+  arc: number;
+  life: number;
+  maxLife: number;
+  color: string;
+}
+
+export interface ShockwaveEffect {
+  x: number;
+  y: number;
+  radius: number;
+  maxRadius: number;
+  life: number;
+  maxLife: number;
+  color: string;
+}
+
+export interface MuzzleFlashEffect {
+  x: number;
+  y: number;
+  angle: number;
+  radius: number;
+  life: number;
+  maxLife: number;
+  color: string;
+}
+
+export interface DashGhostEffect {
+  x: number;
+  y: number;
+  aimAngle: number;
+  life: number;
+  maxLife: number;
+  color: string;
+}
+
+export interface BonusAltar {
+  x: number;
+  y: number;
+  radius: number;
+  used: boolean;
+}
+
+export interface GashaponMachine {
+  x: number;
+  y: number;
+  radius: number;
+  cost: number;
+  usesLeft: number;
+  exploded: boolean;
+  shakeTimer: number;
+  lastOutcome: 'none' | 'jackpot' | 'consumable' | 'junk' | 'explode';
+}
+
+export interface ChallengeObelisk {
+  x: number;
+  y: number;
+  radius: number;
+  state: 'idle' | 'active' | 'completed';
+  currentWave: number;
+  totalWaves: number;
+  waveDelayTimer: number;
+}
+
+export interface RoomNpcEntity {
+  kind: RoomNpcKind;
+  x: number;
+  y: number;
+  radius: number;
+  usesLeft: number;
+}
+
+export interface WeaponDropEntity {
+  weaponId: WeaponId;
+  x: number;
+  y: number;
+  radius: number;
+  collected: boolean;
+}
+
+export interface FloorDetail {
+  x: number;
+  y: number;
+  size: number;
+  variant: 'stone' | 'crack' | 'speck';
+  rotation: number;
+}
+
+export interface ExitGate {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  direction: ExitDirection;
+  unlocked: boolean;
+}
+
+export interface RoomLayout {
+  roomNumber: number;
+  floorNumber: number;
+  roomInStage: number;
+  roomsInCurrentStage: number;
+  isBossRoom: boolean;
+  isEliteRoom: boolean;
+  isBonusRoom: boolean;
+  biomeIndex: number;
+  biomeId: BiomeId;
+  resolvedAesthetic: ResolvedAesthetic;
+  shape: RoomShape;
+  entryDirection: ExitDirection;
+  width: number;
+  height: number;
+  playerSpawn: Vec2;
+  wallBlocks: ObstacleRect[];
+  obstacles: ObstacleRect[];
+  hazardSpawns: Array<{ kind: HazardKind; x: number; y: number }>;
+  biomeTrapSpawns: Array<{ kind: BiomeTrapKind; x: number; y: number; radius: number }>;
+  enemySpawns: Vec2[];
+  floorDetails: FloorDetail[];
+  bonusAltar: BonusAltar | null;
+  gashapon: GashaponMachine | null;
+  challengeObelisk: ChallengeObelisk | null;
+  npc: RoomNpcEntity | null;
+  weaponDrop: WeaponDropEntity | null;
+  exitGate: ExitGate;
+}
+
+export interface PetEntity {
+  kind: PetKind;
+  name: string;
+  abilityLabel: string;
+  x: number;
+  y: number;
+  prevX: number;
+  prevY: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  facing: number;
+  actionCooldown: number;
+  manaTickTimer: number;
+  healUsedThisStage: boolean;
+  bobPhase: number;
+}

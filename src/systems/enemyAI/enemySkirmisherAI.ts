@@ -1,10 +1,17 @@
 import type { EnemyEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { FEEL } from '../../data/feel';
 import type { PointerState } from '../../engine/InputManager';
 import { randRange, releaseAttackToken, triggerEnemyFeint, tryAcquireAttackToken } from './enemyAITactics';
 
 const FEINTER_ELITE_SPREADS = [-0.18, 0, 0.18] as const;
 const SINGLE_SPREAD = [0] as const;
+
+function applyWindupSquash(e: EnemyEntity): void {
+  const progress = 1 - Math.max(0, e.attackTimer / Math.max(0.01, e.telegraphDuration));
+  e.squashX = 1 + (FEEL.squash.enemyTelegraph.x - 1) * progress;
+  e.squashY = 1 - (1 - FEEL.squash.enemyTelegraph.y) * progress;
+}
 
 export function updateFeinterAI(
   world: World,
@@ -53,6 +60,7 @@ export function updateFeinterAI(
   } else if (e.attackState === 'windup') {
     e.telegraphAngle = angleToPlayer;
     e.attackTimer -= dt * chillMult;
+    applyWindupSquash(e);
     if (e.attackTimer <= 0) {
       const spreads = e.isElite ? FEINTER_ELITE_SPREADS : SINGLE_SPREAD;
       for (let s = 0; s < spreads.length; s++) {
@@ -70,6 +78,8 @@ export function updateFeinterAI(
           color: '#f43f5e',
         });
       }
+      e.squashX = FEEL.squash.enemyFire.x;
+      e.squashY = FEEL.squash.enemyFire.y;
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: e.archetype, x: e.x, y: e.y });
       releaseAttackToken(world, e);
       e.attackState = 'idle';
@@ -105,6 +115,8 @@ export function updateZigZagAI(
     const burst = e.baseSpeed * (e.isElite ? 1.72 : 1.52) * chillMult;
     e.vx = Math.cos(targetAngle) * burst;
     e.vy = Math.sin(targetAngle) * burst;
+    e.squashX = FEEL.squash.enemyLunge.y;
+    e.squashY = FEEL.squash.enemyLunge.x;
     world.spawnParticles(e.x, e.y, '#10b981', 5, 130, [1.8, 3.4]);
     if (!ambientOnly) {
       world.bus.emit('enemyFeint', { enemyId: e.id, archetype: 'zigzag', x: e.x, y: e.y });
@@ -128,6 +140,8 @@ export function updateZigZagAI(
       pierceLeft: 0,
       color: '#34d399',
     });
+    e.squashX = FEEL.squash.enemyFire.x;
+    e.squashY = FEEL.squash.enemyFire.y;
     world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'zigzag', x: e.x, y: e.y });
     e.attackCooldown = 1.9;
   }
@@ -182,11 +196,14 @@ export function updateBulwarkAI(
     }
     e.angle = e.telegraphAngle;
     e.attackTimer -= dt * chillMult;
+    applyWindupSquash(e);
     if (e.attackTimer <= 0) {
       e.attackState = 'active';
       e.attackTimer = 0.42;
       e.vx = Math.cos(e.telegraphAngle) * (e.baseSpeed * 4.4 * chillMult);
       e.vy = Math.sin(e.telegraphAngle) * (e.baseSpeed * 4.4 * chillMult);
+      e.squashX = FEEL.squash.enemyLunge.x;
+      e.squashY = FEEL.squash.enemyLunge.y;
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'bulwark', x: e.x, y: e.y });
     }
   } else if (e.attackState === 'active') {

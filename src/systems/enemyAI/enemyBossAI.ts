@@ -1,6 +1,7 @@
 import { ARENA_CONFIG } from '../../core/config';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { FEEL } from '../../data/feel';
 import { createEnemy } from '../../entities/Enemy';
 import { randRange } from './enemyAITactics';
 
@@ -19,6 +20,8 @@ export function updateBossAI(
   if (e.bossPhase === 1 && e.hp <= e.maxHp * 0.5) {
     e.bossPhase = 2;
     e.shield = Math.round(e.maxShield * 0.65);
+    e.squashX = FEEL.squash.bossPhase.x;
+    e.squashY = FEEL.squash.bossPhase.y;
     world.spawnShockwave(e.x, e.y, 210, '#ef4444', 0.45);
     world.spawnFloatingText(e.x, e.y - e.radius - 20, 'FASE II · FURIA', '#fde047', 1.35);
     world.bus.emit('bossPhaseChanged', { x: e.x, y: e.y, phase: 2 });
@@ -51,6 +54,9 @@ export function updateBossAI(
     }
     e.angle = e.telegraphAngle;
     e.attackTimer -= dt * chillMult;
+    const progress = 1 - Math.max(0, e.attackTimer / Math.max(0.01, e.telegraphDuration));
+    e.squashX = 1 + (FEEL.squash.enemyTelegraph.x - 1) * progress;
+    e.squashY = 1 - (1 - FEEL.squash.enemyTelegraph.y) * progress;
 
     if (e.attackTimer <= 0) {
       if (pattern === 0) {
@@ -85,6 +91,8 @@ export function updateBossAI(
             '#ef4444',
           );
         }
+        e.squashX = FEEL.squash.enemyFire.x;
+        e.squashY = FEEL.squash.enemyFire.y;
         world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'spiral' });
         e.attackState = 'recovery';
         e.attackTimer = p2 ? 0.45 : 0.65;
@@ -95,6 +103,8 @@ export function updateBossAI(
         const chargeSpeed = e.baseSpeed * (p2 ? 4.3 : 3.7) * chillMult;
         e.vx = Math.cos(e.telegraphAngle) * chargeSpeed;
         e.vy = Math.sin(e.telegraphAngle) * chargeSpeed;
+        e.squashX = FEEL.squash.enemyLunge.x;
+        e.squashY = FEEL.squash.enemyLunge.y;
         e.reflexWindowTimer = 0.55;
         e.feintTimestampMs = performance.now();
         world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'charge' });
@@ -118,6 +128,8 @@ export function updateBossAI(
             color: '#fde047',
           });
         }
+        e.squashX = FEEL.squash.enemyFire.x;
+        e.squashY = FEEL.squash.enemyFire.y;
         world.spawnParticles(e.x, e.y, '#fde047', 16, 220);
         world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'volley' });
         e.attackState = 'recovery';

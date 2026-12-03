@@ -2,7 +2,7 @@ import { PET_CONFIGS } from '../../core/config';
 import type { PetEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { drawCharacterSprite } from '../CharacterSprite';
-import { INK, lerp } from './drawUtils';
+import { drawContactShadow, INK, lerp } from './drawUtils';
 
 export function drawPet(ctx: CanvasRenderingContext2D, pet: PetEntity, alpha: number): void {
   const px = lerp(pet.prevX, pet.x, alpha);
@@ -13,14 +13,12 @@ export function drawPet(ctx: CanvasRenderingContext2D, pet: PetEntity, alpha: nu
   ctx.save();
   ctx.translate(px, py);
 
-  ctx.fillStyle = 'rgba(4, 4, 8, 0.42)';
-  ctx.beginPath();
-  ctx.ellipse(0, 10, 10, 4.2, 0, 0, Math.PI * 2);
-  ctx.fill();
+  const shadowScale = 1 - bob * 0.04;
+  drawContactShadow(ctx, 0, 10, 11 * shadowScale, 4.6 * shadowScale, 0.56);
 
   ctx.translate(0, -bob);
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.5;
 
   if (pet.kind === 'hound') {
     // Steel Hound (angular wolf mask)
@@ -112,14 +110,11 @@ function drawDownedHero(
   const pulse = 0.5 + 0.5 * Math.sin(pulseClock * 5);
   ctx.save();
   ctx.translate(x, y);
-  ctx.fillStyle = 'rgba(4, 6, 12, 0.55)';
-  ctx.beginPath();
-  ctx.ellipse(0, 4, p.radius * 1.2, p.radius * 0.55, 0, 0, Math.PI * 2);
-  ctx.fill();
+  drawContactShadow(ctx, 0, 5, p.radius * 1.24, p.radius * 0.56, 0.62);
 
   ctx.fillStyle = '#334155';
   ctx.strokeStyle = color;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
   ctx.ellipse(0, 0, p.radius * 0.95, p.radius * 0.6, 0.15, 0, Math.PI * 2);
   ctx.fill();
@@ -180,11 +175,9 @@ function drawOnePlayer(
   ctx.translate(drawX, drawY);
   if (invulnBlink) ctx.globalAlpha = 0.55;
 
-  // Ground shadow
-  ctx.fillStyle = 'rgba(4, 6, 12, 0.58)';
-  ctx.beginPath();
-  ctx.ellipse(0, p.radius * 0.94, p.radius * 1.05, p.radius * 0.42, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // Ground contact shadow anchoring hero cleanly to floor
+  const shadowScale = 1 - walkBob * 0.03;
+  drawContactShadow(ctx, 0, p.radius * 0.96, p.radius * 1.12 * shadowScale, p.radius * 0.45 * shadowScale, 0.66);
 
   // Squad marker ring under the feet (each hero keeps their own colour)
   if (squad) {
@@ -193,6 +186,15 @@ function drawOnePlayer(
     ctx.lineWidth = isLocal ? 2.2 : 1.6;
     ctx.beginPath();
     ctx.ellipse(0, p.radius * 0.94, p.radius * 1.35, p.radius * 0.56, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = invulnBlink ? 0.55 : 1;
+  } else {
+    // Subtle tactical rim under solo hero for instant <100ms focal anchoring
+    ctx.strokeStyle = appearance.visorColor;
+    ctx.globalAlpha = (invulnBlink ? 0.55 : 1) * 0.28;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(0, p.radius * 0.95, p.radius * 1.24, p.radius * 0.48, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.globalAlpha = invulnBlink ? 0.55 : 1;
   }
@@ -212,9 +214,12 @@ function drawOnePlayer(
     ctx.stroke();
   }
 
+  const bodyKickX = -Math.cos(p.aimAngle) * p.recoilKick * 0.3;
+  const bodyKickY = -Math.sin(p.aimAngle) * p.recoilKick * 0.3;
+
   ctx.save();
-  ctx.translate(0, -walkBob);
-  ctx.scale(p.scaleX, p.scaleY);
+  ctx.translate(bodyKickX, -walkBob + bodyKickY);
+  ctx.scale(p.squashX, p.squashY);
   drawCharacterSprite(ctx, {
     appearance,
     aimAngle: p.aimAngle,
@@ -224,6 +229,7 @@ function drawOnePlayer(
     dashing: p.dashTimer > 0,
     hyperReflex: p.hyperReflexTimer > 0,
     showWeapon: true,
+    recoilKick: p.recoilKick,
   });
   ctx.restore();
 
