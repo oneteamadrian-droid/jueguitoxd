@@ -1,12 +1,13 @@
 import type { World } from '../../core/World';
 import { drawContactShadow, INK } from './drawUtils';
+import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
 
 const GASHAPON_CAPSULES = [
-  { x: -11, y: -15, c: '#fbbf24' },
-  { x: 0, y: -14, c: '#f43f5e' },
-  { x: 11, y: -16, c: '#38bdf8' },
-  { x: -5, y: -25, c: '#a855f7' },
-  { x: 7, y: -26, c: '#10b981' },
+  { x: -11, y: -15, c: '#c9973e' },
+  { x: 0, y: -14, c: '#d92638' },
+  { x: 11, y: -16, c: '#dad5c7' },
+  { x: -5, y: -25, c: '#c26c38' },
+  { x: 7, y: -26, c: '#2ea893' },
 ] as const;
 
 export function drawGashaponMachine(
@@ -17,76 +18,78 @@ export function drawGashaponMachine(
   const g = world.room.gashapon;
   if (!g) return;
   const shakeX = g.shakeTimer > 0 ? Math.sin(pulseClock * 65) * 4 : 0;
+  const near = world.isNearGashapon();
 
   ctx.save();
   ctx.translate(g.x + shakeX, g.y);
 
-  // Grounded contact shadow
-  drawContactShadow(ctx, 0, 22, 34, 12, 0.62);
+  drawContactShadow(ctx, 0, 22, 34, 12, 0.72);
 
   if (g.exploded) {
-    ctx.fillStyle = '#27272a';
+    ctx.fillStyle = '#202229';
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = 2.8;
     ctx.fillRect(-24, -8, 48, 28);
     ctx.strokeRect(-24, -8, 48, 28);
-    ctx.font = '800 11px ui-sans-serif, system-ui, sans-serif';
+    ctx.font = '700 11px "JetBrains Mono", ui-monospace, monospace';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText('EXPLOTADA', 0, -20);
+    ctx.fillStyle = '#8b877d';
+    ctx.fillText('DESTRUIDA', 0, -20);
     ctx.restore();
     return;
   }
 
-  // Angular crimson-amber arcade cabinet base
-  ctx.fillStyle = '#9f1239';
+  if (near) {
+    drawCrosshairBrackets(ctx, 0, -8, 38, '#c9973e', 1.9);
+  }
+
+  // Brutalist riveted crimson-iron dispenser base
+  ctx.fillStyle = '#6f1722';
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.8;
+  ctx.lineWidth = 3;
   ctx.fillRect(-24, -6, 48, 30);
   ctx.strokeRect(-24, -6, 48, 30);
 
-  // Coin slot + crank
-  ctx.fillStyle = '#fbbf24';
+  // Brass coin slot + crank plate
+  ctx.fillStyle = '#c9973e';
   ctx.fillRect(-10, 2, 20, 12);
   ctx.strokeRect(-10, 2, 20, 12);
   ctx.fillStyle = INK;
   ctx.fillRect(-2, 5, 4, 6);
 
-  // Upper glass capsule chamber
-  ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
-  ctx.strokeStyle = '#e2e8f0';
+  // Armored glass capsule chamber
+  ctx.fillStyle = 'rgba(229, 223, 210, 0.12)';
+  ctx.strokeStyle = '#dad5c7';
   ctx.lineWidth = 2.4;
   ctx.fillRect(-22, -40, 44, 34);
   ctx.strokeRect(-22, -40, 44, 34);
 
-  // Capsules inside
   for (let i = 0; i < GASHAPON_CAPSULES.length; i++) {
     const c = GASHAPON_CAPSULES[i];
     ctx.fillStyle = c.c;
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.arc(c.x, c.y, 5.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }
 
-  // Top crown cap
-  ctx.fillStyle = '#fbbf24';
+  // Heavy top cap
+  ctx.fillStyle = '#c9973e';
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 2.6;
   ctx.fillRect(-25, -47, 50, 8);
   ctx.strokeRect(-25, -47, 50, 8);
 
-  const near = world.isNearGashapon();
-  ctx.font = '900 12px ui-sans-serif, system-ui, sans-serif';
+  ctx.font = '700 11px "JetBrains Mono", ui-monospace, monospace';
   ctx.textAlign = 'center';
-  ctx.strokeStyle = 'rgba(6, 6, 10, 0.94)';
+  ctx.strokeStyle = INK;
   ctx.lineWidth = 4;
-  ctx.fillStyle = near ? '#fde047' : '#fcd34d';
+  ctx.fillStyle = near ? '#e5dfd2' : '#c9973e';
   const label = near
-    ? `[E] GASHAPON · ${g.cost} ORO (${g.usesLeft})`
-    : `GASHAPON · ${g.cost} ORO`;
+    ? `[E] GASHAPON · ${g.cost} AU (${g.usesLeft})`
+    : `GASHAPON · ${g.cost} AU`;
   ctx.strokeText(label, 0, -58);
   ctx.fillText(label, 0, -58);
 
@@ -100,33 +103,48 @@ export function drawBonusAltar(
 ): void {
   const altar = world.room.bonusAltar;
   if (!altar) return;
+  const near = world.isNearBonusAltar();
   const pulse = 0.7 + 0.3 * Math.sin(pulseClock * 4);
-  const bob = Math.sin(pulseClock * 3.5) * 4;
+  const bob = Math.sin(pulseClock * 3.5) * 3.5;
 
   ctx.save();
-  drawContactShadow(ctx, altar.x, altar.y + 22, 40, 12, 0.64);
 
-  // Brutalist obsidian pedestal
-  ctx.fillStyle = '#271e36';
+  // Functional floor ritual sigil beneath Sacrifice Altar
+  ctx.save();
+  ctx.globalAlpha = altar.used ? 0.16 : near ? 0.85 : 0.45 + pulse * 0.18;
+  drawRitualSigil(
+    ctx,
+    altar.x,
+    altar.y + 8,
+    56,
+    altar.used ? 0 : pulseClock * 0.45,
+    altar.used ? '#686d78' : '#d92638',
+    2,
+  );
+  ctx.restore();
+
+  drawContactShadow(ctx, altar.x, altar.y + 22, 40, 12, 0.72);
+
+  // Brutalist obsidian stone pedestal
+  ctx.fillStyle = '#1b1822';
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.8;
+  ctx.lineWidth = 3;
   ctx.fillRect(altar.x - 32, altar.y - 10, 64, 34);
   ctx.strokeRect(altar.x - 32, altar.y - 10, 64, 34);
 
-  ctx.fillStyle = '#3f2e57';
+  ctx.fillStyle = '#2d2635';
   ctx.fillRect(altar.x - 28, altar.y - 18, 56, 14);
   ctx.strokeRect(altar.x - 28, altar.y - 18, 56, 14);
 
   if (!altar.used) {
-    ctx.fillStyle = `rgba(244, 63, 94, ${0.22 * pulse})`;
-    ctx.beginPath();
-    ctx.arc(altar.x, altar.y - 36 + bob, 26, 0, Math.PI * 2);
-    ctx.fill();
+    if (near) {
+      drawCrosshairBrackets(ctx, altar.x, altar.y - 14, 44, '#e5dfd2', 1.9);
+    }
 
-    // Razor crimson crystal
-    ctx.fillStyle = '#e11d48';
+    // Razor blood-crimson monolith crystal (no soft glow blob)
+    ctx.fillStyle = '#be183b';
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2.8;
     ctx.beginPath();
     ctx.moveTo(altar.x, altar.y - 56 + bob);
     ctx.lineTo(altar.x + 12, altar.y - 35 + bob);
@@ -136,22 +154,21 @@ export function drawBonusAltar(
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(altar.x - 3, altar.y - 38 + bob, 6, 6);
+    ctx.fillStyle = '#e5dfd2';
+    ctx.fillRect(altar.x - 2.5, altar.y - 39 + bob, 5, 7);
 
-    const near = world.isNearBonusAltar();
-    ctx.font = '900 12px ui-sans-serif, system-ui, sans-serif';
+    ctx.font = '700 11px "JetBrains Mono", ui-monospace, monospace';
     ctx.textAlign = 'center';
-    ctx.fillStyle = near ? '#fde047' : '#fda4af';
-    ctx.strokeStyle = 'rgba(8, 6, 12, 0.94)';
+    ctx.fillStyle = near ? '#e5dfd2' : '#d92638';
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 4;
-    const prompt = near ? '[E] PACTO DE SACRIFICIO (VIDA / MALDICIÓN)' : 'ALTAR DE SACRIFICIO';
+    const prompt = near ? '[E] PACTO DE SACRIFICIO (VIDA / MALD.)' : 'ALTAR DE SACRIFICIO';
     ctx.strokeText(prompt, altar.x, altar.y - 68);
     ctx.fillText(prompt, altar.x, altar.y - 68);
   } else {
-    ctx.font = '800 11px ui-sans-serif, system-ui, sans-serif';
+    ctx.font = '700 10.5px "JetBrains Mono", ui-monospace, monospace';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#7e7a72';
     ctx.fillText('PACTO SELLADO', altar.x, altar.y - 28);
   }
 
@@ -165,17 +182,38 @@ export function drawChallengeObelisk(
 ): void {
   const ob = world.room.challengeObelisk;
   if (!ob) return;
+  const near = world.isNearChallengeObelisk();
   const pulse = 0.65 + 0.35 * Math.sin(pulseClock * 6);
+  const sigilColor =
+    ob.state === 'completed' ? '#2ea893' : ob.state === 'active' ? '#d92638' : '#c9973e';
 
   ctx.save();
   ctx.translate(ob.x, ob.y);
 
-  drawContactShadow(ctx, 0, 22, 30, 11, 0.64);
+  // Functional sigil beneath Challenge Obelisk (accelerates during active combat waves)
+  ctx.save();
+  ctx.globalAlpha = ob.state === 'completed' ? 0.25 : ob.state === 'active' ? 0.78 : near ? 0.85 : 0.48;
+  drawRitualSigil(
+    ctx,
+    0,
+    8,
+    ob.state === 'active' ? 62 : 52,
+    ob.state === 'completed' ? 0 : pulseClock * (ob.state === 'active' ? 1.55 : 0.5),
+    sigilColor,
+    ob.state === 'active' ? 3 : 2,
+  );
+  ctx.restore();
 
-  // Tall sharp spiked crimson obelisk
-  ctx.fillStyle = ob.state === 'completed' ? '#334155' : '#1e1b2e';
-  ctx.strokeStyle = ob.state === 'active' ? '#f43f5e' : INK;
-  ctx.lineWidth = 2.8;
+  drawContactShadow(ctx, 0, 22, 30, 11, 0.72);
+
+  if (near && ob.state === 'idle') {
+    drawCrosshairBrackets(ctx, 0, -14, 38, '#e5dfd2', 1.9);
+  }
+
+  // Tall sharp gothic-iron obelisk
+  ctx.fillStyle = ob.state === 'completed' ? '#252a32' : '#181920';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3.2;
   ctx.beginPath();
   ctx.moveTo(0, -56);
   ctx.lineTo(18, -16);
@@ -186,21 +224,23 @@ export function drawChallengeObelisk(
   ctx.fill();
   ctx.stroke();
 
-  // Glowing rune slit down center
+  // Sharp vertical rune slit
   ctx.fillStyle =
     ob.state === 'completed'
-      ? '#10b981'
+      ? '#2ea893'
       : ob.state === 'active'
-        ? `rgba(244, 63, 94, ${0.7 + pulse * 0.3})`
-        : '#f43f5e';
+        ? `rgba(217, 38, 56, ${0.72 + pulse * 0.28})`
+        : '#d92638';
   ctx.fillRect(-3.5, -36, 7, 40);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(-3.5, -36, 7, 40);
 
-  const near = world.isNearChallengeObelisk();
-  ctx.font = '900 12px ui-sans-serif, system-ui, sans-serif';
+  ctx.font = '700 11px "JetBrains Mono", ui-monospace, monospace';
   ctx.textAlign = 'center';
-  ctx.strokeStyle = 'rgba(8, 6, 12, 0.94)';
+  ctx.strokeStyle = INK;
   ctx.lineWidth = 4;
-  ctx.fillStyle = ob.state === 'completed' ? '#34d399' : near ? '#fde047' : '#fda4af';
+  ctx.fillStyle = ob.state === 'completed' ? '#2ea893' : near ? '#e5dfd2' : '#c9973e';
   const label =
     ob.state === 'completed'
       ? 'DESAFÍO COMPLETADO'

@@ -9,25 +9,25 @@ const MAP_W = 152;
 const MAP_H = 96;
 
 /**
- * Minimapa táctico estilo Halo CE (Escala de grises + Azules y Morados).
+ * Brutalist Y2K tactical radar minimap (concrete dark, bone steel, crimson threats, brass landmarks).
  */
 export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
   const { minimap, floorNumber, roomInStage, roomsInCurrentStage, biomeName, isBossRoom, isBonusRoom } = hud;
   const sx = MAP_W / minimap.roomWidth;
   const sy = MAP_H / minimap.roomHeight;
-  const borderAccent = isBonusRoom ? '#c084fc' : isBossRoom ? '#a855f7' : '#60a5fa';
+  const borderAccent = isBonusRoom ? '#c9973e' : isBossRoom ? '#d92638' : '#e5dfd2';
   const rooms = Array.from({ length: roomsInCurrentStage }, (_, idx) => idx + 1);
 
   return (
     <div
       data-testid="minimap"
-      className="flex flex-col gap-1.5 bg-[#0c111b]/94 border border-slate-500/75 p-2 shadow-lg pointer-events-none select-none"
+      className="y2k-frame y2k-frame-reticle flex flex-col gap-1.5 p-2 pointer-events-none select-none"
     >
-      <div className="flex items-center justify-between gap-2 text-[10px] font-mono font-bold leading-none">
-        <span className="uppercase tracking-wider truncate max-w-[108px]" style={{ color: borderAccent }}>
-          {isBonusRoom ? 'Santuario' : `E${floorNumber} · ${biomeName}`}
+      <div className="flex items-center justify-between gap-2 text-[10px] font-mono font-bold leading-none tracking-wider">
+        <span className="uppercase truncate max-w-[108px]" style={{ color: borderAccent }}>
+          {isBonusRoom ? 'SANTUARIO' : `E${floorNumber} // ${biomeName}`}
         </span>
-        <span className="text-slate-400 tabular-nums shrink-0">
+        <span className="text-[#9b968a] tabular-nums shrink-0">
           {isBonusRoom ? 'BONUS' : `${roomInStage}/${roomsInCurrentStage}`}
         </span>
       </div>
@@ -45,13 +45,13 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
               style={{
                 backgroundColor: isCurrent
                   ? isBossSlot
-                    ? '#c084fc'
-                    : '#38bdf8'
+                    ? '#d92638'
+                    : '#e5dfd2'
                   : isCleared
-                    ? '#6366f1'
+                    ? '#c9973e'
                     : isBossSlot
-                      ? 'rgba(168, 85, 247, 0.35)'
-                      : '#1e2638',
+                      ? 'rgba(217, 38, 56, 0.35)'
+                      : '#1c1f26',
               }}
             />
           );
@@ -63,9 +63,9 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
         width={MAP_W}
         height={MAP_H}
         viewBox={`0 0 ${MAP_W} ${MAP_H}`}
-        className="bg-[#070b13] border border-slate-700 block"
+        className="bg-[#060609] border border-[#3a3e47] block"
       >
-        <rect x={2} y={2} width={MAP_W - 4} height={MAP_H - 4} fill="#111827" stroke={borderAccent} strokeOpacity={0.45} />
+        <rect x={2} y={2} width={MAP_W - 4} height={MAP_H - 4} fill="#111217" stroke={borderAccent} strokeOpacity={0.35} />
 
         {/* Bloques de pared */}
         {minimap.wallBlocks.map((wb, idx) => (
@@ -75,8 +75,8 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
             y={wb.y * sy}
             width={wb.w * sx}
             height={wb.h * sy}
-            fill="#090d16"
-            stroke="#334155"
+            fill="#060609"
+            stroke="#3a3e47"
             strokeWidth={0.7}
           />
         ))}
@@ -89,7 +89,7 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
             y={obs.y * sy}
             width={obs.w * sx}
             height={obs.h * sy}
-            fill="#334155"
+            fill="#323640"
           />
         ))}
 
@@ -99,53 +99,53 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
           y={minimap.exitY * sy}
           width={Math.max(5, minimap.exitWidth * sx)}
           height={Math.max(5, minimap.exitHeight * sy)}
-          fill={minimap.exitUnlocked ? (isBonusRoom ? '#c084fc' : '#38bdf8') : '#64748b'}
+          fill={minimap.exitUnlocked ? '#c9973e' : '#575b66'}
         />
 
-        {/* Gashapon en posición real */}
+        {/* Gashapon */}
         {minimap.gashaponPos && (
           <rect
             x={minimap.gashaponPos.x * sx - 3.5}
             y={minimap.gashaponPos.y * sy - 3.5}
             width={7}
             height={7}
-            fill="#60a5fa"
-            stroke="#090d16"
+            fill="#c9973e"
+            stroke="#060609"
             strokeWidth={1}
           />
         )}
 
-        {/* Altar de Sacrificio en posición real */}
+        {/* Altar de Sacrificio */}
         {minimap.bonusAltarPos && (
           <circle
             cx={minimap.bonusAltarPos.x * sx}
             cy={minimap.bonusAltarPos.y * sy}
             r={4}
-            fill="#a855f7"
-            stroke="#e2e8f0"
+            fill="#d92638"
+            stroke="#e5dfd2"
             strokeWidth={1}
           />
         )}
 
-        {/* Obelisco de Desafío en posición real */}
+        {/* Obelisco de Desafío */}
         {minimap.challengeObeliskPos && (
           <polygon
             points={`${minimap.challengeObeliskPos.x * sx},${minimap.challengeObeliskPos.y * sy - 4.5} ${minimap.challengeObeliskPos.x * sx + 4.5},${minimap.challengeObeliskPos.y * sy} ${minimap.challengeObeliskPos.x * sx},${minimap.challengeObeliskPos.y * sy + 4.5} ${minimap.challengeObeliskPos.x * sx - 4.5},${minimap.challengeObeliskPos.y * sy}`}
-            fill="#818cf8"
-            stroke="#e2e8f0"
+            fill="#c26c38"
+            stroke="#e5dfd2"
             strokeWidth={0.9}
           />
         )}
 
-        {/* Herrero o Curandero ocasional */}
+        {/* Herrero o Curandero */}
         {minimap.npc && (
           <rect
             x={minimap.npc.x * sx - 3.6}
             y={minimap.npc.y * sy - 3.6}
             width={7.2}
             height={7.2}
-            fill={minimap.npc.kind === 'blacksmith' ? '#c084fc' : '#38bdf8'}
-            stroke="#090d16"
+            fill={minimap.npc.kind === 'blacksmith' ? '#c26c38' : '#2ea893'}
+            stroke="#060609"
             strokeWidth={1}
           />
         )}
@@ -154,13 +154,13 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
         {minimap.weaponDrop && (
           <polygon
             points={`${minimap.weaponDrop.x * sx},${minimap.weaponDrop.y * sy - 4} ${minimap.weaponDrop.x * sx + 4},${minimap.weaponDrop.y * sy} ${minimap.weaponDrop.x * sx},${minimap.weaponDrop.y * sy + 4} ${minimap.weaponDrop.x * sx - 4},${minimap.weaponDrop.y * sy}`}
-            fill="#e2e8f0"
-            stroke="#090d16"
+            fill="#e5dfd2"
+            stroke="#060609"
             strokeWidth={1}
           />
         )}
 
-        {/* Barriles y cajas destructibles */}
+        {/* Barriles y cajas */}
         {minimap.hazards.map((h, idx) => (
           <rect
             key={`hz-${idx}`}
@@ -168,7 +168,7 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
             y={h.y * sy - 1.7}
             width={3.4}
             height={3.4}
-            fill={h.kind === 'cryo' ? '#38bdf8' : h.kind === 'crate' ? '#64748b' : '#818cf8'}
+            fill={h.kind === 'cryo' ? '#2ea893' : h.kind === 'crate' ? '#7a766d' : '#c26c38'}
           />
         ))}
 
@@ -179,8 +179,8 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
             cx={e.x * sx}
             cy={e.y * sy}
             r={e.isBoss ? 4.4 : e.isElite ? 3.2 : 2.2}
-            fill={e.isBoss ? '#c084fc' : e.isElite ? '#a855f7' : '#94a3b8'}
-            stroke={e.isBoss ? '#ffffff' : 'none'}
+            fill={e.isBoss ? '#d92638' : e.isElite ? '#c9973e' : '#9b968a'}
+            stroke={e.isBoss ? '#e5dfd2' : 'none'}
             strokeWidth={e.isBoss ? 1 : 0}
           />
         ))}
@@ -188,9 +188,9 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
         {/* Héroe */}
         <polygon
           points={`${minimap.playerX * sx},${minimap.playerY * sy - 3.8} ${minimap.playerX * sx + 3.8},${minimap.playerY * sy} ${minimap.playerX * sx},${minimap.playerY * sy + 3.8} ${minimap.playerX * sx - 3.8},${minimap.playerY * sy}`}
-          fill="#38bdf8"
-          stroke="#ffffff"
-          strokeWidth={0.9}
+          fill="#e5dfd2"
+          stroke="#060609"
+          strokeWidth={1}
         />
       </svg>
     </div>

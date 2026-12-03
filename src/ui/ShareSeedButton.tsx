@@ -58,9 +58,9 @@ export const ShareSeedButton: React.FC<ShareSeedButtonProps> = ({
     <button
       type="button"
       onClick={() => void handleShare()}
-      className={`${fullWidth ? 'w-full' : ''} inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 bg-[#141b2a] hover:bg-[#1e2940] border border-slate-600/85 hover:border-sky-400/80 text-slate-100 text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0`}
+      className={`${fullWidth ? 'w-full' : ''} y2k-btn-ghost inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 font-mono text-xs font-bold uppercase tracking-[0.12em] cursor-pointer whitespace-nowrap shrink-0`}
     >
-      <svg viewBox="0 0 24 24" className="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" strokeWidth="2">
+      <svg viewBox="0 0 24 24" className="w-4 h-4 text-[#c9973e]" fill="none" stroke="currentColor" strokeWidth="2">
         <circle cx="18" cy="5" r="3" />
         <circle cx="6" cy="12" r="3" />
         <circle cx="18" cy="19" r="3" />

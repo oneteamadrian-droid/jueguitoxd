@@ -1,6 +1,7 @@
 import { WEAPON_META_MAP } from '../../core/config';
 import type { World } from '../../core/World';
 import { drawContactShadow, INK } from './drawUtils';
+import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
 
 export function drawRoomNpc(
   ctx: CanvasRenderingContext2D,
@@ -13,52 +14,44 @@ export function drawRoomNpc(
   const cleared = world.room.exitGate.unlocked;
   const near = world.isNearNpc();
   const exhausted = npc.usesLeft <= 0;
-  const pulse = 0.65 + 0.35 * Math.sin(pulseClock * 5);
+  const accent = npc.kind === 'blacksmith' ? '#c26c38' : '#2ea893';
 
   ctx.save();
   ctx.translate(npc.x, npc.y);
 
-  // Ground shadow & interaction ring
-  drawContactShadow(ctx, 0, 21, 38, 12, 0.64);
-
+  // Functional floor interaction seal when NPC is active
   if (cleared && !exhausted) {
-    ctx.strokeStyle =
-      npc.kind === 'blacksmith'
-        ? `rgba(251, 146, 60, ${near ? 0.9 : 0.35 + pulse * 0.25})`
-        : `rgba(52, 211, 153, ${near ? 0.9 : 0.35 + pulse * 0.25})`;
-    ctx.lineWidth = near ? 2.5 : 1.6;
-    ctx.beginPath();
-    ctx.arc(0, 4, npc.radius + 14 + (near ? 3 : 0), 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.save();
+    ctx.globalAlpha = near ? 0.85 : 0.42;
+    drawRitualSigil(ctx, 0, 6, npc.radius + 18, pulseClock * 0.35, accent, 1);
+    ctx.restore();
+  }
+
+  drawContactShadow(ctx, 0, 21, 38, 12, 0.72);
+
+  if (cleared && !exhausted && near) {
+    drawCrosshairBrackets(ctx, 0, -10, 42, '#e5dfd2', 1.9);
   }
 
   if (npc.kind === 'blacksmith') {
-    // Forge hearth glow behind anvil
-    if (!exhausted) {
-      ctx.fillStyle = `rgba(249, 115, 22, ${0.18 + pulse * 0.14})`;
-      ctx.beginPath();
-      ctx.arc(-14, -8, 28, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
     // Ember furnace block (left)
-    ctx.fillStyle = '#292524';
+    ctx.fillStyle = '#241f1d';
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2.8;
     ctx.fillRect(-30, -28, 24, 42);
     ctx.strokeRect(-30, -28, 24, 42);
-    ctx.fillStyle = exhausted ? '#57534e' : '#f97316';
+    ctx.fillStyle = exhausted ? '#474340' : '#c26c38';
     ctx.fillRect(-24, -14, 12, 16);
     if (!exhausted) {
-      ctx.fillStyle = '#fef08a';
+      ctx.fillStyle = '#e5dfd2';
       ctx.fillRect(-21, -8, 6, 8);
     }
 
-    // Heavy steel anvil (right)
-    ctx.fillStyle = '#44403c';
+    // Heavy iron anvil (right)
+    ctx.fillStyle = '#383635';
     ctx.fillRect(-4, 4, 30, 14);
     ctx.strokeRect(-4, 4, 30, 14);
-    ctx.fillStyle = '#78716c';
+    ctx.fillStyle = '#686460';
     ctx.beginPath();
     ctx.moveTo(-8, -4);
     ctx.lineTo(30, -4);
@@ -68,39 +61,30 @@ export function drawRoomNpc(
     ctx.fill();
     ctx.stroke();
 
-    // Hooded angular Blacksmith figure behind anvil
-    ctx.fillStyle = '#1c1917';
+    // Hooded angular Blacksmith silhouette behind anvil
+    ctx.fillStyle = '#171515';
     ctx.fillRect(0, -34, 22, 30);
     ctx.strokeRect(0, -34, 22, 30);
-    // Forge apron + glowing goggles
-    ctx.fillStyle = '#7c2d12';
+    ctx.fillStyle = '#6b2814';
     ctx.fillRect(4, -22, 14, 18);
-    ctx.fillStyle = exhausted ? '#78716c' : '#fbbf24';
+    ctx.fillStyle = exhausted ? '#6d6964' : '#c9973e';
     ctx.fillRect(5, -30, 5, 3);
     ctx.fillRect(13, -30, 5, 3);
   } else {
-    // Emerald sanctuary glow
-    if (!exhausted) {
-      ctx.fillStyle = `rgba(16, 185, 129, ${0.18 + pulse * 0.14})`;
-      ctx.beginPath();
-      ctx.arc(0, -10, 32, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Apothecary table / shrine base
-    ctx.fillStyle = '#1e293b';
+    // Apothecary concrete altar base
+    ctx.fillStyle = '#192129';
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2.8;
     ctx.fillRect(-26, -2, 52, 22);
     ctx.strokeRect(-26, -2, 52, 22);
 
-    // Luminous medical cross on front of altar
-    ctx.fillStyle = exhausted ? '#475569' : '#34d399';
+    // Sharp medical cross on front of altar
+    ctx.fillStyle = exhausted ? '#47505a' : '#2ea893';
     ctx.fillRect(-3, 2, 6, 14);
     ctx.fillRect(-7, 6, 14, 6);
 
-    // Hooded Healer figure
-    ctx.fillStyle = '#0f3f38';
+    // Hooded angular Healer figure
+    ctx.fillStyle = '#132d2b';
     ctx.beginPath();
     ctx.moveTo(0, -44);
     ctx.lineTo(16, -22);
@@ -111,44 +95,42 @@ export function drawRoomNpc(
     ctx.fill();
     ctx.stroke();
 
-    // Luminous hood trim & eyes
-    ctx.fillStyle = '#09090d';
+    ctx.fillStyle = INK;
     ctx.fillRect(-8, -32, 16, 10);
-    ctx.fillStyle = exhausted ? '#64748b' : '#a7f3d0';
+    ctx.fillStyle = exhausted ? '#5f6870' : '#e5dfd2';
     ctx.fillRect(-5, -28, 3, 3);
     ctx.fillRect(2, -28, 3, 3);
 
-    // Floating alchemy vial
     const vialBob = Math.sin(pulseClock * 4) * 2.5;
-    ctx.fillStyle = '#10b981';
+    ctx.fillStyle = '#2ea893';
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.8;
     ctx.fillRect(15, -18 + vialBob, 8, 12);
     ctx.strokeRect(15, -18 + vialBob, 8, 12);
   }
 
-  // Crisp overhead label
-  ctx.font = '900 11.5px ui-sans-serif, system-ui, sans-serif';
+  // Crisp mono overhead label
+  ctx.font = '700 11px "JetBrains Mono", ui-monospace, monospace';
   ctx.textAlign = 'center';
-  ctx.strokeStyle = 'rgba(8, 6, 12, 0.95)';
+  ctx.strokeStyle = INK;
   ctx.lineWidth = 4;
 
   let label = '';
   if (exhausted) {
     label = npc.kind === 'blacksmith' ? 'FORJA AGOTADA' : 'CURANDERO AGOTADO';
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#7e7a72';
   } else if (!cleared) {
-    label = npc.kind === 'blacksmith' ? 'HERRERO (LIMPIA LA SALA)' : 'CURANDERO (LIMPIA LA SALA)';
-    ctx.fillStyle = '#cbd5e1';
+    label = npc.kind === 'blacksmith' ? 'HERRERO (LIMPIA SALA)' : 'CURANDERO (LIMPIA SALA)';
+    ctx.fillStyle = '#a39e93';
   } else if (near) {
     label =
       npc.kind === 'blacksmith'
-        ? `[E] HERRERO · FORJAR ARMA (${npc.usesLeft})`
+        ? `[E] HERRERO · FORJAR (${npc.usesLeft})`
         : `[E] CURANDERO · SERVICIOS (${npc.usesLeft})`;
-    ctx.fillStyle = '#fde047';
+    ctx.fillStyle = '#e5dfd2';
   } else {
-    label = npc.kind === 'blacksmith' ? 'HERRERO · MEJORAR ARMA' : 'CURANDERO · VIDA Y CURA';
-    ctx.fillStyle = npc.kind === 'blacksmith' ? '#fdba74' : '#6ee7b7';
+    label = npc.kind === 'blacksmith' ? 'HERRERO · FORJA' : 'CURANDERO · CURA';
+    ctx.fillStyle = accent;
   }
 
   ctx.strokeText(label, 0, -54);
@@ -168,35 +150,48 @@ export function drawWeaponDrop(
   const meta = WEAPON_META_MAP[drop.weaponId];
   const cleared = world.room.exitGate.unlocked;
   const near = world.isNearWeaponDrop();
-  const bob = Math.sin(pulseClock * 4.5) * 4;
-  const pulse = 0.6 + 0.4 * Math.sin(pulseClock * 5.5);
+  const bob = Math.sin(pulseClock * 4.5) * 3.5;
 
   ctx.save();
   ctx.translate(drop.x, drop.y);
 
-  // Shadow & pedestal
-  drawContactShadow(ctx, 0, 15, 26, 9, 0.62);
+  // Functional sigil beneath weapon pedestal
+  ctx.save();
+  ctx.globalAlpha = cleared ? (near ? 0.88 : 0.56) : 0.22;
+  drawRitualSigil(
+    ctx,
+    0,
+    6,
+    42,
+    cleared ? pulseClock * 0.65 : 0,
+    cleared ? meta.color : '#686d78',
+    2,
+  );
+  ctx.restore();
 
-  ctx.fillStyle = '#1f192c';
-  ctx.strokeStyle = cleared ? meta.color : '#475569';
-  ctx.lineWidth = 2.2;
+  drawContactShadow(ctx, 0, 15, 26, 9, 0.72);
+
+  if (cleared && near) {
+    drawCrosshairBrackets(ctx, 0, -14, 32, '#e5dfd2', 1.8);
+  }
+
+  // Brutalist weapon pedestal block
+  ctx.fillStyle = '#181a20';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.8;
   ctx.fillRect(-20, -2, 40, 16);
   ctx.strokeRect(-20, -2, 40, 16);
 
-  // Energy halo when room cleared
-  if (cleared) {
-    ctx.fillStyle = `rgba(251, 191, 36, ${0.14 + pulse * 0.14})`;
-    ctx.beginPath();
-    ctx.arc(0, -18 + bob, 22, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  ctx.strokeStyle = cleared ? meta.color : '#4b4f5a';
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(-17, 1, 34, 10);
 
-  // Floating angular weapon crate/emblem
+  // Floating angular weapon emblem
   ctx.save();
   ctx.translate(0, -18 + bob);
-  ctx.fillStyle = cleared ? meta.color : '#64748b';
+  ctx.fillStyle = cleared ? meta.color : '#595d68';
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
   ctx.moveTo(-16, -5);
   ctx.lineTo(14, -5);
@@ -211,17 +206,15 @@ export function drawWeaponDrop(
   ctx.fill();
   ctx.stroke();
 
-  // Accent strip
-  ctx.fillStyle = '#fef08a';
+  ctx.fillStyle = '#e5dfd2';
   ctx.fillRect(-6, -2, 14, 3);
   ctx.restore();
 
-  // Label
-  ctx.font = '900 11.5px ui-sans-serif, system-ui, sans-serif';
+  ctx.font = '700 11px "JetBrains Mono", ui-monospace, monospace';
   ctx.textAlign = 'center';
-  ctx.strokeStyle = 'rgba(8, 6, 12, 0.95)';
+  ctx.strokeStyle = INK;
   ctx.lineWidth = 4;
-  ctx.fillStyle = !cleared ? '#94a3b8' : near ? '#fde047' : '#fbbf24';
+  ctx.fillStyle = !cleared ? '#7e7a72' : near ? '#e5dfd2' : '#c9973e';
   const label = !cleared
     ? `ARMA: ${meta.shortLabel.toUpperCase()} (SELLADA)`
     : near

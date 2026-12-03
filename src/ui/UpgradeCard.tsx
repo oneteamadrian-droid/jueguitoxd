@@ -12,15 +12,15 @@ interface UpgradeCardProps {
 }
 
 const TAG_ACCENT: Record<UpgradeOption['tag'], string> = {
-  Sinergia: 'text-sky-300',
-  Elemental: 'text-blue-300',
-  Espada: 'text-indigo-300',
-  Balística: 'text-slate-200',
-  Sangre: 'text-fuchsia-300',
-  'Pacto Oscuro': 'text-violet-300',
-  Forja: 'text-violet-300',
-  Curación: 'text-sky-300',
-  Reliquia: 'text-sky-300',
+  Sinergia: 'text-[#c9973e]',
+  Elemental: 'text-[#2ea893]',
+  Espada: 'text-[#d92638]',
+  Balística: 'text-[#e5dfd2]',
+  Sangre: 'text-[#d92638]',
+  'Pacto Oscuro': 'text-[#d92638]',
+  Forja: 'text-[#c26c38]',
+  Curación: 'text-[#2ea893]',
+  Reliquia: 'text-[#c9973e]',
 };
 
 export const UpgradeCard: React.FC<UpgradeCardProps> = ({
@@ -37,16 +37,19 @@ export const UpgradeCard: React.FC<UpgradeCardProps> = ({
   const activatesSynergies = opt.activatesSynergies ?? [];
   const nextStack = (opt.currentStacks ?? 0) + 1;
 
-  const borderStyle =
-    !unaffordable && rarityMeta
-      ? {
-          borderColor: activatesSynergies.length > 0 ? '#fde047' : rarityMeta.border,
-          boxShadow:
-            activatesSynergies.length > 0
-              ? '0 0 18px rgba(250, 204, 21, 0.22)'
-              : `0 0 12px ${rarityMeta.border}22`,
-        }
-      : undefined;
+  const accentBorder = activatesSynergies.length > 0
+    ? '#c9973e'
+    : rarityMeta
+      ? rarityMeta.border
+      : opt.isCursed
+        ? '#d92638'
+        : isBlacksmith
+          ? '#c26c38'
+          : '#5a5f6b';
+
+  const cardStyle = !unaffordable
+    ? { borderColor: accentBorder }
+    : undefined;
 
   return (
     <button
@@ -54,26 +57,30 @@ export const UpgradeCard: React.FC<UpgradeCardProps> = ({
       data-testid={`upgrade-card-${idx + 1}`}
       disabled={unaffordable}
       onClick={() => onSelect(opt.id)}
-      style={borderStyle}
-      className={`group flex flex-col justify-between text-left p-4 sm:p-5 transition-all border ${
+      style={cardStyle}
+      className={`y2k-card group flex flex-col justify-between text-left p-4 sm:p-5 ${
         unaffordable
-          ? 'bg-[#0e131e] border-slate-800 opacity-55 cursor-not-allowed'
-          : opt.isCursed || isBlacksmith
-            ? 'bg-[#121626] hover:bg-[#1b1f38] border-violet-500/65 hover:border-violet-300 cursor-pointer'
-            : 'bg-[#101624] hover:bg-[#182238] border-slate-600/80 hover:border-sky-400 cursor-pointer'
+          ? 'opacity-45 border-[#2c2f38] cursor-not-allowed'
+          : 'cursor-pointer'
       }`}
     >
-      <div>
-        {/* Header row: Rarity / Legacy Tag + Stack + Shortcut */}
-        <div className="flex items-center justify-between gap-2 mb-2.5 font-mono text-[11px] uppercase tracking-wider">
+      {/* Top rarity/sigil plate stripe */}
+      <div
+        aria-hidden="true"
+        className="y2k-hatch h-1.5 w-full mb-3 border-b border-[#060609]"
+        style={{ backgroundColor: unaffordable ? '#2a2d36' : `${accentBorder}55` }}
+      />
+
+      <div className="flex-1">
+        {/* Header row: Rarity / Legacy Tag + Stack + Technical Shortcut */}
+        <div className="flex items-center justify-between gap-2 mb-3 font-mono text-[10px] uppercase tracking-[0.16em]">
           <div className="flex items-center gap-1.5 flex-wrap">
             {rarityMeta ? (
               <span
-                className="px-1.5 py-0.5 border font-bold text-[10px]"
+                className="y2k-cut-sm px-2 py-0.5 border font-bold bg-[#08090c]"
                 style={{
                   color: rarityMeta.color,
-                  borderColor: `${rarityMeta.border}aa`,
-                  backgroundColor: `${rarityMeta.border}1c`,
+                  borderColor: rarityMeta.border,
                 }}
               >
                 {rarityMeta.label}
@@ -81,45 +88,46 @@ export const UpgradeCard: React.FC<UpgradeCardProps> = ({
             ) : (
               <span className={`font-bold ${TAG_ACCENT[opt.tag]}`}>
                 {opt.tag}
-                {targetMeta ? ` · ${targetMeta.shortLabel}` : ''}
-                {opt.curseCost ? ` · +${opt.curseCost} MALD.` : ''}
+                {targetMeta ? ` // ${targetMeta.shortLabel}` : ''}
+                {opt.curseCost ? ` // +${opt.curseCost} MLD` : ''}
               </span>
             )}
             {opt.relicId && (opt.currentStacks ?? 0) > 0 && (
-              <span className="px-1.5 py-0.5 bg-sky-950/80 border border-sky-400/60 text-sky-200 font-bold text-[10px]">
+              <span className="px-1.5 py-0.5 bg-[#08090c] border border-[#e5dfd2]/70 text-[#e5dfd2] font-bold">
                 x{nextStack}
               </span>
             )}
           </div>
-          <span className="font-bold text-slate-400 group-hover:text-sky-300 shrink-0">[{idx + 1}]</span>
+          <span className="font-mono-tabular font-bold text-[#9b968a] group-hover:text-[#e5dfd2] shrink-0">
+            [{idx + 1}]
+          </span>
         </div>
 
-        {/* Title with Glyph */}
-        <div className="flex items-center gap-2 mb-2">
+        {/* Prominent Ritual Sigil Glyph + Title */}
+        <div className="flex items-center gap-2.5 mb-2.5">
           {opt.glyph && (
             <span
-              className="w-7 h-7 flex items-center justify-center border text-sm font-bold shrink-0"
+              className="y2k-cut-sm w-9 h-9 flex items-center justify-center border text-base font-bold shrink-0 bg-[#08090c]"
               style={{
-                color: opt.accentColor ?? '#38bdf8',
-                borderColor: `${opt.accentColor ?? '#38bdf8'}88`,
-                backgroundColor: `${opt.accentColor ?? '#38bdf8'}18`,
+                color: opt.accentColor ?? '#e5dfd2',
+                borderColor: opt.accentColor ?? '#7d818d',
               }}
             >
               {opt.glyph}
             </span>
           )}
-          <h3 className="font-display font-bold text-lg text-slate-100 leading-tight group-hover:text-sky-200">
+          <h3 className="font-display font-bold text-lg uppercase tracking-wide text-[#e5dfd2] leading-tight group-hover:text-white">
             {opt.title}
           </h3>
         </div>
 
-        {/* Visible Tag Pills for Emergent Synergies */}
+        {/* Technical Tag Stamps for Emergent Synergies */}
         {opt.relicTags && opt.relicTags.length > 0 && (
-          <div className="flex items-center flex-wrap gap-1.5 mb-2.5">
+          <div className="flex items-center flex-wrap gap-1.5 mb-3">
             {opt.relicTags.map((tag) => (
               <span
                 key={tag}
-                className="px-1.5 py-0.5 bg-[#0b101b] border border-slate-600/80 font-mono text-[10px] font-bold tracking-wider text-slate-200"
+                className="px-1.5 py-0.5 bg-[#08090c] border border-[#4a4e59] font-mono text-[10px] font-bold tracking-[0.14em] text-[#dad5c7]"
               >
                 [{RELIC_TAG_LABELS[tag]}]
               </span>
@@ -127,33 +135,33 @@ export const UpgradeCard: React.FC<UpgradeCardProps> = ({
           </div>
         )}
 
-        {/* Synergy Activation Alert Banner */}
+        {/* Stark Synergy Activation Alert Strip */}
         {activatesSynergies.length > 0 && (
           <div
             data-testid="synergy-activation-badge"
-            className="mb-2.5 px-2.5 py-1.5 bg-amber-950/75 border border-amber-400 text-amber-200 font-mono text-[11px] font-bold uppercase tracking-wide"
+            className="mb-3 px-2.5 py-1.5 bg-[#21190c] border border-[#c9973e] border-l-4 text-[#e5dfd2] font-mono text-[10px] font-bold uppercase tracking-[0.14em]"
           >
-            ¡ACTIVA SINERGIA: {activatesSynergies.join(' · ')}!
+            ¡ACTIVA SINERGIA: {activatesSynergies.join(' // ')}!
           </div>
         )}
 
         {/* Body: Cursed trade-off vs Standard summary */}
         {opt.isCursed && opt.buffText && opt.nerfText ? (
           <div className="space-y-2 text-xs leading-relaxed">
-            <div className="bg-blue-950/60 border border-sky-400/50 px-2.5 py-2 text-sky-100">
-              <span className="font-mono font-bold text-sky-300">+ Ventaja: </span>
+            <div className="bg-[#0a1312] border border-[#2ea893]/70 border-l-2 px-2.5 py-2 text-[#e5dfd2]">
+              <span className="font-mono font-bold uppercase tracking-wider text-[#2ea893]">+ VENTAJA // </span>
               {opt.buffText}
             </div>
-            <div className="bg-violet-950/65 border border-fuchsia-400/50 px-2.5 py-2 text-fuchsia-100">
-              <span className="font-mono font-bold text-fuchsia-300">- Sacrificio: </span>
+            <div className="bg-[#1b0b0f] border border-[#d92638]/75 border-l-2 px-2.5 py-2 text-[#e5dfd2]">
+              <span className="font-mono font-bold uppercase tracking-wider text-[#d92638]">- SACRIFICIO // </span>
               {opt.nerfText}
             </div>
           </div>
         ) : (
           <div className="space-y-2.5">
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{opt.summary}</p>
+            <p className="text-xs sm:text-sm text-[#c7c2b6] leading-relaxed">{opt.summary}</p>
             {opt.reactionHint && (
-              <div className="bg-[#0b101b] border border-blue-400/40 px-2.5 py-1.5 text-[11px] font-mono text-sky-200 leading-snug">
+              <div className="bg-[#08090c] border border-[#4a4e59] border-l-2 border-l-[#c9973e] px-2.5 py-1.5 text-[11px] font-mono text-[#dad5c7] leading-snug">
                 {opt.reactionHint}
               </div>
             )}
@@ -162,17 +170,17 @@ export const UpgradeCard: React.FC<UpgradeCardProps> = ({
       </div>
 
       {/* Footer CTA */}
-      <div className="mt-4 pt-2.5 border-t border-slate-700/80 flex items-center justify-between text-xs font-mono font-bold uppercase">
+      <div className="mt-4 pt-2.5 border-t border-[#32353f] flex items-center justify-between text-xs font-mono font-bold uppercase tracking-[0.14em]">
         {cost > 0 ? (
-          <span className={unaffordable ? 'text-fuchsia-400' : 'text-sky-300'}>
-            {unaffordable ? `Faltan ${cost - gold} Oro` : `Pagar ${cost} Oro`}
+          <span className={unaffordable ? 'text-[#d92638]' : 'text-[#c9973e]'}>
+            {unaffordable ? `FALTAN ${cost - gold} AU` : `PAGAR ${cost} AU`}
           </span>
         ) : (
-          <span className="text-sky-300">
-            {opt.isCursed && !opt.relicId ? 'Sellar Pacto' : 'Equipar Reliquia'}
+          <span className="text-[#e5dfd2] group-hover:text-[#c9973e]">
+            {opt.isCursed && !opt.relicId ? 'SELLAR PACTO' : 'EQUIPAR RELIQUIA'}
           </span>
         )}
-        <span className="text-violet-300 transition-transform group-hover:translate-x-1">→</span>
+        <span className="text-[#d92638] transition-transform group-hover:translate-x-1">→</span>
       </div>
     </button>
   );

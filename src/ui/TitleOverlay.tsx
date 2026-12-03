@@ -52,75 +52,82 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-20 flex flex-col items-center justify-center px-4 py-5 select-none overflow-y-auto"
+      className="fixed inset-0 z-20 flex flex-col items-center justify-center px-4 py-5 select-none overflow-y-auto y2k-scanlines"
       style={{
         background:
-          'radial-gradient(circle at 50% 38%, rgba(28, 39, 68, 0.52) 0%, rgba(12, 16, 28, 0.86) 58%, rgba(7, 10, 18, 0.96) 100%)',
+          'radial-gradient(circle at 50% 42%, rgba(28, 26, 30, 0.45) 0%, rgba(10, 11, 14, 0.88) 58%, rgba(6, 6, 9, 0.97) 100%)',
       }}
     >
       <div className="w-full max-w-2xl flex flex-col items-center text-center my-auto">
         {/* Reto de amigo si viene desde enlace compartido */}
         {challenge && (
-          <div className="mb-3 bg-[#101624] border border-violet-400/70 px-4 py-2 text-xs sm:text-sm text-slate-200 font-medium">
+          <div className="y2k-cut-sm mb-3 bg-[#101116] border border-[#c9973e] px-4 py-2 text-xs sm:text-sm font-mono text-[#e5dfd2]">
             {challenge.targetScore ? (
               <>
-                Reto de amigo: supera{' '}
-                <strong className="font-mono text-sky-300 tabular-nums">
+                RETO // supera{' '}
+                <strong className="font-mono-tabular text-[#c9973e]">
                   {challenge.targetScore.toLocaleString()} pts
                 </strong>
                 {challenge.targetRoom ? ` (Sala ${challenge.targetRoom})` : ''} en semilla{' '}
-                <strong className="font-mono text-violet-300">{challenge.seed}</strong>
+                <strong className="font-mono text-[#d92638]">{challenge.seed}</strong>
               </>
             ) : (
               <>
-                Semilla compartida activa:{' '}
-                <strong className="font-mono text-sky-300">{challenge.seed}</strong>
+                SEMILLA COMPARTIDA //{' '}
+                <strong className="font-mono text-[#c9973e]">{challenge.seed}</strong>
               </>
             )}
           </div>
         )}
 
-        {/* Título principal estilo Halo CE: "SOLO UN ROGUELIKE NORMAL" EXACTAMENTE del mismo tamaño */}
+        {/* Cabecera Brutalista + Y2K Oculta */}
         <div className="w-full max-w-xl mb-3">
           <div className="flex items-center justify-center gap-3 mb-2.5">
-            <span className="h-px flex-1 bg-gradient-to-r from-transparent via-blue-400/75 to-violet-400/90" />
-            <span className="text-[11px] font-mono uppercase tracking-[0.28em] text-slate-400 whitespace-nowrap">
-              oneteamadrian
+            <span className="h-px flex-1 bg-[#4a4e59]" />
+            <span className="y2k-label text-[10px] font-bold text-[#c9973e] whitespace-nowrap">
+              ONETEAMADRIAN // SYS.03
             </span>
-            <span className="h-px flex-1 bg-gradient-to-l from-transparent via-blue-400/75 to-violet-400/90" />
+            <span className="h-px flex-1 bg-[#4a4e59]" />
           </div>
 
           <h1
             data-testid="game-title"
-            className="font-display font-bold uppercase tracking-[0.14em] text-2xl sm:text-3xl md:text-[34px] leading-tight text-transparent bg-clip-text bg-gradient-to-r from-slate-100 via-sky-200 to-violet-300 drop-shadow-[0_4px_18px_rgba(59,130,246,0.35)]"
-            style={{ textWrap: 'balance' }}
+            className="font-display font-extrabold uppercase tracking-[0.12em] text-2xl sm:text-3xl md:text-[36px] leading-tight text-[#e5dfd2]"
+            style={{
+              textWrap: 'balance',
+              textShadow: '3px 3px 0 #060609',
+            }}
           >
             SOLO UN ROGUELIKE NORMAL
           </h1>
 
-          <div className="mt-2.5 h-[2px] w-full bg-gradient-to-r from-transparent via-sky-400/70 to-transparent" />
+          <div className="mt-2.5 flex items-center gap-2">
+            <span className="h-[2px] w-10 bg-[#d92638]" />
+            <span className="h-px flex-1 bg-[#4a4e59]" />
+            <span className="h-[2px] w-10 bg-[#d92638]" />
+          </div>
         </div>
 
-        <p className="text-xs sm:text-sm text-slate-300 max-w-lg leading-relaxed mb-4">
-          Combate táctico procedural con sinergias elementales, economía de Oro y biomas que cambian dinámicamente en cada sala.
+        <p className="text-xs sm:text-sm text-[#a39e93] max-w-lg leading-relaxed mb-4">
+          Combate táctico procedural con reliquias, sinergias emergentes, 5 jefes de 3 fases y mazmorras brutalistas.
         </p>
 
         {/* Tarjeta compacta del Personaje Personalizable */}
         <div
           data-testid="hero-summary-card"
-          className="w-full max-w-md halo-panel p-3 mb-4 flex items-center justify-between gap-3.5 text-left"
+          className="w-full max-w-md y2k-frame y2k-frame-reticle p-3 mb-4 flex items-center justify-between gap-3.5 text-left"
         >
           <div className="flex items-center gap-3 min-w-0">
             <HeroPreviewCanvas appearance={appearance} size={74} zoom={1.38} weapon="flick" className="shrink-0" />
             <div className="min-w-0">
-              <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-sky-300">
-                Unidad Activa
+              <div className="y2k-label text-[9px] font-bold text-[#c9973e]">
+                UNIDAD ACTIVA //
               </div>
-              <div className="font-display font-bold text-sm sm:text-base text-slate-100 truncate">
+              <div className="font-display font-bold text-sm sm:text-base uppercase tracking-wide text-[#e5dfd2] truncate">
                 {summarizeAppearance(appearance)}
               </div>
-              <div className="text-[11px] font-mono text-slate-400 mt-0.5">
-                Casco, dorsal, hombreras y colores
+              <div className="text-[11px] font-mono text-[#9b968a] mt-0.5">
+                Casco, dorsal, hombreras y tinta
               </div>
             </div>
           </div>
@@ -129,7 +136,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
             type="button"
             data-testid="open-customizer-button"
             onClick={onOpenCustomizer}
-            className="min-h-[44px] px-3.5 py-2 bg-[#1a2236] hover:bg-violet-600/35 border border-violet-400/75 hover:border-sky-300 text-slate-100 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="y2k-btn-ghost min-h-[44px] px-3.5 py-2 border-[#c9973e]/75 font-mono text-xs font-bold uppercase tracking-[0.12em] cursor-pointer whitespace-nowrap shrink-0"
           >
             Personalizar
           </button>
@@ -140,7 +147,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
           <button
             type="submit"
             data-testid="play-button"
-            className="w-full min-h-[52px] bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 hover:from-blue-500 hover:via-indigo-500 hover:to-violet-500 active:scale-[0.99] text-slate-50 font-display font-bold text-lg uppercase tracking-[0.14em] transition-all cursor-pointer border border-sky-300/85 shadow-[0_8px_28px_rgba(79,142,247,0.34)]"
+            className="y2k-btn-primary w-full min-h-[52px] font-display font-bold text-lg uppercase tracking-[0.16em] cursor-pointer"
           >
             {challenge ? 'Aceptar Reto y Jugar' : 'Iniciar Partida'}
           </button>
@@ -149,7 +156,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
             type="button"
             data-testid="multiplayer-button"
             onClick={onOpenMultiplayer}
-            className="w-full min-h-[46px] bg-[#101828] hover:bg-emerald-600/25 active:scale-[0.99] text-slate-50 font-display font-bold text-base uppercase tracking-[0.12em] transition-all cursor-pointer border border-emerald-300/70"
+            className="y2k-btn-ghost w-full min-h-[46px] border-[#2ea893]/80 hover:border-[#2ea893] font-display font-bold text-base uppercase tracking-[0.12em] cursor-pointer"
           >
             Multijugador · hasta 6 · LAN / Online
           </button>
@@ -158,35 +165,35 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
             type="button"
             data-testid="daily-button"
             onClick={onStartDaily}
-            className="w-full min-h-[46px] bg-[#101828] hover:bg-amber-500/20 active:scale-[0.99] text-slate-50 font-display font-bold text-base uppercase tracking-[0.12em] transition-all cursor-pointer border border-amber-300/70 flex items-center justify-center gap-2"
+            className="y2k-btn-ghost w-full min-h-[46px] border-[#c9973e]/80 hover:border-[#c9973e] font-display font-bold text-base uppercase tracking-[0.12em] cursor-pointer flex items-center justify-center gap-2"
           >
             Reto diario
-            <span className="text-[11px] font-mono font-bold tracking-wider text-amber-300 normal-case">
+            <span className="text-[11px] font-mono font-bold tracking-wider text-[#c9973e] normal-case">
               {dailySeedCode}
-              {profile.daily[dailyKey()] ? ` · tu mejor: ${profile.daily[dailyKey()].toLocaleString()}` : ' · misma mazmorra para todos hoy'}
+              {profile.daily[dailyKey()] ? ` · tu mejor: ${profile.daily[dailyKey()].toLocaleString()}` : ' · misma mazmorra hoy'}
             </span>
           </button>
 
           {profile.runs > 0 && (
-            <div data-testid="profile-row" className="grid grid-cols-4 gap-1 text-center text-[10px] font-mono uppercase tracking-wider text-slate-400">
-              <div className="bg-[#0b101a] border border-slate-700 py-1.5">
-                <div className="text-slate-100 text-sm font-bold tabular-nums">{profile.runs}</div>partidas
+            <div data-testid="profile-row" className="grid grid-cols-4 gap-1 text-center text-[10px] font-mono uppercase tracking-wider text-[#9b968a]">
+              <div className="bg-[#0a0b0e] border border-[#3a3e47] py-1.5">
+                <div className="text-[#e5dfd2] text-sm font-bold font-mono-tabular">{profile.runs}</div>partidas
               </div>
-              <div className="bg-[#0b101a] border border-slate-700 py-1.5">
-                <div className="text-slate-100 text-sm font-bold tabular-nums">E{profile.bestStage}·{profile.bestRoom}</div>mejor
+              <div className="bg-[#0a0b0e] border border-[#3a3e47] py-1.5">
+                <div className="text-[#e5dfd2] text-sm font-bold font-mono-tabular">E{profile.bestStage}·{profile.bestRoom}</div>mejor
               </div>
-              <div className="bg-[#0b101a] border border-slate-700 py-1.5">
-                <div className="text-slate-100 text-sm font-bold tabular-nums">{profile.kills.toLocaleString()}</div>bajas
+              <div className="bg-[#0a0b0e] border border-[#3a3e47] py-1.5">
+                <div className="text-[#e5dfd2] text-sm font-bold font-mono-tabular">{profile.kills.toLocaleString()}</div>bajas
               </div>
-              <div className="bg-[#0b101a] border border-slate-700 py-1.5">
-                <div className="text-slate-100 text-sm font-bold tabular-nums">{formatPlayTime(profile.playSeconds)}</div>jugado
+              <div className="bg-[#0a0b0e] border border-[#3a3e47] py-1.5">
+                <div className="text-[#e5dfd2] text-sm font-bold font-mono-tabular">{formatPlayTime(profile.playSeconds)}</div>jugado
               </div>
             </div>
           )}
 
-          <div className="flex items-center gap-2 bg-[#0e131e] border border-slate-600/80 px-3 py-1.5">
-            <label htmlFor="seed-field" className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">
-              Semilla
+          <div className="y2k-cut-sm flex items-center gap-2 bg-[#0c0d11] border border-[#4a4e59] px-3 py-1.5">
+            <label htmlFor="seed-field" className="y2k-label text-[10px] font-bold text-[#9b968a]">
+              SEMILLA //
             </label>
             <input
               id="seed-field"
@@ -198,13 +205,13 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
                 setSeedInput(val);
                 onSeedChange(val);
               }}
-              className="flex-1 bg-transparent font-mono text-sm font-bold text-sky-200 tracking-widest focus:outline-none min-w-0"
+              className="flex-1 bg-transparent font-mono text-sm font-bold text-[#e5dfd2] tracking-[0.18em] focus:outline-none min-w-0"
               aria-label="Semilla de mazmorra"
             />
             <button
               type="button"
               onClick={handleReroll}
-              className="min-h-[34px] px-3 bg-[#1a2234] hover:bg-[#25314a] border border-slate-500/80 text-[11px] font-mono font-bold uppercase text-slate-200 transition-colors cursor-pointer"
+              className="y2k-cut-sm min-h-[34px] px-3 bg-[#191b21] hover:bg-[#262932] border border-[#5a5f6b] text-[10px] font-mono font-bold uppercase tracking-wider text-[#e5dfd2] transition-colors cursor-pointer"
             >
               Cambiar
             </button>
@@ -216,37 +223,37 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
           <ShareSeedButton seed={seedInput} label="Compartir con Amigos" />
           <PWAInstallButton />
           {bestScore > 0 && (
-            <div className="px-3 py-1.5 bg-[#0e131e] border border-slate-600/80 text-xs font-mono text-violet-300 tabular-nums">
-              Récord: <span className="font-bold text-slate-100">{bestScore.toLocaleString()}</span>
+            <div className="y2k-cut-sm px-3 py-1.5 bg-[#0e1015] border border-[#4a4e59] text-xs font-mono-tabular uppercase tracking-wider text-[#c9973e]">
+              RÉCORD // <span className="font-bold text-[#e5dfd2]">{bestScore.toLocaleString()}</span>
             </div>
           )}
         </div>
 
         {/* Controles compactos */}
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-[11px] font-mono text-slate-400">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-mono text-[#9b968a]">
           {isTouchDevice ? (
             <>
-              <span><strong className="text-slate-200">Izq.</strong> Mover</span>
-              <span>·</span>
-              <span><strong className="text-slate-200">Der.</strong> Disparar</span>
-              <span>·</span>
-              <span><strong className="text-violet-300">Espada</strong> 0 Maná</span>
-              <span>·</span>
-              <span><strong className="text-sky-300">Pulso</strong> Rompebalas</span>
+              <span><strong className="text-[#e5dfd2]">Izq.</strong> Mover</span>
+              <span>/</span>
+              <span><strong className="text-[#e5dfd2]">Der.</strong> Disparar</span>
+              <span>/</span>
+              <span><strong className="text-[#d92638]">Espada</strong> 0 MP</span>
+              <span>/</span>
+              <span><strong className="text-[#c9973e]">Pulso</strong> Rompebalas</span>
             </>
           ) : (
             <>
-              <span><strong className="text-slate-200">WASD</strong> Mover</span>
-              <span>·</span>
-              <span><strong className="text-slate-200">Clic Izq.</strong> Disparar</span>
-              <span>·</span>
-              <span><strong className="text-violet-300">Clic Der./E</strong> Espada</span>
-              <span>·</span>
-              <span><strong className="text-sky-300">C</strong> Pulso</span>
-              <span>·</span>
-              <span><strong className="text-slate-200">Espacio</strong> Dash</span>
-              <span>·</span>
-              <span><strong className="text-slate-200">1-2/Q</strong> Armas (máx. 2)</span>
+              <span><strong className="text-[#e5dfd2]">WASD</strong> Mover</span>
+              <span>/</span>
+              <span><strong className="text-[#e5dfd2]">Clic Izq.</strong> Disparar</span>
+              <span>/</span>
+              <span><strong className="text-[#d92638]">Clic Der./E</strong> Espada</span>
+              <span>/</span>
+              <span><strong className="text-[#c9973e]">C</strong> Pulso</span>
+              <span>/</span>
+              <span><strong className="text-[#e5dfd2]">Espacio</strong> Dash</span>
+              <span>/</span>
+              <span><strong className="text-[#e5dfd2]">1-2/Q</strong> Armas</span>
             </>
           )}
         </div>

@@ -8,7 +8,7 @@ interface RelicBuildBarProps {
 }
 
 /**
- * Compact HUD build strip listing acquired relics (glyph + rarity border + stack count)
+ * Compact Y2K industrial HUD strip listing acquired relics (glyph + rarity edge + stack count)
  * and active emergent tag synergies with native hover tooltips.
  */
 export const RelicBuildBar: React.FC<RelicBuildBarProps> = React.memo(({ relics, tagSynergies }) => {
@@ -17,7 +17,7 @@ export const RelicBuildBar: React.FC<RelicBuildBarProps> = React.memo(({ relics,
   return (
     <div
       data-testid="relic-build-bar"
-      className="pointer-events-auto flex flex-col gap-1 max-w-[165px] sm:max-w-[260px]"
+      className="pointer-events-auto flex flex-col gap-1 max-w-[168px] sm:max-w-[264px]"
     >
       {tagSynergies.length > 0 && (
         <div className="flex flex-wrap items-center gap-1">
@@ -25,7 +25,7 @@ export const RelicBuildBar: React.FC<RelicBuildBarProps> = React.memo(({ relics,
             <div
               key={syn.id}
               title={`${syn.name} (${syn.requirementLabel}): ${syn.shortDesc}`}
-              className="flex items-center gap-1 px-1.5 py-0.5 bg-[#0c111b]/95 border font-mono text-[10px] font-bold uppercase tracking-wide shadow-md cursor-help"
+              className="y2k-cut-sm flex items-center gap-1 px-1.5 py-0.5 bg-[#0c0d11]/95 border font-mono text-[10px] font-bold uppercase tracking-[0.12em] cursor-help"
               style={{
                 borderColor: syn.accentColor,
                 color: syn.accentColor,
@@ -39,7 +39,7 @@ export const RelicBuildBar: React.FC<RelicBuildBarProps> = React.memo(({ relics,
       )}
 
       {relics.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1 bg-[#0c111b]/88 border border-slate-600/70 p-1">
+        <div className="y2k-cut-sm flex flex-wrap items-center gap-1 bg-[#0e1015]/92 border border-[#4a4e59] p-1">
           {relics.map((relic) => {
             const rarity = RELIC_RARITY_META[relic.rarity];
             const tagText = relic.tags.map((t) => `[${RELIC_TAG_LABELS[t]}]`).join(' ');
@@ -51,12 +51,12 @@ export const RelicBuildBar: React.FC<RelicBuildBarProps> = React.memo(({ relics,
                 style={{
                   borderColor: rarity.border,
                   color: relic.accentColor,
-                  backgroundColor: `${relic.accentColor}1c`,
+                  backgroundColor: '#090a0e',
                 }}
               >
                 <span aria-hidden="true">{relic.glyph}</span>
                 {relic.stacks > 1 && (
-                  <span className="absolute -bottom-1 -right-1 px-0.5 bg-[#090d16] border border-slate-500 font-mono text-[8px] leading-none text-slate-100">
+                  <span className="absolute -bottom-1 -right-1 px-0.5 bg-[#060609] border border-[#7d818d] font-mono text-[8px] leading-none text-[#e5dfd2]">
                     x{relic.stacks}
                   </span>
                 )}

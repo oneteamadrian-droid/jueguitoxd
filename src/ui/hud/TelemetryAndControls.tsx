@@ -24,41 +24,41 @@ export const TelemetryAndControls: React.FC<TelemetryAndControlsProps> = React.m
   onPause,
 }) => (
   <div className="flex items-center gap-1.5">
-    <div className="flex items-center gap-2 sm:gap-3 bg-[#0c111b]/92 border border-slate-500/75 px-2 sm:px-3 py-1.5 shadow-lg">
+    <div className="y2k-frame flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5">
       <div className="text-right">
-        <div className="text-[9px] font-mono uppercase tracking-wider text-sky-300/90">Oro</div>
+        <div className="y2k-label text-[9px] text-[#c9973e]">AU //</div>
         <div
           data-testid="hud-gold"
-          className="font-mono font-bold text-xs sm:text-sm text-sky-200 tabular-nums"
+          className="font-mono-tabular font-bold text-xs sm:text-sm text-[#e5dfd2]"
         >
           {gold}
         </div>
       </div>
 
       {curses > 0 && (
-        <div className="text-right border-l border-slate-700 pl-2">
-          <div className="text-[9px] font-mono uppercase tracking-wider text-violet-400">Mald.</div>
+        <div className="text-right border-l border-[#3a3e47] pl-2">
+          <div className="y2k-label text-[9px] text-[#d92638]">MLD //</div>
           <div
             data-testid="hud-curses"
-            className="font-mono font-bold text-xs sm:text-sm text-violet-300 tabular-nums"
+            className="font-mono-tabular font-bold text-xs sm:text-sm text-[#d92638]"
           >
             {curses}
           </div>
         </div>
       )}
 
-      <div className="text-right border-l border-slate-700 pl-2">
-        <div className="text-[9px] font-mono uppercase tracking-wider text-slate-400">Pts</div>
-        <div className="font-mono font-bold text-xs sm:text-sm text-slate-100 tabular-nums">
+      <div className="text-right border-l border-[#3a3e47] pl-2">
+        <div className="y2k-label text-[9px] text-[#9b968a]">PTS //</div>
+        <div className="font-mono-tabular font-bold text-xs sm:text-sm text-[#e5dfd2]">
           {score.toLocaleString()}
         </div>
       </div>
 
-      <div className="text-right border-l border-slate-700 pl-2 hidden sm:block">
-        <div className="text-[9px] font-mono uppercase tracking-wider text-slate-400">Combo</div>
+      <div className="text-right border-l border-[#3a3e47] pl-2 hidden sm:block">
+        <div className="y2k-label text-[9px] text-[#9b968a]">CMB //</div>
         <div
-          className={`font-mono font-bold text-sm tabular-nums ${
-            combo >= 2.5 ? 'text-violet-300' : 'text-sky-300'
+          className={`font-mono-tabular font-bold text-sm ${
+            combo >= 2.5 ? 'text-[#d92638]' : 'text-[#c9973e]'
           }`}
         >
           {combo.toFixed(1)}x
@@ -75,10 +75,10 @@ export const TelemetryAndControls: React.FC<TelemetryAndControlsProps> = React.m
           e.currentTarget.blur();
           onToggleMusicMute();
         }}
-        className={`min-w-[44px] min-h-[44px] flex items-center justify-center border transition-colors cursor-pointer ${
+        className={`y2k-cut-sm min-w-[44px] min-h-[44px] flex items-center justify-center border transition-colors cursor-pointer ${
           musicMuted
-            ? 'bg-[#0c111b]/92 border-slate-700 text-slate-500 hover:bg-[#1b2438]'
-            : 'bg-[#0c111b]/92 border-violet-400/75 text-violet-300 hover:bg-[#1b2438]'
+            ? 'bg-[#0e1015]/95 border-[#3a3e47] text-[#6d6a63] hover:bg-[#1a1c22]'
+            : 'bg-[#0e1015]/95 border-[#c9973e]/80 text-[#c9973e] hover:bg-[#1a1c22]'
         }`}
         title={musicMuted ? 'Activar música de fondo' : 'Silenciar música de fondo'}
       >
@@ -97,7 +97,7 @@ export const TelemetryAndControls: React.FC<TelemetryAndControlsProps> = React.m
           e.currentTarget.blur();
           onToggleMute();
         }}
-        className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-[#0c111b]/92 hover:bg-[#1b2438] border border-slate-500/75 text-slate-200 transition-colors cursor-pointer"
+        className="y2k-cut-sm min-w-[44px] min-h-[44px] flex items-center justify-center bg-[#0e1015]/95 hover:bg-[#1a1c22] border border-[#4a4e59] hover:border-[#e5dfd2] text-[#e5dfd2] transition-colors cursor-pointer"
         title={muted ? 'Activar sonido (M)' : 'Silenciar (M)'}
       >
         {muted ? (
@@ -122,7 +122,7 @@ export const TelemetryAndControls: React.FC<TelemetryAndControlsProps> = React.m
           e.currentTarget.blur();
           onPause();
         }}
-        className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-[#0c111b]/92 hover:bg-[#1b2438] border border-slate-500/75 text-slate-200 transition-colors cursor-pointer"
+        className="y2k-cut-sm min-w-[44px] min-h-[44px] flex items-center justify-center bg-[#0e1015]/95 hover:bg-[#1a1c22] border border-[#4a4e59] hover:border-[#e5dfd2] text-[#e5dfd2] transition-colors cursor-pointer"
         title="Pausar (Esc)"
       >
         <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor">

@@ -54,51 +54,54 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
   if (boss) {
     const hpPct = Math.max(0, Math.min(100, (boss.hp / Math.max(1, boss.maxHp)) * 100));
     const fillColor =
-      boss.phase === 3 ? '#f43f5e' : boss.phase === 2 ? boss.sigilColor : boss.accentColor;
-    const borderColor = boss.phaseFlash || boss.phaseTransitioning ? '#ffffff' : boss.accentColor;
+      boss.phase === 3 ? '#d92638' : boss.phase === 2 ? boss.sigilColor : boss.accentColor;
+    const borderColor = boss.phaseFlash || boss.phaseTransitioning ? '#e5dfd2' : boss.accentColor;
 
     return (
-      <div className="w-full flex flex-col items-center gap-1">
+      <div className="w-full flex flex-col items-center gap-1.5">
         <div
           data-testid="boss-bar"
-          className="w-full bg-[#0d111d]/96 border px-2.5 sm:px-3.5 py-1.5 shadow-xl transition-colors duration-150"
-          style={{
-            borderColor,
-            boxShadow:
-              boss.phaseFlash || boss.phaseTransitioning
-                ? `0 0 24px ${boss.sigilColor}88`
-                : `0 6px 20px rgba(0, 0, 0, 0.55)`,
-          }}
+          className="y2k-frame y2k-frame-reticle w-full px-3 sm:px-4 py-2 transition-colors duration-100"
+          style={{ borderColor }}
         >
-          <div className="flex items-center justify-between gap-2 mb-1">
+          {/* Grimoire / Terminal top hazard rail */}
+          <div
+            aria-hidden="true"
+            className="y2k-hatch h-1.5 w-full mb-1.5 border-b border-[#060609]"
+            style={{ backgroundColor: `${boss.accentColor}44` }}
+          />
+
+          <div className="flex items-center justify-between gap-2 mb-1.5">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] sm:text-xs font-display font-bold uppercase tracking-wider text-slate-100 truncate">
+                <span className="text-[10px] sm:text-xs font-display font-bold uppercase tracking-[0.14em] text-[#e5dfd2] truncate">
                   {boss.name}
                 </span>
                 <span
                   data-testid="boss-phase-badge"
-                  className="px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider border shrink-0"
+                  className="y2k-cut-sm px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase tracking-[0.16em] border shrink-0 bg-[#08090c]"
                   style={{
-                    color: boss.phase === 3 ? '#fef08a' : boss.sigilColor,
+                    color: boss.phase === 3 ? '#e5dfd2' : boss.sigilColor,
                     borderColor: boss.sigilColor,
-                    backgroundColor: 'rgba(9, 12, 22, 0.9)',
                   }}
                 >
                   {PHASE_LABEL[boss.phase]}
                 </span>
               </div>
-              <div className="hidden sm:block text-[9px] font-mono uppercase tracking-[0.14em] text-slate-400 truncate">
+              <div className="hidden sm:block text-[9px] font-mono uppercase tracking-[0.18em] text-[#9b968a] truncate mt-0.5">
                 {boss.subtitle}
               </div>
             </div>
-            <span className="font-mono text-[10px] sm:text-xs tabular-nums shrink-0" style={{ color: boss.sigilColor }}>
-              {boss.phaseTransitioning ? 'TRANSICIÓN' : `${boss.hp}/${boss.maxHp}`}
+            <span
+              className="font-mono-tabular text-[10px] sm:text-xs font-bold tracking-wider shrink-0"
+              style={{ color: boss.phaseTransitioning ? '#e5dfd2' : boss.sigilColor }}
+            >
+              {boss.phaseTransitioning ? 'TRANSICIÓN //' : `${boss.hp}/${boss.maxHp}`}
             </span>
           </div>
 
-          {/* 3-phase HP bar with crisp 33% and 66% threshold dividers */}
-          <div className="relative h-2.5 sm:h-3 w-full bg-slate-950 overflow-hidden border border-slate-700">
+          {/* 3-phase grimoire HP bar with bold 33% and 66% threshold notches */}
+          <div className="relative h-3 sm:h-3.5 w-full bg-[#060609] overflow-hidden border border-[#4a4e59]">
             <div
               className="h-full transition-[width] duration-75"
               style={{
@@ -108,20 +111,20 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 w-[2px] bg-[#060911] border-r border-white/45"
+              className="pointer-events-none absolute inset-y-0 w-[3px] bg-[#060609] border-x border-[#e5dfd2]/80"
               style={{ left: '33.33%' }}
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 w-[2px] bg-[#060911] border-r border-white/45"
+              className="pointer-events-none absolute inset-y-0 w-[3px] bg-[#060609] border-x border-[#e5dfd2]/80"
               style={{ left: '66.66%' }}
             />
           </div>
 
           {boss.shield > 0 && (
-            <div className="mt-1 h-1.5 w-full bg-slate-950 overflow-hidden">
+            <div className="mt-1 h-1.5 w-full bg-[#060609] border border-[#3a3e47] overflow-hidden">
               <div
-                className="h-full bg-sky-400 transition-[width] duration-75"
+                className="h-full bg-[#dad5c7] transition-[width] duration-75"
                 style={{
                   width: `${Math.max(0, Math.min(100, (boss.shield / Math.max(1, boss.maxShield)) * 100))}%`,
                 }}
@@ -133,8 +136,8 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
         {boss.taunt && (
           <div
             data-testid="boss-taunt"
-            className="px-3 py-1 bg-[#090d18]/94 border-l-2 border-r-2 text-[10px] sm:text-[11px] font-mono italic tracking-wide text-slate-100 text-center shadow-lg"
-            style={{ borderColor: boss.sigilColor }}
+            className="y2k-cut-sm px-3.5 py-1 bg-[#0a0b0e]/96 border border-[#4a4e59] border-l-2 border-r-2 text-[10px] sm:text-[11px] font-mono italic tracking-wide text-[#e5dfd2] text-center"
+            style={{ borderLeftColor: boss.sigilColor, borderRightColor: boss.sigilColor }}
           >
             “{boss.taunt}”
           </div>
@@ -144,29 +147,28 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
   }
 
   return (
-    <div className="flex flex-col items-center gap-1">
-      <div className="bg-[#0c111b]/92 border border-slate-500/75 px-2.5 sm:px-4 py-1.5 text-center shadow-lg">
-        <div className="flex items-center justify-center gap-1.5 font-display font-bold text-[11px] sm:text-sm tracking-wide text-slate-100 tabular-nums whitespace-nowrap">
+    <div className="flex flex-col items-center gap-1.5">
+      <div className="y2k-frame px-3 sm:px-4 py-1.5 text-center">
+        <div className="flex items-center justify-center gap-1.5 font-mono-tabular font-bold text-[11px] sm:text-xs tracking-[0.14em] uppercase text-[#e5dfd2] whitespace-nowrap">
           {isBonusRoom ? (
-            <span className="text-violet-300">
+            <span className="text-[#c9973e]">
               {challengeState === 'active'
-                ? `DESAFÍO · OLEADA ${challengeWave}/${challengeTotalWaves}`
+                ? `DESAFÍO // OLEADA ${challengeWave}/${challengeTotalWaves}`
                 : 'SANTUARIO BONUS'}
             </span>
           ) : (
             <>
               <span>
-                E{floorNumber} · {roomInStage}/{roomsInCurrentStage}
+                SEC E{floorNumber} // {roomInStage}/{roomsInCurrentStage}
               </span>
-              {isEliteRoom && <span className="text-violet-300">· ÉLITE</span>}
+              {isEliteRoom && <span className="text-[#d92638]">· ÉLITE</span>}
               {roomMutator && (
                 <span
                   data-testid="room-mutator-badge"
-                  className="px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider border"
+                  className="y2k-cut-sm px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-[0.14em] border bg-[#08090c]"
                   style={{
                     color: roomMutator.accentColor,
-                    borderColor: `${roomMutator.accentColor}99`,
-                    backgroundColor: 'rgba(8, 11, 20, 0.9)',
+                    borderColor: roomMutator.accentColor,
                   }}
                 >
                   {roomMutator.icon} {roomMutator.name}
@@ -180,21 +182,21 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
         </div>
         <div
           data-testid="room-subtitle"
-          className="text-[10px] font-mono text-slate-400 tabular-nums truncate"
+          className="text-[10px] font-mono-tabular tracking-wider text-[#9b968a] truncate mt-0.5"
         >
           {isBonusRoom && challengeState !== 'active' ? (
-            <span className="text-slate-300">
+            <span className="text-[#dad5c7]">
               {sanctuaryStations.join(' · ')} · Salida {DIRECTION_LABEL[exitDirection]}
             </span>
           ) : roomCleared ? (
-            <span className="text-sky-300 font-bold">
+            <span className="text-[#c9973e] font-bold uppercase tracking-[0.12em]">
               PUERTA ABIERTA ({DIRECTION_LABEL[exitDirection]})
             </span>
           ) : (
             <>
-              {enemiesRemaining} hostiles
-              <span className="hidden sm:inline"> · {biomeName}</span>
-              <span className="hidden md:inline text-violet-300/85"> · {activeAestheticLabel}</span>
+              <span className="text-[#d92638] font-bold">{enemiesRemaining}</span> hostiles
+              <span className="hidden sm:inline"> // {biomeName}</span>
+              <span className="hidden md:inline text-[#c9973e]/85"> · {activeAestheticLabel}</span>
             </>
           )}
         </div>
@@ -203,15 +205,18 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
       {roomMutator && roomMutator.showBanner && (
         <div
           data-testid="room-mutator-banner"
-          className="px-3 py-1 bg-[#0a0f1c]/94 border text-center shadow-lg"
+          className="y2k-cut-sm px-3.5 py-1.5 bg-[#0a0b0e]/96 border text-center"
           style={{ borderColor: roomMutator.accentColor }}
         >
-          <div className="text-[10px] font-mono font-bold uppercase tracking-wider" style={{ color: roomMutator.accentColor }}>
+          <div
+            className="text-[10px] font-mono font-bold uppercase tracking-[0.18em]"
+            style={{ color: roomMutator.accentColor }}
+          >
             {roomMutator.icon} {roomMutator.name}
           </div>
-          <div className="text-[10px] font-mono text-slate-300">
+          <div className="text-[10px] font-mono text-[#dad5c7] mt-0.5">
             {roomMutator.shortDesc}
-            {roomMutator.rewardLabel ? ` · Recompensa: ${roomMutator.rewardLabel}` : ''}
+            {roomMutator.rewardLabel ? ` // Recompensa: ${roomMutator.rewardLabel}` : ''}
           </div>
         </div>
       )}

@@ -3,8 +3,8 @@ import { drawBossSilhouette } from './bossSilhouettesLayer';
 import { INK } from './drawUtils';
 
 /**
- * Aggressive, angular, adult/mature enemy silhouettes (Hades / Gungeon / Cyber-Occult fusion)
- * with bold figure-ground ink borders and full-silhouette crisp white hit-flash.
+ * Heavy-ink comic A enemy silhouettes (Darkest Dungeon / Hades / Hyper Light Drifter fusion)
+ * with thick #060609 ink borders, flat ink bevel shadows, and crisp white hit-flash.
  */
 export function drawAggressiveEnemy(
   ctx: CanvasRenderingContext2D,
@@ -22,7 +22,7 @@ export function drawAggressiveEnemy(
 
   ctx.fillStyle = isHitFlash ? '#ffffff' : fill;
   ctx.strokeStyle = INK;
-  ctx.lineWidth = e.isBoss ? 3.8 : 2.9;
+  ctx.lineWidth = e.isBoss ? 4.0 : 3.2;
 
   if (e.archetype === 'boss') {
     drawBossSilhouette(ctx, e, fill, toPlayerX, toPlayerY, pulseClock, isHitFlash);
@@ -32,18 +32,27 @@ export function drawAggressiveEnemy(
   if (e.archetype === 'sniper') {
     // Diamond Optical Sniper Construct
     ctx.beginPath();
-    ctx.moveTo(0, -r * 1.12);
-    ctx.lineTo(r * 1.05, 0);
-    ctx.lineTo(0, r * 1.12);
-    ctx.lineTo(-r * 1.05, 0);
+    ctx.moveTo(0, -r * 1.14);
+    ctx.lineTo(r * 1.06, 0);
+    ctx.lineTo(0, r * 1.14);
+    ctx.lineTo(-r * 1.06, 0);
     ctx.closePath();
     ctx.fill();
+    if (!isHitFlash) {
+      ctx.fillStyle = 'rgba(6, 6, 9, 0.32)';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(r * 1.06, 0);
+      ctx.lineTo(0, r * 1.14);
+      ctx.closePath();
+      ctx.fill();
+    }
     ctx.stroke();
 
     if (!isHitFlash) {
-      ctx.fillStyle = '#09090d';
-      ctx.fillRect(-r * 0.52, -5, r * 1.04, 10);
-      ctx.fillStyle = '#fde047';
+      ctx.fillStyle = INK;
+      ctx.fillRect(-r * 0.54, -5, r * 1.08, 10);
+      ctx.fillStyle = '#e5dfd2';
       ctx.fillRect(-4 + ex * 1.2, -3 + ey * 0.5, 8, 6);
     }
     return;
@@ -54,15 +63,24 @@ export function drawAggressiveEnemy(
     ctx.save();
     ctx.rotate(e.angle);
     ctx.beginPath();
-    ctx.moveTo(r * 1.25, 0);
-    ctx.lineTo(-r * 0.9, -r * 0.95);
+    ctx.moveTo(r * 1.28, 0);
+    ctx.lineTo(-r * 0.92, -r * 0.96);
     ctx.lineTo(-r * 0.35, 0);
-    ctx.lineTo(-r * 0.9, r * 0.95);
+    ctx.lineTo(-r * 0.92, r * 0.96);
     ctx.closePath();
     ctx.fill();
+    if (!isHitFlash) {
+      ctx.fillStyle = 'rgba(6, 6, 9, 0.35)';
+      ctx.beginPath();
+      ctx.moveTo(r * 1.28, 0);
+      ctx.lineTo(-r * 0.35, 0);
+      ctx.lineTo(-r * 0.92, r * 0.96);
+      ctx.closePath();
+      ctx.fill();
+    }
     ctx.stroke();
     if (!isHitFlash) {
-      ctx.fillStyle = '#fef08a';
+      ctx.fillStyle = '#f5f1e6';
       ctx.fillRect(0, -2.5, r * 0.65, 5);
     }
     ctx.restore();
@@ -70,12 +88,12 @@ export function drawAggressiveEnemy(
   }
 
   if (e.archetype === 'swarmer') {
-    // Razor-Winged Stalker
+    // Razor-Winged Iron Stalker
     const flap = Math.sin(pulseClock * 22 + e.id) * 6;
-    ctx.fillStyle = isHitFlash ? '#ffffff' : '#312e81';
+    ctx.fillStyle = isHitFlash ? '#ffffff' : '#252730';
     ctx.beginPath();
     ctx.moveTo(-r * 0.4, 0);
-    ctx.lineTo(-r * 1.65, -8 + flap);
+    ctx.lineTo(-r * 1.68, -8 + flap);
     ctx.lineTo(-r * 0.9, 9 + flap * 0.4);
     ctx.closePath();
     ctx.fill();
@@ -83,7 +101,7 @@ export function drawAggressiveEnemy(
 
     ctx.beginPath();
     ctx.moveTo(r * 0.4, 0);
-    ctx.lineTo(r * 1.65, -8 + flap);
+    ctx.lineTo(r * 1.68, -8 + flap);
     ctx.lineTo(r * 0.9, 9 + flap * 0.4);
     ctx.closePath();
     ctx.fill();
@@ -99,7 +117,7 @@ export function drawAggressiveEnemy(
     ctx.fill();
     ctx.stroke();
   } else if (e.archetype === 'bulwark') {
-    // Heavy Chamfered Juggernaut
+    // Heavy Chamfered Concrete Juggernaut
     ctx.beginPath();
     ctx.moveTo(-r * 0.72, -r);
     ctx.lineTo(r * 0.72, -r);
@@ -111,44 +129,48 @@ export function drawAggressiveEnemy(
     ctx.lineTo(-r * 1.08, -r * 0.4);
     ctx.closePath();
     ctx.fill();
+    if (!isHitFlash) {
+      ctx.fillStyle = 'rgba(6, 6, 9, 0.38)';
+      ctx.fillRect(-r * 1.02, r * 0.25, r * 2.04, r * 0.72);
+    }
     ctx.stroke();
 
     if (!isHitFlash) {
-      ctx.fillStyle = '#09090d';
+      ctx.fillStyle = INK;
       ctx.fillRect(-r * 0.68, -5, r * 1.36, 8);
-      ctx.fillStyle = '#f43f5e';
+      ctx.fillStyle = '#e5dfd2';
       ctx.fillRect(-9 + ex * 0.7, -2.5, 6, 3.5);
       ctx.fillRect(3 + ex * 0.7, -2.5, 6, 3.5);
     }
     return;
   } else if (e.archetype === 'blinker') {
-    // Sharp Hooded Wraith-Assassin
+    // Sharp Hooded Occult Wraith-Assassin
     ctx.beginPath();
-    ctx.moveTo(0, -r * 1.25);
-    ctx.lineTo(r * 0.95, 0);
-    ctx.lineTo(r * 0.65, r * 0.95);
+    ctx.moveTo(0, -r * 1.26);
+    ctx.lineTo(r * 0.96, 0);
+    ctx.lineTo(r * 0.66, r * 0.96);
     ctx.lineTo(0, r * 0.6);
-    ctx.lineTo(-r * 0.65, r * 0.95);
-    ctx.lineTo(-r * 0.95, 0);
+    ctx.lineTo(-r * 0.66, r * 0.96);
+    ctx.lineTo(-r * 0.96, 0);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
     if (!isHitFlash) {
-      ctx.fillStyle = '#09090d';
+      ctx.fillStyle = INK;
       ctx.beginPath();
-      ctx.moveTo(0, -r * 0.55);
+      ctx.moveTo(0, -r * 0.56);
       ctx.lineTo(r * 0.48, 2);
       ctx.lineTo(-r * 0.48, 2);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#00f0ff';
+      ctx.fillStyle = '#d92638';
       ctx.fillRect(-6 + ex * 0.7, -4 + ey * 0.5, 4, 3);
       ctx.fillRect(2 + ex * 0.7, -4 + ey * 0.5, 4, 3);
     }
     return;
   } else if (e.archetype === 'mortar') {
-    // Hexagonal Heavy Artillery Turret-Beast
+    // Hexagonal Heavy Artillery Construct
     ctx.beginPath();
     for (let s = 0; s < 6; s++) {
       const a = (s * Math.PI) / 3;
@@ -160,7 +182,7 @@ export function drawAggressiveEnemy(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = isHitFlash ? '#ffffff' : '#fde047';
+    ctx.fillStyle = isHitFlash ? '#ffffff' : '#c9973e';
     ctx.fillRect(-6, -6, 12, 12);
     ctx.strokeRect(-6, -6, 12, 12);
   } else {
@@ -173,22 +195,25 @@ export function drawAggressiveEnemy(
     ctx.lineTo(-r * 0.95, -r * 0.35);
     ctx.closePath();
     ctx.fill();
+    if (!isHitFlash) {
+      ctx.fillStyle = 'rgba(6, 6, 9, 0.34)';
+      ctx.fillRect(-r * 0.75, r * 0.25, r * 1.5, r * 0.6);
+    }
     ctx.stroke();
   }
 
   if (!isHitFlash) {
-    // Glowing sharp slit eyes (serious, never cutesy)
     const eyeSep = Math.max(4.5, r * 0.34);
-    ctx.fillStyle = '#09090d';
+    ctx.fillStyle = INK;
     ctx.fillRect(-eyeSep - 3 + ex, -4 + ey, 6, 4.5);
     ctx.fillRect(eyeSep - 3 + ex, -4 + ey, 6, 4.5);
-    ctx.fillStyle = '#fef08a';
+    ctx.fillStyle = '#f5f1e6';
     ctx.fillRect(-eyeSep - 1.5 + ex, -2.5 + ey, 3.5, 2.2);
     ctx.fillRect(eyeSep - 1.5 + ex, -2.5 + ey, 3.5, 2.2);
   }
 
   if (e.isElite) {
-    ctx.fillStyle = isHitFlash ? '#ffffff' : '#fbbf24';
+    ctx.fillStyle = isHitFlash ? '#ffffff' : '#c9973e';
     ctx.beginPath();
     ctx.moveTo(-7, -r - 2);
     ctx.lineTo(-5, -r - 10);

@@ -1,5 +1,8 @@
 import { ARENA_CONFIG, type AestheticThemeConfig, type BiomePalette } from '../../core/config';
 import type { World } from '../../core/World';
+import { INK } from './drawUtils';
+import { drawGothicArchFloorMark, drawRitualSigil } from './sigilArt';
+import { getComicHatchPattern, getConcreteGrainPattern } from './surfaceCache';
 
 export function drawStyledFloor(
   ctx: CanvasRenderingContext2D,
@@ -12,180 +15,161 @@ export function drawStyledFloor(
   const wall = ARENA_CONFIG.wallThickness;
   const innerW = width - wall * 2;
   const innerH = height - wall * 2;
-
-  // 1. Coherent base floor surface
-  ctx.fillStyle = isBonusRoom ? '#14101d' : palette.floorBase;
-  ctx.fillRect(wall, wall, innerW, innerH);
-
-  // 2. Aesthetic tint glaze + figure-ground contrast recession so actors pop in < 100ms
-  ctx.fillStyle = theme.floorOverlay;
-  ctx.fillRect(wall, wall, innerW, innerH);
-  ctx.fillStyle = isBonusRoom ? 'rgba(6, 5, 12, 0.18)' : 'rgba(5, 7, 13, 0.24)';
-  ctx.fillRect(wall, wall, innerW, innerH);
-
-  // 3. Dramatic central pool of light with deeper perimeter falloff for arcade readability
   const cx = width * 0.5;
   const cy = height * 0.5;
-  const floorGrad = ctx.createRadialGradient(cx, cy, 64, cx, cy, Math.max(width, height) * 0.62);
-  floorGrad.addColorStop(0, isBonusRoom ? 'rgba(251, 191, 36, 0.08)' : 'rgba(255, 255, 255, 0.045)');
-  floorGrad.addColorStop(0.58, 'rgba(0, 0, 0, 0.06)');
-  floorGrad.addColorStop(1, 'rgba(0, 0, 0, 0.46)');
+
+  // 1. Dark mineral brutalist floor base (deep negative space so actors & bullets pop in <100ms)
+  ctx.fillStyle = isBonusRoom ? '#120f17' : palette.floorBase;
+  ctx.fillRect(wall, wall, innerW, innerH);
+
+  // 2. Cached offscreen brutalist concrete grain (zero per-frame generation cost)
+  const concretePattern = getConcreteGrainPattern(ctx, isBonusRoom ? 'sanctuary' : palette.id);
+  if (concretePattern) {
+    ctx.fillStyle = concretePattern;
+    ctx.fillRect(wall, wall, innerW, innerH);
+  }
+
+  // 3. Subtle aesthetic mineral glaze + controlled center focal light
+  ctx.fillStyle = theme.floorOverlay;
+  ctx.fillRect(wall, wall, innerW, innerH);
+
+  const floorGrad = ctx.createRadialGradient(cx, cy, 72, cx, cy, Math.max(width, height) * 0.64);
+  floorGrad.addColorStop(0, isBonusRoom ? 'rgba(201, 151, 62, 0.06)' : 'rgba(229, 223, 210, 0.032)');
+  floorGrad.addColorStop(0.55, 'rgba(6, 6, 9, 0.08)');
+  floorGrad.addColorStop(1, 'rgba(6, 6, 9, 0.56)');
   ctx.fillStyle = floorGrad;
   ctx.fillRect(wall, wall, innerW, innerH);
 
-  // 4. Distinct architectural floor motifs per Aesthetic Style (subdued so bullets always win)
+  // 4. Clipped brutalist monolithic slabs, gothic quadrant etchings & aesthetic architecture
   ctx.save();
   ctx.beginPath();
   ctx.rect(wall, wall, innerW, innerH);
   ctx.clip();
-  ctx.globalAlpha = 0.78;
 
+  // Monolithic cast-concrete expansion joints (dark ink mortar + hairline mineral edge)
+  const slabSize = 128;
+  ctx.strokeStyle = 'rgba(6, 6, 9, 0.52)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let x = wall + slabSize; x < width - wall; x += slabSize) {
+    ctx.moveTo(x, wall);
+    ctx.lineTo(x, height - wall);
+  }
+  for (let y = wall + slabSize; y < height - wall; y += slabSize) {
+    ctx.moveTo(wall, y);
+    ctx.lineTo(width - wall, y);
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(229, 223, 210, 0.035)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = wall + slabSize; x < width - wall; x += slabSize) {
+    ctx.moveTo(x + 1.5, wall);
+    ctx.lineTo(x + 1.5, height - wall);
+  }
+  for (let y = wall + slabSize; y < height - wall; y += slabSize) {
+    ctx.moveTo(wall, y + 1.5);
+    ctx.lineTo(width - wall, y + 1.5);
+  }
+  ctx.stroke();
+
+  // Subtle gothic pointed-arch architectural floor etchings in the 4 nave quadrants
+  const archW = Math.min(200, innerW * 0.2);
+  const archH = Math.min(180, innerH * 0.28);
+  const qx = innerW * 0.26;
+  const qy = innerH * 0.25;
+  ctx.save();
+  ctx.globalAlpha = 0.095;
+  drawGothicArchFloorMark(ctx, cx - qx, cy - qy, archW, archH, '#e5dfd2');
+  drawGothicArchFloorMark(ctx, cx + qx, cy - qy, archW, archH, '#e5dfd2');
+  drawGothicArchFloorMark(ctx, cx - qx, cy + qy, archW, archH, '#e5dfd2');
+  drawGothicArchFloorMark(ctx, cx + qx, cy + qy, archW, archH, '#e5dfd2');
+  ctx.restore();
+
+  // Subdued biome-specific architectural inlay (never competes with bullets)
+  ctx.save();
+  ctx.globalAlpha = 0.52;
   if (theme.pattern === 'brutalism') {
-    // Raw monolithic concrete seam blocks + subtle industrial hazard bands near perimeter
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
-    ctx.lineWidth = 1.5;
-    for (let x = wall + 128; x < width - wall; x += 128) {
-      ctx.beginPath();
-      ctx.moveTo(x, wall);
-      ctx.lineTo(x, height - wall);
-      ctx.stroke();
-    }
-    for (let y = wall + 128; y < height - wall; y += 128) {
-      ctx.beginPath();
-      ctx.moveTo(wall, y);
-      ctx.lineTo(width - wall, y);
-      ctx.stroke();
-    }
-    // Corner amber hazard stripes
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.16)';
+    ctx.strokeStyle = 'rgba(194, 108, 56, 0.28)';
     ctx.lineWidth = 5;
-    for (let k = 0; k < 6; k++) {
-      const off = k * 20;
+    for (let k = 0; k < 5; k++) {
+      const off = k * 22;
       ctx.beginPath();
-      ctx.moveTo(wall + off, wall + 16);
-      ctx.lineTo(wall + 16 + off, wall);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(width - wall - off, height - wall - 16);
-      ctx.lineTo(width - wall - 16 - off, height - wall);
+      ctx.moveTo(wall + off, wall + 18);
+      ctx.lineTo(wall + 18 + off, wall);
+      ctx.moveTo(width - wall - off, height - wall - 18);
+      ctx.lineTo(width - wall - 18 - off, height - wall);
       ctx.stroke();
     }
   } else if (theme.pattern === 'gothic') {
-    // Pointed cathedral floor tracery & crimson ritual lines
-    ctx.strokeStyle = 'rgba(225, 29, 72, 0.15)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(190, 24, 59, 0.22)';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(cx, wall + 20);
-    ctx.lineTo(cx, height - wall - 20);
-    ctx.moveTo(wall + 20, cy);
-    ctx.lineTo(width - wall - 20, cy);
-    ctx.stroke();
-
-    // Gothic diamond cathedral rosette
-    ctx.strokeStyle = 'rgba(212, 175, 55, 0.16)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - 160);
-    ctx.lineTo(cx + 160, cy);
-    ctx.lineTo(cx, cy + 160);
-    ctx.lineTo(cx - 160, cy);
-    ctx.closePath();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(cx, cy, 112, 0, Math.PI * 2);
+    ctx.moveTo(cx, wall + 22);
+    ctx.lineTo(cx, height - wall - 22);
+    ctx.moveTo(wall + 22, cy);
+    ctx.lineTo(width - wall - 22, cy);
     ctx.stroke();
   } else if (theme.pattern === 'cyberpunk') {
-    // Glowing perimeter neon data rails + diagonal tech inlays
-    ctx.strokeStyle = 'rgba(0, 240, 255, 0.22)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(wall + 16, wall + 16, innerW - 32, innerH - 32);
-    ctx.strokeStyle = 'rgba(255, 42, 133, 0.15)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(190, 24, 71, 0.24)';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(wall + 18, wall + 18, innerW - 36, innerH - 36);
+    ctx.strokeStyle = 'rgba(224, 219, 208, 0.12)';
     ctx.beginPath();
-    ctx.moveTo(wall + 16, cy);
-    ctx.lineTo(cx - 120, cy);
-    ctx.lineTo(cx - 80, cy - 40);
-    ctx.lineTo(cx + 80, cy - 40);
-    ctx.lineTo(cx + 120, cy);
-    ctx.lineTo(width - wall - 16, cy);
+    ctx.moveTo(wall + 18, cy);
+    ctx.lineTo(cx - 115, cy);
+    ctx.lineTo(cx - 78, cy - 36);
+    ctx.lineTo(cx + 78, cy - 36);
+    ctx.lineTo(cx + 115, cy);
+    ctx.lineTo(width - wall - 18, cy);
     ctx.stroke();
   } else if (theme.pattern === 'y2k') {
-    // Sharp Y2K liquid-chrome chevrons & star vector crosshairs
-    ctx.strokeStyle = 'rgba(226, 232, 240, 0.16)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(218, 213, 199, 0.18)';
+    ctx.lineWidth = 1.6;
     for (const dir of [-1, 1]) {
       ctx.beginPath();
-      ctx.moveTo(cx + dir * 210, cy - 55);
-      ctx.lineTo(cx + dir * 155, cy);
-      ctx.lineTo(cx + dir * 210, cy + 55);
+      ctx.moveTo(cx + dir * 210, cy - 52);
+      ctx.lineTo(cx + dir * 158, cy);
+      ctx.lineTo(cx + dir * 210, cy + 52);
       ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(163, 230, 53, 0.17)';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 175, 68, -0.22, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 175, 68, 0.22, 0, Math.PI * 2);
-    ctx.stroke();
   } else if (theme.pattern === 'steampunk') {
-    // Engraved brass clockwork gear & riveted copper border
-    ctx.strokeStyle = 'rgba(217, 119, 6, 0.2)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(wall + 14, wall + 14, innerW - 28, innerH - 28);
+    ctx.strokeStyle = 'rgba(201, 151, 62, 0.22)';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(wall + 16, wall + 16, innerW - 32, innerH - 32);
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate(pulseClock * 0.08);
+    ctx.rotate(pulseClock * 0.06);
     ctx.beginPath();
-    ctx.arc(0, 0, 120, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(0, 0, 82, 0, Math.PI * 2);
+    ctx.arc(0, 0, 114, 0, Math.PI * 2);
     ctx.stroke();
     for (let g = 0; g < 12; g++) {
       const a = (g * Math.PI * 2) / 12;
       ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * 116, Math.sin(a) * 116);
-      ctx.lineTo(Math.cos(a) * 134, Math.sin(a) * 134);
+      ctx.moveTo(Math.cos(a) * 108, Math.sin(a) * 108);
+      ctx.lineTo(Math.cos(a) * 124, Math.sin(a) * 124);
       ctx.stroke();
     }
     ctx.restore();
   } else if (theme.pattern === 'nanopunk') {
-    // Hexagonal bio-circuit nodes on floor
-    ctx.strokeStyle = 'rgba(52, 211, 153, 0.13)';
-    ctx.lineWidth = 1.5;
-    const hexR = 64;
-    for (let row = 0; row < 5; row++) {
-      for (let col = 0; col < 8; col++) {
-        if ((row + col) % 2 !== 0) continue;
-        const hx = wall + 95 + col * 145;
-        const hy = wall + 95 + row * 135;
-        ctx.beginPath();
-        for (let s = 0; s < 6; s++) {
-          const a = (s * Math.PI) / 3;
-          const px = hx + Math.cos(a) * hexR;
-          const py = hy + Math.sin(a) * hexR;
-          if (s === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.stroke();
-      }
-    }
-  } else if (theme.pattern === 'futurism') {
-    // Aerospace chamfered titanium deck plates & luminous lane guides
-    ctx.strokeStyle = 'rgba(125, 211, 252, 0.18)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(184, 204, 46, 0.16)';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(wall + 20, wall + 20, innerW - 40, innerH - 40);
     ctx.beginPath();
-    ctx.moveTo(wall + 40, wall + 20);
-    ctx.lineTo(width - wall - 40, wall + 20);
-    ctx.moveTo(wall + 40, height - wall - 20);
-    ctx.lineTo(width - wall - 40, height - wall - 20);
+    ctx.moveTo(cx - 170, cy);
+    ctx.lineTo(cx + 170, cy);
+    ctx.moveTo(cx, cy - 110);
+    ctx.lineTo(cx, cy + 110);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(248, 250, 252, 0.08)';
-    ctx.strokeRect(cx - 210, cy - 130, 420, 260);
+  } else if (theme.pattern === 'futurism') {
+    ctx.strokeStyle = 'rgba(218, 213, 199, 0.14)';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(cx - 210, cy - 126, 420, 252);
   }
+  ctx.restore();
 
-  // 5. Angular stone/plate details (never soft blobs)
+  // 5. Angular concrete debris, ink cracks & metal bolts
   for (let i = 0; i < floorDetails.length; i++) {
     const d = floorDetails[i];
     ctx.save();
@@ -193,14 +177,18 @@ export function drawStyledFloor(
     ctx.rotate(d.rotation);
     if (d.variant === 'stone') {
       ctx.fillStyle = palette.floorSubtle;
+      ctx.strokeStyle = 'rgba(6, 6, 9, 0.45)';
+      ctx.lineWidth = 1;
       ctx.fillRect(-d.size * 0.55, -d.size * 0.34, d.size * 1.1, d.size * 0.68);
+      ctx.strokeRect(-d.size * 0.55, -d.size * 0.34, d.size * 1.1, d.size * 0.68);
     } else if (d.variant === 'crack') {
-      ctx.strokeStyle = 'rgba(6, 6, 10, 0.42)';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(6, 6, 9, 0.65)';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(-d.size * 0.5, 0);
-      ctx.lineTo(0, -d.size * 0.22);
-      ctx.lineTo(d.size * 0.5, d.size * 0.14);
+      ctx.moveTo(-d.size * 0.55, 0);
+      ctx.lineTo(-d.size * 0.1, -d.size * 0.22);
+      ctx.lineTo(d.size * 0.2, d.size * 0.08);
+      ctx.lineTo(d.size * 0.55, d.size * 0.16);
       ctx.stroke();
     } else {
       ctx.fillStyle = palette.floorAccent;
@@ -209,26 +197,30 @@ export function drawStyledFloor(
     ctx.restore();
   }
 
-  // 6. Sharp inner perimeter shadow
-  const shadowSize = 18;
-  ctx.fillStyle = 'rgba(5, 5, 10, 0.4)';
+  // 6. Hard perimeter wall drop shadow with cached diagonal comic ink hatching
+  const shadowSize = 22;
+  ctx.fillStyle = 'rgba(6, 6, 9, 0.48)';
   ctx.fillRect(wall, wall, innerW, shadowSize);
-  ctx.fillRect(wall, wall, shadowSize * 0.7, innerH);
-  ctx.fillRect(width - wall - shadowSize * 0.7, wall, shadowSize * 0.7, innerH);
+  ctx.fillRect(wall, wall, shadowSize * 0.72, innerH);
+  ctx.fillRect(width - wall - shadowSize * 0.72, wall, shadowSize * 0.72, innerH);
 
-  // 7. Boss Arena sigil
+  const wallHatch = getComicHatchPattern(ctx, '#060609', 9, 1.5);
+  if (wallHatch) {
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = wallHatch;
+    ctx.fillRect(wall, wall, innerW, shadowSize + 4);
+    ctx.fillRect(wall, wall, shadowSize * 0.85, innerH);
+    ctx.fillRect(width - wall - shadowSize * 0.85, wall, shadowSize * 0.85, innerH);
+    ctx.restore();
+  }
+
+  // 7. Boss Arena functional center sigil
   if (world.room.isBossRoom) {
-    ctx.strokeStyle = 'rgba(244, 63, 94, 0.3)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 134, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(cx - 148, cy);
-    ctx.lineTo(cx + 148, cy);
-    ctx.moveTo(cx, cy - 148);
-    ctx.lineTo(cx, cy + 148);
-    ctx.stroke();
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    drawRitualSigil(ctx, cx, cy, 138, 0, palette.accent, 3);
+    ctx.restore();
   }
 
   ctx.restore();
@@ -243,23 +235,29 @@ export function drawFloorDecals(ctx: CanvasRenderingContext2D, world: World): vo
     ctx.globalAlpha = d.alpha;
 
     if (d.kind === 'scorch') {
-      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, d.radius);
-      g.addColorStop(0, d.color);
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
+      // Hard-edged comic blast scorch + dark ink core
+      ctx.fillStyle = 'rgba(6, 6, 9, 0.55)';
       ctx.beginPath();
-      ctx.arc(0, 0, d.radius, 0, Math.PI * 2);
+      ctx.arc(0, 0, d.radius * 0.88, 0, Math.PI * 2);
       ctx.fill();
-    } else if (d.kind === 'slash') {
       ctx.strokeStyle = d.color;
-      ctx.lineWidth = 2.4;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, d.radius * 0.65, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (d.kind === 'slash') {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3.8;
       ctx.beginPath();
       ctx.moveTo(-d.radius, -3);
       ctx.lineTo(d.radius, 3);
       ctx.stroke();
-    } else if (d.kind === 'crack') {
       ctx.strokeStyle = d.color;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+    } else if (d.kind === 'crack') {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(-d.radius * 0.8, -d.radius * 0.4);
       ctx.lineTo(0, 0);
@@ -268,22 +266,27 @@ export function drawFloorDecals(ctx: CanvasRenderingContext2D, world: World): vo
       ctx.lineTo(-d.radius * 0.3, d.radius * 0.7);
       ctx.stroke();
     } else {
-      // Sharp angular battle splatter
+      // Sharp angular comic ink battle splatter
       ctx.fillStyle = d.color;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(d.radius * 0.7, 0);
-      ctx.lineTo(0, d.radius * 0.45);
+      ctx.moveTo(d.radius * 0.72, 0);
+      ctx.lineTo(0, d.radius * 0.46);
       ctx.lineTo(-d.radius * 0.65, d.radius * 0.2);
       ctx.lineTo(-d.radius * 0.4, -d.radius * 0.55);
       ctx.lineTo(d.radius * 0.35, -d.radius * 0.4);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
     }
     ctx.restore();
   }
 }
 
 export function drawBiomeTraps(ctx: CanvasRenderingContext2D, world: World): void {
+  const hatch = getComicHatchPattern(ctx, '#060609', 7, 1.4);
+
   for (let i = 0; i < world.biomeTraps.length; i++) {
     const trap = world.biomeTraps[i];
     ctx.save();
@@ -292,26 +295,34 @@ export function drawBiomeTraps(ctx: CanvasRenderingContext2D, world: World): voi
     if (trap.kind === 'spikes') {
       const cycle = trap.cycleTimer % 3.6;
       const warning = cycle >= 1.55 && cycle < 2.2;
-      ctx.fillStyle = '#18181b';
-      ctx.strokeStyle = trap.active ? '#f43f5e' : warning ? '#f59e0b' : '#3f3f46';
-      ctx.lineWidth = 2;
-      ctx.fillRect(-trap.radius * 0.78, -trap.radius * 0.78, trap.radius * 1.56, trap.radius * 1.56);
-      ctx.strokeRect(-trap.radius * 0.78, -trap.radius * 0.78, trap.radius * 1.56, trap.radius * 1.56);
+      const sz = trap.radius * 0.78;
+      ctx.fillStyle = '#121318';
+      ctx.strokeStyle = trap.active ? '#d92638' : warning ? '#c9973e' : '#3a3d46';
+      ctx.lineWidth = 2.4;
+      ctx.fillRect(-sz, -sz, sz * 2, sz * 2);
+      if (hatch) {
+        ctx.fillStyle = hatch;
+        ctx.fillRect(-sz, -sz, sz * 2, sz * 2);
+      }
+      ctx.strokeRect(-sz, -sz, sz * 2, sz * 2);
 
       for (let sx = -1; sx <= 1; sx++) {
         for (let sy = -1; sy <= 1; sy++) {
           const px = sx * (trap.radius * 0.46);
           const py = sy * (trap.radius * 0.46);
           if (trap.active) {
-            ctx.fillStyle = '#f8fafc';
+            ctx.fillStyle = '#e5dfd2';
+            ctx.strokeStyle = INK;
+            ctx.lineWidth = 1.6;
             ctx.beginPath();
             ctx.moveTo(px, py - 10);
             ctx.lineTo(px + 6, py + 5);
             ctx.lineTo(px - 6, py + 5);
             ctx.closePath();
             ctx.fill();
+            ctx.stroke();
           } else {
-            ctx.fillStyle = warning ? '#f59e0b' : '#27272a';
+            ctx.fillStyle = warning ? '#c9973e' : '#252830';
             ctx.fillRect(px - 3, py - 3, 6, 6);
           }
         }
@@ -320,20 +331,23 @@ export function drawBiomeTraps(ctx: CanvasRenderingContext2D, world: World): voi
       const cycle = trap.cycleTimer % 3.6;
       const warning = cycle >= 1.55 && cycle < 2.2;
       ctx.fillStyle = trap.active
-        ? 'rgba(249, 115, 22, 0.55)'
+        ? 'rgba(220, 38, 38, 0.56)'
         : warning
-          ? 'rgba(249, 115, 22, 0.24)'
-          : 'rgba(20, 8, 6, 0.55)';
-      ctx.strokeStyle = trap.active ? '#fde047' : '#ea580c';
-      ctx.lineWidth = 2.2;
+          ? 'rgba(201, 151, 62, 0.28)'
+          : 'rgba(14, 10, 10, 0.78)';
+      ctx.strokeStyle = trap.active ? '#e5dfd2' : warning ? '#c9973e' : '#7f1d1d';
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.arc(0, 0, trap.radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      if (warning || trap.active) {
+        drawRitualSigil(ctx, 0, 0, trap.radius * 0.78, 0, trap.active ? '#fde047' : '#c9973e', 1);
+      }
     } else if (trap.kind === 'ice_patch') {
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
-      ctx.lineWidth = 1.8;
+      ctx.fillStyle = 'rgba(46, 168, 147, 0.16)';
+      ctx.strokeStyle = 'rgba(218, 213, 199, 0.48)';
+      ctx.lineWidth = 2;
       ctx.beginPath();
       for (let s = 0; s < 6; s++) {
         const a = (s * Math.PI) / 3 + 0.25;
@@ -346,24 +360,32 @@ export function drawBiomeTraps(ctx: CanvasRenderingContext2D, world: World): voi
       ctx.fill();
       ctx.stroke();
     } else if (trap.kind === 'acid_pool') {
-      ctx.fillStyle = 'rgba(132, 204, 22, 0.22)';
-      ctx.strokeStyle = 'rgba(163, 230, 53, 0.55)';
-      ctx.lineWidth = 2;
+      ctx.fillStyle = 'rgba(148, 174, 34, 0.22)';
+      ctx.strokeStyle = '#b8cc2e';
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.arc(0, 0, trap.radius, 0, Math.PI * 2);
       ctx.fill();
+      if (hatch) {
+        ctx.save();
+        ctx.clip();
+        ctx.globalAlpha = 0.42;
+        ctx.fillStyle = hatch;
+        ctx.fillRect(-trap.radius, -trap.radius, trap.radius * 2, trap.radius * 2);
+        ctx.restore();
+      }
       ctx.stroke();
     } else {
-      // Void Rift
+      // Abyssal Void Rift
       const cycle = trap.cycleTimer % 3.6;
       const warning = cycle >= 1.55 && cycle < 2.2;
       ctx.fillStyle = trap.active
-        ? 'rgba(236, 72, 153, 0.45)'
+        ? 'rgba(190, 24, 71, 0.48)'
         : warning
-          ? 'rgba(168, 85, 247, 0.24)'
-          : 'rgba(15, 6, 26, 0.6)';
-      ctx.strokeStyle = trap.active ? '#f43f5e' : '#a855f7';
-      ctx.lineWidth = 2.2;
+          ? 'rgba(190, 24, 71, 0.2)'
+          : 'rgba(10, 6, 14, 0.78)';
+      ctx.strokeStyle = trap.active ? '#e5dfd2' : '#be1847';
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(0, -trap.radius);
       ctx.lineTo(trap.radius * 0.85, 0);
@@ -372,6 +394,9 @@ export function drawBiomeTraps(ctx: CanvasRenderingContext2D, world: World): voi
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      if (warning || trap.active) {
+        drawRitualSigil(ctx, 0, 0, trap.radius * 0.62, Math.PI * 0.25, '#e5dfd2', 1);
+      }
     }
     ctx.restore();
   }

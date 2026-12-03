@@ -2,6 +2,8 @@ import { ARENA_CONFIG, type AestheticThemeConfig, type BiomePalette } from '../.
 import type { ObstacleRect } from '../../core/types';
 import type { World } from '../../core/World';
 import { INK } from './drawUtils';
+import { drawRitualSigil } from './sigilArt';
+import { getComicHatchPattern, getConcreteGrainPattern } from './surfaceCache';
 
 function traceChamfer(
   ctx: CanvasRenderingContext2D,
@@ -11,58 +13,140 @@ function traceChamfer(
   h: number,
   c: number,
 ): void {
+  const cut = Math.min(c, w * 0.3, h * 0.3);
   ctx.beginPath();
-  ctx.moveTo(x + c, y);
-  ctx.lineTo(x + w - c, y);
-  ctx.lineTo(x + w, y + c);
-  ctx.lineTo(x + w, y + h - c);
-  ctx.lineTo(x + w - c, y + h);
-  ctx.lineTo(x + c, y + h);
-  ctx.lineTo(x, y + h - c);
-  ctx.lineTo(x, y + c);
+  ctx.moveTo(x + cut, y);
+  ctx.lineTo(x + w - cut, y);
+  ctx.lineTo(x + w, y + cut);
+  ctx.lineTo(x + w, y + h - cut);
+  ctx.lineTo(x + w - cut, y + h);
+  ctx.lineTo(x + cut, y + h);
+  ctx.lineTo(x, y + h - cut);
+  ctx.lineTo(x, y + cut);
   ctx.closePath();
 }
 
-function drawSharpBlock(
+/** Deterministic angular ink crack on monolithic concrete blocks (zero RNG state touched). */
+function drawConcreteCracks(ctx: CanvasRenderingContext2D, rect: ObstacleRect): void {
+  const hash = Math.abs(Math.floor(rect.x * 13 + rect.y * 29 + rect.w * 7)) % 4;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.9;
+  ctx.beginPath();
+  if (hash === 0 || hash === 2) {
+    const sx = rect.x + rect.w * 0.24;
+    const sy = rect.y + 4;
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx + 8, sy + Math.min(14, rect.h * 0.34));
+    ctx.lineTo(sx + 3, sy + Math.min(24, rect.h * 0.58));
+  }
+  if (hash === 1 || hash === 2) {
+    const ex = rect.x + rect.w - 6;
+    const ey = rect.y + rect.h * 0.42;
+    ctx.moveTo(ex, ey);
+    ctx.lineTo(ex - Math.min(16, rect.w * 0.28), ey + 6);
+    ctx.lineTo(ex - Math.min(24, rect.w * 0.4), ey - 3);
+  }
+  if (hash === 3) {
+    const bx = rect.x + rect.w * 0.56;
+    const by = rect.y + rect.h - 4;
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx - 7, by - Math.min(15, rect.h * 0.36));
+    ctx.lineTo(bx + 4, by - Math.min(24, rect.h * 0.56));
+  }
+  ctx.stroke();
+}
+
+function drawBrutalistBlock(
   ctx: CanvasRenderingContext2D,
   rect: ObstacleRect,
   palette: BiomePalette,
   theme: AestheticThemeConfig,
   isPerimeterWall: boolean,
+  concretePattern: CanvasPattern | null,
+  hatchPattern: CanvasPattern | null,
 ): void {
-  const cut = 7; // aggressive 45° chamfered corners (NO soft rounded pills!)
+  const cut = 8;
+  const frontFaceH = Math.min(18, Math.max(10, Math.round(rect.h * 0.24)));
+  const capH = Math.max(8, rect.h - frontFaceH);
 
-  // Hard drop shadow
-  ctx.fillStyle = 'rgba(4, 4, 8, 0.5)';
-  traceChamfer(ctx, rect.x + 5, rect.y + 8, rect.w, rect.h, cut);
+  // 1. Solid comic ink cast shadow + diagonal hatching overhang
+  ctx.fillStyle = 'rgba(6, 6, 9, 0.72)';
+  traceChamfer(ctx, rect.x + 6, rect.y + 9, rect.w, rect.h, cut);
   ctx.fill();
+  if (hatchPattern) {
+    ctx.save();
+    traceChamfer(ctx, rect.x + 8, rect.y + 11, rect.w, rect.h, cut);
+    ctx.clip();
+    ctx.fillStyle = hatchPattern;
+    ctx.fillRect(rect.x + 8, rect.y + 11, rect.w, rect.h);
+    ctx.restore();
+  }
 
-  // Base armor/concrete body
+  // 2. Monolithic block body (deep mineral base)
   ctx.fillStyle = isPerimeterWall ? palette.wallFill : palette.pillarFill;
   traceChamfer(ctx, rect.x, rect.y, rect.w, rect.h, cut);
   ctx.fill();
 
-  // Raised bevel cap
-  const capH = Math.max(12, rect.h - 12);
-  ctx.fillStyle = isPerimeterWall ? palette.wallTop : palette.pillarHighlight;
-  ctx.globalAlpha = isPerimeterWall ? 0.85 : 0.24;
-  traceChamfer(ctx, rect.x + 3, rect.y + 3, rect.w - 6, capH, Math.max(3, cut - 2));
-  ctx.fill();
-  ctx.globalAlpha = 1;
+  // 3. Shaded front vertical concrete face with cached comic ink hatching
+  ctx.save();
+  traceChamfer(ctx, rect.x, rect.y, rect.w, rect.h, cut);
+  ctx.clip();
 
-  // Aesthetic corner accent trim
-  ctx.strokeStyle = theme.accentOverride;
-  ctx.globalAlpha = isPerimeterWall ? 0.32 : 0.55;
+  ctx.fillStyle = 'rgba(6, 6, 9, 0.42)';
+  ctx.fillRect(rect.x, rect.y + capH, rect.w, frontFaceH + 2);
+  if (hatchPattern) {
+    ctx.globalAlpha = 0.72;
+    ctx.fillStyle = hatchPattern;
+    ctx.fillRect(rect.x, rect.y + capH, rect.w, frontFaceH + 2);
+    ctx.globalAlpha = 1;
+  }
+
+  // 4. Beveled top concrete cap + cached concrete grain
+  ctx.fillStyle = isPerimeterWall ? palette.wallTop : palette.pillarFill;
+  ctx.fillRect(rect.x, rect.y, rect.w, capH);
+  if (!isPerimeterWall) {
+    ctx.fillStyle = palette.pillarHighlight;
+    ctx.globalAlpha = 0.14;
+    ctx.fillRect(rect.x + 3, rect.y + 3, rect.w - 6, capH - 4);
+    ctx.globalAlpha = 1;
+  }
+  if (concretePattern) {
+    ctx.fillStyle = concretePattern;
+    ctx.fillRect(rect.x, rect.y, rect.w, capH);
+  }
+
+  // Crisp top-edge mineral highlight + seam between top cap and shadowed front face
+  ctx.strokeStyle = 'rgba(229, 223, 210, 0.16)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(rect.x + cut, rect.y + 2);
+  ctx.lineTo(rect.x + rect.w - cut, rect.y + 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(rect.x, rect.y + capH);
+  ctx.lineTo(rect.x + rect.w, rect.y + capH);
+  ctx.stroke();
+
+  // Subtle biome/aesthetic oxidized metal trim
+  ctx.strokeStyle = isPerimeterWall ? theme.trimStroke : palette.pillarHighlight;
+  ctx.globalAlpha = isPerimeterWall ? 0.35 : 0.48;
   ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(rect.x + cut + 4, rect.y + 4);
-  ctx.lineTo(rect.x + rect.w - cut - 4, rect.y + 4);
+  ctx.moveTo(rect.x + cut + 4, rect.y + capH - 3);
+  ctx.lineTo(rect.x + rect.w - cut - 4, rect.y + capH - 3);
   ctx.stroke();
   ctx.globalAlpha = 1;
 
-  // Crisp heavy ink outline
+  // Angular comic ink cracks
+  drawConcreteCracks(ctx, rect);
+  ctx.restore();
+
+  // 5. Heavy comic black ink outer contour
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = 3;
   traceChamfer(ctx, rect.x, rect.y, rect.w, rect.h, cut);
   ctx.stroke();
 }
@@ -75,32 +159,55 @@ export function drawWallsAndBlocks(
 ): void {
   const { width, height, wallBlocks } = world.room;
   const w = ARENA_CONFIG.wallThickness;
+  const concretePattern = getConcreteGrainPattern(ctx, `${palette.id}:wall`);
+  const hatchPattern = getComicHatchPattern(ctx, '#060609', 7, 1.6);
 
+  // Outer perimeter monolithic concrete ramparts
   ctx.fillStyle = palette.wallFill;
   ctx.fillRect(0, 0, width, w);
   ctx.fillRect(0, height - w, width, w);
   ctx.fillRect(0, 0, w, height);
   ctx.fillRect(width - w, 0, w, height);
 
+  // Raised beveled upper cap around all four walls
   ctx.fillStyle = palette.wallTop;
-  ctx.fillRect(5, 5, width - 10, w - 14);
-  ctx.fillRect(5, height - w + 4, width - 10, w - 10);
-  ctx.fillRect(5, 5, w - 12, height - 10);
-  ctx.fillRect(width - w + 7, 5, w - 12, height - 10);
+  ctx.fillRect(4, 4, width - 8, w - 15);
+  ctx.fillRect(4, height - w + 4, width - 8, w - 10);
+  ctx.fillRect(4, 4, w - 12, height - 8);
+  ctx.fillRect(width - w + 8, 4, w - 12, height - 8);
 
-  // Sharp aesthetic accent trim line framing the arena
+  if (concretePattern) {
+    ctx.fillStyle = concretePattern;
+    ctx.fillRect(4, 4, width - 8, w - 15);
+    ctx.fillRect(4, height - w + 4, width - 8, w - 10);
+    ctx.fillRect(4, 4, w - 12, height - 8);
+    ctx.fillRect(width - w + 8, 4, w - 12, height - 8);
+  }
+
+  // Shaded comic-hatched inner south-facing wall drop along north wall
+  if (hatchPattern) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(6, 6, 9, 0.45)';
+    ctx.fillRect(w, w - 11, width - w * 2, 11);
+    ctx.fillStyle = hatchPattern;
+    ctx.fillRect(w, w - 11, width - w * 2, 11);
+    ctx.restore();
+  }
+
+  // Subtle oxidized steel hairline framing the arena pit
   ctx.strokeStyle = theme.trimStroke;
-  ctx.globalAlpha = 0.55;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(w - 3, w - 3, width - w * 2 + 6, height - w * 2 + 6);
+  ctx.globalAlpha = 0.52;
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(w - 4, w - 4, width - w * 2 + 8, height - w * 2 + 8);
   ctx.globalAlpha = 1;
 
+  // Heavy comic ink inner arena lip
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 3.4;
   ctx.strokeRect(w, w, width - w * 2, height - w * 2);
 
   for (let i = 0; i < wallBlocks.length; i++) {
-    drawSharpBlock(ctx, wallBlocks[i], palette, theme, true);
+    drawBrutalistBlock(ctx, wallBlocks[i], palette, theme, true, concretePattern, hatchPattern);
   }
 }
 
@@ -110,18 +217,18 @@ export function drawObstacles(
   palette: BiomePalette,
   theme: AestheticThemeConfig,
 ): void {
+  const concretePattern = getConcreteGrainPattern(ctx, `${palette.id}:wall`);
+  const hatchPattern = getComicHatchPattern(ctx, '#060609', 7, 1.6);
+
   for (let i = 0; i < world.room.obstacles.length; i++) {
-    const obs = world.room.obstacles[i];
-    drawSharpBlock(ctx, obs, palette, theme, false);
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(obs.x + 8, obs.y + obs.h * 0.5);
-    ctx.lineTo(obs.x + obs.w - 8, obs.y + obs.h * 0.5);
-    ctx.stroke();
+    drawBrutalistBlock(ctx, world.room.obstacles[i], palette, theme, false, concretePattern, hatchPattern);
   }
 }
 
+/**
+ * Gothic-Industrial exit portal bulkhead: heavy steel portcullis while locked;
+ * ignites a crisp rotating functional geometric sigil + sharp chevron when opened.
+ */
 export function drawExitGate(
   ctx: CanvasRenderingContext2D,
   world: World,
@@ -132,93 +239,131 @@ export function drawExitGate(
   const gate = world.room.exitGate;
   const pulse = 0.65 + 0.35 * Math.sin(pulseClock * 5.2);
   const unlockedColor = world.room.isBonusRoom
-    ? theme.accentOverride
+    ? '#c9973e'
     : world.room.isBossRoom
-      ? '#fde047'
-      : '#10b981';
+      ? '#e5dfd2'
+      : palette.accent;
   const isHorizontal = gate.direction === 'north' || gate.direction === 'south';
+  const cx = gate.x + gate.width * 0.5;
+  const cy = gate.y + gate.height * 0.5;
+  const hatchPattern = getComicHatchPattern(ctx, '#060609', 6, 1.5);
 
   ctx.save();
-  ctx.fillStyle = '#18181f';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 3;
-  ctx.fillRect(gate.x - 4, gate.y - 4, gate.width + 8, gate.height + 8);
-  ctx.strokeRect(gate.x - 4, gate.y - 4, gate.width + 8, gate.height + 8);
 
-  ctx.fillStyle = gate.unlocked ? unlockedColor : '#111118';
-  ctx.globalAlpha = gate.unlocked ? 0.25 + pulse * 0.35 : 0.94;
-  ctx.fillRect(gate.x + 4, gate.y + 4, gate.width - 8, gate.height - 8);
+  // Heavy gothic-industrial bulkhead frame + side steel buttresses
+  ctx.fillStyle = '#181a20';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3.2;
+  traceChamfer(ctx, gate.x - 7, gate.y - 7, gate.width + 14, gate.height + 14, 7);
+  ctx.fill();
+  ctx.stroke();
+
+  // Pointed gothic keystone accent on bulkhead exterior
+  ctx.fillStyle = '#2c303a';
+  ctx.beginPath();
+  if (isHorizontal) {
+    ctx.moveTo(cx - 16, gate.y - 7);
+    ctx.lineTo(cx, gate.y - 16);
+    ctx.lineTo(cx + 16, gate.y - 7);
+  } else {
+    ctx.moveTo(gate.x - 7, cy - 16);
+    ctx.lineTo(gate.x - 16, cy);
+    ctx.lineTo(gate.x - 7, cy + 16);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Threshold pit interior
+  ctx.fillStyle = gate.unlocked ? unlockedColor : '#0b0c10';
+  ctx.globalAlpha = gate.unlocked ? 0.18 + pulse * 0.24 : 0.96;
+  ctx.fillRect(gate.x + 3, gate.y + 3, gate.width - 6, gate.height - 6);
   ctx.globalAlpha = 1;
 
   if (!gate.unlocked) {
-    ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = 4;
-    if (isHorizontal) {
-      const bars = 5;
-      for (let b = 1; b <= bars; b++) {
-        const bx = gate.x + (gate.width / (bars + 1)) * b;
-        ctx.beginPath();
-        ctx.moveTo(bx, gate.y + 6);
-        ctx.lineTo(bx, gate.y + gate.height - 6);
-        ctx.stroke();
-      }
-    } else {
-      const bars = 5;
-      for (let b = 1; b <= bars; b++) {
-        const by = gate.y + (gate.height / (bars + 1)) * b;
-        ctx.beginPath();
-        ctx.moveTo(gate.x + 6, by);
-        ctx.lineTo(gate.x + gate.width - 6, by);
-        ctx.stroke();
-      }
+    if (hatchPattern) {
+      ctx.fillStyle = hatchPattern;
+      ctx.fillRect(gate.x + 4, gate.y + 4, gate.width - 8, gate.height - 8);
     }
-    ctx.strokeStyle = '#ef4444';
+    // Iron portcullis bars
+    ctx.strokeStyle = '#5f6573';
+    ctx.lineWidth = 4;
+    const bars = 5;
+    for (let b = 1; b <= bars; b++) {
+      ctx.beginPath();
+      if (isHorizontal) {
+        const bx = gate.x + (gate.width / (bars + 1)) * b;
+        ctx.moveTo(bx, gate.y + 5);
+        ctx.lineTo(bx, gate.y + gate.height - 5);
+      } else {
+        const by = gate.y + (gate.height / (bars + 1)) * b;
+        ctx.moveTo(gate.x + 5, by);
+        ctx.lineTo(gate.x + gate.width - 5, by);
+      }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#9e1b29';
     ctx.lineWidth = 2;
     ctx.strokeRect(gate.x + 4, gate.y + 4, gate.width - 8, gate.height - 8);
   } else {
     ctx.strokeStyle = unlockedColor;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.6;
     ctx.strokeRect(gate.x + 3, gate.y + 3, gate.width - 6, gate.height - 6);
 
-    const bob = Math.sin(pulseClock * 7) * 5;
-    const cx = gate.x + gate.width * 0.5;
-    const cy = gate.y + gate.height * 0.5;
+    // Functional rotating geometric portal sigil ignited on arena threshold
+    let sigilX = cx;
+    let sigilY = cy;
     let ax = cx;
     let ay = cy;
     let rot = 0;
+    const bob = Math.sin(pulseClock * 6.5) * 4.5;
+
     if (gate.direction === 'north') {
-      ay = gate.y + gate.height + 24 - bob;
+      sigilY = gate.y + gate.height + 26;
+      ay = sigilY + 4 - bob;
       rot = -Math.PI * 0.5;
     } else if (gate.direction === 'south') {
-      ay = gate.y - 24 + bob;
+      sigilY = gate.y - 26;
+      ay = sigilY - 4 + bob;
       rot = Math.PI * 0.5;
     } else if (gate.direction === 'east') {
-      ax = gate.x - 24 + bob;
+      sigilX = gate.x - 26;
+      ax = sigilX - 4 + bob;
       rot = 0;
     } else {
-      ax = gate.x + gate.width + 24 - bob;
+      sigilX = gate.x + gate.width + 26;
+      ax = sigilX + 4 - bob;
       rot = Math.PI;
     }
 
     ctx.save();
+    ctx.globalAlpha = 0.62 + pulse * 0.32;
+    drawRitualSigil(ctx, sigilX, sigilY, 34, pulseClock * 0.9, unlockedColor, 2);
+    ctx.restore();
+
+    // Sharp ink-outlined directional chevron
+    ctx.save();
     ctx.translate(ax, ay);
     ctx.rotate(rot);
-    ctx.fillStyle = unlockedColor;
+    ctx.fillStyle = '#e5dfd2';
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(13, 0);
-    ctx.lineTo(-9, -10);
-    ctx.lineTo(-5, 0);
-    ctx.lineTo(-9, 10);
+    ctx.moveTo(12, 0);
+    ctx.lineTo(-8, -9);
+    ctx.lineTo(-4, 0);
+    ctx.lineTo(-8, 9);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
     ctx.restore();
   }
 
-  ctx.fillStyle = palette.accent;
-  ctx.fillRect(gate.x + 1, gate.y + 1, 6, 6);
-  ctx.fillRect(gate.x + gate.width - 7, gate.y + gate.height - 7, 6, 6);
+  // Corner steel rivets
+  ctx.fillStyle = theme.secondaryAccent;
+  ctx.fillRect(gate.x - 2, gate.y - 2, 5, 5);
+  ctx.fillRect(gate.x + gate.width - 3, gate.y - 2, 5, 5);
+  ctx.fillRect(gate.x - 2, gate.y + gate.height - 3, 5, 5);
+  ctx.fillRect(gate.x + gate.width - 3, gate.y + gate.height - 3, 5, 5);
   ctx.restore();
 }
