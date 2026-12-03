@@ -1,0 +1,320 @@
+import { ARENA_CONFIG } from '../config';
+import type { FloatingTextEntity, ParticleEntity, ProjectileEntity, ProjectileKind } from '../types';
+import type { World } from '../World';
+import { initProjectile } from '../../entities/Projectile';
+
+export function createEmptyParticle(): ParticleEntity {
+  return {
+    active: false,
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    life: 0,
+    maxLife: 1,
+    size: 3,
+    color: '#38bdf8',
+    drag: 0.92,
+  };
+}
+
+export function createEmptyFloatingText(): FloatingTextEntity {
+  return {
+    active: false,
+    x: 0,
+    y: 0,
+    vy: -52,
+    text: '',
+    color: '#ffffff',
+    life: 0,
+    maxLife: 0.75,
+    scale: 1,
+  };
+}
+
+export interface SpawnProjectileParams {
+  owner: 'player' | 'enemy';
+  kind?: ProjectileKind;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  damage: number;
+  manaRefund?: number;
+  splashRadius?: number;
+  selfDamage?: number;
+  maxLife: number;
+  pierceLeft: number;
+  bouncesLeft?: number;
+  isSplitChild?: boolean;
+  chainLeft?: number;
+  color: string;
+}
+
+export function spawnProjectile(world: World, params: SpawnProjectileParams): ProjectileEntity {
+  const slot = world.projectiles.acquire();
+  return initProjectile(slot, {
+    ...params,
+    // Shots belong to whoever is acting when they are fired (needed for per-player synergies and kill credit).
+    ownerSlot: params.owner === 'player' ? world.player.slot : 0,
+    id: world.allocId(),
+  });
+}
+
+export function spawnBeamFlash(
+  world: World,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  color: string,
+  width = 5,
+  maxLife = 0.16,
+): void {
+  world.beamFlashes.push({ x1, y1, x2, y2, life: maxLife, maxLife, color, width });
+}
+
+export function spawnSlashEffect(
+  world: World,
+  x: number,
+  y: number,
+  angle: number,
+  radius: number,
+  arc: number,
+  color = '#f8fafc',
+): void {
+  world.slashes.push({ x, y, angle, radius, arc, life: 0.18, maxLife: 0.18, color });
+}
+
+export function spawnShockwave(
+  world: World,
+  x: number,
+  y: number,
+  maxRadius: number,
+  color: string,
+  maxLife = 0.34,
+): void {
+  world.shockwaves.push({ x, y, radius: 10, maxRadius, life: maxLife, maxLife, color });
+}
+
+export function spawnMuzzleFlash(
+  world: World,
+  x: number,
+  y: number,
+  angle: number,
+  color: string,
+  radius = 22,
+  maxLife = 0.085,
+): void {
+  world.muzzleFlashes.push({ x, y, angle, radius, life: maxLife, maxLife, color });
+}
+
+export function spawnDashGhost(
+  world: World,
+  x: number,
+  y: number,
+  aimAngle: number,
+  color: string,
+): void {
+  world.dashGhosts.push({ x, y, aimAngle, life: 0.22, maxLife: 0.22, color });
+  if (world.dashGhosts.length > 10) {
+    world.dashGhosts.shift();
+  }
+}
+
+export function spawnMortarTelegraph(
+  world: World,
+  x: number,
+  y: number,
+  radius: number,
+  duration: number,
+  damage = 1,
+  color = '#f97316',
+): void {
+  world.mortarTelegraphs.push({
+    id: world.allocId(),
+    x,
+    y,
+    radius,
+    timer: duration,
+    maxTimer: duration,
+    damage,
+    color,
+  });
+}
+
+export function spawnParticles(
+  world: World,
+  x: number,
+  y: number,
+  color: string,
+  count: number,
+  speed: number,
+  sizeRange: [number, number] = [2.2, 4.8],
+): void {
+  for (let i = 0; i < count; i++) {
+    const pt = world.particles.acquire();
+    const angle = Math.random() * Math.PI * 2;
+    const mag = speed * (0.28 + Math.random() * 0.72);
+    pt.x = x;
+    pt.y = y;
+    pt.vx = Math.cos(angle) * mag;
+    pt.vy = Math.sin(angle) * mag;
+    pt.maxLife = 0.22 + Math.random() * 0.32;
+    pt.life = pt.maxLife;
+    pt.size = sizeRange[0] + Math.random() * (sizeRange[1] - sizeRange[0]);
+    pt.color = color;
+    pt.drag = 0.9;
+  }
+}
+
+export function spawnDirectionalParticles(
+  world: World,
+  x: number,
+  y: number,
+  dirX: number,
+  dirY: number,
+  color: string,
+  count: number,
+  speed: number,
+  spreadRad = 0.65,
+): void {
+  const baseAngle = Math.atan2(dirY, dirX);
+  for (let i = 0; i < count; i++) {
+    const pt = world.particles.acquire();
+    const angle = baseAngle + (Math.random() - 0.5) * spreadRad * 2;
+    const mag = speed * (0.45 + Math.random() * 0.65);
+    pt.x = x;
+    pt.y = y;
+    pt.vx = Math.cos(angle) * mag;
+    pt.vy = Math.sin(angle) * mag;
+    pt.maxLife = 0.18 + Math.random() * 0.24;
+    pt.life = pt.maxLife;
+    pt.size = 2.0 + Math.random() * 2.8;
+    pt.color = color;
+    pt.drag = 0.88;
+  }
+}
+
+export function spawnFloatingText(
+  world: World,
+  x: number,
+  y: number,
+  text: string,
+  color: string,
+  scale = 1,
+): void {
+  const ft = world.floatingTexts.acquire();
+  ft.x = x;
+  ft.y = y;
+  ft.vy = -56;
+  ft.text = text;
+  ft.color = color;
+  ft.maxLife = 0.82;
+  ft.life = ft.maxLife;
+  ft.scale = scale;
+}
+
+export function updateVisualPools(world: World, dt: number): void {
+  if (world.lowManaTextCooldown > 0) {
+    world.lowManaTextCooldown = Math.max(0, world.lowManaTextCooldown - dt);
+  }
+  if (world.gashaponMessageTimer > 0) {
+    world.gashaponMessageTimer = Math.max(0, world.gashaponMessageTimer - dt);
+    if (world.gashaponMessageTimer <= 0) world.gashaponMessage = '';
+  }
+  if (world.room.gashapon && world.room.gashapon.shakeTimer > 0) {
+    world.room.gashapon.shakeTimer = Math.max(0, world.room.gashapon.shakeTimer - dt);
+  }
+
+  // Drift lightweight ambient motes across the room
+  const wall = ARENA_CONFIG.wallThickness;
+  for (let i = 0; i < world.ambientMotes.length; i++) {
+    const m = world.ambientMotes[i];
+    m.phase += dt * 1.6;
+    m.x += (m.vx + Math.sin(m.phase) * 8) * dt;
+    m.y += m.vy * dt;
+    if (m.y < wall) {
+      m.y = world.room.height - wall;
+      m.x = wall + Math.random() * (world.room.width - wall * 2);
+    }
+    if (m.x < wall) m.x = world.room.width - wall;
+    if (m.x > world.room.width - wall) m.x = wall;
+  }
+
+  world.particles.forEachActive((pt) => {
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    const damp = Math.pow(pt.drag, dt * 60);
+    pt.vx *= damp;
+    pt.vy *= damp;
+    pt.life -= dt;
+    if (pt.life <= 0) {
+      world.particles.release(pt);
+    }
+  });
+
+  world.floatingTexts.forEachActive((ft) => {
+    ft.y += ft.vy * dt;
+    ft.life -= dt;
+    if (ft.life <= 0) {
+      world.floatingTexts.release(ft);
+    }
+  });
+
+  for (let i = world.beamFlashes.length - 1; i >= 0; i--) {
+    world.beamFlashes[i].life -= dt;
+    if (world.beamFlashes[i].life <= 0) {
+      world.beamFlashes.splice(i, 1);
+    }
+  }
+
+  for (let i = world.slashes.length - 1; i >= 0; i--) {
+    world.slashes[i].life -= dt;
+    if (world.slashes[i].life <= 0) {
+      world.slashes.splice(i, 1);
+    }
+  }
+
+  for (let i = world.shockwaves.length - 1; i >= 0; i--) {
+    const sw = world.shockwaves[i];
+    sw.life -= dt;
+    const progress = 1 - Math.max(0, sw.life / sw.maxLife);
+    sw.radius = 10 + (sw.maxRadius - 10) * Math.sqrt(progress);
+    if (sw.life <= 0) {
+      world.shockwaves.splice(i, 1);
+    }
+  }
+
+  for (let i = world.muzzleFlashes.length - 1; i >= 0; i--) {
+    world.muzzleFlashes[i].life -= dt;
+    if (world.muzzleFlashes[i].life <= 0) {
+      world.muzzleFlashes.splice(i, 1);
+    }
+  }
+
+  for (let i = world.dashGhosts.length - 1; i >= 0; i--) {
+    world.dashGhosts[i].life -= dt;
+    if (world.dashGhosts[i].life <= 0) {
+      world.dashGhosts.splice(i, 1);
+    }
+  }
+
+  if (world.player.hitFlashTimer > 0) {
+    world.player.hitFlashTimer = Math.max(0, world.player.hitFlashTimer - dt);
+  }
+  for (let i = 0; i < world.enemies.length; i++) {
+    if (world.enemies[i].hitFlashTimer > 0) {
+      world.enemies[i].hitFlashTimer = Math.max(0, world.enemies[i].hitFlashTimer - dt);
+    }
+    if (world.enemies[i].shieldFlashTimer > 0) {
+      world.enemies[i].shieldFlashTimer = Math.max(0, world.enemies[i].shieldFlashTimer - dt);
+    }
+  }
+  for (let i = 0; i < world.hazards.length; i++) {
+    if (world.hazards[i].hitFlashTimer > 0) {
+      world.hazards[i].hitFlashTimer = Math.max(0, world.hazards[i].hitFlashTimer - dt);
+    }
+  }
+}
