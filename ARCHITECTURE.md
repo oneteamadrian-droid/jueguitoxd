@@ -38,6 +38,8 @@ src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FS
    │       │                   worldSpawning,worldInteractions,worldUpgrades,worldVfx,
    │       │                   worldCombat,worldHudSnapshot}.ts
    │       ├── src/core/{RoomGenerator,upgrades,character,config,types,challenge,profile,netSnapshot}.ts
+   │       │   ├── src/core/room/{roomGeometry,roomConnectivity,bonusSanctuary,combatRoomBuilder,fixedRoomLayouts}.ts
+   │       │   └── src/data/{weapons,biomes,aesthetics,pets,coopPresets,upgradesCatalog,roomTemplates}.ts
    │       └── src/entities/{Player,Enemy,Projectile,Pickup}.ts
    ├──▶ src/systems/{Movement,Weapon,EnemyAI,Collision,Pet,Progression}System.ts (simulación a 60 Hz)
    ├──▶ src/engine/{GameLoop,InputManager,GamepadAdapter,RemoteInput,Camera,EventBus,AudioEngine,
@@ -52,6 +54,7 @@ src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FS
 
 - **Simulación autoritativa**: en solitario y en co-op (host), `hostFixedUpdate` (`src/core/controller/controllerLoop.ts`) ejecuta el paso fijo (`fixedDt`) llamando a `MovementSystem`, `WeaponSystem`, `EnemyAISystem`, `CollisionSystem`, `PetSystem`, `ProgressionSystem` y `world.updateVisualPools`.
 - **Co-op LAN / Online (hasta 6 jugadores)**: el host corre la simulación real y emite snapshots cada 3 ticks (20 Hz) mediante `src/core/netSnapshot.ts` (`controllerCoopHost.ts`); los clientes remotos envían input cada 2 ticks (30 Hz) e interpolan en `clientFixedUpdate` (`controllerCoopClient.ts`).
+- **Catálogos data-driven y generación modular de salas**: `src/data/` concentra los catálogos estáticos (re-exportados por `config.ts` y `upgrades.ts` para compatibilidad), mientras `src/core/room/` descompone geometría, conectividad BFS, santuarios bonus y salas de combate detrás de la fachada `RoomGenerator.ts`.
 
 ## 3. Puntos de Entrada
 

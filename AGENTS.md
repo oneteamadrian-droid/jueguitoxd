@@ -36,3 +36,4 @@ Estas reglas aplican a cualquier agente de IA o desarrollador que trabaje en `so
 - Mantener separadas las capas: `src/ui/` (React/HUD) no debe mutar el estado interno de simulación directamente; toda interacción pasa por `GameController`.
 - Mantener la simulación (`src/core/`, `src/systems/`, `src/entities/`, `src/engine/`) determinista (`SeededRng`) y libre de dependencias directas del DOM para que siga ejecutándose headless en `npm test`.
 - No modificar archivos fuera del alcance explícito de la tarea (en particular `server.ts`, `electron/` o `.github/workflows/` cuando la tarea sea solo de frontend/documentación).
+- Los catálogos de contenido estático nuevo deben agregarse en `src/data/` (importando solo tipos de `src/core/types.ts` u otros módulos de `src/data/`).
