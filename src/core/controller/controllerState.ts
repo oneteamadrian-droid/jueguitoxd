@@ -1,0 +1,160 @@
+import type { GameController, HudSubscriber, MpNotice } from '../GameController';
+import { ClientMirrorState } from '../netSnapshot';
+import { applyRun, dailyKey, dailySeed, loadProfile, saveProfile, type Profile } from '../profile';
+import type { HudSnapshot, NetFxEvent, NetWorldSnapshot, RoomLayout } from '../types';
+import { GamepadAdapter } from '../../engine/GamepadAdapter';
+import type { MultiplayerLobbyState } from '../../engine/MultiplayerClient';
+import type { RemoteInput } from '../../engine/RemoteInput';
+
+export const BOSS_INTRO_DURATION = 1.9;
+/** Seconds a squad member has to choose in an upgrade/NPC window before the game auto-resolves it. */
+export const MODAL_TIMEOUT_SECONDS = 20;
+/** Host sends a world snapshot every N fixed ticks (60 Hz / 3 = 20 Hz). */
+export const SNAPSHOT_EVERY_TICKS = 3;
+/** Clients send their input every N fixed ticks (60 Hz / 2 = 30 Hz). */
+export const CLIENT_INPUT_EVERY_TICKS = 2;
+
+/**
+ * Mutable internal state owned by a single GameController instance and shared across
+ * the modular helpers in `src/core/controller/` without widening the public class API.
+ */
+export interface ControllerState {
+  readonly canvas: HTMLCanvasElement;
+  readonly handleFirstUserGesture: () => void;
+  readonly subscribers: Set<HudSubscriber>;
+  hudThrottleTimer: number;
+  lastHudKey: string;
+
+  // ---- profile / polish ----
+  profile: Profile;
+  readonly profileListeners: Set<(p: Profile) => void>;
+  runKills: number;
+  runSeconds: number;
+  readonly gamepad: GamepadAdapter;
+
+  // ---- co-op (LAN / online) ----
+  readonly lobbyListeners: Set<(s: MultiplayerLobbyState) => void>;
+  readonly noticeListeners: Set<(n: MpNotice) => void>;
+  readonly remoteInputs: Map<number, RemoteInput>;
+  readonly fxBuffer: NetFxEvent[];
+  lastInProgress: boolean;
+  netTick: number;
+  roomSerial: number;
+  netRoomRef: RoomLayout | null;
+  lastSentPhase: string;
+  readonly lastPrivateSent: Map<number, string>;
+  draftQueue: number[];
+  draftActive: boolean;
+  draftIsBoss: boolean;
+  modalSecondsLeft: number;
+  mirror: ClientMirrorState;
+  pendingSnap: NetWorldSnapshot | null;
+  pendingFx: NetFxEvent[];
+  clientClock: number;
+  clientTick: number;
+  cameraSnapPending: boolean;
+  pendingWeaponSwitch: 0 | 1 | null;
+  pendingWeaponCycle: 1 | -1 | null;
+  suppressAnnounce: boolean;
+}
+
+export function createControllerState(
+  canvas: HTMLCanvasElement,
+  handleFirstUserGesture: () => void,
+): ControllerState {
+  return {
+    canvas,
+    handleFirstUserGesture,
+    subscribers: new Set<HudSubscriber>(),
+    hudThrottleTimer: 0,
+    lastHudKey: '',
+
+    profile: loadProfile(),
+    profileListeners: new Set<(p: Profile) => void>(),
+    runKills: 0,
+    runSeconds: 0,
+    gamepad: new GamepadAdapter(),
+
+    lobbyListeners: new Set<(s: MultiplayerLobbyState) => void>(),
+    noticeListeners: new Set<(n: MpNotice) => void>(),
+    remoteInputs: new Map<number, RemoteInput>(),
+    fxBuffer: [],
+    lastInProgress: false,
+    netTick: 0,
+    roomSerial: 0,
+    netRoomRef: null,
+    lastSentPhase: '',
+    lastPrivateSent: new Map<number, string>(),
+    draftQueue: [],
+    draftActive: false,
+    draftIsBoss: false,
+    modalSecondsLeft: 0,
+    mirror: new ClientMirrorState(),
+    pendingSnap: null,
+    pendingFx: [],
+    clientClock: 0,
+    clientTick: 0,
+    cameraSnapPending: false,
+    pendingWeaponSwitch: null,
+    pendingWeaponCycle: null,
+    suppressAnnounce: false,
+  };
+}
+
+export function blurActiveElement(): void {
+  if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+  }
+}
+
+export function snapCameraToLocal(ctrl: GameController): void {
+  const me = ctrl.world.getLocalPlayer();
+  ctrl.camera.snapTo(me.x, me.y);
+}
+
+export function emitNotice(state: ControllerState, n: MpNotice): void {
+  for (const l of state.noticeListeners) l(n);
+}
+
+export function notify(state: ControllerState, text: string): void {
+  emitNotice(state, { kind: 'toast', text });
+}
+
+export function buildHudKey(snap: HudSnapshot): string {
+  const bossKey = snap.boss ? `${snap.boss.hp}:${snap.boss.shield}:${snap.boss.phase}` : 'none';
+  const px = Math.round(snap.minimap.playerX / 16);
+  const py = Math.round(snap.minimap.playerY / 16);
+  const app = snap.appearance;
+  const appKey = `${app.helmet}:${app.backGear}:${app.shoulderStyle}:${app.armorColor}:${app.visorColor}`;
+  return `${snap.phase}|${snap.upgradeMode}|${snap.pendingWeaponOffer ?? 'none'}|${snap.aestheticMode}|${snap.activeAesthetic}|${appKey}|${snap.hp}|${Math.ceil(snap.trailHp)}|${snap.mana}|${snap.lowManaFlash}|${Math.round(snap.dashReadyPct * 20)}|${Math.round(snap.meleeReadyPct * 12)}|${Math.round(snap.abilityReadyPct * 12)}|${snap.hyperReflexActive}|${snap.activeWeapon}|${snap.unlockedWeapons.join(',')}|${Object.values(snap.weaponLevels).join(',')}|${Math.round(snap.weaponCooldownPct * 12)}|${snap.activeSynergies.length}|${snap.playerFrozen}|${snap.playerPoisoned}|${snap.nearBonusAltar}|${snap.nearGashapon}|${snap.gashaponUsesLeft}|${snap.nearChallengeObelisk}|${snap.challengeState}:${snap.challengeWave}|${snap.nearNpc ?? 'none'}:${snap.npcUsesLeft}|${snap.nearWeaponDrop ?? 'none'}|${snap.gashaponMessage}|${snap.pet?.kind ?? 'none'}|${snap.score}|${snap.gold}|${snap.curses}|${snap.rerollCost}|${snap.combo.toFixed(1)}|${snap.roomNumber}|${snap.isBonusRoom}|${snap.enemiesRemaining}|${snap.roomCleared}|${snap.trackingLocked}|${snap.avgReactionMs}|${snap.muted}|${snap.musicMuted}|${bossKey}|${px},${py}|${snap.minimap.hazards.length}|${snap.modalOwnerSlot}:${snap.modalSecondsLeft}|${snap.squad.map((m) => `${m.hp}${m.downed ? 'd' : ''}${Math.round(m.reviveProgress * 8)}`).join(',')}`;
+}
+
+export function emitHudNow(ctrl: GameController, state: ControllerState): void {
+  state.hudThrottleTimer = 0;
+  const snap = ctrl.getSnapshot();
+  state.lastHudKey = buildHudKey(snap);
+  for (const listener of state.subscribers) {
+    listener(snap);
+  }
+}
+
+/** Records a finished run in the persistent profile and announces new personal records. */
+export function recordFinishedRun(ctrl: GameController, state: ControllerState): void {
+  const w = ctrl.world;
+  const key = !ctrl.isMultiplayerRun() && w.seed === dailySeed() ? dailyKey() : null;
+  const { profile, records } = applyRun(state.profile, {
+    stage: w.room.floorNumber,
+    roomInStage: w.room.roomInStage,
+    kills: state.runKills,
+    seconds: state.runSeconds,
+    coop: ctrl.isMultiplayerRun(),
+    score: w.score,
+    dailyKey: key,
+  });
+  state.profile = profile;
+  saveProfile(profile);
+  for (const l of state.profileListeners) l(profile);
+  if (records.length > 0) notify(state, `🏆 ${records.join(' · ')}`);
+  state.runKills = 0;
+  state.runSeconds = 0;
+}
