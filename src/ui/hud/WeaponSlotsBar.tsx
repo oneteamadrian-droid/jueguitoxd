@@ -1,11 +1,12 @@
 import React from 'react';
-import { MAX_EQUIPPED_WEAPONS, WEAPON_META_MAP } from '../../core/config';
+import { MAX_EQUIPPED_WEAPONS, WEAPON_META_MAP, WEAPON_RARITY_META } from '../../core/config';
 import type { WeaponId } from '../../core/types';
 
 export interface WeaponSlotsBarProps {
   unlockedWeapons: WeaponId[];
   activeWeapon: WeaponId;
   weaponLevels: Record<WeaponId, number>;
+  weaponChargePct?: number;
   meleeReadyPct: number;
   abilityReadyPct: number;
   hyperReflexActive: boolean;
@@ -18,6 +19,7 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
   unlockedWeapons,
   activeWeapon,
   weaponLevels,
+  weaponChargePct = 0,
   meleeReadyPct,
   abilityReadyPct,
   hyperReflexActive,
@@ -57,6 +59,8 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
 
           const active = activeWeapon === w.id;
           const forgeLevel = weaponLevels[w.id] ?? 0;
+          const rarity = WEAPON_RARITY_META[w.rarity];
+          const chargeRatio = active ? Math.max(0, Math.min(1, weaponChargePct)) : 0;
 
           return (
             <button
@@ -67,16 +71,20 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
                 e.currentTarget.blur();
                 onSelectWeapon(w.id);
               }}
-              className={`y2k-cut-sm relative flex items-center gap-1.5 h-[36px] px-2.5 border text-left transition-colors cursor-pointer ${
+              style={{ borderColor: active ? rarity.color : `${rarity.color}66` }}
+              title={`${w.name} (${rarity.label}) — ${w.shortDesc}`}
+              className={`y2k-cut-sm relative overflow-hidden flex items-center gap-1.5 h-[36px] px-2.5 border text-left transition-colors cursor-pointer ${
                 active
-                  ? 'bg-[#1c1a1c] border-[#e5dfd2] text-[#e5dfd2]'
-                  : 'bg-[#0e1015] border-[#3d414b] text-[#9b968a] hover:text-[#e5dfd2] hover:border-[#7d818d]'
+                  ? 'bg-[#1c1a1c] text-[#e5dfd2]'
+                  : 'bg-[#0e1015] text-[#9b968a] hover:text-[#e5dfd2]'
               }`}
             >
               <span
-                className={`inline-flex items-center justify-center w-4 h-4 font-mono text-[10px] font-bold ${
-                  active ? 'bg-[#d92638] text-[#e5dfd2]' : 'bg-[#1a1c22] text-[#9b968a]'
-                }`}
+                className="inline-flex items-center justify-center w-4 h-4 font-mono text-[10px] font-bold"
+                style={{
+                  backgroundColor: active ? rarity.color : '#1a1c22',
+                  color: active ? '#060609' : '#9b968a',
+                }}
               >
                 {slotIdx + 1}
               </span>
@@ -86,9 +94,24 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
                   <span className="font-mono-tabular text-[10px] text-[#c9973e]">+{forgeLevel}</span>
                 )}
               </span>
+              <span
+                className="font-mono text-[8px] font-bold uppercase px-1 py-px border hidden md:inline"
+                style={{ color: rarity.color, borderColor: `${rarity.color}55` }}
+              >
+                {rarity.label.slice(0, 3)}
+              </span>
               <span className="font-mono-tabular text-[9px] text-[#8d887d] hidden sm:inline">
                 {w.manaCost}MP
               </span>
+              {chargeRatio > 0.02 && (
+                <span
+                  className="pointer-events-none absolute bottom-0 left-0 h-[2.5px] transition-[width] duration-75"
+                  style={{
+                    width: `${Math.round(chargeRatio * 100)}%`,
+                    backgroundColor: chargeRatio >= 0.95 ? '#f8fafc' : rarity.color,
+                  }}
+                />
+              )}
             </button>
           );
         })}

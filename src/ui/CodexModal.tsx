@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { getCodexSnapshot } from '../core/codex';
-import { WEAPON_LIST } from '../data/weapons';
+import { WEAPON_LIST, WEAPON_RARITY_META } from '../data/weapons';
 import { BOSS_CATALOG } from '../data/bosses';
 import { NARRATIVE_EVENTS } from '../data/narrativeEvents';
-import { RELIC_CATALOG, RELIC_RARITY_META, TAG_SYNERGIES } from '../data/relics';
+import { RELIC_CATALOG, RELIC_RARITY_META, RELIC_TAG_LABELS, TAG_SYNERGIES } from '../data/relics';
 
 interface CodexModalProps {
   onClose: () => void;
@@ -149,20 +149,24 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
           {tab === 'weapons' &&
             WEAPON_LIST.map((w) => {
               const seen = weapSet.has(w.id);
+              const rarity = WEAPON_RARITY_META[w.rarity];
               return (
                 <div
                   key={w.id}
                   className="bg-[#0c0d11] border p-3 text-left"
-                  style={{ borderColor: seen ? w.color : '#262933', opacity: seen ? 1 : 0.6 }}
+                  style={{ borderColor: seen ? rarity.color : '#262933', opacity: seen ? 1 : 0.6 }}
                 >
-                  <div className="text-[10px] font-mono uppercase text-[#c9973e] mb-1">
-                    {w.manaCost} MP // +{w.manaRefund} REF
+                  <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase mb-1">
+                    <span style={{ color: rarity.color }}>{rarity.label}</span>
+                    <span className="text-[#8d887d]">
+                      {w.manaCost} MP · {w.tags.map((t) => RELIC_TAG_LABELS[t]).join('/')}
+                    </span>
                   </div>
                   <div className="font-display font-bold text-base uppercase text-[#e5dfd2]">
-                    {seen ? w.label : 'ARMA DESCONOCIDA'}
+                    {seen ? w.name : 'ARMA DESCONOCIDA'}
                   </div>
                   <p className="text-[11px] text-[#9b968a] mt-1">
-                    {seen ? w.tagline : 'Equípala en un pedestal o cofre de jefe.'}
+                    {seen ? w.shortDesc : 'Equípala en un pedestal, gachapón o cofre de jefe.'}
                   </p>
                 </div>
               );

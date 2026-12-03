@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { HudSnapshot } from '../core/types';
 import { RELIC_RARITY_META, RELIC_TAG_LABELS, type RelicTag } from '../data/relics';
+import { WEAPON_MECHANIC_LABELS, WEAPON_META_MAP, WEAPON_RARITY_META } from '../data/weapons';
 
 interface BuildInspectorDrawerProps {
   hud: HudSnapshot;
@@ -256,6 +257,62 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({ hud,
                           }}
                         />
                       </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <div className="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#c9973e] mb-1.5">
+                ARMAMENTO EQUIPADO ({hud.unlockedWeapons.length}/2)
+              </div>
+              <div className="flex flex-col gap-1.5">
+                {hud.unlockedWeapons.map((wid) => {
+                  const wm = WEAPON_META_MAP[wid];
+                  const rarity = WEAPON_RARITY_META[wm.rarity];
+                  const isActive = wid === hud.activeWeapon;
+                  const forgeLvl = hud.weaponLevels[wid] ?? 0;
+                  return (
+                    <div
+                      key={wid}
+                      className="y2k-cut-sm bg-[#0e1015] border px-2 py-1.5"
+                      style={{ borderColor: isActive ? rarity.color : '#2c303a' }}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-display text-xs font-bold uppercase text-[#e5dfd2] truncate">
+                          {wm.name} {forgeLvl > 0 ? `+${forgeLvl}` : ''}
+                        </span>
+                        <span
+                          className="font-mono text-[9px] font-bold uppercase px-1 border shrink-0"
+                          style={{ color: rarity.color, borderColor: `${rarity.color}66` }}
+                        >
+                          {rarity.label}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1 mt-1">
+                        <span className="font-mono text-[9px] text-[#9b968a]">
+                          {WEAPON_MECHANIC_LABELS[wm.mechanic]}
+                        </span>
+                        {wm.tags.map((tag) => {
+                          const hasMatch = (heroStats.tagCounts[tag] ?? 0) > 0;
+                          return (
+                            <span
+                              key={tag}
+                              className={`font-mono text-[8px] uppercase px-1 border ${
+                                hasMatch
+                                  ? 'text-[#c9973e] border-[#c9973e]/70 bg-[#c9973e]/10'
+                                  : 'text-[#8d887d] border-[#2c303a]'
+                              }`}
+                            >
+                              {RELIC_TAG_LABELS[tag]}
+                            </span>
+                          );
+                        })}
+                      </div>
+                      <p className="font-mono text-[9px] text-[#8d887d] leading-snug mt-1">
+                        {wm.shortDesc}
+                      </p>
                     </div>
                   );
                 })}

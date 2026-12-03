@@ -42,6 +42,7 @@ function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): void {
     p.stats.plasmaCooldown = Math.max(0.18, +(p.stats.plasmaCooldown * mult).toFixed(3));
     p.stats.rocketCooldown = Math.max(0.42, +(p.stats.rocketCooldown * mult).toFixed(3));
     p.stats.stingerCooldown = Math.max(0.09, +(p.stats.stingerCooldown * mult).toFixed(3));
+    p.stats.exoticCooldownMult = Math.max(0.55, +((p.stats.exoticCooldownMult ?? 1) * mult).toFixed(3));
   }
   if (eff.upgradeActiveWeapon) {
     p.weaponLevels[p.activeWeapon] = (p.weaponLevels[p.activeWeapon] ?? 0) + 1;
@@ -51,6 +52,7 @@ function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): void {
     p.stats.plasmaDamage = Math.round(p.stats.plasmaDamage * 1.15);
     p.stats.rocketDamage = Math.round(p.stats.rocketDamage * 1.15);
     p.stats.stingerDamage = Math.round(p.stats.stingerDamage * 1.15);
+    p.stats.exoticDamageMult = +((p.stats.exoticDamageMult ?? 1) * 1.15).toFixed(3);
   }
   if (eff.sacrificeCommonForGold) {
     let removed = false;

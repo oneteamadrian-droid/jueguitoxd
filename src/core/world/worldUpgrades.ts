@@ -3,10 +3,11 @@ import {
   buildHealerServices,
   CURSED_PACT_POOL,
 } from '../upgrades';
-import type { EnemyEntity, UpgradeOption, WeaponId } from '../types';
+import type { EnemyEntity, UpgradeOption } from '../types';
 import type { World } from '../World';
 import { computeRerollCost } from '../../data/balance';
 import { computeActiveTagSynergies } from '../../data/relics';
+import { rollWeightedWeaponDrop } from '../../data/weapons';
 import { SeededRng } from '../../engine/SeededRng';
 import {
   buildRelicDraftOptions,
@@ -53,9 +54,12 @@ export function rollStagePerks(world: World, isBossReward: boolean): UpgradeOpti
   world.upgradeMode = isBossReward ? 'boss_reward' : 'stage_perk';
 
   if (isBossReward) {
-    const lockedOrder: WeaponId[] = ['shotgun', 'sniper', 'plasma', 'rocket', 'stinger'];
-    const locked = lockedOrder.filter((w) => !world.player.unlockedWeapons.includes(w));
-    world.bossWeaponOffer = locked.length > 0 ? draftRng.pick(locked) : null;
+    world.bossWeaponOffer = rollWeightedWeaponDrop(
+      draftRng,
+      world.room.floorNumber,
+      world.player.unlockedWeapons,
+      'boss',
+    );
   } else {
     world.bossWeaponOffer = null;
   }
@@ -213,6 +217,9 @@ export function applyUpgradeById(world: World, upgradeId: string): boolean {
       world.player.stats.plasmaDamage = Math.round(world.player.stats.plasmaDamage * 1.15);
       world.player.stats.rocketDamage = Math.round(world.player.stats.rocketDamage * 1.15);
       world.player.stats.stingerDamage = Math.round(world.player.stats.stingerDamage * 1.15);
+      world.player.stats.exoticDamageMult = Number(
+        ((world.player.stats.exoticDamageMult ?? 1) * 1.15).toFixed(3),
+      );
       world.appliedUpgrades.push('Maestría de Arsenal (+15%)');
     }
     return true;

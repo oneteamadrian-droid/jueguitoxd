@@ -149,6 +149,7 @@ export interface HudSnapshot {
   activeWeapon: WeaponId;
   weaponLevels: Record<WeaponId, number>;
   weaponCooldownPct: number;
+  weaponChargePct?: number;
   activeSynergies: string[];
   relics: HudRelicEntry[];
   tagSynergies: HudTagSynergyEntry[];

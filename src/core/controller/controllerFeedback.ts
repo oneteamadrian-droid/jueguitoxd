@@ -117,10 +117,15 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
       ctrl.audio.playPlasmaZap();
       trauma(ctrl, FEEL.shake.trauma.shotStinger);
       kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.stinger);
-    } else {
+    } else if (weapon === 'flick') {
       ctrl.audio.playFlickShot();
       trauma(ctrl, FEEL.shake.trauma.shotFlick);
       kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.flick);
+    } else {
+      ctrl.audio.playExoticWeaponShot(weapon);
+      const isHeavy = weapon === 'railgun' || weapon === 'brimstone_eye' || weapon === 'singularity';
+      trauma(ctrl, isHeavy ? FEEL.shake.trauma.shotSniper : FEEL.shake.trauma.shotPlasma * 0.7);
+      kickCamera(ctrl, rx, ry, isHeavy ? FEEL.shake.kickForce.sniper : FEEL.shake.kickForce.plasma);
     }
   });
 

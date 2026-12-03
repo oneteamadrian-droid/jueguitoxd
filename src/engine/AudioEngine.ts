@@ -1,4 +1,4 @@
-import type { BiomeId, EnemyArchetype, HazardKind } from '../core/types';
+import type { BiomeId, EnemyArchetype, HazardKind, WeaponId } from '../core/types';
 import { createWhiteNoiseBuffer, type AudioBusContext } from './audio/audioUtils';
 import { computeTargetMusicGain, type MusicMode } from './audio/musicProfiles';
 import { MusicSequencer } from './audio/musicSequencer';
@@ -23,6 +23,7 @@ import {
 import {
   playAbilityPulseSfx,
   playDashSfx,
+  playExoticWeaponShotSfx,
   playFlickShotSfx,
   playHitSfx,
   playLowManaSfx,
@@ -257,6 +258,15 @@ export class AudioEngine {
 
   public playRocketLaunch(): void {
     playRocketLaunchSfx(this.bus);
+  }
+
+  public playExoticWeaponShot(weapon: WeaponId): void {
+    if (weapon === 'beam_laser' || weapon === 'prism_matrix') {
+      const now = performance.now();
+      if (now - this.lastTrackTickMs < 95) return;
+      this.lastTrackTickMs = now;
+    }
+    playExoticWeaponShotSfx(this.bus, weapon);
   }
 
   public playMeleeSlash(hitCount: number, deflected = 0): void {

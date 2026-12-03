@@ -5,6 +5,7 @@ import type { EnemyArchetype, WeaponId } from '../types';
 import type { World } from '../World';
 import { computeInflatedCost, ECONOMY_BALANCE } from '../../data/balance';
 import { RELIC_CATALOG } from '../../data/relics';
+import { rollWeightedWeaponDrop } from '../../data/weapons';
 import { createEnemy } from '../../entities/Enemy';
 import { createPickup } from '../../entities/Pickup';
 import { SeededRng } from '../../engine/SeededRng';
@@ -81,6 +82,10 @@ export function switchWeapon(world: World, weapon: WeaponId): boolean {
   if (!world.player.unlockedWeapons.includes(weapon)) return false;
   if (world.player.activeWeapon === weapon) return false;
   world.player.activeWeapon = weapon;
+  world.player.weaponCharging = false;
+  world.player.weaponCharge = 0;
+  world.player.beamHeat = 0;
+  world.player.meleeComboStep = 0;
   return true;
 }
 
@@ -90,6 +95,10 @@ export function cycleWeapon(world: World, delta: 1 | -1): WeaponId {
   const idx = list.indexOf(world.player.activeWeapon);
   const nextIdx = (idx + delta + list.length) % list.length;
   world.player.activeWeapon = list[nextIdx];
+  world.player.weaponCharging = false;
+  world.player.weaponCharge = 0;
+  world.player.beamHeat = 0;
+  world.player.meleeComboStep = 0;
   return world.player.activeWeapon;
 }
 
@@ -224,14 +233,11 @@ export function spinGashapon(world: World): {
   const roll = world.rng.next();
   if (roll < 0.24) {
     g.lastOutcome = 'jackpot';
-    const unequippedWeapons: WeaponId[] = (['shotgun', 'sniper', 'plasma', 'rocket', 'stinger', 'flick'] as WeaponId[]).filter(
-      (w) => !world.player.unlockedWeapons.includes(w),
-    );
 
     let label: string;
     let needsWeaponSwap = false;
-    if (unequippedWeapons.length > 0 && world.rng.chance(0.55)) {
-      const w = world.rng.pick(unequippedWeapons);
+    if (world.rng.chance(0.58)) {
+      const w = rollWeightedWeaponDrop(world.rng, world.room.floorNumber, world.player.unlockedWeapons, 'gashapon');
       const res = world.offerWeapon(w);
       needsWeaponSwap = res.needsSwap;
       const meta = WEAPON_META_MAP[w];
@@ -343,21 +349,10 @@ export function completeChallengeReward(world: World): { needsWeaponSwap: boolea
   world.gold += bonusGold;
   world.addScore(800 * world.room.floorNumber);
 
-  const unequippedWeapons: WeaponId[] = (['shotgun', 'sniper', 'plasma', 'rocket', 'stinger', 'flick'] as WeaponId[]).filter(
-    (w) => !world.player.unlockedWeapons.includes(w),
-  );
-
-  let rewardTitle: string;
-  let needsWeaponSwap = false;
-  if (unequippedWeapons.length > 0) {
-    const w = world.rng.pick(unequippedWeapons);
-    const res = world.offerWeapon(w);
-    needsWeaponSwap = res.needsSwap;
-    rewardTitle = `¡DESAFÍO SUPERADO! +${bonusGold} ORO · ${WEAPON_META_MAP[w].label.toUpperCase()}`;
-  } else {
-    world.pendingRelicDraft = true;
-    rewardTitle = `¡DESAFÍO SUPERADO! +${bonusGold} ORO · ELIGE RELIQUIA`;
-  }
+  const w = rollWeightedWeaponDrop(world.rng, world.room.floorNumber, world.player.unlockedWeapons, 'obelisk');
+  const res = world.offerWeapon(w);
+  const needsWeaponSwap = res.needsSwap;
+  const rewardTitle = `¡DESAFÍO SUPERADO! +${bonusGold} ORO · ${WEAPON_META_MAP[w].label.toUpperCase()}`;
   if (!needsWeaponSwap) {
     world.pendingRelicDraft = true;
   }

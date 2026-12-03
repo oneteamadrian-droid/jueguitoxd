@@ -37,6 +37,11 @@ import {
   getExpandedRelicStats,
   hasAnchorRule,
 } from '../../systems/relicExpandedHooks';
+import {
+  getEffectiveWeaponBaseCooldown,
+  getEffectiveWeaponBaseDamage,
+  WEAPON_META_MAP,
+} from '../../data/weapons';
 import { isNearNarrativeLandmark } from './worldEvents';
 
 function computeActiveWeaponDamageRatio(world: World): number {
@@ -47,7 +52,8 @@ function computeActiveWeaponDamageRatio(world: World): number {
   if (w === 'shotgun') return s.shotgunDamage / Math.max(1, BASE_PLAYER_STATS.shotgunDamage);
   if (w === 'plasma') return s.plasmaDamage / Math.max(1, BASE_PLAYER_STATS.plasmaDamage);
   if (w === 'stinger') return s.stingerDamage / Math.max(1, BASE_PLAYER_STATS.stingerDamage);
-  return s.flickDamage / Math.max(1, BASE_PLAYER_STATS.flickDamage);
+  if (w === 'flick') return s.flickDamage / Math.max(1, BASE_PLAYER_STATS.flickDamage);
+  return getEffectiveWeaponBaseDamage(world.player, w) / Math.max(1, WEAPON_META_MAP[w].damage);
 }
 
 export function buildHudSnapshot(
@@ -76,20 +82,29 @@ export function buildHudSnapshot(
       ? Math.max(0, Math.min(1, 1 - world.player.abilityCooldownTimer / world.player.stats.abilityCooldown))
       : 1;
 
+  const active = world.player.activeWeapon;
   let weaponCooldownPct = 1;
-  if (world.player.activeWeapon === 'flick') {
+  if (active === 'flick') {
     weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.flickCooldownTimer / world.player.stats.flickCooldown));
-  } else if (world.player.activeWeapon === 'shotgun') {
+  } else if (active === 'shotgun') {
     weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.shotgunCooldownTimer / world.player.stats.shotgunCooldown));
-  } else if (world.player.activeWeapon === 'sniper') {
+  } else if (active === 'sniper') {
     weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.sniperCooldownTimer / world.player.stats.sniperCooldown));
-  } else if (world.player.activeWeapon === 'plasma') {
+  } else if (active === 'plasma') {
     weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.plasmaCooldownTimer / world.player.stats.plasmaCooldown));
-  } else if (world.player.activeWeapon === 'stinger') {
+  } else if (active === 'stinger') {
     weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.stingerCooldownTimer / world.player.stats.stingerCooldown));
-  } else {
+  } else if (active === 'rocket') {
     weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.rocketCooldownTimer / world.player.stats.rocketCooldown));
+  } else {
+    const baseCd = Math.max(0.05, getEffectiveWeaponBaseCooldown(world.player, active));
+    weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.weaponCooldownTimer / baseCd));
   }
+  const weaponChargePct = world.player.weaponCharging
+    ? Math.max(0, Math.min(1, world.player.weaponCharge))
+    : world.player.beamHeat > 0.02
+      ? Math.max(0, Math.min(1, world.player.beamHeat))
+      : 0;
 
   const palette = BIOME_PALETTES[world.room.biomeIndex % BIOME_PALETTES.length];
   const activeAesthetic = world.resolveAesthetic();
@@ -229,6 +244,7 @@ export function buildHudSnapshot(
     activeWeapon: world.player.activeWeapon,
     weaponLevels: { ...world.player.weaponLevels },
     weaponCooldownPct,
+    weaponChargePct,
     activeSynergies: world.getActiveSynergyLabels(),
     relics,
     tagSynergies,

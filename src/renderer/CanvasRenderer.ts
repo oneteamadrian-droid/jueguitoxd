@@ -32,6 +32,7 @@ import {
 import { drawAtmosphericVignette, drawSceneLighting } from './layers/lightingLayer';
 import { drawBossBeamTelegraphs } from './layers/bossTelegraphsLayer';
 import { drawEnemies } from './layers/enemiesLayer';
+import { drawTurretPods, drawWeaponChargeIndicator } from './layers/exoticProjectilesLayer';
 import { drawRoomNpc, drawWeaponDrop } from './layers/npcStationsLayer';
 import { drawOffscreenIndicators } from './layers/offscreenIndicatorsLayer';
 import { drawChainArcs, drawOrbitalOrbs } from './layers/relicEffectsLayer';
@@ -154,13 +155,15 @@ export class CanvasRenderer {
       drawPet(ctx, world.pet, alpha);
     }
     drawDashGhosts(ctx, world);
+    drawTurretPods(ctx, world);
     drawPlayer(ctx, world, alpha, this.pulseClock);
+    drawWeaponChargeIndicator(ctx, world, alpha);
     drawOrbitalOrbs(ctx, world, alpha, this.pulseClock);
     drawMuzzleFlashes(ctx, world);
     drawSlashes(ctx, world);
     drawBeamFlashes(ctx, world);
     drawChainArcs(ctx, world, this.pulseClock);
-    drawProjectiles(ctx, world, alpha);
+    drawProjectiles(ctx, world, alpha, this.pulseClock);
     drawParticles(ctx, world);
     drawAmbientMotes(ctx, world, theme);
     drawFloatingTexts(ctx, world);

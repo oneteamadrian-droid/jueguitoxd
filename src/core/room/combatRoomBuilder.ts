@@ -1,5 +1,6 @@
 import { rollRoomMutator } from '../../data/encounters';
-import { ALL_DROP_WEAPONS, OBSTACLE_SIZE_CHOICES } from '../../data/roomTemplates';
+import { OBSTACLE_SIZE_CHOICES } from '../../data/roomTemplates';
+import { rollWeightedWeaponDrop } from '../../data/weapons';
 import { ARENA_CONFIG } from '../config';
 import type {
   BiomeId,
@@ -198,7 +199,7 @@ export function buildProceduralCombatCandidate(
     );
     if (dropPos) {
       weaponDrop = {
-        weaponId: dropRng.pick([...ALL_DROP_WEAPONS.slice(0, 5)]),
+        weaponId: rollWeightedWeaponDrop(dropRng, floorNumber, ['flick'], 'pedestal'),
         x: dropPos.x,
         y: dropPos.y,
         radius: 26,

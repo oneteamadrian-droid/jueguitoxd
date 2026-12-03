@@ -62,6 +62,8 @@ export interface PlayerStats {
   reflexCritMultiplier: number;
   pierceCount: number;
   enemySpeedModifier: number;
+  exoticDamageMult?: number;
+  exoticCooldownMult?: number;
 }
 
 export interface PlayerEntity {
@@ -101,6 +103,14 @@ export interface PlayerEntity {
   shotgunCooldownTimer: number;
   plasmaCooldownTimer: number;
   stingerCooldownTimer: number;
+  weaponCooldownTimer: number;
+  weaponCharge: number;
+  weaponCharging: boolean;
+  beamHeat: number;
+  beamTickAccum: number;
+  meleeComboStep: 0 | 1 | 2;
+  meleeComboResetTimer: number;
+  bloodStrain: number;
   meleeCooldownTimer: number;
   abilityCooldownTimer: number;
   hyperReflexTimer: number;

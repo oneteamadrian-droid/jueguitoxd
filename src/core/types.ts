@@ -2,7 +2,7 @@ import type { BossArchetypeId, BossPhase } from '../data/bosses';
 import type { EliteAffixId, RoomMutatorId } from '../data/encounters';
 import type { RelicId } from '../data/relics';
 import type { PlayerStats, PlayerSynergies, UpgradeOption } from './entityTypes';
-import type { BossBeamTelegraph, MortarTelegraph, StatusZoneEntity } from './roomTypes';
+import type { BossBeamTelegraph, MortarTelegraph, StatusZoneEntity, TurretPodEntity } from './roomTypes';
 
 export type { BossArchetypeId, BossPhase } from '../data/bosses';
 export type { EliteAffixId, RoomMutatorId } from '../data/encounters';
@@ -182,6 +182,8 @@ export interface NetWorldSnapshot {
     trackingActive: boolean;
     trackingBeamEndX: number;
     trackingBeamEndY: number;
+    weaponCharge?: number;
+    beamHeat?: number;
   }>;
   enemies: Array<{
     id: number;
@@ -249,6 +251,7 @@ export interface NetWorldSnapshot {
   statusZones: StatusZoneEntity[];
   mortarTelegraphs: MortarTelegraph[];
   bossBeams?: BossBeamTelegraph[];
+  turrets?: TurretPodEntity[];
   bossTaunt?: string;
   roomMutator?: RoomMutatorId;
   ambushWave?: number;
@@ -323,7 +326,51 @@ export type EnemyArchetype =
   | 'lancer'
   | 'boss';
 
-export type WeaponId = 'flick' | 'sniper' | 'rocket' | 'shotgun' | 'plasma' | 'stinger';
+export type WeaponRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'cursed';
+
+export type WeaponMechanic =
+  | 'standard'
+  | 'charge'
+  | 'beam'
+  | 'boomerang'
+  | 'lob'
+  | 'melee_wave'
+  | 'summon'
+  | 'blood';
+
+export type WeaponId =
+  | 'flick'
+  | 'sniper'
+  | 'rocket'
+  | 'shotgun'
+  | 'plasma'
+  | 'stinger'
+  | 'sawblade'
+  | 'flamethrower'
+  | 'cryo_bow'
+  | 'acid_lobber'
+  | 'chakram'
+  | 'tesla_staff'
+  | 'beam_laser'
+  | 'railgun'
+  | 'reaper_scythe'
+  | 'singularity'
+  | 'turret_pod'
+  | 'blood_siphon'
+  | 'brimstone_eye'
+  | 'prism_matrix'
+  | 'hive_launcher'
+  | 'clockwork_bomb'
+  | 'void_harvester'
+  | 'gauss_repeater'
+  | 'sacrificial_chalice'
+  | 'rust_cleaver'
+  | 'voltaic_katana'
+  | 'furnace_hammer'
+  | 'cryo_halberd'
+  | 'plague_claws'
+  | 'astral_lance'
+  | 'abyssal_whip';
 
 export type BiomeId = 'tech' | 'lava' | 'ice' | 'toxic' | 'void';
 
@@ -346,6 +393,13 @@ export type ProjectileKind =
   | 'plasma'
   | 'stinger'
   | 'slash_wave'
+  | 'sawblade'
+  | 'flame'
+  | 'cryo_arrow'
+  | 'acid_flask'
+  | 'chakram'
+  | 'singularity_orb'
+  | 'blood_bolt'
   | 'enemy'
   | 'boss_orb'
   | 'pet_bolt'

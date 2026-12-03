@@ -1,5 +1,6 @@
 import type { UpgradeOption, WeaponId } from '../core/types';
 import { ECONOMY_BALANCE } from './balance';
+import { WEAPON_LIST } from './weapons';
 
 /**
  * Reliquias Generales de Etapa:
@@ -121,6 +122,7 @@ export const CURSED_PACT_POOL: readonly UpgradeOption[] = [
       player.stats.plasmaDamage = Math.round(player.stats.plasmaDamage * 1.45);
       player.stats.stingerDamage = Math.round(player.stats.stingerDamage * 1.45);
       player.stats.stingerDetonationDamage = Math.round(player.stats.stingerDetonationDamage * 1.35);
+      player.stats.exoticDamageMult = +((player.stats.exoticDamageMult ?? 1) * 1.45).toFixed(3);
       player.stats.meleeDamage = Math.round(player.stats.meleeDamage * 1.45);
       player.stats.pierceCount += 1;
       player.synergies.ricochet = Math.min(4, player.synergies.ricochet + 1);
@@ -164,6 +166,7 @@ export const CURSED_PACT_POOL: readonly UpgradeOption[] = [
       player.stats.shotgunCooldown = Math.max(0.32, +(player.stats.shotgunCooldown * 0.74).toFixed(3));
       player.stats.plasmaCooldown = Math.max(0.22, +(player.stats.plasmaCooldown * 0.74).toFixed(3));
       player.stats.stingerCooldown = Math.max(0.09, +(player.stats.stingerCooldown * 0.74).toFixed(3));
+      player.stats.exoticCooldownMult = Math.max(0.55, +((player.stats.exoticCooldownMult ?? 1) * 0.74).toFixed(3));
       player.stats.abilityCooldown = Math.max(4.5, +(player.stats.abilityCooldown * 0.65).toFixed(2));
       player.synergies.phantomSlash = true;
       player.stats.enemySpeedModifier = +(player.stats.enemySpeedModifier * 1.16).toFixed(2);
@@ -203,7 +206,7 @@ export const BLACKSMITH_FORGE_PRICING = {
   maxOffers: 3,
 } as const;
 
-export const BLACKSMITH_WEAPON_OFFERS: Record<WeaponId, BlacksmithWeaponOfferSpec> = {
+const BASE_BLACKSMITH_OFFERS: Partial<Record<WeaponId, BlacksmithWeaponOfferSpec>> = {
   flick: {
     idPrefix: 'forge-flick-cadence',
     titleSuffix: 'Cañón Acelerado',
@@ -242,6 +245,19 @@ export const BLACKSMITH_WEAPON_OFFERS: Record<WeaponId, BlacksmithWeaponOfferSpe
   },
 };
 
+export const BLACKSMITH_WEAPON_OFFERS: Record<WeaponId, BlacksmithWeaponOfferSpec> = WEAPON_LIST.reduce(
+  (acc, w) => {
+    acc[w.id] = BASE_BLACKSMITH_OFFERS[w.id] ?? {
+      idPrefix: `forge-${w.id}-attachment`,
+      titleSuffix: w.forgeAttachment,
+      summary: `Mejora dedicada para ${w.label} (+24%×rareza de daño y ajuste táctico).`,
+      costOffset: 0,
+    };
+    return acc;
+  },
+  {} as Record<WeaponId, BlacksmithWeaponOfferSpec>,
+);
+
 export const BLACKSMITH_SOLO_FLICK_OFFER: BlacksmithWeaponOfferSpec = {
   idPrefix: 'forge-flick-core',
   titleSuffix: 'Núcleo Sobrecalentado',
@@ -249,7 +265,7 @@ export const BLACKSMITH_SOLO_FLICK_OFFER: BlacksmithWeaponOfferSpec = {
   costOffset: 8,
 };
 
-export const BLACKSMITH_OVERCLOCK_MIN_COOLDOWN: Record<WeaponId, number> = {
+const BASE_OVERCLOCK_MIN_CD: Partial<Record<WeaponId, number>> = {
   flick: 0.09,
   shotgun: 0.28,
   sniper: 0.35,
@@ -257,6 +273,14 @@ export const BLACKSMITH_OVERCLOCK_MIN_COOLDOWN: Record<WeaponId, number> = {
   rocket: 0.42,
   stinger: 0.09,
 };
+
+export const BLACKSMITH_OVERCLOCK_MIN_COOLDOWN: Record<WeaponId, number> = WEAPON_LIST.reduce(
+  (acc, w) => {
+    acc[w.id] = BASE_OVERCLOCK_MIN_CD[w.id] ?? Math.max(0.06, +(w.cooldown * 0.55).toFixed(3));
+    return acc;
+  },
+  {} as Record<WeaponId, number>,
+);
 
 export interface HealerServiceSpec {
   id: string;

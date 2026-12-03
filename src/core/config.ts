@@ -7,7 +7,13 @@ export {
   PLAYER_SLOT_PRESETS,
   type CoopScalingConfig,
 } from '../data/coopPresets';
-export { WEAPON_LIST, WEAPON_META_MAP, type WeaponMeta } from '../data/weapons';
+export {
+  WEAPON_LIST,
+  WEAPON_META_MAP,
+  WEAPON_RARITY_META,
+  WEAPON_MECHANIC_LABELS,
+  type WeaponMeta,
+} from '../data/weapons';
 export { PET_CONFIGS, type PetMeta } from '../data/pets';
 export { AESTHETIC_OPTIONS, AESTHETIC_THEMES, type AestheticThemeConfig } from '../data/aesthetics';
 export { BIOME_PALETTES, type BiomePalette } from '../data/biomes';
@@ -75,4 +81,6 @@ export const BASE_PLAYER_STATS: PlayerStats = {
   reflexCritMultiplier: 2.0,
   pierceCount: 0,
   enemySpeedModifier: 1.0,
+  exoticDamageMult: 1.0,
+  exoticCooldownMult: 1.0,
 };

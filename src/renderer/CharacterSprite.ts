@@ -1,4 +1,5 @@
 import type { CharacterAppearance, WeaponId } from '../core/types';
+import { drawHeldWeaponSprite } from './weaponSprites';
 
 const INK = '#060609';
 
@@ -21,6 +22,15 @@ function shadeHex(hex: string, factor: number): string {
   const g = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(2, 4), 16) * factor)));
   const b = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(4, 6), 16) * factor)));
   return `rgb(${r}, ${g}, ${b})`;
+}
+
+function drawPoly(ctx: CanvasRenderingContext2D, pts: readonly [number, number][], stroke = true): void {
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+  ctx.fill();
+  if (stroke) ctx.stroke();
 }
 
 /**
@@ -204,71 +214,21 @@ export function drawCharacterSprite(
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2.7;
   if (appearance.shoulderStyle === 'heavy') {
-    // Wide beveled Spartan MK-V pauldrons
     ctx.fillStyle = armorLight;
-    ctx.beginPath();
-    ctx.moveTo(-19, -5);
-    ctx.lineTo(-10, -7);
-    ctx.lineTo(-9, 5);
-    ctx.lineTo(-18, 3);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(19, -5);
-    ctx.lineTo(10, -7);
-    ctx.lineTo(9, 5);
-    ctx.lineTo(18, 3);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Accent strip on pauldrons
+    drawPoly(ctx, [[-19, -5], [-10, -7], [-9, 5], [-18, 3]]);
+    drawPoly(ctx, [[19, -5], [10, -7], [9, 5], [18, 3]]);
     ctx.fillStyle = visorGlow;
     ctx.fillRect(-17, -2, 5, 2.2);
     ctx.fillRect(12, -2, 5, 2.2);
   } else if (appearance.shoulderStyle === 'spiked') {
-    // Razor gothic shoulder spikes
     ctx.fillStyle = armorLight;
-    ctx.beginPath();
-    ctx.moveTo(-10, -5);
-    ctx.lineTo(-22, -10);
-    ctx.lineTo(-15, 4);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(10, -5);
-    ctx.lineTo(22, -10);
-    ctx.lineTo(15, 4);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    drawPoly(ctx, [[-10, -5], [-22, -10], [-15, 4]]);
+    drawPoly(ctx, [[10, -5], [22, -10], [15, 4]]);
   } else if (appearance.shoulderStyle === 'scarf') {
-    // Flowing tactical collar scarf
     ctx.fillStyle = hitFlash ? '#ffffff' : visorGlow;
-    ctx.beginPath();
-    ctx.moveTo(-14, -4);
-    ctx.lineTo(14, -4);
-    ctx.lineTo(10, 4);
-    ctx.lineTo(-10, 4);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Trailing ribbon
-    ctx.beginPath();
-    ctx.moveTo(-11, 2);
-    ctx.lineTo(-18 + sway, 13);
-    ctx.lineTo(-12 + sway * 0.8, 15);
-    ctx.lineTo(-7, 3);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    drawPoly(ctx, [[-14, -4], [14, -4], [10, 4], [-10, 4]]);
+    drawPoly(ctx, [[-11, 2], [-18 + sway, 13], [-12 + sway * 0.8, 15], [-7, 3]]);
   } else {
-    // Sleek stealth trim pads
     ctx.fillStyle = armorLight;
     ctx.fillRect(-15, -4, 5, 7);
     ctx.strokeRect(-15, -4, 5, 7);
@@ -283,88 +243,35 @@ export function drawCharacterSprite(
   ctx.lineWidth = 2.9;
 
   if (appearance.helmet === 'spartan') {
-    // Iconic Halo CE MK-V armored helmet with polarized wide visor
     ctx.fillStyle = armorLight;
-    ctx.beginPath();
-    ctx.moveTo(-8, -22);
-    ctx.lineTo(8, -22);
-    ctx.lineTo(13, -15);
-    ctx.lineTo(12, -3);
-    ctx.lineTo(6, 0);
-    ctx.lineTo(-6, 0);
-    ctx.lineTo(-12, -3);
-    ctx.lineTo(-13, -15);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Armored brow ridge
+    drawPoly(ctx, [[-8, -22], [8, -22], [13, -15], [12, -3], [6, 0], [-6, 0], [-12, -3], [-13, -15]]);
     ctx.fillStyle = armorDark;
     ctx.fillRect(-10, -18, 20, 4);
-
-    // Wide polarized visor
     ctx.fillStyle = visorGlow;
-    ctx.beginPath();
-    ctx.moveTo(-10 + aimX * 1.8, -14 + aimY * 1.2);
-    ctx.lineTo(10 + aimX * 1.8, -14 + aimY * 1.2);
-    ctx.lineTo(8 + aimX * 1.8, -6.5 + aimY * 1.2);
-    ctx.lineTo(-8 + aimX * 1.8, -6.5 + aimY * 1.2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Specular glint on visor
+    drawPoly(ctx, [
+      [-10 + aimX * 1.8, -14 + aimY * 1.2],
+      [10 + aimX * 1.8, -14 + aimY * 1.2],
+      [8 + aimX * 1.8, -6.5 + aimY * 1.2],
+      [-8 + aimX * 1.8, -6.5 + aimY * 1.2],
+    ]);
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(-6 + aimX * 1.8, -12.5 + aimY * 1.2, 6, 2);
   } else if (appearance.helmet === 'reaper') {
-    // Sharp pointed spectral hood + twin piercing eyes
     ctx.fillStyle = armorDark;
-    ctx.beginPath();
-    ctx.moveTo(0, -24);
-    ctx.lineTo(14, -12);
-    ctx.lineTo(11, 0);
-    ctx.lineTo(-11, 0);
-    ctx.lineTo(-14, -12);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Hood shadow cavity
+    drawPoly(ctx, [[0, -24], [14, -12], [11, 0], [-11, 0], [-14, -12]]);
     ctx.fillStyle = '#07090f';
-    ctx.beginPath();
-    ctx.moveTo(0, -18);
-    ctx.lineTo(9, -11);
-    ctx.lineTo(7, -3);
-    ctx.lineTo(-7, -3);
-    ctx.lineTo(-9, -11);
-    ctx.closePath();
-    ctx.fill();
-
+    drawPoly(ctx, [[0, -18], [9, -11], [7, -3], [-7, -3], [-9, -11]], false);
     ctx.fillStyle = visorGlow;
     ctx.fillRect(-5.5 + aimX * 2.2, -10.5 + aimY * 1.5, 4, 2.8);
     ctx.fillRect(1.5 + aimX * 2.2, -10.5 + aimY * 1.5, 4, 2.8);
   } else if (appearance.helmet === 'cyber') {
-    // Swept mecha helm with twin antennae + glowing laser scanner slit
     ctx.fillStyle = armorLight;
-    ctx.beginPath();
-    ctx.moveTo(-11, -20);
-    ctx.lineTo(11, -20);
-    ctx.lineTo(13, -10);
-    ctx.lineTo(9, -1);
-    ctx.lineTo(-9, -1);
-    ctx.lineTo(-13, -10);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Twin antenna fins
+    drawPoly(ctx, [[-11, -20], [11, -20], [13, -10], [9, -1], [-9, -1], [-13, -10]]);
     ctx.fillStyle = armorDark;
     ctx.fillRect(-14, -24, 3.5, 11);
     ctx.strokeRect(-14, -24, 3.5, 11);
     ctx.fillRect(10.5, -24, 3.5, 11);
     ctx.strokeRect(10.5, -24, 3.5, 11);
-
-    // Full horizontal dark slit + sweeping scanner eye
     ctx.fillStyle = '#07090f';
     ctx.fillRect(-10, -13, 20, 6);
     ctx.fillStyle = visorGlow;
@@ -373,21 +280,8 @@ export function drawCharacterSprite(
     const scanX = Math.sin(clock * 5) * 4.5 + aimX * 2;
     ctx.fillRect(scanX - 2, -11.5 + aimY * 1.0, 4, 3.5);
   } else if (appearance.helmet === 'knight') {
-    // Gothic crested greathelm + T-visor
     ctx.fillStyle = armorLight;
-    ctx.beginPath();
-    ctx.moveTo(0, -25);
-    ctx.lineTo(4, -20);
-    ctx.lineTo(12, -17);
-    ctx.lineTo(11, -1);
-    ctx.lineTo(-11, -1);
-    ctx.lineTo(-12, -17);
-    ctx.lineTo(-4, -20);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Glowing T-visor
+    drawPoly(ctx, [[0, -25], [4, -20], [12, -17], [11, -1], [-11, -1], [-12, -17], [-4, -20]]);
     ctx.fillStyle = '#07090f';
     ctx.fillRect(-8, -13, 16, 4.5);
     ctx.fillRect(-2.5, -13, 5, 11);
@@ -395,38 +289,11 @@ export function drawCharacterSprite(
     ctx.fillRect(-7 + aimX * 1.5, -12 + aimY * 0.9, 14, 2.4);
     ctx.fillRect(-1.2 + aimX * 1.5, -10.5 + aimY * 0.9, 2.4, 7.5);
   } else {
-    // Oni tactical respirator mask + swept horns
     ctx.fillStyle = armorBase;
-    ctx.beginPath();
-    ctx.moveTo(-11, -19);
-    ctx.lineTo(11, -19);
-    ctx.lineTo(12, -6);
-    ctx.lineTo(6, 0);
-    ctx.lineTo(-6, 0);
-    ctx.lineTo(-12, -6);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Swept Oni horns
+    drawPoly(ctx, [[-11, -19], [11, -19], [12, -6], [6, 0], [-6, 0], [-12, -6]]);
     ctx.fillStyle = visorGlow;
-    ctx.beginPath();
-    ctx.moveTo(-8, -18);
-    ctx.lineTo(-16, -26);
-    ctx.lineTo(-4, -19);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(8, -18);
-    ctx.lineTo(16, -26);
-    ctx.lineTo(4, -19);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Eyes + jaw respirator
+    drawPoly(ctx, [[-8, -18], [-16, -26], [-4, -19]]);
+    drawPoly(ctx, [[8, -18], [16, -26], [4, -19]]);
     ctx.fillStyle = '#07090f';
     ctx.fillRect(-9, -13, 18, 5.5);
     ctx.fillStyle = visorGlow;
@@ -437,57 +304,11 @@ export function drawCharacterSprite(
   }
   ctx.restore();
 
-  // 6. HELD WEAPON ORIENTED TOWARD AIM ANGLE (with snappy recoil kickback)
+  // 6. HELD WEAPON ORIENTED TOWARD AIM ANGLE (delegated to weaponSprites.ts)
   if (showWeapon) {
     ctx.save();
     ctx.rotate(aimAngle);
-    const kickOffset = Math.max(-4, Math.min(12, recoilKick));
-    if (Math.abs(kickOffset) > 0.05) {
-      ctx.translate(-kickOffset, 0);
-    }
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.8;
-
-    if (activeWeapon === 'sniper') {
-      ctx.fillStyle = '#4c515c';
-      ctx.fillRect(6, -3.5, 28, 7);
-      ctx.strokeRect(6, -3.5, 28, 7);
-      ctx.fillStyle = visorGlow;
-      ctx.fillRect(14, -1.6, 14, 3.2);
-    } else if (activeWeapon === 'shotgun') {
-      ctx.fillStyle = '#383c45';
-      ctx.fillRect(5, -5.5, 20, 11);
-      ctx.strokeRect(5, -5.5, 20, 11);
-      ctx.fillStyle = '#8b8f99';
-      ctx.fillRect(18, -4.5, 7, 4);
-      ctx.fillRect(18, 0.5, 7, 4);
-    } else if (activeWeapon === 'plasma') {
-      ctx.fillStyle = '#4a1d2c';
-      ctx.fillRect(6, -4.5, 20, 9);
-      ctx.strokeRect(6, -4.5, 20, 9);
-      ctx.fillStyle = '#e5dfd2';
-      ctx.beginPath();
-      ctx.moveTo(30, 0);
-      ctx.lineTo(25, -4.5);
-      ctx.lineTo(21, 0);
-      ctx.lineTo(25, 4.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    } else if (activeWeapon === 'rocket') {
-      ctx.fillStyle = '#2d3139';
-      ctx.fillRect(4, -6.5, 22, 13);
-      ctx.strokeRect(4, -6.5, 22, 13);
-      ctx.fillStyle = '#d92638';
-      ctx.fillRect(20, -4.5, 6, 9);
-    } else {
-      // Industrial Pulse Carbine
-      ctx.fillStyle = '#2e323b';
-      ctx.fillRect(7, -3.8, 20, 7.6);
-      ctx.strokeRect(7, -3.8, 20, 7.6);
-      ctx.fillStyle = '#e5dfd2';
-      ctx.fillRect(15, -2.2, 10, 3);
-    }
+    drawHeldWeaponSprite(ctx, activeWeapon, visorGlow, clock, recoilKick);
     ctx.restore();
   }
 }

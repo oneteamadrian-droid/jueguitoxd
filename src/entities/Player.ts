@@ -1,5 +1,6 @@
 import { BASE_PLAYER_STATS, PLAYER_SLOT_PRESETS } from '../core/config';
 import type { CharacterAppearance, PlayerEntity, Vec2 } from '../core/types';
+import { createInitialWeaponLevels } from '../data/weapons';
 
 export interface CreatePlayerOptions {
   slot?: number;
@@ -49,20 +50,21 @@ export function createPlayer(spawn: Vec2, options: CreatePlayerOptions = {}): Pl
     // Strictly 2 weapon slots max; starts with 1 tactical weapon
     unlockedWeapons: ['flick'],
     activeWeapon: 'flick',
-    weaponLevels: {
-      flick: 0,
-      shotgun: 0,
-      sniper: 0,
-      plasma: 0,
-      rocket: 0,
-      stinger: 0,
-    },
+    weaponLevels: createInitialWeaponLevels(),
     flickCooldownTimer: 0,
     sniperCooldownTimer: 0,
     rocketCooldownTimer: 0,
     shotgunCooldownTimer: 0,
     plasmaCooldownTimer: 0,
     stingerCooldownTimer: 0,
+    weaponCooldownTimer: 0,
+    weaponCharge: 0,
+    weaponCharging: false,
+    beamHeat: 0,
+    beamTickAccum: 0,
+    meleeComboStep: 0,
+    meleeComboResetTimer: 0,
+    bloodStrain: 0,
     meleeCooldownTimer: 0,
     abilityCooldownTimer: 0,
     hyperReflexTimer: 0,

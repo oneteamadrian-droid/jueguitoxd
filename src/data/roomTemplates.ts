@@ -8,6 +8,7 @@ import type {
   RoomShape,
   WeaponId,
 } from '../core/types';
+import { ALL_WEAPON_IDS } from './weapons';
 
 export const SHAPE_AESTHETIC_BIAS: Record<RoomShape, ResolvedAesthetic> = {
   l_wing: 'brutalism',
@@ -19,7 +20,7 @@ export const SHAPE_AESTHETIC_BIAS: Record<RoomShape, ResolvedAesthetic> = {
   cathedral: 'gothic',
 };
 
-export const ALL_DROP_WEAPONS: readonly WeaponId[] = ['shotgun', 'sniper', 'plasma', 'rocket', 'stinger', 'flick'];
+export const ALL_DROP_WEAPONS: readonly WeaponId[] = ALL_WEAPON_IDS;
 
 export const EXIT_DIRECTIONS: readonly ExitDirection[] = ['north', 'east', 'west', 'south'];
 

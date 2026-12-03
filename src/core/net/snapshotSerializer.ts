@@ -82,6 +82,8 @@ export function buildNetSnapshot(
       trackingActive: p.trackingActive,
       trackingBeamEndX: r1(p.trackingBeamEndX),
       trackingBeamEndY: r1(p.trackingBeamEndY),
+      ...(p.weaponCharge > 0 ? { weaponCharge: r1(p.weaponCharge * 100) / 100 } : {}),
+      ...(p.beamHeat > 0 ? { beamHeat: r1(p.beamHeat * 100) / 100 } : {}),
     })),
     enemies: world.enemies.map((e) => ({
       id: e.id,
@@ -140,6 +142,7 @@ export function buildNetSnapshot(
     })),
     statusZones: world.statusZones.map((z) => ({ ...z })),
     mortarTelegraphs: world.mortarTelegraphs.map((m) => ({ ...m })),
+    ...(world.turrets.length > 0 ? { turrets: world.turrets.map((t) => ({ ...t })) } : {}),
     ...(world.bossBeams.length > 0 ? { bossBeams: world.bossBeams.map((b) => ({ ...b })) } : {}),
     ...(world.encounter.bossTauntTimer > 0 && world.encounter.bossTaunt
       ? { bossTaunt: world.encounter.bossTaunt }

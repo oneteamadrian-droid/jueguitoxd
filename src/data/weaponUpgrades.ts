@@ -1,4 +1,5 @@
 import type { PlayerEntity, WeaponId } from '../core/types';
+import { WEAPON_LIST, type WeaponMeta } from './weapons';
 
 export interface ExpandedWeaponForgeSpec {
   readonly idPrefix: string;
@@ -8,11 +9,84 @@ export interface ExpandedWeaponForgeSpec {
   readonly apply: (p: PlayerEntity) => void;
 }
 
-/**
- * Expanded weapon-specific forge paths for the Blacksmith (3 distinct paths per weapon × 6 weapons = 18 upgrades).
- * Keeps build identity sharp: each forge tier unlocks a different mechanical augmentation.
- */
-export const EXPANDED_WEAPON_FORGE_PATHS: Readonly<Record<WeaponId, readonly ExpandedWeaponForgeSpec[]>> = {
+function buildExoticForgePaths(meta: WeaponMeta): readonly ExpandedWeaponForgeSpec[] {
+  const id = meta.id;
+  const tagA = meta.tags[0];
+  const tagB = meta.tags[1];
+  const path2Summary =
+    tagA === 'bounce' || tagB === 'bounce'
+      ? `Añade +1 rebote universal, +1 perforación y potencia ${meta.shortLabel} (+18%).`
+      : tagA === 'frost' || tagB === 'frost'
+        ? `Imbuye Munición Criogénica (detona Choque Térmico) y +20 Maná máx. para ${meta.shortLabel}.`
+        : tagA === 'poison' || tagB === 'poison'
+          ? `Imbuye Veneno Corrosivo universal y +1 perforación con ${meta.shortLabel}.`
+          : tagA === 'chain' || tagB === 'chain'
+            ? `Activa Bobina Voltaica universal y +2.0 regen de Maná con ${meta.shortLabel}.`
+            : tagA === 'fire' || tagB === 'fire' || tagA === 'explosive' || tagB === 'explosive'
+              ? `Activa Carga Volátil (bajas explotan) y +15% daño de arsenal con ${meta.shortLabel}.`
+              : `Aumenta +0.35× daño crítico y +1 perforación universal con ${meta.shortLabel}.`;
+
+  return [
+    {
+      idPrefix: `forge-${id}-attachment`,
+      titleSuffix: meta.forgeAttachment,
+      summary: `Forja dedicada de ${meta.label}: escala daño base (+24%×rareza) y reduce enfriamiento.`,
+      costOffset: 0,
+      apply: (p) => {
+        p.weaponLevels[id] = (p.weaponLevels[id] ?? 0) + 1;
+        p.stats.exoticDamageMult = +((p.stats.exoticDamageMult ?? 1) * 1.06).toFixed(3);
+      },
+    },
+    {
+      idPrefix: `forge-${id}-synergy`,
+      titleSuffix: 'Acople Elemental',
+      summary: path2Summary,
+      costOffset: 10,
+      apply: (p) => {
+        p.weaponLevels[id] = (p.weaponLevels[id] ?? 0) + 1;
+        if (tagA === 'bounce' || tagB === 'bounce') {
+          p.synergies.ricochet = Math.min(5, p.synergies.ricochet + 1);
+          p.stats.pierceCount += 1;
+        } else if (tagA === 'frost' || tagB === 'frost') {
+          p.synergies.cryoRounds = true;
+          p.stats.maxMana += 20;
+          p.maxMana = p.stats.maxMana;
+          p.mana = Math.min(p.maxMana, p.mana + 20);
+        } else if (tagA === 'poison' || tagB === 'poison') {
+          p.synergies.venomRounds = true;
+          p.stats.pierceCount += 1;
+        } else if (tagA === 'chain' || tagB === 'chain') {
+          p.synergies.chainLightning = true;
+          p.stats.manaRegen = +(p.stats.manaRegen + 2.0).toFixed(2);
+        } else if (tagA === 'fire' || tagB === 'fire' || tagA === 'explosive' || tagB === 'explosive') {
+          p.synergies.volatileKills = true;
+          p.stats.exoticDamageMult = +((p.stats.exoticDamageMult ?? 1) * 1.1).toFixed(3);
+        } else {
+          p.stats.reflexCritMultiplier = +(p.stats.reflexCritMultiplier + 0.35).toFixed(2);
+          p.stats.pierceCount += 1;
+        }
+      },
+    },
+    {
+      idPrefix: `forge-${id}-overclock`,
+      titleSuffix: 'Cámara de Sobrepresión',
+      summary: `Aumenta +12% cadencia y +15 Maná máx. + escalado directo de ${meta.shortLabel}.`,
+      costOffset: 14,
+      apply: (p) => {
+        p.weaponLevels[id] = (p.weaponLevels[id] ?? 0) + 1;
+        p.stats.exoticCooldownMult = Math.max(0.55, +((p.stats.exoticCooldownMult ?? 1) * 0.9).toFixed(3));
+        p.stats.maxMana += 15;
+        p.maxMana = p.stats.maxMana;
+        p.mana = Math.min(p.maxMana, p.mana + 15);
+      },
+    },
+  ];
+}
+
+const BASE_WEAPON_FORGE_PATHS: Record<
+  'flick' | 'shotgun' | 'sniper' | 'plasma' | 'rocket' | 'stinger',
+  readonly ExpandedWeaponForgeSpec[]
+> = {
   flick: [
     {
       idPrefix: 'forge-flick-cadence',
@@ -238,3 +312,19 @@ export const EXPANDED_WEAPON_FORGE_PATHS: Readonly<Record<WeaponId, readonly Exp
     },
   ],
 };
+
+/**
+ * Expanded weapon-specific forge paths for the Blacksmith (3 distinct paths × 32 weapons = 96 upgrades).
+ */
+export const EXPANDED_WEAPON_FORGE_PATHS: Readonly<Record<WeaponId, readonly ExpandedWeaponForgeSpec[]>> =
+  WEAPON_LIST.reduce(
+    (acc, meta) => {
+      if (meta.id in BASE_WEAPON_FORGE_PATHS) {
+        acc[meta.id] = BASE_WEAPON_FORGE_PATHS[meta.id as keyof typeof BASE_WEAPON_FORGE_PATHS];
+      } else {
+        acc[meta.id] = buildExoticForgePaths(meta);
+      }
+      return acc;
+    },
+    {} as Record<WeaponId, readonly ExpandedWeaponForgeSpec[]>,
+  );
