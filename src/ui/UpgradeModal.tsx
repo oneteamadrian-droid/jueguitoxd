@@ -1,6 +1,7 @@
 import React from 'react';
 import { WEAPON_META_MAP } from '../core/config';
 import type { UpgradeModalMode, UpgradeOption, WeaponId } from '../core/types';
+import { UpgradeCard } from './UpgradeCard';
 
 interface UpgradeModalProps {
   mode: UpgradeModalMode;
@@ -13,27 +14,18 @@ interface UpgradeModalProps {
   choices: UpgradeOption[];
   gold: number;
   rerollCost: number;
+  skipRewardGold: number;
   onSelect: (upgradeId: string) => void;
   onReroll: () => void;
   onSkipCursedPact: () => void;
+  onSkipForGold: () => void;
   onReplaceWeaponSlot: (slotIndex: 0 | 1) => void;
   onDeclineWeaponOffer: () => void;
 }
 
-const TAG_ACCENT: Record<UpgradeOption['tag'], string> = {
-  Sinergia: 'text-sky-300',
-  Elemental: 'text-blue-300',
-  Espada: 'text-indigo-300',
-  Balística: 'text-slate-200',
-  Sangre: 'text-fuchsia-300',
-  'Pacto Oscuro': 'text-violet-300',
-  Forja: 'text-violet-300',
-  Curación: 'text-sky-300',
-};
-
 /**
- * Modal táctico estilo Halo CE (Escala de grises + Azules y Morados) para:
- * Reliquias Generales, Jefe, Altar de Sacrificio, Herrero, Curandero e Intercambio de 2 Armas.
+ * Modal táctico para Draft de Reliquias (Sala 1, Etapa, Jefe, Obelisco),
+ * Altar de Sacrificio, Herrero, Curandero e Intercambio de 2 Armas.
  */
 export const UpgradeModal: React.FC<UpgradeModalProps> = ({
   mode,
@@ -46,9 +38,11 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
   choices,
   gold,
   rerollCost,
+  skipRewardGold,
   onSelect,
   onReroll,
   onSkipCursedPact,
+  onSkipForGold,
   onReplaceWeaponSlot,
   onDeclineWeaponOffer,
 }) => {
@@ -140,43 +134,51 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
     );
   }
 
+  const isRelicDraft = mode === 'relic_draft';
   const isBoss = mode === 'boss_reward';
   const isPact = mode === 'cursed_pact';
   const isBlacksmith = mode === 'blacksmith';
   const isHealer = mode === 'healer';
   const isNpcMode = isBlacksmith || isHealer;
+  const isSkippableRelicDraft = isRelicDraft || mode === 'stage_perk' || isBoss;
   const offeredWeaponMeta = bossWeaponOffer ? WEAPON_META_MAP[bossWeaponOffer] : null;
   const canReroll = !isNpcMode && gold >= rerollCost;
 
-  const eyebrow = isBoss
-    ? `Jefe de Etapa ${stageNumber} Eliminado`
-    : isPact
-      ? 'Santuario Bonus · Altar de Sacrificio'
-      : isBlacksmith
-        ? 'Herrero de Campo · Forja de Armas'
-        : isHealer
-          ? 'Curandero Errante · Alquimia y Purificación'
-          : `Etapa ${stageNumber} Superada · Reliquias Generales`;
+  const eyebrow = isRelicDraft
+    ? `Botín de Reliquia · Etapa ${stageNumber}`
+    : isBoss
+      ? `Jefe de Etapa ${stageNumber} Eliminado`
+      : isPact
+        ? 'Santuario Bonus · Altar de Sacrificio'
+        : isBlacksmith
+          ? 'Herrero de Campo · Forja de Armas'
+          : isHealer
+            ? 'Curandero Errante · Alquimia y Purificación'
+            : `Etapa ${stageNumber} Superada · Draft de Reliquias`;
 
-  const heading = isBoss
-    ? 'Elige tu Reliquia de Victoria'
-    : isPact
-      ? 'Sella un Pacto de Sangre'
-      : isBlacksmith
-        ? 'Mejora tus Armas Equipadas'
-        : isHealer
-          ? 'Servicios de Curación'
-          : 'Altera tus Mecánicas de Combate';
+  const heading = isRelicDraft
+    ? 'Elige tu Reliquia Inicial'
+    : isBoss
+      ? 'Elige tu Reliquia de Victoria'
+      : isPact
+        ? 'Sella un Pacto de Sangre'
+        : isBlacksmith
+          ? 'Mejora tus Armas Equipadas'
+          : isHealer
+            ? 'Servicios de Curación'
+            : 'Altera tus Mecánicas de Combate';
 
-  const subtitle = isBoss
-    ? 'Todas las reliquias funcionan con cualquier arma que lleves. Además recibes una oferta de arma del arsenal del jefe.'
-    : isPact
-      ? 'Cada pacto otorga poder inmediato aplicable a cualquier arma a cambio de Vida Máxima o Maldición.'
-      : isBlacksmith
-        ? 'Solo el Herrero ofrece mejoras específicas para las armas que llevas en tus 2 ranuras actuales.'
-        : isHealer
-          ? 'Paga con Oro para restaurar salud, ampliar tu vida máxima o purificar maldiciones activas.'
-          : 'Todas las reliquias son generales y funcionan sin importar qué 2 armas decidas equipar.';
+  const subtitle = isRelicDraft
+    ? 'Combina 2 reliquias con la misma etiqueta ([FUEGO], [CADENA], [REBOTE], etc.) para desbloquear sinergias emergentes.'
+    : isBoss
+      ? 'Elige 1 de 3 reliquias para potenciar tu build y recibe además la oferta de arma del arsenal del jefe.'
+      : isPact
+        ? 'Cada pacto otorga poder inmediato aplicable a cualquier arma a cambio de Vida Máxima o Maldición.'
+        : isBlacksmith
+          ? 'Solo el Herrero ofrece mejoras específicas para las armas que llevas en tus 2 ranuras actuales.'
+          : isHealer
+            ? 'Paga con Oro para restaurar salud, ampliar tu vida máxima o purificar maldiciones activas.'
+            : 'Todas las reliquias cambian reglas de combate y se combinan por etiquetas para activar sinergias.';
 
   const eyebrowColor = isPact || isBlacksmith ? 'text-violet-300' : 'text-sky-300';
 
@@ -197,11 +199,11 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
 
         <p className="text-xs sm:text-sm text-slate-400 text-center max-w-xl mb-4">{subtitle}</p>
 
-        {/* Barra de Economía + Reroll (o Usos del NPC) */}
+        {/* Barra de Economía + Reroll + Saltar (+Oro) */}
         <div className="w-full flex flex-wrap items-center justify-between gap-2 mb-4 bg-[#0f1523] border border-slate-600/80 px-3.5 py-2">
           <div className="flex items-center gap-3 text-xs font-mono">
             <span className="text-slate-400 uppercase">Tu Oro:</span>
-            <span data-testid="modal-gold" className="text-sky-300 font-bold text-sm tabular-nums">
+            <span data-testid="modal-gold" className="text-amber-300 font-bold text-sm tabular-nums">
               {gold}
             </span>
           </div>
@@ -212,19 +214,32 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
               <span className={isBlacksmith ? 'text-violet-300' : 'text-sky-300'}>{npcUsesLeft}</span>
             </div>
           ) : (
-            <button
-              type="button"
-              data-testid="reroll-button"
-              disabled={!canReroll}
-              onClick={onReroll}
-              className={`min-h-[38px] px-4 py-1.5 border font-mono text-xs font-bold uppercase tracking-wider transition-colors ${
-                canReroll
-                  ? 'bg-[#1a2236] hover:bg-blue-600 hover:text-white border-sky-400 text-sky-200 cursor-pointer'
-                  : 'bg-[#111726] border-slate-700 text-slate-500 cursor-not-allowed'
-              }`}
-            >
-              Re-lanzar ({rerollCost} Oro) [R]
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="reroll-button"
+                disabled={!canReroll}
+                onClick={onReroll}
+                className={`min-h-[38px] px-4 py-1.5 border font-mono text-xs font-bold uppercase tracking-wider transition-colors ${
+                  canReroll
+                    ? 'bg-[#1a2236] hover:bg-blue-600 hover:text-white border-sky-400 text-sky-200 cursor-pointer'
+                    : 'bg-[#111726] border-slate-700 text-slate-500 cursor-not-allowed'
+                }`}
+              >
+                Re-lanzar ({rerollCost} Oro) [R]
+              </button>
+
+              {isSkippableRelicDraft && (
+                <button
+                  type="button"
+                  data-testid="skip-for-gold-button"
+                  onClick={onSkipForGold}
+                  className="min-h-[38px] px-4 py-1.5 bg-[#1a1812] hover:bg-amber-600/30 border border-amber-400/75 text-amber-200 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                >
+                  Saltar (+{skipRewardGold} Oro) [Esc]
+                </button>
+              )}
+            </div>
           )}
         </div>
 
@@ -255,81 +270,18 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
           </div>
         )}
 
-        {/* Tarjetas angulares estilo Halo CE */}
+        {/* Tarjetas de 3 opciones */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
-          {choices.map((opt, idx) => {
-            const cost = opt.goldCost ?? 0;
-            const unaffordable = cost > 0 && gold < cost;
-            const targetMeta = opt.targetWeapon ? WEAPON_META_MAP[opt.targetWeapon] : null;
-
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                disabled={unaffordable}
-                onClick={() => onSelect(opt.id)}
-                className={`group flex flex-col justify-between text-left p-4 sm:p-5 transition-all border ${
-                  unaffordable
-                    ? 'bg-[#0e131e] border-slate-800 opacity-55 cursor-not-allowed'
-                    : opt.isCursed || isBlacksmith
-                      ? 'bg-[#121626] hover:bg-[#1b1f38] border-violet-500/65 hover:border-violet-300 cursor-pointer'
-                      : 'bg-[#101624] hover:bg-[#182238] border-slate-600/80 hover:border-sky-400 cursor-pointer'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-2.5 font-mono text-[11px] uppercase tracking-wider">
-                    <span className={`font-bold ${TAG_ACCENT[opt.tag]}`}>
-                      {opt.tag}
-                      {targetMeta ? ` · ${targetMeta.shortLabel}` : ''}
-                      {opt.curseCost ? ` · +${opt.curseCost} MALD.` : ''}
-                    </span>
-                    <span className="font-bold text-slate-400 group-hover:text-sky-300">
-                      [{idx + 1}]
-                    </span>
-                  </div>
-
-                  <h3 className="font-display font-bold text-lg text-slate-100 mb-2 group-hover:text-sky-200">
-                    {opt.title}
-                  </h3>
-
-                  {opt.isCursed ? (
-                    <div className="space-y-2 text-xs leading-relaxed">
-                      <div className="bg-blue-950/60 border border-sky-400/50 px-2.5 py-2 text-sky-100">
-                        <span className="font-mono font-bold text-sky-300">+ Ventaja: </span>
-                        {opt.buffText}
-                      </div>
-                      <div className="bg-violet-950/65 border border-fuchsia-400/50 px-2.5 py-2 text-fuchsia-100">
-                        <span className="font-mono font-bold text-fuchsia-300">- Sacrificio: </span>
-                        {opt.nerfText}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5">
-                      <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{opt.summary}</p>
-                      {opt.reactionHint && (
-                        <div className="bg-[#0b101b] border border-blue-400/40 px-2.5 py-1.5 text-[11px] font-mono text-sky-200 leading-snug">
-                          {opt.reactionHint}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div className="mt-4 pt-2.5 border-t border-slate-700/80 flex items-center justify-between text-xs font-mono font-bold uppercase">
-                  {cost > 0 ? (
-                    <span className={unaffordable ? 'text-fuchsia-400' : 'text-sky-300'}>
-                      {unaffordable ? `Faltan ${cost - gold} Oro` : `Pagar ${cost} Oro`}
-                    </span>
-                  ) : (
-                    <span className="text-sky-300">
-                      {opt.isCursed ? 'Sellar Pacto' : 'Equipar Reliquia'}
-                    </span>
-                  )}
-                  <span className="text-violet-300 transition-transform group-hover:translate-x-1">→</span>
-                </div>
-              </button>
-            );
-          })}
+          {choices.map((opt, idx) => (
+            <UpgradeCard
+              key={opt.id}
+              option={opt}
+              index={idx}
+              gold={gold}
+              isBlacksmith={isBlacksmith}
+              onSelect={onSelect}
+            />
+          ))}
         </div>
 
         {/* Botón de salida para Pactos, Herrero y Curandero */}

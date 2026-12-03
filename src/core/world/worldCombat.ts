@@ -4,6 +4,13 @@ import type { EnemyEntity, HazardEntity, HazardKind } from '../types';
 import type { World } from '../World';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { createPickup } from '../../entities/Pickup';
+import {
+  getRelicCritChance,
+  getRelicCritMultiplier,
+  getRelicDamageMultiplier,
+  getRelicDamageTakenBonus,
+} from '../../systems/RelicSystem';
+import { onEnemyHitRelics, onEnemyKilledRelics } from '../../systems/relicCombatHooks';
 import { writeBestScore } from './worldPersistence';
 
 export function damageHazard(world: World, hazard: HazardEntity, amount: number): boolean {
@@ -168,21 +175,27 @@ export function damageEnemy(
 
   let isReflexCrit = false;
   let reactionMs: number | undefined;
-  let finalDamage = rawDamage;
+  const scaledRaw = Math.max(1, Math.round(rawDamage * getRelicDamageMultiplier(world.player)));
+  let finalDamage = scaledRaw;
 
-  if (allowReflexCrit && (enemy.reflexWindowTimer > 0 || world.player.hyperReflexTimer > 0)) {
-    isReflexCrit = true;
-    finalDamage = Math.round(rawDamage * world.player.stats.reflexCritMultiplier);
-    if (enemy.reflexWindowTimer > 0) {
-      enemy.reflexWindowTimer = 0;
-      const elapsed = Math.round(performance.now() - enemy.feintTimestampMs);
-      if (elapsed >= 70 && elapsed <= 1200) {
-        reactionMs = elapsed;
-        world.reactionSamples.push(elapsed);
-        if (world.reactionSamples.length > 32) world.reactionSamples.shift();
+  if (allowReflexCrit) {
+    const windowCrit = enemy.reflexWindowTimer > 0 || world.player.hyperReflexTimer > 0;
+    const relicCritChance = windowCrit ? 0 : getRelicCritChance(world.player);
+    const rollCrit = !windowCrit && relicCritChance > 0 && world.rng.chance(relicCritChance);
+    if (windowCrit || rollCrit) {
+      isReflexCrit = true;
+      finalDamage = Math.round(scaledRaw * getRelicCritMultiplier(world.player, enemy));
+      if (enemy.reflexWindowTimer > 0) {
+        enemy.reflexWindowTimer = 0;
+        const elapsed = Math.round(performance.now() - enemy.feintTimestampMs);
+        if (elapsed >= 70 && elapsed <= 1200) {
+          reactionMs = elapsed;
+          world.reactionSamples.push(elapsed);
+          if (world.reactionSamples.length > 32) world.reactionSamples.shift();
+        }
       }
+      world.reflexCrits += 1;
     }
-    world.reflexCrits += 1;
   }
 
   let remainingToHp = finalDamage;
@@ -255,6 +268,8 @@ export function damageEnemy(
     );
   }
 
+  onEnemyHitRelics(world, world.player, enemy, finalDamage, isReflexCrit);
+
   if (enemy.hp <= 0) {
     enemy.hp = 0;
     enemy.dying = true;
@@ -314,6 +329,8 @@ export function damageEnemy(
     if (world.player.synergies.volatileKills) {
       world.detonateExplosion(enemy.x, enemy.y, 96, 38, 0, 'explosive', true);
     }
+
+    onEnemyKilledRelics(world, world.player, enemy, finalDamage);
 
     const dropAngle = world.rng.range(0, Math.PI * 2);
     const curseGoldMult = 1 + world.curses * 0.35;
@@ -382,7 +399,8 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
     return false;
   }
 
-  world.player.hp = Math.max(0, world.player.hp - amount);
+  const effectiveAmount = amount + getRelicDamageTakenBonus(world.player);
+  world.player.hp = Math.max(0, world.player.hp - effectiveAmount);
   world.player.invulnTimer = 0.85;
   world.player.hitFlashTimer = FEEL.hitFlash.playerSec;
   world.player.squashX = FEEL.squash.playerDamage.x;
@@ -399,7 +417,7 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
   }
 
   world.spawnParticles(world.player.x, world.player.y, '#f43f5e', 18, 270);
-  world.spawnFloatingText(world.player.x, world.player.y - 26, `-${amount}`, '#f43f5e', 1.2);
+  world.spawnFloatingText(world.player.x, world.player.y - 26, `-${effectiveAmount}`, '#f43f5e', 1.2);
 
   if (world.player.hp <= 0) {
     world.player.downed = true;
@@ -413,7 +431,7 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
     }
   }
 
-  world.bus.emit('playerDamaged', { amount, remainingHp: world.player.hp, slot: world.player.slot });
+  world.bus.emit('playerDamaged', { amount: effectiveAmount, remainingHp: world.player.hp, slot: world.player.slot });
   return true;
 }
 

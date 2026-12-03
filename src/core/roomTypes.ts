@@ -63,10 +63,33 @@ export interface AmbientMote {
 
 export interface StatusZoneEntity {
   id: number;
-  kind: 'cryo' | 'poison';
+  kind: 'cryo' | 'poison' | 'fire';
   x: number;
   y: number;
   radius: number;
+  life: number;
+  maxLife: number;
+  dps?: number;
+  tickAccum?: number;
+  ownerSlot?: number;
+}
+
+export interface ChainArcEffect {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  life: number;
+  maxLife: number;
+  color: string;
+  width: number;
+}
+
+export interface RelicBannerNotice {
+  title: string;
+  subtitle: string;
+  accentColor: string;
+  kind: 'relic' | 'synergy';
   life: number;
   maxLife: number;
 }

@@ -261,6 +261,15 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     }
     syncSoundtrack(ctrl);
   });
+
+  ctrl.bus.on('relicAcquired', ({ rarity }) => {
+    ctrl.audio.playRelicPickup(rarity !== 'common');
+  });
+
+  ctrl.bus.on('synergyActivated', () => {
+    ctrl.audio.playSynergyActivated();
+    trauma(ctrl, FEEL.shake.trauma.shieldBreak);
+  });
 }
 
 function switchWeaponSlotShortcut(ctrl: GameController, state: ControllerState, slot: 0 | 1): void {
@@ -353,13 +362,20 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
       ctrl.selectUpgrade(ctrl.world.upgradeChoices[2].id);
     } else if (code === 'KeyR') {
       ctrl.rerollUpgrades();
-    } else if (
-      code === 'Escape' &&
-      (ctrl.world.upgradeMode === 'cursed_pact' ||
+    } else if (code === 'Escape') {
+      if (
+        ctrl.world.upgradeMode === 'relic_draft' ||
+        ctrl.world.upgradeMode === 'stage_perk' ||
+        ctrl.world.upgradeMode === 'boss_reward'
+      ) {
+        ctrl.skipUpgradeForGold();
+      } else if (
+        ctrl.world.upgradeMode === 'cursed_pact' ||
         ctrl.world.upgradeMode === 'blacksmith' ||
-        ctrl.world.upgradeMode === 'healer')
-    ) {
-      ctrl.skipCursedPact();
+        ctrl.world.upgradeMode === 'healer'
+      ) {
+        ctrl.skipCursedPact();
+      }
     }
     return;
   }

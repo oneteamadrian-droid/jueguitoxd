@@ -89,5 +89,15 @@ export function createPlayer(spawn: Vec2, options: CreatePlayerOptions = {}): Pl
       volatileKills: false,
       killCounter: 0,
     },
+    relics: {},
+    relicOrder: [],
+    relicKills: 0,
+    relicShots: 0,
+    relicFrenzyTimer: 0,
+    relicEchoPending: false,
+    relicTempCritTimer: 0,
+    relicOrbAngle: 0,
+    relicOrbHitTimers: {},
+    relicProcCooldowns: {},
   };
 }

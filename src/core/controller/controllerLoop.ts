@@ -84,9 +84,27 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
     ctrl.fsm.transition('gameover');
     recordFinishedRun(ctrl, state);
     emitHudNow(ctrl, state);
+  } else if (ctrl.world.pendingRelicDraft && ctrl.fsm.is('playing')) {
+    // Early 60s Room 1 clear hook or Sanctuary Challenge Obelisk relic reward!
+    ctrl.world.pendingRelicDraft = false;
+    ctrl.input.clearAll();
+    if (ctrl.world.players.length > 1) {
+      state.draftActive = true;
+      state.draftIsBoss = false;
+      state.draftIsMidRun = true;
+      state.draftQueue = ctrl.world.players.map((p) => p.slot);
+      const first = state.draftQueue.shift() ?? ctrl.world.localSlot;
+      beginDraftFor(ctrl, state, first);
+    } else {
+      state.draftIsMidRun = true;
+      ctrl.world.rollRelicDraft(ctrl.world.room.isBonusRoom ? 'obelisk' : 'room1');
+      enterUpgradePhase(ctrl, state);
+      emitHudNow(ctrl, state);
+    }
   } else if (outcome.enterUpgradeDraft) {
     ctrl.audio.setMusicState('explore', ctrl.world.room.biomeId, false);
     ctrl.input.clearAll();
+    state.draftIsMidRun = false;
     if (ctrl.world.players.length > 1) {
       // Everyone drafts a relic, one after another (each with a time limit).
       state.draftActive = true;

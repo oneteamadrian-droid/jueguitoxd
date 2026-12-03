@@ -1,6 +1,15 @@
 import { AESTHETIC_THEMES, BIOME_PALETTES, ENGINE_CONFIG, getCoopScaling } from '../config';
-import type { BossHudInfo, GamePhase, HudSnapshot, SquadMemberHud } from '../types';
+import type {
+  BossHudInfo,
+  GamePhase,
+  HudRelicEntry,
+  HudSnapshot,
+  HudTagSynergyEntry,
+  SquadMemberHud,
+} from '../types';
 import type { World } from '../World';
+import { computeActiveTagSynergies, RELIC_MAP } from '../../data/relics';
+import { getRelicCount, getSkipGoldReward } from '../../systems/RelicSystem';
 
 export function buildHudSnapshot(
   world: World,
@@ -60,6 +69,42 @@ export function buildHudSnapshot(
 
   const obelisk = world.room.challengeObelisk;
 
+  const relics: HudRelicEntry[] = world.player.relicOrder
+    .map((id) => {
+      const stacks = getRelicCount(world.player, id);
+      if (stacks <= 0) return null;
+      const def = RELIC_MAP[id];
+      return {
+        id,
+        name: def.name,
+        shortDesc: def.shortDesc,
+        rarity: def.rarity,
+        tags: def.tags,
+        glyph: def.glyph,
+        accentColor: def.accentColor,
+        stacks,
+      };
+    })
+    .filter((entry): entry is HudRelicEntry => entry !== null);
+
+  const tagSynergies: HudTagSynergyEntry[] = computeActiveTagSynergies(world.player.relics).map((syn) => ({
+    id: syn.id,
+    name: syn.name,
+    requirementLabel: syn.requirementLabel,
+    shortDesc: syn.shortDesc,
+    glyph: syn.glyph,
+    accentColor: syn.accentColor,
+  }));
+
+  const relicBanner = world.relicBanner
+    ? {
+        title: world.relicBanner.title,
+        subtitle: world.relicBanner.subtitle,
+        accentColor: world.relicBanner.accentColor,
+        kind: world.relicBanner.kind,
+      }
+    : null;
+
   return {
     phase,
     upgradeMode: world.upgradeMode,
@@ -85,6 +130,10 @@ export function buildHudSnapshot(
     weaponLevels: { ...world.player.weaponLevels },
     weaponCooldownPct,
     activeSynergies: world.getActiveSynergyLabels(),
+    relics,
+    tagSynergies,
+    relicBanner,
+    skipRewardGold: getSkipGoldReward(world),
     playerFrozen: world.player.freezeTimer > 0,
     playerPoisoned: world.player.poisonTimer > 0,
     pet: world.pet

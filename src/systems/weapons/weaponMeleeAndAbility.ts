@@ -1,5 +1,7 @@
 import type { World } from '../../core/World';
 import { FEEL } from '../../data/feel';
+import { getRelicCount } from '../RelicSystem';
+import { onMeleeDeflectRelics } from '../relicMobilityHooks';
 import { normalizeAngleDiff } from './weaponBallistics';
 
 /**
@@ -144,7 +146,9 @@ export function executeMeleeSlash(world: World): boolean {
         const nx = dist > 0.1 ? dx / dist : dirX;
         const ny = dist > 0.1 ? dy / dist : dirY;
         world.damageEnemy(e, player.stats.meleeDamage, nx * FEEL.knockback.melee, ny * FEEL.knockback.melee, true);
-        if (player.synergies.cryoRounds) e.freezeTimer = Math.max(e.freezeTimer, 2.2);
+        if (player.synergies.cryoRounds || getRelicCount(player, 'brittle_frost') > 0) {
+          e.freezeTimer = Math.max(e.freezeTimer, 2.2);
+        }
         if (player.synergies.venomRounds) e.poisonTimer = Math.max(e.poisonTimer, 3.0);
       }
     }
@@ -185,6 +189,7 @@ export function executeMeleeSlash(world: World): boolean {
   if (deflected > 0) {
     world.restoreMana(deflected * 4, false);
     world.spawnFloatingText(player.x, player.y - 34, '¡PARRY!', '#fde047', 0.95);
+    onMeleeDeflectRelics(world, player, deflected);
   }
 
   world.bus.emit('meleeSwung', {

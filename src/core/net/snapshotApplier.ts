@@ -312,6 +312,8 @@ export function applyPrivateState(world: World, priv: NetPrivateState, state: Cl
   const me = world.getLocalPlayer();
   me.stats = { ...priv.stats };
   me.synergies = { ...priv.synergies };
+  if (priv.relics) me.relics = { ...priv.relics };
+  if (priv.relicOrder) me.relicOrder = [...priv.relicOrder];
   world.appliedUpgrades = [...priv.appliedUpgrades];
   world.upgradeMode = priv.upgradeMode;
   world.modalOwnerSlot = priv.modalOwnerSlot;

@@ -1,10 +1,12 @@
 import { getCoopScaling, MAX_EQUIPPED_WEAPONS, WEAPON_META_MAP } from '../config';
-import { buildBlacksmithUpgrades, buildHealerServices, STAGE_PERK_POOL } from '../upgrades';
+import { buildBlacksmithUpgrades, buildHealerServices } from '../upgrades';
 import type { EnemyArchetype, WeaponId } from '../types';
 import type { World } from '../World';
+import { RELIC_CATALOG } from '../../data/relics';
 import { createEnemy } from '../../entities/Enemy';
 import { createPickup } from '../../entities/Pickup';
 import { SeededRng } from '../../engine/SeededRng';
+import { getRelicCount, grantRelic } from '../../systems/RelicSystem';
 
 /**
  * Equips a weapon if the player has a free slot (< 2 weapons).
@@ -217,10 +219,11 @@ export function spinGashapon(world: World): {
       const meta = WEAPON_META_MAP[w];
       label = `¡PREMIO GORDO! ${meta.label}`;
     } else {
-      const relic = world.rng.pick([...STAGE_PERK_POOL]);
-      relic.apply(world.player);
-      world.appliedUpgrades.push(`Gashapon: ${relic.title}`);
-      label = `¡RELIQUIA ROTA! ${relic.title}`;
+      const eligible = RELIC_CATALOG.filter((r) => getRelicCount(world.player, r.id) < r.maxStacks);
+      const relic = world.rng.pick(eligible.length > 0 ? eligible : [...RELIC_CATALOG]);
+      grantRelic(world, world.player, relic.id);
+      world.appliedUpgrades.push(`Gashapon: ${relic.name}`);
+      label = `¡RELIQUIA ROTA! ${relic.name}`;
     }
     world.gashaponMessage = label;
     world.gashaponMessageTimer = 3.2;
@@ -334,10 +337,11 @@ export function completeChallengeReward(world: World): { needsWeaponSwap: boolea
     needsWeaponSwap = res.needsSwap;
     rewardTitle = `¡DESAFÍO SUPERADO! +${bonusGold} ORO · ${WEAPON_META_MAP[w].label.toUpperCase()}`;
   } else {
-    const relic = world.rng.pick([...STAGE_PERK_POOL]);
-    relic.apply(world.player);
-    rewardTitle = `¡DESAFÍO SUPERADO! +${bonusGold} ORO · ${relic.title.toUpperCase()}`;
-    world.appliedUpgrades.push(`Desafío: ${relic.title}`);
+    world.pendingRelicDraft = true;
+    rewardTitle = `¡DESAFÍO SUPERADO! +${bonusGold} ORO · ELIGE RELIQUIA`;
+  }
+  if (!needsWeaponSwap) {
+    world.pendingRelicDraft = true;
   }
 
   world.gashaponMessage = rewardTitle;

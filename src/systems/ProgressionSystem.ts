@@ -1,5 +1,6 @@
 import { ARENA_CONFIG } from '../core/config';
 import type { World } from '../core/World';
+import { onRoomClearedRelics } from './relicMobilityHooks';
 
 export interface ProgressionOutcome {
   advanceDirectRoom: boolean;
@@ -95,6 +96,12 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
       }
       if (world.room.weaponDrop && !world.room.weaponDrop.collected) {
         world.spawnFloatingText(world.room.weaponDrop.x, world.room.weaponDrop.y - 42, '¡ARMA DISPONIBLE!', '#fde047', 1.05);
+      }
+
+      onRoomClearedRelics(world);
+      if (world.room.roomNumber === 1 && !world.room1RelicDraftOffered) {
+        world.room1RelicDraftOffered = true;
+        world.pendingRelicDraft = true;
       }
 
       world.bus.emit('roomCleared', {

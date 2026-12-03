@@ -23,6 +23,10 @@ export function createEmptyProjectile(): ProjectileEntity {
     pierceLeft: 0,
     bouncesLeft: 0,
     isSplitChild: false,
+    relicGen: 0,
+    overcharged: false,
+    explosiveOnHit: false,
+    relicTint: null,
     chainLeft: 0,
     hitIds: [],
     color: '#38bdf8',
@@ -49,6 +53,10 @@ export function initProjectile(
     pierceLeft: number;
     bouncesLeft?: number;
     isSplitChild?: boolean;
+    relicGen?: number;
+    overcharged?: boolean;
+    explosiveOnHit?: boolean;
+    relicTint?: string | null;
     chainLeft?: number;
     color: string;
   },
@@ -74,6 +82,10 @@ export function initProjectile(
   proj.pierceLeft = params.pierceLeft;
   proj.bouncesLeft = params.bouncesLeft ?? 0;
   proj.isSplitChild = params.isSplitChild ?? false;
+  proj.relicGen = params.relicGen ?? (params.isSplitChild ? 1 : 0);
+  proj.overcharged = params.overcharged ?? false;
+  proj.explosiveOnHit = params.explosiveOnHit ?? false;
+  proj.relicTint = params.relicTint ?? null;
   proj.chainLeft = params.chainLeft ?? 0;
   proj.hitIds.length = 0;
   proj.color = params.color;

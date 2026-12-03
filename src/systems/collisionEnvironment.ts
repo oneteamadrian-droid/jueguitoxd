@@ -1,6 +1,8 @@
 import type { EnemyEntity, PlayerEntity } from '../core/types';
 import type { World } from '../core/World';
 import { FEEL } from '../data/feel';
+import { getGoldMultiplierFromRelics } from './RelicSystem';
+import { onGoldPickupRelics } from './relicMobilityHooks';
 
 function contactLabelForEnemy(e: EnemyEntity): string {
   if (e.isBoss) return e.bossName ?? 'Jefe de Etapa';
@@ -90,14 +92,36 @@ export function updateEnvironmentCollisions(
     if (Math.random() < 0.25) {
       const a = Math.random() * Math.PI * 2;
       const dist = Math.random() * zone.radius * 0.85;
+      const particleColor =
+        zone.kind === 'cryo' ? '#bae6fd' : zone.kind === 'fire' ? '#fb923c' : '#a3e635';
       world.spawnParticles(
         zone.x + Math.cos(a) * dist,
         zone.y + Math.sin(a) * dist,
-        zone.kind === 'cryo' ? '#bae6fd' : '#a3e635',
+        particleColor,
         1,
-        35,
+        zone.kind === 'fire' ? 52 : 35,
         [2, 3.8],
       );
+    }
+
+    if (zone.kind === 'fire') {
+      zone.tickAccum = (zone.tickAccum ?? 0) + dt;
+      if (zone.tickAccum >= 0.35) {
+        zone.tickAccum -= 0.35;
+        const burnDmg = Math.max(5, Math.round((zone.dps ?? 24) * 0.35));
+        const owner =
+          zone.ownerSlot !== undefined ? (world.getPlayerBySlot(zone.ownerSlot) ?? world.player) : world.player;
+        world.withPlayer(owner, () => {
+          for (let i = 0; i < world.enemies.length; i++) {
+            const e = world.enemies[i];
+            if (e.dying) continue;
+            if (Math.hypot(e.x - zone.x, e.y - zone.y) <= zone.radius + e.radius * 0.45) {
+              world.damageEnemy(e, burnDmg, 0, 0, false);
+            }
+          }
+        });
+      }
+      continue;
     }
 
     for (let i = 0; i < world.enemies.length; i++) {
@@ -112,11 +136,14 @@ export function updateEnvironmentCollisions(
       }
     }
 
-    for (const victim of world.playersInCircle(zone.x, zone.y, zone.radius)) {
-      if (zone.kind === 'cryo') {
-        victim.freezeTimer = Math.max(victim.freezeTimer, 0.85);
-      } else {
-        victim.poisonTimer = Math.max(victim.poisonTimer, 0.9);
+    // Player-created poison pools (Esporas Necróticas) do not poison allies
+    if (zone.ownerSlot === undefined) {
+      for (const victim of world.playersInCircle(zone.x, zone.y, zone.radius)) {
+        if (zone.kind === 'cryo') {
+          victim.freezeTimer = Math.max(victim.freezeTimer, 0.85);
+        } else {
+          victim.poisonTimer = Math.max(victim.poisonTimer, 0.9);
+        }
       }
     }
   }
@@ -233,11 +260,12 @@ export function updateEnvironmentCollisions(
         world.spawnFloatingText(p.x, p.y - 10, `+${p.value} Maná`, '#38bdf8', 0.95);
         world.spawnParticles(p.x, p.y, '#38bdf8', 8, 150);
       } else {
-        const gained = Math.max(1, Math.round(p.value * goldMult));
+        const gained = Math.max(1, Math.round(p.value * goldMult * getGoldMultiplierFromRelics(collector)));
         world.shards += gained;
         world.addScore(gained * 5);
         world.spawnFloatingText(p.x, p.y - 10, `+${gained} Oro`, '#fbbf24', 0.85);
         world.spawnParticles(p.x, p.y, '#f59e0b', 6, 130);
+        onGoldPickupRelics(world, collector, p.x, p.y);
       }
       world.bus.emit('pickupCollected', { kind: p.kind, value: p.value, x: p.x, y: p.y });
       world.pickups.splice(i, 1);

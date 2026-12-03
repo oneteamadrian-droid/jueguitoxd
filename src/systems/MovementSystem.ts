@@ -1,6 +1,8 @@
 import { clampEntityToArena, resolveCircleVsCircle, resolveCircleVsRect, type World } from '../core/World';
 import { FEEL } from '../data/feel';
 import type { PlayerInputSource } from '../engine/InputManager';
+import { getEffectiveDashCooldown } from './RelicSystem';
+import { onPlayerDashRelics } from './relicMobilityHooks';
 
 const DASH_DURATION = 0.14;
 
@@ -75,7 +77,7 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
     player.dashDirX = hasMove ? snap.moveX : Math.cos(player.aimAngle);
     player.dashDirY = hasMove ? snap.moveY : Math.sin(player.aimAngle);
     player.dashTimer = DASH_DURATION;
-    player.dashCooldownTimer = player.stats.dashCooldown;
+    player.dashCooldownTimer = getEffectiveDashCooldown(player);
 
     // Stretch along the dash direction while keeping sprite orientation readable
     const dirLenSq = player.dashDirX * player.dashDirX + player.dashDirY * player.dashDirY || 1;
@@ -88,6 +90,7 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
     player.scaleY = player.squashY;
 
     world.spawnParticles(player.x, player.y, '#22d3ee', 10, 210, [2, 4]);
+    onPlayerDashRelics(world, player, player.dashDirX, player.dashDirY);
     world.bus.emit('playerDashed', {
       x: player.x,
       y: player.y,

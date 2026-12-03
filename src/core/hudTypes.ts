@@ -1,4 +1,5 @@
 import type { ShakeScale } from '../data/feel';
+import type { RelicId, RelicRarity, RelicTag, TagSynergyId } from '../data/relics';
 import type { ObstacleRect } from './roomTypes';
 import type { UpgradeOption } from './entityTypes';
 import type {
@@ -18,6 +19,33 @@ import type {
   Vec2,
   WeaponId,
 } from './types';
+
+export interface HudRelicEntry {
+  id: RelicId;
+  name: string;
+  shortDesc: string;
+  rarity: RelicRarity;
+  tags: readonly [RelicTag, RelicTag];
+  glyph: string;
+  accentColor: string;
+  stacks: number;
+}
+
+export interface HudTagSynergyEntry {
+  id: TagSynergyId;
+  name: string;
+  requirementLabel: string;
+  shortDesc: string;
+  glyph: string;
+  accentColor: string;
+}
+
+export interface HudRelicBanner {
+  title: string;
+  subtitle: string;
+  accentColor: string;
+  kind: 'relic' | 'synergy';
+}
 
 export interface BossHudInfo {
   name: string;
@@ -84,6 +112,10 @@ export interface HudSnapshot {
   weaponLevels: Record<WeaponId, number>;
   weaponCooldownPct: number;
   activeSynergies: string[];
+  relics: HudRelicEntry[];
+  tagSynergies: HudTagSynergyEntry[];
+  relicBanner: HudRelicBanner | null;
+  skipRewardGold: number;
   playerFrozen: boolean;
   playerPoisoned: boolean;
   pet: PetHudInfo | null;

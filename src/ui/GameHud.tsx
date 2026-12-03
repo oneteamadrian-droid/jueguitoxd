@@ -3,6 +3,8 @@ import type { HudSnapshot, WeaponId } from '../core/types';
 import { Minimap } from './Minimap';
 import { InteractionPrompts } from './hud/InteractionPrompts';
 import { PlayerVitalsPanel } from './hud/PlayerVitalsPanel';
+import { RelicBuildBar } from './hud/RelicBuildBar';
+import { RelicPickupBanner } from './hud/RelicPickupBanner';
 import { StageHeaderBar } from './hud/StageHeaderBar';
 import { TelemetryAndControls } from './hud/TelemetryAndControls';
 import { WeaponSlotsBar } from './hud/WeaponSlotsBar';
@@ -26,8 +28,8 @@ interface GameHudProps {
 
 /**
  * HUD táctico estilo Halo CE (Escala de grises + Azules tácticos + Morados/Púrpuras):
- * - Arriba-Izquierda: Vida, Maná (azul eléctrico), Dash (plata-azul), Pulso [C] (violeta), Sinergias y Mascota.
- * - Arriba-Centro: Barra de Jefe o estado de etapa/bioma + acciones contextuales.
+ * - Arriba-Izquierda: Vida, Maná (azul eléctrico), Dash (plata-azul), Pulso [C] (violeta), Reliquias/Sinergias y Mascota.
+ * - Arriba-Centro: Barra de Jefe o estado de etapa/bioma + banner de reliquia/sinergia + acciones contextuales.
  * - Arriba-Derecha: Oro, Maldiciones, Puntos, Controles y Minimapa.
  * - Abajo (escritorio): 2 Ranuras de Arma [1]/[2] con nivel de forja, Espada y Pulso.
  */
@@ -49,24 +51,27 @@ export const GameHud: React.FC<GameHudProps> = ({
   <div className="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-2 sm:p-3.5 select-none">
     {/* Barra superior */}
     <div className="flex items-start justify-between gap-1.5 sm:gap-3">
-      {/* Arriba-Izquierda: Vida, Maná, Dash, Pulso, Sinergias y Mascota */}
-      <PlayerVitalsPanel
-        hp={hud.hp}
-        maxHp={hud.maxHp}
-        trailHp={hud.trailHp}
-        mana={hud.mana}
-        maxMana={hud.maxMana}
-        lowManaFlash={hud.lowManaFlash}
-        dashReadyPct={hud.dashReadyPct}
-        abilityReadyPct={hud.abilityReadyPct}
-        hyperReflexActive={hud.hyperReflexActive}
-        playerFrozen={hud.playerFrozen}
-        playerPoisoned={hud.playerPoisoned}
-        activeSynergies={hud.activeSynergies}
-        pet={hud.pet}
-      />
+      {/* Arriba-Izquierda: Vida, Maná, Dash, Pulso, Reliquias/Sinergias y Mascota */}
+      <div className="flex flex-col gap-1.5 shrink-0">
+        <PlayerVitalsPanel
+          hp={hud.hp}
+          maxHp={hud.maxHp}
+          trailHp={hud.trailHp}
+          mana={hud.mana}
+          maxMana={hud.maxMana}
+          lowManaFlash={hud.lowManaFlash}
+          dashReadyPct={hud.dashReadyPct}
+          abilityReadyPct={hud.abilityReadyPct}
+          hyperReflexActive={hud.hyperReflexActive}
+          playerFrozen={hud.playerFrozen}
+          playerPoisoned={hud.playerPoisoned}
+          activeSynergies={hud.activeSynergies}
+          pet={hud.pet}
+        />
+        <RelicBuildBar relics={hud.relics} tagSynergies={hud.tagSynergies} />
+      </div>
 
-      {/* Arriba-Centro: Jefe o Encabezado + Acciones Contextuales */}
+      {/* Arriba-Centro: Jefe o Encabezado + Banner de Reliquia/Sinergia + Acciones Contextuales */}
       <div className="flex flex-col items-center gap-1.5 max-w-[138px] sm:max-w-[420px] flex-1 min-w-0">
         <StageHeaderBar
           boss={hud.boss}
@@ -85,6 +90,8 @@ export const GameHud: React.FC<GameHudProps> = ({
           biomeName={hud.biomeName}
           activeAestheticLabel={hud.activeAestheticLabel}
         />
+
+        <RelicPickupBanner banner={hud.relicBanner} />
 
         <InteractionPrompts
           phase={hud.phase}
