@@ -28,7 +28,10 @@ src/ui/* (React HUD, menús, modales, lobby, controles táctiles, voz)
    │  suscripción a HudSnapshot / Profile / LobbyState + callbacks de acciones
    ▼
 src/core/GameController.ts (orquestador central: GameLoop, FSM, audio, input, co-op)
-   ├──▶ src/core/World.ts (estado de sala, jugadores, enemigos, pools, combate, HUD snapshot)
+   ├──▶ src/core/World.ts (estado de sala, jugadores, enemigos, pools y fachada de simulación)
+   │       ├── src/core/world/{worldGeometry,worldPersistence,worldSquad,worldRoomLifecycle,
+   │       │                   worldSpawning,worldInteractions,worldUpgrades,worldVfx,
+   │       │                   worldCombat,worldHudSnapshot}.ts
    │       ├── src/core/{RoomGenerator,upgrades,character,config,types,challenge,profile,netSnapshot}.ts
    │       └── src/entities/{Player,Enemy,Projectile,Pickup}.ts
    ├──▶ src/systems/{Movement,Weapon,EnemyAI,Collision,Pet,Progression}System.ts (simulación a 60 Hz)

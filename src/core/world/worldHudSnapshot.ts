@@ -1,0 +1,222 @@
+import { AESTHETIC_THEMES, BIOME_PALETTES, ENGINE_CONFIG, getCoopScaling } from '../config';
+import type { BossHudInfo, GamePhase, HudSnapshot, SquadMemberHud } from '../types';
+import type { World } from '../World';
+
+export function buildHudSnapshot(
+  world: World,
+  phase: GamePhase,
+  muted: boolean,
+  tickCount: number,
+  musicMuted = false,
+): HudSnapshot {
+  const accuracyPct =
+    world.shotsFired > 0 ? Math.min(100, Math.round((world.shotsHit / world.shotsFired) * 100)) : 100;
+  const avgReactionMs =
+    world.reactionSamples.length > 0
+      ? Math.round(world.reactionSamples.reduce((a, b) => a + b, 0) / world.reactionSamples.length)
+      : null;
+  const dashReadyPct =
+    world.player.stats.dashCooldown > 0
+      ? Math.max(0, Math.min(1, 1 - world.player.dashCooldownTimer / world.player.stats.dashCooldown))
+      : 1;
+  const meleeReadyPct =
+    world.player.stats.meleeCooldown > 0
+      ? Math.max(0, Math.min(1, 1 - world.player.meleeCooldownTimer / world.player.stats.meleeCooldown))
+      : 1;
+  const abilityReadyPct =
+    world.player.stats.abilityCooldown > 0
+      ? Math.max(0, Math.min(1, 1 - world.player.abilityCooldownTimer / world.player.stats.abilityCooldown))
+      : 1;
+
+  let weaponCooldownPct = 1;
+  if (world.player.activeWeapon === 'flick') {
+    weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.flickCooldownTimer / world.player.stats.flickCooldown));
+  } else if (world.player.activeWeapon === 'shotgun') {
+    weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.shotgunCooldownTimer / world.player.stats.shotgunCooldown));
+  } else if (world.player.activeWeapon === 'sniper') {
+    weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.sniperCooldownTimer / world.player.stats.sniperCooldown));
+  } else if (world.player.activeWeapon === 'plasma') {
+    weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.plasmaCooldownTimer / world.player.stats.plasmaCooldown));
+  } else {
+    weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.rocketCooldownTimer / world.player.stats.rocketCooldown));
+  }
+
+  const palette = BIOME_PALETTES[world.room.biomeIndex % BIOME_PALETTES.length];
+  const activeAesthetic = world.resolveAesthetic();
+  const aestheticTheme = AESTHETIC_THEMES[activeAesthetic];
+  const livingBoss = world.getLivingBoss();
+  const boss: BossHudInfo | null = livingBoss
+    ? {
+        name: livingBoss.bossName ?? palette.bossName,
+        subtitle: palette.bossSubtitle,
+        biomeId: world.room.biomeId,
+        hp: Math.round(livingBoss.hp),
+        maxHp: Math.round(livingBoss.maxHp),
+        shield: Math.round(livingBoss.shield),
+        maxShield: Math.round(livingBoss.maxShield),
+        phase: livingBoss.bossPhase,
+      }
+    : null;
+
+  const obelisk = world.room.challengeObelisk;
+
+  return {
+    phase,
+    upgradeMode: world.upgradeMode,
+    bossWeaponOffer: world.bossWeaponOffer,
+    pendingWeaponOffer: world.pendingWeaponOffer,
+    seed: world.seed,
+    aestheticMode: world.aestheticMode,
+    activeAesthetic,
+    activeAestheticLabel: aestheticTheme.label,
+    appearance: { ...world.appearance },
+    hp: Math.round(world.player.hp),
+    maxHp: Math.round(world.player.maxHp),
+    trailHp: world.player.trailHp,
+    mana: Math.round(world.player.mana),
+    maxMana: Math.round(world.player.maxMana),
+    lowManaFlash: world.player.lowManaFlashTimer > 0,
+    dashReadyPct,
+    meleeReadyPct,
+    abilityReadyPct,
+    hyperReflexActive: world.player.hyperReflexTimer > 0,
+    unlockedWeapons: [...world.player.unlockedWeapons],
+    activeWeapon: world.player.activeWeapon,
+    weaponLevels: { ...world.player.weaponLevels },
+    weaponCooldownPct,
+    activeSynergies: world.getActiveSynergyLabels(),
+    playerFrozen: world.player.freezeTimer > 0,
+    playerPoisoned: world.player.poisonTimer > 0,
+    pet: world.pet
+      ? {
+          kind: world.pet.kind,
+          name: world.pet.name,
+          abilityLabel: world.pet.abilityLabel,
+        }
+      : null,
+    nearBonusAltar: world.isNearBonusAltar(),
+    nearGashapon: world.isNearGashapon(),
+    gashaponCost: world.room.gashapon?.cost ?? 30,
+    gashaponUsesLeft: world.room.gashapon?.usesLeft ?? 0,
+    nearChallengeObelisk: world.isNearChallengeObelisk(),
+    challengeState: obelisk ? obelisk.state : 'none',
+    challengeWave: obelisk ? obelisk.currentWave : 0,
+    challengeTotalWaves: obelisk ? obelisk.totalWaves : 3,
+    sanctuaryStations: world.getSanctuaryStationLabels(),
+    nearNpc: world.isNearNpc() && world.room.npc ? world.room.npc.kind : null,
+    npcUsesLeft: world.room.npc?.usesLeft ?? 0,
+    nearWeaponDrop: world.isNearWeaponDrop() && world.room.weaponDrop ? world.room.weaponDrop.weaponId : null,
+    gashaponMessage: world.gashaponMessage,
+    score: Math.round(world.score),
+    bestScore: Math.round(world.bestScore),
+    shards: Math.round(world.shards),
+    gold: Math.round(world.shards),
+    curses: world.curses,
+    rerollCost: world.getRerollCost(),
+    combo: world.combo,
+    roomNumber: world.room.roomNumber,
+    floorNumber: world.room.floorNumber,
+    roomInStage: world.room.roomInStage,
+    roomsInCurrentStage: world.room.roomsInCurrentStage,
+    biomeId: world.room.biomeId,
+    biomeName: palette.name,
+    biomeFusionLabel: palette.fusionLabel,
+    roomShape: world.room.shape,
+    exitDirection: world.room.exitGate.direction,
+    isBossRoom: world.room.isBossRoom,
+    isEliteRoom: world.room.isEliteRoom,
+    isBonusRoom: world.room.isBonusRoom,
+    boss,
+    bossIntroTimer: world.bossIntroTimer,
+    enemiesRemaining: world.livingEnemyCount(),
+    roomCleared: world.room.exitGate.unlocked,
+    accuracyPct,
+    avgReactionMs,
+    reflexCrits: world.reflexCrits,
+    trackingLocked: world.player.trackingLockedEnemyId !== null,
+    muted,
+    musicMuted,
+    fixedHz: ENGINE_CONFIG.fixedHz,
+    tickCount,
+    appliedUpgrades: [...world.appliedUpgrades],
+    upgradeChoices: [...world.upgradeChoices],
+    defeatReason: world.defeatReason,
+    multiplayerMode: world.multiplayerMode,
+    localPlayerSlot: world.localSlot,
+    playerCount: world.playerCount,
+    difficultyLabel: getCoopScaling(world.playerCount).label,
+    difficultyHpPct: Math.round(getCoopScaling(world.playerCount).enemyHpMult * 100),
+    roomCode: world.roomCode,
+    isRemoteClient: world.netRole === 'client',
+    modalOwnerSlot: world.modalOwnerSlot,
+    modalOwnerName: world.getPlayerBySlot(world.modalOwnerSlot)?.name ?? '',
+    modalSecondsLeft: 0,
+    squad: world.players.map(
+      (p): SquadMemberHud => ({
+        slot: p.slot,
+        name: p.name,
+        hp: p.hp,
+        maxHp: p.maxHp,
+        mana: Math.round(p.mana),
+        maxMana: p.maxMana,
+        downed: p.hp <= 0,
+        reviveProgress: p.reviveProgress,
+        activeWeapon: p.activeWeapon,
+        accentColor: p.appearance.visorColor,
+        isLocal: p.slot === world.localSlot,
+      }),
+    ),
+    minimap: {
+      roomWidth: world.room.width,
+      roomHeight: world.room.height,
+      wallBlocks: world.room.wallBlocks,
+      obstacles: world.room.obstacles,
+      exitUnlocked: world.room.exitGate.unlocked,
+      exitDirection: world.room.exitGate.direction,
+      exitX: world.room.exitGate.x,
+      exitY: world.room.exitGate.y,
+      exitWidth: world.room.exitGate.width,
+      exitHeight: world.room.exitGate.height,
+      playerX: Math.round(world.player.x),
+      playerY: Math.round(world.player.y),
+      players: world.players.map((p) => ({
+        slot: p.slot,
+        x: Math.round(p.x),
+        y: Math.round(p.y),
+        color: p.appearance.visorColor,
+        downed: p.hp <= 0,
+      })),
+      enemies: world.enemies
+        .filter((e) => !e.dying)
+        .map((e) => ({
+          x: Math.round(e.x),
+          y: Math.round(e.y),
+          isBoss: e.isBoss,
+          isElite: e.isElite,
+        })),
+      hazards: world.hazards
+        .filter((h) => !h.detonated)
+        .map((h) => ({ x: Math.round(h.x), y: Math.round(h.y), kind: h.kind })),
+      bonusAltarPos:
+        world.room.bonusAltar && !world.room.bonusAltar.used
+          ? { x: world.room.bonusAltar.x, y: world.room.bonusAltar.y }
+          : null,
+      gashaponPos:
+        world.room.gashapon && !world.room.gashapon.exploded && world.room.gashapon.usesLeft > 0
+          ? { x: world.room.gashapon.x, y: world.room.gashapon.y }
+          : null,
+      challengeObeliskPos:
+        world.room.challengeObelisk && world.room.challengeObelisk.state === 'idle'
+          ? { x: world.room.challengeObelisk.x, y: world.room.challengeObelisk.y }
+          : null,
+      npc:
+        world.room.npc && world.room.npc.usesLeft > 0
+          ? { x: world.room.npc.x, y: world.room.npc.y, kind: world.room.npc.kind }
+          : null,
+      weaponDrop:
+        world.room.weaponDrop && !world.room.weaponDrop.collected
+          ? { x: world.room.weaponDrop.x, y: world.room.weaponDrop.y }
+          : null,
+    },
+  };
+}

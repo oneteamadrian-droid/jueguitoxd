@@ -1,0 +1,199 @@
+import {
+  buildBlacksmithUpgrades,
+  buildHealerServices,
+  CURSED_PACT_POOL,
+  STAGE_PERK_POOL,
+} from '../upgrades';
+import type { EnemyEntity, UpgradeOption, WeaponId } from '../types';
+import type { World } from '../World';
+import { SeededRng } from '../../engine/SeededRng';
+
+export function getRerollCost(world: World): number {
+  if (world.netRole === 'client' && world.rerollCostOverride !== null) return world.rerollCostOverride;
+  return 25 + world.rerollCountInModal * 15;
+}
+
+export function rollStagePerks(world: World, isBossReward: boolean): UpgradeOption[] {
+  world.rerollCountInModal = 0;
+  const draftRng = new SeededRng(
+    `${world.seed}:stage:${world.room.floorNumber}:${world.room.roomNumber}${world.player.slot > 0 ? `:p${world.player.slot}` : ''}`,
+  );
+  const pool = [...STAGE_PERK_POOL];
+  draftRng.shuffle(pool);
+  world.upgradeChoices = pool.slice(0, 3);
+  world.upgradeMode = isBossReward ? 'boss_reward' : 'stage_perk';
+
+  if (isBossReward) {
+    const lockedOrder: WeaponId[] = ['shotgun', 'sniper', 'plasma', 'rocket'];
+    const locked = lockedOrder.filter((w) => !world.player.unlockedWeapons.includes(w));
+    world.bossWeaponOffer = locked.length > 0 ? draftRng.pick(locked) : null;
+  } else {
+    world.bossWeaponOffer = null;
+  }
+  return world.upgradeChoices;
+}
+
+export function rollCursedPacts(world: World): UpgradeOption[] {
+  world.rerollCountInModal = 0;
+  const pactRng = new SeededRng(`${world.seed}:pact:${world.room.floorNumber}`);
+  const pool = [...CURSED_PACT_POOL];
+  pactRng.shuffle(pool);
+  world.upgradeChoices = pool.slice(0, 3);
+  world.upgradeMode = 'cursed_pact';
+  world.bossWeaponOffer = null;
+  return world.upgradeChoices;
+}
+
+/**
+ * Re-rolls currently offered perks/pacts inside the Upgrade Modal by spending Gold (Oro).
+ */
+export function rerollUpgradeChoices(world: World): boolean {
+  const cost = world.getRerollCost();
+  if (world.gold < cost) return false;
+  world.gold -= cost;
+  world.rerollCountInModal += 1;
+
+  const sourcePool = world.upgradeMode === 'cursed_pact' ? CURSED_PACT_POOL : STAGE_PERK_POOL;
+  const prevIds = new Set(world.upgradeChoices.map((u) => u.id));
+  const rerollRng = new SeededRng(
+    `${world.seed}:reroll:${world.room.floorNumber}:${world.room.roomNumber}:${world.rerollCountInModal}`,
+  );
+
+  const fresh = sourcePool.filter((u) => !prevIds.has(u.id));
+  const fallback = [...sourcePool];
+  rerollRng.shuffle(fresh);
+  rerollRng.shuffle(fallback);
+
+  const nextChoices: UpgradeOption[] = [...fresh.slice(0, 3)];
+  for (const opt of fallback) {
+    if (nextChoices.length >= 3) break;
+    if (!nextChoices.some((c) => c.id === opt.id)) {
+      nextChoices.push(opt);
+    }
+  }
+  world.upgradeChoices = nextChoices;
+  world.bus.emit('rerollUsed', { cost });
+  return true;
+}
+
+export function rollUpgradeChoices(world: World): UpgradeOption[] {
+  return world.rollStagePerks(world.room.isBossRoom);
+}
+
+export function applyUpgradeById(world: World, upgradeId: string): boolean {
+  const found = world.upgradeChoices.find((u) => u.id === upgradeId);
+  if (!found) return false;
+
+  // Gold-priced NPC services (Blacksmith / Healer)
+  if (found.goldCost && found.goldCost > 0) {
+    if (world.gold < found.goldCost) return false;
+    world.gold -= found.goldCost;
+  }
+
+  found.apply(world.player);
+  world.appliedUpgrades.push(found.title);
+
+  if (found.serviceKey === 'purify_curse' && world.curses > 0) {
+    world.curses = Math.max(0, world.curses - 1);
+  }
+
+  if (found.curseCost && found.curseCost > 0) {
+    world.curses += found.curseCost;
+  }
+
+  if (world.upgradeMode === 'blacksmith' || world.upgradeMode === 'healer') {
+    if (world.room.npc) {
+      world.room.npc.usesLeft = Math.max(0, world.room.npc.usesLeft - 1);
+      world.spawnParticles(
+        world.room.npc.x,
+        world.room.npc.y,
+        world.upgradeMode === 'blacksmith' ? '#fb923c' : '#34d399',
+        20,
+        220,
+      );
+    }
+    world.gashaponMessage = `${found.title} aplicada`;
+    world.gashaponMessageTimer = 2.6;
+    if (world.room.npc && world.room.npc.usesLeft > 0) {
+      world.upgradeChoices =
+        world.upgradeMode === 'blacksmith'
+          ? buildBlacksmithUpgrades(world.player)
+          : buildHealerServices(world.player, world.curses);
+    } else {
+      world.upgradeChoices = [];
+    }
+    return true;
+  }
+
+  if (world.upgradeMode === 'boss_reward') {
+    const offered = world.bossWeaponOffer;
+    world.bossWeaponOffer = null;
+    world.upgradeChoices = [];
+    world.rerollCountInModal = 0;
+
+    if (offered) {
+      const res = world.offerWeapon(offered);
+      if (res.needsSwap) {
+        world.pendingAdvanceAfterWeaponSwap = true;
+      }
+    } else {
+      world.player.stats.flickDamage = Math.round(world.player.stats.flickDamage * 1.15);
+      world.player.stats.shotgunDamage = Math.round(world.player.stats.shotgunDamage * 1.15);
+      world.player.stats.sniperDamage = Math.round(world.player.stats.sniperDamage * 1.15);
+      world.player.stats.plasmaDamage = Math.round(world.player.stats.plasmaDamage * 1.15);
+      world.player.stats.rocketDamage = Math.round(world.player.stats.rocketDamage * 1.15);
+      world.appliedUpgrades.push('Maestría de Arsenal (+15%)');
+    }
+    return true;
+  }
+
+  if (world.upgradeMode === 'cursed_pact' && world.room.bonusAltar) {
+    world.room.bonusAltar.used = true;
+  }
+
+  world.upgradeChoices = [];
+  world.rerollCountInModal = 0;
+  return true;
+}
+
+export function triggerElementalReaction(
+  world: World,
+  enemy: EnemyEntity,
+  kind: 'thermal_shock' | 'acid_burst',
+): void {
+  const color = kind === 'thermal_shock' ? '#38bdf8' : '#a3e635';
+  const label = kind === 'thermal_shock' ? '¡CHOQUE TÉRMICO!' : '¡EXPLOSIÓN ÁCIDA!';
+  const radius = 132;
+  const bonusDmg = kind === 'thermal_shock' ? 46 : 42;
+
+  world.spawnShockwave(enemy.x, enemy.y, radius, color, 0.34);
+  world.spawnParticles(enemy.x, enemy.y, color, 22, 290, [2.4, 5.2]);
+  world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 22, label, color, 1.18);
+  world.addFloorDecal(enemy.x, enemy.y, 'scorch', color, 34, 0.32);
+  world.bus.emit('elementalReaction', { x: enemy.x, y: enemy.y, kind });
+
+  for (let i = 0; i < world.enemies.length; i++) {
+    const other = world.enemies[i];
+    if (other.dying) continue;
+    if (Math.hypot(other.x - enemy.x, other.y - enemy.y) <= radius + other.radius) {
+      world.damageEnemy(other, bonusDmg, 0, 0, false);
+      if (kind === 'acid_burst') {
+        other.poisonTimer = Math.max(other.poisonTimer, 3.0);
+      }
+    }
+  }
+}
+
+export function getActiveSynergyLabels(world: World): string[] {
+  const s = world.player.synergies;
+  const out: string[] = [];
+  if (s.ricochet > 0) out.push(`Rebote x${s.ricochet}`);
+  if (s.splitOnHit) out.push('Divisor');
+  if (s.cryoRounds) out.push('Hielo');
+  if (s.venomRounds) out.push('Veneno');
+  if (s.chainLightning) out.push('Voltaico');
+  if (s.phantomSlash) out.push('Filo Espectral');
+  if (s.volatileKills) out.push('Volátil');
+  if (s.bloodSiphon) out.push('Sifón');
+  return out;
+}
