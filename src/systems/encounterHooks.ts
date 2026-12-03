@@ -208,7 +208,7 @@ export function spawnEliteHuntClearReward(world: World): void {
         cy,
         Math.cos(a) * 95,
         Math.sin(a) * 95,
-        18 + world.room.roomNumber * 3,
+        7 + world.room.floorNumber * 3,
       ),
     );
   }

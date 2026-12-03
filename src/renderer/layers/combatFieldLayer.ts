@@ -1,69 +1,27 @@
 import type { HazardEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { drawContactShadow, INK } from './drawUtils';
+import { drawOrganicShockwaves, drawOrganicStatusZones } from './organicVfxLayer';
 import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
 import { getComicHatchPattern } from './surfaceCache';
 
-export function drawStatusZones(ctx: CanvasRenderingContext2D, world: World): void {
-  const hatch = getComicHatchPattern(ctx, '#060609', 8, 1.5);
-
-  for (let i = 0; i < world.statusZones.length; i++) {
-    const z = world.statusZones[i];
-    const fade = Math.min(1, z.life / 1.2);
-    const isCryo = z.kind === 'cryo';
-    const isFire = z.kind === 'fire';
-    const baseColor = isCryo ? '#2ea893' : isFire ? '#d93829' : '#9eb82e';
-    const rimColor = isCryo ? '#d8e2dc' : isFire ? '#e5a44c' : '#cde05a';
-
-    ctx.save();
-    ctx.globalAlpha = (isFire ? 0.24 : 0.2) * fade;
-    ctx.fillStyle = baseColor;
-    ctx.beginPath();
-    ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Cached diagonal comic ink hatching inside hazard zone
-    if (hatch) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.globalAlpha = 0.45 * fade;
-      ctx.fillStyle = hatch;
-      ctx.fillRect(z.x - z.radius, z.y - z.radius, z.radius * 2, z.radius * 2);
-      ctx.restore();
-    }
-
-    // Functional inner status sigil
-    ctx.globalAlpha = 0.56 * fade;
-    drawRitualSigil(ctx, z.x, z.y, z.radius * 0.72, z.life * 0.4, rimColor, 1);
-
-    // Ink-cased perimeter rim
-    ctx.globalAlpha = 0.8 * fade;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = rimColor;
-    ctx.lineWidth = 2;
-    ctx.setLineDash(isFire ? [7, 4] : [9, 5]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
-  }
+export function drawStatusZones(
+  ctx: CanvasRenderingContext2D,
+  world: World,
+  pulseClock = 0,
+): void {
+  drawOrganicStatusZones(ctx, world, pulseClock);
 }
 
 export function drawMortarTelegraphs(ctx: CanvasRenderingContext2D, world: World): void {
   const hatch = getComicHatchPattern(ctx, '#060609', 7, 1.5);
+  const occultArena = world.room.biomeId === 'void' || world.room.isBossRoom;
 
   for (let i = 0; i < world.mortarTelegraphs.length; i++) {
     const m = world.mortarTelegraphs[i];
     const progress = 1 - Math.max(0, m.timer / m.maxTimer);
 
     ctx.save();
-    // Comic hatched impact zone fill
     ctx.beginPath();
     ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
     ctx.fillStyle = m.color;
@@ -73,13 +31,12 @@ export function drawMortarTelegraphs(ctx: CanvasRenderingContext2D, world: World
     if (hatch) {
       ctx.save();
       ctx.clip();
-      ctx.globalAlpha = 0.42;
+      ctx.globalAlpha = 0.36;
       ctx.fillStyle = hatch;
       ctx.fillRect(m.x - m.radius, m.y - m.radius, m.radius * 2, m.radius * 2);
       ctx.restore();
     }
 
-    // Heavy ink ring casing + bright warning perimeter
     ctx.globalAlpha = 0.94;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 4.6;
@@ -91,9 +48,18 @@ export function drawMortarTelegraphs(ctx: CanvasRenderingContext2D, world: World
     ctx.lineWidth = 2.4;
     ctx.stroke();
 
-    // Functional closing ritual sigil + center Y2K lock brackets
-    ctx.globalAlpha = 0.72 + progress * 0.25;
-    drawRitualSigil(ctx, m.x, m.y, Math.max(10, m.radius * progress), progress * 1.4, '#e5dfd2', 2);
+    ctx.globalAlpha = 0.76 + progress * 0.22;
+    if (occultArena) {
+      drawRitualSigil(ctx, m.x, m.y, Math.max(10, m.radius * progress), progress * 1.4, '#e5dfd2', 2);
+    } else {
+      // Crisp closing tactical mortar lock ring + crosshair axes
+      const innerR = Math.max(8, m.radius * progress);
+      ctx.strokeStyle = '#e5dfd2';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, innerR, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     drawCrosshairBrackets(ctx, m.x, m.y, Math.max(8, m.radius * 0.28), m.color, 1.8);
     ctx.restore();
   }
@@ -247,34 +213,9 @@ export function drawPickups(ctx: CanvasRenderingContext2D, world: World): void {
   }
 }
 
-/** Crisp ink-cased expanding shockwaves & Pulse [C] functional sigil rings. */
+/** Element-aware organic shockwaves (poison vapor puffs, frost bursts, blast waves, Pulse [C]). */
 export function drawShockwaves(ctx: CanvasRenderingContext2D, world: World): void {
-  for (let i = 0; i < world.shockwaves.length; i++) {
-    const sw = world.shockwaves[i];
-    const ratio = Math.max(0, sw.life / sw.maxLife);
-    ctx.save();
-
-    // Heavy comic ink outer casing
-    ctx.strokeStyle = INK;
-    ctx.globalAlpha = ratio * 0.85;
-    ctx.lineWidth = 6.5 * ratio + 2.4;
-    ctx.beginPath();
-    ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Bright razor core ring
-    ctx.strokeStyle = sw.color;
-    ctx.globalAlpha = ratio * 0.95;
-    ctx.lineWidth = 3.5 * ratio + 1.4;
-    ctx.stroke();
-
-    // Functional expanding geometric sigil on major shockwaves / Pulse [C]
-    if (sw.radius >= 38) {
-      ctx.globalAlpha = ratio * 0.62;
-      drawRitualSigil(ctx, sw.x, sw.y, sw.radius * 0.92, (1 - ratio) * 1.1, sw.color, sw.radius >= 110 ? 2 : 1);
-    }
-    ctx.restore();
-  }
+  drawOrganicShockwaves(ctx, world);
 }
 
 function drawTrackingBeamFor(ctx: CanvasRenderingContext2D, p: PlayerEntity): void {

@@ -13,8 +13,17 @@ const MAP_H = 96;
  */
 export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
   const { minimap, floorNumber, roomInStage, roomsInCurrentStage, biomeName, isBossRoom, isBonusRoom } = hud;
-  const sx = MAP_W / minimap.roomWidth;
-  const sy = MAP_H / minimap.roomHeight;
+  const pad = 4;
+  const scale = Math.min(
+    (MAP_W - pad * 2) / Math.max(1, minimap.roomWidth),
+    (MAP_H - pad * 2) / Math.max(1, minimap.roomHeight),
+  );
+  const drawW = minimap.roomWidth * scale;
+  const drawH = minimap.roomHeight * scale;
+  const ox = (MAP_W - drawW) * 0.5;
+  const oy = (MAP_H - drawH) * 0.5;
+  const px = (x: number) => ox + x * scale;
+  const py = (y: number) => oy + y * scale;
   const borderAccent = isBonusRoom ? '#c9973e' : isBossRoom ? '#d92638' : '#e5dfd2';
   const rooms = Array.from({ length: roomsInCurrentStage }, (_, idx) => idx + 1);
 
@@ -58,55 +67,64 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
         })}
       </div>
 
-      {/* Plano en vivo */}
+      {/* Plano proporcional en vivo (respeta recortes L, T, Cruz, Galería y Octógono) */}
       <svg
         width={MAP_W}
         height={MAP_H}
         viewBox={`0 0 ${MAP_W} ${MAP_H}`}
         className="bg-[#060609] border border-[#3a3e47] block"
       >
-        <rect x={2} y={2} width={MAP_W - 4} height={MAP_H - 4} fill="#111217" stroke={borderAccent} strokeOpacity={0.35} />
+        <rect
+          x={ox}
+          y={oy}
+          width={drawW}
+          height={drawH}
+          fill="#14161d"
+          stroke={borderAccent}
+          strokeOpacity={0.42}
+          strokeWidth={1}
+        />
 
-        {/* Bloques de pared */}
+        {/* Recortes de arquitectura no cuadrada */}
         {minimap.wallBlocks.map((wb, idx) => (
           <rect
             key={`wb-${idx}`}
-            x={wb.x * sx}
-            y={wb.y * sy}
-            width={wb.w * sx}
-            height={wb.h * sy}
+            x={px(wb.x)}
+            y={py(wb.y)}
+            width={wb.w * scale}
+            height={wb.h * scale}
             fill="#060609"
             stroke="#3a3e47"
-            strokeWidth={0.7}
+            strokeWidth={0.8}
           />
         ))}
 
-        {/* Pilares */}
+        {/* Pilares / Coberturas */}
         {minimap.obstacles.map((obs, idx) => (
           <rect
             key={`obs-${idx}`}
-            x={obs.x * sx}
-            y={obs.y * sy}
-            width={obs.w * sx}
-            height={obs.h * sy}
-            fill="#323640"
+            x={px(obs.x)}
+            y={py(obs.y)}
+            width={Math.max(2, obs.w * scale)}
+            height={Math.max(2, obs.h * scale)}
+            fill="#343946"
           />
         ))}
 
         {/* Puerta direccional */}
         <rect
-          x={minimap.exitX * sx}
-          y={minimap.exitY * sy}
-          width={Math.max(5, minimap.exitWidth * sx)}
-          height={Math.max(5, minimap.exitHeight * sy)}
-          fill={minimap.exitUnlocked ? '#c9973e' : '#575b66'}
+          x={px(minimap.exitX)}
+          y={py(minimap.exitY)}
+          width={Math.max(5, minimap.exitWidth * scale)}
+          height={Math.max(5, minimap.exitHeight * scale)}
+          fill={minimap.exitUnlocked ? '#34d399' : '#575b66'}
         />
 
         {/* Gashapon */}
         {minimap.gashaponPos && (
           <rect
-            x={minimap.gashaponPos.x * sx - 3.5}
-            y={minimap.gashaponPos.y * sy - 3.5}
+            x={px(minimap.gashaponPos.x) - 3.5}
+            y={py(minimap.gashaponPos.y) - 3.5}
             width={7}
             height={7}
             fill="#c9973e"
@@ -118,9 +136,9 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
         {/* Altar de Sacrificio */}
         {minimap.bonusAltarPos && (
           <circle
-            cx={minimap.bonusAltarPos.x * sx}
-            cy={minimap.bonusAltarPos.y * sy}
-            r={4}
+            cx={px(minimap.bonusAltarPos.x)}
+            cy={py(minimap.bonusAltarPos.y)}
+            r={3.8}
             fill="#d92638"
             stroke="#e5dfd2"
             strokeWidth={1}
@@ -130,7 +148,7 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
         {/* Obelisco de Desafío */}
         {minimap.challengeObeliskPos && (
           <polygon
-            points={`${minimap.challengeObeliskPos.x * sx},${minimap.challengeObeliskPos.y * sy - 4.5} ${minimap.challengeObeliskPos.x * sx + 4.5},${minimap.challengeObeliskPos.y * sy} ${minimap.challengeObeliskPos.x * sx},${minimap.challengeObeliskPos.y * sy + 4.5} ${minimap.challengeObeliskPos.x * sx - 4.5},${minimap.challengeObeliskPos.y * sy}`}
+            points={`${px(minimap.challengeObeliskPos.x)},${py(minimap.challengeObeliskPos.y) - 4.2} ${px(minimap.challengeObeliskPos.x) + 4.2},${py(minimap.challengeObeliskPos.y)} ${px(minimap.challengeObeliskPos.x)},${py(minimap.challengeObeliskPos.y) + 4.2} ${px(minimap.challengeObeliskPos.x) - 4.2},${py(minimap.challengeObeliskPos.y)}`}
             fill="#c26c38"
             stroke="#e5dfd2"
             strokeWidth={0.9}
@@ -140,10 +158,10 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
         {/* Herrero o Curandero */}
         {minimap.npc && (
           <rect
-            x={minimap.npc.x * sx - 3.6}
-            y={minimap.npc.y * sy - 3.6}
-            width={7.2}
-            height={7.2}
+            x={px(minimap.npc.x) - 3.4}
+            y={py(minimap.npc.y) - 3.4}
+            width={6.8}
+            height={6.8}
             fill={minimap.npc.kind === 'blacksmith' ? '#c26c38' : '#2ea893'}
             stroke="#060609"
             strokeWidth={1}
@@ -153,7 +171,7 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
         {/* Pedestal de Arma */}
         {minimap.weaponDrop && (
           <polygon
-            points={`${minimap.weaponDrop.x * sx},${minimap.weaponDrop.y * sy - 4} ${minimap.weaponDrop.x * sx + 4},${minimap.weaponDrop.y * sy} ${minimap.weaponDrop.x * sx},${minimap.weaponDrop.y * sy + 4} ${minimap.weaponDrop.x * sx - 4},${minimap.weaponDrop.y * sy}`}
+            points={`${px(minimap.weaponDrop.x)},${py(minimap.weaponDrop.y) - 3.8} ${px(minimap.weaponDrop.x) + 3.8},${py(minimap.weaponDrop.y)} ${px(minimap.weaponDrop.x)},${py(minimap.weaponDrop.y) + 3.8} ${px(minimap.weaponDrop.x) - 3.8},${py(minimap.weaponDrop.y)}`}
             fill="#e5dfd2"
             stroke="#060609"
             strokeWidth={1}
@@ -164,10 +182,10 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
         {minimap.hazards.map((h, idx) => (
           <rect
             key={`hz-${idx}`}
-            x={h.x * sx - 1.7}
-            y={h.y * sy - 1.7}
-            width={3.4}
-            height={3.4}
+            x={px(h.x) - 1.5}
+            y={py(h.y) - 1.5}
+            width={3}
+            height={3}
             fill={h.kind === 'cryo' ? '#2ea893' : h.kind === 'crate' ? '#7a766d' : '#c26c38'}
           />
         ))}
@@ -176,18 +194,33 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
         {minimap.enemies.map((e, idx) => (
           <circle
             key={`en-${idx}`}
-            cx={e.x * sx}
-            cy={e.y * sy}
-            r={e.isBoss ? 4.4 : e.isElite ? 3.2 : 2.2}
+            cx={px(e.x)}
+            cy={py(e.y)}
+            r={e.isBoss ? 4.2 : e.isElite ? 3 : 2}
             fill={e.isBoss ? '#d92638' : e.isElite ? '#c9973e' : '#9b968a'}
             stroke={e.isBoss ? '#e5dfd2' : 'none'}
             strokeWidth={e.isBoss ? 1 : 0}
           />
         ))}
 
-        {/* Héroe */}
+        {/* Compañeros co-op */}
+        {minimap.players
+          .filter((p) => p.slot !== hud.localPlayerSlot)
+          .map((p) => (
+            <circle
+              key={`ally-${p.slot}`}
+              cx={px(p.x)}
+              cy={py(p.y)}
+              r={2.8}
+              fill={p.downed ? '#d92638' : p.color}
+              stroke="#060609"
+              strokeWidth={0.8}
+            />
+          ))}
+
+        {/* Héroe local */}
         <polygon
-          points={`${minimap.playerX * sx},${minimap.playerY * sy - 3.8} ${minimap.playerX * sx + 3.8},${minimap.playerY * sy} ${minimap.playerX * sx},${minimap.playerY * sy + 3.8} ${minimap.playerX * sx - 3.8},${minimap.playerY * sy}`}
+          points={`${px(minimap.playerX)},${py(minimap.playerY) - 3.8} ${px(minimap.playerX) + 3.8},${py(minimap.playerY)} ${px(minimap.playerX)},${py(minimap.playerY) + 3.8} ${px(minimap.playerX) - 3.8},${py(minimap.playerY)}`}
           fill="#e5dfd2"
           stroke="#060609"
           strokeWidth={1}

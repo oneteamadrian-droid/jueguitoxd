@@ -297,7 +297,7 @@ export interface UpgradeOption {
   curseCost?: number;
   goldCost?: number;
   targetWeapon?: WeaponId;
-  serviceKey?: 'heal_hp' | 'purify_curse' | 'max_hp' | 'mana_tonic';
+  serviceKey?: 'heal_hp' | 'purify_curse' | 'max_hp' | 'mana_tonic' | 'sealed_relic';
   relicId?: RelicId;
   rarity?: RelicRarity;
   relicTags?: readonly RelicTag[];

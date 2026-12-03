@@ -34,11 +34,15 @@ export function executeActiveAbility(world: World): boolean {
   if (showCallouts) world.spawnFloatingText(player.x, player.y - 40, '¡PULSO DE RUPTURA!', '#00f0ff', 1.18);
 
   let converted = 0;
+  let goldEarned = 0;
   world.projectiles.forEachActive((proj) => {
     if (proj.owner !== 'enemy') return;
     if (Math.hypot(proj.x - player.x, proj.y - player.y) <= radius + proj.radius) {
       converted += 1;
-      world.gold += 3;
+      if (goldEarned < 8) {
+        goldEarned += 1;
+        world.gold += 1;
+      }
       world.restoreMana(6, false);
       world.spawnParticles(proj.x, proj.y, '#fbbf24', 5, 160, [2, 3.6]);
       world.projectiles.release(proj);
@@ -69,7 +73,7 @@ export function executeActiveAbility(world: World): boolean {
   }
 
   if (converted > 0 && showCallouts) {
-    world.spawnFloatingText(player.x, player.y - 60, `+${converted * 3} ORO · +${converted * 6} MANÁ`, '#fbbf24', 0.96);
+    world.spawnFloatingText(player.x, player.y - 60, `+${goldEarned} ORO · +${converted * 6} MANÁ`, '#fbbf24', 0.96);
   }
 
   world.bus.emit('abilityUsed', { x: player.x, y: player.y, converted });

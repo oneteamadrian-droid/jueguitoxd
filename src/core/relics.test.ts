@@ -345,12 +345,12 @@ test('RNG control: 3 unique offers, excludes max-stacked relics, skip-for-gold, 
   assert.equal(world.gold, goldBefore + rewarded);
   assert.equal(world.upgradeChoices.length, 0);
 
-  // Room 1 clear flags pendingRelicDraft for immediate early-game hook without breaking exit gate
+  // Room 1 clear unlocks exit gate cleanly WITHOUT triggering a free automatic relic draft (long-run pacing)
   const wRoom1 = createTestWorld('ROOM1HOOK');
   wRoom1.enemies = [];
   updateProgressionSystem(wRoom1, 1 / 60);
   assert.equal(wRoom1.room.exitGate.unlocked, true);
-  assert.equal(wRoom1.pendingRelicDraft, true, 'Clearing Room 1 must queue the early relic draft');
+  assert.equal(wRoom1.pendingRelicDraft, false, 'Room 1 clear must NOT trigger a free automatic relic draft');
 });
 
 test('Anti-loop stress test: all offensive relics across 40 hits/kills respect proc caps, no NaN, pool bounded', () => {

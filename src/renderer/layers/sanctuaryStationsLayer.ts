@@ -82,16 +82,19 @@ export function drawGashaponMachine(
   ctx.fillRect(-25, -47, 50, 8);
   ctx.strokeRect(-25, -47, 50, 8);
 
-  ctx.font = '700 11px "JetBrains Mono", ui-monospace, monospace';
-  ctx.textAlign = 'center';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 4;
-  ctx.fillStyle = near ? '#e5dfd2' : '#c9973e';
-  const label = near
-    ? `[E] GASHAPON · ${g.cost} AU (${g.usesLeft})`
-    : `GASHAPON · ${g.cost} AU`;
-  ctx.strokeText(label, 0, -58);
-  ctx.fillText(label, 0, -58);
+  const inActiveChallenge = world.room.challengeObelisk?.state === 'active';
+  if (!inActiveChallenge || near) {
+    ctx.font = '700 11px "JetBrains Mono", ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4;
+    ctx.fillStyle = near ? '#e5dfd2' : '#c9973e';
+    const label = near
+      ? `[E] GASHAPON · ${g.cost} AU (${g.usesLeft})`
+      : `GASHAPON · ${g.cost} AU`;
+    ctx.strokeText(label, 0, -58);
+    ctx.fillText(label, 0, -58);
+  }
 
   ctx.restore();
 }
@@ -104,6 +107,7 @@ export function drawBonusAltar(
   const altar = world.room.bonusAltar;
   if (!altar) return;
   const near = world.isNearBonusAltar();
+  const inActiveChallenge = world.room.challengeObelisk?.state === 'active';
   const pulse = 0.7 + 0.3 * Math.sin(pulseClock * 4);
   const bob = Math.sin(pulseClock * 3.5) * 3.5;
 
@@ -157,15 +161,17 @@ export function drawBonusAltar(
     ctx.fillStyle = '#e5dfd2';
     ctx.fillRect(altar.x - 2.5, altar.y - 39 + bob, 5, 7);
 
-    ctx.font = '700 11px "JetBrains Mono", ui-monospace, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = near ? '#e5dfd2' : '#d92638';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 4;
-    const prompt = near ? '[E] PACTO DE SACRIFICIO (VIDA / MALD.)' : 'ALTAR DE SACRIFICIO';
-    ctx.strokeText(prompt, altar.x, altar.y - 68);
-    ctx.fillText(prompt, altar.x, altar.y - 68);
-  } else {
+    if (!inActiveChallenge || near) {
+      ctx.font = '700 11px "JetBrains Mono", ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = near ? '#e5dfd2' : '#d92638';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 4;
+      const prompt = near ? '[E] PACTO DE SACRIFICIO' : 'ALTAR DE SACRIFICIO';
+      ctx.strokeText(prompt, altar.x, altar.y - 68);
+      ctx.fillText(prompt, altar.x, altar.y - 68);
+    }
+  } else if (!inActiveChallenge) {
     ctx.font = '700 10.5px "JetBrains Mono", ui-monospace, monospace';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#7e7a72';

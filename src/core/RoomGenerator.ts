@@ -15,6 +15,7 @@ import {
   generateFloorDetails,
   oppositeDirection,
 } from './room/roomGeometry';
+import { getRoomDimensionsForShape } from './room/roomShapes';
 
 export { generateBonusRoomLayout, shouldSpawnBonusSanctuary } from './room/bonusSanctuary';
 export {
@@ -24,6 +25,7 @@ export {
   type RoomProgressInfo,
 } from './room/roomConnectivity';
 export { oppositeDirection } from './room/roomGeometry';
+export { getRoomDimensionsForShape } from './room/roomShapes';
 
 export function generateRoomLayout(
   runSeed: string,
@@ -31,9 +33,8 @@ export function generateRoomLayout(
   entryDirection: ExitDirection = 'south',
   forcedNpc?: RoomNpcKind,
   biomeIndexOverride?: number,
+  forcedShape?: RoomShape,
 ): RoomLayout {
-  const width = ARENA_CONFIG.roomWidth;
-  const height = ARENA_CONFIG.roomHeight;
   const wall = ARENA_CONFIG.wallThickness;
 
   const progress = describeRoomProgress(roomNumber);
@@ -45,13 +46,18 @@ export function generateRoomLayout(
   const biomeId = BIOME_PALETTES[biomeIndex].id;
 
   const baseRng = new SeededRng(`${runSeed}:room:${roomNumber}`);
-  const floorDetails = generateFloorDetails(baseRng.fork(99), width, height, wall);
-
   const exitChoices: ExitDirection[] = EXIT_DIRECTIONS.filter((d) => d !== entryDirection);
   const exitDirection: ExitDirection = progress.isBossRoom
     ? oppositeDirection(entryDirection)
     : baseRng.pick(exitChoices);
 
+  const shape: RoomShape = forcedShape
+    ? forcedShape
+    : progress.isBossRoom
+      ? 'cathedral'
+      : NON_BOSS_SHAPES[(roomNumber + baseRng.int(0, NON_BOSS_SHAPES.length - 1)) % NON_BOSS_SHAPES.length];
+
+  const { width, height } = getRoomDimensionsForShape(shape);
   const playerSpawn = buildSpawnForEntry(entryDirection, width, height, wall);
   const exitGate = buildExitGate(exitDirection, width, height, wall);
 
@@ -59,10 +65,17 @@ export function generateRoomLayout(
   const exitZone = buildDoorExclusionZone(exitDirection, width, height, wall);
   const doorZones = [spawnZone, exitZone];
 
-  const shape: RoomShape = progress.isBossRoom
-    ? 'cathedral'
-    : NON_BOSS_SHAPES[(roomNumber + baseRng.int(0, 3)) % NON_BOSS_SHAPES.length];
-  const wallBlocks = buildRoomShapeWallBlocks(shape, width, height, wall, doorZones);
+  const wallBlocks = buildRoomShapeWallBlocks(
+    shape,
+    width,
+    height,
+    wall,
+    doorZones,
+    entryDirection,
+    exitDirection,
+    baseRng.fork(37),
+  );
+  const floorDetails = generateFloorDetails(baseRng.fork(99), width, height, wall, wallBlocks);
   const trapKind = biomeTrapKindFor(biomeId);
 
   const ctx: CombatRoomBuildContext = {
@@ -92,7 +105,7 @@ export function generateRoomLayout(
     return buildBossRoomLayout(ctx);
   }
 
-  for (let attempt = 0; attempt < 8; attempt++) {
+  for (let attempt = 0; attempt < 10; attempt++) {
     const { candidate, desiredSpawns } = buildProceduralCombatCandidate(ctx, attempt);
     if (candidate.enemySpawns.length >= Math.min(3, desiredSpawns) && validateRoomConnectivity(candidate)) {
       return candidate;

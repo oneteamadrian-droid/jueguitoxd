@@ -12,6 +12,22 @@ export const SHAKE_SCALE_OPTIONS: ReadonlyArray<{ value: ShakeScale; label: stri
  * knockback impulses, combat particle/decal budgets, and procedural audio variation.
  */
 export const FEEL = {
+  camera: {
+    /** Immersive close desktop zoom (~1.32x) so hero, enemies, and 2D lighting command the frame. */
+    baseZoom: 1.32,
+    /** Slight pullback in Boss arenas (~1.28x) preserving 3-phase telegraph readability. */
+    bossZoom: 1.28,
+    /** Gentler zoom on compact mobile screens so touch sightlines stay fair. */
+    mobileZoom: 1.18,
+    minZoom: 1.05,
+    maxZoom: 1.44,
+    followLerpRate: 10.5,
+    zoomLerpRate: 6.5,
+    lookaheadFactor: 0.14,
+    maxLookaheadPx: 92,
+    /** Tight room clamp margin (0 world px = zero empty abyss beyond outer stone walls). */
+    clampMarginWorldPx: 0,
+  },
   shake: {
     maxOffsetPx: 15,
     phaseSpeed: 52,

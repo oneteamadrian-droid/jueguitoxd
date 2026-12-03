@@ -33,6 +33,7 @@ import { drawAtmosphericVignette, drawSceneLighting } from './layers/lightingLay
 import { drawBossBeamTelegraphs } from './layers/bossTelegraphsLayer';
 import { drawEnemies } from './layers/enemiesLayer';
 import { drawRoomNpc, drawWeaponDrop } from './layers/npcStationsLayer';
+import { drawOffscreenIndicators } from './layers/offscreenIndicatorsLayer';
 import { drawChainArcs, drawOrbitalOrbs } from './layers/relicEffectsLayer';
 import {
   drawBonusAltar,
@@ -96,6 +97,7 @@ export class CanvasRenderer {
     const palette = BIOME_PALETTES[world.room.biomeIndex % BIOME_PALETTES.length];
     const resolvedStyle: ResolvedAesthetic = world.resolveAesthetic();
     const theme = AESTHETIC_THEMES[resolvedStyle];
+    const zoom = Math.max(0.5, camera.zoom);
 
     ctx.save();
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -104,17 +106,19 @@ export class CanvasRenderer {
     ctx.fillStyle = palette.voidFill;
     ctx.fillRect(0, 0, this.viewportWidth, this.viewportHeight);
 
-    const viewLeft = this.viewportWidth * 0.5 - camera.x + camera.shakeX;
-    const viewTop = this.viewportHeight * 0.5 - camera.y + camera.shakeY;
-
     ctx.save();
-    ctx.translate(viewLeft, viewTop);
+    ctx.translate(
+      this.viewportWidth * 0.5 + camera.shakeX * zoom,
+      this.viewportHeight * 0.5 + camera.shakeY * zoom,
+    );
+    ctx.scale(zoom, zoom);
+    ctx.translate(-camera.x, -camera.y);
 
     drawStyledFloor(ctx, world, palette, theme, this.pulseClock);
     drawFloorDecals(ctx, world);
-    drawBiomeTraps(ctx, world);
+    drawBiomeTraps(ctx, world, this.pulseClock);
     drawArenaFloorProps(ctx, world, palette, this.pulseClock);
-    drawStatusZones(ctx, world);
+    drawStatusZones(ctx, world, this.pulseClock);
     drawSceneLighting(ctx, world, palette, this.pulseClock);
     drawMortarTelegraphs(ctx, world);
     drawBossBeamTelegraphs(ctx, world, this.pulseClock);
@@ -163,8 +167,20 @@ export class CanvasRenderer {
 
     ctx.restore();
 
-    // Crisp biome-tuned atmospheric edge vignette + low-HP / boss tension pulse
+    // Crisp biome- & mood-tuned atmospheric edge vignette + low-HP / boss tension pulse
     drawAtmosphericVignette(ctx, world, theme, this.viewportWidth, this.viewportHeight, this.pulseClock);
+
+    // Discrete Y2K perimeter threat & unlocked-exit indicators for offscreen targets
+    if (phase === 'playing') {
+      drawOffscreenIndicators(
+        ctx,
+        world,
+        camera,
+        this.viewportWidth,
+        this.viewportHeight,
+        this.pulseClock,
+      );
+    }
 
     // Custom sharp tactical crosshair during active play
     if (phase === 'playing' && pointer.inside) {

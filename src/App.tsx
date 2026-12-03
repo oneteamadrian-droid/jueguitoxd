@@ -3,6 +3,7 @@ import { parseChallengeParams, type FriendChallenge } from './core/challenge';
 import { GameController } from './core/GameController';
 import type { HudSnapshot, RoomNpcKind } from './core/types';
 import { BossIntroOverlay } from './ui/BossIntroOverlay';
+import { BuildInspectorDrawer } from './ui/BuildInspectorDrawer';
 import { CharacterCustomizer } from './ui/CharacterCustomizer';
 import { CodexModal } from './ui/CodexModal';
 import { CoopEndModal, CoopMenu, SquadHud, Toast } from './ui/CoopOverlays';
@@ -49,6 +50,7 @@ export default function App() {
   const [showCustomizer, setShowCustomizer] = useState<boolean>(false);
   const [showCodex, setShowCodex] = useState<boolean>(false);
   const [showLobby, setShowLobby] = useState<boolean>(false);
+  const [showBuildDrawer, setShowBuildDrawer] = useState<boolean>(false);
   const [profile, setProfile] = useState<Profile>(emptyProfile());
   const [inRoom, setInRoom] = useState<boolean>(false);
   const [coopMenu, setCoopMenu] = useState<boolean>(false);
@@ -69,6 +71,35 @@ export default function App() {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
+
+  useEffect(() => {
+    const phase = hud?.phase;
+    if (phase !== 'playing' && phase !== 'paused') {
+      setShowBuildDrawer(false);
+    }
+  }, [hud?.phase]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      const phase = hud?.phase;
+      const canInspect = (phase === 'playing' || phase === 'paused') && !showCustomizer && !showCodex;
+
+      if (e.code === 'Tab' && canInspect) {
+        e.preventDefault();
+        setShowBuildDrawer((open) => !open);
+      } else if (e.code === 'Escape' && showBuildDrawer && phase === 'playing') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setShowBuildDrawer(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [hud?.phase, showBuildDrawer, showCustomizer, showCodex]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -139,6 +170,9 @@ export default function App() {
   const menuOpen = coopMenu && isSquadRun && (hud?.phase === 'playing' || hud?.phase === 'upgrade');
   const lobbyOpen = !showIntro && hud?.phase === 'title' && (showLobby || inRoom);
   const showTouchControls = Boolean(isPlaying && isTouchMode);
+  const buildDrawerVisible = Boolean(
+    showBuildDrawer && hud && (hud.phase === 'playing' || hud.phase === 'paused') && !showCustomizer && !showCodex,
+  );
 
   return (
     <main className="relative w-screen h-screen overflow-hidden bg-[#060609]">
@@ -147,7 +181,7 @@ export default function App() {
         <canvas
           ref={canvasRef}
           data-testid="game-canvas"
-          className={`block w-full h-full ${isPlaying && !isTouchMode ? 'cursor-none' : 'cursor-default'}`}
+          className={`block w-full h-full ${isPlaying && !isTouchMode && !buildDrawerVisible ? 'cursor-none' : 'cursor-default'}`}
         />
       </div>
 
@@ -207,6 +241,8 @@ export default function App() {
         <GameHud
           hud={hud}
           showTouchControls={showTouchControls}
+          buildDrawerOpen={buildDrawerVisible}
+          onToggleBuildDrawer={() => setShowBuildDrawer((open) => !open)}
           onSelectWeapon={(w) => controllerRef.current?.switchWeapon(w)}
           onMelee={() => controllerRef.current?.triggerMelee()}
           onAbility={() => controllerRef.current?.triggerAbility()}
@@ -222,6 +258,10 @@ export default function App() {
           onPause={() => controllerRef.current?.pause()}
           onRestart={() => controllerRef.current?.startNewRun()}
         />
+      )}
+
+      {buildDrawerVisible && hud && (
+        <BuildInspectorDrawer hud={hud} onClose={() => setShowBuildDrawer(false)} />
       )}
 
       {hud && (hud.phase === 'playing' || hud.phase === 'upgrade') && <SquadHud hud={hud} />}

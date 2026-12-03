@@ -4,7 +4,6 @@ import {
   DOOR_GEOMETRY,
   FLOOR_DETAIL_CONFIG,
   FLOOR_DETAIL_VARIANTS,
-  ROOM_SHAPE_DIMENSIONS,
 } from '../../data/roomTemplates';
 import type {
   BiomeId,
@@ -18,6 +17,7 @@ import type {
   Vec2,
 } from '../types';
 import { SeededRng } from '../../engine/SeededRng';
+import { buildShapeWallCutouts } from './roomShapes';
 
 export function oppositeDirection(dir: ExitDirection): ExitDirection {
   if (dir === 'north') return 'south';
@@ -131,75 +131,31 @@ export function buildRoomShapeWallBlocks(
   height: number,
   wall: number,
   blockedZones: readonly ObstacleRect[],
+  entryDir: ExitDirection = 'south',
+  exitDir: ExitDirection = 'north',
+  rng?: SeededRng,
 ): ObstacleRect[] {
-  const d = ROOM_SHAPE_DIMENSIONS;
-  const innerW = width - wall * 2;
-  const innerH = height - wall * 2;
-  let candidates: ObstacleRect[] = [];
-
-  if (shape === 'cross') {
-    const cw = Math.round(innerW * d.crossWidthRatio);
-    const ch = Math.round(innerH * d.crossHeightRatio);
-    candidates = [
-      { x: wall, y: wall, w: cw, h: ch },
-      { x: width - wall - cw, y: wall, w: cw, h: ch },
-      { x: wall, y: height - wall - ch, w: cw, h: ch },
-      { x: width - wall - cw, y: height - wall - ch, w: cw, h: ch },
-    ];
-  } else if (shape === 'octagonal') {
-    const cw1 = d.octagonalOuterW;
-    const ch1 = d.octagonalOuterH;
-    const cw2 = d.octagonalInnerW;
-    const ch2 = d.octagonalInnerH;
-    candidates = [
-      { x: wall, y: wall, w: cw1, h: ch1 },
-      { x: wall, y: wall, w: cw2, h: ch2 },
-      { x: width - wall - cw1, y: wall, w: cw1, h: ch1 },
-      { x: width - wall - cw2, y: wall, w: cw2, h: ch2 },
-      { x: wall, y: height - wall - ch1, w: cw1, h: ch1 },
-      { x: wall, y: height - wall - ch2, w: cw2, h: ch2 },
-      { x: width - wall - cw1, y: height - wall - ch1, w: cw1, h: ch1 },
-      { x: width - wall - cw2, y: height - wall - ch2, w: cw2, h: ch2 },
-    ];
-  } else if (shape === 'hourglass') {
-    const pinchW = d.hourglassPinchW;
-    const pinchH = d.hourglassPinchH;
-    const midY = Math.round(height * 0.5 - pinchH * 0.5);
-    candidates = [
-      { x: wall, y: midY, w: pinchW, h: pinchH },
-      { x: width - wall - pinchW, y: midY, w: pinchW, h: pinchH },
-    ];
-  } else if (shape === 'l_wing') {
-    candidates = [
-      { x: wall, y: wall, w: d.lWingTopLeftW, h: d.lWingTopLeftH },
-      {
-        x: width - wall - d.lWingBottomRightW,
-        y: height - wall - d.lWingBottomRightH,
-        w: d.lWingBottomRightW,
-        h: d.lWingBottomRightH,
-      },
-    ];
-  } else {
-    const bw = d.cathedralCornerW;
-    const bh = d.cathedralCornerH;
-    candidates = [
-      { x: wall, y: wall, w: bw, h: bh },
-      { x: width - wall - bw, y: wall, w: bw, h: bh },
-      { x: wall, y: height - wall - bh, w: bw, h: bh },
-      { x: width - wall - bw, y: height - wall - bh, w: bw, h: bh },
-    ];
-  }
-
-  return candidates.filter((wb) => !blockedZones.some((z) => rectsOverlap(wb, z, d.doorClearanceMargin)));
+  return buildShapeWallCutouts(shape, width, height, wall, blockedZones, entryDir, exitDir, rng);
 }
 
-export function generateFloorDetails(rng: SeededRng, width: number, height: number, wall: number): FloorDetail[] {
+export function generateFloorDetails(
+  rng: SeededRng,
+  width: number,
+  height: number,
+  wall: number,
+  wallBlocks: readonly ObstacleRect[] = [],
+): FloorDetail[] {
   const details: FloorDetail[] = [];
   const { count, margin, minSize, maxSize } = FLOOR_DETAIL_CONFIG;
-  for (let i = 0; i < count; i++) {
+  let attempts = 0;
+  while (details.length < count && attempts < count * 4) {
+    attempts += 1;
+    const x = Math.round(rng.range(wall + margin, width - wall - margin));
+    const y = Math.round(rng.range(wall + margin, height - wall - margin));
+    if (wallBlocks.length > 0 && pointInsideObstacles(x, y, 24, wallBlocks)) continue;
     details.push({
-      x: Math.round(rng.range(wall + margin, width - wall - margin)),
-      y: Math.round(rng.range(wall + margin, height - wall - margin)),
+      x,
+      y,
       size: rng.range(minSize, maxSize),
       variant: rng.pick(FLOOR_DETAIL_VARIANTS),
       rotation: rng.range(0, Math.PI * 2),

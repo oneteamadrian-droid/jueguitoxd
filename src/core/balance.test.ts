@@ -61,8 +61,8 @@ test('Boss durability scaling (2.8x Stage 1 -> 4.2x+ Stage 5), 14% single-hit ca
   assert.ok(getStageEnemyProjSpeedMultiplier(3) > getStageEnemyProjSpeedMultiplier(1));
   assert.ok(getStageEnemyProjSpeedMultiplier(20) <= 1.5);
 
-  // Live Boss in Stage 3 room cannot be killed or one-shot by 9999 raw damage
-  const world = createWorld('BOSSCAP1', 13);
+  // Live Boss in Stage 3 room (Room 15 under 5-room stages) cannot be killed or one-shot by 9999 raw damage
+  const world = createWorld('BOSSCAP1', 15);
   const boss = world.getLivingBoss();
   assert.ok(boss, 'Boss room must spawn a living stage boss');
   boss.shield = 0;

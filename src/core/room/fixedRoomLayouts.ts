@@ -2,35 +2,43 @@ import { rollRoomMutator } from '../../data/encounters';
 import type { HazardKind, ObstacleRect, RoomLayout, Vec2 } from '../types';
 import type { CombatRoomBuildContext } from './combatRoomBuilder';
 import { pickDynamicMapAesthetic } from './roomConnectivity';
-import { buildRoomShapeWallBlocks, pickBiomeHazardKind } from './roomGeometry';
+import { buildRoomShapeWallBlocks, pickBiomeHazardKind, pointInsideObstacles } from './roomGeometry';
 
 export function buildBossRoomLayout(ctx: CombatRoomBuildContext): RoomLayout {
-  const { width, height, biomeId, baseRng, entryDirection, progress, trapKind } = ctx;
+  const { width, height, biomeId, baseRng, entryDirection, progress, trapKind, wallBlocks } = ctx;
+
+  // Spacious 4-pillar tactical cover ring proportioned for the 1680x1040 octagonal Boss Arena
+  const pxLeft = Math.round(width * 0.25);
+  const pxRight = Math.round(width * 0.75 - 88);
+  const pyTop = Math.round(height * 0.27);
+  const pyBot = Math.round(height * 0.73 - 74);
 
   const bossObstacles: ObstacleRect[] = [
-    { x: 310, y: 245, w: 80, h: 66 },
-    { x: width - 390, y: 245, w: 80, h: 66 },
-    { x: 310, y: height - 311, w: 80, h: 66 },
-    { x: width - 390, y: height - 311, w: 80, h: 66 },
+    { x: pxLeft, y: pyTop, w: 88, h: 74 },
+    { x: pxRight, y: pyTop, w: 88, h: 74 },
+    { x: pxLeft, y: pyBot, w: 88, h: 74 },
+    { x: pxRight, y: pyBot, w: 88, h: 74 },
   ];
 
-  const bossHazards: Array<{ kind: HazardKind; x: number; y: number }> = [
-    { kind: pickBiomeHazardKind(biomeId, baseRng), x: 235, y: height * 0.5 },
-    { kind: pickBiomeHazardKind(biomeId, baseRng), x: width - 235, y: height * 0.5 },
-    { kind: 'cryo', x: width * 0.5 - 190, y: 210 },
-    { kind: 'explosive', x: width * 0.5 + 190, y: 210 },
-    { kind: 'crate', x: width * 0.5 - 230, y: height - 210 },
-    { kind: 'crate', x: width * 0.5 + 230, y: height - 210 },
+  const allSolids = [...wallBlocks, ...bossObstacles];
+  const rawBossHazards: Array<{ kind: HazardKind; x: number; y: number }> = [
+    { kind: pickBiomeHazardKind(biomeId, baseRng), x: Math.round(width * 0.19), y: Math.round(height * 0.5) },
+    { kind: pickBiomeHazardKind(biomeId, baseRng), x: Math.round(width * 0.81), y: Math.round(height * 0.5) },
+    { kind: 'cryo', x: Math.round(width * 0.5 - 230), y: Math.round(height * 0.22) },
+    { kind: 'explosive', x: Math.round(width * 0.5 + 230), y: Math.round(height * 0.22) },
+    { kind: 'crate', x: Math.round(width * 0.5 - 260), y: Math.round(height * 0.78) },
+    { kind: 'crate', x: Math.round(width * 0.5 + 260), y: Math.round(height * 0.78) },
   ];
+  const bossHazards = rawBossHazards.filter((h) => !pointInsideObstacles(h.x, h.y, 44, allSolids));
 
   const bossCenter: Vec2 =
     entryDirection === 'north'
-      ? { x: width * 0.5, y: height - 250 }
+      ? { x: Math.round(width * 0.5), y: Math.round(height * 0.72) }
       : entryDirection === 'east'
-        ? { x: 310, y: height * 0.5 }
+        ? { x: Math.round(width * 0.27), y: Math.round(height * 0.5) }
         : entryDirection === 'west'
-          ? { x: width - 310, y: height * 0.5 }
-          : { x: width * 0.5, y: 250 };
+          ? { x: Math.round(width * 0.73), y: Math.round(height * 0.5) }
+          : { x: Math.round(width * 0.5), y: Math.round(height * 0.28) };
 
   return {
     roomNumber: ctx.roomNumber,
@@ -50,17 +58,17 @@ export function buildBossRoomLayout(ctx: CombatRoomBuildContext): RoomLayout {
     width,
     height,
     playerSpawn: ctx.playerSpawn,
-    wallBlocks: ctx.wallBlocks,
+    wallBlocks,
     obstacles: bossObstacles,
     hazardSpawns: bossHazards,
     biomeTrapSpawns: [
-      { kind: trapKind, x: width * 0.5 - 180, y: height * 0.5, radius: 46 },
-      { kind: trapKind, x: width * 0.5 + 180, y: height * 0.5, radius: 46 },
+      { kind: trapKind, x: Math.round(width * 0.5 - 220), y: Math.round(height * 0.5), radius: 50 },
+      { kind: trapKind, x: Math.round(width * 0.5 + 220), y: Math.round(height * 0.5), radius: 50 },
     ],
     enemySpawns: [
       bossCenter,
-      { x: width * 0.5 - 220, y: height * 0.5 },
-      { x: width * 0.5 + 220, y: height * 0.5 },
+      { x: Math.round(width * 0.5 - 260), y: Math.round(height * 0.5) },
+      { x: Math.round(width * 0.5 + 260), y: Math.round(height * 0.5) },
     ],
     floorDetails: ctx.floorDetails,
     bonusAltar: null,
@@ -75,8 +83,27 @@ export function buildBossRoomLayout(ctx: CombatRoomBuildContext): RoomLayout {
 }
 
 export function buildFallbackRoomLayout(ctx: CombatRoomBuildContext): RoomLayout {
-  const { width, height, wall, doorZones, progress, trapKind, baseRng, forcedNpc } = ctx;
-  const fallbackWalls = buildRoomShapeWallBlocks('octagonal', width, height, wall, doorZones);
+  const { width, height, wall, doorZones, progress, trapKind, baseRng, forcedNpc, entryDirection, exitGate } = ctx;
+  const fallbackWalls = buildRoomShapeWallBlocks(
+    'octagonal',
+    width,
+    height,
+    wall,
+    doorZones,
+    entryDirection,
+    exitGate.direction,
+  );
+  const obstacles: ObstacleRect[] = [
+    { x: Math.round(width * 0.28), y: Math.round(height * 0.3), w: 86, h: 70 },
+    { x: Math.round(width * 0.72 - 86), y: Math.round(height * 0.3), w: 86, h: 70 },
+  ];
+  const allSolids = [...fallbackWalls, ...obstacles];
+  const rawSpawns: Vec2[] = [
+    { x: Math.round(width * 0.5), y: Math.round(height * 0.5) },
+    { x: Math.round(width * 0.5 - 210), y: Math.round(height * 0.28) },
+    { x: Math.round(width * 0.5 + 210), y: Math.round(height * 0.28) },
+    { x: Math.round(width * 0.5 - 210), y: Math.round(height * 0.68) },
+  ].filter((pt) => !pointInsideObstacles(pt.x, pt.y, 44, allSolids));
 
   return {
     roomNumber: ctx.roomNumber,
@@ -92,34 +119,29 @@ export function buildFallbackRoomLayout(ctx: CombatRoomBuildContext): RoomLayout
     biomeId: ctx.biomeId,
     resolvedAesthetic: pickDynamicMapAesthetic(ctx.biomeIndex, 'octagonal', false, false, baseRng.fork(61)),
     shape: 'octagonal',
-    entryDirection: ctx.entryDirection,
+    entryDirection,
     width,
     height,
     playerSpawn: ctx.playerSpawn,
     wallBlocks: fallbackWalls,
-    obstacles: [
-      { x: 320, y: 260, w: 86, h: 66 },
-      { x: width - 406, y: 260, w: 86, h: 66 },
-    ],
+    obstacles,
     hazardSpawns: [
-      { kind: 'explosive', x: width * 0.5 - 170, y: height * 0.5 },
-      { kind: 'crate', x: width * 0.5 + 170, y: height * 0.5 },
-      { kind: 'cryo', x: width * 0.5, y: 250 },
+      { kind: 'explosive', x: Math.round(width * 0.5 - 190), y: Math.round(height * 0.5) },
+      { kind: 'crate', x: Math.round(width * 0.5 + 190), y: Math.round(height * 0.5) },
+      { kind: 'cryo', x: Math.round(width * 0.5), y: Math.round(height * 0.27) },
     ],
-    biomeTrapSpawns: [{ kind: trapKind, x: width * 0.5, y: height * 0.5 + 90, radius: 44 }],
-    enemySpawns: [
-      { x: width * 0.5, y: height * 0.5 },
-      { x: width * 0.5 - 160, y: 220 },
-      { x: width * 0.5 + 160, y: 220 },
-    ],
+    biomeTrapSpawns: [{ kind: trapKind, x: Math.round(width * 0.5), y: Math.round(height * 0.5 + 100), radius: 46 }],
+    enemySpawns: rawSpawns,
     floorDetails: ctx.floorDetails,
     bonusAltar: null,
     gashapon: null,
     challengeObelisk: null,
-    npc: forcedNpc ? { kind: forcedNpc, x: width * 0.5 - 240, y: height * 0.5 + 140, radius: 30, usesLeft: 2 } : null,
+    npc: forcedNpc
+      ? { kind: forcedNpc, x: Math.round(width * 0.5 - 260), y: Math.round(height * 0.5 + 150), radius: 30, usesLeft: 3 }
+      : null,
     weaponDrop: null,
     secretWall: null,
     narrativeLandmark: null,
-    exitGate: ctx.exitGate,
+    exitGate,
   };
 }

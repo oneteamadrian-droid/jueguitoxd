@@ -9,11 +9,8 @@ export interface PlayerVitalsPanelProps {
   maxMana: number;
   lowManaFlash: boolean;
   dashReadyPct: number;
-  abilityReadyPct: number;
-  hyperReflexActive: boolean;
   playerFrozen: boolean;
   playerPoisoned: boolean;
-  activeSynergies: string[];
   pet: PetHudInfo | null;
 }
 
@@ -25,19 +22,15 @@ export const PlayerVitalsPanel: React.FC<PlayerVitalsPanelProps> = React.memo(({
   maxMana,
   lowManaFlash,
   dashReadyPct,
-  abilityReadyPct,
-  hyperReflexActive,
   playerFrozen,
   playerPoisoned,
-  activeSynergies,
   pet,
 }) => {
   const hearts = Array.from({ length: maxHp }, (_, idx) => idx);
   const manaPct = maxMana > 0 ? Math.max(0, Math.min(100, (mana / maxMana) * 100)) : 0;
-  const abilityReady = abilityReadyPct >= 0.99;
 
   return (
-    <div className="flex flex-col gap-1.5 shrink-0 max-w-[162px] sm:max-w-[252px]">
+    <div className="flex flex-col gap-1.5 shrink-0 max-w-[162px] sm:max-w-[238px]">
       <div className="y2k-frame y2k-frame-reticle flex flex-col gap-1.5 px-2.5 sm:px-3 py-2">
         {/* Segmentos de Salud: HP // */}
         <div className="flex items-center gap-1.5">
@@ -107,37 +100,6 @@ export const PlayerVitalsPanel: React.FC<PlayerVitalsPanelProps> = React.memo(({
             {dashReadyPct >= 0.99 ? 'OK' : '--'}
           </span>
         </div>
-
-        {/* Habilidad Activa: Pulso de Ruptura [C] */}
-        <div className="flex items-center gap-1.5">
-          <span
-            className={`y2k-label text-[9px] font-bold w-10 shrink-0 ${
-              hyperReflexActive
-                ? 'text-[#e5dfd2]'
-                : abilityReady
-                  ? 'text-[#c9973e]'
-                  : 'text-[#6c6962]'
-            }`}
-          >
-            PLS //
-          </span>
-          <div className="relative h-1.5 w-12 sm:w-24 bg-[#08090c] border border-[#32353f] overflow-hidden shrink-0">
-            <div
-              className="h-full transition-[width] duration-75"
-              style={{
-                width: `${Math.round(abilityReadyPct * 100)}%`,
-                backgroundColor: hyperReflexActive
-                  ? '#e5dfd2'
-                  : abilityReady
-                    ? '#c9973e'
-                    : '#363943',
-              }}
-            />
-          </div>
-          <span className="hidden sm:inline font-mono text-[9px] font-bold text-[#c9973e]">
-            {hyperReflexActive ? 'ACT' : abilityReady ? '[C]' : '...'}
-          </span>
-        </div>
       </div>
 
       {/* Estados elementales */}
@@ -156,27 +118,15 @@ export const PlayerVitalsPanel: React.FC<PlayerVitalsPanelProps> = React.memo(({
         </div>
       )}
 
-      {/* Sinergias mecánicas activas */}
-      {activeSynergies.length > 0 && (
-        <div
-          data-testid="active-synergies"
-          className="hidden sm:block y2k-cut-sm bg-[#0e1015]/95 border border-[#c9973e]/75 px-2.5 py-1 text-[10px] font-mono text-[#e5dfd2] leading-snug tracking-wide"
-        >
-          {activeSynergies.join(' // ')}
-        </div>
-      )}
-
-      {/* Mascota compañera */}
+      {/* Mascota compañera compacta */}
       {pet && (
         <div
           data-testid="pet-badge"
-          className="y2k-cut-sm bg-[#0e1015]/95 border border-[#4a4e59] border-l-2 border-l-[#c9973e] px-2.5 py-1 max-w-[162px] sm:max-w-[238px]"
+          title={`${pet.name}: ${pet.abilityLabel}`}
+          className="y2k-cut-sm bg-[#0e1015]/90 border border-[#3d414b] border-l-2 border-l-[#c9973e] px-2 py-0.5 max-w-[162px] sm:max-w-[218px]"
         >
           <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#e5dfd2] leading-tight truncate">
             {pet.name}
-          </div>
-          <div className="text-[10px] text-[#9b968a] leading-tight mt-0.5 hidden sm:block">
-            {pet.abilityLabel}
           </div>
         </div>
       )}

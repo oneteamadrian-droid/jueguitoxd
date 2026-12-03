@@ -267,6 +267,16 @@ export interface HealerServiceSpec {
   summary: string;
 }
 
+export const BLACKSMITH_SEALED_RELIC_SPEC = {
+  id: 'blacksmith-sealed-relic',
+  title: 'Reliquia Sellada (Rara / Épica)',
+  tag: 'Reliquia' as const,
+  serviceKey: 'sealed_relic' as const,
+  glyph: '◈',
+  accentColor: '#c9973e',
+  summary: 'Rompe el sello de un cofre de contrabando para abrir de inmediato un draft garantizado de 3 Reliquias Raras o Épicas.',
+} as const;
+
 export const HEALER_SERVICES_CATALOG = {
   mend: {
     id: 'healer-mend',
@@ -286,11 +296,11 @@ export const HEALER_SERVICES_CATALOG = {
   },
   purify: {
     id: 'healer-purify',
-    title: 'Exorcismo de Maldición',
+    title: 'Purga de Maldición',
     tag: 'Curación',
     serviceKey: 'purify_curse',
     goldCost: ECONOMY_BALANCE.healerBaseCosts.purify,
-    summary: 'Elimina 1 Maldición activa (reduce la velocidad extra enemiga) y restaura +1 Corazón.',
+    summary: 'Purifica 1 Maldición activa, restaura Vida Máxima comprometida (hasta la base) y cura +2 Corazones.',
   },
   manaTonic: {
     id: 'healer-mana-tonic',
