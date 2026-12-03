@@ -25,6 +25,8 @@ Resumen técnico basado exclusivamente en el código real del repositorio (`solo
 
 ```text
 src/ui/* (React HUD, menús, modales, lobby, controles táctiles, voz)
+   │  ├── src/ui/GameHud.tsx → src/ui/hud/{PlayerVitalsPanel,StageHeaderBar,InteractionPrompts,
+   │  │                                    TelemetryAndControls,WeaponSlotsBar}.tsx
    │  suscripción a HudSnapshot / Profile / LobbyState + callbacks de acciones
    ▼
 src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FSM, audio, input, co-op)
@@ -40,6 +42,7 @@ src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FS
    ├──▶ src/systems/{Movement,Weapon,EnemyAI,Collision,Pet,Progression}System.ts (simulación a 60 Hz)
    ├──▶ src/engine/{GameLoop,InputManager,GamepadAdapter,RemoteInput,Camera,EventBus,AudioEngine,
    │                ObjectPool,SpatialHashGrid,SeededRng,MultiplayerClient,LiveVoiceClient}.ts
+   │       └── src/engine/audio/{musicProfiles,audioUtils,musicSequencer,sfxWeapons,sfxCombatEnv}.ts
    ├──▶ src/renderer/{CanvasRenderer,CharacterSprite}.ts (renderizado 2D en HTML5 Canvas)
    │       └── src/renderer/layers/{arenaFloorLayer,arenaWallsLayer,sanctuaryStationsLayer,
    │                                npcStationsLayer,combatFieldLayer,enemiesLayer,
