@@ -35,6 +35,9 @@ src/core/GameController.ts (orquestador central: GameLoop, FSM, audio, input, co
    ├──▶ src/engine/{GameLoop,InputManager,GamepadAdapter,RemoteInput,Camera,EventBus,AudioEngine,
    │                ObjectPool,SpatialHashGrid,SeededRng,MultiplayerClient,LiveVoiceClient}.ts
    ├──▶ src/renderer/{CanvasRenderer,CharacterSprite}.ts (renderizado 2D en HTML5 Canvas)
+   │       └── src/renderer/layers/{arenaFloorLayer,arenaWallsLayer,sanctuaryStationsLayer,
+   │                                npcStationsLayer,combatFieldLayer,enemiesLayer,
+   │                                enemySilhouettesLayer,actorsLayer,effectsOverlayLayer,drawUtils}.ts
    └──▶ server.ts (vía WebSocket /api/multiplayer y /api/live; HTTP /api/health, /api/network-info, /api/rooms)
 ```
 
