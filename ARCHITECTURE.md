@@ -65,6 +65,5 @@ src/core/GameController.ts (orquestador central: GameLoop, FSM, audio, input, co
 
 - **`.github/workflows/ci.yml`**: corre en todo `push` y `pull_request` sobre Ubuntu + Node 22 (`npm ci`, `npm run typecheck`, `npm test`, `npm run build`, smoke test de `NODE_ENV=production PORT=3123 node server.ts` contra `/api/health`, y sube `dist/` como artefacto).
 - **`.github/workflows/release.yml`**: corre en tags `v*` o `workflow_dispatch`; construye el `.exe` portable en `windows-latest` (`npm run build:exe` + `electron-builder`) y el `.zip` web en `ubuntu-latest`, adjuntándolos a GitHub Releases en tags.
-- **`.github/worlkflows/pages.yml`**: workflow manual (`workflow_dispatch`) para compilar y publicar `dist/` en GitHub Pages. *Nota*: reside en una carpeta con errata (`.github/worlkflows/` en lugar de `.github/workflows/`), por lo que GitHub Actions actualmente no lo detecta.
 - **`render.yaml` + `Dockerfile`**: despliegan el servicio web + WebSockets completo en Render.com (`runtime: docker`, `plan: free`, `healthCheckPath: /api/health`, `autoDeploy: true`, imagen `node:22-slim` ejecutando `node server.ts`).
 - **`vite.config.ts`**: usa `base: './'` (rutas relativas) y `VitePWA` (`registerType: 'autoUpdate'`), compatible tanto con subrutas estáticas como con raíz de dominio o empaquetado Electron.
