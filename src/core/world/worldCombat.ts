@@ -10,6 +10,12 @@ import {
   getRelicDamageMultiplier,
   getRelicDamageTakenBonus,
 } from '../../systems/RelicSystem';
+import {
+  getRoomGoldDropMultiplier,
+  onBlockedByBossTransition,
+  onEnemyDamagedEncounter,
+  onEnemyKilledEncounter,
+} from '../../systems/encounterHooks';
 import { onEnemyHitRelics, onEnemyKilledRelics } from '../../systems/relicCombatHooks';
 import { writeBestScore } from './worldPersistence';
 
@@ -172,6 +178,10 @@ export function damageEnemy(
   if (enemy.dying) {
     return { killed: false, isReflexCrit: false, finalDamage: 0 };
   }
+  if (enemy.isBoss && enemy.phaseTransitionTimer > 0) {
+    onBlockedByBossTransition(world, enemy);
+    return { killed: false, isReflexCrit: false, finalDamage: 0 };
+  }
 
   let isReflexCrit = false;
   let reactionMs: number | undefined;
@@ -269,6 +279,9 @@ export function damageEnemy(
   }
 
   onEnemyHitRelics(world, world.player, enemy, finalDamage, isReflexCrit);
+  if (enemy.hp > 0) {
+    onEnemyDamagedEncounter(world, enemy);
+  }
 
   if (enemy.hp <= 0) {
     enemy.hp = 0;
@@ -331,9 +344,10 @@ export function damageEnemy(
     }
 
     onEnemyKilledRelics(world, world.player, enemy, finalDamage);
+    onEnemyKilledEncounter(world, enemy);
 
     const dropAngle = world.rng.range(0, Math.PI * 2);
-    const curseGoldMult = 1 + world.curses * 0.35;
+    const curseGoldMult = (1 + world.curses * 0.35) * getRoomGoldDropMultiplier(world);
     const shardCount = enemy.isBoss ? 6 : enemy.isElite ? 3 : 1;
     for (let s = 0; s < shardCount; s++) {
       const a = dropAngle + (s * Math.PI * 2) / shardCount;

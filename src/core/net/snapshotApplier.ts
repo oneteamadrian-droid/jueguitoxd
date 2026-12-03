@@ -176,9 +176,14 @@ export function applyNetSnapshot(world: World, snap: NetWorldSnapshot, state: Cl
       });
     }
     e.isElite = se.isElite;
+    e.eliteAffix = se.eliteAffix;
+    e.eliteTriggered = Boolean(se.eliteTriggered);
     e.isBoss = se.isBoss;
+    e.bossArchetype = se.bossArchetype;
     e.bossName = se.bossName;
     e.bossPhase = se.bossPhase;
+    e.phaseTransitionTimer = se.phaseTransitionTimer ?? 0;
+    e.bossTelegraphKind = se.bossTelegraphKind;
     e.radius = se.radius;
     e.hp = se.hp;
     e.maxHp = se.maxHp;
@@ -285,6 +290,21 @@ export function applyNetSnapshot(world: World, snap: NetWorldSnapshot, state: Cl
 
   world.statusZones = snap.statusZones.map((z) => ({ ...z }));
   world.mortarTelegraphs = snap.mortarTelegraphs.map((m) => ({ ...m }));
+  world.bossBeams = snap.bossBeams ? snap.bossBeams.map((b) => ({ ...b })) : [];
+  if (snap.roomMutator !== undefined) {
+    world.room.mutator = snap.roomMutator;
+  }
+  if (snap.ambushWave === 1 || snap.ambushWave === 2) {
+    world.encounter.ambushWave = snap.ambushWave;
+    world.encounter.ambushTotalWaves = 2;
+  }
+  if (snap.bossTaunt) {
+    world.encounter.bossTaunt = snap.bossTaunt;
+    world.encounter.bossTauntTimer = Math.max(world.encounter.bossTauntTimer, 0.5);
+  } else {
+    world.encounter.bossTauntTimer = 0;
+    world.encounter.bossTaunt = '';
+  }
 
   if (snap.pet) {
     if (!world.pet || world.pet.kind !== snap.pet.kind) {

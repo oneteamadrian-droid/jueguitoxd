@@ -1,5 +1,7 @@
 import type { World } from '../../core/World';
+import { ELITE_AFFIX_MAP } from '../../data/encounters';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
+import { drawBossTelegraphsAndSigils } from './bossTelegraphsLayer';
 import { drawContactShadow, lerp } from './drawUtils';
 import { drawAggressiveEnemy } from './enemySilhouettesLayer';
 
@@ -28,8 +30,10 @@ export function drawEnemies(
       continue;
     }
 
-    // High-visibility Telegraph visuals
-    if (e.attackState === 'windup') {
+    // High-visibility Telegraph visuals (Bosses use dedicated sigil telegraph layer)
+    if (e.isBoss) {
+      drawBossTelegraphsAndSigils(ctx, e, drawX, drawY, pulseClock);
+    } else if (e.attackState === 'windup') {
       const progress = 1 - Math.max(0, e.attackTimer / Math.max(0.01, e.telegraphDuration));
       ctx.save();
       if (e.archetype === 'blinker') {
@@ -44,15 +48,13 @@ export function drawEnemies(
         ctx.strokeStyle =
           e.archetype === 'sniper'
             ? '#fbbf24'
-            : e.isBoss
-              ? '#ef4444'
-              : e.archetype === 'bulwark'
-                ? '#c084fc'
-                : '#f43f5e';
-        ctx.lineWidth = e.isBoss ? 4 : 2.2 + progress * 2.2;
+            : e.archetype === 'bulwark'
+              ? '#c084fc'
+              : '#f43f5e';
+        ctx.lineWidth = 2.2 + progress * 2.2;
         ctx.globalAlpha = 0.5 + progress * 0.5;
         ctx.setLineDash([10, 6]);
-        const lineLen = e.archetype === 'sniper' ? 600 : e.isBoss ? 400 : 220;
+        const lineLen = e.archetype === 'sniper' ? 600 : 220;
         ctx.beginPath();
         ctx.moveTo(drawX, drawY);
         ctx.lineTo(drawX + Math.cos(e.telegraphAngle) * lineLen, drawY + Math.sin(e.telegraphAngle) * lineLen);
@@ -98,6 +100,8 @@ export function drawEnemies(
 
     const bob = Math.sin(pulseClock * 8 + e.id) * (e.isBoss ? 2.5 : 1.6);
     const isHitFlash = e.hitFlashTimer > 0;
+    const affixCfg = e.eliteAffix ? ELITE_AFFIX_MAP[e.eliteAffix] : null;
+    const berserkerRaging = e.eliteAffix === 'berserker' && Boolean(e.eliteTriggered);
 
     ctx.save();
     ctx.translate(drawX, drawY);
@@ -113,13 +117,16 @@ export function drawEnemies(
       e.isBoss ? 0.7 : 0.62,
     );
 
-    if (e.isElite) {
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 2.4;
+    if (e.isElite || affixCfg) {
+      const auraColor = berserkerRaging ? '#ef4444' : (affixCfg?.accentColor ?? '#fbbf24');
+      ctx.save();
+      ctx.strokeStyle = auraColor;
+      ctx.lineWidth = berserkerRaging ? 3.2 : 2.4;
+      ctx.globalAlpha = berserkerRaging ? 0.92 : 0.78;
       ctx.beginPath();
-      const er = e.radius + 7;
+      const er = e.radius + (berserkerRaging ? 10 : 7);
       for (let s = 0; s < 6; s++) {
-        const a = (s * Math.PI) / 3 + pulseClock * 1.2;
+        const a = (s * Math.PI) / 3 + pulseClock * (berserkerRaging ? 3.2 : 1.2);
         const x = Math.cos(a) * er;
         const y = Math.sin(a) * er;
         if (s === 0) ctx.moveTo(x, y);
@@ -127,15 +134,18 @@ export function drawEnemies(
       }
       ctx.closePath();
       ctx.stroke();
+      ctx.restore();
     }
 
     const bodyColor = isHitFlash
       ? '#ffffff'
-      : e.freezeTimer > 0
-        ? '#38bdf8'
-        : e.poisonTimer > 0
-          ? '#a3e635'
-          : cfg.color;
+      : berserkerRaging
+        ? '#ef4444'
+        : e.freezeTimer > 0
+          ? '#38bdf8'
+          : e.poisonTimer > 0
+            ? '#a3e635'
+            : cfg.color;
 
     ctx.save();
     ctx.translate(e.recoilKick, bob);
@@ -173,15 +183,34 @@ export function drawEnemies(
 
     ctx.restore();
 
-    // Sharp crisp enemy HP bar
-    if (!e.isBoss && (e.hp < e.maxHp || e.isElite)) {
+    // Sharp crisp enemy HP bar + Elite Affix Badge
+    if (!e.isBoss && (e.hp < e.maxHp || e.isElite || affixCfg)) {
       const barW = e.radius * 2.2;
       const bx = drawX - barW * 0.5;
       const by = drawY - e.radius - 14;
       ctx.fillStyle = 'rgba(5, 7, 12, 0.94)';
       ctx.fillRect(bx - 1, by - 1, barW + 2, 6);
-      ctx.fillStyle = e.isElite ? '#fbbf24' : '#f43f5e';
+      ctx.fillStyle = berserkerRaging ? '#ef4444' : e.isElite ? '#fbbf24' : '#f43f5e';
       ctx.fillRect(bx, by, barW * Math.max(0, e.hp / e.maxHp), 4);
+
+      if (affixCfg) {
+        const tag = `${affixCfg.glyph} ${affixCfg.shortTag}`;
+        ctx.save();
+        ctx.font = '700 9px monospace';
+        const tw = ctx.measureText(tag).width + 8;
+        const tx = drawX - tw * 0.5;
+        const ty = by - 14;
+        ctx.fillStyle = 'rgba(7, 10, 18, 0.92)';
+        ctx.fillRect(tx, ty, tw, 12);
+        ctx.strokeStyle = affixCfg.accentColor;
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(tx, ty, tw, 12);
+        ctx.fillStyle = affixCfg.accentColor;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tag, drawX, ty + 6.5);
+        ctx.restore();
+      }
     }
   }
 }

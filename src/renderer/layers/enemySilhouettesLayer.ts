@@ -1,4 +1,5 @@
 import type { EnemyEntity } from '../../core/types';
+import { drawBossSilhouette } from './bossSilhouettesLayer';
 import { INK } from './drawUtils';
 
 /**
@@ -24,86 +25,7 @@ export function drawAggressiveEnemy(
   ctx.lineWidth = e.isBoss ? 3.8 : 2.9;
 
   if (e.archetype === 'boss') {
-    if (e.bossPhase === 2) {
-      ctx.save();
-      ctx.strokeStyle = isHitFlash ? '#ffffff' : 'rgba(244, 63, 94, 0.78)';
-      ctx.lineWidth = 4;
-      const rr = r + 12 + Math.sin(pulseClock * 16) * 3;
-      ctx.beginPath();
-      for (let s = 0; s < 8; s++) {
-        const a = (s * Math.PI) / 4 + pulseClock * 1.8;
-        const x = Math.cos(a) * rr;
-        const y = Math.sin(a) * rr;
-        if (s === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Massive swept steel horns
-    ctx.fillStyle = isHitFlash ? '#ffffff' : '#334155';
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.65, -r * 0.3);
-    ctx.lineTo(-r * 1.32, -r * 1.02);
-    ctx.lineTo(-r * 0.28, -r * 0.8);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(r * 0.65, -r * 0.3);
-    ctx.lineTo(r * 1.32, -r * 1.02);
-    ctx.lineTo(r * 0.28, -r * 0.8);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Faceted Octagonal Warlord Chassis
-    ctx.fillStyle = isHitFlash ? '#ffffff' : fill;
-    ctx.beginPath();
-    for (let s = 0; s < 8; s++) {
-      const a = (s * Math.PI) / 4 + Math.PI / 8;
-      const rad = s % 2 === 0 ? r * 1.06 : r * 0.94;
-      const px = Math.cos(a) * rad;
-      const py = Math.sin(a) * rad;
-      if (s === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Iron Crown Spikes
-    ctx.fillStyle = isHitFlash ? '#ffffff' : '#fbbf24';
-    ctx.beginPath();
-    ctx.moveTo(-20, -r * 0.82);
-    ctx.lineTo(-16, -r - 16);
-    ctx.lineTo(-5, -r * 0.92);
-    ctx.lineTo(0, -r - 22);
-    ctx.lineTo(5, -r * 0.92);
-    ctx.lineTo(16, -r - 16);
-    ctx.lineTo(20, -r * 0.82);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    if (!isHitFlash) {
-      // Slit visor + glowing predator eyes
-      ctx.fillStyle = '#09090d';
-      ctx.beginPath();
-      ctx.moveTo(-24 + ex * 0.4, -10 + ey * 0.4);
-      ctx.lineTo(24 + ex * 0.4, -10 + ey * 0.4);
-      ctx.lineTo(18 + ex * 0.4, 4 + ey * 0.4);
-      ctx.lineTo(-18 + ex * 0.4, 4 + ey * 0.4);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = e.bossPhase === 2 ? '#fde047' : '#f43f5e';
-      ctx.fillRect(-16 + ex, -5 + ey, 11, 5);
-      ctx.fillRect(5 + ex, -5 + ey, 11, 5);
-    }
+    drawBossSilhouette(ctx, e, fill, toPlayerX, toPlayerY, pulseClock, isHitFlash);
     return;
   }
 

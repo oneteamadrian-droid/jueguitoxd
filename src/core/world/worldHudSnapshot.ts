@@ -5,9 +5,12 @@ import type {
   HudRelicEntry,
   HudSnapshot,
   HudTagSynergyEntry,
+  RoomMutatorHudInfo,
   SquadMemberHud,
 } from '../types';
 import type { World } from '../World';
+import { getBossConfig } from '../../data/bosses';
+import { ROOM_MUTATOR_MAP } from '../../data/encounters';
 import { computeActiveTagSynergies, RELIC_MAP } from '../../data/relics';
 import { getRelicCount, getSkipGoldReward } from '../../systems/RelicSystem';
 
@@ -54,18 +57,41 @@ export function buildHudSnapshot(
   const activeAesthetic = world.resolveAesthetic();
   const aestheticTheme = AESTHETIC_THEMES[activeAesthetic];
   const livingBoss = world.getLivingBoss();
-  const boss: BossHudInfo | null = livingBoss
+  const bossCfg = livingBoss ? getBossConfig(livingBoss.bossArchetype, world.room.biomeIndex) : null;
+  const boss: BossHudInfo | null = livingBoss && bossCfg
     ? {
-        name: livingBoss.bossName ?? palette.bossName,
-        subtitle: palette.bossSubtitle,
+        archetype: bossCfg.id,
+        name: livingBoss.bossName ?? bossCfg.name,
+        subtitle: bossCfg.title,
         biomeId: world.room.biomeId,
+        accentColor: bossCfg.accentColor,
+        sigilColor: bossCfg.sigilColor,
         hp: Math.round(livingBoss.hp),
         maxHp: Math.round(livingBoss.maxHp),
         shield: Math.round(livingBoss.shield),
         maxShield: Math.round(livingBoss.maxShield),
         phase: livingBoss.bossPhase,
+        phaseTransitioning: livingBoss.phaseTransitionTimer > 0,
+        phaseFlash: world.encounter.bossPhaseFlashTimer > 0,
+        taunt: world.encounter.bossTauntTimer > 0 && world.encounter.bossTaunt ? world.encounter.bossTaunt : null,
       }
     : null;
+
+  const mutatorId = world.room.mutator ?? 'none';
+  const roomMutator: RoomMutatorHudInfo | null =
+    !world.room.isBossRoom && !world.room.isBonusRoom && mutatorId !== 'none'
+      ? {
+          id: mutatorId,
+          name: ROOM_MUTATOR_MAP[mutatorId].name,
+          shortDesc: ROOM_MUTATOR_MAP[mutatorId].shortDesc,
+          rewardLabel: ROOM_MUTATOR_MAP[mutatorId].rewardLabel,
+          accentColor: ROOM_MUTATOR_MAP[mutatorId].accentColor,
+          icon: ROOM_MUTATOR_MAP[mutatorId].icon,
+          showBanner: world.encounter.mutatorBannerTimer > 0,
+          wave: mutatorId === 'ambush_waves' ? world.encounter.ambushWave : undefined,
+          totalWaves: mutatorId === 'ambush_waves' ? world.encounter.ambushTotalWaves : undefined,
+        }
+      : null;
 
   const obelisk = world.room.challengeObelisk;
 
@@ -175,6 +201,7 @@ export function buildHudSnapshot(
     isBossRoom: world.room.isBossRoom,
     isEliteRoom: world.room.isEliteRoom,
     isBonusRoom: world.room.isBonusRoom,
+    roomMutator,
     boss,
     bossIntroTimer: world.bossIntroTimer,
     enemiesRemaining: world.livingEnemyCount(),

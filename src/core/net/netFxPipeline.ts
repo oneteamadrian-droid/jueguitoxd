@@ -114,7 +114,12 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
       break;
     case 'boss_phase':
       world.spawnShockwave(x, y, 220, '#f43f5e', 0.5);
-      world.bus.emit('bossPhaseChanged', { x, y, phase: ev.phase ?? 2 });
+      world.encounter.bossPhaseFlashTimer = 0.65;
+      if (ev.taunt) {
+        world.encounter.bossTaunt = ev.taunt;
+        world.encounter.bossTauntTimer = 2.3;
+      }
+      world.bus.emit('bossPhaseChanged', { x, y, phase: ev.phase ?? 2, ...(ev.taunt ? { taunt: ev.taunt } : {}) });
       break;
     case 'enemy_attack':
       world.bus.emit('enemyAttack', {
@@ -158,7 +163,9 @@ export function bindHostFxCollector(world: World, sink: NetFxEvent[], isRecordin
     }),
     bus.on('pickupCollected', ({ x, y, kind, value }) => push({ type: 'pickup', x: r1(x), y: r1(y), kind, value })),
     bus.on('roomCleared', ({ isBossRoom }) => push({ type: 'clear', isBossRoom })),
-    bus.on('bossPhaseChanged', ({ x, y, phase }) => push({ type: 'boss_phase', x: r1(x), y: r1(y), phase })),
+    bus.on('bossPhaseChanged', ({ x, y, phase, taunt }) =>
+      push({ type: 'boss_phase', x: r1(x), y: r1(y), phase, ...(taunt ? { taunt } : {}) }),
+    ),
     bus.on('enemyAttack', ({ x, y, archetype, variant }) => push({ type: 'enemy_attack', x: r1(x), y: r1(y), archetype, variant })),
     bus.on('shieldBroken', ({ x, y }) => push({ type: 'shield_break', x: r1(x), y: r1(y) })),
   ];

@@ -274,6 +274,16 @@ export function updateVisualPools(world: World, dt: number): void {
       world.relicBanner = null;
     }
   }
+  if (world.encounter.bossTauntTimer > 0) {
+    world.encounter.bossTauntTimer = Math.max(0, world.encounter.bossTauntTimer - dt);
+    if (world.encounter.bossTauntTimer <= 0) world.encounter.bossTaunt = '';
+  }
+  if (world.encounter.bossPhaseFlashTimer > 0) {
+    world.encounter.bossPhaseFlashTimer = Math.max(0, world.encounter.bossPhaseFlashTimer - dt);
+  }
+  if (world.encounter.mutatorBannerTimer > 0) {
+    world.encounter.mutatorBannerTimer = Math.max(0, world.encounter.mutatorBannerTimer - dt);
+  }
   for (let i = world.chainArcs.length - 1; i >= 0; i--) {
     world.chainArcs[i].life -= dt;
     if (world.chainArcs[i].life <= 0) {

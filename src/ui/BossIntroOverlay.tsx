@@ -151,12 +151,15 @@ export const BossIntroOverlay: React.FC<BossIntroOverlayProps> = ({
         <div className="w-full max-w-3xl flex flex-col sm:flex-row items-center justify-center gap-5 sm:gap-8 text-center sm:text-left">
           <BossPortraitSvg
             biomeId={boss.biomeId}
-            primary="#60a5fa"
-            secondary="#a855f7"
+            primary={boss.accentColor}
+            secondary={boss.sigilColor}
           />
 
           <div className="flex flex-col items-center sm:items-start">
-            <div className="text-xs font-mono font-bold uppercase tracking-[0.3em] text-violet-300 mb-1.5">
+            <div
+              className="text-xs font-mono font-bold uppercase tracking-[0.3em] mb-1.5"
+              style={{ color: boss.sigilColor }}
+            >
               Amenaza de Clase Omega
             </div>
 
@@ -164,11 +167,20 @@ export const BossIntroOverlay: React.FC<BossIntroOverlayProps> = ({
               {boss.name}
             </h1>
 
-            <div className="h-[2px] w-28 mb-2.5 bg-gradient-to-r from-sky-400 to-violet-400" />
+            <div
+              className="h-[2px] w-28 mb-2.5"
+              style={{ background: `linear-gradient(90deg, ${boss.accentColor}, ${boss.sigilColor})` }}
+            />
 
             <p className="font-mono text-xs sm:text-sm uppercase tracking-[0.18em] text-slate-300">
               {boss.subtitle}
             </p>
+
+            {boss.taunt && (
+              <p className="mt-1.5 font-mono text-xs italic text-slate-400">
+                “{boss.taunt}”
+              </p>
+            )}
 
             <div className="mt-3 flex items-center gap-4 text-[11px] font-mono text-slate-400 tabular-nums">
               <span>HP {boss.maxHp}</span>
@@ -179,7 +191,7 @@ export const BossIntroOverlay: React.FC<BossIntroOverlayProps> = ({
                 </>
               )}
               <span>·</span>
-              <span className="text-violet-300">FASE II AL 50%</span>
+              <span style={{ color: boss.sigilColor }}>3 FASES · 66% / 33%</span>
             </div>
           </div>
         </div>

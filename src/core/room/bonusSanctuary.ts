@@ -115,6 +115,7 @@ export function generateBonusRoomLayout(
     isBossRoom: false,
     isEliteRoom: false,
     isBonusRoom: true,
+    mutator: 'none',
     biomeIndex,
     biomeId,
     resolvedAesthetic,

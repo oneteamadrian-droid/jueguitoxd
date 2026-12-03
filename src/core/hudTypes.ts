@@ -1,3 +1,5 @@
+import type { BossArchetypeId, BossPhase } from '../data/bosses';
+import type { RoomMutatorId } from '../data/encounters';
 import type { ShakeScale } from '../data/feel';
 import type { RelicId, RelicRarity, RelicTag, TagSynergyId } from '../data/relics';
 import type { ObstacleRect } from './roomTypes';
@@ -48,14 +50,32 @@ export interface HudRelicBanner {
 }
 
 export interface BossHudInfo {
+  archetype?: BossArchetypeId;
   name: string;
   subtitle: string;
   biomeId: BiomeId;
+  accentColor: string;
+  sigilColor: string;
   hp: number;
   maxHp: number;
   shield: number;
   maxShield: number;
-  phase: 1 | 2;
+  phase: BossPhase;
+  phaseTransitioning: boolean;
+  phaseFlash: boolean;
+  taunt: string | null;
+}
+
+export interface RoomMutatorHudInfo {
+  id: RoomMutatorId;
+  name: string;
+  shortDesc: string;
+  rewardLabel: string;
+  accentColor: string;
+  icon: string;
+  showBanner: boolean;
+  wave?: number;
+  totalWaves?: number;
 }
 
 export interface PetHudInfo {
@@ -151,6 +171,7 @@ export interface HudSnapshot {
   isBossRoom: boolean;
   isEliteRoom: boolean;
   isBonusRoom: boolean;
+  roomMutator: RoomMutatorHudInfo | null;
   boss: BossHudInfo | null;
   bossIntroTimer: number;
   enemiesRemaining: number;

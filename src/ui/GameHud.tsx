@@ -75,6 +75,7 @@ export const GameHud: React.FC<GameHudProps> = ({
       <div className="flex flex-col items-center gap-1.5 max-w-[138px] sm:max-w-[420px] flex-1 min-w-0">
         <StageHeaderBar
           boss={hud.boss}
+          roomMutator={hud.roomMutator}
           isBonusRoom={hud.isBonusRoom}
           challengeState={hud.challengeState}
           challengeWave={hud.challengeWave}

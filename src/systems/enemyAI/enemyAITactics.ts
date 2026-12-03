@@ -114,20 +114,27 @@ export function integrateAndResolveEnemyMotion(world: World, e: EnemyEntity, dt:
     if (e.archetype === 'feinter' || e.archetype === 'zigzag') {
       const toCenter = Math.atan2(world.room.height * 0.5 - e.y, world.room.width * 0.5 - e.x);
       e.angle = toCenter + randRange(-0.6, 0.6);
-    } else if ((e.archetype === 'bulwark' || e.archetype === 'boss') && e.attackState === 'active') {
+    } else if (
+      (e.archetype === 'bulwark' || (e.archetype === 'boss' && e.bossTelegraphKind === 'charge')) &&
+      e.attackState === 'active'
+    ) {
       releaseAttackToken(world, e);
-      e.attackState = 'recovery';
-      e.attackTimer = 0.55;
       e.vx *= -0.2;
       e.vy *= -0.2;
       world.spawnParticles(e.x, e.y, e.isBoss ? '#ef4444' : '#c084fc', 14, 210);
-      world.bus.emit('enemyAttack', {
-        enemyId: e.id,
-        archetype: e.archetype,
-        x: e.x,
-        y: e.y,
-        variant: e.isBoss ? 'slam' : 'wall_slam',
-      });
+      if (e.isBoss && e.bossSubStep > 0) {
+        e.attackTimer = 0;
+      } else {
+        e.attackState = 'recovery';
+        e.attackTimer = 0.55;
+        world.bus.emit('enemyAttack', {
+          enemyId: e.id,
+          archetype: e.archetype,
+          x: e.x,
+          y: e.y,
+          variant: e.isBoss ? 'slam' : 'wall_slam',
+        });
+      }
     }
   }
 

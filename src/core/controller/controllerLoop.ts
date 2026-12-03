@@ -65,7 +65,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
 
   const livingBoss = ctrl.world.getLivingBoss();
   if (livingBoss) {
-    ctrl.audio.setBossMusicIntensity(livingBoss.bossPhase === 2);
+    ctrl.audio.setBossMusicIntensity(livingBoss.bossPhase);
   }
 
   const outcome = updateProgressionSystem(ctrl.world, fixedDt);
@@ -85,9 +85,14 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
     recordFinishedRun(ctrl, state);
     emitHudNow(ctrl, state);
   } else if (ctrl.world.pendingRelicDraft && ctrl.fsm.is('playing')) {
-    // Early 60s Room 1 clear hook or Sanctuary Challenge Obelisk relic reward!
+    // Early 60s Room 1 clear hook, Ambush Waves mutator bonus, or Sanctuary Challenge Obelisk relic reward!
     ctrl.world.pendingRelicDraft = false;
     ctrl.input.clearAll();
+    const draftContext = ctrl.world.room.isBonusRoom
+      ? 'obelisk'
+      : ctrl.world.room.mutator === 'ambush_waves'
+        ? `ambush_${ctrl.world.room.roomNumber}`
+        : 'room1';
     if (ctrl.world.players.length > 1) {
       state.draftActive = true;
       state.draftIsBoss = false;
@@ -97,7 +102,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
       beginDraftFor(ctrl, state, first);
     } else {
       state.draftIsMidRun = true;
-      ctrl.world.rollRelicDraft(ctrl.world.room.isBonusRoom ? 'obelisk' : 'room1');
+      ctrl.world.rollRelicDraft(draftContext);
       enterUpgradePhase(ctrl, state);
       emitHudNow(ctrl, state);
     }

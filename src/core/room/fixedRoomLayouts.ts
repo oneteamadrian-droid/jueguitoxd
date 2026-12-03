@@ -1,3 +1,4 @@
+import { rollRoomMutator } from '../../data/encounters';
 import type { HazardKind, ObstacleRect, RoomLayout, Vec2 } from '../types';
 import type { CombatRoomBuildContext } from './combatRoomBuilder';
 import { pickDynamicMapAesthetic } from './roomConnectivity';
@@ -39,6 +40,7 @@ export function buildBossRoomLayout(ctx: CombatRoomBuildContext): RoomLayout {
     isBossRoom: true,
     isEliteRoom: false,
     isBonusRoom: false,
+    mutator: 'none',
     biomeIndex: ctx.biomeIndex,
     biomeId,
     resolvedAesthetic: pickDynamicMapAesthetic(ctx.biomeIndex, ctx.shape, true, false, baseRng.fork(61)),
@@ -81,6 +83,7 @@ export function buildFallbackRoomLayout(ctx: CombatRoomBuildContext): RoomLayout
     isBossRoom: false,
     isEliteRoom: progress.isEliteRoom,
     isBonusRoom: false,
+    mutator: rollRoomMutator(baseRng.fork(909), ctx.roomNumber, false, false),
     biomeIndex: ctx.biomeIndex,
     biomeId: ctx.biomeId,
     resolvedAesthetic: pickDynamicMapAesthetic(ctx.biomeIndex, 'octagonal', false, false, baseRng.fork(61)),

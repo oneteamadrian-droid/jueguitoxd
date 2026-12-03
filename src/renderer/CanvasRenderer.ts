@@ -29,6 +29,7 @@ import {
   drawReticle,
   drawVignette,
 } from './layers/effectsOverlayLayer';
+import { drawBossBeamTelegraphs } from './layers/bossTelegraphsLayer';
 import { drawEnemies } from './layers/enemiesLayer';
 import { drawRoomNpc, drawWeaponDrop } from './layers/npcStationsLayer';
 import { drawChainArcs, drawOrbitalOrbs } from './layers/relicEffectsLayer';
@@ -114,6 +115,7 @@ export class CanvasRenderer {
     drawStatusZones(ctx, world);
     drawDynamicLighting(ctx, world, palette, this.pulseClock);
     drawMortarTelegraphs(ctx, world);
+    drawBossBeamTelegraphs(ctx, world, this.pulseClock);
     drawWallsAndBlocks(ctx, world, palette, theme);
     drawExitGate(ctx, world, palette, theme, this.pulseClock);
     drawObstacles(ctx, world, palette, theme);

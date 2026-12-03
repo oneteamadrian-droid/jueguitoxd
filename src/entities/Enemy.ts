@@ -1,5 +1,7 @@
 import { getCoopScaling } from '../core/config';
-import type { EnemyArchetype, EnemyEntity, Vec2 } from '../core/types';
+import type { BossArchetypeId, EliteAffixId, EnemyArchetype, EnemyEntity, Vec2 } from '../core/types';
+import { getBossConfig } from '../data/bosses';
+import { ENCOUNTER_CONSTANTS } from '../data/encounters';
 import type { SeededRng } from '../engine/SeededRng';
 
 export interface EnemyArchetypeConfig {
@@ -80,7 +82,9 @@ export const ENEMY_CONFIGS: Record<EnemyArchetype, EnemyArchetypeConfig> = {
 
 export interface CreateEnemyOptions {
   isElite?: boolean;
+  eliteAffix?: EliteAffixId;
   hasShield?: boolean;
+  bossArchetype?: BossArchetypeId;
   bossName?: string;
   playerCount?: number;
 }
@@ -96,6 +100,8 @@ export function createEnemy(
   const cfg = ENEMY_CONFIGS[archetype];
   const isBoss = archetype === 'boss';
   const isElite = !isBoss && Boolean(options.isElite);
+  const eliteAffix = !isBoss ? options.eliteAffix : undefined;
+  const bossCfg = isBoss ? getBossConfig(options.bossArchetype) : null;
   const coop = getCoopScaling(options.playerCount ?? 1);
 
   const hpScale = 1 + (roomNumber - 1) * 0.17;
@@ -105,26 +111,36 @@ export function createEnemy(
   const eliteSpeedMult = isElite ? 1.22 : 1;
   const eliteRadiusMult = isElite ? 1.28 : 1;
   const coopHpMult = isBoss ? coop.bossHpMult : coop.enemyHpMult;
+  const bossHpMult = bossCfg ? bossCfg.baseHpMult : 1;
+  const rawSpeed = bossCfg ? bossCfg.baseSpeed : cfg.baseSpeed;
 
-  const maxHp = Math.round(cfg.baseHp * hpScale * eliteHpMult * coopHpMult);
-  const baseSpeed = cfg.baseSpeed * speedScale * eliteSpeedMult * coop.enemySpeedMult;
+  const maxHp = Math.round(cfg.baseHp * bossHpMult * hpScale * eliteHpMult * coopHpMult);
+  const baseSpeed = rawSpeed * speedScale * eliteSpeedMult * coop.enemySpeedMult;
   const radius = Math.round(cfg.radius * eliteRadiusMult);
 
-  // Energy shields scale cleanly: Bosses always have an energy shield; random enemies gain shields from room 2+
-  const maxShield = isBoss
-    ? Math.round(maxHp * 0.32)
+  let maxShield = isBoss
+    ? Math.round(maxHp * (bossCfg ? bossCfg.shieldMult : 0.32))
     : options.hasShield
       ? Math.round(maxHp * (isElite ? 0.55 : 0.45))
       : 0;
+  if (eliteAffix === 'bastion') {
+    maxShield = Math.max(maxShield, Math.round(maxHp * ENCOUNTER_CONSTANTS.bastionShieldHpRatio));
+  }
 
   return {
     id,
     archetype,
     isElite,
+    eliteAffix,
+    eliteTriggered: false,
+    eliteRegenTimer: 0,
     isBoss,
-    bossName: options.bossName,
+    bossArchetype: bossCfg?.id,
+    bossName: options.bossName ?? bossCfg?.name,
     bossPhase: 1,
+    phaseTransitionTimer: 0,
     bossPatternIndex: 0,
+    bossSubStep: 0,
     bossSummonedAdds: false,
     x: pos.x,
     y: pos.y,
@@ -157,7 +173,7 @@ export function createEnemy(
     feintTimestampMs: 0,
     attackState: 'idle',
     attackTimer: 0,
-    attackCooldown: isBoss ? 1.4 : rng.range(1.0, 2.1),
+    attackCooldown: isBoss ? 1.25 : rng.range(1.0, 2.1),
     telegraphAngle: 0,
     telegraphDuration: archetype === 'sniper' ? 0.65 : archetype === 'mortar' ? 0.52 : 0.55,
     hasAttackToken: false,

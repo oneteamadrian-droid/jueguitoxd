@@ -78,6 +78,8 @@ export const FEEL = {
   },
   slowMo: {
     minScale: 0.15,
+    bossPhaseScale: 0.36,
+    bossPhaseDurationSec: 0.24,
     bossKillScale: 0.28,
     bossKillDurationSec: 0.28,
     roomClearScale: 0.32,
