@@ -1,0 +1,168 @@
+import type { HazardKind, NetFxEvent } from '../types';
+import type { World } from '../World';
+
+/** Rounds to 1 decimal (keeps the JSON small: positions do not need more precision on screen). */
+const r1 = (n: number): number => Math.round(n * 10) / 10;
+/** Rounds to 2 decimals (timers). */
+const r2 = (n: number): number => Math.round(n * 100) / 100;
+
+// ---------------------------------------------------------------------------------------------
+// Effects: host -> clients as tiny events, replayed on the client's own bus so the existing
+// audio / camera / hit-stop reactions fire exactly as they do in single player.
+// ---------------------------------------------------------------------------------------------
+
+const FX_CAPS: Record<string, number> = { shot: 8, hit: 10, kill: 8, melee: 4, explosion: 5, enemy_attack: 6 };
+
+/** Keeps a snapshot's effect list bounded so a 6-player firefight cannot bloat the packet. */
+export function capFxEvents(events: NetFxEvent[]): NetFxEvent[] {
+  const counts: Record<string, number> = {};
+  const out: NetFxEvent[] = [];
+  for (const ev of events) {
+    const cap = FX_CAPS[ev.type] ?? 4;
+    counts[ev.type] = (counts[ev.type] ?? 0) + 1;
+    if (counts[ev.type] <= cap) out.push(ev);
+  }
+  return out;
+}
+
+export function applyNetFx(world: World, ev: NetFxEvent): void {
+  const x = ev.x ?? 0;
+  const y = ev.y ?? 0;
+  switch (ev.type) {
+    case 'shot': {
+      const angle = ev.angle ?? 0;
+      const color = world.getPlayerBySlot(ev.slot ?? -1)?.appearance.visorColor ?? '#38bdf8';
+      world.spawnMuzzleFlash(x + Math.cos(angle) * 20, y + Math.sin(angle) * 20, angle, color);
+      world.bus.emit('shotFired', { x, y, angle, weapon: ev.weapon ?? 'flick' });
+      break;
+    }
+    case 'melee':
+      world.spawnSlashEffect(x, y, ev.angle ?? 0, 58, 2.1);
+      world.bus.emit('meleeSwung', { x, y, angle: ev.angle ?? 0, hits: ev.hits ?? 0, deflected: ev.deflected ?? 0 });
+      break;
+    case 'ability':
+      world.spawnShockwave(x, y, 190, '#a78bfa', 0.42);
+      world.bus.emit('abilityUsed', { x, y, converted: ev.value ?? 0 });
+      break;
+    case 'reaction':
+      world.spawnShockwave(x, y, 120, '#f97316', 0.34);
+      world.bus.emit('elementalReaction', { x, y, kind: ev.kind === 'acid_burst' ? 'acid_burst' : 'thermal_shock' });
+      break;
+    case 'explosion': {
+      const radius = ev.radius ?? 90;
+      world.spawnShockwave(x, y, radius, '#f97316', 0.32);
+      world.spawnParticles(x, y, '#fb923c', 14, 240, [2.4, 5]);
+      world.addFloorDecal(x, y, 'scorch', '#09090b', radius * 0.4, 0.42);
+      world.bus.emit('explosion', { x, y, radius, kind: (ev.kind as HazardKind | 'rocket') ?? 'rocket' });
+      break;
+    }
+    case 'hit':
+      world.spawnParticles(x, y, ev.isReflexCrit ? '#fde047' : '#e2e8f0', ev.isReflexCrit ? 9 : 4, 170);
+      if ((ev.amount ?? 0) > 0) {
+        world.spawnFloatingText(
+          x,
+          y - 18,
+          String(Math.round(ev.amount ?? 0)),
+          ev.isReflexCrit ? '#fde047' : '#f8fafc',
+          ev.isReflexCrit ? 1.2 : 0.9,
+        );
+      }
+      world.bus.emit('enemyHit', {
+        enemyId: -1,
+        damage: ev.amount ?? 0,
+        x,
+        y,
+        isReflexCrit: Boolean(ev.isReflexCrit),
+      });
+      break;
+    case 'kill':
+      world.spawnParticles(x, y, ev.isBoss ? '#fde047' : '#f43f5e', ev.isBoss ? 40 : ev.isElite ? 22 : 12, 260, [2.2, 5]);
+      world.spawnShockwave(x, y, ev.isBoss ? 160 : 60, '#f8fafc', 0.3);
+      world.bus.emit('enemyKilled', {
+        enemyId: -1,
+        archetype: ev.archetype ?? 'feinter',
+        x,
+        y,
+        scoreAwarded: 0,
+        isBoss: Boolean(ev.isBoss),
+        isElite: Boolean(ev.isElite),
+      });
+      break;
+    case 'dash':
+      world.spawnDashGhost(x, y, ev.angle ?? 0, world.getPlayerBySlot(ev.slot ?? -1)?.appearance.visorColor ?? '#38bdf8');
+      world.bus.emit('playerDashed', { x, y, dirX: ev.dirX ?? 0, dirY: ev.dirY ?? 0 });
+      break;
+    case 'hurt':
+      world.spawnParticles(x, y, '#f43f5e', 14, 250);
+      world.bus.emit('playerDamaged', { amount: ev.amount ?? 1, remainingHp: ev.value ?? 0, slot: ev.slot });
+      break;
+    case 'pickup':
+      world.spawnParticles(x, y, ev.kind === 'mana' ? '#38bdf8' : ev.kind === 'vitality' ? '#10b981' : '#f59e0b', 7, 140);
+      world.bus.emit('pickupCollected', {
+        kind: (ev.kind as 'shard' | 'vitality' | 'mana') ?? 'shard',
+        value: ev.value ?? 1,
+        x,
+        y,
+      });
+      break;
+    case 'clear':
+      world.bus.emit('roomCleared', {
+        roomNumber: world.room.roomNumber,
+        floorNumber: world.room.floorNumber,
+        isBossRoom: Boolean(ev.isBossRoom),
+      });
+      break;
+    case 'boss_phase':
+      world.spawnShockwave(x, y, 220, '#f43f5e', 0.5);
+      world.bus.emit('bossPhaseChanged', { x, y, phase: ev.phase ?? 2 });
+      break;
+    case 'enemy_attack':
+      world.bus.emit('enemyAttack', {
+        enemyId: -1,
+        archetype: ev.archetype ?? 'feinter',
+        x,
+        y,
+        variant: ev.variant,
+      });
+      break;
+    case 'shield_break':
+      world.spawnParticles(x, y, '#7dd3fc', 12, 220);
+      world.bus.emit('shieldBroken', { enemyId: -1, x, y });
+      break;
+    default:
+      break;
+  }
+}
+
+/** Hooks the host's bus so every gameplay event also becomes a compact FX record for the squad. */
+export function bindHostFxCollector(world: World, sink: NetFxEvent[], isRecording: () => boolean): () => void {
+  const push = (ev: NetFxEvent): void => {
+    if (!isRecording()) return;
+    if (sink.length < 120) sink.push(ev);
+  };
+  const bus = world.bus;
+  const offs = [
+    bus.on('shotFired', ({ x, y, angle, weapon }) => push({ type: 'shot', x: r1(x), y: r1(y), angle: r2(angle), weapon, slot: world.player.slot })),
+    bus.on('meleeSwung', ({ x, y, angle, hits, deflected }) => push({ type: 'melee', x: r1(x), y: r1(y), angle: r2(angle), hits, deflected })),
+    bus.on('abilityUsed', ({ x, y, converted }) => push({ type: 'ability', x: r1(x), y: r1(y), value: converted })),
+    bus.on('elementalReaction', ({ x, y, kind }) => push({ type: 'reaction', x: r1(x), y: r1(y), kind })),
+    bus.on('explosion', ({ x, y, radius, kind }) => push({ type: 'explosion', x: r1(x), y: r1(y), radius, kind })),
+    bus.on('enemyHit', ({ x, y, damage, isReflexCrit }) => push({ type: 'hit', x: r1(x), y: r1(y), amount: damage, isReflexCrit })),
+    bus.on('enemyKilled', ({ x, y, archetype, isBoss, isElite }) => push({ type: 'kill', x: r1(x), y: r1(y), archetype, isBoss, isElite })),
+    bus.on('playerDashed', ({ x, y, dirX, dirY }) =>
+      push({ type: 'dash', x: r1(x), y: r1(y), dirX: r2(dirX), dirY: r2(dirY), angle: r2(Math.atan2(dirY, dirX)), slot: world.player.slot }),
+    ),
+    bus.on('playerDamaged', ({ amount, remainingHp, slot }) => {
+      const p = world.getPlayerBySlot(slot ?? world.player.slot);
+      push({ type: 'hurt', x: r1(p?.x ?? 0), y: r1(p?.y ?? 0), amount, value: remainingHp, slot });
+    }),
+    bus.on('pickupCollected', ({ x, y, kind, value }) => push({ type: 'pickup', x: r1(x), y: r1(y), kind, value })),
+    bus.on('roomCleared', ({ isBossRoom }) => push({ type: 'clear', isBossRoom })),
+    bus.on('bossPhaseChanged', ({ x, y, phase }) => push({ type: 'boss_phase', x: r1(x), y: r1(y), phase })),
+    bus.on('enemyAttack', ({ x, y, archetype, variant }) => push({ type: 'enemy_attack', x: r1(x), y: r1(y), archetype, variant })),
+    bus.on('shieldBroken', ({ x, y }) => push({ type: 'shield_break', x: r1(x), y: r1(y) })),
+  ];
+  return () => {
+    for (const off of offs) off();
+  };
+}

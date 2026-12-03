@@ -1,0 +1,185 @@
+import type { GamePhase, NetFxEvent, NetPrivateState, NetWorldSnapshot } from '../types';
+import type { World } from '../World';
+
+/** Rounds to 1 decimal (keeps the JSON small: positions do not need more precision on screen). */
+const r1 = (n: number): number => Math.round(n * 10) / 10;
+/** Rounds to 2 decimals (timers). */
+const r2 = (n: number): number => Math.round(n * 100) / 100;
+
+/**
+ * Host -> everyone. A compact picture of the dynamic world. Static room geometry travels separately
+ * (once per room) as a `room` event, so a snapshot stays in the low KB even with 6 players on screen.
+ */
+export function buildNetSnapshot(
+  world: World,
+  ctx: { tick: number; phase: GamePhase; roomSerial: number; modalSecondsLeft: number; fx: NetFxEvent[] },
+): NetWorldSnapshot {
+  const room = world.room;
+  const projectiles: NetWorldSnapshot['projectiles'] = [];
+  world.projectiles.forEachActive((p) => {
+    projectiles.push({
+      id: p.id,
+      owner: p.owner,
+      kind: p.kind,
+      x: r1(p.x),
+      y: r1(p.y),
+      vx: Math.round(p.vx),
+      vy: Math.round(p.vy),
+      radius: r1(p.radius),
+      color: p.color,
+    });
+  });
+
+  return {
+    tick: ctx.tick,
+    roomSerial: ctx.roomSerial,
+    modalOwnerSlot: world.modalOwnerSlot,
+    modalSecondsLeft: r1(ctx.modalSecondsLeft),
+    phase: ctx.phase,
+    seed: world.seed,
+    roomNumber: room.roomNumber,
+    floorNumber: room.floorNumber,
+    isBonusRoom: room.isBonusRoom,
+    entryDirection: room.entryDirection,
+    exitUnlocked: room.exitGate.unlocked,
+    score: world.score,
+    gold: Math.round(world.shards),
+    curses: world.curses,
+    combo: r2(world.combo),
+    bossIntroTimer: r2(world.bossIntroTimer),
+    gashaponMessage: world.gashaponMessage,
+    upgradeMode: world.upgradeMode,
+    bossWeaponOffer: world.bossWeaponOffer,
+    pendingWeaponOffer: world.pendingWeaponOffer,
+    upgradeChoiceIds: [],
+    defeatReason: world.defeatReason,
+    players: world.players.map((p) => ({
+      slot: p.slot,
+      name: p.name,
+      x: r1(p.x),
+      y: r1(p.y),
+      aimAngle: r2(p.aimAngle),
+      hp: p.hp,
+      maxHp: p.maxHp,
+      mana: Math.round(p.mana),
+      maxMana: p.maxMana,
+      downed: p.hp <= 0,
+      reviveProgress: r2(p.reviveProgress),
+      invulnTimer: r2(p.invulnTimer),
+      hitFlashTimer: r2(p.hitFlashTimer),
+      dashTimer: r2(p.dashTimer),
+      dashCooldownTimer: r2(p.dashCooldownTimer),
+      meleeCooldownTimer: r2(p.meleeCooldownTimer),
+      abilityCooldownTimer: r2(p.abilityCooldownTimer),
+      hyperReflexTimer: r2(p.hyperReflexTimer),
+      freezeTimer: r2(p.freezeTimer),
+      poisonTimer: r2(p.poisonTimer),
+      activeWeapon: p.activeWeapon,
+      unlockedWeapons: p.unlockedWeapons,
+      weaponLevels: p.weaponLevels,
+      appearance: p.appearance,
+      walkDistance: r1(p.walkDistance),
+      trackingActive: p.trackingActive,
+      trackingBeamEndX: r1(p.trackingBeamEndX),
+      trackingBeamEndY: r1(p.trackingBeamEndY),
+    })),
+    enemies: world.enemies.map((e) => ({
+      id: e.id,
+      archetype: e.archetype,
+      isElite: e.isElite,
+      isBoss: e.isBoss,
+      bossName: e.bossName,
+      bossPhase: e.bossPhase,
+      x: r1(e.x),
+      y: r1(e.y),
+      radius: r1(e.radius),
+      hp: Math.round(e.hp),
+      maxHp: Math.round(e.maxHp),
+      shield: Math.round(e.shield),
+      maxShield: Math.round(e.maxShield),
+      angle: r2(e.angle),
+      hitFlashTimer: r2(e.hitFlashTimer),
+      freezeTimer: r2(e.freezeTimer),
+      poisonTimer: r2(e.poisonTimer),
+      feintFlash: r2(e.feintFlash),
+      attackState: e.attackState,
+      attackTimer: r2(e.attackTimer),
+      telegraphAngle: r2(e.telegraphAngle),
+      telegraphDuration: r2(e.telegraphDuration),
+      blinkTargetX: Math.round(e.blinkTargetX),
+      blinkTargetY: Math.round(e.blinkTargetY),
+      dying: e.dying,
+      deathTimer: r2(e.deathTimer),
+      maxDeathTimer: r2(e.maxDeathTimer),
+    })),
+    projectiles,
+    hazards: world.hazards
+      .filter((h) => !h.detonated)
+      .map((h) => ({
+        id: h.id,
+        kind: h.kind,
+        x: Math.round(h.x),
+        y: Math.round(h.y),
+        radius: h.radius,
+        hp: h.hp,
+        maxHp: h.maxHp,
+        hitFlashTimer: r2(h.hitFlashTimer),
+      })),
+    pickups: world.pickups.map((p) => ({
+      id: p.id,
+      kind: p.kind,
+      x: r1(p.x),
+      y: r1(p.y),
+      radius: p.radius,
+      value: p.value,
+    })),
+    statusZones: world.statusZones.map((z) => ({ ...z })),
+    mortarTelegraphs: world.mortarTelegraphs.map((m) => ({ ...m })),
+    pet: world.pet
+      ? {
+          kind: world.pet.kind,
+          name: world.pet.name,
+          abilityLabel: world.pet.abilityLabel,
+          x: r1(world.pet.x),
+          y: r1(world.pet.y),
+          facing: r2(world.pet.facing),
+          bobPhase: r2(world.pet.bobPhase),
+        }
+      : null,
+    sanctuaryState: {
+      altarUsed: room.bonusAltar?.used,
+      gashaponUses: room.gashapon?.usesLeft,
+      gashaponExploded: room.gashapon?.exploded,
+      obeliskState: room.challengeObelisk?.state,
+      obeliskWave: room.challengeObelisk?.currentWave,
+      npcUses: room.npc?.usesLeft,
+      weaponDropCollected: room.weaponDrop?.collected,
+    },
+    fxEvents: ctx.fx,
+  };
+}
+
+/** Host -> one squad member. Anything that only matters to that player (stats, upgrade offers). */
+export function buildPrivateState(world: World, slot: number, modalSecondsLeft: number): NetPrivateState | null {
+  const p = world.getPlayerBySlot(slot);
+  if (!p) return null;
+  const ownsModal = world.modalOwnerSlot === slot;
+  return {
+    stats: { ...p.stats },
+    synergies: { ...p.synergies },
+    appliedUpgrades: [...world.appliedUpgrades],
+    rerollCost: world.getRerollCost(),
+    modalOwnerSlot: world.modalOwnerSlot,
+    upgradeMode: world.upgradeMode,
+    upgradeChoices: ownsModal
+      ? world.upgradeChoices.map((c) => {
+          const { apply: _apply, ...plain } = c;
+          void _apply;
+          return plain;
+        })
+      : [],
+    bossWeaponOffer: ownsModal ? world.bossWeaponOffer : null,
+    pendingWeaponOffer: ownsModal ? world.pendingWeaponOffer : null,
+    modalSecondsLeft,
+  };
+}

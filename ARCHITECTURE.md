@@ -16,7 +16,7 @@ Resumen técnico basado exclusivamente en el código real del repositorio (`solo
 | `build` | `vite build` | Compila cliente SPA + PWA en `dist/` |
 | `preview` | `vite preview` | Previsualiza `dist/` estático |
 | `typecheck` / `lint` | `tsc --noEmit` | Verificación estática de tipos |
-| `test` | `tsx --test src/engine/engine.test.ts src/core/simulation.test.ts src/core/coop.test.ts src/core/polish.test.ts` | Ejecuta los 4 archivos de pruebas (39 tests) |
+| `test` | `tsx --test src/engine/engine.test.ts src/core/simulation.test.ts src/core/coop.test.ts src/core/polish.test.ts src/core/network.test.ts` | Ejecuta los 5 archivos de pruebas (47 tests) |
 | `verify` | `npm run typecheck && npm run test && npm run build` | Pipeline local completo |
 | `build:server` | `node scripts/bundle-server.mjs` | Empaqueta `server.ts` a `electron/server.cjs` con `esbuild` |
 | `build:exe` | `npm run build && npm run build:server && node scripts/prepare-electron.mjs` | Prepara `electron/dist` y `electron/server.cjs` para Electron |
@@ -39,6 +39,7 @@ src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FS
    │       │                   worldCombat,worldHudSnapshot}.ts
    │       ├── src/core/{RoomGenerator,upgrades,character,config,types,challenge,profile,netSnapshot}.ts
    │       │   ├── src/core/room/{roomGeometry,roomConnectivity,bonusSanctuary,combatRoomBuilder,fixedRoomLayouts}.ts
+   │       │   ├── src/core/net/{snapshotSerializer,snapshotApplier,netFxPipeline}.ts
    │       │   └── src/data/{weapons,biomes,aesthetics,pets,coopPresets,upgradesCatalog,roomTemplates}.ts
    │       └── src/entities/{Player,Enemy,Projectile,Pickup}.ts
    ├──▶ src/systems/{Movement,Weapon,EnemyAI,Collision,Pet,Progression}System.ts (simulación a 60 Hz)
@@ -71,12 +72,13 @@ src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FS
   - En dev (`NODE_ENV !== 'production'`) monta Vite en `middlewareMode`; en prod sirve `dist/` (o `GAME_DIST_DIR`) como SPA.
 - **Desktop Windows (`electron/main.cjs`)**: arranca `electron/server.cjs` embebido (`EMBEDDED_SERVER=1`) o un servidor HTTP estático de respaldo y abre `BrowserWindow`.
 
-## 4. Suite de Tests Existente (39 tests, `node:test` vía `tsx --test`)
+## 4. Suite de Tests Existente (47 tests, `node:test` vía `tsx --test`)
 
 1. **`src/engine/engine.test.ts`** (9 tests): paso fijo y alpha de interpolación en `GameLoop`, clamp de deltas/substeps, pausa por hitstop, determinismo de `SeededRng`, límite de recursión en `EventBus`, reutilización sin crecimiento en `ObjectPool`, consultas en `SpatialHashGrid`, mezcla de entrada táctil en `InputManager` y round-trip de URLs de reto (`challenge.ts`).
 2. **`src/core/simulation.test.ts`** (14 tests): generación determinista BFS de salas y jefes cada 3 etapas (`RoomGenerator`), economía de maná y arma inicial, espada cuerpo a cuerpo (daño, desvío de proyectiles, recuperación de maná), sinergias mecánicas y reacciones elementales, economía/gashapon/obelisco de 3 oleadas, escopeta/plasma/habilidad activa/cajas, perks de etapa y pactos malditos, mascota en etapa 2, estética dinámica y FSM de intro de jefe, personalización de personaje, santuarios bonus, NPCs (Herrero/Curandero) con tope de 2 armas y efectos/audio atmosféricos.
 3. **`src/core/coop.test.ts`** (11 tests): escalado de dificultad 1–6 jugadores, spawn de escuadrón de 6 héroes, compatibilidad del modo solitario, estabilidad de simulación de 25s con 6 jugadores, targeting al jugador vivo más cercano, derribo/reanimación y derrota total, reincorporación al cambiar de sala, serialización/reconstrucción de `netSnapshot`, privacidad de modales por dueño de slot, latching de `RemoteInput` y parsing en `parseServerAddress`.
 4. **`src/core/polish.test.ts`** (5 tests): semilla diaria determinista (`dailySeed`), resiliencia de `profile.ts` ante almacenamiento corrupto, acumulación de estadísticas/récords con límite de 30 entradas diarias, y mapeo de sticks/gatillos/deadzone/apuntado en `GamepadAdapter`.
+5. **`src/core/network.test.ts`** (8 tests): topes de ráfagas en `capFxEvents`, replay completo de los 14 FX en `applyNetFx`, grabación/tope de 120/desuscripción en `bindHostFxCollector`, interpolación vs. snap > 260 px, liberación al pool y purga de `tracked`, sincronización de `sanctuaryState`/hazards/pickups/zonas/morteros/mascota y estado privado por slot (`buildPrivateState`/`applyPrivateState`).
 
 ## 5. CI/CD y Despliegue Actual
 
