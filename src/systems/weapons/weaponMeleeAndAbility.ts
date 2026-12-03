@@ -1,0 +1,190 @@
+import type { World } from '../../core/World';
+import { normalizeAngleDiff } from './weaponBallistics';
+
+/**
+ * Active Character Ability [C]: PULSO DE RUPTURA (0 Maná, 10s CD)
+ * - Unleashes an expanding shockwave (215px radius)
+ * - Converts all enemy bullets inside into Gold + Mana
+ * - Strips enemy energy shields, deals heavy stagger damage, and grants 2.4s Hiper-Reflejo (Crits!)
+ */
+export function executeActiveAbility(world: World): boolean {
+  const player = world.player;
+  if (player.hp <= 0 || player.abilityCooldownTimer > 0) return false;
+
+  const radius = 215;
+  player.abilityCooldownTimer = player.stats.abilityCooldown;
+  player.hyperReflexTimer = 2.4;
+  player.invulnTimer = Math.max(player.invulnTimer, 0.35);
+
+  world.spawnShockwave(player.x, player.y, radius, '#00f0ff', 0.38);
+  world.spawnShockwave(player.x, player.y, radius * 0.68, '#f43f5e', 0.28);
+  world.spawnParticles(player.x, player.y, '#00f0ff', 28, 340, [2.4, 5.2]);
+  // In a squad only the local hero gets the big callouts, otherwise 6 players bury the screen in text.
+  const showCallouts = world.players.length <= 1 || player.slot === world.localSlot;
+  if (showCallouts) world.spawnFloatingText(player.x, player.y - 40, '¡PULSO DE RUPTURA!', '#00f0ff', 1.18);
+
+  let converted = 0;
+  world.projectiles.forEachActive((proj) => {
+    if (proj.owner !== 'enemy') return;
+    if (Math.hypot(proj.x - player.x, proj.y - player.y) <= radius + proj.radius) {
+      converted += 1;
+      world.gold += 3;
+      world.restoreMana(6, false);
+      world.spawnParticles(proj.x, proj.y, '#fbbf24', 5, 160, [2, 3.6]);
+      world.projectiles.release(proj);
+    }
+  });
+
+  for (let i = 0; i < world.enemies.length; i++) {
+    const e = world.enemies[i];
+    if (e.dying) continue;
+    const dx = e.x - player.x;
+    const dy = e.y - player.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= radius + e.radius) {
+      const nx = dist > 0.1 ? dx / dist : 0;
+      const ny = dist > 0.1 ? dy / dist : -1;
+      if (e.shield > 0) {
+        e.shield = Math.max(0, e.shield - 45);
+      }
+      world.damageEnemy(e, 34, nx * 360, ny * 360, true);
+    }
+  }
+
+  for (let i = 0; i < world.hazards.length; i++) {
+    const h = world.hazards[i];
+    if (!h.detonated && Math.hypot(h.x - player.x, h.y - player.y) <= radius) {
+      world.damageHazard(h, 40);
+    }
+  }
+
+  if (converted > 0 && showCallouts) {
+    world.spawnFloatingText(player.x, player.y - 60, `+${converted * 3} ORO · +${converted * 6} MANÁ`, '#fbbf24', 0.96);
+  }
+
+  world.bus.emit('abilityUsed', { x: player.x, y: player.y, converted });
+  return true;
+}
+
+/**
+ * Executes the safe mid-low range Melee Sword Slash (0 Mana cost).
+ * If Filo Espectral synergy is active, also launches a piercing blade wave!
+ */
+export function executeMeleeSlash(world: World): boolean {
+  const player = world.player;
+  if (player.hp <= 0 || player.meleeCooldownTimer > 0) return false;
+
+  const range = player.stats.meleeRange;
+  const arcHalf = (135 * Math.PI) / 360;
+  const dirX = Math.cos(player.aimAngle);
+  const dirY = Math.sin(player.aimAngle);
+
+  player.meleeCooldownTimer = player.stats.meleeCooldown;
+  player.scaleX = 1.18;
+  player.scaleY = 0.86;
+  world.spawnSlashEffect(player.x, player.y, player.aimAngle, range, arcHalf * 2, '#f8fafc');
+  world.addFloorDecal(
+    player.x + dirX * (range * 0.45),
+    player.y + dirY * (range * 0.45),
+    'slash',
+    '#94a3b8',
+    20,
+    0.22,
+  );
+  world.spawnDirectionalParticles(
+    player.x + dirX * (range * 0.5),
+    player.y + dirY * (range * 0.5),
+    dirX,
+    dirY,
+    '#fde68a',
+    7,
+    210,
+  );
+
+  // Synergy: Phantom Slash fires a piercing crescent wave!
+  if (player.synergies.phantomSlash) {
+    world.spawnProjectile({
+      owner: 'player',
+      kind: 'slash_wave',
+      x: player.x + dirX * 26,
+      y: player.y + dirY * 26,
+      vx: dirX * 760,
+      vy: dirY * 760,
+      radius: 15,
+      damage: Math.round(player.stats.meleeDamage * 0.72),
+      manaRefund: 8,
+      maxLife: 0.48,
+      pierceLeft: 3,
+      bouncesLeft: player.synergies.ricochet,
+      color: '#f43f5e',
+    });
+  }
+
+  let hits = 0;
+  let deflected = 0;
+
+  for (let i = 0; i < world.enemies.length; i++) {
+    const e = world.enemies[i];
+    if (e.dying) continue;
+    const dx = e.x - player.x;
+    const dy = e.y - player.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= range + e.radius) {
+      const ang = Math.atan2(dy, dx);
+      if (dist <= player.radius + e.radius + 12 || Math.abs(normalizeAngleDiff(ang, player.aimAngle)) <= arcHalf + 0.14) {
+        hits += 1;
+        const nx = dist > 0.1 ? dx / dist : dirX;
+        const ny = dist > 0.1 ? dy / dist : dirY;
+        world.damageEnemy(e, player.stats.meleeDamage, nx * 290, ny * 290, true);
+        if (player.synergies.cryoRounds) e.freezeTimer = Math.max(e.freezeTimer, 2.2);
+        if (player.synergies.venomRounds) e.poisonTimer = Math.max(e.poisonTimer, 3.0);
+      }
+    }
+  }
+
+  for (let i = 0; i < world.hazards.length; i++) {
+    const h = world.hazards[i];
+    if (h.detonated) continue;
+    const dx = h.x - player.x;
+    const dy = h.y - player.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= range + h.radius) {
+      const ang = Math.atan2(dy, dx);
+      if (Math.abs(normalizeAngleDiff(ang, player.aimAngle)) <= arcHalf + 0.14) {
+        world.damageHazard(h, player.stats.meleeDamage);
+      }
+    }
+  }
+
+  world.projectiles.forEachActive((proj) => {
+    if (proj.owner !== 'enemy') return;
+    const dx = proj.x - player.x;
+    const dy = proj.y - player.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= range + proj.radius + 8) {
+      const ang = Math.atan2(dy, dx);
+      if (Math.abs(normalizeAngleDiff(ang, player.aimAngle)) <= arcHalf + 0.2) {
+        deflected += 1;
+        world.spawnParticles(proj.x, proj.y, '#fef08a', 6, 160, [2, 3.6]);
+        world.projectiles.release(proj);
+      }
+    }
+  });
+
+  if (hits > 0) {
+    world.restoreMana(hits * 14, true);
+  }
+  if (deflected > 0) {
+    world.restoreMana(deflected * 4, false);
+    world.spawnFloatingText(player.x, player.y - 34, '¡PARRY!', '#fde047', 0.95);
+  }
+
+  world.bus.emit('meleeSwung', {
+    x: player.x,
+    y: player.y,
+    angle: player.aimAngle,
+    hits,
+    deflected,
+  });
+  return true;
+}

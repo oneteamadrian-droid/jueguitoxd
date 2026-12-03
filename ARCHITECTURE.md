@@ -42,6 +42,8 @@ src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FS
    │       │   └── src/data/{weapons,biomes,aesthetics,pets,coopPresets,upgradesCatalog,roomTemplates}.ts
    │       └── src/entities/{Player,Enemy,Projectile,Pickup}.ts
    ├──▶ src/systems/{Movement,Weapon,EnemyAI,Collision,Pet,Progression}System.ts (simulación a 60 Hz)
+   │       ├── src/systems/enemyAI/{enemyAITactics,enemySkirmisherAI,enemyRangedAI,enemyBossAI}.ts
+   │       └── src/systems/weapons/{weaponBallistics,weaponFiring,weaponMeleeAndAbility}.ts
    ├──▶ src/engine/{GameLoop,InputManager,GamepadAdapter,RemoteInput,Camera,EventBus,AudioEngine,
    │                ObjectPool,SpatialHashGrid,SeededRng,MultiplayerClient,LiveVoiceClient}.ts
    │       └── src/engine/audio/{musicProfiles,audioUtils,musicSequencer,sfxWeapons,sfxCombatEnv}.ts
