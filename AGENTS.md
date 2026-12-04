@@ -18,6 +18,8 @@ Estas reglas aplican a cualquier agente de IA o desarrollador que trabaje en `so
   *(Atajo equivalente: `npm run verify`)*
 - No hacer push directo ni merge automático a `main`; trabajar siempre en ramas dedicadas y abrir PR para revisión.
 - Todo cambio de lógica de simulación, red o UI crítica debe ir acompañado de tests automatizados que cubran el comportamiento nuevo o corregido.
+- **Prohibido silenciar TypeScript:** cero usos de `as any`, `@ts-ignore` o `@ts-expect-error`.
+- **Determinismo estricto:** prohibido `Math.random()` dentro de `src/core/`, `src/systems/`, `src/entities/` y `src/engine/`; usar siempre `SeededRng`.
 
 ## 3. Dependencias y Tooling
 
