@@ -10,7 +10,7 @@ Estas reglas aplican a cualquier agente de IA o desarrollador que trabaje en `so
 
 ## 2. Disciplina de Pull Requests y Calidad
 
-- **Una sola responsabilidad por PR**: cada PR debe abordar un único objetivo acotado (por ejemplo, una refactorización, un bugfix o una feature específica), sin mezclar limpieza no relacionada con cambios de lógica.
+- **responsabilidad por PR**: cada PR debe abordar maximo 3 objetivo acotados (por ejemplo, una refactorización, un bugfix o una feature específica), sin mezclar limpieza no relacionada con cambios de lógica.
 - **Verificación obligatoria antes de abrir un PR**: todos los checks locales deben pasar sin errores:
   1. `npm run typecheck` (`tsc --noEmit`)
   2. `npm test` (`tsx --test` sobre la suite completa)
@@ -23,7 +23,7 @@ Estas reglas aplican a cualquier agente de IA o desarrollador que trabaje en `so
 
 ## 3. Dependencias y Tooling
 
-- **Prohibido añadir dependencias npm nuevas** (`dependencies` o `devDependencies` en `package.json` o `electron/package.json`) sin aprobación explícita previa del mantenedor.
+- **Evitar a menos se que sea extremadamente necesario añadir dependencias npm nuevas** (`dependencies` o `devDependencies` en `package.json` o `electron/package.json`) sin aprobación explícita previa del mantenedor.
 - Usar **npm** y `package-lock.json` como gestor de paquetes canónico (en línea con `.github/workflows/ci.yml`, `Dockerfile` y `.npmrc`). No introducir lockfiles alternativos ni modificar versiones de dependencias sin motivo justificado.
 - Requerimiento de entorno: Node.js `>= 22.18` (según `package.json#engines`).
 
