@@ -14,6 +14,7 @@ export interface InputSnapshot {
   dashBuffered: boolean;
   meleeBuffered: boolean;
   abilityBuffered: boolean;
+  classSkillBuffered?: boolean;
   primaryHeld: boolean;
   primaryJustPressed: boolean;
   secondaryHeld: boolean;
@@ -33,6 +34,7 @@ export interface PlayerInputSource {
   consumeFlickBuffer(): boolean;
   consumeMeleeBuffer(): boolean;
   consumeAbilityBuffer(): boolean;
+  consumeClassSkillBuffer?(): boolean;
   getSnapshot(): InputSnapshot;
 }
 
@@ -61,6 +63,7 @@ export class InputManager implements PlayerInputSource {
   private flickBufferTimer = 0;
   private meleeBufferTimer = 0;
   private abilityBufferTimer = 0;
+  private classSkillBufferTimer = 0;
 
   private canvas: HTMLCanvasElement | null = null;
   private canvasRect: DOMRect | null = null;
@@ -173,6 +176,10 @@ export class InputManager implements PlayerInputSource {
     this.abilityBufferTimer = 0.18;
   }
 
+  public triggerVirtualClassSkill(): void {
+    this.classSkillBufferTimer = 0.18;
+  }
+
   public clearAll(): void {
     this.keysHeld.clear();
     this.keysJustPressed.clear();
@@ -190,6 +197,7 @@ export class InputManager implements PlayerInputSource {
     this.flickBufferTimer = 0;
     this.meleeBufferTimer = 0;
     this.abilityBufferTimer = 0;
+    this.classSkillBufferTimer = 0;
   }
 
   public updateWorldPointer(
@@ -209,6 +217,7 @@ export class InputManager implements PlayerInputSource {
     if (this.flickBufferTimer > 0) this.flickBufferTimer = Math.max(0, this.flickBufferTimer - dt);
     if (this.meleeBufferTimer > 0) this.meleeBufferTimer = Math.max(0, this.meleeBufferTimer - dt);
     if (this.abilityBufferTimer > 0) this.abilityBufferTimer = Math.max(0, this.abilityBufferTimer - dt);
+    if (this.classSkillBufferTimer > 0) this.classSkillBufferTimer = Math.max(0, this.classSkillBufferTimer - dt);
   }
 
   public consumeDashBuffer(): boolean {
@@ -238,6 +247,14 @@ export class InputManager implements PlayerInputSource {
   public consumeAbilityBuffer(): boolean {
     if (this.abilityBufferTimer > 0) {
       this.abilityBufferTimer = 0;
+      return true;
+    }
+    return false;
+  }
+
+  public consumeClassSkillBuffer(): boolean {
+    if (this.classSkillBufferTimer > 0) {
+      this.classSkillBufferTimer = 0;
       return true;
     }
     return false;
@@ -274,6 +291,7 @@ export class InputManager implements PlayerInputSource {
       dashBuffered: this.dashBufferTimer > 0,
       meleeBuffered: this.meleeBufferTimer > 0,
       abilityBuffered: this.abilityBufferTimer > 0,
+      classSkillBuffered: this.classSkillBufferTimer > 0,
       primaryHeld: this.primaryHeld || this.virtualPrimaryHeld || this.keysHeld.has('KeyJ'),
       primaryJustPressed: this.primaryJustPressed || this.flickBufferTimer > 0,
       secondaryHeld: secondaryActive,
@@ -310,6 +328,9 @@ export class InputManager implements PlayerInputSource {
       }
       if (e.code === 'KeyC' || e.code === 'KeyX') {
         this.abilityBufferTimer = 0.18;
+      }
+      if (e.code === 'KeyQ') {
+        this.classSkillBufferTimer = 0.18;
       }
       if (this.onKeyShortcut) {
         this.onKeyShortcut(e.code);

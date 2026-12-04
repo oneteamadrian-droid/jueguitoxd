@@ -1,4 +1,5 @@
 import type { CharacterAppearance, WeaponId } from '../core/types';
+import type { RpgClassId } from '../data/classes';
 import { drawHeldWeaponSprite } from './weaponSprites';
 
 const INK = '#060609';
@@ -8,6 +9,7 @@ export interface CharacterRenderParams {
   aimAngle: number;
   activeWeapon: WeaponId;
   clock: number;
+  classId?: RpgClassId;
   hitFlash?: boolean;
   dashing?: boolean;
   hyperReflex?: boolean;
@@ -304,6 +306,11 @@ export function drawCharacterSprite(
   }
   ctx.restore();
 
+  // 5B. CLASS SILHOUETTE INSIGNIA (visually distinguishes all 5 RPG classes)
+  if (params.classId) {
+    drawClassInsignia(ctx, params.classId, clock, sway, hitFlash);
+  }
+
   // 6. HELD WEAPON ORIENTED TOWARD AIM ANGLE (delegated to weaponSprites.ts)
   if (showWeapon) {
     ctx.save();
@@ -311,4 +318,91 @@ export function drawCharacterSprite(
     drawHeldWeaponSprite(ctx, activeWeapon, visorGlow, clock, recoilKick);
     ctx.restore();
   }
+}
+
+function drawClassInsignia(
+  ctx: CanvasRenderingContext2D,
+  classId: RpgClassId,
+  clock: number,
+  sway: number,
+  hitFlash: boolean,
+): void {
+  ctx.save();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+
+  if (classId === 'iron_vanguard') {
+    // Heavy riveted steel pauldrons + amber forge chevron crest
+    ctx.fillStyle = hitFlash ? '#ffffff' : '#64748b';
+    drawPoly(ctx, [[-21, -7], [-11, -9], [-10, 6], [-20, 4]]);
+    drawPoly(ctx, [[21, -7], [11, -9], [10, 6], [20, 4]]);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(-18.5, -4, 5, 2.2);
+    ctx.fillRect(13.5, -4, 5, 2.2);
+    drawPoly(ctx, [[-4, -24], [0, -29], [4, -24], [0, -21]]);
+  } else if (classId === 'sigil_acolyte') {
+    // Floating rotating violet/gold runic crown halo behind head
+    ctx.save();
+    ctx.translate(0, -14);
+    ctx.rotate(clock * 1.9);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 17, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#a855f7';
+    ctx.lineWidth = 1.9;
+    ctx.stroke();
+    ctx.fillStyle = '#38bdf8';
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) / 2;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * 17, Math.sin(a) * 17, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  } else if (classId === 'abyss_stalker') {
+    // Flowing crimson tactical scarf + sharp assassin visor gleam
+    ctx.fillStyle = hitFlash ? '#ffffff' : '#e11d48';
+    drawPoly(ctx, [[-12, -3], [12, -3], [9, 2], [-9, 2]]);
+    drawPoly(ctx, [[-9, 0], [-21 + sway * 1.1, 10], [-16 + sway, 15], [-6, 2]]);
+    ctx.fillStyle = '#fda4af';
+    ctx.fillRect(-7, -11, 14, 1.8);
+  } else if (classId === 'plague_alchemist') {
+    // Twin dorsal glowing green reagent vials + brass breather canister
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(-17, -11, 6, 13);
+    ctx.strokeRect(-17, -11, 6, 13);
+    ctx.fillRect(11, -11, 6, 13);
+    ctx.strokeRect(11, -11, 6, 13);
+    ctx.fillStyle = '#4ade80';
+    const lvl = 7 + Math.sin(clock * 6) * 1.5;
+    ctx.fillRect(-15.5, 1 - lvl, 3, lvl);
+    ctx.fillRect(12.5, 1 - lvl, 3, lvl);
+    ctx.fillStyle = '#a3e635';
+    ctx.beginPath();
+    ctx.arc(0, -5, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    // Chrono Warden: spinning cyan/brass astrolabe ring & floating clock needles
+    ctx.save();
+    ctx.translate(0, -4);
+    ctx.rotate(-clock * 2.1);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3.8;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 21, 9, 0.35, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#22d3ee';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(20, 4, 2.6, 0, Math.PI * 2);
+    ctx.arc(-20, -4, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
 }

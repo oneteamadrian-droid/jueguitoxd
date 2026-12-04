@@ -231,7 +231,7 @@ test('Isaac-style Secret Rooms: guaranteed >=1 per biome (never Boss), bullets b
 test('Persistent RPG engine: XP/levels (+2 pts), safe 5-attribute allocation w/ soft-cap, v1->v2 migration & corrupt fallback, 3 factions', () => {
   resetRpgProfileCacheForTest();
   let p = createEmptyRpgProfile();
-  assert.equal(p.version, 2);
+  assert.equal(p.version, 3);
   assert.equal(p.level, 1);
   assert.equal(p.unspentPoints, 0);
 
@@ -287,7 +287,7 @@ test('Persistent RPG engine: XP/levels (+2 pts), safe 5-attribute allocation w/ 
   assert.equal(sanitizedCorrupt.level, 1);
   assert.equal(sanitizedCorrupt.xp, 0);
   assert.equal(sanitizedCorrupt.factions.iron_forge, 100);
-  assert.equal(loadRpgProfile({ getItem: () => '{broken json', setItem: () => {} }).version, 2);
+  assert.equal(loadRpgProfile({ getItem: () => '{broken json', setItem: () => {} }).version, 3);
 
   // 3 Factions clamping [-100..+100] & ranks + tangible bonuses
   let fp = createEmptyRpgProfile();

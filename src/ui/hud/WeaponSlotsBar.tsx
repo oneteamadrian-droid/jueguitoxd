@@ -10,9 +10,17 @@ export interface WeaponSlotsBarProps {
   meleeReadyPct: number;
   abilityReadyPct: number;
   hyperReflexActive: boolean;
+  classSkillName?: string;
+  classSkillGlyph?: string;
+  classSkillColor?: string;
+  classSkillReadyPct?: number;
+  classSkillManaCost?: number;
+  classBuffReadyLabel?: string | null;
+  classShieldCharges?: number;
   onSelectWeapon: (weapon: WeaponId) => void;
   onMelee: () => void;
   onAbility: () => void;
+  onClassSkill?: () => void;
 }
 
 export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
@@ -23,15 +31,24 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
   meleeReadyPct,
   abilityReadyPct,
   hyperReflexActive,
+  classSkillName = 'Hab. Clase',
+  classSkillGlyph = '◆',
+  classSkillColor = '#e11d48',
+  classSkillReadyPct = 1,
+  classSkillManaCost = 22,
+  classBuffReadyLabel = null,
+  classShieldCharges = 0,
   onSelectWeapon,
   onMelee,
   onAbility,
+  onClassSkill,
 }) => {
   const equippedSlots = unlockedWeapons
     .slice(0, MAX_EQUIPPED_WEAPONS)
     .map((id) => WEAPON_META_MAP[id]);
   const meleeReady = meleeReadyPct >= 0.99;
   const abilityReady = abilityReadyPct >= 0.99;
+  const classSkillReady = classSkillReadyPct >= 0.99;
 
   return (
     <div className="flex items-end justify-center pointer-events-none">
@@ -141,6 +158,53 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
             style={{
               width: `${Math.round(meleeReadyPct * 100)}%`,
               backgroundColor: meleeReady ? '#d92638' : '#6c6962',
+            }}
+          />
+        </button>
+
+        {/* Habilidad Activa de Clase [Q] */}
+        <button
+          type="button"
+          data-testid="class-skill-button"
+          onClick={(e) => {
+            e.currentTarget.blur();
+            onClassSkill?.();
+          }}
+          style={{ borderColor: classSkillReady ? classSkillColor : '#3a3e47' }}
+          className={`y2k-cut-sm relative overflow-hidden flex items-center gap-1.5 h-[36px] px-2.5 border text-left transition-colors cursor-pointer ${
+            classSkillReady
+              ? 'bg-[#15131c] hover:border-[#e5dfd2] text-[#e5dfd2]'
+              : 'bg-[#0e1015] text-[#7a766d]'
+          }`}
+          title={`${classSkillName} [Q] (${classSkillManaCost} MP)`}
+        >
+          <span
+            className="inline-flex items-center justify-center px-1.5 h-4 font-mono text-[9px] font-bold"
+            style={{
+              backgroundColor: classSkillReady ? classSkillColor : '#20232b',
+              color: classSkillReady ? '#060609' : '#7e7a72',
+            }}
+          >
+            Q
+          </span>
+          <span className="font-display font-bold text-xs uppercase tracking-wider flex items-center gap-1">
+            <span style={{ color: classSkillReady ? classSkillColor : '#7a766d' }}>{classSkillGlyph}</span>
+            <span className="hidden sm:inline">{classSkillName.split(' ')[0]}</span>
+          </span>
+          <span className="font-mono-tabular text-[9px] font-bold">
+            {classBuffReadyLabel
+              ? classBuffReadyLabel
+              : classShieldCharges > 0
+                ? `⛨${classShieldCharges}`
+                : classSkillReady
+                  ? `${classSkillManaCost}MP`
+                  : `${Math.round(classSkillReadyPct * 100)}%`}
+          </span>
+          <span
+            className="pointer-events-none absolute bottom-0 left-0 h-[2px] transition-[width] duration-75"
+            style={{
+              width: `${Math.round(classSkillReadyPct * 100)}%`,
+              backgroundColor: classSkillReady ? classSkillColor : '#505564',
             }}
           />
         </button>

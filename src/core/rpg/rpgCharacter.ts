@@ -7,6 +7,7 @@
  * Headless-safe and deterministic (zero DOM dependencies).
  */
 import { computeAttributeCurve, computeLuckRarityShift, RPG_BALANCE } from '../../data/balance';
+import { DEFAULT_RPG_CLASS_ID } from '../../data/classes';
 import {
   isRpgAbilityModId,
   isRpgAttributeId,
@@ -21,10 +22,11 @@ import {
   type RpgAttributes,
   type RpgFactionId,
   type RpgFactions,
-  type RpgProfileV2,
+  type RpgProfileV3,
   type RpgWeaponMasteryState,
 } from '../../data/rpgCore';
 import type { PlayerEntity } from '../types';
+import { computeAvailableSkillPoints, computeClassSkillModifiers } from './rpgClasses';
 
 export interface RpgDerivedBonuses {
   baseDamagePct: number;
@@ -50,10 +52,11 @@ export interface RpgDerivedBonuses {
 }
 
 export interface XpGainResult {
-  profile: RpgProfileV2;
+  profile: RpgProfileV3;
   xpAdded: number;
   levelsGained: number;
   pointsGained: number;
+  skillPointsGained: number;
   newLevel: number;
 }
 
@@ -73,9 +76,9 @@ export function createEmptyMasteries(): RpgWeaponMasteryState {
   return out;
 }
 
-export function createEmptyRpgProfile(): RpgProfileV2 {
+export function createEmptyRpgProfile(): RpgProfileV3 {
   return {
-    version: 2,
+    version: 3,
     level: 1,
     xp: 0,
     totalXp: 0,
@@ -84,6 +87,10 @@ export function createEmptyRpgProfile(): RpgProfileV2 {
     factions: createEmptyFactions(),
     masteries: createEmptyMasteries(),
     selectedAbilityMod: 'pulse_standard',
+    selectedClassId: DEFAULT_RPG_CLASS_ID,
+    skillPointsAvailable: 1,
+    unlockedSkills: {},
+    activeSpecBranchByClass: {},
     levelHistory: [{ level: 1, totalXp: 0 }],
     runs: 0,
     coopRuns: 0,
@@ -95,7 +102,7 @@ export function createEmptyRpgProfile(): RpgProfileV2 {
   };
 }
 
-export function cloneRpgProfile(p: RpgProfileV2): RpgProfileV2 {
+export function cloneRpgProfile(p: RpgProfileV3): RpgProfileV3 {
   const masteries = createEmptyMasteries();
   for (const fam of WEAPON_FAMILY_IDS) {
     const entry = p.masteries[fam];
@@ -108,17 +115,26 @@ export function cloneRpgProfile(p: RpgProfileV2): RpgProfileV2 {
     attributes: { ...p.attributes },
     factions: { ...p.factions },
     masteries,
+    unlockedSkills: { ...(p.unlockedSkills ?? {}) },
+    activeSpecBranchByClass: { ...(p.activeSpecBranchByClass ?? {}) },
     levelHistory: p.levelHistory.map((m) => ({ ...m })),
     daily: { ...p.daily },
   };
 }
 
-/** Pure: grants RPG XP, triggers level-ups (+2 unspent attribute points each), and records level history. */
-export function grantRpgXp(prev: RpgProfileV2, amount: number): XpGainResult {
+/** Pure: grants RPG XP, triggers level-ups (+2 Attribute Points and +1 Skill Point each), and records level history. */
+export function grantRpgXp(prev: RpgProfileV3, amount: number): XpGainResult {
   const safeXp = Number.isFinite(amount) && amount > 0 ? Math.floor(amount) : 0;
   const next = cloneRpgProfile(prev);
   if (safeXp <= 0) {
-    return { profile: next, xpAdded: 0, levelsGained: 0, pointsGained: 0, newLevel: next.level };
+    return {
+      profile: next,
+      xpAdded: 0,
+      levelsGained: 0,
+      pointsGained: 0,
+      skillPointsGained: 0,
+      newLevel: next.level,
+    };
   }
 
   next.totalXp += safeXp;
@@ -137,22 +153,24 @@ export function grantRpgXp(prev: RpgProfileV2, amount: number): XpGainResult {
   if (next.level >= RPG_BALANCE.maxLevel) {
     next.xp = 0;
   }
+  next.skillPointsAvailable = computeAvailableSkillPoints(next.level, next.unlockedSkills, next.selectedClassId);
 
   return {
     profile: next,
     xpAdded: safeXp,
     levelsGained,
     pointsGained: levelsGained * RPG_BALANCE.attributePointsPerLevel,
+    skillPointsGained: levelsGained,
     newLevel: next.level,
   };
 }
 
 /** Pure: safely allocates unspent points into one of the 5 RPG attributes. Never overspends or goes negative. */
 export function allocateAttributePoint(
-  prev: RpgProfileV2,
+  prev: RpgProfileV3,
   attr: RpgAttributeId,
   count = 1,
-): { ok: boolean; profile: RpgProfileV2 } {
+): { ok: boolean; profile: RpgProfileV3 } {
   if (!isRpgAttributeId(attr)) return { ok: false, profile: prev };
   const safeCount = Number.isFinite(count) ? Math.floor(count) : 0;
   if (safeCount <= 0 || prev.unspentPoints < safeCount) {
@@ -170,11 +188,11 @@ export function allocateAttributePoint(
 
 /** Pure: adjusts reputation for one of the 3 factions, clamping strictly to [-100, +100]. */
 export function adjustFactionReputation(
-  prev: RpgProfileV2,
+  prev: RpgProfileV3,
   factionId: RpgFactionId,
   delta: number,
 ): {
-  profile: RpgProfileV2;
+  profile: RpgProfileV3;
   previousRank: FactionRankId;
   newRank: FactionRankId;
   value: number;
@@ -197,7 +215,7 @@ export function adjustFactionReputation(
 }
 
 /** Pure: switches selected active ability modifier if valid. */
-export function setSelectedAbilityMod(prev: RpgProfileV2, modId: RpgAbilityModId): RpgProfileV2 {
+export function setSelectedAbilityMod(prev: RpgProfileV3, modId: RpgAbilityModId): RpgProfileV3 {
   if (!isRpgAbilityModId(modId)) return prev;
   const next = cloneRpgProfile(prev);
   next.selectedAbilityMod = modId;
@@ -208,7 +226,7 @@ export function setSelectedAbilityMod(prev: RpgProfileV2, modId: RpgAbilityModId
  * Pure: computes bounded mechanical RPG bonuses from all 5 attributes (diminishing returns)
  * combined with the active rank modifiers of the 3 factions.
  */
-export function computeRpgDerivedBonuses(profile: RpgProfileV2): RpgDerivedBonuses {
+export function computeRpgDerivedBonuses(profile: RpgProfileV3): RpgDerivedBonuses {
   const a = profile.attributes;
   const cfg = RPG_BALANCE.attributes;
 
@@ -347,11 +365,13 @@ export function computeRpgDerivedBonuses(profile: RpgProfileV2): RpgDerivedBonus
  * Idempotently syncs persistent RPG stat bonuses (HP, Mana, Mana Regen, Dash Speed) onto a PlayerEntity
  * by diffing against previously applied deltas so live mid-run attribute allocation never double-stacks.
  */
-export function syncRpgBonusesToPlayer(player: PlayerEntity, profile: RpgProfileV2): RpgDerivedBonuses {
+export function syncRpgBonusesToPlayer(player: PlayerEntity, profile: RpgProfileV3): RpgDerivedBonuses {
   const bonuses = computeRpgDerivedBonuses(profile);
+  const classMods = computeClassSkillModifiers(profile);
   const prev = player.rpgApplied ?? { maxHp: 0, maxMana: 0, manaRegen: 0 };
 
-  const dHp = bonuses.maxHpBonus - prev.maxHp;
+  const targetMaxHpBonus = bonuses.maxHpBonus + classMods.maxHpBonus;
+  const dHp = targetMaxHpBonus - prev.maxHp;
   if (dHp !== 0) {
     player.stats.maxHp = Math.max(2, player.stats.maxHp + dHp);
     player.maxHp = player.stats.maxHp;
@@ -374,16 +394,19 @@ export function syncRpgBonusesToPlayer(player: PlayerEntity, profile: RpgProfile
     }
   }
 
-  const dRegen = +(bonuses.manaRegenBonus - prev.manaRegen).toFixed(3);
+  const targetRegenBonus = +(bonuses.manaRegenBonus + classMods.manaRegenBonus).toFixed(3);
+  const dRegen = +(targetRegenBonus - prev.manaRegen).toFixed(3);
   if (dRegen !== 0) {
     player.stats.manaRegen = Math.max(1.0, +(player.stats.manaRegen + dRegen).toFixed(2));
   }
 
   player.rpgApplied = {
-    maxHp: bonuses.maxHpBonus,
+    maxHp: targetMaxHpBonus,
     maxMana: bonuses.maxManaBonus,
-    manaRegen: bonuses.manaRegenBonus,
+    manaRegen: targetRegenBonus,
   };
   player.rpgBonuses = bonuses;
+  player.classId = classMods.classId;
+  player.classSkillMods = classMods;
   return bonuses;
 }

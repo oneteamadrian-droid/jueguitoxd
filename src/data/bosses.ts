@@ -1,15 +1,22 @@
 import type { BiomeId } from '../core/types';
+import {
+  EXTRA_BOSS_CATALOG,
+  type ExtraBossArchetypeId,
+  type ExtraBossAttackKind,
+} from './bossesExtra';
 
-export type BossArchetypeId =
+export type CoreBossArchetypeId =
   | 'iron_warden'
   | 'sigil_oracle'
   | 'necrotic_hive'
   | 'voltaic_judge'
   | 'abyss_architect';
 
+export type BossArchetypeId = CoreBossArchetypeId | ExtraBossArchetypeId;
+
 export type BossPhase = 1 | 2 | 3;
 
-export type BossAttackKind =
+export type CoreBossAttackKind =
   | 'warden_charge'
   | 'warden_fan'
   | 'warden_double_charge'
@@ -42,6 +49,8 @@ export type BossAttackKind =
   | 'architect_finale_triple_impact'
   | 'architect_finale_sigil_burst';
 
+export type BossAttackKind = CoreBossAttackKind | ExtraBossAttackKind;
+
 export interface BossPhaseTaunts {
   readonly intro: string;
   readonly phase2: string;
@@ -70,7 +79,7 @@ export const BOSS_PHASE_TRANSITION_SEC = 1.1;
 export const BOSS_TAUNT_DURATION_SEC = 2.3;
 export const BOSS_PHASE_FLASH_SEC = 0.65;
 
-export const BOSS_CATALOG: readonly BossArchetypeConfig[] = [
+export const PRIMARY_BIOME_BOSSES: readonly BossArchetypeConfig[] = [
   {
     id: 'iron_warden',
     name: 'CENTINELA DE HIERRO',
@@ -198,32 +207,56 @@ export const BOSS_CATALOG: readonly BossArchetypeConfig[] = [
   },
 ];
 
-export const BOSS_MAP: Readonly<Record<BossArchetypeId, BossArchetypeConfig>> = {
-  iron_warden: BOSS_CATALOG[0],
-  sigil_oracle: BOSS_CATALOG[1],
-  necrotic_hive: BOSS_CATALOG[2],
-  voltaic_judge: BOSS_CATALOG[3],
-  abyss_architect: BOSS_CATALOG[4],
-};
+export const BOSS_CATALOG: readonly BossArchetypeConfig[] = [
+  ...PRIMARY_BIOME_BOSSES,
+  ...EXTRA_BOSS_CATALOG,
+];
+
+export const BOSS_MAP: Readonly<Record<BossArchetypeId, BossArchetypeConfig>> = BOSS_CATALOG.reduce(
+  (acc, cfg) => {
+    acc[cfg.id] = cfg;
+    return acc;
+  },
+  {} as Record<BossArchetypeId, BossArchetypeConfig>,
+);
 
 const BOSS_BY_BIOME_ID: Readonly<Record<BiomeId, BossArchetypeConfig>> = {
-  tech: BOSS_CATALOG[0],
-  lava: BOSS_CATALOG[1],
-  ice: BOSS_CATALOG[2],
-  toxic: BOSS_CATALOG[3],
-  void: BOSS_CATALOG[4],
+  tech: PRIMARY_BIOME_BOSSES[0],
+  lava: PRIMARY_BIOME_BOSSES[1],
+  ice: PRIMARY_BIOME_BOSSES[2],
+  toxic: PRIMARY_BIOME_BOSSES[3],
+  void: PRIMARY_BIOME_BOSSES[4],
 };
 
-/** Maps any stage/biome index (including > 4) safely onto the 5 biome bosses. */
+/** Maps any stage/biome index (including > 4) safely onto the 5 primary biome bosses. */
 export function getBossForBiomeIndex(biomeIndex: number): BossArchetypeConfig {
-  const count = BOSS_CATALOG.length;
+  const count = PRIMARY_BIOME_BOSSES.length;
   const safe = Number.isFinite(biomeIndex) ? Math.floor(biomeIndex) : 0;
   const normalized = ((safe % count) + count) % count;
-  return BOSS_CATALOG[normalized];
+  return PRIMARY_BIOME_BOSSES[normalized];
 }
 
 export function getBossForBiomeId(biomeId: BiomeId): BossArchetypeConfig {
-  return BOSS_BY_BIOME_ID[biomeId] ?? BOSS_CATALOG[0];
+  return BOSS_BY_BIOME_ID[biomeId] ?? PRIMARY_BIOME_BOSSES[0];
+}
+
+export function getBossesForBiome(biomeId: BiomeId): BossArchetypeConfig[] {
+  return BOSS_CATALOG.filter((b) => b.biomeId === biomeId);
+}
+
+/** Deterministic run-varied boss selector across all 11 bosses for a given biome & seed/stage. */
+export function pickBossForStage(biomeIndex: number, seed: string, stageNumber: number): BossArchetypeConfig {
+  const primary = getBossForBiomeIndex(biomeIndex);
+  const pool = getBossesForBiome(primary.biomeId);
+  if (pool.length <= 1) return primary;
+  let hash = 2166136261;
+  const key = `${seed}:boss:${primary.biomeId}:${stageNumber}`;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const idx = (hash >>> 0) % pool.length;
+  return pool[idx] ?? primary;
 }
 
 export function getBossConfig(id?: BossArchetypeId, biomeIndex = 0): BossArchetypeConfig {

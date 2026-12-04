@@ -36,6 +36,11 @@ import {
 } from './layers/effectsOverlayLayer';
 import { drawAtmosphericVignette, drawSceneLighting } from './layers/lightingLayer';
 import { drawBossBeamTelegraphs } from './layers/bossTelegraphsLayer';
+import {
+  drawClassPlayerOverlays,
+  drawClassSkillZones,
+  drawEnemyClassStatuses,
+} from './layers/classSkillsLayer';
 import { drawEnemies } from './layers/enemiesLayer';
 import { drawTurretPods, drawWeaponChargeIndicator } from './layers/exoticProjectilesLayer';
 import { drawRoomNpc, drawWeaponDrop } from './layers/npcStationsLayer';
@@ -125,6 +130,7 @@ export class CanvasRenderer {
     drawBiomeTraps(ctx, world, this.pulseClock);
     drawArenaFloorProps(ctx, world, palette, this.pulseClock);
     drawStatusZones(ctx, world, this.pulseClock);
+    drawClassSkillZones(ctx, world, this.pulseClock);
     drawSceneLighting(ctx, world, palette, this.pulseClock);
     drawMortarTelegraphs(ctx, world);
     drawBossBeamTelegraphs(ctx, world, this.pulseClock);
@@ -160,12 +166,14 @@ export class CanvasRenderer {
     drawShockwaves(ctx, world);
     drawTrackingBeam(ctx, world);
     drawEnemies(ctx, world, alpha, this.pulseClock);
+    drawEnemyClassStatuses(ctx, world, alpha, this.pulseClock);
     if (world.pet) {
       drawPet(ctx, world.pet, alpha);
     }
     drawDashGhosts(ctx, world);
     drawTurretPods(ctx, world);
     drawPlayer(ctx, world, alpha, this.pulseClock);
+    drawClassPlayerOverlays(ctx, world, alpha, this.pulseClock);
     drawWeaponChargeIndicator(ctx, world, alpha);
     drawOrbitalOrbs(ctx, world, alpha, this.pulseClock);
     drawMuzzleFlashes(ctx, world);

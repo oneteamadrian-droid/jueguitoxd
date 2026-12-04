@@ -5,6 +5,7 @@ import type { PlayerInputSource } from '../engine/InputManager';
 import { getEffectiveDashCooldown } from './RelicSystem';
 import { getExpandedRelicStats, hasAnchorRule } from './relicExpandedHooks';
 import { onPlayerDashRelics } from './relicMobilityHooks';
+import { onClassSkillPlayerDash } from './skills/skillCombatHooks';
 
 const DASH_DURATION = 0.14;
 
@@ -104,6 +105,7 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
 
     world.spawnParticles(player.x, player.y, '#22d3ee', 10, 210, [2, 4]);
     onPlayerDashRelics(world, player, player.dashDirX, player.dashDirY);
+    onClassSkillPlayerDash(world, player, player.dashDirX, player.dashDirY);
     world.bus.emit('playerDashed', {
       x: player.x,
       y: player.y,

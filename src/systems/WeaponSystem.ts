@@ -7,8 +7,9 @@ import { updateChargeAndBeamWeapons } from './weapons/weaponChargeAndBeam';
 import { updateExoticSummons } from './weapons/weaponExoticMechanics';
 import { handlePrimaryWeaponFire } from './weapons/weaponFiring';
 import { executeActiveAbility, executeMeleeSlash } from './weapons/weaponMeleeAndAbility';
+import { executeClassActiveSkill } from './skills/classActiveSkills';
 
-export { executeActiveAbility, executeMeleeSlash };
+export { executeActiveAbility, executeClassActiveSkill, executeMeleeSlash };
 
 export function updateWeaponSystem(
   world: World,
@@ -50,6 +51,12 @@ export function updateWeaponSystem(
   // Active Skill [C]
   if (input.consumeAbilityBuffer()) {
     executeActiveAbility(world);
+  }
+
+  // Class Active Skill [Q]
+  if (input.consumeClassSkillBuffer?.()) {
+    const ptr = input.getSnapshot().pointer;
+    executeClassActiveSkill(world, ptr.inside ? ptr.worldX : undefined, ptr.inside ? ptr.worldY : undefined);
   }
 
   // Melee Sword Attack [RMB / E / F]

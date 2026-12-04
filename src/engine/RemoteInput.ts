@@ -20,6 +20,7 @@ export class RemoteInput implements PlayerInputSource {
   private flickBuffer = 0;
   private meleeBuffer = 0;
   private abilityBuffer = 0;
+  private classSkillBuffer = 0;
   private interactLatched = false;
   private weaponSwitchSlot: 0 | 1 | null = null;
   private cycleDelta: 1 | -1 | null = null;
@@ -43,6 +44,7 @@ export class RemoteInput implements PlayerInputSource {
     if (cmd.dashPressed) this.dashBuffer = BUFFER_SECONDS;
     if (cmd.meleePressed) this.meleeBuffer = BUFFER_SECONDS;
     if (cmd.abilityPressed) this.abilityBuffer = BUFFER_SECONDS;
+    if (cmd.classSkillPressed) this.classSkillBuffer = BUFFER_SECONDS;
     if (cmd.interactPressed) this.interactLatched = true;
     if (cmd.weaponSwitchSlot === 0 || cmd.weaponSwitchSlot === 1) this.weaponSwitchSlot = cmd.weaponSwitchSlot;
     if (cmd.cycleWeaponDelta === 1 || cmd.cycleWeaponDelta === -1) this.cycleDelta = cmd.cycleWeaponDelta;
@@ -61,6 +63,7 @@ export class RemoteInput implements PlayerInputSource {
     if (this.flickBuffer > 0) this.flickBuffer = Math.max(0, this.flickBuffer - dt);
     if (this.meleeBuffer > 0) this.meleeBuffer = Math.max(0, this.meleeBuffer - dt);
     if (this.abilityBuffer > 0) this.abilityBuffer = Math.max(0, this.abilityBuffer - dt);
+    if (this.classSkillBuffer > 0) this.classSkillBuffer = Math.max(0, this.classSkillBuffer - dt);
   }
 
   public consumeDashBuffer(): boolean {
@@ -95,6 +98,14 @@ export class RemoteInput implements PlayerInputSource {
     return false;
   }
 
+  public consumeClassSkillBuffer(): boolean {
+    if (this.classSkillBuffer > 0) {
+      this.classSkillBuffer = 0;
+      return true;
+    }
+    return false;
+  }
+
   /** One-shot flags handled by the host controller (not by the movement/weapon systems). */
   public takeInteract(): boolean {
     const v = this.interactLatched;
@@ -123,6 +134,7 @@ export class RemoteInput implements PlayerInputSource {
     this.flickBuffer = 0;
     this.meleeBuffer = 0;
     this.abilityBuffer = 0;
+    this.classSkillBuffer = 0;
     this.interactLatched = false;
     this.weaponSwitchSlot = null;
     this.cycleDelta = null;
@@ -135,6 +147,7 @@ export class RemoteInput implements PlayerInputSource {
       dashBuffered: this.dashBuffer > 0,
       meleeBuffered: this.meleeBuffer > 0,
       abilityBuffered: this.abilityBuffer > 0,
+      classSkillBuffered: this.classSkillBuffer > 0,
       primaryHeld: this.primaryHeld,
       primaryJustPressed: this.flickBuffer > 0,
       secondaryHeld: this.secondaryHeld,

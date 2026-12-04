@@ -341,7 +341,7 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
       switchWeaponSlotShortcut(ctrl, state, 0);
     } else if (code === 'Digit2') {
       switchWeaponSlotShortcut(ctrl, state, 1);
-    } else if (code === 'KeyQ') {
+    } else if (code === 'KeyV') {
       ctrl.cycleWeapon(1);
     }
     return;

@@ -9,6 +9,7 @@ import { updateMovementSystem } from '../../systems/MovementSystem';
 import { updatePetSystem } from '../../systems/PetSystem';
 import { beginRelicTick, updateRelicSystem } from '../../systems/RelicSystem';
 import { updateWeaponSystem } from '../../systems/WeaponSystem';
+import { updateClassSkillRuntime } from '../../systems/skills/classActiveSkills';
 import {
   abandonModal,
   declineWeaponOfferCore,
@@ -63,6 +64,7 @@ export function runSquadSystems(ctrl: GameController, state: ControllerState, dt
   if (lead) w.withPlayer(lead, () => updatePetSystem(w, dt));
   updateEnemyAISystem(w, ctrl.input.pointer, dt, false);
   updateRelicSystem(w, dt);
+  updateClassSkillRuntime(w, dt);
   updateCollisionSystem(w, dt);
   w.updateRevive(dt);
 }

@@ -331,6 +331,7 @@ function sendClientInput(ctrl: GameController, state: ControllerState): void {
     dashPressed: ctrl.input.consumeDashBuffer(),
     meleePressed: ctrl.input.consumeMeleeBuffer(),
     abilityPressed: ctrl.input.consumeAbilityBuffer(),
+    classSkillPressed: ctrl.input.consumeClassSkillBuffer(),
     interactPressed: false,
   };
   if (state.pendingWeaponSwitch !== null) {

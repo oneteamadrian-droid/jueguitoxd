@@ -1,5 +1,5 @@
 import { BIOME_PALETTES } from '../../data/biomes';
-import { getBossForBiomeId, type BossArchetypeConfig } from '../../data/bosses';
+import { getBossForBiomeId, pickBossForStage, type BossArchetypeConfig } from '../../data/bosses';
 import { NARRATIVE_EVENTS, type NarrativeEventId } from '../../data/narrativeEvents';
 import type { RpgFactionId } from '../../data/rpgCore';
 import { SeededRng } from '../../engine/SeededRng';
@@ -164,7 +164,7 @@ export function generateActRouteGraph(runSeed: string, stageNumber: number, biom
       ? ((Math.floor(biomeIndexOverride) % BIOME_PALETTES.length) + BIOME_PALETTES.length) % BIOME_PALETTES.length
       : (safeStage - 1) % BIOME_PALETTES.length;
   const palette = BIOME_PALETTES[biomeIndex];
-  const boss = getBossForBiomeId(palette.id);
+  const boss = pickBossForStage(biomeIndex, runSeed, safeStage);
   const factionAffinity = getFactionAffinityForBiome(palette.id);
   const rng = new SeededRng(`${runSeed}:actgraph:stage:${safeStage}:b${biomeIndex}`);
 

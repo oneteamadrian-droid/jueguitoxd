@@ -7,6 +7,7 @@
  * Pure static data + deterministic curve helpers (zero DOM / runtime side effects).
  */
 import { RPG_BALANCE } from './balance';
+import type { RpgClassId } from './classes';
 
 export type RpgAttributeId = 'strength' | 'dexterity' | 'intellect' | 'vigor' | 'luck';
 
@@ -66,6 +67,16 @@ export interface RpgProfileV2 {
   playSeconds: number;
   daily: Record<string, number>;
 }
+
+export interface RpgProfileV3 extends Omit<RpgProfileV2, 'version'> {
+  version: 3;
+  selectedClassId: RpgClassId;
+  skillPointsAvailable: number;
+  unlockedSkills: Record<string, number>;
+  activeSpecBranchByClass?: Partial<Record<RpgClassId, string>>;
+}
+
+export type RpgProfile = RpgProfileV3;
 
 export interface RpgAttributeMeta {
   readonly id: RpgAttributeId;

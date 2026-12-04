@@ -180,6 +180,9 @@ export function applyNetSnapshot(world: World, snap: NetWorldSnapshot, state: Cl
     p.weaponCharge = sp.weaponCharge ?? 0;
     p.weaponCharging = (sp.weaponCharge ?? 0) > 0;
     p.beamHeat = sp.beamHeat ?? 0;
+    if (sp.classId) p.classId = sp.classId;
+    p.classSkillCooldownTimer = sp.classSkillCooldownTimer ?? 0;
+    p.classShieldCharges = sp.classShieldCharges ?? 0;
     track(state, seen, `p${sp.slot}`, p, sp.x, sp.y, now, p === local ? 0.5 : 0.35, true);
   }
   world.player = local;

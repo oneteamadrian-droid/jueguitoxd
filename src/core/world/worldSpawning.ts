@@ -2,7 +2,7 @@ import { ARENA_CONFIG, getCoopScaling } from '../config';
 import type { EnemyArchetype } from '../types';
 import type { World } from '../World';
 import { getStageExtraEnemyCount } from '../../data/balance';
-import { BOSS_TAUNT_DURATION_SEC, getBossForBiomeIndex } from '../../data/bosses';
+import { BOSS_TAUNT_DURATION_SEC, pickBossForStage } from '../../data/bosses';
 import { ROOM_MUTATOR_MAP, rollEliteAffix } from '../../data/encounters';
 import { createEnemy } from '../../entities/Enemy';
 import { SeededRng } from '../../engine/SeededRng';
@@ -63,7 +63,7 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
   }
 
   if (world.room.isBossRoom) {
-    const bossCfg = getBossForBiomeIndex(world.room.biomeIndex);
+    const bossCfg = pickBossForStage(world.room.biomeIndex, world.seed, world.room.floorNumber);
     const bossPos = world.room.enemySpawns[0] ?? { x: world.room.width * 0.5, y: 240 };
     const boss = createEnemy(world.allocId(), 'boss', bossPos, roomNumber, spawnRng, {
       bossArchetype: bossCfg.id,

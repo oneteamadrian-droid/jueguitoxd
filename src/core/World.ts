@@ -3,7 +3,7 @@ import { generateRoomLayout } from './RoomGenerator';
 import { loadCharacterAppearance } from './character';
 import type {
   AestheticStyle, AmbientMote, BeamFlash, BiomeTrapEntity, BossBeamTelegraph, ChainArcEffect,
-  CharacterAppearance, DashGhostEffect, EnemyEntity, FloatingTextEntity, FloorDecal, FloorDecalKind,
+  CharacterAppearance, ClassSkillZoneEntity, DashGhostEffect, EnemyEntity, FloatingTextEntity, FloorDecal, FloorDecalKind,
   GameEvents, GamePhase, HazardEntity, HazardKind, HudSnapshot, MortarTelegraph, MultiplayerMode,
   MuzzleFlashEffect, ParticleEntity, PetEntity, PickupEntity, PlayerEntity, ProjectileEntity,
   RelicBannerNotice, ResolvedAesthetic, RoomEncounterRuntime, RoomLayout, RoomNpcKind,
@@ -17,7 +17,7 @@ import { generateSeedCode, SeededRng } from '../engine/SeededRng';
 import { SpatialHashGrid } from '../engine/SpatialHashGrid';
 import { createInitialEconomyState, ECONOMY_BALANCE, type RunEconomyState } from '../data/balance';
 import type { ShakeScale } from '../data/feel';
-import type { RpgProfileV2 } from '../data/rpgCore';
+import type { RpgProfileV3 } from '../data/rpgCore';
 import { getCachedRpgProfile } from './rpg/rpgPersistence';
 import { createInitialWorldRoute, type WorldRouteRuntime } from './world/runMap';
 import type { DoorVoteState } from './world/runDoors';
@@ -68,6 +68,8 @@ export class World {
   public statusZones: StatusZoneEntity[] = [];
   public mortarTelegraphs: MortarTelegraph[] = [];
   public bossBeams: BossBeamTelegraph[] = [];
+  public classSkillZones: ClassSkillZoneEntity[] = [];
+  public classRoomGoldTransmuted = 0;
   public turrets: TurretPodEntity[] = [];
   public beamFlashes: BeamFlash[] = [];
   public chainArcs: ChainArcEffect[] = [];
@@ -88,7 +90,7 @@ export class World {
   };
   public economy: RunEconomyState = createInitialEconomyState();
   public route: WorldRouteRuntime = createInitialWorldRoute();
-  public rpgProfile: RpgProfileV2 = getCachedRpgProfile();
+  public rpgProfile: RpgProfileV3 = getCachedRpgProfile();
   public rpgLevelUpBanner: { level: number; pointsGained: number; timer: number } | null = null;
   public doorVote: DoorVoteState | null = null;
   public selectedRouteDoorId: string | null = null;

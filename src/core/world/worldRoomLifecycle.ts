@@ -90,6 +90,8 @@ export function resetRun(
   world.statusZones = [];
   world.mortarTelegraphs = [];
   world.bossBeams = [];
+  world.classSkillZones = [];
+  world.classRoomGoldTransmuted = 0;
   world.turrets = [];
   world.beamFlashes = [];
   world.chainArcs = [];
@@ -200,6 +202,8 @@ export function clearTransientRoomState(world: World): void {
   world.statusZones = [];
   world.mortarTelegraphs = [];
   world.bossBeams = [];
+  world.classSkillZones = [];
+  world.classRoomGoldTransmuted = 0;
   world.turrets = [];
   world.beamFlashes = [];
   world.chainArcs = [];
