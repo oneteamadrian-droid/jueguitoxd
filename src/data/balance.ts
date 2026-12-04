@@ -299,3 +299,116 @@ export function computeSealedRelicCost(stageNumber: number, sealedRelicPurchases
     ECONOMY_BALANCE.sealedRelicInflationPerPurchase,
   );
 }
+
+/**
+ * Anti-snowball RPG attribute, weapon mastery, and Luck diminishing-return curves.
+ * Linear for the first few points, then smooth logarithmic tapering toward strict ceilings
+ * so Stage 1 stays tense and high-level profiles enhance builds without trivializing combat.
+ */
+export const RPG_BALANCE = {
+  maxLevel: 50,
+  attributePointsPerLevel: 2,
+  maxAttributePointsPerStat: 30,
+  factionMin: -100,
+  factionMax: 100,
+  luckMaxRarityShift: 0.42,
+  maxItemDamageMult: 1.55,
+  maxItemFireRateBonus: 0.42,
+  maxItemCritBonus: 0.28,
+  maxMasteryRank: 5,
+  masteryXpThresholds: [0, 110, 290, 580, 1020, 1650] as readonly number[],
+  attributes: {
+    strength: {
+      baseDamagePerPt: 0.016,
+      baseDamageSoftPt: 6,
+      baseDamageCap: 0.22,
+      meleeDamagePerPt: 0.032,
+      meleeDamageSoftPt: 6,
+      meleeDamageCap: 0.44,
+      knockbackPerPt: 0.025,
+      knockbackSoftPt: 6,
+      knockbackCap: 0.32,
+    },
+    dexterity: {
+      fireRatePerPt: 0.02,
+      fireRateSoftPt: 6,
+      fireRateCap: 0.26,
+      moveSpeedPerPt: 0.014,
+      moveSpeedSoftPt: 6,
+      moveSpeedCap: 0.18,
+      dashCdPerPt: 0.018,
+      dashCdSoftPt: 6,
+      dashCdCap: 0.22,
+      critChancePerPt: 0.0085,
+      critChanceSoftPt: 8,
+      critChanceCap: 0.14,
+    },
+    intellect: {
+      maxManaPerPt: 4.5,
+      maxManaSoftPt: 8,
+      maxManaCap: 65,
+      manaRegenPerPt: 0.24,
+      manaRegenSoftPt: 8,
+      manaRegenCap: 3.4,
+      elementalPotencyPerPt: 0.026,
+      elementalPotencySoftPt: 6,
+      elementalPotencyCap: 0.35,
+    },
+    vigor: {
+      maxHpPerPt: 0.28,
+      maxHpSoftPt: 8,
+      maxHpCap: 4,
+      healEfficiencyPerPt: 0.03,
+      healEfficiencySoftPt: 6,
+      healEfficiencyCap: 0.36,
+      invulnSecPerPt: 0.028,
+      invulnSecSoftPt: 6,
+      invulnSecCap: 0.34,
+    },
+    luck: {
+      rarityShiftPerPt: 0.035,
+      rarityShiftSoftPt: 6,
+      rarityShiftCap: 0.42,
+      critChancePerPt: 0.0045,
+      critChanceSoftPt: 8,
+      critChanceCap: 0.08,
+      goldBonusPerPt: 0.02,
+      goldBonusSoftPt: 6,
+      goldBonusCap: 0.26,
+      secretChancePerPt: 0.016,
+      secretChanceSoftPt: 6,
+      secretChanceCap: 0.2,
+    },
+  },
+} as const;
+
+/**
+ * Monotonic diminishing-return curve for RPG attributes:
+ * linear up to `softThreshold` points, then logarithmic tapering bounded strictly by `hardCap`.
+ */
+export function computeAttributeCurve(
+  points: number,
+  ratePerPoint: number,
+  softThreshold: number,
+  hardCap: number,
+): number {
+  const safePts = Number.isFinite(points) ? Math.max(0, Math.floor(points)) : 0;
+  if (safePts <= 0 || ratePerPoint <= 0 || hardCap <= 0) return 0;
+  if (safePts <= softThreshold) {
+    return Math.min(hardCap, +(safePts * ratePerPoint).toFixed(4));
+  }
+  const linearBase = softThreshold * ratePerPoint;
+  const remainingHeadroom = Math.max(0, hardCap - linearBase);
+  const excess = safePts - softThreshold;
+  const tail = remainingHeadroom * (1 - Math.exp(-excess / Math.max(4, softThreshold * 1.45)));
+  return Math.min(hardCap, +(linearBase + tail).toFixed(4));
+}
+
+/** Diminishing-return Luck shift for loot rarity weighting; never reaches 1.0 or guarantees top tier. */
+export function computeLuckRarityShift(luckPoints: number, factionBonus = 0): number {
+  const cfg = RPG_BALANCE.attributes.luck;
+  const raw = computeAttributeCurve(luckPoints, cfg.rarityShiftPerPt, cfg.rarityShiftSoftPt, cfg.rarityShiftCap);
+  const safeFaction = Number.isFinite(factionBonus) ? Math.max(0, factionBonus) : 0;
+  return Math.min(RPG_BALANCE.luckMaxRarityShift + 0.12, +(raw + safeFaction).toFixed(4));
+}
+

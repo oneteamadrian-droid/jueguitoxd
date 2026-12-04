@@ -1,4 +1,7 @@
 import type { RoomMutatorId } from '../data/encounters';
+import type { NarrativeEventId } from '../data/narrativeEvents';
+import type { RolledWeaponItem } from '../data/rpgItemization';
+import type { PhysicalRouteDoor } from './world/runDoors';
 import type {
   BiomeId,
   BiomeTrapKind,
@@ -228,6 +231,7 @@ export interface WeaponDropEntity {
   y: number;
   radius: number;
   collected: boolean;
+  rolledItem?: RolledWeaponItem;
 }
 
 export interface FloorDetail {
@@ -249,7 +253,7 @@ export interface SecretWallEntity {
 }
 
 export interface NarrativeLandmark {
-  eventId: 'blood_altar' | 'cursed_merchant' | 'chained_prisoner' | 'forgotten_forge';
+  eventId: NarrativeEventId;
   x: number;
   y: number;
   radius: number;
@@ -297,6 +301,9 @@ export interface RoomLayout {
   weaponDrop: WeaponDropEntity | null;
   secretWall?: SecretWallEntity | null;
   narrativeLandmark?: NarrativeLandmark | null;
+  routeDoors?: PhysicalRouteDoor[];
+  routeNodeId?: string;
+  encounterSynergyName?: string;
   exitGate: ExitGate;
 }
 

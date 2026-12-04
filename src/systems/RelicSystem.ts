@@ -115,20 +115,32 @@ export function getRelicDamageMultiplier(player: PlayerEntity): number {
 
 export function getRelicDamageTakenBonus(player: PlayerEntity): number {
   const glass = getRelicCount(player, 'glass_cannon');
-  return glass * RELIC_MAP.glass_cannon.params.extraDamageTaken + getExpandedRelicStats(player).damageTakenDelta;
+  return (
+    glass * RELIC_MAP.glass_cannon.params.extraDamageTaken +
+    getExpandedRelicStats(player).damageTakenDelta +
+    (player.buildSnapshot?.extraDamageTaken ?? 0)
+  );
 }
 
 export function getRelicCritChance(player: PlayerEntity): number {
   const glass = getRelicCount(player, 'glass_cannon');
-  let chance = glass * RELIC_MAP.glass_cannon.params.critChanceBonus + getExpandedRelicStats(player).critChance;
-  if (player.relicTempCritTimer > 0) {
-    chance += RELIC_MAP.crimson_fang.params.tempCritBonus;
+  const build = player.buildSnapshot;
+  let chance =
+    glass * RELIC_MAP.glass_cannon.params.critChanceBonus +
+    getExpandedRelicStats(player).critChance +
+    (build?.critChanceBonus ?? player.rpgBonuses?.critChanceBonus ?? 0);
+  if (player.relicTempCritTimer > 0) chance += RELIC_MAP.crimson_fang.params.tempCritBonus;
+  if ((player.rpgPostDashCritTimer ?? 0) > 0 && build?.activeSpecializations.some((s) => s.id === 'abyss_predator')) {
+    chance += 0.14;
   }
   return Math.min(0.85, Math.max(0, chance));
 }
 
 export function getRelicCritMultiplier(player: PlayerEntity, enemy: EnemyEntity): number {
-  let mult = player.stats.reflexCritMultiplier + getExpandedRelicStats(player).critMult;
+  let mult =
+    player.stats.reflexCritMultiplier +
+    getExpandedRelicStats(player).critMult +
+    (player.buildSnapshot?.critMultBonus ?? 0);
   if (getRelicCount(player, 'brittle_frost') > 0 && enemy.freezeTimer > 0) {
     mult += RELIC_MAP.brittle_frost.params.critBonusVsFrozen;
   }
@@ -141,12 +153,14 @@ export function getRelicCritMultiplier(player: PlayerEntity, enemy: EnemyEntity)
 export function getEffectiveDashCooldown(player: PlayerEntity): number {
   const mult =
     (hasTagSynergy(player, 'phantom_sprinter') ? TAG_SYNERGY_MAP.phantom_sprinter.params.dashCooldownMult : 1) *
-    getExpandedRelicStats(player).dashCdMult;
+    getExpandedRelicStats(player).dashCdMult *
+    (player.buildSnapshot?.dashCooldownMult ?? 1);
   return Math.max(0.32, player.stats.dashCooldown * mult);
 }
 
 export function getEffectiveFireCooldown(player: PlayerEntity, baseCooldown: number): number {
-  const rateFactor = 1 / Math.max(0.5, 1 + getExpandedRelicStats(player).fireRatePct);
+  const rpgRate = player.buildSnapshot?.fireRatePct ?? player.rpgBonuses?.fireRatePct ?? 0;
+  const rateFactor = 1 / Math.max(0.5, 1 + getExpandedRelicStats(player).fireRatePct + rpgRate);
   const frenzy = player.relicFrenzyTimer > 0 ? RELIC_MAP.room_echo.params.frenzyCooldownMult : 1;
   return Math.max(0.075, baseCooldown * rateFactor * frenzy);
 }
@@ -154,14 +168,16 @@ export function getEffectiveFireCooldown(player: PlayerEntity, baseCooldown: num
 export function getExtraBouncesFromRelics(player: PlayerEntity): number {
   return (
     getRelicCount(player, 'kinetic_ricochet') * RELIC_MAP.kinetic_ricochet.params.extraBounces +
-    getExpandedRelicStats(player).extraBounces
+    getExpandedRelicStats(player).extraBounces +
+    (player.buildSnapshot?.extraBounces ?? 0)
   );
 }
 
 export function getExtraPierceFromRelics(player: PlayerEntity): number {
   return (
     getRelicCount(player, 'piercing_core') * RELIC_MAP.piercing_core.params.extraPierce +
-    getExpandedRelicStats(player).extraPierce
+    getExpandedRelicStats(player).extraPierce +
+    (player.buildSnapshot?.extraPierce ?? 0)
   );
 }
 
@@ -169,7 +185,8 @@ export function getGoldMultiplierFromRelics(player: PlayerEntity): number {
   return (
     1 +
     getRelicCount(player, 'midas_spark') * RELIC_MAP.midas_spark.params.goldBonus +
-    getExpandedRelicStats(player).goldBonusPct
+    getExpandedRelicStats(player).goldBonusPct +
+    (player.buildSnapshot?.goldBonusPct ?? player.rpgBonuses?.goldBonusPct ?? 0)
   );
 }
 
@@ -297,29 +314,36 @@ export function skipUpgradeForGold(world: World): number {
 
 export type RelicDraftTier = 'standard' | 'boss_major' | 'rare_epic';
 
-function getTierWeight(def: RelicDefinition, tier: RelicDraftTier): number {
+function getTierWeight(def: RelicDefinition, tier: RelicDraftTier, luckShift = 0): number {
+  const rarityBoost =
+    def.rarity === 'epic' ? 1 + luckShift * 1.4 : def.rarity === 'rare' ? 1 + luckShift * 0.9 : 1;
   if (tier === 'boss_major') {
-    if (def.rarity === 'epic') return def.weight * 3.0;
-    if (def.rarity === 'rare') return def.weight * 2.2;
+    if (def.rarity === 'epic') return def.weight * 3.0 * rarityBoost;
+    if (def.rarity === 'rare') return def.weight * 2.2 * rarityBoost;
     if (def.rarity === 'cursed') return def.weight * 1.4;
     return def.weight * 0.35;
   }
   if (tier === 'rare_epic') {
-    if (def.rarity === 'epic') return def.weight * 2.1;
-    if (def.rarity === 'rare') return def.weight * 1.7;
+    if (def.rarity === 'epic') return def.weight * 2.1 * rarityBoost;
+    if (def.rarity === 'rare') return def.weight * 1.7 * rarityBoost;
     return def.weight * 0.15;
   }
-  return def.weight;
+  return def.weight * rarityBoost;
 }
 
-function pickWeightedRelic(pool: RelicDefinition[], rng: SeededRng, tier: RelicDraftTier): RelicDefinition {
+function pickWeightedRelic(
+  pool: RelicDefinition[],
+  rng: SeededRng,
+  tier: RelicDraftTier,
+  luckShift = 0,
+): RelicDefinition {
   let totalWeight = 0;
   for (let i = 0; i < pool.length; i++) {
-    totalWeight += getTierWeight(pool[i], tier);
+    totalWeight += getTierWeight(pool[i], tier, luckShift);
   }
   let roll = rng.next() * totalWeight;
   for (let i = 0; i < pool.length; i++) {
-    roll -= getTierWeight(pool[i], tier);
+    roll -= getTierWeight(pool[i], tier, luckShift);
     if (roll <= 0) return pool[i];
   }
   return pool[pool.length - 1];
@@ -340,6 +364,7 @@ export function buildRelicDraftOptions(
       : eligible;
   const basePool = tieredEligible.length >= count ? tieredEligible : eligible;
   const preferred = excludeIds ? basePool.filter((def) => !excludeIds.has(def.id)) : basePool;
+  const luckShift = player.rpgBonuses?.lootRarityShift ?? 0;
 
   const chosen: RelicDefinition[] = [];
   const chosenIds = new Set<RelicId>();
@@ -347,7 +372,7 @@ export function buildRelicDraftOptions(
   const drawFrom = (source: RelicDefinition[]): void => {
     const remaining = source.filter((def) => !chosenIds.has(def.id));
     while (chosen.length < count && remaining.length > 0) {
-      const picked = pickWeightedRelic(remaining, rng, tier);
+      const picked = pickWeightedRelic(remaining, rng, tier, luckShift);
       chosen.push(picked);
       chosenIds.add(picked.id);
       const idx = remaining.indexOf(picked);

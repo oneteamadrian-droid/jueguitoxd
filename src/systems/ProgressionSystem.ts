@@ -1,4 +1,13 @@
 import { ARENA_CONFIG } from '../core/config';
+import { computeBuildCombatSnapshot } from '../core/rpg/rpgBuilds';
+import {
+  castDoorVote,
+  createDoorVoteState,
+  findSteppedRouteDoor,
+  placeRouteDoorsForRoom,
+  tickDoorVote,
+} from '../core/world/runDoors';
+import { getBiomeForkChoices, shouldOfferBiomeForkAfterBoss } from '../core/world/runMap';
 import type { World } from '../core/World';
 import { ENCOUNTER_CONSTANTS } from '../data/encounters';
 import { spawnAmbushSecondWave, spawnEliteHuntClearReward } from './encounterHooks';
@@ -10,9 +19,24 @@ export interface ProgressionOutcome {
   triggerGameOver: boolean;
 }
 
+function resolveGateEntryOutcome(world: World, chosenDoorId?: string): ProgressionOutcome {
+  if (chosenDoorId) world.selectedRouteDoorId = chosenDoorId;
+  world.doorVote = null;
+  if (world.room.isBonusRoom) {
+    return { advanceDirectRoom: true, enterUpgradeDraft: false, triggerGameOver: false };
+  }
+  const isStageEnd = world.room.roomInStage >= world.room.roomsInCurrentStage;
+  if (isStageEnd) {
+    world.rollStagePerks(world.room.isBossRoom);
+    return { advanceDirectRoom: false, enterUpgradeDraft: true, triggerGameOver: false };
+  }
+  return { advanceDirectRoom: true, enterUpgradeDraft: false, triggerGameOver: false };
+}
+
 /**
  * Monitors room completion, 3-wave Bonus Challenge escalation,
- * Ambush Wave rooms, directional exit gates (N/S/E/W), and Stage Perk / Boss Reward modals.
+ * Ambush Wave rooms, multi-door route exits, Biome Fork portals, co-op 8s door voting,
+ * and Stage Perk / Boss Reward modals.
  */
 export function updateProgressionSystem(world: World, dt: number): ProgressionOutcome {
   world.roomElapsedTime += dt;
@@ -71,13 +95,27 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
     return { advanceDirectRoom: false, enterUpgradeDraft: false, triggerGameOver: false };
   }
 
-  // Unlock exit gate once all enemies are defeated in standard combat rooms
+  // Unlock exit doors once all enemies are defeated in standard combat rooms
   if (!world.room.isBonusRoom && !world.room.exitGate.unlocked && world.livingEnemyCount() === 0) {
     world.room.exitGate.unlocked = true;
     if (!world.roomClearAnnounced) {
       world.roomClearAnnounced = true;
       const clearBonus = world.room.isBossRoom ? 1200 * world.room.floorNumber : 250 * world.room.roomNumber;
       world.addScore(clearBonus);
+
+      // Post-Boss #2 and Boss #4: open 2 physical Biome Fork Portals with distinct bosses & faction affinities!
+      if (world.room.isBossRoom && shouldOfferBiomeForkAfterBoss(world.route.bossesDefeated)) {
+        const forks = getBiomeForkChoices(world.seed, world.route.bossesDefeated, world.room.biomeId);
+        const portals = placeRouteDoorsForRoom(world.room, [], forks);
+        world.room.routeDoors = portals;
+        if (portals.length > 0) {
+          world.room.exitGate.direction = portals[0].direction;
+          world.room.exitGate.x = portals[0].x;
+          world.room.exitGate.y = portals[0].y;
+          world.room.exitGate.width = portals[0].width;
+          world.room.exitGate.height = portals[0].height;
+        }
+      }
 
       const gate = world.room.exitGate;
       const labelX =
@@ -94,11 +132,16 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
             : gate.y + gate.height * 0.5;
 
       const isStageEnd = world.room.roomInStage === world.room.roomsInCurrentStage;
+      const doorCount = world.room.routeDoors?.length ?? 1;
       const banner = world.room.isBossRoom
-        ? '¡JEFE DERROTADO! · PUERTA ABIERTA'
+        ? shouldOfferBiomeForkAfterBoss(world.route.bossesDefeated)
+          ? '¡JEFE DERROTADO! · ELIGE PORTAL DE BIOMA'
+          : '¡JEFE DERROTADO! · PUERTA ABIERTA'
         : isStageEnd
           ? '¡ETAPA COMPLETA! · ELIGE RELIQUIA'
-          : 'PUERTA ABIERTA';
+          : doorCount >= 2
+            ? `PUERTAS ABIERTAS (${doorCount} RUTAS)`
+            : 'PUERTA ABIERTA';
 
       world.spawnFloatingText(
         labelX,
@@ -118,6 +161,26 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
       }
 
       onRoomClearedRelics(world);
+
+      // Refresh RPG build snapshots & trigger Superviviente Férreo room-clear sustain
+      for (const sp of world.players) {
+        sp.buildSnapshot = computeBuildCombatSnapshot(sp, world.rpgProfile);
+        if (
+          sp.hp > 0 &&
+          sp.hp <= Math.floor(sp.maxHp * 0.5) &&
+          world.room.roomNumber % 2 === 0 &&
+          sp.buildSnapshot.activeSpecializations.some((s) => s.id === 'iron_survivor')
+        ) {
+          sp.hp = Math.min(sp.maxHp, sp.hp + 1);
+          sp.trailHp = Math.max(sp.trailHp, sp.hp);
+          world.spawnFloatingText(sp.x, sp.y - 32, '+1 HP (FÉRREO)', '#2ea893', 1.0);
+        }
+      }
+
+      if (world.room.encounterSynergyName === 'Guardián del Sector') {
+        world.pendingRelicDraft = true;
+        world.spawnFloatingText(world.room.width * 0.5, world.room.height * 0.5 - 32, '★ GUARDIÁN ABATIDO · RELIQUIA', '#c084fc', 1.16);
+      }
 
       if (world.room.mutator === 'ambush_waves' && !world.encounter.ambushRewardGranted) {
         world.encounter.ambushRewardGranted = true;
@@ -141,14 +204,51 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
     }
   }
 
-  // Check if player stepped into the unlocked directional exit gate
+  // Check unlocked exit doors & co-op 8-second door voting
   if (world.room.exitGate.unlocked) {
+    const living = world.livingPlayers();
+    const livingSlots = living.map((p) => p.slot);
+    const routeDoors = world.room.routeDoors ?? [];
+
+    // Tick active co-op door vote countdown
+    if (world.doorVote?.active) {
+      const tickRes = tickDoorVote(world.doorVote, dt);
+      if (tickRes.resolvedDoorId) {
+        return resolveGateEntryOutcome(world, tickRes.resolvedDoorId);
+      }
+    }
+
+    if (routeDoors.length > 0 && !world.room.isBonusRoom) {
+      const stepped = findSteppedRouteDoor(
+        living,
+        routeDoors,
+        world.room.width,
+        world.room.height,
+        ARENA_CONFIG.wallThickness,
+      );
+      if (stepped) {
+        if (world.players.length > 1 && routeDoors.length >= 2) {
+          if (!world.doorVote || !world.doorVote.active) {
+            world.doorVote = createDoorVoteState(
+              routeDoors.map((d) => d.id),
+              0,
+            );
+          }
+          const voteRes = castDoorVote(world.doorVote, stepped.slot, stepped.door.id, livingSlots);
+          if (voteRes.resolvedDoorId) {
+            return resolveGateEntryOutcome(world, voteRes.resolvedDoorId);
+          }
+        } else {
+          return resolveGateEntryOutcome(world, stepped.door.id);
+        }
+      }
+    }
+
+    // Legacy single-gate fallback (Bonus rooms & headless tests positioning directly on exitGate)
     const gate = world.room.exitGate;
     const wall = ARENA_CONFIG.wallThickness;
-
-    // Any living squad member stepping into the open gate carries the whole team through.
     let enteredGate = false;
-    for (const p of world.livingPlayers()) {
+    for (const p of living) {
       if (gate.direction === 'north') {
         enteredGate = p.x > gate.x + 8 && p.x < gate.x + gate.width - 8 && p.y < wall + p.radius + 6;
       } else if (gate.direction === 'south') {
@@ -162,19 +262,8 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
       }
       if (enteredGate) break;
     }
-
     if (enteredGate) {
-      if (world.room.isBonusRoom) {
-        return { advanceDirectRoom: true, enterUpgradeDraft: false, triggerGameOver: false };
-      }
-
-      const isStageEnd = world.room.roomInStage >= world.room.roomsInCurrentStage;
-      if (isStageEnd) {
-        world.rollStagePerks(world.room.isBossRoom);
-        return { advanceDirectRoom: false, enterUpgradeDraft: true, triggerGameOver: false };
-      }
-
-      return { advanceDirectRoom: true, enterUpgradeDraft: false, triggerGameOver: false };
+      return resolveGateEntryOutcome(world, routeDoors[0]?.id);
     }
   }
 

@@ -107,6 +107,8 @@ export interface MinimapSnapshot {
   challengeObeliskPos: Vec2 | null;
   npc: { x: number; y: number; kind: RoomNpcKind } | null;
   weaponDrop: Vec2 | null;
+  routeDoors?: Array<{ x: number; y: number; width: number; height: number; accentColor: string; glyph: string }>;
+  secretWallOpened?: boolean;
 }
 
 export interface HudHeroStats {
@@ -123,6 +125,131 @@ export interface HudHeroStats {
   extraDamageTaken: number;
   hasManaShield: boolean;
   tagCounts: Record<RelicTag, number>;
+}
+
+export interface HudRpgFactionEntry {
+  id: 'iron_forge' | 'sigil_conclave' | 'abyss_scavengers';
+  name: string;
+  shortName: string;
+  glyph: string;
+  accentColor: string;
+  reputation: number;
+  rank: 'hostile' | 'neutral' | 'allied' | 'exalted';
+  rankLabel: string;
+  rankColor: string;
+  bonusLabel: string;
+}
+
+export interface HudRpgMasteryEntry {
+  family: 'ballistic' | 'heavy_ordnance' | 'arcane_beam' | 'blade_melee' | 'kinetic_thrown' | 'summon_pact';
+  name: string;
+  glyph: string;
+  accentColor: string;
+  xp: number;
+  nextXp: number | null;
+  rank: number;
+  kills: number;
+  activePerk: string;
+}
+
+export interface HudRpgSnapshot {
+  level: number;
+  xp: number;
+  xpToNext: number;
+  totalXp: number;
+  unspentPoints: number;
+  attributes: Record<'strength' | 'dexterity' | 'intellect' | 'vigor' | 'luck', number>;
+  bonuses: {
+    baseDamagePct: number;
+    meleeDamagePct: number;
+    knockbackPct: number;
+    fireRatePct: number;
+    moveSpeedPct: number;
+    critChancePct: number;
+    maxManaBonus: number;
+    manaRegenBonus: number;
+    elementalPotencyPct: number;
+    maxHpBonus: number;
+    goldBonusPct: number;
+    lootRarityPct: number;
+    secretChancePct: number;
+    blacksmithDiscountPct: number;
+    healerDiscountPct: number;
+    rerollDiscountPct: number;
+  };
+  factions: HudRpgFactionEntry[];
+  masteries: HudRpgMasteryEntry[];
+  selectedAbilityMod: string;
+  unlockedAbilityMods: string[];
+  activeSpecializations: Array<{
+    id: string;
+    name: string;
+    glyph: string;
+    accentColor: string;
+    mechanicSummary: string;
+    tradeoffSummary: string;
+  }>;
+  activeRelicSets: Array<{
+    id: string;
+    name: string;
+    glyph: string;
+    accentColor: string;
+    ownedPieces: number;
+    totalPieces: number;
+    unlockedThresholds: Array<2 | 3>;
+    activeSummaries: string[];
+  }>;
+  weaponItems: Record<
+    string,
+    {
+      displayTitle: string;
+      tier: string;
+      affixLabels: string[];
+      curseNote?: string;
+      originLabel: string;
+      evolvedTitle?: string;
+    }
+  >;
+  levelUpBanner: { level: number; pointsGained: number } | null;
+}
+
+export interface HudActRouteNode {
+  id: string;
+  depth: number;
+  lane: number;
+  kind: string;
+  rewardKind: string;
+  riskSkulls: 0 | 1 | 2 | 3;
+  label: string;
+  nextNodeIds: readonly string[];
+  visited: boolean;
+  current: boolean;
+  reachableNext: boolean;
+}
+
+export interface HudActRouteSnapshot {
+  stageNumber: number;
+  biomeName: string;
+  bossName: string;
+  currentNodeId: string;
+  nodes: HudActRouteNode[];
+  biomeHistory: Array<{ stage: number; biomeId: BiomeId; biomeName: string; factionAffinity: string }>;
+  nearDoor: {
+    id: string;
+    label: string;
+    sublabel: string;
+    glyph: string;
+    accentColor: string;
+    riskSkulls: 0 | 1 | 2 | 3;
+    direction: ExitDirection;
+  } | null;
+  doorVote: {
+    active: boolean;
+    timeLeftSec: number;
+    votesBySlot: Record<number, string>;
+    hostSlot: number;
+    options: Array<{ id: string; label: string; glyph: string; accentColor: string; votes: number }>;
+  } | null;
 }
 
 export interface HudSnapshot {
@@ -160,6 +287,14 @@ export interface HudSnapshot {
   commonRelicStacks: number;
   nearNarrativeEvent: boolean;
   narrativeEventTitle: string | null;
+  activeNarrativeEvent?: {
+    id: string;
+    title: string;
+    eyebrow: string;
+    prompt: string;
+    glyph: string;
+    accentColor: string;
+  } | null;
   riskSkulls: 0 | 1 | 2 | 3;
   secretWallFound: boolean;
   playerFrozen: boolean;
@@ -228,4 +363,6 @@ export interface HudSnapshot {
   /** Seconds left before the open window auto-resolves (co-op only; 0 in solo). */
   modalSecondsLeft: number;
   minimap: MinimapSnapshot;
+  rpg?: HudRpgSnapshot;
+  actRoute?: HudActRouteSnapshot;
 }

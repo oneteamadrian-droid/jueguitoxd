@@ -19,6 +19,9 @@ import { FEEL } from '../../data/feel';
 import { rollWeightedWeaponDrop } from '../../data/weapons';
 import { SeededRng } from '../../engine/SeededRng';
 import { activatePendingRoomEcho } from '../../systems/relicMobilityHooks';
+import { getCachedRpgProfile } from '../rpg/rpgPersistence';
+import { createInitialWorldRoute } from './runMap';
+import { decorateRoomWithRouteAndSecrets, initActGraphForStage, resolveDoorTransition } from './routeRoomSetup';
 import { petKindForStage } from './worldPersistence';
 
 const MAX_FLOOR_DECALS = FEEL.particles.maxFloorDecals;
@@ -45,10 +48,14 @@ export function resetRun(
     world.seed = newSeed.trim().toUpperCase().slice(0, 12);
   }
   world.rng = new SeededRng(world.seed);
+  world.rpgProfile = getCachedRpgProfile();
+  world.rpgLevelUpBanner = null;
+  world.doorVote = null;
+  world.selectedRouteDoorId = null;
   world.score = 0;
   world.shards = startInBonusRoom || forcedNpc ? ECONOMY_BALANCE.sandboxStartingGold : ECONOMY_BALANCE.startingGold;
   world.economy = createInitialEconomyState();
-  world.route = { bossesDefeated: 0, biomeOverrideIndex: null, activeEventId: null };
+  world.route = createInitialWorldRoute();
   world.curses = 0;
   world.rerollCountInModal = 0;
   world.combo = 1.0;
@@ -100,8 +107,11 @@ export function resetRun(
   };
 
   const safeRoom = Math.max(1, Math.floor(startingRoom));
+  const startStage = describeRoomProgress(safeRoom).stageNumber;
+  initActGraphForStage(world, startStage);
+
   if (startInBonusRoom) {
-    const nextStage = Math.max(2, describeRoomProgress(safeRoom).stageNumber + 1);
+    const nextStage = Math.max(2, startStage + 1);
     world.pendingNextRoomNumber = safeRoom + 1;
     world.room = generateBonusRoomLayout(world.seed, safeRoom, nextStage, 'south');
     world.initPlayers();
@@ -125,6 +135,7 @@ export function resetRun(
     for (const p of world.players) p.unlockedWeapons = ['flick', 'shotgun'];
   }
   remapDuplicateWeaponDrop(world);
+  decorateRoomWithRouteAndSecrets(world);
   world.spawnRoomHazards();
   world.spawnRoomTraps();
   initAmbientMotes(world);
@@ -334,10 +345,13 @@ export function loadBonusRoom(world: World): void {
   );
 }
 
-export function loadNextCombatRoom(world: World): void {
-  const entryDir: ExitDirection = oppositeDirection(world.room.exitGate.direction);
+export function loadNextCombatRoom(world: World, chosenDoorId?: string): void {
   const prevStage = world.room.floorNumber;
   const nextRoomNumber = world.room.isBonusRoom ? world.pendingNextRoomNumber : world.room.roomNumber + 1;
+  const nextProgress = describeRoomProgress(nextRoomNumber);
+  const effectiveDoorId = chosenDoorId ?? world.selectedRouteDoorId ?? undefined;
+  const transition = resolveDoorTransition(world, nextProgress.stageNumber, nextProgress.roomInStage, effectiveDoorId);
+  const entryDir: ExitDirection = oppositeDirection(transition.exitDirection);
 
   clearTransientRoomState(world);
   world.roomClearAnnounced = false;
@@ -345,11 +359,12 @@ export function loadNextCombatRoom(world: World): void {
     world.seed,
     nextRoomNumber,
     entryDir,
-    undefined,
+    transition.forcedNpc,
     world.route.biomeOverrideIndex ?? undefined,
   );
   world.pendingNextRoomNumber = nextRoomNumber + 1;
   remapDuplicateWeaponDrop(world);
+  decorateRoomWithRouteAndSecrets(world, transition.targetNode);
 
   if (world.room.floorNumber !== prevStage || !world.pet) {
     world.syncStagePet(world.room.floorNumber);

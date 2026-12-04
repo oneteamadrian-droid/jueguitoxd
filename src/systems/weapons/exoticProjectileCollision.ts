@@ -1,5 +1,6 @@
 import type { EnemyEntity, PlayerEntity, ProjectileEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { tryOpenSecretWallAt } from '../../core/world/balanceScaling';
 import {
   canSpawnRelicProjectile,
   spawnStatusZoneCapped,
@@ -113,7 +114,8 @@ export function onExoticProjectileExpireOrWall(
       return;
     }
 
-    // Acid Lobber: splash burst + organic poison pool
+    // Acid Lobber: splash burst + organic poison pool (can breach cracked secret walls)
+    tryOpenSecretWallAt(world, proj.x, proj.y, radius, 'acid_lobber');
     world.spawnShockwave(proj.x, proj.y, radius, '#84cc16', 0.3);
     world.spawnParticles(proj.x, proj.y, '#a3e635', 16, 210, [2.2, 4.8]);
     for (let i = 0; i < world.enemies.length; i++) {

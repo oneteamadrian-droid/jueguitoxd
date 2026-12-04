@@ -1,9 +1,15 @@
 import type { BossArchetypeId, BossPhase } from '../data/bosses';
 import type { EliteAffixId } from '../data/encounters';
 import type { RelicId, RelicRarity, RelicTag, TagSynergyId } from '../data/relics';
+import type { RpgAttributeId, RpgFactionId } from '../data/rpgCore';
+import type { BossVariantId, ExtendedEliteAffixId } from '../data/rpgEncounters';
+import type { RolledWeaponItem } from '../data/rpgItemization';
 import type { Poolable } from '../engine/ObjectPool';
 import type { SpatialEntry } from '../engine/SpatialHashGrid';
+import type { BuildCombatSnapshot } from './rpg/rpgBuilds';
+import type { RpgDerivedBonuses } from './rpg/rpgCharacter';
 import type {
+  BiomeId,
   CharacterAppearance,
   EnemyArchetype,
   GamePhase,
@@ -141,6 +147,12 @@ export interface PlayerEntity {
   relicOrbAngle: number;
   relicOrbHitTimers: Record<number, number>;
   relicProcCooldowns: Record<string, number>;
+  /** RPG runtime caches (idempotent deltas, active build snapshot, rolled weapon affixes). */
+  rpgApplied?: { maxHp: number; maxMana: number; manaRegen: number };
+  rpgBonuses?: RpgDerivedBonuses;
+  buildSnapshot?: BuildCombatSnapshot;
+  weaponItems?: Partial<Record<WeaponId, RolledWeaponItem>>;
+  rpgPostDashCritTimer?: number;
 }
 
 export interface EnemyTrailPoint {
@@ -154,6 +166,11 @@ export interface EnemyEntity extends SpatialEntry {
   archetype: EnemyArchetype;
   isElite: boolean;
   eliteAffix?: EliteAffixId;
+  rpgAffix?: ExtendedEliteAffixId;
+  biomeTag?: BiomeId;
+  bossVariantId?: BossVariantId;
+  rpgHealedTotal?: number;
+  rpgSummonTimer?: number;
   eliteTriggered?: boolean;
   eliteRegenTimer: number;
   isBoss: boolean;
@@ -306,13 +323,17 @@ export interface UpgradeOption {
   isAnchor?: boolean;
   curseCost?: number;
   goldCost?: number;
+  minHp?: number;
   targetWeapon?: WeaponId;
-  serviceKey?: 'heal_hp' | 'purify_curse' | 'max_hp' | 'mana_tonic' | 'sealed_relic';
+  serviceKey?: 'heal_hp' | 'purify_curse' | 'max_hp' | 'mana_tonic' | 'sealed_relic' | 'evolve_weapon';
   relicId?: RelicId;
   rarity?: RelicRarity;
   relicTags?: readonly RelicTag[];
   currentStacks?: number;
   activatesSynergies?: string[];
+  attributeCheck?: { attr: RpgAttributeId; min: number; current: number; passed: boolean };
+  factionDeltas?: Readonly<Partial<Record<RpgFactionId, number>>>;
+  disabledReason?: string;
   glyph?: string;
   accentColor?: string;
   apply: (player: PlayerEntity) => void;

@@ -168,7 +168,22 @@ export function buildNetSnapshot(
       obeliskWave: room.challengeObelisk?.currentWave,
       npcUses: room.npc?.usesLeft,
       weaponDropCollected: room.weaponDrop?.collected,
+      secretWallOpened: room.secretWall?.opened,
+      narrativeUsed: room.narrativeLandmark?.used,
     },
+    ...(world.route.currentNodeId ? { routeNodeId: world.route.currentNodeId } : {}),
+    ...(world.route.visitedNodeIds.length > 0 ? { visitedNodeIds: [...world.route.visitedNodeIds] } : {}),
+    ...(world.doorVote?.active
+      ? {
+          doorVote: {
+            active: true,
+            timeLeftSec: r1(world.doorVote.timeLeftSec),
+            votesBySlot: { ...world.doorVote.votesBySlot },
+            hostSlot: world.doorVote.hostSlot,
+            options: [...world.doorVote.options],
+          },
+        }
+      : {}),
     fxEvents: ctx.fx,
   };
 }

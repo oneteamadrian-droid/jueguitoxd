@@ -1,5 +1,7 @@
 import type { EnemyEntity, PlayerEntity } from '../core/types';
 import type { World } from '../core/World';
+import { tryOpenSecretWallAt } from '../core/world/balanceScaling';
+import { onExtendedAffixHitPlayer } from '../core/rpg/rpgEncounterDirector';
 import { FEEL } from '../data/feel';
 import { getGoldMultiplierFromRelics } from './RelicSystem';
 import { onGoldPickupRelics } from './relicMobilityHooks';
@@ -158,6 +160,7 @@ export function updateEnvironmentCollisions(
       world.spawnShockwave(mortar.x, mortar.y, mortar.radius, mortar.color, 0.3);
       world.spawnParticles(mortar.x, mortar.y, mortar.color, 18, 250, [2.4, 5.2]);
       world.addFloorDecal(mortar.x, mortar.y, 'scorch', '#09090b', mortar.radius * 0.45, 0.48);
+      tryOpenSecretWallAt(world, mortar.x, mortar.y, mortar.radius, 'mortar');
 
       if (mortar.spawnZoneKind && world.statusZones.length < 10) {
         world.statusZones.push({
@@ -244,6 +247,7 @@ export function updateEnvironmentCollisions(
       const minDist = victim.radius + e.radius - 3;
       if (dx * dx + dy * dy <= minDist * minDist) {
         if (world.withPlayer(victim, () => world.damagePlayer(1, contactLabelForEnemy(e)))) {
+          onExtendedAffixHitPlayer(world, e);
           const dist = Math.hypot(dx, dy) || 1;
           victim.vx += (dx / dist) * FEEL.knockback.contactPlayer;
           victim.vy += (dy / dist) * FEEL.knockback.contactPlayer;
@@ -320,6 +324,9 @@ export function updateEnvironmentCollisions(
         world.addScore(gained * 5);
         world.spawnFloatingText(p.x, p.y - 10, `+${gained} Oro`, '#fbbf24', 0.85);
         world.spawnParticles(p.x, p.y, '#f59e0b', 6, 130);
+        if (collector.buildSnapshot?.itemBonuses.specialRules.has('gold_restores_mana')) {
+          world.withPlayer(collector, () => world.restoreMana(4, false));
+        }
         onGoldPickupRelics(world, collector, p.x, p.y);
       }
       world.bus.emit('pickupCollected', { kind: p.kind, value: p.value, x: p.x, y: p.y });

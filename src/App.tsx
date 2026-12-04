@@ -3,7 +3,7 @@ import { parseChallengeParams, type FriendChallenge } from './core/challenge';
 import { GameController } from './core/GameController';
 import type { HudSnapshot, RoomNpcKind } from './core/types';
 import { BossIntroOverlay } from './ui/BossIntroOverlay';
-import { BuildInspectorDrawer } from './ui/BuildInspectorDrawer';
+import { BuildInspectorDrawer, type InspectorMainTab } from './ui/BuildInspectorDrawer';
 import { CharacterCustomizer } from './ui/CharacterCustomizer';
 import { CodexModal } from './ui/CodexModal';
 import { CoopEndModal, CoopMenu, SquadHud, Toast } from './ui/CoopOverlays';
@@ -12,6 +12,8 @@ import { IntroSplash } from './ui/IntroSplash';
 import { emptyProfile, type Profile } from './core/profile';
 import { MultiplayerLobby } from './ui/MultiplayerLobby';
 import { OfflineIndicator } from './ui/PWAInstallButton';
+import { NarrativeEventModal } from './ui/rpg/NarrativeEventModal';
+import { RunRouteMapModal } from './ui/rpg/RunRouteMapModal';
 import { StatusModal } from './ui/StatusModal';
 import { TitleOverlay } from './ui/TitleOverlay';
 import { TouchControls } from './ui/TouchControls';
@@ -51,6 +53,8 @@ export default function App() {
   const [showCodex, setShowCodex] = useState<boolean>(false);
   const [showLobby, setShowLobby] = useState<boolean>(false);
   const [showBuildDrawer, setShowBuildDrawer] = useState<boolean>(false);
+  const [buildDrawerTab, setBuildDrawerTab] = useState<InspectorMainTab>('build');
+  const [showRouteMap, setShowRouteMap] = useState<boolean>(false);
   const [profile, setProfile] = useState<Profile>(emptyProfile());
   const [inRoom, setInRoom] = useState<boolean>(false);
   const [coopMenu, setCoopMenu] = useState<boolean>(false);
@@ -76,6 +80,7 @@ export default function App() {
     const phase = hud?.phase;
     if (phase !== 'playing' && phase !== 'paused') {
       setShowBuildDrawer(false);
+      setShowRouteMap(false);
     }
   }, [hud?.phase]);
 
@@ -90,16 +95,22 @@ export default function App() {
 
       if (e.code === 'Tab' && canInspect) {
         e.preventDefault();
+        setShowRouteMap(false);
         setShowBuildDrawer((open) => !open);
-      } else if (e.code === 'Escape' && showBuildDrawer && phase === 'playing') {
+      } else if (e.code === 'KeyM' && canInspect) {
+        e.preventDefault();
+        setShowBuildDrawer(false);
+        setShowRouteMap((open) => !open);
+      } else if (e.code === 'Escape' && (showBuildDrawer || showRouteMap) && phase === 'playing') {
         e.preventDefault();
         e.stopImmediatePropagation();
         setShowBuildDrawer(false);
+        setShowRouteMap(false);
       }
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [hud?.phase, showBuildDrawer, showCustomizer, showCodex]);
+  }, [hud?.phase, showBuildDrawer, showRouteMap, showCustomizer, showCodex]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -173,6 +184,9 @@ export default function App() {
   const buildDrawerVisible = Boolean(
     showBuildDrawer && hud && (hud.phase === 'playing' || hud.phase === 'paused') && !showCustomizer && !showCodex,
   );
+  const routeMapVisible = Boolean(
+    showRouteMap && hud?.actRoute && (hud.phase === 'playing' || hud.phase === 'paused') && !showCustomizer && !showCodex,
+  );
 
   return (
     <main className="relative w-screen h-screen overflow-hidden bg-[#060609]">
@@ -181,7 +195,7 @@ export default function App() {
         <canvas
           ref={canvasRef}
           data-testid="game-canvas"
-          className={`block w-full h-full ${isPlaying && !isTouchMode && !buildDrawerVisible ? 'cursor-none' : 'cursor-default'}`}
+          className={`block w-full h-full ${isPlaying && !isTouchMode && !buildDrawerVisible && !routeMapVisible ? 'cursor-none' : 'cursor-default'}`}
         />
       </div>
 
@@ -194,6 +208,7 @@ export default function App() {
           bestScore={hud.bestScore}
           challenge={challenge}
           appearance={hud.appearance}
+          rpg={hud.rpg}
           isTouchDevice={isTouchMode}
           onStart={(seed) => {
             setShowCustomizer(false);
@@ -214,6 +229,7 @@ export default function App() {
             setChallenge(null);
             controllerRef.current?.startDailyChallenge();
           }}
+          onAllocateAttribute={(attr) => controllerRef.current?.allocateRpgAttribute(attr)}
           profile={profile}
           dailySeedCode={controllerRef.current?.getDailySeed() ?? ''}
         />
@@ -242,7 +258,18 @@ export default function App() {
           hud={hud}
           showTouchControls={showTouchControls}
           buildDrawerOpen={buildDrawerVisible}
-          onToggleBuildDrawer={() => setShowBuildDrawer((open) => !open)}
+          onToggleBuildDrawer={() => {
+            setShowRouteMap(false);
+            if (!showBuildDrawer && (hud.rpg?.unspentPoints ?? 0) > 0) {
+              setBuildDrawerTab('character');
+            }
+            setShowBuildDrawer((open) => !open);
+          }}
+          onToggleRouteMap={() => {
+            setShowBuildDrawer(false);
+            setShowRouteMap((open) => !open);
+          }}
+          onVoteDoor={(doorId) => controllerRef.current?.voteRouteDoor(doorId)}
           onSelectWeapon={(w) => controllerRef.current?.switchWeapon(w)}
           onMelee={() => controllerRef.current?.triggerMelee()}
           onAbility={() => controllerRef.current?.triggerAbility()}
@@ -261,7 +288,23 @@ export default function App() {
       )}
 
       {buildDrawerVisible && hud && (
-        <BuildInspectorDrawer hud={hud} onClose={() => setShowBuildDrawer(false)} />
+        <BuildInspectorDrawer
+          hud={hud}
+          initialTab={buildDrawerTab}
+          onAllocateAttribute={(attr) => controllerRef.current?.allocateRpgAttribute(attr)}
+          onSelectAbilityMod={(modId) => controllerRef.current?.selectRpgAbilityMod(modId)}
+          onVoteDoor={(doorId) => controllerRef.current?.voteRouteDoor(doorId)}
+          onClose={() => setShowBuildDrawer(false)}
+        />
+      )}
+
+      {routeMapVisible && hud?.actRoute && (
+        <RunRouteMapModal
+          actRoute={hud.actRoute}
+          isMultiplayer={isSquadRun}
+          onVoteDoor={(doorId) => controllerRef.current?.voteRouteDoor(doorId)}
+          onClose={() => setShowRouteMap(false)}
+        />
       )}
 
       {hud && (hud.phase === 'playing' || hud.phase === 'upgrade') && <SquadHud hud={hud} />}
@@ -292,7 +335,16 @@ export default function App() {
         />
       )}
 
-      {hud?.phase === 'upgrade' && iOwnModal && (
+      {hud?.phase === 'upgrade' && iOwnModal && hud.upgradeMode === 'narrative_event' && (
+        <NarrativeEventModal
+          hud={hud}
+          choices={hud.upgradeChoices}
+          onSelect={(id) => controllerRef.current?.selectUpgrade(id)}
+          onDismiss={() => controllerRef.current?.skipCursedPact()}
+        />
+      )}
+
+      {hud?.phase === 'upgrade' && iOwnModal && hud.upgradeMode !== 'narrative_event' && (
         <UpgradeModal
           mode={hud.upgradeMode}
           stageNumber={hud.floorNumber}

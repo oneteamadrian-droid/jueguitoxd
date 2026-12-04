@@ -20,6 +20,9 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
   // Timers
   if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
   if (player.dashCooldownTimer > 0) player.dashCooldownTimer = Math.max(0, player.dashCooldownTimer - dt);
+  if ((player.rpgPostDashCritTimer ?? 0) > 0) {
+    player.rpgPostDashCritTimer = Math.max(0, (player.rpgPostDashCritTimer ?? 0) - dt);
+  }
   if (player.freezeTimer > 0) player.freezeTimer = Math.max(0, player.freezeTimer - dt);
   if (player.poisonTimer > 0) {
     player.poisonTimer = Math.max(0, player.poisonTimer - dt);
@@ -81,6 +84,13 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
     player.dashDirY = hasMove ? snap.moveY : Math.sin(player.aimAngle);
     player.dashTimer = DASH_DURATION;
     player.dashCooldownTimer = getEffectiveDashCooldown(player);
+    player.rpgPostDashCritTimer = 1.25;
+
+    const dashMana = player.buildSnapshot?.itemBonuses.dashReloadMana ?? 0;
+    if (dashMana > 0) world.restoreMana(dashMana, false);
+    if (player.buildSnapshot?.itemBonuses.specialRules.has('dash_shadow_mine')) {
+      world.detonateExplosion(player.x, player.y, 74, 30, 0, 'explosive', false);
+    }
 
     // Stretch along the dash direction while keeping sprite orientation readable
     const dirLenSq = player.dashDirX * player.dashDirX + player.dashDirY * player.dashDirY || 1;
@@ -106,8 +116,9 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
 
   if (player.dashTimer > 0) {
     player.dashTimer = Math.max(0, player.dashTimer - dt);
-    player.vx = player.dashDirX * player.stats.dashSpeed;
-    player.vy = player.dashDirY * player.stats.dashSpeed;
+    const dashSpeedMult = player.buildSnapshot?.dashSpeedMult ?? 1;
+    player.vx = player.dashDirX * player.stats.dashSpeed * dashSpeedMult;
+    player.vy = player.dashDirY * player.stats.dashSpeed * dashSpeedMult;
     world.spawnDashGhost(player.x, player.y, player.aimAngle, visorColor);
     if (Math.random() < 0.72) {
       world.spawnParticles(player.x, player.y, visorColor, 1, 75, [2, 3.8]);
@@ -115,7 +126,8 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
   } else {
     const trackFactor = player.trackingActive ? 0.84 : 1.0;
     const chillFactor = player.freezeTimer > 0 ? 0.65 : 1.0;
-    const relicSpeedMult = 1 + getExpandedRelicStats(player).moveSpeedPct;
+    const rpgMove = player.buildSnapshot?.moveSpeedPct ?? player.rpgBonuses?.moveSpeedPct ?? 0;
+    const relicSpeedMult = 1 + getExpandedRelicStats(player).moveSpeedPct + rpgMove;
     const targetVx = snap.moveX * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor;
     const targetVy = snap.moveY * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor;
     const accel = 1 - Math.exp(-18 * dt);
@@ -128,7 +140,7 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
 
   // Dashing directly into a cracked Secret Wall breaks it open!
   if (player.dashTimer > 0) {
-    tryOpenSecretWallAt(world, player.x, player.y, player.radius + 16);
+    tryOpenSecretWallAt(world, player.x, player.y, player.radius + 16, 'charged_dash');
   }
 
   const movedDist = Math.hypot(player.x - player.prevX, player.y - player.prevY);

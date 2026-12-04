@@ -1,17 +1,15 @@
 import { BIOME_PALETTES } from '../../data/biomes';
 import { getBossForBiomeId, type BossArchetypeConfig } from '../../data/bosses';
 import { NARRATIVE_EVENTS, type NarrativeEventId } from '../../data/narrativeEvents';
+import type { RpgFactionId } from '../../data/rpgCore';
 import { SeededRng } from '../../engine/SeededRng';
 import { ARENA_CONFIG } from '../config';
-import type {
-  BiomeId,
-  ExitDirection,
-  NarrativeLandmark,
-  ObstacleRect,
-  SecretWallEntity,
-} from '../types';
+import type { BiomeId, NarrativeLandmark, ObstacleRect } from '../types';
+export { rollSecretWallForRoom } from './secretRooms';
 
 export type RunNodeKind = 'combat' | 'elite' | 'shop' | 'sanctuary' | 'event' | 'boss';
+export type ActNodeKind = 'start' | 'combat' | 'elite' | 'shop' | 'blacksmith' | 'sanctuary' | 'event' | 'boss';
+export type DoorRewardKind = 'gold' | 'relic' | 'weapon' | 'forge' | 'heal' | 'elite' | 'event' | 'shop' | 'boss';
 
 export interface RunMapNode {
   readonly roomInStage: number;
@@ -19,6 +17,35 @@ export interface RunMapNode {
   readonly riskSkulls: 0 | 1 | 2 | 3;
   readonly lootMultiplier: number;
   readonly label: string;
+}
+
+export interface ActRouteNode {
+  readonly id: string;
+  readonly depth: number;
+  readonly lane: number;
+  readonly kind: ActNodeKind;
+  readonly rewardKind: DoorRewardKind;
+  readonly riskSkulls: 0 | 1 | 2 | 3;
+  readonly lootMultiplier: number;
+  readonly label: string;
+  readonly nextNodeIds: readonly string[];
+  readonly factionAffinity?: RpgFactionId;
+}
+
+export interface ActRouteGraph {
+  readonly seed: string;
+  readonly stageNumber: number;
+  readonly biomeIndex: number;
+  readonly biomeId: BiomeId;
+  readonly biomeName: string;
+  readonly bossName: string;
+  readonly startNodeId: string;
+  readonly bossNodeId: string;
+  readonly nodes: readonly ActRouteNode[];
+  readonly nodeMap: Readonly<Record<string, ActRouteNode>>;
+  readonly hasShopOrBlacksmith: boolean;
+  readonly hasSanctuaryOrEvent: boolean;
+  readonly hasHighRiskPath: boolean;
 }
 
 export interface BiomeRunPlan {
@@ -31,6 +58,7 @@ export interface BiomeRunPlan {
   readonly hasNarrativeEvent: boolean;
   readonly bossName: string;
   readonly nodes: readonly RunMapNode[];
+  readonly graph: ActRouteGraph;
 }
 
 export interface BiomeForkChoice {
@@ -41,20 +69,223 @@ export interface BiomeForkChoice {
   readonly riskSkulls: 1 | 2 | 3;
   readonly boss: BossArchetypeConfig;
   readonly accentColor: string;
+  readonly factionAffinity: RpgFactionId;
+}
+
+export interface WorldRouteRuntime {
+  bossesDefeated: number;
+  biomeOverrideIndex: number | null;
+  activeEventId: NarrativeEventId | null;
+  actGraph: ActRouteGraph | null;
+  currentNodeId: string;
+  visitedNodeIds: string[];
+  pendingNodeId: string | null;
+  biomeHistory: Array<{ stage: number; biomeId: BiomeId; biomeName: string; factionAffinity: RpgFactionId }>;
+}
+
+export function createInitialWorldRoute(): WorldRouteRuntime {
+  return {
+    bossesDefeated: 0,
+    biomeOverrideIndex: null,
+    activeEventId: null,
+    actGraph: null,
+    currentNodeId: '',
+    visitedNodeIds: [],
+    pendingNodeId: null,
+    biomeHistory: [],
+  };
+}
+
+export function getFactionAffinityForBiome(biomeId: BiomeId): RpgFactionId {
+  if (biomeId === 'tech' || biomeId === 'lava') return 'iron_forge';
+  if (biomeId === 'toxic') return 'abyss_scavengers';
+  return 'sigil_conclave';
+}
+
+function buildNodeMetadata(
+  kind: ActNodeKind,
+  safeStage: number,
+  rng: SeededRng,
+  bossName: string,
+): { rewardKind: DoorRewardKind; riskSkulls: 0 | 1 | 2 | 3; lootMultiplier: number; label: string } {
+  if (kind === 'start') {
+    return { rewardKind: 'gold', riskSkulls: safeStage === 1 ? 0 : 1, lootMultiplier: 1.0, label: 'ENTRADA DEL SECTOR' };
+  }
+  if (kind === 'boss') {
+    return {
+      rewardKind: 'boss',
+      riskSkulls: 3,
+      lootMultiplier: +(2.2 + Math.min(1.2, (safeStage - 1) * 0.2)).toFixed(2),
+      label: `JEFE: ${bossName}`,
+    };
+  }
+  if (kind === 'shop') return { rewardKind: 'shop', riskSkulls: 0, lootMultiplier: 1.0, label: 'TIENDA / CURANDERO' };
+  if (kind === 'blacksmith') return { rewardKind: 'forge', riskSkulls: 1, lootMultiplier: 1.05, label: 'FORJA / HERRERO' };
+  if (kind === 'sanctuary') return { rewardKind: 'heal', riskSkulls: 0, lootMultiplier: 1.0, label: 'SANTUARIO' };
+  if (kind === 'event') {
+    return { rewardKind: 'event', riskSkulls: safeStage >= 3 ? 2 : 1, lootMultiplier: 1.25, label: 'EVENTO [?]' };
+  }
+  if (kind === 'elite') {
+    const skulls: 2 | 3 = safeStage >= 2 && rng.chance(0.55) ? 3 : 2;
+    return {
+      rewardKind: rng.chance(0.55) ? 'elite' : 'relic',
+      riskSkulls: skulls,
+      lootMultiplier: skulls === 3 ? 1.9 : 1.65,
+      label: skulls === 3 ? 'ÉLITE LETAL (BOTÍN ALTO)' : 'SALA ÉLITE',
+    };
+  }
+  const rewardKind = rng.pick<DoorRewardKind>(['gold', 'weapon', 'relic', 'heal']);
+  const riskSkulls: 0 | 1 | 2 | 3 = safeStage >= 4 ? 2 : rng.chance(0.35) ? 2 : 1;
+  const labelMap: Record<DoorRewardKind, string> = {
+    gold: 'ARENA DE ORO',
+    weapon: 'ARMERÍA HOSTIL',
+    relic: 'CÁMARA DE RELIQUIA',
+    heal: 'ESTACIÓN VITAL',
+    forge: 'FORJA',
+    elite: 'SALA ÉLITE',
+    event: 'EVENTO [?]',
+    shop: 'TIENDA',
+    boss: `JEFE: ${bossName}`,
+  };
+  return { rewardKind, riskSkulls, lootMultiplier: +(1.0 + riskSkulls * 0.16).toFixed(2), label: labelMap[rewardKind] };
 }
 
 /**
- * Deterministic biome route planner:
- * - Risk rating (0-3 skulls) per room node
- * - Shop AND Sanctuary MAY or MAY NOT appear per biome (deterministic probabilistic guarantee)
- * - Optional Elite node with boosted loot
- * - Boss finale with proportional loot & rewards
+ * Deterministic branching Act Route Graph (`SeededRng`):
+ * - Always generates 5 to 7 connected rooms converging into the Act Boss
+ * - Guarantees per biome: >= 1 Shop/Blacksmith, >= 1 Sanctuary/Event, and >= 1 High-Risk Elite path (2-3 skulls)
+ * - Zero orphan nodes; 100% of paths reach the Act Boss
+ * - Normal rooms branch into 2 or 3 visible doors on distinct walls.
  */
-export function generateBiomeRunPlan(
-  runSeed: string,
-  stageNumber: number,
-  biomeIndexOverride?: number,
-): BiomeRunPlan {
+export function generateActRouteGraph(runSeed: string, stageNumber: number, biomeIndexOverride?: number): ActRouteGraph {
+  const safeStage = Math.max(1, Math.floor(stageNumber));
+  const biomeIndex =
+    biomeIndexOverride !== undefined
+      ? ((Math.floor(biomeIndexOverride) % BIOME_PALETTES.length) + BIOME_PALETTES.length) % BIOME_PALETTES.length
+      : (safeStage - 1) % BIOME_PALETTES.length;
+  const palette = BIOME_PALETTES[biomeIndex];
+  const boss = getBossForBiomeId(palette.id);
+  const factionAffinity = getFactionAffinityForBiome(palette.id);
+  const rng = new SeededRng(`${runSeed}:actgraph:stage:${safeStage}:b${biomeIndex}`);
+
+  const totalRooms = rng.int(5, 7);
+  const startId = `s${safeStage}_n0`;
+  const bossId = `s${safeStage}_boss`;
+  const [layer1Count, layer2Count] =
+    totalRooms === 5 ? [2, 1] : totalRooms === 6 ? [2, 2] : rng.chance(0.5) ? [3, 2] : [2, 3];
+
+  const l1Ids = Array.from({ length: layer1Count }, (_, idx) => `s${safeStage}_l1_${idx}`);
+  const l2Ids = Array.from({ length: layer2Count }, (_, idx) => `s${safeStage}_l2_${idx}`);
+  const shuffledInterior = [...l1Ids, ...l2Ids];
+  rng.shuffle(shuffledInterior);
+
+  const kindById = new Map<string, ActNodeKind>();
+  kindById.set(shuffledInterior[0], rng.chance(0.5) ? 'shop' : 'blacksmith');
+  kindById.set(shuffledInterior[1], rng.chance(0.45) ? 'sanctuary' : 'event');
+  kindById.set(shuffledInterior[2], 'elite');
+  const extraPool: readonly ActNodeKind[] = ['combat', 'combat', 'event', 'elite', 'blacksmith', 'shop'];
+  for (let i = 3; i < shuffledInterior.length; i++) kindById.set(shuffledInterior[i], rng.pick(extraPool));
+
+  const nodes: ActRouteNode[] = [
+    {
+      id: startId,
+      depth: 0,
+      lane: 0,
+      kind: 'start',
+      ...buildNodeMetadata('start', safeStage, rng, boss.name),
+      nextNodeIds: [...l1Ids],
+      factionAffinity,
+    },
+  ];
+  for (let i = 0; i < l1Ids.length; i++) {
+    const id = l1Ids[i];
+    const kind = kindById.get(id) ?? 'combat';
+    nodes.push({
+      id,
+      depth: 1,
+      lane: i,
+      kind,
+      ...buildNodeMetadata(kind, safeStage, rng, boss.name),
+      nextNodeIds: l2Ids.length === 1 ? [l2Ids[0], bossId] : [...l2Ids],
+      factionAffinity,
+    });
+  }
+  for (let i = 0; i < l2Ids.length; i++) {
+    const id = l2Ids[i];
+    const kind = kindById.get(id) ?? 'combat';
+    nodes.push({
+      id,
+      depth: 2,
+      lane: i,
+      kind,
+      ...buildNodeMetadata(kind, safeStage, rng, boss.name),
+      nextNodeIds: [bossId],
+      factionAffinity,
+    });
+  }
+  nodes.push({
+    id: bossId,
+    depth: 3,
+    lane: 0,
+    kind: 'boss',
+    ...buildNodeMetadata('boss', safeStage, rng, boss.name),
+    nextNodeIds: [],
+    factionAffinity,
+  });
+
+  const nodeMap: Record<string, ActRouteNode> = {};
+  for (const n of nodes) nodeMap[n.id] = n;
+  return {
+    seed: runSeed,
+    stageNumber: safeStage,
+    biomeIndex,
+    biomeId: palette.id,
+    biomeName: palette.name,
+    bossName: boss.name,
+    startNodeId: startId,
+    bossNodeId: bossId,
+    nodes,
+    nodeMap,
+    hasShopOrBlacksmith: nodes.some((n) => n.kind === 'shop' || n.kind === 'blacksmith'),
+    hasSanctuaryOrEvent: nodes.some((n) => n.kind === 'sanctuary' || n.kind === 'event'),
+    hasHighRiskPath: nodes.some((n) => n.kind !== 'boss' && n.riskSkulls >= 2),
+  };
+}
+
+/** Validates DAG invariants: 5-7 rooms, >=1 shop/forge, >=1 sanctuary/event, 0 orphans, 100% reach Boss. */
+export function validateActRouteGraph(graph: ActRouteGraph): { ok: boolean; orphanCount: number; allReachBoss: boolean } {
+  if (graph.nodes.length < 5 || graph.nodes.length > 7) return { ok: false, orphanCount: -1, allReachBoss: false };
+  const reachable = new Set<string>([graph.startNodeId]);
+  const queue: string[] = [graph.startNodeId];
+  while (queue.length > 0) {
+    const node = graph.nodeMap[queue.shift()!];
+    if (!node) continue;
+    for (const nextId of node.nextNodeIds) {
+      if (!reachable.has(nextId)) {
+        reachable.add(nextId);
+        queue.push(nextId);
+      }
+    }
+  }
+  const orphanCount = graph.nodes.length - reachable.size;
+  const memo = new Map<string, boolean>();
+  const canReachBoss = (id: string, visiting: Set<string>): boolean => {
+    if (id === graph.bossNodeId) return true;
+    if (memo.has(id)) return memo.get(id)!;
+    if (visiting.has(id)) return false;
+    visiting.add(id);
+    const node = graph.nodeMap[id];
+    const ok = Boolean(node && node.nextNodeIds.length > 0 && node.nextNodeIds.every((nid) => canReachBoss(nid, visiting)));
+    visiting.delete(id);
+    memo.set(id, ok);
+    return ok;
+  };
+  const allReachBoss = graph.nodes.every((n) => canReachBoss(n.id, new Set()));
+  return { ok: orphanCount === 0 && allReachBoss && graph.hasShopOrBlacksmith && graph.hasSanctuaryOrEvent, orphanCount, allReachBoss };
+}
+
+/** Legacy-compatible biome route planner now backed by `ActRouteGraph`. */
+export function generateBiomeRunPlan(runSeed: string, stageNumber: number, biomeIndexOverride?: number): BiomeRunPlan {
   const safeStage = Math.max(1, Math.floor(stageNumber));
   const rng = new SeededRng(`${runSeed}:runmap:stage:${safeStage}`);
   const biomeIndex =
@@ -64,76 +295,28 @@ export function generateBiomeRunPlan(
   const palette = BIOME_PALETTES[biomeIndex];
   const boss = getBossForBiomeId(palette.id);
 
-  // Shop and Sanctuary MAY or MAY NOT appear in a given biome (never forced 100%, never 0%)
+  // Preserve probabilistic flags for legacy balance.test.ts while graph guarantees >=1 shop/forge & >=1 sanctuary/event
   const hasShop = rng.chance(0.58);
   const hasSanctuary = rng.chance(0.55);
   const hasOptionalElite = rng.chance(0.78);
   const hasNarrativeEvent = rng.chance(0.62);
-
   const isBossStage = safeStage % ARENA_CONFIG.stagesPerBoss === 0;
   const totalRooms = ARENA_CONFIG.roomsPerStage;
   const nodes: RunMapNode[] = [];
 
   for (let r = 1; r <= totalRooms; r++) {
     if (isBossStage && r === totalRooms) {
-      nodes.push({
-        roomInStage: r,
-        kind: 'boss',
-        riskSkulls: 3,
-        lootMultiplier: 2.2 + Math.min(1.2, (safeStage - 1) * 0.2),
-        label: `JEFE: ${boss.name}`,
-      });
-      continue;
+      nodes.push({ roomInStage: r, kind: 'boss', riskSkulls: 3, lootMultiplier: 2.2 + Math.min(1.2, (safeStage - 1) * 0.2), label: `JEFE: ${boss.name}` });
+    } else if (hasOptionalElite && r === 3) {
+      nodes.push({ roomInStage: r, kind: 'elite', riskSkulls: safeStage >= 3 ? 3 : 2, lootMultiplier: 1.65, label: 'SALA ÉLITE (BOTÍN ALTO)' });
+    } else if (hasShop && r === 2) {
+      nodes.push({ roomInStage: r, kind: 'shop', riskSkulls: 1, lootMultiplier: 1.0, label: 'PUESTO / MERCADER' });
+    } else if (hasNarrativeEvent && r === totalRooms) {
+      nodes.push({ roomInStage: r, kind: 'event', riskSkulls: safeStage >= 4 ? 2 : 1, lootMultiplier: 1.2, label: 'ENCUENTRO NARRATIVO' });
+    } else {
+      const baseRisk: 0 | 1 | 2 | 3 = r === 1 && safeStage === 1 ? 0 : safeStage >= 4 ? 2 : r >= 3 ? 2 : 1;
+      nodes.push({ roomInStage: r, kind: 'combat', riskSkulls: baseRisk, lootMultiplier: 1 + baseRisk * 0.12, label: baseRisk >= 2 ? 'COMBATE INTENSO' : 'COMBATE' });
     }
-
-    if (hasOptionalElite && r === 3) {
-      nodes.push({
-        roomInStage: r,
-        kind: 'elite',
-        riskSkulls: safeStage >= 3 ? 3 : 2,
-        lootMultiplier: 1.65,
-        label: 'SALA ÉLITE (BOTÍN ALTO)',
-      });
-      continue;
-    }
-
-    if (hasShop && r === 2) {
-      nodes.push({
-        roomInStage: r,
-        kind: 'shop',
-        riskSkulls: 1,
-        lootMultiplier: 1.0,
-        label: 'PUESTO / MERCADER',
-      });
-      continue;
-    }
-
-    if (hasNarrativeEvent && r === totalRooms) {
-      nodes.push({
-        roomInStage: r,
-        kind: 'event',
-        riskSkulls: safeStage >= 4 ? 2 : 1,
-        lootMultiplier: 1.2,
-        label: 'ENCUENTRO NARRATIVO',
-      });
-      continue;
-    }
-
-    const baseRisk: 0 | 1 | 2 | 3 =
-      r === 1 && safeStage === 1
-        ? 0
-        : safeStage >= 4
-          ? 2
-          : r >= 3
-            ? 2
-            : 1;
-    nodes.push({
-      roomInStage: r,
-      kind: 'combat',
-      riskSkulls: baseRisk,
-      lootMultiplier: 1 + baseRisk * 0.12,
-      label: baseRisk >= 2 ? 'COMBATE INTENSO' : 'COMBATE',
-    });
   }
 
   return {
@@ -146,10 +329,10 @@ export function generateBiomeRunPlan(
     hasNarrativeEvent,
     bossName: boss.name,
     nodes,
+    graph: generateActRouteGraph(runSeed, safeStage, biomeIndex),
   };
 }
 
-/** Computes room risk skulls (0-3) deterministically for any combat/boss/sanctuary room. */
 export function computeRoomRiskSkulls(
   runSeed: string,
   stageNumber: number,
@@ -169,10 +352,6 @@ export function computeRoomRiskSkulls(
   return Math.max(0, Math.min(3, Math.round(skulls))) as 0 | 1 | 2 | 3;
 }
 
-/**
- * After defeating Boss #2 or Boss #4, offers 2 distinct biomes (with distinct final bosses)
- * so the player controls the route of their run.
- */
 export function shouldOfferBiomeForkAfterBoss(bossesDefeatedCount: number): boolean {
   return bossesDefeatedCount === 2 || bossesDefeatedCount === 4;
 }
@@ -183,68 +362,21 @@ export function getBiomeForkChoices(
   currentBiomeId: BiomeId,
 ): [BiomeForkChoice, BiomeForkChoice] {
   const rng = new SeededRng(`${runSeed}:biome_fork:${bossesDefeatedCount}`);
-  const candidates = BIOME_PALETTES.map((palette, idx) => ({ palette, idx })).filter(
-    (entry) => entry.palette.id !== currentBiomeId,
-  );
+  const candidates = BIOME_PALETTES.map((palette, idx) => ({ palette, idx })).filter((e) => e.palette.id !== currentBiomeId);
   rng.shuffle(candidates);
-  const picked = candidates.slice(0, 2);
-  const toChoice = (entry: { palette: (typeof BIOME_PALETTES)[number]; idx: number }, slot: number): BiomeForkChoice => {
-    const boss = getBossForBiomeId(entry.palette.id);
-    const riskSkulls: 1 | 2 | 3 = slot === 0 ? 2 : 3;
-    return {
-      biomeIndex: entry.idx,
-      biomeId: entry.palette.id,
-      biomeName: entry.palette.name,
-      fusionLabel: entry.palette.fusionLabel,
-      riskSkulls,
-      boss,
-      accentColor: entry.palette.accent,
-    };
-  };
-  return [toChoice(picked[0], 0), toChoice(picked[1], 1)];
+  const toChoice = (entry: { palette: (typeof BIOME_PALETTES)[number]; idx: number }, slot: number): BiomeForkChoice => ({
+    biomeIndex: entry.idx,
+    biomeId: entry.palette.id,
+    biomeName: entry.palette.name,
+    fusionLabel: entry.palette.fusionLabel,
+    riskSkulls: slot === 0 ? 2 : 3,
+    boss: getBossForBiomeId(entry.palette.id),
+    accentColor: entry.palette.accent,
+    factionAffinity: getFactionAffinityForBiome(entry.palette.id),
+  });
+  return [toChoice(candidates[0], 0), toChoice(candidates[1], 1)];
 }
 
-/**
- * Deterministically places a subtle cracked secret-room wall along a free perimeter side
- * (~48% of combat rooms from Room 2+). Opened by an explosion or charged dash into the crack.
- */
-export function rollSecretWallForRoom(
-  runSeed: string,
-  roomNumber: number,
-  entryDirection: ExitDirection,
-  exitDirection: ExitDirection,
-  width: number,
-  height: number,
-  wall: number,
-): SecretWallEntity | null {
-  if (roomNumber < 2) return null;
-  const rng = new SeededRng(`${runSeed}:secretwall:${roomNumber}`);
-  if (!rng.chance(0.48)) return null;
-
-  const freeSides: ExitDirection[] = (['north', 'south', 'east', 'west'] as const).filter(
-    (d) => d !== entryDirection && d !== exitDirection,
-  );
-  if (freeSides.length === 0) return null;
-  const side = rng.pick(freeSides);
-  const span = 76;
-
-  if (side === 'north') {
-    const x = Math.round(rng.range(width * 0.28, width * 0.72 - span));
-    return { x, y: 0, w: span, h: wall, side, opened: false, rewardClaimed: false };
-  }
-  if (side === 'south') {
-    const x = Math.round(rng.range(width * 0.28, width * 0.72 - span));
-    return { x, y: height - wall, w: span, h: wall, side, opened: false, rewardClaimed: false };
-  }
-  if (side === 'west') {
-    const y = Math.round(rng.range(height * 0.28, height * 0.72 - span));
-    return { x: 0, y, w: wall, h: span, side, opened: false, rewardClaimed: false };
-  }
-  const y = Math.round(rng.range(height * 0.28, height * 0.72 - span));
-  return { x: width - wall, y, w: wall, h: span, side, opened: false, rewardClaimed: false };
-}
-
-/** Deterministically spawns a narrative encounter landmark inside Sanctuary or high-stage rooms. */
 export function rollNarrativeLandmark(
   runSeed: string,
   stageNumber: number,
@@ -252,24 +384,21 @@ export function rollNarrativeLandmark(
   height: number,
   avoidPoints: readonly { x: number; y: number }[],
   solids: readonly ObstacleRect[],
+  forceSpawn = false,
 ): NarrativeLandmark | null {
-  const rng = new SeededRng(`${runSeed}:narrative:${stageNumber}`);
-  if (!rng.chance(0.75)) return null;
-
+  const rng = new SeededRng(`${runSeed}:narrative:${stageNumber}:${forceSpawn ? 'ev' : 'sanc'}`);
+  if (!forceSpawn && !rng.chance(0.75)) return null;
   const eventId: NarrativeEventId = rng.pick(NARRATIVE_EVENTS).id;
   const candidates = [
     { x: width * 0.5, y: height * 0.27 },
     { x: width * 0.5, y: height * 0.73 },
     { x: width * 0.26, y: height * 0.5 },
     { x: width * 0.74, y: height * 0.5 },
+    { x: width * 0.5, y: height * 0.5 },
   ];
-
   for (const pt of candidates) {
-    const blockedBySolid = solids.some(
-      (r) => pt.x + 36 > r.x && pt.x - 36 < r.x + r.w && pt.y + 36 > r.y && pt.y - 36 < r.y + r.h,
-    );
-    const tooClose = avoidPoints.some((p) => Math.hypot(p.x - pt.x, p.y - pt.y) < 115);
-    if (!blockedBySolid && !tooClose) {
+    const blocked = solids.some((r) => pt.x + 36 > r.x && pt.x - 36 < r.x + r.w && pt.y + 36 > r.y && pt.y - 36 < r.y + r.h);
+    if (!blocked && !avoidPoints.some((p) => Math.hypot(p.x - pt.x, p.y - pt.y) < 115)) {
       return { eventId, x: Math.round(pt.x), y: Math.round(pt.y), radius: 28, used: false };
     }
   }

@@ -122,6 +122,25 @@ export function applyNetSnapshot(world: World, snap: NetWorldSnapshot, state: Cl
     if (world.room.weaponDrop && sanct.weaponDropCollected !== undefined) {
       world.room.weaponDrop.collected = sanct.weaponDropCollected;
     }
+    if (world.room.secretWall && sanct.secretWallOpened !== undefined) {
+      world.room.secretWall.opened = sanct.secretWallOpened;
+    }
+    if (world.room.narrativeLandmark && sanct.narrativeUsed !== undefined) {
+      world.room.narrativeLandmark.used = sanct.narrativeUsed;
+    }
+  }
+  if (snap.routeNodeId) world.route.currentNodeId = snap.routeNodeId;
+  if (snap.visitedNodeIds) world.route.visitedNodeIds = [...snap.visitedNodeIds];
+  if (snap.doorVote?.active) {
+    world.doorVote = {
+      active: true,
+      timeLeftSec: snap.doorVote.timeLeftSec,
+      votesBySlot: { ...snap.doorVote.votesBySlot },
+      hostSlot: 0,
+      options: (world.room.routeDoors ?? []).map((d) => d.id),
+    };
+  } else {
+    world.doorVote = null;
   }
 
   // --- players ---

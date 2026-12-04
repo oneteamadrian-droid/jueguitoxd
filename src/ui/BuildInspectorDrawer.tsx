@@ -1,47 +1,56 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { HudSnapshot } from '../core/types';
 import { RELIC_RARITY_META, RELIC_TAG_LABELS, type RelicTag } from '../data/relics';
+import type { RpgAbilityModId, RpgAttributeId } from '../data/rpgCore';
 import { WEAPON_MECHANIC_LABELS, WEAPON_META_MAP, WEAPON_RARITY_META } from '../data/weapons';
+import { CharacterSheetTab } from './rpg/CharacterSheetTab';
+import { RunRouteMapPanel } from './rpg/RunRouteMapModal';
+
+export type InspectorMainTab = 'build' | 'character' | 'route';
 
 interface BuildInspectorDrawerProps {
   hud: HudSnapshot;
+  initialTab?: InspectorMainTab;
+  onAllocateAttribute: (attr: RpgAttributeId) => void;
+  onSelectAbilityMod: (modId: RpgAbilityModId) => void;
+  onVoteDoor?: (doorId: string) => void;
   onClose: () => void;
 }
 
-type InspectorTab = 'relics' | 'synergies' | 'stats';
+type BuildSubTab = 'relics' | 'synergies' | 'stats';
 
 const ALL_TAGS: readonly RelicTag[] = [
-  'fire',
-  'poison',
-  'frost',
-  'chain',
-  'bounce',
-  'split',
-  'crit',
-  'dash',
-  'orbit',
-  'vampiric',
-  'explosive',
-  'glass',
+  'fire', 'poison', 'frost', 'chain', 'bounce', 'split', 'crit', 'dash', 'orbit', 'vampiric', 'explosive', 'glass',
 ];
 
 function nextTagThreshold(count: number): number {
-  if (count < 2) return 2;
-  if (count < 4) return 4;
-  return 6;
+  return count < 2 ? 2 : count < 4 ? 4 : 6;
 }
 
 /**
- * Y2K Industrial / Cyber-Oculto [TAB] Build Inspector Drawer.
- * Read-only presentation panel displaying acquired relics, active synergies & tag progress,
- * effective hero stats, and quick controls without interrupting pause or co-op simulation.
+ * Y2K Industrial / Cyber-Oculto [TAB] Inspector Drawer with 3 clean tabs:
+ * 1. BUILD (equipped weapons w/ affixes & evolution, relics, active sets, synergies, effective stats)
+ * 2. PERSONAJE RPG (Level, XP, 5 spendable attributes, active bonuses, 3 factions, masteries, Pulso mods)
+ * 3. RUTA (Interactive Act Route DAG, biome history, co-op door voting).
  */
-export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({ hud, onClose }) => {
-  const [mobileTab, setMobileTab] = useState<InspectorTab>('relics');
-  const { relics, tagSynergies, activeSynergies, heroStats, pet, curses } = hud;
+export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
+  hud,
+  initialTab = 'build',
+  onAllocateAttribute,
+  onSelectAbilityMod,
+  onVoteDoor,
+  onClose,
+}) => {
+  const [mainTab, setMainTab] = useState<InspectorMainTab>(initialTab);
+  const [mobileTab, setMobileTab] = useState<BuildSubTab>('relics');
+  useEffect(() => {
+    setMainTab(initialTab);
+  }, [initialTab]);
 
+  const { relics, tagSynergies, activeSynergies, heroStats, pet, curses, rpg, actRoute } = hud;
   const sortedTags = [...ALL_TAGS].sort((a, b) => (heroStats.tagCounts[b] ?? 0) - (heroStats.tagCounts[a] ?? 0));
   const visibleTags = sortedTags.filter((tag, idx) => (heroStats.tagCounts[tag] ?? 0) > 0 || idx < 6);
+  const unspent = rpg?.unspentPoints ?? 0;
 
   const statRows: Array<{ label: string; value: string; accent?: string }> = [
     { label: 'DAÑO EFECTIVO', value: `${heroStats.damageMultPct}%`, accent: '#e5dfd2' },
@@ -67,21 +76,19 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({ hud,
   return (
     <div
       data-testid="build-inspector-drawer"
-      className="fixed inset-0 z-20 flex items-center justify-center p-3 sm:p-6 bg-[#060609]/76 backdrop-blur-[2px] select-none"
+      className="fixed inset-0 z-20 flex items-center justify-center p-3 sm:p-6 bg-[#060609]/78 backdrop-blur-[2px] select-none"
       onClick={onClose}
     >
       <div
-        className="y2k-frame y2k-frame-reticle w-full max-w-5xl max-h-[84vh] flex flex-col bg-[#0b0c10]/96 border-[#c9973e]/80 overflow-hidden"
+        className="y2k-frame y2k-frame-reticle w-full max-w-5xl max-h-[86vh] flex flex-col bg-[#0b0c10]/96 border-[#c9973e]/80 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Cabecera del Inspector */}
+        {/* Cabecera */}
         <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-[#32353f] bg-[#101218]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="px-1.5 py-0.5 bg-[#c9973e] text-[#060609] font-mono text-[10px] font-bold">
-              TAB
-            </span>
+            <span className="px-1.5 py-0.5 bg-[#c9973e] text-[#060609] font-mono text-[10px] font-bold">TAB</span>
             <h2 className="font-display font-bold text-sm sm:text-base uppercase tracking-[0.12em] text-[#e5dfd2] truncate">
-              INSPECTOR DE BUILD // ETAPA {hud.floorNumber} · SALA {hud.roomInStage}/{hud.roomsInCurrentStage}
+              TERMINAL TÁCTICA // ETAPA {hud.floorNumber} · SALA {hud.roomInStage}/{hud.roomsInCurrentStage}
             </h2>
           </div>
           <button
@@ -94,283 +101,280 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({ hud,
           </button>
         </div>
 
-        {/* Pestañas compactas en móvil */}
-        <div className="flex md:hidden border-b border-[#32353f] bg-[#0d0f14] font-mono text-[10px] font-bold uppercase">
-          {([
-            ['relics', `Reliquias (${relics.length})`],
-            ['synergies', `Sinergias (${tagSynergies.length + activeSynergies.length})`],
-            ['stats', 'Stats & Teclas'],
-          ] as const).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setMobileTab(key)}
-              className={`flex-1 py-2 border-b-2 transition-colors ${
-                mobileTab === key
-                  ? 'border-[#c9973e] text-[#e5dfd2] bg-[#161922]'
-                  : 'border-transparent text-[#8d887d]'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        {/* 3 Pestañas Principales Y2K */}
+        <div className="flex border-b border-[#32353f] bg-[#0d0f15] font-mono text-[11px] font-bold uppercase tracking-wider">
+          <button
+            type="button"
+            data-testid="tab-build"
+            onClick={() => setMainTab('build')}
+            className={`flex-1 py-2.5 px-3 border-b-2 transition-colors cursor-pointer ${
+              mainTab === 'build'
+                ? 'border-[#c9973e] bg-[#171923] text-[#e5dfd2]'
+                : 'border-transparent text-[#8d887d] hover:text-[#d6d1c4]'
+            }`}
+          >
+            01 // BUILD ({relics.length})
+          </button>
+          <button
+            type="button"
+            data-testid="tab-character"
+            onClick={() => setMainTab('character')}
+            className={`flex-1 py-2.5 px-3 border-b-2 transition-colors cursor-pointer flex items-center justify-center gap-2 ${
+              mainTab === 'character'
+                ? 'border-[#c9973e] bg-[#171923] text-[#e5dfd2]'
+                : 'border-transparent text-[#8d887d] hover:text-[#d6d1c4]'
+            }`}
+          >
+            <span>02 // PERSONAJE RPG · NVL {rpg?.level ?? 1}</span>
+            {unspent > 0 && (
+              <span className="px-1.5 py-0.5 bg-[#c9973e] text-[#060609] text-[9px] font-extrabold animate-pulse">
+                +{unspent}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            data-testid="tab-route"
+            onClick={() => setMainTab('route')}
+            className={`flex-1 py-2.5 px-3 border-b-2 transition-colors cursor-pointer ${
+              mainTab === 'route'
+                ? 'border-[#c9973e] bg-[#171923] text-[#e5dfd2]'
+                : 'border-transparent text-[#8d887d] hover:text-[#d6d1c4]'
+            }`}
+          >
+            03 // RUTA [M]
+          </button>
         </div>
 
-        {/* 3 Columnas en escritorio / pestaña activa en móvil */}
-        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#2c303a] overflow-y-auto flex-1">
-          {/* Columna 1: Reliquias Obtenidas */}
-          <section className={`p-3.5 flex flex-col gap-2 ${mobileTab !== 'relics' ? 'hidden md:flex' : 'flex'}`}>
-            <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#c9973e]">
-              <span>01 // RELIQUIAS ({relics.length})</span>
-              <span className="text-[#8d887d]">{hud.gold} AU</span>
-            </div>
+        {/* Pestaña 2: Personaje RPG */}
+        {mainTab === 'character' && rpg && (
+          <CharacterSheetTab
+            rpg={rpg}
+            onAllocateAttribute={onAllocateAttribute}
+            onSelectAbilityMod={onSelectAbilityMod}
+          />
+        )}
 
-            {relics.length === 0 ? (
-              <div className="y2k-cut-sm border border-dashed border-[#343843] bg-[#0e1015] p-3 text-xs font-mono text-[#8d887d] leading-relaxed">
-                Sin reliquias activas todavía. Derrota Jefes, supera Obeliscos de Desafío o compra una Reliquia Sellada en el Herrero.
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2 overflow-y-auto pr-1 max-h-[54vh]">
-                {relics.map((relic) => {
-                  const rarity = RELIC_RARITY_META[relic.rarity];
-                  return (
-                    <div
-                      key={relic.id}
-                      className="y2k-cut-sm bg-[#101218] border p-2.5 flex items-start gap-2.5"
-                      style={{ borderColor: rarity.border }}
-                    >
-                      <div
-                        className="w-8 h-8 shrink-0 flex items-center justify-center border bg-[#07080b] text-sm font-bold"
-                        style={{ borderColor: rarity.border, color: relic.accentColor }}
-                      >
-                        {relic.glyph}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1.5">
-                          <span className="font-display font-bold text-xs uppercase text-[#e5dfd2] truncate">
-                            {relic.name}
-                          </span>
-                          <span className="font-mono text-[10px] font-bold shrink-0" style={{ color: rarity.color }}>
-                            {rarity.label.toUpperCase()}
-                            {relic.stacks > 1 ? ` ×${relic.stacks}` : ''}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {relic.tags.map((t) => (
-                            <span
-                              key={t}
-                              className="px-1 py-0.5 bg-[#191c24] border border-[#363a45] font-mono text-[9px] uppercase text-[#c7c2b6]"
-                            >
-                              {RELIC_TAG_LABELS[t]}
-                            </span>
-                          ))}
-                        </div>
-                        <p className="text-[11px] font-mono text-[#a39e93] leading-snug mt-1">
-                          {relic.shortDesc}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
+        {/* Pestaña 3: Grafo de Ruta */}
+        {mainTab === 'route' && actRoute && (
+          <RunRouteMapPanel
+            actRoute={actRoute}
+            isMultiplayer={hud.multiplayerMode !== 'solo'}
+            onVoteDoor={onVoteDoor}
+          />
+        )}
 
-          {/* Columna 2: Sinergias Activas & Progreso de Etiquetas */}
-          <section className={`p-3.5 flex flex-col gap-3 ${mobileTab !== 'synergies' ? 'hidden md:flex' : 'flex'}`}>
-            <div className="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#c9973e]">
-              02 // SINERGIAS Y ETIQUETAS
-            </div>
-
-            {tagSynergies.length > 0 && (
-              <div className="flex flex-col gap-1.5">
-                {tagSynergies.map((syn) => (
-                  <div
-                    key={syn.id}
-                    className="y2k-cut-sm bg-[#12141b] border px-2.5 py-2"
-                    style={{ borderColor: syn.accentColor }}
-                  >
-                    <div className="flex items-center justify-between gap-2 font-mono text-[11px] font-bold uppercase">
-                      <span style={{ color: syn.accentColor }}>
-                        {syn.glyph} {syn.name}
-                      </span>
-                      <span className="text-[9px] text-[#c7c2b6]">{syn.requirementLabel}</span>
-                    </div>
-                    <p className="text-[11px] font-mono text-[#b5b0a4] mt-0.5 leading-snug">
-                      {syn.shortDesc}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {activeSynergies.length > 0 && (
-              <div className="flex flex-col gap-1">
-                <div className="text-[9px] font-mono uppercase tracking-wider text-[#8d887d]">
-                  MODIFICADORES DE ARSENAL
-                </div>
-                <div className="flex flex-wrap gap-1">
-                  {activeSynergies.map((label) => (
-                    <span
-                      key={label}
-                      className="y2k-cut-sm px-2 py-0.5 bg-[#171611] border border-[#c9973e]/70 font-mono text-[10px] text-[#e5dfd2]"
-                    >
-                      {label}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Progreso de Etiquetas (ej. FUEGO 1/2) */}
-            <div className="flex flex-col gap-1.5">
-              <div className="text-[9px] font-mono uppercase tracking-wider text-[#8d887d]">
-                PROGRESO DE ETIQUETAS (UMBRALES 2 / 4 / 6)
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {visibleTags.map((tag) => {
-                  const count = heroStats.tagCounts[tag] ?? 0;
-                  const target = nextTagThreshold(count);
-                  const pct = Math.min(100, Math.round((count / target) * 100));
-                  const unlocked = count >= 2;
-                  return (
-                    <div
-                      key={tag}
-                      className={`y2k-cut-sm px-2 py-1.5 border bg-[#0e1015] ${
-                        unlocked ? 'border-[#c9973e]/80' : 'border-[#2c303a]'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between font-mono text-[10px] font-bold">
-                        <span className={unlocked ? 'text-[#e5dfd2]' : 'text-[#8d887d]'}>
-                          {RELIC_TAG_LABELS[tag]}
-                        </span>
-                        <span className={unlocked ? 'text-[#c9973e]' : 'text-[#6c6962]'}>
-                          {count}/{target}
-                        </span>
-                      </div>
-                      <div className="h-1 mt-1 bg-[#181a22] overflow-hidden">
-                        <div
-                          className="h-full"
-                          style={{
-                            width: `${pct}%`,
-                            backgroundColor: unlocked ? '#c9973e' : '#575c6a',
-                          }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <div className="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#c9973e] mb-1.5">
-                ARMAMENTO EQUIPADO ({hud.unlockedWeapons.length}/2)
-              </div>
-              <div className="flex flex-col gap-1.5">
-                {hud.unlockedWeapons.map((wid) => {
-                  const wm = WEAPON_META_MAP[wid];
-                  const rarity = WEAPON_RARITY_META[wm.rarity];
-                  const isActive = wid === hud.activeWeapon;
-                  const forgeLvl = hud.weaponLevels[wid] ?? 0;
-                  return (
-                    <div
-                      key={wid}
-                      className="y2k-cut-sm bg-[#0e1015] border px-2 py-1.5"
-                      style={{ borderColor: isActive ? rarity.color : '#2c303a' }}
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="font-display text-xs font-bold uppercase text-[#e5dfd2] truncate">
-                          {wm.name} {forgeLvl > 0 ? `+${forgeLvl}` : ''}
-                        </span>
-                        <span
-                          className="font-mono text-[9px] font-bold uppercase px-1 border shrink-0"
-                          style={{ color: rarity.color, borderColor: `${rarity.color}66` }}
-                        >
-                          {rarity.label}
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1 mt-1">
-                        <span className="font-mono text-[9px] text-[#9b968a]">
-                          {WEAPON_MECHANIC_LABELS[wm.mechanic]}
-                        </span>
-                        {wm.tags.map((tag) => {
-                          const hasMatch = (heroStats.tagCounts[tag] ?? 0) > 0;
-                          return (
-                            <span
-                              key={tag}
-                              className={`font-mono text-[8px] uppercase px-1 border ${
-                                hasMatch
-                                  ? 'text-[#c9973e] border-[#c9973e]/70 bg-[#c9973e]/10'
-                                  : 'text-[#8d887d] border-[#2c303a]'
-                              }`}
-                            >
-                              {RELIC_TAG_LABELS[tag]}
-                            </span>
-                          );
-                        })}
-                      </div>
-                      <p className="font-mono text-[9px] text-[#8d887d] leading-snug mt-1">
-                        {wm.shortDesc}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {pet && (
-              <div className="y2k-cut-sm bg-[#101218] border border-[#4a4e59] border-l-2 border-l-[#c9973e] px-2.5 py-2">
-                <div className="text-[10px] font-mono font-bold uppercase text-[#e5dfd2]">
-                  COMPAÑERO // {pet.name}
-                </div>
-                <div className="text-[11px] font-mono text-[#9b968a] mt-0.5">{pet.abilityLabel}</div>
-              </div>
-            )}
-          </section>
-
-          {/* Columna 3: Estadísticas Efectivas & Referencia Rápida de Controles */}
-          <section className={`p-3.5 flex flex-col gap-3 ${mobileTab !== 'stats' ? 'hidden md:flex' : 'flex'}`}>
-            <div className="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#c9973e]">
-              03 // ESTADÍSTICAS EFECTIVAS
-            </div>
-
-            <div className="grid grid-cols-2 gap-1.5">
-              {statRows.map((row) => (
-                <div
-                  key={row.label}
-                  className="y2k-cut-sm bg-[#0e1015] border border-[#2c303a] px-2 py-1.5 flex flex-col"
+        {/* Pestaña 1: Build (Reliquias, Sets, Sinergias, Armamento con afijos, Stats efectivos) */}
+        {mainTab === 'build' && (
+          <>
+            <div className="flex md:hidden border-b border-[#32353f] bg-[#0d0f14] font-mono text-[10px] font-bold uppercase">
+              {([
+                ['relics', `Reliquias (${relics.length})`],
+                ['synergies', `Sinergias (${tagSynergies.length + activeSynergies.length})`],
+                ['stats', 'Stats & Teclas'],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setMobileTab(key)}
+                  className={`flex-1 py-2 border-b-2 transition-colors ${
+                    mobileTab === key ? 'border-[#c9973e] text-[#e5dfd2] bg-[#161922]' : 'border-transparent text-[#8d887d]'
+                  }`}
                 >
-                  <span className="font-mono text-[9px] uppercase tracking-wider text-[#8d887d]">
-                    {row.label}
-                  </span>
-                  <span
-                    className="font-mono-tabular text-xs font-bold mt-0.5"
-                    style={{ color: row.accent ?? '#e5dfd2' }}
-                  >
-                    {row.value}
-                  </span>
-                </div>
+                  {label}
+                </button>
               ))}
             </div>
 
-            <div className="mt-auto pt-2 border-t border-[#2c303a]">
-              <div className="text-[9px] font-mono font-bold uppercase tracking-[0.14em] text-[#8d887d] mb-1.5">
-                CONTROLES RÁPIDOS
-              </div>
-              <div className="grid grid-cols-2 gap-x-2 gap-y-1 font-mono text-[10px] text-[#b5b0a4]">
-                <span><strong className="text-[#e5dfd2]">WASD</strong> Moverse</span>
-                <span><strong className="text-[#e5dfd2]">LMB</strong> Disparar</span>
-                <span><strong className="text-[#e5dfd2]">RMB</strong> Espada</span>
-                <span><strong className="text-[#e5dfd2]">ESPACIO</strong> Dash</span>
-                <span><strong className="text-[#e5dfd2]">C</strong> Pulso</span>
-                <span><strong className="text-[#e5dfd2]">1 / 2</strong> Armas</span>
-                <span><strong className="text-[#e5dfd2]">E</strong> Interactuar</span>
-                <span><strong className="text-[#e5dfd2]">TAB</strong> Build</span>
-              </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#2c303a] overflow-y-auto flex-1">
+              {/* Columna 1: Reliquias y Sets Activos */}
+              <section className={`p-3.5 flex flex-col gap-2 ${mobileTab !== 'relics' ? 'hidden md:flex' : 'flex'}`}>
+                <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#c9973e]">
+                  <span>01 // RELIQUIAS ({relics.length})</span>
+                  <span className="text-[#8d887d]">{hud.gold} AU</span>
+                </div>
+
+                {rpg && rpg.activeRelicSets.length > 0 && (
+                  <div className="flex flex-col gap-1.5 mb-1">
+                    {rpg.activeRelicSets.map((set) => (
+                      <div
+                        key={set.id}
+                        className="y2k-cut-sm bg-[#14131c] border px-2 py-1.5 font-mono text-[10px]"
+                        style={{ borderColor: set.accentColor }}
+                      >
+                        <div className="flex items-center justify-between font-bold" style={{ color: set.accentColor }}>
+                          <span>{set.glyph} SET: {set.name}</span>
+                          <span>{set.ownedPieces}/{set.totalPieces}</span>
+                        </div>
+                        {set.activeSummaries.map((s) => (
+                          <div key={s} className="text-[9px] text-[#d6d1c4] mt-0.5">{s}</div>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {relics.length === 0 ? (
+                  <div className="y2k-cut-sm border border-dashed border-[#343843] bg-[#0e1015] p-3 text-xs font-mono text-[#8d887d] leading-relaxed">
+                    Sin reliquias activas todavía. Derrota Jefes, abre Salas Secretas o compra una Reliquia Sellada.
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2 overflow-y-auto pr-1 max-h-[52vh]">
+                    {relics.map((relic) => {
+                      const rarity = RELIC_RARITY_META[relic.rarity];
+                      return (
+                        <div
+                          key={relic.id}
+                          className="y2k-cut-sm bg-[#101218] border p-2.5 flex items-start gap-2.5"
+                          style={{ borderColor: rarity.border }}
+                        >
+                          <div
+                            className="w-8 h-8 shrink-0 flex items-center justify-center border bg-[#07080b] text-sm font-bold"
+                            style={{ borderColor: rarity.border, color: relic.accentColor }}
+                          >
+                            {relic.glyph}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span className="font-display font-bold text-xs uppercase text-[#e5dfd2] truncate">
+                                {relic.name}
+                              </span>
+                              <span className="font-mono text-[10px] font-bold shrink-0" style={{ color: rarity.color }}>
+                                {rarity.label.toUpperCase()}{relic.stacks > 1 ? ` ×${relic.stacks}` : ''}
+                              </span>
+                            </div>
+                            <p className="text-[11px] font-mono text-[#a39e93] leading-snug mt-1">{relic.shortDesc}</p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              {/* Columna 2: Sinergias & Armamento con Afijos/Evolución */}
+              <section className={`p-3.5 flex flex-col gap-3 ${mobileTab !== 'synergies' ? 'hidden md:flex' : 'flex'}`}>
+                <div className="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#c9973e]">
+                  02 // SINERGIAS Y ARSENAL
+                </div>
+
+                {tagSynergies.length > 0 && (
+                  <div className="flex flex-col gap-1.5">
+                    {tagSynergies.map((syn) => (
+                      <div key={syn.id} className="y2k-cut-sm bg-[#12141b] border px-2.5 py-2" style={{ borderColor: syn.accentColor }}>
+                        <div className="flex items-center justify-between gap-2 font-mono text-[11px] font-bold uppercase">
+                          <span style={{ color: syn.accentColor }}>{syn.glyph} {syn.name}</span>
+                          <span className="text-[9px] text-[#c7c2b6]">{syn.requirementLabel}</span>
+                        </div>
+                        <p className="text-[10px] font-mono text-[#b5b0a4] mt-0.5 leading-snug">{syn.shortDesc}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-1.5">
+                  {visibleTags.map((tag) => {
+                    const count = heroStats.tagCounts[tag] ?? 0;
+                    const target = nextTagThreshold(count);
+                    const pct = Math.min(100, Math.round((count / target) * 100));
+                    const unlocked = count >= 2;
+                    return (
+                      <div key={tag} className={`y2k-cut-sm px-2 py-1 border bg-[#0e1015] ${unlocked ? 'border-[#c9973e]/80' : 'border-[#2c303a]'}`}>
+                        <div className="flex items-center justify-between font-mono text-[10px] font-bold">
+                          <span className={unlocked ? 'text-[#e5dfd2]' : 'text-[#8d887d]'}>{RELIC_TAG_LABELS[tag]}</span>
+                          <span className={unlocked ? 'text-[#c9973e]' : 'text-[#6c6962]'}>{count}/{target}</span>
+                        </div>
+                        <div className="h-1 mt-1 bg-[#181a22] overflow-hidden">
+                          <div className="h-full" style={{ width: `${pct}%`, backgroundColor: unlocked ? '#c9973e' : '#575c6a' }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div>
+                  <div className="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#c9973e] mb-1.5">
+                    ARMAMENTO EQUIPADO ({hud.unlockedWeapons.length}/2)
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    {hud.unlockedWeapons.map((wid) => {
+                      const wm = WEAPON_META_MAP[wid];
+                      const rarity = WEAPON_RARITY_META[wm.rarity];
+                      const rolled = rpg?.weaponItems[wid];
+                      const forgeLvl = hud.weaponLevels[wid] ?? 0;
+                      return (
+                        <div
+                          key={wid}
+                          className="y2k-cut-sm bg-[#0e1015] border px-2 py-1.5"
+                          style={{ borderColor: wid === hud.activeWeapon ? rarity.color : '#2c303a' }}
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-display text-xs font-bold uppercase text-[#e5dfd2] truncate">
+                              {rolled?.displayTitle ?? wm.name} {forgeLvl > 0 ? `+${forgeLvl}` : ''}
+                            </span>
+                            <span className="font-mono text-[9px] font-bold uppercase px-1 border shrink-0" style={{ color: rarity.color, borderColor: `${rarity.color}66` }}>
+                              {rolled?.tier ?? rarity.label}
+                            </span>
+                          </div>
+                          <div className="font-mono text-[9px] text-[#9b968a] mt-0.5">
+                            {WEAPON_MECHANIC_LABELS[wm.mechanic]} · Origen: {rolled?.originLabel ?? 'Estándar'}
+                          </div>
+                          {rolled && rolled.affixLabels.length > 0 && (
+                            <div className="mt-1 flex flex-col gap-0.5 font-mono text-[9px] text-[#38bdf8]">
+                              {rolled.affixLabels.map((af) => <div key={af}>+ {af}</div>)}
+                            </div>
+                          )}
+                          {rolled?.curseNote && (
+                            <div className="font-mono text-[9px] text-[#fb7185] mt-0.5">☠ {rolled.curseNote}</div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {pet && (
+                  <div className="y2k-cut-sm bg-[#101218] border border-[#4a4e59] border-l-2 border-l-[#c9973e] px-2.5 py-2">
+                    <div className="text-[10px] font-mono font-bold uppercase text-[#e5dfd2]">COMPAÑERO // {pet.name}</div>
+                    <div className="text-[11px] font-mono text-[#9b968a] mt-0.5">{pet.abilityLabel}</div>
+                  </div>
+                )}
+              </section>
+
+              {/* Columna 3: Stats Efectivos & Controles */}
+              <section className={`p-3.5 flex flex-col gap-3 ${mobileTab !== 'stats' ? 'hidden md:flex' : 'flex'}`}>
+                <div className="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#c9973e]">
+                  03 // ESTADÍSTICAS EFECTIVAS
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {statRows.map((row) => (
+                    <div key={row.label} className="y2k-cut-sm bg-[#0e1015] border border-[#2c303a] px-2 py-1.5 flex flex-col">
+                      <span className="font-mono text-[9px] uppercase tracking-wider text-[#8d887d]">{row.label}</span>
+                      <span className="font-mono-tabular text-xs font-bold mt-0.5" style={{ color: row.accent ?? '#e5dfd2' }}>
+                        {row.value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-auto pt-2 border-t border-[#2c303a]">
+                  <div className="text-[9px] font-mono font-bold uppercase tracking-[0.14em] text-[#8d887d] mb-1.5">
+                    CONTROLES RÁPIDOS
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-2 gap-y-1 font-mono text-[10px] text-[#b5b0a4]">
+                    <span><strong className="text-[#e5dfd2]">WASD</strong> Moverse</span>
+                    <span><strong className="text-[#e5dfd2]">LMB</strong> Disparar</span>
+                    <span><strong className="text-[#e5dfd2]">RMB</strong> Espada</span>
+                    <span><strong className="text-[#e5dfd2]">ESPACIO</strong> Dash</span>
+                    <span><strong className="text-[#e5dfd2]">C</strong> Pulso</span>
+                    <span><strong className="text-[#e5dfd2]">E</strong> Interactuar</span>
+                    <span><strong className="text-[#e5dfd2]">TAB</strong> Build/RPG</span>
+                    <span><strong className="text-[#c9973e]">M</strong> Mapa Ruta</span>
+                  </div>
+                </div>
+              </section>
             </div>
-          </section>
-        </div>
+          </>
+        )}
       </div>
     </div>
   );

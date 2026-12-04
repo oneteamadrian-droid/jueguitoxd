@@ -7,7 +7,12 @@ import { drawPet, drawPlayer } from './layers/actorsLayer';
 import { drawBiomeTraps, drawFloorDecals, drawStyledFloor } from './layers/arenaFloorLayer';
 import { drawArenaFloorProps } from './layers/arenaFloorPropsLayer';
 import { drawArenaProps } from './layers/arenaPropsLayer';
-import { drawExitGate, drawWallsAndBlocks } from './layers/arenaWallsLayer';
+import { drawWallsAndBlocks } from './layers/arenaWallsLayer';
+import {
+  drawNarrativeShrine,
+  drawRouteDoorsAndTooltips,
+  drawSecretWallAndDust,
+} from './layers/doorsAndSecretsLayer';
 import {
   drawBeamFlashes,
   drawHazards,
@@ -124,10 +129,11 @@ export class CanvasRenderer {
     drawMortarTelegraphs(ctx, world);
     drawBossBeamTelegraphs(ctx, world, this.pulseClock);
     drawWallsAndBlocks(ctx, world, palette, theme);
-    drawExitGate(ctx, world, palette, theme, this.pulseClock);
+    drawSecretWallAndDust(ctx, world, this.pulseClock);
+    drawRouteDoorsAndTooltips(ctx, world, palette, theme, this.pulseClock);
     drawArenaProps(ctx, world, palette, theme, this.pulseClock);
 
-    // Sanctuary Landmarks (Gashapon, Sacrifice Altar, Challenge Obelisk)
+    // Sanctuary Landmarks (Gashapon, Sacrifice Altar, Challenge Obelisk, Narrative Event Shrine)
     if (world.room.gashapon) {
       drawGashaponMachine(ctx, world, this.pulseClock);
     }
@@ -136,6 +142,9 @@ export class CanvasRenderer {
     }
     if (world.room.challengeObelisk) {
       drawChallengeObelisk(ctx, world, this.pulseClock);
+    }
+    if (world.room.narrativeLandmark) {
+      drawNarrativeShrine(ctx, world, this.pulseClock);
     }
 
     // Occasional Stage NPCs (Herrero / Curandero) & Weapon Pedestals

@@ -278,9 +278,46 @@ export function onEnemyHitRelics(
   finalDamage: number,
   isCrit: boolean,
 ): void {
+  const build = player.buildSnapshot;
+  const elem = build?.itemBonuses.elementalApply;
+  if (elem) {
+    if (elem === 'frost') enemy.freezeTimer = Math.max(enemy.freezeTimer, 1.5);
+    else if (elem === 'poison') enemy.poisonTimer = Math.max(enemy.poisonTimer, 2.4);
+    else if (elem === 'fire' && tryConsumeRelicProc(world, player, 'affix_burn', 0.25)) {
+      spawnStatusZoneCapped(world, {
+        kind: 'fire',
+        x: enemy.x,
+        y: enemy.y,
+        radius: 42,
+        life: 1.6,
+        maxLife: 1.6,
+        dps: Math.round(14 * (1 + (player.rpgBonuses?.elementalPotencyPct ?? 0))),
+        tickAccum: 0,
+        ownerSlot: player.slot,
+      });
+    }
+  }
   if (!isCrit) return;
   if (hasTagSynergy(player, 'executioner')) {
     world.restoreMana(TAG_SYNERGY_MAP.executioner.params.manaOnCrit, false);
+  }
+  if (build && build.critManaRefund > 0) {
+    world.restoreMana(build.critManaRefund, false);
+  }
+  if (build && build.itemBonuses.critExplosionDmg > 0 && tryConsumeRelicProc(world, player, 'rpg_crit_blast', 0.22)) {
+    world.detonateExplosion(enemy.x, enemy.y, 76, build.itemBonuses.critExplosionDmg, 0, 'explosive', false);
+  }
+  if (build && build.itemBonuses.critChainArcs > 0 && tryConsumeRelicProc(world, player, 'rpg_crit_chain', 0.16)) {
+    let jumps = build.itemBonuses.critChainArcs;
+    for (let i = 0; i < world.enemies.length && jumps > 0; i++) {
+      const other = world.enemies[i];
+      if (other.dying || other.id === enemy.id) continue;
+      if (Math.hypot(other.x - enemy.x, other.y - enemy.y) <= 210) {
+        jumps -= 1;
+        spawnChainArc(world, enemy.x, enemy.y, other.x, other.y, '#c084fc', 3.0, 0.18);
+        world.damageEnemy(other, Math.max(10, Math.round(finalDamage * 0.35)), 0, 0, false);
+      }
+    }
   }
   fireVoltaicArcs(world, player, enemy, finalDamage, 'voltaic_crit');
 }
