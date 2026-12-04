@@ -3,6 +3,7 @@ import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import { clampEntityToArena, resolveCircleVsCircle, resolveCircleVsRect, type World } from '../../core/World';
 import { ANTI_CAMPING_BALANCE } from '../../data/balance';
 import type { PointerState } from '../../engine/InputManager';
+import type { SeededRng } from '../../engine/SeededRng';
 
 interface CampingRecord {
   anchorX: number;
@@ -71,8 +72,8 @@ export function computeLeadAimAngle(
   return baseAngle + Math.max(-0.42, Math.min(0.42, diff));
 }
 
-export function randRange(min: number, max: number): number {
-  return min + Math.random() * (max - min);
+export function randRange(rng: SeededRng, min: number, max: number): number {
+  return rng.range(min, max);
 }
 
 /**
@@ -85,33 +86,33 @@ export function triggerEnemyFeint(
   pointer: PointerState,
   reason: 'random' | 'evade',
 ): void {
-  const roll = Math.random();
+  const roll = world.rng.next();
   enemy.feintFlash = 1.0;
   enemy.reflexWindowTimer = 0.52;
-  enemy.feintTimestampMs = performance.now();
+  enemy.feintTimestampMs = world.roomElapsedTime * 1000;
 
   if (reason === 'evade') {
     const away = Math.atan2(enemy.y - pointer.worldY, enemy.x - pointer.worldX);
-    const side = Math.random() < 0.5 ? 1 : -1;
-    enemy.angle = away + side * randRange(0.45, 1.2);
-    enemy.speed = enemy.baseSpeed * randRange(1.2, 1.45);
-    enemy.angVel = side * randRange(2.4, 5.4);
+    const side = world.rng.chance(0.5) ? 1 : -1;
+    enemy.angle = away + side * randRange(world.rng, 0.45, 1.2);
+    enemy.speed = enemy.baseSpeed * randRange(world.rng, 1.2, 1.45);
+    enemy.angVel = side * randRange(world.rng, 2.4, 5.4);
     enemy.evadeCooldown = 0.72;
   } else if (roll < 0.42) {
-    const turn = (Math.random() < 0.5 ? 1 : -1) * randRange(1.6, 2.85);
+    const turn = (world.rng.chance(0.5) ? 1 : -1) * randRange(world.rng, 1.6, 2.85);
     enemy.angle += turn;
-    enemy.speed = enemy.baseSpeed * randRange(0.95, 1.25);
-    enemy.angVel = randRange(-4.8, 4.8);
-    enemy.maneuverTimer = randRange(0.5, 1.1);
+    enemy.speed = enemy.baseSpeed * randRange(world.rng, 0.95, 1.25);
+    enemy.angVel = randRange(world.rng, -4.8, 4.8);
+    enemy.maneuverTimer = randRange(world.rng, 0.5, 1.1);
   } else if (roll < 0.72) {
     enemy.speed = enemy.baseSpeed * 0.25;
-    enemy.angVel = (Math.random() < 0.5 ? 1 : -1) * randRange(4.5, 7.2);
-    enemy.maneuverTimer = randRange(0.22, 0.36);
+    enemy.angVel = (world.rng.chance(0.5) ? 1 : -1) * randRange(world.rng, 4.5, 7.2);
+    enemy.maneuverTimer = randRange(world.rng, 0.22, 0.36);
   } else {
-    enemy.angle += randRange(-0.85, 0.85);
-    enemy.speed = enemy.baseSpeed * randRange(1.15, 1.38);
-    enemy.angVel = randRange(-2.2, 2.2);
-    enemy.maneuverTimer = randRange(0.45, 0.95);
+    enemy.angle += randRange(world.rng, -0.85, 0.85);
+    enemy.speed = enemy.baseSpeed * randRange(world.rng, 1.15, 1.38);
+    enemy.angVel = randRange(world.rng, -2.2, 2.2);
+    enemy.maneuverTimer = randRange(world.rng, 0.45, 0.95);
   }
 
   world.spawnParticles(enemy.x, enemy.y, '#f43f5e', 6, 145, [2, 3.6]);
@@ -181,7 +182,7 @@ export function integrateAndResolveEnemyMotion(world: World, e: EnemyEntity, dt:
   if (hitWall) {
     if (e.archetype === 'feinter' || e.archetype === 'zigzag') {
       const toCenter = Math.atan2(world.room.height * 0.5 - e.y, world.room.width * 0.5 - e.x);
-      e.angle = toCenter + randRange(-0.6, 0.6);
+      e.angle = toCenter + randRange(world.rng, -0.6, 0.6);
     } else if (
       (e.archetype === 'bulwark' ||
         e.archetype === 'lancer' ||

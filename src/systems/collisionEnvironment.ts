@@ -1,6 +1,7 @@
 import type { EnemyEntity, PlayerEntity } from '../core/types';
 import type { World } from '../core/World';
 import { tryOpenSecretWallAt } from '../core/world/balanceScaling';
+import { getVfxRng } from '../core/world/worldVfx';
 import { onExtendedAffixHitPlayer } from '../core/rpg/rpgEncounterDirector';
 import { FEEL } from '../data/feel';
 import { getGoldMultiplierFromRelics } from './RelicSystem';
@@ -93,9 +94,10 @@ export function updateEnvironmentCollisions(
       continue;
     }
 
-    if (Math.random() < 0.25) {
-      const a = Math.random() * Math.PI * 2;
-      const dist = Math.random() * zone.radius * 0.85;
+    const vfxRng = getVfxRng(world);
+    if (vfxRng.chance(0.25)) {
+      const a = vfxRng.next() * Math.PI * 2;
+      const dist = vfxRng.next() * zone.radius * 0.85;
       const particleColor =
         zone.kind === 'cryo' ? '#bae6fd' : zone.kind === 'fire' ? '#fb923c' : '#a3e635';
       world.spawnParticles(

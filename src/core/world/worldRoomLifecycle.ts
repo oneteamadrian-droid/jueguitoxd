@@ -23,6 +23,7 @@ import { getCachedRpgProfile } from '../rpg/rpgPersistence';
 import { createInitialWorldRoute } from './runMap';
 import { decorateRoomWithRouteAndSecrets, initActGraphForStage, resolveDoorTransition } from './routeRoomSetup';
 import { petKindForStage } from './worldPersistence';
+import { getVfxRng } from './worldVfx';
 
 const MAX_FLOOR_DECALS = FEEL.particles.maxFloorDecals;
 
@@ -261,7 +262,7 @@ export function addFloorDecal(
     x,
     y,
     radius,
-    rotation: Math.random() * Math.PI * 2,
+    rotation: getVfxRng(world).range(0, Math.PI * 2),
     kind,
     color,
     alpha,

@@ -2,6 +2,7 @@ import { ARENA_CONFIG } from '../core/config';
 import type { EnemyEntity, ObstacleRect, ProjectileEntity } from '../core/types';
 import type { World } from '../core/World';
 import { applyStingerNeedleHit } from '../core/world/balanceScaling';
+import { getVfxRng } from '../core/world/worldVfx';
 import { FEEL } from '../data/feel';
 import { updateEnvironmentCollisions } from './collisionEnvironment';
 import { getRelicCount } from './RelicSystem';
@@ -125,7 +126,7 @@ export function updateCollisionSystem(world: World, dt: number): void {
       const accel = 1 + 0.55 * dt;
       proj.vx *= accel;
       proj.vy *= accel;
-      if (Math.random() < 0.65) {
+      if (getVfxRng(world).chance(0.65)) {
         world.spawnParticles(proj.x, proj.y, '#94a3b8', 1, 45, [2.4, 4.2]);
       }
     } else if (proj.kind === 'stinger' && proj.owner === 'player') {

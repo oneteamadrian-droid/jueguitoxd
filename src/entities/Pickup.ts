@@ -1,4 +1,5 @@
 import type { PickupEntity } from '../core/types';
+import { SeededRng } from '../engine/SeededRng';
 
 export function createPickup(
   id: number,
@@ -19,6 +20,6 @@ export function createPickup(
     radius: kind === 'vitality' ? 11 : kind === 'mana' ? 10 : 8.5,
     value,
     life: 16,
-    bobPhase: Math.random() * Math.PI * 2,
+    bobPhase: new SeededRng(`pickup:${id}`).range(0, Math.PI * 2),
   };
 }

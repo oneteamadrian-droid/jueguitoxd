@@ -1,4 +1,8 @@
 import { FEEL } from '../../data/feel';
+import { SeededRng } from '../SeededRng';
+
+/** Strictly cosmetic audio PRNG; never shared with simulation RNG. */
+const audioCosmeticRng = new SeededRng('audio-cosmetic-fx');
 
 export interface AudioBusContext {
   readonly ctx: AudioContext | null;
@@ -13,12 +17,12 @@ export interface AudioBusContext {
 /** Applies subtle organic volume variation (±10% from FEEL) so rapid bursts never sound robotic. */
 export function jitterVolume(baseVolume: number): number {
   const span = FEEL.audio.volumeJitterMax - FEEL.audio.volumeJitterMin;
-  return baseVolume * (FEEL.audio.volumeJitterMin + Math.random() * span);
+  return baseVolume * (FEEL.audio.volumeJitterMin + audioCosmeticRng.next() * span);
 }
 
 /** Returns a random pitch multiplier centered at 1.0 using a FEEL jitter spread. */
 export function jitterPitch(spread: number = FEEL.audio.pitchJitterMedium): number {
-  return 1 + (Math.random() * 2 - 1) * spread;
+  return 1 + (audioCosmeticRng.next() * 2 - 1) * spread;
 }
 
 export function createWhiteNoiseBuffer(ctx: AudioContext, durationSec = 1.2): AudioBuffer {
@@ -27,7 +31,7 @@ export function createWhiteNoiseBuffer(ctx: AudioContext, durationSec = 1.2): Au
   const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0; i < sampleCount; i++) {
-    data[i] = Math.random() * 2 - 1;
+    data[i] = audioCosmeticRng.next() * 2 - 1;
   }
   return buffer;
 }
@@ -139,7 +143,7 @@ export function playMusicNoise(
   gain.connect(musicGain);
   if (sendToDelay && delaySend) gain.connect(delaySend);
 
-  src.start(now, Math.random() * 0.4, duration);
+  src.start(now, audioCosmeticRng.next() * 0.4, duration);
 }
 
 export function playFilteredSfx(
@@ -213,7 +217,7 @@ export function playNoiseBurst(
   gain.connect(sfxGain);
   if (sendToDelay && delaySend) gain.connect(delaySend);
 
-  src.start(now, Math.random() * 0.45, duration);
+  src.start(now, audioCosmeticRng.next() * 0.45, duration);
 }
 
 export function playTone(

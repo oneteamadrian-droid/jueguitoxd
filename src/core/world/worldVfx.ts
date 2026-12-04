@@ -3,6 +3,22 @@ import { FEEL } from '../../data/feel';
 import type { FloatingTextEntity, ParticleEntity, ProjectileEntity, ProjectileKind } from '../types';
 import type { World } from '../World';
 import { initProjectile } from '../../entities/Projectile';
+import { SeededRng } from '../../engine/SeededRng';
+
+const vfxRngs = new WeakMap<SeededRng, SeededRng>();
+
+/**
+ * Strictly cosmetic VFX PRNG isolated from `world.rng` so variable-FPS visual updates
+ * and client-side FX never alter simulation RNG sequence, while staying deterministic per run.
+ */
+export function getVfxRng(world: World): SeededRng {
+  let rng = vfxRngs.get(world.rng);
+  if (!rng) {
+    rng = new SeededRng(`${world.seed}:vfx`);
+    vfxRngs.set(world.rng, rng);
+  }
+  return rng;
+}
 
 export function createEmptyParticle(): ParticleEntity {
   return {
@@ -158,17 +174,18 @@ export function spawnParticles(
   speed: number,
   sizeRange: [number, number] = [2.2, 4.8],
 ): void {
+  const rng = getVfxRng(world);
   for (let i = 0; i < count; i++) {
     const pt = world.particles.acquire();
-    const angle = Math.random() * Math.PI * 2;
-    const mag = speed * (0.28 + Math.random() * 0.72);
+    const angle = rng.next() * Math.PI * 2;
+    const mag = speed * (0.28 + rng.next() * 0.72);
     pt.x = x;
     pt.y = y;
     pt.vx = Math.cos(angle) * mag;
     pt.vy = Math.sin(angle) * mag;
-    pt.maxLife = 0.22 + Math.random() * 0.32;
+    pt.maxLife = 0.22 + rng.next() * 0.32;
     pt.life = pt.maxLife;
-    pt.size = sizeRange[0] + Math.random() * (sizeRange[1] - sizeRange[0]);
+    pt.size = sizeRange[0] + rng.next() * (sizeRange[1] - sizeRange[0]);
     pt.color = color;
     pt.drag = 0.9;
   }
@@ -185,18 +202,19 @@ export function spawnDirectionalParticles(
   speed: number,
   spreadRad = 0.65,
 ): void {
+  const rng = getVfxRng(world);
   const baseAngle = Math.atan2(dirY, dirX);
   for (let i = 0; i < count; i++) {
     const pt = world.particles.acquire();
-    const angle = baseAngle + (Math.random() - 0.5) * spreadRad * 2;
-    const mag = speed * (0.45 + Math.random() * 0.65);
+    const angle = baseAngle + (rng.next() - 0.5) * spreadRad * 2;
+    const mag = speed * (0.45 + rng.next() * 0.65);
     pt.x = x;
     pt.y = y;
     pt.vx = Math.cos(angle) * mag;
     pt.vy = Math.sin(angle) * mag;
-    pt.maxLife = 0.18 + Math.random() * 0.24;
+    pt.maxLife = 0.18 + rng.next() * 0.24;
     pt.life = pt.maxLife;
-    pt.size = 2.0 + Math.random() * 2.8;
+    pt.size = 2.0 + rng.next() * 2.8;
     pt.color = color;
     pt.drag = 0.88;
   }
@@ -239,6 +257,7 @@ export function updateVisualPools(world: World, dt: number): void {
 
   // Drift lightweight ambient motes across the room
   const wall = ARENA_CONFIG.wallThickness;
+  const vfxRng = getVfxRng(world);
   for (let i = 0; i < world.ambientMotes.length; i++) {
     const m = world.ambientMotes[i];
     m.phase += dt * 1.6;
@@ -246,7 +265,7 @@ export function updateVisualPools(world: World, dt: number): void {
     m.y += m.vy * dt;
     if (m.y < wall) {
       m.y = world.room.height - wall;
-      m.x = wall + Math.random() * (world.room.width - wall * 2);
+      m.x = wall + vfxRng.next() * (world.room.width - wall * 2);
     }
     if (m.x < wall) m.x = world.room.width - wall;
     if (m.x > world.room.width - wall) m.x = wall;

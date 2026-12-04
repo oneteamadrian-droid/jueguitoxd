@@ -382,7 +382,7 @@ export function releaseJudgeOrArchitectPattern(
   world.spawnShockwave(e.x, e.y, 185, cfg.sigilColor, 0.42);
   world.spawnFloatingText(e.x, e.y - e.radius - 18, 'VENTANA DE CASTIGO', '#fde047', 1.12);
   e.reflexWindowTimer = 1.15;
-  e.feintTimestampMs = performance.now();
+  e.feintTimestampMs = world.roomElapsedTime * 1000;
   e.squashX = FEEL.squash.enemyFire.x;
   e.squashY = FEEL.squash.enemyFire.y;
   world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'finale' });

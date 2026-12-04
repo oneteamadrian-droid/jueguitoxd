@@ -1,4 +1,5 @@
 import type { World } from '../core/World';
+import { getVfxRng } from '../core/world/worldVfx';
 import { BOSS_BALANCE, getStageEnemyCadenceMultiplier } from '../data/balance';
 import { ENCOUNTER_CONSTANTS } from '../data/encounters';
 import type { PointerState } from '../engine/InputManager';
@@ -37,6 +38,7 @@ export function updateEnemyAISystem(
   const mutatorSpeedMult = getRoomEnemySpeedMultiplier(world);
   const mutatorCadenceMult = getRoomEnemyCadenceMultiplier(world);
   const stageCadenceMult = getStageEnemyCadenceMultiplier(world.room.floorNumber);
+  const vfxRng = getVfxRng(world);
 
   // Track stationary/camping duration per player so ranged & flanker AI punish standing still
   if (!ambientOnly) {
@@ -82,7 +84,7 @@ export function updateEnemyAISystem(
     // Status effects: Cryo chill & Poison DoT
     if (e.freezeTimer > 0) {
       e.freezeTimer = Math.max(0, e.freezeTimer - dt);
-      if (Math.random() < 0.16) {
+      if (vfxRng.chance(0.16)) {
         world.spawnParticles(e.x, e.y, '#7dd3fc', 1, 45, [1.8, 3.2]);
       }
     }
@@ -92,7 +94,7 @@ export function updateEnemyAISystem(
     if (e.poisonTimer > 0) {
       e.poisonTimer = Math.max(0, e.poisonTimer - dt);
       e.poisonTickAccum += dt;
-      if (Math.random() < 0.2) {
+      if (vfxRng.chance(0.2)) {
         world.spawnParticles(e.x, e.y, '#84cc16', 1, 55, [2, 3.5]);
       }
       if (e.poisonTickAccum >= 0.45 && !(e.isBoss && e.phaseTransitionTimer > 0)) {
