@@ -224,6 +224,7 @@ function drawOnePlayer(
     aimAngle: p.aimAngle,
     activeWeapon: p.activeWeapon,
     clock: pulseClock,
+    classId: p.classId ?? world.rpgProfile.selectedClassId,
     hitFlash: p.hitFlashTimer > 0,
     dashing: p.dashTimer > 0,
     hyperReflex: p.hyperReflexTimer > 0,

@@ -1,5 +1,6 @@
 import type { EnemyEntity } from '../../core/types';
 import { getBossConfig } from '../../data/bosses';
+import { drawExtraBossSilhouette } from './bossSilhouettesExtra';
 import { INK } from './drawUtils';
 
 export function traceRegularPolygon(
@@ -367,7 +368,7 @@ export function drawBossSilhouette(
     drawNecroticHive(ctx, e, cfg.accentColor, cfg.sigilColor, ex, ey, pulseClock, isHitFlash);
   } else if (cfg.id === 'voltaic_judge') {
     drawVoltaicJudge(ctx, e, cfg.accentColor, cfg.sigilColor, ex, ey, pulseClock, isHitFlash);
-  } else {
+  } else if (!drawExtraBossSilhouette(ctx, cfg.id, e, cfg.accentColor, cfg.sigilColor, ex, ey, pulseClock, isHitFlash)) {
     drawAbyssArchitect(ctx, e, cfg.accentColor, cfg.sigilColor, ex, ey, pulseClock, isHitFlash);
   }
 }

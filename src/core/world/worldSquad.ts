@@ -4,6 +4,7 @@ import type { World } from '../World';
 import { createPlayer } from '../../entities/Player';
 import { computeBuildCombatSnapshot } from '../rpg/rpgBuilds';
 import { syncRpgBonusesToPlayer } from '../rpg/rpgCharacter';
+import { applyClassStartingLoadout } from '../rpg/rpgClasses';
 import { clearTransientRoomState, initAmbientMotes } from './worldRoomLifecycle';
 
 export function getSpawnOffset(index: number, count: number): { x: number; y: number } {
@@ -25,6 +26,7 @@ export function initPlayers(world: World): void {
       { x: spawn.x + off.x, y: spawn.y + off.y },
       { slot: seat.slot, name: seat.name, appearance: seat.appearance },
     );
+    applyClassStartingLoadout(p, world.rpgProfile);
     syncRpgBonusesToPlayer(p, world.rpgProfile);
     p.buildSnapshot = computeBuildCombatSnapshot(p, world.rpgProfile);
     return p;

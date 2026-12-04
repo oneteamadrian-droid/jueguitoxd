@@ -84,6 +84,9 @@ export function buildNetSnapshot(
       trackingBeamEndY: r1(p.trackingBeamEndY),
       ...(p.weaponCharge > 0 ? { weaponCharge: r1(p.weaponCharge * 100) / 100 } : {}),
       ...(p.beamHeat > 0 ? { beamHeat: r1(p.beamHeat * 100) / 100 } : {}),
+      ...(p.classId ? { classId: p.classId } : {}),
+      ...((p.classSkillCooldownTimer ?? 0) > 0 ? { classSkillCooldownTimer: r2(p.classSkillCooldownTimer ?? 0) } : {}),
+      ...((p.classShieldCharges ?? 0) > 0 ? { classShieldCharges: p.classShieldCharges } : {}),
     })),
     enemies: world.enemies.map((e) => ({
       id: e.id,

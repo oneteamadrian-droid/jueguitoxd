@@ -5,26 +5,14 @@ import type { EnemyEntity, HazardEntity, HazardKind } from '../types';
 import type { World } from '../World';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { createPickup } from '../../entities/Pickup';
-import {
-  getRelicCritChance,
-  getRelicCritMultiplier,
-  getRelicDamageTakenBonus,
-} from '../../systems/RelicSystem';
-import {
-  onBlockedByBossTransition,
-  onEnemyDamagedEncounter,
-  onEnemyKilledEncounter,
-} from '../../systems/encounterHooks';
+import { getRelicCritChance, getRelicCritMultiplier, getRelicDamageTakenBonus } from '../../systems/RelicSystem';
+import { onBlockedByBossTransition, onEnemyDamagedEncounter, onEnemyKilledEncounter } from '../../systems/encounterHooks';
 import { onEnemyHitRelics, onEnemyKilledRelics } from '../../systems/relicCombatHooks';
 import { applyExpandedRelicOnHit, getExpandedRelicStats, hasAnchorRule } from '../../systems/relicExpandedHooks';
+import { applyClassSkillDamageModifiers, onClassSkillEnemyHit, onClassSkillEnemyKilled, onClassSkillPlayerDamageAbsorb } from '../../systems/skills/skillCombatHooks';
 import { recordCodexDiscovery } from '../codex';
 import { applyExtendedAffixDamageMitigation } from '../rpg/rpgEncounterDirector';
-import {
-  clampIncomingBossDamage,
-  computeEffectivePlayerDamageMultiplier,
-  spawnBalancedEnemyGoldDrops,
-  tryOpenSecretWallAt,
-} from './balanceScaling';
+import { clampIncomingBossDamage, computeEffectivePlayerDamageMultiplier, spawnBalancedEnemyGoldDrops, tryOpenSecretWallAt } from './balanceScaling';
 import { writeBestScore } from './worldPersistence';
 
 export function damageHazard(world: World, hazard: HazardEntity, amount: number): boolean {
@@ -220,6 +208,7 @@ export function damageEnemy(
     }
   }
 
+  finalDamage = applyClassSkillDamageModifiers(world, world.player, enemy, finalDamage, isReflexCrit);
   if (enemy.isBoss) {
     finalDamage = clampIncomingBossDamage(enemy, finalDamage);
   }
@@ -297,6 +286,7 @@ export function damageEnemy(
 
   onEnemyHitRelics(world, world.player, enemy, finalDamage, isReflexCrit);
   applyExpandedRelicOnHit(world, world.player, enemy);
+  onClassSkillEnemyHit(world, world.player, enemy, finalDamage, isReflexCrit);
   if (enemy.hp > 0) {
     onEnemyDamagedEncounter(world, enemy);
   }
@@ -368,6 +358,7 @@ export function damageEnemy(
 
     onEnemyKilledRelics(world, world.player, enemy, finalDamage);
     onEnemyKilledEncounter(world, enemy);
+    onClassSkillEnemyKilled(world, world.player, enemy);
 
     const dropAngle = world.rng.range(0, Math.PI * 2);
     spawnBalancedEnemyGoldDrops(world, enemy, dropAngle);
@@ -420,6 +411,8 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
   if (world.player.invulnTimer > 0 || world.player.dashTimer > 0 || world.player.hp <= 0) {
     return false;
   }
+
+  if (onClassSkillPlayerDamageAbsorb(world, world.player)) return false;
 
   // Anchor Relic: Égida de Éter absorbs incoming hit with 55 Mana before HP
   if (hasAnchorRule(world.player, 'mana_shield') && world.player.mana >= 55) {

@@ -19,6 +19,7 @@ interface GameHudProps {
   onSelectWeapon: (weapon: WeaponId) => void;
   onMelee: () => void;
   onAbility: () => void;
+  onClassSkill: () => void;
   onOpenAltar: () => void;
   onSpinGashapon: () => void;
   onStartChallenge: () => void;
@@ -37,7 +38,7 @@ interface GameHudProps {
  * - Arriba-Izquierda: HP //, MP //, DSH //, Mascota y chips [TAB] BUILD/RPG + [M] RUTA.
  * - Arriba-Centro: Barra de Jefe de 3 Fases o Sector/Mutador + aviso de Nivel RPG + votación co-op + acciones [E].
  * - Arriba-Derecha: Telemetría AU/MLD/PTS/CMB, Controles y Minimapa táctico.
- * - Abajo (escritorio): 2 Ranuras de Arma [1]/[2], Espada y Pulso [C].
+ * - Abajo (escritorio): 2 Ranuras de Arma [1]/[2], Espada, Habilidad de Clase [Q] y Pulso [C].
  */
 export const GameHud: React.FC<GameHudProps> = ({
   hud,
@@ -49,6 +50,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   onSelectWeapon,
   onMelee,
   onAbility,
+  onClassSkill,
   onOpenAltar,
   onSpinGashapon,
   onStartChallenge,
@@ -83,6 +85,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           activeSynergiesCount={hud.activeSynergies.length}
           rpgLevel={hud.rpg?.level ?? 1}
           unspentPoints={hud.rpg?.unspentPoints ?? 0}
+          skillPointsAvailable={hud.rpg?.skillPointsAvailable ?? 0}
           drawerOpen={buildDrawerOpen}
           onToggleDrawer={onToggleBuildDrawer}
           onToggleRouteMap={onToggleRouteMap}
@@ -123,7 +126,7 @@ export const GameHud: React.FC<GameHudProps> = ({
             }}
             className="pointer-events-auto y2k-cut-sm px-3 py-1 bg-[#1b170b]/95 border border-[#fde047] font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#fde047] shadow-lg cursor-pointer"
           >
-            ▲ NIVEL {hud.rpg.levelUpBanner.level} · +{hud.rpg.levelUpBanner.pointsGained} PTS ATRIBUTO [TAB]
+            ▲ NIVEL {hud.rpg.levelUpBanner.level} · +{hud.rpg.levelUpBanner.pointsGained} ATR · +1 HAB [TAB]
           </button>
         )}
 
@@ -198,7 +201,7 @@ export const GameHud: React.FC<GameHudProps> = ({
       </div>
     </div>
 
-    {/* Barra inferior de escritorio: 2 Ranuras de Arma + Espada + Pulso */}
+    {/* Barra inferior de escritorio: 2 Ranuras de Arma + Espada + [Q] Clase + Pulso [C] */}
     {!showTouchControls && (
       <WeaponSlotsBar
         unlockedWeapons={hud.unlockedWeapons}
@@ -208,9 +211,17 @@ export const GameHud: React.FC<GameHudProps> = ({
         meleeReadyPct={hud.meleeReadyPct}
         abilityReadyPct={hud.abilityReadyPct}
         hyperReflexActive={hud.hyperReflexActive}
+        classSkillName={hud.rpg?.classActiveSkillName}
+        classSkillGlyph={hud.rpg?.classGlyph}
+        classSkillColor={hud.rpg?.classAccentColor}
+        classSkillReadyPct={hud.rpg?.classSkillReadyPct ?? 1}
+        classSkillManaCost={hud.rpg?.classActiveSkillManaCost ?? 22}
+        classBuffReadyLabel={hud.rpg?.classBuffReadyLabel}
+        classShieldCharges={hud.rpg?.classShieldCharges ?? 0}
         onSelectWeapon={onSelectWeapon}
         onMelee={onMelee}
         onAbility={onAbility}
+        onClassSkill={onClassSkill}
       />
     )}
   </div>

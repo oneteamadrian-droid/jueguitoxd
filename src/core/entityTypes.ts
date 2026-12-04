@@ -1,6 +1,7 @@
 import type { BossArchetypeId, BossPhase } from '../data/bosses';
 import type { EliteAffixId } from '../data/encounters';
 import type { RelicId, RelicRarity, RelicTag, TagSynergyId } from '../data/relics';
+import type { RpgClassId } from '../data/classes';
 import type { RpgAttributeId, RpgFactionId } from '../data/rpgCore';
 import type { BossVariantId, ExtendedEliteAffixId } from '../data/rpgEncounters';
 import type { RolledWeaponItem } from '../data/rpgItemization';
@@ -8,6 +9,7 @@ import type { Poolable } from '../engine/ObjectPool';
 import type { SpatialEntry } from '../engine/SpatialHashGrid';
 import type { BuildCombatSnapshot } from './rpg/rpgBuilds';
 import type { RpgDerivedBonuses } from './rpg/rpgCharacter';
+import type { ClassSkillModifiers } from './rpg/rpgClasses';
 import type {
   BiomeId,
   CharacterAppearance,
@@ -153,6 +155,18 @@ export interface PlayerEntity {
   buildSnapshot?: BuildCombatSnapshot;
   weaponItems?: Partial<Record<WeaponId, RolledWeaponItem>>;
   rpgPostDashCritTimer?: number;
+  /** Playable Class & Skill Tree runtime state (Phase 4.5). */
+  classId?: RpgClassId;
+  classSkillCooldownTimer?: number;
+  classShieldCharges?: number;
+  aegisReflectTimer?: number;
+  predatorBuffTimer?: number;
+  bloodReapCdTimer?: number;
+  classOrbitalTimer?: number;
+  classOrbitalAngle?: number;
+  classProcCounter?: number;
+  classReactionCdTimer?: number;
+  classSkillMods?: ClassSkillModifiers;
 }
 
 export interface EnemyTrailPoint {
@@ -205,6 +219,16 @@ export interface EnemyEntity extends SpatialEntry {
   freezeTimer: number;
   poisonTimer: number;
   poisonTickAccum: number;
+  /** Class & reaction status timers (stun, armor fracture, burn, bleed, mark). */
+  stunTimer?: number;
+  fractureTimer?: number;
+  burnTimer?: number;
+  burnTickAccum?: number;
+  bleedTimer?: number;
+  bleedTickAccum?: number;
+  markTimer?: number;
+  classHeavyHits?: number;
+  shatterCdTimer?: number;
   /** Embedded stinger needles awaiting supercombine detonation. */
   stingerStacks: number;
   stingerTimer: number;

@@ -11,6 +11,7 @@ import {
   BOSS_MAP,
   getBossForBiomeId,
   getBossForBiomeIndex,
+  PRIMARY_BIOME_BOSSES,
 } from '../data/bosses';
 import {
   ELITE_AFFIX_CATALOG,
@@ -50,8 +51,9 @@ function createArenaWorld(seed: string, roomNumber = 15): { world: World; input:
   return { world, input: new InputManager() };
 }
 
-test('Boss catalog defines 5 unique biome-aligned archetypes with [0.66, 0.33] thresholds and taunts', () => {
-  assert.equal(BOSS_CATALOG.length, 5);
+test('Boss catalog defines 5 primary biome bosses + 6 Phase 4.5 bosses (11 total) with [0.66, 0.33] thresholds and taunts', () => {
+  assert.equal(PRIMARY_BIOME_BOSSES.length, 5);
+  assert.equal(BOSS_CATALOG.length, 11);
   assert.equal(BIOME_PALETTES.length, 5);
 
   const expectedIds: BossArchetypeId[] = [
@@ -64,14 +66,21 @@ test('Boss catalog defines 5 unique biome-aligned archetypes with [0.66, 0.33] t
   const seenIds = new Set<string>();
   const seenBiomes = new Set<number>();
 
+  for (let i = 0; i < PRIMARY_BIOME_BOSSES.length; i++) {
+    const cfg = PRIMARY_BIOME_BOSSES[i];
+    assert.equal(cfg.id, expectedIds[i]);
+    assert.equal(cfg.biomeIndex, i);
+    assert.equal(cfg.biomeId, BIOME_PALETTES[i].id);
+    assert.equal(getBossForBiomeIndex(i).id, cfg.id);
+    assert.equal(getBossForBiomeId(BIOME_PALETTES[i].id).id, cfg.id);
+  }
+
   for (let i = 0; i < BOSS_CATALOG.length; i++) {
     const cfg = BOSS_CATALOG[i];
     assert.equal(seenIds.has(cfg.id), false, `Duplicate boss id: ${cfg.id}`);
     seenIds.add(cfg.id);
-    assert.equal(cfg.id, expectedIds[i]);
     assert.equal(BOSS_MAP[cfg.id], cfg);
-    assert.equal(cfg.biomeIndex, i);
-    assert.equal(cfg.biomeId, BIOME_PALETTES[i].id);
+    assert.equal(cfg.biomeId, BIOME_PALETTES[cfg.biomeIndex].id);
     seenBiomes.add(cfg.biomeIndex);
 
     assert.deepEqual([...cfg.phaseThresholds], [0.66, 0.33]);
@@ -87,8 +96,6 @@ test('Boss catalog defines 5 unique biome-aligned archetypes with [0.66, 0.33] t
     assert.ok(cfg.phasePatterns[1].length >= 2);
     assert.ok(cfg.phasePatterns[2].length >= 2);
     assert.ok(cfg.phasePatterns[3].length >= 2);
-    assert.equal(getBossForBiomeIndex(i).id, cfg.id);
-    assert.equal(getBossForBiomeId(BIOME_PALETTES[i].id).id, cfg.id);
   }
 
   assert.equal(seenBiomes.size, 5);

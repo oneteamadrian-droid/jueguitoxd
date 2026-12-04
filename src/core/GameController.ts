@@ -17,6 +17,7 @@ import { InputManager } from '../engine/InputManager';
 import { MultiplayerClient } from '../engine/MultiplayerClient';
 import type { MultiplayerLobbyState } from '../engine/MultiplayerClient';
 import type { ShakeScale } from '../data/feel';
+import type { RpgClassId } from '../data/classes';
 import type { RpgAbilityModId, RpgAttributeId } from '../data/rpgCore';
 import type { Profile } from './profile';
 import { CanvasRenderer } from '../renderer/CanvasRenderer';
@@ -186,6 +187,10 @@ export class GameController {
     actions.triggerAbility(this);
   }
 
+  public triggerClassSkill(): void {
+    actions.triggerClassSkill(this);
+  }
+
   public spinGashapon(): void {
     actions.spinGashapon(this, this.state);
   }
@@ -256,6 +261,18 @@ export class GameController {
 
   public selectRpgAbilityMod(modId: RpgAbilityModId): boolean {
     return actions.selectRpgAbilityMod(this, this.state, modId);
+  }
+
+  public selectRpgClass(classId: RpgClassId): boolean {
+    return actions.selectRpgClassAction(this, this.state, classId);
+  }
+
+  public allocateRpgSkill(nodeId: string): boolean {
+    return actions.allocateRpgSkillAction(this, this.state, nodeId);
+  }
+
+  public resetRpgClassSkills(): boolean {
+    return actions.resetRpgClassSkillsAction(this, this.state);
   }
 
   public voteRouteDoor(doorId: string): void {

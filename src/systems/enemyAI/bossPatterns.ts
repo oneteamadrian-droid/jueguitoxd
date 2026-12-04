@@ -13,6 +13,11 @@ import {
   spawnBossOrb,
   spawnBossPoisonPool,
 } from './bossPatternsLate';
+import {
+  releaseExtraBossPattern,
+  startExtraBossWindup,
+  updateExtraBossPatternActive,
+} from './bossPatternsExtra';
 
 export function pickCurrentBossAttack(cfg: BossArchetypeConfig, e: EnemyEntity): BossAttackKind {
   const list = cfg.phasePatterns[e.bossPhase];
@@ -30,6 +35,7 @@ export function startBossPatternWindup(
   e.attackState = 'windup';
   e.bossSubStep = 0;
   e.telegraphAngle = angleToPlayer;
+  if (startExtraBossWindup(world, e, player, attack)) return;
 
   if (attack === 'warden_charge' || attack === 'warden_double_charge' || attack === 'warden_frenzy_charge') {
     e.bossTelegraphKind = 'charge';
@@ -320,6 +326,9 @@ export function executeBossPatternRelease(
     return;
   }
 
+  // Extra 6 high-difficulty bosses delegated cleanly
+  if (releaseExtraBossPattern(world, e, player, cfg, attack, chillMult)) return;
+
   // Biomes 4 & 5 delegated cleanly
   releaseJudgeOrArchitectPattern(world, e, player, cfg, attack);
 }
@@ -333,6 +342,7 @@ export function updateBossPatternActive(
 ): void {
   const attack = pickCurrentBossAttack(cfg, e);
   e.attackTimer -= dt;
+  if (updateExtraBossPatternActive(world, e, cfg, attack)) return;
 
   if (attack === 'warden_charge' || attack === 'warden_double_charge' || attack === 'warden_frenzy_charge') {
     if (world.rng.chance(0.7)) {

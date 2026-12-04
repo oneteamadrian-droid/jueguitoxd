@@ -7,7 +7,7 @@
  */
 import { RPG_BALANCE } from '../../data/balance';
 import { countRelicTags } from '../../data/relics';
-import type { RpgAbilityModId, RpgProfileV2, WeaponFamilyId } from '../../data/rpgCore';
+import type { RpgAbilityModId, RpgProfileV3, WeaponFamilyId } from '../../data/rpgCore';
 import {
   ABILITY_MOD_CATALOG,
   ABILITY_MOD_MAP,
@@ -20,6 +20,7 @@ import {
 import { WEAPON_META_MAP } from '../../data/weapons';
 import type { PlayerEntity, WeaponId } from '../types';
 import { cloneRpgProfile, computeRpgDerivedBonuses } from './rpgCharacter';
+import { computeClassSkillModifiers } from './rpgClasses';
 import { computeItemizationCombatBonuses, type ItemizationCombatBonuses } from './rpgItemization';
 
 export interface ActiveSpecializationInfo {
@@ -76,11 +77,11 @@ export function nextMasteryThreshold(rank: number): number | null {
 
 /** Pure: grants weapon-family mastery XP on kills/use; caps safely at Rank 5. */
 export function grantWeaponMasteryXp(
-  prev: RpgProfileV2,
+  prev: RpgProfileV3,
   weaponId: WeaponId,
   xpGain: number,
   killCount = 1,
-): { profile: RpgProfileV2; family: WeaponFamilyId; rankedUp: boolean; newRank: number } {
+): { profile: RpgProfileV3; family: WeaponFamilyId; rankedUp: boolean; newRank: number } {
   const family = WEAPON_FAMILY_MAP[weaponId] ?? 'ballistic';
   const next = cloneRpgProfile(prev);
   const entry = next.masteries[family] ?? { xp: 0, rank: 0, kills: 0 };
@@ -99,7 +100,7 @@ export function grantWeaponMasteryXp(
 }
 
 /** Checks whether a Pulso [C] active ability modifier is unlocked by current attributes/masteries. */
-export function isAbilityModUnlocked(profile: RpgProfileV2, modId: RpgAbilityModId): boolean {
+export function isAbilityModUnlocked(profile: RpgProfileV3, modId: RpgAbilityModId): boolean {
   const def: AbilityModDef | undefined = ABILITY_MOD_MAP[modId];
   if (!def) return false;
   if (def.unlockAttr && (profile.attributes[def.unlockAttr.attr] ?? 0) < def.unlockAttr.min) {
@@ -111,7 +112,7 @@ export function isAbilityModUnlocked(profile: RpgProfileV2, modId: RpgAbilityMod
   return true;
 }
 
-export function getUnlockedAbilityMods(profile: RpgProfileV2): AbilityModDef[] {
+export function getUnlockedAbilityMods(profile: RpgProfileV3): AbilityModDef[] {
   return ABILITY_MOD_CATALOG.filter((m) => isAbilityModUnlocked(profile, m.id));
 }
 
@@ -121,7 +122,7 @@ export function getUnlockedAbilityMods(profile: RpgProfileV2): AbilityModDef[] {
  */
 export function evaluateEmergentSpecializations(
   player: PlayerEntity,
-  profile: RpgProfileV2,
+  profile: RpgProfileV3,
 ): ActiveSpecializationInfo[] {
   const tagCounts = countRelicTags(player.relics);
   const families = new Set<WeaponFamilyId>(player.unlockedWeapons.map((w) => WEAPON_FAMILY_MAP[w]));
@@ -182,13 +183,14 @@ export function evaluateEmergentSpecializations(
 
 /**
  * Computes the complete, strictly bounded build combat snapshot combining:
- * 5 RPG attributes + 3 faction ranks + active weapon family mastery + emergent specializations + itemization.
+ * 5 RPG attributes + 3 faction ranks + active weapon family mastery + class skill tree + emergent specs + itemization.
  */
 export function computeBuildCombatSnapshot(
   player: PlayerEntity,
-  profile: RpgProfileV2,
+  profile: RpgProfileV3,
 ): BuildCombatSnapshot {
   const rpg = computeRpgDerivedBonuses(profile);
+  const cls = computeClassSkillModifiers(profile);
   const item = computeItemizationCombatBonuses(player);
   const specs = evaluateEmergentSpecializations(player, profile);
   const specIds = new Set(specs.map((s) => s.id));
@@ -200,23 +202,34 @@ export function computeBuildCombatSnapshot(
   const masteryDmgPct = Math.min(0.15, famRank * 0.03);
   const primaryAttrSynergy = Math.min(0.08, (profile.attributes[famMeta.primaryAttr] ?? 0) * 0.008);
 
-  let damageBonus = rpg.baseDamagePct + masteryDmgPct + primaryAttrSynergy;
-  let meleeBonus = rpg.meleeDamagePct + (activeFamily === 'blade_melee' ? masteryDmgPct : 0);
-  let fireRatePct = rpg.fireRatePct + item.fireRatePct;
-  let moveSpeedPct = rpg.moveSpeedPct + item.moveSpeedPct;
-  let dashCdMult = rpg.dashCooldownMult;
+  let damageBonus = rpg.baseDamagePct + masteryDmgPct + primaryAttrSynergy + cls.damagePct;
+  let meleeBonus = rpg.meleeDamagePct + cls.meleeDamagePct + (activeFamily === 'blade_melee' ? masteryDmgPct : 0);
+  let fireRatePct = rpg.fireRatePct + item.fireRatePct + cls.fireRatePct;
+  let moveSpeedPct = rpg.moveSpeedPct + item.moveSpeedPct + cls.moveSpeedPct;
+  let dashCdMult = rpg.dashCooldownMult * (1 - cls.dashCdPct);
   let dashSpeedMult = 1;
-  let critChance = rpg.critChanceBonus + item.critChance;
-  let critMult = item.critMult;
-  let extraPierce = item.extraPierce;
-  let extraBounces = item.extraBounces;
-  let elementalPotencyPct = rpg.elementalPotencyPct + item.elementalPotencyPct;
-  let abilityCdMult = 1;
+  let critChance = rpg.critChanceBonus + item.critChance + cls.critChanceBonus;
+  let critMult = item.critMult + cls.critMultBonus;
+  let extraPierce = item.extraPierce + cls.extraPierce;
+  let extraBounces = item.extraBounces + cls.extraBounces;
+  let elementalPotencyPct = rpg.elementalPotencyPct + item.elementalPotencyPct + cls.elementalPotencyPct;
+  let abilityCdMult = 1 - cls.pulseCdPct;
   let manaCostMult = item.manaCostMult;
   let invulnBonusSec = rpg.invulnBonusSec;
   let critManaRefund = 0;
-  let turretFireRateMult = 1;
-  let turretLifeMult = 1;
+  let turretFireRateMult = 1 + cls.turretFireRatePct;
+  let turretLifeMult = 1 + cls.turretLifePct;
+
+  // Class passives: Abyss Stalker Predator Step & Hematic Herald low-HP poise
+  if (cls.classId === 'abyss_stalker' && (player.predatorBuffTimer ?? 0) > 0) {
+    critChance += 0.28;
+    moveSpeedPct += 0.14;
+  }
+  const lowHp = player.maxHp > 0 && player.hp / player.maxHp <= 0.5;
+  if (cls.flags.has('stalker_low_hp_power') && player.maxHp > 0 && player.hp / player.maxHp <= 0.6) {
+    damageBonus += 0.14;
+    critChance += 0.12;
+  }
 
   // Functional Mastery Rank Unlocks (1 / 3 / 5)
   if (activeFamily === 'ballistic') {
@@ -236,7 +249,6 @@ export function computeBuildCombatSnapshot(
   }
 
   // Emergent Specialization Mechanics & Trade-offs
-  const lowHp = player.maxHp > 0 && player.hp / player.maxHp <= 0.5;
   if (specIds.has('berserker') && lowHp) {
     damageBonus += 0.22;
     meleeBonus += 0.16;
@@ -291,7 +303,7 @@ export function computeBuildCombatSnapshot(
     elementalPotencyPct: Math.min(0.75, Math.max(0, +elementalPotencyPct.toFixed(4))),
     abilityCooldownMult: Math.max(0.65, Math.min(1.25, +abilityCdMult.toFixed(3))),
     manaCostMult: Math.max(0.72, Math.min(1.4, +manaCostMult.toFixed(3))),
-    goldBonusPct: Math.min(0.65, +(rpg.goldBonusPct + item.goldBonusPct).toFixed(4)),
+    goldBonusPct: Math.min(0.65, +(rpg.goldBonusPct + item.goldBonusPct + cls.goldBonusPct).toFixed(4)),
     invulnBonusSec: Math.max(-0.1, Math.min(0.5, +invulnBonusSec.toFixed(3))),
     extraDamageTaken: item.extraDamageTaken,
     critManaRefund: Math.min(10, critManaRefund),

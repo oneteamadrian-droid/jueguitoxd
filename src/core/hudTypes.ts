@@ -211,6 +211,20 @@ export interface HudRpgSnapshot {
     }
   >;
   levelUpBanner: { level: number; pointsGained: number } | null;
+  selectedClassId: 'iron_vanguard' | 'sigil_acolyte' | 'abyss_stalker' | 'plague_alchemist' | 'chrono_warden';
+  className: string;
+  classGlyph: string;
+  classAccentColor: string;
+  classActiveSkillName: string;
+  classActiveSkillShort: string;
+  classActiveSkillManaCost: number;
+  classSkillReadyPct: number;
+  classSkillCooldownSec: number;
+  classShieldCharges: number;
+  classBuffReadyLabel: string | null;
+  skillPointsAvailable: number;
+  unlockedSkills: Record<string, number>;
+  activeSpecBranchId: string | null;
 }
 
 export interface HudActRouteNode {

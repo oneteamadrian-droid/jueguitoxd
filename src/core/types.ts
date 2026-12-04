@@ -31,6 +31,7 @@ export interface PlayerInputCommand {
   dashPressed: boolean;
   meleePressed: boolean;
   abilityPressed: boolean;
+  classSkillPressed?: boolean;
   interactPressed: boolean;
   weaponSwitchSlot?: 0 | 1;
   cycleWeaponDelta?: 1 | -1;
@@ -184,6 +185,9 @@ export interface NetWorldSnapshot {
     trackingBeamEndY: number;
     weaponCharge?: number;
     beamHeat?: number;
+    classId?: 'iron_vanguard' | 'sigil_acolyte' | 'abyss_stalker' | 'plague_alchemist' | 'chrono_warden';
+    classSkillCooldownTimer?: number;
+    classShieldCharges?: number;
   }>;
   enemies: Array<{
     id: number;

@@ -7,6 +7,7 @@ interface RelicBuildBarProps {
   activeSynergiesCount: number;
   rpgLevel?: number;
   unspentPoints?: number;
+  skillPointsAvailable?: number;
   drawerOpen: boolean;
   onToggleDrawer: () => void;
   onToggleRouteMap?: () => void;
@@ -14,7 +15,7 @@ interface RelicBuildBarProps {
 
 /**
  * Compact tactical Y2K chip strip below vitals: keeps combat edges unobstructed while
- * surfacing relic count, persistent RPG level / unspent points, [TAB] Build/RPG, and [M] Route Map.
+ * surfacing relic count, persistent RPG level / unspent points, [TAB] Build/RPG/Skills, and [M] Route Map.
  */
 export const RelicBuildBar: React.FC<RelicBuildBarProps> = React.memo(({
   relics,
@@ -22,12 +23,14 @@ export const RelicBuildBar: React.FC<RelicBuildBarProps> = React.memo(({
   activeSynergiesCount,
   rpgLevel = 1,
   unspentPoints = 0,
+  skillPointsAvailable = 0,
   drawerOpen,
   onToggleDrawer,
   onToggleRouteMap,
 }) => {
   const totalRelicStacks = relics.reduce((sum, r) => sum + r.stacks, 0);
   const totalSynergies = tagSynergies.length + activeSynergiesCount;
+  const totalPendingPts = unspentPoints + skillPointsAvailable;
 
   return (
     <div className="flex items-center gap-1.5 self-start">
@@ -39,11 +42,11 @@ export const RelicBuildBar: React.FC<RelicBuildBarProps> = React.memo(({
           onToggleDrawer();
         }}
         aria-expanded={drawerOpen}
-        title="Abrir Inspector de Build, Personaje RPG y Ruta [TAB]"
+        title="Abrir Inspector de Build, Personaje RPG, Habilidades y Ruta [TAB]"
         className={`pointer-events-auto y2k-cut-sm inline-flex items-center gap-1.5 px-2.5 py-1 border font-mono text-[10px] font-bold uppercase tracking-[0.1em] transition-colors cursor-pointer ${
           drawerOpen
             ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]'
-            : unspentPoints > 0
+            : totalPendingPts > 0
               ? 'bg-[#1a160c]/95 border-[#c9973e] text-[#fde047] hover:border-[#fde047]'
               : 'bg-[#0e1015]/92 border-[#4a4e59] text-[#dad5c7] hover:border-[#e5dfd2] hover:text-[#e5dfd2]'
         }`}
@@ -52,12 +55,12 @@ export const RelicBuildBar: React.FC<RelicBuildBarProps> = React.memo(({
           TAB
         </span>
         <span className="tabular-nums">NVL {rpgLevel} · {totalRelicStacks}</span>
-        {unspentPoints > 0 && (
+        {totalPendingPts > 0 && (
           <span
             data-testid="rpg-points-badge"
             className="px-1 py-0.5 bg-[#c9973e] text-[#060609] text-[9px] font-extrabold leading-none animate-pulse"
           >
-            +{unspentPoints}
+            +{totalPendingPts}
           </span>
         )}
         {totalSynergies > 0 && (

@@ -5,14 +5,17 @@ import type { RpgAbilityModId, RpgAttributeId } from '../data/rpgCore';
 import { WEAPON_MECHANIC_LABELS, WEAPON_META_MAP, WEAPON_RARITY_META } from '../data/weapons';
 import { CharacterSheetTab } from './rpg/CharacterSheetTab';
 import { RunRouteMapPanel } from './rpg/RunRouteMapModal';
+import { SkillTreeTab } from './rpg/SkillTreeTab';
 
-export type InspectorMainTab = 'build' | 'character' | 'route';
+export type InspectorMainTab = 'build' | 'character' | 'skills' | 'route';
 
 interface BuildInspectorDrawerProps {
   hud: HudSnapshot;
   initialTab?: InspectorMainTab;
   onAllocateAttribute: (attr: RpgAttributeId) => void;
   onSelectAbilityMod: (modId: RpgAbilityModId) => void;
+  onAllocateSkill: (nodeId: string) => void;
+  onResetSkills: () => void;
   onVoteDoor?: (doorId: string) => void;
   onClose: () => void;
 }
@@ -28,16 +31,19 @@ function nextTagThreshold(count: number): number {
 }
 
 /**
- * Y2K Industrial / Cyber-Oculto [TAB] Inspector Drawer with 3 clean tabs:
+ * Y2K Industrial / Cyber-Oculto [TAB] Inspector Drawer with 4 clean tabs:
  * 1. BUILD (equipped weapons w/ affixes & evolution, relics, active sets, synergies, effective stats)
  * 2. PERSONAJE RPG (Level, XP, 5 spendable attributes, active bonuses, 3 factions, masteries, Pulso mods)
- * 3. RUTA (Interactive Act Route DAG, biome history, co-op door voting).
+ * 3. HABILIDADES (Class active [Q], 3 specialization branches, 12 unlockable nodes & 100% Respec)
+ * 4. RUTA (Interactive Act Route DAG, biome history, co-op door voting).
  */
 export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
   hud,
   initialTab = 'build',
   onAllocateAttribute,
   onSelectAbilityMod,
+  onAllocateSkill,
+  onResetSkills,
   onVoteDoor,
   onClose,
 }) => {
@@ -51,6 +57,7 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
   const sortedTags = [...ALL_TAGS].sort((a, b) => (heroStats.tagCounts[b] ?? 0) - (heroStats.tagCounts[a] ?? 0));
   const visibleTags = sortedTags.filter((tag, idx) => (heroStats.tagCounts[tag] ?? 0) > 0 || idx < 6);
   const unspent = rpg?.unspentPoints ?? 0;
+  const skillPts = rpg?.skillPointsAvailable ?? 0;
 
   const statRows: Array<{ label: string; value: string; accent?: string }> = [
     { label: 'DAÑO EFECTIVO', value: `${heroStats.damageMultPct}%`, accent: '#e5dfd2' },
@@ -101,13 +108,13 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
           </button>
         </div>
 
-        {/* 3 Pestañas Principales Y2K */}
-        <div className="flex border-b border-[#32353f] bg-[#0d0f15] font-mono text-[11px] font-bold uppercase tracking-wider">
+        {/* 4 Pestañas Principales Y2K */}
+        <div className="flex border-b border-[#32353f] bg-[#0d0f15] font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-wider overflow-x-auto">
           <button
             type="button"
             data-testid="tab-build"
             onClick={() => setMainTab('build')}
-            className={`flex-1 py-2.5 px-3 border-b-2 transition-colors cursor-pointer ${
+            className={`flex-1 py-2.5 px-2.5 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
               mainTab === 'build'
                 ? 'border-[#c9973e] bg-[#171923] text-[#e5dfd2]'
                 : 'border-transparent text-[#8d887d] hover:text-[#d6d1c4]'
@@ -119,13 +126,13 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
             type="button"
             data-testid="tab-character"
             onClick={() => setMainTab('character')}
-            className={`flex-1 py-2.5 px-3 border-b-2 transition-colors cursor-pointer flex items-center justify-center gap-2 ${
+            className={`flex-1 py-2.5 px-2.5 border-b-2 transition-colors cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
               mainTab === 'character'
                 ? 'border-[#c9973e] bg-[#171923] text-[#e5dfd2]'
                 : 'border-transparent text-[#8d887d] hover:text-[#d6d1c4]'
             }`}
           >
-            <span>02 // PERSONAJE RPG · NVL {rpg?.level ?? 1}</span>
+            <span>02 // RPG · NVL {rpg?.level ?? 1}</span>
             {unspent > 0 && (
               <span className="px-1.5 py-0.5 bg-[#c9973e] text-[#060609] text-[9px] font-extrabold animate-pulse">
                 +{unspent}
@@ -134,15 +141,35 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
           </button>
           <button
             type="button"
+            data-testid="tab-skills"
+            onClick={() => setMainTab('skills')}
+            className={`flex-1 py-2.5 px-2.5 border-b-2 transition-colors cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
+              mainTab === 'skills'
+                ? 'border-[#c9973e] bg-[#171923] text-[#e5dfd2]'
+                : 'border-transparent text-[#8d887d] hover:text-[#d6d1c4]'
+            }`}
+          >
+            <span>03 // HABILIDADES</span>
+            {skillPts > 0 && (
+              <span
+                data-testid="tab-skills-badge"
+                className="px-1.5 py-0.5 bg-[#fde047] text-[#060609] text-[9px] font-extrabold animate-pulse"
+              >
+                +{skillPts}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
             data-testid="tab-route"
             onClick={() => setMainTab('route')}
-            className={`flex-1 py-2.5 px-3 border-b-2 transition-colors cursor-pointer ${
+            className={`flex-1 py-2.5 px-2.5 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
               mainTab === 'route'
                 ? 'border-[#c9973e] bg-[#171923] text-[#e5dfd2]'
                 : 'border-transparent text-[#8d887d] hover:text-[#d6d1c4]'
             }`}
           >
-            03 // RUTA [M]
+            04 // RUTA [M]
           </button>
         </div>
 
@@ -155,7 +182,16 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
           />
         )}
 
-        {/* Pestaña 3: Grafo de Ruta */}
+        {/* Pestaña 3: Árbol de Habilidades y Especializaciones */}
+        {mainTab === 'skills' && rpg && (
+          <SkillTreeTab
+            rpg={rpg}
+            onAllocateSkill={onAllocateSkill}
+            onResetSkills={onResetSkills}
+          />
+        )}
+
+        {/* Pestaña 4: Grafo de Ruta */}
         {mainTab === 'route' && actRoute && (
           <RunRouteMapPanel
             actRoute={actRoute}
@@ -365,9 +401,10 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
                     <span><strong className="text-[#e5dfd2]">LMB</strong> Disparar</span>
                     <span><strong className="text-[#e5dfd2]">RMB</strong> Espada</span>
                     <span><strong className="text-[#e5dfd2]">ESPACIO</strong> Dash</span>
-                    <span><strong className="text-[#e5dfd2]">C</strong> Pulso</span>
+                    <span><strong className="text-[#c9973e]">Q</strong> Hab. Clase</span>
+                    <span><strong className="text-[#c9973e]">C</strong> Pulso</span>
                     <span><strong className="text-[#e5dfd2]">E</strong> Interactuar</span>
-                    <span><strong className="text-[#e5dfd2]">TAB</strong> Build/RPG</span>
+                    <span><strong className="text-[#e5dfd2]">TAB</strong> Build/RPG/Hab</span>
                     <span><strong className="text-[#c9973e]">M</strong> Mapa Ruta</span>
                   </div>
                 </div>

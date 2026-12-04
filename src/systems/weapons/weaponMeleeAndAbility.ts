@@ -5,6 +5,7 @@ import { ABILITY_MOD_MAP } from '../../data/rpgMasteries';
 import { getRelicCount, spawnChainArc, spawnStatusZoneCapped } from '../RelicSystem';
 import { getExpandedRelicStats } from '../relicExpandedHooks';
 import { onMeleeDeflectRelics } from '../relicMobilityHooks';
+import { onClassSkillMeleeOrParry, onClassSkillPulseSynergy } from '../skills/skillCombatHooks';
 import { normalizeAngleDiff } from './weaponBallistics';
 
 /**
@@ -138,6 +139,7 @@ export function executeActiveAbility(world: World): boolean {
     world.spawnFloatingText(player.x, player.y - 60, `+${goldEarned} ORO · +${converted * 6} MANÁ`, '#fbbf24', 0.96);
   }
 
+  onClassSkillPulseSynergy(world, player);
   world.bus.emit('abilityUsed', { x: player.x, y: player.y, converted });
   return true;
 }
@@ -273,6 +275,8 @@ export function executeMeleeSlash(world: World): boolean {
       }
     }
   }
+
+  onClassSkillMeleeOrParry(world, player, hits, deflected);
 
   world.bus.emit('meleeSwung', {
     x: player.x,

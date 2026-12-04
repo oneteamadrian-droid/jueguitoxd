@@ -6,6 +6,9 @@ interface TouchControlsProps {
   dashReadyPct: number;
   meleeReadyPct: number;
   abilityReadyPct: number;
+  classSkillReadyPct?: number;
+  classSkillGlyph?: string;
+  classSkillColor?: string;
   hyperReflexActive: boolean;
   activeWeapon: WeaponId;
   unlockedWeapons: WeaponId[];
@@ -14,6 +17,7 @@ interface TouchControlsProps {
   onMelee: () => void;
   onDash: () => void;
   onAbility: () => void;
+  onClassSkill?: () => void;
   onCycleWeapon: () => void;
 }
 
@@ -22,12 +26,15 @@ const STICK_RADIUS = 42;
 /**
  * Controles táctiles brutalistas Y2K de alto contraste:
  * Joystick Izq. (Mover), Joystick Der. (Disparar), Espada (0 MP),
- * Pulso de Ruptura y Dash, con áreas táctiles >= 44px.
+ * Habilidad de Clase [Q], Pulso de Ruptura y Dash, con áreas táctiles >= 44px.
  */
 export const TouchControls: React.FC<TouchControlsProps> = ({
   dashReadyPct,
   meleeReadyPct,
   abilityReadyPct,
+  classSkillReadyPct = 1,
+  classSkillGlyph = '◆',
+  classSkillColor = '#e11d48',
   hyperReflexActive,
   activeWeapon,
   unlockedWeapons,
@@ -36,6 +43,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   onMelee,
   onDash,
   onAbility,
+  onClassSkill,
   onCycleWeapon,
 }) => {
   const movePointerId = useRef<number | null>(null);
@@ -48,6 +56,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
 
   const currentWeaponMeta = WEAPON_META_MAP[activeWeapon];
   const abilityReady = abilityReadyPct >= 0.99;
+  const classSkillReady = classSkillReadyPct >= 0.99;
 
   const computeOffset = (el: HTMLDivElement | null, clientX: number, clientY: number) => {
     if (!el) return { dx: 0, dy: 0, nx: 0, ny: 0 };
@@ -163,6 +172,26 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
       {/* Derecha: Pulso + Espada + Dash sobre Joystick de Disparar */}
       <div className="flex flex-col items-end gap-2.5 pointer-events-none">
         <div className="flex items-center gap-1.5 pointer-events-auto">
+          <button
+            type="button"
+            data-testid="touch-class-skill-button"
+            aria-label="Habilidad de clase [Q]"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              onClassSkill?.();
+            }}
+            style={{
+              touchAction: 'none',
+              borderColor: classSkillReady ? classSkillColor : '#3a3e47',
+              color: classSkillReady ? classSkillColor : '#6d6a63',
+            }}
+            className={`y2k-cut-sm min-w-[48px] min-h-[48px] px-2 border text-[11px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+              classSkillReady ? 'bg-[#15131c]' : 'bg-[#0c0d11]/90'
+            }`}
+          >
+            {classSkillGlyph} Q
+          </button>
+
           <button
             type="button"
             data-testid="touch-ability-button"

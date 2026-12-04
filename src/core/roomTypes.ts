@@ -127,6 +127,23 @@ export interface BossBeamTelegraph {
   label?: string;
 }
 
+export interface ClassSkillZoneEntity {
+  id: number;
+  kind: 'convergence_seal' | 'pyre_seal' | 'blade_echo' | 'alchemist_cloud' | 'stasis_dome';
+  ownerSlot: number;
+  x: number;
+  y: number;
+  radius: number;
+  timer: number;
+  maxTimer: number;
+  color: string;
+  secondaryColor: string;
+  damage: number;
+  flags: string[];
+  accumDamage?: number;
+  tickAccum?: number;
+}
+
 export interface RoomEncounterRuntime {
   bossTaunt: string;
   bossTauntTimer: number;

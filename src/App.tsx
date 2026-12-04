@@ -230,6 +230,7 @@ export default function App() {
             controllerRef.current?.startDailyChallenge();
           }}
           onAllocateAttribute={(attr) => controllerRef.current?.allocateRpgAttribute(attr)}
+          onSelectClass={(classId) => controllerRef.current?.selectRpgClass(classId)}
           profile={profile}
           dailySeedCode={controllerRef.current?.getDailySeed() ?? ''}
         />
@@ -260,8 +261,12 @@ export default function App() {
           buildDrawerOpen={buildDrawerVisible}
           onToggleBuildDrawer={() => {
             setShowRouteMap(false);
-            if (!showBuildDrawer && (hud.rpg?.unspentPoints ?? 0) > 0) {
-              setBuildDrawerTab('character');
+            if (!showBuildDrawer) {
+              if ((hud.rpg?.unspentPoints ?? 0) > 0) {
+                setBuildDrawerTab('character');
+              } else if ((hud.rpg?.skillPointsAvailable ?? 0) > 0) {
+                setBuildDrawerTab('skills');
+              }
             }
             setShowBuildDrawer((open) => !open);
           }}
@@ -273,6 +278,7 @@ export default function App() {
           onSelectWeapon={(w) => controllerRef.current?.switchWeapon(w)}
           onMelee={() => controllerRef.current?.triggerMelee()}
           onAbility={() => controllerRef.current?.triggerAbility()}
+          onClassSkill={() => controllerRef.current?.triggerClassSkill()}
           onOpenAltar={() => controllerRef.current?.openBonusAltar()}
           onSpinGashapon={() => controllerRef.current?.spinGashapon()}
           onStartChallenge={() => controllerRef.current?.startChallengeWaves()}
@@ -293,6 +299,8 @@ export default function App() {
           initialTab={buildDrawerTab}
           onAllocateAttribute={(attr) => controllerRef.current?.allocateRpgAttribute(attr)}
           onSelectAbilityMod={(modId) => controllerRef.current?.selectRpgAbilityMod(modId)}
+          onAllocateSkill={(nodeId) => controllerRef.current?.allocateRpgSkill(nodeId)}
+          onResetSkills={() => controllerRef.current?.resetRpgClassSkills()}
           onVoteDoor={(doorId) => controllerRef.current?.voteRouteDoor(doorId)}
           onClose={() => setShowBuildDrawer(false)}
         />
@@ -314,6 +322,9 @@ export default function App() {
           dashReadyPct={hud.dashReadyPct}
           meleeReadyPct={hud.meleeReadyPct}
           abilityReadyPct={hud.abilityReadyPct}
+          classSkillReadyPct={hud.rpg?.classSkillReadyPct ?? 1}
+          classSkillGlyph={hud.rpg?.classGlyph}
+          classSkillColor={hud.rpg?.classAccentColor}
           hyperReflexActive={hud.hyperReflexActive}
           activeWeapon={hud.activeWeapon}
           unlockedWeapons={hud.unlockedWeapons}
@@ -328,6 +339,7 @@ export default function App() {
             controllerRef.current?.input.triggerVirtualDash();
           }}
           onAbility={() => controllerRef.current?.triggerAbility()}
+          onClassSkill={() => controllerRef.current?.triggerClassSkill()}
           onCycleWeapon={() => {
             controllerRef.current?.audio.unlock();
             controllerRef.current?.cycleWeapon(1);

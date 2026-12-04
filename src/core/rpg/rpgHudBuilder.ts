@@ -2,6 +2,7 @@
  * Pure builders for `HudRpgSnapshot` and `HudActRouteSnapshot` consumed by `worldHudSnapshot.ts`.
  * Matches `src/core/hudTypes.ts` exactly while keeping `worldHudSnapshot.ts` compact.
  */
+import { CLASS_MAP, DEFAULT_RPG_CLASS_ID, isRpgClassId } from '../../data/classes';
 import {
   FACTION_RANK_META,
   resolveFactionRank,
@@ -13,6 +14,10 @@ import {
 import { WEAPON_AFFIX_MAP } from '../../data/rpgItemization';
 import { WEAPON_FAMILY_META } from '../../data/rpgMasteries';
 import { WEAPON_META_MAP } from '../../data/weapons';
+import {
+  getEffectiveClassSkillCooldown,
+  getEffectiveClassSkillManaCost,
+} from '../../systems/skills/skillCombatHooks';
 import type {
   HudActRouteNode,
   HudActRouteSnapshot,
@@ -29,6 +34,7 @@ import {
   nextMasteryThreshold,
 } from './rpgBuilds';
 import { computeRpgDerivedBonuses } from './rpgCharacter';
+import { computeAvailableSkillPoints, resolveActiveBranchForClass } from './rpgClasses';
 import { evaluateActiveRelicSets, formatWeaponItemTitle } from './rpgItemization';
 
 function describeFactionBonus(id: HudRpgFactionEntry['id'], rank: HudRpgFactionEntry['rank']): string {
@@ -54,6 +60,21 @@ export function buildHudRpgSnapshot(world: World, player: PlayerEntity): HudRpgS
   const profile = world.rpgProfile;
   const bonuses = computeRpgDerivedBonuses(profile);
   const build = player.buildSnapshot ?? computeBuildCombatSnapshot(player, profile);
+  const selectedClassId = isRpgClassId(profile.selectedClassId) ? profile.selectedClassId : DEFAULT_RPG_CLASS_ID;
+  const classDef = CLASS_MAP[selectedClassId];
+  const classCdMax = getEffectiveClassSkillCooldown(world, player);
+  const classCdRem = Math.max(0, player.classSkillCooldownTimer ?? 0);
+  const classSkillReadyPct = classCdMax > 0 ? Math.max(0, Math.min(1, 1 - classCdRem / classCdMax)) : 1;
+  const classBuffReadyLabel =
+    (player.aegisReflectTimer ?? 0) > 0
+      ? 'ÉGIDA'
+      : (player.predatorBuffTimer ?? 0) > 0
+        ? 'EMBOSCADA'
+        : (player.classOrbitalTimer ?? 0) > 0
+          ? 'ÓRBITA'
+          : (player.classShieldCharges ?? 0) > 0
+            ? `ESC×${player.classShieldCharges}`
+            : null;
 
   const factions: HudRpgFactionEntry[] = RPG_FACTION_IDS.map((id) => {
     const rep = profile.factions[id] ?? 0;
@@ -185,6 +206,20 @@ export function buildHudRpgSnapshot(world: World, player: PlayerEntity): HudRpgS
     levelUpBanner: world.rpgLevelUpBanner
       ? { level: world.rpgLevelUpBanner.level, pointsGained: world.rpgLevelUpBanner.pointsGained }
       : null,
+    selectedClassId,
+    className: classDef.name,
+    classGlyph: classDef.glyph,
+    classAccentColor: classDef.accentColor,
+    classActiveSkillName: classDef.activeSkill.name,
+    classActiveSkillShort: classDef.activeSkill.shortLabel,
+    classActiveSkillManaCost: getEffectiveClassSkillManaCost(world, player),
+    classSkillReadyPct,
+    classSkillCooldownSec: +classCdRem.toFixed(1),
+    classShieldCharges: player.classShieldCharges ?? 0,
+    classBuffReadyLabel,
+    skillPointsAvailable: computeAvailableSkillPoints(profile.level, profile.unlockedSkills, selectedClassId),
+    unlockedSkills: { ...profile.unlockedSkills },
+    activeSpecBranchId: resolveActiveBranchForClass(profile.unlockedSkills, selectedClassId),
   };
 }
 

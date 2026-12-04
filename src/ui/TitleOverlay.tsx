@@ -3,9 +3,11 @@ import { summarizeAppearance } from '../core/character';
 import type { FriendChallenge } from '../core/challenge';
 import { dailyKey, formatPlayTime, type Profile } from '../core/profile';
 import type { CharacterAppearance, HudRpgSnapshot } from '../core/types';
+import { CLASS_MAP, DEFAULT_RPG_CLASS_ID, type RpgClassId } from '../data/classes';
 import { RPG_ATTRIBUTE_IDS, RPG_ATTRIBUTE_META, type RpgAttributeId } from '../data/rpgCore';
 import { HeroPreviewCanvas } from './CharacterCustomizer';
 import { PWAInstallButton } from './PWAInstallButton';
+import { ClassSelectorPanel } from './rpg/ClassSelectorPanel';
 import { ShareSeedButton } from './ShareSeedButton';
 
 interface TitleOverlayProps {
@@ -23,6 +25,7 @@ interface TitleOverlayProps {
   onOpenMultiplayer: () => void;
   onStartDaily: () => void;
   onAllocateAttribute?: (attr: RpgAttributeId) => void;
+  onSelectClass?: (classId: RpgClassId) => void;
   profile: Profile;
   dailySeedCode: string;
 }
@@ -42,6 +45,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
   onOpenMultiplayer,
   onStartDaily,
   onAllocateAttribute,
+  onSelectClass,
   profile,
   dailySeedCode,
 }) => {
@@ -115,27 +119,39 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
           </div>
         </div>
 
-        <p className="text-xs sm:text-sm text-[#a39e93] max-w-lg leading-relaxed mb-4">
-          Combate táctico procedural con expediciones ramificadas, salas secretas, progresión RPG persistente y 5 jefes de 3 fases.
+        <p className="text-xs sm:text-sm text-[#a39e93] max-w-lg leading-relaxed mb-3.5">
+          Combate táctico procedural con 5 clases, 15 especializaciones, progresión RPG persistente y 11 jefes de 3 fases.
         </p>
+
+        {/* Selector compacto de las 5 Clases jugables */}
+        <ClassSelectorPanel rpg={rpg} onSelectClass={onSelectClass} />
 
         {/* Tarjeta compacta del Personaje Personalizable + Progresión RPG Persistente */}
         <div
           data-testid="hero-summary-card"
-          className="w-full max-w-md y2k-frame y2k-frame-reticle p-3 mb-4 flex flex-col gap-2.5 text-left"
+          className="w-full max-w-xl y2k-frame y2k-frame-reticle p-3 mb-3.5 flex flex-col gap-2.5 text-left"
         >
           <div className="flex items-center justify-between gap-3.5">
             <div className="flex items-center gap-3 min-w-0">
-              <HeroPreviewCanvas appearance={appearance} size={74} zoom={1.38} weapon="flick" className="shrink-0" />
+              <HeroPreviewCanvas
+                appearance={appearance}
+                size={74}
+                zoom={1.38}
+                weapon={CLASS_MAP[rpg?.selectedClassId ?? DEFAULT_RPG_CLASS_ID].startingWeapon}
+                classId={rpg?.selectedClassId ?? DEFAULT_RPG_CLASS_ID}
+                className="shrink-0"
+              />
               <div className="min-w-0">
                 <div className="y2k-label text-[9px] font-bold text-[#c9973e]">
-                  UNIDAD ACTIVA // NVL {rpg?.level ?? 1}
+                  UNIDAD ACTIVA // NVL {rpg?.level ?? 1} · {CLASS_MAP[rpg?.selectedClassId ?? DEFAULT_RPG_CLASS_ID].shortName.toUpperCase()}
                 </div>
                 <div className="font-display font-bold text-sm sm:text-base uppercase tracking-wide text-[#e5dfd2] truncate">
                   {summarizeAppearance(appearance)}
                 </div>
                 <div className="text-[11px] font-mono text-[#9b968a] mt-0.5">
-                  {rpg ? `XP ${rpg.xp}/${rpg.xpToNext}${rpg.unspentPoints > 0 ? ` · +${rpg.unspentPoints} PTS` : ''}` : 'Casco, dorsal, hombreras y tinta'}
+                  {rpg
+                    ? `XP ${rpg.xp}/${rpg.xpToNext}${rpg.unspentPoints > 0 ? ` · +${rpg.unspentPoints} ATR` : ''}${rpg.skillPointsAvailable > 0 ? ` · +${rpg.skillPointsAvailable} HAB` : ''}`
+                    : 'Casco, dorsal, hombreras y tinta'}
                 </div>
               </div>
             </div>
@@ -298,11 +314,13 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
               <span>/</span>
               <span><strong className="text-[#d92638]">Clic Der./E</strong> Espada</span>
               <span>/</span>
+              <span><strong className="text-[#c9973e]">Q</strong> Hab. Clase</span>
+              <span>/</span>
               <span><strong className="text-[#c9973e]">C</strong> Pulso</span>
               <span>/</span>
               <span><strong className="text-[#e5dfd2]">Espacio</strong> Dash</span>
               <span>/</span>
-              <span><strong className="text-[#e5dfd2]">1-2/Q</strong> Armas</span>
+              <span><strong className="text-[#e5dfd2]">1-2/V</strong> Armas</span>
             </>
           )}
         </div>

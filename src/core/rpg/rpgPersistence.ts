@@ -1,18 +1,26 @@
 /**
- * Versioned RPG Profile Persistence (`version: 2`) with lossless v1 -> v2 migration,
- * corrupted-data sanitization, and headless-safe storage support for automated tests.
+ * Versioned RPG Profile Persistence (`version: 3`) with lossless v1 -> v2 -> v3 migration,
+ * retroactive skill point calculation, corrupted-data sanitization, and headless-safe storage.
  */
 import { RPG_BALANCE } from '../../data/balance';
+import { DEFAULT_RPG_CLASS_ID, isRpgClassId, type RpgClassId } from '../../data/classes';
 import {
   isRpgAbilityModId,
   RPG_ATTRIBUTE_IDS,
   RPG_FACTION_IDS,
   WEAPON_FAMILY_IDS,
   type RpgProfileV2,
+  type RpgProfileV3,
 } from '../../data/rpgCore';
 import { sanitizeProfile, type Profile } from '../profile';
 import { cloneRpgProfile, createEmptyRpgProfile } from './rpgCharacter';
+import {
+  computeAvailableSkillPoints,
+  resolveActiveBranchForClass,
+  sanitizeUnlockedSkills,
+} from './rpgClasses';
 
+export const RPG_PROFILE_STORAGE_KEY_V3 = 'jueguitoxd.rpg.profile.v3';
 export const RPG_PROFILE_STORAGE_KEY_V2 = 'jueguitoxd.rpg.profile.v2';
 export const LEGACY_PROFILE_STORAGE_KEY_V1 = 'jueguitoxd.profile.v1';
 
@@ -39,14 +47,22 @@ const clampedInt = (v: unknown, min: number, max: number): number =>
   typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max, Math.round(v))) : 0;
 
 /**
- * Lossless migration from legacy v1 `Profile` (runs, bestStage, bestRoom, kills, playSeconds, daily)
- * into a clean `version: 2` RPG profile without losing any prior progress.
+ * Lossless migration from legacy v1 `Profile` into a clean `version: 2` RPG profile.
  */
 export function migrateProfileV1ToV2(rawV1: unknown): RpgProfileV2 {
   const v1 = sanitizeProfile(rawV1);
   const base = createEmptyRpgProfile();
   return {
-    ...base,
+    version: 2,
+    level: base.level,
+    xp: base.xp,
+    totalXp: base.totalXp,
+    unspentPoints: base.unspentPoints,
+    attributes: base.attributes,
+    factions: base.factions,
+    masteries: base.masteries,
+    selectedAbilityMod: base.selectedAbilityMod,
+    levelHistory: base.levelHistory,
     runs: v1.runs,
     coopRuns: v1.coopRuns,
     bestStage: v1.bestStage,
@@ -58,21 +74,16 @@ export function migrateProfileV1ToV2(rawV1: unknown): RpgProfileV2 {
 }
 
 /**
- * Sanitizes any unknown/corrupted/hand-edited v1 or v2 JSON object into a strictly valid `RpgProfileV2`.
- * Never throws and never produces NaN, Infinity, or out-of-range attributes/factions.
+ * Lossless deterministic migration from `version: 2` to `version: 3`:
+ * awards retroactive skill points (1 at Level 1 + 1 per level reached) so upgraded profiles never lose points.
  */
-export function sanitizeRpgProfile(raw: unknown): RpgProfileV2 {
-  if (!raw || typeof raw !== 'object') {
+export function migrateProfileV2ToV3(rawV2: unknown): RpgProfileV3 {
+  if (!rawV2 || typeof rawV2 !== 'object') {
     return createEmptyRpgProfile();
   }
-  const r = raw as Record<string, unknown>;
-  const version = typeof r.version === 'number' ? r.version : 1;
-  if (version < 2) {
-    return migrateProfileV1ToV2(raw);
-  }
-
+  const r = rawV2 as Record<string, unknown>;
   const base = createEmptyRpgProfile();
-  const v1Telemetry = sanitizeProfile(raw);
+  const v1Telemetry = sanitizeProfile(rawV2);
   const level = Math.max(1, Math.min(RPG_BALANCE.maxLevel, nonNegInt(r.level, RPG_BALANCE.maxLevel) || 1));
 
   const rawAttrs = r.attributes && typeof r.attributes === 'object' ? (r.attributes as Record<string, unknown>) : {};
@@ -113,8 +124,25 @@ export function sanitizeRpgProfile(raw: unknown): RpgProfileV2 {
     levelHistory.push({ level: 1, totalXp: 0 });
   }
 
+  const selectedClassId: RpgClassId = isRpgClassId(r.selectedClassId) ? r.selectedClassId : DEFAULT_RPG_CLASS_ID;
+  const unlockedSkills = sanitizeUnlockedSkills(r.unlockedSkills, level);
+  const skillPointsAvailable = computeAvailableSkillPoints(level, unlockedSkills, selectedClassId);
+
+  const activeSpecBranchByClass: Partial<Record<RpgClassId, string>> = {};
+  if (r.activeSpecBranchByClass && typeof r.activeSpecBranchByClass === 'object') {
+    for (const [k, v] of Object.entries(r.activeSpecBranchByClass as Record<string, unknown>)) {
+      if (isRpgClassId(k) && typeof v === 'string' && v.trim().length > 0) {
+        activeSpecBranchByClass[k] = v;
+      }
+    }
+  }
+  const computedBranch = resolveActiveBranchForClass(unlockedSkills, selectedClassId);
+  if (computedBranch) {
+    activeSpecBranchByClass[selectedClassId] = computedBranch;
+  }
+
   return {
-    version: 2,
+    version: 3,
     level,
     xp: nonNegInt(r.xp),
     totalXp: nonNegInt(r.totalXp),
@@ -123,6 +151,10 @@ export function sanitizeRpgProfile(raw: unknown): RpgProfileV2 {
     factions: base.factions,
     masteries: base.masteries,
     selectedAbilityMod: isRpgAbilityModId(r.selectedAbilityMod) ? r.selectedAbilityMod : 'pulse_standard',
+    selectedClassId,
+    skillPointsAvailable,
+    unlockedSkills,
+    activeSpecBranchByClass,
     levelHistory,
     runs: v1Telemetry.runs,
     coopRuns: v1Telemetry.coopRuns,
@@ -135,23 +167,49 @@ export function sanitizeRpgProfile(raw: unknown): RpgProfileV2 {
 }
 
 /**
- * Loads `RpgProfileV2` from storage (default: browser `localStorage`).
- * Automatically migrates `jueguitoxd.profile.v1` if v2 does not yet exist.
- * Headless-safe: returns a fresh v2 profile when storage is absent or corrupted.
+ * Sanitizes any unknown/corrupted/hand-edited v1, v2, or v3 JSON object into a strictly valid `RpgProfileV3`.
+ * Never throws and never produces NaN, Infinity, invalid skills, or out-of-range attributes/factions.
  */
-export function loadRpgProfile(storage?: StorageLike | null): RpgProfileV2 {
+export function sanitizeRpgProfile(raw: unknown): RpgProfileV3 {
+  if (!raw || typeof raw !== 'object') {
+    return createEmptyRpgProfile();
+  }
+  const r = raw as Record<string, unknown>;
+  const version = typeof r.version === 'number' && Number.isFinite(r.version) ? r.version : 1;
+  if (version < 2) {
+    return migrateProfileV2ToV3(migrateProfileV1ToV2(raw));
+  }
+  return migrateProfileV2ToV3(raw);
+}
+
+/**
+ * Loads `RpgProfileV3` from storage (default: browser `localStorage`).
+ * Automatically migrates v2 -> v3 or v1 -> v2 -> v3 cleanly without data loss.
+ * Headless-safe: returns a fresh v3 profile when storage is absent or corrupted.
+ */
+export function loadRpgProfile(storage?: StorageLike | null): RpgProfileV3 {
   const store = storage === undefined ? getBrowserStorage() : storage;
   if (!store) return createEmptyRpgProfile();
   try {
+    const rawV3 = store.getItem(RPG_PROFILE_STORAGE_KEY_V3);
+    if (rawV3) {
+      return sanitizeRpgProfile(JSON.parse(rawV3));
+    }
     const rawV2 = store.getItem(RPG_PROFILE_STORAGE_KEY_V2);
     if (rawV2) {
-      return sanitizeRpgProfile(JSON.parse(rawV2));
+      const migrated = migrateProfileV2ToV3(JSON.parse(rawV2));
+      try {
+        store.setItem(RPG_PROFILE_STORAGE_KEY_V3, JSON.stringify(migrated));
+      } catch {
+        /* ignore write failure during migration */
+      }
+      return migrated;
     }
     const rawV1 = store.getItem(LEGACY_PROFILE_STORAGE_KEY_V1);
     if (rawV1) {
-      const migrated = migrateProfileV1ToV2(JSON.parse(rawV1));
+      const migrated = migrateProfileV2ToV3(migrateProfileV1ToV2(JSON.parse(rawV1)));
       try {
-        store.setItem(RPG_PROFILE_STORAGE_KEY_V2, JSON.stringify(migrated));
+        store.setItem(RPG_PROFILE_STORAGE_KEY_V3, JSON.stringify(migrated));
       } catch {
         /* ignore write failure during migration */
       }
@@ -163,18 +221,18 @@ export function loadRpgProfile(storage?: StorageLike | null): RpgProfileV2 {
   }
 }
 
-export function saveRpgProfile(profile: RpgProfileV2, storage?: StorageLike | null): void {
+export function saveRpgProfile(profile: RpgProfileV3, storage?: StorageLike | null): void {
   const store = storage === undefined ? getBrowserStorage() : storage;
   if (!store) return;
   try {
-    store.setItem(RPG_PROFILE_STORAGE_KEY_V2, JSON.stringify(profile));
+    store.setItem(RPG_PROFILE_STORAGE_KEY_V3, JSON.stringify(profile));
   } catch {
     /* quota or privacy restriction */
   }
 }
 
-/** Syncs v1 `Profile` counters cleanly into an `RpgProfileV2` snapshot. */
-export function mergeLegacyRunCounters(rpg: RpgProfileV2, legacy: Profile): RpgProfileV2 {
+/** Syncs v1 `Profile` counters cleanly into an `RpgProfileV3` snapshot. */
+export function mergeLegacyRunCounters(rpg: RpgProfileV3, legacy: Profile): RpgProfileV3 {
   const next = cloneRpgProfile(rpg);
   next.runs = Math.max(next.runs, legacy.runs);
   next.coopRuns = Math.max(next.coopRuns, legacy.coopRuns);
@@ -188,21 +246,21 @@ export function mergeLegacyRunCounters(rpg: RpgProfileV2, legacy: Profile): RpgP
   return next;
 }
 
-let cachedRpgProfile: RpgProfileV2 | null = null;
+let cachedRpgProfile: RpgProfileV3 | null = null;
 
-export function getCachedRpgProfile(): RpgProfileV2 {
+export function getCachedRpgProfile(): RpgProfileV3 {
   if (!cachedRpgProfile) {
     cachedRpgProfile = loadRpgProfile();
   }
   return cloneRpgProfile(cachedRpgProfile);
 }
 
-export function updateCachedRpgProfile(next: RpgProfileV2): RpgProfileV2 {
+export function updateCachedRpgProfile(next: RpgProfileV3): RpgProfileV3 {
   cachedRpgProfile = sanitizeRpgProfile(next);
   saveRpgProfile(cachedRpgProfile);
   return cloneRpgProfile(cachedRpgProfile);
 }
 
-export function resetRpgProfileCacheForTest(seedProfile?: RpgProfileV2): void {
+export function resetRpgProfileCacheForTest(seedProfile?: RpgProfileV3): void {
   cachedRpgProfile = seedProfile ? sanitizeRpgProfile(seedProfile) : createEmptyRpgProfile();
 }

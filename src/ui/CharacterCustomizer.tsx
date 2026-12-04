@@ -9,6 +9,7 @@ import {
   VISOR_SWATCHES,
 } from '../core/character';
 import type { CharacterAppearance, WeaponId } from '../core/types';
+import type { RpgClassId } from '../data/classes';
 import { drawCharacterSprite } from '../renderer/CharacterSprite';
 
 interface HeroPreviewCanvasProps {
@@ -16,6 +17,7 @@ interface HeroPreviewCanvasProps {
   size?: number;
   zoom?: number;
   weapon?: WeaponId;
+  classId?: RpgClassId;
   className?: string;
 }
 
@@ -27,6 +29,7 @@ export const HeroPreviewCanvas: React.FC<HeroPreviewCanvasProps> = ({
   size = 148,
   zoom = 2.6,
   weapon = 'flick',
+  classId,
   className = '',
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -106,6 +109,7 @@ export const HeroPreviewCanvas: React.FC<HeroPreviewCanvasProps> = ({
         aimAngle: Math.sin(clock * 1.3) * 0.35 - 0.15,
         activeWeapon: weapon,
         clock,
+        classId,
         showWeapon: true,
       });
 
@@ -115,7 +119,7 @@ export const HeroPreviewCanvas: React.FC<HeroPreviewCanvasProps> = ({
 
     rafId = window.requestAnimationFrame(frame);
     return () => window.cancelAnimationFrame(rafId);
-  }, [appearance, size, zoom, weapon]);
+  }, [appearance, size, zoom, weapon, classId]);
 
   return (
     <canvas
