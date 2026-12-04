@@ -179,7 +179,7 @@ export function drawWallsAndBlocks(
   palette: BiomePalette,
   theme: AestheticThemeConfig,
 ): void {
-  const { width, height, wallBlocks, secretWall } = world.room;
+  const { width, height, wallBlocks } = world.room;
   const w = ARENA_CONFIG.wallThickness;
   const concretePattern = getConcreteGrainPattern(ctx, `${palette.id}:wall`);
   const hatchPattern = getComicHatchPattern(ctx, '#060609', 7, 1.6);
@@ -277,39 +277,6 @@ export function drawWallsAndBlocks(
     concretePattern,
     hatchPattern,
   );
-
-  // 7. Secret Room Cracked Perimeter Wall
-  if (secretWall) {
-    ctx.save();
-    if (!secretWall.opened) {
-      ctx.fillStyle = 'rgba(6, 6, 9, 0.32)';
-      ctx.fillRect(secretWall.x, secretWall.y, secretWall.w, secretWall.h);
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      const sx = secretWall.x + secretWall.w * 0.5;
-      const sy = secretWall.y + secretWall.h * 0.5;
-      ctx.moveTo(sx - 12, sy - 10);
-      ctx.lineTo(sx - 2, sy - 1);
-      ctx.lineTo(sx + 10, sy - 7);
-      ctx.moveTo(sx - 2, sy - 1);
-      ctx.lineTo(sx + 6, sy + 11);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(201, 151, 62, 0.45)';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = '#07060a';
-      ctx.fillRect(secretWall.x + 2, secretWall.y + 2, secretWall.w - 4, secretWall.h - 4);
-      ctx.strokeStyle = '#c9973e';
-      ctx.lineWidth = 2.4;
-      ctx.strokeRect(secretWall.x + 2, secretWall.y + 2, secretWall.w - 4, secretWall.h - 4);
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(secretWall.x + 7, secretWall.y + 7, secretWall.w - 14, secretWall.h - 14);
-    }
-    ctx.restore();
-  }
 }
 
 /**

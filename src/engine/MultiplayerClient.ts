@@ -24,9 +24,17 @@ export interface MultiplayerLobbyState {
 }
 
 export interface RemoteClientAction {
-  type: 'select_upgrade' | 'reroll_upgrades' | 'skip_pact' | 'replace_weapon' | 'decline_weapon' | 'interact';
+  type:
+    | 'select_upgrade'
+    | 'reroll_upgrades'
+    | 'skip_pact'
+    | 'replace_weapon'
+    | 'decline_weapon'
+    | 'interact'
+    | 'vote_door';
   upgradeId?: string;
   slotIndex?: 0 | 1;
+  doorId?: string;
 }
 
 const SERVER_URL_KEY = 'jueguitoxd.serverUrl';

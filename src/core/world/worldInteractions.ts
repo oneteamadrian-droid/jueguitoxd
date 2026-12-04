@@ -9,8 +9,34 @@ import { rollWeightedWeaponDrop } from '../../data/weapons';
 import { createEnemy } from '../../entities/Enemy';
 import { createPickup } from '../../entities/Pickup';
 import { SeededRng } from '../../engine/SeededRng';
+import { RPG_XP_REWARDS } from '../../data/rpgCore';
+import type { RolledWeaponItem } from '../../data/rpgItemization';
 import { getRelicCount, grantRelic } from '../../systems/RelicSystem';
 import { getExpandedRelicStats } from '../../systems/relicExpandedHooks';
+import { computeBuildCombatSnapshot } from '../rpg/rpgBuilds';
+import { computeRpgDerivedBonuses } from '../rpg/rpgCharacter';
+import { awardWorldRpgXp } from '../rpg/rpgEncounterDirector';
+import { rollWeaponItemInstance } from '../rpg/rpgItemization';
+
+function ensureWeaponItemAttached(world: World, weapon: WeaponId, preRolled?: RolledWeaponItem): void {
+  const p = world.player;
+  if (!p.weaponItems) p.weaponItems = {};
+  if (preRolled) {
+    p.weaponItems[weapon] = preRolled;
+  } else if (!p.weaponItems[weapon]) {
+    const bonuses = computeRpgDerivedBonuses(world.rpgProfile);
+    const rng = new SeededRng(`${world.seed}:weproll:${world.room.roomNumber}:${weapon}:${p.unlockedWeapons.length}`);
+    p.weaponItems[weapon] = rollWeaponItemInstance(
+      rng,
+      weapon,
+      world.room.floorNumber,
+      world.rpgProfile.attributes.luck,
+      bonuses.lootRarityShift,
+      'Hallazgo',
+    );
+  }
+  p.buildSnapshot = computeBuildCombatSnapshot(p, world.rpgProfile);
+}
 
 /**
  * Equips a weapon if the player has a free slot (< 2 weapons).
@@ -19,6 +45,7 @@ import { getExpandedRelicStats } from '../../systems/relicExpandedHooks';
 export function offerWeapon(
   world: World,
   weapon: WeaponId,
+  preRolled?: RolledWeaponItem,
 ): { equipped: boolean; needsSwap: boolean; duplicateGold: number } {
   recordCodexDiscovery('weapons', weapon);
   if (world.player.unlockedWeapons.includes(weapon)) {
@@ -29,6 +56,7 @@ export function offerWeapon(
   if (world.player.unlockedWeapons.length < MAX_EQUIPPED_WEAPONS) {
     world.player.unlockedWeapons.push(weapon);
     world.player.activeWeapon = weapon;
+    ensureWeaponItemAttached(world, weapon, preRolled);
     const meta = WEAPON_META_MAP[weapon];
     world.appliedUpgrades.push(`Arma: ${meta.label}`);
     world.spawnFloatingText(world.player.x, world.player.y - 42, `EQUIPADA: ${meta.label.toUpperCase()}`, meta.color, 1.1);
@@ -52,6 +80,7 @@ export function replaceWeaponSlot(world: World, slotIndex: 0 | 1): boolean {
   world.player.unlockedWeapons[slotIndex] = incoming;
   world.player.activeWeapon = incoming;
   world.pendingWeaponOffer = null;
+  ensureWeaponItemAttached(world, incoming);
   recordCodexDiscovery('weapons', incoming);
   const meta = WEAPON_META_MAP[incoming];
   const prevMeta = WEAPON_META_MAP[prev];
@@ -86,6 +115,7 @@ export function switchWeapon(world: World, weapon: WeaponId): boolean {
   world.player.weaponCharge = 0;
   world.player.beamHeat = 0;
   world.player.meleeComboStep = 0;
+  world.player.buildSnapshot = computeBuildCombatSnapshot(world.player, world.rpgProfile);
   return true;
 }
 
@@ -99,6 +129,7 @@ export function cycleWeapon(world: World, delta: 1 | -1): WeaponId {
   world.player.weaponCharge = 0;
   world.player.beamHeat = 0;
   world.player.meleeComboStep = 0;
+  world.player.buildSnapshot = computeBuildCombatSnapshot(world.player, world.rpgProfile);
   return world.player.activeWeapon;
 }
 
@@ -168,6 +199,8 @@ export function openNpcOffers(world: World): boolean {
   if (!npc || npc.usesLeft <= 0 || world.livingEnemyCount() > 0) return false;
   world.rerollCountInModal = 0;
   world.bossWeaponOffer = null;
+  const rpgBonuses = computeRpgDerivedBonuses(world.rpgProfile);
+  const buildSnap = computeBuildCombatSnapshot(world.player, world.rpgProfile);
   if (npc.kind === 'blacksmith') {
     world.upgradeMode = 'blacksmith';
     world.upgradeChoices = buildBlacksmithUpgrades(
@@ -175,6 +208,8 @@ export function openNpcOffers(world: World): boolean {
       world.economy.blacksmithUses,
       world.room.floorNumber,
       world.economy.sealedRelicPurchases,
+      rpgBonuses.blacksmithDiscountPct + buildSnap.itemBonuses.shopDiscountPct,
+      world.rpgProfile,
     );
   } else {
     world.upgradeMode = 'healer';
@@ -183,6 +218,7 @@ export function openNpcOffers(world: World): boolean {
       world.curses,
       world.economy.healerUses,
       world.room.floorNumber,
+      rpgBonuses.healerDiscountPct + buildSnap.itemBonuses.shopDiscountPct,
     );
   }
   return true;
@@ -194,7 +230,7 @@ export function interactWithWeaponDrop(world: World): { needsSwap: boolean; equi
     return { needsSwap: false, equippedWeapon: null };
   }
   drop.collected = true;
-  const res = world.offerWeapon(drop.weaponId);
+  const res = offerWeapon(world, drop.weaponId, drop.rolledItem);
   world.spawnParticles(drop.x, drop.y, WEAPON_META_MAP[drop.weaponId].color, 18, 220);
   return { needsSwap: res.needsSwap, equippedWeapon: res.equipped ? drop.weaponId : null };
 }
@@ -348,6 +384,7 @@ export function completeChallengeReward(world: World): { needsWeaponSwap: boolea
   const bonusGold = Math.round((55 + world.room.floorNumber * 16) * (1 + world.curses * 0.35));
   world.gold += bonusGold;
   world.addScore(800 * world.room.floorNumber);
+  awardWorldRpgXp(world, RPG_XP_REWARDS.challengeComplete, 'Desafío');
 
   const w = rollWeightedWeaponDrop(world.rng, world.room.floorNumber, world.player.unlockedWeapons, 'obelisk');
   const res = world.offerWeapon(w);

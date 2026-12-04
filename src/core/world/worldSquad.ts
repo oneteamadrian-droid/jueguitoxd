@@ -2,6 +2,8 @@ import { MAX_PLAYERS } from '../config';
 import type { PlayerEntity, RoomLayout, SquadSeat } from '../types';
 import type { World } from '../World';
 import { createPlayer } from '../../entities/Player';
+import { computeBuildCombatSnapshot } from '../rpg/rpgBuilds';
+import { syncRpgBonusesToPlayer } from '../rpg/rpgCharacter';
 import { clearTransientRoomState, initAmbientMotes } from './worldRoomLifecycle';
 
 export function getSpawnOffset(index: number, count: number): { x: number; y: number } {
@@ -19,10 +21,13 @@ export function initPlayers(world: World): void {
   const spawn = world.room.playerSpawn;
   const list: PlayerEntity[] = seats.map((seat, i) => {
     const off = getSpawnOffset(i, seats.length);
-    return createPlayer(
+    const p = createPlayer(
       { x: spawn.x + off.x, y: spawn.y + off.y },
       { slot: seat.slot, name: seat.name, appearance: seat.appearance },
     );
+    syncRpgBonusesToPlayer(p, world.rpgProfile);
+    p.buildSnapshot = computeBuildCombatSnapshot(p, world.rpgProfile);
+    return p;
   });
   world.players = list;
   world.player = list.find((p) => p.slot === world.localSlot) ?? list[0];

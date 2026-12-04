@@ -14,6 +14,8 @@ interface GameHudProps {
   showTouchControls: boolean;
   buildDrawerOpen: boolean;
   onToggleBuildDrawer: () => void;
+  onToggleRouteMap: () => void;
+  onVoteDoor: (doorId: string) => void;
   onSelectWeapon: (weapon: WeaponId) => void;
   onMelee: () => void;
   onAbility: () => void;
@@ -32,8 +34,8 @@ interface GameHudProps {
 
 /**
  * HUD Y2K Industrial / Cyber-Oculto minimalista:
- * - Arriba-Izquierda: HP //, MP //, DSH //, Mascota y chip táctico [TAB] BUILD.
- * - Arriba-Centro: Barra de Jefe de 3 Fases o Sector/Mutador + banner de reliquia + acciones [E].
+ * - Arriba-Izquierda: HP //, MP //, DSH //, Mascota y chips [TAB] BUILD/RPG + [M] RUTA.
+ * - Arriba-Centro: Barra de Jefe de 3 Fases o Sector/Mutador + aviso de Nivel RPG + votación co-op + acciones [E].
  * - Arriba-Derecha: Telemetría AU/MLD/PTS/CMB, Controles y Minimapa táctico.
  * - Abajo (escritorio): 2 Ranuras de Arma [1]/[2], Espada y Pulso [C].
  */
@@ -42,6 +44,8 @@ export const GameHud: React.FC<GameHudProps> = ({
   showTouchControls,
   buildDrawerOpen,
   onToggleBuildDrawer,
+  onToggleRouteMap,
+  onVoteDoor,
   onSelectWeapon,
   onMelee,
   onAbility,
@@ -59,7 +63,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   <div className="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-2 sm:p-3.5 select-none">
     {/* Barra superior */}
     <div className="flex items-start justify-between gap-1.5 sm:gap-3">
-      {/* Arriba-Izquierda: Vida, Maná, Dash, Mascota y chip [TAB] BUILD */}
+      {/* Arriba-Izquierda: Vida, Maná, Dash, Mascota y chips [TAB] / [M] */}
       <div className="flex flex-col gap-1.5 shrink-0">
         <PlayerVitalsPanel
           hp={hud.hp}
@@ -77,13 +81,16 @@ export const GameHud: React.FC<GameHudProps> = ({
           relics={hud.relics}
           tagSynergies={hud.tagSynergies}
           activeSynergiesCount={hud.activeSynergies.length}
+          rpgLevel={hud.rpg?.level ?? 1}
+          unspentPoints={hud.rpg?.unspentPoints ?? 0}
           drawerOpen={buildDrawerOpen}
           onToggleDrawer={onToggleBuildDrawer}
+          onToggleRouteMap={onToggleRouteMap}
         />
       </div>
 
-      {/* Arriba-Centro: Jefe o Encabezado + Banner de Reliquia/Sinergia + Acciones Contextuales */}
-      <div className="flex flex-col items-center gap-1.5 max-w-[138px] sm:max-w-[420px] flex-1 min-w-0">
+      {/* Arriba-Centro: Jefe o Encabezado + Nivel RPG + Banner de Reliquia + Votación Co-op + Acciones */}
+      <div className="flex flex-col items-center gap-1.5 max-w-[138px] sm:max-w-[440px] flex-1 min-w-0">
         <StageHeaderBar
           boss={hud.boss}
           roomMutator={hud.roomMutator}
@@ -104,6 +111,44 @@ export const GameHud: React.FC<GameHudProps> = ({
           riskSkulls={hud.riskSkulls}
           secretWallFound={hud.secretWallFound}
         />
+
+        {/* Aviso compacto no bloqueante de subida de nivel RPG */}
+        {hud.rpg?.levelUpBanner && (
+          <button
+            type="button"
+            data-testid="rpg-levelup-banner"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onToggleBuildDrawer();
+            }}
+            className="pointer-events-auto y2k-cut-sm px-3 py-1 bg-[#1b170b]/95 border border-[#fde047] font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#fde047] shadow-lg cursor-pointer"
+          >
+            ▲ NIVEL {hud.rpg.levelUpBanner.level} · +{hud.rpg.levelUpBanner.pointsGained} PTS ATRIBUTO [TAB]
+          </button>
+        )}
+
+        {/* Votación co-op de puerta compacta */}
+        {hud.actRoute?.doorVote?.active && (
+          <div
+            data-testid="coop-door-vote-bar"
+            className="pointer-events-auto y2k-cut-sm px-2.5 py-1.5 bg-[#0e1017]/95 border border-[#fde047] flex flex-wrap items-center justify-center gap-1.5 font-mono text-[10px]"
+          >
+            <span className="font-bold text-[#fde047]">
+              VOTO PUERTA ({hud.actRoute.doorVote.timeLeftSec.toFixed(1)}s):
+            </span>
+            {hud.actRoute.doorVote.options.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onVoteDoor(opt.id)}
+                className="px-1.5 py-0.5 bg-[#171a24] hover:bg-[#232838] border font-bold text-[#e5dfd2] cursor-pointer"
+                style={{ borderColor: opt.accentColor }}
+              >
+                {opt.glyph} {opt.votes}
+              </button>
+            ))}
+          </div>
+        )}
 
         <RelicPickupBanner banner={hud.relicBanner} />
 

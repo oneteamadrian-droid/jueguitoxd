@@ -135,6 +135,8 @@ export function notify(state: ControllerState, text: string): void {
   emitNotice(state, { kind: 'toast', text });
 }
 
+import { mergeLegacyRunCounters, updateCachedRpgProfile } from '../rpg/rpgPersistence';
+
 export function buildHudKey(snap: HudSnapshot): string {
   const bossKey = snap.boss
     ? `${snap.boss.hp}:${snap.boss.shield}:${snap.boss.phase}:${snap.boss.phaseTransitioning ? 1 : 0}:${snap.boss.phaseFlash ? 1 : 0}:${snap.boss.taunt ?? ''}`
@@ -147,7 +149,13 @@ export function buildHudKey(snap: HudSnapshot): string {
   const app = snap.appearance;
   const appKey = `${app.helmet}:${app.backGear}:${app.shoulderStyle}:${app.armorColor}:${app.visorColor}`;
   const relicKey = `${snap.relics.map((r) => `${r.id}${r.stacks}`).join(',')}|${snap.tagSynergies.length}|${snap.relicBanner?.title ?? ''}|${snap.canTransmuteCommons ? 1 : 0}|${snap.nearNarrativeEvent ? 1 : 0}|${snap.riskSkulls}|${snap.secretWallFound ? 1 : 0}`;
-  return `${snap.phase}|${snap.upgradeMode}|${snap.pendingWeaponOffer ?? 'none'}|${snap.aestheticMode}|${snap.activeAesthetic}|${appKey}|${snap.hp}|${Math.ceil(snap.trailHp)}|${snap.mana}|${snap.lowManaFlash}|${Math.round(snap.dashReadyPct * 20)}|${Math.round(snap.meleeReadyPct * 12)}|${Math.round(snap.abilityReadyPct * 12)}|${snap.hyperReflexActive}|${snap.activeWeapon}|${snap.unlockedWeapons.join(',')}|${Object.values(snap.weaponLevels).join(',')}|${Math.round(snap.weaponCooldownPct * 12)}|${Math.round((snap.weaponChargePct ?? 0) * 20)}|${snap.activeSynergies.length}|${relicKey}|${snap.playerFrozen}|${snap.playerPoisoned}|${snap.nearBonusAltar}|${snap.nearGashapon}|${snap.gashaponUsesLeft}|${snap.nearChallengeObelisk}|${snap.challengeState}:${snap.challengeWave}|${snap.nearNpc ?? 'none'}:${snap.npcUsesLeft}|${snap.nearWeaponDrop ?? 'none'}|${snap.gashaponMessage}|${snap.pet?.kind ?? 'none'}|${snap.score}|${snap.gold}|${snap.curses}|${snap.rerollCost}|${snap.combo.toFixed(1)}|${snap.roomNumber}|${snap.isBonusRoom}|${snap.enemiesRemaining}|${snap.roomCleared}|${snap.trackingLocked}|${snap.avgReactionMs}|${snap.muted}|${snap.musicMuted}|${snap.shakeScale}|${bossKey}|${mutatorKey}|${px},${py}|${snap.minimap.hazards.length}|${snap.modalOwnerSlot}:${snap.modalSecondsLeft}|${snap.squad.map((m) => `${m.hp}${m.downed ? 'd' : ''}${Math.round(m.reviveProgress * 8)}`).join(',')}`;
+  const rpgKey = snap.rpg
+    ? `${snap.rpg.level}:${snap.rpg.xp}:${snap.rpg.unspentPoints}:${Object.values(snap.rpg.attributes).join(',')}:${snap.rpg.levelUpBanner?.level ?? 0}:${snap.rpg.factions.map((f) => f.reputation).join(',')}:${snap.rpg.selectedAbilityMod}`
+    : 'norpg';
+  const routeKey = snap.actRoute
+    ? `${snap.actRoute.currentNodeId}:${snap.actRoute.nearDoor?.id ?? ''}:${snap.actRoute.doorVote ? `${snap.actRoute.doorVote.timeLeftSec}:${Object.values(snap.actRoute.doorVote.votesBySlot).join(',')}` : 'nv'}`
+    : 'noroute';
+  return `${snap.phase}|${snap.upgradeMode}|${snap.pendingWeaponOffer ?? 'none'}|${snap.aestheticMode}|${snap.activeAesthetic}|${appKey}|${snap.hp}|${Math.ceil(snap.trailHp)}|${snap.mana}|${snap.lowManaFlash}|${Math.round(snap.dashReadyPct * 20)}|${Math.round(snap.meleeReadyPct * 12)}|${Math.round(snap.abilityReadyPct * 12)}|${snap.hyperReflexActive}|${snap.activeWeapon}|${snap.unlockedWeapons.join(',')}|${Object.values(snap.weaponLevels).join(',')}|${Math.round(snap.weaponCooldownPct * 12)}|${Math.round((snap.weaponChargePct ?? 0) * 20)}|${snap.activeSynergies.length}|${relicKey}|${rpgKey}|${routeKey}|${snap.playerFrozen}|${snap.playerPoisoned}|${snap.nearBonusAltar}|${snap.nearGashapon}|${snap.gashaponUsesLeft}|${snap.nearChallengeObelisk}|${snap.challengeState}:${snap.challengeWave}|${snap.nearNpc ?? 'none'}:${snap.npcUsesLeft}|${snap.nearWeaponDrop ?? 'none'}|${snap.gashaponMessage}|${snap.pet?.kind ?? 'none'}|${snap.score}|${snap.gold}|${snap.curses}|${snap.rerollCost}|${snap.combo.toFixed(1)}|${snap.roomNumber}|${snap.isBonusRoom}|${snap.enemiesRemaining}|${snap.roomCleared}|${snap.trackingLocked}|${snap.avgReactionMs}|${snap.muted}|${snap.musicMuted}|${snap.shakeScale}|${bossKey}|${mutatorKey}|${px},${py}|${snap.minimap.hazards.length}|${snap.modalOwnerSlot}:${snap.modalSecondsLeft}|${snap.squad.map((m) => `${m.hp}${m.downed ? 'd' : ''}${Math.round(m.reviveProgress * 8)}`).join(',')}`;
 }
 
 export function emitHudNow(ctrl: GameController, state: ControllerState): void {
@@ -174,6 +182,7 @@ export function recordFinishedRun(ctrl: GameController, state: ControllerState):
   });
   state.profile = profile;
   saveProfile(profile);
+  w.rpgProfile = updateCachedRpgProfile(mergeLegacyRunCounters(w.rpgProfile, profile));
   for (const l of state.profileListeners) l(profile);
   if (records.length > 0) notify(state, `🏆 ${records.join(' · ')}`);
   state.runKills = 0;

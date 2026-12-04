@@ -18,6 +18,8 @@ import {
   selectUpgradeCore,
   skipCursedPactCore,
 } from './controllerModals';
+import { isNearNarrativeLandmark } from '../world/worldEvents';
+import { castDoorVote, createDoorVoteState } from '../world/runDoors';
 import { emitHudNow, SNAPSHOT_EVERY_TICKS, type ControllerState } from './controllerState';
 
 export function coopAfterRunStart(ctrl: GameController, state: ControllerState): void {
@@ -85,6 +87,7 @@ function hostInteract(ctrl: GameController, slot: number): void {
     else if (w.isNearChallengeObelisk()) ctrl.startChallengeWaves();
     else if (w.isNearNpc()) ctrl.openRoomNpc();
     else if (w.isNearWeaponDrop()) ctrl.interactWeaponDrop();
+    else if (isNearNarrativeLandmark(w)) ctrl.openNarrativeEvent();
   });
 }
 
@@ -98,6 +101,26 @@ export function handleRemoteAction(
   switch (a.type) {
     case 'interact':
       hostInteract(ctrl, slot);
+      break;
+    case 'vote_door':
+      if (typeof a.doorId === 'string' && ctrl.world.room.exitGate.unlocked) {
+        const doors = ctrl.world.room.routeDoors ?? [];
+        if (doors.some((d) => d.id === a.doorId)) {
+          if (!ctrl.world.doorVote || !ctrl.world.doorVote.active) {
+            ctrl.world.doorVote = createDoorVoteState(
+              doors.map((d) => d.id),
+              0,
+            );
+          }
+          const livingSlots = ctrl.world.livingPlayers().map((p) => p.slot);
+          const res = castDoorVote(ctrl.world.doorVote, slot, a.doorId, livingSlots);
+          if (res.resolvedDoorId) {
+            ctrl.world.selectedRouteDoorId = res.resolvedDoorId;
+            ctrl.world.doorVote.timeLeftSec = 0;
+          }
+          emitHudNow(ctrl, state);
+        }
+      }
       break;
     case 'select_upgrade':
       if (typeof a.upgradeId === 'string') {

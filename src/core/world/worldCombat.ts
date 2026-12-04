@@ -18,6 +18,7 @@ import {
 import { onEnemyHitRelics, onEnemyKilledRelics } from '../../systems/relicCombatHooks';
 import { applyExpandedRelicOnHit, getExpandedRelicStats, hasAnchorRule } from '../../systems/relicExpandedHooks';
 import { recordCodexDiscovery } from '../codex';
+import { applyExtendedAffixDamageMitigation } from '../rpg/rpgEncounterDirector';
 import {
   clampIncomingBossDamage,
   computeEffectivePlayerDamageMultiplier,
@@ -222,6 +223,7 @@ export function damageEnemy(
   if (enemy.isBoss) {
     finalDamage = clampIncomingBossDamage(enemy, finalDamage);
   }
+  finalDamage = applyExtendedAffixDamageMitigation(enemy, finalDamage, isReflexCrit);
 
   let remainingToHp = finalDamage;
   if (enemy.shield > 0) {

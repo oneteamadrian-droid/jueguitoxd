@@ -7,6 +7,15 @@ import { ROOM_MUTATOR_MAP, rollEliteAffix } from '../../data/encounters';
 import { createEnemy } from '../../entities/Enemy';
 import { SeededRng } from '../../engine/SeededRng';
 import { resetEncounterRuntime } from '../../systems/encounterHooks';
+import {
+  applyBiomeAndExtendedAffix,
+  applyBossVariantToBoss,
+  buildSynergisticEnemyRoster,
+  resolveBossVariant,
+  rollExtendedEliteAffix,
+  selectEncounterSynergy,
+} from '../rpg/rpgEncounterDirector';
+import type { ExtendedEliteAffixId } from '../../data/rpgEncounters';
 
 export function spawnRoomHazards(world: World): void {
   world.hazards = world.room.hazardSpawns.map((h) => ({
@@ -39,6 +48,7 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
   world.activeAttackTokens = 0;
   world.roomElapsedTime = 0;
   world.roomClearAnnounced = false;
+  world.room.encounterSynergyName = undefined;
   resetEncounterRuntime(world, ambientTitleMode ? 'none' : world.room.mutator);
 
   const spawnRng = new SeededRng(`${world.seed}:spawns:${roomNumber}`);
@@ -55,15 +65,23 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
   if (world.room.isBossRoom) {
     const bossCfg = getBossForBiomeIndex(world.room.biomeIndex);
     const bossPos = world.room.enemySpawns[0] ?? { x: world.room.width * 0.5, y: 240 };
-    world.enemies.push(
-      createEnemy(world.allocId(), 'boss', bossPos, roomNumber, spawnRng, {
-        bossArchetype: bossCfg.id,
-        bossName: bossCfg.name,
-        hasShield: true,
-        playerCount: world.playerCount,
-      }),
+    const boss = createEnemy(world.allocId(), 'boss', bossPos, roomNumber, spawnRng, {
+      bossArchetype: bossCfg.id,
+      bossName: bossCfg.name,
+      hasShield: true,
+      playerCount: world.playerCount,
+    });
+    const variant = resolveBossVariant(
+      world.room.floorNumber,
+      world.curses,
+      world.room.riskSkulls ?? 3,
+      world.route.biomeOverrideIndex !== null,
     );
-    world.encounter.bossTaunt = bossCfg.phaseTaunts.intro;
+    applyBossVariantToBoss(boss, variant);
+    boss.biomeTag = world.room.biomeId;
+    world.enemies.push(boss);
+    world.encounter.bossTaunt =
+      variant.id === 'standard' ? bossCfg.phaseTaunts.intro : `${variant.titleSuffix}: ${bossCfg.phaseTaunts.intro}`;
     world.encounter.bossTauntTimer = BOSS_TAUNT_DURATION_SEC;
 
     if (world.room.floorNumber >= 6) {
@@ -93,20 +111,41 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
         ? ['feinter', 'zigzag', 'sniper', 'swarmer', 'blinker', 'lancer']
         : ['feinter', 'zigzag', 'sniper', 'blinker', 'mortar', 'bulwark', 'swarmer', 'lancer', 'censor'];
 
+  const synergy = selectEncounterSynergy(spawnRng, roomNumber, world.room.riskSkulls ?? 1, world.room.isEliteRoom);
+  if (synergy) world.room.encounterSynergyName = synergy.name;
+
   const shieldChance = roomNumber <= 1 ? 0 : Math.min(0.68, 0.2 + (roomNumber - 2) * 0.065);
-  const eliteSlots = mutator === 'elite_hunt' ? 2 : world.room.isEliteRoom ? 1 : 0;
+  const specialEliteSlots =
+    world.room.floorNumber >= 2
+      ? synergy?.id === 'double_elite_duel'
+        ? 2
+        : synergy?.id === 'optional_guardian'
+          ? 1
+          : 0
+      : 0;
+  const eliteSlots = Math.max(mutator === 'elite_hunt' ? 2 : world.room.isEliteRoom ? 1 : 0, specialEliteSlots);
+  const roster =
+    roomNumber >= 2
+      ? buildSynergisticEnemyRoster(spawnRng, world.room.biomeId, desiredCount, synergy, pool)
+      : null;
+  const usedRpgAffixes: ExtendedEliteAffixId[] = [];
 
   for (let i = 0; i < desiredCount; i++) {
     const isElite = i < eliteSlots;
-    const archetype: EnemyArchetype = isElite
-      ? spawnRng.pick(['feinter', 'zigzag', 'sniper', 'blinker', 'bulwark', 'mortar', 'lancer', 'censor'])
-      : i === 0
-        ? 'feinter'
-        : i === 1 && roomNumber === 1
-          ? 'zigzag'
-          : spawnRng.pick(pool);
+    const archetype: EnemyArchetype =
+      roster && i < roster.length
+        ? roster[i]
+        : isElite
+          ? spawnRng.pick(['feinter', 'zigzag', 'sniper', 'blinker', 'bulwark', 'mortar', 'lancer', 'censor'])
+          : i === 0
+            ? 'feinter'
+            : i === 1 && roomNumber === 1
+              ? 'zigzag'
+              : spawnRng.pick(pool);
 
     const eliteAffix = isElite ? rollEliteAffix(spawnRng, roomNumber) : undefined;
+    const rpgAffix = isElite ? rollExtendedEliteAffix(spawnRng, world.room.biomeId, usedRpgAffixes) : undefined;
+    if (rpgAffix) usedRpgAffixes.push(rpgAffix);
     const hasShield = isElite ? spawnRng.chance(0.75) : shieldChance > 0 && spawnRng.chance(shieldChance);
     const spawnPts = world.room.enemySpawns;
     const basePos = spawnPts[i % spawnPts.length];
@@ -118,14 +157,18 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
             x: Math.max(edge, Math.min(world.room.width - edge, basePos.x + spawnRng.range(-52, 52))),
             y: Math.max(edge, Math.min(world.room.height - edge, basePos.y + spawnRng.range(-52, 52))),
           };
-    world.enemies.push(
-      createEnemy(world.allocId(), archetype, pos, roomNumber, spawnRng, {
-        isElite,
-        eliteAffix,
-        hasShield,
-        playerCount: world.playerCount,
-      }),
-    );
+    const enemy = createEnemy(world.allocId(), archetype, pos, roomNumber, spawnRng, {
+      isElite,
+      eliteAffix,
+      hasShield,
+      playerCount: world.playerCount,
+    });
+    if (roomNumber >= 2) {
+      applyBiomeAndExtendedAffix(enemy, world.room.biomeId, rpgAffix);
+    } else if (rpgAffix) {
+      applyBiomeAndExtendedAffix(enemy, world.room.biomeId, rpgAffix);
+    }
+    world.enemies.push(enemy);
   }
 
   if (mutator !== 'none') {
@@ -136,6 +179,14 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
       `${meta.icon} ${meta.name.toUpperCase()}`,
       meta.accentColor,
       1.18,
+    );
+  } else if (synergy?.isSpecial) {
+    world.spawnFloatingText(
+      world.room.width * 0.5,
+      world.room.height * 0.5 - 70,
+      `☠ ${synergy.name.toUpperCase()}`,
+      '#d92638',
+      1.16,
     );
   }
 }

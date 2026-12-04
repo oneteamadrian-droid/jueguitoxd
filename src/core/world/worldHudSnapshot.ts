@@ -42,6 +42,7 @@ import {
   getEffectiveWeaponBaseDamage,
   WEAPON_META_MAP,
 } from '../../data/weapons';
+import { buildHudActRouteSnapshot, buildHudRpgSnapshot } from '../rpg/rpgHudBuilder';
 import { isNearNarrativeLandmark } from './worldEvents';
 
 function computeActiveWeaponDamageRatio(world: World): number {
@@ -195,10 +196,13 @@ export function buildHudSnapshot(
       : null;
 
   const expandedStats = getExpandedRelicStats(world.player);
+  const buildSnap = world.player.buildSnapshot;
+  const rpgBonuses = world.player.rpgBonuses;
   const effectiveDmgMult =
     computeActiveWeaponDamageRatio(world) *
     getRelicDamageMultiplier(world.player) *
-    (1 + expandedStats.damagePct);
+    (1 + expandedStats.damagePct) *
+    (buildSnap?.damageMult ?? 1 + (rpgBonuses?.baseDamagePct ?? 0));
   const executionerCritBonus = hasTagSynergy(world.player, 'executioner')
     ? TAG_SYNERGY_MAP.executioner.params.critMultBonus
     : 0;
@@ -206,12 +210,21 @@ export function buildHudSnapshot(
     damageMultPct: Math.round(effectiveDmgMult * 100),
     critChancePct: Math.round(getRelicCritChance(world.player) * 100),
     critMult: Number(
-      (world.player.stats.reflexCritMultiplier + expandedStats.critMult + executionerCritBonus).toFixed(2),
+      (
+        world.player.stats.reflexCritMultiplier +
+        expandedStats.critMult +
+        executionerCritBonus +
+        (buildSnap?.critMultBonus ?? 0)
+      ).toFixed(2),
     ),
-    moveSpeed: Math.round(world.player.stats.moveSpeed * (1 + expandedStats.moveSpeedPct)),
-    fireRatePct: Math.round((1 + expandedStats.fireRatePct) * 100),
+    moveSpeed: Math.round(
+      world.player.stats.moveSpeed * (1 + expandedStats.moveSpeedPct + (buildSnap?.moveSpeedPct ?? 0)),
+    ),
+    fireRatePct: Math.round((1 + expandedStats.fireRatePct + (buildSnap?.fireRatePct ?? 0)) * 100),
     dashCooldownSec: Number(getEffectiveDashCooldown(world.player).toFixed(2)),
-    abilityCooldownSec: Number(world.player.stats.abilityCooldown.toFixed(1)),
+    abilityCooldownSec: Number(
+      (world.player.stats.abilityCooldown * (buildSnap?.abilityCooldownMult ?? 1)).toFixed(1),
+    ),
     pierceCount: world.player.stats.pierceCount + getExtraPierceFromRelics(world.player),
     ricochetCount: world.player.synergies.ricochet + getExtraBouncesFromRelics(world.player),
     manaRegen: Number(world.player.stats.manaRegen.toFixed(1)),
@@ -219,6 +232,18 @@ export function buildHudSnapshot(
     hasManaShield: hasAnchorRule(world.player, 'mana_shield'),
     tagCounts: countRelicTags(world.player.relics),
   };
+
+  const activeEv = world.route.activeEventId ? NARRATIVE_EVENT_MAP[world.route.activeEventId] : null;
+  const activeNarrativeEvent = activeEv
+    ? {
+        id: activeEv.id,
+        title: activeEv.title,
+        eyebrow: activeEv.eyebrow,
+        prompt: activeEv.prompt,
+        glyph: activeEv.glyph,
+        accentColor: activeEv.accentColor,
+      }
+    : null;
 
   return {
     phase,
@@ -255,6 +280,9 @@ export function buildHudSnapshot(
     commonRelicStacks: commonStacks,
     nearNarrativeEvent: nearNarrative,
     narrativeEventTitle: narrativeTitle,
+    activeNarrativeEvent,
+    rpg: buildHudRpgSnapshot(world, world.player),
+    actRoute: buildHudActRouteSnapshot(world, world.player),
     riskSkulls: world.room.riskSkulls ?? (world.room.isBossRoom ? 3 : world.room.isEliteRoom ? 2 : 1),
     secretWallFound: Boolean(world.room.secretWall?.opened),
     playerFrozen: world.player.freezeTimer > 0,
@@ -391,6 +419,16 @@ export function buildHudSnapshot(
         world.room.weaponDrop && !world.room.weaponDrop.collected
           ? { x: world.room.weaponDrop.x, y: world.room.weaponDrop.y }
           : null,
+      routeDoors: (world.room.routeDoors ?? []).map((d) => ({
+        x: d.x,
+        y: d.y,
+        width: d.width,
+        height: d.height,
+        accentColor: d.accentColor,
+        glyph: d.glyph,
+        riskSkulls: d.riskSkulls,
+      })),
+      secretWallOpened: Boolean(world.room.secretWall?.opened),
     },
   };
 }

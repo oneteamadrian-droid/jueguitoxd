@@ -1,13 +1,38 @@
 import { NARRATIVE_EVENT_MAP, type NarrativeChoiceDef } from '../../data/narrativeEvents';
 import { RELIC_CATALOG, RELIC_MAP, isRelicId } from '../../data/relics';
+import { RPG_ATTRIBUTE_META, RPG_FACTION_META, RPG_XP_REWARDS, type RpgFactionId } from '../../data/rpgCore';
 import { SeededRng } from '../../engine/SeededRng';
 import { createEnemy } from '../../entities/Enemy';
 import { grantRelic } from '../../systems/RelicSystem';
 import { countCommonRelicStacks, transmuteThreeCommonsIntoRare } from '../../systems/relicExpandedHooks';
 import { recordCodexDiscovery } from '../codex';
+import { adjustFactionReputation, syncRpgBonusesToPlayer } from '../rpg/rpgCharacter';
+import { awardWorldRpgXp } from '../rpg/rpgEncounterDirector';
+import { evolveWeaponItem } from '../rpg/rpgItemization';
+import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
 import type { UpgradeOption } from '../types';
 import type { World } from '../World';
 import { getBiomeForkChoices } from './runMap';
+
+export function canSelectNarrativeChoice(world: World, choice: NarrativeChoiceDef): {
+  allowed: boolean;
+  reason?: string;
+} {
+  if (choice.attributeCheck) {
+    const current = world.rpgProfile.attributes[choice.attributeCheck.attr] ?? 0;
+    if (current < choice.attributeCheck.min) {
+      const code = RPG_ATTRIBUTE_META[choice.attributeCheck.attr].shortCode;
+      return { allowed: false, reason: `[${code} ${current}/${choice.attributeCheck.min}]` };
+    }
+  }
+  if (choice.goldCost && world.gold < choice.goldCost) {
+    return { allowed: false, reason: `Faltan ${choice.goldCost - world.gold} AU` };
+  }
+  if (choice.minHp && world.player.hp < choice.minHp) {
+    return { allowed: false, reason: `Requiere ${choice.minHp} HP` };
+  }
+  return { allowed: true };
+}
 
 function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): void {
   const p = world.player;
@@ -54,6 +79,12 @@ function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): void {
     p.stats.stingerDamage = Math.round(p.stats.stingerDamage * 1.15);
     p.stats.exoticDamageMult = +((p.stats.exoticDamageMult ?? 1) * 1.15).toFixed(3);
   }
+  if (eff.evolveActiveWeapon) {
+    const evolved = evolveWeaponItem(p, p.activeWeapon, world.rpgProfile);
+    if (evolved) {
+      world.spawnFloatingText(p.x, p.y - 52, `¡EVOLUCIÓN: ${evolved.evolvedTitle}!`, '#fde047', 1.2);
+    }
+  }
   if (eff.sacrificeCommonForGold) {
     let removed = false;
     for (const id of [...p.relicOrder]) {
@@ -81,6 +112,20 @@ function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): void {
     const chosen = rng.pick(pool.length > 0 ? pool : [...RELIC_CATALOG]);
     grantRelic(world, p, chosen.id);
   }
+  if (eff.factionDeltas) {
+    let profile = world.rpgProfile;
+    for (const [fId, delta] of Object.entries(eff.factionDeltas)) {
+      if (typeof delta === 'number' && delta !== 0) {
+        const res = adjustFactionReputation(profile, fId as RpgFactionId, delta);
+        profile = res.profile;
+      }
+    }
+    world.rpgProfile = updateCachedRpgProfile(profile);
+    for (const sp of world.players) syncRpgBonusesToPlayer(sp, world.rpgProfile);
+  }
+
+  awardWorldRpgXp(world, RPG_XP_REWARDS.narrativeEvent + (eff.bonusXp ?? 0), 'Evento');
+
   if (eff.triggerAmbush) {
     const ambushRng = new SeededRng(`${world.seed}:evambush:${world.room.roomNumber}`);
     const posA = { x: world.room.width * 0.3, y: world.room.height * 0.35 };
@@ -116,8 +161,18 @@ export function openNarrativeLandmarkModal(world: World): boolean {
   world.bossWeaponOffer = null;
   world.rerollCountInModal = 0;
 
-  world.upgradeChoices = ev.choices.map(
-    (choice): UpgradeOption => ({
+  world.upgradeChoices = ev.choices.map((choice): UpgradeOption => {
+    const check = choice.attributeCheck
+      ? {
+          attr: choice.attributeCheck.attr,
+          min: choice.attributeCheck.min,
+          current: world.rpgProfile.attributes[choice.attributeCheck.attr] ?? 0,
+          passed: (world.rpgProfile.attributes[choice.attributeCheck.attr] ?? 0) >= choice.attributeCheck.min,
+        }
+      : undefined;
+    const gate = canSelectNarrativeChoice(world, choice);
+
+    return {
       id: choice.id,
       title: choice.title,
       tag: 'Evento',
@@ -126,6 +181,10 @@ export function openNarrativeLandmarkModal(world: World): boolean {
       nerfText: choice.nerfText,
       isCursed: true,
       goldCost: choice.goldCost,
+      minHp: choice.minHp,
+      attributeCheck: check,
+      factionDeltas: choice.effect.factionDeltas,
+      disabledReason: gate.allowed ? undefined : gate.reason,
       glyph: choice.glyph,
       accentColor: choice.accentColor,
       apply: () => {
@@ -133,12 +192,12 @@ export function openNarrativeLandmarkModal(world: World): boolean {
         lm.used = true;
         world.route.activeEventId = null;
       },
-    }),
-  );
+    };
+  });
   return true;
 }
 
-/** Opens the post-Boss #2 / Boss #4 biome fork modal letting the player choose between 2 distinct biomes & bosses. */
+/** Opens the post-Boss #2 / Boss #4 biome fork modal letting the player choose between 2 distinct biomes, bosses & faction affinities. */
 export function openBiomeForkModal(world: World): UpgradeOption[] {
   const [optA, optB] = getBiomeForkChoices(world.seed, world.route.bossesDefeated, world.room.biomeId);
   world.upgradeMode = 'biome_choice';
@@ -146,20 +205,29 @@ export function openBiomeForkModal(world: World): UpgradeOption[] {
   world.rerollCountInModal = 0;
   const skullsText = (n: number) => '☠'.repeat(n);
 
-  const makeChoice = (fork: typeof optA): UpgradeOption => ({
-    id: `biome-route-${fork.biomeId}`,
-    title: fork.biomeName,
-    tag: 'Ruta',
-    summary: `${fork.fusionLabel} · Riesgo ${skullsText(fork.riskSkulls)} · Jefe final: ${fork.boss.name} (${fork.boss.title}).`,
-    reactionHint: `Riesgo: ${fork.riskSkulls}/3 Calaveras · Jefe distinto`,
-    glyph: '❖',
-    accentColor: fork.accentColor,
-    apply: () => {
-      world.route.biomeOverrideIndex = fork.biomeIndex;
-      world.gashaponMessage = `Ruta fijada: ${fork.biomeName} (${fork.boss.name})`;
-      world.gashaponMessageTimer = 3.2;
-    },
-  });
+  const makeChoice = (fork: typeof optA): UpgradeOption => {
+    const faction = RPG_FACTION_META[fork.factionAffinity];
+    return {
+      id: `biome-route-${fork.biomeId}`,
+      title: fork.biomeName,
+      tag: 'Ruta',
+      summary: `${fork.fusionLabel} · Riesgo ${skullsText(fork.riskSkulls)} · Jefe final: ${fork.boss.name} (${fork.boss.title}).`,
+      reactionHint: `Afinidad: ${faction.glyph} ${faction.name} · Riesgo ${fork.riskSkulls}/3 Calaveras`,
+      glyph: '❖',
+      accentColor: fork.accentColor,
+      apply: () => {
+        world.route.biomeOverrideIndex = fork.biomeIndex;
+        world.route.biomeHistory.push({
+          stage: world.room.floorNumber + 1,
+          biomeId: fork.biomeId,
+          biomeName: fork.biomeName,
+          factionAffinity: fork.factionAffinity,
+        });
+        world.gashaponMessage = `Ruta fijada: ${fork.biomeName} (${fork.boss.name})`;
+        world.gashaponMessageTimer = 3.2;
+      },
+    };
+  };
 
   world.upgradeChoices = [makeChoice(optA), makeChoice(optB)];
   return world.upgradeChoices;

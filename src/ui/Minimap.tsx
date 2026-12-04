@@ -111,14 +111,29 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
           />
         ))}
 
-        {/* Puerta direccional */}
-        <rect
-          x={px(minimap.exitX)}
-          y={py(minimap.exitY)}
-          width={Math.max(5, minimap.exitWidth * scale)}
-          height={Math.max(5, minimap.exitHeight * scale)}
-          fill={minimap.exitUnlocked ? '#34d399' : '#575b66'}
-        />
+        {/* Puertas de ruta (2-3 salidas direccionales o puerta única) */}
+        {minimap.routeDoors && minimap.routeDoors.length > 0 ? (
+          minimap.routeDoors.map((d, idx) => (
+            <rect
+              key={`rdoor-${idx}`}
+              x={px(d.x)}
+              y={py(d.y)}
+              width={Math.max(5.5, d.width * scale)}
+              height={Math.max(5.5, d.height * scale)}
+              fill={minimap.exitUnlocked ? d.accentColor : '#575b66'}
+              stroke={minimap.exitUnlocked ? '#060609' : 'none'}
+              strokeWidth={0.7}
+            />
+          ))
+        ) : (
+          <rect
+            x={px(minimap.exitX)}
+            y={py(minimap.exitY)}
+            width={Math.max(5, minimap.exitWidth * scale)}
+            height={Math.max(5, minimap.exitHeight * scale)}
+            fill={minimap.exitUnlocked ? '#34d399' : '#575b66'}
+          />
+        )}
 
         {/* Gashapon */}
         {minimap.gashaponPos && (
@@ -226,6 +241,15 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
           strokeWidth={1}
         />
       </svg>
+
+      <div className="flex items-center justify-between text-[9px] font-mono text-[#9b968a] leading-none">
+        <span>[M] MAPA RUTA</span>
+        {minimap.secretWallOpened ? (
+          <span className="text-[#fde047] font-bold">✦ SECRETA</span>
+        ) : (
+          <span>{(minimap.routeDoors?.length ?? 1)} {(minimap.routeDoors?.length ?? 1) > 1 ? 'PUERTAS' : 'SALIDA'}</span>
+        )}
+      </div>
     </div>
   );
 };

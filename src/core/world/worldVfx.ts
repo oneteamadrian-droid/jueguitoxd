@@ -229,6 +229,10 @@ export function updateVisualPools(world: World, dt: number): void {
     world.gashaponMessageTimer = Math.max(0, world.gashaponMessageTimer - dt);
     if (world.gashaponMessageTimer <= 0) world.gashaponMessage = '';
   }
+  if (world.rpgLevelUpBanner) {
+    world.rpgLevelUpBanner.timer -= dt;
+    if (world.rpgLevelUpBanner.timer <= 0) world.rpgLevelUpBanner = null;
+  }
   if (world.room.gashapon && world.room.gashapon.shakeTimer > 0) {
     world.room.gashapon.shakeTimer = Math.max(0, world.room.gashapon.shakeTimer - dt);
   }

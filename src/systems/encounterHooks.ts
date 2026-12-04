@@ -5,6 +5,7 @@ import { ENCOUNTER_CONSTANTS, ROOM_MUTATOR_MAP, rollEliteAffix } from '../data/e
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
 import { createPickup } from '../entities/Pickup';
+import { onEnemyKilledRpgAndAffix, updateExtendedEliteAffixTick } from '../core/rpg/rpgEncounterDirector';
 import { evaluateBossPhaseTransition } from './enemyAI/enemyBossAI';
 
 export function resetEncounterRuntime(world: World, mutator: RoomMutatorId): void {
@@ -55,7 +56,9 @@ export function triggerBerserkerIfReady(world: World, enemy: EnemyEntity): void 
 }
 
 export function updateEliteAffixTick(world: World, enemy: EnemyEntity, dt: number): void {
-  if (!enemy.eliteAffix || enemy.dying) return;
+  if (enemy.dying) return;
+  updateExtendedEliteAffixTick(world, enemy, dt);
+  if (!enemy.eliteAffix) return;
 
   if (enemy.eliteAffix === 'berserker') {
     triggerBerserkerIfReady(world, enemy);
@@ -92,6 +95,7 @@ export function onEnemyDamagedEncounter(world: World, enemy: EnemyEntity): void 
 }
 
 export function onEnemyKilledEncounter(world: World, enemy: EnemyEntity): void {
+  onEnemyKilledRpgAndAffix(world, enemy);
   if (!enemy.eliteAffix) return;
 
   if (enemy.eliteAffix === 'voltaic' && !enemy.eliteTriggered) {

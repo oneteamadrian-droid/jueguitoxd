@@ -309,7 +309,7 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
     return;
   }
 
-  if (code === 'KeyM') {
+  if (code === 'KeyN') {
     ctrl.toggleMute();
     return;
   }

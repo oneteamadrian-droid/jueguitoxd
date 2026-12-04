@@ -17,6 +17,7 @@ import { InputManager } from '../engine/InputManager';
 import { MultiplayerClient } from '../engine/MultiplayerClient';
 import type { MultiplayerLobbyState } from '../engine/MultiplayerClient';
 import type { ShakeScale } from '../data/feel';
+import type { RpgAbilityModId, RpgAttributeId } from '../data/rpgCore';
 import type { Profile } from './profile';
 import { CanvasRenderer } from '../renderer/CanvasRenderer';
 import * as actions from './controller/controllerActions';
@@ -247,6 +248,18 @@ export class GameController {
 
   public setShakeScale(scale: ShakeScale): void {
     actions.setShakeScale(this, this.state, scale);
+  }
+
+  public allocateRpgAttribute(attr: RpgAttributeId): boolean {
+    return actions.allocateRpgAttribute(this, this.state, attr);
+  }
+
+  public selectRpgAbilityMod(modId: RpgAbilityModId): boolean {
+    return actions.selectRpgAbilityMod(this, this.state, modId);
+  }
+
+  public voteRouteDoor(doorId: string): void {
+    actions.voteRouteDoor(this, this.state, doorId);
   }
 
   public destroy(): void {

@@ -7,6 +7,8 @@ import {
   getBossConfig,
   type BossArchetypeConfig,
 } from '../../data/bosses';
+import { BOSS_VARIANT_MAP } from '../../data/rpgEncounters';
+import { triggerBossVariantPhaseHazard } from '../../core/rpg/rpgEncounterDirector';
 import { FEEL } from '../../data/feel';
 import {
   executeBossPatternRelease,
@@ -57,7 +59,8 @@ function enterBossPhase(
   e.phaseTransitionTimer = BOSS_PHASE_TRANSITION_SEC;
   e.attackState = 'idle';
   e.attackTimer = 0;
-  e.attackCooldown = 0.42;
+  const variantCdMult = e.bossVariantId ? BOSS_VARIANT_MAP[e.bossVariantId].cooldownMult : 1;
+  e.attackCooldown = +(0.42 * variantCdMult).toFixed(2);
   e.bossPatternIndex = 0;
   e.bossSubStep = 0;
   e.bossTelegraphKind = undefined;
@@ -90,6 +93,7 @@ function enterBossPhase(
   world.spawnShockwave(e.x, e.y, 150, cfg.accentColor, 0.36);
   world.spawnParticles(e.x, e.y, cfg.sigilColor, 26, 290, [2.6, 5.6]);
   world.spawnFloatingText(e.x, e.y - e.radius - 24, `FASE ${roman}`, cfg.sigilColor, 1.38);
+  triggerBossVariantPhaseHazard(world, e);
 
   world.bus.emit('bossPhaseChanged', {
     x: e.x,

@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { summarizeAppearance } from '../core/character';
 import type { FriendChallenge } from '../core/challenge';
 import { dailyKey, formatPlayTime, type Profile } from '../core/profile';
-import type { CharacterAppearance } from '../core/types';
+import type { CharacterAppearance, HudRpgSnapshot } from '../core/types';
+import { RPG_ATTRIBUTE_IDS, RPG_ATTRIBUTE_META, type RpgAttributeId } from '../data/rpgCore';
 import { HeroPreviewCanvas } from './CharacterCustomizer';
 import { PWAInstallButton } from './PWAInstallButton';
 import { ShareSeedButton } from './ShareSeedButton';
@@ -12,6 +13,7 @@ interface TitleOverlayProps {
   bestScore: number;
   challenge: FriendChallenge | null;
   appearance: CharacterAppearance;
+  rpg?: HudRpgSnapshot;
   isTouchDevice: boolean;
   onStart: (seed?: string) => void;
   onRerollSeed: () => string;
@@ -20,6 +22,7 @@ interface TitleOverlayProps {
   onOpenCodex: () => void;
   onOpenMultiplayer: () => void;
   onStartDaily: () => void;
+  onAllocateAttribute?: (attr: RpgAttributeId) => void;
   profile: Profile;
   dailySeedCode: string;
 }
@@ -29,6 +32,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
   bestScore,
   challenge,
   appearance,
+  rpg,
   isTouchDevice,
   onStart,
   onRerollSeed,
@@ -37,6 +41,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
   onOpenCodex,
   onOpenMultiplayer,
   onStartDaily,
+  onAllocateAttribute,
   profile,
   dailySeedCode,
 }) => {
@@ -111,37 +116,71 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
         </div>
 
         <p className="text-xs sm:text-sm text-[#a39e93] max-w-lg leading-relaxed mb-4">
-          Combate táctico procedural con reliquias, sinergias emergentes, 5 jefes de 3 fases y mazmorras brutalistas.
+          Combate táctico procedural con expediciones ramificadas, salas secretas, progresión RPG persistente y 5 jefes de 3 fases.
         </p>
 
-        {/* Tarjeta compacta del Personaje Personalizable */}
+        {/* Tarjeta compacta del Personaje Personalizable + Progresión RPG Persistente */}
         <div
           data-testid="hero-summary-card"
-          className="w-full max-w-md y2k-frame y2k-frame-reticle p-3 mb-4 flex items-center justify-between gap-3.5 text-left"
+          className="w-full max-w-md y2k-frame y2k-frame-reticle p-3 mb-4 flex flex-col gap-2.5 text-left"
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <HeroPreviewCanvas appearance={appearance} size={74} zoom={1.38} weapon="flick" className="shrink-0" />
-            <div className="min-w-0">
-              <div className="y2k-label text-[9px] font-bold text-[#c9973e]">
-                UNIDAD ACTIVA //
-              </div>
-              <div className="font-display font-bold text-sm sm:text-base uppercase tracking-wide text-[#e5dfd2] truncate">
-                {summarizeAppearance(appearance)}
-              </div>
-              <div className="text-[11px] font-mono text-[#9b968a] mt-0.5">
-                Casco, dorsal, hombreras y tinta
+          <div className="flex items-center justify-between gap-3.5">
+            <div className="flex items-center gap-3 min-w-0">
+              <HeroPreviewCanvas appearance={appearance} size={74} zoom={1.38} weapon="flick" className="shrink-0" />
+              <div className="min-w-0">
+                <div className="y2k-label text-[9px] font-bold text-[#c9973e]">
+                  UNIDAD ACTIVA // NVL {rpg?.level ?? 1}
+                </div>
+                <div className="font-display font-bold text-sm sm:text-base uppercase tracking-wide text-[#e5dfd2] truncate">
+                  {summarizeAppearance(appearance)}
+                </div>
+                <div className="text-[11px] font-mono text-[#9b968a] mt-0.5">
+                  {rpg ? `XP ${rpg.xp}/${rpg.xpToNext}${rpg.unspentPoints > 0 ? ` · +${rpg.unspentPoints} PTS` : ''}` : 'Casco, dorsal, hombreras y tinta'}
+                </div>
               </div>
             </div>
+
+            <button
+              type="button"
+              data-testid="open-customizer-button"
+              onClick={onOpenCustomizer}
+              className="y2k-btn-ghost min-h-[44px] px-3.5 py-2 border-[#c9973e]/75 font-mono text-xs font-bold uppercase tracking-[0.12em] cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Personalizar
+            </button>
           </div>
 
-          <button
-            type="button"
-            data-testid="open-customizer-button"
-            onClick={onOpenCustomizer}
-            className="y2k-btn-ghost min-h-[44px] px-3.5 py-2 border-[#c9973e]/75 font-mono text-xs font-bold uppercase tracking-[0.12em] cursor-pointer whitespace-nowrap shrink-0"
-          >
-            Personalizar
-          </button>
+          {rpg && (
+            <div data-testid="title-rpg-strip" className="grid grid-cols-5 gap-1 pt-2 border-t border-[#2c303a] font-mono text-[10px]">
+              {RPG_ATTRIBUTE_IDS.map((attrId) => {
+                const meta = RPG_ATTRIBUTE_META[attrId];
+                const val = rpg.attributes[attrId] ?? 0;
+                const canSpend = rpg.unspentPoints > 0 && Boolean(onAllocateAttribute);
+                return (
+                  <button
+                    key={attrId}
+                    type="button"
+                    disabled={!canSpend}
+                    onClick={() => onAllocateAttribute?.(attrId)}
+                    title={canSpend ? `Asignar +1 punto a ${meta.name}` : `${meta.name}: ${meta.summary}`}
+                    className={`py-1 px-1 bg-[#0b0c10] border text-center transition-colors ${
+                      canSpend
+                        ? 'border-[#c9973e] hover:bg-[#1e1a10] cursor-pointer'
+                        : 'border-[#2c303a] cursor-default'
+                    }`}
+                  >
+                    <div className="text-[9px] font-bold" style={{ color: meta.accentColor }}>
+                      {meta.shortCode}
+                    </div>
+                    <div className="text-xs font-extrabold text-[#e5dfd2] tabular-nums">
+                      {val}
+                      {canSpend && <span className="text-[#fde047] ml-0.5">+</span>}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Formulario principal de inicio y semilla */}

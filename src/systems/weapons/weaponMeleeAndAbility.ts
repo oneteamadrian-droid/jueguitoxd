@@ -1,37 +1,48 @@
 import type { World } from '../../core/World';
 import { tryOpenSecretWallAt } from '../../core/world/balanceScaling';
 import { FEEL } from '../../data/feel';
-import { getRelicCount } from '../RelicSystem';
+import { ABILITY_MOD_MAP } from '../../data/rpgMasteries';
+import { getRelicCount, spawnChainArc, spawnStatusZoneCapped } from '../RelicSystem';
 import { getExpandedRelicStats } from '../relicExpandedHooks';
 import { onMeleeDeflectRelics } from '../relicMobilityHooks';
 import { normalizeAngleDiff } from './weaponBallistics';
 
 /**
  * Active Character Ability [C]: PULSO DE RUPTURA (0 Maná, 10s CD)
- * - Unleashes an expanding shockwave (215px radius)
- * - Converts all enemy bullets inside into Gold + Mana
- * - Strips enemy energy shields, deals heavy stagger damage, and grants 2.4s Hiper-Reflejo (Crits!)
+ * Supports 6 functional RPG Ability Modifiers (`selectedAbilityMod`) plus Relic Set 3pc rings.
  */
 export function executeActiveAbility(world: World): boolean {
   const player = world.player;
   if (player.hp <= 0 || player.abilityCooldownTimer > 0) return false;
 
-  const radius = 215;
-  player.abilityCooldownTimer = player.stats.abilityCooldown;
-  player.hyperReflexTimer = 2.4;
+  const modId = world.rpgProfile.selectedAbilityMod ?? 'pulse_standard';
+  const mod = ABILITY_MOD_MAP[modId] ?? ABILITY_MOD_MAP.pulse_standard;
+  const cdMult = player.buildSnapshot?.abilityCooldownMult ?? 1;
+  const radius = Math.round(215 * mod.radiusMult);
+  const dmgMult = modId === 'pulse_wide_nova' ? 1.45 : modId === 'pulse_frost_shatter' ? 0.8 : 1.0;
+  const pulseDamage = Math.round(34 * dmgMult * (1 + (player.rpgBonuses?.elementalPotencyPct ?? 0)));
+  const pulseKnock = FEEL.knockback.ability * (modId === 'pulse_wide_nova' ? 1.35 : 1.0);
+
+  player.abilityCooldownTimer = +(player.stats.abilityCooldown * cdMult * mod.cooldownMult).toFixed(2);
+  player.hyperReflexTimer = mod.hyperReflexSec;
   player.invulnTimer = Math.max(player.invulnTimer, 0.35);
+  if (modId === 'pulse_crit_overclock') {
+    player.dashCooldownTimer = 0;
+  }
   player.squashX = 1.24;
-  player.squashY = 0.80;
+  player.squashY = 0.8;
   player.scaleX = player.squashX;
   player.scaleY = player.squashY;
 
-  world.spawnShockwave(player.x, player.y, radius, '#00f0ff', 0.38);
+  world.spawnShockwave(player.x, player.y, radius, mod.accentColor, 0.38);
   world.spawnShockwave(player.x, player.y, radius * 0.68, '#f43f5e', 0.28);
-  world.spawnParticles(player.x, player.y, '#00f0ff', 28, 340, [2.4, 5.2]);
-  tryOpenSecretWallAt(world, player.x, player.y, radius);
-  // In a squad only the local hero gets the big callouts, otherwise 6 players bury the screen in text.
+  world.spawnParticles(player.x, player.y, mod.accentColor, 28, 340, [2.4, 5.2]);
+  tryOpenSecretWallAt(world, player.x, player.y, radius, 'ability_pulse');
+
   const showCallouts = world.players.length <= 1 || player.slot === world.localSlot;
-  if (showCallouts) world.spawnFloatingText(player.x, player.y - 40, '¡PULSO DE RUPTURA!', '#00f0ff', 1.18);
+  if (showCallouts) {
+    world.spawnFloatingText(player.x, player.y - 40, `¡${mod.name.toUpperCase()}!`, mod.accentColor, 1.18);
+  }
 
   let converted = 0;
   let goldEarned = 0;
@@ -49,6 +60,8 @@ export function executeActiveAbility(world: World): boolean {
     }
   });
 
+  let enemiesHit = 0;
+  let chainLeft = modId === 'pulse_chain_surge' ? 4 : 0;
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
     if (e.dying) continue;
@@ -56,13 +69,62 @@ export function executeActiveAbility(world: World): boolean {
     const dy = e.y - player.y;
     const dist = Math.hypot(dx, dy);
     if (dist <= radius + e.radius) {
+      enemiesHit += 1;
       const nx = dist > 0.1 ? dx / dist : 0;
       const ny = dist > 0.1 ? dy / dist : -1;
-      if (e.shield > 0) {
-        e.shield = Math.max(0, e.shield - 45);
+      if (e.shield > 0) e.shield = Math.max(0, e.shield - 45);
+      if (modId === 'pulse_frost_shatter') e.freezeTimer = Math.max(e.freezeTimer, 3.0);
+      world.damageEnemy(e, pulseDamage, nx * pulseKnock, ny * pulseKnock, true);
+      if (chainLeft > 0) {
+        chainLeft -= 1;
+        spawnChainArc(world, player.x, player.y, e.x, e.y, mod.accentColor, 3.6, 0.24);
       }
-      world.damageEnemy(e, 34, nx * FEEL.knockback.ability, ny * FEEL.knockback.ability, true);
     }
+  }
+
+  if (modId === 'pulse_frost_shatter') {
+    for (let k = 0; k < 6; k++) {
+      const a = (k * Math.PI * 2) / 6;
+      world.spawnProjectile({
+        owner: 'player',
+        kind: 'bolt',
+        x: player.x + Math.cos(a) * 18,
+        y: player.y + Math.sin(a) * 18,
+        vx: Math.cos(a) * 640,
+        vy: Math.sin(a) * 640,
+        radius: 4.5,
+        damage: Math.max(12, Math.round(pulseDamage * 0.65)),
+        manaRefund: 0,
+        maxLife: 0.52,
+        pierceLeft: 0,
+        bouncesLeft: 0,
+        relicGen: 1,
+        relicTint: '#38bdf8',
+        color: '#38bdf8',
+      });
+    }
+  }
+
+  // Vampiric Siphon mod: heals +1 HP when hitting >= 3 enemies or converting >= 4 bullets
+  if (modId === 'pulse_vampiric_siphon' && (enemiesHit >= 3 || converted >= 4) && player.hp < player.maxHp) {
+    player.hp = Math.min(player.maxHp, player.hp + 1);
+    player.trailHp = Math.max(player.trailHp, player.hp);
+    if (showCallouts) world.spawnFloatingText(player.x, player.y - 62, '+1 HP (SIFÓN)', '#d92638', 1.05);
+  }
+
+  // Relic Set `set_forge_juggernaut` 3pc: Pulso leaves an incendiary ring
+  if (player.buildSnapshot?.itemBonuses.specialRules.has('pulse_fire_ring')) {
+    spawnStatusZoneCapped(world, {
+      kind: 'fire',
+      x: player.x,
+      y: player.y,
+      radius: Math.round(radius * 0.6),
+      life: 3.2,
+      maxLife: 3.2,
+      dps: 22,
+      tickAccum: 0,
+      ownerSlot: player.slot,
+    });
   }
 
   for (let i = 0; i < world.hazards.length; i++) {
@@ -82,17 +144,20 @@ export function executeActiveAbility(world: World): boolean {
 
 /**
  * Executes the safe mid-low range Melee Sword Slash (0 Mana cost).
- * If Filo Espectral synergy is active, also launches a piercing blade wave!
+ * Integrates Strength melee scaling and `blade_melee` weapon family mastery perks.
  */
 export function executeMeleeSlash(world: World): boolean {
   const player = world.player;
   if (player.hp <= 0 || player.meleeCooldownTimer > 0) return false;
 
-  const range = player.stats.meleeRange;
+  const bladeRank = world.rpgProfile.masteries.blade_melee?.rank ?? 0;
+  const range = Math.round(player.stats.meleeRange * (bladeRank >= 1 ? 1.1 : 1));
   const arcHalf = (135 * Math.PI) / 360;
   const dirX = Math.cos(player.aimAngle);
   const dirY = Math.sin(player.aimAngle);
-  const meleeDmg = Math.round(player.stats.meleeDamage * (1 + getExpandedRelicStats(player).meleeDamagePct));
+  const meleeMult = player.buildSnapshot?.meleeDamageMult ?? 1 + (player.rpgBonuses?.meleeDamagePct ?? 0);
+  const meleeDmg = Math.round(player.stats.meleeDamage * (1 + getExpandedRelicStats(player).meleeDamagePct) * meleeMult);
+  const knockMult = 1 + (player.rpgBonuses?.knockbackPct ?? 0);
 
   player.meleeCooldownTimer = player.stats.meleeCooldown;
   player.squashX = FEEL.squash.playerMelee.x;
@@ -153,7 +218,7 @@ export function executeMeleeSlash(world: World): boolean {
         hits += 1;
         const nx = dist > 0.1 ? dx / dist : dirX;
         const ny = dist > 0.1 ? dy / dist : dirY;
-        world.damageEnemy(e, meleeDmg, nx * FEEL.knockback.melee, ny * FEEL.knockback.melee, true);
+        world.damageEnemy(e, meleeDmg, nx * FEEL.knockback.melee * knockMult, ny * FEEL.knockback.melee * knockMult, true);
         if (player.synergies.cryoRounds || getRelicCount(player, 'brittle_frost') > 0) {
           e.freezeTimer = Math.max(e.freezeTimer, 2.2);
         }
@@ -195,9 +260,18 @@ export function executeMeleeSlash(world: World): boolean {
     world.restoreMana(hits * 14, true);
   }
   if (deflected > 0) {
-    world.restoreMana(deflected * 4, false);
+    world.restoreMana(deflected * (bladeRank >= 3 ? 10 : 4), false);
     world.spawnFloatingText(player.x, player.y - 34, '¡PARRY!', '#fde047', 0.95);
     onMeleeDeflectRelics(world, player, deflected);
+    if (bladeRank >= 5) {
+      world.spawnShockwave(player.x, player.y, 128, '#fde047', 0.26);
+      for (let i = 0; i < world.enemies.length; i++) {
+        const e = world.enemies[i];
+        if (!e.dying && Math.hypot(e.x - player.x, e.y - player.y) <= 128 + e.radius) {
+          world.damageEnemy(e, Math.round(meleeDmg * 0.65), 0, 0, false);
+        }
+      }
+    }
   }
 
   world.bus.emit('meleeSwung', {

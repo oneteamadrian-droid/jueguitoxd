@@ -17,7 +17,10 @@ import { generateSeedCode, SeededRng } from '../engine/SeededRng';
 import { SpatialHashGrid } from '../engine/SpatialHashGrid';
 import { createInitialEconomyState, ECONOMY_BALANCE, type RunEconomyState } from '../data/balance';
 import type { ShakeScale } from '../data/feel';
-import type { NarrativeEventId } from '../data/narrativeEvents';
+import type { RpgProfileV2 } from '../data/rpgCore';
+import { getCachedRpgProfile } from './rpg/rpgPersistence';
+import { createInitialWorldRoute, type WorldRouteRuntime } from './world/runMap';
+import type { DoorVoteState } from './world/runDoors';
 import * as combat from './world/worldCombat';
 import { buildHudSnapshot as buildWorldHudSnapshot } from './world/worldHudSnapshot';
 import * as interactions from './world/worldInteractions';
@@ -84,11 +87,11 @@ export class World {
     ambushRewardGranted: false,
   };
   public economy: RunEconomyState = createInitialEconomyState();
-  public route: { bossesDefeated: number; biomeOverrideIndex: number | null; activeEventId: NarrativeEventId | null } = {
-    bossesDefeated: 0,
-    biomeOverrideIndex: null,
-    activeEventId: null,
-  };
+  public route: WorldRouteRuntime = createInitialWorldRoute();
+  public rpgProfile: RpgProfileV2 = getCachedRpgProfile();
+  public rpgLevelUpBanner: { level: number; pointsGained: number; timer: number } | null = null;
+  public doorVote: DoorVoteState | null = null;
+  public selectedRouteDoorId: string | null = null;
 
   public readonly projectiles: ObjectPool<ProjectileEntity>;
   public readonly particles: ObjectPool<ParticleEntity>;
@@ -252,8 +255,8 @@ export class World {
   public loadBonusRoom(): void {
     lifecycle.loadBonusRoom(this);
   }
-  public loadNextCombatRoom(): void {
-    lifecycle.loadNextCombatRoom(this);
+  public loadNextCombatRoom(chosenDoorId?: string): void {
+    lifecycle.loadNextCombatRoom(this, chosenDoorId);
   }
   public loadNextRoom(): void {
     this.loadNextCombatRoom();

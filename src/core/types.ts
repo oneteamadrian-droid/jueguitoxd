@@ -272,7 +272,18 @@ export interface NetWorldSnapshot {
     obeliskWave?: number;
     npcUses?: number;
     weaponDropCollected?: boolean;
+    secretWallOpened?: boolean;
+    narrativeUsed?: boolean;
   };
+  routeNodeId?: string;
+  visitedNodeIds?: string[];
+  doorVote?: {
+    active: boolean;
+    timeLeftSec: number;
+    votesBySlot: Record<number, string>;
+    hostSlot: number;
+    options: string[];
+  } | null;
   fxEvents: NetFxEvent[];
 }
 
