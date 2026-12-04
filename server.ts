@@ -1,12 +1,25 @@
 import 'dotenv/config';
-import crypto from 'crypto';
 import express from 'express';
-import { createServer as createHttpServer } from 'http';
+import { createServer as createHttpServer, type Server as HttpServer } from 'http';
 import os from 'os';
 import path from 'path';
-import { fileURLToPath } from 'url';
-import { GoogleGenAI, Modality, type LiveServerMessage } from '@google/genai';
-import { WebSocket, WebSocketServer } from 'ws';
+import { fileURLToPath, pathToFileURL } from 'url';
+import { WebSocketServer } from 'ws';
+import { MAX_LIVE_CONNS_PER_IP, attachLiveVoiceServer } from './serverLive.ts';
+import { MAX_ROOM_PLAYERS, PROTOCOL_VERSION, attachMultiplayerServer } from './serverMultiplayer.ts';
+import {
+  FixedWindowRateLimiter,
+  createCorsAndOriginMiddleware,
+  getClientIp,
+  getRequestProtocol,
+  isTrustProxyEnabled,
+  jsonErrorMiddleware,
+  jsonObjectGuardMiddleware,
+  parseAllowedOrigins,
+  registerGlobalCrashHandlers,
+  rejectUpgradeSocket,
+  validateRequestOrigin,
+} from './serverSecurity.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -14,155 +27,7 @@ const BASE_PORT = Number(process.env.PORT || 3000);
 /** Real listening port (differs from BASE_PORT only when the desktop app had to pick the next free one). */
 let PORT = BASE_PORT;
 const EMBEDDED = process.env.EMBEDDED_SERVER === '1';
-/** Version of the wire protocol: host and joiners must match or the match would desync. */
-const PROTOCOL_VERSION = '1.0';
 const IS_PROD = process.env.NODE_ENV === 'production';
-
-function createGeminiClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || !apiKey.trim()) {
-    return null;
-  }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
-}
-
-const ORION_SYSTEM_INSTRUCTION = `Eres ORION, una IA táctica de combate estilo Halo (seria, leal, ligeramente sarcástica y épica) integrada en el casco del jugador dentro del roguelike "Solo un Roguelike Normal" (creado por oneteamadrian).
-Reglas estrictas:
-- Habla SIEMPRE en español neutro/latinoamericano natural, con respuestas breves, tácticas y enérgicas (1 a 2 frases cortas por turno para no interrumpir la acción).
-- Aconseja al jugador sobre sus armas (máximo 2 equipadas), su maná (se recupera al acertar disparos o usando la espada cuerpo a cuerpo), el Pulso de Ruptura (tecla C), sinergias elementales (hielo + veneno/fuego), herreros, curanderos, santuarios y jefes cada 3 etapas.
-- Reacciona cuando recibas actualizaciones de telemetría de combate (jefe activo, poca vida, cambio de bioma) con estilo de radio militar espacial.`;
-
-interface ClientLivePayload {
-  audio?: string;
-  context?: string;
-}
-
-type NetRoomMode = 'lan' | 'online';
-
-interface SafeAppearance {
-  helmet: 'spartan' | 'reaper' | 'cyber' | 'knight' | 'oni';
-  backGear: 'jetpack' | 'cape' | 'katana' | 'halo_ring' | 'core';
-  shoulderStyle: 'heavy' | 'scarf' | 'spiked' | 'sleek';
-  armorColor: string;
-  visorColor: string;
-}
-
-interface RoomMember {
-  clientId: string;
-  ws: WebSocket;
-  slot: number;
-  name: string;
-  ready: boolean;
-  isHost: boolean;
-  appearance: SafeAppearance;
-}
-
-interface MultiplayerRoom {
-  roomCode: string;
-  mode: NetRoomMode;
-  seed: string;
-  inProgress: boolean;
-  createdAt: number;
-  members: RoomMember[];
-}
-
-const MAX_ROOMS = 64;
-const MAX_ROOM_PLAYERS = 6;
-const MAX_CONNECTIONS_PER_IP = 16;
-const MAX_INPUT_MSGS_PER_SEC = 90;
-const HEARTBEAT_MS = 20_000;
-const ROOM_IDLE_TTL_MS = 6 * 60 * 60 * 1000;
-const VALID_HELMETS = new Set(['spartan', 'reaper', 'cyber', 'knight', 'oni']);
-const VALID_BACK = new Set(['jetpack', 'cape', 'katana', 'halo_ring', 'core']);
-const VALID_SHOULDERS = new Set(['heavy', 'scarf', 'spiked', 'sleek']);
-const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
-
-function sanitizePlayerName(raw: unknown, fallback: string): string {
-  if (typeof raw !== 'string') return fallback;
-  const cleaned = raw.replace(/[^\p{L}\p{N}_\- ]/gu, '').trim().slice(0, 18);
-  return cleaned.length > 0 ? cleaned : fallback;
-}
-
-function sanitizeSeed(raw: unknown): string {
-  if (typeof raw === 'string') {
-    const cleaned = raw.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12);
-    if (cleaned.length >= 3) return cleaned;
-  }
-  return crypto.randomBytes(4).toString('hex').toUpperCase().slice(0, 8);
-}
-
-function sanitizeRoomCode(raw: unknown): string {
-  if (typeof raw !== 'string') return '';
-  return raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-}
-
-function sanitizeAppearancePayload(raw: unknown, slot: number): SafeAppearance {
-  const defaults: SafeAppearance[] = [
-    { helmet: 'spartan', backGear: 'jetpack', shoulderStyle: 'heavy', armorColor: '#475569', visorColor: '#38bdf8' },
-    { helmet: 'cyber', backGear: 'core', shoulderStyle: 'sleek', armorColor: '#1e3a4c', visorColor: '#34d399' },
-    { helmet: 'reaper', backGear: 'cape', shoulderStyle: 'scarf', armorColor: '#3b2d4d', visorColor: '#fbbf24' },
-    { helmet: 'oni', backGear: 'katana', shoulderStyle: 'spiked', armorColor: '#3f2438', visorColor: '#f472b6' },
-    { helmet: 'knight', backGear: 'halo_ring', shoulderStyle: 'sleek', armorColor: '#4a3b1e', visorColor: '#fb923c' },
-    { helmet: 'cyber', backGear: 'katana', shoulderStyle: 'scarf', armorColor: '#2e2a4a', visorColor: '#a78bfa' },
-  ];
-  const base = defaults[Math.max(0, Math.min(defaults.length - 1, Math.floor(slot) || 0))];
-  if (!raw || typeof raw !== 'object') return { ...base };
-  const obj = raw as Record<string, unknown>;
-  return {
-    helmet: VALID_HELMETS.has(String(obj.helmet)) ? (obj.helmet as SafeAppearance['helmet']) : base.helmet,
-    backGear: VALID_BACK.has(String(obj.backGear)) ? (obj.backGear as SafeAppearance['backGear']) : base.backGear,
-    shoulderStyle: VALID_SHOULDERS.has(String(obj.shoulderStyle))
-      ? (obj.shoulderStyle as SafeAppearance['shoulderStyle'])
-      : base.shoulderStyle,
-    armorColor:
-      typeof obj.armorColor === 'string' && HEX_COLOR_RE.test(obj.armorColor) ? obj.armorColor : base.armorColor,
-    visorColor:
-      typeof obj.visorColor === 'string' && HEX_COLOR_RE.test(obj.visorColor) ? obj.visorColor : base.visorColor,
-  };
-}
-
-function clampFinite(val: unknown, min: number, max: number, fallback = 0): number {
-  const n = typeof val === 'number' && Number.isFinite(val) ? val : fallback;
-  return Math.max(min, Math.min(max, n));
-}
-
-function sanitizeInputCommand(raw: unknown): Record<string, unknown> | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const obj = raw as Record<string, unknown>;
-  const out: Record<string, unknown> = {
-    moveX: clampFinite(obj.moveX, -1, 1, 0),
-    moveY: clampFinite(obj.moveY, -1, 1, 0),
-    aimAngle: clampFinite(obj.aimAngle, -Math.PI * 4, Math.PI * 4, 0),
-    hasExplicitAim: Boolean(obj.hasExplicitAim),
-    primaryHeld: Boolean(obj.primaryHeld),
-    primaryJustPressed: Boolean(obj.primaryJustPressed),
-    secondaryHeld: Boolean(obj.secondaryHeld),
-    dashPressed: Boolean(obj.dashPressed),
-    meleePressed: Boolean(obj.meleePressed),
-    abilityPressed: Boolean(obj.abilityPressed),
-    interactPressed: Boolean(obj.interactPressed),
-  };
-  if (typeof obj.aimWorldX === 'number' && Number.isFinite(obj.aimWorldX)) {
-    out.aimWorldX = clampFinite(obj.aimWorldX, -500, 3000, 0);
-  }
-  if (typeof obj.aimWorldY === 'number' && Number.isFinite(obj.aimWorldY)) {
-    out.aimWorldY = clampFinite(obj.aimWorldY, -500, 3000, 0);
-  }
-  if (obj.weaponSwitchSlot === 0 || obj.weaponSwitchSlot === 1) {
-    out.weaponSwitchSlot = obj.weaponSwitchSlot;
-  }
-  if (obj.cycleWeaponDelta === 1 || obj.cycleWeaponDelta === -1) {
-    out.cycleWeaponDelta = obj.cycleWeaponDelta;
-  }
-  return out;
-}
 
 function getLocalLanAddresses(): string[] {
   const nets = os.networkInterfaces();
@@ -178,118 +43,88 @@ function getLocalLanAddresses(): string[] {
   return Array.from(new Set(addresses));
 }
 
-function generateRoomCode(existing: Map<string, MultiplayerRoom>): string {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  for (let tries = 0; tries < 40; tries++) {
-    let code = '';
-    const bytes = crypto.randomBytes(5);
-    for (let i = 0; i < 5; i++) {
-      code += alphabet[bytes[i] % alphabet.length];
-    }
-    if (!existing.has(code)) return code;
-  }
-  return crypto.randomBytes(3).toString('hex').toUpperCase().slice(0, 5);
+export interface ServerOptions {
+  port?: number;
+  host?: string;
+  isProd?: boolean;
+  embedded?: boolean;
+  trustProxy?: boolean;
+  allowedOrigins?: string;
+  skipVite?: boolean;
+  liveRateLimit?: { maxRequests: number; windowMs: number };
+  maxLiveConnsPerIp?: number;
+  maxClientActionsPerSec?: number;
+  maxConnectionsPerIp?: number;
 }
 
-async function startServer() {
+export interface AppServerInstance {
+  app: express.Express;
+  httpServer: HttpServer;
+  listen: () => Promise<number>;
+  close: () => Promise<void>;
+  getPort: () => number;
+}
+
+export async function createAppServer(options: ServerOptions = {}): Promise<AppServerInstance> {
+  const isProd = options.isProd ?? IS_PROD;
+  const embedded = options.embedded ?? EMBEDDED;
+  const trustProxy = options.trustProxy ?? isTrustProxyEnabled();
+  const allowedOrigins = parseAllowedOrigins(options.allowedOrigins ?? process.env.ALLOWED_ORIGINS);
+  const disableHmr = process.env.DISABLE_HMR === 'true';
+  const liveLimitCfg = options.liveRateLimit ?? { maxRequests: 15, windowMs: 60_000 };
+  const liveRateLimiter = new FixedWindowRateLimiter(liveLimitCfg.maxRequests, liveLimitCfg.windowMs);
+  const maxLiveConnsPerIp = options.maxLiveConnsPerIp ?? MAX_LIVE_CONNS_PER_IP;
+  const liveConnectionsPerIp = new Map<string, number>();
+
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', trustProxy);
   app.use(express.json({ limit: '256kb' }));
-  // Read-only lobby endpoints may be called from a client hosted on another origin (e.g. GitHub Pages).
-  app.use('/api', (req, res, next) => {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-    if (req.method === 'OPTIONS') {
-      res.status(204).end();
+  app.use(jsonErrorMiddleware);
+  app.use(jsonObjectGuardMiddleware);
+
+  app.use('/api', createCorsAndOriginMiddleware({ allowedOrigins, isProd, embedded }));
+
+  app.all('/api/live', (req, res) => {
+    const originCheck = validateRequestOrigin(req, {
+      allowedOrigins,
+      isProd,
+      embedded,
+      requireOrigin: true,
+    });
+    if (!originCheck.allowed) {
+      res.status(403).json({ error: 'Origen requerido o no permitido para /api/live.' });
       return;
     }
-    next();
+    const ip = getClientIp(req, trustProxy);
+    if (!liveRateLimiter.consume(ip).allowed) {
+      res.status(429).json({ error: 'Demasiadas solicitudes a /api/live. Intenta más tarde.' });
+      return;
+    }
+    res.status(426).json({ error: 'Se requiere conexión WebSocket en /api/live.' });
   });
 
-  const rooms = new Map<string, MultiplayerRoom>();
-  const socketMembership = new WeakMap<WebSocket, { clientId: string; roomCode: string | null }>();
+  const httpServer = createHttpServer(app);
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 });
+  const mpWss = new WebSocketServer({ noServer: true, maxPayload: 128 * 1024 });
 
-  const broadcastRoomState = (room: MultiplayerRoom) => {
-    const publicPlayers = room.members.map((m) => ({
-      clientId: m.clientId,
-      slot: m.slot,
-      name: m.name,
-      ready: m.ready,
-      isHost: m.isHost,
-      appearance: m.appearance,
-    }));
-    for (const member of room.members) {
-      if (member.ws.readyState === WebSocket.OPEN) {
-        member.ws.send(
-          JSON.stringify({
-            type: 'room_state',
-            roomCode: room.roomCode,
-            mode: room.mode,
-            seed: room.seed,
-            inProgress: room.inProgress,
-            clientId: member.clientId,
-            players: publicPlayers,
-          }),
-        );
-      }
-    }
-  };
+  const mpHandle = attachMultiplayerServer(mpWss, {
+    trustProxy,
+    maxClientActionsPerSec: options.maxClientActionsPerSec,
+    maxConnectionsPerIp: options.maxConnectionsPerIp,
+  });
 
-  const removeFromRoom = (ws: WebSocket) => {
-    const info = socketMembership.get(ws);
-    if (!info || !info.roomCode) return;
-    const room = rooms.get(info.roomCode);
-    info.roomCode = null;
-    if (!room) return;
-
-    const idx = room.members.findIndex((m) => m.ws === ws);
-    if (idx === -1) return;
-    const removed = room.members[idx];
-    room.members.splice(idx, 1);
-
-    if (room.members.length === 0) {
-      rooms.delete(room.roomCode);
-      return;
-    }
-
-    // The match state lives in the host's browser: if the host leaves mid-run the run cannot continue.
-    if (removed.isHost && room.inProgress) {
-      const closed = JSON.stringify({ type: 'room_closed', reason: 'host_left' });
-      for (const m of room.members) {
-        const mi = socketMembership.get(m.ws);
-        if (mi) mi.roomCode = null;
-        if (m.ws.readyState === WebSocket.OPEN) m.ws.send(closed);
-      }
-      rooms.delete(room.roomCode);
-      return;
-    }
-
-    // Lobby: reassign contiguous slots and migrate host if needed
-    if (!room.inProgress) {
-      room.members.forEach((m, i) => {
-        m.slot = i;
-      });
-    }
-    if (removed.isHost && room.members.length > 0) {
-      room.members[0].isHost = true;
-      room.members[0].ready = true;
-    }
-
-    // Tell the host that a squad member dropped so it can remove their avatar.
-    if (room.inProgress) {
-      const host = room.members.find((m) => m.isHost);
-      if (host && host.ws.readyState === WebSocket.OPEN) {
-        host.ws.send(JSON.stringify({ type: 'player_left', slot: removed.slot }));
-      }
-    }
-    broadcastRoomState(room);
-  };
+  attachLiveVoiceServer(wss, {
+    trustProxy,
+    liveConnectionsPerIp,
+    maxConnsPerIp: maxLiveConnsPerIp,
+  });
 
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
       liveAvailable: Boolean(process.env.GEMINI_API_KEY?.trim()),
-      multiplayerRooms: rooms.size,
+      multiplayerRooms: mpHandle.rooms.size,
       maxPlayersPerRoom: MAX_ROOM_PLAYERS,
       version: '1.0.0',
       protocol: PROTOCOL_VERSION,
@@ -298,7 +133,7 @@ async function startServer() {
 
   app.get('/api/network-info', (req, res) => {
     const hostHeader = typeof req.headers.host === 'string' ? req.headers.host : `localhost:${PORT}`;
-    const proto = req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+    const proto = getRequestProtocol(req, trustProxy);
     res.json({
       port: PORT,
       lanAddresses: getLocalLanAddresses(),
@@ -308,7 +143,7 @@ async function startServer() {
 
   app.get('/api/rooms', (req, res) => {
     const modeFilter = req.query.mode === 'lan' || req.query.mode === 'online' ? req.query.mode : null;
-    const list = Array.from(rooms.values())
+    const list = Array.from(mpHandle.rooms.values())
       .filter((r) => !r.inProgress && r.members.length > 0 && (!modeFilter || r.mode === modeFilter))
       .map((r) => ({
         roomCode: r.roomCode,
@@ -322,507 +157,167 @@ async function startServer() {
     res.json({ rooms: list });
   });
 
-  const httpServer = createHttpServer(app);
-
-  // Real-time voice conversation WebSocket bridge using Gemini Live API (gemini-3.8-live)
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 });
-
-  // Real-time LAN & Online co-op multiplayer room server (up to 6 players per room)
-  const mpWss = new WebSocketServer({ noServer: true, maxPayload: 128 * 1024 });
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'Endpoint no encontrado.' });
+  });
 
   httpServer.on('upgrade', (request, socket, head) => {
     const pathname = (request.url ?? '').split('?')[0];
+    const wsProtocol = String(request.headers['sec-websocket-protocol'] ?? '');
+    if (!isProd && !disableHmr && !options.skipVite && (wsProtocol.includes('vite-hmr') || wsProtocol.includes('vite-ping'))) {
+      return;
+    }
+
     if (pathname === '/api/live') {
+      const originCheck = validateRequestOrigin(request, {
+        allowedOrigins,
+        isProd,
+        embedded,
+        requireOrigin: true,
+      });
+      if (!originCheck.allowed) {
+        rejectUpgradeSocket(socket, 403, 'Forbidden');
+        return;
+      }
+      const ip = getClientIp(request, trustProxy);
+      if (!liveRateLimiter.consume(ip).allowed || (liveConnectionsPerIp.get(ip) ?? 0) >= maxLiveConnsPerIp) {
+        rejectUpgradeSocket(socket, 429, 'Too Many Requests');
+        return;
+      }
       wss.handleUpgrade(request, socket, head, (ws) => {
         wss.emit('connection', ws, request);
       });
-    } else if (pathname === '/api/multiplayer') {
+      return;
+    }
+
+    if (pathname === '/api/multiplayer') {
+      const originCheck = validateRequestOrigin(request, {
+        allowedOrigins,
+        isProd,
+        embedded,
+        requireOrigin: false,
+      });
+      if (!originCheck.allowed) {
+        rejectUpgradeSocket(socket, 403, 'Forbidden');
+        return;
+      }
       mpWss.handleUpgrade(request, socket, head, (ws) => {
         mpWss.emit('connection', ws, request);
       });
-    }
-  });
-
-  const connectionsPerIp = new Map<string, number>();
-
-  mpWss.on('connection', (clientWs: WebSocket, request: import('http').IncomingMessage) => {
-    const ip = String(request.headers['x-forwarded-for'] ?? request.socket.remoteAddress ?? 'unknown').split(',')[0].trim();
-    const open = connectionsPerIp.get(ip) ?? 0;
-    if (open >= MAX_CONNECTIONS_PER_IP) {
-      clientWs.close(1013, 'too_many_connections');
-      return;
-    }
-    connectionsPerIp.set(ip, open + 1);
-
-    const clientId = crypto.randomUUID();
-    socketMembership.set(clientWs, { clientId, roomCode: null });
-    let alive = true;
-    clientWs.on('pong', () => {
-      alive = true;
-    });
-    const heartbeat = setInterval(() => {
-      if (!alive) {
-        clientWs.terminate();
-        return;
-      }
-      alive = false;
-      try {
-        clientWs.ping();
-      } catch {
-        // ignore
-      }
-    }, HEARTBEAT_MS);
-    let inputWindowStart = Date.now();
-    let inputWindowCount = 0;
-
-    const sendError = (message: string) => {
-      if (clientWs.readyState === WebSocket.OPEN) {
-        clientWs.send(JSON.stringify({ type: 'error', message }));
-      }
-    };
-
-    clientWs.on('message', (raw) => {
-      let msg: Record<string, unknown>;
-      try {
-        msg = JSON.parse(raw.toString()) as Record<string, unknown>;
-      } catch {
-        return;
-      }
-      const type = String(msg.type || '');
-      const membership = socketMembership.get(clientWs);
-      if (!membership) return;
-
-      if (type === 'create_room') {
-        removeFromRoom(clientWs);
-        if (rooms.size >= MAX_ROOMS) {
-          sendError('Servidor de salas lleno. Intenta de nuevo en unos momentos.');
-          return;
-        }
-        if (typeof msg.protocol === 'string' && msg.protocol !== PROTOCOL_VERSION) {
-          sendError('Tu juego es de otra versión que el servidor. Recarga la página (Ctrl+F5) o actualiza la app.');
-          return;
-        }
-        const mode: NetRoomMode = msg.mode === 'lan' ? 'lan' : 'online';
-        const roomCode = generateRoomCode(rooms);
-        const seed = sanitizeSeed(msg.seed);
-        const name = sanitizePlayerName(msg.playerName, 'J1');
-        const appearance = sanitizeAppearancePayload(msg.appearance, 0);
-
-        const room: MultiplayerRoom = {
-          roomCode,
-          mode,
-          seed,
-          inProgress: false,
-          createdAt: Date.now(),
-          members: [
-            {
-              clientId,
-              ws: clientWs,
-              slot: 0,
-              name,
-              ready: true,
-              isHost: true,
-              appearance,
-            },
-          ],
-        };
-        rooms.set(roomCode, room);
-        membership.roomCode = roomCode;
-        broadcastRoomState(room);
-        return;
-      }
-
-      if (type === 'join_room') {
-        removeFromRoom(clientWs);
-        if (typeof msg.protocol === 'string' && msg.protocol !== PROTOCOL_VERSION) {
-          sendError('Tu juego es de otra versión que el servidor. Recarga la página (Ctrl+F5) o actualiza la app.');
-          return;
-        }
-        const roomCode = sanitizeRoomCode(msg.roomCode);
-        const room = rooms.get(roomCode);
-        if (!room) {
-          sendError(`No se encontró ninguna sala con código ${roomCode || 'vacío'}.`);
-          return;
-        }
-        if (room.inProgress) {
-          sendError('La partida de esa sala ya está en curso.');
-          return;
-        }
-        if (room.members.length >= MAX_ROOM_PLAYERS) {
-          sendError(`La sala ya alcanzó el límite de ${MAX_ROOM_PLAYERS} jugadores.`);
-          return;
-        }
-
-        const usedSlots = new Set(room.members.map((m) => m.slot));
-        let assignedSlot = 0;
-        for (let s = 0; s < MAX_ROOM_PLAYERS; s++) {
-          if (!usedSlots.has(s)) {
-            assignedSlot = s;
-            break;
-          }
-        }
-        const baseName = sanitizePlayerName(msg.playerName, `J${assignedSlot + 1}`);
-        // Two heroes must never share a name on screen: "Ana" + "Ana" becomes "Ana" + "Ana 2".
-        const taken = new Set(room.members.map((m) => m.name.toLowerCase()));
-        let name = baseName;
-        for (let n = 2; taken.has(name.toLowerCase()) && n < 20; n++) {
-          name = `${baseName.slice(0, 13)} ${n}`;
-        }
-        const appearance = sanitizeAppearancePayload(msg.appearance, assignedSlot);
-        room.members.push({
-          clientId,
-          ws: clientWs,
-          slot: assignedSlot,
-          name,
-          ready: true,
-          isHost: false,
-          appearance,
-        });
-        membership.roomCode = roomCode;
-        broadcastRoomState(room);
-        return;
-      }
-
-      if (type === 'leave_room') {
-        removeFromRoom(clientWs);
-        return;
-      }
-
-      if (!membership.roomCode) return;
-      const room = rooms.get(membership.roomCode);
-      if (!room) return;
-      const member = room.members.find((m) => m.ws === clientWs);
-      if (!member) return;
-
-      if (type === 'set_ready') {
-        member.ready = Boolean(msg.ready);
-        broadcastRoomState(room);
-        return;
-      }
-
-      if (type === 'update_appearance') {
-        member.appearance = sanitizeAppearancePayload(msg.appearance, member.slot);
-        broadcastRoomState(room);
-        return;
-      }
-
-      if (type === 'start_game') {
-        if (!member.isHost) {
-          sendError('Solo el anfitrión puede iniciar la partida.');
-          return;
-        }
-        if (room.inProgress) return; // ignore double clicks / duplicate packets
-        room.inProgress = true;
-        const publicPlayers = room.members.map((m) => ({
-          clientId: m.clientId,
-          slot: m.slot,
-          name: m.name,
-          ready: m.ready,
-          isHost: m.isHost,
-          appearance: m.appearance,
-        }));
-        for (const m of room.members) {
-          if (m.ws.readyState === WebSocket.OPEN) {
-            m.ws.send(
-              JSON.stringify({
-                type: 'game_started',
-                roomCode: room.roomCode,
-                mode: room.mode,
-                seed: room.seed,
-                players: publicPlayers,
-              }),
-            );
-          }
-        }
-        return;
-      }
-
-      if (type === 'input') {
-        const now = Date.now();
-        if (now - inputWindowStart >= 1000) {
-          inputWindowStart = now;
-          inputWindowCount = 0;
-        }
-        inputWindowCount += 1;
-        if (inputWindowCount > MAX_INPUT_MSGS_PER_SEC) return;
-        const command = sanitizeInputCommand(msg.command);
-        if (!command) return;
-        const host = room.members.find((m) => m.isHost);
-        if (host && host.ws !== clientWs && host.ws.readyState === WebSocket.OPEN) {
-          host.ws.send(
-            JSON.stringify({
-              type: 'remote_input',
-              slot: member.slot,
-              command,
-            }),
-          );
-        }
-        return;
-      }
-
-      if (type === 'client_action') {
-        const action = msg.action;
-        if (!action || typeof action !== 'object') return;
-        const host = room.members.find((m) => m.isHost);
-        if (host && host.ws !== clientWs && host.ws.readyState === WebSocket.OPEN) {
-          host.ws.send(
-            JSON.stringify({
-              type: 'remote_action',
-              slot: member.slot,
-              action,
-            }),
-          );
-        }
-        return;
-      }
-
-      if (type === 'end_game') {
-        // Host returns everyone to the lobby after a run ends.
-        if (!member.isHost) return;
-        room.inProgress = false;
-        for (const m of room.members) m.ready = m.isHost;
-        broadcastRoomState(room);
-        return;
-      }
-
-      if (type === 'room_event') {
-        // Reliable host -> everyone broadcast (room layout, phase changes, game over...).
-        if (!member.isHost || !msg.event || typeof msg.event !== 'object') return;
-        const serialized = JSON.stringify({ type: 'room_event', event: msg.event });
-        for (const m of room.members) {
-          if (m.ws !== clientWs && m.ws.readyState === WebSocket.OPEN) m.ws.send(serialized);
-        }
-        return;
-      }
-
-      if (type === 'direct') {
-        // Host -> one squad member (private state such as upgrade choices and stats).
-        if (!member.isHost || !msg.payload || typeof msg.payload !== 'object') return;
-        const targetSlot = typeof msg.slot === 'number' ? msg.slot : -1;
-        const target = room.members.find((m) => m.slot === targetSlot && m.ws !== clientWs);
-        if (target && target.ws.readyState === WebSocket.OPEN) {
-          target.ws.send(JSON.stringify({ type: 'direct', payload: msg.payload }));
-        }
-        return;
-      }
-
-      if (type === 'state_snapshot') {
-        if (!member.isHost || !msg.snapshot || typeof msg.snapshot !== 'object') return;
-        const serialized = JSON.stringify({
-          type: 'state_snapshot',
-          snapshot: msg.snapshot,
-        });
-        for (const m of room.members) {
-          if (m.ws !== clientWs && m.ws.readyState === WebSocket.OPEN) {
-            m.ws.send(serialized);
-          }
-        }
-      }
-    });
-
-    const cleanup = () => {
-      clearInterval(heartbeat);
-      const n = connectionsPerIp.get(ip) ?? 1;
-      if (n <= 1) connectionsPerIp.delete(ip);
-      else connectionsPerIp.set(ip, n - 1);
-      removeFromRoom(clientWs);
-    };
-    let cleaned = false;
-    const cleanupOnce = () => {
-      if (cleaned) return;
-      cleaned = true;
-      cleanup();
-    };
-    clientWs.on('close', cleanupOnce);
-    clientWs.on('error', cleanupOnce);
-  });
-
-  // Drop abandoned rooms (e.g. a host that vanished without closing the socket).
-  setInterval(() => {
-    const now = Date.now();
-    for (const [code, room] of rooms) {
-      if (now - room.createdAt > ROOM_IDLE_TTL_MS) rooms.delete(code);
-    }
-  }, 10 * 60 * 1000).unref();
-
-  wss.on('connection', async (clientWs: WebSocket) => {
-    const ai = createGeminiClient();
-    if (!ai) {
-      if (clientWs.readyState === WebSocket.OPEN) {
-        clientWs.send(
-          JSON.stringify({
-            error:
-              'La clave de API de Gemini no está configurada en el servidor. Configúrala en Settings > Secrets para activar la Radio Táctica.',
-          }),
-        );
-        clientWs.close();
-      }
       return;
     }
 
-    let closed = false;
-    let session: Awaited<ReturnType<typeof ai.live.connect>> | null = null;
+    rejectUpgradeSocket(socket, 404, 'Not Found');
+  });
 
-    const safeSend = (payload: Record<string, unknown>) => {
-      if (!closed && clientWs.readyState === WebSocket.OPEN) {
-        clientWs.send(JSON.stringify(payload));
-      }
-    };
-
-    try {
-      session = await ai.live.connect({
-        model: 'gemini-3.8-live',
-        config: {
-          responseModalities: [Modality.AUDIO],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: 'Fenrir' },
-            },
-          },
-          inputAudioTranscription: {},
-          outputAudioTranscription: {},
-          systemInstruction: ORION_SYSTEM_INSTRUCTION,
+  let viteClose: (() => Promise<void>) | null = null;
+  if (!options.skipVite) {
+    if (!isProd) {
+      const { createServer: createViteServer } = await import('vite');
+      const vite = await createViteServer({
+        server: {
+          middlewareMode: true,
+          allowedHosts: true,
+          hmr: !disableHmr,
+          ws: { server: httpServer },
         },
-        callbacks: {
-          onopen: () => {
-            safeSend({ ready: true });
-          },
-          onmessage: (message: LiveServerMessage) => {
-            const content = message.serverContent;
-            if (!content) return;
-
-            if (content.interrupted) {
-              safeSend({ interrupted: true });
-            }
-            if (content.inputTranscription?.text) {
-              safeSend({ inputTranscript: content.inputTranscription.text });
-            }
-            if (content.outputTranscription?.text) {
-              safeSend({ outputTranscript: content.outputTranscription.text });
-            }
-            for (const part of content.modelTurn?.parts ?? []) {
-              if (part.inlineData?.data) {
-                safeSend({ audio: part.inlineData.data });
-              }
-            }
-            if (content.turnComplete) {
-              safeSend({ turnComplete: true });
-            }
-          },
-          onerror: (err: unknown) => {
-            const msg = err instanceof Error ? err.message : 'Error en la sesión de voz en tiempo real.';
-            safeSend({ error: msg });
-          },
-          onclose: () => {
-            safeSend({ closed: true });
-          },
-        },
+        appType: 'spa',
       });
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'No se pudo conectar con Gemini Live API.';
-      safeSend({ error: message });
-      clientWs.close();
-      return;
+      app.use(vite.middlewares);
+      viteClose = () => vite.close();
+    } else {
+      const distDir = process.env.GAME_DIST_DIR
+        ? path.resolve(process.env.GAME_DIST_DIR)
+        : path.resolve(__dirname, 'dist');
+      app.use(express.static(distDir));
+      app.get('*', (_req, res) => {
+        res.sendFile(path.join(distDir, 'index.html'));
+      });
     }
-
-    clientWs.on('message', (raw) => {
-      if (closed || !session) return;
-      try {
-        const payload = JSON.parse(raw.toString()) as ClientLivePayload;
-        if (typeof payload.audio === 'string' && payload.audio.length > 0) {
-          session.sendRealtimeInput({
-            audio: {
-              data: payload.audio,
-              mimeType: 'audio/pcm;rate=16000',
-            },
-          });
-        } else if (typeof payload.context === 'string' && payload.context.trim().length > 0) {
-          session.sendRealtimeInput({
-            text: payload.context.trim(),
-          });
-        }
-      } catch {
-        // Ignore malformed client frames
-      }
-    });
-
-    clientWs.on('close', () => {
-      closed = true;
-      try {
-        session?.close();
-      } catch {
-        // Already closed
-      }
-      session = null;
-    });
-
-    clientWs.on('error', () => {
-      closed = true;
-      try {
-        session?.close();
-      } catch {
-        // Already closed
-      }
-      session = null;
-    });
-  });
-
-  if (!IS_PROD) {
-    const { createServer: createViteServer } = await import('vite');
-    const disableHmr = process.env.DISABLE_HMR === 'true';
-    const vite = await createViteServer({
-      server: {
-        middlewareMode: true,
-        allowedHosts: true,
-        hmr: !disableHmr,
-        ws: { server: httpServer },
-      },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distDir = process.env.GAME_DIST_DIR ? path.resolve(process.env.GAME_DIST_DIR) : path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
-    });
   }
 
-  // The desktop app may find 3000 busy (e.g. a second copy): it walks up to the next free port.
-  const maxAttempts = EMBEDDED ? 10 : 1;
-  await new Promise<void>((resolve, reject) => {
-    let attempt = 0;
-    const tryListen = () => {
-      const port = BASE_PORT + attempt;
-      const onError = (err: NodeJS.ErrnoException) => {
-        httpServer.off('listening', onListening);
-        if (err.code === 'EADDRINUSE' && attempt + 1 < maxAttempts) {
-          attempt += 1;
-          tryListen();
-        } else {
-          reject(err);
-        }
+  let boundPort = options.port ?? BASE_PORT;
+  const listenHost = options.host ?? '0.0.0.0';
+  const maxAttempts = options.port !== undefined ? 1 : embedded ? 10 : 1;
+
+  const listen = async (): Promise<number> => {
+    await new Promise<void>((resolve, reject) => {
+      let attempt = 0;
+      const base = options.port ?? BASE_PORT;
+      const tryListen = () => {
+        const port = base + attempt;
+        const onError = (err: NodeJS.ErrnoException) => {
+          httpServer.off('listening', onListening);
+          if (err.code === 'EADDRINUSE' && attempt + 1 < maxAttempts) {
+            attempt += 1;
+            tryListen();
+          } else {
+            reject(err);
+          }
+        };
+        const onListening = () => {
+          httpServer.off('error', onError);
+          const addr = httpServer.address();
+          boundPort = typeof addr === 'object' && addr ? addr.port : port;
+          PORT = boundPort;
+          if (options.port === undefined) {
+            console.log(`[Server] Solo un Roguelike Normal running at http://localhost:${PORT}`);
+          }
+          resolve();
+        };
+        httpServer.once('error', onError);
+        httpServer.once('listening', onListening);
+        httpServer.listen(port, listenHost);
       };
-      const onListening = () => {
-        httpServer.off('error', onError);
-        PORT = port;
-        console.log(`[Server] Solo un Roguelike Normal running at http://localhost:${PORT}`);
-        resolve();
-      };
-      httpServer.once('error', onError);
-      httpServer.once('listening', onListening);
-      httpServer.listen(port, '0.0.0.0');
-    };
-    tryListen();
-  });
+      tryListen();
+    });
+    return boundPort;
+  };
+
+  const close = async (): Promise<void> => {
+    mpHandle.stopCleanupTimer();
+    for (const client of wss.clients) client.terminate();
+    for (const client of mpWss.clients) client.terminate();
+    await new Promise<void>((resolve) => wss.close(() => resolve()));
+    await new Promise<void>((resolve) => mpWss.close(() => resolve()));
+    if (viteClose) await viteClose();
+    if (httpServer.listening) {
+      await new Promise<void>((resolve) => {
+        httpServer.close(() => resolve());
+        httpServer.closeAllConnections?.();
+      });
+    }
+  };
+
+  return {
+    app,
+    httpServer,
+    listen,
+    close,
+    getPort: () => boundPort,
+  };
+}
+
+export async function startServer(options: ServerOptions = {}): Promise<AppServerInstance> {
+  registerGlobalCrashHandlers();
+  const instance = await createAppServer(options);
+  await instance.listen();
+  return instance;
 }
 
 export function getServerPort(): number {
   return PORT;
 }
 
-startServer().catch((err) => {
-  console.error('[Server] Fatal startup error:', err);
-  process.exit(1);
-});
+const isDirectRun =
+  typeof process !== 'undefined' &&
+  Array.isArray(process.argv) &&
+  Boolean(process.argv[1]) &&
+  pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
+
+if (EMBEDDED || isDirectRun) {
+  startServer().catch((err) => {
+    console.error('[Server] Fatal startup error:', err);
+    process.exit(1);
+  });
+}
