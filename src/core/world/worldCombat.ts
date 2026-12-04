@@ -197,7 +197,7 @@ export function damageEnemy(
       finalDamage = Math.round(scaledRaw * getRelicCritMultiplier(world.player, enemy));
       if (enemy.reflexWindowTimer > 0) {
         enemy.reflexWindowTimer = 0;
-        const elapsed = Math.round(performance.now() - enemy.feintTimestampMs);
+        const elapsed = Math.round(world.roomElapsedTime * 1000 - enemy.feintTimestampMs);
         if (elapsed >= 70 && elapsed <= 1200) {
           reactionMs = elapsed;
           world.reactionSamples.push(elapsed);

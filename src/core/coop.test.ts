@@ -4,6 +4,7 @@ import { COOP_SCALING, MAX_PLAYERS, getCoopScaling } from './config';
 import { applyNetSnapshot, buildNetSnapshot, buildPrivateState, applyPrivateState, ClientMirrorState, stepClientInterpolation } from './netSnapshot';
 import type { PlayerInputCommand, SquadSeat } from './types';
 import { World } from './World';
+import { resetRpgProfileCacheForTest } from './rpg/rpgPersistence';
 import { EventBus } from '../engine/EventBus';
 import { InputManager } from '../engine/InputManager';
 import { parseServerAddress } from '../engine/MultiplayerClient';
@@ -13,7 +14,9 @@ import { updateEnemyAISystem } from '../systems/EnemyAISystem';
 import { updateMovementSystem } from '../systems/MovementSystem';
 import { updatePetSystem } from '../systems/PetSystem';
 import { updateProgressionSystem } from '../systems/ProgressionSystem';
+import { beginRelicTick, grantRelic, updateRelicSystem } from '../systems/RelicSystem';
 import { updateWeaponSystem } from '../systems/WeaponSystem';
+import { updateClassSkillRuntime } from '../systems/skills/classActiveSkills';
 import type { GameEvents } from './types';
 
 const DT = 1 / 60;
@@ -36,6 +39,7 @@ function makeSquad(n: number, seed = 'COOP01'): { world: World; inputs: Map<numb
 
 /** Mirrors GameController.runSquadSystems + progression, without any DOM. */
 function stepHost(world: World, inputs: Map<number, RemoteInput>, local: InputManager): void {
+  beginRelicTick(world);
   const lp = world.getLocalPlayer();
   local.tickBuffers(DT);
   world.withPlayer(lp, () => {
@@ -55,8 +59,11 @@ function stepHost(world: World, inputs: Map<number, RemoteInput>, local: InputMa
   const lead = world.livingPlayers()[0];
   if (lead) world.withPlayer(lead, () => updatePetSystem(world, DT));
   updateEnemyAISystem(world, local.pointer, DT, false);
+  updateRelicSystem(world, DT);
+  updateClassSkillRuntime(world, DT);
   updateCollisionSystem(world, DT);
   world.updateRevive(DT);
+  updateProgressionSystem(world, DT);
 }
 
 function randomCommand(t: number, slot: number): PlayerInputCommand {
@@ -313,4 +320,96 @@ test('parseServerAddress accepts what people really type', () => {
   assert.equal(parseServerAddress('   '), null);
   assert.equal(parseServerAddress('hola'), null);
   assert.equal(parseServerAddress('javascript:alert(1)'), null);
+});
+
+test('co-op stepHost simulation with relics and [Q] skill is bit-for-bit deterministic and diverges on different seed', () => {
+  const runCoop = (seed: string) => {
+    resetRpgProfileCacheForTest();
+    const { world, inputs, local } = makeSquad(4, seed);
+    const classes = ['iron_vanguard', 'sigil_acolyte', 'abyss_stalker', 'chrono_warden'] as const;
+    world.players.forEach((p, idx) => {
+      p.classId = classes[idx];
+      grantRelic(world, p, idx % 2 === 0 ? 'orbital_aegis' : 'kinetic_ricochet');
+    });
+
+    let kills = 0;
+    world.bus.on('enemyKilled', () => {
+      kills += 1;
+    });
+
+    for (let t = 0; t < 60 * 6; t++) {
+      const a = t * 0.04;
+      local.setVirtualMove(Math.cos(a), Math.sin(a));
+      local.setVirtualAim(Math.cos(a * 1.5), Math.sin(a * 1.5), true);
+      if (t % 90 === 10) local.triggerVirtualDash();
+      if (t % 150 === 5) local.triggerVirtualClassSkill();
+
+      for (const [slot, ri] of inputs) {
+        ri.ingest({
+          ...randomCommand(t, slot),
+          classSkillPressed: t % 150 === 5 + slot,
+        });
+      }
+      stepHost(world, inputs, local);
+    }
+
+    const projectiles: Array<{ id: number; owner: string; kind: string; x: number; y: number; vx: number; vy: number; life: number }> = [];
+    world.projectiles.forEachActive((p) => {
+      projectiles.push({ id: p.id, owner: p.owner, kind: p.kind, x: p.x, y: p.y, vx: p.vx, vy: p.vy, life: p.life });
+    });
+
+    return {
+      rngState: world.rng.getState(),
+      score: world.score,
+      kills,
+      shotsFired: world.shotsFired,
+      shotsHit: world.shotsHit,
+      players: world.players.map((p) => ({
+        slot: p.slot,
+        x: p.x,
+        y: p.y,
+        vx: p.vx,
+        vy: p.vy,
+        hp: p.hp,
+        mana: p.mana,
+        dashCooldownTimer: p.dashCooldownTimer,
+        classSkillCooldownTimer: p.classSkillCooldownTimer ?? 0,
+        weaponCooldownTimer: p.weaponCooldownTimer,
+        relicOrbAngle: p.relicOrbAngle,
+        relicProcCooldowns: { ...p.relicProcCooldowns },
+      })),
+      enemies: world.enemies.map((e) => ({
+        id: e.id,
+        archetype: e.archetype,
+        x: e.x,
+        y: e.y,
+        vx: e.vx,
+        vy: e.vy,
+        hp: e.hp,
+        shield: e.shield,
+        dying: e.dying,
+        attackState: e.attackState,
+        attackTimer: e.attackTimer,
+        attackCooldown: e.attackCooldown,
+      })),
+      projectiles,
+    };
+  };
+
+  const simA = runCoop('COOPDET1');
+  const simB = runCoop('COOPDET1');
+  const simDiff = runCoop('COOPDET2');
+
+  assert.ok(simA.shotsFired > 20, 'expected co-op squad to fire shots');
+  assert.ok(
+    simA.players.some((p) => p.classSkillCooldownTimer > 0),
+    'expected [Q] class skill cooldowns to be ticked by updateClassSkillRuntime in stepHost',
+  );
+  assert.ok(
+    simA.players.some((p) => p.relicOrbAngle > 0),
+    'expected orbital_aegis angle to advance via updateRelicSystem in stepHost',
+  );
+  assert.deepEqual(simA, simB, 'co-op stepHost must be bit-for-bit deterministic for identical seed and inputs');
+  assert.notEqual(simA.rngState, simDiff.rngState, 'different co-op seed must diverge RNG state');
+  assert.notDeepEqual(simA.enemies, simDiff.enemies, 'different co-op seed must diverge enemy state');
 });

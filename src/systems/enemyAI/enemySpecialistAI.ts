@@ -92,7 +92,7 @@ export function updateCensorAI(
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(2.0, 2.9) * eliteCadence * (1 - campPressure * 0.22);
+      e.attackCooldown = randRange(world.rng, 2.0, 2.9) * eliteCadence * (1 - campPressure * 0.22);
     }
   } else {
     let dir = 0;
@@ -181,7 +181,7 @@ export function updateLancerAI(
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(1.6, 2.4) * eliteCadence * (1 - campPressure * 0.2);
+      e.attackCooldown = randRange(world.rng, 1.6, 2.4) * eliteCadence * (1 - campPressure * 0.2);
     }
   } else {
     const flankSide = e.id % 2 === 0 ? 1 : -1;

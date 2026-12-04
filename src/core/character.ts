@@ -4,6 +4,7 @@ import type {
   HelmetStyle,
   ShoulderStyle,
 } from './types';
+import { SeededRng } from '../engine/SeededRng';
 
 export interface StyleOption<T extends string> {
   id: T;
@@ -162,14 +163,14 @@ export function saveCharacterAppearance(appearance: CharacterAppearance): void {
   }
 }
 
-export function randomizeCharacterAppearance(): CharacterAppearance {
-  const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)];
+export function randomizeCharacterAppearance(rng?: SeededRng): CharacterAppearance {
+  const source = rng ?? SeededRng.fromEntropy();
   return {
-    helmet: pick(HELMET_OPTIONS).id,
-    backGear: pick(BACK_GEAR_OPTIONS).id,
-    shoulderStyle: pick(SHOULDER_OPTIONS).id,
-    armorColor: pick(ARMOR_SWATCHES).hex,
-    visorColor: pick(VISOR_SWATCHES).hex,
+    helmet: source.pick(HELMET_OPTIONS).id,
+    backGear: source.pick(BACK_GEAR_OPTIONS).id,
+    shoulderStyle: source.pick(SHOULDER_OPTIONS).id,
+    armorColor: source.pick(ARMOR_SWATCHES).hex,
+    visorColor: source.pick(VISOR_SWATCHES).hex,
   };
 }
 

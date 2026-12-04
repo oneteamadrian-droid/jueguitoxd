@@ -1,5 +1,6 @@
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { getVfxRng } from '../../core/world/worldVfx';
 import { ANTI_CAMPING_BALANCE, getStageEnemyProjSpeedMultiplier } from '../../data/balance';
 import { FEEL } from '../../data/feel';
 import type { PointerState } from '../../engine/InputManager';
@@ -39,7 +40,7 @@ export function updateFeinterAI(
   e.maneuverTimer -= dt * chillMult;
   if (!ambientOnly && pointer.inside && e.evadeCooldown <= 0) {
     const dMouse = Math.hypot(pointer.worldX - e.x, pointer.worldY - e.y);
-    if (dMouse < 118 && dMouse > e.radius * 0.8 && Math.random() < 0.08) {
+    if (dMouse < 118 && dMouse > e.radius * 0.8 && world.rng.chance(0.08)) {
       triggerEnemyFeint(world, e, pointer, 'evade');
     }
   }
@@ -47,7 +48,7 @@ export function updateFeinterAI(
     triggerEnemyFeint(world, e, pointer, 'random');
   }
 
-  e.angVel += randRange(-11, 11) * dt;
+  e.angVel += randRange(world.rng, -11, 11) * dt;
   e.angVel = Math.max(-6.4, Math.min(6.4, e.angVel));
   e.angle += e.angVel * dt * chillMult;
 
@@ -104,7 +105,7 @@ export function updateFeinterAI(
       releaseAttackToken(world, e);
       e.attackState = 'idle';
       const campCadence = 1 - (1 - ANTI_CAMPING_BALANCE.cadenceTightenMult) * campPressure;
-      e.attackCooldown = randRange(2.1, 3.1) * eliteCadence * campCadence;
+      e.attackCooldown = randRange(world.rng, 2.1, 3.1) * eliteCadence * campCadence;
     }
   }
 }
@@ -128,10 +129,10 @@ export function updateZigZagAI(
   e.maneuverTimer -= dt * chillMult * (1 + campPressure * 0.25);
   if (e.maneuverTimer <= 0) {
     e.zigzagSign *= -1;
-    e.maneuverTimer = randRange(0.34, 0.54);
+    e.maneuverTimer = randRange(world.rng, 0.34, 0.54);
     e.feintFlash = 0.85;
     e.reflexWindowTimer = 0.42;
-    e.feintTimestampMs = performance.now();
+    e.feintTimestampMs = world.roomElapsedTime * 1000;
 
     const flankArc = distToPlayer > 170 ? 0.78 + campPressure * 0.34 : 0.42 + campPressure * 0.28;
     const targetAngle = ambientOnly
@@ -237,7 +238,7 @@ export function updateBulwarkAI(
     }
   } else if (e.attackState === 'active') {
     e.attackTimer -= dt;
-    if (Math.random() < 0.6) {
+    if (getVfxRng(world).chance(0.6)) {
       world.spawnParticles(e.x, e.y, '#a855f7', 1, 90, [2.5, 4.5]);
     }
     if (e.attackTimer <= 0) {
@@ -251,7 +252,7 @@ export function updateBulwarkAI(
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(1.8, 2.8) * eliteCadence;
+      e.attackCooldown = randRange(world.rng, 1.8, 2.8) * eliteCadence;
     }
   } else {
     const desiredVx = Math.cos(angleToPlayer) * e.baseSpeed * chillMult;

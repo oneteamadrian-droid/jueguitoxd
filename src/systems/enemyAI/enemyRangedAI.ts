@@ -50,7 +50,7 @@ export function updateBlinkerAI(
       e.squashX = FEEL.squash.enemyLunge.x;
       e.squashY = FEEL.squash.enemyLunge.y;
       e.reflexWindowTimer = 0.55;
-      e.feintTimestampMs = performance.now();
+      e.feintTimestampMs = world.roomElapsedTime * 1000;
       world.spawnParticles(e.x, e.y, '#f472b6', 14, 210, [2, 4.4]);
 
       const spd = 355 * projSpeedMult;
@@ -84,7 +84,7 @@ export function updateBlinkerAI(
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
       const campCadence = 1 - (1 - ANTI_CAMPING_BALANCE.cadenceTightenMult) * campPressure;
-      e.attackCooldown = randRange(2.0, 2.9) * eliteCadence * campCadence;
+      e.attackCooldown = randRange(world.rng, 2.0, 2.9) * eliteCadence * campCadence;
     }
   } else {
     const orbitAngle = angleToPlayer + (e.id % 2 === 0 ? 1.25 : -1.25);
@@ -96,8 +96,8 @@ export function updateBlinkerAI(
 
     if (!ambientOnly && world.roomElapsedTime > 1.6 && e.attackCooldown <= 0) {
       if (tryAcquireAttackToken(world, e)) {
-        const flankAngle = angleToPlayer + (Math.random() < 0.5 ? 1 : -1) * randRange(0.9, 1.8);
-        const dist = randRange(200, 300);
+        const flankAngle = angleToPlayer + (world.rng.chance(0.5) ? 1 : -1) * randRange(world.rng, 0.9, 1.8);
+        const dist = randRange(world.rng, 200, 300);
         const wall = ARENA_CONFIG.wallThickness + 56;
         e.blinkTargetX = Math.max(wall, Math.min(world.room.width - wall, player.x + Math.cos(flankAngle) * dist));
         e.blinkTargetY = Math.max(wall, Math.min(world.room.height - wall, player.y + Math.sin(flankAngle) * dist));
@@ -144,8 +144,8 @@ export function updateMortarAI(
       world.spawnMortarTelegraph(tx, ty, 68, impactDelay, 1, '#f97316');
       if (e.isElite || campPressure > 0.65) {
         world.spawnMortarTelegraph(
-          Math.max(wall, Math.min(world.room.width - wall, player.x + randRange(-72, 72))),
-          Math.max(wall, Math.min(world.room.height - wall, player.y + randRange(-72, 72))),
+          Math.max(wall, Math.min(world.room.width - wall, player.x + randRange(world.rng, -72, 72))),
+          Math.max(wall, Math.min(world.room.height - wall, player.y + randRange(world.rng, -72, 72))),
           60,
           impactDelay + 0.18,
           1,
@@ -167,7 +167,7 @@ export function updateMortarAI(
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
       const campCadence = 1 - (1 - ANTI_CAMPING_BALANCE.cadenceTightenMult) * campPressure;
-      e.attackCooldown = randRange(2.3, 3.2) * eliteCadence * campCadence;
+      e.attackCooldown = randRange(world.rng, 2.3, 3.2) * eliteCadence * campCadence;
     }
   } else {
     let dir = 0;
@@ -247,7 +247,7 @@ export function updateSniperAI(
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
       const campCadence = 1 - (1 - ANTI_CAMPING_BALANCE.cadenceTightenMult) * campPressure;
-      e.attackCooldown = randRange(1.65, 2.4) * eliteCadence * campCadence;
+      e.attackCooldown = randRange(world.rng, 1.65, 2.4) * eliteCadence * campCadence;
     }
   } else {
     let dir = 0;
