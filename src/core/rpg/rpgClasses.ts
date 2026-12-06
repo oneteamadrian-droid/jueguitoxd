@@ -14,8 +14,9 @@ import {
   type RpgClassId,
   type SpecBranchId,
 } from '../../data/skills';
-import type { RpgProfileV3 } from '../../data/rpgCore';
+import type { RpgProfileV4 } from '../../data/rpgCore';
 import type { PlayerEntity } from '../types';
+import { cloneEquipmentState } from './rpgEquipment';
 
 export interface ClassSkillModifiers {
   readonly classId: RpgClassId;
@@ -159,11 +160,12 @@ export function sanitizeUnlockedSkills(
 
 /** Pure: switches selected class and recalculates skillPointsAvailable for that class. */
 export function selectRpgClass(
-  prev: RpgProfileV3,
+  prev: RpgProfileV4,
   classId: RpgClassId,
-): RpgProfileV3 {
+): RpgProfileV4 {
   const safeClass: RpgClassId = isRpgClassId(classId) ? classId : DEFAULT_RPG_CLASS_ID;
   const available = computeAvailableSkillPoints(prev.level, prev.unlockedSkills, safeClass);
+  const equip = cloneEquipmentState(prev);
   return {
     ...prev,
     attributes: { ...prev.attributes },
@@ -173,6 +175,7 @@ export function selectRpgClass(
     daily: { ...prev.daily },
     unlockedSkills: { ...prev.unlockedSkills },
     activeSpecBranchByClass: { ...(prev.activeSpecBranchByClass ?? {}) },
+    ...equip,
     selectedClassId: safeClass,
     skillPointsAvailable: available,
   };
@@ -180,7 +183,7 @@ export function selectRpgClass(
 
 /** Checks strictly whether `nodeId` can be unlocked/ranked up for the profile's active class. */
 export function canAllocateSkillNode(
-  profile: RpgProfileV3,
+  profile: RpgProfileV4,
   nodeId: string,
 ): { ok: boolean; reason?: string } {
   const def = SKILL_NODE_MAP[nodeId];
@@ -207,9 +210,9 @@ export function canAllocateSkillNode(
 
 /** Pure: allocates 1 skill point into a validated node of the active class. */
 export function allocateSkillNode(
-  prev: RpgProfileV3,
+  prev: RpgProfileV4,
   nodeId: string,
-): { ok: boolean; profile: RpgProfileV3; reason?: string } {
+): { ok: boolean; profile: RpgProfileV4; reason?: string } {
   const check = canAllocateSkillNode(prev, nodeId);
   if (!check.ok) {
     return { ok: false, profile: prev, reason: check.reason };
@@ -225,6 +228,7 @@ export function allocateSkillNode(
   if (dominantBranch) {
     activeSpecBranchByClass[classId] = dominantBranch;
   }
+  const equip = cloneEquipmentState(prev);
 
   return {
     ok: true,
@@ -235,6 +239,7 @@ export function allocateSkillNode(
       masteries: { ...prev.masteries },
       levelHistory: prev.levelHistory.map((m) => ({ ...m })),
       daily: { ...prev.daily },
+      ...equip,
       unlockedSkills,
       skillPointsAvailable: available,
       activeSpecBranchByClass,
@@ -244,8 +249,8 @@ export function allocateSkillNode(
 
 /** Pure: clean 100% Respec for the currently selected class, returning all spent skill points. */
 export function resetClassSkills(
-  prev: RpgProfileV3,
-): { profile: RpgProfileV3; refundedPoints: number } {
+  prev: RpgProfileV4,
+): { profile: RpgProfileV4; refundedPoints: number } {
   const classId = prev.selectedClassId;
   const unlockedSkills = { ...prev.unlockedSkills };
   let refunded = 0;
@@ -264,6 +269,7 @@ export function resetClassSkills(
   delete activeSpecBranchByClass[classId];
 
   const available = computeAvailableSkillPoints(prev.level, unlockedSkills, classId);
+  const equip = cloneEquipmentState(prev);
   return {
     refundedPoints: refunded,
     profile: {
@@ -273,6 +279,7 @@ export function resetClassSkills(
       masteries: { ...prev.masteries },
       levelHistory: prev.levelHistory.map((m) => ({ ...m })),
       daily: { ...prev.daily },
+      ...equip,
       unlockedSkills,
       skillPointsAvailable: available,
       activeSpecBranchByClass,
@@ -284,7 +291,7 @@ export function resetClassSkills(
  * Pure: aggregates all passive modifiers and mechanical flags for the active class's skill tree,
  * enforcing strict ceilings so builds stay balanced under `balance.ts` soft caps.
  */
-export function computeClassSkillModifiers(profile: RpgProfileV3): ClassSkillModifiers {
+export function computeClassSkillModifiers(profile: RpgProfileV4): ClassSkillModifiers {
   const classId = isRpgClassId(profile.selectedClassId) ? profile.selectedClassId : DEFAULT_RPG_CLASS_ID;
   const flags = new Set<string>();
   let damagePct = 0;
@@ -364,7 +371,7 @@ export function computeClassSkillModifiers(profile: RpgProfileV3): ClassSkillMod
 }
 
 /** Equips the active class's starting weapon and initializes runtime class skill fields on a PlayerEntity. */
-export function applyClassStartingLoadout(player: PlayerEntity, profile: RpgProfileV3): void {
+export function applyClassStartingLoadout(player: PlayerEntity, profile: RpgProfileV4): void {
   const classId = isRpgClassId(profile.selectedClassId) ? profile.selectedClassId : DEFAULT_RPG_CLASS_ID;
   const def = CLASS_MAP[classId];
   player.classId = classId;

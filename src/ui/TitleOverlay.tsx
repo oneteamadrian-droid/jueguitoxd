@@ -4,6 +4,7 @@ import type { FriendChallenge } from '../core/challenge';
 import { dailyKey, formatPlayTime, type Profile } from '../core/profile';
 import type { CharacterAppearance, HudRpgSnapshot } from '../core/types';
 import { CLASS_MAP, DEFAULT_RPG_CLASS_ID, type RpgClassId } from '../data/classes';
+import { EQUIPMENT_RARITY_META, EQUIPMENT_SLOTS, EQUIPMENT_TEMPLATE_MAP } from '../data/equipment';
 import { RPG_ATTRIBUTE_IDS, RPG_ATTRIBUTE_META, type RpgAttributeId } from '../data/rpgCore';
 import { HeroPreviewCanvas } from './CharacterCustomizer';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -26,6 +27,7 @@ interface TitleOverlayProps {
   onStartDaily: () => void;
   onAllocateAttribute?: (attr: RpgAttributeId) => void;
   onSelectClass?: (classId: RpgClassId) => void;
+  onOpenEquipment?: () => void;
   profile: Profile;
   dailySeedCode: string;
 }
@@ -46,10 +48,19 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
   onStartDaily,
   onAllocateAttribute,
   onSelectClass,
+  onOpenEquipment,
   profile,
   dailySeedCode,
 }) => {
   const [seedInput, setSeedInput] = useState(seed);
+  const eq = rpg?.equipment;
+  const baseWpnUid = eq?.equippedGear.base_weapon;
+  const baseWpnInst = baseWpnUid ? eq?.gearInventory.find((i) => i.uid === baseWpnUid) : undefined;
+  const baseWpnTpl = baseWpnInst ? EQUIPMENT_TEMPLATE_MAP[baseWpnInst.templateId] : undefined;
+  const previewWeapon =
+    baseWpnTpl && baseWpnTpl.id !== 'starter_base_weapon' && baseWpnTpl.weaponId
+      ? baseWpnTpl.weaponId
+      : CLASS_MAP[rpg?.selectedClassId ?? DEFAULT_RPG_CLASS_ID].startingWeapon;
 
   const handleReroll = () => {
     const next = onRerollSeed();
@@ -137,7 +148,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
                 appearance={appearance}
                 size={74}
                 zoom={1.38}
-                weapon={CLASS_MAP[rpg?.selectedClassId ?? DEFAULT_RPG_CLASS_ID].startingWeapon}
+                weapon={previewWeapon}
                 classId={rpg?.selectedClassId ?? DEFAULT_RPG_CLASS_ID}
                 className="shrink-0"
               />
@@ -195,6 +206,44 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
                   </button>
                 );
               })}
+            </div>
+          )}
+
+          {eq && (
+            <div data-testid="title-equipment-strip" className="pt-2 border-t border-[#2c303a] flex items-center justify-between gap-2 font-mono text-[10px]">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center gap-1" title="Estado de las 8 ranuras">
+                  {EQUIPMENT_SLOTS.map((slot) => {
+                    const uid = eq.equippedGear[slot];
+                    const item = uid ? eq.gearInventory.find((g) => g.uid === uid) : undefined;
+                    const rar = item ? EQUIPMENT_RARITY_META[item.rarity] : null;
+                    return (
+                      <span
+                        key={slot}
+                        className="w-2.5 h-2.5 border inline-block"
+                        style={{
+                          borderColor: rar ? rar.border : '#3a3e47',
+                          backgroundColor: rar ? rar.color : '#0c0d11',
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+                <span className="text-[#c7c2b6] truncate">
+                  EQUIPO <strong className="text-[#e5dfd2]">{eq.modifiers.equippedCount}/8</strong> · INV{' '}
+                  <strong className="text-[#c9973e]">{eq.gearInventory.length}/48</strong>
+                </span>
+              </div>
+              {onOpenEquipment && (
+                <button
+                  type="button"
+                  data-testid="open-title-equipment-button"
+                  onClick={onOpenEquipment}
+                  className="y2k-cut-sm px-2.5 py-1 border border-[#2ea893]/80 bg-[#0d1917] hover:bg-[#132925] text-[#34d399] font-bold uppercase tracking-wider cursor-pointer shrink-0"
+                >
+                  ⛨ EQUIPO [8 RANURAS]
+                </button>
+              )}
             </div>
           )}
         </div>

@@ -151,8 +151,11 @@ export function buildHudKey(snap: HudSnapshot): string {
   const app = snap.appearance;
   const appKey = `${app.helmet}:${app.backGear}:${app.shoulderStyle}:${app.armorColor}:${app.visorColor}`;
   const relicKey = `${snap.relics.map((r) => `${r.id}${r.stacks}`).join(',')}|${snap.tagSynergies.length}|${snap.relicBanner?.title ?? ''}|${snap.canTransmuteCommons ? 1 : 0}|${snap.nearNarrativeEvent ? 1 : 0}|${snap.riskSkulls}|${snap.secretWallFound ? 1 : 0}`;
+  const eqKey = snap.rpg?.equipment
+    ? `${Object.entries(snap.rpg.equipment.equippedGear).map(([k, v]) => `${k}=${v ?? ''}`).join(',')}:${snap.rpg.equipment.gearInventory.length}`
+    : 'noeq';
   const rpgKey = snap.rpg
-    ? `${snap.rpg.level}:${snap.rpg.xp}:${snap.rpg.unspentPoints}:${snap.rpg.selectedClassId}:${snap.rpg.skillPointsAvailable}:${Math.round(snap.rpg.classSkillReadyPct * 20)}:${snap.rpg.classShieldCharges}:${snap.rpg.classBuffReadyLabel ?? ''}:${Object.entries(snap.rpg.unlockedSkills).map(([k, v]) => `${k}${v}`).join(',')}:${Object.values(snap.rpg.attributes).join(',')}:${snap.rpg.levelUpBanner?.level ?? 0}:${snap.rpg.factions.map((f) => f.reputation).join(',')}:${snap.rpg.selectedAbilityMod}`
+    ? `${snap.rpg.level}:${snap.rpg.xp}:${snap.rpg.unspentPoints}:${snap.rpg.selectedClassId}:${snap.rpg.skillPointsAvailable}:${Math.round(snap.rpg.classSkillReadyPct * 20)}:${snap.rpg.classShieldCharges}:${snap.rpg.classBuffReadyLabel ?? ''}:${Object.entries(snap.rpg.unlockedSkills).map(([k, v]) => `${k}${v}`).join(',')}:${Object.values(snap.rpg.attributes).join(',')}:${snap.rpg.levelUpBanner?.level ?? 0}:${snap.rpg.factions.map((f) => f.reputation).join(',')}:${snap.rpg.selectedAbilityMod}:${eqKey}`
     : 'norpg';
   const routeKey = snap.actRoute
     ? `${snap.actRoute.currentNodeId}:${snap.actRoute.nearDoor?.id ?? ''}:${snap.actRoute.doorVote ? `${snap.actRoute.doorVote.timeLeftSec}:${Object.values(snap.actRoute.doorVote.votesBySlot).join(',')}` : 'nv'}`

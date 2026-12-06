@@ -12,6 +12,7 @@ import type { World } from '../core/World';
 import { ENCOUNTER_CONSTANTS } from '../data/encounters';
 import { spawnAmbushSecondWave, spawnEliteHuntClearReward } from './encounterHooks';
 import { onRoomClearedRelics } from './relicMobilityHooks';
+import { onEquipmentRoomClear } from './rpg/equipmentCombatHooks';
 
 export interface ProgressionOutcome {
   advanceDirectRoom: boolean;
@@ -177,6 +178,7 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
       }
 
       onRoomClearedRelics(world);
+      onEquipmentRoomClear(world);
 
       // Refresh RPG build snapshots & trigger Superviviente Férreo room-clear sustain
       for (const sp of world.players) {

@@ -17,7 +17,7 @@ import { generateSeedCode, SeededRng } from '../engine/SeededRng';
 import { SpatialHashGrid } from '../engine/SpatialHashGrid';
 import { createInitialEconomyState, ECONOMY_BALANCE, type RunEconomyState } from '../data/balance';
 import type { ShakeScale } from '../data/feel';
-import type { RpgProfileV3 } from '../data/rpgCore';
+import type { RpgProfile } from '../data/rpgCore';
 import { getCachedRpgProfile } from './rpg/rpgPersistence';
 import { createInitialWorldRoute, type WorldRouteRuntime } from './world/runMap';
 import type { DoorVoteState } from './world/runDoors';
@@ -90,7 +90,7 @@ export class World {
   };
   public economy: RunEconomyState = createInitialEconomyState();
   public route: WorldRouteRuntime = createInitialWorldRoute();
-  public rpgProfile: RpgProfileV3 = getCachedRpgProfile();
+  public rpgProfile: RpgProfile = getCachedRpgProfile();
   public rpgLevelUpBanner: { level: number; pointsGained: number; timer: number } | null = null;
   public doorVote: DoorVoteState | null = null;
   public selectedRouteDoorId: string | null = null;

@@ -19,6 +19,7 @@ import { FEEL } from '../../data/feel';
 import { rollWeightedWeaponDrop } from '../../data/weapons';
 import { SeededRng } from '../../engine/SeededRng';
 import { activatePendingRoomEcho } from '../../systems/relicMobilityHooks';
+import { onEquipmentRoomEnter } from '../../systems/rpg/equipmentCombatHooks';
 import { getCachedRpgProfile } from '../rpg/rpgPersistence';
 import { createInitialWorldRoute } from './runMap';
 import { decorateRoomWithRouteAndSecrets, initActGraphForStage, resolveDoorTransition } from './routeRoomSetup';
@@ -143,6 +144,7 @@ export function resetRun(
   world.spawnRoomTraps();
   initAmbientMotes(world);
   world.spawnRoomEnemies(safeRoom, ambientOnly);
+  if (!ambientOnly) onEquipmentRoomEnter(world);
   world.syncStagePet(ambientOnly ? 1 : world.room.floorNumber);
 }
 
@@ -384,4 +386,5 @@ export function loadNextCombatRoom(world: World, chosenDoorId?: string): void {
   world.spawnRoomTraps();
   initAmbientMotes(world);
   world.spawnRoomEnemies(nextRoomNumber, false);
+  onEquipmentRoomEnter(world);
 }

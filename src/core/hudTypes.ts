@@ -2,6 +2,7 @@ import type { BossArchetypeId, BossPhase } from '../data/bosses';
 import type { RoomMutatorId } from '../data/encounters';
 import type { ShakeScale } from '../data/feel';
 import type { RelicId, RelicRarity, RelicTag, TagSynergyId } from '../data/relics';
+import type { EquipmentInstance, EquipmentSlot, EquipmentTag } from '../data/equipment';
 import type { ObstacleRect } from './roomTypes';
 import type { UpgradeOption } from './entityTypes';
 import type {
@@ -152,6 +153,22 @@ export interface HudRpgMasteryEntry {
   activePerk: string;
 }
 
+export interface HudEquipmentSnapshot {
+  equippedGear: Partial<Record<EquipmentSlot, string>>;
+  gearInventory: EquipmentInstance[];
+  craftMaterials: Record<string, number>;
+  modifiers: {
+    damagePct: number;
+    fireRatePct: number;
+    critChanceBonus: number;
+    cdrPct: number;
+    mitigationPct: number;
+    moveSpeedPct: number;
+    tagCounts: Partial<Record<EquipmentTag, number>>;
+    equippedCount: number;
+  };
+}
+
 export interface HudRpgSnapshot {
   level: number;
   xp: number;
@@ -225,6 +242,7 @@ export interface HudRpgSnapshot {
   skillPointsAvailable: number;
   unlockedSkills: Record<string, number>;
   activeSpecBranchId: string | null;
+  equipment?: HudEquipmentSnapshot;
 }
 
 export interface HudActRouteNode {

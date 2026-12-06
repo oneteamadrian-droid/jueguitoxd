@@ -8,6 +8,7 @@ import { updateExoticSummons } from './weapons/weaponExoticMechanics';
 import { handlePrimaryWeaponFire } from './weapons/weaponFiring';
 import { executeActiveAbility, executeMeleeSlash } from './weapons/weaponMeleeAndAbility';
 import { executeClassActiveSkill } from './skills/classActiveSkills';
+import { onEquipmentShotFired } from './rpg/equipmentCombatHooks';
 
 export { executeActiveAbility, executeClassActiveSkill, executeMeleeSlash };
 
@@ -77,8 +78,12 @@ export function updateWeaponSystem(
   const wantsFire = input.consumeFlickBuffer() || snap.primaryHeld;
   const activeMeta = WEAPON_META_MAP[player.activeWeapon];
 
+  const shotsBefore = world.shotsFired;
   if (!updateChargeAndBeamWeapons(world, activeMeta, snap, wantsFire, dt) && wantsFire) {
     handlePrimaryWeaponFire(world, snap);
+  }
+  if (world.shotsFired > shotsBefore) {
+    onEquipmentShotFired(world, player);
   }
 
   // Continuous Tracking Beam (Shift / K)

@@ -9,6 +9,7 @@ import { onBlockedByBossTransition, onEnemyDamagedEncounter } from '../../system
 import { onEnemyHitRelics } from '../../systems/relicCombatHooks';
 import { applyExpandedRelicOnHit, hasAnchorRule } from '../../systems/relicExpandedHooks';
 import { applyClassSkillDamageModifiers, onClassSkillEnemyHit, onClassSkillPlayerDamageAbsorb } from '../../systems/skills/skillCombatHooks';
+import { onEquipmentDamageTaken, onEquipmentEnemyHit, onEquipmentPlayerDamageAbsorb } from '../../systems/rpg/equipmentCombatHooks';
 import { applyExtendedAffixDamageMitigation } from '../rpg/rpgEncounterDirector';
 import { clampIncomingBossDamage, computeEffectivePlayerDamageMultiplier, tryOpenSecretWallAt } from './balanceScaling';
 import { finalizeEnemyDeath } from './worldEnemyDeath';
@@ -295,6 +296,7 @@ export function damageEnemy(
   }
   onEnemyHitRelics(world, world.player, enemy, finalDamage, isReflexCrit);
   onClassSkillEnemyHit(world, world.player, enemy, finalDamage, isReflexCrit);
+  onEquipmentEnemyHit(world, world.player, enemy, finalDamage, isReflexCrit);
   if (!enemy.dying && enemy.hp > 0) {
     onEnemyDamagedEncounter(world, enemy);
   }
@@ -316,6 +318,7 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
   }
 
   if (onClassSkillPlayerDamageAbsorb(world, world.player)) return false;
+  if (onEquipmentPlayerDamageAbsorb(world, world.player)) return false;
 
   // Anchor Relic: Égida de Éter absorbs incoming hit with 55 Mana before HP
   if (hasAnchorRule(world.player, 'mana_shield') && world.player.mana >= 55) {
@@ -326,7 +329,9 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
     return false;
   }
 
-  const effectiveAmount = amount + getRelicDamageTakenBonus(world.player);
+  let effectiveAmount = amount + getRelicDamageTakenBonus(world.player);
+  const gearMit = Math.max(0, world.player.equipmentMods?.mitigationPct ?? 0);
+  if (effectiveAmount > 1 && gearMit > 0) effectiveAmount = Math.max(1, Math.round(effectiveAmount * (1 - gearMit)));
   world.player.hp = Math.max(0, world.player.hp - effectiveAmount);
   world.player.invulnTimer = 0.85;
   world.player.hitFlashTimer = FEEL.hitFlash.playerSec;
@@ -355,6 +360,8 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
       world.spawnFloatingText(world.player.x, world.player.y - 44, `${world.player.name} CAÍDO · ¡REANÍMALO!`, '#fbbf24', 1.05);
       world.bus.emit('playerDowned', { slot: world.player.slot, x: world.player.x, y: world.player.y });
     }
+  } else {
+    onEquipmentDamageTaken(world, world.player, effectiveAmount);
   }
 
   world.bus.emit('playerDamaged', { amount: effectiveAmount, remainingHp: world.player.hp, slot: world.player.slot });

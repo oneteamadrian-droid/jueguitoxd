@@ -412,3 +412,37 @@ export function computeLuckRarityShift(luckPoints: number, factionBonus = 0): nu
   return Math.min(RPG_BALANCE.luckMaxRarityShift + 0.12, +(raw + safeFaction).toFixed(4));
 }
 
+/**
+ * Explicit soft caps and anti-inflation limits for the Persistent 8-Slot Equipment System.
+ * Keeps base 6 HP, self-damage, and 14% boss single-hit cap intact while giving tactical depth.
+ */
+export const EQUIPMENT_BALANCE = {
+  maxInventorySize: 48,
+  maxGearShieldCharges: 1,
+  minTriggerCooldownSec: 0.45,
+  maxGearProcsPerTick: 4,
+  softCaps: {
+    damagePct: { soft: 0.16, hard: 0.28 },
+    fireRatePct: { soft: 0.14, hard: 0.24 },
+    critChance: { soft: 0.1, hard: 0.18 },
+    cdrPct: { soft: 0.14, hard: 0.24 },
+    mitigationPct: { soft: 0.12, hard: 0.22 },
+    moveSpeedPct: { soft: 0.1, hard: 0.18 },
+  },
+} as const;
+
+/**
+ * Smooth monotonic soft cap for equipment contributions:
+ * linear up to `soft`, logarithmic taper strictly bounded by `hard`.
+ * Negative trade-off values pass through safely bounded below 0.
+ */
+export function applyEquipmentSoftCap(raw: number, soft: number, hard: number): number {
+  if (!Number.isFinite(raw) || raw === 0) return 0;
+  if (raw < 0) return Math.max(-hard, +raw.toFixed(4));
+  if (raw <= soft) return +raw.toFixed(4);
+  const headroom = Math.max(0.001, hard - soft);
+  const excess = raw - soft;
+  const damped = soft + headroom * (1 - Math.exp(-excess / Math.max(0.04, soft * 1.15)));
+  return Math.min(hard, +damped.toFixed(4));
+}
+

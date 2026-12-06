@@ -106,7 +106,7 @@ test('Catalog integrity: 5 classes, 15 branches (3/class), 60 unique nodes, acyc
 test('Persistence v3 & lossless v1 -> v2 -> v3 migration with retroactive skill points and corrupt-JSON sanitization', () => {
   resetRpgProfileCacheForTest();
   const fresh = createEmptyRpgProfile();
-  assert.equal(fresh.version, 3);
+  assert.equal(fresh.version, 4);
   assert.equal(fresh.level, 1);
   assert.equal(fresh.skillPointsAvailable, 1);
 
@@ -145,7 +145,7 @@ test('Persistence v3 & lossless v1 -> v2 -> v3 migration with retroactive skill 
   };
   resetRpgProfileCacheForTest();
   const loaded = loadRpgProfile(mockStorage);
-  assert.equal(loaded.version, 3);
+  assert.equal(loaded.version, 4);
   assert.equal(loaded.level, 5);
   assert.equal(loaded.skillPointsAvailable, 5);
 
@@ -160,7 +160,7 @@ test('Persistence v3 & lossless v1 -> v2 -> v3 migration with retroactive skill 
       vb_ally_bulwark: 2,
     },
   });
-  assert.equal(sanitized.version, 3);
+  assert.equal(sanitized.version, 4);
   assert.equal(sanitized.unlockedSkills.forged_id, undefined);
   assert.equal(sanitized.unlockedSkills.vb_retribution_keystone, undefined);
   const spentVanguard =
