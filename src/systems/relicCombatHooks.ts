@@ -9,7 +9,7 @@ import {
   spawnStatusZoneCapped,
   tryConsumeRelicProc,
 } from './RelicSystem';
-import { applyExpandedRelicOnHit, getExpandedRelicStats, hasAnchorRule } from './relicExpandedHooks';
+import { getExpandedRelicStats, hasAnchorRule } from './relicExpandedHooks';
 
 export interface ShotRelicPlan {
   overcharged: boolean;
@@ -212,9 +212,6 @@ export function onProjectileHitEnemyRelics(
     const boost = 1 + pierceStacks * RELIC_MAP.piercing_core.params.damageGainPerPierce;
     proj.damage = Math.max(1, Math.round(proj.damage * boost));
   }
-
-  // Relics 2.0 expanded passive on-hit hooks (freeze, poison, burn, mana siphon)
-  applyExpandedRelicOnHit(world, player, enemy);
 }
 
 /**

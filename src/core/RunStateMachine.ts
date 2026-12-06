@@ -5,7 +5,7 @@ const VALID_TRANSITIONS: Record<GamePhase, readonly GamePhase[]> = {
   title: ['playing', 'boss_intro'],
   boss_intro: ['playing', 'paused', 'title'],
   playing: ['boss_intro', 'paused', 'upgrade', 'gameover', 'title'],
-  paused: ['playing', 'title'],
+  paused: ['playing', 'upgrade', 'boss_intro', 'title'],
   upgrade: ['playing', 'boss_intro', 'paused', 'title'],
   gameover: ['playing', 'boss_intro', 'title'],
 };

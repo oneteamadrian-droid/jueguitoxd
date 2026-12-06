@@ -78,6 +78,22 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
     }
   }
 
+  if (
+    world.room.isBonusRoom &&
+    (!obelisk || obelisk.state !== 'active') &&
+    !world.room.exitGate.unlocked &&
+    world.livingEnemyCount() === 0
+  ) {
+    world.room.exitGate.unlocked = true;
+    world.spawnFloatingText(
+      world.room.width * 0.5,
+      world.room.height * 0.35,
+      'EMBOSCADA SUPERADA · SALIDA ABIERTA',
+      '#34d399',
+      1.14,
+    );
+  }
+
   // Handle Ambush Waves mutator (2 short consecutive waves before unlocking exit)
   const ambushPending =
     !world.room.isBonusRoom &&
@@ -210,11 +226,15 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
     const livingSlots = living.map((p) => p.slot);
     const routeDoors = world.room.routeDoors ?? [];
 
-    // Tick active co-op door vote countdown
-    if (world.doorVote?.active) {
-      const tickRes = tickDoorVote(world.doorVote, dt);
-      if (tickRes.resolvedDoorId) {
-        return resolveGateEntryOutcome(world, tickRes.resolvedDoorId);
+    // Tick active co-op door vote countdown or finalize an already-resolved unanimous vote
+    if (world.doorVote) {
+      if (world.doorVote.active) {
+        const tickRes = tickDoorVote(world.doorVote, dt);
+        if (tickRes.resolvedDoorId) {
+          return resolveGateEntryOutcome(world, tickRes.resolvedDoorId);
+        }
+      } else if (world.doorVote.resolvedDoorId) {
+        return resolveGateEntryOutcome(world, world.doorVote.resolvedDoorId);
       }
     }
 

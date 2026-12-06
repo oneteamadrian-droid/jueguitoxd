@@ -17,6 +17,7 @@ import { computeBuildCombatSnapshot } from '../rpg/rpgBuilds';
 import { computeRpgDerivedBonuses } from '../rpg/rpgCharacter';
 import { awardWorldRpgXp } from '../rpg/rpgEncounterDirector';
 import { rollWeaponItemInstance } from '../rpg/rpgItemization';
+import { findSafeArenaPosition } from './worldGeometry';
 
 function ensureWeaponItemAttached(world: World, weapon: WeaponId, preRolled?: RolledWeaponItem): void {
   const p = world.player;
@@ -362,10 +363,17 @@ export function spawnChallengeWave(world: World, wave: number): void {
     const pt = spawns[i % spawns.length];
     const arch = waveRng.pick(pool);
     const isElite = wave === 3 && i === 0;
+    const spawnPt = findSafeArenaPosition(
+      world.room,
+      pt.x + waveRng.range(-24, 24),
+      pt.y + waveRng.range(-24, 24),
+      22,
+      pt,
+    );
     const enemy = createEnemy(
       world.allocId(),
       arch,
-      { x: pt.x + waveRng.range(-24, 24), y: pt.y + waveRng.range(-24, 24) },
+      spawnPt,
       Math.max(2, world.room.roomNumber + wave - 1),
       waveRng,
       { isElite, hasShield: wave >= 2 && i % 2 === 0, playerCount: world.playerCount },

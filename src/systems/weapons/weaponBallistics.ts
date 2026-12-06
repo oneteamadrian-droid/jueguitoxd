@@ -1,6 +1,7 @@
 import { ARENA_CONFIG } from '../../core/config';
 import type { EnemyEntity, HazardEntity, ObstacleRect } from '../../core/types';
 import type { World } from '../../core/World';
+import { getVfxRng } from '../../core/world/worldVfx';
 
 function raycastRectList(
   ox: number,
@@ -139,12 +140,12 @@ export function updateTrackingBeam(
     const tickDmg = player.stats.trackDps * dt;
     world.damageEnemy(bestEnemy, tickDmg, dirX * 12, dirY * 12, bestEnemy.reflexWindowTimer > 0);
     if (onTrackTick) onTrackTick(world.combo);
-    if (Math.random() < 0.45) {
+    if (getVfxRng(world).chance(0.45)) {
       world.spawnParticles(player.trackingBeamEndX, player.trackingBeamEndY, '#10b981', 1, 110, [1.5, 3]);
     }
   } else if (bestHazard) {
     world.damageHazard(bestHazard, player.stats.trackDps * dt * 1.15);
-    if (Math.random() < 0.45) {
+    if (getVfxRng(world).chance(0.45)) {
       world.spawnParticles(player.trackingBeamEndX, player.trackingBeamEndY, '#fbbf24', 1, 110, [1.5, 3]);
     }
   }

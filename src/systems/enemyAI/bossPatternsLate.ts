@@ -1,4 +1,5 @@
 import { ARENA_CONFIG } from '../../core/config';
+import { pointInsideObstacles } from '../../core/room/roomGeometry';
 import type {
   BossBeamTelegraph,
   EliteAffixId,
@@ -7,6 +8,7 @@ import type {
   PlayerEntity,
 } from '../../core/types';
 import type { World } from '../../core/World';
+import { findSafeArenaPosition } from '../../core/world/worldGeometry';
 import type { BossArchetypeConfig, BossAttackKind } from '../../data/bosses';
 import { ENCOUNTER_CONSTANTS } from '../../data/encounters';
 import { FEEL } from '../../data/feel';
@@ -22,10 +24,16 @@ export function clampArenaPos(
   y: number,
   margin = ARENA_CONFIG.wallThickness + 56,
 ): { x: number; y: number } {
-  return {
-    x: Math.max(margin, Math.min(world.room.width - margin, x)),
-    y: Math.max(margin, Math.min(world.room.height - margin, y)),
-  };
+  const cx = Math.max(margin, Math.min(world.room.width - margin, x));
+  const cy = Math.max(margin, Math.min(world.room.height - margin, y));
+  const solids = [...world.room.wallBlocks, ...world.room.obstacles];
+  if (solids.length > 0 && pointInsideObstacles(cx, cy, 24, solids)) {
+    return findSafeArenaPosition(world.room, cx, cy, 28, {
+      x: world.room.width * 0.5,
+      y: world.room.height * 0.5,
+    });
+  }
+  return { x: cx, y: cy };
 }
 
 export function countNonBossLivingAdds(world: World): number {
@@ -382,7 +390,7 @@ export function releaseJudgeOrArchitectPattern(
   world.spawnShockwave(e.x, e.y, 185, cfg.sigilColor, 0.42);
   world.spawnFloatingText(e.x, e.y - e.radius - 18, 'VENTANA DE CASTIGO', '#fde047', 1.12);
   e.reflexWindowTimer = 1.15;
-  e.feintTimestampMs = performance.now();
+  e.feintTimestampMs = world.roomElapsedTime * 1000;
   e.squashX = FEEL.squash.enemyFire.x;
   e.squashY = FEEL.squash.enemyFire.y;
   world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'finale' });

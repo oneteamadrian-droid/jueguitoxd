@@ -124,7 +124,7 @@ function spawnSweepingSpokes(
 
 function setPunishRecovery(world: World, e: EnemyEntity, seconds = 1.05): void {
   e.reflexWindowTimer = seconds;
-  e.feintTimestampMs = performance.now();
+  e.feintTimestampMs = world.roomElapsedTime * 1000;
   world.spawnFloatingText(e.x, e.y - e.radius - 18, 'VENTANA DE CASTIGO', '#fde047', 1.1);
   e.attackState = 'recovery';
   e.attackTimer = seconds;
@@ -188,7 +188,7 @@ export function releaseExtraBossPattern(
     e.squashX = FEEL.squash.enemyLunge.x;
     e.squashY = FEEL.squash.enemyLunge.y;
     e.reflexWindowTimer = 0.55;
-    e.feintTimestampMs = performance.now();
+    e.feintTimestampMs = world.roomElapsedTime * 1000;
     world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'charge' });
     return true;
   }

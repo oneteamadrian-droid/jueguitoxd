@@ -387,7 +387,8 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
         ctrl.world.upgradeMode === 'cursed_pact' ||
         ctrl.world.upgradeMode === 'blacksmith' ||
         ctrl.world.upgradeMode === 'healer' ||
-        ctrl.world.upgradeMode === 'narrative_event'
+        ctrl.world.upgradeMode === 'narrative_event' ||
+        ctrl.world.upgradeChoices.length === 0
       ) {
         ctrl.skipCursedPact();
       }

@@ -1,6 +1,7 @@
 import type { EnemyEntity, PlayerEntity, ProjectileEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { tryOpenSecretWallAt } from '../../core/world/balanceScaling';
+import { getVfxRng } from '../../core/world/worldVfx';
 import {
   canSpawnRelicProjectile,
   spawnStatusZoneCapped,
@@ -59,7 +60,7 @@ export function stepExoticProjectileMotion(
         e.y += (dy / dist) * strength;
       }
     }
-    if (Math.random() < 0.35) {
+    if (getVfxRng(world).chance(0.35)) {
       world.spawnParticles(proj.x, proj.y, '#c084fc', 1, 80, [2.0, 3.8]);
     }
     return false;

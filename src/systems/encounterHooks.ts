@@ -1,6 +1,7 @@
-import { ARENA_CONFIG, getCoopScaling } from '../core/config';
+import { getCoopScaling } from '../core/config';
 import type { EnemyArchetype, EnemyEntity, RoomMutatorId } from '../core/types';
 import type { World } from '../core/World';
+import { findSafeArenaPosition } from '../core/world/worldGeometry';
 import { ENCOUNTER_CONSTANTS, ROOM_MUTATOR_MAP, rollEliteAffix } from '../data/encounters';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
@@ -125,7 +126,6 @@ export function onEnemyKilledEncounter(world: World, enemy: EnemyEntity): void {
 
   if (enemy.eliteAffix === 'splitter' && !enemy.eliteTriggered) {
     enemy.eliteTriggered = true;
-    const wall = ARENA_CONFIG.wallThickness + 36;
     const offsets = [
       { dx: -26, dy: 0 },
       { dx: 26, dy: 0 },
@@ -133,9 +133,8 @@ export function onEnemyKilledEncounter(world: World, enemy: EnemyEntity): void {
     let spawned = 0;
     for (const off of offsets) {
       if (world.livingEnemyCount() >= ENCOUNTER_CONSTANTS.maxRoomEnemiesCap) break;
-      const sx = Math.max(wall, Math.min(world.room.width - wall, enemy.x + off.dx));
-      const sy = Math.max(wall, Math.min(world.room.height - wall, enemy.y + off.dy));
-      const mini = createEnemy(world.allocId(), 'swarmer', { x: sx, y: sy }, world.room.roomNumber, world.rng, {
+      const pt = findSafeArenaPosition(world.room, enemy.x + off.dx, enemy.y + off.dy, 14, { x: enemy.x, y: enemy.y });
+      const mini = createEnemy(world.allocId(), 'swarmer', pt, world.room.roomNumber, world.rng, {
         playerCount: world.playerCount,
       });
       mini.radius = 11;
@@ -167,14 +166,16 @@ export function spawnAmbushSecondWave(world: World): void {
       ? ['feinter', 'zigzag', 'swarmer', 'sniper', 'lancer']
       : ['feinter', 'zigzag', 'sniper', 'blinker', 'mortar', 'bulwark', 'swarmer', 'censor', 'lancer'];
   const spawns = world.room.enemySpawns;
-  const wall = ARENA_CONFIG.wallThickness + 44;
 
   for (let i = 0; i < count; i++) {
     const base = spawns[(i + 2) % spawns.length] ?? { x: world.room.width * 0.5, y: world.room.height * 0.5 };
-    const pos = {
-      x: Math.max(wall, Math.min(world.room.width - wall, base.x + waveRng.range(-42, 42))),
-      y: Math.max(wall, Math.min(world.room.height - wall, base.y + waveRng.range(-42, 42))),
-    };
+    const pos = findSafeArenaPosition(
+      world.room,
+      base.x + waveRng.range(-42, 42),
+      base.y + waveRng.range(-42, 42),
+      22,
+      base,
+    );
     const isElite = i === 0;
     const arch = waveRng.pick(pool);
     const affix = isElite ? rollEliteAffix(waveRng, roomNumber) : undefined;

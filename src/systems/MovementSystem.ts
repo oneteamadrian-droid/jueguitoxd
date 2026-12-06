@@ -1,5 +1,6 @@
 import { clampEntityToArena, resolveCircleVsCircle, resolveCircleVsRect, type World } from '../core/World';
 import { tryOpenSecretWallAt } from '../core/world/balanceScaling';
+import { getVfxRng } from '../core/world/worldVfx';
 import { FEEL } from '../data/feel';
 import type { PlayerInputSource } from '../engine/InputManager';
 import { getEffectiveDashCooldown } from './RelicSystem';
@@ -15,6 +16,7 @@ const DASH_DURATION = 0.14;
  */
 export function updateMovementSystem(world: World, input: PlayerInputSource, dt: number): void {
   const player = world.player;
+  const vfxRng = getVfxRng(world);
   player.prevX = player.x;
   player.prevY = player.y;
 
@@ -28,7 +30,7 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
   if (player.poisonTimer > 0) {
     player.poisonTimer = Math.max(0, player.poisonTimer - dt);
     player.poisonExposure += dt;
-    if (Math.random() < 0.22) {
+    if (vfxRng.chance(0.22)) {
       world.spawnParticles(player.x, player.y, '#84cc16', 1, 55, [2, 3.5]);
     }
     if (player.poisonExposure >= 1.45) {
@@ -122,7 +124,7 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
     player.vx = player.dashDirX * player.stats.dashSpeed * dashSpeedMult;
     player.vy = player.dashDirY * player.stats.dashSpeed * dashSpeedMult;
     world.spawnDashGhost(player.x, player.y, player.aimAngle, visorColor);
-    if (Math.random() < 0.72) {
+    if (vfxRng.chance(0.72)) {
       world.spawnParticles(player.x, player.y, visorColor, 1, 75, [2, 3.8]);
     }
   } else {
@@ -147,7 +149,7 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
 
   const movedDist = Math.hypot(player.x - player.prevX, player.y - player.prevY);
   player.walkDistance += movedDist;
-  if (movedDist > 2.4 && player.dashTimer <= 0 && Math.random() < 0.16) {
+  if (movedDist > 2.4 && player.dashTimer <= 0 && vfxRng.chance(0.16)) {
     world.spawnParticles(player.x, player.y + player.radius * 0.72, '#94a3b8', 1, 34, [1.6, 2.8]);
   }
 

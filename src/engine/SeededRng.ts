@@ -11,11 +11,14 @@ export function hashSeed(input: string): number {
   return h >>> 0;
 }
 
-export function generateSeedCode(): string {
+let entropyCounter = 0;
+
+export function generateSeedCode(rng?: SeededRng): string {
+  const source = rng ?? SeededRng.fromEntropy();
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let out = '';
   for (let i = 0; i < 6; i++) {
-    out += alphabet[Math.floor(Math.random() * alphabet.length)];
+    out += alphabet[Math.floor(source.next() * alphabet.length)];
   }
   return out;
 }
@@ -23,11 +26,25 @@ export function generateSeedCode(): string {
 export class SeededRng {
   private state: number;
 
+  public static fromEntropy(): SeededRng {
+    entropyCounter = (entropyCounter + 1) >>> 0;
+    if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.getRandomValues === 'function') {
+      const buf = new Uint32Array(1);
+      globalThis.crypto.getRandomValues(buf);
+      return new SeededRng((buf[0] ^ Math.imul(entropyCounter, 0x9e3779b9)) >>> 0);
+    }
+    return new SeededRng((Date.now() ^ Math.imul(entropyCounter, 0x9e3779b9)) >>> 0);
+  }
+
   constructor(seed: string | number) {
     this.state = typeof seed === 'number' ? seed >>> 0 : hashSeed(seed);
     if (this.state === 0) {
       this.state = 0x9e3779b9;
     }
+  }
+
+  public getState(): number {
+    return this.state;
   }
 
   /** Returns a float in [0, 1). */

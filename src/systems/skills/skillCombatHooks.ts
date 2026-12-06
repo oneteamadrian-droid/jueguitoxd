@@ -241,7 +241,9 @@ export function onClassSkillEnemyHit(
         width: 3.6,
       });
       world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, mods.flags.has('keystone_smart_storm') ? '¡TORMENTA!' : '¡ÓRBITA!', '#22d3ee', 1.06);
-      world.damageEnemy(enemy, 32, 0, 0, false);
+      if (!enemy.dying && enemy.hp > 0) {
+        world.damageEnemy(enemy, 32, 0, 0, false);
+      }
     }
   }
 }

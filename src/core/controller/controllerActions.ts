@@ -7,19 +7,7 @@ import {
   transmuteCommonRelicsInSanctuary,
 } from '../world/worldEvents';
 import { FEEL, type ShakeScale } from '../../data/feel';
-import type { RpgClassId } from '../../data/classes';
-import type { RpgAbilityModId, RpgAttributeId } from '../../data/rpgCore';
 import { generateSeedCode } from '../../engine/SeededRng';
-import { computeBuildCombatSnapshot, isAbilityModUnlocked } from '../rpg/rpgBuilds';
-import { allocateAttributePoint, setSelectedAbilityMod, syncRpgBonusesToPlayer } from '../rpg/rpgCharacter';
-import {
-  allocateSkillNode,
-  applyClassStartingLoadout,
-  resetClassSkills,
-  selectRpgClass,
-} from '../rpg/rpgClasses';
-import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
-import { castDoorVote, createDoorVoteState } from '../world/runDoors';
 import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import { enterUpgradePhase } from './controllerModals';
@@ -111,6 +99,7 @@ export function startNewRun(
   state.draftQueue = [];
   state.draftActive = false;
   state.draftIsMidRun = false;
+  state.pausedFromPhase = 'playing';
   state.runKills = 0;
   state.runSeconds = 0;
   ctrl.world.resetRun(
@@ -311,7 +300,9 @@ export function pause(ctrl: GameController, state: ControllerState): void {
     emitNotice(state, { kind: 'menu' });
     return;
   }
-  if (ctrl.fsm.is('playing') || ctrl.fsm.is('upgrade') || ctrl.fsm.is('boss_intro')) {
+  const phase = ctrl.fsm.phase;
+  if (phase === 'playing' || phase === 'upgrade' || phase === 'boss_intro') {
+    state.pausedFromPhase = phase;
     ctrl.audio.setMusicState('paused', ctrl.world.room.biomeId, false);
     ctrl.input.clearAll();
     ctrl.fsm.transition('paused');
@@ -321,17 +312,22 @@ export function pause(ctrl: GameController, state: ControllerState): void {
 
 export function resume(ctrl: GameController, state: ControllerState): void {
   if (ctrl.fsm.is('paused')) {
+    const target = state.pausedFromPhase;
+    state.pausedFromPhase = 'playing';
     ctrl.audio.unlock();
     ctrl.input.clearAll();
     ctrl.loop.resetAccumulator();
-    ctrl.fsm.transition('playing');
+    ctrl.fsm.transition(target);
     syncSoundtrack(ctrl);
-    blurActiveElement();
+    if (target === 'playing') {
+      blurActiveElement();
+    }
     emitHudNow(ctrl, state);
   }
 }
 
 export function returnToTitle(ctrl: GameController, state: ControllerState): void {
+  state.pausedFromPhase = 'playing';
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
   ctrl.world.resetRun(ctrl.world.seed, true);
@@ -363,114 +359,14 @@ export function setShakeScale(ctrl: GameController, state: ControllerState, scal
   emitHudNow(ctrl, state);
 }
 
-export function allocateRpgAttribute(
-  ctrl: GameController,
-  state: ControllerState,
-  attr: RpgAttributeId,
-): boolean {
-  const res = allocateAttributePoint(ctrl.world.rpgProfile, attr);
-  if (!res.ok) return false;
-  ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
-  for (const p of ctrl.world.players) {
-    syncRpgBonusesToPlayer(p, ctrl.world.rpgProfile);
-    p.buildSnapshot = computeBuildCombatSnapshot(p, ctrl.world.rpgProfile);
-  }
-  ctrl.audio.playWeaponSwitch();
-  emitHudNow(ctrl, state);
-  return true;
-}
-
-export function selectRpgAbilityMod(
-  ctrl: GameController,
-  state: ControllerState,
-  modId: RpgAbilityModId,
-): boolean {
-  if (!isAbilityModUnlocked(ctrl.world.rpgProfile, modId)) return false;
-  ctrl.world.rpgProfile = updateCachedRpgProfile(setSelectedAbilityMod(ctrl.world.rpgProfile, modId));
-  for (const p of ctrl.world.players) {
-    p.buildSnapshot = computeBuildCombatSnapshot(p, ctrl.world.rpgProfile);
-  }
-  ctrl.audio.playWeaponSwitch();
-  emitHudNow(ctrl, state);
-  return true;
-}
-
-export function selectRpgClassAction(
-  ctrl: GameController,
-  state: ControllerState,
-  classId: RpgClassId,
-): boolean {
-  const next = selectRpgClass(ctrl.world.rpgProfile, classId);
-  ctrl.world.rpgProfile = updateCachedRpgProfile(next);
-  if (ctrl.fsm.is('title')) {
-    for (const p of ctrl.world.players) {
-      applyClassStartingLoadout(p, next);
-      syncRpgBonusesToPlayer(p, next);
-      p.buildSnapshot = computeBuildCombatSnapshot(p, next);
-    }
-  }
-  ctrl.audio.playWeaponSwitch();
-  emitHudNow(ctrl, state);
-  return true;
-}
-
-export function allocateRpgSkillAction(
-  ctrl: GameController,
-  state: ControllerState,
-  nodeId: string,
-): boolean {
-  const res = allocateSkillNode(ctrl.world.rpgProfile, nodeId);
-  if (!res.ok) return false;
-  ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
-  for (const p of ctrl.world.players) {
-    syncRpgBonusesToPlayer(p, ctrl.world.rpgProfile);
-    p.buildSnapshot = computeBuildCombatSnapshot(p, ctrl.world.rpgProfile);
-  }
-  ctrl.audio.playWeaponSwitch();
-  emitHudNow(ctrl, state);
-  return true;
-}
-
-export function resetRpgClassSkillsAction(
-  ctrl: GameController,
-  state: ControllerState,
-): boolean {
-  const { profile, refundedPoints } = resetClassSkills(ctrl.world.rpgProfile);
-  if (refundedPoints <= 0) return false;
-  ctrl.world.rpgProfile = updateCachedRpgProfile(profile);
-  for (const p of ctrl.world.players) {
-    syncRpgBonusesToPlayer(p, ctrl.world.rpgProfile);
-    p.buildSnapshot = computeBuildCombatSnapshot(p, ctrl.world.rpgProfile);
-  }
-  ctrl.audio.playWeaponSwitch();
-  emitHudNow(ctrl, state);
-  return true;
-}
-
-export function voteRouteDoor(ctrl: GameController, state: ControllerState, doorId: string): void {
-  if (!ctrl.world.room.exitGate.unlocked) return;
-  if (ctrl.world.netRole === 'client') {
-    ctrl.net.sendAction({ type: 'vote_door', doorId });
-    return;
-  }
-  const doors = ctrl.world.room.routeDoors ?? [];
-  if (!doors.some((d) => d.id === doorId)) return;
-  if (ctrl.world.players.length > 1) {
-    if (!ctrl.world.doorVote || !ctrl.world.doorVote.active) {
-      ctrl.world.doorVote = createDoorVoteState(
-        doors.map((d) => d.id),
-        0,
-      );
-    }
-    const livingSlots = ctrl.world.livingPlayers().map((p) => p.slot);
-    const res = castDoorVote(ctrl.world.doorVote, ctrl.world.localSlot, doorId, livingSlots);
-    if (res.resolvedDoorId) {
-      ctrl.world.selectedRouteDoorId = res.resolvedDoorId;
-      ctrl.world.doorVote.timeLeftSec = 0;
-    }
-    emitHudNow(ctrl, state);
-  }
-}
+export {
+  allocateRpgAttribute,
+  allocateRpgSkillAction,
+  resetRpgClassSkillsAction,
+  selectRpgAbilityMod,
+  selectRpgClassAction,
+  voteRouteDoor,
+} from './controllerRpgActions';
 
 export function destroy(ctrl: GameController, state: ControllerState): void {
   ctrl.audio.stopAllMusic();

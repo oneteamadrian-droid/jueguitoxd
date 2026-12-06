@@ -114,7 +114,7 @@ export function executeBossPatternRelease(
     e.squashX = FEEL.squash.enemyLunge.x;
     e.squashY = FEEL.squash.enemyLunge.y;
     e.reflexWindowTimer = 0.55;
-    e.feintTimestampMs = performance.now();
+    e.feintTimestampMs = world.roomElapsedTime * 1000;
     world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'charge' });
     return;
   }
