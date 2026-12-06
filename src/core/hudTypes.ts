@@ -397,4 +397,12 @@ export interface HudSnapshot {
   minimap: MinimapSnapshot;
   rpg?: HudRpgSnapshot;
   actRoute?: HudActRouteSnapshot;
+  netTelemetry?: HudNetTelemetry;
+}
+
+export interface HudNetTelemetry {
+  rttMs: number;
+  jitterMs: number;
+  interpDelayMs: number;
+  quality: 'lan' | 'good' | 'fair' | 'poor';
 }

@@ -8,11 +8,18 @@ const r2 = (n: number): number => Math.round(n * 100) / 100;
 
 /**
  * Host -> everyone. A compact picture of the dynamic world. Static room geometry travels separately
- * (once per room) as a `room` event, so a snapshot stays in the low KB even with 6 players on screen.
+ * (once per room) as a `room` event; wire quantization & delta caching run in `netSnapshotCodec.ts`.
  */
 export function buildNetSnapshot(
   world: World,
-  ctx: { tick: number; phase: GamePhase; roomSerial: number; modalSecondsLeft: number; fx: NetFxEvent[] },
+  ctx: {
+    tick: number;
+    phase: GamePhase;
+    roomSerial: number;
+    modalSecondsLeft: number;
+    fx: NetFxEvent[];
+    ackSeqBySlot?: ReadonlyMap<number, number>;
+  },
 ): NetWorldSnapshot {
   const room = world.room;
   const projectiles: NetWorldSnapshot['projectiles'] = [];
@@ -53,41 +60,48 @@ export function buildNetSnapshot(
     pendingWeaponOffer: world.pendingWeaponOffer,
     upgradeChoiceIds: [],
     defeatReason: world.defeatReason,
-    players: world.players.map((p) => ({
-      slot: p.slot,
-      name: p.name,
-      x: r1(p.x),
-      y: r1(p.y),
-      aimAngle: r2(p.aimAngle),
-      hp: p.hp,
-      maxHp: p.maxHp,
-      mana: Math.round(p.mana),
-      maxMana: p.maxMana,
-      downed: p.hp <= 0,
-      reviveProgress: r2(p.reviveProgress),
-      invulnTimer: r2(p.invulnTimer),
-      hitFlashTimer: r2(p.hitFlashTimer),
-      dashTimer: r2(p.dashTimer),
-      dashCooldownTimer: r2(p.dashCooldownTimer),
-      meleeCooldownTimer: r2(p.meleeCooldownTimer),
-      abilityCooldownTimer: r2(p.abilityCooldownTimer),
-      hyperReflexTimer: r2(p.hyperReflexTimer),
-      freezeTimer: r2(p.freezeTimer),
-      poisonTimer: r2(p.poisonTimer),
-      activeWeapon: p.activeWeapon,
-      unlockedWeapons: p.unlockedWeapons,
-      weaponLevels: p.weaponLevels,
-      appearance: p.appearance,
-      walkDistance: r1(p.walkDistance),
-      trackingActive: p.trackingActive,
-      trackingBeamEndX: r1(p.trackingBeamEndX),
-      trackingBeamEndY: r1(p.trackingBeamEndY),
-      ...(p.weaponCharge > 0 ? { weaponCharge: r1(p.weaponCharge * 100) / 100 } : {}),
-      ...(p.beamHeat > 0 ? { beamHeat: r1(p.beamHeat * 100) / 100 } : {}),
-      ...(p.classId ? { classId: p.classId } : {}),
-      ...((p.classSkillCooldownTimer ?? 0) > 0 ? { classSkillCooldownTimer: r2(p.classSkillCooldownTimer ?? 0) } : {}),
-      ...((p.classShieldCharges ?? 0) > 0 ? { classShieldCharges: p.classShieldCharges } : {}),
-    })),
+    players: world.players.map((p) => {
+      const ackSeq = ctx.ackSeqBySlot?.get(p.slot);
+      return {
+        slot: p.slot,
+        name: p.name,
+        x: r1(p.x),
+        y: r1(p.y),
+        vx: Math.round(p.vx),
+        vy: Math.round(p.vy),
+        ...(p.dashTimer > 0 ? { dashDirX: r2(p.dashDirX), dashDirY: r2(p.dashDirY) } : {}),
+        ...(ackSeq && ackSeq > 0 ? { lastProcessedSeq: ackSeq } : {}),
+        aimAngle: r2(p.aimAngle),
+        hp: p.hp,
+        maxHp: p.maxHp,
+        mana: Math.round(p.mana),
+        maxMana: p.maxMana,
+        downed: p.hp <= 0,
+        reviveProgress: r2(p.reviveProgress),
+        invulnTimer: r2(p.invulnTimer),
+        hitFlashTimer: r2(p.hitFlashTimer),
+        dashTimer: r2(p.dashTimer),
+        dashCooldownTimer: r2(p.dashCooldownTimer),
+        meleeCooldownTimer: r2(p.meleeCooldownTimer),
+        abilityCooldownTimer: r2(p.abilityCooldownTimer),
+        hyperReflexTimer: r2(p.hyperReflexTimer),
+        freezeTimer: r2(p.freezeTimer),
+        poisonTimer: r2(p.poisonTimer),
+        activeWeapon: p.activeWeapon,
+        unlockedWeapons: p.unlockedWeapons,
+        weaponLevels: p.weaponLevels,
+        appearance: p.appearance,
+        walkDistance: r1(p.walkDistance),
+        trackingActive: p.trackingActive,
+        trackingBeamEndX: r1(p.trackingBeamEndX),
+        trackingBeamEndY: r1(p.trackingBeamEndY),
+        ...(p.weaponCharge > 0 ? { weaponCharge: r1(p.weaponCharge * 100) / 100 } : {}),
+        ...(p.beamHeat > 0 ? { beamHeat: r1(p.beamHeat * 100) / 100 } : {}),
+        ...(p.classId ? { classId: p.classId } : {}),
+        ...((p.classSkillCooldownTimer ?? 0) > 0 ? { classSkillCooldownTimer: r2(p.classSkillCooldownTimer ?? 0) } : {}),
+        ...((p.classShieldCharges ?? 0) > 0 ? { classShieldCharges: p.classShieldCharges } : {}),
+      };
+    }),
     enemies: world.enemies.map((e) => ({
       id: e.id,
       archetype: e.archetype,

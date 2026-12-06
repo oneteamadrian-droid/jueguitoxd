@@ -61,8 +61,6 @@ export function sanitizeAppearancePayload(raw: unknown, slot: number): SafeAppea
     { helmet: 'cyber', backGear: 'core', shoulderStyle: 'sleek', armorColor: '#1e3a4c', visorColor: '#34d399' },
     { helmet: 'reaper', backGear: 'cape', shoulderStyle: 'scarf', armorColor: '#3b2d4d', visorColor: '#fbbf24' },
     { helmet: 'oni', backGear: 'katana', shoulderStyle: 'spiked', armorColor: '#3f2438', visorColor: '#f472b6' },
-    { helmet: 'knight', backGear: 'halo_ring', shoulderStyle: 'sleek', armorColor: '#4a3b1e', visorColor: '#fb923c' },
-    { helmet: 'cyber', backGear: 'katana', shoulderStyle: 'scarf', armorColor: '#2e2a4a', visorColor: '#a78bfa' },
   ];
   const base = defaults[Math.max(0, Math.min(defaults.length - 1, Math.floor(slot) || 0))];
   if (!isPlainJsonObject(raw)) return { ...base };
@@ -99,6 +97,15 @@ export function sanitizeInputCommand(raw: unknown): Record<string, unknown> | nu
     abilityPressed: Boolean(raw.abilityPressed),
     interactPressed: Boolean(raw.interactPressed),
   };
+  if (typeof raw.seq === 'number' && Number.isFinite(raw.seq) && raw.seq >= 0) {
+    out.seq = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(raw.seq));
+  }
+  if (typeof raw.dt === 'number' && Number.isFinite(raw.dt) && raw.dt > 0) {
+    out.dt = clampFinite(raw.dt, 0.004, 0.05, 1 / 60);
+  }
+  if (raw.classSkillPressed) {
+    out.classSkillPressed = true;
+  }
   if (typeof raw.aimWorldX === 'number' && Number.isFinite(raw.aimWorldX)) {
     out.aimWorldX = clampFinite(raw.aimWorldX, -500, 3000, 0);
   }

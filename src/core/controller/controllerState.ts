@@ -4,15 +4,18 @@ import { applyRun, dailyKey, dailySeed, loadProfile, saveProfile, type Profile }
 import type { HudSnapshot, NetFxEvent, NetWorldSnapshot, RoomLayout } from '../types';
 import { GamepadAdapter } from '../../engine/GamepadAdapter';
 import type { MultiplayerLobbyState } from '../../engine/MultiplayerClient';
+import { ClientPredictor } from '../../engine/net/netPrediction';
 import type { RemoteInput } from '../../engine/RemoteInput';
 
 export const BOSS_INTRO_DURATION = 1.9;
 /** Seconds a squad member has to choose in an upgrade/NPC window before the game auto-resolves it. */
 export const MODAL_TIMEOUT_SECONDS = 20;
-/** Host sends a world snapshot every N fixed ticks (60 Hz / 3 = 20 Hz). */
-export const SNAPSHOT_EVERY_TICKS = 3;
-/** Clients send their input every N fixed ticks (60 Hz / 2 = 30 Hz). */
-export const CLIENT_INPUT_EVERY_TICKS = 2;
+/** Host sends a compact world snapshot every N fixed ticks (60 Hz / 2 = 30 Hz). */
+export const SNAPSHOT_EVERY_TICKS = 2;
+/** Clients send sequenced input every fixed tick (60 Hz / 1 = 60 Hz). */
+export const CLIENT_INPUT_EVERY_TICKS = 1;
+/** React HUD refresh throttle (~10 Hz) decoupled from 30/60 Hz WebSocket traffic. */
+export const HUD_THROTTLE_SECONDS = 0.1;
 
 /**
  * Mutable internal state owned by a single GameController instance and shared across
@@ -50,6 +53,7 @@ export interface ControllerState {
   draftIsMidRun: boolean;
   modalSecondsLeft: number;
   mirror: ClientMirrorState;
+  predictor: ClientPredictor;
   pendingSnap: NetWorldSnapshot | null;
   pendingFx: NetFxEvent[];
   clientClock: number;
@@ -94,6 +98,7 @@ export function createControllerState(
     draftIsMidRun: false,
     modalSecondsLeft: 0,
     mirror: new ClientMirrorState(),
+    predictor: new ClientPredictor(),
     pendingSnap: null,
     pendingFx: [],
     clientClock: 0,
@@ -160,7 +165,10 @@ export function buildHudKey(snap: HudSnapshot): string {
   const routeKey = snap.actRoute
     ? `${snap.actRoute.currentNodeId}:${snap.actRoute.nearDoor?.id ?? ''}:${snap.actRoute.doorVote ? `${snap.actRoute.doorVote.timeLeftSec}:${Object.values(snap.actRoute.doorVote.votesBySlot).join(',')}` : 'nv'}`
     : 'noroute';
-  return `${snap.phase}|${snap.upgradeMode}|${snap.pendingWeaponOffer ?? 'none'}|${snap.aestheticMode}|${snap.activeAesthetic}|${appKey}|${snap.hp}|${Math.ceil(snap.trailHp)}|${snap.mana}|${snap.lowManaFlash}|${Math.round(snap.dashReadyPct * 20)}|${Math.round(snap.meleeReadyPct * 12)}|${Math.round(snap.abilityReadyPct * 12)}|${snap.hyperReflexActive}|${snap.activeWeapon}|${snap.unlockedWeapons.join(',')}|${Object.values(snap.weaponLevels).join(',')}|${Math.round(snap.weaponCooldownPct * 12)}|${Math.round((snap.weaponChargePct ?? 0) * 20)}|${snap.activeSynergies.length}|${relicKey}|${rpgKey}|${routeKey}|${snap.playerFrozen}|${snap.playerPoisoned}|${snap.nearBonusAltar}|${snap.nearGashapon}|${snap.gashaponUsesLeft}|${snap.nearChallengeObelisk}|${snap.challengeState}:${snap.challengeWave}|${snap.nearNpc ?? 'none'}:${snap.npcUsesLeft}|${snap.nearWeaponDrop ?? 'none'}|${snap.gashaponMessage}|${snap.pet?.kind ?? 'none'}|${snap.score}|${snap.gold}|${snap.curses}|${snap.rerollCost}|${snap.combo.toFixed(1)}|${snap.roomNumber}|${snap.isBonusRoom}|${snap.enemiesRemaining}|${snap.roomCleared}|${snap.trackingLocked}|${snap.avgReactionMs}|${snap.muted}|${snap.musicMuted}|${snap.shakeScale}|${bossKey}|${mutatorKey}|${px},${py}|${snap.minimap.hazards.length}|${snap.modalOwnerSlot}:${snap.modalSecondsLeft}|${snap.squad.map((m) => `${m.hp}${m.downed ? 'd' : ''}${Math.round(m.reviveProgress * 8)}`).join(',')}`;
+  const netKey = snap.netTelemetry
+    ? `${Math.round(snap.netTelemetry.rttMs / 2)}:${Math.round(snap.netTelemetry.jitterMs / 2)}:${snap.netTelemetry.quality}`
+    : 'solo';
+  return `${snap.phase}|${snap.upgradeMode}|${snap.pendingWeaponOffer ?? 'none'}|${snap.aestheticMode}|${snap.activeAesthetic}|${appKey}|${snap.hp}|${Math.ceil(snap.trailHp)}|${snap.mana}|${snap.lowManaFlash}|${Math.round(snap.dashReadyPct * 20)}|${Math.round(snap.meleeReadyPct * 12)}|${Math.round(snap.abilityReadyPct * 12)}|${snap.hyperReflexActive}|${snap.activeWeapon}|${snap.unlockedWeapons.join(',')}|${Object.values(snap.weaponLevels).join(',')}|${Math.round(snap.weaponCooldownPct * 12)}|${Math.round((snap.weaponChargePct ?? 0) * 20)}|${snap.activeSynergies.length}|${relicKey}|${rpgKey}|${routeKey}|${snap.playerFrozen}|${snap.playerPoisoned}|${snap.nearBonusAltar}|${snap.nearGashapon}|${snap.gashaponUsesLeft}|${snap.nearChallengeObelisk}|${snap.challengeState}:${snap.challengeWave}|${snap.nearNpc ?? 'none'}:${snap.npcUsesLeft}|${snap.nearWeaponDrop ?? 'none'}|${snap.gashaponMessage}|${snap.pet?.kind ?? 'none'}|${snap.score}|${snap.gold}|${snap.curses}|${snap.rerollCost}|${snap.combo.toFixed(1)}|${snap.roomNumber}|${snap.isBonusRoom}|${snap.enemiesRemaining}|${snap.roomCleared}|${snap.trackingLocked}|${snap.avgReactionMs}|${snap.muted}|${snap.musicMuted}|${snap.shakeScale}|${bossKey}|${mutatorKey}|${px},${py}|${snap.minimap.hazards.length}|${snap.modalOwnerSlot}:${snap.modalSecondsLeft}|${snap.squad.map((m) => `${m.hp}${m.downed ? 'd' : ''}${Math.round(m.reviveProgress * 8)}`).join(',')}|${netKey}`;
 }
 
 export function emitHudNow(ctrl: GameController, state: ControllerState): void {

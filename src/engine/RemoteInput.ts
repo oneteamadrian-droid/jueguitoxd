@@ -2,12 +2,13 @@ import type { PlayerInputCommand } from '../core/types';
 import type { InputSnapshot, PlayerInputSource } from './InputManager';
 
 const BUFFER_SECONDS = 0.14;
+const MAX_QUEUED_INPUTS = 6;
 
 /**
  * Input source for a squad member controlled over the network.
- * The host feeds it with the latest PlayerInputCommand received from that client.
- * Edge-triggered actions (dash, melee, ability, shot press) are latched into short buffers so that a
- * command arriving between two fixed ticks is never lost.
+ * Ordered sequenced commands (`cmd.seq`) are queued and consumed one per fixed host tick so the host
+ * advances `lastProcessedSeq` deterministically for guest-side reconciliation.
+ * Unsequenced commands apply immediately for backward compatibility with headless tests.
  */
 export class RemoteInput implements PlayerInputSource {
   private moveX = 0;
@@ -24,11 +25,71 @@ export class RemoteInput implements PlayerInputSource {
   private interactLatched = false;
   private weaponSwitchSlot: 0 | 1 | null = null;
   private cycleDelta: 1 | -1 | null = null;
+  private highestReceivedSeq = 0;
+  private lastProcessedSeq = 0;
+  private readonly queue: PlayerInputCommand[] = [];
   /** Seconds since the last command arrived (used to neutralise stuck inputs on lag/disconnect). */
   public silenceSeconds = 0;
 
   public ingest(cmd: PlayerInputCommand): void {
     this.silenceSeconds = 0;
+    const seq = typeof cmd.seq === 'number' && Number.isFinite(cmd.seq) && cmd.seq > 0 ? Math.floor(cmd.seq) : 0;
+    if (seq > 0) {
+      if (seq <= this.highestReceivedSeq) return; // Drop stale / out-of-order frames
+      this.highestReceivedSeq = seq;
+      this.queue.push({ ...cmd, seq });
+      // Bound queue depth so burst jitter never turns into persistent input lag.
+      while (this.queue.length > MAX_QUEUED_INPUTS) {
+        const dropped = this.queue.shift();
+        if (dropped) this.absorbDroppedOneShots(dropped);
+      }
+      return;
+    }
+    this.applyCommand(cmd);
+  }
+
+  /** Consumes the next ordered sequenced input for the current 60 Hz host tick. */
+  public advanceQueuedInput(): boolean {
+    if (this.queue.length === 0) return false;
+    // If a jitter burst queued >3 packets, coalesce excess while keeping one-shot triggers.
+    while (this.queue.length > 3) {
+      const skipped = this.queue.shift();
+      if (skipped) {
+        this.absorbDroppedOneShots(skipped);
+        if (skipped.seq && skipped.seq > this.lastProcessedSeq) {
+          this.lastProcessedSeq = skipped.seq;
+        }
+      }
+    }
+    const next = this.queue.shift();
+    if (!next) return false;
+    this.applyCommand(next);
+    if (next.seq && next.seq > this.lastProcessedSeq) {
+      this.lastProcessedSeq = next.seq;
+    }
+    return true;
+  }
+
+  public getLastProcessedSeq(): number {
+    return this.lastProcessedSeq;
+  }
+
+  public getQueuedCount(): number {
+    return this.queue.length;
+  }
+
+  private absorbDroppedOneShots(cmd: PlayerInputCommand): void {
+    if (cmd.primaryJustPressed) this.flickBuffer = BUFFER_SECONDS;
+    if (cmd.dashPressed) this.dashBuffer = BUFFER_SECONDS;
+    if (cmd.meleePressed) this.meleeBuffer = BUFFER_SECONDS;
+    if (cmd.abilityPressed) this.abilityBuffer = BUFFER_SECONDS;
+    if (cmd.classSkillPressed) this.classSkillBuffer = BUFFER_SECONDS;
+    if (cmd.interactPressed) this.interactLatched = true;
+    if (cmd.weaponSwitchSlot === 0 || cmd.weaponSwitchSlot === 1) this.weaponSwitchSlot = cmd.weaponSwitchSlot;
+    if (cmd.cycleWeaponDelta === 1 || cmd.cycleWeaponDelta === -1) this.cycleDelta = cmd.cycleWeaponDelta;
+  }
+
+  private applyCommand(cmd: PlayerInputCommand): void {
     this.moveX = clampUnit(cmd.moveX);
     this.moveY = clampUnit(cmd.moveY);
     const len = Math.hypot(this.moveX, this.moveY);
@@ -106,7 +167,6 @@ export class RemoteInput implements PlayerInputSource {
     return false;
   }
 
-  /** One-shot flags handled by the host controller (not by the movement/weapon systems). */
   public takeInteract(): boolean {
     const v = this.interactLatched;
     this.interactLatched = false;
@@ -138,6 +198,9 @@ export class RemoteInput implements PlayerInputSource {
     this.interactLatched = false;
     this.weaponSwitchSlot = null;
     this.cycleDelta = null;
+    this.queue.length = 0;
+    this.highestReceivedSeq = 0;
+    this.lastProcessedSeq = 0;
   }
 
   public getSnapshot(): InputSnapshot {
@@ -151,7 +214,6 @@ export class RemoteInput implements PlayerInputSource {
       primaryHeld: this.primaryHeld,
       primaryJustPressed: this.flickBuffer > 0,
       secondaryHeld: this.secondaryHeld,
-      // The client computes the aim angle with its own camera, so the host always treats it as a virtual stick.
       virtualAimActive: this.hasAim,
       virtualAimAngle: this.aimAngle,
       pointer: {

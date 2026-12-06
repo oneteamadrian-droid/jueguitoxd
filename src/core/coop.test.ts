@@ -92,12 +92,12 @@ function assertFinite(world: World): void {
   }
 }
 
-test('co-op scaling is defined and strictly harder for every squad size 1..6', () => {
-  assert.equal(MAX_PLAYERS, 6);
+test('co-op scaling is defined and strictly harder for every squad size 1..4', () => {
+  assert.equal(MAX_PLAYERS, 4);
   let prevHp = 0;
   let prevCount = -1;
-  for (let n = 1; n <= 6; n++) {
-    const c = COOP_SCALING[n as 1 | 2 | 3 | 4 | 5 | 6];
+  for (let n = 1; n <= 4; n++) {
+    const c = COOP_SCALING[n as 1 | 2 | 3 | 4];
     assert.equal(c.playerCount, n);
     assert.ok(c.enemyHpMult > prevHp);
     assert.ok(c.enemyCountBonus > prevCount);
@@ -105,22 +105,25 @@ test('co-op scaling is defined and strictly harder for every squad size 1..6', (
     prevCount = c.enemyCountBonus;
   }
   assert.equal(getCoopScaling(0).playerCount, 1);
-  assert.equal(getCoopScaling(99).playerCount, 6);
+  assert.equal(getCoopScaling(5).playerCount, 4);
+  assert.equal(getCoopScaling(99).playerCount, 4);
   assert.equal(getCoopScaling(Number.NaN).playerCount, 1);
 });
 
-test('a 6-player squad spawns six distinct heroes, and more/tougher enemies than solo', () => {
+test('a 4-player squad spawns four distinct heroes, clamps extra roster entries, and scales enemies', () => {
   const solo = makeSquad(1);
-  const squad = makeSquad(6);
-  assert.equal(squad.world.players.length, 6);
-  assert.equal(new Set(squad.world.players.map((p) => p.slot)).size, 6);
+  const squad = makeSquad(4);
+  const oversized = makeSquad(6);
+  assert.equal(squad.world.players.length, 4);
+  assert.equal(oversized.world.players.length, 4, 'worldSquad must clamp roster strictly to MAX_PLAYERS=4');
+  assert.equal(new Set(squad.world.players.map((p) => p.slot)).size, 4);
   const spots = new Set(squad.world.players.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`));
-  assert.equal(spots.size, 6, 'players must not spawn on top of each other');
+  assert.equal(spots.size, 4, 'players must not spawn on top of each other');
   assert.ok(squad.world.enemies.length > solo.world.enemies.length);
   assert.ok(squad.world.enemies.length <= 22);
   const soloHp = solo.world.enemies[0].maxHp;
   const squadHp = squad.world.enemies.find((e) => e.archetype === solo.world.enemies[0].archetype)?.maxHp ?? 0;
-  assert.ok(squadHp > soloHp * 2.5, `expected ~3.3x hp, got ${squadHp} vs ${soloHp}`);
+  assert.ok(squadHp > soloHp * 2.0, `expected ~2.4x hp, got ${squadHp} vs ${soloHp}`);
 });
 
 test('solo run is unchanged by the squad refactor (one player, no downed state on first hit)', () => {
@@ -135,8 +138,8 @@ test('solo run is unchanged by the squad refactor (one player, no downed state o
   assert.ok(world.defeatBeatTimer > 0);
 });
 
-test('6 players fight for 25 simulated seconds without NaN, crashes, or lost ownership', () => {
-  const { world, inputs, local } = makeSquad(6);
+test('4 players fight for 25 simulated seconds without NaN, crashes, or lost ownership', () => {
+  const { world, inputs, local } = makeSquad(4);
   const owners = new Set<number>();
   for (let t = 0; t < 60 * 25; t++) {
     for (const [slot, ri] of inputs) ri.ingest(randomCommand(t, slot));
@@ -147,7 +150,7 @@ test('6 players fight for 25 simulated seconds without NaN, crashes, or lost own
     if (t % 120 === 0) assertFinite(world);
   }
   assertFinite(world);
-  assert.ok(owners.size >= 4, `shots should be attributed to several players, got ${[...owners]}`);
+  assert.ok(owners.size >= 3, `shots should be attributed to several players, got ${[...owners]}`);
   assert.equal(world.player, world.players[0], 'acting player must be restored after every tick');
 });
 
@@ -222,8 +225,8 @@ test('fallen heroes stand back up (half HP) when the squad reaches the next room
   assert.equal(down.downed, false);
 });
 
-test('snapshots rebuild the world on a remote client (6 players, mid-combat) and stay small', () => {
-  const host = makeSquad(6, 'NETSYNC');
+test('snapshots rebuild the world on a remote client (4 players, mid-combat) and stay small', () => {
+  const host = makeSquad(4, 'NETSYNC');
   for (let t = 0; t < 60 * 6; t++) {
     for (const [slot, ri] of host.inputs) ri.ingest(randomCommand(t, slot));
     stepHost(host.world, host.inputs, host.local);
@@ -232,8 +235,8 @@ test('snapshots rebuild the world on a remote client (6 players, mid-combat) and
   const snap = buildNetSnapshot(host.world, { tick: 1, phase: 'playing', roomSerial: 1, modalSecondsLeft: 0, fx: [] });
   const wire = JSON.stringify(JSON.parse(JSON.stringify(snap))); // must survive a JSON round trip
   const bytes = Buffer.byteLength(wire);
-  console.log(`# snapshot bytes (6 players, 6s of combat): ${bytes}`);
-  assert.ok(bytes < 24_000, `snapshot too large for 20 Hz x 5 clients: ${bytes} bytes`);
+  console.log(`# snapshot bytes (4 players, 6s of combat): ${bytes}`);
+  assert.ok(bytes < 20_000, `snapshot too large for 30 Hz x 3 clients: ${bytes} bytes`);
 
   // Remote client in slot 3
   const client = new World(new EventBus<GameEvents>(3), 'NETSYNC');
@@ -248,7 +251,7 @@ test('snapshots rebuild the world on a remote client (6 players, mid-combat) and
 
   applyNetSnapshot(client, JSON.parse(wire), mirror, 0);
   assert.equal(client.player.slot, 3, 'client keeps controlling its own slot');
-  assert.equal(client.players.length, 6);
+  assert.equal(client.players.length, 4);
   assert.equal(client.enemies.length, host.world.enemies.length);
   for (const hp of host.world.players) {
     const cp = client.getPlayerBySlot(hp.slot);

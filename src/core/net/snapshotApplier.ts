@@ -2,6 +2,8 @@ import { createEnemy } from '../../entities/Enemy';
 import { createPickup } from '../../entities/Pickup';
 import { createPlayer } from '../../entities/Player';
 import { initProjectile } from '../../entities/Projectile';
+import { AdaptiveInterpolator, type TrackedRemoteEntity } from '../../engine/net/netInterpolation';
+import type { ClientPredictor } from '../../engine/net/netPrediction';
 import { SeededRng } from '../../engine/SeededRng';
 import type {
   EnemyEntity,
@@ -14,84 +16,41 @@ import type {
 } from '../types';
 import type { World } from '../World';
 
-interface Tracked {
-  ent: { x: number; y: number; prevX?: number; prevY?: number };
-  tx: number;
-  ty: number;
-  vx: number;
-  vy: number;
-  t: number;
-  k: number;
-}
-
-/** Per-client bookkeeping used to interpolate entities between 20 Hz snapshots. */
+/** Per-client bookkeeping used to interpolate remote entities and reconcile snapshots. */
 export class ClientMirrorState {
-  public tracked = new Map<string, Tracked>();
+  public readonly interpolator = new AdaptiveInterpolator();
+  public readonly tracked: Map<string, TrackedRemoteEntity>;
   public projectiles = new Map<number, ReturnType<World['spawnProjectile']>>();
   public lastSnapshotTime = 0;
   public lastRoomSerial = -1;
   public privateState: NetPrivateState | null = null;
+
+  constructor() {
+    this.tracked = this.interpolator.tracked;
+  }
 }
 
-function track(
+/** Call once per client fixed tick (60 Hz): evaluates adaptive interpolation for remote entities. */
+export function stepClientInterpolation(
   state: ClientMirrorState,
-  seen: Set<string>,
-  key: string,
-  ent: Tracked['ent'],
-  nx: number,
-  ny: number,
   now: number,
-  k: number,
-  estimateVelocity: boolean,
+  netMetrics?: { rttMs: number; jitterMs: number },
 ): void {
-  seen.add(key);
-  const rec = state.tracked.get(key);
-  if (!rec || rec.ent !== ent) {
-    ent.x = nx;
-    ent.y = ny;
-    ent.prevX = nx;
-    ent.prevY = ny;
-    state.tracked.set(key, { ent, tx: nx, ty: ny, vx: 0, vy: 0, t: now, k });
-    return;
+  if (netMetrics) {
+    state.interpolator.updateNetworkMetrics(netMetrics.rttMs, netMetrics.jitterMs);
   }
-  const dtSnap = Math.min(0.25, Math.max(0.03, now - rec.t));
-  if (estimateVelocity) {
-    // Smoothed finite-difference velocity so motion keeps flowing between packets.
-    rec.vx = rec.vx * 0.5 + ((nx - rec.tx) / dtSnap) * 0.5;
-    rec.vy = rec.vy * 0.5 + ((ny - rec.ty) / dtSnap) * 0.5;
-  }
-  rec.tx = nx;
-  rec.ty = ny;
-  rec.t = now;
-  rec.k = k;
+  state.interpolator.step(now);
 }
 
-/** Call once per client fixed tick (60 Hz): eases every mirrored entity toward its latest known position. */
-export function stepClientInterpolation(state: ClientMirrorState, now: number): void {
-  for (const rec of state.tracked.values()) {
-    const age = Math.min(0.1, Math.max(0, now - rec.t));
-    const px = rec.tx + rec.vx * age;
-    const py = rec.ty + rec.vy * age;
-    const e = rec.ent;
-    e.prevX = e.x;
-    e.prevY = e.y;
-    const dx = px - e.x;
-    const dy = py - e.y;
-    // Teleports (room change, blink, revive) snap instead of sliding across the arena.
-    if (dx * dx + dy * dy > 260 * 260) {
-      e.x = px;
-      e.y = py;
-      e.prevX = px;
-      e.prevY = py;
-    } else {
-      e.x += dx * rec.k;
-      e.y += dy * rec.k;
-    }
-  }
-}
-
-export function applyNetSnapshot(world: World, snap: NetWorldSnapshot, state: ClientMirrorState, now: number): void {
+export function applyNetSnapshot(
+  world: World,
+  snap: NetWorldSnapshot,
+  state: ClientMirrorState,
+  now: number,
+  predictor?: ClientPredictor,
+): void {
   const seen = new Set<string>();
+  const interp = state.interpolator;
 
   world.score = snap.score;
   world.shards = snap.gold;
@@ -151,8 +110,16 @@ export function applyNetSnapshot(world: World, snap: NetWorldSnapshot, state: Cl
       p = createPlayer({ x: sp.x, y: sp.y }, { slot: sp.slot, name: sp.name, appearance: sp.appearance });
       world.players.push(p);
     }
+    const isPredictedLocal = Boolean(predictor) && p === local;
     p.name = sp.name;
-    p.aimAngle = sp.aimAngle;
+    if (!isPredictedLocal) {
+      p.aimAngle = sp.aimAngle;
+      p.dashTimer = sp.dashTimer;
+      p.dashCooldownTimer = sp.dashCooldownTimer;
+      p.freezeTimer = sp.freezeTimer;
+      p.walkDistance = sp.walkDistance;
+      p.trackingActive = sp.trackingActive;
+    }
     p.hp = sp.hp;
     p.maxHp = sp.maxHp;
     p.trailHp = Math.max(p.trailHp > sp.hp ? p.trailHp : sp.hp, sp.hp);
@@ -162,19 +129,14 @@ export function applyNetSnapshot(world: World, snap: NetWorldSnapshot, state: Cl
     p.reviveProgress = sp.reviveProgress;
     p.invulnTimer = sp.invulnTimer;
     p.hitFlashTimer = sp.hitFlashTimer;
-    p.dashTimer = sp.dashTimer;
-    p.dashCooldownTimer = sp.dashCooldownTimer;
     p.meleeCooldownTimer = sp.meleeCooldownTimer;
     p.abilityCooldownTimer = sp.abilityCooldownTimer;
     p.hyperReflexTimer = sp.hyperReflexTimer;
-    p.freezeTimer = sp.freezeTimer;
     p.poisonTimer = sp.poisonTimer;
     p.activeWeapon = sp.activeWeapon;
     p.unlockedWeapons = [...sp.unlockedWeapons];
     p.weaponLevels = { ...sp.weaponLevels };
     p.appearance = sp.appearance;
-    p.walkDistance = sp.walkDistance;
-    p.trackingActive = sp.trackingActive;
     p.trackingBeamEndX = sp.trackingBeamEndX;
     p.trackingBeamEndY = sp.trackingBeamEndY;
     p.weaponCharge = sp.weaponCharge ?? 0;
@@ -183,7 +145,25 @@ export function applyNetSnapshot(world: World, snap: NetWorldSnapshot, state: Cl
     if (sp.classId) p.classId = sp.classId;
     p.classSkillCooldownTimer = sp.classSkillCooldownTimer ?? 0;
     p.classShieldCharges = sp.classShieldCharges ?? 0;
-    track(state, seen, `p${sp.slot}`, p, sp.x, sp.y, now, p === local ? 0.5 : 0.35, true);
+
+    if (isPredictedLocal && predictor) {
+      predictor.reconcile(world, p, {
+        x: sp.x,
+        y: sp.y,
+        vx: sp.vx,
+        vy: sp.vy,
+        hp: sp.hp,
+        dashTimer: sp.dashTimer,
+        dashCooldownTimer: sp.dashCooldownTimer,
+        dashDirX: sp.dashDirX,
+        dashDirY: sp.dashDirY,
+        freezeTimer: sp.freezeTimer,
+        trackingActive: sp.trackingActive,
+        lastProcessedSeq: sp.lastProcessedSeq,
+      });
+    } else {
+      interp.pushSample(seen, `p${sp.slot}`, p, sp.x, sp.y, now, { estimateVelocity: true });
+    }
   }
   world.player = local;
 
@@ -228,7 +208,7 @@ export function applyNetSnapshot(world: World, snap: NetWorldSnapshot, state: Cl
     e.dying = se.dying;
     e.deathTimer = se.deathTimer;
     e.maxDeathTimer = se.maxDeathTimer;
-    track(state, seen, `e${se.id}`, e, se.x, se.y, now, 0.4, !se.dying);
+    interp.pushSample(seen, `e${se.id}`, e, se.x, se.y, now, { estimateVelocity: !se.dying });
     nextEnemies.push(e);
   }
   world.enemies = nextEnemies;
@@ -260,18 +240,7 @@ export function applyNetSnapshot(world: World, snap: NetWorldSnapshot, state: Cl
     proj.radius = sp.radius;
     proj.color = sp.color;
     proj.life = Math.max(proj.life, 0.5);
-    // Projectiles are extrapolated with their own velocity, so the correction gain can be firm.
-    seen.add(`j${sp.id}`);
-    const rec = state.tracked.get(`j${sp.id}`);
-    if (!rec || rec.ent !== proj) {
-      state.tracked.set(`j${sp.id}`, { ent: proj, tx: sp.x, ty: sp.y, vx: sp.vx, vy: sp.vy, t: now, k: 0.55 });
-    } else {
-      rec.tx = sp.x;
-      rec.ty = sp.y;
-      rec.vx = sp.vx;
-      rec.vy = sp.vy;
-      rec.t = now;
-    }
+    interp.pushSample(seen, `j${sp.id}`, proj, sp.x, sp.y, now, { vx: sp.vx, vy: sp.vy });
   }
   for (const [id, proj] of state.projectiles) {
     if (!liveIds.has(id)) {
@@ -280,7 +249,7 @@ export function applyNetSnapshot(world: World, snap: NetWorldSnapshot, state: Cl
     }
   }
 
-  // --- hazards (static props: rebuilt each snapshot, flash timers come from the host) ---
+  // --- hazards ---
   const oldHazards = new Map<number, HazardEntity>();
   for (const h of world.hazards) oldHazards.set(h.id, h);
   world.hazards = snap.hazards.map((sh) => {
@@ -309,7 +278,7 @@ export function applyNetSnapshot(world: World, snap: NetWorldSnapshot, state: Cl
     p.radius = sp.radius;
     p.value = sp.value;
     p.life = Math.max(p.life, 1);
-    track(state, seen, `k${sp.id}`, p, sp.x, sp.y, now, 0.5, true);
+    interp.pushSample(seen, `k${sp.id}`, p, sp.x, sp.y, now, { estimateVelocity: true });
     return p;
   });
 
@@ -341,15 +310,13 @@ export function applyNetSnapshot(world: World, snap: NetWorldSnapshot, state: Cl
       world.pet.abilityLabel = snap.pet.abilityLabel;
       world.pet.facing = snap.pet.facing;
       world.pet.bobPhase = snap.pet.bobPhase;
-      track(state, seen, 'pet', world.pet, snap.pet.x, snap.pet.y, now, 0.35, true);
+      interp.pushSample(seen, 'pet', world.pet, snap.pet.x, snap.pet.y, now, { estimateVelocity: true });
     }
   } else {
     world.pet = null;
   }
 
-  for (const key of [...state.tracked.keys()]) {
-    if (!seen.has(key)) state.tracked.delete(key);
-  }
+  interp.pruneUnseen(seen);
   state.lastSnapshotTime = now;
 }
 

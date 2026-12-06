@@ -10,7 +10,7 @@ export interface CoopScalingConfig {
   shortLabel: string;
 }
 
-export const COOP_SCALING: Record<1 | 2 | 3 | 4 | 5 | 6, CoopScalingConfig> = {
+export const COOP_SCALING: Record<1 | 2 | 3 | 4, CoopScalingConfig> = {
   1: {
     playerCount: 1,
     enemyHpMult: 1.0,
@@ -55,36 +55,14 @@ export const COOP_SCALING: Record<1 | 2 | 3 | 4 | 5 | 6, CoopScalingConfig> = {
     label: 'Asalto x4 (+140% Vida · +6 Hostiles)',
     shortLabel: '4J · 240%',
   },
-  5: {
-    playerCount: 5,
-    enemyHpMult: 2.85,
-    bossHpMult: 3.7,
-    enemyCountBonus: 8,
-    attackTokensBonus: 4,
-    enemySpeedMult: 1.18,
-    goldMult: 2.0,
-    label: 'Asalto x5 (+185% Vida · +8 Hostiles)',
-    shortLabel: '5J · 285%',
-  },
-  6: {
-    playerCount: 6,
-    enemyHpMult: 3.3,
-    bossHpMult: 4.4,
-    enemyCountBonus: 10,
-    attackTokensBonus: 5,
-    enemySpeedMult: 1.2,
-    goldMult: 2.25,
-    label: 'Legión x6 (+230% Vida · +10 Hostiles)',
-    shortLabel: '6J · 330%',
-  },
 };
 
 export function getCoopScaling(playerCount: number): CoopScalingConfig {
-  const clamped = Math.max(1, Math.min(6, Math.floor(playerCount) || 1)) as 1 | 2 | 3 | 4 | 5 | 6;
+  const clamped = Math.max(1, Math.min(4, Math.floor(playerCount) || 1)) as 1 | 2 | 3 | 4;
   return COOP_SCALING[clamped];
 }
 
-export const PLAYER_SLOT_COLORS = ['#38bdf8', '#34d399', '#fbbf24', '#f472b6', '#fb923c', '#a78bfa'] as const;
+export const PLAYER_SLOT_COLORS = ['#38bdf8', '#34d399', '#fbbf24', '#f472b6'] as const;
 
 export const PLAYER_SLOT_PRESETS = [
   {
@@ -118,21 +96,5 @@ export const PLAYER_SLOT_PRESETS = [
     shoulderStyle: 'spiked' as const,
     armorColor: '#3f2438',
     visorColor: '#f472b6',
-  },
-  {
-    name: 'J5',
-    helmet: 'knight' as const,
-    backGear: 'halo_ring' as const,
-    shoulderStyle: 'sleek' as const,
-    armorColor: '#4a3b1e',
-    visorColor: '#fb923c',
-  },
-  {
-    name: 'J6',
-    helmet: 'cyber' as const,
-    backGear: 'katana' as const,
-    shoulderStyle: 'scarf' as const,
-    armorColor: '#2e2a4a',
-    visorColor: '#a78bfa',
   },
 ] as const;
