@@ -2,6 +2,16 @@ import crypto from 'crypto';
 import type { IncomingMessage } from 'http';
 import { WebSocket, type WebSocketServer } from 'ws';
 import {
+  broadcastRoomState,
+  enableSocketNoDelay,
+  handleFastPing,
+  isFastSnapshotEnvelope,
+  rawDataToUtf8,
+  relayRawSnapshotToGuests,
+  removeSocketFromRoom,
+  type SocketMembership,
+} from './serverRelay.ts';
+import {
   generateRoomCode,
   sanitizeAppearancePayload,
   sanitizeInputCommand,
@@ -20,16 +30,22 @@ import {
 
 export const PROTOCOL_VERSION = '1.0';
 export const MAX_ROOMS = 64;
-export const MAX_ROOM_PLAYERS = 6;
+export const MAX_ROOM_PLAYERS = 4;
 export const MAX_CONNECTIONS_PER_IP = 16;
+/** Sustained 60 Hz continuous input headroom (independent from discrete client_action cap). */
 export const MAX_INPUT_MSGS_PER_SEC = 90;
+export const MAX_INPUT_BYTES = 512;
 export const MAX_CLIENT_ACTIONS_PER_SEC = 25;
+export const MAX_SNAPSHOT_MSGS_PER_SEC = 45;
+export const MAX_SNAPSHOT_BYTES = 65_536;
+export const MAX_PING_MSGS_PER_SEC = 6;
 const HEARTBEAT_MS = 20_000;
 const ROOM_IDLE_TTL_MS = 6 * 60 * 60 * 1000;
 
 export interface MultiplayerServerOptions {
   trustProxy: boolean;
   maxClientActionsPerSec?: number;
+  maxInputMsgsPerSec?: number;
   maxConnectionsPerIp?: number;
 }
 
@@ -43,85 +59,16 @@ export function attachMultiplayerServer(
   options: MultiplayerServerOptions,
 ): MultiplayerServerHandle {
   const rooms = new Map<string, MultiplayerRoom>();
-  const socketMembership = new WeakMap<WebSocket, { clientId: string; roomCode: string | null }>();
+  const socketMembership = new WeakMap<WebSocket, SocketMembership>();
   const connectionsPerIp = new Map<string, number>();
   const maxConnectionsPerIp = options.maxConnectionsPerIp ?? MAX_CONNECTIONS_PER_IP;
   const maxClientActionsPerSec = options.maxClientActionsPerSec ?? MAX_CLIENT_ACTIONS_PER_SEC;
-
-  const broadcastRoomState = (room: MultiplayerRoom) => {
-    const publicPlayers = room.members.map((m) => ({
-      clientId: m.clientId,
-      slot: m.slot,
-      name: m.name,
-      ready: m.ready,
-      isHost: m.isHost,
-      appearance: m.appearance,
-    }));
-    for (const member of room.members) {
-      if (member.ws.readyState === WebSocket.OPEN) {
-        member.ws.send(
-          JSON.stringify({
-            type: 'room_state',
-            roomCode: room.roomCode,
-            mode: room.mode,
-            seed: room.seed,
-            inProgress: room.inProgress,
-            clientId: member.clientId,
-            players: publicPlayers,
-          }),
-        );
-      }
-    }
-  };
-
-  const removeFromRoom = (ws: WebSocket) => {
-    const info = socketMembership.get(ws);
-    if (!info || !info.roomCode) return;
-    const room = rooms.get(info.roomCode);
-    info.roomCode = null;
-    if (!room) return;
-
-    const idx = room.members.findIndex((m) => m.ws === ws);
-    if (idx === -1) return;
-    const removed = room.members[idx];
-    room.members.splice(idx, 1);
-
-    if (room.members.length === 0) {
-      rooms.delete(room.roomCode);
-      return;
-    }
-
-    if (removed.isHost && room.inProgress) {
-      const closed = JSON.stringify({ type: 'room_closed', reason: 'host_left' });
-      for (const m of room.members) {
-        const mi = socketMembership.get(m.ws);
-        if (mi) mi.roomCode = null;
-        if (m.ws.readyState === WebSocket.OPEN) m.ws.send(closed);
-      }
-      rooms.delete(room.roomCode);
-      return;
-    }
-
-    if (!room.inProgress) {
-      room.members.forEach((m, i) => {
-        m.slot = i;
-      });
-    }
-    if (removed.isHost && room.members.length > 0) {
-      room.members[0].isHost = true;
-      room.members[0].ready = true;
-    }
-
-    if (room.inProgress) {
-      const host = room.members.find((m) => m.isHost);
-      if (host && host.ws.readyState === WebSocket.OPEN) {
-        host.ws.send(JSON.stringify({ type: 'player_left', slot: removed.slot }));
-      }
-    }
-    broadcastRoomState(room);
-  };
+  const maxInputMsgsPerSec = options.maxInputMsgsPerSec ?? MAX_INPUT_MSGS_PER_SEC;
+  const removeFromRoom = (ws: WebSocket) => removeSocketFromRoom(ws, rooms, socketMembership);
 
   mpWss.on('connection', (clientWs: WebSocket, request: IncomingMessage) => {
+    enableSocketNoDelay(request.socket);
+
     const ip = getClientIp(request, options.trustProxy);
     const open = connectionsPerIp.get(ip) ?? 0;
     if (open >= maxConnectionsPerIp) {
@@ -150,8 +97,10 @@ export function attachMultiplayerServer(
     }, HEARTBEAT_MS);
     heartbeat.unref();
 
-    const inputLimiter = new FixedWindowRateLimiter(MAX_INPUT_MSGS_PER_SEC, 1000);
+    const inputLimiter = new FixedWindowRateLimiter(maxInputMsgsPerSec, 1000);
     const actionLimiter = new FixedWindowRateLimiter(maxClientActionsPerSec, 1000);
+    const snapshotLimiter = new FixedWindowRateLimiter(MAX_SNAPSHOT_MSGS_PER_SEC, 1000);
+    const pingLimiter = new FixedWindowRateLimiter(MAX_PING_MSGS_PER_SEC, 1000);
 
     const sendError = (message: string) => {
       if (clientWs.readyState === WebSocket.OPEN) {
@@ -160,14 +109,35 @@ export function attachMultiplayerServer(
     };
 
     clientWs.on('message', (raw) => {
-      const msg = parseJsonObject(raw.toString());
+      const { text: rawStr, byteLength } = rawDataToUtf8(raw);
+
+      // Fast-path 1: application-level ping/pong for RTT & jitter telemetry.
+      if (handleFastPing(rawStr, byteLength, clientWs, pingLimiter)) {
+        return;
+      }
+
+      const membership = socketMembership.get(clientWs);
+      if (!membership) return;
+
+      // Fast-path 2: zero-reparse snapshot relay from host to room guests.
+      if (isFastSnapshotEnvelope(rawStr)) {
+        if (byteLength > MAX_SNAPSHOT_BYTES) return;
+        if (!membership.roomCode) return;
+        const room = rooms.get(membership.roomCode);
+        if (!room) return;
+        const member = room.members.find((m) => m.ws === clientWs);
+        if (!member || !member.isHost) return;
+        if (!snapshotLimiter.consume('snapshot').allowed) return;
+        relayRawSnapshotToGuests(room, clientWs, rawStr);
+        return;
+      }
+
+      const msg = parseJsonObject(rawStr);
       if (!msg) {
         sendError('Payload inválido: se esperaba un objeto JSON.');
         return;
       }
       const type = typeof msg.type === 'string' ? msg.type : '';
-      const membership = socketMembership.get(clientWs);
-      if (!membership) return;
 
       if (type === 'create_room') {
         removeFromRoom(clientWs);
@@ -314,6 +284,7 @@ export function attachMultiplayerServer(
       }
 
       if (type === 'input') {
+        if (byteLength > MAX_INPUT_BYTES) return;
         if (!inputLimiter.consume('input').allowed) return;
         const command = sanitizeInputCommand(msg.command);
         if (!command) return;
@@ -381,16 +352,14 @@ export function attachMultiplayerServer(
       }
 
       if (type === 'state_snapshot') {
+        if (byteLength > MAX_SNAPSHOT_BYTES) return;
         if (!member.isHost || !isPlainJsonObject(msg.snapshot)) return;
+        if (!snapshotLimiter.consume('snapshot').allowed) return;
         const serialized = JSON.stringify({
           type: 'state_snapshot',
           snapshot: msg.snapshot,
         });
-        for (const m of room.members) {
-          if (m.ws !== clientWs && m.ws.readyState === WebSocket.OPEN) {
-            m.ws.send(serialized);
-          }
-        }
+        relayRawSnapshotToGuests(room, clientWs, serialized);
       }
     });
 

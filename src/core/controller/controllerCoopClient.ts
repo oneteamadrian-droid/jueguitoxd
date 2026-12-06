@@ -81,6 +81,7 @@ export function resetToSoloState(ctrl: GameController, state: ControllerState): 
   state.draftActive = false;
   state.draftIsMidRun = false;
   state.mirror = new ClientMirrorState();
+  state.predictor.reset();
   state.pendingSnap = null;
   state.pendingFx = [];
   state.fxBuffer.length = 0;
@@ -164,6 +165,7 @@ export function startClientRun(ctrl: GameController, state: ControllerState, see
   w.enterClientMirror();
   w.modalOwnerSlot = w.localSlot;
   state.mirror = new ClientMirrorState();
+  state.predictor.reset();
   state.pendingSnap = null;
   state.pendingFx = [];
   state.clientClock = 0;
@@ -211,6 +213,7 @@ export function handleRoomEvent(
     ctrl.world.applyRemoteRoom(layout);
     state.mirror = new ClientMirrorState();
     state.mirror.lastRoomSerial = Number(ev.serial) || 0;
+    state.predictor.reset();
     state.pendingSnap = null;
     state.pendingFx = [];
     state.cameraSnapPending = true;
@@ -225,9 +228,13 @@ export function handleDirect(
   if (ctrl.world.netRole !== 'client' || payload.kind !== 'private') return;
   const st = payload.state as NetPrivateState | undefined;
   if (!st || typeof st !== 'object' || !st.stats) return;
+  const hadModal = ctrl.world.upgradeChoices.length > 0 || Boolean(ctrl.world.pendingWeaponOffer);
   applyPrivateState(ctrl.world, st, state.mirror);
   state.modalSecondsLeft = st.modalSecondsLeft;
-  emitHudNow(ctrl, state);
+  const hasModal = ctrl.world.upgradeChoices.length > 0 || Boolean(ctrl.world.pendingWeaponOffer);
+  if (hadModal !== hasModal || hasModal) {
+    emitHudNow(ctrl, state);
+  }
 }
 
 function clientSetPhase(ctrl: GameController, state: ControllerState, next: HudSnapshot['phase']): void {
@@ -269,22 +276,30 @@ export function clientFixedUpdate(ctrl: GameController, state: ControllerState, 
     state.pendingFx = [];
     if (snap.roomSerial === state.mirror.lastRoomSerial) {
       try {
-        applyNetSnapshot(w, snap, state.mirror, state.clientClock);
+        applyNetSnapshot(w, snap, state.mirror, state.clientClock, state.predictor);
         state.modalSecondsLeft = snap.modalSecondsLeft;
         clientSetPhase(ctrl, state, snap.phase);
-        for (const ev of fx) applyNetFx(w, ev);
+        const localSlot = w.localSlot;
+        for (const ev of fx) {
+          if (ev.slot === localSlot) {
+            if (ev.type === 'dash' && state.predictor.shouldSkipHostDashFx(state.clientClock)) continue;
+            if (ev.type === 'shot' && state.predictor.shouldSkipHostShotFx(state.clientClock)) continue;
+          }
+          applyNetFx(w, ev);
+        }
         if (state.cameraSnapPending) {
           state.cameraSnapPending = false;
           snapCameraToLocal(ctrl);
         }
       } catch (err) {
-        // A malformed packet must never take the game down: drop it and keep going.
         console.warn('[coop] snapshot ignored', err);
       }
     }
   }
 
-  stepClientInterpolation(state.mirror, state.clientClock);
+  const tel = ctrl.net.getTelemetry();
+  stepClientInterpolation(state.mirror, state.clientClock, { rttMs: tel.rttMs, jitterMs: tel.jitterMs });
+  ctrl.net.telemetry.setInterpDelayMs(state.mirror.interpolator.getDelayMs());
 
   // Biome traps are cosmetic on clients (the host applies the damage): keep their animation phase running.
   for (const trap of w.biomeTraps) {
@@ -301,14 +316,15 @@ export function clientFixedUpdate(ctrl: GameController, state: ControllerState, 
     state.runSeconds += dt;
   }
   if (phase === 'playing' && state.clientTick % CLIENT_INPUT_EVERY_TICKS === 0) {
-    sendClientInput(ctrl, state);
+    sendClientInput(ctrl, state, dt);
   }
   ctrl.input.tickBuffers(dt);
   ctrl.input.endFixedStep();
 }
 
-function sendClientInput(ctrl: GameController, state: ControllerState): void {
-  const me = ctrl.world.getLocalPlayer();
+function sendClientInput(ctrl: GameController, state: ControllerState, dt: number): void {
+  const w = ctrl.world;
+  const me = w.getLocalPlayer();
   const snap = ctrl.input.getSnapshot();
   let aim = me.aimAngle;
   let hasAim = false;
@@ -319,7 +335,7 @@ function sendClientInput(ctrl: GameController, state: ControllerState): void {
     aim = Math.atan2(snap.pointer.worldY - me.y, snap.pointer.worldX - me.x);
     hasAim = true;
   }
-  if (hasAim && me.hp > 0) me.aimAngle = aim; // keep the local sprite snappy instead of waiting for the host
+  if (hasAim && me.hp > 0) me.aimAngle = aim;
   const cmd: PlayerInputCommand = {
     moveX: snap.moveX,
     moveY: snap.moveY,
@@ -342,5 +358,37 @@ function sendClientInput(ctrl: GameController, state: ControllerState): void {
     cmd.cycleWeaponDelta = state.pendingWeaponCycle;
     state.pendingWeaponCycle = null;
   }
+
+  // Immediate 60 Hz client-side prediction + local visual/audio responsiveness.
+  const pred = state.predictor.recordAndPredict(w, me, cmd, dt);
+  if (pred.dashed && me.hp > 0) {
+    state.predictor.markLocalDashFx(state.clientClock);
+    w.spawnDashGhost(me.x, me.y, me.aimAngle, me.appearance.visorColor);
+    w.spawnParticles(me.x, me.y, '#22d3ee', 8, 200, [2, 3.8]);
+    w.bus.emit('playerDashed', { x: me.x, y: me.y, dirX: me.dashDirX, dirY: me.dashDirY });
+  }
+  if ((cmd.primaryJustPressed || cmd.primaryHeld) && me.hp > 0) {
+    const baseCd =
+      me.activeWeapon === 'sniper'
+        ? me.stats.sniperCooldown
+        : me.activeWeapon === 'rocket'
+          ? me.stats.rocketCooldown
+          : me.activeWeapon === 'shotgun'
+            ? me.stats.shotgunCooldown
+            : me.activeWeapon === 'plasma'
+              ? me.stats.plasmaCooldown
+              : me.stats.flickCooldown;
+    const fireInterval = Math.max(0.11, baseCd);
+    if (state.predictor.tryTriggerLocalShotFx(state.clientClock, fireInterval)) {
+      w.spawnMuzzleFlash(
+        me.x + Math.cos(aim) * 20,
+        me.y + Math.sin(aim) * 20,
+        aim,
+        me.appearance.visorColor,
+      );
+      w.bus.emit('shotFired', { x: me.x, y: me.y, angle: aim, weapon: me.activeWeapon });
+    }
+  }
+
   ctrl.net.sendInput(cmd);
 }

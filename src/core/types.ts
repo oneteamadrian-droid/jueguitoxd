@@ -19,6 +19,8 @@ export interface SquadSeat {
 }
 
 export interface PlayerInputCommand {
+  seq?: number;
+  dt?: number;
   moveX: number;
   moveY: number;
   aimAngle: number;
@@ -159,6 +161,11 @@ export interface NetWorldSnapshot {
     name: string;
     x: number;
     y: number;
+    vx?: number;
+    vy?: number;
+    dashDirX?: number;
+    dashDirY?: number;
+    lastProcessedSeq?: number;
     aimAngle: number;
     hp: number;
     maxHp: number;

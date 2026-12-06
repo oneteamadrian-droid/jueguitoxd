@@ -50,6 +50,7 @@ export function runSquadSystems(ctrl: GameController, state: ControllerState, dt
       if (p === local) continue;
       const ri = state.remoteInputs.get(p.slot);
       if (!ri) continue;
+      ri.advanceQueuedInput();
       ri.tickBuffers(dt);
       w.withPlayer(p, () => {
         updateMovementSystem(w, ri, dt);
@@ -184,6 +185,11 @@ export function coopHostAfterTick(ctrl: GameController, state: ControllerState):
   const phaseChanged = phase !== state.lastSentPhase;
   if (phaseChanged || state.netTick % SNAPSHOT_EVERY_TICKS === 0) {
     const fx = capFxEvents(state.fxBuffer.splice(0));
+    const ackSeqBySlot = new Map<number, number>();
+    for (const [slot, ri] of state.remoteInputs) {
+      const ack = ri.getLastProcessedSeq();
+      if (ack > 0) ackSeqBySlot.set(slot, ack);
+    }
     ctrl.net.sendSnapshot(
       buildNetSnapshot(w, {
         tick: state.netTick,
@@ -191,6 +197,7 @@ export function coopHostAfterTick(ctrl: GameController, state: ControllerState):
         roomSerial: state.roomSerial,
         modalSecondsLeft: state.modalSecondsLeft,
         fx,
+        ackSeqBySlot,
       }),
     );
     state.lastSentPhase = phase;

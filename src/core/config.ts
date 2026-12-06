@@ -41,7 +41,7 @@ export const ARENA_CONFIG = {
 } as const;
 
 export const MAX_EQUIPPED_WEAPONS = 2;
-export const MAX_PLAYERS = 6;
+export const MAX_PLAYERS = 4;
 
 export const BASE_PLAYER_STATS: PlayerStats = {
   maxHp: 6,

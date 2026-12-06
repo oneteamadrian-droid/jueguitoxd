@@ -264,7 +264,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
             onClick={onOpenMultiplayer}
             className="y2k-btn-ghost w-full min-h-[46px] border-[#2ea893]/80 hover:border-[#2ea893] font-display font-bold text-base uppercase tracking-[0.12em] cursor-pointer"
           >
-            Multijugador · hasta 6 · LAN / Online
+            Multijugador · hasta 4 · LAN / Online
           </button>
 
           <button

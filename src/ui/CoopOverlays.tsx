@@ -48,6 +48,27 @@ export const SquadHud: React.FC<{ hud: HudSnapshot }> = ({ hud }) => {
         <div className="hidden sm:block y2k-label text-[9px] text-[#c9973e] px-1">
           {hud.difficultyLabel}
         </div>
+        {hud.netTelemetry && (
+          <div
+            data-testid="net-telemetry"
+            className="flex items-center gap-1.5 px-1.5 py-0.5 bg-[#0c0d11]/88 border border-[#3a3e47] text-[9px] font-mono font-mono-tabular text-[#9b968a]"
+            title={`Latencia ${hud.netTelemetry.rttMs} ms · Jitter ${hud.netTelemetry.jitterMs} ms · Buffer ${hud.netTelemetry.interpDelayMs} ms`}
+          >
+            <span
+              className="inline-block w-1.5 h-1.5 rounded-full shrink-0"
+              style={{
+                backgroundColor:
+                  hud.netTelemetry.quality === 'lan' || hud.netTelemetry.quality === 'good'
+                    ? '#2ea893'
+                    : hud.netTelemetry.quality === 'fair'
+                      ? '#c9973e'
+                      : '#d92638',
+              }}
+            />
+            <span className="text-[#e5dfd2]">{hud.netTelemetry.rttMs}ms</span>
+            <span className="text-[#6d6a63]">±{hud.netTelemetry.jitterMs}</span>
+          </div>
+        )}
       </div>
 
       {upgradeOpen && (

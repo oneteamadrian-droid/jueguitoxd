@@ -42,6 +42,9 @@ export function getSnapshot(ctrl: GameController, state: ControllerState): HudSn
     hud.bossWeaponOffer = null;
     hud.pendingWeaponOffer = null;
   }
+  if (w.netRole !== 'solo') {
+    hud.netTelemetry = ctrl.net.telemetry.toHudSummary();
+  }
   return hud;
 }
 

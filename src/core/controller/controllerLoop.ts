@@ -8,6 +8,7 @@ import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controller
 import {
   buildHudKey,
   emitHudNow,
+  HUD_THROTTLE_SECONDS,
   recordFinishedRun,
   snapCameraToLocal,
   type ControllerState,
@@ -194,7 +195,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
     );
 
     state.hudThrottleTimer += realDt;
-    if (state.hudThrottleTimer >= 0.08) {
+    if (state.hudThrottleTimer >= HUD_THROTTLE_SECONDS) {
       state.hudThrottleTimer = 0;
       const snap = ctrl.getSnapshot();
       const key = buildHudKey(snap);

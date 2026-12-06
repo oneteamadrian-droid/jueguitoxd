@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import { WebSocketServer } from 'ws';
 import { MAX_LIVE_CONNS_PER_IP, attachLiveVoiceServer } from './serverLive.ts';
 import { MAX_ROOM_PLAYERS, PROTOCOL_VERSION, attachMultiplayerServer } from './serverMultiplayer.ts';
+import { enableSocketNoDelay } from './serverRelay.ts';
 import {
   FixedWindowRateLimiter,
   createCorsAndOriginMiddleware,
@@ -54,6 +55,7 @@ export interface ServerOptions {
   liveRateLimit?: { maxRequests: number; windowMs: number };
   maxLiveConnsPerIp?: number;
   maxClientActionsPerSec?: number;
+  maxInputMsgsPerSec?: number;
   maxConnectionsPerIp?: number;
 }
 
@@ -105,12 +107,16 @@ export async function createAppServer(options: ServerOptions = {}): Promise<AppS
   });
 
   const httpServer = createHttpServer(app);
+  httpServer.on('connection', (socket) => {
+    enableSocketNoDelay(socket);
+  });
   const wss = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 });
-  const mpWss = new WebSocketServer({ noServer: true, maxPayload: 128 * 1024 });
+  const mpWss = new WebSocketServer({ noServer: true, maxPayload: 128 * 1024, perMessageDeflate: false });
 
   const mpHandle = attachMultiplayerServer(mpWss, {
     trustProxy,
     maxClientActionsPerSec: options.maxClientActionsPerSec,
+    maxInputMsgsPerSec: options.maxInputMsgsPerSec,
     maxConnectionsPerIp: options.maxConnectionsPerIp,
   });
 
@@ -201,6 +207,7 @@ export async function createAppServer(options: ServerOptions = {}): Promise<AppS
         rejectUpgradeSocket(socket, 403, 'Forbidden');
         return;
       }
+      enableSocketNoDelay(socket);
       mpWss.handleUpgrade(request, socket, head, (ws) => {
         mpWss.emit('connection', ws, request);
       });

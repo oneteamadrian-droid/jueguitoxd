@@ -169,7 +169,7 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
 
   const inRoom = Boolean(lobby.roomCode);
   const count = Math.max(1, lobby.players.length);
-  const scaling = COOP_SCALING[Math.min(MAX_PLAYERS, count) as 1 | 2 | 3 | 4 | 5 | 6];
+  const scaling = COOP_SCALING[Math.min(MAX_PLAYERS, count) as 1 | 2 | 3 | 4];
   const me = lobby.players.find((p) => p.slot === lobby.mySlot);
   const allReady = lobby.players.every((p) => p.isHost || p.ready);
 
