@@ -13,6 +13,7 @@ import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
 import type { UpgradeOption } from '../types';
 import type { World } from '../World';
 import { getBiomeForkChoices } from './runMap';
+import { findSafeArenaPosition } from './worldGeometry';
 
 export function canSelectNarrativeChoice(world: World, choice: NarrativeChoiceDef): {
   allowed: boolean;
@@ -128,8 +129,8 @@ function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): void {
 
   if (eff.triggerAmbush) {
     const ambushRng = new SeededRng(`${world.seed}:evambush:${world.room.roomNumber}`);
-    const posA = { x: world.room.width * 0.3, y: world.room.height * 0.35 };
-    const posB = { x: world.room.width * 0.7, y: world.room.height * 0.35 };
+    const posA = findSafeArenaPosition(world.room, world.room.width * 0.3, world.room.height * 0.35, 22);
+    const posB = findSafeArenaPosition(world.room, world.room.width * 0.7, world.room.height * 0.35, 22);
     world.enemies.push(
       createEnemy(world.allocId(), 'lancer', posA, Math.max(2, world.room.roomNumber), ambushRng, {
         isElite: true,

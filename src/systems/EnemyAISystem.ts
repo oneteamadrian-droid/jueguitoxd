@@ -66,6 +66,13 @@ export function updateEnemyAISystem(
       continue;
     }
 
+    if (!Number.isFinite(e.hp) || e.hp <= 0) {
+      e.hp = 0;
+      if (e.isBoss) e.phaseTransitionTimer = 0;
+      world.damageEnemy(e, 1, 0, 0, false);
+      if (e.dying) continue;
+    }
+
     // Decay rolling boss 1s burst damage window and embedded Stinger crystal stacks
     if (e.isBoss && e.bossRecentDamage > 0) {
       const decayRate = e.maxHp * (BOSS_BALANCE.dpsSoftThresholdRatio / BOSS_BALANCE.dpsWindowSec);

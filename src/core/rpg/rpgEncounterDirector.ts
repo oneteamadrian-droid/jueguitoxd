@@ -19,6 +19,7 @@ import type { BiomeId, EnemyArchetype, EnemyEntity } from '../types';
 import type { World } from '../World';
 import { createEnemy } from '../../entities/Enemy';
 import { spawnStatusZoneCapped } from '../../systems/RelicSystem';
+import { findSafeArenaPosition } from '../world/worldGeometry';
 import { grantRpgXp, syncRpgBonusesToPlayer } from './rpgCharacter';
 import { grantWeaponMasteryXp } from './rpgBuilds';
 import { updateCachedRpgProfile } from './rpgPersistence';
@@ -203,7 +204,7 @@ export function applyExtendedAffixDamageMitigation(
 
 /** Per-tick behaviors for `regenerative` and `summoner` extended elite affixes. */
 export function updateExtendedEliteAffixTick(world: World, enemy: EnemyEntity, dt: number): void {
-  if (!enemy.rpgAffix || enemy.dying) return;
+  if (!enemy.rpgAffix || enemy.dying || enemy.hp <= 0) return;
 
   if (enemy.rpgAffix === 'regenerative') {
     enemy.eliteRegenTimer += dt;
@@ -220,15 +221,20 @@ export function updateExtendedEliteAffixTick(world: World, enemy: EnemyEntity, d
       enemy.rpgSummonTimer = 5.5;
       if (world.livingEnemyCount() < ENCOUNTER_CONSTANTS.maxRoomEnemiesCap) {
         const ang = world.rng.range(0, Math.PI * 2);
-        const sx = Math.max(96, Math.min(world.room.width - 96, enemy.x + Math.cos(ang) * 44));
-        const sy = Math.max(96, Math.min(world.room.height - 96, enemy.y + Math.sin(ang) * 44));
-        const mini = createEnemy(world.allocId(), 'swarmer', { x: sx, y: sy }, world.room.roomNumber, world.rng, {
+        const pt = findSafeArenaPosition(
+          world.room,
+          enemy.x + Math.cos(ang) * 44,
+          enemy.y + Math.sin(ang) * 44,
+          18,
+          { x: enemy.x, y: enemy.y },
+        );
+        const mini = createEnemy(world.allocId(), 'swarmer', pt, world.room.roomNumber, world.rng, {
           playerCount: world.playerCount,
         });
         mini.maxHp = Math.max(14, Math.round(mini.maxHp * 0.5));
         mini.hp = mini.maxHp;
         world.enemies.push(mini);
-        world.spawnShockwave(sx, sy, 36, '#c9973e', 0.25);
+        world.spawnShockwave(pt.x, pt.y, 36, '#c9973e', 0.25);
       }
     }
   }
@@ -236,7 +242,7 @@ export function updateExtendedEliteAffixTick(world: World, enemy: EnemyEntity, d
 
 /** Triggers `vampiric` elite heal when an enemy hits a player. */
 export function onExtendedAffixHitPlayer(world: World, enemy: EnemyEntity): void {
-  if (enemy.rpgAffix !== 'vampiric' || enemy.dying) return;
+  if (enemy.rpgAffix !== 'vampiric' || enemy.dying || enemy.hp <= 0) return;
   const heal = Math.max(6, Math.round(enemy.maxHp * 0.12));
   enemy.hp = Math.min(enemy.maxHp, enemy.hp + heal);
   world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 14, `+${heal} VAMP`, '#d92638', 0.92);

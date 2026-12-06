@@ -299,19 +299,21 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
           ))}
         </div>
 
-        {/* Botón de salida para Pactos, Herrero, Curandero y Eventos Narrativos */}
-        {(isPact || isNpcMode || isNarrative) && (
+        {/* Botón de salida para Pactos, Herrero, Curandero, Eventos Narrativos o estados sin opciones */}
+        {(isPact || isNpcMode || isNarrative || choices.length === 0) && (
           <button
             type="button"
             data-testid="skip-pact-button"
-            onClick={onSkipCursedPact}
+            onClick={mode === 'weapon_swap' ? onDeclineWeaponOffer : onSkipCursedPact}
             className="y2k-btn-ghost mt-4 min-h-[44px] px-6 py-2 font-mono font-bold uppercase text-xs tracking-[0.14em] cursor-pointer"
           >
-            {isPact
-              ? 'Rechazar Pacto y Volver al Santuario [Esc]'
-              : isNarrative
-                ? 'Marcharse sin Intervenir [Esc]'
-                : 'Salir y Volver a la Sala [Esc]'}
+            {mode === 'weapon_swap' || choices.length === 0
+              ? 'Continuar y Volver a la Sala [Esc]'
+              : isPact
+                ? 'Rechazar Pacto y Volver al Santuario [Esc]'
+                : isNarrative
+                  ? 'Marcharse sin Intervenir [Esc]'
+                  : 'Salir y Volver a la Sala [Esc]'}
           </button>
         )}
       </div>

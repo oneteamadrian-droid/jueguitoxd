@@ -38,6 +38,7 @@ export interface DoorVoteState {
   votesBySlot: Record<number, string>;
   hostSlot: number;
   options: string[];
+  resolvedDoorId?: string | null;
 }
 
 export const DOOR_REWARD_META: Readonly<
@@ -177,6 +178,52 @@ function findValidatedWallDoorRect(
   return null;
 }
 
+function findValidatedFallbackDoorRect(
+  layout: RoomLayout,
+  preferredDir: ExitDirection,
+  bfs: ReturnType<typeof buildBfsReachableSet>,
+  existingRects: readonly { x: number; y: number; width: number; height: number }[],
+): { dir: ExitDirection; rect: { x: number; y: number; width: number; height: number } } {
+  const wall = ARENA_CONFIG.wallThickness;
+  const solids = [...layout.wallBlocks, ...layout.obstacles];
+  const dirs: ExitDirection[] = [
+    preferredDir,
+    ...(['north', 'east', 'west', 'south'] as const).filter(
+      (d) => d !== layout.entryDirection && d !== preferredDir,
+    ),
+  ];
+  const fracs = [0.28, 0.72, 0.32, 0.68, 0.24, 0.76, 0.5];
+  const overlapsExisting = (rect: { x: number; y: number; width: number; height: number }): boolean => {
+    const box: ObstacleRect = { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
+    return existingRects.some((ex) =>
+      rectsOverlap(box, { x: ex.x, y: ex.y, w: ex.width, h: ex.height }, 12),
+    );
+  };
+
+  for (const dir of dirs) {
+    for (const frac of fracs) {
+      const cand = buildDoorRectOnWall(dir, frac, layout.width, layout.height, wall);
+      const rect = { x: cand.x, y: cand.y, width: cand.width, height: cand.height };
+      const doorBox: ObstacleRect = { x: cand.x, y: cand.y, w: cand.width, h: cand.height };
+      if (overlapsExisting(rect)) continue;
+      if (layout.wallBlocks.some((wb) => rectsOverlap(doorBox, wb, 8))) continue;
+      if (pointInsideObstacles(cand.approachPt.x, cand.approachPt.y, 18, solids)) continue;
+
+      const pc = Math.max(0, Math.min(bfs.cols - 1, Math.floor((cand.approachPt.x - bfs.originX) / bfs.cell)));
+      const pr = Math.max(0, Math.min(bfs.rows - 1, Math.floor((cand.approachPt.y - bfs.originY) / bfs.cell)));
+      if (bfs.visited[pr * bfs.cols + pc]) {
+        return { dir, rect };
+      }
+    }
+  }
+
+  const fallbackCand = buildDoorRectOnWall(preferredDir, 0.28, layout.width, layout.height, wall);
+  return {
+    dir: preferredDir,
+    rect: { x: fallbackCand.x, y: fallbackCand.y, width: fallbackCand.width, height: fallbackCand.height },
+  };
+}
+
 /**
  * Places 1 to 3 physical route doors on distinct perimeter walls, validated by BFS against cutouts.
  * When `biomeForks` is passed (post-Boss #2 / #4), places 2 dual Biome Portals with distinct bosses & factions.
@@ -213,10 +260,8 @@ export function placeRouteDoorsForRoom(
     const portals: PhysicalRouteDoor[] = [];
     for (let i = 0; i < 2; i++) {
       const fork = biomeForks[i];
-      const slot = validWalls[i] ?? {
-        dir: validWalls[0].dir,
-        rect: buildDoorRectOnWall(validWalls[0].dir, i === 0 ? 0.32 : 0.68, layout.width, layout.height, ARENA_CONFIG.wallThickness),
-      };
+      const slot =
+        validWalls[i] ?? findValidatedFallbackDoorRect(layout, validWalls[0].dir, bfs, portals);
       const factionName = RPG_FACTION_META[fork.factionAffinity].shortName;
       portals.push({
         id: `portal-${fork.biomeId}`,
@@ -246,16 +291,8 @@ export function placeRouteDoorsForRoom(
   for (let i = 0; i < count; i++) {
     const node = nextNodes[i];
     const rmeta = DOOR_REWARD_META[node.rewardKind];
-    const slot = validWalls[i] ?? {
-      dir: validWalls[0].dir,
-      rect: buildDoorRectOnWall(
-        validWalls[0].dir,
-        i === 1 ? 0.28 : 0.72,
-        layout.width,
-        layout.height,
-        ARENA_CONFIG.wallThickness,
-      ),
-    };
+    const slot =
+      validWalls[i] ?? findValidatedFallbackDoorRect(layout, validWalls[0].dir, bfs, doors);
     const skullsStr = node.riskSkulls > 0 ? '☠'.repeat(node.riskSkulls) : 'SEGURA';
     doors.push({
       id: `door-${node.id}`,
@@ -341,6 +378,7 @@ export function createDoorVoteState(doorIds: readonly string[], hostSlot = 0): D
     votesBySlot: {},
     hostSlot,
     options: [...doorIds],
+    resolvedDoorId: null,
   };
 }
 
@@ -390,6 +428,7 @@ export function castDoorVote(
     if (unanimous) {
       state.active = false;
       state.timeLeftSec = 0;
+      state.resolvedDoorId = doorId;
       return { resolvedDoorId: doorId };
     }
   }
@@ -402,7 +441,9 @@ export function tickDoorVote(state: DoorVoteState, dt: number): { resolvedDoorId
   state.timeLeftSec = Math.max(0, state.timeLeftSec - dt);
   if (state.timeLeftSec <= 0) {
     state.active = false;
-    return { resolvedDoorId: resolveDoorVote(state) };
+    const resolved = resolveDoorVote(state);
+    state.resolvedDoorId = resolved;
+    return { resolvedDoorId: resolved };
   }
   return { resolvedDoorId: null };
 }

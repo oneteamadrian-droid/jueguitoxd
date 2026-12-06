@@ -14,7 +14,15 @@ import {
 // ---------------------------------------------------------------- upgrade windows (one owner at a time)
 
 export function enterUpgradePhase(ctrl: GameController, state: ControllerState): void {
-  ctrl.world.modalOwnerSlot = ctrl.world.player.slot;
+  const w = ctrl.world;
+  if (
+    (w.upgradeMode === 'weapon_swap' && !w.pendingWeaponOffer) ||
+    (w.upgradeMode !== 'weapon_swap' && w.upgradeChoices.length === 0)
+  ) {
+    abandonModal(ctrl, state);
+    return;
+  }
+  w.modalOwnerSlot = w.player.slot;
   state.modalSecondsLeft = MODAL_TIMEOUT_SECONDS;
   ctrl.fsm.transition('upgrade');
 }
@@ -138,8 +146,9 @@ export function replaceWeaponSlotCore(ctrl: GameController, state: ControllerSta
 export function declineWeaponOfferCore(ctrl: GameController, state: ControllerState): void {
   if (!ctrl.fsm.is('upgrade') || ctrl.world.upgradeMode !== 'weapon_swap') return;
   ctrl.audio.unlock();
-  if (!ctrl.world.declineWeaponOffer()) return;
-  ctrl.audio.playPickup();
+  if (ctrl.world.declineWeaponOffer()) {
+    ctrl.audio.playPickup();
+  }
   finishWeaponSwapTransition(ctrl, state);
 }
 
@@ -197,6 +206,9 @@ export function skipCursedPactCore(ctrl: GameController, state: ControllerState)
     return;
   }
   if (mode !== 'cursed_pact' && mode !== 'blacksmith' && mode !== 'healer' && mode !== 'narrative_event') {
+    if (ctrl.world.upgradeChoices.length === 0) {
+      abandonModal(ctrl, state);
+    }
     return;
   }
   ctrl.world.upgradeChoices = [];

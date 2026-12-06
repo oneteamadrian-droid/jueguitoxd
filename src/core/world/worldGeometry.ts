@@ -1,5 +1,64 @@
 import { ARENA_CONFIG } from '../config';
-import type { RoomLayout } from '../types';
+import { pointInsideObstacles } from '../room/roomGeometry';
+import type { RoomLayout, Vec2 } from '../types';
+
+export function findSafeArenaPosition(
+  room: RoomLayout,
+  x: number,
+  y: number,
+  radius = 20,
+  fallback?: Vec2,
+): Vec2 {
+  const wall = ARENA_CONFIG.wallThickness;
+  const margin = wall + Math.max(8, radius + 8);
+  const minX = Math.min(margin, room.width * 0.5);
+  const maxX = Math.max(minX, room.width - margin);
+  const minY = Math.min(margin, room.height * 0.5);
+  const maxY = Math.max(minY, room.height - margin);
+
+  const rawX = Number.isFinite(x) ? x : room.width * 0.5;
+  const rawY = Number.isFinite(y) ? y : room.height * 0.5;
+  const cx = Math.max(minX, Math.min(maxX, rawX));
+  const cy = Math.max(minY, Math.min(maxY, rawY));
+  const solids = [...room.wallBlocks, ...room.obstacles];
+  const clearR = Math.max(8, radius + 4);
+
+  if (!pointInsideObstacles(cx, cy, clearR, solids)) {
+    return { x: cx, y: cy };
+  }
+
+  for (const dist of [36, 72, 108, 144, 180]) {
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      const tx = Math.max(minX, Math.min(maxX, cx + Math.cos(a) * dist));
+      const ty = Math.max(minY, Math.min(maxY, cy + Math.sin(a) * dist));
+      if (!pointInsideObstacles(tx, ty, clearR, solids)) {
+        return { x: tx, y: ty };
+      }
+    }
+  }
+
+  if (fallback && Number.isFinite(fallback.x) && Number.isFinite(fallback.y)) {
+    const fx = Math.max(minX, Math.min(maxX, fallback.x));
+    const fy = Math.max(minY, Math.min(maxY, fallback.y));
+    if (!pointInsideObstacles(fx, fy, clearR, solids)) {
+      return { x: fx, y: fy };
+    }
+  }
+
+  for (let i = 0; i < room.enemySpawns.length; i++) {
+    const sp = room.enemySpawns[i];
+    if (!pointInsideObstacles(sp.x, sp.y, clearR, solids)) {
+      return { x: sp.x, y: sp.y };
+    }
+  }
+
+  if (!pointInsideObstacles(room.playerSpawn.x, room.playerSpawn.y, clearR, solids)) {
+    return { x: room.playerSpawn.x, y: room.playerSpawn.y };
+  }
+
+  return { x: room.width * 0.5, y: room.height * 0.5 };
+}
 
 export function resolveCircleVsRect(
   entity: { x: number; y: number; radius: number },
@@ -49,6 +108,18 @@ export function resolveCircleVsCircle(
   return true;
 }
 
+function isInDoorwayOpening(
+  entity: { x: number; y: number; radius: number },
+  door: { direction: string; x: number; y: number; width: number; height: number },
+  dir: 'north' | 'south' | 'east' | 'west',
+): boolean {
+  if (door.direction !== dir) return false;
+  if (dir === 'north' || dir === 'south') {
+    return entity.x > door.x + entity.radius * 0.4 && entity.x < door.x + door.width - entity.radius * 0.4;
+  }
+  return entity.y > door.y + entity.radius * 0.4 && entity.y < door.y + door.height - entity.radius * 0.4;
+}
+
 export function clampEntityToArena(
   entity: { x: number; y: number; radius: number },
   room: RoomLayout,
@@ -58,27 +129,17 @@ export function clampEntityToArena(
   const minY = ARENA_CONFIG.wallThickness + entity.radius;
   const maxY = room.height - ARENA_CONFIG.wallThickness - entity.radius;
 
-  const gate = room.exitGate;
-  const inNorthDoor =
-    gate.unlocked &&
-    gate.direction === 'north' &&
-    entity.x > gate.x + entity.radius * 0.4 &&
-    entity.x < gate.x + gate.width - entity.radius * 0.4;
-  const inSouthDoor =
-    gate.unlocked &&
-    gate.direction === 'south' &&
-    entity.x > gate.x + entity.radius * 0.4 &&
-    entity.x < gate.x + gate.width - entity.radius * 0.4;
-  const inEastDoor =
-    gate.unlocked &&
-    gate.direction === 'east' &&
-    entity.y > gate.y + entity.radius * 0.4 &&
-    entity.y < gate.y + gate.height - entity.radius * 0.4;
-  const inWestDoor =
-    gate.unlocked &&
-    gate.direction === 'west' &&
-    entity.y > gate.y + entity.radius * 0.4 &&
-    entity.y < gate.y + gate.height - entity.radius * 0.4;
+  const unlocked = room.exitGate.unlocked;
+  const doors = room.routeDoors ?? [];
+  const matchesDoor = (dir: 'north' | 'south' | 'east' | 'west'): boolean =>
+    unlocked &&
+    (isInDoorwayOpening(entity, room.exitGate, dir) ||
+      doors.some((d) => isInDoorwayOpening(entity, d, dir)));
+
+  const inNorthDoor = matchesDoor('north');
+  const inSouthDoor = matchesDoor('south');
+  const inEastDoor = matchesDoor('east');
+  const inWestDoor = matchesDoor('west');
 
   let hit = false;
   if (!inWestDoor && entity.x < minX) {

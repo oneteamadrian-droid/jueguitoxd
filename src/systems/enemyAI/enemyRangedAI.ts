@@ -1,6 +1,7 @@
 import { ARENA_CONFIG } from '../../core/config';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { findSafeArenaPosition } from '../../core/world/worldGeometry';
 import { ANTI_CAMPING_BALANCE, getStageEnemyProjSpeedMultiplier } from '../../data/balance';
 import { FEEL } from '../../data/feel';
 import {
@@ -98,9 +99,15 @@ export function updateBlinkerAI(
       if (tryAcquireAttackToken(world, e)) {
         const flankAngle = angleToPlayer + (world.rng.chance(0.5) ? 1 : -1) * randRange(world.rng, 0.9, 1.8);
         const dist = randRange(world.rng, 200, 300);
-        const wall = ARENA_CONFIG.wallThickness + 56;
-        e.blinkTargetX = Math.max(wall, Math.min(world.room.width - wall, player.x + Math.cos(flankAngle) * dist));
-        e.blinkTargetY = Math.max(wall, Math.min(world.room.height - wall, player.y + Math.sin(flankAngle) * dist));
+        const safePt = findSafeArenaPosition(
+          world.room,
+          player.x + Math.cos(flankAngle) * dist,
+          player.y + Math.sin(flankAngle) * dist,
+          e.radius + 4,
+          { x: e.x, y: e.y },
+        );
+        e.blinkTargetX = safePt.x;
+        e.blinkTargetY = safePt.y;
         e.attackState = 'windup';
         e.telegraphDuration = 0.6;
         e.attackTimer = e.telegraphDuration;

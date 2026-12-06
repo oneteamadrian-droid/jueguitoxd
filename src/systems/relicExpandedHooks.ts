@@ -241,8 +241,8 @@ export function applyExpandedRelicOnHit(
   if (agg.onHitManaGain > 0) {
     world.restoreMana(agg.onHitManaGain, false);
   }
-  if (agg.onHitBurnDps > 0 && !enemy.dying) {
+  if (agg.onHitBurnDps > 0 && !enemy.dying && enemy.hp > 0) {
     const tickDmg = Math.max(2, Math.round(agg.onHitBurnDps * 0.22));
-    enemy.hp = Math.max(1, enemy.hp - tickDmg);
+    enemy.hp -= tickDmg;
   }
 }

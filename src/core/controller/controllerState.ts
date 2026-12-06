@@ -30,6 +30,7 @@ export interface ControllerState {
   readonly profileListeners: Set<(p: Profile) => void>;
   runKills: number;
   runSeconds: number;
+  pausedFromPhase: 'playing' | 'upgrade' | 'boss_intro';
   readonly gamepad: GamepadAdapter;
 
   // ---- co-op (LAN / online) ----
@@ -74,6 +75,7 @@ export function createControllerState(
     profileListeners: new Set<(p: Profile) => void>(),
     runKills: 0,
     runSeconds: 0,
+    pausedFromPhase: 'playing',
     gamepad: new GamepadAdapter(),
 
     lobbyListeners: new Set<(s: MultiplayerLobbyState) => void>(),

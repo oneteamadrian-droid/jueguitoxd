@@ -18,7 +18,6 @@ import {
   tryConsumeRelicProc,
 } from '../RelicSystem';
 import { decoratePlayerProjectile, prepareShotWithRelics } from '../relicCombatHooks';
-import { applyExpandedRelicOnHit } from '../relicExpandedHooks';
 import { raycastRoomSolids } from './weaponBallistics';
 
 /**
@@ -100,8 +99,6 @@ export function triggerDirectHitRelics(
       shard.hitIds.push(target.id);
     }
   }
-
-  applyExpandedRelicOnHit(world, player, target);
 }
 
 function beginRelicShot(world: World, player: PlayerEntity, baseManaCost: number) {
