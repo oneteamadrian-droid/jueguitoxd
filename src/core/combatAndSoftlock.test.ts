@@ -344,3 +344,64 @@ test('findSafeArenaPosition, blinker targets, and fallback route doors never tra
     'Blinker blinkTarget must never land inside solid walls/obstacles',
   );
 });
+
+test('Feinter triggers deterministic dt-based enrage/hunt mode to prevent stalling rooms', () => {
+  const runFeinterSim = (seed: string) => {
+    const w = makeCleanWorld(seed, 2);
+    w.player.invulnTimer = 999;
+    w.player.x = 320;
+    w.player.y = 460;
+    w.player.prevX = 320;
+    w.player.prevY = 460;
+
+    const feinter = createEnemy(w.allocId(), 'feinter', { x: 840, y: 460 }, 2, w.rng);
+    w.enemies.push(feinter);
+
+    const input = new InputManager();
+    input.pointer.inside = true;
+
+    let enrageTick = -1;
+    let enemyBullets = 0;
+    const startDist = Math.hypot(feinter.x - w.player.x, feinter.y - w.player.y);
+
+    for (let t = 0; t < 1200; t++) {
+      // Hover pointer right beside feinter to provoke maximum evasion attempts
+      input.pointer.worldX = feinter.x - 24;
+      input.pointer.worldY = feinter.y;
+      w.roomElapsedTime += 1 / 60;
+      updateEnemyAISystem(w, input.pointer, 1 / 60, false);
+
+      if (enrageTick < 0 && feinter.feinterEnraged) {
+        enrageTick = t;
+      }
+      if (feinter.feinterEnraged) {
+        w.projectiles.forEachActive((p) => {
+          if (p.owner === 'enemy') enemyBullets += 1;
+        });
+      }
+    }
+
+    const endDist = Math.hypot(feinter.x - w.player.x, feinter.y - w.player.y);
+    return {
+      enrageTick,
+      enraged: Boolean(feinter.feinterEnraged),
+      startDist,
+      endDist,
+      feinterX: Math.round(feinter.x),
+      feinterY: Math.round(feinter.y),
+      enemyBullets,
+    };
+  };
+
+  const runA = runFeinterSim('FEINTER_ENRAGE_DET');
+  const runB = runFeinterSim('FEINTER_ENRAGE_DET');
+
+  assert.equal(runA.enraged, true, 'Solo feinter must enter enrage/hunt mode within 20s');
+  assert.ok(runA.enrageTick > 0 && runA.enrageTick < 700, `Enrage triggered at tick ${runA.enrageTick}`);
+  assert.deepEqual(runA, runB, 'Feinter enrage timing and motion must be 100% deterministic');
+  assert.ok(
+    runA.endDist < runA.startDist * 0.65,
+    `Enraged feinter must close distance toward player (start=${runA.startDist.toFixed(1)}, end=${runA.endDist.toFixed(1)})`,
+  );
+  assert.ok(runA.enemyBullets > 0, 'Enraged feinter must maintain lethal ranged attacks');
+});

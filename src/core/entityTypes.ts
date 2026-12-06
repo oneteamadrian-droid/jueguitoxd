@@ -240,6 +240,8 @@ export interface EnemyEntity extends SpatialEntry {
   blinkTargetY: number;
   reflexWindowTimer: number;
   feintTimestampMs: number;
+  feinterEnrageTimer?: number;
+  feinterEnraged?: boolean;
   attackState: 'idle' | 'windup' | 'active' | 'recovery';
   attackTimer: number;
   attackCooldown: number;

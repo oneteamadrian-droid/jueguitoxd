@@ -15,6 +15,8 @@ import {
 
 const FEINTER_ELITE_SPREADS = [-0.18, 0, 0.18] as const;
 const SINGLE_SPREAD = [0] as const;
+export const FEINTER_ENRAGE_TIME_SEC = 18.0;
+export const FEINTER_SOLO_TIME_SCALE = 1.8;
 
 function applyWindupSquash(e: EnemyEntity): void {
   const progress = 1 - Math.max(0, e.attackTimer / Math.max(0.01, e.telegraphDuration));
@@ -37,42 +39,69 @@ export function updateFeinterAI(
   const projSpeedMult = getStageEnemyProjSpeedMultiplier(world.room.floorNumber);
   const campPressure = getPlayerCampingPressure(player);
 
-  e.maneuverTimer -= dt * chillMult;
-  if (!ambientOnly && pointer.inside && e.evadeCooldown <= 0) {
-    const dMouse = Math.hypot(pointer.worldX - e.x, pointer.worldY - e.y);
-    if (dMouse < 118 && dMouse > e.radius * 0.8 && world.rng.chance(0.08)) {
-      triggerEnemyFeint(world, e, pointer, 'evade');
+  if (!ambientOnly) {
+    let livingCount = 0;
+    for (let i = 0; i < world.enemies.length; i++) {
+      if (!world.enemies[i].dying) livingCount += 1;
+    }
+    const timeScale = livingCount <= 1 ? FEINTER_SOLO_TIME_SCALE : 1;
+    e.feinterEnrageTimer = (e.feinterEnrageTimer ?? 0) + dt * timeScale;
+    if (!e.feinterEnraged && e.feinterEnrageTimer >= FEINTER_ENRAGE_TIME_SEC) {
+      e.feinterEnraged = true;
+      e.evadeCooldown = 99;
+      e.speed = Math.max(e.speed, e.baseSpeed * 1.24);
+      world.spawnShockwave(e.x, e.y, 68, '#f43f5e', 0.28);
+      world.spawnFloatingText(e.x, e.y - e.radius - 16, '¡CACERÍA!', '#f43f5e', 1.08);
+      world.spawnParticles(e.x, e.y, '#f43f5e', 10, 190, [2, 4]);
     }
   }
-  if (e.maneuverTimer <= 0) {
-    triggerEnemyFeint(world, e, pointer, 'random');
-  }
 
-  e.angVel += randRange(world.rng, -11, 11) * dt;
-  e.angVel = Math.max(-6.4, Math.min(6.4, e.angVel));
-  e.angle += e.angVel * dt * chillMult;
-
-  if (!ambientOnly && campPressure > 0.1) {
-    // Anti-camping tactical flank: arc tangentially around stationary player instead of running into fire line
-    const flankSide = e.id % 2 === 0 ? 1 : -1;
-    const flankTarget = angleToPlayer + flankSide * (distToPlayer > 170 ? 0.95 : 1.25);
-    const diff = Math.atan2(Math.sin(flankTarget - e.angle), Math.cos(flankTarget - e.angle));
-    e.angle += diff * dt * (2.6 + campPressure * 2.4);
-  } else if (!ambientOnly && distToPlayer > 460) {
+  const enraged = Boolean(e.feinterEnraged && !ambientOnly);
+  if (enraged) {
+    e.evadeCooldown = 99;
+    e.angVel *= Math.max(0, 1 - dt * 8);
     const diff = Math.atan2(Math.sin(angleToPlayer - e.angle), Math.cos(angleToPlayer - e.angle));
-    e.angle += diff * dt * 2.2;
+    e.angle += diff * Math.min(1, dt * 7.5);
+    e.speed = Math.max(e.speed, e.baseSpeed * 1.24);
+  } else {
+    e.maneuverTimer -= dt * chillMult;
+    if (!ambientOnly && pointer.inside && e.evadeCooldown <= 0) {
+      const dMouse = Math.hypot(pointer.worldX - e.x, pointer.worldY - e.y);
+      if (dMouse < 118 && dMouse > e.radius * 0.8 && world.rng.chance(0.08)) {
+        triggerEnemyFeint(world, e, pointer, 'evade');
+      }
+    }
+    if (e.maneuverTimer <= 0) {
+      triggerEnemyFeint(world, e, pointer, 'random');
+    }
+
+    e.angVel += randRange(world.rng, -11, 11) * dt;
+    e.angVel = Math.max(-6.4, Math.min(6.4, e.angVel));
+    e.angle += e.angVel * dt * chillMult;
+
+    if (!ambientOnly && campPressure > 0.1) {
+      // Anti-camping tactical flank: arc tangentially around stationary player instead of running into fire line
+      const flankSide = e.id % 2 === 0 ? 1 : -1;
+      const flankTarget = angleToPlayer + flankSide * (distToPlayer > 170 ? 0.95 : 1.25);
+      const diff = Math.atan2(Math.sin(flankTarget - e.angle), Math.cos(flankTarget - e.angle));
+      e.angle += diff * dt * (2.6 + campPressure * 2.4);
+    } else if (!ambientOnly && distToPlayer > 460) {
+      const diff = Math.atan2(Math.sin(angleToPlayer - e.angle), Math.cos(angleToPlayer - e.angle));
+      e.angle += diff * dt * 2.2;
+    }
   }
 
-  const flankSpeedMult = 1 + campPressure * ANTI_CAMPING_BALANCE.flankSpeedBoost;
+  const flankSpeedMult = (enraged ? 1.24 : 1) * (1 + campPressure * ANTI_CAMPING_BALANCE.flankSpeedBoost);
   const desiredVx = Math.cos(e.angle) * e.speed * flankSpeedMult * chillMult;
   const desiredVy = Math.sin(e.angle) * e.speed * flankSpeedMult * chillMult;
   e.vx += (desiredVx - e.vx) * Math.min(1, dt * 8);
   e.vy += (desiredVy - e.vy) * Math.min(1, dt * 8);
 
+  const engageDist = enraged ? 640 : 450;
   if (!ambientOnly && world.roomElapsedTime > 1.7 && e.attackState === 'idle' && e.attackCooldown <= 0) {
-    if (distToPlayer < 450 && tryAcquireAttackToken(world, e)) {
+    if (distToPlayer < engageDist && tryAcquireAttackToken(world, e)) {
       e.attackState = 'windup';
-      e.telegraphDuration = 0.48;
+      e.telegraphDuration = enraged ? 0.38 : 0.48;
       e.attackTimer = e.telegraphDuration;
       e.telegraphAngle = computeLeadAimAngle(e.x, e.y, player, 350 * projSpeedMult, campPressure);
       world.bus.emit('enemyTelegraph', { enemyId: e.id, archetype: e.archetype, x: e.x, y: e.y });
@@ -105,7 +134,7 @@ export function updateFeinterAI(
       releaseAttackToken(world, e);
       e.attackState = 'idle';
       const campCadence = 1 - (1 - ANTI_CAMPING_BALANCE.cadenceTightenMult) * campPressure;
-      e.attackCooldown = randRange(world.rng, 2.1, 3.1) * eliteCadence * campCadence;
+      e.attackCooldown = randRange(world.rng, 2.1, 3.1) * eliteCadence * campCadence * (enraged ? 0.72 : 1);
     }
   }
 }

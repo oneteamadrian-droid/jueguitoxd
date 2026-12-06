@@ -109,6 +109,9 @@ export function fireExoticWeapon(
     const wall = ARENA_CONFIG.wallThickness + 24;
     const tx = Math.max(wall, Math.min(world.room.width - wall, player.x + dirX * 36));
     const ty = Math.max(wall, Math.min(world.room.height - wall, player.y + dirY * 36));
+    const lifeMult = Math.max(0.5, player.buildSnapshot?.turretLifeMult ?? 1);
+    const rateMult = Math.max(0.5, player.buildSnapshot?.turretFireRateMult ?? 1);
+    const turretLife = +(11.0 * lifeMult).toFixed(2);
     const turret: TurretPodEntity = {
       id: world.allocId(),
       ownerSlot: player.slot,
@@ -116,10 +119,10 @@ export function fireExoticWeapon(
       x: tx,
       y: ty,
       aimAngle: player.aimAngle,
-      life: 11.0,
-      maxLife: 11.0,
-      fireCooldown: 0.18,
-      fireInterval: 0.36,
+      life: turretLife,
+      maxLife: turretLife,
+      fireCooldown: 0.14,
+      fireInterval: +(0.34 / rateMult).toFixed(3),
       damage: dmg,
       color: meta.color,
     };
@@ -319,29 +322,36 @@ export function updateExoticSummons(world: World, dt: number): void {
 
     turret.aimAngle = Math.atan2(nearest.y - turret.y, nearest.x - turret.x);
     turret.fireCooldown = turret.fireInterval;
-    if (!canSpawnRelicProjectile(world)) continue;
 
     const dirX = Math.cos(turret.aimAngle);
     const dirY = Math.sin(turret.aimAngle);
     const bounces = owner.synergies.ricochet + getExtraBouncesFromRelics(owner);
     const pierce = owner.stats.pierceCount + getExtraPierceFromRelics(owner);
-    const proj = world.spawnProjectile({
-      owner: 'player',
-      kind: 'bolt',
-      x: turret.x + dirX * 14,
-      y: turret.y + dirY * 14,
-      vx: dirX * 880,
-      vy: dirY * 880,
-      radius: 4.5,
-      damage: turret.damage,
-      manaRefund: 2,
-      maxLife: 0.9,
-      pierceLeft: pierce,
-      bouncesLeft: bounces,
-      chainLeft: owner.synergies.chainLightning ? 1 : 0,
-      color: turret.color,
-    });
-    decoratePlayerProjectile(owner, proj, false);
+    const boltDamage = Math.max(1, Math.round(turret.damage * 0.55));
+    const offsets = [-0.055, 0.055] as const;
+    for (let k = 0; k < offsets.length; k++) {
+      if (!canSpawnRelicProjectile(world)) break;
+      const ang = turret.aimAngle + offsets[k];
+      const bx = Math.cos(ang);
+      const by = Math.sin(ang);
+      const proj = world.spawnProjectile({
+        owner: 'player',
+        kind: 'bolt',
+        x: turret.x + bx * 14,
+        y: turret.y + by * 14,
+        vx: bx * 880,
+        vy: by * 880,
+        radius: 4.5,
+        damage: boltDamage,
+        manaRefund: k === 0 ? 2 : 0,
+        maxLife: 0.9,
+        pierceLeft: pierce,
+        bouncesLeft: bounces,
+        chainLeft: owner.synergies.chainLightning ? 1 : 0,
+        color: turret.color,
+      });
+      decoratePlayerProjectile(owner, proj, false);
+    }
     world.spawnMuzzleFlash(turret.x + dirX * 14, turret.y + dirY * 14, turret.aimAngle, turret.color, 16, 0.06);
   }
 }
