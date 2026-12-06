@@ -105,7 +105,6 @@ export function computeTargetMusicGain(
   mode: MusicMode,
   muted: boolean,
   musicMuted: boolean,
-  voiceDucked: boolean,
 ): number {
   if (muted || musicMuted) return 0.0001;
   let base = 0.78;
@@ -113,6 +112,5 @@ export function computeTargetMusicGain(
   else if (mode === 'explore') base = 0.64;
   else if (mode === 'paused') base = 0.28;
   else if (mode === 'boss') base = 0.92;
-  if (voiceDucked) base *= 0.3;
   return base;
 }
