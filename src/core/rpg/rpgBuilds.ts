@@ -7,7 +7,7 @@
  */
 import { RPG_BALANCE } from '../../data/balance';
 import { countRelicTags } from '../../data/relics';
-import type { RpgAbilityModId, RpgProfileV3, WeaponFamilyId } from '../../data/rpgCore';
+import type { RpgAbilityModId, RpgProfileV4, WeaponFamilyId } from '../../data/rpgCore';
 import {
   ABILITY_MOD_CATALOG,
   ABILITY_MOD_MAP,
@@ -21,6 +21,7 @@ import { WEAPON_META_MAP } from '../../data/weapons';
 import type { PlayerEntity, WeaponId } from '../types';
 import { cloneRpgProfile, computeRpgDerivedBonuses } from './rpgCharacter';
 import { computeClassSkillModifiers } from './rpgClasses';
+import { computeEquipmentModifiers } from './rpgEquipment';
 import { computeItemizationCombatBonuses, type ItemizationCombatBonuses } from './rpgItemization';
 
 export interface ActiveSpecializationInfo {
@@ -77,11 +78,11 @@ export function nextMasteryThreshold(rank: number): number | null {
 
 /** Pure: grants weapon-family mastery XP on kills/use; caps safely at Rank 5. */
 export function grantWeaponMasteryXp(
-  prev: RpgProfileV3,
+  prev: RpgProfileV4,
   weaponId: WeaponId,
   xpGain: number,
   killCount = 1,
-): { profile: RpgProfileV3; family: WeaponFamilyId; rankedUp: boolean; newRank: number } {
+): { profile: RpgProfileV4; family: WeaponFamilyId; rankedUp: boolean; newRank: number } {
   const family = WEAPON_FAMILY_MAP[weaponId] ?? 'ballistic';
   const next = cloneRpgProfile(prev);
   const entry = next.masteries[family] ?? { xp: 0, rank: 0, kills: 0 };
@@ -100,7 +101,7 @@ export function grantWeaponMasteryXp(
 }
 
 /** Checks whether a Pulso [C] active ability modifier is unlocked by current attributes/masteries. */
-export function isAbilityModUnlocked(profile: RpgProfileV3, modId: RpgAbilityModId): boolean {
+export function isAbilityModUnlocked(profile: RpgProfileV4, modId: RpgAbilityModId): boolean {
   const def: AbilityModDef | undefined = ABILITY_MOD_MAP[modId];
   if (!def) return false;
   if (def.unlockAttr && (profile.attributes[def.unlockAttr.attr] ?? 0) < def.unlockAttr.min) {
@@ -112,7 +113,7 @@ export function isAbilityModUnlocked(profile: RpgProfileV3, modId: RpgAbilityMod
   return true;
 }
 
-export function getUnlockedAbilityMods(profile: RpgProfileV3): AbilityModDef[] {
+export function getUnlockedAbilityMods(profile: RpgProfileV4): AbilityModDef[] {
   return ABILITY_MOD_CATALOG.filter((m) => isAbilityModUnlocked(profile, m.id));
 }
 
@@ -122,7 +123,7 @@ export function getUnlockedAbilityMods(profile: RpgProfileV3): AbilityModDef[] {
  */
 export function evaluateEmergentSpecializations(
   player: PlayerEntity,
-  profile: RpgProfileV3,
+  profile: RpgProfileV4,
 ): ActiveSpecializationInfo[] {
   const tagCounts = countRelicTags(player.relics);
   const families = new Set<WeaponFamilyId>(player.unlockedWeapons.map((w) => WEAPON_FAMILY_MAP[w]));
@@ -183,15 +184,17 @@ export function evaluateEmergentSpecializations(
 
 /**
  * Computes the complete, strictly bounded build combat snapshot combining:
- * 5 RPG attributes + 3 faction ranks + active weapon family mastery + class skill tree + emergent specs + itemization.
+ * 5 RPG attributes + 3 faction ranks + active weapon family mastery + class skill tree + emergent specs + itemization + 8-slot equipment.
  */
 export function computeBuildCombatSnapshot(
   player: PlayerEntity,
-  profile: RpgProfileV3,
+  profile: RpgProfileV4,
 ): BuildCombatSnapshot {
   const rpg = computeRpgDerivedBonuses(profile);
   const cls = computeClassSkillModifiers(profile);
   const item = computeItemizationCombatBonuses(player);
+  const gear = computeEquipmentModifiers(profile);
+  player.equipmentMods = gear;
   const specs = evaluateEmergentSpecializations(player, profile);
   const specIds = new Set(specs.map((s) => s.id));
   const activeFamily = WEAPON_FAMILY_MAP[player.activeWeapon];
@@ -202,23 +205,29 @@ export function computeBuildCombatSnapshot(
   const masteryDmgPct = Math.min(0.15, famRank * 0.03);
   const primaryAttrSynergy = Math.min(0.08, (profile.attributes[famMeta.primaryAttr] ?? 0) * 0.008);
 
-  let damageBonus = rpg.baseDamagePct + masteryDmgPct + primaryAttrSynergy + cls.damagePct;
-  let meleeBonus = rpg.meleeDamagePct + cls.meleeDamagePct + (activeFamily === 'blade_melee' ? masteryDmgPct : 0);
-  let fireRatePct = rpg.fireRatePct + item.fireRatePct + cls.fireRatePct;
-  let moveSpeedPct = rpg.moveSpeedPct + item.moveSpeedPct + cls.moveSpeedPct;
-  let dashCdMult = rpg.dashCooldownMult * (1 - cls.dashCdPct);
+  let damageBonus = rpg.baseDamagePct + masteryDmgPct + primaryAttrSynergy + cls.damagePct + gear.damagePct;
+  let meleeBonus = rpg.meleeDamagePct + cls.meleeDamagePct + gear.damagePct + (activeFamily === 'blade_melee' ? masteryDmgPct : 0);
+  let fireRatePct = rpg.fireRatePct + item.fireRatePct + cls.fireRatePct + gear.fireRatePct;
+  let moveSpeedPct = rpg.moveSpeedPct + item.moveSpeedPct + cls.moveSpeedPct + gear.moveSpeedPct;
+  let dashCdMult = rpg.dashCooldownMult * (1 - cls.dashCdPct) * (1 - gear.cdrPct * 0.65);
   let dashSpeedMult = 1;
-  let critChance = rpg.critChanceBonus + item.critChance + cls.critChanceBonus;
+  let critChance = rpg.critChanceBonus + item.critChance + cls.critChanceBonus + gear.critChanceBonus;
   let critMult = item.critMult + cls.critMultBonus;
   let extraPierce = item.extraPierce + cls.extraPierce;
   let extraBounces = item.extraBounces + cls.extraBounces;
   let elementalPotencyPct = rpg.elementalPotencyPct + item.elementalPotencyPct + cls.elementalPotencyPct;
-  let abilityCdMult = 1 - cls.pulseCdPct;
+  let abilityCdMult = (1 - cls.pulseCdPct) * (1 - gear.cdrPct * 0.5);
   let manaCostMult = item.manaCostMult;
   let invulnBonusSec = rpg.invulnBonusSec;
   let critManaRefund = 0;
   let turretFireRateMult = 1 + cls.turretFireRatePct;
   let turretLifeMult = 1 + cls.turretLifePct;
+
+  // Active equipment Stealth Ambush window
+  if ((player.equipmentStealthTimer ?? 0) > 0) {
+    critChance += 0.18;
+    moveSpeedPct += 0.1;
+  }
 
   // Class passives: Abyss Stalker Predator Step & Hematic Herald low-HP poise
   if (cls.classId === 'abyss_stalker' && (player.predatorBuffTimer ?? 0) > 0) {

@@ -35,6 +35,7 @@ import {
 } from './rpgBuilds';
 import { computeRpgDerivedBonuses } from './rpgCharacter';
 import { computeAvailableSkillPoints, resolveActiveBranchForClass } from './rpgClasses';
+import { cloneEquipmentState, computeEquipmentModifiers } from './rpgEquipment';
 import { evaluateActiveRelicSets, formatWeaponItemTitle } from './rpgItemization';
 
 function describeFactionBonus(id: HudRpgFactionEntry['id'], rank: HudRpgFactionEntry['rank']): string {
@@ -164,6 +165,8 @@ export function buildHudRpgSnapshot(world: World, player: PlayerEntity): HudRpgS
     };
   }
 
+  const gearState = cloneEquipmentState(profile);
+  const gearMods = computeEquipmentModifiers(profile);
   return {
     level: profile.level,
     xp: profile.xp,
@@ -220,6 +223,21 @@ export function buildHudRpgSnapshot(world: World, player: PlayerEntity): HudRpgS
     skillPointsAvailable: computeAvailableSkillPoints(profile.level, profile.unlockedSkills, selectedClassId),
     unlockedSkills: { ...profile.unlockedSkills },
     activeSpecBranchId: resolveActiveBranchForClass(profile.unlockedSkills, selectedClassId),
+    equipment: {
+      equippedGear: gearState.equippedGear,
+      gearInventory: gearState.gearInventory,
+      craftMaterials: gearState.craftMaterials,
+      modifiers: {
+        damagePct: gearMods.damagePct,
+        fireRatePct: gearMods.fireRatePct,
+        critChanceBonus: gearMods.critChanceBonus,
+        cdrPct: gearMods.cdrPct,
+        mitigationPct: gearMods.mitigationPct,
+        moveSpeedPct: gearMods.moveSpeedPct,
+        tagCounts: gearMods.tagCounts,
+        equippedCount: gearMods.equippedCount,
+      },
+    },
   };
 }
 

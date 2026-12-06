@@ -10,6 +10,7 @@ import type { SpatialEntry } from '../engine/SpatialHashGrid';
 import type { BuildCombatSnapshot } from './rpg/rpgBuilds';
 import type { RpgDerivedBonuses } from './rpg/rpgCharacter';
 import type { ClassSkillModifiers } from './rpg/rpgClasses';
+import type { ComputedEquipmentModifiers } from './rpg/rpgEquipment';
 import type {
   BiomeId,
   CharacterAppearance,
@@ -167,6 +168,15 @@ export interface PlayerEntity {
   classProcCounter?: number;
   classReactionCdTimer?: number;
   classSkillMods?: ClassSkillModifiers;
+  /** Persistent 8-slot equipment runtime state (Phase 4.6A). */
+  equipmentMods?: ComputedEquipmentModifiers;
+  equipmentTriggerCds?: Record<string, number>;
+  equipmentShieldCharges?: number;
+  equipmentShieldRegenTimer?: number;
+  equipmentStealthTimer?: number;
+  equipmentHitCounter?: number;
+  equipmentShotCounter?: number;
+  equipmentProcsThisTick?: number;
 }
 
 export interface EnemyTrailPoint {

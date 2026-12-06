@@ -7,6 +7,7 @@ import { getEffectiveDashCooldown } from './RelicSystem';
 import { getExpandedRelicStats, hasAnchorRule } from './relicExpandedHooks';
 import { onPlayerDashRelics } from './relicMobilityHooks';
 import { onClassSkillPlayerDash } from './skills/skillCombatHooks';
+import { onEquipmentPlayerDash, tickPlayerEquipmentTimers } from './rpg/equipmentCombatHooks';
 
 const DASH_DURATION = 0.14;
 
@@ -27,6 +28,7 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
     player.rpgPostDashCritTimer = Math.max(0, (player.rpgPostDashCritTimer ?? 0) - dt);
   }
   if (player.freezeTimer > 0) player.freezeTimer = Math.max(0, player.freezeTimer - dt);
+  tickPlayerEquipmentTimers(world, player, dt);
   if (player.poisonTimer > 0) {
     player.poisonTimer = Math.max(0, player.poisonTimer - dt);
     player.poisonExposure += dt;
@@ -108,6 +110,7 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
     world.spawnParticles(player.x, player.y, '#22d3ee', 10, 210, [2, 4]);
     onPlayerDashRelics(world, player, player.dashDirX, player.dashDirY);
     onClassSkillPlayerDash(world, player, player.dashDirX, player.dashDirY);
+    onEquipmentPlayerDash(world, player, player.dashDirX, player.dashDirY);
     world.bus.emit('playerDashed', {
       x: player.x,
       y: player.y,

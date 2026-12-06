@@ -6,7 +6,7 @@
  * Pure headless TypeScript (zero DOM dependencies).
  */
 import { computeLuckRarityShift, RPG_BALANCE } from '../../data/balance';
-import type { RpgProfileV3 } from '../../data/rpgCore';
+import type { RpgProfile } from '../../data/rpgCore';
 import {
   ITEM_RARITY_TIER_META,
   RELIC_SET_CATALOG,
@@ -274,7 +274,7 @@ export function computeItemizationCombatBonuses(player: PlayerEntity): Itemizati
 export function getAvailableWeaponEvolution(
   player: PlayerEntity,
   weaponId: WeaponId,
-  profile: RpgProfileV3,
+  profile: RpgProfile,
 ): WeaponEvolutionSpec | null {
   const existing = player.weaponItems?.[weaponId];
   if (existing?.evolvedId) return null;
@@ -298,7 +298,7 @@ export function getAvailableWeaponEvolution(
 export function evolveWeaponItem(
   player: PlayerEntity,
   weaponId: WeaponId,
-  profile: RpgProfileV3,
+  profile: RpgProfile,
   forcedSpec?: WeaponEvolutionSpec,
 ): RolledWeaponItem | null {
   const spec = forcedSpec ?? getAvailableWeaponEvolution(player, weaponId, profile);

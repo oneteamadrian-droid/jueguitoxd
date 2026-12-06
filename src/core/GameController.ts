@@ -18,6 +18,7 @@ import { MultiplayerClient } from '../engine/MultiplayerClient';
 import type { MultiplayerLobbyState } from '../engine/MultiplayerClient';
 import type { ShakeScale } from '../data/feel';
 import type { RpgClassId } from '../data/classes';
+import type { EquipmentSlot } from '../data/equipment';
 import type { RpgAbilityModId, RpgAttributeId } from '../data/rpgCore';
 import type { Profile } from './profile';
 import { CanvasRenderer } from '../renderer/CanvasRenderer';
@@ -273,6 +274,14 @@ export class GameController {
 
   public resetRpgClassSkills(): boolean {
     return actions.resetRpgClassSkillsAction(this, this.state);
+  }
+
+  public equipRpgGear(uid: string, targetSlot?: EquipmentSlot): boolean {
+    return actions.equipRpgGearAction(this, this.state, uid, targetSlot);
+  }
+
+  public unequipRpgGear(slot: EquipmentSlot): boolean {
+    return actions.unequipRpgGearAction(this, this.state, slot);
   }
 
   public voteRouteDoor(doorId: string): void {

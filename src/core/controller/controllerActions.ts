@@ -8,6 +8,7 @@ import {
 } from '../world/worldEvents';
 import { FEEL, type ShakeScale } from '../../data/feel';
 import { generateSeedCode } from '../../engine/SeededRng';
+import { persistRunEquipmentProfile } from '../../systems/rpg/equipmentCombatHooks';
 import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import { enterUpgradePhase } from './controllerModals';
@@ -330,6 +331,7 @@ export function returnToTitle(ctrl: GameController, state: ControllerState): voi
   state.pausedFromPhase = 'playing';
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
+  persistRunEquipmentProfile(ctrl.world);
   ctrl.world.resetRun(ctrl.world.seed, true);
   ctrl.camera.snapTo(ctrl.world.room.width * 0.5, ctrl.world.room.height * 0.5);
   ctrl.fsm.forceSet('title');
@@ -362,9 +364,11 @@ export function setShakeScale(ctrl: GameController, state: ControllerState, scal
 export {
   allocateRpgAttribute,
   allocateRpgSkillAction,
+  equipRpgGearAction,
   resetRpgClassSkillsAction,
   selectRpgAbilityMod,
   selectRpgClassAction,
+  unequipRpgGearAction,
   voteRouteDoor,
 } from './controllerRpgActions';
 

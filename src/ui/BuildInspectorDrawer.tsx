@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import type { HudSnapshot } from '../core/types';
+import type { EquipmentSlot } from '../data/equipment';
 import { RELIC_RARITY_META, RELIC_TAG_LABELS, type RelicTag } from '../data/relics';
 import type { RpgAbilityModId, RpgAttributeId } from '../data/rpgCore';
 import { WEAPON_MECHANIC_LABELS, WEAPON_META_MAP, WEAPON_RARITY_META } from '../data/weapons';
 import { CharacterSheetTab } from './rpg/CharacterSheetTab';
+import { EquipmentPaperDollTab } from './rpg/EquipmentPaperDollTab';
 import { RunRouteMapPanel } from './rpg/RunRouteMapModal';
 import { SkillTreeTab } from './rpg/SkillTreeTab';
 
-export type InspectorMainTab = 'build' | 'character' | 'skills' | 'route';
+export type InspectorMainTab = 'build' | 'character' | 'skills' | 'equipment' | 'route';
 
 interface BuildInspectorDrawerProps {
   hud: HudSnapshot;
@@ -16,6 +18,8 @@ interface BuildInspectorDrawerProps {
   onSelectAbilityMod: (modId: RpgAbilityModId) => void;
   onAllocateSkill: (nodeId: string) => void;
   onResetSkills: () => void;
+  onEquipGear?: (uid: string, targetSlot?: EquipmentSlot) => void;
+  onUnequipGear?: (slot: EquipmentSlot) => void;
   onVoteDoor?: (doorId: string) => void;
   onClose: () => void;
 }
@@ -31,11 +35,12 @@ function nextTagThreshold(count: number): number {
 }
 
 /**
- * Y2K Industrial / Cyber-Oculto [TAB] Inspector Drawer with 4 clean tabs:
+ * Y2K Industrial / Cyber-Oculto [TAB] Inspector Drawer with 5 clean tabs:
  * 1. BUILD (equipped weapons w/ affixes & evolution, relics, active sets, synergies, effective stats)
  * 2. PERSONAJE RPG (Level, XP, 5 spendable attributes, active bonuses, 3 factions, masteries, Pulso mods)
  * 3. HABILIDADES (Class active [Q], 3 specialization branches, 12 unlockable nodes & 100% Respec)
- * 4. RUTA (Interactive Act Route DAG, biome history, co-op door voting).
+ * 4. EQUIPO (8-slot persistent gear paper doll, inventory & side-by-side delta comparison)
+ * 5. RUTA (Interactive Act Route DAG, biome history, co-op door voting).
  */
 export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
   hud,
@@ -44,6 +49,8 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
   onSelectAbilityMod,
   onAllocateSkill,
   onResetSkills,
+  onEquipGear,
+  onUnequipGear,
   onVoteDoor,
   onClose,
 }) => {
@@ -161,6 +168,18 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
           </button>
           <button
             type="button"
+            data-testid="tab-equipment"
+            onClick={() => setMainTab('equipment')}
+            className={`flex-1 py-2.5 px-2.5 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+              mainTab === 'equipment'
+                ? 'border-[#c9973e] bg-[#171923] text-[#e5dfd2]'
+                : 'border-transparent text-[#8d887d] hover:text-[#d6d1c4]'
+            }`}
+          >
+            04 // EQUIPO ({rpg?.equipment?.modifiers.equippedCount ?? 0}/8)
+          </button>
+          <button
+            type="button"
             data-testid="tab-route"
             onClick={() => setMainTab('route')}
             className={`flex-1 py-2.5 px-2.5 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
@@ -169,7 +188,7 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
                 : 'border-transparent text-[#8d887d] hover:text-[#d6d1c4]'
             }`}
           >
-            04 // RUTA [M]
+            05 // RUTA [M]
           </button>
         </div>
 
@@ -191,7 +210,16 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
           />
         )}
 
-        {/* Pestaña 4: Grafo de Ruta */}
+        {/* Pestaña 4: Equipo Persistente de 8 Ranuras */}
+        {mainTab === 'equipment' && rpg?.equipment && (
+          <EquipmentPaperDollTab
+            equipment={rpg.equipment}
+            onEquipGear={onEquipGear}
+            onUnequipGear={onUnequipGear}
+          />
+        )}
+
+        {/* Pestaña 5: Grafo de Ruta */}
         {mainTab === 'route' && actRoute && (
           <RunRouteMapPanel
             actRoute={actRoute}

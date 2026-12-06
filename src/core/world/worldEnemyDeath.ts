@@ -5,6 +5,7 @@ import { onEnemyKilledEncounter } from '../../systems/encounterHooks';
 import { onEnemyKilledRelics } from '../../systems/relicCombatHooks';
 import { getExpandedRelicStats } from '../../systems/relicExpandedHooks';
 import { onClassSkillEnemyKilled } from '../../systems/skills/skillCombatHooks';
+import { onEquipmentEnemyKilled } from '../../systems/rpg/equipmentCombatHooks';
 import { recordCodexDiscovery } from '../codex';
 import type { EnemyEntity } from '../types';
 import type { World } from '../World';
@@ -89,6 +90,7 @@ export function finalizeEnemyDeath(
   onEnemyKilledRelics(world, world.player, enemy, finalDamage);
   onEnemyKilledEncounter(world, enemy);
   onClassSkillEnemyKilled(world, world.player, enemy);
+  onEquipmentEnemyKilled(world, world.player, enemy);
 
   const dropAngle = world.rng.range(0, Math.PI * 2);
   spawnBalancedEnemyGoldDrops(world, enemy, dropAngle);

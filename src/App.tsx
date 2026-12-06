@@ -13,6 +13,7 @@ import { emptyProfile, type Profile } from './core/profile';
 import { MultiplayerLobby } from './ui/MultiplayerLobby';
 import { OfflineIndicator } from './ui/PWAInstallButton';
 import { NarrativeEventModal } from './ui/rpg/NarrativeEventModal';
+import { TitleEquipmentModal } from './ui/rpg/EquipmentPaperDollTab';
 import { RunRouteMapModal } from './ui/rpg/RunRouteMapModal';
 import { StatusModal } from './ui/StatusModal';
 import { TitleOverlay } from './ui/TitleOverlay';
@@ -51,6 +52,7 @@ export default function App() {
   const [showIntro, setShowIntro] = useState<boolean>(() => shouldShowIntroInitially());
   const [showCustomizer, setShowCustomizer] = useState<boolean>(false);
   const [showCodex, setShowCodex] = useState<boolean>(false);
+  const [showTitleEquipment, setShowTitleEquipment] = useState<boolean>(false);
   const [showLobby, setShowLobby] = useState<boolean>(false);
   const [showBuildDrawer, setShowBuildDrawer] = useState<boolean>(false);
   const [buildDrawerTab, setBuildDrawerTab] = useState<InspectorMainTab>('build');
@@ -78,6 +80,7 @@ export default function App() {
 
   useEffect(() => {
     const phase = hud?.phase;
+    if (phase !== 'title') setShowTitleEquipment(false);
     if (phase !== 'playing' && phase !== 'paused') {
       setShowBuildDrawer(false);
       setShowRouteMap(false);
@@ -93,7 +96,11 @@ export default function App() {
       const phase = hud?.phase;
       const canInspect = (phase === 'playing' || phase === 'paused') && !showCustomizer && !showCodex;
 
-      if (e.code === 'Tab' && canInspect) {
+      if (e.code === 'Escape' && showTitleEquipment && phase === 'title') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setShowTitleEquipment(false);
+      } else if (e.code === 'Tab' && canInspect) {
         e.preventDefault();
         setShowRouteMap(false);
         setShowBuildDrawer((open) => !open);
@@ -110,7 +117,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [hud?.phase, showBuildDrawer, showRouteMap, showCustomizer, showCodex]);
+  }, [hud?.phase, showBuildDrawer, showRouteMap, showCustomizer, showCodex, showTitleEquipment]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -213,6 +220,7 @@ export default function App() {
           onStart={(seed) => {
             setShowCustomizer(false);
             setShowCodex(false);
+            setShowTitleEquipment(false);
             controllerRef.current?.startNewRun(seed);
           }}
           onRerollSeed={() => {
@@ -226,13 +234,24 @@ export default function App() {
           onStartDaily={() => {
             setShowCustomizer(false);
             setShowCodex(false);
+            setShowTitleEquipment(false);
             setChallenge(null);
             controllerRef.current?.startDailyChallenge();
           }}
           onAllocateAttribute={(attr) => controllerRef.current?.allocateRpgAttribute(attr)}
           onSelectClass={(classId) => controllerRef.current?.selectRpgClass(classId)}
+          onOpenEquipment={() => setShowTitleEquipment(true)}
           profile={profile}
           dailySeedCode={controllerRef.current?.getDailySeed() ?? ''}
+        />
+      )}
+
+      {!showIntro && hud?.phase === 'title' && showTitleEquipment && hud.rpg?.equipment && (
+        <TitleEquipmentModal
+          equipment={hud.rpg.equipment}
+          onEquipGear={(uid, slot) => controllerRef.current?.equipRpgGear(uid, slot)}
+          onUnequipGear={(slot) => controllerRef.current?.unequipRpgGear(slot)}
+          onClose={() => setShowTitleEquipment(false)}
         />
       )}
 
@@ -301,6 +320,8 @@ export default function App() {
           onSelectAbilityMod={(modId) => controllerRef.current?.selectRpgAbilityMod(modId)}
           onAllocateSkill={(nodeId) => controllerRef.current?.allocateRpgSkill(nodeId)}
           onResetSkills={() => controllerRef.current?.resetRpgClassSkills()}
+          onEquipGear={(uid, slot) => controllerRef.current?.equipRpgGear(uid, slot)}
+          onUnequipGear={(slot) => controllerRef.current?.unequipRpgGear(slot)}
           onVoteDoor={(doorId) => controllerRef.current?.voteRouteDoor(doorId)}
           onClose={() => setShowBuildDrawer(false)}
         />

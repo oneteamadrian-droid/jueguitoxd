@@ -8,6 +8,7 @@
  */
 import { RPG_BALANCE } from './balance';
 import type { RpgClassId } from './classes';
+import type { EquipmentInstance, EquipmentSlot } from './equipment';
 
 export type RpgAttributeId = 'strength' | 'dexterity' | 'intellect' | 'vigor' | 'luck';
 
@@ -76,7 +77,14 @@ export interface RpgProfileV3 extends Omit<RpgProfileV2, 'version'> {
   activeSpecBranchByClass?: Partial<Record<RpgClassId, string>>;
 }
 
-export type RpgProfile = RpgProfileV3;
+export interface RpgProfileV4 extends Omit<RpgProfileV3, 'version'> {
+  version: 4;
+  equippedGear: Partial<Record<EquipmentSlot, string>>;
+  gearInventory: EquipmentInstance[];
+  craftMaterials: Record<string, number>;
+}
+
+export type RpgProfile = RpgProfileV4;
 
 export interface RpgAttributeMeta {
   readonly id: RpgAttributeId;

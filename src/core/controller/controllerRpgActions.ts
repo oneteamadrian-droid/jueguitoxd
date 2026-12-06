@@ -1,5 +1,7 @@
 import type { RpgClassId } from '../../data/classes';
+import type { EquipmentSlot } from '../../data/equipment';
 import type { RpgAbilityModId, RpgAttributeId } from '../../data/rpgCore';
+import { applyEquipmentStartingLoadout } from '../../systems/rpg/equipmentCombatHooks';
 import type { GameController } from '../GameController';
 import { computeBuildCombatSnapshot, isAbilityModUnlocked } from '../rpg/rpgBuilds';
 import { allocateAttributePoint, setSelectedAbilityMod, syncRpgBonusesToPlayer } from '../rpg/rpgCharacter';
@@ -9,6 +11,7 @@ import {
   resetClassSkills,
   selectRpgClass,
 } from '../rpg/rpgClasses';
+import { equipGear, unequipGear } from '../rpg/rpgEquipment';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
 import { castDoorVote, createDoorVoteState } from '../world/runDoors';
 import { emitHudNow, type ControllerState } from './controllerState';
@@ -55,6 +58,7 @@ export function selectRpgClassAction(
   if (ctrl.fsm.is('title')) {
     for (const p of ctrl.world.players) {
       applyClassStartingLoadout(p, next);
+      applyEquipmentStartingLoadout(p, next);
       syncRpgBonusesToPlayer(p, next);
       p.buildSnapshot = computeBuildCombatSnapshot(p, next);
     }
@@ -92,6 +96,47 @@ export function resetRpgClassSkillsAction(
     syncRpgBonusesToPlayer(p, ctrl.world.rpgProfile);
     p.buildSnapshot = computeBuildCombatSnapshot(p, ctrl.world.rpgProfile);
   }
+  ctrl.audio.playWeaponSwitch();
+  emitHudNow(ctrl, state);
+  return true;
+}
+
+function syncUpdatedEquipmentToPlayers(ctrl: GameController): void {
+  const isTitle = ctrl.fsm.is('title');
+  for (const p of ctrl.world.players) {
+    if (isTitle) {
+      applyClassStartingLoadout(p, ctrl.world.rpgProfile);
+      applyEquipmentStartingLoadout(p, ctrl.world.rpgProfile);
+    }
+    syncRpgBonusesToPlayer(p, ctrl.world.rpgProfile);
+    p.buildSnapshot = computeBuildCombatSnapshot(p, ctrl.world.rpgProfile);
+  }
+}
+
+export function equipRpgGearAction(
+  ctrl: GameController,
+  state: ControllerState,
+  uid: string,
+  targetSlot?: EquipmentSlot,
+): boolean {
+  const res = equipGear(ctrl.world.rpgProfile, uid, targetSlot);
+  if (!res.ok) return false;
+  ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
+  syncUpdatedEquipmentToPlayers(ctrl);
+  ctrl.audio.playWeaponSwitch();
+  emitHudNow(ctrl, state);
+  return true;
+}
+
+export function unequipRpgGearAction(
+  ctrl: GameController,
+  state: ControllerState,
+  slot: EquipmentSlot,
+): boolean {
+  const res = unequipGear(ctrl.world.rpgProfile, slot);
+  if (!res.ok) return false;
+  ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
+  syncUpdatedEquipmentToPlayers(ctrl);
   ctrl.audio.playWeaponSwitch();
   emitHudNow(ctrl, state);
   return true;

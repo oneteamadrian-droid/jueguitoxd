@@ -1,6 +1,7 @@
 /**
- * Versioned RPG Profile Persistence (`version: 3`) with lossless v1 -> v2 -> v3 migration,
- * retroactive skill point calculation, corrupted-data sanitization, and headless-safe storage.
+ * Versioned RPG Profile Persistence (`version: 4`) with lossless v1 -> v2 -> v3 -> v4 migration,
+ * retroactive skill points, starter 8-slot equipment loadout, corrupted-data sanitization,
+ * and headless-safe storage.
  */
 import { RPG_BALANCE } from '../../data/balance';
 import { DEFAULT_RPG_CLASS_ID, isRpgClassId, type RpgClassId } from '../../data/classes';
@@ -11,6 +12,7 @@ import {
   WEAPON_FAMILY_IDS,
   type RpgProfileV2,
   type RpgProfileV3,
+  type RpgProfileV4,
 } from '../../data/rpgCore';
 import { sanitizeProfile, type Profile } from '../profile';
 import { cloneRpgProfile, createEmptyRpgProfile } from './rpgCharacter';
@@ -19,7 +21,9 @@ import {
   resolveActiveBranchForClass,
   sanitizeUnlockedSkills,
 } from './rpgClasses';
+import { sanitizeEquipmentState } from './rpgEquipment';
 
+export const RPG_PROFILE_STORAGE_KEY_V4 = 'jueguitoxd.rpg.profile.v4';
 export const RPG_PROFILE_STORAGE_KEY_V3 = 'jueguitoxd.rpg.profile.v3';
 export const RPG_PROFILE_STORAGE_KEY_V2 = 'jueguitoxd.rpg.profile.v2';
 export const LEGACY_PROFILE_STORAGE_KEY_V1 = 'jueguitoxd.profile.v1';
@@ -79,7 +83,9 @@ export function migrateProfileV1ToV2(rawV1: unknown): RpgProfileV2 {
  */
 export function migrateProfileV2ToV3(rawV2: unknown): RpgProfileV3 {
   if (!rawV2 || typeof rawV2 !== 'object') {
-    return createEmptyRpgProfile();
+    const empty = createEmptyRpgProfile();
+    const { equippedGear: _eq, gearInventory: _inv, craftMaterials: _cm, ...v3Base } = empty;
+    return { ...v3Base, version: 3 };
   }
   const r = rawV2 as Record<string, unknown>;
   const base = createEmptyRpgProfile();
@@ -167,52 +173,74 @@ export function migrateProfileV2ToV3(rawV2: unknown): RpgProfileV3 {
 }
 
 /**
- * Sanitizes any unknown/corrupted/hand-edited v1, v2, or v3 JSON object into a strictly valid `RpgProfileV3`.
- * Never throws and never produces NaN, Infinity, invalid skills, or out-of-range attributes/factions.
+ * Lossless deterministic migration from `version: 3` (or raw v3/v4 payload) to `version: 4`:
+ * preserves level, class, attributes, skill nodes, masteries, and telemetry while granting
+ * the starter 8-slot gear loadout if missing or sanitizing existing equipment & craft materials.
  */
-export function sanitizeRpgProfile(raw: unknown): RpgProfileV3 {
+export function migrateProfileV3ToV4(rawV3: unknown): RpgProfileV4 {
+  if (!rawV3 || typeof rawV3 !== 'object') {
+    return createEmptyRpgProfile();
+  }
+  const v3 = migrateProfileV2ToV3(rawV3);
+  const r = rawV3 as Record<string, unknown>;
+  const equip = sanitizeEquipmentState(r.equippedGear, r.gearInventory, r.craftMaterials);
+
+  return {
+    ...v3,
+    version: 4,
+    equippedGear: equip.equippedGear,
+    gearInventory: equip.gearInventory,
+    craftMaterials: equip.craftMaterials,
+  };
+}
+
+/**
+ * Sanitizes any unknown/corrupted/hand-edited v1, v2, v3, or v4 JSON object into a strictly valid `RpgProfileV4`.
+ * Never throws and never produces NaN, Infinity, invalid skills/slots, or duplicate rings.
+ */
+export function sanitizeRpgProfile(raw: unknown): RpgProfileV4 {
   if (!raw || typeof raw !== 'object') {
     return createEmptyRpgProfile();
   }
   const r = raw as Record<string, unknown>;
   const version = typeof r.version === 'number' && Number.isFinite(r.version) ? r.version : 1;
   if (version < 2) {
-    return migrateProfileV2ToV3(migrateProfileV1ToV2(raw));
+    return migrateProfileV3ToV4(migrateProfileV2ToV3(migrateProfileV1ToV2(raw)));
   }
-  return migrateProfileV2ToV3(raw);
+  if (version < 3) {
+    return migrateProfileV3ToV4(migrateProfileV2ToV3(raw));
+  }
+  return migrateProfileV3ToV4(raw);
 }
 
 /**
- * Loads `RpgProfileV3` from storage (default: browser `localStorage`).
- * Automatically migrates v2 -> v3 or v1 -> v2 -> v3 cleanly without data loss.
- * Headless-safe: returns a fresh v3 profile when storage is absent or corrupted.
+ * Loads `RpgProfileV4` from storage (default: browser `localStorage`).
+ * Automatically migrates v3 -> v4, v2 -> v3 -> v4, or v1 -> v2 -> v3 -> v4 cleanly without data loss.
  */
-export function loadRpgProfile(storage?: StorageLike | null): RpgProfileV3 {
+export function loadRpgProfile(storage?: StorageLike | null): RpgProfileV4 {
   const store = storage === undefined ? getBrowserStorage() : storage;
   if (!store) return createEmptyRpgProfile();
   try {
+    const rawV4 = store.getItem(RPG_PROFILE_STORAGE_KEY_V4);
+    if (rawV4) {
+      return sanitizeRpgProfile(JSON.parse(rawV4));
+    }
     const rawV3 = store.getItem(RPG_PROFILE_STORAGE_KEY_V3);
     if (rawV3) {
-      return sanitizeRpgProfile(JSON.parse(rawV3));
+      const migrated = migrateProfileV3ToV4(JSON.parse(rawV3));
+      try { store.setItem(RPG_PROFILE_STORAGE_KEY_V4, JSON.stringify(migrated)); } catch { /* ignore */ }
+      return migrated;
     }
     const rawV2 = store.getItem(RPG_PROFILE_STORAGE_KEY_V2);
     if (rawV2) {
-      const migrated = migrateProfileV2ToV3(JSON.parse(rawV2));
-      try {
-        store.setItem(RPG_PROFILE_STORAGE_KEY_V3, JSON.stringify(migrated));
-      } catch {
-        /* ignore write failure during migration */
-      }
+      const migrated = migrateProfileV3ToV4(migrateProfileV2ToV3(JSON.parse(rawV2)));
+      try { store.setItem(RPG_PROFILE_STORAGE_KEY_V4, JSON.stringify(migrated)); } catch { /* ignore */ }
       return migrated;
     }
     const rawV1 = store.getItem(LEGACY_PROFILE_STORAGE_KEY_V1);
     if (rawV1) {
-      const migrated = migrateProfileV2ToV3(migrateProfileV1ToV2(JSON.parse(rawV1)));
-      try {
-        store.setItem(RPG_PROFILE_STORAGE_KEY_V3, JSON.stringify(migrated));
-      } catch {
-        /* ignore write failure during migration */
-      }
+      const migrated = migrateProfileV3ToV4(migrateProfileV2ToV3(migrateProfileV1ToV2(JSON.parse(rawV1))));
+      try { store.setItem(RPG_PROFILE_STORAGE_KEY_V4, JSON.stringify(migrated)); } catch { /* ignore */ }
       return migrated;
     }
     return createEmptyRpgProfile();
@@ -221,18 +249,18 @@ export function loadRpgProfile(storage?: StorageLike | null): RpgProfileV3 {
   }
 }
 
-export function saveRpgProfile(profile: RpgProfileV3, storage?: StorageLike | null): void {
+export function saveRpgProfile(profile: RpgProfileV4, storage?: StorageLike | null): void {
   const store = storage === undefined ? getBrowserStorage() : storage;
   if (!store) return;
   try {
-    store.setItem(RPG_PROFILE_STORAGE_KEY_V3, JSON.stringify(profile));
+    store.setItem(RPG_PROFILE_STORAGE_KEY_V4, JSON.stringify(profile));
   } catch {
     /* quota or privacy restriction */
   }
 }
 
-/** Syncs v1 `Profile` counters cleanly into an `RpgProfileV3` snapshot. */
-export function mergeLegacyRunCounters(rpg: RpgProfileV3, legacy: Profile): RpgProfileV3 {
+/** Syncs v1 `Profile` counters cleanly into an `RpgProfileV4` snapshot. */
+export function mergeLegacyRunCounters(rpg: RpgProfileV4, legacy: Profile): RpgProfileV4 {
   const next = cloneRpgProfile(rpg);
   next.runs = Math.max(next.runs, legacy.runs);
   next.coopRuns = Math.max(next.coopRuns, legacy.coopRuns);
@@ -246,21 +274,21 @@ export function mergeLegacyRunCounters(rpg: RpgProfileV3, legacy: Profile): RpgP
   return next;
 }
 
-let cachedRpgProfile: RpgProfileV3 | null = null;
+let cachedRpgProfile: RpgProfileV4 | null = null;
 
-export function getCachedRpgProfile(): RpgProfileV3 {
+export function getCachedRpgProfile(): RpgProfileV4 {
   if (!cachedRpgProfile) {
     cachedRpgProfile = loadRpgProfile();
   }
   return cloneRpgProfile(cachedRpgProfile);
 }
 
-export function updateCachedRpgProfile(next: RpgProfileV3): RpgProfileV3 {
+export function updateCachedRpgProfile(next: RpgProfileV4): RpgProfileV4 {
   cachedRpgProfile = sanitizeRpgProfile(next);
   saveRpgProfile(cachedRpgProfile);
   return cloneRpgProfile(cachedRpgProfile);
 }
 
-export function resetRpgProfileCacheForTest(seedProfile?: RpgProfileV3): void {
+export function resetRpgProfileCacheForTest(seedProfile?: RpgProfileV4): void {
   cachedRpgProfile = seedProfile ? sanitizeRpgProfile(seedProfile) : createEmptyRpgProfile();
 }

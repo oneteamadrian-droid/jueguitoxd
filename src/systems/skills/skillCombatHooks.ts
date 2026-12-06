@@ -25,7 +25,9 @@ export function getPlayerClassMods(world: World, player: PlayerEntity): ClassSki
 export function getEffectiveClassSkillCooldown(world: World, player: PlayerEntity): number {
   const mods = getPlayerClassMods(world, player);
   const def = CLASS_MAP[mods.classId] ?? CLASS_MAP[DEFAULT_RPG_CLASS_ID];
-  return Math.max(2.2, +(def.activeSkill.cooldownSec * (1 - mods.classSkillCdPct)).toFixed(2));
+  const gearCdr = Math.max(0, player.equipmentMods?.cdrPct ?? 0);
+  const totalCdr = Math.min(0.45, mods.classSkillCdPct + gearCdr);
+  return Math.max(2.2, +(def.activeSkill.cooldownSec * (1 - totalCdr)).toFixed(2));
 }
 
 export function getEffectiveClassSkillManaCost(world: World, player: PlayerEntity): number {

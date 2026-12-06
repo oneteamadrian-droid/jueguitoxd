@@ -13,7 +13,7 @@ import {
 import { EXPANDED_WEAPON_FORGE_PATHS } from '../data/weaponUpgrades';
 import { WEAPON_META_MAP } from '../data/weapons';
 import { BASE_PLAYER_STATS } from './config';
-import type { RpgProfileV3 } from '../data/rpgCore';
+import type { RpgProfile } from '../data/rpgCore';
 import { evolveWeaponItem, getAvailableWeaponEvolution, purifyWeaponCurse } from './rpg/rpgItemization';
 import type { PlayerEntity, UpgradeOption } from './types';
 
@@ -36,7 +36,7 @@ export function buildBlacksmithUpgrades(
   stageNumber = 1,
   sealedRelicPurchases = 0,
   discountPct = 0,
-  rpgProfile?: RpgProfileV3,
+  rpgProfile?: RpgProfile,
 ): UpgradeOption[] {
   const offers: UpgradeOption[] = [];
 
