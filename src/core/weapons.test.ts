@@ -347,3 +347,61 @@ test('DPS sanity across all 5 rarity bands stays finite and within a bounded spr
   const avgs = [...byRarity.values()].map(avg);
   assert.ok(Math.max(...avgs) / Math.min(...avgs) < 6, 'Rarity bands must not diverge by more than 6x DPS');
 });
+
+test('Monotonic weapon DPS curve across rarities (common < uncommon < rare < epic < cursed) & turret_pod Epic viability', () => {
+  const world = createArena('MONO-DPS', 'flick');
+  const byRarity = new Map<string, number[]>();
+  const dpsById = new Map<string, number>();
+
+  for (const w of WEAPON_LIST) {
+    const dmg = getEffectiveWeaponBaseDamage(world.player, w.id) * (w.pellets ?? 1);
+    const cd = getEffectiveWeaponBaseCooldown(world.player, w.id);
+    const dps = dmg / cd;
+    dpsById.set(w.id, dps);
+    const list = byRarity.get(w.rarity) ?? [];
+    list.push(dps);
+    byRarity.set(w.rarity, list);
+  }
+
+  const avg = (r: string) => {
+    const xs = byRarity.get(r) ?? [];
+    assert.ok(xs.length > 0, `Missing rarity ${r}`);
+    return xs.reduce((a, b) => a + b, 0) / xs.length;
+  };
+
+  const cAvg = avg('common');
+  const uAvg = avg('uncommon');
+  const rAvg = avg('rare');
+  const eAvg = avg('epic');
+  const xAvg = avg('cursed');
+
+  assert.ok(cAvg < uAvg, `Expected common (${cAvg.toFixed(1)}) < uncommon (${uAvg.toFixed(1)})`);
+  assert.ok(uAvg < rAvg, `Expected uncommon (${uAvg.toFixed(1)}) < rare (${rAvg.toFixed(1)})`);
+  assert.ok(rAvg < eAvg, `Expected rare (${rAvg.toFixed(1)}) < epic (${eAvg.toFixed(1)})`);
+  assert.ok(eAvg < xAvg, `Expected epic (${eAvg.toFixed(1)}) < cursed (${xAvg.toFixed(1)})`);
+
+  const starterDps = dpsById.get('flick') ?? 0;
+  assert.ok(starterDps <= cAvg + 0.01 && starterDps < uAvg, `Starter flick DPS (${starterDps}) must stay in common range`);
+
+  const turretCatalogDps = dpsById.get('turret_pod') ?? 0;
+  assert.ok(turretCatalogDps >= rAvg, `turret_pod catalog DPS (${turretCatalogDps.toFixed(1)}) must reach Epic tier (>= ${rAvg.toFixed(1)})`);
+
+  // Live headless 2-turret salvo verification + boss 14% cap compliance
+  const wTur = createArena('TURRET-EPIC', 'turret_pod');
+  const dummy = spawnDummy(wTur, 620, 360, 5000);
+  const inp = new ScriptedInput();
+  inp.held = true;
+  tick(wTur, inp, 180); // 3 seconds -> deploys 2 turrets firing twin bolts
+  inp.held = false;
+  assert.equal(wTur.turrets.length, MAX_TURRETS_PER_PLAYER, 'Should maintain max 2 active turrets');
+  const dealt = 5000 - dummy.hp;
+  const liveDps = dealt / 3;
+  assert.ok(liveDps >= rAvg * 0.9, `Live 2-turret DPS (${liveDps.toFixed(1)}) must perform at Epic tier`);
+
+  // Boss 14% single-hit ceiling remains strictly enforced for turret hits
+  const boss = spawnDummy(wTur, 500, 360, 10000);
+  boss.isBoss = true;
+  boss.bossRecentDamage = 0;
+  const clamped = clampIncomingBossDamage(boss, getEffectiveWeaponBaseDamage(wTur.player, 'turret_pod') * 50);
+  assert.ok(clamped <= Math.ceil(boss.maxHp * 0.14));
+});

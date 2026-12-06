@@ -121,7 +121,7 @@ export const ECONOMY_BALANCE = {
 } as const;
 
 export const STINGER_WEAPON_BALANCE = {
-  baseDamage: 14,
+  baseDamage: 22,
   baseCooldown: 0.16,
   projectileSpeed: 920,
   stacksToDetonate: 5,
