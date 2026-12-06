@@ -354,10 +354,6 @@ export function toggleMusicMute(ctrl: GameController, state: ControllerState): v
   emitHudNow(ctrl, state);
 }
 
-export function setMusicDucking(ctrl: GameController, ducked: boolean): void {
-  ctrl.audio.setMusicDucking(ducked);
-}
-
 export function setShakeScale(ctrl: GameController, state: ControllerState, scale: ShakeScale): void {
   ctrl.world.setShakeScale(scale);
   ctrl.camera.setShakeScale(ctrl.world.shakeScale);

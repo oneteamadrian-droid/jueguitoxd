@@ -19,7 +19,6 @@ import { StatusModal } from './ui/StatusModal';
 import { TitleOverlay } from './ui/TitleOverlay';
 import { TouchControls } from './ui/TouchControls';
 import { UpgradeModal } from './ui/UpgradeModal';
-import { VoiceCommsPanel } from './ui/VoiceCommsPanel';
 
 function detectTouchCapable(): boolean {
   if (typeof window === 'undefined') return false;
@@ -66,10 +65,6 @@ export default function App() {
   const handleFinishIntro = useCallback(() => {
     setShowIntro(false);
     controllerRef.current?.audio.unlock();
-  }, []);
-
-  const handleVoiceSpeakingChange = useCallback((speaking: boolean) => {
-    controllerRef.current?.setMusicDucking(speaking);
   }, []);
 
   useEffect(() => {
@@ -445,14 +440,6 @@ export default function App() {
       )}
 
       {showCodex && <CodexModal onClose={() => setShowCodex(false)} />}
-
-      {!showIntro && !showCustomizer && !showCodex && (
-        <VoiceCommsPanel
-          hud={hud}
-          hideOnTouchPlaying={showTouchControls}
-          onSpeakingChange={handleVoiceSpeakingChange}
-        />
-      )}
 
       <Toast text={toast} />
       <OfflineIndicator />

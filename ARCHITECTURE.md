@@ -6,7 +6,7 @@ Resumen técnico basado exclusivamente en el código real del repositorio (`solo
 
 - **Runtime**: Node.js `>= 22.18` (`"type": "module"`), TypeScript `^7.0.2`.
 - **Frontend**: React `^19.0.1`, Vite `^8.3.0`, Tailwind CSS `^4.3.3` (`@tailwindcss/vite`), `lucide-react`, `motion`, `vite-plugin-pwa` `^2.0.0`.
-- **Backend / Realtime**: Express `^4.21.2`, `ws` `^8.23.1`, `@google/genai` `^3.6.1`, `dotenv`.
+- **Backend / Realtime**: Express `^4.21.2`, `ws` `^8.23.1`, `dotenv`.
 - **Build / Tests / Desktop**: `tsx` `^4.21.0` (tests con `node:test`), `esbuild` `^0.25.0` (bundle CJS del servidor), Electron `^35` + `electron-builder` `^25` en `electron/`.
 
 | Script | Comando | Uso |
@@ -24,7 +24,7 @@ Resumen técnico basado exclusivamente en el código real del repositorio (`solo
 ## 2. Flujo Real de Capas
 
 ```text
-src/ui/* (React HUD, menús, modales, lobby, controles táctiles, voz, pestañas RPG)
+src/ui/* (React HUD, menús, modales, lobby, controles táctiles, pestañas RPG)
    │  ├── src/ui/GameHud.tsx → src/ui/hud/{PlayerVitalsPanel,StageHeaderBar,InteractionPrompts,
    │  │                                    TelemetryAndControls,WeaponSlotsBar}.tsx
    │  └── src/ui/rpg/{CharacterSheetTab,ClassSelectorPanel,NarrativeEventModal,RunRouteMapModal,SkillTreeTab}.tsx
@@ -50,7 +50,7 @@ src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FS
    │       ├── src/systems/weapons/{weaponBallistics,weaponFiring,weaponMeleeAndAbility,weaponChargeAndBeam,weaponExoticMechanics,weaponPrimaryMelee,exoticProjectileCollision}.ts
    │       └── src/systems/skills/{classActiveSkills,classSkillRuntime,skillCombatHooks}.ts
    ├──▶ src/engine/{GameLoop,InputManager,GamepadAdapter,RemoteInput,Camera,EventBus,AudioEngine,
-   │                ObjectPool,SpatialHashGrid,SeededRng,MultiplayerClient,LiveVoiceClient}.ts
+   │                ObjectPool,SpatialHashGrid,SeededRng,MultiplayerClient}.ts
    │       └── src/engine/audio/{musicProfiles,audioUtils,musicSequencer,sfxWeapons,sfxWeaponsExotic,sfxCombatEnv}.ts
    ├──▶ src/renderer/{CanvasRenderer,CharacterSprite,weaponSprites}.ts (renderizado 2D en HTML5 Canvas)
    │       └── src/renderer/layers/{arenaFloorLayer,arenaWallsLayer,arenaPropsLayer,lightingLayer,sanctuaryStationsLayer,
@@ -58,7 +58,7 @@ src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FS
    │                                enemySilhouettesLayer,enemyArticulatedLayer,enemyArticulatedSpecials,exoticProjectilesLayer,
    │                                organicVfxLayer,classSkillsLayer,heroTransformLayer,actorsLayer,effectsOverlayLayer,
    │                                offscreenIndicatorsLayer,drawUtils,surfaceCache,sigilArt}.ts
-   └──▶ server.ts → {serverSecurity,serverSanitizers,serverMultiplayer,serverLive}.ts (WS /api/multiplayer y /api/live; HTTP /api/*)
+   └──▶ server.ts → {serverSecurity,serverSanitizers,serverMultiplayer,serverRelay}.ts (WS /api/multiplayer; HTTP /api/*)
 ```
 
 - **Simulación autoritativa y determinista**: en solitario y co-op (`host`), `hostFixedUpdate` (`src/core/controller/controllerLoop.ts`) ejecuta el paso fijo (`fixedDt`) llamando a `MovementSystem`, `WeaponSystem`, `EnemyAISystem`, `CollisionSystem`, `PetSystem`, `ProgressionSystem`, `RelicSystem`, `updateClassSkillRuntime` y `world.updateVisualPools`; el combate usa `world.rng` (`SeededRng`) y `worldVfx` mantiene el RNG visual aislado.
@@ -73,7 +73,7 @@ src/core/GameController.ts (orquestador central y fachada pública: GameLoop, FS
 - **Servidor (`server.ts` + módulos)**:
   - `createAppServer()` / `startServer()` inicia Express + `http.createServer` en `0.0.0.0:${PORT || 3000}` con endurecimiento de CORS/Origin, Trust Proxy, JSON guards y `FixedWindowRateLimiter` (`serverSecurity.ts`).
   - Endpoints HTTP: `GET /api/health`, `GET /api/network-info`, `GET /api/rooms`.
-  - Upgrades WebSocket: `/api/multiplayer` (`serverMultiplayer.ts` + `serverSanitizers.ts`: hasta 6 jugadores/sala, máx. 64 salas, validación estricta de payloads y rate limits) y `/api/live` (`serverLive.ts`: proxy de voz Gemini Live API "ORION" si `GEMINI_API_KEY` está configurada).
+  - Upgrades WebSocket: `/api/multiplayer` (`serverMultiplayer.ts` + `serverRelay.ts` + `serverSanitizers.ts`: hasta 4 jugadores/sala, máx. 64 salas, validación estricta de payloads y rate limits).
   - En dev (`NODE_ENV !== 'production'`) monta Vite en `middlewareMode`; en prod sirve `dist/` (o `GAME_DIST_DIR`) como SPA.
 - **Desktop Windows (`electron/main.cjs`)**: arranca `electron/server.cjs` embebido (`EMBEDDED_SERVER=1`) o servidor HTTP estático de respaldo y abre `BrowserWindow`.
 

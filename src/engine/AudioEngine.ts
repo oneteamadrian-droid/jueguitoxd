@@ -43,7 +43,7 @@ export type { MusicMode };
  * Rich procedural Web Audio engine with:
  * - Master compressor + spatial feedback delay bus for warm, cohesive mix
  * - Adaptive multi-layer background music across Title, Exploration/Sanctuary,
- *   Biome Combat, Boss Fight, and Phase 2 Overdrive (with smooth voice-comms ducking)
+ *   Biome Combat, Boss Fight, and Phase 2 Overdrive
  * - Cyclic & randomized multi-layered weapon firing sounds (5 weapons + melee parry)
  * - Distinct archetype-specific enemy telegraphs, attacks, feints, and KO signatures
  */
@@ -57,7 +57,6 @@ export class AudioEngine {
 
   private muted = false;
   private musicMuted = false;
-  private voiceDucked = false;
   private lastTrackTickMs = 0;
   private shotVariationIdx = 0;
 
@@ -173,7 +172,6 @@ export class AudioEngine {
       this.sequencer.mode,
       this.muted,
       this.musicMuted,
-      this.voiceDucked,
     );
   }
 
@@ -202,11 +200,6 @@ export class AudioEngine {
     this.musicMuted = !this.musicMuted;
     this.syncBusGains();
     return this.musicMuted;
-  }
-
-  public setMusicDucking(ducked: boolean): void {
-    this.voiceDucked = ducked;
-    this.syncBusGains();
   }
 
   public setMusicState(mode: MusicMode, biome: BiomeId, bossIntensity: boolean | 1 | 2 | 3 = false): void {

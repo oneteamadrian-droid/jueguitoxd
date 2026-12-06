@@ -248,10 +248,6 @@ export class GameController {
     actions.toggleMusicMute(this, this.state);
   }
 
-  public setMusicDucking(ducked: boolean): void {
-    actions.setMusicDucking(this, ducked);
-  }
-
   public setShakeScale(scale: ShakeScale): void {
     actions.setShakeScale(this, this.state, scale);
   }

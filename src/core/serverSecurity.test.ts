@@ -164,24 +164,16 @@ test('Origin & CORS validation: removes wildcard *, allows Electron/same-origin 
       assert.equal(blockedRes.status, 403);
       assert.equal(blockedRes.headers.get('access-control-allow-origin'), null);
 
-      // /api/live requires valid Origin (missing Origin -> 403)
-      const liveNoOrigin = await connectWsWithResult(`${wsBaseUrl}/api/live`);
-      assert.equal(liveNoOrigin.ok, false);
-      if (!liveNoOrigin.ok) assert.equal(liveNoOrigin.statusCode, 403);
-
-      // /api/live blocks disallowed Origin -> 403
-      const liveBadOrigin = await connectWsWithResult(`${wsBaseUrl}/api/live`, {
-        Origin: 'https://evil.example.com',
+      // Removed /api/live endpoint returns 404 on both HTTP and WS
+      const liveHttpRes = await fetch(`${baseUrl}/api/live`, {
+        headers: { Origin: 'https://game.example.com' },
       });
-      assert.equal(liveBadOrigin.ok, false);
-      if (!liveBadOrigin.ok) assert.equal(liveBadOrigin.statusCode, 403);
-
-      // /api/live allows configured ALLOWED_ORIGINS
-      const liveGoodOrigin = await connectWsWithResult(`${wsBaseUrl}/api/live`, {
+      assert.equal(liveHttpRes.status, 404);
+      const liveWsRes = await connectWsWithResult(`${wsBaseUrl}/api/live`, {
         Origin: 'https://game.example.com',
       });
-      assert.equal(liveGoodOrigin.ok, true);
-      if (liveGoodOrigin.ok) liveGoodOrigin.ws.close();
+      assert.equal(liveWsRes.ok, false);
+      if (!liveWsRes.ok) assert.equal(liveWsRes.statusCode, 404);
 
       // /api/multiplayer blocks disallowed cross-origin WS -> 403
       const mpBadOrigin = await connectWsWithResult(`${wsBaseUrl}/api/multiplayer`, {
@@ -189,6 +181,13 @@ test('Origin & CORS validation: removes wildcard *, allows Electron/same-origin 
       });
       assert.equal(mpBadOrigin.ok, false);
       if (!mpBadOrigin.ok) assert.equal(mpBadOrigin.statusCode, 403);
+
+      // /api/multiplayer allows configured ALLOWED_ORIGINS
+      const mpGoodOrigin = await connectWsWithResult(`${wsBaseUrl}/api/multiplayer`, {
+        Origin: 'https://game.example.com',
+      });
+      assert.equal(mpGoodOrigin.ok, true);
+      if (mpGoodOrigin.ok) mpGoodOrigin.ws.close();
     },
   );
 
@@ -205,45 +204,50 @@ test('Origin & CORS validation: removes wildcard *, allows Electron/same-origin 
     });
     assert.equal(evilDevRes.status, 403);
 
-    const liveDev = await connectWsWithResult(`${wsBaseUrl}/api/live`, {
+    const mpDev = await connectWsWithResult(`${wsBaseUrl}/api/multiplayer`, {
       Origin: 'http://127.0.0.1:5173',
     });
-    assert.equal(liveDev.ok, true);
-    if (liveDev.ok) liveDev.ws.close();
+    assert.equal(mpDev.ok, true);
+    if (mpDev.ok) mpDev.ws.close();
   });
 });
 
-test('Rate-limiting on /api/live ignores spoofed X-Forwarded-For when TRUST_PROXY is false', async () => {
+function waitForWsCloseCode(url: string, headers: Record<string, string>): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(url, { headers });
+    ws.once('close', (code) => resolve(code));
+    ws.once('error', (err) => reject(err));
+  });
+}
+
+test('Per-IP connection limit on /api/multiplayer ignores spoofed X-Forwarded-For when TRUST_PROXY is false', async () => {
   await withTestServer(
     {
       isProd: false,
       trustProxy: false,
-      liveRateLimit: { maxRequests: 2, windowMs: 60_000 },
+      maxConnectionsPerIp: 2,
     },
-    async ({ baseUrl, wsBaseUrl }) => {
-      // Attacker tries to spoof X-Forwarded-For on each request to bypass /api/live limit
-      const r1 = await fetch(`${baseUrl}/api/live`, {
-        headers: { Origin: 'http://localhost:3000', 'X-Forwarded-For': '10.0.0.1' },
-      });
-      assert.equal(r1.status, 426);
-
-      const r2 = await fetch(`${baseUrl}/api/live`, {
-        headers: { Origin: 'http://localhost:3000', 'X-Forwarded-For': '10.0.0.2' },
-      });
-      assert.equal(r2.status, 426);
-
-      const r3 = await fetch(`${baseUrl}/api/live`, {
-        headers: { Origin: 'http://localhost:3000', 'X-Forwarded-For': '10.0.0.3' },
-      });
-      assert.equal(r3.status, 429);
-
-      // WS upgrade on /api/live shares the same IP rate-limit bucket
-      const wsBlocked = await connectWsWithResult(`${wsBaseUrl}/api/live`, {
+    async ({ wsBaseUrl }) => {
+      // Attacker tries to spoof X-Forwarded-For on each connection to bypass per-IP limit
+      const c1 = await connectWsWithResult(`${wsBaseUrl}/api/multiplayer`, {
         Origin: 'http://localhost:3000',
-        'X-Forwarded-For': '10.0.0.4',
+        'X-Forwarded-For': '10.0.0.1',
       });
-      assert.equal(wsBlocked.ok, false);
-      if (!wsBlocked.ok) assert.equal(wsBlocked.statusCode, 429);
+      assert.equal(c1.ok, true);
+      const c2 = await connectWsWithResult(`${wsBaseUrl}/api/multiplayer`, {
+        Origin: 'http://localhost:3000',
+        'X-Forwarded-For': '10.0.0.2',
+      });
+      assert.equal(c2.ok, true);
+
+      const blockedCode = await waitForWsCloseCode(`${wsBaseUrl}/api/multiplayer`, {
+        Origin: 'http://localhost:3000',
+        'X-Forwarded-For': '10.0.0.3',
+      });
+      assert.equal(blockedCode, 1013);
+
+      if (c1.ok) c1.ws.close();
+      if (c2.ok) c2.ws.close();
     },
   );
 
@@ -252,21 +256,34 @@ test('Rate-limiting on /api/live ignores spoofed X-Forwarded-For when TRUST_PROX
     {
       isProd: false,
       trustProxy: true,
-      liveRateLimit: { maxRequests: 1, windowMs: 60_000 },
+      maxConnectionsPerIp: 1,
     },
-    async ({ baseUrl }) => {
-      const a1 = await fetch(`${baseUrl}/api/live`, {
-        headers: { Origin: 'http://localhost:3000', 'X-Forwarded-For': '198.51.100.10' },
+    async ({ wsBaseUrl }) => {
+      const a1 = await connectWsWithResult(`${wsBaseUrl}/api/multiplayer`, {
+        Origin: 'http://localhost:3000',
+        'X-Forwarded-For': '198.51.100.10',
       });
-      assert.equal(a1.status, 426);
-      const a2 = await fetch(`${baseUrl}/api/live`, {
-        headers: { Origin: 'http://localhost:3000', 'X-Forwarded-For': '198.51.100.10' },
+      assert.equal(a1.ok, true);
+
+      const a2BlockedCode = await waitForWsCloseCode(`${wsBaseUrl}/api/multiplayer`, {
+        Origin: 'http://localhost:3000',
+        'X-Forwarded-For': '198.51.100.10',
       });
-      assert.equal(a2.status, 429);
-      const b1 = await fetch(`${baseUrl}/api/live`, {
-        headers: { Origin: 'http://localhost:3000', 'X-Forwarded-For': '198.51.100.11' },
+      assert.equal(a2BlockedCode, 1013);
+
+      const b1 = await connectWsWithResult(`${wsBaseUrl}/api/multiplayer`, {
+        Origin: 'http://localhost:3000',
+        'X-Forwarded-For': '198.51.100.11',
       });
-      assert.equal(b1.status, 426);
+      assert.equal(b1.ok, true);
+      if (b1.ok) {
+        // Confirm b1 stays open and functional (can create a room)
+        b1.ws.send(JSON.stringify({ type: 'create_room', protocol: '1.0', mode: 'online', playerName: 'ProxyOk' }));
+        const state = await nextMessage(b1.ws);
+        assert.equal(state.type, 'room_state');
+        b1.ws.close();
+      }
+      if (a1.ok) a1.ws.close();
     },
   );
 });

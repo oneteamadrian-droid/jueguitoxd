@@ -5,13 +5,10 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { WebSocketServer } from 'ws';
-import { MAX_LIVE_CONNS_PER_IP, attachLiveVoiceServer } from './serverLive.ts';
 import { MAX_ROOM_PLAYERS, PROTOCOL_VERSION, attachMultiplayerServer } from './serverMultiplayer.ts';
 import { enableSocketNoDelay } from './serverRelay.ts';
 import {
-  FixedWindowRateLimiter,
   createCorsAndOriginMiddleware,
-  getClientIp,
   getRequestProtocol,
   isTrustProxyEnabled,
   jsonErrorMiddleware,
@@ -52,8 +49,6 @@ export interface ServerOptions {
   trustProxy?: boolean;
   allowedOrigins?: string;
   skipVite?: boolean;
-  liveRateLimit?: { maxRequests: number; windowMs: number };
-  maxLiveConnsPerIp?: number;
   maxClientActionsPerSec?: number;
   maxInputMsgsPerSec?: number;
   maxConnectionsPerIp?: number;
@@ -73,10 +68,6 @@ export async function createAppServer(options: ServerOptions = {}): Promise<AppS
   const trustProxy = options.trustProxy ?? isTrustProxyEnabled();
   const allowedOrigins = parseAllowedOrigins(options.allowedOrigins ?? process.env.ALLOWED_ORIGINS);
   const disableHmr = process.env.DISABLE_HMR === 'true';
-  const liveLimitCfg = options.liveRateLimit ?? { maxRequests: 15, windowMs: 60_000 };
-  const liveRateLimiter = new FixedWindowRateLimiter(liveLimitCfg.maxRequests, liveLimitCfg.windowMs);
-  const maxLiveConnsPerIp = options.maxLiveConnsPerIp ?? MAX_LIVE_CONNS_PER_IP;
-  const liveConnectionsPerIp = new Map<string, number>();
 
   const app = express();
   app.disable('x-powered-by');
@@ -87,30 +78,10 @@ export async function createAppServer(options: ServerOptions = {}): Promise<AppS
 
   app.use('/api', createCorsAndOriginMiddleware({ allowedOrigins, isProd, embedded }));
 
-  app.all('/api/live', (req, res) => {
-    const originCheck = validateRequestOrigin(req, {
-      allowedOrigins,
-      isProd,
-      embedded,
-      requireOrigin: true,
-    });
-    if (!originCheck.allowed) {
-      res.status(403).json({ error: 'Origen requerido o no permitido para /api/live.' });
-      return;
-    }
-    const ip = getClientIp(req, trustProxy);
-    if (!liveRateLimiter.consume(ip).allowed) {
-      res.status(429).json({ error: 'Demasiadas solicitudes a /api/live. Intenta más tarde.' });
-      return;
-    }
-    res.status(426).json({ error: 'Se requiere conexión WebSocket en /api/live.' });
-  });
-
   const httpServer = createHttpServer(app);
   httpServer.on('connection', (socket) => {
     enableSocketNoDelay(socket);
   });
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 });
   const mpWss = new WebSocketServer({ noServer: true, maxPayload: 128 * 1024, perMessageDeflate: false });
 
   const mpHandle = attachMultiplayerServer(mpWss, {
@@ -120,16 +91,9 @@ export async function createAppServer(options: ServerOptions = {}): Promise<AppS
     maxConnectionsPerIp: options.maxConnectionsPerIp,
   });
 
-  attachLiveVoiceServer(wss, {
-    trustProxy,
-    liveConnectionsPerIp,
-    maxConnsPerIp: maxLiveConnsPerIp,
-  });
-
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
-      liveAvailable: Boolean(process.env.GEMINI_API_KEY?.trim()),
       multiplayerRooms: mpHandle.rooms.size,
       maxPlayersPerRoom: MAX_ROOM_PLAYERS,
       version: '1.0.0',
@@ -171,28 +135,6 @@ export async function createAppServer(options: ServerOptions = {}): Promise<AppS
     const pathname = (request.url ?? '').split('?')[0];
     const wsProtocol = String(request.headers['sec-websocket-protocol'] ?? '');
     if (!isProd && !disableHmr && !options.skipVite && (wsProtocol.includes('vite-hmr') || wsProtocol.includes('vite-ping'))) {
-      return;
-    }
-
-    if (pathname === '/api/live') {
-      const originCheck = validateRequestOrigin(request, {
-        allowedOrigins,
-        isProd,
-        embedded,
-        requireOrigin: true,
-      });
-      if (!originCheck.allowed) {
-        rejectUpgradeSocket(socket, 403, 'Forbidden');
-        return;
-      }
-      const ip = getClientIp(request, trustProxy);
-      if (!liveRateLimiter.consume(ip).allowed || (liveConnectionsPerIp.get(ip) ?? 0) >= maxLiveConnsPerIp) {
-        rejectUpgradeSocket(socket, 429, 'Too Many Requests');
-        return;
-      }
-      wss.handleUpgrade(request, socket, head, (ws) => {
-        wss.emit('connection', ws, request);
-      });
       return;
     }
 
@@ -283,9 +225,7 @@ export async function createAppServer(options: ServerOptions = {}): Promise<AppS
 
   const close = async (): Promise<void> => {
     mpHandle.stopCleanupTimer();
-    for (const client of wss.clients) client.terminate();
     for (const client of mpWss.clients) client.terminate();
-    await new Promise<void>((resolve) => wss.close(() => resolve()));
     await new Promise<void>((resolve) => mpWss.close(() => resolve()));
     if (viteClose) await viteClose();
     if (httpServer.listening) {
