@@ -1,8 +1,8 @@
 import React from 'react';
 import type { HudSnapshot } from '../core/types';
 
-/** Left-side list with every squad member's health, plus the "who is choosing" banner. */
-export const SquadHud: React.FC<{ hud: HudSnapshot }> = ({ hud }) => {
+/** Squad health list (desktop side column, ultra-compact translucent top strip on mobile) + modal owner banner. */
+export const SquadHud: React.FC<{ hud: HudSnapshot; compactMobile?: boolean }> = ({ hud, compactMobile = false }) => {
   if (hud.squad.length <= 1) return null;
   const upgradeOpen = hud.phase === 'upgrade';
   const iOwn = hud.modalOwnerSlot === hud.localPlayerSlot;
@@ -10,66 +10,107 @@ export const SquadHud: React.FC<{ hud: HudSnapshot }> = ({ hud }) => {
 
   return (
     <>
-      <div
-        data-testid="squad-hud"
-        className="pointer-events-none absolute left-2 top-[96px] sm:top-[118px] z-10 flex flex-col gap-1 w-[124px] sm:w-[182px]"
-        aria-label="Escuadrón"
-      >
-        {hud.squad.map((m) => {
-          const ratio = Math.max(0, Math.min(1, m.hp / Math.max(1, m.maxHp)));
-          return (
-            <div
-              key={m.slot}
-              className={`y2k-cut-sm border px-2 py-1 bg-[#0c0d11]/92 ${
-                m.isLocal ? 'border-[#e5dfd2]' : 'border-[#4a4e59]'
-              } ${m.downed ? 'opacity-90' : ''}`}
-            >
-              <div className="flex items-center justify-between gap-1 text-[10px] font-mono leading-tight">
-                <span className="flex items-center gap-1 min-w-0">
-                  <span className="inline-block w-2 h-2 shrink-0" style={{ backgroundColor: m.accentColor }} />
-                  <span className="truncate text-[#e5dfd2]">{m.name}</span>
-                </span>
-                <span className={m.downed ? 'text-[#d92638] font-bold' : 'text-[#9b968a] font-mono-tabular'}>
-                  {m.downed ? 'CAÍDO' : `${m.hp}/${m.maxHp}`}
-                </span>
+      {compactMobile ? (
+        <div
+          data-testid="squad-hud"
+          className="pointer-events-none fixed left-0 right-0 z-10 flex items-center justify-center gap-1 px-2 select-none"
+          style={{ top: 'calc(max(2px, var(--safe-top)) + 34px)' }}
+          aria-label="Escuadrón"
+        >
+          {hud.squad.map((m) => {
+            const ratio = Math.max(0, Math.min(1, m.hp / Math.max(1, m.maxHp)));
+            return (
+              <div
+                key={m.slot}
+                className={`flex items-center gap-1 px-1.5 py-0.5 rounded-sm border bg-[#08090d]/58 text-[9px] font-mono ${
+                  m.isLocal ? 'border-[#e5dfd2]/70' : 'border-[#4a4e59]/60'
+                }`}
+              >
+                <span className="inline-block w-1.5 h-1.5 shrink-0" style={{ backgroundColor: m.accentColor }} />
+                <span className="truncate max-w-[44px] text-[#e5dfd2]">{m.name}</span>
+                <div className="w-7 h-1 bg-[#1a1c22] overflow-hidden shrink-0">
+                  <div
+                    className="h-full"
+                    style={{
+                      width: `${(m.downed ? m.reviveProgress : ratio) * 100}%`,
+                      backgroundColor: m.downed ? '#2ea893' : ratio > 0.5 ? '#2ea893' : ratio > 0.25 ? '#c9973e' : '#d92638',
+                    }}
+                  />
+                </div>
               </div>
-              <div className="mt-1 h-[4px] sm:h-[5px] bg-[#1a1c22]">
-                <div
-                  className="h-full"
-                  style={{
-                    width: `${(m.downed ? m.reviveProgress : ratio) * 100}%`,
-                    backgroundColor: m.downed ? '#2ea893' : ratio > 0.5 ? '#2ea893' : ratio > 0.25 ? '#c9973e' : '#d92638',
-                  }}
-                />
-              </div>
-            </div>
-          );
-        })}
-        <div className="hidden sm:block y2k-label text-[9px] text-[#c9973e] px-1">
-          {hud.difficultyLabel}
-        </div>
-        {hud.netTelemetry && (
-          <div
-            data-testid="net-telemetry"
-            className="flex items-center gap-1.5 px-1.5 py-0.5 bg-[#0c0d11]/88 border border-[#3a3e47] text-[9px] font-mono font-mono-tabular text-[#9b968a]"
-            title={`Latencia ${hud.netTelemetry.rttMs} ms · Jitter ${hud.netTelemetry.jitterMs} ms · Buffer ${hud.netTelemetry.interpDelayMs} ms`}
-          >
+            );
+          })}
+          {hud.netTelemetry && (
             <span
-              className="inline-block w-1.5 h-1.5 rounded-full shrink-0"
-              style={{
-                backgroundColor:
-                  hud.netTelemetry.quality === 'lan' || hud.netTelemetry.quality === 'good'
-                    ? '#2ea893'
-                    : hud.netTelemetry.quality === 'fair'
-                      ? '#c9973e'
-                      : '#d92638',
-              }}
-            />
-            <span className="text-[#e5dfd2]">{hud.netTelemetry.rttMs}ms</span>
-            <span className="text-[#6d6a63]">±{hud.netTelemetry.jitterMs}</span>
+              data-testid="net-telemetry"
+              className="px-1 py-0.5 bg-[#08090d]/58 border border-[#3a3e47]/60 text-[8px] font-mono-tabular text-[#dad5c7]"
+            >
+              {hud.netTelemetry.rttMs}ms
+            </span>
+          )}
+        </div>
+      ) : (
+        <div
+          data-testid="squad-hud"
+          className="pointer-events-none absolute left-2 top-[96px] sm:top-[118px] z-10 flex flex-col gap-1 w-[124px] sm:w-[182px]"
+          aria-label="Escuadrón"
+        >
+          {hud.squad.map((m) => {
+            const ratio = Math.max(0, Math.min(1, m.hp / Math.max(1, m.maxHp)));
+            return (
+              <div
+                key={m.slot}
+                className={`y2k-cut-sm border px-2 py-1 bg-[#0c0d11]/92 ${
+                  m.isLocal ? 'border-[#e5dfd2]' : 'border-[#4a4e59]'
+                } ${m.downed ? 'opacity-90' : ''}`}
+              >
+                <div className="flex items-center justify-between gap-1 text-[10px] font-mono leading-tight">
+                  <span className="flex items-center gap-1 min-w-0">
+                    <span className="inline-block w-2 h-2 shrink-0" style={{ backgroundColor: m.accentColor }} />
+                    <span className="truncate text-[#e5dfd2]">{m.name}</span>
+                  </span>
+                  <span className={m.downed ? 'text-[#d92638] font-bold' : 'text-[#9b968a] font-mono-tabular'}>
+                    {m.downed ? 'CAÍDO' : `${m.hp}/${m.maxHp}`}
+                  </span>
+                </div>
+                <div className="mt-1 h-[4px] sm:h-[5px] bg-[#1a1c22]">
+                  <div
+                    className="h-full"
+                    style={{
+                      width: `${(m.downed ? m.reviveProgress : ratio) * 100}%`,
+                      backgroundColor: m.downed ? '#2ea893' : ratio > 0.5 ? '#2ea893' : ratio > 0.25 ? '#c9973e' : '#d92638',
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+          <div className="hidden sm:block y2k-label text-[9px] text-[#c9973e] px-1">
+            {hud.difficultyLabel}
           </div>
-        )}
-      </div>
+          {hud.netTelemetry && (
+            <div
+              data-testid="net-telemetry"
+              className="flex items-center gap-1.5 px-1.5 py-0.5 bg-[#0c0d11]/88 border border-[#3a3e47] text-[9px] font-mono font-mono-tabular text-[#9b968a]"
+              title={`Latencia ${hud.netTelemetry.rttMs} ms · Jitter ${hud.netTelemetry.jitterMs} ms · Buffer ${hud.netTelemetry.interpDelayMs} ms`}
+            >
+              <span
+                className="inline-block w-1.5 h-1.5 rounded-full shrink-0"
+                style={{
+                  backgroundColor:
+                    hud.netTelemetry.quality === 'lan' || hud.netTelemetry.quality === 'good'
+                      ? '#2ea893'
+                      : hud.netTelemetry.quality === 'fair'
+                        ? '#c9973e'
+                        : '#d92638',
+                }}
+              />
+              <span className="text-[#e5dfd2]">{hud.netTelemetry.rttMs}ms</span>
+              <span className="text-[#6d6a63]">±{hud.netTelemetry.jitterMs}</span>
+            </div>
+          )}
+        </div>
+      )}
 
       {upgradeOpen && (
         <div
@@ -101,9 +142,9 @@ interface CoopMenuProps {
 export const CoopMenu: React.FC<CoopMenuProps> = ({ isHost, onResume, onLeave, onBackToLobby }) => (
   <div
     data-testid="coop-menu"
-    className="fixed inset-0 z-[70] flex items-center justify-center p-4 select-none bg-[#060609]/80 y2k-scanlines"
+    className="fixed inset-0 z-[70] flex items-center justify-center p-4 select-none modal-backdrop-scroll bg-[#060609]/80 y2k-scanlines"
   >
-    <div className="y2k-frame y2k-frame-reticle w-full max-w-sm p-5 border-[#5a5f6b]">
+    <div className="y2k-frame y2k-frame-reticle w-full max-w-sm p-5 border-[#5a5f6b] my-auto modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll">
       <div className="y2k-label text-[10px] font-bold text-[#c9973e] mb-1">SESIÓN ACTIVA //</div>
       <h2 className="font-display font-bold text-2xl uppercase tracking-[0.06em] text-[#e5dfd2] mb-1">Menú</h2>
       <p className="text-xs font-mono text-[#9b968a] mb-4">La partida sigue en marcha para tus compañeros.</p>
@@ -147,9 +188,9 @@ interface CoopEndProps {
 export const CoopEndModal: React.FC<CoopEndProps> = ({ hud, isHost, onRetry, onBackToLobby, onLeave }) => (
   <div
     data-testid="coop-gameover"
-    className="fixed inset-0 z-30 flex items-center justify-center p-4 select-none overflow-y-auto bg-[#060609]/90 y2k-scanlines"
+    className="fixed inset-0 z-30 flex items-center justify-center p-4 select-none modal-backdrop-scroll bg-[#060609]/90 y2k-scanlines"
   >
-    <div className="y2k-frame y2k-frame-reticle w-full max-w-md border-[#d92638] p-5 sm:p-6 my-auto">
+    <div className="y2k-frame y2k-frame-reticle w-full max-w-md border-[#d92638] p-5 sm:p-6 my-auto modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll">
       <div aria-hidden="true" className="y2k-hatch h-1.5 w-full mb-3 bg-[#d92638]/40 border-b border-[#060609]" />
       <div className="y2k-label text-[10px] font-bold text-[#d92638] mb-1">
         FIN DE LA INCURSIÓN // {hud.playerCount} JUGADORES
@@ -211,7 +252,8 @@ export const Toast: React.FC<{ text: string | null }> = ({ text }) =>
     <div
       role="status"
       data-testid="toast"
-      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[80] max-w-[90vw] y2k-cut-sm border border-[#c9973e] bg-[#0c0d11]/96 px-4 py-2 text-xs font-mono uppercase tracking-wider text-[#e5dfd2]"
+      className="fixed left-1/2 -translate-x-1/2 z-[80] max-w-[90vw] y2k-cut-sm border border-[#c9973e] bg-[#0c0d11]/96 px-4 py-2 text-xs font-mono uppercase tracking-wider text-[#e5dfd2]"
+      style={{ bottom: 'max(16px, calc(var(--safe-bottom) + 8px))' }}
     >
       {text}
     </div>

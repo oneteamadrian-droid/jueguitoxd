@@ -50,7 +50,7 @@ export const SkillTreeTab: React.FC<SkillTreeTabProps> = ({
   return (
     <div
       data-testid="skill-tree-tab"
-      className="flex flex-col flex-1 overflow-y-auto p-3.5 gap-3"
+      className="flex flex-col flex-1 min-h-0 overflow-y-auto safe-overlay-scroll p-3.5 gap-3"
     >
       {/* Class Header + Skill Points Counter + Respec */}
       <div

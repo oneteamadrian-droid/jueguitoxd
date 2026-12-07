@@ -74,13 +74,14 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-20 flex flex-col items-center justify-center px-4 py-5 select-none overflow-y-auto y2k-scanlines"
+      className="fixed inset-0 z-20 flex flex-col items-center justify-center px-4 py-5 select-none modal-backdrop-scroll y2k-scanlines"
       style={{
         background:
           'radial-gradient(circle at 50% 42%, rgba(28, 26, 30, 0.45) 0%, rgba(10, 11, 14, 0.88) 58%, rgba(6, 6, 9, 0.97) 100%)',
       }}
     >
-      <div className="w-full max-w-2xl flex flex-col items-center text-center my-auto">
+      <div className="w-full max-w-2xl flex flex-col items-center text-center my-auto title-landscape-shell">
+        <div className="w-full flex flex-col items-center title-landscape-left">
         {/* Reto de amigo si viene desde enlace compartido */}
         {challenge && (
           <div className="y2k-cut-sm mb-3 bg-[#101116] border border-[#c9973e] px-4 py-2 text-xs sm:text-sm font-mono text-[#e5dfd2]">
@@ -104,7 +105,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
 
         {/* Cabecera Brutalista + Y2K Oculta */}
         <div className="w-full max-w-xl mb-3">
-          <div className="flex items-center justify-center gap-3 mb-2.5">
+          <div className="flex items-center justify-center gap-3 mb-2.5 landscape-short-hide">
             <span className="h-px flex-1 bg-[#4a4e59]" />
             <span className="y2k-label text-[10px] font-bold text-[#c9973e] whitespace-nowrap">
               ONETEAMADRIAN // SYS.03
@@ -123,14 +124,14 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
             SOLO UN ROGUELIKE NORMAL
           </h1>
 
-          <div className="mt-2.5 flex items-center gap-2">
+          <div className="mt-2.5 flex items-center gap-2 landscape-short-hide">
             <span className="h-[2px] w-10 bg-[#d92638]" />
             <span className="h-px flex-1 bg-[#4a4e59]" />
             <span className="h-[2px] w-10 bg-[#d92638]" />
           </div>
         </div>
 
-        <p className="text-xs sm:text-sm text-[#a39e93] max-w-lg leading-relaxed mb-3.5">
+        <p className="text-xs sm:text-sm text-[#a39e93] max-w-lg leading-relaxed mb-3.5 landscape-short-hide">
           Combate táctico procedural con 5 clases, 15 especializaciones, progresión RPG persistente y 11 jefes de 3 fases.
         </p>
 
@@ -247,7 +248,9 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
             </div>
           )}
         </div>
+        </div>
 
+        <div className="w-full flex flex-col items-center title-landscape-right">
         {/* Formulario principal de inicio y semilla */}
         <form onSubmit={handleSubmit} className="w-full max-w-md flex flex-col gap-2.5">
           <button
@@ -344,7 +347,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
         </div>
 
         {/* Controles compactos */}
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-mono text-[#9b968a]">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-mono text-[#9b968a] landscape-short-hide">
           {isTouchDevice ? (
             <>
               <span><strong className="text-[#e5dfd2]">Izq.</strong> Mover</span>
@@ -372,6 +375,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
               <span><strong className="text-[#e5dfd2]">1-2/V</strong> Armas</span>
             </>
           )}
+        </div>
         </div>
       </div>
     </div>

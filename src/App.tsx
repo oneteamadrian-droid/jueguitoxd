@@ -19,19 +19,7 @@ import { StatusModal } from './ui/StatusModal';
 import { TitleOverlay } from './ui/TitleOverlay';
 import { TouchControls } from './ui/TouchControls';
 import { UpgradeModal } from './ui/UpgradeModal';
-
-function detectTouchCapable(): boolean {
-  if (typeof window === 'undefined') return false;
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('touch') === '1') return true;
-  if (params.get('touch') === '0') return false;
-  return (
-    window.matchMedia('(pointer: coarse)').matches ||
-    'ontouchstart' in window ||
-    navigator.maxTouchPoints > 0 ||
-    window.innerWidth <= 820
-  );
-}
+import { useMobileViewport } from './ui/mobile/useMobileViewport';
 
 function shouldShowIntroInitially(): boolean {
   if (typeof window === 'undefined') return true;
@@ -47,7 +35,8 @@ export default function App() {
   const controllerRef = useRef<GameController | null>(null);
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [challenge, setChallenge] = useState<FriendChallenge | null>(null);
-  const [isTouchMode, setIsTouchMode] = useState<boolean>(() => detectTouchCapable());
+  const mobileLayout = useMobileViewport();
+  const isTouchMode = mobileLayout.isTouchMode;
   const [showIntro, setShowIntro] = useState<boolean>(() => shouldShowIntroInitially());
   const [showCustomizer, setShowCustomizer] = useState<boolean>(false);
   const [showCodex, setShowCodex] = useState<boolean>(false);
@@ -65,12 +54,6 @@ export default function App() {
   const handleFinishIntro = useCallback(() => {
     setShowIntro(false);
     controllerRef.current?.audio.unlock();
-  }, []);
-
-  useEffect(() => {
-    const onResize = () => setIsTouchMode(detectTouchCapable());
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
   }, []);
 
   useEffect(() => {
@@ -190,8 +173,19 @@ export default function App() {
     showRouteMap && hud?.actRoute && (hud.phase === 'playing' || hud.phase === 'paused') && !showCustomizer && !showCodex,
   );
 
+  const handleToggleBuildDrawer = useCallback(() => {
+    setShowRouteMap(false);
+    setShowBuildDrawer((open) => {
+      if (!open && hud) {
+        if ((hud.rpg?.unspentPoints ?? 0) > 0) setBuildDrawerTab('character');
+        else if ((hud.rpg?.skillPointsAvailable ?? 0) > 0) setBuildDrawerTab('skills');
+      }
+      return !open;
+    });
+  }, [hud]);
+
   return (
-    <main className="relative w-screen h-screen overflow-hidden bg-[#060609]">
+    <main className="relative app-viewport overflow-hidden bg-[#060609]">
       {/* Canvas aislado */}
       <div className="absolute inset-0">
         <canvas
@@ -272,18 +266,9 @@ export default function App() {
         <GameHud
           hud={hud}
           showTouchControls={showTouchControls}
+          mobileLayout={mobileLayout}
           buildDrawerOpen={buildDrawerVisible}
-          onToggleBuildDrawer={() => {
-            setShowRouteMap(false);
-            if (!showBuildDrawer) {
-              if ((hud.rpg?.unspentPoints ?? 0) > 0) {
-                setBuildDrawerTab('character');
-              } else if ((hud.rpg?.skillPointsAvailable ?? 0) > 0) {
-                setBuildDrawerTab('skills');
-              }
-            }
-            setShowBuildDrawer((open) => !open);
-          }}
+          onToggleBuildDrawer={handleToggleBuildDrawer}
           onToggleRouteMap={() => {
             setShowBuildDrawer(false);
             setShowRouteMap((open) => !open);
@@ -331,7 +316,9 @@ export default function App() {
         />
       )}
 
-      {hud && (hud.phase === 'playing' || hud.phase === 'upgrade') && <SquadHud hud={hud} />}
+      {hud && (hud.phase === 'playing' || hud.phase === 'upgrade') && (
+        <SquadHud hud={hud} compactMobile={mobileLayout.isMobileCompactHud} />
+      )}
 
       {hud && showTouchControls && (
         <TouchControls
@@ -344,6 +331,8 @@ export default function App() {
           hyperReflexActive={hud.hyperReflexActive}
           activeWeapon={hud.activeWeapon}
           unlockedWeapons={hud.unlockedWeapons}
+          pendingBuildPoints={(hud.rpg?.unspentPoints ?? 0) + (hud.rpg?.skillPointsAvailable ?? 0)}
+          mobileLayout={mobileLayout}
           onMove={(x, y) => controllerRef.current?.input.setVirtualMove(x, y)}
           onAim={(dx, dy, firing) => {
             controllerRef.current?.audio.unlock();
@@ -360,6 +349,8 @@ export default function App() {
             controllerRef.current?.audio.unlock();
             controllerRef.current?.cycleWeapon(1);
           }}
+          onToggleBuildDrawer={handleToggleBuildDrawer}
+          onPause={() => controllerRef.current?.pause()}
         />
       )}
 

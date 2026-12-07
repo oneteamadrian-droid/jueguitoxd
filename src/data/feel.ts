@@ -17,9 +17,13 @@ export const FEEL = {
     baseZoom: 1.32,
     /** Slight pullback in Boss arenas (~1.28x) preserving 3-phase telegraph readability. */
     bossZoom: 1.28,
-    /** Gentler zoom on compact mobile screens so touch sightlines stay fair. */
-    mobileZoom: 1.18,
-    minZoom: 1.05,
+    /** Gentler zoom on compact tablet/mobile screens so touch sightlines stay fair. */
+    mobileZoom: 1.14,
+    /** Target vertical world sightline (world px) on mobile landscape viewports (e.g. 667x375, 844x390). */
+    mobileLandscapeTargetWorldHeight: 470,
+    /** Target horizontal world sightline (world px) on narrow mobile portrait viewports (e.g. 375x667, 390x844). */
+    mobilePortraitTargetWorldWidth: 460,
+    minZoom: 0.72,
     maxZoom: 1.44,
     followLerpRate: 10.5,
     zoomLerpRate: 6.5,

@@ -31,15 +31,37 @@ export class Camera {
   }
 
   /**
-   * Computes the responsive close zoom target (~1.28x-1.35x desktop, gentler on compact mobile viewports)
-   * so the hero, articulated enemies, and 2D lighting hold visual prominence across aspect ratios.
+   * Computes the responsive zoom target:
+   * - Desktop (>820px wide and >500px tall): close ~1.28x-1.35x framing.
+   * - Mobile landscape (height <= 500px, width > height, width <= 1024px): scales to preserve ~470-510 world px vertical sightline.
+   * - Mobile portrait (width <= 540px): scales to preserve ~460-500 world px horizontal sightline.
+   * - Compact tablet (540px < width <= 820px, height > 500px): gentle mobileZoom framing.
    */
   public computeTargetZoom(viewportWidth: number, viewportHeight: number, isBossRoom = false): number {
     const safeW = Math.max(320, viewportWidth);
     const safeH = Math.max(240, viewportHeight);
-    if (safeW <= 820) {
-      return isBossRoom ? Math.max(FEEL.camera.minZoom, FEEL.camera.mobileZoom - 0.04) : FEEL.camera.mobileZoom;
+
+    // Mobile landscape (e.g. 667x375, 844x390, 932x430): short height needs wider uniform world zoom.
+    if (safeW > safeH && safeH <= 500 && safeW <= 1024) {
+      const targetWorldH = FEEL.camera.mobileLandscapeTargetWorldHeight + (isBossRoom ? 40 : 0);
+      const rawZoom = safeH / targetWorldH;
+      const clamped = Math.max(FEEL.camera.minZoom, Math.min(1.02, rawZoom));
+      return +clamped.toFixed(3);
     }
+
+    // Narrow mobile portrait (e.g. 375x667, 390x844, 412x915): preserve horizontal combat sightline.
+    if (safeW <= 540) {
+      const targetWorldW = FEEL.camera.mobilePortraitTargetWorldWidth + (isBossRoom ? 40 : 0);
+      const rawZoom = safeW / targetWorldW;
+      const clamped = Math.max(FEEL.camera.minZoom, Math.min(1.05, rawZoom));
+      return +clamped.toFixed(3);
+    }
+
+    // Compact portrait/square tablet (540px < width <= 820px, height > 500px)
+    if (safeW <= 820) {
+      return isBossRoom ? Math.max(FEEL.camera.minZoom, +(FEEL.camera.mobileZoom - 0.06).toFixed(3)) : FEEL.camera.mobileZoom;
+    }
+
     const base = isBossRoom ? FEEL.camera.bossZoom : FEEL.camera.baseZoom;
     // Scale gently upward on ultra-wide / 1080p+ screens so hero never shrinks
     const hiResFactor = safeW > 1440 && safeH > 820 ? Math.min(0.08, ((safeW - 1440) / 1100) * 0.08) : 0;

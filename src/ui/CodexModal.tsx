@@ -49,10 +49,10 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
   return (
     <div
       data-testid="codex-modal"
-      className="fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6 bg-[#060609]/92 y2k-scanlines select-none"
+      className="fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6 safe-pad-overlay bg-[#060609]/92 y2k-scanlines select-none"
     >
-      <div className="y2k-frame y2k-frame-reticle w-full max-w-4xl max-h-[86vh] flex flex-col p-4 sm:p-6 border-[#c9973e]">
-        <div className="flex items-start justify-between gap-3 mb-3">
+      <div className="y2k-frame y2k-frame-reticle w-full max-w-4xl max-h-[86dvh] modal-card-compact modal-pad-tight flex flex-col p-4 sm:p-6 border-[#c9973e] overflow-hidden">
+        <div className="flex items-start justify-between gap-3 mb-3 shrink-0">
           <div>
             <div className="y2k-label text-[10px] font-bold text-[#c9973e]">
               ARCHIVO PERSISTENTE // SALAS SECRETAS: {codex.secretRoomsFound}
@@ -65,14 +65,14 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
             type="button"
             data-testid="close-codex-button"
             onClick={onClose}
-            className="y2k-btn-ghost min-h-[38px] px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-[0.14em] cursor-pointer"
+            className="y2k-btn-ghost min-h-[38px] px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-[0.14em] cursor-pointer shrink-0"
           >
             Cerrar [Esc]
           </button>
         </div>
 
         {/* Category Tabs */}
-        <div className="flex flex-wrap gap-1.5 mb-3 pb-2 border-b border-[#32353f]">
+        <div className="flex flex-wrap gap-1.5 mb-3 pb-2 border-b border-[#32353f] shrink-0">
           {tabs.map((t) => {
             const active = tab === t.id;
             return (
@@ -93,7 +93,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
         </div>
 
         {/* Content Grid */}
-        <div className="flex-1 overflow-y-auto pr-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <div className="flex-1 min-h-0 overflow-y-auto safe-overlay-scroll pr-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {tab === 'relics' &&
             RELIC_CATALOG.map((r) => {
               const seen = relicSet.has(r.id);

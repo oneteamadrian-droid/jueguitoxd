@@ -65,6 +65,7 @@ export class CanvasRenderer {
   private readonly ctx: CanvasRenderingContext2D;
   private dpr = 1;
   private pulseClock = 0;
+  private orientationRafId: number | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -75,16 +76,33 @@ export class CanvasRenderer {
     this.ctx = context;
     this.resize();
     window.addEventListener('resize', this.handleResize);
+    window.addEventListener('orientationchange', this.handleOrientationChange);
+    window.visualViewport?.addEventListener('resize', this.handleResize);
   }
 
   private readonly handleResize = (): void => {
     this.resize();
   };
 
+  private readonly handleOrientationChange = (): void => {
+    this.resize();
+    if (this.orientationRafId !== null) {
+      window.cancelAnimationFrame(this.orientationRafId);
+    }
+    this.orientationRafId = window.requestAnimationFrame(() => {
+      this.orientationRafId = null;
+      this.resize();
+    });
+  };
+
   public resize(): void {
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.viewportWidth = window.innerWidth;
-    this.viewportHeight = window.innerHeight;
+    const parent = this.canvas.parentElement;
+    const vv = window.visualViewport;
+    const measuredW = parent?.clientWidth || (vv ? Math.round(vv.width) : window.innerWidth);
+    const measuredH = parent?.clientHeight || (vv ? Math.round(vv.height) : window.innerHeight);
+    this.viewportWidth = Math.max(1, Math.round(measuredW || window.innerWidth));
+    this.viewportHeight = Math.max(1, Math.round(measuredH || window.innerHeight));
     this.canvas.width = Math.max(1, Math.floor(this.viewportWidth * this.dpr));
     this.canvas.height = Math.max(1, Math.floor(this.viewportHeight * this.dpr));
     this.canvas.style.width = `${this.viewportWidth}px`;
@@ -93,6 +111,12 @@ export class CanvasRenderer {
 
   public destroy(): void {
     window.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('orientationchange', this.handleOrientationChange);
+    window.visualViewport?.removeEventListener('resize', this.handleResize);
+    if (this.orientationRafId !== null) {
+      window.cancelAnimationFrame(this.orientationRafId);
+      this.orientationRafId = null;
+    }
   }
 
   public render(

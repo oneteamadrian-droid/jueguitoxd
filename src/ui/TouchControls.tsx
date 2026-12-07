@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
-import { WEAPON_META_MAP } from '../core/config';
 import type { WeaponId } from '../core/types';
+import { TouchActionCluster, TouchUtilityCluster } from './mobile/TouchActionCluster';
+import { computeMobileLayout, type MobileLayoutState } from './mobile/viewportLayout';
 
 interface TouchControlsProps {
   dashReadyPct: number;
@@ -12,6 +13,8 @@ interface TouchControlsProps {
   hyperReflexActive: boolean;
   activeWeapon: WeaponId;
   unlockedWeapons: WeaponId[];
+  pendingBuildPoints?: number;
+  mobileLayout?: MobileLayoutState;
   onMove: (x: number, y: number) => void;
   onAim: (dx: number, dy: number, firing: boolean) => void;
   onMelee: () => void;
@@ -19,14 +22,23 @@ interface TouchControlsProps {
   onAbility: () => void;
   onClassSkill?: () => void;
   onCycleWeapon: () => void;
+  onToggleBuildDrawer?: () => void;
+  onPause?: () => void;
 }
 
-const STICK_RADIUS = 42;
+const FALLBACK_LAYOUT = computeMobileLayout({
+  width: 844,
+  height: 390,
+  coarsePointer: true,
+  hasTouchPoints: true,
+  touchOverride: 'force-on',
+});
 
 /**
- * Controles táctiles brutalistas Y2K de alto contraste:
- * Joystick Izq. (Mover), Joystick Der. (Disparar), Espada (0 MP),
- * Habilidad de Clase [Q], Pulso de Ruptura y Dash, con áreas táctiles >= 44px.
+ * Ergonomic low-opacity twin-stick touch controls:
+ * - Landscape: anchors move stick + utility pills bottom-left and aim stick + 2x2 action cluster bottom-right,
+ *   keeping the central combat corridor unobstructed and respecting safe-area insets.
+ * - Portrait: groups utility/action controls cleanly above the bottom twin-sticks to clear the upper/central arena.
  */
 export const TouchControls: React.FC<TouchControlsProps> = ({
   dashReadyPct,
@@ -38,6 +50,8 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   hyperReflexActive,
   activeWeapon,
   unlockedWeapons,
+  pendingBuildPoints = 0,
+  mobileLayout = FALLBACK_LAYOUT,
   onMove,
   onAim,
   onMelee,
@@ -45,6 +59,8 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   onAbility,
   onClassSkill,
   onCycleWeapon,
+  onToggleBuildDrawer,
+  onPause,
 }) => {
   const movePointerId = useRef<number | null>(null);
   const aimPointerId = useRef<number | null>(null);
@@ -54,9 +70,9 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   const [moveKnob, setMoveKnob] = useState({ x: 0, y: 0, active: false });
   const [aimKnob, setAimKnob] = useState({ x: 0, y: 0, active: false });
 
-  const currentWeaponMeta = WEAPON_META_MAP[activeWeapon];
-  const abilityReady = abilityReadyPct >= 0.99;
-  const classSkillReady = classSkillReadyPct >= 0.99;
+  const metrics = mobileLayout.touchMetrics;
+  const stickRadius = metrics.stickRadiusPx;
+  const isLandscape = mobileLayout.mode === 'mobile-landscape';
 
   const computeOffset = (el: HTMLDivElement | null, clientX: number, clientY: number) => {
     if (!el) return { dx: 0, dy: 0, nx: 0, ny: 0 };
@@ -66,13 +82,13 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
     const rawX = clientX - cx;
     const rawY = clientY - cy;
     const dist = Math.hypot(rawX, rawY);
-    const clamped = Math.min(STICK_RADIUS, dist);
+    const clamped = Math.min(stickRadius, dist);
     const angle = Math.atan2(rawY, rawX);
     return {
       dx: Math.cos(angle) * clamped,
       dy: Math.sin(angle) * clamped,
-      nx: (clamped / STICK_RADIUS) * Math.cos(angle),
-      ny: (clamped / STICK_RADIUS) * Math.sin(angle),
+      nx: (clamped / stickRadius) * Math.cos(angle),
+      ny: (clamped / stickRadius) * Math.sin(angle),
     };
   };
 
@@ -122,154 +138,140 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
     onAim(0, 0, false);
   };
 
+  const moveStick = (
+    <div
+      ref={moveZoneRef}
+      role="application"
+      aria-label="Joystick de movimiento"
+      onPointerDown={handleMoveDown}
+      onPointerMove={handleMoveDrag}
+      onPointerUp={handleMoveUp}
+      onPointerCancel={handleMoveUp}
+      className="pointer-events-auto relative rounded-full border border-[#7d818d]/75 bg-[#0a0b0e]/44 flex items-center justify-center transition-opacity duration-100"
+      style={{
+        width: metrics.stickSizePx,
+        height: metrics.stickSizePx,
+        opacity: moveKnob.active ? metrics.activeOpacity : metrics.idleOpacity,
+        touchAction: 'none',
+      }}
+    >
+      <span className="y2k-label text-[8px] font-bold text-[#9b968a]/85 pointer-events-none">
+        MOV
+      </span>
+      <div
+        className="absolute rounded-full border-2 border-[#e5dfd2]/90 bg-[#e5dfd2]/20 pointer-events-none"
+        style={{
+          width: metrics.knobSizePx,
+          height: metrics.knobSizePx,
+          transform: `translate3d(${moveKnob.x}px, ${moveKnob.y}px, 0)`,
+        }}
+      />
+    </div>
+  );
+
+  const aimStick = (
+    <div
+      ref={aimZoneRef}
+      role="application"
+      aria-label="Joystick de apuntar y disparar"
+      onPointerDown={handleAimDown}
+      onPointerMove={handleAimDrag}
+      onPointerUp={handleAimUp}
+      onPointerCancel={handleAimUp}
+      className="pointer-events-auto relative rounded-full border border-[#d92638]/80 bg-[#0a0b0e]/44 flex items-center justify-center transition-opacity duration-100"
+      style={{
+        width: metrics.stickSizePx,
+        height: metrics.stickSizePx,
+        opacity: aimKnob.active ? metrics.activeOpacity : metrics.idleOpacity,
+        touchAction: 'none',
+      }}
+    >
+      <span className="y2k-label text-[8px] font-bold text-[#d92638]/90 pointer-events-none">
+        FUEGO
+      </span>
+      <div
+        className="absolute rounded-full border-2 border-[#d92638] bg-[#d92638]/28 pointer-events-none"
+        style={{
+          width: metrics.knobSizePx,
+          height: metrics.knobSizePx,
+          transform: `translate3d(${aimKnob.x}px, ${aimKnob.y}px, 0)`,
+        }}
+      />
+    </div>
+  );
+
+  const containerStyle: React.CSSProperties = {
+    touchAction: 'none',
+    paddingLeft: `max(${metrics.edgePaddingX}px, var(--safe-left))`,
+    paddingRight: `max(${metrics.edgePaddingX}px, var(--safe-right))`,
+    paddingBottom: `max(${metrics.edgePaddingBottom}px, var(--safe-bottom))`,
+  };
+
+  const utilityProps = {
+    activeWeapon,
+    unlockedWeapons,
+    pendingBuildPoints,
+    metrics,
+    onCycleWeapon,
+    onToggleBuildDrawer,
+    onPause,
+  };
+
+  const actionProps = {
+    dashReadyPct,
+    meleeReadyPct,
+    abilityReadyPct,
+    classSkillReadyPct,
+    classSkillGlyph,
+    classSkillColor,
+    hyperReflexActive,
+    metrics,
+    onMelee,
+    onDash,
+    onAbility,
+    onClassSkill,
+  };
+
+  if (isLandscape) {
+    return (
+      <div
+        data-testid="touch-controls"
+        data-touch-layout="landscape"
+        className="fixed inset-x-0 bottom-0 z-20 pointer-events-none flex items-end justify-between select-none"
+        style={containerStyle}
+      >
+        {/* Bottom-left corner: compact utility pills + move stick */}
+        <div className="flex flex-col items-start gap-1.5 pointer-events-none">
+          <TouchUtilityCluster {...utilityProps} />
+          {moveStick}
+        </div>
+
+        {/* Bottom-right corner: compact 2x2 action cluster tucked beside aim/fire stick */}
+        <div className="flex items-end gap-2 pointer-events-none">
+          <TouchActionCluster {...actionProps} layout="landscape-arc" />
+          {aimStick}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       data-testid="touch-controls"
-      className="fixed inset-x-0 bottom-0 z-20 pointer-events-none flex items-end justify-between px-3.5 pb-4 sm:px-7 sm:pb-7 select-none"
-      style={{ touchAction: 'none' }}
+      data-touch-layout="portrait"
+      className="fixed inset-x-0 bottom-0 z-20 pointer-events-none flex flex-col gap-2 select-none"
+      style={containerStyle}
     >
-      {/* Izquierda: Cambio de arma + Joystick de movimiento */}
-      <div className="flex flex-col items-start gap-2.5 pointer-events-none">
-        {unlockedWeapons.length > 1 && (
-          <button
-            type="button"
-            aria-label={`Cambiar arma (actual: ${currentWeaponMeta.label})`}
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              onCycleWeapon();
-            }}
-            className="pointer-events-auto y2k-cut-sm min-w-[80px] min-h-[44px] px-3 border bg-[#0e1015]/95 border-[#e5dfd2] text-[#e5dfd2] text-xs font-mono font-bold uppercase tracking-wider cursor-pointer"
-            style={{ touchAction: 'none' }}
-          >
-            {currentWeaponMeta.shortLabel} ↻
-          </button>
-        )}
-
-        <div
-          ref={moveZoneRef}
-          role="application"
-          aria-label="Joystick de movimiento"
-          onPointerDown={handleMoveDown}
-          onPointerMove={handleMoveDrag}
-          onPointerUp={handleMoveUp}
-          onPointerCancel={handleMoveUp}
-          className="pointer-events-auto relative w-28 h-28 rounded-full border-2 border-[#5a5f6b] bg-[#0a0b0e]/82 flex items-center justify-center"
-          style={{ touchAction: 'none' }}
-        >
-          <span className="y2k-label text-[10px] font-bold text-[#9b968a] pointer-events-none">
-            MOVER
-          </span>
-          <div
-            className="absolute w-11 h-11 rounded-full border-2 border-[#e5dfd2] bg-[#e5dfd2]/20 pointer-events-none"
-            style={{
-              transform: `translate3d(${moveKnob.x}px, ${moveKnob.y}px, 0)`,
-              opacity: moveKnob.active ? 1 : 0.78,
-            }}
-          />
-        </div>
+      {/* Portrait bottom deck top row: utility on left, combat actions on right */}
+      <div className="flex items-center justify-between gap-2 pointer-events-none">
+        <TouchUtilityCluster {...utilityProps} />
+        <TouchActionCluster {...actionProps} layout="portrait-row" />
       </div>
 
-      {/* Derecha: Pulso + Espada + Dash sobre Joystick de Disparar */}
-      <div className="flex flex-col items-end gap-2.5 pointer-events-none">
-        <div className="flex items-center gap-1.5 pointer-events-auto">
-          <button
-            type="button"
-            data-testid="touch-class-skill-button"
-            aria-label="Habilidad de clase [Q]"
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              onClassSkill?.();
-            }}
-            style={{
-              touchAction: 'none',
-              borderColor: classSkillReady ? classSkillColor : '#3a3e47',
-              color: classSkillReady ? classSkillColor : '#6d6a63',
-            }}
-            className={`y2k-cut-sm min-w-[48px] min-h-[48px] px-2 border text-[11px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-              classSkillReady ? 'bg-[#15131c]' : 'bg-[#0c0d11]/90'
-            }`}
-          >
-            {classSkillGlyph} Q
-          </button>
-
-          <button
-            type="button"
-            data-testid="touch-ability-button"
-            aria-label="Pulso de Ruptura"
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              onAbility();
-            }}
-            className={`y2k-cut-sm min-w-[54px] min-h-[48px] px-2.5 border text-[11px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-              hyperReflexActive
-                ? 'bg-[#211b10] border-[#e5dfd2] text-[#e5dfd2]'
-                : abilityReady
-                  ? 'bg-[#1b160d] border-[#c9973e] text-[#c9973e]'
-                  : 'bg-[#0c0d11]/90 border-[#3a3e47] text-[#6d6a63]'
-            }`}
-            style={{ touchAction: 'none' }}
-          >
-            Pulso
-          </button>
-
-          <button
-            type="button"
-            data-testid="touch-melee-button"
-            aria-label="Espada cuerpo a cuerpo"
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              onMelee();
-            }}
-            className={`y2k-cut-sm min-w-[60px] min-h-[48px] px-2.5 border text-[11px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-              meleeReadyPct >= 0.99
-                ? 'bg-[#231015] border-[#d92638] text-[#e5dfd2]'
-                : 'bg-[#0c0d11]/90 border-[#3a3e47] text-[#6d6a63]'
-            }`}
-            style={{ touchAction: 'none' }}
-          >
-            Espada
-          </button>
-
-          <button
-            type="button"
-            aria-label="Dash"
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              onDash();
-            }}
-            className={`y2k-cut-sm min-w-[52px] min-h-[48px] px-2.5 border text-[11px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-              dashReadyPct >= 0.99
-                ? 'bg-[#191b21] border-[#e5dfd2] text-[#e5dfd2]'
-                : 'bg-[#0c0d11]/90 border-[#3a3e47] text-[#6d6a63]'
-            }`}
-            style={{ touchAction: 'none' }}
-          >
-            Dash
-          </button>
-        </div>
-
-        <div
-          ref={aimZoneRef}
-          role="application"
-          aria-label="Joystick de apuntar y disparar"
-          onPointerDown={handleAimDown}
-          onPointerMove={handleAimDrag}
-          onPointerUp={handleAimUp}
-          onPointerCancel={handleAimUp}
-          className="pointer-events-auto relative w-28 h-28 rounded-full border-2 border-[#d92638]/80 bg-[#0a0b0e]/82 flex items-center justify-center"
-          style={{ touchAction: 'none' }}
-        >
-          <span className="y2k-label text-[10px] font-bold text-[#d92638] pointer-events-none">
-            DISPARAR
-          </span>
-          <div
-            className="absolute w-11 h-11 rounded-full border-2 border-[#d92638] bg-[#d92638]/28 pointer-events-none"
-            style={{
-              transform: `translate3d(${aimKnob.x}px, ${aimKnob.y}px, 0)`,
-              opacity: aimKnob.active ? 1 : 0.78,
-            }}
-          />
-        </div>
+      {/* Portrait bottom deck sticks row */}
+      <div className="flex items-end justify-between pointer-events-none">
+        {moveStick}
+        {aimStick}
       </div>
     </div>
   );
