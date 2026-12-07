@@ -1,0 +1,325 @@
+/**
+ * Deterministic City-Hub Simulation (1-4 Players, Agile Movement, 5 Interactive Stations,
+ * Co-op Expedition Portal Ready Voting, and Clean Hub <-> Expedition Transitions).
+ * Re-exports Training Dummy simulation from `trainingDummySim.ts`.
+ * Pure headless TypeScript (SeededRng only, zero DOM).
+ */
+import {
+  DEFAULT_CAMPAIGN_ACT_ID,
+  getCampaignActById,
+  type CampaignActId,
+  type CampaignRouteStyleId,
+} from '../../data/campaignActs';
+import type { PlayerInputSource } from '../../engine/InputManager';
+import { updateMovementSystem } from '../../systems/MovementSystem';
+import { updateWeaponSystem } from '../../systems/WeaponSystem';
+import { applyEquipmentStartingLoadout } from '../../systems/rpg/equipmentCombatHooks';
+import { computeBuildCombatSnapshot } from '../rpg/rpgBuilds';
+import {
+  beginWorldCampaignExpedition,
+  ensureCampaignProfile,
+  setWorldHubMode,
+} from '../rpg/campaignAndContracts';
+import { syncRpgBonusesToPlayer } from '../rpg/rpgCharacter';
+import { applyClassStartingLoadout } from '../rpg/rpgClasses';
+import { getCachedRpgProfile } from '../rpg/rpgPersistence';
+import type { PlayerEntity, RoomLayout } from '../types';
+import type { World } from '../World';
+import { resolveCircleVsRect } from '../world/worldGeometry';
+import { clearTransientRoomState, initAmbientMotes } from '../world/worldRoomLifecycle';
+import {
+  CITY_HUB_DIMS,
+  CITY_HUB_STATION_MAP,
+  CITY_HUB_STATIONS,
+  clearCityHubState,
+  createCityHubState,
+  getCityHubState,
+  setCityHubState,
+  syncCityHubFromProfile,
+  type CityHubState,
+  type HubStationId,
+} from './cityHubState';
+import {
+  cycleHubDummyMode,
+  strikeTrainingDummy,
+  syncDummyBuildSummary,
+  syncDummyEntityFromRuntime,
+  tickTrainingDummyRuntime,
+  type HubDummyHitResult,
+} from './trainingDummySim';
+
+export { CITY_HUB_DIMS, CITY_HUB_STATION_MAP, cycleHubDummyMode, strikeTrainingDummy, type HubDummyHitResult };
+
+export const HUB_MOVE_SPEED_MULT = 1.28;
+const COOP_PORTAL_COUNTDOWN_SEC = 2.5;
+
+export interface HubStepOutcome {
+  readonly launchExpedition: boolean;
+  readonly actId: CampaignActId;
+  readonly routeStyle: CampaignRouteStyleId;
+}
+
+function buildCityHubRoomLayout(hub: CityHubState, seed: string): RoomLayout {
+  const act = getCampaignActById(hub.selectedActId);
+  return {
+    roomNumber: 0,
+    floorNumber: 1,
+    roomInStage: 1,
+    roomsInCurrentStage: 1,
+    biomeIndex: act.biomeIndex,
+    biomeId: act.biomeId,
+    resolvedAesthetic: 'cyberpunk',
+    shape: 'octagonal',
+    width: hub.width,
+    height: hub.height,
+    isBossRoom: false,
+    isEliteRoom: false,
+    isBonusRoom: true,
+    mutator: 'none',
+    entryDirection: 'south',
+    wallBlocks: [],
+    obstacles: [...hub.obstacles],
+    playerSpawn: { ...hub.spawnPoint },
+    enemySpawns: [],
+    hazardSpawns: [],
+    biomeTrapSpawns: [],
+    floorDetails: [],
+    bonusAltar: null,
+    gashapon: null,
+    challengeObelisk: null,
+    npc: null,
+    weaponDrop: null,
+    exitGate: {
+      direction: 'north',
+      x: hub.width * 0.5 - 64,
+      y: 0,
+      width: 128,
+      height: hub.wallThickness,
+      unlocked: false,
+    },
+    routeDoors: [],
+    secretWall: null,
+    narrativeLandmark: null,
+    riskSkulls: 0,
+    encounterSynergyName: `CIUDAD-HUB · ${seed}`,
+  };
+}
+
+export function enterCityHubInWorld(world: World, seed?: string): CityHubState {
+  if (seed && seed.trim().length > 0) {
+    world.seed = seed.trim().toUpperCase().slice(0, 12);
+  }
+  world.rpgProfile = ensureCampaignProfile(getCachedRpgProfile());
+  setWorldHubMode(world, true);
+  clearTransientRoomState(world);
+
+  const hub = setCityHubState(world, createCityHubState(world.rpgProfile));
+  world.room = buildCityHubRoomLayout(hub, world.seed);
+  world.enemies = [];
+  world.hazards = [];
+  world.biomeTraps = [];
+  world.pickups = [];
+  world.pet = null;
+  world.roomClearAnnounced = true;
+  world.doorVote = null;
+  world.selectedRouteDoorId = null;
+
+  world.initPlayers();
+  for (const p of world.players) {
+    applyClassStartingLoadout(p, world.rpgProfile);
+    applyEquipmentStartingLoadout(p, world.rpgProfile);
+    syncRpgBonusesToPlayer(p, world.rpgProfile);
+    p.buildSnapshot = computeBuildCombatSnapshot(p, world.rpgProfile);
+    p.hp = p.maxHp;
+    p.trailHp = p.maxHp;
+    p.mana = p.maxMana;
+    p.downed = false;
+    p.reviveProgress = 0;
+  }
+  syncDummyEntityFromRuntime(hub);
+  syncDummyBuildSummary(world, hub, world.getLocalPlayer());
+  initAmbientMotes(world);
+  return hub;
+}
+
+export function toggleHubPortalReady(world: World, slot: number): { launched: boolean; readyCount: number } {
+  const hub = getCityHubState(world);
+  if (!hub) return { launched: false, readyCount: 0 };
+  if (world.players.length <= 1) {
+    hub.portal.readySlots = [slot];
+    hub.portal.launching = true;
+    hub.portal.countdownSec = 0;
+    return { launched: true, readyCount: 1 };
+  }
+  const idx = hub.portal.readySlots.indexOf(slot);
+  if (idx >= 0) {
+    hub.portal.readySlots.splice(idx, 1);
+    hub.portal.countdownSec = 0;
+    hub.portal.launching = false;
+  } else {
+    hub.portal.readySlots.push(slot);
+    if (hub.portal.readySlots.length >= world.players.length) {
+      hub.portal.countdownSec = 0.35;
+      hub.portal.launching = true;
+    } else if (hub.portal.readySlots.length >= 1 && hub.portal.countdownSec <= 0) {
+      hub.portal.countdownSec = COOP_PORTAL_COUNTDOWN_SEC;
+    }
+  }
+  return { launched: false, readyCount: hub.portal.readySlots.length };
+}
+
+export function findNearestHubStation(x: number, y: number): HubStationId | null {
+  let bestId: HubStationId | null = null;
+  let bestDist = Infinity;
+  for (const st of CITY_HUB_STATIONS) {
+    const dist = Math.hypot(x - st.x, y - st.y);
+    if (dist <= st.interactRadius && dist < bestDist) {
+      bestDist = dist;
+      bestId = st.id;
+    }
+  }
+  return bestId;
+}
+
+function clampPlayerInHub(player: PlayerEntity, hub: CityHubState): void {
+  const minX = hub.wallThickness + player.radius;
+  const maxX = hub.width - hub.wallThickness - player.radius;
+  const minY = hub.wallThickness + player.radius;
+  const maxY = hub.height - hub.wallThickness - player.radius;
+  player.x = Math.max(minX, Math.min(maxX, player.x));
+  player.y = Math.max(minY, Math.min(maxY, player.y));
+
+  for (const ob of hub.obstacles) resolveCircleVsRect(player, ob);
+  for (const st of hub.stations) {
+    if (st.id === 'expedition_portal') continue;
+    const dx = player.x - st.x;
+    const dy = player.y - st.y;
+    const dist = Math.hypot(dx, dy);
+    const minDist = player.radius + st.radius;
+    if (dist < minDist) {
+      const nx = dist > 0.001 ? dx / dist : 0;
+      const ny = dist > 0.001 ? dy / dist : 1;
+      player.x = st.x + nx * minDist;
+      player.y = st.y + ny * minDist;
+    }
+  }
+}
+
+export function updateCityHubSimulation(
+  world: World,
+  inputsBySlot: ReadonlyMap<number, PlayerInputSource>,
+  dt: number,
+): HubStepOutcome {
+  const hub = getCityHubState(world);
+  if (!hub) {
+    return { launchExpedition: false, actId: DEFAULT_CAMPAIGN_ACT_ID, routeStyle: 'balanced_vanguard' };
+  }
+
+  hub.clock += dt;
+  syncCityHubFromProfile(hub, world.rpgProfile);
+
+  for (const p of world.players) {
+    const inp = inputsBySlot.get(p.slot);
+    p.hp = p.maxHp;
+    p.trailHp = p.maxHp;
+    p.downed = false;
+    p.mana = Math.min(p.maxMana, p.mana + 95 * dt);
+    p.freezeTimer = 0;
+    p.poisonTimer = 0;
+
+    if (inp) {
+      const savedSpeed = p.stats.moveSpeed;
+      p.stats.moveSpeed = Math.round(savedSpeed * HUB_MOVE_SPEED_MULT);
+      const prevMeleeCd = p.meleeCooldownTimer;
+      const prevAbilityCd = p.abilityCooldownTimer;
+      const prevClassCd = p.classSkillCooldownTimer ?? 0;
+      try {
+        world.withPlayer(p, () => {
+          updateMovementSystem(world, inp, dt);
+          updateWeaponSystem(world, inp, dt, () => undefined);
+        });
+      } finally {
+        p.stats.moveSpeed = savedSpeed;
+      }
+
+      const distToDummy = Math.hypot(p.x - hub.dummy.x, p.y - hub.dummy.y);
+      if (prevMeleeCd <= 0 && p.meleeCooldownTimer > 0 && distToDummy <= p.stats.meleeRange + hub.dummy.radius + 18) {
+        strikeTrainingDummy(world, p, p.stats.meleeDamage, { knockX: hub.dummy.x - p.x, knockY: hub.dummy.y - p.y, allowCrit: true });
+      }
+      if (prevAbilityCd <= 0 && p.abilityCooldownTimer > 0 && distToDummy <= 185 + hub.dummy.radius) {
+        strikeTrainingDummy(world, p, Math.round(p.stats.meleeDamage * 1.35), { allowCrit: true, statusHint: 'shock' });
+      }
+      if (prevClassCd <= 0 && (p.classSkillCooldownTimer ?? 0) > 0 && distToDummy <= 260) {
+        strikeTrainingDummy(world, p, Math.max(36, Math.round(p.stats.meleeDamage * 1.45)), { allowCrit: true, statusHint: 'burn' });
+      }
+    }
+    clampPlayerInHub(p, hub);
+    hub.nearStationBySlot[p.slot] = findNearestHubStation(p.x, p.y);
+  }
+
+  const d = hub.dummy;
+  world.projectiles.forEachActive((proj) => {
+    proj.prevX = proj.x;
+    proj.prevY = proj.y;
+    proj.x += proj.vx * dt;
+    proj.y += proj.vy * dt;
+    proj.life -= dt;
+    if (
+      proj.life <= 0 ||
+      proj.x < hub.wallThickness ||
+      proj.x > hub.width - hub.wallThickness ||
+      proj.y < hub.wallThickness ||
+      proj.y > hub.height - hub.wallThickness
+    ) {
+      world.projectiles.release(proj);
+      return;
+    }
+    if (proj.owner === 'player' && Math.hypot(proj.x - d.x, proj.y - d.y) <= proj.radius + d.radius) {
+      const statusHint =
+        proj.kind === 'flame'
+          ? 'burn'
+          : proj.kind === 'acid_flask'
+            ? 'poison'
+            : proj.kind === 'cryo_arrow'
+              ? 'cryo'
+              : proj.kind === 'plasma' || proj.kind === 'stinger'
+                ? 'shock'
+                : undefined;
+      strikeTrainingDummy(world, world.getLocalPlayer(), proj.damage, { knockX: proj.vx, knockY: proj.vy, allowCrit: true, statusHint });
+      world.projectiles.release(proj);
+    }
+  });
+
+  tickTrainingDummyRuntime(hub, dt);
+
+  let launchExpedition = false;
+  if (hub.portal.launching && world.players.length <= 1) {
+    launchExpedition = true;
+  } else if (hub.portal.countdownSec > 0) {
+    hub.portal.countdownSec = Math.max(0, hub.portal.countdownSec - dt);
+    if (hub.portal.countdownSec <= 0 && hub.portal.readySlots.length > 0) launchExpedition = true;
+  }
+
+  world.updateVisualPools(dt);
+  return { launchExpedition, actId: hub.selectedActId, routeStyle: hub.selectedRouteStyle };
+}
+
+export function launchExpeditionFromCityHub(
+  world: World,
+  actIdOverride?: CampaignActId,
+  seedOverride?: string,
+): { actId: CampaignActId; startingRoom: number; biomeIndex: number } {
+  const hub = getCityHubState(world);
+  const profile = ensureCampaignProfile(world.rpgProfile);
+  const actId = actIdOverride ?? hub?.selectedActId ?? profile.campaignState!.selectedActId;
+  const routeStyle = hub?.selectedRouteStyle ?? (profile.campaignState!.selectedRouteStyle as CampaignRouteStyleId);
+  const act = getCampaignActById(actId);
+  const startingRoom = (act.startingStage - 1) * 5 + 1;
+
+  clearCityHubState(world);
+  beginWorldCampaignExpedition(world, act.id, routeStyle);
+  world.route.biomeOverrideIndex = act.biomeIndex;
+  world.resetRun(seedOverride ?? world.seed, false, startingRoom, false, undefined, false);
+  world.route.biomeOverrideIndex = act.biomeIndex;
+  return { actId: act.id, startingRoom, biomeIndex: act.biomeIndex };
+}

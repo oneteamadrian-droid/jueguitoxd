@@ -2,12 +2,13 @@ import type { BossArchetypeId, BossPhase } from '../data/bosses';
 import type { EliteAffixId, RoomMutatorId } from '../data/encounters';
 import type { RelicId } from '../data/relics';
 import type { ActiveEliteAffixId, PlayerStats, PlayerSynergies, UpgradeOption } from './entityTypes';
+import type { NetHubSnapshot } from './hub/cityHubState';
 import type { BossBeamTelegraph, MortarTelegraph, StatusZoneEntity, TurretPodEntity } from './roomTypes';
 
 export type { BossArchetypeId, BossPhase } from '../data/bosses';
 export type { EliteAffixId, RoomMutatorId } from '../data/encounters';
 
-export type GamePhase = 'title' | 'boss_intro' | 'playing' | 'paused' | 'upgrade' | 'gameover';
+export type GamePhase = 'title' | 'hub' | 'boss_intro' | 'playing' | 'paused' | 'upgrade' | 'gameover';
 
 export type MultiplayerMode = 'solo' | 'local' | 'lan' | 'online';
 
@@ -310,6 +311,7 @@ export interface NetWorldSnapshot {
     hostSlot: number;
     options: string[];
   } | null;
+  hubState?: NetHubSnapshot;
   fxEvents: NetFxEvent[];
 }
 

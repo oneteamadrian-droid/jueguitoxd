@@ -183,11 +183,12 @@ interface CoopEndProps {
   hud: HudSnapshot;
   isHost: boolean;
   onRetry: () => void;
+  onReturnToHub?: () => void;
   onBackToLobby: () => void;
   onLeave: () => void;
 }
 
-export const CoopEndModal: React.FC<CoopEndProps> = ({ hud, isHost, onRetry, onBackToLobby, onLeave }) => (
+export const CoopEndModal: React.FC<CoopEndProps> = ({ hud, isHost, onRetry, onReturnToHub, onBackToLobby, onLeave }) => (
   <div
     data-testid="coop-gameover"
     className="fixed inset-0 z-30 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#060609]/90 y2k-scanlines"
@@ -217,11 +218,21 @@ export const CoopEndModal: React.FC<CoopEndProps> = ({ hud, isHost, onRetry, onB
       <div className="flex flex-col gap-2">
         {isHost ? (
           <>
+            {onReturnToHub && (
+              <button
+                type="button"
+                onClick={onReturnToHub}
+                data-testid="coop-return-hub"
+                className="y2k-btn-primary min-h-[46px] font-display font-bold uppercase tracking-[0.14em] cursor-pointer"
+              >
+                Volver a la Ciudad-Hub (escuadra)
+              </button>
+            )}
             <button
               type="button"
               onClick={onRetry}
               data-testid="coop-retry"
-              className="y2k-btn-primary min-h-[46px] font-display font-bold uppercase tracking-[0.14em] cursor-pointer"
+              className="y2k-btn-ghost min-h-[44px] font-display font-bold uppercase tracking-[0.14em] cursor-pointer"
             >
               Intentar de nuevo (misma escuadra)
             </button>

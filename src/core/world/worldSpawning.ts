@@ -2,8 +2,10 @@ import { ARENA_CONFIG, getCoopScaling } from '../config';
 import type { EnemyArchetype } from '../types';
 import type { World } from '../World';
 import { getStageExtraEnemyCount } from '../../data/balance';
-import { BOSS_TAUNT_DURATION_SEC, pickBossForStage } from '../../data/bosses';
+import { BOSS_TAUNT_DURATION_SEC, getBossConfig, pickBossForStage } from '../../data/bosses';
+import { getCampaignActById } from '../../data/campaignActs';
 import { ROOM_MUTATOR_MAP, rollEliteAffix } from '../../data/encounters';
+import { computeCampaignActCombatModifiers, getWorldCampaignContext } from '../rpg/campaignAndContracts';
 import { createEnemy } from '../../entities/Enemy';
 import { SeededRng } from '../../engine/SeededRng';
 import { resetEncounterRuntime } from '../../systems/encounterHooks';
@@ -71,8 +73,17 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
     return;
   }
 
+  const campaignCtx = getWorldCampaignContext(world);
+  const actMods = campaignCtx.inCampaignExpedition
+    ? computeCampaignActCombatModifiers(campaignCtx.actId, world.rpgProfile)
+    : null;
+
   if (world.room.isBossRoom) {
-    const bossCfg = pickBossForStage(world.room.biomeIndex, world.seed, world.room.floorNumber);
+    const campaignAct = actMods ? getCampaignActById(campaignCtx.actId) : null;
+    const bossCfg =
+      campaignAct && world.room.floorNumber === campaignAct.startingStage
+        ? getBossConfig(campaignAct.bossId, campaignAct.biomeIndex)
+        : pickBossForStage(world.room.biomeIndex, world.seed, world.room.floorNumber);
     const bossPos = world.room.enemySpawns[0] ?? { x: world.room.width * 0.5, y: 240 };
     const boss = createEnemy(world.allocId(), 'boss', bossPos, roomNumber, spawnRng, {
       bossArchetype: bossCfg.id,
@@ -80,6 +91,14 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
       hasShield: true,
       playerCount: world.playerCount,
     });
+    if (actMods) {
+      boss.maxHp = Math.round(boss.maxHp * actMods.enemyHpMult);
+      boss.hp = boss.maxHp;
+      if (actMods.bossShieldMult > 1) {
+        boss.maxShield = Math.round(boss.maxShield * actMods.bossShieldMult);
+        boss.shield = boss.maxShield;
+      }
+    }
     const variant = resolveBossVariant(
       world.room.floorNumber,
       world.curses,
@@ -140,7 +159,8 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
           ? 1
           : blueprint.bonusElites
       : 0;
-  const eliteSlots = Math.max(mutator === 'elite_hunt' ? 2 : world.room.isEliteRoom ? 1 : 0, specialEliteSlots);
+  const campaignExtraElite = actMods && spawnRng.chance(actMods.extraEliteChance) ? 1 : 0;
+  const eliteSlots = Math.max(mutator === 'elite_hunt' ? 2 : world.room.isEliteRoom ? 1 : 0, specialEliteSlots) + campaignExtraElite;
   const roster = composeTacticalSquad(
     spawnRng,
     stageNumber,
@@ -182,6 +202,10 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
     });
     if (activeAffix) {
       assignActiveEliteAffix(enemy, activeAffix);
+    }
+    if (actMods && actMods.enemyHpMult > 1) {
+      enemy.maxHp = Math.round(enemy.maxHp * actMods.enemyHpMult);
+      enemy.hp = enemy.maxHp;
     }
     if (roomNumber >= 2 || rpgAffix) {
       applyBiomeAndExtendedAffix(enemy, world.room.biomeId, rpgAffix);

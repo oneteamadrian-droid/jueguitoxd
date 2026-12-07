@@ -28,6 +28,7 @@ import {
 import type { PlayerEntity } from '../types';
 import { computeAvailableSkillPoints, computeClassSkillModifiers } from './rpgClasses';
 import { sanitizeRuneInventory } from './blacksmithCrafting';
+import { createDefaultCampaignState, createDefaultFactionRanks } from './campaignMapGenerator';
 import { cloneEquipmentState, computeEquipmentModifiers, createStarterEquipmentLoadout } from './rpgEquipment';
 
 export interface RpgDerivedBonuses {
@@ -101,6 +102,11 @@ export function createEmptyRpgProfile(): RpgProfileV4 {
     runeInventory: {},
     lockedGearUids: [],
     unlockedForgeRecipes: [],
+    campaignState: createDefaultCampaignState(),
+    activeContracts: [],
+    factionRanks: createDefaultFactionRanks(),
+    hubUnlocks: [],
+    campaignDecisions: {},
     runs: 0,
     coopRuns: 0,
     bestStage: 0,
@@ -134,6 +140,35 @@ export function cloneRpgProfile(p: RpgProfileV4): RpgProfileV4 {
     runeInventory: sanitizeRuneInventory(p.runeInventory),
     lockedGearUids: [...(p.lockedGearUids ?? [])],
     unlockedForgeRecipes: [...(p.unlockedForgeRecipes ?? [])],
+    ...(p.campaignState
+      ? {
+          campaignState: {
+            ...p.campaignState,
+            unlockedActIds: [...p.campaignState.unlockedActIds],
+            completedActIds: [...p.campaignState.completedActIds],
+            actBossesDefeated: [...p.campaignState.actBossesDefeated],
+            activeEndgameModifiers: [...p.campaignState.activeEndgameModifiers],
+            claimedContractHistory: [...p.campaignState.claimedContractHistory],
+            completedContractIds: [...p.campaignState.completedContractIds],
+            discoveredRegions: [...p.campaignState.discoveredRegions],
+            discoveredAffixes: [...p.campaignState.discoveredAffixes],
+            expeditionLog: p.campaignState.expeditionLog.map((e) => ({ ...e })),
+          },
+        }
+      : {}),
+    ...(p.activeContracts ? { activeContracts: p.activeContracts.map((c) => ({ ...c })) } : {}),
+    ...(p.factionRanks
+      ? {
+          factionRanks: Object.fromEntries(
+            Object.entries(p.factionRanks).map(([k, v]) => [
+              k,
+              { ...v, unlockedMilestones: [...v.unlockedMilestones] },
+            ]),
+          ),
+        }
+      : {}),
+    ...(p.hubUnlocks ? { hubUnlocks: [...p.hubUnlocks] } : {}),
+    ...(p.campaignDecisions ? { campaignDecisions: { ...p.campaignDecisions } } : {}),
     daily: { ...p.daily },
   };
 }

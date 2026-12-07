@@ -3,6 +3,8 @@ import type { RoomMutatorId } from '../data/encounters';
 import type { ShakeScale } from '../data/feel';
 import type { RelicId, RelicRarity, RelicTag, TagSynergyId } from '../data/relics';
 import type { EquipmentInstance, EquipmentSlot, EquipmentTag } from '../data/equipment';
+import type { ActiveContractState, CampaignPersistentState, FactionStandingState } from '../data/rpgCore';
+import type { HudCityHubSnapshot } from './hub/cityHubState';
 import type { BuildSynergyMatrix } from './rpg/buildSynergyMatrix';
 import type { ObstacleRect } from './roomTypes';
 import type { UpgradeOption } from './entityTypes';
@@ -248,6 +250,12 @@ export interface HudRpgSnapshot {
   activeSpecBranchId: string | null;
   equipment?: HudEquipmentSnapshot;
   synergyMatrix?: BuildSynergyMatrix;
+  campaignState?: CampaignPersistentState;
+  activeContracts?: ActiveContractState[];
+  factionRanks?: Record<string, FactionStandingState>;
+  hubUnlocks?: string[];
+  campaignDecisions?: Record<string, string>;
+  unlockedForgeRecipes?: string[];
 }
 
 export interface HudActRouteNode {
@@ -402,6 +410,7 @@ export interface HudSnapshot {
   minimap: MinimapSnapshot;
   rpg?: HudRpgSnapshot;
   actRoute?: HudActRouteSnapshot;
+  hub?: HudCityHubSnapshot;
   netTelemetry?: HudNetTelemetry;
 }
 

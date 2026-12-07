@@ -77,6 +77,53 @@ export interface RpgProfileV3 extends Omit<RpgProfileV2, 'version'> {
   activeSpecBranchByClass?: Partial<Record<RpgClassId, string>>;
 }
 
+export interface ExpeditionLogEntry {
+  readonly id: string;
+  readonly actId: string;
+  readonly actName: string;
+  readonly seed: string;
+  readonly outcome: 'victory' | 'defeat';
+  readonly roomsCleared: number;
+  readonly kills: number;
+  readonly score: number;
+  readonly bossDefeated?: string;
+  readonly routeStyle?: string;
+}
+
+export interface CampaignPersistentState {
+  unlockedActIds: string[];
+  completedActIds: string[];
+  selectedActId: string;
+  selectedRouteStyle: string;
+  actBossesDefeated: string[];
+  activeEndgameModifiers: string[];
+  pendingCrossroadsActId?: string | null;
+  contractBoardRotation: number;
+  contractRerollsUsed: number;
+  claimedContractHistory: string[];
+  completedContractIds: string[];
+  discoveredRegions: string[];
+  discoveredAffixes: string[];
+  expeditionLog: ExpeditionLogEntry[];
+}
+
+export interface ActiveContractState {
+  contractId: string;
+  factionId: string;
+  progress: number;
+  target: number;
+  completed: boolean;
+  claimed: boolean;
+  acceptedRotation: number;
+}
+
+export interface FactionStandingState {
+  reputation: number;
+  rankTier: 0 | 1 | 2 | 3;
+  contractsCompleted: number;
+  unlockedMilestones: string[];
+}
+
 export interface RpgProfileV4 extends Omit<RpgProfileV3, 'version'> {
   version: 4;
   equippedGear: Partial<Record<EquipmentSlot, string>>;
@@ -85,6 +132,11 @@ export interface RpgProfileV4 extends Omit<RpgProfileV3, 'version'> {
   runeInventory?: Record<string, number>;
   lockedGearUids?: string[];
   unlockedForgeRecipes?: string[];
+  campaignState?: CampaignPersistentState;
+  activeContracts?: ActiveContractState[];
+  factionRanks?: Record<string, FactionStandingState>;
+  hubUnlocks?: string[];
+  campaignDecisions?: Record<string, string>;
 }
 
 export type RpgProfile = RpgProfileV4;

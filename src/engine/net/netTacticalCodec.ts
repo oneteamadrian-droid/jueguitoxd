@@ -6,11 +6,13 @@
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
 import type { NetActiveAffixVisual, NetWorldSnapshot } from '../../core/types';
+import type { NetHubSnapshot } from '../../core/hub/cityHubState';
 import {
   q1,
   q2,
   type CompactWireActiveAffixVisual,
   type CompactWireEnemy,
+  type CompactWireHubState,
   type CompactWirePlayer,
   type CompactWireProjectile,
 } from './netProtocol';
@@ -101,5 +103,37 @@ export function decodeProjectileWire(wp: CompactWireProjectile): SnapProjectile 
     radius: wp[7],
     color: wp[8],
     ...(wp[9] === 1 ? { isHeavyTelegraph: true } : {}),
+  };
+}
+
+export function encodeHubStateWire(hub?: NetHubSnapshot): CompactWireHubState | undefined {
+  if (!hub) return undefined;
+  return {
+    a: hub.selectedActId,
+    r: hub.routeStyle,
+    m: hub.dummyMode,
+    dp: Math.round(hub.dummyDps),
+    lh: Math.round(hub.dummyLastHit),
+    ds: Math.round(hub.dummyShield),
+    dm: Math.round(hub.dummyMaxShield),
+    pr: hub.portalReadySlots.slice(0, 6),
+    pc: q1(hub.portalCountdownSec),
+    ev: Math.max(0, Math.min(5, Math.floor(hub.evolutionTier))),
+  };
+}
+
+export function decodeHubStateWire(wh?: CompactWireHubState): NetHubSnapshot | undefined {
+  if (!wh) return undefined;
+  return {
+    selectedActId: wh.a,
+    routeStyle: wh.r,
+    dummyMode: wh.m === 'armored' || wh.m === 'boss' ? wh.m : 'normal',
+    dummyDps: wh.dp,
+    dummyLastHit: wh.lh,
+    dummyShield: wh.ds,
+    dummyMaxShield: wh.dm,
+    portalReadySlots: Array.isArray(wh.pr) ? [...wh.pr] : [],
+    portalCountdownSec: wh.pc,
+    evolutionTier: wh.ev,
   };
 }

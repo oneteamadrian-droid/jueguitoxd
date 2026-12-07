@@ -46,7 +46,9 @@ export interface RemoteClientAction {
     | 'replace_weapon'
     | 'decline_weapon'
     | 'interact'
-    | 'vote_door';
+    | 'vote_door'
+    | 'hub_interact'
+    | 'hub_portal_ready';
   upgradeId?: string;
   slotIndex?: 0 | 1;
   doorId?: string;
@@ -284,6 +286,19 @@ export interface CompactRoomMeta {
   ed: ExitDirection;
 }
 
+export interface CompactWireHubState {
+  a: string; // selectedActId
+  r: string; // routeStyle
+  m: 'normal' | 'armored' | 'boss'; // dummyMode
+  dp: number; // dummyDps
+  lh: number; // dummyLastHit
+  ds: number; // dummyShield
+  dm: number; // dummyMaxShield
+  pr: number[]; // portalReadySlots
+  pc: number; // portalCountdownSec
+  ev: number; // evolutionTier
+}
+
 export interface CompactWireSnapshot {
   v: 2;
   t: number;
@@ -320,6 +335,7 @@ export interface CompactWireSnapshot {
   rni?: string;
   vni?: string[];
   dv?: NetWorldSnapshot['doorVote'];
+  hs?: CompactWireHubState;
   fx?: NetFxEvent[];
 }
 

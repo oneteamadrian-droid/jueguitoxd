@@ -7,6 +7,7 @@ interface StatusModalProps {
   hud: HudSnapshot;
   onResume: () => void;
   onRestart: () => void;
+  onReturnToHub?: () => void;
   onReturnToTitle: () => void;
   onOpenCustomizer: () => void;
   onOpenCodex: () => void;
@@ -17,6 +18,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   hud,
   onResume,
   onRestart,
+  onReturnToHub,
   onReturnToTitle,
   onOpenCustomizer,
   onOpenCodex,
@@ -155,14 +157,25 @@ export const StatusModal: React.FC<StatusModalProps> = ({
             ◈ Abrir Códice
           </button>
 
+          {onReturnToHub && (
+            <button
+              type="button"
+              data-testid="return-to-hub-button"
+              onClick={onReturnToHub}
+              className={`w-full min-h-[46px] font-display font-bold uppercase tracking-[0.14em] text-base cursor-pointer ${
+                isGameOver ? 'y2k-btn-primary' : 'y2k-btn-ghost border-[#2ea893]/80'
+              }`}
+            >
+              Volver a la Ciudad-Hub
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onRestart}
-            className={`w-full min-h-[46px] font-display font-bold uppercase tracking-[0.14em] text-base cursor-pointer ${
-              isGameOver ? 'y2k-btn-primary' : 'y2k-btn-ghost'
-            }`}
+            className="y2k-btn-ghost w-full min-h-[44px] font-display font-bold uppercase tracking-[0.14em] text-sm cursor-pointer"
           >
-            {isGameOver ? 'Intentar de Nuevo' : 'Reiniciar Partida'}
+            {isGameOver ? 'Reintentar Directo' : 'Reiniciar Expedición'}
           </button>
 
           <ShareSeedButton

@@ -4,6 +4,7 @@
  * Pure headless simulation (SeededRng only, zero DOM dependencies).
  */
 import { ARENA_CONFIG } from '../../core/config';
+import { computeCampaignActCombatModifiers, getWorldCampaignContext } from '../../core/rpg/campaignAndContracts';
 import type { EnemyArchetype, EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { findSafeArenaPosition } from '../../core/world/worldGeometry';
@@ -46,7 +47,11 @@ export function getDynamicAttackTokenCap(world: World): number {
       }
     }
   }
-  return stageBase + coopBonus + antiStaticBonus;
+  const campaignCtx = getWorldCampaignContext(world);
+  const actTokenBonus = campaignCtx.inCampaignExpedition
+    ? computeCampaignActCombatModifiers(campaignCtx.actId, world.rpgProfile).bonusAttackTokens
+    : 0;
+  return stageBase + coopBonus + antiStaticBonus + actTokenBonus;
 }
 
 /** Ticks global anti-chain heavy-attack stagger cooldown once per AI frame. */

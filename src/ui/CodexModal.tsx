@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { getCodexSnapshot } from '../core/codex';
+import { getCachedRpgProfile } from '../core/rpg/rpgPersistence';
+import { BESTIARY_TACTICAL_INTEL } from '../data/campaignWorldLore';
 import { WEAPON_LIST, WEAPON_RARITY_META } from '../data/weapons';
 import { BOSS_CATALOG } from '../data/bosses';
 import { NARRATIVE_EVENTS } from '../data/narrativeEvents';
@@ -9,7 +11,7 @@ interface CodexModalProps {
   onClose: () => void;
 }
 
-type CodexTab = 'relics' | 'synergies' | 'weapons' | 'bestiary' | 'events';
+type CodexTab = 'relics' | 'synergies' | 'weapons' | 'bestiary' | 'events' | 'expeditions';
 
 const NORMAL_ENEMY_LABELS: ReadonlyArray<{ id: string; name: string; role: string }> = [
   { id: 'feinter', name: 'Acechador de Hoja', role: 'Asesino encapuchado de cuchillas curvas y fintas' },
@@ -29,6 +31,7 @@ const NORMAL_ENEMY_LABELS: ReadonlyArray<{ id: string; name: string; role: strin
 export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
   const [tab, setTab] = useState<CodexTab>('relics');
   const codex = useMemo(() => getCodexSnapshot(), []);
+  const expeditionLog = useMemo(() => getCachedRpgProfile().campaignState?.expeditionLog ?? [], []);
 
   const relicSet = useMemo(() => new Set(codex.relics), [codex.relics]);
   const synSet = useMemo(() => new Set(codex.synergies), [codex.synergies]);
@@ -47,6 +50,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
       count: `${codex.enemies.length + codex.bosses.length}/${NORMAL_ENEMY_LABELS.length + BOSS_CATALOG.length}`,
     },
     { id: 'events', label: 'Eventos', count: `${codex.events.length}/${NARRATIVE_EVENTS.length}` },
+    { id: 'expeditions', label: 'Expediciones', count: `${expeditionLog.length}` },
   ];
 
   return (
@@ -179,6 +183,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
             <>
               {NORMAL_ENEMY_LABELS.map((e) => {
                 const seen = enemySet.has(e.id);
+                const intel = BESTIARY_TACTICAL_INTEL[e.id];
                 return (
                   <div
                     key={e.id}
@@ -190,6 +195,13 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
                       {seen ? e.name : 'HOSTIL NO REGISTRADO'}
                     </div>
                     <p className="text-[11px] text-[#9b968a] mt-1">{seen ? e.role : 'Abate a esta unidad.'}</p>
+                    {seen && intel && (
+                      <div className="mt-1.5 pt-1.5 border-t border-[#232630] font-mono text-[10px] space-y-0.5">
+                        <div className="text-[#fbbf24]">Amenaza: {intel.mainThreat}</div>
+                        <div className="text-[#2ea893]">Táctica: {intel.counterplay}</div>
+                        <div className="text-[#c9973e]">Botín: {intel.associatedMaterials}</div>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -235,6 +247,25 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
                 </div>
               );
             })}
+
+          {tab === 'expeditions' &&
+            (expeditionLog.length === 0 ? (
+              <div className="col-span-full bg-[#0c0d11] border border-[#2c303a] p-4 font-mono text-xs text-[#9b968a]">
+                Sin expediciones de campaña registradas todavía.
+              </div>
+            ) : (
+              expeditionLog.map((entry) => (
+                <div key={entry.id} className="bg-[#0c0d11] border border-[#3a3e47] p-3 text-left font-mono text-xs">
+                  <div className={entry.outcome === 'victory' ? 'text-[#2ea893] font-bold' : 'text-[#d92638] font-bold'}>
+                    {entry.outcome === 'victory' ? '★ VICTORIA' : '☠ DERROTA'} · {entry.seed}
+                  </div>
+                  <div className="font-display font-bold text-sm uppercase text-[#e5dfd2] mt-0.5">{entry.actName}</div>
+                  <div className="text-[11px] text-[#9b968a] mt-1">
+                    Salas {entry.roomsCleared} · Bajas {entry.kills} · {entry.score.toLocaleString()} pts
+                  </div>
+                </div>
+              ))
+            ))}
         </div>
       </div>
     </div>

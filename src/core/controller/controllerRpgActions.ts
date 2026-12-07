@@ -116,9 +116,9 @@ export function resetRpgClassSkillsAction(
 }
 
 function syncUpdatedEquipmentToPlayers(ctrl: GameController): void {
-  const isTitle = ctrl.fsm.is('title');
+  const canSwapLoadout = ctrl.fsm.is('title') || ctrl.fsm.is('hub');
   for (const p of ctrl.world.players) {
-    if (isTitle) {
+    if (canSwapLoadout) {
       applyClassStartingLoadout(p, ctrl.world.rpgProfile);
       applyEquipmentStartingLoadout(p, ctrl.world.rpgProfile);
     }

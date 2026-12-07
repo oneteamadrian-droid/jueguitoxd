@@ -1,0 +1,249 @@
+/**
+ * Lightweight City-Hub HUD & Station Modal Orchestrator (offloading App.tsx):
+ * - Top Citadel bar: selected Act, Hub Evolution Tier, active contracts & quick drawer/modal triggers
+ * - Live Training Dummy DPS / Doctrines / Runes telemetry pill
+ * - Contextual [E] / touch interaction button for all 5 physical Hub stations
+ * - Hosts HubStationModals (Cartographer Map, Factions/Contracts Board, Crossroads Decisions).
+ */
+import React, { useEffect, useState } from 'react';
+import type { GameController } from '../../core/GameController';
+import type { HudSnapshot } from '../../core/types';
+import type { HubStationId } from '../../core/hub/cityHubState';
+import { TACTICAL_CONTRACT_MAP } from '../../data/factionContracts';
+import { HubStationModals, type ActiveHubModalKind } from './HubStationModals';
+
+interface HubOverlayHudProps {
+  hud: HudSnapshot;
+  controller: GameController;
+  isTouchMode: boolean;
+  onOpenBlacksmith: () => void;
+  onOpenBuildDrawer: () => void;
+  onOpenCodex: () => void;
+  onReturnToTitle: () => void;
+}
+
+export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
+  hud,
+  controller,
+  isTouchMode,
+  onOpenBlacksmith,
+  onOpenBuildDrawer,
+  onOpenCodex,
+  onReturnToTitle,
+}) => {
+  const [modal, setModal] = useState<ActiveHubModalKind>('none');
+  const hub = hud.hub;
+
+  // Listen to physical [E] station triggers emitted from GameController
+  useEffect(() => {
+    const unsub = controller.subscribeNotice((notice) => {
+      if (notice.kind !== 'hub_station') return;
+      const station: HubStationId = notice.station;
+      if (station === 'blacksmith_forge') onOpenBlacksmith();
+      else if (station === 'contract_board') setModal('contracts');
+      else if (station === 'cartographer_table') setModal('cartographer');
+    });
+    return unsub;
+  }, [controller, onOpenBlacksmith]);
+
+  // Keyboard shortcuts inside Hub (J = Contracts, M = Campaign Map, Esc = close Hub modal)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.code === 'Escape' && modal !== 'none') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setModal('none');
+      } else if (e.code === 'KeyM' && modal !== 'cartographer') {
+        e.preventDefault();
+        setModal('cartographer');
+      } else if (e.code === 'KeyJ' && modal !== 'contracts') {
+        e.preventDefault();
+        setModal('contracts');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [modal]);
+
+  if (!hub) return null;
+
+  const activeContracts = hud.rpg?.activeContracts ?? [];
+  const near = hub.nearStation;
+  const dummy = hub.dummy;
+  const showDummyTelemetry = dummy.dps > 0 || dummy.lastHit > 0 || near?.id === 'training_dummy';
+
+  return (
+    <>
+      {/* Top Citadel Header Bar */}
+      <div
+        data-testid="city-hub-hud"
+        className="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-wrap items-start justify-between gap-2 p-2 sm:p-3 select-none"
+        style={{
+          paddingTop: 'max(8px, var(--safe-top))',
+          paddingLeft: 'max(10px, var(--safe-left))',
+          paddingRight: 'max(10px, var(--safe-right))',
+        }}
+      >
+        {/* Left: Citadel Act & Active Contracts */}
+        <div className="pointer-events-auto flex flex-col gap-1.5 max-w-[330px]">
+          <div className="y2k-cut-sm bg-[#090b10]/90 border px-3 py-1.5 flex items-center gap-2.5" style={{ borderColor: hub.selectedActAccent }}>
+            <div>
+              <div className="font-mono text-[9px] font-bold uppercase text-[#c9973e]">
+                CIUDAD-HUB · NIVEL {hub.evolutionTier}/5 · {hub.unlockedNpcCount} NPCs
+              </div>
+              <div className="font-display font-bold text-sm uppercase text-[#e5dfd2] leading-tight">
+                Acto {hub.selectedActRoman}: {hub.selectedActName}
+              </div>
+            </div>
+            {hub.pendingCrossroadsActId && (
+              <button
+                type="button"
+                data-testid="open-crossroads-banner-button"
+                onClick={() => setModal('crossroads')}
+                className="y2k-btn-primary min-h-[44px] px-2.5 py-1 font-mono text-[10px] font-bold uppercase cursor-pointer shrink-0"
+              >
+                ✦ Juramento
+              </button>
+            )}
+          </div>
+
+          {!isTouchMode && activeContracts.length > 0 && (
+            <div className="bg-[#090b10]/85 border border-[#323642] px-2.5 py-1.5 flex flex-col gap-1">
+              {activeContracts.map((c) => {
+                const def = TACTICAL_CONTRACT_MAP[c.contractId];
+                if (!def) return null;
+                return (
+                  <div key={c.contractId} className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                    <span className={c.completed ? 'text-[#fbbf24] font-bold truncate' : 'text-[#dad5c7] truncate'}>
+                      {c.completed ? '✓' : '▸'} {def.title}
+                    </span>
+                    <span className="text-[#2ea893] font-bold tabular-nums shrink-0">
+                      {c.progress}/{c.target}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Right: Quick Hub Actions */}
+        <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5">
+          <button
+            type="button"
+            data-testid="hub-open-map-button"
+            onClick={() => setModal('cartographer')}
+            className="y2k-cut-sm min-h-[44px] px-2.5 py-1 bg-[#0b1716]/90 border border-[#2ea893]/85 text-[#34d399] font-mono text-[11px] font-bold uppercase cursor-pointer"
+          >
+            🧭 Mapa
+          </button>
+          <button
+            type="button"
+            data-testid="hub-open-contracts-button"
+            onClick={() => setModal('contracts')}
+            className="y2k-cut-sm min-h-[44px] px-2.5 py-1 bg-[#1b150a]/90 border border-[#c9973e]/85 text-[#fbbf24] font-mono text-[11px] font-bold uppercase cursor-pointer"
+          >
+            📜 Contratos{hub.claimableContractsCount > 0 ? ` (${hub.claimableContractsCount}!)` : ''}
+          </button>
+          <button
+            type="button"
+            data-testid="hub-open-build-button"
+            onClick={onOpenBuildDrawer}
+            className="y2k-cut-sm min-h-[44px] px-2.5 py-1 bg-[#0d0f15]/90 border border-[#5a5f6b] text-[#e5dfd2] font-mono text-[11px] font-bold uppercase cursor-pointer"
+          >
+            ⛨ Build
+          </button>
+          <button
+            type="button"
+            onClick={onOpenCodex}
+            className="y2k-cut-sm min-h-[44px] px-2.5 py-1 bg-[#0d0f15]/90 border border-[#5a5f6b] text-[#c9973e] font-mono text-[11px] font-bold uppercase cursor-pointer hidden sm:inline-flex items-center"
+          >
+            ◈ Códice
+          </button>
+          <button
+            type="button"
+            onClick={onReturnToTitle}
+            className="y2k-cut-sm min-h-[44px] px-2.5 py-1 bg-[#0d0f15]/90 border border-[#3a3e47] text-[#9b968a] hover:text-[#e5dfd2] font-mono text-[11px] font-bold uppercase cursor-pointer"
+          >
+            Título
+          </button>
+        </div>
+      </div>
+
+      {/* Live Training Dummy Telemetry Strip */}
+      {showDummyTelemetry && modal === 'none' && (
+        <div
+          data-testid="hub-dummy-telemetry"
+          className="pointer-events-none fixed right-3 top-[74px] z-20 bg-[#090b10]/90 border border-[#f43f5e]/80 px-3 py-2 font-mono text-[10px] text-left max-w-[235px] hidden sm:block"
+        >
+          <div className="text-[#f43f5e] font-bold uppercase">
+            ◎ MANIQUÍ ({dummy.mode.toUpperCase()}) · RUNAS {dummy.activeRuneCount}
+          </div>
+          <div className="text-[#fbbf24] font-bold text-xs tabular-nums mt-0.5">
+            DPS {dummy.dps} · ÚLT {dummy.lastHit}{dummy.lastHitWasClamped ? ' (14%)' : ''} · CRÍT {dummy.critRatePct}%
+          </div>
+          {dummy.activeDoctrineNames.length > 0 && (
+            <div className="text-[#c084fc] truncate mt-0.5">
+              {dummy.activeDoctrineNames.slice(0, 2).join(' · ')}
+            </div>
+          )}
+          {dummy.activeStatuses.length > 0 && (
+            <div className="text-[#38bdf8] mt-0.5">Estados: {dummy.activeStatuses.join(' · ')}</div>
+          )}
+        </div>
+      )}
+
+      {/* Contextual Bottom Station Prompt (clickable & touch-friendly >= 48px) */}
+      {near && modal === 'none' && (
+        <div
+          className="pointer-events-none fixed inset-x-0 z-20 flex justify-center px-3"
+          style={{ bottom: isTouchMode ? '134px' : '22px' }}
+        >
+          <button
+            type="button"
+            data-testid="hub-station-interact-prompt"
+            onClick={() => controller.interactHubStation(near.id)}
+            className="pointer-events-auto y2k-frame min-h-[48px] px-4 py-2 bg-[#090b10]/95 flex items-center gap-3 cursor-pointer"
+            style={{ borderColor: near.accentColor }}
+          >
+            <span
+              className="px-2 py-0.5 font-mono text-xs font-extrabold text-[#060609]"
+              style={{ backgroundColor: near.accentColor }}
+            >
+              {isTouchMode ? 'TOCAR' : 'E'}
+            </span>
+            <div className="text-left">
+              <div className="font-display font-bold text-sm uppercase text-[#e5dfd2] leading-tight">
+                {near.glyph} {near.name}
+              </div>
+              <div className="font-mono text-[10px] text-[#b5afa2]">
+                {near.id === 'expedition_portal' && hub.portal.totalPlayers > 1
+                  ? `Escuadrón listo: ${hub.portal.readySlots.length}/${hub.portal.totalPlayers}${hub.portal.countdownSec > 0 ? ` (${hub.portal.countdownSec}s)` : ''}`
+                  : near.actionHint}
+              </div>
+            </div>
+          </button>
+        </div>
+      )}
+
+      {/* Station Modals */}
+      <HubStationModals
+        modal={modal}
+        hud={hud}
+        onClose={() => setModal('none')}
+        onSelectAct={(actId) => controller.selectCampaignAct(actId)}
+        onSelectRouteStyle={(style) => controller.selectCampaignRouteStyle(style)}
+        onToggleEndgameModifier={(modId) => controller.toggleEndgameModifier(modId)}
+        onLaunchExpedition={(actId) => controller.launchExpeditionFromHub(actId)}
+        onAcceptContract={(cid) => controller.acceptHubContract(cid)}
+        onAbandonContract={(cid) => controller.abandonHubContract(cid)}
+        onClaimContract={(cid) => controller.claimHubContract(cid)}
+        onRerollContracts={() => controller.rerollHubContracts()}
+        onCommitCrossroads={(cid, oid) => controller.commitCrossroadsDecision(cid, oid)}
+        onOpenCodex={onOpenCodex}
+      />
+    </>
+  );
+};

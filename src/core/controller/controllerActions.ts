@@ -9,6 +9,8 @@ import {
 import { FEEL, type ShakeScale } from '../../data/feel';
 import { generateSeedCode } from '../../engine/SeededRng';
 import { persistRunEquipmentProfile } from '../../systems/rpg/equipmentCombatHooks';
+import { clearCityHubState } from '../hub/cityHubState';
+import { setWorldHubMode } from '../rpg/campaignAndContracts';
 import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import { enterUpgradePhase } from './controllerModals';
@@ -106,6 +108,8 @@ export function startNewRun(
   state.pausedFromPhase = 'playing';
   state.runKills = 0;
   state.runSeconds = 0;
+  clearCityHubState(ctrl.world);
+  setWorldHubMode(ctrl.world, false);
   ctrl.world.resetRun(
     seed ?? ctrl.world.seed,
     false,
@@ -140,7 +144,7 @@ export function skipBossIntro(ctrl: GameController, state: ControllerState): voi
 }
 
 export function switchWeapon(ctrl: GameController, state: ControllerState, weapon: WeaponId): void {
-  if (!ctrl.fsm.is('playing')) return;
+  if (!ctrl.fsm.is('playing') && !ctrl.fsm.is('hub')) return;
   if (ctrl.world.netRole === 'client') {
     const idx = ctrl.world.getLocalPlayer().unlockedWeapons.indexOf(weapon);
     if (idx === 0 || idx === 1) state.pendingWeaponSwitch = idx;
@@ -153,7 +157,7 @@ export function switchWeapon(ctrl: GameController, state: ControllerState, weapo
 }
 
 export function cycleWeapon(ctrl: GameController, state: ControllerState, dir: 1 | -1): void {
-  if (!ctrl.fsm.is('playing')) return;
+  if (!ctrl.fsm.is('playing') && !ctrl.fsm.is('hub')) return;
   if (ctrl.world.netRole === 'client') {
     state.pendingWeaponCycle = dir;
     return;
@@ -165,19 +169,19 @@ export function cycleWeapon(ctrl: GameController, state: ControllerState, dir: 1
 }
 
 export function triggerMelee(ctrl: GameController): void {
-  if (!ctrl.fsm.is('playing')) return;
+  if (!ctrl.fsm.is('playing') && !ctrl.fsm.is('hub')) return;
   ctrl.audio.unlock();
   ctrl.input.triggerVirtualMelee();
 }
 
 export function triggerAbility(ctrl: GameController): void {
-  if (!ctrl.fsm.is('playing')) return;
+  if (!ctrl.fsm.is('playing') && !ctrl.fsm.is('hub')) return;
   ctrl.audio.unlock();
   ctrl.input.triggerVirtualAbility();
 }
 
 export function triggerClassSkill(ctrl: GameController): void {
-  if (!ctrl.fsm.is('playing')) return;
+  if (!ctrl.fsm.is('playing') && !ctrl.fsm.is('hub')) return;
   ctrl.audio.unlock();
   ctrl.input.triggerVirtualClassSkill();
 }
@@ -334,6 +338,8 @@ export function returnToTitle(ctrl: GameController, state: ControllerState): voi
   state.pausedFromPhase = 'playing';
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
+  clearCityHubState(ctrl.world);
+  setWorldHubMode(ctrl.world, false);
   persistRunEquipmentProfile(ctrl.world);
   ctrl.world.resetRun(ctrl.world.seed, true);
   ctrl.camera.snapTo(ctrl.world.room.width * 0.5, ctrl.world.room.height * 0.5);

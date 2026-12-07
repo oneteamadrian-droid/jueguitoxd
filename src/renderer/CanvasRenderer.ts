@@ -4,6 +4,7 @@ import type { World } from '../core/World';
 import type { Camera } from '../engine/Camera';
 import type { PointerState } from '../engine/InputManager';
 import { drawPet, drawPlayer } from './layers/actorsLayer';
+import { drawCityHubWorld } from './layers/cityHubLayer';
 import { drawBiomeTraps, drawFloorDecals, drawStyledFloor } from './layers/arenaFloorLayer';
 import { drawArenaFloorProps } from './layers/arenaFloorPropsLayer';
 import { drawArenaProps } from './layers/arenaPropsLayer';
@@ -148,6 +149,26 @@ export class CanvasRenderer {
     );
     ctx.scale(zoom, zoom);
     ctx.translate(-camera.x, -camera.y);
+
+    if (phase === 'hub') {
+      drawCityHubWorld(ctx, world, this.pulseClock);
+      drawShockwaves(ctx, world);
+      drawDashGhosts(ctx, world);
+      drawPlayer(ctx, world, alpha, this.pulseClock);
+      drawClassPlayerOverlays(ctx, world, alpha, this.pulseClock);
+      drawWeaponChargeIndicator(ctx, world, alpha);
+      drawMuzzleFlashes(ctx, world);
+      drawSlashes(ctx, world);
+      drawBeamFlashes(ctx, world);
+      drawProjectiles(ctx, world, alpha, this.pulseClock);
+      drawParticles(ctx, world);
+      drawAmbientMotes(ctx, world, theme);
+      drawFloatingTexts(ctx, world);
+      ctx.restore();
+      if (pointer.inside) drawReticle(ctx, world, pointer, theme);
+      ctx.restore();
+      return;
+    }
 
     drawStyledFloor(ctx, world, palette, theme, this.pulseClock);
     drawFloorDecals(ctx, world);

@@ -16,6 +16,7 @@ import { NarrativeEventModal } from './ui/rpg/NarrativeEventModal';
 import { BlacksmithForgeModal } from './ui/rpg/BlacksmithForgeModal';
 import { TitleEquipmentModal } from './ui/rpg/EquipmentPaperDollTab';
 import { RunRouteMapModal } from './ui/rpg/RunRouteMapModal';
+import { HubOverlayHud } from './ui/hub/HubOverlayHud';
 import { StatusModal } from './ui/StatusModal';
 import { TitleOverlay } from './ui/TitleOverlay';
 import { TouchControls } from './ui/TouchControls';
@@ -53,6 +54,10 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
 
+  const closeTitleOverlays = useCallback(() => {
+    setShowCustomizer(false); setShowCodex(false); setShowTitleEquipment(false); setShowBlacksmith(false);
+  }, []);
+
   const handleFinishIntro = useCallback(() => {
     setShowIntro(false);
     controllerRef.current?.audio.unlock();
@@ -61,7 +66,7 @@ export default function App() {
   useEffect(() => {
     const phase = hud?.phase;
     if (phase !== 'title') setShowTitleEquipment(false);
-    if (phase !== 'playing' && phase !== 'paused') {
+    if (phase !== 'playing' && phase !== 'paused' && phase !== 'hub') {
       setShowBuildDrawer(false);
       setShowRouteMap(false);
     }
@@ -74,7 +79,7 @@ export default function App() {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
       const phase = hud?.phase;
-      const canInspect = (phase === 'playing' || phase === 'paused') && !showCustomizer && !showCodex;
+      const canInspect = (phase === 'playing' || phase === 'paused' || phase === 'hub') && !showCustomizer && !showCodex;
 
       if (e.code === 'Escape' && showBlacksmith) {
         e.preventDefault();
@@ -88,11 +93,11 @@ export default function App() {
         e.preventDefault();
         setShowRouteMap(false);
         setShowBuildDrawer((open) => !open);
-      } else if (e.code === 'KeyM' && canInspect) {
+      } else if (e.code === 'KeyM' && canInspect && phase !== 'hub') {
         e.preventDefault();
         setShowBuildDrawer(false);
         setShowRouteMap((open) => !open);
-      } else if (e.code === 'Escape' && (showBuildDrawer || showRouteMap) && phase === 'playing') {
+      } else if (e.code === 'Escape' && (showBuildDrawer || showRouteMap) && (phase === 'playing' || phase === 'hub')) {
         e.preventDefault();
         e.stopImmediatePropagation();
         setShowBuildDrawer(false);
@@ -135,7 +140,7 @@ export default function App() {
     const unsubNotice = controller.subscribeNotice((n) => {
       if (n.kind === 'menu') {
         setCoopMenu((open) => !open);
-      } else {
+      } else if (n.kind === 'toast') {
         setToast(n.text);
         window.clearTimeout(toastTimer.current);
         toastTimer.current = window.setTimeout(() => setToast(null), 6000);
@@ -165,15 +170,15 @@ export default function App() {
   }, []);
 
   const isPlaying = hud?.phase === 'playing';
+  const isHub = hud?.phase === 'hub';
   const isSquadRun = Boolean(hud && hud.multiplayerMode !== 'solo');
   const isHostPlayer = Boolean(hud && !hud.isRemoteClient);
   const iOwnModal = Boolean(hud && hud.modalOwnerSlot === hud.localPlayerSlot);
-  // A squad run leaves the personal menu closed whenever the phase changes under it.
-  const menuOpen = coopMenu && isSquadRun && (hud?.phase === 'playing' || hud?.phase === 'upgrade');
+  const menuOpen = coopMenu && isSquadRun && (hud?.phase === 'playing' || hud?.phase === 'upgrade' || isHub);
   const lobbyOpen = !showIntro && hud?.phase === 'title' && (showLobby || inRoom);
-  const showTouchControls = Boolean(isPlaying && isTouchMode);
+  const showTouchControls = Boolean((isPlaying || isHub) && isTouchMode);
   const buildDrawerVisible = Boolean(
-    showBuildDrawer && hud && (hud.phase === 'playing' || hud.phase === 'paused') && !showCustomizer && !showCodex,
+    showBuildDrawer && hud && (hud.phase === 'playing' || hud.phase === 'paused' || isHub) && !showCustomizer && !showCodex,
   );
   const routeMapVisible = Boolean(
     showRouteMap && hud?.actRoute && (hud.phase === 'playing' || hud.phase === 'paused') && !showCustomizer && !showCodex,
@@ -212,29 +217,13 @@ export default function App() {
           appearance={hud.appearance}
           rpg={hud.rpg}
           isTouchDevice={isTouchMode}
-          onStart={(seed) => {
-            setShowCustomizer(false);
-            setShowCodex(false);
-            setShowTitleEquipment(false);
-            setShowBlacksmith(false);
-            controllerRef.current?.startNewRun(seed);
-          }}
-          onRerollSeed={() => {
-            setChallenge(null);
-            return controllerRef.current?.rerollSeed() ?? hud.seed;
-          }}
+          onStart={(seed) => { closeTitleOverlays(); controllerRef.current?.enterCityHub(seed); }}
+          onRerollSeed={() => { setChallenge(null); return controllerRef.current?.rerollSeed() ?? hud.seed; }}
           onSeedChange={(seed) => controllerRef.current?.setSeed(seed)}
           onOpenCustomizer={() => setShowCustomizer(true)}
           onOpenCodex={() => setShowCodex(true)}
           onOpenMultiplayer={() => setShowLobby(true)}
-          onStartDaily={() => {
-            setShowCustomizer(false);
-            setShowCodex(false);
-            setShowTitleEquipment(false);
-            setShowBlacksmith(false);
-            setChallenge(null);
-            controllerRef.current?.startDailyChallenge();
-          }}
+          onStartDaily={() => { closeTitleOverlays(); setChallenge(null); controllerRef.current?.startDailyChallenge(); }}
           onAllocateAttribute={(attr) => controllerRef.current?.allocateRpgAttribute(attr)}
           onSelectClass={(classId) => controllerRef.current?.selectRpgClass(classId)}
           onOpenEquipment={() => setShowTitleEquipment(true)}
@@ -327,7 +316,19 @@ export default function App() {
         />
       )}
 
-      {hud && (hud.phase === 'playing' || hud.phase === 'upgrade') && (
+      {hud && isHub && controllerRef.current && (
+        <HubOverlayHud
+          hud={hud}
+          controller={controllerRef.current}
+          isTouchMode={isTouchMode}
+          onOpenBlacksmith={() => setShowBlacksmith(true)}
+          onOpenBuildDrawer={handleToggleBuildDrawer}
+          onOpenCodex={() => setShowCodex(true)}
+          onReturnToTitle={() => controllerRef.current?.returnToTitle()}
+        />
+      )}
+
+      {hud && (hud.phase === 'playing' || hud.phase === 'upgrade' || isHub) && (
         <SquadHud hud={hud} compactMobile={mobileLayout.isMobileCompactHud} />
       )}
 
@@ -345,23 +346,16 @@ export default function App() {
           pendingBuildPoints={(hud.rpg?.unspentPoints ?? 0) + (hud.rpg?.skillPointsAvailable ?? 0)}
           mobileLayout={mobileLayout}
           onMove={(x, y) => controllerRef.current?.input.setVirtualMove(x, y)}
-          onAim={(dx, dy, firing) => {
-            controllerRef.current?.audio.unlock();
-            controllerRef.current?.input.setVirtualAim(dx, dy, firing);
-          }}
+          onAim={(dx, dy, firing) => { controllerRef.current?.audio.unlock(); controllerRef.current?.input.setVirtualAim(dx, dy, firing); }}
           onMelee={() => controllerRef.current?.triggerMelee()}
-          onDash={() => {
-            controllerRef.current?.audio.unlock();
-            controllerRef.current?.input.triggerVirtualDash();
-          }}
+          onDash={() => { controllerRef.current?.audio.unlock(); controllerRef.current?.input.triggerVirtualDash(); }}
           onAbility={() => controllerRef.current?.triggerAbility()}
           onClassSkill={() => controllerRef.current?.triggerClassSkill()}
-          onCycleWeapon={() => {
-            controllerRef.current?.audio.unlock();
-            controllerRef.current?.cycleWeapon(1);
-          }}
+          onCycleWeapon={() => { controllerRef.current?.audio.unlock(); controllerRef.current?.cycleWeapon(1); }}
           onToggleBuildDrawer={handleToggleBuildDrawer}
           onPause={() => controllerRef.current?.pause()}
+          hubInteractLabel={isHub ? hud.hub?.nearStation?.name ?? null : null}
+          onHubInteract={isHub ? () => controllerRef.current?.interactHubStation() : undefined}
         />
       )}
 
@@ -415,6 +409,7 @@ export default function App() {
           hud={hud}
           isHost={isHostPlayer}
           onRetry={() => controllerRef.current?.startNewRun()}
+          onReturnToHub={() => controllerRef.current?.returnToCityHub()}
           onBackToLobby={() => controllerRef.current?.endCoopRunToLobby()}
           onLeave={() => controllerRef.current?.leaveCoop()}
         />
@@ -440,6 +435,7 @@ export default function App() {
           hud={hud}
           onResume={() => controllerRef.current?.resume()}
           onRestart={() => controllerRef.current?.startNewRun()}
+          onReturnToHub={() => controllerRef.current?.returnToCityHub()}
           onReturnToTitle={() => controllerRef.current?.returnToTitle()}
           onOpenCustomizer={() => setShowCustomizer(true)}
           onOpenCodex={() => setShowCodex(true)}

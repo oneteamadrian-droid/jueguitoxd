@@ -1,0 +1,361 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  CAMPAIGN_ACTS,
+  DEFAULT_CAMPAIGN_ACT_ID,
+  resolveCampaignActs,
+  type CampaignActDef,
+} from '../data/campaignActs';
+import { CAMPAIGN_CROSSROADS, HUB_NPCS } from '../data/campaignWorldLore';
+import { HUB_FACTIONS, TACTICAL_CONTRACTS } from '../data/factionContracts';
+import { EventBus } from '../engine/EventBus';
+import { InputManager } from '../engine/InputManager';
+import { SnapshotDeltaDecoder, SnapshotDeltaEncoder } from '../engine/net/netSnapshotCodec';
+import { applyNetSnapshot, buildNetSnapshot, ClientMirrorState } from './netSnapshot';
+import { RunStateMachine } from './RunStateMachine';
+import type { GameEvents } from './types';
+import { World } from './World';
+import {
+  cycleHubDummyMode,
+  enterCityHubInWorld,
+  findNearestHubStation,
+  launchExpeditionFromCityHub,
+  strikeTrainingDummy,
+  toggleHubPortalReady,
+  updateCityHubSimulation,
+} from './hub/cityHubSimulation';
+import { CITY_HUB_STATIONS, getCityHubState } from './hub/cityHubState';
+import { grantCraftMaterials, grantRuneToInventory, socketRuneIntoGear, upgradeGearItem } from './rpg/blacksmithCrafting';
+import {
+  acceptContract,
+  bindCampaignCombatTracker,
+  claimCompletedContract,
+  commitCrossroadsDecision,
+  computeCampaignActCombatModifiers,
+  computeHubEvolutionTier,
+  generateCampaignActMap,
+  getAvailableContractOffers,
+  getUnlockedHubNpcs,
+  isCampaignActUnlocked,
+  MAX_ACTIVE_CONTRACTS,
+  recordCampaignActCompletion,
+  rerollContractBoard,
+  resolveHubNpcDialogue,
+  selectCampaignAct,
+  validateCampaignActMap,
+} from './rpg/campaignAndContracts';
+import { createEmptyRpgProfile } from './rpg/rpgCharacter';
+import { resetRpgProfileCacheForTest, sanitizeRpgProfile } from './rpg/rpgPersistence';
+
+test('5-Act Campaign catalog, sequential unlocking, boss links, and data-only Act VI extensibility', () => {
+  assert.equal(CAMPAIGN_ACTS.length, 5);
+  assert.deepEqual(
+    CAMPAIGN_ACTS.map((a) => a.id),
+    ['act_1_bastion', 'act_2_crucible', 'act_3_veil', 'act_4_ashes', 'act_5_throne'],
+  );
+
+  let profile = createEmptyRpgProfile();
+  assert.equal(isCampaignActUnlocked(profile, 'act_1_bastion'), true);
+  assert.equal(isCampaignActUnlocked(profile, 'act_2_crucible'), false);
+  assert.equal(isCampaignActUnlocked(profile, 'act_3_veil'), false);
+  assert.equal(isCampaignActUnlocked(profile, 'act_5_throne'), false);
+
+  // Cannot skip directly to Act II or III
+  assert.equal(selectCampaignAct(profile, 'act_2_crucible').ok, false);
+  assert.equal(selectCampaignAct(profile, 'act_3_veil').ok, false);
+
+  // Sequential completion unlocks Act II -> III -> IV -> V and evolves Hub tier 0 -> 5
+  for (let i = 0; i < CAMPAIGN_ACTS.length; i++) {
+    const act = CAMPAIGN_ACTS[i];
+    assert.ok(act.bossId.length > 0 && act.guardianName.length > 0);
+    const res = recordCampaignActCompletion(profile, act.id, act.bossId);
+    profile = res.profile;
+    assert.equal(computeHubEvolutionTier(profile), i + 1);
+    if (i + 1 < CAMPAIGN_ACTS.length) {
+      assert.equal(res.unlockedNextActId, CAMPAIGN_ACTS[i + 1].id);
+      assert.equal(selectCampaignAct(profile, CAMPAIGN_ACTS[i + 1].id).ok, true);
+    }
+  }
+
+  // Extensibility: registering Act VI purely via catalog data works with zero engine changes
+  const act6: CampaignActDef = {
+    ...CAMPAIGN_ACTS[4],
+    id: 'act_6_singularity',
+    order: 6,
+    roman: 'VI',
+    name: 'Corona de la Singularidad',
+    prerequisiteActId: 'act_5_throne',
+    crossroadsId: 'crossroads_act_5',
+  };
+  const extended = resolveCampaignActs([act6]);
+  assert.equal(extended.length, 6);
+  assert.equal(isCampaignActUnlocked(profile, 'act_6_singularity', [act6]), true);
+  const map6 = generateCampaignActMap('EXTSEED', 'act_6_singularity', profile, [act6]);
+  assert.equal(validateCampaignActMap(map6).ok, true);
+});
+
+test('Campaign 8-phase Expedition Map is deterministic, valid across all 5 Acts, and reflects Crossroads decisions', () => {
+  const baseProfile = createEmptyRpgProfile();
+  for (const act of CAMPAIGN_ACTS) {
+    const mapA = generateCampaignActMap('ATLAS99', act.id, baseProfile);
+    const mapB = generateCampaignActMap('ATLAS99', act.id, baseProfile);
+    assert.deepEqual(mapA, mapB, `Map for ${act.id} must be bit-for-bit deterministic`);
+    const check = validateCampaignActMap(mapA);
+    assert.equal(check.ok, true, `Map validation failed for ${act.id}: ${JSON.stringify(check)}`);
+    assert.equal(check.orphanCount, 0);
+    assert.equal(check.allReachBoss, true);
+    assert.equal(check.hasGuardianBeforeBoss, true);
+    assert.equal(check.hasAntechamberBeforeBoss, true);
+    assert.equal(check.hasAlternativeRoutes, true);
+  }
+
+  // Committing Crossroads Act I (Smuggler Tunnels) mutates map deterministically to add a Secret Route
+  const mapBefore = generateCampaignActMap('ATLAS99', 'act_1_bastion', baseProfile);
+  assert.equal(mapBefore.hasSecretRoute, false);
+  const dec = commitCrossroadsDecision(baseProfile, 'crossroads_act_1', 'oath_smuggler_tunnels');
+  assert.equal(dec.ok, true);
+  const mapAfter = generateCampaignActMap('ATLAS99', 'act_1_bastion', dec.profile);
+  assert.equal(mapAfter.hasSecretRoute, true);
+  assert.equal(validateCampaignActMap(mapAfter).ok, true);
+  assert.ok(mapAfter.activeDecisionEffects.length >= 1);
+  // Cannot re-seal the same crossroads decision
+  assert.equal(commitCrossroadsDecision(dec.profile, 'crossroads_act_1', 'oath_iron_tithe').ok, false);
+});
+
+test('City-Hub navigation, all 5 stations, RunStateMachine hub transitions, and direct-run retrocompatibility', () => {
+  const bus = new EventBus<GameEvents>(3);
+  const fsm = new RunStateMachine(bus, 'title');
+  assert.equal(fsm.transition('hub'), true);
+  assert.equal(fsm.transition('playing'), true);
+  assert.equal(fsm.transition('gameover'), true);
+  assert.equal(fsm.transition('hub'), true);
+
+  // Retrocompatibility: plain `new World` still boots directly into combat room 1
+  const directWorld = new World(bus, 'LEGACY1');
+  assert.equal(directWorld.room.roomNumber, 1);
+  assert.equal(getCityHubState(directWorld), null);
+
+  // Entering City-Hub initializes all 5 navigable stations and proximity detection
+  resetRpgProfileCacheForTest(createEmptyRpgProfile());
+  const hub = enterCityHubInWorld(directWorld, 'HUBSEED');
+  assert.equal(CITY_HUB_STATIONS.length, 5);
+  assert.equal(hub.stations.length, 5);
+
+  for (const st of CITY_HUB_STATIONS) {
+    assert.equal(findNearestHubStation(st.x, st.y), st.id);
+    directWorld.player.x = st.x;
+    directWorld.player.y = st.y + st.radius + 16;
+    const inputs = new Map([[0, new InputManager()]]);
+    updateCityHubSimulation(directWorld, inputs, 1 / 60);
+    assert.equal(hub.nearStationBySlot[0], st.id);
+  }
+});
+
+test('Training Dummy executes PR #28 Runes/Doctrines and 14% Boss clamp with ZERO exploits or death', () => {
+  let profile = createEmptyRpgProfile();
+  profile = grantCraftMaterials(profile, { slag_shard: 200, rune_essence: 20 });
+  const weaponUid = profile.equippedGear.base_weapon!;
+  for (let u = 0; u < 3; u++) {
+    const upg = upgradeGearItem(profile, weaponUid);
+    assert.equal(upg.ok, true);
+    profile = upg.profile;
+  }
+  profile = grantRuneToInventory(profile, 'rune_cinder_detonator', 1);
+  const sock = socketRuneIntoGear(profile, weaponUid, 'rune_cinder_detonator', 0);
+  assert.equal(sock.ok, true);
+  profile = sock.profile;
+  const accepted = acceptContract(profile, 'ctr_conclave_reflex');
+  assert.equal(accepted.ok, true);
+  resetRpgProfileCacheForTest(accepted.profile);
+
+  const bus = new EventBus<GameEvents>(3);
+  const world = new World(bus, 'DUMMY01');
+  bindCampaignCombatTracker(world);
+  const hub = enterCityHubInWorld(world, 'DUMMY01');
+
+  const invBefore = JSON.stringify(world.rpgProfile.gearInventory);
+  const matsBefore = JSON.stringify(world.rpgProfile.craftMaterials);
+  const xpBefore = world.rpgProfile.totalXp;
+  const goldBefore = world.gold;
+  const contractBefore = world.rpgProfile.activeContracts?.[0]?.progress ?? 0;
+
+  // Normal mode strike reads socketed rune & sets burn status
+  const hitNormal = strikeTrainingDummy(world, world.player, 60, { allowCrit: false });
+  assert.ok(hitNormal.damage > 0);
+  assert.ok(hitNormal.triggeredProcs.some((p) => p.includes('Ignición')));
+  assert.ok(hub.dummy.burnTimer > 0);
+
+  // Armored mode adds shield and absorbs damage
+  assert.equal(cycleHubDummyMode(world), 'armored');
+  assert.equal(hub.dummy.maxShield, 420);
+  strikeTrainingDummy(world, world.player, 80, { allowCrit: false });
+  assert.ok(hub.dummy.shield < 420);
+
+  // Boss mode enforces 14% single-hit clamp on massive hits
+  assert.equal(cycleHubDummyMode(world), 'boss');
+  const bossHit = strikeTrainingDummy(world, world.player, 5000, { allowCrit: false });
+  assert.equal(bossHit.clampedByBossRule, true);
+  assert.ok(bossHit.damage <= Math.ceil(hub.dummy.maxHp * 0.14) + 2);
+
+  // Strict Anti-Exploit assertions: zero XP, gold, drops, inventory changes, player death, or contract progress
+  assert.equal(JSON.stringify(world.rpgProfile.gearInventory), invBefore);
+  assert.equal(JSON.stringify(world.rpgProfile.craftMaterials), matsBefore);
+  assert.equal(world.rpgProfile.totalXp, xpBefore);
+  assert.equal(world.gold, goldBefore);
+  assert.equal(world.player.hp, world.player.maxHp);
+  assert.equal(world.rpgProfile.activeContracts?.[0]?.progress ?? 0, contractBefore);
+});
+
+test('5 Factions, 18 Tactical Contracts, real-combat EventBus tracking, anti-exploit double-claim & NPC evolution', () => {
+  assert.equal(HUB_FACTIONS.length, 5);
+  assert.ok(TACTICAL_CONTRACTS.length >= 15);
+  assert.ok(HUB_FACTIONS.some((f) => f.id === 'iron_forge'));
+  assert.ok(HUB_FACTIONS.some((f) => f.id === 'sigil_conclave'));
+  assert.ok(HUB_FACTIONS.some((f) => f.id === 'abyss_scavengers'));
+
+  let profile = createEmptyRpgProfile();
+  const offersA = getAvailableContractOffers(profile, 'SEEDX');
+  const offersB = getAvailableContractOffers(profile, 'SEEDX');
+  assert.deepEqual(offersA.map((o) => o.id), offersB.map((o) => o.id));
+  assert.equal(offersA.length, 4);
+
+  // Reroll works deterministically and respects limit
+  const rr1 = rerollContractBoard(profile);
+  assert.equal(rr1.ok, true);
+  assert.equal(rerollContractBoard(rr1.profile).ok, false);
+
+  // Max 2 simultaneous active contracts enforced
+  let r1 = acceptContract(profile, 'ctr_forge_elites_1');
+  assert.equal(r1.ok, true);
+  let r2 = acceptContract(r1.profile, 'ctr_conclave_low_pressure');
+  assert.equal(r2.ok, true);
+  let r3 = acceptContract(r2.profile, 'ctr_abyss_secret_room');
+  assert.equal(r3.ok, false);
+  assert.equal(r2.profile.activeContracts?.length, MAX_ACTIVE_CONTRACTS);
+
+  // Real combat EventBus tracking advances active contracts (Hub -> Act I Expedition)
+  resetRpgProfileCacheForTest(r2.profile);
+  const bus = new EventBus<GameEvents>(3);
+  const world = new World(bus, 'EXP01');
+  bindCampaignCombatTracker(world);
+  enterCityHubInWorld(world, 'EXP01');
+  const launch = launchExpeditionFromCityHub(world, DEFAULT_CAMPAIGN_ACT_ID);
+  assert.equal(launch.actId, 'act_1_bastion');
+
+  // Simulate 2 active-affix elite kills & 3 low-pressure room clears
+  for (let i = 0; i < 2; i++) {
+    const fakeElite = world.enemies[0];
+    fakeElite.isElite = true;
+    fakeElite.activeAffix = 'suppressor';
+    world.bus.emit('enemyKilled', {
+      enemyId: fakeElite.id,
+      archetype: fakeElite.archetype,
+      x: fakeElite.x,
+      y: fakeElite.y,
+      scoreAwarded: 100,
+      isBoss: false,
+      isElite: true,
+    });
+  }
+  world.player.pressureLevel = 0.1;
+  for (let i = 0; i < 3; i++) {
+    world.bus.emit('roomCleared', { roomNumber: i + 1, floorNumber: 1, isBossRoom: false });
+  }
+
+  const activeForge = world.rpgProfile.activeContracts?.find((c) => c.contractId === 'ctr_forge_elites_1');
+  const activeConclave = world.rpgProfile.activeContracts?.find((c) => c.contractId === 'ctr_conclave_low_pressure');
+  assert.equal(activeForge?.completed, true);
+  assert.equal(activeConclave?.completed, true);
+
+  // Claim once -> grants reputation, materials & recipe unlocks; second claim rejected (anti-exploit)
+  const claim1 = claimCompletedContract(world.rpgProfile, 'ctr_forge_elites_1');
+  assert.equal(claim1.ok, true);
+  assert.ok((claim1.profile.factionRanks?.iron_forge?.reputation ?? 0) > 0);
+  assert.ok((claim1.profile.unlockedForgeRecipes ?? []).includes('rune_bastion_riposte'));
+  const claimDup = claimCompletedContract(claim1.profile, 'ctr_forge_elites_1');
+  assert.equal(claimDup.ok, false);
+
+  // NPC evolution & dialogue reaction to Crossroads decisions
+  const korvus = HUB_NPCS.find((n) => n.id === 'npc_korvus')!;
+  const initialLine = resolveHubNpcDialogue(korvus, createEmptyRpgProfile());
+  const withOath = commitCrossroadsDecision(claim1.profile, 'crossroads_act_1', 'oath_iron_tithe').profile;
+  const oathLine = resolveHubNpcDialogue(korvus, withOath);
+  assert.notEqual(initialLine, oathLine);
+  assert.ok(getUnlockedHubNpcs(withOath).length >= 3);
+
+  // Hostile Act modifiers escalate cleanly without losing 6-HP bounds
+  const modAct1 = computeCampaignActCombatModifiers('act_1_bastion', withOath);
+  const modAct5 = computeCampaignActCombatModifiers('act_5_throne', withOath);
+  assert.ok(modAct5.bonusAttackTokens > modAct1.bonusAttackTokens);
+  assert.ok(modAct5.enemyHpMult > modAct1.enemyHpMult);
+});
+
+test('Corrupted RpgProfileV4 JSON sanitizes safely without v5 migration & co-op Hub snapshot round-trips', () => {
+  const corrupted = {
+    version: 4,
+    level: 'NaN',
+    campaignState: {
+      unlockedActIds: ['fake_act', 'act_1_bastion', 'act_1_bastion'],
+      completedActIds: ['act_1_bastion', 'unknown'],
+      selectedActId: 'hacked_act_99',
+      selectedRouteStyle: 'invalid_route',
+      contractBoardRotation: -5,
+      contractRerollsUsed: Infinity,
+      expeditionLog: [{ id: 'e1', actId: 'act_1_bastion', outcome: 'victory', roomsCleared: -10, kills: NaN, score: 500 }],
+    },
+    activeContracts: [
+      { contractId: 'ctr_forge_elites_1', progress: 999, completed: true, claimed: false },
+      { contractId: 'ctr_forge_elites_1', progress: 1 }, // duplicate
+      { contractId: 'ctr_conclave_low_pressure', progress: -4 },
+      { contractId: 'ctr_abyss_secret_room', progress: 1 }, // exceeds max 2
+    ],
+    factionRanks: { iron_forge: { reputation: 9999, contractsCompleted: -3 } },
+    campaignDecisions: { crossroads_act_1: 'invalid_oath', hacked: 'oath_iron_tithe' },
+  };
+
+  const clean = sanitizeRpgProfile(corrupted);
+  assert.equal(clean.version, 4);
+  assert.ok(clean.campaignState!.unlockedActIds.includes('act_1_bastion'));
+  assert.ok(clean.campaignState!.unlockedActIds.includes('act_2_crucible')); // auto-healed from completed Act I
+  assert.equal(clean.campaignState!.selectedActId, 'act_1_bastion');
+  assert.equal(clean.activeContracts!.length, MAX_ACTIVE_CONTRACTS);
+  assert.equal(clean.activeContracts![0].progress, 2); // clamped to targetCount
+  assert.equal(clean.factionRanks!.iron_forge.reputation, 100);
+  assert.equal(Object.keys(clean.campaignDecisions!).length, 0);
+
+  // Co-op 1-4 Hub snapshot round-trip via compact wire codec (netTacticalCodec)
+  resetRpgProfileCacheForTest(clean);
+  const busHost = new EventBus<GameEvents>(3);
+  const hostWorld = new World(busHost, 'COOPHUB');
+  hostWorld.squadRoster = [
+    { slot: 0, name: 'Host', appearance: hostWorld.appearance },
+    { slot: 1, name: 'Ally', appearance: hostWorld.appearance },
+  ];
+  enterCityHubInWorld(hostWorld, 'COOPHUB');
+  cycleHubDummyMode(hostWorld, 'boss');
+  strikeTrainingDummy(hostWorld, hostWorld.player, 120, { allowCrit: false });
+  toggleHubPortalReady(hostWorld, 0);
+
+  const snap = buildNetSnapshot(hostWorld, {
+    tick: 12,
+    phase: 'hub',
+    roomSerial: 1,
+    modalSecondsLeft: 0,
+    fx: [],
+  });
+  assert.ok(snap.hubState);
+  const encoder = new SnapshotDeltaEncoder();
+  const decoder = new SnapshotDeltaDecoder();
+  const decoded = decoder.decode(encoder.encode(snap));
+  assert.deepEqual(decoded.hubState, snap.hubState);
+
+  const busClient = new EventBus<GameEvents>(3);
+  const clientWorld = new World(busClient, 'COOPHUB');
+  enterCityHubInWorld(clientWorld, 'COOPHUB');
+  applyNetSnapshot(clientWorld, decoded, new ClientMirrorState(), 1.0);
+  const clientHub = getCityHubState(clientWorld)!;
+  assert.equal(clientHub.dummy.mode, 'boss');
+  assert.deepEqual(clientHub.portal.readySlots, [0]);
+  assert.equal(clientHub.selectedActId, snap.hubState!.selectedActId);
+  assert.ok(CAMPAIGN_CROSSROADS.length === 5);
+});

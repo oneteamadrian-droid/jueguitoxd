@@ -297,7 +297,26 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
   const phase = ctrl.fsm.phase;
   if (phase === 'title') {
     if (code === 'Enter' || code === 'Space') {
-      ctrl.startNewRun(undefined, true);
+      ctrl.enterCityHub(undefined, true);
+    }
+    return;
+  }
+
+  if (phase === 'hub') {
+    if (code === 'KeyE') {
+      ctrl.interactHubStation();
+    } else if (code === 'Digit1') {
+      switchWeaponSlotShortcut(ctrl, state, 0);
+    } else if (code === 'Digit2') {
+      switchWeaponSlotShortcut(ctrl, state, 1);
+    } else if (code === 'KeyV') {
+      ctrl.cycleWeapon(1);
+    } else if (code === 'Escape') {
+      if (ctrl.world.netRole !== 'solo') {
+        ctrl.pause();
+      } else {
+        ctrl.returnToTitle();
+      }
     }
     return;
   }
