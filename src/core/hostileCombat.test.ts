@@ -253,19 +253,19 @@ test('Punitive 6-HP sustain: vitality drop rates, shared per-room heal budget (1
   assert.ok((w1.player.equipmentShieldRegenTimer ?? 21) < 21.0, 'Regen shield resumes once moving');
 });
 
-test('Stage escalation: dynamic tokens (4/6/8/10 + L3 bonus), heavy 2-HP telegraphs, and Stage 3+ mid-room reinforcements', () => {
+test('Stage escalation: dynamic tokens (6/8/10/12 + L3 bonus), heavy 2-HP telegraphs, and Stage 3+ mid-room reinforcements', () => {
   const w1 = makeWorld('TOK1', 1);
-  assert.equal(getDynamicAttackTokenCap(w1), 4);
+  assert.equal(getDynamicAttackTokenCap(w1), 6);
   const w2 = makeWorld('TOK2', 6);
-  assert.equal(getDynamicAttackTokenCap(w2), 6);
+  assert.equal(getDynamicAttackTokenCap(w2), 8);
   const w3 = makeWorld('TOK3', 11);
-  assert.equal(getDynamicAttackTokenCap(w3), 8);
+  assert.equal(getDynamicAttackTokenCap(w3), 10);
   const w4 = makeWorld('TOK4', 16);
-  assert.equal(getDynamicAttackTokenCap(w4), 10);
+  assert.equal(getDynamicAttackTokenCap(w4), 12);
 
   // Level 3 anti-static in Stage 2+ adds +2 crossfire tokens
   w2.player.pressureLevel = 1.0;
-  assert.equal(getDynamicAttackTokenCap(w2), 8);
+  assert.equal(getDynamicAttackTokenCap(w2), 10);
 
   // Stage 3+ mid-room tactical reinforcements trigger once >= 55% of initial enemies fall
   w3.room.mutator = 'none';
@@ -424,14 +424,18 @@ test('Anti-static 3-level pressure defeats <130px circular micro-strafing, fires
 });
 
 test('New enemy archetypes (aegis_warden, rift_weaver, harrier) and Tactical Encounter Director roles/anti-repeat/geometry', () => {
-  // Progressive unlocks: Stage 1 Room 1 has only 4 fundamentals; Stage 2 adds aegis_warden & rift_weaver; Stage 3 adds harrier
-  const s1Pool = getStageUnlockedArchetypes(1, 1);
+  // Progressive unlocks: Stage 1 Room 1 has 5 core archetypes; Stage 1 Room 2 adds lancer/blinker/bulwark;
+  // Stage 1 Rooms 3-4 unlock aegis_warden, rift_weaver, harrier; Stage 2+ unlocks full 12-archetype roster
+  const s1r1Pool = getStageUnlockedArchetypes(1, 1);
+  const s1r2Pool = getStageUnlockedArchetypes(1, 2);
+  const s1r3Pool = getStageUnlockedArchetypes(1, 3);
   const s2Pool = getStageUnlockedArchetypes(2, 6);
   const s3Pool = getStageUnlockedArchetypes(3, 11);
-  assert.equal(s1Pool.includes('aegis_warden'), false);
-  assert.equal(s2Pool.includes('aegis_warden') && s2Pool.includes('rift_weaver'), true);
-  assert.equal(s2Pool.includes('harrier'), false);
-  assert.equal(s3Pool.includes('harrier'), true);
+  assert.equal(s1r1Pool.includes('aegis_warden'), false);
+  assert.equal(s1r2Pool.includes('lancer') && s1r2Pool.includes('blinker'), true);
+  assert.equal(s1r3Pool.includes('aegis_warden') && s1r3Pool.includes('rift_weaver') && s1r3Pool.includes('harrier'), true);
+  assert.equal(s2Pool.includes('mortar') && s2Pool.includes('harrier'), true);
+  assert.equal(s3Pool.length, 12);
 
   // Director never repeats consecutive encounter categories across 10 rooms
   const rng = new SeededRng('DIR01');

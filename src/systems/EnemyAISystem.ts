@@ -21,6 +21,7 @@ import { updateBlinkerAI, updateMortarAI, updateSniperAI } from './enemyAI/enemy
 import { updateBulwarkAI, updateFeinterAI, updateSwarmerAI, updateZigZagAI } from './enemyAI/enemySkirmisherAI';
 import { updateCensorAI, updateLancerAI } from './enemyAI/enemySpecialistAI';
 import { updateAegisWardenAI, updateHarrierAI, updateRiftWeaverAI } from './enemyAI/newArchetypesAI';
+import { getEnemySquadOrder, updateSquadTacticsBrain } from './enemyAI/squadTacticsBrain';
 import { tickEncounterHeavyStagger, trySpawnMidRoomReinforcements } from './enemyAI/stageEscalation';
 
 export { triggerEnemyFeint };
@@ -51,6 +52,7 @@ export function updateEnemyAISystem(
     }
     trySpawnMidRoomReinforcements(world);
   }
+  updateSquadTacticsBrain(world, dt, ambientOnly);
 
   for (let i = world.enemies.length - 1; i >= 0; i--) {
     const e = world.enemies[i];
@@ -131,30 +133,31 @@ export function updateEnemyAISystem(
     const tetherCadence = getTetherCadenceMultiplier(e);
     const eliteCadence = (e.isElite ? 0.78 : 1.0) * berserkerCadence * tetherCadence * mutatorCadenceMult * stageCadenceMult;
 
+    const order = getEnemySquadOrder(world, e.id);
     if (e.archetype === 'feinter') {
-      updateFeinterAI(world, e, player, pointer, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
+      updateFeinterAI(world, e, player, pointer, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
     } else if (e.archetype === 'zigzag') {
-      updateZigZagAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult);
+      updateZigZagAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, order);
     } else if (e.archetype === 'blinker') {
-      updateBlinkerAI(world, e, player, dt, ambientOnly, angleToPlayer, chillMult, eliteCadence);
+      updateBlinkerAI(world, e, player, dt, ambientOnly, angleToPlayer, chillMult, eliteCadence, order);
     } else if (e.archetype === 'mortar') {
-      updateMortarAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
+      updateMortarAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
     } else if (e.archetype === 'swarmer') {
-      updateSwarmerAI(world, e, dt, distToPlayer, angleToPlayer, chillMult);
+      updateSwarmerAI(world, e, player, dt, distToPlayer, angleToPlayer, chillMult, order);
     } else if (e.archetype === 'sniper') {
-      updateSniperAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
+      updateSniperAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
     } else if (e.archetype === 'bulwark') {
-      updateBulwarkAI(world, e, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
+      updateBulwarkAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
     } else if (e.archetype === 'censor') {
-      updateCensorAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
+      updateCensorAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
     } else if (e.archetype === 'lancer') {
-      updateLancerAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
+      updateLancerAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
     } else if (e.archetype === 'aegis_warden') {
-      updateAegisWardenAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
+      updateAegisWardenAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
     } else if (e.archetype === 'rift_weaver') {
-      updateRiftWeaverAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
+      updateRiftWeaverAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
     } else if (e.archetype === 'harrier') {
-      updateHarrierAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
+      updateHarrierAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
     } else if (e.archetype === 'boss') {
       updateBossAI(world, e, player, dt, ambientOnly, angleToPlayer, chillMult);
     }

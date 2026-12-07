@@ -136,32 +136,32 @@ export interface DirectorRngLike {
 }
 
 /**
- * Progressive roster pool by stage & room so players keep encountering new enemies past Room 5:
- * - Stage 1 Rooms 1-2: feinter, zigzag, swarmer, sniper
- * - Stage 1 Rooms 3-4: + blinker, lancer, bulwark
- * - Stage 2: + mortar, censor, aegis_warden, rift_weaver
- * - Stage 3+: + harrier (full 12-archetype tactical ecosystem)
+ * Aggressive progressive roster pool starting hostile from Stage 1 Room 1:
+ * - Stage 1 Room 1: feinter, zigzag, swarmer, sniper, censor
+ * - Stage 1 Room 2: + lancer, blinker, bulwark
+ * - Stage 1 Rooms 3-4: + aegis_warden, rift_weaver, harrier
+ * - Stage 2+: + mortar (full 12-archetype tactical ecosystem)
  */
 export function getStageUnlockedArchetypes(stageNumber: number, roomNumber: number): Exclude<EnemyArchetype, 'boss'>[] {
-  if (stageNumber <= 1 && roomNumber <= 2) {
-    return ['feinter', 'zigzag', 'swarmer', 'sniper'];
+  if (stageNumber <= 1 && roomNumber <= 1) {
+    return ['feinter', 'zigzag', 'swarmer', 'sniper', 'censor'];
+  }
+  if (stageNumber <= 1 && roomNumber === 2) {
+    return ['feinter', 'zigzag', 'swarmer', 'sniper', 'censor', 'lancer', 'blinker', 'bulwark'];
   }
   if (stageNumber <= 1) {
-    return ['feinter', 'zigzag', 'swarmer', 'sniper', 'blinker', 'lancer', 'bulwark'];
-  }
-  if (stageNumber === 2) {
     return [
       'feinter',
       'zigzag',
       'swarmer',
       'sniper',
-      'blinker',
-      'lancer',
-      'bulwark',
-      'mortar',
       'censor',
+      'lancer',
+      'blinker',
+      'bulwark',
       'aegis_warden',
       'rift_weaver',
+      'harrier',
     ];
   }
   return [

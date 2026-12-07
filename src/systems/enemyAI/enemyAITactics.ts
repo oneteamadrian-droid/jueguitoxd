@@ -15,6 +15,11 @@ import {
   getDynamicAttackTokenCap,
   triggerBulwarkStage3SeismicWave,
 } from './stageEscalation';
+import {
+  registerActiveTokenTask,
+  type TacticalTokenTask,
+  unregisterActiveTokenTask,
+} from './squadTacticsBrain';
 
 const standaloneClock = new WeakMap<PlayerEntity, number>();
 
@@ -90,7 +95,7 @@ export function computeLeadAimAngle(
   const dist = Math.hypot(dx, dy) || 1;
   const baseAngle = Math.atan2(dy, dx);
   const maxLead = Math.max(ANTI_CAMPING_BALANCE.maxLeadSec, getAntiStaticLeadSec(player));
-  const leadWeight = 0.2 + Math.max(0, Math.min(1, campPressure)) * 0.8;
+  const leadWeight = 0.48 + Math.max(0, Math.min(1, campPressure)) * 0.52;
   const rawLead = Math.min(maxLead, dist / Math.max(180, projSpeed)) * leadWeight;
   const tx = player.x + player.vx * rawLead;
   const ty = player.y + player.vy * rawLead;
@@ -122,9 +127,9 @@ export function triggerEnemyFeint(
     const away = Math.atan2(enemy.y - pointer.worldY, enemy.x - pointer.worldX);
     const side = world.rng.chance(0.5) ? 1 : -1;
     enemy.angle = away + side * randRange(world.rng, 0.45, 1.2);
-    enemy.speed = enemy.baseSpeed * randRange(world.rng, 1.2, 1.45);
+    enemy.speed = enemy.baseSpeed * randRange(world.rng, 1.22, 1.48);
     enemy.angVel = side * randRange(world.rng, 2.4, 5.4);
-    enemy.evadeCooldown = 0.72;
+    enemy.evadeCooldown = 1.65;
   } else if (roll < 0.42) {
     const turn = (world.rng.chance(0.5) ? 1 : -1) * randRange(world.rng, 1.6, 2.85);
     enemy.angle += turn;
@@ -146,12 +151,20 @@ export function triggerEnemyFeint(
   world.bus.emit('enemyFeint', { enemyId: enemy.id, archetype: enemy.archetype, x: enemy.x, y: enemy.y });
 }
 
-export function tryAcquireAttackToken(world: World, enemy: EnemyEntity): boolean {
+export function tryAcquireAttackToken(
+  world: World,
+  enemy: EnemyEntity,
+  task?: TacticalTokenTask,
+): boolean {
   if (enemy.isBoss) return true;
-  if (enemy.hasAttackToken) return true;
+  if (enemy.hasAttackToken) {
+    registerActiveTokenTask(world, enemy, task);
+    return true;
+  }
   if (world.activeAttackTokens >= getDynamicAttackTokenCap(world)) return false;
   enemy.hasAttackToken = true;
   world.activeAttackTokens += 1;
+  registerActiveTokenTask(world, enemy, task);
   return true;
 }
 
@@ -159,6 +172,7 @@ export function releaseAttackToken(world: World, enemy: EnemyEntity): void {
   if (!enemy.hasAttackToken) return;
   enemy.hasAttackToken = false;
   world.activeAttackTokens = Math.max(0, world.activeAttackTokens - 1);
+  unregisterActiveTokenTask(world, enemy.id);
 }
 
 /**

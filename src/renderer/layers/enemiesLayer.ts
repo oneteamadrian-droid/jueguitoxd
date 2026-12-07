@@ -2,6 +2,7 @@ import type { World } from '../../core/World';
 import { ELITE_AFFIX_MAP } from '../../data/encounters';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { ACTIVE_ELITE_AFFIX_MAP } from '../../systems/enemyAI/eliteActiveAffixes';
+import { getEnemySquadOrder } from '../../systems/enemyAI/squadTacticsBrain';
 import { drawBossTelegraphsAndSigils } from './bossTelegraphsLayer';
 import { drawContactShadow, INK, lerp } from './drawUtils';
 import { drawActiveEliteAffixOverlay } from './enemyArticulatedTactical';
@@ -102,6 +103,33 @@ export function drawEnemies(
 
     // Live active elite affix overlays (tether lines, overcharge shield cone, suppressor charge, hunter target)
     drawActiveEliteAffixOverlay(ctx, world, e, drawX, drawY, pulseClock);
+
+    // Subtle diegetic squad-tactics readability cues (cover/peek, tank escort, exit-cut pincer)
+    const sqOrder = !e.isBoss ? getEnemySquadOrder(world, e.id) : undefined;
+    if (sqOrder) {
+      ctx.save();
+      if (sqOrder.coverState === 'sheltered' || sqOrder.coverState === 'peeking') {
+        const coverCol = sqOrder.coverState === 'peeking' ? '#fbbf24' : '#38bdf8';
+        ctx.globalAlpha = 0.65;
+        ctx.strokeStyle = coverCol;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(drawX, drawY, e.radius + 6, e.angle - 0.7, e.angle + 0.7);
+        ctx.stroke();
+      } else if (sqOrder.cutExitActive) {
+        ctx.globalAlpha = 0.48;
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 1.6;
+        const tipX = drawX + Math.cos(e.angle) * (e.radius + 10);
+        const tipY = drawY + Math.sin(e.angle) * (e.radius + 10);
+        ctx.beginPath();
+        ctx.moveTo(tipX - Math.cos(e.angle - 0.55) * 6, tipY - Math.sin(e.angle - 0.55) * 6);
+        ctx.lineTo(tipX, tipY);
+        ctx.lineTo(tipX - Math.cos(e.angle + 0.55) * 6, tipY - Math.sin(e.angle + 0.55) * 6);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     // Reflex Crit counter target brackets
     if (e.reflexWindowTimer > 0) {

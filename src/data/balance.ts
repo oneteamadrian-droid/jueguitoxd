@@ -40,8 +40,9 @@ export const STAGE_SCALING = {
   /** +16% enemy HP per stage plus gentle room-in-stage step (tense TTK without HP sponges). */
   enemyHpPerStage: 0.16,
   enemyHpPerRoomInStage: 0.04,
-  /** +8% enemy projectile speed per stage, fairly capped so patterns stay readable. */
-  enemyProjSpeedPerStage: 0.08,
+  /** +20% base enemy projectile speed from Stage 1, scaling +7%/stage up to 1.48x readable cap. */
+  enemyProjSpeedBase: 1.2,
+  enemyProjSpeedPerStage: 0.07,
   enemyProjSpeedCap: 1.48,
   /** Shorter enemy attack cooldowns each stage (capped for fairness). */
   enemyCadencePerStage: 0.06,
@@ -150,12 +151,12 @@ export function getStageEnemyHpMultiplier(stageNumber: number, roomInStage = 1):
   return +(1 + (s - 1) * STAGE_SCALING.enemyHpPerStage + (r - 1) * STAGE_SCALING.enemyHpPerRoomInStage).toFixed(3);
 }
 
-/** Stage enemy projectile speed multiplier (+8% per stage, fairly capped). */
+/** Stage enemy projectile speed multiplier (1.20x at Stage 1, +7%/stage, capped at 1.48x). */
 export function getStageEnemyProjSpeedMultiplier(stageNumber: number): number {
   const s = Math.max(1, Number.isFinite(stageNumber) ? Math.floor(stageNumber) : 1);
   return Math.min(
     STAGE_SCALING.enemyProjSpeedCap,
-    +(1 + (s - 1) * STAGE_SCALING.enemyProjSpeedPerStage).toFixed(3),
+    +(STAGE_SCALING.enemyProjSpeedBase + (s - 1) * STAGE_SCALING.enemyProjSpeedPerStage).toFixed(3),
   );
 }
 
