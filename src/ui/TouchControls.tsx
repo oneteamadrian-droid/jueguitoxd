@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { WeaponId } from '../core/types';
 import { TouchActionCluster, TouchUtilityCluster } from './mobile/TouchActionCluster';
 import { computeMobileLayout, type MobileLayoutState } from './mobile/viewportLayout';
@@ -74,6 +74,19 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   const stickRadius = metrics.stickRadiusPx;
   const isLandscape = mobileLayout.mode === 'mobile-landscape';
 
+  const onMoveRef = useRef(onMove);
+  const onAimRef = useRef(onAim);
+  onMoveRef.current = onMove;
+  onAimRef.current = onAim;
+
+  // Release any active virtual stick input cleanly if controls unmount (pause, modal, gameover).
+  useEffect(() => {
+    return () => {
+      onMoveRef.current(0, 0);
+      onAimRef.current(0, 0, false);
+    };
+  }, []);
+
   const computeOffset = (el: HTMLDivElement | null, clientX: number, clientY: number) => {
     if (!el) return { dx: 0, dy: 0, nx: 0, ny: 0 };
     const rect = el.getBoundingClientRect();
@@ -93,6 +106,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   };
 
   const handleMoveDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
     if (movePointerId.current !== null) return;
     movePointerId.current = e.pointerId;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -103,6 +117,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
 
   const handleMoveDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     if (movePointerId.current !== e.pointerId) return;
+    e.preventDefault();
     const { dx, dy, nx, ny } = computeOffset(moveZoneRef.current, e.clientX, e.clientY);
     setMoveKnob({ x: dx, y: dy, active: true });
     onMove(nx, ny);
@@ -116,6 +131,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   };
 
   const handleAimDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
     if (aimPointerId.current !== null) return;
     aimPointerId.current = e.pointerId;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -126,6 +142,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
 
   const handleAimDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     if (aimPointerId.current !== e.pointerId) return;
+    e.preventDefault();
     const { dx, dy, nx, ny } = computeOffset(aimZoneRef.current, e.clientX, e.clientY);
     setAimKnob({ x: dx, y: dy, active: true });
     onAim(nx, ny, true);
@@ -141,16 +158,20 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   const moveStick = (
     <div
       ref={moveZoneRef}
+      data-testid="touch-move-stick"
       role="application"
       aria-label="Joystick de movimiento"
       onPointerDown={handleMoveDown}
       onPointerMove={handleMoveDrag}
       onPointerUp={handleMoveUp}
       onPointerCancel={handleMoveUp}
-      className="pointer-events-auto relative rounded-full border border-[#7d818d]/75 bg-[#0a0b0e]/44 flex items-center justify-center transition-opacity duration-100"
+      onLostPointerCapture={handleMoveUp}
+      className="pointer-events-auto relative rounded-full border-2 bg-[#0a0b0e]/46 flex items-center justify-center transition-opacity duration-100"
       style={{
         width: metrics.stickSizePx,
         height: metrics.stickSizePx,
+        borderColor: moveKnob.active ? 'rgba(229, 223, 210, 0.92)' : 'rgba(125, 129, 141, 0.72)',
+        boxShadow: moveKnob.active ? 'inset 0 0 14px rgba(229, 223, 210, 0.16)' : 'none',
         opacity: moveKnob.active ? metrics.activeOpacity : metrics.idleOpacity,
         touchAction: 'none',
       }}
@@ -159,7 +180,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
         MOV
       </span>
       <div
-        className="absolute rounded-full border-2 border-[#e5dfd2]/90 bg-[#e5dfd2]/20 pointer-events-none"
+        className="absolute rounded-full border-2 border-[#e5dfd2]/92 bg-[#e5dfd2]/22 pointer-events-none"
         style={{
           width: metrics.knobSizePx,
           height: metrics.knobSizePx,
@@ -172,25 +193,29 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   const aimStick = (
     <div
       ref={aimZoneRef}
+      data-testid="touch-aim-stick"
       role="application"
       aria-label="Joystick de apuntar y disparar"
       onPointerDown={handleAimDown}
       onPointerMove={handleAimDrag}
       onPointerUp={handleAimUp}
       onPointerCancel={handleAimUp}
-      className="pointer-events-auto relative rounded-full border border-[#d92638]/80 bg-[#0a0b0e]/44 flex items-center justify-center transition-opacity duration-100"
+      onLostPointerCapture={handleAimUp}
+      className="pointer-events-auto relative rounded-full border-2 bg-[#0a0b0e]/46 flex items-center justify-center transition-opacity duration-100"
       style={{
         width: metrics.stickSizePx,
         height: metrics.stickSizePx,
+        borderColor: aimKnob.active ? '#f43f5e' : 'rgba(217, 38, 56, 0.8)',
+        boxShadow: aimKnob.active ? 'inset 0 0 16px rgba(217, 38, 56, 0.28)' : 'none',
         opacity: aimKnob.active ? metrics.activeOpacity : metrics.idleOpacity,
         touchAction: 'none',
       }}
     >
-      <span className="y2k-label text-[8px] font-bold text-[#d92638]/90 pointer-events-none">
+      <span className="y2k-label text-[8px] font-bold text-[#d92638]/92 pointer-events-none">
         FUEGO
       </span>
       <div
-        className="absolute rounded-full border-2 border-[#d92638] bg-[#d92638]/28 pointer-events-none"
+        className="absolute rounded-full border-2 border-[#d92638] bg-[#d92638]/30 pointer-events-none"
         style={{
           width: metrics.knobSizePx,
           height: metrics.knobSizePx,
@@ -241,13 +266,19 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
         style={containerStyle}
       >
         {/* Bottom-left corner: compact utility pills + move stick */}
-        <div className="flex flex-col items-start gap-1.5 pointer-events-none">
+        <div
+          className="flex flex-col items-start pointer-events-none"
+          style={{ gap: metrics.utilityGapPx }}
+        >
           <TouchUtilityCluster {...utilityProps} />
           {moveStick}
         </div>
 
-        {/* Bottom-right corner: compact 2x2 action cluster tucked beside aim/fire stick */}
-        <div className="flex items-end gap-2 pointer-events-none">
+        {/* Bottom-right corner: 2x2 action cluster separated cleanly from aim/fire stick */}
+        <div
+          className="flex items-end pointer-events-none"
+          style={{ gap: metrics.clusterStickGapPx }}
+        >
           <TouchActionCluster {...actionProps} layout="landscape-arc" />
           {aimStick}
         </div>
@@ -259,13 +290,13 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
     <div
       data-testid="touch-controls"
       data-touch-layout="portrait"
-      className="fixed inset-x-0 bottom-0 z-20 pointer-events-none flex flex-col gap-2 select-none"
-      style={containerStyle}
+      className="fixed inset-x-0 bottom-0 z-20 pointer-events-none flex flex-col select-none"
+      style={{ ...containerStyle, gap: metrics.clusterStickGapPx }}
     >
-      {/* Portrait bottom deck top row: utility on left, combat actions on right */}
-      <div className="flex items-center justify-between gap-2 pointer-events-none">
+      {/* Portrait bottom deck top row: utility on left, 2x2 combat grid on right */}
+      <div className="flex items-end justify-between gap-2 pointer-events-none">
         <TouchUtilityCluster {...utilityProps} />
-        <TouchActionCluster {...actionProps} layout="portrait-row" />
+        <TouchActionCluster {...actionProps} layout="portrait-grid" />
       </div>
 
       {/* Portrait bottom deck sticks row */}

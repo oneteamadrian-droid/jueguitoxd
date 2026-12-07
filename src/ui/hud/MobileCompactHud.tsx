@@ -69,6 +69,7 @@ export const MobileCompactHud: React.FC<MobileCompactHudProps> = React.memo(({
       data-testid="mobile-compact-hud"
       className="fixed inset-x-0 top-0 z-10 pointer-events-none flex flex-col items-center select-none"
       style={{
+        touchAction: 'none',
         paddingTop: 'max(2px, var(--safe-top))',
         paddingLeft: 'max(6px, var(--safe-left))',
         paddingRight: 'max(6px, var(--safe-right))',
@@ -212,7 +213,8 @@ export const MobileCompactHud: React.FC<MobileCompactHudProps> = React.memo(({
               e.currentTarget.blur();
               onToggleMute();
             }}
-            className="pointer-events-auto w-6 h-6 flex items-center justify-center rounded-sm border border-[#4a4e59]/60 bg-[#0c0d12]/65 text-[#dad5c7] cursor-pointer"
+            style={{ touchAction: 'none' }}
+            className="pointer-events-auto w-7 h-7 flex items-center justify-center rounded-sm border border-[#4a4e59]/60 bg-[#0c0d12]/65 text-[#dad5c7] cursor-pointer"
           >
             {hud.muted ? (
               <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2">
@@ -235,7 +237,8 @@ export const MobileCompactHud: React.FC<MobileCompactHudProps> = React.memo(({
                 e.currentTarget.blur();
                 onPause();
               }}
-              className="pointer-events-auto w-6 h-6 flex items-center justify-center rounded-sm border border-[#4a4e59]/70 bg-[#0c0d12]/70 text-[#e5dfd2] cursor-pointer"
+              style={{ touchAction: 'none' }}
+              className="pointer-events-auto w-7 h-7 flex items-center justify-center rounded-sm border border-[#4a4e59]/70 bg-[#0c0d12]/70 text-[#e5dfd2] cursor-pointer"
             >
               <svg viewBox="0 0 24 24" className="w-3 h-3" fill="currentColor">
                 <rect x="6" y="4" width="4" height="16" />
@@ -246,8 +249,8 @@ export const MobileCompactHud: React.FC<MobileCompactHudProps> = React.memo(({
         </div>
       </div>
 
-      {/* Transient floating notifications & contextual [E] prompts — minimal footprint */}
-      <div className="mt-1 flex flex-col items-center gap-1 max-w-[300px]">
+      {/* Transient floating notifications & contextual [E] prompts — clears mobile SquadHud in co-op */}
+      <div className={`${hud.squad.length > 1 ? 'mt-6' : 'mt-1'} flex flex-col items-center gap-1 max-w-[300px]`}>
         {hud.rpg?.levelUpBanner && (
           <button
             type="button"

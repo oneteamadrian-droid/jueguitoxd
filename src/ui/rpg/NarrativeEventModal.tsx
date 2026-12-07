@@ -28,10 +28,11 @@ export const NarrativeEventModal: React.FC<NarrativeEventModalProps> = ({
   return (
     <div
       data-testid="narrative-event-modal"
-      className="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-6 bg-[#060609]/84 backdrop-blur-[2px] select-none modal-backdrop-scroll"
+      className="fixed inset-0 z-30 flex flex-col items-center justify-start bg-[#060609]/84 backdrop-blur-[2px] select-none modal-backdrop-scroll"
     >
+      <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
       <div
-        className="y2k-frame y2k-frame-reticle w-full max-w-4xl bg-[#0b0c10]/98 border-2 p-4 sm:p-5 flex flex-col gap-4 my-auto modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll"
+        className="y2k-frame y2k-frame-reticle w-full max-w-4xl bg-[#0b0c10]/98 border-2 p-4 sm:p-5 flex flex-col gap-4 my-auto shrink-0 modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll"
         style={{ borderColor: accent }}
       >
         {/* Cabecera del Evento */}
@@ -189,6 +190,7 @@ export const NarrativeEventModal: React.FC<NarrativeEventModalProps> = ({
             Retirarse sin actuar
           </button>
         </div>
+      </div>
       </div>
     </div>
   );

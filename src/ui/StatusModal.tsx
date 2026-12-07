@@ -27,10 +27,11 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   return (
     <div
       data-testid={isGameOver ? 'gameover-modal' : 'pause-modal'}
-      className="fixed inset-0 z-30 flex items-center justify-center p-4 select-none modal-backdrop-scroll bg-[#060609]/90 y2k-scanlines"
+      className="fixed inset-0 z-30 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#060609]/90 y2k-scanlines"
     >
+      <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
       <div
-        className={`y2k-frame y2k-frame-reticle w-full max-w-md p-5 sm:p-6 my-auto modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll ${
+        className={`y2k-frame y2k-frame-reticle w-full max-w-md p-5 sm:p-6 my-auto shrink-0 modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll ${
           isGameOver ? 'border-[#d92638]' : 'border-[#5a5f6b]'
         }`}
       >
@@ -180,6 +181,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
             Volver al Menú Principal
           </button>
         </div>
+      </div>
       </div>
     </div>
   );

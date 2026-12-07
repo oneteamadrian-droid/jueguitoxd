@@ -142,9 +142,10 @@ interface CoopMenuProps {
 export const CoopMenu: React.FC<CoopMenuProps> = ({ isHost, onResume, onLeave, onBackToLobby }) => (
   <div
     data-testid="coop-menu"
-    className="fixed inset-0 z-[70] flex items-center justify-center p-4 select-none modal-backdrop-scroll bg-[#060609]/80 y2k-scanlines"
+    className="fixed inset-0 z-[70] flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#060609]/80 y2k-scanlines"
   >
-    <div className="y2k-frame y2k-frame-reticle w-full max-w-sm p-5 border-[#5a5f6b] my-auto modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll">
+    <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
+    <div className="y2k-frame y2k-frame-reticle w-full max-w-sm p-5 border-[#5a5f6b] my-auto shrink-0 modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll">
       <div className="y2k-label text-[10px] font-bold text-[#c9973e] mb-1">SESIÓN ACTIVA //</div>
       <h2 className="font-display font-bold text-2xl uppercase tracking-[0.06em] text-[#e5dfd2] mb-1">Menú</h2>
       <p className="text-xs font-mono text-[#9b968a] mb-4">La partida sigue en marcha para tus compañeros.</p>
@@ -174,6 +175,7 @@ export const CoopMenu: React.FC<CoopMenuProps> = ({ isHost, onResume, onLeave, o
         </button>
       </div>
     </div>
+    </div>
   </div>
 );
 
@@ -188,9 +190,10 @@ interface CoopEndProps {
 export const CoopEndModal: React.FC<CoopEndProps> = ({ hud, isHost, onRetry, onBackToLobby, onLeave }) => (
   <div
     data-testid="coop-gameover"
-    className="fixed inset-0 z-30 flex items-center justify-center p-4 select-none modal-backdrop-scroll bg-[#060609]/90 y2k-scanlines"
+    className="fixed inset-0 z-30 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#060609]/90 y2k-scanlines"
   >
-    <div className="y2k-frame y2k-frame-reticle w-full max-w-md border-[#d92638] p-5 sm:p-6 my-auto modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll">
+    <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
+    <div className="y2k-frame y2k-frame-reticle w-full max-w-md border-[#d92638] p-5 sm:p-6 my-auto shrink-0 modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll">
       <div aria-hidden="true" className="y2k-hatch h-1.5 w-full mb-3 bg-[#d92638]/40 border-b border-[#060609]" />
       <div className="y2k-label text-[10px] font-bold text-[#d92638] mb-1">
         FIN DE LA INCURSIÓN // {hud.playerCount} JUGADORES
@@ -244,6 +247,7 @@ export const CoopEndModal: React.FC<CoopEndProps> = ({ hud, isHost, onRetry, onB
         </button>
       </div>
     </div>
+    </div>
   </div>
 );
 
@@ -252,7 +256,7 @@ export const Toast: React.FC<{ text: string | null }> = ({ text }) =>
     <div
       role="status"
       data-testid="toast"
-      className="fixed left-1/2 -translate-x-1/2 z-[80] max-w-[90vw] y2k-cut-sm border border-[#c9973e] bg-[#0c0d11]/96 px-4 py-2 text-xs font-mono uppercase tracking-wider text-[#e5dfd2]"
+      className="pointer-events-none fixed left-1/2 -translate-x-1/2 z-[80] max-w-[90vw] y2k-cut-sm border border-[#c9973e] bg-[#0c0d11]/96 px-4 py-2 text-xs font-mono uppercase tracking-wider text-[#e5dfd2]"
       style={{ bottom: 'max(16px, calc(var(--safe-bottom) + 8px))' }}
     >
       {text}

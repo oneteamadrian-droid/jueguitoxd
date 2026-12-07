@@ -36,12 +36,13 @@ export const PWAInstallButton: React.FC = () => {
 
         {showIOSGuide && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-5 pointer-events-auto bg-[#060609]/92 y2k-scanlines"
+            className="fixed inset-0 z-50 flex flex-col items-center justify-start pointer-events-auto modal-backdrop-scroll bg-[#060609]/92 y2k-scanlines"
             role="dialog"
             aria-modal="true"
             aria-labelledby="ios-install-title"
           >
-            <div className="y2k-frame y2k-frame-reticle w-full max-w-sm p-6 border-[#c9973e]">
+            <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
+            <div className="y2k-frame y2k-frame-reticle w-full max-w-sm p-6 my-auto shrink-0 modal-card-compact modal-pad-tight border-[#c9973e] overflow-y-auto safe-overlay-scroll">
               <h3 id="ios-install-title" className="font-display font-bold text-xl uppercase tracking-wider text-[#e5dfd2]">
                 Instalar en iPhone / iPad
               </h3>
@@ -60,6 +61,7 @@ export const PWAInstallButton: React.FC = () => {
                 Entendido
               </button>
             </div>
+            </div>
           </div>
         )}
       </>
@@ -76,7 +78,11 @@ export const OfflineIndicator: React.FC = () => {
   return (
     <div
       role="status"
-      className="fixed bottom-4 right-4 z-40 y2k-cut-sm bg-[#0e1015] border border-[#c9973e] px-3.5 py-2 text-xs font-mono uppercase tracking-wider text-[#e5dfd2] pointer-events-none"
+      className="fixed z-40 y2k-cut-sm bg-[#0e1015]/92 border border-[#c9973e] px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-[#e5dfd2] pointer-events-none"
+      style={{
+        top: 'calc(max(6px, var(--safe-top)) + 36px)',
+        right: 'max(10px, var(--safe-right))',
+      }}
     >
       MODO OFFLINE // CACHÉ LOCAL
     </div>
