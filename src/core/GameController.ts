@@ -16,24 +16,31 @@ import { GameLoop } from '../engine/GameLoop';
 import { InputManager } from '../engine/InputManager';
 import { MultiplayerClient } from '../engine/MultiplayerClient';
 import type { MultiplayerLobbyState } from '../engine/MultiplayerClient';
+import type { CampaignActId, CampaignRouteStyleId } from '../data/campaignActs';
 import type { ShakeScale } from '../data/feel';
 import type { RpgClassId } from '../data/classes';
 import type { EquipmentRarity, EquipmentSlot } from '../data/equipment';
 import type { RpgAbilityModId, RpgAttributeId } from '../data/rpgCore';
 import type { RuneId } from '../data/runes';
+import type { HubStationId, TrainingDummyMode } from './hub/cityHubState';
+import { bindCampaignCombatTracker } from './rpg/campaignAndContracts';
 import type { Profile } from './profile';
 import { CanvasRenderer } from '../renderer/CanvasRenderer';
 import * as actions from './controller/controllerActions';
 import * as coopClient from './controller/controllerCoopClient';
 import * as coopHost from './controller/controllerCoopHost';
 import * as feedback from './controller/controllerFeedback';
+import * as hubActions from './controller/controllerHubActions';
 import * as loopDriver from './controller/controllerLoop';
 import * as modals from './controller/controllerModals';
 import { createControllerState, emitHudNow, type ControllerState } from './controller/controllerState';
 
 export type HudSubscriber = (snapshot: HudSnapshot) => void;
 
-export type MpNotice = { kind: 'toast'; text: string } | { kind: 'menu' };
+export type MpNotice =
+  | { kind: 'toast'; text: string }
+  | { kind: 'menu' }
+  | { kind: 'hub_station'; station: HubStationId };
 
 /**
  * Orchestrates the fixed-timestep GameLoop, World, Systems, Boss Intro presentation,
@@ -69,6 +76,7 @@ export class GameController {
     this.camera.snapTo(this.world.room.width * 0.5, this.world.room.height * 0.5);
 
     feedback.bindAudioAndJuiceEvents(this, this.state);
+    bindCampaignCombatTracker(this.world);
     bindHostFxCollector(this.world, this.state.fxBuffer, () => this.world.netRole === 'host');
 
     this.net = new MultiplayerClient({
@@ -105,7 +113,7 @@ export class GameController {
         feedback.handleShortcut(this, this.state, code);
       },
       (dir) => {
-        if (this.fsm.is('playing')) {
+        if (this.fsm.is('playing') || this.fsm.is('hub')) {
           this.cycleWeapon(dir);
         }
       },
@@ -353,5 +361,57 @@ export class GameController {
 
   public declineWeaponOffer(): void {
     modals.declineWeaponOffer(this, this.state);
+  }
+
+  public enterCityHub(seed?: string, fromUserGesture = true): void {
+    hubActions.enterCityHub(this, this.state, seed, fromUserGesture);
+  }
+
+  public returnToCityHub(): void {
+    hubActions.returnToCityHub(this, this.state);
+  }
+
+  public launchExpeditionFromHub(actIdOverride?: CampaignActId): void {
+    hubActions.launchExpeditionFromHub(this, this.state, actIdOverride);
+  }
+
+  public interactHubStation(explicitStation?: HubStationId): HubStationId | null {
+    return hubActions.interactHubStation(this, this.state, explicitStation);
+  }
+
+  public cycleTrainingDummyMode(mode?: TrainingDummyMode): TrainingDummyMode {
+    return hubActions.cycleTrainingDummyModeAction(this, this.state, mode);
+  }
+
+  public selectCampaignAct(actId: CampaignActId): { ok: boolean; reason?: string } {
+    return hubActions.selectCampaignActAction(this, this.state, actId);
+  }
+
+  public selectCampaignRouteStyle(routeStyle: CampaignRouteStyleId): { ok: boolean; reason?: string } {
+    return hubActions.selectCampaignRouteStyleAction(this, this.state, routeStyle);
+  }
+
+  public acceptHubContract(contractId: string): { ok: boolean; reason?: string } {
+    return hubActions.acceptHubContractAction(this, this.state, contractId);
+  }
+
+  public abandonHubContract(contractId: string): boolean {
+    return hubActions.abandonHubContractAction(this, this.state, contractId);
+  }
+
+  public claimHubContract(contractId: string): { ok: boolean; reason?: string } {
+    return hubActions.claimHubContractAction(this, this.state, contractId);
+  }
+
+  public rerollHubContracts(): { ok: boolean; reason?: string } {
+    return hubActions.rerollHubContractsAction(this, this.state);
+  }
+
+  public commitCrossroadsDecision(crossroadsId: string, optionId: string): { ok: boolean; reason?: string } {
+    return hubActions.commitCrossroadsDecisionAction(this, this.state, crossroadsId, optionId);
+  }
+
+  public toggleEndgameModifier(modifierId: string): { ok: boolean; reason?: string } {
+    return hubActions.toggleEndgameModifierAction(this, this.state, modifierId);
   }
 }

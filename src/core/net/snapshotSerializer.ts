@@ -1,3 +1,4 @@
+import { buildNetHubSnapshot } from '../hub/cityHubState';
 import type { GamePhase, NetFxEvent, NetPrivateState, NetWorldSnapshot } from '../types';
 import type { World } from '../World';
 
@@ -226,6 +227,7 @@ export function buildNetSnapshot(
           },
         }
       : {}),
+    ...(ctx.phase === 'hub' ? { hubState: buildNetHubSnapshot(world) } : {}),
     fxEvents: ctx.fx,
   };
 }

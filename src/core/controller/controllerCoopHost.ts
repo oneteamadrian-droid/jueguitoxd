@@ -3,6 +3,14 @@ import { buildNetSnapshot, buildPrivateState, capFxEvents } from '../netSnapshot
 import type { PlayerEntity } from '../types';
 import type { RemoteClientAction } from '../../engine/MultiplayerClient';
 import type { RemoteInput } from '../../engine/RemoteInput';
+import {
+  cycleHubDummyMode,
+  toggleHubPortalReady,
+  updateCityHubSimulation,
+  type HubStepOutcome,
+} from '../hub/cityHubSimulation';
+import { getCityHubState } from '../hub/cityHubState';
+import type { PlayerInputSource } from '../../engine/InputManager';
 import { updateCollisionSystem } from '../../systems/CollisionSystem';
 import { updateEnemyAISystem } from '../../systems/EnemyAISystem';
 import { updateMovementSystem } from '../../systems/MovementSystem';
@@ -70,6 +78,35 @@ export function runSquadSystems(ctrl: GameController, state: ControllerState, dt
   w.updateRevive(dt);
 }
 
+/** Host-side City-Hub simulation step for 1-4 players (agile movement, Training Dummy & Portal vote). */
+export function runHubSquadSystems(ctrl: GameController, state: ControllerState, dt: number): HubStepOutcome {
+  const w = ctrl.world;
+  const inputsBySlot = new Map<number, PlayerInputSource>();
+  const local = w.getLocalPlayer();
+  inputsBySlot.set(local.slot, ctrl.input);
+
+  if (w.players.length > 1) {
+    for (const p of w.players) {
+      if (p === local) continue;
+      const ri = state.remoteInputs.get(p.slot);
+      if (!ri) continue;
+      ri.advanceQueuedInput();
+      ri.tickBuffers(dt);
+      inputsBySlot.set(p.slot, ri);
+      const sw = ri.takeWeaponSwitch();
+      if (sw !== null) w.withPlayer(p, () => w.switchWeaponSlot(sw));
+      const cy = ri.takeCycleDelta();
+      if (cy !== null && p.unlockedWeapons.length > 1) w.withPlayer(p, () => w.cycleWeapon(cy));
+      if (ri.takeInteract()) {
+        const near = getCityHubState(w)?.nearStationBySlot[p.slot];
+        if (near === 'expedition_portal') toggleHubPortalReady(w, p.slot);
+        else if (near === 'training_dummy') cycleHubDummyMode(w);
+      }
+    }
+  }
+  return updateCityHubSimulation(w, inputsBySlot, dt);
+}
+
 function drainRemoteOneShots(ctrl: GameController, p: PlayerEntity, ri: RemoteInput): void {
   const w = ctrl.world;
   const sw = ri.takeWeaponSwitch();
@@ -104,6 +141,20 @@ export function handleRemoteAction(
   switch (a.type) {
     case 'interact':
       hostInteract(ctrl, slot);
+      break;
+    case 'hub_interact':
+      if (ctrl.fsm.is('hub')) {
+        const near = getCityHubState(ctrl.world)?.nearStationBySlot[slot];
+        if (near === 'training_dummy') cycleHubDummyMode(ctrl.world);
+        else if (near === 'expedition_portal') toggleHubPortalReady(ctrl.world, slot);
+        emitHudNow(ctrl, state);
+      }
+      break;
+    case 'hub_portal_ready':
+      if (ctrl.fsm.is('hub')) {
+        toggleHubPortalReady(ctrl.world, slot);
+        emitHudNow(ctrl, state);
+      }
       break;
     case 'vote_door':
       if (typeof a.doorId === 'string' && ctrl.world.room.exitGate.unlocked) {

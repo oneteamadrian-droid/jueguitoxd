@@ -17,6 +17,7 @@ import type {
 } from '../types';
 import type { MultiplayerLobbyState } from '../../engine/MultiplayerClient';
 import { RemoteInput } from '../../engine/RemoteInput';
+import { enterCityHubInWorld } from '../hub/cityHubSimulation';
 import { pollGamepad, syncSoundtrack } from './controllerFeedback';
 import {
   blurActiveElement,
@@ -143,14 +144,37 @@ export function handleGameStarted(
     }
     state.suppressAnnounce = true;
     try {
-      ctrl.startNewRun(p.seed, true);
+      ctrl.enterCityHub(p.seed, true);
     } finally {
       state.suppressAnnounce = false;
     }
   } else {
     w.netRole = 'client';
-    startClientRun(ctrl, state, p.seed);
+    startClientHub(ctrl, state, p.seed);
   }
+}
+
+export function startClientHub(ctrl: GameController, state: ControllerState, seed: string): void {
+  const w = ctrl.world;
+  ctrl.audio.unlock();
+  ctrl.input.clearAll();
+  ctrl.loop.resetAccumulator();
+  w.netRole = 'client';
+  enterCityHubInWorld(w, seed);
+  w.enterClientMirror();
+  w.modalOwnerSlot = w.localSlot;
+  state.mirror = new ClientMirrorState();
+  state.predictor.reset();
+  state.pendingSnap = null;
+  state.pendingFx = [];
+  state.clientClock = 0;
+  state.clientTick = 0;
+  state.cameraSnapPending = true;
+  snapCameraToLocal(ctrl);
+  ctrl.fsm.forceSet('hub');
+  ctrl.audio.setMusicState('explore', w.room.biomeId, false);
+  blurActiveElement();
+  emitHudNow(ctrl, state);
 }
 
 export function startClientRun(ctrl: GameController, state: ControllerState, seed: string): void {
@@ -197,6 +221,10 @@ export function handleRoomEvent(
   if (ctrl.world.netRole !== 'client') return;
   if (ev.kind === 'run_start') {
     startClientRun(ctrl, state, typeof ev.seed === 'string' && ev.seed ? ev.seed : ctrl.world.seed);
+    return;
+  }
+  if (ev.kind === 'hub_enter') {
+    startClientHub(ctrl, state, typeof ev.seed === 'string' && ev.seed ? ev.seed : ctrl.world.seed);
     return;
   }
   if (ev.kind === 'room') {
@@ -251,6 +279,8 @@ function clientSetPhase(ctrl: GameController, state: ControllerState, next: HudS
     recordFinishedRun(ctrl, state);
   } else if (next === 'playing') {
     syncSoundtrack(ctrl);
+  } else if (next === 'hub') {
+    ctrl.audio.setMusicState('explore', ctrl.world.room.biomeId, false);
   } else if (next === 'upgrade') {
     ctrl.audio.setMusicState('explore', ctrl.world.room.biomeId, false);
   }
@@ -311,11 +341,11 @@ export function clientFixedUpdate(ctrl: GameController, state: ControllerState, 
   }
 
   const phase = ctrl.fsm.phase;
-  if (phase === 'playing') {
+  if (phase === 'playing' || phase === 'hub') {
     pollGamepad(ctrl, state);
-    state.runSeconds += dt;
+    if (phase === 'playing') state.runSeconds += dt;
   }
-  if (phase === 'playing' && state.clientTick % CLIENT_INPUT_EVERY_TICKS === 0) {
+  if ((phase === 'playing' || phase === 'hub') && state.clientTick % CLIENT_INPUT_EVERY_TICKS === 0) {
     sendClientInput(ctrl, state, dt);
   }
   ctrl.input.tickBuffers(dt);

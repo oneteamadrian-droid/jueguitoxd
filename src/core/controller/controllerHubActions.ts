@@ -1,0 +1,295 @@
+/**
+ * GameController Hub & Multi-Act Campaign Actions:
+ * Handles entering/returning to the City-Hub, launching Act expeditions from the Portal,
+ * interacting with the 5 physical Hub stations, Training Dummy mode switching,
+ * Campaign Act/Route selection, Faction Contracts, Crossroads Decisions, and Endgame Modifiers.
+ */
+import { getCampaignActById, type CampaignActId, type CampaignRouteStyleId } from '../../data/campaignActs';
+import { persistRunEquipmentProfile } from '../../systems/rpg/equipmentCombatHooks';
+import type { GameController } from '../GameController';
+import {
+  cycleHubDummyMode,
+  enterCityHubInWorld,
+  launchExpeditionFromCityHub,
+  toggleHubPortalReady,
+} from '../hub/cityHubSimulation';
+import { getCityHubState, type HubStationId, type TrainingDummyMode } from '../hub/cityHubState';
+import {
+  abandonContract,
+  acceptContract,
+  claimCompletedContract,
+  commitCrossroadsDecision,
+  getWorldCampaignContext,
+  recordExpeditionLogEntry,
+  rerollContractBoard,
+  selectCampaignAct,
+  selectCampaignRouteStyle,
+  toggleEndgameModifier,
+} from '../rpg/campaignAndContracts';
+import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
+import { coopAfterRunStart } from './controllerCoopHost';
+import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
+import {
+  blurActiveElement,
+  emitHudNow,
+  emitNotice,
+  notify,
+  snapCameraToLocal,
+  type ControllerState,
+} from './controllerState';
+
+/** Enters the playable 2.5D City-Hub (Solo or Co-op Host). */
+export function enterCityHub(
+  ctrl: GameController,
+  state: ControllerState,
+  seed?: string,
+  fromUserGesture = true,
+): void {
+  if (ctrl.world.netRole === 'client') return;
+  if (fromUserGesture) ctrl.audio.unlock();
+  ctrl.input.clearAll();
+  ctrl.loop.resetAccumulator();
+  state.draftQueue = [];
+  state.draftActive = false;
+  state.draftIsMidRun = false;
+  state.pausedFromPhase = 'hub';
+
+  enterCityHubInWorld(ctrl.world, seed);
+  ctrl.world.modalOwnerSlot = ctrl.world.localSlot;
+  snapCameraToLocal(ctrl);
+  ctrl.fsm.forceSet('hub');
+  ctrl.audio.setMusicState('explore', ctrl.world.room.biomeId, false);
+
+  if (ctrl.world.netRole === 'host' && !state.suppressAnnounce) {
+    state.netRoomRef = null;
+    state.lastSentPhase = '';
+    state.lastPrivateSent.clear();
+    ctrl.net.sendRoomEvent({ kind: 'hub_enter', seed: ctrl.world.seed });
+  }
+  blurActiveElement();
+  emitHudNow(ctrl, state);
+}
+
+/** Returns cleanly to the City-Hub after death, victory, or tactical retreat while persisting all RPG progress. */
+export function returnToCityHub(ctrl: GameController, state: ControllerState): void {
+  if (ctrl.world.netRole === 'client') return;
+  const ctx = getWorldCampaignContext(ctrl.world);
+  if (ctx.inCampaignExpedition && ctrl.fsm.phase !== 'hub') {
+    const act = getCampaignActById(ctx.actId);
+    const updated = recordExpeditionLogEntry(ctrl.world.rpgProfile, {
+      id: `exp_${Date.now().toString(36)}`,
+      actId: act.id,
+      actName: act.name,
+      seed: ctrl.world.seed,
+      outcome: ctx.actClearedBannerSent ? 'victory' : 'defeat',
+      roomsCleared: Math.max(ctx.roomsClearedInRun, ctrl.world.room.roomNumber),
+      kills: state.runKills,
+      score: Math.round(ctrl.world.score),
+      ...(ctx.bossDefeatedInRun ? { bossDefeated: ctx.bossDefeatedInRun } : {}),
+      routeStyle: ctx.routeStyle,
+    });
+    ctrl.world.rpgProfile = updateCachedRpgProfile(updated);
+  }
+  persistRunEquipmentProfile(ctrl.world);
+  enterCityHub(ctrl, state, ctrl.world.seed, true);
+}
+
+/** Launches a Campaign Expedition directly from the City-Hub Expedition Portal. */
+export function launchExpeditionFromHub(
+  ctrl: GameController,
+  state: ControllerState,
+  actIdOverride?: CampaignActId,
+): void {
+  if (ctrl.world.netRole === 'client') return;
+  ctrl.audio.unlock();
+  ctrl.input.clearAll();
+  ctrl.loop.resetAccumulator();
+  state.draftQueue = [];
+  state.draftActive = false;
+  state.draftIsMidRun = false;
+  state.pausedFromPhase = 'playing';
+  state.runKills = 0;
+  state.runSeconds = 0;
+
+  const launched = launchExpeditionFromCityHub(ctrl.world, actIdOverride);
+  ctrl.world.modalOwnerSlot = ctrl.world.localSlot;
+  snapCameraToLocal(ctrl);
+  if (ctrl.world.netRole === 'host') coopAfterRunStart(ctrl, state);
+
+  if (ctrl.world.room.isBossRoom && ctrl.world.getLivingBoss()) {
+    enterBossIntro(ctrl, state);
+  } else {
+    ctrl.fsm.forceSet('playing');
+    syncSoundtrack(ctrl);
+  }
+  const act = getCampaignActById(launched.actId);
+  notify(state, `❖ ACTO ${act.roman}: ${act.name.toUpperCase()}`);
+  blurActiveElement();
+  emitHudNow(ctrl, state);
+}
+
+/** Interacts with the nearest physical City-Hub station (or explicit station ID). */
+export function interactHubStation(
+  ctrl: GameController,
+  state: ControllerState,
+  explicitStation?: HubStationId,
+): HubStationId | null {
+  if (!ctrl.fsm.is('hub')) return null;
+  const hub = getCityHubState(ctrl.world);
+  const station = explicitStation ?? hub?.nearStationBySlot[ctrl.world.localSlot] ?? null;
+  if (!station) return null;
+
+  ctrl.audio.unlock();
+  if (station === 'blacksmith_forge' || station === 'contract_board' || station === 'cartographer_table') {
+    ctrl.audio.playPickup();
+    ctrl.input.clearAll();
+    emitNotice(state, { kind: 'hub_station', station });
+    return station;
+  }
+  if (station === 'training_dummy') {
+    if (ctrl.world.netRole === 'client') {
+      ctrl.net.sendAction({ type: 'hub_interact' });
+      return station;
+    }
+    cycleHubDummyMode(ctrl.world);
+    ctrl.audio.playWeaponSwitch();
+    emitHudNow(ctrl, state);
+    return station;
+  }
+  if (station === 'expedition_portal') {
+    if (ctrl.world.netRole === 'client') {
+      ctrl.net.sendAction({ type: 'hub_portal_ready' });
+      return station;
+    }
+    const res = toggleHubPortalReady(ctrl.world, ctrl.world.localSlot);
+    ctrl.audio.playPickup();
+    if (res.launched) {
+      launchExpeditionFromHub(ctrl, state);
+    } else {
+      emitHudNow(ctrl, state);
+    }
+    return station;
+  }
+  return null;
+}
+
+export function cycleTrainingDummyModeAction(
+  ctrl: GameController,
+  state: ControllerState,
+  mode?: TrainingDummyMode,
+): TrainingDummyMode {
+  const next = cycleHubDummyMode(ctrl.world, mode);
+  ctrl.audio.playWeaponSwitch();
+  emitHudNow(ctrl, state);
+  return next;
+}
+
+export function selectCampaignActAction(
+  ctrl: GameController,
+  state: ControllerState,
+  actId: CampaignActId,
+): { ok: boolean; reason?: string } {
+  const res = selectCampaignAct(ctrl.world.rpgProfile, actId);
+  if (!res.ok) return { ok: false, reason: res.reason };
+  ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
+  const hub = getCityHubState(ctrl.world);
+  if (hub) hub.selectedActId = actId;
+  ctrl.audio.playWeaponSwitch();
+  emitHudNow(ctrl, state);
+  return { ok: true };
+}
+
+export function selectCampaignRouteStyleAction(
+  ctrl: GameController,
+  state: ControllerState,
+  routeStyle: CampaignRouteStyleId,
+): { ok: boolean; reason?: string } {
+  const res = selectCampaignRouteStyle(ctrl.world.rpgProfile, routeStyle);
+  if (!res.ok) return { ok: false, reason: res.reason };
+  ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
+  const hub = getCityHubState(ctrl.world);
+  if (hub) hub.selectedRouteStyle = routeStyle;
+  ctrl.audio.playWeaponSwitch();
+  emitHudNow(ctrl, state);
+  return { ok: true };
+}
+
+export function acceptHubContractAction(
+  ctrl: GameController,
+  state: ControllerState,
+  contractId: string,
+): { ok: boolean; reason?: string } {
+  const res = acceptContract(ctrl.world.rpgProfile, contractId);
+  if (!res.ok) return { ok: false, reason: res.reason };
+  ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
+  ctrl.audio.playPickup();
+  emitHudNow(ctrl, state);
+  return { ok: true };
+}
+
+export function abandonHubContractAction(
+  ctrl: GameController,
+  state: ControllerState,
+  contractId: string,
+): boolean {
+  const res = abandonContract(ctrl.world.rpgProfile, contractId);
+  if (!res.ok) return false;
+  ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
+  ctrl.audio.playWeaponSwitch();
+  emitHudNow(ctrl, state);
+  return true;
+}
+
+export function claimHubContractAction(
+  ctrl: GameController,
+  state: ControllerState,
+  contractId: string,
+): { ok: boolean; reason?: string } {
+  const res = claimCompletedContract(ctrl.world.rpgProfile, contractId);
+  if (!res.ok) return { ok: false, reason: res.reason };
+  ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
+  ctrl.audio.playRelicPickup(true);
+  notify(state, '✓ Contrato cobrado · Reputación y materiales añadidos.');
+  emitHudNow(ctrl, state);
+  return { ok: true };
+}
+
+export function rerollHubContractsAction(
+  ctrl: GameController,
+  state: ControllerState,
+): { ok: boolean; reason?: string } {
+  const res = rerollContractBoard(ctrl.world.rpgProfile);
+  if (!res.ok) return { ok: false, reason: res.reason };
+  ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
+  ctrl.audio.playReroll();
+  emitHudNow(ctrl, state);
+  return { ok: true };
+}
+
+export function commitCrossroadsDecisionAction(
+  ctrl: GameController,
+  state: ControllerState,
+  crossroadsId: string,
+  optionId: string,
+): { ok: boolean; reason?: string } {
+  const res = commitCrossroadsDecision(ctrl.world.rpgProfile, crossroadsId, optionId);
+  if (!res.ok) return { ok: false, reason: res.reason };
+  ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
+  ctrl.audio.playSynergyActivated();
+  notify(state, '✦ Juramento sellado · El mundo y el mapa han cambiado.');
+  emitHudNow(ctrl, state);
+  return { ok: true };
+}
+
+export function toggleEndgameModifierAction(
+  ctrl: GameController,
+  state: ControllerState,
+  modifierId: string,
+): { ok: boolean; reason?: string } {
+  const res = toggleEndgameModifier(ctrl.world.rpgProfile, modifierId);
+  if (!res.ok) return { ok: false, reason: res.reason };
+  ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
+  ctrl.audio.playWeaponSwitch();
+  emitHudNow(ctrl, state);
+  return { ok: true };
+}

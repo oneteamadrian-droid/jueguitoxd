@@ -27,6 +27,7 @@ import {
   sanitizeRuneInventory,
   sanitizeUnlockedForgeRecipes,
 } from './blacksmithCrafting';
+import { sanitizeCampaignProfileExtensions } from './campaignMapGenerator';
 
 export const RPG_PROFILE_STORAGE_KEY_V4 = 'jueguitoxd.rpg.profile.v4';
 export const RPG_PROFILE_STORAGE_KEY_V3 = 'jueguitoxd.rpg.profile.v3';
@@ -191,6 +192,8 @@ export function migrateProfileV3ToV4(rawV3: unknown): RpgProfileV4 {
   const equip = sanitizeEquipmentState(r.equippedGear, r.gearInventory, r.craftMaterials);
   const validUids = new Set(equip.gearInventory.map((g) => g.uid));
 
+  const campaignExt = sanitizeCampaignProfileExtensions(r, v3.factions);
+
   return {
     ...v3,
     version: 4,
@@ -200,6 +203,7 @@ export function migrateProfileV3ToV4(rawV3: unknown): RpgProfileV4 {
     runeInventory: sanitizeRuneInventory(r.runeInventory),
     lockedGearUids: sanitizeLockedGearUids(r.lockedGearUids, validUids),
     unlockedForgeRecipes: sanitizeUnlockedForgeRecipes(r.unlockedForgeRecipes),
+    ...campaignExt,
   };
 }
 

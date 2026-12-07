@@ -1,8 +1,9 @@
 import type { GameController } from '../GameController';
 import { updateEnemyAISystem } from '../../systems/EnemyAISystem';
 import { updateProgressionSystem } from '../../systems/ProgressionSystem';
+import { getWorldCampaignContext } from '../rpg/campaignAndContracts';
 import { clientFixedUpdate } from './controllerCoopClient';
-import { coopHostAfterTick, runSquadSystems } from './controllerCoopHost';
+import { coopHostAfterTick, runHubSquadSystems, runSquadSystems } from './controllerCoopHost';
 import { enterBossIntro, pollGamepad, syncSoundtrack } from './controllerFeedback';
 import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controllerModals';
 import {
@@ -37,6 +38,17 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
 
   if (phase === 'title') {
     updateEnemyAISystem(ctrl.world, ctrl.input.pointer, fixedDt, true);
+    ctrl.input.endFixedStep();
+    return;
+  }
+
+  if (phase === 'hub') {
+    pollGamepad(ctrl, state);
+    ctrl.input.tickBuffers(fixedDt);
+    const hubOutcome = runHubSquadSystems(ctrl, state, fixedDt);
+    if (hubOutcome.launchExpedition) {
+      ctrl.launchExpeditionFromHub(hubOutcome.actId);
+    }
     ctrl.input.endFixedStep();
     return;
   }
@@ -86,6 +98,17 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
     ctrl.fsm.transition('gameover');
     recordFinishedRun(ctrl, state);
     emitHudNow(ctrl, state);
+  } else if (
+    getWorldCampaignContext(ctrl.world).inCampaignExpedition &&
+    getWorldCampaignContext(ctrl.world).actClearedBannerSent &&
+    outcome.enterUpgradeDraft &&
+    ctrl.world.room.isBossRoom
+  ) {
+    // Act Boss defeated in a Campaign Expedition: return to City-Hub with persistent unlocks & Crossroads Decision!
+    ctrl.audio.playRoomClear();
+    ctrl.returnToCityHub();
+    ctrl.input.endFixedStep();
+    return;
   } else if (ctrl.world.pendingRelicDraft && ctrl.fsm.is('playing')) {
     // High-risk major relic sources: Sanctuary Challenge Obelisk, Ambush Waves mutator, or Secret Room breach!
     ctrl.world.pendingRelicDraft = false;
@@ -169,19 +192,19 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
     return;
   }
 
-  if (phase === 'playing') {
+  if (phase === 'playing' || phase === 'hub') {
     ctrl.world.updateVisualPools(realDt);
     ctrl.camera.updateZoom(
       ctrl.renderer.viewportWidth,
       ctrl.renderer.viewportHeight,
-      ctrl.world.room.isBossRoom,
+      phase === 'hub' ? false : ctrl.world.room.isBossRoom,
       realDt,
     );
     const me = ctrl.world.getLocalPlayer();
     // A fallen player spectates the nearest living teammate instead of staring at their own body.
     const camTarget = me.hp > 0 ? me : (ctrl.world.nearestLivingPlayer(me.x, me.y) ?? me);
-    const aimOffsetX = me.hp > 0 && ctrl.input.pointer.inside ? ctrl.input.pointer.worldX - me.x : 0;
-    const aimOffsetY = me.hp > 0 && ctrl.input.pointer.inside ? ctrl.input.pointer.worldY - me.y : 0;
+    const aimOffsetX = me.hp > 0 && ctrl.input.pointer.inside ? (ctrl.input.pointer.worldX - me.x) * (phase === 'hub' ? 0.35 : 1) : 0;
+    const aimOffsetY = me.hp > 0 && ctrl.input.pointer.inside ? (ctrl.input.pointer.worldY - me.y) * (phase === 'hub' ? 0.35 : 1) : 0;
     ctrl.camera.updateFollow(
       camTarget.x,
       camTarget.y,

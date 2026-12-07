@@ -1,9 +1,11 @@
 import type { CharacterAppearance, NetWorldSnapshot, WeaponId } from '../../core/types';
 import {
   decodeEnemyTacticalWire,
+  decodeHubStateWire,
   decodePlayerTacticalWire,
   decodeProjectileWire,
   encodeEnemyTacticalWire,
+  encodeHubStateWire,
   encodePlayerTacticalWire,
   encodeProjectileWire,
 } from './netTacticalCodec';
@@ -237,6 +239,8 @@ export class SnapshotDeltaEncoder {
     if (snap.routeNodeId) wire.rni = snap.routeNodeId;
     if (snap.visitedNodeIds && snap.visitedNodeIds.length > 0) wire.vni = snap.visitedNodeIds;
     if (snap.doorVote?.active) wire.dv = snap.doorVote;
+    const wireHub = encodeHubStateWire(snap.hubState);
+    if (wireHub) wire.hs = wireHub;
     if (snap.fxEvents.length > 0) wire.fx = snap.fxEvents;
     return wire;
   }
@@ -423,6 +427,7 @@ export class SnapshotDeltaDecoder {
       ...(raw.rni ? { routeNodeId: raw.rni } : {}),
       ...(raw.vni ? { visitedNodeIds: raw.vni } : {}),
       ...(raw.dv ? { doorVote: raw.dv } : {}),
+      ...(raw.hs ? { hubState: decodeHubStateWire(raw.hs) } : {}),
       fxEvents: raw.fx ?? [],
     };
   }

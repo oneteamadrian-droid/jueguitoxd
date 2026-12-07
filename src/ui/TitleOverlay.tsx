@@ -275,9 +275,14 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
             <button
               type="submit"
               data-testid="play-button"
-              className="y2k-btn-primary title-cta-primary w-full min-h-[50px] px-3 font-display font-bold text-lg uppercase tracking-[0.16em] cursor-pointer"
+              className="y2k-btn-primary title-cta-primary w-full min-h-[50px] px-3 font-display font-bold text-lg uppercase tracking-[0.16em] cursor-pointer flex flex-col items-center justify-center leading-tight"
             >
-              {challenge ? 'Aceptar Reto y Jugar' : 'Iniciar Partida'}
+              <span>{challenge ? 'Aceptar Reto y Jugar' : 'Iniciar Partida'}</span>
+              {!challenge && (
+                <span className="text-[10px] font-mono font-bold tracking-[0.14em] opacity-90">
+                  CIUDAD-HUB · CAMPAÑA 5 ACTOS
+                </span>
+              )}
             </button>
 
             <button

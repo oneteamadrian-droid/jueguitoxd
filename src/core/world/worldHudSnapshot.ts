@@ -42,6 +42,7 @@ import {
   getEffectiveWeaponBaseDamage,
   WEAPON_META_MAP,
 } from '../../data/weapons';
+import { buildHudCityHubSnapshot } from '../hub/cityHubState';
 import { buildHudActRouteSnapshot, buildHudRpgSnapshot } from '../rpg/rpgHudBuilder';
 import { isNearNarrativeLandmark } from './worldEvents';
 
@@ -283,6 +284,7 @@ export function buildHudSnapshot(
     activeNarrativeEvent,
     rpg: buildHudRpgSnapshot(world, world.player),
     actRoute: buildHudActRouteSnapshot(world, world.player),
+    hub: phase === 'hub' ? buildHudCityHubSnapshot(world) : undefined,
     riskSkulls: world.room.riskSkulls ?? (world.room.isBossRoom ? 3 : world.room.isEliteRoom ? 2 : 1),
     secretWallFound: Boolean(world.room.secretWall?.opened),
     playerFrozen: world.player.freezeTimer > 0,

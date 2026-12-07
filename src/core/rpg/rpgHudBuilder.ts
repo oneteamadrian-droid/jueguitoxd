@@ -36,6 +36,7 @@ import {
 import { computeRpgDerivedBonuses } from './rpgCharacter';
 import { computeAvailableSkillPoints, resolveActiveBranchForClass } from './rpgClasses';
 import { sanitizeRuneInventory } from './blacksmithCrafting';
+import { ensureCampaignProfile } from './campaignAndContracts';
 import { cloneEquipmentState, computeEquipmentModifiers } from './rpgEquipment';
 import { evaluateActiveRelicSets, formatWeaponItemTitle } from './rpgItemization';
 
@@ -168,6 +169,7 @@ export function buildHudRpgSnapshot(world: World, player: PlayerEntity): HudRpgS
 
   const gearState = cloneEquipmentState(profile);
   const gearMods = computeEquipmentModifiers(profile);
+  const cleanCamp = ensureCampaignProfile(profile);
   return {
     level: profile.level,
     xp: profile.xp,
@@ -243,6 +245,12 @@ export function buildHudRpgSnapshot(world: World, player: PlayerEntity): HudRpgS
       },
     },
     synergyMatrix: build.synergyMatrix,
+    campaignState: cleanCamp.campaignState,
+    activeContracts: cleanCamp.activeContracts,
+    factionRanks: cleanCamp.factionRanks,
+    hubUnlocks: cleanCamp.hubUnlocks,
+    campaignDecisions: cleanCamp.campaignDecisions,
+    unlockedForgeRecipes: [...(cleanCamp.unlockedForgeRecipes ?? [])],
   };
 }
 

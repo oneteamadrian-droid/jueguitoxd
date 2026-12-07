@@ -2,12 +2,13 @@ import type { GameEvents, GamePhase } from './types';
 import type { EventBus } from '../engine/EventBus';
 
 const VALID_TRANSITIONS: Record<GamePhase, readonly GamePhase[]> = {
-  title: ['playing', 'boss_intro'],
-  boss_intro: ['playing', 'paused', 'title'],
-  playing: ['boss_intro', 'paused', 'upgrade', 'gameover', 'title'],
-  paused: ['playing', 'upgrade', 'boss_intro', 'title'],
-  upgrade: ['playing', 'boss_intro', 'paused', 'title'],
-  gameover: ['playing', 'boss_intro', 'title'],
+  title: ['hub', 'playing', 'boss_intro'],
+  hub: ['playing', 'boss_intro', 'paused', 'title'],
+  boss_intro: ['playing', 'paused', 'title', 'hub'],
+  playing: ['boss_intro', 'paused', 'upgrade', 'gameover', 'title', 'hub'],
+  paused: ['playing', 'upgrade', 'boss_intro', 'title', 'hub'],
+  upgrade: ['playing', 'boss_intro', 'paused', 'title', 'hub'],
+  gameover: ['playing', 'boss_intro', 'title', 'hub'],
 };
 
 /**

@@ -24,6 +24,8 @@ interface TouchControlsProps {
   onCycleWeapon: () => void;
   onToggleBuildDrawer?: () => void;
   onPause?: () => void;
+  hubInteractLabel?: string | null;
+  onHubInteract?: () => void;
 }
 
 const FALLBACK_LAYOUT = computeMobileLayout({
@@ -61,6 +63,8 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   onCycleWeapon,
   onToggleBuildDrawer,
   onPause,
+  hubInteractLabel,
+  onHubInteract,
 }) => {
   const movePointerId = useRef<number | null>(null);
   const aimPointerId = useRef<number | null>(null);
@@ -275,12 +279,24 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
         </div>
 
         {/* Bottom-right corner: 2x2 action cluster separated cleanly from aim/fire stick */}
-        <div
-          className="flex items-end pointer-events-none"
-          style={{ gap: metrics.clusterStickGapPx }}
-        >
-          <TouchActionCluster {...actionProps} layout="landscape-arc" />
-          {aimStick}
+        <div className="flex flex-col items-end gap-1.5 pointer-events-none">
+          {hubInteractLabel && onHubInteract && (
+            <button
+              type="button"
+              data-testid="touch-hub-interact"
+              onClick={onHubInteract}
+              className="pointer-events-auto y2k-cut-sm min-h-[44px] px-3 py-1 bg-[#1b150a]/92 border-2 border-[#c9973e] text-[#fbbf24] font-mono text-[11px] font-bold uppercase"
+            >
+              [E] {hubInteractLabel}
+            </button>
+          )}
+          <div
+            className="flex items-end pointer-events-none"
+            style={{ gap: metrics.clusterStickGapPx }}
+          >
+            <TouchActionCluster {...actionProps} layout="landscape-arc" />
+            {aimStick}
+          </div>
         </div>
       </div>
     );
