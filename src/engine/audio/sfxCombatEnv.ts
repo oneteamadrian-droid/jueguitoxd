@@ -96,8 +96,15 @@ export function playFeintSfx(bus: AudioBusContext, archetype: EnemyArchetype = '
   playTone(bus, 290 * jitter, 0.065, 'triangle', jitterVolume(0.048), 590 * jitter);
 }
 
-export function playTelegraphSfx(bus: AudioBusContext, archetype: EnemyArchetype = 'feinter'): void {
+export function playTelegraphSfx(bus: AudioBusContext, archetype: EnemyArchetype = 'feinter', isHeavy = false): void {
   const jitter = jitterPitch(FEEL.audio.pitchJitterTight);
+  if (isHeavy) {
+    // Distinctive crimson-gold 2-HP heavy threat chime + sub-brass warning swell
+    playFilteredSfx(bus, 128 * jitter, 0.42, 'sawtooth', jitterVolume(0.115), 1180, 74, 'lowpass', 2.6, true);
+    playTone(bus, 740 * jitter, 0.22, 'triangle', jitterVolume(0.08), 1110 * jitter, true);
+    playTone(bus, 1480 * jitter, 0.16, 'sine', jitterVolume(0.055), 1110 * jitter, true);
+    return;
+  }
   if (archetype === 'sniper') {
     // Rising optical laser lock-on tone
     playTone(bus, 540 * jitter, 0.24, 'sine', jitterVolume(0.055), 1420 * jitter, true);
@@ -118,9 +125,15 @@ export function playTelegraphSfx(bus: AudioBusContext, archetype: EnemyArchetype
     // Swinging bronze censer chime + ash crackle
     playTone(bus, 410 * jitter, 0.22, 'triangle', jitterVolume(0.06), 310 * jitter, true);
     playNoiseBurst(bus, 0.14, jitterVolume(0.036), 1900, 'bandpass', 2.6);
-  } else if (archetype === 'lancer') {
-    // Pneumatic lance lock-on hiss
+  } else if (archetype === 'lancer' || archetype === 'harrier') {
+    // Pneumatic lance / interceptor lock-on hiss
     playFilteredSfx(bus, 620 * jitter, 0.18, 'sawtooth', jitterVolume(0.065), 2600, 1180 * jitter, 'bandpass', 3.4);
+  } else if (archetype === 'aegis_warden') {
+    // Heavy phalanx shield lock + seismic charge
+    playFilteredSfx(bus, 155 * jitter, 0.28, 'sawtooth', jitterVolume(0.085), 720, 102, 'lowpass', 2.4);
+  } else if (archetype === 'rift_weaver') {
+    // Hollow void rift resonance hum
+    playTone(bus, 310 * jitter, 0.26, 'sine', jitterVolume(0.065), 620 * jitter, true);
   } else if (archetype === 'boss') {
     // Ominous low brass boss warning
     playFilteredSfx(bus, 110 * jitter, 0.36, 'sawtooth', jitterVolume(0.11), 980, 146, 'lowpass', 2.4, true);

@@ -49,15 +49,16 @@ function createWorld(seed: string, startRoom = 1, startBonus = false): World {
   return world;
 }
 
-test('Boss durability scaling (2.8x Stage 1 -> 4.2x+ Stage 5), 14% single-hit cap, and rolling DPS dampening', () => {
+test('Boss durability scaling (2.6 + 0.25/stage capped at 4.6x), 14% single-hit cap, and rolling DPS dampening', () => {
   const s1Mult = getBossHpStageMultiplier(1);
   const s5Mult = getBossHpStageMultiplier(5);
-  assert.ok(s1Mult >= 2.75 && s1Mult <= 2.9, `Stage 1 boss mult expected ~2.8x, got ${s1Mult}`);
-  assert.ok(s5Mult >= 4.15 && s5Mult <= 4.3, `Stage 5 boss mult expected ~4.2x, got ${s5Mult}`);
-  assert.ok(getBossHpStageMultiplier(7) > s5Mult);
+  const s12Mult = getBossHpStageMultiplier(12);
+  assert.equal(s1Mult, 2.6, `Stage 1 boss mult expected 2.6x, got ${s1Mult}`);
+  assert.equal(s5Mult, 3.6, `Stage 5 boss mult expected 3.6x, got ${s5Mult}`);
+  assert.equal(s12Mult, 4.6, `Late boss mult expected hard cap 4.6x, got ${s12Mult}`);
 
-  // Stage enemy HP (+22%/stage) and projectile speed (+8%/stage capped) scale monotonically
-  assert.ok(getStageEnemyHpMultiplier(2) >= getStageEnemyHpMultiplier(1) + 0.21);
+  // Stage enemy HP (+16%/stage moderate anti-sponge curve) and projectile speed (+8%/stage capped) scale monotonically
+  assert.ok(getStageEnemyHpMultiplier(2) >= getStageEnemyHpMultiplier(1) + 0.15);
   assert.ok(getStageEnemyProjSpeedMultiplier(3) > getStageEnemyProjSpeedMultiplier(1));
   assert.ok(getStageEnemyProjSpeedMultiplier(20) <= 1.5);
 
@@ -130,17 +131,17 @@ test('Tense economy: 15 AU start, controlled Stage 1 Room 1 gold (~12-25 AU), an
   assert.ok(mendAfter > mendBefore, `Healer price must inflate after purchase: ${mendBefore} -> ${mendAfter}`);
 });
 
-test('Player damage soft cap preserves linear scaling <=2.5x and applies monotonic bounded diminishing returns above 2.5x', () => {
+test('Player damage soft cap preserves linear scaling <=1.8x and applies monotonic bounded diminishing returns capped at 4.2x', () => {
   assert.equal(applyPlayerDamageSoftCap(1.0), 1.0);
-  assert.equal(applyPlayerDamageSoftCap(2.4), 2.4);
-  assert.equal(applyPlayerDamageSoftCap(2.5), 2.5);
+  assert.equal(applyPlayerDamageSoftCap(1.7), 1.7);
+  assert.equal(applyPlayerDamageSoftCap(1.8), 1.8);
 
   const at4 = applyPlayerDamageSoftCap(4.0);
   const at10 = applyPlayerDamageSoftCap(10.0);
   const at100 = applyPlayerDamageSoftCap(100.0);
-  assert.ok(at4 > 2.5 && at4 < 4.0, `4x raw should be damped between 2.5 and 4.0, got ${at4}`);
+  assert.ok(at4 > 1.8 && at4 < 4.0, `4x raw should be damped between 1.8 and 4.0, got ${at4}`);
   assert.ok(at10 > at4 && at10 < 10.0);
-  assert.ok(at100 >= at10 && at100 <= 7.5);
+  assert.ok(at100 >= at10 && at100 <= 4.2);
   assert.equal(applyPlayerDamageSoftCap(NaN), 1);
   assert.equal(applyPlayerDamageSoftCap(-5), 1);
   assert.equal(applyPlayerDamageSoftCap(Infinity), 1);
@@ -191,8 +192,8 @@ test('Anti-camping AI pressure escalates when stationary >1.4s, and new censor/l
   const leadAngle = computeLeadAimAngle(200, 200, player, 400, pressureStill);
   assert.notEqual(leadAngle, rawAngle, 'Predictive lead aim must adjust angle for moving targets under pressure');
 
-  // Moving >60px relieves camping pressure
-  player.x += 90;
+  // Moving >=160px genuinely relieves anti-static pressure
+  player.x += 180;
   for (let i = 0; i < 30; i++) {
     updatePlayerCampingState(player, DT);
   }

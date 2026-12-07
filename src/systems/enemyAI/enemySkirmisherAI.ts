@@ -4,6 +4,7 @@ import { getVfxRng } from '../../core/world/worldVfx';
 import { ANTI_CAMPING_BALANCE, getStageEnemyProjSpeedMultiplier } from '../../data/balance';
 import { FEEL } from '../../data/feel';
 import type { PointerState } from '../../engine/InputManager';
+import { getAntiStaticCadenceMult } from './antiStaticPressure';
 import {
   computeLeadAimAngle,
   getPlayerCampingPressure,
@@ -12,8 +13,17 @@ import {
   triggerEnemyFeint,
   tryAcquireAttackToken,
 } from './enemyAITactics';
+import {
+  armHeavyEnemyTelegraph,
+  canStartHeavyTelegraph,
+  clearHeavyEnemyFlags,
+  hasIncomingProjectileNearEnemy,
+  triggerBulwarkStage3SeismicWave,
+  trySwarmerStage2Leap,
+} from './stageEscalation';
 
 const FEINTER_ELITE_SPREADS = [-0.18, 0, 0.18] as const;
+const FEINTER_STAGE2_SPREADS = [-0.13, 0.13] as const;
 const SINGLE_SPREAD = [0] as const;
 export const FEINTER_ENRAGE_TIME_SEC = 18.0;
 export const FEINTER_SOLO_TIME_SCALE = 1.8;
@@ -65,9 +75,11 @@ export function updateFeinterAI(
     e.speed = Math.max(e.speed, e.baseSpeed * 1.24);
   } else {
     e.maneuverTimer -= dt * chillMult;
-    if (!ambientOnly && pointer.inside && e.evadeCooldown <= 0) {
-      const dMouse = Math.hypot(pointer.worldX - e.x, pointer.worldY - e.y);
-      if (dMouse < 118 && dMouse > e.radius * 0.8 && world.rng.chance(0.08)) {
+    if (!ambientOnly && e.evadeCooldown <= 0) {
+      const pointerClose = pointer.inside && Math.hypot(pointer.worldX - e.x, pointer.worldY - e.y) < 118;
+      if (hasIncomingProjectileNearEnemy(world, e, 118)) {
+        triggerEnemyFeint(world, e, pointer, 'evade');
+      } else if (pointerClose && world.rng.chance(0.08)) {
         triggerEnemyFeint(world, e, pointer, 'evade');
       }
     }
@@ -111,7 +123,11 @@ export function updateFeinterAI(
     e.attackTimer -= dt * chillMult;
     applyWindupSquash(e);
     if (e.attackTimer <= 0) {
-      const spreads = e.isElite ? FEINTER_ELITE_SPREADS : SINGLE_SPREAD;
+      const spreads = e.isElite
+        ? FEINTER_ELITE_SPREADS
+        : world.room.floorNumber >= 2
+          ? FEINTER_STAGE2_SPREADS
+          : SINGLE_SPREAD;
       const spd = 350 * projSpeedMult;
       for (let s = 0; s < spreads.length; s++) {
         const a = e.telegraphAngle + spreads[s];
@@ -133,8 +149,7 @@ export function updateFeinterAI(
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: e.archetype, x: e.x, y: e.y });
       releaseAttackToken(world, e);
       e.attackState = 'idle';
-      const campCadence = 1 - (1 - ANTI_CAMPING_BALANCE.cadenceTightenMult) * campPressure;
-      e.attackCooldown = randRange(world.rng, 2.1, 3.1) * eliteCadence * campCadence * (enraged ? 0.72 : 1);
+      e.attackCooldown = randRange(world.rng, 2.1, 3.1) * eliteCadence * getAntiStaticCadenceMult(player) * (enraged ? 0.72 : 1);
     }
   }
 }
@@ -232,8 +247,10 @@ export function updateSwarmerAI(
 
   const desiredVx = (Math.cos(moveAngle) * e.baseSpeed + sepX) * chillMult;
   const desiredVy = (Math.sin(moveAngle) * e.baseSpeed + sepY) * chillMult;
-  e.vx += (desiredVx - e.vx) * Math.min(1, dt * 6);
-  e.vy += (desiredVy - e.vy) * Math.min(1, dt * 6);
+  if (!trySwarmerStage2Leap(world, e, distToPlayer, angleToPlayer, chillMult)) {
+    e.vx += (desiredVx - e.vx) * Math.min(1, dt * 6);
+    e.vy += (desiredVy - e.vy) * Math.min(1, dt * 6);
+  }
   e.angle = Math.atan2(e.vy, e.vx);
 }
 
@@ -272,6 +289,8 @@ export function updateBulwarkAI(
     }
     if (e.attackTimer <= 0) {
       releaseAttackToken(world, e);
+      triggerBulwarkStage3SeismicWave(world, e, getStageEnemyProjSpeedMultiplier(world.room.floorNumber));
+      clearHeavyEnemyFlags(e);
       e.attackState = 'recovery';
       e.attackTimer = 0.55;
     }
@@ -293,10 +312,16 @@ export function updateBulwarkAI(
     if (!ambientOnly && world.roomElapsedTime > 1.8 && e.attackCooldown <= 0 && distToPlayer < 410) {
       if (tryAcquireAttackToken(world, e)) {
         e.attackState = 'windup';
-        e.telegraphDuration = 0.58;
-        e.attackTimer = e.telegraphDuration;
         e.telegraphAngle = angleToPlayer;
-        world.bus.emit('enemyTelegraph', { enemyId: e.id, archetype: e.archetype, x: e.x, y: e.y });
+        const isHeavy = canStartHeavyTelegraph(world, e);
+        if (isHeavy) {
+          armHeavyEnemyTelegraph(world, e, 'direct', 0.84);
+        } else {
+          clearHeavyEnemyFlags(e);
+          e.telegraphDuration = 0.64;
+          e.attackTimer = e.telegraphDuration;
+        }
+        world.bus.emit('enemyTelegraph', { enemyId: e.id, archetype: e.archetype, x: e.x, y: e.y, isHeavy });
       }
     }
   }

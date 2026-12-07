@@ -1,8 +1,8 @@
-import { ARENA_CONFIG } from '../../core/config';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { getStageEnemyProjSpeedMultiplier } from '../../data/balance';
 import { FEEL } from '../../data/feel';
+import { getAntiStaticCadenceMult } from './antiStaticPressure';
 import {
   computeLeadAimAngle,
   getPlayerCampingPressure,
@@ -10,7 +10,7 @@ import {
   releaseAttackToken,
   tryAcquireAttackToken,
 } from './enemyAITactics';
-import { spawnStatusZoneCapped } from '../RelicSystem';
+import { spawnCensorStage3FireCorridor } from './stageEscalation';
 
 function applyWindupSquash(e: EnemyEntity): void {
   const progress = 1 - Math.max(0, e.attackTimer / Math.max(0.01, e.telegraphDuration));
@@ -62,22 +62,8 @@ export function updateCensorAI(
           color: '#f97316',
         });
       }
-      // Drop a small burning ash zone near stationary/camping targets to force dash
-      if (campPressure > 0.35 || e.isElite) {
-        const wall = ARENA_CONFIG.wallThickness + 46;
-        const zx = Math.max(wall, Math.min(world.room.width - wall, player.x));
-        const zy = Math.max(wall, Math.min(world.room.height - wall, player.y));
-        spawnStatusZoneCapped(world, {
-          kind: 'fire',
-          x: zx,
-          y: zy,
-          radius: 44,
-          life: 2.4,
-          maxLife: 2.4,
-          dps: 14,
-          tickAccum: 0,
-        });
-      }
+      // Stage 3+: fire corridor; Stage 1-2: ember patch on static/elite targets
+      spawnCensorStage3FireCorridor(world, e, player, campPressure);
       e.squashX = FEEL.squash.enemyFire.x;
       e.squashY = FEEL.squash.enemyFire.y;
       world.spawnParticles(e.x, e.y, '#c9973e', 10, 175, [2, 4.2]);
@@ -92,7 +78,7 @@ export function updateCensorAI(
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 2.0, 2.9) * eliteCadence * (1 - campPressure * 0.22);
+      e.attackCooldown = randRange(world.rng, 2.0, 2.9) * eliteCadence * getAntiStaticCadenceMult(player);
     }
   } else {
     let dir = 0;
@@ -171,9 +157,22 @@ export function updateLancerAI(
   } else if (e.attackState === 'active') {
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
-      releaseAttackToken(world, e);
-      e.attackState = 'recovery';
-      e.attackTimer = 0.42;
+      if ((e.stageBurstStep ?? 0) > 0) {
+        // Stage 2+: double angular thrust — chain a 2nd angled lunge after a crisp windup
+        e.stageBurstStep = 0;
+        e.vx *= 0.25;
+        e.vy *= 0.25;
+        e.attackState = 'windup';
+        e.telegraphDuration = 0.38;
+        e.attackTimer = 0.38;
+        const side = e.id % 2 === 0 ? 0.28 : -0.28;
+        e.telegraphAngle = angleToPlayer + side;
+        world.bus.emit('enemyTelegraph', { enemyId: e.id, archetype: 'lancer', x: e.x, y: e.y });
+      } else {
+        releaseAttackToken(world, e);
+        e.attackState = 'recovery';
+        e.attackTimer = 0.42;
+      }
     }
   } else if (e.attackState === 'recovery') {
     e.vx *= 0.88;
@@ -181,7 +180,7 @@ export function updateLancerAI(
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 1.6, 2.4) * eliteCadence * (1 - campPressure * 0.2);
+      e.attackCooldown = randRange(world.rng, 1.6, 2.4) * eliteCadence * getAntiStaticCadenceMult(player);
     }
   } else {
     const flankSide = e.id % 2 === 0 ? 1 : -1;
@@ -196,6 +195,7 @@ export function updateLancerAI(
     if (!ambientOnly && world.roomElapsedTime > 1.4 && e.attackCooldown <= 0 && distToPlayer < 410) {
       if (tryAcquireAttackToken(world, e)) {
         e.attackState = 'windup';
+        e.stageBurstStep = world.room.floorNumber >= 2 ? 1 : 0;
         e.telegraphDuration = 0.54;
         e.attackTimer = e.telegraphDuration;
         e.telegraphAngle = angleToPlayer;

@@ -80,6 +80,7 @@ export interface WorldRouteRuntime {
   currentNodeId: string;
   visitedNodeIds: string[];
   pendingNodeId: string | null;
+  lastEncounterType?: string;
   biomeHistory: Array<{ stage: number; biomeId: BiomeId; biomeName: string; factionAffinity: RpgFactionId }>;
 }
 

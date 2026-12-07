@@ -1,3 +1,4 @@
+import { computeCappedHitManaRefund } from '../../core/combat/combatCaps';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { RELIC_MAP } from '../../data/relics';
@@ -53,7 +54,7 @@ export function triggerDirectHitRelics(
     }
   }
 
-  if (overcharged && tryConsumeRelicProc(world, player, 'overload_direct', 0.08)) {
+  if (overcharged && tryConsumeRelicProc(world, player, 'overload_direct', 0.18)) {
     world.detonateExplosion(
       target.x,
       target.y,
@@ -69,7 +70,7 @@ export function triggerDirectHitRelics(
   if (
     prismStacks > 0 &&
     canSpawnRelicProjectile(world) &&
-    tryConsumeRelicProc(world, player, 'fractured_prism_direct', 0.08)
+    tryConsumeRelicProc(world, player, 'fractured_prism_direct', 0.18)
   ) {
     const cfg = RELIC_MAP.fractured_prism.params;
     const baseAng = Math.atan2(dirY, dirX);
@@ -142,6 +143,7 @@ function fireChargedWeapon(
         vy: Math.sin(ang) * speed,
         radius: (fullCharge ? 7.2 : 5.2) * plan.radiusMult,
         damage: isBonus ? Math.max(12, Math.round(shotDmg * 0.72)) : shotDmg,
+        shotManaCost: meta.manaCost,
         manaRefund: isBonus ? 0 : meta.manaRefund,
         splashRadius: fullCharge ? meta.splashRadius ?? 68 : 0,
         maxLife: fullCharge ? 1.25 : 0.95,
@@ -219,7 +221,8 @@ function fireChargedWeapon(
 
   if (hitCount > 0) {
     world.shotsHit += 1;
-    world.restoreMana(Math.min(2, hitCount) * meta.manaRefund, true);
+    const refunded = computeCappedHitManaRefund(player, Math.min(2, hitCount) * meta.manaRefund, meta.manaCost, false);
+    if (refunded > 0) world.restoreMana(refunded, true);
   }
   if (meta.id === 'brimstone_eye' && fullCharge) {
     spawnStatusZoneCapped(world, {
@@ -299,9 +302,10 @@ function fireContinuousBeamTick(world: World, player: PlayerEntity, meta: Weapon
   if (bestEnemy) {
     endX = bestEnemy.x;
     endY = bestEnemy.y;
-    world.damageEnemy(bestEnemy, tickDmg, dirX * 26, dirY * 26, true);
+    const beamHit = world.damageEnemy(bestEnemy, tickDmg, dirX * 26, dirY * 26, true);
     triggerDirectHitRelics(world, player, bestEnemy, tickDmg, dirX, dirY, bounces, plan.overcharged);
-    world.restoreMana(meta.manaRefund, false);
+    const refunded = computeCappedHitManaRefund(player, meta.manaRefund, meta.manaCost, beamHit.isReflexCrit);
+    if (refunded > 0) world.restoreMana(refunded, false);
     world.shotsHit += 1;
     world.spawnParticles(endX, endY, meta.color, 3, 155, [1.8, 3.6]);
 

@@ -321,8 +321,8 @@ export class AudioEngine {
     playFeintSfx(this.bus, archetype);
   }
 
-  public playTelegraph(archetype: EnemyArchetype = 'feinter'): void {
-    playTelegraphSfx(this.bus, archetype);
+  public playTelegraph(archetype: EnemyArchetype = 'feinter', isHeavy = false): void {
+    playTelegraphSfx(this.bus, archetype, isHeavy);
   }
 
   public playEnemyAttack(archetype: EnemyArchetype, variant?: string): void {

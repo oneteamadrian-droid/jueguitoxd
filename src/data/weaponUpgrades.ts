@@ -1,4 +1,9 @@
 import type { PlayerEntity, WeaponId } from '../core/types';
+import {
+  capExoticDamageMult,
+  getCoreForgeIncrementalStep,
+  getExoticForgeIncrementalStep,
+} from '../core/combat/combatCaps';
 import { WEAPON_LIST, type WeaponMeta } from './weapons';
 
 export interface ExpandedWeaponForgeSpec {
@@ -33,8 +38,9 @@ function buildExoticForgePaths(meta: WeaponMeta): readonly ExpandedWeaponForgeSp
       summary: `Forja dedicada de ${meta.label}: escala daño base (+24%×rareza) y reduce enfriamiento.`,
       costOffset: 0,
       apply: (p) => {
+        const step = getExoticForgeIncrementalStep(p.weaponLevels[id] ?? 0, 1.06);
         p.weaponLevels[id] = (p.weaponLevels[id] ?? 0) + 1;
-        p.stats.exoticDamageMult = +((p.stats.exoticDamageMult ?? 1) * 1.06).toFixed(3);
+        p.stats.exoticDamageMult = capExoticDamageMult((p.stats.exoticDamageMult ?? 1) * step);
       },
     },
     {
@@ -60,7 +66,8 @@ function buildExoticForgePaths(meta: WeaponMeta): readonly ExpandedWeaponForgeSp
           p.stats.manaRegen = +(p.stats.manaRegen + 2.0).toFixed(2);
         } else if (tagA === 'fire' || tagB === 'fire' || tagA === 'explosive' || tagB === 'explosive') {
           p.synergies.volatileKills = true;
-          p.stats.exoticDamageMult = +((p.stats.exoticDamageMult ?? 1) * 1.1).toFixed(3);
+          const step = getExoticForgeIncrementalStep((p.weaponLevels[id] ?? 1) - 1, 1.1);
+          p.stats.exoticDamageMult = capExoticDamageMult((p.stats.exoticDamageMult ?? 1) * step);
         } else {
           p.stats.reflexCritMultiplier = +(p.stats.reflexCritMultiplier + 0.35).toFixed(2);
           p.stats.pierceCount += 1;
@@ -105,8 +112,8 @@ const BASE_WEAPON_FORGE_PATHS: Record<
       summary: '+32% daño de Pulso Táctico y +5 Maná extra recuperado en cada acierto.',
       costOffset: 8,
       apply: (p) => {
-        p.stats.flickDamage = Math.round(p.stats.flickDamage * 1.32);
-        p.stats.flickManaBonus += 5;
+        p.stats.flickDamage = Math.round(p.stats.flickDamage * getCoreForgeIncrementalStep(p.weaponLevels.flick, 1.32));
+        p.stats.flickManaBonus += 3;
         p.weaponLevels.flick += 1;
       },
     },
@@ -118,7 +125,7 @@ const BASE_WEAPON_FORGE_PATHS: Record<
       apply: (p) => {
         p.stats.pierceCount += 1;
         p.synergies.ricochet = Math.min(5, p.synergies.ricochet + 1);
-        p.stats.flickDamage = Math.round(p.stats.flickDamage * 1.18);
+        p.stats.flickDamage = Math.round(p.stats.flickDamage * getCoreForgeIncrementalStep(p.weaponLevels.flick, 1.18));
         p.weaponLevels.flick += 1;
       },
     },
@@ -131,7 +138,7 @@ const BASE_WEAPON_FORGE_PATHS: Record<
       costOffset: 0,
       apply: (p) => {
         p.stats.shotgunPellets = Math.min(11, p.stats.shotgunPellets + 2);
-        p.stats.shotgunDamage = Math.round(p.stats.shotgunDamage * 1.25);
+        p.stats.shotgunDamage = Math.round(p.stats.shotgunDamage * getCoreForgeIncrementalStep(p.weaponLevels.shotgun, 1.25));
         p.weaponLevels.shotgun += 1;
       },
     },
@@ -141,7 +148,7 @@ const BASE_WEAPON_FORGE_PATHS: Record<
       summary: '+20% daño de Escopeta, -16% recarga y las bajas explotan (Carga Volátil).',
       costOffset: 10,
       apply: (p) => {
-        p.stats.shotgunDamage = Math.round(p.stats.shotgunDamage * 1.2);
+        p.stats.shotgunDamage = Math.round(p.stats.shotgunDamage * getCoreForgeIncrementalStep(p.weaponLevels.shotgun, 1.2));
         p.stats.shotgunCooldown = Math.max(0.28, +(p.stats.shotgunCooldown * 0.84).toFixed(3));
         p.synergies.volatileKills = true;
         p.weaponLevels.shotgun += 1;
@@ -167,7 +174,7 @@ const BASE_WEAPON_FORGE_PATHS: Record<
       summary: '+30% daño de Rifle Riel, -18% recarga y daño ×2 contra escudos de energía.',
       costOffset: 0,
       apply: (p) => {
-        p.stats.sniperDamage = Math.round(p.stats.sniperDamage * 1.3);
+        p.stats.sniperDamage = Math.round(p.stats.sniperDamage * getCoreForgeIncrementalStep(p.weaponLevels.sniper, 1.3));
         p.stats.sniperCooldown = Math.max(0.36, +(p.stats.sniperCooldown * 0.82).toFixed(3));
         p.stats.sniperShieldBreak = Math.min(3.0, +(p.stats.sniperShieldBreak + 0.8).toFixed(1));
         p.weaponLevels.sniper += 1;
@@ -181,7 +188,7 @@ const BASE_WEAPON_FORGE_PATHS: Record<
       apply: (p) => {
         p.stats.reflexCritMultiplier = +(p.stats.reflexCritMultiplier + 0.45).toFixed(2);
         p.stats.pierceCount += 1;
-        p.stats.sniperDamage = Math.round(p.stats.sniperDamage * 1.18);
+        p.stats.sniperDamage = Math.round(p.stats.sniperDamage * getCoreForgeIncrementalStep(p.weaponLevels.sniper, 1.18));
         p.weaponLevels.sniper += 1;
       },
     },
@@ -207,7 +214,7 @@ const BASE_WEAPON_FORGE_PATHS: Record<
       costOffset: 0,
       apply: (p) => {
         p.stats.plasmaChains = Math.min(8, p.stats.plasmaChains + 2);
-        p.stats.plasmaDamage = Math.round(p.stats.plasmaDamage * 1.28);
+        p.stats.plasmaDamage = Math.round(p.stats.plasmaDamage * getCoreForgeIncrementalStep(p.weaponLevels.plasma, 1.28));
         p.weaponLevels.plasma += 1;
       },
     },
@@ -218,7 +225,7 @@ const BASE_WEAPON_FORGE_PATHS: Record<
       costOffset: 12,
       apply: (p) => {
         p.synergies.cryoRounds = true;
-        p.stats.plasmaDamage = Math.round(p.stats.plasmaDamage * 1.18);
+        p.stats.plasmaDamage = Math.round(p.stats.plasmaDamage * getCoreForgeIncrementalStep(p.weaponLevels.plasma, 1.18));
         p.weaponLevels.plasma += 1;
       },
     },
@@ -242,7 +249,7 @@ const BASE_WEAPON_FORGE_PATHS: Record<
       summary: '+30% daño explosivo, +28px radio y elimina el daño propio del Lanzacohetes.',
       costOffset: 0,
       apply: (p) => {
-        p.stats.rocketDamage = Math.round(p.stats.rocketDamage * 1.3);
+        p.stats.rocketDamage = Math.round(p.stats.rocketDamage * getCoreForgeIncrementalStep(p.weaponLevels.rocket, 1.3));
         p.stats.rocketSplashRadius = Math.min(220, p.stats.rocketSplashRadius + 28);
         p.stats.rocketSelfDamage = 0;
         p.stats.rocketCooldown = Math.max(0.45, +(p.stats.rocketCooldown * 0.86).toFixed(3));
@@ -257,7 +264,7 @@ const BASE_WEAPON_FORGE_PATHS: Record<
       apply: (p) => {
         p.synergies.splitOnHit = true;
         p.synergies.volatileKills = true;
-        p.stats.rocketDamage = Math.round(p.stats.rocketDamage * 1.2);
+        p.stats.rocketDamage = Math.round(p.stats.rocketDamage * getCoreForgeIncrementalStep(p.weaponLevels.rocket, 1.2));
         p.weaponLevels.rocket += 1;
       },
     },
@@ -269,7 +276,7 @@ const BASE_WEAPON_FORGE_PATHS: Record<
       apply: (p) => {
         p.stats.rocketCooldown = Math.max(0.42, +(p.stats.rocketCooldown * 0.78).toFixed(3));
         p.stats.rocketSplashRadius = Math.min(220, p.stats.rocketSplashRadius + 20);
-        p.stats.rocketDamage = Math.round(p.stats.rocketDamage * 1.15);
+        p.stats.rocketDamage = Math.round(p.stats.rocketDamage * getCoreForgeIncrementalStep(p.weaponLevels.rocket, 1.15));
         p.weaponLevels.rocket += 1;
       },
     },
@@ -282,7 +289,7 @@ const BASE_WEAPON_FORGE_PATHS: Record<
       costOffset: 0,
       apply: (p) => {
         p.stats.stingerThreshold = Math.max(3, p.stats.stingerThreshold - 1);
-        p.stats.stingerDetonationDamage = Math.round(p.stats.stingerDetonationDamage * 1.26);
+        p.stats.stingerDetonationDamage = Math.round(p.stats.stingerDetonationDamage * getCoreForgeIncrementalStep(p.weaponLevels.stinger, 1.26));
         p.weaponLevels.stinger += 1;
       },
     },
@@ -293,8 +300,8 @@ const BASE_WEAPON_FORGE_PATHS: Record<
       costOffset: 10,
       apply: (p) => {
         p.synergies.venomRounds = true;
-        p.stats.stingerDamage = Math.round(p.stats.stingerDamage * 1.2);
-        p.stats.stingerDetonationDamage = Math.round(p.stats.stingerDetonationDamage * 1.15);
+        p.stats.stingerDamage = Math.round(p.stats.stingerDamage * getCoreForgeIncrementalStep(p.weaponLevels.stinger, 1.2));
+        p.stats.stingerDetonationDamage = Math.round(p.stats.stingerDetonationDamage * getCoreForgeIncrementalStep(p.weaponLevels.stinger, 1.15));
         p.weaponLevels.stinger += 1;
       },
     },
@@ -305,8 +312,8 @@ const BASE_WEAPON_FORGE_PATHS: Record<
       costOffset: 12,
       apply: (p) => {
         p.synergies.cryoRounds = true;
-        p.stats.stingerCooldown = Math.max(0.09, +(p.stats.stingerCooldown * 0.8).toFixed(3));
-        p.stats.stingerDamage = Math.round(p.stats.stingerDamage * 1.15);
+        p.stats.stingerCooldown = Math.max(0.105, +(p.stats.stingerCooldown * 0.8).toFixed(3));
+        p.stats.stingerDamage = Math.round(p.stats.stingerDamage * getCoreForgeIncrementalStep(p.weaponLevels.stinger, 1.15));
         p.weaponLevels.stinger += 1;
       },
     },

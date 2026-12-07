@@ -58,6 +58,9 @@ export interface SpawnProjectileParams {
   vy: number;
   radius: number;
   damage: number;
+  damageAmount?: 1 | 2;
+  isHeavyTelegraph?: boolean;
+  shotManaCost?: number;
   manaRefund?: number;
   splashRadius?: number;
   selfDamage?: number;
@@ -152,6 +155,8 @@ export function spawnMortarTelegraph(
   duration: number,
   damage = 1,
   color = '#f97316',
+  spawnZoneKind?: 'cryo' | 'poison' | 'fire',
+  isHeavyTelegraph?: boolean,
 ): void {
   world.mortarTelegraphs.push({
     id: world.allocId(),
@@ -162,6 +167,8 @@ export function spawnMortarTelegraph(
     maxTimer: duration,
     damage,
     color,
+    spawnZoneKind,
+    isHeavyTelegraph: isHeavyTelegraph ?? damage >= 2,
   });
 }
 

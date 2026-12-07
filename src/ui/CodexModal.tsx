@@ -21,6 +21,9 @@ const NORMAL_ENEMY_LABELS: ReadonlyArray<{ id: string; name: string; role: strin
   { id: 'sniper', name: 'Tirador Inquisidor', role: 'Rifle largo óptico con línea de mira tensa' },
   { id: 'censor', name: 'Incensario Inquisitorial', role: 'Sacerdote de área con incensario y zonas de ceniza' },
   { id: 'lancer', name: 'Lancero de Hierro', role: 'Flanqueador agresivo de lanza neumática telescópica' },
+  { id: 'aegis_warden', name: 'Guardián Égida', role: 'Ancla de falange con barrera frontal y golpe sísmico' },
+  { id: 'rift_weaver', name: 'Tejedor de Grietas', role: 'Disruptor ocultista que corta la arena con haces de vacío' },
+  { id: 'harrier', name: 'Hostigador Orbital', role: 'Interceptor curvo que castiga retiradas en línea recta' },
 ];
 
 export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {

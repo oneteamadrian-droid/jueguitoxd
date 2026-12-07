@@ -4,6 +4,7 @@ import { tryOpenSecretWallAt } from '../core/world/balanceScaling';
 import { getVfxRng } from '../core/world/worldVfx';
 import { onExtendedAffixHitPlayer } from '../core/rpg/rpgEncounterDirector';
 import { FEEL } from '../data/feel';
+import { ANTI_STATIC_CONFIG } from './enemyAI/antiStaticPressure';
 import { getGoldMultiplierFromRelics } from './RelicSystem';
 import { onGoldPickupRelics } from './relicMobilityHooks';
 
@@ -17,6 +18,9 @@ function contactLabelForEnemy(e: EnemyEntity): string {
   if (e.archetype === 'sniper') return 'Tirador Inquisidor';
   if (e.archetype === 'censor') return 'Incensario Inquisitorial';
   if (e.archetype === 'lancer') return 'Lancero de Hierro';
+  if (e.archetype === 'aegis_warden') return 'Guardián Égida';
+  if (e.archetype === 'rift_weaver') return 'Tejedor de Grietas';
+  if (e.archetype === 'harrier') return 'Hostigador Orbital';
   return 'Acechador de Hoja';
 }
 
@@ -164,15 +168,17 @@ export function updateEnvironmentCollisions(
       world.addFloorDecal(mortar.x, mortar.y, 'scorch', '#09090b', mortar.radius * 0.45, 0.48);
       tryOpenSecretWallAt(world, mortar.x, mortar.y, mortar.radius, 'mortar');
 
-      if (mortar.spawnZoneKind && world.statusZones.length < 10) {
+      if (mortar.spawnZoneKind && world.statusZones.length < 16) {
         world.statusZones.push({
           id: world.allocId(),
           kind: mortar.spawnZoneKind,
           x: mortar.x,
           y: mortar.y,
           radius: Math.max(52, Math.round(mortar.radius * 0.92)),
-          life: 3.6,
-          maxLife: 3.6,
+          life: ANTI_STATIC_CONFIG.hostileZoneDurationSec,
+          maxLife: ANTI_STATIC_CONFIG.hostileZoneDurationSec,
+          dps: mortar.spawnZoneKind === 'fire' ? 14 : undefined,
+          tickAccum: 0,
         });
       }
 
@@ -226,6 +232,19 @@ export function updateEnvironmentCollisions(
           world.withPlayer(victim, () => world.damagePlayer(beam.damage, beam.label ?? 'Haz Sigilista'));
         }
       }
+      if (beam.spawnZoneKind && world.statusZones.length < 16) {
+        world.statusZones.push({
+          id: world.allocId(),
+          kind: beam.spawnZoneKind,
+          x: mx,
+          y: my,
+          radius: 56,
+          life: ANTI_STATIC_CONFIG.hostileZoneDurationSec,
+          maxLife: ANTI_STATIC_CONFIG.hostileZoneDurationSec,
+          dps: beam.spawnZoneKind === 'fire' ? 14 : undefined,
+          tickAccum: 0,
+        });
+      }
       world.bossBeams.splice(b, 1);
     }
   }
@@ -243,12 +262,13 @@ export function updateEnvironmentCollisions(
     const nearby = world.enemyGrid.queryRadius(victim.x, victim.y, victim.radius + 54, queryBuffer);
     for (let i = 0; i < nearby.length; i++) {
       const e = nearby[i];
-      if (e.dying || (e.isBoss && e.phaseTransitionTimer > 0)) continue;
+      if (e.dying || (e.isBoss && e.phaseTransitionTimer > 0) || (e.contactDamageGraceTimer ?? 0) > 0) continue;
       const dx = victim.x - e.x;
       const dy = victim.y - e.y;
       const minDist = victim.radius + e.radius - 3;
       if (dx * dx + dy * dy <= minDist * minDist) {
-        if (world.withPlayer(victim, () => world.damagePlayer(1, contactLabelForEnemy(e)))) {
+        const contactDmg = e.attackState === 'active' ? (e.damageAmount ?? 1) : 1;
+        if (world.withPlayer(victim, () => world.damagePlayer(contactDmg, contactLabelForEnemy(e)))) {
           onExtendedAffixHitPlayer(world, e);
           const dist = Math.hypot(dx, dy) || 1;
           victim.vx += (dx / dist) * FEEL.knockback.contactPlayer;

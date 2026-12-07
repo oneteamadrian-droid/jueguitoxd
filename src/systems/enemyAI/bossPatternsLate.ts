@@ -13,10 +13,28 @@ import type { BossArchetypeConfig, BossAttackKind } from '../../data/bosses';
 import { ENCOUNTER_CONSTANTS } from '../../data/encounters';
 import { FEEL } from '../../data/feel';
 import { createEnemy } from '../../entities/Enemy';
+import {
+  applyBossHeavyWindupIfSignature,
+  HEAVY_TELEGRAPH_FLOORS,
+  HEAVY_TELEGRAPH_PALETTE,
+} from './stageEscalation';
 
 export const MAX_BOSS_BEAMS = 12;
 export const MAX_BOSS_MORTARS = 12;
 export const MAX_BOSS_STATUS_ZONES = 8;
+
+/** Finalizes boss windup timer, applies Phase 2/3 heavy 2-HP fairness floors, and emits telegraph event. */
+export function finalizeBossWindup(world: World, e: EnemyEntity, attack: BossAttackKind): void {
+  applyBossHeavyWindupIfSignature(world, e, attack);
+  e.attackTimer = e.telegraphDuration;
+  world.bus.emit('enemyTelegraph', {
+    enemyId: e.id,
+    archetype: 'boss',
+    x: e.x,
+    y: e.y,
+    isHeavy: e.isHeavyTelegraph,
+  });
+}
 
 export function clampArenaPos(
   world: World,
@@ -77,10 +95,16 @@ export function spawnBossBeam(
   if (world.bossBeams.length >= MAX_BOSS_BEAMS) {
     world.bossBeams.shift();
   }
+  const heavy = Boolean(params.isHeavyTelegraph || params.damage >= 2);
+  const timer = heavy ? Math.max(HEAVY_TELEGRAPH_FLOORS.aoeImpactSec, params.timer) : params.timer;
   world.bossBeams.push({
     id: world.allocId(),
     ...params,
-    maxTimer: params.timer,
+    timer,
+    maxTimer: timer,
+    damage: heavy ? 2 : params.damage,
+    color: heavy ? HEAVY_TELEGRAPH_PALETTE.crimson : params.color,
+    isHeavyTelegraph: heavy,
   });
 }
 
@@ -92,19 +116,22 @@ export function spawnBossMortarCapped(
   duration: number,
   color: string,
   spawnZoneKind?: 'cryo' | 'poison' | 'fire',
+  heavy = false,
 ): void {
   if (world.mortarTelegraphs.length >= MAX_BOSS_MORTARS) return;
   const pt = clampArenaPos(world, x, y, ARENA_CONFIG.wallThickness + 44);
+  const finalDur = heavy ? Math.max(HEAVY_TELEGRAPH_FLOORS.aoeImpactSec, duration) : duration;
   world.mortarTelegraphs.push({
     id: world.allocId(),
     x: pt.x,
     y: pt.y,
     radius,
-    timer: duration,
-    maxTimer: duration,
-    damage: 1,
-    color,
+    timer: finalDur,
+    maxTimer: finalDur,
+    damage: heavy ? 2 : 1,
+    color: heavy ? HEAVY_TELEGRAPH_PALETTE.crimson : color,
     spawnZoneKind,
+    isHeavyTelegraph: heavy,
   });
 }
 
@@ -213,10 +240,10 @@ export function releaseJudgeOrArchitectPattern(
     const yLines = [Math.max(wall + 90, player.y - 120 + offset), Math.min(h - wall - 90, player.y + 120 + offset)];
     const xLines = [Math.max(wall + 110, player.x - 165), Math.min(w - wall - 110, player.x + 165)];
     for (const ly of yLines) {
-      spawnBossBeam(world, { x1: wall, y1: ly, x2: w - wall, y2: ly, width: 22, timer: 0.85, damage: 1, color: cfg.accentColor, label: 'Rejilla Voltaica' });
+      spawnBossBeam(world, { x1: wall, y1: ly, x2: w - wall, y2: ly, width: 22, timer: 1.04, damage: e.isHeavyTelegraph ? 2 : 1, isHeavyTelegraph: e.isHeavyTelegraph, color: cfg.accentColor, label: 'Rejilla Voltaica' });
     }
     for (const lx of xLines) {
-      spawnBossBeam(world, { x1: lx, y1: wall, x2: lx, y2: h - wall, width: 22, timer: 0.85, damage: 1, color: cfg.sigilColor, label: 'Rejilla Voltaica' });
+      spawnBossBeam(world, { x1: lx, y1: wall, x2: lx, y2: h - wall, width: 22, timer: 1.04, damage: e.isHeavyTelegraph ? 2 : 1, isHeavyTelegraph: e.isHeavyTelegraph, color: cfg.sigilColor, label: 'Rejilla Voltaica' });
     }
     world.spawnShockwave(e.x, e.y, 120, cfg.accentColor, 0.3);
     world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'lightning_grid' });
@@ -250,7 +277,7 @@ export function releaseJudgeOrArchitectPattern(
     for (let i = 0; i < 3; i++) {
       const pA = pts[i];
       const pB = pts[(i + 1) % 3];
-      spawnBossBeam(world, { x1: pA.x, y1: pA.y, x2: pB.x, y2: pB.y, width: 22, timer: 0.85, damage: 1, color: '#22d3ee', label: 'Triángulo Voltaico' });
+      spawnBossBeam(world, { x1: pA.x, y1: pA.y, x2: pB.x, y2: pB.y, width: 22, timer: 1.04, damage: e.isHeavyTelegraph ? 2 : 1, isHeavyTelegraph: e.isHeavyTelegraph, color: '#22d3ee', label: 'Triángulo Voltaico' });
     }
     world.spawnParticles(e.x, e.y, '#22d3ee', 18, 230);
     world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'triangle_strike' });
@@ -311,8 +338,9 @@ export function releaseJudgeOrArchitectPattern(
         x2: e.x + Math.cos(a) * len,
         y2: e.y + Math.sin(a) * len,
         width: 24,
-        timer: 0.9,
-        damage: 1,
+        timer: 1.05,
+        damage: e.isHeavyTelegraph ? 2 : 1,
+        isHeavyTelegraph: e.isHeavyTelegraph,
         color: cfg.sigilColor,
         sweepRate: 0.24,
         originX: e.x,
@@ -358,7 +386,7 @@ export function releaseJudgeOrArchitectPattern(
   if (attack === 'architect_finale_triple_impact') {
     for (let s = 0; s < 3; s++) {
       const lead = 0.14 * s;
-      spawnBossMortarCapped(world, player.x + player.vx * lead + world.rng.range(-38, 38), player.y + player.vy * lead + world.rng.range(-38, 38), 66, 0.78 + s * 0.2, cfg.accentColor);
+      spawnBossMortarCapped(world, player.x + player.vx * lead + world.rng.range(-38, 38), player.y + player.vy * lead + world.rng.range(-38, 38), 66, 1.04 + s * 0.2, cfg.accentColor, undefined, s === 0 && e.isHeavyTelegraph);
     }
     for (let k = 0; k < 6; k++) {
       const a = e.telegraphAngle + (k - 2.5) * 0.26;
@@ -380,8 +408,9 @@ export function releaseJudgeOrArchitectPattern(
       x2: e.x + Math.cos(a) * len,
       y2: e.y + Math.sin(a) * len,
       width: 22,
-      timer: 0.9,
-      damage: 1,
+      timer: 1.05,
+      damage: e.isHeavyTelegraph ? 2 : 1,
+      isHeavyTelegraph: e.isHeavyTelegraph,
       color: i % 2 === 0 ? cfg.accentColor : cfg.sigilColor,
       label: 'Descarga de Sigilo Total',
     });

@@ -1,3 +1,4 @@
+import { capExoticDamageMult } from '../combat/combatCaps';
 import {
   buildBlacksmithUpgrades,
   buildHealerServices,
@@ -235,8 +236,8 @@ export function applyUpgradeById(world: World, upgradeId: string): boolean {
       world.player.stats.plasmaDamage = Math.round(world.player.stats.plasmaDamage * 1.15);
       world.player.stats.rocketDamage = Math.round(world.player.stats.rocketDamage * 1.15);
       world.player.stats.stingerDamage = Math.round(world.player.stats.stingerDamage * 1.15);
-      world.player.stats.exoticDamageMult = Number(
-        ((world.player.stats.exoticDamageMult ?? 1) * 1.15).toFixed(3),
+      world.player.stats.exoticDamageMult = capExoticDamageMult(
+        (world.player.stats.exoticDamageMult ?? 1) * 1.15,
       );
       world.appliedUpgrades.push('Maestría de Arsenal (+15%)');
     }

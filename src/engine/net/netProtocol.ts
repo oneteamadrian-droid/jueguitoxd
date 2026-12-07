@@ -1,4 +1,5 @@
 import type {
+  ActiveEliteAffixId,
   BossArchetypeId,
   BossBeamTelegraph,
   BossPhase,
@@ -205,7 +206,18 @@ export interface CompactWirePlayer {
   bh?: number;
   cs?: number;
   sh?: number;
+  pr?: number;
+  lo?: number;
   m?: CompactPlayerMeta;
+}
+
+export interface CompactWireActiveAffixVisual {
+  w?: number;
+  wu?: number;
+  f?: number;
+  l?: number[];
+  x?: number;
+  y?: number;
 }
 
 export interface CompactWireEnemy {
@@ -241,10 +253,24 @@ export interface CompactWireEnemy {
   bp?: BossPhase;
   pt?: number;
   btk?: string;
+  hv?: 1;
+  af?: ActiveEliteAffixId;
+  av?: CompactWireActiveAffixVisual;
 }
 
-/** [id, ownerBit(0=player,1=enemy), kind, x, y, vx, vy, radius, color] */
-export type CompactWireProjectile = [number, 0 | 1, ProjectileKind, number, number, number, number, number, string];
+/** [id, ownerBit(0=player,1=enemy), kind, x, y, vx, vy, radius, color, isHeavyTelegraph?(1)] */
+export type CompactWireProjectile = [
+  number,
+  0 | 1,
+  ProjectileKind,
+  number,
+  number,
+  number,
+  number,
+  number,
+  string,
+  1?,
+];
 /** [id, kind, x, y, radius, hp, maxHp, hitFlash] */
 export type CompactWireHazard = [number, HazardKind, number, number, number, number, number, number];
 /** [id, kindIdx(0=vitality,1=shard,2=mana), x, y, radius, value] */

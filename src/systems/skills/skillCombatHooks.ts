@@ -8,6 +8,7 @@
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { CLASS_MAP, DEFAULT_RPG_CLASS_ID, type RpgClassId } from '../../data/classes';
+import { breakOverchargeShieldOnCounter } from '../enemyAI/eliteActiveAffixes';
 import { computeClassSkillModifiers, type ClassSkillModifiers } from '../../core/rpg/rpgClasses';
 
 const MAX_REACTION_GOLD_PER_ROOM = 18;
@@ -113,6 +114,9 @@ export function onClassSkillEnemyHit(
 ): void {
   const mods = getPlayerClassMods(world, player);
   const canReact = (player.classReactionCdTimer ?? 0) <= 0;
+  if ((player.classSkillCooldownTimer ?? 0) > 0 && isCrit) {
+    breakOverchargeShieldOnCounter(world, enemy);
+  }
 
   // Consume Stalker predator window & grant ambush momentum on crit
   if (isCrit && mods.classId === 'abyss_stalker') {

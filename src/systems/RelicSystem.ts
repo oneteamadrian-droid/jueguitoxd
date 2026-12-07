@@ -1,4 +1,4 @@
-import { ENGINE_CONFIG } from '../core/config';
+import { capCritChance, capCritMultiplier, clampOffensiveRelicIcd, PROC_AND_CADENCE_CAPS } from '../core/combat/combatCaps';
 import { recordCodexDiscovery } from '../core/codex';
 import type { EnemyEntity, PlayerEntity, StatusZoneEntity, UpgradeOption } from '../core/types';
 import type { World } from '../core/World';
@@ -18,11 +18,11 @@ import type { SeededRng } from '../engine/SeededRng';
 import { applyExpandedRelicOnAcquire, getExpandedRelicStats } from './relicExpandedHooks';
 
 /** Hard anti-lag ceiling: max relic procs allowed across a single 60 Hz simulation tick. */
-export const MAX_RELIC_PROCS_PER_TICK = 12;
+export const MAX_RELIC_PROCS_PER_TICK = PROC_AND_CADENCE_CAPS.maxRelicProcsPerTick;
 export const MAX_ORBITAL_ORBS = 5;
-export const MAX_CHAIN_ARCS = 36;
+export const MAX_CHAIN_ARCS = PROC_AND_CADENCE_CAPS.maxChainArcs;
 export const MAX_STATUS_ZONES = 16;
-export const MAX_RELIC_PROJECTILES_CAP = Math.floor(ENGINE_CONFIG.projectilePoolCapacity * 0.78);
+export const MAX_RELIC_PROJECTILES_CAP = PROC_AND_CADENCE_CAPS.maxRelicProjectilesCap;
 export const RELIC_BANNER_DURATION_SEC = 2.4;
 
 export function beginRelicTick(world: World): void {
@@ -48,13 +48,13 @@ export function tryConsumeRelicProc(
   world: World,
   player: PlayerEntity,
   key: string,
-  cooldownSec = 0.08,
+  cooldownSec: number = PROC_AND_CADENCE_CAPS.minOffensiveRelicIcdSec,
 ): boolean {
   if (world.relicProcsThisTick >= MAX_RELIC_PROCS_PER_TICK) return false;
   const remaining = player.relicProcCooldowns[key] ?? 0;
   if (remaining > 0) return false;
   world.relicProcsThisTick += 1;
-  player.relicProcCooldowns[key] = cooldownSec;
+  player.relicProcCooldowns[key] = clampOffensiveRelicIcd(cooldownSec);
   return true;
 }
 
@@ -133,7 +133,7 @@ export function getRelicCritChance(player: PlayerEntity): number {
   if ((player.rpgPostDashCritTimer ?? 0) > 0 && build?.activeSpecializations.some((s) => s.id === 'abyss_predator')) {
     chance += 0.14;
   }
-  return Math.min(0.85, Math.max(0, chance));
+  return capCritChance(chance);
 }
 
 export function getRelicCritMultiplier(player: PlayerEntity, enemy: EnemyEntity): number {
@@ -147,7 +147,7 @@ export function getRelicCritMultiplier(player: PlayerEntity, enemy: EnemyEntity)
   if (hasTagSynergy(player, 'executioner')) {
     mult += TAG_SYNERGY_MAP.executioner.params.critMultBonus;
   }
-  return mult;
+  return capCritMultiplier(mult);
 }
 
 export function getEffectiveDashCooldown(player: PlayerEntity): number {
@@ -162,7 +162,7 @@ export function getEffectiveFireCooldown(player: PlayerEntity, baseCooldown: num
   const rpgRate = player.buildSnapshot?.fireRatePct ?? player.rpgBonuses?.fireRatePct ?? 0;
   const rateFactor = 1 / Math.max(0.5, 1 + getExpandedRelicStats(player).fireRatePct + rpgRate);
   const frenzy = player.relicFrenzyTimer > 0 ? RELIC_MAP.room_echo.params.frenzyCooldownMult : 1;
-  return Math.max(0.075, baseCooldown * rateFactor * frenzy);
+  return Math.max(PROC_AND_CADENCE_CAPS.minFireCooldownSec, baseCooldown * rateFactor * frenzy);
 }
 
 export function getExtraBouncesFromRelics(player: PlayerEntity): number {

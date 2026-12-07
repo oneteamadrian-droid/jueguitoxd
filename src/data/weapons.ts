@@ -1,4 +1,10 @@
 import type { PlayerEntity, WeaponId } from '../core/types';
+import {
+  capCoreWeaponDamage,
+  capExoticDamageMult,
+  computeDiminishingForgeMultiplier,
+  PROC_AND_CADENCE_CAPS,
+} from '../core/combat/combatCaps';
 import { computeActiveTagSynergies, countRelicTags } from './relics';
 import { MELEE_WEAPON_LIST } from './weaponCatalogMelee';
 import {
@@ -428,31 +434,32 @@ export function getEffectiveWeaponBaseDamage(player: PlayerEntity, weaponId: Wea
   const meta = WEAPON_META_MAP[weaponId];
   const resonance = computeWeaponTagResonanceBonus(player, weaponId);
   let base: number;
-  if (weaponId === 'flick') base = player.stats.flickDamage;
-  else if (weaponId === 'shotgun') base = player.stats.shotgunDamage;
-  else if (weaponId === 'sniper') base = player.stats.sniperDamage;
-  else if (weaponId === 'plasma') base = player.stats.plasmaDamage;
-  else if (weaponId === 'rocket') base = player.stats.rocketDamage;
-  else if (weaponId === 'stinger') base = player.stats.stingerDamage;
+  if (weaponId === 'flick') base = capCoreWeaponDamage(player.stats.flickDamage, meta.damage);
+  else if (weaponId === 'shotgun') base = capCoreWeaponDamage(player.stats.shotgunDamage, meta.damage);
+  else if (weaponId === 'sniper') base = capCoreWeaponDamage(player.stats.sniperDamage, meta.damage);
+  else if (weaponId === 'plasma') base = capCoreWeaponDamage(player.stats.plasmaDamage, meta.damage);
+  else if (weaponId === 'rocket') base = capCoreWeaponDamage(player.stats.rocketDamage, meta.damage);
+  else if (weaponId === 'stinger') base = capCoreWeaponDamage(player.stats.stingerDamage, meta.damage);
   else {
     const lvl = player.weaponLevels[weaponId] ?? 0;
-    const forgeMult = 1 + lvl * 0.24 * WEAPON_RARITY_META[meta.rarity].forgeMult;
-    base = meta.damage * forgeMult * (player.stats.exoticDamageMult ?? 1);
+    const forgeMult = computeDiminishingForgeMultiplier(lvl, 0.22 * WEAPON_RARITY_META[meta.rarity].forgeMult);
+    base = meta.damage * forgeMult * capExoticDamageMult(player.stats.exoticDamageMult ?? 1);
   }
   return Math.max(1, Math.round(base * resonance));
 }
 
 export function getEffectiveWeaponBaseCooldown(player: PlayerEntity, weaponId: WeaponId): number {
-  if (weaponId === 'flick') return player.stats.flickCooldown;
-  if (weaponId === 'shotgun') return player.stats.shotgunCooldown;
-  if (weaponId === 'sniper') return player.stats.sniperCooldown;
-  if (weaponId === 'plasma') return player.stats.plasmaCooldown;
-  if (weaponId === 'rocket') return player.stats.rocketCooldown;
-  if (weaponId === 'stinger') return player.stats.stingerCooldown;
+  if (weaponId === 'flick') return Math.max(PROC_AND_CADENCE_CAPS.minFireCooldownSec, player.stats.flickCooldown);
+  if (weaponId === 'shotgun') return Math.max(PROC_AND_CADENCE_CAPS.minFireCooldownSec, player.stats.shotgunCooldown);
+  if (weaponId === 'sniper') return Math.max(PROC_AND_CADENCE_CAPS.minFireCooldownSec, player.stats.sniperCooldown);
+  if (weaponId === 'plasma') return Math.max(PROC_AND_CADENCE_CAPS.minFireCooldownSec, player.stats.plasmaCooldown);
+  if (weaponId === 'rocket') return Math.max(PROC_AND_CADENCE_CAPS.minFireCooldownSec, player.stats.rocketCooldown);
+  if (weaponId === 'stinger') return Math.max(PROC_AND_CADENCE_CAPS.minFireCooldownSec, player.stats.stingerCooldown);
 
   const meta = WEAPON_META_MAP[weaponId];
   const lvl = player.weaponLevels[weaponId] ?? 0;
-  const forgeCd = Math.pow(0.92, Math.min(8, lvl));
+  const effectiveLvl = lvl <= 3 ? lvl : 3 + (lvl - 3) * 0.45;
+  const forgeCd = Math.pow(0.92, Math.min(6, effectiveLvl));
   const mult = player.stats.exoticCooldownMult ?? 1;
-  return Math.max(0.075, +(meta.cooldown * forgeCd * mult).toFixed(3));
+  return Math.max(PROC_AND_CADENCE_CAPS.minFireCooldownSec, +(meta.cooldown * forgeCd * mult).toFixed(3));
 }

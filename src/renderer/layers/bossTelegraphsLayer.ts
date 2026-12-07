@@ -41,13 +41,14 @@ export function drawBossTelegraphsAndSigils(
 
   const progress = 1 - Math.max(0, e.attackTimer / Math.max(0.01, e.telegraphDuration));
   const kind = e.bossTelegraphKind ?? 'ring';
+  const isHeavy = Boolean(e.isHeavyTelegraph);
   ctx.save();
 
   if (kind === 'blink' || kind === 'seismic') {
     const tx = e.blinkTargetX;
     const ty = e.blinkTargetY;
-    ctx.strokeStyle = cfg.sigilColor;
-    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = isHeavy ? '#d92638' : cfg.sigilColor;
+    ctx.lineWidth = isHeavy ? 3.8 : 2.8;
     ctx.globalAlpha = 0.55 + progress * 0.45;
     ctx.setLineDash([8, 6]);
     ctx.beginPath();
@@ -70,14 +71,20 @@ export function drawBossTelegraphsAndSigils(
     const len = kind === 'sniper' ? 680 : 440;
     const ex = drawX + Math.cos(e.telegraphAngle) * len;
     const ey = drawY + Math.sin(e.telegraphAngle) * len;
-    ctx.strokeStyle = kind === 'sniper' ? cfg.accentColor : '#ef4444';
-    ctx.lineWidth = 3 + progress * 4;
-    ctx.globalAlpha = 0.5 + progress * 0.5;
+    ctx.strokeStyle = isHeavy ? '#d92638' : kind === 'sniper' ? cfg.accentColor : '#ef4444';
+    ctx.lineWidth = (isHeavy ? 4.8 : 3) + progress * 4.2;
+    ctx.globalAlpha = 0.55 + progress * 0.45;
     ctx.setLineDash([12, 6]);
     ctx.beginPath();
     ctx.moveTo(drawX, drawY);
     ctx.lineTo(ex, ey);
     ctx.stroke();
+    if (isHeavy) {
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.8 + progress * 2.0;
+      ctx.setLineDash([]);
+      ctx.stroke();
+    }
     ctx.setLineDash([]);
   } else {
     // Geometric sigil floor circle + directional rune spikes
@@ -114,19 +121,20 @@ export function drawBossBeamTelegraphs(
 
     ctx.save();
     ctx.lineCap = 'butt';
-    // Outer danger band
-    ctx.strokeStyle = b.color;
-    ctx.globalAlpha = (0.15 + progress * 0.34) * flicker;
-    ctx.lineWidth = b.width;
+    // Outer danger band (crimson-gold double core for 2-HP heavy beams)
+    const heavyBeam = Boolean(b.isHeavyTelegraph || b.damage >= 2);
+    ctx.strokeStyle = heavyBeam ? '#d92638' : b.color;
+    ctx.globalAlpha = (heavyBeam ? 0.24 : 0.15) + progress * 0.36 * flicker;
+    ctx.lineWidth = heavyBeam ? b.width + 4 : b.width;
     ctx.beginPath();
     ctx.moveTo(b.x1, b.y1);
     ctx.lineTo(b.x2, b.y2);
     ctx.stroke();
 
     // Inner lock-on vector core
-    ctx.strokeStyle = '#ffffff';
-    ctx.globalAlpha = 0.4 + progress * 0.6;
-    ctx.lineWidth = 1.6 + progress * 4.5;
+    ctx.strokeStyle = heavyBeam ? '#fbbf24' : '#ffffff';
+    ctx.globalAlpha = 0.45 + progress * 0.55;
+    ctx.lineWidth = (heavyBeam ? 2.6 : 1.6) + progress * 4.5;
     ctx.setLineDash(progress > 0.75 ? [] : [10, 6]);
     ctx.beginPath();
     ctx.moveTo(b.x1, b.y1);

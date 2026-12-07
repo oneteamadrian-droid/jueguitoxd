@@ -193,6 +193,8 @@ export function updateBossAI(
       e.bossPatternIndex += 1;
       e.bossSubStep = 0;
       e.bossTelegraphKind = undefined;
+      e.damageAmount = 1;
+      e.isHeavyTelegraph = false;
       e.attackState = 'idle';
       e.attackCooldown = 1.28 * cfg.phaseCooldownMult[e.bossPhase];
     }

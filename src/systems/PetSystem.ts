@@ -1,3 +1,4 @@
+import { tryConsumeRoomCombatHeal } from '../core/combat/combatCaps';
 import { clampEntityToArena, resolveCircleVsRect, type World } from '../core/World';
 import type { EnemyEntity } from '../core/types';
 
@@ -52,13 +53,12 @@ export function updatePetSystem(world: World, dt: number): void {
       }
     }
   } else if (pet.kind === 'frost_slime') {
-    // Emergency heal once per stage when player drops to <= 50% HP
+    // Emergency heal once per stage when player drops to <= 50% HP (respects room combat heal cap)
     if (!pet.healUsedThisStage && player.hp <= Math.ceil(player.maxHp * 0.5)) {
-      pet.healUsedThisStage = true;
-      player.hp = Math.min(player.maxHp, player.hp + 1);
-      player.trailHp = Math.max(player.trailHp, player.hp);
-      world.spawnParticles(player.x, player.y, '#34d399', 14, 180, [2.2, 4.4]);
-      world.spawnFloatingText(pet.x, pet.y - 18, '+1 Vida (Slime)', '#34d399', 1.05);
+      if (tryConsumeRoomCombatHeal(world, player, 1, '+1 Vida (Slime)', '#34d399') > 0) {
+        pet.healUsedThisStage = true;
+        world.spawnParticles(player.x, player.y, '#34d399', 14, 180, [2.2, 4.4]);
+      }
     }
   }
 

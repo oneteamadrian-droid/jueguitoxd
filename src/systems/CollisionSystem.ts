@@ -1,3 +1,4 @@
+import { computeCappedHitManaRefund } from '../core/combat/combatCaps';
 import { ARENA_CONFIG } from '../core/config';
 import type { EnemyEntity, ObstacleRect, ProjectileEntity } from '../core/types';
 import type { World } from '../core/World';
@@ -5,6 +6,7 @@ import { applyStingerNeedleHit } from '../core/world/balanceScaling';
 import { getVfxRng } from '../core/world/worldVfx';
 import { FEEL } from '../data/feel';
 import { updateEnvironmentCollisions } from './collisionEnvironment';
+import { checkFrontalShieldReflection } from './enemyAI/eliteActiveAffixes';
 import { getRelicCount } from './RelicSystem';
 import { onProjectileBounceRelics, onProjectileHitEnemyRelics } from './relicCombatHooks';
 import {
@@ -285,8 +287,9 @@ export function updateCollisionSystem(world: World, dt: number): void {
             return;
           }
 
-          if (proj.manaRefund > 0) {
-            world.restoreMana(proj.manaRefund, false);
+          if (checkFrontalShieldReflection(world, enemy, proj)) {
+            world.projectiles.release(proj);
+            return;
           }
 
           // Elemental statuses & reactions!
@@ -311,13 +314,22 @@ export function updateCollisionSystem(world: World, dt: number): void {
 
           const speed = Math.hypot(proj.vx, proj.vy) || 1;
           const allowCrit = isPlayerShot && proj.kind !== 'slash_wave' && proj.kind !== 'singularity_orb';
-          world.damageEnemy(
+          const hitRes = world.damageEnemy(
             enemy,
             proj.kind === 'singularity_orb' ? Math.max(8, Math.round(proj.damage * 0.35)) : proj.damage,
             (proj.vx / speed) * FEEL.knockback.projectile,
             (proj.vy / speed) * FEEL.knockback.projectile,
             allowCrit,
           );
+          if (proj.manaRefund > 0) {
+            const refunded = computeCappedHitManaRefund(
+              player,
+              proj.manaRefund,
+              proj.shotManaCost ?? 0,
+              hitRes.isReflexCrit,
+            );
+            if (refunded > 0) world.restoreMana(refunded, false);
+          }
 
           // Stinger weapon: embed needle & detonate Supercombine at 5 stacks (4 upgraded)
           if (proj.kind === 'stinger' && !enemy.dying) {
@@ -396,7 +408,10 @@ export function updateCollisionSystem(world: World, dt: number): void {
           )
         ) {
           world.withPlayer(target, () =>
-            world.damagePlayer(proj.damage, proj.kind === 'boss_orb' ? 'Ráfaga del Jefe' : 'proyectil enemigo'),
+            world.damagePlayer(
+              Math.max(proj.damage, proj.damageAmount ?? 1),
+              proj.kind === 'boss_orb' ? 'Ráfaga del Jefe' : proj.isHeavyTelegraph ? 'Disparo Pesado' : 'proyectil enemigo',
+            ),
           );
           world.projectiles.release(proj);
           break;

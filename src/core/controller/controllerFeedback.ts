@@ -194,9 +194,9 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     }
   });
 
-  ctrl.bus.on('enemyTelegraph', ({ archetype }) => {
+  ctrl.bus.on('enemyTelegraph', ({ archetype, isHeavy }) => {
     if (ctrl.fsm.is('playing')) {
-      ctrl.audio.playTelegraph(archetype);
+      ctrl.audio.playTelegraph(archetype, Boolean(isHeavy));
     }
   });
 

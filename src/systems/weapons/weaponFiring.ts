@@ -1,3 +1,4 @@
+import { capCoreWeaponDamage, computeCappedHitManaRefund } from '../../core/combat/combatCaps';
 import { WEAPON_META_MAP } from '../../core/config';
 import type { EnemyEntity, HazardEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
@@ -63,7 +64,7 @@ function fireFlickWeapon(
   const plan = tryBeginShot(world, player, meta.manaCost);
   if (!plan) return;
 
-  const damage = Math.round(player.stats.flickDamage * plan.damageMult);
+  const damage = Math.round(capCoreWeaponDamage(player.stats.flickDamage, meta.damage) * plan.damageMult);
   const radius = 5.5 * plan.radiusMult;
   const spawnOne = (ox: number, oy: number, isBonusParallel: boolean): void => {
     const p = world.spawnProjectile({
@@ -75,6 +76,7 @@ function fireFlickWeapon(
       vy: dirY * player.stats.flickSpeed,
       radius: isBonusParallel ? radius * 0.88 : radius,
       damage: isBonusParallel ? Math.max(8, Math.round(damage * 0.72)) : damage,
+      shotManaCost: meta.manaCost,
       manaRefund: isBonusParallel ? 0 : meta.manaRefund + player.stats.flickManaBonus,
       maxLife: 1.15,
       pierceLeft: pierce,
@@ -115,26 +117,17 @@ function fireShotgunWeapon(
 
   const pellets = Math.max(3, player.stats.shotgunPellets + (plan.extraParallel ? 1 : 0));
   const spread = 0.34 + Math.max(0, pellets - 5) * 0.03;
-  const dmg = Math.round(player.stats.shotgunDamage * plan.damageMult);
+  const dmg = Math.round(capCoreWeaponDamage(player.stats.shotgunDamage, meta.damage) * plan.damageMult);
   const rad = 4.5 * plan.radiusMult;
   for (let p = 0; p < pellets; p++) {
     const offset = (p / (pellets - 1) - 0.5) * spread;
     const ang = player.aimAngle + offset;
     const speed = 880 + (p % 2 === 0 ? 55 : -35);
     const proj = world.spawnProjectile({
-      owner: 'player',
-      kind: 'pellet',
-      x: muzzleX,
-      y: muzzleY,
-      vx: Math.cos(ang) * speed,
-      vy: Math.sin(ang) * speed,
-      radius: rad,
-      damage: dmg,
-      manaRefund: meta.manaRefund,
-      maxLife: 0.55 + bounces * 0.22,
-      pierceLeft: pierce,
-      bouncesLeft: bounces,
-      chainLeft: player.synergies.chainLightning ? 1 : 0,
+      owner: 'player', kind: 'pellet', x: muzzleX, y: muzzleY,
+      vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, radius: rad, damage: dmg,
+      shotManaCost: meta.manaCost, manaRefund: meta.manaRefund, maxLife: 0.55 + bounces * 0.22,
+      pierceLeft: pierce, bouncesLeft: bounces, chainLeft: player.synergies.chainLightning ? 1 : 0,
       color: plan.overcharged ? '#fbbf24' : '#fb923c',
     });
     decoratePlayerProjectile(player, proj, plan.overcharged && p === Math.floor(pellets / 2));
@@ -163,22 +156,15 @@ function firePlasmaWeapon(
   const plan = tryBeginShot(world, player, meta.manaCost);
   if (!plan) return;
 
-  const dmg = Math.round(player.stats.plasmaDamage * plan.damageMult);
+  const dmg = Math.round(capCoreWeaponDamage(player.stats.plasmaDamage, meta.damage) * plan.damageMult);
   const rad = 7.5 * plan.radiusMult;
   const spawnOrb = (ox: number, oy: number, isBonus: boolean): void => {
     const proj = world.spawnProjectile({
-      owner: 'player',
-      kind: 'plasma',
-      x: muzzleX + ox,
-      y: muzzleY + oy,
-      vx: dirX * 760,
-      vy: dirY * 760,
-      radius: isBonus ? rad * 0.82 : rad,
+      owner: 'player', kind: 'plasma', x: muzzleX + ox, y: muzzleY + oy,
+      vx: dirX * 760, vy: dirY * 760, radius: isBonus ? rad * 0.82 : rad,
       damage: isBonus ? Math.max(10, Math.round(dmg * 0.72)) : dmg,
-      manaRefund: isBonus ? 0 : meta.manaRefund,
-      maxLife: 1.35,
-      pierceLeft: pierce,
-      bouncesLeft: bounces,
+      shotManaCost: meta.manaCost, manaRefund: isBonus ? 0 : meta.manaRefund, maxLife: 1.35,
+      pierceLeft: pierce, bouncesLeft: bounces,
       chainLeft: player.stats.plasmaChains + (player.synergies.chainLightning ? 1 : 0),
       color: plan.overcharged ? '#fbbf24' : '#c084fc',
     });
@@ -213,7 +199,7 @@ function fireSniperWeapon(
   const plan = tryBeginShot(world, player, meta.manaCost);
   if (!plan) return;
 
-  const shotDmg = Math.round(player.stats.sniperDamage * plan.damageMult);
+  const shotDmg = Math.round(capCoreWeaponDamage(player.stats.sniperDamage, meta.damage) * plan.damageMult);
   const maxRange = 1400;
   const wallDist = raycastRoomSolids(
     muzzleX,
@@ -337,7 +323,8 @@ function fireSniperWeapon(
     world.detonateExplosion(endX, endY, RELIC_MAP.overload_battery.params.blastRadius, Math.round(shotDmg * 0.55), 0, 'explosive', false);
   }
   if (hitEnemyCount > 0) {
-    world.restoreMana(hitEnemyCount * meta.manaRefund, true);
+    const refund = computeCappedHitManaRefund(player, hitEnemyCount * meta.manaRefund, meta.manaCost, false);
+    if (refund > 0) world.restoreMana(refund, true);
   }
 
   world.shotsFired += 1;
@@ -374,8 +361,8 @@ function fireRocketWeapon(
       vx: dirX * 455,
       vy: dirY * 455,
       radius: (isBonus ? 7.2 : 8.5) * plan.radiusMult,
-      damage: Math.round(player.stats.rocketDamage * plan.damageMult * (isBonus ? 0.72 : 1)),
-      manaRefund: isBonus ? 0 : meta.manaRefund,
+      damage: Math.round(capCoreWeaponDamage(player.stats.rocketDamage, meta.damage) * plan.damageMult * (isBonus ? 0.72 : 1)),
+      shotManaCost: meta.manaCost, manaRefund: isBonus ? 0 : meta.manaRefund,
       splashRadius: player.stats.rocketSplashRadius * (plan.overcharged ? 1.25 : 1),
       selfDamage: player.stats.rocketSelfDamage,
       maxLife: 2.3,
@@ -416,24 +403,16 @@ function fireStingerWeapon(
   const plan = tryBeginShot(world, player, meta.manaCost);
   if (!plan) return;
 
-  const damage = Math.round(player.stats.stingerDamage * plan.damageMult);
+  const damage = Math.round(capCoreWeaponDamage(player.stats.stingerDamage, meta.damage) * plan.damageMult);
   const rad = 5.2 * plan.radiusMult;
   const stingerSpeed = STINGER_WEAPON_BALANCE.projectileSpeed;
   const spawnNeedle = (ox: number, oy: number, isBonus: boolean): void => {
     const p = world.spawnProjectile({
-      owner: 'player',
-      kind: 'stinger',
-      x: muzzleX + ox,
-      y: muzzleY + oy,
-      vx: dirX * stingerSpeed,
-      vy: dirY * stingerSpeed,
-      radius: isBonus ? rad * 0.88 : rad,
+      owner: 'player', kind: 'stinger', x: muzzleX + ox, y: muzzleY + oy,
+      vx: dirX * stingerSpeed, vy: dirY * stingerSpeed, radius: isBonus ? rad * 0.88 : rad,
       damage: isBonus ? Math.max(8, Math.round(damage * 0.72)) : damage,
-      manaRefund: isBonus ? 0 : meta.manaRefund,
-      maxLife: 1.05,
-      pierceLeft: pierce,
-      bouncesLeft: bounces,
-      chainLeft: player.synergies.chainLightning ? 1 : 0,
+      shotManaCost: meta.manaCost, manaRefund: isBonus ? 0 : meta.manaRefund, maxLife: 1.05,
+      pierceLeft: pierce, bouncesLeft: bounces, chainLeft: player.synergies.chainLightning ? 1 : 0,
       color: plan.overcharged ? '#fbbf24' : '#e879f9',
     });
     decoratePlayerProjectile(player, p, plan.overcharged);

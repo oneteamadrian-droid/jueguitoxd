@@ -1,7 +1,7 @@
 import { getCoopScaling } from '../core/config';
 import { describeRoomProgress } from '../core/room/roomConnectivity';
 import type { BossArchetypeId, EliteAffixId, EnemyArchetype, EnemyEntity, Vec2 } from '../core/types';
-import { getBossHpStageMultiplier, getStageEnemyHpMultiplier } from '../data/balance';
+import { BOSS_BALANCE, getBossHpStageMultiplier, getStageEnemyHpMultiplier } from '../data/balance';
 import { getBossConfig } from '../data/bosses';
 import { ENCOUNTER_CONSTANTS } from '../data/encounters';
 import type { SeededRng } from '../engine/SeededRng';
@@ -88,6 +88,30 @@ export const ENEMY_CONFIGS: Record<EnemyArchetype, EnemyArchetypeConfig> = {
     color: '#e11d48',
     accentColor: '#fde047',
   },
+  aegis_warden: {
+    radius: 23,
+    baseHp: 112,
+    baseSpeed: 128,
+    scoreValue: 255,
+    color: '#0ea5e9',
+    accentColor: '#fde047',
+  },
+  rift_weaver: {
+    radius: 18,
+    baseHp: 68,
+    baseSpeed: 150,
+    scoreValue: 245,
+    color: '#9333ea',
+    accentColor: '#f43f5e',
+  },
+  harrier: {
+    radius: 16,
+    baseHp: 56,
+    baseSpeed: 268,
+    scoreValue: 230,
+    color: '#f43f5e',
+    accentColor: '#fbbf24',
+  },
   boss: {
     radius: 42,
     baseHp: 480,
@@ -125,11 +149,12 @@ export function createEnemy(
   const progress = describeRoomProgress(Math.max(1, roomNumber));
   const stageNumber = options.stageNumber ?? progress.stageNumber;
 
-  const normalHpScale = getStageEnemyHpMultiplier(stageNumber, progress.roomInStage) * (1 + (roomNumber - 1) * 0.045);
-  const bossStageScale = getBossHpStageMultiplier(stageNumber) * (1 + (stageNumber - 1) * 0.16);
+  const normalHpScale = getStageEnemyHpMultiplier(stageNumber, progress.roomInStage) * (1 + (roomNumber - 1) * 0.025);
+  const bossStageScale =
+    getBossHpStageMultiplier(stageNumber) * (1 + (stageNumber - 1) * BOSS_BALANCE.bossExtraStageFactor);
   const speedScale = 1 + Math.min(0.48, (stageNumber - 1) * 0.06 + (roomNumber - 1) * 0.02);
 
-  const eliteHpMult = isElite ? 1.92 : 1;
+  const eliteHpMult = isElite ? 1.7 : 1;
   const eliteSpeedMult = isElite ? 1.24 : 1;
   const eliteRadiusMult = isElite ? 1.28 : 1;
   const coopHpMult = isBoss ? coop.bossHpMult : coop.enemyHpMult;
@@ -198,12 +223,24 @@ export function createEnemy(
     blinkTargetY: pos.y,
     reflexWindowTimer: 0,
     feintTimestampMs: 0,
+    damageAmount: 1,
+    isHeavyTelegraph: false,
     attackState: 'idle',
     attackTimer: 0,
     attackCooldown: isBoss ? 1.15 : rng.range(0.9, 1.9),
     telegraphAngle: 0,
     telegraphDuration:
-      archetype === 'sniper' ? 0.62 : archetype === 'mortar' ? 0.5 : archetype === 'lancer' ? 0.54 : 0.52,
+      archetype === 'sniper'
+        ? 0.62
+        : archetype === 'mortar'
+          ? 0.5
+          : archetype === 'lancer'
+            ? 0.54
+            : archetype === 'aegis_warden'
+              ? 0.85
+              : archetype === 'rift_weaver'
+                ? 0.62
+                : 0.52,
     hasAttackToken: false,
     dying: false,
     deathTimer: 0,

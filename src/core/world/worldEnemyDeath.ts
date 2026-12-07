@@ -6,6 +6,7 @@ import { onEnemyKilledRelics } from '../../systems/relicCombatHooks';
 import { getExpandedRelicStats } from '../../systems/relicExpandedHooks';
 import { onClassSkillEnemyKilled } from '../../systems/skills/skillCombatHooks';
 import { onEquipmentEnemyKilled } from '../../systems/rpg/equipmentCombatHooks';
+import { resolveEnemyVitalityDrop, tryConsumeRoomCombatHeal } from '../combat/combatCaps';
 import { recordCodexDiscovery } from '../codex';
 import type { EnemyEntity } from '../types';
 import type { World } from '../World';
@@ -74,11 +75,7 @@ export function finalizeEnemyDeath(
     world.player.synergies.killCounter += 1;
     if (world.player.synergies.killCounter >= 5) {
       world.player.synergies.killCounter = 0;
-      if (world.player.hp < world.player.maxHp) {
-        world.player.hp = Math.min(world.player.maxHp, world.player.hp + 1);
-        world.player.trailHp = Math.max(world.player.trailHp, world.player.hp);
-        world.spawnFloatingText(world.player.x, world.player.y - 30, '+1 VIDA (SIFÓN)', '#f43f5e', 1.04);
-      }
+      tryConsumeRoomCombatHeal(world, world.player, 1, '+1 VIDA (SIFÓN)', '#f43f5e');
     }
   }
 
@@ -95,7 +92,8 @@ export function finalizeEnemyDeath(
   const dropAngle = world.rng.range(0, Math.PI * 2);
   spawnBalancedEnemyGoldDrops(world, enemy, dropAngle);
 
-  if (enemy.isBoss || enemy.isElite || (world.player.hp < world.player.maxHp && world.rng.chance(0.22))) {
+  const vitalityDropVal = resolveEnemyVitalityDrop(world, enemy);
+  if (vitalityDropVal > 0) {
     world.pickups.push(
       createPickup(
         world.allocId(),
@@ -104,7 +102,7 @@ export function finalizeEnemyDeath(
         enemy.y,
         -Math.cos(dropAngle) * 95,
         -Math.sin(dropAngle) * 95,
-        enemy.isBoss ? 2 : 1,
+        vitalityDropVal,
       ),
     );
   }

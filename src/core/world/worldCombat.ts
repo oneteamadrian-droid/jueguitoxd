@@ -1,3 +1,7 @@
+import {
+  computeCappedHitManaRefund,
+  SUSTAIN_CAPS,
+} from '../combat/combatCaps';
 import { WEAPON_META_MAP } from '../config';
 import { ECONOMY_BALANCE } from '../../data/balance';
 import { FEEL } from '../../data/feel';
@@ -6,6 +10,7 @@ import type { World } from '../World';
 import { createPickup } from '../../entities/Pickup';
 import { getRelicCritChance, getRelicCritMultiplier, getRelicDamageTakenBonus } from '../../systems/RelicSystem';
 import { onBlockedByBossTransition, onEnemyDamagedEncounter } from '../../systems/encounterHooks';
+import { HEAVY_TELEGRAPH_FLOORS } from '../../systems/enemyAI/stageEscalation';
 import { onEnemyHitRelics } from '../../systems/relicCombatHooks';
 import { applyExpandedRelicOnHit, hasAnchorRule } from '../../systems/relicExpandedHooks';
 import { applyClassSkillDamageModifiers, onClassSkillEnemyHit, onClassSkillPlayerDamageAbsorb } from '../../systems/skills/skillCombatHooks';
@@ -43,7 +48,7 @@ export function triggerHazard(world: World, hazard: HazardEntity): void {
     world.pickups.push(createPickup(world.allocId(), 'shard', hazard.x, hazard.y, world.rng.range(-70, 70), world.rng.range(-70, 70), goldVal));
     if (world.rng.chance(0.4)) {
       world.pickups.push(createPickup(world.allocId(), 'mana', hazard.x, hazard.y, world.rng.range(-85, 85), world.rng.range(-85, 85), 22));
-    } else if (world.player.hp < world.player.maxHp && world.rng.chance(0.28)) {
+    } else if (world.player.hp < world.player.maxHp && world.rng.chance(SUSTAIN_CAPS.crateVitalityDropChance)) {
       world.pickups.push(createPickup(world.allocId(), 'vitality', hazard.x, hazard.y, 0, 75, 1));
     }
     return;
@@ -138,7 +143,13 @@ export function detonateExplosion(
   }
 
   if (kind === 'rocket' && enemiesHit > 0) {
-    world.restoreMana(enemiesHit * WEAPON_META_MAP.rocket.manaRefund, true);
+    const refunded = computeCappedHitManaRefund(
+      world.player,
+      enemiesHit * WEAPON_META_MAP.rocket.manaRefund,
+      WEAPON_META_MAP.rocket.manaCost,
+      false,
+    );
+    if (refunded > 0) world.restoreMana(refunded, true);
   }
 
   if (playerSelfDamage > 0 && world.player.hp > 0) {
@@ -317,23 +328,42 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
     return false;
   }
 
-  if (onClassSkillPlayerDamageAbsorb(world, world.player)) return false;
-  if (onEquipmentPlayerDamageAbsorb(world, world.player)) return false;
+  // Anti-cheap-death guard: at most 1 heavy (2-HP) hit may resolve on the same player per 0.40s window
+  const isHeavyIncoming = amount >= 2;
+  if (isHeavyIncoming) {
+    const sinceLastHeavy = world.roomElapsedTime - (world.player.lastHeavyHitTime ?? -10);
+    if (sinceLastHeavy >= 0 && sinceLastHeavy < HEAVY_TELEGRAPH_FLOORS.playerHeavyHitWindowSec) {
+      return false;
+    }
+  }
+
+  if (onClassSkillPlayerDamageAbsorb(world, world.player)) {
+    if (isHeavyIncoming) world.player.lastHeavyHitTime = world.roomElapsedTime;
+    return false;
+  }
+  if (onEquipmentPlayerDamageAbsorb(world, world.player)) {
+    if (isHeavyIncoming) world.player.lastHeavyHitTime = world.roomElapsedTime;
+    return false;
+  }
 
   // Anchor Relic: Égida de Éter absorbs incoming hit with 55 Mana before HP
   if (hasAnchorRule(world.player, 'mana_shield') && world.player.mana >= 55) {
     world.player.mana = Math.max(0, world.player.mana - 55);
-    world.player.invulnTimer = 0.7;
+    world.player.invulnTimer = SUSTAIN_CAPS.postHitInvulnSec;
+    if (isHeavyIncoming) world.player.lastHeavyHitTime = world.roomElapsedTime;
     world.spawnShockwave(world.player.x, world.player.y, 64, '#38bdf8', 0.25);
     world.spawnFloatingText(world.player.x, world.player.y - 28, 'ESCUDO DE ÉTER (-55 MP)', '#38bdf8', 1.02);
     return false;
   }
 
+  if (isHeavyIncoming) {
+    world.player.lastHeavyHitTime = world.roomElapsedTime;
+  }
   let effectiveAmount = amount + getRelicDamageTakenBonus(world.player);
   const gearMit = Math.max(0, world.player.equipmentMods?.mitigationPct ?? 0);
   if (effectiveAmount > 1 && gearMit > 0) effectiveAmount = Math.max(1, Math.round(effectiveAmount * (1 - gearMit)));
   world.player.hp = Math.max(0, world.player.hp - effectiveAmount);
-  world.player.invulnTimer = 0.85;
+  world.player.invulnTimer = SUSTAIN_CAPS.postHitInvulnSec;
   world.player.hitFlashTimer = FEEL.hitFlash.playerSec;
   world.player.squashX = FEEL.squash.playerDamage.x;
   world.player.squashY = FEEL.squash.playerDamage.y;

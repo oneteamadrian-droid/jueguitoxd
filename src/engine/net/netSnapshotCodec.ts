@@ -1,5 +1,13 @@
 import type { CharacterAppearance, NetWorldSnapshot, WeaponId } from '../../core/types';
 import {
+  decodeEnemyTacticalWire,
+  decodePlayerTacticalWire,
+  decodeProjectileWire,
+  encodeEnemyTacticalWire,
+  encodePlayerTacticalWire,
+  encodeProjectileWire,
+} from './netTacticalCodec';
+import {
   isCompactWireSnapshot,
   q1,
   q2,
@@ -107,6 +115,7 @@ export class SnapshotDeltaEncoder {
       if (p.beamHeat && p.beamHeat > 0) out.bh = q2(p.beamHeat);
       if (p.classSkillCooldownTimer && p.classSkillCooldownTimer > 0) out.cs = q2(p.classSkillCooldownTimer);
       if (p.classShieldCharges && p.classShieldCharges > 0) out.sh = p.classShieldCharges;
+      encodePlayerTacticalWire(p, out);
       if (sendMeta) out.m = meta;
       return out;
     });
@@ -155,20 +164,11 @@ export class SnapshotDeltaEncoder {
         if (e.phaseTransitionTimer && e.phaseTransitionTimer > 0) out.pt = q2(e.phaseTransitionTimer);
         if (e.bossTelegraphKind) out.btk = e.bossTelegraphKind;
       }
+      encodeEnemyTacticalWire(e, out);
       return out;
     });
 
-    const pr: CompactWireProjectile[] = snap.projectiles.map((p) => [
-      p.id,
-      p.owner === 'enemy' ? 1 : 0,
-      p.kind,
-      q1(p.x),
-      q1(p.y),
-      Math.round(p.vx),
-      Math.round(p.vy),
-      q1(p.radius),
-      p.color,
-    ]);
+    const pr: CompactWireProjectile[] = snap.projectiles.map(encodeProjectileWire);
 
     const hz: CompactWireHazard[] = snap.hazards.map((h) => [
       h.id,
@@ -309,6 +309,7 @@ export class SnapshotDeltaDecoder {
         ...(cached?.cl ? { classId: cached.cl } : {}),
         ...(wp.cs !== undefined ? { classSkillCooldownTimer: wp.cs } : {}),
         ...(wp.sh !== undefined ? { classShieldCharges: wp.sh } : {}),
+        ...decodePlayerTacticalWire(wp),
       };
     });
 
@@ -345,19 +346,10 @@ export class SnapshotDeltaDecoder {
       dying: we.dy === 1,
       deathTimer: we.dt ?? 0,
       maxDeathTimer: we.mdt ?? 0,
+      ...decodeEnemyTacticalWire(we),
     }));
 
-    const projectiles: NetWorldSnapshot['projectiles'] = raw.pr.map((wp) => ({
-      id: wp[0],
-      owner: wp[1] === 1 ? 'enemy' : 'player',
-      kind: wp[2],
-      x: wp[3],
-      y: wp[4],
-      vx: wp[5],
-      vy: wp[6],
-      radius: wp[7],
-      color: wp[8],
-    }));
+    const projectiles: NetWorldSnapshot['projectiles'] = raw.pr.map(decodeProjectileWire);
 
     if (raw.hz !== undefined) {
       this.lastHazards = raw.hz.map((wh) => ({

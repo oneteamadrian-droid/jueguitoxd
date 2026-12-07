@@ -7,6 +7,7 @@ import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
 import { createPickup } from '../entities/Pickup';
 import { onEnemyKilledRpgAndAffix, updateExtendedEliteAffixTick } from '../core/rpg/rpgEncounterDirector';
+import { assignActiveEliteAffix, rollActiveEliteAffix, rollStage3PairedClassicAffix } from './enemyAI/eliteActiveAffixes';
 import { evaluateBossPhaseTransition } from './enemyAI/enemyBossAI';
 
 export function resetEncounterRuntime(world: World, mutator: RoomMutatorId): void {
@@ -20,6 +21,9 @@ export function resetEncounterRuntime(world: World, mutator: RoomMutatorId): voi
     ambushTotalWaves: mutator === 'ambush_waves' ? 2 : 1,
     ambushDelayTimer: 0,
     ambushRewardGranted: false,
+    initialEnemyCount: 0,
+    midRoomReinforcementsSpawned: false,
+    heavyAttackGlobalCd: 0,
   };
 }
 
@@ -164,7 +168,9 @@ export function spawnAmbushSecondWave(world: World): void {
   const pool: EnemyArchetype[] =
     roomNumber <= 2
       ? ['feinter', 'zigzag', 'swarmer', 'sniper', 'lancer']
-      : ['feinter', 'zigzag', 'sniper', 'blinker', 'mortar', 'bulwark', 'swarmer', 'censor', 'lancer'];
+      : world.room.floorNumber >= 3
+        ? ['feinter', 'zigzag', 'sniper', 'blinker', 'mortar', 'bulwark', 'swarmer', 'censor', 'lancer', 'aegis_warden', 'rift_weaver', 'harrier']
+        : ['feinter', 'zigzag', 'sniper', 'blinker', 'mortar', 'bulwark', 'swarmer', 'censor', 'lancer', 'aegis_warden', 'rift_weaver'];
   const spawns = world.room.enemySpawns;
 
   for (let i = 0; i < count; i++) {
@@ -178,15 +184,20 @@ export function spawnAmbushSecondWave(world: World): void {
     );
     const isElite = i === 0;
     const arch = waveRng.pick(pool);
-    const affix = isElite ? rollEliteAffix(waveRng, roomNumber) : undefined;
-    world.enemies.push(
-      createEnemy(world.allocId(), arch, pos, roomNumber, waveRng, {
-        isElite,
-        eliteAffix: affix,
-        hasShield: isElite || waveRng.chance(0.25),
-        playerCount: world.playerCount,
-      }),
-    );
+    const baseClassic = isElite ? rollEliteAffix(waveRng, roomNumber) : undefined;
+    const activeAffix = isElite ? rollActiveEliteAffix(waveRng, arch, baseClassic) : undefined;
+    const affix =
+      isElite && activeAffix
+        ? rollStage3PairedClassicAffix(waveRng, world.room.floorNumber, activeAffix, baseClassic)
+        : baseClassic;
+    const spawned = createEnemy(world.allocId(), arch, pos, roomNumber, waveRng, {
+      isElite,
+      eliteAffix: affix,
+      hasShield: isElite || waveRng.chance(0.25),
+      playerCount: world.playerCount,
+    });
+    if (activeAffix) assignActiveEliteAffix(spawned, activeAffix);
+    world.enemies.push(spawned);
     world.spawnShockwave(pos.x, pos.y, 54, '#f59e0b', 0.28);
   }
   const meta = ROOM_MUTATOR_MAP.ambush_waves;

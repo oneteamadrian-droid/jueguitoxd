@@ -197,6 +197,25 @@ function drawOnePlayer(
     ctx.restore();
   }
 
+  // Diegetic closing anti-static reticle under player's feet as pressureLevel rises
+  const lockOn = p.lockOnProgress ?? p.pressureLevel ?? 0;
+  if (lockOn >= 0.2) {
+    const isDanger = lockOn >= 0.75;
+    const retColor = isDanger ? '#d92638' : '#fbbf24';
+    const closingR = p.radius + 30 - Math.min(1, lockOn) * 18;
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.95, 0.35 + lockOn * 0.6);
+    drawCrosshairBrackets(ctx, 0, 4, closingR, retColor, isDanger ? 2.4 : 1.8);
+    if (lockOn >= 0.45) {
+      ctx.strokeStyle = isDanger ? '#fbbf24' : '#d92638';
+      ctx.lineWidth = isDanger ? 2.0 : 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 4, closingR + 4, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * Math.min(1, lockOn));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // Functional Hyper-Reflex sigil aura or crisp elemental status ring
   if (p.hyperReflexTimer > 0) {
     ctx.save();
