@@ -3,9 +3,15 @@
  * - Starter loadout, immutable equip/unequip with strict slot & duplicate-ring validation
  * - 100% deterministic SeededRng drops & inventory cap (48)
  * - Soft-capped modifier aggregation via `balance.ts` + item comparison deltas
- * Headless-safe TypeScript (zero DOM, zero Math.random).
+ * Headless-safe TypeScript (SeededRng deterministic, zero DOM).
  */
-import { applyEquipmentSoftCap, EQUIPMENT_BALANCE } from '../../data/balance';
+import { applyEquipmentSoftCap, BLACKSMITH_BALANCE, EQUIPMENT_BALANCE } from '../../data/balance';
+import {
+  computeItemModsAtLevel,
+  computeItemTriggerModifiers,
+  sanitizeItemSockets,
+} from './blacksmithCrafting';
+import { isRuneId, RUNE_MAP } from '../../data/runes';
 import {
   EQUIPMENT_AFFIXES,
   EQUIPMENT_AFFIX_MAP,
@@ -36,6 +42,9 @@ export interface EquipmentProfileState {
   equippedGear: Partial<Record<EquipmentSlot, string>>;
   gearInventory: EquipmentInstance[];
   craftMaterials: Record<string, number>;
+  runeInventory?: Record<string, number>;
+  lockedGearUids?: string[];
+  unlockedForgeRecipes?: string[];
 }
 
 export interface CompiledEquipmentTrigger extends EquipmentTriggerDef {
@@ -166,11 +175,12 @@ export function addGearToInventory<T extends EquipmentProfileState>(
   let evictedUid: string | undefined;
   if (cloned.gearInventory.length >= EQUIPMENT_BALANCE.maxInventorySize) {
     const equippedSet = new Set(Object.values(cloned.equippedGear));
+    const lockedSet = new Set(profile.lockedGearUids ?? []);
     let evictIdx = -1;
     let lowestRank = 999;
     for (let i = 0; i < cloned.gearInventory.length; i++) {
       const cand = cloned.gearInventory[i];
-      if (equippedSet.has(cand.uid)) continue;
+      if (equippedSet.has(cand.uid) || lockedSet.has(cand.uid)) continue;
       const r = EQUIPMENT_RARITY_META[cand.rarity].rank;
       if (r < lowestRank) { lowestRank = r; evictIdx = i; }
     }
@@ -247,22 +257,7 @@ export function rollGearDrop(rng: SeededRng, source: GearDropSource, depth: numb
 }
 
 function getEffectiveItemMods(item: EquipmentInstance): Required<EquipmentStatMods> {
-  const tpl = EQUIPMENT_TEMPLATE_MAP[item.templateId];
-  const out: Required<EquipmentStatMods> = { damagePct: 0, fireRatePct: 0, critChance: 0, cdrPct: 0, mitigationPct: 0, moveSpeedPct: 0 };
-  if (!tpl) return out;
-  const scale = 1 + Math.max(0, EQUIPMENT_RARITY_META[item.rarity].rank - EQUIPMENT_RARITY_META[tpl.rarity].rank) * 0.15;
-  const add = (m: EquipmentStatMods, s: number) => {
-    for (const k of ['damagePct', 'fireRatePct', 'critChance', 'cdrPct', 'mitigationPct', 'moveSpeedPct'] as const) {
-      const v = m[k] ?? 0;
-      if (v !== 0) out[k] += v > 0 ? v * s : v;
-    }
-  };
-  add(tpl.mods, scale);
-  for (const afId of item.affixes) {
-    const af = EQUIPMENT_AFFIX_MAP[afId];
-    if (af) add(af.mods, 1);
-  }
-  return out;
+  return computeItemModsAtLevel(item);
 }
 
 export function computeEquipmentModifiers(profile: EquipmentProfileState): ComputedEquipmentModifiers {
@@ -292,7 +287,21 @@ export function computeEquipmentModifiers(profile: EquipmentProfileState): Compu
     rawDamagePct += m.damagePct; rawFireRatePct += m.fireRatePct; rawCritChance += m.critChance;
     rawCdrPct += m.cdrPct; rawMitigationPct += m.mitigationPct; rawMoveSpeedPct += m.moveSpeedPct;
     for (const tag of item.tags) tagCounts[tag] = (tagCounts[tag] ?? 0) + 1;
-    activeTriggers.push({ ...tpl.trigger, cooldownSec: Math.max(EQUIPMENT_BALANCE.minTriggerCooldownSec, tpl.trigger.cooldownSec), sourceUid: item.uid, sourceSlot: slot, sourceName: tpl.name });
+    for (const sock of item.sockets) {
+      if (isRuneId(sock)) {
+        const rTag = RUNE_MAP[sock].tag;
+        tagCounts[rTag] = (tagCounts[rTag] ?? 0) + 1;
+      }
+    }
+    const trigMod = computeItemTriggerModifiers(item.upgradeLevel);
+    activeTriggers.push({
+      ...tpl.trigger,
+      value: +(tpl.trigger.value * trigMod.valueMult).toFixed(2),
+      cooldownSec: Math.max(EQUIPMENT_BALANCE.minTriggerCooldownSec, +(tpl.trigger.cooldownSec * trigMod.cooldownMult).toFixed(2)),
+      sourceUid: item.uid,
+      sourceSlot: slot,
+      sourceName: tpl.name,
+    });
     for (const afId of item.affixes) {
       const af = EQUIPMENT_AFFIX_MAP[afId];
       if (af?.trigger) activeTriggers.push({ ...af.trigger, cooldownSec: Math.max(EQUIPMENT_BALANCE.minTriggerCooldownSec, af.trigger.cooldownSec), sourceUid: `${item.uid}:${af.id}`, sourceSlot: slot, sourceName: `${tpl.name} (${af.name})` });
@@ -357,18 +366,17 @@ export function sanitizeEquipmentState(rawEquipped: unknown, rawInventory: unkno
       if (!tpl || !uid || seenUids.has(uid)) continue;
       seenUids.add(uid);
       const rarity: EquipmentRarity = isEquipmentRarity(r.rarity) ? r.rarity : tpl.rarity;
-      const maxSockets = EQUIPMENT_RARITY_META[rarity].maxSockets;
+      const upgradeLevel =
+        typeof r.upgradeLevel === 'number' && Number.isFinite(r.upgradeLevel) && r.upgradeLevel >= 0
+          ? Math.min(BLACKSMITH_BALANCE.maxUpgradeLevel, Math.floor(r.upgradeLevel))
+          : 0;
       const affixes = Array.isArray(r.affixes)
         ? r.affixes.filter((a): a is string => typeof a === 'string' && Boolean(EQUIPMENT_AFFIX_MAP[a])).filter((a, i, arr) => arr.indexOf(a) === i).slice(0, 3)
         : [];
       const tagSet = new Set<EquipmentTag>(tpl.tags);
       if (Array.isArray(r.tags)) for (const t of r.tags) if (isEquipmentTag(t)) tagSet.add(t);
       for (const afId of affixes) for (const t of EQUIPMENT_AFFIX_MAP[afId]?.tags ?? []) tagSet.add(t);
-      const rawSockets = Array.isArray(r.sockets) ? r.sockets : [];
-      const sockets: Array<string | null> = Array.from({ length: maxSockets }, (_, idx) =>
-        typeof rawSockets[idx] === 'string' && rawSockets[idx].length > 0 ? rawSockets[idx] : null,
-      );
-      const upgradeLevel = typeof r.upgradeLevel === 'number' && Number.isFinite(r.upgradeLevel) && r.upgradeLevel >= 0 ? Math.min(10, Math.floor(r.upgradeLevel)) : 0;
+      const { maxSockets, sockets } = sanitizeItemSockets(r.sockets, rarity, upgradeLevel);
       inventory.push({ uid, templateId: tpl.id, slot: tpl.slot, rarity, tags: [...tagSet], affixes, upgradeLevel, maxSockets, sockets });
     }
   }

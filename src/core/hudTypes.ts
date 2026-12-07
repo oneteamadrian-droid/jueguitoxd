@@ -3,6 +3,7 @@ import type { RoomMutatorId } from '../data/encounters';
 import type { ShakeScale } from '../data/feel';
 import type { RelicId, RelicRarity, RelicTag, TagSynergyId } from '../data/relics';
 import type { EquipmentInstance, EquipmentSlot, EquipmentTag } from '../data/equipment';
+import type { BuildSynergyMatrix } from './rpg/buildSynergyMatrix';
 import type { ObstacleRect } from './roomTypes';
 import type { UpgradeOption } from './entityTypes';
 import type {
@@ -157,6 +158,9 @@ export interface HudEquipmentSnapshot {
   equippedGear: Partial<Record<EquipmentSlot, string>>;
   gearInventory: EquipmentInstance[];
   craftMaterials: Record<string, number>;
+  runeInventory?: Record<string, number>;
+  lockedGearUids?: string[];
+  blacksmithDiscountPct?: number;
   modifiers: {
     damagePct: number;
     fireRatePct: number;
@@ -243,6 +247,7 @@ export interface HudRpgSnapshot {
   unlockedSkills: Record<string, number>;
   activeSpecBranchId: string | null;
   equipment?: HudEquipmentSnapshot;
+  synergyMatrix?: BuildSynergyMatrix;
 }
 
 export interface HudActRouteNode {

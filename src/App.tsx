@@ -13,6 +13,7 @@ import { emptyProfile, type Profile } from './core/profile';
 import { MultiplayerLobby } from './ui/MultiplayerLobby';
 import { OfflineIndicator } from './ui/PWAInstallButton';
 import { NarrativeEventModal } from './ui/rpg/NarrativeEventModal';
+import { BlacksmithForgeModal } from './ui/rpg/BlacksmithForgeModal';
 import { TitleEquipmentModal } from './ui/rpg/EquipmentPaperDollTab';
 import { RunRouteMapModal } from './ui/rpg/RunRouteMapModal';
 import { StatusModal } from './ui/StatusModal';
@@ -41,6 +42,7 @@ export default function App() {
   const [showCustomizer, setShowCustomizer] = useState<boolean>(false);
   const [showCodex, setShowCodex] = useState<boolean>(false);
   const [showTitleEquipment, setShowTitleEquipment] = useState<boolean>(false);
+  const [showBlacksmith, setShowBlacksmith] = useState<boolean>(false);
   const [showLobby, setShowLobby] = useState<boolean>(false);
   const [showBuildDrawer, setShowBuildDrawer] = useState<boolean>(false);
   const [buildDrawerTab, setBuildDrawerTab] = useState<InspectorMainTab>('build');
@@ -74,7 +76,11 @@ export default function App() {
       const phase = hud?.phase;
       const canInspect = (phase === 'playing' || phase === 'paused') && !showCustomizer && !showCodex;
 
-      if (e.code === 'Escape' && showTitleEquipment && phase === 'title') {
+      if (e.code === 'Escape' && showBlacksmith) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setShowBlacksmith(false);
+      } else if (e.code === 'Escape' && showTitleEquipment && phase === 'title') {
         e.preventDefault();
         e.stopImmediatePropagation();
         setShowTitleEquipment(false);
@@ -95,7 +101,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [hud?.phase, showBuildDrawer, showRouteMap, showCustomizer, showCodex, showTitleEquipment]);
+  }, [hud?.phase, showBuildDrawer, showRouteMap, showCustomizer, showCodex, showTitleEquipment, showBlacksmith]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -210,6 +216,7 @@ export default function App() {
             setShowCustomizer(false);
             setShowCodex(false);
             setShowTitleEquipment(false);
+            setShowBlacksmith(false);
             controllerRef.current?.startNewRun(seed);
           }}
           onRerollSeed={() => {
@@ -224,12 +231,14 @@ export default function App() {
             setShowCustomizer(false);
             setShowCodex(false);
             setShowTitleEquipment(false);
+            setShowBlacksmith(false);
             setChallenge(null);
             controllerRef.current?.startDailyChallenge();
           }}
           onAllocateAttribute={(attr) => controllerRef.current?.allocateRpgAttribute(attr)}
           onSelectClass={(classId) => controllerRef.current?.selectRpgClass(classId)}
           onOpenEquipment={() => setShowTitleEquipment(true)}
+          onOpenBlacksmith={() => setShowBlacksmith(true)}
           profile={profile}
           dailySeedCode={controllerRef.current?.getDailySeed() ?? ''}
         />
@@ -240,6 +249,7 @@ export default function App() {
           equipment={hud.rpg.equipment}
           onEquipGear={(uid, slot) => controllerRef.current?.equipRpgGear(uid, slot)}
           onUnequipGear={(slot) => controllerRef.current?.unequipRpgGear(slot)}
+          onOpenBlacksmith={() => { setShowTitleEquipment(false); setShowBlacksmith(true); }}
           onClose={() => setShowTitleEquipment(false)}
         />
       )}
@@ -302,6 +312,7 @@ export default function App() {
           onResetSkills={() => controllerRef.current?.resetRpgClassSkills()}
           onEquipGear={(uid, slot) => controllerRef.current?.equipRpgGear(uid, slot)}
           onUnequipGear={(slot) => controllerRef.current?.unequipRpgGear(slot)}
+          onOpenBlacksmith={() => setShowBlacksmith(true)}
           onVoteDoor={(doorId) => controllerRef.current?.voteRouteDoor(doorId)}
           onClose={() => setShowBuildDrawer(false)}
         />
@@ -382,6 +393,20 @@ export default function App() {
           onSkipForGold={() => controllerRef.current?.skipUpgradeForGold()}
           onReplaceWeaponSlot={(slot) => controllerRef.current?.replaceWeaponSlot(slot)}
           onDeclineWeaponOffer={() => controllerRef.current?.declineWeaponOffer()}
+          onOpenBlacksmith={() => setShowBlacksmith(true)}
+        />
+      )}
+
+      {!showIntro && showBlacksmith && hud?.rpg?.equipment && (
+        <BlacksmithForgeModal
+          equipment={hud.rpg.equipment}
+          onUpgradeGear={(uid) => controllerRef.current?.upgradeRpgGear(uid)}
+          onSocketRune={(uid, runeId, idx) => controllerRef.current?.socketRpgRune(uid, runeId, idx)}
+          onUnsocketRune={(uid, idx) => controllerRef.current?.unsocketRpgRune(uid, idx)}
+          onDismantleGear={(uid) => controllerRef.current?.dismantleRpgGear(uid)}
+          onDismantleByRarity={(rar) => controllerRef.current?.dismantleRpgGearByRarity(rar)}
+          onToggleLockGear={(uid) => controllerRef.current?.toggleRpgGearLock(uid)}
+          onClose={() => setShowBlacksmith(false)}
         />
       )}
 

@@ -363,11 +363,17 @@ export function setShakeScale(ctrl: GameController, state: ControllerState, scal
 export {
   allocateRpgAttribute,
   allocateRpgSkillAction,
+  dismantleRpgGearAction,
+  dismantleRpgGearByRarityAction,
   equipRpgGearAction,
   resetRpgClassSkillsAction,
   selectRpgAbilityMod,
   selectRpgClassAction,
+  socketRpgRuneAction,
+  toggleRpgGearLockAction,
   unequipRpgGearAction,
+  unsocketRpgRuneAction,
+  upgradeRpgGearAction,
   voteRouteDoor,
 } from './controllerRpgActions';
 

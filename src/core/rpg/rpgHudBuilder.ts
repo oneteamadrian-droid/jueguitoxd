@@ -35,6 +35,7 @@ import {
 } from './rpgBuilds';
 import { computeRpgDerivedBonuses } from './rpgCharacter';
 import { computeAvailableSkillPoints, resolveActiveBranchForClass } from './rpgClasses';
+import { sanitizeRuneInventory } from './blacksmithCrafting';
 import { cloneEquipmentState, computeEquipmentModifiers } from './rpgEquipment';
 import { evaluateActiveRelicSets, formatWeaponItemTitle } from './rpgItemization';
 
@@ -227,6 +228,9 @@ export function buildHudRpgSnapshot(world: World, player: PlayerEntity): HudRpgS
       equippedGear: gearState.equippedGear,
       gearInventory: gearState.gearInventory,
       craftMaterials: gearState.craftMaterials,
+      runeInventory: sanitizeRuneInventory(profile.runeInventory),
+      lockedGearUids: [...(profile.lockedGearUids ?? [])],
+      blacksmithDiscountPct: bonuses.blacksmithDiscountPct,
       modifiers: {
         damagePct: gearMods.damagePct,
         fireRatePct: gearMods.fireRatePct,
@@ -238,6 +242,7 @@ export function buildHudRpgSnapshot(world: World, player: PlayerEntity): HudRpgS
         equippedCount: gearMods.equippedCount,
       },
     },
+    synergyMatrix: build.synergyMatrix,
   };
 }
 

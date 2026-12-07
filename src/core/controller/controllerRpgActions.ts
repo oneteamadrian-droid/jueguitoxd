@@ -1,10 +1,24 @@
 import type { RpgClassId } from '../../data/classes';
-import type { EquipmentSlot } from '../../data/equipment';
+import type { EquipmentRarity, EquipmentSlot } from '../../data/equipment';
 import type { RpgAbilityModId, RpgAttributeId } from '../../data/rpgCore';
+import type { RuneId } from '../../data/runes';
 import { applyEquipmentStartingLoadout } from '../../systems/rpg/equipmentCombatHooks';
 import type { GameController } from '../GameController';
+import {
+  dismantleGearByRarity,
+  dismantleGearItem,
+  socketRuneIntoGear,
+  toggleGearLock,
+  unsocketRuneFromGear,
+  upgradeGearItem,
+} from '../rpg/blacksmithCrafting';
 import { computeBuildCombatSnapshot, isAbilityModUnlocked } from '../rpg/rpgBuilds';
-import { allocateAttributePoint, setSelectedAbilityMod, syncRpgBonusesToPlayer } from '../rpg/rpgCharacter';
+import {
+  allocateAttributePoint,
+  computeRpgDerivedBonuses,
+  setSelectedAbilityMod,
+  syncRpgBonusesToPlayer,
+} from '../rpg/rpgCharacter';
 import {
   allocateSkillNode,
   applyClassStartingLoadout,
@@ -138,6 +152,93 @@ export function unequipRpgGearAction(
   ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
   syncUpdatedEquipmentToPlayers(ctrl);
   ctrl.audio.playWeaponSwitch();
+  emitHudNow(ctrl, state);
+  return true;
+}
+
+export function dismantleRpgGearAction(
+  ctrl: GameController,
+  state: ControllerState,
+  uid: string,
+): { ok: boolean; reason?: string } {
+  const res = dismantleGearItem(ctrl.world.rpgProfile, uid);
+  if (!res.ok) return { ok: false, reason: res.reason };
+  ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
+  syncUpdatedEquipmentToPlayers(ctrl);
+  ctrl.audio.playWeaponSwitch();
+  emitHudNow(ctrl, state);
+  return { ok: true };
+}
+
+export function dismantleRpgGearByRarityAction(
+  ctrl: GameController,
+  state: ControllerState,
+  maxRarity: EquipmentRarity,
+): { ok: boolean; dismantledCount: number; reason?: string } {
+  const res = dismantleGearByRarity(ctrl.world.rpgProfile, maxRarity);
+  if (!res.ok) return { ok: false, dismantledCount: 0, reason: res.reason };
+  ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
+  syncUpdatedEquipmentToPlayers(ctrl);
+  ctrl.audio.playWeaponSwitch();
+  emitHudNow(ctrl, state);
+  return { ok: true, dismantledCount: res.dismantledCount };
+}
+
+export function upgradeRpgGearAction(
+  ctrl: GameController,
+  state: ControllerState,
+  uid: string,
+): { ok: boolean; reason?: string } {
+  const discount = computeRpgDerivedBonuses(ctrl.world.rpgProfile).blacksmithDiscountPct;
+  const res = upgradeGearItem(ctrl.world.rpgProfile, uid, discount);
+  if (!res.ok) return { ok: false, reason: res.reason };
+  ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
+  syncUpdatedEquipmentToPlayers(ctrl);
+  ctrl.audio.playPickup();
+  emitHudNow(ctrl, state);
+  return { ok: true };
+}
+
+export function socketRpgRuneAction(
+  ctrl: GameController,
+  state: ControllerState,
+  uid: string,
+  runeId: RuneId,
+  socketIndex?: number,
+): { ok: boolean; reason?: string } {
+  const res = socketRuneIntoGear(ctrl.world.rpgProfile, uid, runeId, socketIndex);
+  if (!res.ok) return { ok: false, reason: res.reason };
+  ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
+  syncUpdatedEquipmentToPlayers(ctrl);
+  ctrl.audio.playPickup();
+  emitHudNow(ctrl, state);
+  return { ok: true };
+}
+
+export function unsocketRpgRuneAction(
+  ctrl: GameController,
+  state: ControllerState,
+  uid: string,
+  socketIndex: number,
+): { ok: boolean; reason?: string } {
+  const discount = computeRpgDerivedBonuses(ctrl.world.rpgProfile).blacksmithDiscountPct;
+  const res = unsocketRuneFromGear(ctrl.world.rpgProfile, uid, socketIndex, discount);
+  if (!res.ok) return { ok: false, reason: res.reason };
+  ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
+  syncUpdatedEquipmentToPlayers(ctrl);
+  ctrl.audio.playWeaponSwitch();
+  emitHudNow(ctrl, state);
+  return { ok: true };
+}
+
+export function toggleRpgGearLockAction(
+  ctrl: GameController,
+  state: ControllerState,
+  uid: string,
+): boolean {
+  const res = toggleGearLock(ctrl.world.rpgProfile, uid);
+  if (!res.ok) return false;
+  ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
   emitHudNow(ctrl, state);
   return true;
 }

@@ -28,6 +28,7 @@ interface TitleOverlayProps {
   onAllocateAttribute?: (attr: RpgAttributeId) => void;
   onSelectClass?: (classId: RpgClassId) => void;
   onOpenEquipment?: () => void;
+  onOpenBlacksmith?: () => void;
   profile: Profile;
   dailySeedCode: string;
 }
@@ -49,6 +50,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
   onAllocateAttribute,
   onSelectClass,
   onOpenEquipment,
+  onOpenBlacksmith,
   profile,
   dailySeedCode,
 }) => {
@@ -240,16 +242,28 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
                     <strong className="text-[#c9973e]">{eq.gearInventory.length}/48</strong>
                   </span>
                 </div>
-                {onOpenEquipment && (
-                  <button
-                    type="button"
-                    data-testid="open-title-equipment-button"
-                    onClick={onOpenEquipment}
-                    className="y2k-cut-sm min-h-[36px] px-2.5 py-1 border border-[#2ea893]/80 bg-[#0d1917] hover:bg-[#132925] text-[#34d399] font-bold uppercase tracking-wider cursor-pointer shrink-0"
-                  >
-                    ⛨ EQUIPO [8]
-                  </button>
-                )}
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {onOpenBlacksmith && (
+                    <button
+                      type="button"
+                      data-testid="open-title-blacksmith-button"
+                      onClick={onOpenBlacksmith}
+                      className="y2k-cut-sm min-h-[44px] px-2.5 py-1 border border-[#fb923c]/80 bg-[#22140a] hover:bg-[#331c0e] text-[#fb923c] font-bold uppercase tracking-wider cursor-pointer shrink-0"
+                    >
+                      ⚒ HERRERO
+                    </button>
+                  )}
+                  {onOpenEquipment && (
+                    <button
+                      type="button"
+                      data-testid="open-title-equipment-button"
+                      onClick={onOpenEquipment}
+                      className="y2k-cut-sm min-h-[44px] px-2.5 py-1 border border-[#2ea893]/80 bg-[#0d1917] hover:bg-[#132925] text-[#34d399] font-bold uppercase tracking-wider cursor-pointer shrink-0"
+                    >
+                      ⛨ EQUIPO [8]
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>

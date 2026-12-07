@@ -22,6 +22,7 @@ import type { PlayerEntity, WeaponId } from '../types';
 import { cloneRpgProfile, computeRpgDerivedBonuses } from './rpgCharacter';
 import { computeClassSkillModifiers } from './rpgClasses';
 import { computeEquipmentModifiers } from './rpgEquipment';
+import { computeBuildSynergyMatrix, type BuildSynergyMatrix } from './buildSynergyMatrix';
 import { computeItemizationCombatBonuses, type ItemizationCombatBonuses } from './rpgItemization';
 
 export interface ActiveSpecializationInfo {
@@ -58,6 +59,7 @@ export interface BuildCombatSnapshot {
   activeWeaponFamily: WeaponFamilyId;
   activeFamilyRank: number;
   itemBonuses: ItemizationCombatBonuses;
+  synergyMatrix: BuildSynergyMatrix;
 }
 
 export function resolveMasteryRank(xp: number): number {
@@ -195,6 +197,12 @@ export function computeBuildCombatSnapshot(
   const item = computeItemizationCombatBonuses(player);
   const gear = computeEquipmentModifiers(profile);
   player.equipmentMods = gear;
+  const synergyMatrix = computeBuildSynergyMatrix({
+    profile,
+    activeWeapon: player.activeWeapon,
+    unlockedWeapons: player.unlockedWeapons,
+    relics: player.relics,
+  });
   const specs = evaluateEmergentSpecializations(player, profile);
   const specIds = new Set(specs.map((s) => s.id));
   const activeFamily = WEAPON_FAMILY_MAP[player.activeWeapon];
@@ -322,5 +330,6 @@ export function computeBuildCombatSnapshot(
     activeWeaponFamily: activeFamily,
     activeFamilyRank: famRank,
     itemBonuses: item,
+    synergyMatrix,
   };
 }

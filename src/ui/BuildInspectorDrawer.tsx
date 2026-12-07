@@ -5,6 +5,7 @@ import { RELIC_RARITY_META, RELIC_TAG_LABELS, type RelicTag } from '../data/reli
 import type { RpgAbilityModId, RpgAttributeId } from '../data/rpgCore';
 import { WEAPON_MECHANIC_LABELS, WEAPON_META_MAP, WEAPON_RARITY_META } from '../data/weapons';
 import { CharacterSheetTab } from './rpg/CharacterSheetTab';
+import { BuildSynergyPanel } from './rpg/BuildSynergyPanel';
 import { EquipmentPaperDollTab } from './rpg/EquipmentPaperDollTab';
 import { RunRouteMapPanel } from './rpg/RunRouteMapModal';
 import { SkillTreeTab } from './rpg/SkillTreeTab';
@@ -20,6 +21,7 @@ interface BuildInspectorDrawerProps {
   onResetSkills: () => void;
   onEquipGear?: (uid: string, targetSlot?: EquipmentSlot) => void;
   onUnequipGear?: (slot: EquipmentSlot) => void;
+  onOpenBlacksmith?: () => void;
   onVoteDoor?: (doorId: string) => void;
   onClose: () => void;
 }
@@ -51,6 +53,7 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
   onResetSkills,
   onEquipGear,
   onUnequipGear,
+  onOpenBlacksmith,
   onVoteDoor,
   onClose,
 }) => {
@@ -216,6 +219,7 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
             equipment={rpg.equipment}
             onEquipGear={onEquipGear}
             onUnequipGear={onUnequipGear}
+            onOpenBlacksmith={onOpenBlacksmith}
           />
         )}
 
@@ -321,6 +325,8 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
                 <div className="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#c9973e]">
                   02 // SINERGIAS Y ARSENAL
                 </div>
+
+                <BuildSynergyPanel matrix={rpg?.synergyMatrix} />
 
                 {tagSynergies.length > 0 && (
                   <div className="flex flex-col gap-1.5">

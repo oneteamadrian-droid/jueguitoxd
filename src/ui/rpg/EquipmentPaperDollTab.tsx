@@ -15,10 +15,13 @@ import {
   type EquipmentStatMods,
 } from '../../data/equipment';
 
+import { isRuneId, RUNE_MAP } from '../../data/runes';
+
 interface EquipmentPaperDollTabProps {
   equipment: HudEquipmentSnapshot;
   onEquipGear?: (uid: string, targetSlot?: EquipmentSlot) => void;
   onUnequipGear?: (slot: EquipmentSlot) => void;
+  onOpenBlacksmith?: () => void;
 }
 
 const STAT_LABELS: ReadonlyArray<{ key: keyof Required<EquipmentStatMods>; label: string }> = [
@@ -38,7 +41,7 @@ function fmtPct(v: number): string {
 function SocketPips({ max, sockets }: { max: number; sockets: ReadonlyArray<string | null> }) {
   if (max <= 0) return <span className="text-[9px] text-[#5e6270]">0 ◇</span>;
   return (
-    <span className="inline-flex items-center gap-0.5 text-[10px]" title="Ranuras de Herrero (PR #19B)">
+    <span className="inline-flex items-center gap-0.5 text-[10px]" title="Ranuras de Runas (Herrero)">
       {Array.from({ length: max }, (_, idx) => (
         <span key={idx} className={sockets[idx] ? 'text-[#c9973e]' : 'text-[#6a6f7e]'}>{sockets[idx] ? '◆' : '◇'}</span>
       ))}
@@ -47,7 +50,7 @@ function SocketPips({ max, sockets }: { max: number; sockets: ReadonlyArray<stri
 }
 
 /** Y2K Persistent 8-Slot Equipment Paper Doll + Inventory & Comparison Panel (Phase 4.6A). */
-export const EquipmentPaperDollTab: React.FC<EquipmentPaperDollTabProps> = ({ equipment, onEquipGear, onUnequipGear }) => {
+export const EquipmentPaperDollTab: React.FC<EquipmentPaperDollTabProps> = ({ equipment, onEquipGear, onUnequipGear, onOpenBlacksmith }) => {
   const [slotFilter, setSlotFilter] = useState<EquipmentSlot | 'all'>('all');
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
 
@@ -101,18 +104,26 @@ export const EquipmentPaperDollTab: React.FC<EquipmentPaperDollTabProps> = ({ eq
             </span>
           ))}
         </div>
-        {activeTags.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1">
-            {activeTags.map(([tag, count]) => {
-              const meta = EQUIPMENT_TAG_META[tag as keyof typeof EQUIPMENT_TAG_META];
-              return meta ? (
-                <span key={tag} className="px-1.5 py-0.5 border bg-[#0b0c10] font-bold" style={{ borderColor: `${meta.color}66`, color: meta.color }}>
-                  {meta.label} ×{count}
-                </span>
-              ) : null;
-            })}
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {activeTags.map(([tag, count]) => {
+            const meta = EQUIPMENT_TAG_META[tag as keyof typeof EQUIPMENT_TAG_META];
+            return meta ? (
+              <span key={tag} className="px-1.5 py-0.5 border bg-[#0b0c10] font-bold" style={{ borderColor: `${meta.color}66`, color: meta.color }}>
+                {meta.label} ×{count}
+              </span>
+            ) : null;
+          })}
+          {onOpenBlacksmith && (
+            <button
+              type="button"
+              data-testid="open-paperdoll-blacksmith"
+              onClick={onOpenBlacksmith}
+              className="y2k-cut-sm min-h-[36px] px-2.5 py-1 border border-[#fb923c]/85 bg-[#24150a] hover:bg-[#fb923c] hover:text-[#060609] text-[#fb923c] font-bold uppercase tracking-wider cursor-pointer"
+            >
+              ⚒ HERRERO ({equipment.craftMaterials.slag_shard ?? 0} Esc.)
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#2c303a] overflow-y-auto safe-overlay-scroll flex-1 min-h-0">
@@ -297,6 +308,14 @@ export const EquipmentPaperDollTab: React.FC<EquipmentPaperDollTabProps> = ({ eq
                 const af = EQUIPMENT_AFFIX_MAP[afId];
                 return af ? <div key={afId} className="text-[9px] text-[#c9973e]">◆ {af.name}: {af.shortDesc}</div> : null;
               })}
+              {selectedItem.sockets.map((sock, idx) => {
+                const rune = isRuneId(sock) ? RUNE_MAP[sock] : null;
+                return rune ? (
+                  <div key={`${sock}_${idx}`} className="text-[9px]" style={{ color: rune.accentColor }}>
+                    {rune.glyph} RUNA: {rune.name} — {rune.ruleSummary}
+                  </div>
+                ) : null;
+              })}
               {EQUIPMENT_TEMPLATE_MAP[selectedItem.templateId]?.tradeoffNote && (
                 <div className="text-[9px] text-[#fb7185]">⚠ {EQUIPMENT_TEMPLATE_MAP[selectedItem.templateId]?.tradeoffNote}</div>
               )}
@@ -312,7 +331,7 @@ interface TitleEquipmentModalProps extends EquipmentPaperDollTabProps {
   onClose: () => void;
 }
 
-export const TitleEquipmentModal: React.FC<TitleEquipmentModalProps> = ({ equipment, onEquipGear, onUnequipGear, onClose }) => (
+export const TitleEquipmentModal: React.FC<TitleEquipmentModalProps> = ({ equipment, onEquipGear, onUnequipGear, onOpenBlacksmith, onClose }) => (
   <div data-testid="title-equipment-modal" className="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-6 safe-pad-overlay bg-[#060609]/82 backdrop-blur-[2px] select-none" onClick={onClose}>
     <div className="y2k-frame y2k-frame-reticle w-full max-w-5xl max-h-[88dvh] modal-card-compact flex flex-col bg-[#0b0c10]/96 border-[#c9973e]/85 overflow-hidden" onClick={(e) => e.stopPropagation()}>
       <div className="flex items-center justify-between gap-3 px-4 py-2.5 landscape-short-compact-header border-b border-[#32353f] bg-[#101218] shrink-0">
@@ -324,7 +343,7 @@ export const TitleEquipmentModal: React.FC<TitleEquipmentModalProps> = ({ equipm
           CERRAR [ESC]
         </button>
       </div>
-      <EquipmentPaperDollTab equipment={equipment} onEquipGear={onEquipGear} onUnequipGear={onUnequipGear} />
+      <EquipmentPaperDollTab equipment={equipment} onEquipGear={onEquipGear} onUnequipGear={onUnequipGear} onOpenBlacksmith={onOpenBlacksmith} />
     </div>
   </div>
 );

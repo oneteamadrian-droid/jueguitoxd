@@ -18,8 +18,9 @@ import { MultiplayerClient } from '../engine/MultiplayerClient';
 import type { MultiplayerLobbyState } from '../engine/MultiplayerClient';
 import type { ShakeScale } from '../data/feel';
 import type { RpgClassId } from '../data/classes';
-import type { EquipmentSlot } from '../data/equipment';
+import type { EquipmentRarity, EquipmentSlot } from '../data/equipment';
 import type { RpgAbilityModId, RpgAttributeId } from '../data/rpgCore';
+import type { RuneId } from '../data/runes';
 import type { Profile } from './profile';
 import { CanvasRenderer } from '../renderer/CanvasRenderer';
 import * as actions from './controller/controllerActions';
@@ -278,6 +279,30 @@ export class GameController {
 
   public unequipRpgGear(slot: EquipmentSlot): boolean {
     return actions.unequipRpgGearAction(this, this.state, slot);
+  }
+
+  public dismantleRpgGear(uid: string): { ok: boolean; reason?: string } {
+    return actions.dismantleRpgGearAction(this, this.state, uid);
+  }
+
+  public dismantleRpgGearByRarity(maxRarity: EquipmentRarity): { ok: boolean; dismantledCount: number; reason?: string } {
+    return actions.dismantleRpgGearByRarityAction(this, this.state, maxRarity);
+  }
+
+  public upgradeRpgGear(uid: string): { ok: boolean; reason?: string } {
+    return actions.upgradeRpgGearAction(this, this.state, uid);
+  }
+
+  public socketRpgRune(uid: string, runeId: RuneId, socketIndex?: number): { ok: boolean; reason?: string } {
+    return actions.socketRpgRuneAction(this, this.state, uid, runeId, socketIndex);
+  }
+
+  public unsocketRpgRune(uid: string, socketIndex: number): { ok: boolean; reason?: string } {
+    return actions.unsocketRpgRuneAction(this, this.state, uid, socketIndex);
+  }
+
+  public toggleRpgGearLock(uid: string): boolean {
+    return actions.toggleRpgGearLockAction(this, this.state, uid);
   }
 
   public voteRouteDoor(doorId: string): void {
