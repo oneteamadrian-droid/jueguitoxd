@@ -183,9 +183,10 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
   return (
     <div
       data-testid="multiplayer-lobby"
-      className="fixed inset-0 z-40 flex items-center justify-center p-3 select-none modal-backdrop-scroll bg-[#060609]/94 y2k-scanlines"
+      className="fixed inset-0 z-40 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#060609]/94 y2k-scanlines"
     >
-      <div className="y2k-frame y2k-frame-reticle w-full max-w-xl border-[#5a5f6b] p-4 sm:p-5 my-auto modal-card-compact modal-pad-tight flex flex-col overflow-hidden">
+      <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
+      <div className="y2k-frame y2k-frame-reticle w-full max-w-xl border-[#5a5f6b] p-4 sm:p-5 my-auto shrink-0 modal-card-compact modal-pad-tight flex flex-col overflow-hidden">
         <div className="flex items-start justify-between gap-3 mb-3 shrink-0">
           <div>
             <div className="y2k-label text-[10px] font-bold text-[#c9973e]">
@@ -453,6 +454,7 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
           </>
         )}
         </div>
+      </div>
       </div>
     </div>
   );

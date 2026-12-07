@@ -1,0 +1,226 @@
+/* Mobile, safe-area scroll, and compact landscape/desktop layout rules */
+
+/* Full-bleed dynamic viewport container preventing mobile URL-bar/notch clipping */
+.app-viewport {
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
+  touch-action: none;
+}
+
+/* Smooth touch-scrollable region inside overlays/modals while root stage keeps touch-action: none */
+.safe-overlay-scroll {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.safe-pad-overlay {
+  padding-top: max(12px, var(--safe-top));
+  padding-right: max(12px, var(--safe-right));
+  padding-bottom: max(12px, var(--safe-bottom));
+  padding-left: max(12px, var(--safe-left));
+}
+
+/* Scrollable full-screen backdrop: ALWAYS flex-col + justify-start (never justify-center on overflow-y: auto) */
+.modal-backdrop-scroll {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Safe inner scroll stage: centers short content via child my-auto, never clips y < 0 when overflowing */
+.modal-scroll-stage {
+  width: 100%;
+  min-height: 100%;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: max(12px, var(--safe-top));
+  padding-right: max(14px, var(--safe-right));
+  padding-bottom: max(14px, var(--safe-bottom));
+  padding-left: max(14px, var(--safe-left));
+}
+
+/* Title screen responsive shell: stacked on portrait, compact 2-col on landscape <=500px and desktop >=960px */
+.title-shell {
+  width: 100%;
+  max-width: 34rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.title-shell-header,
+.title-shell-left,
+.title-shell-right,
+.title-shell-footer {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+/* On narrow portrait (< 560px), surface primary CTAs directly beneath the logo before character setup */
+@media (max-width: 559px) {
+  .title-shell-header {
+    order: 1;
+  }
+
+  .title-shell-right {
+    order: 2;
+  }
+
+  .title-shell-left {
+    order: 3;
+  }
+
+  .title-shell-footer {
+    order: 4;
+  }
+}
+
+/* Desktop wide screens (1280x720, 1366x768, 1920x1080): balanced 2-column dashboard fits without scroll */
+@media (min-width: 960px) and (min-height: 501px) {
+  .title-shell {
+    max-width: 66rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+    column-gap: 1.5rem;
+    row-gap: 0.75rem;
+    align-items: start;
+    text-align: left;
+  }
+
+  .title-shell-header {
+    grid-column: 1 / -1;
+    text-align: center;
+  }
+
+  .title-shell-left {
+    grid-column: 1;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .title-shell-right {
+    grid-column: 2;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+
+  .title-shell-footer {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Low-height mobile landscape adaptations (height <= 500px): never affects standard desktop */
+@media (max-height: 500px) {
+  .modal-scroll-stage {
+    padding-top: max(6px, var(--safe-top)) !important;
+    padding-bottom: max(8px, var(--safe-bottom)) !important;
+    padding-left: max(10px, var(--safe-left)) !important;
+    padding-right: max(10px, var(--safe-right)) !important;
+  }
+
+  .modal-card-compact {
+    max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 14px) !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
+  .modal-card-compact.modal-pad-tight {
+    padding: 0.6rem 0.8rem !important;
+  }
+
+  .landscape-short-hide {
+    display: none !important;
+  }
+
+  .landscape-short-compact-header {
+    padding-top: 0.35rem !important;
+    padding-bottom: 0.35rem !important;
+  }
+
+  .title-header-compact {
+    margin-bottom: 0 !important;
+  }
+
+  .title-heading-compact {
+    font-size: 1.125rem !important;
+    line-height: 1.15 !important;
+    letter-spacing: 0.1em !important;
+  }
+
+  .title-card-compact {
+    padding: 0.5rem 0.65rem !important;
+    margin-bottom: 0 !important;
+    gap: 0.35rem !important;
+  }
+
+  .title-hero-preview {
+    width: 54px !important;
+    height: 54px !important;
+  }
+
+  .title-cta-primary {
+    min-height: 44px !important;
+    font-size: 0.95rem !important;
+    letter-spacing: 0.12em !important;
+  }
+
+  .title-cta-secondary {
+    min-height: 44px !important;
+    font-size: 0.82rem !important;
+    padding-top: 0.35rem !important;
+    padding-bottom: 0.35rem !important;
+  }
+}
+
+/* Compact 2-column title screen layout on short landscape (667x375 to 932x430 and <=500px height) */
+@media (max-height: 500px) and (min-width: 560px) {
+  .title-shell {
+    max-width: 58rem !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr) !important;
+    column-gap: 0.75rem !important;
+    row-gap: 0.45rem !important;
+    align-items: start !important;
+    text-align: left !important;
+  }
+
+  .title-shell-header {
+    grid-column: 1 / -1;
+    text-align: center;
+  }
+
+  .title-shell-left {
+    grid-column: 1;
+    align-items: stretch;
+    gap: 0.45rem;
+  }
+
+  .title-shell-right {
+    grid-column: 2;
+    align-items: stretch;
+    gap: 0.4rem;
+  }
+
+  .title-shell-footer {
+    grid-column: 1 / -1;
+  }
+}

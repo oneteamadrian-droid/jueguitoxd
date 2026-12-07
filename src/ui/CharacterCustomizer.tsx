@@ -152,12 +152,13 @@ export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({
   return (
     <div
       data-testid="character-customizer-modal"
-      className="fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6 select-none modal-backdrop-scroll bg-[#060609]/92 y2k-scanlines"
+      className="fixed inset-0 z-40 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#060609]/92 y2k-scanlines"
       role="dialog"
       aria-modal="true"
       aria-label="Personalizar Personaje"
     >
-      <div className="y2k-frame y2k-frame-reticle w-full max-w-3xl border-[#5a5f6b] p-5 sm:p-6 my-auto modal-card-compact modal-pad-tight flex flex-col overflow-hidden">
+      <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
+      <div className="y2k-frame y2k-frame-reticle w-full max-w-3xl border-[#5a5f6b] p-5 sm:p-6 my-auto shrink-0 modal-card-compact modal-pad-tight flex flex-col overflow-hidden">
         <div className="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-[#3a3e47] shrink-0">
           <div>
             <div className="y2k-label text-[10px] font-bold text-[#c9973e]">
@@ -345,6 +346,7 @@ export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({
             Guardar y Volver
           </button>
         </div>
+      </div>
       </div>
     </div>
   );

@@ -15,7 +15,7 @@ export interface TouchUtilityClusterProps {
 
 /**
  * Compact ergonomic left-corner utility controls (Pause, [TAB] Build/RPG, Weapon Swap).
- * Targets stay 40-44px with low idle opacity so they never crowd the combat center.
+ * Targets stay >= 44px with low idle opacity so they feel effortless without crowding combat.
  */
 export const TouchUtilityCluster: React.FC<TouchUtilityClusterProps> = React.memo(({
   activeWeapon,
@@ -31,8 +31,12 @@ export const TouchUtilityCluster: React.FC<TouchUtilityClusterProps> = React.mem
 
   return (
     <div
-      className="flex items-center gap-1.5 pointer-events-auto"
-      style={{ opacity: Math.min(0.86, metrics.idleOpacity + 0.16) }}
+      className="flex items-center pointer-events-auto"
+      style={{
+        gap: metrics.utilityGapPx,
+        opacity: Math.min(0.86, metrics.idleOpacity + 0.16),
+        touchAction: 'none',
+      }}
     >
       {onPause && (
         <button
@@ -40,11 +44,12 @@ export const TouchUtilityCluster: React.FC<TouchUtilityClusterProps> = React.mem
           data-testid="touch-pause-button"
           aria-label="Pausar juego"
           onPointerDown={(e) => {
+            e.preventDefault();
             e.stopPropagation();
             onPause();
           }}
           style={{ width: btnSize, height: btnSize, touchAction: 'none' }}
-          className="y2k-cut-sm flex items-center justify-center border border-[#5a5f6b]/85 bg-[#0a0b0e]/62 active:bg-[#1a1d26] text-[#e5dfd2] cursor-pointer"
+          className="y2k-cut-sm flex items-center justify-center border border-[#5a5f6b]/85 bg-[#0a0b0e]/64 active:bg-[#1a1d26] active:scale-95 text-[#e5dfd2] transition-transform duration-75 cursor-pointer"
         >
           <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true">
             <rect x="6" y="4" width="4" height="16" />
@@ -59,14 +64,15 @@ export const TouchUtilityCluster: React.FC<TouchUtilityClusterProps> = React.mem
           data-testid="touch-build-button"
           aria-label="Abrir build y personaje [TAB]"
           onPointerDown={(e) => {
+            e.preventDefault();
             e.stopPropagation();
             onToggleBuildDrawer();
           }}
           style={{ minWidth: btnSize, height: btnSize, touchAction: 'none' }}
-          className={`y2k-cut-sm relative px-2 flex items-center justify-center border font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer ${
+          className={`y2k-cut-sm relative px-2 flex items-center justify-center border font-mono text-[10px] font-bold uppercase tracking-wider active:scale-95 transition-transform duration-75 cursor-pointer ${
             pendingBuildPoints > 0
-              ? 'border-[#fde047] bg-[#1b170b]/78 text-[#fde047]'
-              : 'border-[#5a5f6b]/85 bg-[#0a0b0e]/62 active:bg-[#1a1d26] text-[#dad5c7]'
+              ? 'border-[#fde047] bg-[#1b170b]/80 text-[#fde047]'
+              : 'border-[#5a5f6b]/85 bg-[#0a0b0e]/64 active:bg-[#1a1d26] text-[#dad5c7]'
           }`}
         >
           TAB
@@ -84,11 +90,12 @@ export const TouchUtilityCluster: React.FC<TouchUtilityClusterProps> = React.mem
           data-testid="touch-weapon-swap-button"
           aria-label={`Cambiar arma (actual: ${currentWeaponMeta.label})`}
           onPointerDown={(e) => {
+            e.preventDefault();
             e.stopPropagation();
             onCycleWeapon();
           }}
           style={{ minWidth: btnSize + 10, height: btnSize, touchAction: 'none' }}
-          className="y2k-cut-sm px-2 flex items-center justify-center border border-[#e5dfd2]/80 bg-[#0a0b0e]/65 active:bg-[#1e212b] text-[#e5dfd2] text-[10px] font-mono font-bold uppercase tracking-wider cursor-pointer"
+          className="y2k-cut-sm px-2 flex items-center justify-center border border-[#e5dfd2]/80 bg-[#0a0b0e]/68 active:bg-[#1e212b] active:scale-95 text-[#e5dfd2] text-[10px] font-mono font-bold uppercase tracking-wider transition-transform duration-75 cursor-pointer"
         >
           {currentWeaponMeta.shortLabel} ↻
         </button>
@@ -106,17 +113,90 @@ export interface TouchActionClusterProps {
   classSkillColor: string;
   hyperReflexActive: boolean;
   metrics: TouchControlMetrics;
-  layout: 'landscape-arc' | 'portrait-row';
+  layout: 'landscape-arc' | 'portrait-grid';
   onMelee: () => void;
   onDash: () => void;
   onAbility: () => void;
   onClassSkill?: () => void;
 }
 
+interface ActionPadButtonProps {
+  testId: string;
+  ariaLabel: string;
+  glyph: string;
+  tag: string;
+  sizePx: number;
+  readyPct: number;
+  readyBorder: string;
+  readyText: string;
+  readyBg: string;
+  fillTint: string;
+  highlighted?: boolean;
+  onPress: () => void;
+}
+
+const ActionPadButton: React.FC<ActionPadButtonProps> = ({
+  testId,
+  ariaLabel,
+  glyph,
+  tag,
+  sizePx,
+  readyPct,
+  readyBorder,
+  readyText,
+  readyBg,
+  fillTint,
+  highlighted = false,
+  onPress,
+}) => {
+  const clamped = Math.max(0, Math.min(1, readyPct));
+  const ready = clamped >= 0.99;
+
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      aria-label={ariaLabel}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onPress();
+      }}
+      style={{
+        width: sizePx,
+        height: sizePx,
+        touchAction: 'none',
+        borderColor: highlighted ? '#e5dfd2' : ready ? readyBorder : '#3a3e47',
+        color: highlighted ? '#e5dfd2' : ready ? readyText : '#7a776f',
+        backgroundColor: ready ? readyBg : 'rgba(10, 11, 14, 0.6)',
+        boxShadow: ready
+          ? `inset 0 0 0 1px rgba(255,255,255,0.12), 0 0 8px ${fillTint}`
+          : 'none',
+      }}
+      className="relative overflow-hidden rounded-full flex flex-col items-center justify-center border-2 font-mono font-bold leading-none active:scale-95 transition-transform duration-75 cursor-pointer select-none"
+    >
+      {/* Cooldown charge fill rising cleanly from bottom while recharging */}
+      {!ready && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 transition-[height] duration-75"
+          style={{
+            height: `${Math.round(clamped * 100)}%`,
+            backgroundColor: fillTint,
+          }}
+        />
+      )}
+      <span className="relative z-10 text-[12px] leading-none">{glyph}</span>
+      <span className="relative z-10 text-[8px] mt-0.5 tracking-wider opacity-90">{tag}</span>
+    </button>
+  );
+};
+
 /**
- * Ergonomic combat action buttons ([Q], [C] Pulso, Sword, Dash).
- * - In landscape-arc: compact 2x2 / arc cluster tucked tightly next to the right aim stick.
- * - In portrait-row: single compact row above the right aim stick to keep central arena open.
+ * Ergonomic 2x2 combat action cluster ([Q], [C] Pulso, Sword, Dash).
+ * - Targets are always >= 44px with explicit actionGapPx separation to prevent mis-taps.
+ * - Dash sits bottom-right closest to the aim/fire thumb for instant panic dodges.
+ * - Consistent 2x2 layout in both landscape and portrait prevents narrow-screen collisions.
  */
 export const TouchActionCluster: React.FC<TouchActionClusterProps> = React.memo(({
   dashReadyPct,
@@ -134,124 +214,71 @@ export const TouchActionCluster: React.FC<TouchActionClusterProps> = React.memo(
   onClassSkill,
 }) => {
   const btn = metrics.actionButtonPx;
-  const abilityReady = abilityReadyPct >= 0.99;
-  const classSkillReady = classSkillReadyPct >= 0.99;
-  const meleeReady = meleeReadyPct >= 0.99;
-  const dashReady = dashReadyPct >= 0.99;
-
-  const classBtn = (
-    <button
-      type="button"
-      data-testid="touch-class-skill-button"
-      aria-label="Habilidad de clase [Q]"
-      onPointerDown={(e) => {
-        e.stopPropagation();
-        onClassSkill?.();
-      }}
-      style={{
-        width: btn,
-        height: btn,
-        touchAction: 'none',
-        borderColor: classSkillReady ? classSkillColor : '#3a3e47',
-        color: classSkillReady ? classSkillColor : '#6d6a63',
-      }}
-      className={`rounded-full flex flex-col items-center justify-center border text-[10px] font-mono font-bold leading-none transition-colors cursor-pointer ${
-        classSkillReady ? 'bg-[#15131c]/75' : 'bg-[#0a0b0e]/55'
-      }`}
-    >
-      <span className="text-[11px]">{classSkillGlyph}</span>
-      <span className="text-[8px] opacity-90">Q</span>
-    </button>
-  );
-
-  const pulseBtn = (
-    <button
-      type="button"
-      data-testid="touch-ability-button"
-      aria-label="Pulso de Ruptura [C]"
-      onPointerDown={(e) => {
-        e.stopPropagation();
-        onAbility();
-      }}
-      style={{ width: btn, height: btn, touchAction: 'none' }}
-      className={`rounded-full flex flex-col items-center justify-center border text-[9px] font-mono font-bold uppercase leading-none transition-colors cursor-pointer ${
-        hyperReflexActive
-          ? 'bg-[#211b10]/82 border-[#e5dfd2] text-[#e5dfd2]'
-          : abilityReady
-            ? 'bg-[#1b160d]/76 border-[#c9973e] text-[#c9973e]'
-            : 'bg-[#0a0b0e]/55 border-[#3a3e47] text-[#6d6a63]'
-      }`}
-    >
-      <span className="text-[10px]">◎</span>
-      <span className="text-[8px]">C</span>
-    </button>
-  );
-
-  const meleeBtn = (
-    <button
-      type="button"
-      data-testid="touch-melee-button"
-      aria-label="Espada cuerpo a cuerpo"
-      onPointerDown={(e) => {
-        e.stopPropagation();
-        onMelee();
-      }}
-      style={{ width: btn, height: btn, touchAction: 'none' }}
-      className={`rounded-full flex flex-col items-center justify-center border text-[9px] font-mono font-bold uppercase leading-none transition-colors cursor-pointer ${
-        meleeReady
-          ? 'bg-[#231015]/78 border-[#d92638] text-[#e5dfd2]'
-          : 'bg-[#0a0b0e]/55 border-[#3a3e47] text-[#6d6a63]'
-      }`}
-    >
-      <span className="text-[11px]">⚔</span>
-      <span className="text-[8px]">ESP</span>
-    </button>
-  );
-
-  const dashBtn = (
-    <button
-      type="button"
-      data-testid="touch-dash-button"
-      aria-label="Dash"
-      onPointerDown={(e) => {
-        e.stopPropagation();
-        onDash();
-      }}
-      style={{ width: btn, height: btn, touchAction: 'none' }}
-      className={`rounded-full flex flex-col items-center justify-center border text-[9px] font-mono font-bold uppercase leading-none transition-colors cursor-pointer ${
-        dashReady
-          ? 'bg-[#191b21]/78 border-[#e5dfd2] text-[#e5dfd2]'
-          : 'bg-[#0a0b0e]/55 border-[#3a3e47] text-[#6d6a63]'
-      }`}
-    >
-      <span className="text-[11px]">»</span>
-      <span className="text-[8px]">DSH</span>
-    </button>
-  );
-
-  if (layout === 'landscape-arc') {
-    return (
-      <div
-        className="grid grid-cols-2 gap-1.5 pointer-events-auto"
-        style={{ opacity: Math.min(0.88, metrics.idleOpacity + 0.2) }}
-      >
-        {classBtn}
-        {pulseBtn}
-        {meleeBtn}
-        {dashBtn}
-      </div>
-    );
-  }
 
   return (
     <div
-      className="flex items-center gap-1.5 pointer-events-auto"
-      style={{ opacity: Math.min(0.88, metrics.idleOpacity + 0.18) }}
+      data-testid="touch-action-cluster"
+      data-cluster-layout={layout}
+      className="grid grid-cols-2 pointer-events-auto"
+      style={{
+        gap: metrics.actionGapPx,
+        opacity: Math.min(0.9, metrics.idleOpacity + 0.22),
+        touchAction: 'none',
+      }}
     >
-      {classBtn}
-      {pulseBtn}
-      {meleeBtn}
-      {dashBtn}
+      <ActionPadButton
+        testId="touch-class-skill-button"
+        ariaLabel="Habilidad de clase [Q]"
+        glyph={classSkillGlyph}
+        tag="Q"
+        sizePx={btn}
+        readyPct={classSkillReadyPct}
+        readyBorder={classSkillColor}
+        readyText={classSkillColor}
+        readyBg="rgba(21, 19, 28, 0.78)"
+        fillTint={`${classSkillColor}38`}
+        onPress={() => onClassSkill?.()}
+      />
+      <ActionPadButton
+        testId="touch-ability-button"
+        ariaLabel="Pulso de Ruptura [C]"
+        glyph="◎"
+        tag="C"
+        sizePx={btn}
+        readyPct={abilityReadyPct}
+        readyBorder="#c9973e"
+        readyText="#c9973e"
+        readyBg={hyperReflexActive ? 'rgba(33, 27, 16, 0.86)' : 'rgba(27, 22, 13, 0.78)'}
+        fillTint="rgba(201, 151, 62, 0.28)"
+        highlighted={hyperReflexActive}
+        onPress={onAbility}
+      />
+      <ActionPadButton
+        testId="touch-melee-button"
+        ariaLabel="Espada cuerpo a cuerpo"
+        glyph="⚔"
+        tag="ESP"
+        sizePx={btn}
+        readyPct={meleeReadyPct}
+        readyBorder="#d92638"
+        readyText="#e5dfd2"
+        readyBg="rgba(35, 16, 21, 0.8)"
+        fillTint="rgba(217, 38, 56, 0.3)"
+        onPress={onMelee}
+      />
+      <ActionPadButton
+        testId="touch-dash-button"
+        ariaLabel="Dash"
+        glyph="»"
+        tag="DSH"
+        sizePx={btn}
+        readyPct={dashReadyPct}
+        readyBorder="#e5dfd2"
+        readyText="#e5dfd2"
+        readyBg="rgba(25, 27, 33, 0.82)"
+        fillTint="rgba(229, 223, 210, 0.24)"
+        onPress={onDash}
+      />
     </div>
   );
 });

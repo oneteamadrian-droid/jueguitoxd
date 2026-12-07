@@ -32,19 +32,19 @@ export const ClassSelectorPanel: React.FC<ClassSelectorPanelProps> = ({
   return (
     <div
       data-testid="class-selector-panel"
-      className="w-full max-w-xl y2k-frame y2k-frame-reticle p-2.5 mb-3.5 text-left"
+      className="w-full y2k-frame y2k-frame-reticle p-2.5 text-left title-card-compact"
     >
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <span className="y2k-label text-[9px] font-bold text-[#c9973e]">
-          CLASE TÁCTICA // 5 ARQUETIPOS · 15 ESPECIALIZACIONES
+      <div className="flex items-center justify-between gap-2 mb-1.5">
+        <span className="y2k-label text-[9px] font-bold text-[#c9973e] truncate">
+          CLASE TÁCTICA // 5 ARQUETIPOS
         </span>
-        <span className="font-mono text-[10px] font-bold text-[#fde047]">
-          NVL {rpg?.level ?? 1} · {skillPts} PT{skillPts === 1 ? '' : 'S'} HAB. [TAB]
+        <span className="font-mono text-[10px] font-bold text-[#fde047] shrink-0">
+          NVL {rpg?.level ?? 1} · {skillPts} PT{skillPts === 1 ? '' : 'S'} HAB.
         </span>
       </div>
 
       {/* 5 compact class tabs */}
-      <div className="grid grid-cols-5 gap-1 mb-2">
+      <div className="grid grid-cols-5 gap-1 mb-1.5">
         {CLASS_CATALOG.map((cls) => {
           const active = cls.id === selectedId;
           return (
@@ -54,7 +54,7 @@ export const ClassSelectorPanel: React.FC<ClassSelectorPanelProps> = ({
               data-testid={`select-class-${cls.id}`}
               onClick={() => onSelectClass?.(cls.id)}
               style={{ borderColor: active ? cls.accentColor : '#2c303a' }}
-              className={`y2k-cut-sm px-1.5 py-1.5 border text-center transition-colors cursor-pointer ${
+              className={`y2k-cut-sm min-h-[44px] px-1 py-1.5 border text-center flex flex-col items-center justify-center transition-colors cursor-pointer ${
                 active
                   ? 'bg-[#171923] text-[#e5dfd2]'
                   : 'bg-[#0b0c10] text-[#8d887d] hover:text-[#dad5c7] hover:border-[#4a4e59]'
@@ -63,7 +63,7 @@ export const ClassSelectorPanel: React.FC<ClassSelectorPanelProps> = ({
               <div className="text-sm leading-none" style={{ color: cls.accentColor }}>
                 {cls.glyph}
               </div>
-              <div className="font-display font-bold text-[10px] uppercase tracking-wide mt-1 truncate">
+              <div className="font-display font-bold text-[10px] uppercase tracking-wide mt-1 truncate max-w-full">
                 {cls.shortName}
               </div>
             </button>
@@ -73,7 +73,7 @@ export const ClassSelectorPanel: React.FC<ClassSelectorPanelProps> = ({
 
       {/* Selected class summary card */}
       <div
-        className="y2k-cut-sm bg-[#0c0d12] border px-2.5 py-2 flex flex-col gap-1.5"
+        className="y2k-cut-sm bg-[#0c0d12] border px-2.5 py-1.5 flex flex-col gap-1.5"
         style={{ borderColor: `${activeClass.accentColor}88` }}
       >
         <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -84,7 +84,7 @@ export const ClassSelectorPanel: React.FC<ClassSelectorPanelProps> = ({
             <span className="font-display font-bold text-xs sm:text-sm uppercase tracking-wider text-[#e5dfd2]">
               {activeClass.name}
             </span>
-            <span className="font-mono text-[9px] text-[#9b968a] hidden sm:inline">
+            <span className="font-mono text-[9px] text-[#9b968a] hidden sm:inline landscape-short-hide">
               · {activeClass.title}
             </span>
           </div>
@@ -107,7 +107,7 @@ export const ClassSelectorPanel: React.FC<ClassSelectorPanelProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-mono text-[10px] leading-snug">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-mono text-[10px] leading-snug landscape-short-hide">
           <div className="bg-[#101219] border border-[#262a34] px-2 py-1">
             <span className="font-bold text-[#c9973e]">PASIVA · {activeClass.passiveName}: </span>
             <span className="text-[#c7c2b6]">{activeClass.passiveSummary}</span>
@@ -120,7 +120,7 @@ export const ClassSelectorPanel: React.FC<ClassSelectorPanelProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 font-mono text-[9px] text-[#9b968a]">
+        <div className="flex flex-wrap items-center gap-1.5 font-mono text-[9px] text-[#9b968a] landscape-short-hide">
           <span className="uppercase font-bold text-[#8d887d]">RAMAS:</span>
           {branches.map((b) => (
             <span

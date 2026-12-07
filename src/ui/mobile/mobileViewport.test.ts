@@ -1,13 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { Camera } from '../../engine/Camera';
 import { InputManager } from '../../engine/InputManager';
 import {
   computeMobileLayout,
+  computeTitleLayoutMode,
+  computeTouchClusterGeometry,
   LOW_HEIGHT_OVERLAY_MAX_PX,
+  MIN_ACTION_GAP_PX,
+  MIN_CLUSTER_STICK_GAP_PX,
   MIN_MOBILE_COMBAT_CLEARANCE_RATIO,
+  MIN_TOUCH_TARGET_PX,
   parseTouchOverride,
 } from './viewportLayout';
+
+function collectTsxFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...collectTsxFiles(full));
+    } else if (entry.isFile() && entry.name.endsWith('.tsx')) {
+      out.push(full);
+    }
+  }
+  return out;
+}
 
 test('parseTouchOverride parses ?touch=1, ?touch=0, and auto cleanly', () => {
   assert.equal(parseTouchOverride('?touch=1'), 'force-on');
@@ -16,9 +36,10 @@ test('parseTouchOverride parses ?touch=1, ?touch=0, and auto cleanly', () => {
   assert.equal(parseTouchOverride(''), 'auto');
 });
 
-test('Desktop viewports and ?touch=0 override keep desktop layout completely intact', () => {
+test('Desktop viewports and ?touch=0 override keep desktop layout intact and activate 2-col title dashboard', () => {
   const desktopCases = [
     { width: 1280, height: 720, coarsePointer: false, hasTouchPoints: false },
+    { width: 1366, height: 768, coarsePointer: false, hasTouchPoints: false },
     { width: 1440, height: 900, coarsePointer: false, hasTouchPoints: false },
     { width: 1920, height: 1080, coarsePointer: false, hasTouchPoints: true }, // Touchscreen laptop
   ];
@@ -26,6 +47,7 @@ test('Desktop viewports and ?touch=0 override keep desktop layout completely int
   for (const vp of desktopCases) {
     const layout = computeMobileLayout({ ...vp, touchOverride: 'auto' });
     assert.equal(layout.mode, 'desktop', `Expected desktop mode for ${vp.width}x${vp.height}`);
+    assert.equal(layout.titleLayoutMode, 'desktop-two-col', `Expected 2-col title on ${vp.width}x${vp.height}`);
     assert.equal(layout.isTouchMode, false);
     assert.equal(layout.isMobileCompactHud, false);
     assert.equal(layout.isLowHeightOverlay, false);
@@ -43,16 +65,48 @@ test('Desktop viewports and ?touch=0 override keep desktop layout completely int
   assert.equal(forcedDesktop.mode, 'desktop');
   assert.equal(forcedDesktop.isTouchMode, false);
   assert.equal(forcedDesktop.isMobileCompactHud, false);
-  // Low-height safety flag still protects modals if height <= 430px
+  // Low-height safety flag still protects modals when height <= 500px
   assert.equal(forcedDesktop.isLowHeightOverlay, true);
+  assert.equal(forcedDesktop.titleLayoutMode, 'landscape-compact');
 });
 
-test('Mobile landscape viewports (667x375, 844x390, 915x412, 932x430) activate compact HUD, >=75% clearance & 40-44px targets', () => {
+test('Compact landscape title layout activates for height <= 500px (667x375 through 932x430 & 900x500)', () => {
+  assert.equal(LOW_HEIGHT_OVERLAY_MAX_PX, 500);
+  const compactLandscapeCases = [
+    [667, 375],
+    [740, 360],
+    [844, 390],
+    [915, 412],
+    [932, 430],
+    [900, 500],
+  ] as const;
+
+  for (const [w, h] of compactLandscapeCases) {
+    assert.equal(computeTitleLayoutMode(w, h), 'landscape-compact', `Expected landscape-compact for ${w}x${h}`);
+    const layout = computeMobileLayout({
+      width: w,
+      height: h,
+      coarsePointer: true,
+      hasTouchPoints: true,
+      touchOverride: 'auto',
+    });
+    assert.equal(layout.isLowHeightOverlay, true, `${w}x${h} must set isLowHeightOverlay`);
+    assert.equal(layout.titleLayoutMode, 'landscape-compact');
+  }
+
+  // Portrait stacks cleanly; 1280x720 / 1366x768 use 2-col desktop
+  assert.equal(computeTitleLayoutMode(375, 667), 'stacked');
+  assert.equal(computeTitleLayoutMode(390, 844), 'stacked');
+  assert.equal(computeTitleLayoutMode(1280, 720), 'desktop-two-col');
+  assert.equal(computeTitleLayoutMode(1366, 768), 'desktop-two-col');
+});
+
+test('Mobile landscape viewports activate compact HUD, >=75% clearance, >=44px targets, and zero cluster overlap', () => {
   const landscapeDevices = [
-    { name: 'iPhone SE', width: 667, height: 375 },
-    { name: 'iPhone 14', width: 844, height: 390 },
-    { name: 'Pixel 7', width: 915, height: 412 },
-    { name: 'iPhone 15 Pro Max', width: 932, height: 430 },
+    { name: 'iPhone SE', width: 667, height: 375, safe: { left: 0, right: 0, top: 0, bottom: 0 } },
+    { name: 'iPhone 14 (notch)', width: 844, height: 390, safe: { left: 44, right: 44, top: 0, bottom: 21 } },
+    { name: 'Pixel 7', width: 915, height: 412, safe: { left: 24, right: 24, top: 0, bottom: 16 } },
+    { name: 'iPhone 15 Pro Max', width: 932, height: 430, safe: { left: 50, right: 50, top: 0, bottom: 21 } },
   ];
 
   for (const dev of landscapeDevices) {
@@ -68,32 +122,56 @@ test('Mobile landscape viewports (667x375, 844x390, 915x412, 932x430) activate c
     assert.equal(layout.orientation, 'landscape');
     assert.equal(layout.isTouchMode, true);
     assert.equal(layout.isMobileCompactHud, true);
-    assert.equal(
-      layout.isLowHeightOverlay,
-      dev.height <= LOW_HEIGHT_OVERLAY_MAX_PX,
-      `${dev.name} low-height overlay check`,
-    );
+    assert.equal(layout.isLowHeightOverlay, dev.height <= LOW_HEIGHT_OVERLAY_MAX_PX);
     assert.ok(
       layout.combatClearanceRatio >= MIN_MOBILE_COMBAT_CLEARANCE_RATIO,
-      `${dev.name} (${dev.width}x${dev.height}) clearance ${layout.combatClearanceRatio} must be >= ${MIN_MOBILE_COMBAT_CLEARANCE_RATIO}`,
+      `${dev.name} clearance ${layout.combatClearanceRatio} must be >= ${MIN_MOBILE_COMBAT_CLEARANCE_RATIO}`,
     );
     assert.ok(
-      layout.touchMetrics.actionButtonPx >= 40 && layout.touchMetrics.actionButtonPx <= 44,
-      `${dev.name} action button size ${layout.touchMetrics.actionButtonPx} must be 40-44px`,
+      layout.touchMetrics.actionButtonPx >= MIN_TOUCH_TARGET_PX,
+      `${dev.name} action button size ${layout.touchMetrics.actionButtonPx} must be >= ${MIN_TOUCH_TARGET_PX}px`,
     );
     assert.ok(
-      layout.touchMetrics.utilityButtonPx >= 40 && layout.touchMetrics.utilityButtonPx <= 44,
-      `${dev.name} utility button size ${layout.touchMetrics.utilityButtonPx} must be 40-44px`,
+      layout.touchMetrics.utilityButtonPx >= MIN_TOUCH_TARGET_PX,
+      `${dev.name} utility button size ${layout.touchMetrics.utilityButtonPx} must be >= ${MIN_TOUCH_TARGET_PX}px`,
+    );
+    assert.ok(
+      layout.touchMetrics.actionGapPx >= MIN_ACTION_GAP_PX,
+      `${dev.name} action gap ${layout.touchMetrics.actionGapPx} must be >= ${MIN_ACTION_GAP_PX}px`,
+    );
+    assert.ok(
+      layout.touchMetrics.clusterStickGapPx >= MIN_CLUSTER_STICK_GAP_PX,
+      `${dev.name} cluster-to-stick gap ${layout.touchMetrics.clusterStickGapPx} must be >= ${MIN_CLUSTER_STICK_GAP_PX}px`,
     );
     assert.ok(
       layout.touchMetrics.idleOpacity <= 0.65 && layout.touchMetrics.activeOpacity > layout.touchMetrics.idleOpacity,
       `${dev.name} touch controls must use low idle opacity`,
     );
+
+    const geom = computeTouchClusterGeometry(layout, dev.safe);
+    assert.equal(geom.hasAnyOverlap, false, `${dev.name} touch clusters must never overlap or clip`);
+    assert.ok(
+      geom.minRightClusterGapPx >= MIN_ACTION_GAP_PX,
+      `${dev.name} min right-cluster gap ${geom.minRightClusterGapPx} must be >= ${MIN_ACTION_GAP_PX}px`,
+    );
+    assert.ok(
+      geom.aimStick.left - geom.actionButtons.dash.right >= MIN_CLUSTER_STICK_GAP_PX,
+      `${dev.name} dash-to-fire-stick gap must be >= ${MIN_CLUSTER_STICK_GAP_PX}px`,
+    );
+    assert.ok(
+      geom.centerCorridorWidthPx >= 180,
+      `${dev.name} center combat corridor ${geom.centerCorridorWidthPx}px must stay wide open`,
+    );
+    assert.ok(
+      geom.topClearancePx >= 160,
+      `${dev.name} vertical clearance ${geom.topClearancePx}px between top HUD and controls`,
+    );
   }
 });
 
-test('Mobile portrait viewports (375x667, 390x844, 412x915) activate portrait bottom-deck layout with >=75% clearance', () => {
+test('Mobile portrait viewports activate portrait bottom-deck layout with >=44px targets and zero overlap', () => {
   const portraitDevices = [
+    { name: 'Compact Android', width: 360, height: 640 },
     { name: 'iPhone SE', width: 375, height: 667 },
     { name: 'iPhone 14', width: 390, height: 844 },
     { name: 'Pixel 7', width: 412, height: 915 },
@@ -117,8 +195,73 @@ test('Mobile portrait viewports (375x667, 390x844, 412x915) activate portrait bo
       layout.combatClearanceRatio >= MIN_MOBILE_COMBAT_CLEARANCE_RATIO,
       `${dev.name} portrait clearance ${layout.combatClearanceRatio} must be >= ${MIN_MOBILE_COMBAT_CLEARANCE_RATIO}`,
     );
-    assert.ok(layout.touchMetrics.actionButtonPx >= 40 && layout.touchMetrics.actionButtonPx <= 44);
+    assert.ok(layout.touchMetrics.actionButtonPx >= MIN_TOUCH_TARGET_PX);
+    assert.ok(layout.touchMetrics.utilityButtonPx >= MIN_TOUCH_TARGET_PX);
+
+    const geom = computeTouchClusterGeometry(layout, { top: 44, bottom: 24 });
+    assert.equal(geom.hasAnyOverlap, false, `${dev.name} portrait clusters must not overlap`);
+    assert.ok(
+      geom.minRightClusterGapPx >= MIN_ACTION_GAP_PX,
+      `${dev.name} portrait min right-cluster gap ${geom.minRightClusterGapPx} must be >= ${MIN_ACTION_GAP_PX}px`,
+    );
+    assert.ok(
+      geom.centerCorridorWidthPx >= 60,
+      `${dev.name} portrait horizontal gap between utility and action cluster (${geom.centerCorridorWidthPx}px) must stay clear`,
+    );
   }
+});
+
+test('Scrollable overlays and CSS enforce justify-start + modal-scroll-stage + safe-areas (zero y < 0 clipping traps)', () => {
+  const cssPath = path.resolve(process.cwd(), 'src/ui/mobile/mobileLayout.css');
+  const css = fs.readFileSync(cssPath, 'utf8');
+
+  // CSS invariants: combat canvas uses touch-action: none; scrollable overlays use pan-y + justify-start + safe-area insets
+  assert.match(css, /\.app-viewport\s*\{[^}]*touch-action:\s*none;/s);
+  assert.match(css, /\.modal-backdrop-scroll\s*\{[^}]*justify-content:\s*flex-start;/s);
+  assert.match(css, /\.modal-backdrop-scroll\s*\{[^}]*overflow-y:\s*auto;/s);
+  assert.match(css, /\.modal-backdrop-scroll\s*\{[^}]*touch-action:\s*pan-y;/s);
+  assert.doesNotMatch(css, /\.modal-backdrop-scroll\s*\{[^}]*justify-content:\s*center/s);
+  assert.match(css, /\.modal-scroll-stage\s*\{[^}]*min-height:\s*100%;/s);
+  assert.match(css, /\.modal-scroll-stage\s*\{[^}]*var\(--safe-top\)[^}]*var\(--safe-bottom\)/s);
+  assert.match(css, /@media\s*\(max-height:\s*500px\)/);
+  assert.match(css, /@media\s*\(max-height:\s*500px\)\s*and\s*\(min-width:\s*560px\)/);
+  assert.match(css, /@media\s*\(min-width:\s*960px\)\s*and\s*\(min-height:\s*501px\)/);
+
+  // TSX audit across every UI component: no modal-backdrop-scroll container may combine overflow scrolling with justify-center
+  const uiDir = path.resolve(process.cwd(), 'src/ui');
+  const tsxFiles = collectTsxFiles(uiDir);
+  let checkedBackdrops = 0;
+
+  for (const file of tsxFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    const rel = path.relative(process.cwd(), file);
+    const classMatches = content.matchAll(/className=(?:"([^"]*modal-backdrop-scroll[^"]*)"|\{`([^`]*modal-backdrop-scroll[^`]*)`\})/g);
+    for (const match of classMatches) {
+      checkedBackdrops++;
+      const cls = match[1] ?? match[2] ?? '';
+      assert.doesNotMatch(
+        cls,
+        /\bjustify-center\b/,
+        `${rel}: modal-backdrop-scroll must NOT use justify-center (clips top content to y < 0)`,
+      );
+      assert.match(
+        cls,
+        /\bflex-col\b/,
+        `${rel}: modal-backdrop-scroll must use flex-col so vertical alignment is controlled by justify-start`,
+      );
+      assert.match(
+        cls,
+        /\bjustify-start\b/,
+        `${rel}: modal-backdrop-scroll must explicitly use justify-start`,
+      );
+      assert.ok(
+        content.includes('modal-scroll-stage') && content.includes('my-auto'),
+        `${rel}: modal-backdrop-scroll must pair with modal-scroll-stage (min-h-full) and inner my-auto`,
+      );
+    }
+  }
+
+  assert.ok(checkedBackdrops >= 8, `Expected at least 8 scrollable overlay backdrops audited, found ${checkedBackdrops}`);
 });
 
 test('Camera adapts zoom cleanly across desktop, mobile landscape, and portrait without distortion or room leakage', () => {

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./ui/mobile/mobileLayout.css";
 
 @layer base {
   :root {
@@ -252,91 +253,6 @@
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
-  }
-}
-
-/* Full-bleed dynamic viewport container preventing mobile URL-bar/notch clipping */
-.app-viewport {
-  width: 100vw;
-  width: 100dvw;
-  height: 100vh;
-  height: 100dvh;
-  touch-action: none;
-}
-
-/* Smooth touch-scrollable region inside overlays/modals while root stage keeps touch-action: none */
-.safe-overlay-scroll {
-  touch-action: pan-y;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-}
-
-.safe-pad-overlay {
-  padding-top: max(12px, var(--safe-top));
-  padding-right: max(12px, var(--safe-right));
-  padding-bottom: max(12px, var(--safe-bottom));
-  padding-left: max(12px, var(--safe-left));
-}
-
-.modal-backdrop-scroll {
-  height: 100dvh;
-  max-height: 100dvh;
-  overflow-y: auto;
-  touch-action: pan-y;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  padding-top: max(12px, var(--safe-top));
-  padding-right: max(12px, var(--safe-right));
-  padding-bottom: max(12px, var(--safe-bottom));
-  padding-left: max(12px, var(--safe-left));
-}
-
-/* Low-height mobile landscape adaptations (height <= 430px): never affects desktop */
-@media (max-height: 430px) {
-  .modal-backdrop-scroll {
-    align-items: flex-start !important;
-    padding-top: max(6px, var(--safe-top)) !important;
-    padding-bottom: max(8px, var(--safe-bottom)) !important;
-    padding-left: max(10px, var(--safe-left)) !important;
-    padding-right: max(10px, var(--safe-right)) !important;
-  }
-
-  .modal-card-compact {
-    max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 12px) !important;
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
-  }
-
-  .modal-card-compact.modal-pad-tight {
-    padding: 0.65rem 0.85rem !important;
-  }
-
-  .landscape-short-hide {
-    display: none !important;
-  }
-
-  .landscape-short-compact-header {
-    padding-top: 0.35rem !important;
-    padding-bottom: 0.35rem !important;
-  }
-}
-
-/* Ergonomic 2-column title screen layout on mobile landscape (667x375, 844x390, etc.) */
-@media (max-height: 430px) and (min-width: 560px) {
-  .title-landscape-shell {
-    max-width: 56rem !important;
-    display: grid !important;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr) !important;
-    align-items: start !important;
-    gap: 0.75rem !important;
-    text-align: left !important;
-  }
-
-  .title-landscape-left,
-  .title-landscape-right {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
   }
 }
 
