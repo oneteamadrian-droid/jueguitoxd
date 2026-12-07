@@ -19,23 +19,23 @@ export const HEAVY_TELEGRAPH_PALETTE = {
   gold: '#fbbf24',
 } as const;
 
-/** Combat fairness timing floors for 2-HP heavy attacks. */
+/** Combat fairness timing floors for 2-HP heavy attacks (agile yet readable). */
 export const HEAVY_TELEGRAPH_FLOORS = {
-  directWindupSec: 0.82,
-  aoeImpactSec: 1.02,
-  globalHeavyStaggerSec: 0.52,
-  /** Maximum 1 heavy (2-HP) hit allowed to resolve on the same player within 0.40s. */
-  playerHeavyHitWindowSec: 0.4,
+  directWindupSec: 0.64,
+  aoeImpactSec: 0.8,
+  globalHeavyStaggerSec: 0.38,
+  /** Maximum 1 heavy (2-HP) hit allowed to resolve on the same player within 0.30s. */
+  playerHeavyHitWindowSec: 0.3,
 } as const;
 
 /**
  * Dynamic room attack token budget scaling cleanly by stage:
- * Stage 1 -> 4 | Stage 2 -> 6 | Stage 3 -> 8 | Stage 4+ -> 10
+ * Stage 1 -> 6 | Stage 2 -> 8 | Stage 3 -> 10 | Stage 4+ -> 12
  * plus co-op squad bonus and +2 crossfire tokens if any player reaches anti-static Level 3 (Stage 2+).
  */
 export function getDynamicAttackTokenCap(world: World): number {
   const stage = Math.max(1, world.room.floorNumber);
-  const stageBase = stage >= 4 ? 10 : stage === 3 ? 8 : stage === 2 ? 6 : 4;
+  const stageBase = stage >= 4 ? 12 : stage === 3 ? 10 : stage === 2 ? 8 : 6;
   const coopBonus = world.getCoop().attackTokensBonus;
   let antiStaticBonus = 0;
   if (stage >= 2) {
@@ -94,12 +94,11 @@ export function clearHeavyEnemyFlags(enemy: EnemyEntity): void {
   enemy.isHeavyTelegraph = false;
 }
 
-/** Stage 2+: Detects incoming player projectiles threatening a Feinter to trigger reactive feint. */
-export function hasIncomingProjectileNearEnemy(world: World, enemy: EnemyEntity, detectRadius = 115): boolean {
-  if (world.room.floorNumber < 2) return false;
+/** Active from Stage 1 Room 1: Detects incoming player ranged projectiles threatening an enemy. */
+export function hasIncomingProjectileNearEnemy(world: World, enemy: EnemyEntity, detectRadius = 135): boolean {
   let threatened = false;
   world.projectiles.forEachActive((proj) => {
-    if (threatened || proj.owner !== 'player') return;
+    if (threatened || proj.owner !== 'player' || proj.kind === 'slash_wave' || proj.kind === 'singularity_orb') return;
     const dx = enemy.x - proj.x;
     const dy = enemy.y - proj.y;
     const distSq = dx * dx + dy * dy;
@@ -110,21 +109,27 @@ export function hasIncomingProjectileNearEnemy(world: World, enemy: EnemyEntity,
   return threatened;
 }
 
-/** Stage 2+: Swarmer short closing leap when within <= 140px of target player. */
+/** Active from Stage 1 Room 1: Swarmer short predictive closing leap when within <= 165px of target player. */
 export function trySwarmerStage2Leap(
   world: World,
   enemy: EnemyEntity,
   distToPlayer: number,
   angleToPlayer: number,
   chillMult: number,
+  player?: PlayerEntity,
 ): boolean {
-  if (world.room.floorNumber < 2) return false;
-  if (distToPlayer > 140 || distToPlayer < 44 || enemy.attackCooldown > 0) return false;
-  const leapSpeed = enemy.baseSpeed * 2.45 * chillMult;
-  enemy.vx = Math.cos(angleToPlayer) * leapSpeed;
-  enemy.vy = Math.sin(angleToPlayer) * leapSpeed;
-  enemy.attackCooldown = 2.15;
-  enemy.feintFlash = 0.7;
+  if (distToPlayer > 165 || distToPlayer < 42 || enemy.attackCooldown > 0) return false;
+  let leapAngle = angleToPlayer;
+  if (player) {
+    const leadT = Math.min(0.28, distToPlayer / Math.max(220, enemy.baseSpeed * 2.5));
+    leapAngle = Math.atan2(player.y + player.vy * leadT - enemy.y, player.x + player.vx * leadT - enemy.x);
+  }
+  const leapSpeed = enemy.baseSpeed * 2.55 * chillMult;
+  enemy.vx = Math.cos(leapAngle) * leapSpeed;
+  enemy.vy = Math.sin(leapAngle) * leapSpeed;
+  enemy.angle = leapAngle;
+  enemy.attackCooldown = 1.85;
+  enemy.feintFlash = 0.72;
   world.spawnParticles(enemy.x, enemy.y, '#fb7185', 6, 150, [1.8, 3.2]);
   return true;
 }
@@ -171,7 +176,7 @@ export function spawnBlinkerStage3OriginDecoy(
     originX,
     originY,
     isElite ? 70 : 60,
-    1.02,
+    HEAVY_TELEGRAPH_FLOORS.aoeImpactSec,
     1,
     '#ec4899',
     undefined,
@@ -195,8 +200,8 @@ export function spawnMortarStageVolley(
   const isHeavyDirect = (stage >= 3 || enemy.isElite) && canStartHeavyTelegraph(world, enemy);
   const directDamage: 1 | 2 = isHeavyDirect ? 2 : 1;
   const impactDelay = isHeavyDirect
-    ? Math.max(HEAVY_TELEGRAPH_FLOORS.aoeImpactSec, 1.06 - campPressure * 0.04)
-    : Math.max(0.82, 0.98 - campPressure * 0.14);
+    ? Math.max(HEAVY_TELEGRAPH_FLOORS.aoeImpactSec, 0.84 - campPressure * 0.04)
+    : Math.max(0.68, 0.82 - campPressure * 0.12);
 
   if (isHeavyDirect) {
     world.encounter.heavyAttackGlobalCd = HEAVY_TELEGRAPH_FLOORS.globalHeavyStaggerSec;

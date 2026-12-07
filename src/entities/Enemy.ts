@@ -152,7 +152,8 @@ export function createEnemy(
   const normalHpScale = getStageEnemyHpMultiplier(stageNumber, progress.roomInStage) * (1 + (roomNumber - 1) * 0.025);
   const bossStageScale =
     getBossHpStageMultiplier(stageNumber) * (1 + (stageNumber - 1) * BOSS_BALANCE.bossExtraStageFactor);
-  const speedScale = 1 + Math.min(0.48, (stageNumber - 1) * 0.06 + (roomNumber - 1) * 0.02);
+  // +15% lethal base movement tempo from Stage 1 Room 1, bounded by readable late-game speed cap
+  const speedScale = Math.min(1.56, 1.15 + (stageNumber - 1) * 0.055 + (roomNumber - 1) * 0.018);
 
   const eliteHpMult = isElite ? 1.7 : 1;
   const eliteSpeedMult = isElite ? 1.24 : 1;
@@ -227,20 +228,20 @@ export function createEnemy(
     isHeavyTelegraph: false,
     attackState: 'idle',
     attackTimer: 0,
-    attackCooldown: isBoss ? 1.15 : rng.range(0.9, 1.9),
+    attackCooldown: isBoss ? 0.95 : rng.range(0.42, 1.05),
     telegraphAngle: 0,
     telegraphDuration:
       archetype === 'sniper'
-        ? 0.62
+        ? 0.52
         : archetype === 'mortar'
-          ? 0.5
+          ? 0.42
           : archetype === 'lancer'
-            ? 0.54
+            ? 0.44
             : archetype === 'aegis_warden'
-              ? 0.85
+              ? 0.64
               : archetype === 'rift_weaver'
-                ? 0.62
-                : 0.52,
+                ? 0.46
+                : 0.44,
     hasAttackToken: false,
     dying: false,
     deathTimer: 0,

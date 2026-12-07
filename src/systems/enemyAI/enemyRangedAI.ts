@@ -6,12 +6,18 @@ import { getStageEnemyProjSpeedMultiplier } from '../../data/balance';
 import { FEEL } from '../../data/feel';
 import { getAntiStaticCadenceMult } from './antiStaticPressure';
 import {
-  computeLeadAimAngle,
   getPlayerCampingPressure,
   randRange,
   releaseAttackToken,
   tryAcquireAttackToken,
 } from './enemyAITactics';
+import {
+  computeAdaptiveLeadAngle,
+  computeZeroDeadtimeStrafeVelocity,
+  hasCleanShotLine,
+  tryReactiveEvasiveManeuver,
+} from './reactiveEnemyBehaviors';
+import type { SquadOrder } from './squadTacticsBrain';
 import {
   armHeavyEnemyTelegraph,
   canStartHeavyTelegraph,
@@ -42,6 +48,7 @@ export function updateBlinkerAI(
   angleToPlayer: number,
   chillMult: number,
   eliteCadence: number,
+  order?: SquadOrder,
 ): void {
   const projSpeedMult = getStageEnemyProjSpeedMultiplier(world.room.floorNumber);
   const campPressure = getPlayerCampingPressure(player);
@@ -67,7 +74,7 @@ export function updateBlinkerAI(
       world.spawnParticles(e.x, e.y, '#f472b6', 14, 210, [2, 4.4]);
 
       const spd = 355 * projSpeedMult;
-      const postAngle = computeLeadAimAngle(e.x, e.y, player, spd, campPressure);
+      const postAngle = computeAdaptiveLeadAngle(e.x, e.y, player, spd, campPressure);
       const count = e.isElite ? 5 : 3;
       const half = (count - 1) * 0.5;
       for (let k = 0; k < count; k++) {
@@ -88,28 +95,32 @@ export function updateBlinkerAI(
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'blinker', x: e.x, y: e.y });
       releaseAttackToken(world, e);
       e.attackState = 'recovery';
-      e.attackTimer = 0.5;
+      e.attackTimer = 0.34;
     }
   } else if (e.attackState === 'recovery') {
-    e.vx *= 0.88;
-    e.vy *= 0.88;
+    const strafe = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 220, 340, chillMult, 0.55);
+    e.vx += (strafe.x - e.vx) * Math.min(1, dt * 5);
+    e.vy += (strafe.y - e.vy) * Math.min(1, dt * 5);
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 2.0, 2.9) * eliteCadence * getAntiStaticCadenceMult(player);
+      e.attackCooldown = randRange(world.rng, 1.55, 2.3) * eliteCadence * getAntiStaticCadenceMult(player);
     }
   } else {
-    const orbitAngle = angleToPlayer + (e.id % 2 === 0 ? 1.25 : -1.25);
-    const desiredVx = Math.cos(orbitAngle) * e.baseSpeed * chillMult;
-    const desiredVy = Math.sin(orbitAngle) * e.baseSpeed * chillMult;
-    e.vx += (desiredVx - e.vx) * Math.min(1, dt * 5);
-    e.vy += (desiredVy - e.vy) * Math.min(1, dt * 5);
+    if (!ambientOnly) {
+      tryReactiveEvasiveManeuver(world, e, player, chillMult, 'blink');
+    }
+    const desired = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 220, 350, chillMult, 1.0);
+    e.vx += (desired.x - e.vx) * Math.min(1, dt * 6);
+    e.vy += (desired.y - e.vy) * Math.min(1, dt * 6);
     e.angle = angleToPlayer;
 
-    if (!ambientOnly && world.roomElapsedTime > 1.6 && e.attackCooldown <= 0) {
-      if (tryAcquireAttackToken(world, e)) {
-        const flankAngle = angleToPlayer + (world.rng.chance(0.5) ? 1 : -1) * randRange(world.rng, 0.9, 1.8);
-        const dist = randRange(world.rng, 200, 300);
+    if (!ambientOnly && world.roomElapsedTime > 0.65 && e.attackCooldown <= 0) {
+      if (tryAcquireAttackToken(world, e, order?.task ?? 'cut_exit')) {
+        const flankAngle = order
+          ? order.pincerAngle
+          : angleToPlayer + (world.rng.chance(0.5) ? 1 : -1) * randRange(world.rng, 0.9, 1.8);
+        const dist = randRange(world.rng, 185, 275);
         const safePt = findSafeArenaPosition(
           world.room,
           player.x + Math.cos(flankAngle) * dist,
@@ -120,7 +131,7 @@ export function updateBlinkerAI(
         e.blinkTargetX = safePt.x;
         e.blinkTargetY = safePt.y;
         e.attackState = 'windup';
-        e.telegraphDuration = 0.6;
+        e.telegraphDuration = 0.48;
         e.attackTimer = e.telegraphDuration;
         e.telegraphAngle = Math.atan2(e.blinkTargetY - e.y, e.blinkTargetX - e.x);
         world.bus.emit('enemyTelegraph', { enemyId: e.id, archetype: e.archetype, x: e.x, y: e.y });
@@ -130,7 +141,7 @@ export function updateBlinkerAI(
 }
 
 /**
- * Artillery Bomber: maintains long range and lobs telegraphed AoE ground strikes.
+ * Artillery Bomber: shelters behind obstacles while reloading, peeks out, and lobs zone-denying strikes.
  */
 export function updateMortarAI(
   world: World,
@@ -138,10 +149,11 @@ export function updateMortarAI(
   player: PlayerEntity,
   dt: number,
   ambientOnly: boolean,
-  distToPlayer: number,
+  _distToPlayer: number,
   angleToPlayer: number,
   chillMult: number,
   eliteCadence: number,
+  order?: SquadOrder,
 ): void {
   const campPressure = getPlayerCampingPressure(player);
 
@@ -159,30 +171,27 @@ export function updateMortarAI(
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'mortar', x: e.x, y: e.y });
       releaseAttackToken(world, e);
       e.attackState = 'recovery';
-      e.attackTimer = 0.5;
+      e.attackTimer = 0.36;
     }
   } else if (e.attackState === 'recovery') {
-    e.vx *= 0.9;
-    e.vy *= 0.9;
+    const desired = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 320, 510, chillMult, 0.72);
+    e.vx += (desired.x - e.vx) * Math.min(1, dt * 4.5);
+    e.vy += (desired.y - e.vy) * Math.min(1, dt * 4.5);
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 2.3, 3.2) * eliteCadence * getAntiStaticCadenceMult(player);
+      e.attackCooldown = randRange(world.rng, 1.85, 2.65) * eliteCadence * getAntiStaticCadenceMult(player);
     }
   } else {
-    let dir = 0;
-    if (distToPlayer < 310) dir = -1;
-    else if (distToPlayer > 520) dir = 1;
-    const desiredVx = Math.cos(angleToPlayer) * dir * e.baseSpeed * chillMult;
-    const desiredVy = Math.sin(angleToPlayer) * dir * e.baseSpeed * chillMult;
-    e.vx += (desiredVx - e.vx) * Math.min(1, dt * 4);
-    e.vy += (desiredVy - e.vy) * Math.min(1, dt * 4);
+    const desired = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 310, 510, chillMult, 1.0);
+    e.vx += (desired.x - e.vx) * Math.min(1, dt * 5);
+    e.vy += (desired.y - e.vy) * Math.min(1, dt * 5);
     e.angle = angleToPlayer;
 
-    if (!ambientOnly && world.roomElapsedTime > 1.8 && e.attackCooldown <= 0) {
-      if (tryAcquireAttackToken(world, e)) {
+    if (!ambientOnly && world.roomElapsedTime > 0.8 && e.attackCooldown <= 0) {
+      if (tryAcquireAttackToken(world, e, 'deny_zone')) {
         e.attackState = 'windup';
-        e.telegraphDuration = 0.52;
+        e.telegraphDuration = 0.42;
         e.attackTimer = e.telegraphDuration;
         e.telegraphAngle = angleToPlayer;
         world.bus.emit('enemyTelegraph', { enemyId: e.id, archetype: e.archetype, x: e.x, y: e.y });
@@ -201,6 +210,7 @@ export function updateSniperAI(
   angleToPlayer: number,
   chillMult: number,
   eliteCadence: number,
+  order?: SquadOrder,
 ): void {
   const projSpeedMult = getStageEnemyProjSpeedMultiplier(world.room.floorNumber);
   const campPressure = getPlayerCampingPressure(player);
@@ -209,8 +219,8 @@ export function updateSniperAI(
   if (e.attackState === 'windup') {
     e.vx *= 0.85;
     e.vy *= 0.85;
-    if (e.attackTimer > e.telegraphDuration * 0.3) {
-      e.telegraphAngle = computeLeadAimAngle(e.x, e.y, player, shotSpeed, campPressure);
+    if (e.attackTimer > e.telegraphDuration * 0.28) {
+      e.telegraphAngle = computeAdaptiveLeadAngle(e.x, e.y, player, shotSpeed, campPressure);
     }
     e.angle = e.telegraphAngle;
     e.attackTimer -= dt * chillMult;
@@ -243,55 +253,50 @@ export function updateSniperAI(
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'sniper', x: e.x, y: e.y });
       clearHeavyEnemyFlags(e);
 
-      // Stage 2+: telegraphed double burst (follow-up 1-HP shot 0.34s after primary shot)
-      if ((e.stageBurstStep ?? 0) > 0) {
+      // Stage 2+: telegraphed double burst (follow-up 1-HP shot 0.28s after primary shot)
+      if ((e.stageBurstStep ?? 0) > 0 && hasCleanShotLine(world, e, player, order)) {
         e.stageBurstStep = 0;
         e.attackState = 'windup';
-        e.telegraphDuration = 0.34;
-        e.attackTimer = 0.34;
-        e.telegraphAngle = computeLeadAimAngle(e.x, e.y, player, shotSpeed, Math.max(0.45, campPressure));
+        e.telegraphDuration = 0.28;
+        e.attackTimer = 0.28;
+        e.telegraphAngle = computeAdaptiveLeadAngle(e.x, e.y, player, shotSpeed, Math.max(0.45, campPressure));
       } else {
+        e.stageBurstStep = 0;
         releaseAttackToken(world, e);
         e.attackState = 'recovery';
-        e.attackTimer = 0.45;
+        e.attackTimer = 0.34;
       }
     }
   } else if (e.attackState === 'recovery') {
-    e.vx *= 0.9;
-    e.vy *= 0.9;
+    const desired = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 270, 460, chillMult, 0.8);
+    e.vx += (desired.x - e.vx) * Math.min(1, dt * 5);
+    e.vy += (desired.y - e.vy) * Math.min(1, dt * 5);
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 1.65, 2.4) * eliteCadence * getAntiStaticCadenceMult(player);
+      e.attackCooldown = randRange(world.rng, 1.35, 2.05) * eliteCadence * getAntiStaticCadenceMult(player);
     }
   } else {
-    let dir = 0;
-    if (distToPlayer < 270) dir = -1;
-    else if (distToPlayer > 460) dir = 1;
-    const strafeDir = e.id % 2 === 0 ? 1 : -1;
-    const strafeAngle = angleToPlayer + Math.PI * 0.5 * strafeDir;
-    const desiredVx =
-      (Math.cos(angleToPlayer) * dir * e.baseSpeed + Math.cos(strafeAngle) * e.baseSpeed * 0.65) * chillMult;
-    const desiredVy =
-      (Math.sin(angleToPlayer) * dir * e.baseSpeed + Math.sin(strafeAngle) * e.baseSpeed * 0.65) * chillMult;
-    e.vx += (desiredVx - e.vx) * Math.min(1, dt * 5);
-    e.vy += (desiredVy - e.vy) * Math.min(1, dt * 5);
+    const desired = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 270, 460, chillMult, 1.0);
+    e.vx += (desired.x - e.vx) * Math.min(1, dt * 5.5);
+    e.vy += (desired.y - e.vy) * Math.min(1, dt * 5.5);
     e.angle = angleToPlayer;
 
-    if (!ambientOnly && world.roomElapsedTime > 1.5 && e.attackCooldown <= 0 && distToPlayer < 640) {
-      if (tryAcquireAttackToken(world, e)) {
+    const cleanLOS = hasCleanShotLine(world, e, player, order);
+    if (!ambientOnly && world.roomElapsedTime > 0.65 && e.attackCooldown <= 0 && distToPlayer < 680 && cleanLOS) {
+      if (tryAcquireAttackToken(world, e, order?.task ?? 'hold_cover')) {
         const stage = world.room.floorNumber;
         e.attackState = 'windup';
         e.stageBurstStep = stage >= 2 ? 1 : 0;
         const isHeavy = stage >= 2 && canStartHeavyTelegraph(world, e);
         if (isHeavy) {
-          armHeavyEnemyTelegraph(world, e, 'direct', 0.86);
+          armHeavyEnemyTelegraph(world, e, 'direct', 0.66);
         } else {
           clearHeavyEnemyFlags(e);
-          e.telegraphDuration = Math.max(0.54, 0.68 - campPressure * 0.12);
+          e.telegraphDuration = Math.max(0.44, 0.54 - campPressure * 0.08);
           e.attackTimer = e.telegraphDuration;
         }
-        e.telegraphAngle = computeLeadAimAngle(e.x, e.y, player, shotSpeed, stage >= 2 ? Math.max(0.45, campPressure) : campPressure);
+        e.telegraphAngle = computeAdaptiveLeadAngle(e.x, e.y, player, shotSpeed, Math.max(0.4, campPressure));
         world.bus.emit('enemyTelegraph', { enemyId: e.id, archetype: e.archetype, x: e.x, y: e.y, isHeavy });
       }
     }

@@ -25,7 +25,7 @@ export const ANTI_STATIC_CONFIG = {
   level2StrikeCooldownSec: 3.1,
   level3StrikeCooldownSec: 3.3,
   hostileZoneDurationSec: 3.5,
-  spatialTelegraphSec: 1.02,
+  spatialTelegraphSec: 0.8,
 } as const;
 
 export type AntiStaticTier = 0 | 1 | 2 | 3;

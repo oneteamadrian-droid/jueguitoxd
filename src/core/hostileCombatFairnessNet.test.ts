@@ -235,18 +235,18 @@ test('Condition 1: Exact HP formulas (room=0.025, elite=1.70x, boss=2.6+0.25/sta
   assert.equal(capCoreWeaponDamage(999, 24), Math.round(24 * 2.1));
 });
 
-test('Condition 2: Anti-cheap-death rules (overcharge 0.55s windup & 1-HP single reflect/frame, hunter 0.60s + 0.35s contact grace, max 1x 2-HP/0.40s)', () => {
+test('Condition 2: Anti-cheap-death rules (overcharge 0.44s windup & 1-HP single reflect/frame, hunter 0.48s + 0.24s contact grace, max 1x 2-HP/0.30s)', () => {
   const world = makeWorld('FAIR01', 12);
 
-  // 1. overcharge_aura: 0.55s windup before reflecting + always 1 HP + no same-frame multi-reflect burst
-  assert.equal(ACTIVE_AFFIX_CONSTANTS.overchargeWindupSec, 0.55);
+  // 1. overcharge_aura: 0.44s windup before reflecting + always 1 HP + no same-frame multi-reflect burst
+  assert.equal(ACTIVE_AFFIX_CONSTANTS.overchargeWindupSec, 0.44);
   const over = createEnemy(world.allocId(), 'bulwark', { x: 640, y: 400 }, 12, world.rng, { isElite: true });
   assignActiveEliteAffix(over, 'overcharge_aura');
-  assert.equal(isOverchargeFrontalShieldActive(over), false, 'Must not reflect during initial 0.55s windup');
-  updateActiveEliteAffixTick(world, over, world.player, 0.4);
-  assert.equal(isOverchargeFrontalShieldActive(over), false, 'Still winding up at 0.40s (< 0.55s)');
-  updateActiveEliteAffixTick(world, over, world.player, 0.2);
-  assert.equal(isOverchargeFrontalShieldActive(over), true, 'Shield activates cleanly after 0.55s windup');
+  assert.equal(isOverchargeFrontalShieldActive(over), false, 'Must not reflect during initial 0.44s windup');
+  updateActiveEliteAffixTick(world, over, world.player, 0.3);
+  assert.equal(isOverchargeFrontalShieldActive(over), false, 'Still winding up at 0.30s (< 0.44s)');
+  updateActiveEliteAffixTick(world, over, world.player, 0.18);
+  assert.equal(isOverchargeFrontalShieldActive(over), true, 'Shield activates cleanly after 0.44s windup');
 
   over.activeAffixState!.facingAngle = Math.PI;
   world.projectiles.clear();
@@ -269,9 +269,9 @@ test('Condition 2: Anti-cheap-death rules (overcharge 0.55s windup & 1-HP single
   assert.equal(reflectedEnemyShots[0].damage, 1);
   assert.equal(reflectedEnemyShots[0].damageAmount, 1);
 
-  // 2. hunter: 0.60s destination telegraph + 0.35s contact-damage grace on arrival
-  assert.equal(ACTIVE_AFFIX_CONSTANTS.hunterWindupSec, 0.6);
-  assert.equal(ACTIVE_AFFIX_CONSTANTS.hunterContactGraceSec, 0.35);
+  // 2. hunter: 0.48s destination telegraph + 0.24s contact-damage grace on arrival
+  assert.equal(ACTIVE_AFFIX_CONSTANTS.hunterWindupSec, 0.48);
+  assert.equal(ACTIVE_AFFIX_CONSTANTS.hunterContactGraceSec, 0.24);
   const hunter = createEnemy(world.allocId(), 'lancer', { x: 200, y: 400 }, 12, world.rng, { isElite: true });
   assignActiveEliteAffix(hunter, 'hunter');
   hunter.activeAffixState!.cooldown = 0;
@@ -282,33 +282,33 @@ test('Condition 2: Anti-cheap-death rules (overcharge 0.55s windup & 1-HP single
   world.player.invulnTimer = 0;
   world.enemies = [hunter];
   updateActiveEliteAffixTick(world, hunter, world.player, 1 / 60);
-  assert.equal(hunter.activeAffixState!.activeWindow, 0.6);
-  updateActiveEliteAffixTick(world, hunter, world.player, 0.62);
-  assert.equal(hunter.contactDamageGraceTimer, 0.35);
+  assert.equal(hunter.activeAffixState!.activeWindow, 0.48);
+  updateActiveEliteAffixTick(world, hunter, world.player, 0.5);
+  assert.equal(hunter.contactDamageGraceTimer, 0.24);
 
-  // Place player directly overlapping hunter during 0.35s arrival grace: must take ZERO contact damage
+  // Place player directly overlapping hunter during 0.24s arrival grace: must take ZERO contact damage
   world.player.x = hunter.x;
   world.player.y = hunter.y;
   const hpBeforeGrace = world.player.hp;
   updateCollisionSystem(world, 1 / 60);
-  assert.equal(world.player.hp, hpBeforeGrace, 'Hunter must deal no contact damage during 0.35s arrival grace');
+  assert.equal(world.player.hp, hpBeforeGrace, 'Hunter must deal no contact damage during 0.24s arrival grace');
 
-  // 3. Max 1 hit of 2 HP resolving per 0.40s window on the same player (even if invulnTimer is zeroed)
-  assert.equal(HEAVY_TELEGRAPH_FLOORS.playerHeavyHitWindowSec, 0.4);
+  // 3. Max 1 hit of 2 HP resolving per 0.30s window on the same player (even if invulnTimer is zeroed)
+  assert.equal(HEAVY_TELEGRAPH_FLOORS.playerHeavyHitWindowSec, 0.3);
   world.player.hp = 6;
   world.player.invulnTimer = 0;
   world.roomElapsedTime = 5.0;
   assert.equal(world.damagePlayer(2, 'Sniper Pesado'), true);
   assert.equal(world.player.hp, 4);
 
-  // Force invulnTimer = 0 inside the 0.40s guard window: second 2-HP hit must be blocked
+  // Force invulnTimer = 0 inside the 0.30s guard window: second 2-HP hit must be blocked
   world.player.invulnTimer = 0;
-  world.roomElapsedTime = 5.25;
+  world.roomElapsedTime = 5.18;
   assert.equal(world.damagePlayer(2, 'Mortero Pesado'), false);
-  assert.equal(world.player.hp, 4, 'Second 2-HP hit within 0.40s must not resolve on same player');
+  assert.equal(world.player.hp, 4, 'Second 2-HP hit within 0.30s must not resolve on same player');
 
-  // After 0.40s elapses, a new 2-HP hit resolves normally
-  world.roomElapsedTime = 5.45;
+  // After 0.30s elapses, a new 2-HP hit resolves normally
+  world.roomElapsedTime = 5.35;
   assert.equal(world.damagePlayer(2, 'Carga Pesada'), true);
   assert.equal(world.player.hp, 2);
 });

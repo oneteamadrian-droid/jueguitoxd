@@ -12,12 +12,23 @@ import { getStageEnemyProjSpeedMultiplier } from '../../data/balance';
 import { FEEL } from '../../data/feel';
 import { getAntiStaticCadenceMult } from './antiStaticPressure';
 import {
-  computeLeadAimAngle,
   getPlayerCampingPressure,
   randRange,
   releaseAttackToken,
   tryAcquireAttackToken,
 } from './enemyAITactics';
+import {
+  computeAdaptiveLeadAngle,
+  computePredictiveInterceptPoint,
+  computeZeroDeadtimeStrafeVelocity,
+  hasCleanShotLine,
+  tryReactiveEvasiveManeuver,
+} from './reactiveEnemyBehaviors';
+import {
+  computeObstacleAwareSteerAngle,
+  getRoomSolids,
+  type SquadOrder,
+} from './squadTacticsBrain';
 import {
   armHeavyEnemyTelegraph,
   canStartHeavyTelegraph,
@@ -47,9 +58,11 @@ export function updateAegisWardenAI(
   angleToPlayer: number,
   chillMult: number,
   eliteCadence: number,
+  order?: SquadOrder,
 ): void {
   const projSpeedMult = getStageEnemyProjSpeedMultiplier(world.room.floorNumber);
   const campPressure = getPlayerCampingPressure(player);
+  const solids = getRoomSolids(world);
 
   if (e.attackState === 'windup') {
     e.vx *= 0.78;
@@ -90,7 +103,7 @@ export function updateAegisWardenAI(
       e.reflexWindowTimer = Math.max(e.reflexWindowTimer, 0.7);
       e.feintTimestampMs = world.roomElapsedTime * 1000;
       e.attackState = 'recovery';
-      e.attackTimer = 0.65;
+      e.attackTimer = 0.48;
     }
     return;
   }
@@ -101,44 +114,46 @@ export function updateAegisWardenAI(
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 2.2, 3.0) * eliteCadence * getAntiStaticCadenceMult(player);
+      e.attackCooldown = randRange(world.rng, 1.75, 2.45) * eliteCadence * getAntiStaticCadenceMult(player);
     }
     return;
   }
 
   // Slow rotation toward player so active flanking reliably beats the frontal shield
   const diff = Math.atan2(Math.sin(angleToPlayer - e.angle), Math.cos(angleToPlayer - e.angle));
-  e.angle += Math.max(-1.65 * dt, Math.min(1.65 * dt, diff));
+  e.angle += Math.max(-1.8 * dt, Math.min(1.8 * dt, diff));
 
-  // Try to screen a nearby living sniper/mortar if one exists; otherwise advance steadily
-  let targetX = player.x;
-  let targetY = player.y;
-  for (let i = 0; i < world.enemies.length; i++) {
-    const ally = world.enemies[i];
-    if (ally.dying || ally.id === e.id) continue;
-    if (ally.archetype === 'sniper' || ally.archetype === 'mortar' || ally.archetype === 'rift_weaver') {
-      const toPlayerAng = Math.atan2(player.y - ally.y, player.x - ally.x);
-      targetX = ally.x + Math.cos(toPlayerAng) * 96;
-      targetY = ally.y + Math.sin(toPlayerAng) * 96;
-      break;
+  // Prioritize SquadBrain interposition between player and artillery; fallback to direct screen
+  let targetX = order ? order.desiredX : player.x;
+  let targetY = order ? order.desiredY : player.y;
+  if (!order) {
+    for (let i = 0; i < world.enemies.length; i++) {
+      const ally = world.enemies[i];
+      if (ally.dying || ally.id === e.id) continue;
+      if (ally.archetype === 'sniper' || ally.archetype === 'mortar' || ally.archetype === 'rift_weaver') {
+        const toPlayerAng = Math.atan2(player.y - ally.y, player.x - ally.x);
+        targetX = ally.x + Math.cos(toPlayerAng) * 96;
+        targetY = ally.y + Math.sin(toPlayerAng) * 96;
+        break;
+      }
     }
   }
-  const moveAng = Math.atan2(targetY - e.y, targetX - e.x);
+  const moveAng = computeObstacleAwareSteerAngle(solids, e.x, e.y, targetX, targetY, e.radius, 0);
   const moveDist = Math.hypot(targetX - e.x, targetY - e.y);
-  const speed = moveDist > 26 ? e.baseSpeed * chillMult : 0;
-  e.vx += (Math.cos(moveAng) * speed - e.vx) * Math.min(1, dt * 4);
-  e.vy += (Math.sin(moveAng) * speed - e.vy) * Math.min(1, dt * 4);
+  const speed = moveDist > 20 ? e.baseSpeed * chillMult : 0;
+  e.vx += (Math.cos(moveAng) * speed - e.vx) * Math.min(1, dt * 5);
+  e.vy += (Math.sin(moveAng) * speed - e.vy) * Math.min(1, dt * 5);
 
-  if (!ambientOnly && world.roomElapsedTime > 1.6 && e.attackCooldown <= 0 && (distToPlayer < 245 || campPressure > 0.55)) {
-    if (tryAcquireAttackToken(world, e)) {
+  if (!ambientOnly && world.roomElapsedTime > 0.75 && e.attackCooldown <= 0 && (distToPlayer < 255 || campPressure > 0.5)) {
+    if (tryAcquireAttackToken(world, e, 'protect')) {
       e.attackState = 'windup';
       e.telegraphAngle = angleToPlayer;
       const isHeavy = (world.room.floorNumber >= 3 || e.isElite) && canStartHeavyTelegraph(world, e);
       if (isHeavy) {
-        armHeavyEnemyTelegraph(world, e, 'direct', 0.86);
+        armHeavyEnemyTelegraph(world, e, 'direct', 0.66);
       } else {
         clearHeavyEnemyFlags(e);
-        e.telegraphDuration = 0.72;
+        e.telegraphDuration = 0.54;
         e.attackTimer = e.telegraphDuration;
       }
       world.bus.emit('enemyTelegraph', {
@@ -167,6 +182,7 @@ export function updateRiftWeaverAI(
   angleToPlayer: number,
   chillMult: number,
   eliteCadence: number,
+  order?: SquadOrder,
 ): void {
   const campPressure = getPlayerCampingPressure(player);
 
@@ -220,39 +236,35 @@ export function updateRiftWeaverAI(
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'rift_weaver', x: e.x, y: e.y });
       releaseAttackToken(world, e);
       e.attackState = 'recovery';
-      e.attackTimer = 0.52;
+      e.attackTimer = 0.38;
     }
     return;
   }
 
   if (e.attackState === 'recovery') {
-    e.vx *= 0.88;
-    e.vy *= 0.88;
+    const desired = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 260, 440, chillMult, 0.72);
+    e.vx += (desired.x - e.vx) * Math.min(1, dt * 4.5);
+    e.vy += (desired.y - e.vy) * Math.min(1, dt * 4.5);
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 2.3, 3.2) * eliteCadence * getAntiStaticCadenceMult(player);
+      e.attackCooldown = randRange(world.rng, 1.85, 2.65) * eliteCadence * getAntiStaticCadenceMult(player);
     }
     return;
   }
 
-  let dir = 0;
-  if (distToPlayer < 260) dir = -1;
-  else if (distToPlayer > 440) dir = 1;
-  const strafe = angleToPlayer + (e.id % 2 === 0 ? 1.4 : -1.4);
-  const desiredVx = (Math.cos(angleToPlayer) * dir * e.baseSpeed + Math.cos(strafe) * e.baseSpeed * 0.58) * chillMult;
-  const desiredVy = (Math.sin(angleToPlayer) * dir * e.baseSpeed + Math.sin(strafe) * e.baseSpeed * 0.58) * chillMult;
-  e.vx += (desiredVx - e.vx) * Math.min(1, dt * 4.5);
-  e.vy += (desiredVy - e.vy) * Math.min(1, dt * 4.5);
+  const desired = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 260, 440, chillMult, 1.0);
+  e.vx += (desired.x - e.vx) * Math.min(1, dt * 5);
+  e.vy += (desired.y - e.vy) * Math.min(1, dt * 5);
   e.angle = angleToPlayer;
 
-  if (!ambientOnly && world.roomElapsedTime > 1.7 && e.attackCooldown <= 0 && distToPlayer < 600) {
-    if (tryAcquireAttackToken(world, e)) {
+  if (!ambientOnly && world.roomElapsedTime > 0.75 && e.attackCooldown <= 0 && distToPlayer < 640) {
+    if (tryAcquireAttackToken(world, e, 'deny_zone')) {
       e.attackState = 'windup';
-      e.telegraphDuration = 0.56;
+      e.telegraphDuration = 0.44;
       e.attackTimer = e.telegraphDuration;
       e.telegraphAngle = angleToPlayer;
-      const lead = 0.25 + campPressure * 0.2;
+      const lead = 0.32 + campPressure * 0.2;
       e.riftNodeX = player.x + player.vx * lead;
       e.riftNodeY = player.y + player.vy * lead;
       world.bus.emit('enemyTelegraph', { enemyId: e.id, archetype: 'rift_weaver', x: e.x, y: e.y });
@@ -272,27 +284,29 @@ export function updateHarrierAI(
   dt: number,
   ambientOnly: boolean,
   distToPlayer: number,
-  angleToPlayer: number,
+  _angleToPlayer: number,
   chillMult: number,
   eliteCadence: number,
+  order?: SquadOrder,
 ): void {
   const projSpeedMult = getStageEnemyProjSpeedMultiplier(world.room.floorNumber);
   const campPressure = getPlayerCampingPressure(player);
+  const solids = getRoomSolids(world);
 
   if (e.attackState === 'windup') {
     e.vx *= 0.85;
     e.vy *= 0.85;
-    if (e.attackTimer > e.telegraphDuration * 0.35) {
-      e.telegraphAngle = computeLeadAimAngle(e.x, e.y, player, 460 * projSpeedMult, campPressure);
+    if (e.attackTimer > e.telegraphDuration * 0.3) {
+      e.telegraphAngle = computeAdaptiveLeadAngle(e.x, e.y, player, 460 * projSpeedMult, campPressure);
     }
     e.angle = e.telegraphAngle;
     e.attackTimer -= dt * chillMult;
     applyWindupSquash(e);
     if (e.attackTimer <= 0) {
       e.attackState = 'active';
-      e.attackTimer = 0.34;
+      e.attackTimer = 0.32;
       const diveAng = e.telegraphAngle + (e.zigzagSign > 0 ? 0.32 : -0.32);
-      const diveSpeed = e.baseSpeed * 2.25 * chillMult;
+      const diveSpeed = e.baseSpeed * 2.28 * chillMult;
       e.vx = Math.cos(diveAng) * diveSpeed;
       e.vy = Math.sin(diveAng) * diveSpeed;
       e.squashX = FEEL.squash.enemyLunge.x;
@@ -327,7 +341,7 @@ export function updateHarrierAI(
       e.zigzagSign *= -1;
       releaseAttackToken(world, e);
       e.attackState = 'recovery';
-      e.attackTimer = 0.36;
+      e.attackTimer = 0.28;
     }
     return;
   }
@@ -338,26 +352,41 @@ export function updateHarrierAI(
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 1.45, 2.2) * eliteCadence * getAntiStaticCadenceMult(player);
+      e.attackCooldown = randRange(world.rng, 1.15, 1.8) * eliteCadence * getAntiStaticCadenceMult(player);
     }
     return;
   }
 
-  // Orbit fast; close harder when player fires sustained from long range
-  const sustainedBoost = (player.sustainedFireSec ?? 0) > 0.8 ? 1.18 : 1.0;
-  const orbitArc = distToPlayer > 240 ? 0.68 : 1.25;
-  const moveAng = angleToPlayer + e.zigzagSign * orbitArc;
-  const spd = e.baseSpeed * sustainedBoost * (1 + campPressure * 0.22) * chillMult;
-  e.vx += (Math.cos(moveAng) * spd - e.vx) * Math.min(1, dt * 7);
-  e.vy += (Math.sin(moveAng) * spd - e.vy) * Math.min(1, dt * 7);
+  if (!ambientOnly && e.evadeCooldown <= 0) {
+    tryReactiveEvasiveManeuver(world, e, player, chillMult, 'sidestep');
+  }
+
+  // Cut escape lanes & orbit aggressively around obstacles
+  const sustainedBoost = (player.sustainedFireSec ?? 0) > 0.65 ? 1.2 : 1.04;
+  const goal = order
+    ? { x: order.desiredX, y: order.desiredY }
+    : computePredictiveInterceptPoint(e.x, e.y, e.baseSpeed * 1.25, player, 0.6);
+  const moveAng = computeObstacleAwareSteerAngle(
+    solids,
+    e.x,
+    e.y,
+    goal.x,
+    goal.y,
+    e.radius,
+    order?.pillarSplitSide ?? 0,
+  );
+  const spd = e.baseSpeed * sustainedBoost * (1 + campPressure * 0.24) * chillMult;
+  e.vx += (Math.cos(moveAng) * spd - e.vx) * Math.min(1, dt * 7.5);
+  e.vy += (Math.sin(moveAng) * spd - e.vy) * Math.min(1, dt * 7.5);
   e.angle = Math.atan2(e.vy, e.vx);
 
-  if (!ambientOnly && world.roomElapsedTime > 1.3 && e.attackCooldown <= 0 && distToPlayer < 460) {
-    if (tryAcquireAttackToken(world, e)) {
+  const cleanLOS = hasCleanShotLine(world, e, player, order);
+  if (!ambientOnly && world.roomElapsedTime > 0.6 && e.attackCooldown <= 0 && distToPlayer < 490 && cleanLOS) {
+    if (tryAcquireAttackToken(world, e, order?.task ?? 'cut_exit')) {
       e.attackState = 'windup';
-      e.telegraphDuration = 0.5;
+      e.telegraphDuration = 0.4;
       e.attackTimer = e.telegraphDuration;
-      e.telegraphAngle = computeLeadAimAngle(e.x, e.y, player, 460 * projSpeedMult, campPressure);
+      e.telegraphAngle = computeAdaptiveLeadAngle(e.x, e.y, player, 460 * projSpeedMult, campPressure);
       world.bus.emit('enemyTelegraph', { enemyId: e.id, archetype: 'harrier', x: e.x, y: e.y });
     }
   }
