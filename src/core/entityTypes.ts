@@ -11,6 +11,7 @@ import type { BuildCombatSnapshot } from './rpg/rpgBuilds';
 import type { RpgDerivedBonuses } from './rpg/rpgCharacter';
 import type { ClassSkillModifiers } from './rpg/rpgClasses';
 import type { ComputedEquipmentModifiers } from './rpg/rpgEquipment';
+import type { RuneDoctrineRuntimeState } from '../systems/rpg/runeAndDoctrineHooks';
 import type {
   BiomeId,
   CharacterAppearance,
@@ -197,6 +198,7 @@ export interface PlayerEntity {
   equipmentHitCounter?: number;
   equipmentShotCounter?: number;
   equipmentProcsThisTick?: number;
+  runeDoctrineState?: RuneDoctrineRuntimeState;
   /** Anti-snowball & anti-static tactical runtime fields (deterministic, per-player). */
   roomCombatHealsUsed: number;
   displacementHistory: PlayerDisplacementSample[];

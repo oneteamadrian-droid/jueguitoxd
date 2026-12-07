@@ -447,3 +447,16 @@ export function applyEquipmentSoftCap(raw: number, soft: number, hard: number): 
   return Math.min(hard, +damped.toFixed(4));
 }
 
+export const BLACKSMITH_BALANCE = {
+  maxUpgradeLevel: 5,
+  maxSocketsHardCap: 3,
+  upgradeStatScaleByLevel: [0, 0.08, 0.15, 0.21, 0.26, 0.3] as readonly number[],
+  upgradeSlagBaseCost: [12, 22, 36, 56, 84] as readonly number[],
+  upgradeEssenceBaseCost: [0, 0, 2, 4, 7] as readonly number[],
+  dismantleRefundRatio: 0.5,
+  unsocketSlagCost: 8,
+  doctrineThresholds: [3, 5, 7] as readonly [number, number, number],
+  doctrineMinSources: [2, 2, 3] as readonly [number, number, number],
+} as const;
+
+

@@ -19,6 +19,7 @@ import { adjustFactionReputation, computeRpgDerivedBonuses } from '../rpg/rpgCha
 import { awardWorldRpgXp } from '../rpg/rpgEncounterDirector';
 import { rollWeaponItemInstance } from '../rpg/rpgItemization';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
+import { awardBlacksmithCombatDrops } from '../../systems/rpg/runeAndDoctrineHooks';
 
 export type SecretBreachSource =
   | 'explosion'
@@ -234,6 +235,7 @@ export function tryBreachSecretWall(
   awardWorldRpgXp(world, RPG_XP_REWARDS.secretRoom, 'Sala Secreta');
   const repRes = adjustFactionReputation(world.rpgProfile, 'abyss_scavengers', 12);
   world.rpgProfile = updateCachedRpgProfile(repRes.profile);
+  awardBlacksmithCombatDrops(world, 'secret', inwardX, inwardY);
 
   world.bus.emit('explosion', { x: cx, y: cy, radius: 110, kind: 'explosive' });
   world.spawnShockwave(cx, cy, 138, '#c9973e', 0.44);

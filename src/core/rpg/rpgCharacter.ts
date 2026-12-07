@@ -27,6 +27,7 @@ import {
 } from '../../data/rpgCore';
 import type { PlayerEntity } from '../types';
 import { computeAvailableSkillPoints, computeClassSkillModifiers } from './rpgClasses';
+import { sanitizeRuneInventory } from './blacksmithCrafting';
 import { cloneEquipmentState, computeEquipmentModifiers, createStarterEquipmentLoadout } from './rpgEquipment';
 
 export interface RpgDerivedBonuses {
@@ -97,6 +98,9 @@ export function createEmptyRpgProfile(): RpgProfileV4 {
     equippedGear: equip.equippedGear,
     gearInventory: equip.gearInventory,
     craftMaterials: equip.craftMaterials,
+    runeInventory: {},
+    lockedGearUids: [],
+    unlockedForgeRecipes: [],
     runs: 0,
     coopRuns: 0,
     bestStage: 0,
@@ -127,6 +131,9 @@ export function cloneRpgProfile(p: RpgProfileV4): RpgProfileV4 {
     equippedGear: equip.equippedGear,
     gearInventory: equip.gearInventory,
     craftMaterials: equip.craftMaterials,
+    runeInventory: sanitizeRuneInventory(p.runeInventory),
+    lockedGearUids: [...(p.lockedGearUids ?? [])],
+    unlockedForgeRecipes: [...(p.unlockedForgeRecipes ?? [])],
     daily: { ...p.daily },
   };
 }

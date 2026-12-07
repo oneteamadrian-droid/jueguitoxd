@@ -21,6 +21,7 @@ interface UpgradeModalProps {
   onSkipForGold: () => void;
   onReplaceWeaponSlot: (slotIndex: 0 | 1) => void;
   onDeclineWeaponOffer: () => void;
+  onOpenBlacksmith?: () => void;
 }
 
 /**
@@ -45,6 +46,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
   onSkipForGold,
   onReplaceWeaponSlot,
   onDeclineWeaponOffer,
+  onOpenBlacksmith,
 }) => {
   if (mode === 'weapon_swap' && pendingWeaponOffer) {
     const incomingMeta = WEAPON_META_MAP[pendingWeaponOffer];
@@ -221,9 +223,21 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
           </div>
 
           {isNpcMode ? (
-            <div className="text-xs font-mono font-bold uppercase tracking-wider text-[#dad5c7] tabular-nums">
-              USOS RESTANTES:{' '}
-              <span className={isBlacksmith ? 'text-[#c26c38]' : 'text-[#2ea893]'}>{npcUsesLeft}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              {isBlacksmith && onOpenBlacksmith && (
+                <button
+                  type="button"
+                  data-testid="npc-open-persistent-forge"
+                  onClick={onOpenBlacksmith}
+                  className="y2k-cut-sm min-h-[44px] px-3.5 py-1.5 border border-[#fb923c] bg-[#24140a] hover:bg-[#fb923c] hover:text-[#060609] text-[#fb923c] font-mono text-xs font-bold uppercase tracking-wider cursor-pointer"
+                >
+                  ⚒ FORJA PERSISTENTE (RUNAS / +5)
+                </button>
+              )}
+              <div className="text-xs font-mono font-bold uppercase tracking-wider text-[#dad5c7] tabular-nums">
+                USOS RESTANTES:{' '}
+                <span className={isBlacksmith ? 'text-[#c26c38]' : 'text-[#2ea893]'}>{npcUsesLeft}</span>
+              </div>
             </div>
           ) : !isNarrative && !isBiomeFork ? (
             <div className="flex flex-wrap items-center gap-2">

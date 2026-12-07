@@ -3,7 +3,7 @@
  * - Executes data-driven triggers across onFire, onHit, onKill, onDamageTaken, onDash, onRoomEnter, onRoomClear
  * - Bridges tags/statuses/relics/[Q] emergently with strict anti-loop & per-tick caps
  * - Drops deterministic gear via world.rng from bosses & elites and persists to v4 profile
- * Pure headless TypeScript (zero DOM, zero Math.random).
+ * Pure headless TypeScript (SeededRng deterministic, zero DOM).
  */
 import { isPlayerRegenShieldPaused, PROC_AND_CADENCE_CAPS, SUSTAIN_CAPS } from '../../core/combat/combatCaps';
 import { EQUIPMENT_BALANCE } from '../../data/balance';
@@ -21,6 +21,13 @@ import {
   type GearDropSource,
 } from '../../core/rpg/rpgEquipment';
 import { updateCachedRpgProfile } from '../../core/rpg/rpgPersistence';
+import {
+  awardBlacksmithCombatDrops,
+  ensureRuneDoctrineEventBusBound,
+  onRuneAndDoctrineEvent,
+  onRuneAndDoctrineShieldAbsorbed,
+  tickRuneAndDoctrineTimers,
+} from './runeAndDoctrineHooks';
 
 let activeEquipmentProcDepth = 0;
 
@@ -291,18 +298,20 @@ export function tickPlayerEquipmentTimers(world: World, player: PlayerEntity, dt
       player.equipmentShieldCharges = EQUIPMENT_BALANCE.maxGearShieldCharges;
     }
   }
+  tickRuneAndDoctrineTimers(world, player, dt);
 }
 
 export function onEquipmentShotFired(world: World, player: PlayerEntity): void {
   player.equipmentShotCounter = (player.equipmentShotCounter ?? 0) + 1;
   fireEventTriggers(world, player, 'onFire');
+  onRuneAndDoctrineEvent(world, player, 'onFire');
 }
 
 export function onEquipmentEnemyHit(
   world: World,
   player: PlayerEntity,
   enemy: EnemyEntity,
-  _finalDamage: number,
+  finalDamage: number,
   isCrit: boolean,
 ): void {
   player.equipmentHitCounter = (player.equipmentHitCounter ?? 0) + 1;
@@ -311,6 +320,7 @@ export function onEquipmentEnemyHit(
     player.buildSnapshot = computeBuildCombatSnapshot(player, world.rpgProfile);
   }
   fireEventTriggers(world, player, 'onHit', { enemy });
+  onRuneAndDoctrineEvent(world, player, 'onHit', { enemy, isCrit, finalDamage });
 }
 
 export function persistRunEquipmentProfile(world: World): void {
@@ -342,10 +352,15 @@ function tryAwardGearDrop(world: World, source: GearDropSource, x: number, y: nu
 
 export function onEquipmentEnemyKilled(world: World, player: PlayerEntity, enemy: EnemyEntity): void {
   fireEventTriggers(world, player, 'onKill', { enemy });
+  onRuneAndDoctrineEvent(world, player, 'onKill', { enemy });
   if (enemy.isBoss) {
     tryAwardGearDrop(world, 'boss', enemy.x, enemy.y);
-  } else if (enemy.isElite && world.rng.chance(0.35)) {
-    tryAwardGearDrop(world, 'elite', enemy.x, enemy.y);
+    awardBlacksmithCombatDrops(world, 'boss', enemy.x, enemy.y);
+  } else if (enemy.isElite) {
+    if (world.rng.chance(0.35)) {
+      tryAwardGearDrop(world, 'elite', enemy.x, enemy.y);
+    }
+    awardBlacksmithCombatDrops(world, 'elite', enemy.x, enemy.y);
   }
 }
 
@@ -356,22 +371,27 @@ export function onEquipmentPlayerDamageAbsorb(world: World, player: PlayerEntity
   player.invulnTimer = Math.max(player.invulnTimer, 0.45);
   world.spawnShockwave(player.x, player.y, 82, '#2ea893', 0.25);
   world.spawnFloatingText(player.x, player.y - 28, 'RESGUARDO DE CORAZA', '#2ea893', 1.0);
+  onRuneAndDoctrineShieldAbsorbed(world, player);
   return true;
 }
 
 export function onEquipmentDamageTaken(world: World, player: PlayerEntity, _amount: number): void {
   fireEventTriggers(world, player, 'onDamageTaken');
+  onRuneAndDoctrineEvent(world, player, 'onDamageTaken');
 }
 
 export function onEquipmentPlayerDash(world: World, player: PlayerEntity, dirX: number, dirY: number): void {
   fireEventTriggers(world, player, 'onDash', { dirX, dirY });
+  onRuneAndDoctrineEvent(world, player, 'onDash', { dirX, dirY });
 }
 
 export function onEquipmentRoomEnter(world: World): void {
+  ensureRuneDoctrineEventBusBound(world);
   for (const p of world.players) {
     if (p.hp <= 0) continue;
     world.withPlayer(p, () => {
       fireEventTriggers(world, p, 'onRoomEnter');
+      onRuneAndDoctrineEvent(world, p, 'onRoomEnter');
     });
   }
 }
@@ -381,6 +401,7 @@ export function onEquipmentRoomClear(world: World): void {
     if (p.hp <= 0) continue;
     world.withPlayer(p, () => {
       fireEventTriggers(world, p, 'onRoomClear');
+      onRuneAndDoctrineEvent(world, p, 'onRoomClear');
     });
   }
   if (world.room.mutator === 'elite_hunt' && world.rng.chance(0.65)) {

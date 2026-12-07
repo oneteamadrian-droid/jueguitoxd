@@ -82,6 +82,9 @@ export interface RpgProfileV4 extends Omit<RpgProfileV3, 'version'> {
   equippedGear: Partial<Record<EquipmentSlot, string>>;
   gearInventory: EquipmentInstance[];
   craftMaterials: Record<string, number>;
+  runeInventory?: Record<string, number>;
+  lockedGearUids?: string[];
+  unlockedForgeRecipes?: string[];
 }
 
 export type RpgProfile = RpgProfileV4;
