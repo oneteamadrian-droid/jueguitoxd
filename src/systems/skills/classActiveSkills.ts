@@ -3,6 +3,7 @@
  * Executes Level-1 [Q] abilities for all 5 classes with full `active_mod` and `keystone` support,
  * deterministic with SeededRng, co-op compatible, and headless-safe.
  */
+import { tryConsumeRoomCombatHeal } from '../../core/combat/combatCaps';
 import { ARENA_CONFIG } from '../../core/config';
 import type { ClassSkillZoneEntity, EnemyEntity, PlayerEntity } from '../../core/types';
 import { clampEntityToArena, type World } from '../../core/World';
@@ -296,11 +297,8 @@ export function executeClassActiveSkill(
       });
     }
 
-    if (mods.flags.has('q_stalker_blood_reap') && bleedingHits >= 2 && (player.bloodReapCdTimer ?? 0) <= 0 && player.hp < player.maxHp) {
-      player.hp = Math.min(player.maxHp, player.hp + 1);
-      player.trailHp = Math.max(player.trailHp, player.hp);
+    if (mods.flags.has('q_stalker_blood_reap') && bleedingHits >= 2 && (player.bloodReapCdTimer ?? 0) <= 0 && tryConsumeRoomCombatHeal(world, player, 1, '+1 HP (COSECHA)', '#d92638') > 0) {
       player.bloodReapCdTimer = 10.0;
-      world.spawnFloatingText(player.x, player.y - 56, '+1 HP (COSECHA)', '#d92638', 1.05);
     }
 
     if (mods.flags.has('keystone_echo_chain')) {

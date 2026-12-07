@@ -1,7 +1,7 @@
 import type { BossArchetypeId, BossPhase } from '../data/bosses';
 import type { EliteAffixId, RoomMutatorId } from '../data/encounters';
 import type { RelicId } from '../data/relics';
-import type { PlayerStats, PlayerSynergies, UpgradeOption } from './entityTypes';
+import type { ActiveEliteAffixId, PlayerStats, PlayerSynergies, UpgradeOption } from './entityTypes';
 import type { BossBeamTelegraph, MortarTelegraph, StatusZoneEntity, TurretPodEntity } from './roomTypes';
 
 export type { BossArchetypeId, BossPhase } from '../data/bosses';
@@ -133,6 +133,15 @@ export interface NetPrivateState {
   modalSecondsLeft: number;
 }
 
+export interface NetActiveAffixVisual {
+  activeWindow: number;
+  windupTimer?: number;
+  facingAngle: number;
+  linkedIds?: number[];
+  blinkTargetX?: number;
+  blinkTargetY?: number;
+}
+
 export interface NetWorldSnapshot {
   tick: number;
   roomSerial: number;
@@ -195,6 +204,8 @@ export interface NetWorldSnapshot {
     classId?: 'iron_vanguard' | 'sigil_acolyte' | 'abyss_stalker' | 'plague_alchemist' | 'chrono_warden';
     classSkillCooldownTimer?: number;
     classShieldCharges?: number;
+    pressureLevel?: number;
+    lockOnProgress?: number;
   }>;
   enemies: Array<{
     id: number;
@@ -229,6 +240,9 @@ export interface NetWorldSnapshot {
     dying: boolean;
     deathTimer: number;
     maxDeathTimer: number;
+    isHeavyTelegraph?: boolean;
+    activeAffix?: ActiveEliteAffixId;
+    activeAffixVisual?: NetActiveAffixVisual;
   }>;
   projectiles: Array<{
     id: number;
@@ -240,6 +254,7 @@ export interface NetWorldSnapshot {
     vy: number;
     radius: number;
     color: string;
+    isHeavyTelegraph?: boolean;
   }>;
   hazards: Array<{
     id: number;
@@ -346,6 +361,9 @@ export type EnemyArchetype =
   | 'mortar'
   | 'censor'
   | 'lancer'
+  | 'aegis_warden'
+  | 'rift_weaver'
+  | 'harrier'
   | 'boss';
 
 export type WeaponRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'cursed';

@@ -21,6 +21,26 @@ import type {
   WeaponId,
 } from './types';
 
+export type ActiveEliteAffixId = 'suppressor' | 'tether' | 'hunter' | 'overcharge_aura';
+
+export interface ActiveAffixRuntimeState {
+  timer: number;
+  activeWindow: number;
+  windupTimer?: number;
+  facingAngle: number;
+  cooldown: number;
+  linkedIds: number[];
+  blinkTargetX?: number;
+  blinkTargetY?: number;
+  lastReflectTime?: number;
+}
+
+export interface PlayerDisplacementSample {
+  t: number;
+  x: number;
+  y: number;
+}
+
 export interface PlayerSynergies {
   ricochet: number;
   splitOnHit: boolean;
@@ -177,6 +197,20 @@ export interface PlayerEntity {
   equipmentHitCounter?: number;
   equipmentShotCounter?: number;
   equipmentProcsThisTick?: number;
+  /** Anti-snowball & anti-static tactical runtime fields (deterministic, per-player). */
+  roomCombatHealsUsed: number;
+  displacementHistory: PlayerDisplacementSample[];
+  pressureLevel: number;
+  lockOnProgress: number;
+  shieldRegenBlockedTimer: number;
+  sustainedFireSec?: number;
+  critManaRefundIcdTimer?: number;
+  antiStaticStrikeCd?: number;
+  coverLingerSec?: number;
+  lastShotOriginX?: number;
+  lastShotOriginY?: number;
+  sameSpotShotCount?: number;
+  lastHeavyHitTime?: number;
 }
 
 export interface EnemyTrailPoint {
@@ -252,6 +286,17 @@ export interface EnemyEntity extends SpatialEntry {
   feintTimestampMs: number;
   feinterEnrageTimer?: number;
   feinterEnraged?: boolean;
+  /** Hostile combat & active elite affix runtime fields. */
+  damageAmount: 1 | 2;
+  isHeavyTelegraph: boolean;
+  activeAffix?: ActiveEliteAffixId;
+  activeAffixState?: ActiveAffixRuntimeState;
+  stageBurstStep?: number;
+  tetherBuffTimer?: number;
+  tetherSourceId?: number;
+  riftNodeX?: number;
+  riftNodeY?: number;
+  contactDamageGraceTimer?: number;
   attackState: 'idle' | 'windup' | 'active' | 'recovery';
   attackTimer: number;
   attackCooldown: number;
@@ -281,6 +326,10 @@ export interface ProjectileEntity extends Poolable {
   vy: number;
   radius: number;
   damage: number;
+  initialDamage: number;
+  damageAmount: 1 | 2;
+  isHeavyTelegraph: boolean;
+  shotManaCost?: number;
   manaRefund: number;
   splashRadius: number;
   selfDamage: number;
@@ -386,7 +435,7 @@ export interface GameEvents extends Record<string, unknown> {
   explosion: { x: number; y: number; radius: number; kind: HazardKind | 'rocket' };
   shieldBroken: { enemyId: number; x: number; y: number };
   enemyFeint: { enemyId: number; archetype: EnemyArchetype; x: number; y: number };
-  enemyTelegraph: { enemyId: number; archetype: EnemyArchetype; x: number; y: number };
+  enemyTelegraph: { enemyId: number; archetype: EnemyArchetype; x: number; y: number; isHeavy?: boolean };
   enemyAttack: { enemyId: number; archetype: EnemyArchetype; x: number; y: number; variant?: string };
   bossPhaseChanged: { x: number; y: number; phase: number; taunt?: string };
   enemyHit: { enemyId: number; damage: number; x: number; y: number; isReflexCrit: boolean; reactionMs?: number };

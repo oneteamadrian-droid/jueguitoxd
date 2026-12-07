@@ -8,13 +8,22 @@ import { createEnemy } from '../../entities/Enemy';
 import { SeededRng } from '../../engine/SeededRng';
 import { resetEncounterRuntime } from '../../systems/encounterHooks';
 import {
+  assignActiveEliteAffix,
+  rollActiveEliteAffix,
+  rollStage3PairedClassicAffix,
+} from '../../systems/enemyAI/eliteActiveAffixes';
+import {
   applyBiomeAndExtendedAffix,
   applyBossVariantToBoss,
-  buildSynergisticEnemyRoster,
   resolveBossVariant,
   rollExtendedEliteAffix,
-  selectEncounterSynergy,
+  selectSpecialEncounterEvent,
 } from '../rpg/rpgEncounterDirector';
+import {
+  assignGeometryAwareSpawns,
+  composeTacticalSquad,
+  selectTacticalEncounterCategory,
+} from '../rpg/tacticalEncounterDirector';
 import type { ExtendedEliteAffixId } from '../../data/rpgEncounters';
 
 export function spawnRoomHazards(world: World): void {
@@ -104,54 +113,62 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
     desiredCount = Math.max(4, desiredCount);
   }
 
-  const pool: EnemyArchetype[] =
-    roomNumber === 1
-      ? ['feinter', 'zigzag', 'swarmer', 'sniper']
-      : roomNumber === 2
-        ? ['feinter', 'zigzag', 'sniper', 'swarmer', 'blinker', 'lancer']
-        : ['feinter', 'zigzag', 'sniper', 'blinker', 'mortar', 'bulwark', 'swarmer', 'lancer', 'censor'];
+  const stageNumber = world.room.floorNumber;
+  const blueprint = selectTacticalEncounterCategory(
+    spawnRng,
+    stageNumber,
+    world.route.lastEncounterType,
+    world.room.isEliteRoom,
+  );
+  world.route.lastEncounterType = blueprint.id;
+  world.encounter.encounterType = blueprint.label;
 
-  const synergy = selectEncounterSynergy(spawnRng, roomNumber, world.room.riskSkulls ?? 1, world.room.isEliteRoom);
-  if (synergy) world.room.encounterSynergyName = synergy.name;
+  const specialEvent = selectSpecialEncounterEvent(
+    spawnRng,
+    roomNumber,
+    world.room.riskSkulls ?? 1,
+    world.room.isEliteRoom,
+  );
+  world.room.encounterSynergyName = specialEvent ? specialEvent.name : blueprint.label;
 
   const shieldChance = roomNumber <= 1 ? 0 : Math.min(0.68, 0.2 + (roomNumber - 2) * 0.065);
   const specialEliteSlots =
-    world.room.floorNumber >= 2
-      ? synergy?.id === 'double_elite_duel'
+    stageNumber >= 2
+      ? specialEvent?.id === 'double_elite_duel'
         ? 2
-        : synergy?.id === 'optional_guardian'
+        : specialEvent?.id === 'optional_guardian'
           ? 1
-          : 0
+          : blueprint.bonusElites
       : 0;
   const eliteSlots = Math.max(mutator === 'elite_hunt' ? 2 : world.room.isEliteRoom ? 1 : 0, specialEliteSlots);
-  const roster =
-    roomNumber >= 2
-      ? buildSynergisticEnemyRoster(spawnRng, world.room.biomeId, desiredCount, synergy, pool)
-      : null;
+  const roster = composeTacticalSquad(
+    spawnRng,
+    stageNumber,
+    roomNumber,
+    world.room.biomeId,
+    desiredCount,
+    blueprint,
+    specialEvent?.coreSquad,
+  );
+  const assignedSpawns = assignGeometryAwareSpawns(world.room, roster);
   const usedRpgAffixes: ExtendedEliteAffixId[] = [];
 
   for (let i = 0; i < desiredCount; i++) {
     const isElite = i < eliteSlots;
-    const archetype: EnemyArchetype =
-      roster && i < roster.length
-        ? roster[i]
-        : isElite
-          ? spawnRng.pick(['feinter', 'zigzag', 'sniper', 'blinker', 'bulwark', 'mortar', 'lancer', 'censor'])
-          : i === 0
-            ? 'feinter'
-            : i === 1 && roomNumber === 1
-              ? 'zigzag'
-              : spawnRng.pick(pool);
-
-    const eliteAffix = isElite ? rollEliteAffix(spawnRng, roomNumber) : undefined;
+    const archetype: EnemyArchetype = roster[i] ?? 'feinter';
+    const baseClassicAffix = isElite ? rollEliteAffix(spawnRng, roomNumber) : undefined;
+    const activeAffix = isElite ? rollActiveEliteAffix(spawnRng, archetype, baseClassicAffix) : undefined;
+    const eliteAffix =
+      isElite && activeAffix
+        ? rollStage3PairedClassicAffix(spawnRng, stageNumber, activeAffix, baseClassicAffix)
+        : baseClassicAffix;
     const rpgAffix = isElite ? rollExtendedEliteAffix(spawnRng, world.room.biomeId, usedRpgAffixes) : undefined;
     if (rpgAffix) usedRpgAffixes.push(rpgAffix);
     const hasShield = isElite ? spawnRng.chance(0.75) : shieldChance > 0 && spawnRng.chance(shieldChance);
-    const spawnPts = world.room.enemySpawns;
-    const basePos = spawnPts[i % spawnPts.length];
+    const basePos = assignedSpawns[i] ?? world.room.enemySpawns[i % world.room.enemySpawns.length];
     const edge = ARENA_CONFIG.wallThickness + 36;
     const pos =
-      i < spawnPts.length
+      i < world.room.enemySpawns.length
         ? basePos
         : {
             x: Math.max(edge, Math.min(world.room.width - edge, basePos.x + spawnRng.range(-52, 52))),
@@ -163,13 +180,16 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
       hasShield,
       playerCount: world.playerCount,
     });
-    if (roomNumber >= 2) {
-      applyBiomeAndExtendedAffix(enemy, world.room.biomeId, rpgAffix);
-    } else if (rpgAffix) {
+    if (activeAffix) {
+      assignActiveEliteAffix(enemy, activeAffix);
+    }
+    if (roomNumber >= 2 || rpgAffix) {
       applyBiomeAndExtendedAffix(enemy, world.room.biomeId, rpgAffix);
     }
     world.enemies.push(enemy);
   }
+  world.encounter.initialEnemyCount = world.enemies.length;
+  world.encounter.midRoomReinforcementsSpawned = false;
 
   if (mutator !== 'none') {
     const meta = ROOM_MUTATOR_MAP[mutator];
@@ -180,11 +200,11 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
       meta.accentColor,
       1.18,
     );
-  } else if (synergy?.isSpecial) {
+  } else if (specialEvent) {
     world.spawnFloatingText(
       world.room.width * 0.5,
       world.room.height * 0.5 - 70,
-      `☠ ${synergy.name.toUpperCase()}`,
+      `☠ ${specialEvent.name.toUpperCase()}`,
       '#d92638',
       1.16,
     );

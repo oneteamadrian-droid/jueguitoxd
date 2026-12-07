@@ -1,56 +1,82 @@
 import { ARENA_CONFIG } from '../../core/config';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import { clampEntityToArena, resolveCircleVsCircle, resolveCircleVsRect, type World } from '../../core/World';
-import { ANTI_CAMPING_BALANCE } from '../../data/balance';
+import { ANTI_CAMPING_BALANCE, getStageEnemyProjSpeedMultiplier } from '../../data/balance';
 import type { PointerState } from '../../engine/InputManager';
 import type { SeededRng } from '../../engine/SeededRng';
+import {
+  ANTI_STATIC_CONFIG,
+  getAntiStaticLeadSec,
+  resetAntiStaticState,
+  updateAntiStaticForPlayer,
+} from './antiStaticPressure';
+import {
+  clearHeavyEnemyFlags,
+  getDynamicAttackTokenCap,
+  triggerBulwarkStage3SeismicWave,
+} from './stageEscalation';
 
-interface CampingRecord {
-  anchorX: number;
-  anchorY: number;
-  stillSec: number;
-}
-
-const campingTrackers = new WeakMap<PlayerEntity, CampingRecord>();
+const standaloneClock = new WeakMap<PlayerEntity, number>();
 
 export function resetCampingTracker(player: PlayerEntity): void {
-  campingTrackers.set(player, { anchorX: player.x, anchorY: player.y, stillSec: 0 });
+  standaloneClock.set(player, 0);
+  resetAntiStaticState(player);
 }
 
 /**
- * Tracks whether a player remains stationary/camping inside ANTI_CAMPING_BALANCE.radiusPx
- * for more than triggerSec (1.4s), allowing enemy AI to tighten lead shots and flank.
+ * Tracks real sliding-window displacement (2.2s) and 3-level anti-static pressure.
+ * When `world` is provided, also evaluates Level 2/3 spatial punishment; standalone calls
+ * (e.g. headless unit tests) still advance the deterministic displacement window cleanly.
  */
-export function updatePlayerCampingState(player: PlayerEntity, dt: number): void {
-  if (player.hp <= 0) {
-    resetCampingTracker(player);
+export function updatePlayerCampingState(player: PlayerEntity, dt: number, world?: World): void {
+  if (world) {
+    updateAntiStaticForPlayer(world, player, dt, true);
     return;
   }
-  const rec = campingTrackers.get(player);
-  if (!rec) {
-    campingTrackers.set(player, { anchorX: player.x, anchorY: player.y, stillSec: 0 });
-    return;
-  }
-  const distFromAnchor = Math.hypot(player.x - rec.anchorX, player.y - rec.anchorY);
-  if (distFromAnchor >= ANTI_CAMPING_BALANCE.radiusPx) {
-    rec.anchorX = player.x;
-    rec.anchorY = player.y;
-    rec.stillSec = Math.max(0, rec.stillSec - 1.0);
+  const nextT = (standaloneClock.get(player) ?? 0) + dt;
+  standaloneClock.set(player, nextT);
+  const hist = (player.displacementHistory ??= []);
+  const last = hist.length > 0 ? hist[hist.length - 1] : null;
+  if (!last || nextT - last.t >= ANTI_STATIC_CONFIG.sampleIntervalSec) {
+    hist.push({ t: nextT, x: player.x, y: player.y });
   } else {
-    rec.stillSec = Math.min(ANTI_CAMPING_BALANCE.triggerSec + ANTI_CAMPING_BALANCE.rampSec + 1, rec.stillSec + dt);
+    last.x = player.x;
+    last.y = player.y;
+  }
+  while (hist.length > 2 && hist[0].t < nextT - ANTI_STATIC_CONFIG.windowSec) hist.shift();
+  const oldest = hist[0];
+  const newest = hist[hist.length - 1];
+  const netDisp = oldest && newest ? Math.hypot(newest.x - oldest.x, newest.y - oldest.y) : 0;
+  let minX = oldest?.x ?? player.x, maxX = minX, minY = oldest?.y ?? player.y, maxY = minY;
+  for (let i = 1; i < hist.length; i++) {
+    if (hist[i].x < minX) minX = hist[i].x;
+    if (hist[i].x > maxX) maxX = hist[i].x;
+    if (hist[i].y < minY) minY = hist[i].y;
+    if (hist[i].y > maxY) maxY = hist[i].y;
+  }
+  const span = Math.hypot(maxX - minX, maxY - minY);
+  const req = ANTI_STATIC_CONFIG.stage1MinDispPx;
+  const relocated = netDisp >= req || (span >= req * 1.15 && netDisp >= ANTI_STATIC_CONFIG.microStrafeRejectPx * 0.78);
+  if (relocated) {
+    player.pressureLevel = Math.max(0, (player.pressureLevel ?? 0) - dt * 0.62);
+  } else if (oldest && newest && newest.t - oldest.t >= 0.75) {
+    const confinement = Math.max(0, 1 - netDisp / req);
+    player.pressureLevel = Math.min(1, (player.pressureLevel ?? 0) + (0.32 + confinement * 0.24) * dt);
+  }
+  player.lockOnProgress = +(player.pressureLevel ?? 0).toFixed(3);
+  if ((player.pressureLevel ?? 0) >= ANTI_STATIC_CONFIG.level1Threshold) {
+    player.shieldRegenBlockedTimer = Math.max(player.shieldRegenBlockedTimer ?? 0, 0.35);
   }
 }
 
-/** Returns 0 when player is actively moving, ramping smoothly from 0 -> 1 after >1.4s in <45px radius. */
+/** Returns 0 -> 1 anti-static pressure derived from real sliding-window displacement. */
 export function getPlayerCampingPressure(player: PlayerEntity): number {
-  const rec = campingTrackers.get(player);
-  if (!rec || rec.stillSec <= ANTI_CAMPING_BALANCE.triggerSec) return 0;
-  return Math.min(1, (rec.stillSec - ANTI_CAMPING_BALANCE.triggerSec) / Math.max(0.1, ANTI_CAMPING_BALANCE.rampSec));
+  return Math.max(0, Math.min(1, player.pressureLevel ?? 0));
 }
 
 /**
- * Computes a soft predictive aim angle toward a moving or camping player.
- * Scales lead time with camping pressure so stationary/predictable players get punished cleanly.
+ * Computes predictive aim angle toward a moving or static player.
+ * Scales lead time up to 0.48s at anti-static Level 1+ so static/predictable targets get punished cleanly.
  */
 export function computeLeadAimAngle(
   ex: number,
@@ -63,13 +89,14 @@ export function computeLeadAimAngle(
   const dy = player.y - ey;
   const dist = Math.hypot(dx, dy) || 1;
   const baseAngle = Math.atan2(dy, dx);
-  const leadWeight = 0.15 + Math.max(0, Math.min(1, campPressure)) * 0.85;
-  const rawLead = Math.min(ANTI_CAMPING_BALANCE.maxLeadSec, dist / Math.max(180, projSpeed)) * leadWeight;
+  const maxLead = Math.max(ANTI_CAMPING_BALANCE.maxLeadSec, getAntiStaticLeadSec(player));
+  const leadWeight = 0.2 + Math.max(0, Math.min(1, campPressure)) * 0.8;
+  const rawLead = Math.min(maxLead, dist / Math.max(180, projSpeed)) * leadWeight;
   const tx = player.x + player.vx * rawLead;
   const ty = player.y + player.vy * rawLead;
   const leadAngle = Math.atan2(ty - ey, tx - ex);
   const diff = Math.atan2(Math.sin(leadAngle - baseAngle), Math.cos(leadAngle - baseAngle));
-  return baseAngle + Math.max(-0.42, Math.min(0.42, diff));
+  return baseAngle + Math.max(-0.52, Math.min(0.52, diff));
 }
 
 export function randRange(rng: SeededRng, min: number, max: number): number {
@@ -122,7 +149,7 @@ export function triggerEnemyFeint(
 export function tryAcquireAttackToken(world: World, enemy: EnemyEntity): boolean {
   if (enemy.isBoss) return true;
   if (enemy.hasAttackToken) return true;
-  if (world.activeAttackTokens >= ARENA_CONFIG.maxAttackTokens + world.getCoop().attackTokensBonus) return false;
+  if (world.activeAttackTokens >= getDynamicAttackTokenCap(world)) return false;
   enemy.hasAttackToken = true;
   world.activeAttackTokens += 1;
   return true;
@@ -190,6 +217,10 @@ export function integrateAndResolveEnemyMotion(world: World, e: EnemyEntity, dt:
       e.attackState === 'active'
     ) {
       releaseAttackToken(world, e);
+      if (e.archetype === 'bulwark') {
+        triggerBulwarkStage3SeismicWave(world, e, getStageEnemyProjSpeedMultiplier(world.room.floorNumber));
+        clearHeavyEnemyFlags(e);
+      }
       e.vx *= -0.2;
       e.vy *= -0.2;
       world.spawnParticles(e.x, e.y, e.isBoss ? '#ef4444' : e.archetype === 'lancer' ? '#e11d48' : '#c084fc', 14, 210);

@@ -13,12 +13,8 @@ import type { World } from '../../core/World';
 import type { BossArchetypeConfig, BossAttackKind } from '../../data/bosses';
 import { FEEL } from '../../data/feel';
 import {
-  clampArenaPos,
-  spawnBossAddCapped,
-  spawnBossBeam,
-  spawnBossMortarCapped,
-  spawnBossOrb,
-  spawnBossPoisonPool,
+  clampArenaPos, finalizeBossWindup, spawnBossAddCapped, spawnBossBeam,
+  spawnBossMortarCapped, spawnBossOrb, spawnBossPoisonPool,
 } from './bossPatternsLate';
 
 export function isExtraBossAttack(attack: BossAttackKind): boolean {
@@ -86,8 +82,7 @@ export function startExtraBossWindup(
     e.telegraphDuration = 0.52;
   }
 
-  e.attackTimer = e.telegraphDuration;
-  world.bus.emit('enemyTelegraph', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y });
+  finalizeBossWindup(world, e, attack);
   return true;
 }
 
@@ -112,7 +107,8 @@ function spawnSweepingSpokes(
       y2: e.y + Math.sin(a) * len,
       width,
       timer,
-      damage: 1,
+      damage: e.isHeavyTelegraph ? 2 : 1,
+      isHeavyTelegraph: e.isHeavyTelegraph,
       color,
       sweepRate,
       originX: e.x,
@@ -204,8 +200,9 @@ export function releaseExtraBossPattern(
         x2: e.x + Math.cos(a) * 860,
         y2: e.y + Math.sin(a) * 860,
         width: 20,
-        timer: 0.82,
-        damage: 1,
+        timer: 1.02,
+        damage: e.isHeavyTelegraph ? 2 : 1,
+        isHeavyTelegraph: e.isHeavyTelegraph,
         color: i % 2 === 0 ? cfg.accentColor : cfg.sigilColor,
         sweepRate: attack === 'glass_kaleidoscope' ? 0.25 : undefined,
         originX: e.x,
@@ -318,7 +315,7 @@ export function releaseExtraBossPattern(
       spawnBossOrb(world, e.x + Math.cos(a) * (e.radius + 8), e.y + Math.sin(a) * (e.radius + 8), a, 320, 7.5, 2.5, k % 2 === 0 ? cfg.accentColor : cfg.sigilColor);
     }
     if (attack === 'seraph_ash_descent') {
-      spawnBossMortarCapped(world, e.x, e.y, 82, 0.8, cfg.accentColor, 'fire');
+      spawnBossMortarCapped(world, e.x, e.y, 82, 1.04, cfg.accentColor, 'fire', e.isHeavyTelegraph);
     }
     world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'slam' });
     if (attack === 'colossus_hammer_chain' || attack === 'seraph_ash_descent') {
@@ -404,8 +401,9 @@ export function releaseExtraBossPattern(
       x2: e.x + Math.cos(a) * len,
       y2: e.y + Math.sin(a) * len,
       width: 30,
-      timer: 0.88,
-      damage: 1,
+      timer: 1.04,
+      damage: e.isHeavyTelegraph ? 2 : 1,
+      isHeavyTelegraph: e.isHeavyTelegraph,
       color: cfg.sigilColor,
       label: 'Cruz de Azufre Aetherial',
     });

@@ -22,11 +22,12 @@ export function createInitialEconomyState(): RunEconomyState {
 }
 
 export const BOSS_BALANCE = {
-  /** Base HP multiplier at Stage 1 (~2.8x) scaling cleanly up to ~4.2x at Stage 5+. */
-  stage1HpMult: 2.8,
-  stage5HpMult: 4.2,
-  postStage5Step: 0.28,
-  maxStageHpMult: 6.5,
+  /** Base HP multiplier at Stage 1 (2.6x) scaling +0.25/stage up to a 4.6x hard cap. */
+  stage1HpMult: 2.6,
+  stageHpStepPerStage: 0.25,
+  maxStageHpMult: 4.6,
+  /** Additional per-stage factor applied on top of stage boss multiplier in createEnemy. */
+  bossExtraStageFactor: 0.1,
   /** Hard single-hit ceiling on bosses (~14% of max HP) so no build deletes a boss in 1 hit. */
   singleHitMaxHpRatio: 0.14,
   /** Rolling 1-second DPS window above which extreme burst damage is softly dampened. */
@@ -36,40 +37,42 @@ export const BOSS_BALANCE = {
 } as const;
 
 export const STAGE_SCALING = {
-  /** +22% enemy HP per stage plus gentle room-in-stage step. */
-  enemyHpPerStage: 0.22,
-  enemyHpPerRoomInStage: 0.06,
+  /** +16% enemy HP per stage plus gentle room-in-stage step (tense TTK without HP sponges). */
+  enemyHpPerStage: 0.16,
+  enemyHpPerRoomInStage: 0.04,
   /** +8% enemy projectile speed per stage, fairly capped so patterns stay readable. */
   enemyProjSpeedPerStage: 0.08,
   enemyProjSpeedCap: 1.48,
   /** Shorter enemy attack cooldowns each stage (capped for fairness). */
-  enemyCadencePerStage: 0.055,
-  enemyCadenceMinMult: 0.72,
+  enemyCadencePerStage: 0.06,
+  enemyCadenceMinMult: 0.68,
   /** Progressive squad density bonus per stage. */
   extraEnemiesPerStage: 0.65,
   maxStageExtraEnemies: 5,
 } as const;
 
 export const PLAYER_DAMAGE_SOFT_CAP = {
-  /** Linear up to 2.5x base damage; smooth logarithmic diminishing returns past 2.5x. */
-  threshold: 2.5,
-  slope: 1.35,
-  hardMax: 7.5,
+  /** Linear up to 1.8x base damage; smooth logarithmic diminishing returns capped at 4.2x. */
+  threshold: 1.8,
+  slope: 0.95,
+  hardMax: 4.2,
 } as const;
 
 export const ANTI_CAMPING_BALANCE = {
-  /** Radius (px) considered "staying still / camping". */
-  radiusPx: 45,
-  /** Seconds inside radius before anti-camping pressure ramps up. */
-  triggerSec: 1.4,
+  /** Stage 1 minimum net displacement (px) over sliding 2.2s window to avoid anti-static lock. */
+  radiusPx: 135,
+  /** Sliding displacement tracking window (s). */
+  windowSec: 2.2,
+  /** Seconds before anti-static pressure ramps up. */
+  triggerSec: 1.1,
   /** Seconds after trigger to reach full tactical pressure (1.0). */
-  rampSec: 1.6,
-  /** Max soft lead-shot time (s) applied by ranged enemies against stationary/predictable players. */
-  maxLeadSec: 0.34,
-  /** Angular flanking acceleration boost for skirmishers when player camps. */
-  flankSpeedBoost: 0.24,
-  /** Cooldown tightening factor under max camping pressure. */
-  cadenceTightenMult: 0.76,
+  rampSec: 1.5,
+  /** Max predictive lead-shot time (s) applied by ranged enemies under anti-static Level 1+. */
+  maxLeadSec: 0.48,
+  /** Angular flanking acceleration boost for skirmishers when player is static. */
+  flankSpeedBoost: 0.28,
+  /** Cooldown tightening factor under anti-static Level 1+ pressure. */
+  cadenceTightenMult: 0.72,
 } as const;
 
 export const ECONOMY_BALANCE = {
@@ -131,15 +134,13 @@ export const STINGER_WEAPON_BALANCE = {
   detonationDamage: 64,
 } as const;
 
-/** Boss effective HP multiplier across stages (~2.8x Stage 1 -> ~4.2x Stage 5+). */
+/** Boss effective HP multiplier across stages (2.6 + 0.25/stage, capped at 4.6x). */
 export function getBossHpStageMultiplier(stageNumber: number): number {
   const s = Math.max(1, Number.isFinite(stageNumber) ? Math.floor(stageNumber) : 1);
-  if (s <= 5) {
-    const t = (s - 1) / 4;
-    return +(BOSS_BALANCE.stage1HpMult + (BOSS_BALANCE.stage5HpMult - BOSS_BALANCE.stage1HpMult) * t).toFixed(3);
-  }
-  const extra = (s - 5) * BOSS_BALANCE.postStage5Step;
-  return Math.min(BOSS_BALANCE.maxStageHpMult, +(BOSS_BALANCE.stage5HpMult + extra).toFixed(3));
+  return Math.min(
+    BOSS_BALANCE.maxStageHpMult,
+    +(BOSS_BALANCE.stage1HpMult + (s - 1) * BOSS_BALANCE.stageHpStepPerStage).toFixed(3),
+  );
 }
 
 /** Stage enemy HP multiplier (+22% per stage + light room progression). */

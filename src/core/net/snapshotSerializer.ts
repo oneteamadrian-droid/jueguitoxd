@@ -34,6 +34,7 @@ export function buildNetSnapshot(
       vy: Math.round(p.vy),
       radius: r1(p.radius),
       color: p.color,
+      ...(p.isHeavyTelegraph ? { isHeavyTelegraph: true } : {}),
     });
   });
 
@@ -100,6 +101,8 @@ export function buildNetSnapshot(
         ...(p.classId ? { classId: p.classId } : {}),
         ...((p.classSkillCooldownTimer ?? 0) > 0 ? { classSkillCooldownTimer: r2(p.classSkillCooldownTimer ?? 0) } : {}),
         ...((p.classShieldCharges ?? 0) > 0 ? { classShieldCharges: p.classShieldCharges } : {}),
+        ...(p.pressureLevel > 0 ? { pressureLevel: r2(p.pressureLevel) } : {}),
+        ...(p.lockOnProgress > 0 ? { lockOnProgress: r2(p.lockOnProgress) } : {}),
       };
     }),
     enemies: world.enemies.map((e) => ({
@@ -135,6 +138,28 @@ export function buildNetSnapshot(
       dying: e.dying,
       deathTimer: r2(e.deathTimer),
       maxDeathTimer: r2(e.maxDeathTimer),
+      ...(e.isHeavyTelegraph ? { isHeavyTelegraph: true } : {}),
+      ...(e.activeAffix ? { activeAffix: e.activeAffix } : {}),
+      ...(e.activeAffix && e.activeAffixState
+        ? {
+            activeAffixVisual: {
+              activeWindow: r2(e.activeAffixState.activeWindow),
+              ...((e.activeAffixState.windupTimer ?? 0) > 0
+                ? { windupTimer: r2(e.activeAffixState.windupTimer ?? 0) }
+                : {}),
+              facingAngle: r2(e.activeAffixState.facingAngle),
+              ...(e.activeAffixState.linkedIds.length > 0
+                ? { linkedIds: e.activeAffixState.linkedIds.slice(0, 6) }
+                : {}),
+              ...(e.activeAffixState.blinkTargetX !== undefined && e.activeAffixState.blinkTargetY !== undefined
+                ? {
+                    blinkTargetX: Math.round(e.activeAffixState.blinkTargetX),
+                    blinkTargetY: Math.round(e.activeAffixState.blinkTargetY),
+                  }
+                : {}),
+            },
+          }
+        : {}),
     })),
     projectiles,
     hazards: world.hazards

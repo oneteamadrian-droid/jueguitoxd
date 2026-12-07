@@ -65,8 +65,15 @@ export function drawProjectiles(ctx: CanvasRenderingContext2D, world: World, alp
       ctx.translate(px, py);
       ctx.rotate(ang);
 
-      // Sharp danger diamond-dart silhouette with heavy comic ink border (no fuzzy neon halo)
-      ctx.fillStyle = proj.color;
+      // Sharp danger diamond-dart silhouette with heavy comic ink border (crimson-gold ring on 2-HP heavy shots)
+      if (proj.isHeavyTelegraph || proj.damageAmount >= 2) {
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.48, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = proj.isHeavyTelegraph ? '#d92638' : proj.color;
       ctx.strokeStyle = INK;
       ctx.lineWidth = 2.8;
       ctx.beginPath();

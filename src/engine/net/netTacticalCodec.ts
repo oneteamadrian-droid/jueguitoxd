@@ -1,0 +1,105 @@
+/**
+ * Retrocompatible optional tactical wire-codec helpers for co-op snapshots:
+ * - Per-player anti-static telemetry (`pressureLevel`, `lockOnProgress`)
+ * - Heavy 2-HP telegraph markers on enemies & projectiles (mortars/beams carry optional `isHeavyTelegraph` directly)
+ * - Live active elite affix id (`activeAffix`) & compact visual state (shield cone, windup, tether links, hunter target)
+ * Pure headless TypeScript (zero DOM, zero Math.random).
+ */
+import type { NetActiveAffixVisual, NetWorldSnapshot } from '../../core/types';
+import {
+  q1,
+  q2,
+  type CompactWireActiveAffixVisual,
+  type CompactWireEnemy,
+  type CompactWirePlayer,
+  type CompactWireProjectile,
+} from './netProtocol';
+
+type SnapPlayer = NetWorldSnapshot['players'][number];
+type SnapEnemy = NetWorldSnapshot['enemies'][number];
+type SnapProjectile = NetWorldSnapshot['projectiles'][number];
+
+export function encodePlayerTacticalWire(p: SnapPlayer, out: CompactWirePlayer): void {
+  if (p.pressureLevel && p.pressureLevel > 0) out.pr = q2(p.pressureLevel);
+  if (p.lockOnProgress && p.lockOnProgress > 0) out.lo = q2(p.lockOnProgress);
+}
+
+export function decodePlayerTacticalWire(
+  wp: CompactWirePlayer,
+): Pick<SnapPlayer, 'pressureLevel' | 'lockOnProgress'> {
+  return {
+    ...(wp.pr !== undefined ? { pressureLevel: wp.pr } : {}),
+    ...(wp.lo !== undefined ? { lockOnProgress: wp.lo } : {}),
+  };
+}
+
+export function encodeEnemyTacticalWire(e: SnapEnemy, out: CompactWireEnemy): void {
+  if (e.isHeavyTelegraph) out.hv = 1;
+  if (e.activeAffix) out.af = e.activeAffix;
+  if (e.activeAffixVisual) {
+    const v = e.activeAffixVisual;
+    const av: CompactWireActiveAffixVisual = {};
+    if (v.activeWindow > 0) av.w = q2(v.activeWindow);
+    if (v.windupTimer && v.windupTimer > 0) av.wu = q2(v.windupTimer);
+    if (v.facingAngle !== 0) av.f = q2(v.facingAngle);
+    if (v.linkedIds && v.linkedIds.length > 0) av.l = v.linkedIds.slice(0, 6);
+    if (v.blinkTargetX !== undefined && v.blinkTargetY !== undefined) {
+      av.x = Math.round(v.blinkTargetX);
+      av.y = Math.round(v.blinkTargetY);
+    }
+    out.av = av;
+  }
+}
+
+export function decodeEnemyTacticalWire(
+  we: CompactWireEnemy,
+): Pick<SnapEnemy, 'isHeavyTelegraph' | 'activeAffix' | 'activeAffixVisual'> {
+  let activeAffixVisual: NetActiveAffixVisual | undefined;
+  if (we.av) {
+    activeAffixVisual = {
+      activeWindow: we.av.w ?? 0,
+      ...(we.av.wu !== undefined ? { windupTimer: we.av.wu } : {}),
+      facingAngle: we.av.f ?? 0,
+      ...(we.av.l && we.av.l.length > 0 ? { linkedIds: [...we.av.l] } : {}),
+      ...(we.av.x !== undefined && we.av.y !== undefined
+        ? { blinkTargetX: we.av.x, blinkTargetY: we.av.y }
+        : {}),
+    };
+  }
+  return {
+    ...(we.hv === 1 ? { isHeavyTelegraph: true } : {}),
+    ...(we.af ? { activeAffix: we.af } : {}),
+    ...(activeAffixVisual ? { activeAffixVisual } : {}),
+  };
+}
+
+export function encodeProjectileWire(p: SnapProjectile): CompactWireProjectile {
+  const base: CompactWireProjectile = [
+    p.id,
+    p.owner === 'enemy' ? 1 : 0,
+    p.kind,
+    q1(p.x),
+    q1(p.y),
+    Math.round(p.vx),
+    Math.round(p.vy),
+    q1(p.radius),
+    p.color,
+  ];
+  if (p.isHeavyTelegraph) base.push(1);
+  return base;
+}
+
+export function decodeProjectileWire(wp: CompactWireProjectile): SnapProjectile {
+  return {
+    id: wp[0],
+    owner: wp[1] === 1 ? 'enemy' : 'player',
+    kind: wp[2],
+    x: wp[3],
+    y: wp[4],
+    vx: wp[5],
+    vy: wp[6],
+    radius: wp[7],
+    color: wp[8],
+    ...(wp[9] === 1 ? { isHeavyTelegraph: true } : {}),
+  };
+}

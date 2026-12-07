@@ -1,3 +1,4 @@
+import { computeCappedHitManaRefund } from '../core/combat/combatCaps';
 import type { EnemyEntity, PlayerEntity } from '../core/types';
 import type { World } from '../core/World';
 import {
@@ -225,7 +226,9 @@ export function transmuteThreeCommonsIntoRare(
   return reward;
 }
 
-/** Applies expanded relic on-hit effects (freeze, poison, burn, mana siphon) safely. */
+let inExpandedOnHitBurn = false;
+
+/** Applies expanded relic on-hit effects (freeze, poison, burn, mana siphon) safely via damageEnemy. */
 export function applyExpandedRelicOnHit(
   world: World,
   player: PlayerEntity,
@@ -239,10 +242,16 @@ export function applyExpandedRelicOnHit(
     enemy.poisonTimer = Math.max(enemy.poisonTimer, agg.onHitPoisonSec);
   }
   if (agg.onHitManaGain > 0) {
-    world.restoreMana(agg.onHitManaGain, false);
+    const capped = computeCappedHitManaRefund(player, agg.onHitManaGain, 8, false);
+    if (capped > 0) world.restoreMana(capped, false);
   }
-  if (agg.onHitBurnDps > 0 && !enemy.dying && enemy.hp > 0) {
+  if (agg.onHitBurnDps > 0 && !enemy.dying && enemy.hp > 0 && !inExpandedOnHitBurn) {
     const tickDmg = Math.max(2, Math.round(agg.onHitBurnDps * 0.22));
-    enemy.hp -= tickDmg;
+    inExpandedOnHitBurn = true;
+    try {
+      world.damageEnemy(enemy, tickDmg, 0, 0, false);
+    } finally {
+      inExpandedOnHitBurn = false;
+    }
   }
 }

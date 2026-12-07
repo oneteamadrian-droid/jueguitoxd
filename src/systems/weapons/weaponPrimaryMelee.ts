@@ -1,6 +1,8 @@
+import { computeCappedHitManaRefund, tryConsumeRoomCombatHeal } from '../../core/combat/combatCaps';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { getEffectiveWeaponBaseCooldown, getEffectiveWeaponBaseDamage, type WeaponMeta } from '../../data/weapons';
+import { breakOverchargeShieldOnCounter } from '../enemyAI/eliteActiveAffixes';
 import {
   canSpawnRelicProjectile,
   getEffectiveFireCooldown,
@@ -82,6 +84,7 @@ export function firePrimaryMeleeWeapon(
       const nx = dist > 0.1 ? dx / dist : dirX;
       const ny = dist > 0.1 ? dy / dist : dirY;
       const knock = meta.id === 'furnace_hammer' ? 380 : 250;
+      breakOverchargeShieldOnCounter(world, e);
       world.damageEnemy(e, finalDmg, nx * knock, ny * knock, true);
       if (meta.id === 'cryo_halberd') e.freezeTimer = Math.max(e.freezeTimer, 2.8);
       if (meta.id === 'plague_claws') e.poisonTimer = Math.max(e.poisonTimer, 3.8);
@@ -197,15 +200,14 @@ export function firePrimaryMeleeWeapon(
     player.bloodStrain += hits;
     if (player.bloodStrain >= 8) {
       player.bloodStrain = 0;
-      player.hp = Math.min(player.maxHp, player.hp + 1);
-      player.trailHp = Math.max(player.trailHp, player.hp);
-      world.spawnFloatingText(player.x, player.y - 34, '+1 HP ROBO VITAL', '#f43f5e', 1.0);
+      tryConsumeRoomCombatHeal(world, player, 1, '+1 HP ROBO VITAL', '#f43f5e');
     }
   }
 
   if (hits > 0) {
     world.shotsHit += 1;
-    world.restoreMana(hits * meta.manaRefund, false);
+    const refunded = computeCappedHitManaRefund(player, hits * meta.manaRefund, meta.manaCost, false);
+    if (refunded > 0) world.restoreMana(refunded, false);
   }
   if (deflected > 0) {
     world.restoreMana(deflected * 4, false);

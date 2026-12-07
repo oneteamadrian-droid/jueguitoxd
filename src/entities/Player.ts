@@ -103,5 +103,14 @@ export function createPlayer(spawn: Vec2, options: CreatePlayerOptions = {}): Pl
     relicOrbAngle: 0,
     relicOrbHitTimers: {},
     relicProcCooldowns: {},
+    roomCombatHealsUsed: 0,
+    displacementHistory: [],
+    pressureLevel: 0,
+    lockOnProgress: 0,
+    shieldRegenBlockedTimer: 0,
+    sustainedFireSec: 0,
+    critManaRefundIcdTimer: 0,
+    antiStaticStrikeCd: 0,
+    lastHeavyHitTime: -10,
   };
 }

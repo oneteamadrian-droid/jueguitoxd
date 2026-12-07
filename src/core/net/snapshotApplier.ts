@@ -145,6 +145,8 @@ export function applyNetSnapshot(
     if (sp.classId) p.classId = sp.classId;
     p.classSkillCooldownTimer = sp.classSkillCooldownTimer ?? 0;
     p.classShieldCharges = sp.classShieldCharges ?? 0;
+    p.pressureLevel = sp.pressureLevel ?? 0;
+    p.lockOnProgress = sp.lockOnProgress ?? 0;
 
     if (isPredictedLocal && predictor) {
       predictor.reconcile(world, p, {
@@ -208,6 +210,20 @@ export function applyNetSnapshot(
     e.dying = se.dying;
     e.deathTimer = se.deathTimer;
     e.maxDeathTimer = se.maxDeathTimer;
+    e.isHeavyTelegraph = Boolean(se.isHeavyTelegraph);
+    e.activeAffix = se.activeAffix;
+    e.activeAffixState = se.activeAffixVisual
+      ? {
+          timer: 0,
+          cooldown: 0,
+          activeWindow: se.activeAffixVisual.activeWindow,
+          windupTimer: se.activeAffixVisual.windupTimer ?? 0,
+          facingAngle: se.activeAffixVisual.facingAngle,
+          linkedIds: se.activeAffixVisual.linkedIds ? [...se.activeAffixVisual.linkedIds] : [],
+          blinkTargetX: se.activeAffixVisual.blinkTargetX,
+          blinkTargetY: se.activeAffixVisual.blinkTargetY,
+        }
+      : undefined;
     interp.pushSample(seen, `e${se.id}`, e, se.x, se.y, now, { estimateVelocity: !se.dying });
     nextEnemies.push(e);
   }
@@ -239,6 +255,7 @@ export function applyNetSnapshot(
     proj.vy = sp.vy;
     proj.radius = sp.radius;
     proj.color = sp.color;
+    proj.isHeavyTelegraph = Boolean(sp.isHeavyTelegraph);
     proj.life = Math.max(proj.life, 0.5);
     interp.pushSample(seen, `j${sp.id}`, proj, sp.x, sp.y, now, { vx: sp.vx, vy: sp.vy });
   }

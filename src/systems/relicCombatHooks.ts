@@ -1,3 +1,8 @@
+import {
+  clampProjectileAmplifiedDamage,
+  computeCappedHitManaRefund,
+  tryConsumeRoomCombatHeal,
+} from '../core/combat/combatCaps';
 import type { EnemyEntity, PlayerEntity, ProjectileEntity } from '../core/types';
 import type { World } from '../core/World';
 import { getHeroVisualTraits, RELIC_MAP, TAG_SYNERGY_MAP } from '../data/relics';
@@ -9,6 +14,7 @@ import {
   spawnStatusZoneCapped,
   tryConsumeRelicProc,
 } from './RelicSystem';
+import { recordPlayerShotHabit } from './enemyAI/antiStaticPressure';
 import { getExpandedRelicStats, hasAnchorRule } from './relicExpandedHooks';
 
 export interface ShotRelicPlan {
@@ -31,6 +37,7 @@ export function prepareShotWithRelics(
   baseManaCost: number,
 ): ShotRelicPlan {
   player.relicShots += 1;
+  recordPlayerShotHabit(player, player.x, player.y);
   const batteryStacks = getRelicCount(player, 'overload_battery');
   const echoStacks = getRelicCount(player, 'room_echo');
   const expanded = getExpandedRelicStats(player);
@@ -123,7 +130,7 @@ export function onProjectileBounceRelics(player: PlayerEntity, proj: ProjectileE
     proj.relicTint = '#fde047';
   }
 
-  proj.damage = Math.max(1, Math.round(proj.damage * dmgMult));
+  proj.damage = clampProjectileAmplifiedDamage(proj, Math.round(proj.damage * dmgMult));
 }
 
 /**
@@ -150,7 +157,7 @@ export function onProjectileHitEnemyRelics(
   }
 
   // Batería de Sobrecarga: overcharged shot explodes on impact
-  if (proj.explosiveOnHit && tryConsumeRelicProc(world, player, 'overload_blast', 0.06)) {
+  if (proj.explosiveOnHit && tryConsumeRelicProc(world, player, 'overload_blast', 0.18)) {
     const inferno = hasTagSynergy(player, 'sustained_inferno');
     const radiusMult = inferno ? TAG_SYNERGY_MAP.sustained_inferno.params.radiusMult : 1;
     const dmgMult = inferno ? TAG_SYNERGY_MAP.sustained_inferno.params.damageMult : 1;
@@ -168,7 +175,7 @@ export function onProjectileHitEnemyRelics(
     !proj.isSplitChild &&
     proj.kind !== 'slash_wave' &&
     canSpawnRelicProjectile(world) &&
-    tryConsumeRelicProc(world, player, 'fractured_prism', 0.06)
+    tryConsumeRelicProc(world, player, 'fractured_prism', 0.18)
   ) {
     const cfg = RELIC_MAP.fractured_prism.params;
     const prismatic = hasTagSynergy(player, 'prismatic_rain');
@@ -206,11 +213,11 @@ export function onProjectileHitEnemyRelics(
     }
   }
 
-  // Núcleo Perforante: each pierce amplifies projectile damage by +20% per stack
+  // Núcleo Perforante: each pierce amplifies projectile damage capped at <= 1.85x initial
   const pierceStacks = getRelicCount(player, 'piercing_core');
   if (pierceStacks > 0 && proj.pierceLeft > 0) {
     const boost = 1 + pierceStacks * RELIC_MAP.piercing_core.params.damageGainPerPierce;
-    proj.damage = Math.max(1, Math.round(proj.damage * boost));
+    proj.damage = clampProjectileAmplifiedDamage(proj, Math.round(proj.damage * boost));
   }
 }
 
@@ -227,7 +234,7 @@ function fireVoltaicArcs(
   const stacks = getRelicCount(player, 'voltaic_coil');
   const expandedChains = getExpandedRelicStats(player).onHitChainTargets;
   if (stacks <= 0 && expandedChains <= 0) return;
-  if (!tryConsumeRelicProc(world, player, procKey, 0.08)) return;
+  if (!tryConsumeRelicProc(world, player, procKey, 0.18)) return;
 
   const cfg = RELIC_MAP.voltaic_coil.params;
   const extraTargets = hasTagSynergy(player, 'voltaic_storm')
@@ -296,15 +303,17 @@ export function onEnemyHitRelics(
   }
   if (!isCrit) return;
   if (hasTagSynergy(player, 'executioner')) {
-    world.restoreMana(TAG_SYNERGY_MAP.executioner.params.manaOnCrit, false);
+    const refunded = computeCappedHitManaRefund(player, TAG_SYNERGY_MAP.executioner.params.manaOnCrit, 12, true);
+    if (refunded > 0) world.restoreMana(refunded, false);
   }
   if (build && build.critManaRefund > 0) {
-    world.restoreMana(build.critManaRefund, false);
+    const refunded = computeCappedHitManaRefund(player, build.critManaRefund, 12, true);
+    if (refunded > 0) world.restoreMana(refunded, false);
   }
   if (build && build.itemBonuses.critExplosionDmg > 0 && tryConsumeRelicProc(world, player, 'rpg_crit_blast', 0.22)) {
     world.detonateExplosion(enemy.x, enemy.y, 76, build.itemBonuses.critExplosionDmg, 0, 'explosive', false);
   }
-  if (build && build.itemBonuses.critChainArcs > 0 && tryConsumeRelicProc(world, player, 'rpg_crit_chain', 0.16)) {
+  if (build && build.itemBonuses.critChainArcs > 0 && tryConsumeRelicProc(world, player, 'rpg_crit_chain', 0.18)) {
     let jumps = build.itemBonuses.critChainArcs;
     for (let i = 0; i < world.enemies.length && jumps > 0; i++) {
       const other = world.enemies[i];
@@ -334,7 +343,7 @@ export function onEnemyKilledRelics(
 
   // 2. Cadáver Volátil: area blast + lingering fire zone (boosted by Infierno Sostenido)
   const volatileStacks = getRelicCount(player, 'volatile_corpse');
-  if (volatileStacks > 0 && tryConsumeRelicProc(world, player, 'volatile_corpse', 0.07)) {
+  if (volatileStacks > 0 && tryConsumeRelicProc(world, player, 'volatile_corpse', 0.18)) {
     const cfg = RELIC_MAP.volatile_corpse.params;
     const inferno = hasTagSynergy(player, 'sustained_inferno');
     const radiusMult = inferno ? TAG_SYNERGY_MAP.sustained_inferno.params.radiusMult : 1;
@@ -355,14 +364,14 @@ export function onEnemyKilledRelics(
     });
   } else {
     const expandedBlast = getExpandedRelicStats(player).onKillExplodeDmg;
-    if (expandedBlast > 0 && tryConsumeRelicProc(world, player, 'expanded_kill_blast', 0.1)) {
+    if (expandedBlast > 0 && tryConsumeRelicProc(world, player, 'expanded_kill_blast', 0.18)) {
       world.detonateExplosion(enemy.x, enemy.y, 92, expandedBlast, 0, 'explosive', false);
     }
   }
 
   // 3. Esporas Necróticas: persistent poison pool
   const sporeStacks = getRelicCount(player, 'necrotic_spores');
-  if (sporeStacks > 0 && tryConsumeRelicProc(world, player, 'necrotic_spores', 0.07)) {
+  if (sporeStacks > 0 && tryConsumeRelicProc(world, player, 'necrotic_spores', 0.18)) {
     const cfg = RELIC_MAP.necrotic_spores.params;
     spawnStatusZoneCapped(world, {
       kind: 'poison',
@@ -381,7 +390,7 @@ export function onEnemyKilledRelics(
   if (
     frostStacks > 0 &&
     canSpawnRelicProjectile(world) &&
-    tryConsumeRelicProc(world, player, 'brittle_frost_kill', 0.08)
+    tryConsumeRelicProc(world, player, 'brittle_frost_kill', 0.18)
   ) {
     const cfg = RELIC_MAP.brittle_frost.params;
     const needleDmg = cfg.needleDamage + (frostStacks - 1) * 7;
@@ -416,7 +425,7 @@ export function onEnemyKilledRelics(
   if (
     (enemy.freezeTimer > 0 || enemy.poisonTimer > 0) &&
     hasTagSynergy(player, 'cryo_plague') &&
-    tryConsumeRelicProc(world, player, 'cryo_plague', 0.09)
+    tryConsumeRelicProc(world, player, 'cryo_plague', 0.18)
   ) {
     world.triggerElementalReaction(enemy, enemy.freezeTimer > 0 ? 'thermal_shock' : 'acid_burst');
   }
@@ -429,11 +438,10 @@ export function onEnemyKilledRelics(
     if (player.relicKills >= cfg.killsRequired) {
       player.relicKills = 0;
       if (player.hp < player.maxHp) {
-        player.hp = Math.min(player.maxHp, player.hp + cfg.healAmount);
-        player.trailHp = Math.max(player.trailHp, player.hp);
-        world.spawnFloatingText(player.x, player.y - 34, '+1 HP (COLMILLO)', '#f43f5e', 1.08);
-        world.spawnParticles(player.x, player.y, '#f43f5e', 14, 190);
-      } else if (tryConsumeRelicProc(world, player, 'crimson_fang_wave', 0.1)) {
+        if (tryConsumeRoomCombatHeal(world, player, cfg.healAmount, '+1 HP (COLMILLO)', '#f43f5e') > 0) {
+          world.spawnParticles(player.x, player.y, '#f43f5e', 14, 190);
+        }
+      } else if (tryConsumeRelicProc(world, player, 'crimson_fang_wave', 0.18)) {
         const waveDmg = cfg.fullHpDamage + (fangStacks - 1) * 14;
         player.relicTempCritTimer = cfg.tempCritSec + (fangStacks - 1) * 1.5;
         world.spawnShockwave(player.x, player.y, cfg.fullHpRadius, '#f43f5e', 0.34);

@@ -108,6 +108,7 @@ export interface MortarTelegraph {
   damage: number;
   color: string;
   spawnZoneKind?: 'cryo' | 'poison' | 'fire';
+  isHeavyTelegraph?: boolean;
 }
 
 export interface BossBeamTelegraph {
@@ -125,6 +126,8 @@ export interface BossBeamTelegraph {
   originX?: number;
   originY?: number;
   label?: string;
+  isHeavyTelegraph?: boolean;
+  spawnZoneKind?: 'cryo' | 'poison' | 'fire';
 }
 
 export interface ClassSkillZoneEntity {
@@ -153,6 +156,10 @@ export interface RoomEncounterRuntime {
   ambushTotalWaves: 1 | 2;
   ambushDelayTimer: number;
   ambushRewardGranted: boolean;
+  initialEnemyCount?: number;
+  midRoomReinforcementsSpawned?: boolean;
+  heavyAttackGlobalCd?: number;
+  encounterType?: string;
 }
 
 export interface BeamFlash {

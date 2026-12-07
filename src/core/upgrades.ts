@@ -1,4 +1,10 @@
 import {
+  capCoreWeaponDamage,
+  capExoticDamageMult,
+  getCoreForgeIncrementalStep,
+  getExoticForgeIncrementalStep,
+} from './combat/combatCaps';
+import {
   computeDeepForgeCost,
   computeInflatedCost,
   computeSealedRelicCost,
@@ -105,30 +111,36 @@ export function buildBlacksmithUpgrades(
       reactionHint: `Forja Profunda ${activeMeta.label} (+${activeLvl} → +${activeLvl + 1}) · +55%/nivel`,
       apply: (p) => {
         const minCd = BLACKSMITH_OVERCLOCK_MIN_COOLDOWN[p.activeWeapon];
+        const lvl = p.weaponLevels[p.activeWeapon] ?? 0;
+        const coreStep = getCoreForgeIncrementalStep(lvl);
         if (p.activeWeapon === 'flick') {
-          p.stats.flickDamage = Math.round(p.stats.flickDamage * 1.3);
+          p.stats.flickDamage = capCoreWeaponDamage(Math.round(p.stats.flickDamage * coreStep), BASE_PLAYER_STATS.flickDamage);
           p.stats.flickCooldown = Math.max(minCd, +(p.stats.flickCooldown * 0.86).toFixed(3));
         } else if (p.activeWeapon === 'shotgun') {
-          p.stats.shotgunDamage = Math.round(p.stats.shotgunDamage * 1.3);
+          p.stats.shotgunDamage = capCoreWeaponDamage(Math.round(p.stats.shotgunDamage * coreStep), BASE_PLAYER_STATS.shotgunDamage);
           p.stats.shotgunCooldown = Math.max(minCd, +(p.stats.shotgunCooldown * 0.86).toFixed(3));
         } else if (p.activeWeapon === 'sniper') {
-          p.stats.sniperDamage = Math.round(p.stats.sniperDamage * 1.3);
+          p.stats.sniperDamage = capCoreWeaponDamage(Math.round(p.stats.sniperDamage * coreStep), BASE_PLAYER_STATS.sniperDamage);
           p.stats.sniperCooldown = Math.max(minCd, +(p.stats.sniperCooldown * 0.86).toFixed(3));
         } else if (p.activeWeapon === 'plasma') {
-          p.stats.plasmaDamage = Math.round(p.stats.plasmaDamage * 1.3);
+          p.stats.plasmaDamage = capCoreWeaponDamage(Math.round(p.stats.plasmaDamage * coreStep), BASE_PLAYER_STATS.plasmaDamage);
           p.stats.plasmaCooldown = Math.max(minCd, +(p.stats.plasmaCooldown * 0.86).toFixed(3));
         } else if (p.activeWeapon === 'stinger') {
-          p.stats.stingerDamage = Math.round(p.stats.stingerDamage * 1.3);
-          p.stats.stingerDetonationDamage = Math.round(p.stats.stingerDetonationDamage * 1.25);
+          p.stats.stingerDamage = capCoreWeaponDamage(Math.round(p.stats.stingerDamage * coreStep), BASE_PLAYER_STATS.stingerDamage);
+          p.stats.stingerDetonationDamage = capCoreWeaponDamage(
+            Math.round(p.stats.stingerDetonationDamage * coreStep),
+            BASE_PLAYER_STATS.stingerDetonationDamage,
+          );
           p.stats.stingerCooldown = Math.max(minCd, +(p.stats.stingerCooldown * 0.86).toFixed(3));
         } else if (p.activeWeapon === 'rocket') {
-          p.stats.rocketDamage = Math.round(p.stats.rocketDamage * 1.3);
+          p.stats.rocketDamage = capCoreWeaponDamage(Math.round(p.stats.rocketDamage * coreStep), BASE_PLAYER_STATS.rocketDamage);
           p.stats.rocketCooldown = Math.max(minCd, +(p.stats.rocketCooldown * 0.86).toFixed(3));
         } else {
-          p.stats.exoticDamageMult = +((p.stats.exoticDamageMult ?? 1) * 1.12).toFixed(3);
+          const exStep = getExoticForgeIncrementalStep(lvl, 1.12);
+          p.stats.exoticDamageMult = capExoticDamageMult((p.stats.exoticDamageMult ?? 1) * exStep);
           p.stats.exoticCooldownMult = Math.max(0.55, +((p.stats.exoticCooldownMult ?? 1) * 0.92).toFixed(3));
         }
-        p.weaponLevels[p.activeWeapon] = (p.weaponLevels[p.activeWeapon] ?? 0) + 1;
+        p.weaponLevels[p.activeWeapon] = lvl + 1;
       },
     });
   }

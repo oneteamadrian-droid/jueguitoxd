@@ -15,6 +15,9 @@ export function createEmptyProjectile(): ProjectileEntity {
     vy: 0,
     radius: 5,
     damage: 10,
+    initialDamage: 10,
+    damageAmount: 1,
+    isHeavyTelegraph: false,
     manaRefund: 0,
     splashRadius: 0,
     selfDamage: 0,
@@ -46,6 +49,9 @@ export function initProjectile(
     vy: number;
     radius: number;
     damage: number;
+    damageAmount?: 1 | 2;
+    isHeavyTelegraph?: boolean;
+    shotManaCost?: number;
     manaRefund?: number;
     splashRadius?: number;
     selfDamage?: number;
@@ -74,6 +80,10 @@ export function initProjectile(
   proj.vy = params.vy;
   proj.radius = params.radius;
   proj.damage = params.damage;
+  proj.initialDamage = Math.max(1, params.damage);
+  proj.damageAmount = params.damageAmount ?? (params.owner === 'enemy' && params.damage >= 2 ? 2 : 1);
+  proj.isHeavyTelegraph = params.isHeavyTelegraph ?? proj.damageAmount >= 2;
+  proj.shotManaCost = params.shotManaCost;
   proj.manaRefund = params.manaRefund ?? 0;
   proj.splashRadius = params.splashRadius ?? 0;
   proj.selfDamage = params.selfDamage ?? 0;

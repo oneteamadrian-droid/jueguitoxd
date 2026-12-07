@@ -1,8 +1,10 @@
 import type { World } from '../../core/World';
 import { ELITE_AFFIX_MAP } from '../../data/encounters';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
+import { ACTIVE_ELITE_AFFIX_MAP } from '../../systems/enemyAI/eliteActiveAffixes';
 import { drawBossTelegraphsAndSigils } from './bossTelegraphsLayer';
 import { drawContactShadow, INK, lerp } from './drawUtils';
+import { drawActiveEliteAffixOverlay } from './enemyArticulatedTactical';
 import { drawAggressiveEnemy } from './enemySilhouettesLayer';
 import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
 
@@ -43,33 +45,63 @@ export function drawEnemies(
       if (e.archetype === 'blinker') {
         drawRitualSigil(ctx, e.blinkTargetX, e.blinkTargetY, e.radius + 9 * (1 - progress), pulseClock * 2, '#d92638', 1);
       } else {
-        const lineLen = e.archetype === 'sniper' ? 600 : e.archetype === 'lancer' ? 320 : 220;
+        const heavy = Boolean(e.isHeavyTelegraph);
+        const lineLen = e.archetype === 'sniper' ? 620 : e.archetype === 'lancer' ? 320 : e.archetype === 'aegis_warden' ? 132 : 220;
         const tx = drawX + Math.cos(e.telegraphAngle) * lineLen;
         const ty = drawY + Math.sin(e.telegraphAngle) * lineLen;
-        const telColor =
-          e.archetype === 'sniper'
+        const telColor = heavy
+          ? '#d92638'
+          : e.archetype === 'sniper'
             ? '#c9973e'
             : e.archetype === 'bulwark'
               ? '#e5dfd2'
               : e.archetype === 'censor'
                 ? '#f97316'
                 : '#d92638';
-        ctx.globalAlpha = 0.58 + progress * 0.42;
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 4.6 + progress * 2.4;
-        ctx.setLineDash([11, 5]);
-        ctx.beginPath();
-        ctx.moveTo(drawX, drawY);
-        ctx.lineTo(tx, ty);
-        ctx.stroke();
+        ctx.globalAlpha = 0.62 + progress * 0.38;
+        if (e.archetype === 'aegis_warden') {
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = heavy ? 6.5 : 4.5;
+          ctx.beginPath();
+          ctx.arc(drawX, drawY, lineLen, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = telColor;
+          ctx.lineWidth = heavy ? 3.4 : 2.2;
+          ctx.stroke();
+          if (heavy) {
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.arc(drawX, drawY, lineLen * progress, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        } else {
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = (heavy ? 7.2 : 4.6) + progress * 2.6;
+          ctx.setLineDash([11, 5]);
+          ctx.beginPath();
+          ctx.moveTo(drawX, drawY);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
 
-        ctx.strokeStyle = telColor;
-        ctx.lineWidth = 2.2 + progress * 1.8;
-        ctx.stroke();
-        ctx.setLineDash([]);
+          ctx.strokeStyle = telColor;
+          ctx.lineWidth = (heavy ? 3.8 : 2.2) + progress * 2.0;
+          ctx.stroke();
+          if (heavy) {
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.6 + progress * 1.4;
+            ctx.setLineDash([]);
+            ctx.stroke();
+            drawRitualSigil(ctx, drawX, drawY, e.radius + 14 + progress * 8, pulseClock * 3.2, '#fbbf24', 1);
+          }
+          ctx.setLineDash([]);
+        }
       }
       ctx.restore();
     }
+
+    // Live active elite affix overlays (tether lines, overcharge shield cone, suppressor charge, hunter target)
+    drawActiveEliteAffixOverlay(ctx, world, e, drawX, drawY, pulseClock);
 
     // Reflex Crit counter target brackets
     if (e.reflexWindowTimer > 0) {
@@ -101,6 +133,7 @@ export function drawEnemies(
     const bob = Math.sin(pulseClock * 8 + e.id) * (e.isBoss ? 2.5 : 1.6);
     const isHitFlash = e.hitFlashTimer > 0;
     const affixCfg = e.eliteAffix ? ELITE_AFFIX_MAP[e.eliteAffix] : null;
+    const activeAffixCfg = e.activeAffix ? ACTIVE_ELITE_AFFIX_MAP[e.activeAffix] : null;
     const berserkerRaging = e.eliteAffix === 'berserker' && Boolean(e.eliteTriggered);
 
     ctx.save();
@@ -214,8 +247,8 @@ export function drawEnemies(
 
     ctx.restore();
 
-    // Crisp brutalist enemy HP bar + Y2K Elite Affix Tag
-    if (!e.isBoss && (e.hp < e.maxHp || e.isElite || affixCfg)) {
+    // Crisp brutalist enemy HP bar + Y2K Elite Affix Tag(s)
+    if (!e.isBoss && (e.hp < e.maxHp || e.isElite || affixCfg || activeAffixCfg)) {
       const barW = e.radius * 2.2;
       const bx = drawX - barW * 0.5;
       const by = drawY - e.radius - 15;
@@ -226,8 +259,12 @@ export function drawEnemies(
       ctx.fillStyle = berserkerRaging ? '#d92638' : e.isElite ? '#c9973e' : '#d92638';
       ctx.fillRect(bx, by, barW * Math.max(0, e.hp / e.maxHp), 4);
 
-      if (affixCfg) {
-        const tag = `${affixCfg.glyph} ${affixCfg.shortTag}`;
+      if (affixCfg || activeAffixCfg) {
+        const parts: string[] = [];
+        if (activeAffixCfg) parts.push(`${activeAffixCfg.glyph}${activeAffixCfg.shortTag}`);
+        if (affixCfg) parts.push(`${affixCfg.glyph}${affixCfg.shortTag}`);
+        const tag = parts.join('·');
+        const pillColor = activeAffixCfg?.accentColor ?? affixCfg?.accentColor ?? '#c9973e';
         ctx.save();
         ctx.font = '700 9px "JetBrains Mono", ui-monospace, monospace';
         const tw = ctx.measureText(tag).width + 8;
@@ -237,10 +274,10 @@ export function drawEnemies(
         ctx.fillRect(tx + 2, ty + 2, tw, 12);
         ctx.fillStyle = '#0e1015';
         ctx.fillRect(tx, ty, tw, 12);
-        ctx.strokeStyle = affixCfg.accentColor;
+        ctx.strokeStyle = pillColor;
         ctx.lineWidth = 1.2;
         ctx.strokeRect(tx, ty, tw, 12);
-        ctx.fillStyle = affixCfg.accentColor;
+        ctx.fillStyle = pillColor;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(tag, drawX, ty + 6.5);

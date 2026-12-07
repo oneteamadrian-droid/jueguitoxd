@@ -8,17 +8,20 @@ import {
   getRoomEnemySpeedMultiplier,
   updateEliteAffixTick,
 } from './encounterHooks';
+import { updateAntiStaticForPlayer } from './enemyAI/antiStaticPressure';
+import { getTetherCadenceMultiplier, updateActiveEliteAffixTick } from './enemyAI/eliteActiveAffixes';
 import {
   getRoomPactSpeedStat,
   integrateAndResolveEnemyMotion,
   resolveEnemyTarget,
   triggerEnemyFeint,
-  updatePlayerCampingState,
 } from './enemyAI/enemyAITactics';
 import { updateBossAI } from './enemyAI/enemyBossAI';
 import { updateBlinkerAI, updateMortarAI, updateSniperAI } from './enemyAI/enemyRangedAI';
 import { updateBulwarkAI, updateFeinterAI, updateSwarmerAI, updateZigZagAI } from './enemyAI/enemySkirmisherAI';
 import { updateCensorAI, updateLancerAI } from './enemyAI/enemySpecialistAI';
+import { updateAegisWardenAI, updateHarrierAI, updateRiftWeaverAI } from './enemyAI/newArchetypesAI';
+import { tickEncounterHeavyStagger, trySpawnMidRoomReinforcements } from './enemyAI/stageEscalation';
 
 export { triggerEnemyFeint };
 
@@ -40,11 +43,13 @@ export function updateEnemyAISystem(
   const stageCadenceMult = getStageEnemyCadenceMultiplier(world.room.floorNumber);
   const vfxRng = getVfxRng(world);
 
-  // Track stationary/camping duration per player so ranged & flanker AI punish standing still
+  // Track real sliding-window displacement & 3-level anti-static pressure per player + mid-room reinforcements
+  tickEncounterHeavyStagger(world, dt);
   if (!ambientOnly) {
     for (let p = 0; p < world.players.length; p++) {
-      updatePlayerCampingState(world.players[p], dt);
+      updateAntiStaticForPlayer(world, world.players[p], dt, true);
     }
+    trySpawnMidRoomReinforcements(world);
   }
 
   for (let i = world.enemies.length - 1; i >= 0; i--) {
@@ -85,8 +90,9 @@ export function updateEnemyAISystem(
       }
     }
 
-    // Elite affix periodic behaviors (Berserker <=50% rage, Bastion 4s shield regen)
+    // Elite affix periodic behaviors (classic, RPG extended, and 4 live tactical active affixes)
     updateEliteAffixTick(world, e, dt);
+    updateActiveEliteAffixTick(world, e, player, dt);
 
     // Status effects: Cryo chill & Poison DoT
     if (e.freezeTimer > 0) {
@@ -122,7 +128,8 @@ export function updateEnemyAISystem(
     const distToPlayer = Math.hypot(dxToPlayer, dyToPlayer) || 1;
     const angleToPlayer = Math.atan2(dyToPlayer, dxToPlayer);
     const berserkerCadence = e.eliteAffix === 'berserker' && e.eliteTriggered ? ENCOUNTER_CONSTANTS.berserkerCadenceMult : 1.0;
-    const eliteCadence = (e.isElite ? 0.78 : 1.0) * berserkerCadence * mutatorCadenceMult * stageCadenceMult;
+    const tetherCadence = getTetherCadenceMultiplier(e);
+    const eliteCadence = (e.isElite ? 0.78 : 1.0) * berserkerCadence * tetherCadence * mutatorCadenceMult * stageCadenceMult;
 
     if (e.archetype === 'feinter') {
       updateFeinterAI(world, e, player, pointer, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
@@ -142,6 +149,12 @@ export function updateEnemyAISystem(
       updateCensorAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
     } else if (e.archetype === 'lancer') {
       updateLancerAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
+    } else if (e.archetype === 'aegis_warden') {
+      updateAegisWardenAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
+    } else if (e.archetype === 'rift_weaver') {
+      updateRiftWeaverAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
+    } else if (e.archetype === 'harrier') {
+      updateHarrierAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
     } else if (e.archetype === 'boss') {
       updateBossAI(world, e, player, dt, ambientOnly, angleToPlayer, chillMult);
     }

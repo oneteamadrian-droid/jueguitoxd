@@ -50,10 +50,10 @@ export function rollExtendedEliteAffix(
 }
 
 /**
- * Selects an intentional encounter synergy composition (including Dual Elite Duel & Optional Guardian
- * on high-risk rooms) tailored to biome, stage, and room risk skulls.
+ * Rolls only special high-risk RPG encounter events (`optional_guardian` / `double_elite_duel`)
+ * so standard room composition stays exclusively owned by `tacticalEncounterDirector.ts`.
  */
-export function selectEncounterSynergy(
+export function selectSpecialEncounterEvent(
   rng: { pick<T>(items: readonly T[]): T; chance(p: number): boolean },
   roomNumber: number,
   riskSkulls: 0 | 1 | 2 | 3,
@@ -66,36 +66,24 @@ export function selectEncounterSynergy(
   if ((isEliteRoom || riskSkulls >= 2) && rng.chance(0.45)) {
     return ENCOUNTER_SYNERGY_CATALOG.find((s) => s.id === 'double_elite_duel') ?? null;
   }
-  const standard = ENCOUNTER_SYNERGY_CATALOG.filter((s) => !s.isSpecial && s.minRiskSkulls <= riskSkulls);
-  return standard.length > 0 ? rng.pick(standard) : null;
+  return null;
 }
 
-/** Builds a biome-adapted squad archetype list honoring intentional encounter synergies. */
-export function buildSynergisticEnemyRoster(
+/**
+ * Selects an intentional encounter synergy composition (delegates special events to
+ * `selectSpecialEncounterEvent`; retained for catalog & RPG contract tests).
+ */
+export function selectEncounterSynergy(
   rng: { pick<T>(items: readonly T[]): T; chance(p: number): boolean },
-  biomeId: BiomeId,
-  desiredCount: number,
-  synergy: EncounterSynergyDef | null,
-  fallbackPool: readonly EnemyArchetype[],
-): EnemyArchetype[] {
-  const biomePref = BIOME_ADAPTATION_PROFILES[biomeId].preferredArchetypes;
-  const out: EnemyArchetype[] = [];
-
-  if (synergy) {
-    for (let i = 0; i < synergy.coreSquad.length && out.length < desiredCount; i++) {
-      out.push(synergy.coreSquad[i]);
-    }
-  }
-  while (out.length < desiredCount) {
-    if (rng.chance(0.55)) {
-      out.push(rng.pick(biomePref));
-    } else if (synergy && synergy.fillerPool.length > 0 && rng.chance(0.5)) {
-      out.push(rng.pick(synergy.fillerPool));
-    } else {
-      out.push(rng.pick(fallbackPool));
-    }
-  }
-  return out;
+  roomNumber: number,
+  riskSkulls: 0 | 1 | 2 | 3,
+  isEliteRoom: boolean,
+): EncounterSynergyDef | null {
+  const special = selectSpecialEncounterEvent(rng, roomNumber, riskSkulls, isEliteRoom);
+  if (special) return special;
+  if (roomNumber <= 1) return null;
+  const standard = ENCOUNTER_SYNERGY_CATALOG.filter((s) => !s.isSpecial && s.minRiskSkulls <= riskSkulls);
+  return standard.length > 0 ? rng.pick(standard) : null;
 }
 
 /** Applies biome adaptation stats and an extended elite affix onto an enemy safely. */

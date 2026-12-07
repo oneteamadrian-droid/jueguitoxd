@@ -1,7 +1,9 @@
+import { tryConsumeRoomCombatHeal } from '../../core/combat/combatCaps';
 import type { World } from '../../core/World';
 import { tryOpenSecretWallAt } from '../../core/world/balanceScaling';
 import { FEEL } from '../../data/feel';
 import { ABILITY_MOD_MAP } from '../../data/rpgMasteries';
+import { breakOverchargeShieldOnCounter } from '../enemyAI/eliteActiveAffixes';
 import { getRelicCount, spawnChainArc, spawnStatusZoneCapped } from '../RelicSystem';
 import { getExpandedRelicStats } from '../relicExpandedHooks';
 import { onMeleeDeflectRelics } from '../relicMobilityHooks';
@@ -74,6 +76,7 @@ export function executeActiveAbility(world: World): boolean {
       const nx = dist > 0.1 ? dx / dist : 0;
       const ny = dist > 0.1 ? dy / dist : -1;
       if (e.shield > 0) e.shield = Math.max(0, e.shield - 45);
+      breakOverchargeShieldOnCounter(world, e);
       if (modId === 'pulse_frost_shatter') e.freezeTimer = Math.max(e.freezeTimer, 3.0);
       world.damageEnemy(e, pulseDamage, nx * pulseKnock, ny * pulseKnock, true);
       if (chainLeft > 0) {
@@ -106,11 +109,15 @@ export function executeActiveAbility(world: World): boolean {
     }
   }
 
-  // Vampiric Siphon mod: heals +1 HP when hitting >= 3 enemies or converting >= 4 bullets
+  // Vampiric Siphon mod: heals +1 HP (subject to shared room combat heal budget)
   if (modId === 'pulse_vampiric_siphon' && (enemiesHit >= 3 || converted >= 4) && player.hp < player.maxHp) {
-    player.hp = Math.min(player.maxHp, player.hp + 1);
-    player.trailHp = Math.max(player.trailHp, player.hp);
-    if (showCallouts) world.spawnFloatingText(player.x, player.y - 62, '+1 HP (SIFÓN)', '#d92638', 1.05);
+    tryConsumeRoomCombatHeal(
+      world,
+      player,
+      1,
+      showCallouts ? '+1 HP (SIFÓN)' : undefined,
+      '#d92638',
+    );
   }
 
   // Relic Set `set_forge_juggernaut` 3pc: Pulso leaves an incendiary ring
@@ -220,6 +227,7 @@ export function executeMeleeSlash(world: World): boolean {
         hits += 1;
         const nx = dist > 0.1 ? dx / dist : dirX;
         const ny = dist > 0.1 ? dy / dist : dirY;
+        breakOverchargeShieldOnCounter(world, e);
         world.damageEnemy(e, meleeDmg, nx * FEEL.knockback.melee * knockMult, ny * FEEL.knockback.melee * knockMult, true);
         if (player.synergies.cryoRounds || getRelicCount(player, 'brittle_frost') > 0) {
           e.freezeTimer = Math.max(e.freezeTimer, 2.2);

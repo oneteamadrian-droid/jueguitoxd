@@ -288,6 +288,16 @@ function placePlayerAtSpawn(world: World): void {
     p.poisonExposure = 0;
     p.trackingActive = false;
     p.trackingLockedEnemyId = null;
+    p.roomCombatHealsUsed = 0;
+    p.displacementHistory = [];
+    p.pressureLevel = 0;
+    p.lockOnProgress = 0;
+    p.shieldRegenBlockedTimer = 0;
+    p.sustainedFireSec = 0;
+    p.antiStaticStrikeCd = 0;
+    p.coverLingerSec = 0;
+    p.sameSpotShotCount = 0;
+    p.lastHeavyHitTime = -10;
     if (p.hp <= 0 && n > 1) {
       p.hp = Math.max(1, Math.ceil(p.maxHp * 0.5));
       p.trailHp = p.hp;

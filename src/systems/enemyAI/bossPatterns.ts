@@ -4,14 +4,8 @@ import type { World } from '../../core/World';
 import type { BossArchetypeConfig, BossAttackKind } from '../../data/bosses';
 import { FEEL } from '../../data/feel';
 import {
-  clampArenaPos,
-  fireArchitectSpiralWave,
-  releaseJudgeOrArchitectPattern,
-  spawnBossAddCapped,
-  spawnBossBeam,
-  spawnBossMortarCapped,
-  spawnBossOrb,
-  spawnBossPoisonPool,
+  clampArenaPos, finalizeBossWindup, fireArchitectSpiralWave, releaseJudgeOrArchitectPattern,
+  spawnBossAddCapped, spawnBossBeam, spawnBossMortarCapped, spawnBossOrb, spawnBossPoisonPool,
 } from './bossPatternsLate';
 import {
   releaseExtraBossPattern,
@@ -86,8 +80,7 @@ export function startBossPatternWindup(
     e.telegraphDuration = 0.56;
   }
 
-  e.attackTimer = e.telegraphDuration;
-  world.bus.emit('enemyTelegraph', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y });
+  finalizeBossWindup(world, e, attack);
 }
 
 export function executeBossPatternRelease(
@@ -213,8 +206,9 @@ export function executeBossPatternRelease(
         x2: e.x + Math.cos(a) * len,
         y2: e.y + Math.sin(a) * len,
         width: 26,
-        timer: 0.9,
-        damage: 1,
+        timer: 1.04,
+        damage: e.isHeavyTelegraph ? 2 : 1,
+        isHeavyTelegraph: e.isHeavyTelegraph,
         color: cfg.sigilColor,
         sweepRate: sweep,
         originX: e.x,
@@ -250,7 +244,7 @@ export function executeBossPatternRelease(
     const len = 760;
     for (let i = 0; i < 2; i++) {
       const a = Math.PI * 0.25 + i * Math.PI * 0.5;
-      spawnBossBeam(world, { x1: e.x - Math.cos(a) * len, y1: e.y - Math.sin(a) * len, x2: e.x + Math.cos(a) * len, y2: e.y + Math.sin(a) * len, width: 22, timer: 0.9, damage: 1, color: cfg.sigilColor, label: 'Cruz Sigilista' });
+      spawnBossBeam(world, { x1: e.x - Math.cos(a) * len, y1: e.y - Math.sin(a) * len, x2: e.x + Math.cos(a) * len, y2: e.y + Math.sin(a) * len, width: 22, timer: 1.04, damage: e.isHeavyTelegraph ? 2 : 1, isHeavyTelegraph: e.isHeavyTelegraph, color: cfg.sigilColor, label: 'Cruz Sigilista' });
     }
     world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'cross' });
     return;
@@ -293,7 +287,7 @@ export function executeBossPatternRelease(
     for (let s = 0; s < 4; s++) {
       const rx = player.x + world.rng.range(-170, 170);
       const ry = player.y + world.rng.range(-150, 150);
-      spawnBossMortarCapped(world, rx, ry, 64, 1.0 + s * 0.12, cfg.accentColor, 'poison');
+      spawnBossMortarCapped(world, rx, ry, 64, 1.04 + s * 0.14, cfg.accentColor, 'poison', s === 0 && e.isHeavyTelegraph);
     }
     world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'toxic_rain' });
     e.attackState = 'recovery';

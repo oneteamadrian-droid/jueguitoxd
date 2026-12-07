@@ -5,6 +5,7 @@
  * - Drops deterministic gear via world.rng from bosses & elites and persists to v4 profile
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
+import { isPlayerRegenShieldPaused, PROC_AND_CADENCE_CAPS, SUSTAIN_CAPS } from '../../core/combat/combatCaps';
 import { EQUIPMENT_BALANCE } from '../../data/balance';
 import { EQUIPMENT_RARITY_META, EQUIPMENT_TEMPLATE_MAP } from '../../data/equipment';
 import type { RpgProfileV4 } from '../../data/rpgCore';
@@ -157,7 +158,7 @@ function runTriggerEffect(
         const target = ctx.enemy ? second : first;
         const strike = target ?? (!ctx.enemy ? first : null);
         if (strike) {
-          if (world.chainArcs.length >= 36) world.chainArcs.shift();
+          if (world.chainArcs.length >= PROC_AND_CADENCE_CAPS.maxChainArcs) world.chainArcs.shift();
           world.chainArcs.push({ x1: target ? startX : player.x, y1: target ? startY : player.y, x2: strike.x, y2: strike.y, life: 0.2, maxLife: 0.2, color: '#22d3ee', width: 3.0 });
           world.damageEnemy(strike, dmg, 0, 0, false);
         }
@@ -284,7 +285,7 @@ export function tickPlayerEquipmentTimers(world: World, player: PlayerEntity, dt
     if (player.poisonTimer > 0) player.poisonTimer = Math.max(0, player.poisonTimer - dt * mit * 0.8);
     if (player.freezeTimer > 0) player.freezeTimer = Math.max(0, player.freezeTimer - dt * mit);
   }
-  if ((player.equipmentShieldRegenTimer ?? 0) > 0) {
+  if ((player.equipmentShieldRegenTimer ?? 0) > 0 && !isPlayerRegenShieldPaused(player)) {
     player.equipmentShieldRegenTimer = Math.max(0, (player.equipmentShieldRegenTimer ?? 0) - dt * (1 + mit));
     if (player.equipmentShieldRegenTimer <= 0 && player.equipmentMods?.activeTriggers.some((t) => t.effectKind === 'aegis_ward')) {
       player.equipmentShieldCharges = EQUIPMENT_BALANCE.maxGearShieldCharges;
@@ -351,7 +352,7 @@ export function onEquipmentEnemyKilled(world: World, player: PlayerEntity, enemy
 export function onEquipmentPlayerDamageAbsorb(world: World, player: PlayerEntity): boolean {
   if ((player.equipmentShieldCharges ?? 0) <= 0) return false;
   player.equipmentShieldCharges = 0;
-  player.equipmentShieldRegenTimer = 14.0;
+  player.equipmentShieldRegenTimer = +(14.0 * SUSTAIN_CAPS.regenShieldCooldownMult).toFixed(1);
   player.invulnTimer = Math.max(player.invulnTimer, 0.45);
   world.spawnShockwave(player.x, player.y, 82, '#2ea893', 0.25);
   world.spawnFloatingText(player.x, player.y - 28, 'RESGUARDO DE CORAZA', '#2ea893', 1.0);

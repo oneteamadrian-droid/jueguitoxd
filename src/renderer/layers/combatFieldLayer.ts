@@ -37,16 +37,25 @@ export function drawMortarTelegraphs(ctx: CanvasRenderingContext2D, world: World
       ctx.restore();
     }
 
+    const heavyMortar = Boolean(m.isHeavyTelegraph || m.damage >= 2);
     ctx.globalAlpha = 0.94;
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 4.6;
+    ctx.lineWidth = heavyMortar ? 6.2 : 4.6;
     ctx.beginPath();
     ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = m.color;
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = heavyMortar ? '#d92638' : m.color;
+    ctx.lineWidth = heavyMortar ? 3.4 : 2.4;
     ctx.stroke();
+
+    if (heavyMortar) {
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.radius + 4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     ctx.globalAlpha = 0.76 + progress * 0.22;
     if (occultArena) {

@@ -8,6 +8,11 @@ import {
   drawMortarArticulated,
   drawSniperArticulated,
 } from './enemyArticulatedSpecials';
+import {
+  drawAegisWardenArticulated,
+  drawHarrierArticulated,
+  drawRiftWeaverArticulated,
+} from './enemyArticulatedTactical';
 
 /**
  * Acechador de Hoja (`feinter`):
@@ -356,6 +361,12 @@ export function drawArticulatedNormalEnemy(
     drawSniperArticulated(ctx, e, fill, lookAng, pulseClock, isHitFlash);
   } else if (e.archetype === 'censor') {
     drawCensorArticulated(ctx, e, fill, lookAng, pulseClock, isHitFlash);
+  } else if (e.archetype === 'aegis_warden') {
+    drawAegisWardenArticulated(ctx, e, fill, pulseClock, isHitFlash);
+  } else if (e.archetype === 'rift_weaver') {
+    drawRiftWeaverArticulated(ctx, e, fill, lookAng, pulseClock, isHitFlash);
+  } else if (e.archetype === 'harrier') {
+    drawHarrierArticulated(ctx, e, fill, pulseClock, isHitFlash);
   } else {
     drawLancerArticulated(ctx, e, fill, lookAng, pulseClock, isHitFlash);
   }
