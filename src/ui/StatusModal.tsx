@@ -27,10 +27,10 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   return (
     <div
       data-testid={isGameOver ? 'gameover-modal' : 'pause-modal'}
-      className="fixed inset-0 z-30 flex items-center justify-center p-4 select-none overflow-y-auto bg-[#060609]/90 y2k-scanlines"
+      className="fixed inset-0 z-30 flex items-center justify-center p-4 select-none modal-backdrop-scroll bg-[#060609]/90 y2k-scanlines"
     >
       <div
-        className={`y2k-frame y2k-frame-reticle w-full max-w-md p-5 sm:p-6 my-auto ${
+        className={`y2k-frame y2k-frame-reticle w-full max-w-md p-5 sm:p-6 my-auto modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll ${
           isGameOver ? 'border-[#d92638]' : 'border-[#5a5f6b]'
         }`}
       >

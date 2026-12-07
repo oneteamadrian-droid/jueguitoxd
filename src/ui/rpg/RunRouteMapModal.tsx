@@ -46,7 +46,7 @@ export const RunRouteMapPanel: React.FC<RunRouteMapPanelProps> = ({
   }
 
   return (
-    <div data-testid="run-route-map" className="p-3.5 sm:p-4 flex flex-col gap-3 overflow-y-auto flex-1">
+    <div data-testid="run-route-map" className="p-3.5 sm:p-4 flex flex-col gap-3 overflow-y-auto safe-overlay-scroll flex-1 min-h-0">
       <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.14em]">
         <span className="text-[#c9973e]">
           ACTO {actRoute.stageNumber} // {actRoute.biomeName} · JEFE: {actRoute.bossName}
@@ -210,24 +210,24 @@ export const RunRouteMapModal: React.FC<RunRouteMapModalProps> = ({
 }) => (
   <div
     data-testid="run-route-map-modal"
-    className="fixed inset-0 z-20 flex items-center justify-center p-3 sm:p-6 bg-[#060609]/78 backdrop-blur-[2px] select-none"
+    className="fixed inset-0 z-20 flex items-center justify-center p-3 sm:p-6 safe-pad-overlay bg-[#060609]/78 backdrop-blur-[2px] select-none"
     onClick={onClose}
   >
     <div
-      className="y2k-frame y2k-frame-reticle w-full max-w-4xl max-h-[84vh] flex flex-col bg-[#0b0c10]/96 border-[#c9973e]/85 overflow-hidden"
+      className="y2k-frame y2k-frame-reticle w-full max-w-4xl max-h-[84dvh] modal-card-compact flex flex-col bg-[#0b0c10]/96 border-[#c9973e]/85 overflow-hidden"
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-[#32353f] bg-[#101218]">
-        <div className="flex items-center gap-2.5">
+      <div className="flex items-center justify-between gap-3 px-4 py-2.5 landscape-short-compact-header border-b border-[#32353f] bg-[#101218] shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
           <span className="px-1.5 py-0.5 bg-[#c9973e] text-[#060609] font-mono text-[10px] font-bold">M</span>
-          <h2 className="font-display font-bold text-sm sm:text-base uppercase tracking-[0.12em] text-[#e5dfd2]">
+          <h2 className="font-display font-bold text-sm sm:text-base uppercase tracking-[0.12em] text-[#e5dfd2] truncate">
             MAPA DE EXPEDICIÓN // ACTO {actRoute.stageNumber}
           </h2>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="y2k-cut-sm px-2.5 py-1 border border-[#4a4e59] hover:border-[#e5dfd2] text-[#dad5c7] font-mono text-[10px] font-bold uppercase cursor-pointer"
+          className="y2k-cut-sm px-2.5 py-1 border border-[#4a4e59] hover:border-[#e5dfd2] text-[#dad5c7] font-mono text-[10px] font-bold uppercase cursor-pointer shrink-0"
         >
           CERRAR [M]
         </button>

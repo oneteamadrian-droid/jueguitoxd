@@ -99,6 +99,7 @@ export class InputManager implements PlayerInputSource {
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
     window.addEventListener('blur', this.handleWindowBlur);
+    window.addEventListener('orientationchange', this.handleOrientationChange);
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
 
     canvas.addEventListener('pointermove', this.handlePointerMove);
@@ -109,10 +110,15 @@ export class InputManager implements PlayerInputSource {
     canvas.addEventListener('wheel', this.handleWheel, { passive: true });
   }
 
+  private readonly handleOrientationChange = (): void => {
+    this.updateRect();
+  };
+
   public detach(): void {
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);
     window.removeEventListener('blur', this.handleWindowBlur);
+    window.removeEventListener('orientationchange', this.handleOrientationChange);
     document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     window.removeEventListener('pointerup', this.handlePointerUp);
 

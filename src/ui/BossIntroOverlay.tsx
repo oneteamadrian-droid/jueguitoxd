@@ -115,14 +115,14 @@ export const BossIntroOverlay: React.FC<BossIntroOverlayProps> = ({
       className="fixed inset-0 z-40 flex flex-col items-center justify-center overflow-hidden select-none cursor-pointer bg-[#060609]/95 y2k-scanlines"
     >
       {/* Barras cinematográficas brutalistas */}
-      <div className="fixed inset-x-0 top-0 h-10 sm:h-14 bg-[#060609] border-b border-[#4a4e59] flex items-center justify-between px-5 text-[10px] sm:text-xs font-mono uppercase tracking-[0.26em] text-[#9b968a]">
+      <div className="fixed inset-x-0 top-0 h-9 sm:h-14 bg-[#060609] border-b border-[#4a4e59] flex items-center justify-between px-5 text-[10px] sm:text-xs font-mono uppercase tracking-[0.26em] text-[#9b968a]" style={{ paddingTop: 'var(--safe-top)' }}>
         <span>SEC E{stageNumber} // ENCUENTRO DE JEFE</span>
         <span style={{ color: boss.accentColor }}>{aestheticLabel}</span>
       </div>
 
       {/* Placa central de dossier táctico */}
       <div
-        className="w-full py-7 sm:py-9 px-5 sm:px-10 border-y-2 bg-[#0e1015] flex items-center justify-center relative"
+        className="w-full py-4 sm:py-9 px-4 sm:px-10 border-y-2 bg-[#0e1015] flex items-center justify-center relative"
         style={{
           borderColor: boss.accentColor,
           boxShadow: '0 12px 0 #060609',

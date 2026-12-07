@@ -90,15 +90,15 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
   return (
     <div
       data-testid="build-inspector-drawer"
-      className="fixed inset-0 z-20 flex items-center justify-center p-3 sm:p-6 bg-[#060609]/78 backdrop-blur-[2px] select-none"
+      className="fixed inset-0 z-20 flex items-center justify-center p-3 sm:p-6 safe-pad-overlay bg-[#060609]/78 backdrop-blur-[2px] select-none"
       onClick={onClose}
     >
       <div
-        className="y2k-frame y2k-frame-reticle w-full max-w-5xl max-h-[86vh] flex flex-col bg-[#0b0c10]/96 border-[#c9973e]/80 overflow-hidden"
+        className="y2k-frame y2k-frame-reticle w-full max-w-5xl max-h-[86dvh] modal-card-compact flex flex-col bg-[#0b0c10]/96 border-[#c9973e]/80 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Cabecera */}
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-[#32353f] bg-[#101218]">
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 landscape-short-compact-header border-b border-[#32353f] bg-[#101218] shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="px-1.5 py-0.5 bg-[#c9973e] text-[#060609] font-mono text-[10px] font-bold">TAB</span>
             <h2 className="font-display font-bold text-sm sm:text-base uppercase tracking-[0.12em] text-[#e5dfd2] truncate">
@@ -109,14 +109,14 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
             type="button"
             data-testid="close-build-drawer"
             onClick={onClose}
-            className="y2k-cut-sm px-2.5 py-1 border border-[#4a4e59] hover:border-[#e5dfd2] text-[#dad5c7] hover:text-[#e5dfd2] font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer"
+            className="y2k-cut-sm px-2.5 py-1 border border-[#4a4e59] hover:border-[#e5dfd2] text-[#dad5c7] hover:text-[#e5dfd2] font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer shrink-0"
           >
             CERRAR [TAB]
           </button>
         </div>
 
-        {/* 4 Pestañas Principales Y2K */}
-        <div className="flex border-b border-[#32353f] bg-[#0d0f15] font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-wider overflow-x-auto">
+        {/* 5 Pestañas Principales Y2K */}
+        <div className="flex border-b border-[#32353f] bg-[#0d0f15] font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-wider overflow-x-auto shrink-0">
           <button
             type="button"
             data-testid="tab-build"
@@ -231,7 +231,7 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
         {/* Pestaña 1: Build (Reliquias, Sets, Sinergias, Armamento con afijos, Stats efectivos) */}
         {mainTab === 'build' && (
           <>
-            <div className="flex md:hidden border-b border-[#32353f] bg-[#0d0f14] font-mono text-[10px] font-bold uppercase">
+            <div className="flex md:hidden border-b border-[#32353f] bg-[#0d0f14] font-mono text-[10px] font-bold uppercase shrink-0">
               {([
                 ['relics', `Reliquias (${relics.length})`],
                 ['synergies', `Sinergias (${tagSynergies.length + activeSynergies.length})`],
@@ -250,7 +250,7 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
               ))}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#2c303a] overflow-y-auto flex-1">
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#2c303a] overflow-y-auto safe-overlay-scroll flex-1 min-h-0">
               {/* Columna 1: Reliquias y Sets Activos */}
               <section className={`p-3.5 flex flex-col gap-2 ${mobileTab !== 'relics' ? 'hidden md:flex' : 'flex'}`}>
                 <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#c9973e]">

@@ -115,7 +115,7 @@ export const EquipmentPaperDollTab: React.FC<EquipmentPaperDollTabProps> = ({ eq
         )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#2c303a] overflow-y-auto flex-1">
+      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#2c303a] overflow-y-auto safe-overlay-scroll flex-1 min-h-0">
         <section className="lg:col-span-5 p-3.5 flex flex-col gap-2">
           <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#c9973e]">
             <span>01 // RANURAS DE DESPLIEGUE (8)</span>
@@ -313,14 +313,14 @@ interface TitleEquipmentModalProps extends EquipmentPaperDollTabProps {
 }
 
 export const TitleEquipmentModal: React.FC<TitleEquipmentModalProps> = ({ equipment, onEquipGear, onUnequipGear, onClose }) => (
-  <div data-testid="title-equipment-modal" className="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-6 bg-[#060609]/82 backdrop-blur-[2px] select-none" onClick={onClose}>
-    <div className="y2k-frame y2k-frame-reticle w-full max-w-5xl max-h-[88vh] flex flex-col bg-[#0b0c10]/96 border-[#c9973e]/85 overflow-hidden" onClick={(e) => e.stopPropagation()}>
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-[#32353f] bg-[#101218]">
+  <div data-testid="title-equipment-modal" className="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-6 safe-pad-overlay bg-[#060609]/82 backdrop-blur-[2px] select-none" onClick={onClose}>
+    <div className="y2k-frame y2k-frame-reticle w-full max-w-5xl max-h-[88dvh] modal-card-compact flex flex-col bg-[#0b0c10]/96 border-[#c9973e]/85 overflow-hidden" onClick={(e) => e.stopPropagation()}>
+      <div className="flex items-center justify-between gap-3 px-4 py-2.5 landscape-short-compact-header border-b border-[#32353f] bg-[#101218] shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="px-1.5 py-0.5 bg-[#c9973e] text-[#060609] font-mono text-[10px] font-bold">8-SLOT</span>
           <h2 className="font-display font-bold text-sm sm:text-base uppercase tracking-[0.12em] text-[#e5dfd2] truncate">EQUIPO PERSISTENTE // ARSENAL DE DESPLIEGUE</h2>
         </div>
-        <button type="button" data-testid="close-title-equipment" onClick={onClose} className="y2k-cut-sm px-2.5 py-1 border border-[#4a4e59] hover:border-[#e5dfd2] text-[#dad5c7] font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer">
+        <button type="button" data-testid="close-title-equipment" onClick={onClose} className="y2k-cut-sm px-2.5 py-1 border border-[#4a4e59] hover:border-[#e5dfd2] text-[#dad5c7] font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer shrink-0">
           CERRAR [ESC]
         </button>
       </div>

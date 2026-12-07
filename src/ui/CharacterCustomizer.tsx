@@ -152,13 +152,13 @@ export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({
   return (
     <div
       data-testid="character-customizer-modal"
-      className="fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6 select-none overflow-y-auto bg-[#060609]/92 y2k-scanlines"
+      className="fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6 select-none modal-backdrop-scroll bg-[#060609]/92 y2k-scanlines"
       role="dialog"
       aria-modal="true"
       aria-label="Personalizar Personaje"
     >
-      <div className="y2k-frame y2k-frame-reticle w-full max-w-3xl border-[#5a5f6b] p-5 sm:p-6 my-auto">
-        <div className="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-[#3a3e47]">
+      <div className="y2k-frame y2k-frame-reticle w-full max-w-3xl border-[#5a5f6b] p-5 sm:p-6 my-auto modal-card-compact modal-pad-tight flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-[#3a3e47] shrink-0">
           <div>
             <div className="y2k-label text-[10px] font-bold text-[#c9973e]">
               ARMERÍA TÁCTICA // UNIDAD DE COMBATE
@@ -178,7 +178,7 @@ export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-[210px_1fr] gap-5 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-[210px_1fr] gap-5 items-start flex-1 min-h-0 overflow-y-auto safe-overlay-scroll pr-1">
           {/* Columna izquierda: Vista previa + Presets */}
           <div className="flex flex-col items-center gap-3">
             <HeroPreviewCanvas appearance={appearance} size={186} zoom={3.0} weapon="flick" />
@@ -335,7 +335,7 @@ export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({
           </div>
         </div>
 
-        <div className="mt-5 pt-4 border-t border-[#3a3e47] flex justify-end">
+        <div className="mt-5 pt-4 border-t border-[#3a3e47] flex justify-end shrink-0">
           <button
             type="button"
             data-testid="close-customizer-button"

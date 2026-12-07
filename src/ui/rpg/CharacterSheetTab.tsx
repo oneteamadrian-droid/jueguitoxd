@@ -29,7 +29,7 @@ export const CharacterSheetTab: React.FC<CharacterSheetTabProps> = ({
   const xpPct = Math.min(100, Math.round((rpg.xp / Math.max(1, rpg.xpToNext)) * 100));
 
   return (
-    <div data-testid="character-sheet-tab" className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-[#2c303a] overflow-y-auto flex-1">
+    <div data-testid="character-sheet-tab" className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-[#2c303a] overflow-y-auto safe-overlay-scroll flex-1 min-h-0">
       {/* Columna 1: Nivel, XP, 5 Atributos (+ botones) y Bonos Activos */}
       <section className="p-3.5 flex flex-col gap-3">
         <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#c9973e]">

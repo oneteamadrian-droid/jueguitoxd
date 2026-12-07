@@ -2,16 +2,19 @@ import React from 'react';
 import type { HudSnapshot, WeaponId } from '../core/types';
 import { Minimap } from './Minimap';
 import { InteractionPrompts } from './hud/InteractionPrompts';
+import { MobileCompactHud } from './hud/MobileCompactHud';
 import { PlayerVitalsPanel } from './hud/PlayerVitalsPanel';
 import { RelicBuildBar } from './hud/RelicBuildBar';
 import { RelicPickupBanner } from './hud/RelicPickupBanner';
 import { StageHeaderBar } from './hud/StageHeaderBar';
 import { TelemetryAndControls } from './hud/TelemetryAndControls';
 import { WeaponSlotsBar } from './hud/WeaponSlotsBar';
+import type { MobileLayoutState } from './mobile/viewportLayout';
 
 interface GameHudProps {
   hud: HudSnapshot;
   showTouchControls: boolean;
+  mobileLayout?: MobileLayoutState;
   buildDrawerOpen: boolean;
   onToggleBuildDrawer: () => void;
   onToggleRouteMap: () => void;
@@ -35,14 +38,13 @@ interface GameHudProps {
 
 /**
  * HUD Y2K Industrial / Cyber-Oculto minimalista:
- * - Arriba-Izquierda: HP //, MP //, DSH //, Mascota y chips [TAB] BUILD/RPG + [M] RUTA.
- * - Arriba-Centro: Barra de Jefe de 3 Fases o Sector/Mutador + aviso de Nivel RPG + votación co-op + acciones [E].
- * - Arriba-Derecha: Telemetría AU/MLD/PTS/CMB, Controles y Minimapa táctico.
- * - Abajo (escritorio): 2 Ranuras de Arma [1]/[2], Espada, Habilidad de Clase [Q] y Pulso [C].
+ * - Móvil/táctil: franja superior ultracompacta de una sola fila (MobileCompactHud).
+ * - Escritorio: HP //, MP //, DSH //, Mascota, [TAB]/[M], Barra de Jefe/Sector, Telemetría, Minimapa y Ranuras de Arma.
  */
 export const GameHud: React.FC<GameHudProps> = ({
   hud,
   showTouchControls,
+  mobileLayout,
   buildDrawerOpen,
   onToggleBuildDrawer,
   onToggleRouteMap,
@@ -61,7 +63,29 @@ export const GameHud: React.FC<GameHudProps> = ({
   onToggleMute,
   onToggleMusicMute,
   onPause,
-}) => (
+}) => {
+  if (mobileLayout?.isMobileCompactHud) {
+    return (
+      <MobileCompactHud
+        hud={hud}
+        mobileLayout={mobileLayout}
+        showTouchControls={showTouchControls}
+        onToggleBuildDrawer={onToggleBuildDrawer}
+        onVoteDoor={onVoteDoor}
+        onOpenAltar={onOpenAltar}
+        onSpinGashapon={onSpinGashapon}
+        onStartChallenge={onStartChallenge}
+        onOpenNpc={onOpenNpc}
+        onInteractWeaponDrop={onInteractWeaponDrop}
+        onOpenNarrativeEvent={onOpenNarrativeEvent}
+        onTransmuteCommons={onTransmuteCommons}
+        onToggleMute={onToggleMute}
+        onPause={onPause}
+      />
+    );
+  }
+
+  return (
   <div className="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-2 sm:p-3.5 select-none">
     {/* Barra superior */}
     <div className="flex items-start justify-between gap-1.5 sm:gap-3">
@@ -225,4 +249,5 @@ export const GameHud: React.FC<GameHudProps> = ({
       />
     )}
   </div>
-);
+  );
+};

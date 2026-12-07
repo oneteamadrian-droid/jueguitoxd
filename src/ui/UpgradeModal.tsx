@@ -56,9 +56,9 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
     return (
       <div
         data-testid="weapon-swap-modal"
-        className="fixed inset-0 z-30 flex items-center justify-center p-4 sm:p-6 select-none overflow-y-auto bg-[#060609]/92 y2k-scanlines"
+        className="fixed inset-0 z-30 flex items-center justify-center p-4 sm:p-6 select-none modal-backdrop-scroll bg-[#060609]/92 y2k-scanlines"
       >
-        <div className="y2k-frame y2k-frame-reticle w-full max-w-2xl flex flex-col items-center my-auto p-5 sm:p-6 border-[#c9973e]">
+        <div className="y2k-frame y2k-frame-reticle w-full max-w-2xl flex flex-col items-center my-auto p-5 sm:p-6 modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll border-[#c9973e]">
           <div className="y2k-label text-[11px] font-bold text-[#c9973e] mb-1">
             LÍMITE DE ARSENAL // 2 RANURAS
           </div>
@@ -197,16 +197,16 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
   return (
     <div
       data-testid="upgrade-modal"
-      className="fixed inset-0 z-30 flex items-center justify-center p-4 sm:p-6 select-none overflow-y-auto bg-[#060609]/92 y2k-scanlines"
+      className="fixed inset-0 z-30 flex items-center justify-center p-4 sm:p-6 select-none modal-backdrop-scroll bg-[#060609]/92 y2k-scanlines"
     >
-      <div className="w-full max-w-4xl flex flex-col items-center my-auto">
+      <div className="w-full max-w-4xl flex flex-col items-center my-auto pb-2">
         <div className={`y2k-label text-[11px] font-bold mb-1 ${eyebrowColor}`}>{eyebrow}</div>
 
         <h2 className="font-display font-bold text-2xl sm:text-4xl uppercase text-[#e5dfd2] tracking-[0.06em] text-center mb-1.5">
           {heading}
         </h2>
 
-        <p className="text-xs sm:text-sm text-[#9b968a] text-center max-w-xl mb-4">{subtitle}</p>
+        <p className="text-xs sm:text-sm text-[#9b968a] text-center max-w-xl mb-4 landscape-short-hide">{subtitle}</p>
 
         {/* Barra de Economía + Reroll + Saltar (+Oro) */}
         <div className="y2k-frame w-full flex flex-wrap items-center justify-between gap-2 mb-4 px-3.5 py-2.5">
