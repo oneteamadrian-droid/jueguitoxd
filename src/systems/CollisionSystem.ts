@@ -3,6 +3,7 @@ import { ARENA_CONFIG } from '../core/config';
 import type { EnemyEntity, ObstacleRect, ProjectileEntity } from '../core/types';
 import type { World } from '../core/World';
 import { applyStingerNeedleHit } from '../core/world/balanceScaling';
+import { damageTacticalProp, getWorldTacticalProps, isSolidTacticalProp } from '../core/world/tacticalRoomProps';
 import { getVfxRng } from '../core/world/worldVfx';
 import { FEEL } from '../data/feel';
 import { updateEnvironmentCollisions } from './collisionEnvironment';
@@ -241,9 +242,38 @@ export function updateCollisionSystem(world: World, dt: number): void {
         } else {
           world.damageHazard(hazard, Math.max(12, proj.damage));
         }
-        if (proj.kind !== 'slash_wave') {
-          world.projectiles.release(proj);
-          return;
+        if (proj.kind !== 'slash_wave' && proj.kind !== 'chakram' && proj.kind !== 'sawblade') {
+          if (proj.pierceLeft > 0) {
+            proj.pierceLeft -= 1;
+          } else {
+            world.projectiles.release(proj);
+            return;
+          }
+        }
+      }
+    }
+
+    const tacticalProps = getWorldTacticalProps(world);
+    for (let tIdx = 0; tIdx < tacticalProps.length; tIdx++) {
+      const tp = tacticalProps[tIdx];
+      if (tp.state !== 'intact') continue;
+      const canHit = proj.owner === 'player' ? tp.kind !== 'risk_altar' : isSolidTacticalProp(tp);
+      if (!canHit) continue;
+      if (segmentIntersectsCircle(proj.prevX, proj.prevY, proj.x, proj.y, tp.x, tp.y, tp.radius + proj.radius)) {
+        const hitAng = Math.atan2(proj.vy, proj.vx);
+        if (proj.kind === 'rocket') {
+          world.detonateExplosion(proj.x, proj.y, proj.splashRadius, proj.damage, proj.selfDamage, 'rocket', true);
+          damageTacticalProp(world, tp, Math.max(45, proj.damage), hitAng, false, proj.ownerSlot);
+        } else {
+          damageTacticalProp(world, tp, proj.owner === 'player' ? Math.max(12, proj.damage) : 14, hitAng, false, proj.ownerSlot);
+        }
+        if (proj.kind !== 'slash_wave' && proj.kind !== 'chakram' && proj.kind !== 'sawblade') {
+          if (proj.pierceLeft > 0) {
+            proj.pierceLeft -= 1;
+          } else {
+            world.projectiles.release(proj);
+            return;
+          }
         }
       }
     }

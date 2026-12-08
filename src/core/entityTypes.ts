@@ -458,5 +458,6 @@ export interface GameEvents extends Record<string, unknown> {
   roomCleared: { roomNumber: number; floorNumber: number; isBossRoom: boolean };
   relicAcquired: { relicId: RelicId; name: string; rarity: RelicRarity; stacks: number; slot: number };
   synergyActivated: { synergyId: TagSynergyId; name: string; slot: number };
+  tacticalPropTriggered: { propId: number; kind: string; action: string; x: number; y: number; biomeId: BiomeId };
   phaseChanged: { from: GamePhase; to: GamePhase };
 }

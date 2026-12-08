@@ -1,4 +1,5 @@
 import { applyNetHubSnapshot } from '../hub/cityHubState';
+import { applyNetTacticalProps } from '../world/tacticalRoomProps';
 import { createEnemy } from '../../entities/Enemy';
 import { createPickup } from '../../entities/Pickup';
 import { createPlayer } from '../../entities/Player';
@@ -92,6 +93,7 @@ export function applyNetSnapshot(
   if (snap.routeNodeId) world.route.currentNodeId = snap.routeNodeId;
   if (snap.visitedNodeIds) world.route.visitedNodeIds = [...snap.visitedNodeIds];
   if (snap.hubState) applyNetHubSnapshot(world, snap.hubState);
+  if (snap.tacticalProps) applyNetTacticalProps(world, snap.tacticalProps);
   if (snap.doorVote?.active) {
     world.doorVote = {
       active: true,

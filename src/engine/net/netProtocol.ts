@@ -286,6 +286,22 @@ export interface CompactRoomMeta {
   ed: ExitDirection;
 }
 
+/** [id, kindIdx(0..4), biomeIdx(0..4), x, y, radius, hp, maxHp, stateIdx(0..4), telegraphTimer, cooldownTimer, dirAngle] */
+export type CompactWireTacticalProp = [
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+];
+
 export interface CompactWireHubState {
   a: string; // selectedActId
   r: string; // routeStyle
@@ -336,6 +352,7 @@ export interface CompactWireSnapshot {
   vni?: string[];
   dv?: NetWorldSnapshot['doorVote'];
   hs?: CompactWireHubState;
+  tp?: CompactWireTacticalProp[];
   fx?: NetFxEvent[];
 }
 

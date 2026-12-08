@@ -1,5 +1,6 @@
 import { clampEntityToArena, resolveCircleVsCircle, resolveCircleVsRect, type World } from '../core/World';
 import { tryOpenSecretWallAt } from '../core/world/balanceScaling';
+import { getWorldTacticalProps, isSolidTacticalProp } from '../core/world/tacticalRoomProps';
 import { getVfxRng } from '../core/world/worldVfx';
 import { FEEL } from '../data/feel';
 import type { PlayerInputSource } from '../engine/InputManager';
@@ -167,6 +168,13 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
     const h = world.hazards[i];
     if (!h.detonated) {
       resolveCircleVsCircle(player, h);
+    }
+  }
+  const tacticalProps = getWorldTacticalProps(world);
+  for (let i = 0; i < tacticalProps.length; i++) {
+    const tp = tacticalProps[i];
+    if (isSolidTacticalProp(tp)) {
+      resolveCircleVsCircle(player, tp);
     }
   }
   if (world.room.bonusAltar) {

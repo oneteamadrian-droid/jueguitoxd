@@ -1,6 +1,7 @@
 import type { EnemyEntity, PlayerEntity } from '../core/types';
 import type { World } from '../core/World';
 import { tryOpenSecretWallAt } from '../core/world/balanceScaling';
+import { updateTacticalRoomProps } from '../core/world/tacticalRoomProps';
 import { getVfxRng } from '../core/world/worldVfx';
 import { onExtendedAffixHitPlayer } from '../core/rpg/rpgEncounterDirector';
 import { FEEL } from '../data/feel';
@@ -33,6 +34,8 @@ export function updateEnvironmentCollisions(
   dt: number,
   queryBuffer: EnemyEntity[],
 ): void {
+  updateTacticalRoomProps(world, dt);
+
   // Biome-specific environmental traps
   for (let t = 0; t < world.biomeTraps.length; t++) {
     const trap = world.biomeTraps[t];

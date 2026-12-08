@@ -28,6 +28,7 @@ import {
   skipCursedPactCore,
 } from './controllerModals';
 import { isNearNarrativeLandmark } from '../world/worldEvents';
+import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { castDoorVote, createDoorVoteState } from '../world/runDoors';
 import { emitHudNow, SNAPSHOT_EVERY_TICKS, type ControllerState } from './controllerState';
 
@@ -127,6 +128,7 @@ function hostInteract(ctrl: GameController, slot: number): void {
     else if (w.isNearChallengeObelisk()) ctrl.startChallengeWaves();
     else if (w.isNearNpc()) ctrl.openRoomNpc();
     else if (w.isNearWeaponDrop()) ctrl.interactWeaponDrop();
+    else if (interactWithNearbyTacticalProp(w, p)) return;
     else if (isNearNarrativeLandmark(w)) ctrl.openNarrativeEvent();
   });
 }

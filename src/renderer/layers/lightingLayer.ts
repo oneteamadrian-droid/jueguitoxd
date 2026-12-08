@@ -1,5 +1,6 @@
 import { ARENA_CONFIG, type AestheticThemeConfig, type BiomePalette } from '../../core/config';
 import type { World } from '../../core/World';
+import { getWorldTacticalProps } from '../../core/world/tacticalRoomProps';
 import { getRoomCornerLightAnchors } from './arenaPropsLayer';
 import { resolveRoomLightingMood } from './roomAtmosphere';
 
@@ -193,6 +194,37 @@ export function collectRoomLightSources(
       alpha: 0.22,
       kind: 'secret',
     });
+  }
+
+  // 5b. Active tactical room props cast warm/elemental localized pools (zero RNG mutations)
+  const tacticalProps = getWorldTacticalProps(world);
+  for (let i = 0; i < tacticalProps.length; i++) {
+    const tp = tacticalProps[i];
+    if (tp.state === 'collapsed' || tp.state === 'consumed') continue;
+    if (tp.kind === 'elemental_relay' || tp.kind === 'risk_altar' || tp.state === 'telegraph') {
+      const col =
+        tp.state === 'telegraph'
+          ? '#d92638'
+          : tp.kind === 'risk_altar'
+            ? '#fbbf24'
+            : tp.biomeId === 'lava'
+              ? '#f97316'
+              : tp.biomeId === 'ice'
+                ? '#38bdf8'
+                : tp.biomeId === 'toxic'
+                  ? '#b8cc2e'
+                  : tp.biomeId === 'void'
+                    ? '#be1847'
+                    : '#38bdf8';
+      lights.push({
+        x: tp.x,
+        y: tp.y,
+        radius: tp.state === 'telegraph' ? 148 : 112 + Math.sin(pulseClock * 5 + tp.id) * 8,
+        color: col,
+        alpha: tp.state === 'telegraph' ? 0.24 : tp.state === 'cooldown' ? 0.06 : 0.16,
+        kind: 'station',
+      });
+    }
   }
 
   // 6. Boss presence & phase telegraph glow

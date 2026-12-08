@@ -1,5 +1,6 @@
-import type { HazardEntity, PlayerEntity } from '../../core/types';
+import type { HazardEntity, PickupEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { computePickupVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { drawContactShadow, INK } from './drawUtils';
 import { drawOrganicShockwaves, drawOrganicStatusZones } from './organicVfxLayer';
 import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
@@ -74,18 +75,16 @@ export function drawMortarTelegraphs(ctx: CanvasRenderingContext2D, world: World
   }
 }
 
-export function drawHazards(
+export function drawSingleHazard(
   ctx: CanvasRenderingContext2D,
-  world: World,
+  h: HazardEntity,
   pulseClock: number,
 ): void {
-  for (let i = 0; i < world.hazards.length; i++) {
-    const h: HazardEntity = world.hazards[i];
-    if (h.detonated) continue;
-    ctx.save();
-    ctx.translate(h.x, h.y);
+  if (h.detonated) return;
+  ctx.save();
+  ctx.translate(h.x, h.y);
 
-    drawContactShadow(ctx, 0, h.radius * 0.78, h.radius * 1.06, h.radius * 0.42, 0.72);
+  drawContactShadow(ctx, 0, h.radius * 0.78, h.radius * 1.06, h.radius * 0.42, 0.72);
 
     if (h.kind === 'crate') {
       ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#6b3e1b';
@@ -167,58 +166,67 @@ export function drawHazards(
     }
 
     ctx.restore();
+}
+
+export function drawHazards(
+  ctx: CanvasRenderingContext2D,
+  world: World,
+  pulseClock: number,
+): void {
+  for (let i = 0; i < world.hazards.length; i++) {
+    drawSingleHazard(ctx, world.hazards[i], pulseClock);
   }
+}
+
+export function drawSinglePickup(ctx: CanvasRenderingContext2D, p: PickupEntity): void {
+  const z = computePickupVisualZ(p.bobPhase);
+
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  drawAnchoredShadow(ctx, 0, 10, 8.8, 3.8, z, 0.7);
+  ctx.translate(0, -z + 4.5);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.6;
+
+  if (p.kind === 'vitality') {
+    ctx.fillStyle = '#d92638';
+    ctx.beginPath();
+    ctx.moveTo(0, 8);
+    ctx.lineTo(-9, -2);
+    ctx.lineTo(-5, -8);
+    ctx.lineTo(0, -4);
+    ctx.lineTo(5, -8);
+    ctx.lineTo(9, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (p.kind === 'mana') {
+    ctx.fillStyle = '#d4dde6';
+    ctx.beginPath();
+    ctx.moveTo(0, -9);
+    ctx.lineTo(7, 1);
+    ctx.lineTo(0, 8);
+    ctx.lineTo(-7, 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#d4a23a';
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(7, 0);
+    ctx.lineTo(0, 8);
+    ctx.lineTo(-7, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 export function drawPickups(ctx: CanvasRenderingContext2D, world: World): void {
   for (let i = 0; i < world.pickups.length; i++) {
-    const p = world.pickups[i];
-    const bobY = Math.sin(p.bobPhase) * 3.5;
-
-    ctx.save();
-    ctx.translate(p.x, p.y);
-
-    const shadowScale = 1 - Math.max(0, -bobY) * 0.04;
-    drawContactShadow(ctx, 0, 10, 8.5 * shadowScale, 3.6 * shadowScale, 0.68);
-
-    ctx.translate(0, bobY);
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.6;
-
-    if (p.kind === 'vitality') {
-      ctx.fillStyle = '#d92638';
-      ctx.beginPath();
-      ctx.moveTo(0, 8);
-      ctx.lineTo(-9, -2);
-      ctx.lineTo(-5, -8);
-      ctx.lineTo(0, -4);
-      ctx.lineTo(5, -8);
-      ctx.lineTo(9, -2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    } else if (p.kind === 'mana') {
-      ctx.fillStyle = '#d4dde6';
-      ctx.beginPath();
-      ctx.moveTo(0, -9);
-      ctx.lineTo(7, 1);
-      ctx.lineTo(0, 8);
-      ctx.lineTo(-7, 1);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = '#d4a23a';
-      ctx.beginPath();
-      ctx.moveTo(0, -8);
-      ctx.lineTo(7, 0);
-      ctx.lineTo(0, 8);
-      ctx.lineTo(-7, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-    ctx.restore();
+    drawSinglePickup(ctx, world.pickups[i]);
   }
 }
 

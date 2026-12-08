@@ -1,5 +1,6 @@
 import type { GameController } from '../GameController';
 import { FEEL } from '../../data/feel';
+import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { BOSS_INTRO_DURATION, emitHudNow, type ControllerState } from './controllerState';
 
 export function enterBossIntro(ctrl: GameController, state: ControllerState): void {
@@ -280,6 +281,22 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     ctrl.audio.playSynergyActivated();
     trauma(ctrl, FEEL.shake.trauma.shieldBreak);
   });
+
+  ctrl.bus.on('tacticalPropTriggered', ({ action, kind }) => {
+    if (action === 'collapsed') {
+      ctrl.audio.playExplosion('explosive');
+      hitstop(ctrl, FEEL.hitstop.explosionLight);
+      trauma(ctrl, FEEL.shake.trauma.explosionHeavy);
+    } else if (action === 'discharged') {
+      ctrl.audio.playElementalReaction();
+      trauma(ctrl, FEEL.shake.trauma.explosionLight);
+    } else if (action === 'activated') {
+      ctrl.audio.playRelicPickup(true);
+      trauma(ctrl, FEEL.shake.trauma.shieldBreak);
+    } else if (kind === 'collapsible_pillar') {
+      ctrl.audio.playTelegraph('bulwark', true);
+    }
+  });
 }
 
 function switchWeaponSlotShortcut(ctrl: GameController, state: ControllerState, slot: 0 | 1): void {
@@ -351,6 +368,8 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
         ctrl.openRoomNpc();
       } else if (ctrl.world.isNearWeaponDrop()) {
         ctrl.interactWeaponDrop();
+      } else if (interactWithNearbyTacticalProp(ctrl.world)) {
+        emitHudNow(ctrl, state);
       } else {
         ctrl.openNarrativeEvent();
       }

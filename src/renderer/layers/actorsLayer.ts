@@ -4,6 +4,7 @@ import type { World } from '../../core/World';
 import { getHeroVisualTraits } from '../../data/relics';
 import { drawCharacterSprite } from '../CharacterSprite';
 import { drawContactShadow, INK, lerp } from './drawUtils';
+import { computePlayerVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { drawHeroTransformBack, drawHeroTransformFront } from './heroTransformLayer';
 import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
 
@@ -152,7 +153,7 @@ function drawDownedHero(
   ctx.restore();
 }
 
-function drawOnePlayer(
+export function drawSinglePlayer(
   ctx: CanvasRenderingContext2D,
   world: World,
   p: PlayerEntity,
@@ -170,16 +171,15 @@ function drawOnePlayer(
     return;
   }
 
-  const walkBob = Math.abs(Math.sin(p.walkDistance * 0.085)) * 2.8;
+  const visualZ = computePlayerVisualZ(p);
   const invulnBlink = p.invulnTimer > 0 && Math.floor(pulseClock * 20) % 2 === 0;
 
   ctx.save();
   ctx.translate(drawX, drawY);
   if (invulnBlink) ctx.globalAlpha = 0.55;
 
-  // Heavy comic ink contact shadow anchoring hero cleanly to concrete
-  const shadowScale = 1 - walkBob * 0.03;
-  drawContactShadow(ctx, 0, p.radius * 0.96, p.radius * 1.18 * shadowScale, p.radius * 0.46 * shadowScale, 0.78);
+  // Grounded 2.5D contact shadow shrinking smoothly with visual Z (dash hop / stride)
+  drawAnchoredShadow(ctx, 0, p.radius * 0.96, p.radius * 1.18, p.radius * 0.46, visualZ, 0.78);
 
   // Squad ring or solo crisp tactical anchor brackets
   if (squad) {
@@ -235,7 +235,7 @@ function drawOnePlayer(
   const heroTraits = getHeroVisualTraits(p.relics);
 
   ctx.save();
-  ctx.translate(bodyKickX, -walkBob + bodyKickY);
+  ctx.translate(bodyKickX, -visualZ + bodyKickY);
   ctx.scale(p.squashX, p.squashY);
   drawHeroTransformBack(ctx, p, heroTraits, pulseClock);
   drawCharacterSprite(ctx, {
@@ -273,8 +273,8 @@ export function drawPlayer(
     if (p.slot === world.localSlot) {
       if (me === null) me = p;
     } else {
-      drawOnePlayer(ctx, world, p, alpha, squad, pulseClock);
+      drawSinglePlayer(ctx, world, p, alpha, squad, pulseClock);
     }
   }
-  drawOnePlayer(ctx, world, me ?? world.player, alpha, squad, pulseClock);
+  drawSinglePlayer(ctx, world, me ?? world.player, alpha, squad, pulseClock);
 }
