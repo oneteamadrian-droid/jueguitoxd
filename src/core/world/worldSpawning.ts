@@ -27,6 +27,7 @@ import {
   selectTacticalEncounterCategory,
 } from '../rpg/tacticalEncounterDirector';
 import type { ExtendedEliteAffixId } from '../../data/rpgEncounters';
+import { initWorldTacticalProps } from './tacticalRoomProps';
 
 export function spawnRoomHazards(world: World): void {
   world.hazards = world.room.hazardSpawns.map((h) => ({
@@ -40,6 +41,7 @@ export function spawnRoomHazards(world: World): void {
     hitFlashTimer: 0,
     detonated: false,
   }));
+  initWorldTacticalProps(world);
 }
 
 export function spawnRoomTraps(world: World): void {

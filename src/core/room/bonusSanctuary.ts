@@ -143,6 +143,7 @@ export function generateBonusRoomLayout(
     biomeIndex,
     biomeId,
     resolvedAesthetic,
+    roomVisualTheme: 'sanctuary_courtyard',
     shape: 'octagonal',
     entryDirection,
     width,

@@ -1,41 +1,42 @@
+import type { EnemyEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { ELITE_AFFIX_MAP } from '../../data/encounters';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { ACTIVE_ELITE_AFFIX_MAP } from '../../systems/enemyAI/eliteActiveAffixes';
 import { getEnemySquadOrder } from '../../systems/enemyAI/squadTacticsBrain';
+import { computeEnemyVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { drawBossTelegraphsAndSigils } from './bossTelegraphsLayer';
-import { drawContactShadow, INK, lerp } from './drawUtils';
+import { INK, lerp } from './drawUtils';
 import { drawActiveEliteAffixOverlay } from './enemyArticulatedTactical';
 import { drawAggressiveEnemy } from './enemySilhouettesLayer';
 import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
 
-export function drawEnemies(
+export function drawSingleEnemy(
   ctx: CanvasRenderingContext2D,
   world: World,
+  e: EnemyEntity,
   alpha: number,
   pulseClock: number,
 ): void {
-  for (let i = 0; i < world.enemies.length; i++) {
-    const e = world.enemies[i];
-    const cfg = ENEMY_CONFIGS[e.archetype];
-    const drawX = lerp(e.prevX, e.x, alpha);
-    const drawY = lerp(e.prevY, e.y, alpha);
+  const cfg = ENEMY_CONFIGS[e.archetype];
+  const drawX = lerp(e.prevX, e.x, alpha);
+  const drawY = lerp(e.prevY, e.y, alpha);
 
-    if (e.dying) {
-      const ratio = Math.max(0, e.deathTimer / e.maxDeathTimer);
-      ctx.save();
-      ctx.globalAlpha = ratio;
-      ctx.translate(drawX, drawY);
-      ctx.rotate((1 - ratio) * 2.2);
-      ctx.fillStyle = '#f5f1e6';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.4;
-      const sz = e.radius * ratio * 1.45;
-      ctx.fillRect(-sz * 0.5, -sz * 0.5, sz, sz);
-      ctx.strokeRect(-sz * 0.5, -sz * 0.5, sz, sz);
-      ctx.restore();
-      continue;
-    }
+  if (e.dying) {
+    const ratio = Math.max(0, e.deathTimer / e.maxDeathTimer);
+    ctx.save();
+    ctx.globalAlpha = ratio;
+    ctx.translate(drawX, drawY);
+    ctx.rotate((1 - ratio) * 2.2);
+    ctx.fillStyle = '#f5f1e6';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    const sz = e.radius * ratio * 1.45;
+    ctx.fillRect(-sz * 0.5, -sz * 0.5, sz, sz);
+    ctx.strokeRect(-sz * 0.5, -sz * 0.5, sz, sz);
+    ctx.restore();
+    return;
+  }
 
     // High-contrast ink-cased telegraph visuals
     if (e.isBoss) {
@@ -158,7 +159,8 @@ export function drawEnemies(
     }
     ctx.globalAlpha = 1;
 
-    const bob = Math.sin(pulseClock * 8 + e.id) * (e.isBoss ? 2.5 : 1.6);
+    const visualZ = computeEnemyVisualZ(e, pulseClock);
+    const bob = -visualZ;
     const isHitFlash = e.hitFlashTimer > 0;
     const affixCfg = e.eliteAffix ? ELITE_AFFIX_MAP[e.eliteAffix] : null;
     const activeAffixCfg = e.activeAffix ? ACTIVE_ELITE_AFFIX_MAP[e.activeAffix] : null;
@@ -167,14 +169,14 @@ export function drawEnemies(
     ctx.save();
     ctx.translate(drawX, drawY);
 
-    // Heavy grounded comic ink contact shadow
-    const shadowScale = 1 - bob * 0.025;
-    drawContactShadow(
+    // Grounded 2.5D contact shadow scaling dynamically with visual Z (leap / hover / phase lift)
+    drawAnchoredShadow(
       ctx,
       0,
       e.radius * 0.9,
-      e.radius * (e.isBoss ? 1.08 : 1.02) * shadowScale,
-      e.radius * (e.isBoss ? 0.44 : 0.4) * shadowScale,
+      e.radius * (e.isBoss ? 1.08 : 1.02),
+      e.radius * (e.isBoss ? 0.44 : 0.4),
+      visualZ,
       e.isBoss ? 0.8 : 0.72,
     );
 
@@ -312,5 +314,15 @@ export function drawEnemies(
         ctx.restore();
       }
     }
+}
+
+export function drawEnemies(
+  ctx: CanvasRenderingContext2D,
+  world: World,
+  alpha: number,
+  pulseClock: number,
+): void {
+  for (let i = 0; i < world.enemies.length; i++) {
+    drawSingleEnemy(ctx, world, world.enemies[i], alpha, pulseClock);
   }
 }

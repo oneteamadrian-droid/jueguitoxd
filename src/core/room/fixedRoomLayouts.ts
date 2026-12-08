@@ -3,6 +3,7 @@ import type { HazardKind, ObstacleRect, RoomLayout, Vec2 } from '../types';
 import type { CombatRoomBuildContext } from './combatRoomBuilder';
 import { pickDynamicMapAesthetic } from './roomConnectivity';
 import { buildRoomShapeWallBlocks, pickBiomeHazardKind, pointInsideObstacles } from './roomGeometry';
+import { generateRoomTacticalProps, pickRoomVisualTheme } from '../world/tacticalRoomProps';
 
 export function buildBossRoomLayout(ctx: CombatRoomBuildContext): RoomLayout {
   const { width, height, biomeId, baseRng, entryDirection, progress, trapKind, wallBlocks } = ctx;
@@ -40,6 +41,31 @@ export function buildBossRoomLayout(ctx: CombatRoomBuildContext): RoomLayout {
           ? { x: Math.round(width * 0.73), y: Math.round(height * 0.5) }
           : { x: Math.round(width * 0.5), y: Math.round(height * 0.28) };
 
+  const bossTraps = [
+    { kind: trapKind, x: Math.round(width * 0.5 - 220), y: Math.round(height * 0.5), radius: 50 },
+    { kind: trapKind, x: Math.round(width * 0.5 + 220), y: Math.round(height * 0.5), radius: 50 },
+  ];
+  const bossSpawns: Vec2[] = [
+    bossCenter,
+    { x: Math.round(width * 0.5 - 260), y: Math.round(height * 0.5) },
+    { x: Math.round(width * 0.5 + 260), y: Math.round(height * 0.5) },
+  ];
+  const bossProps = generateRoomTacticalProps({
+    biomeId,
+    roomNumber: ctx.roomNumber,
+    isBossRoom: true,
+    isBonusRoom: false,
+    width,
+    height,
+    wall: ctx.wall,
+    playerSpawn: ctx.playerSpawn,
+    doorZones: ctx.doorZones,
+    wallBlocks,
+    obstacles: bossObstacles,
+    avoidPoints: [...bossHazards, ...bossTraps, ...bossSpawns],
+    rng: baseRng.fork(521),
+  });
+
   return {
     roomNumber: ctx.roomNumber,
     floorNumber: ctx.floorNumber,
@@ -53,6 +79,7 @@ export function buildBossRoomLayout(ctx: CombatRoomBuildContext): RoomLayout {
     biomeIndex: ctx.biomeIndex,
     biomeId,
     resolvedAesthetic: pickDynamicMapAesthetic(ctx.biomeIndex, ctx.shape, true, false, baseRng.fork(61)),
+    roomVisualTheme: pickRoomVisualTheme(biomeId, ctx.roomNumber, ctx.shape, false, baseRng.fork(541)),
     shape: ctx.shape,
     entryDirection,
     width,
@@ -61,15 +88,9 @@ export function buildBossRoomLayout(ctx: CombatRoomBuildContext): RoomLayout {
     wallBlocks,
     obstacles: bossObstacles,
     hazardSpawns: bossHazards,
-    biomeTrapSpawns: [
-      { kind: trapKind, x: Math.round(width * 0.5 - 220), y: Math.round(height * 0.5), radius: 50 },
-      { kind: trapKind, x: Math.round(width * 0.5 + 220), y: Math.round(height * 0.5), radius: 50 },
-    ],
-    enemySpawns: [
-      bossCenter,
-      { x: Math.round(width * 0.5 - 260), y: Math.round(height * 0.5) },
-      { x: Math.round(width * 0.5 + 260), y: Math.round(height * 0.5) },
-    ],
+    biomeTrapSpawns: bossTraps,
+    tacticalPropSpawns: bossProps,
+    enemySpawns: bossSpawns,
     floorDetails: ctx.floorDetails,
     bonusAltar: null,
     gashapon: null,
@@ -118,6 +139,7 @@ export function buildFallbackRoomLayout(ctx: CombatRoomBuildContext): RoomLayout
     biomeIndex: ctx.biomeIndex,
     biomeId: ctx.biomeId,
     resolvedAesthetic: pickDynamicMapAesthetic(ctx.biomeIndex, 'octagonal', false, false, baseRng.fork(61)),
+    roomVisualTheme: pickRoomVisualTheme(ctx.biomeId, ctx.roomNumber, 'octagonal', false, baseRng.fork(541)),
     shape: 'octagonal',
     entryDirection,
     width,

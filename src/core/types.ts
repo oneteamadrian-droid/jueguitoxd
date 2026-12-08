@@ -3,7 +3,13 @@ import type { EliteAffixId, RoomMutatorId } from '../data/encounters';
 import type { RelicId } from '../data/relics';
 import type { ActiveEliteAffixId, PlayerStats, PlayerSynergies, UpgradeOption } from './entityTypes';
 import type { NetHubSnapshot } from './hub/cityHubState';
-import type { BossBeamTelegraph, MortarTelegraph, StatusZoneEntity, TurretPodEntity } from './roomTypes';
+import type {
+  BossBeamTelegraph,
+  MortarTelegraph,
+  NetTacticalPropState,
+  StatusZoneEntity,
+  TurretPodEntity,
+} from './roomTypes';
 
 export type { BossArchetypeId, BossPhase } from '../data/bosses';
 export type { EliteAffixId, RoomMutatorId } from '../data/encounters';
@@ -312,6 +318,7 @@ export interface NetWorldSnapshot {
     options: string[];
   } | null;
   hubState?: NetHubSnapshot;
+  tacticalProps?: NetTacticalPropState[];
   fxEvents: NetFxEvent[];
 }
 

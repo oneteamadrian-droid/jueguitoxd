@@ -1,6 +1,7 @@
 import { tryConsumeRoomCombatHeal } from '../../core/combat/combatCaps';
 import type { World } from '../../core/World';
 import { tryOpenSecretWallAt } from '../../core/world/balanceScaling';
+import { applyMeleeToTacticalProps, applyPulseToTacticalProps } from '../../core/world/tacticalRoomProps';
 import { FEEL } from '../../data/feel';
 import { ABILITY_MOD_MAP } from '../../data/rpgMasteries';
 import { breakOverchargeShieldOnCounter } from '../enemyAI/eliteActiveAffixes';
@@ -141,6 +142,7 @@ export function executeActiveAbility(world: World): boolean {
       world.damageHazard(h, 40);
     }
   }
+  applyPulseToTacticalProps(world, player.x, player.y, radius, player.slot);
 
   if (converted > 0 && showCallouts) {
     world.spawnFloatingText(player.x, player.y - 60, `+${goldEarned} ORO · +${converted * 6} MANÁ`, '#fbbf24', 0.96);
@@ -250,6 +252,7 @@ export function executeMeleeSlash(world: World): boolean {
       }
     }
   }
+  applyMeleeToTacticalProps(world, player.x, player.y, player.aimAngle, range, arcHalf, meleeDmg, player.slot);
 
   world.projectiles.forEachActive((proj) => {
     if (proj.owner !== 'enemy') return;

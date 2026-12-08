@@ -68,7 +68,10 @@ export function validateRoomConnectivity(layout: RoomLayout): boolean {
 
   const blocked = new Uint8Array(cols * rows);
   const idx = (c: number, r: number) => r * cols + c;
-  const allSolids = [...layout.wallBlocks, ...layout.obstacles];
+  const propSolids = (layout.tacticalPropSpawns ?? [])
+    .filter((p) => p.kind === 'collapsible_pillar' || p.kind === 'destructible_barricade')
+    .map((p) => ({ x: p.x - p.radius, y: p.y - p.radius, w: p.radius * 2, h: p.radius * 2 }));
+  const allSolids = [...layout.wallBlocks, ...layout.obstacles, ...propSolids];
 
   // Zero tolerance: playerSpawn must never sit inside any solid wall block or obstacle
   if (pointInsideObstacles(layout.playerSpawn.x, layout.playerSpawn.y, 16, allSolids)) {
@@ -165,6 +168,18 @@ export function validateRoomConnectivity(layout: RoomLayout): boolean {
 
   for (const hz of layout.hazardSpawns) {
     if (!isReachable(hz, 16)) return false;
+  }
+
+  for (const tp of layout.tacticalPropSpawns ?? []) {
+    const [pc, pr] = toCell(tp);
+    const propReachable =
+      visited[idx(pc, pr)] === 1 ||
+      dirs.some(([dc, dr]) => {
+        const nc = pc + dc;
+        const nr = pr + dr;
+        return nc >= 0 && nc < cols && nr >= 0 && nr < rows && visited[idx(nc, nr)] === 1;
+      });
+    if (!propReachable) return false;
   }
 
   if (layout.npc && !isReachable(layout.npc, 22)) return false;

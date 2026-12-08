@@ -4,10 +4,12 @@ import {
   decodeHubStateWire,
   decodePlayerTacticalWire,
   decodeProjectileWire,
+  decodeTacticalPropsWire,
   encodeEnemyTacticalWire,
   encodeHubStateWire,
   encodePlayerTacticalWire,
   encodeProjectileWire,
+  encodeTacticalPropsWire,
 } from './netTacticalCodec';
 import {
   isCompactWireSnapshot,
@@ -241,6 +243,8 @@ export class SnapshotDeltaEncoder {
     if (snap.doorVote?.active) wire.dv = snap.doorVote;
     const wireHub = encodeHubStateWire(snap.hubState);
     if (wireHub) wire.hs = wireHub;
+    const wireProps = encodeTacticalPropsWire(snap.tacticalProps);
+    if (wireProps) wire.tp = wireProps;
     if (snap.fxEvents.length > 0) wire.fx = snap.fxEvents;
     return wire;
   }
@@ -428,6 +432,7 @@ export class SnapshotDeltaDecoder {
       ...(raw.vni ? { visitedNodeIds: raw.vni } : {}),
       ...(raw.dv ? { doorVote: raw.dv } : {}),
       ...(raw.hs ? { hubState: decodeHubStateWire(raw.hs) } : {}),
+      ...(raw.tp ? { tacticalProps: decodeTacticalPropsWire(raw.tp) } : {}),
       fxEvents: raw.fx ?? [],
     };
   }

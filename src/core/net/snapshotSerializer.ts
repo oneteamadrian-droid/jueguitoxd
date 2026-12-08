@@ -1,4 +1,5 @@
 import { buildNetHubSnapshot } from '../hub/cityHubState';
+import { buildNetTacticalProps } from '../world/tacticalRoomProps';
 import type { GamePhase, NetFxEvent, NetPrivateState, NetWorldSnapshot } from '../types';
 import type { World } from '../World';
 
@@ -228,6 +229,7 @@ export function buildNetSnapshot(
         }
       : {}),
     ...(ctx.phase === 'hub' ? { hubState: buildNetHubSnapshot(world) } : {}),
+    ...(ctx.phase !== 'hub' ? (() => { const tp = buildNetTacticalProps(world); return tp.length > 0 ? { tacticalProps: tp } : {}; })() : {}),
     fxEvents: ctx.fx,
   };
 }

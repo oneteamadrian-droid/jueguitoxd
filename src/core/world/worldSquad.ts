@@ -7,6 +7,7 @@ import { syncRpgBonusesToPlayer } from '../rpg/rpgCharacter';
 import { applyClassStartingLoadout } from '../rpg/rpgClasses';
 import { applyEquipmentStartingLoadout } from '../../systems/rpg/equipmentCombatHooks';
 import { clearTransientRoomState, initAmbientMotes } from './worldRoomLifecycle';
+import { initWorldTacticalProps } from './tacticalRoomProps';
 
 export function getSpawnOffset(index: number, count: number): { x: number; y: number } {
   if (count <= 1) return { x: 0, y: 0 };
@@ -144,6 +145,7 @@ export function applyRemoteRoom(world: World, layout: RoomLayout): void {
   world.hazards = [];
   world.biomeTraps = [];
   world.spawnRoomTraps();
+  initWorldTacticalProps(world);
   initAmbientMotes(world);
   world.roomClearAnnounced = layout.exitGate.unlocked;
 }

@@ -293,6 +293,63 @@ export interface ExitGate {
   unlocked: boolean;
 }
 
+export type RoomVisualTheme =
+  | 'tech_server_vault'
+  | 'tech_maintenance_bay'
+  | 'tech_reactor_gallery'
+  | 'tech_outskirts_gate'
+  | 'lava_basalt_bridge'
+  | 'lava_sunken_forge'
+  | 'lava_magma_chamber'
+  | 'lava_slag_foundry'
+  | 'ice_fractured_glacier'
+  | 'ice_prismatic_gallery'
+  | 'ice_frozen_vault'
+  | 'ice_cryo_observatory'
+  | 'toxic_spore_nursery'
+  | 'toxic_corrosive_drain'
+  | 'toxic_fallen_greenhouse'
+  | 'toxic_sludge_cistern'
+  | 'void_astral_observatory'
+  | 'void_suspended_rift'
+  | 'void_monolith_threshold'
+  | 'void_eclipse_nave'
+  | 'sanctuary_courtyard';
+
+export type TacticalPropKind =
+  | 'collapsible_pillar'
+  | 'elemental_relay'
+  | 'conduit_switch'
+  | 'risk_altar'
+  | 'destructible_barricade';
+
+export type TacticalPropState = 'intact' | 'telegraph' | 'collapsed' | 'cooldown' | 'consumed';
+
+export interface TacticalPropSpawn {
+  id: number;
+  kind: TacticalPropKind;
+  biomeId: BiomeId;
+  x: number;
+  y: number;
+  radius: number;
+  facingAngle: number;
+}
+
+export interface NetTacticalPropState {
+  id: number;
+  kind: TacticalPropKind;
+  biomeId: BiomeId;
+  x: number;
+  y: number;
+  radius: number;
+  hp: number;
+  maxHp: number;
+  state: TacticalPropState;
+  telegraphTimer: number;
+  cooldownTimer: number;
+  dirAngle: number;
+}
+
 export interface RoomLayout {
   roomNumber: number;
   floorNumber: number;
@@ -307,6 +364,8 @@ export interface RoomLayout {
   biomeIndex: number;
   biomeId: BiomeId;
   resolvedAesthetic: ResolvedAesthetic;
+  /** Deterministic architectural sub-theme for room-to-room visual diversity. */
+  roomVisualTheme?: RoomVisualTheme;
   shape: RoomShape;
   entryDirection: ExitDirection;
   width: number;
@@ -316,6 +375,8 @@ export interface RoomLayout {
   obstacles: ObstacleRect[];
   hazardSpawns: Array<{ kind: HazardKind; x: number; y: number }>;
   biomeTrapSpawns: Array<{ kind: BiomeTrapKind; x: number; y: number; radius: number }>;
+  /** Deterministic tactical interactable props generated with BFS safety checks. */
+  tacticalPropSpawns?: TacticalPropSpawn[];
   enemySpawns: Vec2[];
   floorDetails: FloorDetail[];
   bonusAltar: BonusAltar | null;

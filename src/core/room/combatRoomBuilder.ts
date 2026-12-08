@@ -22,6 +22,7 @@ import { computeRoomRiskSkulls, rollSecretWallForRoom } from '../world/runMap';
 import { pickDynamicMapAesthetic, type RoomProgressInfo } from './roomConnectivity';
 import { findClearPoint, pickBiomeHazardKind, pointInsideObstacles, rectsOverlap } from './roomGeometry';
 import { buildGalleryColonnadeObstacles } from './roomShapes';
+import { generateRoomTacticalProps, pickRoomVisualTheme } from '../world/tacticalRoomProps';
 
 export interface CombatRoomBuildContext {
   roomNumber: number;
@@ -263,6 +264,29 @@ export function buildProceduralCombatCandidate(
       ? rawSecretWall
       : null;
 
+  const tacticalPropSpawns = generateRoomTacticalProps({
+    biomeId,
+    roomNumber,
+    isBossRoom: false,
+    isBonusRoom: false,
+    width,
+    height,
+    wall,
+    playerSpawn,
+    doorZones,
+    wallBlocks,
+    obstacles,
+    avoidPoints: [
+      ...hazardSpawns,
+      ...biomeTrapSpawns,
+      ...enemySpawns,
+      ...(npc ? [npc] : []),
+      ...(weaponDrop ? [weaponDrop] : []),
+    ],
+    rng: baseRng.fork(521 + attempt),
+  });
+  const roomVisualTheme = pickRoomVisualTheme(biomeId, roomNumber, shape, false, baseRng.fork(541));
+
   return {
     desiredSpawns,
     candidate: {
@@ -278,6 +302,7 @@ export function buildProceduralCombatCandidate(
       biomeIndex,
       biomeId,
       resolvedAesthetic: pickDynamicMapAesthetic(biomeIndex, shape, false, false, baseRng.fork(61)),
+      roomVisualTheme,
       shape,
       entryDirection,
       width,
@@ -287,6 +312,7 @@ export function buildProceduralCombatCandidate(
       obstacles,
       hazardSpawns,
       biomeTrapSpawns,
+      tacticalPropSpawns,
       enemySpawns,
       floorDetails,
       bonusAltar: null,

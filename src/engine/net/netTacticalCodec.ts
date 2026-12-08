@@ -5,7 +5,14 @@
  * - Live active elite affix id (`activeAffix`) & compact visual state (shield cone, windup, tether links, hunter target)
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
-import type { NetActiveAffixVisual, NetWorldSnapshot } from '../../core/types';
+import type {
+  BiomeId,
+  NetActiveAffixVisual,
+  NetTacticalPropState,
+  NetWorldSnapshot,
+  TacticalPropKind,
+  TacticalPropState,
+} from '../../core/types';
 import type { NetHubSnapshot } from '../../core/hub/cityHubState';
 import {
   q1,
@@ -15,6 +22,7 @@ import {
   type CompactWireHubState,
   type CompactWirePlayer,
   type CompactWireProjectile,
+  type CompactWireTacticalProp,
 } from './netProtocol';
 
 type SnapPlayer = NetWorldSnapshot['players'][number];
@@ -136,4 +144,59 @@ export function decodeHubStateWire(wh?: CompactWireHubState): NetHubSnapshot | u
     portalCountdownSec: wh.pc,
     evolutionTier: wh.ev,
   };
+}
+
+const PROP_KINDS: readonly TacticalPropKind[] = [
+  'collapsible_pillar',
+  'elemental_relay',
+  'conduit_switch',
+  'risk_altar',
+  'destructible_barricade',
+];
+const PROP_BIOMES: readonly BiomeId[] = ['tech', 'lava', 'ice', 'toxic', 'void'];
+const PROP_STATES: readonly TacticalPropState[] = ['intact', 'telegraph', 'collapsed', 'cooldown', 'consumed'];
+
+export function encodeTacticalPropsWire(
+  props?: readonly NetTacticalPropState[],
+): CompactWireTacticalProp[] | undefined {
+  if (!props || props.length === 0) return undefined;
+  return props.map((p) => {
+    const ki = PROP_KINDS.indexOf(p.kind);
+    const bi = PROP_BIOMES.indexOf(p.biomeId);
+    const si = PROP_STATES.indexOf(p.state);
+    return [
+      p.id,
+      ki >= 0 ? ki : 0,
+      bi >= 0 ? bi : 0,
+      Math.round(p.x),
+      Math.round(p.y),
+      Math.round(p.radius),
+      Math.round(p.hp),
+      Math.round(p.maxHp),
+      si >= 0 ? si : 0,
+      q2(p.telegraphTimer),
+      q2(p.cooldownTimer),
+      q2(p.dirAngle),
+    ];
+  });
+}
+
+export function decodeTacticalPropsWire(
+  wire?: readonly CompactWireTacticalProp[],
+): NetTacticalPropState[] | undefined {
+  if (!wire || wire.length === 0) return undefined;
+  return wire.map((t) => ({
+    id: t[0],
+    kind: PROP_KINDS[t[1]] ?? 'collapsible_pillar',
+    biomeId: PROP_BIOMES[t[2]] ?? 'tech',
+    x: t[3],
+    y: t[4],
+    radius: t[5],
+    hp: t[6],
+    maxHp: t[7],
+    state: PROP_STATES[t[8]] ?? 'intact',
+    telegraphTimer: t[9],
+    cooldownTimer: t[10],
+    dirAngle: t[11],
+  }));
 }
