@@ -12,9 +12,11 @@
       "frameHeight": 32,
       "pivotX": 0.5,
       "pivotY": 0.86,
+      "renderMode": "compact_rig",
+      "weaponPivot": { "x": 0.56, "y": 0.54, "offsetPx": 8, "aim360": true },
       "placeholder": true,
       "fallbackState": "idle",
-      "notes": "Hero vertical-slice spritesheet (Hi-Bit 32x32, footY anchor at 86% height).",
+      "notes": "Hero vertical-slice spritesheet (Hi-Bit 32x32, compact_rig 360° weapon pivot, footY anchor at 86% height).",
       "animations": {
         "idle": { "row": 0, "startFrame": 0, "frameCount": 4, "fps": 6, "loop": true },
         "run": { "row": 1, "startFrame": 0, "frameCount": 6, "fps": 12, "loop": true },
@@ -72,9 +74,11 @@
       "frameHeight": 32,
       "pivotX": 0.5,
       "pivotY": 0.86,
+      "renderMode": "compact_rig",
+      "weaponPivot": { "x": 0.58, "y": 0.52, "offsetPx": 10, "aim360": true },
       "placeholder": true,
       "fallbackState": "idle",
-      "notes": "Long-range laser-sight marksman with telegraph windup.",
+      "notes": "Long-range laser-sight marksman with telegraph windup and 360° weapon pivot.",
       "animations": {
         "idle": { "row": 0, "startFrame": 0, "frameCount": 4, "fps": 6, "loop": true },
         "run": { "row": 1, "startFrame": 0, "frameCount": 6, "fps": 10, "loop": true },
@@ -133,11 +137,11 @@
       "biomeId": "tech",
       "path": "tilesets/biome_tech_tileset.png",
       "normalMap": "tilesets/biome_tech_tileset_n.png",
-      "tileSizePx": 32,
+      "tileSizePx": 64,
       "columns": 16,
       "rows": 16,
       "placeholder": true,
-      "notes": "Act I Bastion Quebrado (tech biome) 32x32 architectural slabs, walls, and trim."
+      "notes": "Act I Bastion Quebrado (tech biome) 64x64 architectural slabs, walls, and trim."
     },
     "city_hub_tileset": {
       "id": "city_hub_tileset",

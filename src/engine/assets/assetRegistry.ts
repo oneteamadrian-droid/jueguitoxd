@@ -239,6 +239,13 @@ export class AssetRegistry {
           placeholder: sheet.placeholder,
         });
       }
+      if (sheet.weaponPivot?.weaponPath) {
+        tasks.push({
+          key: `sprite_weapon:${sheet.id}`,
+          url: resolveManifestAssetUrl(this._manifest.basePath, sheet.weaponPivot.weaponPath),
+          placeholder: sheet.placeholder,
+        });
+      }
     }
     for (const tileset of Object.values(this._manifest.tilesets)) {
       tasks.push({

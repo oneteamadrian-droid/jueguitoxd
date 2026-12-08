@@ -2,7 +2,26 @@ import type { BiomeId } from '../../core/types';
 
 export const ASSET_MANIFEST_VERSION = 1 as const;
 
-export type AssetTileSizePx = 16 | 32;
+export const ASSET_TILE_SIZES = [16, 32, 64, 128] as const;
+
+export type AssetTileSizePx = (typeof ASSET_TILE_SIZES)[number];
+
+export const SPRITE_RENDER_MODES = ['sheet', 'compact_rig'] as const;
+
+export type SpriteRenderMode = (typeof SPRITE_RENDER_MODES)[number];
+
+export interface SpriteWeaponPivot {
+  /** Normalized horizontal weapon anchor in [0, 1] relative to frameWidth. */
+  readonly x: number;
+  /** Normalized vertical weapon anchor in [0, 1] relative to frameHeight. */
+  readonly y: number;
+  /** Optional radial offset in source pixels along aim direction. */
+  readonly offsetPx?: number;
+  /** When true (default for compact_rig), weapon rotates smoothly across 360°. */
+  readonly aim360?: boolean;
+  /** Optional safe relative weapon sprite path (.png/.webp) for compact_rig mode. */
+  readonly weaponPath?: string;
+}
 
 export const SPRITE_ANIMATION_STATES = [
   'idle',
@@ -50,6 +69,8 @@ export interface SpriteSheetAssetEntry {
   readonly pivotX: number;
   /** Normalized vertical foot anchor in [0, 1] used to align sprite feet with 2.5D Y-sorting footY. */
   readonly pivotY: number;
+  readonly renderMode?: SpriteRenderMode;
+  readonly weaponPivot?: SpriteWeaponPivot;
   readonly placeholder: boolean;
   readonly fallbackState: SpriteAnimationState;
   readonly animations: Readonly<Partial<Record<SpriteAnimationState, SpriteAnimationClip>>>;
@@ -108,6 +129,8 @@ export interface ResolvedSpriteFrame {
   readonly pivotY: number;
   /** Distance in source pixels from top edge of frame to the grounded footY anchor. */
   readonly anchorOffsetY: number;
+  readonly renderMode: SpriteRenderMode;
+  readonly weaponPivot?: SpriteWeaponPivot;
   readonly isPlaceholder: boolean;
 }
 
