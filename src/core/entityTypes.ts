@@ -199,7 +199,7 @@ export interface PlayerEntity {
   equipmentShotCounter?: number;
   equipmentProcsThisTick?: number;
   runeDoctrineState?: RuneDoctrineRuntimeState;
-  /** Anti-snowball & anti-static tactical runtime fields (deterministic, per-player). */
+  /** Anti-snowball & anti-static tactical runtime fields. */
   roomCombatHealsUsed: number;
   displacementHistory: PlayerDisplacementSample[];
   pressureLevel: number;
@@ -211,8 +211,9 @@ export interface PlayerEntity {
   coverLingerSec?: number;
   lastShotOriginX?: number;
   lastShotOriginY?: number;
-  sameSpotShotCount?: number;
-  lastHeavyHitTime?: number;
+  sameSpotShotCount?: number; lastHeavyHitTime?: number;
+  parryWindowTimer?: number; parryCooldown?: number;
+  triggerHeat?: number; manaSpendPauseSec?: number; commitmentSlowTimer?: number;
 }
 
 export interface EnemyTrailPoint {
@@ -340,7 +341,7 @@ export interface ProjectileEntity extends Poolable {
   pierceLeft: number;
   bouncesLeft: number;
   isSplitChild: boolean;
-  /** Generation depth for split/derived projectiles (0 = primary shot, 1 = derived; never splits again). */
+  /** Generation depth for split/derived projectiles (0 = primary, 1 = derived). */
   relicGen: number;
   overcharged: boolean;
   explosiveOnHit: boolean;
@@ -348,6 +349,7 @@ export interface ProjectileEntity extends Poolable {
   chainLeft: number;
   hitIds: number[];
   color: string;
+  parryReflected?: boolean;
 }
 
 export interface ParticleEntity extends Poolable {

@@ -90,7 +90,7 @@ export const FEEL = {
     kill: 0.042,
     killElite: 0.062,
     killBoss: 0.088,
-    parry: 0.038,
+    parry: 0.065,
     ability: 0.045,
     elementalReaction: 0.040,
     explosionHeavy: 0.050,

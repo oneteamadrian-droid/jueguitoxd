@@ -1,4 +1,4 @@
-import { computeCappedHitManaRefund, tryConsumeRoomCombatHeal } from '../../core/combat/combatCaps';
+import { tryConsumeRoomCombatHeal } from '../../core/combat/combatCaps';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { getEffectiveWeaponBaseCooldown, getEffectiveWeaponBaseDamage, type WeaponMeta } from '../../data/weapons';
@@ -10,7 +10,7 @@ import {
   spawnStatusZoneCapped,
 } from '../RelicSystem';
 import { decoratePlayerProjectile, prepareShotWithRelics } from '../relicCombatHooks';
-import { onMeleeDeflectRelics } from '../relicMobilityHooks';
+import { MP_ECONOMY_CONFIG, openStrictParryWindow } from './combatCommitmentAndParry';
 import { normalizeAngleDiff } from './weaponBallistics';
 import { triggerDirectHitRelics } from './weaponChargeAndBeam';
 
@@ -102,23 +102,8 @@ export function firePrimaryMeleeWeapon(
     }
   }
 
-  let deflected = 0;
-  const canDeflect =
-    step === 2 || meta.id === 'reaper_scythe' || meta.id === 'rust_cleaver' || meta.id === 'abyssal_whip';
-  if (canDeflect) {
-    world.projectiles.forEachActive((proj) => {
-      if (proj.owner !== 'enemy') return;
-      const dx = proj.x - player.x;
-      const dy = proj.y - player.y;
-      if (Math.hypot(dx, dy) <= range + proj.radius + 10) {
-        if (Math.abs(normalizeAngleDiff(Math.atan2(dy, dx), player.aimAngle)) <= arcHalf + 0.25) {
-          deflected += 1;
-          world.spawnParticles(proj.x, proj.y, '#fef08a', 5, 165, [2, 3.6]);
-          world.projectiles.release(proj);
-        }
-      }
-    });
-  }
+  const parryRes = openStrictParryWindow(world, player, range, arcHalf, finalDmg, world.rpgProfile.masteries.blade_melee?.rank ?? 0);
+  const deflected = parryRes.deflectedNow;
 
   if (step === 2 || player.synergies.phantomSlash || meta.id === 'astral_lance') {
     const wave = world.spawnProjectile({
@@ -206,13 +191,7 @@ export function firePrimaryMeleeWeapon(
 
   if (hits > 0) {
     world.shotsHit += 1;
-    const refunded = computeCappedHitManaRefund(player, hits * meta.manaRefund, meta.manaCost, false);
-    if (refunded > 0) world.restoreMana(refunded, false);
-  }
-  if (deflected > 0) {
-    world.restoreMana(deflected * 4, false);
-    world.spawnFloatingText(player.x, player.y - 34, '¡PARRY!', '#fde047', 0.95);
-    onMeleeDeflectRelics(world, player, deflected);
+    world.restoreMana(hits * MP_ECONOMY_CONFIG.meleeHitManaGain, true);
   }
 
   world.shotsFired += 1;

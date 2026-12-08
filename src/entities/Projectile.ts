@@ -33,6 +33,7 @@ export function createEmptyProjectile(): ProjectileEntity {
     chainLeft: 0,
     hitIds: [],
     color: '#38bdf8',
+    parryReflected: false,
   };
 }
 
@@ -99,5 +100,6 @@ export function initProjectile(
   proj.chainLeft = params.chainLeft ?? 0;
   proj.hitIds.length = 0;
   proj.color = params.color;
+  proj.parryReflected = false;
   return proj;
 }

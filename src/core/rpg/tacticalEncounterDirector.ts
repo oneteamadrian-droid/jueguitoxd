@@ -63,12 +63,12 @@ export const ARCHETYPE_THREAT_COST: Readonly<Record<Exclude<EnemyArchetype, 'bos
 /** Max copies of heavy/oppressive archetypes in a single normal room to guarantee dodge lanes. */
 const ARCHETYPE_ROOM_LIMITS: Partial<Record<Exclude<EnemyArchetype, 'boss'>, number>> = {
   mortar: 2,
-  sniper: 2,
+  sniper: 3,
   bulwark: 2,
   aegis_warden: 2,
   rift_weaver: 2,
-  censor: 2,
-  harrier: 2,
+  censor: 3,
+  harrier: 3,
 };
 
 export const TACTICAL_ENCOUNTER_BLUEPRINTS: readonly TacticalEncounterBlueprint[] = [
@@ -215,8 +215,8 @@ export function composeTacticalSquad(
     (a): a is Exclude<EnemyArchetype, 'boss'> => a !== 'boss' && unlocked.includes(a),
   );
 
-  // Threat budget prevents oppressive all-heavy rooms while guaranteeing tactical density
-  const threatBudget = 6.5 + desiredCount * (1.42 + Math.min(0.45, (stageNumber - 1) * 0.14));
+  // Threat budget prevents oppressive all-heavy rooms while guaranteeing relentless tactical density
+  const threatBudget = 8.5 + desiredCount * (1.58 + Math.min(0.5, (stageNumber - 1) * 0.16));
   let spentThreat = 0;
   const counts = new Map<Exclude<EnemyArchetype, 'boss'>, number>();
   const out: Exclude<EnemyArchetype, 'boss'>[] = [];

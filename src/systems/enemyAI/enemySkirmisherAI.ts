@@ -23,6 +23,7 @@ import {
   getRoomSolids,
   type SquadOrder,
 } from './squadTacticsBrain';
+import { dispatchRelentlessEnemyPattern, shouldFlushPlayerCover } from './relentlessHuntPatterns';
 import {
   armHeavyEnemyTelegraph,
   canStartHeavyTelegraph,
@@ -31,9 +32,6 @@ import {
   trySwarmerStage2Leap,
 } from './stageEscalation';
 
-const FEINTER_ELITE_SPREADS = [-0.18, 0, 0.18] as const;
-const FEINTER_STAGE2_SPREADS = [-0.13, 0.13] as const;
-const SINGLE_SPREAD = [0] as const;
 export const FEINTER_ENRAGE_TIME_SEC = 18.0;
 export const FEINTER_SOLO_TIME_SCALE = 1.8;
 
@@ -130,49 +128,30 @@ export function updateFeinterAI(
     e.vy += (desiredVy - e.vy) * Math.min(1, dt * 8);
   }
 
-  const engageDist = enraged ? 640 : 490;
+  const engageDist = enraged ? 660 : 540;
   const cleanLOS = hasCleanShotLine(world, e, player, order);
+  const canFlush = !cleanLOS && shouldFlushPlayerCover(player, cleanLOS);
   const readyToFire = (counterTriggered && e.attackCooldown <= 0.45) || e.attackCooldown <= 0;
-  if (!ambientOnly && world.roomElapsedTime > 0.65 && e.attackState === 'idle' && readyToFire && cleanLOS) {
-    if (distToPlayer < engageDist && tryAcquireAttackToken(world, e, order?.task ?? 'flank')) {
+  if (!ambientOnly && world.roomElapsedTime > 0.5 && e.attackState === 'idle' && readyToFire && (cleanLOS || canFlush)) {
+    if (distToPlayer < engageDist && tryAcquireAttackToken(world, e, canFlush ? 'flush_cover' : (order?.task ?? 'press_hunt'))) {
       e.attackState = 'windup';
-      e.telegraphDuration = enraged ? 0.3 : counterTriggered ? 0.32 : 0.38;
+      e.telegraphDuration = enraged ? 0.28 : counterTriggered ? 0.3 : 0.36;
       e.attackTimer = e.telegraphDuration;
-      e.telegraphAngle = computeAdaptiveLeadAngle(e.x, e.y, player, 360 * projSpeedMult, campPressure);
+      e.telegraphAngle = computeAdaptiveLeadAngle(e.x, e.y, player, 395 * projSpeedMult, campPressure);
       world.bus.emit('enemyTelegraph', { enemyId: e.id, archetype: e.archetype, x: e.x, y: e.y });
     }
   } else if (e.attackState === 'windup') {
-    e.telegraphAngle = computeAdaptiveLeadAngle(e.x, e.y, player, 360 * projSpeedMult, campPressure);
+    e.telegraphAngle = computeAdaptiveLeadAngle(e.x, e.y, player, 395 * projSpeedMult, campPressure);
     e.attackTimer -= dt * chillMult;
     applyWindupSquash(e);
     if (e.attackTimer <= 0) {
-      const spreads = e.isElite
-        ? FEINTER_ELITE_SPREADS
-        : world.room.floorNumber >= 2
-          ? FEINTER_STAGE2_SPREADS
-          : SINGLE_SPREAD;
-      const spd = 360 * projSpeedMult;
-      for (let s = 0; s < spreads.length; s++) {
-        const a = e.telegraphAngle + spreads[s];
-        world.spawnProjectile({
-          owner: 'enemy',
-          x: e.x + Math.cos(a) * (e.radius + 6),
-          y: e.y + Math.sin(a) * (e.radius + 6),
-          vx: Math.cos(a) * spd,
-          vy: Math.sin(a) * spd,
-          radius: 6,
-          damage: 1,
-          maxLife: 2.2,
-          pierceLeft: 0,
-          color: '#f43f5e',
-        });
-      }
+      dispatchRelentlessEnemyPattern(world, e, player, e.telegraphAngle, projSpeedMult, cleanLOS, Math.floor(world.roomElapsedTime * 2));
       e.squashX = FEEL.squash.enemyFire.x;
       e.squashY = FEEL.squash.enemyFire.y;
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: e.archetype, x: e.x, y: e.y });
       releaseAttackToken(world, e);
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 1.55, 2.35) * eliteCadence * getAntiStaticCadenceMult(player) * (enraged ? 0.7 : 1);
+      e.attackCooldown = randRange(world.rng, 1.15, 1.75) * eliteCadence * getAntiStaticCadenceMult(player) * (enraged ? 0.7 : 1);
     }
   }
 }

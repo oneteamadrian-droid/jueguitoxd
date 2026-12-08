@@ -112,5 +112,10 @@ export function createPlayer(spawn: Vec2, options: CreatePlayerOptions = {}): Pl
     critManaRefundIcdTimer: 0,
     antiStaticStrikeCd: 0,
     lastHeavyHitTime: -10,
+    parryWindowTimer: 0,
+    parryCooldown: 0,
+    triggerHeat: 0,
+    manaSpendPauseSec: 0,
+    commitmentSlowTimer: 0,
   };
 }

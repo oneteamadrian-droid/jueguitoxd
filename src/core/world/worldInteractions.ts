@@ -13,6 +13,7 @@ import { RPG_XP_REWARDS } from '../../data/rpgCore';
 import type { RolledWeaponItem } from '../../data/rpgItemization';
 import { getRelicCount, grantRelic } from '../../systems/RelicSystem';
 import { getExpandedRelicStats } from '../../systems/relicExpandedHooks';
+import { recordPlayerManaSpent } from '../../systems/weapons/combatCommitmentAndParry';
 import { computeBuildCombatSnapshot } from '../rpg/rpgBuilds';
 import { computeRpgDerivedBonuses } from '../rpg/rpgCharacter';
 import { awardWorldRpgXp } from '../rpg/rpgEncounterDirector';
@@ -158,6 +159,7 @@ export function spendMana(world: World, cost: number): boolean {
     return false;
   }
   world.player.mana = Math.max(0, world.player.mana - effective);
+  recordPlayerManaSpent(world.player);
   return true;
 }
 

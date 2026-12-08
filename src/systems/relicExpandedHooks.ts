@@ -1,4 +1,3 @@
-import { computeCappedHitManaRefund } from '../core/combat/combatCaps';
 import type { EnemyEntity, PlayerEntity } from '../core/types';
 import type { World } from '../core/World';
 import {
@@ -11,6 +10,7 @@ import {
   type RelicDefinition,
 } from '../data/relics';
 import { SeededRng } from '../engine/SeededRng';
+import { scalePassiveProcDamage } from './weapons/combatCommitmentAndParry';
 
 export interface ExpandedRelicAggregates {
   damagePct: number;
@@ -241,12 +241,8 @@ export function applyExpandedRelicOnHit(
   if (agg.onHitPoisonSec > 0) {
     enemy.poisonTimer = Math.max(enemy.poisonTimer, agg.onHitPoisonSec);
   }
-  if (agg.onHitManaGain > 0) {
-    const capped = computeCappedHitManaRefund(player, agg.onHitManaGain, 8, false);
-    if (capped > 0) world.restoreMana(capped, false);
-  }
   if (agg.onHitBurnDps > 0 && !enemy.dying && enemy.hp > 0 && !inExpandedOnHitBurn) {
-    const tickDmg = Math.max(2, Math.round(agg.onHitBurnDps * 0.22));
+    const tickDmg = scalePassiveProcDamage(Math.max(2, Math.round(agg.onHitBurnDps * 0.22)), 2);
     inExpandedOnHitBurn = true;
     try {
       world.damageEnemy(enemy, tickDmg, 0, 0, false);

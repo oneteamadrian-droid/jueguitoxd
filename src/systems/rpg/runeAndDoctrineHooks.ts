@@ -18,6 +18,7 @@ import type { World } from '../../core/World';
 import { EQUIPMENT_BALANCE } from '../../data/balance';
 import type { EquipmentTriggerEvent } from '../../data/equipment';
 import { RUNE_MAP, type DoctrineId } from '../../data/runes';
+import { scalePassiveProcDamage } from '../weapons/combatCommitmentAndParry';
 import {
   executeSocketedRuneEffect,
   findApexLivingEnemy,
@@ -117,8 +118,8 @@ function executeDoctrinesForEvent(
       if (tryConsumeProc(player, 'doc:flow:t1', 1.2)) {
         runGuarded(() => {
           const base = ctx.dirX !== undefined && ctx.dirY !== undefined ? Math.atan2(ctx.dirY, ctx.dirX) : player.aimAngle;
-          spawnRuneRicochetBolt(world, player, base - 0.3, 20, '#38bdf8');
-          spawnRuneRicochetBolt(world, player, base + 0.3, 20, '#38bdf8');
+          spawnRuneRicochetBolt(world, player, base - 0.3, scalePassiveProcDamage(20, 6), '#38bdf8');
+          spawnRuneRicochetBolt(world, player, base + 0.3, scalePassiveProcDamage(20, 6), '#38bdf8');
         });
       }
       if (flowTier >= 2) {
@@ -138,7 +139,7 @@ function executeDoctrinesForEvent(
       rt.arcOverchargeShots -= 1;
       runGuarded(() => {
         spawnCappedRuneArc(world, player.x, player.y, target.x, target.y, '#22d3ee');
-        world.damageEnemy(target, Math.round(24 * eleBoost), 0, 0, false);
+        world.damageEnemy(target, scalePassiveProcDamage(Math.round(24 * eleBoost), 8), 0, 0, false);
       });
     }
   }
@@ -158,24 +159,24 @@ function executeDoctrinesForEvent(
         world.restoreMana(10, false);
         world.spawnShockwave(e.x, e.y, 95, '#a855f7', 0.25);
         for (const o of world.enemies) {
-          if (!o.dying && Math.hypot(o.x - e.x, o.y - e.y) <= 95 + o.radius) world.damageEnemy(o, Math.round(24 * eleBoost), 0, 0, false);
+          if (!o.dying && Math.hypot(o.x - e.x, o.y - e.y) <= 95 + o.radius) world.damageEnemy(o, scalePassiveProcDamage(Math.round(24 * eleBoost), 8), 0, 0, false);
         }
       });
     }
     if (verdictTier >= 1 && ctx.isCrit && ((e.markTimer ?? 0) > 0 || (e.fractureTimer ?? 0) > 0) && tryConsumeProc(player, 'doc:verdict:t1', 0.9)) {
-      runGuarded(() => { world.restoreMana(8, false); world.damageEnemy(e, 26, 0, 0, false); });
+      runGuarded(() => { world.restoreMana(8, false); world.damageEnemy(e, scalePassiveProcDamage(26, 8), 0, 0, false); });
     }
     if (verdictTier >= 3 && ctx.isCrit && e.hp / Math.max(1, e.maxHp) <= 0.45 && tryConsumeProc(player, 'doc:verdict:t3', 1.4)) {
-      runGuarded(() => { e.fractureTimer = Math.max(e.fractureTimer ?? 0, 3.5); world.damageEnemy(e, 34, 0, 0, false); });
+      runGuarded(() => { e.fractureTimer = Math.max(e.fractureTimer ?? 0, 3.5); world.damageEnemy(e, scalePassiveProcDamage(34, 10), 0, 0, false); });
     }
     if (flowTier >= 3 && ctx.isCrit && (player.pressureLevel ?? 0) < 0.25 && tryConsumeProc(player, 'doc:flow:t3', 0.9)) {
-      runGuarded(() => spawnRuneRicochetBolt(world, player, player.aimAngle, 22, '#38bdf8', e.id));
+      runGuarded(() => spawnRuneRicochetBolt(world, player, player.aimAngle, scalePassiveProcDamage(22, 7), '#38bdf8', e.id));
     }
     if (plagueTier >= 1 && e.poisonTimer > 0 && (ctx.isCrit || (e.burnTimer ?? 0) > 0) && tryConsumeProc(player, 'doc:plague:t1', 1.2)) {
       runGuarded(() => {
         world.spawnShockwave(e.x, e.y, 92, '#84cc16', 0.26);
         for (const o of world.enemies) {
-          if (!o.dying && Math.hypot(o.x - e.x, o.y - e.y) <= 92 + o.radius) world.damageEnemy(o, Math.round(22 * eleBoost), 0, 0, false);
+          if (!o.dying && Math.hypot(o.x - e.x, o.y - e.y) <= 92 + o.radius) world.damageEnemy(o, scalePassiveProcDamage(Math.round(22 * eleBoost), 7), 0, 0, false);
         }
       });
     }
@@ -184,7 +185,7 @@ function executeDoctrinesForEvent(
         const hop1 = findNearestLivingEnemy(world, e.x, e.y, 210, e.id);
         if (hop1) {
           spawnCappedRuneArc(world, e.x, e.y, hop1.x, hop1.y, '#22d3ee');
-          world.damageEnemy(hop1, Math.round(22 * eleBoost), 0, 0, false);
+          world.damageEnemy(hop1, scalePassiveProcDamage(Math.round(22 * eleBoost), 7), 0, 0, false);
         }
       });
     }
@@ -223,7 +224,7 @@ function executeDoctrinesForEvent(
         world.spawnShockwave(e.x, e.y, 110, '#22d3ee', 0.25);
         for (const o of world.enemies) {
           if (!o.dying && o.id !== e.id && Math.hypot(o.x - e.x, o.y - e.y) <= 110 + o.radius) {
-            world.damageEnemy(o, Math.round(22 * eleBoost), 0, 0, false);
+            world.damageEnemy(o, scalePassiveProcDamage(Math.round(22 * eleBoost), 7), 0, 0, false);
           }
         }
       });

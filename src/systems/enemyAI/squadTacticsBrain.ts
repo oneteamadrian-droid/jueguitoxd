@@ -14,10 +14,14 @@ import type { World } from '../../core/World';
 import { findSafeArenaPosition } from '../../core/world/worldGeometry';
 import {
   computeObstacleAwareSteerAngle,
-  evaluateCoverForArtillery,
   hasClearLineOfSight,
   segmentIntersectsRect,
 } from './tacticalGeometry';
+import {
+  computeRelentlessHuntPoint,
+  HUNT_PATTERN_CONSTANTS,
+  shouldFlushPlayerCover,
+} from './relentlessHuntPatterns';
 
 export { computeObstacleAwareSteerAngle, hasClearLineOfSight, segmentIntersectsRect };
 
@@ -25,7 +29,8 @@ export type TacticalTokenTask =
   | 'flank'
   | 'intercept'
   | 'protect'
-  | 'hold_cover'
+  | 'press_hunt'
+  | 'flush_cover'
   | 'deny_zone'
   | 'cut_exit';
 
@@ -141,8 +146,9 @@ export function inferDefaultTaskForEnemy(enemy: EnemyEntity): TacticalTokenTask 
   if (enemy.archetype === 'aegis_warden' || enemy.activeAffix === 'tether' || enemy.activeAffix === 'overcharge_aura') {
     return 'protect';
   }
-  if (enemy.archetype === 'mortar' || enemy.archetype === 'censor' || enemy.archetype === 'rift_weaver') return 'deny_zone';
-  if (enemy.archetype === 'sniper') return 'hold_cover';
+  if (enemy.archetype === 'censor') return 'flush_cover';
+  if (enemy.archetype === 'mortar' || enemy.archetype === 'rift_weaver') return 'deny_zone';
+  if (enemy.archetype === 'sniper') return 'press_hunt';
   if (enemy.archetype === 'swarmer') return 'intercept';
   if (enemy.archetype === 'harrier' || enemy.archetype === 'lancer' || enemy.archetype === 'blinker') return 'cut_exit';
   return 'flank';
@@ -328,51 +334,27 @@ function evaluateSquadOrders(world: World, cache: SquadBrainCache, dtHabit: numb
       else flankers.push(e);
     }
 
-    // 1. Artillery: cover & peek behind room solids + clean spread angles
+    // 1. Ranged & Artillery: relentless mid-range hunt & cover-flushing (zero passive hiding)
     for (let i = 0; i < artillery.length; i++) {
       const e = artillery[i];
       const hasLOS = hasClearLineOfSight(solids, e.x, e.y, player.x, player.y, 4);
-      const cover = evaluateCoverForArtillery(world.room, solids, e, player);
-      const prevHold = cache.coverHoldTimers.get(e.id) ?? 0;
-      const isReloading = e.attackState === 'recovery' || (e.attackState === 'idle' && e.attackCooldown > 0.45);
-      const spreadAng = baseAnchor + Math.PI + computePincerOffset(i, Math.max(2, artillery.length)) * 0.55;
-      let coverState: CoverState = 'none';
-      let coverIdx = -1;
-      let desiredX = e.x;
-      let desiredY = e.y;
-      let peekX = e.x;
-      let peekY = e.y;
-      let task: TacticalTokenTask = e.archetype === 'sniper' ? 'hold_cover' : 'deny_zone';
-
-      if (cover) {
-        coverIdx = cover.obstacleIndex;
-        peekX = cover.peekX;
-        peekY = cover.peekY;
-        if (isReloading && prevHold < SQUAD_BRAIN_CONSTANTS.maxCoverHoldSec) {
-          coverState = Math.hypot(cover.shelterX - e.x, cover.shelterY - e.y) < 54 && !hasLOS ? 'sheltered' : 'seeking';
-          desiredX = cover.shelterX;
-          desiredY = cover.shelterY;
-          task = 'hold_cover';
-        } else {
-          coverState = 'peeking';
-          desiredX = cover.peekX;
-          desiredY = cover.peekY;
-          if (!isReloading) cache.coverHoldTimers.set(e.id, 0);
-        }
-      } else {
-        const idealR = e.archetype === 'mortar' ? 410 : 350;
-        const safePt = findSafeArenaPosition(world.room, player.x + Math.cos(spreadAng) * idealR, player.y + Math.sin(spreadAng) * idealR, e.radius + 6, { x: e.x, y: e.y });
-        desiredX = safePt.x;
-        desiredY = safePt.y;
-        peekX = safePt.x;
-        peekY = safePt.y;
-      }
+      const flushActive = pillarAbuse || shouldFlushPlayerCover(player, hasLOS);
+      const spreadAng = baseAnchor + Math.PI + computePincerOffset(i, Math.max(2, artillery.length)) * 0.58;
+      const idealR = e.archetype === 'mortar' ? 320 : 255;
+      const huntPt = computeRelentlessHuntPoint(world, e, player, solids, spreadAng, idealR, flushActive);
+      const task: TacticalTokenTask = flushActive
+        ? 'flush_cover'
+        : e.archetype === 'sniper'
+          ? 'press_hunt'
+          : 'deny_zone';
+      cache.coverHoldTimers.delete(e.id);
 
       cache.orders.set(e.id, {
         enemyId: e.id, targetSlot: player.slot, task, pincerSlotIndex: i, pincerAngle: spreadAng,
-        desiredX, desiredY, coverObstacleIndex: coverIdx, coverState, peekX, peekY,
+        desiredX: huntPt.x, desiredY: huntPt.y, coverObstacleIndex: pillarAbuse ? habit.pillarIndex : -1,
+        coverState: 'peeking', peekX: huntPt.x, peekY: huntPt.y,
         escortAllyId: -1, hasLineOfSight: hasLOS, flushVectorX: flushX, flushVectorY: flushY,
-        pillarSplitSide: 0, cutExitActive: false,
+        pillarSplitSide: pillarAbuse ? (i % 2 === 0 ? 1 : -1) : 0, cutExitActive: flushActive,
       });
     }
 
@@ -409,7 +391,7 @@ function evaluateSquadOrders(world: World, cache: SquadBrainCache, dtHabit: numb
       const splitSide: -1 | 0 | 1 = pillarAbuse ? (i % 2 === 0 ? 1 : -1) : 0;
       const isExitCutter = (wallHug || pSpd > 110 || Boolean(hazard)) && (e.archetype === 'harrier' || e.archetype === 'lancer' || (i === 0 && flankers.length >= 2));
       const isInterceptor = !isExitCutter && (e.archetype === 'swarmer' || e.archetype === 'zigzag');
-      const task: TacticalTokenTask = isExitCutter ? 'cut_exit' : isInterceptor ? 'intercept' : 'flank';
+      const task: TacticalTokenTask = pillarAbuse ? 'flush_cover' : isExitCutter ? 'cut_exit' : isInterceptor ? 'intercept' : 'press_hunt';
 
       let rawX: number;
       let rawY: number;
@@ -430,7 +412,7 @@ function evaluateSquadOrders(world: World, cache: SquadBrainCache, dtHabit: numb
         rawX = player.x + player.vx * leadT + Math.cos(pincerAngle) * 58;
         rawY = player.y + player.vy * leadT + Math.sin(pincerAngle) * 58;
       } else {
-        const ringDist = e.archetype === 'feinter' || e.archetype === 'blinker' ? 215 : 155;
+        const ringDist = e.archetype === 'feinter' || e.archetype === 'blinker' ? 165 : HUNT_PATTERN_CONSTANTS.flankerRingDistPx;
         rawX = player.x + Math.cos(pincerAngle) * ringDist - flushX * 42;
         rawY = player.y + Math.sin(pincerAngle) * ringDist - flushY * 42;
       }

@@ -1,4 +1,3 @@
-import { computeCappedHitManaRefund } from '../../core/combat/combatCaps';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { RELIC_MAP } from '../../data/relics';
@@ -19,6 +18,11 @@ import {
   tryConsumeRelicProc,
 } from '../RelicSystem';
 import { decoratePlayerProjectile, prepareShotWithRelics } from '../relicCombatHooks';
+import {
+  commitRangedShotAfterFire,
+  evaluateRangedShotCommitment,
+  scalePassiveProcDamage,
+} from './combatCommitmentAndParry';
 import { raycastRoomSolids } from './weaponBallistics';
 
 /**
@@ -59,7 +63,7 @@ export function triggerDirectHitRelics(
       target.x,
       target.y,
       RELIC_MAP.overload_battery.params.blastRadius,
-      Math.max(16, Math.round(damage * 0.55)),
+      scalePassiveProcDamage(Math.max(16, Math.round(damage * 0.55)), 10),
       0,
       'explosive',
       false,
@@ -74,7 +78,7 @@ export function triggerDirectHitRelics(
   ) {
     const cfg = RELIC_MAP.fractured_prism.params;
     const baseAng = Math.atan2(dirY, dirX);
-    const childDmg = Math.max(8, Math.round(damage * (cfg.shardDamageRatio + (prismStacks - 1) * cfg.stackBonusRatio)));
+    const childDmg = scalePassiveProcDamage(Math.max(8, Math.round(damage * (cfg.shardDamageRatio + (prismStacks - 1) * cfg.stackBonusRatio))), 6);
     for (const delta of [-cfg.spreadRad, cfg.spreadRad]) {
       if (!canSpawnRelicProjectile(world)) break;
       const ca = baseAng + delta;
@@ -102,12 +106,14 @@ export function triggerDirectHitRelics(
   }
 }
 
-function beginRelicShot(world: World, player: PlayerEntity, baseManaCost: number) {
-  const plan = prepareShotWithRelics(world, player, baseManaCost);
+function beginRelicShot(world: World, player: PlayerEntity, weaponId: WeaponMeta['id'], baseManaCost: number) {
+  const commit = evaluateRangedShotCommitment(world, player, weaponId, baseManaCost);
+  const plan = prepareShotWithRelics(world, player, commit.manaCost);
   if (plan.manaCost > 0 && !world.spendMana(plan.manaCost)) {
     player.relicShots = Math.max(0, player.relicShots - 1);
     return null;
   }
+  plan.damageMult *= commit.damageMult;
   return plan;
 }
 
@@ -117,7 +123,7 @@ function fireChargedWeapon(
   meta: WeaponMeta,
   chargeLevel: number,
 ): void {
-  const plan = beginRelicShot(world, player, meta.manaCost);
+  const plan = beginRelicShot(world, player, meta.id, meta.manaCost);
   if (!plan) return;
 
   const dirX = Math.cos(player.aimAngle);
@@ -143,8 +149,8 @@ function fireChargedWeapon(
         vy: Math.sin(ang) * speed,
         radius: (fullCharge ? 7.2 : 5.2) * plan.radiusMult,
         damage: isBonus ? Math.max(12, Math.round(shotDmg * 0.72)) : shotDmg,
-        shotManaCost: meta.manaCost,
-        manaRefund: isBonus ? 0 : meta.manaRefund,
+        shotManaCost: plan.manaCost,
+        manaRefund: 0,
         splashRadius: fullCharge ? meta.splashRadius ?? 68 : 0,
         maxLife: fullCharge ? 1.25 : 0.95,
         pierceLeft: (fullCharge ? 2 : 0) + pierce,
@@ -160,6 +166,7 @@ function fireChargedWeapon(
     }
     world.shotsFired += 1;
     player.weaponCooldownTimer = getEffectiveFireCooldown(player, getEffectiveWeaponBaseCooldown(player, meta.id));
+    commitRangedShotAfterFire(player, meta.id, player.weaponCooldownTimer);
     player.squashX = 0.84;
     player.squashY = 1.16;
     player.recoilKick = fullCharge ? 7.5 : 4.2;
@@ -221,8 +228,6 @@ function fireChargedWeapon(
 
   if (hitCount > 0) {
     world.shotsHit += 1;
-    const refunded = computeCappedHitManaRefund(player, Math.min(2, hitCount) * meta.manaRefund, meta.manaCost, false);
-    if (refunded > 0) world.restoreMana(refunded, true);
   }
   if (meta.id === 'brimstone_eye' && fullCharge) {
     spawnStatusZoneCapped(world, {
@@ -240,6 +245,7 @@ function fireChargedWeapon(
 
   world.shotsFired += 1;
   player.weaponCooldownTimer = getEffectiveFireCooldown(player, getEffectiveWeaponBaseCooldown(player, meta.id));
+  commitRangedShotAfterFire(player, meta.id, player.weaponCooldownTimer);
   player.squashX = 0.74;
   player.squashY = 1.28;
   player.recoilKick = 11.5;
@@ -252,7 +258,7 @@ function fireChargedWeapon(
 }
 
 function fireContinuousBeamTick(world: World, player: PlayerEntity, meta: WeaponMeta): void {
-  const plan = beginRelicShot(world, player, meta.manaCost);
+  const plan = beginRelicShot(world, player, meta.id, meta.manaCost);
   if (!plan) {
     player.beamHeat = Math.max(0, player.beamHeat - 0.2);
     return;
@@ -302,10 +308,8 @@ function fireContinuousBeamTick(world: World, player: PlayerEntity, meta: Weapon
   if (bestEnemy) {
     endX = bestEnemy.x;
     endY = bestEnemy.y;
-    const beamHit = world.damageEnemy(bestEnemy, tickDmg, dirX * 26, dirY * 26, true);
+    world.damageEnemy(bestEnemy, tickDmg, dirX * 26, dirY * 26, true);
     triggerDirectHitRelics(world, player, bestEnemy, tickDmg, dirX, dirY, bounces, plan.overcharged);
-    const refunded = computeCappedHitManaRefund(player, meta.manaRefund, meta.manaCost, beamHit.isReflexCrit);
-    if (refunded > 0) world.restoreMana(refunded, false);
     world.shotsHit += 1;
     world.spawnParticles(endX, endY, meta.color, 3, 155, [1.8, 3.6]);
 
@@ -339,6 +343,7 @@ function fireContinuousBeamTick(world: World, player: PlayerEntity, meta: Weapon
   }
 
   world.shotsFired += 1;
+  commitRangedShotAfterFire(player, meta.id, getEffectiveFireCooldown(player, getEffectiveWeaponBaseCooldown(player, meta.id)));
   world.spawnBeamFlash(muzzleX, muzzleY, endX, endY, meta.color, 4.2 + player.beamHeat * 4.8, 0.095);
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: meta.id });
 }

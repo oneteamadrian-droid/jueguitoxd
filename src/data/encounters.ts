@@ -134,7 +134,7 @@ export const ENCOUNTER_CONSTANTS = {
   bastionShieldHpRatio: 0.7,
   voltaicSparkCount: 6,
   voltaicSparkSpeed: 175,
-  maxRoomEnemiesCap: 22,
+  maxRoomEnemiesCap: 26,
   maxBossAddsAlive: 4,
   mutatorBannerDurationSec: 3.2,
   ambushWaveDelaySec: 0.75,

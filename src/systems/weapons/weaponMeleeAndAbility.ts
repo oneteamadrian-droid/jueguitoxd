@@ -7,8 +7,8 @@ import { ABILITY_MOD_MAP } from '../../data/rpgMasteries';
 import { breakOverchargeShieldOnCounter } from '../enemyAI/eliteActiveAffixes';
 import { getRelicCount, spawnChainArc, spawnStatusZoneCapped } from '../RelicSystem';
 import { getExpandedRelicStats } from '../relicExpandedHooks';
-import { onMeleeDeflectRelics } from '../relicMobilityHooks';
 import { onClassSkillMeleeOrParry, onClassSkillPulseSynergy } from '../skills/skillCombatHooks';
+import { MP_ECONOMY_CONFIG, openStrictParryWindow } from './combatCommitmentAndParry';
 import { normalizeAngleDiff } from './weaponBallistics';
 
 /**
@@ -215,7 +215,6 @@ export function executeMeleeSlash(world: World): boolean {
   }
 
   let hits = 0;
-  let deflected = 0;
 
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
@@ -254,40 +253,13 @@ export function executeMeleeSlash(world: World): boolean {
   }
   applyMeleeToTacticalProps(world, player.x, player.y, player.aimAngle, range, arcHalf, meleeDmg, player.slot);
 
-  world.projectiles.forEachActive((proj) => {
-    if (proj.owner !== 'enemy') return;
-    const dx = proj.x - player.x;
-    const dy = proj.y - player.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist <= range + proj.radius + 8) {
-      const ang = Math.atan2(dy, dx);
-      if (Math.abs(normalizeAngleDiff(ang, player.aimAngle)) <= arcHalf + 0.2) {
-        deflected += 1;
-        world.spawnParticles(proj.x, proj.y, '#fef08a', 6, 160, [2, 3.6]);
-        world.projectiles.release(proj);
-      }
-    }
-  });
+  const parryRes = openStrictParryWindow(world, player, range, arcHalf, meleeDmg, bladeRank);
+  const deflected = parryRes.deflectedNow;
 
   if (hits > 0) {
-    world.restoreMana(hits * 14, true);
+    world.restoreMana(hits * MP_ECONOMY_CONFIG.meleeHitManaGain, true);
+    onClassSkillMeleeOrParry(world, player, hits, 0);
   }
-  if (deflected > 0) {
-    world.restoreMana(deflected * (bladeRank >= 3 ? 10 : 4), false);
-    world.spawnFloatingText(player.x, player.y - 34, '¡PARRY!', '#fde047', 0.95);
-    onMeleeDeflectRelics(world, player, deflected);
-    if (bladeRank >= 5) {
-      world.spawnShockwave(player.x, player.y, 128, '#fde047', 0.26);
-      for (let i = 0; i < world.enemies.length; i++) {
-        const e = world.enemies[i];
-        if (!e.dying && Math.hypot(e.x - player.x, e.y - player.y) <= 128 + e.radius) {
-          world.damageEnemy(e, Math.round(meleeDmg * 0.65), 0, 0, false);
-        }
-      }
-    }
-  }
-
-  onClassSkillMeleeOrParry(world, player, hits, deflected);
 
   world.bus.emit('meleeSwung', {
     x: player.x,

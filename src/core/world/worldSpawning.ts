@@ -126,12 +126,12 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
   const coop = getCoopScaling(world.playerCount);
   const mutator = world.room.mutator;
   const stageBonus = getStageExtraEnemyCount(world.room.floorNumber);
-  const baseCount = Math.min(world.room.enemySpawns.length, 5 + Math.floor((roomNumber - 1) * 0.85) + stageBonus);
-  let desiredCount = Math.min(22, baseCount + coop.enemyCountBonus);
+  const baseCount = Math.min(world.room.enemySpawns.length, 7 + Math.floor((roomNumber - 1) * 0.95) + stageBonus);
+  let desiredCount = Math.min(26, baseCount + coop.enemyCountBonus);
   if (mutator === 'ambush_waves') {
-    desiredCount = Math.max(3, Math.round(desiredCount * 0.65));
+    desiredCount = Math.max(4, Math.round(desiredCount * 0.68));
   } else if (mutator === 'elite_hunt') {
-    desiredCount = Math.max(4, desiredCount);
+    desiredCount = Math.max(6, desiredCount);
   }
 
   const stageNumber = world.room.floorNumber;
