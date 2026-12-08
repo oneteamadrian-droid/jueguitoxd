@@ -1,0 +1,187 @@
+import type { GamePhase } from '../core/types';
+import type { World } from '../core/World';
+import type { Camera } from '../engine/Camera';
+import type { PointerState } from '../engine/InputManager';
+import { CanvasRenderer } from './CanvasRenderer';
+
+/** Supported presentation backends selectable via `?renderer=canvas|pixi`. */
+export type RendererBackendId = 'canvas' | 'pixi';
+
+/** Snapshot of the active renderer viewport dimensions and device pixel ratio. */
+export interface RendererViewportMetrics {
+  readonly width: number;
+  readonly height: number;
+  readonly dpr: number;
+}
+
+/**
+ * Backend-agnostic presentation contract implemented by Canvas 2D today
+ * and PixiJS v8 (WebGL) in subsequent milestones without touching simulation or React UI.
+ */
+export interface IGameRenderer {
+  readonly backend: RendererBackendId;
+  readonly viewportWidth: number;
+  readonly viewportHeight: number;
+  mount(canvas: HTMLCanvasElement): void;
+  resize(width?: number, height?: number): void;
+  render(
+    world: World,
+    camera: Camera,
+    pointer: PointerState,
+    phase: GamePhase,
+    alpha: number,
+    realDt: number,
+  ): void;
+  getViewportMetrics(): RendererViewportMetrics;
+  clearRoomCaches(): void;
+  dispose(): void;
+}
+
+export type RendererFactory = (canvas: HTMLCanvasElement) => IGameRenderer;
+
+export type RendererFallbackReason =
+  | 'pixi_backend_not_registered'
+  | 'webgl_unavailable'
+  | 'pixi_init_failed';
+
+export interface RendererSelectionResult {
+  readonly requested: RendererBackendId;
+  readonly active: RendererBackendId;
+  readonly fallbackReason: RendererFallbackReason | null;
+}
+
+export interface RendererBackendOptions {
+  readonly search?: string | null;
+  readonly preferredBackend?: RendererBackendId;
+  readonly webglSupported?: boolean;
+  readonly canvasFactory?: RendererFactory;
+}
+
+export interface CreateGameRendererResult {
+  readonly renderer: IGameRenderer;
+  readonly selection: RendererSelectionResult;
+}
+
+const registeredBackends = new Map<RendererBackendId, RendererFactory>();
+
+function defaultCanvasFactory(canvas: HTMLCanvasElement): IGameRenderer {
+  return new CanvasRenderer(canvas);
+}
+
+/** Registers a pluggable renderer backend factory (e.g. PixiJS v8 in PR #34). */
+export function registerRendererBackend(backend: RendererBackendId, factory: RendererFactory): void {
+  registeredBackends.set(backend, factory);
+}
+
+/** Removes a previously registered backend factory (primarily for tests/teardown). */
+export function unregisterRendererBackend(backend: RendererBackendId): void {
+  registeredBackends.delete(backend);
+}
+
+/** Returns true if a factory is currently registered for the given backend. */
+export function hasRendererBackend(backend: RendererBackendId): boolean {
+  if (backend === 'canvas') return true;
+  return registeredBackends.has(backend);
+}
+
+/**
+ * Deterministically parses `?renderer=canvas|pixi` from a URL query string.
+ * Any missing, empty, or invalid value safely resolves to `'canvas'`.
+ */
+export function parseRendererBackend(search?: string | null): RendererBackendId {
+  if (!search || typeof search !== 'string') return 'canvas';
+  try {
+    const normalized = search.startsWith('?') ? search.slice(1) : search;
+    const params = new URLSearchParams(normalized);
+    const raw = params.get('renderer')?.trim().toLowerCase();
+    if (raw === 'pixi') return 'pixi';
+    return 'canvas';
+  } catch {
+    return 'canvas';
+  }
+}
+
+/**
+ * Headless-safe WebGL capability probe.
+ * Uses a detached temporary canvas so the primary game canvas context is never poisoned.
+ */
+export function isWebGLAvailable(): boolean {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+  if (typeof WebGL2RenderingContext === 'undefined' && typeof WebGLRenderingContext === 'undefined') {
+    return false;
+  }
+  try {
+    const probe = document.createElement('canvas');
+    if (typeof probe.getContext !== 'function') return false;
+    return Boolean(probe.getContext('webgl2') || probe.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
+
+/** Resolves which renderer backend should be activated, with deterministic fallback to `'canvas'`. */
+export function resolveRendererSelection(options?: RendererBackendOptions): RendererSelectionResult {
+  const requested: RendererBackendId =
+    options?.preferredBackend ?? parseRendererBackend(options?.search);
+
+  if (requested === 'canvas') {
+    return { requested: 'canvas', active: 'canvas', fallbackReason: null };
+  }
+
+  if (!registeredBackends.has('pixi')) {
+    return {
+      requested: 'pixi',
+      active: 'canvas',
+      fallbackReason: 'pixi_backend_not_registered',
+    };
+  }
+
+  const webglOk = options?.webglSupported ?? isWebGLAvailable();
+  if (!webglOk) {
+    return {
+      requested: 'pixi',
+      active: 'canvas',
+      fallbackReason: 'webgl_unavailable',
+    };
+  }
+
+  return { requested: 'pixi', active: 'pixi', fallbackReason: null };
+}
+
+/**
+ * Instantiates and mounts the active renderer backend.
+ * If `'pixi'` is unavailable or fails during initialization, falls back cleanly to `'canvas'`.
+ */
+export function createGameRenderer(
+  canvas: HTMLCanvasElement,
+  options?: RendererBackendOptions,
+): CreateGameRendererResult {
+  const selection = resolveRendererSelection(options);
+  const canvasFactory = options?.canvasFactory ?? registeredBackends.get('canvas') ?? defaultCanvasFactory;
+
+  if (selection.active === 'pixi') {
+    const pixiFactory = registeredBackends.get('pixi');
+    if (pixiFactory) {
+      try {
+        const renderer = pixiFactory(canvas);
+        renderer.mount(canvas);
+        return { renderer, selection };
+      } catch {
+        const fallbackRenderer = canvasFactory(canvas);
+        fallbackRenderer.mount(canvas);
+        return {
+          renderer: fallbackRenderer,
+          selection: {
+            requested: 'pixi',
+            active: 'canvas',
+            fallbackReason: 'pixi_init_failed',
+          },
+        };
+      }
+    }
+  }
+
+  const renderer = canvasFactory(canvas);
+  renderer.mount(canvas);
+  return { renderer, selection };
+}

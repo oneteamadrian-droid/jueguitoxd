@@ -48,33 +48,49 @@ import {
 import { clearRoomArchitectureBakeCache, drawBakedRoomArchitecture } from './depth/biomeArchitectureBake';
 import { clearCityHubBakeCache } from './depth/cityHubDepth25D';
 import { drawYSortedWorld } from './depth/ySortedWorldLayer';
+import type { IGameRenderer, RendererViewportMetrics } from './rendererContract';
 
 /**
  * Pure presentation layer with sharp, mature, aggressive high-contrast visuals
  * supporting 8 switchable & biome-fused aesthetics (Brutalism, Gothic, Cyberpunk,
  * Y2K Chrome, Steampunk, Nanopunk, Futurism, Classic Dark).
  */
-export class CanvasRenderer {
+export class CanvasRenderer implements IGameRenderer {
+  public readonly backend = 'canvas' as const;
   public viewportWidth = 1280;
   public viewportHeight = 720;
 
-  private readonly canvas: HTMLCanvasElement;
-  private readonly ctx: CanvasRenderingContext2D;
+  private canvas: HTMLCanvasElement | null = null;
+  private ctx: CanvasRenderingContext2D | null = null;
+  private mounted = false;
   private dpr = 1;
   private pulseClock = 0;
   private orientationRafId: number | null = null;
 
-  constructor(canvas: HTMLCanvasElement) {
-    this.canvas = canvas;
+  constructor(canvas?: HTMLCanvasElement) {
+    if (canvas) {
+      this.mount(canvas);
+    }
+  }
+
+  public mount(canvas: HTMLCanvasElement): void {
+    if (this.mounted && this.canvas === canvas) return;
+    if (this.mounted) {
+      this.dispose();
+    }
     const context = canvas.getContext('2d');
     if (!context) {
       throw new Error('Could not acquire 2D canvas context');
     }
+    this.canvas = canvas;
     this.ctx = context;
+    this.mounted = true;
     this.resize();
-    window.addEventListener('resize', this.handleResize);
-    window.addEventListener('orientationchange', this.handleOrientationChange);
-    window.visualViewport?.addEventListener('resize', this.handleResize);
+    if (typeof window !== 'undefined') {
+      window.addEventListener('resize', this.handleResize);
+      window.addEventListener('orientationchange', this.handleOrientationChange);
+      window.visualViewport?.addEventListener('resize', this.handleResize);
+    }
   }
 
   private readonly handleResize = (): void => {
@@ -83,6 +99,7 @@ export class CanvasRenderer {
 
   private readonly handleOrientationChange = (): void => {
     this.resize();
+    if (typeof window === 'undefined') return;
     if (this.orientationRafId !== null) {
       window.cancelAnimationFrame(this.orientationRafId);
     }
@@ -92,30 +109,69 @@ export class CanvasRenderer {
     });
   };
 
-  public resize(): void {
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const parent = this.canvas.parentElement;
-    const vv = window.visualViewport;
-    const measuredW = parent?.clientWidth || (vv ? Math.round(vv.width) : window.innerWidth);
-    const measuredH = parent?.clientHeight || (vv ? Math.round(vv.height) : window.innerHeight);
-    this.viewportWidth = Math.max(1, Math.round(measuredW || window.innerWidth));
-    this.viewportHeight = Math.max(1, Math.round(measuredH || window.innerHeight));
+  public getViewportMetrics(): RendererViewportMetrics {
+    return {
+      width: this.viewportWidth,
+      height: this.viewportHeight,
+      dpr: this.dpr,
+    };
+  }
+
+  public resize(width?: number, height?: number): void {
+    if (!this.canvas) return;
+    const hasWindow = typeof window !== 'undefined';
+    this.dpr = hasWindow ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+    if (
+      typeof width === 'number' &&
+      Number.isFinite(width) &&
+      width > 0 &&
+      typeof height === 'number' &&
+      Number.isFinite(height) &&
+      height > 0
+    ) {
+      this.viewportWidth = Math.max(1, Math.round(width));
+      this.viewportHeight = Math.max(1, Math.round(height));
+    } else {
+      const parent = this.canvas.parentElement;
+      const vv = hasWindow ? window.visualViewport : null;
+      const fallbackW = hasWindow ? window.innerWidth : this.viewportWidth;
+      const fallbackH = hasWindow ? window.innerHeight : this.viewportHeight;
+      const measuredW = parent?.clientWidth || (vv ? Math.round(vv.width) : fallbackW);
+      const measuredH = parent?.clientHeight || (vv ? Math.round(vv.height) : fallbackH);
+      this.viewportWidth = Math.max(1, Math.round(measuredW || fallbackW));
+      this.viewportHeight = Math.max(1, Math.round(measuredH || fallbackH));
+    }
     this.canvas.width = Math.max(1, Math.floor(this.viewportWidth * this.dpr));
     this.canvas.height = Math.max(1, Math.floor(this.viewportHeight * this.dpr));
-    this.canvas.style.width = `${this.viewportWidth}px`;
-    this.canvas.style.height = `${this.viewportHeight}px`;
+    if (this.canvas.style) {
+      this.canvas.style.width = `${this.viewportWidth}px`;
+      this.canvas.style.height = `${this.viewportHeight}px`;
+    }
+  }
+
+  public clearRoomCaches(): void {
+    clearRoomArchitectureBakeCache();
+    clearCityHubBakeCache();
+  }
+
+  public dispose(): void {
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('resize', this.handleResize);
+      window.removeEventListener('orientationchange', this.handleOrientationChange);
+      window.visualViewport?.removeEventListener('resize', this.handleResize);
+      if (this.orientationRafId !== null) {
+        window.cancelAnimationFrame(this.orientationRafId);
+        this.orientationRafId = null;
+      }
+    }
+    this.clearRoomCaches();
+    this.mounted = false;
+    this.ctx = null;
+    this.canvas = null;
   }
 
   public destroy(): void {
-    window.removeEventListener('resize', this.handleResize);
-    window.removeEventListener('orientationchange', this.handleOrientationChange);
-    window.visualViewport?.removeEventListener('resize', this.handleResize);
-    if (this.orientationRafId !== null) {
-      window.cancelAnimationFrame(this.orientationRafId);
-      this.orientationRafId = null;
-    }
-    clearRoomArchitectureBakeCache();
-    clearCityHubBakeCache();
+    this.dispose();
   }
 
   public render(
@@ -126,8 +182,9 @@ export class CanvasRenderer {
     alpha: number,
     realDt: number,
   ): void {
-    this.pulseClock += realDt;
     const ctx = this.ctx;
+    if (!ctx) return;
+    this.pulseClock += realDt;
     const palette = BIOME_PALETTES[world.room.biomeIndex % BIOME_PALETTES.length];
     const resolvedStyle: ResolvedAesthetic = world.resolveAesthetic();
     const theme = AESTHETIC_THEMES[resolvedStyle];

@@ -25,7 +25,12 @@ import type { RuneId } from '../data/runes';
 import type { HubStationId, TrainingDummyMode } from './hub/cityHubState';
 import { bindCampaignCombatTracker } from './rpg/campaignAndContracts';
 import type { Profile } from './profile';
-import { CanvasRenderer } from '../renderer/CanvasRenderer';
+import {
+  createGameRenderer,
+  type IGameRenderer,
+  type RendererBackendId,
+  type RendererSelectionResult,
+} from '../renderer/rendererContract';
 import * as actions from './controller/controllerActions';
 import * as coopClient from './controller/controllerCoopClient';
 import * as coopHost from './controller/controllerCoopHost';
@@ -42,10 +47,16 @@ export type MpNotice =
   | { kind: 'menu' }
   | { kind: 'hub_station'; station: HubStationId };
 
+export interface GameControllerRendererOptions {
+  readonly rendererBackend?: RendererBackendId;
+  readonly rendererSearch?: string;
+  readonly renderer?: IGameRenderer;
+}
+
 /**
  * Orchestrates the fixed-timestep GameLoop, World, Systems, Boss Intro presentation,
  * Multi-Aesthetic switcher, Sanctuary Gashapon/Challenge/Altar interactions,
- * EventBus, AudioEngine, Camera, InputManager, and CanvasRenderer.
+ * EventBus, AudioEngine, Camera, InputManager, and IGameRenderer presentation backend.
  */
 export class GameController {
   public readonly bus: EventBus<GameEvents>;
@@ -55,12 +66,17 @@ export class GameController {
   public readonly input: InputManager;
   public readonly audio: AudioEngine;
   public readonly loop: GameLoop;
-  public readonly renderer: CanvasRenderer;
+  public readonly renderer: IGameRenderer;
+  public readonly rendererSelection: RendererSelectionResult;
   public readonly net: MultiplayerClient;
 
   private readonly state: ControllerState;
 
-  constructor(canvas: HTMLCanvasElement, initialSeed?: string) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    initialSeed?: string,
+    rendererOptions?: GameControllerRendererOptions,
+  ) {
     this.bus = new EventBus<GameEvents>(3);
     this.fsm = new RunStateMachine(this.bus, 'title');
     this.world = new World(this.bus, initialSeed);
@@ -68,10 +84,31 @@ export class GameController {
     this.camera.setShakeScale(this.world.shakeScale);
     this.input = new InputManager();
     this.audio = new AudioEngine();
-    this.renderer = new CanvasRenderer(canvas);
-    this.state = createControllerState(canvas, () => {
-      this.audio.unlock();
-    });
+    if (rendererOptions?.renderer) {
+      this.renderer = rendererOptions.renderer;
+      this.renderer.mount(canvas);
+      this.rendererSelection = {
+        requested: this.renderer.backend,
+        active: this.renderer.backend,
+        fallbackReason: null,
+      };
+    } else {
+      const created = createGameRenderer(canvas, {
+        preferredBackend: rendererOptions?.rendererBackend,
+        search:
+          rendererOptions?.rendererSearch ??
+          (typeof window !== 'undefined' ? window.location.search : undefined),
+      });
+      this.renderer = created.renderer;
+      this.rendererSelection = created.selection;
+    }
+    this.state = createControllerState(
+      canvas,
+      () => {
+        this.audio.unlock();
+      },
+      this.rendererSelection,
+    );
 
     this.camera.snapTo(this.world.room.width * 0.5, this.world.room.height * 0.5);
 
