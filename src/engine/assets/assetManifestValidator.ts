@@ -11,7 +11,9 @@ import {
   type ResolvedSpriteFrame,
   type SpriteAnimationClip,
   type SpriteAnimationState,
+  type SpriteRenderMode,
   type SpriteSheetAssetEntry,
+  type SpriteWeaponPivot,
   type TilesetAssetEntry,
 } from './assetManifestTypes';
 
@@ -44,7 +46,10 @@ const isNonNegativeInt = (v: unknown, max = 100000): v is number =>
 const isNormalizedUnit = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
 
-const isTileSizePx = (v: unknown): v is AssetTileSizePx => v === 16 || v === 32;
+const isTileSizePx = (v: unknown): v is AssetTileSizePx =>
+  v === 16 || v === 32 || v === 64 || v === 128;
+const isSpriteRenderMode = (v: unknown): v is SpriteRenderMode =>
+  v === 'sheet' || v === 'compact_rig';
 const isBiomeScope = (v: unknown): v is AssetBiomeScope =>
   typeof v === 'string' && VALID_BIOME_SCOPES.has(v);
 const isAnimationState = (v: unknown): v is SpriteAnimationState =>
@@ -144,6 +149,33 @@ function validateAnimationClip(raw: unknown, p: string, errors: IssueList): Spri
   };
 }
 
+function validateWeaponPivot(raw: unknown, p: string, errors: IssueList): SpriteWeaponPivot | null {
+  if (!isPlainObject(raw)) {
+    fail(errors, p, 'invalid_weapon_pivot', 'weaponPivot must be an object');
+    return null;
+  }
+  let ok = true;
+  if (!isNormalizedUnit(raw.x)) ok = fail(errors, `${p}.x`, 'invalid_weapon_pivot_x', 'weaponPivot.x must be in [0, 1]');
+  if (!isNormalizedUnit(raw.y)) ok = fail(errors, `${p}.y`, 'invalid_weapon_pivot_y', 'weaponPivot.y must be in [0, 1]');
+  if (raw.offsetPx !== undefined && (typeof raw.offsetPx !== 'number' || !Number.isFinite(raw.offsetPx) || Math.abs(raw.offsetPx) > 512)) {
+    ok = fail(errors, `${p}.offsetPx`, 'invalid_weapon_pivot_offset', 'weaponPivot.offsetPx must be finite in [-512, 512]');
+  }
+  if (raw.aim360 !== undefined && typeof raw.aim360 !== 'boolean') {
+    ok = fail(errors, `${p}.aim360`, 'invalid_weapon_pivot_aim360', 'weaponPivot.aim360 must be a boolean');
+  }
+  if (raw.weaponPath !== undefined && (!isSafeRelativeAssetPath(raw.weaponPath) || !IMAGE_EXT_RE.test(raw.weaponPath))) {
+    ok = fail(errors, `${p}.weaponPath`, 'unsafe_weapon_path', 'weaponPath must be a safe relative .png/.webp path');
+  }
+  if (!ok) return null;
+  return {
+    x: raw.x as number,
+    y: raw.y as number,
+    ...(typeof raw.offsetPx === 'number' ? { offsetPx: raw.offsetPx } : {}),
+    aim360: raw.aim360 === undefined ? true : (raw.aim360 as boolean),
+    ...(typeof raw.weaponPath === 'string' ? { weaponPath: raw.weaponPath } : {}),
+  };
+}
+
 function validateSpriteSheetEntry(
   key: string,
   raw: unknown,
@@ -171,6 +203,17 @@ function validateSpriteSheetEntry(
   const pivotY = obj.pivotY === undefined ? defaultPivotY : obj.pivotY;
   if (!isNormalizedUnit(pivotX)) ok = fail(errors, `${p}.pivotX`, 'invalid_pivot_x', 'pivotX must be in [0, 1]');
   if (!isNormalizedUnit(pivotY)) ok = fail(errors, `${p}.pivotY`, 'invalid_pivot_y', 'pivotY must be in [0, 1]');
+  let renderMode: SpriteRenderMode | undefined;
+  if (obj.renderMode !== undefined) {
+    if (!isSpriteRenderMode(obj.renderMode)) ok = fail(errors, `${p}.renderMode`, 'invalid_render_mode', 'renderMode must be "sheet" or "compact_rig"');
+    else renderMode = obj.renderMode;
+  }
+  let weaponPivot: SpriteWeaponPivot | undefined;
+  if (obj.weaponPivot !== undefined) {
+    const parsedPivot = validateWeaponPivot(obj.weaponPivot, `${p}.weaponPivot`, errors);
+    if (parsedPivot) weaponPivot = parsedPivot;
+    else ok = false;
+  }
   if (typeof obj.placeholder !== 'boolean') ok = fail(errors, `${p}.placeholder`, 'invalid_placeholder', 'placeholder must be a boolean');
 
   const animations: Partial<Record<SpriteAnimationState, SpriteAnimationClip>> = {};
@@ -211,6 +254,8 @@ function validateSpriteSheetEntry(
     frameHeight: obj.frameHeight as number,
     pivotX: pivotX as number,
     pivotY: pivotY as number,
+    ...(renderMode ? { renderMode } : {}),
+    ...(weaponPivot ? { weaponPivot } : {}),
     placeholder: obj.placeholder as boolean,
     fallbackState,
     animations,
@@ -240,7 +285,7 @@ function validateTilesetEntry(
     }
   }
   const tileSizePx = obj.tileSizePx === undefined ? defaultTileSizePx : obj.tileSizePx;
-  if (!isTileSizePx(tileSizePx)) ok = fail(errors, `${p}.tileSizePx`, 'invalid_tile_size', 'tileSizePx must be 16 or 32');
+  if (!isTileSizePx(tileSizePx)) ok = fail(errors, `${p}.tileSizePx`, 'invalid_tile_size', 'tileSizePx must be 16, 32, 64, or 128');
   if (!isPositiveInt(obj.columns, 1024)) ok = fail(errors, `${p}.columns`, 'invalid_columns', 'columns must be a positive integer');
   if (!isPositiveInt(obj.rows, 1024)) ok = fail(errors, `${p}.rows`, 'invalid_rows', 'rows must be a positive integer');
   if (typeof obj.placeholder !== 'boolean') ok = fail(errors, `${p}.placeholder`, 'invalid_placeholder', 'placeholder must be a boolean');
@@ -310,7 +355,7 @@ export function validateAssetManifest(raw: unknown): AssetManifestValidationResu
   }
   const basePath = raw.basePath === undefined ? 'assets' : raw.basePath;
   if (!isSafeRelativeAssetPath(basePath)) fail(errors, 'basePath', 'unsafe_base_path', 'basePath must be a safe relative path');
-  if (!isTileSizePx(raw.tileSizePx)) fail(errors, 'tileSizePx', 'invalid_tile_size', 'tileSizePx must be 16 or 32');
+  if (!isTileSizePx(raw.tileSizePx)) fail(errors, 'tileSizePx', 'invalid_tile_size', 'tileSizePx must be 16, 32, 64, or 128');
   const defaultPivotY = raw.defaultPivotY === undefined ? 0.85 : raw.defaultPivotY;
   if (!isNormalizedUnit(defaultPivotY)) fail(errors, 'defaultPivotY', 'invalid_default_pivot_y', 'defaultPivotY must be in [0, 1]');
 
@@ -428,6 +473,8 @@ export function resolveSpriteFrameAtTime(
     pivotX: sheet.pivotX,
     pivotY: sheet.pivotY,
     anchorOffsetY: computeSpriteAnchorOffsetY(sheet.frameHeight, sheet.pivotY),
+    renderMode: sheet.renderMode ?? 'sheet',
+    ...(sheet.weaponPivot ? { weaponPivot: sheet.weaponPivot } : {}),
     isPlaceholder: sheet.placeholder,
   };
 }
