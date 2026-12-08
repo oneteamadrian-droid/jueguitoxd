@@ -18,6 +18,7 @@ import {
   tryReactiveEvasiveManeuver,
 } from './reactiveEnemyBehaviors';
 import type { SquadOrder } from './squadTacticsBrain';
+import { dispatchRelentlessEnemyPattern, shouldFlushPlayerCover } from './relentlessHuntPatterns';
 import {
   armHeavyEnemyTelegraph,
   canStartHeavyTelegraph,
@@ -26,9 +27,6 @@ import {
   spawnBlinkerStage3OriginDecoy,
   spawnMortarStageVolley,
 } from './stageEscalation';
-
-const SNIPER_ELITE_SPREADS = [-0.1, 0, 0.1] as const;
-const SINGLE_SPREAD = [0] as const;
 
 function applyWindupSquash(e: EnemyEntity): void {
   const progress = 1 - Math.max(0, e.attackTimer / Math.max(0.01, e.telegraphDuration));
@@ -73,38 +71,23 @@ export function updateBlinkerAI(
       e.feintTimestampMs = world.roomElapsedTime * 1000;
       world.spawnParticles(e.x, e.y, '#f472b6', 14, 210, [2, 4.4]);
 
-      const spd = 355 * projSpeedMult;
+      const spd = 390 * projSpeedMult;
       const postAngle = computeAdaptiveLeadAngle(e.x, e.y, player, spd, campPressure);
-      const count = e.isElite ? 5 : 3;
-      const half = (count - 1) * 0.5;
-      for (let k = 0; k < count; k++) {
-        const a = postAngle + (k - half) * 0.22;
-        world.spawnProjectile({
-          owner: 'enemy',
-          x: e.x + Math.cos(a) * (e.radius + 6),
-          y: e.y + Math.sin(a) * (e.radius + 6),
-          vx: Math.cos(a) * spd,
-          vy: Math.sin(a) * spd,
-          radius: 6,
-          damage: 1,
-          maxLife: 2.1,
-          pierceLeft: 0,
-          color: '#ec4899',
-        });
-      }
+      const cleanLOS = hasCleanShotLine(world, e, player, order);
+      dispatchRelentlessEnemyPattern(world, e, player, postAngle, projSpeedMult, cleanLOS, Math.floor(world.roomElapsedTime * 2));
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'blinker', x: e.x, y: e.y });
       releaseAttackToken(world, e);
       e.attackState = 'recovery';
-      e.attackTimer = 0.34;
+      e.attackTimer = 0.28;
     }
   } else if (e.attackState === 'recovery') {
-    const strafe = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 220, 340, chillMult, 0.55);
+    const strafe = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 185, 290, chillMult, 0.72);
     e.vx += (strafe.x - e.vx) * Math.min(1, dt * 5);
     e.vy += (strafe.y - e.vy) * Math.min(1, dt * 5);
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 1.55, 2.3) * eliteCadence * getAntiStaticCadenceMult(player);
+      e.attackCooldown = randRange(world.rng, 1.15, 1.75) * eliteCadence * getAntiStaticCadenceMult(player);
     }
   } else {
     if (!ambientOnly) {
@@ -226,35 +209,17 @@ export function updateSniperAI(
     e.attackTimer -= dt * chillMult;
     applyWindupSquash(e);
     if (e.attackTimer <= 0) {
-      const spreads = e.isElite ? SNIPER_ELITE_SPREADS : SINGLE_SPREAD;
       const heavyShot = e.isHeavyTelegraph;
-      const shotDmg: 1 | 2 = heavyShot ? 2 : 1;
-      for (let s = 0; s < spreads.length; s++) {
-        const a = e.telegraphAngle + spreads[s];
-        const centerHeavy = heavyShot && spreads[s] === 0;
-        world.spawnProjectile({
-          owner: 'enemy',
-          x: e.x + Math.cos(a) * (e.radius + 8),
-          y: e.y + Math.sin(a) * (e.radius + 8),
-          vx: Math.cos(a) * shotSpeed,
-          vy: Math.sin(a) * shotSpeed,
-          radius: centerHeavy ? 8.0 : 6.5,
-          damage: centerHeavy ? shotDmg : 1,
-          damageAmount: centerHeavy ? shotDmg : 1,
-          isHeavyTelegraph: centerHeavy,
-          maxLife: 2.0,
-          pierceLeft: 0,
-          color: centerHeavy ? HEAVY_TELEGRAPH_PALETTE.crimson : '#f59e0b',
-        });
-      }
+      const cleanLOS = hasCleanShotLine(world, e, player, order);
+      dispatchRelentlessEnemyPattern(world, e, player, e.telegraphAngle, projSpeedMult, cleanLOS, Math.floor(world.roomElapsedTime * 2));
       e.squashX = FEEL.squash.enemyFire.x;
       e.squashY = FEEL.squash.enemyFire.y;
       world.spawnParticles(e.x, e.y, heavyShot ? HEAVY_TELEGRAPH_PALETTE.gold : '#f59e0b', 8, 170);
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'sniper', x: e.x, y: e.y });
       clearHeavyEnemyFlags(e);
 
-      // Stage 2+: telegraphed double burst (follow-up 1-HP shot 0.28s after primary shot)
-      if ((e.stageBurstStep ?? 0) > 0 && hasCleanShotLine(world, e, player, order)) {
+      // Stage 2+: telegraphed double burst (follow-up shot 0.28s after primary shot)
+      if ((e.stageBurstStep ?? 0) > 0 && (cleanLOS || shouldFlushPlayerCover(player, cleanLOS))) {
         e.stageBurstStep = 0;
         e.attackState = 'windup';
         e.telegraphDuration = 0.28;
@@ -264,27 +229,28 @@ export function updateSniperAI(
         e.stageBurstStep = 0;
         releaseAttackToken(world, e);
         e.attackState = 'recovery';
-        e.attackTimer = 0.34;
+        e.attackTimer = 0.28;
       }
     }
   } else if (e.attackState === 'recovery') {
-    const desired = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 270, 460, chillMult, 0.8);
+    const desired = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 210, 340, chillMult, 0.88);
     e.vx += (desired.x - e.vx) * Math.min(1, dt * 5);
     e.vy += (desired.y - e.vy) * Math.min(1, dt * 5);
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 1.35, 2.05) * eliteCadence * getAntiStaticCadenceMult(player);
+      e.attackCooldown = randRange(world.rng, 1.0, 1.55) * eliteCadence * getAntiStaticCadenceMult(player);
     }
   } else {
-    const desired = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 270, 460, chillMult, 1.0);
+    const desired = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 210, 340, chillMult, 1.05);
     e.vx += (desired.x - e.vx) * Math.min(1, dt * 5.5);
     e.vy += (desired.y - e.vy) * Math.min(1, dt * 5.5);
     e.angle = angleToPlayer;
 
     const cleanLOS = hasCleanShotLine(world, e, player, order);
-    if (!ambientOnly && world.roomElapsedTime > 0.65 && e.attackCooldown <= 0 && distToPlayer < 680 && cleanLOS) {
-      if (tryAcquireAttackToken(world, e, order?.task ?? 'hold_cover')) {
+    const canFlushBank = !cleanLOS && shouldFlushPlayerCover(player, cleanLOS);
+    if (!ambientOnly && world.roomElapsedTime > 0.55 && e.attackCooldown <= 0 && distToPlayer < 720 && (cleanLOS || canFlushBank)) {
+      if (tryAcquireAttackToken(world, e, canFlushBank ? 'flush_cover' : (order?.task ?? 'press_hunt'))) {
         const stage = world.room.floorNumber;
         e.attackState = 'windup';
         e.stageBurstStep = stage >= 2 ? 1 : 0;

@@ -30,12 +30,12 @@ export const HEAVY_TELEGRAPH_FLOORS = {
 
 /**
  * Dynamic room attack token budget scaling cleanly by stage:
- * Stage 1 -> 6 | Stage 2 -> 8 | Stage 3 -> 10 | Stage 4+ -> 12
+ * Stage 1 -> 8 | Stage 2 -> 10 | Stage 3 -> 14 | Stage 4+ -> 16
  * plus co-op squad bonus and +2 crossfire tokens if any player reaches anti-static Level 3 (Stage 2+).
  */
 export function getDynamicAttackTokenCap(world: World): number {
   const stage = Math.max(1, world.room.floorNumber);
-  const stageBase = stage >= 4 ? 12 : stage === 3 ? 10 : stage === 2 ? 8 : 6;
+  const stageBase = stage >= 4 ? 16 : stage === 3 ? 14 : stage === 2 ? 10 : 8;
   const coopBonus = world.getCoop().attackTokensBonus;
   let antiStaticBonus = 0;
   if (stage >= 2) {

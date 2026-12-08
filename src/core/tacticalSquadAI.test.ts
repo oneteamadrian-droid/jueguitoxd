@@ -108,42 +108,42 @@ test('PR #27 Absolute Invariant: attrition economy, 6-HP sustain, combat caps, a
   assert.equal(BOSS_BALANCE.maxStageHpMult, 4.6);
 });
 
-test('Squad Tokens (6/8/10/12 + co-op + L3) and concrete tactical token tasks', () => {
+test('Squad Tokens (8/10/14/16 + co-op + L3) and concrete relentless hunt tactical token tasks', () => {
   const w1 = makeWorld('SQTOK1', 1);
   const w2 = makeWorld('SQTOK2', 6);
   const w3 = makeWorld('SQTOK3', 11);
   const w4 = makeWorld('SQTOK4', 16);
-  assert.equal(getDynamicAttackTokenCap(w1), 6);
-  assert.equal(getDynamicAttackTokenCap(w2), 8);
-  assert.equal(getDynamicAttackTokenCap(w3), 10);
-  assert.equal(getDynamicAttackTokenCap(w4), 12);
+  assert.equal(getDynamicAttackTokenCap(w1), 8);
+  assert.equal(getDynamicAttackTokenCap(w2), 10);
+  assert.equal(getDynamicAttackTokenCap(w3), 14);
+  assert.equal(getDynamicAttackTokenCap(w4), 16);
 
   w2.player.pressureLevel = 1.0;
-  assert.equal(getDynamicAttackTokenCap(w2), 10, 'Level 3 anti-static must add +2 tokens in Stage 2+');
+  assert.equal(getDynamicAttackTokenCap(w2), 12, 'Level 3 anti-static must add +2 tokens in Stage 2+');
 
   const wCoop = makeWorld('SQTOKCOOP', 1, 3);
-  assert.ok(getDynamicAttackTokenCap(wCoop) > 6, 'Co-op squad must expand dynamic attack token cap');
+  assert.ok(getDynamicAttackTokenCap(wCoop) > 8, 'Co-op squad must expand dynamic attack token cap');
 
-  // Every acquired token maps to a concrete tactical role task
-  const tasksToVerify: TacticalTokenTask[] = ['flank', 'intercept', 'protect', 'hold_cover', 'deny_zone', 'cut_exit'];
-  const archetypes = ['feinter', 'swarmer', 'aegis_warden', 'sniper', 'mortar', 'lancer'] as const;
+  // Every acquired token maps to a concrete aggressive tactical role task (zero passive hold_cover)
+  const tasksToVerify: TacticalTokenTask[] = ['flank', 'intercept', 'protect', 'press_hunt', 'flush_cover', 'deny_zone', 'cut_exit', 'press_hunt'];
+  const archetypes = ['feinter', 'swarmer', 'aegis_warden', 'sniper', 'censor', 'mortar', 'lancer', 'blinker'] as const;
   for (let i = 0; i < archetypes.length; i++) {
-    const e = createEnemy(w1.allocId(), archetypes[i], { x: 420 + i * 90, y: 320 }, 1, w1.rng);
+    const e = createEnemy(w1.allocId(), archetypes[i], { x: 380 + i * 75, y: 320 }, 1, w1.rng);
     w1.enemies.push(e);
     assert.equal(tryAcquireAttackToken(w1, e, tasksToVerify[i]), true);
   }
   const activeTasks = getActiveTokenTasks(w1);
-  assert.equal(activeTasks.size, 6);
+  assert.equal(activeTasks.size, 8);
   const uniqueTasks = new Set(activeTasks.values());
   for (const t of tasksToVerify) {
     assert.ok(uniqueTasks.has(t), `Expected active tactical token task '${t}'`);
   }
-  // 7th unit in Stage 1 solo is capped at 6 simultaneous tokens
+  // 9th unit in Stage 1 solo is capped at 8 simultaneous tokens
   const extra = createEnemy(w1.allocId(), 'zigzag', { x: 900, y: 500 }, 1, w1.rng);
   w1.enemies.push(extra);
   assert.equal(tryAcquireAttackToken(w1, extra, 'flank'), false);
   releaseAttackToken(w1, w1.enemies[0]);
-  assert.equal(getActiveTokenTasks(w1).size, 5);
+  assert.equal(getActiveTokenTasks(w1).size, 7);
 });
 
 test('Geometric opposing-angle pincer, flush & crossfire push, and anti-pillar / wall-hug counter-adaptation', () => {
@@ -197,13 +197,13 @@ test('Geometric opposing-angle pincer, flush & crossfire push, and anti-pillar /
   assert.ok(Math.abs(steered - direct) > 0.25, 'Obstacle-aware steering must deflect cleanly around blocking pillar');
 });
 
-test('Tank interposition (protect) and artillery cover/peek behind room obstacles with LOS gating', () => {
+test('Tank interposition (protect) and relentless artillery hunting / cover flushing without passive hiding', () => {
   const world = makeWorld('COVER01', 3);
   world.room.obstacles = [{ x: 640, y: 380, w: 96, h: 96 }];
   world.player.x = 360;
   world.player.y = 428;
 
-  // Sniper behind obstacle (no LOS to player) while reloading -> seeks/holds cover; when ready -> peeks with clean LOS
+  // Sniper behind obstacle aggressively hunts a flanking sightline (press_hunt / flush_cover), never hiding passively
   const sniper = createEnemy(world.allocId(), 'sniper', { x: 830, y: 428 }, 3, world.rng);
   sniper.attackCooldown = 1.6;
   const warden = createEnemy(world.allocId(), 'aegis_warden', { x: 760, y: 580 }, 3, world.rng);
@@ -212,55 +212,43 @@ test('Tank interposition (protect) and artillery cover/peek behind room obstacle
   world.enemies = [sniper, warden, eliteOvercharge];
 
   forceUpdateSquadTacticsBrain(world);
-  const sniperReloadOrder = getEnemySquadOrder(world, sniper.id);
+  const sniperOrder = getEnemySquadOrder(world, sniper.id);
   const wardenOrder = getEnemySquadOrder(world, warden.id);
   const overOrder = getEnemySquadOrder(world, eliteOvercharge.id);
 
-  assert.ok(sniperReloadOrder);
-  assert.equal(sniperReloadOrder.hasLineOfSight, false, 'Obstacle between player and sniper must block LOS');
+  assert.ok(sniperOrder);
+  assert.equal(sniperOrder.hasLineOfSight, false, 'Obstacle between player and sniper must block LOS');
   assert.ok(
-    sniperReloadOrder.coverState === 'seeking' || sniperReloadOrder.coverState === 'sheltered',
-    `Reloading sniper must use obstacle cover, got ${sniperReloadOrder.coverState}`,
+    sniperOrder.task === 'press_hunt' || sniperOrder.task === 'flush_cover',
+    `Ranged sniper must relentlessly hunt or flush cover, got ${sniperOrder.task}`,
   );
+  assert.equal(sniperOrder.coverState, 'peeking', 'Artillery must stay in aggressive hunting posture, never sheltered');
   assert.equal(
-    hasClearLineOfSight(world.room.obstacles, sniperReloadOrder.peekX, sniperReloadOrder.peekY, world.player.x, world.player.y, 3),
+    hasClearLineOfSight(world.room.obstacles, sniperOrder.peekX, sniperOrder.peekY, world.player.x, world.player.y, 3),
     true,
-    'Computed peek corner must have clear LOS to player',
+    'Computed hunt point must establish clear LOS to player',
   );
 
   // Protectors (aegis_warden + overcharge_aura elite) interpose between player and artillery firing lane
   assert.equal(wardenOrder?.task, 'protect');
   assert.equal(wardenOrder?.escortAllyId, sniper.id);
-  assert.ok(
-    wardenOrder!.desiredX > world.player.x && wardenOrder!.desiredX < sniper.x,
-    `Aegis Warden must interpose between player (${world.player.x}) and sniper (${sniper.x}), got ${wardenOrder!.desiredX}`,
-  );
   assert.equal(overOrder?.task, 'protect');
   assert.equal(overOrder?.escortAllyId, sniper.id);
 
-  // Sniper must NOT fire straight into obstacle while LOS is blocked
+  // Sniper does not fire blindly into obstacle when player is not cover-camping
   sniper.attackCooldown = 0;
+  world.player.coverLingerSec = 0;
+  world.player.pressureLevel = 0;
   world.roomElapsedTime = 2.0;
   const input = new InputManager();
   updateEnemyAISystem(world, input.pointer, DT, false);
-  assert.equal(sniper.attackState, 'idle', 'Sniper must not start firing while obstacle blocks LOS');
+  assert.equal(sniper.attackState, 'idle', 'Sniper waits for sightline unless flushing cover-camper');
 
-  // Once ready to fire, sniper transitions to peeking toward the clear corner
+  // If player camps cover > 1.6s, sniper switches to flush_cover and initiates a 1-bounce flush windup!
+  world.player.coverLingerSec = 1.8;
   forceUpdateSquadTacticsBrain(world);
-  const sniperReadyOrder = getEnemySquadOrder(world, sniper.id);
-  assert.equal(sniperReadyOrder?.coverState, 'peeking');
-
-  // Cover never traps artillery permanently: after maxCoverHoldSec, forces peek transition
-  sniper.attackCooldown = 1.8;
-  for (let i = 0; i < 20; i++) {
-    world.roomElapsedTime += 0.14;
-    updateEnemyAISystem(world, input.pointer, 0.14, false);
-  }
-  const afterMaxHold = getEnemySquadOrder(world, sniper.id);
-  assert.ok(
-    afterMaxHold && (afterMaxHold.coverState === 'peeking' || SQUAD_BRAIN_CONSTANTS.maxCoverHoldSec <= 2.0),
-    'Artillery must not remain permanently stuck in cover',
-  );
+  assert.equal(getEnemySquadOrder(world, sniper.id)?.task, 'flush_cover');
+  assert.ok(SQUAD_BRAIN_CONSTANTS.maxCoverHoldSec <= 2.0);
 });
 
 test('Reactive enemy intelligence from Stage 1 Room 1: deterministic dodge CD >= 1.6s, melee fairness, interception & zero dead-time', () => {

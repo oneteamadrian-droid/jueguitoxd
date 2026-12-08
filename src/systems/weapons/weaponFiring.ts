@@ -1,4 +1,4 @@
-import { capCoreWeaponDamage, computeCappedHitManaRefund } from '../../core/combat/combatCaps';
+import { capCoreWeaponDamage } from '../../core/combat/combatCaps';
 import { WEAPON_META_MAP } from '../../core/config';
 import type { EnemyEntity, HazardEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
@@ -12,6 +12,7 @@ import {
   getExtraPierceFromRelics, getRelicCount,
 } from '../RelicSystem';
 import { decoratePlayerProjectile, prepareShotWithRelics, type ShotRelicPlan } from '../relicCombatHooks';
+import { commitRangedShotAfterFire, evaluateRangedShotCommitment, type CommittedShotModifiers } from './combatCommitmentAndParry';
 import { raycastRoomSolids } from './weaponBallistics';
 import { fireExoticWeapon } from './weaponExoticMechanics';
 
@@ -24,14 +25,19 @@ function applyShotSquash(player: PlayerEntity, weapon: keyof typeof FEEL.squash.
   player.recoilKick = s.recoil;
 }
 
-function tryBeginShot(world: World, player: PlayerEntity, baseManaCost: number): ShotRelicPlan | null {
-  const plan = prepareShotWithRelics(world, player, baseManaCost);
+function tryBeginShot(
+  world: World,
+  player: PlayerEntity,
+  baseManaCost: number,
+): (ShotRelicPlan & { commit: CommittedShotModifiers }) | null {
+  const commit = evaluateRangedShotCommitment(world, player, player.activeWeapon, baseManaCost);
+  const plan = prepareShotWithRelics(world, player, commit.manaCost);
   if (plan.manaCost > 0 && !world.spendMana(plan.manaCost)) {
     player.relicShots = Math.max(0, player.relicShots - 1);
     return null;
   }
-  plan.damageMult *= computeWeaponTagResonanceBonus(player, player.activeWeapon);
-  return plan;
+  plan.damageMult *= commit.damageMult * computeWeaponTagResonanceBonus(player, player.activeWeapon);
+  return { ...plan, commit };
 }
 
 function applySniperSynergies(world: World, player: PlayerEntity, target: EnemyEntity): void {
@@ -50,39 +56,24 @@ function applySniperSynergies(world: World, player: PlayerEntity, target: EnemyE
   }
 }
 
-function fireFlickWeapon(
-  world: World,
-  player: PlayerEntity,
-  dirX: number,
-  dirY: number,
-  muzzleX: number,
-  muzzleY: number,
-  bounces: number,
-  pierce: number,
-): void {
+function fireFlickWeapon(world: World, player: PlayerEntity, dirX: number, dirY: number, muzzleX: number, muzzleY: number, bounces: number, pierce: number): void {
   const meta = WEAPON_META_MAP.flick;
   const plan = tryBeginShot(world, player, meta.manaCost);
   if (!plan) return;
 
+  const shotAng = plan.commit.aimAngle;
+  const sdx = Math.cos(shotAng);
+  const sdy = Math.sin(shotAng);
   const damage = Math.round(capCoreWeaponDamage(player.stats.flickDamage, meta.damage) * plan.damageMult);
   const radius = 5.5 * plan.radiusMult;
   const spawnOne = (ox: number, oy: number, isBonusParallel: boolean): void => {
     const p = world.spawnProjectile({
-      owner: 'player',
-      kind: 'bolt',
-      x: muzzleX + ox,
-      y: muzzleY + oy,
-      vx: dirX * player.stats.flickSpeed,
-      vy: dirY * player.stats.flickSpeed,
+      owner: 'player', kind: 'bolt', x: muzzleX + ox, y: muzzleY + oy,
+      vx: sdx * player.stats.flickSpeed, vy: sdy * player.stats.flickSpeed,
       radius: isBonusParallel ? radius * 0.88 : radius,
       damage: isBonusParallel ? Math.max(8, Math.round(damage * 0.72)) : damage,
-      shotManaCost: meta.manaCost,
-      manaRefund: isBonusParallel ? 0 : meta.manaRefund + player.stats.flickManaBonus,
-      maxLife: 1.15,
-      pierceLeft: pierce,
-      bouncesLeft: bounces,
-      chainLeft: player.synergies.chainLightning ? 2 : 0,
-      color: plan.overcharged ? '#fbbf24' : '#38bdf8',
+      shotManaCost: plan.manaCost, manaRefund: 0, maxLife: 1.15, pierceLeft: pierce, bouncesLeft: bounces,
+      chainLeft: player.synergies.chainLightning ? 2 : 0, color: plan.overcharged ? '#fbbf24' : '#38bdf8',
     });
     decoratePlayerProjectile(player, p, plan.overcharged);
   };
@@ -90,27 +81,19 @@ function fireFlickWeapon(
   spawnOne(0, 0, false);
   if (plan.extraParallel && canSpawnRelicProjectile(world)) {
     const off = RELIC_MAP.room_echo.params.parallelOffset;
-    spawnOne(-dirY * off, dirX * off, true);
+    spawnOne(-sdy * off, sdx * off, true);
   }
 
   world.shotsFired += 1;
   player.flickCooldownTimer = getEffectiveFireCooldown(player, player.stats.flickCooldown);
+  commitRangedShotAfterFire(player, 'flick', player.flickCooldownTimer);
   applyShotSquash(player, 'flick');
   world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, plan.overcharged ? '#fbbf24' : '#38bdf8', plan.overcharged ? 28 : 20, 0.075);
   world.spawnDirectionalParticles(muzzleX, muzzleY, dirX, dirY, plan.overcharged ? '#fde047' : '#bae6fd', 5, 195);
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: 'flick' });
 }
 
-function fireShotgunWeapon(
-  world: World,
-  player: PlayerEntity,
-  dirX: number,
-  dirY: number,
-  muzzleX: number,
-  muzzleY: number,
-  bounces: number,
-  pierce: number,
-): void {
+function fireShotgunWeapon(world: World, player: PlayerEntity, dirX: number, dirY: number, muzzleX: number, muzzleY: number, bounces: number, pierce: number): void {
   const meta = WEAPON_META_MAP.shotgun;
   const plan = tryBeginShot(world, player, meta.manaCost);
   if (!plan) return;
@@ -126,7 +109,7 @@ function fireShotgunWeapon(
     const proj = world.spawnProjectile({
       owner: 'player', kind: 'pellet', x: muzzleX, y: muzzleY,
       vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, radius: rad, damage: dmg,
-      shotManaCost: meta.manaCost, manaRefund: meta.manaRefund, maxLife: 0.55 + bounces * 0.22,
+      shotManaCost: plan.manaCost, manaRefund: 0, maxLife: 0.55 + bounces * 0.22,
       pierceLeft: pierce, bouncesLeft: bounces, chainLeft: player.synergies.chainLightning ? 1 : 0,
       color: plan.overcharged ? '#fbbf24' : '#fb923c',
     });
@@ -134,9 +117,10 @@ function fireShotgunWeapon(
   }
   world.shotsFired += 1;
   player.shotgunCooldownTimer = getEffectiveFireCooldown(player, player.stats.shotgunCooldown);
+  commitRangedShotAfterFire(player, 'shotgun', player.shotgunCooldownTimer);
   applyShotSquash(player, 'shotgun');
-  player.vx -= dirX * FEEL.knockback.shotgunRecoil;
-  player.vy -= dirY * FEEL.knockback.shotgunRecoil;
+  player.vx -= dirX * FEEL.knockback.shotgunRecoil * plan.commit.recoilMult;
+  player.vy -= dirY * FEEL.knockback.shotgunRecoil * plan.commit.recoilMult;
   world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, plan.overcharged ? '#fbbf24' : '#fb923c', 34, 0.1);
   world.spawnDirectionalParticles(muzzleX, muzzleY, dirX, dirY, '#fdba74', 12, 260, 0.55);
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: 'shotgun' });
@@ -163,7 +147,7 @@ function firePlasmaWeapon(
       owner: 'player', kind: 'plasma', x: muzzleX + ox, y: muzzleY + oy,
       vx: dirX * 760, vy: dirY * 760, radius: isBonus ? rad * 0.82 : rad,
       damage: isBonus ? Math.max(10, Math.round(dmg * 0.72)) : dmg,
-      shotManaCost: meta.manaCost, manaRefund: isBonus ? 0 : meta.manaRefund, maxLife: 1.35,
+      shotManaCost: plan.manaCost, manaRefund: 0, maxLife: 1.35,
       pierceLeft: pierce, bouncesLeft: bounces,
       chainLeft: player.stats.plasmaChains + (player.synergies.chainLightning ? 1 : 0),
       color: plan.overcharged ? '#fbbf24' : '#c084fc',
@@ -179,6 +163,7 @@ function firePlasmaWeapon(
 
   world.shotsFired += 1;
   player.plasmaCooldownTimer = getEffectiveFireCooldown(player, player.stats.plasmaCooldown);
+  commitRangedShotAfterFire(player, 'plasma', player.plasmaCooldownTimer);
   applyShotSquash(player, 'plasma');
   world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, plan.overcharged ? '#fbbf24' : '#c084fc', 26, 0.09);
   world.spawnDirectionalParticles(muzzleX, muzzleY, dirX, dirY, '#d8b4fe', 8, 225);
@@ -320,19 +305,16 @@ function fireSniperWeapon(
   }
 
   if (plan.overcharged && hitEnemyCount > 0) {
-    world.detonateExplosion(endX, endY, RELIC_MAP.overload_battery.params.blastRadius, Math.round(shotDmg * 0.55), 0, 'explosive', false);
-  }
-  if (hitEnemyCount > 0) {
-    const refund = computeCappedHitManaRefund(player, hitEnemyCount * meta.manaRefund, meta.manaCost, false);
-    if (refund > 0) world.restoreMana(refund, true);
+    world.detonateExplosion(endX, endY, RELIC_MAP.overload_battery.params.blastRadius, Math.round(shotDmg * 0.36), 0, 'explosive', false);
   }
 
   world.shotsFired += 1;
   if (hitAnything) world.shotsHit += 1;
   player.sniperCooldownTimer = getEffectiveFireCooldown(player, player.stats.sniperCooldown);
+  commitRangedShotAfterFire(player, 'sniper', player.sniperCooldownTimer);
   applyShotSquash(player, 'sniper');
-  player.vx -= dirX * FEEL.knockback.sniperRecoil;
-  player.vy -= dirY * FEEL.knockback.sniperRecoil;
+  player.vx -= dirX * FEEL.knockback.sniperRecoil * plan.commit.recoilMult;
+  player.vy -= dirY * FEEL.knockback.sniperRecoil * plan.commit.recoilMult;
 
   world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, '#fbbf24', 36, 0.11);
   world.spawnBeamFlash(muzzleX, muzzleY, endX, endY, '#fbbf24', plan.overcharged ? 9.5 : 6.5, 0.2);
@@ -362,7 +344,7 @@ function fireRocketWeapon(
       vy: dirY * 455,
       radius: (isBonus ? 7.2 : 8.5) * plan.radiusMult,
       damage: Math.round(capCoreWeaponDamage(player.stats.rocketDamage, meta.damage) * plan.damageMult * (isBonus ? 0.72 : 1)),
-      shotManaCost: meta.manaCost, manaRefund: isBonus ? 0 : meta.manaRefund,
+      shotManaCost: plan.manaCost, manaRefund: 0,
       splashRadius: player.stats.rocketSplashRadius * (plan.overcharged ? 1.25 : 1),
       selfDamage: player.stats.rocketSelfDamage,
       maxLife: 2.3,
@@ -381,9 +363,10 @@ function fireRocketWeapon(
 
   world.shotsFired += 1;
   player.rocketCooldownTimer = getEffectiveFireCooldown(player, player.stats.rocketCooldown);
+  commitRangedShotAfterFire(player, 'rocket', player.rocketCooldownTimer);
   applyShotSquash(player, 'rocket');
-  player.vx -= dirX * FEEL.knockback.rocketRecoil;
-  player.vy -= dirY * FEEL.knockback.rocketRecoil;
+  player.vx -= dirX * FEEL.knockback.rocketRecoil * plan.commit.recoilMult;
+  player.vy -= dirY * FEEL.knockback.rocketRecoil * plan.commit.recoilMult;
   world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, '#f43f5e', 30, 0.1);
   world.spawnDirectionalParticles(muzzleX, muzzleY, -dirX, -dirY, '#fdba74', 10, 195);
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: 'rocket' });
@@ -403,15 +386,18 @@ function fireStingerWeapon(
   const plan = tryBeginShot(world, player, meta.manaCost);
   if (!plan) return;
 
+  const shotAng = plan.commit.aimAngle;
+  const sdx = Math.cos(shotAng);
+  const sdy = Math.sin(shotAng);
   const damage = Math.round(capCoreWeaponDamage(player.stats.stingerDamage, meta.damage) * plan.damageMult);
   const rad = 5.2 * plan.radiusMult;
   const stingerSpeed = STINGER_WEAPON_BALANCE.projectileSpeed;
   const spawnNeedle = (ox: number, oy: number, isBonus: boolean): void => {
     const p = world.spawnProjectile({
       owner: 'player', kind: 'stinger', x: muzzleX + ox, y: muzzleY + oy,
-      vx: dirX * stingerSpeed, vy: dirY * stingerSpeed, radius: isBonus ? rad * 0.88 : rad,
+      vx: sdx * stingerSpeed, vy: sdy * stingerSpeed, radius: isBonus ? rad * 0.88 : rad,
       damage: isBonus ? Math.max(8, Math.round(damage * 0.72)) : damage,
-      shotManaCost: meta.manaCost, manaRefund: isBonus ? 0 : meta.manaRefund, maxLife: 1.05,
+      shotManaCost: plan.manaCost, manaRefund: 0, maxLife: 1.05,
       pierceLeft: pierce, bouncesLeft: bounces, chainLeft: player.synergies.chainLightning ? 1 : 0,
       color: plan.overcharged ? '#fbbf24' : '#e879f9',
     });
@@ -421,11 +407,12 @@ function fireStingerWeapon(
   spawnNeedle(0, 0, false);
   if (plan.extraParallel && canSpawnRelicProjectile(world)) {
     const off = RELIC_MAP.room_echo.params.parallelOffset;
-    spawnNeedle(-dirY * off, dirX * off, true);
+    spawnNeedle(-sdy * off, sdx * off, true);
   }
 
   world.shotsFired += 1;
   player.stingerCooldownTimer = getEffectiveFireCooldown(player, player.stats.stingerCooldown);
+  commitRangedShotAfterFire(player, 'stinger', player.stingerCooldownTimer);
   applyShotSquash(player, 'stinger');
   world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, plan.overcharged ? '#fbbf24' : '#e879f9', 22, 0.07);
   world.spawnDirectionalParticles(muzzleX, muzzleY, dirX, dirY, '#f5d0fe', 6, 210);

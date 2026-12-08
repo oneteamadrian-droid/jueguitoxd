@@ -73,7 +73,7 @@ test('RoomGenerator builds deterministic BFS-connected rooms with directional do
   assert.ok(stationCount === 2 || stationCount === 3, `Expected 2 or 3 stations, got ${stationCount}`);
 });
 
-test('Player starts with only 1 ranged weapon, spends mana on fire, and recovers mana on hit', () => {
+test('Player starts with only 1 ranged weapon, spends mana on fire, and gets 0 free MP on ranged hits', () => {
   const bus = new EventBus<GameEvents>();
   const world = new World(bus, 'MANA1');
   world.resetRun('MANA1', false, 1);
@@ -93,10 +93,10 @@ test('Player starts with only 1 ranged weapon, spends mana on fire, and recovers
   target.x = world.player.x + 42;
   target.y = world.player.y;
   updateCollisionSystem(world, 1 / 60);
-  assert.ok(world.player.mana > manaAfterShot, 'Landing a shot must recover mana');
+  assert.equal(world.player.mana, manaAfterShot, 'Ranged shots must grant 0 free MP on hit');
 });
 
-test('Safe mid-low range melee sword damages enemies, cleaves enemy projectiles, costs 0 mana, and restores mana', () => {
+test('Strict parry melee sword damages enemies, reflects bullets within 0.16s window, costs 0 mana, and restores melee + parry MP', () => {
   const bus = new EventBus<GameEvents>();
   const world = new World(bus, 'SWORD7');
   world.resetRun('SWORD7', false, 1);
@@ -126,8 +126,8 @@ test('Safe mid-low range melee sword damages enemies, cleaves enemy projectiles,
   const swung = executeMeleeSlash(world);
   assert.equal(swung, true);
   assert.ok(target.hp < hpBefore, 'Melee slash must hit enemies at safe mid-low range');
-  assert.equal(enemyBullet.active, false, 'Melee slash must cleave incoming enemy bullets');
-  assert.ok(world.player.mana > 20, 'Melee slash must cost 0 mana and restore mana on hit');
+  assert.equal(enemyBullet.owner === 'player' && enemyBullet.parryReflected, true, 'Strict parry must reflect incoming enemy bullets with guaranteed crit');
+  assert.ok(world.player.mana >= 20 + 14 + 28, 'Melee hit (+14) and Perfect Parry (+28) must restore MP');
 });
 
 test('Mechanical synergies trigger Ricochet, Split-on-Hit, and Elemental Reactions (Choque Térmico)', () => {

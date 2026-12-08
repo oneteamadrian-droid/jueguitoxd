@@ -314,10 +314,12 @@ export function computeZeroDeadtimeStrafeVelocity(
     };
   }
 
-  // Complementary squad angle strafing + range keeping
+  // Aggressive mid-range hunting: close distance swiftly, never flee passively across the room
+  const aggressiveMin = Math.max(135, idealMinDist * 0.68);
+  const aggressiveMax = Math.max(aggressiveMin + 80, idealMaxDist * 0.78);
   let radial = 0;
-  if (dist < idealMinDist) radial = -0.85;
-  else if (dist > idealMaxDist) radial = 0.85;
+  if (dist < aggressiveMin) radial = -0.35;
+  else if (dist > aggressiveMax) radial = 0.95;
 
   const targetArcAng = order ? order.pincerAngle : angToPlayer + Math.PI + (enemy.id % 2 === 0 ? 1.15 : -1.15);
   const currentArcAng = Math.atan2(enemy.y - player.y, enemy.x - player.x);
@@ -325,10 +327,10 @@ export function computeZeroDeadtimeStrafeVelocity(
   const strafeSign = Math.abs(arcDelta) > 0.14 ? (arcDelta > 0 ? 1 : -1) : enemy.id % 2 === 0 ? 1 : -1;
   const strafeAng = angToPlayer + Math.PI * 0.5 * strafeSign;
 
-  const rawVx = Math.cos(angToPlayer) * radial * moveSpeed + Math.cos(strafeAng) * moveSpeed * 0.78;
-  const rawVy = Math.sin(angToPlayer) * radial * moveSpeed + Math.sin(strafeAng) * moveSpeed * 0.78;
+  const rawVx = Math.cos(angToPlayer) * radial * moveSpeed + Math.cos(strafeAng) * moveSpeed * 0.85;
+  const rawVy = Math.sin(angToPlayer) * radial * moveSpeed + Math.sin(strafeAng) * moveSpeed * 0.85;
   const rawMag = Math.hypot(rawVx, rawVy) || 1;
-  const clampedMag = Math.min(moveSpeed * 1.05, rawMag);
+  const clampedMag = Math.min(moveSpeed * 1.1, rawMag);
   return {
     x: (rawVx / rawMag) * clampedMag,
     y: (rawVy / rawMag) * clampedMag,

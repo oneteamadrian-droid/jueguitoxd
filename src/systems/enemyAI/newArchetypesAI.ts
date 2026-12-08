@@ -29,6 +29,7 @@ import {
   getRoomSolids,
   type SquadOrder,
 } from './squadTacticsBrain';
+import { dispatchRelentlessEnemyPattern } from './relentlessHuntPatterns';
 import {
   armHeavyEnemyTelegraph,
   canStartHeavyTelegraph,
@@ -78,25 +79,7 @@ export function updateAegisWardenAI(
       for (const victim of world.playersInCircle(e.x, e.y, slamRadius)) {
         world.withPlayer(victim, () => world.damagePlayer(slamDmg, 'Golpe Sísmico del Guardián'));
       }
-      const spokes = heavy ? 8 : 6;
-      const spd = 280 * projSpeedMult;
-      for (let k = 0; k < spokes; k++) {
-        const a = e.telegraphAngle + (k * Math.PI * 2) / spokes;
-        world.spawnProjectile({
-          owner: 'enemy',
-          kind: 'enemy',
-          x: e.x + Math.cos(a) * (e.radius + 6),
-          y: e.y + Math.sin(a) * (e.radius + 6),
-          vx: Math.cos(a) * spd,
-          vy: Math.sin(a) * spd,
-          radius: 6,
-          damage: 1,
-          damageAmount: 1,
-          maxLife: 1.5,
-          pierceLeft: 0,
-          color: '#38bdf8',
-        });
-      }
+      dispatchRelentlessEnemyPattern(world, e, player, e.telegraphAngle, projSpeedMult, true, Math.floor(world.roomElapsedTime * 2));
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'aegis_warden', x: e.x, y: e.y, variant: 'slam' });
       clearHeavyEnemyFlags(e);
       releaseAttackToken(world, e);
@@ -311,25 +294,7 @@ export function updateHarrierAI(
       e.vy = Math.sin(diveAng) * diveSpeed;
       e.squashX = FEEL.squash.enemyLunge.x;
       e.squashY = FEEL.squash.enemyLunge.y;
-      const dartSpd = 435 * projSpeedMult;
-      const spreads = e.isElite ? [-0.26, 0, 0.26] : [-0.2, 0.2];
-      for (let i = 0; i < spreads.length; i++) {
-        const a = e.telegraphAngle + spreads[i];
-        world.spawnProjectile({
-          owner: 'enemy',
-          kind: 'enemy',
-          x: e.x + Math.cos(a) * (e.radius + 6),
-          y: e.y + Math.sin(a) * (e.radius + 6),
-          vx: Math.cos(a) * dartSpd,
-          vy: Math.sin(a) * dartSpd,
-          radius: 5.5,
-          damage: 1,
-          damageAmount: 1,
-          maxLife: 1.8,
-          pierceLeft: 0,
-          color: '#f43f5e',
-        });
-      }
+      dispatchRelentlessEnemyPattern(world, e, player, e.telegraphAngle, projSpeedMult, true, Math.floor(world.roomElapsedTime * 2));
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'harrier', x: e.x, y: e.y });
     }
     return;

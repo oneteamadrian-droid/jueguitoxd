@@ -20,6 +20,7 @@ import {
   getRoomSolids,
   type SquadOrder,
 } from './squadTacticsBrain';
+import { dispatchRelentlessEnemyPattern, shouldFlushPlayerCover } from './relentlessHuntPatterns';
 import { spawnCensorStage3FireCorridor } from './stageEscalation';
 
 function applyWindupSquash(e: EnemyEntity): void {
@@ -56,23 +57,8 @@ export function updateCensorAI(
     e.attackTimer -= dt * chillMult;
     applyWindupSquash(e);
     if (e.attackTimer <= 0) {
-      const fan = e.isElite ? [-0.3, 0, 0.3] : [-0.18, 0.18];
-      const spd = 305 * projSpeedMult;
-      for (let k = 0; k < fan.length; k++) {
-        const a = e.telegraphAngle + fan[k];
-        world.spawnProjectile({
-          owner: 'enemy',
-          x: e.x + Math.cos(a) * (e.radius + 8),
-          y: e.y + Math.sin(a) * (e.radius + 8),
-          vx: Math.cos(a) * spd,
-          vy: Math.sin(a) * spd,
-          radius: 7,
-          damage: 1,
-          maxLife: 2.3,
-          pierceLeft: 0,
-          color: '#f97316',
-        });
-      }
+      const cleanLOS = hasCleanShotLine(world, e, player, order);
+      dispatchRelentlessEnemyPattern(world, e, player, e.telegraphAngle, projSpeedMult, cleanLOS, Math.floor(world.roomElapsedTime * 2));
       // Stage 3+: fire corridor; Stage 1-2: ember patch on pressured/elite targets
       spawnCensorStage3FireCorridor(world, e, player, Math.max(0.4, campPressure));
       e.squashX = FEEL.squash.enemyFire.x;
@@ -81,26 +67,27 @@ export function updateCensorAI(
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'censor', x: e.x, y: e.y });
       releaseAttackToken(world, e);
       e.attackState = 'recovery';
-      e.attackTimer = 0.36;
+      e.attackTimer = 0.3;
     }
   } else if (e.attackState === 'recovery') {
-    const desired = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 220, 380, chillMult, 0.72);
+    const desired = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 185, 320, chillMult, 0.8);
     e.vx += (desired.x - e.vx) * Math.min(1, dt * 4.5);
     e.vy += (desired.y - e.vy) * Math.min(1, dt * 4.5);
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 1.6, 2.35) * eliteCadence * getAntiStaticCadenceMult(player);
+      e.attackCooldown = randRange(world.rng, 1.2, 1.8) * eliteCadence * getAntiStaticCadenceMult(player);
     }
   } else {
-    const desired = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 215, 385, chillMult, 1.0);
+    const desired = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 185, 320, chillMult, 1.05);
     e.vx += (desired.x - e.vx) * Math.min(1, dt * 5);
     e.vy += (desired.y - e.vy) * Math.min(1, dt * 5);
     e.angle = angleToPlayer;
 
     const cleanLOS = hasCleanShotLine(world, e, player, order);
-    if (!ambientOnly && world.roomElapsedTime > 0.65 && e.attackCooldown <= 0 && distToPlayer < 560 && cleanLOS) {
-      if (tryAcquireAttackToken(world, e, 'deny_zone')) {
+    const canFlush = !cleanLOS && shouldFlushPlayerCover(player, cleanLOS);
+    if (!ambientOnly && world.roomElapsedTime > 0.55 && e.attackCooldown <= 0 && distToPlayer < 580 && (cleanLOS || canFlush)) {
+      if (tryAcquireAttackToken(world, e, canFlush ? 'flush_cover' : 'deny_zone')) {
         e.attackState = 'windup';
         e.telegraphDuration = 0.46;
         e.attackTimer = e.telegraphDuration;
@@ -148,19 +135,7 @@ export function updateLancerAI(
       e.vy = Math.sin(e.telegraphAngle) * lungeSpeed;
       e.squashX = FEEL.squash.enemyLunge.x;
       e.squashY = FEEL.squash.enemyLunge.y;
-      const boltSpd = 500 * projSpeedMult;
-      world.spawnProjectile({
-        owner: 'enemy',
-        x: e.x + Math.cos(e.telegraphAngle) * (e.radius + 10),
-        y: e.y + Math.sin(e.telegraphAngle) * (e.radius + 10),
-        vx: Math.cos(e.telegraphAngle) * boltSpd,
-        vy: Math.sin(e.telegraphAngle) * boltSpd,
-        radius: 6,
-        damage: 1,
-        maxLife: 1.5,
-        pierceLeft: 0,
-        color: '#e11d48',
-      });
+      dispatchRelentlessEnemyPattern(world, e, player, e.telegraphAngle, projSpeedMult, true, Math.floor(world.roomElapsedTime * 2));
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'lancer', x: e.x, y: e.y });
     }
   } else if (e.attackState === 'active') {

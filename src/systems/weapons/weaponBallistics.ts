@@ -136,7 +136,6 @@ export function updateTrackingBeam(
 
   if (bestEnemy) {
     player.trackingLockedEnemyId = bestEnemy.id;
-    player.mana = Math.min(player.maxMana, player.mana + 16 * dt);
     const tickDmg = player.stats.trackDps * dt;
     world.damageEnemy(bestEnemy, tickDmg, dirX * 12, dirY * 12, bestEnemy.reflexWindowTimer > 0);
     if (onTrackTick) onTrackTick(world.combo);

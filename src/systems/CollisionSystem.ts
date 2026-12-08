@@ -10,6 +10,7 @@ import { updateEnvironmentCollisions } from './collisionEnvironment';
 import { checkFrontalShieldReflection } from './enemyAI/eliteActiveAffixes';
 import { getRelicCount } from './RelicSystem';
 import { onProjectileBounceRelics, onProjectileHitEnemyRelics } from './relicCombatHooks';
+import { tryInterceptProjectileWithParry } from './weapons/combatCommitmentAndParry';
 import {
   onExoticProjectileBounce,
   onExoticProjectileExpireOrWall,
@@ -185,10 +186,12 @@ export function updateCollisionSystem(world: World, dt: number): void {
     const hitObs = findHitSolid(proj.x, proj.y, proj.radius, solidList);
 
     if (hitLeft || hitRight || hitTop || hitBottom || hitObs) {
-      if (proj.owner === 'player' && proj.kind !== 'rocket' && proj.kind !== 'acid_flask' && proj.bouncesLeft > 0) {
+      if (proj.kind !== 'rocket' && proj.kind !== 'acid_flask' && proj.bouncesLeft > 0) {
         proj.bouncesLeft -= 1;
-        onProjectileBounceRelics(player, proj);
-        onExoticProjectileBounce(proj);
+        if (proj.owner === 'player') {
+          onProjectileBounceRelics(player, proj);
+          onExoticProjectileBounce(proj);
+        }
 
         if (hitLeft || hitRight) {
           proj.vx = -proj.vx;
@@ -344,6 +347,7 @@ export function updateCollisionSystem(world: World, dt: number): void {
 
           const speed = Math.hypot(proj.vx, proj.vy) || 1;
           const allowCrit = isPlayerShot && proj.kind !== 'slash_wave' && proj.kind !== 'singularity_orb';
+          if (proj.parryReflected) enemy.reflexWindowTimer = Math.max(enemy.reflexWindowTimer, 0.05);
           const hitRes = world.damageEnemy(
             enemy,
             proj.kind === 'singularity_orb' ? Math.max(8, Math.round(proj.damage * 0.35)) : proj.damage,
@@ -351,7 +355,7 @@ export function updateCollisionSystem(world: World, dt: number): void {
             (proj.vy / speed) * FEEL.knockback.projectile,
             allowCrit,
           );
-          if (proj.manaRefund > 0) {
+          if (proj.manaRefund > 0 && proj.kind === 'slash_wave') {
             const refunded = computeCappedHitManaRefund(
               player,
               proj.manaRefund,
@@ -426,23 +430,9 @@ export function updateCollisionSystem(world: World, dt: number): void {
       for (let pi = 0; pi < world.players.length; pi++) {
         const target = world.players[pi];
         if (target.hp <= 0) continue;
-        if (
-          segmentIntersectsCircle(
-            proj.prevX,
-            proj.prevY,
-            proj.x,
-            proj.y,
-            target.x,
-            target.y,
-            target.radius + proj.radius - 2,
-          )
-        ) {
-          world.withPlayer(target, () =>
-            world.damagePlayer(
-              Math.max(proj.damage, proj.damageAmount ?? 1),
-              proj.kind === 'boss_orb' ? 'Ráfaga del Jefe' : proj.isHeavyTelegraph ? 'Disparo Pesado' : 'proyectil enemigo',
-            ),
-          );
+        if (segmentIntersectsCircle(proj.prevX, proj.prevY, proj.x, proj.y, target.x, target.y, target.radius + proj.radius - 2)) {
+          if (tryInterceptProjectileWithParry(world, target, proj)) return;
+          world.withPlayer(target, () => world.damagePlayer(Math.max(proj.damage, proj.damageAmount ?? 1), proj.kind === 'boss_orb' ? 'Ráfaga del Jefe' : proj.isHeavyTelegraph ? 'Disparo Pesado' : 'proyectil enemigo'));
           world.projectiles.release(proj);
           break;
         }

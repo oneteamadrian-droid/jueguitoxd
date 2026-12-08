@@ -1,8 +1,4 @@
-import {
-  computeCappedHitManaRefund,
-  SUSTAIN_CAPS,
-} from '../combat/combatCaps';
-import { WEAPON_META_MAP } from '../config';
+import { SUSTAIN_CAPS } from '../combat/combatCaps';
 import { ECONOMY_BALANCE } from '../../data/balance';
 import { FEEL } from '../../data/feel';
 import type { EnemyEntity, HazardEntity, HazardKind } from '../types';
@@ -141,16 +137,7 @@ export function detonateExplosion(
       world.damageEnemy(e, dmg, nx * FEEL.knockback.explosionEnemy, ny * FEEL.knockback.explosionEnemy, false);
     }
   }
-
-  if (kind === 'rocket' && enemiesHit > 0) {
-    const refunded = computeCappedHitManaRefund(
-      world.player,
-      enemiesHit * WEAPON_META_MAP.rocket.manaRefund,
-      WEAPON_META_MAP.rocket.manaCost,
-      false,
-    );
-    if (refunded > 0) world.restoreMana(refunded, true);
-  }
+  void enemiesHit;
 
   if (playerSelfDamage > 0 && world.player.hp > 0) {
     const pdx = world.player.x - x;

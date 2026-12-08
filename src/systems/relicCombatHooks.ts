@@ -16,6 +16,7 @@ import {
 } from './RelicSystem';
 import { recordPlayerShotHabit } from './enemyAI/antiStaticPressure';
 import { getExpandedRelicStats, hasAnchorRule } from './relicExpandedHooks';
+import { scalePassiveProcDamage } from './weapons/combatCommitmentAndParry';
 
 export interface ShotRelicPlan {
   overcharged: boolean;
@@ -162,7 +163,7 @@ export function onProjectileHitEnemyRelics(
     const radiusMult = inferno ? TAG_SYNERGY_MAP.sustained_inferno.params.radiusMult : 1;
     const dmgMult = inferno ? TAG_SYNERGY_MAP.sustained_inferno.params.damageMult : 1;
     const blastRadius = Math.round(RELIC_MAP.overload_battery.params.blastRadius * radiusMult);
-    const blastDmg = Math.max(14, Math.round(proj.damage * 0.62 * dmgMult));
+    const blastDmg = scalePassiveProcDamage(Math.max(14, Math.round(proj.damage * 0.62 * dmgMult)), 9);
     world.detonateExplosion(enemy.x, enemy.y, blastRadius, blastDmg, 0, 'explosive', false);
     proj.explosiveOnHit = false;
   }
@@ -184,7 +185,7 @@ export function onProjectileHitEnemyRelics(
     const baseSpeed = Math.hypot(proj.vx, proj.vy) || 680;
     const childSpeed = Math.min(1350, Math.max(600, baseSpeed * 0.88) * synSpd);
     const dmgRatio = cfg.shardDamageRatio + (prismStacks - 1) * cfg.stackBonusRatio;
-    const childDmg = Math.max(8, Math.round(proj.damage * dmgRatio * synDmg));
+    const childDmg = scalePassiveProcDamage(Math.max(8, Math.round(proj.damage * dmgRatio * synDmg)), 6);
     const baseAngle = Math.atan2(proj.vy, proj.vx);
 
     for (const delta of [-cfg.spreadRad, cfg.spreadRad]) {
@@ -241,7 +242,7 @@ function fireVoltaicArcs(
     ? TAG_SYNERGY_MAP.voltaic_storm.params.extraChainTargets
     : 0;
   let jumpsLeft = (stacks > 0 ? cfg.baseTargets + (stacks - 1) : 0) + expandedChains + extraTargets;
-  const arcDamage = Math.max(cfg.minDamage, Math.round(baseDamage * cfg.damageRatio));
+  const arcDamage = scalePassiveProcDamage(Math.max(cfg.minDamage, Math.round(baseDamage * cfg.damageRatio)), 6);
 
   let fromX = originEnemy.x;
   let fromY = originEnemy.y;
@@ -311,7 +312,7 @@ export function onEnemyHitRelics(
     if (refunded > 0) world.restoreMana(refunded, false);
   }
   if (build && build.itemBonuses.critExplosionDmg > 0 && tryConsumeRelicProc(world, player, 'rpg_crit_blast', 0.22)) {
-    world.detonateExplosion(enemy.x, enemy.y, 76, build.itemBonuses.critExplosionDmg, 0, 'explosive', false);
+    world.detonateExplosion(enemy.x, enemy.y, 76, scalePassiveProcDamage(build.itemBonuses.critExplosionDmg, 8), 0, 'explosive', false);
   }
   if (build && build.itemBonuses.critChainArcs > 0 && tryConsumeRelicProc(world, player, 'rpg_crit_chain', 0.18)) {
     let jumps = build.itemBonuses.critChainArcs;
@@ -321,7 +322,7 @@ export function onEnemyHitRelics(
       if (Math.hypot(other.x - enemy.x, other.y - enemy.y) <= 210) {
         jumps -= 1;
         spawnChainArc(world, enemy.x, enemy.y, other.x, other.y, '#c084fc', 3.0, 0.18);
-        world.damageEnemy(other, Math.max(10, Math.round(finalDamage * 0.35)), 0, 0, false);
+        world.damageEnemy(other, scalePassiveProcDamage(Math.max(10, Math.round(finalDamage * 0.35)), 6), 0, 0, false);
       }
     }
   }
@@ -349,7 +350,7 @@ export function onEnemyKilledRelics(
     const radiusMult = inferno ? TAG_SYNERGY_MAP.sustained_inferno.params.radiusMult : 1;
     const dmgMult = inferno ? TAG_SYNERGY_MAP.sustained_inferno.params.damageMult : 1;
     const blastRadius = Math.round(cfg.explosionRadius * radiusMult);
-    const blastDamage = Math.round((cfg.explosionDamage + (volatileStacks - 1) * 14) * dmgMult);
+    const blastDamage = scalePassiveProcDamage(Math.round((cfg.explosionDamage + (volatileStacks - 1) * 14) * dmgMult), 10);
     world.detonateExplosion(enemy.x, enemy.y, blastRadius, blastDamage, 0, 'explosive', false);
     spawnStatusZoneCapped(world, {
       kind: 'fire',
@@ -358,14 +359,14 @@ export function onEnemyKilledRelics(
       radius: Math.round(cfg.fireRadius * radiusMult),
       life: cfg.fireDuration,
       maxLife: cfg.fireDuration,
-      dps: Math.round((cfg.fireDps + (volatileStacks - 1) * 8) * dmgMult),
+      dps: scalePassiveProcDamage(Math.round((cfg.fireDps + (volatileStacks - 1) * 8) * dmgMult), 6),
       tickAccum: 0,
       ownerSlot: player.slot,
     });
   } else {
     const expandedBlast = getExpandedRelicStats(player).onKillExplodeDmg;
     if (expandedBlast > 0 && tryConsumeRelicProc(world, player, 'expanded_kill_blast', 0.18)) {
-      world.detonateExplosion(enemy.x, enemy.y, 92, expandedBlast, 0, 'explosive', false);
+      world.detonateExplosion(enemy.x, enemy.y, 92, scalePassiveProcDamage(expandedBlast, 8), 0, 'explosive', false);
     }
   }
 
@@ -393,7 +394,7 @@ export function onEnemyKilledRelics(
     tryConsumeRelicProc(world, player, 'brittle_frost_kill', 0.18)
   ) {
     const cfg = RELIC_MAP.brittle_frost.params;
-    const needleDmg = cfg.needleDamage + (frostStacks - 1) * 7;
+    const needleDmg = scalePassiveProcDamage(cfg.needleDamage + (frostStacks - 1) * 7, 5);
     const baseAngle = world.rng.range(0, Math.PI * 0.5);
     for (let k = 0; k < cfg.needleCount; k++) {
       if (!canSpawnRelicProjectile(world)) break;
@@ -442,7 +443,7 @@ export function onEnemyKilledRelics(
           world.spawnParticles(player.x, player.y, '#f43f5e', 14, 190);
         }
       } else if (tryConsumeRelicProc(world, player, 'crimson_fang_wave', 0.18)) {
-        const waveDmg = cfg.fullHpDamage + (fangStacks - 1) * 14;
+        const waveDmg = scalePassiveProcDamage(cfg.fullHpDamage + (fangStacks - 1) * 14, 12);
         player.relicTempCritTimer = cfg.tempCritSec + (fangStacks - 1) * 1.5;
         world.spawnShockwave(player.x, player.y, cfg.fullHpRadius, '#f43f5e', 0.34);
         world.spawnFloatingText(player.x, player.y - 36, '¡ONDA CARMESÍ · +15% CRÍT!', '#fb7185', 1.08);

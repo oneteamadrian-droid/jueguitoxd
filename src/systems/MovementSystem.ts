@@ -134,10 +134,11 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
   } else {
     const trackFactor = player.trackingActive ? 0.84 : 1.0;
     const chillFactor = player.freezeTimer > 0 ? 0.65 : 1.0;
+    const commitFactor = (player.commitmentSlowTimer ?? 0) > 0 ? 0.8 : 1.0;
     const rpgMove = player.buildSnapshot?.moveSpeedPct ?? player.rpgBonuses?.moveSpeedPct ?? 0;
     const relicSpeedMult = 1 + getExpandedRelicStats(player).moveSpeedPct + rpgMove;
-    const targetVx = snap.moveX * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor;
-    const targetVy = snap.moveY * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor;
+    const targetVx = snap.moveX * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor * commitFactor;
+    const targetVy = snap.moveY * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor * commitFactor;
     const accel = 1 - Math.exp(-18 * dt);
     player.vx += (targetVx - player.vx) * accel;
     player.vy += (targetVy - player.vy) * accel;

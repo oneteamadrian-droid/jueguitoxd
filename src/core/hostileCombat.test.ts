@@ -253,19 +253,19 @@ test('Punitive 6-HP sustain: vitality drop rates, shared per-room heal budget (1
   assert.ok((w1.player.equipmentShieldRegenTimer ?? 21) < 21.0, 'Regen shield resumes once moving');
 });
 
-test('Stage escalation: dynamic tokens (6/8/10/12 + L3 bonus), heavy 2-HP telegraphs, and Stage 3+ mid-room reinforcements', () => {
+test('Stage escalation: dynamic tokens (8/10/14/16 + L3 bonus), heavy 2-HP telegraphs, and Stage 3+ mid-room reinforcements', () => {
   const w1 = makeWorld('TOK1', 1);
-  assert.equal(getDynamicAttackTokenCap(w1), 6);
+  assert.equal(getDynamicAttackTokenCap(w1), 8);
   const w2 = makeWorld('TOK2', 6);
-  assert.equal(getDynamicAttackTokenCap(w2), 8);
+  assert.equal(getDynamicAttackTokenCap(w2), 10);
   const w3 = makeWorld('TOK3', 11);
-  assert.equal(getDynamicAttackTokenCap(w3), 10);
+  assert.equal(getDynamicAttackTokenCap(w3), 14);
   const w4 = makeWorld('TOK4', 16);
-  assert.equal(getDynamicAttackTokenCap(w4), 12);
+  assert.equal(getDynamicAttackTokenCap(w4), 16);
 
   // Level 3 anti-static in Stage 2+ adds +2 crossfire tokens
   w2.player.pressureLevel = 1.0;
-  assert.equal(getDynamicAttackTokenCap(w2), 10);
+  assert.equal(getDynamicAttackTokenCap(w2), 12);
 
   // Stage 3+ mid-room tactical reinforcements trigger once >= 55% of initial enemies fall
   w3.room.mutator = 'none';

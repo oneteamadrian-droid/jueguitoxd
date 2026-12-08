@@ -10,6 +10,7 @@ import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { EQUIPMENT_BALANCE } from '../../data/balance';
 import { breakOverchargeShieldOnCounter } from '../enemyAI/eliteActiveAffixes';
+import { scalePassiveProcDamage } from '../weapons/combatCommitmentAndParry';
 
 export interface RuneCombatContext {
   enemy?: EnemyEntity;
@@ -130,7 +131,7 @@ export function executeSocketedRuneEffect(
           if (!e.dying && Math.hypot(e.x - ox, e.y - oy) <= rad + e.radius) {
             e.burnTimer = Math.max(e.burnTimer ?? 0, 3.0);
             e.fractureTimer = Math.max(e.fractureTimer ?? 0, 2.5);
-            world.damageEnemy(e, Math.round(def.value * eleBoost), 0, 0, false);
+            world.damageEnemy(e, scalePassiveProcDamage(Math.round(def.value * eleBoost), 6), 0, 0, false);
           }
         }
       });
@@ -139,7 +140,7 @@ export function executeSocketedRuneEffect(
     case 'pyre_dash_zone': {
       if (!h.tryConsumeProc(player, key, sr.cooldownSec)) return;
       h.runGuarded(() =>
-        spawnCappedRuneZone(world, player, 'fire', player.x, player.y, def.radius ?? 82, def.durationSec ?? 2.6, Math.round(def.value * eleBoost)),
+        spawnCappedRuneZone(world, player, 'fire', player.x, player.y, def.radius ?? 82, def.durationSec ?? 2.6, scalePassiveProcDamage(Math.round(def.value * eleBoost), 5)),
       );
       break;
     }
@@ -163,7 +164,7 @@ export function executeSocketedRuneEffect(
           if (!e.dying && e.id !== ctx.enemy!.id && Math.hypot(e.x - ox, e.y - oy) <= rad + e.radius) {
             e.poisonTimer = Math.max(e.poisonTimer, def.durationSec ?? 3.2);
             e.fractureTimer = Math.max(e.fractureTimer ?? 0, 2.5);
-            world.damageEnemy(e, Math.round(def.value * eleBoost), 0, 0, false);
+            world.damageEnemy(e, scalePassiveProcDamage(Math.round(def.value * eleBoost), 6), 0, 0, false);
           }
         }
       });
@@ -178,7 +179,7 @@ export function executeSocketedRuneEffect(
         for (const e of world.enemies) {
           if (!e.dying && Math.hypot(e.x - player.x, e.y - player.y) <= rad + e.radius) {
             e.freezeTimer = Math.max(e.freezeTimer, def.durationSec ?? 2.0);
-            world.damageEnemy(e, Math.round(def.value * eleBoost), 0, 0, false);
+            world.damageEnemy(e, scalePassiveProcDamage(Math.round(def.value * eleBoost), 6), 0, 0, false);
           }
         }
       });
@@ -193,7 +194,7 @@ export function executeSocketedRuneEffect(
         world.restoreMana(10, false);
         for (const e of world.enemies) {
           if (!e.dying && Math.hypot(e.x - ox, e.y - oy) <= rad + e.radius) {
-            world.damageEnemy(e, Math.round(def.value * eleBoost), 0, 0, false);
+            world.damageEnemy(e, scalePassiveProcDamage(Math.round(def.value * eleBoost), 6), 0, 0, false);
           }
         }
       });
@@ -205,7 +206,7 @@ export function executeSocketedRuneEffect(
       if (!target || !h.tryConsumeProc(player, key, sr.cooldownSec)) return;
       h.runGuarded(() => {
         spawnCappedRuneArc(world, player.x, player.y, target.x, target.y, '#22d3ee');
-        world.damageEnemy(target, Math.round(def.value * eleBoost), 0, 0, false);
+        world.damageEnemy(target, scalePassiveProcDamage(Math.round(def.value * eleBoost), 6), 0, 0, false);
       });
       break;
     }
@@ -216,22 +217,22 @@ export function executeSocketedRuneEffect(
         player.classSkillCooldownTimer = Math.max(0, (player.classSkillCooldownTimer ?? 0) - 0.6);
         if (target) {
           spawnCappedRuneArc(world, ox, oy, target.x, target.y, '#a855f7');
-          world.damageEnemy(target, Math.round(def.value * eleBoost), 0, 0, false);
+          world.damageEnemy(target, scalePassiveProcDamage(Math.round(def.value * eleBoost), 6), 0, 0, false);
         }
       });
       break;
     }
     case 'kinetic_prism_shard': {
       if (!h.tryConsumeProc(player, key, sr.cooldownSec)) return;
-      h.runGuarded(() => spawnRuneRicochetBolt(world, player, player.aimAngle, def.value, '#fde047'));
+      h.runGuarded(() => spawnRuneRicochetBolt(world, player, player.aimAngle, scalePassiveProcDamage(def.value, 6), '#fde047'));
       break;
     }
     case 'dash_flank_shards': {
       if (!h.tryConsumeProc(player, key, sr.cooldownSec)) return;
       h.runGuarded(() => {
         const base = ctx.dirX !== undefined && ctx.dirY !== undefined ? Math.atan2(ctx.dirY, ctx.dirX) : player.aimAngle;
-        spawnRuneRicochetBolt(world, player, base + Math.PI * 0.5, def.value, '#facc15');
-        spawnRuneRicochetBolt(world, player, base - Math.PI * 0.5, def.value, '#facc15');
+        spawnRuneRicochetBolt(world, player, base + Math.PI * 0.5, scalePassiveProcDamage(def.value, 6), '#facc15');
+        spawnRuneRicochetBolt(world, player, base - Math.PI * 0.5, scalePassiveProcDamage(def.value, 6), '#facc15');
       });
       break;
     }

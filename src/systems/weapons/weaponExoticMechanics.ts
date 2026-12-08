@@ -15,16 +15,19 @@ import {
   getRelicCount,
 } from '../RelicSystem';
 import { decoratePlayerProjectile, prepareShotWithRelics, type ShotRelicPlan } from '../relicCombatHooks';
+import { commitRangedShotAfterFire, evaluateRangedShotCommitment } from './combatCommitmentAndParry';
 import { firePrimaryMeleeWeapon } from './weaponPrimaryMelee';
 
 export const MAX_TURRETS_PER_PLAYER = 2;
 
 function tryBeginExoticShot(world: World, player: PlayerEntity, baseManaCost: number): ShotRelicPlan | null {
-  const plan = prepareShotWithRelics(world, player, baseManaCost);
+  const commit = evaluateRangedShotCommitment(world, player, player.activeWeapon, baseManaCost);
+  const plan = prepareShotWithRelics(world, player, commit.manaCost);
   if (plan.manaCost > 0 && !world.spendMana(plan.manaCost)) {
     player.relicShots = Math.max(0, player.relicShots - 1);
     return null;
   }
+  plan.damageMult *= commit.damageMult;
   return plan;
 }
 
@@ -90,8 +93,8 @@ export function fireExoticWeapon(
         vy: Math.sin(ang) * speed,
         radius: (count > 1 ? 5.6 : 6.4) * plan.radiusMult,
         damage: dmg,
-        shotManaCost: meta.manaCost,
-        manaRefund: meta.manaRefund,
+        shotManaCost: plan.manaCost,
+        manaRefund: 0,
         maxLife: count > 1 ? 0.72 : 1.1,
         pierceLeft: (meta.pierce ?? 0) + pierce,
         bouncesLeft: bounces,
@@ -145,8 +148,8 @@ export function fireExoticWeapon(
         vy: Math.sin(ang) * speed,
         radius: 5.5 * plan.radiusMult,
         damage: dmg,
-        shotManaCost: meta.manaCost,
-        manaRefund: i === 1 ? meta.manaRefund : 0,
+        shotManaCost: plan.manaCost,
+        manaRefund: 0,
         maxLife: 1.35,
         pierceLeft: pierce,
         bouncesLeft: bounces,
@@ -168,8 +171,8 @@ export function fireExoticWeapon(
         vy: Math.sin(ang) * speed,
         radius: 10.5 * plan.radiusMult,
         damage: dmg,
-        shotManaCost: meta.manaCost,
-        manaRefund: meta.manaRefund,
+        shotManaCost: plan.manaCost,
+        manaRefund: 0,
         splashRadius: 0, // 0 = outbound, 1 = returning
         maxLife: 1.55,
         pierceLeft: (meta.pierce ?? 3) + pierce,
@@ -194,7 +197,7 @@ export function fireExoticWeapon(
       vy: dirY * lobSpeed,
       radius: 9.5 * plan.radiusMult,
       damage: dmg,
-      manaRefund: meta.manaRefund,
+      manaRefund: 0,
       splashRadius: meta.splashRadius ?? 96,
       selfDamage: meta.id === 'clockwork_bomb' ? 1 : 0,
       maxLife: life,
@@ -214,7 +217,7 @@ export function fireExoticWeapon(
       vy: dirY * speed,
       radius: 11 * plan.radiusMult,
       damage: dmg,
-      manaRefund: meta.manaRefund,
+      manaRefund: 0,
       maxLife: 2.25,
       pierceLeft: (meta.pierce ?? 1) + pierce,
       bouncesLeft: (meta.bounces ?? 4) + bounces,
@@ -236,8 +239,8 @@ export function fireExoticWeapon(
         vy: Math.sin(ang) * speed,
         radius: 8 * plan.radiusMult,
         damage: dmg,
-        shotManaCost: meta.manaCost,
-        manaRefund: i === 0 ? meta.manaRefund : 0,
+        shotManaCost: plan.manaCost,
+        manaRefund: 0,
         maxLife: 0.42,
         pierceLeft: 1 + pierce,
         bouncesLeft: bounces,
@@ -256,7 +259,7 @@ export function fireExoticWeapon(
       vy: dirY * speed,
       radius: 13 * plan.radiusMult,
       damage: dmg,
-      manaRefund: meta.manaRefund,
+      manaRefund: 0,
       splashRadius: meta.splashRadius ?? 150,
       maxLife: 1.85,
       pierceLeft: 99,
@@ -277,7 +280,7 @@ export function fireExoticWeapon(
       vy: dirY * speed,
       radius: (meta.id === 'tesla_staff' ? 8.0 : 5.0) * plan.radiusMult,
       damage: dmg,
-      manaRefund: meta.manaRefund,
+      manaRefund: 0,
       maxLife: 1.2,
       pierceLeft: (meta.pierce ?? 0) + pierce,
       bouncesLeft: bounces,
@@ -292,6 +295,7 @@ export function fireExoticWeapon(
 
   world.shotsFired += 1;
   player.weaponCooldownTimer = cd;
+  commitRangedShotAfterFire(player, meta.id, cd);
   applyRecoilSquash(player, 0.88, 1.12, 5.2);
   world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, meta.color, 24, 0.085);
   world.spawnDirectionalParticles(muzzleX, muzzleY, dirX, dirY, meta.color, 6, 200);
@@ -347,7 +351,7 @@ export function updateExoticSummons(world: World, dt: number): void {
         vy: by * 880,
         radius: 4.5,
         damage: boltDamage,
-        manaRefund: k === 0 ? 2 : 0,
+        manaRefund: 0,
         maxLife: 0.9,
         pierceLeft: pierce,
         bouncesLeft: bounces,

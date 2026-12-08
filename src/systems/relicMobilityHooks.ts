@@ -10,6 +10,7 @@ import {
 } from './RelicSystem';
 
 import { getExpandedRelicStats, hasAnchorRule } from './relicExpandedHooks';
+import { scalePassiveProcDamage } from './weapons/combatCommitmentAndParry';
 
 /**
  * Dash hooks: Estela de Napalm, Paso Espectral, Velocista Fantasma synergy,
@@ -33,7 +34,7 @@ export function onPlayerDashRelics(
   const napalmStacks = getRelicCount(player, 'napalm_trail');
   if (napalmStacks > 0 && tryConsumeRelicProc(world, player, 'napalm_trail', 0.08)) {
     const cfg = RELIC_MAP.napalm_trail.params;
-    const emberDps = Math.round((cfg.emberDps + (napalmStacks - 1) * 10) * fireDmgMult);
+    const emberDps = scalePassiveProcDamage(Math.round((cfg.emberDps + (napalmStacks - 1) * 10) * fireDmgMult), 6);
     for (let i = 0; i < cfg.emberCount; i++) {
       const dist = i * cfg.emberSpacing;
       spawnStatusZoneCapped(world, {
@@ -56,7 +57,7 @@ export function onPlayerDashRelics(
   if (spectralStacks > 0 && tryConsumeRelicProc(world, player, 'spectral_step', 0.08)) {
     const cfg = RELIC_MAP.spectral_step.params;
     const radius = cfg.radius + (spectralStacks - 1) * 16;
-    const dmg = cfg.damage + (spectralStacks - 1) * 7;
+    const dmg = scalePassiveProcDamage(cfg.damage + (spectralStacks - 1) * 7, 5);
     const manaGain = Math.round(player.maxMana * cfg.manaRestorePct);
     world.restoreMana(manaGain, true);
     world.spawnShockwave(player.x, player.y, radius, '#a3e635', 0.24);
@@ -83,7 +84,7 @@ export function onPlayerDashRelics(
       if (dist <= cfg.pulseRadius + e.radius) {
         const px = dist > 0.1 ? dx / dist : nx;
         const py = dist > 0.1 ? dy / dist : ny;
-        world.damageEnemy(e, cfg.pulseDamage, px * cfg.pulseKnockback, py * cfg.pulseKnockback, false);
+        world.damageEnemy(e, scalePassiveProcDamage(cfg.pulseDamage, 5), px * cfg.pulseKnockback, py * cfg.pulseKnockback, false);
       }
     }
   }
@@ -96,7 +97,7 @@ export function onPlayerDashRelics(
       const e = world.enemies[i];
       if (e.dying) continue;
       if (Math.hypot(e.x - player.x, e.y - player.y) <= r + e.radius) {
-        world.damageEnemy(e, expanded.onDashShockDmg, nx * 160, ny * 160, false);
+        world.damageEnemy(e, scalePassiveProcDamage(expanded.onDashShockDmg, 6), nx * 160, ny * 160, false);
       }
     }
   }
@@ -176,7 +177,7 @@ export function onGoldPickupRelics(
   }
   if (!nearest) return;
 
-  const dmg = cfg.sparkDamage + (stacks - 1) * 10;
+  const dmg = scalePassiveProcDamage(cfg.sparkDamage + (stacks - 1) * 10, 6);
   spawnChainArc(world, originX, originY, nearest.x, nearest.y, '#facc15', 3.2, 0.22);
   world.spawnParticles(nearest.x, nearest.y, '#fde047', 8, 190, [2, 4]);
   world.withPlayer(player, () => {

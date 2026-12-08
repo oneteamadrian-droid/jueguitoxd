@@ -80,13 +80,13 @@ export const ECONOMY_BALANCE = {
   /** Tight starting gold calibrated so Stage 1 Rooms 1-4 accumulate ~55-85 AU before Boss 1. */
   startingGold: 10,
   sandboxStartingGold: 120,
-  /** Stage 1 normal enemy yields 2 AU (~10-14 AU per combat room), scaling cleanly in Stages 2-5. */
-  normalBaseGold: 2,
-  normalGoldPerStage: 0.9,
-  normalGoldPerRoom: 0.08,
+  /** Stage 1 normal enemy yields 2 AU (~14 AU per denser combat room), scaling cleanly in Stages 2-5. */
+  normalBaseGold: 1.35,
+  normalGoldPerStage: 0.95,
+  normalGoldPerRoom: 0.06,
   /** Focused gold payouts on elites, risk mutators, and bosses. */
   eliteDropCount: 2,
-  eliteBaseGoldPerShard: 5,
+  eliteBaseGoldPerShard: 3,
   eliteGoldPerStage: 2.5,
   bossDropCount: 5,
   bossBaseGoldPerShard: 10,

@@ -209,7 +209,7 @@ export function buildProceduralCombatCandidate(
     }
   }
 
-  const desiredSpawns = Math.min(18, 7 + Math.floor(roomNumber * 0.95));
+  const desiredSpawns = Math.min(24, 10 + Math.floor(roomNumber * 1.15));
   const enemySpawns: Vec2[] = [];
   for (let tries = 0; tries < 220 && enemySpawns.length < desiredSpawns; tries++) {
     const sx = rng.range(wall + 84, width - wall - 84);

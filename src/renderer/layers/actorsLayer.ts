@@ -216,6 +216,53 @@ export function drawSinglePlayer(
     ctx.restore();
   }
 
+  // Diegetic Strict Parry indicator beside player (active 0.16s window / 0.78s miss CD / ready pip)
+  const parryWin = p.parryWindowTimer ?? 0;
+  const parryCd = p.parryCooldown ?? 0;
+  const heat = p.triggerHeat ?? 0;
+  if (parryWin > 0) {
+    ctx.save();
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, p.radius + 11, p.aimAngle - 0.95, p.aimAngle + 0.95);
+    ctx.stroke();
+    ctx.restore();
+  } else if (parryCd > 0) {
+    const ratio = Math.max(0, Math.min(1, 1 - parryCd / 0.78));
+    ctx.save();
+    ctx.strokeStyle = 'rgba(217, 38, 56, 0.75)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(p.radius + 12, -p.radius + 4, 5.5, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ratio);
+    ctx.stroke();
+    ctx.restore();
+  } else if (world.livingEnemyCount() > 0) {
+    ctx.save();
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(p.radius + 12, -p.radius - 1);
+    ctx.lineTo(p.radius + 16, -p.radius + 4);
+    ctx.lineTo(p.radius + 12, -p.radius + 9);
+    ctx.lineTo(p.radius + 8, -p.radius + 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (heat > 0.3) {
+    ctx.save();
+    ctx.strokeStyle = heat > 0.75 ? '#f43f5e' : '#fb923c';
+    ctx.lineWidth = 2.0;
+    ctx.globalAlpha = Math.min(0.85, 0.3 + heat * 0.55);
+    ctx.beginPath();
+    ctx.arc(0, 4, p.radius + 14, Math.PI * 0.25, Math.PI * 0.25 + Math.PI * 0.5 * heat);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // Functional Hyper-Reflex sigil aura or crisp elemental status ring
   if (p.hyperReflexTimer > 0) {
     ctx.save();

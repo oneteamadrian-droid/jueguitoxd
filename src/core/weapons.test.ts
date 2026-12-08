@@ -221,21 +221,23 @@ test('Exotic mechanics: charge release, chakram return, scythe combo + parry, gr
   }
   assert.ok(returned, 'Chakram must reverse and return to the player');
 
-  // Reaper scythe: combo advances and the slash destroys enemy bullets
+  // Reaper scythe: combo advances and strict parry reflects incoming enemy bullets
   const wScy = createArena('SCYTHE', 'reaper_scythe');
   const inScy = new ScriptedInput();
   spawnDummy(wScy, 470, 360);
   const bullet = wScy.spawnProjectile({
     owner: 'enemy', kind: 'bolt', x: 450, y: 360, vx: -10, vy: 0, radius: 6, damage: 10, maxLife: 3, pierceLeft: 0, bouncesLeft: 0, color: '#f00',
   });
+  let sawReflected = false;
   const steps = new Set<number>();
   inScy.held = true;
   for (let f = 0; f < 90; f++) {
     tick(wScy, inScy, 1);
+    if (bullet.owner === 'player' && bullet.parryReflected) sawReflected = true;
     steps.add(wScy.player.meleeComboStep);
   }
   assert.ok(steps.size >= 3, `Scythe combo must cycle 3 steps (saw ${[...steps].join(',')})`);
-  assert.equal(bullet.active, false, 'Scythe slash must destroy enemy bullets');
+  assert.ok(sawReflected || !bullet.active, 'Scythe strict parry must reflect enemy bullets');
 
   // Singularity: pulls nearby enemies toward the orb
   const wSing = createArena('SING', 'singularity');

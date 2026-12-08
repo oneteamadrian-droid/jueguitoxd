@@ -10,6 +10,7 @@ import { handlePrimaryWeaponFire } from './weapons/weaponFiring';
 import { executeActiveAbility, executeMeleeSlash } from './weapons/weaponMeleeAndAbility';
 import { executeClassActiveSkill } from './skills/classActiveSkills';
 import { onEquipmentShotFired } from './rpg/equipmentCombatHooks';
+import { tickCombatCommitmentAndParry } from './weapons/combatCommitmentAndParry';
 
 export { executeActiveAbility, executeClassActiveSkill, executeMeleeSlash };
 
@@ -46,9 +47,9 @@ export function updateWeaponSystem(
     return;
   }
 
-  if (player.mana < player.maxMana) {
-    player.mana = Math.min(player.maxMana, player.mana + player.stats.manaRegen * dt);
-  }
+  const snap = input.getSnapshot();
+  const wantsFire = input.consumeFlickBuffer() || snap.primaryHeld;
+  tickCombatCommitmentAndParry(world, player, wantsFire, dt);
 
   // Active Skill [C]
   if (input.consumeAbilityBuffer()) {
@@ -76,8 +77,6 @@ export function updateWeaponSystem(
     }
   }
 
-  const snap = input.getSnapshot();
-  const wantsFire = input.consumeFlickBuffer() || snap.primaryHeld;
   const activeMeta = WEAPON_META_MAP[player.activeWeapon];
 
   const shotsBefore = world.shotsFired;
