@@ -6,6 +6,7 @@ import { GamepadAdapter } from '../../engine/GamepadAdapter';
 import type { MultiplayerLobbyState } from '../../engine/MultiplayerClient';
 import { ClientPredictor } from '../../engine/net/netPrediction';
 import type { RemoteInput } from '../../engine/RemoteInput';
+import type { RendererSelectionResult } from '../../renderer/rendererContract';
 
 export const BOSS_INTRO_DURATION = 1.9;
 /** Seconds a squad member has to choose in an upgrade/NPC window before the game auto-resolves it. */
@@ -24,6 +25,7 @@ export const HUD_THROTTLE_SECONDS = 0.1;
 export interface ControllerState {
   readonly canvas: HTMLCanvasElement;
   readonly handleFirstUserGesture: () => void;
+  readonly rendererSelection: RendererSelectionResult;
   readonly subscribers: Set<HudSubscriber>;
   hudThrottleTimer: number;
   lastHudKey: string;
@@ -67,10 +69,16 @@ export interface ControllerState {
 export function createControllerState(
   canvas: HTMLCanvasElement,
   handleFirstUserGesture: () => void,
+  rendererSelection: RendererSelectionResult = {
+    requested: 'canvas',
+    active: 'canvas',
+    fallbackReason: null,
+  },
 ): ControllerState {
   return {
     canvas,
     handleFirstUserGesture,
+    rendererSelection,
     subscribers: new Set<HudSubscriber>(),
     hudThrottleTimer: 0,
     lastHudKey: '',
@@ -118,20 +126,10 @@ export function blurActiveElement(): void {
 
 export function snapCameraToLocal(ctrl: GameController): void {
   const me = ctrl.world.getLocalPlayer();
-  const targetZoom = ctrl.camera.computeTargetZoom(
-    ctrl.renderer.viewportWidth,
-    ctrl.renderer.viewportHeight,
-    ctrl.world.room.isBossRoom,
-  );
+  const { width, height } = ctrl.renderer.getViewportMetrics();
+  const targetZoom = ctrl.camera.computeTargetZoom(width, height, ctrl.world.room.isBossRoom);
   ctrl.camera.setZoom(targetZoom);
-  ctrl.camera.snapToClamped(
-    me.x,
-    me.y,
-    ctrl.world.room.width,
-    ctrl.world.room.height,
-    ctrl.renderer.viewportWidth,
-    ctrl.renderer.viewportHeight,
-  );
+  ctrl.camera.snapToClamped(me.x, me.y, ctrl.world.room.width, ctrl.world.room.height, width, height);
 }
 
 export function emitNotice(state: ControllerState, n: MpNotice): void {

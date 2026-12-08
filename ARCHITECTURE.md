@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — Solo un Roguelike Normal
 
-Documentación arquitectónica real y actualizada al código implementado en `solo-un-roguelike-normal` (`feat/city-hub-and-multi-act-campaign`).
+Documentación arquitectónica real y actualizada al código implementado en `solo-un-roguelike-normal` (`feat/renderer-interface-and-asset-manifest`).
 
 ## A. Arquitectura General y Fronteras de Capas
 
@@ -32,7 +32,13 @@ src/systems/*      → Sistemas a 60 Hz (Movement, Weapon, EnemyAI, Collision, P
                      enemyAI/{stageEscalation, eliteActiveAffixes, antiStaticPressure, bossPatterns*},
                      rpg/{equipmentCombatHooks, runeAndDoctrineHooks, runeEffectExecutor})
    ▲
-src/renderer/*     → Capa pura de presentación 2D HTML5 Canvas (CanvasRenderer.ts)
+src/engine/*       → Infraestructura determinista/headless (GameLoop, SeededRng, EventBus, Camera, InputManager,
+                     net/*, assets/{assetManifestTypes, assetManifestValidator, assetRegistry}.ts)
+   ▲
+src/renderer/*     → Capa pura de presentación desacoplada vía contrato IGameRenderer (rendererContract.ts)
+                     ├── Selector ?renderer=canvas|pixi con fallback determinista a Canvas 2D
+                     ├── CanvasRenderer.ts (implementación 2D HTML5 Canvas vigente)
+                     ├── depth/{depth25DMetrics, biomeArchitectureBake, cityHubDepth25D, ySortedWorldLayer, ...}.ts
                      └── layers/{cityHubLayer, actorsLayer, arenaFloorLayer, enemiesLayer, lightingLayer, ...}.ts
    ▲
 src/ui/*           → React HUD, Modales, Lobby y Móvil (jamás mutan simulación; toda acción pasa por GameController)
@@ -127,10 +133,28 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
 
 ---
 
-## I. Restricciones Técnicas y Suite de Verificación
+## I. Contrato de Renderizado (`IGameRenderer`) y Manifiesto de Assets (`public/assets/`)
+
+Para permitir el trasplante progresivo a **PixiJS v8 (WebGL)** y arte Hi-Bit real (spritesheets, tilesets y mapas LDtk) sin alterar la simulación determinista ni la UI React:
+
+1. **Contrato agnóstico `IGameRenderer` (`src/renderer/rendererContract.ts`)**:
+   - Define ciclo de vida unificado: `mount(canvas)`, `resize(width?, height?)`, `render(world, camera, pointer, phase, alpha, realDt)`, `getViewportMetrics()`, `clearRoomCaches()` y `dispose()`.
+   - `GameController`, `controllerState.ts`, `controllerLoop.ts`, `controllerActions.ts` y `App.tsx` operan exclusivamente contra `IGameRenderer` y la factory `createGameRenderer(...)`.
+   - **Selector de backend (`?renderer=canvas|pixi`)**: `parseRendererBackend()` sanea cualquier valor inválido a `'canvas'`. Si se solicita `pixi` antes de registrar el backend WebGL (PR #34) o si WebGL no está disponible/falla al iniciar, `createGameRenderer()` degrada limpiamente a `CanvasRenderer` registrando el `fallbackReason` sin crashear.
+2. **Sistema de Manifiesto y Registro de Assets (`src/engine/assets/`)**:
+   - `assetManifestTypes.ts`: contrato v1 (`AssetManifest`) con `tileSizePx: 16 | 32`, `spritesheets` (estados `idle|run|dash|attack|parry|windup|hurt|death`, `pivotY` normalizado en `[0, 1]` para alineación 2.5D con `footY`, `normalMap` opcional, `placeholder`), `tilesets` por bioma/hub y `ldtkMaps` opcionales.
+   - `assetManifestValidator.ts`: validador/saneador puro (Node/browser-safe, cero DOM, cero RNG) que valida dimensiones, `frameCount > 0`, `fps` válidos, `pivotY ∈ [0, 1]`, bloquea path traversal (`..`, URLs externas, rutas absolutas, secuencias codificadas) y resuelve clips/frames de forma determinista con fallbacks seguros.
+   - `assetRegistry.ts`: registro asíncrono headless-safe (`loadManifest`, `loadManifestFromData`, `preloadTextures`, `resolveSpriteFrame`) con estados `idle | loading | ready | fallback` que omite precarga de entradas `placeholder: true` y jamás muta `SeededRng`.
+3. **Zona oficial de arte y mapas (`public/assets/`)**:
+   - `public/assets/` queda **explícitamente habilitada** como carpeta oficial para el manifiesto (`public/assets/manifest.json`), spritesheets, normal maps, tilesets y mapas LDtk, permitiendo intercambiar packs de arte de forma 100% data-driven.
+   - Los archivos raíz de `public/` (`icon.svg`, `apple-touch-icon.png`, `pwa-192x192.png`, `pwa-512x512.png`, `pwa-maskable-512x512.png`) permanecen **estrictamente congelados** para preservar la configuración PWA/Service Worker.
+
+---
+
+## J. Restricciones Técnicas y Suite de Verificación
 
 - **Límite de líneas**: todos los módulos nuevos/modificados `< 500` líneas; monolitos protegidos (`World.ts` 470, `RelicSystem.ts` 499, `classActiveSkills.ts` 494, `bossPatterns*.ts`) con `net <= 0`; `App.tsx <= 468`.
 - **Determinismo estricto**: cero `Math.random()` en `src/core/`, `src/systems/`, `src/entities/` y `src/engine/`; solo `SeededRng`.
 - **Cero silenciamiento de tipos**: cero `as any`, `@ts-ignore` o `@ts-expect-error`.
-- **Cero dependencias npm nuevas** y zona congelada `public/` intacta.
-- **Pipeline de verificación**: `npm run verify` (`tsc --noEmit`, 22 suites de pruebas incluyendo `src/core/cityHubAndCampaign.test.ts` y `src/ui/mobile/mobileViewport.test.ts`, y `vite build`).
+- **Cero dependencias npm nuevas** en esta etapa y archivos raíz de PWA/iconos en `public/` intactos (`public/assets/` habilitada únicamente para arte y mapas validados por `manifest.json`).
+- **Pipeline de verificación**: `npm run verify` (`tsc --noEmit`, suite completa incluyendo `src/engine/assetAndRendererContract.test.ts`, y `vite build`).

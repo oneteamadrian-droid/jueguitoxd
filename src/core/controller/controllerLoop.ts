@@ -28,13 +28,8 @@ export function fixedUpdate(ctrl: GameController, state: ControllerState, fixedD
 
 export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fixedDt: number): void {
   const phase = ctrl.fsm.phase;
-  ctrl.input.updateWorldPointer(
-    ctrl.camera.x,
-    ctrl.camera.y,
-    ctrl.renderer.viewportWidth,
-    ctrl.renderer.viewportHeight,
-    ctrl.camera.zoom,
-  );
+  const { width: viewW, height: viewH } = ctrl.renderer.getViewportMetrics();
+  ctrl.input.updateWorldPointer(ctrl.camera.x, ctrl.camera.y, viewW, viewH, ctrl.camera.zoom);
 
   if (phase === 'title') {
     updateEnemyAISystem(ctrl.world, ctrl.input.pointer, fixedDt, true);
@@ -164,17 +159,18 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
 
 export function visualUpdate(ctrl: GameController, state: ControllerState, realDt: number): void {
   const phase = ctrl.fsm.phase;
+  const { width: viewW, height: viewH } = ctrl.renderer.getViewportMetrics();
 
   if (phase === 'title') {
     ctrl.world.updateVisualPools(realDt);
-    ctrl.camera.updateZoom(ctrl.renderer.viewportWidth, ctrl.renderer.viewportHeight, false, realDt);
+    ctrl.camera.updateZoom(viewW, viewH, false, realDt);
     ctrl.camera.updateAmbientPan(ctrl.world.room.width, ctrl.world.room.height, realDt);
     return;
   }
 
   if (phase === 'boss_intro') {
     ctrl.world.updateVisualPools(realDt * 0.25);
-    ctrl.camera.updateZoom(ctrl.renderer.viewportWidth, ctrl.renderer.viewportHeight, true, realDt);
+    ctrl.camera.updateZoom(viewW, viewH, true, realDt);
     const boss = ctrl.world.getLivingBoss();
     if (boss) {
       ctrl.camera.updateFollow(
@@ -184,8 +180,8 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
         0,
         ctrl.world.room.width,
         ctrl.world.room.height,
-        ctrl.renderer.viewportWidth,
-        ctrl.renderer.viewportHeight,
+        viewW,
+        viewH,
         realDt,
       );
     }
@@ -194,12 +190,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
 
   if (phase === 'playing' || phase === 'hub') {
     ctrl.world.updateVisualPools(realDt);
-    ctrl.camera.updateZoom(
-      ctrl.renderer.viewportWidth,
-      ctrl.renderer.viewportHeight,
-      phase === 'hub' ? false : ctrl.world.room.isBossRoom,
-      realDt,
-    );
+    ctrl.camera.updateZoom(viewW, viewH, phase === 'hub' ? false : ctrl.world.room.isBossRoom, realDt);
     const me = ctrl.world.getLocalPlayer();
     // A fallen player spectates the nearest living teammate instead of staring at their own body.
     const camTarget = me.hp > 0 ? me : (ctrl.world.nearestLivingPlayer(me.x, me.y) ?? me);
@@ -212,8 +203,8 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
       aimOffsetY,
       ctrl.world.room.width,
       ctrl.world.room.height,
-      ctrl.renderer.viewportWidth,
-      ctrl.renderer.viewportHeight,
+      viewW,
+      viewH,
       realDt,
     );
 

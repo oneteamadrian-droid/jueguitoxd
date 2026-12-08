@@ -342,6 +342,7 @@ export function returnToTitle(ctrl: GameController, state: ControllerState): voi
   setWorldHubMode(ctrl.world, false);
   persistRunEquipmentProfile(ctrl.world);
   ctrl.world.resetRun(ctrl.world.seed, true);
+  ctrl.renderer.clearRoomCaches();
   ctrl.camera.snapTo(ctrl.world.room.width * 0.5, ctrl.world.room.height * 0.5);
   ctrl.fsm.forceSet('title');
   ctrl.audio.setMusicState('title', ctrl.world.room.biomeId, false);
@@ -388,7 +389,7 @@ export function destroy(ctrl: GameController, state: ControllerState): void {
   state.canvas.removeEventListener('pointerdown', state.handleFirstUserGesture);
   ctrl.loop.stop();
   ctrl.input.detach();
-  ctrl.renderer.destroy();
+  ctrl.renderer.dispose();
   ctrl.bus.clear();
   state.subscribers.clear();
 }

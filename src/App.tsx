@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { parseChallengeParams, type FriendChallenge } from './core/challenge';
 import { GameController } from './core/GameController';
+import { parseRendererBackend } from './renderer/rendererContract';
 import type { HudSnapshot, RoomNpcKind } from './core/types';
 import { BossIntroOverlay } from './ui/BossIntroOverlay';
 import { BuildInspectorDrawer, type InspectorMainTab } from './ui/BuildInspectorDrawer';
@@ -124,8 +125,9 @@ export default function App() {
     const forcedNpc: RoomNpcKind | undefined =
       npcParam === 'blacksmith' || npcParam === 'healer' ? npcParam : undefined;
     const startWithTwoWeapons = params.get('weapons') === '2';
+    const rendererBackend = parseRendererBackend(window.location.search);
 
-    const controller = new GameController(canvas, seedParam);
+    const controller = new GameController(canvas, seedParam, { rendererBackend, rendererSearch: window.location.search });
     controllerRef.current = controller;
     if (params.get('debug') === '1') {
       // Test/diagnostic hook only (never active in normal play).

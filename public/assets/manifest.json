@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "basePath": "assets",
+  "tileSizePx": 32,
+  "defaultPivotY": 0.86,
+  "spritesheets": {
+    "player_default": {
+      "id": "player_default",
+      "path": "sprites/player_default.png",
+      "normalMap": "sprites/player_default_n.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotX": 0.5,
+      "pivotY": 0.86,
+      "placeholder": true,
+      "fallbackState": "idle",
+      "notes": "Hero vertical-slice spritesheet (Hi-Bit 32x32, footY anchor at 86% height).",
+      "animations": {
+        "idle": { "row": 0, "startFrame": 0, "frameCount": 4, "fps": 6, "loop": true },
+        "run": { "row": 1, "startFrame": 0, "frameCount": 6, "fps": 12, "loop": true },
+        "dash": { "row": 2, "startFrame": 0, "frameCount": 3, "fps": 18, "loop": false },
+        "attack": { "row": 3, "startFrame": 0, "frameCount": 4, "fps": 16, "loop": false },
+        "parry": { "row": 4, "startFrame": 0, "frameCount": 3, "fps": 15, "loop": false },
+        "windup": { "row": 5, "startFrame": 0, "frameCount": 2, "fps": 10, "loop": false },
+        "hurt": { "row": 6, "startFrame": 0, "frameCount": 2, "fps": 12, "loop": false },
+        "death": { "row": 7, "startFrame": 0, "frameCount": 4, "fps": 10, "loop": false }
+      }
+    },
+    "enemy_swarmer": {
+      "id": "enemy_swarmer",
+      "path": "sprites/enemy_swarmer.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotX": 0.5,
+      "pivotY": 0.84,
+      "placeholder": true,
+      "fallbackState": "idle",
+      "notes": "Fast leaping rusher archetype (Act I Bastion).",
+      "animations": {
+        "idle": { "row": 0, "startFrame": 0, "frameCount": 4, "fps": 8, "loop": true },
+        "run": { "row": 1, "startFrame": 0, "frameCount": 6, "fps": 14, "loop": true },
+        "windup": { "row": 2, "startFrame": 0, "frameCount": 2, "fps": 10, "loop": false },
+        "attack": { "row": 3, "startFrame": 0, "frameCount": 3, "fps": 16, "loop": false },
+        "hurt": { "row": 4, "startFrame": 0, "frameCount": 2, "fps": 12, "loop": false },
+        "death": { "row": 5, "startFrame": 0, "frameCount": 4, "fps": 12, "loop": false }
+      }
+    },
+    "enemy_feinter": {
+      "id": "enemy_feinter",
+      "path": "sprites/enemy_feinter.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotX": 0.5,
+      "pivotY": 0.86,
+      "placeholder": true,
+      "fallbackState": "idle",
+      "notes": "Agile melee duelist with dash-feint and crisp parryable windup.",
+      "animations": {
+        "idle": { "row": 0, "startFrame": 0, "frameCount": 4, "fps": 7, "loop": true },
+        "run": { "row": 1, "startFrame": 0, "frameCount": 6, "fps": 12, "loop": true },
+        "dash": { "row": 2, "startFrame": 0, "frameCount": 3, "fps": 18, "loop": false },
+        "windup": { "row": 3, "startFrame": 0, "frameCount": 3, "fps": 10, "loop": false },
+        "attack": { "row": 4, "startFrame": 0, "frameCount": 4, "fps": 16, "loop": false },
+        "hurt": { "row": 5, "startFrame": 0, "frameCount": 2, "fps": 12, "loop": false },
+        "death": { "row": 6, "startFrame": 0, "frameCount": 4, "fps": 10, "loop": false }
+      }
+    },
+    "enemy_sniper": {
+      "id": "enemy_sniper",
+      "path": "sprites/enemy_sniper.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotX": 0.5,
+      "pivotY": 0.86,
+      "placeholder": true,
+      "fallbackState": "idle",
+      "notes": "Long-range laser-sight marksman with telegraph windup.",
+      "animations": {
+        "idle": { "row": 0, "startFrame": 0, "frameCount": 4, "fps": 6, "loop": true },
+        "run": { "row": 1, "startFrame": 0, "frameCount": 6, "fps": 10, "loop": true },
+        "windup": { "row": 2, "startFrame": 0, "frameCount": 3, "fps": 8, "loop": false },
+        "attack": { "row": 3, "startFrame": 0, "frameCount": 3, "fps": 14, "loop": false },
+        "hurt": { "row": 4, "startFrame": 0, "frameCount": 2, "fps": 12, "loop": false },
+        "death": { "row": 5, "startFrame": 0, "frameCount": 4, "fps": 10, "loop": false }
+      }
+    },
+    "enemy_bulwark": {
+      "id": "enemy_bulwark",
+      "path": "sprites/enemy_bulwark.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "pivotX": 0.5,
+      "pivotY": 0.88,
+      "placeholder": true,
+      "fallbackState": "idle",
+      "notes": "Heavy shielded vanguard unit (48x48 frame, grounded footY at 88%).",
+      "animations": {
+        "idle": { "row": 0, "startFrame": 0, "frameCount": 4, "fps": 5, "loop": true },
+        "run": { "row": 1, "startFrame": 0, "frameCount": 6, "fps": 9, "loop": true },
+        "windup": { "row": 2, "startFrame": 0, "frameCount": 3, "fps": 8, "loop": false },
+        "attack": { "row": 3, "startFrame": 0, "frameCount": 4, "fps": 12, "loop": false },
+        "parry": { "row": 4, "startFrame": 0, "frameCount": 2, "fps": 10, "loop": false },
+        "hurt": { "row": 5, "startFrame": 0, "frameCount": 2, "fps": 10, "loop": false },
+        "death": { "row": 6, "startFrame": 0, "frameCount": 5, "fps": 10, "loop": false }
+      }
+    },
+    "enemy_aegis_warden": {
+      "id": "enemy_aegis_warden",
+      "path": "sprites/enemy_aegis_warden.png",
+      "normalMap": "sprites/enemy_aegis_warden_n.png",
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "pivotX": 0.5,
+      "pivotY": 0.9,
+      "placeholder": true,
+      "fallbackState": "idle",
+      "notes": "Act I Boss / Iron Aegis Warden (64x64 frame with normal map lighting support).",
+      "animations": {
+        "idle": { "row": 0, "startFrame": 0, "frameCount": 6, "fps": 7, "loop": true },
+        "run": { "row": 1, "startFrame": 0, "frameCount": 6, "fps": 10, "loop": true },
+        "dash": { "row": 2, "startFrame": 0, "frameCount": 4, "fps": 16, "loop": false },
+        "windup": { "row": 3, "startFrame": 0, "frameCount": 4, "fps": 9, "loop": false },
+        "attack": { "row": 4, "startFrame": 0, "frameCount": 6, "fps": 14, "loop": false },
+        "parry": { "row": 5, "startFrame": 0, "frameCount": 3, "fps": 12, "loop": false },
+        "hurt": { "row": 6, "startFrame": 0, "frameCount": 2, "fps": 12, "loop": false },
+        "death": { "row": 7, "startFrame": 0, "frameCount": 6, "fps": 10, "loop": false }
+      }
+    }
+  },
+  "tilesets": {
+    "biome_tech_tileset": {
+      "id": "biome_tech_tileset",
+      "biomeId": "tech",
+      "path": "tilesets/biome_tech_tileset.png",
+      "normalMap": "tilesets/biome_tech_tileset_n.png",
+      "tileSizePx": 32,
+      "columns": 16,
+      "rows": 16,
+      "placeholder": true,
+      "notes": "Act I Bastion Quebrado (tech biome) 32x32 architectural slabs, walls, and trim."
+    },
+    "city_hub_tileset": {
+      "id": "city_hub_tileset",
+      "biomeId": "hub",
+      "path": "tilesets/city_hub_tileset.png",
+      "tileSizePx": 32,
+      "columns": 16,
+      "rows": 16,
+      "placeholder": true,
+      "notes": "City-Hub sanctuary plaza, forge stone, columns, and expedition portal floor tiles."
+    }
+  },
+  "ldtkMaps": {}
+}
