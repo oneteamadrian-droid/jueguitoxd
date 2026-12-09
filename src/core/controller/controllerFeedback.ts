@@ -353,8 +353,6 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
   if (phase === 'playing') {
     if (code === 'Escape' || code === 'KeyP') {
       ctrl.pause();
-    } else if (code === 'KeyR') {
-      ctrl.startNewRun(undefined, true);
     } else if (code === 'KeyE') {
       if (ctrl.world.netRole === 'client') {
         ctrl.net.sendAction({ type: 'interact' });
@@ -388,8 +386,6 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
   if (phase === 'paused') {
     if (code === 'Escape' || code === 'KeyP') {
       ctrl.resume();
-    } else if (code === 'KeyR') {
-      ctrl.startNewRun(undefined, true);
     }
     return;
   }
@@ -435,7 +431,7 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
   }
 
   if (phase === 'gameover') {
-    if (code === 'Enter' || code === 'Space' || code === 'KeyR') {
+    if (code === 'Enter' || code === 'Space' || (code === 'KeyR' && ctrl.world.netRole === 'solo')) {
       ctrl.startNewRun(undefined, true);
     }
   }

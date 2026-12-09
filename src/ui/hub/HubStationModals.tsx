@@ -15,6 +15,8 @@ import { FactionContractsPanel } from './FactionContractsPanel';
 
 export type ActiveHubModalKind = 'none' | 'cartographer' | 'contracts' | 'crossroads';
 
+type HubActionResult = { ok: boolean; reason?: string } | void;
+
 interface HubStationModalsProps {
   modal: ActiveHubModalKind;
   hud: HudSnapshot;
@@ -23,10 +25,10 @@ interface HubStationModalsProps {
   onSelectRouteStyle: (style: CampaignRouteStyleId) => void;
   onToggleEndgameModifier: (modId: string) => void;
   onLaunchExpedition: (actId: CampaignActId) => void;
-  onAcceptContract: (contractId: string) => void;
-  onAbandonContract: (contractId: string) => void;
-  onClaimContract: (contractId: string) => void;
-  onRerollContracts: () => void;
+  onAcceptContract: (contractId: string) => HubActionResult;
+  onAbandonContract: (contractId: string) => boolean | void;
+  onClaimContract: (contractId: string) => HubActionResult;
+  onRerollContracts: () => HubActionResult;
   onCommitCrossroads: (crossroadsId: string, optionId: string) => void;
   onOpenCodex: () => void;
 }
@@ -69,9 +71,17 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
   return (
     <div
       data-testid={`hub-modal-${modal}`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-40 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#060609]/92 y2k-scanlines"
     >
-      <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
+      <div
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+        className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start"
+      >
         <div className="y2k-frame y2k-frame-reticle w-full max-w-5xl p-4 sm:p-5 my-auto shrink-0 border-[#c9973e]">
           <div className="flex items-start justify-between gap-3 mb-3">
             <div className="min-w-0">

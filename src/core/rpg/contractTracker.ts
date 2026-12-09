@@ -15,7 +15,7 @@ import type { RpgProfileV4 } from '../../data/rpgCore';
 import { SeededRng } from '../../engine/SeededRng';
 import type { World } from '../World';
 import { grantCraftMaterials, grantRuneToInventory } from './blacksmithCrafting';
-import { getFactionStandingRep, MAX_ACTIVE_CONTRACTS } from './campaignSanitizer';
+import { MAX_ACTIVE_CONTRACTS, sanitizeCampaignProfileExtensions } from './campaignSanitizer';
 import {
   applyFactionStandingDelta,
   ensureCampaignProfile,
@@ -26,8 +26,18 @@ import { updateCachedRpgProfile } from './rpgPersistence';
 
 const boundWorlds = new WeakSet<World>();
 
-export function getAvailableContractOffers(profile: RpgProfileV4, boardSeed = 'CITADEL'): TacticalContractDef[] {
-  const clean = ensureCampaignProfile(profile);
+export type CampaignProfileReadView = Partial<
+  Pick<RpgProfileV4, 'factions' | 'campaignState' | 'activeContracts' | 'factionRanks' | 'hubUnlocks' | 'campaignDecisions'>
+>;
+
+export function getAvailableContractOffers(
+  profile: CampaignProfileReadView,
+  boardSeed = 'CITADEL',
+): TacticalContractDef[] {
+  const clean = sanitizeCampaignProfileExtensions(
+    profile as unknown as Record<string, unknown>,
+    profile.factions,
+  );
   const cs = clean.campaignState!;
   const unlockedSet = new Set(cs.unlockedActIds);
   const maxActOrder = CAMPAIGN_ACTS.reduce((mx, a) => (unlockedSet.has(a.id) ? Math.max(mx, a.order) : mx), 1);
@@ -40,7 +50,10 @@ export function getAvailableContractOffers(profile: RpgProfileV4, boardSeed = 'C
     if (c.prerequisiteContractId && !completedIds.has(c.prerequisiteContractId)) return false;
     if (activeIds.has(c.id)) return false;
     if (claimedInRotation.has(`${cs.contractBoardRotation}:${c.id}`)) return false;
-    if (c.isReconciliation) return getFactionStandingRep(clean, c.factionId) < 10;
+    if (c.isReconciliation) {
+      const rep = clean.factionRanks?.[c.factionId]?.reputation ?? 0;
+      return rep < 10;
+    }
     return true;
   });
 
@@ -50,7 +63,7 @@ export function getAvailableContractOffers(profile: RpgProfileV4, boardSeed = 'C
   return pool.slice(0, 4);
 }
 
-export function getMaxContractRerollsPerRotation(profile: RpgProfileV4): number {
+export function getMaxContractRerollsPerRotation(profile: CampaignProfileReadView): number {
   let maxRerolls = 1;
   const unlocks = profile.hubUnlocks ?? [];
   if (unlocks.includes('service_forge_reroll')) maxRerolls += 1;

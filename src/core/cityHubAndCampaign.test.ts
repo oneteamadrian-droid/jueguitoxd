@@ -24,9 +24,13 @@ import {
   toggleHubPortalReady,
   updateCityHubSimulation,
 } from './hub/cityHubSimulation';
-import { CITY_HUB_STATIONS, getCityHubState } from './hub/cityHubState';
+import { CITY_HUB_STATIONS, buildHudCityHubSnapshot, getCityHubState, syncCityHubFromProfile } from './hub/cityHubState';
+import { handleShortcut } from './controller/controllerFeedback';
+import type { ControllerState } from './controller/controllerState';
+import type { GameController } from './GameController';
 import { grantCraftMaterials, grantRuneToInventory, socketRuneIntoGear, upgradeGearItem } from './rpg/blacksmithCrafting';
 import {
+  abandonContract,
   acceptContract,
   bindCampaignCombatTracker,
   claimCompletedContract,
@@ -44,8 +48,8 @@ import {
   selectCampaignAct,
   validateCampaignActMap,
 } from './rpg/campaignAndContracts';
-import { createEmptyRpgProfile } from './rpg/rpgCharacter';
-import { resetRpgProfileCacheForTest, sanitizeRpgProfile } from './rpg/rpgPersistence';
+import { cloneRpgProfile, createEmptyRpgProfile } from './rpg/rpgCharacter';
+import { resetRpgProfileCacheForTest, sanitizeRpgProfile, updateCachedRpgProfile } from './rpg/rpgPersistence';
 
 test('5-Act Campaign catalog, sequential unlocking, boss links, and data-only Act VI extensibility', () => {
   assert.equal(CAMPAIGN_ACTS.length, 5);
@@ -358,4 +362,137 @@ test('Corrupted RpgProfileV4 JSON sanitizes safely without v5 migration & co-op 
   assert.deepEqual(clientHub.portal.readySlots, [0]);
   assert.equal(clientHub.selectedActId, snap.hubState!.selectedActId);
   assert.ok(CAMPAIGN_CROSSROADS.length === 5);
+});
+
+test('Completing Act I auto-advances Hub portal to Act II, preserves manual selection, and keeps Act V selected on final clear', () => {
+  resetRpgProfileCacheForTest(createEmptyRpgProfile());
+  const bus = new EventBus<GameEvents>(3);
+  const world = new World(bus, 'ACTADV1');
+  bindCampaignCombatTracker(world);
+
+  enterCityHubInWorld(world, 'ACTADV1');
+  assert.equal(buildHudCityHubSnapshot(world)?.selectedActId, 'act_1_bastion');
+  assert.equal(buildHudCityHubSnapshot(world)?.selectedActRoman, 'I');
+
+  // Launch Act I expedition, clear Act I boss, and return to City-Hub
+  const launched = launchExpeditionFromCityHub(world);
+  assert.equal(launched.actId, 'act_1_bastion');
+  world.room.floorNumber = 1;
+  world.room.isBossRoom = true;
+  world.bus.emit('roomCleared', { roomNumber: 5, floorNumber: 1, isBossRoom: true });
+
+  const hubAfterAct1 = enterCityHubInWorld(world, 'ACTADV1');
+  hubAfterAct1.nearStationBySlot[0] = 'expedition_portal';
+  const snapAct2 = buildHudCityHubSnapshot(world)!;
+  assert.equal(world.rpgProfile.campaignState?.selectedActId, 'act_2_crucible');
+  assert.equal(hubAfterAct1.selectedActId, 'act_2_crucible');
+  assert.equal(snapAct2.selectedActId, 'act_2_crucible');
+  assert.equal(snapAct2.selectedActRoman, 'II');
+  assert.equal(snapAct2.selectedActName, 'Crisol Profano');
+  assert.match(snapAct2.nearStation?.actionHint ?? '', /Acto II/);
+
+  // Manual route selector still lets player replay Act I and updates portal metadata
+  const manual = selectCampaignAct(world.rpgProfile, 'act_1_bastion');
+  assert.equal(manual.ok, true);
+  world.rpgProfile = updateCachedRpgProfile(manual.profile);
+  syncCityHubFromProfile(hubAfterAct1, world.rpgProfile);
+  assert.equal(buildHudCityHubSnapshot(world)?.selectedActId, 'act_1_bastion');
+
+  // Completing the final Act (Act V) keeps Act V selected without falling back to Act I
+  let prog = world.rpgProfile;
+  for (const act of CAMPAIGN_ACTS) {
+    prog = recordCampaignActCompletion(prog, act.id, act.bossId).profile;
+  }
+  assert.equal(prog.campaignState?.selectedActId, 'act_5_throne');
+  world.rpgProfile = updateCachedRpgProfile(prog);
+  const hubFinal = enterCityHubInWorld(world, 'ACTADV1');
+  assert.equal(hubFinal.selectedActId, 'act_5_throne');
+  assert.equal(buildHudCityHubSnapshot(world)?.selectedActRoman, 'V');
+});
+
+test('Contracts board works from partial HUD campaign snapshot, keeps movement responsive, and persists across portal launch', () => {
+  resetRpgProfileCacheForTest(createEmptyRpgProfile());
+  const bus = new EventBus<GameEvents>(3);
+  const world = new World(bus, 'CTRFLOW');
+  bindCampaignCombatTracker(world);
+  const hub = enterCityHubInWorld(world, 'CTRFLOW');
+
+  // Regression guard: partial profile missing masteries/levelHistory (former FactionContractsPanel crash)
+  const hudSnap = world.buildHudSnapshot('hub', false, 1);
+  const partialView = {
+    factions: { iron_forge: 0, sigil_conclave: 0, abyss_scavengers: 0 },
+    campaignState: hudSnap.rpg?.campaignState,
+    activeContracts: hudSnap.rpg?.activeContracts ?? [],
+    factionRanks: hudSnap.rpg?.factionRanks,
+    hubUnlocks: hudSnap.rpg?.hubUnlocks ?? [],
+    campaignDecisions: hudSnap.rpg?.campaignDecisions ?? {},
+  };
+  const offers = getAvailableContractOffers(partialView, hudSnap.seed);
+  assert.equal(offers.length, 4);
+  assert.doesNotThrow(() => cloneRpgProfile(partialView as unknown as typeof world.rpgProfile));
+
+  // Accept first offer, abandon & re-accept cleanly, verify player can still move and launch portal with active contract
+  const chosenId = offers[0].id;
+  const accepted = acceptContract(world.rpgProfile, chosenId);
+  assert.equal(accepted.ok, true);
+  world.rpgProfile = updateCachedRpgProfile(accepted.profile);
+  const abandoned = abandonContract(world.rpgProfile, chosenId);
+  assert.equal(abandoned.ok, true);
+  world.rpgProfile = updateCachedRpgProfile(abandoned.profile);
+  const reaccepted = acceptContract(world.rpgProfile, chosenId);
+  assert.equal(reaccepted.ok, true);
+  world.rpgProfile = updateCachedRpgProfile(reaccepted.profile);
+
+  const startX = world.player.x;
+  const inp = new InputManager();
+  inp.setVirtualMove(1, 0);
+  updateCityHubSimulation(world, new Map([[0, inp]]), 0.1);
+  assert.ok(world.player.x > startX, 'Player must move freely in Hub after interacting with contracts');
+  assert.equal(hub.selectedActId, 'act_1_bastion');
+
+  const ready = toggleHubPortalReady(world, 0);
+  assert.equal(ready.launched, true);
+  launchExpeditionFromCityHub(world);
+  assert.ok(
+    world.rpgProfile.activeContracts?.some((c) => c.contractId === chosenId && !c.completed),
+    'Accepted contract must persist into the launched expedition',
+  );
+});
+
+test('KeyR shortcut never restarts active runs in playing/hub/paused/co-op, preserves upgrade reroll, and works on solo gameover', () => {
+  const bus = new EventBus<GameEvents>(3);
+  const fsm = new RunStateMachine(bus, 'playing');
+  let startNewRunCalls = 0;
+  let rerollCalls = 0;
+  const mockWorld = { netRole: 'solo' as 'solo' | 'host' | 'client', upgradeMode: 'stage_perk', upgradeChoices: [] };
+  const mockCtrl = {
+    fsm,
+    world: mockWorld,
+    startNewRun: () => { startNewRunCalls += 1; },
+    rerollUpgrades: () => { rerollCalls += 1; },
+  } as unknown as GameController;
+  const mockState = {} as ControllerState;
+
+  // Active gameplay phases: R must NOT trigger destructive restart
+  for (const phase of ['playing', 'hub', 'paused'] as const) {
+    fsm.forceSet(phase);
+    handleShortcut(mockCtrl, mockState, 'KeyR');
+    assert.equal(startNewRunCalls, 0, `KeyR must not restart during ${phase}`);
+  }
+
+  // Upgrade modal: R still performs non-destructive reroll
+  fsm.forceSet('upgrade');
+  handleShortcut(mockCtrl, mockState, 'KeyR');
+  assert.equal(rerollCalls, 1);
+  assert.equal(startNewRunCalls, 0);
+
+  // Terminal gameover: blocked in co-op, allowed in solo
+  fsm.forceSet('gameover');
+  mockWorld.netRole = 'host';
+  handleShortcut(mockCtrl, mockState, 'KeyR');
+  assert.equal(startNewRunCalls, 0, 'KeyR must not silently restart co-op gameover');
+
+  mockWorld.netRole = 'solo';
+  handleShortcut(mockCtrl, mockState, 'KeyR');
+  assert.equal(startNewRunCalls, 1, 'KeyR should allow quick retry on solo gameover');
 });

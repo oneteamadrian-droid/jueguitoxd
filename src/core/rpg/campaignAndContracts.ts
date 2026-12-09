@@ -261,6 +261,11 @@ export function recordCampaignActCompletion(
       unlockedNextActId = successor.id;
     }
     if (!cs.discoveredRegions.includes(successor.id)) cs.discoveredRegions.push(successor.id);
+    if (unlockedNextActId || cs.selectedActId === act.id) {
+      cs.selectedActId = successor.id;
+    }
+  } else {
+    cs.selectedActId = act.id;
   }
 
   const crossroadsQueued = Boolean(CAMPAIGN_CROSSROADS_MAP[act.crossroadsId] && !next.campaignDecisions?.[act.crossroadsId]);
