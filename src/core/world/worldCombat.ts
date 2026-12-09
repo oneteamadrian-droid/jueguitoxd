@@ -7,8 +7,7 @@ import { createPickup } from '../../entities/Pickup';
 import { getRelicCritChance, getRelicCritMultiplier, getRelicDamageTakenBonus } from '../../systems/RelicSystem';
 import { onBlockedByBossTransition, onEnemyDamagedEncounter } from '../../systems/encounterHooks';
 import { HEAVY_TELEGRAPH_FLOORS } from '../../systems/enemyAI/stageEscalation';
-import { onEnemyHitRelics } from '../../systems/relicCombatHooks';
-import { applyExpandedRelicOnHit, hasAnchorRule } from '../../systems/relicExpandedHooks';
+import { onEnemyHitRelics, onPlayerDamageAbsorbRelics } from '../../systems/relicCombatHooks';
 import { applyClassSkillDamageModifiers, onClassSkillEnemyHit, onClassSkillPlayerDamageAbsorb } from '../../systems/skills/skillCombatHooks';
 import { onEquipmentDamageTaken, onEquipmentEnemyHit, onEquipmentPlayerDamageAbsorb } from '../../systems/rpg/equipmentCombatHooks';
 import { applyExtendedAffixDamageMitigation } from '../rpg/rpgEncounterDirector';
@@ -288,10 +287,6 @@ export function damageEnemy(
     );
   }
 
-  applyExpandedRelicOnHit(world, world.player, enemy);
-  if (!Number.isFinite(enemy.hp)) {
-    enemy.hp = 0;
-  }
   onEnemyHitRelics(world, world.player, enemy, finalDamage, isReflexCrit);
   onClassSkillEnemyHit(world, world.player, enemy, finalDamage, isReflexCrit);
   onEquipmentEnemyHit(world, world.player, enemy, finalDamage, isReflexCrit);
@@ -333,13 +328,8 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
     return false;
   }
 
-  // Anchor Relic: Égida de Éter absorbs incoming hit with 55 Mana before HP
-  if (hasAnchorRule(world.player, 'mana_shield') && world.player.mana >= 55) {
-    world.player.mana = Math.max(0, world.player.mana - 55);
-    world.player.invulnTimer = SUSTAIN_CAPS.postHitInvulnSec;
+  if (onPlayerDamageAbsorbRelics(world, world.player)) {
     if (isHeavyIncoming) world.player.lastHeavyHitTime = world.roomElapsedTime;
-    world.spawnShockwave(world.player.x, world.player.y, 64, '#38bdf8', 0.25);
-    world.spawnFloatingText(world.player.x, world.player.y - 28, 'ESCUDO DE ÉTER (-55 MP)', '#38bdf8', 1.02);
     return false;
   }
 

@@ -1,132 +1,88 @@
-import { capCritChance, capCritMultiplier, clampOffensiveRelicIcd, PROC_AND_CADENCE_CAPS } from '../core/combat/combatCaps';
+import { capCritChance, capCritMultiplier, PROC_AND_CADENCE_CAPS } from '../core/combat/combatCaps';
 import { recordCodexDiscovery } from '../core/codex';
-import type { EnemyEntity, PlayerEntity, StatusZoneEntity, UpgradeOption } from '../core/types';
+import type { EnemyEntity, PlayerEntity } from '../core/types';
 import type { World } from '../core/World';
-import { computeSkipGoldReward } from '../data/balance';
 import {
   computeActiveTagSynergies,
-  getRelicStacks,
-  previewSynergiesIfAdded,
-  RELIC_CATALOG,
   RELIC_MAP,
   TAG_SYNERGY_MAP,
-  type RelicDefinition,
   type RelicId,
   type TagSynergyId,
 } from '../data/relics';
-import type { SeededRng } from '../engine/SeededRng';
-import { applyExpandedRelicOnAcquire, getExpandedRelicStats } from './relicExpandedHooks';
+import { getExpandedRelicStats } from './relicExpandedHooks';
+import {
+  buildRelicDraftOptions,
+  getSkipGoldReward,
+  skipUpgradeForGold,
+  type RelicDraftTier,
+} from './relics/relicDraft';
+import {
+  dispatchRelicAcquire,
+  dispatchRelicTick,
+  queryRelicCritMultiplierBonus,
+  queryRelicStatModifiers,
+} from './relics/relicHookRegistry';
+import { getOrbitalOrbCount, getOrbitalOrbPosition } from './relics/relicMobilityAndOrbitHooks';
+import {
+  beginRelicTick,
+  canSpawnRelicProjectile,
+  countActiveProjectiles,
+  getRelicCount,
+  hasTagSynergy,
+  MAX_CHAIN_ARCS,
+  MAX_ORBITAL_ORBS,
+  MAX_RELIC_PROCS_PER_TICK,
+  MAX_RELIC_PROJECTILES_CAP,
+  MAX_STATUS_ZONES,
+  RELIC_BANNER_DURATION_SEC,
+  spawnChainArc,
+  spawnStatusZoneCapped,
+  tryConsumeRelicProc,
+} from './relics/relicPrimitives';
 
-/** Hard anti-lag ceiling: max relic procs allowed across a single 60 Hz simulation tick. */
-export const MAX_RELIC_PROCS_PER_TICK = PROC_AND_CADENCE_CAPS.maxRelicProcsPerTick;
-export const MAX_ORBITAL_ORBS = 5;
-export const MAX_CHAIN_ARCS = PROC_AND_CADENCE_CAPS.maxChainArcs;
-export const MAX_STATUS_ZONES = 16;
-export const MAX_RELIC_PROJECTILES_CAP = PROC_AND_CADENCE_CAPS.maxRelicProjectilesCap;
-export const RELIC_BANNER_DURATION_SEC = 2.4;
-
-export function beginRelicTick(world: World): void {
-  world.relicProcsThisTick = 0;
-}
-
-export function getRelicCount(player: PlayerEntity, id: RelicId): number {
-  return getRelicStacks(player.relics, id);
-}
-
-export function hasTagSynergy(player: PlayerEntity, synergyId: TagSynergyId): boolean {
-  const active = computeActiveTagSynergies(player.relics);
-  for (let i = 0; i < active.length; i++) {
-    if (active[i].id === synergyId) return true;
-  }
-  return false;
-}
-
-/**
- * Enforces both the global per-tick proc cap and per-relic anti-spam cooldown (60-100 ms).
- */
-export function tryConsumeRelicProc(
-  world: World,
-  player: PlayerEntity,
-  key: string,
-  cooldownSec: number = PROC_AND_CADENCE_CAPS.minOffensiveRelicIcdSec,
-): boolean {
-  if (world.relicProcsThisTick >= MAX_RELIC_PROCS_PER_TICK) return false;
-  const remaining = player.relicProcCooldowns[key] ?? 0;
-  if (remaining > 0) return false;
-  world.relicProcsThisTick += 1;
-  player.relicProcCooldowns[key] = clampOffensiveRelicIcd(cooldownSec);
-  return true;
-}
-
-export function countActiveProjectiles(world: World): number {
-  let count = 0;
-  world.projectiles.forEachActive(() => {
-    count += 1;
-  });
-  return count;
-}
-
-export function canSpawnRelicProjectile(world: World): boolean {
-  return countActiveProjectiles(world) < MAX_RELIC_PROJECTILES_CAP;
-}
-
-export function spawnStatusZoneCapped(
-  world: World,
-  params: Omit<StatusZoneEntity, 'id'>,
-): StatusZoneEntity {
-  while (world.statusZones.length >= MAX_STATUS_ZONES) {
-    world.statusZones.shift();
-  }
-  const zone: StatusZoneEntity = {
-    id: world.allocId(),
-    ...params,
-  };
-  world.statusZones.push(zone);
-  return zone;
-}
-
-export function spawnChainArc(
-  world: World,
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-  color: string,
-  width = 3.2,
-  maxLife = 0.2,
-): void {
-  if (!Number.isFinite(x1) || !Number.isFinite(y1) || !Number.isFinite(x2) || !Number.isFinite(y2)) {
-    return;
-  }
-  if (world.chainArcs.length >= MAX_CHAIN_ARCS) {
-    world.chainArcs.shift();
-  }
-  world.chainArcs.push({ x1, y1, x2, y2, life: maxLife, maxLife, color, width });
-}
+export {
+  beginRelicTick,
+  buildRelicDraftOptions,
+  canSpawnRelicProjectile,
+  countActiveProjectiles,
+  getOrbitalOrbCount,
+  getOrbitalOrbPosition,
+  getRelicCount,
+  getSkipGoldReward,
+  hasTagSynergy,
+  MAX_CHAIN_ARCS,
+  MAX_ORBITAL_ORBS,
+  MAX_RELIC_PROCS_PER_TICK,
+  MAX_RELIC_PROJECTILES_CAP,
+  MAX_STATUS_ZONES,
+  RELIC_BANNER_DURATION_SEC,
+  skipUpgradeForGold,
+  spawnChainArc,
+  spawnStatusZoneCapped,
+  tryConsumeRelicProc,
+  type RelicDraftTier,
+};
 
 // =========================================================================
 // STAT & MODIFIER QUERIES (PURE, ZERO SIDE-EFFECTS)
 // =========================================================================
 
 export function getRelicDamageMultiplier(player: PlayerEntity): number {
-  const glass = getRelicCount(player, 'glass_cannon');
-  return 1 + glass * RELIC_MAP.glass_cannon.params.damageBonus;
+  return 1 + queryRelicStatModifiers(player).damageBonus;
 }
 
 export function getRelicDamageTakenBonus(player: PlayerEntity): number {
-  const glass = getRelicCount(player, 'glass_cannon');
   return (
-    glass * RELIC_MAP.glass_cannon.params.extraDamageTaken +
+    queryRelicStatModifiers(player).extraDamageTaken +
     getExpandedRelicStats(player).damageTakenDelta +
     (player.buildSnapshot?.extraDamageTaken ?? 0)
   );
 }
 
 export function getRelicCritChance(player: PlayerEntity): number {
-  const glass = getRelicCount(player, 'glass_cannon');
   const build = player.buildSnapshot;
   let chance =
-    glass * RELIC_MAP.glass_cannon.params.critChanceBonus +
+    queryRelicStatModifiers(player).critChanceBonus +
     getExpandedRelicStats(player).critChance +
     (build?.critChanceBonus ?? player.rpgBonuses?.critChanceBonus ?? 0);
   if (player.relicTempCritTimer > 0) chance += RELIC_MAP.crimson_fang.params.tempCritBonus;
@@ -140,10 +96,8 @@ export function getRelicCritMultiplier(player: PlayerEntity, enemy: EnemyEntity)
   let mult =
     player.stats.reflexCritMultiplier +
     getExpandedRelicStats(player).critMult +
-    (player.buildSnapshot?.critMultBonus ?? 0);
-  if (getRelicCount(player, 'brittle_frost') > 0 && enemy.freezeTimer > 0) {
-    mult += RELIC_MAP.brittle_frost.params.critBonusVsFrozen;
-  }
+    (player.buildSnapshot?.critMultBonus ?? 0) +
+    queryRelicCritMultiplierBonus(player, enemy);
   if (hasTagSynergy(player, 'executioner')) {
     mult += TAG_SYNERGY_MAP.executioner.params.critMultBonus;
   }
@@ -167,7 +121,7 @@ export function getEffectiveFireCooldown(player: PlayerEntity, baseCooldown: num
 
 export function getExtraBouncesFromRelics(player: PlayerEntity): number {
   return (
-    getRelicCount(player, 'kinetic_ricochet') * RELIC_MAP.kinetic_ricochet.params.extraBounces +
+    queryRelicStatModifiers(player).extraBounces +
     getExpandedRelicStats(player).extraBounces +
     (player.buildSnapshot?.extraBounces ?? 0)
   );
@@ -175,7 +129,7 @@ export function getExtraBouncesFromRelics(player: PlayerEntity): number {
 
 export function getExtraPierceFromRelics(player: PlayerEntity): number {
   return (
-    getRelicCount(player, 'piercing_core') * RELIC_MAP.piercing_core.params.extraPierce +
+    queryRelicStatModifiers(player).extraPierce +
     getExpandedRelicStats(player).extraPierce +
     (player.buildSnapshot?.extraPierce ?? 0)
   );
@@ -184,33 +138,14 @@ export function getExtraPierceFromRelics(player: PlayerEntity): number {
 export function getGoldMultiplierFromRelics(player: PlayerEntity): number {
   return (
     1 +
-    getRelicCount(player, 'midas_spark') * RELIC_MAP.midas_spark.params.goldBonus +
+    queryRelicStatModifiers(player).goldBonus +
     getExpandedRelicStats(player).goldBonusPct +
     (player.buildSnapshot?.goldBonusPct ?? player.rpgBonuses?.goldBonusPct ?? 0)
   );
 }
 
-export function getOrbitalOrbCount(player: PlayerEntity): number {
-  const stacks = getRelicCount(player, 'orbital_aegis');
-  if (stacks <= 0) return 0;
-  return Math.min(MAX_ORBITAL_ORBS, RELIC_MAP.orbital_aegis.params.baseOrbs + (stacks - 1));
-}
-
-export function getOrbitalOrbPosition(
-  player: PlayerEntity,
-  orbIndex: number,
-  totalOrbs: number,
-): { x: number; y: number } {
-  const radius = RELIC_MAP.orbital_aegis.params.orbitRadius;
-  const angle = player.relicOrbAngle + (orbIndex * Math.PI * 2) / Math.max(1, totalOrbs);
-  return {
-    x: player.x + Math.cos(angle) * radius,
-    y: player.y + Math.sin(angle) * radius,
-  };
-}
-
 // =========================================================================
-// RELIC ACQUISITION, WEIGHTED DRAFT & SKIP FOR GOLD
+// RELIC ACQUISITION & BANNER FEEDBACK
 // =========================================================================
 
 export function grantRelic(world: World, player: PlayerEntity, relicId: RelicId): {
@@ -230,7 +165,7 @@ export function grantRelic(world: World, player: PlayerEntity, relicId: RelicId)
     player.relicOrder.push(relicId);
   }
   if (nextStacks > current) {
-    applyExpandedRelicOnAcquire(player, def);
+    dispatchRelicAcquire(player, def);
   }
   recordCodexDiscovery('relics', relicId);
 
@@ -298,127 +233,11 @@ export function grantRelic(world: World, player: PlayerEntity, relicId: RelicId)
   };
 }
 
-export function getSkipGoldReward(world: World): number {
-  return computeSkipGoldReward(world.room.floorNumber);
-}
-
-export function skipUpgradeForGold(world: World): number {
-  const reward = getSkipGoldReward(world);
-  world.gold += reward;
-  world.upgradeChoices = [];
-  world.rerollCountInModal = 0;
-  world.spawnParticles(world.player.x, world.player.y, '#fbbf24', 14, 190, [2, 4.2]);
-  world.spawnFloatingText(world.player.x, world.player.y - 36, `+${reward} ORO (SALTADO)`, '#fbbf24', 1.05);
-  return reward;
-}
-
-export type RelicDraftTier = 'standard' | 'boss_major' | 'rare_epic';
-
-function getTierWeight(def: RelicDefinition, tier: RelicDraftTier, luckShift = 0): number {
-  const rarityBoost =
-    def.rarity === 'epic' ? 1 + luckShift * 1.4 : def.rarity === 'rare' ? 1 + luckShift * 0.9 : 1;
-  if (tier === 'boss_major') {
-    if (def.rarity === 'epic') return def.weight * 3.0 * rarityBoost;
-    if (def.rarity === 'rare') return def.weight * 2.2 * rarityBoost;
-    if (def.rarity === 'cursed') return def.weight * 1.4;
-    return def.weight * 0.35;
-  }
-  if (tier === 'rare_epic') {
-    if (def.rarity === 'epic') return def.weight * 2.1 * rarityBoost;
-    if (def.rarity === 'rare') return def.weight * 1.7 * rarityBoost;
-    return def.weight * 0.15;
-  }
-  return def.weight * rarityBoost;
-}
-
-function pickWeightedRelic(
-  pool: RelicDefinition[],
-  rng: SeededRng,
-  tier: RelicDraftTier,
-  luckShift = 0,
-): RelicDefinition {
-  let totalWeight = 0;
-  for (let i = 0; i < pool.length; i++) {
-    totalWeight += getTierWeight(pool[i], tier, luckShift);
-  }
-  let roll = rng.next() * totalWeight;
-  for (let i = 0; i < pool.length; i++) {
-    roll -= getTierWeight(pool[i], tier, luckShift);
-    if (roll <= 0) return pool[i];
-  }
-  return pool[pool.length - 1];
-}
-
-export function buildRelicDraftOptions(
-  _world: World,
-  player: PlayerEntity,
-  count: number,
-  rng: SeededRng,
-  excludeIds?: ReadonlySet<string>,
-  tier: RelicDraftTier = 'standard',
-): UpgradeOption[] {
-  const eligible = RELIC_CATALOG.filter((def) => getRelicCount(player, def.id) < def.maxStacks);
-  const tieredEligible =
-    tier === 'rare_epic'
-      ? eligible.filter((def) => def.rarity === 'rare' || def.rarity === 'epic')
-      : eligible;
-  const basePool = tieredEligible.length >= count ? tieredEligible : eligible;
-  const preferred = excludeIds ? basePool.filter((def) => !excludeIds.has(def.id)) : basePool;
-  const luckShift = player.rpgBonuses?.lootRarityShift ?? 0;
-
-  const chosen: RelicDefinition[] = [];
-  const chosenIds = new Set<RelicId>();
-
-  const drawFrom = (source: RelicDefinition[]): void => {
-    const remaining = source.filter((def) => !chosenIds.has(def.id));
-    while (chosen.length < count && remaining.length > 0) {
-      const picked = pickWeightedRelic(remaining, rng, tier, luckShift);
-      chosen.push(picked);
-      chosenIds.add(picked.id);
-      const idx = remaining.indexOf(picked);
-      if (idx >= 0) remaining.splice(idx, 1);
-    }
-  };
-
-  drawFrom([...preferred]);
-  if (chosen.length < count) {
-    drawFrom([...basePool]);
-  }
-  if (chosen.length < count) {
-    drawFrom([...eligible]);
-  }
-
-  return chosen.map((def): UpgradeOption => {
-    const stacks = getRelicCount(player, def.id);
-    const unlocks = previewSynergiesIfAdded(player.relics, def.id).map((s) => s.name);
-    return {
-      id: def.id,
-      title: def.name,
-      tag: def.isAnchor ? 'Ancla' : 'Reliquia',
-      summary: def.shortDesc,
-      buffText: def.buffText,
-      nerfText: def.nerfText,
-      isCursed: def.rarity === 'cursed' || Boolean(def.isAnchor && def.nerfText),
-      isAnchor: def.isAnchor,
-      relicId: def.id,
-      rarity: def.rarity,
-      relicTags: def.tags,
-      currentStacks: stacks,
-      activatesSynergies: unlocks,
-      glyph: def.glyph,
-      accentColor: def.accentColor,
-      effect: { kind: 'relic', targetId: def.id },
-    };
-  });
-}
-
 // =========================================================================
-// PER-TICK RELIC SIMULATION (COOLDOWN DECAY & ORBITAL AEGIS)
+// PER-TICK RELIC SIMULATION (COOLDOWN DECAY & REGISTERED TICK HOOKS)
 // =========================================================================
 
 export function updateRelicSystem(world: World, dt: number): void {
-  const orbCfg = RELIC_MAP.orbital_aegis.params;
-
   for (let pi = 0; pi < world.players.length; pi++) {
     const player = world.players[pi];
 
@@ -448,50 +267,7 @@ export function updateRelicSystem(world: World, dt: number): void {
       }
     }
 
-    const orbStacks = getRelicCount(player, 'orbital_aegis');
-    if (orbStacks <= 0 || player.hp <= 0) continue;
-
-    const orbCount = getOrbitalOrbCount(player);
-    const angularSpeed = orbCfg.baseSpeed + (orbStacks - 1) * orbCfg.speedPerStack;
-    player.relicOrbAngle = (player.relicOrbAngle + angularSpeed * dt) % (Math.PI * 2);
-
-    const orbDamage = orbCfg.damage + (orbStacks - 1) * 6;
-    const orbRadius = orbCfg.orbRadius;
-
-    for (let oi = 0; oi < orbCount; oi++) {
-      const pos = getOrbitalOrbPosition(player, oi, orbCount);
-
-      // 1. Intercept and destroy enemy projectiles touching the orbital shield
-      world.projectiles.forEachActive((proj) => {
-        if (proj.owner !== 'enemy') return;
-        const dx = proj.x - pos.x;
-        const dy = proj.y - pos.y;
-        const hitDist = orbRadius + proj.radius + 3;
-        if (dx * dx + dy * dy <= hitDist * hitDist) {
-          world.spawnParticles(proj.x, proj.y, '#22d3ee', 6, 175, [1.8, 3.6]);
-          world.projectiles.release(proj);
-        }
-      });
-
-      // 2. Contact damage against nearby living enemies (with per-enemy hit cooldown)
-      for (let ei = 0; ei < world.enemies.length; ei++) {
-        const enemy = world.enemies[ei];
-        if (enemy.dying) continue;
-        if ((player.relicOrbHitTimers[enemy.id] ?? 0) > 0) continue;
-        const dx = enemy.x - pos.x;
-        const dy = enemy.y - pos.y;
-        const hitDist = orbRadius + enemy.radius;
-        if (dx * dx + dy * dy <= hitDist * hitDist) {
-          player.relicOrbHitTimers[enemy.id] = 0.38;
-          const dist = Math.hypot(enemy.x - player.x, enemy.y - player.y) || 1;
-          const nx = (enemy.x - player.x) / dist;
-          const ny = (enemy.y - player.y) / dist;
-          world.withPlayer(player, () => {
-            world.damageEnemy(enemy, orbDamage, nx * 165, ny * 165, false);
-          });
-          world.spawnParticles(pos.x, pos.y, '#67e8f9', 5, 140, [1.8, 3.4]);
-        }
-      }
-    }
+    if (player.hp <= 0) continue;
+    dispatchRelicTick(world, player, dt);
   }
 }
