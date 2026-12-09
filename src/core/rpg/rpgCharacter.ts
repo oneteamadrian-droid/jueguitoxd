@@ -120,7 +120,7 @@ export function createEmptyRpgProfile(): RpgProfileV4 {
 export function cloneRpgProfile(p: RpgProfileV4): RpgProfileV4 {
   const masteries = createEmptyMasteries();
   for (const fam of WEAPON_FAMILY_IDS) {
-    const entry = p.masteries[fam];
+    const entry = p.masteries?.[fam];
     if (entry) {
       masteries[fam] = { xp: entry.xp, rank: entry.rank, kills: entry.kills };
     }
@@ -128,12 +128,12 @@ export function cloneRpgProfile(p: RpgProfileV4): RpgProfileV4 {
   const equip = cloneEquipmentState(p);
   return {
     ...p,
-    attributes: { ...p.attributes },
-    factions: { ...p.factions },
+    attributes: { ...(p.attributes ?? createEmptyAttributes()) },
+    factions: { ...(p.factions ?? createEmptyFactions()) },
     masteries,
     unlockedSkills: { ...(p.unlockedSkills ?? {}) },
     activeSpecBranchByClass: { ...(p.activeSpecBranchByClass ?? {}) },
-    levelHistory: p.levelHistory.map((m) => ({ ...m })),
+    levelHistory: (p.levelHistory ?? []).map((m) => ({ ...m })),
     equippedGear: equip.equippedGear,
     gearInventory: equip.gearInventory,
     craftMaterials: equip.craftMaterials,
@@ -169,7 +169,7 @@ export function cloneRpgProfile(p: RpgProfileV4): RpgProfileV4 {
       : {}),
     ...(p.hubUnlocks ? { hubUnlocks: [...p.hubUnlocks] } : {}),
     ...(p.campaignDecisions ? { campaignDecisions: { ...p.campaignDecisions } } : {}),
-    daily: { ...p.daily },
+    daily: { ...(p.daily ?? {}) },
   };
 }
 

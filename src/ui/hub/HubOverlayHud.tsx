@@ -5,7 +5,7 @@
  * - Contextual [E] / touch interaction button for all 5 physical Hub stations
  * - Hosts HubStationModals (Cartographer Map, Factions/Contracts Board, Crossroads Decisions).
  */
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import type { GameController } from '../../core/GameController';
 import type { HudSnapshot } from '../../core/types';
 import type { HubStationId } from '../../core/hub/cityHubState';
@@ -34,38 +34,74 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
   const [modal, setModal] = useState<ActiveHubModalKind>('none');
   const hub = hud.hub;
 
+  const restoreGameplayFocus = useCallback(() => {
+    controller.input.clearAll();
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  }, [controller]);
+
+  const openModal = useCallback(
+    (next: ActiveHubModalKind) => {
+      restoreGameplayFocus();
+      setModal(next);
+    },
+    [restoreGameplayFocus],
+  );
+
+  const closeModal = useCallback(() => {
+    setModal('none');
+    restoreGameplayFocus();
+  }, [restoreGameplayFocus]);
+
+  useEffect(() => {
+    if (hud.phase !== 'hub') setModal('none');
+  }, [hud.phase]);
+
   // Listen to physical [E] station triggers emitted from GameController
   useEffect(() => {
     const unsub = controller.subscribeNotice((notice) => {
       if (notice.kind !== 'hub_station') return;
       const station: HubStationId = notice.station;
       if (station === 'blacksmith_forge') onOpenBlacksmith();
-      else if (station === 'contract_board') setModal('contracts');
-      else if (station === 'cartographer_table') setModal('cartographer');
+      else if (station === 'contract_board') openModal('contracts');
+      else if (station === 'cartographer_table') openModal('cartographer');
     });
     return unsub;
-  }, [controller, onOpenBlacksmith]);
+  }, [controller, onOpenBlacksmith, openModal]);
 
   // Keyboard shortcuts inside Hub (J = Contracts, M = Campaign Map, Esc = close Hub modal)
   useEffect(() => {
+    const blockedWhileModalOpen = new Set([
+      'KeyW', 'KeyA', 'KeyS', 'KeyD',
+      'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+      'Space', 'KeyE', 'KeyF', 'KeyQ', 'KeyC', 'KeyX', 'KeyV', 'KeyR', 'Digit1', 'Digit2',
+    ]);
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.code === 'Escape' && modal !== 'none') {
         e.preventDefault();
         e.stopImmediatePropagation();
-        setModal('none');
-      } else if (e.code === 'KeyM' && modal !== 'cartographer') {
+        closeModal();
+      } else if (e.code === 'KeyM') {
         e.preventDefault();
-        setModal('cartographer');
-      } else if (e.code === 'KeyJ' && modal !== 'contracts') {
+        e.stopImmediatePropagation();
+        if (modal === 'cartographer') closeModal();
+        else openModal('cartographer');
+      } else if (e.code === 'KeyJ') {
         e.preventDefault();
-        setModal('contracts');
+        e.stopImmediatePropagation();
+        if (modal === 'contracts') closeModal();
+        else openModal('contracts');
+      } else if (modal !== 'none' && blockedWhileModalOpen.has(e.code)) {
+        if (e.code === 'Space') e.preventDefault();
+        e.stopImmediatePropagation();
       }
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [modal]);
+  }, [modal, closeModal, openModal]);
 
   if (!hub) return null;
 
@@ -101,7 +137,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
               <button
                 type="button"
                 data-testid="open-crossroads-banner-button"
-                onClick={() => setModal('crossroads')}
+                onClick={() => openModal('crossroads')}
                 className="y2k-btn-primary min-h-[44px] px-2.5 py-1 font-mono text-[10px] font-bold uppercase cursor-pointer shrink-0"
               >
                 ✦ Juramento
@@ -134,7 +170,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
           <button
             type="button"
             data-testid="hub-open-map-button"
-            onClick={() => setModal('cartographer')}
+            onClick={() => openModal('cartographer')}
             className="y2k-cut-sm min-h-[44px] px-2.5 py-1 bg-[#0b1716]/90 border border-[#2ea893]/85 text-[#34d399] font-mono text-[11px] font-bold uppercase cursor-pointer"
           >
             🧭 Mapa
@@ -142,7 +178,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
           <button
             type="button"
             data-testid="hub-open-contracts-button"
-            onClick={() => setModal('contracts')}
+            onClick={() => openModal('contracts')}
             className="y2k-cut-sm min-h-[44px] px-2.5 py-1 bg-[#1b150a]/90 border border-[#c9973e]/85 text-[#fbbf24] font-mono text-[11px] font-bold uppercase cursor-pointer"
           >
             📜 Contratos{hub.claimableContractsCount > 0 ? ` (${hub.claimableContractsCount}!)` : ''}
@@ -232,7 +268,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
       <HubStationModals
         modal={modal}
         hud={hud}
-        onClose={() => setModal('none')}
+        onClose={closeModal}
         onSelectAct={(actId) => controller.selectCampaignAct(actId)}
         onSelectRouteStyle={(style) => controller.selectCampaignRouteStyle(style)}
         onToggleEndgameModifier={(modId) => controller.toggleEndgameModifier(modId)}
