@@ -1,11 +1,7 @@
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { RELIC_MAP } from '../../data/relics';
-import {
-  getEffectiveWeaponBaseCooldown,
-  getEffectiveWeaponBaseDamage,
-  type WeaponMeta,
-} from '../../data/weapons';
+import type { WeaponMeta } from '../../data/weapons';
 import type { InputSnapshot } from '../../engine/InputManager';
 import {
   canSpawnRelicProjectile,
@@ -24,6 +20,12 @@ import {
   scalePassiveProcDamage,
 } from './combatCommitmentAndParry';
 import { raycastRoomSolids } from './weaponBallistics';
+import {
+  getEffectiveWeaponBaseCooldown,
+  getEffectiveWeaponBaseDamage,
+  getWeaponCooldown,
+  setWeaponCooldown,
+} from './weaponStats';
 
 /**
  * Shared direct-hit relic hook for hitscan/beam/railgun/melee impacts so non-projectile
@@ -117,7 +119,7 @@ function beginRelicShot(world: World, player: PlayerEntity, weaponId: WeaponMeta
   return plan;
 }
 
-function fireChargedWeapon(
+export function fireChargedWeapon(
   world: World,
   player: PlayerEntity,
   meta: WeaponMeta,
@@ -165,8 +167,9 @@ function fireChargedWeapon(
       spawnArrow(0.08, true);
     }
     world.shotsFired += 1;
-    player.weaponCooldownTimer = getEffectiveFireCooldown(player, getEffectiveWeaponBaseCooldown(player, meta.id));
-    commitRangedShotAfterFire(player, meta.id, player.weaponCooldownTimer);
+    const cd = getEffectiveFireCooldown(player, getEffectiveWeaponBaseCooldown(player, meta.id));
+    setWeaponCooldown(player, meta.id, cd);
+    commitRangedShotAfterFire(player, meta.id, cd);
     player.squashX = 0.84;
     player.squashY = 1.16;
     player.recoilKick = fullCharge ? 7.5 : 4.2;
@@ -244,8 +247,9 @@ function fireChargedWeapon(
   }
 
   world.shotsFired += 1;
-  player.weaponCooldownTimer = getEffectiveFireCooldown(player, getEffectiveWeaponBaseCooldown(player, meta.id));
-  commitRangedShotAfterFire(player, meta.id, player.weaponCooldownTimer);
+  const cd = getEffectiveFireCooldown(player, getEffectiveWeaponBaseCooldown(player, meta.id));
+  setWeaponCooldown(player, meta.id, cd);
+  commitRangedShotAfterFire(player, meta.id, cd);
   player.squashX = 0.74;
   player.squashY = 1.28;
   player.recoilKick = 11.5;
@@ -257,7 +261,7 @@ function fireChargedWeapon(
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: meta.id });
 }
 
-function fireContinuousBeamTick(world: World, player: PlayerEntity, meta: WeaponMeta): void {
+export function fireContinuousBeamTick(world: World, player: PlayerEntity, meta: WeaponMeta): void {
   const plan = beginRelicShot(world, player, meta.id, meta.manaCost);
   if (!plan) {
     player.beamHeat = Math.max(0, player.beamHeat - 0.2);
@@ -369,7 +373,7 @@ export function updateChargeAndBeamWeapons(
   }
 
   if (meta.mechanic === 'charge') {
-    if (player.weaponCooldownTimer > 0) {
+    if (getWeaponCooldown(player, meta.id) > 0) {
       player.weaponCharging = false;
       player.weaponCharge = 0;
       return true;

@@ -20,6 +20,7 @@ import { SeededRng } from '../engine/SeededRng';
 import { updateCollisionSystem } from '../systems/CollisionSystem';
 import { updateMovementSystem } from '../systems/MovementSystem';
 import { updateProgressionSystem } from '../systems/ProgressionSystem';
+import { setWeaponCooldown } from '../systems/weapons/weaponStats';
 import {
   beginRelicTick,
   countActiveProjectiles,
@@ -382,7 +383,7 @@ test('Anti-loop stress test: all offensive relics across 40 hits/kills respect p
   for (let wave = 0; wave < 40; wave++) {
     beginRelicTick(world);
     world.player.mana = world.player.maxMana;
-    world.player.flickCooldownTimer = 0;
+    setWeaponCooldown(world.player, 'flick', 0);
 
     // Spawn clustered enemies in front of the player
     const baseX = Math.min(world.room.width - 120, world.player.x + 80 + (wave % 4) * 24);

@@ -9,13 +9,16 @@
  * Pure headless TypeScript (SeededRng only, zero DOM).
  */
 import { BASE_PLAYER_STATS } from '../../core/config';
-import type { PlayerEntity, ProjectileEntity, WeaponId } from '../../core/types';
+import type { PlayerEntity, ProjectileEntity, WeaponCommitmentFamily, WeaponId } from '../../core/types';
 import type { World } from '../../core/World';
 import type { ParryWindowRuntime } from '../../core/world/runStateStore';
 import { WEAPON_META_MAP } from '../../data/weapons';
 import { onMeleeDeflectRelics } from '../relicMobilityHooks';
 import { onClassSkillMeleeOrParry } from '../skills/skillCombatHooks';
 import { normalizeAngleDiff } from './weaponBallistics';
+import { capWeaponCooldown } from './weaponStats';
+
+export type { WeaponCommitmentFamily };
 
 export const PARRY_CONFIG = {
   windowSec: 0.16,
@@ -48,8 +51,6 @@ export function scalePassiveProcDamage(rawDamage: number, minDamage = 4): number
   return Math.max(minDamage, Math.round(rawDamage * PASSIVE_PROC_DAMAGE_SCALE));
 }
 
-export type WeaponCommitmentFamily = 'rapid' | 'heavy' | 'precision' | 'melee';
-
 export interface WeaponCommitmentProfile {
   readonly family: WeaponCommitmentFamily;
   readonly heatRampMult: number;
@@ -61,73 +62,14 @@ export interface WeaponCommitmentProfile {
 }
 
 const COMMITMENT_PROFILES: Readonly<Record<WeaponCommitmentFamily, WeaponCommitmentProfile>> = {
-  rapid: {
-    family: 'rapid',
-    heatRampMult: 1.12,
-    maxSpreadRad: 0.13,
-    recoverySlowSec: 0,
-    recoverySpeedMult: 1.0,
-    recoilMult: 1.0,
-    sweetSpotDamageMult: 1.0,
-  },
-  heavy: {
-    family: 'heavy',
-    heatRampMult: 1.0,
-    maxSpreadRad: 0.035,
-    recoverySlowSec: 0.22,
-    recoverySpeedMult: 0.78,
-    recoilMult: 1.25,
-    sweetSpotDamageMult: 1.08,
-  },
-  precision: {
-    family: 'precision',
-    heatRampMult: 0.9,
-    maxSpreadRad: 0,
-    recoverySlowSec: 0.14,
-    recoverySpeedMult: 0.86,
-    recoilMult: 1.12,
-    sweetSpotDamageMult: 1.14,
-  },
-  melee: {
-    family: 'melee',
-    heatRampMult: 0,
-    maxSpreadRad: 0,
-    recoverySlowSec: 0,
-    recoverySpeedMult: 1.0,
-    recoilMult: 1.0,
-    sweetSpotDamageMult: 1.0,
-  },
+  rapid: { family: 'rapid', heatRampMult: 1.12, maxSpreadRad: 0.13, recoverySlowSec: 0, recoverySpeedMult: 1.0, recoilMult: 1.0, sweetSpotDamageMult: 1.0 },
+  heavy: { family: 'heavy', heatRampMult: 1.0, maxSpreadRad: 0.035, recoverySlowSec: 0.22, recoverySpeedMult: 0.78, recoilMult: 1.25, sweetSpotDamageMult: 1.08 },
+  precision: { family: 'precision', heatRampMult: 0.9, maxSpreadRad: 0, recoverySlowSec: 0.14, recoverySpeedMult: 0.86, recoilMult: 1.12, sweetSpotDamageMult: 1.14 },
+  melee: { family: 'melee', heatRampMult: 0, maxSpreadRad: 0, recoverySlowSec: 0, recoverySpeedMult: 1.0, recoilMult: 1.0, sweetSpotDamageMult: 1.0 },
 };
 
-const HEAVY_WEAPON_IDS: ReadonlySet<WeaponId> = new Set<WeaponId>([
-  'shotgun',
-  'rocket',
-  'singularity',
-  'acid_lobber',
-  'clockwork_bomb',
-  'turret_pod',
-  'blood_siphon',
-  'sacrificial_chalice',
-]);
-
-const PRECISION_WEAPON_IDS: ReadonlySet<WeaponId> = new Set<WeaponId>([
-  'sniper',
-  'railgun',
-  'cryo_bow',
-  'brimstone_eye',
-  'plasma',
-  'tesla_staff',
-  'sawblade',
-  'chakram',
-  'void_harvester',
-]);
-
 export function getWeaponCommitmentProfile(weaponId: WeaponId): WeaponCommitmentProfile {
-  const meta = WEAPON_META_MAP[weaponId];
-  if (meta?.isMeleeWeapon || meta?.mechanic === 'melee_wave') return COMMITMENT_PROFILES.melee;
-  if (HEAVY_WEAPON_IDS.has(weaponId)) return COMMITMENT_PROFILES.heavy;
-  if (PRECISION_WEAPON_IDS.has(weaponId)) return COMMITMENT_PROFILES.precision;
-  return COMMITMENT_PROFILES.rapid;
+  return COMMITMENT_PROFILES[WEAPON_META_MAP[weaponId].commitmentClass];
 }
 
 export function resetPlayerCombatCommitment(player: PlayerEntity, world?: World): void {
@@ -290,7 +232,7 @@ function reflectEnemyProjectile(
       player.parryCooldown = 0;
       player.dashCooldownTimer = Math.max(0, player.dashCooldownTimer - PARRY_CONFIG.perfectDashCdCutSec);
       player.meleeCooldownTimer = Math.min(player.meleeCooldownTimer, PARRY_CONFIG.chainMeleeCdCapSec);
-      player.weaponCooldownTimer = Math.min(player.weaponCooldownTimer, PARRY_CONFIG.chainMeleeCdCapSec);
+      capWeaponCooldown(player, player.activeWeapon, PARRY_CONFIG.chainMeleeCdCapSec);
       player.hyperReflexTimer = Math.max(player.hyperReflexTimer, 0.45);
 
       world.spawnShockwave(proj.x, proj.y, 84, '#fef08a', 0.24);

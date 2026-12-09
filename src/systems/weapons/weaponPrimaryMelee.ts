@@ -1,7 +1,7 @@
 import { tryConsumeRoomCombatHeal } from '../../core/combat/combatCaps';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
-import { getEffectiveWeaponBaseCooldown, getEffectiveWeaponBaseDamage, type WeaponMeta } from '../../data/weapons';
+import type { WeaponMeta } from '../../data/weapons';
 import { breakOverchargeShieldOnCounter } from '../enemyAI/eliteActiveAffixes';
 import {
   canSpawnRelicProjectile,
@@ -13,6 +13,7 @@ import { decoratePlayerProjectile, prepareShotWithRelics } from '../relicCombatH
 import { MP_ECONOMY_CONFIG, openStrictParryWindow } from './combatCommitmentAndParry';
 import { normalizeAngleDiff } from './weaponBallistics';
 import { triggerDirectHitRelics } from './weaponChargeAndBeam';
+import { getEffectiveWeaponBaseCooldown, getEffectiveWeaponBaseDamage, setWeaponCooldown } from './weaponStats';
 
 export function firePrimaryMeleeWeapon(
   world: World,
@@ -195,7 +196,7 @@ export function firePrimaryMeleeWeapon(
   }
 
   world.shotsFired += 1;
-  player.weaponCooldownTimer = getEffectiveFireCooldown(player, getEffectiveWeaponBaseCooldown(player, meta.id));
+  setWeaponCooldown(player, meta.id, getEffectiveFireCooldown(player, getEffectiveWeaponBaseCooldown(player, meta.id)));
   player.squashX = 1.18;
   player.squashY = 0.84;
   player.scaleX = 1.18;

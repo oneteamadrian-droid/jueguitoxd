@@ -1,4 +1,4 @@
-import type { WeaponId, WeaponMechanic, WeaponRarity } from '../core/types';
+import type { WeaponCommitmentFamily, WeaponId, WeaponMechanic, WeaponRarity } from '../core/types';
 import type { RelicTag } from './relics';
 
 export interface WeaponMeta {
@@ -10,6 +10,7 @@ export interface WeaponMeta {
   shortDesc: string;
   rarity: WeaponRarity;
   mechanic: WeaponMechanic;
+  commitmentClass: WeaponCommitmentFamily;
   tags: readonly [RelicTag, RelicTag];
   manaCost: number;
   manaRefund: number;
@@ -112,6 +113,7 @@ export const EXTRA_WEAPON_LIST: readonly WeaponMeta[] = [
     shortDesc: 'Despliega hasta 2 mini-torretas temporales de doble bobina que apuntan solas y heredan tus reliquias.',
     rarity: 'epic',
     mechanic: 'summon',
+    commitmentClass: 'heavy',
     tags: ['chain', 'split'],
     manaCost: 28,
     manaRefund: 12,
@@ -133,6 +135,7 @@ export const EXTRA_WEAPON_LIST: readonly WeaponMeta[] = [
     shortDesc: 'Cuesta 0 MP; dispara agujas de sangre de alto daño con riesgo de sobrecarga vital.',
     rarity: 'cursed',
     mechanic: 'blood',
+    commitmentClass: 'heavy',
     tags: ['vampiric', 'glass'],
     manaCost: 0,
     manaRefund: 8,
@@ -156,6 +159,7 @@ export const EXTRA_WEAPON_LIST: readonly WeaponMeta[] = [
     shortDesc: 'Carga un rayo abisal sangriento que atraviesa toda la sala e incendia objetivos.',
     rarity: 'cursed',
     mechanic: 'charge',
+    commitmentClass: 'precision',
     tags: ['fire', 'vampiric'],
     manaCost: 24,
     manaRefund: 18,
@@ -179,6 +183,7 @@ export const EXTRA_WEAPON_LIST: readonly WeaponMeta[] = [
     shortDesc: 'Láser continuo de refracción que divide haces secundarios al impactar.',
     rarity: 'rare',
     mechanic: 'beam',
+    commitmentClass: 'rapid',
     tags: ['split', 'bounce'],
     manaCost: 5,
     manaRefund: 2,
@@ -200,6 +205,7 @@ export const EXTRA_WEAPON_LIST: readonly WeaponMeta[] = [
     shortDesc: 'Lanza tríos de drones óseos teledirigidos con toxina corrosiva.',
     rarity: 'uncommon',
     mechanic: 'summon',
+    commitmentClass: 'rapid',
     tags: ['poison', 'split'],
     manaCost: 22,
     manaRefund: 8,
@@ -224,6 +230,7 @@ export const EXTRA_WEAPON_LIST: readonly WeaponMeta[] = [
     shortDesc: 'Proyectil parabólico steampunk que estalla en metralla radial sobre coberturas.',
     rarity: 'rare',
     mechanic: 'lob',
+    commitmentClass: 'heavy',
     tags: ['explosive', 'split'],
     manaCost: 24,
     manaRefund: 12,
@@ -247,6 +254,7 @@ export const EXTRA_WEAPON_LIST: readonly WeaponMeta[] = [
     shortDesc: 'Doble disco gravitatorio que orbita de vuelta atrayendo enemigos y drenando maná.',
     rarity: 'epic',
     mechanic: 'boomerang',
+    commitmentClass: 'precision',
     tags: ['orbit', 'vampiric'],
     manaCost: 20,
     manaRefund: 14,
@@ -273,6 +281,7 @@ export const EXTRA_WEAPON_LIST: readonly WeaponMeta[] = [
     shortDesc: 'Subfusil electromagnético de altísima cadencia con flechettes perforantes.',
     rarity: 'uncommon',
     mechanic: 'standard',
+    commitmentClass: 'rapid',
     tags: ['crit', 'chain'],
     manaCost: 6,
     manaRefund: 5,
@@ -296,6 +305,7 @@ export const EXTRA_WEAPON_LIST: readonly WeaponMeta[] = [
     shortDesc: 'Escopeta ritual de 0 MP que dispara abanico explosivo de sangre a coste de riesgo vital.',
     rarity: 'cursed',
     mechanic: 'blood',
+    commitmentClass: 'heavy',
     tags: ['vampiric', 'explosive'],
     manaCost: 0,
     manaRefund: 12,

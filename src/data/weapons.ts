@@ -1,11 +1,4 @@
-import type { PlayerEntity, WeaponId } from '../core/types';
-import {
-  capCoreWeaponDamage,
-  capExoticDamageMult,
-  computeDiminishingForgeMultiplier,
-  PROC_AND_CADENCE_CAPS,
-} from '../core/combat/combatCaps';
-import { computeActiveTagSynergies, countRelicTags } from './relics';
+import type { WeaponCommitmentFamily, WeaponId } from '../core/types';
 import { MELEE_WEAPON_LIST } from './weaponCatalogMelee';
 import {
   EXTRA_WEAPON_LIST,
@@ -17,13 +10,7 @@ import {
   type WeaponRarityMeta,
 } from './weaponCatalogExtra';
 
-export {
-  WEAPON_MECHANIC_LABELS,
-  WEAPON_RARITY_META,
-  type WeaponDropSource,
-  type WeaponMeta,
-  type WeaponRarityMeta,
-};
+export { WEAPON_MECHANIC_LABELS, WEAPON_RARITY_META, type WeaponCommitmentFamily, type WeaponDropSource, type WeaponMeta, type WeaponRarityMeta };
 
 const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
   {
@@ -34,7 +21,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     shortLabel: 'Pulso',
     shortDesc: 'Carabina táctica de ráfagas medidas; sobrecalienta su coste de MP al mantener el gatillo.',
     rarity: 'common',
-    mechanic: 'standard',
+    mechanic: 'standard', commitmentClass: 'rapid',
     tags: ['crit', 'bounce'],
     manaCost: 8,
     manaRefund: 0,
@@ -55,7 +42,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     shortLabel: 'Escopeta',
     shortDesc: 'Descarga de 5 perdigones pesados ideal para combate cercano y rupturas.',
     rarity: 'common',
-    mechanic: 'standard',
+    mechanic: 'standard', commitmentClass: 'heavy',
     tags: ['split', 'explosive'],
     manaCost: 16,
     manaRefund: 0,
@@ -78,7 +65,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     shortLabel: 'Riel',
     shortDesc: 'Disparo instantáneo al cursor con gran impacto contra escudos de energía.',
     rarity: 'rare',
-    mechanic: 'standard',
+    mechanic: 'standard', commitmentClass: 'precision',
     tags: ['crit', 'glass'],
     manaCost: 22,
     manaRefund: 0,
@@ -98,7 +85,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     shortLabel: 'Volta',
     shortDesc: 'Lanza orbes eléctricos que encadenan arcos y detonan Hielo/Veneno.',
     rarity: 'uncommon',
-    mechanic: 'standard',
+    mechanic: 'standard', commitmentClass: 'precision',
     tags: ['chain', 'orbit'],
     manaCost: 18,
     manaRefund: 0,
@@ -120,7 +107,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     shortLabel: 'Cohete',
     shortDesc: 'Misil acelerado con detonación expansiva de área (cuidado con el radio propio).',
     rarity: 'rare',
-    mechanic: 'standard',
+    mechanic: 'standard', commitmentClass: 'heavy',
     tags: ['explosive', 'fire'],
     manaCost: 28,
     manaRefund: 0,
@@ -142,7 +129,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     shortLabel: 'Aguijón',
     shortDesc: 'Púas cristalinas guiadas que detonan Supercombinación al clavar 5 cargas.',
     rarity: 'rare',
-    mechanic: 'standard',
+    mechanic: 'standard', commitmentClass: 'rapid',
     tags: ['poison', 'explosive'],
     manaCost: 11,
     manaRefund: 0,
@@ -163,7 +150,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     shortLabel: 'Sierra',
     shortDesc: 'Discos metálicos giratorios que rebotan hasta 4 veces en muros y rebanan objetivos.',
     rarity: 'uncommon',
-    mechanic: 'standard',
+    mechanic: 'standard', commitmentClass: 'precision',
     tags: ['bounce', 'crit'],
     manaCost: 12,
     manaRefund: 6,
@@ -186,7 +173,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     shortLabel: 'Llamas',
     shortDesc: 'Cono continuo de llamas cortas de alta cadencia que deja parches ígneos.',
     rarity: 'uncommon',
-    mechanic: 'standard',
+    mechanic: 'standard', commitmentClass: 'rapid',
     tags: ['fire', 'explosive'],
     manaCost: 5,
     manaRefund: 2,
@@ -209,7 +196,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     shortLabel: 'Arco Hielo',
     shortDesc: 'Arma cargable: toque rápido lanza dardos; carga completa libera lanza que estalla en esquirlas.',
     rarity: 'rare',
-    mechanic: 'charge',
+    mechanic: 'charge', commitmentClass: 'precision',
     tags: ['frost', 'crit'],
     manaCost: 15,
     manaRefund: 12,
@@ -232,7 +219,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     shortLabel: 'Mortero',
     shortDesc: 'Lanza frascos parabólicos por encima de obstáculos bajos creando charcos tóxicos.',
     rarity: 'uncommon',
-    mechanic: 'lob',
+    mechanic: 'lob', commitmentClass: 'heavy',
     tags: ['poison', 'explosive'],
     manaCost: 19,
     manaRefund: 10,
@@ -254,7 +241,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     shortLabel: 'Chakram',
     shortDesc: 'Proyectil sigilista que avanza, frena girando y regresa hacia ti con daño extra.',
     rarity: 'rare',
-    mechanic: 'boomerang',
+    mechanic: 'boomerang', commitmentClass: 'precision',
     tags: ['bounce', 'orbit'],
     manaCost: 15,
     manaRefund: 9,
@@ -277,7 +264,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     shortLabel: 'Báculo',
     shortDesc: 'Descargas eléctricas que encadenan arcos entre 3 enemigos cercanos y reaccionan con reliquias.',
     rarity: 'rare',
-    mechanic: 'standard',
+    mechanic: 'standard', commitmentClass: 'precision',
     tags: ['chain', 'orbit'],
     manaCost: 20,
     manaRefund: 12,
@@ -299,7 +286,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     shortLabel: 'Láser',
     shortDesc: 'Láser continuo mientras mantienes disparo; drena maná suave y escala daño por calor.',
     rarity: 'epic',
-    mechanic: 'beam',
+    mechanic: 'beam', commitmentClass: 'rapid',
     tags: ['fire', 'chain'],
     manaCost: 4,
     manaRefund: 1,
@@ -319,7 +306,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     shortLabel: 'Cañón Riel',
     shortDesc: 'Carga pesada con anillo visible; al soltar perfora toda la línea con golpe seco.',
     rarity: 'epic',
-    mechanic: 'charge',
+    mechanic: 'charge', commitmentClass: 'precision',
     tags: ['crit', 'glass'],
     manaCost: 26,
     manaRefund: 22,
@@ -341,7 +328,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     shortLabel: 'Guadaña',
     shortDesc: 'Combo cuerpo a cuerpo de 3 golpes (izq. → der. → tajo amplio con media luna y parry).',
     rarity: 'epic',
-    mechanic: 'melee_wave',
+    mechanic: 'melee_wave', commitmentClass: 'melee',
     tags: ['vampiric', 'split'],
     manaCost: 10,
     manaRefund: 14,
@@ -362,7 +349,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     shortLabel: 'Abismo',
     shortDesc: 'Esfera lenta de gravedad que atrae enemigos cercanos mientras avanza y luego implota.',
     rarity: 'epic',
-    mechanic: 'standard',
+    mechanic: 'standard', commitmentClass: 'heavy',
     tags: ['orbit', 'explosive'],
     manaCost: 30,
     manaRefund: 16,
@@ -406,60 +393,4 @@ export function rollWeightedWeaponDrop(
   source: WeaponDropSource = 'pedestal',
 ): WeaponId {
   return selectWeightedWeaponFromCatalog(WEAPON_LIST, rng, stageNumber, excludedWeapons, source);
-}
-
-/**
- * Deterministic resonance multiplier between equipped weapon tags and acquired RelicSystem tags/synergies.
- * Returns 1.0 with zero matching relics so baseline calculations remain exact.
- */
-export function computeWeaponTagResonanceBonus(player: PlayerEntity, weaponId: WeaponId): number {
-  const meta = WEAPON_META_MAP[weaponId];
-  const counts = countRelicTags(player.relics);
-  const tagHits = Math.min(6, counts[meta.tags[0]] ?? 0) + Math.min(6, counts[meta.tags[1]] ?? 0);
-  if (tagHits <= 0) return 1.0;
-
-  let synBonus = 0;
-  const activeSynergies = computeActiveTagSynergies(player.relics);
-  for (let i = 0; i < activeSynergies.length; i++) {
-    const req = activeSynergies[i].requiredTags;
-    if (req.includes(meta.tags[0]) || req.includes(meta.tags[1])) {
-      synBonus = 0.08;
-      break;
-    }
-  }
-  return +(1 + Math.min(0.45, tagHits * 0.04) + synBonus).toFixed(4);
-}
-
-export function getEffectiveWeaponBaseDamage(player: PlayerEntity, weaponId: WeaponId): number {
-  const meta = WEAPON_META_MAP[weaponId];
-  const resonance = computeWeaponTagResonanceBonus(player, weaponId);
-  let base: number;
-  if (weaponId === 'flick') base = capCoreWeaponDamage(player.stats.flickDamage, meta.damage);
-  else if (weaponId === 'shotgun') base = capCoreWeaponDamage(player.stats.shotgunDamage, meta.damage);
-  else if (weaponId === 'sniper') base = capCoreWeaponDamage(player.stats.sniperDamage, meta.damage);
-  else if (weaponId === 'plasma') base = capCoreWeaponDamage(player.stats.plasmaDamage, meta.damage);
-  else if (weaponId === 'rocket') base = capCoreWeaponDamage(player.stats.rocketDamage, meta.damage);
-  else if (weaponId === 'stinger') base = capCoreWeaponDamage(player.stats.stingerDamage, meta.damage);
-  else {
-    const lvl = player.weaponLevels[weaponId] ?? 0;
-    const forgeMult = computeDiminishingForgeMultiplier(lvl, 0.22 * WEAPON_RARITY_META[meta.rarity].forgeMult);
-    base = meta.damage * forgeMult * capExoticDamageMult(player.stats.exoticDamageMult ?? 1);
-  }
-  return Math.max(1, Math.round(base * resonance));
-}
-
-export function getEffectiveWeaponBaseCooldown(player: PlayerEntity, weaponId: WeaponId): number {
-  if (weaponId === 'flick') return Math.max(PROC_AND_CADENCE_CAPS.minFireCooldownSec, player.stats.flickCooldown);
-  if (weaponId === 'shotgun') return Math.max(PROC_AND_CADENCE_CAPS.minFireCooldownSec, player.stats.shotgunCooldown);
-  if (weaponId === 'sniper') return Math.max(PROC_AND_CADENCE_CAPS.minFireCooldownSec, player.stats.sniperCooldown);
-  if (weaponId === 'plasma') return Math.max(PROC_AND_CADENCE_CAPS.minFireCooldownSec, player.stats.plasmaCooldown);
-  if (weaponId === 'rocket') return Math.max(PROC_AND_CADENCE_CAPS.minFireCooldownSec, player.stats.rocketCooldown);
-  if (weaponId === 'stinger') return Math.max(PROC_AND_CADENCE_CAPS.minFireCooldownSec, player.stats.stingerCooldown);
-
-  const meta = WEAPON_META_MAP[weaponId];
-  const lvl = player.weaponLevels[weaponId] ?? 0;
-  const effectiveLvl = lvl <= 3 ? lvl : 3 + (lvl - 3) * 0.45;
-  const forgeCd = Math.pow(0.92, Math.min(6, effectiveLvl));
-  const mult = player.stats.exoticCooldownMult ?? 1;
-  return Math.max(PROC_AND_CADENCE_CAPS.minFireCooldownSec, +(meta.cooldown * forgeCd * mult).toFixed(3));
 }

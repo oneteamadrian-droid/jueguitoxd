@@ -6,9 +6,6 @@ import { clampIncomingBossDamage, computeEffectivePlayerDamageMultiplier } from 
 import { RELIC_TAG_LABELS } from '../data/relics';
 import {
   ALL_WEAPON_IDS,
-  computeWeaponTagResonanceBonus,
-  getEffectiveWeaponBaseCooldown,
-  getEffectiveWeaponBaseDamage,
   rollWeightedWeaponDrop,
   WEAPON_LIST,
   WEAPON_MECHANIC_LABELS,
@@ -24,6 +21,11 @@ import { updateCollisionSystem } from '../systems/CollisionSystem';
 import { beginRelicTick, grantRelic } from '../systems/RelicSystem';
 import { updateWeaponSystem } from '../systems/WeaponSystem';
 import { MAX_TURRETS_PER_PLAYER } from '../systems/weapons/weaponExoticMechanics';
+import {
+  computeWeaponTagResonanceBonus,
+  getEffectiveWeaponBaseCooldown,
+  getEffectiveWeaponBaseDamage,
+} from '../systems/weapons/weaponStats';
 
 /** Deterministic headless input: aims right (+X) and holds/releases primary fire on demand. */
 class ScriptedInput implements PlayerInputSource {

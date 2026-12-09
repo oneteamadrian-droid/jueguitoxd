@@ -201,6 +201,7 @@ export interface NetWorldSnapshot {
     activeWeapon: WeaponId;
     unlockedWeapons: WeaponId[];
     weaponLevels: Record<WeaponId, number>;
+    weaponCooldowns?: Partial<Record<WeaponId, number>>;
     appearance: CharacterAppearance;
     walkDistance: number;
     trackingActive: boolean;
@@ -376,6 +377,8 @@ export type EnemyArchetype =
   | 'boss';
 
 export type WeaponRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'cursed';
+
+export type WeaponCommitmentFamily = 'rapid' | 'heavy' | 'precision' | 'melee';
 
 export type WeaponMechanic =
   | 'standard'

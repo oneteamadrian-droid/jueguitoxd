@@ -116,6 +116,7 @@ export class SnapshotDeltaEncoder {
       if (p.poisonTimer > 0) out.ps = q2(p.poisonTimer);
       if (p.trackingActive) out.tr = [Math.round(p.trackingBeamEndX), Math.round(p.trackingBeamEndY)];
       if (p.weaponCharge && p.weaponCharge > 0) out.wc = q2(p.weaponCharge);
+      if (p.weaponCooldowns) out.wcd = p.weaponCooldowns;
       if (p.beamHeat && p.beamHeat > 0) out.bh = q2(p.beamHeat);
       if (p.classSkillCooldownTimer && p.classSkillCooldownTimer > 0) out.cs = q2(p.classSkillCooldownTimer);
       if (p.classShieldCharges && p.classShieldCharges > 0) out.sh = p.classShieldCharges;
@@ -313,6 +314,7 @@ export class SnapshotDeltaDecoder {
         trackingBeamEndX: wp.tr ? wp.tr[0] : 0,
         trackingBeamEndY: wp.tr ? wp.tr[1] : 0,
         ...(wp.wc !== undefined ? { weaponCharge: wp.wc } : {}),
+        ...(wp.wcd ? { weaponCooldowns: { ...wp.wcd } } : {}),
         ...(wp.bh !== undefined ? { beamHeat: wp.bh } : {}),
         ...(cached?.cl ? { classId: cached.cl } : {}),
         ...(wp.cs !== undefined ? { classSkillCooldownTimer: wp.cs } : {}),

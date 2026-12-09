@@ -13,15 +13,7 @@ import type { ClassSkillModifiers } from './rpg/rpgClasses';
 import type { ComputedEquipmentModifiers } from './rpg/rpgEquipment';
 import type { RuneDoctrineRuntimeState } from '../systems/rpg/runeAndDoctrineHooks';
 import type { UpgradeEffectDescriptor } from '../systems/upgradeDescriptors';
-import type {
-  BiomeId,
-  CharacterAppearance,
-  EnemyArchetype,
-  GamePhase,
-  HazardKind,
-  ProjectileKind,
-  WeaponId,
-} from './types';
+import type { BiomeId, CharacterAppearance, EnemyArchetype, GamePhase, HazardKind, ProjectileKind, WeaponId } from './types';
 
 export type ActiveEliteAffixId = 'suppressor' | 'tether' | 'hunter' | 'overcharge_aura';
 
@@ -128,13 +120,8 @@ export interface PlayerEntity {
   activeWeapon: WeaponId;
   /** Blacksmith forge level per weapon */
   weaponLevels: Record<WeaponId, number>;
-  flickCooldownTimer: number;
-  sniperCooldownTimer: number;
-  rocketCooldownTimer: number;
-  shotgunCooldownTimer: number;
-  plasmaCooldownTimer: number;
-  stingerCooldownTimer: number;
-  weaponCooldownTimer: number;
+  /** Unified per-weapon cooldown timers (seconds remaining, sparse map). */
+  weaponCooldowns: Partial<Record<WeaponId, number>>;
   weaponCharge: number;
   weaponCharging: boolean;
   beamHeat: number;
@@ -393,18 +380,8 @@ export interface UpgradeOption {
   id: string;
   title: string;
   tag:
-    | 'Sinergia'
-    | 'Elemental'
-    | 'Espada'
-    | 'Balística'
-    | 'Sangre'
-    | 'Pacto Oscuro'
-    | 'Forja'
-    | 'Curación'
-    | 'Reliquia'
-    | 'Ancla'
-    | 'Evento'
-    | 'Ruta';
+    | 'Sinergia' | 'Elemental' | 'Espada' | 'Balística' | 'Sangre' | 'Pacto Oscuro'
+    | 'Forja' | 'Curación' | 'Reliquia' | 'Ancla' | 'Evento' | 'Ruta';
   summary: string;
   reactionHint?: string;
   buffText?: string;

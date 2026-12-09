@@ -11,6 +11,7 @@ import {
 
 import { getExpandedRelicStats, hasAnchorRule } from './relicExpandedHooks';
 import { scalePassiveProcDamage } from './weapons/combatCommitmentAndParry';
+import { resetWeaponCooldowns } from './weapons/weaponStats';
 
 /**
  * Dash hooks: Estela de Napalm, Paso Espectral, Velocista Fantasma synergy,
@@ -104,12 +105,7 @@ export function onPlayerDashRelics(
 
   // 5. Anchor Rule hyper_dash_assassin: dash resets weapon cooldown + 1.6s crit surge
   if (hasAnchorRule(player, 'hyper_dash_assassin')) {
-    player.flickCooldownTimer = 0;
-    player.shotgunCooldownTimer = 0;
-    player.sniperCooldownTimer = 0;
-    player.plasmaCooldownTimer = 0;
-    player.rocketCooldownTimer = 0;
-    player.stingerCooldownTimer = 0;
+    resetWeaponCooldowns(player);
     player.relicTempCritTimer = Math.max(player.relicTempCritTimer, 1.6);
   }
 }
