@@ -1,5 +1,6 @@
 import React from 'react';
 import type { HudSnapshot } from '../core/types';
+import { ReconnectBanner } from './ReconnectBanner';
 
 /** Squad health list (desktop side column, ultra-compact translucent top strip on mobile) + modal owner banner. */
 export const SquadHud: React.FC<{ hud: HudSnapshot; compactMobile?: boolean }> = ({ hud, compactMobile = false }) => {
@@ -127,6 +128,8 @@ export const SquadHud: React.FC<{ hud: HudSnapshot; compactMobile?: boolean }> =
           )}
         </div>
       )}
+
+      <ReconnectBanner reconnect={hud.netReconnect} />
     </>
   );
 };

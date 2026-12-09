@@ -23,7 +23,18 @@ import type {
   WeaponId,
 } from '../../core/types';
 
-export type MultiplayerConnectionStatus = 'disconnected' | 'connecting' | 'connected';
+export {
+  fetchNetworkInfoHttp,
+  fetchRoomsHttp,
+  getDesktopLanBridge,
+  pingServerHttp,
+  setLocalLanModeHttp,
+  type DesktopLanBridge,
+  type DesktopLanStatus,
+  type LanNetworkInfo,
+} from './netLanApi';
+
+export type MultiplayerConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
 
 export interface MultiplayerLobbyState {
   status: MultiplayerConnectionStatus;
@@ -36,6 +47,8 @@ export interface MultiplayerLobbyState {
   inProgress: boolean;
   players: LobbyPlayerInfo[];
   error: string | null;
+  reconnectAttempt?: number;
+  reconnectRemainingMs?: number;
 }
 
 export interface RemoteClientAction {
@@ -126,43 +139,9 @@ export function createEmptyLobbyState(): MultiplayerLobbyState {
     inProgress: false,
     players: [],
     error: null,
+    reconnectAttempt: 0,
+    reconnectRemainingMs: 0,
   };
-}
-
-export async function pingServerHttp(httpBase: string, fallbackMaxPlayers: number): Promise<{ ok: boolean; maxPlayers: number }> {
-  try {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 4500);
-    const res = await fetch(`${httpBase}/api/health`, { cache: 'no-store', signal: controller.signal });
-    window.clearTimeout(timer);
-    if (!res.ok) return { ok: false, maxPlayers: 0 };
-    const data = (await res.json()) as { ok?: boolean; maxPlayersPerRoom?: number };
-    return { ok: Boolean(data.ok), maxPlayers: data.maxPlayersPerRoom ?? fallbackMaxPlayers };
-  } catch {
-    return { ok: false, maxPlayers: 0 };
-  }
-}
-
-export async function fetchRoomsHttp<T>(httpBase: string, mode?: 'lan' | 'online'): Promise<T[]> {
-  try {
-    const qs = mode ? `?mode=${encodeURIComponent(mode)}` : '';
-    const res = await fetch(`${httpBase}/api/rooms${qs}`, { cache: 'no-store' });
-    if (!res.ok) return [];
-    const data = (await res.json()) as { rooms?: T[] };
-    return Array.isArray(data.rooms) ? data.rooms : [];
-  } catch {
-    return [];
-  }
-}
-
-export async function fetchNetworkInfoHttp<T>(httpBase: string): Promise<T | null> {
-  try {
-    const res = await fetch(`${httpBase}/api/network-info`, { cache: 'no-store' });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
-  } catch {
-    return null;
-  }
 }
 
 export const q1 = (n: number): number => Math.round(n * 10) / 10;

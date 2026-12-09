@@ -8,8 +8,11 @@ import { WebSocketServer } from 'ws';
 import { MAX_ROOM_PLAYERS, PROTOCOL_VERSION, attachMultiplayerServer } from './serverMultiplayer.ts';
 import { enableSocketNoDelay } from './serverRelay.ts';
 import {
+  collectDefaultAllowedOrigins,
   createCorsAndOriginMiddleware,
   getRequestProtocol,
+  isLocalLoopbackRequest,
+  isPrivateLanIpv4,
   isTrustProxyEnabled,
   jsonErrorMiddleware,
   jsonObjectGuardMiddleware,
@@ -27,18 +30,36 @@ let PORT = BASE_PORT;
 const EMBEDDED = process.env.EMBEDDED_SERVER === '1';
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-function getLocalLanAddresses(): string[] {
-  const nets = os.networkInterfaces();
+function lanPriority(ip: string): number {
+  if (ip.startsWith('192.168.')) return 0;
+  if (ip.startsWith('10.')) return 1;
+  return 2;
+}
+
+/** Returns only non-internal RFC1918 private IPv4 addresses available on this machine. */
+export function getLocalLanAddresses(
+  interfaces: NodeJS.Dict<os.NetworkInterfaceInfo[]> = os.networkInterfaces(),
+): string[] {
   const addresses: string[] = [];
-  for (const entries of Object.values(nets)) {
+  for (const entries of Object.values(interfaces)) {
     if (!entries) continue;
     for (const net of entries) {
-      if (net.family === 'IPv4' && !net.internal && net.address) {
+      const family = String(net.family);
+      if ((family === 'IPv4' || family === '4') && !net.internal && net.address && isPrivateLanIpv4(net.address)) {
         addresses.push(net.address);
       }
     }
   }
-  return Array.from(new Set(addresses));
+  return Array.from(new Set(addresses)).sort((a, b) => lanPriority(a) - lanPriority(b) || a.localeCompare(b));
+}
+
+export interface LanHostStatus {
+  embedded: boolean;
+  bindHost: string;
+  lanEnabled: boolean;
+  canToggleLan: boolean;
+  port: number;
+  lanAddresses: string[];
 }
 
 export interface ServerOptions {
@@ -46,12 +67,16 @@ export interface ServerOptions {
   host?: string;
   isProd?: boolean;
   embedded?: boolean;
+  lanHostEnabled?: boolean;
+  allowLanToggle?: boolean;
   trustProxy?: boolean;
   allowedOrigins?: string;
   skipVite?: boolean;
   maxClientActionsPerSec?: number;
   maxInputMsgsPerSec?: number;
   maxConnectionsPerIp?: number;
+  reconnectGraceMs?: number;
+  networkInterfacesProvider?: () => NodeJS.Dict<os.NetworkInterfaceInfo[]>;
 }
 
 export interface AppServerInstance {
@@ -60,14 +85,22 @@ export interface AppServerInstance {
   listen: () => Promise<number>;
   close: () => Promise<void>;
   getPort: () => number;
+  getBindHost: () => string;
+  getLanHostStatus: () => LanHostStatus;
+  setLanHostEnabled: (enabled: boolean) => Promise<LanHostStatus>;
 }
 
 export async function createAppServer(options: ServerOptions = {}): Promise<AppServerInstance> {
   const isProd = options.isProd ?? IS_PROD;
   const embedded = options.embedded ?? EMBEDDED;
+  const canToggleLan = options.allowLanToggle ?? embedded;
   const trustProxy = options.trustProxy ?? isTrustProxyEnabled();
-  const allowedOrigins = parseAllowedOrigins(options.allowedOrigins ?? process.env.ALLOWED_ORIGINS);
+  const allowedOrigins =
+    options.allowedOrigins !== undefined
+      ? parseAllowedOrigins(options.allowedOrigins)
+      : collectDefaultAllowedOrigins(process.env);
   const disableHmr = process.env.DISABLE_HMR === 'true';
+  const getInterfaces = options.networkInterfacesProvider ?? (() => os.networkInterfaces());
 
   const app = express();
   app.disable('x-powered-by');
@@ -89,7 +122,86 @@ export async function createAppServer(options: ServerOptions = {}): Promise<AppS
     maxClientActionsPerSec: options.maxClientActionsPerSec,
     maxInputMsgsPerSec: options.maxInputMsgsPerSec,
     maxConnectionsPerIp: options.maxConnectionsPerIp,
+    reconnectGraceMs: options.reconnectGraceMs,
   });
+
+  const initialLanEnabled = options.lanHostEnabled ?? process.env.LAN_HOST_ENABLED === '1';
+  let boundPort = options.port ?? BASE_PORT;
+  let currentBindHost =
+    options.host ?? (embedded ? (initialLanEnabled ? '0.0.0.0' : '127.0.0.1') : process.env.HOST || '0.0.0.0');
+  const maxAttempts = options.port !== undefined ? 1 : embedded ? 10 : 1;
+
+  const getLanHostStatus = (): LanHostStatus => ({
+    embedded,
+    bindHost: currentBindHost,
+    lanEnabled: currentBindHost === '0.0.0.0' || isPrivateLanIpv4(currentBindHost),
+    canToggleLan,
+    port: boundPort,
+    lanAddresses: getLocalLanAddresses(getInterfaces()),
+  });
+
+  const listenOnHost = async (targetPort: number, targetHost: string, attempts: number): Promise<number> => {
+    await new Promise<void>((resolve, reject) => {
+      let attempt = 0;
+      const tryListen = () => {
+        const port = targetPort === 0 ? 0 : targetPort + attempt;
+        const onError = (err: NodeJS.ErrnoException) => {
+          httpServer.off('listening', onListening);
+          if (err.code === 'EADDRINUSE' && attempt + 1 < attempts) {
+            attempt += 1;
+            tryListen();
+          } else {
+            reject(err);
+          }
+        };
+        const onListening = () => {
+          httpServer.off('error', onError);
+          const addr = httpServer.address();
+          boundPort = typeof addr === 'object' && addr ? addr.port : port;
+          currentBindHost = targetHost;
+          PORT = boundPort;
+          if (options.port === undefined) {
+            console.log(`[Server] Solo un Roguelike Normal running at http://${currentBindHost}:${PORT}`);
+          }
+          resolve();
+        };
+        httpServer.once('error', onError);
+        httpServer.once('listening', onListening);
+        httpServer.listen(port, targetHost);
+      };
+      tryListen();
+    });
+    return boundPort;
+  };
+
+  let rebindQueue: Promise<LanHostStatus> = Promise.resolve(getLanHostStatus());
+
+  const setLanHostEnabled = (enabled: boolean): Promise<LanHostStatus> => {
+    rebindQueue = rebindQueue.then(async () => {
+      const targetHost = enabled ? '0.0.0.0' : '127.0.0.1';
+      if (currentBindHost === targetHost && httpServer.listening) {
+        return getLanHostStatus();
+      }
+      const prevHost = currentBindHost;
+      const preferredPort = boundPort;
+      if (httpServer.listening) {
+        await new Promise<void>((resolve) => {
+          httpServer.close(() => resolve());
+          httpServer.closeAllConnections?.();
+        });
+      }
+      try {
+        await listenOnHost(preferredPort, targetHost, embedded ? 10 : 1);
+      } catch (err) {
+        if (!httpServer.listening) {
+          await listenOnHost(preferredPort, prevHost, embedded ? 10 : 1).catch(() => undefined);
+        }
+        throw err;
+      }
+      return getLanHostStatus();
+    });
+    return rebindQueue;
+  };
 
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -98,16 +210,56 @@ export async function createAppServer(options: ServerOptions = {}): Promise<AppS
       maxPlayersPerRoom: MAX_ROOM_PLAYERS,
       version: '1.0.0',
       protocol: PROTOCOL_VERSION,
+      lanEnabled: currentBindHost === '0.0.0.0' || isPrivateLanIpv4(currentBindHost),
     });
   });
 
   app.get('/api/network-info', (req, res) => {
-    const hostHeader = typeof req.headers.host === 'string' ? req.headers.host : `localhost:${PORT}`;
+    if (!isLocalLoopbackRequest(req, trustProxy)) {
+      res.status(403).json({ error: 'Acceso a información de red restringido al anfitrión local.' });
+      return;
+    }
+    const hostHeader = typeof req.headers.host === 'string' ? req.headers.host : `127.0.0.1:${boundPort}`;
     const proto = getRequestProtocol(req, trustProxy);
+    const status = getLanHostStatus();
     res.json({
-      port: PORT,
-      lanAddresses: getLocalLanAddresses(),
+      port: status.port,
+      lanAddresses: status.lanAddresses,
       originHint: `${proto}://${hostHeader}`,
+      bindHost: status.bindHost,
+      lanEnabled: status.lanEnabled,
+      canToggleLan: status.canToggleLan,
+    });
+  });
+
+  app.post('/api/lan-mode', (req, res) => {
+    if (!isLocalLoopbackRequest(req, trustProxy)) {
+      res.status(403).json({ error: 'Solo el anfitrión local puede cambiar el modo LAN.' });
+      return;
+    }
+    if (!canToggleLan) {
+      res.status(403).json({ error: 'El cambio de modo LAN solo está disponible en el servidor local.' });
+      return;
+    }
+    const enabled = Boolean((req.body as { enabled?: unknown }).enabled);
+    const targetHost = enabled ? '0.0.0.0' : '127.0.0.1';
+    const current = getLanHostStatus();
+    if (current.bindHost === targetHost) {
+      res.json({ ok: true, ...current });
+      return;
+    }
+    // Flush response on a non-keepalive connection first so rebinding httpServer never aborts this HTTP response.
+    res.setHeader('Connection', 'close');
+    res.once('finish', () => {
+      void setLanHostEnabled(enabled).catch((err) => {
+        console.error('[Server] Error al cambiar modo LAN:', err);
+      });
+    });
+    res.json({
+      ok: true,
+      ...current,
+      bindHost: targetHost,
+      lanEnabled: enabled,
     });
   });
 
@@ -185,42 +337,8 @@ export async function createAppServer(options: ServerOptions = {}): Promise<AppS
     }
   }
 
-  let boundPort = options.port ?? BASE_PORT;
-  const listenHost = options.host ?? '0.0.0.0';
-  const maxAttempts = options.port !== undefined ? 1 : embedded ? 10 : 1;
-
   const listen = async (): Promise<number> => {
-    await new Promise<void>((resolve, reject) => {
-      let attempt = 0;
-      const base = options.port ?? BASE_PORT;
-      const tryListen = () => {
-        const port = base + attempt;
-        const onError = (err: NodeJS.ErrnoException) => {
-          httpServer.off('listening', onListening);
-          if (err.code === 'EADDRINUSE' && attempt + 1 < maxAttempts) {
-            attempt += 1;
-            tryListen();
-          } else {
-            reject(err);
-          }
-        };
-        const onListening = () => {
-          httpServer.off('error', onError);
-          const addr = httpServer.address();
-          boundPort = typeof addr === 'object' && addr ? addr.port : port;
-          PORT = boundPort;
-          if (options.port === undefined) {
-            console.log(`[Server] Solo un Roguelike Normal running at http://localhost:${PORT}`);
-          }
-          resolve();
-        };
-        httpServer.once('error', onError);
-        httpServer.once('listening', onListening);
-        httpServer.listen(port, listenHost);
-      };
-      tryListen();
-    });
-    return boundPort;
+    return listenOnHost(options.port ?? BASE_PORT, currentBindHost, maxAttempts);
   };
 
   const close = async (): Promise<void> => {
@@ -242,18 +360,53 @@ export async function createAppServer(options: ServerOptions = {}): Promise<AppS
     listen,
     close,
     getPort: () => boundPort,
+    getBindHost: () => currentBindHost,
+    getLanHostStatus,
+    setLanHostEnabled,
   };
 }
+
+let activeServerInstance: AppServerInstance | null = null;
 
 export async function startServer(options: ServerOptions = {}): Promise<AppServerInstance> {
   registerGlobalCrashHandlers();
   const instance = await createAppServer(options);
   await instance.listen();
+  activeServerInstance = instance;
   return instance;
 }
 
 export function getServerPort(): number {
-  return PORT;
+  return activeServerInstance ? activeServerInstance.getPort() : PORT;
+}
+
+export function getLanHostStatus(): LanHostStatus {
+  if (activeServerInstance) {
+    return activeServerInstance.getLanHostStatus();
+  }
+  return {
+    embedded: EMBEDDED,
+    bindHost: '127.0.0.1',
+    lanEnabled: false,
+    canToggleLan: EMBEDDED,
+    port: PORT,
+    lanAddresses: getLocalLanAddresses(),
+  };
+}
+
+export async function setLanHostEnabled(enabled: boolean): Promise<LanHostStatus> {
+  if (!activeServerInstance) {
+    throw new Error('El servidor integrado todavía no está activo.');
+  }
+  return activeServerInstance.setLanHostEnabled(enabled);
+}
+
+export async function shutdownEmbeddedServer(): Promise<void> {
+  if (activeServerInstance) {
+    const inst = activeServerInstance;
+    activeServerInstance = null;
+    await inst.close();
+  }
 }
 
 const isDirectRun =

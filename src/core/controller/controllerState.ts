@@ -164,7 +164,7 @@ export function buildHudKey(snap: HudSnapshot): string {
     ? `${snap.actRoute.currentNodeId}:${snap.actRoute.nearDoor?.id ?? ''}:${snap.actRoute.doorVote ? `${snap.actRoute.doorVote.timeLeftSec}:${Object.values(snap.actRoute.doorVote.votesBySlot).join(',')}` : 'nv'}`
     : 'noroute';
   const netKey = snap.netTelemetry
-    ? `${Math.round(snap.netTelemetry.rttMs / 2)}:${Math.round(snap.netTelemetry.jitterMs / 2)}:${snap.netTelemetry.quality}`
+    ? `${Math.round(snap.netTelemetry.rttMs / 2)}:${Math.round(snap.netTelemetry.jitterMs / 2)}:${snap.netTelemetry.quality}:${snap.netReconnect ? `${snap.netReconnect.attempt}:${snap.netReconnect.remainingSec}` : 'ok'}`
     : 'solo';
   const hubKey = snap.hub
     ? `${snap.hub.selectedActId}:${snap.hub.selectedRouteStyle}:${snap.hub.nearStation?.id ?? 'none'}:${snap.hub.dummy.mode}:${snap.hub.dummy.dps}:${snap.hub.dummy.lastHit}:${snap.hub.dummy.shield}:${snap.hub.dummy.activeStatuses.join(',')}:${snap.hub.portal.readySlots.join(',')}:${snap.hub.portal.countdownSec}:${snap.hub.activeContractsCount}:${snap.hub.claimableContractsCount}:${snap.hub.pendingCrossroadsActId ?? 'none'}`

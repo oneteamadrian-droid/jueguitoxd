@@ -19,11 +19,15 @@ export interface SafeAppearance {
 
 export interface RoomMember {
   clientId: string;
-  ws: WebSocket;
+  sessionToken: string;
+  ws: WebSocket | null;
   slot: number;
   name: string;
   ready: boolean;
   isHost: boolean;
+  connected: boolean;
+  disconnectedAt: number | null;
+  disconnectTimer: ReturnType<typeof setTimeout> | null;
   appearance: SafeAppearance;
 }
 
@@ -119,6 +123,26 @@ export function sanitizeInputCommand(raw: unknown): Record<string, unknown> | nu
     out.cycleWeaponDelta = raw.cycleWeaponDelta;
   }
   return out;
+}
+
+const SESSION_TOKEN_RE = /^[A-Za-z0-9_-]{16,128}$/;
+
+export function generateSessionToken(): string {
+  return crypto.randomBytes(24).toString('base64url');
+}
+
+export function sanitizeSessionToken(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  return SESSION_TOKEN_RE.test(trimmed) ? trimmed : '';
+}
+
+export function sessionTokensMatch(expected: string, provided: string): boolean {
+  if (!expected || !provided) return false;
+  const a = Buffer.from(expected, 'utf8');
+  const b = Buffer.from(provided, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 export function generateRoomCode(existing: Map<string, MultiplayerRoom>): string {

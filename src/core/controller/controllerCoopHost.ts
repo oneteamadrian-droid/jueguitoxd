@@ -2,7 +2,7 @@ import type { GameController } from '../GameController';
 import { buildNetSnapshot, buildPrivateState, capFxEvents } from '../netSnapshot';
 import type { PlayerEntity } from '../types';
 import type { RemoteClientAction } from '../../engine/MultiplayerClient';
-import type { RemoteInput } from '../../engine/RemoteInput';
+import { RemoteInput } from '../../engine/RemoteInput';
 import {
   cycleHubDummyMode,
   toggleHubPortalReady,
@@ -205,6 +205,64 @@ export function handleRemoteAction(
   state.lastPrivateSent.delete(slot);
 }
 
+export function handlePlayerDisconnected(
+  ctrl: GameController,
+  state: ControllerState,
+  slot: number,
+  graceMs: number,
+): void {
+  const w = ctrl.world;
+  if (w.netRole !== 'host') return;
+  const p = w.getPlayerBySlot(slot);
+  if (!p || slot === w.localSlot) return;
+  state.remoteInputs.get(slot)?.clear();
+  const sec = Math.max(1, Math.round(graceMs / 1000));
+  w.spawnFloatingText(p.x, p.y - 30, `${p.name} reconectando… (${sec}s)`, '#c9973e', 1.0);
+  emitHudNow(ctrl, state);
+}
+
+export function handlePlayerReconnected(ctrl: GameController, state: ControllerState, slot: number): void {
+  const w = ctrl.world;
+  if (w.netRole !== 'host' || slot === w.localSlot) return;
+  const p = w.getPlayerBySlot(slot);
+  if (!p) return;
+
+  const existing = state.remoteInputs.get(slot);
+  if (existing) existing.clear();
+  else state.remoteInputs.set(slot, new RemoteInput());
+
+  // Immediately push room geometry + full keyframe snapshot + private state to the reconnected guest.
+  ctrl.net.resetSnapshotEncoder();
+  ctrl.net.sendDirect(slot, {
+    kind: 'room_sync',
+    serial: state.roomSerial,
+    layout: w.room,
+    seed: w.seed,
+    phase: ctrl.fsm.phase,
+  });
+
+  const ackSeqBySlot = new Map<number, number>();
+  for (const [s, ri] of state.remoteInputs) {
+    const ack = ri.getLastProcessedSeq();
+    if (ack > 0) ackSeqBySlot.set(s, ack);
+  }
+  const fullSnap = buildNetSnapshot(w, {
+    tick: state.netTick,
+    phase: ctrl.fsm.phase,
+    roomSerial: state.roomSerial,
+    modalSecondsLeft: state.modalSecondsLeft,
+    fx: [],
+    ackSeqBySlot,
+  });
+  ctrl.net.sendDirect(slot, { kind: 'full_snapshot', snapshot: fullSnap });
+
+  state.lastPrivateSent.delete(slot);
+  sendPrivateStateForSlot(ctrl, state, slot);
+
+  w.spawnFloatingText(p.x, p.y - 30, `${p.name} reconectado`, '#2ea893', 1.0);
+  emitHudNow(ctrl, state);
+}
+
 export function handlePlayerLeft(ctrl: GameController, state: ControllerState, slot: number): void {
   const w = ctrl.world;
   if (w.netRole !== 'host') return;
@@ -258,13 +316,17 @@ export function coopHostAfterTick(ctrl: GameController, state: ControllerState):
   if (phaseChanged || state.netTick % 6 === 0) sendPrivateStates(ctrl, state);
 }
 
+function sendPrivateStateForSlot(ctrl: GameController, state: ControllerState, slot: number): void {
+  const st = buildPrivateState(ctrl.world, slot, Math.ceil(Math.max(0, state.modalSecondsLeft)));
+  if (!st) return;
+  const key = JSON.stringify(st);
+  if (state.lastPrivateSent.get(slot) === key) return;
+  state.lastPrivateSent.set(slot, key);
+  ctrl.net.sendDirect(slot, { kind: 'private', state: st });
+}
+
 function sendPrivateStates(ctrl: GameController, state: ControllerState): void {
   for (const slot of state.remoteInputs.keys()) {
-    const st = buildPrivateState(ctrl.world, slot, Math.ceil(Math.max(0, state.modalSecondsLeft)));
-    if (!st) continue;
-    const key = JSON.stringify(st);
-    if (state.lastPrivateSent.get(slot) === key) continue;
-    state.lastPrivateSent.set(slot, key);
-    ctrl.net.sendDirect(slot, { kind: 'private', state: st });
+    sendPrivateStateForSlot(ctrl, state, slot);
   }
 }

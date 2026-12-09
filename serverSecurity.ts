@@ -5,7 +5,13 @@ import type { Duplex } from 'stream';
 export interface OriginCheckResult {
   allowed: boolean;
   origin: string | null;
-  reason?: 'missing_origin' | 'invalid_origin' | 'invalid_scheme' | 'origin_not_allowed';
+  reason?: 'missing_origin' | 'invalid_origin' | 'invalid_scheme' | 'origin_not_allowed' | 'invalid_host' | 'host_not_allowed';
+}
+
+export interface HostCheckResult {
+  allowed: boolean;
+  hostname: string | null;
+  reason?: 'invalid_host' | 'host_not_allowed';
 }
 
 export interface OriginCheckOptions {
@@ -138,13 +144,140 @@ export function parseAllowedOrigins(raw: string | undefined): Set<string> {
   return result;
 }
 
-function isDevLocalhostOrigin(url: URL): boolean {
+const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+
+function parseStrictIpv4Octets(raw: string): [number, number, number, number] | null {
+  const match = IPV4_RE.exec(raw);
+  if (!match) return null;
+  const octets: number[] = [];
+  for (let i = 1; i <= 4; i++) {
+    const part = match[i];
+    if (part.length > 1 && part.startsWith('0')) return null;
+    const num = Number(part);
+    if (!Number.isInteger(num) || num < 0 || num > 255) return null;
+    octets.push(num);
+  }
+  return [octets[0], octets[1], octets[2], octets[3]];
+}
+
+/** True only for RFC1918 private LAN IPv4 addresses (10/8, 172.16/12, 192.168/16). */
+export function isPrivateLanIpv4(hostname: string): boolean {
+  const octets = parseStrictIpv4Octets(hostname.trim());
+  if (!octets) return false;
+  const [a, b] = octets;
+  if (a === 10) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  return false;
+}
+
+export function isLoopbackIpv4(ip: string): boolean {
+  const octets = parseStrictIpv4Octets(ip.trim());
+  return octets !== null && octets[0] === 127;
+}
+
+export function isLoopbackHost(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase();
+  return host === 'localhost' || host === '::1' || host === '[::1]' || isLoopbackIpv4(host);
+}
+
+export function isLoopbackIp(ip: string | undefined): boolean {
+  const normalized = normalizeIp(ip).toLowerCase();
+  return normalized === '::1' || normalized === 'localhost' || isLoopbackIpv4(normalized);
+}
+
+export function extractHostHeaderHostname(hostHeader: string | string[] | undefined): string | null {
+  if (typeof hostHeader !== 'string') return null;
+  const trimmed = hostHeader.trim();
+  if (!trimmed || /[\s/@\\]/.test(trimmed)) return null;
+  try {
+    const parsed = new URL(`http://${trimmed}`);
+    if (!parsed.hostname) return null;
+    return parsed.hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+export function collectDefaultAllowedOrigins(env: NodeJS.ProcessEnv = process.env): Set<string> {
+  const origins = parseAllowedOrigins(env.ALLOWED_ORIGINS);
+  for (const candidate of [env.RENDER_EXTERNAL_URL, env.APP_URL]) {
+    if (!candidate || candidate === 'MY_APP_URL') continue;
+    for (const o of parseAllowedOrigins(candidate)) origins.add(o);
+  }
+  if (typeof env.FLY_APP_NAME === 'string' && /^[a-z0-9-]+$/i.test(env.FLY_APP_NAME.trim())) {
+    origins.add(`https://${env.FLY_APP_NAME.trim().toLowerCase()}.fly.dev`);
+  }
+  return origins;
+}
+
+function extractAllowedHostnames(allowedOrigins: Set<string>): Set<string> {
+  const hostnames = new Set<string>();
+  for (const origin of allowedOrigins) {
+    try {
+      const parsed = new URL(origin);
+      if (parsed.hostname) hostnames.add(parsed.hostname.toLowerCase());
+    } catch {
+      // Ignore malformed entry
+    }
+  }
+  return hostnames;
+}
+
+export function validateRequestHost(req: IncomingMessage, opts: Pick<OriginCheckOptions, 'allowedOrigins'>): HostCheckResult {
+  const rawHost = req.headers.host;
+  if (rawHost === undefined) {
+    return { allowed: true, hostname: null };
+  }
+  const hostname = extractHostHeaderHostname(rawHost);
+  if (!hostname) {
+    return { allowed: false, hostname: null, reason: 'invalid_host' };
+  }
+  if (isLoopbackHost(hostname) || isPrivateLanIpv4(hostname)) {
+    return { allowed: true, hostname };
+  }
+  if (extractAllowedHostnames(opts.allowedOrigins).has(hostname)) {
+    return { allowed: true, hostname };
+  }
+  return { allowed: false, hostname, reason: 'host_not_allowed' };
+}
+
+/**
+ * Strictly validates that a request comes from the local loopback interface
+ * (blocking external LAN/WAN clients, reverse-proxied traffic, and DNS rebinding).
+ */
+export function isLocalLoopbackRequest(req: IncomingMessage, trustProxy = isTrustProxyEnabled()): boolean {
+  if (!isLoopbackIp(req.socket?.remoteAddress)) return false;
+  if (trustProxy && !isLoopbackIp(getClientIp(req, true))) return false;
+  if (req.headers.host !== undefined) {
+    const hostname = extractHostHeaderHostname(req.headers.host);
+    if (!hostname || !isLoopbackHost(hostname)) return false;
+  }
+  const rawOrigin = req.headers.origin;
+  if (Array.isArray(rawOrigin)) return false;
+  if (typeof rawOrigin === 'string' && rawOrigin.trim().length > 0) {
+    try {
+      const parsed = new URL(rawOrigin.trim());
+      if (!isLoopbackHost(parsed.hostname)) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isLocalOrPrivateLanOrigin(url: URL): boolean {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
   const host = url.hostname.toLowerCase();
-  return host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1';
+  return isLoopbackHost(host) || isPrivateLanIpv4(host);
 }
 
 export function validateRequestOrigin(req: IncomingMessage, opts: OriginCheckOptions): OriginCheckResult {
+  const hostCheck = validateRequestHost(req, opts);
+  if (!hostCheck.allowed) {
+    return { allowed: false, origin: null, reason: hostCheck.reason };
+  }
+
   const rawOrigin = req.headers.origin;
   if (Array.isArray(rawOrigin)) {
     return { allowed: false, origin: null, reason: 'invalid_origin' };
@@ -177,12 +310,8 @@ export function validateRequestOrigin(req: IncomingMessage, opts: OriginCheckOpt
     return { allowed: true, origin: parsed.origin };
   }
 
-  const hostHeader = typeof req.headers.host === 'string' ? req.headers.host.trim().toLowerCase() : '';
-  if (hostHeader && parsed.host.toLowerCase() === hostHeader) {
-    return { allowed: true, origin: parsed.origin };
-  }
-
-  if (opts.allowedOrigins.size === 0 && (!opts.isProd || Boolean(opts.embedded)) && isDevLocalhostOrigin(parsed)) {
+  // Explicit loopback & RFC1918 LAN origin allowlist (never trust generic Origin == Host to prevent DNS rebinding).
+  if (isLocalOrPrivateLanOrigin(parsed)) {
     return { allowed: true, origin: parsed.origin };
   }
 

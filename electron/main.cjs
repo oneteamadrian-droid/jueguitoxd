@@ -1,4 +1,4 @@
-const { app, BrowserWindow, globalShortcut } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain } = require('electron');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -55,9 +55,12 @@ function startLocalServer(distDir) {
   });
 }
 
+let embeddedServerMod = null;
+
 /**
  * Starts the bundled game server (static files + multiplayer rooms) inside the app.
- * That is what lets this PC host LAN games for phones and other PCs without installing anything.
+ * Defaults to loopback (127.0.0.1) for safety and switches to 0.0.0.0 on demand when
+ * the player enables LAN hosting or creates a LAN room.
  * Returns the port, or null if it could not start (the app then falls back to the offline static server).
  */
 async function startGameServer(distDir) {
@@ -69,6 +72,7 @@ async function startGameServer(distDir) {
     process.env.GAME_DIST_DIR = distDir;
     process.env.PORT = process.env.PORT || '3000';
     const mod = require(serverFile);
+    embeddedServerMod = mod;
     for (let i = 0; i < 60; i++) {
       await new Promise((r) => setTimeout(r, 150));
       const port = typeof mod.getServerPort === 'function' ? mod.getServerPort() : Number(process.env.PORT);
@@ -88,7 +92,42 @@ async function startGameServer(distDir) {
   } catch (err) {
     console.error('[app] No se pudo iniciar el servidor integrado:', err);
   }
+  embeddedServerMod = null;
   return null;
+}
+
+function getFallbackLanStatus(port) {
+  return {
+    embedded: false,
+    bindHost: '127.0.0.1',
+    lanEnabled: false,
+    canToggleLan: false,
+    port: port || 0,
+    lanAddresses: [],
+  };
+}
+
+let activePort = 0;
+
+function registerLanIpcHandlers() {
+  ipcMain.removeHandler('lan:status');
+  ipcMain.removeHandler('lan:set-enabled');
+
+  ipcMain.handle('lan:status', () => {
+    if (embeddedServerMod && typeof embeddedServerMod.getLanHostStatus === 'function') {
+      return embeddedServerMod.getLanHostStatus();
+    }
+    return getFallbackLanStatus(activePort);
+  });
+
+  ipcMain.handle('lan:set-enabled', async (_event, enabled) => {
+    if (!embeddedServerMod || typeof embeddedServerMod.setLanHostEnabled !== 'function') {
+      return getFallbackLanStatus(activePort);
+    }
+    const status = await embeddedServerMod.setLanHostEnabled(Boolean(enabled));
+    activePort = status.port;
+    return status;
+  });
 }
 
 let mainWindow = null;
@@ -103,6 +142,8 @@ async function createWindow() {
     localServer = started.server;
     port = started.port;
   }
+  activePort = port;
+  registerLanIpcHandlers();
 
   const iconPath = path.join(distDir, 'pwa-512x512.png');
 
@@ -116,6 +157,7 @@ async function createWindow() {
     autoHideMenuBar: true,
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -151,6 +193,9 @@ app.on('window-all-closed', () => {
   if (localServer) {
     localServer.close();
     localServer = null;
+  }
+  if (embeddedServerMod && typeof embeddedServerMod.shutdownEmbeddedServer === 'function') {
+    void embeddedServerMod.shutdownEmbeddedServer();
   }
   if (process.platform !== 'darwin') {
     app.quit();

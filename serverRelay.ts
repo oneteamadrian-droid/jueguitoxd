@@ -1,6 +1,6 @@
 import type { Duplex } from 'stream';
 import { WebSocket, type RawData } from 'ws';
-import type { MultiplayerRoom } from './serverSanitizers.ts';
+import type { MultiplayerRoom, RoomMember } from './serverSanitizers.ts';
 import { FixedWindowRateLimiter, parseJsonObject } from './serverSecurity.ts';
 
 const SNAPSHOT_PREFIX = '{"type":"state_snapshot","snapshot":{';
@@ -50,7 +50,7 @@ export function isFastPingPrefix(rawStr: string): boolean {
 export function relayRawSnapshotToGuests(room: MultiplayerRoom, hostWs: WebSocket, rawStr: string): void {
   for (let i = 0; i < room.members.length; i++) {
     const m = room.members[i];
-    if (m.ws !== hostWs && m.ws.readyState === WebSocket.OPEN) {
+    if (m.ws && m.ws !== hostWs && m.ws.readyState === WebSocket.OPEN) {
       m.ws.send(rawStr);
     }
   }
@@ -80,17 +80,35 @@ export interface SocketMembership {
   roomCode: string | null;
 }
 
-export function broadcastRoomState(room: MultiplayerRoom): void {
-  const publicPlayers = room.members.map((m) => ({
+export function clearMemberDisconnectTimer(member: RoomMember): void {
+  if (member.disconnectTimer !== null) {
+    clearTimeout(member.disconnectTimer);
+    member.disconnectTimer = null;
+  }
+}
+
+export function clearRoomDisconnectTimers(room: MultiplayerRoom): void {
+  for (const member of room.members) {
+    clearMemberDisconnectTimer(member);
+  }
+}
+
+export function buildPublicPlayers(room: MultiplayerRoom) {
+  return room.members.map((m) => ({
     clientId: m.clientId,
     slot: m.slot,
     name: m.name,
     ready: m.ready,
     isHost: m.isHost,
+    connected: m.connected,
     appearance: m.appearance,
   }));
+}
+
+export function broadcastRoomState(room: MultiplayerRoom): void {
+  const publicPlayers = buildPublicPlayers(room);
   for (const member of room.members) {
-    if (member.ws.readyState === WebSocket.OPEN) {
+    if (member.ws && member.ws.readyState === WebSocket.OPEN) {
       member.ws.send(
         JSON.stringify({
           type: 'room_state',
@@ -99,6 +117,7 @@ export function broadcastRoomState(room: MultiplayerRoom): void {
           seed: room.seed,
           inProgress: room.inProgress,
           clientId: member.clientId,
+          sessionToken: member.sessionToken,
           players: publicPlayers,
         }),
       );
@@ -106,10 +125,42 @@ export function broadcastRoomState(room: MultiplayerRoom): void {
   }
 }
 
+export function evictExpiredMember(
+  room: MultiplayerRoom,
+  member: RoomMember,
+  rooms: Map<string, MultiplayerRoom>,
+): void {
+  clearMemberDisconnectTimer(member);
+  if (rooms.get(room.roomCode) !== room) return;
+  if (member.connected || member.ws !== null) return;
+  const idx = room.members.indexOf(member);
+  if (idx === -1) return;
+  room.members.splice(idx, 1);
+
+  if (room.members.length === 0) {
+    rooms.delete(room.roomCode);
+    return;
+  }
+
+  if (room.inProgress) {
+    const host = room.members.find((m) => m.isHost);
+    if (host?.ws && host.ws.readyState === WebSocket.OPEN) {
+      host.ws.send(JSON.stringify({ type: 'player_left', slot: member.slot }));
+    }
+  }
+  broadcastRoomState(room);
+}
+
+export interface RemoveSocketOptions {
+  preserveOnDisconnect?: boolean;
+  reconnectGraceMs?: number;
+}
+
 export function removeSocketFromRoom(
   ws: WebSocket,
   rooms: Map<string, MultiplayerRoom>,
   socketMembership: WeakMap<WebSocket, SocketMembership>,
+  options: RemoveSocketOptions = {},
 ): void {
   const info = socketMembership.get(ws);
   if (!info || !info.roomCode) return;
@@ -120,19 +171,47 @@ export function removeSocketFromRoom(
   const idx = room.members.findIndex((m) => m.ws === ws);
   if (idx === -1) return;
   const removed = room.members[idx];
+
+  // Mid-match unexpected guest disconnect: reserve slot during grace window instead of immediate eviction.
+  if (options.preserveOnDisconnect && room.inProgress && !removed.isHost) {
+    const graceMs = Math.max(0, options.reconnectGraceMs ?? 45_000);
+    clearMemberDisconnectTimer(removed);
+    removed.ws = null;
+    removed.connected = false;
+    removed.disconnectedAt = Date.now();
+    if (graceMs > 0) {
+      const timer = setTimeout(() => {
+        evictExpiredMember(room, removed, rooms);
+      }, graceMs);
+      timer.unref();
+      removed.disconnectTimer = timer;
+      const host = room.members.find((m) => m.isHost);
+      if (host?.ws && host.ws.readyState === WebSocket.OPEN) {
+        host.ws.send(JSON.stringify({ type: 'player_disconnected', slot: removed.slot, graceMs }));
+      }
+      broadcastRoomState(room);
+      return;
+    }
+  }
+
+  clearMemberDisconnectTimer(removed);
   room.members.splice(idx, 1);
 
   if (room.members.length === 0) {
+    clearRoomDisconnectTimers(room);
     rooms.delete(room.roomCode);
     return;
   }
 
   if (removed.isHost && room.inProgress) {
+    clearRoomDisconnectTimers(room);
     const closed = JSON.stringify({ type: 'room_closed', reason: 'host_left' });
     for (const m of room.members) {
-      const mi = socketMembership.get(m.ws);
-      if (mi) mi.roomCode = null;
-      if (m.ws.readyState === WebSocket.OPEN) m.ws.send(closed);
+      if (m.ws) {
+        const mi = socketMembership.get(m.ws);
+        if (mi) mi.roomCode = null;
+        if (m.ws.readyState === WebSocket.OPEN) m.ws.send(closed);
+      }
     }
     rooms.delete(room.roomCode);
     return;
@@ -144,13 +223,14 @@ export function removeSocketFromRoom(
     });
   }
   if (removed.isHost && room.members.length > 0) {
-    room.members[0].isHost = true;
-    room.members[0].ready = true;
+    const nextHost = room.members.find((m) => m.connected) ?? room.members[0];
+    nextHost.isHost = true;
+    nextHost.ready = true;
   }
 
   if (room.inProgress) {
     const host = room.members.find((m) => m.isHost);
-    if (host && host.ws.readyState === WebSocket.OPEN) {
+    if (host?.ws && host.ws.readyState === WebSocket.OPEN) {
       host.ws.send(JSON.stringify({ type: 'player_left', slot: removed.slot }));
     }
   }
