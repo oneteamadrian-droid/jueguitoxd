@@ -12,7 +12,6 @@ import { SeededRng } from '../engine/SeededRng';
 import { getBossConfig } from '../data/bosses';
 import { createEnemy } from '../entities/Enemy';
 import { updateBossPatternActive } from '../systems/enemyAI/bossPatterns';
-import { updateExtraBossPatternActive } from '../systems/enemyAI/bossPatternsExtra';
 import { updateFeinterAI } from '../systems/enemyAI/enemySkirmisherAI';
 import { resetCampingTracker, updatePlayerCampingState } from '../systems/enemyAI/enemyAITactics';
 import { forceUpdateSquadTacticsBrain, registerActiveTokenTask } from '../systems/enemyAI/squadTacticsBrain';
@@ -131,19 +130,20 @@ test('Boss charge cosmetic particles in bossPatterns & bossPatternsExtra consume
   assert.equal(snapAfterWarden.ai, snapBeforeWarden.ai, 'Cosmetic boss particles must not mutate ai stream');
   assert.equal(snapAfterWarden.loot, snapBeforeWarden.loot, 'Cosmetic boss particles must not mutate loot stream');
 
-  // 2. Obsidian Pendulum dash in bossPatternsExtra.ts
+  // 2. Obsidian Pendulum dash via bossPatterns registry
   const pendCfg = getBossConfig('obsidian_pendulum');
   const pend = createEnemy(world.allocId(), 'boss', { x: 640, y: 380 }, 5, world.rngs.ai, {
     bossArchetype: 'obsidian_pendulum',
     bossName: pendCfg.name,
   });
+  pend.bossPhase = 2; pend.bossPatternIndex = 1; // pendulum_phase_dash
   pend.attackState = 'active';
   pend.attackTimer = 0.4;
 
   const snapBeforeExtra = captureRngStates(world.rngs);
   for (let i = 0; i < 15; i++) {
     pend.attackTimer = 0.4;
-    updateExtraBossPatternActive(world, pend, pendCfg, 'pendulum_phase_dash');
+    updateBossPatternActive(world, pend, world.player, pendCfg, 1 / 60);
   }
   const snapAfterExtra = captureRngStates(world.rngs);
   assert.notEqual(snapAfterExtra.vfx, snapBeforeExtra.vfx, 'Extra boss dash particles should use vfx stream');

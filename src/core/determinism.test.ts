@@ -14,6 +14,8 @@ import { updatePetSystem } from '../systems/PetSystem';
 import { updateProgressionSystem } from '../systems/ProgressionSystem';
 import { beginRelicTick, grantRelic, updateRelicSystem } from '../systems/RelicSystem';
 import { updateWeaponSystem } from '../systems/WeaponSystem';
+import { BOSS_CATALOG } from '../data/bosses';
+import { BOSS_PATTERN_REGISTRY, executeBossPatternRelease, startBossPatternWindup, updateBossPatternActive } from '../systems/enemyAI/bossPatterns';
 import { updateClassSkillRuntime } from '../systems/skills/classActiveSkills';
 
 const DT = 1 / 60;
@@ -213,4 +215,29 @@ test('cosmetic visual updates and audio jitter never alter simulation SeededRng 
   const extraFxRun = runHeadlessCombat('COSMETIC-ISO-1', 240, 4);
 
   assert.deepEqual(baseRun, extraFxRun, 'extra visualUpdate ticks and audio jitter must never mutate simulation state');
+});
+
+test('BOSS_PATTERN_REGISTRY is frozen, covers all 11 bosses, and dispatches every phase pattern cleanly', () => {
+  assert.equal(Object.isFrozen(BOSS_PATTERN_REGISTRY), true);
+  assert.equal(Object.keys(BOSS_PATTERN_REGISTRY).length, BOSS_CATALOG.length);
+  const world = new World(new EventBus<GameEvents>(4), 'BOSS-REG-LOOKUP');
+  world.resetRun('BOSS-REG-LOOKUP', false, 15, false);
+  for (const cfg of BOSS_CATALOG) {
+    assert.ok(BOSS_PATTERN_REGISTRY[cfg.id], `Missing boss pattern module for ${cfg.id}`);
+    const boss = createEnemy(world.allocId(), 'boss', { x: 640, y: 380 }, 15, world.rngs.ai, {
+      bossArchetype: cfg.id,
+      bossName: cfg.name,
+    });
+    for (const phase of [1, 2, 3] as const) {
+      boss.bossPhase = phase;
+      for (let i = 0; i < cfg.phasePatterns[phase].length; i++) {
+        boss.bossPatternIndex = i;
+        startBossPatternWindup(world, boss, world.player, cfg, 0.25);
+        assert.ok(boss.bossTelegraphKind && boss.telegraphDuration > 0, `${cfg.id} P${phase}[${i}] windup`);
+        executeBossPatternRelease(world, boss, world.player, cfg, 1);
+        if (boss.attackState === 'active') updateBossPatternActive(world, boss, world.player, cfg, DT);
+        assert.ok(Number.isFinite(boss.x) && Number.isFinite(boss.y) && Number.isFinite(boss.attackTimer));
+      }
+    }
+  }
 });
