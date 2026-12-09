@@ -90,15 +90,13 @@ export function updateFeinterAI(
       const dodge = tryReactiveEvasiveManeuver(world, e, player, chillMult, 'sidestep');
       if (dodge?.dodged) {
         counterTriggered = true;
-      } else if (pointer.inside && Math.hypot(pointer.worldX - e.x, pointer.worldY - e.y) < 110 && world.rng.chance(0.06)) {
-        triggerEnemyFeint(world, e, pointer, 'evade');
       }
     }
     if (!counterTriggered && e.maneuverTimer <= 0) {
       triggerEnemyFeint(world, e, pointer, 'random');
     }
 
-    e.angVel += randRange(world.rng, -9, 9) * dt;
+    e.angVel += randRange(world.rngs.ai, -9, 9) * dt;
     e.angVel = Math.max(-5.8, Math.min(5.8, e.angVel));
     e.angle += e.angVel * dt * chillMult;
 
@@ -151,7 +149,7 @@ export function updateFeinterAI(
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: e.archetype, x: e.x, y: e.y });
       releaseAttackToken(world, e);
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 1.15, 1.75) * eliteCadence * getAntiStaticCadenceMult(player) * (enraged ? 0.7 : 1);
+      e.attackCooldown = randRange(world.rngs.ai, 1.15, 1.75) * eliteCadence * getAntiStaticCadenceMult(player) * (enraged ? 0.7 : 1);
     }
   }
 }
@@ -204,7 +202,7 @@ export function updateZigZagAI(
   e.maneuverTimer -= dt * chillMult * (1 + campPressure * 0.28);
   if (e.maneuverTimer <= 0) {
     e.zigzagSign *= -1;
-    e.maneuverTimer = randRange(world.rng, 0.3, 0.48);
+    e.maneuverTimer = randRange(world.rngs.ai, 0.3, 0.48);
     e.feintFlash = 0.85;
     e.reflexWindowTimer = 0.42;
     e.feintTimestampMs = world.roomElapsedTime * 1000;
@@ -365,7 +363,7 @@ export function updateBulwarkAI(
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 1.5, 2.3) * eliteCadence;
+      e.attackCooldown = randRange(world.rngs.ai, 1.5, 2.3) * eliteCadence;
     }
   } else {
     const goalX = order && order.task === 'protect' ? order.desiredX : player.x;

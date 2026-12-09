@@ -12,6 +12,7 @@ import { ARENA_CONFIG } from '../../core/config';
 import type { EnemyEntity, ObstacleRect, PlayerEntity, RoomLayout } from '../../core/types';
 import type { World } from '../../core/World';
 import { findSafeArenaPosition } from '../../core/world/worldGeometry';
+import type { PlayerHabitMemory, SquadBrainState } from '../../core/world/runStateStore';
 import {
   computeObstacleAwareSteerAngle,
   hasClearLineOfSight,
@@ -67,50 +68,12 @@ export const SQUAD_BRAIN_CONSTANTS = {
   flushThreatRadiusPx: 280,
 } as const;
 
-interface PlayerHabitMemory {
-  pillarIndex: number;
-  pillarStaySec: number;
-  wallHugSec: number;
-  tangentX: number;
-  tangentY: number;
-}
-
-interface SquadBrainCache {
-  roomNumber: number;
-  lastEvalTime: number;
-  lastHabitTime: number;
-  lastLivingCount: number;
-  solidsKey: string;
-  solids: ObstacleRect[];
-  orders: Map<number, SquadOrder>;
-  activeTokenTasks: Map<number, TacticalTokenTask>;
-  coverHoldTimers: Map<number, number>;
-  playerHabits: Map<number, PlayerHabitMemory>;
-}
-
-const brainStore = new WeakMap<World, SquadBrainCache>();
 const PINCER_OFFSETS_2 = [1.45, -1.45] as const;
 const PINCER_OFFSETS_3 = [0, 2.09, -2.09] as const;
 const PINCER_OFFSETS_4 = [0.78, -0.78, 2.36, -2.36] as const;
 
-function getOrCreateCache(world: World): SquadBrainCache {
-  let cache = brainStore.get(world);
-  if (!cache) {
-    cache = {
-      roomNumber: -1,
-      lastEvalTime: -10,
-      lastHabitTime: -10,
-      lastLivingCount: -1,
-      solidsKey: '',
-      solids: [],
-      orders: new Map(),
-      activeTokenTasks: new Map(),
-      coverHoldTimers: new Map(),
-      playerHabits: new Map(),
-    };
-    brainStore.set(world, cache);
-  }
-  return cache;
+function getOrCreateCache(world: World): SquadBrainState {
+  return world.runtime.squadBrain;
 }
 
 export function resetSquadTacticsBrain(world: World): void {
@@ -121,13 +84,13 @@ export function resetSquadTacticsBrain(world: World): void {
   cache.lastLivingCount = -1;
   cache.solidsKey = '';
   cache.solids.length = 0;
-  cache.orders.clear();
-  cache.activeTokenTasks.clear();
-  cache.coverHoldTimers.clear();
-  cache.playerHabits.clear();
+  cache.orders = {};
+  cache.activeTokenTasks = {};
+  cache.coverHoldTimers = {};
+  cache.playerHabits = {};
 }
 
-function getCachedSolids(room: RoomLayout, cache: SquadBrainCache): readonly ObstacleRect[] {
+function getCachedSolids(room: RoomLayout, cache: SquadBrainState): readonly ObstacleRect[] {
   const key = `${room.roomNumber}:${room.wallBlocks.length}:${room.obstacles.length}`;
   if (cache.solidsKey !== key) {
     cache.solidsKey = key;
@@ -160,27 +123,31 @@ export function registerActiveTokenTask(
   explicitTask?: TacticalTokenTask,
 ): TacticalTokenTask {
   const cache = getOrCreateCache(world);
-  const task = explicitTask ?? cache.orders.get(enemy.id)?.task ?? inferDefaultTaskForEnemy(enemy);
-  cache.activeTokenTasks.set(enemy.id, task);
+  const task = explicitTask ?? cache.orders[enemy.id]?.task ?? inferDefaultTaskForEnemy(enemy);
+  cache.activeTokenTasks[enemy.id] = task;
   return task;
 }
 
 export function unregisterActiveTokenTask(world: World, enemyId: number): void {
-  brainStore.get(world)?.activeTokenTasks.delete(enemyId);
+  delete world.runtime.squadBrain.activeTokenTasks[enemyId];
 }
 
 export function getActiveTokenTasks(world: World): ReadonlyMap<number, TacticalTokenTask> {
   const cache = getOrCreateCache(world);
-  for (const enemyId of cache.activeTokenTasks.keys()) {
+  const out = new Map<number, TacticalTokenTask>();
+  for (const key of Object.keys(cache.activeTokenTasks)) {
+    const enemyId = Number(key);
     if (!world.enemies.some((e) => e.id === enemyId && !e.dying && e.hasAttackToken)) {
-      cache.activeTokenTasks.delete(enemyId);
+      delete cache.activeTokenTasks[enemyId];
+    } else {
+      out.set(enemyId, cache.activeTokenTasks[enemyId]);
     }
   }
-  return cache.activeTokenTasks;
+  return out;
 }
 
 export function getEnemySquadOrder(world: World, enemyId: number): SquadOrder | undefined {
-  return brainStore.get(world)?.orders.get(enemyId);
+  return world.runtime.squadBrain.orders[enemyId];
 }
 
 function isArtilleryUnit(e: EnemyEntity): boolean {
@@ -205,12 +172,12 @@ function updatePlayerHabitMemory(
   player: PlayerEntity,
   solids: readonly ObstacleRect[],
   dt: number,
-  cache: SquadBrainCache,
+  cache: SquadBrainState,
 ): PlayerHabitMemory {
-  let mem = cache.playerHabits.get(player.slot);
+  let mem = cache.playerHabits[player.slot];
   if (!mem) {
     mem = { pillarIndex: -1, pillarStaySec: 0, wallHugSec: 0, tangentX: 1, tangentY: 0 };
-    cache.playerHabits.set(player.slot, mem);
+    cache.playerHabits[player.slot] = mem;
   }
   let nearestIdx = -1;
   let nearestDist: number = SQUAD_BRAIN_CONSTANTS.pillarAbuseRadiusPx;
@@ -278,13 +245,13 @@ function findFlushHazardNearPlayer(world: World, player: PlayerEntity): { x: num
   return found ? { x: bestX, y: bestY } : null;
 }
 
-function evaluateSquadOrders(world: World, cache: SquadBrainCache, dtHabit: number): void {
+function evaluateSquadOrders(world: World, cache: SquadBrainState, dtHabit: number): void {
   const solids = getCachedSolids(world.room, cache);
   const livingPlayers = world.players.filter((p) => p.hp > 0).sort((a, b) => a.slot - b.slot);
   const targets = livingPlayers.length > 0 ? livingPlayers : [world.player];
   const livingEnemies = world.enemies.filter((e) => !e.dying && !e.isBoss && e.hp > 0).sort((a, b) => a.id - b.id);
 
-  cache.orders.clear();
+  cache.orders = {};
   if (livingEnemies.length === 0) return;
 
   const groups = new Map<number, EnemyEntity[]>();
@@ -347,15 +314,15 @@ function evaluateSquadOrders(world: World, cache: SquadBrainCache, dtHabit: numb
         : e.archetype === 'sniper'
           ? 'press_hunt'
           : 'deny_zone';
-      cache.coverHoldTimers.delete(e.id);
+      delete cache.coverHoldTimers[e.id];
 
-      cache.orders.set(e.id, {
+      cache.orders[e.id] = {
         enemyId: e.id, targetSlot: player.slot, task, pincerSlotIndex: i, pincerAngle: spreadAng,
         desiredX: huntPt.x, desiredY: huntPt.y, coverObstacleIndex: pillarAbuse ? habit.pillarIndex : -1,
         coverState: 'peeking', peekX: huntPt.x, peekY: huntPt.y,
         escortAllyId: -1, hasLineOfSight: hasLOS, flushVectorX: flushX, flushVectorY: flushY,
         pillarSplitSide: pillarAbuse ? (i % 2 === 0 ? 1 : -1) : 0, cutExitActive: flushActive,
-      });
+      };
     }
 
     // 2. Protectors: interpose between player and living artillery allies (screening their firing/peek lane)
@@ -363,18 +330,18 @@ function evaluateSquadOrders(world: World, cache: SquadBrainCache, dtHabit: numb
       const e = protectors[i];
       const ally = artillery.length > 0 ? artillery[i % artillery.length] : null;
       if (ally) {
-        const allyOrder = cache.orders.get(ally.id);
+        const allyOrder = cache.orders[ally.id];
         const anchorX = allyOrder && allyOrder.coverState !== 'none' ? allyOrder.peekX : ally.x;
         const anchorY = allyOrder && allyOrder.coverState !== 'none' ? allyOrder.peekY : ally.y;
         const allyToPlayer = Math.atan2(player.y - anchorY, player.x - anchorX);
         const screenDist = Math.min(SQUAD_BRAIN_CONSTANTS.escortScreenDistPx, Math.max(58, Math.hypot(player.x - anchorX, player.y - anchorY) * 0.42));
         const pos = findSafeArenaPosition(world.room, anchorX + Math.cos(allyToPlayer) * screenDist, anchorY + Math.sin(allyToPlayer) * screenDist, e.radius + 4, { x: e.x, y: e.y });
-        cache.orders.set(e.id, {
+        cache.orders[e.id] = {
           enemyId: e.id, targetSlot: player.slot, task: 'protect', pincerSlotIndex: i, pincerAngle: allyToPlayer,
           desiredX: pos.x, desiredY: pos.y, coverObstacleIndex: -1, coverState: 'none', peekX: pos.x, peekY: pos.y,
           escortAllyId: ally.id, hasLineOfSight: hasClearLineOfSight(solids, e.x, e.y, player.x, player.y, 4),
           flushVectorX: flushX, flushVectorY: flushY, pillarSplitSide: 0, cutExitActive: false,
-        });
+        };
       } else {
         flankers.push(e);
       }
@@ -418,13 +385,13 @@ function evaluateSquadOrders(world: World, cache: SquadBrainCache, dtHabit: numb
       }
 
       const safe = findSafeArenaPosition(world.room, rawX, rawY, e.radius + 4, { x: e.x, y: e.y });
-      cache.orders.set(e.id, {
+      cache.orders[e.id] = {
         enemyId: e.id, targetSlot: player.slot, task, pincerSlotIndex: i, pincerAngle,
         desiredX: safe.x, desiredY: safe.y, coverObstacleIndex: pillarAbuse ? habit.pillarIndex : -1,
         coverState: 'none', peekX: safe.x, peekY: safe.y, escortAllyId: -1,
         hasLineOfSight: hasClearLineOfSight(solids, e.x, e.y, player.x, player.y, 4),
         flushVectorX: flushX, flushVectorY: flushY, pillarSplitSide: splitSide, cutExitActive: isExitCutter,
-      });
+      };
     }
   }
 }
@@ -437,9 +404,11 @@ export function updateSquadTacticsBrain(world: World, dt: number, ambientOnly: b
   }
   if (ambientOnly) return;
 
-  for (const [id, order] of cache.orders) {
-    if (order.coverState === 'sheltered') cache.coverHoldTimers.set(id, (cache.coverHoldTimers.get(id) ?? 0) + dt);
-    else if (order.coverState === 'none') cache.coverHoldTimers.delete(id);
+  for (const key of Object.keys(cache.orders)) {
+    const id = Number(key);
+    const order = cache.orders[id];
+    if (order.coverState === 'sheltered') cache.coverHoldTimers[id] = (cache.coverHoldTimers[id] ?? 0) + dt;
+    else if (order.coverState === 'none') delete cache.coverHoldTimers[id];
   }
 
   let livingCount = 0;

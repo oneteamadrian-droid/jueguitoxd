@@ -248,13 +248,7 @@ export function buildPrivateState(world: World, slot: number, modalSecondsLeft: 
     rerollCost: world.getRerollCost(),
     modalOwnerSlot: world.modalOwnerSlot,
     upgradeMode: world.upgradeMode,
-    upgradeChoices: ownsModal
-      ? world.upgradeChoices.map((c) => {
-          const { apply: _apply, ...plain } = c;
-          void _apply;
-          return plain;
-        })
-      : [],
+    upgradeChoices: ownsModal ? world.upgradeChoices.map((c) => ({ ...c })) : [],
     bossWeaponOffer: ownsModal ? world.bossWeaponOffer : null,
     pendingWeaponOffer: ownsModal ? world.pendingWeaponOffer : null,
     modalSecondsLeft,

@@ -12,6 +12,7 @@ import type { RpgDerivedBonuses } from './rpg/rpgCharacter';
 import type { ClassSkillModifiers } from './rpg/rpgClasses';
 import type { ComputedEquipmentModifiers } from './rpg/rpgEquipment';
 import type { RuneDoctrineRuntimeState } from '../systems/rpg/runeAndDoctrineHooks';
+import type { UpgradeEffectDescriptor } from '../systems/upgradeDescriptors';
 import type {
   BiomeId,
   CharacterAppearance,
@@ -213,7 +214,7 @@ export interface PlayerEntity {
   lastShotOriginY?: number;
   sameSpotShotCount?: number; lastHeavyHitTime?: number;
   parryWindowTimer?: number; parryCooldown?: number;
-  triggerHeat?: number; manaSpendPauseSec?: number; commitmentSlowTimer?: number;
+  triggerHeat?: number; manaSpendPauseSec?: number; commitmentSlowTimer?: number; standaloneClockSec?: number;
 }
 
 export interface EnemyTrailPoint {
@@ -425,7 +426,7 @@ export interface UpgradeOption {
   disabledReason?: string;
   glyph?: string;
   accentColor?: string;
-  apply: (player: PlayerEntity) => void;
+  effect: UpgradeEffectDescriptor;
 }
 
 export interface GameEvents extends Record<string, unknown> {

@@ -3,21 +3,14 @@ import { FEEL } from '../../data/feel';
 import type { FloatingTextEntity, ParticleEntity, ProjectileEntity, ProjectileKind } from '../types';
 import type { World } from '../World';
 import { initProjectile } from '../../entities/Projectile';
-import { SeededRng } from '../../engine/SeededRng';
-
-const vfxRngs = new WeakMap<SeededRng, SeededRng>();
+import type { SeededRng } from '../../engine/SeededRng';
 
 /**
- * Strictly cosmetic VFX PRNG isolated from `world.rng` so variable-FPS visual updates
- * and client-side FX never alter simulation RNG sequence, while staying deterministic per run.
+ * Strictly cosmetic VFX PRNG isolated in `world.rngs.vfx` so variable-FPS visual updates
+ * and client-side FX never alter simulation RNG domains, while staying deterministic per run.
  */
 export function getVfxRng(world: World): SeededRng {
-  let rng = vfxRngs.get(world.rng);
-  if (!rng) {
-    rng = new SeededRng(`${world.seed}:vfx`);
-    vfxRngs.set(world.rng, rng);
-  }
-  return rng;
+  return world.rngs.vfx;
 }
 
 export function createEmptyParticle(): ParticleEntity {

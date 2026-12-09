@@ -1,0 +1,146 @@
+/**
+ * Centralized, JSON-serializable live simulation runtime store attached to `world.runtime`,
+ * plus `RunSessionState` for `ControllerState` run counters and modal/draft queues.
+ * Replaces the 6 scattered gameplay WeakMaps (`campaignCtx`, `tacticalProps`, `cityHub`,
+ * `squadBrain`, `parryRuntime`, `standaloneClock`) with plain serializable records.
+ */
+import type { ObstacleRect, RoomEncounterRuntime } from '../types';
+import type { CityHubState } from '../hub/cityHubState';
+import type { WorldCampaignRunContext } from '../rpg/campaignAndContracts';
+import type { TacticalPropEntity } from './tacticalRoomProps';
+import type { SquadOrder, TacticalTokenTask } from '../../systems/enemyAI/squadTacticsBrain';
+
+export interface WorldPropRuntime {
+  props: TacticalPropEntity[];
+  rubbleVersion: number;
+}
+
+export interface PlayerHabitMemory {
+  pillarIndex: number;
+  pillarStaySec: number;
+  wallHugSec: number;
+  tangentX: number;
+  tangentY: number;
+}
+
+export interface SquadBrainState {
+  roomNumber: number;
+  lastEvalTime: number;
+  lastHabitTime: number;
+  lastLivingCount: number;
+  solidsKey: string;
+  solids: ObstacleRect[];
+  orders: Record<number, SquadOrder>;
+  activeTokenTasks: Record<number, TacticalTokenTask>;
+  coverHoldTimers: Record<number, number>;
+  playerHabits: Record<number, PlayerHabitMemory>;
+}
+
+export interface ParryWindowRuntime {
+  range: number;
+  arcHalf: number;
+  aimAngle: number;
+  succeeded: boolean;
+  reflectedInWindow: number;
+  bladeRank: number;
+  meleeDmg: number;
+}
+
+export interface RunStateStore {
+  campaignCtx: WorldCampaignRunContext | null;
+  tacticalProps: WorldPropRuntime;
+  cityHub: CityHubState | null;
+  squadBrain: SquadBrainState;
+  parryRuntime: Record<number, ParryWindowRuntime>;
+  standaloneClock: Record<number, number>;
+  nextEntityId: number;
+  nextLogId: number;
+}
+
+/** Serializable per-run counters and co-op/solo draft modal queue owned by ControllerState. */
+export interface RunSessionState {
+  runKills: number;
+  runSeconds: number;
+  draftQueue: number[];
+  draftActive: boolean;
+  draftIsBoss: boolean;
+  draftIsMidRun: boolean;
+  modalSecondsLeft: number;
+}
+
+export function createDefaultEncounterRuntime(): RoomEncounterRuntime {
+  return {
+    bossTaunt: '',
+    bossTauntTimer: 0,
+    bossPhaseFlashTimer: 0,
+    mutatorBannerTimer: 0,
+    ambushWave: 1,
+    ambushTotalWaves: 1,
+    ambushDelayTimer: 0,
+    ambushRewardGranted: false,
+  };
+}
+
+export function createInitialSquadBrainState(): SquadBrainState {
+  return {
+    roomNumber: -1,
+    lastEvalTime: -10,
+    lastHabitTime: -10,
+    lastLivingCount: -1,
+    solidsKey: '',
+    solids: [],
+    orders: {},
+    activeTokenTasks: {},
+    coverHoldTimers: {},
+    playerHabits: {},
+  };
+}
+
+export function createRunStateStore(): RunStateStore {
+  return {
+    campaignCtx: null,
+    tacticalProps: { props: [], rubbleVersion: 0 },
+    cityHub: null,
+    squadBrain: createInitialSquadBrainState(),
+    parryRuntime: {},
+    standaloneClock: {},
+    nextEntityId: 1,
+    nextLogId: 1,
+  };
+}
+
+export function resetTransientRunStore(store: RunStateStore): void {
+  store.squadBrain = createInitialSquadBrainState();
+  store.parryRuntime = {};
+  store.standaloneClock = {};
+}
+
+export function allocDeterministicLogId(store: RunStateStore, prefix: string, seed: string): string {
+  const seq = store.nextLogId;
+  store.nextLogId += 1;
+  const safeSeed = seed.trim().toLowerCase() || 'run';
+  return `${prefix}_${safeSeed}_${seq.toString(36)}`;
+}
+
+export function createRunSessionState(): RunSessionState {
+  return {
+    runKills: 0,
+    runSeconds: 0,
+    draftQueue: [],
+    draftActive: false,
+    draftIsBoss: false,
+    draftIsMidRun: false,
+    modalSecondsLeft: 0,
+  };
+}
+
+export function resetRunSessionDraft(session: RunSessionState): void {
+  session.draftQueue = [];
+  session.draftActive = false;
+  session.draftIsMidRun = false;
+}
+
+export function resetRunSessionCounters(session: RunSessionState): void {
+  session.runKills = 0;
+  session.runSeconds = 0;
+}

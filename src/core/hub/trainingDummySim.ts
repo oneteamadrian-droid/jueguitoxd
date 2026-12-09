@@ -116,7 +116,7 @@ export function strikeTrainingDummy(
 
   const scaled = Math.max(1, Math.round(rawDamage * computeEffectivePlayerDamageMultiplier(player)));
   const critChance = getRelicCritChance(player) + (player.equipmentMods?.critChanceBonus ?? 0);
-  const isCrit = Boolean(options?.allowCrit) && critChance > 0 && world.rng.chance(Math.min(0.7, critChance));
+  const isCrit = Boolean(options?.allowCrit) && critChance > 0 && world.rngs.combat.chance(Math.min(0.7, critChance));
   let finalDamage = isCrit ? Math.round(scaled * getRelicCritMultiplier(player, dummyEntity)) : scaled;
   finalDamage = applyClassSkillDamageModifiers(world, player, dummyEntity, finalDamage, isCrit);
 
@@ -187,7 +187,7 @@ export function strikeTrainingDummy(
 
   const label = clampedByBossRule ? `${finalDamage} (CAP 14%)` : isCrit ? `CRÍT ${finalDamage}!` : `${finalDamage}`;
   world.spawnFloatingText(
-    d.x + (world.rng.next() - 0.5) * 18,
+    d.x + (world.rngs.vfx.next() - 0.5) * 18,
     d.y - d.radius - 10,
     label,
     clampedByBossRule ? '#c084fc' : isCrit ? '#fbbf24' : '#f8fafc',

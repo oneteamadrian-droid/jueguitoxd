@@ -1,10 +1,4 @@
 import {
-  capCoreWeaponDamage,
-  capExoticDamageMult,
-  getCoreForgeIncrementalStep,
-  getExoticForgeIncrementalStep,
-} from './combat/combatCaps';
-import {
   computeDeepForgeCost,
   computeInflatedCost,
   computeSealedRelicCost,
@@ -12,7 +6,6 @@ import {
 } from '../data/balance';
 import {
   BLACKSMITH_FORGE_PRICING,
-  BLACKSMITH_OVERCLOCK_MIN_COOLDOWN,
   BLACKSMITH_SEALED_RELIC_SPEC,
   HEALER_SERVICES_CATALOG,
 } from '../data/upgradesCatalog';
@@ -20,7 +13,7 @@ import { EXPANDED_WEAPON_FORGE_PATHS } from '../data/weaponUpgrades';
 import { WEAPON_META_MAP } from '../data/weapons';
 import { BASE_PLAYER_STATS } from './config';
 import type { RpgProfile } from '../data/rpgCore';
-import { evolveWeaponItem, getAvailableWeaponEvolution, purifyWeaponCurse } from './rpg/rpgItemization';
+import { getAvailableWeaponEvolution } from './rpg/rpgItemization';
 import type { PlayerEntity, UpgradeOption } from './types';
 
 export { CURSED_PACT_POOL, STAGE_PERK_POOL, UPGRADE_POOL } from '../data/upgradesCatalog';
@@ -50,7 +43,8 @@ export function buildBlacksmithUpgrades(
     const meta = WEAPON_META_MAP[weaponId];
     const paths = EXPANDED_WEAPON_FORGE_PATHS[weaponId];
     const lvl = player.weaponLevels[weaponId] ?? 0;
-    const spec = paths[lvl % paths.length];
+    const pathIndex = lvl % paths.length;
+    const spec = paths[pathIndex];
     const goldCost = applyDiscount(
       computeDeepForgeCost(BLACKSMITH_FORGE_PRICING.baseCost + spec.costOffset, lvl, blacksmithUses),
       discountPct,
@@ -64,7 +58,7 @@ export function buildBlacksmithUpgrades(
       goldCost,
       summary: spec.summary,
       reactionHint: `Nivel ${meta.label}: +${lvl} → +${lvl + 1}${discountPct > 0 ? ` · -${Math.round(discountPct * 100)}% Forja` : ' · Escalado +55%/nivel'}`,
-      apply: spec.apply,
+      effect: { kind: 'weapon_forge', targetId: weaponId, pathIndex },
     });
   }
 
@@ -85,9 +79,7 @@ export function buildBlacksmithUpgrades(
         reactionHint: `Requisito cumplido (Forja +${evo.minForgeLevel} o Maestría Rango ${evo.minMasteryRank})`,
         glyph: '✦',
         accentColor: '#fde047',
-        apply: (p) => {
-          evolveWeaponItem(p, weaponId, rpgProfile);
-        },
+        effect: { kind: 'weapon_evolve', targetId: weaponId },
       });
       break;
     }
@@ -109,39 +101,7 @@ export function buildBlacksmithUpgrades(
       goldCost: overclockCost,
       summary: `Refuerza tu arma equipada (${activeMeta.label}) con +30% daño directo y -14% enfriamiento.`,
       reactionHint: `Forja Profunda ${activeMeta.label} (+${activeLvl} → +${activeLvl + 1}) · +55%/nivel`,
-      apply: (p) => {
-        const minCd = BLACKSMITH_OVERCLOCK_MIN_COOLDOWN[p.activeWeapon];
-        const lvl = p.weaponLevels[p.activeWeapon] ?? 0;
-        const coreStep = getCoreForgeIncrementalStep(lvl);
-        if (p.activeWeapon === 'flick') {
-          p.stats.flickDamage = capCoreWeaponDamage(Math.round(p.stats.flickDamage * coreStep), BASE_PLAYER_STATS.flickDamage);
-          p.stats.flickCooldown = Math.max(minCd, +(p.stats.flickCooldown * 0.86).toFixed(3));
-        } else if (p.activeWeapon === 'shotgun') {
-          p.stats.shotgunDamage = capCoreWeaponDamage(Math.round(p.stats.shotgunDamage * coreStep), BASE_PLAYER_STATS.shotgunDamage);
-          p.stats.shotgunCooldown = Math.max(minCd, +(p.stats.shotgunCooldown * 0.86).toFixed(3));
-        } else if (p.activeWeapon === 'sniper') {
-          p.stats.sniperDamage = capCoreWeaponDamage(Math.round(p.stats.sniperDamage * coreStep), BASE_PLAYER_STATS.sniperDamage);
-          p.stats.sniperCooldown = Math.max(minCd, +(p.stats.sniperCooldown * 0.86).toFixed(3));
-        } else if (p.activeWeapon === 'plasma') {
-          p.stats.plasmaDamage = capCoreWeaponDamage(Math.round(p.stats.plasmaDamage * coreStep), BASE_PLAYER_STATS.plasmaDamage);
-          p.stats.plasmaCooldown = Math.max(minCd, +(p.stats.plasmaCooldown * 0.86).toFixed(3));
-        } else if (p.activeWeapon === 'stinger') {
-          p.stats.stingerDamage = capCoreWeaponDamage(Math.round(p.stats.stingerDamage * coreStep), BASE_PLAYER_STATS.stingerDamage);
-          p.stats.stingerDetonationDamage = capCoreWeaponDamage(
-            Math.round(p.stats.stingerDetonationDamage * coreStep),
-            BASE_PLAYER_STATS.stingerDetonationDamage,
-          );
-          p.stats.stingerCooldown = Math.max(minCd, +(p.stats.stingerCooldown * 0.86).toFixed(3));
-        } else if (p.activeWeapon === 'rocket') {
-          p.stats.rocketDamage = capCoreWeaponDamage(Math.round(p.stats.rocketDamage * coreStep), BASE_PLAYER_STATS.rocketDamage);
-          p.stats.rocketCooldown = Math.max(minCd, +(p.stats.rocketCooldown * 0.86).toFixed(3));
-        } else {
-          const exStep = getExoticForgeIncrementalStep(lvl, 1.12);
-          p.stats.exoticDamageMult = capExoticDamageMult((p.stats.exoticDamageMult ?? 1) * exStep);
-          p.stats.exoticCooldownMult = Math.max(0.55, +((p.stats.exoticCooldownMult ?? 1) * 0.92).toFixed(3));
-        }
-        p.weaponLevels[p.activeWeapon] = lvl + 1;
-      },
+      effect: { kind: 'weapon_overclock', targetId: player.activeWeapon },
     });
   }
 
@@ -151,9 +111,7 @@ export function buildBlacksmithUpgrades(
     ...BLACKSMITH_SEALED_RELIC_SPEC,
     goldCost: sealedCost,
     reactionHint: `Abre un draft inmediato de 3 Reliquias Raras/Épicas (Etapa ${Math.max(1, stageNumber)})`,
-    apply: () => {
-      // Handled authoritatively by worldUpgrades.applyUpgradeById (opens Rare/Epic relic draft)
-    },
+    effect: { kind: 'sealed_relic', targetId: 'sealed_relic' },
   });
 
   return offers.slice(0, BLACKSMITH_FORGE_PRICING.maxOffers);
@@ -182,23 +140,13 @@ export function buildHealerServices(
       ...mend,
       goldCost: inflate(mend.goldCost),
       reactionHint: `Vida actual: ${Math.round(player.hp)}/${Math.round(player.maxHp)}${discountPct > 0 ? ` · -${Math.round(discountPct * 100)}% Facción` : ''}`,
-      apply: (p) => {
-        const healMult = 1 + (p.rpgBonuses?.healEfficiencyPct ?? 0);
-        p.hp = Math.min(p.maxHp, p.hp + Math.round(2 * healMult));
-        p.trailHp = Math.max(p.trailHp, p.hp);
-        p.mana = Math.min(p.maxMana, p.mana + 45);
-      },
+      effect: { kind: 'healer_service', targetId: 'heal_hp' },
     },
     {
       ...vitality,
       goldCost: inflate(vitality.goldCost),
       reactionHint: `Vida Máxima: ${Math.round(player.maxHp)} → ${Math.round(player.maxHp) + 1}`,
-      apply: (p) => {
-        p.stats.maxHp += 1;
-        p.maxHp = p.stats.maxHp;
-        p.hp = Math.min(p.maxHp, p.hp + 2);
-        p.trailHp = Math.max(p.trailHp, p.hp);
-      },
+      effect: { kind: 'healer_service', targetId: 'max_hp' },
     },
   ];
 
@@ -213,28 +161,14 @@ export function buildHealerServices(
       title: curses > 0 || hasCursedWeapon ? purify.title : 'Restauración de Vigor',
       goldCost: inflate(purify.goldCost + stagePremium),
       reactionHint: hintParts.join(' · '),
-      apply: (p) => {
-        purifyWeaponCurse(p, p.activeWeapon);
-        const effectiveMax = Math.min(p.stats.maxHp, p.maxHp);
-        if (effectiveMax < BASE_PLAYER_STATS.maxHp) {
-          p.stats.maxHp = effectiveMax + 1;
-          p.maxHp = p.stats.maxHp;
-        }
-        p.hp = Math.min(p.maxHp, p.hp + 2);
-        p.trailHp = Math.max(p.trailHp, p.hp);
-      },
+      effect: { kind: 'healer_service', targetId: 'purify_curse' },
     });
   } else {
     services.push({
       ...manaTonic,
       goldCost: inflate(manaTonic.goldCost),
       reactionHint: `Maná Máximo: ${Math.round(player.maxMana)} → ${Math.round(player.maxMana) + 20}`,
-      apply: (p) => {
-        p.stats.maxMana += 20;
-        p.maxMana = p.stats.maxMana;
-        p.mana = p.maxMana;
-        p.stats.manaRegen = +(p.stats.manaRegen + 1.5).toFixed(2);
-      },
+      effect: { kind: 'healer_service', targetId: 'mana_tonic' },
     });
   }
 

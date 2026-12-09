@@ -27,6 +27,7 @@ import {
   toggleEndgameModifier,
 } from '../rpg/campaignAndContracts';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
+import { allocDeterministicLogId, resetRunSessionCounters, resetRunSessionDraft } from '../world/runStateStore';
 import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import {
@@ -49,9 +50,7 @@ export function enterCityHub(
   if (fromUserGesture) ctrl.audio.unlock();
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
-  state.draftQueue = [];
-  state.draftActive = false;
-  state.draftIsMidRun = false;
+  resetRunSessionDraft(state.session);
   state.pausedFromPhase = 'hub';
 
   enterCityHubInWorld(ctrl.world, seed);
@@ -77,13 +76,13 @@ export function returnToCityHub(ctrl: GameController, state: ControllerState): v
   if (ctx.inCampaignExpedition && ctrl.fsm.phase !== 'hub') {
     const act = getCampaignActById(ctx.actId);
     const updated = recordExpeditionLogEntry(ctrl.world.rpgProfile, {
-      id: `exp_${Date.now().toString(36)}`,
+      id: allocDeterministicLogId(ctrl.world.runtime, 'exp', ctrl.world.seed),
       actId: act.id,
       actName: act.name,
       seed: ctrl.world.seed,
       outcome: ctx.actClearedBannerSent ? 'victory' : 'defeat',
       roomsCleared: Math.max(ctx.roomsClearedInRun, ctrl.world.room.roomNumber),
-      kills: state.runKills,
+      kills: state.session.runKills,
       score: Math.round(ctrl.world.score),
       ...(ctx.bossDefeatedInRun ? { bossDefeated: ctx.bossDefeatedInRun } : {}),
       routeStyle: ctx.routeStyle,
@@ -104,12 +103,9 @@ export function launchExpeditionFromHub(
   ctrl.audio.unlock();
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
-  state.draftQueue = [];
-  state.draftActive = false;
-  state.draftIsMidRun = false;
+  resetRunSessionDraft(state.session);
   state.pausedFromPhase = 'playing';
-  state.runKills = 0;
-  state.runSeconds = 0;
+  resetRunSessionCounters(state.session);
 
   const launched = launchExpeditionFromCityHub(ctrl.world, actIdOverride);
   ctrl.world.modalOwnerSlot = ctrl.world.localSlot;

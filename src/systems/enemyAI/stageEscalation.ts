@@ -228,8 +228,8 @@ export function spawnMortarStageVolley(
     }
   } else if (enemy.isElite || campPressure > 0.65) {
     world.spawnMortarTelegraph(
-      Math.max(wall, Math.min(world.room.width - wall, player.x + world.rng.range(-72, 72))),
-      Math.max(wall, Math.min(world.room.height - wall, player.y + world.rng.range(-72, 72))),
+      Math.max(wall, Math.min(world.room.width - wall, player.x + world.rngs.ai.range(-72, 72))),
+      Math.max(wall, Math.min(world.room.height - wall, player.y + world.rngs.ai.range(-72, 72))),
       58,
       impactDelay + 0.18,
       1,

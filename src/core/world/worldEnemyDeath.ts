@@ -89,7 +89,7 @@ export function finalizeEnemyDeath(
   onClassSkillEnemyKilled(world, world.player, enemy);
   onEquipmentEnemyKilled(world, world.player, enemy);
 
-  const dropAngle = world.rng.range(0, Math.PI * 2);
+  const dropAngle = world.rngs.loot.range(0, Math.PI * 2);
   spawnBalancedEnemyGoldDrops(world, enemy, dropAngle);
 
   const vitalityDropVal = resolveEnemyVitalityDrop(world, enemy);
@@ -107,7 +107,7 @@ export function finalizeEnemyDeath(
     );
   }
 
-  if (enemy.isBoss || enemy.isElite || (world.player.mana < world.player.maxMana * 0.75 && world.rng.chance(0.3))) {
+  if (enemy.isBoss || enemy.isElite || (world.player.mana < world.player.maxMana * 0.75 && world.rngs.loot.chance(0.3))) {
     world.pickups.push(
       createPickup(
         world.allocId(),

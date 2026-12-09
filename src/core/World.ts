@@ -13,6 +13,7 @@ import type {
 import { createEmptyProjectile } from '../entities/Projectile';
 import type { EventBus } from '../engine/EventBus';
 import { ObjectPool } from '../engine/ObjectPool';
+import { createRngStreams, type RngStreamRegistry } from '../engine/rngStreams';
 import { generateSeedCode, SeededRng } from '../engine/SeededRng';
 import { SpatialHashGrid } from '../engine/SpatialHashGrid';
 import { createInitialEconomyState, ECONOMY_BALANCE, type RunEconomyState } from '../data/balance';
@@ -21,6 +22,7 @@ import type { RpgProfile } from '../data/rpgCore';
 import { getCachedRpgProfile } from './rpg/rpgPersistence';
 import { createInitialWorldRoute, type WorldRouteRuntime } from './world/runMap';
 import type { DoorVoteState } from './world/runDoors';
+import { createDefaultEncounterRuntime, createRunStateStore, type RunStateStore } from './world/runStateStore';
 import * as combat from './world/worldCombat';
 import { buildHudSnapshot as buildWorldHudSnapshot } from './world/worldHudSnapshot';
 import * as interactions from './world/worldInteractions';
@@ -38,6 +40,9 @@ export { petKindForStage } from './world/worldPersistence';
 export class World {
   public seed: string;
   public rng: SeededRng;
+  public rngs: RngStreamRegistry;
+  /** Centralized JSON-serializable live runtime state (replaces module-scoped WeakMaps). */
+  public runtime: RunStateStore = createRunStateStore();
   /** Always dynamic ('auto') — driven strictly by biome + procedural map generation */
   public readonly aestheticMode: AestheticStyle = 'auto';
   public appearance: CharacterAppearance = loadCharacterAppearance();
@@ -78,16 +83,7 @@ export class World {
   public muzzleFlashes: MuzzleFlashEffect[] = [];
   public dashGhosts: DashGhostEffect[] = [];
   public relicBanner: RelicBannerNotice | null = null;
-  public encounter: RoomEncounterRuntime = {
-    bossTaunt: '',
-    bossTauntTimer: 0,
-    bossPhaseFlashTimer: 0,
-    mutatorBannerTimer: 0,
-    ambushWave: 1,
-    ambushTotalWaves: 1,
-    ambushDelayTimer: 0,
-    ambushRewardGranted: false,
-  };
+  public encounter: RoomEncounterRuntime = createDefaultEncounterRuntime();
   public economy: RunEconomyState = createInitialEconomyState();
   public route: WorldRouteRuntime = createInitialWorldRoute();
   public rpgProfile: RpgProfile = getCachedRpgProfile();
@@ -140,12 +136,11 @@ export class World {
   /** Internal cooldown for low-mana floating text spam prevention. */
   public lowManaTextCooldown = 0;
 
-  private nextEntityId = 1;
-
   constructor(bus: EventBus<GameEvents>, initialSeed?: string) {
     this.bus = bus;
     this.seed = (initialSeed || generateSeedCode()).toUpperCase();
     this.rng = new SeededRng(this.seed);
+    this.rngs = createRngStreams(this.rng);
 
     this.projectiles = new ObjectPool(ENGINE_CONFIG.projectilePoolCapacity, createEmptyProjectile);
     this.particles = new ObjectPool(ENGINE_CONFIG.particlePoolCapacity, vfx.createEmptyParticle);
@@ -160,21 +155,10 @@ export class World {
     this.spawnRoomEnemies(1, true);
   }
 
-  public get gold(): number {
-    return this.shards;
-  }
-
-  public set gold(val: number) {
-    this.shards = Math.max(0, Math.round(val));
-  }
-
-  public get playerCount(): number {
-    return Math.max(1, this.players.length);
-  }
-
-  public getCoop() {
-    return getCoopScaling(this.playerCount);
-  }
+  public get gold(): number { return this.shards; }
+  public set gold(val: number) { this.shards = Math.max(0, Math.round(val)); }
+  public get playerCount(): number { return Math.max(1, this.players.length); }
+  public getCoop() { return getCoopScaling(this.playerCount); }
 
   public setShakeScale(scale: ShakeScale): void {
     this.shakeScale = sanitizeShakeScale(scale);
@@ -182,59 +166,29 @@ export class World {
   }
 
   public allocId(): number {
-    const id = this.nextEntityId;
-    this.nextEntityId += 1;
+    const id = this.runtime.nextEntityId;
+    this.runtime.nextEntityId += 1;
     return id;
   }
 
   // Squad & remote mirror delegation
-  public getSpawnOffset(index: number, count: number): { x: number; y: number } {
-    return squad.getSpawnOffset(index, count);
-  }
-  public initPlayers(): void {
-    squad.initPlayers(this);
-  }
-  public getLocalPlayer(): PlayerEntity {
-    return squad.getLocalPlayer(this);
-  }
-  public getPlayerBySlot(slot: number): PlayerEntity | null {
-    return squad.getPlayerBySlot(this, slot);
-  }
-  public withPlayer<T>(p: PlayerEntity, fn: () => T): T {
-    return squad.withPlayer(this, p, fn);
-  }
-  public livingPlayers(): PlayerEntity[] {
-    return squad.livingPlayers(this);
-  }
-  public allPlayersDown(): boolean {
-    return squad.allPlayersDown(this);
-  }
-  public nearestLivingPlayer(x: number, y: number): PlayerEntity | null {
-    return squad.nearestLivingPlayer(this, x, y);
-  }
-  public playersInCircle(x: number, y: number, radius: number): PlayerEntity[] {
-    return squad.playersInCircle(this, x, y, radius);
-  }
-  public updateRevive(dt: number): void {
-    squad.updateRevive(this, dt);
-  }
-  public revivePlayer(p: PlayerEntity, hp: number): void {
-    squad.revivePlayer(this, p, hp);
-  }
-  public applyRemoteRoom(layout: RoomLayout): void {
-    squad.applyRemoteRoom(this, layout);
-  }
-  public enterClientMirror(): void {
-    squad.enterClientMirror(this);
-  }
+  public getSpawnOffset(index: number, count: number): { x: number; y: number } { return squad.getSpawnOffset(index, count); }
+  public initPlayers(): void { squad.initPlayers(this); }
+  public getLocalPlayer(): PlayerEntity { return squad.getLocalPlayer(this); }
+  public getPlayerBySlot(slot: number): PlayerEntity | null { return squad.getPlayerBySlot(this, slot); }
+  public withPlayer<T>(p: PlayerEntity, fn: () => T): T { return squad.withPlayer(this, p, fn); }
+  public livingPlayers(): PlayerEntity[] { return squad.livingPlayers(this); }
+  public allPlayersDown(): boolean { return squad.allPlayersDown(this); }
+  public nearestLivingPlayer(x: number, y: number): PlayerEntity | null { return squad.nearestLivingPlayer(this, x, y); }
+  public playersInCircle(x: number, y: number, radius: number): PlayerEntity[] { return squad.playersInCircle(this, x, y, radius); }
+  public updateRevive(dt: number): void { squad.updateRevive(this, dt); }
+  public revivePlayer(p: PlayerEntity, hp: number): void { squad.revivePlayer(this, p, hp); }
+  public applyRemoteRoom(layout: RoomLayout): void { squad.applyRemoteRoom(this, layout); }
+  public enterClientMirror(): void { squad.enterClientMirror(this); }
 
   // Room lifecycle & spawning delegation
-  public setCharacterAppearance(next: CharacterAppearance): void {
-    lifecycle.setCharacterAppearance(this, next);
-  }
-  public resolveAesthetic(): ResolvedAesthetic {
-    return lifecycle.resolveAesthetic(this);
-  }
+  public setCharacterAppearance(next: CharacterAppearance): void { lifecycle.setCharacterAppearance(this, next); }
+  public resolveAesthetic(): ResolvedAesthetic { return lifecycle.resolveAesthetic(this); }
   public resetRun(
     newSeed?: string,
     ambientOnly = false,
@@ -245,137 +199,55 @@ export class World {
   ): void {
     lifecycle.resetRun(this, newSeed, ambientOnly, startingRoom, startInBonusRoom, forcedNpc, startWithTwoWeapons);
   }
-  public syncStagePet(stageNumber: number): void {
-    lifecycle.syncStagePet(this, stageNumber);
-  }
+  public syncStagePet(stageNumber: number): void { lifecycle.syncStagePet(this, stageNumber); }
   public addFloorDecal(x: number, y: number, kind: FloorDecalKind, color: string, radius = 18, alpha = 0.42): void {
     lifecycle.addFloorDecal(this, x, y, kind, color, radius, alpha);
   }
-  public getSanctuaryStationLabels(): string[] {
-    return lifecycle.getSanctuaryStationLabels(this);
-  }
-  public loadBonusRoom(): void {
-    lifecycle.loadBonusRoom(this);
-  }
-  public loadNextCombatRoom(chosenDoorId?: string): void {
-    lifecycle.loadNextCombatRoom(this, chosenDoorId);
-  }
-  public loadNextRoom(): void {
-    this.loadNextCombatRoom();
-  }
-  public spawnRoomHazards(): void {
-    spawning.spawnRoomHazards(this);
-  }
-  public spawnRoomTraps(): void {
-    spawning.spawnRoomTraps(this);
-  }
-  public spawnRoomEnemies(roomNumber: number, ambientTitleMode: boolean): void {
-    spawning.spawnRoomEnemies(this, roomNumber, ambientTitleMode);
-  }
+  public getSanctuaryStationLabels(): string[] { return lifecycle.getSanctuaryStationLabels(this); }
+  public loadBonusRoom(): void { lifecycle.loadBonusRoom(this); }
+  public loadNextCombatRoom(chosenDoorId?: string): void { lifecycle.loadNextCombatRoom(this, chosenDoorId); }
+  public spawnRoomHazards(): void { spawning.spawnRoomHazards(this); }
+  public spawnRoomTraps(): void { spawning.spawnRoomTraps(this); }
+  public spawnRoomEnemies(roomNumber: number, ambientTitleMode: boolean): void { spawning.spawnRoomEnemies(this, roomNumber, ambientTitleMode); }
 
   // Weapons, mana & room interactions delegation
-  public offerWeapon(weapon: WeaponId): { equipped: boolean; needsSwap: boolean; duplicateGold: number } {
-    return interactions.offerWeapon(this, weapon);
-  }
-  public unlockWeapon(weapon: WeaponId): boolean {
-    return interactions.unlockWeapon(this, weapon);
-  }
-  public replaceWeaponSlot(slotIndex: 0 | 1): boolean {
-    return interactions.replaceWeaponSlot(this, slotIndex);
-  }
-  public declineWeaponOffer(): boolean {
-    return interactions.declineWeaponOffer(this);
-  }
-  public switchWeaponSlot(slotIndex: 0 | 1): boolean {
-    return interactions.switchWeaponSlot(this, slotIndex);
-  }
-  public switchWeapon(weapon: WeaponId): boolean {
-    return interactions.switchWeapon(this, weapon);
-  }
-  public cycleWeapon(delta: 1 | -1): WeaponId {
-    return interactions.cycleWeapon(this, delta);
-  }
-  public restoreMana(amount: number, showText = false): number {
-    return interactions.restoreMana(this, amount, showText);
-  }
-  public spendMana(cost: number): boolean {
-    return interactions.spendMana(this, cost);
-  }
-  public isNearBonusAltar(): boolean {
-    return interactions.isNearBonusAltar(this);
-  }
-  public isNearGashapon(): boolean {
-    return interactions.isNearGashapon(this);
-  }
-  public isNearChallengeObelisk(): boolean {
-    return interactions.isNearChallengeObelisk(this);
-  }
-  public isNearNpc(): boolean {
-    return interactions.isNearNpc(this);
-  }
-  public isNearWeaponDrop(): boolean {
-    return interactions.isNearWeaponDrop(this);
-  }
-  public openNpcOffers(): boolean {
-    return interactions.openNpcOffers(this);
-  }
-  public interactWithWeaponDrop(): { needsSwap: boolean; equippedWeapon: WeaponId | null } {
-    return interactions.interactWithWeaponDrop(this);
-  }
-  public spinGashapon(): {
-    ok: boolean;
-    outcome?: 'jackpot' | 'consumable' | 'junk' | 'explode';
-    label: string;
-    needsWeaponSwap?: boolean;
-  } {
+  public offerWeapon(weapon: WeaponId): { equipped: boolean; needsSwap: boolean; duplicateGold: number } { return interactions.offerWeapon(this, weapon); }
+  public replaceWeaponSlot(slotIndex: 0 | 1): boolean { return interactions.replaceWeaponSlot(this, slotIndex); }
+  public declineWeaponOffer(): boolean { return interactions.declineWeaponOffer(this); }
+  public switchWeaponSlot(slotIndex: 0 | 1): boolean { return interactions.switchWeaponSlot(this, slotIndex); }
+  public switchWeapon(weapon: WeaponId): boolean { return interactions.switchWeapon(this, weapon); }
+  public cycleWeapon(delta: 1 | -1): WeaponId { return interactions.cycleWeapon(this, delta); }
+  public restoreMana(amount: number, showText = false): number { return interactions.restoreMana(this, amount, showText); }
+  public spendMana(cost: number): boolean { return interactions.spendMana(this, cost); }
+  public isNearBonusAltar(): boolean { return interactions.isNearBonusAltar(this); }
+  public isNearGashapon(): boolean { return interactions.isNearGashapon(this); }
+  public isNearChallengeObelisk(): boolean { return interactions.isNearChallengeObelisk(this); }
+  public isNearNpc(): boolean { return interactions.isNearNpc(this); }
+  public isNearWeaponDrop(): boolean { return interactions.isNearWeaponDrop(this); }
+  public openNpcOffers(): boolean { return interactions.openNpcOffers(this); }
+  public interactWithWeaponDrop(): { needsSwap: boolean; equippedWeapon: WeaponId | null } { return interactions.interactWithWeaponDrop(this); }
+  public spinGashapon(): { ok: boolean; outcome?: 'jackpot' | 'consumable' | 'junk' | 'explode'; label: string; needsWeaponSwap?: boolean } {
     return interactions.spinGashapon(this);
   }
-  public startChallengeWaves(): boolean {
-    return interactions.startChallengeWaves(this);
-  }
-  public spawnChallengeWave(wave: number): void {
-    interactions.spawnChallengeWave(this, wave);
-  }
-  public completeChallengeReward(): { needsWeaponSwap: boolean } {
-    return interactions.completeChallengeReward(this);
-  }
+  public startChallengeWaves(): boolean { return interactions.startChallengeWaves(this); }
+  public spawnChallengeWave(wave: number): void { interactions.spawnChallengeWave(this, wave); }
+  public completeChallengeReward(): { needsWeaponSwap: boolean } { return interactions.completeChallengeReward(this); }
 
   // Upgrades, synergies & elemental reactions delegation
-  public getRerollCost(): number {
-    return upgrades.getRerollCost(this);
-  }
-  public rollRelicDraft(contextKey = 'room1'): UpgradeOption[] {
-    return upgrades.rollRelicDraft(this, contextKey);
-  }
-  public rollStagePerks(isBossReward: boolean): UpgradeOption[] {
-    return upgrades.rollStagePerks(this, isBossReward);
-  }
-  public rollCursedPacts(): UpgradeOption[] {
-    return upgrades.rollCursedPacts(this);
-  }
-  public rerollUpgradeChoices(): boolean {
-    return upgrades.rerollUpgradeChoices(this);
-  }
-  public skipUpgradeForGold(): number {
-    return upgrades.skipUpgradeForGold(this);
-  }
-  public rollUpgradeChoices(): UpgradeOption[] {
-    return upgrades.rollUpgradeChoices(this);
-  }
-  public applyUpgradeById(upgradeId: string): boolean {
-    return upgrades.applyUpgradeById(this, upgradeId);
-  }
+  public getRerollCost(): number { return upgrades.getRerollCost(this); }
+  public rollRelicDraft(contextKey = 'room1'): UpgradeOption[] { return upgrades.rollRelicDraft(this, contextKey); }
+  public rollStagePerks(isBossReward: boolean): UpgradeOption[] { return upgrades.rollStagePerks(this, isBossReward); }
+  public rollCursedPacts(): UpgradeOption[] { return upgrades.rollCursedPacts(this); }
+  public rerollUpgradeChoices(): boolean { return upgrades.rerollUpgradeChoices(this); }
+  public skipUpgradeForGold(): number { return upgrades.skipUpgradeForGold(this); }
+  public applyUpgradeById(upgradeId: string): boolean { return upgrades.applyUpgradeById(this, upgradeId); }
   public triggerElementalReaction(enemy: EnemyEntity, kind: 'thermal_shock' | 'acid_burst'): void {
     upgrades.triggerElementalReaction(this, enemy, kind);
   }
-  public getActiveSynergyLabels(): string[] {
-    return upgrades.getActiveSynergyLabels(this);
-  }
+  public getActiveSynergyLabels(): string[] { return upgrades.getActiveSynergyLabels(this); }
 
   // Projectiles, VFX & visual pool delegation
-  public spawnProjectile(params: SpawnProjectileParams): ProjectileEntity {
-    return vfx.spawnProjectile(this, params);
-  }
+  public spawnProjectile(params: SpawnProjectileParams): ProjectileEntity { return vfx.spawnProjectile(this, params); }
   public spawnBeamFlash(x1: number, y1: number, x2: number, y2: number, color: string, width = 5, maxLife = 0.16): void {
     vfx.spawnBeamFlash(this, x1, y1, x2, y2, color, width, maxLife);
   }
@@ -388,82 +260,34 @@ export class World {
   public spawnMuzzleFlash(x: number, y: number, angle: number, color: string, radius = 22, maxLife = 0.085): void {
     vfx.spawnMuzzleFlash(this, x, y, angle, color, radius, maxLife);
   }
-  public spawnDashGhost(x: number, y: number, aimAngle: number, color: string): void {
-    vfx.spawnDashGhost(this, x, y, aimAngle, color);
-  }
+  public spawnDashGhost(x: number, y: number, aimAngle: number, color: string): void { vfx.spawnDashGhost(this, x, y, aimAngle, color); }
   public spawnMortarTelegraph(x: number, y: number, radius: number, duration: number, damage = 1, color = '#f97316', spawnZoneKind?: 'cryo' | 'poison' | 'fire', isHeavyTelegraph?: boolean): void {
     vfx.spawnMortarTelegraph(this, x, y, radius, duration, damage, color, spawnZoneKind, isHeavyTelegraph);
   }
-  public spawnParticles(
-    x: number,
-    y: number,
-    color: string,
-    count: number,
-    speed: number,
-    sizeRange: [number, number] = [2.2, 4.8],
-  ): void {
+  public spawnParticles(x: number, y: number, color: string, count: number, speed: number, sizeRange: [number, number] = [2.2, 4.8]): void {
     vfx.spawnParticles(this, x, y, color, count, speed, sizeRange);
   }
-  public spawnDirectionalParticles(
-    x: number,
-    y: number,
-    dirX: number,
-    dirY: number,
-    color: string,
-    count: number,
-    speed: number,
-    spreadRad = 0.65,
-  ): void {
+  public spawnDirectionalParticles(x: number, y: number, dirX: number, dirY: number, color: string, count: number, speed: number, spreadRad = 0.65): void {
     vfx.spawnDirectionalParticles(this, x, y, dirX, dirY, color, count, speed, spreadRad);
   }
   public spawnFloatingText(x: number, y: number, text: string, color: string, scale = 1): void {
     vfx.spawnFloatingText(this, x, y, text, color, scale);
   }
-  public updateVisualPools(dt: number): void {
-    vfx.updateVisualPools(this, dt);
-  }
+  public updateVisualPools(dt: number): void { vfx.updateVisualPools(this, dt); }
 
   // Combat, hazards & scoring delegation
-  public damageHazard(hazard: HazardEntity, amount: number): boolean {
-    return combat.damageHazard(this, hazard, amount);
-  }
-  public triggerHazard(hazard: HazardEntity): void {
-    combat.triggerHazard(this, hazard);
-  }
-  public detonateExplosion(
-    x: number,
-    y: number,
-    radius: number,
-    enemyDamage: number,
-    playerSelfDamage: number,
-    kind: HazardKind | 'rocket',
-    canChainHazards: boolean,
-  ): void {
+  public damageHazard(hazard: HazardEntity, amount: number): boolean { return combat.damageHazard(this, hazard, amount); }
+  public triggerHazard(hazard: HazardEntity): void { combat.triggerHazard(this, hazard); }
+  public detonateExplosion(x: number, y: number, radius: number, enemyDamage: number, playerSelfDamage: number, kind: HazardKind | 'rocket', canChainHazards: boolean): void {
     combat.detonateExplosion(this, x, y, radius, enemyDamage, playerSelfDamage, kind, canChainHazards);
   }
-  public damageEnemy(
-    enemy: EnemyEntity,
-    rawDamage: number,
-    knockX: number,
-    knockY: number,
-    allowReflexCrit: boolean,
-  ): { killed: boolean; isReflexCrit: boolean; finalDamage: number; reactionMs?: number } {
+  public damageEnemy(enemy: EnemyEntity, rawDamage: number, knockX: number, knockY: number, allowReflexCrit: boolean): { killed: boolean; isReflexCrit: boolean; finalDamage: number; reactionMs?: number } {
     return combat.damageEnemy(this, enemy, rawDamage, knockX, knockY, allowReflexCrit);
   }
-  public damagePlayer(amount: number, sourceLabel: string): boolean {
-    return combat.damagePlayer(this, amount, sourceLabel);
-  }
-  public addScore(points: number): void {
-    combat.addScore(this, points);
-  }
-  public livingEnemyCount(): number {
-    return combat.livingEnemyCount(this);
-  }
-  public getLivingBoss(): EnemyEntity | null {
-    return combat.getLivingBoss(this);
-  }
-
-  // HUD snapshot delegation
+  public damagePlayer(amount: number, sourceLabel: string): boolean { return combat.damagePlayer(this, amount, sourceLabel); }
+  public addScore(points: number): void { combat.addScore(this, points); }
+  public livingEnemyCount(): number { return combat.livingEnemyCount(this); }
+  public getLivingBoss(): EnemyEntity | null { return combat.getLivingBoss(this); }
   public buildHudSnapshot(phase: GamePhase, muted: boolean, tickCount: number, musicMuted = false): HudSnapshot {
     return buildWorldHudSnapshot(this, phase, muted, tickCount, musicMuted);
   }

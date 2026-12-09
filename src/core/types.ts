@@ -134,7 +134,7 @@ export interface NetPrivateState {
   rerollCost: number;
   modalOwnerSlot: number;
   upgradeMode: UpgradeModalMode;
-  upgradeChoices: Array<Omit<UpgradeOption, 'apply'>>;
+  upgradeChoices: UpgradeOption[];
   bossWeaponOffer: WeaponId | null;
   pendingWeaponOffer: WeaponId | null;
   modalSecondsLeft: number;

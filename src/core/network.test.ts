@@ -365,9 +365,9 @@ test('buildPrivateState and applyPrivateState sync valid slots and return null f
   assert.equal(clientSlot1.bossWeaponOffer, 'rocket');
   assert.equal(clientSlot1.pendingWeaponOffer, 'plasma');
   assert.equal(clientSlot1.upgradeChoices.length, privForOwner.upgradeChoices.length);
-  assert.equal(typeof clientSlot1.upgradeChoices[0].apply, 'function');
+  assert.equal(typeof clientSlot1.upgradeChoices[0].effect?.kind, 'string');
 
-  clientSlot0.upgradeChoices = [{ id: 'stale', title: 'Stale', tag: 'Espada', summary: 'x', apply: () => undefined }];
+  clientSlot0.upgradeChoices = [{ id: 'stale', title: 'Stale', tag: 'Espada', summary: 'x', effect: { kind: 'noop' } }];
   applyPrivateState(clientSlot0, roundTrip(privForOther), new ClientMirrorState());
   assert.equal(clientSlot0.upgradeChoices.length, 0, 'non-owner client must clear stale modal choices');
 });

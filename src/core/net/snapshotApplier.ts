@@ -353,7 +353,7 @@ export function applyPrivateState(world: World, priv: NetPrivateState, state: Cl
   world.modalOwnerSlot = priv.modalOwnerSlot;
   world.rerollCostOverride = priv.rerollCost;
   if (priv.modalOwnerSlot === me.slot) {
-    world.upgradeChoices = priv.upgradeChoices.map((c): UpgradeOption => ({ ...c, apply: () => undefined }));
+    world.upgradeChoices = priv.upgradeChoices.map((c): UpgradeOption => ({ ...c }));
     world.bossWeaponOffer = priv.bossWeaponOffer;
     world.pendingWeaponOffer = priv.pendingWeaponOffer;
   } else {

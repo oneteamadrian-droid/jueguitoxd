@@ -10,6 +10,7 @@ import { FEEL, type ShakeScale } from '../../data/feel';
 import { generateSeedCode } from '../../engine/SeededRng';
 import { persistRunEquipmentProfile } from '../../systems/rpg/equipmentCombatHooks';
 import { clearCityHubState } from '../hub/cityHubState';
+import { resetRunSessionCounters, resetRunSessionDraft } from '../world/runStateStore';
 import { setWorldHubMode } from '../rpg/campaignAndContracts';
 import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
@@ -37,7 +38,7 @@ export function getSnapshot(ctrl: GameController, state: ControllerState): HudSn
   const hud = w.withPlayer(local, () =>
     w.buildHudSnapshot(ctrl.fsm.phase, ctrl.audio.isMuted, ctrl.loop.tickCount, ctrl.audio.isMusicMuted),
   );
-  hud.modalSecondsLeft = w.players.length > 1 ? Math.max(0, Math.ceil(state.modalSecondsLeft)) : 0;
+  hud.modalSecondsLeft = w.players.length > 1 ? Math.max(0, Math.ceil(state.session.modalSecondsLeft)) : 0;
   if (w.players.length > 1 && w.modalOwnerSlot !== local.slot) {
     // Someone else is choosing: never leak their offers into this player's window.
     hud.upgradeChoices = [];
@@ -110,12 +111,9 @@ export function startNewRun(
   }
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
-  state.draftQueue = [];
-  state.draftActive = false;
-  state.draftIsMidRun = false;
+  resetRunSessionDraft(state.session);
   state.pausedFromPhase = 'playing';
-  state.runKills = 0;
-  state.runSeconds = 0;
+  resetRunSessionCounters(state.session);
   clearCityHubState(ctrl.world);
   setWorldHubMode(ctrl.world, false);
   ctrl.world.resetRun(

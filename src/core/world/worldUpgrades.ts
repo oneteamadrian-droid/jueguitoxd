@@ -15,6 +15,7 @@ import {
   skipUpgradeForGold as skipRelicDraftForGold,
   type RelicDraftTier,
 } from '../../systems/RelicSystem';
+import { applyUpgradeOption } from '../../systems/upgradeDescriptors';
 
 import { computeBuildCombatSnapshot } from '../rpg/rpgBuilds';
 import { computeRpgDerivedBonuses } from '../rpg/rpgCharacter';
@@ -162,7 +163,7 @@ export function applyUpgradeById(world: World, upgradeId: string): boolean {
     return true;
   }
 
-  found.apply(world.player);
+  applyUpgradeOption(world, world.player, found);
   world.player.buildSnapshot = computeBuildCombatSnapshot(world.player, world.rpgProfile);
   world.appliedUpgrades.push(found.title);
 

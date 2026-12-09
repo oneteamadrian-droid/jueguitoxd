@@ -11,6 +11,7 @@
 import { BASE_PLAYER_STATS } from '../../core/config';
 import type { PlayerEntity, ProjectileEntity, WeaponId } from '../../core/types';
 import type { World } from '../../core/World';
+import type { ParryWindowRuntime } from '../../core/world/runStateStore';
 import { WEAPON_META_MAP } from '../../data/weapons';
 import { onMeleeDeflectRelics } from '../relicMobilityHooks';
 import { onClassSkillMeleeOrParry } from '../skills/skillCombatHooks';
@@ -129,25 +130,13 @@ export function getWeaponCommitmentProfile(weaponId: WeaponId): WeaponCommitment
   return COMMITMENT_PROFILES.rapid;
 }
 
-interface ParryWindowRuntime {
-  range: number;
-  arcHalf: number;
-  aimAngle: number;
-  succeeded: boolean;
-  reflectedInWindow: number;
-  bladeRank: number;
-  meleeDmg: number;
-}
-
-const parryRuntimeStore = new WeakMap<PlayerEntity, ParryWindowRuntime>();
-
-export function resetPlayerCombatCommitment(player: PlayerEntity): void {
+export function resetPlayerCombatCommitment(player: PlayerEntity, world?: World): void {
   player.parryWindowTimer = 0;
   player.parryCooldown = 0;
   player.triggerHeat = 0;
   player.manaSpendPauseSec = 0;
   player.commitmentSlowTimer = 0;
-  parryRuntimeStore.delete(player);
+  if (world) delete world.runtime.parryRuntime[player.slot];
 }
 
 /** Called whenever a player spends MP so passive tactical regeneration pauses for 0.85s. */
@@ -193,7 +182,7 @@ export function evaluateRangedShotCommitment(
   if (profile.maxSpreadRad > 0 && heat > 0.25) {
     const heatRatio = (heat - 0.25) / 0.75;
     const maxJitter = profile.maxSpreadRad * heatRatio;
-    aimAngle += world.rng.range(-maxJitter, maxJitter);
+    aimAngle += world.rngs.combat.range(-maxJitter, maxJitter);
   }
 
   const disciplinedShot = heat < 0.22 && (player.manaSpendPauseSec ?? 0) >= 0.35;
@@ -357,7 +346,7 @@ export function openStrictParryWindow(
     bladeRank,
     meleeDmg,
   };
-  parryRuntimeStore.set(player, rt);
+  world.runtime.parryRuntime[player.slot] = rt;
   player.parryWindowTimer = PARRY_CONFIG.windowSec;
 
   let deflectedNow = 0;
@@ -382,7 +371,7 @@ export function tryInterceptProjectileWithParry(
   proj: ProjectileEntity,
 ): boolean {
   if ((player.parryWindowTimer ?? 0) <= 0 || proj.owner !== 'enemy') return false;
-  const rt = parryRuntimeStore.get(player) ?? {
+  const rt = world.runtime.parryRuntime[player.slot] ?? {
     range: player.stats.meleeRange,
     arcHalf: (135 * Math.PI) / 360,
     aimAngle: player.aimAngle,
@@ -392,7 +381,7 @@ export function tryInterceptProjectileWithParry(
     meleeDmg: player.stats.meleeDamage,
   };
   if (!isProjectileInParryArc(player, proj, rt)) return false;
-  parryRuntimeStore.set(player, rt);
+  world.runtime.parryRuntime[player.slot] = rt;
   reflectEnemyProjectile(world, player, proj, rt, true);
   return true;
 }
@@ -413,7 +402,7 @@ export function tickCombatCommitmentAndParry(
 
   // 1. Active 0.16s parry window: scan incoming enemy projectiles, then resolve miss cooldown on close
   if ((player.parryWindowTimer ?? 0) > 0) {
-    const rt = parryRuntimeStore.get(player);
+    const rt = world.runtime.parryRuntime[player.slot];
     if (rt) {
       world.projectiles.forEachActive((proj) => {
         if (proj.owner !== 'enemy') return;
@@ -425,7 +414,7 @@ export function tickCombatCommitmentAndParry(
     player.parryWindowTimer = Math.max(0, (player.parryWindowTimer ?? 0) - dt);
     if (player.parryWindowTimer <= 0) {
       const succeeded = rt?.succeeded ?? false;
-      parryRuntimeStore.delete(player);
+      delete world.runtime.parryRuntime[player.slot];
       player.parryCooldown = succeeded ? 0 : PARRY_CONFIG.missCooldownSec;
     }
   } else if ((player.parryCooldown ?? 0) > 0) {

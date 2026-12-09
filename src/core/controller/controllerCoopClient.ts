@@ -124,16 +124,16 @@ export function resetToSoloState(ctrl: GameController, state: ControllerState): 
   w.modalOwnerSlot = 0;
   state.remoteInputs.clear();
   state.lastPrivateSent.clear();
-  state.draftQueue = [];
-  state.draftActive = false;
-  state.draftIsMidRun = false;
+  state.session.draftQueue = [];
+  state.session.draftActive = false;
+  state.session.draftIsMidRun = false;
   state.mirror = new ClientMirrorState();
   state.predictor.reset();
   state.pendingSnap = null;
   state.pendingFx = [];
   state.fxBuffer.length = 0;
   state.netRoomRef = null;
-  state.modalSecondsLeft = 0;
+  state.session.modalSecondsLeft = 0;
   state.lastInProgress = false;
 }
 
@@ -229,8 +229,8 @@ export function startClientRun(ctrl: GameController, state: ControllerState, see
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
   w.netRole = 'client';
-  state.runKills = 0;
-  state.runSeconds = 0;
+  state.session.runKills = 0;
+  state.session.runSeconds = 0;
   w.resetRun(seed, false, 1, false, undefined, false);
   w.enterClientMirror();
   w.modalOwnerSlot = w.localSlot;
@@ -324,7 +324,7 @@ export function handleDirect(
   if (!st || typeof st !== 'object' || !st.stats) return;
   const hadModal = ctrl.world.upgradeChoices.length > 0 || Boolean(ctrl.world.pendingWeaponOffer);
   applyPrivateState(ctrl.world, st, state.mirror);
-  state.modalSecondsLeft = st.modalSecondsLeft;
+  state.session.modalSecondsLeft = st.modalSecondsLeft;
   const hasModal = ctrl.world.upgradeChoices.length > 0 || Boolean(ctrl.world.pendingWeaponOffer);
   if (hadModal !== hasModal || hasModal) {
     emitHudNow(ctrl, state);
@@ -373,7 +373,7 @@ export function clientFixedUpdate(ctrl: GameController, state: ControllerState, 
     if (snap.roomSerial === state.mirror.lastRoomSerial) {
       try {
         applyNetSnapshot(w, snap, state.mirror, state.clientClock, state.predictor);
-        state.modalSecondsLeft = snap.modalSecondsLeft;
+        state.session.modalSecondsLeft = snap.modalSecondsLeft;
         clientSetPhase(ctrl, state, snap.phase);
         const localSlot = w.localSlot;
         for (const ev of fx) {
@@ -409,7 +409,7 @@ export function clientFixedUpdate(ctrl: GameController, state: ControllerState, 
   const phase = ctrl.fsm.phase;
   if (phase === 'playing' || phase === 'hub') {
     pollGamepad(ctrl, state);
-    if (phase === 'playing') state.runSeconds += dt;
+    if (phase === 'playing') state.session.runSeconds += dt;
   }
   if ((phase === 'playing' || phase === 'hub') && state.clientTick % CLIENT_INPUT_EVERY_TICKS === 0) {
     sendClientInput(ctrl, state, dt);

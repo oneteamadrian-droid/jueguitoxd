@@ -1,7 +1,7 @@
 /**
  * Deterministic City-Hub Geometry, 5 Navigable Stations, Training Dummy Telemetry,
- * Co-op Portal Ready State, Hub Visual Evolution, and WeakMap<World, CityHubState> attachment
- * (keeps World.ts at 0 net line growth).
+ * Co-op Portal Ready State, Hub Visual Evolution, and `world.runtime.cityHub` storage
+ * (keeps World.ts compact and fully JSON-serializable).
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
 import {
@@ -368,20 +368,18 @@ export function syncCityHubFromProfile(hub: CityHubState, profile: RpgProfileV4)
     .map(([fid]) => fid);
 }
 
-/** WeakMap attachment so World.ts stays strictly at 470 lines (net <= 0). */
-const hubStateByWorld = new WeakMap<World, CityHubState>();
-
+/** Delegates to `world.runtime.cityHub` so hub state stays centralized and JSON-serializable. */
 export function getCityHubState(world: World): CityHubState | null {
-  return hubStateByWorld.get(world) ?? null;
+  return world.runtime.cityHub;
 }
 
 export function setCityHubState(world: World, state: CityHubState): CityHubState {
-  hubStateByWorld.set(world, state);
+  world.runtime.cityHub = state;
   return state;
 }
 
 export function clearCityHubState(world: World): void {
-  hubStateByWorld.delete(world);
+  world.runtime.cityHub = null;
 }
 
 export { applyNetHubSnapshot, buildHudCityHubSnapshot, buildNetHubSnapshot } from './cityHubSnapshot';

@@ -269,21 +269,21 @@ export function spinGashapon(world: World): {
   );
   g.shakeTimer = 0.35;
 
-  const roll = world.rng.next();
+  const roll = world.rngs.loot.next();
   if (roll < 0.24) {
     g.lastOutcome = 'jackpot';
 
     let label: string;
     let needsWeaponSwap = false;
-    if (world.rng.chance(0.58)) {
-      const w = rollWeightedWeaponDrop(world.rng, world.room.floorNumber, world.player.unlockedWeapons, 'gashapon');
+    if (world.rngs.loot.chance(0.58)) {
+      const w = rollWeightedWeaponDrop(world.rngs.loot, world.room.floorNumber, world.player.unlockedWeapons, 'gashapon');
       const res = world.offerWeapon(w);
       needsWeaponSwap = res.needsSwap;
       const meta = WEAPON_META_MAP[w];
       label = `¡PREMIO GORDO! ${meta.label}`;
     } else {
       const eligible = RELIC_CATALOG.filter((r) => getRelicCount(world.player, r.id) < r.maxStacks);
-      const relic = world.rng.pick(eligible.length > 0 ? eligible : [...RELIC_CATALOG]);
+      const relic = world.rngs.loot.pick(eligible.length > 0 ? eligible : [...RELIC_CATALOG]);
       grantRelic(world, world.player, relic.id);
       world.appliedUpgrades.push(`Gashapon: ${relic.name}`);
       label = `¡RELIQUIA ROTA! ${relic.name}`;
@@ -314,7 +314,7 @@ export function spinGashapon(world: World): {
   if (roll < 0.82) {
     g.lastOutcome = 'junk';
     const junkNames = ['Tuerca Oxidada', 'Cápsula Vacía', 'Tornillo Maldito', 'Chatarra Estática'];
-    const junk = world.rng.pick(junkNames);
+    const junk = world.rngs.loot.pick(junkNames);
     const label = `BASURA: ${junk} (+50 pts)`;
     world.addScore(50);
     world.gashaponMessage = label;
@@ -396,7 +396,7 @@ export function completeChallengeReward(world: World): { needsWeaponSwap: boolea
   world.addScore(800 * world.room.floorNumber);
   awardWorldRpgXp(world, RPG_XP_REWARDS.challengeComplete, 'Desafío');
 
-  const w = rollWeightedWeaponDrop(world.rng, world.room.floorNumber, world.player.unlockedWeapons, 'obelisk');
+  const w = rollWeightedWeaponDrop(world.rngs.loot, world.room.floorNumber, world.player.unlockedWeapons, 'obelisk');
   const res = world.offerWeapon(w);
   const needsWeaponSwap = res.needsSwap;
   const rewardTitle = `¡DESAFÍO SUPERADO! +${bonusGold} ORO · ${WEAPON_META_MAP[w].label.toUpperCase()}`;

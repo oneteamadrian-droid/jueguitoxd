@@ -106,7 +106,7 @@ export function onEnemyKilledEncounter(world: World, enemy: EnemyEntity): void {
   if (enemy.eliteAffix === 'voltaic' && !enemy.eliteTriggered) {
     enemy.eliteTriggered = true;
     const count = ENCOUNTER_CONSTANTS.voltaicSparkCount;
-    const base = world.rng.range(0, Math.PI * 2);
+    const base = world.rngs.props.range(0, Math.PI * 2);
     for (let k = 0; k < count; k++) {
       const a = base + (k * Math.PI * 2) / count;
       world.spawnProjectile({
@@ -138,7 +138,7 @@ export function onEnemyKilledEncounter(world: World, enemy: EnemyEntity): void {
     for (const off of offsets) {
       if (world.livingEnemyCount() >= ENCOUNTER_CONSTANTS.maxRoomEnemiesCap) break;
       const pt = findSafeArenaPosition(world.room, enemy.x + off.dx, enemy.y + off.dy, 14, { x: enemy.x, y: enemy.y });
-      const mini = createEnemy(world.allocId(), 'swarmer', pt, world.room.roomNumber, world.rng, {
+      const mini = createEnemy(world.allocId(), 'swarmer', pt, world.room.roomNumber, world.rngs.props, {
         playerCount: world.playerCount,
       });
       mini.radius = 11;

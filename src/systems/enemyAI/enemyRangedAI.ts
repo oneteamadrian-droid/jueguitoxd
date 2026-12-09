@@ -87,7 +87,7 @@ export function updateBlinkerAI(
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 1.15, 1.75) * eliteCadence * getAntiStaticCadenceMult(player);
+      e.attackCooldown = randRange(world.rngs.ai, 1.15, 1.75) * eliteCadence * getAntiStaticCadenceMult(player);
     }
   } else {
     if (!ambientOnly) {
@@ -102,8 +102,8 @@ export function updateBlinkerAI(
       if (tryAcquireAttackToken(world, e, order?.task ?? 'cut_exit')) {
         const flankAngle = order
           ? order.pincerAngle
-          : angleToPlayer + (world.rng.chance(0.5) ? 1 : -1) * randRange(world.rng, 0.9, 1.8);
-        const dist = randRange(world.rng, 185, 275);
+          : angleToPlayer + (world.rngs.ai.chance(0.5) ? 1 : -1) * randRange(world.rngs.ai, 0.9, 1.8);
+        const dist = randRange(world.rngs.ai, 185, 275);
         const safePt = findSafeArenaPosition(
           world.room,
           player.x + Math.cos(flankAngle) * dist,
@@ -163,7 +163,7 @@ export function updateMortarAI(
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 1.85, 2.65) * eliteCadence * getAntiStaticCadenceMult(player);
+      e.attackCooldown = randRange(world.rngs.ai, 1.85, 2.65) * eliteCadence * getAntiStaticCadenceMult(player);
     }
   } else {
     const desired = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 310, 510, chillMult, 1.0);
@@ -239,7 +239,7 @@ export function updateSniperAI(
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 1.0, 1.55) * eliteCadence * getAntiStaticCadenceMult(player);
+      e.attackCooldown = randRange(world.rngs.ai, 1.0, 1.55) * eliteCadence * getAntiStaticCadenceMult(player);
     }
   } else {
     const desired = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 210, 340, chillMult, 1.05);

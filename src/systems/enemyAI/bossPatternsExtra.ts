@@ -288,7 +288,7 @@ export function releaseExtraBossPattern(
     spawnSweepingSpokes(world, e, spokes, toPlayer + 0.35, 0.3, cfg.accentColor, 'Haces del Inframundo', 24, 0.95);
     if (attack === 'tyrant_underworld_fury') {
       for (let i = 0; i < 3; i++) {
-        spawnBossMortarCapped(world, player.x + world.rng.range(-120, 120), player.y + world.rng.range(-120, 120), 66, 0.85 + i * 0.18, cfg.sigilColor, 'fire');
+        spawnBossMortarCapped(world, player.x + world.rngs.ai.range(-120, 120), player.y + world.rngs.ai.range(-120, 120), 66, 0.85 + i * 0.18, cfg.sigilColor, 'fire');
       }
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'finale' });
       setPunishRecovery(world, e, 1.05);
@@ -340,7 +340,7 @@ export function releaseExtraBossPattern(
 
   if (attack === 'colossus_pizza_walls' || attack === 'colossus_lunar_vortex') {
     // Iconic RoR2 Mithrix sweeping rotational walls with clear wide safe wedges!
-    const dir = world.rng.chance(0.5) ? 1 : -1;
+    const dir = world.rngs.ai.chance(0.5) ? 1 : -1;
     spawnSweepingSpokes(world, e, 4, toPlayer + Math.PI * 0.25, 0.34 * dir, cfg.sigilColor, 'Muro Lunar Giratorio', 28, 1.05);
     if (attack === 'colossus_lunar_vortex') {
       spawnBossMortarCapped(world, player.x, player.y, 72, 0.92, cfg.accentColor);
@@ -358,7 +358,7 @@ export function releaseExtraBossPattern(
     spawnBossAddCapped(world, isMatriarch ? 'zigzag' : 'sniper', e.x + 115, e.y + 15, 0.58);
     if (isMatriarch) {
       for (let i = 0; i < 3; i++) {
-        spawnBossMortarCapped(world, player.x + world.rng.range(-130, 130), player.y + world.rng.range(-130, 130), 62, 0.95 + i * 0.14, cfg.accentColor, 'poison');
+        spawnBossMortarCapped(world, player.x + world.rngs.ai.range(-130, 130), player.y + world.rngs.ai.range(-130, 130), 62, 0.95 + i * 0.14, cfg.accentColor, 'poison');
       }
     } else {
       for (let k = 0; k < 8; k++) {
@@ -431,7 +431,7 @@ export function updateExtraBossPatternActive(
   if (!isExtraBossAttack(attack)) return false;
 
   if (attack === 'pendulum_phase_dash' || attack === 'seraph_cinder_dive' || attack === 'tyrant_spear_thrust' || attack === 'tyrant_crimson_spin') {
-    if (world.rng.chance(0.55)) {
+    if (world.rngs.vfx.chance(0.55)) {
       world.spawnParticles(e.x, e.y, cfg.accentColor, 2, 130, [2.6, 5.0]);
     }
     if (e.attackTimer <= 0) {

@@ -43,7 +43,7 @@ export function resolveRiskAltarActivation(world: World, prop: TacticalPropEntit
   if (world.livingEnemyCount() === 0) world.curses += 1;
   const pool = ['lancer', 'zigzag', 'feinter'] as const;
   for (let i = 0; i < 2; i++) {
-    const a = i * Math.PI + world.rng.range(-0.5, 0.5);
+    const a = i * Math.PI + world.rngs.props.range(-0.5, 0.5);
     const pos = findSafeArenaPosition(
       world.room,
       prop.x + Math.cos(a) * 145,
@@ -51,9 +51,9 @@ export function resolveRiskAltarActivation(world: World, prop: TacticalPropEntit
       24,
       { x: world.room.width * 0.5, y: world.room.height * 0.5 },
     );
-    const arch = pool[world.rng.int(0, pool.length - 1)];
+    const arch = pool[world.rngs.props.int(0, pool.length - 1)];
     world.enemies.push(
-      createEnemy(world.allocId(), arch, pos, Math.max(2, world.room.roomNumber), world.rng, {
+      createEnemy(world.allocId(), arch, pos, Math.max(2, world.room.roomNumber), world.rngs.props, {
         hasShield: i === 0,
         playerCount: world.playerCount,
       }),

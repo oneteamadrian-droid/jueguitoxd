@@ -250,7 +250,7 @@ export function handlePlayerReconnected(ctrl: GameController, state: ControllerS
     tick: state.netTick,
     phase: ctrl.fsm.phase,
     roomSerial: state.roomSerial,
-    modalSecondsLeft: state.modalSecondsLeft,
+    modalSecondsLeft: state.session.modalSecondsLeft,
     fx: [],
     ackSeqBySlot,
   });
@@ -272,7 +272,7 @@ export function handlePlayerLeft(ctrl: GameController, state: ControllerState, s
   w.players.splice(idx, 1);
   state.remoteInputs.delete(slot);
   state.lastPrivateSent.delete(slot);
-  state.draftQueue = state.draftQueue.filter((s) => s !== slot);
+  state.session.draftQueue = state.session.draftQueue.filter((s) => s !== slot);
   w.spawnFloatingText(gone.x, gone.y - 30, `${gone.name} se desconectó`, '#94a3b8', 1.0);
   if (ctrl.fsm.is('upgrade') && w.modalOwnerSlot === slot) abandonModal(ctrl, state);
   emitHudNow(ctrl, state);
@@ -306,7 +306,7 @@ export function coopHostAfterTick(ctrl: GameController, state: ControllerState):
         tick: state.netTick,
         phase,
         roomSerial: state.roomSerial,
-        modalSecondsLeft: state.modalSecondsLeft,
+        modalSecondsLeft: state.session.modalSecondsLeft,
         fx,
         ackSeqBySlot,
       }),
@@ -317,7 +317,7 @@ export function coopHostAfterTick(ctrl: GameController, state: ControllerState):
 }
 
 function sendPrivateStateForSlot(ctrl: GameController, state: ControllerState, slot: number): void {
-  const st = buildPrivateState(ctrl.world, slot, Math.ceil(Math.max(0, state.modalSecondsLeft)));
+  const st = buildPrivateState(ctrl.world, slot, Math.ceil(Math.max(0, state.session.modalSecondsLeft)));
   if (!st) return;
   const key = JSON.stringify(st);
   if (state.lastPrivateSent.get(slot) === key) return;

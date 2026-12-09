@@ -14,9 +14,7 @@ export const STAGE_PERK_POOL: readonly UpgradeOption[] = [
     tag: 'Balística',
     summary: 'Todos tus proyectiles rebotan en muros y pilares (+2 rebotes) ganando +25% daño por cada rebote.',
     reactionHint: 'Se combina con Prisma Divisor y cualquier arma equipada',
-    apply: (player) => {
-      player.synergies.ricochet = Math.min(4, player.synergies.ricochet + 2);
-    },
+    effect: { kind: 'stage_perk', targetId: 'ricochet-prism' },
   },
   {
     id: 'splitter-core',
@@ -24,10 +22,7 @@ export const STAGE_PERK_POOL: readonly UpgradeOption[] = [
     tag: 'Sinergia',
     summary: 'Al impactar a un enemigo, tus proyectiles se dividen en 2 esquirlas angulares perforantes.',
     reactionHint: 'Las esquirlas heredan estados de Hielo, Veneno y Rayo',
-    apply: (player) => {
-      player.synergies.splitOnHit = true;
-      player.stats.pierceCount += 1;
-    },
+    effect: { kind: 'stage_perk', targetId: 'splitter-core' },
   },
   {
     id: 'cryo-chamber',
@@ -35,12 +30,7 @@ export const STAGE_PERK_POOL: readonly UpgradeOption[] = [
     tag: 'Elemental',
     summary: 'Todos tus ataques congelan enemigos (ralentización extrema). Recibes +20 Maná máximo.',
     reactionHint: 'Reacción: Hielo + Rayo = CHOQUE TÉRMICO expansivo',
-    apply: (player) => {
-      player.synergies.cryoRounds = true;
-      player.stats.maxMana += 20;
-      player.maxMana = player.stats.maxMana;
-      player.mana = Math.min(player.maxMana, player.mana + 25);
-    },
+    effect: { kind: 'stage_perk', targetId: 'cryo-chamber' },
   },
   {
     id: 'venom-glands',
@@ -48,9 +38,7 @@ export const STAGE_PERK_POOL: readonly UpgradeOption[] = [
     tag: 'Elemental',
     summary: 'Tus impactos infectan con toxina corrosiva que derrite vida y escudos con el tiempo.',
     reactionHint: 'Reacción: Veneno + Rayo = EXPLOSIÓN ÁCIDA en área',
-    apply: (player) => {
-      player.synergies.venomRounds = true;
-    },
+    effect: { kind: 'stage_perk', targetId: 'venom-glands' },
   },
   {
     id: 'voltaic-coil',
@@ -58,10 +46,7 @@ export const STAGE_PERK_POOL: readonly UpgradeOption[] = [
     tag: 'Elemental',
     summary: 'Tus ataques descargan arcos eléctricos hacia enemigos cercanos y detonan reacciones elementales.',
     reactionHint: 'Detona enemigos Congelados o Envenenados con cualquier arma',
-    apply: (player) => {
-      player.synergies.chainLightning = true;
-      player.stats.manaRegen += 2.2;
-    },
+    effect: { kind: 'stage_perk', targetId: 'voltaic-coil' },
   },
   {
     id: 'phantom-slash',
@@ -69,11 +54,7 @@ export const STAGE_PERK_POOL: readonly UpgradeOption[] = [
     tag: 'Espada',
     summary: 'Tu corte cuerpo a cuerpo proyecta una onda perforante que recupera Maná al golpear.',
     reactionHint: 'Aumenta +20px el alcance seguro del corte (siempre disponible)',
-    apply: (player) => {
-      player.synergies.phantomSlash = true;
-      player.stats.meleeRange = Math.min(138, player.stats.meleeRange + 20);
-      player.stats.meleeDamage = Math.round(player.stats.meleeDamage * 1.2);
-    },
+    effect: { kind: 'stage_perk', targetId: 'phantom-slash' },
   },
   {
     id: 'volatile-kills',
@@ -81,9 +62,7 @@ export const STAGE_PERK_POOL: readonly UpgradeOption[] = [
     tag: 'Sinergia',
     summary: 'Los enemigos eliminados explotan en metralla letal que daña a sus aliados y detona barriles.',
     reactionHint: 'Funciona con cualquier arma o baja cuerpo a cuerpo',
-    apply: (player) => {
-      player.synergies.volatileKills = true;
-    },
+    effect: { kind: 'stage_perk', targetId: 'volatile-kills' },
   },
   {
     id: 'blood-siphon',
@@ -91,11 +70,7 @@ export const STAGE_PERK_POOL: readonly UpgradeOption[] = [
     tag: 'Sangre',
     summary: 'Cada 5 bajas restaura 1 Corazón y reduce el enfriamiento de tu Dash y Pulso de Ruptura.',
     reactionHint: 'Sustento agresivo universal para runs con Maldiciones',
-    apply: (player) => {
-      player.synergies.bloodSiphon = true;
-      player.stats.dashCooldown = Math.max(0.5, +(player.stats.dashCooldown * 0.82).toFixed(3));
-      player.stats.abilityCooldown = Math.max(5.5, +(player.stats.abilityCooldown * 0.8).toFixed(2));
-    },
+    effect: { kind: 'stage_perk', targetId: 'blood-siphon' },
   },
 ];
 
@@ -114,23 +89,7 @@ export const CURSED_PACT_POOL: readonly UpgradeOption[] = [
     summary: 'Sacrificas sangre máxima para desatar daño letal y proyectiles perforantes en todo tu arsenal.',
     buffText: '+45% daño general, +1 perforación y +1 Rebote',
     nerfText: '-1 Corazón máximo (mín. 2) · +1 Maldición',
-    apply: (player) => {
-      player.stats.flickDamage = Math.round(player.stats.flickDamage * 1.45);
-      player.stats.sniperDamage = Math.round(player.stats.sniperDamage * 1.45);
-      player.stats.rocketDamage = Math.round(player.stats.rocketDamage * 1.45);
-      player.stats.shotgunDamage = Math.round(player.stats.shotgunDamage * 1.45);
-      player.stats.plasmaDamage = Math.round(player.stats.plasmaDamage * 1.45);
-      player.stats.stingerDamage = Math.round(player.stats.stingerDamage * 1.45);
-      player.stats.stingerDetonationDamage = Math.round(player.stats.stingerDetonationDamage * 1.35);
-      player.stats.exoticDamageMult = +((player.stats.exoticDamageMult ?? 1) * 1.45).toFixed(3);
-      player.stats.meleeDamage = Math.round(player.stats.meleeDamage * 1.45);
-      player.stats.pierceCount += 1;
-      player.synergies.ricochet = Math.min(4, player.synergies.ricochet + 1);
-      player.stats.maxHp = Math.max(2, player.stats.maxHp - 1);
-      player.maxHp = player.stats.maxHp;
-      player.hp = Math.min(player.hp, player.maxHp);
-      player.trailHp = Math.min(player.trailHp, player.maxHp);
-    },
+    effect: { kind: 'cursed_pact', targetId: 'pact-glass-cannon' },
   },
   {
     id: 'pact-storm-protocol',
@@ -141,14 +100,7 @@ export const CURSED_PACT_POOL: readonly UpgradeOption[] = [
     summary: 'Imbuye todos tus ataques con cadena eléctrica y división inmediata.',
     buffText: 'Activa Bobina Voltaica + Prisma Divisor + 40 Maná',
     nerfText: 'Armas cuestan +28% Maná · +1 Maldición',
-    apply: (player) => {
-      player.synergies.chainLightning = true;
-      player.synergies.splitOnHit = true;
-      player.stats.maxMana += 40;
-      player.maxMana = player.stats.maxMana;
-      player.mana = player.maxMana;
-      player.stats.manaCostMultiplier = +(player.stats.manaCostMultiplier * 1.28).toFixed(2);
-    },
+    effect: { kind: 'cursed_pact', targetId: 'pact-storm-protocol' },
   },
   {
     id: 'pact-frenzy',
@@ -159,18 +111,7 @@ export const CURSED_PACT_POOL: readonly UpgradeOption[] = [
     summary: 'Cadencia acelerada universal y recarga veloz de tu Pulso de Ruptura.',
     buffText: '+30% cadencia general, Filo Espectral y -35% CD Pulso',
     nerfText: 'Los enemigos se mueven +16% más rápido · +1 Maldición',
-    apply: (player) => {
-      player.stats.flickCooldown = Math.max(0.11, +(player.stats.flickCooldown * 0.7).toFixed(3));
-      player.stats.sniperCooldown = Math.max(0.4, +(player.stats.sniperCooldown * 0.74).toFixed(3));
-      player.stats.rocketCooldown = Math.max(0.48, +(player.stats.rocketCooldown * 0.74).toFixed(3));
-      player.stats.shotgunCooldown = Math.max(0.32, +(player.stats.shotgunCooldown * 0.74).toFixed(3));
-      player.stats.plasmaCooldown = Math.max(0.22, +(player.stats.plasmaCooldown * 0.74).toFixed(3));
-      player.stats.stingerCooldown = Math.max(0.09, +(player.stats.stingerCooldown * 0.74).toFixed(3));
-      player.stats.exoticCooldownMult = Math.max(0.55, +((player.stats.exoticCooldownMult ?? 1) * 0.74).toFixed(3));
-      player.stats.abilityCooldown = Math.max(4.5, +(player.stats.abilityCooldown * 0.65).toFixed(2));
-      player.synergies.phantomSlash = true;
-      player.stats.enemySpeedModifier = +(player.stats.enemySpeedModifier * 1.16).toFixed(2);
-    },
+    effect: { kind: 'cursed_pact', targetId: 'pact-frenzy' },
   },
   {
     id: 'pact-colossus',
@@ -181,14 +122,7 @@ export const CURSED_PACT_POOL: readonly UpgradeOption[] = [
     summary: 'Carcasa blindada y explosiones en baja a cambio de velocidad de desplazamiento.',
     buffText: '+3 Corazones máximos, curación total y Carga Volátil',
     nerfText: '-14% velocidad de movimiento · +1 Maldición',
-    apply: (player) => {
-      player.stats.maxHp += 3;
-      player.maxHp = player.stats.maxHp;
-      player.hp = player.maxHp;
-      player.trailHp = player.maxHp;
-      player.synergies.volatileKills = true;
-      player.stats.moveSpeed = Math.max(210, Math.round(player.stats.moveSpeed * 0.86));
-    },
+    effect: { kind: 'cursed_pact', targetId: 'pact-colossus' },
   },
 ];
 

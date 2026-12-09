@@ -1,7 +1,7 @@
 /**
  * Deterministic Tactical Interactable Room Props (5 distinct families) & Biome Room Visual Themes.
  * Pure headless simulation (zero DOM, strictly deterministic via SeededRng & combatCaps).
- * Runtime state lives in a WeakMap keyed by World so World.ts stays strictly under its line lock.
+ * Runtime state lives in `world.runtime.tacticalProps` (JSON-serializable RunStateStore).
  */
 import type {
   BiomeId,
@@ -47,12 +47,9 @@ export interface TacticalPropEntity {
   triggeredBySlot: number;
 }
 
-interface WorldPropRuntime {
-  props: TacticalPropEntity[];
-  rubbleVersion: number;
-}
+import type { WorldPropRuntime } from './runStateStore';
 
-const worldPropMap = new WeakMap<World, WorldPropRuntime>();
+export type { WorldPropRuntime };
 
 export const BIOME_VISUAL_THEMES: Record<BiomeId, readonly RoomVisualTheme[]> = {
   tech: ['tech_server_vault', 'tech_maintenance_bay', 'tech_reactor_gallery', 'tech_outskirts_gate'],
@@ -170,12 +167,7 @@ export function generateRoomTacticalProps(params: GenerateTacticalPropsParams): 
 }
 
 function getRuntime(world: World): WorldPropRuntime {
-  let rt = worldPropMap.get(world);
-  if (!rt) {
-    rt = { props: [], rubbleVersion: 0 };
-    worldPropMap.set(world, rt);
-  }
-  return rt;
+  return world.runtime.tacticalProps;
 }
 
 export function initWorldTacticalProps(world: World): void {

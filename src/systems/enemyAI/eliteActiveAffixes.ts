@@ -308,7 +308,7 @@ export function updateActiveEliteAffixTick(
       sustained > ACTIVE_AFFIX_CONSTANTS.hunterSustainedFireSec
     ) {
       // Blink behind the player's current aim direction
-      const behindAng = targetPlayer.aimAngle + Math.PI + world.rng.range(-0.35, 0.35);
+      const behindAng = targetPlayer.aimAngle + Math.PI + world.rngs.ai.range(-0.35, 0.35);
       const dest = findSafeArenaPosition(
         world.room,
         targetPlayer.x + Math.cos(behindAng) * 142,
@@ -387,7 +387,7 @@ export function checkFrontalShieldReflection(
     // Anti-multi-hit guard: block all overlapping pellets in the same frame, emit at most 1 reflected 1-HP bolt
     if (elapsedSinceLast >= ACTIVE_AFFIX_CONSTANTS.overchargeReflectMinIntervalSec) {
       if (st) st.lastReflectTime = world.roomElapsedTime;
-      const reflectAng = impactFromAng + world.rng.range(-0.08, 0.08);
+      const reflectAng = impactFromAng + world.rngs.ai.range(-0.08, 0.08);
       world.spawnProjectile({
         owner: 'enemy',
         kind: 'enemy',
