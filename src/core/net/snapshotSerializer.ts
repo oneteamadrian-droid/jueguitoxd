@@ -1,6 +1,6 @@
 import { buildNetHubSnapshot } from '../hub/cityHubState';
 import { buildNetTacticalProps } from '../world/tacticalRoomProps';
-import type { GamePhase, NetFxEvent, NetPrivateState, NetWorldSnapshot } from '../types';
+import type { GamePhase, NetFxEvent, NetPrivateState, NetWorldSnapshot, WeaponId } from '../types';
 import type { World } from '../World';
 
 /** Rounds to 1 decimal (keeps the JSON small: positions do not need more precision on screen). */
@@ -65,6 +65,15 @@ export function buildNetSnapshot(
     defeatReason: world.defeatReason,
     players: world.players.map((p) => {
       const ackSeq = ctx.ackSeqBySlot?.get(p.slot);
+      const weaponCooldowns: Partial<Record<WeaponId, number>> = {};
+      let hasWeaponCooldowns = false;
+      for (const k of Object.keys(p.weaponCooldowns) as WeaponId[]) {
+        const rem = p.weaponCooldowns[k];
+        if (rem !== undefined && rem > 0) {
+          weaponCooldowns[k] = r2(rem);
+          hasWeaponCooldowns = true;
+        }
+      }
       return {
         slot: p.slot,
         name: p.name,
@@ -93,6 +102,7 @@ export function buildNetSnapshot(
         activeWeapon: p.activeWeapon,
         unlockedWeapons: p.unlockedWeapons,
         weaponLevels: p.weaponLevels,
+        ...(hasWeaponCooldowns ? { weaponCooldowns } : {}),
         appearance: p.appearance,
         walkDistance: r1(p.walkDistance),
         trackingActive: p.trackingActive,

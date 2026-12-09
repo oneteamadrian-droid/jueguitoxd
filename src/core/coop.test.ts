@@ -377,7 +377,7 @@ test('co-op stepHost simulation with relics and [Q] skill is bit-for-bit determi
         mana: p.mana,
         dashCooldownTimer: p.dashCooldownTimer,
         classSkillCooldownTimer: p.classSkillCooldownTimer ?? 0,
-        weaponCooldownTimer: p.weaponCooldownTimer,
+        weaponCooldowns: { ...p.weaponCooldowns },
         relicOrbAngle: p.relicOrbAngle,
         relicProcCooldowns: { ...p.relicProcCooldowns },
       })),

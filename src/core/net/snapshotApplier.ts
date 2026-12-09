@@ -140,6 +140,7 @@ export function applyNetSnapshot(
     p.activeWeapon = sp.activeWeapon;
     p.unlockedWeapons = [...sp.unlockedWeapons];
     p.weaponLevels = { ...sp.weaponLevels };
+    p.weaponCooldowns = sp.weaponCooldowns ? { ...sp.weaponCooldowns } : {};
     p.appearance = sp.appearance;
     p.trackingBeamEndX = sp.trackingBeamEndX;
     p.trackingBeamEndY = sp.trackingBeamEndY;

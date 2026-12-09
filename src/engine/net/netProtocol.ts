@@ -184,6 +184,7 @@ export interface CompactWirePlayer {
   ps?: number;
   tr?: [number, number];
   wc?: number;
+  wcd?: Partial<Record<WeaponId, number>>;
   bh?: number;
   cs?: number;
   sh?: number;

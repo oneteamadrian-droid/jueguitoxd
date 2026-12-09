@@ -17,6 +17,7 @@ import type {
 } from '../types';
 import { MultiplayerClient, type MultiplayerLobbyState } from '../../engine/MultiplayerClient';
 import { RemoteInput } from '../../engine/RemoteInput';
+import { getEffectiveWeaponBaseCooldown } from '../../systems/weapons/weaponStats';
 import * as coopHost from './controllerCoopHost';
 import { enterCityHubInWorld } from '../hub/cityHubSimulation';
 import { pollGamepad, syncSoundtrack } from './controllerFeedback';
@@ -464,17 +465,7 @@ function sendClientInput(ctrl: GameController, state: ControllerState, dt: numbe
     w.bus.emit('playerDashed', { x: me.x, y: me.y, dirX: me.dashDirX, dirY: me.dashDirY });
   }
   if ((cmd.primaryJustPressed || cmd.primaryHeld) && me.hp > 0) {
-    const baseCd =
-      me.activeWeapon === 'sniper'
-        ? me.stats.sniperCooldown
-        : me.activeWeapon === 'rocket'
-          ? me.stats.rocketCooldown
-          : me.activeWeapon === 'shotgun'
-            ? me.stats.shotgunCooldown
-            : me.activeWeapon === 'plasma'
-              ? me.stats.plasmaCooldown
-              : me.stats.flickCooldown;
-    const fireInterval = Math.max(0.11, baseCd);
+    const fireInterval = Math.max(0.11, getEffectiveWeaponBaseCooldown(me, me.activeWeapon));
     if (state.predictor.tryTriggerLocalShotFx(state.clientClock, fireInterval)) {
       w.spawnMuzzleFlash(
         me.x + Math.cos(aim) * 20,

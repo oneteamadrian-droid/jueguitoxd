@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { EnemyArchetype, GameEvents } from './types';
+import type { EnemyArchetype, GameEvents, WeaponId } from './types';
 import { World } from './World';
 import { resetRpgProfileCacheForTest } from './rpg/rpgPersistence';
 import { createEnemy } from '../entities/Enemy';
@@ -35,7 +35,7 @@ interface DeterminismSnapshot {
     mana: number;
     dashCooldownTimer: number;
     classSkillCooldownTimer: number;
-    weaponCooldownTimer: number;
+    weaponCooldowns: Partial<Record<WeaponId, number>>;
     relicOrbAngle: number;
     relicProcCooldowns: Record<string, number>;
   };
@@ -173,7 +173,7 @@ function runHeadlessCombat(
       mana: world.player.mana,
       dashCooldownTimer: world.player.dashCooldownTimer,
       classSkillCooldownTimer: world.player.classSkillCooldownTimer ?? 0,
-      weaponCooldownTimer: world.player.weaponCooldownTimer,
+      weaponCooldowns: { ...world.player.weaponCooldowns },
       relicOrbAngle: world.player.relicOrbAngle,
       relicProcCooldowns: { ...world.player.relicProcCooldowns },
     },

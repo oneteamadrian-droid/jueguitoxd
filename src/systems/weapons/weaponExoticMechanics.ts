@@ -2,12 +2,6 @@ import { ARENA_CONFIG } from '../../core/config';
 import type { EnemyEntity, PlayerEntity, TurretPodEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import {
-  getEffectiveWeaponBaseCooldown,
-  getEffectiveWeaponBaseDamage,
-  WEAPON_META_MAP,
-} from '../../data/weapons';
-import type { InputSnapshot } from '../../engine/InputManager';
-import {
   canSpawnRelicProjectile,
   getEffectiveFireCooldown,
   getExtraBouncesFromRelics,
@@ -16,9 +10,32 @@ import {
 } from '../RelicSystem';
 import { decoratePlayerProjectile, prepareShotWithRelics, type ShotRelicPlan } from '../relicCombatHooks';
 import { commitRangedShotAfterFire, evaluateRangedShotCommitment } from './combatCommitmentAndParry';
-import { firePrimaryMeleeWeapon } from './weaponPrimaryMelee';
+import {
+  getEffectiveWeaponBaseCooldown,
+  getEffectiveWeaponBaseDamage,
+  setWeaponCooldown,
+  type WeaponFireContext,
+  type WeaponFireHandler,
+} from './weaponStats';
 
 export const MAX_TURRETS_PER_PLAYER = 2;
+
+export type ExoticStandardWeaponId =
+  | 'blood_siphon'
+  | 'sacrificial_chalice'
+  | 'turret_pod'
+  | 'hive_launcher'
+  | 'chakram'
+  | 'void_harvester'
+  | 'acid_lobber'
+  | 'clockwork_bomb'
+  | 'sawblade'
+  | 'flamethrower'
+  | 'singularity'
+  | 'tesla_staff'
+  | 'gauss_repeater';
+
+type ExoticShotPayload = WeaponFireContext & { plan: ShotRelicPlan; dmg: number };
 
 function tryBeginExoticShot(world: World, player: PlayerEntity, baseManaCost: number): ShotRelicPlan | null {
   const commit = evaluateRangedShotCommitment(world, player, player.activeWeapon, baseManaCost);
@@ -39,268 +56,207 @@ function applyRecoilSquash(player: PlayerEntity, sx: number, sy: number, recoil:
   player.recoilKick = recoil;
 }
 
-export function fireExoticWeapon(
-  world: World,
-  player: PlayerEntity,
-  snap: InputSnapshot,
-  dirX: number,
-  dirY: number,
-  muzzleX: number,
-  muzzleY: number,
-  bounces: number,
-  pierce: number,
-): void {
-  const meta = WEAPON_META_MAP[player.activeWeapon];
-  if (!meta) return;
+function withExoticRangedShot(executor: (payload: ExoticShotPayload) => void): WeaponFireHandler {
+  return (ctx: WeaponFireContext): void => {
+    const { world, player, meta, dirX, dirY, muzzleX, muzzleY } = ctx;
+    const plan = tryBeginExoticShot(world, player, meta.manaCost);
+    if (!plan) return;
 
-  if (meta.mechanic === 'melee_wave') {
-    firePrimaryMeleeWeapon(world, player, meta, dirX, dirY, bounces, pierce);
-    return;
-  }
+    const baseDmg = getEffectiveWeaponBaseDamage(player, meta.id);
+    const dmg = Math.round(baseDmg * plan.damageMult);
+    const cd = getEffectiveFireCooldown(player, getEffectiveWeaponBaseCooldown(player, meta.id));
 
-  const plan = tryBeginExoticShot(world, player, meta.manaCost);
-  if (!plan) return;
+    executor({ ...ctx, plan, dmg });
 
-  const baseDmg = getEffectiveWeaponBaseDamage(player, meta.id);
-  let dmg = Math.round(baseDmg * plan.damageMult);
-  const cd = getEffectiveFireCooldown(player, getEffectiveWeaponBaseCooldown(player, meta.id));
-
-  // Blood Pact Weapons ('blood_siphon', 'sacrificial_chalice')
-  if (meta.mechanic === 'blood') {
-    player.bloodStrain += 1;
-    let bloodEmpowered = false;
-    if (player.bloodStrain >= 6) {
-      player.bloodStrain = 0;
-      bloodEmpowered = true;
-      if (player.hp > 1) {
-        player.hp -= 1;
-        dmg = Math.round(dmg * 1.48);
-        world.spawnFloatingText(player.x, player.y - 32, 'PACTO HEMÁTICO (-1 HP)', '#d92638', 0.95);
-      }
-    }
-    const count = meta.pellets ?? 1;
-    const spread = meta.spread ?? 0;
-    const speed = meta.projectileSpeed ?? 880;
-    for (let i = 0; i < count; i++) {
-      const off = count > 1 ? (i / (count - 1) - 0.5) * spread : 0;
-      const ang = player.aimAngle + off;
-      const p = world.spawnProjectile({
-        owner: 'player',
-        kind: 'blood_bolt',
-        x: muzzleX,
-        y: muzzleY,
-        vx: Math.cos(ang) * speed,
-        vy: Math.sin(ang) * speed,
-        radius: (count > 1 ? 5.6 : 6.4) * plan.radiusMult,
-        damage: dmg,
-        shotManaCost: plan.manaCost,
-        manaRefund: 0,
-        maxLife: count > 1 ? 0.72 : 1.1,
-        pierceLeft: (meta.pierce ?? 0) + pierce,
-        bouncesLeft: bounces,
-        explosiveOnHit: bloodEmpowered || plan.overcharged,
-        color: meta.color,
-      });
-      decoratePlayerProjectile(player, p, plan.overcharged);
-    }
-  } else if (meta.id === 'turret_pod') {
-    const owned = world.turrets.filter((t) => t.ownerSlot === player.slot);
-    if (owned.length >= MAX_TURRETS_PER_PLAYER) {
-      const oldest = owned[0];
-      const idx = world.turrets.indexOf(oldest);
-      if (idx >= 0) world.turrets.splice(idx, 1);
-    }
-    const wall = ARENA_CONFIG.wallThickness + 24;
-    const tx = Math.max(wall, Math.min(world.room.width - wall, player.x + dirX * 36));
-    const ty = Math.max(wall, Math.min(world.room.height - wall, player.y + dirY * 36));
-    const lifeMult = Math.max(0.5, player.buildSnapshot?.turretLifeMult ?? 1);
-    const rateMult = Math.max(0.5, player.buildSnapshot?.turretFireRateMult ?? 1);
-    const turretLife = +(11.0 * lifeMult).toFixed(2);
-    const turret: TurretPodEntity = {
-      id: world.allocId(),
-      ownerSlot: player.slot,
-      weaponId: meta.id,
-      x: tx,
-      y: ty,
-      aimAngle: player.aimAngle,
-      life: turretLife,
-      maxLife: turretLife,
-      fireCooldown: 0.14,
-      fireInterval: +(0.34 / rateMult).toFixed(3),
-      damage: dmg,
-      color: meta.color,
-    };
-    world.turrets.push(turret);
-    world.spawnShockwave(tx, ty, 46, meta.color, 0.25);
-    world.spawnFloatingText(tx, ty - 24, 'CENTINELA ACTIVO', meta.color, 0.88);
-  } else if (meta.id === 'hive_launcher') {
-    const count = meta.pellets ?? 3;
-    const spread = meta.spread ?? 0.45;
-    const speed = meta.projectileSpeed ?? 640;
-    for (let i = 0; i < count; i++) {
-      const ang = player.aimAngle + (i / (count - 1) - 0.5) * spread;
-      const p = world.spawnProjectile({
-        owner: 'player',
-        kind: 'stinger',
-        x: muzzleX,
-        y: muzzleY,
-        vx: Math.cos(ang) * speed,
-        vy: Math.sin(ang) * speed,
-        radius: 5.5 * plan.radiusMult,
-        damage: dmg,
-        shotManaCost: plan.manaCost,
-        manaRefund: 0,
-        maxLife: 1.35,
-        pierceLeft: pierce,
-        bouncesLeft: bounces,
-        color: meta.color,
-      });
-      decoratePlayerProjectile(player, p, plan.overcharged);
-    }
-  } else if (meta.mechanic === 'boomerang') {
-    const count = meta.id === 'void_harvester' ? 2 : 1;
-    const speed = meta.projectileSpeed ?? 720;
-    for (let i = 0; i < count; i++) {
-      const ang = player.aimAngle + (count === 2 ? (i === 0 ? -0.15 : 0.15) : 0);
-      const p = world.spawnProjectile({
-        owner: 'player',
-        kind: 'chakram',
-        x: muzzleX,
-        y: muzzleY,
-        vx: Math.cos(ang) * speed,
-        vy: Math.sin(ang) * speed,
-        radius: 10.5 * plan.radiusMult,
-        damage: dmg,
-        shotManaCost: plan.manaCost,
-        manaRefund: 0,
-        splashRadius: 0, // 0 = outbound, 1 = returning
-        maxLife: 1.55,
-        pierceLeft: (meta.pierce ?? 3) + pierce,
-        bouncesLeft: (meta.bounces ?? 2) + bounces,
-        color: meta.color,
-      });
-      decoratePlayerProjectile(player, p, plan.overcharged);
-    }
-  } else if (meta.mechanic === 'lob') {
-    const distToCursor =
-      snap.pointer.inside && !snap.virtualAimActive
-        ? Math.max(130, Math.min(460, Math.hypot(snap.pointer.worldX - muzzleX, snap.pointer.worldY - muzzleY)))
-        : 320;
-    const life = 0.62;
-    const lobSpeed = distToCursor / life;
-    const p = world.spawnProjectile({
-      owner: 'player',
-      kind: 'acid_flask',
-      x: muzzleX,
-      y: muzzleY,
-      vx: dirX * lobSpeed,
-      vy: dirY * lobSpeed,
-      radius: 9.5 * plan.radiusMult,
-      damage: dmg,
-      manaRefund: 0,
-      splashRadius: meta.splashRadius ?? 96,
-      selfDamage: meta.id === 'clockwork_bomb' ? 1 : 0,
-      maxLife: life,
-      pierceLeft: 0,
-      bouncesLeft: 0,
-      color: meta.color,
-    });
-    decoratePlayerProjectile(player, p, plan.overcharged);
-  } else if (meta.id === 'sawblade') {
-    const speed = meta.projectileSpeed ?? 690;
-    const p = world.spawnProjectile({
-      owner: 'player',
-      kind: 'sawblade',
-      x: muzzleX,
-      y: muzzleY,
-      vx: dirX * speed,
-      vy: dirY * speed,
-      radius: 11 * plan.radiusMult,
-      damage: dmg,
-      manaRefund: 0,
-      maxLife: 2.25,
-      pierceLeft: (meta.pierce ?? 1) + pierce,
-      bouncesLeft: (meta.bounces ?? 4) + bounces,
-      color: meta.color,
-    });
-    decoratePlayerProjectile(player, p, plan.overcharged);
-  } else if (meta.id === 'flamethrower') {
-    const count = meta.pellets ?? 2;
-    const spread = meta.spread ?? 0.32;
-    const speed = meta.projectileSpeed ?? 520;
-    for (let i = 0; i < count; i++) {
-      const ang = player.aimAngle + (i / (count - 1) - 0.5) * spread;
-      const p = world.spawnProjectile({
-        owner: 'player',
-        kind: 'flame',
-        x: muzzleX,
-        y: muzzleY,
-        vx: Math.cos(ang) * speed,
-        vy: Math.sin(ang) * speed,
-        radius: 8 * plan.radiusMult,
-        damage: dmg,
-        shotManaCost: plan.manaCost,
-        manaRefund: 0,
-        maxLife: 0.42,
-        pierceLeft: 1 + pierce,
-        bouncesLeft: bounces,
-        color: meta.color,
-      });
-      decoratePlayerProjectile(player, p, plan.overcharged);
-    }
-  } else if (meta.id === 'singularity') {
-    const speed = meta.projectileSpeed ?? 240;
-    const p = world.spawnProjectile({
-      owner: 'player',
-      kind: 'singularity_orb',
-      x: muzzleX,
-      y: muzzleY,
-      vx: dirX * speed,
-      vy: dirY * speed,
-      radius: 13 * plan.radiusMult,
-      damage: dmg,
-      manaRefund: 0,
-      splashRadius: meta.splashRadius ?? 150,
-      maxLife: 1.85,
-      pierceLeft: 99,
-      bouncesLeft: bounces,
-      color: meta.color,
-    });
-    decoratePlayerProjectile(player, p, plan.overcharged);
-  } else {
-    // tesla_staff & gauss_repeater
-    const kind = meta.id === 'tesla_staff' ? 'plasma' : 'bolt';
-    const speed = meta.projectileSpeed ?? 880;
-    const p = world.spawnProjectile({
-      owner: 'player',
-      kind,
-      x: muzzleX,
-      y: muzzleY,
-      vx: dirX * speed,
-      vy: dirY * speed,
-      radius: (meta.id === 'tesla_staff' ? 8.0 : 5.0) * plan.radiusMult,
-      damage: dmg,
-      manaRefund: 0,
-      maxLife: 1.2,
-      pierceLeft: (meta.pierce ?? 0) + pierce,
-      bouncesLeft: bounces,
-      chainLeft:
-        (meta.chainCount ?? 0) +
-        (player.synergies.chainLightning ? 2 : 0) +
-        (meta.id === 'tesla_staff' ? getRelicCount(player, 'voltaic_coil') : 0),
-      color: meta.color,
-    });
-    decoratePlayerProjectile(player, p, plan.overcharged);
-  }
-
-  world.shotsFired += 1;
-  player.weaponCooldownTimer = cd;
-  commitRangedShotAfterFire(player, meta.id, cd);
-  applyRecoilSquash(player, 0.88, 1.12, 5.2);
-  world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, meta.color, 24, 0.085);
-  world.spawnDirectionalParticles(muzzleX, muzzleY, dirX, dirY, meta.color, 6, 200);
-  world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: meta.id });
+    world.shotsFired += 1;
+    setWeaponCooldown(player, meta.id, cd);
+    commitRangedShotAfterFire(player, meta.id, cd);
+    applyRecoilSquash(player, 0.88, 1.12, 5.2);
+    world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, meta.color, 24, 0.085);
+    world.spawnDirectionalParticles(muzzleX, muzzleY, dirX, dirY, meta.color, 6, 200);
+    world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: meta.id });
+  };
 }
+
+const fireBloodPactWeapon = withExoticRangedShot(({ world, player, meta, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
+  player.bloodStrain += 1;
+  let bloodEmpowered = false;
+  let shotDmg = dmg;
+  if (player.bloodStrain >= 6) {
+    player.bloodStrain = 0;
+    bloodEmpowered = true;
+    if (player.hp > 1) {
+      player.hp -= 1;
+      shotDmg = Math.round(shotDmg * 1.48);
+      world.spawnFloatingText(player.x, player.y - 32, 'PACTO HEMÁTICO (-1 HP)', '#d92638', 0.95);
+    }
+  }
+  const count = meta.pellets ?? 1;
+  const spread = meta.spread ?? 0;
+  const speed = meta.projectileSpeed ?? 880;
+  for (let i = 0; i < count; i++) {
+    const off = count > 1 ? (i / (count - 1) - 0.5) * spread : 0;
+    const ang = player.aimAngle + off;
+    const p = world.spawnProjectile({
+      owner: 'player', kind: 'blood_bolt', x: muzzleX, y: muzzleY,
+      vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
+      radius: (count > 1 ? 5.6 : 6.4) * plan.radiusMult,
+      damage: shotDmg, shotManaCost: plan.manaCost, manaRefund: 0,
+      maxLife: count > 1 ? 0.72 : 1.1, pierceLeft: (meta.pierce ?? 0) + pierce, bouncesLeft: bounces,
+      explosiveOnHit: bloodEmpowered || plan.overcharged, color: meta.color,
+    });
+    decoratePlayerProjectile(player, p, plan.overcharged);
+  }
+});
+
+const fireTurretPodWeapon = withExoticRangedShot(({ world, player, meta, dirX, dirY, dmg }) => {
+  const owned = world.turrets.filter((t) => t.ownerSlot === player.slot);
+  if (owned.length >= MAX_TURRETS_PER_PLAYER) {
+    const idx = world.turrets.indexOf(owned[0]);
+    if (idx >= 0) world.turrets.splice(idx, 1);
+  }
+  const wall = ARENA_CONFIG.wallThickness + 24;
+  const tx = Math.max(wall, Math.min(world.room.width - wall, player.x + dirX * 36));
+  const ty = Math.max(wall, Math.min(world.room.height - wall, player.y + dirY * 36));
+  const lifeMult = Math.max(0.5, player.buildSnapshot?.turretLifeMult ?? 1);
+  const rateMult = Math.max(0.5, player.buildSnapshot?.turretFireRateMult ?? 1);
+  const turretLife = +(11.0 * lifeMult).toFixed(2);
+  const turret: TurretPodEntity = {
+    id: world.allocId(), ownerSlot: player.slot, weaponId: meta.id, x: tx, y: ty,
+    aimAngle: player.aimAngle, life: turretLife, maxLife: turretLife,
+    fireCooldown: 0.14, fireInterval: +(0.34 / rateMult).toFixed(3), damage: dmg, color: meta.color,
+  };
+  world.turrets.push(turret);
+  world.spawnShockwave(tx, ty, 46, meta.color, 0.25);
+  world.spawnFloatingText(tx, ty - 24, 'CENTINELA ACTIVO', meta.color, 0.88);
+});
+
+const fireHiveLauncherWeapon = withExoticRangedShot(({ world, player, meta, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
+  const count = meta.pellets ?? 3;
+  const spread = meta.spread ?? 0.45;
+  const speed = meta.projectileSpeed ?? 640;
+  for (let i = 0; i < count; i++) {
+    const ang = player.aimAngle + (i / (count - 1) - 0.5) * spread;
+    const p = world.spawnProjectile({
+      owner: 'player', kind: 'stinger', x: muzzleX, y: muzzleY,
+      vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
+      radius: 5.5 * plan.radiusMult, damage: dmg, shotManaCost: plan.manaCost, manaRefund: 0,
+      maxLife: 1.35, pierceLeft: pierce, bouncesLeft: bounces, color: meta.color,
+    });
+    decoratePlayerProjectile(player, p, plan.overcharged);
+  }
+});
+
+const fireBoomerangWeapon = withExoticRangedShot(({ world, player, meta, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
+  const count = meta.id === 'void_harvester' ? 2 : 1;
+  const speed = meta.projectileSpeed ?? 720;
+  for (let i = 0; i < count; i++) {
+    const ang = player.aimAngle + (count === 2 ? (i === 0 ? -0.15 : 0.15) : 0);
+    const p = world.spawnProjectile({
+      owner: 'player', kind: 'chakram', x: muzzleX, y: muzzleY,
+      vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
+      radius: 10.5 * plan.radiusMult, damage: dmg, shotManaCost: plan.manaCost, manaRefund: 0,
+      splashRadius: 0, // 0 = outbound, 1 = returning
+      maxLife: 1.55, pierceLeft: (meta.pierce ?? 3) + pierce, bouncesLeft: (meta.bounces ?? 2) + bounces,
+      color: meta.color,
+    });
+    decoratePlayerProjectile(player, p, plan.overcharged);
+  }
+});
+
+const fireLobWeapon = withExoticRangedShot(({ world, player, meta, snap, dirX, dirY, muzzleX, muzzleY, plan, dmg }) => {
+  const distToCursor =
+    snap.pointer.inside && !snap.virtualAimActive
+      ? Math.max(130, Math.min(460, Math.hypot(snap.pointer.worldX - muzzleX, snap.pointer.worldY - muzzleY)))
+      : 320;
+  const life = 0.62;
+  const lobSpeed = distToCursor / life;
+  const p = world.spawnProjectile({
+    owner: 'player', kind: 'acid_flask', x: muzzleX, y: muzzleY,
+    vx: dirX * lobSpeed, vy: dirY * lobSpeed, radius: 9.5 * plan.radiusMult, damage: dmg, manaRefund: 0,
+    splashRadius: meta.splashRadius ?? 96, selfDamage: meta.id === 'clockwork_bomb' ? 1 : 0,
+    maxLife: life, pierceLeft: 0, bouncesLeft: 0, color: meta.color,
+  });
+  decoratePlayerProjectile(player, p, plan.overcharged);
+});
+
+const fireSawbladeWeapon = withExoticRangedShot(({ world, player, meta, dirX, dirY, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
+  const speed = meta.projectileSpeed ?? 690;
+  const p = world.spawnProjectile({
+    owner: 'player', kind: 'sawblade', x: muzzleX, y: muzzleY,
+    vx: dirX * speed, vy: dirY * speed, radius: 11 * plan.radiusMult, damage: dmg, manaRefund: 0,
+    maxLife: 2.25, pierceLeft: (meta.pierce ?? 1) + pierce, bouncesLeft: (meta.bounces ?? 4) + bounces,
+    color: meta.color,
+  });
+  decoratePlayerProjectile(player, p, plan.overcharged);
+});
+
+const fireFlamethrowerWeapon = withExoticRangedShot(({ world, player, meta, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
+  const count = meta.pellets ?? 2;
+  const spread = meta.spread ?? 0.32;
+  const speed = meta.projectileSpeed ?? 520;
+  for (let i = 0; i < count; i++) {
+    const ang = player.aimAngle + (i / (count - 1) - 0.5) * spread;
+    const p = world.spawnProjectile({
+      owner: 'player', kind: 'flame', x: muzzleX, y: muzzleY,
+      vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, radius: 8 * plan.radiusMult, damage: dmg,
+      shotManaCost: plan.manaCost, manaRefund: 0, maxLife: 0.42,
+      pierceLeft: 1 + pierce, bouncesLeft: bounces, color: meta.color,
+    });
+    decoratePlayerProjectile(player, p, plan.overcharged);
+  }
+});
+
+const fireSingularityWeapon = withExoticRangedShot(({ world, player, meta, dirX, dirY, muzzleX, muzzleY, bounces, plan, dmg }) => {
+  const speed = meta.projectileSpeed ?? 240;
+  const p = world.spawnProjectile({
+    owner: 'player', kind: 'singularity_orb', x: muzzleX, y: muzzleY,
+    vx: dirX * speed, vy: dirY * speed, radius: 13 * plan.radiusMult, damage: dmg, manaRefund: 0,
+    splashRadius: meta.splashRadius ?? 150, maxLife: 1.85, pierceLeft: 99, bouncesLeft: bounces,
+    color: meta.color,
+  });
+  decoratePlayerProjectile(player, p, plan.overcharged);
+});
+
+const fireTeslaStaffWeapon = withExoticRangedShot(({ world, player, meta, dirX, dirY, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
+  const speed = meta.projectileSpeed ?? 880;
+  const p = world.spawnProjectile({
+    owner: 'player', kind: 'plasma', x: muzzleX, y: muzzleY,
+    vx: dirX * speed, vy: dirY * speed, radius: 8.0 * plan.radiusMult, damage: dmg, manaRefund: 0,
+    maxLife: 1.2, pierceLeft: (meta.pierce ?? 0) + pierce, bouncesLeft: bounces,
+    chainLeft: (meta.chainCount ?? 0) + (player.synergies.chainLightning ? 2 : 0) + getRelicCount(player, 'voltaic_coil'),
+    color: meta.color,
+  });
+  decoratePlayerProjectile(player, p, plan.overcharged);
+});
+
+const fireGaussRepeaterWeapon = withExoticRangedShot(({ world, player, meta, dirX, dirY, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
+  const speed = meta.projectileSpeed ?? 880;
+  const p = world.spawnProjectile({
+    owner: 'player', kind: 'bolt', x: muzzleX, y: muzzleY,
+    vx: dirX * speed, vy: dirY * speed, radius: 5.0 * plan.radiusMult, damage: dmg, manaRefund: 0,
+    maxLife: 1.2, pierceLeft: (meta.pierce ?? 0) + pierce, bouncesLeft: bounces,
+    chainLeft: (meta.chainCount ?? 0) + (player.synergies.chainLightning ? 2 : 0),
+    color: meta.color,
+  });
+  decoratePlayerProjectile(player, p, plan.overcharged);
+});
+
+export const EXOTIC_WEAPON_HANDLERS: Readonly<Record<ExoticStandardWeaponId, WeaponFireHandler>> = {
+  blood_siphon: fireBloodPactWeapon,
+  sacrificial_chalice: fireBloodPactWeapon,
+  turret_pod: fireTurretPodWeapon,
+  hive_launcher: fireHiveLauncherWeapon,
+  chakram: fireBoomerangWeapon,
+  void_harvester: fireBoomerangWeapon,
+  acid_lobber: fireLobWeapon,
+  clockwork_bomb: fireLobWeapon,
+  sawblade: fireSawbladeWeapon,
+  flamethrower: fireFlamethrowerWeapon,
+  singularity: fireSingularityWeapon,
+  tesla_staff: fireTeslaStaffWeapon,
+  gauss_repeater: fireGaussRepeaterWeapon,
+};
 
 export function updateExoticSummons(world: World, dt: number): void {
   const owner = world.player;
@@ -343,19 +299,9 @@ export function updateExoticSummons(world: World, dt: number): void {
       const bx = Math.cos(ang);
       const by = Math.sin(ang);
       const proj = world.spawnProjectile({
-        owner: 'player',
-        kind: 'bolt',
-        x: turret.x + bx * 14,
-        y: turret.y + by * 14,
-        vx: bx * 880,
-        vy: by * 880,
-        radius: 4.5,
-        damage: boltDamage,
-        manaRefund: 0,
-        maxLife: 0.9,
-        pierceLeft: pierce,
-        bouncesLeft: bounces,
-        chainLeft: owner.synergies.chainLightning ? 1 : 0,
+        owner: 'player', kind: 'bolt', x: turret.x + bx * 14, y: turret.y + by * 14,
+        vx: bx * 880, vy: by * 880, radius: 4.5, damage: boltDamage, manaRefund: 0, maxLife: 0.9,
+        pierceLeft: pierce, bouncesLeft: bounces, chainLeft: owner.synergies.chainLightning ? 1 : 0,
         color: turret.color,
       });
       decoratePlayerProjectile(owner, proj, false);

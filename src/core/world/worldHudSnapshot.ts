@@ -37,11 +37,12 @@ import {
   getExpandedRelicStats,
   hasAnchorRule,
 } from '../../systems/relicExpandedHooks';
+import { WEAPON_META_MAP } from '../../data/weapons';
 import {
   getEffectiveWeaponBaseCooldown,
   getEffectiveWeaponBaseDamage,
-  WEAPON_META_MAP,
-} from '../../data/weapons';
+  getWeaponCooldown,
+} from '../../systems/weapons/weaponStats';
 import { buildHudCityHubSnapshot } from '../hub/cityHubState';
 import { buildHudActRouteSnapshot, buildHudRpgSnapshot } from '../rpg/rpgHudBuilder';
 import { isNearNarrativeLandmark } from './worldEvents';
@@ -85,23 +86,8 @@ export function buildHudSnapshot(
       : 1;
 
   const active = world.player.activeWeapon;
-  let weaponCooldownPct = 1;
-  if (active === 'flick') {
-    weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.flickCooldownTimer / world.player.stats.flickCooldown));
-  } else if (active === 'shotgun') {
-    weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.shotgunCooldownTimer / world.player.stats.shotgunCooldown));
-  } else if (active === 'sniper') {
-    weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.sniperCooldownTimer / world.player.stats.sniperCooldown));
-  } else if (active === 'plasma') {
-    weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.plasmaCooldownTimer / world.player.stats.plasmaCooldown));
-  } else if (active === 'stinger') {
-    weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.stingerCooldownTimer / world.player.stats.stingerCooldown));
-  } else if (active === 'rocket') {
-    weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.rocketCooldownTimer / world.player.stats.rocketCooldown));
-  } else {
-    const baseCd = Math.max(0.05, getEffectiveWeaponBaseCooldown(world.player, active));
-    weaponCooldownPct = Math.max(0, Math.min(1, 1 - world.player.weaponCooldownTimer / baseCd));
-  }
+  const baseCd = Math.max(0.05, getEffectiveWeaponBaseCooldown(world.player, active));
+  const weaponCooldownPct = Math.max(0, Math.min(1, 1 - getWeaponCooldown(world.player, active) / baseCd));
   const weaponChargePct = world.player.weaponCharging
     ? Math.max(0, Math.min(1, world.player.weaponCharge))
     : world.player.beamHeat > 0.02

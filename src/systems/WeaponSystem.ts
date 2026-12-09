@@ -11,6 +11,7 @@ import { executeActiveAbility, executeMeleeSlash } from './weapons/weaponMeleeAn
 import { executeClassActiveSkill } from './skills/classActiveSkills';
 import { onEquipmentShotFired } from './rpg/equipmentCombatHooks';
 import { tickCombatCommitmentAndParry } from './weapons/combatCommitmentAndParry';
+import { tickWeaponCooldowns } from './weapons/weaponStats';
 
 export { executeActiveAbility, executeClassActiveSkill, executeMeleeSlash };
 
@@ -21,13 +22,7 @@ export function updateWeaponSystem(
   onTrackTick?: (combo: number) => void,
 ): void {
   const player = world.player;
-  if (player.flickCooldownTimer > 0) player.flickCooldownTimer = Math.max(0, player.flickCooldownTimer - dt);
-  if (player.shotgunCooldownTimer > 0) player.shotgunCooldownTimer = Math.max(0, player.shotgunCooldownTimer - dt);
-  if (player.sniperCooldownTimer > 0) player.sniperCooldownTimer = Math.max(0, player.sniperCooldownTimer - dt);
-  if (player.plasmaCooldownTimer > 0) player.plasmaCooldownTimer = Math.max(0, player.plasmaCooldownTimer - dt);
-  if (player.rocketCooldownTimer > 0) player.rocketCooldownTimer = Math.max(0, player.rocketCooldownTimer - dt);
-  if (player.stingerCooldownTimer > 0) player.stingerCooldownTimer = Math.max(0, player.stingerCooldownTimer - dt);
-  if (player.weaponCooldownTimer > 0) player.weaponCooldownTimer = Math.max(0, player.weaponCooldownTimer - dt);
+  tickWeaponCooldowns(player, dt);
   if (player.meleeComboResetTimer > 0) {
     player.meleeComboResetTimer = Math.max(0, player.meleeComboResetTimer - dt);
     if (player.meleeComboResetTimer <= 0) player.meleeComboStep = 0;
