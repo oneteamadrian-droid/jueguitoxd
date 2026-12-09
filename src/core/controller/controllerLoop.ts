@@ -60,15 +60,15 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
   if (phase !== 'playing') {
     if (phase === 'upgrade' && ctrl.world.players.length > 1) {
       // Squad windows time out so one slow (or disconnected) player can never freeze the whole room.
-      state.modalSecondsLeft -= fixedDt;
-      if (state.modalSecondsLeft <= 0) autoResolveModal(ctrl, state);
+      state.session.modalSecondsLeft -= fixedDt;
+      if (state.session.modalSecondsLeft <= 0) autoResolveModal(ctrl, state);
     }
     ctrl.input.endFixedStep();
     return;
   }
 
   pollGamepad(ctrl, state);
-  state.runSeconds += fixedDt;
+  state.session.runSeconds += fixedDt;
   ctrl.input.tickBuffers(fixedDt);
   runSquadSystems(ctrl, state, fixedDt);
 
@@ -114,14 +114,14 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
         ? `ambush_${ctrl.world.room.roomNumber}`
         : `secret_${ctrl.world.room.roomNumber}`;
     if (ctrl.world.players.length > 1) {
-      state.draftActive = true;
-      state.draftIsBoss = false;
-      state.draftIsMidRun = true;
-      state.draftQueue = ctrl.world.players.map((p) => p.slot);
-      const first = state.draftQueue.shift() ?? ctrl.world.localSlot;
+      state.session.draftActive = true;
+      state.session.draftIsBoss = false;
+      state.session.draftIsMidRun = true;
+      state.session.draftQueue = ctrl.world.players.map((p) => p.slot);
+      const first = state.session.draftQueue.shift() ?? ctrl.world.localSlot;
       beginDraftFor(ctrl, state, first);
     } else {
-      state.draftIsMidRun = true;
+      state.session.draftIsMidRun = true;
       ctrl.world.rollRelicDraft(draftContext);
       enterUpgradePhase(ctrl, state);
       emitHudNow(ctrl, state);
@@ -129,13 +129,13 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
   } else if (outcome.enterUpgradeDraft) {
     ctrl.audio.setMusicState('explore', ctrl.world.room.biomeId, false);
     ctrl.input.clearAll();
-    state.draftIsMidRun = false;
+    state.session.draftIsMidRun = false;
     if (ctrl.world.players.length > 1) {
       // Everyone drafts a relic, one after another (each with a time limit).
-      state.draftActive = true;
-      state.draftIsBoss = ctrl.world.room.isBossRoom;
-      state.draftQueue = ctrl.world.players.map((p) => p.slot);
-      const first = state.draftQueue.shift() ?? ctrl.world.localSlot;
+      state.session.draftActive = true;
+      state.session.draftIsBoss = ctrl.world.room.isBossRoom;
+      state.session.draftQueue = ctrl.world.players.map((p) => p.slot);
+      const first = state.session.draftQueue.shift() ?? ctrl.world.localSlot;
       beginDraftFor(ctrl, state, first);
     } else {
       enterUpgradePhase(ctrl, state);

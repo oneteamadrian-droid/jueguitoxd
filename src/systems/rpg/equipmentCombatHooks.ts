@@ -2,7 +2,7 @@
  * Persistent 8-Slot Equipment Combat Hooks & Deterministic Loot Drops (Phase 4.6A):
  * - Executes data-driven triggers across onFire, onHit, onKill, onDamageTaken, onDash, onRoomEnter, onRoomClear
  * - Bridges tags/statuses/relics/[Q] emergently with strict anti-loop & per-tick caps
- * - Drops deterministic gear via world.rng from bosses & elites and persists to v4 profile
+ * - Drops deterministic gear via world.rngs.loot from bosses & elites and persists to v4 profile
  * Pure headless TypeScript (SeededRng deterministic, zero DOM).
  */
 import { isPlayerRegenShieldPaused, PROC_AND_CADENCE_CAPS, SUSTAIN_CAPS } from '../../core/combat/combatCaps';
@@ -44,7 +44,7 @@ function canTrigger(world: World, player: PlayerEntity, trig: CompiledEquipmentT
   const cds = (player.equipmentTriggerCds ??= {});
   const key = `${trig.sourceUid}:${trig.effectKind}`;
   if ((cds[key] ?? 0) > 0) return false;
-  if (trig.chance < 1 && !world.rng.chance(trig.chance)) return false;
+  if (trig.chance < 1 && !world.rngs.combat.chance(trig.chance)) return false;
 
   cds[key] = Math.max(EQUIPMENT_BALANCE.minTriggerCooldownSec, trig.cooldownSec);
   player.equipmentProcsThisTick = (player.equipmentProcsThisTick ?? 0) + 1;
@@ -330,7 +330,7 @@ export function persistRunEquipmentProfile(world: World): void {
 
 function tryAwardGearDrop(world: World, source: GearDropSource, x: number, y: number): void {
   const luckShift = world.player.rpgBonuses?.lootRarityShift ?? 0;
-  const dropped = rollGearDrop(world.rng, source, world.room.floorNumber, luckShift);
+  const dropped = rollGearDrop(world.rngs.loot, source, world.room.floorNumber, luckShift);
   const res = addGearToInventory(world.rpgProfile, dropped);
   if (!res.added) return;
   world.rpgProfile = res.profile;
@@ -357,7 +357,7 @@ export function onEquipmentEnemyKilled(world: World, player: PlayerEntity, enemy
     tryAwardGearDrop(world, 'boss', enemy.x, enemy.y);
     awardBlacksmithCombatDrops(world, 'boss', enemy.x, enemy.y);
   } else if (enemy.isElite) {
-    if (world.rng.chance(0.35)) {
+    if (world.rngs.loot.chance(0.35)) {
       tryAwardGearDrop(world, 'elite', enemy.x, enemy.y);
     }
     awardBlacksmithCombatDrops(world, 'elite', enemy.x, enemy.y);
@@ -404,7 +404,7 @@ export function onEquipmentRoomClear(world: World): void {
       onRuneAndDoctrineEvent(world, p, 'onRoomClear');
     });
   }
-  if (world.room.mutator === 'elite_hunt' && world.rng.chance(0.65)) {
+  if (world.room.mutator === 'elite_hunt' && world.rngs.loot.chance(0.65)) {
     tryAwardGearDrop(world, 'elite', world.room.width * 0.5, world.room.height * 0.5);
   }
 }

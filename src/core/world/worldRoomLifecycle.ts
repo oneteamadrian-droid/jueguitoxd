@@ -17,11 +17,13 @@ import type { World } from '../World';
 import { createInitialEconomyState, ECONOMY_BALANCE } from '../../data/balance';
 import { FEEL } from '../../data/feel';
 import { rollWeightedWeaponDrop } from '../../data/weapons';
+import { createRngStreams } from '../../engine/rngStreams';
 import { SeededRng } from '../../engine/SeededRng';
 import { activatePendingRoomEcho } from '../../systems/relicMobilityHooks';
 import { onEquipmentRoomEnter } from '../../systems/rpg/equipmentCombatHooks';
 import { getCachedRpgProfile } from '../rpg/rpgPersistence';
 import { createInitialWorldRoute } from './runMap';
+import { resetTransientRunStore } from './runStateStore';
 import { decorateRoomWithRouteAndSecrets, initActGraphForStage, resolveDoorTransition } from './routeRoomSetup';
 import { petKindForStage } from './worldPersistence';
 import { getVfxRng } from './worldVfx';
@@ -50,6 +52,8 @@ export function resetRun(
     world.seed = newSeed.trim().toUpperCase().slice(0, 12);
   }
   world.rng = new SeededRng(world.seed);
+  world.rngs = createRngStreams(world.rng);
+  resetTransientRunStore(world.runtime);
   world.rpgProfile = getCachedRpgProfile();
   world.rpgLevelUpBanner = null;
   world.doorVote = null;
@@ -153,7 +157,7 @@ function remapDuplicateWeaponDrop(world: World): void {
   if (!drop) return;
   if (world.player.unlockedWeapons.includes(drop.weaponId)) {
     drop.weaponId = rollWeightedWeaponDrop(
-      world.rng,
+      world.rngs.loot,
       world.room.floorNumber,
       world.player.unlockedWeapons,
       'pedestal',

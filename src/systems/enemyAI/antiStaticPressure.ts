@@ -247,7 +247,7 @@ export function triggerAntiStaticSpatialPunishment(
   }
 
   // Level 2: alternate precision mortar OR short sweeping laser bar leaving 3.5s fire zone
-  if (world.rng.chance(0.55)) {
+  if (world.rngs.ai.chance(0.55)) {
     world.spawnMortarTelegraph(
       px,
       py,

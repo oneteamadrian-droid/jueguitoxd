@@ -46,7 +46,7 @@ function triggerPhilosopherTransmute(world: World, player: PlayerEntity, x: numb
     world.spawnFloatingText(x, y - 28, '+3 AU (CRISOL)', '#fde047', 0.92);
   }
   for (let k = 0; k < 4; k++) {
-    const a = (k * Math.PI) / 2 + world.rng.range(-0.2, 0.2);
+    const a = (k * Math.PI) / 2 + world.rngs.combat.range(-0.2, 0.2);
     world.spawnProjectile({
       owner: 'player',
       kind: 'stinger',

@@ -395,7 +395,7 @@ export function onEnemyKilledRelics(
   ) {
     const cfg = RELIC_MAP.brittle_frost.params;
     const needleDmg = scalePassiveProcDamage(cfg.needleDamage + (frostStacks - 1) * 7, 5);
-    const baseAngle = world.rng.range(0, Math.PI * 0.5);
+    const baseAngle = world.rngs.combat.range(0, Math.PI * 0.5);
     for (let k = 0; k < cfg.needleCount; k++) {
       if (!canSpawnRelicProjectile(world)) break;
       const a = baseAngle + (k * Math.PI * 2) / cfg.needleCount;

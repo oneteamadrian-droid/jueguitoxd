@@ -91,7 +91,7 @@ export function pollGamepad(ctrl: GameController, state: ControllerState): void 
 
 export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerState): void {
   ctrl.bus.on('enemyKilled', ({ isBoss }) => {
-    state.runKills += 1;
+    state.session.runKills += 1;
     if (isBoss) haptic(ctrl, 60);
   });
   ctrl.bus.on('playerDashed', () => haptic(ctrl, 8));

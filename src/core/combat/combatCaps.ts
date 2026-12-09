@@ -225,7 +225,7 @@ export function resolveEnemyVitalityDrop(world: World, enemy: EnemyEntity): numb
     const hurtPlayer = world.players.some(
       (p) => p.hp > 0 && p.hp / Math.max(1, p.maxHp) <= SUSTAIN_CAPS.eliteVitalityMaxHpRatio,
     );
-    if (hurtPlayer && world.rng.chance(SUSTAIN_CAPS.eliteVitalityDropChance)) {
+    if (hurtPlayer && world.rngs.loot.chance(SUSTAIN_CAPS.eliteVitalityDropChance)) {
       return 1;
     }
     return 0;

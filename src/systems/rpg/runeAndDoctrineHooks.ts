@@ -361,9 +361,9 @@ export function awardBlacksmithCombatDrops(
   if (world.netRole === 'client') return;
   const stage = Math.max(1, Math.floor(world.room.floorNumber));
   const slag = source === 'boss' ? 14 + stage * 2 : source === 'secret' ? 10 + stage * 2 : 6 + stage;
-  const essence = source === 'boss' ? 2 + Math.min(3, Math.floor(stage / 2)) : source === 'secret' ? 2 : world.rng.chance(0.4) ? 1 : 0;
-  const dropRune = source === 'boss' || source === 'secret' || world.rng.chance(0.32)
-    ? rollDeterministicRuneDrop(world.rng, source, stage)
+  const essence = source === 'boss' ? 2 + Math.min(3, Math.floor(stage / 2)) : source === 'secret' ? 2 : world.rngs.loot.chance(0.4) ? 1 : 0;
+  const dropRune = source === 'boss' || source === 'secret' || world.rngs.loot.chance(0.32)
+    ? rollDeterministicRuneDrop(world.rngs.loot, source, stage)
     : null;
 
   let next = grantCraftMaterials(world.rpgProfile, { slag_shard: slag, rune_essence: essence });

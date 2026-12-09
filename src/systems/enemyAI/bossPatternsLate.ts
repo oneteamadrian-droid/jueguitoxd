@@ -172,7 +172,7 @@ export function spawnBossAddCapped(
     return false;
   }
   const pt = clampArenaPos(world, x, y, ARENA_CONFIG.wallThickness + 52);
-  const add = createEnemy(world.allocId(), archetype, pt, world.room.roomNumber, world.rng, {
+  const add = createEnemy(world.allocId(), archetype, pt, world.room.roomNumber, world.rngs.ai, {
     playerCount: world.playerCount,
     eliteAffix,
   });
@@ -236,7 +236,7 @@ export function releaseJudgeOrArchitectPattern(
   }
 
   if (attack === 'judge_lightning_grid') {
-    const offset = world.rng.range(-48, 48);
+    const offset = world.rngs.ai.range(-48, 48);
     const yLines = [Math.max(wall + 90, player.y - 120 + offset), Math.min(h - wall - 90, player.y + 120 + offset)];
     const xLines = [Math.max(wall + 110, player.x - 165), Math.min(w - wall - 110, player.x + 165)];
     for (const ly of yLines) {
@@ -268,7 +268,7 @@ export function releaseJudgeOrArchitectPattern(
   }
 
   if (attack === 'judge_triangle_strike') {
-    const rot = world.rng.range(0, Math.PI * 2);
+    const rot = world.rngs.ai.range(0, Math.PI * 2);
     const rad = 165;
     const pts = [0, 1, 2].map((idx) => {
       const a = rot + (idx * Math.PI * 2) / 3;
@@ -328,7 +328,7 @@ export function releaseJudgeOrArchitectPattern(
   }
 
   if (attack === 'architect_rotating_collapse') {
-    const baseAngle = world.rng.chance(0.5) ? 0 : Math.PI * 0.25;
+    const baseAngle = world.rngs.ai.chance(0.5) ? 0 : Math.PI * 0.25;
     const len = 760;
     for (let i = 0; i < 2; i++) {
       const a = baseAngle + i * Math.PI * 0.5;
@@ -386,7 +386,7 @@ export function releaseJudgeOrArchitectPattern(
   if (attack === 'architect_finale_triple_impact') {
     for (let s = 0; s < 3; s++) {
       const lead = 0.14 * s;
-      spawnBossMortarCapped(world, player.x + player.vx * lead + world.rng.range(-38, 38), player.y + player.vy * lead + world.rng.range(-38, 38), 66, 1.04 + s * 0.2, cfg.accentColor, undefined, s === 0 && e.isHeavyTelegraph);
+      spawnBossMortarCapped(world, player.x + player.vx * lead + world.rngs.ai.range(-38, 38), player.y + player.vy * lead + world.rngs.ai.range(-38, 38), 66, 1.04 + s * 0.2, cfg.accentColor, undefined, s === 0 && e.isHeavyTelegraph);
     }
     for (let k = 0; k < 6; k++) {
       const a = e.telegraphAngle + (k - 2.5) * 0.26;

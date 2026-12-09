@@ -7,6 +7,9 @@ import type { MultiplayerLobbyState } from '../../engine/MultiplayerClient';
 import { ClientPredictor } from '../../engine/net/netPrediction';
 import type { RemoteInput } from '../../engine/RemoteInput';
 import type { RendererSelectionResult } from '../../renderer/rendererContract';
+import { createRunSessionState, resetRunSessionCounters, type RunSessionState } from '../world/runStateStore';
+
+export type { RunSessionState };
 
 export const BOSS_INTRO_DURATION = 1.9;
 /** Seconds a squad member has to choose in an upgrade/NPC window before the game auto-resolves it. */
@@ -33,8 +36,7 @@ export interface ControllerState {
   // ---- profile / polish ----
   profile: Profile;
   readonly profileListeners: Set<(p: Profile) => void>;
-  runKills: number;
-  runSeconds: number;
+  readonly session: RunSessionState;
   pausedFromPhase: 'playing' | 'upgrade' | 'boss_intro' | 'hub';
   readonly gamepad: GamepadAdapter;
 
@@ -49,11 +51,6 @@ export interface ControllerState {
   netRoomRef: RoomLayout | null;
   lastSentPhase: string;
   readonly lastPrivateSent: Map<number, string>;
-  draftQueue: number[];
-  draftActive: boolean;
-  draftIsBoss: boolean;
-  draftIsMidRun: boolean;
-  modalSecondsLeft: number;
   mirror: ClientMirrorState;
   predictor: ClientPredictor;
   pendingSnap: NetWorldSnapshot | null;
@@ -85,8 +82,7 @@ export function createControllerState(
 
     profile: loadProfile(),
     profileListeners: new Set<(p: Profile) => void>(),
-    runKills: 0,
-    runSeconds: 0,
+    session: createRunSessionState(),
     pausedFromPhase: 'playing',
     gamepad: new GamepadAdapter(),
 
@@ -100,11 +96,6 @@ export function createControllerState(
     netRoomRef: null,
     lastSentPhase: '',
     lastPrivateSent: new Map<number, string>(),
-    draftQueue: [],
-    draftActive: false,
-    draftIsBoss: false,
-    draftIsMidRun: false,
-    modalSecondsLeft: 0,
     mirror: new ClientMirrorState(),
     predictor: new ClientPredictor(),
     pendingSnap: null,
@@ -188,8 +179,8 @@ export function recordFinishedRun(ctrl: GameController, state: ControllerState):
   const { profile, records } = applyRun(state.profile, {
     stage: w.room.floorNumber,
     roomInStage: w.room.roomInStage,
-    kills: state.runKills,
-    seconds: state.runSeconds,
+    kills: state.session.runKills,
+    seconds: state.session.runSeconds,
     coop: ctrl.isMultiplayerRun(),
     score: w.score,
     dailyKey: key,
@@ -199,6 +190,5 @@ export function recordFinishedRun(ctrl: GameController, state: ControllerState):
   w.rpgProfile = updateCachedRpgProfile(mergeLegacyRunCounters(w.rpgProfile, profile));
   for (const l of state.profileListeners) l(profile);
   if (records.length > 0) notify(state, `🏆 ${records.join(' · ')}`);
-  state.runKills = 0;
-  state.runSeconds = 0;
+  resetRunSessionCounters(state.session);
 }

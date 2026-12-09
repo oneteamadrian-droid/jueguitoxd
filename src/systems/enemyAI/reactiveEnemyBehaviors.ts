@@ -151,7 +151,7 @@ export function tryReactiveEvasiveManeuver(
   let chosenSide: 1 | -1 = preferSide;
   if (!checkOpen(preferSide, probe) && checkOpen((-preferSide) as 1 | -1, probe)) {
     chosenSide = (-preferSide) as 1 | -1;
-  } else if (checkOpen(preferSide, probe) && checkOpen((-preferSide) as 1 | -1, probe) && world.rng.chance(0.35)) {
+  } else if (checkOpen(preferSide, probe) && checkOpen((-preferSide) as 1 | -1, probe) && world.rngs.ai.chance(0.35)) {
     chosenSide = (-preferSide) as 1 | -1;
   }
 
@@ -161,7 +161,7 @@ export function tryReactiveEvasiveManeuver(
   enemy.feintTimestampMs = world.roomElapsedTime * 1000;
 
   if (mode === 'blink') {
-    const blinkDist = world.rng.range(115, 152);
+    const blinkDist = world.rngs.ai.range(115, 152);
     const dest = findSafeArenaPosition(
       world.room,
       enemy.x + Math.cos(evadeAngle) * blinkDist,

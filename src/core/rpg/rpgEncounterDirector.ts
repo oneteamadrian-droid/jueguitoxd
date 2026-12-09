@@ -208,7 +208,7 @@ export function updateExtendedEliteAffixTick(world: World, enemy: EnemyEntity, d
     if (enemy.rpgSummonTimer <= 0) {
       enemy.rpgSummonTimer = 5.5;
       if (world.livingEnemyCount() < ENCOUNTER_CONSTANTS.maxRoomEnemiesCap) {
-        const ang = world.rng.range(0, Math.PI * 2);
+        const ang = world.rngs.props.range(0, Math.PI * 2);
         const pt = findSafeArenaPosition(
           world.room,
           enemy.x + Math.cos(ang) * 44,
@@ -216,7 +216,7 @@ export function updateExtendedEliteAffixTick(world: World, enemy: EnemyEntity, d
           18,
           { x: enemy.x, y: enemy.y },
         );
-        const mini = createEnemy(world.allocId(), 'swarmer', pt, world.room.roomNumber, world.rng, {
+        const mini = createEnemy(world.allocId(), 'swarmer', pt, world.room.roomNumber, world.rngs.props, {
           playerCount: world.playerCount,
         });
         mini.maxHp = Math.max(14, Math.round(mini.maxHp * 0.5));

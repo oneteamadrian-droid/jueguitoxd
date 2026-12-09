@@ -50,7 +50,7 @@ export function startBossPatternWindup(
       { x: world.room.width - inset, y: world.room.height - inset },
     ];
     const farCorners = corners.filter((c) => Math.hypot(c.x - e.x, c.y - e.y) > 220);
-    const chosen = world.rng.pick(farCorners.length > 0 ? farCorners : corners);
+    const chosen = world.rngs.ai.pick(farCorners.length > 0 ? farCorners : corners);
     e.blinkTargetX = chosen.x;
     e.blinkTargetY = chosen.y;
     e.telegraphDuration = attack === 'oracle_explosive_blink' ? 0.48 : 0.66;
@@ -194,9 +194,9 @@ export function executeBossPatternRelease(
   }
 
   if (attack === 'oracle_sigil_beams') {
-    const diagonal = world.rng.chance(0.5);
+    const diagonal = world.rngs.ai.chance(0.5);
     const base = diagonal ? Math.PI * 0.25 : 0;
-    const sweep = (world.rng.chance(0.5) ? 1 : -1) * 0.22;
+    const sweep = (world.rngs.ai.chance(0.5) ? 1 : -1) * 0.22;
     const len = 820;
     for (let i = 0; i < 2; i++) {
       const a = base + i * Math.PI * 0.5;
@@ -225,7 +225,7 @@ export function executeBossPatternRelease(
 
   if (attack === 'oracle_mortar_ring') {
     const count = 5;
-    const base = world.rng.range(0, Math.PI * 2);
+    const base = world.rngs.ai.range(0, Math.PI * 2);
     for (let i = 0; i < count; i++) {
       const a = base + (i * Math.PI * 2) / count;
       spawnBossMortarCapped(world, player.x + Math.cos(a) * 140, player.y + Math.sin(a) * 140, 60, 1.15, cfg.accentColor);
@@ -257,7 +257,7 @@ export function executeBossPatternRelease(
       spawnBossOrb(world, e.x + Math.cos(a) * (e.radius + 8), e.y + Math.sin(a) * (e.radius + 8), a, 280, 7.5, 2.5, cfg.accentColor);
     }
     for (const dist of [135, 240]) {
-      const jitter = world.rng.range(-0.35, 0.35);
+      const jitter = world.rngs.ai.range(-0.35, 0.35);
       spawnBossPoisonPool(world, e.x + Math.cos(e.telegraphAngle + jitter) * dist, e.y + Math.sin(e.telegraphAngle + jitter) * dist, 64, 3.4);
     }
     world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'spores' });
@@ -285,8 +285,8 @@ export function executeBossPatternRelease(
 
   if (attack === 'hive_toxic_rain') {
     for (let s = 0; s < 4; s++) {
-      const rx = player.x + world.rng.range(-170, 170);
-      const ry = player.y + world.rng.range(-150, 150);
+      const rx = player.x + world.rngs.ai.range(-170, 170);
+      const ry = player.y + world.rngs.ai.range(-150, 150);
       spawnBossMortarCapped(world, rx, ry, 64, 1.04 + s * 0.14, cfg.accentColor, 'poison', s === 0 && e.isHeavyTelegraph);
     }
     world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'toxic_rain' });
@@ -313,7 +313,7 @@ export function executeBossPatternRelease(
       spawnBossOrb(world, e.x + Math.cos(base - 0.14) * (e.radius + 6), e.y + Math.sin(base - 0.14) * (e.radius + 6), base - 0.14, 245, 5.5, 2.5, cfg.sigilColor);
       spawnBossOrb(world, e.x + Math.cos(base + 0.14) * (e.radius + 6), e.y + Math.sin(base + 0.14) * (e.radius + 6), base + 0.14, 245, 5.5, 2.5, cfg.sigilColor);
     }
-    spawnBossMortarCapped(world, player.x + world.rng.range(-90, 90), player.y + world.rng.range(-90, 90), 62, 1.05, cfg.accentColor, 'poison');
+    spawnBossMortarCapped(world, player.x + world.rngs.ai.range(-90, 90), player.y + world.rngs.ai.range(-90, 90), 62, 1.05, cfg.accentColor, 'poison');
     world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'boss', x: e.x, y: e.y, variant: 'spores' });
     e.attackState = 'recovery';
     e.attackTimer = 0.5;
@@ -339,7 +339,7 @@ export function updateBossPatternActive(
   if (updateExtraBossPatternActive(world, e, cfg, attack)) return;
 
   if (attack === 'warden_charge' || attack === 'warden_double_charge' || attack === 'warden_frenzy_charge') {
-    if (world.rng.chance(0.7)) {
+    if (world.rngs.vfx.chance(0.7)) {
       world.spawnParticles(e.x, e.y, cfg.sigilColor, 2, 120, [3, 5.5]);
     }
     if (e.attackTimer <= 0) {

@@ -350,7 +350,7 @@ function pickWeightedRelic(
 }
 
 export function buildRelicDraftOptions(
-  world: World,
+  _world: World,
   player: PlayerEntity,
   count: number,
   rng: SeededRng,
@@ -407,9 +407,7 @@ export function buildRelicDraftOptions(
       activatesSynergies: unlocks,
       glyph: def.glyph,
       accentColor: def.accentColor,
-      apply: (targetPlayer) => {
-        grantRelic(world, targetPlayer, def.id);
-      },
+      effect: { kind: 'relic', targetId: def.id },
     };
   });
 }

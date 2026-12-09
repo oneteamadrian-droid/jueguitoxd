@@ -21,10 +21,9 @@ import {
   unregisterActiveTokenTask,
 } from './squadTacticsBrain';
 
-const standaloneClock = new WeakMap<PlayerEntity, number>();
-
-export function resetCampingTracker(player: PlayerEntity): void {
-  standaloneClock.set(player, 0);
+export function resetCampingTracker(player: PlayerEntity, world?: World): void {
+  player.standaloneClockSec = 0;
+  if (world) world.runtime.standaloneClock[player.slot] = 0;
   resetAntiStaticState(player);
 }
 
@@ -35,11 +34,12 @@ export function resetCampingTracker(player: PlayerEntity): void {
  */
 export function updatePlayerCampingState(player: PlayerEntity, dt: number, world?: World): void {
   if (world) {
+    world.runtime.standaloneClock[player.slot] = (world.runtime.standaloneClock[player.slot] ?? 0) + dt;
     updateAntiStaticForPlayer(world, player, dt, true);
     return;
   }
-  const nextT = (standaloneClock.get(player) ?? 0) + dt;
-  standaloneClock.set(player, nextT);
+  const nextT = (player.standaloneClockSec ?? 0) + dt;
+  player.standaloneClockSec = nextT;
   const hist = (player.displacementHistory ??= []);
   const last = hist.length > 0 ? hist[hist.length - 1] : null;
   if (!last || nextT - last.t >= ANTI_STATIC_CONFIG.sampleIntervalSec) {
@@ -118,33 +118,34 @@ export function triggerEnemyFeint(
   pointer: PointerState,
   reason: 'random' | 'evade',
 ): void {
-  const roll = world.rng.next();
+  const aiRng = world.rngs.ai;
+  const roll = aiRng.next();
   enemy.feintFlash = 1.0;
   enemy.reflexWindowTimer = 0.52;
   enemy.feintTimestampMs = world.roomElapsedTime * 1000;
 
   if (reason === 'evade') {
     const away = Math.atan2(enemy.y - pointer.worldY, enemy.x - pointer.worldX);
-    const side = world.rng.chance(0.5) ? 1 : -1;
-    enemy.angle = away + side * randRange(world.rng, 0.45, 1.2);
-    enemy.speed = enemy.baseSpeed * randRange(world.rng, 1.22, 1.48);
-    enemy.angVel = side * randRange(world.rng, 2.4, 5.4);
+    const side = aiRng.chance(0.5) ? 1 : -1;
+    enemy.angle = away + side * randRange(aiRng, 0.45, 1.2);
+    enemy.speed = enemy.baseSpeed * randRange(aiRng, 1.22, 1.48);
+    enemy.angVel = side * randRange(aiRng, 2.4, 5.4);
     enemy.evadeCooldown = 1.65;
   } else if (roll < 0.42) {
-    const turn = (world.rng.chance(0.5) ? 1 : -1) * randRange(world.rng, 1.6, 2.85);
+    const turn = (aiRng.chance(0.5) ? 1 : -1) * randRange(aiRng, 1.6, 2.85);
     enemy.angle += turn;
-    enemy.speed = enemy.baseSpeed * randRange(world.rng, 0.95, 1.25);
-    enemy.angVel = randRange(world.rng, -4.8, 4.8);
-    enemy.maneuverTimer = randRange(world.rng, 0.5, 1.1);
+    enemy.speed = enemy.baseSpeed * randRange(aiRng, 0.95, 1.25);
+    enemy.angVel = randRange(aiRng, -4.8, 4.8);
+    enemy.maneuverTimer = randRange(aiRng, 0.5, 1.1);
   } else if (roll < 0.72) {
     enemy.speed = enemy.baseSpeed * 0.25;
-    enemy.angVel = (world.rng.chance(0.5) ? 1 : -1) * randRange(world.rng, 4.5, 7.2);
-    enemy.maneuverTimer = randRange(world.rng, 0.22, 0.36);
+    enemy.angVel = (aiRng.chance(0.5) ? 1 : -1) * randRange(aiRng, 4.5, 7.2);
+    enemy.maneuverTimer = randRange(aiRng, 0.22, 0.36);
   } else {
-    enemy.angle += randRange(world.rng, -0.85, 0.85);
-    enemy.speed = enemy.baseSpeed * randRange(world.rng, 1.15, 1.38);
-    enemy.angVel = randRange(world.rng, -2.2, 2.2);
-    enemy.maneuverTimer = randRange(world.rng, 0.45, 0.95);
+    enemy.angle += randRange(aiRng, -0.85, 0.85);
+    enemy.speed = enemy.baseSpeed * randRange(aiRng, 1.15, 1.38);
+    enemy.angVel = randRange(aiRng, -2.2, 2.2);
+    enemy.maneuverTimer = randRange(aiRng, 0.45, 0.95);
   }
 
   world.spawnParticles(enemy.x, enemy.y, '#f43f5e', 6, 145, [2, 3.6]);
@@ -223,7 +224,7 @@ export function integrateAndResolveEnemyMotion(world: World, e: EnemyEntity, dt:
   if (hitWall) {
     if (e.archetype === 'feinter' || e.archetype === 'zigzag') {
       const toCenter = Math.atan2(world.room.height * 0.5 - e.y, world.room.width * 0.5 - e.x);
-      e.angle = toCenter + randRange(world.rng, -0.6, 0.6);
+      e.angle = toCenter + randRange(world.rngs.ai, -0.6, 0.6);
     } else if (
       (e.archetype === 'bulwark' ||
         e.archetype === 'lancer' ||

@@ -147,7 +147,7 @@ export function updateBossAI(
     e.angle = angleToPlayer;
     clearHostileProjectilesNearBoss(world, e, e.radius + 70);
     gentlyRepelNearbyPlayers(world, e, e.radius + 95, 180 * dt * 10);
-    if (world.rng.chance(0.35)) {
+    if (world.rngs.ai.chance(0.35)) {
       world.spawnParticles(e.x, e.y, cfg.sigilColor, 1, 140, [2.2, 4.4]);
     }
     e.phaseTransitionTimer = Math.max(0, e.phaseTransitionTimer - dt);

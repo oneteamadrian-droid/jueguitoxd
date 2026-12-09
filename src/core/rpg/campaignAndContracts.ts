@@ -1,6 +1,6 @@
 /**
  * Deterministic Multi-Act Campaign Progression, Faction Standing, Crossroads Decisions,
- * Hostile Act Combat Modifiers, and Campaign Run Context (`WeakMap<World, ...>`).
+ * Hostile Act Combat Modifiers, and Campaign Run Context (stored in `world.runtime.campaignCtx`).
  * Re-exports Campaign Map (`campaignMapGenerator.ts`), Sanitizer (`campaignSanitizer.ts`),
  * and Contracts/EventBus Tracker (`contractTracker.ts`).
  */
@@ -100,10 +100,8 @@ export interface WorldCampaignRunContext {
   reflexCritsInRun: number;
 }
 
-const worldCampaignCtx = new WeakMap<World, WorldCampaignRunContext>();
-
 export function getWorldCampaignContext(world: World): WorldCampaignRunContext {
-  let ctx = worldCampaignCtx.get(world);
+  let ctx = world.runtime.campaignCtx;
   if (!ctx) {
     ctx = {
       inCampaignExpedition: false,
@@ -117,7 +115,7 @@ export function getWorldCampaignContext(world: World): WorldCampaignRunContext {
       actClearedBannerSent: false,
       reflexCritsInRun: 0,
     };
-    worldCampaignCtx.set(world, ctx);
+    world.runtime.campaignCtx = ctx;
   }
   return ctx;
 }

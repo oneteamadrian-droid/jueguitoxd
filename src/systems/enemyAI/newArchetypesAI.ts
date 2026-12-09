@@ -97,7 +97,7 @@ export function updateAegisWardenAI(
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 1.75, 2.45) * eliteCadence * getAntiStaticCadenceMult(player);
+      e.attackCooldown = randRange(world.rngs.ai, 1.75, 2.45) * eliteCadence * getAntiStaticCadenceMult(player);
     }
     return;
   }
@@ -231,7 +231,7 @@ export function updateRiftWeaverAI(
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 1.85, 2.65) * eliteCadence * getAntiStaticCadenceMult(player);
+      e.attackCooldown = randRange(world.rngs.ai, 1.85, 2.65) * eliteCadence * getAntiStaticCadenceMult(player);
     }
     return;
   }
@@ -317,7 +317,7 @@ export function updateHarrierAI(
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 1.15, 1.8) * eliteCadence * getAntiStaticCadenceMult(player);
+      e.attackCooldown = randRange(world.rngs.ai, 1.15, 1.8) * eliteCadence * getAntiStaticCadenceMult(player);
     }
     return;
   }

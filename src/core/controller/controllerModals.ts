@@ -23,7 +23,7 @@ export function enterUpgradePhase(ctrl: GameController, state: ControllerState):
     return;
   }
   w.modalOwnerSlot = w.player.slot;
-  state.modalSecondsLeft = MODAL_TIMEOUT_SECONDS;
+  state.session.modalSecondsLeft = MODAL_TIMEOUT_SECONDS;
   ctrl.fsm.transition('upgrade');
 }
 
@@ -43,7 +43,7 @@ export function beginDraftFor(ctrl: GameController, state: ControllerState, slot
     return;
   }
   w.withPlayer(p, () => {
-    if (state.draftIsMidRun) {
+    if (state.session.draftIsMidRun) {
       const midContext = w.room.isBonusRoom
         ? 'obelisk'
         : w.room.mutator === 'ambush_waves'
@@ -51,20 +51,20 @@ export function beginDraftFor(ctrl: GameController, state: ControllerState, slot
           : 'secret';
       w.rollRelicDraft(midContext);
     } else {
-      w.rollStagePerks(state.draftIsBoss);
+      w.rollStagePerks(state.session.draftIsBoss);
     }
   });
   w.modalOwnerSlot = slot;
-  state.modalSecondsLeft = MODAL_TIMEOUT_SECONDS;
+  state.session.modalSecondsLeft = MODAL_TIMEOUT_SECONDS;
   if (!ctrl.fsm.is('upgrade')) ctrl.fsm.transition('upgrade');
   ctrl.input.clearAll();
   emitHudNow(ctrl, state);
 }
 
 function advanceAfterStagePerk(ctrl: GameController, state: ControllerState): void {
-  state.draftActive = false;
-  if (state.draftIsMidRun) {
-    state.draftIsMidRun = false;
+  state.session.draftActive = false;
+  if (state.session.draftIsMidRun) {
+    state.session.draftIsMidRun = false;
     ctrl.input.clearAll();
     ctrl.loop.resetAccumulator();
     ctrl.fsm.transition('playing');
@@ -76,20 +76,20 @@ function advanceAfterStagePerk(ctrl: GameController, state: ControllerState): vo
 
   // After defeating Boss #2 or Boss #4, present a 2-biome route fork (2 distinct biomes & bosses)
   if (
-    state.draftIsBoss &&
+    state.session.draftIsBoss &&
     shouldOfferBiomeForkAfterBoss(ctrl.world.route.bossesDefeated) &&
     ctrl.world.upgradeMode !== 'biome_choice'
   ) {
-    state.draftIsBoss = false;
+    state.session.draftIsBoss = false;
     openBiomeForkModal(ctrl.world);
     ctrl.world.modalOwnerSlot = ctrl.world.localSlot;
-    state.modalSecondsLeft = MODAL_TIMEOUT_SECONDS;
+    state.session.modalSecondsLeft = MODAL_TIMEOUT_SECONDS;
     if (!ctrl.fsm.is('upgrade')) ctrl.fsm.transition('upgrade');
     ctrl.input.clearAll();
     emitHudNow(ctrl, state);
     return;
   }
-  state.draftIsBoss = false;
+  state.session.draftIsBoss = false;
 
   const spawnSanctuary = shouldSpawnBonusSanctuary(ctrl.world.seed, ctrl.world.room.floorNumber);
   if (spawnSanctuary) {
@@ -111,8 +111,8 @@ function advanceAfterStagePerk(ctrl: GameController, state: ControllerState): vo
 }
 
 export function afterStageDraftPick(ctrl: GameController, state: ControllerState): void {
-  if (state.draftActive && state.draftQueue.length > 0) {
-    const next = state.draftQueue.shift();
+  if (state.session.draftActive && state.session.draftQueue.length > 0) {
+    const next = state.session.draftQueue.shift();
     if (next !== undefined) {
       beginDraftFor(ctrl, state, next);
       return;
@@ -229,7 +229,7 @@ export function selectUpgradeCore(ctrl: GameController, state: ControllerState, 
   if (mode === 'blacksmith' || mode === 'healer') {
     // Purchasing the Paid Sealed Relic immediately transitions into a mid-run Rare/Epic relic draft
     if (ctrl.world.upgradeMode === 'relic_draft' && ctrl.world.upgradeChoices.length > 0) {
-      state.draftIsMidRun = true;
+      state.session.draftIsMidRun = true;
       emitHudNow(ctrl, state);
       return;
     }
@@ -273,12 +273,12 @@ export function abandonModal(ctrl: GameController, state: ControllerState): void
   w.pendingWeaponOffer = null;
   w.bossWeaponOffer = null;
   w.route.activeEventId = null;
-  if (state.draftActive || w.pendingAdvanceAfterWeaponSwap || w.upgradeMode === 'biome_choice') {
+  if (state.session.draftActive || w.pendingAdvanceAfterWeaponSwap || w.upgradeMode === 'biome_choice') {
     w.pendingAdvanceAfterWeaponSwap = false;
     afterStageDraftPick(ctrl, state);
     return;
   }
-  state.draftIsMidRun = false;
+  state.session.draftIsMidRun = false;
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
   ctrl.fsm.transition('playing');
@@ -304,7 +304,7 @@ export function autoResolveModal(ctrl: GameController, state: ControllerState): 
     }
   });
   // Safety net: if the window is still open for the same player, force it shut.
-  if (ctrl.fsm.is('upgrade') && w.modalOwnerSlot === ownerSlot && state.modalSecondsLeft <= 0) {
+  if (ctrl.fsm.is('upgrade') && w.modalOwnerSlot === ownerSlot && state.session.modalSecondsLeft <= 0) {
     abandonModal(ctrl, state);
   }
 }

@@ -58,7 +58,7 @@ export function updateClassSkillRuntime(world: World, dt: number): void {
     if ((p.classOrbitalTimer ?? 0) > 0) {
       p.classOrbitalTimer = Math.max(0, (p.classOrbitalTimer ?? 0) - dt);
       p.classOrbitalAngle = (p.classOrbitalAngle ?? 0) + dt * 5.2;
-      if (world.rng.chance(0.28)) {
+      if (world.rngs.combat.chance(0.28)) {
         for (let k = 0; k < 3; k++) {
           const a = (p.classOrbitalAngle ?? 0) + (k * Math.PI * 2) / 3;
           const ox = p.x + Math.cos(a) * 58;

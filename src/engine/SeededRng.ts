@@ -47,6 +47,10 @@ export class SeededRng {
     return this.state;
   }
 
+  public setState(state: number): void {
+    this.state = state >>> 0;
+  }
+
   /** Returns a float in [0, 1). */
   public next(): number {
     this.state = (this.state + 0x6d2b79f5) >>> 0;

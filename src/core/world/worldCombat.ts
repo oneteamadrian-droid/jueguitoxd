@@ -39,12 +39,12 @@ export function triggerHazard(world: World, hazard: HazardEntity): void {
     const goldMult = 1 + world.curses * 0.35;
     const goldVal = Math.max(
       2,
-      Math.round(world.rng.int(ECONOMY_BALANCE.crateGoldMin, ECONOMY_BALANCE.crateGoldMax) * goldMult),
+      Math.round(world.rngs.loot.int(ECONOMY_BALANCE.crateGoldMin, ECONOMY_BALANCE.crateGoldMax) * goldMult),
     );
-    world.pickups.push(createPickup(world.allocId(), 'shard', hazard.x, hazard.y, world.rng.range(-70, 70), world.rng.range(-70, 70), goldVal));
-    if (world.rng.chance(0.4)) {
-      world.pickups.push(createPickup(world.allocId(), 'mana', hazard.x, hazard.y, world.rng.range(-85, 85), world.rng.range(-85, 85), 22));
-    } else if (world.player.hp < world.player.maxHp && world.rng.chance(SUSTAIN_CAPS.crateVitalityDropChance)) {
+    world.pickups.push(createPickup(world.allocId(), 'shard', hazard.x, hazard.y, world.rngs.loot.range(-70, 70), world.rngs.loot.range(-70, 70), goldVal));
+    if (world.rngs.loot.chance(0.4)) {
+      world.pickups.push(createPickup(world.allocId(), 'mana', hazard.x, hazard.y, world.rngs.loot.range(-85, 85), world.rngs.loot.range(-85, 85), 22));
+    } else if (world.player.hp < world.player.maxHp && world.rngs.loot.chance(SUSTAIN_CAPS.crateVitalityDropChance)) {
       world.pickups.push(createPickup(world.allocId(), 'vitality', hazard.x, hazard.y, 0, 75, 1));
     }
     return;
@@ -189,7 +189,7 @@ export function damageEnemy(
   if (allowReflexCrit) {
     const windowCrit = enemy.reflexWindowTimer > 0 || world.player.hyperReflexTimer > 0;
     const relicCritChance = windowCrit ? 0 : getRelicCritChance(world.player);
-    const rollCrit = !windowCrit && relicCritChance > 0 && world.rng.chance(relicCritChance);
+    const rollCrit = !windowCrit && relicCritChance > 0 && world.rngs.combat.chance(relicCritChance);
     if (windowCrit || rollCrit) {
       isReflexCrit = true;
       finalDamage = Math.round(scaledRaw * getRelicCritMultiplier(world.player, enemy));

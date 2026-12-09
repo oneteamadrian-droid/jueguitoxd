@@ -76,7 +76,7 @@ export function updateCensorAI(
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 1.2, 1.8) * eliteCadence * getAntiStaticCadenceMult(player);
+      e.attackCooldown = randRange(world.rngs.ai, 1.2, 1.8) * eliteCadence * getAntiStaticCadenceMult(player);
     }
   } else {
     const desired = computeZeroDeadtimeStrafeVelocity(world, e, player, order, 185, 320, chillMult, 1.05);
@@ -165,7 +165,7 @@ export function updateLancerAI(
     e.attackTimer -= dt;
     if (e.attackTimer <= 0) {
       e.attackState = 'idle';
-      e.attackCooldown = randRange(world.rng, 1.3, 1.95) * eliteCadence * getAntiStaticCadenceMult(player);
+      e.attackCooldown = randRange(world.rngs.ai, 1.3, 1.95) * eliteCadence * getAntiStaticCadenceMult(player);
     }
   } else {
     const goal = order

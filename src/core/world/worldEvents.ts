@@ -35,7 +35,7 @@ export function canSelectNarrativeChoice(world: World, choice: NarrativeChoiceDe
   return { allowed: true };
 }
 
-function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): void {
+export function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): void {
   const p = world.player;
   const eff = choice.effect;
 
@@ -188,11 +188,7 @@ export function openNarrativeLandmarkModal(world: World): boolean {
       disabledReason: gate.allowed ? undefined : gate.reason,
       glyph: choice.glyph,
       accentColor: choice.accentColor,
-      apply: () => {
-        applyNarrativeChoice(world, choice);
-        lm.used = true;
-        world.route.activeEventId = null;
-      },
+      effect: { kind: 'narrative_choice', targetId: choice.id, eventId: ev.id },
     };
   });
   return true;
@@ -216,16 +212,13 @@ export function openBiomeForkModal(world: World): UpgradeOption[] {
       reactionHint: `Afinidad: ${faction.glyph} ${faction.name} · Riesgo ${fork.riskSkulls}/3 Calaveras`,
       glyph: '❖',
       accentColor: fork.accentColor,
-      apply: () => {
-        world.route.biomeOverrideIndex = fork.biomeIndex;
-        world.route.biomeHistory.push({
-          stage: world.room.floorNumber + 1,
-          biomeId: fork.biomeId,
-          biomeName: fork.biomeName,
-          factionAffinity: fork.factionAffinity,
-        });
-        world.gashaponMessage = `Ruta fijada: ${fork.biomeName} (${fork.boss.name})`;
-        world.gashaponMessageTimer = 3.2;
+      effect: {
+        kind: 'biome_fork',
+        targetId: fork.biomeId,
+        biomeIndex: fork.biomeIndex,
+        biomeName: fork.biomeName,
+        factionAffinity: fork.factionAffinity,
+        bossName: fork.boss.name,
       },
     };
   };
