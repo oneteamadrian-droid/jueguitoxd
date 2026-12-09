@@ -21,8 +21,16 @@ if %errorlevel% neq 0 (
   exit /b 1
 )
 
-echo [2/4] Compilando NEURO-DRIFT...
+echo [2/5] Compilando juego web...
 call npm run build
+if %errorlevel% neq 0 (
+  popd
+  pause
+  exit /b 1
+)
+
+echo [3/5] Empaquetando servidor LAN integrado (electron\server.cjs)...
+call npm run build:server
 if %errorlevel% neq 0 (
   popd
   pause
@@ -30,11 +38,11 @@ if %errorlevel% neq 0 (
 )
 popd
 
-echo [3/4] Copiando archivos compilados a electron\dist...
+echo [4/5] Copiando archivos compilados a electron\dist...
 if exist "%~dp0dist" rmdir /s /q "%~dp0dist"
 xcopy /e /i /y "%~dp0..\dist" "%~dp0dist" >nul
 
-echo [4/4] Empaquetando NEURO-DRIFT-Windows.exe...
+echo [5/5] Empaquetando ejecutable Windows...
 pushd "%~dp0"
 call npm install
 if %errorlevel% neq 0 (

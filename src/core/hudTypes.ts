@@ -412,6 +412,13 @@ export interface HudSnapshot {
   actRoute?: HudActRouteSnapshot;
   hub?: HudCityHubSnapshot;
   netTelemetry?: HudNetTelemetry;
+  netReconnect?: HudNetReconnect;
+}
+
+export interface HudNetReconnect {
+  attempt: number;
+  remainingSec: number;
+  roomCode: string;
 }
 
 export interface HudNetTelemetry {

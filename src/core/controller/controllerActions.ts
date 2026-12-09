@@ -46,6 +46,14 @@ export function getSnapshot(ctrl: GameController, state: ControllerState): HudSn
   }
   if (w.netRole !== 'solo') {
     hud.netTelemetry = ctrl.net.telemetry.toHudSummary();
+    const netState = ctrl.net.getState();
+    if (netState.status === 'reconnecting' && netState.roomCode) {
+      hud.netReconnect = {
+        attempt: netState.reconnectAttempt ?? 1,
+        remainingSec: Math.max(0, Math.ceil((netState.reconnectRemainingMs ?? 0) / 1000)),
+        roomCode: netState.roomCode,
+      };
+    }
   }
   return hud;
 }

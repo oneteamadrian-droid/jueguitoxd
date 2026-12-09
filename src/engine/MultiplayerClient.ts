@@ -1,81 +1,71 @@
 import { MAX_PLAYERS } from '../core/config';
-import type {
-  CharacterAppearance,
-  LobbyPlayerInfo,
-  NetWorldSnapshot,
-  NetworkInfo,
-  PlayerInputCommand,
-  RoomSummary,
-} from '../core/types';
+import type { CharacterAppearance, NetWorldSnapshot, PlayerInputCommand, RoomSummary } from '../core/types';
+import { dispatchServerMessage, type MultiplayerClientCallbacks } from './net/netMessageDispatch';
 import {
-  NET_PROTOCOL_VERSION,
-  createEmptyLobbyState,
-  fetchNetworkInfoHttp,
-  fetchRoomsHttp,
-  loadSavedServerAddress,
-  parseServerAddress,
-  pingServerHttp,
-  quantizeInputCommand,
-  saveServerAddress,
-  type CompactWireSnapshot,
-  type MultiplayerConnectionStatus,
-  type MultiplayerLobbyState,
-  type RemoteClientAction,
-  type ServerEndpoints,
+  NET_PROTOCOL_VERSION, createEmptyLobbyState, fetchNetworkInfoHttp, fetchRoomsHttp,
+  loadSavedServerAddress, parseServerAddress, pingServerHttp, quantizeInputCommand,
+  saveServerAddress, setLocalLanModeHttp,
+  type LanNetworkInfo, type MultiplayerConnectionStatus, type MultiplayerLobbyState,
+  type RemoteClientAction, type ServerEndpoints,
 } from './net/netProtocol';
+import {
+  DEFAULT_RECONNECT_WINDOW_MS, RECONNECT_BACKOFF_SCHEDULE_MS, ReconnectScheduler, WS_OPEN,
+  createEmptyDiagnostics, parseWireMessage,
+  type ClientMessageDiagnostics, type ReconnectSessionInfo, type WebSocketLike,
+} from './net/netReconnect';
 import { SnapshotDeltaDecoder, SnapshotDeltaEncoder } from './net/netSnapshotCodec';
 import { NetTelemetry, type NetTelemetrySnapshot } from './net/netTelemetry';
 
 export {
-  NET_PROTOCOL_VERSION,
-  loadSavedServerAddress,
-  parseServerAddress,
-  saveServerAddress,
-  type MultiplayerConnectionStatus,
-  type MultiplayerLobbyState,
-  type RemoteClientAction,
-  type ServerEndpoints,
+  NET_PROTOCOL_VERSION, loadSavedServerAddress, parseServerAddress, saveServerAddress,
+  type ClientMessageDiagnostics, type LanNetworkInfo, type MultiplayerClientCallbacks,
+  type MultiplayerConnectionStatus, type MultiplayerLobbyState, type RemoteClientAction,
+  type ServerEndpoints, type WebSocketLike,
 };
 
-export interface MultiplayerClientCallbacks {
-  onRoomEvent?: (event: Record<string, unknown>) => void;
-  onDirect?: (payload: Record<string, unknown>) => void;
-  onRoomClosed?: (reason: string) => void;
-  onPlayerLeft?: (slot: number) => void;
-  onDisconnected?: () => void;
-  onLobbyChange?: (state: MultiplayerLobbyState) => void;
-  onGameStarted?: (payload: {
-    seed: string;
-    players: LobbyPlayerInfo[];
-    mySlot: number;
-    isHost: boolean;
-    roomCode: string;
-    mode: 'lan' | 'online';
-  }) => void;
-  onRemoteInput?: (slot: number, command: PlayerInputCommand) => void;
-  onRemoteAction?: (slot: number, action: RemoteClientAction) => void;
-  onSnapshot?: (snapshot: NetWorldSnapshot) => void;
-  onError?: (message: string) => void;
+export interface MultiplayerClientOptions {
+  webSocketFactory?: (url: string) => WebSocketLike;
+  reconnectWindowMs?: number;
+  reconnectBackoffMs?: readonly number[];
+  connectTimeoutMs?: number;
+  logger?: Pick<Console, 'error' | 'warn'>;
 }
 
 const PING_INTERVAL_MS = 1000;
 
 /**
- * Thin WebSocket orchestrator for LAN & Online co-op rooms (/api/multiplayer).
- * Delegates wire compaction, telemetry, HTTP discovery, prediction, and interpolation to `src/engine/net/`.
+ * WebSocket orchestrator for LAN & Online co-op rooms (/api/multiplayer).
+ * Supports session-token auto-reconnection with bounded exponential backoff and
+ * isolated JSON parsing so gameplay callback exceptions are never silently swallowed.
  */
 export class MultiplayerClient {
-  private ws: WebSocket | null = null;
+  private ws: WebSocketLike | null = null;
   private endpoints: ServerEndpoints | null = null;
-  private callbacks: MultiplayerClientCallbacks;
+  private readonly callbacks: MultiplayerClientCallbacks;
+  private readonly wsFactory: (url: string) => WebSocketLike;
+  private readonly reconnectWindowMs: number;
+  private readonly connectTimeoutMs: number;
+  private readonly logger: Pick<Console, 'error' | 'warn'>;
+  private readonly reconnectScheduler: ReconnectScheduler;
   private readonly encoder = new SnapshotDeltaEncoder();
   private readonly decoder = new SnapshotDeltaDecoder();
   public readonly telemetry = new NetTelemetry();
   private pingTimer: ReturnType<typeof setInterval> | null = null;
+  private sessionToken: string | null = null;
+  private intentionalClose = false;
+  private diagnostics: ClientMessageDiagnostics = createEmptyDiagnostics();
   private state: MultiplayerLobbyState = createEmptyLobbyState();
 
-  constructor(callbacks: MultiplayerClientCallbacks = {}) {
+  constructor(callbacks: MultiplayerClientCallbacks = {}, options: MultiplayerClientOptions = {}) {
     this.callbacks = callbacks;
+    this.wsFactory = options.webSocketFactory ?? ((url) => new WebSocket(url) as unknown as WebSocketLike);
+    this.reconnectWindowMs = options.reconnectWindowMs ?? DEFAULT_RECONNECT_WINDOW_MS;
+    this.connectTimeoutMs = options.connectTimeoutMs ?? 6000;
+    this.logger = options.logger ?? console;
+    this.reconnectScheduler = new ReconnectScheduler(
+      this.reconnectWindowMs,
+      options.reconnectBackoffMs ?? RECONNECT_BACKOFF_SCHEDULE_MS,
+    );
   }
 
   public setServer(endpoints: ServerEndpoints | null): void {
@@ -87,12 +77,37 @@ export class MultiplayerClient {
     return this.endpoints;
   }
 
+  public getSessionToken(): string | null {
+    return this.sessionToken;
+  }
+
+  public getDiagnostics(): ClientMessageDiagnostics {
+    return {
+      parseErrors: this.diagnostics.parseErrors,
+      handlerErrors: this.diagnostics.handlerErrors,
+      lastHandlerError: this.diagnostics.lastHandlerError ? { ...this.diagnostics.lastHandlerError } : null,
+    };
+  }
+
+  public resetSnapshotEncoder(): void {
+    this.encoder.reset();
+  }
+
   public getTelemetry(): NetTelemetrySnapshot {
     return this.telemetry.getSnapshot();
   }
 
   private httpBase(): string {
     return this.endpoints ? this.endpoints.http : '';
+  }
+
+  private resolveWsUrl(): string {
+    if (this.endpoints) return this.endpoints.ws;
+    if (typeof window === 'undefined') {
+      throw new Error('Entorno sin navegador ni dirección de servidor configurada.');
+    }
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${protocol}//${window.location.host}/api/multiplayer`;
   }
 
   public pingServer(): Promise<{ ok: boolean; maxPlayers: number }> {
@@ -103,8 +118,12 @@ export class MultiplayerClient {
     return fetchRoomsHttp<RoomSummary>(this.httpBase(), mode);
   }
 
-  public fetchNetworkInfo(): Promise<NetworkInfo | null> {
-    return fetchNetworkInfoHttp<NetworkInfo>(this.httpBase());
+  public fetchNetworkInfo(): Promise<LanNetworkInfo | null> {
+    return fetchNetworkInfoHttp<LanNetworkInfo>(this.httpBase());
+  }
+
+  public setLocalLanMode(enabled: boolean): Promise<LanNetworkInfo | null> {
+    return setLocalLanModeHttp(this.httpBase(), enabled);
   }
 
   public getState(): MultiplayerLobbyState {
@@ -112,7 +131,7 @@ export class MultiplayerClient {
   }
 
   public isConnected(): boolean {
-    return this.ws !== null && this.ws.readyState === WebSocket.OPEN;
+    return this.ws !== null && this.ws.readyState === WS_OPEN;
   }
 
   private startPingLoop(): void {
@@ -121,81 +140,231 @@ export class MultiplayerClient {
       if (this.isConnected()) this.send(this.telemetry.createPing());
     };
     sendProbe();
-    this.pingTimer = setInterval(sendProbe, PING_INTERVAL_MS);
+    this.pingTimer = globalThis.setInterval(sendProbe, PING_INTERVAL_MS);
   }
 
   private stopPingLoop(): void {
     if (this.pingTimer !== null) {
-      clearInterval(this.pingTimer);
+      globalThis.clearInterval(this.pingTimer);
       this.pingTimer = null;
     }
   }
 
-  private ensureSocket(): Promise<void> {
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) return Promise.resolve();
-    if (this.ws) {
-      try {
-        this.ws.close();
-      } catch {
-        // ignore
-      }
-      this.ws = null;
-    }
-    return new Promise((resolve, reject) => {
-      if (typeof window === 'undefined') {
-        reject(new Error('Entorno sin navegador'));
+  private attachMessageHandler(ws: WebSocketLike): void {
+    ws.onmessage = (event) => {
+      const parsed = parseWireMessage(event.data);
+      if (!parsed.ok) {
+        this.diagnostics.parseErrors += 1;
         return;
       }
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const url = this.endpoints ? this.endpoints.ws : `${protocol}//${window.location.host}/api/multiplayer`;
+      const msgType = typeof parsed.msg.type === 'string' ? parsed.msg.type : 'unknown';
+      try {
+        dispatchServerMessage(
+          {
+            encoder: this.encoder,
+            decoder: this.decoder,
+            telemetry: this.telemetry,
+            callbacks: this.callbacks,
+            reconnectWindowMs: this.reconnectWindowMs,
+            getState: () => this.state,
+            patchState: (partial) => this.patchState(partial),
+            setSessionToken: (token) => {
+              this.sessionToken = token;
+            },
+            onReconnectAccepted: () => this.reconnectScheduler.reset(),
+            onReconnectRejected: (reason) => {
+              this.intentionalClose = true;
+              this.closeCurrentSocket();
+              this.stopPingLoop();
+              this.finalizeDisconnect(reason);
+            },
+            onRoomClosedCleanup: () => {
+              this.intentionalClose = true;
+              this.reconnectScheduler.reset();
+              this.sessionToken = null;
+            },
+          },
+          parsed.msg,
+          parsed.rawLength,
+        );
+      } catch (err) {
+        this.diagnostics.handlerErrors += 1;
+        this.diagnostics.lastHandlerError = {
+          type: msgType,
+          message: err instanceof Error ? err.message : String(err),
+          error: err,
+          timestamp: Date.now(),
+        };
+        this.logger.error(`[MultiplayerClient] Unhandled error in "${msgType}" message handler:`, err);
+        this.callbacks.onHandlerError?.(msgType, err);
+      }
+    };
+  }
+
+  private closeCurrentSocket(): void {
+    if (!this.ws) return;
+    const prev = this.ws;
+    this.ws = null;
+    try {
+      prev.close();
+    } catch {
+      // ignore
+    }
+  }
+
+  private ensureSocket(): Promise<void> {
+    if (this.ws && this.ws.readyState === WS_OPEN) return Promise.resolve();
+    this.reconnectScheduler.reset();
+    this.intentionalClose = false;
+    this.closeCurrentSocket();
+
+    return new Promise((resolve, reject) => {
+      let url: string;
+      try {
+        url = this.resolveWsUrl();
+      } catch (err) {
+        reject(err instanceof Error ? err : new Error(String(err)));
+        return;
+      }
       this.patchState({ status: 'connecting', error: null });
 
-      const ws = new WebSocket(url);
+      const ws = this.wsFactory(url);
       this.ws = ws;
-      const timeout = window.setTimeout(() => {
-        if (ws.readyState !== WebSocket.OPEN) {
+      let opened = false;
+      const timeout = globalThis.setTimeout(() => {
+        if (!opened && ws.readyState !== WS_OPEN) {
           ws.close();
           const msg = 'No se pudo conectar al servidor multijugador.';
           this.patchState({ status: 'disconnected', error: msg });
           reject(new Error(msg));
         }
-      }, 6000);
+      }, this.connectTimeoutMs);
 
       ws.onopen = () => {
-        window.clearTimeout(timeout);
+        opened = true;
+        globalThis.clearTimeout(timeout);
         this.telemetry.reset();
         this.startPingLoop();
-        this.patchState({ status: 'connected', error: null });
+        this.patchState({ status: 'connected', error: null, reconnectAttempt: 0, reconnectRemainingMs: 0 });
         resolve();
       };
-      ws.onmessage = (event) => {
-        try {
-          const rawStr = String(event.data);
-          this.handleServerMessage(JSON.parse(rawStr) as Record<string, unknown>, rawStr.length);
-        } catch {
-          // Ignore malformed JSON frames
-        }
-      };
+      this.attachMessageHandler(ws);
       ws.onerror = () => {
-        window.clearTimeout(timeout);
-        const msg = 'Error de conexión con la sala multijugador.';
-        this.patchState({ error: msg });
-        this.callbacks.onError?.(msg);
+        globalThis.clearTimeout(timeout);
+        if (!opened) {
+          const msg = 'Error de conexión con la sala multijugador.';
+          this.patchState({ error: msg });
+          this.callbacks.onError?.(msg);
+          reject(new Error(msg));
+        }
       };
       ws.onclose = () => {
-        window.clearTimeout(timeout);
-        this.stopPingLoop();
-        if (this.ws === ws) {
-          this.ws = null;
-          const wasInRoom = this.state.roomCode !== null;
-          this.encoder.reset();
-          this.decoder.reset();
-          this.telemetry.reset();
-          this.patchState({ status: 'disconnected', roomCode: null, mode: null, isHost: false, inProgress: false, players: [] });
-          if (wasInRoom) this.callbacks.onDisconnected?.();
-        }
+        globalThis.clearTimeout(timeout);
+        this.handleSocketClosed(ws);
       };
     });
+  }
+
+  private handleSocketClosed(ws: WebSocketLike): void {
+    if (this.ws !== ws) return;
+    this.ws = null;
+    this.stopPingLoop();
+    if (this.intentionalClose) return;
+
+    const canAutoReconnect =
+      this.reconnectScheduler.isActive() ||
+      (this.state.inProgress && !this.state.isHost && Boolean(this.state.roomCode) && Boolean(this.sessionToken));
+
+    if (!canAutoReconnect) {
+      this.finalizeDisconnect();
+      return;
+    }
+
+    if (!this.reconnectScheduler.isActive() && this.state.roomCode && this.sessionToken) {
+      this.reconnectScheduler.startOrContinue({
+        roomCode: this.state.roomCode,
+        sessionToken: this.sessionToken,
+        mode: this.state.mode ?? 'lan',
+        seed: this.state.seed,
+        mySlot: this.state.mySlot,
+        isHost: false,
+      });
+    }
+
+    this.reconnectScheduler.scheduleNext(
+      ({ attempt, delayMs, remainingMs }) => {
+        this.patchState({ status: 'reconnecting', reconnectAttempt: attempt, reconnectRemainingMs: remainingMs, error: null });
+        this.callbacks.onReconnecting?.({ attempt, delayMs, remainingMs });
+      },
+      (session) => this.attemptReconnectSocket(session),
+      () => this.finalizeDisconnect('window_expired'),
+    );
+  }
+
+  private attemptReconnectSocket(session: ReconnectSessionInfo): void {
+    if (this.intentionalClose || !this.reconnectScheduler.isActive()) return;
+    let url: string;
+    try {
+      url = this.resolveWsUrl();
+    } catch {
+      this.finalizeDisconnect('invalid_url');
+      return;
+    }
+
+    const ws = this.wsFactory(url);
+    this.ws = ws;
+    let closedHandled = false;
+    const onAttemptClosed = () => {
+      if (closedHandled) return;
+      closedHandled = true;
+      globalThis.clearTimeout(timeout);
+      this.handleSocketClosed(ws);
+    };
+    const timeout = globalThis.setTimeout(() => {
+      if (ws.readyState !== WS_OPEN) {
+        try {
+          ws.close();
+        } catch {
+          // ignore
+        }
+        onAttemptClosed();
+      }
+    }, Math.min(this.connectTimeoutMs, 4000));
+
+    ws.onopen = () => {
+      globalThis.clearTimeout(timeout);
+      this.telemetry.reset();
+      this.startPingLoop();
+      this.send({
+        type: 'reconnect_room',
+        protocol: NET_PROTOCOL_VERSION,
+        roomCode: session.roomCode,
+        sessionToken: session.sessionToken,
+      });
+    };
+    this.attachMessageHandler(ws);
+    ws.onerror = () => undefined;
+    ws.onclose = onAttemptClosed;
+  }
+
+  private finalizeDisconnect(reason?: string): void {
+    const wasInRoom = this.state.roomCode !== null || this.reconnectScheduler.isActive();
+    this.reconnectScheduler.reset();
+    this.sessionToken = null;
+    this.encoder.reset();
+    this.decoder.reset();
+    this.telemetry.reset();
+    this.patchState({
+      status: 'disconnected',
+      roomCode: null,
+      mode: null,
+      isHost: false,
+      inProgress: false,
+      players: [],
+      reconnectAttempt: 0,
+      reconnectRemainingMs: 0,
+    });
+    if (wasInRoom) this.callbacks.onDisconnected?.(reason);
   }
 
   public async createRoom(params: {
@@ -216,6 +385,17 @@ export class MultiplayerClient {
       roomCode: params.roomCode.trim().toUpperCase(),
       playerName: params.playerName,
       appearance: params.appearance,
+    });
+  }
+
+  public async reconnectRoom(params: { roomCode: string; sessionToken: string }): Promise<void> {
+    this.sessionToken = params.sessionToken;
+    await this.ensureSocket();
+    this.send({
+      type: 'reconnect_room',
+      protocol: NET_PROTOCOL_VERSION,
+      roomCode: params.roomCode.trim().toUpperCase(),
+      sessionToken: params.sessionToken,
     });
   }
 
@@ -263,121 +443,30 @@ export class MultiplayerClient {
   }
 
   public leaveRoom(): void {
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) this.send({ type: 'leave_room' });
+    this.intentionalClose = true;
+    this.reconnectScheduler.reset();
+    if (this.ws && this.ws.readyState === WS_OPEN) this.send({ type: 'leave_room' });
     this.disconnect();
   }
 
   public disconnect(): void {
+    this.intentionalClose = true;
+    this.reconnectScheduler.reset();
     this.stopPingLoop();
+    this.sessionToken = null;
     this.encoder.reset();
     this.decoder.reset();
     this.telemetry.reset();
-    if (this.ws) {
-      const ws = this.ws;
-      this.ws = null;
-      try {
-        ws.close();
-      } catch {
-        // ignore
-      }
-    }
+    this.closeCurrentSocket();
     this.patchState(createEmptyLobbyState());
   }
 
   private send(payload: Record<string, unknown>): void {
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(payload));
+    if (this.ws && this.ws.readyState === WS_OPEN) this.ws.send(JSON.stringify(payload));
   }
 
   private patchState(partial: Partial<MultiplayerLobbyState>): void {
     this.state = { ...this.state, ...partial };
     this.callbacks.onLobbyChange?.(this.getState());
-  }
-
-  private handleServerMessage(msg: Record<string, unknown>, rawLength: number): void {
-    const type = String(msg.type || '');
-    if (type === 'state_snapshot') {
-      const rawSnap = msg.snapshot as CompactWireSnapshot | NetWorldSnapshot | undefined;
-      if (rawSnap) {
-        this.telemetry.recordSnapshot(rawLength);
-        this.callbacks.onSnapshot?.(this.decoder.decode(rawSnap));
-      }
-      return;
-    }
-    if (type === 'remote_input') {
-      const slot = typeof msg.slot === 'number' ? msg.slot : -1;
-      const command = msg.command as PlayerInputCommand | undefined;
-      if (slot >= 0 && slot < MAX_PLAYERS && command) this.callbacks.onRemoteInput?.(slot, command);
-      return;
-    }
-    if (type === 'pong') {
-      if (typeof msg.id === 'number') this.telemetry.recordPong(msg.id);
-      return;
-    }
-    if (type === 'remote_action') {
-      const slot = typeof msg.slot === 'number' ? msg.slot : -1;
-      const action = msg.action as RemoteClientAction | undefined;
-      if (slot >= 0 && slot < MAX_PLAYERS && action) this.callbacks.onRemoteAction?.(slot, action);
-      return;
-    }
-    if (type === 'room_event') {
-      const event = msg.event as Record<string, unknown> | undefined;
-      if (event && typeof event === 'object') {
-        if (event.kind === 'room' || event.kind === 'run_start') this.decoder.reset();
-        this.callbacks.onRoomEvent?.(event);
-      }
-      return;
-    }
-    if (type === 'direct') {
-      const payload = msg.payload as Record<string, unknown> | undefined;
-      if (payload && typeof payload === 'object') this.callbacks.onDirect?.(payload);
-      return;
-    }
-    if (type === 'room_state') {
-      const players = Array.isArray(msg.players) ? (msg.players as LobbyPlayerInfo[]) : [];
-      const clientId = typeof msg.clientId === 'string' ? msg.clientId : this.state.clientId;
-      const me = players.find((p) => p.clientId === clientId);
-      this.patchState({
-        roomCode: typeof msg.roomCode === 'string' ? msg.roomCode : null,
-        mode: msg.mode === 'lan' || msg.mode === 'online' ? msg.mode : null,
-        seed: typeof msg.seed === 'string' ? msg.seed : this.state.seed,
-        clientId,
-        mySlot: me ? me.slot : 0,
-        isHost: Boolean(me?.isHost),
-        inProgress: Boolean(msg.inProgress),
-        players,
-        error: null,
-      });
-      return;
-    }
-    if (type === 'game_started') {
-      this.encoder.reset();
-      this.decoder.reset();
-      const players = Array.isArray(msg.players) ? (msg.players as LobbyPlayerInfo[]) : this.state.players;
-      const roomCode = typeof msg.roomCode === 'string' ? msg.roomCode : (this.state.roomCode ?? '');
-      const seed = typeof msg.seed === 'string' ? msg.seed : this.state.seed;
-      const mode: 'lan' | 'online' = msg.mode === 'lan' ? 'lan' : 'online';
-      const me = players.find((p) => p.clientId === this.state.clientId);
-      const mySlot = me ? me.slot : this.state.mySlot;
-      const isHost = Boolean(me?.isHost);
-      this.patchState({ roomCode, mode, seed, mySlot, isHost, inProgress: true, players, error: null });
-      this.callbacks.onGameStarted?.({ seed, players, mySlot, isHost, roomCode, mode });
-      return;
-    }
-    if (type === 'player_left') {
-      if (typeof msg.slot === 'number') this.callbacks.onPlayerLeft?.(msg.slot);
-      return;
-    }
-    if (type === 'room_closed') {
-      this.encoder.reset();
-      this.decoder.reset();
-      this.patchState({ roomCode: null, mode: null, isHost: false, inProgress: false, players: [] });
-      this.callbacks.onRoomClosed?.(typeof msg.reason === 'string' ? msg.reason : 'closed');
-      return;
-    }
-    if (type === 'error') {
-      const message = typeof msg.message === 'string' ? msg.message : 'Error en la sala multijugador.';
-      this.patchState({ error: message });
-      this.callbacks.onError?.(message);
-    }
   }
 }

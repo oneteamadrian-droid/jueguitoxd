@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameController } from '../core/GameController';
 import { COOP_SCALING, MAX_PLAYERS, PLAYER_SLOT_COLORS } from '../core/config';
-import type { CharacterAppearance, NetworkInfo, RoomSummary } from '../core/types';
+import type { CharacterAppearance, RoomSummary } from '../core/types';
 import {
   loadSavedServerAddress,
   parseServerAddress,
   saveServerAddress,
+  type LanNetworkInfo,
   type MultiplayerLobbyState,
 } from '../engine/MultiplayerClient';
+import { LanServerPanel, type ServerConnectionUiStatus } from './LanServerPanel';
 
 const NAME_KEY = 'jueguitoxd.playerName';
 
@@ -17,8 +19,6 @@ interface MultiplayerLobbyProps {
   seed: string;
   onClose: () => void;
 }
-
-type ServerStatus = 'checking' | 'ok' | 'down';
 
 function loadName(): string {
   try {
@@ -34,12 +34,13 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
   const [name, setName] = useState<string>(() => loadName());
   const [mode, setMode] = useState<'lan' | 'online'>('lan');
   const [serverText, setServerText] = useState<string>(() => loadSavedServerAddress());
-  const [serverStatus, setServerStatus] = useState<ServerStatus>('checking');
+  const [serverStatus, setServerStatus] = useState<ServerConnectionUiStatus>('checking');
   const [sameOrigin, setSameOrigin] = useState<boolean>(false);
   const [useOther, setUseOther] = useState<boolean>(false);
   const [serverError, setServerError] = useState<string>('');
   const [rooms, setRooms] = useState<RoomSummary[]>([]);
-  const [netInfo, setNetInfo] = useState<NetworkInfo | null>(null);
+  const [netInfo, setNetInfo] = useState<LanNetworkInfo | null>(null);
+  const [lanToggleBusy, setLanToggleBusy] = useState<boolean>(false);
   const [joinCode, setJoinCode] = useState<string>('');
   const [busy, setBusy] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
@@ -131,13 +132,37 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
     }
   };
 
+  const handleToggleLanHost = useCallback(
+    async (enabled: boolean) => {
+      setLanToggleBusy(true);
+      setServerError('');
+      try {
+        const updated = await net.setLocalLanMode(enabled);
+        if (!aliveRef.current) return;
+        if (updated) {
+          setNetInfo(updated);
+          setServerStatus('ok');
+        } else {
+          setServerError('No se pudo cambiar el modo de servidor LAN local.');
+        }
+      } finally {
+        if (aliveRef.current) setLanToggleBusy(false);
+      }
+    },
+    [net],
+  );
+
   const handleCreate = async () => {
     rememberName();
     setBusy(true);
     try {
+      if (mode === 'lan' && sameOrigin && !useOther && netInfo?.canToggleLan && !netInfo.lanEnabled) {
+        const updated = await net.setLocalLanMode(true);
+        if (aliveRef.current && updated) setNetInfo(updated);
+      }
       await net.createRoom({ mode, playerName: effectiveName, seed, appearance });
     } finally {
-      setBusy(false);
+      if (aliveRef.current) setBusy(false);
     }
   };
 
@@ -242,61 +267,29 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
               </div>
             </div>
 
-            {/* Server */}
-            <div className="mb-3 border border-[#3a3e47] bg-[#08090c] p-2.5 text-xs font-mono">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[#dad5c7]">
-                  SERVIDOR //{' '}
-                  {serverStatus === 'checking' && <span className="text-[#c9973e]">comprobando…</span>}
-                  {serverStatus === 'ok' && (
-                    <span className="text-[#2ea893]" data-testid="server-ok">
-                      conectado ✔ {net.getServer()?.display ?? '(este sitio)'}
-                    </span>
-                  )}
-                  {serverStatus === 'down' && <span className="text-[#d92638]">sin conexión</span>}
-                </span>
-                {sameOrigin && (
-                  <button type="button" className="text-[#c9973e] underline cursor-pointer" onClick={() => setUseOther((v) => !v)}>
-                    {useOther ? 'usar este sitio' : 'usar otro servidor'}
-                  </button>
-                )}
-              </div>
-
-              {(useOther || !sameOrigin) && (
-                <form
-                  className="mt-2 flex gap-2"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void checkServer(serverText);
-                  }}
-                >
-                  <input
-                    className={`${input} flex-1`}
-                    value={serverText}
-                    placeholder="192.168.1.20:3000  o  mi-juego.onrender.com"
-                    onChange={(e) => setServerText(e.target.value)}
-                    aria-label="Dirección del servidor"
-                    data-testid="server-address-input"
-                    autoCapitalize="off"
-                    autoCorrect="off"
-                  />
-                  <button type="submit" className={btnGhost} data-testid="server-connect">
-                    Conectar
-                  </button>
-                </form>
-              )}
-              {serverError && <div className="mt-2 text-[#d92638]">{serverError}</div>}
-              {serverStatus === 'ok' && sameOrigin && !useOther && netInfo && netInfo.lanAddresses.length > 0 && mode === 'lan' && (
-                <div className="mt-2 text-[#9b968a] leading-relaxed">
-                  Para que otros dispositivos de tu red se unan, que abran:{' '}
-                  {netInfo.lanAddresses.map((a) => (
-                    <strong key={a} className="text-[#c9973e] mr-2">
-                      http://{a}:{netInfo.port}
-                    </strong>
-                  ))}
-                </div>
-              )}
-            </div>
+            <LanServerPanel
+              mode={mode}
+              serverStatus={serverStatus}
+              connectedDisplay={net.getServer()?.display ?? null}
+              sameOrigin={sameOrigin}
+              useOther={useOther}
+              serverText={serverText}
+              serverError={serverError}
+              netInfo={netInfo}
+              lanToggleBusy={lanToggleBusy}
+              inputClass={input}
+              btnGhostClass={btnGhost}
+              onToggleUseOther={() => {
+                setUseOther((prev) => {
+                  const next = !prev;
+                  if (!next) void checkServer(null);
+                  return next;
+                });
+              }}
+              onServerTextChange={setServerText}
+              onConnectServer={(addr) => void checkServer(addr)}
+              onToggleLanHost={(enabled) => void handleToggleLanHost(enabled)}
+            />
 
             <button
               type="button"

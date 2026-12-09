@@ -33,7 +33,6 @@ import {
 } from '../renderer/rendererContract';
 import * as actions from './controller/controllerActions';
 import * as coopClient from './controller/controllerCoopClient';
-import * as coopHost from './controller/controllerCoopHost';
 import * as feedback from './controller/controllerFeedback';
 import * as hubActions from './controller/controllerHubActions';
 import * as loopDriver from './controller/controllerLoop';
@@ -116,19 +115,7 @@ export class GameController {
     bindCampaignCombatTracker(this.world);
     bindHostFxCollector(this.world, this.state.fxBuffer, () => this.world.netRole === 'host');
 
-    this.net = new MultiplayerClient({
-      onLobbyChange: (state) => coopClient.handleLobbyChange(this, this.state, state),
-      onGameStarted: (payload) => coopClient.handleGameStarted(this, this.state, payload),
-      onRemoteInput: (slot, command) => this.state.remoteInputs.get(slot)?.ingest(command),
-      onRemoteAction: (slot, action) => coopHost.handleRemoteAction(this, this.state, slot, action),
-      onSnapshot: (snapshot) => coopClient.handleNetSnapshot(this, this.state, snapshot),
-      onRoomEvent: (event) => coopClient.handleRoomEvent(this, this.state, event),
-      onDirect: (payload) => coopClient.handleDirect(this, this.state, payload),
-      onPlayerLeft: (slot) => coopHost.handlePlayerLeft(this, this.state, slot),
-      onRoomClosed: (reason) =>
-        this.leaveCoop(reason === 'host_left' ? 'El anfitrión salió: la partida terminó.' : 'La sala se cerró.'),
-      onDisconnected: () => this.leaveCoop('Se perdió la conexión con el servidor.'),
-    });
+    this.net = coopClient.createCoopNetClient(this, this.state);
 
     this.loop = new GameLoop(
       {

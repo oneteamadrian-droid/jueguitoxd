@@ -19,6 +19,7 @@
     },
     "files": [
       "main.cjs",
+      "preload.cjs",
       "server.cjs",
       "dist/**/*"
     ],

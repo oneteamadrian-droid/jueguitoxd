@@ -15,8 +15,9 @@ import type {
   RoomLayout,
   SquadSeat,
 } from '../types';
-import type { MultiplayerLobbyState } from '../../engine/MultiplayerClient';
+import { MultiplayerClient, type MultiplayerLobbyState } from '../../engine/MultiplayerClient';
 import { RemoteInput } from '../../engine/RemoteInput';
+import * as coopHost from './controllerCoopHost';
 import { enterCityHubInWorld } from '../hub/cityHubSimulation';
 import { pollGamepad, syncSoundtrack } from './controllerFeedback';
 import {
@@ -52,12 +53,57 @@ export function subscribeNotice(state: ControllerState, listener: (n: MpNotice) 
   };
 }
 
+export function createCoopNetClient(ctrl: GameController, state: ControllerState): MultiplayerClient {
+  return new MultiplayerClient({
+    onLobbyChange: (lobby) => handleLobbyChange(ctrl, state, lobby),
+    onGameStarted: (payload) => handleGameStarted(ctrl, state, payload),
+    onRemoteInput: (slot, command) => state.remoteInputs.get(slot)?.ingest(command),
+    onRemoteAction: (slot, action) => coopHost.handleRemoteAction(ctrl, state, slot, action),
+    onSnapshot: (snapshot) => handleNetSnapshot(ctrl, state, snapshot),
+    onRoomEvent: (event) => handleRoomEvent(ctrl, state, event),
+    onDirect: (payload) => handleDirect(ctrl, state, payload),
+    onPlayerDisconnected: (slot, graceMs) => coopHost.handlePlayerDisconnected(ctrl, state, slot, graceMs),
+    onPlayerReconnected: (slot) => coopHost.handlePlayerReconnected(ctrl, state, slot),
+    onPlayerLeft: (slot) => coopHost.handlePlayerLeft(ctrl, state, slot),
+    onReconnecting: () => emitHudNow(ctrl, state),
+    onReconnected: (payload) => handleClientReconnected(ctrl, state, payload),
+    onRoomClosed: (reason) =>
+      ctrl.leaveCoop(reason === 'host_left' ? 'El anfitrión salió: la partida terminó.' : 'La sala se cerró.'),
+    onDisconnected: (reason) =>
+      ctrl.leaveCoop(
+        reason === 'window_expired'
+          ? 'Se agotó el tiempo de reconexión con la sala.'
+          : 'Se perdió la conexión con el servidor.',
+      ),
+  });
+}
+
+export function handleClientReconnected(
+  ctrl: GameController,
+  state: ControllerState,
+  payload: { roomCode: string; mode: 'lan' | 'online'; seed: string; slot: number },
+): void {
+  const w = ctrl.world;
+  w.netRole = 'client';
+  w.localSlot = payload.slot;
+  w.roomCode = payload.roomCode;
+  w.multiplayerMode = payload.mode;
+  state.predictor.reset();
+  state.lastInProgress = true;
+  notify(state, 'Reconectado a la partida.');
+  emitHudNow(ctrl, state);
+}
+
 export function handleLobbyChange(
   ctrl: GameController,
   state: ControllerState,
   lobbyState: MultiplayerLobbyState,
 ): void {
   for (const l of state.lobbyListeners) l(lobbyState);
+  if (lobbyState.status === 'reconnecting') {
+    emitHudNow(ctrl, state);
+    return;
+  }
   const wasInProgress = state.lastInProgress;
   state.lastInProgress = lobbyState.inProgress;
   // The host ended the run (or it ended for everyone): back to the lobby, still in the same room.
@@ -213,6 +259,30 @@ export function handleNetSnapshot(ctrl: GameController, state: ControllerState, 
   }
 }
 
+function applySyncedRoomLayout(
+  ctrl: GameController,
+  state: ControllerState,
+  layout: RoomLayout | undefined,
+  serial: unknown,
+): void {
+  const valid =
+    layout &&
+    typeof layout.width === 'number' &&
+    typeof layout.height === 'number' &&
+    Array.isArray(layout.wallBlocks) &&
+    Array.isArray(layout.obstacles) &&
+    layout.exitGate &&
+    layout.playerSpawn;
+  if (!valid) return;
+  ctrl.world.applyRemoteRoom(layout);
+  state.mirror = new ClientMirrorState();
+  state.mirror.lastRoomSerial = Number(serial) || 0;
+  state.predictor.reset();
+  state.pendingSnap = null;
+  state.pendingFx = [];
+  state.cameraSnapPending = true;
+}
+
 export function handleRoomEvent(
   ctrl: GameController,
   state: ControllerState,
@@ -228,23 +298,7 @@ export function handleRoomEvent(
     return;
   }
   if (ev.kind === 'room') {
-    const layout = ev.layout as RoomLayout | undefined;
-    const valid =
-      layout &&
-      typeof layout.width === 'number' &&
-      typeof layout.height === 'number' &&
-      Array.isArray(layout.wallBlocks) &&
-      Array.isArray(layout.obstacles) &&
-      layout.exitGate &&
-      layout.playerSpawn;
-    if (!valid) return;
-    ctrl.world.applyRemoteRoom(layout);
-    state.mirror = new ClientMirrorState();
-    state.mirror.lastRoomSerial = Number(ev.serial) || 0;
-    state.predictor.reset();
-    state.pendingSnap = null;
-    state.pendingFx = [];
-    state.cameraSnapPending = true;
+    applySyncedRoomLayout(ctrl, state, ev.layout as RoomLayout | undefined, ev.serial);
   }
 }
 
@@ -253,7 +307,19 @@ export function handleDirect(
   state: ControllerState,
   payload: Record<string, unknown>,
 ): void {
-  if (ctrl.world.netRole !== 'client' || payload.kind !== 'private') return;
+  if (ctrl.world.netRole !== 'client') return;
+  if (payload.kind === 'room_sync') {
+    applySyncedRoomLayout(ctrl, state, payload.layout as RoomLayout | undefined, payload.serial);
+    return;
+  }
+  if (payload.kind === 'full_snapshot') {
+    const snap = payload.snapshot as NetWorldSnapshot | undefined;
+    if (snap && typeof snap === 'object' && typeof snap.tick === 'number') {
+      handleNetSnapshot(ctrl, state, snap);
+    }
+    return;
+  }
+  if (payload.kind !== 'private') return;
   const st = payload.state as NetPrivateState | undefined;
   if (!st || typeof st !== 'object' || !st.stats) return;
   const hadModal = ctrl.world.upgradeChoices.length > 0 || Boolean(ctrl.world.pendingWeaponOffer);
