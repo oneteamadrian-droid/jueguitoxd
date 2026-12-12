@@ -15,8 +15,8 @@ export interface RendererViewportMetrics {
 }
 
 /**
- * Backend-agnostic presentation contract implemented by Canvas 2D today
- * and PixiJS v8 (WebGL) in subsequent milestones without touching simulation or React UI.
+ * Backend-agnostic presentation contract implemented by Canvas 2D
+ * and PixiJS v8 (WebGL) without touching simulation or React UI.
  */
 export interface IGameRenderer {
   readonly backend: RendererBackendId;
@@ -68,7 +68,7 @@ function defaultCanvasFactory(canvas: HTMLCanvasElement): IGameRenderer {
   return new CanvasRenderer(canvas);
 }
 
-/** Registers a pluggable renderer backend factory (e.g. PixiJS v8 in PR #34). */
+/** Registers a pluggable renderer backend factory (e.g. PixiJS v8). */
 export function registerRendererBackend(backend: RendererBackendId, factory: RendererFactory): void {
   registeredBackends.set(backend, factory);
 }
