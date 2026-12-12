@@ -1,10 +1,14 @@
 name: CI (revisión automática)
 
-# Se ejecuta en cada subida de código y en cada Pull Request.
+# Se ejecuta en pushes a main y en Pull Requests hacia main (evita doble corrida en el mismo PR).
 # Si algo se rompe, verás una ❌ roja en GitHub y NO se publicará nada roto.
 on:
   push:
+    branches:
+      - main
   pull_request:
+    branches:
+      - main
 
 jobs:
   verify:
@@ -13,19 +17,22 @@ jobs:
       - name: Descargar el código
         uses: actions/checkout@v4
 
-      - name: Instalar Node.js 22
+      - name: Instalar Node.js 22.18
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '22.18'
           cache: npm
 
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Revisar tipos (TypeScript)
+      - name: Revisar tipos (TypeScript estricto)
         run: npm run typecheck
 
-      - name: Pruebas automáticas (incluye cooperativo de 6 jugadores)
+      - name: Verificar guardas de arquitectura y determinismo
+        run: npm run check:guards
+
+      - name: Pruebas automáticas (incluye cooperativo de hasta 4 jugadores)
         run: npm test
 
       - name: Compilar el juego

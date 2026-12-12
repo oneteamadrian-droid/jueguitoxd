@@ -1,61 +1,92 @@
 # ARCHITECTURE.md — Solo un Roguelike Normal
 
-Documentación arquitectónica real y actualizada al código implementado en `solo-un-roguelike-normal` (`feat/renderer-interface-and-asset-manifest`).
+Documentación arquitectónica real y actualizada al estado vigente de `solo-un-roguelike-normal` (`main`).
 
 ## A. Arquitectura General y Fronteras de Capas
 
-- **Runtime**: Node.js `>= 22.18` (`"type": "module"`), TypeScript `^7.0.2`.
-- **Frontend**: React `^19.0.1`, Vite `^8.3.0`, Tailwind CSS `^4.3.3`, `lucide-react`, `motion`, `vite-plugin-pwa` `^2.0.0`.
-- **Backend / Co-op**: Express `^4.21.2`, `ws` `^8.23.1`, `dotenv`.
-- **Tests / Desktop**: `tsx` `^4.21.0` (`node:test`), `esbuild` `^0.25.0`, Electron `^35`.
+- **Runtime**: Node.js `>= 22.18` (`"type": "module"`), TypeScript `^7.0.2` (`"strict": true`).
+- **Frontend / Render**: React `^19.0.1`, Vite `^8.3.0`, PixiJS `^8.23.0` (WebGL 2.5D con fallback a Canvas 2D), Tailwind CSS `^4.3.3`, `lucide-react`, `motion`, `vite-plugin-pwa` `^2.0.0`.
+- **Backend / Co-op / LAN**: Express `^4.21.2`, `ws` `^8.23.1`, `dotenv` (`server.ts`, `serverMultiplayer.ts`, `serverReconnect.ts`, `serverRelay.ts`, `serverSanitizers.ts`, `serverSecurity.ts`).
+- **Tests / Desktop**: `tsx` `^4.21.0` (`node:test`, descubrimiento automático vía `scripts/run-tests.mjs`), `esbuild` `^0.25.0`, Electron `^35` (`electron/`).
 
 ```text
 src/data/*         → Catálogos estáticos puros (solo importan tipos de src/core/types.ts u otros src/data/*)
                      campaignActs, campaignWorldLore, factionCatalog, factionContracts, rpgCore, runes,
-                     doctrines, weapons, relics, bosses, encounters, classes, skills, balance, biomes, equipment
+                     doctrines, weapons*, relics*, bosses*, encounters, classes, skills*, balance, biomes, equipment
    ▲
-src/core/*         → Simulación determinista headless (SeededRng, cero DOM)
+src/core/*         → Simulación determinista headless (SeededRng / RngStreamRegistry, cero DOM)
    ├── GameController.ts → controller/{controllerActions, controllerHubActions, controllerRpgActions,
    │                                   controllerLoop, controllerFeedback, controllerModals,
-   │                                   controllerCoopHost, controllerCoopClient, controllerState}.ts
+   │                                   controllerCoopHost, controllerCoopClient, coopClientInput, controllerState}.ts
    ├── RunStateMachine.ts (title | hub | boss_intro | playing | paused | upgrade | gameover)
-   ├── World.ts (fachada de simulación, sin inflar; estado de Hub/Campaña en WeakMap externos)
+   ├── World.ts + world/{runStateStore, balanceScaling, worldSquad, worldCombat, worldEnemyDeath,
+   │                     worldSpawning, worldRoomLifecycle, worldInteractions, worldHudSnapshot,
+   │                     tacticalRoomProps, tacticalPropResolvers, ...}.ts
+   │   └── RunStateStore (world.runtime): estado vivo JSON-serializable (campaignCtx, cityHub,
+   │       tacticalProps, squadBrain, parryRuntime, procContext, standaloneClock)
+   ├── combat/{combatCaps, combatDamagePipeline, playerStatCache, procExecutionContext}.ts
+   │   ├── Pipeline de daño en 4 capas (Base → Aditiva [PlayerStatCache] → Multiplicativa/Skills → Crítico + Caps)
+   │   └── ProcExecutionContext (presupuesto unificado por tick, límite de re-entrancia e ICDs por slot)
    ├── hub/{cityHubState, cityHubSimulation, trainingDummySim, cityHubSnapshot, hubInternalTypes}.ts
    ├── rpg/{campaignAndContracts, campaignMapGenerator, campaignSanitizer, contractTracker,
    │        blacksmithCrafting, buildSynergyMatrix, rpgPersistence, rpgCharacter, rpgClasses,
    │        rpgEquipment, rpgBuilds, rpgHudBuilder, tacticalEncounterDirector, rpgEncounterDirector,
-   │        rpgItemization}.ts
-   ├── combat/combatCaps.ts (soft-caps, techo 14% jefe, economía punitiva de 6 HP)
-   └── net/{snapshotSerializer, snapshotApplier, netFxPipeline}.ts
+   │        rpgItemization, squadLoadout}.ts
+   └── net/{netTypes, snapshotSerializer, snapshotApplier, netFxPipeline}.ts
    ▲
-src/systems/*      → Sistemas a 60 Hz (Movement, Weapon, EnemyAI, Collision, Pet, Progression, Relic,
-                     enemyAI/{stageEscalation, eliteActiveAffixes, antiStaticPressure, bossPatterns*},
-                     rpg/{equipmentCombatHooks, runeAndDoctrineHooks, runeEffectExecutor})
+src/systems/*      → Sistemas a 60 Hz y registros modulares exhaustivos
+   ├── Weapons: WeaponSystem.ts + weapons/{weaponDispatchRegistry, weaponCoreHandlers, weaponExoticMechanics,
+   │            weaponChargeAndBeam, weaponPrimaryMelee, weaponFiring, weaponBallistics,
+   │            combatCommitmentAndParry, weaponStats, ...}.ts
+   ├── Relics:  RelicSystem.ts + relics/{relicHookRegistry, relicHookTypes, relicPrimitives,
+   │            relicElementalAndKillHooks, relicMobilityAndOrbitHooks, relicProjectileHooks,
+   │            relicExpandedBridge, relicDraft}.ts
+   ├── Skills:  skills/{classActiveSkills, classSkillRuntime, skillCombatHooks}.ts
+   │            + skills/classes/{classSkillRegistry, ironVanguardSkill, sigilAcolyteSkill,
+   │                              abyssStalkerSkill, plagueAlchemistSkill, chronoWardenSkill, classSkillShared}.ts
+   ├── Bosses & AI: EnemyAISystem.ts + enemyAI/{stageEscalation, eliteActiveAffixes, antiStaticPressure,
+   │                squadTacticsBrain, bossPatterns, bosses/bossPatternRegistry, bosses/*Patterns}.ts
+   └── Core/RPG: MovementSystem, CollisionSystem, PetSystem, ProgressionSystem,
+                 rpg/{equipmentCombatHooks, runeAndDoctrineHooks, runeEffectExecutor}.ts
    ▲
-src/engine/*       → Infraestructura determinista/headless (GameLoop, SeededRng, EventBus, Camera, InputManager,
-                     net/*, assets/{assetManifestTypes, assetManifestValidator, assetRegistry}.ts)
+src/engine/*       → Infraestructura determinista/headless (GameLoop, SeededRng, rngStreams [RngStreamRegistry],
+                     EventBus, Camera, InputManager, RemoteInput, MultiplayerClient, SpatialHashGrid, ObjectPool,
+                     net/{netProtocol, netSnapshotCodec, netTacticalCodec, netPrediction, netInterpolation,
+                          netReconnect, netMessageDispatch, netLanApi, netTelemetry}.ts,
+                     assets/{assetManifestTypes, assetManifestValidator, assetRegistry}.ts,
+                     audio/{musicSequencer, musicProfiles, sfxWeapons*, sfxCombatEnv}.ts)
    ▲
 src/renderer/*     → Capa pura de presentación desacoplada vía contrato IGameRenderer (rendererContract.ts)
-                     ├── Selector ?renderer=canvas|pixi con fallback determinista a Canvas 2D
-                     ├── CanvasRenderer.ts (implementación 2D HTML5 Canvas vigente)
+                     ├── Selector ?renderer=canvas|pixi con fallback automático y determinista a Canvas 2D
+                     ├── pixi/{PixiGameRenderer, pixiRoomAndDecalsLayer, pixiYSortedEntitiesLayer,
+                     │         pixiLightingAndEmissiveLayer, pixiEntityDrawing, pixiEmissiveCombatDrawing,
+                     │         pixiRoomGeometry, pixiColorAndTextureUtils}.ts (backend PixiJS v8 WebGL 2.5D)
+                     ├── CanvasRenderer.ts (implementación 2D HTML5 Canvas)
                      ├── depth/{depth25DMetrics, biomeArchitectureBake, cityHubDepth25D, ySortedWorldLayer, ...}.ts
                      └── layers/{cityHubLayer, actorsLayer, arenaFloorLayer, enemiesLayer, lightingLayer, ...}.ts
    ▲
-src/ui/*           → React HUD, Modales, Lobby y Móvil (jamás mutan simulación; toda acción pasa por GameController)
+src/ui/*           → React HUD, Modales, Lobby, LAN/Reconexión y Móvil (jamás mutan simulación; pasan por GameController)
                      ├── ui/hub/{HubOverlayHud, HubStationModals, CampaignMapPanel, FactionContractsPanel}.tsx
                      ├── ui/rpg/{BlacksmithForgeModal, BlacksmithForgePanels, BuildSynergyPanel, ...}.tsx
+                     ├── ui/{MultiplayerLobby, LanServerPanel, ReconnectBanner, CoopOverlays, ...}.tsx
                      └── ui/mobile/{mobileLayout.css, viewportLayout.ts, useMobileViewport.ts, TouchActionCluster.tsx}
+   ▲
+server*.ts / electron/* → Servidor autoritativo HTTP/WS + LAN offline + empaquetado Desktop Windows
+                     ├── server.ts, serverMultiplayer.ts, serverReconnect.ts, serverRelay.ts,
+                     │   serverSanitizers.ts, serverSecurity.ts
+                     └── electron/{main.cjs, preload.cjs, package.json, build-exe.bat} + scripts/{bundle-server, prepare-electron}.mjs
 ```
 
-### Comunicación por `EventBus`
-`EventBus<GameEvents>` conecta simulación → audio/juice (`controllerFeedback.ts`), FX co-op (`netFxPipeline.ts`), runas/doctrinas (`runeAndDoctrineHooks.ts`) y el tracker de contratos de campaña (`bindCampaignCombatTracker` en `campaignAndContracts.ts` escuchando `enemyKilled`, `enemyHit`, `playerDamaged`, `roomCleared` estrictamente fuera del Hub).
+### Comunicación por `EventBus` y PRNG Particionado
+- `EventBus<GameEvents>` conecta simulación → audio/juice (`controllerFeedback.ts`), FX co-op (`netFxPipeline.ts`), runas/doctrinas (`runeAndDoctrineHooks.ts`) y el tracker de contratos de campaña (`bindCampaignCombatTracker` en `campaignAndContracts.ts` escuchando `enemyKilled`, `enemyHit`, `playerDamaged`, `roomCleared` estrictamente fuera del Hub).
+- `RngStreamRegistry` (`src/engine/rngStreams.ts`) aísla `SeededRng` en 5 streams deterministas (`combat`, `ai`, `loot`, `props`, `vfx`) con captura y restauración de estado sin pérdida para que VFX o críticos no alteren secuencias de IA ni loot.
 
 ---
 
 ## B. Ciclo de Vida Completo (Hub ↔ Expedición)
 
-1. **Entrada al Hub**: Al pulsar **Iniciar Partida** en `TitleOverlay.tsx` (Solo) o al iniciar sala Co-op (`handleGameStarted` en `controllerCoopClient.ts`), `GameController.enterCityHub()` transiciona `RunStateMachine` a `'hub'`, inicializa `CityHubState` (adjuntado a `World` vía `WeakMap`) y posiciona a los 1–4 jugadores en la plaza central (`660, 445`). **Reto Diario** (`startDailyChallenge`) y `startNewRun()` / `new World(...)` conservan entrada directa a run para retrocompatibilidad.
-2. **Navegación en Ciudad-Hub**: `runHubSquadSystems` → `updateCityHubSimulation` ejecuta movimiento ágil (`HUB_MOVE_SPEED_MULT = 1.28`), dash, colisiones contra muros/pilares/estaciones, proximidad `[E]` y combate en vivo sobre el **Maniquí de Pruebas** (`normal` / `armored` / `boss` 14% clamp) aplicando equipo, runas y Doctrinas de PR #28 sin gastar recursos ni otorgar oro/XP/contratos.
+1. **Entrada al Hub**: Al pulsar **Iniciar Partida** en `TitleOverlay.tsx` (Solo) o al iniciar sala Co-op (`handleGameStarted` en `controllerCoopClient.ts`), `GameController.enterCityHub()` transiciona `RunStateMachine` a `'hub'`, inicializa `CityHubState` dentro de `world.runtime` (`RunStateStore`) y posiciona a los `1–4` jugadores (`MAX_PLAYERS = 4`) en la plaza central (`660, 445`). **Reto Diario** (`startDailyChallenge`) y `startNewRun()` / `new World(...)` conservan entrada directa a run para retrocompatibilidad.
+2. **Navegación en Ciudad-Hub**: `runHubSquadSystems` → `updateCityHubSimulation` ejecuta movimiento ágil (`HUB_MOVE_SPEED_MULT = 1.28`), dash, colisiones contra muros/pilares/estaciones, proximidad `[E]` y combate en vivo sobre el **Maniquí de Pruebas** (`normal` / `armored` / `boss` 14% clamp) aplicando equipo, runas y Doctrinas sin gastar recursos ni otorgar oro/XP/contratos.
 3. **Selección de Acto y Ruta**: En la **Mesa del Cartógrafo** (`CampaignMapPanel.tsx`), el jugador inspecciona los 5 Actos, elige estrategia de ruta y opcionalmente activa modificadores de Maestría (post-Acto V).
 4. **Inicio de Expedición**: Al interactuar con el **Portal de Expedición** (inmediato en Solo; votación/listo en Co-op) o lanzar desde la Mesa, `launchExpeditionFromHub` limpia el estado transitorio del Hub, activa el contexto de campaña (`beginWorldCampaignExpedition`), fija el bioma/etapa del Acto y transiciona a `'playing'` / `'boss_intro'`.
 5. **Progresión de Salas**: `worldSpawning.ts` y `stageEscalation.ts` aplican escalado hostil del Acto (HP moderado, tokens dinámicos de ataque, élites con afijos activos, jefe de cierre del Acto).
@@ -107,54 +138,68 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
 
 ---
 
-## F. Persistencia (`RpgProfileV4`, Sin Migración v5)
+## F. Combate en 4 Capas, `RunStateStore` y Persistencia (`RpgProfileV4`)
 
-`RpgProfileV4` (`src/data/rpgCore.ts`) se extiende únicamente con campos opcionales JSON-serializables (costuras listas para Save & Resume):
-
-- **Persistentes entre expediciones**: `campaignState`, `activeContracts`, `factionRanks`, `hubUnlocks`, `campaignDecisions`, `equippedGear`, `gearInventory`, `craftMaterials`, `runeInventory`, `unlockedForgeRecipes`, `level`, `attributes`, `factions`, `masteries`, `unlockedSkills`.
-- **Exclusivos de una run**: `world.enemies`, `world.pickups`, `world.shards`, `world.curses`, `world.route`, `world.appliedUpgrades`, `player.relics`, `WorldCampaignRunContext` (transitorio en `WeakMap`).
-- **Saneamiento estricto**: `sanitizeCampaignProfileExtensions` (invocado desde `migrateProfileV3ToV4` y `sanitizeRpgProfile` en `rpgPersistence.ts`) sanea JSON corrupto, `NaN`, contratos duplicados o excedentes (`> 2`), Actos inválidos y reputaciones fuera de `[-100, 100]`.
-
----
-
-## G. Cooperativo (1–4 Jugadores)
-
-- **Entrada y Hub compartido**: `handleGameStarted` (`controllerCoopClient.ts`) coloca a host y clientes en `phase: 'hub'`. El host corre `runHubSquadSystems` para todos los slots y envía `hub_enter` / `run_start`.
-- **Sincronización compacta**: `NetWorldSnapshot.hubState` (`NetHubSnapshot`) viaja cuantizado vía `encodeHubStateWire` / `decodeHubStateWire` en `src/engine/net/netTacticalCodec.ts` (`CompactWireSnapshot.hs`), manteniendo `netSnapshotCodec.ts` mínimo.
-- **Votación de Portal**: los clientes envían `{ type: 'hub_portal_ready' }` y `{ type: 'hub_interact' }`; el host gestiona `portal.readySlots` y la cuenta atrás de lanzamiento grupal.
+- **Pipeline de daño en 4 capas (`src/core/combat/combatDamagePipeline.ts`)**:
+  1. **Base**: daño crudo saneado de arma, proyectil o proc.
+  2. **Aditiva**: bonificadores cacheados por `PlayerStatCache` (`playerStatCache.ts`) de reliquias núcleo/expandidas y build RPG.
+  3. **Multiplicativa**: multiplicadores de itemización y `computeClassSkillDamageMultiplier` evaluados antes del techo de daño.
+  4. **Crítico y Caps**: soft-cap único `applyPlayerDamageSoftCap` (`<= 4.2x`), techo de crítico (`<= 3.25x`), límite de jefe (`clampIncomingBossDamage`, ~14% por golpe + DPS rodante) y mitigación por afijos.
+- **`ProcExecutionContext` (`src/core/combat/procExecutionContext.ts`)**: contexto por mundo en `world.runtime.procContext` que unifica el presupuesto de procs por tick, el techo de re-entrancia (`depth <= 1`) y los cooldowns internos (`icdsBySlot`) entre reliquias, equipo, runas y doctrinas.
+- **`RunStateStore` (`src/core/world/runStateStore.ts`)**: consolida el estado transitorio de simulación en `world.runtime` (plano y JSON-serializable: `campaignCtx`, `cityHub`, `tacticalProps`, `squadBrain`, `parryRuntime`, `procContext`, `standaloneClock`).
+- **`RpgProfileV4` (`src/data/rpgCore.ts`)**:
+  - **Persistentes entre expediciones**: `campaignState`, `activeContracts`, `factionRanks`, `hubUnlocks`, `campaignDecisions`, `equippedGear`, `gearInventory`, `craftMaterials`, `runeInventory`, `unlockedForgeRecipes`, `level`, `attributes`, `factions`, `masteries`, `unlockedSkills`.
+  - **Exclusivos de una run**: `world.enemies`, `world.pickups`, `world.shards`, `world.curses`, `world.route`, `world.appliedUpgrades`, `player.relics`, `world.runtime`.
+  - **Saneamiento estricto**: `sanitizeCampaignProfileExtensions` (invocado desde `migrateProfileV3ToV4` y `sanitizeRpgProfile` en `rpgPersistence.ts`) sanea JSON corrupto, `NaN`, contratos duplicados o excedentes (`> 2`), Actos inválidos y reputaciones fuera de `[-100, 100]`.
 
 ---
 
-## H. Extensibilidad (Añadir Contenido Sin Reescribir el Motor)
+## G. Cooperativo (1–4 Jugadores), Red y Servidor LAN/Electron
 
-- **Nuevo Acto (Acto VI+)**: añadir una entrada `CampaignActDef` a `CAMPAIGN_ACTS` (o pasarla a `resolveCampaignActs(extraActs)`) con `id`, `order`, `prerequisiteActId`, `bossId` y `crossroadsId`. `isCampaignActUnlocked`, `recordCampaignActCompletion` y `generateCampaignActMap` operan sobre el catálogo dinámicamente.
-- **Nueva Facción / Contrato**: añadir entrada en `HUB_FACTIONS` / `TACTICAL_CONTRACTS` (`src/data/factionContracts.ts`).
-- **Nuevo Jefe / Nodo de Mapa / NPC**: registrar en `src/data/bosses*.ts`, `CAMPAIGN_NODE_META` (`src/data/campaignActs.ts`) o `HUB_NPCS` (`src/data/campaignWorldLore.ts`).
+- **Capacidad canónica**: `MAX_PLAYERS = 4` (`src/core/config.ts`).
+- **Paridad host-guest y loadouts por asiento**: `src/core/rpg/squadLoadout.ts` y `src/core/controller/coopClientInput.ts` garantizan loadouts RPG independientes por slot, cursor remoto, paridad de combate y sincronización táctica.
+- **Módulos de red (`src/core/net/` y `src/engine/net/`)**:
+  - Contratos y snapshots: `netTypes.ts`, `snapshotSerializer.ts`, `snapshotApplier.ts`, `netSnapshotCodec.ts`, `netTacticalCodec.ts`, `netFxPipeline.ts`.
+  - Predicción, interpolación y reconexión: `netPrediction.ts`, `netInterpolation.ts`, `netReconnect.ts`, `netProtocol.ts`, `netMessageDispatch.ts`, `netLanApi.ts`, `netTelemetry.ts`.
+- **Hub compartido y Portal**: `handleGameStarted` (`controllerCoopClient.ts`) coloca a host y clientes en `phase: 'hub'`. El host corre `runHubSquadSystems`, sincroniza `NetHubSnapshot` vía `encodeHubStateWire` / `decodeHubStateWire` y gestiona la votación del portal (`hub_portal_ready` / `hub_interact`).
+- **Servidor autoritativo y Electron**: `server.ts`, `serverMultiplayer.ts`, `serverReconnect.ts` (ventana de reconexión), `serverRelay.ts`, `serverSanitizers.ts` y `serverSecurity.ts` (CORS, límites de tasa y orígenes permitidos). Para distribución de escritorio offline/LAN en Windows, `scripts/bundle-server.mjs` y `scripts/prepare-electron.mjs` empaquetan servidor y frontend dentro de `electron/`.
 
 ---
 
-## I. Contrato de Renderizado (`IGameRenderer`) y Manifiesto de Assets (`public/assets/`)
+## H. Extensibilidad (Registros Modulares Sin Reescribir el Motor)
 
-Para permitir el trasplante progresivo a **PixiJS v8 (WebGL)** y arte Hi-Bit real (spritesheets, tilesets y mapas LDtk) sin alterar la simulación determinista ni la UI React:
+- **Nueva Arma**: registrar definición en `src/data/weapons*.ts` y su manejador en `src/systems/weapons/weaponDispatchRegistry.ts`.
+- **Nueva Reliquia**: añadir en `src/data/relics*.ts` y conectar sus hooks en `src/systems/relics/relicHookRegistry.ts`.
+- **Nueva Skill `[Q]` de Clase**: registrar ejecutor en `src/systems/skills/classes/classSkillRegistry.ts`.
+- **Nuevo Jefe**: añadir en `src/data/bosses*.ts` y registrar su módulo de patrones en `src/systems/enemyAI/bosses/bossPatternRegistry.ts`.
+- **Nuevo Acto / Facción / Contrato / NPC**: declarar en `CAMPAIGN_ACTS` (`src/data/campaignActs.ts`), `HUB_FACTIONS` / `TACTICAL_CONTRACTS` (`src/data/factionContracts.ts`) o `HUB_NPCS` (`src/data/campaignWorldLore.ts`).
+
+---
+
+## I. Contrato de Renderizado (`IGameRenderer`), PixiJS v8 y `public/assets/`
 
 1. **Contrato agnóstico `IGameRenderer` (`src/renderer/rendererContract.ts`)**:
    - Define ciclo de vida unificado: `mount(canvas)`, `resize(width?, height?)`, `render(world, camera, pointer, phase, alpha, realDt)`, `getViewportMetrics()`, `clearRoomCaches()` y `dispose()`.
    - `GameController`, `controllerState.ts`, `controllerLoop.ts`, `controllerActions.ts` y `App.tsx` operan exclusivamente contra `IGameRenderer` y la factory `createGameRenderer(...)`.
-   - **Selector de backend (`?renderer=canvas|pixi`)**: `parseRendererBackend()` sanea cualquier valor inválido a `'canvas'`. Si se solicita `pixi` antes de registrar el backend WebGL (PR #34) o si WebGL no está disponible/falla al iniciar, `createGameRenderer()` degrada limpiamente a `CanvasRenderer` registrando el `fallbackReason` sin crashear.
-2. **Sistema de Manifiesto y Registro de Assets (`src/engine/assets/`)**:
-   - `assetManifestTypes.ts`: contrato v1 (`AssetManifest`) con `tileSizePx: 16 | 32`, `spritesheets` (estados `idle|run|dash|attack|parry|windup|hurt|death`, `pivotY` normalizado en `[0, 1]` para alineación 2.5D con `footY`, `normalMap` opcional, `placeholder`), `tilesets` por bioma/hub y `ldtkMaps` opcionales.
-   - `assetManifestValidator.ts`: validador/saneador puro (Node/browser-safe, cero DOM, cero RNG) que valida dimensiones, `frameCount > 0`, `fps` válidos, `pivotY ∈ [0, 1]`, bloquea path traversal (`..`, URLs externas, rutas absolutas, secuencias codificadas) y resuelve clips/frames de forma determinista con fallbacks seguros.
-   - `assetRegistry.ts`: registro asíncrono headless-safe (`loadManifest`, `loadManifestFromData`, `preloadTextures`, `resolveSpriteFrame`) con estados `idle | loading | ready | fallback` que omite precarga de entradas `placeholder: true` y jamás muta `SeededRng`.
-3. **Zona oficial de arte y mapas (`public/assets/`)**:
-   - `public/assets/` queda **explícitamente habilitada** como carpeta oficial para el manifiesto (`public/assets/manifest.json`), spritesheets, normal maps, tilesets y mapas LDtk, permitiendo intercambiar packs de arte de forma 100% data-driven.
-   - Los archivos raíz de `public/` (`icon.svg`, `apple-touch-icon.png`, `pwa-192x192.png`, `pwa-512x512.png`, `pwa-maskable-512x512.png`) permanecen **estrictamente congelados** para preservar la configuración PWA/Service Worker.
+2. **Backend PixiJS v8 WebGL 2.5D (`src/renderer/pixi/`)**:
+   - Implementado en `PixiGameRenderer.ts` y capas dedicadas (`pixiRoomAndDecalsLayer.ts`, `pixiYSortedEntitiesLayer.ts`, `pixiLightingAndEmissiveLayer.ts`, `pixiEntityDrawing.ts`, `pixiEmissiveCombatDrawing.ts`, `pixiRoomGeometry.ts`, `pixiColorAndTextureUtils.ts`).
+   - Seleccionable vía `?renderer=canvas|pixi` (`parseRendererBackend()`). Si WebGL no está disponible, falla la inicialización o se produce `webglcontextlost`, degrada de forma determinista y sin crashear a `CanvasRenderer` registrando `fallbackReason`.
+3. **Sistema de Manifiesto y Registro de Assets (`src/engine/assets/`)**:
+   - `assetManifestTypes.ts`, `assetManifestValidator.ts` (puro, headless-safe, bloquea path traversal y valida dimensiones/pivots) y `assetRegistry.ts` (`idle | loading | ready | fallback`, sin mutar `SeededRng`).
+4. **Regla de `public/` vs `public/assets/`**:
+   - **`public/assets/` habilitada**: carpeta oficial para `manifest.json`, spritesheets, normal maps, tilesets y mapas LDtk.
+   - **Raíz de `public/` congelada**: los iconos y archivos PWA en la raíz (`icon.svg`, `apple-touch-icon.png`, `pwa-192x192.png`, `pwa-512x512.png`, `pwa-maskable-512x512.png`) permanecen estrictamente congelados para preservar el Service Worker PWA.
 
 ---
 
-## J. Restricciones Técnicas y Suite de Verificación
+## J. Guardas Automáticas y Suite de Verificación
 
-- **Límite de líneas**: todos los módulos nuevos/modificados `< 500` líneas; monolitos protegidos (`World.ts` 470, `RelicSystem.ts` 499, `classActiveSkills.ts` 494, `bossPatterns*.ts`) con `net <= 0`; `App.tsx <= 468`.
-- **Determinismo estricto**: cero `Math.random()` en `src/core/`, `src/systems/`, `src/entities/` y `src/engine/`; solo `SeededRng`.
-- **Cero silenciamiento de tipos**: cero `as any`, `@ts-ignore` o `@ts-expect-error`.
-- **Cero dependencias npm nuevas** en esta etapa y archivos raíz de PWA/iconos en `public/` intactos (`public/assets/` habilitada únicamente para arte y mapas validados por `manifest.json`).
-- **Pipeline de verificación**: `npm run verify` (`tsc --noEmit`, suite completa incluyendo `src/engine/assetAndRendererContract.test.ts`, y `vite build`).
+- **Regla de tamaño permanente**: `<= 500` líneas por archivo de producción en `src/` (zona roja `>= 470` líneas con cambio neto `<= 0`).
+- **Determinismo estricto**: cero `Math.random(` en `src/core/`, `src/systems/`, `src/entities/` y `src/engine/`; solo `SeededRng` / `RngStreamRegistry`.
+- **Tipado estricto**: `"strict": true` en `tsconfig.json` y cero `as any`, `@ts-ignore` o `@ts-expect-error` en `src/`.
+- **Pipeline de verificación local y CI**:
+  - `npm run typecheck` (`tsc --noEmit`)
+  - `npm run check:guards` (`scripts/check-guards.mjs`)
+  - `npm test` (descubrimiento cross-platform de `src/**/*.test.ts` vía `scripts/run-tests.mjs`)
+  - `npm run build` (`vite build`)
+  - Atajo completo: `npm run verify`
