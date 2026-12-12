@@ -1,12 +1,12 @@
 import { MAX_PLAYERS } from '../core/config';
-import type { CharacterAppearance, NetWorldSnapshot, PlayerInputCommand, RoomSummary } from '../core/types';
+import type { CharacterAppearance, NetWorldSnapshot, PlayerInputCommand, RoomSummary, SquadLoadoutSnapshot } from '../core/types';
 import { dispatchServerMessage, type MultiplayerClientCallbacks } from './net/netMessageDispatch';
 import {
   NET_PROTOCOL_VERSION, createEmptyLobbyState, fetchNetworkInfoHttp, fetchRoomsHttp,
   loadSavedServerAddress, parseServerAddress, pingServerHttp, quantizeInputCommand,
   saveServerAddress, setLocalLanModeHttp,
-  type LanNetworkInfo, type MultiplayerConnectionStatus, type MultiplayerLobbyState,
-  type RemoteClientAction, type ServerEndpoints,
+  type CreateRoomParams, type JoinRoomParams, type LanNetworkInfo, type MultiplayerConnectionStatus,
+  type MultiplayerLobbyState, type RemoteClientAction, type ServerEndpoints,
 } from './net/netProtocol';
 import {
   DEFAULT_RECONNECT_WINDOW_MS, RECONNECT_BACKOFF_SCHEDULE_MS, ReconnectScheduler, WS_OPEN,
@@ -367,25 +367,14 @@ export class MultiplayerClient {
     if (wasInRoom) this.callbacks.onDisconnected?.(reason);
   }
 
-  public async createRoom(params: {
-    mode: 'lan' | 'online';
-    playerName: string;
-    seed: string;
-    appearance: CharacterAppearance;
-  }): Promise<void> {
+  public async createRoom(params: CreateRoomParams): Promise<void> {
     await this.ensureSocket();
     this.send({ type: 'create_room', protocol: NET_PROTOCOL_VERSION, ...params });
   }
 
-  public async joinRoom(params: { roomCode: string; playerName: string; appearance: CharacterAppearance }): Promise<void> {
+  public async joinRoom(params: JoinRoomParams): Promise<void> {
     await this.ensureSocket();
-    this.send({
-      type: 'join_room',
-      protocol: NET_PROTOCOL_VERSION,
-      roomCode: params.roomCode.trim().toUpperCase(),
-      playerName: params.playerName,
-      appearance: params.appearance,
-    });
+    this.send({ type: 'join_room', protocol: NET_PROTOCOL_VERSION, ...params, roomCode: params.roomCode.trim().toUpperCase() });
   }
 
   public async reconnectRoom(params: { roomCode: string; sessionToken: string }): Promise<void> {
@@ -403,8 +392,8 @@ export class MultiplayerClient {
     this.send({ type: 'set_ready', ready });
   }
 
-  public updateAppearance(appearance: CharacterAppearance): void {
-    this.send({ type: 'update_appearance', appearance });
+  public updateAppearance(appearance: CharacterAppearance, loadout?: SquadLoadoutSnapshot): void {
+    this.send({ type: 'update_appearance', appearance, ...(loadout ? { loadout } : {}) });
   }
 
   public startGame(): void {

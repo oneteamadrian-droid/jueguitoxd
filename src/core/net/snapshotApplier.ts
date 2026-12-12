@@ -7,14 +7,15 @@ import { initProjectile } from '../../entities/Projectile';
 import { AdaptiveInterpolator, type TrackedRemoteEntity } from '../../engine/net/netInterpolation';
 import type { ClientPredictor } from '../../engine/net/netPrediction';
 import { SeededRng } from '../../engine/SeededRng';
-import type {
-  EnemyEntity,
-  HazardEntity,
-  NetPrivateState,
-  NetWorldSnapshot,
-  PickupEntity,
-  PlayerEntity,
-  UpgradeOption,
+import {
+  ENEMY_STATUS_BITS,
+  type EnemyEntity,
+  type HazardEntity,
+  type NetPrivateState,
+  type NetWorldSnapshot,
+  type PickupEntity,
+  type PlayerEntity,
+  type UpgradeOption,
 } from '../types';
 import type { World } from '../World';
 import { invalidatePlayerStatCache } from '../combat/playerStatCache';
@@ -153,6 +154,14 @@ export function applyNetSnapshot(
     p.classShieldCharges = sp.classShieldCharges ?? 0;
     p.pressureLevel = sp.pressureLevel ?? 0;
     p.lockOnProgress = sp.lockOnProgress ?? 0;
+    p.parryWindowTimer = sp.parryWindowTimer ?? 0;
+    p.parryCooldown = sp.parryCooldown ?? 0;
+    p.triggerHeat = sp.triggerHeat ?? 0;
+    p.manaSpendPauseSec = sp.manaSpendPauseSec ?? 0;
+    p.lowManaFlashTimer = sp.lowManaFlashTimer ?? 0;
+    if (!isPredictedLocal) {
+      p.commitmentSlowTimer = sp.commitmentSlowTimer ?? 0;
+    }
 
     if (isPredictedLocal && predictor) {
       predictor.reconcile(world, p, {
@@ -167,6 +176,7 @@ export function applyNetSnapshot(
         dashDirY: sp.dashDirY,
         freezeTimer: sp.freezeTimer,
         trackingActive: sp.trackingActive,
+        commitmentSlowTimer: sp.commitmentSlowTimer ?? 0,
         lastProcessedSeq: sp.lastProcessedSeq,
       });
     } else {
@@ -218,6 +228,15 @@ export function applyNetSnapshot(
     e.maxDeathTimer = se.maxDeathTimer;
     e.isHeavyTelegraph = Boolean(se.isHeavyTelegraph);
     e.activeAffix = se.activeAffix;
+    const sm = se.statusMask ?? 0;
+    e.stunTimer = (sm & ENEMY_STATUS_BITS.STUN) !== 0 ? Math.max(e.stunTimer ?? 0, 0.25) : 0;
+    e.fractureTimer = (sm & ENEMY_STATUS_BITS.FRACTURE) !== 0 ? Math.max(e.fractureTimer ?? 0, 0.25) : 0;
+    e.burnTimer = (sm & ENEMY_STATUS_BITS.BURN) !== 0 ? Math.max(e.burnTimer ?? 0, 0.25) : 0;
+    e.bleedTimer = (sm & ENEMY_STATUS_BITS.BLEED) !== 0 ? Math.max(e.bleedTimer ?? 0, 0.25) : 0;
+    e.markTimer = (sm & ENEMY_STATUS_BITS.MARK) !== 0 ? Math.max(e.markTimer ?? 0, 0.25) : 0;
+    e.stingerStacks = se.stingerStacks ?? 0;
+    e.rpgAffix = se.rpgAffix;
+    e.bossVariantId = se.bossVariantId;
     e.activeAffixState = se.activeAffixVisual
       ? {
           timer: 0,
@@ -262,6 +281,9 @@ export function applyNetSnapshot(
     proj.radius = sp.radius;
     proj.color = sp.color;
     proj.isHeavyTelegraph = Boolean(sp.isHeavyTelegraph);
+    proj.parryReflected = Boolean(sp.parryReflected);
+    proj.overcharged = Boolean(sp.overcharged);
+    proj.relicTint = sp.relicTint ?? null;
     proj.life = Math.max(proj.life, 0.5);
     interp.pushSample(seen, `j${sp.id}`, proj, sp.x, sp.y, now, { vx: sp.vx, vy: sp.vy });
   }
@@ -306,6 +328,9 @@ export function applyNetSnapshot(
   });
 
   world.statusZones = snap.statusZones.map((z) => ({ ...z }));
+  world.classSkillZones = snap.classSkillZones
+    ? snap.classSkillZones.map((z) => ({ ...z, flags: [...z.flags] }))
+    : [];
   world.mortarTelegraphs = snap.mortarTelegraphs.map((m) => ({ ...m }));
   world.turrets = snap.turrets ? snap.turrets.map((t) => ({ ...t })) : [];
   world.bossBeams = snap.bossBeams ? snap.bossBeams.map((b) => ({ ...b })) : [];

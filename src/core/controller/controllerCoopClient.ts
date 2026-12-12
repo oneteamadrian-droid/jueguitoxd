@@ -11,14 +11,15 @@ import type {
   HudSnapshot,
   NetPrivateState,
   NetWorldSnapshot,
-  PlayerInputCommand,
   RoomLayout,
+  SquadLoadoutSnapshot,
   SquadSeat,
 } from '../types';
 import { MultiplayerClient, type MultiplayerLobbyState } from '../../engine/MultiplayerClient';
 import { RemoteInput } from '../../engine/RemoteInput';
-import { getEffectiveWeaponBaseCooldown } from '../../systems/weapons/weaponStats';
+import { sanitizeSquadLoadoutSnapshot } from '../rpg/squadLoadout';
 import * as coopHost from './controllerCoopHost';
+import { sendCoopClientInput } from './coopClientInput';
 import { enterCityHubInWorld } from '../hub/cityHubSimulation';
 import { pollGamepad, syncSoundtrack } from './controllerFeedback';
 import {
@@ -160,7 +161,7 @@ export function handleGameStarted(
   state: ControllerState,
   p: {
     seed: string;
-    players: Array<{ slot: number; name: string; appearance: CharacterAppearance }>;
+    players: Array<{ slot: number; name: string; appearance: CharacterAppearance; loadout?: SquadLoadoutSnapshot }>;
     mySlot: number;
     isHost: boolean;
     roomCode: string;
@@ -169,11 +170,15 @@ export function handleGameStarted(
 ): void {
   const roster: SquadSeat[] = [...p.players]
     .sort((a, b) => a.slot - b.slot)
-    .map((pl) => ({
-      slot: pl.slot,
-      name: (pl.name || `J${pl.slot + 1}`).slice(0, 16),
-      appearance: pl.appearance,
-    }));
+    .map((pl) => {
+      const loadout = pl.loadout ? sanitizeSquadLoadoutSnapshot(pl.loadout) : undefined;
+      return {
+        slot: pl.slot,
+        name: (pl.name || `J${pl.slot + 1}`).slice(0, 16),
+        appearance: pl.appearance,
+        ...(loadout ? { loadout } : {}),
+      };
+    });
   const w = ctrl.world;
   w.squadRoster = roster;
   w.localSlot = p.mySlot;
@@ -413,69 +418,8 @@ export function clientFixedUpdate(ctrl: GameController, state: ControllerState, 
     if (phase === 'playing') state.session.runSeconds += dt;
   }
   if ((phase === 'playing' || phase === 'hub') && state.clientTick % CLIENT_INPUT_EVERY_TICKS === 0) {
-    sendClientInput(ctrl, state, dt);
+    sendCoopClientInput(ctrl, state, dt);
   }
   ctrl.input.tickBuffers(dt);
   ctrl.input.endFixedStep();
-}
-
-function sendClientInput(ctrl: GameController, state: ControllerState, dt: number): void {
-  const w = ctrl.world;
-  const me = w.getLocalPlayer();
-  const snap = ctrl.input.getSnapshot();
-  let aim = me.aimAngle;
-  let hasAim = false;
-  if (snap.virtualAimActive) {
-    aim = snap.virtualAimAngle;
-    hasAim = true;
-  } else if (snap.pointer.inside) {
-    aim = Math.atan2(snap.pointer.worldY - me.y, snap.pointer.worldX - me.x);
-    hasAim = true;
-  }
-  if (hasAim && me.hp > 0) me.aimAngle = aim;
-  const cmd: PlayerInputCommand = {
-    moveX: snap.moveX,
-    moveY: snap.moveY,
-    aimAngle: aim,
-    hasExplicitAim: hasAim,
-    primaryHeld: snap.primaryHeld,
-    primaryJustPressed: ctrl.input.consumeFlickBuffer(),
-    secondaryHeld: snap.secondaryHeld,
-    dashPressed: ctrl.input.consumeDashBuffer(),
-    meleePressed: ctrl.input.consumeMeleeBuffer(),
-    abilityPressed: ctrl.input.consumeAbilityBuffer(),
-    classSkillPressed: ctrl.input.consumeClassSkillBuffer(),
-    interactPressed: false,
-  };
-  if (state.pendingWeaponSwitch !== null) {
-    cmd.weaponSwitchSlot = state.pendingWeaponSwitch;
-    state.pendingWeaponSwitch = null;
-  }
-  if (state.pendingWeaponCycle !== null) {
-    cmd.cycleWeaponDelta = state.pendingWeaponCycle;
-    state.pendingWeaponCycle = null;
-  }
-
-  // Immediate 60 Hz client-side prediction + local visual/audio responsiveness.
-  const pred = state.predictor.recordAndPredict(w, me, cmd, dt);
-  if (pred.dashed && me.hp > 0) {
-    state.predictor.markLocalDashFx(state.clientClock);
-    w.spawnDashGhost(me.x, me.y, me.aimAngle, me.appearance.visorColor);
-    w.spawnParticles(me.x, me.y, '#22d3ee', 8, 200, [2, 3.8]);
-    w.bus.emit('playerDashed', { x: me.x, y: me.y, dirX: me.dashDirX, dirY: me.dashDirY });
-  }
-  if ((cmd.primaryJustPressed || cmd.primaryHeld) && me.hp > 0) {
-    const fireInterval = Math.max(0.11, getEffectiveWeaponBaseCooldown(me, me.activeWeapon));
-    if (state.predictor.tryTriggerLocalShotFx(state.clientClock, fireInterval)) {
-      w.spawnMuzzleFlash(
-        me.x + Math.cos(aim) * 20,
-        me.y + Math.sin(aim) * 20,
-        aim,
-        me.appearance.visorColor,
-      );
-      w.bus.emit('shotFired', { x: me.x, y: me.y, angle: aim, weapon: me.activeWeapon });
-    }
-  }
-
-  ctrl.net.sendInput(cmd);
 }

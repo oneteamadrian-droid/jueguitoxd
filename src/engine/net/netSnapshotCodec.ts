@@ -1,10 +1,12 @@
 import type { CharacterAppearance, NetWorldSnapshot, WeaponId } from '../../core/types';
 import {
+  decodeClassSkillZonesWire,
   decodeEnemyTacticalWire,
   decodeHubStateWire,
   decodePlayerTacticalWire,
   decodeProjectileWire,
   decodeTacticalPropsWire,
+  encodeClassSkillZonesWire,
   encodeEnemyTacticalWire,
   encodeHubStateWire,
   encodePlayerTacticalWire,
@@ -221,6 +223,8 @@ export class SnapshotDeltaEncoder {
     if (sendHz) wire.hz = hz;
     if (pk.length > 0) wire.pk = pk;
     if (snap.statusZones.length > 0) wire.sz = snap.statusZones;
+    const wireClassZones = encodeClassSkillZonesWire(snap.classSkillZones);
+    if (wireClassZones) wire.cz = wireClassZones;
     if (snap.mortarTelegraphs.length > 0) wire.mg = snap.mortarTelegraphs;
     if (snap.bossBeams && snap.bossBeams.length > 0) wire.bb = snap.bossBeams;
     if (snap.turrets && snap.turrets.length > 0) wire.tu = snap.turrets;
@@ -412,6 +416,7 @@ export class SnapshotDeltaDecoder {
       hazards: this.lastHazards,
       pickups,
       statusZones: raw.sz ?? [],
+      ...(raw.cz ? { classSkillZones: decodeClassSkillZonesWire(raw.cz) } : {}),
       mortarTelegraphs: raw.mg ?? [],
       ...(raw.bb ? { bossBeams: raw.bb } : {}),
       ...(raw.tu ? { turrets: raw.tu } : {}),

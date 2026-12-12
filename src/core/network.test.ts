@@ -15,6 +15,15 @@ import type { GameEvents, NetFxEvent, NetWorldSnapshot, PetEntity, SquadSeat } f
 import { World } from './World';
 import { createPickup } from '../entities/Pickup';
 import { EventBus } from '../engine/EventBus';
+import { RemoteInput } from '../engine/RemoteInput';
+import { simulatePredictedStep } from '../engine/net/netPrediction';
+import { quantizeInputCommand } from '../engine/net/netProtocol';
+import { SnapshotDeltaDecoder, SnapshotDeltaEncoder } from '../engine/net/netSnapshotCodec';
+import { updateMovementSystem } from '../systems/MovementSystem';
+import { createEmptyRpgProfile } from './rpg/rpgCharacter';
+import { selectRpgClass } from './rpg/rpgClasses';
+import { equipGear } from './rpg/rpgEquipment';
+import { extractSquadLoadoutSnapshot, sanitizeSquadLoadoutSnapshot } from './rpg/squadLoadout';
 
 function createSquadWorld(count: number, seed: string, role: 'host' | 'client', localSlot = 0): World {
   const world = new World(new EventBus<GameEvents>(4), seed);
@@ -370,4 +379,66 @@ test('buildPrivateState and applyPrivateState sync valid slots and return null f
   clientSlot0.upgradeChoices = [{ id: 'stale', title: 'Stale', tag: 'Espada', summary: 'x', effect: { kind: 'noop' } }];
   applyPrivateState(clientSlot0, roundTrip(privForOther), new ClientMirrorState());
   assert.equal(clientSlot0.upgradeChoices.length, 0, 'non-owner client must clear stale modal choices');
+});
+
+test('tactical combat states, classSkillZones, enemy statuses, and projectile flags round-trip via compact codec', () => {
+  const host = createSquadWorld(2, 'TACRT1', 'host', 0);
+  const client = createSquadWorld(2, 'TACRT1', 'client', 1);
+  client.applyRemoteRoom(roundTrip(host.room));
+  const p = host.players[0];
+  p.parryWindowTimer = 0.14; p.parryCooldown = 0.62; p.triggerHeat = 0.75;
+  p.manaSpendPauseSec = 0.45; p.lowManaFlashTimer = 0.3; p.commitmentSlowTimer = 0.2;
+  const e = host.enemies[0];
+  e.stunTimer = 1.2; e.fractureTimer = 2; e.burnTimer = 1.5; e.bleedTimer = 1; e.markTimer = 3;
+  e.stingerStacks = 4; e.rpgAffix = 'vampiric'; e.bossVariantId = 'overclocked';
+  host.classSkillZones = [{ id: 901, kind: 'stasis_dome', ownerSlot: 1, x: 410, y: 290, radius: 135, timer: 2.4, maxTimer: 3.5, color: '#38bdf8', secondaryColor: '#e0f2fe', damage: 20, flags: ['slow'] }];
+  const pr = host.spawnProjectile({ owner: 'player', kind: 'bolt', x: 250, y: 260, vx: 650, vy: 0, radius: 6, damage: 50, maxLife: 1.5, pierceLeft: 1, color: '#fef08a', relicTint: '#fde047' });
+  pr.parryReflected = true; pr.overcharged = true;
+  const wire = roundTrip(new SnapshotDeltaEncoder().encode(buildNetSnapshot(host, { tick: 5, phase: 'playing', roomSerial: 1, modalSecondsLeft: 0, fx: [] })));
+  applyNetSnapshot(client, new SnapshotDeltaDecoder().decode(wire), new ClientMirrorState(), 0.1);
+  const cp = client.getPlayerBySlot(0)!;
+  assert.deepEqual([cp.parryWindowTimer, cp.parryCooldown, cp.triggerHeat, cp.manaSpendPauseSec, cp.lowManaFlashTimer, cp.commitmentSlowTimer], [0.14, 0.62, 0.75, 0.45, 0.3, 0.2]);
+  assert.equal(client.classSkillZones[0]?.kind, 'stasis_dome');
+  const ce = client.enemies.find((x) => x.id === e.id)!;
+  assert.ok((ce.stunTimer ?? 0) > 0 && (ce.fractureTimer ?? 0) > 0 && (ce.burnTimer ?? 0) > 0 && (ce.bleedTimer ?? 0) > 0 && (ce.markTimer ?? 0) > 0);
+  assert.deepEqual([ce.stingerStacks, ce.rpgAffix, ce.bossVariantId], [4, 'vampiric', 'overclocked']);
+  let found: [boolean | undefined, boolean | undefined, string | null | undefined] | null = null;
+  client.projectiles.forEachActive((proj) => { if (proj.id === pr.id) found = [proj.parryReflected, proj.overcharged, proj.relicTint]; });
+  assert.deepEqual(found, [true, true, '#fde047']);
+});
+
+test('prediction with commitmentSlowTimer matches host and RemoteInput hydrates aimWorldX/Y pointer', () => {
+  const host = createSquadWorld(1, 'COMMIT1', 'host', 0);
+  const guest = createSquadWorld(1, 'COMMIT1', 'client', 0);
+  guest.applyRemoteRoom(roundTrip(host.room));
+  host.player.commitmentSlowTimer = 0.2; guest.player.commitmentSlowTimer = 0.2;
+  const ri = new RemoteInput();
+  ri.ingest(quantizeInputCommand({ moveX: 1, moveY: 0, aimAngle: 0.25, hasExplicitAim: true, hasAimWorld: true, aimWorldX: 642.44, aimWorldY: 318.76, primaryHeld: false, primaryJustPressed: false, secondaryHeld: false, dashPressed: false, meleePressed: false, abilityPressed: false, interactPressed: false }));
+  const rSnap = ri.getSnapshot();
+  assert.deepEqual([rSnap.pointer.inside, rSnap.virtualAimActive, rSnap.pointer.worldX, rSnap.pointer.worldY], [true, false, 642.4, 318.8]);
+  for (let i = 0; i < 6; i++) {
+    updateMovementSystem(host, ri, 1 / 60);
+    host.player.commitmentSlowTimer = Math.max(0, (host.player.commitmentSlowTimer ?? 0) - 1 / 60);
+    simulatePredictedStep(guest, guest.player, { moveX: 1, moveY: 0, aimAngle: host.player.aimAngle, hasExplicitAim: true, dashPressed: false }, 1 / 60);
+  }
+  assert.ok(Math.abs(host.player.x - guest.player.x) < 0.05);
+});
+
+test('SquadLoadoutSnapshot gives each seat independent class/gear and sanitizes tampered stats', () => {
+  const hostProf = selectRpgClass(createEmptyRpgProfile(), 'iron_vanguard');
+  let guestProf = selectRpgClass(createEmptyRpgProfile(), 'chrono_warden');
+  guestProf.gearInventory.push({ uid: 'custom_rail', templateId: 'wpn_brutal_rail', slot: 'base_weapon', rarity: 'legendary', tags: ['critico'], affixes: [], upgradeLevel: 1, maxSockets: 3, sockets: [null, null, null] });
+  guestProf = equipGear(guestProf, 'custom_rail', 'base_weapon').profile;
+  const cleanGuest = sanitizeSquadLoadoutSnapshot({ ...extractSquadLoadoutSnapshot(guestProf), level: 1, attributes: { strength: 99, dexterity: 99, intellect: 0, vigor: 0, luck: 0 } });
+  assert.ok(cleanGuest && cleanGuest.attributes.strength === 0 && cleanGuest.attributes.dexterity === 0);
+  const world = new World(new EventBus<GameEvents>(4), 'LOADOUT1');
+  world.rpgProfile = hostProf;
+  world.squadRoster = [
+    { slot: 0, name: 'Host', appearance: world.appearance, loadout: extractSquadLoadoutSnapshot(hostProf) },
+    { slot: 1, name: 'Guest', appearance: world.appearance, loadout: cleanGuest },
+    { slot: 2, name: 'Fallback', appearance: world.appearance },
+  ];
+  world.initPlayers();
+  assert.deepEqual([world.getPlayerBySlot(0)?.classId, world.getPlayerBySlot(1)?.classId, world.getPlayerBySlot(1)?.activeWeapon, world.getPlayerBySlot(2)?.classId], ['iron_vanguard', 'chrono_warden', 'railgun', 'iron_vanguard']);
+  assert.notEqual(world.getPlayerBySlot(0)?.activeWeapon, world.getPlayerBySlot(1)?.activeWeapon);
 });

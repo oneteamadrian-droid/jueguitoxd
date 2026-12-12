@@ -1,3 +1,4 @@
+import type { BossVariantId, ExtendedEliteAffixId } from '../../data/rpgEncounters';
 import type {
   ActiveEliteAffixId,
   BossArchetypeId,
@@ -17,6 +18,7 @@ import type {
   PlayerInputCommand,
   ProjectileKind,
   RoomMutatorId,
+  SquadLoadoutSnapshot,
   StatusZoneEntity,
   TurretPodEntity,
   UpgradeModalMode,
@@ -49,6 +51,21 @@ export interface MultiplayerLobbyState {
   error: string | null;
   reconnectAttempt?: number;
   reconnectRemainingMs?: number;
+}
+
+export interface CreateRoomParams {
+  mode: 'lan' | 'online';
+  playerName: string;
+  seed: string;
+  appearance: CharacterAppearance;
+  loadout?: SquadLoadoutSnapshot;
+}
+
+export interface JoinRoomParams {
+  roomCode: string;
+  playerName: string;
+  appearance: CharacterAppearance;
+  loadout?: SquadLoadoutSnapshot;
 }
 
 export interface RemoteClientAction {
@@ -190,6 +207,12 @@ export interface CompactWirePlayer {
   sh?: number;
   pr?: number;
   lo?: number;
+  pw?: number;
+  pc?: number;
+  th?: number;
+  mp?: number;
+  lm?: number;
+  cm?: number;
   m?: CompactPlayerMeta;
 }
 
@@ -238,9 +261,13 @@ export interface CompactWireEnemy {
   hv?: 1;
   af?: ActiveEliteAffixId;
   av?: CompactWireActiveAffixVisual;
+  st?: number;
+  sg?: number;
+  ra?: ExtendedEliteAffixId;
+  bv?: BossVariantId;
 }
 
-/** [id, ownerBit(0=player,1=enemy), kind, x, y, vx, vy, radius, color, isHeavyTelegraph?(1)] */
+/** [id, ownerBit(0=player,1=enemy), kind, x, y, vx, vy, radius, color, flagsBitmask?, relicTint?] */
 export type CompactWireProjectile = [
   number,
   0 | 1,
@@ -251,7 +278,21 @@ export type CompactWireProjectile = [
   number,
   number,
   string,
-  1?,
+  number?,
+  string?,
+];
+/** [id, kindIdx(0..4), ownerSlot, x, y, radius, timer, maxTimer, color, secondaryColor] */
+export type CompactWireClassSkillZone = [
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  string,
+  string,
 ];
 /** [id, kind, x, y, radius, hp, maxHp, hitFlash] */
 export type CompactWireHazard = [number, HazardKind, number, number, number, number, number, number];
@@ -320,6 +361,7 @@ export interface CompactWireSnapshot {
   hz?: CompactWireHazard[];
   pk?: CompactWirePickup[];
   sz?: StatusZoneEntity[];
+  cz?: CompactWireClassSkillZone[];
   mg?: MortarTelegraph[];
   bb?: BossBeamTelegraph[];
   tu?: TurretPodEntity[];
@@ -344,6 +386,12 @@ export function isCompactWireSnapshot(value: unknown): value is CompactWireSnaps
 
 /** Quantizes outbound client input axes & aim angle to keep 60 Hz frames compact (~160 bytes). */
 export function quantizeInputCommand(cmd: PlayerInputCommand): PlayerInputCommand {
+  const hasAimWorld =
+    Boolean(cmd.hasAimWorld ?? (typeof cmd.aimWorldX === 'number' && typeof cmd.aimWorldY === 'number')) &&
+    typeof cmd.aimWorldX === 'number' &&
+    Number.isFinite(cmd.aimWorldX) &&
+    typeof cmd.aimWorldY === 'number' &&
+    Number.isFinite(cmd.aimWorldY);
   const out: PlayerInputCommand = {
     ...(cmd.seq !== undefined ? { seq: cmd.seq } : {}),
     ...(cmd.dt !== undefined ? { dt: Math.round(cmd.dt * 10000) / 10000 } : {}),
@@ -351,6 +399,9 @@ export function quantizeInputCommand(cmd: PlayerInputCommand): PlayerInputComman
     moveY: Math.round(cmd.moveY * 1000) / 1000,
     aimAngle: q2(cmd.aimAngle),
     hasExplicitAim: cmd.hasExplicitAim,
+    ...(hasAimWorld
+      ? { hasAimWorld: true, aimWorldX: q1(cmd.aimWorldX!), aimWorldY: q1(cmd.aimWorldY!) }
+      : {}),
     primaryHeld: cmd.primaryHeld,
     primaryJustPressed: cmd.primaryJustPressed,
     secondaryHeld: cmd.secondaryHeld,

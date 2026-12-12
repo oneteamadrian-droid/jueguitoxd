@@ -20,6 +20,7 @@ import {
   generateSessionToken,
   sanitizeAppearancePayload,
   sanitizeInputCommand,
+  sanitizeLobbyLoadoutPayload,
   sanitizePlayerName,
   sanitizeRoomCode,
   sanitizeSeed,
@@ -164,6 +165,7 @@ export function attachMultiplayerServer(
         const seed = sanitizeSeed(msg.seed);
         const name = sanitizePlayerName(msg.playerName, 'J1');
         const appearance = sanitizeAppearancePayload(msg.appearance, 0);
+        const loadout = sanitizeLobbyLoadoutPayload(msg.loadout);
 
         const room: MultiplayerRoom = {
           roomCode,
@@ -184,6 +186,7 @@ export function attachMultiplayerServer(
               disconnectedAt: null,
               disconnectTimer: null,
               appearance,
+              ...(loadout ? { loadout } : {}),
             },
           ],
         };
@@ -229,6 +232,7 @@ export function attachMultiplayerServer(
           name = `${baseName.slice(0, 13)} ${n}`;
         }
         const appearance = sanitizeAppearancePayload(msg.appearance, assignedSlot);
+        const loadout = sanitizeLobbyLoadoutPayload(msg.loadout);
         room.members.push({
           clientId,
           sessionToken: generateSessionToken(),
@@ -241,6 +245,7 @@ export function attachMultiplayerServer(
           disconnectedAt: null,
           disconnectTimer: null,
           appearance,
+          ...(loadout ? { loadout } : {}),
         });
         membership.roomCode = roomCode;
         broadcastRoomState(room);
@@ -280,6 +285,9 @@ export function attachMultiplayerServer(
 
       if (type === 'update_appearance') {
         member.appearance = sanitizeAppearancePayload(msg.appearance, member.slot);
+        if (msg.loadout !== undefined) {
+          member.loadout = sanitizeLobbyLoadoutPayload(msg.loadout);
+        }
         broadcastRoomState(room);
         return;
       }

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameController } from '../core/GameController';
 import { COOP_SCALING, MAX_PLAYERS, PLAYER_SLOT_COLORS } from '../core/config';
+import { extractSquadLoadoutSnapshot } from '../core/rpg/squadLoadout';
 import type { CharacterAppearance, RoomSummary } from '../core/types';
 import {
   loadSavedServerAddress,
@@ -160,7 +161,8 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
         const updated = await net.setLocalLanMode(true);
         if (aliveRef.current && updated) setNetInfo(updated);
       }
-      await net.createRoom({ mode, playerName: effectiveName, seed, appearance });
+      const loadout = extractSquadLoadoutSnapshot(controller.world.rpgProfile);
+      await net.createRoom({ mode, playerName: effectiveName, seed, appearance, loadout });
     } finally {
       if (aliveRef.current) setBusy(false);
     }
@@ -171,7 +173,8 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
     rememberName();
     setBusy(true);
     try {
-      await net.joinRoom({ roomCode: code, playerName: effectiveName, appearance });
+      const loadout = extractSquadLoadoutSnapshot(controller.world.rpgProfile);
+      await net.joinRoom({ roomCode: code, playerName: effectiveName, appearance, loadout });
     } finally {
       setBusy(false);
     }

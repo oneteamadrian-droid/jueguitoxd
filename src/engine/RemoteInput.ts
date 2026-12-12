@@ -15,6 +15,9 @@ export class RemoteInput implements PlayerInputSource {
   private moveY = 0;
   private aimAngle = 0;
   private hasAim = false;
+  private pointerWorldX = 0;
+  private pointerWorldY = 0;
+  private pointerInside = false;
   private primaryHeld = false;
   private secondaryHeld = false;
   private dashBuffer = 0;
@@ -99,6 +102,17 @@ export class RemoteInput implements PlayerInputSource {
     }
     this.hasAim = Boolean(cmd.hasExplicitAim) && Number.isFinite(cmd.aimAngle);
     if (this.hasAim) this.aimAngle = cmd.aimAngle;
+    const hasAimWorld =
+      Boolean(cmd.hasAimWorld ?? (typeof cmd.aimWorldX === 'number' && typeof cmd.aimWorldY === 'number')) &&
+      typeof cmd.aimWorldX === 'number' &&
+      Number.isFinite(cmd.aimWorldX) &&
+      typeof cmd.aimWorldY === 'number' &&
+      Number.isFinite(cmd.aimWorldY);
+    this.pointerInside = hasAimWorld;
+    if (hasAimWorld) {
+      this.pointerWorldX = cmd.aimWorldX!;
+      this.pointerWorldY = cmd.aimWorldY!;
+    }
     this.primaryHeld = Boolean(cmd.primaryHeld);
     this.secondaryHeld = Boolean(cmd.secondaryHeld);
     if (cmd.primaryJustPressed) this.flickBuffer = BUFFER_SECONDS;
@@ -188,6 +202,9 @@ export class RemoteInput implements PlayerInputSource {
   public clear(): void {
     this.moveX = 0;
     this.moveY = 0;
+    this.pointerWorldX = 0;
+    this.pointerWorldY = 0;
+    this.pointerInside = false;
     this.primaryHeld = false;
     this.secondaryHeld = false;
     this.dashBuffer = 0;
@@ -214,14 +231,14 @@ export class RemoteInput implements PlayerInputSource {
       primaryHeld: this.primaryHeld,
       primaryJustPressed: this.flickBuffer > 0,
       secondaryHeld: this.secondaryHeld,
-      virtualAimActive: this.hasAim,
+      virtualAimActive: this.hasAim && !this.pointerInside,
       virtualAimAngle: this.aimAngle,
       pointer: {
         screenX: 0,
         screenY: 0,
-        worldX: 0,
-        worldY: 0,
-        inside: false,
+        worldX: this.pointerWorldX,
+        worldY: this.pointerWorldY,
+        inside: this.pointerInside,
         primaryHeld: this.primaryHeld,
         secondaryHeld: this.secondaryHeld,
       },

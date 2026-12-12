@@ -102,6 +102,7 @@ export function buildPublicPlayers(room: MultiplayerRoom) {
     isHost: m.isHost,
     connected: m.connected,
     appearance: m.appearance,
+    ...(m.loadout ? { loadout: m.loadout } : {}),
   }));
 }
 
