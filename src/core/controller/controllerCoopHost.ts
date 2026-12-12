@@ -237,6 +237,7 @@ export function handlePlayerReconnected(ctrl: GameController, state: ControllerS
     kind: 'room_sync',
     serial: state.roomSerial,
     layout: w.room,
+    ...(w.runtime.stageGraph ? { stageGraph: w.runtime.stageGraph } : {}),
     seed: w.seed,
     phase: ctrl.fsm.phase,
   });
@@ -288,7 +289,12 @@ export function coopHostAfterTick(ctrl: GameController, state: ControllerState):
   if (w.room !== state.netRoomRef) {
     state.netRoomRef = w.room;
     state.roomSerial += 1;
-    ctrl.net.sendRoomEvent({ kind: 'room', serial: state.roomSerial, layout: w.room });
+    ctrl.net.sendRoomEvent({
+      kind: 'room',
+      serial: state.roomSerial,
+      layout: w.room,
+      ...(w.runtime.stageGraph ? { stageGraph: w.runtime.stageGraph } : {}),
+    });
     state.lastSentPhase = '';
   }
 

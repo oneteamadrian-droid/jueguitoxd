@@ -2,6 +2,7 @@ import React from 'react';
 import type { ExitDirection, HudSnapshot } from '../../core/types';
 import type { MobileLayoutState } from '../mobile/viewportLayout';
 import { InteractionPrompts } from './InteractionPrompts';
+import { StageMinimap } from '../StageMinimap';
 
 const SHORT_DIR: Record<ExitDirection, string> = {
   north: 'N',
@@ -176,7 +177,9 @@ export const MobileCompactHud: React.FC<MobileCompactHudProps> = React.memo(({
                 </span>
               ) : (
                 <span>
-                  E{hud.floorNumber}·{hud.roomInStage}/{hud.roomsInCurrentStage}
+                  {hud.stageMinimap
+                    ? `${hud.stageMinimap.stageLabel}`
+                    : `E${hud.floorNumber}·${hud.roomInStage}/${hud.roomsInCurrentStage}`}
                 </span>
               )}
               {hud.roomCleared ? (
@@ -248,6 +251,13 @@ export const MobileCompactHud: React.FC<MobileCompactHudProps> = React.memo(({
           )}
         </div>
       </div>
+
+      {/* Compact corner stage minimap on mobile (top-right, clear of headers & bottom touch controls) */}
+      {hud.stageMinimap && !boss && (
+        <div className="self-end mt-1">
+          <StageMinimap stage={hud.stageMinimap} compact />
+        </div>
+      )}
 
       {/* Transient floating notifications & contextual [E] prompts — clears mobile SquadHud in co-op */}
       <div className={`${hud.squad.length > 1 ? 'mt-6' : 'mt-1'} flex flex-col items-center gap-1 max-w-[300px]`}>

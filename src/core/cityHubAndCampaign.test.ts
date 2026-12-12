@@ -15,6 +15,7 @@ import { applyNetSnapshot, buildNetSnapshot, ClientMirrorState } from './netSnap
 import { RunStateMachine } from './RunStateMachine';
 import type { GameEvents } from './types';
 import { World } from './World';
+import { beginStageExpedition, enterStageNode } from './expedition/stageRoomPersistence';
 import {
   cycleHubDummyMode,
   enterCityHubInWorld,
@@ -374,12 +375,12 @@ test('Completing Act I auto-advances Hub portal to Act II, preserves manual sele
   assert.equal(buildHudCityHubSnapshot(world)?.selectedActId, 'act_1_bastion');
   assert.equal(buildHudCityHubSnapshot(world)?.selectedActRoman, 'I');
 
-  // Launch Act I expedition, clear Act I boss, and return to City-Hub
+  // Launch Act I expedition, clear Act I Stage 1-5 Boss, and return to City-Hub
   const launched = launchExpeditionFromCityHub(world);
   assert.equal(launched.actId, 'act_1_bastion');
-  world.room.floorNumber = 1;
-  world.room.isBossRoom = true;
-  world.bus.emit('roomCleared', { roomNumber: 5, floorNumber: 1, isBossRoom: true });
+  const stage5 = beginStageExpedition(world, 'act_1_bastion', 5);
+  enterStageNode(world, stage5.exitNodeId, 'south', false);
+  world.bus.emit('roomCleared', { roomNumber: world.room.roomNumber, floorNumber: 5, isBossRoom: true });
 
   const hubAfterAct1 = enterCityHubInWorld(world, 'ACTADV1');
   hubAfterAct1.nearStationBySlot[0] = 'expedition_portal';

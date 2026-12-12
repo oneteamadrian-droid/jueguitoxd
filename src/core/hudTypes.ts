@@ -5,6 +5,8 @@ import type { RelicId, RelicRarity, RelicTag, TagSynergyId } from '../data/relic
 import type { EquipmentInstance, EquipmentSlot, EquipmentTag } from '../data/equipment';
 import type { ActiveContractState, CampaignPersistentState, FactionStandingState } from '../data/rpgCore';
 import type { HudCityHubSnapshot } from './hub/cityHubState';
+import type { StageMinimapEdge, StageMinimapNode, StageMinimapSnapshot } from '../data/expeditionStages';
+export type { StageMinimapEdge, StageMinimapNode, StageMinimapSnapshot };
 import type { BuildSynergyMatrix } from './rpg/buildSynergyMatrix';
 import type { ObstacleRect } from './roomTypes';
 import type { UpgradeOption } from './entityTypes';
@@ -408,6 +410,7 @@ export interface HudSnapshot {
   /** Seconds left before the open window auto-resolves (co-op only; 0 in solo). */
   modalSecondsLeft: number;
   minimap: MinimapSnapshot;
+  stageMinimap?: StageMinimapSnapshot | null;
   rpg?: HudRpgSnapshot;
   actRoute?: HudActRouteSnapshot;
   hub?: HudCityHubSnapshot;

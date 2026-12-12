@@ -4,6 +4,7 @@
  * Pure headless TypeScript (zero DOM).
  */
 import { CAMPAIGN_ACTS, getCampaignActById } from '../../data/campaignActs';
+import { EXPEDITION_STAGES_PER_ACT } from '../../data/expeditionStages';
 import { CROSSROADS_OPTION_MAP } from '../../data/campaignWorldLore';
 import {
   HUB_FACTION_MAP,
@@ -281,7 +282,11 @@ export function bindCampaignCombatTracker(world: World): void {
 
     if (isBossRoom && ctx.inCampaignExpedition && !ctx.actClearedBannerSent) {
       const act = getCampaignActById(ctx.actId);
-      if (world.room.floorNumber >= act.startingStage) {
+      const sg = world.runtime.stageGraph;
+      const isActFinale = sg
+        ? sg.stageIndex === EXPEDITION_STAGES_PER_ACT && sg.nodes[sg.currentNodeId]?.kind === 'boss'
+        : world.room.floorNumber >= act.startingStage;
+      if (isActFinale) {
         ctx.actClearedBannerSent = true;
         const comp = recordCampaignActCompletion(world.rpgProfile, ctx.actId, ctx.bossDefeatedInRun ?? act.bossId);
         world.rpgProfile = updateCachedRpgProfile(comp.profile);

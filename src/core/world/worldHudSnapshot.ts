@@ -44,6 +44,7 @@ import {
   getWeaponCooldown,
 } from '../../systems/weapons/weaponStats';
 import { buildHudCityHubSnapshot } from '../hub/cityHubState';
+import { buildStageMinimapSnapshot } from '../expedition/stageRoomBuilder';
 import { buildHudActRouteSnapshot, buildHudRpgSnapshot } from '../rpg/rpgHudBuilder';
 import { isNearNarrativeLandmark } from './worldEvents';
 
@@ -270,6 +271,7 @@ export function buildHudSnapshot(
     activeNarrativeEvent,
     rpg: buildHudRpgSnapshot(world, world.player),
     actRoute: buildHudActRouteSnapshot(world, world.player),
+    stageMinimap: phase === 'hub' ? null : buildStageMinimapSnapshot(world),
     hub: phase === 'hub' ? buildHudCityHubSnapshot(world) : undefined,
     riskSkulls: world.room.riskSkulls ?? (world.room.isBossRoom ? 3 : world.room.isEliteRoom ? 2 : 1),
     secretWallFound: Boolean(world.room.secretWall?.opened),

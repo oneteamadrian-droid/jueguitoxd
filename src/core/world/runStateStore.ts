@@ -10,6 +10,8 @@ import type { WorldCampaignRunContext } from '../rpg/campaignAndContracts';
 import type { TacticalPropEntity } from './tacticalRoomProps';
 import type { SquadOrder, TacticalTokenTask } from '../../systems/enemyAI/squadTacticsBrain';
 import { createProcExecutionContext, type ProcExecutionContext } from '../combat/procExecutionContext';
+import type { StageGraph } from '../expedition/stageGraphGenerator';
+import type { PersistedStageRoomState } from '../expedition/stageRoomPersistence';
 
 export interface WorldPropRuntime {
   props: TacticalPropEntity[];
@@ -55,6 +57,8 @@ export interface RunStateStore {
   parryRuntime: Record<number, ParryWindowRuntime>;
   standaloneClock: Record<number, number>;
   procContext: ProcExecutionContext;
+  stageGraph: StageGraph | null;
+  roomStatesByNodeId: Record<string, PersistedStageRoomState>;
   nextEntityId: number;
   nextLogId: number;
 }
@@ -107,6 +111,8 @@ export function createRunStateStore(): RunStateStore {
     parryRuntime: {},
     standaloneClock: {},
     procContext: createProcExecutionContext(),
+    stageGraph: null,
+    roomStatesByNodeId: {},
     nextEntityId: 1,
     nextLogId: 1,
   };
@@ -117,6 +123,8 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.parryRuntime = {};
   store.standaloneClock = {};
   store.procContext = createProcExecutionContext();
+  store.stageGraph = null;
+  store.roomStatesByNodeId = {};
 }
 
 export function allocDeterministicLogId(store: RunStateStore, prefix: string, seed: string): string {

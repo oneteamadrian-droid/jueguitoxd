@@ -25,6 +25,7 @@ import { getCachedRpgProfile } from '../rpg/rpgPersistence';
 import { createInitialWorldRoute } from './runMap';
 import { resetTransientRunStore } from './runStateStore';
 import { decorateRoomWithRouteAndSecrets, initActGraphForStage, resolveDoorTransition } from './routeRoomSetup';
+import { transitionStageRoomByDoor } from '../expedition/stageRoomPersistence';
 import { petKindForStage } from './worldPersistence';
 import { getVfxRng } from './worldVfx';
 
@@ -366,6 +367,10 @@ export function loadBonusRoom(world: World): void {
 }
 
 export function loadNextCombatRoom(world: World, chosenDoorId?: string): void {
+  if (world.runtime.stageGraph) {
+    transitionStageRoomByDoor(world, chosenDoorId);
+    return;
+  }
   const prevStage = world.room.floorNumber;
   const nextRoomNumber = world.room.isBonusRoom ? world.pendingNextRoomNumber : world.room.roomNumber + 1;
   const nextProgress = describeRoomProgress(nextRoomNumber);
