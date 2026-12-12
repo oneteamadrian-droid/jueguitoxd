@@ -7,6 +7,11 @@
  */
 import { tryConsumeRoomCombatHeal } from '../../core/combat/combatCaps';
 import {
+  runGuardedProc,
+  tickProcCooldowns,
+  tryConsumeUnifiedProc,
+} from '../../core/combat/procExecutionContext';
+import {
   grantCraftMaterials,
   grantRuneToInventory,
   rollDeterministicRuneDrop,
@@ -38,7 +43,6 @@ export interface RuneDoctrineRuntimeState {
   prevClassSkillCd: number;
 }
 
-let activeRuneDoctrineDepth = 0;
 const boundWorlds = new WeakSet<World>();
 
 function getRuntime(player: PlayerEntity): RuneDoctrineRuntimeState {
@@ -74,24 +78,17 @@ function getDoctrineTier(matrix: BuildSynergyMatrix, id: DoctrineId): 0 | 1 | 2 
   return 0;
 }
 
-function tryConsumeProc(player: PlayerEntity, key: string, cooldownSec: number): boolean {
-  if (activeRuneDoctrineDepth > 0) return false;
-  if ((player.equipmentProcsThisTick ?? 0) >= EQUIPMENT_BALANCE.maxGearProcsPerTick) return false;
-  const rt = getRuntime(player);
-  if ((rt.cds[key] ?? 0) > 0) return false;
-  rt.cds[key] = Math.max(EQUIPMENT_BALANCE.minTriggerCooldownSec, cooldownSec);
-  player.equipmentProcsThisTick = (player.equipmentProcsThisTick ?? 0) + 1;
-  return true;
+function tryConsumeProc(world: World, player: PlayerEntity, key: string, cooldownSec: number): boolean {
+  return tryConsumeUnifiedProc(
+    world.runtime.procContext,
+    player.slot,
+    key,
+    Math.max(EQUIPMENT_BALANCE.minTriggerCooldownSec, cooldownSec),
+  );
 }
 
-function runGuarded(fn: () => void): void {
-  if (activeRuneDoctrineDepth > 0) return;
-  activeRuneDoctrineDepth += 1;
-  try {
-    fn();
-  } finally {
-    activeRuneDoctrineDepth -= 1;
-  }
+function runGuarded(world: World, fn: () => void): void {
+  runGuardedProc(world.runtime.procContext, fn);
 }
 
 function executeDoctrinesForEvent(
@@ -111,12 +108,14 @@ function executeDoctrinesForEvent(
   const flowTier = getDoctrineTier(matrix, 'doctrine_kinetic_flow');
   const plagueTier = getDoctrineTier(matrix, 'doctrine_plague_crucible');
   const arcTier = getDoctrineTier(matrix, 'doctrine_arc_conductor');
+  const consume = (key: string, cd: number) => tryConsumeProc(world, player, key, cd);
+  const guarded = (fn: () => void) => runGuarded(world, fn);
 
   if (event === 'onDash') {
     if (riposteTier >= 1) rt.riposteWindowTimer = Math.max(rt.riposteWindowTimer, 2.0);
     if (flowTier >= 1 && (player.pressureLevel ?? 0) < 0.3) {
-      if (tryConsumeProc(player, 'doc:flow:t1', 1.2)) {
-        runGuarded(() => {
+      if (consume('doc:flow:t1', 1.2)) {
+        guarded(() => {
           const base = ctx.dirX !== undefined && ctx.dirY !== undefined ? Math.atan2(ctx.dirY, ctx.dirX) : player.aimAngle;
           spawnRuneRicochetBolt(world, player, base - 0.3, scalePassiveProcDamage(20, 6), '#38bdf8');
           spawnRuneRicochetBolt(world, player, base + 0.3, scalePassiveProcDamage(20, 6), '#38bdf8');
@@ -124,7 +123,7 @@ function executeDoctrinesForEvent(
       }
       if (flowTier >= 2) {
         rt.mobileDashCounter += 1;
-        if (rt.mobileDashCounter >= 2 && tryConsumeProc(player, 'doc:flow:t2', 1.0)) {
+        if (rt.mobileDashCounter >= 2 && consume('doc:flow:t2', 1.0)) {
           rt.mobileDashCounter = 0;
           player.classSkillCooldownTimer = Math.max(0, (player.classSkillCooldownTimer ?? 0) - 1.0);
           world.restoreMana(12, false);
@@ -135,9 +134,9 @@ function executeDoctrinesForEvent(
 
   if (event === 'onFire' && arcTier >= 2 && rt.arcOverchargeShots > 0) {
     const target = findNearestLivingEnemy(world, player.x, player.y, 260);
-    if (target && tryConsumeProc(player, 'doc:arc:t2', 0.5)) {
+    if (target && consume('doc:arc:t2', 0.5)) {
       rt.arcOverchargeShots -= 1;
-      runGuarded(() => {
+      guarded(() => {
         spawnCappedRuneArc(world, player.x, player.y, target.x, target.y, '#22d3ee');
         world.damageEnemy(target, scalePassiveProcDamage(Math.round(24 * eleBoost), 8), 0, 0, false);
       });
@@ -146,16 +145,16 @@ function executeDoctrinesForEvent(
 
   if (event === 'onHit' && ctx.enemy && !ctx.enemy.dying) {
     const e = ctx.enemy;
-    if (riposteTier >= 1 && rt.riposteWindowTimer > 0 && tryConsumeProc(player, 'doc:riposte:t1', 1.2)) {
+    if (riposteTier >= 1 && rt.riposteWindowTimer > 0 && consume('doc:riposte:t1', 1.2)) {
       rt.riposteWindowTimer = 0;
-      runGuarded(() => {
+      guarded(() => {
         e.fractureTimer = Math.max(e.fractureTimer ?? 0, 3.5);
         world.spawnShockwave(e.x, e.y, 96, '#2ea893', 0.24);
         world.damageEnemy(e, 28, 0, 0, false);
       });
     }
-    if (cascadeTier >= 2 && ((e.burnTimer ?? 0) > 0 || e.freezeTimer > 0) && tryConsumeProc(player, 'doc:cascade:t2', 1.2)) {
-      runGuarded(() => {
+    if (cascadeTier >= 2 && ((e.burnTimer ?? 0) > 0 || e.freezeTimer > 0) && consume('doc:cascade:t2', 1.2)) {
+      guarded(() => {
         world.restoreMana(10, false);
         world.spawnShockwave(e.x, e.y, 95, '#a855f7', 0.25);
         for (const o of world.enemies) {
@@ -163,25 +162,25 @@ function executeDoctrinesForEvent(
         }
       });
     }
-    if (verdictTier >= 1 && ctx.isCrit && ((e.markTimer ?? 0) > 0 || (e.fractureTimer ?? 0) > 0) && tryConsumeProc(player, 'doc:verdict:t1', 0.9)) {
-      runGuarded(() => { world.restoreMana(8, false); world.damageEnemy(e, scalePassiveProcDamage(26, 8), 0, 0, false); });
+    if (verdictTier >= 1 && ctx.isCrit && ((e.markTimer ?? 0) > 0 || (e.fractureTimer ?? 0) > 0) && consume('doc:verdict:t1', 0.9)) {
+      guarded(() => { world.restoreMana(8, false); world.damageEnemy(e, scalePassiveProcDamage(26, 8), 0, 0, false); });
     }
-    if (verdictTier >= 3 && ctx.isCrit && e.hp / Math.max(1, e.maxHp) <= 0.45 && tryConsumeProc(player, 'doc:verdict:t3', 1.4)) {
-      runGuarded(() => { e.fractureTimer = Math.max(e.fractureTimer ?? 0, 3.5); world.damageEnemy(e, scalePassiveProcDamage(34, 10), 0, 0, false); });
+    if (verdictTier >= 3 && ctx.isCrit && e.hp / Math.max(1, e.maxHp) <= 0.45 && consume('doc:verdict:t3', 1.4)) {
+      guarded(() => { e.fractureTimer = Math.max(e.fractureTimer ?? 0, 3.5); world.damageEnemy(e, scalePassiveProcDamage(34, 10), 0, 0, false); });
     }
-    if (flowTier >= 3 && ctx.isCrit && (player.pressureLevel ?? 0) < 0.25 && tryConsumeProc(player, 'doc:flow:t3', 0.9)) {
-      runGuarded(() => spawnRuneRicochetBolt(world, player, player.aimAngle, scalePassiveProcDamage(22, 7), '#38bdf8', e.id));
+    if (flowTier >= 3 && ctx.isCrit && (player.pressureLevel ?? 0) < 0.25 && consume('doc:flow:t3', 0.9)) {
+      guarded(() => spawnRuneRicochetBolt(world, player, player.aimAngle, scalePassiveProcDamage(22, 7), '#38bdf8', e.id));
     }
-    if (plagueTier >= 1 && e.poisonTimer > 0 && (ctx.isCrit || (e.burnTimer ?? 0) > 0) && tryConsumeProc(player, 'doc:plague:t1', 1.2)) {
-      runGuarded(() => {
+    if (plagueTier >= 1 && e.poisonTimer > 0 && (ctx.isCrit || (e.burnTimer ?? 0) > 0) && consume('doc:plague:t1', 1.2)) {
+      guarded(() => {
         world.spawnShockwave(e.x, e.y, 92, '#84cc16', 0.26);
         for (const o of world.enemies) {
           if (!o.dying && Math.hypot(o.x - e.x, o.y - e.y) <= 92 + o.radius) world.damageEnemy(o, scalePassiveProcDamage(Math.round(22 * eleBoost), 7), 0, 0, false);
         }
       });
     }
-    if (arcTier >= 1 && ctx.isCrit && tryConsumeProc(player, 'doc:arc:t1', 0.95)) {
-      runGuarded(() => {
+    if (arcTier >= 1 && ctx.isCrit && consume('doc:arc:t1', 0.95)) {
+      guarded(() => {
         const hop1 = findNearestLivingEnemy(world, e.x, e.y, 210, e.id);
         if (hop1) {
           spawnCappedRuneArc(world, e.x, e.y, hop1.x, hop1.y, '#22d3ee');
@@ -193,15 +192,15 @@ function executeDoctrinesForEvent(
 
   if (event === 'onKill' && ctx.enemy) {
     const e = ctx.enemy;
-    if (verdictTier >= 2 && (e.markTimer ?? 0) > 0 && tryConsumeProc(player, 'doc:verdict:t2', 0.9)) {
-      runGuarded(() => {
+    if (verdictTier >= 2 && (e.markTimer ?? 0) > 0 && consume('doc:verdict:t2', 0.9)) {
+      guarded(() => {
         const nextApex = findApexLivingEnemy(world, e.id);
         if (nextApex) nextApex.markTimer = Math.max(nextApex.markTimer ?? 0, 4.5);
         player.equipmentStealthTimer = Math.max(player.equipmentStealthTimer ?? 0, 1.2);
       });
     }
-    if (plagueTier >= 2 && e.poisonTimer > 0 && tryConsumeProc(player, 'doc:plague:t2', 0.9)) {
-      runGuarded(() => {
+    if (plagueTier >= 2 && e.poisonTimer > 0 && consume('doc:plague:t2', 0.9)) {
+      guarded(() => {
         for (const o of world.enemies) {
           if (!o.dying && o.id !== e.id && Math.hypot(o.x - e.x, o.y - e.y) <= 130 + o.radius) {
             o.poisonTimer = Math.max(o.poisonTimer, 3.0);
@@ -213,13 +212,13 @@ function executeDoctrinesForEvent(
     if (plagueTier >= 3 && e.poisonTimer > 0) {
       world.restoreMana(10, false);
       rt.plagueKillCounter += 1;
-      if (rt.plagueKillCounter >= 4 && tryConsumeProc(player, 'doc:plague:t3', 4.0)) {
+      if (rt.plagueKillCounter >= 4 && consume('doc:plague:t3', 4.0)) {
         rt.plagueKillCounter = 0;
         tryConsumeRoomCombatHeal(world, player, 1, '+1 HP (CRISOL)', '#84cc16');
       }
     }
-    if (arcTier >= 3 && tryConsumeProc(player, 'doc:arc:t3', 1.2)) {
-      runGuarded(() => {
+    if (arcTier >= 3 && consume('doc:arc:t3', 1.2)) {
+      guarded(() => {
         player.classSkillCooldownTimer = Math.max(0, (player.classSkillCooldownTimer ?? 0) - 0.8);
         world.spawnShockwave(e.x, e.y, 110, '#22d3ee', 0.25);
         for (const o of world.enemies) {
@@ -235,8 +234,8 @@ function executeDoctrinesForEvent(
 export function onRuneAndDoctrineClassSkillUsed(world: World, player: PlayerEntity): void {
   const matrix = getMatrix(world, player);
   const rt = getRuntime(player);
-  if (getDoctrineTier(matrix, 'doctrine_elemental_cascade') >= 1 && tryConsumeProc(player, 'doc:cascade:t1', 1.0)) {
-    runGuarded(() => {
+  if (getDoctrineTier(matrix, 'doctrine_elemental_cascade') >= 1 && tryConsumeProc(world, player, 'doc:cascade:t1', 1.0)) {
+    runGuarded(world, () => {
       const t = findNearestLivingEnemy(world, player.x, player.y, 290);
       if (t) {
         t.burnTimer = Math.max(t.burnTimer ?? 0, 3.0);
@@ -249,8 +248,8 @@ export function onRuneAndDoctrineClassSkillUsed(world: World, player: PlayerEnti
   if (getDoctrineTier(matrix, 'doctrine_arc_conductor') >= 2) {
     rt.arcOverchargeShots = Math.min(2, rt.arcOverchargeShots + 2);
   }
-  if (getDoctrineTier(matrix, 'doctrine_riposte_vanguard') >= 3 && tryConsumeProc(player, 'doc:riposte:t3', 2.0)) {
-    runGuarded(() => {
+  if (getDoctrineTier(matrix, 'doctrine_riposte_vanguard') >= 3 && tryConsumeProc(world, player, 'doc:riposte:t3', 2.0)) {
+    runGuarded(world, () => {
       for (const e of world.enemies) {
         if (!e.dying && e.shield > 0 && Math.hypot(e.x - player.x, e.y - player.y) <= 230 + e.radius) {
           e.shield = Math.max(0, Math.round(e.shield * 0.5));
@@ -269,19 +268,19 @@ export function ensureRuneDoctrineEventBusBound(world: World): void {
     const p = world.player;
     if (!p || p.hp <= 0) return;
     const m = getMatrix(world, p);
-    if (getDoctrineTier(m, 'doctrine_riposte_vanguard') >= 2 && tryConsumeProc(p, 'doc:riposte:t2', 1.0)) {
+    if (getDoctrineTier(m, 'doctrine_riposte_vanguard') >= 2 && tryConsumeProc(world, p, 'doc:riposte:t2', 1.0)) {
       p.classSkillCooldownTimer = Math.max(0, (p.classSkillCooldownTimer ?? 0) - 1.2);
       p.hyperReflexTimer = Math.max(p.hyperReflexTimer, 1.0);
     }
-    if (getDoctrineTier(m, 'doctrine_arc_conductor') >= 1 && tryConsumeProc(p, 'doc:arc:shield', 0.95)) {
-      runGuarded(() => {
+    if (getDoctrineTier(m, 'doctrine_arc_conductor') >= 1 && tryConsumeProc(world, p, 'doc:arc:shield', 0.95)) {
+      runGuarded(world, () => {
         const foe = findNearestLivingEnemy(world, x, y, 220, enemyId);
         if (foe) { spawnCappedRuneArc(world, x, y, foe.x, foe.y, '#22d3ee'); world.damageEnemy(foe, 26, 0, 0, false); }
       });
     }
-    if (getDoctrineTier(m, 'doctrine_verdict_execution') >= 3 && tryConsumeProc(p, 'doc:verdict:shield', 1.4)) {
+    if (getDoctrineTier(m, 'doctrine_verdict_execution') >= 3 && tryConsumeProc(world, p, 'doc:verdict:shield', 1.4)) {
       const broken = world.enemies.find((e) => e.id === enemyId && !e.dying);
-      if (broken) { broken.fractureTimer = Math.max(broken.fractureTimer ?? 0, 3.5); runGuarded(() => world.damageEnemy(broken, 30, 0, 0, false)); }
+      if (broken) { broken.fractureTimer = Math.max(broken.fractureTimer ?? 0, 3.5); runGuarded(world, () => world.damageEnemy(broken, 30, 0, 0, false)); }
     }
   });
 
@@ -290,11 +289,11 @@ export function ensureRuneDoctrineEventBusBound(world: World): void {
     if (!p || p.hp <= 0 || deflected <= 0) return;
     const tier = getDoctrineTier(getMatrix(world, p), 'doctrine_riposte_vanguard');
     if (tier >= 1) getRuntime(p).riposteWindowTimer = Math.max(getRuntime(p).riposteWindowTimer, 2.0);
-    if (tier >= 2 && tryConsumeProc(p, 'doc:riposte:parry', 1.0)) {
+    if (tier >= 2 && tryConsumeProc(world, p, 'doc:riposte:parry', 1.0)) {
       p.classSkillCooldownTimer = Math.max(0, (p.classSkillCooldownTimer ?? 0) - 1.2);
       p.hyperReflexTimer = Math.max(p.hyperReflexTimer, 1.0);
     }
-    if (tier >= 3 && tryConsumeProc(p, 'doc:riposte:parryheal', 3.0)) {
+    if (tier >= 3 && tryConsumeProc(world, p, 'doc:riposte:parryheal', 3.0)) {
       tryConsumeRoomCombatHeal(world, p, 1, '+1 HP (PARRY)', '#2ea893');
     }
   });
@@ -306,7 +305,7 @@ export function ensureRuneDoctrineEventBusBound(world: World): void {
   world.bus.on('elementalReaction', ({ x, y, kind }) => {
     const p = world.player;
     if (!p || p.hp <= 0) return;
-    if (getDoctrineTier(getMatrix(world, p), 'doctrine_elemental_cascade') >= 3 && tryConsumeProc(p, 'doc:cascade:t3', 1.2)) {
+    if (getDoctrineTier(getMatrix(world, p), 'doctrine_elemental_cascade') >= 3 && tryConsumeProc(world, p, 'doc:cascade:t3', 1.2)) {
       p.classSkillCooldownTimer = Math.max(0, (p.classSkillCooldownTimer ?? 0) - 1.0);
       p.abilityCooldownTimer = Math.max(0, p.abilityCooldownTimer - 1.0);
       spawnCappedRuneZone(world, p, kind === 'thermal_shock' ? 'cryo' : 'poison', x, y, 86, 2.5, 14);
@@ -318,11 +317,8 @@ export function tickRuneAndDoctrineTimers(world: World, player: PlayerEntity, dt
   ensureRuneDoctrineEventBusBound(world);
   const rt = getRuntime(player);
   if (rt.riposteWindowTimer > 0) rt.riposteWindowTimer = Math.max(0, rt.riposteWindowTimer - dt);
-  for (const k of Object.keys(rt.cds)) {
-    const next = rt.cds[k] - dt;
-    if (next <= 0) delete rt.cds[k];
-    else rt.cds[k] = next;
-  }
+  tickProcCooldowns(world.runtime.procContext, player.slot, dt, 'rune:');
+  tickProcCooldowns(world.runtime.procContext, player.slot, dt, 'doc:');
   const curQCd = player.classSkillCooldownTimer ?? 0;
   if (curQCd > rt.prevClassSkillCd + 1.5 && rt.prevClassSkillCd <= 0.2) {
     onRuneAndDoctrineClassSkillUsed(world, player);
@@ -344,7 +340,10 @@ export function onRuneAndDoctrineEvent(
 ): void {
   ensureRuneDoctrineEventBusBound(world);
   const matrix = getMatrix(world, player);
-  const helpers = { tryConsumeProc, runGuarded };
+  const helpers = {
+    tryConsumeProc: (p: PlayerEntity, key: string, cooldownSec: number) => tryConsumeProc(world, p, key, cooldownSec),
+    runGuarded: (fn: () => void) => runGuarded(world, fn),
+  };
   for (let i = 0; i < matrix.socketedRunes.length; i++) {
     const sr = matrix.socketedRunes[i];
     if (sr.def.event === event) executeSocketedRuneEffect(world, player, sr, ctx, helpers);

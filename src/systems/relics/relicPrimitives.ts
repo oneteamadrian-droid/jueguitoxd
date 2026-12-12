@@ -1,4 +1,5 @@
 import { clampOffensiveRelicIcd, PROC_AND_CADENCE_CAPS } from '../../core/combat/combatCaps';
+import { resetProcTickBudget, tryConsumeUnifiedProc } from '../../core/combat/procExecutionContext';
 import type { PlayerEntity, StatusZoneEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import {
@@ -17,7 +18,7 @@ export const MAX_RELIC_PROJECTILES_CAP = PROC_AND_CADENCE_CAPS.maxRelicProjectil
 export const RELIC_BANNER_DURATION_SEC = 2.4;
 
 export function beginRelicTick(world: World): void {
-  world.relicProcsThisTick = 0;
+  resetProcTickBudget(world.runtime.procContext);
 }
 
 export function getRelicCount(player: PlayerEntity, id: RelicId): number {
@@ -41,11 +42,11 @@ export function tryConsumeRelicProc(
   key: string,
   cooldownSec: number = PROC_AND_CADENCE_CAPS.minOffensiveRelicIcdSec,
 ): boolean {
-  if (world.relicProcsThisTick >= MAX_RELIC_PROCS_PER_TICK) return false;
-  const remaining = player.relicProcCooldowns[key] ?? 0;
-  if (remaining > 0) return false;
-  world.relicProcsThisTick += 1;
-  player.relicProcCooldowns[key] = clampOffensiveRelicIcd(cooldownSec);
+  const effectiveCd = clampOffensiveRelicIcd(cooldownSec);
+  if (!tryConsumeUnifiedProc(world.runtime.procContext, player.slot, `relic:${key}`, effectiveCd, true)) {
+    return false;
+  }
+  player.relicProcCooldowns[key] = effectiveCd;
   return true;
 }
 

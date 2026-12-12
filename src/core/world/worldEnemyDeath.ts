@@ -3,10 +3,10 @@ import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { createPickup } from '../../entities/Pickup';
 import { onEnemyKilledEncounter } from '../../systems/encounterHooks';
 import { onEnemyKilledRelics } from '../../systems/relicCombatHooks';
-import { getExpandedRelicStats } from '../../systems/relicExpandedHooks';
 import { onClassSkillEnemyKilled } from '../../systems/skills/skillCombatHooks';
 import { onEquipmentEnemyKilled } from '../../systems/rpg/equipmentCombatHooks';
 import { resolveEnemyVitalityDrop, tryConsumeRoomCombatHeal } from '../combat/combatCaps';
+import { runGuardedProc } from '../combat/procExecutionContext';
 import { recordCodexDiscovery } from '../codex';
 import type { EnemyEntity } from '../types';
 import type { World } from '../World';
@@ -79,9 +79,10 @@ export function finalizeEnemyDeath(
     }
   }
 
-  const killBlast = getExpandedRelicStats(world.player).onKillExplodeDmg;
-  if (world.player.synergies.volatileKills || killBlast > 0) {
-    world.detonateExplosion(enemy.x, enemy.y, 92, Math.max(38, killBlast), 0, 'explosive', false);
+  if (world.player.synergies.volatileKills) {
+    runGuardedProc(world.runtime.procContext, () => {
+      world.detonateExplosion(enemy.x, enemy.y, 92, 38, 0, 'explosive', false);
+    });
   }
 
   onEnemyKilledRelics(world, world.player, enemy, finalDamage);

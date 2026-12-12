@@ -5,9 +5,11 @@
  * - Active Skill [C] (Pulso de Ruptura) modifier unlock checks and functional combat rules
  * Pure headless TypeScript (zero DOM dependencies).
  */
-import { RPG_BALANCE } from '../../data/balance';
+import { applyPlayerDamageSoftCap, RPG_BALANCE } from '../../data/balance';
 import { countRelicTags } from '../../data/relics';
 import type { RpgAbilityModId, RpgProfileV4, WeaponFamilyId } from '../../data/rpgCore';
+import { capCritChance, capCritMultiplier } from '../combat/combatCaps';
+import { getOrComputePlayerBuildSnapshot } from '../combat/playerStatCache';
 import {
   ABILITY_MOD_CATALOG,
   ABILITY_MOD_MAP,
@@ -36,7 +38,10 @@ export interface ActiveSpecializationInfo {
 }
 
 export interface BuildCombatSnapshot {
+  /** Single-pass soft-capped build damage multiplier (for HUD/inspection). */
   damageMult: number;
+  /** Uncapped additive damage percentage fed into CombatDamagePipeline Layer 2 (zero double soft-cap). */
+  additiveDamagePct: number;
   meleeDamageMult: number;
   fireRatePct: number;
   moveSpeedPct: number;
@@ -192,6 +197,13 @@ export function computeBuildCombatSnapshot(
   player: PlayerEntity,
   profile: RpgProfileV4,
 ): BuildCombatSnapshot {
+  return getOrComputePlayerBuildSnapshot(player, profile, computeBuildCombatSnapshotUncached);
+}
+
+function computeBuildCombatSnapshotUncached(
+  player: PlayerEntity,
+  profile: RpgProfileV4,
+): BuildCombatSnapshot {
   const rpg = computeRpgDerivedBonuses(profile);
   const cls = computeClassSkillModifiers(profile);
   const item = computeItemizationCombatBonuses(player);
@@ -213,13 +225,13 @@ export function computeBuildCombatSnapshot(
   const masteryDmgPct = Math.min(0.15, famRank * 0.03);
   const primaryAttrSynergy = Math.min(0.08, (profile.attributes[famMeta.primaryAttr] ?? 0) * 0.008);
 
-  let damageBonus = rpg.baseDamagePct + masteryDmgPct + primaryAttrSynergy + cls.damagePct + gear.damagePct;
-  let meleeBonus = rpg.meleeDamagePct + cls.meleeDamagePct + gear.damagePct + (activeFamily === 'blade_melee' ? masteryDmgPct : 0);
+  let damageBonus = rpg.baseDamagePct + masteryDmgPct + primaryAttrSynergy + cls.damagePct + gear.rawDamagePct;
+  let meleeBonus = rpg.meleeDamagePct + cls.meleeDamagePct + gear.rawDamagePct + (activeFamily === 'blade_melee' ? masteryDmgPct : 0);
   let fireRatePct = rpg.fireRatePct + item.fireRatePct + cls.fireRatePct + gear.fireRatePct;
   let moveSpeedPct = rpg.moveSpeedPct + item.moveSpeedPct + cls.moveSpeedPct + gear.moveSpeedPct;
   let dashCdMult = rpg.dashCooldownMult * (1 - cls.dashCdPct) * (1 - gear.cdrPct * 0.65);
   let dashSpeedMult = 1;
-  let critChance = rpg.critChanceBonus + item.critChance + cls.critChanceBonus + gear.critChanceBonus;
+  let critChance = rpg.critChanceBonus + item.critChance + cls.critChanceBonus + gear.rawCritChance;
   let critMult = item.critMult + cls.critMultBonus;
   let extraPierce = item.extraPierce + cls.extraPierce;
   let extraBounces = item.extraBounces + cls.extraBounces;
@@ -304,17 +316,19 @@ export function computeBuildCombatSnapshot(
     }
   }
 
-  // Strict bounded ceilings so no combination becomes universally invincible
-  const combinedDamageMult = Math.min(2.15, Math.max(0.85, +((1 + damageBonus) * item.damageMult).toFixed(4)));
+  // Single canonical soft-cap / crit-cap bounds from balance.ts & combatCaps.ts (zero double soft-cap)
+  const additiveDamagePct = +Math.max(-0.5, damageBonus).toFixed(4);
+  const combinedDamageMult = applyPlayerDamageSoftCap(Math.max(0.4, (1 + additiveDamagePct) * item.damageMult));
   return {
     damageMult: combinedDamageMult,
-    meleeDamageMult: Math.min(2.35, Math.max(0.9, +(1 + meleeBonus).toFixed(4))),
+    additiveDamagePct,
+    meleeDamageMult: applyPlayerDamageSoftCap(Math.max(0.9, +(1 + meleeBonus).toFixed(4))),
     fireRatePct: Math.min(0.6, Math.max(-0.15, +fireRatePct.toFixed(4))),
     moveSpeedPct: Math.min(0.35, Math.max(-0.1, +moveSpeedPct.toFixed(4))),
     dashCooldownMult: Math.max(0.68, Math.min(1.15, +dashCdMult.toFixed(4))),
     dashSpeedMult: Math.min(1.25, +dashSpeedMult.toFixed(3)),
-    critChanceBonus: Math.min(0.45, Math.max(0, +critChance.toFixed(4))),
-    critMultBonus: Math.min(0.85, Math.max(0, +critMult.toFixed(3))),
+    critChanceBonus: capCritChance(critChance),
+    critMultBonus: critMult > 0 ? Math.max(0, +(capCritMultiplier(1 + critMult) - 1).toFixed(4)) : 0,
     extraPierce: Math.min(3, extraPierce),
     extraBounces: Math.min(3, extraBounces),
     elementalPotencyPct: Math.min(0.75, Math.max(0, +elementalPotencyPct.toFixed(4))),

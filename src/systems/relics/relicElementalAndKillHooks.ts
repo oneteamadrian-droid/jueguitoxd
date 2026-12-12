@@ -1,4 +1,5 @@
 import { tryConsumeRoomCombatHeal } from '../../core/combat/combatCaps';
+import { runGuardedProc } from '../../core/combat/procExecutionContext';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { RELIC_MAP, TAG_SYNERGY_MAP } from '../../data/relics';
@@ -40,29 +41,31 @@ export function fireVoltaicArcs(
   let fromY = originEnemy.y;
   const visited = new Set<number>([originEnemy.id]);
 
-  while (jumpsLeft > 0) {
-    let best: EnemyEntity | null = null;
-    let bestDist = cfg.range;
-    for (let i = 0; i < world.enemies.length; i++) {
-      const e = world.enemies[i];
-      if (e.dying || visited.has(e.id)) continue;
-      const d = Math.hypot(e.x - fromX, e.y - fromY);
-      if (d < bestDist) {
-        bestDist = d;
-        best = e;
+  runGuardedProc(world.runtime.procContext, () => {
+    while (jumpsLeft > 0) {
+      let best: EnemyEntity | null = null;
+      let bestDist = cfg.range;
+      for (let i = 0; i < world.enemies.length; i++) {
+        const e = world.enemies[i];
+        if (e.dying || visited.has(e.id)) continue;
+        const d = Math.hypot(e.x - fromX, e.y - fromY);
+        if (d < bestDist) {
+          bestDist = d;
+          best = e;
+        }
       }
+      if (!best) break;
+      visited.add(best.id);
+      jumpsLeft -= 1;
+
+      spawnChainArc(world, fromX, fromY, best.x, best.y, '#38bdf8', 3.4, 0.2);
+      world.spawnParticles(best.x, best.y, '#7dd3fc', 5, 160, [1.8, 3.4]);
+      world.damageEnemy(best, arcDamage, 0, 0, false);
+
+      fromX = best.x;
+      fromY = best.y;
     }
-    if (!best) break;
-    visited.add(best.id);
-    jumpsLeft -= 1;
-
-    spawnChainArc(world, fromX, fromY, best.x, best.y, '#38bdf8', 3.4, 0.2);
-    world.spawnParticles(best.x, best.y, '#7dd3fc', 5, 160, [1.8, 3.4]);
-    world.damageEnemy(best, arcDamage, 0, 0, false);
-
-    fromX = best.x;
-    fromY = best.y;
-  }
+  });
 }
 
 export const GLASS_CANNON_HOOKS: RelicHooks = defineRelicHooks({
@@ -102,7 +105,9 @@ export const VOLATILE_CORPSE_HOOKS: RelicHooks = defineRelicHooks({
     const dmgMult = inferno ? TAG_SYNERGY_MAP.sustained_inferno.params.damageMult : 1;
     const blastRadius = Math.round(cfg.explosionRadius * radiusMult);
     const blastDamage = scalePassiveProcDamage(Math.round((cfg.explosionDamage + (stacks - 1) * 14) * dmgMult), 10);
-    world.detonateExplosion(enemy.x, enemy.y, blastRadius, blastDamage, 0, 'explosive', false);
+    runGuardedProc(world.runtime.procContext, () => {
+      world.detonateExplosion(enemy.x, enemy.y, blastRadius, blastDamage, 0, 'explosive', false);
+    });
     spawnStatusZoneCapped(world, {
       kind: 'fire',
       x: enemy.x,
@@ -201,17 +206,19 @@ export const CRIMSON_FANG_HOOKS: RelicHooks = defineRelicHooks({
     player.relicTempCritTimer = cfg.tempCritSec + (stacks - 1) * 1.5;
     world.spawnShockwave(player.x, player.y, cfg.fullHpRadius, '#f43f5e', 0.34);
     world.spawnFloatingText(player.x, player.y - 36, '¡ONDA CARMESÍ · +15% CRÍT!', '#fb7185', 1.08);
-    for (let i = 0; i < world.enemies.length; i++) {
-      const e = world.enemies[i];
-      if (e.dying) continue;
-      const dx = e.x - player.x;
-      const dy = e.y - player.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist <= cfg.fullHpRadius + e.radius) {
-        const nx = dist > 0.1 ? dx / dist : 1;
-        const ny = dist > 0.1 ? dy / dist : 0;
-        world.damageEnemy(e, waveDmg, nx * 240, ny * 240, false);
+    runGuardedProc(world.runtime.procContext, () => {
+      for (let i = 0; i < world.enemies.length; i++) {
+        const e = world.enemies[i];
+        if (e.dying) continue;
+        const dx = e.x - player.x;
+        const dy = e.y - player.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= cfg.fullHpRadius + e.radius) {
+          const nx = dist > 0.1 ? dx / dist : 1;
+          const ny = dist > 0.1 ? dy / dist : 0;
+          world.damageEnemy(e, waveDmg, nx * 240, ny * 240, false);
+        }
       }
-    }
+    });
   },
 });

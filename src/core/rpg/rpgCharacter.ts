@@ -26,6 +26,7 @@ import {
   type RpgWeaponMasteryState,
 } from '../../data/rpgCore';
 import type { PlayerEntity } from '../types';
+import { invalidatePlayerStatCache } from '../combat/playerStatCache';
 import { computeAvailableSkillPoints, computeClassSkillModifiers } from './rpgClasses';
 import { sanitizeRuneInventory } from './blacksmithCrafting';
 import { createDefaultCampaignState, createDefaultFactionRanks } from './campaignMapGenerator';
@@ -460,5 +461,6 @@ export function syncRpgBonusesToPlayer(player: PlayerEntity, profile: RpgProfile
   player.classId = classMods.classId;
   player.classSkillMods = classMods;
   player.equipmentMods = computeEquipmentModifiers(profile);
+  invalidatePlayerStatCache(player, 'build');
   return bonuses;
 }

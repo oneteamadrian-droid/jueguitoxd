@@ -1,7 +1,12 @@
+import {
+  getCachedExpandedRelicStats,
+  invalidatePlayerStatCache,
+  type ExpandedRelicAggregates,
+} from '../core/combat/playerStatCache';
+import { runGuardedProc } from '../core/combat/procExecutionContext';
 import type { EnemyEntity, PlayerEntity } from '../core/types';
 import type { World } from '../core/World';
 import {
-  computeActiveTagSynergies,
   getActiveAnchorRules,
   isRelicId,
   RELIC_CATALOG,
@@ -12,114 +17,14 @@ import {
 import { SeededRng } from '../engine/SeededRng';
 import { scalePassiveProcDamage } from './weapons/combatCommitmentAndParry';
 
-export interface ExpandedRelicAggregates {
-  damagePct: number;
-  fireRatePct: number;
-  critChance: number;
-  critMult: number;
-  moveSpeedPct: number;
-  goldBonusPct: number;
-  extraPierce: number;
-  extraBounces: number;
-  dashCdMult: number;
-  damageTakenDelta: number;
-  enemySpeedDelta: number;
-  manaCostMult: number;
-  meleeDamagePct: number;
-  onHitFreezeSec: number;
-  onHitPoisonSec: number;
-  onHitBurnDps: number;
-  onHitManaGain: number;
-  onHitChainTargets: number;
-  onKillExplodeDmg: number;
-  onKillGoldBonus: number;
-  onDashShockDmg: number;
-  stingerBonusStacks: number;
-}
+export type { ExpandedRelicAggregates };
 
 /**
- * Aggregates passive and proc modifiers across all Relics 2.0 expanded relics
- * plus Tier 2 (4-tag) and Tier 3 (6-tag) emergent tag synergies.
+ * Returns O(1) dirty-flag cached aggregates across all Relics 2.0 expanded relics
+ * plus Tier 2 (4-tag) and Tier 3 (6-tag) emergent tag synergies, with explicit caps.
  */
 export function getExpandedRelicStats(player: PlayerEntity): ExpandedRelicAggregates {
-  const out: ExpandedRelicAggregates = {
-    damagePct: 0,
-    fireRatePct: 0,
-    critChance: 0,
-    critMult: 0,
-    moveSpeedPct: 0,
-    goldBonusPct: 0,
-    extraPierce: 0,
-    extraBounces: 0,
-    dashCdMult: 1,
-    damageTakenDelta: 0,
-    enemySpeedDelta: 0,
-    manaCostMult: 1,
-    meleeDamagePct: 0,
-    onHitFreezeSec: 0,
-    onHitPoisonSec: 0,
-    onHitBurnDps: 0,
-    onHitManaGain: 0,
-    onHitChainTargets: 0,
-    onKillExplodeDmg: 0,
-    onKillGoldBonus: 0,
-    onDashShockDmg: 0,
-    stingerBonusStacks: 0,
-  };
-
-  for (const [id, rawStacks] of Object.entries(player.relics)) {
-    if (!isRelicId(id) || rawStacks <= 0) continue;
-    const eff = RELIC_MAP[id].effect;
-    if (!eff) continue;
-    const s = Math.floor(rawStacks);
-    if (eff.damagePct) out.damagePct += eff.damagePct * s;
-    if (eff.fireRatePct) out.fireRatePct += eff.fireRatePct * s;
-    if (eff.critChance) out.critChance += eff.critChance * s;
-    if (eff.critMult) out.critMult += eff.critMult * s;
-    if (eff.moveSpeedPct) out.moveSpeedPct += eff.moveSpeedPct * s;
-    if (eff.goldBonusPct) out.goldBonusPct += eff.goldBonusPct * s;
-    if (eff.extraPierce) out.extraPierce += eff.extraPierce * s;
-    if (eff.extraBounces) out.extraBounces += eff.extraBounces * s;
-    if (eff.dashCdMult && eff.dashCdMult > 0) out.dashCdMult *= Math.pow(eff.dashCdMult, s);
-    if (eff.damageTakenDelta) out.damageTakenDelta += eff.damageTakenDelta * s;
-    if (eff.enemySpeedDelta) out.enemySpeedDelta += eff.enemySpeedDelta * s;
-    if (eff.manaCostMult && eff.manaCostMult > 0) out.manaCostMult *= Math.pow(eff.manaCostMult, s);
-    if (eff.meleeDamagePct) out.meleeDamagePct += eff.meleeDamagePct * s;
-    if (eff.onHitFreezeSec) out.onHitFreezeSec = Math.max(out.onHitFreezeSec, eff.onHitFreezeSec);
-    if (eff.onHitPoisonSec) out.onHitPoisonSec = Math.max(out.onHitPoisonSec, eff.onHitPoisonSec);
-    if (eff.onHitBurnDps) out.onHitBurnDps += eff.onHitBurnDps * s;
-    if (eff.onHitManaGain) out.onHitManaGain += eff.onHitManaGain * s;
-    if (eff.onHitChainTargets) out.onHitChainTargets += eff.onHitChainTargets * s;
-    if (eff.onKillExplodeDmg) out.onKillExplodeDmg += eff.onKillExplodeDmg * s;
-    if (eff.onKillGoldBonus) out.onKillGoldBonus += eff.onKillGoldBonus * s;
-    if (eff.onDashShockDmg) out.onDashShockDmg += eff.onDashShockDmg * s;
-    if (eff.stingerBonusStacks) out.stingerBonusStacks += eff.stingerBonusStacks * s;
-  }
-
-  // Tier 2 (4-tag) & Tier 3 (6-tag) Synergy bonuses
-  const synergies = computeActiveTagSynergies(player.relics);
-  for (let i = 0; i < synergies.length; i++) {
-    const syn = synergies[i];
-    if (syn.tier < 2) continue;
-    const p = syn.params;
-    if (p.damageBonus) out.damagePct += p.damageBonus;
-    if (p.fireRateBonus) out.fireRatePct += p.fireRateBonus;
-    if (p.critChanceBonus) out.critChance += p.critChanceBonus;
-    if (p.critMultBonus) out.critMult += p.critMultBonus;
-    if (p.moveSpeedBonus) out.moveSpeedPct += p.moveSpeedBonus;
-    if (p.goldBonus) out.goldBonusPct += p.goldBonus;
-    if (p.extraBounces) out.extraBounces += p.extraBounces;
-    if (p.extraPierce) out.extraPierce += p.extraPierce;
-    if (p.dashCooldownMult) out.dashCdMult *= p.dashCooldownMult;
-    if (p.extraChainTargets) out.onHitChainTargets += p.extraChainTargets;
-  }
-
-  out.fireRatePct = Math.min(1.6, Math.max(-0.4, out.fireRatePct));
-  out.moveSpeedPct = Math.min(0.65, Math.max(-0.35, out.moveSpeedPct));
-  out.dashCdMult = Math.max(0.4, Math.min(1.8, out.dashCdMult));
-  out.extraPierce = Math.min(4, out.extraPierce);
-  out.extraBounces = Math.min(5, out.extraBounces);
-  return out;
+  return getCachedExpandedRelicStats(player);
 }
 
 export function hasAnchorRule(player: PlayerEntity, rule: AnchorRuleId): boolean {
@@ -211,6 +116,7 @@ export function transmuteThreeCommonsIntoRare(
       player.relics[id] = left;
     }
   }
+  invalidatePlayerStatCache(player, 'all');
 
   const rarePool = RELIC_CATALOG.filter(
     (def) => def.rarity === 'rare' && (player.relics[def.id] ?? 0) < def.maxStacks,
@@ -226,9 +132,7 @@ export function transmuteThreeCommonsIntoRare(
   return reward;
 }
 
-let inExpandedOnHitBurn = false;
-
-/** Applies expanded relic on-hit effects (freeze, poison, burn, mana siphon) safely via damageEnemy. */
+/** Applies expanded relic on-hit effects (freeze, poison, burn) safely via World-scoped ProcExecutionContext. */
 export function applyExpandedRelicOnHit(
   world: World,
   player: PlayerEntity,
@@ -241,13 +145,10 @@ export function applyExpandedRelicOnHit(
   if (agg.onHitPoisonSec > 0) {
     enemy.poisonTimer = Math.max(enemy.poisonTimer, agg.onHitPoisonSec);
   }
-  if (agg.onHitBurnDps > 0 && !enemy.dying && enemy.hp > 0 && !inExpandedOnHitBurn) {
+  if (agg.onHitBurnDps > 0 && !enemy.dying && enemy.hp > 0) {
     const tickDmg = scalePassiveProcDamage(Math.max(2, Math.round(agg.onHitBurnDps * 0.22)), 2);
-    inExpandedOnHitBurn = true;
-    try {
+    runGuardedProc(world.runtime.procContext, () => {
       world.damageEnemy(enemy, tickDmg, 0, 0, false);
-    } finally {
-      inExpandedOnHitBurn = false;
-    }
+    });
   }
 }

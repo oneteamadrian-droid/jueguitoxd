@@ -1,17 +1,17 @@
+import { resolveCombatDamage } from '../combat/combatDamagePipeline';
 import { SUSTAIN_CAPS } from '../combat/combatCaps';
 import { ECONOMY_BALANCE } from '../../data/balance';
 import { FEEL } from '../../data/feel';
 import type { EnemyEntity, HazardEntity, HazardKind } from '../types';
 import type { World } from '../World';
 import { createPickup } from '../../entities/Pickup';
-import { getRelicCritChance, getRelicCritMultiplier, getRelicDamageTakenBonus } from '../../systems/RelicSystem';
+import { getRelicDamageTakenBonus } from '../../systems/RelicSystem';
 import { onBlockedByBossTransition, onEnemyDamagedEncounter } from '../../systems/encounterHooks';
 import { HEAVY_TELEGRAPH_FLOORS } from '../../systems/enemyAI/stageEscalation';
 import { onEnemyHitRelics, onPlayerDamageAbsorbRelics } from '../../systems/relicCombatHooks';
-import { applyClassSkillDamageModifiers, onClassSkillEnemyHit, onClassSkillPlayerDamageAbsorb } from '../../systems/skills/skillCombatHooks';
+import { onClassSkillEnemyHit, onClassSkillPlayerDamageAbsorb } from '../../systems/skills/skillCombatHooks';
 import { onEquipmentDamageTaken, onEquipmentEnemyHit, onEquipmentPlayerDamageAbsorb } from '../../systems/rpg/equipmentCombatHooks';
-import { applyExtendedAffixDamageMitigation } from '../rpg/rpgEncounterDirector';
-import { clampIncomingBossDamage, computeEffectivePlayerDamageMultiplier, tryOpenSecretWallAt } from './balanceScaling';
+import { tryOpenSecretWallAt } from './balanceScaling';
 import { finalizeEnemyDeath } from './worldEnemyDeath';
 import { writeBestScore } from './worldPersistence';
 
@@ -180,39 +180,14 @@ export function damageEnemy(
     return { killed: false, isReflexCrit: false, finalDamage: 0 };
   }
 
-  let isReflexCrit = false;
-  let reactionMs: number | undefined;
-  const scaledRaw = Math.max(1, Math.round(rawDamage * computeEffectivePlayerDamageMultiplier(world.player)));
-  let finalDamage = scaledRaw;
-
-  if (allowReflexCrit) {
-    const windowCrit = enemy.reflexWindowTimer > 0 || world.player.hyperReflexTimer > 0;
-    const relicCritChance = windowCrit ? 0 : getRelicCritChance(world.player);
-    const rollCrit = !windowCrit && relicCritChance > 0 && world.rngs.combat.chance(relicCritChance);
-    if (windowCrit || rollCrit) {
-      isReflexCrit = true;
-      finalDamage = Math.round(scaledRaw * getRelicCritMultiplier(world.player, enemy));
-      if (enemy.reflexWindowTimer > 0) {
-        enemy.reflexWindowTimer = 0;
-        const elapsed = Math.round(world.roomElapsedTime * 1000 - enemy.feintTimestampMs);
-        if (elapsed >= 70 && elapsed <= 1200) {
-          reactionMs = elapsed;
-          world.reactionSamples.push(elapsed);
-          if (world.reactionSamples.length > 32) world.reactionSamples.shift();
-        }
-      }
-      world.reflexCrits += 1;
-    }
-  }
-
-  finalDamage = applyClassSkillDamageModifiers(world, world.player, enemy, finalDamage, isReflexCrit);
-  if (enemy.isBoss) {
-    finalDamage = clampIncomingBossDamage(enemy, finalDamage);
-  }
-  finalDamage = applyExtendedAffixDamageMitigation(enemy, finalDamage, isReflexCrit);
-  if (!Number.isFinite(finalDamage) || finalDamage <= 0) {
-    finalDamage = 1;
-  }
+  const resolved = resolveCombatDamage({
+    world,
+    player: world.player,
+    enemy,
+    rawDamage,
+    allowReflexCrit,
+  });
+  const { finalDamage, isReflexCrit, reactionMs } = resolved;
 
   let remainingToHp = finalDamage;
   if (enemy.shield > 0) {

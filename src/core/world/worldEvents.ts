@@ -2,6 +2,7 @@ import { NARRATIVE_EVENT_MAP, type NarrativeChoiceDef } from '../../data/narrati
 import { RELIC_CATALOG, RELIC_MAP, isRelicId } from '../../data/relics';
 import { RPG_ATTRIBUTE_META, RPG_FACTION_META, RPG_XP_REWARDS, type RpgFactionId } from '../../data/rpgCore';
 import { SeededRng } from '../../engine/SeededRng';
+import { invalidatePlayerStatCache } from '../combat/playerStatCache';
 import { createEnemy } from '../../entities/Enemy';
 import { grantRelic } from '../../systems/RelicSystem';
 import { countCommonRelicStacks, transmuteThreeCommonsIntoRare } from '../../systems/relicExpandedHooks';
@@ -100,6 +101,7 @@ export function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): 
       } else {
         p.relics[id] = held - 1;
       }
+      invalidatePlayerStatCache(p, 'all');
       removed = true;
       break;
     }

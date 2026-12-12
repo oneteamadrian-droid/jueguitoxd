@@ -140,12 +140,20 @@ export function capCritMultiplier(rawMultiplier: number): number {
 }
 
 /**
- * Caps accumulated projectile damage amplification (bounces + pierce) at <= 1.85x
- * of the projectile's initial spawned damage.
+ * Caps accumulated projectile or hitscan pierce/bounce damage amplification at <= 1.85x
+ * of the initial shot damage.
  */
-export function clampProjectileAmplifiedDamage(proj: ProjectileEntity, candidateDamage: number): number {
-  const initial = Math.max(1, proj.initialDamage > 0 ? proj.initialDamage : proj.damage);
-  if (proj.initialDamage <= 0) proj.initialDamage = initial;
+export function clampProjectileAmplifiedDamage(
+  projOrInitialDamage: ProjectileEntity | number,
+  candidateDamage: number,
+): number {
+  let initial: number;
+  if (typeof projOrInitialDamage === 'number') {
+    initial = Math.max(1, Number.isFinite(projOrInitialDamage) ? projOrInitialDamage : 1);
+  } else {
+    initial = Math.max(1, projOrInitialDamage.initialDamage > 0 ? projOrInitialDamage.initialDamage : projOrInitialDamage.damage);
+    if (projOrInitialDamage.initialDamage <= 0) projOrInitialDamage.initialDamage = initial;
+  }
   const ceiling = Math.max(1, Math.round(initial * PROJECTILE_CAPS.maxAmplifyMult));
   return Math.min(ceiling, Math.max(1, Math.round(candidateDamage)));
 }

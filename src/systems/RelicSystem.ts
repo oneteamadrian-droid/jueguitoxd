@@ -1,4 +1,6 @@
 import { capCritChance, capCritMultiplier, PROC_AND_CADENCE_CAPS } from '../core/combat/combatCaps';
+import { invalidatePlayerStatCache } from '../core/combat/playerStatCache';
+import { tickProcCooldowns } from '../core/combat/procExecutionContext';
 import { recordCodexDiscovery } from '../core/codex';
 import type { EnemyEntity, PlayerEntity } from '../core/types';
 import type { World } from '../core/World';
@@ -161,6 +163,7 @@ export function grantRelic(world: World, player: PlayerEntity, relicId: RelicId)
   const nextStacks = Math.min(def.maxStacks, current + 1);
 
   player.relics[relicId] = nextStacks;
+  invalidatePlayerStatCache(player, 'all');
   if (!player.relicOrder.includes(relicId)) {
     player.relicOrder.push(relicId);
   }
@@ -248,6 +251,7 @@ export function updateRelicSystem(world: World, dt: number): void {
       player.relicTempCritTimer = Math.max(0, player.relicTempCritTimer - dt);
     }
 
+    tickProcCooldowns(world.runtime.procContext, player.slot, dt, 'relic:');
     for (const key of Object.keys(player.relicProcCooldowns)) {
       const next = player.relicProcCooldowns[key] - dt;
       if (next <= 0) {
