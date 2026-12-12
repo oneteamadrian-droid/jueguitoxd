@@ -69,6 +69,13 @@ export function applyNetSnapshot(
   }
   world.upgradeMode = snap.upgradeMode;
   world.room.exitGate.unlocked = snap.exitUnlocked;
+  if (snap.exitUnlocked && world.runtime.stageGraph) {
+    const curNode = world.runtime.stageGraph.nodes[world.runtime.stageGraph.currentNodeId];
+    if (curNode) {
+      curNode.cleared = true;
+      if (curNode.isStageExit) world.runtime.stageGraph.stageExitUnlocked = true;
+    }
+  }
 
   const sanct = snap.sanctuaryState;
   if (sanct) {

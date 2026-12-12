@@ -4,7 +4,9 @@ import type { World } from '../World';
 import { getStageExtraEnemyCount } from '../../data/balance';
 import { BOSS_TAUNT_DURATION_SEC, getBossConfig, pickBossForStage } from '../../data/bosses';
 import { getCampaignActById } from '../../data/campaignActs';
+import { getExpeditionStageDef, MINIBOSS_BALANCE } from '../../data/expeditionStages';
 import { ROOM_MUTATOR_MAP, rollEliteAffix } from '../../data/encounters';
+import { getActiveStageGraph, getCurrentStageNode } from '../expedition/stageRoomPersistence';
 import { computeCampaignActCombatModifiers, getWorldCampaignContext } from '../rpg/campaignAndContracts';
 import { createEnemy } from '../../entities/Enemy';
 import { SeededRng } from '../../engine/SeededRng';
@@ -80,16 +82,22 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
     ? computeCampaignActCombatModifiers(campaignCtx.actId, world.rpgProfile)
     : null;
 
+  const stageGraph = getActiveStageGraph(world);
+  const stageNode = getCurrentStageNode(world);
+  const stageDef = stageGraph ? getExpeditionStageDef(stageGraph.stageIndex) : null;
+
   if (world.room.isBossRoom) {
     const campaignAct = actMods ? getCampaignActById(campaignCtx.actId) : null;
-    const bossCfg =
-      campaignAct && world.room.floorNumber === campaignAct.startingStage
+    const isMiniboss = stageNode?.kind === 'miniboss';
+    const bossCfg = stageNode?.bossArchetypeId
+      ? getBossConfig(stageNode.bossArchetypeId, world.room.biomeIndex)
+      : campaignAct && world.room.floorNumber === campaignAct.startingStage
         ? getBossConfig(campaignAct.bossId, campaignAct.biomeIndex)
         : pickBossForStage(world.room.biomeIndex, world.seed, world.room.floorNumber);
     const bossPos = world.room.enemySpawns[0] ?? { x: world.room.width * 0.5, y: 240 };
     const boss = createEnemy(world.allocId(), 'boss', bossPos, roomNumber, spawnRng, {
       bossArchetype: bossCfg.id,
-      bossName: bossCfg.name,
+      bossName: isMiniboss ? `${MINIBOSS_BALANCE.titlePrefix} · ${bossCfg.name}` : bossCfg.name,
       hasShield: true,
       playerCount: world.playerCount,
     });
@@ -100,6 +108,12 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
         boss.maxShield = Math.round(boss.maxShield * actMods.bossShieldMult);
         boss.shield = boss.maxShield;
       }
+    }
+    if (isMiniboss) {
+      boss.maxHp = Math.max(80, Math.round(boss.maxHp * MINIBOSS_BALANCE.hpMult));
+      boss.hp = boss.maxHp;
+      boss.maxShield = Math.round(boss.maxShield * MINIBOSS_BALANCE.shieldMult);
+      boss.shield = boss.maxShield;
     }
     const variant = resolveBossVariant(
       world.room.floorNumber,
@@ -125,7 +139,7 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
 
   const coop = getCoopScaling(world.playerCount);
   const mutator = world.room.mutator;
-  const stageBonus = getStageExtraEnemyCount(world.room.floorNumber);
+  const stageBonus = getStageExtraEnemyCount(world.room.floorNumber) + (stageDef?.extraEnemyCount ?? 0);
   const baseCount = Math.min(world.room.enemySpawns.length, 7 + Math.floor((roomNumber - 1) * 0.95) + stageBonus);
   let desiredCount = Math.min(26, baseCount + coop.enemyCountBonus);
   if (mutator === 'ambush_waves') {
@@ -205,8 +219,9 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
     if (activeAffix) {
       assignActiveEliteAffix(enemy, activeAffix);
     }
-    if (actMods && actMods.enemyHpMult > 1) {
-      enemy.maxHp = Math.round(enemy.maxHp * actMods.enemyHpMult);
+    const combinedHpMult = (actMods?.enemyHpMult ?? 1) * (stageDef?.enemyHpScale ?? 1);
+    if (combinedHpMult > 1) {
+      enemy.maxHp = Math.round(enemy.maxHp * combinedHpMult);
       enemy.hp = enemy.maxHp;
     }
     if (roomNumber >= 2 || rpgAffix) {

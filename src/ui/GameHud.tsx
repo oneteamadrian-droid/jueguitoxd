@@ -1,6 +1,7 @@
 import React from 'react';
 import type { HudSnapshot, WeaponId } from '../core/types';
 import { Minimap } from './Minimap';
+import { StageMinimap } from './StageMinimap';
 import { InteractionPrompts } from './hud/InteractionPrompts';
 import { MobileCompactHud } from './hud/MobileCompactHud';
 import { PlayerVitalsPanel } from './hud/PlayerVitalsPanel';
@@ -137,6 +138,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           activeAestheticLabel={hud.activeAestheticLabel}
           riskSkulls={hud.riskSkulls}
           secretWallFound={hud.secretWallFound}
+          stageMinimap={hud.stageMinimap}
         />
 
         {/* Aviso compacto no bloqueante de subida de nivel RPG */}
@@ -219,7 +221,8 @@ export const GameHud: React.FC<GameHudProps> = ({
           onPause={onPause}
         />
 
-        <div className="hidden sm:block">
+        <div className="hidden sm:flex flex-col items-end gap-1.5">
+          {hud.stageMinimap && <StageMinimap stage={hud.stageMinimap} />}
           <Minimap hud={hud} />
         </div>
       </div>

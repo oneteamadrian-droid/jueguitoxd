@@ -1,4 +1,5 @@
 import { ARENA_CONFIG } from '../core/config';
+import { getActiveStageGraph, getCurrentStageNode, onStageRoomCleared } from '../core/expedition/stageRoomPersistence';
 import { computeBuildCombatSnapshot } from '../core/rpg/rpgBuilds';
 import {
   castDoorVote,
@@ -10,6 +11,7 @@ import {
 import { getBiomeForkChoices, shouldOfferBiomeForkAfterBoss } from '../core/world/runMap';
 import type { World } from '../core/World';
 import { ENCOUNTER_CONSTANTS } from '../data/encounters';
+import { ACT_COMPLETE_TARGET_ID, EXPEDITION_STAGES_PER_ACT, formatShortActStage, STAGE_ADVANCE_TARGET_ID } from '../data/expeditionStages';
 import { spawnAmbushSecondWave, spawnEliteHuntClearReward } from './encounterHooks';
 import { onRoomClearedRelics } from './relicMobilityHooks';
 import { onEquipmentRoomClear } from './rpg/equipmentCombatHooks';
@@ -23,6 +25,18 @@ export interface ProgressionOutcome {
 function resolveGateEntryOutcome(world: World, chosenDoorId?: string): ProgressionOutcome {
   if (chosenDoorId) world.selectedRouteDoorId = chosenDoorId;
   world.doorVote = null;
+  if (world.runtime.stageGraph) {
+    const doors = world.room.routeDoors ?? [];
+    const targetDoor = chosenDoorId ? doors.find((d) => d.id === chosenDoorId) ?? doors[0] : doors[0];
+    if (targetDoor?.targetNodeId === STAGE_ADVANCE_TARGET_ID) {
+      world.rollStagePerks(world.room.isBossRoom);
+      return { advanceDirectRoom: false, enterUpgradeDraft: true, triggerGameOver: false };
+    }
+    if (targetDoor?.targetNodeId === ACT_COMPLETE_TARGET_ID) {
+      return { advanceDirectRoom: false, enterUpgradeDraft: true, triggerGameOver: false };
+    }
+    return { advanceDirectRoom: true, enterUpgradeDraft: false, triggerGameOver: false };
+  }
   if (world.room.isBonusRoom) {
     return { advanceDirectRoom: true, enterUpgradeDraft: false, triggerGameOver: false };
   }
@@ -120,8 +134,10 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
       const clearBonus = world.room.isBossRoom ? 1200 * world.room.floorNumber : 250 * world.room.roomNumber;
       world.addScore(clearBonus);
 
-      // Post-Boss #2 and Boss #4: open 2 physical Biome Fork Portals with distinct bosses & faction affinities!
-      if (world.room.isBossRoom && shouldOfferBiomeForkAfterBoss(world.route.bossesDefeated)) {
+      onStageRoomCleared(world);
+
+      // Post-Boss #2 and Boss #4: open 2 physical Biome Fork Portals (legacy non-stage-graph runs only)
+      if (!world.runtime.stageGraph && world.room.isBossRoom && shouldOfferBiomeForkAfterBoss(world.route.bossesDefeated)) {
         const forks = getBiomeForkChoices(world.seed, world.route.bossesDefeated, world.room.biomeId);
         const portals = placeRouteDoorsForRoom(world.room, [], forks);
         world.room.routeDoors = portals;
@@ -148,17 +164,22 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
             ? ARENA_CONFIG.wallThickness + 36
             : gate.y + gate.height * 0.5;
 
-      const isStageEnd = world.room.roomInStage === world.room.roomsInCurrentStage;
+      const stageGraph = getActiveStageGraph(world);
+      const stageNode = getCurrentStageNode(world);
+      const isStageEnd = stageNode ? stageNode.isStageExit : world.room.roomInStage === world.room.roomsInCurrentStage;
       const doorCount = world.room.routeDoors?.length ?? 1;
-      const banner = world.room.isBossRoom
-        ? shouldOfferBiomeForkAfterBoss(world.route.bossesDefeated)
-          ? '¡JEFE DERROTADO! · ELIGE PORTAL DE BIOMA'
-          : '¡JEFE DERROTADO! · PUERTA ABIERTA'
-        : isStageEnd
-          ? '¡ETAPA COMPLETA! · ELIGE RELIQUIA'
-          : doorCount >= 2
-            ? `PUERTAS ABIERTAS (${doorCount} RUTAS)`
-            : 'PUERTA ABIERTA';
+      const banner =
+        stageGraph && stageNode?.isStageExit && stageGraph.stageIndex < EXPEDITION_STAGES_PER_ACT
+          ? `¡ETAPA ${formatShortActStage(stageGraph.actOrder, stageGraph.stageIndex)} COMPLETA! · PORTAL ABIERTO`
+          : world.room.isBossRoom
+            ? !stageGraph && shouldOfferBiomeForkAfterBoss(world.route.bossesDefeated)
+              ? '¡JEFE DERROTADO! · ELIGE PORTAL DE BIOMA'
+              : '¡JEFE DERROTADO! · PUERTA ABIERTA'
+            : isStageEnd
+              ? '¡ETAPA COMPLETA! · ELIGE RELIQUIA'
+              : doorCount >= 2
+                ? `PUERTAS ABIERTAS (${doorCount} SALAS)`
+                : 'PUERTA ABIERTA';
 
       world.spawnFloatingText(
         labelX,

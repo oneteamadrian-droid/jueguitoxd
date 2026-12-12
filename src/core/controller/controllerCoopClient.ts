@@ -21,6 +21,7 @@ import { sanitizeSquadLoadoutSnapshot } from '../rpg/squadLoadout';
 import * as coopHost from './controllerCoopHost';
 import { sendCoopClientInput } from './coopClientInput';
 import { enterCityHubInWorld } from '../hub/cityHubSimulation';
+import type { StageGraph } from '../expedition/stageGraphGenerator';
 import { pollGamepad, syncSoundtrack } from './controllerFeedback';
 import {
   blurActiveElement,
@@ -270,6 +271,7 @@ function applySyncedRoomLayout(
   state: ControllerState,
   layout: RoomLayout | undefined,
   serial: unknown,
+  stageGraph?: StageGraph | null,
 ): void {
   const valid =
     layout &&
@@ -281,6 +283,9 @@ function applySyncedRoomLayout(
     layout.playerSpawn;
   if (!valid) return;
   ctrl.world.applyRemoteRoom(layout);
+  if (stageGraph !== undefined) {
+    ctrl.world.runtime.stageGraph = stageGraph;
+  }
   state.mirror = new ClientMirrorState();
   state.mirror.lastRoomSerial = Number(serial) || 0;
   state.predictor.reset();
@@ -304,7 +309,7 @@ export function handleRoomEvent(
     return;
   }
   if (ev.kind === 'room') {
-    applySyncedRoomLayout(ctrl, state, ev.layout as RoomLayout | undefined, ev.serial);
+    applySyncedRoomLayout(ctrl, state, ev.layout as RoomLayout | undefined, ev.serial, ev.stageGraph as StageGraph | undefined);
   }
 }
 
@@ -315,7 +320,13 @@ export function handleDirect(
 ): void {
   if (ctrl.world.netRole !== 'client') return;
   if (payload.kind === 'room_sync') {
-    applySyncedRoomLayout(ctrl, state, payload.layout as RoomLayout | undefined, payload.serial);
+    applySyncedRoomLayout(
+      ctrl,
+      state,
+      payload.layout as RoomLayout | undefined,
+      payload.serial,
+      payload.stageGraph as StageGraph | undefined,
+    );
     return;
   }
   if (payload.kind === 'full_snapshot') {

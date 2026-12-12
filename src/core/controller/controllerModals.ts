@@ -74,8 +74,9 @@ function advanceAfterStagePerk(ctrl: GameController, state: ControllerState): vo
     return;
   }
 
-  // After defeating Boss #2 or Boss #4, present a 2-biome route fork (2 distinct biomes & bosses)
+  // After defeating Boss #2 or Boss #4, present a 2-biome route fork (legacy non-stage-graph runs only)
   if (
+    !ctrl.world.runtime.stageGraph &&
     state.session.draftIsBoss &&
     shouldOfferBiomeForkAfterBoss(ctrl.world.route.bossesDefeated) &&
     ctrl.world.upgradeMode !== 'biome_choice'
@@ -91,7 +92,8 @@ function advanceAfterStagePerk(ctrl: GameController, state: ControllerState): vo
   }
   state.session.draftIsBoss = false;
 
-  const spawnSanctuary = shouldSpawnBonusSanctuary(ctrl.world.seed, ctrl.world.room.floorNumber);
+  const spawnSanctuary =
+    !ctrl.world.runtime.stageGraph && shouldSpawnBonusSanctuary(ctrl.world.seed, ctrl.world.room.floorNumber);
   if (spawnSanctuary) {
     ctrl.world.loadBonusRoom();
   } else {

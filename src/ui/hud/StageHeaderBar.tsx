@@ -1,5 +1,5 @@
 import React from 'react';
-import type { BossHudInfo, ExitDirection, RoomMutatorHudInfo } from '../../core/types';
+import type { BossHudInfo, ExitDirection, RoomMutatorHudInfo, StageMinimapSnapshot } from '../../core/types';
 
 const DIRECTION_LABEL: Record<ExitDirection, string> = {
   north: 'Norte',
@@ -33,6 +33,7 @@ export interface StageHeaderBarProps {
   activeAestheticLabel: string;
   riskSkulls?: 0 | 1 | 2 | 3;
   secretWallFound?: boolean;
+  stageMinimap?: StageMinimapSnapshot | null;
 }
 
 export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
@@ -54,6 +55,7 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
   activeAestheticLabel,
   riskSkulls = 0,
   secretWallFound = false,
+  stageMinimap = null,
 }) => {
   if (boss) {
     const hpPct = Math.max(0, Math.min(100, (boss.hp / Math.max(1, boss.maxHp)) * 100));
@@ -93,7 +95,7 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
                 </span>
               </div>
               <div className="hidden sm:block text-[9px] font-mono uppercase tracking-[0.18em] text-[#9b968a] truncate mt-0.5">
-                {boss.subtitle}
+                {stageMinimap ? `${stageMinimap.stageLabel} · ${boss.subtitle}` : boss.subtitle}
               </div>
             </div>
             <span
@@ -162,8 +164,10 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
             </span>
           ) : (
             <>
-              <span>
-                SEC E{floorNumber} // {roomInStage}/{roomsInCurrentStage}
+              <span data-testid="stage-header-label">
+                {stageMinimap
+                  ? `${stageMinimap.stageLabel} // ${stageMinimap.clearedCount}/${stageMinimap.totalNodes}`
+                  : `SEC E${floorNumber} // ${roomInStage}/${roomsInCurrentStage}`}
               </span>
               {riskSkulls > 0 && (
                 <span

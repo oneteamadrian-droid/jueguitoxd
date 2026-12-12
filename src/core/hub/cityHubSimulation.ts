@@ -27,6 +27,7 @@ import type { PlayerEntity, RoomLayout } from '../types';
 import type { World } from '../World';
 import { resolveCircleVsRect } from '../world/worldGeometry';
 import { clearTransientRoomState, initAmbientMotes } from '../world/worldRoomLifecycle';
+import { beginStageExpedition } from '../expedition/stageRoomPersistence';
 import {
   CITY_HUB_DIMS,
   CITY_HUB_STATION_MAP,
@@ -321,5 +322,6 @@ export function launchExpeditionFromCityHub(
   world.route.biomeOverrideIndex = act.biomeIndex;
   world.resetRun(seedOverride ?? world.seed, false, startingRoom, false, undefined, false);
   world.route.biomeOverrideIndex = act.biomeIndex;
+  beginStageExpedition(world, act.id, 1);
   return { actId: act.id, startingRoom, biomeIndex: act.biomeIndex };
 }
