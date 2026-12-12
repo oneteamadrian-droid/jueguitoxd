@@ -5,6 +5,7 @@ import { createPlayer } from '../../entities/Player';
 import { computeBuildCombatSnapshot } from '../rpg/rpgBuilds';
 import { syncRpgBonusesToPlayer } from '../rpg/rpgCharacter';
 import { applyClassStartingLoadout } from '../rpg/rpgClasses';
+import { hydrateRpgProfileFromLoadout } from '../rpg/squadLoadout';
 import { applyEquipmentStartingLoadout } from '../../systems/rpg/equipmentCombatHooks';
 import { clearTransientRoomState, initAmbientMotes } from './worldRoomLifecycle';
 import { initWorldTacticalProps } from './tacticalRoomProps';
@@ -28,10 +29,13 @@ export function initPlayers(world: World): void {
       { x: spawn.x + off.x, y: spawn.y + off.y },
       { slot: seat.slot, name: seat.name, appearance: seat.appearance },
     );
-    applyClassStartingLoadout(p, world.rpgProfile);
-    applyEquipmentStartingLoadout(p, world.rpgProfile);
-    syncRpgBonusesToPlayer(p, world.rpgProfile);
-    p.buildSnapshot = computeBuildCombatSnapshot(p, world.rpgProfile);
+    const seatProfile = seat.loadout
+      ? hydrateRpgProfileFromLoadout(seat.loadout, world.rpgProfile)
+      : world.rpgProfile;
+    applyClassStartingLoadout(p, seatProfile);
+    applyEquipmentStartingLoadout(p, seatProfile);
+    syncRpgBonusesToPlayer(p, seatProfile);
+    p.buildSnapshot = computeBuildCombatSnapshot(p, seatProfile);
     return p;
   });
   world.players = list;
@@ -158,5 +162,6 @@ export function enterClientMirror(world: World): void {
   world.pickups = [];
   world.projectiles.clear();
   world.statusZones = [];
+  world.classSkillZones = [];
   world.mortarTelegraphs = [];
 }

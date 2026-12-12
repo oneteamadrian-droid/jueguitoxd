@@ -29,6 +29,7 @@ export interface RoomMember {
   disconnectedAt: number | null;
   disconnectTimer: ReturnType<typeof setTimeout> | null;
   appearance: SafeAppearance;
+  loadout?: Record<string, unknown>;
 }
 
 export interface MultiplayerRoom {
@@ -81,6 +82,20 @@ export function sanitizeAppearancePayload(raw: unknown, slot: number): SafeAppea
   };
 }
 
+const MAX_LOADOUT_BYTES = 12_288;
+
+export function sanitizeLobbyLoadoutPayload(raw: unknown): Record<string, unknown> | undefined {
+  if (!isPlainJsonObject(raw)) return undefined;
+  try {
+    const serialized = JSON.stringify(raw);
+    if (serialized.length > MAX_LOADOUT_BYTES) return undefined;
+    const parsed: unknown = JSON.parse(serialized);
+    return isPlainJsonObject(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function clampFinite(val: unknown, min: number, max: number, fallback = 0): number {
   const n = typeof val === 'number' && Number.isFinite(val) ? val : fallback;
   return Math.max(min, Math.min(max, n));
@@ -109,6 +124,9 @@ export function sanitizeInputCommand(raw: unknown): Record<string, unknown> | nu
   }
   if (raw.classSkillPressed) {
     out.classSkillPressed = true;
+  }
+  if (raw.hasAimWorld) {
+    out.hasAimWorld = true;
   }
   if (typeof raw.aimWorldX === 'number' && Number.isFinite(raw.aimWorldX)) {
     out.aimWorldX = clampFinite(raw.aimWorldX, -500, 3000, 0);

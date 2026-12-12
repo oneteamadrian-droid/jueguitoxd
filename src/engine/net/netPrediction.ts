@@ -36,6 +36,7 @@ export interface AuthoritativePlayerMotion {
   dashDirY?: number;
   freezeTimer: number;
   trackingActive: boolean;
+  commitmentSlowTimer?: number;
   lastProcessedSeq?: number;
 }
 
@@ -94,10 +95,11 @@ export function simulatePredictedStep(
   } else {
     const trackFactor = player.trackingActive ? 0.84 : 1.0;
     const chillFactor = player.freezeTimer > 0 ? 0.65 : 1.0;
+    const commitFactor = (player.commitmentSlowTimer ?? 0) > 0 ? 0.8 : 1.0;
     const rpgMove = player.buildSnapshot?.moveSpeedPct ?? player.rpgBonuses?.moveSpeedPct ?? 0;
     const relicSpeedMult = 1 + getExpandedRelicStats(player).moveSpeedPct + rpgMove;
-    const targetVx = input.moveX * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor;
-    const targetVy = input.moveY * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor;
+    const targetVx = input.moveX * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor * commitFactor;
+    const targetVy = input.moveY * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor * commitFactor;
     const accel = 1 - Math.exp(-18 * dt);
     player.vx += (targetVx - player.vx) * accel;
     player.vy += (targetVy - player.vy) * accel;
@@ -108,6 +110,9 @@ export function simulatePredictedStep(
   player.walkDistance += Math.hypot(player.x - player.prevX, player.y - player.prevY);
 
   resolvePlayerRoomCollisions(world, player);
+  if ((player.commitmentSlowTimer ?? 0) > 0) {
+    player.commitmentSlowTimer = Math.max(0, (player.commitmentSlowTimer ?? 0) - dt);
+  }
   return dashed;
 }
 
@@ -288,6 +293,7 @@ export class ClientPredictor {
     if (auth.dashDirY !== undefined) player.dashDirY = auth.dashDirY;
     player.freezeTimer = auth.freezeTimer;
     player.trackingActive = auth.trackingActive;
+    player.commitmentSlowTimer = auth.commitmentSlowTimer ?? 0;
 
     // Replay unacknowledged local inputs in strict sequence order.
     for (let i = 0; i < this.pending.length; i++) {

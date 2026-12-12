@@ -1,6 +1,13 @@
 import { buildNetHubSnapshot } from '../hub/cityHubState';
 import { buildNetTacticalProps } from '../world/tacticalRoomProps';
-import type { GamePhase, NetFxEvent, NetPrivateState, NetWorldSnapshot, WeaponId } from '../types';
+import {
+  ENEMY_STATUS_BITS,
+  type GamePhase,
+  type NetFxEvent,
+  type NetPrivateState,
+  type NetWorldSnapshot,
+  type WeaponId,
+} from '../types';
 import type { World } from '../World';
 
 /** Rounds to 1 decimal (keeps the JSON small: positions do not need more precision on screen). */
@@ -37,6 +44,9 @@ export function buildNetSnapshot(
       radius: r1(p.radius),
       color: p.color,
       ...(p.isHeavyTelegraph ? { isHeavyTelegraph: true } : {}),
+      ...(p.parryReflected ? { parryReflected: true } : {}),
+      ...(p.overcharged ? { overcharged: true } : {}),
+      ...(p.relicTint ? { relicTint: p.relicTint } : {}),
     });
   });
 
@@ -115,64 +125,82 @@ export function buildNetSnapshot(
         ...((p.classShieldCharges ?? 0) > 0 ? { classShieldCharges: p.classShieldCharges } : {}),
         ...(p.pressureLevel > 0 ? { pressureLevel: r2(p.pressureLevel) } : {}),
         ...(p.lockOnProgress > 0 ? { lockOnProgress: r2(p.lockOnProgress) } : {}),
+        ...((p.parryWindowTimer ?? 0) > 0 ? { parryWindowTimer: r2(p.parryWindowTimer ?? 0) } : {}),
+        ...((p.parryCooldown ?? 0) > 0 ? { parryCooldown: r2(p.parryCooldown ?? 0) } : {}),
+        ...((p.triggerHeat ?? 0) > 0 ? { triggerHeat: r2(p.triggerHeat ?? 0) } : {}),
+        ...((p.manaSpendPauseSec ?? 0) > 0 ? { manaSpendPauseSec: r2(p.manaSpendPauseSec ?? 0) } : {}),
+        ...(p.lowManaFlashTimer > 0 ? { lowManaFlashTimer: r2(p.lowManaFlashTimer) } : {}),
+        ...((p.commitmentSlowTimer ?? 0) > 0 ? { commitmentSlowTimer: r2(p.commitmentSlowTimer ?? 0) } : {}),
       };
     }),
-    enemies: world.enemies.map((e) => ({
-      id: e.id,
-      archetype: e.archetype,
-      isElite: e.isElite,
-      ...(e.eliteAffix ? { eliteAffix: e.eliteAffix } : {}),
-      ...(e.eliteTriggered ? { eliteTriggered: true } : {}),
-      isBoss: e.isBoss,
-      ...(e.bossArchetype ? { bossArchetype: e.bossArchetype } : {}),
-      bossName: e.bossName,
-      bossPhase: e.bossPhase,
-      ...(e.phaseTransitionTimer > 0 ? { phaseTransitionTimer: r2(e.phaseTransitionTimer) } : {}),
-      ...(e.bossTelegraphKind ? { bossTelegraphKind: e.bossTelegraphKind } : {}),
-      x: r1(e.x),
-      y: r1(e.y),
-      radius: r1(e.radius),
-      hp: Math.round(e.hp),
-      maxHp: Math.round(e.maxHp),
-      shield: Math.round(e.shield),
-      maxShield: Math.round(e.maxShield),
-      angle: r2(e.angle),
-      hitFlashTimer: r2(e.hitFlashTimer),
-      freezeTimer: r2(e.freezeTimer),
-      poisonTimer: r2(e.poisonTimer),
-      feintFlash: r2(e.feintFlash),
-      attackState: e.attackState,
-      attackTimer: r2(e.attackTimer),
-      telegraphAngle: r2(e.telegraphAngle),
-      telegraphDuration: r2(e.telegraphDuration),
-      blinkTargetX: Math.round(e.blinkTargetX),
-      blinkTargetY: Math.round(e.blinkTargetY),
-      dying: e.dying,
-      deathTimer: r2(e.deathTimer),
-      maxDeathTimer: r2(e.maxDeathTimer),
-      ...(e.isHeavyTelegraph ? { isHeavyTelegraph: true } : {}),
-      ...(e.activeAffix ? { activeAffix: e.activeAffix } : {}),
-      ...(e.activeAffix && e.activeAffixState
-        ? {
-            activeAffixVisual: {
-              activeWindow: r2(e.activeAffixState.activeWindow),
-              ...((e.activeAffixState.windupTimer ?? 0) > 0
-                ? { windupTimer: r2(e.activeAffixState.windupTimer ?? 0) }
-                : {}),
-              facingAngle: r2(e.activeAffixState.facingAngle),
-              ...(e.activeAffixState.linkedIds.length > 0
-                ? { linkedIds: e.activeAffixState.linkedIds.slice(0, 6) }
-                : {}),
-              ...(e.activeAffixState.blinkTargetX !== undefined && e.activeAffixState.blinkTargetY !== undefined
-                ? {
-                    blinkTargetX: Math.round(e.activeAffixState.blinkTargetX),
-                    blinkTargetY: Math.round(e.activeAffixState.blinkTargetY),
-                  }
-                : {}),
-            },
-          }
-        : {}),
-    })),
+    enemies: world.enemies.map((e) => {
+      const statusMask =
+        ((e.stunTimer ?? 0) > 0 ? ENEMY_STATUS_BITS.STUN : 0) |
+        ((e.fractureTimer ?? 0) > 0 ? ENEMY_STATUS_BITS.FRACTURE : 0) |
+        ((e.burnTimer ?? 0) > 0 ? ENEMY_STATUS_BITS.BURN : 0) |
+        ((e.bleedTimer ?? 0) > 0 ? ENEMY_STATUS_BITS.BLEED : 0) |
+        ((e.markTimer ?? 0) > 0 ? ENEMY_STATUS_BITS.MARK : 0);
+      return {
+        id: e.id,
+        archetype: e.archetype,
+        isElite: e.isElite,
+        ...(e.eliteAffix ? { eliteAffix: e.eliteAffix } : {}),
+        ...(e.eliteTriggered ? { eliteTriggered: true } : {}),
+        isBoss: e.isBoss,
+        ...(e.bossArchetype ? { bossArchetype: e.bossArchetype } : {}),
+        bossName: e.bossName,
+        bossPhase: e.bossPhase,
+        ...(e.phaseTransitionTimer > 0 ? { phaseTransitionTimer: r2(e.phaseTransitionTimer) } : {}),
+        ...(e.bossTelegraphKind ? { bossTelegraphKind: e.bossTelegraphKind } : {}),
+        x: r1(e.x),
+        y: r1(e.y),
+        radius: r1(e.radius),
+        hp: Math.round(e.hp),
+        maxHp: Math.round(e.maxHp),
+        shield: Math.round(e.shield),
+        maxShield: Math.round(e.maxShield),
+        angle: r2(e.angle),
+        hitFlashTimer: r2(e.hitFlashTimer),
+        freezeTimer: r2(e.freezeTimer),
+        poisonTimer: r2(e.poisonTimer),
+        feintFlash: r2(e.feintFlash),
+        attackState: e.attackState,
+        attackTimer: r2(e.attackTimer),
+        telegraphAngle: r2(e.telegraphAngle),
+        telegraphDuration: r2(e.telegraphDuration),
+        blinkTargetX: Math.round(e.blinkTargetX),
+        blinkTargetY: Math.round(e.blinkTargetY),
+        dying: e.dying,
+        deathTimer: r2(e.deathTimer),
+        maxDeathTimer: r2(e.maxDeathTimer),
+        ...(e.isHeavyTelegraph ? { isHeavyTelegraph: true } : {}),
+        ...(e.activeAffix ? { activeAffix: e.activeAffix } : {}),
+        ...(statusMask > 0 ? { statusMask } : {}),
+        ...(e.stingerStacks > 0 ? { stingerStacks: Math.round(e.stingerStacks) } : {}),
+        ...(e.rpgAffix ? { rpgAffix: e.rpgAffix } : {}),
+        ...(e.bossVariantId ? { bossVariantId: e.bossVariantId } : {}),
+        ...(e.activeAffix && e.activeAffixState
+          ? {
+              activeAffixVisual: {
+                activeWindow: r2(e.activeAffixState.activeWindow),
+                ...((e.activeAffixState.windupTimer ?? 0) > 0
+                  ? { windupTimer: r2(e.activeAffixState.windupTimer ?? 0) }
+                  : {}),
+                facingAngle: r2(e.activeAffixState.facingAngle),
+                ...(e.activeAffixState.linkedIds.length > 0
+                  ? { linkedIds: e.activeAffixState.linkedIds.slice(0, 6) }
+                  : {}),
+                ...(e.activeAffixState.blinkTargetX !== undefined && e.activeAffixState.blinkTargetY !== undefined
+                  ? {
+                      blinkTargetX: Math.round(e.activeAffixState.blinkTargetX),
+                      blinkTargetY: Math.round(e.activeAffixState.blinkTargetY),
+                    }
+                  : {}),
+              },
+            }
+          : {}),
+      };
+    }),
     projectiles,
     hazards: world.hazards
       .filter((h) => !h.detonated)
@@ -195,6 +223,9 @@ export function buildNetSnapshot(
       value: p.value,
     })),
     statusZones: world.statusZones.map((z) => ({ ...z })),
+    ...(world.classSkillZones.length > 0
+      ? { classSkillZones: world.classSkillZones.map((z) => ({ ...z, flags: [...z.flags] })) }
+      : {}),
     mortarTelegraphs: world.mortarTelegraphs.map((m) => ({ ...m })),
     ...(world.turrets.length > 0 ? { turrets: world.turrets.map((t) => ({ ...t })) } : {}),
     ...(world.bossBeams.length > 0 ? { bossBeams: world.bossBeams.map((b) => ({ ...b })) } : {}),

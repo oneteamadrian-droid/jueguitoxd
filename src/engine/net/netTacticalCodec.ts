@@ -5,19 +5,22 @@
  * - Live active elite affix id (`activeAffix`) & compact visual state (shield cone, windup, tether links, hunter target)
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
-import type {
-  BiomeId,
-  NetActiveAffixVisual,
-  NetTacticalPropState,
-  NetWorldSnapshot,
-  TacticalPropKind,
-  TacticalPropState,
+import {
+  PROJECTILE_FLAG_BITS,
+  type BiomeId,
+  type ClassSkillZoneEntity,
+  type NetActiveAffixVisual,
+  type NetTacticalPropState,
+  type NetWorldSnapshot,
+  type TacticalPropKind,
+  type TacticalPropState,
 } from '../../core/types';
 import type { NetHubSnapshot } from '../../core/hub/cityHubState';
 import {
   q1,
   q2,
   type CompactWireActiveAffixVisual,
+  type CompactWireClassSkillZone,
   type CompactWireEnemy,
   type CompactWireHubState,
   type CompactWirePlayer,
@@ -32,20 +35,46 @@ type SnapProjectile = NetWorldSnapshot['projectiles'][number];
 export function encodePlayerTacticalWire(p: SnapPlayer, out: CompactWirePlayer): void {
   if (p.pressureLevel && p.pressureLevel > 0) out.pr = q2(p.pressureLevel);
   if (p.lockOnProgress && p.lockOnProgress > 0) out.lo = q2(p.lockOnProgress);
+  if (p.parryWindowTimer && p.parryWindowTimer > 0) out.pw = q2(p.parryWindowTimer);
+  if (p.parryCooldown && p.parryCooldown > 0) out.pc = q2(p.parryCooldown);
+  if (p.triggerHeat && p.triggerHeat > 0) out.th = q2(p.triggerHeat);
+  if (p.manaSpendPauseSec && p.manaSpendPauseSec > 0) out.mp = q2(p.manaSpendPauseSec);
+  if (p.lowManaFlashTimer && p.lowManaFlashTimer > 0) out.lm = q2(p.lowManaFlashTimer);
+  if (p.commitmentSlowTimer && p.commitmentSlowTimer > 0) out.cm = q2(p.commitmentSlowTimer);
 }
 
 export function decodePlayerTacticalWire(
   wp: CompactWirePlayer,
-): Pick<SnapPlayer, 'pressureLevel' | 'lockOnProgress'> {
+): Pick<
+  SnapPlayer,
+  | 'pressureLevel'
+  | 'lockOnProgress'
+  | 'parryWindowTimer'
+  | 'parryCooldown'
+  | 'triggerHeat'
+  | 'manaSpendPauseSec'
+  | 'lowManaFlashTimer'
+  | 'commitmentSlowTimer'
+> {
   return {
     ...(wp.pr !== undefined ? { pressureLevel: wp.pr } : {}),
     ...(wp.lo !== undefined ? { lockOnProgress: wp.lo } : {}),
+    ...(wp.pw !== undefined ? { parryWindowTimer: wp.pw } : {}),
+    ...(wp.pc !== undefined ? { parryCooldown: wp.pc } : {}),
+    ...(wp.th !== undefined ? { triggerHeat: wp.th } : {}),
+    ...(wp.mp !== undefined ? { manaSpendPauseSec: wp.mp } : {}),
+    ...(wp.lm !== undefined ? { lowManaFlashTimer: wp.lm } : {}),
+    ...(wp.cm !== undefined ? { commitmentSlowTimer: wp.cm } : {}),
   };
 }
 
 export function encodeEnemyTacticalWire(e: SnapEnemy, out: CompactWireEnemy): void {
   if (e.isHeavyTelegraph) out.hv = 1;
   if (e.activeAffix) out.af = e.activeAffix;
+  if (e.statusMask && e.statusMask > 0) out.st = e.statusMask;
+  if (e.stingerStacks && e.stingerStacks > 0) out.sg = Math.round(e.stingerStacks);
+  if (e.rpgAffix) out.ra = e.rpgAffix;
+  if (e.bossVariantId) out.bv = e.bossVariantId;
   if (e.activeAffixVisual) {
     const v = e.activeAffixVisual;
     const av: CompactWireActiveAffixVisual = {};
@@ -63,7 +92,10 @@ export function encodeEnemyTacticalWire(e: SnapEnemy, out: CompactWireEnemy): vo
 
 export function decodeEnemyTacticalWire(
   we: CompactWireEnemy,
-): Pick<SnapEnemy, 'isHeavyTelegraph' | 'activeAffix' | 'activeAffixVisual'> {
+): Pick<
+  SnapEnemy,
+  'isHeavyTelegraph' | 'activeAffix' | 'activeAffixVisual' | 'statusMask' | 'stingerStacks' | 'rpgAffix' | 'bossVariantId'
+> {
   let activeAffixVisual: NetActiveAffixVisual | undefined;
   if (we.av) {
     activeAffixVisual = {
@@ -80,6 +112,10 @@ export function decodeEnemyTacticalWire(
     ...(we.hv === 1 ? { isHeavyTelegraph: true } : {}),
     ...(we.af ? { activeAffix: we.af } : {}),
     ...(activeAffixVisual ? { activeAffixVisual } : {}),
+    ...(we.st !== undefined && we.st > 0 ? { statusMask: we.st } : {}),
+    ...(we.sg !== undefined && we.sg > 0 ? { stingerStacks: we.sg } : {}),
+    ...(we.ra ? { rpgAffix: we.ra } : {}),
+    ...(we.bv ? { bossVariantId: we.bv } : {}),
   };
 }
 
@@ -95,11 +131,20 @@ export function encodeProjectileWire(p: SnapProjectile): CompactWireProjectile {
     q1(p.radius),
     p.color,
   ];
-  if (p.isHeavyTelegraph) base.push(1);
+  const flags =
+    (p.isHeavyTelegraph ? PROJECTILE_FLAG_BITS.HEAVY_TELEGRAPH : 0) |
+    (p.parryReflected ? PROJECTILE_FLAG_BITS.PARRY_REFLECTED : 0) |
+    (p.overcharged ? PROJECTILE_FLAG_BITS.OVERCHARGED : 0);
+  if (flags !== 0 || p.relicTint) {
+    base.push(flags);
+    if (p.relicTint) base.push(p.relicTint);
+  }
   return base;
 }
 
 export function decodeProjectileWire(wp: CompactWireProjectile): SnapProjectile {
+  const flags = typeof wp[9] === 'number' ? wp[9] : 0;
+  const relicTint = typeof wp[10] === 'string' && wp[10].length > 0 ? wp[10] : undefined;
   return {
     id: wp[0],
     owner: wp[1] === 1 ? 'enemy' : 'player',
@@ -110,8 +155,60 @@ export function decodeProjectileWire(wp: CompactWireProjectile): SnapProjectile 
     vy: wp[6],
     radius: wp[7],
     color: wp[8],
-    ...(wp[9] === 1 ? { isHeavyTelegraph: true } : {}),
+    ...((flags & PROJECTILE_FLAG_BITS.HEAVY_TELEGRAPH) !== 0 ? { isHeavyTelegraph: true } : {}),
+    ...((flags & PROJECTILE_FLAG_BITS.PARRY_REFLECTED) !== 0 ? { parryReflected: true } : {}),
+    ...((flags & PROJECTILE_FLAG_BITS.OVERCHARGED) !== 0 ? { overcharged: true } : {}),
+    ...(relicTint ? { relicTint } : {}),
   };
+}
+
+const CLASS_ZONE_KINDS: readonly ClassSkillZoneEntity['kind'][] = [
+  'convergence_seal',
+  'pyre_seal',
+  'blade_echo',
+  'alchemist_cloud',
+  'stasis_dome',
+];
+
+export function encodeClassSkillZonesWire(
+  zones?: readonly ClassSkillZoneEntity[],
+): CompactWireClassSkillZone[] | undefined {
+  if (!zones || zones.length === 0) return undefined;
+  return zones.map((z) => {
+    const ki = CLASS_ZONE_KINDS.indexOf(z.kind);
+    return [
+      z.id,
+      ki >= 0 ? ki : 0,
+      z.ownerSlot,
+      q1(z.x),
+      q1(z.y),
+      q1(z.radius),
+      q2(z.timer),
+      q2(z.maxTimer),
+      z.color,
+      z.secondaryColor,
+    ];
+  });
+}
+
+export function decodeClassSkillZonesWire(
+  wire?: readonly CompactWireClassSkillZone[],
+): ClassSkillZoneEntity[] | undefined {
+  if (!wire || wire.length === 0) return undefined;
+  return wire.map((z) => ({
+    id: z[0],
+    kind: CLASS_ZONE_KINDS[z[1]] ?? 'convergence_seal',
+    ownerSlot: z[2],
+    x: z[3],
+    y: z[4],
+    radius: z[5],
+    timer: z[6],
+    maxTimer: z[7],
+    color: z[8],
+    secondaryColor: z[9],
+    damage: 0,
+    flags: [],
+  }));
 }
 
 export function encodeHubStateWire(hub?: NetHubSnapshot): CompactWireHubState | undefined {

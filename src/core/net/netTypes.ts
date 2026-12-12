@@ -1,0 +1,354 @@
+import type { BossArchetypeId, BossPhase } from '../../data/bosses';
+import type { RpgClassId } from '../../data/classes';
+import type { EliteAffixId, RoomMutatorId } from '../../data/encounters';
+import type { EquipmentInstance, EquipmentSlot } from '../../data/equipment';
+import type { RelicId } from '../../data/relics';
+import type {
+  RpgAbilityModId,
+  RpgAttributes,
+  RpgFactions,
+  RpgWeaponMasteryState,
+} from '../../data/rpgCore';
+import type { BossVariantId, ExtendedEliteAffixId } from '../../data/rpgEncounters';
+import type { ActiveEliteAffixId, PlayerStats, PlayerSynergies, UpgradeOption } from '../entityTypes';
+import type { NetHubSnapshot } from '../hub/cityHubState';
+import type {
+  BossBeamTelegraph,
+  ClassSkillZoneEntity,
+  MortarTelegraph,
+  NetTacticalPropState,
+  StatusZoneEntity,
+  TurretPodEntity,
+} from '../roomTypes';
+import type {
+  CharacterAppearance,
+  EnemyArchetype,
+  ExitDirection,
+  GamePhase,
+  HazardKind,
+  PetKind,
+  ProjectileKind,
+  UpgradeModalMode,
+  WeaponId,
+} from '../types';
+
+/** Bitmask flags for compact enemy tactical status synchronization. */
+export const ENEMY_STATUS_BITS = {
+  STUN: 1 << 0,
+  FRACTURE: 1 << 1,
+  BURN: 1 << 2,
+  BLEED: 1 << 3,
+  MARK: 1 << 4,
+} as const;
+
+/** Bitmask flags for compact projectile wire tuples (retrocompatible: bit 0 = isHeavyTelegraph). */
+export const PROJECTILE_FLAG_BITS = {
+  HEAVY_TELEGRAPH: 1 << 0,
+  PARRY_REFLECTED: 1 << 1,
+  OVERCHARGED: 1 << 2,
+} as const;
+
+/** Sanitized per-seat combat RPG loadout transferred in the co-op lobby. */
+export interface SquadLoadoutSnapshot {
+  level: number;
+  attributes: RpgAttributes;
+  factions: RpgFactions;
+  masteries: RpgWeaponMasteryState;
+  selectedAbilityMod: RpgAbilityModId;
+  selectedClassId: RpgClassId;
+  unlockedSkills: Record<string, number>;
+  equippedGear: Partial<Record<EquipmentSlot, string>>;
+  equippedItems: EquipmentInstance[];
+}
+
+/** A seat in the squad roster (one per connected player). */
+export interface SquadSeat {
+  slot: number;
+  name: string;
+  appearance: CharacterAppearance;
+  loadout?: SquadLoadoutSnapshot;
+}
+
+export interface PlayerInputCommand {
+  seq?: number;
+  dt?: number;
+  moveX: number;
+  moveY: number;
+  aimAngle: number;
+  hasExplicitAim: boolean;
+  hasAimWorld?: boolean;
+  aimWorldX?: number;
+  aimWorldY?: number;
+  primaryHeld: boolean;
+  primaryJustPressed: boolean;
+  secondaryHeld: boolean;
+  dashPressed: boolean;
+  meleePressed: boolean;
+  abilityPressed: boolean;
+  classSkillPressed?: boolean;
+  interactPressed: boolean;
+  weaponSwitchSlot?: 0 | 1;
+  cycleWeaponDelta?: 1 | -1;
+}
+
+export interface LobbyPlayerInfo {
+  clientId: string;
+  slot: number;
+  name: string;
+  ready: boolean;
+  isHost: boolean;
+  appearance: CharacterAppearance;
+  loadout?: SquadLoadoutSnapshot;
+}
+
+export interface NetFxEvent {
+  type:
+    | 'shot'
+    | 'melee'
+    | 'ability'
+    | 'explosion'
+    | 'hit'
+    | 'kill'
+    | 'dash'
+    | 'hurt'
+    | 'pickup'
+    | 'clear'
+    | 'boss_phase'
+    | 'enemy_attack'
+    | 'reaction'
+    | 'shield_break';
+  x?: number;
+  y?: number;
+  weapon?: WeaponId;
+  archetype?: EnemyArchetype;
+  isBoss?: boolean;
+  isElite?: boolean;
+  isReflexCrit?: boolean;
+  kind?: string;
+  variant?: string;
+  angle?: number;
+  radius?: number;
+  hits?: number;
+  deflected?: number;
+  amount?: number;
+  slot?: number;
+  value?: number;
+  dirX?: number;
+  dirY?: number;
+  phase?: number;
+  taunt?: string;
+  isBossRoom?: boolean;
+}
+
+/** Everything a squad member needs privately (never broadcast): stats, upgrade offers, modal ownership. */
+export interface NetPrivateState {
+  stats: PlayerStats;
+  synergies: PlayerSynergies;
+  relics?: Record<string, number>;
+  relicOrder?: RelicId[];
+  appliedUpgrades: string[];
+  rerollCost: number;
+  modalOwnerSlot: number;
+  upgradeMode: UpgradeModalMode;
+  upgradeChoices: UpgradeOption[];
+  bossWeaponOffer: WeaponId | null;
+  pendingWeaponOffer: WeaponId | null;
+  modalSecondsLeft: number;
+}
+
+export interface NetActiveAffixVisual {
+  activeWindow: number;
+  windupTimer?: number;
+  facingAngle: number;
+  linkedIds?: number[];
+  blinkTargetX?: number;
+  blinkTargetY?: number;
+}
+
+export interface NetWorldSnapshot {
+  tick: number;
+  roomSerial: number;
+  modalOwnerSlot: number;
+  modalSecondsLeft: number;
+  phase: GamePhase;
+  seed: string;
+  roomNumber: number;
+  floorNumber: number;
+  isBonusRoom: boolean;
+  entryDirection: ExitDirection;
+  exitUnlocked: boolean;
+  score: number;
+  gold: number;
+  curses: number;
+  combo: number;
+  bossIntroTimer: number;
+  gashaponMessage: string;
+  upgradeMode: UpgradeModalMode;
+  bossWeaponOffer: WeaponId | null;
+  pendingWeaponOffer: WeaponId | null;
+  upgradeChoiceIds: string[];
+  defeatReason: string;
+  players: Array<{
+    slot: number;
+    name: string;
+    x: number;
+    y: number;
+    vx?: number;
+    vy?: number;
+    dashDirX?: number;
+    dashDirY?: number;
+    lastProcessedSeq?: number;
+    aimAngle: number;
+    hp: number;
+    maxHp: number;
+    mana: number;
+    maxMana: number;
+    downed: boolean;
+    reviveProgress: number;
+    invulnTimer: number;
+    hitFlashTimer: number;
+    dashTimer: number;
+    dashCooldownTimer: number;
+    meleeCooldownTimer: number;
+    abilityCooldownTimer: number;
+    hyperReflexTimer: number;
+    freezeTimer: number;
+    poisonTimer: number;
+    activeWeapon: WeaponId;
+    unlockedWeapons: WeaponId[];
+    weaponLevels: Record<WeaponId, number>;
+    weaponCooldowns?: Partial<Record<WeaponId, number>>;
+    appearance: CharacterAppearance;
+    walkDistance: number;
+    trackingActive: boolean;
+    trackingBeamEndX: number;
+    trackingBeamEndY: number;
+    weaponCharge?: number;
+    beamHeat?: number;
+    classId?: RpgClassId;
+    classSkillCooldownTimer?: number;
+    classShieldCharges?: number;
+    pressureLevel?: number;
+    lockOnProgress?: number;
+    parryWindowTimer?: number;
+    parryCooldown?: number;
+    triggerHeat?: number;
+    manaSpendPauseSec?: number;
+    lowManaFlashTimer?: number;
+    commitmentSlowTimer?: number;
+  }>;
+  enemies: Array<{
+    id: number;
+    archetype: EnemyArchetype;
+    isElite: boolean;
+    eliteAffix?: EliteAffixId;
+    eliteTriggered?: boolean;
+    isBoss: boolean;
+    bossArchetype?: BossArchetypeId;
+    bossName?: string;
+    bossPhase: BossPhase;
+    phaseTransitionTimer?: number;
+    bossTelegraphKind?: string;
+    x: number;
+    y: number;
+    radius: number;
+    hp: number;
+    maxHp: number;
+    shield: number;
+    maxShield: number;
+    angle: number;
+    hitFlashTimer: number;
+    freezeTimer: number;
+    poisonTimer: number;
+    feintFlash: number;
+    attackState: 'idle' | 'windup' | 'active' | 'recovery';
+    attackTimer: number;
+    telegraphAngle: number;
+    telegraphDuration: number;
+    blinkTargetX: number;
+    blinkTargetY: number;
+    dying: boolean;
+    deathTimer: number;
+    maxDeathTimer: number;
+    isHeavyTelegraph?: boolean;
+    activeAffix?: ActiveEliteAffixId;
+    activeAffixVisual?: NetActiveAffixVisual;
+    statusMask?: number;
+    stingerStacks?: number;
+    rpgAffix?: ExtendedEliteAffixId;
+    bossVariantId?: BossVariantId;
+  }>;
+  projectiles: Array<{
+    id: number;
+    owner: 'player' | 'enemy';
+    kind: ProjectileKind;
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    radius: number;
+    color: string;
+    isHeavyTelegraph?: boolean;
+    parryReflected?: boolean;
+    overcharged?: boolean;
+    relicTint?: string;
+  }>;
+  hazards: Array<{
+    id: number;
+    kind: HazardKind;
+    x: number;
+    y: number;
+    radius: number;
+    hp: number;
+    maxHp: number;
+    hitFlashTimer: number;
+  }>;
+  pickups: Array<{
+    id: number;
+    kind: 'vitality' | 'shard' | 'mana';
+    x: number;
+    y: number;
+    radius: number;
+    value: number;
+  }>;
+  statusZones: StatusZoneEntity[];
+  classSkillZones?: ClassSkillZoneEntity[];
+  mortarTelegraphs: MortarTelegraph[];
+  bossBeams?: BossBeamTelegraph[];
+  turrets?: TurretPodEntity[];
+  bossTaunt?: string;
+  roomMutator?: RoomMutatorId;
+  ambushWave?: number;
+  pet: {
+    kind: PetKind;
+    name: string;
+    abilityLabel: string;
+    x: number;
+    y: number;
+    facing: number;
+    bobPhase: number;
+  } | null;
+  sanctuaryState?: {
+    altarUsed?: boolean;
+    gashaponUses?: number;
+    gashaponExploded?: boolean;
+    obeliskState?: 'idle' | 'active' | 'completed';
+    obeliskWave?: number;
+    npcUses?: number;
+    weaponDropCollected?: boolean;
+    secretWallOpened?: boolean;
+    narrativeUsed?: boolean;
+  };
+  routeNodeId?: string;
+  visitedNodeIds?: string[];
+  doorVote?: {
+    active: boolean;
+    timeLeftSec: number;
+    votesBySlot: Record<number, string>;
+    hostSlot: number;
+    options: string[];
+  } | null;
+  hubState?: NetHubSnapshot;
+  tacticalProps?: NetTacticalPropState[];
+  fxEvents: NetFxEvent[];
+}
