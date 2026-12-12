@@ -9,21 +9,25 @@ import type { World } from '../World';
 import { createPickup } from '../../entities/Pickup';
 import { getRoomGoldDropMultiplier } from '../../systems/encounterHooks';
 import { getRelicDamageMultiplier } from '../../systems/RelicSystem';
-import { getExpandedGoldKillBonus, getExpandedRelicStats } from '../../systems/relicExpandedHooks';
+import { getExpandedGoldKillBonus } from '../../systems/relicExpandedHooks';
+import { getCachedExpandedRelicStats } from '../combat/playerStatCache';
 import { computeItemizationCombatBonuses } from '../rpg/rpgItemization';
 import { tryBreachSecretWall, type SecretBreachSource } from './secretRooms';
 
 /**
- * Computes effective player outgoing damage multiplier combining Relics + RPG attributes/masteries/specializations
- * + itemization affixes/sets, strictly governed by `applyPlayerDamageSoftCap` above ~2.5x.
+ * Computes effective player outgoing damage multiplier combining cached Relics + RPG/build additive
+ * bonuses + itemization multipliers, strictly governed by `applyPlayerDamageSoftCap` (<= 4.2x).
  */
 export function computeEffectivePlayerDamageMultiplier(player: PlayerEntity): number {
-  const coreRelicMult = getRelicDamageMultiplier(player);
-  const expanded = getExpandedRelicStats(player);
-  const rpgMult = player.buildSnapshot?.damageMult ?? (1 + (player.rpgBonuses?.baseDamagePct ?? 0));
-  const itemMult = player.buildSnapshot ? 1 : computeItemizationCombatBonuses(player).damageMult;
-  const rawCombined = Math.max(0.4, coreRelicMult * (1 + expanded.damagePct) * rpgMult * itemMult);
-  return applyPlayerDamageSoftCap(rawCombined);
+  const coreRelicBonus = getRelicDamageMultiplier(player) - 1;
+  const expanded = getCachedExpandedRelicStats(player);
+  const snap = player.buildSnapshot;
+  const buildAdditivePct = snap
+    ? (snap.additiveDamagePct ?? Math.max(-0.5, snap.damageMult - 1))
+    : (player.rpgBonuses?.baseDamagePct ?? 0);
+  const additiveMult = Math.max(0.4, 1 + coreRelicBonus + expanded.damagePct + buildAdditivePct);
+  const itemMult = snap ? snap.itemBonuses.damageMult : computeItemizationCombatBonuses(player).damageMult;
+  return applyPlayerDamageSoftCap(Math.max(0.4, additiveMult * itemMult));
 }
 
 /**
@@ -76,7 +80,7 @@ export function applyStingerNeedleHit(
   extraStacks = 0,
 ): boolean {
   if (enemy.dying) return false;
-  const expanded = getExpandedRelicStats(player);
+  const expanded = getCachedExpandedRelicStats(player);
   enemy.stingerStacks += 1 + extraStacks + expanded.stingerBonusStacks;
   enemy.stingerTimer = STINGER_WEAPON_BALANCE.stackDurationSec;
 

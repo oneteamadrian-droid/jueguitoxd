@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ARENA_CONFIG, BASE_PLAYER_STATS } from './config';
-import { BOSS_BALANCE } from '../data/balance';
+import { BOSS_BALANCE, PLAYER_DAMAGE_SOFT_CAP } from '../data/balance';
 import { FEEL } from '../data/feel';
+import { PROJECTILE_CAPS } from './combat/combatCaps';
+import { resolveCombatDamage } from './combat/combatDamagePipeline';
+import { getCachedExpandedRelicStats, getPlayerStatCacheDiagnostics } from './combat/playerStatCache';
+import { resetProcTickBudget, runGuardedProc, tryConsumeUnifiedProc } from './combat/procExecutionContext';
+import { beginRelicTick, grantRelic } from '../systems/RelicSystem';
+import { setWeaponCooldown } from '../systems/weapons/weaponStats';
 import type { EnemyArchetype, GameEvents, SquadSeat } from './types';
 import { World } from './World';
 import { EventBus } from '../engine/EventBus';
@@ -322,4 +328,74 @@ test('Pillar 4: Weapon commitment profiles, passive proc restraint (-35%), deter
   };
 
   assert.deepEqual(runCoopDet('VIOLENT_DET'), runCoopDet('VIOLENT_DET'), '4-player violent combat must be strictly deterministic');
+});
+
+test('Combat pipeline 4-layers, PlayerStatCache O(1), sniper 1.85x, exotic heat spread & ProcExecutionContext isolation', () => {
+  // (a) onKillExplodeDmg detonates once via RelicHookRegistry with zero same-frame recursive cascade
+  const wKill = makeArena('KILL_BLAST_ONCE', 1);
+  beginRelicTick(wKill);
+  grantRelic(wKill, wKill.player, 'curse_volatile_heart');
+  let explosions = 0;
+  wKill.bus.on('explosion', () => { explosions += 1; });
+  wKill.enemies = [0, 20, 40].map((dx) => {
+    const e = createEnemy(wKill.allocId(), 'feinter', { x: 520 + dx, y: 420 }, 1, wKill.rng);
+    e.hp = 1; e.maxHp = 100; e.shield = 0; return e;
+  });
+  wKill.damageEnemy(wKill.enemies[0], 50, 10, 0, false);
+  assert.equal(explosions, 1, 'onKillExplodeDmg must fire once without duplicate or recursive explosion chains');
+
+  // (b) applyClassSkillDamageModifiers is evaluated before the 4.2x soft cap & PlayerStatCache stays O(1)
+  const wCap = makeArena('CAP_42X_CLASS', 1);
+  for (const r of ['glass_cannon', 'glass_cannon', 'curse_obsidian_shackles', 'curse_blind_fury', 'hellfire_crown'] as const) grantRelic(wCap, wCap.player, r);
+  getCachedExpandedRelicStats(wCap.player);
+  const compBefore = getPlayerStatCacheDiagnostics(wCap.player).expandedComputations;
+  getCachedExpandedRelicStats(wCap.player);
+  assert.equal(getPlayerStatCacheDiagnostics(wCap.player).expandedComputations, compBefore, 'PlayerStatCache must hit O(1)');
+  if (wCap.player.buildSnapshot) wCap.player.buildSnapshot.additiveDamagePct = 4.5;
+  const dummy = createEnemy(wCap.allocId(), 'censor', { x: 640, y: 420 }, 1, wCap.rng);
+  dummy.hp = 5000; dummy.maxHp = 5000; dummy.shield = 0; dummy.fractureTimer = 4; dummy.markTimer = 4;
+  const res = resolveCombatDamage({ world: wCap, player: wCap.player, enemy: dummy, rawDamage: 100, allowReflexCrit: false });
+  assert.ok(res.layers.classSkillMult > 1.3 && res.layers.cappedPreCritMult <= PLAYER_DAMAGE_SOFT_CAP.hardMax);
+  assert.ok(res.finalDamage <= Math.round(100 * PLAYER_DAMAGE_SOFT_CAP.hardMax));
+
+  // (c) Sniper hitscan pierce respects 1.85x cap & exotic ranged weapon honors commit.aimAngle spread
+  const wSnipe = makeArena('SNIPER_PIERCE_185', 1);
+  wSnipe.player.activeWeapon = 'sniper'; wSnipe.player.unlockedWeapons = ['sniper'];
+  wSnipe.player.aimAngle = 0; wSnipe.player.x = 260; wSnipe.player.y = 420; wSnipe.player.mana = 200;
+  wSnipe.player.stats.pierceCount = 3; wSnipe.player.stats.reflexCritMultiplier = 1;
+  grantRelic(wSnipe, wSnipe.player, 'piercing_core'); grantRelic(wSnipe, wSnipe.player, 'piercing_core');
+  wSnipe.enemies = [1, 2, 3, 4].map((k) => {
+    const e = createEnemy(wSnipe.allocId(), 'censor', { x: 260 + k * 90, y: 420 }, 1, wSnipe.rng);
+    e.hp = 2000; e.maxHp = 2000; e.shield = 0; return e;
+  });
+  const snipeIn = new InputManager(); snipeIn.setVirtualAim(1, 0, true);
+  updateWeaponSystem(wSnipe, snipeIn, DT);
+  const firstDmg = 2000 - wSnipe.enemies[0].hp, fourthDmg = 2000 - wSnipe.enemies[3].hp;
+  assert.ok(firstDmg > 0 && fourthDmg <= Math.ceil(firstDmg * PROJECTILE_CAPS.maxAmplifyMult) + 2);
+
+  const wExo = makeArena('EXOTIC_SPREAD', 1);
+  wExo.player.activeWeapon = 'gauss_repeater'; wExo.player.unlockedWeapons = ['gauss_repeater'];
+  wExo.player.aimAngle = 0; wExo.player.mana = 400;
+  let spreadObserved = false;
+  for (let i = 0; i < 6; i++) {
+    wExo.player.triggerHeat = 1.0; setWeaponCooldown(wExo.player, 'gauss_repeater', 0);
+    const exoIn = new InputManager(); exoIn.setVirtualAim(1, 0, true);
+    updateWeaponSystem(wExo, exoIn, DT);
+  }
+  wExo.projectiles.forEachActive((p) => { if (Math.abs(Math.atan2(p.vy, p.vx)) > 1e-4) spreadObserved = true; });
+  assert.equal(spreadObserved, true, 'Overheated exotic weapon must honor commit.aimAngle heat dispersion');
+
+  // (d) ProcExecutionContext enforces depth + unified budget with zero state shared across Worlds
+  const wA = makeArena('PROC_ISO_A', 1), wB = makeArena('PROC_ISO_B', 1);
+  resetProcTickBudget(wA.runtime.procContext); resetProcTickBudget(wB.runtime.procContext);
+  let nestedBlocked = false, worldBAllowedDuringA = false;
+  runGuardedProc(wA.runtime.procContext, () => {
+    nestedBlocked = !tryConsumeUnifiedProc(wA.runtime.procContext, 0, 'nested_key', 0.2);
+    worldBAllowedDuringA = tryConsumeUnifiedProc(wB.runtime.procContext, 0, 'b_key', 0.2);
+  });
+  assert.equal(nestedBlocked, true); assert.equal(worldBAllowedDuringA, true);
+  let consumedA = 0;
+  for (let i = 0; i < 8; i++) if (tryConsumeUnifiedProc(wA.runtime.procContext, 0, `k_${i}`, 0.2)) consumedA += 1;
+  assert.equal(consumedA, wA.runtime.procContext.maxProcsPerTick);
+  assert.equal(wB.runtime.procContext.procsThisTick, 1);
 });

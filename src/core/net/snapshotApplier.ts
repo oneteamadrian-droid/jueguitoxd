@@ -17,6 +17,7 @@ import type {
   UpgradeOption,
 } from '../types';
 import type { World } from '../World';
+import { invalidatePlayerStatCache } from '../combat/playerStatCache';
 
 /** Per-client bookkeeping used to interpolate remote entities and reconcile snapshots. */
 export class ClientMirrorState {
@@ -347,7 +348,10 @@ export function applyPrivateState(world: World, priv: NetPrivateState, state: Cl
   const me = world.getLocalPlayer();
   me.stats = { ...priv.stats };
   me.synergies = { ...priv.synergies };
-  if (priv.relics) me.relics = { ...priv.relics };
+  if (priv.relics) {
+    me.relics = { ...priv.relics };
+    invalidatePlayerStatCache(me, 'all');
+  }
   if (priv.relicOrder) me.relicOrder = [...priv.relicOrder];
   world.appliedUpgrades = [...priv.appliedUpgrades];
   world.upgradeMode = priv.upgradeMode;

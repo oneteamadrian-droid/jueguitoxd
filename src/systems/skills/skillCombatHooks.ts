@@ -66,14 +66,14 @@ function triggerPhilosopherTransmute(world: World, player: PlayerEntity, x: numb
 }
 
 /**
- * Bounded outgoing damage modifier from class statuses (Fracture, Mark, Alchemist Poison, Stasis)
- * and Executioner/Hematic passives. Applied before boss 14% clamp so ceilings are always honored.
+ * Computes the bounded outgoing damage multiplier (<= 1.75x) from class statuses
+ * (Fracture, Mark, Alchemist Poison, Stasis) and Executioner/Vanguard passives.
+ * Consumed by `resolveCombatDamage` Layer 3 BEFORE the 4.2x player soft cap.
  */
-export function applyClassSkillDamageModifiers(
+export function computeClassSkillDamageMultiplier(
   world: World,
   player: PlayerEntity,
   enemy: EnemyEntity,
-  damage: number,
   isCrit: boolean,
 ): number {
   const mods = getPlayerClassMods(world, player);
@@ -96,9 +96,17 @@ export function applyClassSkillDamageModifiers(
     mult += 0.14;
   }
 
-  // Strictly bounded cap on status multiplier (+75% max before boss single-hit ceiling)
-  const clampedMult = Math.min(1.75, mult);
-  return Math.max(1, Math.round(damage * clampedMult));
+  return Math.min(1.75, +mult.toFixed(4));
+}
+
+export function applyClassSkillDamageModifiers(
+  world: World,
+  player: PlayerEntity,
+  enemy: EnemyEntity,
+  damage: number,
+  isCrit: boolean,
+): number {
+  return Math.max(1, Math.round(damage * computeClassSkillDamageMultiplier(world, player, enemy, isCrit)));
 }
 
 /**

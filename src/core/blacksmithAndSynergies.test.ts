@@ -319,7 +319,7 @@ test('Headless combat execution of Runes & Doctrines honors all PR #27 caps (4.2
     onEquipmentShotFired(world, world.player);
     world.damageEnemy(foe, 10, 0, 0, i % 3 === 0);
     onEquipmentDamageTaken(world, world.player, 1);
-    assert.ok((world.player.equipmentProcsThisTick ?? 0) <= EQUIPMENT_BALANCE.maxGearProcsPerTick);
+    assert.ok(world.runtime.procContext.procsThisTick <= world.runtime.procContext.maxProcsPerTick);
   }
   assert.ok(world.chainArcs.length <= 20 && world.statusZones.length <= 16);
   assert.ok(Number.isFinite(world.player.hp) && Number.isFinite(foe.hp));

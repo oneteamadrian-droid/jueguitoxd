@@ -124,7 +124,6 @@ export class World {
   public pendingNextRoomNumber = 2;
   public room1RelicDraftOffered = false;
   public pendingRelicDraft = false;
-  public relicProcsThisTick = 0;
   public activeAttackTokens = 0;
   public roomElapsedTime = 0;
   public roomClearAnnounced = false;

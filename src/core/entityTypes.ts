@@ -179,13 +179,11 @@ export interface PlayerEntity {
   classSkillMods?: ClassSkillModifiers;
   /** Persistent 8-slot equipment runtime state (Phase 4.6A). */
   equipmentMods?: ComputedEquipmentModifiers;
-  equipmentTriggerCds?: Record<string, number>;
   equipmentShieldCharges?: number;
   equipmentShieldRegenTimer?: number;
   equipmentStealthTimer?: number;
   equipmentHitCounter?: number;
   equipmentShotCounter?: number;
-  equipmentProcsThisTick?: number;
   runeDoctrineState?: RuneDoctrineRuntimeState;
   /** Anti-snowball & anti-static tactical runtime fields. */
   roomCombatHealsUsed: number;

@@ -16,6 +16,7 @@ import {
 } from '../../data/skills';
 import type { RpgProfileV4 } from '../../data/rpgCore';
 import type { PlayerEntity } from '../types';
+import { invalidatePlayerStatCache } from '../combat/playerStatCache';
 import { cloneEquipmentState } from './rpgEquipment';
 
 export interface ClassSkillModifiers {
@@ -384,4 +385,5 @@ export function applyClassStartingLoadout(player: PlayerEntity, profile: RpgProf
   player.classOrbitalTimer = 0;
   player.classOrbitalAngle = 0;
   player.classSkillMods = computeClassSkillModifiers(profile);
+  invalidatePlayerStatCache(player, 'build');
 }

@@ -1,4 +1,4 @@
-import { capCoreWeaponDamage } from '../../core/combat/combatCaps';
+import { capCoreWeaponDamage, clampProjectileAmplifiedDamage } from '../../core/combat/combatCaps';
 import type { EnemyEntity, HazardEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { STINGER_WEAPON_BALANCE } from '../../data/balance';
@@ -113,7 +113,7 @@ function fireShotgunWeapon({ world, player, meta, dirX, dirY, muzzleX, muzzleY, 
   const rad = 4.5 * plan.radiusMult;
   for (let p = 0; p < pellets; p++) {
     const offset = (p / (pellets - 1) - 0.5) * spread;
-    const ang = player.aimAngle + offset;
+    const ang = plan.commit.aimAngle + offset;
     const speed = 880 + (p % 2 === 0 ? 55 : -35);
     const proj = world.spawnProjectile({
       owner: 'player', kind: 'pellet', x: muzzleX, y: muzzleY,
@@ -257,9 +257,10 @@ function fireSniperWeapon({ world, player, meta, snap, dirX, dirY, muzzleX, muzz
       endY = target.y;
       const shieldBonus = target.shield > 0 ? player.stats.sniperShieldBreak : 1;
       const pierceScale = Math.pow(1 + pierceStacks * RELIC_MAP.piercing_core.params.damageGainPerPierce, k);
+      const amplifiedShotDmg = clampProjectileAmplifiedDamage(shotDmg, Math.round(shotDmg * pierceScale));
       applySniperSynergies(world, player, target);
       world.damageEnemy(
-        target, Math.round(shotDmg * shieldBonus * pierceScale),
+        target, Math.round(amplifiedShotDmg * shieldBonus),
         dirX * FEEL.knockback.sniper, dirY * FEEL.knockback.sniper, true,
       );
       world.spawnDirectionalParticles(target.x, target.y, dirX, dirY, '#fde047', 14, 280);
@@ -303,10 +304,13 @@ function fireRocketWeapon({ world, player, meta, dirX, dirY, muzzleX, muzzleY }:
   const plan = tryBeginCoreShot(world, player, 'rocket', meta.manaCost);
   if (!plan) return;
 
+  const shotAng = plan.commit.aimAngle;
+  const sdx = Math.cos(shotAng);
+  const sdy = Math.sin(shotAng);
   const spawnRocket = (ox: number, oy: number, isBonus: boolean): void => {
     const proj = world.spawnProjectile({
       owner: 'player', kind: 'rocket', x: muzzleX + ox, y: muzzleY + oy,
-      vx: dirX * 455, vy: dirY * 455, radius: (isBonus ? 7.2 : 8.5) * plan.radiusMult,
+      vx: sdx * 455, vy: sdy * 455, radius: (isBonus ? 7.2 : 8.5) * plan.radiusMult,
       damage: Math.round(capCoreWeaponDamage(player.stats.rocketDamage, meta.damage) * plan.damageMult * (isBonus ? 0.72 : 1)),
       shotManaCost: plan.manaCost, manaRefund: 0,
       splashRadius: player.stats.rocketSplashRadius * (plan.overcharged ? 1.25 : 1),
@@ -318,7 +322,7 @@ function fireRocketWeapon({ world, player, meta, dirX, dirY, muzzleX, muzzleY }:
   spawnRocket(0, 0, false);
   if (plan.extraParallel && canSpawnRelicProjectile(world)) {
     const off = RELIC_MAP.room_echo.params.parallelOffset;
-    spawnRocket(-dirY * off, dirX * off, true);
+    spawnRocket(-sdy * off, sdx * off, true);
   }
 
   world.shotsFired += 1;

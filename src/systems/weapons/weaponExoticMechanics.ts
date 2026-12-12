@@ -9,7 +9,11 @@ import {
   getRelicCount,
 } from '../RelicSystem';
 import { decoratePlayerProjectile, prepareShotWithRelics, type ShotRelicPlan } from '../relicCombatHooks';
-import { commitRangedShotAfterFire, evaluateRangedShotCommitment } from './combatCommitmentAndParry';
+import {
+  commitRangedShotAfterFire,
+  evaluateRangedShotCommitment,
+  type CommittedShotModifiers,
+} from './combatCommitmentAndParry';
 import {
   getEffectiveWeaponBaseCooldown,
   getEffectiveWeaponBaseDamage,
@@ -35,17 +39,23 @@ export type ExoticStandardWeaponId =
   | 'tesla_staff'
   | 'gauss_repeater';
 
-type ExoticShotPayload = WeaponFireContext & { plan: ShotRelicPlan; dmg: number };
+type CommittedExoticPlan = ShotRelicPlan & { commit: CommittedShotModifiers };
+type ExoticShotPayload = WeaponFireContext & { plan: CommittedExoticPlan; dmg: number; aimAngle: number };
 
-function tryBeginExoticShot(world: World, player: PlayerEntity, baseManaCost: number): ShotRelicPlan | null {
-  const commit = evaluateRangedShotCommitment(world, player, player.activeWeapon, baseManaCost);
+function tryBeginExoticShot(
+  world: World,
+  player: PlayerEntity,
+  weaponId: ExoticStandardWeaponId,
+  baseManaCost: number,
+): CommittedExoticPlan | null {
+  const commit = evaluateRangedShotCommitment(world, player, weaponId, baseManaCost);
   const plan = prepareShotWithRelics(world, player, commit.manaCost);
   if (plan.manaCost > 0 && !world.spendMana(plan.manaCost)) {
     player.relicShots = Math.max(0, player.relicShots - 1);
     return null;
   }
   plan.damageMult *= commit.damageMult;
-  return plan;
+  return { ...plan, commit };
 }
 
 function applyRecoilSquash(player: PlayerEntity, sx: number, sy: number, recoil: number): void {
@@ -58,27 +68,35 @@ function applyRecoilSquash(player: PlayerEntity, sx: number, sy: number, recoil:
 
 function withExoticRangedShot(executor: (payload: ExoticShotPayload) => void): WeaponFireHandler {
   return (ctx: WeaponFireContext): void => {
-    const { world, player, meta, dirX, dirY, muzzleX, muzzleY } = ctx;
-    const plan = tryBeginExoticShot(world, player, meta.manaCost);
+    const { world, player, meta, muzzleX, muzzleY } = ctx;
+    const plan = tryBeginExoticShot(world, player, meta.id as ExoticStandardWeaponId, meta.manaCost);
     if (!plan) return;
 
+    const aimAngle = plan.commit.aimAngle;
+    const shotDirX = Math.cos(aimAngle);
+    const shotDirY = Math.sin(aimAngle);
     const baseDmg = getEffectiveWeaponBaseDamage(player, meta.id);
     const dmg = Math.round(baseDmg * plan.damageMult);
     const cd = getEffectiveFireCooldown(player, getEffectiveWeaponBaseCooldown(player, meta.id));
 
-    executor({ ...ctx, plan, dmg });
+    executor({ ...ctx, dirX: shotDirX, dirY: shotDirY, aimAngle, plan, dmg });
 
     world.shotsFired += 1;
     setWeaponCooldown(player, meta.id, cd);
     commitRangedShotAfterFire(player, meta.id, cd);
-    applyRecoilSquash(player, 0.88, 1.12, 5.2);
-    world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, meta.color, 24, 0.085);
-    world.spawnDirectionalParticles(muzzleX, muzzleY, dirX, dirY, meta.color, 6, 200);
-    world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: meta.id });
+    applyRecoilSquash(player, 0.88, 1.12, +(5.2 * plan.commit.recoilMult).toFixed(2));
+    if (plan.commit.profile.family === 'heavy' || plan.commit.profile.family === 'precision') {
+      const kick = plan.commit.profile.family === 'heavy' ? 85 : 55;
+      player.vx -= shotDirX * kick * plan.commit.recoilMult;
+      player.vy -= shotDirY * kick * plan.commit.recoilMult;
+    }
+    world.spawnMuzzleFlash(muzzleX, muzzleY, aimAngle, meta.color, 24, 0.085);
+    world.spawnDirectionalParticles(muzzleX, muzzleY, shotDirX, shotDirY, meta.color, 6, 200);
+    world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: aimAngle, weapon: meta.id });
   };
 }
 
-const fireBloodPactWeapon = withExoticRangedShot(({ world, player, meta, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
+const fireBloodPactWeapon = withExoticRangedShot(({ world, player, meta, aimAngle, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
   player.bloodStrain += 1;
   let bloodEmpowered = false;
   let shotDmg = dmg;
@@ -96,7 +114,7 @@ const fireBloodPactWeapon = withExoticRangedShot(({ world, player, meta, muzzleX
   const speed = meta.projectileSpeed ?? 880;
   for (let i = 0; i < count; i++) {
     const off = count > 1 ? (i / (count - 1) - 0.5) * spread : 0;
-    const ang = player.aimAngle + off;
+    const ang = aimAngle + off;
     const p = world.spawnProjectile({
       owner: 'player', kind: 'blood_bolt', x: muzzleX, y: muzzleY,
       vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
@@ -109,7 +127,7 @@ const fireBloodPactWeapon = withExoticRangedShot(({ world, player, meta, muzzleX
   }
 });
 
-const fireTurretPodWeapon = withExoticRangedShot(({ world, player, meta, dirX, dirY, dmg }) => {
+const fireTurretPodWeapon = withExoticRangedShot(({ world, player, meta, aimAngle, dirX, dirY, dmg }) => {
   const owned = world.turrets.filter((t) => t.ownerSlot === player.slot);
   if (owned.length >= MAX_TURRETS_PER_PLAYER) {
     const idx = world.turrets.indexOf(owned[0]);
@@ -123,7 +141,7 @@ const fireTurretPodWeapon = withExoticRangedShot(({ world, player, meta, dirX, d
   const turretLife = +(11.0 * lifeMult).toFixed(2);
   const turret: TurretPodEntity = {
     id: world.allocId(), ownerSlot: player.slot, weaponId: meta.id, x: tx, y: ty,
-    aimAngle: player.aimAngle, life: turretLife, maxLife: turretLife,
+    aimAngle, life: turretLife, maxLife: turretLife,
     fireCooldown: 0.14, fireInterval: +(0.34 / rateMult).toFixed(3), damage: dmg, color: meta.color,
   };
   world.turrets.push(turret);
@@ -131,12 +149,12 @@ const fireTurretPodWeapon = withExoticRangedShot(({ world, player, meta, dirX, d
   world.spawnFloatingText(tx, ty - 24, 'CENTINELA ACTIVO', meta.color, 0.88);
 });
 
-const fireHiveLauncherWeapon = withExoticRangedShot(({ world, player, meta, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
+const fireHiveLauncherWeapon = withExoticRangedShot(({ world, player, meta, aimAngle, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
   const count = meta.pellets ?? 3;
   const spread = meta.spread ?? 0.45;
   const speed = meta.projectileSpeed ?? 640;
   for (let i = 0; i < count; i++) {
-    const ang = player.aimAngle + (i / (count - 1) - 0.5) * spread;
+    const ang = aimAngle + (i / (count - 1) - 0.5) * spread;
     const p = world.spawnProjectile({
       owner: 'player', kind: 'stinger', x: muzzleX, y: muzzleY,
       vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
@@ -147,11 +165,11 @@ const fireHiveLauncherWeapon = withExoticRangedShot(({ world, player, meta, muzz
   }
 });
 
-const fireBoomerangWeapon = withExoticRangedShot(({ world, player, meta, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
+const fireBoomerangWeapon = withExoticRangedShot(({ world, player, meta, aimAngle, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
   const count = meta.id === 'void_harvester' ? 2 : 1;
   const speed = meta.projectileSpeed ?? 720;
   for (let i = 0; i < count; i++) {
-    const ang = player.aimAngle + (count === 2 ? (i === 0 ? -0.15 : 0.15) : 0);
+    const ang = aimAngle + (count === 2 ? (i === 0 ? -0.15 : 0.15) : 0);
     const p = world.spawnProjectile({
       owner: 'player', kind: 'chakram', x: muzzleX, y: muzzleY,
       vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
@@ -191,12 +209,12 @@ const fireSawbladeWeapon = withExoticRangedShot(({ world, player, meta, dirX, di
   decoratePlayerProjectile(player, p, plan.overcharged);
 });
 
-const fireFlamethrowerWeapon = withExoticRangedShot(({ world, player, meta, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
+const fireFlamethrowerWeapon = withExoticRangedShot(({ world, player, meta, aimAngle, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
   const count = meta.pellets ?? 2;
   const spread = meta.spread ?? 0.32;
   const speed = meta.projectileSpeed ?? 520;
   for (let i = 0; i < count; i++) {
-    const ang = player.aimAngle + (i / (count - 1) - 0.5) * spread;
+    const ang = aimAngle + (i / (count - 1) - 0.5) * spread;
     const p = world.spawnProjectile({
       owner: 'player', kind: 'flame', x: muzzleX, y: muzzleY,
       vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, radius: 8 * plan.radiusMult, damage: dmg,

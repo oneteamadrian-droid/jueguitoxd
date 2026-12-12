@@ -116,7 +116,7 @@ function beginRelicShot(world: World, player: PlayerEntity, weaponId: WeaponMeta
     return null;
   }
   plan.damageMult *= commit.damageMult;
-  return plan;
+  return { ...plan, commit };
 }
 
 export function fireChargedWeapon(
@@ -128,8 +128,9 @@ export function fireChargedWeapon(
   const plan = beginRelicShot(world, player, meta.id, meta.manaCost);
   if (!plan) return;
 
-  const dirX = Math.cos(player.aimAngle);
-  const dirY = Math.sin(player.aimAngle);
+  const shotAngle = plan.commit.aimAngle;
+  const dirX = Math.cos(shotAngle);
+  const dirY = Math.sin(shotAngle);
   const muzzleX = player.x + dirX * (player.radius + 10);
   const muzzleY = player.y + dirY * (player.radius + 10);
   const bounces = player.synergies.ricochet + getExtraBouncesFromRelics(player);
@@ -141,7 +142,7 @@ export function fireChargedWeapon(
     const shotDmg = Math.round(baseDmg * (fullCharge ? 1.2 + chargeLevel * 0.7 : 0.72 + chargeLevel * 0.45) * plan.damageMult);
     const speed = fullCharge ? 1260 : 920;
     const spawnArrow = (angOffset: number, isBonus: boolean): void => {
-      const ang = player.aimAngle + angOffset;
+      const ang = shotAngle + angOffset;
       const p = world.spawnProjectile({
         owner: 'player',
         kind: 'cryo_arrow',
@@ -172,9 +173,9 @@ export function fireChargedWeapon(
     commitRangedShotAfterFire(player, meta.id, cd);
     player.squashX = 0.84;
     player.squashY = 1.16;
-    player.recoilKick = fullCharge ? 7.5 : 4.2;
-    world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, '#7dd3fc', fullCharge ? 30 : 20, 0.09);
-    world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: meta.id });
+    player.recoilKick = (fullCharge ? 7.5 : 4.2) * plan.commit.recoilMult;
+    world.spawnMuzzleFlash(muzzleX, muzzleY, shotAngle, '#7dd3fc', fullCharge ? 30 : 20, 0.09);
+    world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: shotAngle, weapon: meta.id });
     return;
   }
 
@@ -252,13 +253,13 @@ export function fireChargedWeapon(
   commitRangedShotAfterFire(player, meta.id, cd);
   player.squashX = 0.74;
   player.squashY = 1.28;
-  player.recoilKick = 11.5;
-  player.vx -= dirX * 155;
-  player.vy -= dirY * 155;
-  world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, meta.color, 38, 0.12);
+  player.recoilKick = 11.5 * plan.commit.recoilMult;
+  player.vx -= dirX * 155 * plan.commit.recoilMult;
+  player.vy -= dirY * 155 * plan.commit.recoilMult;
+  world.spawnMuzzleFlash(muzzleX, muzzleY, shotAngle, meta.color, 38, 0.12);
   world.spawnBeamFlash(muzzleX, muzzleY, endX, endY, meta.color, fullCharge ? 13 : 7.5, 0.24);
   world.spawnShockwave(endX, endY, fullCharge ? 54 : 32, meta.color, 0.22);
-  world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: meta.id });
+  world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: shotAngle, weapon: meta.id });
 }
 
 export function fireContinuousBeamTick(world: World, player: PlayerEntity, meta: WeaponMeta): void {
@@ -268,8 +269,9 @@ export function fireContinuousBeamTick(world: World, player: PlayerEntity, meta:
     return;
   }
 
-  const dirX = Math.cos(player.aimAngle);
-  const dirY = Math.sin(player.aimAngle);
+  const shotAngle = plan.commit.aimAngle;
+  const dirX = Math.cos(shotAngle);
+  const dirY = Math.sin(shotAngle);
   const muzzleX = player.x + dirX * (player.radius + 9);
   const muzzleY = player.y + dirY * (player.radius + 9);
   const maxRange = meta.id === 'beam_laser' ? 660 : 560;
@@ -349,7 +351,7 @@ export function fireContinuousBeamTick(world: World, player: PlayerEntity, meta:
   world.shotsFired += 1;
   commitRangedShotAfterFire(player, meta.id, getEffectiveFireCooldown(player, getEffectiveWeaponBaseCooldown(player, meta.id)));
   world.spawnBeamFlash(muzzleX, muzzleY, endX, endY, meta.color, 4.2 + player.beamHeat * 4.8, 0.095);
-  world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: meta.id });
+  world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: shotAngle, weapon: meta.id });
 }
 
 /**

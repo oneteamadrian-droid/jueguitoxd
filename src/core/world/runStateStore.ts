@@ -9,6 +9,7 @@ import type { CityHubState } from '../hub/cityHubState';
 import type { WorldCampaignRunContext } from '../rpg/campaignAndContracts';
 import type { TacticalPropEntity } from './tacticalRoomProps';
 import type { SquadOrder, TacticalTokenTask } from '../../systems/enemyAI/squadTacticsBrain';
+import { createProcExecutionContext, type ProcExecutionContext } from '../combat/procExecutionContext';
 
 export interface WorldPropRuntime {
   props: TacticalPropEntity[];
@@ -53,6 +54,7 @@ export interface RunStateStore {
   squadBrain: SquadBrainState;
   parryRuntime: Record<number, ParryWindowRuntime>;
   standaloneClock: Record<number, number>;
+  procContext: ProcExecutionContext;
   nextEntityId: number;
   nextLogId: number;
 }
@@ -104,6 +106,7 @@ export function createRunStateStore(): RunStateStore {
     squadBrain: createInitialSquadBrainState(),
     parryRuntime: {},
     standaloneClock: {},
+    procContext: createProcExecutionContext(),
     nextEntityId: 1,
     nextLogId: 1,
   };
@@ -113,6 +116,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.squadBrain = createInitialSquadBrainState();
   store.parryRuntime = {};
   store.standaloneClock = {};
+  store.procContext = createProcExecutionContext();
 }
 
 export function allocDeterministicLogId(store: RunStateStore, prefix: string, seed: string): string {

@@ -7,12 +7,10 @@
 import { computeBossClampedDamage } from '../../data/balance';
 import { SeededRng } from '../../engine/SeededRng';
 import { createEnemy } from '../../entities/Enemy';
-import { getRelicCritChance, getRelicCritMultiplier } from '../../systems/RelicSystem';
-import { applyClassSkillDamageModifiers } from '../../systems/skills/skillCombatHooks';
+import { resolveCombatDamage } from '../combat/combatDamagePipeline';
 import { computeBuildSynergyMatrix } from '../rpg/buildSynergyMatrix';
 import type { EnemyEntity, PlayerEntity } from '../types';
 import type { World } from '../World';
-import { computeEffectivePlayerDamageMultiplier } from '../world/balanceScaling';
 import {
   createTrainingDummyState,
   getCityHubState,
@@ -114,11 +112,17 @@ export function strikeTrainingDummy(
   const dummyEntity = syncDummyEntityFromRuntime(hub);
   syncDummyBuildSummary(world, hub, player);
 
-  const scaled = Math.max(1, Math.round(rawDamage * computeEffectivePlayerDamageMultiplier(player)));
-  const critChance = getRelicCritChance(player) + (player.equipmentMods?.critChanceBonus ?? 0);
-  const isCrit = Boolean(options?.allowCrit) && critChance > 0 && world.rngs.combat.chance(Math.min(0.7, critChance));
-  let finalDamage = isCrit ? Math.round(scaled * getRelicCritMultiplier(player, dummyEntity)) : scaled;
-  finalDamage = applyClassSkillDamageModifiers(world, player, dummyEntity, finalDamage, isCrit);
+  const resolved = resolveCombatDamage({
+    world,
+    player,
+    enemy: dummyEntity,
+    rawDamage,
+    allowReflexCrit: Boolean(options?.allowCrit),
+    applyBossClamp: false,
+    recordReflexStats: false,
+  });
+  const isCrit = resolved.isReflexCrit;
+  let finalDamage = resolved.finalDamage;
 
   const triggeredProcs: string[] = [];
   const matrix = computeBuildSynergyMatrix({

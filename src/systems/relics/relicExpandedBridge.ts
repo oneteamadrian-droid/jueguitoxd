@@ -2,6 +2,7 @@ import {
   computeCappedHitManaRefund,
   SUSTAIN_CAPS,
 } from '../../core/combat/combatCaps';
+import { runGuardedProc } from '../../core/combat/procExecutionContext';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { TAG_SYNERGY_MAP } from '../../data/relics';
@@ -99,19 +100,23 @@ export function applyEnemyHitExpandedAndAffixBridge(
     if (refunded > 0) world.restoreMana(refunded, false);
   }
   if (build && build.itemBonuses.critExplosionDmg > 0 && tryConsumeRelicProc(world, player, 'rpg_crit_blast', 0.22)) {
-    world.detonateExplosion(enemy.x, enemy.y, 76, scalePassiveProcDamage(build.itemBonuses.critExplosionDmg, 8), 0, 'explosive', false);
+    runGuardedProc(world.runtime.procContext, () => {
+      world.detonateExplosion(enemy.x, enemy.y, 76, scalePassiveProcDamage(build.itemBonuses.critExplosionDmg, 8), 0, 'explosive', false);
+    });
   }
   if (build && build.itemBonuses.critChainArcs > 0 && tryConsumeRelicProc(world, player, 'rpg_crit_chain', 0.18)) {
     let jumps = build.itemBonuses.critChainArcs;
-    for (let i = 0; i < world.enemies.length && jumps > 0; i++) {
-      const other = world.enemies[i];
-      if (other.dying || other.id === enemy.id) continue;
-      if (Math.hypot(other.x - enemy.x, other.y - enemy.y) <= 210) {
-        jumps -= 1;
-        spawnChainArc(world, enemy.x, enemy.y, other.x, other.y, '#c084fc', 3.0, 0.18);
-        world.damageEnemy(other, scalePassiveProcDamage(Math.max(10, Math.round(finalDamage * 0.35)), 6), 0, 0, false);
+    runGuardedProc(world.runtime.procContext, () => {
+      for (let i = 0; i < world.enemies.length && jumps > 0; i++) {
+        const other = world.enemies[i];
+        if (other.dying || other.id === enemy.id) continue;
+        if (Math.hypot(other.x - enemy.x, other.y - enemy.y) <= 210) {
+          jumps -= 1;
+          spawnChainArc(world, enemy.x, enemy.y, other.x, other.y, '#c084fc', 3.0, 0.18);
+          world.damageEnemy(other, scalePassiveProcDamage(Math.max(10, Math.round(finalDamage * 0.35)), 6), 0, 0, false);
+        }
       }
-    }
+    });
   }
   return true;
 }
@@ -123,7 +128,9 @@ export function applyExpandedKillBlastBridge(
 ): void {
   const expandedBlast = getExpandedRelicStats(player).onKillExplodeDmg;
   if (expandedBlast > 0 && tryConsumeRelicProc(world, player, 'expanded_kill_blast', 0.18)) {
-    world.detonateExplosion(enemy.x, enemy.y, 92, scalePassiveProcDamage(expandedBlast, 8), 0, 'explosive', false);
+    runGuardedProc(world.runtime.procContext, () => {
+      world.detonateExplosion(enemy.x, enemy.y, 92, scalePassiveProcDamage(expandedBlast, 8), 0, 'explosive', false);
+    });
   }
 }
 
@@ -157,18 +164,20 @@ export function applyDashSynergyAndExpandedBridge(ctx: RelicDashContext): void {
   if (hasTagSynergy(player, 'phantom_sprinter') && tryConsumeRelicProc(world, player, 'phantom_sprinter', 0.08)) {
     const cfg = TAG_SYNERGY_MAP.phantom_sprinter.params;
     world.spawnShockwave(player.x, player.y, cfg.pulseRadius, '#22d3ee', 0.24);
-    for (let i = 0; i < world.enemies.length; i++) {
-      const e = world.enemies[i];
-      if (e.dying) continue;
-      const dx = e.x - player.x;
-      const dy = e.y - player.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist <= cfg.pulseRadius + e.radius) {
-        const px = dist > 0.1 ? dx / dist : nx;
-        const py = dist > 0.1 ? dy / dist : ny;
-        world.damageEnemy(e, scalePassiveProcDamage(cfg.pulseDamage, 5), px * cfg.pulseKnockback, py * cfg.pulseKnockback, false);
+    runGuardedProc(world.runtime.procContext, () => {
+      for (let i = 0; i < world.enemies.length; i++) {
+        const e = world.enemies[i];
+        if (e.dying) continue;
+        const dx = e.x - player.x;
+        const dy = e.y - player.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= cfg.pulseRadius + e.radius) {
+          const px = dist > 0.1 ? dx / dist : nx;
+          const py = dist > 0.1 ? dy / dist : ny;
+          world.damageEnemy(e, scalePassiveProcDamage(cfg.pulseDamage, 5), px * cfg.pulseKnockback, py * cfg.pulseKnockback, false);
+        }
       }
-    }
+    });
   }
 
   // Relics 2.0 dash shockwave
@@ -176,13 +185,15 @@ export function applyDashSynergyAndExpandedBridge(ctx: RelicDashContext): void {
   if (expanded.onDashShockDmg > 0 && tryConsumeRelicProc(world, player, 'expanded_dash_shock', 0.12)) {
     const r = 112;
     world.spawnShockwave(player.x, player.y, r, '#e11d48', 0.26);
-    for (let i = 0; i < world.enemies.length; i++) {
-      const e = world.enemies[i];
-      if (e.dying) continue;
-      if (Math.hypot(e.x - player.x, e.y - player.y) <= r + e.radius) {
-        world.damageEnemy(e, scalePassiveProcDamage(expanded.onDashShockDmg, 6), nx * 160, ny * 160, false);
+    runGuardedProc(world.runtime.procContext, () => {
+      for (let i = 0; i < world.enemies.length; i++) {
+        const e = world.enemies[i];
+        if (e.dying) continue;
+        if (Math.hypot(e.x - player.x, e.y - player.y) <= r + e.radius) {
+          world.damageEnemy(e, scalePassiveProcDamage(expanded.onDashShockDmg, 6), nx * 160, ny * 160, false);
+        }
       }
-    }
+    });
   }
 
   // Relics 2.0 Anchor Rule hyper_dash_assassin

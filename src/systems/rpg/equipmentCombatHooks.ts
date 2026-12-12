@@ -6,6 +6,14 @@
  * Pure headless TypeScript (SeededRng deterministic, zero DOM).
  */
 import { isPlayerRegenShieldPaused, PROC_AND_CADENCE_CAPS, SUSTAIN_CAPS } from '../../core/combat/combatCaps';
+import { invalidatePlayerStatCache } from '../../core/combat/playerStatCache';
+import {
+  canConsumeUnifiedProc,
+  commitUnifiedProc,
+  resetProcTickBudget,
+  runGuardedProc,
+  tickProcCooldowns,
+} from '../../core/combat/procExecutionContext';
 import { EQUIPMENT_BALANCE } from '../../data/balance';
 import { EQUIPMENT_RARITY_META, EQUIPMENT_TEMPLATE_MAP } from '../../data/equipment';
 import type { RpgProfileV4 } from '../../data/rpgCore';
@@ -29,8 +37,6 @@ import {
   tickRuneAndDoctrineTimers,
 } from './runeAndDoctrineHooks';
 
-let activeEquipmentProcDepth = 0;
-
 function getMods(world: World, player: PlayerEntity) {
   if (!player.equipmentMods) {
     player.equipmentMods = computeEquipmentModifiers(world.rpgProfile);
@@ -39,15 +45,15 @@ function getMods(world: World, player: PlayerEntity) {
 }
 
 function canTrigger(world: World, player: PlayerEntity, trig: CompiledEquipmentTrigger): boolean {
-  if (activeEquipmentProcDepth > 0) return false;
-  if ((player.equipmentProcsThisTick ?? 0) >= EQUIPMENT_BALANCE.maxGearProcsPerTick) return false;
-  const cds = (player.equipmentTriggerCds ??= {});
-  const key = `${trig.sourceUid}:${trig.effectKind}`;
-  if ((cds[key] ?? 0) > 0) return false;
+  const key = `gear:${trig.sourceUid}:${trig.effectKind}`;
+  if (!canConsumeUnifiedProc(world.runtime.procContext, player.slot, key)) return false;
   if (trig.chance < 1 && !world.rngs.combat.chance(trig.chance)) return false;
-
-  cds[key] = Math.max(EQUIPMENT_BALANCE.minTriggerCooldownSec, trig.cooldownSec);
-  player.equipmentProcsThisTick = (player.equipmentProcsThisTick ?? 0) + 1;
+  commitUnifiedProc(
+    world.runtime.procContext,
+    player.slot,
+    key,
+    Math.max(EQUIPMENT_BALANCE.minTriggerCooldownSec, trig.cooldownSec),
+  );
   return true;
 }
 
@@ -98,8 +104,7 @@ function runTriggerEffect(
   ctx: { enemy?: EnemyEntity; dirX?: number; dirY?: number },
 ): void {
   if (!canTrigger(world, player, trig)) return;
-  activeEquipmentProcDepth += 1;
-  try {
+  runGuardedProc(world.runtime.procContext, () => {
     const eleBoost = 1 + (player.buildSnapshot?.elementalPotencyPct ?? player.rpgBonuses?.elementalPotencyPct ?? 0);
     const ox = ctx.enemy?.x ?? player.x;
     const oy = ctx.enemy?.y ?? player.y;
@@ -215,6 +220,7 @@ function runTriggerEffect(
           const foe = findNearestEnemy(world, player.x, player.y, 900);
           if (foe) foe.markTimer = Math.max(foe.markTimer ?? 0, 4.0);
         }
+        invalidatePlayerStatCache(player, 'build');
         player.buildSnapshot = computeBuildCombatSnapshot(player, world.rpgProfile);
         break;
       }
@@ -239,9 +245,7 @@ function runTriggerEffect(
         break;
       }
     }
-  } finally {
-    activeEquipmentProcDepth -= 1;
-  }
+  });
 }
 
 function fireEventTriggers(
@@ -260,33 +264,30 @@ function fireEventTriggers(
 export function applyEquipmentStartingLoadout(player: PlayerEntity, profile: RpgProfileV4): void {
   const mods = computeEquipmentModifiers(profile);
   player.equipmentMods = mods;
-  player.equipmentTriggerCds = {};
   player.equipmentShieldCharges = 0;
   player.equipmentShieldRegenTimer = 0;
   player.equipmentStealthTimer = 0;
   player.equipmentHitCounter = 0;
   player.equipmentShotCounter = 0;
-  player.equipmentProcsThisTick = 0;
   if (mods.hasCustomBaseWeapon && mods.equippedBaseWeaponId) {
     player.unlockedWeapons = [mods.equippedBaseWeaponId];
     player.activeWeapon = mods.equippedBaseWeaponId;
   }
+  invalidatePlayerStatCache(player, 'build');
 }
 
 export function tickPlayerEquipmentTimers(world: World, player: PlayerEntity, dt: number): void {
-  player.equipmentProcsThisTick = 0;
+  if (world.players[0] === player) {
+    resetProcTickBudget(world.runtime.procContext);
+  }
   if ((player.equipmentStealthTimer ?? 0) > 0) {
     player.equipmentStealthTimer = Math.max(0, (player.equipmentStealthTimer ?? 0) - dt);
-    if (player.equipmentStealthTimer <= 0) player.buildSnapshot = computeBuildCombatSnapshot(player, world.rpgProfile);
-  }
-  const cds = player.equipmentTriggerCds;
-  if (cds) {
-    for (const k of Object.keys(cds)) {
-      const next = cds[k] - dt;
-      if (next <= 0) delete cds[k];
-      else cds[k] = next;
+    if (player.equipmentStealthTimer <= 0) {
+      invalidatePlayerStatCache(player, 'build');
+      player.buildSnapshot = computeBuildCombatSnapshot(player, world.rpgProfile);
     }
   }
+  tickProcCooldowns(world.runtime.procContext, player.slot, dt, 'gear:');
   const mit = Math.max(0, player.equipmentMods?.mitigationPct ?? 0);
   if (mit > 0) {
     if (player.poisonTimer > 0) player.poisonTimer = Math.max(0, player.poisonTimer - dt * mit * 0.8);
@@ -317,6 +318,7 @@ export function onEquipmentEnemyHit(
   player.equipmentHitCounter = (player.equipmentHitCounter ?? 0) + 1;
   if ((player.equipmentStealthTimer ?? 0) > 0 && isCrit) {
     player.equipmentStealthTimer = 0;
+    invalidatePlayerStatCache(player, 'build');
     player.buildSnapshot = computeBuildCombatSnapshot(player, world.rpgProfile);
   }
   fireEventTriggers(world, player, 'onHit', { enemy });

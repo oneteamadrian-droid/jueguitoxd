@@ -399,10 +399,11 @@ test('Anti-loop stress test: all offensive relics across 40 hits/kills respect p
     world.damageEnemy(eA, 45, 50, 0, true);
     world.damageEnemy(eB, 45, 50, 0, true);
 
-    maxObservedProcs = Math.max(maxObservedProcs, world.relicProcsThisTick);
+    const procsThisTick = world.runtime.procContext.procsThisTick;
+    maxObservedProcs = Math.max(maxObservedProcs, procsThisTick);
     assert.ok(
-      world.relicProcsThisTick <= MAX_RELIC_PROCS_PER_TICK,
-      `Tick proc cap exceeded: ${world.relicProcsThisTick} > ${MAX_RELIC_PROCS_PER_TICK}`,
+      procsThisTick <= MAX_RELIC_PROCS_PER_TICK,
+      `Tick proc cap exceeded: ${procsThisTick} > ${MAX_RELIC_PROCS_PER_TICK}`,
     );
     assert.ok(
       countActiveProjectiles(world) <= ENGINE_CONFIG.projectilePoolCapacity,

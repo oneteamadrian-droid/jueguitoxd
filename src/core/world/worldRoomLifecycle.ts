@@ -85,7 +85,6 @@ export function resetRun(
   world.lowManaTextCooldown = 0;
   world.room1RelicDraftOffered = false;
   world.pendingRelicDraft = false;
-  world.relicProcsThisTick = 0;
   world.relicBanner = null;
 
   world.projectiles.clear();
