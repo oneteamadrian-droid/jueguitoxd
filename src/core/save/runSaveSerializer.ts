@@ -1,0 +1,269 @@
+/**
+ * Deterministic Run Suspend-Save Serializer:
+ * - `captureRunSuspendSave(world, session)` builds a detached JSON-safe `RunSuspendSaveV1`
+ *   (runtime store, stage graph, per-room persistence, current room, solo player, RNG states).
+ * - `applyRunSuspendSave(world, save, session)` rebuilds a clean World baseline, rehydrates the
+ *   snapshot, restores every PRNG stream and invalidates `PlayerStatCache`.
+ * Co-op (host / guest / multi-seat) is never eligible. Headless (zero DOM, zero Math.random).
+ */
+import { restoreRngStates, captureRngStates } from '../../engine/rngStreams';
+import { invalidatePlayerStatCache } from '../combat/playerStatCache';
+import { sanitizeRpgProfile } from '../rpg/rpgPersistence';
+import type { ClassSkillModifiers } from '../rpg/rpgClasses';
+import type { PlayerEntity } from '../types';
+import type { World } from '../World';
+import { findSafeArenaPosition } from '../world/worldGeometry';
+import { initAmbientMotes } from '../world/worldRoomLifecycle';
+import { resetRunSessionDraft, type RunSessionState } from '../world/runStateStore';
+import { clearRunSuspendSave } from './runSaveStorage';
+import {
+  RUN_SAVE_SCHEMA_VERSION,
+  type RunCheckpointReason,
+  type RunSavePreview,
+  type RunSaveStorageLike,
+  type RunSaveWorldState,
+  type RunSuspendSaveV1,
+  type SerializedPlayerState,
+} from './runSaveTypes';
+
+const jsonClone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+/** Solo-only guard: never write or load suspend-saves for co-op hosts, guests or multi-seat squads. */
+export function isSoloRunSaveContext(world: World): boolean {
+  return world.netRole === 'solo' && world.multiplayerMode === 'solo' && world.players.length <= 1;
+}
+
+/** A checkpoint can only be captured during an active solo stage-graph expedition. */
+export function isRunSaveEligible(world: World): boolean {
+  return isSoloRunSaveContext(world) && world.runtime.stageGraph !== null && world.players.length === 1;
+}
+
+export function serializePlayerState(player: PlayerEntity): SerializedPlayerState {
+  const { classSkillMods, ...rest } = player;
+  const plain = jsonClone(rest) as SerializedPlayerState;
+  if (classSkillMods) {
+    const { flags, ...mods } = classSkillMods;
+    plain.classSkillMods = { ...jsonClone(mods), flags: [...flags].sort() };
+  }
+  return plain;
+}
+
+export function deserializePlayerState(data: SerializedPlayerState): PlayerEntity {
+  const { classSkillMods, ...rest } = jsonClone(data);
+  const player: PlayerEntity = { ...rest };
+  if (classSkillMods) {
+    const { flags, ...mods } = classSkillMods;
+    const restored: ClassSkillModifiers = { ...mods, flags: new Set<string>(flags) };
+    player.classSkillMods = restored;
+  }
+  return player;
+}
+
+function isCurrentRoomHostile(world: World): boolean {
+  return !world.room.exitGate.unlocked && world.livingEnemyCount() > 0;
+}
+
+export function buildRunSavePreview(world: World, session: RunSessionState): RunSavePreview | null {
+  const graph = world.runtime.stageGraph;
+  if (!graph) return null;
+  return {
+    actId: graph.actId,
+    stageIndex: graph.stageIndex,
+    roomNodeId: graph.currentNodeId,
+    classId: world.player.classId ?? world.rpgProfile.selectedClassId ?? null,
+    level: Math.max(1, Math.floor(world.rpgProfile.level || 1)),
+    runSeconds: Math.max(0, Math.floor(session.runSeconds)),
+    roomHostile: isCurrentRoomHostile(world),
+  };
+}
+
+function captureWorldState(world: World): RunSaveWorldState {
+  return {
+    runtime: world.runtime,
+    room: world.room,
+    enemies: world.enemies,
+    pickups: world.pickups,
+    hazards: world.hazards,
+    biomeTraps: world.biomeTraps,
+    pet: world.pet,
+    encounter: world.encounter,
+    economy: world.economy,
+    route: world.route,
+    rpgProfile: world.rpgProfile,
+    player: serializePlayerState(world.player),
+    score: world.score,
+    shards: world.shards,
+    curses: world.curses,
+    rerollCountInModal: world.rerollCountInModal,
+    combo: world.combo,
+    comboDecayTimer: world.comboDecayTimer,
+    shotsFired: world.shotsFired,
+    shotsHit: world.shotsHit,
+    reflexCrits: world.reflexCrits,
+    reactionSamples: world.reactionSamples,
+    appliedUpgrades: world.appliedUpgrades,
+    upgradeChoices: world.upgradeChoices,
+    upgradeMode: world.upgradeMode,
+    bossWeaponOffer: world.bossWeaponOffer,
+    pendingWeaponOffer: world.pendingWeaponOffer,
+    pendingAdvanceAfterWeaponSwap: world.pendingAdvanceAfterWeaponSwap,
+    pendingNextRoomNumber: world.pendingNextRoomNumber,
+    room1RelicDraftOffered: world.room1RelicDraftOffered,
+    pendingRelicDraft: world.pendingRelicDraft,
+    roomElapsedTime: world.roomElapsedTime,
+    roomClearAnnounced: world.roomClearAnnounced,
+    classRoomGoldTransmuted: world.classRoomGoldTransmuted,
+  };
+}
+
+/**
+ * Captures a detached checkpoint (deep JSON copy). Returns `null` outside an eligible solo expedition.
+ * `nowMs` is metadata only and never feeds the simulation.
+ */
+export function captureRunSuspendSave(
+  world: World,
+  session: RunSessionState,
+  reason: RunCheckpointReason,
+  nowMs: number = Date.now(),
+): RunSuspendSaveV1 | null {
+  if (!isRunSaveEligible(world)) return null;
+  const preview = buildRunSavePreview(world, session);
+  if (!preview) return null;
+  const save: RunSuspendSaveV1 = {
+    schemaVersion: RUN_SAVE_SCHEMA_VERSION,
+    savedAt: Math.floor(nowMs),
+    reason,
+    preview,
+    seed: world.seed,
+    rngStates: { root: world.rng.getState(), ...captureRngStates(world.rngs) },
+    session: { ...session, draftQueue: [], draftActive: false, draftIsBoss: false, draftIsMidRun: false, modalSecondsLeft: 0 },
+    world: captureWorldState(world),
+  };
+  return jsonClone(save);
+}
+
+function clearEphemeralPools(world: World): void {
+  world.projectiles.clear();
+  world.particles.clear();
+  world.floatingTexts.clear();
+  world.enemyGrid.clear();
+  world.floorDecals = [];
+  world.statusZones = [];
+  world.mortarTelegraphs = [];
+  world.bossBeams = [];
+  world.classSkillZones = [];
+  world.turrets = [];
+  world.beamFlashes = [];
+  world.chainArcs = [];
+  world.slashes = [];
+  world.shockwaves = [];
+  world.muzzleFlashes = [];
+  world.dashGhosts = [];
+  world.relicBanner = null;
+  world.rpgLevelUpBanner = null;
+  world.doorVote = null;
+  world.selectedRouteDoorId = null;
+  world.activeAttackTokens = 0;
+  world.defeatBeatTimer = 0;
+  world.defeatReason = '';
+  world.bossIntroTimer = 0;
+}
+
+/** Hostile room: put the solo player back on the safe door-entry spawn (enemies are restored as captured). */
+function placePlayerForResume(world: World, hostile: boolean): void {
+  const p = world.player;
+  if (hostile) {
+    const spawn = world.room.playerSpawn;
+    const safe = findSafeArenaPosition(world.room, spawn.x, spawn.y, p.radius, spawn);
+    p.x = safe.x;
+    p.y = safe.y;
+    p.invulnTimer = Math.max(p.invulnTimer, 0.85);
+  }
+  p.prevX = p.x;
+  p.prevY = p.y;
+  p.vx = 0;
+  p.vy = 0;
+  p.downed = false;
+  p.reviveProgress = 0;
+  if (world.pet) {
+    world.pet.prevX = world.pet.x;
+    world.pet.prevY = world.pet.y;
+  }
+}
+
+/** Rebuilds `world` from a validated checkpoint. Caller must have validated `save` (see runSaveStorage). */
+export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, session?: RunSessionState): void {
+  const data = jsonClone(save.world);
+  world.squadRoster = [];
+  world.localSlot = 0;
+  world.netRole = 'solo';
+  world.multiplayerMode = 'solo';
+  world.roomCode = null;
+  world.resetRun(save.seed, false, 1);
+  clearEphemeralPools(world);
+
+  world.runtime = data.runtime;
+  world.room = data.room;
+  world.enemies = data.enemies;
+  world.pickups = data.pickups;
+  world.hazards = data.hazards;
+  world.biomeTraps = data.biomeTraps;
+  world.pet = data.pet;
+  world.encounter = data.encounter;
+  world.economy = data.economy;
+  world.route = data.route;
+  world.rpgProfile = sanitizeRpgProfile(data.rpgProfile);
+  world.score = data.score;
+  world.shards = data.shards;
+  world.curses = data.curses;
+  world.rerollCountInModal = data.rerollCountInModal;
+  world.combo = data.combo;
+  world.comboDecayTimer = data.comboDecayTimer;
+  world.shotsFired = data.shotsFired;
+  world.shotsHit = data.shotsHit;
+  world.reflexCrits = data.reflexCrits;
+  world.reactionSamples = data.reactionSamples;
+  world.appliedUpgrades = data.appliedUpgrades;
+  world.upgradeChoices = data.upgradeChoices;
+  world.upgradeMode = data.upgradeMode;
+  world.bossWeaponOffer = data.bossWeaponOffer;
+  world.pendingWeaponOffer = data.pendingWeaponOffer;
+  world.pendingAdvanceAfterWeaponSwap = data.pendingAdvanceAfterWeaponSwap;
+  world.pendingNextRoomNumber = data.pendingNextRoomNumber;
+  world.room1RelicDraftOffered = data.room1RelicDraftOffered;
+  world.pendingRelicDraft = data.pendingRelicDraft;
+  world.roomElapsedTime = data.roomElapsedTime;
+  world.roomClearAnnounced = data.roomClearAnnounced;
+  world.classRoomGoldTransmuted = data.classRoomGoldTransmuted;
+
+  const player = deserializePlayerState(data.player);
+  world.players = [player];
+  world.player = player;
+  world.localSlot = player.slot;
+  world.modalOwnerSlot = player.slot;
+  initAmbientMotes(world);
+
+  world.rng.setState(save.rngStates.root);
+  restoreRngStates(world.rngs, save.rngStates);
+  invalidatePlayerStatCache(player, 'all');
+  placePlayerForResume(world, isCurrentRoomHostile(world));
+
+  if (session) {
+    Object.assign(session, save.session);
+    resetRunSessionDraft(session);
+    session.draftIsBoss = false;
+    session.modalSecondsLeft = 0;
+  }
+}
+
+/** Headless EventBus hook: automatically clears solo suspend-save when a run transitions to `gameover`. */
+export function bindRunSaveAutoClear(
+  world: World,
+  storage?: RunSaveStorageLike | null,
+): () => void {
+  return world.bus.on('phaseChanged', ({ to }) => {
+    if (to === 'gameover' && isSoloRunSaveContext(world)) {
+      clearRunSuspendSave(storage);
+    }
+  });
+}

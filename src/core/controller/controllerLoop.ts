@@ -6,6 +6,7 @@ import { clientFixedUpdate } from './controllerCoopClient';
 import { coopHostAfterTick, runHubSquadSystems, runSquadSystems } from './controllerCoopHost';
 import { enterBossIntro, pollGamepad, syncSoundtrack } from './controllerFeedback';
 import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controllerModals';
+import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import {
   buildHudKey,
   emitHudNow,
@@ -91,6 +92,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
     ctrl.audio.playDefeat();
     ctrl.input.clearAll();
     ctrl.fsm.transition('gameover');
+    clearSoloRunSuspendSave(ctrl, state);
     recordFinishedRun(ctrl, state);
     emitHudNow(ctrl, state);
   } else if (
@@ -143,6 +145,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
     }
   } else if (outcome.advanceDirectRoom) {
     ctrl.world.loadNextCombatRoom();
+    checkpointRoomEntry(ctrl, state);
     snapCameraToLocal(ctrl);
     ctrl.input.clearAll();
     ctrl.loop.resetAccumulator();

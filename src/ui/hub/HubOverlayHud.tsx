@@ -10,6 +10,8 @@ import type { GameController } from '../../core/GameController';
 import type { HudSnapshot } from '../../core/types';
 import type { HubStationId } from '../../core/hub/cityHubState';
 import { TACTICAL_CONTRACT_MAP } from '../../data/factionContracts';
+import type { RunSavePreview } from '../../core/save/runSaveTypes';
+import { ResumeRunBanner } from '../ResumeRunBanner';
 import { HubStationModals, type ActiveHubModalKind } from './HubStationModals';
 
 interface HubOverlayHudProps {
@@ -32,6 +34,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
   onReturnToTitle,
 }) => {
   const [modal, setModal] = useState<ActiveHubModalKind>('none');
+  const [savedRun, setSavedRun] = useState<RunSavePreview | null>(() => controller.getSuspendSavePreview());
   const hub = hud.hub;
 
   const restoreGameplayFocus = useCallback(() => {
@@ -144,6 +147,18 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
               </button>
             )}
           </div>
+
+          {savedRun && hud.multiplayerMode === 'solo' && (
+            <ResumeRunBanner
+              compact
+              preview={savedRun}
+              onResume={() => controller.resumeSuspendedRun()}
+              onDiscard={() => {
+                controller.discardSuspendedRun();
+                setSavedRun(null);
+              }}
+            />
+          )}
 
           {!isTouchMode && activeContracts.length > 0 && (
             <div className="bg-[#090b10]/85 border border-[#323642] px-2.5 py-1.5 flex flex-col gap-1">

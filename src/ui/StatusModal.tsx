@@ -6,6 +6,7 @@ import { ShareSeedButton } from './ShareSeedButton';
 interface StatusModalProps {
   hud: HudSnapshot;
   onResume: () => void;
+  onSaveAndExit?: () => void;
   onRestart: () => void;
   onReturnToHub?: () => void;
   onReturnToTitle: () => void;
@@ -17,6 +18,7 @@ interface StatusModalProps {
 export const StatusModal: React.FC<StatusModalProps> = ({
   hud,
   onResume,
+  onSaveAndExit,
   onRestart,
   onReturnToHub,
   onReturnToTitle,
@@ -25,6 +27,8 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   onSetShakeScale,
 }) => {
   const isGameOver = hud.phase === 'gameover';
+  const canSaveAndExit = !isGameOver && hud.multiplayerMode === 'solo' && Boolean(hud.stageMinimap) && Boolean(onSaveAndExit);
+  const roomHasLivingEnemies = hud.enemiesRemaining > 0 && !hud.roomCleared;
 
   return (
     <div
@@ -136,6 +140,24 @@ export const StatusModal: React.FC<StatusModalProps> = ({
               className="y2k-btn-primary w-full min-h-[46px] font-display font-bold uppercase tracking-[0.14em] text-base cursor-pointer"
             >
               Reanudar Partida
+            </button>
+          )}
+
+          {canSaveAndExit && (
+            <button
+              type="button"
+              data-testid="save-and-exit-button"
+              onClick={onSaveAndExit}
+              className="y2k-btn-ghost w-full min-h-[46px] px-3 py-1.5 border-[#2ea893] bg-[#0b1917]/90 hover:bg-[#102623] text-[#e5dfd2] cursor-pointer flex flex-col items-center justify-center leading-tight"
+            >
+              <span className="font-display font-bold uppercase tracking-[0.14em] text-sm text-[#34d399]">
+                💾 Guardar y Salir
+              </span>
+              {roomHasLivingEnemies && (
+                <span className="text-[10px] font-mono text-[#fbbf24] mt-0.5">
+                  Se reanudará al inicio de esta sala
+                </span>
+              )}
             </button>
           )}
 

@@ -37,7 +37,9 @@ import * as feedback from './controller/controllerFeedback';
 import * as hubActions from './controller/controllerHubActions';
 import * as loopDriver from './controller/controllerLoop';
 import * as modals from './controller/controllerModals';
+import * as saveActions from './controller/controllerSaveActions';
 import { createControllerState, emitHudNow, type ControllerState } from './controller/controllerState';
+import type { RunSavePreview } from './save/runSaveTypes';
 
 export type HudSubscriber = (snapshot: HudSnapshot) => void;
 
@@ -112,6 +114,7 @@ export class GameController {
     this.camera.snapTo(this.world.room.width * 0.5, this.world.room.height * 0.5);
 
     feedback.bindAudioAndJuiceEvents(this, this.state);
+    saveActions.bindRunSaveEvents(this, this.state);
     bindCampaignCombatTracker(this.world);
     bindHostFxCollector(this.world, this.state.fxBuffer, () => this.world.netRole === 'host');
 
@@ -272,6 +275,10 @@ export class GameController {
   public returnToTitle(): void {
     actions.returnToTitle(this, this.state);
   }
+  public getSuspendSavePreview(): RunSavePreview | null { return saveActions.getSuspendSavePreview(this); }
+  public resumeSuspendedRun(): boolean { return saveActions.resumeSuspendedRun(this, this.state); }
+  public saveAndExitRun(destination: 'title' | 'hub' = 'title'): boolean { return saveActions.saveAndExitRun(this, this.state, destination); }
+  public discardSuspendedRun(): void { saveActions.clearSoloRunSuspendSave(this, this.state); }
 
   public toggleMute(): void {
     actions.toggleMute(this, this.state);

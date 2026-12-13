@@ -3,6 +3,7 @@ import { shouldSpawnBonusSanctuary } from '../RoomGenerator';
 import { shouldOfferBiomeForkAfterBoss } from '../world/runMap';
 import { openBiomeForkModal } from '../world/worldEvents';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
+import { checkpointCalmRoom, checkpointRoomEntry } from './controllerSaveActions';
 import {
   blurActiveElement,
   emitHudNow,
@@ -69,6 +70,7 @@ function advanceAfterStagePerk(ctrl: GameController, state: ControllerState): vo
     ctrl.loop.resetAccumulator();
     ctrl.fsm.transition('playing');
     syncSoundtrack(ctrl);
+    checkpointCalmRoom(ctrl, state);
     blurActiveElement();
     emitHudNow(ctrl, state);
     return;
@@ -99,6 +101,7 @@ function advanceAfterStagePerk(ctrl: GameController, state: ControllerState): vo
   } else {
     ctrl.world.loadNextCombatRoom();
   }
+  checkpointRoomEntry(ctrl, state);
   snapCameraToLocal(ctrl);
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
@@ -133,6 +136,7 @@ function finishWeaponSwapTransition(ctrl: GameController, state: ControllerState
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
   ctrl.fsm.transition('playing');
+  checkpointCalmRoom(ctrl, state);
   blurActiveElement();
   emitHudNow(ctrl, state);
 }
@@ -218,6 +222,7 @@ export function skipCursedPactCore(ctrl: GameController, state: ControllerState)
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
   ctrl.fsm.transition('playing');
+  checkpointCalmRoom(ctrl, state);
   blurActiveElement();
   emitHudNow(ctrl, state);
 }
@@ -241,6 +246,7 @@ export function selectUpgradeCore(ctrl: GameController, state: ControllerState, 
       ctrl.fsm.transition('playing');
       blurActiveElement();
     }
+    checkpointCalmRoom(ctrl, state);
     emitHudNow(ctrl, state);
     return;
   }
@@ -250,6 +256,7 @@ export function selectUpgradeCore(ctrl: GameController, state: ControllerState, 
     ctrl.loop.resetAccumulator();
     ctrl.fsm.transition('playing');
     syncSoundtrack(ctrl);
+    checkpointCalmRoom(ctrl, state);
     blurActiveElement();
     emitHudNow(ctrl, state);
     return;
@@ -284,6 +291,7 @@ export function abandonModal(ctrl: GameController, state: ControllerState): void
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
   ctrl.fsm.transition('playing');
+  checkpointCalmRoom(ctrl, state);
   emitHudNow(ctrl, state);
 }
 

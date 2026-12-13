@@ -35,9 +35,41 @@ function loadOptionalWebFonts(): void {
   document.head.appendChild(link);
 }
 
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator && !isElectronDesktop()) {
-  registerSW({ immediate: true });
+const ACTIVE_RUN_PHASES = new Set(['playing', 'upgrade', 'paused', 'boss_intro']);
+
+function isMidRunPhase(): boolean {
+  if (typeof document === 'undefined' || !document.body) return false;
+  const phase = document.body.dataset.phase ?? document.body.dataset.state ?? '';
+  return ACTIVE_RUN_PHASES.has(phase);
 }
+
+/**
+ * Safe PWA Service Worker registration (`registerType: 'prompt'`):
+ * Defers updates while a run is active (`playing`/`upgrade`/`paused`/`boss_intro`) so a new
+ * deploy can never force-reload the tab mid-expedition; applies cleanly on return to Title.
+ */
+function registerDeferredServiceWorker(): void {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator) || isElectronDesktop()) return;
+  let pendingUpdate = false;
+  const updateSW = registerSW({
+    immediate: false,
+    onNeedRefresh() {
+      pendingUpdate = true;
+    },
+  });
+  if (typeof document !== 'undefined' && document.body && typeof MutationObserver !== 'undefined') {
+    const observer = new MutationObserver(() => {
+      if (!pendingUpdate || isMidRunPhase()) return;
+      if (document.body.dataset.phase === 'title') {
+        pendingUpdate = false;
+        void updateSW(true);
+      }
+    });
+    observer.observe(document.body, { attributes: true, attributeFilter: ['data-phase'] });
+  }
+}
+
+registerDeferredServiceWorker();
 
 async function bootstrap(): Promise<void> {
   if (typeof window !== 'undefined' && parseRendererBackend(window.location.search) === 'pixi') {

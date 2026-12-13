@@ -8,8 +8,11 @@ import { EQUIPMENT_RARITY_META, EQUIPMENT_SLOTS, EQUIPMENT_TEMPLATE_MAP } from '
 import { RPG_ATTRIBUTE_IDS, RPG_ATTRIBUTE_META, type RpgAttributeId } from '../data/rpgCore';
 import { HeroPreviewCanvas } from './CharacterCustomizer';
 import { PWAInstallButton } from './PWAInstallButton';
+import { ResumeRunBanner } from './ResumeRunBanner';
 import { ClassSelectorPanel } from './rpg/ClassSelectorPanel';
 import { ShareSeedButton } from './ShareSeedButton';
+import { loadRunSuspendPreview } from '../core/save/runSaveStorage';
+import type { RunSavePreview } from '../core/save/runSaveTypes';
 
 interface TitleOverlayProps {
   seed: string;
@@ -19,6 +22,8 @@ interface TitleOverlayProps {
   rpg?: HudRpgSnapshot;
   isTouchDevice: boolean;
   onStart: (seed?: string) => void;
+  onResumeRun?: () => void;
+  onDiscardSave?: () => void;
   onRerollSeed: () => string;
   onSeedChange: (seed: string) => void;
   onOpenCustomizer: () => void;
@@ -41,6 +46,8 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
   rpg,
   isTouchDevice,
   onStart,
+  onResumeRun,
+  onDiscardSave,
   onRerollSeed,
   onSeedChange,
   onOpenCustomizer,
@@ -55,6 +62,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
   dailySeedCode,
 }) => {
   const [seedInput, setSeedInput] = useState(seed);
+  const [savedRun, setSavedRun] = useState<RunSavePreview | null>(() => loadRunSuspendPreview());
   const eq = rpg?.equipment;
   const baseWpnUid = eq?.equippedGear.base_weapon;
   const baseWpnInst = baseWpnUid ? eq?.gearInventory.find((i) => i.uid === baseWpnUid) : undefined;
@@ -271,6 +279,16 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
 
         {/* Columna derecha: Acciones principales (Jugar, Multijugador, Reto diario, Semilla, Códice) */}
         <div className="title-shell-right gap-2">
+          {savedRun && onResumeRun && (
+            <ResumeRunBanner
+              preview={savedRun}
+              onResume={onResumeRun}
+              onDiscard={() => {
+                onDiscardSave?.();
+                setSavedRun(null);
+              }}
+            />
+          )}
           <form onSubmit={handleSubmit} className="w-full flex flex-col gap-2">
             <button
               type="submit"
