@@ -30,6 +30,7 @@ import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
 import { allocDeterministicLogId, resetRunSessionCounters, resetRunSessionDraft } from '../world/runStateStore';
 import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
+import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import {
   blurActiveElement,
   emitHudNow,
@@ -90,6 +91,7 @@ export function returnToCityHub(ctrl: GameController, state: ControllerState): v
     ctrl.world.rpgProfile = updateCachedRpgProfile(updated);
   }
   persistRunEquipmentProfile(ctrl.world);
+  clearSoloRunSuspendSave(ctrl, state);
   enterCityHub(ctrl, state, ctrl.world.seed, true);
 }
 
@@ -106,8 +108,10 @@ export function launchExpeditionFromHub(
   resetRunSessionDraft(state.session);
   state.pausedFromPhase = 'playing';
   resetRunSessionCounters(state.session);
+  clearSoloRunSuspendSave(ctrl, state);
 
   const launched = launchExpeditionFromCityHub(ctrl.world, actIdOverride);
+  checkpointRoomEntry(ctrl, state);
   ctrl.world.modalOwnerSlot = ctrl.world.localSlot;
   snapCameraToLocal(ctrl);
   if (ctrl.world.netRole === 'host') coopAfterRunStart(ctrl, state);

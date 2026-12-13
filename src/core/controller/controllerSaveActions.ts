@@ -1,0 +1,183 @@
+/**
+ * Solo Expedition Suspend-Save Orchestration for GameController:
+ * - Automatic room-entry, room-clear, draft-close, and stage-advance checkpoints.
+ * - Explicit "Guardar y Salir" and "Reanudar Expedición" controller flows.
+ * - Automatic save cleanup on gameover, act victory / hub return, or starting a new run.
+ * Never writes or loads saves while in co-op (host, guest, or multi-seat squad).
+ */
+import type { GameController } from '../GameController';
+import { persistRunEquipmentProfile } from '../../systems/rpg/equipmentCombatHooks';
+import { saveCurrentStageRoomState } from '../expedition/stageRoomPersistence';
+import { clearCityHubState } from '../hub/cityHubState';
+import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
+import {
+  applyRunSuspendSave,
+  bindRunSaveAutoClear,
+  captureRunSuspendSave,
+  isRunSaveEligible,
+  isSoloRunSaveContext,
+} from '../save/runSaveSerializer';
+import {
+  clearRunSuspendSave,
+  loadRunSuspendPreview,
+  loadRunSuspendSave,
+  saveRunSuspendSave,
+} from '../save/runSaveStorage';
+import type { RunSavePreview, RunSaveStorageLike } from '../save/runSaveTypes';
+import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
+import {
+  blurActiveElement,
+  emitHudNow,
+  notify,
+  snapCameraToLocal,
+  type ControllerState,
+} from './controllerState';
+
+function isRoomHostile(ctrl: GameController): boolean {
+  return !ctrl.world.room.exitGate.unlocked && ctrl.world.livingEnemyCount() > 0;
+}
+
+/** Subscribes EventBus hooks for automatic room-clear checkpointing and gameover cleanup. */
+export function bindRunSaveEvents(ctrl: GameController, state: ControllerState): void {
+  bindRunSaveAutoClear(ctrl.world);
+  ctrl.bus.on('roomCleared', () => {
+    checkpointCalmRoom(ctrl, state);
+  });
+}
+
+/** Captures and persists the exact room-entry checkpoint (used for anti-cheat resume if closed mid-combat). */
+export function checkpointRoomEntry(
+  ctrl: GameController,
+  state: ControllerState,
+  storage?: RunSaveStorageLike | null,
+): boolean {
+  if (!isRunSaveEligible(ctrl.world)) return false;
+  const save = captureRunSuspendSave(ctrl.world, state.session, 'room_entry');
+  if (!save) return false;
+  state.roomEntryCheckpoint = save;
+  return saveRunSuspendSave(save, storage);
+}
+
+/** Captures and persists a calm-room checkpoint (room cleared, draft/NPC closed, sanctuary interaction). */
+export function checkpointCalmRoom(
+  ctrl: GameController,
+  state: ControllerState,
+  storage?: RunSaveStorageLike | null,
+): boolean {
+  if (!isRunSaveEligible(ctrl.world) || isRoomHostile(ctrl)) return false;
+  saveCurrentStageRoomState(ctrl.world);
+  const save = captureRunSuspendSave(ctrl.world, state.session, 'room_calm');
+  if (!save) return false;
+  state.roomEntryCheckpoint = save;
+  return saveRunSuspendSave(save, storage);
+}
+
+/** Clears solo suspend-save on run end (gameover / act completion / new run). Never touches saves in co-op. */
+export function clearSoloRunSuspendSave(
+  ctrl: GameController,
+  state: ControllerState,
+  storage?: RunSaveStorageLike | null,
+): void {
+  state.roomEntryCheckpoint = null;
+  if (!isSoloRunSaveContext(ctrl.world)) return;
+  clearRunSuspendSave(storage);
+}
+
+/** Returns preview metadata for Title/Hub resume UI (always `null` in co-op). */
+export function getSuspendSavePreview(
+  ctrl: GameController,
+  storage?: RunSaveStorageLike | null,
+): RunSavePreview | null {
+  if (!isSoloRunSaveContext(ctrl.world)) return null;
+  return loadRunSuspendPreview(storage);
+}
+
+/**
+ * Persists the active checkpoint (keeping the room-entry checkpoint when hostiles are alive)
+ * and exits cleanly to Title or City-Hub without logging a defeat or clearing the suspend-save.
+ */
+export function saveAndExitRun(
+  ctrl: GameController,
+  state: ControllerState,
+  destination: 'title' | 'hub' = 'title',
+  storage?: RunSaveStorageLike | null,
+): boolean {
+  if (!isRunSaveEligible(ctrl.world)) return false;
+  const hostile = isRoomHostile(ctrl);
+  let saved = false;
+
+  if (hostile) {
+    const curNodeId = ctrl.world.runtime.stageGraph?.currentNodeId ?? '';
+    const existing = state.roomEntryCheckpoint;
+    const toPersist =
+      existing && existing.preview.roomNodeId === curNodeId
+        ? { ...existing, savedAt: Math.floor(Date.now()), reason: 'save_and_exit' as const }
+        : captureRunSuspendSave(ctrl.world, state.session, 'save_and_exit');
+    if (toPersist) saved = saveRunSuspendSave(toPersist, storage);
+  } else {
+    saveCurrentStageRoomState(ctrl.world);
+    const calm = captureRunSuspendSave(ctrl.world, state.session, 'save_and_exit');
+    if (calm) {
+      state.roomEntryCheckpoint = calm;
+      saved = saveRunSuspendSave(calm, storage);
+    }
+  }
+
+  persistRunEquipmentProfile(ctrl.world);
+  state.roomEntryCheckpoint = null;
+
+  if (destination === 'hub') {
+    ctrl.enterCityHub(ctrl.world.seed, true);
+  } else {
+    ctrl.returnToTitle();
+  }
+
+  notify(
+    state,
+    saved
+      ? hostile
+        ? '💾 Guardado · Se reanudará al inicio de esta sala'
+        : '💾 Expedición guardada · Lista para reanudar'
+      : '⚠ No se pudo escribir el guardado en este navegador',
+  );
+  return saved;
+}
+
+/** Restores a validated solo suspend-save into the live World and resumes gameplay deterministically. */
+export function resumeSuspendedRun(
+  ctrl: GameController,
+  state: ControllerState,
+  storage?: RunSaveStorageLike | null,
+): boolean {
+  if (!isSoloRunSaveContext(ctrl.world)) return false;
+  const save = loadRunSuspendSave(storage);
+  if (!save) {
+    notify(state, '⚠ No hay una expedición guardada válida para reanudar');
+    return false;
+  }
+
+  ctrl.audio.unlock();
+  ctrl.input.clearAll();
+  ctrl.loop.resetAccumulator();
+  state.pausedFromPhase = 'playing';
+  clearCityHubState(ctrl.world);
+
+  applyRunSuspendSave(ctrl.world, save, state.session);
+  ctrl.world.rpgProfile = updateCachedRpgProfile(ctrl.world.rpgProfile);
+  state.roomEntryCheckpoint = save;
+
+  ctrl.renderer.clearRoomCaches();
+  snapCameraToLocal(ctrl);
+
+  if (ctrl.world.room.isBossRoom && ctrl.world.getLivingBoss()) {
+    enterBossIntro(ctrl, state);
+  } else {
+    ctrl.fsm.forceSet('playing');
+    syncSoundtrack(ctrl);
+  }
+
+  notify(state, '▶ Expedición reanudada');
+  blurActiveElement();
+  emitHudNow(ctrl, state);
+  return true;
+}

@@ -15,6 +15,7 @@ import { setWorldHubMode } from '../rpg/campaignAndContracts';
 import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import { enterUpgradePhase } from './controllerModals';
+import { checkpointCalmRoom, clearSoloRunSuspendSave } from './controllerSaveActions';
 import {
   blurActiveElement,
   emitHudNow,
@@ -114,6 +115,7 @@ export function startNewRun(
   resetRunSessionDraft(state.session);
   state.pausedFromPhase = 'playing';
   resetRunSessionCounters(state.session);
+  clearSoloRunSuspendSave(ctrl, state);
   clearCityHubState(ctrl.world);
   setWorldHubMode(ctrl.world, false);
   ctrl.world.resetRun(
@@ -207,6 +209,8 @@ export function spinGashapon(ctrl: GameController, state: ControllerState): void
   if (res.needsWeaponSwap) {
     ctrl.input.clearAll();
     enterUpgradePhase(ctrl, state);
+  } else if (res.ok) {
+    checkpointCalmRoom(ctrl, state);
   }
   blurActiveElement();
   emitHudNow(ctrl, state);
@@ -262,6 +266,8 @@ export function interactWeaponDrop(ctrl: GameController, state: ControllerState)
   if (res.needsSwap) {
     ctrl.input.clearAll();
     enterUpgradePhase(ctrl, state);
+  } else if (res.equippedWeapon) {
+    checkpointCalmRoom(ctrl, state);
   }
   blurActiveElement();
   emitHudNow(ctrl, state);
@@ -287,6 +293,7 @@ export function transmuteCommonRelics(ctrl: GameController, state: ControllerSta
   ctrl.audio.unlock();
   if (transmuteCommonRelicsInSanctuary(ctrl.world)) {
     ctrl.audio.playRelicPickup(true);
+    checkpointCalmRoom(ctrl, state);
     blurActiveElement();
     emitHudNow(ctrl, state);
   }

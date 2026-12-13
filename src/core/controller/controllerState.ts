@@ -8,6 +8,7 @@ import { ClientPredictor } from '../../engine/net/netPrediction';
 import type { RemoteInput } from '../../engine/RemoteInput';
 import type { RendererSelectionResult } from '../../renderer/rendererContract';
 import { createRunSessionState, resetRunSessionCounters, type RunSessionState } from '../world/runStateStore';
+import type { RunSuspendSaveV1 } from '../save/runSaveTypes';
 
 export type { RunSessionState };
 
@@ -38,6 +39,7 @@ export interface ControllerState {
   readonly profileListeners: Set<(p: Profile) => void>;
   readonly session: RunSessionState;
   pausedFromPhase: 'playing' | 'upgrade' | 'boss_intro' | 'hub';
+  roomEntryCheckpoint: RunSuspendSaveV1 | null;
   readonly gamepad: GamepadAdapter;
 
   // ---- co-op (LAN / online) ----
@@ -84,6 +86,7 @@ export function createControllerState(
     profileListeners: new Set<(p: Profile) => void>(),
     session: createRunSessionState(),
     pausedFromPhase: 'playing',
+    roomEntryCheckpoint: null,
     gamepad: new GamepadAdapter(),
 
     lobbyListeners: new Set<(s: MultiplayerLobbyState) => void>(),

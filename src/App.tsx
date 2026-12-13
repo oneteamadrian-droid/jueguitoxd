@@ -220,6 +220,8 @@ export default function App() {
           rpg={hud.rpg}
           isTouchDevice={isTouchMode}
           onStart={(seed) => { closeTitleOverlays(); controllerRef.current?.enterCityHub(seed); }}
+          onResumeRun={() => { closeTitleOverlays(); controllerRef.current?.resumeSuspendedRun(); }}
+          onDiscardSave={() => controllerRef.current?.discardSuspendedRun()}
           onRerollSeed={() => { setChallenge(null); return controllerRef.current?.rerollSeed() ?? hud.seed; }}
           onSeedChange={(seed) => controllerRef.current?.setSeed(seed)}
           onOpenCustomizer={() => setShowCustomizer(true)}
@@ -436,6 +438,7 @@ export default function App() {
         <StatusModal
           hud={hud}
           onResume={() => controllerRef.current?.resume()}
+          onSaveAndExit={() => controllerRef.current?.saveAndExitRun('title')}
           onRestart={() => controllerRef.current?.startNewRun()}
           onReturnToHub={() => controllerRef.current?.returnToCityHub()}
           onReturnToTitle={() => controllerRef.current?.returnToTitle()}
