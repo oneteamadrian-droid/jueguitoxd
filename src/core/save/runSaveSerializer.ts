@@ -7,7 +7,9 @@
  * Co-op (host / guest / multi-seat) is never eligible. Headless (zero DOM, zero Math.random).
  */
 import { restoreRngStates, captureRngStates } from '../../engine/rngStreams';
+import { getCodexSnapshot, recordCodexDiscovery } from '../codex';
 import { invalidatePlayerStatCache } from '../combat/playerStatCache';
+import { evaluatePlayerSynergies } from '../../systems/synergyEvaluator';
 import { sanitizeRpgProfile } from '../rpg/rpgPersistence';
 import type { ClassSkillModifiers } from '../rpg/rpgClasses';
 import type { PlayerEntity } from '../types';
@@ -129,6 +131,7 @@ export function captureRunSuspendSave(
   if (!isRunSaveEligible(world)) return null;
   const preview = buildRunSavePreview(world, session);
   if (!preview) return null;
+  const codex = getCodexSnapshot();
   const save: RunSuspendSaveV1 = {
     schemaVersion: RUN_SAVE_SCHEMA_VERSION,
     savedAt: Math.floor(nowMs),
@@ -138,6 +141,11 @@ export function captureRunSuspendSave(
     rngStates: { root: world.rng.getState(), ...captureRngStates(world.rngs) },
     session: { ...session, draftQueue: [], draftActive: false, draftIsBoss: false, draftIsMidRun: false, modalSecondsLeft: 0 },
     world: captureWorldState(world),
+    codexDiscoveries: {
+      fantasies: [...codex.fantasies],
+      catalysts: [...codex.catalysts],
+      peakMoments: [...codex.peakMoments],
+    },
   };
   return jsonClone(save);
 }
@@ -203,6 +211,7 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   clearEphemeralPools(world);
 
   world.runtime = data.runtime;
+  if (!world.runtime.synergyBySlot) world.runtime.synergyBySlot = {};
   world.room = data.room;
   world.enemies = data.enemies;
   world.pickups = data.pickups;
@@ -245,7 +254,13 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
 
   world.rng.setState(save.rngStates.root);
   restoreRngStates(world.rngs, save.rngStates);
+  if (save.codexDiscoveries) {
+    for (const fId of save.codexDiscoveries.fantasies) recordCodexDiscovery('fantasies', fId);
+    for (const cId of save.codexDiscoveries.catalysts) recordCodexDiscovery('catalysts', cId);
+    for (const pId of save.codexDiscoveries.peakMoments) recordCodexDiscovery('peakMoments', pId);
+  }
   invalidatePlayerStatCache(player, 'all');
+  evaluatePlayerSynergies(world, player, { recordCodex: true, force: true });
   placePlayerForResume(world, isCurrentRoomHostile(world));
 
   if (session) {

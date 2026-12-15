@@ -1,6 +1,11 @@
 import React from 'react';
 import { WEAPON_META_MAP } from '../core/config';
 import type { UpgradeModalMode, UpgradeOption, WeaponId } from '../core/types';
+import {
+  previewWeaponSynergyCallout,
+  type HudRunSynergySnapshot,
+} from '../systems/synergyEvaluator';
+import { RewardSynergyCallout } from './hud/RewardSynergyCallout';
 import { UpgradeCard } from './UpgradeCard';
 
 interface UpgradeModalProps {
@@ -10,6 +15,7 @@ interface UpgradeModalProps {
   pendingWeaponOffer: WeaponId | null;
   unlockedWeapons: WeaponId[];
   weaponLevels: Record<WeaponId, number>;
+  runSynergies?: HudRunSynergySnapshot;
   npcUsesLeft: number;
   choices: UpgradeOption[];
   gold: number;
@@ -35,6 +41,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
   pendingWeaponOffer,
   unlockedWeapons,
   weaponLevels,
+  runSynergies,
   npcUsesLeft,
   choices,
   gold,
@@ -79,6 +86,12 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
                 {incomingMeta.label}
               </div>
               <div className="text-xs font-mono text-[#c7c2b6] mt-0.5">{incomingMeta.tagline}</div>
+              {runSynergies && (
+                <RewardSynergyCallout
+                  compact
+                  callout={previewWeaponSynergyCallout(runSynergies.tagCounts, pendingWeaponOffer)}
+                />
+              )}
             </div>
             <div className="text-right shrink-0 font-mono-tabular">
               <div className="text-xs font-bold text-[#e5dfd2]">{incomingMeta.manaCost} MP</div>
@@ -111,6 +124,12 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
                       {lvl > 0 && <span className="font-mono text-xs text-[#c9973e]">+{lvl}</span>}
                     </div>
                     <div className="text-xs font-mono text-[#9b968a] mt-1">{meta.tagline}</div>
+                    {runSynergies && (
+                      <RewardSynergyCallout
+                        compact
+                        callout={previewWeaponSynergyCallout(runSynergies.tagCounts, pendingWeaponOffer, id)}
+                      />
+                    )}
                   </div>
                   <div className="mt-3 pt-2 border-t border-[#32353f] text-[11px] font-mono font-bold uppercase tracking-wider text-[#e5dfd2] flex items-center justify-between">
                     <span>EQUIPAR {incomingMeta.shortLabel}</span>
@@ -290,7 +309,15 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
                     : 'Maestría Total (+15% daño en todo tu arsenal)'}
                 </div>
                 {offeredWeaponMeta && (
-                  <div className="text-xs font-mono text-[#9b968a]">{offeredWeaponMeta.tagline}</div>
+                  <>
+                    <div className="text-xs font-mono text-[#9b968a]">{offeredWeaponMeta.tagline}</div>
+                    {runSynergies && bossWeaponOffer && (
+                      <RewardSynergyCallout
+                        compact
+                        callout={previewWeaponSynergyCallout(runSynergies.tagCounts, bossWeaponOffer)}
+                      />
+                    )}
+                  </>
                 )}
               </div>
             </div>

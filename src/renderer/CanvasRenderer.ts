@@ -41,6 +41,14 @@ import { drawTurretPods, drawWeaponChargeIndicator } from './layers/exoticProjec
 import { drawOffscreenIndicators } from './layers/offscreenIndicatorsLayer';
 import { drawChainArcs, drawOrbitalOrbs } from './layers/relicEffectsLayer';
 import {
+  drawDeployableNetworkTethers,
+  drawEmptyChaliceCue,
+  drawPeakMomentEdgeFlare,
+  drawPeakMomentWorldVfx,
+  type PeakVisualBurstState,
+} from './layers/synergyPeakLayer';
+import { collectDeployableNetworkLinks } from '../systems/synergyDeployableNetwork';
+import {
   drawBiomeAmbientParticles,
   drawBiomeAnimatedRoomDetails,
   drawBiomeVolumetricLightShafts,
@@ -48,7 +56,16 @@ import {
 import { clearRoomArchitectureBakeCache, drawBakedRoomArchitecture } from './depth/biomeArchitectureBake';
 import { clearCityHubBakeCache } from './depth/cityHubDepth25D';
 import { drawYSortedWorld } from './depth/ySortedWorldLayer';
-import type { IGameRenderer, RendererViewportMetrics } from './rendererContract';
+import type {
+  CatalystVisualEvent,
+  DeployableNetworkLinkState,
+  FantasyTierVisualEvent,
+  IGameRenderer,
+  PeakMomentRenderState,
+  PeakMomentVisualEvent,
+  RendererViewportMetrics,
+  SynergyVisualEvent,
+} from './rendererContract';
 
 /**
  * Pure presentation layer with sharp, mature, aggressive high-contrast visuals
@@ -66,6 +83,9 @@ export class CanvasRenderer implements IGameRenderer {
   private dpr = 1;
   private pulseClock = 0;
   private orientationRafId: number | null = null;
+  private peakBurst: (PeakVisualBurstState & { fantasyId: PeakMomentVisualEvent['fantasyId']; durationSec: number }) | null = null;
+  private activeDeployableLinks: DeployableNetworkLinkState[] = [];
+  private recentSynergyEvents: SynergyVisualEvent[] = [];
 
   constructor(canvas?: HTMLCanvasElement) {
     if (canvas) {
@@ -115,6 +135,52 @@ export class CanvasRenderer implements IGameRenderer {
       height: this.viewportHeight,
       dpr: this.dpr,
     };
+  }
+
+  private pushSynergyEvent(event: SynergyVisualEvent): void {
+    this.recentSynergyEvents.push(event);
+    if (this.recentSynergyEvents.length > 16) {
+      this.recentSynergyEvents.shift();
+    }
+  }
+
+  public notifyFantasyTier(event: FantasyTierVisualEvent): void {
+    this.pushSynergyEvent({ kind: 'fantasy_tier', ...event });
+  }
+
+  public notifyCatalyst(event: CatalystVisualEvent): void {
+    this.pushSynergyEvent({ kind: 'catalyst', ...event });
+  }
+
+  public notifyPeakMoment(event: PeakMomentVisualEvent): void {
+    this.pushSynergyEvent({ kind: 'peak_moment', ...event });
+    this.peakBurst = {
+      fantasyId: event.fantasyId,
+      color: event.color,
+      label: event.name,
+      flashSec: 0.72,
+      maxFlashSec: 0.72,
+      durationSec: event.durationSec,
+    };
+  }
+
+  public getActivePeakMomentState(): PeakMomentRenderState | null {
+    if (!this.peakBurst || this.peakBurst.flashSec <= 0) return null;
+    return {
+      fantasyId: this.peakBurst.fantasyId,
+      name: this.peakBurst.label,
+      color: this.peakBurst.color,
+      remainingFlashSec: this.peakBurst.flashSec,
+      durationSec: this.peakBurst.durationSec,
+    };
+  }
+
+  public getActiveDeployableLinks(): readonly DeployableNetworkLinkState[] {
+    return this.activeDeployableLinks;
+  }
+
+  public getRecentSynergyEvents(): readonly SynergyVisualEvent[] {
+    return this.recentSynergyEvents;
   }
 
   public resize(width?: number, height?: number): void {
@@ -185,6 +251,9 @@ export class CanvasRenderer implements IGameRenderer {
     const ctx = this.ctx;
     if (!ctx) return;
     this.pulseClock += realDt;
+    if (this.peakBurst && this.peakBurst.flashSec > 0) {
+      this.peakBurst.flashSec = Math.max(0, this.peakBurst.flashSec - realDt);
+    }
     const palette = BIOME_PALETTES[world.room.biomeIndex % BIOME_PALETTES.length];
     const resolvedStyle: ResolvedAesthetic = world.resolveAesthetic();
     const theme = AESTHETIC_THEMES[resolvedStyle];
@@ -230,28 +299,36 @@ export class CanvasRenderer implements IGameRenderer {
     drawFloorDecals(ctx, world);
     drawBiomeTraps(ctx, world, this.pulseClock);
     drawArenaFloorProps(ctx, world, palette, this.pulseClock);
+
+    // 2. Run Fantasy & Catalyst area/tether/nova/Peak VFX — strictly BELOW enemy telegraphs & enemy projectiles
+    this.activeDeployableLinks = collectDeployableNetworkLinks(world);
     drawStatusZones(ctx, world, this.pulseClock);
     drawClassSkillZones(ctx, world, this.pulseClock);
     drawBiomeVolumetricLightShafts(ctx, world, this.pulseClock);
     drawSceneLighting(ctx, world, palette, this.pulseClock);
+    drawDeployableNetworkTethers(ctx, world, this.activeDeployableLinks, alpha, this.pulseClock);
+    drawShockwaves(ctx, world);
+    drawPeakMomentWorldVfx(ctx, world, alpha, this.pulseClock);
+
+    // 3. Enemy & Boss ground telegraphs strictly ABOVE all player synergy/Catalyst/Peak VFX
     drawMortarTelegraphs(ctx, world);
     drawBossBeamTelegraphs(ctx, world, this.pulseClock);
     drawSecretWallAndDust(ctx, world, this.pulseClock);
     drawRouteDoorsAndTooltips(ctx, world, palette, theme, this.pulseClock);
 
-    // 2. Grounded combat trails & tracking beam underneath Y-sorted actors
-    drawShockwaves(ctx, world);
+    // 4. Grounded combat trails & turrets underneath Y-sorted actors
     drawTrackingBeam(ctx, world);
     drawDashGhosts(ctx, world);
     drawTurretPods(ctx, world);
 
-    // 3. True 2.5D Y-sorted world queue (obstacles, 5 tactical prop families, stations, pickups, pet, enemies, players)
+    // 5. True 2.5D Y-sorted world queue (obstacles, 5 tactical prop families, stations, pickups, pet, enemies, players)
     drawYSortedWorld(ctx, world, palette, theme, alpha, this.pulseClock);
 
-    // 4. High-contrast combat overlays, projectiles & budgeted biome ambient particles
+    // 6. High-contrast combat overlays & two-pass projectiles (enemy projectiles strictly on top)
     drawEnemyClassStatuses(ctx, world, alpha, this.pulseClock);
     drawClassPlayerOverlays(ctx, world, alpha, this.pulseClock);
     drawWeaponChargeIndicator(ctx, world, alpha);
+    drawEmptyChaliceCue(ctx, world, alpha, this.pulseClock);
     drawOrbitalOrbs(ctx, world, alpha, this.pulseClock);
     drawMuzzleFlashes(ctx, world);
     drawSlashes(ctx, world);
@@ -265,7 +342,8 @@ export class CanvasRenderer implements IGameRenderer {
 
     ctx.restore();
 
-    // Crisp biome- & mood-tuned atmospheric edge vignette + low-HP / boss tension pulse
+    // Synergy rim flare renders strictly BELOW low-HP (<= 2 HP) & boss danger vignettes
+    drawPeakMomentEdgeFlare(ctx, world, this.peakBurst, this.viewportWidth, this.viewportHeight, this.pulseClock);
     drawAtmosphericVignette(ctx, world, theme, this.viewportWidth, this.viewportHeight, this.pulseClock);
 
     // Discrete Y2K perimeter threat & unlocked-exit indicators for offscreen targets

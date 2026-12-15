@@ -3,6 +3,8 @@ import type { RpgClassId } from '../../data/classes';
 import type { EliteAffixId, RoomMutatorId } from '../../data/encounters';
 import type { EquipmentInstance, EquipmentSlot } from '../../data/equipment';
 import type { RelicId } from '../../data/relics';
+import type { CatalystId, RunFantasyId } from '../../data/runFantasies';
+import type { NetPlayerSynergyState } from '../../systems/synergyEvaluator';
 import type {
   RpgAbilityModId,
   RpgAttributes,
@@ -116,7 +118,11 @@ export interface NetFxEvent {
     | 'boss_phase'
     | 'enemy_attack'
     | 'reaction'
-    | 'shield_break';
+    | 'shield_break'
+    | 'fantasy_tier'
+    | 'catalyst'
+    | 'peak_moment'
+    | 'chalice_dry';
   x?: number;
   y?: number;
   weapon?: WeaponId;
@@ -138,6 +144,11 @@ export interface NetFxEvent {
   phase?: number;
   taunt?: string;
   isBossRoom?: boolean;
+  fantasyId?: RunFantasyId;
+  tier?: 2 | 4 | 6;
+  catalystId?: CatalystId;
+  color?: string;
+  durationSec?: number;
 }
 
 /** Everything a squad member needs privately (never broadcast): stats, upgrade offers, modal ownership. */
@@ -146,6 +157,7 @@ export interface NetPrivateState {
   synergies: PlayerSynergies;
   relics?: Record<string, number>;
   relicOrder?: RelicId[];
+  synergy?: NetPlayerSynergyState;
   appliedUpgrades: string[];
   rerollCost: number;
   modalOwnerSlot: number;
@@ -236,6 +248,9 @@ export interface NetWorldSnapshot {
     manaSpendPauseSec?: number;
     lowManaFlashTimer?: number;
     commitmentSlowTimer?: number;
+    peakFantasyId?: RunFantasyId;
+    peakRemainingSec?: number;
+    peakDurationSec?: number;
   }>;
   enemies: Array<{
     id: number;

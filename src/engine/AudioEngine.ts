@@ -21,6 +21,11 @@ import {
   playTelegraphSfx,
 } from './audio/sfxCombatEnv';
 import {
+  playCatalystProcSfx,
+  playChaliceDryClickSfx,
+  playPeakMomentStingerSfx,
+} from './audio/sfxSynergy';
+import {
   playAbilityPulseSfx,
   playDashSfx,
   playExoticWeaponShotSfx,
@@ -355,6 +360,18 @@ export class AudioEngine {
 
   public playSynergyActivated(): void {
     playSynergyActivatedSfx(this.bus);
+  }
+
+  public playPeakMomentStinger(toneSeed = 0, lowHp = false): void {
+    playPeakMomentStingerSfx(this.bus, toneSeed, lowHp);
+  }
+
+  public playCatalystProc(lowHp = false): void {
+    playCatalystProcSfx(this.bus, lowHp);
+  }
+
+  public playChaliceDryClick(): void {
+    playChaliceDryClickSfx(this.bus);
   }
 
   public playDefeat(): void {

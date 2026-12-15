@@ -1,5 +1,6 @@
 import { buildNetHubSnapshot } from '../hub/cityHubState';
 import { buildNetTacticalProps } from '../world/tacticalRoomProps';
+import { serializeNetPlayerSynergy } from '../../systems/synergyEvaluator';
 import {
   ENEMY_STATUS_BITS,
   type GamePhase,
@@ -131,6 +132,16 @@ export function buildNetSnapshot(
         ...((p.manaSpendPauseSec ?? 0) > 0 ? { manaSpendPauseSec: r2(p.manaSpendPauseSec ?? 0) } : {}),
         ...(p.lowManaFlashTimer > 0 ? { lowManaFlashTimer: r2(p.lowManaFlashTimer) } : {}),
         ...((p.commitmentSlowTimer ?? 0) > 0 ? { commitmentSlowTimer: r2(p.commitmentSlowTimer ?? 0) } : {}),
+        ...(() => {
+          const pk = world.runtime.synergyBySlot?.[p.slot]?.activePeak;
+          return pk && pk.remainingSec > 0
+            ? {
+                peakFantasyId: pk.fantasyId,
+                peakRemainingSec: r2(pk.remainingSec),
+                peakDurationSec: r2(pk.durationSec),
+              }
+            : {};
+        })(),
       };
     }),
     enemies: world.enemies.map((e) => {
@@ -285,6 +296,7 @@ export function buildPrivateState(world: World, slot: number, modalSecondsLeft: 
     synergies: { ...p.synergies },
     relics: { ...p.relics },
     relicOrder: [...p.relicOrder],
+    synergy: serializeNetPlayerSynergy(world, slot),
     appliedUpgrades: [...world.appliedUpgrades],
     rerollCost: world.getRerollCost(),
     modalOwnerSlot: world.modalOwnerSlot,

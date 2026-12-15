@@ -2,6 +2,10 @@ import { WEAPON_META_MAP } from '../../data/weapons';
 import type { World } from '../../core/World';
 import type { InputSnapshot } from '../../engine/InputManager';
 import { getExtraBouncesFromRelics, getExtraPierceFromRelics } from '../RelicSystem';
+import {
+  getZoneDeployableNetworkPierceBonus,
+  grantZoneNetworkPierceSinceId,
+} from '../synergyDeployableNetwork';
 import { dispatchWeaponFire } from './weaponDispatchRegistry';
 import { getWeaponCooldown } from './weaponStats';
 
@@ -19,7 +23,9 @@ export function handlePrimaryWeaponFire(world: World, snap: InputSnapshot): void
   const muzzleX = player.x + dirX * (player.radius + 9);
   const muzzleY = player.y + dirY * (player.radius + 9);
   const bounces = player.synergies.ricochet + getExtraBouncesFromRelics(player);
-  const pierce = player.stats.pierceCount + getExtraPierceFromRelics(player);
+  const networkPierce = weaponId === 'sniper' ? getZoneDeployableNetworkPierceBonus(world, player) : 0;
+  const pierce = player.stats.pierceCount + getExtraPierceFromRelics(player) + networkPierce;
+  const nextIdBefore = world.runtime.nextEntityId;
 
   dispatchWeaponFire({
     world,
@@ -33,4 +39,8 @@ export function handlePrimaryWeaponFire(world: World, snap: InputSnapshot): void
     bounces,
     pierce,
   });
+
+  if (weaponId !== 'sniper') {
+    grantZoneNetworkPierceSinceId(world, player, nextIdBefore);
+  }
 }

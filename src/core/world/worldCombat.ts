@@ -11,6 +11,7 @@ import { HEAVY_TELEGRAPH_FLOORS } from '../../systems/enemyAI/stageEscalation';
 import { onEnemyHitRelics, onPlayerDamageAbsorbRelics } from '../../systems/relicCombatHooks';
 import { onClassSkillEnemyHit, onClassSkillPlayerDamageAbsorb } from '../../systems/skills/skillCombatHooks';
 import { onEquipmentDamageTaken, onEquipmentEnemyHit, onEquipmentPlayerDamageAbsorb } from '../../systems/rpg/equipmentCombatHooks';
+import { onSynergyEnemyHit, onSynergyGuardOrDamage } from '../../systems/synergyCombatHooks';
 import { tryOpenSecretWallAt } from './balanceScaling';
 import { finalizeEnemyDeath } from './worldEnemyDeath';
 import { writeBestScore } from './worldPersistence';
@@ -265,6 +266,7 @@ export function damageEnemy(
   onEnemyHitRelics(world, world.player, enemy, finalDamage, isReflexCrit);
   onClassSkillEnemyHit(world, world.player, enemy, finalDamage, isReflexCrit);
   onEquipmentEnemyHit(world, world.player, enemy, finalDamage, isReflexCrit);
+  onSynergyEnemyHit(world, world.player, enemy, finalDamage, isReflexCrit);
   if (!enemy.dying && enemy.hp > 0) {
     onEnemyDamagedEncounter(world, enemy);
   }
@@ -296,15 +298,18 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
 
   if (onClassSkillPlayerDamageAbsorb(world, world.player)) {
     if (isHeavyIncoming) world.player.lastHeavyHitTime = world.roomElapsedTime;
+    onSynergyGuardOrDamage(world, world.player);
     return false;
   }
   if (onEquipmentPlayerDamageAbsorb(world, world.player)) {
     if (isHeavyIncoming) world.player.lastHeavyHitTime = world.roomElapsedTime;
+    onSynergyGuardOrDamage(world, world.player);
     return false;
   }
 
   if (onPlayerDamageAbsorbRelics(world, world.player)) {
     if (isHeavyIncoming) world.player.lastHeavyHitTime = world.roomElapsedTime;
+    onSynergyGuardOrDamage(world, world.player);
     return false;
   }
 
@@ -344,6 +349,7 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
     }
   } else {
     onEquipmentDamageTaken(world, world.player, effectiveAmount);
+    onSynergyGuardOrDamage(world, world.player);
   }
 
   world.bus.emit('playerDamaged', { amount: effectiveAmount, remainingHp: world.player.hp, slot: world.player.slot });

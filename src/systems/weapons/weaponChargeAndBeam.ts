@@ -14,6 +14,7 @@ import {
   tryConsumeRelicProc,
 } from '../RelicSystem';
 import { decoratePlayerProjectile, prepareShotWithRelics } from '../relicCombatHooks';
+import { getZoneDeployableNetworkPierceBonus } from '../synergyDeployableNetwork';
 import {
   commitRangedShotAfterFire,
   evaluateRangedShotCommitment,
@@ -134,7 +135,8 @@ export function fireChargedWeapon(
   const muzzleX = player.x + dirX * (player.radius + 10);
   const muzzleY = player.y + dirY * (player.radius + 10);
   const bounces = player.synergies.ricochet + getExtraBouncesFromRelics(player);
-  const pierce = player.stats.pierceCount + getExtraPierceFromRelics(player);
+  const networkPierce = getZoneDeployableNetworkPierceBonus(world, player);
+  const pierce = player.stats.pierceCount + getExtraPierceFromRelics(player) + networkPierce;
   const baseDmg = getEffectiveWeaponBaseDamage(player, meta.id);
   const fullCharge = chargeLevel >= 0.65;
 
@@ -157,6 +159,7 @@ export function fireChargedWeapon(
         splashRadius: fullCharge ? meta.splashRadius ?? 68 : 0,
         maxLife: fullCharge ? 1.25 : 0.95,
         pierceLeft: (fullCharge ? 2 : 0) + pierce,
+        zoneNetworkPierced: networkPierce > 0,
         bouncesLeft: bounces,
         chainLeft: player.synergies.chainLightning ? 1 : 0,
         color: fullCharge ? '#7dd3fc' : '#38bdf8',
@@ -179,8 +182,12 @@ export function fireChargedWeapon(
     return;
   }
 
-  // Hitscan piercing heavy beams: railgun & brimstone_eye
-  const shotDmg = Math.round(baseDmg * (0.68 + chargeLevel * 0.82) * plan.damageMult);
+  // Distinct charged identities: Railgun (sweet-spot capacitor) vs Brimstone Eye (cursed twin-helix blood gaze)
+  const isBrimstone = meta.id === 'brimstone_eye';
+  const railSweetSpot = !isBrimstone && chargeLevel >= 0.7 && chargeLevel <= 0.92;
+  const shotDmg = Math.round(
+    baseDmg * (0.68 + chargeLevel * 0.82) * (railSweetSpot ? 1.12 : 1) * plan.damageMult,
+  );
   const maxRange = 1480;
   const wallDist = raycastRoomSolids(
     muzzleX,
@@ -205,7 +212,7 @@ export function fireChargedWeapon(
     const proj = toEx * dirX + toEy * dirY;
     if (proj < 0 || proj > wallDist) continue;
     const perpSq = toEx * toEx + toEy * toEy - proj * proj;
-    const hitR = e.radius + (fullCharge ? 14 : 9);
+    const hitR = e.radius + (isBrimstone ? (fullCharge ? 20 : 12) : fullCharge ? 13 : 8);
     if (perpSq <= hitR * hitR) hitEnemies.push({ enemy: e, t: proj });
   }
   hitEnemies.sort((a, b) => a.t - b.t);
@@ -215,9 +222,24 @@ export function fireChargedWeapon(
   for (let k = 0; k < Math.min(maxTargets, hitEnemies.length); k++) {
     const target = hitEnemies[k].enemy;
     hitCount += 1;
-    world.damageEnemy(target, shotDmg, dirX * 260, dirY * 260, true);
+    if (railSweetSpot) {
+      target.fractureTimer = Math.max(target.fractureTimer ?? 0, 3.2);
+      if (target.shield > 0) target.shield = Math.max(0, target.shield - Math.round(shotDmg * 0.35));
+    }
+    if (isBrimstone) {
+      target.burnTimer = Math.max(target.burnTimer ?? 0, fullCharge ? 3.8 : 2.2);
+      target.bleedTimer = Math.max(target.bleedTimer ?? 0, fullCharge ? 3.6 : 2.0);
+    }
+    world.damageEnemy(target, shotDmg, dirX * (isBrimstone ? 170 : 280), dirY * (isBrimstone ? 170 : 280), true);
     triggerDirectHitRelics(world, player, target, shotDmg, dirX, dirY, bounces, plan.overcharged);
     world.spawnDirectionalParticles(target.x, target.y, dirX, dirY, meta.color, 12, 280);
+  }
+  if (railSweetSpot) {
+    world.restoreMana(Math.round(plan.manaCost * 0.4), true);
+    world.spawnFloatingText(player.x, player.y - 32, 'CAPACITOR ÓPTIMO +MP', '#fde047', 0.92);
+  }
+  if (isBrimstone && hitCount >= 2) {
+    player.bloodStrain = Math.min(10, player.bloodStrain + hitCount);
   }
   for (let i = 0; i < world.hazards.length; i++) {
     const h = world.hazards[i];
@@ -233,18 +255,23 @@ export function fireChargedWeapon(
   if (hitCount > 0) {
     world.shotsHit += 1;
   }
-  if (meta.id === 'brimstone_eye' && fullCharge) {
+  if (isBrimstone && fullCharge) {
     spawnStatusZoneCapped(world, {
       kind: 'fire',
       x: endX,
       y: endY,
-      radius: 72,
-      life: 2.6,
-      maxLife: 2.6,
+      radius: 78,
+      life: 2.8,
+      maxLife: 2.8,
       dps: 22,
       tickAccum: 0,
       ownerSlot: player.slot,
     });
+    // Twin helix visual ribbon around main crimson gaze
+    const perpX = -dirY * 7;
+    const perpY = dirX * 7;
+    world.spawnBeamFlash(muzzleX + perpX, muzzleY + perpY, endX - perpX, endY - perpY, '#fb7185', 5.5, 0.28);
+    world.spawnBeamFlash(muzzleX - perpX, muzzleY - perpY, endX + perpX, endY + perpY, '#991b1b', 5.5, 0.28);
   }
 
   world.shotsFired += 1;
@@ -319,20 +346,31 @@ export function fireContinuousBeamTick(world: World, player: PlayerEntity, meta:
     world.shotsHit += 1;
     world.spawnParticles(endX, endY, meta.color, 3, 155, [1.8, 3.6]);
 
-    // prism_matrix refracts 2 secondary beams to nearby enemies!
+    // prism_matrix refracts 2 secondary beams that Mark enemies!
     if (meta.id === 'prism_matrix') {
+      bestEnemy.markTimer = Math.max(bestEnemy.markTimer ?? 0, 2.5);
       let refracts = 0;
       for (let i = 0; i < world.enemies.length && refracts < 2; i++) {
         const other = world.enemies[i];
         if (other.dying || other.id === bestEnemy.id) continue;
         if (Math.hypot(other.x - bestEnemy.x, other.y - bestEnemy.y) <= 230) {
           refracts += 1;
+          other.markTimer = Math.max(other.markTimer ?? 0, 2.5);
           spawnChainArc(world, bestEnemy.x, bestEnemy.y, other.x, other.y, '#7dd3fc', 2.8, 0.11);
           world.damageEnemy(other, Math.max(4, Math.round(tickDmg * 0.7)), 0, 0, false);
         }
       }
     }
   } else {
+    if (meta.id === 'prism_matrix' && canSpawnRelicProjectile(world) && tryConsumeRelicProc(world, player, 'prism_wall_split', 0.24)) {
+      const reflAng = shotAngle + Math.PI * 0.72;
+      world.spawnProjectile({
+        owner: 'player', kind: 'bolt', x: endX - dirX * 8, y: endY - dirY * 8,
+        vx: Math.cos(reflAng) * 760, vy: Math.sin(reflAng) * 760,
+        radius: 4.0, damage: Math.max(8, Math.round(tickDmg * 1.1)), manaRefund: 0,
+        maxLife: 0.55, pierceLeft: 0, bouncesLeft: 1 + bounces, isSplitChild: true, relicGen: 1, color: '#38bdf8',
+      });
+    }
     for (let i = 0; i < world.hazards.length; i++) {
       const h = world.hazards[i];
       if (h.detonated) continue;
@@ -402,7 +440,18 @@ export function updateChargeAndBeamWeapons(
       fireContinuousBeamTick(world, player, meta);
     }
   } else {
-    player.beamHeat = Math.max(0, player.beamHeat - dt * 1.8);
+    // beam_laser unique thermal vent snap: releasing at >= 88% heat vents a scorched thermal pulse
+    if (meta.id === 'beam_laser' && player.beamHeat >= 0.88 && tryConsumeRelicProc(world, player, 'laser_thermal_snap', 0.8)) {
+      const dx = Math.cos(player.aimAngle);
+      const dy = Math.sin(player.aimAngle);
+      const snapX = player.x + dx * 180;
+      const snapY = player.y + dy * 180;
+      world.detonateExplosion(snapX, snapY, 96, Math.round(getEffectiveWeaponBaseDamage(player, meta.id) * 2.4), 0, 'explosive', false);
+      world.spawnFloatingText(player.x, player.y - 34, 'PURGA LÁSER', '#f97316', 0.95);
+      player.beamHeat = 0;
+    } else {
+      player.beamHeat = Math.max(0, player.beamHeat - dt * 1.8);
+    }
     player.beamTickAccum = 0;
   }
   return true;

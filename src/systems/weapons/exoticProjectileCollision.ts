@@ -19,17 +19,37 @@ export function stepExoticProjectileMotion(
   dt: number,
 ): boolean {
   if (proj.kind === 'chakram' && proj.owner === 'player') {
+    const isVoidHarvester = proj.color === '#c084fc';
     if (proj.life < proj.maxLife * 0.68 && proj.splashRadius === 0) {
       proj.splashRadius = 1; // Return phase active
       proj.hitIds.length = 0;
       proj.damage = Math.max(1, Math.round(proj.damage * 1.35));
     }
     if (proj.splashRadius === 1) {
+      // Void Harvester genuinely pulls nearby enemies along its return vortex!
+      if (isVoidHarvester) {
+        const pullR = 128;
+        for (let i = 0; i < world.enemies.length; i++) {
+          const e = world.enemies[i];
+          if (e.dying) continue;
+          const ex = proj.x - e.x;
+          const ey = proj.y - e.y;
+          const ed = Math.hypot(ex, ey);
+          if (ed > 8 && ed <= pullR) {
+            const pull = (1 - ed / pullR) * (e.isBoss ? 70 : 210) * dt;
+            e.x += (ex / ed) * pull;
+            e.y += (ey / ed) * pull;
+          }
+        }
+      }
       const dx = player.x - proj.x;
       const dy = player.y - proj.y;
       const dist = Math.hypot(dx, dy);
       if (dist <= player.radius + proj.radius + 14) {
-        world.restoreMana(4, false);
+        world.restoreMana(isVoidHarvester ? 7 : 4, false);
+        if (isVoidHarvester) {
+          player.abilityCooldownTimer = Math.max(0, player.abilityCooldownTimer - 0.3);
+        }
         world.spawnParticles(proj.x, proj.y, proj.color, 5, 130, [1.8, 3.2]);
         world.projectiles.release(proj);
         return true;
@@ -155,7 +175,15 @@ export function onExoticProjectileExpireOrWall(
 }
 
 export function onExoticProjectileBounce(proj: ProjectileEntity): void {
-  if (proj.kind === 'sawblade' || proj.kind === 'chakram') {
+  if (proj.kind === 'sawblade') {
+    proj.hitIds.length = 0;
+    // Accelerating Wall-Bounce Sawblade: +12% velocity on every ricochet (capped at 1.7x)
+    const speed = Math.hypot(proj.vx, proj.vy);
+    if (speed > 1 && speed < 1160) {
+      proj.vx *= 1.12;
+      proj.vy *= 1.12;
+    }
+  } else if (proj.kind === 'chakram') {
     proj.hitIds.length = 0;
   }
 }
@@ -215,6 +243,11 @@ export function onExoticProjectileHitEnemy(
   } else if (proj.kind === 'acid_flask') {
     onExoticProjectileExpireOrWall(world, player, proj);
     return true;
+  } else if (proj.kind === 'blood_bolt') {
+    enemy.bleedTimer = Math.max(enemy.bleedTimer ?? 0, 3.4);
+  } else if (proj.kind === 'bolt' && proj.relicTint === '#84cc16') {
+    // Hive Launcher bio-spores infect targets with Poison
+    enemy.poisonTimer = Math.max(enemy.poisonTimer, 3.8);
   } else if (proj.kind === 'chakram' && proj.splashRadius === 1) {
     world.restoreMana(3, false);
   }

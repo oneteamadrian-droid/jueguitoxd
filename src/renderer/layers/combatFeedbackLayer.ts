@@ -50,10 +50,11 @@ function drawSharpTrail(
 
 /**
  * Sharp comic-ink projectiles: bold #060609 outer silhouette + bone-white hot core + tapered blade trail.
- * Enemy hazards render as distinct rotated sigil-diamonds/darts while player bolts render as razor spears.
+ * Two-pass rendering guarantees enemy projectiles (especially heavy 2-HP threats) ALWAYS render
+ * strictly on top of player projectiles and all synergy VFX.
  */
 export function drawProjectiles(ctx: CanvasRenderingContext2D, world: World, alpha: number, clock = 0): void {
-  world.projectiles.forEachActive((proj) => {
+  const drawOne = (proj: Parameters<Parameters<World['projectiles']['forEachActive']>[0]>[0]): void => {
     const px = lerp(proj.prevX, proj.x, alpha);
     const py = lerp(proj.prevY, proj.y, alpha);
 
@@ -250,6 +251,19 @@ export function drawProjectiles(ctx: CanvasRenderingContext2D, world: World, alp
       ctx.fill();
     }
     ctx.restore();
+  };
+
+  // Pass 1: player projectiles
+  world.projectiles.forEachActive((proj) => {
+    if (proj.owner === 'player') drawOne(proj);
+  });
+  // Pass 2: standard enemy projectiles
+  world.projectiles.forEachActive((proj) => {
+    if (proj.owner === 'enemy' && !proj.isHeavyTelegraph && proj.damageAmount < 2) drawOne(proj);
+  });
+  // Pass 3: heavy 2-HP telegraphed enemy projectiles strictly on top
+  world.projectiles.forEachActive((proj) => {
+    if (proj.owner === 'enemy' && (proj.isHeavyTelegraph || proj.damageAmount >= 2)) drawOne(proj);
   });
 }
 

@@ -26,6 +26,8 @@ export function createEmptyProjectile(): ProjectileEntity {
     pierceLeft: 0,
     bouncesLeft: 0,
     isSplitChild: false,
+    derived: false,
+    zoneNetworkPierced: false,
     relicGen: 0,
     overcharged: false,
     explosiveOnHit: false,
@@ -60,6 +62,8 @@ export function initProjectile(
     pierceLeft: number;
     bouncesLeft?: number;
     isSplitChild?: boolean;
+    derived?: boolean;
+    zoneNetworkPierced?: boolean;
     relicGen?: number;
     overcharged?: boolean;
     explosiveOnHit?: boolean;
@@ -92,8 +96,10 @@ export function initProjectile(
   proj.maxLife = params.maxLife;
   proj.pierceLeft = params.pierceLeft;
   proj.bouncesLeft = params.bouncesLeft ?? 0;
-  proj.isSplitChild = params.isSplitChild ?? false;
-  proj.relicGen = params.relicGen ?? (params.isSplitChild ? 1 : 0);
+  proj.isSplitChild = params.isSplitChild ?? Boolean(params.derived);
+  proj.derived = params.derived ?? (proj.isSplitChild || (params.relicGen ?? 0) > 0);
+  proj.zoneNetworkPierced = params.zoneNetworkPierced ?? false;
+  proj.relicGen = params.relicGen ?? (proj.derived || proj.isSplitChild ? 1 : 0);
   proj.overcharged = params.overcharged ?? false;
   proj.explosiveOnHit = params.explosiveOnHit ?? false;
   proj.relicTint = params.relicTint ?? null;
@@ -110,7 +116,7 @@ export function initProjectile(
  * shots or heavy-telegraphed 2-HP enemy attacks.
  */
 export function getProjectileRecyclePriority(proj: ProjectileEntity): number {
-  if (proj.isSplitChild || proj.relicGen > 0) return 0;
+  if (proj.derived || proj.isSplitChild || proj.relicGen > 0) return 0;
   if (proj.owner === 'enemy') {
     return proj.isHeavyTelegraph || proj.damageAmount >= 2 ? 3 : 1;
   }

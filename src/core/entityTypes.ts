@@ -1,6 +1,8 @@
 import type { BossArchetypeId, BossPhase } from '../data/bosses';
 import type { EliteAffixId } from '../data/encounters';
 import type { RelicId, RelicRarity, RelicTag, TagSynergyId } from '../data/relics';
+import type { CatalystId, RunFantasyId } from '../data/runFantasies';
+import type { RewardSynergyCallout } from '../systems/synergyEvaluator';
 import type { RpgClassId } from '../data/classes';
 import type { RpgAttributeId, RpgFactionId } from '../data/rpgCore';
 import type { BossVariantId, ExtendedEliteAffixId } from '../data/rpgEncounters';
@@ -200,6 +202,8 @@ export interface PlayerEntity {
   sameSpotShotCount?: number; lastHeavyHitTime?: number;
   parryWindowTimer?: number; parryCooldown?: number;
   triggerHeat?: number; manaSpendPauseSec?: number; commitmentSlowTimer?: number; standaloneClockSec?: number;
+  /** Brief visual warning timer when sacrificial_chalice fires in dry mode at 1 HP. */
+  chaliceDryCueTimer?: number;
 }
 
 export interface EnemyTrailPoint {
@@ -327,6 +331,10 @@ export interface ProjectileEntity extends Poolable {
   pierceLeft: number;
   bouncesLeft: number;
   isSplitChild: boolean;
+  /** Marks split/derived projectiles so they cannot be re-split and map to ObjectPool recycle priority 0. */
+  derived: boolean;
+  /** Prevents double-granting zone_deployable Tier 2 network +1 pierce to the same projectile. */
+  zoneNetworkPierced?: boolean;
   /** Generation depth for split/derived projectiles (0 = primary, 1 = derived). */
   relicGen: number;
   overcharged: boolean;
@@ -396,6 +404,7 @@ export interface UpgradeOption {
   relicTags?: readonly RelicTag[];
   currentStacks?: number;
   activatesSynergies?: string[];
+  synergyCallout?: RewardSynergyCallout;
   attributeCheck?: { attr: RpgAttributeId; min: number; current: number; passed: boolean };
   factionDeltas?: Readonly<Partial<Record<RpgFactionId, number>>>;
   disabledReason?: string;
@@ -436,6 +445,10 @@ export interface GameEvents extends Record<string, unknown> {
   roomCleared: { roomNumber: number; floorNumber: number; isBossRoom: boolean };
   relicAcquired: { relicId: RelicId; name: string; rarity: RelicRarity; stacks: number; slot: number };
   synergyActivated: { synergyId: TagSynergyId; name: string; slot: number };
+  fantasyTierUnlocked: { slot: number; fantasyId: RunFantasyId; tier: 2 | 4 | 6; name: string; color: string; x: number; y: number };
+  catalystTriggered: { slot: number; catalystId: CatalystId; name: string; color: string; x: number; y: number };
+  peakMomentTriggered: { slot: number; fantasyId: RunFantasyId; name: string; color: string; x: number; y: number; durationSec: number };
+  chaliceDryFire: { slot: number; x: number; y: number };
   tacticalPropTriggered: { propId: number; kind: string; action: string; x: number; y: number; biomeId: BiomeId };
   phaseChanged: { from: GamePhase; to: GamePhase };
 }

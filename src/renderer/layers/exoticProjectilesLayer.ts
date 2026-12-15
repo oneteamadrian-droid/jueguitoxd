@@ -219,10 +219,22 @@ export function drawTurretPods(ctx: CanvasRenderingContext2D, world: World): voi
     ctx.arc(0, 0, 3.6, 0, Math.PI * 2);
     ctx.fill();
 
+    // Overdrive indicator ring (+25% fire rate from Red de Despliegue)
+    if ((t.overdriveTimer ?? 0) > 0) {
+      ctx.save();
+      ctx.strokeStyle = '#34d399';
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 15, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Duration bar
     ctx.fillStyle = INK;
     ctx.fillRect(-13, -18, 26, 4.5);
-    ctx.fillStyle = t.color;
+    ctx.fillStyle = (t.overdriveTimer ?? 0) > 0 ? '#34d399' : t.color;
     ctx.fillRect(-12, -17, 24 * ratio, 2.5);
     ctx.restore();
   }

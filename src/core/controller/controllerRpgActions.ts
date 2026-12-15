@@ -3,6 +3,7 @@ import type { EquipmentRarity, EquipmentSlot } from '../../data/equipment';
 import type { RpgAbilityModId, RpgAttributeId } from '../../data/rpgCore';
 import type { RuneId } from '../../data/runes';
 import { applyEquipmentStartingLoadout } from '../../systems/rpg/equipmentCombatHooks';
+import { evaluatePlayerSynergies, markPlayerSynergiesDirty } from '../../systems/synergyEvaluator';
 import type { GameController } from '../GameController';
 import {
   dismantleGearByRarity,
@@ -93,6 +94,8 @@ export function allocateRpgSkillAction(
   for (const p of ctrl.world.players) {
     syncRpgBonusesToPlayer(p, ctrl.world.rpgProfile);
     p.buildSnapshot = computeBuildCombatSnapshot(p, ctrl.world.rpgProfile);
+    markPlayerSynergiesDirty(ctrl.world, p.slot);
+    evaluatePlayerSynergies(ctrl.world, p, { recordCodex: true });
   }
   ctrl.audio.playWeaponSwitch();
   emitHudNow(ctrl, state);
@@ -109,6 +112,8 @@ export function resetRpgClassSkillsAction(
   for (const p of ctrl.world.players) {
     syncRpgBonusesToPlayer(p, ctrl.world.rpgProfile);
     p.buildSnapshot = computeBuildCombatSnapshot(p, ctrl.world.rpgProfile);
+    markPlayerSynergiesDirty(ctrl.world, p.slot);
+    evaluatePlayerSynergies(ctrl.world, p, { recordCodex: false });
   }
   ctrl.audio.playWeaponSwitch();
   emitHudNow(ctrl, state);
@@ -124,6 +129,8 @@ function syncUpdatedEquipmentToPlayers(ctrl: GameController): void {
     }
     syncRpgBonusesToPlayer(p, ctrl.world.rpgProfile);
     p.buildSnapshot = computeBuildCombatSnapshot(p, ctrl.world.rpgProfile);
+    markPlayerSynergiesDirty(ctrl.world, p.slot);
+    evaluatePlayerSynergies(ctrl.world, p, { recordCodex: true });
   }
 }
 

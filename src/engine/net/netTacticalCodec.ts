@@ -41,6 +41,11 @@ export function encodePlayerTacticalWire(p: SnapPlayer, out: CompactWirePlayer):
   if (p.manaSpendPauseSec && p.manaSpendPauseSec > 0) out.mp = q2(p.manaSpendPauseSec);
   if (p.lowManaFlashTimer && p.lowManaFlashTimer > 0) out.lm = q2(p.lowManaFlashTimer);
   if (p.commitmentSlowTimer && p.commitmentSlowTimer > 0) out.cm = q2(p.commitmentSlowTimer);
+  if (p.peakFantasyId && (p.peakRemainingSec ?? 0) > 0) {
+    out.pkf = p.peakFantasyId;
+    out.pkr = q2(p.peakRemainingSec ?? 0);
+    if (p.peakDurationSec !== undefined) out.pkd = q2(p.peakDurationSec);
+  }
 }
 
 export function decodePlayerTacticalWire(
@@ -55,6 +60,9 @@ export function decodePlayerTacticalWire(
   | 'manaSpendPauseSec'
   | 'lowManaFlashTimer'
   | 'commitmentSlowTimer'
+  | 'peakFantasyId'
+  | 'peakRemainingSec'
+  | 'peakDurationSec'
 > {
   return {
     ...(wp.pr !== undefined ? { pressureLevel: wp.pr } : {}),
@@ -65,6 +73,9 @@ export function decodePlayerTacticalWire(
     ...(wp.mp !== undefined ? { manaSpendPauseSec: wp.mp } : {}),
     ...(wp.lm !== undefined ? { lowManaFlashTimer: wp.lm } : {}),
     ...(wp.cm !== undefined ? { commitmentSlowTimer: wp.cm } : {}),
+    ...(wp.pkf !== undefined ? { peakFantasyId: wp.pkf } : {}),
+    ...(wp.pkr !== undefined ? { peakRemainingSec: wp.pkr } : {}),
+    ...(wp.pkd !== undefined ? { peakDurationSec: wp.pkd } : {}),
   };
 }
 

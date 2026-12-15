@@ -61,6 +61,8 @@ export interface SpawnProjectileParams {
   pierceLeft: number;
   bouncesLeft?: number;
   isSplitChild?: boolean;
+  derived?: boolean;
+  zoneNetworkPierced?: boolean;
   relicGen?: number;
   overcharged?: boolean;
   explosiveOnHit?: boolean;

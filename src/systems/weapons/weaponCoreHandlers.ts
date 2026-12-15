@@ -70,19 +70,23 @@ function fireFlickWeapon({ world, player, meta, dirX, dirY, muzzleX, muzzleY, bo
   const plan = tryBeginCoreShot(world, player, 'flick', meta.manaCost);
   if (!plan) return;
 
-  const shotAng = plan.commit.aimAngle;
+  // Disciplined cool shot on Pulso Táctico fires a crisp high-velocity precision tracer
+  const disciplinedCool = (player.triggerHeat ?? 0) < 0.18 && (player.manaSpendPauseSec ?? 0) >= 0.35;
+  const shotAng = disciplinedCool ? player.aimAngle : plan.commit.aimAngle;
   const sdx = Math.cos(shotAng);
   const sdy = Math.sin(shotAng);
   const damage = Math.round(capCoreWeaponDamage(player.stats.flickDamage, meta.damage) * plan.damageMult);
-  const radius = 5.5 * plan.radiusMult;
+  const speed = player.stats.flickSpeed * (disciplinedCool ? 1.25 : 1);
+  const radius = (disciplinedCool ? 6.2 : 5.5) * plan.radiusMult;
   const spawnOne = (ox: number, oy: number, isBonusParallel: boolean): void => {
     const p = world.spawnProjectile({
       owner: 'player', kind: 'bolt', x: muzzleX + ox, y: muzzleY + oy,
-      vx: sdx * player.stats.flickSpeed, vy: sdy * player.stats.flickSpeed,
+      vx: sdx * speed, vy: sdy * speed,
       radius: isBonusParallel ? radius * 0.88 : radius,
       damage: isBonusParallel ? Math.max(8, Math.round(damage * 0.72)) : damage,
-      shotManaCost: plan.manaCost, manaRefund: 0, maxLife: 1.15, pierceLeft: pierce, bouncesLeft: bounces,
-      chainLeft: player.synergies.chainLightning ? 2 : 0, color: plan.overcharged ? '#fbbf24' : '#38bdf8',
+      shotManaCost: plan.manaCost, manaRefund: 0, maxLife: 1.15, pierceLeft: pierce + (disciplinedCool ? 1 : 0), bouncesLeft: bounces,
+      chainLeft: player.synergies.chainLightning ? 2 : 0,
+      color: plan.overcharged ? '#fbbf24' : disciplinedCool ? '#7dd3fc' : '#38bdf8',
     });
     decoratePlayerProjectile(player, p, plan.overcharged);
   };
@@ -132,6 +136,17 @@ function fireShotgunWeapon({ world, player, meta, dirX, dirY, muzzleX, muzzleY, 
   player.vx -= dirX * FEEL.knockback.shotgunRecoil * plan.commit.recoilMult;
   player.vy -= dirY * FEEL.knockback.shotgunRecoil * plan.commit.recoilMult;
   world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, plan.overcharged ? '#fbbf24' : '#fb923c', 34, 0.1);
+  // Close-range breach shock: fractures enemy shields/armor directly in front of the muzzle
+  for (let i = 0; i < world.enemies.length; i++) {
+    const e = world.enemies[i];
+    if (e.dying) continue;
+    const dx = e.x - muzzleX;
+    const dy = e.y - muzzleY;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= 125 + e.radius && dx * dirX + dy * dirY > dist * 0.55) {
+      e.fractureTimer = Math.max(e.fractureTimer ?? 0, 2.4);
+    }
+  }
   world.spawnDirectionalParticles(muzzleX, muzzleY, dirX, dirY, '#fdba74', 12, 260, 0.55);
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: 'shotgun' });
 }

@@ -1,12 +1,15 @@
 import { ARENA_CONFIG } from '../../core/config';
 import type { EnemyEntity, PlayerEntity, TurretPodEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { SYNERGY_COMBAT_VALUES } from '../../data/synergyBalance';
 import {
   canSpawnRelicProjectile,
   getEffectiveFireCooldown,
   getExtraBouncesFromRelics,
   getExtraPierceFromRelics,
   getRelicCount,
+  spawnChainArc,
+  spawnStatusZoneCapped,
 } from '../RelicSystem';
 import { decoratePlayerProjectile, prepareShotWithRelics, type ShotRelicPlan } from '../relicCombatHooks';
 import {
@@ -96,32 +99,66 @@ function withExoticRangedShot(executor: (payload: ExoticShotPayload) => void): W
   };
 }
 
-const fireBloodPactWeapon = withExoticRangedShot(({ world, player, meta, aimAngle, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
+const fireBloodSiphonWeapon = withExoticRangedShot(({ world, player, meta, aimAngle, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
+  // Precision Arterial Injector: every 5th needle vents an explosive lifesteal siphon needle
   player.bloodStrain += 1;
   let bloodEmpowered = false;
   let shotDmg = dmg;
-  if (player.bloodStrain >= 6) {
+  if (player.bloodStrain >= 5) {
     player.bloodStrain = 0;
     bloodEmpowered = true;
     if (player.hp > 1) {
       player.hp -= 1;
-      shotDmg = Math.round(shotDmg * 1.48);
-      world.spawnFloatingText(player.x, player.y - 32, 'PACTO HEMÁTICO (-1 HP)', '#d92638', 0.95);
+      shotDmg = Math.round(shotDmg * 1.45);
+      world.spawnFloatingText(player.x, player.y - 32, 'AGUJA ARTERIAL (-1 HP)', '#be123c', 0.95);
     }
   }
-  const count = meta.pellets ?? 1;
-  const spread = meta.spread ?? 0;
-  const speed = meta.projectileSpeed ?? 880;
+  const speed = meta.projectileSpeed ?? 940;
+  const p = world.spawnProjectile({
+    owner: 'player', kind: 'blood_bolt', x: muzzleX, y: muzzleY,
+    vx: Math.cos(aimAngle) * speed, vy: Math.sin(aimAngle) * speed,
+    radius: (bloodEmpowered ? 7.6 : 6.2) * plan.radiusMult,
+    damage: shotDmg, shotManaCost: plan.manaCost, manaRefund: 0,
+    maxLife: 1.15, pierceLeft: (meta.pierce ?? 1) + pierce + (bloodEmpowered ? 1 : 0), bouncesLeft: bounces,
+    explosiveOnHit: bloodEmpowered || plan.overcharged, color: meta.color,
+  });
+  decoratePlayerProjectile(player, p, plan.overcharged);
+});
+
+const fireSacrificialChaliceWeapon = withExoticRangedShot(({ world, player, meta, aimAngle, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
+  // Ritual Blood Nova Chalice: every 4th blast sacrifices 1 HP to erupt a crimson nova & ritual fire pool.
+  // At 1 HP, never self-kills: consumes 0 HP and fires in "dry mode" (normal shot only, empty-chalice warning).
+  player.bloodStrain += 1;
+  let ritualBurst = false;
+  if (player.bloodStrain >= 4) {
+    player.bloodStrain = 0;
+    if (player.hp >= 2) {
+      ritualBurst = true;
+      player.hp -= 1;
+      world.detonateExplosion(player.x, player.y, 128, Math.round(dmg * 1.55), 0, 'explosive', false);
+      spawnStatusZoneCapped(world, {
+        kind: 'fire', x: player.x, y: player.y, radius: 88, life: 3.6, maxLife: 3.6,
+        dps: 22, tickAccum: 0, ownerSlot: player.slot,
+      });
+      world.spawnFloatingText(player.x, player.y - 34, 'NOVA RITUAL (-1 HP)', '#e11d48', 1.0);
+    } else {
+      player.chaliceDryCueTimer = 1.15;
+      world.spawnFloatingText(player.x, player.y - 36, 'CÁLIZ VACÍO (1 HP)', '#94a3b8', 0.98);
+      world.spawnParticles(muzzleX, muzzleY, '#94a3b8', 6, 110, [1.8, 3.0]);
+      world.bus.emit('chaliceDryFire', { slot: player.slot, x: player.x, y: player.y });
+    }
+  }
+  const count = meta.pellets ?? 3;
+  const spread = meta.spread ?? 0.42;
+  const speed = meta.projectileSpeed ?? 780;
   for (let i = 0; i < count; i++) {
-    const off = count > 1 ? (i / (count - 1) - 0.5) * spread : 0;
-    const ang = aimAngle + off;
+    const ang = aimAngle + (i / (count - 1) - 0.5) * spread;
     const p = world.spawnProjectile({
       owner: 'player', kind: 'blood_bolt', x: muzzleX, y: muzzleY,
       vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
-      radius: (count > 1 ? 5.6 : 6.4) * plan.radiusMult,
-      damage: shotDmg, shotManaCost: plan.manaCost, manaRefund: 0,
-      maxLife: count > 1 ? 0.72 : 1.1, pierceLeft: (meta.pierce ?? 0) + pierce, bouncesLeft: bounces,
-      explosiveOnHit: bloodEmpowered || plan.overcharged, color: meta.color,
+      radius: 5.8 * plan.radiusMult, damage: ritualBurst ? Math.round(dmg * 1.25) : dmg,
+      shotManaCost: plan.manaCost, manaRefund: 0, maxLife: 0.72,
+      pierceLeft: pierce, bouncesLeft: bounces, explosiveOnHit: plan.overcharged, color: meta.color,
     });
     decoratePlayerProjectile(player, p, plan.overcharged);
   }
@@ -150,50 +187,64 @@ const fireTurretPodWeapon = withExoticRangedShot(({ world, player, meta, aimAngl
 });
 
 const fireHiveLauncherWeapon = withExoticRangedShot(({ world, player, meta, aimAngle, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
+  // Bio-Swarm Brood Pod: launches toxic homing spores (kind 'bolt' tinted toxic, NOT stinger needles)
+  // and immediately seeds a corrosive spore cloud around already-poisoned enemies in front
   const count = meta.pellets ?? 3;
   const spread = meta.spread ?? 0.45;
   const speed = meta.projectileSpeed ?? 640;
   for (let i = 0; i < count; i++) {
     const ang = aimAngle + (i / (count - 1) - 0.5) * spread;
     const p = world.spawnProjectile({
-      owner: 'player', kind: 'stinger', x: muzzleX, y: muzzleY,
+      owner: 'player', kind: 'bolt', x: muzzleX, y: muzzleY,
       vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
-      radius: 5.5 * plan.radiusMult, damage: dmg, shotManaCost: plan.manaCost, manaRefund: 0,
-      maxLife: 1.35, pierceLeft: pierce, bouncesLeft: bounces, color: meta.color,
+      radius: 5.8 * plan.radiusMult, damage: dmg, shotManaCost: plan.manaCost, manaRefund: 0,
+      maxLife: 1.25, pierceLeft: pierce, bouncesLeft: bounces, color: '#a3e635',
     });
+    p.relicTint = '#84cc16';
     decoratePlayerProjectile(player, p, plan.overcharged);
+  }
+  for (let i = 0; i < world.enemies.length; i++) {
+    const e = world.enemies[i];
+    if (!e.dying && e.poisonTimer > 0 && Math.hypot(e.x - player.x, e.y - player.y) <= 360) {
+      spawnStatusZoneCapped(world, {
+        kind: 'poison', x: e.x, y: e.y, radius: 64, life: 3.0, maxLife: 3.0, ownerSlot: player.slot,
+      });
+      break;
+    }
   }
 });
 
 const fireBoomerangWeapon = withExoticRangedShot(({ world, player, meta, aimAngle, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
-  const count = meta.id === 'void_harvester' ? 2 : 1;
+  const isVoid = meta.id === 'void_harvester';
+  const count = isVoid ? 2 : 1;
   const speed = meta.projectileSpeed ?? 720;
   for (let i = 0; i < count; i++) {
-    const ang = aimAngle + (count === 2 ? (i === 0 ? -0.15 : 0.15) : 0);
+    const ang = aimAngle + (isVoid ? (i === 0 ? -0.22 : 0.22) : 0);
     const p = world.spawnProjectile({
       owner: 'player', kind: 'chakram', x: muzzleX, y: muzzleY,
       vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
-      radius: 10.5 * plan.radiusMult, damage: dmg, shotManaCost: plan.manaCost, manaRefund: 0,
+      radius: (isVoid ? 11.5 : 10.5) * plan.radiusMult, damage: dmg, shotManaCost: plan.manaCost, manaRefund: 0,
       splashRadius: 0, // 0 = outbound, 1 = returning
-      maxLife: 1.55, pierceLeft: (meta.pierce ?? 3) + pierce, bouncesLeft: (meta.bounces ?? 2) + bounces,
+      maxLife: isVoid ? 1.65 : 1.55, pierceLeft: (meta.pierce ?? 3) + pierce, bouncesLeft: (meta.bounces ?? 2) + bounces,
       color: meta.color,
     });
     decoratePlayerProjectile(player, p, plan.overcharged);
   }
 });
 
-const fireLobWeapon = withExoticRangedShot(({ world, player, meta, snap, dirX, dirY, muzzleX, muzzleY, plan, dmg }) => {
+const fireLobWeapon = withExoticRangedShot(({ world, player, meta, snap, dirX, dirY, muzzleX, muzzleY, bounces, plan, dmg }) => {
+  const isClockwork = meta.id === 'clockwork_bomb';
   const distToCursor =
     snap.pointer.inside && !snap.virtualAimActive
       ? Math.max(130, Math.min(460, Math.hypot(snap.pointer.worldX - muzzleX, snap.pointer.worldY - muzzleY)))
       : 320;
-  const life = 0.62;
-  const lobSpeed = distToCursor / life;
+  const life = isClockwork ? 0.82 : 0.62;
+  const lobSpeed = isClockwork ? Math.max(520, distToCursor / 0.62) : distToCursor / life;
   const p = world.spawnProjectile({
     owner: 'player', kind: 'acid_flask', x: muzzleX, y: muzzleY,
     vx: dirX * lobSpeed, vy: dirY * lobSpeed, radius: 9.5 * plan.radiusMult, damage: dmg, manaRefund: 0,
-    splashRadius: meta.splashRadius ?? 96, selfDamage: meta.id === 'clockwork_bomb' ? 1 : 0,
-    maxLife: life, pierceLeft: 0, bouncesLeft: 0, color: meta.color,
+    splashRadius: meta.splashRadius ?? 96, selfDamage: isClockwork ? 1 : 0,
+    maxLife: life, pierceLeft: 0, bouncesLeft: isClockwork ? 1 + bounces : 0, color: meta.color,
   });
   decoratePlayerProjectile(player, p, plan.overcharged);
 });
@@ -237,32 +288,52 @@ const fireSingularityWeapon = withExoticRangedShot(({ world, player, meta, dirX,
 });
 
 const fireTeslaStaffWeapon = withExoticRangedShot(({ world, player, meta, dirX, dirY, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
-  const speed = meta.projectileSpeed ?? 880;
+  // Pylon-Linking Voltaic Staff: vents excess trigger heat into extra chain jumps and arcs off owned turrets/zones
+  const heatBonusJumps = (player.triggerHeat ?? 0) >= 0.45 ? 2 : 0;
+  if (heatBonusJumps > 0) player.triggerHeat = Math.max(0, (player.triggerHeat ?? 0) - 0.35);
+  const speed = meta.projectileSpeed ?? 820;
   const p = world.spawnProjectile({
     owner: 'player', kind: 'plasma', x: muzzleX, y: muzzleY,
-    vx: dirX * speed, vy: dirY * speed, radius: 8.0 * plan.radiusMult, damage: dmg, manaRefund: 0,
+    vx: dirX * speed, vy: dirY * speed, radius: 8.2 * plan.radiusMult, damage: dmg, manaRefund: 0,
     maxLife: 1.2, pierceLeft: (meta.pierce ?? 0) + pierce, bouncesLeft: bounces,
-    chainLeft: (meta.chainCount ?? 0) + (player.synergies.chainLightning ? 2 : 0) + getRelicCount(player, 'voltaic_coil'),
+    chainLeft: (meta.chainCount ?? 3) + heatBonusJumps + (player.synergies.chainLightning ? 2 : 0) + getRelicCount(player, 'voltaic_coil'),
     color: meta.color,
   });
   decoratePlayerProjectile(player, p, plan.overcharged);
+
+  // Immediately link arcs from owned turrets/statusZones to nearby enemies
+  for (let i = 0; i < world.turrets.length; i++) {
+    const t = world.turrets[i];
+    if (t.ownerSlot !== player.slot) continue;
+    for (let ei = 0; ei < world.enemies.length; ei++) {
+      const e = world.enemies[ei];
+      if (!e.dying && Math.hypot(e.x - t.x, e.y - t.y) <= 230) {
+        spawnChainArc(world, t.x, t.y, e.x, e.y, '#22d3ee', 2.8, 0.18);
+        world.damageEnemy(e, Math.max(10, Math.round(dmg * 0.45)), 0, 0, false);
+        break;
+      }
+    }
+  }
 });
 
 const fireGaussRepeaterWeapon = withExoticRangedShot(({ world, player, meta, dirX, dirY, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
-  const speed = meta.projectileSpeed ?? 880;
+  // Dash-Cooled Magnetic Repeater: every 4th shot fires an accelerated magnetic rail-flechette with chain arc
+  const isFourthMagnetic = player.relicShots % 4 === 0;
+  const speed = (meta.projectileSpeed ?? 1280) * (isFourthMagnetic ? 1.2 : 1);
   const p = world.spawnProjectile({
     owner: 'player', kind: 'bolt', x: muzzleX, y: muzzleY,
-    vx: dirX * speed, vy: dirY * speed, radius: 5.0 * plan.radiusMult, damage: dmg, manaRefund: 0,
-    maxLife: 1.2, pierceLeft: (meta.pierce ?? 0) + pierce, bouncesLeft: bounces,
-    chainLeft: (meta.chainCount ?? 0) + (player.synergies.chainLightning ? 2 : 0),
-    color: meta.color,
+    vx: dirX * speed, vy: dirY * speed, radius: (isFourthMagnetic ? 6.2 : 5.0) * plan.radiusMult,
+    damage: isFourthMagnetic ? Math.round(dmg * 1.22) : dmg, manaRefund: 0,
+    maxLife: 1.2, pierceLeft: (meta.pierce ?? 1) + pierce + (isFourthMagnetic ? 1 : 0), bouncesLeft: bounces,
+    chainLeft: (isFourthMagnetic ? 2 : 0) + (player.synergies.chainLightning ? 2 : 0),
+    color: isFourthMagnetic ? '#67e8f9' : meta.color,
   });
-  decoratePlayerProjectile(player, p, plan.overcharged);
+  decoratePlayerProjectile(player, p, plan.overcharged || isFourthMagnetic);
 });
 
 export const EXOTIC_WEAPON_HANDLERS: Readonly<Record<ExoticStandardWeaponId, WeaponFireHandler>> = {
-  blood_siphon: fireBloodPactWeapon,
-  sacrificial_chalice: fireBloodPactWeapon,
+  blood_siphon: fireBloodSiphonWeapon,
+  sacrificial_chalice: fireSacrificialChaliceWeapon,
   turret_pod: fireTurretPodWeapon,
   hive_launcher: fireHiveLauncherWeapon,
   chakram: fireBoomerangWeapon,
@@ -286,7 +357,12 @@ export function updateExoticSummons(world: World, dt: number): void {
       world.turrets.splice(i, 1);
       continue;
     }
-    turret.fireCooldown -= dt;
+    const overdriveActive = (turret.overdriveTimer ?? 0) > 0;
+    if (overdriveActive) {
+      turret.overdriveTimer = Math.max(0, (turret.overdriveTimer ?? 0) - dt);
+    }
+    const fireRateMult = overdriveActive ? 1 + SYNERGY_COMBAT_VALUES.zoneOverdriveFireRateBonus : 1;
+    turret.fireCooldown -= dt * fireRateMult;
     if (turret.fireCooldown > 0) continue;
 
     let nearest: EnemyEntity | null = null;
@@ -319,7 +395,7 @@ export function updateExoticSummons(world: World, dt: number): void {
       const proj = world.spawnProjectile({
         owner: 'player', kind: 'bolt', x: turret.x + bx * 14, y: turret.y + by * 14,
         vx: bx * 880, vy: by * 880, radius: 4.5, damage: boltDamage, manaRefund: 0, maxLife: 0.9,
-        pierceLeft: pierce, bouncesLeft: bounces, chainLeft: owner.synergies.chainLightning ? 1 : 0,
+        pierceLeft: pierce, zoneNetworkPierced: true, bouncesLeft: bounces, chainLeft: owner.synergies.chainLightning ? 1 : 0,
         color: turret.color,
       });
       decoratePlayerProjectile(owner, proj, false);

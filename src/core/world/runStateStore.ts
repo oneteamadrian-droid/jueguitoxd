@@ -10,6 +10,7 @@ import type { WorldCampaignRunContext } from '../rpg/campaignAndContracts';
 import type { TacticalPropEntity } from './tacticalRoomProps';
 import type { SquadOrder, TacticalTokenTask } from '../../systems/enemyAI/squadTacticsBrain';
 import { createProcExecutionContext, type ProcExecutionContext } from '../combat/procExecutionContext';
+import type { PlayerSynergyRuntime } from '../../systems/synergyEvaluator';
 import type { StageGraph } from '../expedition/stageGraphGenerator';
 import type { PersistedStageRoomState } from '../expedition/stageRoomPersistence';
 
@@ -57,6 +58,7 @@ export interface RunStateStore {
   parryRuntime: Record<number, ParryWindowRuntime>;
   standaloneClock: Record<number, number>;
   procContext: ProcExecutionContext;
+  synergyBySlot: Record<number, PlayerSynergyRuntime>;
   stageGraph: StageGraph | null;
   roomStatesByNodeId: Record<string, PersistedStageRoomState>;
   nextEntityId: number;
@@ -111,6 +113,7 @@ export function createRunStateStore(): RunStateStore {
     parryRuntime: {},
     standaloneClock: {},
     procContext: createProcExecutionContext(),
+    synergyBySlot: {},
     stageGraph: null,
     roomStatesByNodeId: {},
     nextEntityId: 1,
@@ -123,6 +126,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.parryRuntime = {};
   store.standaloneClock = {};
   store.procContext = createProcExecutionContext();
+  store.synergyBySlot = {};
   store.stageGraph = null;
   store.roomStatesByNodeId = {};
 }

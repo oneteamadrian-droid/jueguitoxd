@@ -94,6 +94,12 @@ export interface RunSaveWorldState {
   classRoomGoldTransmuted: number;
 }
 
+export interface RunSaveCodexDiscoveries {
+  fantasies: string[];
+  catalysts: string[];
+  peakMoments: string[];
+}
+
 export interface RunSuspendSaveV1 {
   schemaVersion: typeof RUN_SAVE_SCHEMA_VERSION;
   savedAt: number;
@@ -103,4 +109,6 @@ export interface RunSuspendSaveV1 {
   rngStates: RunSaveRngStates;
   session: RunSessionState;
   world: RunSaveWorldState;
+  /** Preserves discovered Fantasies, Catalysts, and Peak Moments across Save & Exit -> Reload. */
+  codexDiscoveries?: RunSaveCodexDiscoveries;
 }

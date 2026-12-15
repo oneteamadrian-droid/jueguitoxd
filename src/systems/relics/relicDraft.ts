@@ -7,7 +7,9 @@ import {
   type RelicDefinition,
   type RelicId,
 } from '../../data/relics';
+import { resolveRelicFantasyTags } from '../../data/runFantasies';
 import type { SeededRng } from '../../engine/SeededRng';
+import { evaluatePlayerSynergies, previewRewardSynergyImpact } from '../synergyEvaluator';
 import { getRelicCount } from './relicPrimitives';
 
 export type RelicDraftTier = 'standard' | 'boss_major' | 'rare_epic';
@@ -100,9 +102,15 @@ export function buildRelicDraftOptions(
     drawFrom([...eligible]);
   }
 
+  const currentSyn = evaluatePlayerSynergies(_world, player, { recordCodex: false });
   return chosen.map((def): UpgradeOption => {
     const stacks = getRelicCount(player, def.id);
     const unlocks = previewSynergiesIfAdded(player.relics, def.id).map((s) => s.name);
+    const fantasyTags = resolveRelicFantasyTags(def.id, def.tags);
+    const synergyCallout = previewRewardSynergyImpact(
+      currentSyn.tagCounts,
+      stacks < 2 ? fantasyTags : [],
+    );
     return {
       id: def.id,
       title: def.name,
@@ -117,6 +125,7 @@ export function buildRelicDraftOptions(
       relicTags: def.tags,
       currentStacks: stacks,
       activatesSynergies: unlocks,
+      synergyCallout,
       glyph: def.glyph,
       accentColor: def.accentColor,
       effect: { kind: 'relic', targetId: def.id },

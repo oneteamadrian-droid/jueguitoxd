@@ -1,4 +1,5 @@
 import type { BossVariantId, ExtendedEliteAffixId } from '../../data/rpgEncounters';
+import type { RunFantasyId } from '../../data/runFantasies';
 import type {
   ActiveEliteAffixId,
   BossArchetypeId,
@@ -213,6 +214,9 @@ export interface CompactWirePlayer {
   mp?: number;
   lm?: number;
   cm?: number;
+  pkf?: RunFantasyId;
+  pkr?: number;
+  pkd?: number;
   m?: CompactPlayerMeta;
 }
 

@@ -2,6 +2,7 @@ import React from 'react';
 import type { ExitDirection, HudSnapshot } from '../../core/types';
 import type { MobileLayoutState } from '../mobile/viewportLayout';
 import { InteractionPrompts } from './InteractionPrompts';
+import { RunSynergyHudBadge } from './RunSynergyHudBadge';
 import { StageMinimap } from '../StageMinimap';
 
 const SHORT_DIR: Record<ExitDirection, string> = {
@@ -252,12 +253,19 @@ export const MobileCompactHud: React.FC<MobileCompactHudProps> = React.memo(({
         </div>
       </div>
 
-      {/* Compact corner stage minimap on mobile (top-right, clear of headers & bottom touch controls) */}
-      {hud.stageMinimap && !boss && (
-        <div className="self-end mt-1">
-          <StageMinimap stage={hud.stageMinimap} compact />
-        </div>
-      )}
+      {/* Compact corner stage minimap & active Run Fantasy / Catalyst badge on mobile */}
+      <div className="w-full flex items-start justify-between gap-1 mt-1">
+        <RunSynergyHudBadge
+          synergies={hud.runSynergies}
+          hp={hud.hp}
+          onOpenInspector={onToggleBuildDrawer}
+        />
+        {hud.stageMinimap && !boss && (
+          <div className="shrink-0">
+            <StageMinimap stage={hud.stageMinimap} compact />
+          </div>
+        )}
+      </div>
 
       {/* Transient floating notifications & contextual [E] prompts — clears mobile SquadHud in co-op */}
       <div className={`${hud.squad.length > 1 ? 'mt-6' : 'mt-1'} flex flex-col items-center gap-1 max-w-[300px]`}>

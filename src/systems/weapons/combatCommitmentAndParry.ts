@@ -15,6 +15,11 @@ import type { ParryWindowRuntime } from '../../core/world/runStateStore';
 import { WEAPON_META_MAP } from '../../data/weapons';
 import { onMeleeDeflectRelics } from '../relicMobilityHooks';
 import { onClassSkillMeleeOrParry } from '../skills/skillCombatHooks';
+import {
+  consumeZeroMpCycleCharge,
+  onSynergyParrySuccess,
+  shouldSkipHeatPenalty,
+} from '../synergyCombatHooks';
 import { normalizeAngleDiff } from './weaponBallistics';
 import { capWeaponCooldown } from './weaponStats';
 
@@ -118,7 +123,12 @@ export function evaluateRangedShotCommitment(
 ): CommittedShotModifiers {
   const profile = getWeaponCommitmentProfile(weaponId);
   const heat = Math.max(0, Math.min(1, player.triggerHeat ?? 0));
-  const manaCost = computeHeatScaledManaCost(player, weaponId, baseManaCost);
+  const zeroMpCycle = baseManaCost > 0 && consumeZeroMpCycleCharge(world, player);
+  const manaCost = zeroMpCycle
+    ? 0
+    : shouldSkipHeatPenalty(world, player)
+      ? baseManaCost
+      : computeHeatScaledManaCost(player, weaponId, baseManaCost);
 
   let aimAngle = player.aimAngle;
   if (profile.maxSpreadRad > 0 && heat > 0.25) {
@@ -239,6 +249,7 @@ function reflectEnemyProjectile(
       world.spawnFloatingText(player.x, player.y - 38, '¡PARRY PERFECTO! +28 MP', '#fde047', 1.15);
       onMeleeDeflectRelics(world, player, 1);
       onClassSkillMeleeOrParry(world, player, 0, 1);
+      onSynergyParrySuccess(world, player, rt.meleeDmg);
 
       if (rt.bladeRank >= 5) {
         world.spawnShockwave(player.x, player.y, 128, '#fde047', 0.26);
