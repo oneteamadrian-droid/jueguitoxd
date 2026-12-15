@@ -1,9 +1,10 @@
 import { getCoopScaling } from '../core/config';
 import { describeRoomProgress } from '../core/room/roomConnectivity';
-import type { BossArchetypeId, EliteAffixId, EnemyArchetype, EnemyEntity, Vec2 } from '../core/types';
+import type { BossArchetypeId, EliteAffixId, EnemyArchetype, EnemyEntity, RuleEliteAffixId, Vec2 } from '../core/types';
 import { BOSS_BALANCE, getBossHpStageMultiplier, getStageEnemyHpMultiplier } from '../data/balance';
 import { getBossConfig } from '../data/bosses';
 import { ENCOUNTER_CONSTANTS } from '../data/encounters';
+import { NEW_ENEMY_ARCHETYPE_MAP } from '../data/enemyArchetypesNew';
 import type { SeededRng } from '../engine/SeededRng';
 
 export interface EnemyArchetypeConfig {
@@ -112,6 +113,54 @@ export const ENEMY_CONFIGS: Record<EnemyArchetype, EnemyArchetypeConfig> = {
     color: '#f43f5e',
     accentColor: '#fbbf24',
   },
+  aegis_lancer: {
+    radius: NEW_ENEMY_ARCHETYPE_MAP.aegis_lancer.radius,
+    baseHp: NEW_ENEMY_ARCHETYPE_MAP.aegis_lancer.baseHp,
+    baseSpeed: NEW_ENEMY_ARCHETYPE_MAP.aegis_lancer.baseSpeed,
+    scoreValue: NEW_ENEMY_ARCHETYPE_MAP.aegis_lancer.scoreValue,
+    color: NEW_ENEMY_ARCHETYPE_MAP.aegis_lancer.color,
+    accentColor: NEW_ENEMY_ARCHETYPE_MAP.aegis_lancer.accentColor,
+  },
+  rift_siphon: {
+    radius: NEW_ENEMY_ARCHETYPE_MAP.rift_siphon.radius,
+    baseHp: NEW_ENEMY_ARCHETYPE_MAP.rift_siphon.baseHp,
+    baseSpeed: NEW_ENEMY_ARCHETYPE_MAP.rift_siphon.baseSpeed,
+    scoreValue: NEW_ENEMY_ARCHETYPE_MAP.rift_siphon.scoreValue,
+    color: NEW_ENEMY_ARCHETYPE_MAP.rift_siphon.color,
+    accentColor: NEW_ENEMY_ARCHETYPE_MAP.rift_siphon.accentColor,
+  },
+  cinder_mortar: {
+    radius: NEW_ENEMY_ARCHETYPE_MAP.cinder_mortar.radius,
+    baseHp: NEW_ENEMY_ARCHETYPE_MAP.cinder_mortar.baseHp,
+    baseSpeed: NEW_ENEMY_ARCHETYPE_MAP.cinder_mortar.baseSpeed,
+    scoreValue: NEW_ENEMY_ARCHETYPE_MAP.cinder_mortar.scoreValue,
+    color: NEW_ENEMY_ARCHETYPE_MAP.cinder_mortar.color,
+    accentColor: NEW_ENEMY_ARCHETYPE_MAP.cinder_mortar.accentColor,
+  },
+  phase_stalker: {
+    radius: NEW_ENEMY_ARCHETYPE_MAP.phase_stalker.radius,
+    baseHp: NEW_ENEMY_ARCHETYPE_MAP.phase_stalker.baseHp,
+    baseSpeed: NEW_ENEMY_ARCHETYPE_MAP.phase_stalker.baseSpeed,
+    scoreValue: NEW_ENEMY_ARCHETYPE_MAP.phase_stalker.scoreValue,
+    color: NEW_ENEMY_ARCHETYPE_MAP.phase_stalker.color,
+    accentColor: NEW_ENEMY_ARCHETYPE_MAP.phase_stalker.accentColor,
+  },
+  null_sentinel: {
+    radius: NEW_ENEMY_ARCHETYPE_MAP.null_sentinel.radius,
+    baseHp: NEW_ENEMY_ARCHETYPE_MAP.null_sentinel.baseHp,
+    baseSpeed: NEW_ENEMY_ARCHETYPE_MAP.null_sentinel.baseSpeed,
+    scoreValue: NEW_ENEMY_ARCHETYPE_MAP.null_sentinel.scoreValue,
+    color: NEW_ENEMY_ARCHETYPE_MAP.null_sentinel.color,
+    accentColor: NEW_ENEMY_ARCHETYPE_MAP.null_sentinel.accentColor,
+  },
+  volatile_husk: {
+    radius: NEW_ENEMY_ARCHETYPE_MAP.volatile_husk.radius,
+    baseHp: NEW_ENEMY_ARCHETYPE_MAP.volatile_husk.baseHp,
+    baseSpeed: NEW_ENEMY_ARCHETYPE_MAP.volatile_husk.baseSpeed,
+    scoreValue: NEW_ENEMY_ARCHETYPE_MAP.volatile_husk.scoreValue,
+    color: NEW_ENEMY_ARCHETYPE_MAP.volatile_husk.color,
+    accentColor: NEW_ENEMY_ARCHETYPE_MAP.volatile_husk.accentColor,
+  },
   boss: {
     radius: 42,
     baseHp: 480,
@@ -125,6 +174,9 @@ export const ENEMY_CONFIGS: Record<EnemyArchetype, EnemyArchetypeConfig> = {
 export interface CreateEnemyOptions {
   isElite?: boolean;
   eliteAffix?: EliteAffixId;
+  ruleAffix?: RuleEliteAffixId;
+  /** Disable flat elite/co-op HP sponge inflation (enforced for rule-altering elites & director squads). */
+  noHpBloat?: boolean;
   hasShield?: boolean;
   bossArchetype?: BossArchetypeId;
   bossName?: string;
@@ -142,7 +194,8 @@ export function createEnemy(
 ): EnemyEntity {
   const cfg = ENEMY_CONFIGS[archetype];
   const isBoss = archetype === 'boss';
-  const isElite = !isBoss && Boolean(options.isElite);
+  const ruleAffix = !isBoss ? options.ruleAffix : undefined;
+  const isElite = !isBoss && (Boolean(options.isElite) || Boolean(ruleAffix));
   const eliteAffix = !isBoss ? options.eliteAffix : undefined;
   const bossCfg = isBoss ? getBossConfig(options.bossArchetype) : null;
   const coop = getCoopScaling(options.playerCount ?? 1);
@@ -155,10 +208,12 @@ export function createEnemy(
   // +22% relentless hunt base movement tempo from Stage 1 Room 1, bounded by readable speed cap
   const speedScale = Math.min(1.64, 1.22 + (stageNumber - 1) * 0.055 + (roomNumber - 1) * 0.018);
 
-  const eliteHpMult = isElite ? 1.7 : 1;
-  const eliteSpeedMult = isElite ? 1.24 : 1;
-  const eliteRadiusMult = isElite ? 1.28 : 1;
-  const coopHpMult = isBoss ? coop.bossHpMult : coop.enemyHpMult;
+  // Rule-altering elites & Encounter Director squads carry ZERO flat "+X% HP" sponge inflation.
+  const zeroBloat = Boolean(ruleAffix || options.noHpBloat);
+  const eliteHpMult = isElite && !zeroBloat ? 1.7 : 1;
+  const eliteSpeedMult = isElite ? (zeroBloat ? 1.08 : 1.24) : 1;
+  const eliteRadiusMult = isElite ? (zeroBloat ? 1.16 : 1.28) : 1;
+  const coopHpMult = isBoss ? coop.bossHpMult : zeroBloat ? 1 : coop.enemyHpMult;
   const bossHpMult = bossCfg ? bossCfg.baseHpMult : 1;
   const rawSpeed = bossCfg ? bossCfg.baseSpeed : cfg.baseSpeed;
 
@@ -182,6 +237,7 @@ export function createEnemy(
     archetype,
     isElite,
     eliteAffix,
+    ruleAffix,
     eliteTriggered: false,
     eliteRegenTimer: 0,
     isBoss,

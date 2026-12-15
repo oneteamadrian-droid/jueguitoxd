@@ -119,11 +119,11 @@ test('a 4-player squad spawns four distinct heroes, clamps extra roster entries,
   assert.equal(new Set(squad.world.players.map((p) => p.slot)).size, 4);
   const spots = new Set(squad.world.players.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`));
   assert.equal(spots.size, 4, 'players must not spawn on top of each other');
-  assert.ok(squad.world.enemies.length > solo.world.enemies.length);
+  assert.ok(squad.world.enemies.length > solo.world.enemies.length, 'Co-op adds composition pressure (more squad units)');
   assert.ok(squad.world.enemies.length <= 22);
   const soloHp = solo.world.enemies[0].maxHp;
-  const squadHp = squad.world.enemies.find((e) => e.archetype === solo.world.enemies[0].archetype)?.maxHp ?? 0;
-  assert.ok(squadHp > soloHp * 2.0, `expected ~2.4x hp, got ${squadHp} vs ${soloHp}`);
+  const sameArch = squad.world.enemies.find((e) => e.archetype === solo.world.enemies[0].archetype);
+  assert.ok(sameArch && sameArch.maxHp === soloHp, `Encounter Director co-op must add composition pressure, NOT HP bloat (${sameArch?.maxHp} vs ${soloHp})`);
 });
 
 test('solo run is unchanged by the squad refactor (one player, no downed state on first hit)', () => {

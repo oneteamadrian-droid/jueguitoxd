@@ -12,6 +12,7 @@
  */
 import { applyPlayerDamageSoftCap } from '../../data/balance';
 import { getRelicCritChance, getRelicCritMultiplier, getRelicDamageMultiplier } from '../../systems/RelicSystem';
+import { getEnemyVerbDamageMultiplier } from '../../systems/enemyAI/verbCounterplayHooks';
 import { computeClassSkillDamageMultiplier } from '../../systems/skills/skillCombatHooks';
 import { applyExtendedAffixDamageMitigation } from '../rpg/rpgEncounterDirector';
 import { computeItemizationCombatBonuses } from '../rpg/rpgItemization';
@@ -144,6 +145,10 @@ export function resolveCombatDamage(input: ResolveCombatDamageInput): CombatDama
   const postCritDamage = isReflexCrit ? Math.max(1, Math.round(preCritDamage * critMult)) : preCritDamage;
   const afterBossClamp = applyBossClamp && enemy.isBoss ? clampIncomingBossDamage(enemy, postCritDamage) : postCritDamage;
   let finalDamage = applyExtendedAffixDamageMitigation(enemy, afterBossClamp, isReflexCrit);
+  const verbMult = getEnemyVerbDamageMultiplier(enemy);
+  if (verbMult !== 1) {
+    finalDamage = Math.max(1, Math.round(finalDamage * verbMult));
+  }
   if (!Number.isFinite(finalDamage) || finalDamage <= 0) {
     finalDamage = 1;
   }

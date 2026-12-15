@@ -15,6 +15,7 @@ import type { ClassSkillModifiers } from './rpg/rpgClasses';
 import type { ComputedEquipmentModifiers } from './rpg/rpgEquipment';
 import type { RuneDoctrineRuntimeState } from '../systems/rpg/runeAndDoctrineHooks';
 import type { UpgradeEffectDescriptor } from '../systems/upgradeDescriptors';
+import type { EnemyVerbRuntimeState, RuleEliteAffixId, TelegraphTier } from './enemyVerbTypes';
 import type { BiomeId, CharacterAppearance, EnemyArchetype, GamePhase, HazardKind, ProjectileKind, WeaponId } from './types';
 
 export type ActiveEliteAffixId = 'suppressor' | 'tether' | 'hunter' | 'overcharge_aura';
@@ -282,6 +283,9 @@ export interface EnemyEntity extends SpatialEntry {
   /** Hostile combat & active elite affix runtime fields. */
   damageAmount: 1 | 2;
   isHeavyTelegraph: boolean;
+  telegraphTier?: TelegraphTier;
+  ruleAffix?: RuleEliteAffixId;
+  verbState?: EnemyVerbRuntimeState;
   activeAffix?: ActiveEliteAffixId;
   activeAffixState?: ActiveAffixRuntimeState;
   stageBurstStep?: number;
@@ -344,6 +348,7 @@ export interface ProjectileEntity extends Poolable {
   hitIds: number[];
   color: string;
   parryReflected?: boolean;
+  cinderShell?: { targetX: number; targetY: number; radius: number; embersSec: number; mortarId?: number };
 }
 
 export interface ParticleEntity extends Poolable {
@@ -424,7 +429,9 @@ export interface GameEvents extends Record<string, unknown> {
   explosion: { x: number; y: number; radius: number; kind: HazardKind | 'rocket' };
   shieldBroken: { enemyId: number; x: number; y: number };
   enemyFeint: { enemyId: number; archetype: EnemyArchetype; x: number; y: number };
-  enemyTelegraph: { enemyId: number; archetype: EnemyArchetype; x: number; y: number; isHeavy?: boolean };
+  enemyTelegraph: { enemyId: number; archetype: EnemyArchetype; x: number; y: number; isHeavy?: boolean; tier?: TelegraphTier; lockIn?: boolean };
+  enemyChannelInterrupted: { enemyId: number; x: number; y: number; stunnedAllies: number; manaRefund: number };
+  shieldClanged: { enemyId: number; x: number; y: number };
   enemyAttack: { enemyId: number; archetype: EnemyArchetype; x: number; y: number; variant?: string };
   bossPhaseChanged: { x: number; y: number; phase: number; taunt?: string };
   enemyHit: { enemyId: number; damage: number; x: number; y: number; isReflexCrit: boolean; reactionMs?: number };

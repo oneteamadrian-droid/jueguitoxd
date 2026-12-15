@@ -145,6 +145,8 @@ export function captureRunSuspendSave(
       fantasies: [...codex.fantasies],
       catalysts: [...codex.catalysts],
       peakMoments: [...codex.peakMoments],
+      enemies: [...codex.enemies],
+      affixes: [...codex.affixes],
     },
   };
   return jsonClone(save);
@@ -258,6 +260,12 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
     for (const fId of save.codexDiscoveries.fantasies) recordCodexDiscovery('fantasies', fId);
     for (const cId of save.codexDiscoveries.catalysts) recordCodexDiscovery('catalysts', cId);
     for (const pId of save.codexDiscoveries.peakMoments) recordCodexDiscovery('peakMoments', pId);
+    if (save.codexDiscoveries.enemies) {
+      for (const eId of save.codexDiscoveries.enemies) recordCodexDiscovery('enemies', eId);
+    }
+    if (save.codexDiscoveries.affixes) {
+      for (const aId of save.codexDiscoveries.affixes) recordCodexDiscovery('affixes', aId);
+    }
   }
   invalidatePlayerStatCache(player, 'all');
   evaluatePlayerSynergies(world, player, { recordCodex: true, force: true });

@@ -86,6 +86,12 @@ export type EnemyArchetype =
   | 'aegis_warden'
   | 'rift_weaver'
   | 'harrier'
+  | 'aegis_lancer'
+  | 'rift_siphon'
+  | 'cinder_mortar'
+  | 'phase_stalker'
+  | 'null_sentinel'
+  | 'volatile_husk'
   | 'boss';
 
 export type WeaponRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'cursed';
@@ -174,6 +180,7 @@ export interface Vec2 {
   y: number;
 }
 
+export * from './enemyVerbTypes';
 export * from './roomTypes';
 export * from './entityTypes';
 export * from './hudTypes';

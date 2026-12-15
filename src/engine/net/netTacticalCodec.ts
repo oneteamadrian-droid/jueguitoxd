@@ -10,6 +10,7 @@ import {
   type BiomeId,
   type ClassSkillZoneEntity,
   type NetActiveAffixVisual,
+  type NetEnemyVerbVisual,
   type NetTacticalPropState,
   type NetWorldSnapshot,
   type TacticalPropKind,
@@ -22,6 +23,7 @@ import {
   type CompactWireActiveAffixVisual,
   type CompactWireClassSkillZone,
   type CompactWireEnemy,
+  type CompactWireEnemyVerbVisual,
   type CompactWireHubState,
   type CompactWirePlayer,
   type CompactWireProjectile,
@@ -99,13 +101,34 @@ export function encodeEnemyTacticalWire(e: SnapEnemy, out: CompactWireEnemy): vo
     }
     out.av = av;
   }
+  if (e.verbVisual) {
+    const v = e.verbVisual;
+    const vv: CompactWireEnemyVerbVisual = {};
+    if (v.telegraphTier) vv.tt = v.telegraphTier;
+    if (v.ruleAffix) vv.rf = v.ruleAffix;
+    if (v.shieldFacingAngle !== undefined) vv.sf = q2(v.shieldFacingAngle);
+    if (v.shieldBrokenTimer && v.shieldBrokenTimer > 0) vv.sb = q2(v.shieldBrokenTimer);
+    if (v.channelTimer && v.channelTimer > 0) vv.ct = q2(v.channelTimer);
+    if (v.channelDuration && v.channelDuration > 0) vv.cd = q2(v.channelDuration);
+    if (v.tetherTargetIds && v.tetherTargetIds.length > 0) vv.tl = v.tetherTargetIds.slice(0, 4);
+    if (v.phasedTimer && v.phasedTimer > 0) vv.ph = q2(v.phasedTimer);
+    if (v.exposedTimer && v.exposedTimer > 0) vv.ex = q2(v.exposedTimer);
+    if (v.primedBlastTimer && v.primedBlastTimer > 0) vv.pb = q2(v.primedBlastTimer);
+    if (v.aegisOrbitAngle !== undefined) vv.ao = q2(v.aegisOrbitAngle);
+    if (v.gravityPullTimer && v.gravityPullTimer > 0) vv.gp = q2(v.gravityPullTimer);
+    if (v.reflectionPreview) {
+      const rp = v.reflectionPreview;
+      vv.rp = [Math.round(rp.x1), Math.round(rp.y1), Math.round(rp.bx), Math.round(rp.by), Math.round(rp.x2), Math.round(rp.y2)];
+    }
+    if (Object.keys(vv).length > 0) out.vv = vv;
+  }
 }
 
 export function decodeEnemyTacticalWire(
   we: CompactWireEnemy,
 ): Pick<
   SnapEnemy,
-  'isHeavyTelegraph' | 'activeAffix' | 'activeAffixVisual' | 'statusMask' | 'stingerStacks' | 'rpgAffix' | 'bossVariantId'
+  'isHeavyTelegraph' | 'activeAffix' | 'activeAffixVisual' | 'statusMask' | 'stingerStacks' | 'rpgAffix' | 'bossVariantId' | 'verbVisual'
 > {
   let activeAffixVisual: NetActiveAffixVisual | undefined;
   if (we.av) {
@@ -119,6 +142,35 @@ export function decodeEnemyTacticalWire(
         : {}),
     };
   }
+  let verbVisual: NetEnemyVerbVisual | undefined;
+  if (we.vv) {
+    verbVisual = {
+      ...(we.vv.tt ? { telegraphTier: we.vv.tt } : {}),
+      ...(we.vv.rf ? { ruleAffix: we.vv.rf } : {}),
+      ...(we.vv.sf !== undefined ? { shieldFacingAngle: we.vv.sf } : {}),
+      ...(we.vv.sb !== undefined ? { shieldBrokenTimer: we.vv.sb } : {}),
+      ...(we.vv.ct !== undefined ? { channelTimer: we.vv.ct } : {}),
+      ...(we.vv.cd !== undefined ? { channelDuration: we.vv.cd } : {}),
+      ...(we.vv.tl && we.vv.tl.length > 0 ? { tetherTargetIds: [...we.vv.tl] } : {}),
+      ...(we.vv.ph !== undefined ? { phasedTimer: we.vv.ph } : {}),
+      ...(we.vv.ex !== undefined ? { exposedTimer: we.vv.ex } : {}),
+      ...(we.vv.pb !== undefined ? { primedBlastTimer: we.vv.pb } : {}),
+      ...(we.vv.ao !== undefined ? { aegisOrbitAngle: we.vv.ao } : {}),
+      ...(we.vv.gp !== undefined ? { gravityPullTimer: we.vv.gp } : {}),
+      ...(we.vv.rp
+        ? {
+            reflectionPreview: {
+              x1: we.vv.rp[0],
+              y1: we.vv.rp[1],
+              bx: we.vv.rp[2],
+              by: we.vv.rp[3],
+              x2: we.vv.rp[4],
+              y2: we.vv.rp[5],
+            },
+          }
+        : {}),
+    };
+  }
   return {
     ...(we.hv === 1 ? { isHeavyTelegraph: true } : {}),
     ...(we.af ? { activeAffix: we.af } : {}),
@@ -127,6 +179,7 @@ export function decodeEnemyTacticalWire(
     ...(we.sg !== undefined && we.sg > 0 ? { stingerStacks: we.sg } : {}),
     ...(we.ra ? { rpgAffix: we.ra } : {}),
     ...(we.bv ? { bossVariantId: we.bv } : {}),
+    ...(verbVisual ? { verbVisual } : {}),
   };
 }
 
@@ -306,5 +359,53 @@ export function decodeTacticalPropsWire(
     telegraphTimer: t[9],
     cooldownTimer: t[10],
     dirAngle: t[11],
+  }));
+}
+
+export function encodeNullRingsWire(
+  rings?: NetWorldSnapshot['nullRings'],
+): Array<[number, number, number, number, number, number]> | undefined {
+  if (!rings || rings.length === 0) return undefined;
+  return rings.map((r) => [r.id, Math.round(r.x), Math.round(r.y), q1(r.radius), Math.round(r.maxRadius), Math.round(r.thickness)]);
+}
+
+export function decodeNullRingsWire(
+  wire?: readonly [number, number, number, number, number, number][],
+): NetWorldSnapshot['nullRings'] {
+  if (!wire || wire.length === 0) return undefined;
+  return wire.map((r) => ({ id: r[0], x: r[1], y: r[2], radius: r[3], maxRadius: r[4], thickness: r[5] }));
+}
+
+export function encodeDeathEchoesWire(
+  echoes?: NetWorldSnapshot['deathEchoes'],
+): Array<[number, NetWorldSnapshot['enemies'][number]['archetype'], number, number, number, number, number, number, number]> | undefined {
+  if (!echoes || echoes.length === 0) return undefined;
+  return echoes.map((e) => [
+    e.id,
+    e.sourceArchetype,
+    Math.round(e.x),
+    Math.round(e.y),
+    Math.round(e.radius),
+    q2(e.angle),
+    Math.round(e.attackRadius),
+    q2(e.timer),
+    q2(e.maxTimer),
+  ]);
+}
+
+export function decodeDeathEchoesWire(
+  wire?: readonly [number, NetWorldSnapshot['enemies'][number]['archetype'], number, number, number, number, number, number, number][],
+): NetWorldSnapshot['deathEchoes'] {
+  if (!wire || wire.length === 0) return undefined;
+  return wire.map((e) => ({
+    id: e[0],
+    sourceArchetype: e[1],
+    x: e[2],
+    y: e[3],
+    radius: e[4],
+    angle: e[5],
+    attackRadius: e[6],
+    timer: e[7],
+    maxTimer: e[8],
   }));
 }

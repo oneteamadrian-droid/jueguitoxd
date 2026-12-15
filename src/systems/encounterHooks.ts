@@ -7,6 +7,7 @@ import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
 import { createPickup } from '../entities/Pickup';
 import { onEnemyKilledRpgAndAffix, updateExtendedEliteAffixTick } from '../core/rpg/rpgEncounterDirector';
+import { ensureSafeSpawnClearance } from './encounterDirector';
 import { assignActiveEliteAffix, rollActiveEliteAffix, rollStage3PairedClassicAffix } from './enemyAI/eliteActiveAffixes';
 import { evaluateBossPhaseTransition } from './enemyAI/enemyBossAI';
 
@@ -175,13 +176,14 @@ export function spawnAmbushSecondWave(world: World): void {
 
   for (let i = 0; i < count; i++) {
     const base = spawns[(i + 2) % spawns.length] ?? { x: world.room.width * 0.5, y: world.room.height * 0.5 };
-    const pos = findSafeArenaPosition(
+    const rawPos = findSafeArenaPosition(
       world.room,
       base.x + waveRng.range(-42, 42),
       base.y + waveRng.range(-42, 42),
       22,
       base,
     );
+    const pos = ensureSafeSpawnClearance(world.room, rawPos, world.livingPlayers());
     const isElite = i === 0;
     const arch = waveRng.pick(pool);
     const baseClassic = isElite ? rollEliteAffix(waveRng, roomNumber) : undefined;

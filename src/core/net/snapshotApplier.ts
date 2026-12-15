@@ -256,6 +256,28 @@ export function applyNetSnapshot(
     e.stingerStacks = se.stingerStacks ?? 0;
     e.rpgAffix = se.rpgAffix;
     e.bossVariantId = se.bossVariantId;
+    if (se.verbVisual) {
+      const vv = se.verbVisual;
+      e.telegraphTier = vv.telegraphTier;
+      e.ruleAffix = vv.ruleAffix;
+      e.verbState = {
+        ...(vv.shieldFacingAngle !== undefined ? { shieldFacingAngle: vv.shieldFacingAngle } : {}),
+        ...(vv.shieldBrokenTimer !== undefined ? { shieldBrokenTimer: vv.shieldBrokenTimer } : {}),
+        ...(vv.channelTimer !== undefined ? { channelTimer: vv.channelTimer } : {}),
+        ...(vv.channelDuration !== undefined ? { channelDuration: vv.channelDuration } : {}),
+        ...(vv.tetherTargetIds ? { tetherTargetIds: [...vv.tetherTargetIds] } : {}),
+        ...(vv.phasedTimer !== undefined ? { phasedTimer: vv.phasedTimer } : {}),
+        ...(vv.exposedTimer !== undefined ? { exposedTimer: vv.exposedTimer } : {}),
+        ...(vv.primedBlastTimer !== undefined ? { primedBlastTimer: vv.primedBlastTimer } : {}),
+        ...(vv.aegisOrbitAngle !== undefined ? { aegisOrbitAngle: vv.aegisOrbitAngle } : {}),
+        ...(vv.gravityPullTimer !== undefined ? { gravityPullTimer: vv.gravityPullTimer } : {}),
+        ...(vv.reflectionPreview ? { reflectionPreview: { ...vv.reflectionPreview } } : {}),
+      };
+    } else {
+      e.telegraphTier = undefined;
+      e.ruleAffix = undefined;
+      e.verbState = undefined;
+    }
     e.activeAffixState = se.activeAffixVisual
       ? {
           timer: 0,
@@ -355,6 +377,12 @@ export function applyNetSnapshot(
   world.mortarTelegraphs = snap.mortarTelegraphs.map((m) => ({ ...m }));
   world.turrets = snap.turrets ? snap.turrets.map((t) => ({ ...t })) : [];
   world.bossBeams = snap.bossBeams ? snap.bossBeams.map((b) => ({ ...b })) : [];
+  world.runtime.nullRings = snap.nullRings
+    ? snap.nullRings.map((r) => ({ id: r.id, enemyId: -1, x: r.x, y: r.y, radius: r.radius, maxRadius: r.maxRadius, speed: 0, thickness: r.thickness, hitSlots: [] }))
+    : [];
+  world.runtime.deathEchoes = snap.deathEchoes
+    ? snap.deathEchoes.map((d) => ({ id: d.id, sourceArchetype: d.sourceArchetype, x: d.x, y: d.y, radius: d.radius, angle: d.angle, targetX: d.x, targetY: d.y, attackKind: 'radial', attackRadius: d.attackRadius, timer: d.timer, maxTimer: d.maxTimer }))
+    : [];
   if (snap.roomMutator !== undefined) {
     world.room.mutator = snap.roomMutator;
   }

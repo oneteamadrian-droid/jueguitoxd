@@ -12,7 +12,9 @@ import type { BossAttackKind } from '../../data/bosses';
 import { ENCOUNTER_CONSTANTS } from '../../data/encounters';
 import { SeededRng } from '../../engine/SeededRng';
 import { createEnemy } from '../../entities/Enemy';
+import { ensureSafeSpawnClearance } from '../encounterDirector';
 import { spawnStatusZoneCapped } from '../RelicSystem';
+import { scheduleFairT2ImpactDelay } from '../telegraphSystem';
 
 export const HEAVY_TELEGRAPH_PALETTE = {
   crimson: '#d92638',
@@ -78,11 +80,15 @@ export function armHeavyEnemyTelegraph(
   requestedDuration: number,
 ): number {
   const floor = kind === 'aoe' ? HEAVY_TELEGRAPH_FLOORS.aoeImpactSec : HEAVY_TELEGRAPH_FLOORS.directWindupSec;
-  const finalDuration = Math.max(floor, requestedDuration);
+  const finalDuration = enemy.isBoss
+    ? Math.max(floor, requestedDuration)
+    : scheduleFairT2ImpactDelay(world, Math.max(floor, requestedDuration), enemy.id);
   enemy.damageAmount = 2;
   enemy.isHeavyTelegraph = true;
+  enemy.telegraphTier = 'T2';
   enemy.telegraphDuration = finalDuration;
   enemy.attackTimer = finalDuration;
+  (enemy.verbState ??= {}).lockInFired = false;
   if (!enemy.isBoss) {
     world.encounter.heavyAttackGlobalCd = HEAVY_TELEGRAPH_FLOORS.globalHeavyStaggerSec;
   }
@@ -311,7 +317,8 @@ export function trySpawnMidRoomReinforcements(world: World): boolean {
   for (let i = 0; i < count; i++) {
     const targetX = i % 2 === 0 ? oppositeX : world.room.width - oppositeX;
     const targetY = i % 2 === 0 ? world.room.height * (0.3 + i * 0.2) : oppositeY;
-    const safePt = findSafeArenaPosition(world.room, targetX, targetY, 24, { x: world.room.width * 0.5, y: world.room.height * 0.5 });
+    const rawSafe = findSafeArenaPosition(world.room, targetX, targetY, 24, { x: world.room.width * 0.5, y: world.room.height * 0.5 });
+    const safePt = ensureSafeSpawnClearance(world.room, rawSafe, world.livingPlayers());
     const arch = rng.pick(pool);
     const add = createEnemy(world.allocId(), arch, safePt, world.room.roomNumber, rng, {
       hasShield: world.room.floorNumber >= 4 && i === 0,

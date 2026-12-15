@@ -228,6 +228,7 @@ export function integrateAndResolveEnemyMotion(world: World, e: EnemyEntity, dt:
     } else if (
       (e.archetype === 'bulwark' ||
         e.archetype === 'lancer' ||
+        e.archetype === 'aegis_lancer' ||
         (e.archetype === 'boss' && e.bossTelegraphKind === 'charge')) &&
       e.attackState === 'active'
     ) {
@@ -235,6 +236,9 @@ export function integrateAndResolveEnemyMotion(world: World, e: EnemyEntity, dt:
       if (e.archetype === 'bulwark') {
         triggerBulwarkStage3SeismicWave(world, e, getStageEnemyProjSpeedMultiplier(world.room.floorNumber));
         clearHeavyEnemyFlags(e);
+      } else if (e.archetype === 'aegis_lancer') {
+        clearHeavyEnemyFlags(e);
+        e.telegraphTier = undefined;
       }
       e.vx *= -0.2;
       e.vy *= -0.2;
@@ -259,7 +263,7 @@ export function integrateAndResolveEnemyMotion(world: World, e: EnemyEntity, dt:
   if (
     e.archetype === 'feinter' ||
     e.archetype === 'zigzag' ||
-    ((e.archetype === 'bulwark' || e.archetype === 'lancer' || e.archetype === 'boss') && e.attackState === 'active')
+    ((e.archetype === 'bulwark' || e.archetype === 'lancer' || e.archetype === 'aegis_lancer' || e.archetype === 'boss') && e.attackState === 'active')
   ) {
     e.trail.push({ x: e.x, y: e.y, r: e.radius });
     if (e.trail.length > 9) e.trail.shift();

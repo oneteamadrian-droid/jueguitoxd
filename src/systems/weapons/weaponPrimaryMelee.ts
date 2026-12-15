@@ -3,6 +3,7 @@ import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import type { WeaponMeta } from '../../data/weapons';
 import { breakOverchargeShieldOnCounter } from '../enemyAI/eliteActiveAffixes';
+import { checkChannelInterruptOnHit } from '../enemyAI/verbCounterplayHooks';
 import {
   canSpawnRelicProjectile,
   getEffectiveFireCooldown,
@@ -108,6 +109,9 @@ export function firePrimaryMeleeWeapon(
         world.spawnFloatingText(e.x, e.y - 24, '¡QUIEBRE GÉLIDO!', '#7dd3fc', 0.9);
       }
       world.damageEnemy(e, finalDmg, nx * knock, ny * knock, true);
+      if (step === 2 && !e.dying) {
+        checkChannelInterruptOnHit(world, player, e, finalDmg, true);
+      }
       if (meta.id === 'cryo_halberd') e.freezeTimer = Math.max(e.freezeTimer, 2.8);
       if (meta.id === 'plague_claws') {
         const wasPoisoned = e.poisonTimer > 0.2;

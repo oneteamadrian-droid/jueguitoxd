@@ -7,7 +7,10 @@ import type { World } from '../World';
 import { createPickup } from '../../entities/Pickup';
 import { getRelicDamageTakenBonus } from '../../systems/RelicSystem';
 import { onBlockedByBossTransition, onEnemyDamagedEncounter } from '../../systems/encounterHooks';
+import { onThermalSealDamagedByPlayer } from '../../systems/enemyAI/ruleEliteAffixes';
 import { HEAVY_TELEGRAPH_FLOORS } from '../../systems/enemyAI/stageEscalation';
+import { primeVolatileHuskBlast } from '../../systems/enemyAI/verbArchetypesAI';
+import { checkChannelInterruptOnHit } from '../../systems/enemyAI/verbCounterplayHooks';
 import { onEnemyHitRelics, onPlayerDamageAbsorbRelics } from '../../systems/relicCombatHooks';
 import { onClassSkillEnemyHit, onClassSkillPlayerDamageAbsorb } from '../../systems/skills/skillCombatHooks';
 import { onEquipmentDamageTaken, onEquipmentEnemyHit, onEquipmentPlayerDamageAbsorb } from '../../systems/rpg/equipmentCombatHooks';
@@ -269,12 +272,19 @@ export function damageEnemy(
   onSynergyEnemyHit(world, world.player, enemy, finalDamage, isReflexCrit);
   if (!enemy.dying && enemy.hp > 0) {
     onEnemyDamagedEncounter(world, enemy);
+    checkChannelInterruptOnHit(world, world.player, enemy, finalDamage, false);
+    onThermalSealDamagedByPlayer(world, enemy, world.player);
   }
 
   if (enemy.dying) {
     return { killed: true, isReflexCrit, finalDamage, reactionMs };
   }
   if (!Number.isFinite(enemy.hp) || enemy.hp <= 0) {
+    // Volatile Husk primes a readable 0.75s T2 friendly-fire blast on lethal hit instead of vanishing
+    if (enemy.archetype === 'volatile_husk' && primeVolatileHuskBlast(world, enemy)) {
+      enemy.hp = 1;
+      return { killed: false, isReflexCrit, finalDamage, reactionMs };
+    }
     finalizeEnemyDeath(world, enemy, finalDamage, hitDirX, hitDirY);
     return { killed: true, isReflexCrit, finalDamage, reactionMs };
   }

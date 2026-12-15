@@ -23,6 +23,7 @@ import { SnapshotDeltaDecoder, SnapshotDeltaEncoder } from '../engine/net/netSna
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy, ENEMY_CONFIGS } from '../entities/Enemy';
 import { updateCollisionSystem } from '../systems/CollisionSystem';
+import { ENCOUNTER_COMPOSITIONS } from '../systems/encounterDirector';
 import {
   ACTIVE_AFFIX_CONSTANTS,
   assignActiveEliteAffix,
@@ -316,8 +317,11 @@ test('Condition 2: Anti-cheap-death rules (overcharge 0.44s windup & 1-HP single
 test('Condition 3: tacticalEncounterDirector and rpgEncounterDirector never overlap or leave dead selectors in worldSpawning', () => {
   // Normal room 1: tactical blueprint sets encounterSynergyName directly (special RPG event never fires on Room 1)
   const w1 = makeWorld('DIRSEP01', 1);
-  const blueprintLabels = new Set(TACTICAL_ENCOUNTER_BLUEPRINTS.map((b) => b.label));
-  assert.ok(w1.encounter.encounterType && blueprintLabels.has(w1.encounter.encounterType));
+  const validEncounterLabels = new Set([
+    ...TACTICAL_ENCOUNTER_BLUEPRINTS.map((b) => b.label),
+    ...ENCOUNTER_COMPOSITIONS.map((c) => c.name),
+  ]);
+  assert.ok(w1.encounter.encounterType && validEncounterLabels.has(w1.encounter.encounterType));
   assert.equal(w1.room.encounterSynergyName, w1.encounter.encounterType);
 
   // High-risk room where special RPG event fires: selectSpecialEncounterEvent only returns isSpecial events

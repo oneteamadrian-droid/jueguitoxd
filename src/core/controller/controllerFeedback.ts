@@ -195,11 +195,15 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     }
   });
 
-  ctrl.bus.on('enemyTelegraph', ({ archetype, isHeavy }) => {
-    if (ctrl.fsm.is('playing')) {
-      ctrl.audio.playTelegraph(archetype, Boolean(isHeavy));
-    }
+  ctrl.bus.on('enemyTelegraph', ({ archetype, isHeavy, tier, lockIn }) => {
+    if (!ctrl.fsm.is('playing')) return;
+    if (tier) ctrl.audio.playUnifiedTelegraph(tier, Boolean(lockIn));
+    else ctrl.audio.playTelegraph(archetype, Boolean(isHeavy));
   });
+  ctrl.bus.on('enemyChannelInterrupted', () => {
+    if (ctrl.fsm.is('playing')) { ctrl.audio.playChannelInterrupt(); trauma(ctrl, FEEL.shake.trauma.shieldBreak); }
+  });
+  ctrl.bus.on('shieldClanged', () => { if (ctrl.fsm.is('playing')) ctrl.audio.playShieldClang(); });
 
   ctrl.bus.on('enemyAttack', ({ archetype, variant, x, y }) => {
     if (ctrl.fsm.is('playing')) {

@@ -5,10 +5,26 @@ import { RENDER_LAYER_ORDER, SYNERGY_VFX_POLICY } from '../data/synergyBalance';
 import type { Camera } from '../engine/Camera';
 import type { PointerState } from '../engine/InputManager';
 import type { DeployableNetworkLinkState } from '../systems/synergyDeployableNetwork';
+import type {
+  EnemyChannelProgressVisual,
+  EnemyDirectionalShieldVisual,
+  EnemyEliteAffixVisual,
+  EnemyEncounterVisualSnapshot,
+  EnemyTetherLinkVisual,
+  UnifiedTelegraphVisual,
+} from '../systems/telegraphSystem';
 import { CanvasRenderer } from './CanvasRenderer';
 
 export { RENDER_LAYER_ORDER, SYNERGY_VFX_POLICY };
-export type { DeployableNetworkLinkState };
+export type {
+  DeployableNetworkLinkState,
+  EnemyChannelProgressVisual,
+  EnemyDirectionalShieldVisual,
+  EnemyEliteAffixVisual,
+  EnemyEncounterVisualSnapshot,
+  EnemyTetherLinkVisual,
+  UnifiedTelegraphVisual,
+};
 
 /** Structured Fantasy tier unlock event exposed on IGameRenderer for Canvas2D & Pixi parity. */
 export interface FantasyTierVisualEvent {
@@ -98,6 +114,8 @@ export interface IGameRenderer {
   getActiveDeployableLinks?(): readonly DeployableNetworkLinkState[];
   /** Optional read-only accessor for recent structured Fantasy/Catalyst/Peak visual events. */
   getRecentSynergyEvents?(): readonly SynergyVisualEvent[];
+  /** Optional read-only accessor for unified T1/T2/T3 telegraphs, shields, channels, tethers & elite affixes. */
+  getEnemyVisualState?(): EnemyEncounterVisualSnapshot;
   clearRoomCaches(): void;
   dispose(): void;
 }
