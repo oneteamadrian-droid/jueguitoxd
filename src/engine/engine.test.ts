@@ -104,6 +104,7 @@ test('ObjectPool reuses pre-allocated slots without growing capacity', () => {
   const pool = new ObjectPool(3, () => ({ active: false, value: 0 }));
   const a = pool.acquire();
   const b = pool.acquire();
+  assert.ok(a && b);
   a.value = 10;
   b.value = 20;
   assert.equal(pool.activeCount(), 2);
@@ -112,6 +113,7 @@ test('ObjectPool reuses pre-allocated slots without growing capacity', () => {
   assert.equal(pool.activeCount(), 1);
 
   const c = pool.acquire();
+  assert.ok(c);
   assert.equal(pool.capacity, 3);
   assert.equal(pool.activeCount(), 2);
   assert.notEqual(c, b);

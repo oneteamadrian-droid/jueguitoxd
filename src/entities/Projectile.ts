@@ -103,3 +103,16 @@ export function initProjectile(
   proj.parryReflected = false;
   return proj;
 }
+
+/**
+ * Deterministic priority scorer when the projectile pool hits its hard maxCapacity.
+ * Lower scores yield first so derived/split projectiles give way before primary player
+ * shots or heavy-telegraphed 2-HP enemy attacks.
+ */
+export function getProjectileRecyclePriority(proj: ProjectileEntity): number {
+  if (proj.isSplitChild || proj.relicGen > 0) return 0;
+  if (proj.owner === 'enemy') {
+    return proj.isHeavyTelegraph || proj.damageAmount >= 2 ? 3 : 1;
+  }
+  return 2;
+}

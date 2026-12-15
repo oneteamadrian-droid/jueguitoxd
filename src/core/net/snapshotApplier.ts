@@ -267,7 +267,9 @@ export function applyNetSnapshot(
     liveIds.add(sp.id);
     let proj = state.projectiles.get(sp.id);
     if (!proj || !proj.active || proj.id !== sp.id) {
-      proj = initProjectile(world.projectiles.acquire(), {
+      const slot = world.projectiles.acquire();
+      if (!slot) continue;
+      proj = initProjectile(slot, {
         id: sp.id,
         owner: sp.owner,
         kind: sp.kind,
