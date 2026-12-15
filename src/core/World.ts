@@ -17,7 +17,7 @@ import { createRngStreams, type RngStreamRegistry } from '../engine/rngStreams';
 import { generateSeedCode, SeededRng } from '../engine/SeededRng';
 import { SpatialHashGrid } from '../engine/SpatialHashGrid';
 import { createInitialEconomyState, ECONOMY_BALANCE, type RunEconomyState } from '../data/balance';
-import type { ShakeScale } from '../data/feel';
+import type { HitstopScale, ShakeScale } from '../data/feel';
 import type { RpgProfile } from '../data/rpgCore';
 import { getCachedRpgProfile } from './rpg/rpgPersistence';
 import { createInitialWorldRoute, type WorldRouteRuntime } from './world/runMap';
@@ -26,7 +26,18 @@ import { createDefaultEncounterRuntime, createRunStateStore, type RunStateStore 
 import * as combat from './world/worldCombat';
 import { buildHudSnapshot as buildWorldHudSnapshot } from './world/worldHudSnapshot';
 import * as interactions from './world/worldInteractions';
-import { readBestScore, readHapticsPref, readShakeScalePref, sanitizeShakeScale, writeShakeScalePref } from './world/worldPersistence';
+import {
+  readBestScore,
+  readHapticsPref,
+  readHitstopScalePref,
+  readLowQualityLightingPref,
+  readShakeScalePref,
+  sanitizeHitstopScale,
+  sanitizeShakeScale,
+  writeHitstopScalePref,
+  writeLowQualityLightingPref,
+  writeShakeScalePref,
+} from './world/worldPersistence';
 import * as lifecycle from './world/worldRoomLifecycle';
 import * as spawning from './world/worldSpawning';
 import * as squad from './world/worldSquad';
@@ -101,8 +112,12 @@ export class World {
   public bestScore = readBestScore();
   /** Phone vibration feedback (on by default; set localStorage 'jueguitoxd.haptics' to '0' to disable). */
   public localHaptics = readHapticsPref();
-  /** Screen-shake accessibility multiplier persisted in localStorage (1 = 100%, 0.5 = 50%, 0 = OFF). */
+  /** Screen-shake accessibility multiplier persisted in localStorage (0..1 slider). */
   public shakeScale: ShakeScale = readShakeScalePref();
+  /** Hit-stop intensity persisted in localStorage (1 = 100%, 0.5 = 50%, 0 = 0%). */
+  public hitstopScale: HitstopScale = readHitstopScalePref();
+  /** Low-quality lighting toggle persisted in localStorage (disables additive 2D lights). */
+  public lowQualityLighting: boolean = readLowQualityLightingPref();
   /** Gold / Oro currency (mirrored as shards for backwards compatibility) */
   public shards: number = ECONOMY_BALANCE.startingGold;
   public curses = 0;
@@ -171,6 +186,16 @@ export class World {
   public setShakeScale(scale: ShakeScale): void {
     this.shakeScale = sanitizeShakeScale(scale);
     writeShakeScalePref(this.shakeScale);
+  }
+
+  public setHitstopScale(scale: HitstopScale): void {
+    this.hitstopScale = sanitizeHitstopScale(scale);
+    writeHitstopScalePref(this.hitstopScale);
+  }
+
+  public setLowQualityLighting(enabled: boolean): void {
+    this.lowQualityLighting = Boolean(enabled);
+    writeLowQualityLightingPref(this.lowQualityLighting);
   }
 
   public allocId(): number {

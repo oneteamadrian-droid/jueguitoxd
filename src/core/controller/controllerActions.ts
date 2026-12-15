@@ -6,7 +6,7 @@ import {
   openNarrativeLandmarkModal,
   transmuteCommonRelicsInSanctuary,
 } from '../world/worldEvents';
-import { FEEL, type ShakeScale } from '../../data/feel';
+import { FEEL, type HitstopScale, type ShakeScale } from '../../data/feel';
 import { generateSeedCode } from '../../engine/SeededRng';
 import { persistRunEquipmentProfile } from '../../systems/rpg/equipmentCombatHooks';
 import { clearCityHubState } from '../hub/cityHubState';
@@ -377,6 +377,18 @@ export function toggleMusicMute(ctrl: GameController, state: ControllerState): v
 export function setShakeScale(ctrl: GameController, state: ControllerState, scale: ShakeScale): void {
   ctrl.world.setShakeScale(scale);
   ctrl.camera.setShakeScale(ctrl.world.shakeScale);
+  emitHudNow(ctrl, state);
+}
+
+export function setHitstopScale(ctrl: GameController, state: ControllerState, scale: HitstopScale): void {
+  ctrl.world.setHitstopScale(scale);
+  ctrl.loop.setHitstopScale(ctrl.world.hitstopScale);
+  emitHudNow(ctrl, state);
+}
+
+export function setLowQualityLighting(ctrl: GameController, state: ControllerState, enabled: boolean): void {
+  ctrl.world.setLowQualityLighting(enabled);
+  ctrl.renderer.setLowQualityLighting?.(ctrl.world.lowQualityLighting);
   emitHudNow(ctrl, state);
 }
 

@@ -12,6 +12,8 @@ export interface AudioBusContext {
   readonly noiseBuffer: AudioBuffer | null;
   readonly muted: boolean;
   readonly musicMuted: boolean;
+  readonly pitchScale?: number;
+  readonly registerVoice?: (durationSec: number, stopFn: () => void) => void;
 }
 
 /** Applies subtle organic volume variation (±10% from FEEL) so rapid bursts never sound robotic. */
@@ -158,7 +160,7 @@ export function playFilteredSfx(
   q = 1.2,
   sendToDelay = false,
 ): void {
-  const { ctx, sfxGain, delaySend, muted } = bus;
+  const { ctx, sfxGain, delaySend, muted, pitchScale = 1, registerVoice } = bus;
   if (muted || !ctx || !sfxGain || ctx.state !== 'running') return;
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
@@ -166,9 +168,9 @@ export function playFilteredSfx(
   const gain = ctx.createGain();
 
   osc.type = type;
-  osc.frequency.setValueAtTime(freq, now);
+  osc.frequency.setValueAtTime(freq * pitchScale, now);
   if (slideTo !== undefined) {
-    osc.frequency.exponentialRampToValueAtTime(Math.max(24, slideTo), now + duration);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(24, slideTo * pitchScale), now + duration);
   }
 
   filter.type = filterType;
@@ -184,6 +186,7 @@ export function playFilteredSfx(
   gain.connect(sfxGain);
   if (sendToDelay && delaySend) gain.connect(delaySend);
 
+  registerVoice?.(duration, () => osc.stop());
   osc.start(now);
   osc.stop(now + duration + 0.01);
 }
@@ -197,7 +200,7 @@ export function playNoiseBurst(
   q = 1.0,
   sendToDelay = false,
 ): void {
-  const { ctx, sfxGain, noiseBuffer, delaySend, muted } = bus;
+  const { ctx, sfxGain, noiseBuffer, delaySend, muted, registerVoice } = bus;
   if (muted || !ctx || !sfxGain || !noiseBuffer || ctx.state !== 'running') return;
   const now = ctx.currentTime;
   const src = ctx.createBufferSource();
@@ -217,6 +220,7 @@ export function playNoiseBurst(
   gain.connect(sfxGain);
   if (sendToDelay && delaySend) gain.connect(delaySend);
 
+  registerVoice?.(duration, () => src.stop());
   src.start(now, audioCosmeticRng.next() * 0.45, duration);
 }
 
@@ -229,21 +233,22 @@ export function playTone(
   slideTo?: number,
   sendToDelay = false,
 ): void {
-  const { ctx, sfxGain, delaySend, muted } = bus;
+  const { ctx, sfxGain, delaySend, muted, pitchScale = 1, registerVoice } = bus;
   if (muted || !ctx || !sfxGain || ctx.state !== 'running') return;
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = type;
-  osc.frequency.setValueAtTime(freq, now);
+  osc.frequency.setValueAtTime(freq * pitchScale, now);
   if (slideTo !== undefined) {
-    osc.frequency.exponentialRampToValueAtTime(Math.max(25, slideTo), now + duration);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(25, slideTo * pitchScale), now + duration);
   }
   gain.gain.setValueAtTime(volume, now);
   gain.gain.exponentialRampToValueAtTime(0.0007, now + duration);
   osc.connect(gain);
   gain.connect(sfxGain);
   if (sendToDelay && delaySend) gain.connect(delaySend);
+  registerVoice?.(duration, () => osc.stop());
   osc.start(now);
   osc.stop(now + duration + 0.01);
 }

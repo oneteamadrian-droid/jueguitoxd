@@ -1,6 +1,6 @@
 import type { BossArchetypeId, BossPhase } from '../data/bosses';
 import type { RoomMutatorId } from '../data/encounters';
-import type { ShakeScale } from '../data/feel';
+import type { HitstopScale, ShakeScale } from '../data/feel';
 import type { RelicId, RelicRarity, RelicTag, TagSynergyId } from '../data/relics';
 import type { EquipmentInstance, EquipmentSlot, EquipmentTag } from '../data/equipment';
 import type { ActiveContractState, CampaignPersistentState, FactionStandingState } from '../data/rpgCore';
@@ -393,6 +393,8 @@ export interface HudSnapshot {
   muted: boolean;
   musicMuted: boolean;
   shakeScale: ShakeScale;
+  hitstopScale: HitstopScale;
+  lowQualityLighting: boolean;
   fixedHz: number;
   tickCount: number;
   appliedUpgrades: string[];

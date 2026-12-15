@@ -1,5 +1,6 @@
 import type { EnemyEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { FEEL } from '../../data/feel';
 import { ELITE_AFFIX_MAP } from '../../data/encounters';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { ACTIVE_ELITE_AFFIX_MAP } from '../../systems/enemyAI/eliteActiveAffixes';
@@ -17,10 +18,13 @@ export function drawSingleEnemy(
   e: EnemyEntity,
   alpha: number,
   pulseClock: number,
+  frozenForHitstop = false,
 ): void {
   const cfg = ENEMY_CONFIGS[e.archetype];
-  const drawX = lerp(e.prevX, e.x, alpha);
-  const drawY = lerp(e.prevY, e.y, alpha);
+  const effAlpha = frozenForHitstop ? 0 : alpha;
+  const effClock = frozenForHitstop ? 0 : pulseClock;
+  const drawX = lerp(e.prevX, e.x, effAlpha);
+  const drawY = lerp(e.prevY, e.y, effAlpha);
 
   if (e.dying) {
     const ratio = Math.max(0, e.deathTimer / e.maxDeathTimer);
@@ -159,9 +163,13 @@ export function drawSingleEnemy(
     }
     ctx.globalAlpha = 1;
 
-    const visualZ = computeEnemyVisualZ(e, pulseClock);
+    const visualZ = computeEnemyVisualZ(e, effClock);
     const bob = -visualZ;
-    const isHitFlash = e.hitFlashTimer > 0;
+    const solidWhiteThreshold = Math.max(0, FEEL.hitFlash.enemySec - FEEL.hitFlash.enemySolidWhiteSec);
+    const isHitFlash = e.hitFlashTimer > solidWhiteThreshold;
+    const isHitFlashTail = !isHitFlash && e.hitFlashTimer > 0;
+    const isFractured = (e.fractureTimer ?? 0) > 0;
+    const isExposed = (e.verbState?.exposedTimer ?? 0) > 0;
     const affixCfg = e.eliteAffix ? ELITE_AFFIX_MAP[e.eliteAffix] : null;
     const activeAffixCfg = e.activeAffix ? ACTIVE_ELITE_AFFIX_MAP[e.activeAffix] : null;
     const berserkerRaging = e.eliteAffix === 'berserker' && Boolean(e.eliteTriggered);
@@ -192,22 +200,43 @@ export function drawSingleEnemy(
       ? '#ffffff'
       : berserkerRaging
         ? '#d92638'
-        : e.freezeTimer > 0
-          ? '#2ea893'
-          : e.poisonTimer > 0
-            ? '#b8cc2e'
-            : cfg.color;
+        : isExposed
+          ? '#38bdf8'
+          : isFractured
+            ? '#f59e0b'
+            : e.freezeTimer > 0
+              ? '#2ea893'
+              : e.poisonTimer > 0
+                ? '#b8cc2e'
+                : cfg.color;
 
     ctx.save();
     ctx.translate(e.recoilKick, bob);
     ctx.scale(e.squashX, e.squashY);
 
-    // Crisp comic impact flash square diamond (zero blurry glow blob)
-    if (isHitFlash) {
+    // Distinct Fractured / Exposed vulnerability outline & subtle tint
+    if (!isHitFlash && (isFractured || isExposed)) {
+      ctx.save();
+      const ringR = e.radius + 4.5;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 4.2;
+      if (isFractured) ctx.setLineDash([7, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = isExposed ? '#fde047' : '#f59e0b';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // Solid white 60ms impact flash ring + crisp tail diamond
+    if (isHitFlash || isHitFlashTail) {
       ctx.save();
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.6;
-      const fr = e.radius * 1.28;
+      ctx.lineWidth = isHitFlash ? 3.0 : 1.8;
+      const fr = e.radius * (isHitFlash ? 1.28 : 1.16);
       ctx.beginPath();
       ctx.moveTo(0, -fr);
       ctx.lineTo(fr, 0);
@@ -218,7 +247,7 @@ export function drawSingleEnemy(
       ctx.restore();
     }
 
-    drawAggressiveEnemy(ctx, e, bodyColor, world.player.x - drawX, world.player.y - drawY, pulseClock, isHitFlash);
+    drawAggressiveEnemy(ctx, e, bodyColor, world.player.x - drawX, world.player.y - drawY, effClock, isHitFlash);
     ctx.restore();
 
     // Embedded Stinger bone-crystal needles visibly sticking into target until Supercombine

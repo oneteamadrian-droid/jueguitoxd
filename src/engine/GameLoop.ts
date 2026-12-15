@@ -1,4 +1,11 @@
-import { FEEL } from '../data/feel';
+import { evaluateHitstopTrigger, FEEL, type HitstopScale } from '../data/feel';
+
+export interface HitstopTriggerOptions {
+  /** In co-op, never pause simulation or network ticks; freeze only local presentation timers. */
+  readonly isCoop?: boolean;
+  /** Optional struck entity ID whose local pose/anim freezes alongside the local player. */
+  readonly targetEntityId?: number | null;
+}
 
 export interface GameLoopConfig {
   /** Fixed simulation step in seconds (default: 1/60s = 60Hz). */
@@ -37,6 +44,10 @@ export class GameLoop {
   private lastTimestampMs = 0;
   private accumulator = 0;
   private hitstopRemaining = 0;
+  private hitstopIcdRemaining = 0;
+  private localHitstopRemaining = 0;
+  private localHitstopTargetId: number | null = null;
+  private hitstopScale: HitstopScale = 1;
   private slowMoScale = 1;
   private slowMoElapsed = 0;
   private slowMoDuration = 0;
@@ -71,6 +82,23 @@ export class GameLoop {
     return this.hitstopRemaining;
   }
 
+  public get localHitstopTime(): number {
+    return this.localHitstopRemaining;
+  }
+
+  public get hitstopTargetId(): number | null {
+    return this.localHitstopTargetId;
+  }
+
+  public setHitstopScale(scale: HitstopScale): void {
+    this.hitstopScale = scale === 0 || scale === 0.5 ? scale : 1;
+    if (this.hitstopScale <= 0) {
+      this.hitstopRemaining = 0;
+      this.localHitstopRemaining = 0;
+      this.localHitstopTargetId = null;
+    }
+  }
+
   /** Current simulation time scale in (0, 1]; smoothly eases back to 1.0 during the slow-mo tail. */
   public get timeScale(): number {
     if (this.slowMoDuration <= 0 || this.slowMoElapsed >= this.slowMoDuration) {
@@ -87,15 +115,27 @@ export class GameLoop {
   }
 
   /**
-   * Freezes physics/simulation steps for a brief weight-scaled impact window (30-90ms)
-   * while visual updates (hit flashes, screen shake) and rendering continue at full framerate.
+   * Triggers differentiated impact hit stop respecting global 180ms ICD and user intensity.
+   * In co-op, simulation/network ticks never stall—only local presentation freeze timers engage.
    */
-  public triggerHitstop(durationSec: number): void {
-    if (durationSec <= 0) return;
-    this.hitstopRemaining = Math.max(
-      this.hitstopRemaining,
-      Math.min(durationSec, FEEL.hitstop.maxDurationSec),
+  public triggerHitstop(durationSec: number, options?: HitstopTriggerOptions): boolean {
+    const elapsed = this.hitstopIcdRemaining > 0 ? 0 : FEEL.hitstop.globalIcdSec;
+    const evalResult = evaluateHitstopTrigger(
+      durationSec,
+      this.hitstopScale,
+      elapsed,
+      Boolean(options?.isCoop),
     );
+    if (!evalResult.accepted) return false;
+    this.hitstopIcdRemaining = FEEL.hitstop.globalIcdSec;
+    this.localHitstopRemaining = Math.max(this.localHitstopRemaining, evalResult.durationSec);
+    if (options?.targetEntityId !== undefined) {
+      this.localHitstopTargetId = options.targetEntityId;
+    }
+    if (evalResult.freezeSim) {
+      this.hitstopRemaining = Math.max(this.hitstopRemaining, evalResult.durationSec);
+    }
+    return true;
   }
 
   /**
@@ -116,6 +156,9 @@ export class GameLoop {
   public resetAccumulator(): void {
     this.accumulator = 0;
     this.hitstopRemaining = 0;
+    this.hitstopIcdRemaining = 0;
+    this.localHitstopRemaining = 0;
+    this.localHitstopTargetId = null;
     this.slowMoScale = 1;
     this.slowMoElapsed = 0;
     this.slowMoDuration = 0;
@@ -144,6 +187,16 @@ export class GameLoop {
   public stepFrame(rawDtSeconds: number): { stepsExecuted: number; alpha: number; clampedDt: number } {
     const safeRaw = Number.isFinite(rawDtSeconds) && rawDtSeconds > 0 ? rawDtSeconds : 0;
     const clampedDt = Math.min(safeRaw, this.config.maxFrameDt);
+
+    if (this.hitstopIcdRemaining > 0) {
+      this.hitstopIcdRemaining = Math.max(0, this.hitstopIcdRemaining - clampedDt);
+    }
+    if (this.localHitstopRemaining > 0) {
+      this.localHitstopRemaining = Math.max(0, this.localHitstopRemaining - clampedDt);
+      if (this.localHitstopRemaining <= 0) {
+        this.localHitstopTargetId = null;
+      }
+    }
 
     if (this.callbacks.onVisualUpdate) {
       this.callbacks.onVisualUpdate(clampedDt);

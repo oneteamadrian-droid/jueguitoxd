@@ -30,7 +30,13 @@ import {
   drawMuzzleFlashes,
   drawReticle,
 } from './layers/effectsOverlayLayer';
-import { drawAtmosphericVignette, drawSceneLighting } from './layers/lightingLayer';
+import {
+  buildDynamicLightsSnapshot,
+  createDynamicLightPool,
+  drawAtmosphericVignette,
+  drawLowHpPeripheralPulse,
+  drawSceneLighting,
+} from './layers/lightingLayer';
 import { drawBossBeamTelegraphs } from './layers/bossTelegraphsLayer';
 import {
   drawClassPlayerOverlays,
@@ -59,8 +65,10 @@ import { clearRoomArchitectureBakeCache, drawBakedRoomArchitecture } from './dep
 import { clearCityHubBakeCache } from './depth/cityHubDepth25D';
 import { drawYSortedWorld } from './depth/ySortedWorldLayer';
 import type {
+  CameraFeedbackState,
   CatalystVisualEvent,
   DeployableNetworkLinkState,
+  DynamicLightsSnapshot,
   EnemyEncounterVisualSnapshot,
   FantasyTierVisualEvent,
   IGameRenderer,
@@ -96,6 +104,15 @@ export class CanvasRenderer implements IGameRenderer {
     eliteAffixes: [],
   };
   private recentSynergyEvents: SynergyVisualEvent[] = [];
+  private readonly dynamicLightPool = createDynamicLightPool();
+  private lowQualityLighting = false;
+  private parryPulseSec = 0;
+  private localHitstopSec = 0;
+  private hitstopTargetId: number | null = null;
+  private lastCameraFeedback: CameraFeedbackState = {
+    shakeX: 0, shakeY: 0, kickX: 0, kickY: 0, trauma: 0,
+    localHitstopSec: 0, hitstopTargetId: null, parryPulseSec: 0, lowHpPulse: 0,
+  };
 
   constructor(canvas?: HTMLCanvasElement) {
     if (canvas) {
@@ -197,6 +214,18 @@ export class CanvasRenderer implements IGameRenderer {
     return this.enemyVisualState;
   }
 
+  public getCameraFeedbackState(): CameraFeedbackState { return this.lastCameraFeedback; }
+  public getDynamicLightsSnapshot(): DynamicLightsSnapshot { return buildDynamicLightsSnapshot(this.dynamicLightPool, this.lowQualityLighting); }
+  public setLowQualityLighting(enabled: boolean): void {
+    this.lowQualityLighting = Boolean(enabled);
+    if (this.lowQualityLighting) this.dynamicLightPool.count = 0;
+  }
+  public notifyParryPulse(durationSec = 0.22): void { this.parryPulseSec = Math.max(this.parryPulseSec, durationSec); }
+  public setLocalHitstopState(remainingSec: number, targetEntityId: number | null): void {
+    this.localHitstopSec = Math.max(0, remainingSec);
+    this.hitstopTargetId = this.localHitstopSec > 0 ? targetEntityId : null;
+  }
+
   public resize(width?: number, height?: number): void {
     if (!this.canvas) return;
     const hasWindow = typeof window !== 'undefined';
@@ -268,6 +297,9 @@ export class CanvasRenderer implements IGameRenderer {
     if (this.peakBurst && this.peakBurst.flashSec > 0) {
       this.peakBurst.flashSec = Math.max(0, this.peakBurst.flashSec - realDt);
     }
+    if (this.parryPulseSec > 0) {
+      this.parryPulseSec = Math.max(0, this.parryPulseSec - realDt);
+    }
     const palette = BIOME_PALETTES[world.room.biomeIndex % BIOME_PALETTES.length];
     const resolvedStyle: ResolvedAesthetic = world.resolveAesthetic();
     const theme = AESTHETIC_THEMES[resolvedStyle];
@@ -318,13 +350,23 @@ export class CanvasRenderer implements IGameRenderer {
     this.activeDeployableLinks = collectDeployableNetworkLinks(world);
     drawStatusZones(ctx, world, this.pulseClock);
     drawClassSkillZones(ctx, world, this.pulseClock);
-    drawBiomeVolumetricLightShafts(ctx, world, this.pulseClock);
-    drawSceneLighting(ctx, world, palette, this.pulseClock);
+    if (!this.lowQualityLighting) drawBiomeVolumetricLightShafts(ctx, world, this.pulseClock);
+    drawSceneLighting(ctx, world, palette, this.pulseClock, {
+      lowQuality: this.lowQualityLighting,
+      pool: this.dynamicLightPool,
+      peakColor: this.peakBurst && this.peakBurst.flashSec > 0 ? this.peakBurst.color : null,
+    });
     drawDeployableNetworkTethers(ctx, world, this.activeDeployableLinks, alpha, this.pulseClock);
     drawShockwaves(ctx, world);
     drawPeakMomentWorldVfx(ctx, world, alpha, this.pulseClock);
 
-    // 3. Enemy & Boss ground telegraphs strictly ABOVE all player synergy/Catalyst/Peak VFX
+    // 2b. <= 2 HP soft crimson peripheral pulse strictly BELOW T1/T2/T3 telegraphs
+    ctx.save();
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    const lowHpPulse = drawLowHpPeripheralPulse(ctx, world, this.viewportWidth, this.viewportHeight, this.pulseClock);
+    ctx.restore();
+
+    // 3. Enemy & Boss ground telegraphs strictly ABOVE all player synergy/Catalyst/Peak VFX & <=2 HP pulse
     this.enemyVisualState = collectEnemyEncounterVisualState(world);
     drawMortarTelegraphs(ctx, world);
     drawBossBeamTelegraphs(ctx, world, this.pulseClock);
@@ -338,7 +380,10 @@ export class CanvasRenderer implements IGameRenderer {
     drawTurretPods(ctx, world);
 
     // 5. True 2.5D Y-sorted world queue (obstacles, 5 tactical prop families, stations, pickups, pet, enemies, players)
-    drawYSortedWorld(ctx, world, palette, theme, alpha, this.pulseClock);
+    drawYSortedWorld(
+      ctx, world, palette, theme, alpha, this.pulseClock,
+      this.localHitstopSec > 0 ? { active: true, targetEntityId: this.hitstopTargetId } : undefined,
+    );
 
     // 6. High-contrast combat overlays & two-pass projectiles (enemy projectiles strictly on top)
     drawUnifiedEnemyOverlays(ctx, world, this.enemyVisualState, this.pulseClock);
@@ -362,6 +407,11 @@ export class CanvasRenderer implements IGameRenderer {
     // Synergy rim flare renders strictly BELOW low-HP (<= 2 HP) & boss danger vignettes
     drawPeakMomentEdgeFlare(ctx, world, this.peakBurst, this.viewportWidth, this.viewportHeight, this.pulseClock);
     drawAtmosphericVignette(ctx, world, theme, this.viewportWidth, this.viewportHeight, this.pulseClock);
+    this.lastCameraFeedback = {
+      shakeX: camera.shakeX, shakeY: camera.shakeY, kickX: camera.kickOffsetX, kickY: camera.kickOffsetY,
+      trauma: camera.trauma, localHitstopSec: this.localHitstopSec, hitstopTargetId: this.hitstopTargetId,
+      parryPulseSec: this.parryPulseSec, lowHpPulse,
+    };
 
     // Discrete Y2K perimeter threat & unlocked-exit indicators for offscreen targets
     if (phase === 'playing') {

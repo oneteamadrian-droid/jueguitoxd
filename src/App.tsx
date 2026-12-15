@@ -445,7 +445,7 @@ export default function App() {
           onReturnToTitle={() => controllerRef.current?.returnToTitle()}
           onOpenCustomizer={() => setShowCustomizer(true)}
           onOpenCodex={() => setShowCodex(true)}
-          onSetShakeScale={(scale) => controllerRef.current?.setShakeScale(scale)}
+          onSetShakeScale={(scale) => controllerRef.current?.setShakeScale(scale)} onSetHitstopScale={(scale) => controllerRef.current?.setHitstopScale(scale)} onSetLowQualityLighting={(low) => controllerRef.current?.setLowQualityLighting(low)}
         />
       )}
 
