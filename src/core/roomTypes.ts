@@ -12,6 +12,7 @@ import type {
   ResolvedAesthetic,
   RoomNpcKind,
   RoomShape,
+  TelegraphTier,
   Vec2,
   WeaponId,
 } from './types';
@@ -109,6 +110,11 @@ export interface MortarTelegraph {
   color: string;
   spawnZoneKind?: 'cryo' | 'poison' | 'fire';
   isHeavyTelegraph?: boolean;
+  telegraphTier?: TelegraphTier;
+  emberDurationSec?: number;
+  parryableShell?: boolean;
+  sourceEnemyId?: number;
+  lockInFired?: boolean;
 }
 
 export interface BossBeamTelegraph {
@@ -127,6 +133,8 @@ export interface BossBeamTelegraph {
   originY?: number;
   label?: string;
   isHeavyTelegraph?: boolean;
+  telegraphTier?: TelegraphTier;
+  lockInFired?: boolean;
   spawnZoneKind?: 'cryo' | 'poison' | 'fire';
 }
 

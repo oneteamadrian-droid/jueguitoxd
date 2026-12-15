@@ -33,6 +33,12 @@ export interface TacticalEncounterBlueprint {
 export const ARCHETYPE_TACTICAL_ROLE: Readonly<Record<Exclude<EnemyArchetype, 'boss'>, TacticalRole>> = {
   bulwark: 'anchor',
   aegis_warden: 'support',
+  aegis_lancer: 'anchor',
+  rift_siphon: 'support',
+  cinder_mortar: 'artillery',
+  phase_stalker: 'hunter',
+  null_sentinel: 'disruptor',
+  volatile_husk: 'disruptor',
   sniper: 'artillery',
   mortar: 'artillery',
   zigzag: 'hunter',
@@ -58,6 +64,12 @@ export const ARCHETYPE_THREAT_COST: Readonly<Record<Exclude<EnemyArchetype, 'bos
   harrier: 2.1,
   aegis_warden: 2.4,
   rift_weaver: 2.3,
+  aegis_lancer: 2.2,
+  rift_siphon: 2.3,
+  cinder_mortar: 2.1,
+  phase_stalker: 2.2,
+  null_sentinel: 2.0,
+  volatile_husk: 1.8,
 };
 
 /** Max copies of heavy/oppressive archetypes in a single normal room to guarantee dodge lanes. */

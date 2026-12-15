@@ -20,6 +20,10 @@ import {
   onSynergyParrySuccess,
   shouldSkipHeatPenalty,
 } from '../synergyCombatHooks';
+import {
+  reflectCinderMortarShell,
+  tryParryIncomingMortarTelegraphs,
+} from '../enemyAI/verbCounterplayHooks';
 import { normalizeAngleDiff } from './weaponBallistics';
 import { capWeaponCooldown } from './weaponStats';
 
@@ -205,31 +209,35 @@ function reflectEnemyProjectile(
   rt: ParryWindowRuntime,
   emitAsyncEvent: boolean,
 ): void {
-  const origSpeed = Math.max(240, Math.hypot(proj.vx, proj.vy));
-  const reflectedSpeed = Math.max(PARRY_CONFIG.minReflectedSpeed, origSpeed * PARRY_CONFIG.reflectSpeedMult);
-  const reflectAngle = player.aimAngle;
-  const baseDmg = Math.max(48, Math.round(rt.meleeDmg * (proj.isHeavyTelegraph ? 1.7 : 1.35)));
+  if (proj.cinderShell) {
+    reflectCinderMortarShell(world, player, proj);
+  } else {
+    const origSpeed = Math.max(240, Math.hypot(proj.vx, proj.vy));
+    const reflectedSpeed = Math.max(PARRY_CONFIG.minReflectedSpeed, origSpeed * PARRY_CONFIG.reflectSpeedMult);
+    const reflectAngle = player.aimAngle;
+    const baseDmg = Math.max(48, Math.round(rt.meleeDmg * (proj.isHeavyTelegraph ? 1.7 : 1.35)));
 
-  proj.owner = 'player';
-  proj.ownerSlot = player.slot;
-  proj.kind = 'bolt';
-  proj.parryReflected = true;
-  proj.vx = Math.cos(reflectAngle) * reflectedSpeed;
-  proj.vy = Math.sin(reflectAngle) * reflectedSpeed;
-  proj.damage = baseDmg;
-  proj.initialDamage = baseDmg;
-  proj.damageAmount = 1;
-  proj.isHeavyTelegraph = false;
-  proj.manaRefund = 0;
-  proj.shotManaCost = 0;
-  proj.life = Math.max(proj.life, 1.35);
-  proj.maxLife = Math.max(proj.maxLife, 1.35);
-  proj.pierceLeft = Math.max(proj.pierceLeft, 1);
-  proj.bouncesLeft = Math.max(proj.bouncesLeft, 0);
-  proj.overcharged = false;
-  proj.relicTint = '#fef08a';
-  proj.color = '#fef08a';
-  proj.hitIds.length = 0;
+    proj.owner = 'player';
+    proj.ownerSlot = player.slot;
+    proj.kind = 'bolt';
+    proj.parryReflected = true;
+    proj.vx = Math.cos(reflectAngle) * reflectedSpeed;
+    proj.vy = Math.sin(reflectAngle) * reflectedSpeed;
+    proj.damage = baseDmg;
+    proj.initialDamage = baseDmg;
+    proj.damageAmount = 1;
+    proj.isHeavyTelegraph = false;
+    proj.manaRefund = 0;
+    proj.shotManaCost = 0;
+    proj.life = Math.max(proj.life, 1.35);
+    proj.maxLife = Math.max(proj.maxLife, 1.35);
+    proj.pierceLeft = Math.max(proj.pierceLeft, 1);
+    proj.bouncesLeft = Math.max(proj.bouncesLeft, 0);
+    proj.overcharged = false;
+    proj.relicTint = '#fef08a';
+    proj.color = '#fef08a';
+    proj.hitIds.length = 0;
+  }
 
   rt.succeeded = true;
   rt.reflectedInWindow += 1;
@@ -302,7 +310,11 @@ export function openStrictParryWindow(
   world.runtime.parryRuntime[player.slot] = rt;
   player.parryWindowTimer = PARRY_CONFIG.windowSec;
 
-  let deflectedNow = 0;
+  let deflectedNow = tryParryIncomingMortarTelegraphs(world, player, range);
+  if (deflectedNow > 0) {
+    rt.succeeded = true;
+    rt.reflectedInWindow += deflectedNow;
+  }
   world.projectiles.forEachActive((proj) => {
     if (proj.owner !== 'enemy') return;
     if (isProjectileInParryArc(player, proj, rt)) {

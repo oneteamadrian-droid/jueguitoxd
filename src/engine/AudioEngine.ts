@@ -1,4 +1,4 @@
-import type { BiomeId, EnemyArchetype, HazardKind, WeaponId } from '../core/types';
+import type { BiomeId, EnemyArchetype, HazardKind, TelegraphTier, WeaponId } from '../core/types';
 import { createWhiteNoiseBuffer, type AudioBusContext } from './audio/audioUtils';
 import { computeTargetMusicGain, type MusicMode } from './audio/musicProfiles';
 import { MusicSequencer } from './audio/musicSequencer';
@@ -25,6 +25,11 @@ import {
   playChaliceDryClickSfx,
   playPeakMomentStingerSfx,
 } from './audio/sfxSynergy';
+import {
+  playChannelInterruptSfx,
+  playShieldClangSfx,
+  playUnifiedTelegraphTierSfx,
+} from './audio/sfxTelegraphs';
 import {
   playAbilityPulseSfx,
   playDashSfx,
@@ -328,6 +333,18 @@ export class AudioEngine {
 
   public playTelegraph(archetype: EnemyArchetype = 'feinter', isHeavy = false): void {
     playTelegraphSfx(this.bus, archetype, isHeavy);
+  }
+
+  public playUnifiedTelegraph(tier: TelegraphTier, lockIn = false): void {
+    playUnifiedTelegraphTierSfx(this.bus, tier, lockIn);
+  }
+
+  public playShieldClang(): void {
+    playShieldClangSfx(this.bus);
+  }
+
+  public playChannelInterrupt(): void {
+    playChannelInterruptSfx(this.bus);
   }
 
   public playEnemyAttack(archetype: EnemyArchetype, variant?: string): void {

@@ -182,6 +182,14 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
     case 'chalice_dry':
       world.bus.emit('chaliceDryFire', { slot: ev.slot ?? 0, x, y });
       break;
+    case 'channel_interrupt':
+      world.spawnShockwave(x, y, 76, '#22d3ee', 0.3);
+      world.bus.emit('enemyChannelInterrupted', { enemyId: -1, x, y, stunnedAllies: ev.hits ?? 0, manaRefund: ev.value ?? 12 });
+      break;
+    case 'shield_clang':
+      world.spawnParticles(x, y, '#fbbf24', 6, 180);
+      world.bus.emit('shieldClanged', { enemyId: -1, x, y });
+      break;
     default:
       break;
   }
@@ -227,6 +235,12 @@ export function bindHostFxCollector(world: World, sink: NetFxEvent[], isRecordin
     ),
     bus.on('chaliceDryFire', ({ slot, x, y }) =>
       push({ type: 'chalice_dry', slot, x: r1(x), y: r1(y) }),
+    ),
+    bus.on('enemyChannelInterrupted', ({ x, y, stunnedAllies, manaRefund }) =>
+      push({ type: 'channel_interrupt', x: r1(x), y: r1(y), hits: stunnedAllies, value: manaRefund }),
+    ),
+    bus.on('shieldClanged', ({ x, y }) =>
+      push({ type: 'shield_clang', x: r1(x), y: r1(y) }),
     ),
   ];
   return () => {

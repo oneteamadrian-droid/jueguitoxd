@@ -11,6 +11,7 @@ export interface CodexState {
   peakMoments: string[];
   weapons: string[];
   enemies: string[];
+  affixes: string[];
   bosses: string[];
   events: string[];
   secretRoomsFound: number;
@@ -27,6 +28,7 @@ export function emptyCodex(): CodexState {
     peakMoments: [],
     weapons: ['flick'],
     enemies: [],
+    affixes: [],
     bosses: [],
     events: [],
     secretRoomsFound: 0,
@@ -61,6 +63,7 @@ export function sanitizeCodex(raw: unknown): CodexState {
     peakMoments: cleanList(r.peakMoments),
     weapons,
     enemies: cleanList(r.enemies),
+    affixes: cleanList(r.affixes),
     bosses: cleanList(r.bosses),
     events: cleanList(r.events),
     secretRoomsFound:
@@ -97,6 +100,7 @@ export type CodexCategory =
   | 'peakMoments'
   | 'weapons'
   | 'enemies'
+  | 'affixes'
   | 'bosses'
   | 'events';
 
@@ -114,6 +118,7 @@ export function getCodexSnapshot(): CodexState {
     peakMoments: [...cachedCodex.peakMoments],
     weapons: [...cachedCodex.weapons],
     enemies: [...cachedCodex.enemies],
+    affixes: [...cachedCodex.affixes],
     bosses: [...cachedCodex.bosses],
     events: [...cachedCodex.events],
     secretRoomsFound: cachedCodex.secretRoomsFound,

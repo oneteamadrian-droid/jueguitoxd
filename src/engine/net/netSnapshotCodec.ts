@@ -1,14 +1,18 @@
 import type { CharacterAppearance, NetWorldSnapshot, WeaponId } from '../../core/types';
 import {
   decodeClassSkillZonesWire,
+  decodeDeathEchoesWire,
   decodeEnemyTacticalWire,
   decodeHubStateWire,
+  decodeNullRingsWire,
   decodePlayerTacticalWire,
   decodeProjectileWire,
   decodeTacticalPropsWire,
   encodeClassSkillZonesWire,
+  encodeDeathEchoesWire,
   encodeEnemyTacticalWire,
   encodeHubStateWire,
+  encodeNullRingsWire,
   encodePlayerTacticalWire,
   encodeProjectileWire,
   encodeTacticalPropsWire,
@@ -250,6 +254,10 @@ export class SnapshotDeltaEncoder {
     if (wireHub) wire.hs = wireHub;
     const wireProps = encodeTacticalPropsWire(snap.tacticalProps);
     if (wireProps) wire.tp = wireProps;
+    const wireRings = encodeNullRingsWire(snap.nullRings);
+    if (wireRings) wire.nr = wireRings;
+    const wireEchoes = encodeDeathEchoesWire(snap.deathEchoes);
+    if (wireEchoes) wire.de = wireEchoes;
     if (snap.fxEvents.length > 0) wire.fx = snap.fxEvents;
     return wire;
   }
@@ -440,6 +448,8 @@ export class SnapshotDeltaDecoder {
       ...(raw.dv ? { doorVote: raw.dv } : {}),
       ...(raw.hs ? { hubState: decodeHubStateWire(raw.hs) } : {}),
       ...(raw.tp ? { tacticalProps: decodeTacticalPropsWire(raw.tp) } : {}),
+      ...(raw.nr ? { nullRings: decodeNullRingsWire(raw.nr) } : {}),
+      ...(raw.de ? { deathEchoes: decodeDeathEchoesWire(raw.de) } : {}),
       fxEvents: raw.fx ?? [],
     };
   }

@@ -12,6 +12,7 @@ import { runGuardedProc } from '../core/combat/procExecutionContext';
 import type { PlayerEntity, ProjectileEntity } from '../core/types';
 import type { World } from '../core/World';
 import { SYNERGY_COMBAT_VALUES } from '../data/synergyBalance';
+import { isDomeBreakerThreat } from '../data/telegraphRules';
 import { spawnChainArc } from './RelicSystem';
 import { ensurePlayerSynergyRuntime, evaluatePlayerSynergies } from './synergyEvaluator';
 import { scalePassiveProcDamage } from './weapons/combatCommitmentAndParry';
@@ -30,9 +31,9 @@ export interface DeployableNetworkLinkState {
   readonly overdriveRemainingSec: number;
 }
 
-/** True when an enemy projectile represents a heavy telegraphed 2-HP attack that must never be passively absorbed. */
+/** True when an enemy projectile represents a T2 heavy telegraphed 2-HP attack that must never be passively absorbed. */
 export function isHeavyTelegraphedEnemyProjectile(proj: ProjectileEntity): boolean {
-  return Boolean(proj.isHeavyTelegraph || proj.damageAmount >= 2 || proj.damage >= 2);
+  return isDomeBreakerThreat(proj.isHeavyTelegraph ? 'T2' : undefined, proj.isHeavyTelegraph, Math.max(proj.damageAmount, proj.damage));
 }
 
 /** Pure deterministic collector of all active `zone_deployable` Tier 2 player<->node links (<= 160 px). */

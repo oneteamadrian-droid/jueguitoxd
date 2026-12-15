@@ -190,6 +190,27 @@ export function buildNetSnapshot(
         ...(e.stingerStacks > 0 ? { stingerStacks: Math.round(e.stingerStacks) } : {}),
         ...(e.rpgAffix ? { rpgAffix: e.rpgAffix } : {}),
         ...(e.bossVariantId ? { bossVariantId: e.bossVariantId } : {}),
+        ...(() => {
+          const vs = e.verbState;
+          if (!e.telegraphTier && !e.ruleAffix && !vs) return {};
+          return {
+            verbVisual: {
+              ...(e.telegraphTier ? { telegraphTier: e.telegraphTier } : {}),
+              ...(e.ruleAffix ? { ruleAffix: e.ruleAffix } : {}),
+              ...(vs?.shieldFacingAngle !== undefined ? { shieldFacingAngle: r2(vs.shieldFacingAngle) } : {}),
+              ...((vs?.shieldBrokenTimer ?? 0) > 0 ? { shieldBrokenTimer: r2(vs?.shieldBrokenTimer ?? 0) } : {}),
+              ...((vs?.channelTimer ?? 0) > 0 ? { channelTimer: r2(vs?.channelTimer ?? 0) } : {}),
+              ...((vs?.channelDuration ?? 0) > 0 ? { channelDuration: r2(vs?.channelDuration ?? 0) } : {}),
+              ...(vs?.tetherTargetIds && vs.tetherTargetIds.length > 0 ? { tetherTargetIds: vs.tetherTargetIds.slice(0, 4) } : {}),
+              ...((vs?.phasedTimer ?? 0) > 0 ? { phasedTimer: r2(vs?.phasedTimer ?? 0) } : {}),
+              ...((vs?.exposedTimer ?? 0) > 0 ? { exposedTimer: r2(vs?.exposedTimer ?? 0) } : {}),
+              ...((vs?.primedBlastTimer ?? 0) > 0 ? { primedBlastTimer: r2(vs?.primedBlastTimer ?? 0) } : {}),
+              ...(vs?.aegisOrbitAngle !== undefined ? { aegisOrbitAngle: r2(vs.aegisOrbitAngle) } : {}),
+              ...((vs?.gravityPullTimer ?? 0) > 0 ? { gravityPullTimer: r2(vs?.gravityPullTimer ?? 0) } : {}),
+              ...(vs?.reflectionPreview ? { reflectionPreview: { ...vs.reflectionPreview } } : {}),
+            },
+          };
+        })(),
         ...(e.activeAffix && e.activeAffixState
           ? {
               activeAffixVisual: {
@@ -282,6 +303,33 @@ export function buildNetSnapshot(
       : {}),
     ...(ctx.phase === 'hub' ? { hubState: buildNetHubSnapshot(world) } : {}),
     ...(ctx.phase !== 'hub' ? (() => { const tp = buildNetTacticalProps(world); return tp.length > 0 ? { tacticalProps: tp } : {}; })() : {}),
+    ...(world.runtime.nullRings.length > 0
+      ? {
+          nullRings: world.runtime.nullRings.map((r) => ({
+            id: r.id,
+            x: Math.round(r.x),
+            y: Math.round(r.y),
+            radius: r1(r.radius),
+            maxRadius: Math.round(r.maxRadius),
+            thickness: Math.round(r.thickness),
+          })),
+        }
+      : {}),
+    ...(world.runtime.deathEchoes.length > 0
+      ? {
+          deathEchoes: world.runtime.deathEchoes.map((d) => ({
+            id: d.id,
+            sourceArchetype: d.sourceArchetype,
+            x: Math.round(d.x),
+            y: Math.round(d.y),
+            radius: Math.round(d.radius),
+            angle: r2(d.angle),
+            attackRadius: Math.round(d.attackRadius),
+            timer: r2(d.timer),
+            maxTimer: r2(d.maxTimer),
+          })),
+        }
+      : {}),
     fxEvents: ctx.fx,
   };
 }

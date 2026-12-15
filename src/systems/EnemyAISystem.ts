@@ -21,8 +21,23 @@ import { updateBlinkerAI, updateMortarAI, updateSniperAI } from './enemyAI/enemy
 import { updateBulwarkAI, updateFeinterAI, updateSwarmerAI, updateZigZagAI } from './enemyAI/enemySkirmisherAI';
 import { updateCensorAI, updateLancerAI } from './enemyAI/enemySpecialistAI';
 import { updateAegisWardenAI, updateHarrierAI, updateRiftWeaverAI } from './enemyAI/newArchetypesAI';
+import { tickDeathEchoPhantoms, updateRuleEliteAffixTick } from './enemyAI/ruleEliteAffixes';
 import { getEnemySquadOrder, updateSquadTacticsBrain } from './enemyAI/squadTacticsBrain';
 import { tickEncounterHeavyStagger, trySpawnMidRoomReinforcements } from './enemyAI/stageEscalation';
+import {
+  updateAegisLancerAI,
+  updateCinderMortarAI,
+  updateNullSentinelAI,
+  updatePhaseStalkerAI,
+  updateRiftSiphonAI,
+  updateVolatileHuskAI,
+} from './enemyAI/verbArchetypesAI';
+import {
+  getEnemyVerbCadenceMultiplier,
+  getEnemyVerbSpeedMultiplier,
+  tickNullSentinelRings,
+} from './enemyAI/verbCounterplayHooks';
+import { tickTelegraphLockInCues } from './telegraphSystem';
 
 export { triggerEnemyFeint };
 
@@ -47,6 +62,9 @@ export function updateEnemyAISystem(
   // Track real sliding-window displacement & 3-level anti-static pressure per player + mid-room reinforcements
   tickEncounterHeavyStagger(world, dt);
   if (!ambientOnly) {
+    tickNullSentinelRings(world, dt);
+    tickDeathEchoPhantoms(world, dt);
+    tickTelegraphLockInCues(world);
     for (let p = 0; p < world.players.length; p++) {
       updateAntiStaticForPlayer(world, world.players[p], dt, true);
     }
@@ -92,9 +110,10 @@ export function updateEnemyAISystem(
       }
     }
 
-    // Elite affix periodic behaviors (classic, RPG extended, and 4 live tactical active affixes)
+    // Elite affix periodic behaviors (classic, RPG extended, active, and 6 rule-altering affixes)
     updateEliteAffixTick(world, e, dt);
     updateActiveEliteAffixTick(world, e, player, dt);
+    updateRuleEliteAffixTick(world, e, player, dt);
 
     // Status effects: Cryo chill & Poison DoT
     if (e.freezeTimer > 0) {
@@ -104,7 +123,7 @@ export function updateEnemyAISystem(
       }
     }
     const pactSpeedMult = pactStat * (1 + world.curses * 0.07) * (e.isBoss ? 1 : mutatorSpeedMult);
-    const chillMult = (e.freezeTimer > 0 ? (e.isBoss ? 0.68 : 0.45) : 1.0) * pactSpeedMult;
+    const chillMult = (e.freezeTimer > 0 ? (e.isBoss ? 0.68 : 0.45) : 1.0) * pactSpeedMult * getEnemyVerbSpeedMultiplier(e);
 
     if (e.poisonTimer > 0) {
       e.poisonTimer = Math.max(0, e.poisonTimer - dt);
@@ -130,7 +149,7 @@ export function updateEnemyAISystem(
     const distToPlayer = Math.hypot(dxToPlayer, dyToPlayer) || 1;
     const angleToPlayer = Math.atan2(dyToPlayer, dxToPlayer);
     const berserkerCadence = e.eliteAffix === 'berserker' && e.eliteTriggered ? ENCOUNTER_CONSTANTS.berserkerCadenceMult : 1.0;
-    const tetherCadence = getTetherCadenceMultiplier(e);
+    const tetherCadence = getTetherCadenceMultiplier(e) * getEnemyVerbCadenceMultiplier(e);
     const eliteCadence = (e.isElite ? 0.78 : 1.0) * berserkerCadence * tetherCadence * mutatorCadenceMult * stageCadenceMult;
 
     const order = getEnemySquadOrder(world, e.id);
@@ -158,6 +177,18 @@ export function updateEnemyAISystem(
       updateRiftWeaverAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
     } else if (e.archetype === 'harrier') {
       updateHarrierAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
+    } else if (e.archetype === 'aegis_lancer') {
+      updateAegisLancerAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
+    } else if (e.archetype === 'rift_siphon') {
+      updateRiftSiphonAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
+    } else if (e.archetype === 'cinder_mortar') {
+      updateCinderMortarAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
+    } else if (e.archetype === 'phase_stalker') {
+      updatePhaseStalkerAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
+    } else if (e.archetype === 'null_sentinel') {
+      updateNullSentinelAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
+    } else if (e.archetype === 'volatile_husk') {
+      updateVolatileHuskAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, order);
     } else if (e.archetype === 'boss') {
       updateBossAI(world, e, player, dt, ambientOnly, angleToPlayer, chillMult);
     }

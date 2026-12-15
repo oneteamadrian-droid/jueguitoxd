@@ -8,6 +8,7 @@ import { getVfxRng } from '../core/world/worldVfx';
 import { FEEL } from '../data/feel';
 import { updateEnvironmentCollisions } from './collisionEnvironment';
 import { checkFrontalShieldReflection } from './enemyAI/eliteActiveAffixes';
+import { checkNewArchetypeOrAffixShieldBlock, detonateReflectedCinderShell, isEnemyPhasedIntangible } from './enemyAI/verbCounterplayHooks';
 import { getRelicCount } from './RelicSystem';
 import { onProjectileBounceRelics, onProjectileHitEnemyRelics } from './relicCombatHooks';
 import { tryInterceptProjectileWithParry } from './weapons/combatCommitmentAndParry';
@@ -175,6 +176,8 @@ export function updateCollisionSystem(world: World, dt: number): void {
     if (proj.life <= 0) {
       if (proj.kind === 'rocket') {
         world.detonateExplosion(proj.x, proj.y, proj.splashRadius, proj.damage, proj.selfDamage, 'rocket', true);
+      } else if (proj.cinderShell && proj.owner === 'player') {
+        detonateReflectedCinderShell(world, proj);
       } else {
         onExoticProjectileExpireOrWall(world, player, proj);
       }
@@ -300,7 +303,7 @@ export function updateCollisionSystem(world: World, dt: number): void {
 
       for (let c = 0; c < candidates.length; c++) {
         const enemy = candidates[c];
-        if (enemy.dying || proj.hitIds.includes(enemy.id)) continue;
+        if (enemy.dying || proj.hitIds.includes(enemy.id) || isEnemyPhasedIntangible(enemy)) continue;
         if (
           segmentIntersectsCircle(
             proj.prevX,
@@ -317,17 +320,15 @@ export function updateCollisionSystem(world: World, dt: number): void {
             world.shotsHit += 1;
           }
 
-          if (proj.kind === 'rocket' || proj.kind === 'acid_flask') {
-            if (proj.kind === 'rocket') {
-              world.detonateExplosion(proj.x, proj.y, proj.splashRadius, proj.damage, proj.selfDamage, 'rocket', true);
-            } else {
-              onExoticProjectileExpireOrWall(world, player, proj);
-            }
+          if (proj.kind === 'rocket' || proj.kind === 'acid_flask' || (proj.cinderShell && proj.owner === 'player')) {
+            if (proj.kind === 'rocket') world.detonateExplosion(proj.x, proj.y, proj.splashRadius, proj.damage, proj.selfDamage, 'rocket', true);
+            else if (proj.cinderShell) detonateReflectedCinderShell(world, proj);
+            else onExoticProjectileExpireOrWall(world, player, proj);
             world.projectiles.release(proj);
             return;
           }
 
-          if (checkFrontalShieldReflection(world, enemy, proj)) {
+          if (checkFrontalShieldReflection(world, enemy, proj) || checkNewArchetypeOrAffixShieldBlock(world, enemy, proj)) {
             world.projectiles.release(proj);
             return;
           }

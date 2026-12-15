@@ -6,6 +6,7 @@ import { getVfxRng } from '../core/world/worldVfx';
 import { onExtendedAffixHitPlayer } from '../core/rpg/rpgEncounterDirector';
 import { FEEL } from '../data/feel';
 import { ANTI_STATIC_CONFIG } from './enemyAI/antiStaticPressure';
+import { isEnemyPhasedIntangible, tryParryEnemyStrike } from './enemyAI/verbCounterplayHooks';
 import { getGoldMultiplierFromRelics } from './RelicSystem';
 import { onGoldPickupRelics } from './relicMobilityHooks';
 
@@ -22,6 +23,12 @@ function contactLabelForEnemy(e: EnemyEntity): string {
   if (e.archetype === 'aegis_warden') return 'Guardián Égida';
   if (e.archetype === 'rift_weaver') return 'Tejedor de Grietas';
   if (e.archetype === 'harrier') return 'Hostigador Orbital';
+  if (e.archetype === 'aegis_lancer') return 'Baluarte';
+  if (e.archetype === 'rift_siphon') return 'Canalizador';
+  if (e.archetype === 'cinder_mortar') return 'Artillero';
+  if (e.archetype === 'phase_stalker') return 'Cazador';
+  if (e.archetype === 'null_sentinel') return 'Supresor';
+  if (e.archetype === 'volatile_husk') return 'Disruptor';
   return 'Acechador de Hoja';
 }
 
@@ -122,17 +129,22 @@ export function updateEnvironmentCollisions(
       if (zone.tickAccum >= 0.35) {
         zone.tickAccum -= 0.35;
         const burnDmg = Math.max(5, Math.round((zone.dps ?? 24) * 0.35));
-        const owner =
-          zone.ownerSlot !== undefined ? (world.getPlayerBySlot(zone.ownerSlot) ?? world.player) : world.player;
-        world.withPlayer(owner, () => {
-          for (let i = 0; i < world.enemies.length; i++) {
-            const e = world.enemies[i];
-            if (e.dying) continue;
-            if (Math.hypot(e.x - zone.x, e.y - zone.y) <= zone.radius + e.radius * 0.45) {
-              world.damageEnemy(e, burnDmg, 0, 0, false);
-            }
+        if (zone.ownerSlot === undefined) {
+          for (const victim of world.playersInCircle(zone.x, zone.y, zone.radius - 4)) {
+            world.withPlayer(victim, () => world.damagePlayer(1, 'Brasas Ardientes'));
           }
-        });
+        } else {
+          const owner = world.getPlayerBySlot(zone.ownerSlot) ?? world.player;
+          world.withPlayer(owner, () => {
+            for (let i = 0; i < world.enemies.length; i++) {
+              const e = world.enemies[i];
+              if (e.dying) continue;
+              if (Math.hypot(e.x - zone.x, e.y - zone.y) <= zone.radius + e.radius * 0.45) {
+                world.damageEnemy(e, burnDmg, 0, 0, false);
+              }
+            }
+          });
+        }
       }
       continue;
     }
@@ -172,14 +184,15 @@ export function updateEnvironmentCollisions(
       tryOpenSecretWallAt(world, mortar.x, mortar.y, mortar.radius, 'mortar');
 
       if (mortar.spawnZoneKind && world.statusZones.length < 16) {
+        const emberLife = mortar.emberDurationSec ?? ANTI_STATIC_CONFIG.hostileZoneDurationSec;
         world.statusZones.push({
           id: world.allocId(),
           kind: mortar.spawnZoneKind,
           x: mortar.x,
           y: mortar.y,
           radius: Math.max(52, Math.round(mortar.radius * 0.92)),
-          life: ANTI_STATIC_CONFIG.hostileZoneDurationSec,
-          maxLife: ANTI_STATIC_CONFIG.hostileZoneDurationSec,
+          life: emberLife,
+          maxLife: emberLife,
           dps: mortar.spawnZoneKind === 'fire' ? 14 : undefined,
           tickAccum: 0,
         });
@@ -265,11 +278,14 @@ export function updateEnvironmentCollisions(
     const nearby = world.enemyGrid.queryRadius(victim.x, victim.y, victim.radius + 54, queryBuffer);
     for (let i = 0; i < nearby.length; i++) {
       const e = nearby[i];
-      if (e.dying || (e.isBoss && e.phaseTransitionTimer > 0) || (e.contactDamageGraceTimer ?? 0) > 0) continue;
+      if (e.dying || isEnemyPhasedIntangible(e) || (e.isBoss && e.phaseTransitionTimer > 0) || (e.contactDamageGraceTimer ?? 0) > 0) continue;
       const dx = victim.x - e.x;
       const dy = victim.y - e.y;
       const minDist = victim.radius + e.radius - 3;
       if (dx * dx + dy * dy <= minDist * minDist) {
+        if (e.archetype === 'aegis_lancer' && e.attackState === 'active' && tryParryEnemyStrike(world, victim, e, 'aegis_charge', e.x, e.y)) {
+          continue;
+        }
         const contactDmg = e.attackState === 'active' ? (e.damageAmount ?? 1) : 1;
         if (world.withPlayer(victim, () => world.damagePlayer(contactDmg, contactLabelForEnemy(e)))) {
           onExtendedAffixHitPlayer(world, e);

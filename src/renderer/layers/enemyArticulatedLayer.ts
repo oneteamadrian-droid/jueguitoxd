@@ -13,6 +13,7 @@ import {
   drawHarrierArticulated,
   drawRiftWeaverArticulated,
 } from './enemyArticulatedTactical';
+import { drawNewVerbArchetypeSprite } from './enemyVerbSprites';
 
 /**
  * Acechador de Hoja (`feinter`):
@@ -344,6 +345,11 @@ export function drawArticulatedNormalEnemy(
   isHitFlash = false,
 ): void {
   const lookAng = Math.atan2(toPlayerY, toPlayerX);
+
+  if (drawNewVerbArchetypeSprite(ctx, e, fill, lookAng, pulseClock, isHitFlash)) {
+    drawElitePhysicalGear(ctx, e, e.radius, pulseClock, isHitFlash);
+    return;
+  }
 
   if (e.archetype === 'feinter') {
     drawFeinterArticulated(ctx, e, fill, lookAng, pulseClock, isHitFlash);

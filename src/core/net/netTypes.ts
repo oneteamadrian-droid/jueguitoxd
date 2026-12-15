@@ -12,6 +12,7 @@ import type {
   RpgWeaponMasteryState,
 } from '../../data/rpgCore';
 import type { BossVariantId, ExtendedEliteAffixId } from '../../data/rpgEncounters';
+import type { NetEnemyVerbVisual } from '../enemyVerbTypes';
 import type { ActiveEliteAffixId, PlayerStats, PlayerSynergies, UpgradeOption } from '../entityTypes';
 import type { NetHubSnapshot } from '../hub/cityHubState';
 import type {
@@ -122,7 +123,9 @@ export interface NetFxEvent {
     | 'fantasy_tier'
     | 'catalyst'
     | 'peak_moment'
-    | 'chalice_dry';
+    | 'chalice_dry'
+    | 'channel_interrupt'
+    | 'shield_clang';
   x?: number;
   y?: number;
   weapon?: WeaponId;
@@ -292,6 +295,7 @@ export interface NetWorldSnapshot {
     stingerStacks?: number;
     rpgAffix?: ExtendedEliteAffixId;
     bossVariantId?: BossVariantId;
+    verbVisual?: NetEnemyVerbVisual;
   }>;
   projectiles: Array<{
     id: number;
@@ -365,5 +369,17 @@ export interface NetWorldSnapshot {
   } | null;
   hubState?: NetHubSnapshot;
   tacticalProps?: NetTacticalPropState[];
+  nullRings?: Array<{ id: number; x: number; y: number; radius: number; maxRadius: number; thickness: number }>;
+  deathEchoes?: Array<{
+    id: number;
+    sourceArchetype: EnemyArchetype;
+    x: number;
+    y: number;
+    radius: number;
+    angle: number;
+    attackRadius: number;
+    timer: number;
+    maxTimer: number;
+  }>;
   fxEvents: NetFxEvent[];
 }

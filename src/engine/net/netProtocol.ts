@@ -19,8 +19,10 @@ import type {
   PlayerInputCommand,
   ProjectileKind,
   RoomMutatorId,
+  RuleEliteAffixId,
   SquadLoadoutSnapshot,
   StatusZoneEntity,
+  TelegraphTier,
   TurretPodEntity,
   UpgradeModalMode,
   WeaponId,
@@ -229,6 +231,22 @@ export interface CompactWireActiveAffixVisual {
   y?: number;
 }
 
+export interface CompactWireEnemyVerbVisual {
+  tt?: TelegraphTier;
+  rf?: RuleEliteAffixId;
+  sf?: number;
+  sb?: number;
+  ct?: number;
+  cd?: number;
+  tl?: number[];
+  ph?: number;
+  ex?: number;
+  pb?: number;
+  ao?: number;
+  gp?: number;
+  rp?: [number, number, number, number, number, number];
+}
+
 export interface CompactWireEnemy {
   id: number;
   ar: EnemyArchetype;
@@ -269,6 +287,7 @@ export interface CompactWireEnemy {
   sg?: number;
   ra?: ExtendedEliteAffixId;
   bv?: BossVariantId;
+  vv?: CompactWireEnemyVerbVisual;
 }
 
 /** [id, ownerBit(0=player,1=enemy), kind, x, y, vx, vy, radius, color, flagsBitmask?, relicTint?] */
@@ -379,6 +398,8 @@ export interface CompactWireSnapshot {
   dv?: NetWorldSnapshot['doorVote'];
   hs?: CompactWireHubState;
   tp?: CompactWireTacticalProp[];
+  nr?: Array<[number, number, number, number, number, number]>;
+  de?: Array<[number, EnemyArchetype, number, number, number, number, number, number, number]>;
   fx?: NetFxEvent[];
 }
 

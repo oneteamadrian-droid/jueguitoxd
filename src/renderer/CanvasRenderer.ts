@@ -48,6 +48,8 @@ import {
   type PeakVisualBurstState,
 } from './layers/synergyPeakLayer';
 import { collectDeployableNetworkLinks } from '../systems/synergyDeployableNetwork';
+import { collectEnemyEncounterVisualState } from '../systems/telegraphSystem';
+import { drawUnifiedEnemyOverlays, drawUnifiedTelegraphsGround } from './layers/unifiedTelegraphLayer';
 import {
   drawBiomeAmbientParticles,
   drawBiomeAnimatedRoomDetails,
@@ -59,6 +61,7 @@ import { drawYSortedWorld } from './depth/ySortedWorldLayer';
 import type {
   CatalystVisualEvent,
   DeployableNetworkLinkState,
+  EnemyEncounterVisualSnapshot,
   FantasyTierVisualEvent,
   IGameRenderer,
   PeakMomentRenderState,
@@ -85,6 +88,13 @@ export class CanvasRenderer implements IGameRenderer {
   private orientationRafId: number | null = null;
   private peakBurst: (PeakVisualBurstState & { fantasyId: PeakMomentVisualEvent['fantasyId']; durationSec: number }) | null = null;
   private activeDeployableLinks: DeployableNetworkLinkState[] = [];
+  private enemyVisualState: EnemyEncounterVisualSnapshot = {
+    telegraphs: [],
+    directionalShields: [],
+    channels: [],
+    tethers: [],
+    eliteAffixes: [],
+  };
   private recentSynergyEvents: SynergyVisualEvent[] = [];
 
   constructor(canvas?: HTMLCanvasElement) {
@@ -181,6 +191,10 @@ export class CanvasRenderer implements IGameRenderer {
 
   public getRecentSynergyEvents(): readonly SynergyVisualEvent[] {
     return this.recentSynergyEvents;
+  }
+
+  public getEnemyVisualState(): EnemyEncounterVisualSnapshot {
+    return this.enemyVisualState;
   }
 
   public resize(width?: number, height?: number): void {
@@ -311,8 +325,10 @@ export class CanvasRenderer implements IGameRenderer {
     drawPeakMomentWorldVfx(ctx, world, alpha, this.pulseClock);
 
     // 3. Enemy & Boss ground telegraphs strictly ABOVE all player synergy/Catalyst/Peak VFX
+    this.enemyVisualState = collectEnemyEncounterVisualState(world);
     drawMortarTelegraphs(ctx, world);
     drawBossBeamTelegraphs(ctx, world, this.pulseClock);
+    drawUnifiedTelegraphsGround(ctx, world, this.enemyVisualState, this.pulseClock);
     drawSecretWallAndDust(ctx, world, this.pulseClock);
     drawRouteDoorsAndTooltips(ctx, world, palette, theme, this.pulseClock);
 
@@ -325,6 +341,7 @@ export class CanvasRenderer implements IGameRenderer {
     drawYSortedWorld(ctx, world, palette, theme, alpha, this.pulseClock);
 
     // 6. High-contrast combat overlays & two-pass projectiles (enemy projectiles strictly on top)
+    drawUnifiedEnemyOverlays(ctx, world, this.enemyVisualState, this.pulseClock);
     drawEnemyClassStatuses(ctx, world, alpha, this.pulseClock);
     drawClassPlayerOverlays(ctx, world, alpha, this.pulseClock);
     drawWeaponChargeIndicator(ctx, world, alpha);

@@ -4,7 +4,7 @@
  * Replaces the 6 scattered gameplay WeakMaps (`campaignCtx`, `tacticalProps`, `cityHub`,
  * `squadBrain`, `parryRuntime`, `standaloneClock`) with plain serializable records.
  */
-import type { ObstacleRect, RoomEncounterRuntime } from '../types';
+import type { DeathEchoPhantom, ExpandingNullRing, ObstacleRect, RoomEncounterRuntime } from '../types';
 import type { CityHubState } from '../hub/cityHubState';
 import type { WorldCampaignRunContext } from '../rpg/campaignAndContracts';
 import type { TacticalPropEntity } from './tacticalRoomProps';
@@ -59,6 +59,8 @@ export interface RunStateStore {
   standaloneClock: Record<number, number>;
   procContext: ProcExecutionContext;
   synergyBySlot: Record<number, PlayerSynergyRuntime>;
+  nullRings: ExpandingNullRing[];
+  deathEchoes: DeathEchoPhantom[];
   stageGraph: StageGraph | null;
   roomStatesByNodeId: Record<string, PersistedStageRoomState>;
   nextEntityId: number;
@@ -114,6 +116,8 @@ export function createRunStateStore(): RunStateStore {
     standaloneClock: {},
     procContext: createProcExecutionContext(),
     synergyBySlot: {},
+    nullRings: [],
+    deathEchoes: [],
     stageGraph: null,
     roomStatesByNodeId: {},
     nextEntityId: 1,
@@ -127,6 +131,8 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.standaloneClock = {};
   store.procContext = createProcExecutionContext();
   store.synergyBySlot = {};
+  store.nullRings = [];
+  store.deathEchoes = [];
   store.stageGraph = null;
   store.roomStatesByNodeId = {};
 }

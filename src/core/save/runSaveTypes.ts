@@ -98,6 +98,8 @@ export interface RunSaveCodexDiscoveries {
   fantasies: string[];
   catalysts: string[];
   peakMoments: string[];
+  enemies?: string[];
+  affixes?: string[];
 }
 
 export interface RunSuspendSaveV1 {

@@ -1,34 +1,20 @@
-import { ARENA_CONFIG, getCoopScaling } from '../config';
+import { ARENA_CONFIG } from '../config';
 import type { EnemyArchetype } from '../types';
 import type { World } from '../World';
-import { getStageExtraEnemyCount } from '../../data/balance';
 import { BOSS_TAUNT_DURATION_SEC, getBossConfig, pickBossForStage } from '../../data/bosses';
 import { getCampaignActById } from '../../data/campaignActs';
 import { getExpeditionStageDef, MINIBOSS_BALANCE } from '../../data/expeditionStages';
-import { ROOM_MUTATOR_MAP, rollEliteAffix } from '../../data/encounters';
+import { ROOM_MUTATOR_MAP } from '../../data/encounters';
 import { getActiveStageGraph, getCurrentStageNode } from '../expedition/stageRoomPersistence';
 import { computeCampaignActCombatModifiers, getWorldCampaignContext } from '../rpg/campaignAndContracts';
 import { createEnemy } from '../../entities/Enemy';
 import { SeededRng } from '../../engine/SeededRng';
+import { spawnDirectedEncounter } from '../../systems/encounterDirector';
 import { resetEncounterRuntime } from '../../systems/encounterHooks';
 import {
-  assignActiveEliteAffix,
-  rollActiveEliteAffix,
-  rollStage3PairedClassicAffix,
-} from '../../systems/enemyAI/eliteActiveAffixes';
-import {
-  applyBiomeAndExtendedAffix,
   applyBossVariantToBoss,
   resolveBossVariant,
-  rollExtendedEliteAffix,
-  selectSpecialEncounterEvent,
 } from '../rpg/rpgEncounterDirector';
-import {
-  assignGeometryAwareSpawns,
-  composeTacticalSquad,
-  selectTacticalEncounterCategory,
-} from '../rpg/tacticalEncounterDirector';
-import type { ExtendedEliteAffixId } from '../../data/rpgEncounters';
 import { initWorldTacticalProps } from './tacticalRoomProps';
 
 export function spawnRoomHazards(world: World): void {
@@ -60,6 +46,8 @@ export function spawnRoomTraps(world: World): void {
 
 export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleMode: boolean): void {
   world.enemies = [];
+  world.runtime.nullRings = [];
+  world.runtime.deathEchoes = [];
   world.activeAttackTokens = 0;
   world.roomElapsedTime = 0;
   world.roomClearAnnounced = false;
@@ -137,100 +125,9 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
     return;
   }
 
-  const coop = getCoopScaling(world.playerCount);
   const mutator = world.room.mutator;
-  const stageBonus = getStageExtraEnemyCount(world.room.floorNumber) + (stageDef?.extraEnemyCount ?? 0);
-  const baseCount = Math.min(world.room.enemySpawns.length, 7 + Math.floor((roomNumber - 1) * 0.95) + stageBonus);
-  let desiredCount = Math.min(26, baseCount + coop.enemyCountBonus);
-  if (mutator === 'ambush_waves') {
-    desiredCount = Math.max(4, Math.round(desiredCount * 0.68));
-  } else if (mutator === 'elite_hunt') {
-    desiredCount = Math.max(6, desiredCount);
-  }
-
-  const stageNumber = world.room.floorNumber;
-  const blueprint = selectTacticalEncounterCategory(
-    spawnRng,
-    stageNumber,
-    world.route.lastEncounterType,
-    world.room.isEliteRoom,
-  );
-  world.route.lastEncounterType = blueprint.id;
-  world.encounter.encounterType = blueprint.label;
-
-  const specialEvent = selectSpecialEncounterEvent(
-    spawnRng,
-    roomNumber,
-    world.room.riskSkulls ?? 1,
-    world.room.isEliteRoom,
-  );
-  world.room.encounterSynergyName = specialEvent ? specialEvent.name : blueprint.label;
-
-  const shieldChance = roomNumber <= 1 ? 0 : Math.min(0.68, 0.2 + (roomNumber - 2) * 0.065);
-  const specialEliteSlots =
-    stageNumber >= 2
-      ? specialEvent?.id === 'double_elite_duel'
-        ? 2
-        : specialEvent?.id === 'optional_guardian'
-          ? 1
-          : blueprint.bonusElites
-      : 0;
   const campaignExtraElite = actMods && spawnRng.chance(actMods.extraEliteChance) ? 1 : 0;
-  const eliteSlots = Math.max(mutator === 'elite_hunt' ? 2 : world.room.isEliteRoom ? 1 : 0, specialEliteSlots) + campaignExtraElite;
-  const roster = composeTacticalSquad(
-    spawnRng,
-    stageNumber,
-    roomNumber,
-    world.room.biomeId,
-    desiredCount,
-    blueprint,
-    specialEvent?.coreSquad,
-  );
-  const assignedSpawns = assignGeometryAwareSpawns(world.room, roster);
-  const usedRpgAffixes: ExtendedEliteAffixId[] = [];
-
-  for (let i = 0; i < desiredCount; i++) {
-    const isElite = i < eliteSlots;
-    const archetype: EnemyArchetype = roster[i] ?? 'feinter';
-    const baseClassicAffix = isElite ? rollEliteAffix(spawnRng, roomNumber) : undefined;
-    const activeAffix = isElite ? rollActiveEliteAffix(spawnRng, archetype, baseClassicAffix) : undefined;
-    const eliteAffix =
-      isElite && activeAffix
-        ? rollStage3PairedClassicAffix(spawnRng, stageNumber, activeAffix, baseClassicAffix)
-        : baseClassicAffix;
-    const rpgAffix = isElite ? rollExtendedEliteAffix(spawnRng, world.room.biomeId, usedRpgAffixes) : undefined;
-    if (rpgAffix) usedRpgAffixes.push(rpgAffix);
-    const hasShield = isElite ? spawnRng.chance(0.75) : shieldChance > 0 && spawnRng.chance(shieldChance);
-    const basePos = assignedSpawns[i] ?? world.room.enemySpawns[i % world.room.enemySpawns.length];
-    const edge = ARENA_CONFIG.wallThickness + 36;
-    const pos =
-      i < world.room.enemySpawns.length
-        ? basePos
-        : {
-            x: Math.max(edge, Math.min(world.room.width - edge, basePos.x + spawnRng.range(-52, 52))),
-            y: Math.max(edge, Math.min(world.room.height - edge, basePos.y + spawnRng.range(-52, 52))),
-          };
-    const enemy = createEnemy(world.allocId(), archetype, pos, roomNumber, spawnRng, {
-      isElite,
-      eliteAffix,
-      hasShield,
-      playerCount: world.playerCount,
-    });
-    if (activeAffix) {
-      assignActiveEliteAffix(enemy, activeAffix);
-    }
-    const combinedHpMult = (actMods?.enemyHpMult ?? 1) * (stageDef?.enemyHpScale ?? 1);
-    if (combinedHpMult > 1) {
-      enemy.maxHp = Math.round(enemy.maxHp * combinedHpMult);
-      enemy.hp = enemy.maxHp;
-    }
-    if (roomNumber >= 2 || rpgAffix) {
-      applyBiomeAndExtendedAffix(enemy, world.room.biomeId, rpgAffix);
-    }
-    world.enemies.push(enemy);
-  }
-  world.encounter.initialEnemyCount = world.enemies.length;
-  world.encounter.midRoomReinforcementsSpawned = false;
+  const plan = spawnDirectedEncounter(world, roomNumber, { extraElites: campaignExtraElite });
 
   if (mutator !== 'none') {
     const meta = ROOM_MUTATOR_MAP[mutator];
@@ -241,13 +138,15 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
       meta.accentColor,
       1.18,
     );
-  } else if (specialEvent) {
+  } else {
     world.spawnFloatingText(
       world.room.width * 0.5,
       world.room.height * 0.5 - 70,
-      `☠ ${specialEvent.name.toUpperCase()}`,
-      '#d92638',
-      1.16,
+      `⚔ ${plan.composition.name.toUpperCase()}`,
+      '#c9973e',
+      1.08,
     );
   }
+  void ARENA_CONFIG;
+  void stageDef;
 }

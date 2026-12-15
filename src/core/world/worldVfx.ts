@@ -73,8 +73,22 @@ export interface SpawnProjectileParams {
 
 export function spawnProjectile(world: World, params: SpawnProjectileParams): ProjectileEntity {
   const slot = world.projectiles.acquire();
+  let bouncesLeft = params.bouncesLeft ?? 0;
+  if (params.owner === 'enemy' && bouncesLeft === 0) {
+    for (let i = 0; i < world.enemies.length; i++) {
+      const e = world.enemies[i];
+      if (!e.dying && e.ruleAffix === 'prismatic_link') {
+        const d = Math.hypot(e.x - params.x, e.y - params.y);
+        if (d <= e.radius + 32) {
+          bouncesLeft = 1;
+          break;
+        }
+      }
+    }
+  }
   const initParams = {
     ...params,
+    bouncesLeft,
     // Shots belong to whoever is acting when they are fired (needed for per-player synergies and kill credit).
     ownerSlot: params.owner === 'player' ? world.player.slot : 0,
     id: world.allocId(),

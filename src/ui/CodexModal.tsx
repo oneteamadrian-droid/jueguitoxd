@@ -4,9 +4,12 @@ import { getCachedRpgProfile } from '../core/rpg/rpgPersistence';
 import { BESTIARY_TACTICAL_INTEL } from '../data/campaignWorldLore';
 import { WEAPON_LIST, WEAPON_RARITY_META } from '../data/weapons';
 import { BOSS_CATALOG } from '../data/bosses';
+import { RULE_ELITE_AFFIX_CATALOG } from '../data/eliteAffixes';
+import { NEW_ENEMY_ARCHETYPES } from '../data/enemyArchetypesNew';
 import { NARRATIVE_EVENTS } from '../data/narrativeEvents';
 import { RELIC_CATALOG, RELIC_RARITY_META, RELIC_TAG_LABELS, TAG_SYNERGIES } from '../data/relics';
 import { CATALYST_CATALOG, RUN_FANTASY_CATALOG } from '../data/runFantasies';
+import { CodexBestiaryAffixes } from './CodexBestiaryAffixes';
 import { CodexSynergyTab } from './CodexSynergyTab';
 
 interface CodexModalProps {
@@ -42,6 +45,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
   const synSet = useMemo(() => new Set(codex.synergies), [codex.synergies]);
   const weapSet = useMemo(() => new Set(codex.weapons), [codex.weapons]);
   const enemySet = useMemo(() => new Set(codex.enemies), [codex.enemies]);
+  const affixSet = useMemo(() => new Set(codex.affixes), [codex.affixes]);
   const bossSet = useMemo(() => new Set(codex.bosses), [codex.bosses]);
   const eventSet = useMemo(() => new Set(codex.events), [codex.events]);
 
@@ -57,7 +61,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
     {
       id: 'bestiary',
       label: 'Bestiario',
-      count: `${codex.enemies.length + codex.bosses.length}/${NORMAL_ENEMY_LABELS.length + BOSS_CATALOG.length}`,
+      count: `${codex.enemies.length + codex.affixes.length + codex.bosses.length}/${NORMAL_ENEMY_LABELS.length + NEW_ENEMY_ARCHETYPES.length + RULE_ELITE_AFFIX_CATALOG.length + BOSS_CATALOG.length}`,
     },
     { id: 'events', label: 'Eventos', count: `${codex.events.length}/${NARRATIVE_EVENTS.length}` },
     { id: 'expeditions', label: 'Expediciones', count: `${expeditionLog.length}` },
@@ -199,6 +203,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
 
           {tab === 'bestiary' && (
             <>
+              <CodexBestiaryAffixes discoveredEnemies={enemySet} discoveredAffixes={affixSet} />
               {NORMAL_ENEMY_LABELS.map((e) => {
                 const seen = enemySet.has(e.id);
                 const intel = BESTIARY_TACTICAL_INTEL[e.id];

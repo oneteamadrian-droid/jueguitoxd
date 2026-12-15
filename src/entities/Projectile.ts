@@ -107,6 +107,7 @@ export function initProjectile(
   proj.hitIds.length = 0;
   proj.color = params.color;
   proj.parryReflected = false;
+  proj.cinderShell = undefined;
   return proj;
 }
 

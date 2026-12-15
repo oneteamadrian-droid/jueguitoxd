@@ -2,6 +2,7 @@ import { FEEL } from '../../data/feel';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { createPickup } from '../../entities/Pickup';
 import { onEnemyKilledEncounter } from '../../systems/encounterHooks';
+import { onRuleEliteAffixKilled } from '../../systems/enemyAI/ruleEliteAffixes';
 import { onEnemyKilledRelics } from '../../systems/relicCombatHooks';
 import { onClassSkillEnemyKilled } from '../../systems/skills/skillCombatHooks';
 import { onEquipmentEnemyKilled } from '../../systems/rpg/equipmentCombatHooks';
@@ -37,6 +38,7 @@ export function finalizeEnemyDeath(
     if (enemy.bossArchetype) recordCodexDiscovery('bosses', enemy.bossArchetype);
   } else {
     recordCodexDiscovery('enemies', enemy.archetype);
+    if (enemy.ruleAffix) recordCodexDiscovery('affixes', enemy.ruleAffix);
   }
 
   const cfg = ENEMY_CONFIGS[enemy.archetype];
@@ -88,6 +90,7 @@ export function finalizeEnemyDeath(
 
   onEnemyKilledRelics(world, world.player, enemy, finalDamage);
   onEnemyKilledEncounter(world, enemy);
+  onRuleEliteAffixKilled(world, enemy);
   onClassSkillEnemyKilled(world, world.player, enemy);
   onEquipmentEnemyKilled(world, world.player, enemy);
   onSynergyEnemyKilled(world, world.player, enemy, finalDamage);
