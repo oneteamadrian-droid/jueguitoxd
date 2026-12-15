@@ -25,6 +25,7 @@ export const ENGINE_CONFIG = {
   maxSubSteps: 5,
   spatialCellSize: 96,
   projectilePoolCapacity: 560,
+  projectilePoolMaxCapacity: 1120,
   particlePoolCapacity: 700,
   floatingTextPoolCapacity: 80,
 } as const;

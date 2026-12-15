@@ -2,7 +2,7 @@ import { ARENA_CONFIG } from '../config';
 import { FEEL } from '../../data/feel';
 import type { FloatingTextEntity, ParticleEntity, ProjectileEntity, ProjectileKind } from '../types';
 import type { World } from '../World';
-import { initProjectile } from '../../entities/Projectile';
+import { createEmptyProjectile, initProjectile } from '../../entities/Projectile';
 import type { SeededRng } from '../../engine/SeededRng';
 
 /**
@@ -71,12 +71,18 @@ export interface SpawnProjectileParams {
 
 export function spawnProjectile(world: World, params: SpawnProjectileParams): ProjectileEntity {
   const slot = world.projectiles.acquire();
-  return initProjectile(slot, {
+  const initParams = {
     ...params,
     // Shots belong to whoever is acting when they are fired (needed for per-player synergies and kill credit).
     ownerSlot: params.owner === 'player' ? world.player.slot : 0,
     id: world.allocId(),
-  });
+  };
+  if (!slot) {
+    const dropped = initProjectile(createEmptyProjectile(), initParams);
+    dropped.active = false;
+    return dropped;
+  }
+  return initProjectile(slot, initParams);
 }
 
 export function spawnBeamFlash(
@@ -177,6 +183,7 @@ export function spawnParticles(
   const rng = getVfxRng(world);
   for (let i = 0; i < count; i++) {
     const pt = world.particles.acquire();
+    if (!pt) continue;
     const angle = rng.next() * Math.PI * 2;
     const mag = speed * (0.28 + rng.next() * 0.72);
     pt.x = x;
@@ -206,6 +213,7 @@ export function spawnDirectionalParticles(
   const baseAngle = Math.atan2(dirY, dirX);
   for (let i = 0; i < count; i++) {
     const pt = world.particles.acquire();
+    if (!pt) continue;
     const angle = baseAngle + (rng.next() - 0.5) * spreadRad * 2;
     const mag = speed * (0.45 + rng.next() * 0.65);
     pt.x = x;
@@ -229,6 +237,7 @@ export function spawnFloatingText(
   scale = 1,
 ): void {
   const ft = world.floatingTexts.acquire();
+  if (!ft) return;
   ft.x = x;
   ft.y = y;
   ft.vy = -56;

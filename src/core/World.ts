@@ -10,7 +10,7 @@ import type {
   ShockwaveEffect, SlashEffect, SquadSeat, StatusZoneEntity, TurretPodEntity,
   UpgradeModalMode, UpgradeOption, WeaponId,
 } from './types';
-import { createEmptyProjectile } from '../entities/Projectile';
+import { createEmptyProjectile, getProjectileRecyclePriority } from '../entities/Projectile';
 import type { EventBus } from '../engine/EventBus';
 import { ObjectPool } from '../engine/ObjectPool';
 import { createRngStreams, type RngStreamRegistry } from '../engine/rngStreams';
@@ -141,9 +141,18 @@ export class World {
     this.rng = new SeededRng(this.seed);
     this.rngs = createRngStreams(this.rng);
 
-    this.projectiles = new ObjectPool(ENGINE_CONFIG.projectilePoolCapacity, createEmptyProjectile);
-    this.particles = new ObjectPool(ENGINE_CONFIG.particlePoolCapacity, vfx.createEmptyParticle);
-    this.floatingTexts = new ObjectPool(ENGINE_CONFIG.floatingTextPoolCapacity, vfx.createEmptyFloatingText);
+    this.projectiles = new ObjectPool(ENGINE_CONFIG.projectilePoolCapacity, createEmptyProjectile, {
+      overflowPolicy: 'grow',
+      maxCapacity: ENGINE_CONFIG.projectilePoolMaxCapacity,
+      exhaustedFallback: 'recycle-oldest',
+      recyclePriority: getProjectileRecyclePriority,
+    });
+    this.particles = new ObjectPool(ENGINE_CONFIG.particlePoolCapacity, vfx.createEmptyParticle, {
+      overflowPolicy: 'drop',
+    });
+    this.floatingTexts = new ObjectPool(ENGINE_CONFIG.floatingTextPoolCapacity, vfx.createEmptyFloatingText, {
+      overflowPolicy: 'recycle-oldest',
+    });
     this.enemyGrid = new SpatialHashGrid<EnemyEntity>(ENGINE_CONFIG.spatialCellSize);
 
     this.room = generateRoomLayout(this.seed, 1, 'south');
