@@ -1,7 +1,10 @@
 import type { ShockwaveEffect, StatusZoneEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { SYNERGY_VFX_POLICY } from '../../data/synergyBalance';
 import { INK } from './drawUtils';
 import { drawRitualSigil } from './sigilArt';
+
+const MAX_ZONE_ALPHA = SYNERGY_VFX_POLICY.maxContinuousAreaOpacity;
 
 function isPoisonColor(hex: string): boolean {
   const c = hex.toLowerCase();
@@ -69,14 +72,14 @@ function drawPoisonGasCloud(
       ctx.arc(lx, ly, lr, 0, Math.PI * 2);
     }
     ctx.fillStyle = pass === 0 ? 'rgba(92, 132, 24, 0.28)' : 'rgba(163, 230, 53, 0.18)';
-    ctx.globalAlpha = fade;
+    ctx.globalAlpha = Math.min(MAX_ZONE_ALPHA, fade * MAX_ZONE_ALPHA);
     ctx.fill();
   }
 
   // Wispy outer drifting gas tendrils (broken organic contour instead of solid dashed circle)
   ctx.strokeStyle = 'rgba(190, 242, 100, 0.55)';
   ctx.lineWidth = 2;
-  ctx.globalAlpha = 0.65 * fade;
+  ctx.globalAlpha = Math.min(MAX_ZONE_ALPHA, 0.45 * fade);
   for (let k = 0; k < 5; k++) {
     const startA = (k / 5) * Math.PI * 2 + clock * 0.35 + seed;
     const rad = z.radius * (0.86 + 0.12 * Math.sin(clock * 2.2 + k * 1.6));
@@ -93,7 +96,7 @@ function drawPoisonGasCloud(
     const bx = Math.cos(ang) * rad + Math.sin(clock * 3 + b) * 4;
     const by = Math.sin(ang) * rad - phase * 18;
     const br = (2.5 + (b % 3) * 1.6) * (1 - phase * 0.45);
-    ctx.globalAlpha = (1 - phase) * 0.72 * fade;
+    ctx.globalAlpha = Math.min(MAX_ZONE_ALPHA, (1 - phase) * 0.45 * fade);
     ctx.fillStyle = '#d9f99d';
     ctx.strokeStyle = '#365314';
     ctx.lineWidth = 1.2;
@@ -129,11 +132,11 @@ function drawCryoFrostSheet(
   }
   ctx.closePath();
 
-  ctx.globalAlpha = 0.24 * fade;
+  ctx.globalAlpha = Math.min(MAX_ZONE_ALPHA, 0.24 * fade);
   ctx.fillStyle = '#38bdf8';
   ctx.fill();
 
-  ctx.globalAlpha = 0.78 * fade;
+  ctx.globalAlpha = Math.min(MAX_ZONE_ALPHA, 0.45 * fade);
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3.2;
   ctx.stroke();
@@ -142,7 +145,7 @@ function drawCryoFrostSheet(
   ctx.stroke();
 
   // Internal crystalline fracture veins & frost star glints
-  ctx.globalAlpha = 0.55 * fade;
+  ctx.globalAlpha = Math.min(MAX_ZONE_ALPHA, 0.38 * fade);
   ctx.strokeStyle = '#e0f2fe';
   ctx.lineWidth = 1.4;
   for (let v = 0; v < 6; v++) {
@@ -162,7 +165,7 @@ function drawCryoFrostSheet(
 
   // Shimmering ice crystal flecks
   const glint = 0.45 + 0.55 * Math.sin(clock * 5.2 + seed);
-  ctx.globalAlpha = glint * 0.8 * fade;
+  ctx.globalAlpha = Math.min(MAX_ZONE_ALPHA, glint * 0.45 * fade);
   ctx.fillStyle = '#f0f9ff';
   for (let g = 0; g < 4; g++) {
     const ga = g * 1.6 + seed;
@@ -196,22 +199,22 @@ function drawFireEmberPatch(
   }
   ctx.closePath();
 
-  ctx.globalAlpha = 0.34 * fade;
+  ctx.globalAlpha = Math.min(MAX_ZONE_ALPHA, 0.3 * fade);
   ctx.fillStyle = '#7c2d12';
   ctx.fill();
-  ctx.globalAlpha = 0.72 * fade;
+  ctx.globalAlpha = Math.min(MAX_ZONE_ALPHA, 0.45 * fade);
   ctx.strokeStyle = '#f97316';
   ctx.lineWidth = 2.2;
   ctx.stroke();
 
-  // Animated dancing flame tongues across the burning patch
+  // Animated dancing flame tongues across the burning patch (strictly capped <= 0.45 opacity)
   for (let f = 0; f < 6; f++) {
     const ang = f * 1.08 + seed;
     const dist = z.radius * (0.22 + (f % 3) * 0.2);
     const fx = Math.cos(ang) * dist;
     const fy = Math.sin(ang) * dist;
     const flicker = 8 + 7 * Math.sin(clock * 12 + f * 2.1 + seed);
-    ctx.globalAlpha = 0.78 * fade;
+    ctx.globalAlpha = Math.min(MAX_ZONE_ALPHA, 0.45 * fade);
     ctx.fillStyle = f % 2 === 0 ? '#f97316' : '#ef4444';
     ctx.beginPath();
     ctx.moveTo(fx - 6, fy + 3);

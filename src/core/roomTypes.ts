@@ -421,6 +421,8 @@ export interface TurretPodEntity {
   maxLife: number;
   fireCooldown: number;
   fireInterval: number;
+  /** Remaining duration (s) of Red de Despliegue (+25% fire rate, 1.5s refreshable, non-stacking). */
+  overdriveTimer?: number;
   damage: number;
   color: string;
 }

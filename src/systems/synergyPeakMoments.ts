@@ -9,6 +9,10 @@ import type { World } from '../core/World';
 import { CATALYST_MAP, RUN_FANTASY_MAP, type CatalystId, type RunFantasyId } from '../data/runFantasies';
 import { PEAK_MOMENT_CONFIG, SYNERGY_COMBAT_VALUES, SYNERGY_PROC_ICDS } from '../data/synergyBalance';
 import { canSpawnRelicProjectile, spawnChainArc, spawnStatusZoneCapped } from './RelicSystem';
+import {
+  isHeavyTelegraphedEnemyProjectile,
+  sweepGuardDomeProjectiles,
+} from './synergyDeployableNetwork';
 import { evaluatePlayerSynergies, type PlayerSynergyRuntime } from './synergyEvaluator';
 import { scalePassiveProcDamage } from './weapons/combatCommitmentAndParry';
 
@@ -50,10 +54,17 @@ export function emitCatalystProc(world: World, player: PlayerEntity, catalystId:
   });
 }
 
-export function clearNearbyEnemyBullets(world: World, player: PlayerEntity, radius: number, color: string): number {
+export function clearNearbyEnemyBullets(
+  world: World,
+  player: PlayerEntity,
+  radius: number,
+  color: string,
+  bypassHeavy = true,
+): number {
   let cleared = 0;
   world.projectiles.forEachActive((p) => {
     if (p.owner !== 'enemy') return;
+    if (bypassHeavy && isHeavyTelegraphedEnemyProjectile(p)) return;
     if (Math.hypot(p.x - player.x, p.y - player.y) <= radius) {
       world.spawnParticles(p.x, p.y, color, 4, 140, [1.8, 3.2]);
       world.projectiles.release(p);
@@ -72,6 +83,7 @@ export function advancePeakMomentCharge(
 ): boolean {
   const rt = evaluatePlayerSynergies(world, player, { recordCodex: false });
   if (rt.tiers[fantasyId] < 6 || rt.peakCooldownSec > 0 || rt.activePeak !== null) return false;
+  if (fantasyId === 'guard_counter' && rt.guardDomeIcdSec > 0) return false;
   const def = RUN_FANTASY_MAP[fantasyId];
   const next = (rt.peakCharges[fantasyId] ?? 0) + delta;
   if (next < def.peakChargesRequired) {
@@ -80,13 +92,21 @@ export function advancePeakMomentCharge(
   }
 
   rt.peakCharges[fantasyId] = 0;
+  const isGuardDome = fantasyId === 'guard_counter';
+  const durationSec = isGuardDome ? PEAK_MOMENT_CONFIG.guardDomeDurationSec : def.peakDurationSec;
   rt.activePeak = {
     fantasyId,
-    remainingSec: def.peakDurationSec,
-    durationSec: def.peakDurationSec,
+    remainingSec: durationSec,
+    durationSec,
     pulseAccum: 0,
+    ...(isGuardDome ? { absorbsRemaining: PEAK_MOMENT_CONFIG.guardDomeMaxAbsorbs } : {}),
   };
-  rt.peakCooldownSec = PEAK_MOMENT_CONFIG.cooldownSec;
+  rt.peakCooldownSec = isGuardDome
+    ? Math.max(PEAK_MOMENT_CONFIG.cooldownSec, PEAK_MOMENT_CONFIG.guardDomeIcdSec)
+    : PEAK_MOMENT_CONFIG.cooldownSec;
+  if (isGuardDome) {
+    rt.guardDomeIcdSec = PEAK_MOMENT_CONFIG.guardDomeIcdSec;
+  }
   recordCodexDiscovery('peakMoments', fantasyId);
 
   world.spawnShockwave(player.x, player.y, 195, def.accentColor, 0.44);
@@ -107,7 +127,7 @@ export function advancePeakMomentCharge(
     color: def.accentColor,
     x: player.x,
     y: player.y,
-    durationSec: def.peakDurationSec,
+    durationSec,
   });
 
   triggerPeakBurstEffect(world, player, fantasyId);
@@ -124,7 +144,7 @@ function triggerPeakBurstEffect(world: World, player: PlayerEntity, fantasyId: R
         owner: 'player', kind: 'bolt', x: player.x + Math.cos(ang) * 18, y: player.y + Math.sin(ang) * 18,
         vx: Math.cos(ang) * 860, vy: Math.sin(ang) * 860, radius: 5.2,
         damage: scalePassiveProcDamage(34, 14), manaRefund: 0, maxLife: 1.1,
-        pierceLeft: 1, bouncesLeft: 3, isSplitChild: true, relicGen: 1, color: def.accentColor,
+        pierceLeft: 1, bouncesLeft: 3, isSplitChild: true, derived: true, relicGen: 1, color: def.accentColor,
       });
     }
   } else if (fantasyId === 'overheat_vent') {
@@ -141,19 +161,22 @@ function triggerPeakBurstEffect(world: World, player: PlayerEntity, fantasyId: R
   } else if (fantasyId === 'crit_execute') {
     player.hyperReflexTimer = Math.max(player.hyperReflexTimer, 2.2);
   } else if (fantasyId === 'guard_counter') {
-    clearNearbyEnemyBullets(world, player, 185, def.accentColor);
+    sweepGuardDomeProjectiles(world, player);
   }
 }
 
 export function tickActivePeakPulse(world: World, player: PlayerEntity, fantasyId: RunFantasyId): void {
   const def = RUN_FANTASY_MAP[fantasyId];
-  if (fantasyId === 'guard_counter' || fantasyId === 'parry_riposte') {
-    clearNearbyEnemyBullets(world, player, 130, def.accentColor);
+  if (fantasyId === 'parry_riposte') {
+    clearNearbyEnemyBullets(world, player, 130, def.accentColor, true);
     const target = findNearestEnemy(world, player.x, player.y, 240);
     if (target) {
       spawnChainArc(world, player.x, player.y, target.x, target.y, def.accentColor, 3.0, 0.2);
       world.damageEnemy(target, scalePassiveProcDamage(30, 12), 0, 0, false);
     }
+  } else if (fantasyId === 'guard_counter') {
+    // Fortaleza Inquebrantable bullet absorption & shock arcs are enforced continuously via sweepGuardDomeProjectiles (max 12, heavy bypass).
+    return;
   } else if (fantasyId === 'status_conduit') {
     const target = findNearestEnemy(world, player.x, player.y, 260);
     if (target) {

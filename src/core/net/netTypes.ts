@@ -119,8 +119,10 @@ export interface NetFxEvent {
     | 'enemy_attack'
     | 'reaction'
     | 'shield_break'
+    | 'fantasy_tier'
     | 'catalyst'
-    | 'peak_moment';
+    | 'peak_moment'
+    | 'chalice_dry';
   x?: number;
   y?: number;
   weapon?: WeaponId;
@@ -143,6 +145,7 @@ export interface NetFxEvent {
   taunt?: string;
   isBossRoom?: boolean;
   fantasyId?: RunFantasyId;
+  tier?: 2 | 4 | 6;
   catalystId?: CatalystId;
   color?: string;
   durationSec?: number;

@@ -42,20 +42,23 @@ export const UpgradeCard: React.FC<UpgradeCardProps> = ({
   const nextStack = (opt.currentStacks ?? 0) + 1;
   const hasCatalystCallout = (opt.synergyCallout?.unlocksCatalysts.length ?? 0) > 0;
   const hasFantasyTierCallout = (opt.synergyCallout?.unlocksTiers.length ?? 0) > 0;
+  const matchingFantasyAdvance = opt.synergyCallout?.advancesFantasies.find((a) => a.nextCount >= 2);
 
   const accentBorder = hasCatalystCallout
     ? opt.synergyCallout!.unlocksCatalysts[0].color
     : hasFantasyTierCallout
       ? opt.synergyCallout!.unlocksTiers[0].color
-      : activatesSynergies.length > 0
-        ? '#c9973e'
-        : rarityMeta
-          ? rarityMeta.border
-          : opt.isCursed
-            ? '#d92638'
-            : isBlacksmith
-              ? '#c26c38'
-              : '#5a5f6b';
+      : matchingFantasyAdvance
+        ? matchingFantasyAdvance.color
+        : activatesSynergies.length > 0
+          ? '#c9973e'
+          : rarityMeta
+            ? rarityMeta.border
+            : opt.isCursed
+              ? '#d92638'
+              : isBlacksmith
+                ? '#c26c38'
+                : '#5a5f6b';
 
   const cardStyle = !unaffordable
     ? { borderColor: accentBorder }

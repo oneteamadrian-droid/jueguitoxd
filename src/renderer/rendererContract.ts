@@ -1,9 +1,35 @@
 import type { GamePhase } from '../core/types';
 import type { World } from '../core/World';
-import type { RunFantasyId } from '../data/runFantasies';
+import type { CatalystId, RunFantasyId } from '../data/runFantasies';
+import { RENDER_LAYER_ORDER, SYNERGY_VFX_POLICY } from '../data/synergyBalance';
 import type { Camera } from '../engine/Camera';
 import type { PointerState } from '../engine/InputManager';
+import type { DeployableNetworkLinkState } from '../systems/synergyDeployableNetwork';
 import { CanvasRenderer } from './CanvasRenderer';
+
+export { RENDER_LAYER_ORDER, SYNERGY_VFX_POLICY };
+export type { DeployableNetworkLinkState };
+
+/** Structured Fantasy tier unlock event exposed on IGameRenderer for Canvas2D & Pixi parity. */
+export interface FantasyTierVisualEvent {
+  readonly slot: number;
+  readonly fantasyId: RunFantasyId;
+  readonly tier: 2 | 4 | 6;
+  readonly name: string;
+  readonly color: string;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Structured Cross-Fantasy Catalyst trigger event exposed on IGameRenderer for Canvas2D & Pixi parity. */
+export interface CatalystVisualEvent {
+  readonly slot: number;
+  readonly catalystId: CatalystId;
+  readonly name: string;
+  readonly color: string;
+  readonly x: number;
+  readonly y: number;
+}
 
 /** Structured Peak Moment trigger event exposed on IGameRenderer for Canvas2D & Pixi parity. */
 export interface PeakMomentVisualEvent {
@@ -15,6 +41,12 @@ export interface PeakMomentVisualEvent {
   readonly y: number;
   readonly durationSec: number;
 }
+
+/** Unified discriminated synergy visual event stream for renderer inspection & Pixi parity. */
+export type SynergyVisualEvent =
+  | ({ readonly kind: 'fantasy_tier' } & FantasyTierVisualEvent)
+  | ({ readonly kind: 'catalyst' } & CatalystVisualEvent)
+  | ({ readonly kind: 'peak_moment' } & PeakMomentVisualEvent);
 
 /** Snapshot of the renderer's active Peak Moment audiovisual state (readable by tests & Pixi parity). */
 export interface PeakMomentRenderState {
@@ -54,10 +86,18 @@ export interface IGameRenderer {
     realDt: number,
   ): void;
   getViewportMetrics(): RendererViewportMetrics;
+  /** Optional Fantasy Tier unlock visual event hook (Canvas2D & Pixi parity). */
+  notifyFantasyTier?(event: FantasyTierVisualEvent): void;
+  /** Optional Cross-Fantasy Catalyst visual event hook (Canvas2D & Pixi parity). */
+  notifyCatalyst?(event: CatalystVisualEvent): void;
   /** Optional Peak Moment visual event hook (implemented by Canvas2D; structured for Pixi parity). */
   notifyPeakMoment?(event: PeakMomentVisualEvent): void;
   /** Optional read-only accessor for active Peak Moment visual state. */
   getActivePeakMomentState?(): PeakMomentRenderState | null;
+  /** Optional read-only accessor for active `zone_deployable` Tier 2 player<->node tether links. */
+  getActiveDeployableLinks?(): readonly DeployableNetworkLinkState[];
+  /** Optional read-only accessor for recent structured Fantasy/Catalyst/Peak visual events. */
+  getRecentSynergyEvents?(): readonly SynergyVisualEvent[];
   clearRoomCaches(): void;
   dispose(): void;
 }

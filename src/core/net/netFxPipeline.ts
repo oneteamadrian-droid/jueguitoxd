@@ -135,6 +135,20 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
       world.spawnParticles(x, y, '#7dd3fc', 12, 220);
       world.bus.emit('shieldBroken', { enemyId: -1, x, y });
       break;
+    case 'fantasy_tier':
+      if (ev.fantasyId && RUN_FANTASY_MAP[ev.fantasyId] && (ev.tier === 2 || ev.tier === 4 || ev.tier === 6)) {
+        const f = RUN_FANTASY_MAP[ev.fantasyId];
+        world.bus.emit('fantasyTierUnlocked', {
+          slot: ev.slot ?? 0,
+          fantasyId: f.id,
+          tier: ev.tier,
+          name: f.name,
+          color: f.accentColor,
+          x,
+          y,
+        });
+      }
+      break;
     case 'catalyst':
       if (ev.catalystId && CATALYST_MAP[ev.catalystId]) {
         const c = CATALYST_MAP[ev.catalystId];
@@ -164,6 +178,9 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
           durationSec: ev.durationSec ?? f.peakDurationSec,
         });
       }
+      break;
+    case 'chalice_dry':
+      world.bus.emit('chaliceDryFire', { slot: ev.slot ?? 0, x, y });
       break;
     default:
       break;
@@ -199,11 +216,17 @@ export function bindHostFxCollector(world: World, sink: NetFxEvent[], isRecordin
     ),
     bus.on('enemyAttack', ({ x, y, archetype, variant }) => push({ type: 'enemy_attack', x: r1(x), y: r1(y), archetype, variant })),
     bus.on('shieldBroken', ({ x, y }) => push({ type: 'shield_break', x: r1(x), y: r1(y) })),
+    bus.on('fantasyTierUnlocked', ({ slot, fantasyId, tier, x, y }) =>
+      push({ type: 'fantasy_tier', slot, fantasyId, tier, x: r1(x), y: r1(y) }),
+    ),
     bus.on('catalystTriggered', ({ slot, catalystId, x, y }) =>
       push({ type: 'catalyst', slot, catalystId, x: r1(x), y: r1(y) }),
     ),
     bus.on('peakMomentTriggered', ({ slot, fantasyId, x, y, durationSec }) =>
       push({ type: 'peak_moment', slot, fantasyId, x: r1(x), y: r1(y), durationSec: r2(durationSec) }),
+    ),
+    bus.on('chaliceDryFire', ({ slot, x, y }) =>
+      push({ type: 'chalice_dry', slot, x: r1(x), y: r1(y) }),
     ),
   ];
   return () => {

@@ -5,11 +5,15 @@
  * Pure headless TypeScript: deterministic (SeededRng only), zero DOM, zero-alloc per 60 Hz tick.
  */
 import { tryConsumeRoomCombatHeal } from '../core/combat/combatCaps';
-import { runGuardedProc } from '../core/combat/procExecutionContext';
+import { runGuardedProc, tickProcCooldowns } from '../core/combat/procExecutionContext';
 import type { EnemyEntity, PlayerEntity, ProjectileEntity } from '../core/types';
 import type { World } from '../core/World';
 import { PEAK_MOMENT_CONFIG, SYNERGY_COMBAT_VALUES, SYNERGY_PROC_ICDS } from '../data/synergyBalance';
 import { canSpawnRelicProjectile, spawnChainArc } from './RelicSystem';
+import {
+  applyZoneDeployableShotOverdrive,
+  sweepGuardDomeProjectiles,
+} from './synergyDeployableNetwork';
 import { ensurePlayerSynergyRuntime, evaluatePlayerSynergies } from './synergyEvaluator';
 import {
   advancePeakMomentCharge,
@@ -31,12 +35,25 @@ export { advancePeakMomentCharge } from './synergyPeakMoments';
  */
 export function tickSynergyCombatRuntime(world: World, player: PlayerEntity, dt: number): void {
   const rt = ensurePlayerSynergyRuntime(world, player.slot);
-  if (rt.dirty) {
-    evaluatePlayerSynergies(world, player, { recordCodex: true });
+  tickProcCooldowns(world.runtime.procContext, player.slot, dt, 'syn:');
+  if (rt.dirty || (!rt.codexSynced && player.slot === world.localSlot)) {
+    evaluatePlayerSynergies(world, player, { recordCodex: player.slot === world.localSlot, force: !rt.codexSynced });
   }
   if (rt.peakCooldownSec > 0) rt.peakCooldownSec = Math.max(0, rt.peakCooldownSec - dt);
+  if (rt.guardDomeIcdSec > 0) rt.guardDomeIcdSec = Math.max(0, rt.guardDomeIcdSec - dt);
   if (rt.riposteBuffTimer > 0) rt.riposteBuffTimer = Math.max(0, rt.riposteBuffTimer - dt);
   if (rt.dashAmbushTimer > 0) rt.dashAmbushTimer = Math.max(0, rt.dashAmbushTimer - dt);
+  if ((player.chaliceDryCueTimer ?? 0) > 0) {
+    player.chaliceDryCueTimer = Math.max(0, (player.chaliceDryCueTimer ?? 0) - dt);
+  }
+  if (rt.eclipseDashResetTimers.length > 0) {
+    let write = 0;
+    for (let i = 0; i < rt.eclipseDashResetTimers.length; i++) {
+      const rem = rt.eclipseDashResetTimers[i] - dt;
+      if (rem > 0) rt.eclipseDashResetTimers[write++] = rem;
+    }
+    rt.eclipseDashResetTimers.length = write;
+  }
 
   if (rt.tiers.mp_cycle >= 2 && player.maxMana > 0) {
     const ratio = player.mana / player.maxMana;
@@ -62,6 +79,9 @@ export function tickSynergyCombatRuntime(world: World, player: PlayerEntity, dt:
 
   if (rt.activePeak) {
     rt.activePeak.remainingSec -= dt;
+    if (rt.activePeak.fantasyId === 'guard_counter' && rt.activePeak.remainingSec > 0) {
+      sweepGuardDomeProjectiles(world, player);
+    }
     rt.activePeak.pulseAccum += dt;
     if (rt.activePeak.pulseAccum >= PEAK_MOMENT_CONFIG.pulseIntervalSec) {
       rt.activePeak.pulseAccum -= PEAK_MOMENT_CONFIG.pulseIntervalSec;
@@ -98,7 +118,7 @@ export function onSynergyParrySuccess(world: World, player: PlayerEntity, meleeD
         owner: 'player', kind: 'slash_wave', x: player.x + Math.cos(ang) * 24, y: player.y + Math.sin(ang) * 24,
         vx: Math.cos(ang) * 860, vy: Math.sin(ang) * 860, radius: 15,
         damage: scalePassiveProcDamage(Math.max(28, meleeDmg), 14), manaRefund: 0, maxLife: 0.52,
-        pierceLeft: 2, bouncesLeft: 1, isSplitChild: true, relicGen: 1, color: '#fde047',
+        pierceLeft: 2, bouncesLeft: 1, isSplitChild: true, derived: true, relicGen: 1, color: '#fde047',
       });
     }
   }
@@ -118,7 +138,7 @@ export function onSynergyParrySuccess(world: World, player: PlayerEntity, meleeD
         owner: 'player', kind: 'blood_bolt', x: player.x + Math.cos(ang) * 20, y: player.y + Math.sin(ang) * 20,
         vx: Math.cos(ang) * 900, vy: Math.sin(ang) * 900, radius: 5.5,
         damage: scalePassiveProcDamage(32, 14), manaRefund: 0, maxLife: 0.7,
-        pierceLeft: 1, bouncesLeft: 0, isSplitChild: true, relicGen: 1, color: '#e11d48',
+        pierceLeft: 1, bouncesLeft: 0, isSplitChild: true, derived: true, relicGen: 1, color: '#e11d48',
       });
     }
     player.bloodStrain = Math.min(10, player.bloodStrain + 2);
@@ -147,7 +167,7 @@ export function onSynergyDash(world: World, player: PlayerEntity, _dirX: number,
             vx: Math.cos(a) * 920, vy: Math.sin(a) * 920, radius: 4.5,
             damage: scalePassiveProcDamage(SYNERGY_COMBAT_VALUES.tier4BaseProcDamage, 12),
             manaRefund: 0, maxLife: 0.65, pierceLeft: 1, bouncesLeft: 0,
-            isSplitChild: true, relicGen: 1, color: '#22d3ee',
+            isSplitChild: true, derived: true, relicGen: 1, color: '#22d3ee',
           });
         }
       }
@@ -158,7 +178,7 @@ export function onSynergyDash(world: World, player: PlayerEntity, _dirX: number,
     const toSplit: Array<{ x: number; y: number; ang: number; spd: number; dmg: number }> = [];
     world.projectiles.forEachActive((p) => {
       if (toSplit.length >= SYNERGY_COMBAT_VALUES.catalystPhaseSplitMaxProjectiles) return;
-      if (p.owner !== 'player' || p.ownerSlot !== player.slot || p.isSplitChild) return;
+      if (p.owner !== 'player' || p.ownerSlot !== player.slot || p.derived || p.isSplitChild || p.relicGen > 0) return;
       toSplit.push({ x: p.x, y: p.y, ang: Math.atan2(p.vy, p.vx), spd: Math.max(680, Math.hypot(p.vx, p.vy)), dmg: p.damage });
     });
     if (toSplit.length > 0) {
@@ -172,7 +192,7 @@ export function onSynergyDash(world: World, player: PlayerEntity, _dirX: number,
             vx: Math.cos(a) * src.spd * 1.12, vy: Math.sin(a) * src.spd * 1.12,
             radius: 4.2, damage: scalePassiveProcDamage(Math.max(14, Math.round(src.dmg * 0.6)), 10),
             manaRefund: 0, maxLife: 0.72, pierceLeft: 0, bouncesLeft: 2,
-            isSplitChild: true, relicGen: 1, color: '#fde047',
+            isSplitChild: true, derived: true, relicGen: 1, color: '#fde047',
           });
         }
       }
@@ -183,7 +203,7 @@ export function onSynergyDash(world: World, player: PlayerEntity, _dirX: number,
 
 export function onSynergyProjectileBounce(world: World, player: PlayerEntity, proj: ProjectileEntity): void {
   const rt = evaluatePlayerSynergies(world, player, { recordCodex: false });
-  if (rt.tiers.ricochet_artillery < 2 || proj.isSplitChild) return;
+  if (rt.tiers.ricochet_artillery < 2 || proj.derived || proj.isSplitChild) return;
   rt.ricochetCounter += 1;
   const target = findNearestEnemy(world, proj.x, proj.y, 380);
   const baseAng = target ? Math.atan2(target.y - proj.y, target.x - proj.x) : Math.atan2(proj.vy, proj.vx) + 0.35;
@@ -197,7 +217,7 @@ export function onSynergyProjectileBounce(world: World, player: PlayerEntity, pr
         vx: Math.cos(a) * 860, vy: Math.sin(a) * 860, radius: 4.2,
         damage: scalePassiveProcDamage(Math.max(16, Math.round(proj.damage * 0.65)), 10),
         manaRefund: 0, maxLife: 0.65, pierceLeft: 0, bouncesLeft: 1,
-        isSplitChild: true, relicGen: 1, color: '#facc15',
+        isSplitChild: true, derived: true, relicGen: 1, color: '#facc15',
       });
     }
   }
@@ -295,7 +315,12 @@ export function onSynergyEnemyHit(
 
 export function onSynergyEnemyKilled(world: World, player: PlayerEntity, enemy: EnemyEntity, _finalDamage: number): void {
   const rt = evaluatePlayerSynergies(world, player, { recordCodex: false });
-  if (rt.activePeak?.fantasyId === 'dash_assassin') player.dashCooldownTimer = 0;
+  if (rt.activePeak?.fantasyId === 'dash_assassin' && player.dashCooldownTimer > 0) {
+    if (rt.eclipseDashResetTimers.length < SYNERGY_COMBAT_VALUES.eclipseDashResetMaxInWindow) {
+      player.dashCooldownTimer = 0;
+      rt.eclipseDashResetTimers.push(SYNERGY_COMBAT_VALUES.eclipseDashResetWindowSec);
+    }
+  }
   if (rt.tiers.blood_vampiric >= 4 && (enemy.bleedTimer ?? 0) > 0 && trySynProc(world, player.slot, 'blood_nova', SYNERGY_PROC_ICDS.bloodNovaSec)) {
     runGuardedProc(world.runtime.procContext, () => {
       world.detonateExplosion(enemy.x, enemy.y, 102, scalePassiveProcDamage(34, 14), 0, 'explosive', false);
@@ -343,22 +368,7 @@ export function onSynergyAbilityOrSkillUsed(world: World, player: PlayerEntity):
 export function onSynergyShotFired(world: World, player: PlayerEntity): void {
   const rt = evaluatePlayerSynergies(world, player, { recordCodex: false });
   if (rt.tiers.zone_deployable < 2) return;
-  let nearNode = false;
-  for (let i = 0; i < world.turrets.length; i++) {
-    if (world.turrets[i].ownerSlot === player.slot && Math.hypot(world.turrets[i].x - player.x, world.turrets[i].y - player.y) <= 220) {
-      nearNode = true;
-      break;
-    }
-  }
-  if (!nearNode) {
-    for (let i = 0; i < world.statusZones.length; i++) {
-      const z = world.statusZones[i];
-      if (z.ownerSlot === player.slot && Math.hypot(z.x - player.x, z.y - player.y) <= z.radius + 95) {
-        nearNode = true;
-        break;
-      }
-    }
-  }
+  const nearNode = applyZoneDeployableShotOverdrive(world, player);
   if (nearNode && rt.tiers.zone_deployable >= 4 && trySynProc(world, player.slot, 'zone_node_pulse', SYNERGY_PROC_ICDS.zoneNodePulseSec)) {
     const pulseDmg = scalePassiveProcDamage(26, 10);
     runGuardedProc(world.runtime.procContext, () => {

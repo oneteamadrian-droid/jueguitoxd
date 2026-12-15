@@ -221,7 +221,7 @@ export const RUN_FANTASY_CATALOG: readonly RunFantasyDef[] = [
       {
         tier: 6,
         title: 'Eclipse Cinético',
-        summary: 'MOMENTO CUMBRE: tras 3 dashes tácticos en combate, activas 4.5s de reinicio de Dash en baja y ráfagas espectrales.',
+        summary: 'MOMENTO CUMBRE: tras 3 dashes tácticos, activas 4.5s de reinicio de Dash por baja (máx. 3 cada 4s) y ráfagas espectrales.',
       },
     ],
   },
@@ -232,8 +232,8 @@ export const RUN_FANTASY_CATALOG: readonly RunFantasyDef[] = [
     glyph: '⛨',
     accentColor: '#2ea893',
     peakName: 'Fortaleza Inquebrantable',
-    peakSummary: 'Domo cinético de 5s: pulveriza balas cercanas y convierte cada golpe absorbido en onda sísmica.',
-    peakDurationSec: PEAK_MOMENT_CONFIG.extendedDurationSec,
+    peakSummary: 'Domo cinético de 3.5s (14s ICD): absorbe hasta 12 balas estándar lanzando arcos de choque; los ataques pesados de 2 HP atraviesan el domo.',
+    peakDurationSec: PEAK_MOMENT_CONFIG.guardDomeDurationSec,
     peakChargesRequired: PEAK_MOMENT_CONFIG.chargesRequired.guard_counter,
     tiers: [
       {
@@ -249,7 +249,7 @@ export const RUN_FANTASY_CATALOG: readonly RunFantasyDef[] = [
       {
         tier: 6,
         title: 'Fortaleza Inquebrantable',
-        summary: 'MOMENTO CUMBRE: tras 2 represalias (o caer a <= 2 HP), levantas 5s de domo antibalas y ondas sísmicas.',
+        summary: 'MOMENTO CUMBRE: domo antibalas de 3.5s (14s ICD, máx. 12 balas con arco de choque); los golpes pesados de 2 HP aún exigen parry o esquiva.',
       },
     ],
   },
@@ -351,7 +351,7 @@ export const RUN_FANTASY_CATALOG: readonly RunFantasyDef[] = [
       {
         tier: 2,
         title: 'Red de Despliegue',
-        summary: 'Tus torretas y zonas activas trazan enlaces tácticos que descargan daño al cruzar o disparar cerca.',
+        summary: 'A <= 160px de tu torreta o zona desplegada, tus proyectiles ganan +1 perforación y cada tiro acelera la torreta +25% por 1.5s.',
       },
       {
         tier: 4,
@@ -392,7 +392,7 @@ export const CATALYST_CATALOG: readonly CatalystDef[] = [
     glyph: '»↺',
     accentColor: '#fde047',
     pair: ['dash_assassin', 'ricochet_artillery'],
-    ruleSummary: 'Hacer Dash divide tus proyectiles activos en vuelo en 2 esquirlas rebotantes aceleradas.',
+    ruleSummary: 'Hacer Dash divide hasta 4 proyectiles primarios activos en 2 esquirlas rebotantes derivadas (no re-divisibles).',
   },
   {
     id: 'arcane_conduit',

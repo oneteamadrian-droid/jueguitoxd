@@ -52,14 +52,19 @@ export const RewardSynergyCallout: React.FC<RewardSynergyCalloutProps> = ({ call
         {callout.addedTags.map((tagId) => {
           const def = RUN_FANTASY_MAP[tagId];
           const prog = callout.advancesFantasies.find((a) => a.fantasyId === tagId);
+          const isBuildMatch = Boolean(prog && prog.nextCount >= 2);
           return (
             <span
               key={tagId}
-              className="px-1.5 py-0.5 bg-[#08090c] border text-[9px] font-bold uppercase tracking-[0.1em]"
-              style={{ borderColor: `${def.accentColor}99`, color: def.accentColor }}
+              data-testid={isBuildMatch ? 'callout-fantasy-match' : undefined}
+              className={`px-1.5 py-0.5 border text-[9px] font-bold uppercase tracking-[0.1em] ${
+                isBuildMatch ? 'bg-[#171a24]' : 'bg-[#08090c]'
+              }`}
+              style={{ borderColor: isBuildMatch ? def.accentColor : `${def.accentColor}99`, color: def.accentColor }}
             >
               {def.glyph} {def.shortLabel}
               {prog ? ` ${prog.nextCount}/${prog.nextThreshold}` : ''}
+              {isBuildMatch ? ' · AFÍN' : ''}
             </span>
           );
         })}

@@ -14,6 +14,7 @@ import {
   tryConsumeRelicProc,
 } from '../RelicSystem';
 import { decoratePlayerProjectile, prepareShotWithRelics } from '../relicCombatHooks';
+import { getZoneDeployableNetworkPierceBonus } from '../synergyDeployableNetwork';
 import {
   commitRangedShotAfterFire,
   evaluateRangedShotCommitment,
@@ -134,7 +135,8 @@ export function fireChargedWeapon(
   const muzzleX = player.x + dirX * (player.radius + 10);
   const muzzleY = player.y + dirY * (player.radius + 10);
   const bounces = player.synergies.ricochet + getExtraBouncesFromRelics(player);
-  const pierce = player.stats.pierceCount + getExtraPierceFromRelics(player);
+  const networkPierce = getZoneDeployableNetworkPierceBonus(world, player);
+  const pierce = player.stats.pierceCount + getExtraPierceFromRelics(player) + networkPierce;
   const baseDmg = getEffectiveWeaponBaseDamage(player, meta.id);
   const fullCharge = chargeLevel >= 0.65;
 
@@ -157,6 +159,7 @@ export function fireChargedWeapon(
         splashRadius: fullCharge ? meta.splashRadius ?? 68 : 0,
         maxLife: fullCharge ? 1.25 : 0.95,
         pierceLeft: (fullCharge ? 2 : 0) + pierce,
+        zoneNetworkPierced: networkPierce > 0,
         bouncesLeft: bounces,
         chainLeft: player.synergies.chainLightning ? 1 : 0,
         color: fullCharge ? '#7dd3fc' : '#38bdf8',

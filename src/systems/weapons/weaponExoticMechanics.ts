@@ -1,6 +1,7 @@
 import { ARENA_CONFIG } from '../../core/config';
 import type { EnemyEntity, PlayerEntity, TurretPodEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { SYNERGY_COMBAT_VALUES } from '../../data/synergyBalance';
 import {
   canSpawnRelicProjectile,
   getEffectiveFireCooldown,
@@ -125,13 +126,14 @@ const fireBloodSiphonWeapon = withExoticRangedShot(({ world, player, meta, aimAn
 });
 
 const fireSacrificialChaliceWeapon = withExoticRangedShot(({ world, player, meta, aimAngle, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {
-  // Ritual Blood Nova Chalice: every 4th blast sacrifices 1 HP to erupt a crimson nova & ritual fire pool
+  // Ritual Blood Nova Chalice: every 4th blast sacrifices 1 HP to erupt a crimson nova & ritual fire pool.
+  // At 1 HP, never self-kills: consumes 0 HP and fires in "dry mode" (normal shot only, empty-chalice warning).
   player.bloodStrain += 1;
   let ritualBurst = false;
   if (player.bloodStrain >= 4) {
     player.bloodStrain = 0;
-    ritualBurst = true;
-    if (player.hp > 1) {
+    if (player.hp >= 2) {
+      ritualBurst = true;
       player.hp -= 1;
       world.detonateExplosion(player.x, player.y, 128, Math.round(dmg * 1.55), 0, 'explosive', false);
       spawnStatusZoneCapped(world, {
@@ -139,6 +141,11 @@ const fireSacrificialChaliceWeapon = withExoticRangedShot(({ world, player, meta
         dps: 22, tickAccum: 0, ownerSlot: player.slot,
       });
       world.spawnFloatingText(player.x, player.y - 34, 'NOVA RITUAL (-1 HP)', '#e11d48', 1.0);
+    } else {
+      player.chaliceDryCueTimer = 1.15;
+      world.spawnFloatingText(player.x, player.y - 36, 'CÁLIZ VACÍO (1 HP)', '#94a3b8', 0.98);
+      world.spawnParticles(muzzleX, muzzleY, '#94a3b8', 6, 110, [1.8, 3.0]);
+      world.bus.emit('chaliceDryFire', { slot: player.slot, x: player.x, y: player.y });
     }
   }
   const count = meta.pellets ?? 3;
@@ -350,7 +357,12 @@ export function updateExoticSummons(world: World, dt: number): void {
       world.turrets.splice(i, 1);
       continue;
     }
-    turret.fireCooldown -= dt;
+    const overdriveActive = (turret.overdriveTimer ?? 0) > 0;
+    if (overdriveActive) {
+      turret.overdriveTimer = Math.max(0, (turret.overdriveTimer ?? 0) - dt);
+    }
+    const fireRateMult = overdriveActive ? 1 + SYNERGY_COMBAT_VALUES.zoneOverdriveFireRateBonus : 1;
+    turret.fireCooldown -= dt * fireRateMult;
     if (turret.fireCooldown > 0) continue;
 
     let nearest: EnemyEntity | null = null;
@@ -383,7 +395,7 @@ export function updateExoticSummons(world: World, dt: number): void {
       const proj = world.spawnProjectile({
         owner: 'player', kind: 'bolt', x: turret.x + bx * 14, y: turret.y + by * 14,
         vx: bx * 880, vy: by * 880, radius: 4.5, damage: boltDamage, manaRefund: 0, maxLife: 0.9,
-        pierceLeft: pierce, bouncesLeft: bounces, chainLeft: owner.synergies.chainLightning ? 1 : 0,
+        pierceLeft: pierce, zoneNetworkPierced: true, bouncesLeft: bounces, chainLeft: owner.synergies.chainLightning ? 1 : 0,
         color: turret.color,
       });
       decoratePlayerProjectile(owner, proj, false);

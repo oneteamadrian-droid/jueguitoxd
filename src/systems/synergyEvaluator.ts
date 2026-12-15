@@ -45,6 +45,8 @@ export interface PeakMomentActiveState {
   remainingSec: number;
   durationSec: number;
   pulseAccum: number;
+  /** Remaining projectile absorbs for Fortaleza Inquebrantable (guard_counter Tier 6, max 12). */
+  absorbsRemaining?: number;
 }
 
 export interface PlayerSynergyRuntime {
@@ -54,12 +56,17 @@ export interface PlayerSynergyRuntime {
   peakCharges: Record<RunFantasyId, number>;
   activePeak: PeakMomentActiveState | null;
   peakCooldownSec: number;
+  /** Strict 14.0s ICD specifically enforcing Fortaleza Inquebrantable cadence. */
+  guardDomeIcdSec: number;
+  /** Sliding 4.0s window timers for Eclipse Cinético kill-triggered Dash resets (max 3). */
+  eclipseDashResetTimers: number[];
   riposteBuffTimer: number;
   dashAmbushTimer: number;
   mpCycleDippedLow: boolean;
   mpCycleArmed: boolean;
   prevTriggerHeat: number;
   ricochetCounter: number;
+  codexSynced: boolean;
   revision: number;
   dirty: boolean;
 }
@@ -120,12 +127,15 @@ export function createEmptyPlayerSynergyRuntime(): PlayerSynergyRuntime {
     peakCharges: createZeroFantasyRecord(),
     activePeak: null,
     peakCooldownSec: 0,
+    guardDomeIcdSec: 0,
+    eclipseDashResetTimers: [],
     riposteBuffTimer: 0,
     dashAmbushTimer: 0,
     mpCycleDippedLow: false,
     mpCycleArmed: false,
     prevTriggerHeat: 0,
     ricochetCounter: 0,
+    codexSynced: false,
     revision: 0,
     dirty: true,
   };
@@ -136,6 +146,10 @@ export function ensurePlayerSynergyRuntime(world: World, slot: number): PlayerSy
   if (!rt) {
     rt = createEmptyPlayerSynergyRuntime();
     world.runtime.synergyBySlot[slot] = rt;
+  } else {
+    if (!Array.isArray(rt.eclipseDashResetTimers)) rt.eclipseDashResetTimers = [];
+    if (typeof rt.guardDomeIcdSec !== 'number' || !Number.isFinite(rt.guardDomeIcdSec)) rt.guardDomeIcdSec = 0;
+    if (typeof rt.codexSynced !== 'boolean') rt.codexSynced = false;
   }
   return rt;
 }
@@ -144,10 +158,13 @@ export function markPlayerSynergiesDirty(world: World, slot?: number): void {
   if (slot !== undefined) {
     const rt = ensurePlayerSynergyRuntime(world, slot);
     rt.dirty = true;
+    rt.codexSynced = false;
     return;
   }
   for (let i = 0; i < world.players.length; i++) {
-    ensurePlayerSynergyRuntime(world, world.players[i].slot).dirty = true;
+    const rt = ensurePlayerSynergyRuntime(world, world.players[i].slot);
+    rt.dirty = true;
+    rt.codexSynced = false;
   }
 }
 
@@ -242,7 +259,7 @@ export function evaluatePlayerSynergies(
     const id = ALL_RUN_FANTASY_IDS[i];
     const nextTier = resolveTierFromCount(counts[id]);
     rt.tiers[id] = nextTier;
-    if (nextTier >= 2 && recordCodex && (!prevTiers || prevTiers[id] < 2)) {
+    if (nextTier >= 2 && recordCodex) {
       recordCodexDiscovery('fantasies', id);
     }
     if (announce && prevTiers && nextTier > prevTiers[id] && nextTier >= 2) {
@@ -256,6 +273,15 @@ export function evaluatePlayerSynergies(
         life: 3.2,
         maxLife: 3.2,
       };
+      world.bus.emit('fantasyTierUnlocked', {
+        slot: player.slot,
+        fantasyId: id,
+        tier: nextTier as 2 | 4 | 6,
+        name: def.name,
+        color: def.accentColor,
+        x: player.x,
+        y: player.y,
+      });
     }
   }
 
@@ -265,7 +291,7 @@ export function evaluatePlayerSynergies(
     const cat = CATALYST_CATALOG[i];
     if (rt.tiers[cat.pair[0]] >= CATALYST_REQUIRED_TIER && rt.tiers[cat.pair[1]] >= CATALYST_REQUIRED_TIER) {
       rt.activeCatalysts.push(cat.id);
-      if (recordCodex && (!prevCatalysts || !prevCatalysts.has(cat.id))) {
+      if (recordCodex) {
         recordCodexDiscovery('catalysts', cat.id);
       }
       if (announce && prevCatalysts && !prevCatalysts.has(cat.id)) {
@@ -294,6 +320,9 @@ export function evaluatePlayerSynergies(
     rt.activePeak = null;
   }
 
+  if (recordCodex) {
+    rt.codexSynced = true;
+  }
   rt.revision += 1;
   rt.dirty = false;
   return rt;

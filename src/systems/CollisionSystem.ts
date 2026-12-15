@@ -18,6 +18,10 @@ import {
   stepExoticProjectileMotion,
 } from './weapons/exoticProjectileCollision';
 import { onSynergyProjectileBounce } from './synergyCombatHooks';
+import {
+  applyZoneNetworkPierceToPassingProjectile,
+  tryAbsorbEnemyProjectileWithGuardDome,
+} from './synergyDeployableNetwork';
 
 export function segmentIntersectsCircle(
   x1: number,
@@ -284,6 +288,7 @@ export function updateCollisionSystem(world: World, dt: number): void {
     }
 
     if (proj.owner === 'player') {
+      applyZoneNetworkPierceToPassingProjectile(world, player, proj);
       const candidates = world.enemyGrid.querySegment(
         proj.prevX,
         proj.prevY,
@@ -432,6 +437,7 @@ export function updateCollisionSystem(world: World, dt: number): void {
       for (let pi = 0; pi < world.players.length; pi++) {
         const target = world.players[pi];
         if (target.hp <= 0) continue;
+        if (tryAbsorbEnemyProjectileWithGuardDome(world, target, proj)) return;
         if (segmentIntersectsCircle(proj.prevX, proj.prevY, proj.x, proj.y, target.x, target.y, target.radius + proj.radius - 2)) {
           if (tryInterceptProjectileWithParry(world, target, proj)) return;
           world.withPlayer(target, () => world.damagePlayer(Math.max(proj.damage, proj.damageAmount ?? 1), proj.kind === 'boss_orb' ? 'Ráfaga del Jefe' : proj.isHeavyTelegraph ? 'Disparo Pesado' : 'proyectil enemigo'));
