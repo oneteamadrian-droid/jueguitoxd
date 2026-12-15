@@ -241,7 +241,8 @@ export function drawTurretPods(ctx: CanvasRenderingContext2D, world: World): voi
 }
 
 /**
- * Draws discrete charge ring beside the player while charging Cryo Bow / Railgun / Ojo de Azufre.
+ * Draws discrete charge ring beside the player while charging Cryo Bow / Railgun / Ojo de Azufre,
+ * plus a subtle diegetic trigger-heat arc beside the player visible ONLY at >= 70% trigger heat.
  */
 export function drawWeaponChargeIndicator(
   ctx: CanvasRenderingContext2D,
@@ -252,28 +253,61 @@ export function drawWeaponChargeIndicator(
     const p = world.players[i];
     if (p.hp <= 0) continue;
     const charge = p.weaponCharging ? p.weaponCharge : 0;
-    const heat = p.beamHeat;
-    if (charge <= 0.02 && heat <= 0.05) continue;
+    const beamHeat = p.beamHeat;
+    const triggerHeat = p.triggerHeat ?? 0;
+    const showChargeOrBeam = charge > 0.02 || beamHeat > 0.05;
+    const showDiegeticHeatArc = triggerHeat >= 0.7;
+    if (!showChargeOrBeam && !showDiegeticHeatArc) continue;
 
     const px = lerp(p.prevX, p.x, alpha);
     const py = lerp(p.prevY, p.y, alpha);
-    const meta = WEAPON_META_MAP[p.activeWeapon];
-    const pct = charge > 0.02 ? charge : heat;
-    const color = pct >= 0.65 ? '#fde047' : meta?.color ?? '#38bdf8';
 
     ctx.save();
     ctx.translate(px, py);
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.arc(0, 0, p.radius + 14, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * pct);
-    ctx.stroke();
 
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.arc(0, 0, p.radius + 14, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * pct);
-    ctx.stroke();
+    if (showChargeOrBeam) {
+      const meta = WEAPON_META_MAP[p.activeWeapon];
+      const pct = charge > 0.02 ? charge : beamHeat;
+      const color = pct >= 0.65 ? '#fde047' : meta?.color ?? '#38bdf8';
+
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(0, 0, p.radius + 14, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * pct);
+      ctx.stroke();
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, p.radius + 14, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * pct);
+      ctx.stroke();
+    }
+
+    if (showDiegeticHeatArc) {
+      const norm = Math.max(0, Math.min(1, (triggerHeat - 0.7) / 0.3));
+      const arcR = p.radius + 10.5;
+      const baseAngle = -0.62;
+      const fullSpan = 1.24;
+      const fillSpan = fullSpan * (0.28 + norm * 0.72);
+      const heatColor = triggerHeat >= 0.9 ? '#ef4444' : triggerHeat >= 0.8 ? '#f97316' : '#f59e0b';
+
+      // Subtle dark backing track beside player (right flank) so telegraphs stay supreme
+      ctx.globalAlpha = 0.42 + norm * 0.38;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 4.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, arcR, baseAngle, baseAngle + fullSpan);
+      ctx.stroke();
+
+      ctx.strokeStyle = heatColor;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, arcR, baseAngle, baseAngle + fillSpan);
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+    }
+
     ctx.restore();
   }
 }

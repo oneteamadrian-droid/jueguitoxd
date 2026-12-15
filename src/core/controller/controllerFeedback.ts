@@ -40,10 +40,10 @@ export function syncSoundtrack(ctrl: GameController): void {
   ctrl.audio.setMusicState('explore', biome, false);
 }
 
-/** Hit-stop freezes the simulation, so it is disabled in squad runs (it would stall everyone). */
-function hitstop(ctrl: GameController, seconds: number): void {
-  if (ctrl.world.netRole !== 'solo') return;
-  ctrl.loop.triggerHitstop(seconds);
+/** Differentiated hit-stop: solo pauses sim; co-op freezes local presentation only (never stalls net ticks). */
+function hitstop(ctrl: GameController, seconds: number, targetEntityId: number | null = null): void {
+  const isCoop = ctrl.world.netRole !== 'solo' || ctrl.world.players.length > 1;
+  ctrl.loop.triggerHitstop(seconds, { isCoop, targetEntityId });
 }
 
 /** Epic brief slow-motion strictly restricted to solo sessions so co-op never desyncs. */
@@ -124,20 +124,26 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
       kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.flick);
     } else {
       ctrl.audio.playExoticWeaponShot(weapon);
-      const isHeavy = weapon === 'railgun' || weapon === 'brimstone_eye' || weapon === 'singularity';
+      const isRail = weapon === 'railgun';
+      const isHeavy = isRail || weapon === 'brimstone_eye' || weapon === 'singularity';
       trauma(ctrl, isHeavy ? FEEL.shake.trauma.shotSniper : FEEL.shake.trauma.shotPlasma * 0.7);
-      kickCamera(ctrl, rx, ry, isHeavy ? FEEL.shake.kickForce.sniper : FEEL.shake.kickForce.plasma);
+      kickCamera(ctrl, rx, ry, isRail ? FEEL.shake.kickForce.railgun : isHeavy ? FEEL.shake.kickForce.sniper : FEEL.shake.kickForce.plasma);
     }
   });
 
   ctrl.bus.on('meleeSwung', ({ hits, deflected, angle }) => {
     ctrl.audio.playMeleeSlash(hits, deflected);
+    const me = ctrl.world.getLocalPlayer();
+    const isHammer = me.activeWeapon === 'furnace_hammer';
     if (deflected > 0) {
-      hitstop(ctrl, FEEL.hitstop.parry);
+      hitstop(ctrl, FEEL.hitstop.perfectParry);
+      ctrl.renderer.notifyParryPulse?.(0.24);
       trauma(ctrl, FEEL.shake.trauma.meleeParry);
       kickCamera(ctrl, -Math.cos(angle), -Math.sin(angle), FEEL.shake.kickForce.parry);
     } else if (hits > 0) {
       trauma(ctrl, FEEL.shake.trauma.meleeHit);
+      if (isHammer) kickCamera(ctrl, -Math.cos(angle), -Math.sin(angle), FEEL.shake.kickForce.furnaceHammer);
+      if (isHammer || me.meleeComboStep === 2) hitstop(ctrl, FEEL.hitstop.meleeFinisher);
     } else {
       trauma(ctrl, FEEL.shake.trauma.meleeMiss);
     }
@@ -184,15 +190,14 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     kickCamera(ctrl, me.x - x, me.y - y, FEEL.shake.kickForce.explosion * (isHeavy ? 1 : 0.65));
   });
 
-  ctrl.bus.on('shieldBroken', () => {
+  ctrl.bus.on('shieldBroken', ({ enemyId }) => {
     ctrl.audio.playShieldBreak();
+    hitstop(ctrl, FEEL.hitstop.shieldShatter, enemyId);
     trauma(ctrl, FEEL.shake.trauma.shieldBreak);
   });
 
   ctrl.bus.on('enemyFeint', ({ archetype }) => {
-    if (ctrl.fsm.is('playing')) {
-      ctrl.audio.playFeint(archetype);
-    }
+    if (ctrl.fsm.is('playing')) ctrl.audio.playFeint(archetype);
   });
 
   ctrl.bus.on('enemyTelegraph', ({ archetype, isHeavy, tier, lockIn }) => {
@@ -200,8 +205,13 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     if (tier) ctrl.audio.playUnifiedTelegraph(tier, Boolean(lockIn));
     else ctrl.audio.playTelegraph(archetype, Boolean(isHeavy));
   });
-  ctrl.bus.on('enemyChannelInterrupted', () => {
-    if (ctrl.fsm.is('playing')) { ctrl.audio.playChannelInterrupt(); trauma(ctrl, FEEL.shake.trauma.shieldBreak); }
+  ctrl.bus.on('enemyChannelInterrupted', ({ enemyId, x, y }) => {
+    if (!ctrl.fsm.is('playing')) return;
+    ctrl.audio.playChannelInterrupt();
+    hitstop(ctrl, FEEL.hitstop.t3Interrupt, enemyId);
+    trauma(ctrl, FEEL.shake.trauma.shieldBreak);
+    const me = ctrl.world.getLocalPlayer();
+    kickCamera(ctrl, me.x - x, me.y - y, FEEL.shake.kickForce.t3Interrupt);
   });
   ctrl.bus.on('shieldClanged', () => { if (ctrl.fsm.is('playing')) ctrl.audio.playShieldClang(); });
 
@@ -227,10 +237,11 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     trauma(ctrl, FEEL.shake.trauma.bossPhase);
   });
 
-  ctrl.bus.on('enemyHit', ({ isReflexCrit }) => {
+  ctrl.bus.on('enemyHit', ({ enemyId, isReflexCrit, damage }) => {
     ctrl.audio.playHit(ctrl.world.combo, isReflexCrit);
     if (isReflexCrit) {
-      hitstop(ctrl, FEEL.hitstop.crit);
+      const isCritExec = damage >= FEEL.particles.damagePopHighThreshold;
+      hitstop(ctrl, isCritExec ? FEEL.hitstop.critExecute : FEEL.hitstop.crit, enemyId);
       trauma(ctrl, FEEL.shake.trauma.hitCrit);
     } else {
       trauma(ctrl, FEEL.shake.trauma.hitNormal);
@@ -292,14 +303,16 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
 
   ctrl.bus.on('catalystTriggered', (ev) => {
     ctrl.audio.playCatalystProc(ctrl.world.getLocalPlayer().hp <= 2);
+    if (ev.catalystId === 'thermal_riposte' || ev.catalystId === 'slag_artillery') ctrl.audio.playThermalVent();
     ctrl.renderer.notifyCatalyst?.(ev);
+    hitstop(ctrl, FEEL.hitstop.catalyst);
     trauma(ctrl, FEEL.shake.trauma.shieldBreak * 0.75);
   });
 
   ctrl.bus.on('peakMomentTriggered', (ev) => {
     ctrl.audio.playPeakMomentStinger(ev.fantasyId.length + ev.slot, ctrl.world.getLocalPlayer().hp <= 2);
     ctrl.renderer.notifyPeakMoment?.(ev);
-    hitstop(ctrl, 0.055);
+    hitstop(ctrl, FEEL.hitstop.peakMoment);
     trauma(ctrl, FEEL.shake.trauma.bossPhase * 0.85);
   });
 
@@ -337,43 +350,17 @@ function switchWeaponSlotShortcut(ctrl: GameController, state: ControllerState, 
 
 export function handleShortcut(ctrl: GameController, state: ControllerState, code: string): void {
   const phase = ctrl.fsm.phase;
-  if (phase === 'title') {
-    if (code === 'Enter' || code === 'Space') {
-      ctrl.enterCityHub(undefined, true);
+    if (phase === 'title') { if (code === 'Enter' || code === 'Space') ctrl.enterCityHub(undefined, true); return; }
+    if (phase === 'hub') {
+      if (code === 'KeyE') ctrl.interactHubStation();
+      else if (code === 'Digit1') switchWeaponSlotShortcut(ctrl, state, 0);
+      else if (code === 'Digit2') switchWeaponSlotShortcut(ctrl, state, 1);
+      else if (code === 'KeyV') ctrl.cycleWeapon(1);
+      else if (code === 'Escape') { if (ctrl.world.netRole !== 'solo') ctrl.pause(); else ctrl.returnToTitle(); }
+      return;
     }
-    return;
-  }
-
-  if (phase === 'hub') {
-    if (code === 'KeyE') {
-      ctrl.interactHubStation();
-    } else if (code === 'Digit1') {
-      switchWeaponSlotShortcut(ctrl, state, 0);
-    } else if (code === 'Digit2') {
-      switchWeaponSlotShortcut(ctrl, state, 1);
-    } else if (code === 'KeyV') {
-      ctrl.cycleWeapon(1);
-    } else if (code === 'Escape') {
-      if (ctrl.world.netRole !== 'solo') {
-        ctrl.pause();
-      } else {
-        ctrl.returnToTitle();
-      }
-    }
-    return;
-  }
-
-  if (phase === 'boss_intro') {
-    if (code === 'Space' || code === 'Enter' || code === 'Escape') {
-      ctrl.skipBossIntro();
-    }
-    return;
-  }
-
-  if (code === 'KeyN') {
-    ctrl.toggleMute();
-    return;
-  }
+    if (phase === 'boss_intro') { if (code === 'Space' || code === 'Enter' || code === 'Escape') ctrl.skipBossIntro(); return; }
+    if (code === 'KeyN') { ctrl.toggleMute(); return; }
 
   if (phase === 'playing') {
     if (code === 'Escape' || code === 'KeyP') {

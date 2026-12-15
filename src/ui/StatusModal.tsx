@@ -1,6 +1,6 @@
 import React from 'react';
 import type { HudSnapshot } from '../core/types';
-import { SHAKE_SCALE_OPTIONS, type ShakeScale } from '../data/feel';
+import { HITSTOP_SCALE_OPTIONS, SHAKE_SCALE_OPTIONS, type HitstopScale, type ShakeScale } from '../data/feel';
 import { ShareSeedButton } from './ShareSeedButton';
 
 interface StatusModalProps {
@@ -13,6 +13,8 @@ interface StatusModalProps {
   onOpenCustomizer: () => void;
   onOpenCodex: () => void;
   onSetShakeScale: (scale: ShakeScale) => void;
+  onSetHitstopScale?: (scale: HitstopScale) => void;
+  onSetLowQualityLighting?: (enabled: boolean) => void;
 }
 
 export const StatusModal: React.FC<StatusModalProps> = ({
@@ -25,6 +27,8 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   onOpenCustomizer,
   onOpenCodex,
   onSetShakeScale,
+  onSetHitstopScale,
+  onSetLowQualityLighting,
 }) => {
   const isGameOver = hud.phase === 'gameover';
   const canSaveAndExit = !isGameOver && hud.multiplayerMode === 'solo' && Boolean(hud.stageMinimap) && Boolean(onSaveAndExit);
@@ -101,34 +105,98 @@ export const StatusModal: React.FC<StatusModalProps> = ({
         )}
 
         {!isGameOver && (
-          <div className="mb-4 bg-[#08090c] border border-[#3a3e47] p-2.5">
-            <div className="flex items-center justify-between mb-2">
-              <span className="y2k-label text-[9px] text-[#9b968a]">SACUDIDA DE PANTALLA</span>
-              <span className="text-[10px] font-mono font-bold text-[#c9973e]">
-                {SHAKE_SCALE_OPTIONS.find((opt) => opt.value === hud.shakeScale)?.label ?? '100%'}
-              </span>
+          <div className="mb-4 bg-[#08090c] border border-[#3a3e47] p-2.5 space-y-2.5">
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="y2k-label text-[9px] text-[#9b968a]">SACUDIDA DE PANTALLA</span>
+                <span className="text-[10px] font-mono font-bold text-[#c9973e]">
+                  {Math.round(hud.shakeScale * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                aria-label="Intensidad de sacudida de pantalla"
+                data-testid="shake-scale-slider"
+                value={Math.round(hud.shakeScale * 100)}
+                onChange={(e) => onSetShakeScale(Number(e.target.value) / 100)}
+                className="w-full accent-[#c9973e] mb-1.5 cursor-pointer"
+              />
+              <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Sacudida de Pantalla">
+                {SHAKE_SCALE_OPTIONS.map((opt) => {
+                  const active = Math.abs(hud.shakeScale - opt.value) < 0.001;
+                  return (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      data-testid={`shake-scale-${opt.label.toLowerCase()}`}
+                      aria-pressed={active}
+                      onClick={() => onSetShakeScale(opt.value)}
+                      className={`y2k-cut-sm min-h-[30px] font-mono text-[11px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]'
+                          : 'bg-[#12141a] hover:bg-[#1b1e26] border-[#3a3e47] text-[#9b968a] hover:text-[#e5dfd2]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Sacudida de Pantalla">
-              {SHAKE_SCALE_OPTIONS.map((opt) => {
-                const active = hud.shakeScale === opt.value;
-                return (
-                  <button
-                    key={opt.label}
-                    type="button"
-                    data-testid={`shake-scale-${opt.label.toLowerCase()}`}
-                    aria-pressed={active}
-                    onClick={() => onSetShakeScale(opt.value)}
-                    className={`y2k-cut-sm min-h-[36px] font-mono text-xs font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]'
-                        : 'bg-[#12141a] hover:bg-[#1b1e26] border-[#3a3e47] text-[#9b968a] hover:text-[#e5dfd2]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
+
+            {onSetHitstopScale && (
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="y2k-label text-[9px] text-[#9b968a]">HIT STOP (IMPACTO)</span>
+                  <span className="text-[10px] font-mono font-bold text-[#c9973e]">
+                    {Math.round(hud.hitstopScale * 100)}%
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Intensidad de Hit Stop">
+                  {HITSTOP_SCALE_OPTIONS.map((opt) => {
+                    const active = hud.hitstopScale === opt.value;
+                    return (
+                      <button
+                        key={opt.label}
+                        type="button"
+                        data-testid={`hitstop-scale-${opt.label.replace('%', '')}`}
+                        aria-pressed={active}
+                        onClick={() => onSetHitstopScale(opt.value)}
+                        className={`y2k-cut-sm min-h-[30px] font-mono text-[11px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]'
+                            : 'bg-[#12141a] hover:bg-[#1b1e26] border-[#3a3e47] text-[#9b968a] hover:text-[#e5dfd2]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {onSetLowQualityLighting && (
+              <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#23262f]">
+                <span className="y2k-label text-[9px] text-[#9b968a]">ILUMINACIÓN 2D</span>
+                <button
+                  type="button"
+                  data-testid="low-quality-lighting-toggle"
+                  aria-pressed={!hud.lowQualityLighting}
+                  onClick={() => onSetLowQualityLighting(!hud.lowQualityLighting)}
+                  className={`y2k-cut-sm px-3 min-h-[30px] font-mono text-[11px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
+                    !hud.lowQualityLighting
+                      ? 'bg-[#102623] border-[#2ea893] text-[#34d399]'
+                      : 'bg-[#12141a] border-[#3a3e47] text-[#9b968a]'
+                  }`}
+                >
+                  {hud.lowQualityLighting ? 'BAJA (OFF)' : 'ALTA (ON)'}
+                </button>
+              </div>
+            )}
           </div>
         )}
 

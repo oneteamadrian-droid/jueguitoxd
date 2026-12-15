@@ -1,8 +1,11 @@
 import { ARENA_CONFIG, type AestheticThemeConfig, type BiomePalette } from '../../core/config';
 import type { World } from '../../core/World';
 import { getWorldTacticalProps } from '../../core/world/tacticalRoomProps';
+import type { DynamicLight2D, DynamicLightCategory, DynamicLightsSnapshot } from '../rendererContract';
 import { getRoomCornerLightAnchors } from './arenaPropsLayer';
 import { resolveRoomLightingMood } from './roomAtmosphere';
+
+export const MAX_DYNAMIC_LIGHTS = 24;
 
 export interface SceneLightSource {
   x: number;
@@ -11,6 +14,242 @@ export interface SceneLightSource {
   color: string;
   alpha: number;
   kind: 'brazier' | 'portal' | 'station' | 'player' | 'boss' | 'projectile' | 'flash' | 'secret';
+}
+
+export interface PooledDynamicLightBuffer {
+  readonly slots: DynamicLight2D[];
+  count: number;
+}
+
+/** Allocates a reusable 24-slot 2D light pool once per renderer (zero per-frame allocations). */
+export function createDynamicLightPool(): PooledDynamicLightBuffer {
+  const slots: DynamicLight2D[] = [];
+  for (let i = 0; i < MAX_DYNAMIC_LIGHTS; i++) {
+    slots.push({ x: 0, y: 0, radius: 0, color: '#ffffff', alpha: 0, priority: 0, category: 'flash' });
+  }
+  return { slots, count: 0 };
+}
+
+function writePooledLight(
+  pool: PooledDynamicLightBuffer,
+  x: number,
+  y: number,
+  radius: number,
+  color: string,
+  alpha: number,
+  priority: number,
+  category: DynamicLightCategory,
+): void {
+  if (alpha <= 0.005 || radius <= 1) return;
+  let idx = pool.count;
+  if (idx < MAX_DYNAMIC_LIGHTS) {
+    pool.count = idx + 1;
+  } else {
+    let minIdx = -1;
+    let minPrio = priority;
+    for (let i = 0; i < MAX_DYNAMIC_LIGHTS; i++) {
+      if (pool.slots[i].priority < minPrio) {
+        minPrio = pool.slots[i].priority;
+        minIdx = i;
+      }
+    }
+    if (minIdx < 0) return;
+    idx = minIdx;
+  }
+  const slot = pool.slots[idx];
+  slot.x = x;
+  slot.y = y;
+  slot.radius = radius;
+  slot.color = color;
+  slot.alpha = alpha;
+  slot.priority = priority;
+  slot.category = category;
+}
+
+/**
+ * Zero-allocation prioritized 2D light collector (up to 24 lights):
+ * Priority order: T3/T2 telegraphs > explosions > Peak Moments > thermal/slag zones > heavy projectiles > boss > players > props/braziers.
+ */
+export function collectDynamicLightsPooled(
+  world: World,
+  palette: BiomePalette,
+  pulseClock: number,
+  pool: PooledDynamicLightBuffer,
+  peakColor?: string | null,
+): number {
+  pool.count = 0;
+  const room = world.room;
+  const mood = resolveRoomLightingMood(room);
+
+  // 1. T2/T3 telegraphs (Priority 100 / 95)
+  for (let i = 0; i < world.enemies.length; i++) {
+    const e = world.enemies[i];
+    if (e.dying) continue;
+    const isT3 = (e.verbState?.channelTimer ?? 0) > 0;
+    const isT2 = Boolean(e.isHeavyTelegraph) && e.attackState === 'windup';
+    if (isT3) {
+      writePooledLight(pool, e.x, e.y, e.radius + 95, '#a855f7', 0.24, 100, 'telegraph_t3');
+    } else if (isT2) {
+      writePooledLight(pool, e.x, e.y, e.radius + 88, '#ef4444', 0.22, 95, 'telegraph_t2');
+    }
+  }
+  for (let i = 0; i < world.mortarTelegraphs.length; i++) {
+    const mz = world.mortarTelegraphs[i];
+    writePooledLight(pool, mz.x, mz.y, mz.radius * 1.15, '#ef4444', 0.2, 95, 'telegraph_t2');
+  }
+
+  // 2. Explosions / shockwaves / muzzle flashes (Priority 90)
+  for (let i = 0; i < world.shockwaves.length && i < 6; i++) {
+    const sw = world.shockwaves[i];
+    const ratio = Math.max(0, sw.life / Math.max(0.01, sw.maxLife));
+    writePooledLight(pool, sw.x, sw.y, Math.max(64, sw.maxRadius * 1.15), sw.color, 0.22 * ratio, 90, 'explosion');
+  }
+  for (let i = 0; i < world.muzzleFlashes.length && i < 4; i++) {
+    const mf = world.muzzleFlashes[i];
+    const ratio = Math.max(0, mf.life / Math.max(0.01, mf.maxLife));
+    writePooledLight(pool, mf.x, mf.y, mf.radius * 3.6, mf.color, 0.25 * ratio, 88, 'flash');
+  }
+
+  // 3. Peak Moment local player radiance (Priority 85)
+  if (peakColor) {
+    const me = world.getLocalPlayer();
+    if (me.hp > 0) {
+      writePooledLight(pool, me.x, me.y, 210, peakColor, 0.28, 85, 'peak_moment');
+    }
+  }
+
+  // 4. Thermal / slag & elemental status zones (Priority 80)
+  for (let i = 0; i < world.statusZones.length; i++) {
+    const sz = world.statusZones[i];
+    const col = sz.kind === 'cryo' ? '#38bdf8' : sz.kind === 'poison' ? '#84cc16' : '#f97316';
+    writePooledLight(pool, sz.x, sz.y, sz.radius * 1.15, col, 0.2, 80, 'thermal_zone');
+  }
+  for (let i = 0; i < world.classSkillZones.length; i++) {
+    const cz = world.classSkillZones[i];
+    if (cz.kind === 'pyre_seal' || cz.kind === 'convergence_seal') {
+      writePooledLight(pool, cz.x, cz.y, cz.radius * 1.1, cz.color, 0.2, 80, 'thermal_zone');
+    }
+  }
+  for (let i = 0; i < world.biomeTraps.length; i++) {
+    const tr = world.biomeTraps[i];
+    if (tr.kind === 'lava_vent' || tr.kind === 'void_rift') {
+      writePooledLight(pool, tr.x, tr.y, tr.radius * 1.3, tr.kind === 'lava_vent' ? '#f97316' : '#a855f7', 0.17, 78, 'thermal_zone');
+    }
+  }
+
+  // 5. Heavy projectiles (Priority 70)
+  let heavyCount = 0;
+  world.projectiles.forEachActive((proj) => {
+    if (heavyCount >= 10) return;
+    const isHeavy =
+      proj.kind === 'rocket' ||
+      proj.kind === 'plasma' ||
+      proj.kind === 'singularity_orb' ||
+      proj.kind === 'flame' ||
+      proj.kind === 'blood_bolt' ||
+      proj.kind === 'stinger';
+    if (!isHeavy && proj.owner !== 'enemy') return;
+    heavyCount += 1;
+    writePooledLight(
+      pool,
+      proj.x,
+      proj.y,
+      isHeavy ? 64 : 36,
+      proj.relicTint ?? proj.color,
+      isHeavy ? 0.16 : 0.1,
+      isHeavy ? 70 : 45,
+      'heavy_projectile',
+    );
+  });
+
+  // 6. Boss & Living Players (Priority 60 / 50)
+  const boss = world.getLivingBoss();
+  if (boss) {
+    const p3 = boss.bossPhase === 3;
+    const p2 = boss.bossPhase === 2;
+    writePooledLight(
+      pool,
+      boss.x,
+      boss.y,
+      p3 ? 235 : p2 ? 190 : 152,
+      p3 ? '#d92638' : palette.accent,
+      (p3 ? 0.24 : p2 ? 0.17 : 0.12) + (boss.attackState === 'windup' ? 0.08 : 0),
+      60,
+      'boss',
+    );
+  }
+  for (let i = 0; i < world.players.length; i++) {
+    const p = world.players[i];
+    if (p.hp <= 0) continue;
+    writePooledLight(
+      pool,
+      p.x,
+      p.y,
+      p.hyperReflexTimer > 0 ? 170 : 128,
+      p.hyperReflexTimer > 0 ? '#fde047' : palette.pillarHighlight,
+      p.hyperReflexTimer > 0 ? 0.17 : mood === 'bright_atrium' ? 0.065 : 0.095,
+      50,
+      'player',
+    );
+  }
+
+  // 7. Ambient landmarks, stations, tactical props & corner braziers (Priority 20-35)
+  if (room.exitGate.unlocked) {
+    const g = room.exitGate;
+    writePooledLight(pool, g.x + g.width * 0.5, g.y + g.height * 0.5, 150 + Math.sin(pulseClock * 5) * 12, room.isBonusRoom ? '#c9973e' : palette.accent, 0.2, 35, 'portal');
+  }
+  if (room.npc) {
+    writePooledLight(pool, room.npc.x, room.npc.y, 125, room.npc.kind === 'blacksmith' ? '#ea580c' : '#2ea893', 0.15 + Math.sin(pulseClock * 8) * 0.02, 32, 'station');
+  }
+  if (room.bonusAltar && !room.bonusAltar.used) writePooledLight(pool, room.bonusAltar.x, room.bonusAltar.y, 130, '#d92638', 0.16, 30, 'station');
+  if (room.gashapon && !room.gashapon.exploded) writePooledLight(pool, room.gashapon.x, room.gashapon.y, 118, '#c9973e', 0.14, 30, 'station');
+  if (room.challengeObelisk && room.challengeObelisk.state !== 'completed') writePooledLight(pool, room.challengeObelisk.x, room.challengeObelisk.y, 130, '#d92638', 0.16, 30, 'station');
+  if (room.narrativeLandmark && !room.narrativeLandmark.used) {
+    const lm = room.narrativeLandmark;
+    const lmColor = lm.eventId === 'blood_altar' ? '#d92638' : lm.eventId === 'cursed_merchant' ? '#c9973e' : lm.eventId === 'chained_prisoner' ? '#a855f7' : '#ea580c';
+    writePooledLight(pool, lm.x, lm.y, 142, lmColor, 0.19, 31, 'station');
+  }
+  if (room.secretWall?.opened) {
+    const sw = room.secretWall;
+    writePooledLight(pool, sw.x + sw.w * 0.5, sw.y + sw.h * 0.5, 140, '#fde047', 0.22, 34, 'secret');
+  }
+  const tacticalProps = getWorldTacticalProps(world);
+  for (let i = 0; i < tacticalProps.length; i++) {
+    const tp = tacticalProps[i];
+    if (tp.state === 'collapsed' || tp.state === 'consumed') continue;
+    if (tp.kind === 'elemental_relay' || tp.kind === 'risk_altar' || tp.state === 'telegraph') {
+      const col = tp.state === 'telegraph' ? '#d92638' : tp.kind === 'risk_altar' ? '#fbbf24' : tp.biomeId === 'lava' ? '#f97316' : tp.biomeId === 'toxic' ? '#b8cc2e' : tp.biomeId === 'void' ? '#be1847' : '#38bdf8';
+      writePooledLight(pool, tp.x, tp.y, tp.state === 'telegraph' ? 148 : 112 + Math.sin(pulseClock * 5 + tp.id) * 8, col, tp.state === 'telegraph' ? 0.24 : tp.state === 'cooldown' ? 0.06 : 0.16, tp.state === 'telegraph' ? 75 : 28, 'station');
+    }
+  }
+  const anchors = getRoomCornerLightAnchors(room);
+  for (let i = 0; i < anchors.length; i++) {
+    const a = anchors[i];
+    const flicker = Math.sin(pulseClock * 8.5 + i * 1.9) * 0.025;
+    writePooledLight(pool, a.x, a.y, (mood === 'bright_atrium' ? 210 : 185) + Math.sin(pulseClock * 6 + i) * 8, a.kind === 'brazier' ? '#f97316' : palette.accent, Math.max(0.08, (mood === 'bright_atrium' ? 0.16 : 0.21) + flicker), 25, 'brazier');
+  }
+  if (mood === 'bright_atrium') {
+    const skyCol = room.biomeId === 'ice' ? '#bae6fd' : room.biomeId === 'toxic' ? '#d9f99d' : '#f1f5f9';
+    writePooledLight(pool, room.width * 0.35, room.height * 0.48, 260, skyCol, 0.11, 20, 'station');
+    writePooledLight(pool, room.width * 0.65, room.height * 0.52, 260, skyCol, 0.11, 20, 'station');
+  }
+  return pool.count;
+}
+
+export function buildDynamicLightsSnapshot(
+  pool: PooledDynamicLightBuffer,
+  lowQuality: boolean,
+): DynamicLightsSnapshot {
+  if (lowQuality) {
+    return { enabled: false, lowQuality: true, count: 0, maxLights: MAX_DYNAMIC_LIGHTS, lights: [] };
+  }
+  return {
+    enabled: true,
+    lowQuality: false,
+    count: pool.count,
+    maxLights: MAX_DYNAMIC_LIGHTS,
+    lights: pool.slots.slice(0, pool.count),
+  };
 }
 
 const glowSpriteCache = new Map<string, HTMLCanvasElement>();
@@ -45,223 +284,30 @@ function getCachedGlowSprite(color: string): HTMLCanvasElement | null {
   return c;
 }
 
+function mapCategoryToLegacyKind(category: DynamicLightCategory): SceneLightSource['kind'] {
+  if (category === 'brazier' || category === 'portal' || category === 'station' || category === 'player' || category === 'boss' || category === 'secret') {
+    return category;
+  }
+  if (category === 'heavy_projectile') return 'projectile';
+  return 'flash';
+}
+
 /**
  * Pure deterministic collector of all 2D atmospheric light sources in the current room.
- * Safe to invoke headless in unit tests; never mutates SeededRng or calls Math.random.
+ * Delegates to the prioritized 24-light pool; never mutates SeededRng or calls Math.random.
  */
 export function collectRoomLightSources(
   world: World,
   palette: BiomePalette,
   pulseClock: number,
 ): SceneLightSource[] {
+  const pool = createDynamicLightPool();
+  const count = collectDynamicLightsPooled(world, palette, pulseClock, pool);
   const lights: SceneLightSource[] = [];
-  const room = world.room;
-  const mood = resolveRoomLightingMood(room);
-
-  // 1. Corner braziers / beacons casting warm or cold biome light onto nearby concrete
-  const anchors = getRoomCornerLightAnchors(room);
-  for (let i = 0; i < anchors.length; i++) {
-    const a = anchors[i];
-    const flicker = Math.sin(pulseClock * 8.5 + i * 1.9) * 0.025;
-    lights.push({
-      x: a.x,
-      y: a.y,
-      radius: (mood === 'bright_atrium' ? 210 : 185) + Math.sin(pulseClock * 6 + i) * 8,
-      color: a.kind === 'brazier' ? '#f97316' : palette.accent,
-      alpha: Math.max(0.08, (mood === 'bright_atrium' ? 0.16 : 0.21) + flicker),
-      kind: 'brazier',
-    });
+  for (let i = 0; i < count; i++) {
+    const s = pool.slots[i];
+    lights.push({ x: s.x, y: s.y, radius: s.radius, color: s.color, alpha: s.alpha, kind: mapCategoryToLegacyKind(s.category) });
   }
-
-  // 1b. Soft overhead skylight pools in bright_atrium rooms so large halls feel well-lit and airy
-  if (mood === 'bright_atrium') {
-    const skylightColor =
-      room.biomeId === 'ice'
-        ? '#bae6fd'
-        : room.biomeId === 'toxic'
-          ? '#d9f99d'
-          : '#f1f5f9';
-    lights.push({
-      x: room.width * 0.35,
-      y: room.height * 0.48,
-      radius: 260,
-      color: skylightColor,
-      alpha: 0.11,
-      kind: 'station',
-    });
-    lights.push({
-      x: room.width * 0.65,
-      y: room.height * 0.52,
-      radius: 260,
-      color: skylightColor,
-      alpha: 0.11,
-      kind: 'station',
-    });
-  }
-
-  // 2. Living players subtle tactical lantern aura
-  for (let i = 0; i < world.players.length; i++) {
-    const p = world.players[i];
-    if (p.hp <= 0) continue;
-    lights.push({
-      x: p.x,
-      y: p.y,
-      radius: p.hyperReflexTimer > 0 ? 170 : 128,
-      color: p.hyperReflexTimer > 0 ? '#fde047' : palette.pillarHighlight,
-      alpha: p.hyperReflexTimer > 0 ? 0.17 : mood === 'bright_atrium' ? 0.065 : 0.095,
-      kind: 'player',
-    });
-  }
-
-  // 3. Active muzzle flashes & explosion shockwaves
-  for (let i = 0; i < world.muzzleFlashes.length; i++) {
-    const mf = world.muzzleFlashes[i];
-    const ratio = Math.max(0, mf.life / Math.max(0.01, mf.maxLife));
-    lights.push({
-      x: mf.x,
-      y: mf.y,
-      radius: mf.radius * 3.6,
-      color: mf.color,
-      alpha: 0.25 * ratio,
-      kind: 'flash',
-    });
-  }
-  for (let i = 0; i < world.shockwaves.length && i < 6; i++) {
-    const sw = world.shockwaves[i];
-    const ratio = Math.max(0, sw.life / Math.max(0.01, sw.maxLife));
-    lights.push({
-      x: sw.x,
-      y: sw.y,
-      radius: Math.max(60, sw.maxRadius * 1.15),
-      color: sw.color,
-      alpha: 0.18 * ratio,
-      kind: 'flash',
-    });
-  }
-
-  // 4. Unlocked exit portal threshold glow
-  if (room.exitGate.unlocked) {
-    const g = room.exitGate;
-    lights.push({
-      x: g.x + g.width * 0.5,
-      y: g.y + g.height * 0.5,
-      radius: 150 + Math.sin(pulseClock * 5) * 12,
-      color: room.isBonusRoom ? '#c9973e' : palette.accent,
-      alpha: 0.2,
-      kind: 'portal',
-    });
-  }
-
-  // 5. Sanctuary altars, NPCs, Narrative Landmarks & opened Secret Room alcove
-  if (room.npc) {
-    lights.push({
-      x: room.npc.x,
-      y: room.npc.y,
-      radius: 125,
-      color: room.npc.kind === 'blacksmith' ? '#ea580c' : '#2ea893',
-      alpha: 0.15 + Math.sin(pulseClock * 8) * 0.02,
-      kind: 'station',
-    });
-  }
-  if (room.bonusAltar && !room.bonusAltar.used) {
-    lights.push({ x: room.bonusAltar.x, y: room.bonusAltar.y, radius: 130, color: '#d92638', alpha: 0.16, kind: 'station' });
-  }
-  if (room.gashapon && !room.gashapon.exploded) {
-    lights.push({ x: room.gashapon.x, y: room.gashapon.y, radius: 118, color: '#c9973e', alpha: 0.14, kind: 'station' });
-  }
-  if (room.challengeObelisk && room.challengeObelisk.state !== 'completed') {
-    lights.push({ x: room.challengeObelisk.x, y: room.challengeObelisk.y, radius: 130, color: '#d92638', alpha: 0.16, kind: 'station' });
-  }
-  if (room.narrativeLandmark && !room.narrativeLandmark.used) {
-    const lm = room.narrativeLandmark;
-    const lmColor =
-      lm.eventId === 'blood_altar'
-        ? '#d92638'
-        : lm.eventId === 'cursed_merchant'
-          ? '#c9973e'
-          : lm.eventId === 'chained_prisoner'
-            ? '#a855f7'
-            : '#ea580c';
-    lights.push({ x: lm.x, y: lm.y, radius: 142, color: lmColor, alpha: 0.19, kind: 'station' });
-  }
-  if (room.secretWall?.opened) {
-    const sw = room.secretWall;
-    lights.push({
-      x: sw.x + sw.w * 0.5,
-      y: sw.y + sw.h * 0.5,
-      radius: 140,
-      color: '#fde047',
-      alpha: 0.22,
-      kind: 'secret',
-    });
-  }
-
-  // 5b. Active tactical room props cast warm/elemental localized pools (zero RNG mutations)
-  const tacticalProps = getWorldTacticalProps(world);
-  for (let i = 0; i < tacticalProps.length; i++) {
-    const tp = tacticalProps[i];
-    if (tp.state === 'collapsed' || tp.state === 'consumed') continue;
-    if (tp.kind === 'elemental_relay' || tp.kind === 'risk_altar' || tp.state === 'telegraph') {
-      const col =
-        tp.state === 'telegraph'
-          ? '#d92638'
-          : tp.kind === 'risk_altar'
-            ? '#fbbf24'
-            : tp.biomeId === 'lava'
-              ? '#f97316'
-              : tp.biomeId === 'ice'
-                ? '#38bdf8'
-                : tp.biomeId === 'toxic'
-                  ? '#b8cc2e'
-                  : tp.biomeId === 'void'
-                    ? '#be1847'
-                    : '#38bdf8';
-      lights.push({
-        x: tp.x,
-        y: tp.y,
-        radius: tp.state === 'telegraph' ? 148 : 112 + Math.sin(pulseClock * 5 + tp.id) * 8,
-        color: col,
-        alpha: tp.state === 'telegraph' ? 0.24 : tp.state === 'cooldown' ? 0.06 : 0.16,
-        kind: 'station',
-      });
-    }
-  }
-
-  // 6. Boss presence & phase telegraph glow
-  const boss = world.getLivingBoss();
-  if (boss) {
-    const p3 = boss.bossPhase === 3;
-    const p2 = boss.bossPhase === 2;
-    const windupBoost = boss.attackState === 'windup' ? 0.08 : 0;
-    lights.push({
-      x: boss.x,
-      y: boss.y,
-      radius: p3 ? 235 : p2 ? 190 : 152,
-      color: p3 ? '#d92638' : palette.accent,
-      alpha: (p3 ? 0.24 : p2 ? 0.17 : 0.12) + windupBoost + Math.sin(pulseClock * 12) * 0.03,
-      kind: 'boss',
-    });
-  }
-
-  // 7. Energetic projectiles (capped at 14 for guaranteed 60 FPS & crisp bullet contrast)
-  let projCount = 0;
-  world.projectiles.forEachActive((proj) => {
-    if (projCount >= 14) return;
-    if (proj.kind !== 'rocket' && proj.kind !== 'plasma' && proj.kind !== 'stinger' && proj.owner !== 'enemy') {
-      return;
-    }
-    projCount += 1;
-    const isHeavy = proj.kind === 'rocket' || proj.kind === 'plasma';
-    lights.push({
-      x: proj.x,
-      y: proj.y,
-      radius: isHeavy ? 60 : proj.kind === 'stinger' ? 40 : 34,
-      color: proj.relicTint ?? proj.color,
-      alpha: isHeavy ? 0.13 : 0.1,
-      kind: 'projectile',
-    });
-  });
-
   return lights;
 }
 
@@ -275,6 +321,7 @@ export function drawSceneLighting(
   world: World,
   palette: BiomePalette,
   pulseClock: number,
+  options?: { lowQuality?: boolean; pool?: PooledDynamicLightBuffer; peakColor?: string | null },
 ): void {
   const room = world.room;
   const wall = ARENA_CONFIG.wallThickness;
@@ -304,12 +351,19 @@ export function drawSceneLighting(
   ctx.fillRect(room.width - wall - band, wall + band, band, Math.max(0, innerH - band * 2));
   ctx.restore();
 
-  // Pass 2: Additive cached radial light pools (`lighter`) with ZERO per-frame gradient allocations
-  const sources = collectRoomLightSources(world, palette, pulseClock);
+  // Low-quality mode cleanly disables additive 2D lights for rock-solid FPS
+  if (options?.lowQuality) {
+    if (options.pool) options.pool.count = 0;
+    return;
+  }
+
+  // Pass 2: Additive cached radial light pools (`lighter`) using pre-allocated 24-light pool (zero allocs/frame)
+  const pool = options?.pool ?? sharedFallbackPool;
+  const count = collectDynamicLightsPooled(world, palette, pulseClock, pool, options?.peakColor);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < sources.length; i++) {
-    const s = sources[i];
+  for (let i = 0; i < count; i++) {
+    const s = pool.slots[i];
     if (s.alpha <= 0.005) continue;
     const sprite = getCachedGlowSprite(s.color);
     if (!sprite) continue;
@@ -318,6 +372,33 @@ export function drawSceneLighting(
     ctx.drawImage(sprite, s.x - s.radius, s.y - s.radius, d, d);
   }
   ctx.restore();
+}
+
+const sharedFallbackPool = createDynamicLightPool();
+
+/**
+ * Soft crimson peripheral pulse when local player has <= 2 HP.
+ * Drawn strictly BELOW T1/T2/T3 telegraphs so danger readability remains supreme.
+ */
+export function drawLowHpPeripheralPulse(
+  ctx: CanvasRenderingContext2D,
+  world: World,
+  viewportWidth: number,
+  viewportHeight: number,
+  pulseClock: number,
+): number {
+  const me = world.getLocalPlayer();
+  if (me.hp <= 0 || me.hp > 2) return 0;
+  const beat = 0.5 + 0.5 * Math.sin(pulseClock * ((Math.PI * 2) / 1.1));
+  const cx = viewportWidth * 0.5;
+  const cy = viewportHeight * 0.5;
+  const outerR = Math.hypot(cx, cy);
+  const lowVig = ctx.createRadialGradient(cx, cy, outerR * 0.52, cx, cy, outerR);
+  lowVig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  lowVig.addColorStop(1, `rgba(217, 38, 56, ${(0.18 + beat * 0.16).toFixed(3)})`);
+  ctx.fillStyle = lowVig;
+  ctx.fillRect(0, 0, viewportWidth, viewportHeight);
+  return +(0.35 + beat * 0.65).toFixed(3);
 }
 
 /**
@@ -343,14 +424,7 @@ export function drawAtmosphericVignette(
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, viewportWidth, viewportHeight);
 
-  if (world.player.hp > 0 && world.player.hp <= 2) {
-    const beat = 0.5 + 0.5 * Math.sin(pulseClock * 7.2);
-    const lowVig = ctx.createRadialGradient(cx, cy, outerR * 0.44, cx, cy, outerR);
-    lowVig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    lowVig.addColorStop(1, `rgba(217, 38, 56, ${(0.22 + beat * 0.2).toFixed(3)})`);
-    ctx.fillStyle = lowVig;
-    ctx.fillRect(0, 0, viewportWidth, viewportHeight);
-  } else if (world.getLivingBoss()) {
+  if (world.getLivingBoss()) {
     const bossBeat = 0.5 + 0.5 * Math.sin(pulseClock * 4.2);
     const bossVig = ctx.createRadialGradient(cx, cy, outerR * 0.52, cx, cy, outerR);
     bossVig.addColorStop(0, 'rgba(0, 0, 0, 0)');

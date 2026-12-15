@@ -228,6 +228,11 @@ function drawOccludedHeroOutline(ctx: CanvasRenderingContext2D, p: PlayerEntity,
   ctx.restore();
 }
 
+export interface LocalHitstopRenderHint {
+  readonly active: boolean;
+  readonly targetEntityId: number | null;
+}
+
 /**
  * Builds the complete deterministic Y-sorted render queue for the active room.
  * Exported so unit tests can assert exact footY sorting stability headlessly.
@@ -238,6 +243,7 @@ export function buildRoomYSortQueue(
   theme: AestheticThemeConfig,
   alpha: number,
   clock: number,
+  localHitstop?: LocalHitstopRenderHint,
 ): { queue: YSortableItem[]; occludedPlayers: PlayerEntity[] } {
   const queue: YSortableItem[] = [];
   const occludedSet = new Set<PlayerEntity>();
@@ -353,12 +359,15 @@ export function buildRoomYSortQueue(
   // 8. Enemies (with visual Z leap/hover & grounded contact shadows)
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    const ey = lerp(e.prevY, e.y, alpha);
+    const frozen = Boolean(
+      localHitstop?.active && (localHitstop.targetEntityId === null || localHitstop.targetEntityId === e.id),
+    );
+    const ey = lerp(e.prevY, e.y, frozen ? 0 : alpha);
     queue.push({
       footY: computeActorFootY(ey, e.radius),
       subLayer: SORT_SUBLAYER.actor,
       stableId: 80000 + e.id,
-      draw: (ctx) => drawSingleEnemy(ctx, world, e, alpha, clock),
+      draw: (ctx) => drawSingleEnemy(ctx, world, e, alpha, clock, frozen),
     });
   }
 
@@ -366,12 +375,15 @@ export function buildRoomYSortQueue(
   const squad = world.players.length > 1;
   for (let i = 0; i < world.players.length; i++) {
     const p = world.players[i];
-    const py = lerp(p.prevY, p.y, alpha);
+    const freezeLocal = Boolean(localHitstop?.active && p.slot === world.localSlot);
+    const pAlpha = freezeLocal ? 0 : alpha;
+    const pClock = freezeLocal ? 0 : clock;
+    const py = lerp(p.prevY, p.y, pAlpha);
     queue.push({
       footY: computeActorFootY(py, p.radius),
       subLayer: SORT_SUBLAYER.actor,
       stableId: 90000 + p.slot,
-      draw: (ctx) => drawSinglePlayer(ctx, world, p, alpha, squad, clock),
+      draw: (ctx) => drawSinglePlayer(ctx, world, p, pAlpha, squad, pClock),
     });
   }
 
@@ -387,8 +399,9 @@ export function drawYSortedWorld(
   theme: AestheticThemeConfig,
   alpha: number,
   clock: number,
+  localHitstop?: LocalHitstopRenderHint,
 ): void {
-  const { queue, occludedPlayers } = buildRoomYSortQueue(world, palette, theme, alpha, clock);
+  const { queue, occludedPlayers } = buildRoomYSortQueue(world, palette, theme, alpha, clock, localHitstop);
   for (let i = 0; i < queue.length; i++) {
     queue[i].draw(ctx);
   }

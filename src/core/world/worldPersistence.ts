@@ -1,8 +1,10 @@
-import type { ShakeScale } from '../../data/feel';
+import type { HitstopScale, ShakeScale } from '../../data/feel';
 import type { PetKind } from '../types';
 
 const BEST_SCORE_KEY = 'solo_roguelike_normal_best_v1';
 const SHAKE_SCALE_KEY = 'jueguitoxd.shakeScale';
+const HITSTOP_SCALE_KEY = 'jueguitoxd.hitstopScale';
+const LOW_QUALITY_LIGHTING_KEY = 'jueguitoxd.lowQualityLighting';
 
 export function readBestScore(): number {
   if (typeof window === 'undefined') return 0;
@@ -38,6 +40,13 @@ export function readHapticsPref(): boolean {
 }
 
 export function sanitizeShakeScale(raw: unknown): ShakeScale {
+  if (raw === null || raw === undefined || raw === '' || typeof raw === 'boolean') return 1;
+  const num = typeof raw === 'number' ? raw : Number(raw);
+  if (!Number.isFinite(num)) return 1;
+  return Math.round(Math.max(0, Math.min(1, num)) * 100) / 100;
+}
+
+export function sanitizeHitstopScale(raw: unknown): HitstopScale {
   const num = typeof raw === 'number' ? raw : Number(raw);
   if (num === 0) return 0;
   if (num === 0.5) return 0.5;
@@ -59,6 +68,44 @@ export function writeShakeScalePref(scale: ShakeScale): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(SHAKE_SCALE_KEY, String(sanitizeShakeScale(scale)));
+  } catch {
+    // Ignore storage quota errors in restricted sandboxes.
+  }
+}
+
+export function readHitstopScalePref(): HitstopScale {
+  if (typeof window === 'undefined') return 1;
+  try {
+    const raw = window.localStorage.getItem(HITSTOP_SCALE_KEY);
+    if (raw === null) return 1;
+    return sanitizeHitstopScale(raw);
+  } catch {
+    return 1;
+  }
+}
+
+export function writeHitstopScalePref(scale: HitstopScale): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(HITSTOP_SCALE_KEY, String(sanitizeHitstopScale(scale)));
+  } catch {
+    // Ignore storage quota errors in restricted sandboxes.
+  }
+}
+
+export function readLowQualityLightingPref(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(LOW_QUALITY_LIGHTING_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function writeLowQualityLightingPref(enabled: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(LOW_QUALITY_LIGHTING_KEY, enabled ? '1' : '0');
   } catch {
     // Ignore storage quota errors in restricted sandboxes.
   }

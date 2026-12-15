@@ -1,4 +1,4 @@
-import { FEEL } from '../data/feel';
+import { evaluateTraumaShake, FEEL } from '../data/feel';
 
 export interface CameraBounds {
   readonly left: number;
@@ -23,7 +23,20 @@ export class Camera {
   private shakePhase = 0;
   private kickX = 0;
   private kickY = 0;
+  private isMobileViewport = false;
   private ambientAngle = 0;
+
+  public get kickOffsetX(): number {
+    return this.kickX;
+  }
+
+  public get kickOffsetY(): number {
+    return this.kickY;
+  }
+
+  public setMobileViewport(isMobile: boolean): void {
+    this.isMobileViewport = isMobile;
+  }
 
   public setZoom(nextZoom: number): void {
     if (!Number.isFinite(nextZoom)) return;
@@ -178,6 +191,8 @@ export class Camera {
     this.x += (desiredX - this.x) * blend;
     this.y += (desiredY - this.y) * blend;
 
+    this.isMobileViewport =
+      viewportWidth <= 820 || (viewportWidth > viewportHeight && viewportHeight <= 500 && viewportWidth <= 1024);
     this.clampToRoom(roomWidth, roomHeight, viewportWidth, viewportHeight);
     this.updateShake(dt);
   }
@@ -220,8 +235,9 @@ export class Camera {
 
   public updateShake(dt: number): void {
     const scale = Math.max(0, Math.min(1, this.shakeScale));
+    const evalShake = evaluateTraumaShake(this.trauma, scale, this.isMobileViewport, dt);
     if (scale <= 0) {
-      this.trauma = Math.max(0, this.trauma - dt * FEEL.shake.decayPerSec);
+      this.trauma = evalShake.nextTrauma;
       this.kickX = 0;
       this.kickY = 0;
       this.shakeX = 0;
@@ -233,10 +249,9 @@ export class Camera {
     let traumaY = 0;
     if (this.trauma > 0.001) {
       this.shakePhase += dt * FEEL.shake.phaseSpeed;
-      const mag = this.trauma * this.trauma * FEEL.shake.maxOffsetPx * scale;
-      traumaX = Math.sin(this.shakePhase * 1.37) * mag;
-      traumaY = Math.cos(this.shakePhase * 1.91) * mag;
-      this.trauma = Math.max(0, this.trauma - dt * FEEL.shake.decayPerSec);
+      traumaX = Math.sin(this.shakePhase * 1.37) * evalShake.magnitudePx;
+      traumaY = Math.cos(this.shakePhase * 1.43) * evalShake.magnitudePx;
+      this.trauma = evalShake.nextTrauma;
     } else {
       this.trauma = 0;
     }

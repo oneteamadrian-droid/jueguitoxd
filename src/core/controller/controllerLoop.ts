@@ -163,6 +163,22 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
 export function visualUpdate(ctrl: GameController, state: ControllerState, realDt: number): void {
   const phase = ctrl.fsm.phase;
   const { width: viewW, height: viewH } = ctrl.renderer.getViewportMetrics();
+  ctrl.renderer.setLocalHitstopState?.(ctrl.loop.localHitstopTime, ctrl.loop.hitstopTargetId);
+
+  if (phase === 'playing') {
+    const me = ctrl.world.getLocalPlayer();
+    let activeDangerTier: 'none' | 'T2' | 'T3' =
+      ctrl.world.mortarTelegraphs.length > 0 || ctrl.world.bossBeams.length > 0 ? 'T2' : 'none';
+    for (let i = 0; i < ctrl.world.enemies.length; i++) {
+      const e = ctrl.world.enemies[i];
+      if (e.dying) continue;
+      if ((e.verbState?.channelTimer ?? 0) > 0) { activeDangerTier = 'T3'; break; }
+      if (e.isHeavyTelegraph && e.attackState === 'windup') activeDangerTier = 'T2';
+    }
+    ctrl.audio.updateMixState(realDt, { lowHp: me.hp > 0 && me.hp <= 2, activeDangerTier });
+  } else {
+    ctrl.audio.updateMixState(realDt, { lowHp: false, activeDangerTier: 'none' });
+  }
 
   if (phase === 'title') {
     ctrl.world.updateVisualPools(realDt);

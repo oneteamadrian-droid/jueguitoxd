@@ -1,9 +1,16 @@
-export type ShakeScale = 1 | 0.5 | 0;
+export type ShakeScale = number;
+export type HitstopScale = 1 | 0.5 | 0;
 
-export const SHAKE_SCALE_OPTIONS: ReadonlyArray<{ value: ShakeScale; label: string }> = [
+export const SHAKE_SCALE_OPTIONS: ReadonlyArray<{ value: 1 | 0.5 | 0; label: string }> = [
   { value: 1, label: '100%' },
   { value: 0.5, label: '50%' },
   { value: 0, label: 'OFF' },
+];
+
+export const HITSTOP_SCALE_OPTIONS: ReadonlyArray<{ value: HitstopScale; label: string }> = [
+  { value: 1, label: '100%' },
+  { value: 0.5, label: '50%' },
+  { value: 0, label: '0%' },
 ];
 
 /**
@@ -33,23 +40,28 @@ export const FEEL = {
     clampMarginWorldPx: 0,
   },
   shake: {
-    maxOffsetPx: 15,
+    maxOffsetPx: 10,
+    maxOffsetPxPc: 10,
+    maxOffsetPxMobile: 6,
     phaseSpeed: 52,
-    decayPerSec: 2.4,
+    decayPerSec: 2.8,
     coopAttenuation: 0.5,
     directionalFactor: 1.0,
     kickDecayPerSec: 18,
-    maxKickPx: 14,
+    maxKickPx: 10,
     kickForce: {
-      flick: 1.4,
-      plasma: 3.0,
-      shotgun: 6.5,
-      sniper: 8.5,
-      rocket: 7.5,
-      stinger: 2.2,
-      parry: 6.2,
-      explosion: 9.5,
-      bossSlam: 8.2,
+      flick: 1.2,
+      plasma: 2.2,
+      shotgun: 4.2,
+      railgun: 4.8,
+      furnaceHammer: 4.5,
+      sniper: 4.6,
+      rocket: 4.4,
+      stinger: 1.6,
+      parry: 4.5,
+      t3Interrupt: 4.0,
+      explosion: 5.0,
+      bossSlam: 4.8,
     },
     trauma: {
       shotFlick: 0.08,
@@ -86,17 +98,26 @@ export const FEEL = {
   },
   hitstop: {
     maxDurationSec: 0.12,
-    crit: 0.048,
-    kill: 0.042,
-    killElite: 0.062,
-    killBoss: 0.088,
+    globalIcdSec: 0.18,
+    standardHit: 0,
+    crit: 0.035,
+    meleeFinisher: 0.035,
+    shieldShatter: 0.035,
+    t3Interrupt: 0.055,
+    critExecute: 0.055,
+    kill: 0.035,
+    killElite: 0.055,
+    killBoss: 0.11,
     parry: 0.065,
-    ability: 0.045,
-    elementalReaction: 0.040,
-    explosionHeavy: 0.050,
-    explosionLight: 0.030,
-    bossPhase: 0.060,
-    playerHurt: 0.065,
+    perfectParry: 0.075,
+    catalyst: 0.075,
+    peakMoment: 0.075,
+    ability: 0.035,
+    elementalReaction: 0.035,
+    explosionHeavy: 0.055,
+    explosionLight: 0.035,
+    bossPhase: 0.11,
+    playerHurt: 0.055,
   },
   slowMo: {
     minScale: 0.15,
@@ -110,6 +131,7 @@ export const FEEL = {
   },
   hitFlash: {
     enemySec: 0.09,
+    enemySolidWhiteSec: 0.06,
     shieldSec: 0.10,
     playerSec: 0.16,
     hazardSec: 0.08,
@@ -182,3 +204,84 @@ export const FEEL = {
     killConfirmGain: 0.065,
   },
 } as const;
+
+export type HitstopTier =
+  | 'standard'
+  | 'crit'
+  | 'melee_finisher'
+  | 'shield_shatter'
+  | 't3_interrupt'
+  | 'crit_execute'
+  | 'perfect_parry'
+  | 'catalyst'
+  | 'peak_moment'
+  | 'boss_death'
+  | 'boss_phase';
+
+export interface HitstopEvaluation {
+  readonly accepted: boolean;
+  readonly durationSec: number;
+  readonly freezeSim: boolean;
+  readonly freezeNet: boolean;
+  readonly freezeLocalPresentation: boolean;
+}
+
+export interface TraumaShakeEvaluation {
+  readonly capPx: number;
+  readonly magnitudePx: number;
+  readonly nextTrauma: number;
+}
+
+export function resolveHitstopTierSec(tier: HitstopTier): number {
+  switch (tier) {
+    case 'standard': return FEEL.hitstop.standardHit;
+    case 'crit': return FEEL.hitstop.crit;
+    case 'melee_finisher': return FEEL.hitstop.meleeFinisher;
+    case 'shield_shatter': return FEEL.hitstop.shieldShatter;
+    case 't3_interrupt': return FEEL.hitstop.t3Interrupt;
+    case 'crit_execute': return FEEL.hitstop.critExecute;
+    case 'perfect_parry': return FEEL.hitstop.perfectParry;
+    case 'catalyst': return FEEL.hitstop.catalyst;
+    case 'peak_moment': return FEEL.hitstop.peakMoment;
+    case 'boss_death': return FEEL.hitstop.killBoss;
+    case 'boss_phase': return FEEL.hitstop.bossPhase;
+  }
+}
+
+/** Pure evaluator for differentiated hit stop: 180ms global ICD, intensity scaling, and co-op local-only freeze. */
+export function evaluateHitstopTrigger(
+  durationOrTier: number | HitstopTier,
+  intensity: HitstopScale,
+  elapsedSinceLastSec: number,
+  isCoop: boolean,
+): HitstopEvaluation {
+  const baseSec = typeof durationOrTier === 'number' ? durationOrTier : resolveHitstopTierSec(durationOrTier);
+  const safeIntensity = intensity === 0 || intensity === 0.5 ? intensity : 1;
+  if (!Number.isFinite(baseSec) || baseSec <= 0 || safeIntensity <= 0 || elapsedSinceLastSec < FEEL.hitstop.globalIcdSec) {
+    return { accepted: false, durationSec: 0, freezeSim: false, freezeNet: false, freezeLocalPresentation: false };
+  }
+  const durationSec = Math.min(FEEL.hitstop.maxDurationSec, +(baseSec * safeIntensity).toFixed(4));
+  return {
+    accepted: durationSec > 0,
+    durationSec,
+    freezeSim: !isCoop,
+    freezeNet: false,
+    freezeLocalPresentation: true,
+  };
+}
+
+/** Pure quadratic trauma shake evaluator with 2.8/s decay and 10px PC / 6px mobile hard caps. */
+export function evaluateTraumaShake(
+  trauma: number,
+  shakeScale: number,
+  isMobile: boolean,
+  dtSec = 0,
+): TraumaShakeEvaluation {
+  const clampedTrauma = Number.isFinite(trauma) ? Math.max(0, Math.min(1, trauma)) : 0;
+  const clampedScale = Number.isFinite(shakeScale) ? Math.max(0, Math.min(1, shakeScale)) : 1;
+  const capPx = isMobile ? FEEL.shake.maxOffsetPxMobile : FEEL.shake.maxOffsetPxPc;
+  const magnitudePx = Math.min(capPx, clampedTrauma * clampedTrauma * capPx * clampedScale);
+  const safeDt = Number.isFinite(dtSec) && dtSec > 0 ? dtSec : 0;
+  const nextTrauma = Math.max(0, clampedTrauma - safeDt * FEEL.shake.decayPerSec);
+  return { capPx, magnitudePx, nextTrauma };
+}

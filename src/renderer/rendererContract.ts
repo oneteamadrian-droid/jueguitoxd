@@ -73,6 +73,54 @@ export interface PeakMomentRenderState {
   readonly durationSec: number;
 }
 
+/** Snapshot of the renderer's active camera tactile feedback state (Canvas2D & Pixi parity). */
+export interface CameraFeedbackState {
+  readonly shakeX: number;
+  readonly shakeY: number;
+  readonly kickX: number;
+  readonly kickY: number;
+  readonly trauma: number;
+  readonly localHitstopSec: number;
+  readonly hitstopTargetId: number | null;
+  readonly parryPulseSec: number;
+  readonly lowHpPulse: number;
+}
+
+export type DynamicLightCategory =
+  | 'telegraph_t3'
+  | 'telegraph_t2'
+  | 'explosion'
+  | 'peak_moment'
+  | 'thermal_zone'
+  | 'heavy_projectile'
+  | 'boss'
+  | 'player'
+  | 'brazier'
+  | 'portal'
+  | 'station'
+  | 'flash'
+  | 'secret';
+
+/** Single pooled 2D dynamic light entry (pre-allocated up to 24 lights, zero per-frame allocations). */
+export interface DynamicLight2D {
+  x: number;
+  y: number;
+  radius: number;
+  color: string;
+  alpha: number;
+  priority: number;
+  category: DynamicLightCategory;
+}
+
+/** Read-only snapshot of active prioritized 2D dynamic lights (up to 24 pooled entries). */
+export interface DynamicLightsSnapshot {
+  readonly enabled: boolean;
+  readonly lowQuality: boolean;
+  readonly count: number;
+  readonly maxLights: number;
+  readonly lights: readonly DynamicLight2D[];
+}
+
 /** Supported presentation backends selectable via `?renderer=canvas|pixi`. */
 export type RendererBackendId = 'canvas' | 'pixi';
 
@@ -116,6 +164,16 @@ export interface IGameRenderer {
   getRecentSynergyEvents?(): readonly SynergyVisualEvent[];
   /** Optional read-only accessor for unified T1/T2/T3 telegraphs, shields, channels, tethers & elite affixes. */
   getEnemyVisualState?(): EnemyEncounterVisualSnapshot;
+  /** Optional read-only accessor for active camera shake, kickback, local hitstop & parry/low-HP pulse. */
+  getCameraFeedbackState?(): CameraFeedbackState;
+  /** Optional read-only accessor for prioritized pooled 2D dynamic lights (up to 24 lights, zero allocs/frame). */
+  getDynamicLightsSnapshot?(): DynamicLightsSnapshot;
+  /** Optional toggle for low-quality mode (disables additive 2D lighting cleanly). */
+  setLowQualityLighting?(enabled: boolean): void;
+  /** Optional visual parry rim pulse notification. */
+  notifyParryPulse?(durationSec?: number): void;
+  /** Optional sync of local presentation hitstop freeze state (co-op safe). */
+  setLocalHitstopState?(remainingSec: number, targetEntityId: number | null): void;
   clearRoomCaches(): void;
   dispose(): void;
 }

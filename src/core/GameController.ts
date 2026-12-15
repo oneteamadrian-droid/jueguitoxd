@@ -17,7 +17,7 @@ import { InputManager } from '../engine/InputManager';
 import { MultiplayerClient } from '../engine/MultiplayerClient';
 import type { MultiplayerLobbyState } from '../engine/MultiplayerClient';
 import type { CampaignActId, CampaignRouteStyleId } from '../data/campaignActs';
-import type { ShakeScale } from '../data/feel';
+import type { HitstopScale, ShakeScale } from '../data/feel';
 import type { RpgClassId } from '../data/classes';
 import type { EquipmentRarity, EquipmentSlot } from '../data/equipment';
 import type { RpgAbilityModId, RpgAttributeId } from '../data/rpgCore';
@@ -103,6 +103,7 @@ export class GameController {
       this.renderer = created.renderer;
       this.rendererSelection = created.selection;
     }
+    this.renderer.setLowQualityLighting?.(this.world.lowQualityLighting);
     this.state = createControllerState(
       canvas,
       () => {
@@ -132,6 +133,7 @@ export class GameController {
         maxSubSteps: ENGINE_CONFIG.maxSubSteps,
       },
     );
+    this.loop.setHitstopScale(this.world.hitstopScale);
 
     this.input.attach(
       canvas,
@@ -288,9 +290,9 @@ export class GameController {
     actions.toggleMusicMute(this, this.state);
   }
 
-  public setShakeScale(scale: ShakeScale): void {
-    actions.setShakeScale(this, this.state, scale);
-  }
+  public setShakeScale(scale: ShakeScale): void { actions.setShakeScale(this, this.state, scale); }
+  public setHitstopScale(scale: HitstopScale): void { actions.setHitstopScale(this, this.state, scale); }
+  public setLowQualityLighting(enabled: boolean): void { actions.setLowQualityLighting(this, this.state, enabled); }
 
   public allocateRpgAttribute(attr: RpgAttributeId): boolean {
     return actions.allocateRpgAttribute(this, this.state, attr);
