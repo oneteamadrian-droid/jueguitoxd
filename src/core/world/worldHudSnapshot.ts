@@ -46,6 +46,7 @@ import {
 import { buildHudCityHubSnapshot } from '../hub/cityHubState';
 import { buildStageMinimapSnapshot } from '../expedition/stageRoomBuilder';
 import { buildHudActRouteSnapshot, buildHudRpgSnapshot } from '../rpg/rpgHudBuilder';
+import { buildHudRunSynergySnapshot } from '../../systems/synergyEvaluator';
 import { isNearNarrativeLandmark } from './worldEvents';
 
 function computeActiveWeaponDamageRatio(world: World): number {
@@ -261,6 +262,7 @@ export function buildHudSnapshot(
     activeSynergies: world.getActiveSynergyLabels(),
     relics,
     tagSynergies,
+    runSynergies: buildHudRunSynergySnapshot(world, world.player),
     relicBanner,
     heroStats,
     skipRewardGold: getSkipGoldReward(world),

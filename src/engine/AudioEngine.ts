@@ -20,6 +20,7 @@ import {
   playSynergyActivatedSfx,
   playTelegraphSfx,
 } from './audio/sfxCombatEnv';
+import { playCatalystProcSfx, playPeakMomentStingerSfx } from './audio/sfxSynergy';
 import {
   playAbilityPulseSfx,
   playDashSfx,
@@ -355,6 +356,14 @@ export class AudioEngine {
 
   public playSynergyActivated(): void {
     playSynergyActivatedSfx(this.bus);
+  }
+
+  public playPeakMomentStinger(toneSeed = 0): void {
+    playPeakMomentStingerSfx(this.bus, toneSeed);
+  }
+
+  public playCatalystProc(): void {
+    playCatalystProcSfx(this.bus);
   }
 
   public playDefeat(): void {

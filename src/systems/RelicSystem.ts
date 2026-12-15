@@ -12,6 +12,7 @@ import {
   type TagSynergyId,
 } from '../data/relics';
 import { getExpandedRelicStats } from './relicExpandedHooks';
+import { evaluatePlayerSynergies, markPlayerSynergiesDirty } from './synergyEvaluator';
 import {
   buildRelicDraftOptions,
   getSkipGoldReward,
@@ -164,6 +165,7 @@ export function grantRelic(world: World, player: PlayerEntity, relicId: RelicId)
 
   player.relics[relicId] = nextStacks;
   invalidatePlayerStatCache(player, 'all');
+  markPlayerSynergiesDirty(world, player.slot);
   if (!player.relicOrder.includes(relicId)) {
     player.relicOrder.push(relicId);
   }
@@ -220,6 +222,7 @@ export function grantRelic(world: World, player: PlayerEntity, relicId: RelicId)
     stacks: nextStacks,
     slot: player.slot,
   });
+  evaluatePlayerSynergies(world, player, { recordCodex: true, announceChanges: true });
 
   for (let i = 0; i < newlyActivated.length; i++) {
     recordCodexDiscovery('synergies', newlyActivated[i].id);

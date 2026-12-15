@@ -282,6 +282,18 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     trauma(ctrl, FEEL.shake.trauma.shieldBreak);
   });
 
+  ctrl.bus.on('catalystTriggered', () => {
+    ctrl.audio.playCatalystProc();
+    trauma(ctrl, FEEL.shake.trauma.shieldBreak * 0.75);
+  });
+
+  ctrl.bus.on('peakMomentTriggered', (ev) => {
+    ctrl.audio.playPeakMomentStinger(ev.fantasyId.length + ev.slot);
+    ctrl.renderer.notifyPeakMoment?.(ev);
+    hitstop(ctrl, 0.055);
+    trauma(ctrl, FEEL.shake.trauma.bossPhase * 0.85);
+  });
+
   ctrl.bus.on('tacticalPropTriggered', ({ action, kind }) => {
     if (action === 'collapsed') {
       ctrl.audio.playExplosion('explosive');

@@ -1,8 +1,29 @@
 import type { GamePhase } from '../core/types';
 import type { World } from '../core/World';
+import type { RunFantasyId } from '../data/runFantasies';
 import type { Camera } from '../engine/Camera';
 import type { PointerState } from '../engine/InputManager';
 import { CanvasRenderer } from './CanvasRenderer';
+
+/** Structured Peak Moment trigger event exposed on IGameRenderer for Canvas2D & Pixi parity. */
+export interface PeakMomentVisualEvent {
+  readonly slot: number;
+  readonly fantasyId: RunFantasyId;
+  readonly name: string;
+  readonly color: string;
+  readonly x: number;
+  readonly y: number;
+  readonly durationSec: number;
+}
+
+/** Snapshot of the renderer's active Peak Moment audiovisual state (readable by tests & Pixi parity). */
+export interface PeakMomentRenderState {
+  readonly fantasyId: RunFantasyId;
+  readonly name: string;
+  readonly color: string;
+  readonly remainingFlashSec: number;
+  readonly durationSec: number;
+}
 
 /** Supported presentation backends selectable via `?renderer=canvas|pixi`. */
 export type RendererBackendId = 'canvas' | 'pixi';
@@ -33,6 +54,10 @@ export interface IGameRenderer {
     realDt: number,
   ): void;
   getViewportMetrics(): RendererViewportMetrics;
+  /** Optional Peak Moment visual event hook (implemented by Canvas2D; structured for Pixi parity). */
+  notifyPeakMoment?(event: PeakMomentVisualEvent): void;
+  /** Optional read-only accessor for active Peak Moment visual state. */
+  getActivePeakMomentState?(): PeakMomentRenderState | null;
   clearRoomCaches(): void;
   dispose(): void;
 }

@@ -41,6 +41,11 @@ import { drawTurretPods, drawWeaponChargeIndicator } from './layers/exoticProjec
 import { drawOffscreenIndicators } from './layers/offscreenIndicatorsLayer';
 import { drawChainArcs, drawOrbitalOrbs } from './layers/relicEffectsLayer';
 import {
+  drawPeakMomentEdgeFlare,
+  drawPeakMomentWorldVfx,
+  type PeakVisualBurstState,
+} from './layers/synergyPeakLayer';
+import {
   drawBiomeAmbientParticles,
   drawBiomeAnimatedRoomDetails,
   drawBiomeVolumetricLightShafts,
@@ -48,7 +53,12 @@ import {
 import { clearRoomArchitectureBakeCache, drawBakedRoomArchitecture } from './depth/biomeArchitectureBake';
 import { clearCityHubBakeCache } from './depth/cityHubDepth25D';
 import { drawYSortedWorld } from './depth/ySortedWorldLayer';
-import type { IGameRenderer, RendererViewportMetrics } from './rendererContract';
+import type {
+  IGameRenderer,
+  PeakMomentRenderState,
+  PeakMomentVisualEvent,
+  RendererViewportMetrics,
+} from './rendererContract';
 
 /**
  * Pure presentation layer with sharp, mature, aggressive high-contrast visuals
@@ -66,6 +76,7 @@ export class CanvasRenderer implements IGameRenderer {
   private dpr = 1;
   private pulseClock = 0;
   private orientationRafId: number | null = null;
+  private peakBurst: (PeakVisualBurstState & { fantasyId: PeakMomentVisualEvent['fantasyId']; durationSec: number }) | null = null;
 
   constructor(canvas?: HTMLCanvasElement) {
     if (canvas) {
@@ -114,6 +125,28 @@ export class CanvasRenderer implements IGameRenderer {
       width: this.viewportWidth,
       height: this.viewportHeight,
       dpr: this.dpr,
+    };
+  }
+
+  public notifyPeakMoment(event: PeakMomentVisualEvent): void {
+    this.peakBurst = {
+      fantasyId: event.fantasyId,
+      color: event.color,
+      label: event.name,
+      flashSec: 0.72,
+      maxFlashSec: 0.72,
+      durationSec: event.durationSec,
+    };
+  }
+
+  public getActivePeakMomentState(): PeakMomentRenderState | null {
+    if (!this.peakBurst || this.peakBurst.flashSec <= 0) return null;
+    return {
+      fantasyId: this.peakBurst.fantasyId,
+      name: this.peakBurst.label,
+      color: this.peakBurst.color,
+      remainingFlashSec: this.peakBurst.flashSec,
+      durationSec: this.peakBurst.durationSec,
     };
   }
 
@@ -185,6 +218,9 @@ export class CanvasRenderer implements IGameRenderer {
     const ctx = this.ctx;
     if (!ctx) return;
     this.pulseClock += realDt;
+    if (this.peakBurst && this.peakBurst.flashSec > 0) {
+      this.peakBurst.flashSec = Math.max(0, this.peakBurst.flashSec - realDt);
+    }
     const palette = BIOME_PALETTES[world.room.biomeIndex % BIOME_PALETTES.length];
     const resolvedStyle: ResolvedAesthetic = world.resolveAesthetic();
     const theme = AESTHETIC_THEMES[resolvedStyle];
@@ -249,6 +285,7 @@ export class CanvasRenderer implements IGameRenderer {
     drawYSortedWorld(ctx, world, palette, theme, alpha, this.pulseClock);
 
     // 4. High-contrast combat overlays, projectiles & budgeted biome ambient particles
+    drawPeakMomentWorldVfx(ctx, world, alpha, this.pulseClock);
     drawEnemyClassStatuses(ctx, world, alpha, this.pulseClock);
     drawClassPlayerOverlays(ctx, world, alpha, this.pulseClock);
     drawWeaponChargeIndicator(ctx, world, alpha);
@@ -267,6 +304,7 @@ export class CanvasRenderer implements IGameRenderer {
 
     // Crisp biome- & mood-tuned atmospheric edge vignette + low-HP / boss tension pulse
     drawAtmosphericVignette(ctx, world, theme, this.viewportWidth, this.viewportHeight, this.pulseClock);
+    drawPeakMomentEdgeFlare(ctx, world, this.peakBurst, this.viewportWidth, this.viewportHeight, this.pulseClock);
 
     // Discrete Y2K perimeter threat & unlocked-exit indicators for offscreen targets
     if (phase === 'playing') {

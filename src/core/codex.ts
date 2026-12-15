@@ -6,6 +6,9 @@
 export interface CodexState {
   relics: string[];
   synergies: string[];
+  fantasies: string[];
+  catalysts: string[];
+  peakMoments: string[];
   weapons: string[];
   enemies: string[];
   bosses: string[];
@@ -19,6 +22,9 @@ export function emptyCodex(): CodexState {
   return {
     relics: [],
     synergies: [],
+    fantasies: [],
+    catalysts: [],
+    peakMoments: [],
     weapons: ['flick'],
     enemies: [],
     bosses: [],
@@ -50,6 +56,9 @@ export function sanitizeCodex(raw: unknown): CodexState {
   return {
     relics: cleanList(r.relics),
     synergies: cleanList(r.synergies),
+    fantasies: cleanList(r.fantasies),
+    catalysts: cleanList(r.catalysts),
+    peakMoments: cleanList(r.peakMoments),
     weapons,
     enemies: cleanList(r.enemies),
     bosses: cleanList(r.bosses),
@@ -80,7 +89,16 @@ export function saveCodex(codex: CodexState): void {
   }
 }
 
-export type CodexCategory = 'relics' | 'synergies' | 'weapons' | 'enemies' | 'bosses' | 'events';
+export type CodexCategory =
+  | 'relics'
+  | 'synergies'
+  | 'fantasies'
+  | 'catalysts'
+  | 'peakMoments'
+  | 'weapons'
+  | 'enemies'
+  | 'bosses'
+  | 'events';
 
 let cachedCodex: CodexState | null = null;
 
@@ -91,6 +109,9 @@ export function getCodexSnapshot(): CodexState {
   return {
     relics: [...cachedCodex.relics],
     synergies: [...cachedCodex.synergies],
+    fantasies: [...cachedCodex.fantasies],
+    catalysts: [...cachedCodex.catalysts],
+    peakMoments: [...cachedCodex.peakMoments],
     weapons: [...cachedCodex.weapons],
     enemies: [...cachedCodex.enemies],
     bosses: [...cachedCodex.bosses],

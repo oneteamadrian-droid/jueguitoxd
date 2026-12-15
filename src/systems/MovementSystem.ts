@@ -9,6 +9,7 @@ import { getExpandedRelicStats, hasAnchorRule } from './relicExpandedHooks';
 import { onPlayerDashRelics } from './relicMobilityHooks';
 import { onClassSkillPlayerDash } from './skills/skillCombatHooks';
 import { onEquipmentPlayerDash, tickPlayerEquipmentTimers } from './rpg/equipmentCombatHooks';
+import { onSynergyDash } from './synergyCombatHooks';
 
 const DASH_DURATION = 0.14;
 
@@ -112,6 +113,13 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
     onPlayerDashRelics(world, player, player.dashDirX, player.dashDirY);
     onClassSkillPlayerDash(world, player, player.dashDirX, player.dashDirY);
     onEquipmentPlayerDash(world, player, player.dashDirX, player.dashDirY);
+    onSynergyDash(world, player, player.dashDirX, player.dashDirY);
+    if (player.activeWeapon === 'gauss_repeater' && (player.triggerHeat ?? 0) > 0) {
+      player.triggerHeat = 0;
+    } else if (player.activeWeapon === 'plague_claws') {
+      player.meleeComboStep = 2;
+      player.meleeComboResetTimer = 1.4;
+    }
     world.bus.emit('playerDashed', {
       x: player.x,
       y: player.y,

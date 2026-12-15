@@ -7,6 +7,7 @@ import { MobileCompactHud } from './hud/MobileCompactHud';
 import { PlayerVitalsPanel } from './hud/PlayerVitalsPanel';
 import { RelicBuildBar } from './hud/RelicBuildBar';
 import { RelicPickupBanner } from './hud/RelicPickupBanner';
+import { RunSynergyHudBadge } from './hud/RunSynergyHudBadge';
 import { StageHeaderBar } from './hud/StageHeaderBar';
 import { TelemetryAndControls } from './hud/TelemetryAndControls';
 import { WeaponSlotsBar } from './hud/WeaponSlotsBar';
@@ -114,6 +115,11 @@ export const GameHud: React.FC<GameHudProps> = ({
           drawerOpen={buildDrawerOpen}
           onToggleDrawer={onToggleBuildDrawer}
           onToggleRouteMap={onToggleRouteMap}
+        />
+        <RunSynergyHudBadge
+          synergies={hud.runSynergies}
+          hp={hud.hp}
+          onOpenInspector={onToggleBuildDrawer}
         />
       </div>
 

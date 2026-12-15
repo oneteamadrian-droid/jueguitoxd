@@ -17,6 +17,7 @@ import {
   onExoticProjectileHitEnemy,
   stepExoticProjectileMotion,
 } from './weapons/exoticProjectileCollision';
+import { onSynergyProjectileBounce } from './synergyCombatHooks';
 
 export function segmentIntersectsCircle(
   x1: number,
@@ -186,11 +187,12 @@ export function updateCollisionSystem(world: World, dt: number): void {
     const hitObs = findHitSolid(proj.x, proj.y, proj.radius, solidList);
 
     if (hitLeft || hitRight || hitTop || hitBottom || hitObs) {
-      if (proj.kind !== 'rocket' && proj.kind !== 'acid_flask' && proj.bouncesLeft > 0) {
+      if (proj.kind !== 'rocket' && proj.bouncesLeft > 0) {
         proj.bouncesLeft -= 1;
         if (proj.owner === 'player') {
           onProjectileBounceRelics(player, proj);
           onExoticProjectileBounce(proj);
+          onSynergyProjectileBounce(world, player, proj);
         }
 
         if (hitLeft || hitRight) {

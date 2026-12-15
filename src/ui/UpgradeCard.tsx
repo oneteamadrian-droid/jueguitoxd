@@ -2,6 +2,7 @@ import React from 'react';
 import { WEAPON_META_MAP } from '../core/config';
 import type { UpgradeOption } from '../core/types';
 import { RELIC_RARITY_META, RELIC_TAG_LABELS } from '../data/relics';
+import { RewardSynergyCallout } from './hud/RewardSynergyCallout';
 
 interface UpgradeCardProps {
   option: UpgradeOption;
@@ -39,16 +40,22 @@ export const UpgradeCard: React.FC<UpgradeCardProps> = ({
   const rarityMeta = opt.rarity ? RELIC_RARITY_META[opt.rarity] : null;
   const activatesSynergies = opt.activatesSynergies ?? [];
   const nextStack = (opt.currentStacks ?? 0) + 1;
+  const hasCatalystCallout = (opt.synergyCallout?.unlocksCatalysts.length ?? 0) > 0;
+  const hasFantasyTierCallout = (opt.synergyCallout?.unlocksTiers.length ?? 0) > 0;
 
-  const accentBorder = activatesSynergies.length > 0
-    ? '#c9973e'
-    : rarityMeta
-      ? rarityMeta.border
-      : opt.isCursed
-        ? '#d92638'
-        : isBlacksmith
-          ? '#c26c38'
-          : '#5a5f6b';
+  const accentBorder = hasCatalystCallout
+    ? opt.synergyCallout!.unlocksCatalysts[0].color
+    : hasFantasyTierCallout
+      ? opt.synergyCallout!.unlocksTiers[0].color
+      : activatesSynergies.length > 0
+        ? '#c9973e'
+        : rarityMeta
+          ? rarityMeta.border
+          : opt.isCursed
+            ? '#d92638'
+            : isBlacksmith
+              ? '#c26c38'
+              : '#5a5f6b';
 
   const cardStyle = !unaffordable
     ? { borderColor: accentBorder }
@@ -142,6 +149,9 @@ export const UpgradeCard: React.FC<UpgradeCardProps> = ({
             ))}
           </div>
         )}
+
+        {/* Run Fantasy & Catalyst build-direction callout */}
+        <RewardSynergyCallout callout={opt.synergyCallout} />
 
         {/* Stark Synergy Activation Alert Strip */}
         {activatesSynergies.length > 0 && (

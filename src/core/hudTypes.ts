@@ -8,6 +8,7 @@ import type { HudCityHubSnapshot } from './hub/cityHubState';
 import type { StageMinimapEdge, StageMinimapNode, StageMinimapSnapshot } from '../data/expeditionStages';
 export type { StageMinimapEdge, StageMinimapNode, StageMinimapSnapshot };
 import type { BuildSynergyMatrix } from './rpg/buildSynergyMatrix';
+import type { HudRunSynergySnapshot } from '../systems/synergyEvaluator';
 import type { ObstacleRect } from './roomTypes';
 import type { UpgradeOption } from './entityTypes';
 import type {
@@ -327,6 +328,7 @@ export interface HudSnapshot {
   activeSynergies: string[];
   relics: HudRelicEntry[];
   tagSynergies: HudTagSynergyEntry[];
+  runSynergies?: HudRunSynergySnapshot;
   relicBanner: HudRelicBanner | null;
   heroStats: HudHeroStats;
   skipRewardGold: number;

@@ -42,7 +42,15 @@ export function firePrimaryMeleeWeapon(
     meta.id === 'astral_lance' ? 162 : meta.id === 'abyssal_whip' ? 148 : meta.id === 'cryo_halberd' ? 132 : 112;
   const range = step === 2 ? Math.round(baseRange * 1.24) : baseRange;
   const arcHalf =
-    meta.id === 'astral_lance' ? 0.62 : meta.id === 'abyssal_whip' ? 1.55 : step === 2 ? 1.45 : 1.05;
+    meta.id === 'astral_lance'
+      ? 0.62
+      : meta.id === 'abyssal_whip'
+        ? 1.55
+        : meta.id === 'rust_cleaver'
+          ? (step === 2 ? 1.62 : 1.28) // Widest parry-counter arc (+22%)
+          : step === 2
+            ? 1.45
+            : 1.05;
   const slashAngle = player.aimAngle + (step === 0 ? -0.14 : step === 1 ? 0.14 : 0);
 
   world.spawnSlashEffect(player.x, player.y, slashAngle, range, arcHalf * 2, meta.color);
@@ -84,11 +92,51 @@ export function firePrimaryMeleeWeapon(
       if (!firstHitEnemy) firstHitEnemy = e;
       const nx = dist > 0.1 ? dx / dist : dirX;
       const ny = dist > 0.1 ? dy / dist : dirY;
-      const knock = meta.id === 'furnace_hammer' ? 380 : 250;
+      // Abyssal Whip yanks enemies inward; other melee weapons knock back
+      const knock = meta.id === 'abyssal_whip' ? -240 : meta.id === 'furnace_hammer' ? 380 : 250;
       breakOverchargeShieldOnCounter(world, e);
+      // Astral Lance tipper sweet-spot: outer 45% of thrust triggers guaranteed reflex crit + MP refund
+      const isLanceTipper = meta.id === 'astral_lance' && dist >= range * 0.55;
+      if (isLanceTipper) {
+        e.reflexWindowTimer = Math.max(e.reflexWindowTimer, 0.25);
+        world.restoreMana(8, false);
+      }
+      // Cryo Halberd shatters already-frozen targets (+10 MP & Fracture)
+      if (meta.id === 'cryo_halberd' && e.freezeTimer > 0.2) {
+        e.fractureTimer = Math.max(e.fractureTimer ?? 0, 3.0);
+        world.restoreMana(10, false);
+        world.spawnFloatingText(e.x, e.y - 24, '¡QUIEBRE GÉLIDO!', '#7dd3fc', 0.9);
+      }
       world.damageEnemy(e, finalDmg, nx * knock, ny * knock, true);
       if (meta.id === 'cryo_halberd') e.freezeTimer = Math.max(e.freezeTimer, 2.8);
-      if (meta.id === 'plague_claws') e.poisonTimer = Math.max(e.poisonTimer, 3.8);
+      if (meta.id === 'plague_claws') {
+        const wasPoisoned = e.poisonTimer > 0.2;
+        e.poisonTimer = Math.max(e.poisonTimer, 3.8);
+        if (step === 2 && wasPoisoned) {
+          world.detonateExplosion(e.x, e.y, 76, Math.round(finalDmg * 0.6), 0, 'poison', false);
+        }
+      }
+      if (meta.id === 'abyssal_whip') {
+        e.bleedTimer = Math.max(e.bleedTimer ?? 0, 3.6);
+        if (step === 2 && e.attackState === 'windup' && !e.isBoss) {
+          e.attackState = 'recovery';
+          e.attackTimer = 0.45;
+          world.spawnFloatingText(e.x, e.y - 24, '¡INTERRUMPIDO!', '#d92638', 0.92);
+        }
+      }
+      // Reaper Scythe 3rd-hit Execute Harvester (<= 22% HP non-boss execute + 16 MP)
+      if (meta.id === 'reaper_scythe' && step === 2 && !e.dying && e.hp > 0) {
+        if (!e.isBoss && e.hp / Math.max(1, e.maxHp) <= 0.22) {
+          world.damageEnemy(e, e.hp + 99, nx * 180, ny * 180, false);
+          world.restoreMana(16, true);
+          world.spawnFloatingText(e.x, e.y - 26, '¡SEGADO! +16 MP', '#f43f5e', 1.04);
+        } else if (e.isBoss) {
+          e.fractureTimer = Math.max(e.fractureTimer ?? 0, 3.0);
+        }
+      }
+      if (meta.id === 'rust_cleaver' && step === 2) {
+        e.fractureTimer = Math.max(e.fractureTimer ?? 0, 2.8);
+      }
       triggerDirectHitRelics(world, player, e, finalDmg, dirX, dirY, bounces, plan.overcharged);
     }
   }
@@ -105,6 +153,17 @@ export function firePrimaryMeleeWeapon(
 
   const parryRes = openStrictParryWindow(world, player, range, arcHalf, finalDmg, world.rpgProfile.masteries.blade_melee?.rank ?? 0);
   const deflected = parryRes.deflectedNow;
+  if (meta.id === 'voltaic_katana' && (step === 2 || deflected > 0)) {
+    player.dashCooldownTimer = Math.max(0, player.dashCooldownTimer - 0.4);
+  }
+  if (meta.id === 'rust_cleaver' && deflected > 0) {
+    // Parry-Counter Cleaver immediately fires a rebounding fracture shockwave
+    world.spawnProjectile({
+      owner: 'player', kind: 'slash_wave', x: player.x + dirX * 26, y: player.y + dirY * 26,
+      vx: dirX * 820, vy: dirY * 820, radius: 18, damage: Math.round(finalDmg * 0.9),
+      manaRefund: 0, maxLife: 0.72, pierceLeft: 2 + pierce, bouncesLeft: 2 + bounces, color: '#fde047',
+    });
+  }
 
   if (step === 2 || player.synergies.phantomSlash || meta.id === 'astral_lance') {
     const wave = world.spawnProjectile({
@@ -143,9 +202,12 @@ export function firePrimaryMeleeWeapon(
   }
 
   if (meta.id === 'furnace_hammer' && step === 2) {
+    const ventedHeat = player.triggerHeat ?? 0;
+    if (ventedHeat > 0.1) player.triggerHeat = 0;
     const fx = player.x + dirX * (range * 0.65);
     const fy = player.y + dirY * (range * 0.65);
-    world.detonateExplosion(fx, fy, meta.splashRadius ?? 94, Math.round(finalDmg * 0.75), 0, 'explosive', true);
+    const slamRadius = Math.round((meta.splashRadius ?? 94) * (1 + ventedHeat * 0.45));
+    world.detonateExplosion(fx, fy, slamRadius, Math.round(finalDmg * (0.75 + ventedHeat * 0.3)), 0, 'explosive', true);
     spawnStatusZoneCapped(world, {
       kind: 'fire',
       x: fx,
@@ -182,11 +244,11 @@ export function firePrimaryMeleeWeapon(
     }
   }
 
-  if ((meta.id === 'reaper_scythe' || meta.id === 'abyssal_whip') && hits > 0 && player.hp < player.maxHp) {
+  if (meta.id === 'reaper_scythe' && hits > 0 && player.hp < player.maxHp) {
     player.bloodStrain += hits;
     if (player.bloodStrain >= 8) {
       player.bloodStrain = 0;
-      tryConsumeRoomCombatHeal(world, player, 1, '+1 HP ROBO VITAL', '#f43f5e');
+      tryConsumeRoomCombatHeal(world, player, 1, '+1 HP SEGADORA', '#f43f5e');
     }
   }
 

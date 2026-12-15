@@ -12,6 +12,11 @@ import { executeClassActiveSkill } from './skills/classActiveSkills';
 import { onEquipmentShotFired } from './rpg/equipmentCombatHooks';
 import { tickCombatCommitmentAndParry } from './weapons/combatCommitmentAndParry';
 import { tickWeaponCooldowns } from './weapons/weaponStats';
+import {
+  onSynergyAbilityOrSkillUsed,
+  onSynergyShotFired,
+  tickSynergyCombatRuntime,
+} from './synergyCombatHooks';
 
 export { executeActiveAbility, executeClassActiveSkill, executeMeleeSlash };
 
@@ -45,16 +50,21 @@ export function updateWeaponSystem(
   const snap = input.getSnapshot();
   const wantsFire = input.consumeFlickBuffer() || snap.primaryHeld;
   tickCombatCommitmentAndParry(world, player, wantsFire, dt);
+  tickSynergyCombatRuntime(world, player, dt);
 
   // Active Skill [C]
   if (input.consumeAbilityBuffer()) {
+    const abBefore = player.abilityCooldownTimer;
     executeActiveAbility(world);
+    if (player.abilityCooldownTimer > abBefore) onSynergyAbilityOrSkillUsed(world, player);
   }
 
   // Class Active Skill [Q]
   if (input.consumeClassSkillBuffer?.()) {
     const ptr = input.getSnapshot().pointer;
+    const csBefore = player.classSkillCooldownTimer ?? 0;
     executeClassActiveSkill(world, ptr.inside ? ptr.worldX : undefined, ptr.inside ? ptr.worldY : undefined);
+    if ((player.classSkillCooldownTimer ?? 0) > csBefore) onSynergyAbilityOrSkillUsed(world, player);
   }
 
   // Melee Sword Attack [RMB / E / F]
@@ -80,6 +90,7 @@ export function updateWeaponSystem(
   }
   if (world.shotsFired > shotsBefore) {
     onEquipmentShotFired(world, player);
+    onSynergyShotFired(world, player);
   }
 
   // Continuous Tracking Beam (Shift / K)

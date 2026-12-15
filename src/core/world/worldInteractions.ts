@@ -12,6 +12,7 @@ import { SeededRng } from '../../engine/SeededRng';
 import { RPG_XP_REWARDS } from '../../data/rpgCore';
 import type { RolledWeaponItem } from '../../data/rpgItemization';
 import { getRelicCount, grantRelic } from '../../systems/RelicSystem';
+import { evaluatePlayerSynergies, markPlayerSynergiesDirty } from '../../systems/synergyEvaluator';
 import { getExpandedRelicStats } from '../../systems/relicExpandedHooks';
 import { recordPlayerManaSpent } from '../../systems/weapons/combatCommitmentAndParry';
 import { computeBuildCombatSnapshot } from '../rpg/rpgBuilds';
@@ -38,6 +39,8 @@ function ensureWeaponItemAttached(world: World, weapon: WeaponId, preRolled?: Ro
     );
   }
   p.buildSnapshot = computeBuildCombatSnapshot(p, world.rpgProfile);
+  markPlayerSynergiesDirty(world, p.slot);
+  evaluatePlayerSynergies(world, p, { recordCodex: true, announceChanges: true });
 }
 
 /**

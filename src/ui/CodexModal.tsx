@@ -6,12 +6,14 @@ import { WEAPON_LIST, WEAPON_RARITY_META } from '../data/weapons';
 import { BOSS_CATALOG } from '../data/bosses';
 import { NARRATIVE_EVENTS } from '../data/narrativeEvents';
 import { RELIC_CATALOG, RELIC_RARITY_META, RELIC_TAG_LABELS, TAG_SYNERGIES } from '../data/relics';
+import { CATALYST_CATALOG, RUN_FANTASY_CATALOG } from '../data/runFantasies';
+import { CodexSynergyTab } from './CodexSynergyTab';
 
 interface CodexModalProps {
   onClose: () => void;
 }
 
-type CodexTab = 'relics' | 'synergies' | 'weapons' | 'bestiary' | 'events' | 'expeditions';
+type CodexTab = 'relics' | 'fantasies' | 'synergies' | 'weapons' | 'bestiary' | 'events' | 'expeditions';
 
 const NORMAL_ENEMY_LABELS: ReadonlyArray<{ id: string; name: string; role: string }> = [
   { id: 'feinter', name: 'Acechador de Hoja', role: 'Asesino encapuchado de cuchillas curvas y fintas' },
@@ -34,6 +36,9 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
   const expeditionLog = useMemo(() => getCachedRpgProfile().campaignState?.expeditionLog ?? [], []);
 
   const relicSet = useMemo(() => new Set(codex.relics), [codex.relics]);
+  const fantasySet = useMemo(() => new Set(codex.fantasies), [codex.fantasies]);
+  const catalystSet = useMemo(() => new Set(codex.catalysts), [codex.catalysts]);
+  const peakSet = useMemo(() => new Set(codex.peakMoments), [codex.peakMoments]);
   const synSet = useMemo(() => new Set(codex.synergies), [codex.synergies]);
   const weapSet = useMemo(() => new Set(codex.weapons), [codex.weapons]);
   const enemySet = useMemo(() => new Set(codex.enemies), [codex.enemies]);
@@ -42,6 +47,11 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
 
   const tabs: Array<{ id: CodexTab; label: string; count: string }> = [
     { id: 'relics', label: 'Reliquias', count: `${codex.relics.length}/${RELIC_CATALOG.length}` },
+    {
+      id: 'fantasies',
+      label: 'Fantasías',
+      count: `${codex.fantasies.length + codex.catalysts.length}/${RUN_FANTASY_CATALOG.length + CATALYST_CATALOG.length}`,
+    },
     { id: 'synergies', label: 'Sinergias', count: `${codex.synergies.length}/${TAG_SYNERGIES.length}` },
     { id: 'weapons', label: 'Arsenal', count: `${codex.weapons.length}/${WEAPON_LIST.length}` },
     {
@@ -127,6 +137,14 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
                 </div>
               );
             })}
+
+          {tab === 'fantasies' && (
+            <CodexSynergyTab
+              discoveredFantasies={fantasySet}
+              discoveredCatalysts={catalystSet}
+              discoveredPeaks={peakSet}
+            />
+          )}
 
           {tab === 'synergies' &&
             TAG_SYNERGIES.map((syn) => {

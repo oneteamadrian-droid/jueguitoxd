@@ -1,6 +1,8 @@
 import type { BossArchetypeId, BossPhase } from '../data/bosses';
 import type { EliteAffixId } from '../data/encounters';
 import type { RelicId, RelicRarity, RelicTag, TagSynergyId } from '../data/relics';
+import type { CatalystId, RunFantasyId } from '../data/runFantasies';
+import type { RewardSynergyCallout } from '../systems/synergyEvaluator';
 import type { RpgClassId } from '../data/classes';
 import type { RpgAttributeId, RpgFactionId } from '../data/rpgCore';
 import type { BossVariantId, ExtendedEliteAffixId } from '../data/rpgEncounters';
@@ -396,6 +398,7 @@ export interface UpgradeOption {
   relicTags?: readonly RelicTag[];
   currentStacks?: number;
   activatesSynergies?: string[];
+  synergyCallout?: RewardSynergyCallout;
   attributeCheck?: { attr: RpgAttributeId; min: number; current: number; passed: boolean };
   factionDeltas?: Readonly<Partial<Record<RpgFactionId, number>>>;
   disabledReason?: string;
@@ -436,6 +439,8 @@ export interface GameEvents extends Record<string, unknown> {
   roomCleared: { roomNumber: number; floorNumber: number; isBossRoom: boolean };
   relicAcquired: { relicId: RelicId; name: string; rarity: RelicRarity; stacks: number; slot: number };
   synergyActivated: { synergyId: TagSynergyId; name: string; slot: number };
+  catalystTriggered: { slot: number; catalystId: CatalystId; name: string; color: string; x: number; y: number };
+  peakMomentTriggered: { slot: number; fantasyId: RunFantasyId; name: string; color: string; x: number; y: number; durationSec: number };
   tacticalPropTriggered: { propId: number; kind: string; action: string; x: number; y: number; biomeId: BiomeId };
   phaseChanged: { from: GamePhase; to: GamePhase };
 }

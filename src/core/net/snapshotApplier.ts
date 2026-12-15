@@ -19,6 +19,7 @@ import {
 } from '../types';
 import type { World } from '../World';
 import { invalidatePlayerStatCache } from '../combat/playerStatCache';
+import { applyNetPlayerSynergy, ensurePlayerSynergyRuntime } from '../../systems/synergyEvaluator';
 
 /** Per-client bookkeeping used to interpolate remote entities and reconcile snapshots. */
 export class ClientMirrorState {
@@ -168,6 +169,17 @@ export function applyNetSnapshot(
     p.lowManaFlashTimer = sp.lowManaFlashTimer ?? 0;
     if (!isPredictedLocal) {
       p.commitmentSlowTimer = sp.commitmentSlowTimer ?? 0;
+    }
+    const synRt = ensurePlayerSynergyRuntime(world, sp.slot);
+    if (sp.peakFantasyId && (sp.peakRemainingSec ?? 0) > 0) {
+      synRt.activePeak = {
+        fantasyId: sp.peakFantasyId,
+        remainingSec: sp.peakRemainingSec ?? 0,
+        durationSec: sp.peakDurationSec ?? 4.5,
+        pulseAccum: 0,
+      };
+    } else if (p !== local) {
+      synRt.activePeak = null;
     }
 
     if (isPredictedLocal && predictor) {
@@ -387,6 +399,7 @@ export function applyPrivateState(world: World, priv: NetPrivateState, state: Cl
     invalidatePlayerStatCache(me, 'all');
   }
   if (priv.relicOrder) me.relicOrder = [...priv.relicOrder];
+  if (priv.synergy) applyNetPlayerSynergy(world, me.slot, priv.synergy);
   world.appliedUpgrades = [...priv.appliedUpgrades];
   world.upgradeMode = priv.upgradeMode;
   world.modalOwnerSlot = priv.modalOwnerSlot;

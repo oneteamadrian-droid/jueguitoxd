@@ -8,6 +8,7 @@
  */
 import { restoreRngStates, captureRngStates } from '../../engine/rngStreams';
 import { invalidatePlayerStatCache } from '../combat/playerStatCache';
+import { evaluatePlayerSynergies } from '../../systems/synergyEvaluator';
 import { sanitizeRpgProfile } from '../rpg/rpgPersistence';
 import type { ClassSkillModifiers } from '../rpg/rpgClasses';
 import type { PlayerEntity } from '../types';
@@ -203,6 +204,7 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   clearEphemeralPools(world);
 
   world.runtime = data.runtime;
+  if (!world.runtime.synergyBySlot) world.runtime.synergyBySlot = {};
   world.room = data.room;
   world.enemies = data.enemies;
   world.pickups = data.pickups;
@@ -246,6 +248,7 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   world.rng.setState(save.rngStates.root);
   restoreRngStates(world.rngs, save.rngStates);
   invalidatePlayerStatCache(player, 'all');
+  evaluatePlayerSynergies(world, player, { recordCodex: false, force: true });
   placePlayerForResume(world, isCurrentRoomHostile(world));
 
   if (session) {

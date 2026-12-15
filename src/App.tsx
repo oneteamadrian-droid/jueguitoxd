@@ -380,6 +380,7 @@ export default function App() {
           pendingWeaponOffer={hud.pendingWeaponOffer}
           unlockedWeapons={hud.unlockedWeapons}
           weaponLevels={hud.weaponLevels}
+          runSynergies={hud.runSynergies}
           npcUsesLeft={hud.npcUsesLeft}
           choices={hud.upgradeChoices}
           gold={hud.gold}
