@@ -19,7 +19,10 @@ import type { RunSaveStorageLike } from './runSaveTypes';
 import {
   createDefaultWorldSaveV2,
   HUB_WAYPOINT_ID,
+  LEGACY_WORLD_WAYPOINTS,
   LIVING_CODEX_MILESTONES,
+  mapLegacyRegionId,
+  mapLegacySectorId,
   validateWorldSaveV2,
   WEAPON_MASTERY_BOSS_KILLS_REQUIRED,
   WEAPON_MASTERY_KILLS_REQUIRED,
@@ -98,6 +101,9 @@ export function resetWorldSaveV2CacheForTest(next?: WorldSaveV2 | null): void {
 export function collectCodexUnlockedIds(save?: WorldSaveV2 | null, codex?: CodexState): string[] {
   const snap = codex ?? getCodexSnapshot();
   const seen = new Set<string>(save?.codexUnlockedIds ?? []);
+  for (const secretId of save?.discoveredSecrets ?? []) {
+    seen.add(`secret:${secretId}`);
+  }
   for (let i = 0; i < CODEX_CATEGORIES.length; i++) {
     const cat = CODEX_CATEGORIES[i];
     for (let j = 0; j < snap[cat].length; j++) seen.add(`${cat}:${snap[cat][j]}`);
@@ -169,22 +175,28 @@ export function syncWorldSaveFromLiveWorld(world: World, save: WorldSaveV2, nowM
   const wr = world.runtime.worldRegion;
   const shortcuts = new Set(save.unlockedShortcuts);
   const sectors = new Set(save.discoveredSectors);
+  const secrets = new Set(save.discoveredSecrets);
   if (wr) {
-    sectors.add(wr.activeSectorId);
+    sectors.add(mapLegacySectorId(wr.activeSectorId));
     for (const key of wr.unlockedShortcuts) shortcuts.add(key);
+    for (const sec of wr.discoveredSecrets ?? []) secrets.add(sec);
   }
   const rep = { ...save.factionReputation };
   for (const fId of RPG_FACTION_IDS) {
     const liveRep = world.rpgProfile.factions?.[fId];
     if (typeof liveRep === 'number' && Number.isFinite(liveRep)) rep[fId] = Math.round(liveRep);
   }
-  return {
+  const nextBase: WorldSaveV2 = {
     ...save,
     savedAt: Math.max(0, Math.floor(nowMs)),
     unlockedShortcuts: [...shortcuts],
     discoveredSectors: [...sectors],
+    discoveredSecrets: [...secrets],
     factionReputation: rep,
-    codexUnlockedIds: collectCodexUnlockedIds(save),
+  };
+  return {
+    ...nextBase,
+    codexUnlockedIds: collectCodexUnlockedIds(nextBase),
   };
 }
 
@@ -192,19 +204,53 @@ export function hydrateWorldRegionFromWorldSave(world: World, storage?: RunSaveS
   const save = getCachedWorldSaveV2(storage);
   const wr = world.runtime.worldRegion;
   if (wr) {
+    const isLegacyPilot = wr.regionId === 'outskirts_region';
     for (const key of save.unlockedShortcuts) {
+      if (isLegacyPilot && key === 'west_shortcut') continue;
       if (!wr.unlockedShortcuts.includes(key)) wr.unlockedShortcuts.push(key);
     }
-    if (!save.discoveredSectors.includes(wr.activeSectorId)) {
-      save.discoveredSectors.push(wr.activeSectorId);
+    wr.discoveredSecrets ??= [];
+    for (const secretId of save.discoveredSecrets) {
+      if (!wr.discoveredSecrets.includes(secretId)) wr.discoveredSecrets.push(secretId);
+    }
+    const mappedSector = mapLegacySectorId(wr.activeSectorId);
+    if (!save.discoveredSectors.includes(mappedSector)) {
+      save.discoveredSectors.push(mappedSector);
       updateCachedWorldSaveV2(save, storage);
     }
   }
   return save;
 }
 
+export function recordWorldSecretDiscovered(
+  secretId: string,
+  storage?: RunSaveStorageLike | null,
+  nowMs = Date.now(),
+): { isNew: boolean; save: WorldSaveV2 } {
+  const save = getCachedWorldSaveV2(storage);
+  const isNew = !save.discoveredSecrets.includes(secretId);
+  const discoveredSecrets = isNew ? [...save.discoveredSecrets, secretId] : [...save.discoveredSecrets];
+  const nextBase: WorldSaveV2 = { ...save, savedAt: Math.max(0, Math.floor(nowMs)), discoveredSecrets };
+  const next: WorldSaveV2 = { ...nextBase, codexUnlockedIds: collectCodexUnlockedIds(nextBase) };
+  return { isNew, save: updateCachedWorldSaveV2(next, storage) };
+}
+
+export function recordRegionConquered(
+  regionId: string,
+  storage?: RunSaveStorageLike | null,
+  nowMs = Date.now(),
+): { isNew: boolean; save: WorldSaveV2 } {
+  const save = getCachedWorldSaveV2(storage);
+  const canonical = mapLegacyRegionId(regionId);
+  const isNew = !save.conqueredRegions.includes(canonical);
+  const conqueredRegions = isNew ? [...save.conqueredRegions, canonical] : [...save.conqueredRegions];
+  return { isNew, save: updateCachedWorldSaveV2({ ...save, savedAt: Math.max(0, Math.floor(nowMs)), conqueredRegions }, storage) };
+}
+
 export const findWaypointForAnchor = (nodeId: string): WorldWaypointDef | null =>
-  WORLD_WAYPOINTS.find((w) => w.anchorNodeId === nodeId) ?? null;
+  WORLD_WAYPOINTS.find((w) => w.anchorNodeId === nodeId) ??
+  LEGACY_WORLD_WAYPOINTS.find((w) => w.anchorNodeId === nodeId) ??
+  null;
 
 /** Activates a Sector A/C Waypoint: secures carried shards, discovers waypoint, and saves `WorldSaveV2`. */
 export function activateWorldWaypoint(
@@ -263,7 +309,10 @@ export function tryReclaimRecoveryEcho(
   if (!wr || player.hp <= 0) return { reclaimed: false, shards: 0 };
   const save = getCachedWorldSaveV2(storage);
   const echo = save.recoveryEcho;
-  if (!echo || echo.regionId !== wr.regionId || echo.sectorId !== wr.activeSectorId) return { reclaimed: false, shards: 0 };
+  if (!echo) return { reclaimed: false, shards: 0 };
+  const regionMatches = echo.regionId === wr.regionId || echo.regionId === mapLegacyRegionId(wr.regionId);
+  const sectorMatches = echo.sectorId === wr.activeSectorId || echo.sectorId === mapLegacySectorId(wr.activeSectorId);
+  if (!regionMatches || !sectorMatches) return { reclaimed: false, shards: 0 };
   if (Math.hypot(player.x - echo.x, player.y - echo.y) > player.radius + 36) return { reclaimed: false, shards: 0 };
   const amount = echo.shards;
   world.shards += amount;

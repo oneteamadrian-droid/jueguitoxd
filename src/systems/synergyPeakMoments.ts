@@ -16,6 +16,7 @@ import {
 import { evaluatePlayerSynergies, type PlayerSynergyRuntime } from './synergyEvaluator';
 import { scalePassiveProcDamage } from './weapons/combatCommitmentAndParry';
 import { getThermalVentDecisionModifiers } from './decisionNodeEffects';
+import { damageRegionSecretWallInBlast } from './worldRegionCollision';
 
 export function trySynProc(world: World, slot: number, key: string, icd: number): boolean {
   return tryConsumeUnifiedProc(world.runtime.procContext, slot, `syn:${key}`, icd, false);
@@ -215,6 +216,7 @@ export function executeThermalVent(world: World, player: PlayerEntity, rt: Playe
   player.triggerHeat = 0;
   world.spawnShockwave(player.x, player.y, ventRadius, '#f97316', 0.3);
   world.spawnFloatingText(player.x, player.y - 34, 'PURGA TÉRMICA', '#f97316', 0.96);
+  damageRegionSecretWallInBlast(world, player.x, player.y, ventRadius, 'explosive');
   runGuardedProc(world.runtime.procContext, () => {
     for (let i = 0; i < world.enemies.length; i++) {
       const e = world.enemies[i];

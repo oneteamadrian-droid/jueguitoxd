@@ -6,7 +6,10 @@ import type { EquipmentInstance, EquipmentSlot, EquipmentTag } from '../data/equ
 import type { ActiveContractState, CampaignPersistentState, FactionStandingState, RpgFactionId } from '../data/rpgCore';
 import type { RiskPactId, SacrificePactId, WagerRewardPreview } from '../data/decisionNodes';
 import type { ReactiveEventId } from '../data/reactiveEvents';
+import type { IncursionProfileId } from '../data/incursionProfiles';
 import type { HudWorldBackboneSnapshot } from './save/worldSaveTypes';
+import type { HudWorldRegionSnapshot } from './worldRegion/worldRegionTypes';
+export type { HudWorldRegionSnapshot };
 import type { HudCityHubSnapshot } from './hub/cityHubState';
 import type { StageMinimapEdge, StageMinimapNode, StageMinimapSnapshot } from '../data/expeditionStages';
 export type { StageMinimapEdge, StageMinimapNode, StageMinimapSnapshot };
@@ -420,6 +423,7 @@ export interface HudSnapshot {
   stageMinimap?: StageMinimapSnapshot | null;
   rpg?: HudRpgSnapshot;
   actRoute?: HudActRouteSnapshot;
+  worldRegion?: HudWorldRegionSnapshot;
   hub?: HudCityHubSnapshot;
   decisions?: HudDecisionSnapshot;
   netTelemetry?: HudNetTelemetry;
@@ -437,6 +441,7 @@ export interface HudDecisionSnapshot {
     kind: 'shrine' | 'wager' | 'camp_forge' | 'risk_pact' | 'reactive_event' | 'waypoint';
     nodeId: string;
     eventId?: ReactiveEventId;
+    incursionProfile?: IncursionProfileId;
     wagerPreview?: WagerRewardPreview;
     eventView?: { unlockAvailable: boolean; unlockLabel: string };
     vote: { timerSec: number; castCount: number } | null;

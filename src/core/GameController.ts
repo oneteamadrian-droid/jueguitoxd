@@ -16,6 +16,7 @@ import { GameLoop } from '../engine/GameLoop';
 import { InputManager } from '../engine/InputManager';
 import { MultiplayerClient } from '../engine/MultiplayerClient';
 import type { MultiplayerLobbyState } from '../engine/MultiplayerClient';
+import type { IncursionProfileId } from '../data/incursionProfiles';
 import type { CampaignActId, CampaignRouteStyleId } from '../data/campaignActs';
 import type { HitstopScale, ShakeScale } from '../data/feel';
 import type { RpgClassId } from '../data/classes';
@@ -406,8 +407,8 @@ export class GameController {
     hubActions.returnToCityHub(this, this.state);
   }
 
-  public launchExpeditionFromHub(actIdOverride?: CampaignActId): void {
-    hubActions.launchExpeditionFromHub(this, this.state, actIdOverride);
+  public launchExpeditionFromHub(actIdOverride?: CampaignActId, incursionProfile?: IncursionProfileId | null): void {
+    hubActions.launchExpeditionFromHub(this, this.state, actIdOverride, incursionProfile);
   }
   public enterWorldRegion(regionId?: string, sectorId?: string, spawnId?: string): void {
     worldRegionActions.enterWorldRegionInController(this, this.state, regionId, sectorId, spawnId);

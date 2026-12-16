@@ -13,7 +13,7 @@ import {
   TERRAIN_SURFACE_BY_CODE,
   type WorldRegionVisualState,
 } from '../../core/worldRegion/worldRegionTypes';
-import { getRegionCoverHp } from '../../systems/worldRegionCollision';
+import { getRegionCoverHp, getRegionSecretWallHits } from '../../systems/worldRegionCollision';
 import { getActiveWorldRegion, isRegionGateUnlocked } from '../../systems/worldRegionRuntime';
 import type { DynamicLightCategory } from '../rendererContract';
 import type { PooledDynamicLightBuffer } from './lightingLayer';
@@ -95,6 +95,7 @@ export function buildWorldRegionVisualState(world: World): WorldRegionVisualStat
   const { region, sector, state } = active;
   const brokenCovers = state.brokenCoverBySector[sector.id] ?? [];
   const crackedCovers = state.crackedCoverBySector[sector.id] ?? [];
+  const openedSecrets = state.openedSecretCellsBySector?.[sector.id] ?? [];
   const gt = state.gateTransition;
 
   return {
@@ -107,6 +108,9 @@ export function buildWorldRegionVisualState(world: World): WorldRegionVisualStat
     terrainTiles: sector.terrainTiles,
     brokenCovers: [...brokenCovers],
     crackedCovers: [...crackedCovers],
+    openedSecrets: [...openedSecrets],
+    ...(sector.subBiomeName ? { subBiomeName: sector.subBiomeName } : {}),
+    ...(sector.ambientColor ? { ambientColor: sector.ambientColor } : {}),
     gates: sector.gates.map((g) => ({
       id: g.id,
       x: g.x,
@@ -232,6 +236,29 @@ export function drawWorldRegionSector(
             ctx.stroke();
           }
         }
+      } else if (rawCell === REGION_CELL.SECRET_WALL) {
+        const hits = getRegionSecretWallHits(sector, state, col, row);
+        if (hits >= 3) {
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.14)';
+          ctx.fillRect(x + 6, y + 6, ts - 12, ts - 12);
+          ctx.fillStyle = 'rgba(120, 113, 108, 0.45)';
+          ctx.fillRect(x + 10, y + 10, 14, 10);
+          ctx.fillRect(x + 38, y + 40, 16, 12);
+        } else {
+          ctx.fillStyle = '#1b1e28';
+          ctx.fillRect(x, y, ts, ts);
+          ctx.fillStyle = '#2d3343';
+          ctx.fillRect(x + 3, y + 3, ts - 6, ts - 14);
+          ctx.strokeStyle = hits > 0 ? '#fde047' : 'rgba(251, 191, 36, 0.34)';
+          ctx.lineWidth = hits > 0 ? 2 : 1.2;
+          ctx.beginPath();
+          ctx.moveTo(x + 14, y + 10);
+          ctx.lineTo(x + 30, y + 28);
+          ctx.lineTo(x + 24, y + 44);
+          ctx.moveTo(x + 30, y + 28);
+          ctx.lineTo(x + 48, y + 36);
+          ctx.stroke();
+        }
       }
     }
   }
@@ -307,12 +334,14 @@ export function drawWorldRegionSector(
     const near = Math.hypot(local.x - n.x, local.y - n.y) <= n.radius + 54;
     const col =
       n.nodeKind === 'expedition_portal'
-        ? '#38bdf8'
-        : n.nodeKind === 'shrine'
-          ? (used ? '#64748b' : '#fbbf24')
-          : n.nodeKind === 'camp_forge'
-            ? '#fb923c'
-            : '#2ea893';
+        ? (n.incursionProfile === 'abyssal_furnace' ? '#f97316' : '#38bdf8')
+        : n.nodeKind === 'reactive_event'
+          ? '#c084fc'
+          : n.nodeKind === 'shrine'
+            ? (used ? '#64748b' : '#fbbf24')
+            : n.nodeKind === 'camp_forge'
+              ? '#fb923c'
+              : '#2ea893';
     ctx.fillStyle = 'rgba(9, 11, 16, 0.85)';
     ctx.beginPath();
     ctx.arc(n.x, n.y, n.radius * 0.72, 0, Math.PI * 2);

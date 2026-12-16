@@ -16,6 +16,7 @@ import {
   WAGER_ALTAR_CONFIG,
 } from '../../data/decisionNodes';
 import { REACTIVE_EVENT_MAP } from '../../data/reactiveEvents';
+import { INCURSION_PROFILE_MAP } from '../../data/incursionProfiles';
 import { RELIC_MAP } from '../../data/relics';
 import { ALL_RUN_FANTASY_IDS, RUN_FANTASY_MAP, type RunFantasyId } from '../../data/runFantasies';
 import { WEAPON_META_MAP } from '../../data/weapons';
@@ -95,7 +96,7 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
               <div className="font-display font-bold text-base uppercase tracking-wider text-[#fde047]">
                 {modal.kind === 'shrine' && '✦ Santuario de Sacrificio & Altar de Apuesta'}
                 {modal.kind === 'camp_forge' && `⚒ Forja de Campamento (${decisions.forgeUsesRemaining} usos)`}
-                {modal.kind === 'risk_pact' && '⚔ Pacto de Riesgo Opcional (Sin +HP)'}
+                {modal.kind === 'risk_pact' && (modal.incursionProfile ? `❖ Incursión: ${INCURSION_PROFILE_MAP[modal.incursionProfile].name}` : '⚔ Pacto de Riesgo Opcional (Sin +HP)')}
                 {modal.kind === 'waypoint' && '✦ Punto de Viaje Rápido'}
                 {modal.kind === 'reactive_event' && modal.eventId && `${REACTIVE_EVENT_MAP[modal.eventId].glyph} ${REACTIVE_EVENT_MAP[modal.eventId].title}`}
               </div>
@@ -253,6 +254,19 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
             {/* Opt-In Risk Pact */}
             {modal.kind === 'risk_pact' && (
               <div className="flex flex-col gap-2">
+                {modal.incursionProfile && (
+                  <div
+                    className="p-2 bg-[#101624] border font-mono text-[11px]"
+                    style={{ borderColor: INCURSION_PROFILE_MAP[modal.incursionProfile].accentColor }}
+                  >
+                    <div className="font-bold" style={{ color: INCURSION_PROFILE_MAP[modal.incursionProfile].accentColor }}>
+                      ◎ {INCURSION_PROFILE_MAP[modal.incursionProfile].name}
+                    </div>
+                    <div className="text-[#cbd5e1] text-[10px]">
+                      {INCURSION_PROFILE_MAP[modal.incursionProfile].subtitle}
+                    </div>
+                  </div>
+                )}
                 {RISK_PACTS.map((rp) => (
                   <button
                     key={rp.id}

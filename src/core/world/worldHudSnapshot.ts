@@ -48,6 +48,8 @@ import { buildHudCityHubSnapshot } from '../hub/cityHubState';
 import { buildStageMinimapSnapshot } from '../expedition/stageRoomBuilder';
 import { buildHudActRouteSnapshot, buildHudRpgSnapshot } from '../rpg/rpgHudBuilder';
 import { buildHudRunSynergySnapshot } from '../../systems/synergyEvaluator';
+import { getActiveWorldRegion } from '../../systems/worldRegionRuntime';
+import { WORLD_WAYPOINTS } from '../save/worldSaveTypes';
 import { isNearNarrativeLandmark } from './worldEvents';
 
 function computeActiveWeaponDamageRatio(world: World): number {
@@ -426,5 +428,26 @@ export function buildHudSnapshot(
       secretWallOpened: Boolean(world.room.secretWall?.opened),
     },
     decisions: buildHudDecisionSnapshot(world),
+    worldRegion: (() => {
+      const ctx = getActiveWorldRegion(world);
+      if (!ctx) return undefined;
+      const { region, sector, state } = ctx;
+      const local = world.getLocalPlayer();
+      const atWaypoint = WORLD_WAYPOINTS.some(
+        (wp) => wp.regionId === region.regionId && wp.sectorId === sector.id && Math.hypot(local.x - wp.x, local.y - wp.y) <= 180,
+      );
+      return {
+        regionId: region.regionId,
+        regionTitle: region.title,
+        activeSectorId: sector.id,
+        sectorName: sector.name,
+        subBiomeName: sector.subBiomeName ?? region.title,
+        ambientColor: sector.ambientColor ?? '#fb923c',
+        unlockedShortcuts: [...state.unlockedShortcuts],
+        clearedZoneIds: [...state.clearedZoneIds],
+        discoveredSecrets: [...(state.discoveredSecrets ?? [])],
+        atWaypoint,
+      };
+    })(),
   };
 }

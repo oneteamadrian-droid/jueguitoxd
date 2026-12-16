@@ -15,6 +15,7 @@ import type { World } from '../core/World';
 import { REGION_CELL, TERRAIN_SURFACE_CODE } from '../core/worldRegion/worldRegionTypes';
 import { RPG_FACTION_IDS, RPG_FACTION_META, type RpgFactionId } from '../data/rpgCore';
 import { CATALYST_CATALOG, RUN_FANTASY_MAP, type RunFantasyId } from '../data/runFantasies';
+import { INCURSION_PROFILE_MAP } from '../data/incursionProfiles';
 import { SYNERGY_COMBAT_VALUES } from '../data/synergyBalance';
 import { FACTION_ALLY_THRESHOLD, getCoreFactionRep } from './factionWorldState';
 import { evaluatePlayerSynergies, hasFantasyTier, markPlayerSynergiesDirty } from './synergyEvaluator';
@@ -85,6 +86,9 @@ export function ensureSystemicState(world: World): SystemicInterconnectState {
 
 export function isShallowWaterAt(world: World, x: number, y: number): boolean {
   if (isInRiftWeaverFloodedWater(world, x, y)) return true;
+  if (world.runtime.activeIncursionProfile === 'tide_pit' && !world.runtime.worldRegion) {
+    return y >= world.room.height * 0.25 && y <= world.room.height * 0.75;
+  }
   const active = getActiveSectorLookup(world);
   if (!active) return false;
   const { sector } = active;
@@ -240,6 +244,13 @@ export function getSystemicDraftWeightMultiplier(
     if (getCoreFactionRep(world.rpgProfile, fId) >= FACTION_ALLY_THRESHOLD && fantasyTags.some((t) => FACTION_FANTASY_FAMILIES[fId].includes(t))) {
       mult *= 1 + ALLIED_FACTION_DRAFT_WEIGHT_BONUS;
       break;
+    }
+  }
+  const incId = world.runtime.activeIncursionProfile;
+  if (incId) {
+    const incDef = INCURSION_PROFILE_MAP[incId];
+    if (incDef && fantasyTags.some((t) => incDef.boostedFantasies.includes(t))) {
+      mult *= 1 + incDef.draftWeightBonus;
     }
   }
   if (opts?.applyFirstDraftAttunement) {

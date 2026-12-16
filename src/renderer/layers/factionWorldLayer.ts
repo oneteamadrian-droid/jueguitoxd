@@ -58,6 +58,27 @@ export function drawFactionWorldOverlays(
     ctx.restore();
   }
 
+  // 2b. Permanent Region Victory Banner in Hub when Region 1 is conquered
+  if (isHub && vis.conqueredRegionBanners && vis.conqueredRegionBanners.length > 0) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    for (let i = 0; i < vis.conqueredRegionBanners.length; i++) {
+      const vb = vis.conqueredRegionBanners[i];
+      const glow = 0.72 + 0.28 * Math.sin(pulseClock * 3.2 + i);
+      ctx.fillStyle = 'rgba(18, 12, 8, 0.94)';
+      ctx.fillRect(vb.x - 106, vb.y - 18, 212, 34);
+      ctx.strokeStyle = vb.color;
+      ctx.globalAlpha = glow;
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(vb.x - 106, vb.y - 18, 212, 34);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = vb.color;
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(vb.label, vb.x, vb.y + 4);
+    }
+    ctx.restore();
+  }
+
   // 3. Sector A allied field NPC (`npc_hub`)
   const npc = vis.sectorAFieldNpc;
   if (npc?.active) {

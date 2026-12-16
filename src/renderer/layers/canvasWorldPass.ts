@@ -1,0 +1,252 @@
+import { AESTHETIC_THEMES, type BiomePalette } from '../../core/config';
+import type { GamePhase, ResolvedAesthetic } from '../../core/types';
+type AestheticTheme = (typeof AESTHETIC_THEMES)[ResolvedAesthetic];
+import type { World } from '../../core/World';
+import { getWorldRubbleVersion } from '../../core/world/tacticalRoomProps';
+import type { Camera } from '../../engine/Camera';
+import type { PointerState } from '../../engine/InputManager';
+import { collectDeployableNetworkLinks } from '../../systems/synergyDeployableNetwork';
+import { buildFactionWorldVisualState } from '../../systems/factionWorldState';
+import { collectEnemyEncounterVisualState } from '../../systems/telegraphSystem';
+import {
+  drawBiomeAmbientParticles,
+  drawBiomeAnimatedRoomDetails,
+  drawBiomeVolumetricLightShafts,
+} from '../depth/biomeAmbientAtmosphere';
+import { drawBakedRoomArchitecture } from '../depth/biomeArchitectureBake';
+import { drawYSortedWorld } from '../depth/ySortedWorldLayer';
+import type {
+  CameraFeedbackState,
+  DeployableNetworkLinkState,
+  EnemyEncounterVisualSnapshot,
+  FactionWorldVisualState,
+  PeakMomentVisualEvent,
+  WorldRegionVisualState,
+} from '../rendererContract';
+import { drawBiomeTraps, drawFloorDecals } from './arenaFloorLayer';
+import { drawArenaFloorProps } from './arenaFloorPropsLayer';
+import { drawBossBeamTelegraphs } from './bossTelegraphsLayer';
+import { drawCityHubWorld } from './cityHubLayer';
+import { drawClassPlayerOverlays, drawClassSkillZones, drawEnemyClassStatuses } from './classSkillsLayer';
+import { drawFloatingTexts, drawParticles, drawProjectiles } from './combatFeedbackLayer';
+import {
+  drawBeamFlashes,
+  drawMortarTelegraphs,
+  drawShockwaves,
+  drawSlashes,
+  drawStatusZones,
+  drawTrackingBeam,
+} from './combatFieldLayer';
+import { renderCoopAndBossLayer, type CoopAndBossVisualState } from './coopAndBossLayer';
+import { drawRouteDoorsAndTooltips, drawSecretWallAndDust } from './doorsAndSecretsLayer';
+import { drawAmbientMotes, drawDashGhosts, drawMuzzleFlashes, drawReticle } from './effectsOverlayLayer';
+import { drawTurretPods, drawWeaponChargeIndicator } from './exoticProjectilesLayer';
+import { drawFactionWorldOverlays } from './factionWorldLayer';
+import {
+  drawAtmosphericVignette,
+  drawLowHpPeripheralPulse,
+  drawSceneLighting,
+  type PooledDynamicLightBuffer,
+} from './lightingLayer';
+import { drawOffscreenIndicators } from './offscreenIndicatorsLayer';
+import { drawChainArcs, drawOrbitalOrbs } from './relicEffectsLayer';
+import {
+  drawSubBiomeAmbientWash,
+  drawSubBiomeFadeBanner,
+  stepSubBiomeAmbience,
+  type SubBiomeAmbienceState,
+  type SubBiomeBannerTracker,
+} from './subBiomeBanner';
+import {
+  drawDeployableNetworkTethers,
+  drawEmptyChaliceCue,
+  drawPeakMomentEdgeFlare,
+  drawPeakMomentWorldVfx,
+  type PeakVisualBurstState,
+} from './synergyPeakLayer';
+import {
+  buildSystemicWorldVisualState,
+  drawSystemicWorldLayer,
+  type SystemicWorldVisualState,
+} from './systemicWorldLayer';
+import { drawUnifiedEnemyOverlays, drawUnifiedTelegraphsGround } from './unifiedTelegraphLayer';
+import { buildWorldRegionVisualState, drawWorldRegionSector } from './worldRegionLayer';
+
+export interface CanvasWorldPassMutableState {
+  pulseClock: number;
+  dpr: number;
+  viewportWidth: number;
+  viewportHeight: number;
+  lowQualityLighting: boolean;
+  localHitstopSec: number;
+  hitstopTargetId: number | null;
+  parryPulseSec: number;
+  peakBurst: (PeakVisualBurstState & { fantasyId: PeakMomentVisualEvent['fantasyId']; durationSec: number }) | null;
+  dynamicLightPool: PooledDynamicLightBuffer;
+  activeDeployableLinks: DeployableNetworkLinkState[];
+  enemyVisualState: EnemyEncounterVisualSnapshot;
+  worldRegionVisualState: WorldRegionVisualState | null;
+  factionWorldVisualState: FactionWorldVisualState | null;
+  coopAndBossVisualState: CoopAndBossVisualState;
+  systemicWorldVisualState: SystemicWorldVisualState;
+  subBiomeTracker: SubBiomeBannerTracker;
+  subBiomeAmbienceState: SubBiomeAmbienceState | null;
+  lastCameraFeedback: CameraFeedbackState;
+}
+
+export function renderHubWorldPass(
+  ctx: CanvasRenderingContext2D,
+  state: CanvasWorldPassMutableState,
+  world: World,
+  theme: AestheticTheme,
+  pointer: PointerState,
+  alpha: number,
+): void {
+  state.factionWorldVisualState = buildFactionWorldVisualState(world);
+  state.worldRegionVisualState = null;
+  state.subBiomeAmbienceState = null;
+  state.subBiomeTracker.lastSectorKey = null;
+  state.subBiomeTracker.bannerRemainingSec = 0;
+
+  drawCityHubWorld(ctx, world, state.pulseClock, alpha);
+  drawFactionWorldOverlays(ctx, state.factionWorldVisualState, true, state.pulseClock, world.room.width, world.room.height);
+  drawShockwaves(ctx, world);
+  drawDashGhosts(ctx, world);
+  drawClassPlayerOverlays(ctx, world, alpha, state.pulseClock);
+  drawWeaponChargeIndicator(ctx, world, alpha);
+  drawMuzzleFlashes(ctx, world);
+  drawSlashes(ctx, world);
+  drawBeamFlashes(ctx, world);
+  drawProjectiles(ctx, world, alpha, state.pulseClock);
+  drawParticles(ctx, world);
+  drawAmbientMotes(ctx, world, theme);
+  drawFloatingTexts(ctx, world);
+  ctx.restore();
+  if (pointer.inside) drawReticle(ctx, world, pointer, theme);
+  ctx.restore();
+}
+
+export function renderGameplayWorldPass(
+  ctx: CanvasRenderingContext2D,
+  state: CanvasWorldPassMutableState,
+  world: World,
+  camera: Camera,
+  pointer: PointerState,
+  phase: GamePhase,
+  palette: BiomePalette,
+  theme: AestheticTheme,
+  alpha: number,
+  realDt: number,
+): void {
+  // 1. Cached offscreen 2.5D biome architecture OR LDtk semi-open WorldRegion sector
+  if (world.runtime.worldRegion) {
+    state.factionWorldVisualState = buildFactionWorldVisualState(world);
+    state.subBiomeAmbienceState = stepSubBiomeAmbience(state.subBiomeTracker, world, realDt);
+    drawWorldRegionSector(ctx, world, palette, state.pulseClock);
+    drawSubBiomeAmbientWash(ctx, state.subBiomeAmbienceState, world.room.width, world.room.height, state.pulseClock);
+    drawFactionWorldOverlays(ctx, state.factionWorldVisualState, false, state.pulseClock, world.room.width, world.room.height);
+    state.worldRegionVisualState = buildWorldRegionVisualState(world);
+  } else {
+    state.factionWorldVisualState = buildFactionWorldVisualState(world);
+    state.worldRegionVisualState = null;
+    state.subBiomeAmbienceState = stepSubBiomeAmbience(state.subBiomeTracker, world, realDt);
+    drawBakedRoomArchitecture(ctx, world.room, palette, theme, getWorldRubbleVersion(world));
+    drawBiomeAnimatedRoomDetails(ctx, world.room, palette, state.pulseClock);
+  }
+  drawFloorDecals(ctx, world);
+  drawBiomeTraps(ctx, world, state.pulseClock);
+  drawArenaFloorProps(ctx, world, palette, state.pulseClock);
+
+  // 2. Run Fantasy & Catalyst area/tether/nova/Peak VFX — strictly BELOW enemy telegraphs & enemy projectiles
+  state.activeDeployableLinks = collectDeployableNetworkLinks(world);
+  state.systemicWorldVisualState = buildSystemicWorldVisualState(world);
+  drawSystemicWorldLayer(ctx, state.systemicWorldVisualState, state.pulseClock);
+  state.coopAndBossVisualState = renderCoopAndBossLayer(ctx, world, state.pulseClock);
+  drawStatusZones(ctx, world, state.pulseClock);
+  drawClassSkillZones(ctx, world, state.pulseClock);
+  if (!state.lowQualityLighting) drawBiomeVolumetricLightShafts(ctx, world, state.pulseClock);
+  drawSceneLighting(ctx, world, palette, state.pulseClock, {
+    lowQuality: state.lowQualityLighting,
+    pool: state.dynamicLightPool,
+    peakColor: state.peakBurst && state.peakBurst.flashSec > 0 ? state.peakBurst.color : null,
+    cameraX: camera.x,
+    cameraY: camera.y,
+  });
+  drawDeployableNetworkTethers(ctx, world, state.activeDeployableLinks, alpha, state.pulseClock);
+  drawShockwaves(ctx, world);
+  drawPeakMomentWorldVfx(ctx, world, alpha, state.pulseClock);
+
+  // 2b. <= 2 HP soft crimson peripheral pulse strictly BELOW T1/T2/T3 telegraphs
+  ctx.save();
+  ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+  const lowHpPulse = drawLowHpPeripheralPulse(ctx, world, state.viewportWidth, state.viewportHeight, state.pulseClock);
+  ctx.restore();
+
+  // 3. Enemy & Boss ground telegraphs strictly ABOVE all player synergy/Catalyst/Peak VFX & <=2 HP pulse
+  state.enemyVisualState = collectEnemyEncounterVisualState(world);
+  drawMortarTelegraphs(ctx, world);
+  drawBossBeamTelegraphs(ctx, world, state.pulseClock);
+  drawUnifiedTelegraphsGround(ctx, world, state.enemyVisualState, state.pulseClock);
+  drawSecretWallAndDust(ctx, world, state.pulseClock);
+  drawRouteDoorsAndTooltips(ctx, world, palette, theme, state.pulseClock);
+
+  // 4. Grounded combat trails & turrets underneath Y-sorted actors
+  drawTrackingBeam(ctx, world);
+  drawDashGhosts(ctx, world);
+  drawTurretPods(ctx, world);
+
+  // 5. True 2.5D Y-sorted world queue
+  drawYSortedWorld(
+    ctx,
+    world,
+    palette,
+    theme,
+    alpha,
+    state.pulseClock,
+    state.localHitstopSec > 0 ? { active: true, targetEntityId: state.hitstopTargetId } : undefined,
+  );
+
+  // 6. High-contrast combat overlays & two-pass projectiles (enemy projectiles strictly on top)
+  drawUnifiedEnemyOverlays(ctx, world, state.enemyVisualState, state.pulseClock);
+  drawEnemyClassStatuses(ctx, world, alpha, state.pulseClock);
+  drawClassPlayerOverlays(ctx, world, alpha, state.pulseClock);
+  drawWeaponChargeIndicator(ctx, world, alpha);
+  drawEmptyChaliceCue(ctx, world, alpha, state.pulseClock);
+  drawOrbitalOrbs(ctx, world, alpha, state.pulseClock);
+  drawMuzzleFlashes(ctx, world);
+  drawSlashes(ctx, world);
+  drawBeamFlashes(ctx, world);
+  drawChainArcs(ctx, world, state.pulseClock);
+  drawProjectiles(ctx, world, alpha, state.pulseClock);
+  drawParticles(ctx, world);
+  drawBiomeAmbientParticles(ctx, world.room, state.pulseClock, state.viewportWidth);
+  drawAmbientMotes(ctx, world, theme);
+  drawFloatingTexts(ctx, world);
+
+  ctx.restore();
+
+  // Synergy rim flare renders strictly BELOW low-HP (<= 2 HP) & boss danger vignettes
+  drawPeakMomentEdgeFlare(ctx, world, state.peakBurst, state.viewportWidth, state.viewportHeight, state.pulseClock);
+  drawAtmosphericVignette(ctx, world, theme, state.viewportWidth, state.viewportHeight, state.pulseClock);
+  drawSubBiomeFadeBanner(ctx, state.subBiomeAmbienceState, state.viewportWidth);
+
+  state.lastCameraFeedback = {
+    shakeX: camera.shakeX,
+    shakeY: camera.shakeY,
+    kickX: camera.kickOffsetX,
+    kickY: camera.kickOffsetY,
+    trauma: camera.trauma,
+    localHitstopSec: state.localHitstopSec,
+    hitstopTargetId: state.hitstopTargetId,
+    parryPulseSec: state.parryPulseSec,
+    lowHpPulse,
+  };
+
+  if (phase === 'playing') {
+    drawOffscreenIndicators(ctx, world, camera, state.viewportWidth, state.viewportHeight, state.pulseClock);
+  }
+  if (phase === 'playing' && pointer.inside) {
+    drawReticle(ctx, world, pointer, theme);
+  }
+  ctx.restore();
+}

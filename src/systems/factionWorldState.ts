@@ -11,6 +11,8 @@
  */
 import { applyFactionStandingDelta } from '../core/rpg/campaignAndContracts';
 import { updateCachedRpgProfile } from '../core/rpg/rpgPersistence';
+import { getCachedWorldSaveV2 } from '../core/save/worldSaveStore';
+import { CRUCIBLE_REGION_1_ID } from '../core/save/worldSaveTypes';
 import {
   RPG_FACTION_IDS,
   RPG_FACTION_META,
@@ -87,6 +89,13 @@ export interface FactionWorldVisualState {
   readonly sectorAFieldNpc: SectorAFieldNpcVisual | null;
   readonly departureBlessingAvailable: boolean;
   readonly rivalAlertText: string | null;
+  readonly conqueredRegionBanners?: readonly {
+    readonly regionId: string;
+    readonly label: string;
+    readonly color: string;
+    readonly x: number;
+    readonly y: number;
+  }[];
 }
 
 export interface FactionWorldSummary {
@@ -347,7 +356,13 @@ export function buildFactionWorldVisualState(world: World): FactionWorldVisualSt
   const fw = world.runtime.factionWorld;
   const summary = computeFactionWorldSummary(world.rpgProfile, fw);
   const inHub = Boolean(world.runtime.cityHub);
-  const inSectorA = world.runtime.worldRegion?.activeSectorId === 'sector_a';
+  const activeSector = world.runtime.worldRegion?.activeSectorId;
+  const inSectorA = activeSector === 'sector_a' || activeSector === 'outpost_gate';
+  const worldSave = getCachedWorldSaveV2();
+  const conqueredRegionBanners =
+    inHub && worldSave.conqueredRegions.includes(CRUCIBLE_REGION_1_ID)
+      ? [{ regionId: CRUCIBLE_REGION_1_ID, label: '♛ CRISOL CONQUISTADO', color: '#fde047', x: 640, y: 118 }]
+      : [];
 
   const banners: FactionBannerVisual[] = [];
   const lanterns: FactionLanternVisual[] = [];
@@ -393,5 +408,6 @@ export function buildFactionWorldVisualState(world: World): FactionWorldVisualSt
     sectorAFieldNpc,
     departureBlessingAvailable: summary.departureBlessingAvailable,
     rivalAlertText: fw && fw.rivalHunterAlertTimer > 0 ? FACTION_RIVAL_ALERT_TEXT : null,
+    ...(conqueredRegionBanners.length > 0 ? { conqueredRegionBanners } : {}),
   };
 }

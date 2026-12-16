@@ -9,6 +9,7 @@ import type { DeployableNetworkLinkState } from '../systems/synergyDeployableNet
 import type { FactionWorldVisualState } from '../systems/factionWorldState';
 import type { SystemicWorldVisualState } from './layers/systemicWorldLayer';
 import type { CoopAndBossVisualState } from './layers/coopAndBossLayer';
+import type { SubBiomeAmbienceState } from './layers/subBiomeBanner';
 import type {
   EnemyChannelProgressVisual,
   EnemyDirectionalShieldVisual,
@@ -32,6 +33,7 @@ export type {
   FactionWorldVisualState,
   SystemicWorldVisualState,
   CoopAndBossVisualState,
+  SubBiomeAmbienceState,
 };
 
 /** Structured Fantasy tier unlock event exposed on IGameRenderer for Canvas2D & Pixi parity. */
@@ -184,6 +186,8 @@ export interface IGameRenderer {
   getSystemicWorldVisualState?(): SystemicWorldVisualState;
   /** Optional read-only accessor for co-op sync arcs, revive rings, world pings & dynamic boss arena hazards. */
   getCoopAndBossVisualState?(): CoopAndBossVisualState;
+  /** Optional read-only accessor for active Region sub-biome ambience and 2.2s sector transition banner. */
+  getSubBiomeAmbienceState?(): SubBiomeAmbienceState | null;
   /** Optional toggle for low-quality mode (disables additive 2D lighting cleanly). */
   setLowQualityLighting?(enabled: boolean): void;
   /** Optional visual parry rim pulse notification. */

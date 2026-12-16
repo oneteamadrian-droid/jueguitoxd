@@ -5,6 +5,7 @@
  * Campaign Act/Route selection, Faction Contracts, Crossroads Decisions, and Endgame Modifiers.
  */
 import { getCampaignActById, type CampaignActId, type CampaignRouteStyleId } from '../../data/campaignActs';
+import { INCURSION_PROFILE_MAP, type IncursionProfileId } from '../../data/incursionProfiles';
 import { persistRunEquipmentProfile } from '../../systems/rpg/equipmentCombatHooks';
 import type { GameController } from '../GameController';
 import {
@@ -104,6 +105,7 @@ export function launchExpeditionFromHub(
   ctrl: GameController,
   state: ControllerState,
   actIdOverride?: CampaignActId,
+  incursionProfile?: IncursionProfileId | null,
 ): void {
   if (ctrl.world.netRole === 'client') return;
   ctrl.audio.unlock();
@@ -114,7 +116,7 @@ export function launchExpeditionFromHub(
   resetRunSessionCounters(state.session);
   clearSoloRunSuspendSave(ctrl, state);
 
-  const launched = launchExpeditionFromCityHub(ctrl.world, actIdOverride);
+  const launched = launchExpeditionFromCityHub(ctrl.world, actIdOverride, undefined, incursionProfile);
   checkpointRoomEntry(ctrl, state);
   ctrl.world.modalOwnerSlot = ctrl.world.localSlot;
   snapCameraToLocal(ctrl);
@@ -127,7 +129,8 @@ export function launchExpeditionFromHub(
     syncSoundtrack(ctrl);
   }
   const act = getCampaignActById(launched.actId);
-  notify(state, `❖ ACTO ${act.roman}: ${act.name.toUpperCase()}`);
+  const incDef = launched.incursionProfile ? INCURSION_PROFILE_MAP[launched.incursionProfile] : null;
+  notify(state, incDef ? `❖ INCURSIÓN: ${incDef.name.toUpperCase()}` : `❖ ACTO ${act.roman}: ${act.name.toUpperCase()}`);
   blurActiveElement();
   emitHudNow(ctrl, state);
 }
