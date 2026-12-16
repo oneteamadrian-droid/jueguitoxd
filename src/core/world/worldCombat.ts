@@ -16,6 +16,7 @@ import { onClassSkillEnemyHit, onClassSkillPlayerDamageAbsorb } from '../../syst
 import { onEquipmentDamageTaken, onEquipmentEnemyHit, onEquipmentPlayerDamageAbsorb } from '../../systems/rpg/equipmentCombatHooks';
 import { onSynergyEnemyHit, onSynergyGuardOrDamage } from '../../systems/synergyCombatHooks';
 import { damageRegionCoverInBlast } from '../../systems/worldRegionCollision';
+import { recordWagerT2Hit } from '../../systems/decisionNodeRuntime';
 import { tryOpenSecretWallAt } from './balanceScaling';
 import { finalizeEnemyDeath } from './worldEnemyDeath';
 import { writeBestScore } from './worldPersistence';
@@ -327,6 +328,7 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
 
   if (isHeavyIncoming) {
     world.player.lastHeavyHitTime = world.roomElapsedTime;
+    recordWagerT2Hit(world);
   }
   let effectiveAmount = amount + getRelicDamageTakenBonus(world.player);
   const gearMit = Math.max(0, world.player.equipmentMods?.mitigationPct ?? 0);

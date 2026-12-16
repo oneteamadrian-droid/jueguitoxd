@@ -9,9 +9,11 @@ import { CanvasRenderer } from '../CanvasRenderer';
 import {
   isWebGLAvailable,
   registerRendererBackend,
+  type FactionWorldVisualState,
   type IGameRenderer,
   type RendererViewportMetrics,
 } from '../rendererContract';
+import { buildFactionWorldVisualState } from '../../systems/factionWorldState';
 import {
   clearPixiTextureCaches,
   computePixiPerformanceBudget,
@@ -43,6 +45,7 @@ export class PixiGameRenderer implements IGameRenderer {
   public viewportHeight = 720;
 
   private readonly options: PixiGameRendererOptions;
+  private factionWorldVisualState: FactionWorldVisualState | null = null;
   private readonly registry: AssetRegistry;
   private readonly stage = new Container();
   private readonly worldCameraContainer = new Container();
@@ -308,6 +311,13 @@ export class PixiGameRenderer implements IGameRenderer {
     this.canvas.style.height = `${this.viewportHeight}px`;
   }
 
+  public getFactionWorldVisualState(): FactionWorldVisualState | null {
+    if (this.fallbackRenderer?.getFactionWorldVisualState) {
+      return this.fallbackRenderer.getFactionWorldVisualState();
+    }
+    return this.factionWorldVisualState;
+  }
+
   public getViewportMetrics(): RendererViewportMetrics {
     if (this.fallbackRenderer) {
       return this.fallbackRenderer.getViewportMetrics();
@@ -343,6 +353,7 @@ export class PixiGameRenderer implements IGameRenderer {
       this.fallbackRenderer.render(world, camera, pointer, phase, alpha, realDt);
       return;
     }
+    this.factionWorldVisualState = buildFactionWorldVisualState(world);
     if (!this.webglRenderer || !this.webglReady) return;
 
     this.pulseClock += realDt;

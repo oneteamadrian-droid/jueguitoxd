@@ -1,0 +1,277 @@
+/**
+ * GameController Actions for Decision Nodes, Mid-Run Camp Forge, 8 Reactive Events,
+ * Co-op Decision Voting, and Faction-Reactive Hub/Sector A interactions.
+ */
+import type { GameController } from '../GameController';
+import type { WeaponId } from '../types';
+import {
+  isRiskPactId,
+  isSacrificePactId,
+  isTacticalModulatorId,
+  type RiskPactId,
+  type SacrificePactId,
+  type TacticalModulatorId,
+} from '../../data/decisionNodes';
+import type { ReactiveEventChoiceKind, ReactiveEventId } from '../../data/reactiveEvents';
+import type { RelicId } from '../../data/relics';
+import type { RunFantasyId } from '../../data/runFantasies';
+import { resolveReactiveEventChoice, rollNextReactiveEvent } from '../../systems/decisionNodeEffects';
+import {
+  activateSacrificePact,
+  applyForgeFundirReliquia,
+  applyForgeModuladorTactico,
+  applyForgeTemplarIdentidad,
+  castDecisionVote,
+  createCoopDecisionVote,
+  ensureDecisionWorldState,
+  openCampForgeForPlayer,
+  pickForgeMeltedRelic,
+  previewWagerAltar,
+  selectRiskPact,
+  startWagerAltarAmbush,
+  tickDecisionVote,
+} from '../../systems/decisionNodeRuntime';
+import { claimDepartureBlessing, claimSectorAFieldSupply } from '../../systems/factionWorldState';
+import { checkpointCalmRoom } from './controllerSaveActions';
+import { blurActiveElement, emitHudNow, notify, type ControllerState } from './controllerState';
+
+export type DecisionActionPayload =
+  | { kind: 'close_modal' }
+  | { kind: 'open_shrine'; nodeId: string }
+  | { kind: 'open_camp_forge'; nodeId: string; slot?: number }
+  | { kind: 'open_risk_pact'; nodeId: string }
+  | { kind: 'open_reactive_event'; nodeId: string; eventId?: ReactiveEventId }
+  | { kind: 'vote_or_pick'; optionId: string; slot?: number }
+  | { kind: 'activate_shrine_pact'; pactId: SacrificePactId }
+  | { kind: 'start_wager'; nodeId: string }
+  | { kind: 'forge_templar'; weaponId: WeaponId; newTag: RunFantasyId; slot?: number }
+  | { kind: 'forge_modulator'; modulatorId: TacticalModulatorId; slot?: number }
+  | { kind: 'forge_melt'; relicId: RelicId; slot?: number }
+  | { kind: 'forge_pick_melted'; relicId: RelicId; slot?: number }
+  | { kind: 'select_risk_pact'; pactId: RiskPactId | 'none'; launchAfter?: boolean }
+  | { kind: 'resolve_event'; eventId: ReactiveEventId; choice: ReactiveEventChoiceKind }
+  | { kind: 'claim_departure_blessing' }
+  | { kind: 'claim_sector_a_supply' };
+
+function finalizeModalChoice(ctrl: GameController, state: ControllerState, optionId: string): void {
+  const ds = ensureDecisionWorldState(ctrl.world);
+  const modal = ds.activeModal;
+  if (!modal) return;
+
+  if (modal.kind === 'shrine') {
+    if (optionId === 'wager_ambush') {
+      if (ctrl.world.runtime.worldRegion && !ctrl.world.runtime.worldRegion.usedInteractableIds.includes(modal.nodeId)) {
+        ctrl.world.runtime.worldRegion.usedInteractableIds.push(modal.nodeId);
+      }
+      startWagerAltarAmbush(ctrl.world, modal.nodeId);
+      ctrl.audio.playPickup();
+      notify(state, '⚔ Altar de Apuesta activado · Limpia en < 35 s o sin golpes T2');
+    } else if (isSacrificePactId(optionId)) {
+      if (ctrl.world.runtime.worldRegion && !ctrl.world.runtime.worldRegion.usedInteractableIds.includes(modal.nodeId)) {
+        ctrl.world.runtime.worldRegion.usedInteractableIds.push(modal.nodeId);
+      }
+      activateSacrificePact(ctrl.world, optionId);
+      ctrl.audio.playSynergyActivated();
+      notify(state, '✦ Pacto de Sacrificio sellado');
+    }
+    ds.activeModal = null;
+    checkpointCalmRoom(ctrl, state);
+  } else if (modal.kind === 'reactive_event' && modal.eventId) {
+    const choice: ReactiveEventChoiceKind =
+      optionId === 'unlock' || optionId === 'faction' ? optionId : 'base';
+    const res = resolveReactiveEventChoice(ctrl.world, modal.eventId, choice);
+    if (res.ok) {
+      ctrl.audio.playRelicPickup(false);
+      notify(state, res.summary);
+      ds.activeModal = null;
+      checkpointCalmRoom(ctrl, state);
+    } else if (res.reason) {
+      notify(state, res.reason);
+    }
+  } else if (modal.kind === 'risk_pact') {
+    if (isRiskPactId(optionId)) {
+      selectRiskPact(ctrl.world, optionId);
+      ctrl.audio.playSynergyActivated();
+    }
+    ds.activeModal = null;
+    ctrl.launchExpeditionFromHub();
+  }
+}
+
+export function openDecisionShrine(ctrl: GameController, state: ControllerState, nodeId: string): void {
+  const ds = ensureDecisionWorldState(ctrl.world);
+  previewWagerAltar(ctrl.world, nodeId);
+  const options = ['caliz_de_acero', 'voto_del_duelista', 'carga_volatil', 'wager_ambush'];
+  ds.activeModal = {
+    kind: 'shrine',
+    nodeId,
+    vote: ctrl.world.players.length > 1 ? createCoopDecisionVote(nodeId, options) : null,
+  };
+  ctrl.input.clearAll();
+  emitHudNow(ctrl, state);
+}
+
+export function openDecisionCampForge(
+  ctrl: GameController,
+  state: ControllerState,
+  nodeId: string,
+  slot = ctrl.world.localSlot,
+): void {
+  const ds = ensureDecisionWorldState(ctrl.world);
+  openCampForgeForPlayer(ctrl.world, slot, nodeId);
+  ds.activeModal = { kind: 'camp_forge', nodeId, ownerSlot: slot, vote: null };
+  ctrl.input.clearAll();
+  emitHudNow(ctrl, state);
+}
+
+export function openDecisionRiskPact(ctrl: GameController, state: ControllerState, nodeId: string): void {
+  const ds = ensureDecisionWorldState(ctrl.world);
+  const options = ['suelo_inestable', 'escolta_de_elite', 'marea_de_calor', 'none'];
+  ds.activeModal = {
+    kind: 'risk_pact',
+    nodeId,
+    vote: ctrl.world.players.length > 1 ? createCoopDecisionVote(nodeId, options) : null,
+  };
+  ctrl.input.clearAll();
+  emitHudNow(ctrl, state);
+}
+
+export function openDecisionReactiveEvent(
+  ctrl: GameController,
+  state: ControllerState,
+  nodeId: string,
+  explicitEventId?: ReactiveEventId,
+): boolean {
+  const ds = ensureDecisionWorldState(ctrl.world);
+  const eventId = explicitEventId ?? rollNextReactiveEvent(ctrl.world);
+  if (!eventId) return false;
+  ds.activeModal = {
+    kind: 'reactive_event',
+    nodeId,
+    eventId,
+    vote: ctrl.world.players.length > 1 ? createCoopDecisionVote(nodeId, ['base', 'unlock', 'faction']) : null,
+  };
+  ctrl.input.clearAll();
+  emitHudNow(ctrl, state);
+  return true;
+}
+
+export function tickDecisionModalVote(ctrl: GameController, state: ControllerState, dt: number): void {
+  const vote = ctrl.world.runtime.decisions?.activeModal?.vote;
+  if (!vote || vote.resolvedOptionId) return;
+  const res = tickDecisionVote(ctrl.world, vote, dt);
+  if (res.resolved && res.winner) {
+    finalizeModalChoice(ctrl, state, res.winner);
+    emitHudNow(ctrl, state);
+  }
+}
+
+export function dispatchDecisionAction(
+  ctrl: GameController,
+  state: ControllerState,
+  action: DecisionActionPayload,
+): { ok: boolean; message?: string } {
+  const ds = ensureDecisionWorldState(ctrl.world);
+  const slot = ('slot' in action && action.slot !== undefined ? action.slot : ctrl.world.localSlot);
+
+  if (action.kind === 'close_modal') {
+    ds.activeModal = null;
+    blurActiveElement();
+    emitHudNow(ctrl, state);
+    return { ok: true };
+  }
+  if (action.kind === 'open_shrine') {
+    openDecisionShrine(ctrl, state, action.nodeId);
+    return { ok: true };
+  }
+  if (action.kind === 'open_camp_forge') {
+    openDecisionCampForge(ctrl, state, action.nodeId, slot);
+    return { ok: true };
+  }
+  if (action.kind === 'open_risk_pact') {
+    openDecisionRiskPact(ctrl, state, action.nodeId);
+    return { ok: true };
+  }
+  if (action.kind === 'open_reactive_event') {
+    const opened = openDecisionReactiveEvent(ctrl, state, action.nodeId, action.eventId);
+    return { ok: opened };
+  }
+  if (action.kind === 'vote_or_pick') {
+    const modal = ds.activeModal;
+    if (!modal) return { ok: false };
+    if (modal.vote && ctrl.world.players.length > 1) {
+      const res = castDecisionVote(ctrl.world, modal.vote, slot, action.optionId);
+      if (res.resolved && res.winner) finalizeModalChoice(ctrl, state, res.winner);
+    } else {
+      finalizeModalChoice(ctrl, state, action.optionId);
+    }
+    blurActiveElement();
+    emitHudNow(ctrl, state);
+    return { ok: true };
+  }
+  if (action.kind === 'activate_shrine_pact') {
+    activateSacrificePact(ctrl.world, action.pactId);
+    ds.activeModal = null;
+    checkpointCalmRoom(ctrl, state);
+    emitHudNow(ctrl, state);
+    return { ok: true };
+  }
+  if (action.kind === 'start_wager') {
+    startWagerAltarAmbush(ctrl.world, action.nodeId);
+    ds.activeModal = null;
+    emitHudNow(ctrl, state);
+    return { ok: true };
+  }
+  if (action.kind === 'forge_templar') {
+    const res = applyForgeTemplarIdentidad(ctrl.world, slot, action.weaponId, action.newTag);
+    if (res.ok) { ctrl.audio.playSynergyActivated(); checkpointCalmRoom(ctrl, state); }
+    emitHudNow(ctrl, state);
+    return { ok: res.ok, message: res.reason };
+  }
+  if (action.kind === 'forge_modulator') {
+    if (!isTacticalModulatorId(action.modulatorId)) return { ok: false };
+    const res = applyForgeModuladorTactico(ctrl.world, slot, action.modulatorId);
+    if (res.ok) { ctrl.audio.playPickup(); checkpointCalmRoom(ctrl, state); }
+    emitHudNow(ctrl, state);
+    return { ok: res.ok, message: res.reason };
+  }
+  if (action.kind === 'forge_melt') {
+    const res = applyForgeFundirReliquia(ctrl.world, slot, action.relicId);
+    if (res.ok) { ctrl.audio.playPickup(); checkpointCalmRoom(ctrl, state); }
+    emitHudNow(ctrl, state);
+    return { ok: res.ok, message: res.reason };
+  }
+  if (action.kind === 'forge_pick_melted') {
+    const ok = pickForgeMeltedRelic(ctrl.world, slot, action.relicId);
+    if (ok) { ctrl.audio.playRelicPickup(true); checkpointCalmRoom(ctrl, state); }
+    emitHudNow(ctrl, state);
+    return { ok };
+  }
+  if (action.kind === 'select_risk_pact') {
+    if (action.pactId !== 'none') selectRiskPact(ctrl.world, action.pactId);
+    ds.activeModal = null;
+    if (action.launchAfter) ctrl.launchExpeditionFromHub();
+    else emitHudNow(ctrl, state);
+    return { ok: true };
+  }
+  if (action.kind === 'resolve_event') {
+    const res = resolveReactiveEventChoice(ctrl.world, action.eventId, action.choice);
+    if (res.ok) { ds.activeModal = null; notify(state, res.summary); checkpointCalmRoom(ctrl, state); }
+    emitHudNow(ctrl, state);
+    return { ok: res.ok, message: res.reason ?? res.summary };
+  }
+  if (action.kind === 'claim_departure_blessing') {
+    const res = claimDepartureBlessing(ctrl.world);
+    if (res.ok && res.label) { ctrl.audio.playSynergyActivated(); notify(state, res.label); }
+    emitHudNow(ctrl, state);
+    return { ok: res.ok, message: res.label };
+  }
+  if (action.kind === 'claim_sector_a_supply') {
+    const res = claimSectorAFieldSupply(ctrl.world);
+    if (res.ok) { ctrl.audio.playPickup(); checkpointCalmRoom(ctrl, state); }
+    notify(state, res.message);
+    emitHudNow(ctrl, state);
+    return { ok: res.ok, message: res.message };
+  }
+  return { ok: false };
+}

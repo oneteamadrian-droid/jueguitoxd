@@ -26,6 +26,7 @@ import {
   trySynProc,
 } from './synergyPeakMoments';
 import { scalePassiveProcDamage } from './weapons/combatCommitmentAndParry';
+import { onDecisionParrySuccess } from './decisionNodeEffects';
 
 export { advancePeakMomentCharge } from './synergyPeakMoments';
 
@@ -145,6 +146,7 @@ export function onSynergyParrySuccess(world: World, player: PlayerEntity, meleeD
     emitCatalystProc(world, player, 'sanguine_parry');
   }
   advancePeakMomentCharge(world, player, 'parry_riposte', 1);
+  onDecisionParrySuccess(world, player);
 }
 
 export function onSynergyDash(world: World, player: PlayerEntity, _dirX: number, _dirY: number): void {

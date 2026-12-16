@@ -12,6 +12,8 @@ import { rehydrateWorldRegionRoomFromSave } from '../../systems/worldRegionRunti
 import { getCodexSnapshot, recordCodexDiscovery } from '../codex';
 import { invalidatePlayerStatCache } from '../combat/playerStatCache';
 import { evaluatePlayerSynergies } from '../../systems/synergyEvaluator';
+import { createDefaultDecisionWorldState } from '../../systems/decisionNodeRuntime';
+import { createDefaultFactionWorldState } from '../../systems/factionWorldState';
 import { sanitizeRpgProfile } from '../rpg/rpgPersistence';
 import type { ClassSkillModifiers } from '../rpg/rpgClasses';
 import type { PlayerEntity } from '../types';
@@ -163,6 +165,20 @@ export function captureRunSuspendSave(
           unlockedShortcuts: [...world.runtime.worldRegion.unlockedShortcuts],
         }
       : {}),
+    ...(world.runtime.decisions
+      ? {
+          activePacts: world.runtime.decisions.activePacts.map((p) => ({ ...p })),
+          activeRiskPact: world.runtime.decisions.activeRiskPact ? { ...world.runtime.decisions.activeRiskPact } : null,
+          forgeUsesBySlot: Object.fromEntries(
+            Object.entries(world.runtime.decisions.forgeStateBySlot).map(([slot, fs]) => [
+              Number(slot),
+              { visitId: fs.visitId, usesRemaining: fs.usesRemaining, totalOpsUsed: fs.totalOpsUsed },
+            ]),
+          ),
+          resolvedEventIds: [...world.runtime.decisions.resolvedEventIds],
+        }
+      : {}),
+    ...(world.runtime.factionWorld ? { factionWorldFlags: { ...world.runtime.factionWorld } } : {}),
   };
   return jsonClone(save);
 }
@@ -229,6 +245,26 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
 
   world.runtime = data.runtime;
   if (!world.runtime.synergyBySlot) world.runtime.synergyBySlot = {};
+  if (!world.runtime.decisions) world.runtime.decisions = createDefaultDecisionWorldState();
+  if (!world.runtime.factionWorld) world.runtime.factionWorld = createDefaultFactionWorldState();
+  if (save.activePacts) world.runtime.decisions.activePacts = jsonClone(save.activePacts);
+  if (save.activeRiskPact !== undefined) world.runtime.decisions.activeRiskPact = jsonClone(save.activeRiskPact);
+  if (save.resolvedEventIds) world.runtime.decisions.resolvedEventIds = [...save.resolvedEventIds];
+  if (save.forgeUsesBySlot) {
+    for (const [k, v] of Object.entries(save.forgeUsesBySlot)) {
+      const slot = Number(k);
+      const cur = world.runtime.decisions.forgeStateBySlot[slot];
+      world.runtime.decisions.forgeStateBySlot[slot] = {
+        visitId: v.visitId,
+        usesRemaining: v.usesRemaining,
+        totalOpsUsed: v.totalOpsUsed,
+        weaponTagOverride: cur?.weaponTagOverride ?? {},
+        modulator: cur?.modulator ?? null,
+        pendingMeltDraft: cur?.pendingMeltDraft ?? null,
+      };
+    }
+  }
+  if (save.factionWorldFlags) world.runtime.factionWorld = { ...createDefaultFactionWorldState(), ...save.factionWorldFlags };
   if (save.activeRegionId && save.activeSectorId) {
     const prevWr = world.runtime.worldRegion;
     world.runtime.worldRegion = {

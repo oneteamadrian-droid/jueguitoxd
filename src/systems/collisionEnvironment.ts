@@ -10,6 +10,7 @@ import { isEnemyPhasedIntangible, tryParryEnemyStrike } from './enemyAI/verbCoun
 import { getGoldMultiplierFromRelics } from './RelicSystem';
 import { onGoldPickupRelics } from './relicMobilityHooks';
 import { damageRegionCoverInBlast } from './worldRegionCollision';
+import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
 
 function contactLabelForEnemy(e: EnemyEntity): string {
   if (e.isBoss) return e.bossName ?? 'Jefe de Etapa';
@@ -353,10 +354,14 @@ export function updateEnvironmentCollisions(
     if (target && Math.hypot(target.x - p.x, target.y - p.y) <= target.radius + p.radius + 6) {
       const collector = target;
       if (p.kind === 'vitality') {
-        collector.hp = Math.min(collector.maxHp, collector.hp + p.value);
-        collector.trailHp = Math.max(collector.trailHp, collector.hp);
-        world.spawnFloatingText(p.x, p.y - 10, `+${p.value} Vida`, '#10b981', 1.0);
-        world.spawnParticles(p.x, p.y, '#10b981', 8, 150);
+        if (isOrbOrRestHealingBlocked(world)) {
+          world.spawnFloatingText(p.x, p.y - 10, 'VOTO: SIN CURA', '#fbbf24', 0.92);
+        } else {
+          collector.hp = Math.min(collector.maxHp, collector.hp + p.value);
+          collector.trailHp = Math.max(collector.trailHp, collector.hp);
+          world.spawnFloatingText(p.x, p.y - 10, `+${p.value} Vida`, '#10b981', 1.0);
+          world.spawnParticles(p.x, p.y, '#10b981', 8, 150);
+        }
       } else if (p.kind === 'mana') {
         world.withPlayer(collector, () => world.restoreMana(p.value, false));
         world.spawnFloatingText(p.x, p.y - 10, `+${p.value} Maná`, '#38bdf8', 0.95);

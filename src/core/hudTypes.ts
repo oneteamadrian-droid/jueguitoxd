@@ -3,7 +3,9 @@ import type { RoomMutatorId } from '../data/encounters';
 import type { HitstopScale, ShakeScale } from '../data/feel';
 import type { RelicId, RelicRarity, RelicTag, TagSynergyId } from '../data/relics';
 import type { EquipmentInstance, EquipmentSlot, EquipmentTag } from '../data/equipment';
-import type { ActiveContractState, CampaignPersistentState, FactionStandingState } from '../data/rpgCore';
+import type { ActiveContractState, CampaignPersistentState, FactionStandingState, RpgFactionId } from '../data/rpgCore';
+import type { RiskPactId, SacrificePactId, WagerRewardPreview } from '../data/decisionNodes';
+import type { ReactiveEventId } from '../data/reactiveEvents';
 import type { HudCityHubSnapshot } from './hub/cityHubState';
 import type { StageMinimapEdge, StageMinimapNode, StageMinimapSnapshot } from '../data/expeditionStages';
 export type { StageMinimapEdge, StageMinimapNode, StageMinimapSnapshot };
@@ -418,8 +420,30 @@ export interface HudSnapshot {
   rpg?: HudRpgSnapshot;
   actRoute?: HudActRouteSnapshot;
   hub?: HudCityHubSnapshot;
+  decisions?: HudDecisionSnapshot;
   netTelemetry?: HudNetTelemetry;
   netReconnect?: HudNetReconnect;
+}
+
+export interface HudDecisionSnapshot {
+  activePacts: { pactId: SacrificePactId; name: string; glyph: string; accentColor: string; remainingStages: number }[];
+  activeRiskPact: { pactId: RiskPactId; name: string; glyph: string; accentColor: string } | null;
+  activeWager: { title: string; elapsedSec: number; t2HitsTaken: number } | null;
+  forgeUsesRemaining: number;
+  pendingMeltDraft: RelicId[] | null;
+  spareRelicIds: RelicId[];
+  activeModal: {
+    kind: 'shrine' | 'wager' | 'camp_forge' | 'risk_pact' | 'reactive_event';
+    nodeId: string;
+    eventId?: ReactiveEventId;
+    wagerPreview?: WagerRewardPreview;
+    eventView?: { unlockAvailable: boolean; unlockLabel: string };
+    vote: { timerSec: number; castCount: number } | null;
+  } | null;
+  departureBlessingAvailable: boolean;
+  hubDialogueLine: string | null;
+  dominantFactionId: RpgFactionId | null;
+  rivalAlertText: string | null;
 }
 
 export interface HudNetReconnect {

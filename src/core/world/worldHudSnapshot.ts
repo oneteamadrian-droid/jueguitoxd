@@ -38,6 +38,7 @@ import {
   hasAnchorRule,
 } from '../../systems/relicExpandedHooks';
 import { WEAPON_META_MAP } from '../../data/weapons';
+import { buildHudDecisionSnapshot } from '../../systems/decisionHudSnapshot';
 import {
   getEffectiveWeaponBaseCooldown,
   getEffectiveWeaponBaseDamage,
@@ -424,5 +425,6 @@ export function buildHudSnapshot(
       })),
       secretWallOpened: Boolean(world.room.secretWall?.opened),
     },
+    decisions: buildHudDecisionSnapshot(world),
   };
 }

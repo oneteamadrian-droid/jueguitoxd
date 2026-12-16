@@ -15,6 +15,7 @@ import {
 } from './synergyDeployableNetwork';
 import { evaluatePlayerSynergies, type PlayerSynergyRuntime } from './synergyEvaluator';
 import { scalePassiveProcDamage } from './weapons/combatCommitmentAndParry';
+import { getThermalVentDecisionModifiers } from './decisionNodeEffects';
 
 export function trySynProc(world: World, slot: number, key: string, icd: number): boolean {
   return tryConsumeUnifiedProc(world.runtime.procContext, slot, `syn:${key}`, icd, false);
@@ -209,15 +210,18 @@ export function tickActivePeakPulse(world: World, player: PlayerEntity, fantasyI
 export function executeThermalVent(world: World, player: PlayerEntity, rt: PlayerSynergyRuntime): void {
   if (!trySynProc(world, player.slot, 'overheat_vent', SYNERGY_PROC_ICDS.overheatVentSec)) return;
   const dmg = scalePassiveProcDamage(SYNERGY_COMBAT_VALUES.overheatVentDamage, 14);
+  const ventMod = getThermalVentDecisionModifiers(world);
+  const ventRadius = Math.round(SYNERGY_COMBAT_VALUES.overheatVentRadius * ventMod.radiusMult);
   player.triggerHeat = 0;
-  world.spawnShockwave(player.x, player.y, SYNERGY_COMBAT_VALUES.overheatVentRadius, '#f97316', 0.3);
+  world.spawnShockwave(player.x, player.y, ventRadius, '#f97316', 0.3);
   world.spawnFloatingText(player.x, player.y - 34, 'PURGA TÉRMICA', '#f97316', 0.96);
   runGuardedProc(world.runtime.procContext, () => {
     for (let i = 0; i < world.enemies.length; i++) {
       const e = world.enemies[i];
       if (e.dying) continue;
-      if (Math.hypot(e.x - player.x, e.y - player.y) <= SYNERGY_COMBAT_VALUES.overheatVentRadius + e.radius) {
+      if (Math.hypot(e.x - player.x, e.y - player.y) <= ventRadius + e.radius) {
         e.burnTimer = Math.max(e.burnTimer ?? 0, 3.0);
+        if (ventMod.applyFracture) e.fractureTimer = Math.max(e.fractureTimer ?? 0, 3.5);
         world.damageEnemy(e, dmg, 0, 0, false);
       }
     }

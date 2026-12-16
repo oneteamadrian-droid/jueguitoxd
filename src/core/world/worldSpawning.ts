@@ -10,6 +10,8 @@ import { computeCampaignActCombatModifiers, getWorldCampaignContext } from '../r
 import { createEnemy } from '../../entities/Enemy';
 import { SeededRng } from '../../engine/SeededRng';
 import { spawnDirectedEncounter } from '../../systems/encounterDirector';
+import { getRiskPactExtraElites } from '../../systems/decisionNodeEffects';
+import { maybeInjectRivalHunterElite } from '../../systems/factionWorldState';
 import { resetEncounterRuntime } from '../../systems/encounterHooks';
 import {
   applyBossVariantToBoss,
@@ -127,7 +129,12 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
 
   const mutator = world.room.mutator;
   const campaignExtraElite = actMods && spawnRng.chance(actMods.extraEliteChance) ? 1 : 0;
-  const plan = spawnDirectedEncounter(world, roomNumber, { extraElites: campaignExtraElite });
+  const riskExtraElite = getRiskPactExtraElites(world);
+  const plan = spawnDirectedEncounter(world, roomNumber, { extraElites: campaignExtraElite + riskExtraElite });
+  const stageIdx = stageGraph?.stageIndex ?? world.room.floorNumber;
+  if (stageIdx >= 2 && stageIdx <= 4) {
+    maybeInjectRivalHunterElite(world, 'stage_2_4');
+  }
 
   if (mutator !== 'none') {
     const meta = ROOM_MUTATOR_MAP[mutator];

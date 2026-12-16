@@ -148,6 +148,12 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
             )}
           </div>
 
+          {hud.decisions?.hubDialogueLine && (
+            <div className="bg-[#0b0f18]/90 border border-[#c9973e]/70 px-2.5 py-1 font-mono text-[10px] text-[#fde047]">
+              {hud.decisions.hubDialogueLine}
+            </div>
+          )}
+
           {savedRun && hud.multiplayerMode === 'solo' && (
             <ResumeRunBanner
               compact
@@ -182,6 +188,16 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
 
         {/* Right: Quick Hub Actions */}
         <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5">
+          {!hud.isRemoteClient && hud.decisions?.departureBlessingAvailable && (
+            <button
+              type="button"
+              data-testid="hub-departure-blessing-button"
+              onClick={() => controller.handleDecisionAction({ kind: 'claim_departure_blessing' })}
+              className="y2k-cut-sm min-h-[44px] px-2.5 py-1 bg-[#22170a]/95 border border-[#fde047] text-[#fde047] font-mono text-[11px] font-bold uppercase cursor-pointer"
+            >
+              ✦ Bendición
+            </button>
+          )}
           {!hud.isRemoteClient && (
             <button
               type="button"

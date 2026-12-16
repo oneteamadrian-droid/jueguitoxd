@@ -1,0 +1,292 @@
+/**
+ * Compact HUD Strip & Interactive Modals for Decision Nodes:
+ * - Compact HUD strip: active Sacrifice Pacts + remaining stage/sector counter,
+ *   active Risk Pact badge, live Wager Altar timer, and brief Rival Hunter alert.
+ * - Interactive Modal: Sacrifice Shrine + Wager Altar preview, Mid-Run Camp Forge
+ *   (Templar Identidad, Modulador Táctico, Fundir Reliquia — max 2 ops), Opt-In Risk Pact,
+ *   and 8 Short Reactive Events with Attribute/Fantasy unlock state & Co-op 6s vote bar.
+ */
+import React, { useState } from 'react';
+import type { HudDecisionSnapshot, WeaponId } from '../../core/types';
+import type { DecisionActionPayload } from '../../core/controller/controllerDecisions';
+import {
+  RISK_PACTS,
+  SACRIFICE_PACTS,
+  TACTICAL_MODULATORS,
+  WAGER_ALTAR_CONFIG,
+} from '../../data/decisionNodes';
+import { REACTIVE_EVENT_MAP } from '../../data/reactiveEvents';
+import { RELIC_MAP } from '../../data/relics';
+import { ALL_RUN_FANTASY_IDS, RUN_FANTASY_MAP, type RunFantasyId } from '../../data/runFantasies';
+import { WEAPON_META_MAP } from '../../data/weapons';
+
+interface DecisionHudAndModalProps {
+  decisions?: HudDecisionSnapshot;
+  activeWeapon: WeaponId;
+  onDecisionAction?: (action: DecisionActionPayload) => void;
+}
+
+export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
+  decisions,
+  activeWeapon,
+  onDecisionAction,
+}) => {
+  const [selectedTag, setSelectedTag] = useState<RunFantasyId>('overheat_vent');
+  if (!decisions) return null;
+
+  const dispatch = (action: DecisionActionPayload) => onDecisionAction?.(action);
+  const modal = decisions.activeModal;
+
+  return (
+    <>
+      {/* Compact Active Pacts / Wager / Rival Alert HUD Strip */}
+      {(decisions.activePacts.length > 0 || decisions.activeRiskPact || decisions.activeWager || decisions.rivalAlertText) && (
+        <div data-testid="decision-pacts-hud" className="pointer-events-none flex flex-wrap gap-1 mt-1 max-w-[320px]">
+          {decisions.activePacts.map((p) => (
+            <span
+              key={p.pactId}
+              className="y2k-cut-sm px-2 py-0.5 bg-[#0e1017]/90 border font-mono text-[10px] font-bold text-[#e5dfd2]"
+              style={{ borderColor: p.accentColor }}
+            >
+              {p.glyph} {p.name} · {p.remainingStages}E
+            </span>
+          ))}
+          {decisions.activeRiskPact && (
+            <span
+              className="y2k-cut-sm px-2 py-0.5 bg-[#1a0f12]/90 border font-mono text-[10px] font-bold text-[#fde047]"
+              style={{ borderColor: decisions.activeRiskPact.accentColor }}
+            >
+              {decisions.activeRiskPact.glyph} {decisions.activeRiskPact.name} (×2 Rep)
+            </span>
+          )}
+          {decisions.activeWager && (
+            <span className="y2k-cut-sm px-2 py-0.5 bg-[#1b1508]/95 border border-[#fbbf24] font-mono text-[10px] font-bold text-[#fde047]">
+              ⚔ Apuesta: {Math.max(0, WAGER_ALTAR_CONFIG.timeLimitSec - decisions.activeWager.elapsedSec).toFixed(1)}s · T2:{decisions.activeWager.t2HitsTaken}
+            </span>
+          )}
+          {decisions.rivalAlertText && (
+            <span className="y2k-cut-sm px-2 py-0.5 bg-[#2a0a12]/95 border border-[#f43f5e] font-mono text-[10px] font-extrabold text-[#fda4af]">
+              ⚠ {decisions.rivalAlertText}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Decision Node Modal */}
+      {modal && (
+        <div
+          data-testid={`decision-modal-${modal.kind}`}
+          className="fixed inset-0 z-40 pointer-events-auto flex items-center justify-center bg-black/75 p-3"
+        >
+          <div className="y2k-cut bg-[#0b0e16] border border-[#c9973e] max-w-xl w-full p-4 flex flex-col gap-3 text-[#e5dfd2]">
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
+              <div className="font-display font-bold text-base uppercase tracking-wider text-[#fde047]">
+                {modal.kind === 'shrine' && '✦ Santuario de Sacrificio & Altar de Apuesta'}
+                {modal.kind === 'camp_forge' && `⚒ Forja de Campamento (${decisions.forgeUsesRemaining} usos)`}
+                {modal.kind === 'risk_pact' && '⚔ Pacto de Riesgo Opcional (Sin +HP)'}
+                {modal.kind === 'reactive_event' && modal.eventId && `${REACTIVE_EVENT_MAP[modal.eventId].glyph} ${REACTIVE_EVENT_MAP[modal.eventId].title}`}
+              </div>
+              <button
+                type="button"
+                onClick={() => dispatch({ kind: 'close_modal' })}
+                className="px-2 py-1 font-mono text-xs border border-white/20 hover:border-[#fde047] cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {modal.vote && (
+              <div className="px-2.5 py-1 bg-[#171b26] border border-[#38bdf8]/50 font-mono text-[11px] text-[#bae6fd]">
+                Voto grupal activo · {modal.vote.timerSec.toFixed(1)}s restantes ({modal.vote.castCount} votos)
+              </div>
+            )}
+
+            {/* Sacrifice Shrine + Wager Altar */}
+            {modal.kind === 'shrine' && (
+              <div className="flex flex-col gap-2">
+                {SACRIFICE_PACTS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => dispatch({ kind: 'vote_or_pick', optionId: p.id })}
+                    className="text-left p-2.5 bg-[#121622] hover:bg-[#1b2234] border cursor-pointer"
+                    style={{ borderColor: p.accentColor }}
+                  >
+                    <div className="font-mono text-xs font-bold" style={{ color: p.accentColor }}>
+                      {p.glyph} {p.name} ({p.durationStages} etapas)
+                    </div>
+                    <div className="text-xs text-[#d6d3cb]">{p.benefit}</div>
+                    <div className="text-[11px] text-[#fda4af]">Coste: {p.cost}</div>
+                  </button>
+                ))}
+                {modal.wagerPreview && (
+                  <button
+                    type="button"
+                    onClick={() => dispatch({ kind: 'vote_or_pick', optionId: 'wager_ambush' })}
+                    className="text-left p-2.5 bg-[#1d1508] hover:bg-[#2a1f0b] border border-[#fbbf24] cursor-pointer"
+                  >
+                    <div className="font-mono text-xs font-bold text-[#fde047]">
+                      ⚔ Altar de Apuesta · Premio exacto: {modal.wagerPreview.title}
+                    </div>
+                    <div className="text-[11px] text-[#fcd34d]">{modal.wagerPreview.subtitle}</div>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Mid-Run Camp Forge */}
+            {modal.kind === 'camp_forge' && (
+              <div className="flex flex-col gap-2.5 font-mono text-xs">
+                {decisions.pendingMeltDraft && decisions.pendingMeltDraft.length > 0 ? (
+                  <div className="flex flex-col gap-1.5">
+                    <div className="text-[#fde047] font-bold">Elige 1 reliquia fundida:</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      {decisions.pendingMeltDraft.map((rid) => (
+                        <button
+                          key={rid}
+                          type="button"
+                          onClick={() => dispatch({ kind: 'forge_pick_melted', relicId: rid })}
+                          className="p-2 bg-[#161b29] hover:bg-[#222a3f] border border-[#fb923c] text-left cursor-pointer"
+                        >
+                          <div className="font-bold text-[#fde047]">{RELIC_MAP[rid]?.name ?? rid}</div>
+                          <div className="text-[10px] text-[#cbd5e1]">{RELIC_MAP[rid]?.shortDesc}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="p-2 bg-[#121622] border border-white/15 flex flex-col gap-1.5">
+                      <div className="font-bold text-[#fb923c]">1. Templar Identidad ({WEAPON_META_MAP[activeWeapon]?.name ?? activeWeapon})</div>
+                      <div className="flex flex-wrap gap-1">
+                        {ALL_RUN_FANTASY_IDS.map((fId) => (
+                          <button
+                            key={fId}
+                            type="button"
+                            onClick={() => setSelectedTag(fId)}
+                            className={`px-1.5 py-0.5 border text-[10px] cursor-pointer ${selectedTag === fId ? 'border-[#fde047] bg-[#262010]' : 'border-white/15'}`}
+                          >
+                            {RUN_FANTASY_MAP[fId].glyph} {RUN_FANTASY_MAP[fId].name}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={decisions.forgeUsesRemaining <= 0}
+                        onClick={() => dispatch({ kind: 'forge_templar', weaponId: activeWeapon, newTag: selectedTag })}
+                        className="y2k-btn-primary px-2.5 py-1 text-[11px] font-bold cursor-pointer disabled:opacity-40"
+                      >
+                        Aplicar 2.ª etiqueta → {RUN_FANTASY_MAP[selectedTag].name}
+                      </button>
+                    </div>
+
+                    <div className="p-2 bg-[#121622] border border-white/15 flex flex-col gap-1.5">
+                      <div className="font-bold text-[#38bdf8]">2. Modulador Táctico</div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                        {TACTICAL_MODULATORS.map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            disabled={decisions.forgeUsesRemaining <= 0}
+                            onClick={() => dispatch({ kind: 'forge_modulator', modulatorId: m.id })}
+                            className="p-2 bg-[#181e2e] hover:bg-[#232c42] border border-[#38bdf8]/60 text-left cursor-pointer disabled:opacity-40"
+                          >
+                            <div className="font-bold text-[#e5dfd2]">{m.name}</div>
+                            <div className="text-[10px] text-[#34d399]">{m.upside}</div>
+                            <div className="text-[10px] text-[#fda4af]">{m.downside}</div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="p-2 bg-[#121622] border border-white/15 flex flex-col gap-1.5">
+                      <div className="font-bold text-[#f43f5e]">3. Fundir Reliquia (destruye 1 → elige entre 3)</div>
+                      <div className="flex flex-wrap gap-1">
+                        {decisions.spareRelicIds.length === 0 && (
+                          <span className="text-[10px] text-[#94a3b8]">Sin reliquias sobrantes para fundir.</span>
+                        )}
+                        {decisions.spareRelicIds.map((rid) => (
+                          <button
+                            key={rid}
+                            type="button"
+                            disabled={decisions.forgeUsesRemaining <= 0}
+                            onClick={() => dispatch({ kind: 'forge_melt', relicId: rid })}
+                            className="px-2 py-1 bg-[#221218] hover:bg-[#331922] border border-[#f43f5e]/60 text-[10px] cursor-pointer disabled:opacity-40"
+                          >
+                            Fundir {RELIC_MAP[rid]?.name ?? rid}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* Opt-In Risk Pact */}
+            {modal.kind === 'risk_pact' && (
+              <div className="flex flex-col gap-2">
+                {RISK_PACTS.map((rp) => (
+                  <button
+                    key={rp.id}
+                    type="button"
+                    onClick={() => dispatch({ kind: 'vote_or_pick', optionId: rp.id })}
+                    className="text-left p-2.5 bg-[#121622] hover:bg-[#1b2234] border cursor-pointer"
+                    style={{ borderColor: rp.accentColor }}
+                  >
+                    <div className="font-mono text-xs font-bold" style={{ color: rp.accentColor }}>
+                      {rp.glyph} {rp.name}
+                    </div>
+                    <div className="text-xs text-[#e5dfd2]">{rp.ruleEffect}</div>
+                    <div className="text-[11px] text-[#fde047]">{rp.payoffSummary}</div>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => dispatch({ kind: 'vote_or_pick', optionId: 'none' })}
+                  className="p-2 bg-[#171a24] hover:bg-[#232838] border border-white/20 font-mono text-xs cursor-pointer"
+                >
+                  Partir sin Pacto de Riesgo
+                </button>
+              </div>
+            )}
+
+            {/* 8 Short Reactive Events */}
+            {modal.kind === 'reactive_event' && modal.eventId && modal.eventView && (
+              <div className="flex flex-col gap-2">
+                <p className="text-xs text-[#d6d3cb] whitespace-pre-line">{REACTIVE_EVENT_MAP[modal.eventId].prompt}</p>
+                <button
+                  type="button"
+                  onClick={() => dispatch({ kind: 'vote_or_pick', optionId: 'base' })}
+                  className="text-left p-2.5 bg-[#121622] hover:bg-[#1b2234] border border-white/25 cursor-pointer"
+                >
+                  <div className="font-mono text-xs font-bold text-[#e5dfd2]">{REACTIVE_EVENT_MAP[modal.eventId].baseLabel}</div>
+                  <div className="text-[11px] text-[#cbd5e1]">{REACTIVE_EVENT_MAP[modal.eventId].baseSummary}</div>
+                </button>
+                <button
+                  type="button"
+                  disabled={!modal.eventView.unlockAvailable}
+                  onClick={() => dispatch({ kind: 'vote_or_pick', optionId: 'unlock' })}
+                  className="text-left p-2.5 bg-[#101c1a] hover:bg-[#162825] border border-[#2ea893] cursor-pointer disabled:opacity-45"
+                >
+                  <div className="font-mono text-xs font-bold text-[#34d399]">
+                    ✦ {REACTIVE_EVENT_MAP[modal.eventId].unlockLabel} ({modal.eventView.unlockLabel})
+                  </div>
+                  <div className="text-[11px] text-[#cbd5e1]">{REACTIVE_EVENT_MAP[modal.eventId].unlockSummary}</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => dispatch({ kind: 'vote_or_pick', optionId: 'faction' })}
+                  className="text-left p-2.5 bg-[#1b1526] hover:bg-[#261d36] border border-[#a855f7] cursor-pointer"
+                >
+                  <div className="font-mono text-xs font-bold text-[#c084fc]">{REACTIVE_EVENT_MAP[modal.eventId].factionLabel}</div>
+                  <div className="text-[11px] text-[#cbd5e1]">{REACTIVE_EVENT_MAP[modal.eventId].factionSummary}</div>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
