@@ -1,0 +1,302 @@
+/**
+ * Persistent World Profile (`WorldSaveV2`) Store & Dual-Loop Bridge:
+ * - Stored alongside `RunSuspendSaveV1` (never replaces suspend-saves).
+ * - Semi-open death: keeps `WorldSaveV2` intact, drops 50% unsecured-shard Recovery Echo (overwrites prior),
+ *   respawns at last Waypoint or Hub.
+ * - Incursion death: wipes ONLY `RunSuspendSaveV1`; extraction transfers shards, rep, mastery & Codex.
+ * Pure headless TypeScript (zero DOM required, zero Math.random).
+ */
+import { RPG_FACTION_IDS } from '../../data/rpgCore';
+import type { RunFantasyId } from '../../data/runFantasies';
+import { WEAPON_META_MAP } from '../../data/weapons';
+import { getCodexSnapshot, recordCodexDiscovery, type CodexCategory, type CodexState } from '../codex';
+import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
+import type { PlayerEntity, WeaponId } from '../types';
+import type { World } from '../World';
+import { clearRunSuspendSave } from './runSaveStorage';
+import type { RunSaveStorageLike } from './runSaveTypes';
+import {
+  createDefaultWorldSaveV2,
+  HUB_WAYPOINT_ID,
+  LIVING_CODEX_MILESTONES,
+  validateWorldSaveV2,
+  WEAPON_MASTERY_BOSS_KILLS_REQUIRED,
+  WEAPON_MASTERY_KILLS_REQUIRED,
+  WORLD_SAVE_STORAGE_KEY,
+  WORLD_WAYPOINT_MAP,
+  WORLD_WAYPOINTS,
+  type CodexMilestoneDef,
+  type CodexMilestoneId,
+  type RecoveryEchoState,
+  type WeaponMasteryProgress,
+  type WorldSaveV2,
+  type WorldWaypointDef,
+} from './worldSaveTypes';
+
+export { createDefaultWorldSaveV2, validateWorldSaveV2 };
+
+const CODEX_CATEGORIES: readonly CodexCategory[] = [
+  'relics', 'synergies', 'fantasies', 'catalysts', 'peakMoments',
+  'weapons', 'enemies', 'affixes', 'bosses', 'events',
+];
+
+function getDefaultStorage(): RunSaveStorageLike | null {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) return window.localStorage;
+  } catch { /* ignore blocked storage */ }
+  return null;
+}
+
+const resolveStorage = (storage?: RunSaveStorageLike | null): RunSaveStorageLike | null =>
+  storage === undefined ? getDefaultStorage() : storage;
+
+let cachedWorldSave: WorldSaveV2 | null = null;
+
+export function clearWorldSaveV2(storage?: RunSaveStorageLike | null): void {
+  const store = resolveStorage(storage);
+  if (storage === undefined) cachedWorldSave = null;
+  if (!store) return;
+  try { store.removeItem(WORLD_SAVE_STORAGE_KEY); } catch { /* ignore */ }
+}
+
+export function saveWorldSaveV2(save: WorldSaveV2, storage?: RunSaveStorageLike | null): boolean {
+  const valid = validateWorldSaveV2(save);
+  if (!valid) return false;
+  if (storage === undefined) cachedWorldSave = valid;
+  const store = resolveStorage(storage);
+  if (!store) return true;
+  try { store.setItem(WORLD_SAVE_STORAGE_KEY, JSON.stringify(valid)); return true; } catch { return false; }
+}
+
+export function loadWorldSaveV2(storage?: RunSaveStorageLike | null): WorldSaveV2 {
+  const store = resolveStorage(storage);
+  if (!store) return createDefaultWorldSaveV2();
+  try {
+    const raw = store.getItem(WORLD_SAVE_STORAGE_KEY);
+    return raw ? (validateWorldSaveV2(JSON.parse(raw)) ?? createDefaultWorldSaveV2()) : createDefaultWorldSaveV2();
+  } catch { return createDefaultWorldSaveV2(); }
+}
+
+export function getCachedWorldSaveV2(storage?: RunSaveStorageLike | null): WorldSaveV2 {
+  if (storage !== undefined) return loadWorldSaveV2(storage);
+  if (!cachedWorldSave) cachedWorldSave = loadWorldSaveV2();
+  return cachedWorldSave;
+}
+
+export function updateCachedWorldSaveV2(next: WorldSaveV2, storage?: RunSaveStorageLike | null): WorldSaveV2 {
+  const valid = validateWorldSaveV2(next) ?? createDefaultWorldSaveV2();
+  if (storage === undefined) cachedWorldSave = valid;
+  saveWorldSaveV2(valid, storage);
+  return valid;
+}
+
+export function resetWorldSaveV2CacheForTest(next?: WorldSaveV2 | null): void {
+  cachedWorldSave = next ? (validateWorldSaveV2(next) ?? createDefaultWorldSaveV2()) : null;
+}
+
+export function collectCodexUnlockedIds(save?: WorldSaveV2 | null, codex?: CodexState): string[] {
+  const snap = codex ?? getCodexSnapshot();
+  const seen = new Set<string>(save?.codexUnlockedIds ?? []);
+  for (let i = 0; i < CODEX_CATEGORIES.length; i++) {
+    const cat = CODEX_CATEGORIES[i];
+    for (let j = 0; j < snap[cat].length; j++) seen.add(`${cat}:${snap[cat][j]}`);
+  }
+  return [...seen].sort();
+}
+
+export const getLivingCodexCount = (save?: WorldSaveV2 | null, codex?: CodexState): number =>
+  collectCodexUnlockedIds(save, codex).length;
+
+export const getUnlockedCodexMilestones = (codexCount: number): CodexMilestoneDef[] =>
+  LIVING_CODEX_MILESTONES.filter((m) => codexCount >= m.threshold);
+
+export function hasCodexMilestone(
+  countOrSave: number | WorldSaveV2 | null | undefined,
+  id: CodexMilestoneId,
+  codex?: CodexState,
+): boolean {
+  const count = typeof countOrSave === 'number' ? countOrSave : getLivingCodexCount(countOrSave ?? getCachedWorldSaveV2(), codex);
+  const def = LIVING_CODEX_MILESTONES.find((m) => m.id === id);
+  return def ? count >= def.threshold : false;
+}
+
+/** Records a weapon kill/boss kill; unlocks Hub Armory mastery at >= 15 kills or 1 boss kill. */
+export function recordWeaponMasteryKill(
+  save: WorldSaveV2,
+  weaponId: WeaponId,
+  isBoss: boolean,
+): { masteredNow: boolean; kills: number; bossKills: number } {
+  const prev = save.weaponMasteryProgress[weaponId] ?? { kills: 0, bossKills: 0 };
+  const next: WeaponMasteryProgress = { kills: prev.kills + 1, bossKills: prev.bossKills + (isBoss ? 1 : 0) };
+  save.weaponMasteryProgress[weaponId] = next;
+  const qualifies = next.kills >= WEAPON_MASTERY_KILLS_REQUIRED || next.bossKills >= WEAPON_MASTERY_BOSS_KILLS_REQUIRED;
+  if (!save.masteredWeapons.includes(weaponId) && qualifies) {
+    save.masteredWeapons.push(weaponId);
+    return { masteredNow: true, kills: next.kills, bossKills: next.bossKills };
+  }
+  return { masteredNow: false, kills: next.kills, bossKills: next.bossKills };
+}
+
+/** Equips a mastered weapon inside the Hub Armory. */
+export function equipMasteredWeaponInHub(world: World, weaponId: WeaponId, storage?: RunSaveStorageLike | null): { ok: boolean; reason?: string } {
+  const save = getCachedWorldSaveV2(storage);
+  if (!save.masteredWeapons.includes(weaponId)) return { ok: false, reason: 'Requiere Maestría de Arma (15 bajas o 1 Jefe).' };
+  const p = world.getLocalPlayer();
+  if (!p.unlockedWeapons.includes(weaponId)) {
+    if (p.unlockedWeapons.length < 2) p.unlockedWeapons.push(weaponId);
+    else p.unlockedWeapons[Math.max(0, p.unlockedWeapons.indexOf(p.activeWeapon))] = weaponId;
+  }
+  p.activeWeapon = weaponId;
+  recordCodexDiscovery('weapons', weaponId);
+  world.spawnFloatingText(p.x, p.y - 38, `⚒ ARMERÍA: ${WEAPON_META_MAP[weaponId].name.toUpperCase()}`, '#fbbf24', 1.1);
+  return { ok: true };
+}
+
+/** Sets Hub Attunement Fantasy tag (unlocked at >= 14 Living Codex entries). */
+export function setHubAttunementTag(tag: RunFantasyId | undefined, storage?: RunSaveStorageLike | null): { ok: boolean; save: WorldSaveV2; reason?: string } {
+  const save = getCachedWorldSaveV2(storage);
+  if (tag !== undefined && !hasCodexMilestone(save, 'hub_attunement')) {
+    return { ok: false, save, reason: 'Requiere 14 entradas en el Códice Vivo.' };
+  }
+  const next: WorldSaveV2 = { ...save, savedAt: Date.now() };
+  if (tag) next.hubAttunementTag = tag;
+  else delete next.hubAttunementTag;
+  return { ok: true, save: updateCachedWorldSaveV2(next, storage) };
+}
+
+export function syncWorldSaveFromLiveWorld(world: World, save: WorldSaveV2, nowMs = Date.now()): WorldSaveV2 {
+  const wr = world.runtime.worldRegion;
+  const shortcuts = new Set(save.unlockedShortcuts);
+  const sectors = new Set(save.discoveredSectors);
+  if (wr) {
+    sectors.add(wr.activeSectorId);
+    for (const key of wr.unlockedShortcuts) shortcuts.add(key);
+  }
+  const rep = { ...save.factionReputation };
+  for (const fId of RPG_FACTION_IDS) {
+    const liveRep = world.rpgProfile.factions?.[fId];
+    if (typeof liveRep === 'number' && Number.isFinite(liveRep)) rep[fId] = Math.round(liveRep);
+  }
+  return {
+    ...save,
+    savedAt: Math.max(0, Math.floor(nowMs)),
+    unlockedShortcuts: [...shortcuts],
+    discoveredSectors: [...sectors],
+    factionReputation: rep,
+    codexUnlockedIds: collectCodexUnlockedIds(save),
+  };
+}
+
+export function hydrateWorldRegionFromWorldSave(world: World, storage?: RunSaveStorageLike | null): WorldSaveV2 {
+  const save = getCachedWorldSaveV2(storage);
+  const wr = world.runtime.worldRegion;
+  if (wr) {
+    for (const key of save.unlockedShortcuts) {
+      if (!wr.unlockedShortcuts.includes(key)) wr.unlockedShortcuts.push(key);
+    }
+    if (!save.discoveredSectors.includes(wr.activeSectorId)) {
+      save.discoveredSectors.push(wr.activeSectorId);
+      updateCachedWorldSaveV2(save, storage);
+    }
+  }
+  return save;
+}
+
+export const findWaypointForAnchor = (nodeId: string): WorldWaypointDef | null =>
+  WORLD_WAYPOINTS.find((w) => w.anchorNodeId === nodeId) ?? null;
+
+/** Activates a Sector A/C Waypoint: secures carried shards, discovers waypoint, and saves `WorldSaveV2`. */
+export function activateWorldWaypoint(
+  world: World,
+  waypointId: string,
+  storage?: RunSaveStorageLike | null,
+  nowMs = Date.now(),
+): { ok: boolean; securedNow: number; waypoint: WorldWaypointDef | null; save: WorldSaveV2 } {
+  const wp = WORLD_WAYPOINT_MAP[waypointId] ?? null;
+  let save = syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2(storage), nowMs);
+  if (!wp) return { ok: false, securedNow: 0, waypoint: null, save };
+  if (!save.discoveredWaypoints.includes(wp.id)) save.discoveredWaypoints.push(wp.id);
+  if (!save.discoveredSectors.includes(wp.sectorId)) save.discoveredSectors.push(wp.sectorId);
+  save.lastWaypointId = wp.id;
+  const carried = Math.max(0, Math.floor(world.shards));
+  save.securedShards += carried;
+  world.shards = 0;
+  save = updateCachedWorldSaveV2(save, storage);
+  const local = world.getLocalPlayer();
+  world.spawnShockwave(wp.x, wp.y, 130, '#38bdf8', 0.36);
+  world.spawnParticles(wp.x, wp.y, '#fde047', 20, 220, [2.2, 4.6]);
+  world.spawnFloatingText(local.x, local.y - 44, carried > 0 ? `✦ PUNTO ACTIVO · +${carried} AU ASEGURADOS` : `✦ PUNTO: ${wp.label.toUpperCase()}`, '#38bdf8', 1.16);
+  return { ok: true, securedNow: carried, waypoint: wp, save };
+}
+
+/** Semi-Open World Death: keeps `WorldSaveV2`, drops 50% unsecured Recovery Echo (overwriting prior), respawns at Waypoint/Hub. */
+export function handleSemiOpenWorldDeath(
+  world: World,
+  storage?: RunSaveStorageLike | null,
+  nowMs = Date.now(),
+): { destination: 'waypoint' | 'hub'; waypoint: WorldWaypointDef | null; recoveryEcho: RecoveryEchoState | null; save: WorldSaveV2 } {
+  const wr = world.runtime.worldRegion;
+  const local = world.getLocalPlayer();
+  let save = syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2(storage), nowMs);
+  const echoShards = Math.floor(Math.max(0, Math.floor(world.shards)) * 0.5);
+  const recoveryEcho: RecoveryEchoState | undefined =
+    wr && echoShards > 0
+      ? { regionId: wr.regionId, sectorId: wr.activeSectorId, x: Math.round(local.x), y: Math.round(local.y), shards: echoShards }
+      : undefined;
+  if (recoveryEcho) save.recoveryEcho = recoveryEcho;
+  else delete save.recoveryEcho;
+  world.shards = 0;
+  save = updateCachedWorldSaveV2(save, storage);
+  const wp = save.lastWaypointId ? (WORLD_WAYPOINT_MAP[save.lastWaypointId] ?? null) : null;
+  return { destination: wp ? 'waypoint' : 'hub', waypoint: wp, recoveryEcho: recoveryEcho ?? null, save };
+}
+
+/** Reclaims the dropped Recovery Echo when the player touches it in the matching sector. */
+export function tryReclaimRecoveryEcho(
+  world: World,
+  player: PlayerEntity,
+  storage?: RunSaveStorageLike | null,
+): { reclaimed: boolean; shards: number } {
+  const wr = world.runtime.worldRegion;
+  if (!wr || player.hp <= 0) return { reclaimed: false, shards: 0 };
+  const save = getCachedWorldSaveV2(storage);
+  const echo = save.recoveryEcho;
+  if (!echo || echo.regionId !== wr.regionId || echo.sectorId !== wr.activeSectorId) return { reclaimed: false, shards: 0 };
+  if (Math.hypot(player.x - echo.x, player.y - echo.y) > player.radius + 36) return { reclaimed: false, shards: 0 };
+  const amount = echo.shards;
+  world.shards += amount;
+  const next: WorldSaveV2 = { ...save, savedAt: Date.now() };
+  delete next.recoveryEcho;
+  updateCachedWorldSaveV2(next, storage);
+  world.spawnShockwave(echo.x, echo.y, 115, '#fde047', 0.34);
+  world.spawnParticles(echo.x, echo.y, '#38bdf8', 22, 230, [2.2, 4.8]);
+  world.spawnFloatingText(echo.x, echo.y - 36, `✦ ECO RECUPERADO: +${amount} AU`, '#fde047', 1.2);
+  return { reclaimed: true, shards: amount };
+}
+
+/** Incursion Death: wipes ONLY `RunSuspendSaveV1`, leaving `WorldSaveV2` intact. */
+export function handleIncursionDeath(storage?: RunSaveStorageLike | null): WorldSaveV2 {
+  clearRunSuspendSave(storage);
+  return getCachedWorldSaveV2(storage);
+}
+
+/** Incursion Extraction: transfers shards, faction rep, weapon mastery & Codex unlocks into `WorldSaveV2`. */
+export function extractIncursionToWorldSave(world: World, storage?: RunSaveStorageLike | null, nowMs = Date.now()): WorldSaveV2 {
+  let save = syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2(storage), nowMs);
+  save.securedShards += Math.max(0, Math.floor(world.shards));
+  world.shards = 0;
+  world.rpgProfile = updateCachedRpgProfile({ ...world.rpgProfile, factions: { ...save.factionReputation } });
+  save = updateCachedWorldSaveV2(save, storage);
+  clearRunSuspendSave(storage);
+  return save;
+}
+
+export function listFastTravelDestinations(save: WorldSaveV2): Array<{ id: string; label: string; isHub: boolean; sectorId?: string }> {
+  const out: Array<{ id: string; label: string; isHub: boolean; sectorId?: string }> = [
+    { id: HUB_WAYPOINT_ID, label: 'Ciudad-Hub (Santuario Central)', isHub: true },
+  ];
+  for (const wp of WORLD_WAYPOINTS) {
+    if (save.discoveredWaypoints.includes(wp.id)) out.push({ id: wp.id, label: wp.label, isHub: false, sectorId: wp.sectorId });
+  }
+  return out;
+}

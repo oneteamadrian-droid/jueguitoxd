@@ -26,6 +26,14 @@ import { spawnDirectedEncounter } from './encounterDirector';
 import { getRiskPactExtraElites, isOrbOrRestHealingBlocked } from './decisionNodeEffects';
 import { decayDecisionsOnStageOrSectorAdvance, tickWagerAltar } from './decisionNodeRuntime';
 import { buildFactionWorldVisualState, maybeInjectRivalHunterElite, tickFactionWorldRuntime } from './factionWorldState';
+import {
+  findWaypointForAnchor,
+  getCachedWorldSaveV2,
+  hydrateWorldRegionFromWorldSave,
+  syncWorldSaveFromLiveWorld,
+  tryReclaimRecoveryEcho,
+  updateCachedWorldSaveV2,
+} from '../core/save/worldSaveStore';
 import { findWalkableSectorPosition, getEffectiveCollisionCell } from './worldRegionCollision';
 
 export interface ActiveWorldRegionContext {
@@ -50,7 +58,8 @@ export type WorldRegionInteractResult =
   | { readonly kind: 'faction_field_npc'; readonly nodeId: string }
   | { readonly kind: 'decision_shrine'; readonly nodeId: string }
   | { readonly kind: 'shrine_claimed'; readonly nodeId: string; readonly checkpointNeeded: true }
-  | { readonly kind: 'camp_forge'; readonly nodeId: string };
+  | { readonly kind: 'camp_forge'; readonly nodeId: string }
+  | { readonly kind: 'waypoint'; readonly waypointId: string; readonly nodeId: string };
 
 export function getActiveWorldRegion(world: World): ActiveWorldRegionContext | null {
   const state = world.runtime.worldRegion;
@@ -202,6 +211,7 @@ export function enterWorldRegion(
     gateTransition: null,
   };
   world.runtime.worldRegion = state;
+  hydrateWorldRegionFromWorldSave(world);
   hydrateSectorIntoWorld(world, region, targetSector, state, resolvedSpawn);
   return state;
 }
@@ -215,6 +225,7 @@ export function transitionWorldRegionSector(world: World, targetSectorId: string
     decayDecisionsOnStageOrSectorAdvance(world);
   }
   hydrateSectorIntoWorld(world, ctx.region, nextSector, ctx.state, targetSpawnId);
+  hydrateWorldRegionFromWorldSave(world);
   const local = world.getLocalPlayer();
   world.spawnFloatingText(local.x, local.y - 42, nextSector.name.toUpperCase(), '#38bdf8', 1.15);
   return true;
@@ -269,6 +280,9 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   }
   const { sector, state } = ctx;
   const alive = world.livingPlayers();
+  for (let i = 0; i < alive.length; i++) {
+    tryReclaimRecoveryEcho(world, alive[i]);
+  }
   tickFactionWorldRuntime(world, dt);
   tickWagerAltar(world, dt);
   let encounterTriggeredZoneId: string | null = null;
@@ -354,6 +368,7 @@ export function interactWorldRegionNearby(world: World, player: PlayerEntity): W
     if (Math.hypot(player.x - sw.x, player.y - sw.y) <= 84) {
       if (!state.unlockedShortcuts.includes(sw.unlocksGateKey)) {
         state.unlockedShortcuts.push(sw.unlocksGateKey);
+        updateCachedWorldSaveV2(syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2()));
         world.spawnShockwave(sw.x, sw.y, 130, '#34d399', 0.42);
         world.spawnParticles(sw.x, sw.y, '#34d399', 22, 240, [2.4, 5.0]);
         world.spawnFloatingText(sw.x, sw.y - 34, '✦ ATAJO DESBLOQUEADO', '#34d399', 1.22);
@@ -374,9 +389,15 @@ export function interactWorldRegionNearby(world: World, player: PlayerEntity): W
     const node = sector.interactables[i];
     if (Math.hypot(player.x - node.x, player.y - node.y) <= node.radius + 54) {
       if (node.nodeKind === 'expedition_portal') return { kind: 'launch_expedition', nodeId: node.nodeId };
-      if (node.nodeKind === 'npc_hub') return { kind: 'return_hub', nodeId: node.nodeId };
+      if (node.nodeKind === 'npc_hub') {
+        const wp = findWaypointForAnchor(node.nodeId);
+        if (wp) return { kind: 'waypoint', waypointId: wp.id, nodeId: node.nodeId };
+        return { kind: 'return_hub', nodeId: node.nodeId };
+      }
       if (node.nodeKind === 'shrine') {
         if (state.usedInteractableIds.includes(node.nodeId)) {
+          const wp = findWaypointForAnchor(node.nodeId);
+          if (wp) return { kind: 'waypoint', waypointId: wp.id, nodeId: node.nodeId };
           world.spawnFloatingText(node.x, node.y - 28, 'SANTUARIO RECLAMADO', '#94a3b8', 0.95);
           return { kind: 'none' };
         }

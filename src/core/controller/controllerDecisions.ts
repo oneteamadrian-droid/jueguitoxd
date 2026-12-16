@@ -18,6 +18,7 @@ import type { RunFantasyId } from '../../data/runFantasies';
 import { resolveReactiveEventChoice, rollNextReactiveEvent } from '../../systems/decisionNodeEffects';
 import {
   activateSacrificePact,
+  applyForgeFreeReroll,
   applyForgeFundirReliquia,
   applyForgeModuladorTactico,
   applyForgeTemplarIdentidad,
@@ -32,6 +33,14 @@ import {
   tickDecisionVote,
 } from '../../systems/decisionNodeRuntime';
 import { claimDepartureBlessing, claimSectorAFieldSupply } from '../../systems/factionWorldState';
+import { purchaseHubSmuggledStash } from '../../systems/systemicInterconnect';
+import {
+  activateWorldWaypoint,
+  equipMasteredWeaponInHub,
+  findWaypointForAnchor,
+  setHubAttunementTag,
+} from '../save/worldSaveStore';
+import { HUB_WAYPOINT_ID, WORLD_WAYPOINT_MAP } from '../save/worldSaveTypes';
 import { checkpointCalmRoom } from './controllerSaveActions';
 import { blurActiveElement, emitHudNow, notify, type ControllerState } from './controllerState';
 
@@ -48,10 +57,16 @@ export type DecisionActionPayload =
   | { kind: 'forge_modulator'; modulatorId: TacticalModulatorId; slot?: number }
   | { kind: 'forge_melt'; relicId: RelicId; slot?: number }
   | { kind: 'forge_pick_melted'; relicId: RelicId; slot?: number }
+  | { kind: 'forge_free_reroll'; slot?: number }
   | { kind: 'select_risk_pact'; pactId: RiskPactId | 'none'; launchAfter?: boolean }
   | { kind: 'resolve_event'; eventId: ReactiveEventId; choice: ReactiveEventChoiceKind }
   | { kind: 'claim_departure_blessing' }
-  | { kind: 'claim_sector_a_supply' };
+  | { kind: 'claim_sector_a_supply' }
+  | { kind: 'open_waypoint'; nodeId: string }
+  | { kind: 'fast_travel'; targetId: string }
+  | { kind: 'set_hub_attunement'; tag?: RunFantasyId }
+  | { kind: 'equip_mastered_weapon'; weaponId: WeaponId }
+  | { kind: 'buy_smuggled_stash' };
 
 function finalizeModalChoice(ctrl: GameController, state: ControllerState, optionId: string): void {
   const ds = ensureDecisionWorldState(ctrl.world);
@@ -59,6 +74,8 @@ function finalizeModalChoice(ctrl: GameController, state: ControllerState, optio
   if (!modal) return;
 
   if (modal.kind === 'shrine') {
+    const wp = findWaypointForAnchor(modal.nodeId);
+    if (wp) activateWorldWaypoint(ctrl.world, wp.id);
     if (optionId === 'wager_ambush') {
       if (ctrl.world.runtime.worldRegion && !ctrl.world.runtime.worldRegion.usedInteractableIds.includes(modal.nodeId)) {
         ctrl.world.runtime.worldRegion.usedInteractableIds.push(modal.nodeId);
@@ -132,6 +149,13 @@ export function openDecisionRiskPact(ctrl: GameController, state: ControllerStat
     nodeId,
     vote: ctrl.world.players.length > 1 ? createCoopDecisionVote(nodeId, options) : null,
   };
+  ctrl.input.clearAll();
+  emitHudNow(ctrl, state);
+}
+
+export function openDecisionWaypoint(ctrl: GameController, state: ControllerState, nodeId: string): void {
+  const ds = ensureDecisionWorldState(ctrl.world);
+  ds.activeModal = { kind: 'waypoint', nodeId, vote: null };
   ctrl.input.clearAll();
   emitHudNow(ctrl, state);
 }
@@ -246,6 +270,47 @@ export function dispatchDecisionAction(
     if (ok) { ctrl.audio.playRelicPickup(true); checkpointCalmRoom(ctrl, state); }
     emitHudNow(ctrl, state);
     return { ok };
+  }
+  if (action.kind === 'forge_free_reroll') {
+    const res = applyForgeFreeReroll(ctrl.world, slot);
+    if (res.ok) ctrl.audio.playReroll();
+    emitHudNow(ctrl, state);
+    return { ok: res.ok, message: res.reason };
+  }
+  if (action.kind === 'open_waypoint') {
+    openDecisionWaypoint(ctrl, state, action.nodeId);
+    return { ok: true };
+  }
+  if (action.kind === 'fast_travel') {
+    ds.activeModal = null;
+    if (action.targetId === HUB_WAYPOINT_ID) {
+      ctrl.returnToCityHub();
+      return { ok: true };
+    }
+    const wp = WORLD_WAYPOINT_MAP[action.targetId];
+    if (!wp) return { ok: false };
+    ctrl.enterWorldRegion(wp.regionId, wp.sectorId, wp.spawnId);
+    notify(state, `✦ Viaje rápido: ${wp.label}`);
+    return { ok: true };
+  }
+  if (action.kind === 'set_hub_attunement') {
+    const res = setHubAttunementTag(action.tag);
+    if (res.ok) ctrl.audio.playWeaponSwitch();
+    emitHudNow(ctrl, state);
+    return { ok: res.ok, message: res.reason };
+  }
+  if (action.kind === 'equip_mastered_weapon') {
+    const res = equipMasteredWeaponInHub(ctrl.world, action.weaponId);
+    if (res.ok) ctrl.audio.playWeaponSwitch();
+    emitHudNow(ctrl, state);
+    return { ok: res.ok, message: res.reason };
+  }
+  if (action.kind === 'buy_smuggled_stash') {
+    const res = purchaseHubSmuggledStash(ctrl.world);
+    if (res.ok && res.relic) { ctrl.audio.playRelicPickup(true); notify(state, `✦ ${res.relic.name}`); }
+    else if (res.reason) notify(state, res.reason);
+    emitHudNow(ctrl, state);
+    return { ok: res.ok, message: res.reason };
   }
   if (action.kind === 'select_risk_pact') {
     if (action.pactId !== 'none') selectRiskPact(ctrl.world, action.pactId);

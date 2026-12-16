@@ -12,6 +12,7 @@ import { onRivalHunterKilled } from '../../systems/factionWorldState';
 import { resolveEnemyVitalityDrop, tryConsumeRoomCombatHeal } from '../combat/combatCaps';
 import { runGuardedProc } from '../combat/procExecutionContext';
 import { recordCodexDiscovery } from '../codex';
+import { getCachedWorldSaveV2, recordWeaponMasteryKill, updateCachedWorldSaveV2 } from '../save/worldSaveStore';
 import type { EnemyEntity } from '../types';
 import type { World } from '../World';
 import { spawnBalancedEnemyGoldDrops } from './balanceScaling';
@@ -98,6 +99,12 @@ export function finalizeEnemyDeath(
   onSynergyEnemyKilled(world, world.player, enemy, finalDamage);
   onDecisionEnemyKilled(world, enemy);
   onRivalHunterKilled(world, enemy);
+  const ws = getCachedWorldSaveV2();
+  const masteryRes = recordWeaponMasteryKill(ws, world.player.activeWeapon, enemy.isBoss);
+  updateCachedWorldSaveV2(ws);
+  if (masteryRes.masteredNow) {
+    world.spawnFloatingText(world.player.x, world.player.y - 46, '★ MAESTRÍA DE ARMA DESBLOQUEADA', '#fde047', 1.18);
+  }
 
   const dropAngle = world.rngs.loot.range(0, Math.PI * 2);
   spawnBalancedEnemyGoldDrops(world, enemy, dropAngle);

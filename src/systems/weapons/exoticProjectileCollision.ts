@@ -7,6 +7,7 @@ import {
   spawnStatusZoneCapped,
   tryConsumeRelicProc,
 } from '../RelicSystem';
+import { markEnemyDisplaced } from '../systemicInterconnect';
 
 /**
  * Updates exotic projectile movement (chakram boomerang return, singularity gravity pull, acid flask arc).
@@ -248,8 +249,16 @@ export function onExoticProjectileHitEnemy(
   } else if (proj.kind === 'bolt' && proj.relicTint === '#84cc16') {
     // Hive Launcher bio-spores infect targets with Poison
     enemy.poisonTimer = Math.max(enemy.poisonTimer, 3.8);
-  } else if (proj.kind === 'chakram' && proj.splashRadius === 1) {
-    world.restoreMana(3, false);
+  } else if (proj.kind === 'chakram') {
+    if (proj.splashRadius === 1) {
+      world.restoreMana(3, false);
+      const dx = player.x - enemy.x;
+      const dy = player.y - enemy.y;
+      const d = Math.hypot(dx, dy) || 1;
+      enemy.vx += (dx / d) * 210;
+      enemy.vy += (dy / d) * 210;
+    }
+    markEnemyDisplaced(world, enemy, 'void_harvester', player.slot);
   }
   return false;
 }

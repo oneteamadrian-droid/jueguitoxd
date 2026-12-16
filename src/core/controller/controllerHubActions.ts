@@ -31,6 +31,7 @@ import { allocDeterministicLogId, resetRunSessionCounters, resetRunSessionDraft 
 import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
+import { extractIncursionToWorldSave } from '../save/worldSaveStore';
 import {
   blurActiveElement,
   emitHudNow,
@@ -89,6 +90,9 @@ export function returnToCityHub(ctrl: GameController, state: ControllerState): v
       routeStyle: ctx.routeStyle,
     });
     ctrl.world.rpgProfile = updateCachedRpgProfile(updated);
+    if (ctx.actClearedBannerSent) {
+      extractIncursionToWorldSave(ctrl.world);
+    }
   }
   persistRunEquipmentProfile(ctrl.world);
   clearSoloRunSuspendSave(ctrl, state);

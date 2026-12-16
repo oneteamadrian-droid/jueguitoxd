@@ -12,6 +12,7 @@ import type { HubStationId } from '../../core/hub/cityHubState';
 import { TACTICAL_CONTRACT_MAP } from '../../data/factionContracts';
 import type { RunSavePreview } from '../../core/save/runSaveTypes';
 import { ResumeRunBanner } from '../ResumeRunBanner';
+import { HubWorldBackboneBar } from '../hud/WorldBackboneModals';
 import { HubStationModals, type ActiveHubModalKind } from './HubStationModals';
 
 interface HubOverlayHudProps {
@@ -152,6 +153,13 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
             <div className="bg-[#0b0f18]/90 border border-[#c9973e]/70 px-2.5 py-1 font-mono text-[10px] text-[#fde047]">
               {hud.decisions.hubDialogueLine}
             </div>
+          )}
+
+          {!hud.isRemoteClient && (
+            <HubWorldBackboneBar
+              backbone={hud.decisions?.worldBackbone}
+              onDispatch={(action) => controller.handleDecisionAction(action)}
+            />
           )}
 
           {savedRun && hud.multiplayerMode === 'solo' && (

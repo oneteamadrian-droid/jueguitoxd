@@ -4,6 +4,7 @@ import type { World } from '../../core/World';
 import type { WeaponMeta } from '../../data/weapons';
 import { breakOverchargeShieldOnCounter } from '../enemyAI/eliteActiveAffixes';
 import { checkChannelInterruptOnHit } from '../enemyAI/verbCounterplayHooks';
+import { markEnemyDisplaced } from '../systemicInterconnect';
 import {
   canSpawnRelicProjectile,
   getEffectiveFireCooldown,
@@ -122,6 +123,7 @@ export function firePrimaryMeleeWeapon(
       }
       if (meta.id === 'abyssal_whip') {
         e.bleedTimer = Math.max(e.bleedTimer ?? 0, 3.6);
+        markEnemyDisplaced(world, e, 'abyssal_whip', player.slot);
         if (step === 2 && e.attackState === 'windup' && !e.isBoss) {
           e.attackState = 'recovery';
           e.attackTimer = 0.45;

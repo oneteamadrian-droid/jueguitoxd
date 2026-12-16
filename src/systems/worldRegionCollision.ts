@@ -10,6 +10,7 @@
 import type { ProjectileEntity, Vec2 } from '../core/types';
 import type { World } from '../core/World';
 import { getWorldRegionById } from '../core/worldRegion/ldtkLoader';
+import { emitCoverShrapnel } from './systemicInterconnect';
 import {
   REGION_CELL,
   WORLD_REGION_COVER_MAX_HP,
@@ -111,6 +112,7 @@ export function damageRegionCoverAtCell(
     world.spawnParticles(cx, cy, '#78716c', 10, 175, [2.0, 4.4]);
     world.spawnShockwave(cx, cy, 46, '#f59e0b', 0.24);
     world.addFloorDecal(cx, cy, 'crack', '#44403c', 26, 0.52);
+    emitCoverShrapnel(world, cx, cy);
     return 'broken';
   }
 

@@ -6,6 +6,7 @@ import type { EquipmentInstance, EquipmentSlot, EquipmentTag } from '../data/equ
 import type { ActiveContractState, CampaignPersistentState, FactionStandingState, RpgFactionId } from '../data/rpgCore';
 import type { RiskPactId, SacrificePactId, WagerRewardPreview } from '../data/decisionNodes';
 import type { ReactiveEventId } from '../data/reactiveEvents';
+import type { HudWorldBackboneSnapshot } from './save/worldSaveTypes';
 import type { HudCityHubSnapshot } from './hub/cityHubState';
 import type { StageMinimapEdge, StageMinimapNode, StageMinimapSnapshot } from '../data/expeditionStages';
 export type { StageMinimapEdge, StageMinimapNode, StageMinimapSnapshot };
@@ -433,7 +434,7 @@ export interface HudDecisionSnapshot {
   pendingMeltDraft: RelicId[] | null;
   spareRelicIds: RelicId[];
   activeModal: {
-    kind: 'shrine' | 'wager' | 'camp_forge' | 'risk_pact' | 'reactive_event';
+    kind: 'shrine' | 'wager' | 'camp_forge' | 'risk_pact' | 'reactive_event' | 'waypoint';
     nodeId: string;
     eventId?: ReactiveEventId;
     wagerPreview?: WagerRewardPreview;
@@ -444,6 +445,7 @@ export interface HudDecisionSnapshot {
   hubDialogueLine: string | null;
   dominantFactionId: RpgFactionId | null;
   rivalAlertText: string | null;
+  worldBackbone?: HudWorldBackboneSnapshot;
 }
 
 export interface HudNetReconnect {

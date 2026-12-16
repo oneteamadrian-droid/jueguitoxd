@@ -14,6 +14,12 @@ import {
 } from './decisionNodeRuntime';
 import { buildFactionWorldVisualState } from './factionWorldState';
 import { evaluatePlayerSynergies } from './synergyEvaluator';
+import {
+  getCachedWorldSaveV2,
+  getLivingCodexCount,
+  getUnlockedCodexMilestones,
+  hasCodexMilestone,
+} from '../core/save/worldSaveStore';
 
 export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
   const ds = ensureDecisionWorldState(world);
@@ -82,5 +88,25 @@ export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
     hubDialogueLine: fw.hubDialogueLine,
     dominantFactionId: fw.dominantFactionId,
     rivalAlertText: fw.rivalAlertText,
+    worldBackbone: (() => {
+      const ws = getCachedWorldSaveV2();
+      const codexCount = getLivingCodexCount(ws);
+      const unlocked = getUnlockedCodexMilestones(codexCount).map((m) => m.id);
+      return {
+        securedShards: ws.securedShards,
+        discoveredWaypoints: [...ws.discoveredWaypoints],
+        unlockedShortcutsCount: ws.unlockedShortcuts.length,
+        codexCount,
+        unlockedMilestoneIds: unlocked,
+        masteredWeapons: [...ws.masteredWeapons],
+        hubAttunementTag: ws.hubAttunementTag,
+        recoveryEcho: ws.recoveryEcho ?? null,
+        forgeFreeRerollAvailable: Boolean(fs?.freeRerollAvailable),
+        shrineFreePactAvailable:
+          hasCodexMilestone(codexCount, 'shrine_free_pact_slot') && !(world.runtime.systemic?.shrineFreePenaltyUsed ?? false),
+        smuggledStashUnlocked: hasCodexMilestone(codexCount, 'hub_smuggled_stash'),
+        smuggledRelicsCount: world.runtime.systemic?.smuggledRelics.length ?? 0,
+      };
+    })(),
   };
 }

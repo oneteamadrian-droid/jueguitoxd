@@ -11,6 +11,7 @@ import { getGoldMultiplierFromRelics } from './RelicSystem';
 import { onGoldPickupRelics } from './relicMobilityHooks';
 import { damageRegionCoverInBlast } from './worldRegionCollision';
 import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
+import { trySpawnVaporConductorCloud, updateSystemicInterconnect } from './systemicInterconnect';
 
 function contactLabelForEnemy(e: EnemyEntity): string {
   if (e.isBoss) return e.bossName ?? 'Jefe de Etapa';
@@ -44,6 +45,7 @@ export function updateEnvironmentCollisions(
   queryBuffer: EnemyEntity[],
 ): void {
   updateTacticalRoomProps(world, dt);
+  updateSystemicInterconnect(world, dt);
 
   // Biome-specific environmental traps
   for (let t = 0; t < world.biomeTraps.length; t++) {
@@ -199,6 +201,9 @@ export function updateEnvironmentCollisions(
           dps: mortar.spawnZoneKind === 'fire' ? 14 : undefined,
           tickAccum: 0,
         });
+        if (mortar.spawnZoneKind === 'fire') {
+          trySpawnVaporConductorCloud(world, mortar.x, mortar.y, mortar.radius);
+        }
       }
 
       for (const victim of world.playersInCircle(mortar.x, mortar.y, mortar.radius + 16 * 0.4)) {

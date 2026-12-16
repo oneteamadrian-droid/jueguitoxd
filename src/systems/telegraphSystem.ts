@@ -14,6 +14,7 @@ import {
   TELEGRAPH_TIERS,
 } from '../data/telegraphRules';
 import { releaseAttackToken } from './enemyAI/enemyAITactics';
+import { onT3ChannelInterruptedSystemic } from './systemicInterconnect';
 
 export {
   collectEnemyEncounterVisualState,
@@ -216,6 +217,7 @@ export function tryInterruptEnemyChannel(
   if (interrupter && interrupter.hp > 0) {
     manaRefund = spec.interruptManaRefund;
     world.withPlayer(interrupter, () => world.restoreMana(manaRefund, false));
+    onT3ChannelInterruptedSystemic(world, interrupter);
   }
 
   world.spawnShockwave(enemy.x, enemy.y, enemy.radius + 64, '#22d3ee', 0.32);

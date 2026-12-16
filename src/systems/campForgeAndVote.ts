@@ -11,8 +11,9 @@ import {
   COOP_DECISION_VOTE_TIMEOUT_SEC,
   type TacticalModulatorId,
 } from '../data/decisionNodes';
-import { isRelicId, RELIC_CATALOG, RELIC_MAP, type RelicId } from '../data/relics';
+import { isRelicId, RELIC_CATALOG, RELIC_MAP, type RelicDefinition, type RelicId } from '../data/relics';
 import { resolveRelicFantasyTags, type RunFantasyId } from '../data/runFantasies';
+import { getCachedWorldSaveV2, hasCodexMilestone } from '../core/save/worldSaveStore';
 import {
   ensureDecisionWorldState,
   resolvePrimaryFantasyId,
@@ -21,6 +22,7 @@ import {
 } from './decisionNodeRuntime';
 import { grantRelic } from './RelicSystem';
 import { evaluatePlayerSynergies, markPlayerSynergiesDirty } from './synergyEvaluator';
+import { getSystemicDraftWeightMultiplier } from './systemicInterconnect';
 
 /** Ensures independent per-player Camp Forge state (max 2 ops per visit + bonus ops). */
 export function openCampForgeForPlayer(world: World, slot: number, visitId: string): PlayerForgeState {
@@ -36,6 +38,7 @@ export function openCampForgeForPlayer(world: World, slot: number, visitId: stri
     weaponTagOverride: existing ? { ...existing.weaponTagOverride } : {},
     modulator: existing?.modulator ?? null,
     pendingMeltDraft: null,
+    freeRerollAvailable: hasCodexMilestone(getCachedWorldSaveV2(), 'camp_forge_free_reroll'),
   };
   state.forgeStateBySlot[slot] = fresh;
   return fresh;
@@ -105,12 +108,24 @@ export function applyForgeFundirReliquia(
   );
   const fallbackPool = RELIC_CATALOG.filter((r) => r.id !== relicIdToDestroy);
   const source = pool.length >= 3 ? pool : [...pool, ...fallbackPool.filter((r) => !pool.includes(r))];
+  const pickWeightedForgeRelic = (candidates: RelicDefinition[]): RelicDefinition => {
+    let total = 0;
+    for (let i = 0; i < candidates.length; i++) {
+      total += getSystemicDraftWeightMultiplier(world, resolveRelicFantasyTags(candidates[i].id, candidates[i].tags));
+    }
+    let roll = world.rngs.loot.next() * total;
+    for (let i = 0; i < candidates.length; i++) {
+      roll -= getSystemicDraftWeightMultiplier(world, resolveRelicFantasyTags(candidates[i].id, candidates[i].tags));
+      if (roll <= 0) return candidates[i];
+    }
+    return candidates[candidates.length - 1];
+  };
   const draft: RelicId[] = [];
   const used = new Set<RelicId>();
   for (let i = 0; i < 3 && used.size < source.length; i++) {
     const candidates = source.filter((r) => !used.has(r.id));
     if (candidates.length === 0) break;
-    const picked = world.rngs.loot.pick(candidates);
+    const picked = pickWeightedForgeRelic(candidates);
     used.add(picked.id);
     draft.push(picked.id);
   }
@@ -132,6 +147,38 @@ export function pickForgeMeltedRelic(world: World, slot: number, relicId: RelicI
   markPlayerSynergiesDirty(world, slot);
   evaluatePlayerSynergies(world, player, { recordCodex: slot === world.localSlot, announceChanges: true, force: true });
   return true;
+}
+
+/** Living Codex Milestone (6 entries): 1 free Camp Forge reroll per visit. */
+export function applyForgeFreeReroll(world: World, slot: number): { ok: boolean; draft: RelicId[]; reason?: string } {
+  const fs = world.runtime.decisions?.forgeStateBySlot[slot];
+  if (!fs || !fs.freeRerollAvailable) return { ok: false, draft: [], reason: 'Sin tirada gratuita disponible.' };
+  const exclude = new Set<RelicId>(fs.pendingMeltDraft ?? []);
+  const primary = resolvePrimaryFantasyId(world, slot);
+  const pool = RELIC_CATALOG.filter((r) => !exclude.has(r.id) && resolveRelicFantasyTags(r.id, r.tags).includes(primary));
+  const fallback = RELIC_CATALOG.filter((r) => !exclude.has(r.id));
+  const source = pool.length >= 3 ? pool : [...pool, ...fallback.filter((r) => !pool.includes(r))];
+  const draft: RelicId[] = [];
+  const used = new Set<RelicId>();
+  for (let i = 0; i < 3 && used.size < source.length; i++) {
+    const cands = source.filter((r) => !used.has(r.id));
+    if (cands.length === 0) break;
+    let total = 0;
+    for (let k = 0; k < cands.length; k++) {
+      total += getSystemicDraftWeightMultiplier(world, resolveRelicFantasyTags(cands[k].id, cands[k].tags));
+    }
+    let roll = world.rngs.loot.next() * total;
+    let picked = cands[cands.length - 1];
+    for (let k = 0; k < cands.length; k++) {
+      roll -= getSystemicDraftWeightMultiplier(world, resolveRelicFantasyTags(cands[k].id, cands[k].tags));
+      if (roll <= 0) { picked = cands[k]; break; }
+    }
+    used.add(picked.id);
+    draft.push(picked.id);
+  }
+  fs.freeRerollAvailable = false;
+  fs.pendingMeltDraft = draft;
+  return { ok: true, draft };
 }
 
 export function listSpareRelicsForMelt(world: World, slot: number): RelicId[] {

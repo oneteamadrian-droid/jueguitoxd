@@ -20,6 +20,7 @@ import { spawnStatusZoneCapped } from '../RelicSystem';
 import { onClassSkillMeleeOrParry } from '../skills/skillCombatHooks';
 import { onSynergyParrySuccess } from '../synergyCombatHooks';
 import { isEnemyChannelingT3, tryInterruptEnemyChannel } from '../telegraphSystem';
+import { markEnemyDisplaced } from '../systemicInterconnect';
 import { PARRY_CONFIG } from '../weapons/combatCommitmentAndParry';
 import { normalizeAngleDiff } from '../weapons/weaponBallistics';
 import { capWeaponCooldown } from '../weapons/weaponStats';
@@ -400,6 +401,7 @@ export function detonateVolatileHuskBlast(world: World, husk: EnemyEntity): void
     const nx = dist > 0.1 ? dx / dist : 1;
     const ny = dist > 0.1 ? dy / dist : 0;
     world.damageEnemy(ally, dmg, nx * 240, ny * 240, false);
+    if (!ally.dying) markEnemyDisplaced(world, ally, 'volatile_husk', world.player.slot);
   }
 
   // 2. T2 2-HP threat against players in radius

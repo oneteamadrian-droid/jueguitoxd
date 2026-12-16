@@ -27,6 +27,7 @@ import {
 } from '../enemyAI/verbCounterplayHooks';
 import { normalizeAngleDiff } from './weaponBallistics';
 import { capWeaponCooldown } from './weaponStats';
+import { markEnemyDisplaced } from '../systemicInterconnect';
 
 export type { WeaponCommitmentFamily };
 
@@ -259,16 +260,21 @@ function reflectEnemyProjectile(
       onMeleeDeflectRelics(world, player, 1);
       onClassSkillMeleeOrParry(world, player, 0, 1);
       onSynergyParrySuccess(world, player, rt.meleeDmg);
-
-      if (rt.bladeRank >= 5) {
-        world.spawnShockwave(player.x, player.y, 128, '#fde047', 0.26);
-        for (let i = 0; i < world.enemies.length; i++) {
-          const e = world.enemies[i];
-          if (!e.dying && Math.hypot(e.x - player.x, e.y - player.y) <= 128 + e.radius) {
-            world.damageEnemy(e, Math.round(rt.meleeDmg * 0.65), 0, 0, false);
-          }
+      for (let i = 0; i < world.enemies.length; i++) {
+        const e = world.enemies[i];
+        const dx = e.x - player.x;
+        const dy = e.y - player.y;
+        const d = Math.hypot(dx, dy);
+        if (!e.dying && d <= 128 + e.radius) {
+          const nx = d > 0.1 ? dx / d : Math.cos(player.aimAngle);
+          const ny = d > 0.1 ? dy / d : Math.sin(player.aimAngle);
+          e.vx += nx * 240;
+          e.vy += ny * 240;
+          markEnemyDisplaced(world, e, 'parry_knockback', player.slot);
+          if (rt.bladeRank >= 5) world.damageEnemy(e, Math.round(rt.meleeDmg * 0.65), 0, 0, false);
         }
       }
+      if (rt.bladeRank >= 5) world.spawnShockwave(player.x, player.y, 128, '#fde047', 0.26);
 
       if (emitAsyncEvent) {
         world.bus.emit('meleeSwung', {

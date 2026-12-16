@@ -249,9 +249,10 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     }
   });
 
-  ctrl.bus.on('enemyKilled', ({ isBoss, isElite, archetype }) => {
+  ctrl.bus.on('enemyKilled', ({ enemyId, isBoss, isElite, archetype }) => {
     ctrl.audio.playKill(isBoss, archetype, isElite);
-    hitstop(ctrl, isBoss ? FEEL.hitstop.killBoss : isElite ? FEEL.hitstop.killElite : FEEL.hitstop.kill);
+    const isPit = ctrl.world.runtime.systemic?.lastPitExecutedEnemyId === enemyId;
+    hitstop(ctrl, isPit ? 0.055 : isBoss ? FEEL.hitstop.killBoss : isElite ? FEEL.hitstop.killElite : FEEL.hitstop.kill, isPit ? enemyId : undefined);
     trauma(ctrl, isBoss ? FEEL.shake.trauma.killBoss : isElite ? FEEL.shake.trauma.killElite : FEEL.shake.trauma.killNormal);
     if (isBoss) {
       slowMo(ctrl, FEEL.slowMo.bossKillScale, FEEL.slowMo.bossKillDurationSec);
