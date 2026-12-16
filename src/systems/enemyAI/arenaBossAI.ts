@@ -11,7 +11,8 @@
  * Pure headless TypeScript (SeededRng only, zero DOM).
  */
 import { recordCodexDiscovery } from '../../core/codex';
-import { getCachedWorldSaveV2, recordWeaponMasteryKill, updateCachedWorldSaveV2 } from '../../core/save/worldSaveStore';
+import { getCachedWorldSaveV2, recordRegionConquered, recordWeaponMasteryKill, syncWorldSaveFromLiveWorld, updateCachedWorldSaveV2 } from '../../core/save/worldSaveStore';
+import { CRUCIBLE_REGION_1_ID } from '../../core/save/worldSaveTypes';
 import type { BossPhase, EnemyEntity, PlayerEntity, Vec2, WeaponId } from '../../core/types';
 import type { World } from '../../core/World';
 import { ARENA_BOSS_MAP, ARENA_BOSS_PARAMS, type ArenaBossId } from '../../data/arenaBosses';
@@ -197,6 +198,13 @@ export function onArenaBossDefeated(
   const save = getCachedWorldSaveV2();
   recordWeaponMasteryKill(save, actor.activeWeapon, true);
   updateCachedWorldSaveV2(save);
+  if (st.bossId === 'crucible_architect' && world.runtime.worldRegion?.regionId === CRUCIBLE_REGION_1_ID) {
+    if (!world.runtime.worldRegion.unlockedShortcuts.includes('bastion_lift')) {
+      world.runtime.worldRegion.unlockedShortcuts.push('bastion_lift');
+    }
+    recordRegionConquered(CRUCIBLE_REGION_1_ID);
+    updateCachedWorldSaveV2(syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2()));
+  }
   recordCodexDiscovery('bosses', st.bossId);
   const smuggledRelic = grantSmuggledRelic(world, actor, { pair: def.smuggledPair, sourceFactionId: def.sourceFactionId });
   return { hitstopMs: def.defeatHitstopMs, masteredWeapon: actor.activeWeapon, smuggledRelic, codexId: st.bossId };

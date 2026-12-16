@@ -19,6 +19,7 @@ import { createDefaultFactionWorldState, type FactionWorldRuntimeState } from '.
 import { createDefaultSystemicState, type SystemicInterconnectState } from '../../systems/systemicInterconnect';
 import { createDefaultCoopSynergyState, type CoopSynergyState } from '../../systems/coopSynergyAndRescue';
 import type { ArenaBossRuntimeState } from '../../systems/enemyAI/arenaBossAI';
+import type { IncursionProfileId } from '../../data/incursionProfiles';
 
 export interface WorldPropRuntime {
   props: TacticalPropEntity[];
@@ -75,6 +76,7 @@ export interface RunStateStore {
   systemic: SystemicInterconnectState;
   coopSynergy: CoopSynergyState;
   arenaBoss: ArenaBossRuntimeState | null;
+  activeIncursionProfile: IncursionProfileId | null;
   nextEntityId: number;
   nextLogId: number;
 }
@@ -138,6 +140,7 @@ export function createRunStateStore(): RunStateStore {
     systemic: createDefaultSystemicState(),
     coopSynergy: createDefaultCoopSynergyState(),
     arenaBoss: null,
+    activeIncursionProfile: null,
     nextEntityId: 1,
     nextLogId: 1,
   };
@@ -159,6 +162,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.systemic = createDefaultSystemicState();
   store.coopSynergy = createDefaultCoopSynergyState();
   store.arenaBoss = null;
+  store.activeIncursionProfile = null;
 }
 
 export function allocDeterministicLogId(store: RunStateStore, prefix: string, seed: string): string {

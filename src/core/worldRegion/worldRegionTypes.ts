@@ -3,11 +3,14 @@
  * serializable live runtime state, co-op snapshot payload, and IGameRenderer visual snapshot contract.
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
-import type { BiomeId } from '../types';
+import type { BiomeId, RuleEliteAffixId } from '../types';
+import type { ArenaBossId } from '../../data/arenaBosses';
+import type { IncursionProfileId } from '../../data/incursionProfiles';
 import type { EncounterCompositionId } from '../../systems/encounterDirector';
 
 export const WORLD_REGION_TILE_SIZE = 64 as const;
 export const WORLD_REGION_COVER_MAX_HP = 2 as const;
+export const WORLD_REGION_SECRET_WALL_HEAVY_HITS = 3 as const;
 export const COOP_SECTOR_GATE_COUNTDOWN_SEC = 3.0 as const;
 
 /** IntGrid `Collision` codes compiled into a flat Uint8Array for O(1) queries. */
@@ -17,6 +20,7 @@ export const REGION_CELL = {
   PIT: 2,
   COVER: 3,
   BRIDGE: 4,
+  SECRET_WALL: 5,
 } as const;
 
 export type CollisionCellCode = (typeof REGION_CELL)[keyof typeof REGION_CELL];
@@ -37,7 +41,9 @@ export const TERRAIN_SURFACE_BY_CODE: readonly TerrainSurfaceFlag[] = [
 
 export type RegionRespawnMode = 'never' | 'on_reenter' | 'elite_once';
 
-export type InteractableNodeKind = 'expedition_portal' | 'camp_forge' | 'shrine' | 'npc_hub';
+export type InteractableNodeKind = 'expedition_portal' | 'camp_forge' | 'shrine' | 'npc_hub' | 'reactive_event';
+
+export type SubBiomeId = 'bastion_frontier' | 'slag_workshops' | 'crucible_crown';
 
 export interface TerrainTileIR {
   readonly col: number;
@@ -98,6 +104,9 @@ export interface EncounterZoneEntityIR {
   readonly squadPool: readonly EncounterCompositionId[];
   readonly respawnMode: RegionRespawnMode;
   readonly isElite: boolean;
+  readonly bossId?: ArenaBossId;
+  readonly miniBossName?: string;
+  readonly dualAffixes?: readonly RuleEliteAffixId[];
 }
 
 export interface InteractableNodeEntityIR {
@@ -109,6 +118,8 @@ export interface InteractableNodeEntityIR {
   readonly y: number;
   readonly radius: number;
   readonly label: string;
+  readonly incursionProfile?: IncursionProfileId;
+  readonly waypointId?: string;
 }
 
 export interface WorldSectorIR {
@@ -116,6 +127,10 @@ export interface WorldSectorIR {
   readonly name: string;
   readonly biomeId: BiomeId;
   readonly biomeIndex: number;
+  readonly subBiomeId?: SubBiomeId;
+  readonly subBiomeName?: string;
+  readonly ambientColor?: string;
+  readonly mapPos?: { readonly x: number; readonly y: number };
   readonly cols: number;
   readonly rows: number;
   readonly tileSize: number;
@@ -165,12 +180,31 @@ export interface WorldRegionRuntimeState {
   brokenCoverBySector: Record<string, number[]>;
   /** Flat tile indices of damaged (1 HP remaining) cover cells per sector. */
   crackedCoverBySector: Record<string, number[]>;
+  /** Flat tile indices of permanently breached IntGrid 5 secret wall cells per sector. */
+  openedSecretCellsBySector?: Record<string, number[]>;
+  /** Accumulated heavy/charged hits (0..3) on IntGrid 5 secret wall cells per sector. */
+  secretWallHitsBySector?: Record<string, Record<number, number>>;
+  /** Discovered secret IDs (e.g. `crucible_region_1:ruined_courtyard`). */
+  discoveredSecrets?: string[];
   clearedZoneIds: string[];
   triggeredZoneIds: string[];
   activeEncounterZoneId: string | null;
   unlockedShortcuts: string[];
   usedInteractableIds: string[];
   gateTransition: SectorGateTransitionState | null;
+}
+
+export interface HudWorldRegionSnapshot {
+  regionId: string;
+  regionTitle: string;
+  activeSectorId: string;
+  sectorName: string;
+  subBiomeName: string;
+  ambientColor: string;
+  unlockedShortcuts: string[];
+  clearedZoneIds: string[];
+  discoveredSecrets: string[];
+  atWaypoint: boolean;
 }
 
 /** Compact co-op snapshot payload synchronized from host to clients. */
@@ -198,6 +232,9 @@ export interface WorldRegionVisualState {
   readonly terrainTiles: readonly TerrainTileIR[];
   readonly brokenCovers: readonly number[];
   readonly crackedCovers: readonly number[];
+  readonly openedSecrets?: readonly number[];
+  readonly subBiomeName?: string;
+  readonly ambientColor?: string;
   readonly gates: readonly {
     readonly id: string;
     readonly x: number;

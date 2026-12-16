@@ -2,30 +2,14 @@
  * Semi-Open WorldRegion Runtime:
  * - Sector entry & seamless co-op SectorGate transitions (100% instant, >= 50% 3.0s countdown)
  * - Permanent metroidvania ShortcutSwitch unlocks (`unlocksGateKey` -> `unlockedShortcuts[]`)
- * - EncounterZone Director ambush triggers (PR #49 `spawnDirectedEncounter`) & clear tracking
- * - InteractableNode bridge (`expedition_portal`, `camp_forge`, `shrine`, `npc_hub`)
+ * - EncounterZone Director ambush triggers & clear rewards (delegated to `worldRegionEncounters.ts`)
+ * - InteractableNode bridge (`expedition_portal`, `camp_forge`, `shrine`, `npc_hub`, `reactive_event`)
  * Pure headless TypeScript (SeededRng only, zero DOM).
  */
 import type { PlayerEntity, RoomLayout, Vec2 } from '../core/types';
 import type { World } from '../core/World';
 import { clearCityHubState } from '../core/hub/cityHubState';
 import { setWorldHubMode } from '../core/rpg/campaignAndContracts';
-import { clearTransientRoomState, initAmbientMotes } from '../core/world/worldRoomLifecycle';
-import { getWorldRegionById, PILOT_REGION_ID } from '../core/worldRegion/ldtkLoader';
-import {
-  COOP_SECTOR_GATE_COUNTDOWN_SEC,
-  REGION_CELL,
-  type EncounterZoneEntityIR,
-  type SectorGateEntityIR,
-  type WorldRegionIR,
-  type WorldRegionRuntimeState,
-  type WorldSectorIR,
-} from '../core/worldRegion/worldRegionTypes';
-import { createPickup } from '../entities/Pickup';
-import { spawnDirectedEncounter } from './encounterDirector';
-import { getRiskPactExtraElites, isOrbOrRestHealingBlocked } from './decisionNodeEffects';
-import { decayDecisionsOnStageOrSectorAdvance, tickWagerAltar } from './decisionNodeRuntime';
-import { buildFactionWorldVisualState, maybeInjectRivalHunterElite, tickFactionWorldRuntime } from './factionWorldState';
 import {
   findWaypointForAnchor,
   getCachedWorldSaveV2,
@@ -34,8 +18,21 @@ import {
   tryReclaimRecoveryEcho,
   updateCachedWorldSaveV2,
 } from '../core/save/worldSaveStore';
-import { findWalkableSectorPosition, getEffectiveCollisionCell } from './worldRegionCollision';
-import { spawnArenaBoss } from './enemyAI/arenaBossAI';
+import { clearTransientRoomState, initAmbientMotes } from '../core/world/worldRoomLifecycle';
+import { CRUCIBLE_REGION_1_ID, getWorldRegionById } from '../core/worldRegion/ldtkLoader';
+import {
+  COOP_SECTOR_GATE_COUNTDOWN_SEC,
+  type SectorGateEntityIR,
+  type WorldRegionIR,
+  type WorldRegionRuntimeState,
+  type WorldSectorIR,
+} from '../core/worldRegion/worldRegionTypes';
+import type { IncursionProfileId } from '../data/incursionProfiles';
+import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
+import { decayDecisionsOnStageOrSectorAdvance, tickWagerAltar } from './decisionNodeRuntime';
+import { buildFactionWorldVisualState, tickFactionWorldRuntime } from './factionWorldState';
+import { findWalkableSectorPosition } from './worldRegionCollision';
+import { resolveRegionEncounterCleared, triggerRegionEncounterZone } from './worldRegionEncounters';
 
 export interface ActiveWorldRegionContext {
   readonly region: WorldRegionIR;
@@ -54,10 +51,11 @@ export interface WorldRegionStepResult {
 export type WorldRegionInteractResult =
   | { readonly kind: 'none' }
   | { readonly kind: 'shortcut_unlocked'; readonly shortcutId: string; readonly gateKey: string; readonly checkpointNeeded: true }
-  | { readonly kind: 'launch_expedition'; readonly nodeId: string }
+  | { readonly kind: 'launch_expedition'; readonly nodeId: string; readonly incursionProfile?: IncursionProfileId }
   | { readonly kind: 'return_hub'; readonly nodeId: string }
   | { readonly kind: 'faction_field_npc'; readonly nodeId: string }
   | { readonly kind: 'decision_shrine'; readonly nodeId: string }
+  | { readonly kind: 'reactive_event'; readonly nodeId: string }
   | { readonly kind: 'shrine_claimed'; readonly nodeId: string; readonly checkpointNeeded: true }
   | { readonly kind: 'camp_forge'; readonly nodeId: string }
   | { readonly kind: 'waypoint'; readonly waypointId: string; readonly nodeId: string };
@@ -77,24 +75,6 @@ export function isRegionGateUnlocked(state: WorldRegionRuntimeState, lockKey?: s
 function resolveSpawnPoint(sector: WorldSectorIR, spawnId?: string): { spawnId: string; x: number; y: number } {
   const sp = (spawnId ? sector.spawns.find((s) => s.spawnId === spawnId) : undefined) ?? sector.spawns[0];
   return { spawnId: sp.spawnId, x: sp.x, y: sp.y };
-}
-
-function collectWalkableZoneSpawns(sector: WorldSectorIR, state: WorldRegionRuntimeState, zone: EncounterZoneEntityIR): Vec2[] {
-  const ts = sector.tileSize;
-  const minCol = Math.max(1, Math.floor(zone.x / ts));
-  const maxCol = Math.min(sector.cols - 2, Math.floor((zone.x + zone.width - 1) / ts));
-  const minRow = Math.max(1, Math.floor(zone.y / ts));
-  const maxRow = Math.min(sector.rows - 2, Math.floor((zone.y + zone.height - 1) / ts));
-  const pts: Vec2[] = [];
-  for (let row = minRow; row <= maxRow; row += 2) {
-    for (let col = minCol; col <= maxCol; col += 2) {
-      const cell = getEffectiveCollisionCell(sector, state, col, row);
-      if (cell === REGION_CELL.EMPTY || cell === REGION_CELL.BRIDGE) {
-        pts.push({ x: (col + 0.5) * ts, y: (row + 0.5) * ts });
-      }
-    }
-  }
-  return pts;
 }
 
 export function buildSectorRoomLayout(
@@ -183,7 +163,7 @@ function hydrateSectorIntoWorld(
 /** Enters a semi-open LDtk WorldRegion from the City-Hub (or fresh run). */
 export function enterWorldRegion(
   world: World,
-  regionId: string = PILOT_REGION_ID,
+  regionId: string = CRUCIBLE_REGION_1_ID,
   sectorId?: string,
   spawnId?: string,
 ): WorldRegionRuntimeState {
@@ -204,6 +184,9 @@ export function enterWorldRegion(
     activeSpawnId: resolvedSpawn,
     brokenCoverBySector: {},
     crackedCoverBySector: {},
+    openedSecretCellsBySector: {},
+    secretWallHitsBySector: {},
+    discoveredSecrets: [],
     clearedZoneIds: [],
     triggeredZoneIds: [],
     activeEncounterZoneId: null,
@@ -222,9 +205,7 @@ export function transitionWorldRegionSector(world: World, targetSectorId: string
   const ctx = getActiveWorldRegion(world);
   const nextSector = ctx?.region.sectorById[targetSectorId];
   if (!ctx || !nextSector) return false;
-  if (ctx.state.activeSectorId !== targetSectorId) {
-    decayDecisionsOnStageOrSectorAdvance(world);
-  }
+  if (ctx.state.activeSectorId !== targetSectorId) decayDecisionsOnStageOrSectorAdvance(world);
   hydrateSectorIntoWorld(world, ctx.region, nextSector, ctx.state, targetSpawnId);
   hydrateWorldRegionFromWorldSave(world);
   const local = world.getLocalPlayer();
@@ -232,7 +213,6 @@ export function transitionWorldRegionSector(world: World, targetSectorId: string
   return true;
 }
 
-/** Rebuilds sector RoomLayout after loading a suspended save without teleporting players. */
 export function rehydrateWorldRegionRoomFromSave(world: World): boolean {
   const ctx = getActiveWorldRegion(world);
   if (!ctx) return false;
@@ -245,40 +225,6 @@ function pointInRect(x: number, y: number, r: { x: number; y: number; width: num
   return x >= r.x - pad && x <= r.x + r.width + pad && y >= r.y - pad && y <= r.y + r.height + pad;
 }
 
-function triggerEncounterZone(world: World, sector: WorldSectorIR, state: WorldRegionRuntimeState, zone: EncounterZoneEntityIR): void {
-  state.triggeredZoneIds.push(zone.zoneId);
-  state.activeEncounterZoneId = zone.zoneId;
-  world.room.enemySpawns = collectWalkableZoneSpawns(sector, state, zone);
-  world.room.isEliteRoom = zone.isElite;
-  if (sector.id === 'sector_c' && zone.isElite) {
-    const bossPos = { x: zone.x + zone.width * 0.5, y: zone.y + zone.height * 0.45 };
-    spawnArenaBoss(world, 'crucible_architect', bossPos, Math.max(10, sector.biomeIndex + 3));
-    return;
-  }
-  const compId = world.rngs.ai.pick(zone.squadPool);
-  const maxUnits = Math.max(4, Math.min(10, Math.round(zone.budget / 2.2) + (world.playerCount - 1) * 2));
-  const plan = spawnDirectedEncounter(world, Math.max(2, sector.biomeIndex + 2), {
-    compositionId: compId,
-    extraElites: (zone.isElite ? 1 : 0) + getRiskPactExtraElites(world),
-  });
-  if (world.enemies.length > maxUnits) world.enemies.length = maxUnits;
-  if (sector.id === 'sector_b' || sector.id === 'sector_c') {
-    maybeInjectRivalHunterElite(world, sector.id);
-  }
-  world.spawnFloatingText(
-    zone.x + zone.width * 0.5,
-    zone.y + zone.height * 0.5 - 28,
-    zone.isElite ? `★ ÉLITE: ${plan.composition.name.toUpperCase()}` : `⚔ ${plan.composition.name.toUpperCase()}`,
-    zone.isElite ? '#c084fc' : '#f43f5e',
-    1.18,
-  );
-}
-
-/**
- * Fixed-tick update for active WorldRegion:
- * - Triggers PR #49 EncounterZones on player entry and marks them cleared when defeated.
- * - Evaluates SectorGate transitions (solo or 100% alive party = instant; >= 50% alive party = 3.0s countdown).
- */
 export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionStepResult {
   const ctx = getActiveWorldRegion(world);
   if (!ctx) {
@@ -286,9 +232,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   }
   const { sector, state } = ctx;
   const alive = world.livingPlayers();
-  for (let i = 0; i < alive.length; i++) {
-    tryReclaimRecoveryEcho(world, alive[i]);
-  }
+  for (let i = 0; i < alive.length; i++) tryReclaimRecoveryEcho(world, alive[i]);
   tickFactionWorldRuntime(world, dt);
   tickWagerAltar(world, dt);
   let encounterTriggeredZoneId: string | null = null;
@@ -296,16 +240,8 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   let checkpointNeeded = false;
 
   if (state.activeEncounterZoneId && world.livingEnemyCount() === 0) {
-    const clearedId = state.activeEncounterZoneId;
-    state.activeEncounterZoneId = null;
-    if (!state.clearedZoneIds.includes(clearedId)) state.clearedZoneIds.push(clearedId);
-    encounterClearedZoneId = clearedId;
+    encounterClearedZoneId = resolveRegionEncounterCleared(world, sector, state, alive);
     checkpointNeeded = true;
-    world.addScore(450);
-    const lead = alive[0] ?? world.player;
-    world.pickups.push(createPickup(world.allocId(), 'shard', lead.x + 24, lead.y, 0, -40, 28));
-    world.spawnFloatingText(lead.x, lead.y - 44, '✓ SECTOR DESPEJADO', '#34d399', 1.18);
-    world.bus.emit('roomCleared', { roomNumber: world.room.roomNumber, floorNumber: world.room.floorNumber, isBossRoom: false });
   }
 
   if (!state.activeEncounterZoneId && alive.length > 0) {
@@ -314,7 +250,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
       if (zone.respawnMode !== 'on_reenter' && state.clearedZoneIds.includes(zone.zoneId)) continue;
       if (state.triggeredZoneIds.includes(zone.zoneId)) continue;
       if (alive.some((p) => pointInRect(p.x, p.y, zone))) {
-        triggerEncounterZone(world, sector, state, zone);
+        triggerRegionEncounterZone(world, sector, state, zone);
         encounterTriggeredZoneId = zone.zoneId;
         break;
       }
@@ -385,7 +321,6 @@ export function interactWorldRegionNearby(world: World, player: PlayerEntity): W
     }
   }
 
-  // Check Sector A allied field faction NPC (Aliado >= 40 rep)
   const factionVis = buildFactionWorldVisualState(world);
   if (factionVis.sectorAFieldNpc?.active && Math.hypot(player.x - factionVis.sectorAFieldNpc.x, player.y - factionVis.sectorAFieldNpc.y) <= 78) {
     return { kind: 'faction_field_npc', nodeId: `field_npc_${factionVis.sectorAFieldNpc.factionId}` };
@@ -394,10 +329,13 @@ export function interactWorldRegionNearby(world: World, player: PlayerEntity): W
   for (let i = 0; i < sector.interactables.length; i++) {
     const node = sector.interactables[i];
     if (Math.hypot(player.x - node.x, player.y - node.y) <= node.radius + 54) {
-      if (node.nodeKind === 'expedition_portal') return { kind: 'launch_expedition', nodeId: node.nodeId };
+      if (node.nodeKind === 'expedition_portal') {
+        return { kind: 'launch_expedition', nodeId: node.nodeId, ...(node.incursionProfile ? { incursionProfile: node.incursionProfile } : {}) };
+      }
+      if (node.nodeKind === 'reactive_event') return { kind: 'reactive_event', nodeId: node.nodeId };
       if (node.nodeKind === 'npc_hub') {
-        const wp = findWaypointForAnchor(node.nodeId);
-        if (wp) return { kind: 'waypoint', waypointId: wp.id, nodeId: node.nodeId };
+        const wpId = node.waypointId ?? findWaypointForAnchor(node.nodeId)?.id;
+        if (wpId) return { kind: 'waypoint', waypointId: wpId, nodeId: node.nodeId };
         return { kind: 'return_hub', nodeId: node.nodeId };
       }
       if (node.nodeKind === 'shrine') {

@@ -22,6 +22,7 @@ import {
   type WagerRewardPreview,
 } from '../data/decisionNodes';
 import type { ReactiveEventId } from '../data/reactiveEvents';
+import type { IncursionProfileId } from '../data/incursionProfiles';
 import { RELIC_CATALOG, type RelicId } from '../data/relics';
 import {
   ALL_RUN_FANTASY_IDS,
@@ -84,6 +85,7 @@ export interface ActiveDecisionModalState {
   kind: 'shrine' | 'wager' | 'camp_forge' | 'risk_pact' | 'reactive_event' | 'waypoint';
   nodeId: string;
   eventId?: ReactiveEventId;
+  incursionProfile?: IncursionProfileId;
   ownerSlot?: number;
   vote?: CoopDecisionVoteState | null;
 }

@@ -13,6 +13,7 @@ import {
 } from '../RelicSystem';
 import { decoratePlayerProjectile, prepareShotWithRelics } from '../relicCombatHooks';
 import { MP_ECONOMY_CONFIG, openStrictParryWindow } from './combatCommitmentAndParry';
+import { damageRegionSecretWallInBlast } from '../worldRegionCollision';
 import { normalizeAngleDiff } from './weaponBallistics';
 import { triggerDirectHitRelics } from './weaponChargeAndBeam';
 import { getEffectiveWeaponBaseCooldown, getEffectiveWeaponBaseDamage, setWeaponCooldown } from './weaponStats';
@@ -207,6 +208,15 @@ export function firePrimaryMeleeWeapon(
     }
   }
 
+  if (meta.id === 'furnace_hammer' || step === 2) {
+    damageRegionSecretWallInBlast(
+      world,
+      player.x + dirX * (range * 0.65),
+      player.y + dirY * (range * 0.65),
+      Math.max(56, range * 0.6),
+      meta.id === 'furnace_hammer' ? 'explosive' : 'heavy',
+    );
+  }
   if (meta.id === 'furnace_hammer' && step === 2) {
     const ventedHeat = player.triggerHeat ?? 0;
     if (ventedHeat > 0.1) player.triggerHeat = 0;

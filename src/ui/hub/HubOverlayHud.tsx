@@ -22,6 +22,7 @@ interface HubOverlayHudProps {
   onOpenBlacksmith: () => void;
   onOpenBuildDrawer: () => void;
   onOpenCodex: () => void;
+  onOpenWorldMap?: () => void;
   onReturnToTitle: () => void;
 }
 
@@ -32,6 +33,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
   onOpenBlacksmith,
   onOpenBuildDrawer,
   onOpenCodex,
+  onOpenWorldMap,
   onReturnToTitle,
 }) => {
   const [modal, setModal] = useState<ActiveHubModalKind>('none');
@@ -149,6 +151,12 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
             )}
           </div>
 
+          {hud.decisions?.worldBackbone?.conqueredRegions.includes('crucible_region_1') && (
+            <div className="bg-[#211907]/95 border border-[#fde047] px-2.5 py-1 font-mono text-[10px] font-bold text-[#fde047]">
+              ♛ ESTANDARTE DE VICTORIA · LAS TIERRAS DEL CRISOL CONQUISTADAS
+            </div>
+          )}
+
           {hud.decisions?.hubDialogueLine && (
             <div className="bg-[#0b0f18]/90 border border-[#c9973e]/70 px-2.5 py-1 font-mono text-[10px] text-[#fde047]">
               {hud.decisions.hubDialogueLine}
@@ -213,7 +221,17 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
               onClick={() => controller.enterWorldRegion()}
               className="y2k-cut-sm min-h-[44px] px-2.5 py-1 bg-[#141a29]/90 border border-[#38bdf8]/85 text-[#7dd3fc] font-mono text-[11px] font-bold uppercase cursor-pointer"
             >
-              ⛰ Afueras
+              ⛰ Crisol R1
+            </button>
+          )}
+          {onOpenWorldMap && (
+            <button
+              type="button"
+              data-testid="hub-open-world-map-button"
+              onClick={onOpenWorldMap}
+              className="y2k-cut-sm min-h-[44px] px-2.5 py-1 bg-[#121625]/90 border border-[#fb923c]/85 text-[#fdba74] font-mono text-[11px] font-bold uppercase cursor-pointer"
+            >
+              🗺 Mapa R1
             </button>
           )}
           <button

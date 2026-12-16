@@ -3,6 +3,7 @@ import type { World } from '../../core/World';
 import { tryOpenSecretWallAt } from '../../core/world/balanceScaling';
 import { applyMeleeToTacticalProps, applyPulseToTacticalProps } from '../../core/world/tacticalRoomProps';
 import { damageArenaBossConstruct } from '../enemyAI/arenaBossAI';
+import { damageRegionSecretWallInBlast } from '../worldRegionCollision';
 import { FEEL } from '../../data/feel';
 import { ABILITY_MOD_MAP } from '../../data/rpgMasteries';
 import { breakOverchargeShieldOnCounter } from '../enemyAI/eliteActiveAffixes';
@@ -43,6 +44,7 @@ export function executeActiveAbility(world: World): boolean {
   world.spawnShockwave(player.x, player.y, radius * 0.68, '#f43f5e', 0.28);
   world.spawnParticles(player.x, player.y, mod.accentColor, 28, 340, [2.4, 5.2]);
   tryOpenSecretWallAt(world, player.x, player.y, radius, 'ability_pulse');
+  damageRegionSecretWallInBlast(world, player.x, player.y, radius, 'heavy');
 
   const showCallouts = world.players.length <= 1 || player.slot === world.localSlot;
   if (showCallouts) {

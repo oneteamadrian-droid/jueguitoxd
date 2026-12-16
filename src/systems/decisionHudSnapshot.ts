@@ -43,6 +43,7 @@ export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
       kind: modal.kind,
       nodeId: modal.nodeId,
       eventId: modal.eventId,
+      ...(modal.incursionProfile ? { incursionProfile: modal.incursionProfile } : {}),
       wagerPreview: modal.kind === 'shrine' ? previewWagerAltar(world, modal.nodeId) : undefined,
       eventView,
       vote: modal.vote
@@ -94,8 +95,12 @@ export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
       const unlocked = getUnlockedCodexMilestones(codexCount).map((m) => m.id);
       return {
         securedShards: ws.securedShards,
+        discoveredSectors: [...ws.discoveredSectors],
         discoveredWaypoints: [...ws.discoveredWaypoints],
+        discoveredSecrets: [...ws.discoveredSecrets],
+        conqueredRegions: [...ws.conqueredRegions],
         unlockedShortcutsCount: ws.unlockedShortcuts.length,
+        unlockedShortcuts: [...ws.unlockedShortcuts],
         codexCount,
         unlockedMilestoneIds: unlocked,
         masteredWeapons: [...ws.masteredWeapons],

@@ -8,6 +8,8 @@ import { ROOM_MUTATOR_MAP } from '../../data/encounters';
 import { getActiveStageGraph, getCurrentStageNode } from '../expedition/stageRoomPersistence';
 import { computeCampaignActCombatModifiers, getWorldCampaignContext } from '../rpg/campaignAndContracts';
 import { createEnemy } from '../../entities/Enemy';
+import { INCURSION_PROFILE_MAP } from '../../data/incursionProfiles';
+import { spawnArenaBoss } from '../../systems/enemyAI/arenaBossAI';
 import { SeededRng } from '../../engine/SeededRng';
 import { spawnDirectedEncounter } from '../../systems/encounterDirector';
 import { getRiskPactExtraElites } from '../../systems/decisionNodeEffects';
@@ -77,8 +79,16 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
   const stageDef = stageGraph ? getExpeditionStageDef(stageGraph.stageIndex) : null;
 
   if (world.room.isBossRoom) {
-    const campaignAct = actMods ? getCampaignActById(campaignCtx.actId) : null;
+    const incursionDef = world.runtime.activeIncursionProfile
+      ? INCURSION_PROFILE_MAP[world.runtime.activeIncursionProfile]
+      : null;
     const isMiniboss = stageNode?.kind === 'miniboss';
+    if (incursionDef?.finalBossId && !isMiniboss) {
+      const bossPos = world.room.enemySpawns[0] ?? { x: world.room.width * 0.5, y: 240 };
+      spawnArenaBoss(world, incursionDef.finalBossId, bossPos, roomNumber);
+      return;
+    }
+    const campaignAct = actMods ? getCampaignActById(campaignCtx.actId) : null;
     const bossCfg = stageNode?.bossArchetypeId
       ? getBossConfig(stageNode.bossArchetypeId, world.room.biomeIndex)
       : campaignAct && world.room.floorNumber === campaignAct.startingStage

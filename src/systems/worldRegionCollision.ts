@@ -1,16 +1,11 @@
 /**
- * O(1) Spatial Tile-Grid Collision & Destructible Low Cover for WorldRegionIR sectors.
- * Zero per-frame allocations: reads directly from the sector's precompiled flat `Uint8Array`.
- * - Cell 1 (WALL): blocks walking, dashing, enemies, and projectiles.
- * - Cell 2 (PIT): blocks walking/enemies; Dash and projectiles cross freely.
- * - Cell 3 (COVER): blocks movement & projectiles until broken (2 hits or 1 T2 blast -> cell cleared + debris VFX).
- * - Cell 4 (BRIDGE): elevated walkable floor; actors and projectiles cross freely.
+ * O(1) Spatial Tile-Grid Collision & Destructible Low Cover (`3`) for WorldRegionIR sectors.
+ * Delegates `IntGrid 5` Cracked Secret Wall breaching & Codex persistence to `worldRegionSecrets.ts`.
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
 import type { ProjectileEntity, Vec2 } from '../core/types';
 import type { World } from '../core/World';
 import { getWorldRegionById } from '../core/worldRegion/ldtkLoader';
-import { emitCoverShrapnel } from './systemicInterconnect';
 import {
   REGION_CELL,
   WORLD_REGION_COVER_MAX_HP,
@@ -18,52 +13,62 @@ import {
   type WorldRegionRuntimeState,
   type WorldSectorIR,
 } from '../core/worldRegion/worldRegionTypes';
+import { emitCoverShrapnel } from './systemicInterconnect';
+import {
+  damageRegionSecretWallAtCell,
+  damageRegionSecretWallInBlast,
+  getRegionSecretWallHits,
+  getSectorSecretId,
+  isSectorSecretOpened,
+} from './worldRegionSecrets';
+
+export {
+  damageRegionSecretWallAtCell,
+  damageRegionSecretWallInBlast,
+  getRegionSecretWallHits,
+  getSectorSecretId,
+  isSectorSecretOpened,
+};
 
 export interface ActiveSectorLookup {
   readonly sector: WorldSectorIR;
   readonly state: WorldRegionRuntimeState;
 }
 
-/** Resolves the active WorldRegion sector and runtime state in O(1) without allocating. */
 export function getActiveSectorLookup(world: World): ActiveSectorLookup | null {
   const state = world.runtime.worldRegion;
   if (!state) return null;
   const region = getWorldRegionById(state.regionId);
   if (!region) return null;
   const sector = region.sectorById[state.activeSectorId];
-  if (!sector) return null;
-  return { sector, state };
+  return sector ? { sector, state } : null;
 }
 
 function listContains(arr: readonly number[] | undefined, idx: number): boolean {
   if (!arr) return false;
-  for (let i = 0; i < arr.length; i++) {
-    if (arr[i] === idx) return true;
-  }
+  for (let i = 0; i < arr.length; i++) if (arr[i] === idx) return true;
   return false;
 }
 
-/** O(1) effective collision cell lookup accounting for destroyed cover tiles. */
+/** O(1) effective collision cell lookup accounting for destroyed cover & breached secret walls. */
 export function getEffectiveCollisionCell(
   sector: WorldSectorIR,
   state: WorldRegionRuntimeState | null,
   col: number,
   row: number,
 ): CollisionCellCode {
-  if (col < 0 || col >= sector.cols || row < 0 || row >= sector.rows) {
-    return REGION_CELL.WALL;
-  }
+  if (col < 0 || col >= sector.cols || row < 0 || row >= sector.rows) return REGION_CELL.WALL;
   const idx = row * sector.cols + col;
   const raw = sector.collisionGrid[idx] as CollisionCellCode;
-  if (raw === REGION_CELL.COVER && state) {
-    if (listContains(state.brokenCoverBySector[sector.id], idx)) {
-      return REGION_CELL.EMPTY;
-    }
+  if (raw === REGION_CELL.COVER && state && listContains(state.brokenCoverBySector[sector.id], idx)) {
+    return REGION_CELL.EMPTY;
+  }
+  if (raw === REGION_CELL.SECRET_WALL && state && isSectorSecretOpened(sector, state, idx)) {
+    return REGION_CELL.EMPTY;
   }
   return raw;
 }
 
-/** Returns remaining HP (2=intact, 1=cracked, 0=broken/non-cover) of a cover cell. */
 export function getRegionCoverHp(
   sector: WorldSectorIR,
   state: WorldRegionRuntimeState | null,
@@ -79,11 +84,6 @@ export function getRegionCoverHp(
   return WORLD_REGION_COVER_MAX_HP;
 }
 
-/**
- * Applies hit damage to a low destructible cover cell (`3`):
- * - Normal shot: 1 hit (2 -> 1 cracked, 1 -> 0 shattered).
- * - T2 heavy blast (`isT2Blast = true`): shatters in 1 hit immediately.
- */
 export function damageRegionCoverAtCell(
   world: World,
   col: number,
@@ -121,7 +121,6 @@ export function damageRegionCoverAtCell(
   return 'cracked';
 }
 
-/** Destroys any low cover cells overlapping a T2 blast / explosion radius in one hit. */
 export function damageRegionCoverInBlast(
   world: World,
   x: number,
@@ -144,26 +143,18 @@ export function damageRegionCoverInBlast(
     for (let col = minCol; col <= maxCol; col++) {
       const rx = col * ts;
       const ry = row * ts;
-      const nearX = Math.max(rx, Math.min(x, rx + ts));
-      const nearY = Math.max(ry, Math.min(y, ry + ts));
-      const dx = x - nearX;
-      const dy = y - nearY;
+      const dx = x - Math.max(rx, Math.min(x, rx + ts));
+      const dy = y - Math.max(ry, Math.min(y, ry + ts));
       if (dx * dx + dy * dy <= rSq) {
-        if (damageRegionCoverAtCell(world, col, row, isT2Blast) === 'broken') {
-          brokenCount += 1;
-        }
+        if (damageRegionCoverAtCell(world, col, row, isT2Blast) === 'broken') brokenCount += 1;
+        if (isT2Blast) damageRegionSecretWallAtCell(world, col, row, 'explosive');
       }
     }
   }
   return brokenCount;
 }
 
-function resolveCircleVsTileAabb(
-  entity: { x: number; y: number; radius: number },
-  tx: number,
-  ty: number,
-  ts: number,
-): boolean {
+function resolveCircleVsTileAabb(entity: { x: number; y: number; radius: number }, tx: number, ty: number, ts: number): boolean {
   const nearX = Math.max(tx, Math.min(entity.x, tx + ts));
   const nearY = Math.max(ty, Math.min(entity.y, ty + ts));
   const dx = entity.x - nearX;
@@ -178,7 +169,6 @@ function resolveCircleVsTileAabb(
     entity.y += (dy / dist) * push;
     return true;
   }
-  // Center is inside the tile: push out along the shortest axis
   const left = entity.x - tx;
   const right = tx + ts - entity.x;
   const top = entity.y - ty;
@@ -191,10 +181,6 @@ function resolveCircleVsTileAabb(
   return true;
 }
 
-/**
- * Resolves actor circle collision against the active sector's flat Uint8Array in O(1)
- * with zero allocations. Pits (`2`) block walking (`!isDashing`) while Dash crosses them.
- */
 export function resolveWorldRegionActorCollision(
   world: World,
   entity: { x: number; y: number; radius: number },
@@ -205,7 +191,6 @@ export function resolveWorldRegionActorCollision(
   const { sector, state } = active;
   const ts = sector.tileSize;
   let collided = false;
-
   const minCol = Math.max(0, Math.floor((entity.x - entity.radius) / ts));
   const maxCol = Math.min(sector.cols - 1, Math.floor((entity.x + entity.radius) / ts));
   const minRow = Math.max(0, Math.floor((entity.y - entity.radius) / ts));
@@ -216,37 +201,25 @@ export function resolveWorldRegionActorCollision(
       const cell = getEffectiveCollisionCell(sector, state, col, row);
       if (cell === REGION_CELL.EMPTY || cell === REGION_CELL.BRIDGE) continue;
       if (cell === REGION_CELL.PIT && isDashing) continue;
-      if (resolveCircleVsTileAabb(entity, col * ts, row * ts, ts)) {
-        collided = true;
-      }
+      if (resolveCircleVsTileAabb(entity, col * ts, row * ts, ts)) collided = true;
     }
   }
   return collided;
 }
 
-/**
- * Resolves projectile collision against the active sector's tile grid in O(1).
- * - Pits (`2`) and bridges (`4`) never block projectiles.
- * - Solid walls (`1`) stop or bounce projectiles.
- * - Intact low cover (`3`) absorbs the shot, cracking on hit 1 and shattering on hit 2 (or 1 T2 blast).
- * Returns `true` if the projectile was consumed/released.
- */
 export function resolveWorldRegionProjectileCollision(world: World, proj: ProjectileEntity): boolean {
   const active = getActiveSectorLookup(world);
   if (!active) return false;
   const { sector, state } = active;
   const ts = sector.tileSize;
 
-  // Check midpoint and current endpoint to prevent tunneling through 64px tiles
   for (let step = 0; step < 2; step++) {
     const sx = step === 0 ? (proj.prevX + proj.x) * 0.5 : proj.x;
     const sy = step === 0 ? (proj.prevY + proj.y) * 0.5 : proj.y;
     const col = Math.floor(sx / ts);
     const row = Math.floor(sy / ts);
     const cell = getEffectiveCollisionCell(sector, state, col, row);
-    if (cell === REGION_CELL.EMPTY || cell === REGION_CELL.PIT || cell === REGION_CELL.BRIDGE) {
-      continue;
-    }
+    if (cell === REGION_CELL.EMPTY || cell === REGION_CELL.PIT || cell === REGION_CELL.BRIDGE) continue;
 
     if (cell === REGION_CELL.COVER) {
       const isT2Blast = proj.kind === 'rocket' || Boolean(proj.isHeavyTelegraph);
@@ -257,8 +230,7 @@ export function resolveWorldRegionProjectileCollision(world: World, proj: Projec
       if (proj.kind !== 'rocket' && proj.bouncesLeft > 0) {
         proj.bouncesLeft -= 1;
         const tx = col * ts;
-        const prevInsideX = proj.prevX >= tx && proj.prevX <= tx + ts;
-        if (prevInsideX) { proj.vy = -proj.vy; proj.y = proj.prevY; }
+        if (proj.prevX >= tx && proj.prevX <= tx + ts) { proj.vy = -proj.vy; proj.y = proj.prevY; }
         else { proj.vx = -proj.vx; proj.x = proj.prevX; }
         return false;
       }
@@ -266,12 +238,31 @@ export function resolveWorldRegionProjectileCollision(world: World, proj: Projec
       return true;
     }
 
-    // Solid wall (REGION_CELL.WALL)
+    if (cell === REGION_CELL.SECRET_WALL) {
+      const isExplosive =
+        proj.kind === 'rocket' ||
+        proj.kind === 'singularity_orb' ||
+        (proj.kind === 'acid_flask' && proj.color === '#c9973e') ||
+        Boolean(proj.isHeavyTelegraph);
+      const isHeavyCharged = proj.kind === 'slash_wave' || proj.damage >= 38;
+      if (isExplosive) {
+        damageRegionSecretWallAtCell(world, col, row, 'explosive');
+        if (proj.kind === 'rocket') {
+          world.detonateExplosion(proj.x, proj.y, proj.splashRadius, proj.damage, proj.selfDamage, 'rocket', true);
+        }
+      } else if (isHeavyCharged) {
+        damageRegionSecretWallAtCell(world, col, row, 'heavy');
+      } else {
+        world.spawnParticles(proj.x, proj.y, '#94a3b8', 4, 110, [1.4, 2.8]);
+      }
+      world.projectiles.release(proj);
+      return true;
+    }
+
     if (proj.kind !== 'rocket' && proj.bouncesLeft > 0) {
       proj.bouncesLeft -= 1;
       const tx = col * ts;
-      const prevInsideX = proj.prevX >= tx && proj.prevX <= tx + ts;
-      if (prevInsideX) { proj.vy = -proj.vy; proj.y = proj.prevY; }
+      if (proj.prevX >= tx && proj.prevX <= tx + ts) { proj.vy = -proj.vy; proj.y = proj.prevY; }
       else { proj.vx = -proj.vx; proj.x = proj.prevX; }
       world.spawnParticles(proj.x, proj.y, '#fbbf24', 5, 165, [1.8, 3.4]);
       return false;
@@ -287,7 +278,6 @@ export function resolveWorldRegionProjectileCollision(world: World, proj: Projec
   return false;
 }
 
-/** Finds a walkable (EMPTY or BRIDGE) position near `(x, y)` inside the active sector. */
 export function findWalkableSectorPosition(
   sector: WorldSectorIR,
   state: WorldRegionRuntimeState | null,
@@ -299,7 +289,10 @@ export function findWalkableSectorPosition(
   const startRow = Math.max(1, Math.min(sector.rows - 2, Math.floor(y / ts)));
   const c0 = getEffectiveCollisionCell(sector, state, startCol, startRow);
   if (c0 === REGION_CELL.EMPTY || c0 === REGION_CELL.BRIDGE) {
-    return { x: Math.max(ts + 16, Math.min(sector.widthPx - ts - 16, x)), y: Math.max(ts + 16, Math.min(sector.heightPx - ts - 16, y)) };
+    return {
+      x: Math.max(ts + 16, Math.min(sector.widthPx - ts - 16, x)),
+      y: Math.max(ts + 16, Math.min(sector.heightPx - ts - 16, y)),
+    };
   }
   for (let rad = 1; rad <= 5; rad++) {
     for (let dr = -rad; dr <= rad; dr++) {

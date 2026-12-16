@@ -21,6 +21,7 @@ import { onClassSkillMeleeOrParry } from '../skills/skillCombatHooks';
 import { onSynergyParrySuccess } from '../synergyCombatHooks';
 import { isEnemyChannelingT3, tryInterruptEnemyChannel } from '../telegraphSystem';
 import { markEnemyDisplaced } from '../systemicInterconnect';
+import { damageRegionSecretWallInBlast } from '../worldRegionCollision';
 import { PARRY_CONFIG } from '../weapons/combatCommitmentAndParry';
 import { normalizeAngleDiff } from '../weapons/weaponBallistics';
 import { capWeaponCooldown } from '../weapons/weaponStats';
@@ -367,6 +368,7 @@ export function detonateVolatileHuskBlast(world: World, husk: EnemyEntity): void
   world.spawnParticles(x, y, '#f97316', 24, 320, [2.6, 5.8]);
   world.spawnParticles(x, y, '#fde047', 12, 220, [2.0, 4.2]);
   world.addFloorDecal(x, y, 'scorch', '#09090b', Math.min(54, radius * 0.42), 0.56);
+  damageRegionSecretWallInBlast(world, x, y, radius, 'explosive');
 
   // 1. Friendly fire on all OTHER living enemies: damage + shield shatter + channel interrupt
   for (let i = 0; i < world.enemies.length; i++) {

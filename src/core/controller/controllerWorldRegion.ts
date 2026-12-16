@@ -5,7 +5,7 @@
  * - [E] interactions (ShortcutSwitch, expedition_portal, shrine, camp_forge, npc_hub).
  */
 import type { GameController } from '../GameController';
-import { PILOT_REGION_ID } from '../worldRegion/ldtkLoader';
+import { CRUCIBLE_REGION_1_ID, getWorldRegionById } from '../worldRegion/ldtkLoader';
 import {
   enterWorldRegion,
   interactWorldRegionNearby,
@@ -18,6 +18,7 @@ import { checkpointCalmRoom, checkpointRoomEntry, clearSoloRunSuspendSave } from
 import {
   dispatchDecisionAction,
   openDecisionCampForge,
+  openDecisionReactiveEvent,
   openDecisionRiskPact,
   openDecisionShrine,
   openDecisionWaypoint,
@@ -35,7 +36,7 @@ import {
 export function enterWorldRegionInController(
   ctrl: GameController,
   state: ControllerState,
-  regionId: string = PILOT_REGION_ID,
+  regionId: string = CRUCIBLE_REGION_1_ID,
   sectorId?: string,
   spawnId?: string,
 ): void {
@@ -48,7 +49,9 @@ export function enterWorldRegionInController(
   state.pausedFromPhase = 'playing';
   clearSoloRunSuspendSave(ctrl, state);
 
-  enterWorldRegion(ctrl.world, regionId, sectorId, spawnId);
+  const wrState = enterWorldRegion(ctrl.world, regionId, sectorId, spawnId);
+  const region = getWorldRegionById(wrState.regionId);
+  const sector = region?.sectorById[wrState.activeSectorId];
   checkpointRoomEntry(ctrl, state);
   ctrl.world.modalOwnerSlot = ctrl.world.localSlot;
   ctrl.renderer.clearRoomCaches();
@@ -57,7 +60,7 @@ export function enterWorldRegionInController(
 
   ctrl.fsm.forceSet('playing');
   syncSoundtrack(ctrl);
-  notify(state, '⛰ AFUERAS · SECTOR A — PUESTO FRONTERIZO');
+  notify(state, `⛰ ${(region?.title ?? 'REGIÓN').toUpperCase()} · ${(sector?.name ?? wrState.activeSectorId).toUpperCase()}`);
   blurActiveElement();
   emitHudNow(ctrl, state);
 }
@@ -114,7 +117,12 @@ export function interactWorldRegionInController(
   }
   if (res.kind === 'launch_expedition') {
     ctrl.audio.playPickup();
-    openDecisionRiskPact(ctrl, state, res.nodeId);
+    openDecisionRiskPact(ctrl, state, res.nodeId, res.incursionProfile);
+    return true;
+  }
+  if (res.kind === 'reactive_event') {
+    ctrl.audio.playPickup();
+    openDecisionReactiveEvent(ctrl, state, res.nodeId);
     return true;
   }
   if (res.kind === 'return_hub') {

@@ -13,6 +13,7 @@ import {
   type TacticalModulatorId,
 } from '../../data/decisionNodes';
 import type { ReactiveEventChoiceKind, ReactiveEventId } from '../../data/reactiveEvents';
+import type { IncursionProfileId } from '../../data/incursionProfiles';
 import type { RelicId } from '../../data/relics';
 import type { RunFantasyId } from '../../data/runFantasies';
 import { resolveReactiveEventChoice, rollNextReactiveEvent } from '../../systems/decisionNodeEffects';
@@ -49,7 +50,7 @@ export type DecisionActionPayload =
   | { kind: 'close_modal' }
   | { kind: 'open_shrine'; nodeId: string }
   | { kind: 'open_camp_forge'; nodeId: string; slot?: number }
-  | { kind: 'open_risk_pact'; nodeId: string }
+  | { kind: 'open_risk_pact'; nodeId: string; incursionProfile?: IncursionProfileId }
   | { kind: 'open_reactive_event'; nodeId: string; eventId?: ReactiveEventId }
   | { kind: 'vote_or_pick'; optionId: string; slot?: number }
   | { kind: 'activate_shrine_pact'; pactId: SacrificePactId }
@@ -112,8 +113,9 @@ function finalizeModalChoice(ctrl: GameController, state: ControllerState, optio
       selectRiskPact(ctrl.world, optionId);
       ctrl.audio.playSynergyActivated();
     }
+    const incProfile = modal.incursionProfile ?? null;
     ds.activeModal = null;
-    ctrl.launchExpeditionFromHub();
+    ctrl.launchExpeditionFromHub(undefined, incProfile);
   }
 }
 
@@ -143,12 +145,18 @@ export function openDecisionCampForge(
   emitHudNow(ctrl, state);
 }
 
-export function openDecisionRiskPact(ctrl: GameController, state: ControllerState, nodeId: string): void {
+export function openDecisionRiskPact(
+  ctrl: GameController,
+  state: ControllerState,
+  nodeId: string,
+  incursionProfile?: IncursionProfileId,
+): void {
   const ds = ensureDecisionWorldState(ctrl.world);
   const options = ['suelo_inestable', 'escolta_de_elite', 'marea_de_calor', 'none'];
   ds.activeModal = {
     kind: 'risk_pact',
     nodeId,
+    ...(incursionProfile ? { incursionProfile } : {}),
     vote: ctrl.world.players.length > 1 ? createCoopDecisionVote(nodeId, options) : null,
   };
   ctrl.input.clearAll();
@@ -215,7 +223,7 @@ export function dispatchDecisionAction(
     return { ok: true };
   }
   if (action.kind === 'open_risk_pact') {
-    openDecisionRiskPact(ctrl, state, action.nodeId);
+    openDecisionRiskPact(ctrl, state, action.nodeId, action.incursionProfile);
     return { ok: true };
   }
   if (action.kind === 'open_reactive_event') {
@@ -315,9 +323,10 @@ export function dispatchDecisionAction(
     return { ok: res.ok, message: res.reason };
   }
   if (action.kind === 'select_risk_pact') {
+    const incProfile = ds.activeModal?.incursionProfile ?? null;
     if (action.pactId !== 'none') selectRiskPact(ctrl.world, action.pactId);
     ds.activeModal = null;
-    if (action.launchAfter) ctrl.launchExpeditionFromHub();
+    if (action.launchAfter) ctrl.launchExpeditionFromHub(undefined, incProfile);
     else emitHudNow(ctrl, state);
     return { ok: true };
   }

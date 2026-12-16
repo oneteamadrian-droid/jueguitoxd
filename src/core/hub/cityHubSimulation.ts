@@ -10,6 +10,7 @@ import {
   type CampaignActId,
   type CampaignRouteStyleId,
 } from '../../data/campaignActs';
+import { INCURSION_PROFILE_MAP, type IncursionProfileId } from '../../data/incursionProfiles';
 import type { PlayerInputSource } from '../../engine/InputManager';
 import { updateMovementSystem } from '../../systems/MovementSystem';
 import { updateWeaponSystem } from '../../systems/WeaponSystem';
@@ -310,19 +311,25 @@ export function launchExpeditionFromCityHub(
   world: World,
   actIdOverride?: CampaignActId,
   seedOverride?: string,
-): { actId: CampaignActId; startingRoom: number; biomeIndex: number } {
+  incursionProfile?: IncursionProfileId | null,
+): { actId: CampaignActId; startingRoom: number; biomeIndex: number; incursionProfile: IncursionProfileId | null } {
   const hub = getCityHubState(world);
   const profile = ensureCampaignProfile(world.rpgProfile);
   const actId = actIdOverride ?? hub?.selectedActId ?? profile.campaignState!.selectedActId;
   const routeStyle = hub?.selectedRouteStyle ?? (profile.campaignState!.selectedRouteStyle as CampaignRouteStyleId);
   const act = getCampaignActById(actId);
   const startingRoom = (act.startingStage - 1) * 5 + 1;
+  const preservedRiskPact = world.runtime.decisions?.activeRiskPact ?? null;
+  const profileDef = incursionProfile ? INCURSION_PROFILE_MAP[incursionProfile] : null;
+  const resolvedBiomeIndex = profileDef ? profileDef.biomeIndex : act.biomeIndex;
 
   clearCityHubState(world);
   beginWorldCampaignExpedition(world, act.id, routeStyle);
-  world.route.biomeOverrideIndex = act.biomeIndex;
+  world.route.biomeOverrideIndex = resolvedBiomeIndex;
   world.resetRun(seedOverride ?? world.seed, false, startingRoom, false, undefined, false);
-  world.route.biomeOverrideIndex = act.biomeIndex;
+  world.route.biomeOverrideIndex = resolvedBiomeIndex;
+  world.runtime.activeIncursionProfile = incursionProfile ?? null;
+  if (preservedRiskPact) world.runtime.decisions.activeRiskPact = { ...preservedRiskPact };
   beginStageExpedition(world, act.id, 1);
-  return { actId: act.id, startingRoom, biomeIndex: act.biomeIndex };
+  return { actId: act.id, startingRoom, biomeIndex: resolvedBiomeIndex, incursionProfile: incursionProfile ?? null };
 }

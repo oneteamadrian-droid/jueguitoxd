@@ -1,5 +1,6 @@
 /**
- * Persistent ARPG World Profile (`WorldSaveV2`) Contract, Validation & Living Codex Milestones:
+ * Persistent ARPG World Profile (`WorldSaveV2`) Contract, Validation, Legacy Migration
+ * & Living Codex Milestones:
  * Stored alongside (never replacing) `RunSuspendSaveV1`. Pure headless TS (zero DOM, zero Math.random).
  */
 import { RPG_FACTION_IDS, type RpgFactionId } from '../../data/rpgCore';
@@ -13,6 +14,20 @@ export const HUB_WAYPOINT_ID = 'hub' as const;
 export const WEAPON_MASTERY_KILLS_REQUIRED = 15 as const;
 export const WEAPON_MASTERY_BOSS_KILLS_REQUIRED = 1 as const;
 export const HUB_SMUGGLED_STASH_COST_SHARDS = 120 as const;
+
+export const LEGACY_OUTSKIRTS_REGION_ID = 'outskirts_region' as const;
+export const CRUCIBLE_REGION_1_ID = 'crucible_region_1' as const;
+
+/** Backward-compatible legacy `outskirts` sector ID mapping into Region 1 ("Las Tierras del Crisol"). */
+export const LEGACY_SECTOR_MIGRATION_MAP: Readonly<Record<string, string>> = {
+  sector_a: 'outpost_gate',
+  sector_b: 'ruined_courtyard',
+  sector_c: 'foundry_watch',
+};
+
+export const LEGACY_SHORTCUT_MIGRATION_MAP: Readonly<Record<string, string>> = {
+  west_gate: 'west_shortcut',
+};
 
 export interface RecoveryEchoState {
   regionId: string;
@@ -59,14 +74,21 @@ export interface WorldWaypointDef {
   readonly y: number;
 }
 
-/** Waypoint anchors bound onto Sector A & Sector C interactable anchors in the pilot region. */
+/** Canonical Region 1 ("Las Tierras del Crisol") Waypoints (S1, S5, S8). */
 export const WORLD_WAYPOINTS: readonly WorldWaypointDef[] = [
-  { id: 'wp_sector_a', regionId: 'outskirts_region', sectorId: 'sector_a', spawnId: 'hub_entry', label: 'Sector A · Puesto Fronterizo', anchorNodeId: 'outskirts_return_hub', x: 736, y: 864 },
-  { id: 'wp_sector_c', regionId: 'outskirts_region', sectorId: 'sector_c', spawnId: 'from_west_shortcut', label: 'Sector C · Bastión del Atajo', anchorNodeId: 'bastion_reward_shrine', x: 736, y: 224 },
+  { id: 'wp_outpost_gate', regionId: CRUCIBLE_REGION_1_ID, sectorId: 'outpost_gate', spawnId: 'hub_entry', label: 'S1 · Puerta del Puesto', anchorNodeId: 'cr1_s1_hub_waypoint', x: 768, y: 864 },
+  { id: 'wp_slag_crossroads', regionId: CRUCIBLE_REGION_1_ID, sectorId: 'slag_crossroads', spawnId: 'from_s2', label: 'S5 · Cruce de Escoria', anchorNodeId: 'cr1_s5_waypoint', x: 960, y: 704 },
+  { id: 'wp_crucible_sanctum', regionId: CRUCIBLE_REGION_1_ID, sectorId: 'crucible_sanctum', spawnId: 'from_s5', label: 'S8 · Sagrario del Crisol', anchorNodeId: 'cr1_s8_waypoint', x: 832, y: 576 },
+] as const;
+
+/** Legacy pilot-region Waypoint aliases retained for backward-compatible saves & tests. */
+export const LEGACY_WORLD_WAYPOINTS: readonly WorldWaypointDef[] = [
+  { id: 'wp_sector_a', regionId: LEGACY_OUTSKIRTS_REGION_ID, sectorId: 'sector_a', spawnId: 'hub_entry', label: 'Sector A · Puesto Fronterizo', anchorNodeId: 'outskirts_return_hub', x: 736, y: 864 },
+  { id: 'wp_sector_c', regionId: LEGACY_OUTSKIRTS_REGION_ID, sectorId: 'sector_c', spawnId: 'from_west_shortcut', label: 'Sector C · Bastión del Atajo', anchorNodeId: 'bastion_reward_shrine', x: 736, y: 224 },
 ] as const;
 
 export const WORLD_WAYPOINT_MAP: Readonly<Record<string, WorldWaypointDef>> = Object.fromEntries(
-  WORLD_WAYPOINTS.map((w) => [w.id, w]),
+  [...WORLD_WAYPOINTS, ...LEGACY_WORLD_WAYPOINTS].map((w) => [w.id, w]),
 );
 
 export interface WorldSaveV2 {
@@ -75,6 +97,8 @@ export interface WorldSaveV2 {
   unlockedShortcuts: string[];
   discoveredSectors: string[];
   discoveredWaypoints: string[];
+  discoveredSecrets: string[];
+  conqueredRegions: string[];
   lastWaypointId?: string;
   factionReputation: Record<RpgFactionId, number>;
   codexUnlockedIds: string[];
@@ -88,8 +112,12 @@ export interface WorldSaveV2 {
 
 export interface HudWorldBackboneSnapshot {
   securedShards: number;
+  discoveredSectors: string[];
   discoveredWaypoints: string[];
+  discoveredSecrets: string[];
+  conqueredRegions: string[];
   unlockedShortcutsCount: number;
+  unlockedShortcuts: string[];
   codexCount: number;
   unlockedMilestoneIds: CodexMilestoneId[];
   masteredWeapons: WeaponId[];
@@ -119,6 +147,14 @@ function uniqueStrings(raw: unknown): string[] {
   return out;
 }
 
+export function mapLegacySectorId(sectorId: string): string {
+  return LEGACY_SECTOR_MIGRATION_MAP[sectorId] ?? sectorId;
+}
+
+export function mapLegacyRegionId(regionId: string): string {
+  return regionId === LEGACY_OUTSKIRTS_REGION_ID ? CRUCIBLE_REGION_1_ID : regionId;
+}
+
 export function createDefaultWorldSaveV2(nowMs = 0): WorldSaveV2 {
   return {
     schemaVersion: WORLD_SAVE_SCHEMA_VERSION,
@@ -126,6 +162,8 @@ export function createDefaultWorldSaveV2(nowMs = 0): WorldSaveV2 {
     unlockedShortcuts: [],
     discoveredSectors: [],
     discoveredWaypoints: [],
+    discoveredSecrets: [],
+    conqueredRegions: [],
     factionReputation: { iron_forge: 0, sigil_conclave: 0, abyss_scavengers: 0 },
     codexUnlockedIds: [],
     masteredWeapons: [],
@@ -138,10 +176,16 @@ export function createDefaultWorldSaveV2(nowMs = 0): WorldSaveV2 {
 function sanitizeRecoveryEcho(raw: unknown): RecoveryEchoState | undefined {
   if (!isRecord(raw) || typeof raw.regionId !== 'string' || typeof raw.sectorId !== 'string') return undefined;
   if (!isFiniteNum(raw.x) || !isFiniteNum(raw.y) || !isFiniteNum(raw.shards) || raw.shards <= 0) return undefined;
-  return { regionId: raw.regionId, sectorId: raw.sectorId, x: Math.round(raw.x), y: Math.round(raw.y), shards: Math.floor(raw.shards) };
+  return {
+    regionId: mapLegacyRegionId(raw.regionId),
+    sectorId: mapLegacySectorId(raw.sectorId),
+    x: Math.round(raw.x),
+    y: Math.round(raw.y),
+    shards: Math.floor(raw.shards),
+  };
 }
 
-/** Validates and sanitizes an unknown parsed payload into a strict `WorldSaveV2`. */
+/** Validates, sanitizes, and transparently migrates legacy `outskirts` IDs into a strict `WorldSaveV2`. */
 export function validateWorldSaveV2(raw: unknown): WorldSaveV2 | null {
   if (!isRecord(raw) || raw.schemaVersion !== WORLD_SAVE_SCHEMA_VERSION) return null;
   const rep: Record<RpgFactionId, number> = { iron_forge: 0, sigil_conclave: 0, abyss_scavengers: 0 };
@@ -161,15 +205,34 @@ export function validateWorldSaveV2(raw: unknown): WorldSaveV2 | null {
       };
     }
   }
+
+  // Backward-compatible legacy `outskirts` migration (`sector_a/b/c` -> Region 1 IDs)
+  const rawSectors = uniqueStrings(raw.discoveredSectors);
+  const discoveredSectors = uniqueStrings(rawSectors.map(mapLegacySectorId));
+
+  const rawShortcuts = uniqueStrings(raw.unlockedShortcuts);
+  const shortcutsSet = new Set(rawShortcuts);
+  for (const key of rawShortcuts) {
+    const mapped = LEGACY_SHORTCUT_MIGRATION_MAP[key];
+    if (mapped) shortcutsSet.add(mapped);
+  }
+
+  const rawWaypoints = uniqueStrings(raw.discoveredWaypoints);
+  const waypointsSet = new Set(rawWaypoints);
+  if (waypointsSet.has('wp_sector_a')) waypointsSet.add('wp_outpost_gate');
+  if (waypointsSet.has('wp_sector_c')) waypointsSet.add('wp_crucible_sanctum');
+
   const recoveryEcho = sanitizeRecoveryEcho(raw.recoveryEcho);
   const hubAttunementTag = typeof raw.hubAttunementTag === 'string' && isRunFantasyId(raw.hubAttunementTag) ? raw.hubAttunementTag : undefined;
   const lastWaypointId = typeof raw.lastWaypointId === 'string' && raw.lastWaypointId.trim().length > 0 ? raw.lastWaypointId : undefined;
   return {
     schemaVersion: WORLD_SAVE_SCHEMA_VERSION,
     savedAt: isFiniteNum(raw.savedAt) ? Math.max(0, Math.floor(raw.savedAt)) : 0,
-    unlockedShortcuts: uniqueStrings(raw.unlockedShortcuts),
-    discoveredSectors: uniqueStrings(raw.discoveredSectors),
-    discoveredWaypoints: uniqueStrings(raw.discoveredWaypoints),
+    unlockedShortcuts: [...shortcutsSet],
+    discoveredSectors,
+    discoveredWaypoints: [...waypointsSet],
+    discoveredSecrets: uniqueStrings(raw.discoveredSecrets),
+    conqueredRegions: uniqueStrings(raw.conqueredRegions),
     ...(lastWaypointId ? { lastWaypointId } : {}),
     factionReputation: rep,
     codexUnlockedIds: uniqueStrings(raw.codexUnlockedIds),
