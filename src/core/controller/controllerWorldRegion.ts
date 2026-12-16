@@ -16,6 +16,12 @@ import { coopAfterRunStart } from './controllerCoopHost';
 import { syncSoundtrack } from './controllerFeedback';
 import { checkpointCalmRoom, checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import {
+  dispatchDecisionAction,
+  openDecisionCampForge,
+  openDecisionRiskPact,
+  openDecisionShrine,
+} from './controllerDecisions';
+import {
   blurActiveElement,
   emitHudNow,
   notify,
@@ -106,12 +112,21 @@ export function interactWorldRegionInController(
   }
   if (res.kind === 'launch_expedition') {
     ctrl.audio.playPickup();
-    ctrl.launchExpeditionFromHub();
+    openDecisionRiskPact(ctrl, state, res.nodeId);
     return true;
   }
   if (res.kind === 'return_hub') {
     ctrl.audio.playPickup();
     ctrl.returnToCityHub();
+    return true;
+  }
+  if (res.kind === 'faction_field_npc') {
+    dispatchDecisionAction(ctrl, state, { kind: 'claim_sector_a_supply' });
+    return true;
+  }
+  if (res.kind === 'decision_shrine') {
+    ctrl.audio.playPickup();
+    openDecisionShrine(ctrl, state, res.nodeId);
     return true;
   }
   if (res.kind === 'shrine_claimed') {
@@ -122,7 +137,7 @@ export function interactWorldRegionInController(
   }
   if (res.kind === 'camp_forge') {
     ctrl.audio.playPickup();
-    emitHudNow(ctrl, state);
+    openDecisionCampForge(ctrl, state, res.nodeId, actor.slot);
     return true;
   }
   return false;

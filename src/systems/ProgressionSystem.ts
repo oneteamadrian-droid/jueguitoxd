@@ -15,6 +15,9 @@ import { ACT_COMPLETE_TARGET_ID, EXPEDITION_STAGES_PER_ACT, formatShortActStage,
 import { spawnAmbushSecondWave, spawnEliteHuntClearReward } from './encounterHooks';
 import { onRoomClearedRelics } from './relicMobilityHooks';
 import { onEquipmentRoomClear } from './rpg/equipmentCombatHooks';
+import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
+import { tickWagerAltar } from './decisionNodeRuntime';
+import { tickFactionWorldRuntime } from './factionWorldState';
 
 export interface ProgressionOutcome {
   advanceDirectRoom: boolean;
@@ -55,6 +58,8 @@ function resolveGateEntryOutcome(world: World, chosenDoorId?: string): Progressi
  */
 export function updateProgressionSystem(world: World, dt: number): ProgressionOutcome {
   world.roomElapsedTime += dt;
+  tickFactionWorldRuntime(world, dt);
+  tickWagerAltar(world, dt);
 
   if (world.allPlayersDown()) {
     world.defeatBeatTimer -= dt;
@@ -205,6 +210,7 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
       for (const sp of world.players) {
         sp.buildSnapshot = computeBuildCombatSnapshot(sp, world.rpgProfile);
         if (
+          !isOrbOrRestHealingBlocked(world) &&
           sp.hp > 0 &&
           sp.hp <= Math.floor(sp.maxHp * 0.5) &&
           world.room.roomNumber % 2 === 0 &&

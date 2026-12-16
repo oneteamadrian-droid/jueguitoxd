@@ -285,6 +285,7 @@ export interface EnemyEntity extends SpatialEntry {
   isHeavyTelegraph: boolean;
   telegraphTier?: TelegraphTier;
   ruleAffix?: RuleEliteAffixId;
+  rivalFactionId?: RpgFactionId;
   verbState?: EnemyVerbRuntimeState;
   activeAffix?: ActiveEliteAffixId;
   activeAffixState?: ActiveAffixRuntimeState;

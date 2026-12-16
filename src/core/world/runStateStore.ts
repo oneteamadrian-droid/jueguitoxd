@@ -14,6 +14,8 @@ import type { PlayerSynergyRuntime } from '../../systems/synergyEvaluator';
 import type { StageGraph } from '../expedition/stageGraphGenerator';
 import type { PersistedStageRoomState } from '../expedition/stageRoomPersistence';
 import type { WorldRegionRuntimeState } from '../worldRegion/worldRegionTypes';
+import { createDefaultDecisionWorldState, type DecisionWorldState } from '../../systems/decisionNodeRuntime';
+import { createDefaultFactionWorldState, type FactionWorldRuntimeState } from '../../systems/factionWorldState';
 
 export interface WorldPropRuntime {
   props: TacticalPropEntity[];
@@ -65,6 +67,8 @@ export interface RunStateStore {
   stageGraph: StageGraph | null;
   roomStatesByNodeId: Record<string, PersistedStageRoomState>;
   worldRegion: WorldRegionRuntimeState | null;
+  decisions: DecisionWorldState;
+  factionWorld: FactionWorldRuntimeState;
   nextEntityId: number;
   nextLogId: number;
 }
@@ -123,6 +127,8 @@ export function createRunStateStore(): RunStateStore {
     stageGraph: null,
     roomStatesByNodeId: {},
     worldRegion: null,
+    decisions: createDefaultDecisionWorldState(),
+    factionWorld: createDefaultFactionWorldState(),
     nextEntityId: 1,
     nextLogId: 1,
   };
@@ -139,6 +145,8 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.stageGraph = null;
   store.roomStatesByNodeId = {};
   store.worldRegion = null;
+  store.decisions = createDefaultDecisionWorldState();
+  store.factionWorld = createDefaultFactionWorldState();
 }
 
 export function allocDeterministicLogId(store: RunStateStore, prefix: string, seed: string): string {

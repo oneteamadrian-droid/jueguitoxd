@@ -7,6 +7,8 @@ import { onEnemyKilledRelics } from '../../systems/relicCombatHooks';
 import { onClassSkillEnemyKilled } from '../../systems/skills/skillCombatHooks';
 import { onEquipmentEnemyKilled } from '../../systems/rpg/equipmentCombatHooks';
 import { onSynergyEnemyKilled } from '../../systems/synergyCombatHooks';
+import { onDecisionEnemyKilled } from '../../systems/decisionNodeEffects';
+import { onRivalHunterKilled } from '../../systems/factionWorldState';
 import { resolveEnemyVitalityDrop, tryConsumeRoomCombatHeal } from '../combat/combatCaps';
 import { runGuardedProc } from '../combat/procExecutionContext';
 import { recordCodexDiscovery } from '../codex';
@@ -94,6 +96,8 @@ export function finalizeEnemyDeath(
   onClassSkillEnemyKilled(world, world.player, enemy);
   onEquipmentEnemyKilled(world, world.player, enemy);
   onSynergyEnemyKilled(world, world.player, enemy, finalDamage);
+  onDecisionEnemyKilled(world, enemy);
+  onRivalHunterKilled(world, enemy);
 
   const dropAngle = world.rngs.loot.range(0, Math.PI * 2);
   spawnBalancedEnemyGoldDrops(world, enemy, dropAngle);

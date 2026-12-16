@@ -28,6 +28,7 @@ import {
 } from '../data/runFantasies';
 import { CATALYST_REQUIRED_TIER, SYNERGY_SOURCE_CAPS, SYNERGY_TIER_THRESHOLDS } from '../data/synergyBalance';
 import { WEAPON_META_MAP } from '../data/weapons';
+import { getEffectiveWeaponFantasyTags, getPactBonusFantasyTagCount } from './decisionNodeEffects';
 
 export {
   buildHudRunSynergySnapshot,
@@ -205,7 +206,7 @@ export function evaluatePlayerSynergies(
   for (let i = 0; i < weapons.length; i++) {
     const meta = WEAPON_META_MAP[weapons[i]];
     if (!meta) continue;
-    const tags = meta.fantasyTags;
+    const tags = getEffectiveWeaponFantasyTags(world, player.slot, weapons[i], meta.fantasyTags);
     for (let t = 0; t < tags.length; t++) {
       counts[tags[t]] += SYNERGY_SOURCE_CAPS.tagsPerWeaponTag;
     }
@@ -254,9 +255,11 @@ export function evaluatePlayerSynergies(
     }
   }
 
-  // 5. Resolve 2 / 4 / 6 tiers in-place
+  // 5. Resolve 2 / 4 / 6 tiers in-place (including Sacrifice Shrine Cáliz de Acero +1 temporary tier)
   for (let i = 0; i < ALL_RUN_FANTASY_IDS.length; i++) {
     const id = ALL_RUN_FANTASY_IDS[i];
+    const pactBonus = getPactBonusFantasyTagCount(world, id);
+    if (pactBonus > 0) counts[id] += pactBonus;
     const nextTier = resolveTierFromCount(counts[id]);
     rt.tiers[id] = nextTier;
     if (nextTier >= 2 && recordCodex) {

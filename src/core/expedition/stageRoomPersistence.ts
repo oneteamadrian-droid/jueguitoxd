@@ -15,6 +15,8 @@ import {
 import { createPickup } from '../../entities/Pickup';
 import { activatePendingRoomEcho } from '../../systems/relicMobilityHooks';
 import { onEquipmentRoomEnter } from '../../systems/rpg/equipmentCombatHooks';
+import { applyDecisionRoomEntryEffects } from '../../systems/decisionNodeEffects';
+import { decayDecisionsOnStageOrSectorAdvance } from '../../systems/decisionNodeRuntime';
 import { ARENA_CONFIG } from '../config';
 import { oppositeDirection } from '../RoomGenerator';
 import type { ExitDirection, HazardKind, RoomLayout } from '../types';
@@ -227,6 +229,7 @@ export function enterStageNode(
   world.syncStagePet(graph.stageIndex);
   if (isStageStart && world.pet) world.pet.healUsedThisStage = false;
   placeSquadSafelyAtEntry(world);
+  applyDecisionRoomEntryEffects(world);
   if (!isStageStart && !world.room.exitGate.unlocked) activatePendingRoomEcho(world);
   return true;
 }
@@ -249,6 +252,7 @@ export function beginStageExpedition(
 export function advanceToNextExpeditionStage(world: World): StageGraph | null {
   const cur = world.runtime.stageGraph;
   if (!cur || cur.stageIndex >= EXPEDITION_STAGES_PER_ACT) return null;
+  decayDecisionsOnStageOrSectorAdvance(world);
   return beginStageExpedition(world, cur.actId, (cur.stageIndex + 1) as ExpeditionStageIndex);
 }
 

@@ -292,6 +292,7 @@ export default function App() {
           onToggleMusicMute={() => controllerRef.current?.toggleMusicMute()}
           onPause={() => controllerRef.current?.pause()}
           onRestart={() => controllerRef.current?.startNewRun()}
+          onDecisionAction={(action) => controllerRef.current?.handleDecisionAction(action)}
         />
       )}
 

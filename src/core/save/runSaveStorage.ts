@@ -202,6 +202,11 @@ export function validateRunSuspendSave(raw: unknown): RunSuspendSaveV1 | null {
   if (raw.activeSectorId !== undefined && !isNonEmptyStr(raw.activeSectorId)) return null;
   if (raw.clearedZoneIds !== undefined && !isStringArray(raw.clearedZoneIds)) return null;
   if (raw.unlockedShortcuts !== undefined && !isStringArray(raw.unlockedShortcuts)) return null;
+  if (raw.activePacts !== undefined && !Array.isArray(raw.activePacts)) return null;
+  if (raw.activeRiskPact !== undefined && raw.activeRiskPact !== null && !isRecord(raw.activeRiskPact)) return null;
+  if (raw.forgeUsesBySlot !== undefined && !isRecord(raw.forgeUsesBySlot)) return null;
+  if (raw.resolvedEventIds !== undefined && !isStringArray(raw.resolvedEventIds)) return null;
+  if (raw.factionWorldFlags !== undefined && !isRecord(raw.factionWorldFlags)) return null;
   return raw as unknown as RunSuspendSaveV1;
 }
 

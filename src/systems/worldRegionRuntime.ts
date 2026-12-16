@@ -23,6 +23,9 @@ import {
 } from '../core/worldRegion/worldRegionTypes';
 import { createPickup } from '../entities/Pickup';
 import { spawnDirectedEncounter } from './encounterDirector';
+import { getRiskPactExtraElites, isOrbOrRestHealingBlocked } from './decisionNodeEffects';
+import { decayDecisionsOnStageOrSectorAdvance, tickWagerAltar } from './decisionNodeRuntime';
+import { buildFactionWorldVisualState, maybeInjectRivalHunterElite, tickFactionWorldRuntime } from './factionWorldState';
 import { findWalkableSectorPosition, getEffectiveCollisionCell } from './worldRegionCollision';
 
 export interface ActiveWorldRegionContext {
@@ -44,6 +47,8 @@ export type WorldRegionInteractResult =
   | { readonly kind: 'shortcut_unlocked'; readonly shortcutId: string; readonly gateKey: string; readonly checkpointNeeded: true }
   | { readonly kind: 'launch_expedition'; readonly nodeId: string }
   | { readonly kind: 'return_hub'; readonly nodeId: string }
+  | { readonly kind: 'faction_field_npc'; readonly nodeId: string }
+  | { readonly kind: 'decision_shrine'; readonly nodeId: string }
   | { readonly kind: 'shrine_claimed'; readonly nodeId: string; readonly checkpointNeeded: true }
   | { readonly kind: 'camp_forge'; readonly nodeId: string };
 
@@ -206,6 +211,9 @@ export function transitionWorldRegionSector(world: World, targetSectorId: string
   const ctx = getActiveWorldRegion(world);
   const nextSector = ctx?.region.sectorById[targetSectorId];
   if (!ctx || !nextSector) return false;
+  if (ctx.state.activeSectorId !== targetSectorId) {
+    decayDecisionsOnStageOrSectorAdvance(world);
+  }
   hydrateSectorIntoWorld(world, ctx.region, nextSector, ctx.state, targetSpawnId);
   const local = world.getLocalPlayer();
   world.spawnFloatingText(local.x, local.y - 42, nextSector.name.toUpperCase(), '#38bdf8', 1.15);
@@ -234,9 +242,12 @@ function triggerEncounterZone(world: World, sector: WorldSectorIR, state: WorldR
   const maxUnits = Math.max(4, Math.min(10, Math.round(zone.budget / 2.2) + (world.playerCount - 1) * 2));
   const plan = spawnDirectedEncounter(world, Math.max(2, sector.biomeIndex + 2), {
     compositionId: compId,
-    extraElites: zone.isElite ? 1 : 0,
+    extraElites: (zone.isElite ? 1 : 0) + getRiskPactExtraElites(world),
   });
   if (world.enemies.length > maxUnits) world.enemies.length = maxUnits;
+  if (sector.id === 'sector_b' || sector.id === 'sector_c') {
+    maybeInjectRivalHunterElite(world, sector.id);
+  }
   world.spawnFloatingText(
     zone.x + zone.width * 0.5,
     zone.y + zone.height * 0.5 - 28,
@@ -258,6 +269,8 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   }
   const { sector, state } = ctx;
   const alive = world.livingPlayers();
+  tickFactionWorldRuntime(world, dt);
+  tickWagerAltar(world, dt);
   let encounterTriggeredZoneId: string | null = null;
   let encounterClearedZoneId: string | null = null;
   let checkpointNeeded = false;
@@ -351,6 +364,12 @@ export function interactWorldRegionNearby(world: World, player: PlayerEntity): W
     }
   }
 
+  // Check Sector A allied field faction NPC (Aliado >= 40 rep)
+  const factionVis = buildFactionWorldVisualState(world);
+  if (factionVis.sectorAFieldNpc?.active && Math.hypot(player.x - factionVis.sectorAFieldNpc.x, player.y - factionVis.sectorAFieldNpc.y) <= 78) {
+    return { kind: 'faction_field_npc', nodeId: `field_npc_${factionVis.sectorAFieldNpc.factionId}` };
+  }
+
   for (let i = 0; i < sector.interactables.length; i++) {
     const node = sector.interactables[i];
     if (Math.hypot(player.x - node.x, player.y - node.y) <= node.radius + 54) {
@@ -361,19 +380,14 @@ export function interactWorldRegionNearby(world: World, player: PlayerEntity): W
           world.spawnFloatingText(node.x, node.y - 28, 'SANTUARIO RECLAMADO', '#94a3b8', 0.95);
           return { kind: 'none' };
         }
-        state.usedInteractableIds.push(node.nodeId);
-        for (const p of world.livingPlayers()) { p.hp = p.maxHp; p.trailHp = p.maxHp; p.mana = p.maxMana; }
-        world.shards += 85;
-        world.pendingRelicDraft = true;
-        world.spawnShockwave(node.x, node.y, 140, '#fbbf24', 0.4);
-        world.spawnParticles(node.x, node.y, '#fde047', 24, 240, [2.4, 5.2]);
-        world.spawnFloatingText(node.x, node.y - 34, '★ SANTUARIO: +85 ORO & RELIQUIA', '#fde047', 1.18);
-        return { kind: 'shrine_claimed', nodeId: node.nodeId, checkpointNeeded: true };
+        return { kind: 'decision_shrine', nodeId: node.nodeId };
       }
       if (node.nodeKind === 'camp_forge') {
-        for (const p of world.livingPlayers()) { p.hp = p.maxHp; p.trailHp = p.maxHp; p.mana = p.maxMana; }
+        if (!isOrbOrRestHealingBlocked(world)) {
+          for (const p of world.livingPlayers()) { p.hp = p.maxHp; p.trailHp = p.maxHp; p.mana = p.maxMana; }
+        }
         world.spawnParticles(node.x, node.y, '#fb923c', 16, 180, [2.0, 4.2]);
-        world.spawnFloatingText(node.x, node.y - 30, '⚒ TEMPLE RESTAURADO', '#fb923c', 1.08);
+        world.spawnFloatingText(node.x, node.y - 30, '⚒ FORJA DE CAMPAMENTO', '#fb923c', 1.08);
         return { kind: 'camp_forge', nodeId: node.nodeId };
       }
     }

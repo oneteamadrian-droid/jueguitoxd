@@ -20,6 +20,7 @@ import {
   onSynergyParrySuccess,
   shouldSkipHeatPenalty,
 } from '../synergyCombatHooks';
+import { getDecisionHeatBuildMult, getDecisionHeatCoolMult } from '../decisionNodeEffects';
 import {
   reflectCinderMortarShell,
   tryParryIncomingMortarTelegraphs,
@@ -396,11 +397,13 @@ export function tickCombatCommitmentAndParry(
   if (holdingRangedFire && profile.family !== 'melee') {
     if (player.mana > 0) {
       // Keep heat topped up smoothly while holding trigger (ranged shots also bump per-shot heat)
-      const passiveRamp = (dt / MP_ECONOMY_CONFIG.heatRampSec) * 0.25 * profile.heatRampMult;
+      const heatBuildMult = getDecisionHeatBuildMult(world, player.slot);
+      const passiveRamp = (dt / MP_ECONOMY_CONFIG.heatRampSec) * 0.25 * profile.heatRampMult * heatBuildMult;
       player.triggerHeat = Math.min(1, +((player.triggerHeat ?? 0) + passiveRamp).toFixed(4));
     }
   } else if (pauseSec >= 0.12 && (player.triggerHeat ?? 0) > 0) {
-    player.triggerHeat = Math.max(0, +((player.triggerHeat ?? 0) - dt / MP_ECONOMY_CONFIG.heatCoolSec).toFixed(4));
+    const heatCoolMult = getDecisionHeatCoolMult(world);
+    player.triggerHeat = Math.max(0, +((player.triggerHeat ?? 0) - (dt / MP_ECONOMY_CONFIG.heatCoolSec) * heatCoolMult).toFixed(4));
   }
 
   // 3. Controlled tactical MP regeneration ONLY after >= 0.85s without spending MP firing

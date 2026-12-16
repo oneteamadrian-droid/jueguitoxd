@@ -8,6 +8,7 @@ import { enterBossIntro, pollGamepad, syncSoundtrack } from './controllerFeedbac
 import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controllerModals';
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import { stepWorldRegionInController } from './controllerWorldRegion';
+import { tickDecisionModalVote } from './controllerDecisions';
 import {
   buildHudKey,
   emitHudNow,
@@ -71,6 +72,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
 
   pollGamepad(ctrl, state);
   state.session.runSeconds += fixedDt;
+  tickDecisionModalVote(ctrl, state, fixedDt);
   ctrl.input.tickBuffers(fixedDt);
   runSquadSystems(ctrl, state, fixedDt);
 

@@ -8,6 +8,8 @@ import { PlayerVitalsPanel } from './hud/PlayerVitalsPanel';
 import { RelicBuildBar } from './hud/RelicBuildBar';
 import { RelicPickupBanner } from './hud/RelicPickupBanner';
 import { RunSynergyHudBadge } from './hud/RunSynergyHudBadge';
+import { DecisionHudAndModal } from './hud/DecisionHudAndModal';
+import type { DecisionActionPayload } from '../core/controller/controllerDecisions';
 import { StageHeaderBar } from './hud/StageHeaderBar';
 import { TelemetryAndControls } from './hud/TelemetryAndControls';
 import { WeaponSlotsBar } from './hud/WeaponSlotsBar';
@@ -36,6 +38,7 @@ interface GameHudProps {
   onToggleMusicMute: () => void;
   onPause: () => void;
   onRestart: () => void;
+  onDecisionAction?: (action: DecisionActionPayload) => void;
 }
 
 /**
@@ -65,6 +68,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   onToggleMute,
   onToggleMusicMute,
   onPause,
+  onDecisionAction,
 }) => {
   if (mobileLayout?.isMobileCompactHud) {
     return (
@@ -120,6 +124,11 @@ export const GameHud: React.FC<GameHudProps> = ({
           synergies={hud.runSynergies}
           hp={hud.hp}
           onOpenInspector={onToggleBuildDrawer}
+        />
+        <DecisionHudAndModal
+          decisions={hud.decisions}
+          activeWeapon={hud.activeWeapon}
+          onDecisionAction={onDecisionAction}
         />
       </div>
 

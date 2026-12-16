@@ -39,6 +39,7 @@ import * as loopDriver from './controller/controllerLoop';
 import * as modals from './controller/controllerModals';
 import * as saveActions from './controller/controllerSaveActions';
 import * as worldRegionActions from './controller/controllerWorldRegion';
+import { dispatchDecisionAction, type DecisionActionPayload } from './controller/controllerDecisions';
 import { createControllerState, emitHudNow, type ControllerState } from './controller/controllerState';
 import type { RunSavePreview } from './save/runSaveTypes';
 
@@ -450,5 +451,9 @@ export class GameController {
 
   public toggleEndgameModifier(modifierId: string): { ok: boolean; reason?: string } {
     return hubActions.toggleEndgameModifierAction(this, this.state, modifierId);
+  }
+
+  public handleDecisionAction(action: DecisionActionPayload): { ok: boolean; message?: string } {
+    return dispatchDecisionAction(this, this.state, action);
   }
 }

@@ -6,6 +6,7 @@ import { RENDER_LAYER_ORDER, SYNERGY_VFX_POLICY } from '../data/synergyBalance';
 import type { Camera } from '../engine/Camera';
 import type { PointerState } from '../engine/InputManager';
 import type { DeployableNetworkLinkState } from '../systems/synergyDeployableNetwork';
+import type { FactionWorldVisualState } from '../systems/factionWorldState';
 import type {
   EnemyChannelProgressVisual,
   EnemyDirectionalShieldVisual,
@@ -26,6 +27,7 @@ export type {
   EnemyTetherLinkVisual,
   UnifiedTelegraphVisual,
   WorldRegionVisualState,
+  FactionWorldVisualState,
 };
 
 /** Structured Fantasy tier unlock event exposed on IGameRenderer for Canvas2D & Pixi parity. */
@@ -172,6 +174,8 @@ export interface IGameRenderer {
   getDynamicLightsSnapshot?(): DynamicLightsSnapshot;
   /** Optional read-only accessor for active LDtk WorldRegion terrain, cover, gates, switches & lights (Canvas2D & Pixi parity). */
   getWorldRegionVisualState?(): WorldRegionVisualState | null;
+  /** Optional read-only accessor for Faction-Reactive Hub banners, Hub lighting tint & Sector A field NPC (Canvas2D & Pixi parity). */
+  getFactionWorldVisualState?(): FactionWorldVisualState | null;
   /** Optional toggle for low-quality mode (disables additive 2D lighting cleanly). */
   setLowQualityLighting?(enabled: boolean): void;
   /** Optional visual parry rim pulse notification. */

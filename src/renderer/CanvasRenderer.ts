@@ -38,6 +38,8 @@ import {
   drawSceneLighting,
 } from './layers/lightingLayer';
 import { buildWorldRegionVisualState, drawWorldRegionSector } from './layers/worldRegionLayer';
+import { drawFactionWorldOverlays } from './layers/factionWorldLayer';
+import { buildFactionWorldVisualState } from '../systems/factionWorldState';
 import { drawBossBeamTelegraphs } from './layers/bossTelegraphsLayer';
 import {
   drawClassPlayerOverlays,
@@ -78,6 +80,7 @@ import type {
   RendererViewportMetrics,
   SynergyVisualEvent,
   WorldRegionVisualState,
+  FactionWorldVisualState,
 } from './rendererContract';
 
 /**
@@ -108,6 +111,7 @@ export class CanvasRenderer implements IGameRenderer {
   private recentSynergyEvents: SynergyVisualEvent[] = [];
   private readonly dynamicLightPool = createDynamicLightPool();
   private worldRegionVisualState: WorldRegionVisualState | null = null;
+  private factionWorldVisualState: FactionWorldVisualState | null = null;
   private lowQualityLighting = false;
   private parryPulseSec = 0;
   private localHitstopSec = 0;
@@ -220,6 +224,7 @@ export class CanvasRenderer implements IGameRenderer {
   public getCameraFeedbackState(): CameraFeedbackState { return this.lastCameraFeedback; }
   public getDynamicLightsSnapshot(): DynamicLightsSnapshot { return buildDynamicLightsSnapshot(this.dynamicLightPool, this.lowQualityLighting); }
   public getWorldRegionVisualState(): WorldRegionVisualState | null { return this.worldRegionVisualState; }
+  public getFactionWorldVisualState(): FactionWorldVisualState | null { return this.factionWorldVisualState; }
   public setLowQualityLighting(enabled: boolean): void {
     this.lowQualityLighting = Boolean(enabled);
     if (this.lowQualityLighting) this.dynamicLightPool.count = 0;
@@ -325,7 +330,9 @@ export class CanvasRenderer implements IGameRenderer {
     ctx.translate(-camera.x, -camera.y);
 
     if (phase === 'hub') {
+      this.factionWorldVisualState = buildFactionWorldVisualState(world);
       drawCityHubWorld(ctx, world, this.pulseClock, alpha);
+      drawFactionWorldOverlays(ctx, this.factionWorldVisualState, true, this.pulseClock, world.room.width, world.room.height);
       drawShockwaves(ctx, world);
       drawDashGhosts(ctx, world);
       drawClassPlayerOverlays(ctx, world, alpha, this.pulseClock);
@@ -345,9 +352,12 @@ export class CanvasRenderer implements IGameRenderer {
 
     // 1. Cached offscreen 2.5D biome architecture OR LDtk semi-open WorldRegion sector
     if (world.runtime.worldRegion) {
+      this.factionWorldVisualState = buildFactionWorldVisualState(world);
       drawWorldRegionSector(ctx, world, palette, this.pulseClock);
+      drawFactionWorldOverlays(ctx, this.factionWorldVisualState, false, this.pulseClock, world.room.width, world.room.height);
       this.worldRegionVisualState = buildWorldRegionVisualState(world);
     } else {
+      this.factionWorldVisualState = buildFactionWorldVisualState(world);
       this.worldRegionVisualState = null;
       drawBakedRoomArchitecture(ctx, world.room, palette, theme, getWorldRubbleVersion(world));
       drawBiomeAnimatedRoomDetails(ctx, world.room, palette, this.pulseClock);

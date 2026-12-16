@@ -1,0 +1,86 @@
+/**
+ * Compact HUD Snapshot Builder for Decision Nodes, Active Sacrifice/Risk Pacts,
+ * Wager Altar status, Mid-Run Camp Forge, Reactive Events, and Reactive Hub Faction State.
+ * Pure headless TypeScript (zero DOM, zero Math.random).
+ */
+import type { HudDecisionSnapshot } from '../core/hudTypes';
+import type { World } from '../core/World';
+import { RISK_PACT_MAP, SACRIFICE_PACT_MAP } from '../data/decisionNodes';
+import { evaluateReactiveEventUnlock, REACTIVE_EVENT_MAP } from '../data/reactiveEvents';
+import {
+  ensureDecisionWorldState,
+  listSpareRelicsForMelt,
+  previewWagerAltar,
+} from './decisionNodeRuntime';
+import { buildFactionWorldVisualState } from './factionWorldState';
+import { evaluatePlayerSynergies } from './synergyEvaluator';
+
+export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
+  const ds = ensureDecisionWorldState(world);
+  const fw = buildFactionWorldVisualState(world);
+  const local = world.getLocalPlayer();
+  const fs = ds.forgeStateBySlot[local.slot];
+  const modal = ds.activeModal;
+
+  let modalView: HudDecisionSnapshot['activeModal'] = null;
+  if (modal) {
+    let eventView: { unlockAvailable: boolean; unlockLabel: string } | undefined;
+    if (modal.kind === 'reactive_event' && modal.eventId) {
+      const syn = evaluatePlayerSynergies(world, local, { recordCodex: false });
+      const check = evaluateReactiveEventUnlock(REACTIVE_EVENT_MAP[modal.eventId], world.rpgProfile.attributes, syn.tiers);
+      eventView = {
+        unlockAvailable: check.unlocked,
+        unlockLabel: check.matchedReason ?? check.requirementLabel,
+      };
+    }
+    modalView = {
+      kind: modal.kind,
+      nodeId: modal.nodeId,
+      eventId: modal.eventId,
+      wagerPreview: modal.kind === 'shrine' ? previewWagerAltar(world, modal.nodeId) : undefined,
+      eventView,
+      vote: modal.vote
+        ? {
+            timerSec: modal.vote.timerSec,
+            castCount: Object.keys(modal.vote.votesBySlot).length,
+          }
+        : null,
+    };
+  }
+
+  return {
+    activePacts: ds.activePacts.map((p) => {
+      const def = SACRIFICE_PACT_MAP[p.pactId];
+      return {
+        pactId: p.pactId,
+        name: def.name,
+        glyph: def.glyph,
+        accentColor: def.accentColor,
+        remainingStages: p.remainingStages,
+      };
+    }),
+    activeRiskPact: ds.activeRiskPact
+      ? {
+          pactId: ds.activeRiskPact.pactId,
+          name: RISK_PACT_MAP[ds.activeRiskPact.pactId].name,
+          glyph: RISK_PACT_MAP[ds.activeRiskPact.pactId].glyph,
+          accentColor: RISK_PACT_MAP[ds.activeRiskPact.pactId].accentColor,
+        }
+      : null,
+    activeWager: ds.activeWager?.active
+      ? {
+          title: ds.activeWager.preview.title,
+          elapsedSec: ds.activeWager.elapsedSec,
+          t2HitsTaken: ds.activeWager.t2HitsTaken,
+        }
+      : null,
+    forgeUsesRemaining: fs?.usesRemaining ?? 2,
+    pendingMeltDraft: fs?.pendingMeltDraft ? [...fs.pendingMeltDraft] : null,
+    spareRelicIds: listSpareRelicsForMelt(world, local.slot),
+    activeModal: modalView,
+    departureBlessingAvailable: fw.departureBlessingAvailable,
+    hubDialogueLine: fw.hubDialogueLine,
+    dominantFactionId: fw.dominantFactionId,
+    rivalAlertText: fw.rivalAlertText,
+  };
+}
