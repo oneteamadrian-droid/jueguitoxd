@@ -123,11 +123,22 @@ function isValidWorldPayload(raw: unknown): boolean {
   const room = raw.room;
   if (!isRecord(runtime) || !isRecord(room)) return false;
   const graph = runtime.stageGraph;
-  if (!isRecord(graph) || !isNonEmptyStr(graph.actId) || !isNonEmptyStr(graph.currentNodeId)) {
-    return false;
-  }
-  if (!isRecord(graph.nodes) || !isRecord(graph.nodes[graph.currentNodeId])) return false;
-  if (!isStringArray(graph.nodeOrder) || graph.nodeOrder.length === 0) return false;
+  const wr = runtime.worldRegion;
+  const hasValidGraph =
+    isRecord(graph) &&
+    isNonEmptyStr(graph.actId) &&
+    isNonEmptyStr(graph.currentNodeId) &&
+    isRecord(graph.nodes) &&
+    isRecord(graph.nodes[graph.currentNodeId]) &&
+    isStringArray(graph.nodeOrder) &&
+    graph.nodeOrder.length > 0;
+  const hasValidRegion =
+    isRecord(wr) &&
+    isNonEmptyStr(wr.regionId) &&
+    isNonEmptyStr(wr.activeSectorId) &&
+    isStringArray(wr.clearedZoneIds) &&
+    isStringArray(wr.unlockedShortcuts);
+  if (!hasValidGraph && !hasValidRegion) return false;
   if (!isRecord(runtime.roomStatesByNodeId) || !isRecord(runtime.procContext)) return false;
   if (!isFiniteNum(runtime.nextEntityId) || runtime.nextEntityId < 1) return false;
   if (!isFiniteNum(runtime.nextLogId) || runtime.nextLogId < 1) return false;
@@ -187,6 +198,10 @@ export function validateRunSuspendSave(raw: unknown): RunSuspendSaveV1 | null {
   if (!isValidRngStates(raw.rngStates)) return null;
   if (!isValidSession(raw.session)) return null;
   if (!isValidWorldPayload(raw.world)) return null;
+  if (raw.activeRegionId !== undefined && !isNonEmptyStr(raw.activeRegionId)) return null;
+  if (raw.activeSectorId !== undefined && !isNonEmptyStr(raw.activeSectorId)) return null;
+  if (raw.clearedZoneIds !== undefined && !isStringArray(raw.clearedZoneIds)) return null;
+  if (raw.unlockedShortcuts !== undefined && !isStringArray(raw.unlockedShortcuts)) return null;
   return raw as unknown as RunSuspendSaveV1;
 }
 

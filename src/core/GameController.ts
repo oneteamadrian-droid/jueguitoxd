@@ -38,6 +38,7 @@ import * as hubActions from './controller/controllerHubActions';
 import * as loopDriver from './controller/controllerLoop';
 import * as modals from './controller/controllerModals';
 import * as saveActions from './controller/controllerSaveActions';
+import * as worldRegionActions from './controller/controllerWorldRegion';
 import { createControllerState, emitHudNow, type ControllerState } from './controller/controllerState';
 import type { RunSavePreview } from './save/runSaveTypes';
 
@@ -406,6 +407,9 @@ export class GameController {
 
   public launchExpeditionFromHub(actIdOverride?: CampaignActId): void {
     hubActions.launchExpeditionFromHub(this, this.state, actIdOverride);
+  }
+  public enterWorldRegion(regionId?: string, sectorId?: string, spawnId?: string): void {
+    worldRegionActions.enterWorldRegionInController(this, this.state, regionId, sectorId, spawnId);
   }
 
   public interactHubStation(explicitStation?: HubStationId): HubStationId | null {

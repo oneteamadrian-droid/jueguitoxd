@@ -37,6 +37,7 @@ import {
   drawLowHpPeripheralPulse,
   drawSceneLighting,
 } from './layers/lightingLayer';
+import { buildWorldRegionVisualState, drawWorldRegionSector } from './layers/worldRegionLayer';
 import { drawBossBeamTelegraphs } from './layers/bossTelegraphsLayer';
 import {
   drawClassPlayerOverlays,
@@ -76,6 +77,7 @@ import type {
   PeakMomentVisualEvent,
   RendererViewportMetrics,
   SynergyVisualEvent,
+  WorldRegionVisualState,
 } from './rendererContract';
 
 /**
@@ -105,6 +107,7 @@ export class CanvasRenderer implements IGameRenderer {
   };
   private recentSynergyEvents: SynergyVisualEvent[] = [];
   private readonly dynamicLightPool = createDynamicLightPool();
+  private worldRegionVisualState: WorldRegionVisualState | null = null;
   private lowQualityLighting = false;
   private parryPulseSec = 0;
   private localHitstopSec = 0;
@@ -216,6 +219,7 @@ export class CanvasRenderer implements IGameRenderer {
 
   public getCameraFeedbackState(): CameraFeedbackState { return this.lastCameraFeedback; }
   public getDynamicLightsSnapshot(): DynamicLightsSnapshot { return buildDynamicLightsSnapshot(this.dynamicLightPool, this.lowQualityLighting); }
+  public getWorldRegionVisualState(): WorldRegionVisualState | null { return this.worldRegionVisualState; }
   public setLowQualityLighting(enabled: boolean): void {
     this.lowQualityLighting = Boolean(enabled);
     if (this.lowQualityLighting) this.dynamicLightPool.count = 0;
@@ -339,9 +343,15 @@ export class CanvasRenderer implements IGameRenderer {
       return;
     }
 
-    // 1. Cached offscreen 2.5D biome architecture (floor slabs, cracks, north wall niches, cutouts, AO)
-    drawBakedRoomArchitecture(ctx, world.room, palette, theme, getWorldRubbleVersion(world));
-    drawBiomeAnimatedRoomDetails(ctx, world.room, palette, this.pulseClock);
+    // 1. Cached offscreen 2.5D biome architecture OR LDtk semi-open WorldRegion sector
+    if (world.runtime.worldRegion) {
+      drawWorldRegionSector(ctx, world, palette, this.pulseClock);
+      this.worldRegionVisualState = buildWorldRegionVisualState(world);
+    } else {
+      this.worldRegionVisualState = null;
+      drawBakedRoomArchitecture(ctx, world.room, palette, theme, getWorldRubbleVersion(world));
+      drawBiomeAnimatedRoomDetails(ctx, world.room, palette, this.pulseClock);
+    }
     drawFloorDecals(ctx, world);
     drawBiomeTraps(ctx, world, this.pulseClock);
     drawArenaFloorProps(ctx, world, palette, this.pulseClock);
@@ -355,6 +365,8 @@ export class CanvasRenderer implements IGameRenderer {
       lowQuality: this.lowQualityLighting,
       pool: this.dynamicLightPool,
       peakColor: this.peakBurst && this.peakBurst.flashSec > 0 ? this.peakBurst.color : null,
+      cameraX: camera.x,
+      cameraY: camera.y,
     });
     drawDeployableNetworkTethers(ctx, world, this.activeDeployableLinks, alpha, this.pulseClock);
     drawShockwaves(ctx, world);

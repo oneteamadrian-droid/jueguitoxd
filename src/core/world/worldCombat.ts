@@ -15,6 +15,7 @@ import { onEnemyHitRelics, onPlayerDamageAbsorbRelics } from '../../systems/reli
 import { onClassSkillEnemyHit, onClassSkillPlayerDamageAbsorb } from '../../systems/skills/skillCombatHooks';
 import { onEquipmentDamageTaken, onEquipmentEnemyHit, onEquipmentPlayerDamageAbsorb } from '../../systems/rpg/equipmentCombatHooks';
 import { onSynergyEnemyHit, onSynergyGuardOrDamage } from '../../systems/synergyCombatHooks';
+import { damageRegionCoverInBlast } from '../../systems/worldRegionCollision';
 import { tryOpenSecretWallAt } from './balanceScaling';
 import { finalizeEnemyDeath } from './worldEnemyDeath';
 import { writeBestScore } from './worldPersistence';
@@ -123,6 +124,7 @@ export function detonateExplosion(
   world.spawnParticles(x, y, '#fef08a', FEEL.particles.explosionCore, 220, [2, 4.2]);
   world.addFloorDecal(x, y, 'scorch', '#09090b', Math.min(54, radius * 0.42), 0.56);
   tryOpenSecretWallAt(world, x, y, radius);
+  damageRegionCoverInBlast(world, x, y, radius, true);
 
   let enemiesHit = 0;
   for (let i = 0; i < world.enemies.length; i++) {

@@ -15,6 +15,7 @@ import type { BossVariantId, ExtendedEliteAffixId } from '../../data/rpgEncounte
 import type { NetEnemyVerbVisual } from '../enemyVerbTypes';
 import type { ActiveEliteAffixId, PlayerStats, PlayerSynergies, UpgradeOption } from '../entityTypes';
 import type { NetHubSnapshot } from '../hub/cityHubState';
+import type { NetWorldRegionSnapshot } from '../worldRegion/worldRegionTypes';
 import type {
   BossBeamTelegraph,
   ClassSkillZoneEntity,
@@ -368,6 +369,7 @@ export interface NetWorldSnapshot {
     options: string[];
   } | null;
   hubState?: NetHubSnapshot;
+  worldRegion?: NetWorldRegionSnapshot;
   tacticalProps?: NetTacticalPropState[];
   nullRings?: Array<{ id: number; x: number; y: number; radius: number; maxRadius: number; thickness: number }>;
   deathEchoes?: Array<{

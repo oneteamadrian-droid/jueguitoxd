@@ -6,7 +6,9 @@
  *   snapshot, restores every PRNG stream and invalidates `PlayerStatCache`.
  * Co-op (host / guest / multi-seat) is never eligible. Headless (zero DOM, zero Math.random).
  */
+import { DEFAULT_CAMPAIGN_ACT_ID } from '../../data/campaignActs';
 import { restoreRngStates, captureRngStates } from '../../engine/rngStreams';
+import { rehydrateWorldRegionRoomFromSave } from '../../systems/worldRegionRuntime';
 import { getCodexSnapshot, recordCodexDiscovery } from '../codex';
 import { invalidatePlayerStatCache } from '../combat/playerStatCache';
 import { evaluatePlayerSynergies } from '../../systems/synergyEvaluator';
@@ -35,9 +37,13 @@ export function isSoloRunSaveContext(world: World): boolean {
   return world.netRole === 'solo' && world.multiplayerMode === 'solo' && world.players.length <= 1;
 }
 
-/** A checkpoint can only be captured during an active solo stage-graph expedition. */
+/** A checkpoint can only be captured during an active solo stage-graph expedition or WorldRegion. */
 export function isRunSaveEligible(world: World): boolean {
-  return isSoloRunSaveContext(world) && world.runtime.stageGraph !== null && world.players.length === 1;
+  return (
+    isSoloRunSaveContext(world) &&
+    (world.runtime.stageGraph !== null || world.runtime.worldRegion !== null) &&
+    world.players.length === 1
+  );
 }
 
 export function serializePlayerState(player: PlayerEntity): SerializedPlayerState {
@@ -67,11 +73,12 @@ function isCurrentRoomHostile(world: World): boolean {
 
 export function buildRunSavePreview(world: World, session: RunSessionState): RunSavePreview | null {
   const graph = world.runtime.stageGraph;
-  if (!graph) return null;
+  const wr = world.runtime.worldRegion;
+  if (!graph && !wr) return null;
   return {
-    actId: graph.actId,
-    stageIndex: graph.stageIndex,
-    roomNodeId: graph.currentNodeId,
+    actId: graph ? graph.actId : DEFAULT_CAMPAIGN_ACT_ID,
+    stageIndex: graph ? graph.stageIndex : 1,
+    roomNodeId: graph ? graph.currentNodeId : wr!.activeSectorId,
     classId: world.player.classId ?? world.rpgProfile.selectedClassId ?? null,
     level: Math.max(1, Math.floor(world.rpgProfile.level || 1)),
     runSeconds: Math.max(0, Math.floor(session.runSeconds)),
@@ -148,6 +155,14 @@ export function captureRunSuspendSave(
       enemies: [...codex.enemies],
       affixes: [...codex.affixes],
     },
+    ...(world.runtime.worldRegion
+      ? {
+          activeRegionId: world.runtime.worldRegion.regionId,
+          activeSectorId: world.runtime.worldRegion.activeSectorId,
+          clearedZoneIds: [...world.runtime.worldRegion.clearedZoneIds],
+          unlockedShortcuts: [...world.runtime.worldRegion.unlockedShortcuts],
+        }
+      : {}),
   };
   return jsonClone(save);
 }
@@ -214,7 +229,26 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
 
   world.runtime = data.runtime;
   if (!world.runtime.synergyBySlot) world.runtime.synergyBySlot = {};
+  if (save.activeRegionId && save.activeSectorId) {
+    const prevWr = world.runtime.worldRegion;
+    world.runtime.worldRegion = {
+      regionId: save.activeRegionId,
+      activeSectorId: save.activeSectorId,
+      activeSpawnId: prevWr?.activeSpawnId ?? 'hub_entry',
+      brokenCoverBySector: prevWr?.brokenCoverBySector ?? {},
+      crackedCoverBySector: prevWr?.crackedCoverBySector ?? {},
+      clearedZoneIds: save.clearedZoneIds ? [...save.clearedZoneIds] : (prevWr?.clearedZoneIds ?? []),
+      triggeredZoneIds: save.clearedZoneIds ? [...save.clearedZoneIds] : (prevWr?.triggeredZoneIds ?? []),
+      activeEncounterZoneId: null,
+      unlockedShortcuts: save.unlockedShortcuts ? [...save.unlockedShortcuts] : (prevWr?.unlockedShortcuts ?? []),
+      usedInteractableIds: prevWr?.usedInteractableIds ?? [],
+      gateTransition: null,
+    };
+  }
   world.room = data.room;
+  if (world.runtime.worldRegion) {
+    rehydrateWorldRegionRoomFromSave(world);
+  }
   world.enemies = data.enemies;
   world.pickups = data.pickups;
   world.hazards = data.hazards;

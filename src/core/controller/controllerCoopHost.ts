@@ -30,6 +30,7 @@ import {
 import { isNearNarrativeLandmark } from '../world/worldEvents';
 import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { castDoorVote, createDoorVoteState } from '../world/runDoors';
+import { interactWorldRegionInController } from './controllerWorldRegion';
 import { emitHudNow, SNAPSHOT_EVERY_TICKS, type ControllerState } from './controllerState';
 
 export function coopAfterRunStart(ctrl: GameController, state: ControllerState): void {
@@ -65,7 +66,7 @@ export function runSquadSystems(ctrl: GameController, state: ControllerState, dt
         updateMovementSystem(w, ri, dt);
         updateWeaponSystem(w, ri, dt, () => undefined);
       });
-      drainRemoteOneShots(ctrl, p, ri);
+      drainRemoteOneShots(ctrl, state, p, ri);
     }
   }
 
@@ -108,17 +109,17 @@ export function runHubSquadSystems(ctrl: GameController, state: ControllerState,
   return updateCityHubSimulation(w, inputsBySlot, dt);
 }
 
-function drainRemoteOneShots(ctrl: GameController, p: PlayerEntity, ri: RemoteInput): void {
+function drainRemoteOneShots(ctrl: GameController, state: ControllerState, p: PlayerEntity, ri: RemoteInput): void {
   const w = ctrl.world;
   const sw = ri.takeWeaponSwitch();
   if (sw !== null) w.withPlayer(p, () => w.switchWeaponSlot(sw));
   const cy = ri.takeCycleDelta();
   if (cy !== null && p.unlockedWeapons.length > 1) w.withPlayer(p, () => w.cycleWeapon(cy));
-  if (ri.takeInteract()) hostInteract(ctrl, p.slot);
+  if (ri.takeInteract()) hostInteract(ctrl, state, p.slot);
 }
 
 /** Same priority order as the E key, but evaluated for a remote squad member. */
-function hostInteract(ctrl: GameController, slot: number): void {
+function hostInteract(ctrl: GameController, state: ControllerState, slot: number): void {
   const w = ctrl.world;
   const p = w.getPlayerBySlot(slot);
   if (!p || p.hp <= 0 || !ctrl.fsm.is('playing')) return;
@@ -129,6 +130,7 @@ function hostInteract(ctrl: GameController, slot: number): void {
     else if (w.isNearNpc()) ctrl.openRoomNpc();
     else if (w.isNearWeaponDrop()) ctrl.interactWeaponDrop();
     else if (interactWithNearbyTacticalProp(w, p)) return;
+    else if (interactWorldRegionInController(ctrl, state, slot)) return;
     else if (isNearNarrativeLandmark(w)) ctrl.openNarrativeEvent();
   });
 }
@@ -142,7 +144,7 @@ export function handleRemoteAction(
   if (ctrl.world.netRole !== 'host' || !a || typeof a.type !== 'string') return;
   switch (a.type) {
     case 'interact':
-      hostInteract(ctrl, slot);
+      hostInteract(ctrl, state, slot);
       break;
     case 'hub_interact':
       if (ctrl.fsm.is('hub')) {

@@ -182,6 +182,16 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
 
         {/* Right: Quick Hub Actions */}
         <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5">
+          {!hud.isRemoteClient && (
+            <button
+              type="button"
+              data-testid="hub-enter-outskirts-button"
+              onClick={() => controller.enterWorldRegion()}
+              className="y2k-cut-sm min-h-[44px] px-2.5 py-1 bg-[#141a29]/90 border border-[#38bdf8]/85 text-[#7dd3fc] font-mono text-[11px] font-bold uppercase cursor-pointer"
+            >
+              ⛰ Afueras
+            </button>
+          )}
           <button
             type="button"
             data-testid="hub-open-map-button"

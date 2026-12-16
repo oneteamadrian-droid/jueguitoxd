@@ -9,6 +9,7 @@ import { ANTI_STATIC_CONFIG } from './enemyAI/antiStaticPressure';
 import { isEnemyPhasedIntangible, tryParryEnemyStrike } from './enemyAI/verbCounterplayHooks';
 import { getGoldMultiplierFromRelics } from './RelicSystem';
 import { onGoldPickupRelics } from './relicMobilityHooks';
+import { damageRegionCoverInBlast } from './worldRegionCollision';
 
 function contactLabelForEnemy(e: EnemyEntity): string {
   if (e.isBoss) return e.bossName ?? 'Jefe de Etapa';
@@ -182,6 +183,7 @@ export function updateEnvironmentCollisions(
       world.spawnParticles(mortar.x, mortar.y, mortar.color, 18, 250, [2.4, 5.2]);
       world.addFloorDecal(mortar.x, mortar.y, 'scorch', '#09090b', mortar.radius * 0.45, 0.48);
       tryOpenSecretWallAt(world, mortar.x, mortar.y, mortar.radius, 'mortar');
+      damageRegionCoverInBlast(world, mortar.x, mortar.y, mortar.radius, true);
 
       if (mortar.spawnZoneKind && world.statusZones.length < 16) {
         const emberLife = mortar.emberDurationSec ?? ANTI_STATIC_CONFIG.hostileZoneDurationSec;

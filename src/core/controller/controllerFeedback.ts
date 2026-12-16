@@ -1,6 +1,7 @@
 import type { GameController } from '../GameController';
 import { FEEL } from '../../data/feel';
 import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
+import { interactWorldRegionInController } from './controllerWorldRegion';
 import { BOSS_INTRO_DURATION, emitHudNow, type ControllerState } from './controllerState';
 
 export function enterBossIntro(ctrl: GameController, state: ControllerState): void {
@@ -380,6 +381,8 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
         ctrl.interactWeaponDrop();
       } else if (interactWithNearbyTacticalProp(ctrl.world)) {
         emitHudNow(ctrl, state);
+      } else if (interactWorldRegionInController(ctrl, state)) {
+        return;
       } else {
         ctrl.openNarrativeEvent();
       }
