@@ -2,6 +2,7 @@ import { ARENA_CONFIG } from '../../core/config';
 import type { EnemyEntity, PlayerEntity, TurretPodEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { SYNERGY_COMBAT_VALUES } from '../../data/synergyBalance';
+import { getTurretEffectiveOverdriveBonus } from '../coopSynergyAndRescue';
 import {
   canSpawnRelicProjectile,
   getEffectiveFireCooldown,
@@ -365,7 +366,8 @@ export function updateExoticSummons(world: World, dt: number): void {
     if (overdriveActive) {
       turret.overdriveTimer = Math.max(0, (turret.overdriveTimer ?? 0) - dt);
     }
-    const fireRateMult = overdriveActive ? 1 + SYNERGY_COMBAT_VALUES.zoneOverdriveFireRateBonus : 1;
+    const fireRateMult = 1 + getTurretEffectiveOverdriveBonus(world, turret);
+    void SYNERGY_COMBAT_VALUES;
     turret.fireCooldown -= dt * fireRateMult;
     if (turret.fireCooldown > 0) continue;
 

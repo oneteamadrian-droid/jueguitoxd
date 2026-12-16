@@ -8,6 +8,7 @@ import type { PointerState } from '../engine/InputManager';
 import type { DeployableNetworkLinkState } from '../systems/synergyDeployableNetwork';
 import type { FactionWorldVisualState } from '../systems/factionWorldState';
 import type { SystemicWorldVisualState } from './layers/systemicWorldLayer';
+import type { CoopAndBossVisualState } from './layers/coopAndBossLayer';
 import type {
   EnemyChannelProgressVisual,
   EnemyDirectionalShieldVisual,
@@ -30,6 +31,7 @@ export type {
   WorldRegionVisualState,
   FactionWorldVisualState,
   SystemicWorldVisualState,
+  CoopAndBossVisualState,
 };
 
 /** Structured Fantasy tier unlock event exposed on IGameRenderer for Canvas2D & Pixi parity. */
@@ -180,6 +182,8 @@ export interface IGameRenderer {
   getFactionWorldVisualState?(): FactionWorldVisualState | null;
   /** Optional read-only accessor for systemic steam clouds, Recovery Echo beacon & Waypoints. */
   getSystemicWorldVisualState?(): SystemicWorldVisualState;
+  /** Optional read-only accessor for co-op sync arcs, revive rings, world pings & dynamic boss arena hazards. */
+  getCoopAndBossVisualState?(): CoopAndBossVisualState;
   /** Optional toggle for low-quality mode (disables additive 2D lighting cleanly). */
   setLowQualityLighting?(enabled: boolean): void;
   /** Optional visual parry rim pulse notification. */

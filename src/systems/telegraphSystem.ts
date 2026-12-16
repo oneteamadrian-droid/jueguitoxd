@@ -15,6 +15,8 @@ import {
 } from '../data/telegraphRules';
 import { releaseAttackToken } from './enemyAI/enemyAITactics';
 import { onT3ChannelInterruptedSystemic } from './systemicInterconnect';
+import { applyClutchReviveShortcut } from './coopSynergyAndRescue';
+import { onArenaBossT3Interrupted } from './enemyAI/arenaBossAI';
 
 export {
   collectEnemyEncounterVisualState,
@@ -218,7 +220,9 @@ export function tryInterruptEnemyChannel(
     manaRefund = spec.interruptManaRefund;
     world.withPlayer(interrupter, () => world.restoreMana(manaRefund, false));
     onT3ChannelInterruptedSystemic(world, interrupter);
+    applyClutchReviveShortcut(world, interrupter, 't3_interrupt');
   }
+  if (enemy.isBoss) onArenaBossT3Interrupted(world, enemy);
 
   world.spawnShockwave(enemy.x, enemy.y, enemy.radius + 64, '#22d3ee', 0.32);
   world.spawnParticles(enemy.x, enemy.y, '#a855f7', 16, 230, [2.2, 4.4]);

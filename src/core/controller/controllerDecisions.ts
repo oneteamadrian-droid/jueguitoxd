@@ -34,6 +34,7 @@ import {
 } from '../../systems/decisionNodeRuntime';
 import { claimDepartureBlessing, claimSectorAFieldSupply } from '../../systems/factionWorldState';
 import { purchaseHubSmuggledStash } from '../../systems/systemicInterconnect';
+import { emitTacticalPing, type TacticalPingKind } from '../../systems/coopSynergyAndRescue';
 import {
   activateWorldWaypoint,
   equipMasteredWeaponInHub,
@@ -66,7 +67,8 @@ export type DecisionActionPayload =
   | { kind: 'fast_travel'; targetId: string }
   | { kind: 'set_hub_attunement'; tag?: RunFantasyId }
   | { kind: 'equip_mastered_weapon'; weaponId: WeaponId }
-  | { kind: 'buy_smuggled_stash' };
+  | { kind: 'buy_smuggled_stash' }
+  | { kind: 'tactical_ping'; pingKind?: TacticalPingKind; x?: number; y?: number };
 
 function finalizeModalChoice(ctrl: GameController, state: ControllerState, optionId: string): void {
   const ds = ensureDecisionWorldState(ctrl.world);
@@ -337,6 +339,20 @@ export function dispatchDecisionAction(
     notify(state, res.message);
     emitHudNow(ctrl, state);
     return { ok: res.ok, message: res.message };
+  }
+  if (action.kind === 'tactical_ping') {
+    const me = ctrl.world.getLocalPlayer();
+    const ptr = ctrl.input.pointer;
+    const tx = action.x ?? (ptr.inside ? ptr.worldX : me.x + Math.cos(me.aimAngle) * 110);
+    const ty = action.y ?? (ptr.inside ? ptr.worldY : me.y + Math.sin(me.aimAngle) * 110);
+    if (ctrl.world.netRole === 'client') {
+      ctrl.net.sendAction({ type: 'tactical_ping', pingKind: action.pingKind, pingX: Math.round(tx), pingY: Math.round(ty) });
+      ctrl.audio.playTacticalPing(action.pingKind ?? 'target');
+      return { ok: true };
+    }
+    const ping = emitTacticalPing(ctrl.world, me.slot, action.pingKind, tx, ty);
+    if (ping) ctrl.audio.playTacticalPing(ping.kind);
+    return { ok: Boolean(ping) };
   }
   return { ok: false };
 }

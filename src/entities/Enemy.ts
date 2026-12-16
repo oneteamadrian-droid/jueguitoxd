@@ -6,6 +6,7 @@ import { getBossConfig } from '../data/bosses';
 import { ENCOUNTER_CONSTANTS } from '../data/encounters';
 import { NEW_ENEMY_ARCHETYPE_MAP } from '../data/enemyArchetypesNew';
 import type { SeededRng } from '../engine/SeededRng';
+import { normalizeLegacyEnemyOnCreate } from '../systems/enemyAI/legacyRosterOverhaul';
 
 export interface EnemyArchetypeConfig {
   radius: number;
@@ -232,7 +233,7 @@ export function createEnemy(
     maxShield = Math.max(maxShield, Math.round(maxHp * ENCOUNTER_CONSTANTS.bastionShieldHpRatio));
   }
 
-  return {
+  const enemy: EnemyEntity = {
     id,
     archetype,
     isElite,
@@ -307,4 +308,6 @@ export function createEnemy(
     recoilKick: 0,
     trail: [],
   };
+  normalizeLegacyEnemyOnCreate(enemy, stageNumber, progress.roomInStage, roomNumber, eliteHpMult);
+  return enemy;
 }

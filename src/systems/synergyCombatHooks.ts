@@ -27,6 +27,7 @@ import {
 } from './synergyPeakMoments';
 import { scalePassiveProcDamage } from './weapons/combatCommitmentAndParry';
 import { onDecisionParrySuccess } from './decisionNodeEffects';
+import { applyClutchReviveShortcut, recordCoopParryOrFractureSetup } from './coopSynergyAndRescue';
 import { getVaporConductorChainBonus, markEnemyDisplaced } from './systemicInterconnect';
 
 export { advancePeakMomentCharge } from './synergyPeakMoments';
@@ -148,6 +149,8 @@ export function onSynergyParrySuccess(world: World, player: PlayerEntity, meleeD
   }
   advancePeakMomentCharge(world, player, 'parry_riposte', 1);
   onDecisionParrySuccess(world, player);
+  recordCoopParryOrFractureSetup(world, player);
+  applyClutchReviveShortcut(world, player, 'parry');
 }
 
 export function onSynergyDash(world: World, player: PlayerEntity, _dirX: number, _dirY: number): void {

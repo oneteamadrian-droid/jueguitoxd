@@ -1,5 +1,6 @@
 import type { BossVariantId, ExtendedEliteAffixId } from '../../data/rpgEncounters';
 import type { CompactWireWorldRegion } from '../../core/worldRegion/worldRegionNetSync';
+import type { CompactWireCoopBoss } from './coopBossCodec';
 import type { RunFantasyId } from '../../data/runFantasies';
 import type {
   ActiveEliteAffixId,
@@ -82,10 +83,14 @@ export interface RemoteClientAction {
     | 'interact'
     | 'vote_door'
     | 'hub_interact'
-    | 'hub_portal_ready';
+    | 'hub_portal_ready'
+    | 'tactical_ping';
   upgradeId?: string;
   slotIndex?: 0 | 1;
   doorId?: string;
+  pingKind?: 'target' | 'danger' | 'assist';
+  pingX?: number;
+  pingY?: number;
 }
 
 const SERVER_URL_KEY = 'jueguitoxd.serverUrl';
@@ -402,6 +407,7 @@ export interface CompactWireSnapshot {
   tp?: CompactWireTacticalProp[];
   nr?: Array<[number, number, number, number, number, number]>;
   de?: Array<[number, EnemyArchetype, number, number, number, number, number, number, number]>;
+  cx?: CompactWireCoopBoss;
   fx?: NetFxEvent[];
 }
 

@@ -20,6 +20,7 @@ import { FACTION_ALLY_THRESHOLD, getCoreFactionRep } from './factionWorldState';
 import { evaluatePlayerSynergies, hasFantasyTier, markPlayerSynergiesDirty } from './synergyEvaluator';
 import { advancePeakMomentCharge, onMpCycleCompleted } from './synergyPeakMoments';
 import { findWalkableSectorPosition, getActiveSectorLookup, getEffectiveCollisionCell } from './worldRegionCollision';
+import { isInRiftWeaverFloodedWater } from './enemyAI/arenaBossAI';
 
 export const STEAM_CLOUD_DURATION_SEC = 2.5 as const;
 export const STEAM_CLOUD_RADIUS_PX = 110 as const;
@@ -83,6 +84,7 @@ export function ensureSystemicState(world: World): SystemicInterconnectState {
 }
 
 export function isShallowWaterAt(world: World, x: number, y: number): boolean {
+  if (isInRiftWeaverFloodedWater(world, x, y)) return true;
   const active = getActiveSectorLookup(world);
   if (!active) return false;
   const { sector } = active;
@@ -94,14 +96,13 @@ export function isShallowWaterAt(world: World, x: number, y: number): boolean {
 
 /** Vapor Conductor: embers/slag overlapping `shallow_water` spawn a 2.5s, 110px steam cloud (<= 0.40 opacity). */
 export function trySpawnVaporConductorCloud(world: World, x: number, y: number, overlapRadiusPx = 0): ConductiveSteamCloud | null {
-  const active = getActiveSectorLookup(world);
-  if (!active) return null;
-  const { sector } = active;
-  const ts = sector.tileSize;
   let wx = x;
   let wy = y;
   let found = isShallowWaterAt(world, x, y);
-  if (!found && overlapRadiusPx > 0) {
+  const active = getActiveSectorLookup(world);
+  if (!found && active && overlapRadiusPx > 0) {
+    const { sector } = active;
+    const ts = sector.tileSize;
     const minC = Math.max(0, Math.floor((x - overlapRadiusPx) / ts));
     const maxC = Math.min(sector.cols - 1, Math.floor((x + overlapRadiusPx) / ts));
     const minR = Math.max(0, Math.floor((y - overlapRadiusPx) / ts));

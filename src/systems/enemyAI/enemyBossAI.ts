@@ -15,6 +15,7 @@ import {
   startBossPatternWindup,
   updateBossPatternActive,
 } from './bossPatterns';
+import { evaluateArenaBossPhaseTransition, isArenaBossEntity, updateArenaBossAI } from './arenaBossAI';
 
 function clearHostileProjectilesNearBoss(world: World, e: EnemyEntity, radius: number): void {
   const rSq = radius * radius;
@@ -109,6 +110,9 @@ function enterBossPhase(
  * advances 1 -> 2, holds invulnerability for ~1.1s, then immediately advances 2 -> 3.
  */
 export function evaluateBossPhaseTransition(world: World, e: EnemyEntity): boolean {
+  if (isArenaBossEntity(world, e)) {
+    return evaluateArenaBossPhaseTransition(world, e);
+  }
   if (!e.isBoss || e.dying || e.hp <= 0 || e.phaseTransitionTimer > 0) {
     return false;
   }
@@ -139,6 +143,10 @@ export function updateBossAI(
   angleToPlayer: number,
   chillMult: number,
 ): void {
+  if (isArenaBossEntity(world, e)) {
+    updateArenaBossAI(world, e, player, dt, ambientOnly, angleToPlayer, chillMult);
+    return;
+  }
   const cfg = getBossConfig(e.bossArchetype, world.room.biomeIndex);
 
   if (e.phaseTransitionTimer > 0) {

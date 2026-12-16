@@ -1,5 +1,6 @@
 import type { CharacterAppearance, NetWorldSnapshot, WeaponId } from '../../core/types';
 import { decodeWorldRegionWire, encodeWorldRegionWire } from '../../core/worldRegion/worldRegionNetSync';
+import { decodeCoopBossWire, encodeCoopBossWire } from './coopBossCodec';
 import {
   decodeClassSkillZonesWire,
   decodeDeathEchoesWire,
@@ -261,6 +262,8 @@ export class SnapshotDeltaEncoder {
     if (wireRings) wire.nr = wireRings;
     const wireEchoes = encodeDeathEchoesWire(snap.deathEchoes);
     if (wireEchoes) wire.de = wireEchoes;
+    const wireCoopBoss = encodeCoopBossWire(snap.coopBoss);
+    if (wireCoopBoss) wire.cx = wireCoopBoss;
     if (snap.fxEvents.length > 0) wire.fx = snap.fxEvents;
     return wire;
   }
@@ -454,6 +457,7 @@ export class SnapshotDeltaDecoder {
       ...(raw.tp ? { tacticalProps: decodeTacticalPropsWire(raw.tp) } : {}),
       ...(raw.nr ? { nullRings: decodeNullRingsWire(raw.nr) } : {}),
       ...(raw.de ? { deathEchoes: decodeDeathEchoesWire(raw.de) } : {}),
+      ...(raw.cx ? { coopBoss: decodeCoopBossWire(raw.cx) } : {}),
       fxEvents: raw.fx ?? [],
     };
   }

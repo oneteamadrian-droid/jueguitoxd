@@ -27,6 +27,7 @@ import { resetTransientRunStore } from './runStateStore';
 import { decorateRoomWithRouteAndSecrets, initActGraphForStage, resolveDoorTransition } from './routeRoomSetup';
 import { transitionStageRoomByDoor } from '../expedition/stageRoomPersistence';
 import { petKindForStage } from './worldPersistence';
+import { resetEncounterReviveCaps } from '../../systems/coopSynergyAndRescue';
 import { getVfxRng } from './worldVfx';
 
 const MAX_FLOOR_DECALS = FEEL.particles.maxFloorDecals;
@@ -309,6 +310,7 @@ function placePlayerAtSpawn(world: World): void {
       p.reviveProgress = 0;
     }
   }
+  resetEncounterReviveCaps(world);
 
   if (world.pet) {
     const lead = world.players[0] ?? world.player;
