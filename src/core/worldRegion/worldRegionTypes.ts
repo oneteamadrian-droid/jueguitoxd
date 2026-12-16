@@ -1,0 +1,234 @@
+/**
+ * Backend-agnostic Intermediate Representation (WorldRegionIR) for LDtk 1.5+ semi-open regions,
+ * serializable live runtime state, co-op snapshot payload, and IGameRenderer visual snapshot contract.
+ * Pure headless TypeScript (zero DOM, zero Math.random).
+ */
+import type { BiomeId } from '../types';
+import type { EncounterCompositionId } from '../../systems/encounterDirector';
+
+export const WORLD_REGION_TILE_SIZE = 64 as const;
+export const WORLD_REGION_COVER_MAX_HP = 2 as const;
+export const COOP_SECTOR_GATE_COUNTDOWN_SEC = 3.0 as const;
+
+/** IntGrid `Collision` codes compiled into a flat Uint8Array for O(1) queries. */
+export const REGION_CELL = {
+  EMPTY: 0,
+  WALL: 1,
+  PIT: 2,
+  COVER: 3,
+  BRIDGE: 4,
+} as const;
+
+export type CollisionCellCode = (typeof REGION_CELL)[keyof typeof REGION_CELL];
+
+export type TerrainSurfaceFlag = 'stone' | 'embers' | 'shallow_water';
+
+export const TERRAIN_SURFACE_CODE: Readonly<Record<TerrainSurfaceFlag, number>> = {
+  stone: 0,
+  embers: 1,
+  shallow_water: 2,
+};
+
+export const TERRAIN_SURFACE_BY_CODE: readonly TerrainSurfaceFlag[] = [
+  'stone',
+  'embers',
+  'shallow_water',
+];
+
+export type RegionRespawnMode = 'never' | 'on_reenter' | 'elite_once';
+
+export type InteractableNodeKind = 'expedition_portal' | 'camp_forge' | 'shrine' | 'npc_hub';
+
+export interface TerrainTileIR {
+  readonly col: number;
+  readonly row: number;
+  readonly tileId: number;
+  readonly surface: TerrainSurfaceFlag;
+}
+
+export interface RegionLightIR {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly color: string;
+  readonly radius: number;
+  readonly flicker: number;
+}
+
+export interface PlayerSpawnEntityIR {
+  readonly kind: 'PlayerSpawn';
+  readonly id: string;
+  readonly spawnId: string;
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface SectorGateEntityIR {
+  readonly kind: 'SectorGate';
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly targetSectorId: string;
+  readonly targetSpawnId: string;
+  readonly lockKey?: string;
+  readonly label: string;
+}
+
+export interface ShortcutSwitchEntityIR {
+  readonly kind: 'ShortcutSwitch';
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly shortcutId: string;
+  readonly unlocksGateKey: string;
+  readonly label: string;
+}
+
+export interface EncounterZoneEntityIR {
+  readonly kind: 'EncounterZone';
+  readonly id: string;
+  readonly zoneId: string;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly budget: number;
+  readonly squadPool: readonly EncounterCompositionId[];
+  readonly respawnMode: RegionRespawnMode;
+  readonly isElite: boolean;
+}
+
+export interface InteractableNodeEntityIR {
+  readonly kind: 'InteractableNode';
+  readonly id: string;
+  readonly nodeId: string;
+  readonly nodeKind: InteractableNodeKind;
+  readonly x: number;
+  readonly y: number;
+  readonly radius: number;
+  readonly label: string;
+}
+
+export interface WorldSectorIR {
+  readonly id: string;
+  readonly name: string;
+  readonly biomeId: BiomeId;
+  readonly biomeIndex: number;
+  readonly cols: number;
+  readonly rows: number;
+  readonly tileSize: number;
+  readonly widthPx: number;
+  readonly heightPx: number;
+  /** Flat row-major Uint8Array (`rows * cols`) with values from `REGION_CELL`. */
+  readonly collisionGrid: Uint8Array;
+  /** Flat row-major Uint8Array (`rows * cols`) with values from `TERRAIN_SURFACE_CODE`. */
+  readonly terrainSurfaceGrid: Uint8Array;
+  /** Flat row-major Uint16Array (`rows * cols`) of LDtk tile IDs (64x64 logical). */
+  readonly terrainTileIds: Uint16Array;
+  readonly terrainTiles: readonly TerrainTileIR[];
+  readonly spawns: readonly PlayerSpawnEntityIR[];
+  readonly gates: readonly SectorGateEntityIR[];
+  readonly switches: readonly ShortcutSwitchEntityIR[];
+  readonly encounterZones: readonly EncounterZoneEntityIR[];
+  readonly interactables: readonly InteractableNodeEntityIR[];
+  readonly lights: readonly RegionLightIR[];
+}
+
+export interface WorldRegionIR {
+  readonly regionId: string;
+  readonly title: string;
+  readonly tileSize: typeof WORLD_REGION_TILE_SIZE;
+  readonly entrySectorId: string;
+  readonly entrySpawnId: string;
+  readonly sectors: readonly WorldSectorIR[];
+  readonly sectorById: Readonly<Record<string, WorldSectorIR>>;
+}
+
+export interface SectorGateTransitionState {
+  gateId: string;
+  targetSectorId: string;
+  targetSpawnId: string;
+  countdownSec: number;
+  maxCountdownSec: number;
+  insideSlots: number[];
+  aliveCount: number;
+}
+
+/** Serializable live runtime state stored at `world.runtime.worldRegion`. */
+export interface WorldRegionRuntimeState {
+  regionId: string;
+  activeSectorId: string;
+  activeSpawnId: string;
+  /** Flat tile indices (`row * cols + col`) of permanently broken cover cells per sector. */
+  brokenCoverBySector: Record<string, number[]>;
+  /** Flat tile indices of damaged (1 HP remaining) cover cells per sector. */
+  crackedCoverBySector: Record<string, number[]>;
+  clearedZoneIds: string[];
+  triggeredZoneIds: string[];
+  activeEncounterZoneId: string | null;
+  unlockedShortcuts: string[];
+  usedInteractableIds: string[];
+  gateTransition: SectorGateTransitionState | null;
+}
+
+/** Compact co-op snapshot payload synchronized from host to clients. */
+export interface NetWorldRegionSnapshot {
+  regionId: string;
+  sectorId: string;
+  brokenCovers: number[];
+  crackedCovers: number[];
+  clearedZoneIds: string[];
+  unlockedShortcuts: string[];
+  usedInteractableIds: string[];
+  gateId?: string;
+  gateCountdownSec?: number;
+  gateInsideSlots?: number[];
+}
+
+/** Read-only backend-agnostic visual state exposed by `IGameRenderer.getWorldRegionVisualState?()`. */
+export interface WorldRegionVisualState {
+  readonly regionId: string;
+  readonly sectorId: string;
+  readonly sectorName: string;
+  readonly cols: number;
+  readonly rows: number;
+  readonly tileSize: number;
+  readonly terrainTiles: readonly TerrainTileIR[];
+  readonly brokenCovers: readonly number[];
+  readonly crackedCovers: readonly number[];
+  readonly gates: readonly {
+    readonly id: string;
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+    readonly label: string;
+    readonly locked: boolean;
+    readonly lockKey?: string;
+    readonly countdownSec: number;
+    readonly insideCount: number;
+    readonly aliveCount: number;
+  }[];
+  readonly switches: readonly {
+    readonly id: string;
+    readonly shortcutId: string;
+    readonly unlocksGateKey: string;
+    readonly x: number;
+    readonly y: number;
+    readonly unlocked: boolean;
+    readonly label: string;
+  }[];
+  readonly interactables: readonly {
+    readonly id: string;
+    readonly nodeId: string;
+    readonly nodeKind: InteractableNodeKind;
+    readonly x: number;
+    readonly y: number;
+    readonly radius: number;
+    readonly label: string;
+    readonly used: boolean;
+  }[];
+  readonly lights: readonly RegionLightIR[];
+}

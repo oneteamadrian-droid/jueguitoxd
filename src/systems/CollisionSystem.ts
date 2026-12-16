@@ -7,6 +7,7 @@ import { damageTacticalProp, getWorldTacticalProps, isSolidTacticalProp } from '
 import { getVfxRng } from '../core/world/worldVfx';
 import { FEEL } from '../data/feel';
 import { updateEnvironmentCollisions } from './collisionEnvironment';
+import { resolveWorldRegionProjectileCollision } from './worldRegionCollision';
 import { checkFrontalShieldReflection } from './enemyAI/eliteActiveAffixes';
 import { checkNewArchetypeOrAffixShieldBlock, detonateReflectedCinderShell, isEnemyPhasedIntangible } from './enemyAI/verbCounterplayHooks';
 import { getRelicCount } from './RelicSystem';
@@ -185,6 +186,7 @@ export function updateCollisionSystem(world: World, dt: number): void {
       return;
     }
 
+    if (resolveWorldRegionProjectileCollision(world, proj)) return;
     const wall = ARENA_CONFIG.wallThickness;
     const hitLeft = proj.x < wall;
     const hitRight = proj.x > room.width - wall;

@@ -1,6 +1,7 @@
 import { ARENA_CONFIG } from '../../core/config';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import { clampEntityToArena, resolveCircleVsCircle, resolveCircleVsRect, type World } from '../../core/World';
+import { resolveWorldRegionActorCollision } from '../worldRegionCollision';
 import { ANTI_CAMPING_BALANCE, getStageEnemyProjSpeedMultiplier } from '../../data/balance';
 import type { PointerState } from '../../engine/InputManager';
 import type { SeededRng } from '../../engine/SeededRng';
@@ -216,6 +217,9 @@ export function integrateAndResolveEnemyMotion(world: World, e: EnemyEntity, dt:
     if (!haz.detonated) {
       resolveCircleVsCircle(e, haz);
     }
+  }
+  if (resolveWorldRegionActorCollision(world, e, false)) {
+    hitWall = true;
   }
   if (clampEntityToArena(e, world.room)) {
     hitWall = true;

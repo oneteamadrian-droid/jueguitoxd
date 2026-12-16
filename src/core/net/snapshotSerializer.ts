@@ -1,4 +1,5 @@
 import { buildNetHubSnapshot } from '../hub/cityHubState';
+import { buildNetWorldRegionSnapshot } from '../worldRegion/worldRegionNetSync';
 import { buildNetTacticalProps } from '../world/tacticalRoomProps';
 import { serializeNetPlayerSynergy } from '../../systems/synergyEvaluator';
 import {
@@ -302,6 +303,7 @@ export function buildNetSnapshot(
         }
       : {}),
     ...(ctx.phase === 'hub' ? { hubState: buildNetHubSnapshot(world) } : {}),
+    ...(world.runtime.worldRegion ? { worldRegion: buildNetWorldRegionSnapshot(world) } : {}),
     ...(ctx.phase !== 'hub' ? (() => { const tp = buildNetTacticalProps(world); return tp.length > 0 ? { tacticalProps: tp } : {}; })() : {}),
     ...(world.runtime.nullRings.length > 0
       ? {

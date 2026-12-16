@@ -1,4 +1,5 @@
 import type { CharacterAppearance, NetWorldSnapshot, WeaponId } from '../../core/types';
+import { decodeWorldRegionWire, encodeWorldRegionWire } from '../../core/worldRegion/worldRegionNetSync';
 import {
   decodeClassSkillZonesWire,
   decodeDeathEchoesWire,
@@ -252,6 +253,8 @@ export class SnapshotDeltaEncoder {
     if (snap.doorVote?.active) wire.dv = snap.doorVote;
     const wireHub = encodeHubStateWire(snap.hubState);
     if (wireHub) wire.hs = wireHub;
+    const wireWr = encodeWorldRegionWire(snap.worldRegion);
+    if (wireWr) wire.wr = wireWr;
     const wireProps = encodeTacticalPropsWire(snap.tacticalProps);
     if (wireProps) wire.tp = wireProps;
     const wireRings = encodeNullRingsWire(snap.nullRings);
@@ -447,6 +450,7 @@ export class SnapshotDeltaDecoder {
       ...(raw.vni ? { visitedNodeIds: raw.vni } : {}),
       ...(raw.dv ? { doorVote: raw.dv } : {}),
       ...(raw.hs ? { hubState: decodeHubStateWire(raw.hs) } : {}),
+      ...(raw.wr ? { worldRegion: decodeWorldRegionWire(raw.wr) } : {}),
       ...(raw.tp ? { tacticalProps: decodeTacticalPropsWire(raw.tp) } : {}),
       ...(raw.nr ? { nullRings: decodeNullRingsWire(raw.nr) } : {}),
       ...(raw.de ? { deathEchoes: decodeDeathEchoesWire(raw.de) } : {}),

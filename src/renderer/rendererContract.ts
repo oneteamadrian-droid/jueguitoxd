@@ -1,5 +1,6 @@
 import type { GamePhase } from '../core/types';
 import type { World } from '../core/World';
+import type { WorldRegionVisualState } from '../core/worldRegion/worldRegionTypes';
 import type { CatalystId, RunFantasyId } from '../data/runFantasies';
 import { RENDER_LAYER_ORDER, SYNERGY_VFX_POLICY } from '../data/synergyBalance';
 import type { Camera } from '../engine/Camera';
@@ -24,6 +25,7 @@ export type {
   EnemyEncounterVisualSnapshot,
   EnemyTetherLinkVisual,
   UnifiedTelegraphVisual,
+  WorldRegionVisualState,
 };
 
 /** Structured Fantasy tier unlock event exposed on IGameRenderer for Canvas2D & Pixi parity. */
@@ -168,6 +170,8 @@ export interface IGameRenderer {
   getCameraFeedbackState?(): CameraFeedbackState;
   /** Optional read-only accessor for prioritized pooled 2D dynamic lights (up to 24 lights, zero allocs/frame). */
   getDynamicLightsSnapshot?(): DynamicLightsSnapshot;
+  /** Optional read-only accessor for active LDtk WorldRegion terrain, cover, gates, switches & lights (Canvas2D & Pixi parity). */
+  getWorldRegionVisualState?(): WorldRegionVisualState | null;
   /** Optional toggle for low-quality mode (disables additive 2D lighting cleanly). */
   setLowQualityLighting?(enabled: boolean): void;
   /** Optional visual parry rim pulse notification. */

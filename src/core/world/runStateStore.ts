@@ -13,6 +13,7 @@ import { createProcExecutionContext, type ProcExecutionContext } from '../combat
 import type { PlayerSynergyRuntime } from '../../systems/synergyEvaluator';
 import type { StageGraph } from '../expedition/stageGraphGenerator';
 import type { PersistedStageRoomState } from '../expedition/stageRoomPersistence';
+import type { WorldRegionRuntimeState } from '../worldRegion/worldRegionTypes';
 
 export interface WorldPropRuntime {
   props: TacticalPropEntity[];
@@ -63,6 +64,7 @@ export interface RunStateStore {
   deathEchoes: DeathEchoPhantom[];
   stageGraph: StageGraph | null;
   roomStatesByNodeId: Record<string, PersistedStageRoomState>;
+  worldRegion: WorldRegionRuntimeState | null;
   nextEntityId: number;
   nextLogId: number;
 }
@@ -120,6 +122,7 @@ export function createRunStateStore(): RunStateStore {
     deathEchoes: [],
     stageGraph: null,
     roomStatesByNodeId: {},
+    worldRegion: null,
     nextEntityId: 1,
     nextLogId: 1,
   };
@@ -135,6 +138,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.deathEchoes = [];
   store.stageGraph = null;
   store.roomStatesByNodeId = {};
+  store.worldRegion = null;
 }
 
 export function allocDeterministicLogId(store: RunStateStore, prefix: string, seed: string): string {

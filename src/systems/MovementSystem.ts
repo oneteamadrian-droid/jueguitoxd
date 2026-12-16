@@ -10,6 +10,7 @@ import { onPlayerDashRelics } from './relicMobilityHooks';
 import { onClassSkillPlayerDash } from './skills/skillCombatHooks';
 import { onEquipmentPlayerDash, tickPlayerEquipmentTimers } from './rpg/equipmentCombatHooks';
 import { onSynergyDash } from './synergyCombatHooks';
+import { resolveWorldRegionActorCollision } from './worldRegionCollision';
 
 const DASH_DURATION = 0.14;
 
@@ -205,5 +206,6 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
       radius: world.room.narrativeLandmark.radius,
     });
   }
+  resolveWorldRegionActorCollision(world, player, player.dashTimer > 0);
   clampEntityToArena(player, world.room);
 }

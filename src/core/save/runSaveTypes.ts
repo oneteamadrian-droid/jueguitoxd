@@ -113,4 +113,9 @@ export interface RunSuspendSaveV1 {
   world: RunSaveWorldState;
   /** Preserves discovered Fantasies, Catalysts, and Peak Moments across Save & Exit -> Reload. */
   codexDiscoveries?: RunSaveCodexDiscoveries;
+  /** Optional semi-open LDtk WorldRegion persistence fields (backward-compatible). */
+  activeRegionId?: string;
+  activeSectorId?: string;
+  clearedZoneIds?: string[];
+  unlockedShortcuts?: string[];
 }

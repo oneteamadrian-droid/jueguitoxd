@@ -107,7 +107,7 @@ export function saveAndExitRun(
   let saved = false;
 
   if (hostile) {
-    const curNodeId = ctrl.world.runtime.stageGraph?.currentNodeId ?? '';
+    const curNodeId = ctrl.world.runtime.stageGraph?.currentNodeId ?? ctrl.world.runtime.worldRegion?.activeSectorId ?? '';
     const existing = state.roomEntryCheckpoint;
     const toPersist =
       existing && existing.preview.roomNodeId === curNodeId

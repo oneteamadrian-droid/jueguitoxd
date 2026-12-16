@@ -7,6 +7,7 @@ import { coopHostAfterTick, runHubSquadSystems, runSquadSystems } from './contro
 import { enterBossIntro, pollGamepad, syncSoundtrack } from './controllerFeedback';
 import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controllerModals';
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
+import { stepWorldRegionInController } from './controllerWorldRegion';
 import {
   buildHudKey,
   emitHudNow,
@@ -78,7 +79,17 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
     ctrl.audio.setBossMusicIntensity(livingBoss.bossPhase);
   }
 
-  const outcome = updateProgressionSystem(ctrl.world, fixedDt);
+  const inWorldRegion = stepWorldRegionInController(ctrl, state, fixedDt);
+  const outcome = inWorldRegion
+    ? (() => {
+        ctrl.world.roomElapsedTime += fixedDt;
+        if (ctrl.world.allPlayersDown()) {
+          ctrl.world.defeatBeatTimer -= fixedDt;
+          return { advanceDirectRoom: false, enterUpgradeDraft: false, triggerGameOver: ctrl.world.defeatBeatTimer <= 0 };
+        }
+        return { advanceDirectRoom: false, enterUpgradeDraft: false, triggerGameOver: false };
+      })()
+    : updateProgressionSystem(ctrl.world, fixedDt);
   // If completing a Challenge Obelisk offered a 3rd weapon while player holds 2 -> open weapon_swap!
   if (ctrl.world.pendingWeaponOffer && ctrl.world.upgradeMode === 'weapon_swap' && ctrl.fsm.is('playing')) {
     ctrl.input.clearAll();

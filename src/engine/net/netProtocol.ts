@@ -1,4 +1,5 @@
 import type { BossVariantId, ExtendedEliteAffixId } from '../../data/rpgEncounters';
+import type { CompactWireWorldRegion } from '../../core/worldRegion/worldRegionNetSync';
 import type { RunFantasyId } from '../../data/runFantasies';
 import type {
   ActiveEliteAffixId,
@@ -397,6 +398,7 @@ export interface CompactWireSnapshot {
   vni?: string[];
   dv?: NetWorldSnapshot['doorVote'];
   hs?: CompactWireHubState;
+  wr?: CompactWireWorldRegion;
   tp?: CompactWireTacticalProp[];
   nr?: Array<[number, number, number, number, number, number]>;
   de?: Array<[number, EnemyArchetype, number, number, number, number, number, number, number]>;

@@ -1,0 +1,129 @@
+/**
+ * GameController orchestration for LDtk Semi-Open WorldRegions:
+ * - Clean entry from City-Hub preserving existing 5-stage expeditions intact
+ * - Fixed-tick progression (EncounterZones, SectorGates, sector transitions + checkpoints)
+ * - [E] interactions (ShortcutSwitch, expedition_portal, shrine, camp_forge, npc_hub).
+ */
+import type { GameController } from '../GameController';
+import { PILOT_REGION_ID } from '../worldRegion/ldtkLoader';
+import {
+  enterWorldRegion,
+  interactWorldRegionNearby,
+  updateWorldRegionRuntime,
+} from '../../systems/worldRegionRuntime';
+import { resetRunSessionCounters, resetRunSessionDraft } from '../world/runStateStore';
+import { coopAfterRunStart } from './controllerCoopHost';
+import { syncSoundtrack } from './controllerFeedback';
+import { checkpointCalmRoom, checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
+import {
+  blurActiveElement,
+  emitHudNow,
+  notify,
+  snapCameraToLocal,
+  type ControllerState,
+} from './controllerState';
+
+/** Enters a semi-open LDtk region directly from the City-Hub (Solo or Co-op Host). */
+export function enterWorldRegionInController(
+  ctrl: GameController,
+  state: ControllerState,
+  regionId: string = PILOT_REGION_ID,
+  sectorId?: string,
+  spawnId?: string,
+): void {
+  if (ctrl.world.netRole === 'client') return;
+  ctrl.audio.unlock();
+  ctrl.input.clearAll();
+  ctrl.loop.resetAccumulator();
+  resetRunSessionDraft(state.session);
+  resetRunSessionCounters(state.session);
+  state.pausedFromPhase = 'playing';
+  clearSoloRunSuspendSave(ctrl, state);
+
+  enterWorldRegion(ctrl.world, regionId, sectorId, spawnId);
+  checkpointRoomEntry(ctrl, state);
+  ctrl.world.modalOwnerSlot = ctrl.world.localSlot;
+  ctrl.renderer.clearRoomCaches();
+  snapCameraToLocal(ctrl);
+  if (ctrl.world.netRole === 'host') coopAfterRunStart(ctrl, state);
+
+  ctrl.fsm.forceSet('playing');
+  syncSoundtrack(ctrl);
+  notify(state, '⛰ AFUERAS · SECTOR A — PUESTO FRONTERIZO');
+  blurActiveElement();
+  emitHudNow(ctrl, state);
+}
+
+/**
+ * Steps active WorldRegion runtime on fixed tick.
+ * Returns `true` when a WorldRegion is active (caller skips standard roguelike room-exit doors).
+ */
+export function stepWorldRegionInController(
+  ctrl: GameController,
+  state: ControllerState,
+  dt: number,
+): boolean {
+  if (!ctrl.world.runtime.worldRegion) return false;
+  const res = updateWorldRegionRuntime(ctrl.world, dt);
+  if (res.transitionedToSectorId) {
+    ctrl.renderer.clearRoomCaches();
+    snapCameraToLocal(ctrl);
+    ctrl.input.clearAll();
+    ctrl.loop.resetAccumulator();
+    checkpointRoomEntry(ctrl, state);
+    syncSoundtrack(ctrl);
+    emitHudNow(ctrl, state);
+  } else if (res.checkpointNeeded) {
+    checkpointCalmRoom(ctrl, state);
+    emitHudNow(ctrl, state);
+  } else if (res.encounterTriggeredZoneId) {
+    ctrl.audio.setMusicState('combat', ctrl.world.room.biomeId, false);
+    emitHudNow(ctrl, state);
+  }
+  return true;
+}
+
+/** Handles [E] interactions with ShortcutSwitch and InteractableNode in an active WorldRegion. */
+export function interactWorldRegionInController(
+  ctrl: GameController,
+  state: ControllerState,
+  actorSlot?: number,
+): boolean {
+  if (!ctrl.world.runtime.worldRegion || !ctrl.fsm.is('playing')) return false;
+  const actor =
+    actorSlot !== undefined
+      ? (ctrl.world.getPlayerBySlot(actorSlot) ?? ctrl.world.getLocalPlayer())
+      : ctrl.world.getLocalPlayer();
+  const res = interactWorldRegionNearby(ctrl.world, actor);
+  if (res.kind === 'none') return false;
+
+  if (res.kind === 'shortcut_unlocked') {
+    ctrl.audio.playSynergyActivated();
+    checkpointCalmRoom(ctrl, state);
+    notify(state, '✦ Atajo permanente abierto · Portón Oeste desbloqueado');
+    emitHudNow(ctrl, state);
+    return true;
+  }
+  if (res.kind === 'launch_expedition') {
+    ctrl.audio.playPickup();
+    ctrl.launchExpeditionFromHub();
+    return true;
+  }
+  if (res.kind === 'return_hub') {
+    ctrl.audio.playPickup();
+    ctrl.returnToCityHub();
+    return true;
+  }
+  if (res.kind === 'shrine_claimed') {
+    ctrl.audio.playRelicPickup(true);
+    checkpointCalmRoom(ctrl, state);
+    emitHudNow(ctrl, state);
+    return true;
+  }
+  if (res.kind === 'camp_forge') {
+    ctrl.audio.playPickup();
+    emitHudNow(ctrl, state);
+    return true;
+  }
+  return false;
+}

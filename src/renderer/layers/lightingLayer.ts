@@ -4,6 +4,7 @@ import { getWorldTacticalProps } from '../../core/world/tacticalRoomProps';
 import type { DynamicLight2D, DynamicLightCategory, DynamicLightsSnapshot } from '../rendererContract';
 import { getRoomCornerLightAnchors } from './arenaPropsLayer';
 import { resolveRoomLightingMood } from './roomAtmosphere';
+import { injectWorldRegionLightsPooled } from './worldRegionLayer';
 
 export const MAX_DYNAMIC_LIGHTS = 24;
 
@@ -76,6 +77,8 @@ export function collectDynamicLightsPooled(
   pulseClock: number,
   pool: PooledDynamicLightBuffer,
   peakColor?: string | null,
+  cameraX?: number,
+  cameraY?: number,
 ): number {
   pool.count = 0;
   const room = world.room;
@@ -222,6 +225,7 @@ export function collectDynamicLightsPooled(
       writePooledLight(pool, tp.x, tp.y, tp.state === 'telegraph' ? 148 : 112 + Math.sin(pulseClock * 5 + tp.id) * 8, col, tp.state === 'telegraph' ? 0.24 : tp.state === 'cooldown' ? 0.06 : 0.16, tp.state === 'telegraph' ? 75 : 28, 'station');
     }
   }
+  injectWorldRegionLightsPooled(world, pulseClock, pool, cameraX, cameraY, writePooledLight);
   const anchors = getRoomCornerLightAnchors(room);
   for (let i = 0; i < anchors.length; i++) {
     const a = anchors[i];
@@ -321,7 +325,7 @@ export function drawSceneLighting(
   world: World,
   palette: BiomePalette,
   pulseClock: number,
-  options?: { lowQuality?: boolean; pool?: PooledDynamicLightBuffer; peakColor?: string | null },
+  options?: { lowQuality?: boolean; pool?: PooledDynamicLightBuffer; peakColor?: string | null; cameraX?: number; cameraY?: number },
 ): void {
   const room = world.room;
   const wall = ARENA_CONFIG.wallThickness;
@@ -359,7 +363,7 @@ export function drawSceneLighting(
 
   // Pass 2: Additive cached radial light pools (`lighter`) using pre-allocated 24-light pool (zero allocs/frame)
   const pool = options?.pool ?? sharedFallbackPool;
-  const count = collectDynamicLightsPooled(world, palette, pulseClock, pool, options?.peakColor);
+  const count = collectDynamicLightsPooled(world, palette, pulseClock, pool, options?.peakColor, options?.cameraX, options?.cameraY);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < count; i++) {
