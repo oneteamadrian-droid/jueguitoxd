@@ -10,6 +10,7 @@ import {
 import { resolveRelicFantasyTags } from '../../data/runFantasies';
 import type { SeededRng } from '../../engine/SeededRng';
 import { evaluatePlayerSynergies, previewRewardSynergyImpact } from '../synergyEvaluator';
+import { getSystemicDraftWeightMultiplier, markFirstDraftAttunementConsumed } from '../systemicInterconnect';
 import { getRelicCount } from './relicPrimitives';
 
 export type RelicDraftTier = 'standard' | 'boss_major' | 'rare_epic';
@@ -46,6 +47,7 @@ function getTierWeight(def: RelicDefinition, tier: RelicDraftTier, luckShift = 0
 }
 
 function pickWeightedRelic(
+  world: World,
   pool: RelicDefinition[],
   rng: SeededRng,
   tier: RelicDraftTier,
@@ -53,12 +55,20 @@ function pickWeightedRelic(
 ): RelicDefinition {
   let totalWeight = 0;
   for (let i = 0; i < pool.length; i++) {
-    totalWeight += getTierWeight(pool[i], tier, luckShift);
+    const def = pool[i];
+    const sysMult = getSystemicDraftWeightMultiplier(world, resolveRelicFantasyTags(def.id, def.tags), {
+      applyFirstDraftAttunement: true,
+    });
+    totalWeight += getTierWeight(def, tier, luckShift) * sysMult;
   }
   let roll = rng.next() * totalWeight;
   for (let i = 0; i < pool.length; i++) {
-    roll -= getTierWeight(pool[i], tier, luckShift);
-    if (roll <= 0) return pool[i];
+    const def = pool[i];
+    const sysMult = getSystemicDraftWeightMultiplier(world, resolveRelicFantasyTags(def.id, def.tags), {
+      applyFirstDraftAttunement: true,
+    });
+    roll -= getTierWeight(def, tier, luckShift) * sysMult;
+    if (roll <= 0) return def;
   }
   return pool[pool.length - 1];
 }
@@ -86,7 +96,7 @@ export function buildRelicDraftOptions(
   const drawFrom = (source: RelicDefinition[]): void => {
     const remaining = source.filter((def) => !chosenIds.has(def.id));
     while (chosen.length < count && remaining.length > 0) {
-      const picked = pickWeightedRelic(remaining, rng, tier, luckShift);
+      const picked = pickWeightedRelic(_world, remaining, rng, tier, luckShift);
       chosen.push(picked);
       chosenIds.add(picked.id);
       const idx = remaining.indexOf(picked);
@@ -101,6 +111,7 @@ export function buildRelicDraftOptions(
   if (chosen.length < count) {
     drawFrom([...eligible]);
   }
+  markFirstDraftAttunementConsumed(_world);
 
   const currentSyn = evaluatePlayerSynergies(_world, player, { recordCodex: false });
   return chosen.map((def): UpgradeOption => {

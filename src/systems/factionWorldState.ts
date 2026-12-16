@@ -24,6 +24,7 @@ import { createEnemy } from '../entities/Enemy';
 import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
 import { ensureSafeSpawnClearance } from './encounterDirector';
 import { grantRelic } from './RelicSystem';
+import { grantSmuggledRelic } from './systemicInterconnect';
 
 export const FACTION_ALLY_THRESHOLD = 40 as const;
 export const FACTION_FAVORITE_THRESHOLD = 80 as const;
@@ -328,6 +329,7 @@ export function onRivalHunterKilled(world: World, enemy: EnemyEntity): boolean {
     const picked = world.rngs.loot.pick(rarePool);
     grantRelic(world, world.getLocalPlayer(), picked.id);
   }
+  grantSmuggledRelic(world, world.getLocalPlayer(), { sourceFactionId: enemy.rivalFactionId });
   world.spawnFloatingText(enemy.x, enemy.y - 36, `★ BOTÍN RIVAL (${meta.shortName}) +75 AU`, meta.accentColor, 1.2);
   return true;
 }

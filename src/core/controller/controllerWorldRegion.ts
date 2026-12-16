@@ -20,7 +20,9 @@ import {
   openDecisionCampForge,
   openDecisionRiskPact,
   openDecisionShrine,
+  openDecisionWaypoint,
 } from './controllerDecisions';
+import { activateWorldWaypoint } from '../save/worldSaveStore';
 import {
   blurActiveElement,
   emitHudNow,
@@ -138,6 +140,17 @@ export function interactWorldRegionInController(
   if (res.kind === 'camp_forge') {
     ctrl.audio.playPickup();
     openDecisionCampForge(ctrl, state, res.nodeId, actor.slot);
+    return true;
+  }
+  if (res.kind === 'waypoint') {
+    const wpRes = activateWorldWaypoint(ctrl.world, res.waypointId);
+    ctrl.audio.playSynergyActivated();
+    if (wpRes.waypoint) {
+      notify(state, wpRes.securedNow > 0
+        ? `✦ ${wpRes.waypoint.label} · +${wpRes.securedNow} AU asegurados`
+        : `✦ Punto de Viaje activo: ${wpRes.waypoint.label}`);
+    }
+    openDecisionWaypoint(ctrl, state, res.nodeId);
     return true;
   }
   return false;

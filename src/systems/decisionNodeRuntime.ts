@@ -30,9 +30,11 @@ import {
   type RunFantasyId,
 } from '../data/runFantasies';
 import { WEAPON_META_MAP } from '../data/weapons';
+import { getCachedWorldSaveV2, hasCodexMilestone } from '../core/save/worldSaveStore';
 import { spawnDirectedEncounter } from './encounterDirector';
 import { grantRelic } from './RelicSystem';
 import { evaluatePlayerSynergies, markPlayerSynergiesDirty } from './synergyEvaluator';
+import { ensureSystemicState } from './systemicInterconnect';
 
 export interface ActiveSacrificePact {
   pactId: SacrificePactId;
@@ -65,6 +67,7 @@ export interface PlayerForgeState {
   weaponTagOverride: Partial<Record<WeaponId, RunFantasyId>>;
   modulator: TacticalModulatorId | null;
   pendingMeltDraft: RelicId[] | null;
+  freeRerollAvailable?: boolean;
 }
 
 export interface CoopDecisionVoteState {
@@ -78,7 +81,7 @@ export interface CoopDecisionVoteState {
 }
 
 export interface ActiveDecisionModalState {
-  kind: 'shrine' | 'wager' | 'camp_forge' | 'risk_pact' | 'reactive_event';
+  kind: 'shrine' | 'wager' | 'camp_forge' | 'risk_pact' | 'reactive_event' | 'waypoint';
   nodeId: string;
   eventId?: ReactiveEventId;
   ownerSlot?: number;
@@ -173,12 +176,19 @@ export function activateSacrificePact(
   let targetFantasyId: RunFantasyId | undefined;
   if (pactId === 'caliz_de_acero') {
     targetFantasyId = resolvePrimaryFantasyId(world, world.localSlot);
-    appliedPenalty = def.maxHpPenalty;
-    for (const p of world.players) {
-      p.stats.maxHp = Math.max(2, p.stats.maxHp - appliedPenalty);
-      p.maxHp = p.stats.maxHp;
-      p.hp = Math.min(p.hp, p.maxHp);
-      p.trailHp = Math.min(p.trailHp, p.maxHp);
+    const sys = ensureSystemicState(world);
+    const freeSlot = hasCodexMilestone(getCachedWorldSaveV2(), 'shrine_free_pact_slot') && !sys.shrineFreePenaltyUsed;
+    if (freeSlot) {
+      sys.shrineFreePenaltyUsed = true;
+      appliedPenalty = 0;
+    } else {
+      appliedPenalty = def.maxHpPenalty;
+      for (const p of world.players) {
+        p.stats.maxHp = Math.max(2, p.stats.maxHp - appliedPenalty);
+        p.maxHp = p.stats.maxHp;
+        p.hp = Math.min(p.hp, p.maxHp);
+        p.trailHp = Math.min(p.trailHp, p.maxHp);
+      }
     }
   }
 
@@ -381,6 +391,7 @@ export function selectRiskPact(world: World, pactId: RiskPactId, stageOrSectorKe
 }
 
 export {
+  applyForgeFreeReroll,
   applyForgeFundirReliquia,
   applyForgeModuladorTactico,
   applyForgeTemplarIdentidad,

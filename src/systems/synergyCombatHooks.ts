@@ -27,6 +27,7 @@ import {
 } from './synergyPeakMoments';
 import { scalePassiveProcDamage } from './weapons/combatCommitmentAndParry';
 import { onDecisionParrySuccess } from './decisionNodeEffects';
+import { getVaporConductorChainBonus, markEnemyDisplaced } from './systemicInterconnect';
 
 export { advancePeakMomentCharge } from './synergyPeakMoments';
 
@@ -245,12 +246,28 @@ export function onSynergyEnemyHit(
     enemy.fractureTimer = Math.max(enemy.fractureTimer ?? 0, 2.5);
     if (rt.activeCatalysts.includes('voltaic_ambush') && trySynProc(world, player.slot, 'cat_voltaic_ambush', SYNERGY_PROC_ICDS.catalystGlobalSec)) {
       player.hyperReflexTimer = Math.max(player.hyperReflexTimer, 0.75);
-      const other = findNearestEnemy(world, enemy.x, enemy.y, 260, enemy.id);
-      if (other) {
-        spawnChainArc(world, enemy.x, enemy.y, other.x, other.y, '#38bdf8', 3.0, 0.18);
+      const jumps = 1 + getVaporConductorChainBonus(world, enemy.x, enemy.y);
+      let srcX = enemy.x;
+      let srcY = enemy.y;
+      const hitIds = new Set<number>([enemy.id]);
+      for (let j = 0; j < jumps; j++) {
+        let other: EnemyEntity | null = null;
+        let bestD = 260;
+        for (let ei = 0; ei < world.enemies.length; ei++) {
+          const cand = world.enemies[ei];
+          if (cand.dying || hitIds.has(cand.id)) continue;
+          const d = Math.hypot(cand.x - srcX, cand.y - srcY);
+          if (d <= bestD) { bestD = d; other = cand; }
+        }
+        if (!other) break;
+        hitIds.add(other.id);
+        spawnChainArc(world, srcX, srcY, other.x, other.y, '#38bdf8', 3.0, 0.18);
+        const target = other;
         runGuardedProc(world.runtime.procContext, () => {
-          world.damageEnemy(other, scalePassiveProcDamage(34, 14), 0, 0, false);
+          world.damageEnemy(target, scalePassiveProcDamage(34, 14), 0, 0, false);
         });
+        srcX = target.x;
+        srcY = target.y;
       }
       emitCatalystProc(world, player, 'voltaic_ambush');
     }
@@ -275,10 +292,25 @@ export function onSynergyEnemyHit(
     const kind = enemy.poisonTimer > 0 ? 'acid_burst' : 'thermal_shock';
     runGuardedProc(world.runtime.procContext, () => world.triggerElementalReaction(enemy, kind));
     if (rt.tiers.status_conduit >= 4) {
-      const other = findNearestEnemy(world, enemy.x, enemy.y, 240, enemy.id);
-      if (other) {
+      const jumps = 1 + getVaporConductorChainBonus(world, enemy.x, enemy.y);
+      let srcX = enemy.x;
+      let srcY = enemy.y;
+      const hitIds = new Set<number>([enemy.id]);
+      for (let j = 0; j < jumps; j++) {
+        let other: EnemyEntity | null = null;
+        let bestD = 240;
+        for (let ei = 0; ei < world.enemies.length; ei++) {
+          const cand = world.enemies[ei];
+          if (cand.dying || hitIds.has(cand.id)) continue;
+          const d = Math.hypot(cand.x - srcX, cand.y - srcY);
+          if (d <= bestD) { bestD = d; other = cand; }
+        }
+        if (!other) break;
+        hitIds.add(other.id);
         other.poisonTimer = Math.max(other.poisonTimer, 3.0);
-        spawnChainArc(world, enemy.x, enemy.y, other.x, other.y, '#a855f7', 2.8, 0.18);
+        spawnChainArc(world, srcX, srcY, other.x, other.y, '#a855f7', 2.8, 0.18);
+        srcX = other.x;
+        srcY = other.y;
       }
     }
     advancePeakMomentCharge(world, player, 'status_conduit', 1);
@@ -340,8 +372,16 @@ export function onSynergyGuardOrDamage(world: World, player: PlayerEntity): void
   world.spawnShockwave(player.x, player.y, SYNERGY_COMBAT_VALUES.guardFractureRadius, '#2ea893', 0.3);
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    if (!e.dying && Math.hypot(e.x - player.x, e.y - player.y) <= SYNERGY_COMBAT_VALUES.guardFractureRadius + e.radius) {
+    const dx = e.x - player.x;
+    const dy = e.y - player.y;
+    const dist = Math.hypot(dx, dy);
+    if (!e.dying && dist <= SYNERGY_COMBAT_VALUES.guardFractureRadius + e.radius) {
       e.fractureTimer = Math.max(e.fractureTimer ?? 0, SYNERGY_COMBAT_VALUES.guardFractureSec);
+      const nx = dist > 0.1 ? dx / dist : 1;
+      const ny = dist > 0.1 ? dy / dist : 0;
+      e.vx += nx * 260;
+      e.vy += ny * 260;
+      markEnemyDisplaced(world, e, 'guard_counter', player.slot);
     }
   }
   if (

@@ -9,6 +9,7 @@ import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controller
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import { stepWorldRegionInController } from './controllerWorldRegion';
 import { tickDecisionModalVote } from './controllerDecisions';
+import { handleIncursionDeath, handleSemiOpenWorldDeath } from '../save/worldSaveStore';
 import {
   buildHudKey,
   emitHudNow,
@@ -101,10 +102,30 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
     return;
   }
   if (outcome.triggerGameOver) {
+    ctrl.input.clearAll();
+    if (inWorldRegion) {
+      // Semi-Open World Death: keep WorldSaveV2 intact, drop 50% Recovery Echo, respawn at last Waypoint or Hub
+      const deathRes = handleSemiOpenWorldDeath(ctrl.world);
+      ctrl.audio.playDefeat();
+      for (const p of ctrl.world.players) {
+        p.hp = p.maxHp;
+        p.trailHp = p.maxHp;
+        p.mana = p.maxMana;
+        p.downed = false;
+        p.reviveProgress = 0;
+      }
+      if (deathRes.destination === 'waypoint' && deathRes.waypoint) {
+        ctrl.enterWorldRegion(deathRes.waypoint.regionId, deathRes.waypoint.sectorId, deathRes.waypoint.spawnId);
+      } else {
+        ctrl.returnToCityHub();
+      }
+      ctrl.input.endFixedStep();
+      return;
+    }
     ctrl.audio.setMusicState('paused', ctrl.world.room.biomeId, false);
     ctrl.audio.playDefeat();
-    ctrl.input.clearAll();
     ctrl.fsm.transition('gameover');
+    handleIncursionDeath();
     clearSoloRunSuspendSave(ctrl, state);
     recordFinishedRun(ctrl, state);
     emitHudNow(ctrl, state);

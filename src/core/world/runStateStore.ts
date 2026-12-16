@@ -16,6 +16,7 @@ import type { PersistedStageRoomState } from '../expedition/stageRoomPersistence
 import type { WorldRegionRuntimeState } from '../worldRegion/worldRegionTypes';
 import { createDefaultDecisionWorldState, type DecisionWorldState } from '../../systems/decisionNodeRuntime';
 import { createDefaultFactionWorldState, type FactionWorldRuntimeState } from '../../systems/factionWorldState';
+import { createDefaultSystemicState, type SystemicInterconnectState } from '../../systems/systemicInterconnect';
 
 export interface WorldPropRuntime {
   props: TacticalPropEntity[];
@@ -69,6 +70,7 @@ export interface RunStateStore {
   worldRegion: WorldRegionRuntimeState | null;
   decisions: DecisionWorldState;
   factionWorld: FactionWorldRuntimeState;
+  systemic: SystemicInterconnectState;
   nextEntityId: number;
   nextLogId: number;
 }
@@ -129,6 +131,7 @@ export function createRunStateStore(): RunStateStore {
     worldRegion: null,
     decisions: createDefaultDecisionWorldState(),
     factionWorld: createDefaultFactionWorldState(),
+    systemic: createDefaultSystemicState(),
     nextEntityId: 1,
     nextLogId: 1,
   };
@@ -147,6 +150,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.worldRegion = null;
   store.decisions = createDefaultDecisionWorldState();
   store.factionWorld = createDefaultFactionWorldState();
+  store.systemic = createDefaultSystemicState();
 }
 
 export function allocDeterministicLogId(store: RunStateStore, prefix: string, seed: string): string {

@@ -7,6 +7,7 @@ import type { Camera } from '../engine/Camera';
 import type { PointerState } from '../engine/InputManager';
 import type { DeployableNetworkLinkState } from '../systems/synergyDeployableNetwork';
 import type { FactionWorldVisualState } from '../systems/factionWorldState';
+import type { SystemicWorldVisualState } from './layers/systemicWorldLayer';
 import type {
   EnemyChannelProgressVisual,
   EnemyDirectionalShieldVisual,
@@ -28,6 +29,7 @@ export type {
   UnifiedTelegraphVisual,
   WorldRegionVisualState,
   FactionWorldVisualState,
+  SystemicWorldVisualState,
 };
 
 /** Structured Fantasy tier unlock event exposed on IGameRenderer for Canvas2D & Pixi parity. */
@@ -176,6 +178,8 @@ export interface IGameRenderer {
   getWorldRegionVisualState?(): WorldRegionVisualState | null;
   /** Optional read-only accessor for Faction-Reactive Hub banners, Hub lighting tint & Sector A field NPC (Canvas2D & Pixi parity). */
   getFactionWorldVisualState?(): FactionWorldVisualState | null;
+  /** Optional read-only accessor for systemic steam clouds, Recovery Echo beacon & Waypoints. */
+  getSystemicWorldVisualState?(): SystemicWorldVisualState;
   /** Optional toggle for low-quality mode (disables additive 2D lighting cleanly). */
   setLowQualityLighting?(enabled: boolean): void;
   /** Optional visual parry rim pulse notification. */

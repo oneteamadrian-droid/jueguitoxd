@@ -19,6 +19,7 @@ import { REACTIVE_EVENT_MAP } from '../../data/reactiveEvents';
 import { RELIC_MAP } from '../../data/relics';
 import { ALL_RUN_FANTASY_IDS, RUN_FANTASY_MAP, type RunFantasyId } from '../../data/runFantasies';
 import { WEAPON_META_MAP } from '../../data/weapons';
+import { WaypointFastTravelModal } from './WorldBackboneModals';
 
 interface DecisionHudAndModalProps {
   decisions?: HudDecisionSnapshot;
@@ -84,6 +85,7 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
                 {modal.kind === 'shrine' && '✦ Santuario de Sacrificio & Altar de Apuesta'}
                 {modal.kind === 'camp_forge' && `⚒ Forja de Campamento (${decisions.forgeUsesRemaining} usos)`}
                 {modal.kind === 'risk_pact' && '⚔ Pacto de Riesgo Opcional (Sin +HP)'}
+                {modal.kind === 'waypoint' && '✦ Punto de Viaje Rápido'}
                 {modal.kind === 'reactive_event' && modal.eventId && `${REACTIVE_EVENT_MAP[modal.eventId].glyph} ${REACTIVE_EVENT_MAP[modal.eventId].title}`}
               </div>
               <button
@@ -104,6 +106,11 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
             {/* Sacrifice Shrine + Wager Altar */}
             {modal.kind === 'shrine' && (
               <div className="flex flex-col gap-2">
+                {decisions.worldBackbone?.shrineFreePactAvailable && (
+                  <div className="px-2 py-1 bg-[#10201b] border border-[#34d399] font-mono text-[10px] text-[#34d399]">
+                    ✦ Hito de Códice (24): Próximo Pacto de Sacrificio con 0 penalización de HP máx.
+                  </div>
+                )}
                 {SACRIFICE_PACTS.map((p) => (
                   <button
                     key={p.id}
@@ -137,6 +144,15 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
             {/* Mid-Run Camp Forge */}
             {modal.kind === 'camp_forge' && (
               <div className="flex flex-col gap-2.5 font-mono text-xs">
+                {decisions.worldBackbone?.forgeFreeRerollAvailable && (
+                  <button
+                    type="button"
+                    onClick={() => dispatch({ kind: 'forge_free_reroll' })}
+                    className="px-2.5 py-1 bg-[#10201b] hover:bg-[#173028] border border-[#34d399] text-[#34d399] font-bold text-[11px] cursor-pointer"
+                  >
+                    ✦ Tirada Gratuita de Códice (1/visita)
+                  </button>
+                )}
                 {decisions.pendingMeltDraft && decisions.pendingMeltDraft.length > 0 ? (
                   <div className="flex flex-col gap-1.5">
                     <div className="text-[#fde047] font-bold">Elige 1 reliquia fundida:</div>
@@ -249,6 +265,11 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
                   Partir sin Pacto de Riesgo
                 </button>
               </div>
+            )}
+
+            {/* Waypoint Fast-Travel Selector */}
+            {modal.kind === 'waypoint' && decisions.worldBackbone && (
+              <WaypointFastTravelModal backbone={decisions.worldBackbone} onDispatch={dispatch} />
             )}
 
             {/* 8 Short Reactive Events */}

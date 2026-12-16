@@ -12,6 +12,7 @@ import {
   spawnStatusZoneCapped,
 } from '../RelicSystem';
 import { decoratePlayerProjectile, prepareShotWithRelics, type ShotRelicPlan } from '../relicCombatHooks';
+import { getVaporConductorChainBonus } from '../systemicInterconnect';
 import {
   commitRangedShotAfterFire,
   evaluateRangedShotCommitment,
@@ -292,11 +293,14 @@ const fireTeslaStaffWeapon = withExoticRangedShot(({ world, player, meta, dirX, 
   const heatBonusJumps = (player.triggerHeat ?? 0) >= 0.45 ? 2 : 0;
   if (heatBonusJumps > 0) player.triggerHeat = Math.max(0, (player.triggerHeat ?? 0) - 0.35);
   const speed = meta.projectileSpeed ?? 820;
+  const steamBonus =
+    getVaporConductorChainBonus(world, player.x, player.y) ||
+    getVaporConductorChainBonus(world, muzzleX + dirX * 120, muzzleY + dirY * 120);
   const p = world.spawnProjectile({
     owner: 'player', kind: 'plasma', x: muzzleX, y: muzzleY,
     vx: dirX * speed, vy: dirY * speed, radius: 8.2 * plan.radiusMult, damage: dmg, manaRefund: 0,
     maxLife: 1.2, pierceLeft: (meta.pierce ?? 0) + pierce, bouncesLeft: bounces,
-    chainLeft: (meta.chainCount ?? 3) + heatBonusJumps + (player.synergies.chainLightning ? 2 : 0) + getRelicCount(player, 'voltaic_coil'),
+    chainLeft: (meta.chainCount ?? 3) + heatBonusJumps + steamBonus + (player.synergies.chainLightning ? 2 : 0) + getRelicCount(player, 'voltaic_coil'),
     color: meta.color,
   });
   decoratePlayerProjectile(player, p, plan.overcharged);
