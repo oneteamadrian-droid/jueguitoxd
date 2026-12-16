@@ -17,6 +17,7 @@ import { evaluatePlayerSynergies, type PlayerSynergyRuntime } from './synergyEva
 import { scalePassiveProcDamage } from './weapons/combatCommitmentAndParry';
 import { getThermalVentDecisionModifiers } from './decisionNodeEffects';
 import { damageRegionSecretWallInBlast } from './worldRegionCollision';
+import { recordCrucibleStyleEvent } from './crucibleRuntime';
 
 export function trySynProc(world: World, slot: number, key: string, icd: number): boolean {
   return tryConsumeUnifiedProc(world.runtime.procContext, slot, `syn:${key}`, icd, false);
@@ -45,6 +46,7 @@ export function findNearestEnemy(
 
 export function emitCatalystProc(world: World, player: PlayerEntity, catalystId: CatalystId): void {
   const def = CATALYST_MAP[catalystId];
+  recordCrucibleStyleEvent(world, 'catalyst');
   world.spawnFloatingText(player.x, player.y - 42, `✦ ${def.name.toUpperCase()}`, def.accentColor, 1.04);
   world.bus.emit('catalystTriggered', {
     slot: player.slot,

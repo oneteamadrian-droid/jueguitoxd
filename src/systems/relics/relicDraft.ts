@@ -11,6 +11,7 @@ import { resolveRelicFantasyTags } from '../../data/runFantasies';
 import type { SeededRng } from '../../engine/SeededRng';
 import { evaluatePlayerSynergies, previewRewardSynergyImpact } from '../synergyEvaluator';
 import { getSystemicDraftWeightMultiplier, markFirstDraftAttunementConsumed } from '../systemicInterconnect';
+import { isCrucibleRelicUnlockedInSave } from '../crucibleRuntime';
 import { getRelicCount } from './relicPrimitives';
 
 export type RelicDraftTier = 'standard' | 'boss_major' | 'rare_epic';
@@ -81,7 +82,9 @@ export function buildRelicDraftOptions(
   excludeIds?: ReadonlySet<string>,
   tier: RelicDraftTier = 'standard',
 ): UpgradeOption[] {
-  const eligible = RELIC_CATALOG.filter((def) => getRelicCount(player, def.id) < def.maxStacks);
+  const eligible = RELIC_CATALOG.filter(
+    (def) => isCrucibleRelicUnlockedInSave(def.id) && getRelicCount(player, def.id) < def.maxStacks,
+  );
   const tieredEligible =
     tier === 'rare_epic'
       ? eligible.filter((def) => def.rarity === 'rare' || def.rarity === 'epic')

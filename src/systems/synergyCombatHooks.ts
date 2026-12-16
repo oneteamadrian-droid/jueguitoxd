@@ -29,6 +29,7 @@ import { scalePassiveProcDamage } from './weapons/combatCommitmentAndParry';
 import { onDecisionParrySuccess } from './decisionNodeEffects';
 import { applyClutchReviveShortcut, recordCoopParryOrFractureSetup } from './coopSynergyAndRescue';
 import { getVaporConductorChainBonus, markEnemyDisplaced } from './systemicInterconnect';
+import { onCrucibleParryOrT3Interrupt } from './crucibleRuntime';
 
 export { advancePeakMomentCharge } from './synergyPeakMoments';
 
@@ -149,6 +150,7 @@ export function onSynergyParrySuccess(world: World, player: PlayerEntity, meleeD
   }
   advancePeakMomentCharge(world, player, 'parry_riposte', 1);
   onDecisionParrySuccess(world, player);
+  onCrucibleParryOrT3Interrupt(world, player, 'parry');
   recordCoopParryOrFractureSetup(world, player);
   applyClutchReviveShortcut(world, player, 'parry');
 }

@@ -30,6 +30,7 @@ import { CATALYST_REQUIRED_TIER, SYNERGY_SOURCE_CAPS, SYNERGY_TIER_THRESHOLDS } 
 import { WEAPON_META_MAP } from '../data/weapons';
 import { getEffectiveWeaponFantasyTags, getPactBonusFantasyTagCount } from './decisionNodeEffects';
 import { getSmuggledRelicFantasyBonus } from './systemicInterconnect';
+import { getCrucibleEstandarteFantasyBonus } from './crucibleRuntime';
 
 export {
   buildHudRunSynergySnapshot,
@@ -259,7 +260,10 @@ export function evaluatePlayerSynergies(
   // 5. Resolve 2 / 4 / 6 tiers in-place (including Sacrifice Shrine Cáliz de Acero +1 temporary tier)
   for (let i = 0; i < ALL_RUN_FANTASY_IDS.length; i++) {
     const id = ALL_RUN_FANTASY_IDS[i];
-    const pactBonus = getPactBonusFantasyTagCount(world, id) + getSmuggledRelicFantasyBonus(world, id);
+    const pactBonus =
+      getPactBonusFantasyTagCount(world, id) +
+      getSmuggledRelicFantasyBonus(world, id) +
+      getCrucibleEstandarteFantasyBonus(world, player, id);
     if (pactBonus > 0) counts[id] += pactBonus;
     const nextTier = resolveTierFromCount(counts[id]);
     rt.tiers[id] = nextTier;

@@ -21,6 +21,7 @@ import {
   shouldSkipHeatPenalty,
 } from '../synergyCombatHooks';
 import { getDecisionHeatBuildMult, getDecisionHeatCoolMult } from '../decisionNodeEffects';
+import { shouldBlockPassiveHeatCooling } from '../crucibleRuntime';
 import {
   reflectCinderMortarShell,
   tryParryIncomingMortarTelegraphs,
@@ -407,7 +408,7 @@ export function tickCombatCommitmentAndParry(
       const passiveRamp = (dt / MP_ECONOMY_CONFIG.heatRampSec) * 0.25 * profile.heatRampMult * heatBuildMult;
       player.triggerHeat = Math.min(1, +((player.triggerHeat ?? 0) + passiveRamp).toFixed(4));
     }
-  } else if (pauseSec >= 0.12 && (player.triggerHeat ?? 0) > 0) {
+  } else if (pauseSec >= 0.12 && (player.triggerHeat ?? 0) > 0 && !shouldBlockPassiveHeatCooling(world, player)) {
     const heatCoolMult = getDecisionHeatCoolMult(world);
     player.triggerHeat = Math.max(0, +((player.triggerHeat ?? 0) - (dt / MP_ECONOMY_CONFIG.heatCoolSec) * heatCoolMult).toFixed(4));
   }

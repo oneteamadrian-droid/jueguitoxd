@@ -12,6 +12,8 @@ import { WEAPON_META_MAP } from '../../data/weapons';
 import { getCodexSnapshot, recordCodexDiscovery, type CodexCategory, type CodexState } from '../codex';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
 import { resetEncounterReviveCaps } from '../../systems/coopSynergyAndRescue';
+import { applyRiftPressureOnExpeditionComplete } from '../../systems/corruptedSectors';
+import { getCrucibleShardMultiplier, persistDailyBestScore } from '../../systems/crucibleRuntime';
 import type { PlayerEntity, WeaponId } from '../types';
 import type { World } from '../World';
 import { clearRunSuspendSave } from './runSaveStorage';
@@ -334,12 +336,15 @@ export function handleIncursionDeath(storage?: RunSaveStorageLike | null): World
 /** Incursion Extraction: transfers shards, faction rep, weapon mastery & Codex unlocks into `WorldSaveV2`. */
 export function extractIncursionToWorldSave(world: World, storage?: RunSaveStorageLike | null, nowMs = Date.now()): WorldSaveV2 {
   let save = syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2(storage), nowMs);
-  save.securedShards += Math.max(0, Math.floor(world.shards));
+  const shardMult = getCrucibleShardMultiplier(world);
+  save.securedShards += Math.round(Math.max(0, Math.floor(world.shards)) * shardMult);
   world.shards = 0;
   world.rpgProfile = updateCachedRpgProfile({ ...world.rpgProfile, factions: { ...save.factionReputation } });
   save = updateCachedWorldSaveV2(save, storage);
+  save = applyRiftPressureOnExpeditionComplete(world, storage).save;
+  persistDailyBestScore(world, storage);
   clearRunSuspendSave(storage);
-  return save;
+  return getCachedWorldSaveV2(storage);
 }
 
 export function listFastTravelDestinations(save: WorldSaveV2): Array<{ id: string; label: string; isHub: boolean; sectorId?: string }> {

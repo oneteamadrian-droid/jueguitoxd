@@ -36,6 +36,7 @@ import { spawnDirectedEncounter } from './encounterDirector';
 import { grantRelic } from './RelicSystem';
 import { evaluatePlayerSynergies, markPlayerSynergiesDirty } from './synergyEvaluator';
 import { ensureSystemicState } from './systemicInterconnect';
+import { isCrucibleBloodEconomyActive } from './crucibleRuntime';
 
 export interface ActiveSacrificePact {
   pactId: SacrificePactId;
@@ -179,7 +180,9 @@ export function activateSacrificePact(
   if (pactId === 'caliz_de_acero') {
     targetFantasyId = resolvePrimaryFantasyId(world, world.localSlot);
     const sys = ensureSystemicState(world);
-    const freeSlot = hasCodexMilestone(getCachedWorldSaveV2(), 'shrine_free_pact_slot') && !sys.shrineFreePenaltyUsed;
+    const freeSlot =
+      (hasCodexMilestone(getCachedWorldSaveV2(), 'shrine_free_pact_slot') || isCrucibleBloodEconomyActive(world)) &&
+      !sys.shrineFreePenaltyUsed;
     if (freeSlot) {
       sys.shrineFreePenaltyUsed = true;
       appliedPenalty = 0;

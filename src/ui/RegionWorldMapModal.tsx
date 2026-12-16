@@ -10,6 +10,7 @@ import { CRUCIBLE_REGION_1_ID, getCrucibleRegion1, getWorldRegionById } from '..
 import { HUB_WAYPOINT_ID, WORLD_WAYPOINTS } from '../core/save/worldSaveTypes';
 import type { HudSnapshot } from '../core/types';
 import { INCURSION_PROFILE_MAP } from '../data/incursionProfiles';
+import { CRUCIBLE_MUTATOR_MAP } from '../data/crucibleMutators';
 import { getSectorSecretId } from '../systems/worldRegionSecrets';
 
 interface RegionWorldMapModalProps {
@@ -63,6 +64,12 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
   );
   const conquered = Boolean(backbone?.conqueredRegions.includes(region.regionId));
   const clearedZones = useMemo(() => new Set<string>(hud.worldRegion?.clearedZoneIds ?? []), [hud.worldRegion?.clearedZoneIds]);
+  const crucible = backbone?.crucibleEndgame;
+  const corruptedBySector = useMemo(() => {
+    const map = new Map<string, NonNullable<typeof crucible>['corruptedSectors'][number]>();
+    for (const s of crucible?.corruptedSectors ?? []) map.set(s.sectorId, s);
+    return map;
+  }, [crucible?.corruptedSectors]);
 
   // Adjacent sectors (connected to any discovered sector) show as fogged silhouettes
   const adjacentSet = useMemo(() => {
@@ -112,6 +119,14 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
               {conquered && (
                 <span className="px-2 py-0.5 bg-[#291f07] border border-[#fde047] font-mono text-[10px] text-[#fde047]">
                   ♛ REGIÓN CONQUISTADA
+                </span>
+              )}
+              {crucible && (
+                <span
+                  data-testid="world-map-rift-pressure"
+                  className="px-2 py-0.5 bg-[#2a0a2e] border border-[#c026d3] font-mono text-[10px] text-[#f0abfc]"
+                >
+                  ◈ PRESIÓN GRIETA {crucible.riftPressure}/5 · CRISOL {crucible.crucibleLevel}
                 </span>
               )}
             </div>
@@ -201,6 +216,9 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
               const miniBoss = sec.encounterZones.find((z) => Boolean(z.miniBossName));
               const worldBoss = sec.encounterZones.find((z) => Boolean(z.bossId));
               const secretFound = discoveredSecrets.has(getSectorSecretId(region.regionId, sec.id));
+              const corrupted = (crucible?.endgameUnlocked || crucible?.isDaily) ? corruptedBySector.get(sec.id) : undefined;
+              const isCorruptedActive = Boolean(corrupted && !corrupted.purified);
+              const corMutDef = corrupted ? CRUCIBLE_MUTATOR_MAP[corrupted.rotatingMutatorId] : null;
 
               return (
                 <button
@@ -216,9 +234,13 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
                     top: pos.y,
                     width: NODE_W,
                     height: NODE_H,
-                    borderColor: isCurrent ? '#38bdf8' : discovered ? accent : '#334155',
-                    borderWidth: isCurrent ? 2 : 1,
-                    backgroundColor: discovered ? 'rgba(13, 16, 26, 0.94)' : 'rgba(9, 11, 17, 0.72)',
+                    borderColor: isCurrent ? '#38bdf8' : isCorruptedActive ? '#c026d3' : discovered ? accent : '#334155',
+                    borderWidth: isCurrent || isCorruptedActive ? 2 : 1,
+                    backgroundColor: isCorruptedActive
+                      ? 'rgba(42, 10, 46, 0.94)'
+                      : discovered
+                        ? 'rgba(13, 16, 26, 0.94)'
+                        : 'rgba(9, 11, 17, 0.72)',
                     opacity: discovered ? 1 : adjacent ? 0.55 : 0.22,
                   }}
                 >
@@ -261,6 +283,17 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
                       )}
                       {secretFound && (
                         <span className="px-1 border border-[#fde047]/70 text-[#fde047]">✦ Secreto</span>
+                      )}
+                      {corrupted && corMutDef && (
+                        <span
+                          className={`px-1 border font-bold ${
+                            corrupted.purified
+                              ? 'border-[#34d399] text-[#34d399]'
+                              : 'border-[#e879f9] bg-[#3b0764] text-[#f5d0fe]'
+                          }`}
+                        >
+                          {corrupted.purified ? '✓ Purificado' : `◈ ${corMutDef.glyph} ${corMutDef.shortName}`}
+                        </span>
                       )}
                     </div>
                   )}

@@ -20,6 +20,13 @@ import {
   getUnlockedCodexMilestones,
   hasCodexMilestone,
 } from '../core/save/worldSaveStore';
+import {
+  ensureCrucibleState,
+  getActiveCrucibleMutators,
+  getSelectableCrucibleLimit,
+  isCrucibleEndgameUnlocked,
+} from './crucibleRuntime';
+import { getUtcDateString } from '../core/seeds/runSeedManager';
 
 export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
   const ds = ensureDecisionWorldState(world);
@@ -111,6 +118,40 @@ export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
           hasCodexMilestone(codexCount, 'shrine_free_pact_slot') && !(world.runtime.systemic?.shrineFreePenaltyUsed ?? false),
         smuggledStashUnlocked: hasCodexMilestone(codexCount, 'hub_smuggled_stash'),
         smuggledRelicsCount: world.runtime.systemic?.smuggledRelics.length ?? 0,
+        crucibleEndgame: (() => {
+          const cs = ensureCrucibleState(world);
+          const effective = getActiveCrucibleMutators(world);
+          const activeSecId = world.runtime.worldRegion?.activeSectorId ?? null;
+          const mappedSectors = cs.corruptedSectors.map((s) => ({
+            sectorId: s.sectorId,
+            rotatingMutatorId: s.rotatingMutatorId,
+            purified: s.purified,
+            crystalsRemaining: s.crystals.filter((cr) => !cr.destroyed).length,
+            crystalsTotal: s.crystals.length,
+          }));
+          const activeCor = activeSecId ? (mappedSectors.find((s) => s.sectorId === activeSecId) ?? null) : null;
+          const todayKey = cs.dailyDateUtc ?? getUtcDateString();
+          const bestMap = ws.dailyBestScores ?? {};
+          return {
+            seedCode: cs.seedCode,
+            isDaily: cs.isDaily,
+            dailyDateUtc: cs.dailyDateUtc,
+            activeMutators: [...cs.activeMutators],
+            effectiveMutators: effective,
+            crucibleLevel: cs.activeMutators.length,
+            maxSelectableLevel: getSelectableCrucibleLimit(ws),
+            endgameUnlocked: isCrucibleEndgameUnlocked(ws),
+            riftPressure: cs.isDaily ? cs.riftPressure : (ws.riftPressure ?? cs.riftPressure),
+            purifiedSectorsCount: ws.purifiedSectorsCount ?? 0,
+            maxCrucibleLevel: ws.maxCrucibleLevel ?? 0,
+            unlockedCrucibleRelics: [...(ws.unlockedCrucibleRelics ?? [])],
+            dailyBestScore: bestMap[todayKey] ?? 0,
+            dailyBestScores: { ...bestMap },
+            style: { ...cs.style },
+            corruptedSectors: mappedSectors,
+            activeSectorCorruption: activeCor,
+          };
+        })(),
       };
     })(),
   };

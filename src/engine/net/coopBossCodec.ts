@@ -13,6 +13,16 @@ import {
   type TacticalPingKind,
 } from '../../systems/coopSynergyAndRescue';
 import { q1, q2 } from './netProtocol';
+import {
+  applyNetCruciblePayload,
+  buildNetCruciblePayload,
+  decodeCrucibleWire,
+  encodeCrucibleWire,
+  type CompactWireCrucible,
+  type NetCrucibleEndgameState,
+} from './crucibleNetCodec';
+
+export type { CompactWireCrucible, NetCrucibleEndgameState };
 
 export interface NetCoopSyncArc {
   id: number;
@@ -63,6 +73,7 @@ export interface CoopBossNetPayload {
   revives?: NetCoopReviveState[];
   pings?: NetCoopPing[];
   boss?: NetArenaBossHazardState;
+  crucible?: NetCrucibleEndgameState;
 }
 
 /** Ultra-compact wire tuple schema for CoopBossNetPayload. */
@@ -84,6 +95,8 @@ export interface CompactWireCoopBoss {
     pl?: Array<[number, number, number, number, number, number]>;
     py?: Array<[number, number, number, number, number, number]>;
   };
+  /** Host-authoritative Rift Crisis endgame state */
+  c?: CompactWireCrucible;
 }
 
 const REACTION_KINDS: readonly CoopReactionKind[] = ['parry_relay', 'cross_ignition', 'shared_network'];
@@ -177,7 +190,10 @@ export function buildCoopBossNetPayload(world: World): CoopBossNetPayload | unde
     };
   }
 
-  return out.arcs || out.revives || out.pings || out.boss ? out : undefined;
+  const crucible = buildNetCruciblePayload(world);
+  if (crucible) out.crucible = crucible;
+
+  return out.arcs || out.revives || out.pings || out.boss || out.crucible ? out : undefined;
 }
 
 export function encodeCoopBossWire(payload?: CoopBossNetPayload): CompactWireCoopBoss | undefined {
@@ -234,7 +250,9 @@ export function encodeCoopBossWire(payload?: CoopBossNetPayload): CompactWireCoo
         : {}),
     };
   }
-  return wire.a || wire.r || wire.p || wire.b ? wire : undefined;
+  const wireCrucible = encodeCrucibleWire(payload.crucible);
+  if (wireCrucible) wire.c = wireCrucible;
+  return wire.a || wire.r || wire.p || wire.b || wire.c ? wire : undefined;
 }
 
 export function decodeCoopBossWire(wire?: CompactWireCoopBoss): CoopBossNetPayload | undefined {
@@ -293,7 +311,9 @@ export function decodeCoopBossWire(wire?: CompactWireCoopBoss): CoopBossNetPaylo
       pylons: (wb.py ?? []).map((p) => ({ id: p[0], x: p[1], y: p[2], hp: p[3], maxHp: p[4], active: p[5] === 1 })),
     };
   }
-  return out.arcs || out.revives || out.pings || out.boss ? out : undefined;
+  const decodedCrucible = decodeCrucibleWire(wire.c);
+  if (decodedCrucible) out.crucible = decodedCrucible;
+  return out.arcs || out.revives || out.pings || out.boss || out.crucible ? out : undefined;
 }
 
 /** Applies decoded Co-op synergy, revive, ping, and dynamic arena boss hazard state onto a mirror World. */
@@ -346,5 +366,8 @@ export function applyCoopBossNetPayload(world: World, payload?: CoopBossNetPaylo
       lastParryHitstopMs: prev?.lastParryHitstopMs ?? 0,
       lastDefeatedBossId: prev?.lastDefeatedBossId ?? null,
     };
+  }
+  if (payload.crucible) {
+    applyNetCruciblePayload(world, payload.crucible);
   }
 }

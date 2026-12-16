@@ -10,6 +10,7 @@ import type { FactionWorldVisualState } from '../systems/factionWorldState';
 import type { SystemicWorldVisualState } from './layers/systemicWorldLayer';
 import type { CoopAndBossVisualState } from './layers/coopAndBossLayer';
 import type { SubBiomeAmbienceState } from './layers/subBiomeBanner';
+import type { CrucibleEndgameVisualState } from '../core/crucibleEndgameTypes';
 import type {
   EnemyChannelProgressVisual,
   EnemyDirectionalShieldVisual,
@@ -34,6 +35,7 @@ export type {
   SystemicWorldVisualState,
   CoopAndBossVisualState,
   SubBiomeAmbienceState,
+  CrucibleEndgameVisualState,
 };
 
 /** Structured Fantasy tier unlock event exposed on IGameRenderer for Canvas2D & Pixi parity. */
@@ -188,6 +190,8 @@ export interface IGameRenderer {
   getCoopAndBossVisualState?(): CoopAndBossVisualState;
   /** Optional read-only accessor for active Region sub-biome ambience and 2.2s sector transition banner. */
   getSubBiomeAmbienceState?(): SubBiomeAmbienceState | null;
+  /** Optional read-only accessor for Rift Crisis endgame visuals (rift tint, Rift Crystals, Crucible badge, Pressure). */
+  getCrucibleEndgameVisualState?(): CrucibleEndgameVisualState | null;
   /** Optional toggle for low-quality mode (disables additive 2D lighting cleanly). */
   setLowQualityLighting?(enabled: boolean): void;
   /** Optional visual parry rim pulse notification. */

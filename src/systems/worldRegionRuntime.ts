@@ -31,6 +31,8 @@ import type { IncursionProfileId } from '../data/incursionProfiles';
 import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
 import { decayDecisionsOnStageOrSectorAdvance, tickWagerAltar } from './decisionNodeRuntime';
 import { buildFactionWorldVisualState, tickFactionWorldRuntime } from './factionWorldState';
+import { hydrateCorruptedSectorOnEntry, tickCorruptedSectorRuntime } from './corruptedSectors';
+import { applyShatteredHorizonCoverReduction, tickCrucibleRuntime } from './crucibleRuntime';
 import { findWalkableSectorPosition } from './worldRegionCollision';
 import { resolveRegionEncounterCleared, triggerRegionEncounterZone } from './worldRegionEncounters';
 
@@ -158,6 +160,8 @@ function hydrateSectorIntoWorld(
     }
   }
   initAmbientMotes(world);
+  hydrateCorruptedSectorOnEntry(world, sector);
+  applyShatteredHorizonCoverReduction(world);
 }
 
 /** Enters a semi-open LDtk WorldRegion from the City-Hub (or fresh run). */
@@ -235,6 +239,8 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   for (let i = 0; i < alive.length; i++) tryReclaimRecoveryEcho(world, alive[i]);
   tickFactionWorldRuntime(world, dt);
   tickWagerAltar(world, dt);
+  tickCrucibleRuntime(world, dt);
+  tickCorruptedSectorRuntime(world, dt);
   let encounterTriggeredZoneId: string | null = null;
   let encounterClearedZoneId: string | null = null;
   let checkpointNeeded = false;

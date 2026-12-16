@@ -20,6 +20,7 @@ import {
   resolveBossVariant,
 } from '../rpg/rpgEncounterDirector';
 import { initWorldTacticalProps } from './tacticalRoomProps';
+import { applyShatteredHorizonCoverReduction } from '../../systems/crucibleRuntime';
 
 export function spawnRoomHazards(world: World): void {
   world.hazards = world.room.hazardSpawns.map((h) => ({
@@ -34,6 +35,7 @@ export function spawnRoomHazards(world: World): void {
     detonated: false,
   }));
   initWorldTacticalProps(world);
+  applyShatteredHorizonCoverReduction(world);
 }
 
 export function spawnRoomTraps(world: World): void {

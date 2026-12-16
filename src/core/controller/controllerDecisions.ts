@@ -45,6 +45,10 @@ import {
 import { HUB_WAYPOINT_ID, WORLD_WAYPOINT_MAP } from '../save/worldSaveTypes';
 import { checkpointCalmRoom } from './controllerSaveActions';
 import { blurActiveElement, emitHudNow, notify, type ControllerState } from './controllerState';
+import {
+  handleCrucibleDecisionAction,
+  type CrucibleDecisionAction,
+} from './controllerCrucibleActions';
 
 export type DecisionActionPayload =
   | { kind: 'close_modal' }
@@ -69,7 +73,8 @@ export type DecisionActionPayload =
   | { kind: 'set_hub_attunement'; tag?: RunFantasyId }
   | { kind: 'equip_mastered_weapon'; weaponId: WeaponId }
   | { kind: 'buy_smuggled_stash' }
-  | { kind: 'tactical_ping'; pingKind?: TacticalPingKind; x?: number; y?: number };
+  | { kind: 'tactical_ping'; pingKind?: TacticalPingKind; x?: number; y?: number }
+  | CrucibleDecisionAction;
 
 function finalizeModalChoice(ctrl: GameController, state: ControllerState, optionId: string): void {
   const ds = ensureDecisionWorldState(ctrl.world);
@@ -362,6 +367,14 @@ export function dispatchDecisionAction(
     const ping = emitTacticalPing(ctrl.world, me.slot, action.pingKind, tx, ty);
     if (ping) ctrl.audio.playTacticalPing(ping.kind);
     return { ok: Boolean(ping) };
+  }
+  if (
+    action.kind === 'crucible_toggle_mutator' ||
+    action.kind === 'crucible_set_seed' ||
+    action.kind === 'crucible_reroll_seed' ||
+    action.kind === 'crucible_start_daily'
+  ) {
+    return { ok: handleCrucibleDecisionAction(ctrl, state, action) };
   }
   return { ok: false };
 }

@@ -14,6 +14,7 @@ import {
   type WorldSectorIR,
 } from '../core/worldRegion/worldRegionTypes';
 import { emitCoverShrapnel } from './systemicInterconnect';
+import { onCruciblePrismaAstilladoBounce } from './crucibleRuntime';
 import {
   damageRegionSecretWallAtCell,
   damageRegionSecretWallInBlast,
@@ -264,6 +265,10 @@ export function resolveWorldRegionProjectileCollision(world: World, proj: Projec
       const tx = col * ts;
       if (proj.prevX >= tx && proj.prevX <= tx + ts) { proj.vy = -proj.vy; proj.y = proj.prevY; }
       else { proj.vx = -proj.vx; proj.x = proj.prevX; }
+      if (proj.owner === 'player') {
+        const owner = world.getPlayerBySlot(proj.ownerSlot) ?? world.getLocalPlayer();
+        onCruciblePrismaAstilladoBounce(world, owner, proj);
+      }
       world.spawnParticles(proj.x, proj.y, '#fbbf24', 5, 165, [1.8, 3.4]);
       return false;
     }

@@ -20,6 +20,8 @@ import {
   onExoticProjectileHitEnemy,
 } from './weapons/exoticProjectileCollision';
 import { resolveWorldRegionProjectileCollision } from './worldRegionCollision';
+import { tryHitRiftCrystalWithProjectile } from './corruptedSectors';
+import { onCruciblePrismaAstilladoBounce } from './crucibleRuntime';
 
 export function segmentIntersectsCircle(
   x1: number,
@@ -113,6 +115,17 @@ export function resolveProjectileEnvironmentImpact(
 ): boolean {
   if (resolveWorldRegionProjectileCollision(world, proj)) return true;
 
+  if (proj.owner === 'player') {
+    const isT2 = proj.kind === 'rocket' || proj.kind === 'singularity_orb';
+    if (tryHitRiftCrystalWithProjectile(world, proj.x, proj.y, proj.radius, isT2)) {
+      if (proj.kind === 'rocket') {
+        world.detonateExplosion(proj.x, proj.y, proj.splashRadius, proj.damage, proj.selfDamage, 'rocket', true);
+      }
+      world.projectiles.release(proj);
+      return true;
+    }
+  }
+
   const wall = ARENA_CONFIG.wallThickness;
   const hitLeft = proj.x < wall;
   const hitRight = proj.x > room.width - wall;
@@ -128,6 +141,7 @@ export function resolveProjectileEnvironmentImpact(
         onProjectileBounceRelics(player, proj);
         onExoticProjectileBounce(proj);
         onSynergyProjectileBounce(world, player, proj);
+        onCruciblePrismaAstilladoBounce(world, player, proj);
       }
 
       if (hitLeft || hitRight) {
