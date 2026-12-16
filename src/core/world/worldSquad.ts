@@ -9,6 +9,7 @@ import { hydrateRpgProfileFromLoadout } from '../rpg/squadLoadout';
 import { applyEquipmentStartingLoadout } from '../../systems/rpg/equipmentCombatHooks';
 import { clearTransientRoomState, initAmbientMotes } from './worldRoomLifecycle';
 import { initWorldTacticalProps } from './tacticalRoomProps';
+import { updateCoopSynergyAndRescue } from '../../systems/coopSynergyAndRescue';
 
 export function getSpawnOffset(index: number, count: number): { x: number; y: number } {
   if (count <= 1) return { x: 0, y: 0 };
@@ -101,27 +102,7 @@ export function playersInCircle(world: World, x: number, y: number, radius: numb
  * Teammates revive a downed ally by standing next to them. More helpers = faster revive.
  */
 export function updateRevive(world: World, dt: number): void {
-  if (world.players.length <= 1) return;
-  const REVIVE_SECONDS = 2.6;
-  const REVIVE_RANGE = 74;
-  for (let i = 0; i < world.players.length; i++) {
-    const d = world.players[i];
-    if (d.hp > 0) continue;
-    d.downed = true;
-    let helpers = 0;
-    for (let j = 0; j < world.players.length; j++) {
-      const h = world.players[j];
-      if (h.hp > 0 && Math.hypot(h.x - d.x, h.y - d.y) <= REVIVE_RANGE) helpers += 1;
-    }
-    if (helpers > 0) {
-      d.reviveProgress = Math.min(1, d.reviveProgress + (dt / REVIVE_SECONDS) * (1 + 0.5 * (helpers - 1)));
-    } else {
-      d.reviveProgress = Math.max(0, d.reviveProgress - dt * 0.45);
-    }
-    if (d.reviveProgress >= 1) {
-      world.revivePlayer(d, Math.max(1, Math.ceil(d.maxHp * 0.5)));
-    }
-  }
+  updateCoopSynergyAndRescue(world, dt);
 }
 
 export function revivePlayer(world: World, p: PlayerEntity, hp: number): void {

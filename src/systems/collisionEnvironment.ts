@@ -12,6 +12,7 @@ import { onGoldPickupRelics } from './relicMobilityHooks';
 import { damageRegionCoverInBlast } from './worldRegionCollision';
 import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
 import { trySpawnVaporConductorCloud, updateSystemicInterconnect } from './systemicInterconnect';
+import { damageArenaBossConstruct, isBeamBlockedBySlagPillar } from './enemyAI/arenaBossAI';
 
 function contactLabelForEnemy(e: EnemyEntity): string {
   if (e.isBoss) return e.bossName ?? 'Jefe de Etapa';
@@ -46,6 +47,14 @@ export function updateEnvironmentCollisions(
 ): void {
   updateTacticalRoomProps(world, dt);
   updateSystemicInterconnect(world, dt);
+  if (world.runtime.arenaBoss) {
+    world.projectiles.forEachActive((p) => {
+      if (p.owner === 'player' && damageArenaBossConstruct(world, p.x, p.y, p.radius, p.damage)) {
+        if (p.pierceLeft <= 0) world.projectiles.release(p);
+        else p.pierceLeft -= 1;
+      }
+    });
+  }
 
   // Biome-specific environmental traps
   for (let t = 0; t < world.biomeTraps.length; t++) {
@@ -253,7 +262,9 @@ export function updateEnvironmentCollisions(
         const ny = beam.y1 + t * dy;
         const hitRad = victim.radius + beam.width * 0.45;
         if ((victim.x - nx) * (victim.x - nx) + (victim.y - ny) * (victim.y - ny) <= hitRad * hitRad) {
-          world.withPlayer(victim, () => world.damagePlayer(beam.damage, beam.label ?? 'Haz Sigilista'));
+          if (!isBeamBlockedBySlagPillar(world, beam.x1, beam.y1, victim.x, victim.y)) {
+            world.withPlayer(victim, () => world.damagePlayer(beam.damage, beam.label ?? 'Haz Sigilista'));
+          }
         }
       }
       if (beam.spawnZoneKind && world.statusZones.length < 16) {

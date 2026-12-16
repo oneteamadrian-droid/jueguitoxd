@@ -427,6 +427,10 @@ export class AudioEngine {
     this.withBus('player', 'player_peak', () => playPeakMomentStingerSfx(this.bus, toneSeed, lowHp));
   }
   public playCatalystProc(lowHp = false): void { this.withBus('player', 'player_catalyst', () => playCatalystProcSfx(this.bus, lowHp)); }
+  public playTacticalPing(kind: 'target' | 'danger' | 'assist' = 'target'): void {
+    const pitch = kind === 'danger' ? 0.88 : kind === 'assist' ? 1.14 : 1.02;
+    this.withBus('player', 'player_ping', () => playMpCycleSfx(this.bus), pitch);
+  }
   public playChaliceDryClick(): void { this.withBus('danger', 'danger_chalice', () => playChaliceDryClickSfx(this.bus)); }
   public playDefeat(): void { this.withBus('danger', 'danger_defeat', () => playDefeatSfx(this.bus)); }
 }

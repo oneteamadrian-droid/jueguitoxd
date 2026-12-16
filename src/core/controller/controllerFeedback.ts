@@ -137,7 +137,9 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     const me = ctrl.world.getLocalPlayer();
     const isHammer = me.activeWeapon === 'furnace_hammer';
     if (deflected > 0) {
-      hitstop(ctrl, FEEL.hitstop.perfectParry);
+      const bossParryMs = ctrl.world.runtime.arenaBoss?.lastParryHitstopMs ?? 0;
+      if (bossParryMs > 0 && ctrl.world.runtime.arenaBoss) ctrl.world.runtime.arenaBoss.lastParryHitstopMs = 0;
+      hitstop(ctrl, bossParryMs > 0 ? bossParryMs / 1000 : FEEL.hitstop.perfectParry);
       ctrl.renderer.notifyParryPulse?.(0.24);
       trauma(ctrl, FEEL.shake.trauma.meleeParry);
       kickCamera(ctrl, -Math.cos(angle), -Math.sin(angle), FEEL.shake.kickForce.parry);
@@ -252,7 +254,8 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
   ctrl.bus.on('enemyKilled', ({ enemyId, isBoss, isElite, archetype }) => {
     ctrl.audio.playKill(isBoss, archetype, isElite);
     const isPit = ctrl.world.runtime.systemic?.lastPitExecutedEnemyId === enemyId;
-    hitstop(ctrl, isPit ? 0.055 : isBoss ? FEEL.hitstop.killBoss : isElite ? FEEL.hitstop.killElite : FEEL.hitstop.kill, isPit ? enemyId : undefined);
+    const arenaBossMs = isBoss ? (ctrl.world.runtime.arenaBoss?.lastDefeatHitstopMs ?? 0) : 0;
+    hitstop(ctrl, isPit ? 0.055 : arenaBossMs > 0 ? arenaBossMs / 1000 : isBoss ? FEEL.hitstop.killBoss : isElite ? FEEL.hitstop.killElite : FEEL.hitstop.kill, isPit ? enemyId : undefined);
     trauma(ctrl, isBoss ? FEEL.shake.trauma.killBoss : isElite ? FEEL.shake.trauma.killElite : FEEL.shake.trauma.killNormal);
     if (isBoss) {
       slowMo(ctrl, FEEL.slowMo.bossKillScale, FEEL.slowMo.bossKillDurationSec);
@@ -394,7 +397,7 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
     } else if (code === 'Digit2') {
       switchWeaponSlotShortcut(ctrl, state, 1);
     } else if (code === 'KeyV') {
-      ctrl.cycleWeapon(1);
+      ctrl.handleDecisionAction({ kind: 'tactical_ping' });
     }
     return;
   }

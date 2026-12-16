@@ -17,6 +17,7 @@ import {
   onSynergyShotFired,
   tickSynergyCombatRuntime,
 } from './synergyCombatHooks';
+import { applyCoopSharedNetworkOnShot } from './coopSynergyAndRescue';
 
 export { executeActiveAbility, executeClassActiveSkill, executeMeleeSlash };
 
@@ -85,12 +86,14 @@ export function updateWeaponSystem(
   const activeMeta = WEAPON_META_MAP[player.activeWeapon];
 
   const shotsBefore = world.shotsFired;
+  const minProjId = world.runtime.nextEntityId;
   if (!updateChargeAndBeamWeapons(world, activeMeta, snap, wantsFire, dt) && wantsFire) {
     handlePrimaryWeaponFire(world, snap);
   }
   if (world.shotsFired > shotsBefore) {
     onEquipmentShotFired(world, player);
     onSynergyShotFired(world, player);
+    applyCoopSharedNetworkOnShot(world, player, minProjId);
   }
 
   // Continuous Tracking Beam (Shift / K)

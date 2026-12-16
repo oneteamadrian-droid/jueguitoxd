@@ -16,6 +16,7 @@ import type { NetEnemyVerbVisual } from '../enemyVerbTypes';
 import type { ActiveEliteAffixId, PlayerStats, PlayerSynergies, UpgradeOption } from '../entityTypes';
 import type { NetHubSnapshot } from '../hub/cityHubState';
 import type { NetWorldRegionSnapshot } from '../worldRegion/worldRegionTypes';
+import type { CoopBossNetPayload } from '../../engine/net/coopBossCodec';
 import type {
   BossBeamTelegraph,
   ClassSkillZoneEntity,
@@ -383,5 +384,6 @@ export interface NetWorldSnapshot {
     timer: number;
     maxTimer: number;
   }>;
+  coopBoss?: CoopBossNetPayload;
   fxEvents: NetFxEvent[];
 }

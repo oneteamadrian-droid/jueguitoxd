@@ -17,6 +17,8 @@ import { onEquipmentDamageTaken, onEquipmentEnemyHit, onEquipmentPlayerDamageAbs
 import { onSynergyEnemyHit, onSynergyGuardOrDamage } from '../../systems/synergyCombatHooks';
 import { damageRegionCoverInBlast } from '../../systems/worldRegionCollision';
 import { recordWagerT2Hit } from '../../systems/decisionNodeRuntime';
+import { onCoopEnemyHitSynergy, onCoopPlayerDowned } from '../../systems/coopSynergyAndRescue';
+import { damageArenaBossConstruct } from '../../systems/enemyAI/arenaBossAI';
 import { tryOpenSecretWallAt } from './balanceScaling';
 import { finalizeEnemyDeath } from './worldEnemyDeath';
 import { writeBestScore } from './worldPersistence';
@@ -126,6 +128,7 @@ export function detonateExplosion(
   world.addFloorDecal(x, y, 'scorch', '#09090b', Math.min(54, radius * 0.42), 0.56);
   tryOpenSecretWallAt(world, x, y, radius);
   damageRegionCoverInBlast(world, x, y, radius, true);
+  damageArenaBossConstruct(world, x, y, radius, enemyDamage);
 
   let enemiesHit = 0;
   for (let i = 0; i < world.enemies.length; i++) {
@@ -273,6 +276,7 @@ export function damageEnemy(
   onClassSkillEnemyHit(world, world.player, enemy, finalDamage, isReflexCrit);
   onEquipmentEnemyHit(world, world.player, enemy, finalDamage, isReflexCrit);
   onSynergyEnemyHit(world, world.player, enemy, finalDamage, isReflexCrit);
+  onCoopEnemyHitSynergy(world, world.player, enemy, finalDamage, isReflexCrit);
   if (!enemy.dying && enemy.hp > 0) {
     onEnemyDamagedEncounter(world, enemy);
     checkChannelInterruptOnHit(world, world.player, enemy, finalDamage, false);
@@ -354,6 +358,7 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
   if (world.player.hp <= 0) {
     world.player.downed = true;
     world.player.reviveProgress = 0;
+    onCoopPlayerDowned(world, world.player);
     world.defeatReason = `Derrotado por ${sourceLabel} en Etapa ${world.room.floorNumber} · Sala ${world.room.roomInStage}`;
     if (world.allPlayersDown()) {
       world.defeatBeatTimer = 0.5;

@@ -11,6 +11,7 @@ import type { RunFantasyId } from '../../data/runFantasies';
 import { WEAPON_META_MAP } from '../../data/weapons';
 import { getCodexSnapshot, recordCodexDiscovery, type CodexCategory, type CodexState } from '../codex';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
+import { resetEncounterReviveCaps } from '../../systems/coopSynergyAndRescue';
 import type { PlayerEntity, WeaponId } from '../types';
 import type { World } from '../World';
 import { clearRunSuspendSave } from './runSaveStorage';
@@ -221,6 +222,7 @@ export function activateWorldWaypoint(
   const carried = Math.max(0, Math.floor(world.shards));
   save.securedShards += carried;
   world.shards = 0;
+  resetEncounterReviveCaps(world);
   save = updateCachedWorldSaveV2(save, storage);
   const local = world.getLocalPlayer();
   world.spawnShockwave(wp.x, wp.y, 130, '#38bdf8', 0.36);

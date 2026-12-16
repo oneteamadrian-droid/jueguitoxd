@@ -11,6 +11,7 @@ import { onClassSkillPlayerDash } from './skills/skillCombatHooks';
 import { onEquipmentPlayerDash, tickPlayerEquipmentTimers } from './rpg/equipmentCombatHooks';
 import { onSynergyDash } from './synergyCombatHooks';
 import { resolveWorldRegionActorCollision } from './worldRegionCollision';
+import { canPlayerCrawlWhileDowned, REVIVE_CRAWL_SPEED_MULT } from './coopSynergyAndRescue';
 
 const DASH_DURATION = 0.14;
 
@@ -70,6 +71,17 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
   }
 
   if (player.hp <= 0) {
+    if (canPlayerCrawlWhileDowned(world, player)) {
+      const snapDown = input.getSnapshot();
+      const crawlSpeed = player.stats.moveSpeed * REVIVE_CRAWL_SPEED_MULT;
+      player.vx = snapDown.moveX * crawlSpeed;
+      player.vy = snapDown.moveY * crawlSpeed;
+      player.x += player.vx * dt;
+      player.y += player.vy * dt;
+      resolveWorldRegionActorCollision(world, player, false);
+      clampEntityToArena(player, world.room);
+      return;
+    }
     player.vx *= 0.85;
     player.vy *= 0.85;
     return;

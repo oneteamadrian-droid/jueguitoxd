@@ -31,6 +31,7 @@ import { isNearNarrativeLandmark } from '../world/worldEvents';
 import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { castDoorVote, createDoorVoteState } from '../world/runDoors';
 import { interactWorldRegionInController } from './controllerWorldRegion';
+import { emitTacticalPing } from '../../systems/coopSynergyAndRescue';
 import { emitHudNow, SNAPSHOT_EVERY_TICKS, type ControllerState } from './controllerState';
 
 export function coopAfterRunStart(ctrl: GameController, state: ControllerState): void {
@@ -201,6 +202,11 @@ export function handleRemoteAction(
     case 'decline_weapon':
       runAsModalOwner(ctrl, slot, () => declineWeaponOfferCore(ctrl, state));
       break;
+    case 'tactical_ping': {
+      const ping = emitTacticalPing(ctrl.world, slot, a.pingKind, a.pingX, a.pingY);
+      if (ping) ctrl.audio.playTacticalPing(ping.kind);
+      break;
+    }
     default:
       break;
   }

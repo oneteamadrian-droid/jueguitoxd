@@ -2,6 +2,7 @@ import { buildNetHubSnapshot } from '../hub/cityHubState';
 import { buildNetWorldRegionSnapshot } from '../worldRegion/worldRegionNetSync';
 import { buildNetTacticalProps } from '../world/tacticalRoomProps';
 import { serializeNetPlayerSynergy } from '../../systems/synergyEvaluator';
+import { buildCoopBossNetPayload } from '../../engine/net/coopBossCodec';
 import {
   ENEMY_STATUS_BITS,
   type GamePhase,
@@ -332,6 +333,7 @@ export function buildNetSnapshot(
           })),
         }
       : {}),
+    ...(() => { const cb = buildCoopBossNetPayload(world); return cb ? { coopBoss: cb } : {}; })(),
     fxEvents: ctx.fx,
   };
 }

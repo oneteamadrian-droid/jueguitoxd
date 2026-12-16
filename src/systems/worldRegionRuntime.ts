@@ -35,6 +35,7 @@ import {
   updateCachedWorldSaveV2,
 } from '../core/save/worldSaveStore';
 import { findWalkableSectorPosition, getEffectiveCollisionCell } from './worldRegionCollision';
+import { spawnArenaBoss } from './enemyAI/arenaBossAI';
 
 export interface ActiveWorldRegionContext {
   readonly region: WorldRegionIR;
@@ -249,6 +250,11 @@ function triggerEncounterZone(world: World, sector: WorldSectorIR, state: WorldR
   state.activeEncounterZoneId = zone.zoneId;
   world.room.enemySpawns = collectWalkableZoneSpawns(sector, state, zone);
   world.room.isEliteRoom = zone.isElite;
+  if (sector.id === 'sector_c' && zone.isElite) {
+    const bossPos = { x: zone.x + zone.width * 0.5, y: zone.y + zone.height * 0.45 };
+    spawnArenaBoss(world, 'crucible_architect', bossPos, Math.max(10, sector.biomeIndex + 3));
+    return;
+  }
   const compId = world.rngs.ai.pick(zone.squadPool);
   const maxUnits = Math.max(4, Math.min(10, Math.round(zone.budget / 2.2) + (world.playerCount - 1) * 2));
   const plan = spawnDirectedEncounter(world, Math.max(2, sector.biomeIndex + 2), {

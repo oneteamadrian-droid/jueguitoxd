@@ -40,7 +40,18 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
 
   return (
     <>
-      {/* Compact Active Pacts / Wager / Rival Alert HUD Strip */}
+      {/* Compact Active Pacts / Wager / Rival Alert HUD Strip + Quick Tactical Ping */}
+      <div className="pointer-events-auto flex items-center gap-1 mt-1">
+        <button
+          type="button"
+          data-testid="quick-tactical-ping-btn"
+          onClick={() => dispatch({ kind: 'tactical_ping' })}
+          className="y2k-cut-sm px-2 py-0.5 bg-[#0e1017]/90 border border-[#fde047]/60 hover:border-[#fde047] font-mono text-[10px] font-bold text-[#fde047] cursor-pointer"
+          title="Ping táctico [V]"
+        >
+          ▼ PING [V]
+        </button>
+      </div>
       {(decisions.activePacts.length > 0 || decisions.activeRiskPact || decisions.activeWager || decisions.rivalAlertText) && (
         <div data-testid="decision-pacts-hud" className="pointer-events-none flex flex-wrap gap-1 mt-1 max-w-[320px]">
           {decisions.activePacts.map((p) => (

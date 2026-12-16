@@ -17,6 +17,8 @@ import type { WorldRegionRuntimeState } from '../worldRegion/worldRegionTypes';
 import { createDefaultDecisionWorldState, type DecisionWorldState } from '../../systems/decisionNodeRuntime';
 import { createDefaultFactionWorldState, type FactionWorldRuntimeState } from '../../systems/factionWorldState';
 import { createDefaultSystemicState, type SystemicInterconnectState } from '../../systems/systemicInterconnect';
+import { createDefaultCoopSynergyState, type CoopSynergyState } from '../../systems/coopSynergyAndRescue';
+import type { ArenaBossRuntimeState } from '../../systems/enemyAI/arenaBossAI';
 
 export interface WorldPropRuntime {
   props: TacticalPropEntity[];
@@ -71,6 +73,8 @@ export interface RunStateStore {
   decisions: DecisionWorldState;
   factionWorld: FactionWorldRuntimeState;
   systemic: SystemicInterconnectState;
+  coopSynergy: CoopSynergyState;
+  arenaBoss: ArenaBossRuntimeState | null;
   nextEntityId: number;
   nextLogId: number;
 }
@@ -132,6 +136,8 @@ export function createRunStateStore(): RunStateStore {
     decisions: createDefaultDecisionWorldState(),
     factionWorld: createDefaultFactionWorldState(),
     systemic: createDefaultSystemicState(),
+    coopSynergy: createDefaultCoopSynergyState(),
+    arenaBoss: null,
     nextEntityId: 1,
     nextLogId: 1,
   };
@@ -151,6 +157,8 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.decisions = createDefaultDecisionWorldState();
   store.factionWorld = createDefaultFactionWorldState();
   store.systemic = createDefaultSystemicState();
+  store.coopSynergy = createDefaultCoopSynergyState();
+  store.arenaBoss = null;
 }
 
 export function allocDeterministicLogId(store: RunStateStore, prefix: string, seed: string): string {

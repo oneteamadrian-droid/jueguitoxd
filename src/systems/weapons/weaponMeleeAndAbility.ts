@@ -2,6 +2,7 @@ import { tryConsumeRoomCombatHeal } from '../../core/combat/combatCaps';
 import type { World } from '../../core/World';
 import { tryOpenSecretWallAt } from '../../core/world/balanceScaling';
 import { applyMeleeToTacticalProps, applyPulseToTacticalProps } from '../../core/world/tacticalRoomProps';
+import { damageArenaBossConstruct } from '../enemyAI/arenaBossAI';
 import { FEEL } from '../../data/feel';
 import { ABILITY_MOD_MAP } from '../../data/rpgMasteries';
 import { breakOverchargeShieldOnCounter } from '../enemyAI/eliteActiveAffixes';
@@ -252,6 +253,7 @@ export function executeMeleeSlash(world: World): boolean {
     }
   }
   applyMeleeToTacticalProps(world, player.x, player.y, player.aimAngle, range, arcHalf, meleeDmg, player.slot);
+  damageArenaBossConstruct(world, player.x + Math.cos(player.aimAngle) * (range * 0.6), player.y + Math.sin(player.aimAngle) * (range * 0.6), range * 0.6, meleeDmg);
 
   const parryRes = openStrictParryWindow(world, player, range, arcHalf, meleeDmg, bladeRank);
   const deflected = parryRes.deflectedNow;

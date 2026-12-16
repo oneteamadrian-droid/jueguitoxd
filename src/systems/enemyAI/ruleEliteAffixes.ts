@@ -22,6 +22,7 @@ import { RULE_ELITE_AFFIX_MAP, RULE_ELITE_AFFIX_PARAMS } from '../../data/eliteA
 import { spawnStatusZoneCapped } from '../RelicSystem';
 import { scheduleFairT2ImpactDelay } from '../telegraphSystem';
 import { tryParryEnemyStrike } from './verbCounterplayHooks';
+import { onArenaBossParryCounter } from './arenaBossAI';
 
 /** Assigns one of the 6 rule-altering elite affixes with zero flat HP sponge padding. */
 export function assignRuleEliteAffix(enemy: EnemyEntity, affixId: RuleEliteAffixId): void {
@@ -351,6 +352,10 @@ export function tickDeathEchoPhantoms(world: World, dt: number): void {
         if (p.hp <= 0 || (p.parryWindowTimer ?? 0) <= 0) continue;
         if (Math.hypot(p.x - echo.x, p.y - echo.y) <= echo.attackRadius + p.radius + 16) {
           if (tryParryEnemyStrike(world, p, null, 'death_echo', echo.x, echo.y)) {
+            if (echo.sourceArchetype === 'boss') {
+              const boss = world.getLivingBoss();
+              if (boss) onArenaBossParryCounter(world, boss);
+            }
             echo.parried = true;
             echoes.splice(i, 1);
             break;
@@ -365,6 +370,10 @@ export function tickDeathEchoPhantoms(world: World, dt: number): void {
       world.spawnParticles(echo.x, echo.y, '#d92638', 16, 220, [2.2, 4.6]);
       for (const victim of world.playersInCircle(echo.x, echo.y, echo.attackRadius + 6)) {
         if (tryParryEnemyStrike(world, victim, null, 'death_echo', echo.x, echo.y)) {
+          if (echo.sourceArchetype === 'boss') {
+            const boss = world.getLivingBoss();
+            if (boss) onArenaBossParryCounter(world, boss);
+          }
           continue;
         }
         world.withPlayer(victim, () => world.damagePlayer(2, 'Eco de Muerte'));

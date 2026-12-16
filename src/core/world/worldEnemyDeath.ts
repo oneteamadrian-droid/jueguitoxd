@@ -9,6 +9,7 @@ import { onEquipmentEnemyKilled } from '../../systems/rpg/equipmentCombatHooks';
 import { onSynergyEnemyKilled } from '../../systems/synergyCombatHooks';
 import { onDecisionEnemyKilled } from '../../systems/decisionNodeEffects';
 import { onRivalHunterKilled } from '../../systems/factionWorldState';
+import { onArenaBossDefeated } from '../../systems/enemyAI/arenaBossAI';
 import { resolveEnemyVitalityDrop, tryConsumeRoomCombatHeal } from '../combat/combatCaps';
 import { runGuardedProc } from '../combat/procExecutionContext';
 import { recordCodexDiscovery } from '../codex';
@@ -99,6 +100,7 @@ export function finalizeEnemyDeath(
   onSynergyEnemyKilled(world, world.player, enemy, finalDamage);
   onDecisionEnemyKilled(world, enemy);
   onRivalHunterKilled(world, enemy);
+  if (enemy.isBoss) onArenaBossDefeated(world, enemy);
   const ws = getCachedWorldSaveV2();
   const masteryRes = recordWeaponMasteryKill(ws, world.player.activeWeapon, enemy.isBoss);
   updateCachedWorldSaveV2(ws);

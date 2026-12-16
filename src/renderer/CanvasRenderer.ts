@@ -41,6 +41,7 @@ import { buildWorldRegionVisualState, drawWorldRegionSector } from './layers/wor
 import { drawFactionWorldOverlays } from './layers/factionWorldLayer';
 import { buildFactionWorldVisualState } from '../systems/factionWorldState';
 import { buildSystemicWorldVisualState, drawSystemicWorldLayer, type SystemicWorldVisualState } from './layers/systemicWorldLayer';
+import { createEmptyCoopAndBossVisualState, renderCoopAndBossLayer, type CoopAndBossVisualState } from './layers/coopAndBossLayer';
 import { drawBossBeamTelegraphs } from './layers/bossTelegraphsLayer';
 import {
   drawClassPlayerOverlays,
@@ -113,6 +114,7 @@ export class CanvasRenderer implements IGameRenderer {
   private readonly dynamicLightPool = createDynamicLightPool();
   private worldRegionVisualState: WorldRegionVisualState | null = null;
   private factionWorldVisualState: FactionWorldVisualState | null = null;
+  private coopAndBossVisualState: CoopAndBossVisualState = createEmptyCoopAndBossVisualState();
   private systemicWorldVisualState: SystemicWorldVisualState = { steamClouds: [], recoveryEcho: null, waypoints: [] };
   private lowQualityLighting = false;
   private parryPulseSec = 0;
@@ -228,6 +230,7 @@ export class CanvasRenderer implements IGameRenderer {
   public getWorldRegionVisualState(): WorldRegionVisualState | null { return this.worldRegionVisualState; }
   public getFactionWorldVisualState(): FactionWorldVisualState | null { return this.factionWorldVisualState; }
   public getSystemicWorldVisualState(): SystemicWorldVisualState { return this.systemicWorldVisualState; }
+  public getCoopAndBossVisualState(): CoopAndBossVisualState { return this.coopAndBossVisualState; }
   public setLowQualityLighting(enabled: boolean): void {
     this.lowQualityLighting = Boolean(enabled);
     if (this.lowQualityLighting) this.dynamicLightPool.count = 0;
@@ -373,6 +376,7 @@ export class CanvasRenderer implements IGameRenderer {
     this.activeDeployableLinks = collectDeployableNetworkLinks(world);
     this.systemicWorldVisualState = buildSystemicWorldVisualState(world);
     drawSystemicWorldLayer(ctx, this.systemicWorldVisualState, this.pulseClock);
+    this.coopAndBossVisualState = renderCoopAndBossLayer(ctx, world, this.pulseClock);
     drawStatusZones(ctx, world, this.pulseClock);
     drawClassSkillZones(ctx, world, this.pulseClock);
     if (!this.lowQualityLighting) drawBiomeVolumetricLightShafts(ctx, world, this.pulseClock);

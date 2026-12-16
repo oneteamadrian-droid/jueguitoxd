@@ -38,6 +38,7 @@ import {
   tickNullSentinelRings,
 } from './enemyAI/verbCounterplayHooks';
 import { tickTelegraphLockInCues } from './telegraphSystem';
+import { enforceLegacyEnemyTickOverhaul } from './enemyAI/legacyRosterOverhaul';
 
 export { triggerEnemyFeint };
 
@@ -193,6 +194,7 @@ export function updateEnemyAISystem(
       updateBossAI(world, e, player, dt, ambientOnly, angleToPlayer, chillMult);
     }
 
+    enforceLegacyEnemyTickOverhaul(world, e);
     integrateAndResolveEnemyMotion(world, e, dt);
   }
 }
