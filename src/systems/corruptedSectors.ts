@@ -41,6 +41,7 @@ import {
   unlockCrucibleRelicForMutator,
 } from './crucibleRuntime';
 import { grantSmuggledRelic, onT3ChannelInterruptedSystemic } from './systemicInterconnect';
+import { triggerCorruptionClarityRelief } from './atmosphereAndCamera';
 import { findWalkableSectorPosition } from './worldRegionCollision';
 
 export const RIFT_CRYSTAL_SHOCKWAVE_RADIUS_PX = 180 as const;
@@ -321,6 +322,7 @@ export function purifyCorruptedSector(
 
   entry.purified = true;
   entry.heraldDefeated = true;
+  triggerCorruptionClarityRelief(world);
   for (const cr of entry.crystals) cr.destroyed = true;
   if (!c.purifiedSectorIds.includes(sectorId)) c.purifiedSectorIds.push(sectorId);
 

@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { HudSnapshot } from '../core/types';
 import { HITSTOP_SCALE_OPTIONS, SHAKE_SCALE_OPTIONS, type HitstopScale, type ShakeScale } from '../data/feel';
+import { getReduceMotionPreference, setReduceMotionPreference } from '../systems/atmosphereAndCamera';
 import { ShareSeedButton } from './ShareSeedButton';
 
 interface StatusModalProps {
@@ -31,6 +32,8 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   onSetLowQualityLighting,
 }) => {
   const isGameOver = hud.phase === 'gameover';
+  const [reduceMotion, setReduceMotion] = useState<boolean>(() => getReduceMotionPreference());
+  const toggleReduceMotion = (): void => setReduceMotion(setReduceMotionPreference(!reduceMotion));
   const canSaveAndExit = !isGameOver && hud.multiplayerMode === 'solo' && Boolean(hud.stageMinimap) && Boolean(onSaveAndExit);
   const roomHasLivingEnemies = hud.enemiesRemaining > 0 && !hud.roomCleared;
 
@@ -108,7 +111,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
           <div className="mb-4 bg-[#08090c] border border-[#3a3e47] p-2.5 space-y-2.5">
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <span className="y2k-label text-[9px] text-[#9b968a]">SACUDIDA DE PANTALLA</span>
+                <span className="y2k-label text-[9px] text-[#9b968a]">CÁMARA Y SACUDIDA</span>
                 <span className="text-[10px] font-mono font-bold text-[#c9973e]">
                   {Math.round(hud.shakeScale * 100)}%
                 </span>
@@ -197,6 +200,23 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                 </button>
               </div>
             )}
+
+            <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#23262f]">
+              <span className="y2k-label text-[9px] text-[#9b968a]">REDUCIR MOVIMIENTO</span>
+              <button
+                type="button"
+                data-testid="reduce-motion-toggle"
+                aria-pressed={reduceMotion}
+                onClick={toggleReduceMotion}
+                className={`y2k-cut-sm px-3 min-h-[30px] font-mono text-[11px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
+                  reduceMotion
+                    ? 'bg-[#211b10] border-[#c9973e] text-[#fde047]'
+                    : 'bg-[#12141a] border-[#3a3e47] text-[#9b968a]'
+                }`}
+              >
+                {reduceMotion ? 'ACTIVO (ON)' : 'NORMAL (OFF)'}
+              </button>
+            </div>
           </div>
         )}
 

@@ -11,6 +11,7 @@ import {
   interactWorldRegionNearby,
   updateWorldRegionRuntime,
 } from '../../systems/worldRegionRuntime';
+import { triggerDirectionalSectorWipe } from '../../systems/atmosphereAndCamera';
 import { resetRunSessionCounters, resetRunSessionDraft } from '../world/runStateStore';
 import { coopAfterRunStart } from './controllerCoopHost';
 import { syncSoundtrack } from './controllerFeedback';
@@ -77,6 +78,9 @@ export function stepWorldRegionInController(
   if (!ctrl.world.runtime.worldRegion) return false;
   const res = updateWorldRegionRuntime(ctrl.world, dt);
   if (res.transitionedToSectorId) {
+    const region = ctrl.world.runtime.worldRegion ? getWorldRegionById(ctrl.world.runtime.worldRegion.regionId) : null;
+    const nextSector = region?.sectorById[res.transitionedToSectorId];
+    triggerDirectionalSectorWipe(ctrl.world, res.transitionedGateEdge ?? 'E', nextSector?.name ?? res.transitionedToSectorId);
     ctrl.renderer.clearRoomCaches();
     snapCameraToLocal(ctrl);
     ctrl.input.clearAll();

@@ -1,5 +1,6 @@
 import type { GameController } from '../GameController';
 import { FEEL } from '../../data/feel';
+import { triggerClimaxMicroPunch, triggerPeakMomentFraming } from '../../systems/atmosphereAndCamera';
 import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { interactWorldRegionInController } from './controllerWorldRegion';
 import { BOSS_INTRO_DURATION, emitHudNow, type ControllerState } from './controllerState';
@@ -140,6 +141,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
       const bossParryMs = ctrl.world.runtime.arenaBoss?.lastParryHitstopMs ?? 0;
       if (bossParryMs > 0 && ctrl.world.runtime.arenaBoss) ctrl.world.runtime.arenaBoss.lastParryHitstopMs = 0;
       hitstop(ctrl, bossParryMs > 0 ? bossParryMs / 1000 : FEEL.hitstop.perfectParry);
+      triggerClimaxMicroPunch(ctrl.world, { hitstopDelaySec: FEEL.hitstop.perfectParry * 0.45 });
       ctrl.renderer.notifyParryPulse?.(0.24);
       trauma(ctrl, FEEL.shake.trauma.meleeParry);
       kickCamera(ctrl, -Math.cos(angle), -Math.sin(angle), FEEL.shake.kickForce.parry);
@@ -212,6 +214,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     if (!ctrl.fsm.is('playing')) return;
     ctrl.audio.playChannelInterrupt();
     hitstop(ctrl, FEEL.hitstop.t3Interrupt, enemyId);
+    triggerClimaxMicroPunch(ctrl.world, { hitstopDelaySec: FEEL.hitstop.t3Interrupt * 0.45 });
     trauma(ctrl, FEEL.shake.trauma.shieldBreak);
     const me = ctrl.world.getLocalPlayer();
     kickCamera(ctrl, me.x - x, me.y - y, FEEL.shake.kickForce.t3Interrupt);
@@ -258,6 +261,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     hitstop(ctrl, isPit ? 0.055 : arenaBossMs > 0 ? arenaBossMs / 1000 : isBoss ? FEEL.hitstop.killBoss : isElite ? FEEL.hitstop.killElite : FEEL.hitstop.kill, isPit ? enemyId : undefined);
     trauma(ctrl, isBoss ? FEEL.shake.trauma.killBoss : isElite ? FEEL.shake.trauma.killElite : FEEL.shake.trauma.killNormal);
     if (isBoss) {
+      triggerClimaxMicroPunch(ctrl.world, { hitstopDelaySec: FEEL.hitstop.killBoss * 0.4 });
       slowMo(ctrl, FEEL.slowMo.bossKillScale, FEEL.slowMo.bossKillDurationSec);
       syncSoundtrack(ctrl);
     } else if (!ctrl.world.room.isBonusRoom && ctrl.world.livingEnemyCount() === 0) {
@@ -318,6 +322,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     ctrl.audio.playPeakMomentStinger(ev.fantasyId.length + ev.slot, ctrl.world.getLocalPlayer().hp <= 2);
     ctrl.renderer.notifyPeakMoment?.(ev);
     hitstop(ctrl, FEEL.hitstop.peakMoment);
+    triggerPeakMomentFraming(ctrl.world, FEEL.hitstop.peakMoment * 0.45);
     trauma(ctrl, FEEL.shake.trauma.bossPhase * 0.85);
   });
 

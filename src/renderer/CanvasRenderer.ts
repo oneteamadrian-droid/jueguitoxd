@@ -15,6 +15,7 @@ import { buildDynamicLightsSnapshot, createDynamicLightPool } from './layers/lig
 import { createSubBiomeBannerTracker, type SubBiomeAmbienceState } from './layers/subBiomeBanner';
 import type { SystemicWorldVisualState } from './layers/systemicWorldLayer';
 import type {
+  AtmosphereAndCameraSnapshot,
   CameraFeedbackState,
   CatalystVisualEvent,
   CrucibleEndgameVisualState,
@@ -72,6 +73,7 @@ export class CanvasRenderer implements IGameRenderer {
     subBiomeTracker: createSubBiomeBannerTracker(),
     subBiomeAmbienceState: null,
     crucibleEndgameVisualState: null,
+    atmosphereSnapshot: null,
     lastCameraFeedback: {
       shakeX: 0, shakeY: 0, kickX: 0, kickY: 0, trauma: 0,
       localHitstopSec: 0, hitstopTargetId: null, parryPulseSec: 0, lowHpPulse: 0,
@@ -195,6 +197,10 @@ export class CanvasRenderer implements IGameRenderer {
 
   public getCrucibleEndgameVisualState(): CrucibleEndgameVisualState | null {
     return this.passState.crucibleEndgameVisualState;
+  }
+
+  public getAtmosphereAndCameraState(): AtmosphereAndCameraSnapshot | null {
+    return this.passState.atmosphereSnapshot;
   }
 
   public setLowQualityLighting(enabled: boolean): void {

@@ -1,4 +1,6 @@
 import type { World } from '../../core/World';
+import { triggerWaterLightningFlash } from '../../systems/atmosphereAndCamera';
+import { isShallowWaterAt } from '../../systems/systemicInterconnect';
 import { RELIC_MAP } from '../../data/relics';
 import { getOrbitalOrbCount } from '../../systems/RelicSystem';
 import { INK, lerp } from './drawUtils';
@@ -86,6 +88,7 @@ export function drawChainArcs(
   if (world.chainArcs.length === 0) return;
 
   const flickerPhase = Math.floor(pulseClock * 36);
+  const isHumid = world.runtime.atmosphere?.weatherKind === 'humid_drizzle';
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -93,6 +96,10 @@ export function drawChainArcs(
   for (let i = 0; i < world.chainArcs.length; i++) {
     const arc = world.chainArcs[i];
     const ratio = Math.max(0, arc.life / arc.maxLife);
+    if (isHumid && arc.life >= arc.maxLife - 0.03) {
+      if (isShallowWaterAt(world, arc.x2, arc.y2)) triggerWaterLightningFlash(world, arc.x2, arc.y2);
+      else if (isShallowWaterAt(world, arc.x1, arc.y1)) triggerWaterLightningFlash(world, arc.x1, arc.y1);
+    }
     const dx = arc.x2 - arc.x1;
     const dy = arc.y2 - arc.y1;
     const dist = Math.hypot(dx, dy);
@@ -116,18 +123,18 @@ export function drawChainArcs(
       ctx.lineTo(arc.x2, arc.y2);
     };
 
-    // Outer electric aura
+    // Outer electric aura (boosted contrast in humid mist/drizzle)
     buildPath();
-    ctx.strokeStyle = arc.color;
-    ctx.globalAlpha = ratio * 0.52;
-    ctx.lineWidth = arc.width * 2.8 * ratio + 1.4;
+    ctx.strokeStyle = isHumid ? '#38bdf8' : arc.color;
+    ctx.globalAlpha = Math.min(0.85, ratio * (isHumid ? 0.72 : 0.52));
+    ctx.lineWidth = arc.width * (isHumid ? 3.2 : 2.8) * ratio + 1.4;
     ctx.stroke();
 
     // Inner blazing bolt core
     buildPath();
     ctx.strokeStyle = '#ffffff';
-    ctx.globalAlpha = Math.min(1, ratio * 1.15);
-    ctx.lineWidth = Math.max(1.2, arc.width * 0.72 * ratio);
+    ctx.globalAlpha = Math.min(1, ratio * (isHumid ? 1.35 : 1.15));
+    ctx.lineWidth = Math.max(1.2, arc.width * (isHumid ? 0.92 : 0.72) * ratio);
     ctx.stroke();
   }
 

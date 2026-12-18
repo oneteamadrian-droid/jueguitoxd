@@ -21,6 +21,7 @@ import { createDefaultCoopSynergyState, type CoopSynergyState } from '../../syst
 import type { ArenaBossRuntimeState } from '../../systems/enemyAI/arenaBossAI';
 import type { IncursionProfileId } from '../../data/incursionProfiles';
 import type { CrucibleRuntimeState } from '../crucibleEndgameTypes';
+import type { AtmosphereRuntimeState } from '../../systems/atmosphereAndCamera';
 
 export interface WorldPropRuntime {
   props: TacticalPropEntity[];
@@ -79,6 +80,7 @@ export interface RunStateStore {
   arenaBoss: ArenaBossRuntimeState | null;
   activeIncursionProfile: IncursionProfileId | null;
   crucible: CrucibleRuntimeState | null;
+  atmosphere: AtmosphereRuntimeState | null;
   nextEntityId: number;
   nextLogId: number;
 }
@@ -144,6 +146,7 @@ export function createRunStateStore(): RunStateStore {
     arenaBoss: null,
     activeIncursionProfile: null,
     crucible: null,
+    atmosphere: null,
     nextEntityId: 1,
     nextLogId: 1,
   };
@@ -167,6 +170,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.arenaBoss = null;
   store.activeIncursionProfile = null;
   store.crucible = null;
+  store.atmosphere = null;
 }
 
 export function allocDeterministicLogId(store: RunStateStore, prefix: string, seed: string): string {

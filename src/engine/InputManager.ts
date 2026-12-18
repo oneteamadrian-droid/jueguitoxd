@@ -1,3 +1,5 @@
+import { screenToWorldWithCamera } from '../systems/atmosphereAndCamera';
+
 export interface PointerState {
   screenX: number;
   screenY: number;
@@ -213,9 +215,13 @@ export class InputManager implements PlayerInputSource {
     viewportHeight: number,
     cameraZoom = 1,
   ): void {
-    const z = Math.max(0.25, Number.isFinite(cameraZoom) ? cameraZoom : 1);
-    this.pointer.worldX = cameraX + (this.pointer.screenX - viewportWidth * 0.5) / z;
-    this.pointer.worldY = cameraY + (this.pointer.screenY - viewportHeight * 0.5) / z;
+    const pos = screenToWorldWithCamera(this.pointer.screenX, this.pointer.screenY, viewportWidth, viewportHeight, {
+      aimX: cameraX,
+      aimY: cameraY,
+      zoom: cameraZoom,
+    });
+    this.pointer.worldX = pos.x;
+    this.pointer.worldY = pos.y;
   }
 
   public tickBuffers(dt: number): void {

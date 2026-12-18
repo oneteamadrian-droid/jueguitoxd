@@ -9,6 +9,21 @@ import { collectDeployableNetworkLinks } from '../../systems/synergyDeployableNe
 import { buildFactionWorldVisualState } from '../../systems/factionWorldState';
 import { collectEnemyEncounterVisualState } from '../../systems/telegraphSystem';
 import {
+  buildAtmosphereAndCameraSnapshot,
+  stepAtmosphereRuntime,
+  stepFrameBudgetGuard,
+  type AtmosphereAndCameraSnapshot,
+} from '../../systems/atmosphereAndCamera';
+import { hasActiveCrucibleMutator } from '../../systems/crucibleRuntime';
+import {
+  drawDirectionalWipeAndToasts,
+  drawGroundedContactShadows,
+  drawOccludedActorSilhouettes,
+  drawSubBiomeColorGrading,
+  drawSystemicWeatherLayer,
+  drawWorldRegionDepthAccents,
+} from './atmosphereDepthLayer';
+import {
   drawBiomeAmbientParticles,
   drawBiomeAnimatedRoomDetails,
   drawBiomeVolumetricLightShafts,
@@ -43,6 +58,7 @@ import { drawAmbientMotes, drawDashGhosts, drawMuzzleFlashes, drawReticle } from
 import { drawTurretPods, drawWeaponChargeIndicator } from './exoticProjectilesLayer';
 import { drawFactionWorldOverlays } from './factionWorldLayer';
 import {
+  buildDynamicLightsSnapshot,
   drawAtmosphericVignette,
   drawLowHpPeripheralPulse,
   drawSceneLighting,
@@ -97,6 +113,7 @@ export interface CanvasWorldPassMutableState {
   subBiomeTracker: SubBiomeBannerTracker;
   subBiomeAmbienceState: SubBiomeAmbienceState | null;
   crucibleEndgameVisualState: CrucibleEndgameVisualState | null;
+  atmosphereSnapshot: AtmosphereAndCameraSnapshot | null;
   lastCameraFeedback: CameraFeedbackState;
 }
 
@@ -150,6 +167,7 @@ export function renderGameplayWorldPass(
     state.factionWorldVisualState = buildFactionWorldVisualState(world);
     state.subBiomeAmbienceState = stepSubBiomeAmbience(state.subBiomeTracker, world, realDt);
     drawWorldRegionSector(ctx, world, palette, state.pulseClock);
+    drawWorldRegionDepthAccents(ctx, world);
     drawSubBiomeAmbientWash(ctx, state.subBiomeAmbienceState, world.room.width, world.room.height, state.pulseClock);
     drawFactionWorldOverlays(ctx, state.factionWorldVisualState, false, state.pulseClock, world.room.width, world.room.height);
     state.worldRegionVisualState = buildWorldRegionVisualState(world);
@@ -173,6 +191,27 @@ export function renderGameplayWorldPass(
   drawCrucibleEndgameLayer(ctx, state.crucibleEndgameVisualState, state.pulseClock, world.room.width, world.room.height);
   drawStatusZones(ctx, world, state.pulseClock);
   drawClassSkillZones(ctx, world, state.pulseClock);
+  const isMobileViewport =
+    state.viewportWidth <= 820 ||
+    (state.viewportWidth > state.viewportHeight && state.viewportHeight <= 500 && state.viewportWidth <= 1024);
+  const viewBounds = camera.getVisibleWorldBounds(state.viewportWidth, state.viewportHeight);
+  const localHero = world.getLocalPlayer();
+  const cosmeticStartMs = typeof performance !== 'undefined' ? performance.now() : 0;
+  const atmo = stepAtmosphereRuntime(world, realDt, {
+    sectorId: state.subBiomeAmbienceState?.sectorId ?? world.runtime.worldRegion?.activeSectorId ?? null,
+    subBiomeId: state.subBiomeAmbienceState?.subBiomeId ?? null,
+    isCorrupted: Boolean(state.crucibleEndgameVisualState?.corruptedSectorActive),
+    riftPressure: state.crucibleEndgameVisualState?.riftPressure ?? world.runtime.crucible?.riftPressure ?? 0,
+    isMobile: isMobileViewport,
+    lowQuality: state.lowQualityLighting,
+    viewLeft: viewBounds.left,
+    viewTop: viewBounds.top,
+    viewWidth: viewBounds.right - viewBounds.left,
+    viewHeight: viewBounds.bottom - viewBounds.top,
+    thermalPullActive: (localHero.triggerHeat ?? 0) >= 0.7 || hasActiveCrucibleMutator(world, 'thermal_pressure'),
+  });
+  stepFrameBudgetGuard(atmo.budgetGuard, realDt * 1000, realDt);
+
   if (!state.lowQualityLighting) drawBiomeVolumetricLightShafts(ctx, world, state.pulseClock);
   drawSceneLighting(ctx, world, palette, state.pulseClock, {
     lowQuality: state.lowQualityLighting,
@@ -181,13 +220,17 @@ export function renderGameplayWorldPass(
     cameraX: camera.x,
     cameraY: camera.y,
   });
+  const lightsSnap = buildDynamicLightsSnapshot(state.dynamicLightPool, state.lowQualityLighting);
+  drawGroundedContactShadows(ctx, world, lightsSnap, atmo, alpha);
+  drawSystemicWeatherLayer(ctx, atmo, world, state.pulseClock);
   drawDeployableNetworkTethers(ctx, world, state.activeDeployableLinks, alpha, state.pulseClock);
   drawShockwaves(ctx, world);
   drawPeakMomentWorldVfx(ctx, world, alpha, state.pulseClock);
 
-  // 2b. <= 2 HP soft crimson peripheral pulse strictly BELOW T1/T2/T3 telegraphs
+  // 2b. Sub-biome color grading + <= 2 HP soft crimson peripheral pulse strictly BELOW T1/T2/T3 telegraphs
   ctx.save();
   ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+  drawSubBiomeColorGrading(ctx, atmo, state.viewportWidth, state.viewportHeight);
   const lowHpPulse = drawLowHpPeripheralPulse(ctx, world, state.viewportWidth, state.viewportHeight, state.pulseClock);
   ctx.restore();
 
@@ -214,6 +257,7 @@ export function renderGameplayWorldPass(
     state.pulseClock,
     state.localHitstopSec > 0 ? { active: true, targetEntityId: state.hitstopTargetId } : undefined,
   );
+  drawOccludedActorSilhouettes(ctx, world, alpha);
 
   // 6. High-contrast combat overlays & two-pass projectiles (enemy projectiles strictly on top)
   drawUnifiedEnemyOverlays(ctx, world, state.enemyVisualState, state.pulseClock);
@@ -238,6 +282,9 @@ export function renderGameplayWorldPass(
   drawPeakMomentEdgeFlare(ctx, world, state.peakBurst, state.viewportWidth, state.viewportHeight, state.pulseClock);
   drawAtmosphericVignette(ctx, world, theme, state.viewportWidth, state.viewportHeight, state.pulseClock);
   drawSubBiomeFadeBanner(ctx, state.subBiomeAmbienceState, state.viewportWidth);
+  drawDirectionalWipeAndToasts(ctx, atmo, state.viewportWidth, state.viewportHeight);
+  atmo.budgetGuard.lastCosmeticMs = typeof performance !== 'undefined' ? +(performance.now() - cosmeticStartMs).toFixed(3) : 0;
+  state.atmosphereSnapshot = buildAtmosphereAndCameraSnapshot(atmo, camera.zoom);
 
   state.lastCameraFeedback = {
     shakeX: camera.shakeX,

@@ -13,6 +13,7 @@ import {
   type MixerBusGains,
 } from './audio/audioMixer';
 import { createWhiteNoiseBuffer, type AudioBusContext } from './audio/audioUtils';
+import { AmbientBiomeBed, type AmbientBiomeStateInput } from './audio/ambientBiomeBed';
 import { computeTargetMusicGain, type MusicMode } from './audio/musicProfiles';
 import { MusicSequencer } from './audio/musicSequencer';
 import {
@@ -97,6 +98,7 @@ export class AudioEngine {
 
   private readonly bus: AudioBusContext;
   private readonly sequencer: MusicSequencer;
+  private readonly ambientBed = new AmbientBiomeBed();
 
   constructor() {
     const getEngine = () => this;
@@ -163,6 +165,7 @@ export class AudioEngine {
     this.musicLpf = nodes.musicLpf;
     this.delaySend = nodes.delaySend;
     this.noiseBuffer = createWhiteNoiseBuffer(ctx);
+    this.ambientBed.attach(ctx, nodes.ambientGain, this.noiseBuffer);
   }
 
   private withBus(
@@ -252,6 +255,15 @@ export class AudioEngine {
     this.musicGain.gain.cancelScheduledValues(now);
     this.musicGain.gain.setTargetAtTime(this.computeTargetMusicGain() * mix.music, now, 0.06);
     this.musicLpf?.frequency.setTargetAtTime(mix.musicLpfHz, now, 0.09);
+    if (this.muted) this.ambientBed.stop();
+  }
+
+  public updateAmbientAtmosphere(input: AmbientBiomeStateInput): void {
+    this.ambientBed.update(input, this.muted);
+  }
+
+  public stopAmbientAtmosphere(): void {
+    this.ambientBed.stop();
   }
 
   public toggleMute(): boolean {
@@ -273,6 +285,7 @@ export class AudioEngine {
 
   public setMusicState(mode: MusicMode, biome: BiomeId, bossIntensity: boolean | 1 | 2 | 3 = false): void {
     const tempoChanged = this.sequencer.setState(mode, biome, bossIntensity);
+    if (mode === 'paused') this.ambientBed.stop();
     this.syncBusGains();
     this.sequencer.syncTimerAfterStateChange(tempoChanged);
   }
@@ -298,6 +311,7 @@ export class AudioEngine {
 
   public stopAllMusic(): void {
     this.sequencer.stop();
+    this.ambientBed.stop();
   }
 
   public playFlickShot(): void {
