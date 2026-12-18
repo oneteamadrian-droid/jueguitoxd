@@ -52,6 +52,16 @@ export const CORRUPTIBLE_REGION1_SECTORS: readonly string[] = [
   'crucible_sanctum',
 ] as const;
 
+/** Non-safe Region 2 sectors eligible for Rift Corruption (V2–V7; excludes V1 safe threshold & V8 boss arena). */
+export const CORRUPTIBLE_REGION2_SECTORS: readonly string[] = [
+  'capacitor_nave',
+  'phase_cloister',
+  'relay_overlook',
+  'static_promenade',
+  'clockwork_vault_entry',
+  'resonator_causeway',
+] as const;
+
 export const CRUCIBLE_MUTATORS: readonly CrucibleMutatorDef[] = [
   {
     id: 'shattered_horizon',

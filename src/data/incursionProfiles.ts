@@ -5,7 +5,7 @@
 import type { BiomeId } from '../core/types';
 import type { RunFantasyId } from './runFantasies';
 
-export type IncursionProfileId = 'tide_pit' | 'abyssal_furnace';
+export type IncursionProfileId = 'tide_pit' | 'abyssal_furnace' | 'clockwork_vault';
 
 export interface IncursionProfileDef {
   readonly id: IncursionProfileId;
@@ -14,7 +14,8 @@ export interface IncursionProfileDef {
   readonly biomeId: BiomeId;
   readonly biomeIndex: number;
   readonly floodedArena: boolean;
-  readonly finalBossId?: 'rift_weaver' | 'crucible_architect';
+  readonly phaseGateHazard?: boolean;
+  readonly finalBossId?: 'rift_weaver' | 'crucible_architect' | 'aether_sovereign';
   readonly optInRiskPact: boolean;
   readonly boostedFantasies: readonly [RunFantasyId, RunFantasyId];
   readonly draftWeightBonus: number;
@@ -46,6 +47,20 @@ export const INCURSION_PROFILE_CATALOG: readonly IncursionProfileDef[] = [
     boostedFantasies: ['overheat_vent', 'parry_riposte'],
     draftWeightBonus: 0.3,
     accentColor: '#f97316',
+  },
+  {
+    id: 'clockwork_vault',
+    name: 'Bóveda de Relojería',
+    subtitle: 'Puertas de Fase cíclicas · Jefa final: La Soberana del Éter · +30% Rebote/Desplegables',
+    biomeId: 'tech',
+    biomeIndex: 3,
+    floodedArena: false,
+    phaseGateHazard: true,
+    finalBossId: 'aether_sovereign',
+    optInRiskPact: false,
+    boostedFantasies: ['ricochet_artillery', 'zone_deployable'],
+    draftWeightBonus: 0.3,
+    accentColor: '#38bdf8',
   },
 ] as const;
 

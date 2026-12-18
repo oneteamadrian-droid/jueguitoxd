@@ -36,6 +36,7 @@ import {
   getWeatherVaporConductorRadiusMultiplier,
   triggerCorruptionClarityRelief,
 } from './atmosphereAndCamera';
+import { triggerVoltaicConduitPulse } from './voltaicTerrainSystem';
 
 export const STEAM_CLOUD_DURATION_SEC = 2.5 as const;
 export const STEAM_CLOUD_RADIUS_PX = 110 as const;
@@ -156,6 +157,7 @@ export function trySpawnVaporConductorCloud(world: World, x: number, y: number, 
   };
   sys.steamClouds.push(cloud);
   world.spawnParticles(wx, wy, '#bae6fd', 12, 130, [2.4, 5.2]);
+  triggerVoltaicConduitPulse(world, wx, wy, 'vapor_conductor', world.localSlot, 128);
   completeOnboardingCue(world, 'first_terrain_play');
   return cloud;
 }
@@ -419,6 +421,7 @@ export function onT3ChannelInterruptedSystemic(
     triggeredParryRiposte = true;
   }
   onCrucibleParryOrT3Interrupt(world, interrupter, 't3_interrupt');
+  triggerVoltaicConduitPulse(world, interrupter.x, interrupter.y, 't3_interrupt', interrupter.slot, 160);
   triggerCorruptionClarityRelief(world);
   if (interrupter.slot === world.localSlot) completeOnboardingCue(world, 'first_t3_interrupt');
   return { cdTrimmedSec: T3_INTERRUPT_COOLDOWN_TRIM_SEC, triggeredMpCycle, triggeredParryRiposte };

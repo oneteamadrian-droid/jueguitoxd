@@ -29,6 +29,7 @@ import {
 import { normalizeAngleDiff } from './weaponBallistics';
 import { capWeaponCooldown } from './weaponStats';
 import { markEnemyDisplaced } from '../systemicInterconnect';
+import { triggerVoltaicConduitPulse } from '../voltaicTerrainSystem';
 
 export type { WeaponCommitmentFamily };
 
@@ -258,6 +259,7 @@ function reflectEnemyProjectile(
 
       world.spawnShockwave(proj.x, proj.y, 84, '#fef08a', 0.24);
       world.spawnFloatingText(player.x, player.y - 38, '¡PARRY PERFECTO! +28 MP', '#fde047', 1.15);
+      triggerVoltaicConduitPulse(world, player.x, player.y, 'perfect_parry', player.slot, 160);
       onMeleeDeflectRelics(world, player, 1);
       onClassSkillMeleeOrParry(world, player, 0, 1);
       onSynergyParrySuccess(world, player, rt.meleeDmg);

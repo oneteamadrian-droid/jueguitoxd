@@ -162,6 +162,22 @@ export const ENEMY_CONFIGS: Record<EnemyArchetype, EnemyArchetypeConfig> = {
     color: NEW_ENEMY_ARCHETYPE_MAP.volatile_husk.color,
     accentColor: NEW_ENEMY_ARCHETYPE_MAP.volatile_husk.accentColor,
   },
+  arc_weaver: {
+    radius: NEW_ENEMY_ARCHETYPE_MAP.arc_weaver.radius,
+    baseHp: NEW_ENEMY_ARCHETYPE_MAP.arc_weaver.baseHp,
+    baseSpeed: NEW_ENEMY_ARCHETYPE_MAP.arc_weaver.baseSpeed,
+    scoreValue: NEW_ENEMY_ARCHETYPE_MAP.arc_weaver.scoreValue,
+    color: NEW_ENEMY_ARCHETYPE_MAP.arc_weaver.color,
+    accentColor: NEW_ENEMY_ARCHETYPE_MAP.arc_weaver.accentColor,
+  },
+  chrono_bulwark: {
+    radius: NEW_ENEMY_ARCHETYPE_MAP.chrono_bulwark.radius,
+    baseHp: NEW_ENEMY_ARCHETYPE_MAP.chrono_bulwark.baseHp,
+    baseSpeed: NEW_ENEMY_ARCHETYPE_MAP.chrono_bulwark.baseSpeed,
+    scoreValue: NEW_ENEMY_ARCHETYPE_MAP.chrono_bulwark.scoreValue,
+    color: NEW_ENEMY_ARCHETYPE_MAP.chrono_bulwark.color,
+    accentColor: NEW_ENEMY_ARCHETYPE_MAP.chrono_bulwark.accentColor,
+  },
   boss: {
     radius: 42,
     baseHp: 480,

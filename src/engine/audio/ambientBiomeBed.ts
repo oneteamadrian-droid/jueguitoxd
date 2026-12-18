@@ -72,6 +72,7 @@ export class AmbientBiomeBed {
   private drizzleGain: GainNode | null = null;
   private crackleGain: GainNode | null = null;
   private whisperGain: GainNode | null = null;
+  private voltaicGain: GainNode | null = null;
 
   private readonly activeSources: AudioScheduledSourceNode[] = [];
 
@@ -90,6 +91,7 @@ export class AmbientBiomeBed {
       bastion: buildProceduralImpulse(ctx, 0.72, 2.4, 101),
       foundry: buildProceduralImpulse(ctx, 0.85, 2.1, 202),
       crown: buildProceduralImpulse(ctx, 1.05, 1.8, 303),
+      voltaic: buildProceduralImpulse(ctx, 0.92, 2.0, 404),
     };
 
     const reverbSend = ctx.createGain();
@@ -217,6 +219,23 @@ export class AmbientBiomeBed {
     cOscB.start();
     this.activeSources.push(cOscA, cOscB);
     this.crownGain = cGain;
+
+    // 7. Voltaic storm resonant electric hum (ambient bus Prio 3)
+    const vOsc = ctx.createOscillator();
+    vOsc.type = 'sawtooth';
+    vOsc.frequency.value = 110;
+    const vFilter = ctx.createBiquadFilter();
+    vFilter.type = 'bandpass';
+    vFilter.frequency.value = 640;
+    vFilter.Q.value = 3.8;
+    const vGain = ctx.createGain();
+    vGain.gain.value = 0.0001;
+    vOsc.connect(vFilter);
+    vFilter.connect(vGain);
+    vGain.connect(bedMaster);
+    vOsc.start();
+    this.activeSources.push(vOsc);
+    this.voltaicGain = vGain;
   }
 
   public update(input: AmbientBiomeStateInput, muted: boolean): void {
@@ -246,8 +265,13 @@ export class AmbientBiomeBed {
     this.drizzleGain?.gain.setTargetAtTime(input.weatherKind === 'humid_drizzle' ? 0.045 * density : 0.0001, now, 0.2);
     this.crackleGain?.gain.setTargetAtTime(input.weatherKind === 'foundry_embers' ? 0.028 * density : 0.0001, now, 0.2);
     this.whisperGain?.gain.setTargetAtTime(input.weatherKind === 'obsidian_ash' ? (0.03 + pressure * 0.005) * density : 0.0001, now, 0.2);
+    this.voltaicGain?.gain.setTargetAtTime(
+      input.weatherKind === 'voltaic_storm' || input.gradingId === 'voltaic' ? 0.042 * Math.max(0.35, density) : 0.0001,
+      now,
+      0.2,
+    );
 
-    this.reverbSend?.gain.setTargetAtTime(input.gradingId === 'crown' ? 0.28 : 0.2, now, 0.25);
+    this.reverbSend?.gain.setTargetAtTime(input.gradingId === 'crown' || input.gradingId === 'voltaic' ? 0.28 : 0.2, now, 0.25);
   }
 
   public stop(): void {

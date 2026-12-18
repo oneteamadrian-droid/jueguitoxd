@@ -6,6 +6,7 @@
  */
 import outskirtsLdtkJson from '../../data/maps/outskirtsRegion.ldtk.json';
 import crucibleRegion1LdtkJson from '../../data/maps/crucibleRegion1.ldtk.json';
+import voltaicSanctum2LdtkJson from '../../data/maps/voltaicSanctum2.ldtk.json';
 import type { BiomeId } from '../types';
 import {
   getLdtkField,
@@ -30,6 +31,7 @@ import {
 
 export const PILOT_REGION_ID = 'outskirts_region' as const;
 export const CRUCIBLE_REGION_1_ID = 'crucible_region_1' as const;
+export const VOLTAIC_SANCTUM_2_ID = 'voltaic_sanctum_2' as const;
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -65,7 +67,11 @@ interface LdtkDocument {
 
 const VALID_BIOMES: ReadonlySet<string> = new Set<BiomeId>(['tech', 'lava', 'ice', 'toxic', 'void']);
 const VALID_SUB_BIOMES: ReadonlySet<string> = new Set<SubBiomeId>([
-  'bastion_frontier', 'slag_workshops', 'crucible_crown',
+  'bastion_frontier',
+  'slag_workshops',
+  'crucible_crown',
+  'capacitor_galleries',
+  'sovereign_spire',
 ]);
 
 const isRecord = (v: unknown): v is UnknownRecord => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -114,7 +120,7 @@ function parseSector(level: LdtkLevel): WorldSectorIR {
   const collisionGrid = new Uint8Array(totalCells);
   for (let i = 0; i < totalCells; i++) {
     const v = csv[i];
-    collisionGrid[i] = v >= REGION_CELL.EMPTY && v <= REGION_CELL.SECRET_WALL ? v : REGION_CELL.EMPTY;
+    collisionGrid[i] = v >= REGION_CELL.EMPTY && v <= REGION_CELL.PHASE_GATE ? v : REGION_CELL.EMPTY;
   }
 
   const terrainSurfaceGrid = new Uint8Array(totalCells);
@@ -248,6 +254,7 @@ export function parseLdtkWorldRegion(
 
 let cachedPilotRegion: WorldRegionIR | null = null;
 let cachedCrucibleRegion1: WorldRegionIR | null = null;
+let cachedVoltaicSanctum2: WorldRegionIR | null = null;
 
 /** Returns the cached immutable `WorldRegionIR` for Region 1 ("Las Tierras del Crisol", 9 sectors). */
 export function getCrucibleRegion1(): WorldRegionIR {
@@ -260,6 +267,19 @@ export function getCrucibleRegion1(): WorldRegionIR {
     });
   }
   return cachedCrucibleRegion1;
+}
+
+/** Returns the cached immutable `WorldRegionIR` for Region 2 ("El Sagrario Voltaico", 8 sectors). */
+export function getVoltaicSanctumRegion2(): WorldRegionIR {
+  if (!cachedVoltaicSanctum2) {
+    cachedVoltaicSanctum2 = parseLdtkWorldRegion(voltaicSanctum2LdtkJson, {
+      regionId: VOLTAIC_SANCTUM_2_ID,
+      title: 'El Sagrario Voltaico',
+      entrySectorId: 'sanctum_threshold',
+      entrySpawnId: 'hub_entry',
+    });
+  }
+  return cachedVoltaicSanctum2;
 }
 
 /** Returns the cached immutable `WorldRegionIR` for the 3-sector pilot region (`outskirts_region`). */
@@ -277,6 +297,7 @@ export function getPilotWorldRegion(): WorldRegionIR {
 
 export function getWorldRegionById(regionId: string): WorldRegionIR | null {
   if (regionId === CRUCIBLE_REGION_1_ID) return getCrucibleRegion1();
+  if (regionId === VOLTAIC_SANCTUM_2_ID) return getVoltaicSanctumRegion2();
   if (regionId === PILOT_REGION_ID) return getPilotWorldRegion();
   return null;
 }

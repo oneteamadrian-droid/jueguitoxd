@@ -21,6 +21,8 @@ import {
 } from '../core/worldRegion/worldRegionTypes';
 import { pickArenaBossForContext } from '../data/arenaBosses';
 import { RELIC_CATALOG } from '../data/relics';
+import { resolveRelicFantasyTags } from '../data/runFantasies';
+import { WEAPON_META_MAP } from '../data/weapons';
 import { createEnemy } from '../entities/Enemy';
 import { createPickup } from '../entities/Pickup';
 import { getRiskPactExtraElites } from './decisionNodeEffects';
@@ -30,7 +32,7 @@ import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
 import { maybeInjectRivalHunterElite } from './factionWorldState';
 import { grantRelic } from './RelicSystem';
 import { maybeSpawnRiftHeraldInZone, purifyCorruptedSector } from './corruptedSectors';
-import { getCrucibleShardMultiplier } from './crucibleRuntime';
+import { ensureCrucibleState, getCrucibleShardMultiplier } from './crucibleRuntime';
 import { getEffectiveCollisionCell } from './worldRegionCollision';
 
 function collectWalkableZoneSpawns(sector: WorldSectorIR, state: WorldRegionRuntimeState, zone: EncounterZoneEntityIR): Vec2[] {
@@ -91,23 +93,31 @@ export function triggerRegionEncounterZone(
 
   if (zone.miniBossName) {
     const mbPos = { x: zone.x + zone.width * 0.5, y: zone.y + zone.height * 0.45 };
-    const mb = createEnemy(world.allocId(), 'aegis_lancer', mbPos, Math.max(4, sector.biomeIndex + 3), world.rngs.ai, {
+    const affixes = zone.dualAffixes && zone.dualAffixes.length > 0 ? zone.dualAffixes : (['thermal_seal'] as const);
+    const primaryAffix = affixes[0];
+    const mbArch = sector.id === 'static_promenade' ? 'chrono_bulwark' : 'aegis_lancer';
+    const mb = createEnemy(world.allocId(), mbArch, mbPos, Math.max(4, sector.biomeIndex + 3), world.rngs.ai, {
       isElite: true,
-      ruleAffix: 'thermal_seal',
+      ruleAffix: primaryAffix,
+      noHpBloat: sector.id === 'static_promenade',
       playerCount: world.playerCount,
     });
-    assignRuleEliteAffix(mb, 'thermal_seal');
-    (mb.verbState ??= {}).gravityPullCooldown = 3.0;
-    mb.verbState.gravityPullTimer = 0;
-    mb.verbState.gravitySlashTimer = 0;
-    mb.maxHp = Math.round(mb.maxHp * 1.45);
+    assignRuleEliteAffix(mb, primaryAffix);
+    if (affixes.length > 1) {
+      ensureCrucibleState(world).activeHeraldAffixesByEnemyId[mb.id] = [...affixes];
+    } else {
+      (mb.verbState ??= {}).gravityPullCooldown = 3.0;
+      mb.verbState.gravityPullTimer = 0;
+      mb.verbState.gravitySlashTimer = 0;
+    }
+    mb.maxHp = Math.round(mb.maxHp * (sector.id === 'static_promenade' ? 1.35 : 1.45));
     mb.hp = mb.maxHp;
     mb.bossName = zone.miniBossName;
     world.enemies.push(mb);
     world.spawnFloatingText(mb.x, mb.y - 44, `★ MINI-JEFE: ${zone.miniBossName.toUpperCase()}`, '#f97316', 1.28);
   }
 
-  if (sector.id !== 'sector_a' && sector.id !== 'outpost_gate') {
+  if (sector.id !== 'sector_a' && sector.id !== 'outpost_gate' && sector.id !== 'sanctum_threshold') {
     maybeInjectRivalHunterElite(world, sector.biomeIndex >= 1 ? 'sector_c' : 'sector_b');
   }
   maybeSpawnRiftHeraldInZone(world, sector, zone);
@@ -142,7 +152,11 @@ export function resolveRegionEncounterCleared(
   }
 
   if (clearedZone?.miniBossName) {
-    const pool = RELIC_CATALOG.filter((r) => r.rarity === 'rare' || r.rarity === 'epic');
+    const wTags = WEAPON_META_MAP[lead.activeWeapon]?.fantasyTags ?? [];
+    const targeted = RELIC_CATALOG.filter(
+      (r) => (r.rarity === 'rare' || r.rarity === 'epic') && resolveRelicFantasyTags(r.id, r.tags).some((t) => wTags.includes(t)),
+    );
+    const pool = targeted.length > 0 ? targeted : RELIC_CATALOG.filter((r) => r.rarity === 'rare' || r.rarity === 'epic');
     if (pool.length > 0) grantRelic(world, lead, world.rngs.loot.pick(pool).id);
     world.spawnFloatingText(lead.x, lead.y - 52, `★ ${clearedZone.miniBossName.toUpperCase()} CAÍDO · RELIQUIA`, '#fde047', 1.24);
   } else if (clearedZone?.bossId === 'crucible_architect') {
@@ -150,6 +164,11 @@ export function resolveRegionEncounterCleared(
     recordRegionConquered(state.regionId);
     updateCachedWorldSaveV2(syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2()));
     world.spawnFloatingText(lead.x, lead.y - 54, '♛ REGIÓN CONQUISTADA · ASCENSOR S1 ABIERTO', '#fde047', 1.3);
+  } else if (clearedZone?.bossId === 'aether_sovereign') {
+    if (!state.unlockedShortcuts.includes('spire_elevator')) state.unlockedShortcuts.push('spire_elevator');
+    recordRegionConquered(state.regionId);
+    updateCachedWorldSaveV2(syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2()));
+    world.spawnFloatingText(lead.x, lead.y - 54, '♛ SAGRARIO VOLTAICO CONQUISTADO · ASCENSOR V1 ABIERTO', '#38bdf8', 1.3);
   } else {
     world.spawnFloatingText(lead.x, lead.y - 44, '✓ SECTOR DESPEJADO', '#34d399', 1.18);
   }

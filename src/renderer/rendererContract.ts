@@ -12,6 +12,7 @@ import type { CoopAndBossVisualState } from './layers/coopAndBossLayer';
 import type { SubBiomeAmbienceState } from './layers/subBiomeBanner';
 import type { CrucibleEndgameVisualState } from '../core/crucibleEndgameTypes';
 import type { AtmosphereAndCameraSnapshot } from '../systems/atmosphereAndCamera';
+import type { VoltaicTerrainVisualState } from './layers/voltaicTerrainLayer';
 import type {
   EnemyChannelProgressVisual,
   EnemyDirectionalShieldVisual,
@@ -38,6 +39,7 @@ export type {
   SubBiomeAmbienceState,
   CrucibleEndgameVisualState,
   AtmosphereAndCameraSnapshot,
+  VoltaicTerrainVisualState,
 };
 
 /** Structured Fantasy tier unlock event exposed on IGameRenderer for Canvas2D & Pixi parity. */
@@ -196,6 +198,8 @@ export interface IGameRenderer {
   getCrucibleEndgameVisualState?(): CrucibleEndgameVisualState | null;
   /** Optional read-only accessor for Atmosphere & Cinematic Camera state (Canvas2D & PixiJS 64x64 parity). */
   getAtmosphereAndCameraState?(): AtmosphereAndCameraSnapshot | null;
+  /** Optional read-only accessor for Region 2 voltaic conduits, phase gates, arc tethers, stasis domes & phase nodes. */
+  getVoltaicTerrainVisualState?(): VoltaicTerrainVisualState | null;
   /** Optional toggle for low-quality mode (disables additive 2D lighting cleanly). */
   setLowQualityLighting?(enabled: boolean): void;
   /** Optional visual parry rim pulse notification. */

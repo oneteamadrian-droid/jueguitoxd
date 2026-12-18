@@ -22,6 +22,7 @@ import {
 import { resolveWorldRegionProjectileCollision } from './worldRegionCollision';
 import { tryHitRiftCrystalWithProjectile } from './corruptedSectors';
 import { onCruciblePrismaAstilladoBounce } from './crucibleRuntime';
+import { tryBreakArcWeaverAnchor } from './enemyAI/voltaicCombatAI';
 
 export function segmentIntersectsCircle(
   x1: number,
@@ -116,6 +117,10 @@ export function resolveProjectileEnvironmentImpact(
   if (resolveWorldRegionProjectileCollision(world, proj)) return true;
 
   if (proj.owner === 'player') {
+    if (tryBreakArcWeaverAnchor(world, proj.x, proj.y, proj.radius, proj.ownerSlot)) {
+      if (proj.pierceLeft > 0) proj.pierceLeft -= 1;
+      else { world.projectiles.release(proj); return true; }
+    }
     const isT2 = proj.kind === 'rocket' || proj.kind === 'singularity_orb';
     if (tryHitRiftCrystalWithProjectile(world, proj.x, proj.y, proj.radius, isT2)) {
       if (proj.kind === 'rocket') {

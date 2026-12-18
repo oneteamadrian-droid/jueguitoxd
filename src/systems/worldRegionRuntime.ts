@@ -20,6 +20,7 @@ import {
 } from '../core/save/worldSaveStore';
 import { clearTransientRoomState, initAmbientMotes } from '../core/world/worldRoomLifecycle';
 import { CRUCIBLE_REGION_1_ID, getWorldRegionById } from '../core/worldRegion/ldtkLoader';
+import { getRegionRegistryEntry, isRegionUnlocked } from '../core/worldRegion/regionRegistry';
 import {
   COOP_SECTOR_GATE_COUNTDOWN_SEC,
   type SectorGateEntityIR,
@@ -37,6 +38,7 @@ import { resetPlayerCombatCommitment } from './weapons/combatCommitmentAndParry'
 import { findWalkableSectorPosition } from './worldRegionCollision';
 import { resolveRegionEncounterCleared, triggerRegionEncounterZone } from './worldRegionEncounters';
 import { inferSectorGateEdge, type CardinalEdge } from './atmosphereAndCamera';
+import { resetSectorVoltaicTransientState } from './voltaicTerrainSystem';
 
 export interface ActiveWorldRegionContext {
   readonly region: WorldRegionIR;
@@ -63,7 +65,8 @@ export type WorldRegionInteractResult =
   | { readonly kind: 'reactive_event'; readonly nodeId: string }
   | { readonly kind: 'shrine_claimed'; readonly nodeId: string; readonly checkpointNeeded: true }
   | { readonly kind: 'camp_forge'; readonly nodeId: string }
-  | { readonly kind: 'waypoint'; readonly waypointId: string; readonly nodeId: string };
+  | { readonly kind: 'waypoint'; readonly waypointId: string; readonly nodeId: string }
+  | { readonly kind: 'enter_region'; readonly regionId: string; readonly nodeId: string };
 
 export function getActiveWorldRegion(world: World): ActiveWorldRegionContext | null {
   const state = world.runtime.worldRegion;
@@ -164,6 +167,7 @@ function hydrateSectorIntoWorld(
     }
   }
   initAmbientMotes(world);
+  resetSectorVoltaicTransientState(world);
   hydrateCorruptedSectorOnEntry(world, sector);
   applyShatteredHorizonCoverReduction(world);
 }
@@ -340,6 +344,14 @@ export function interactWorldRegionNearby(world: World, player: PlayerEntity): W
   for (let i = 0; i < sector.interactables.length; i++) {
     const node = sector.interactables[i];
     if (Math.hypot(player.x - node.x, player.y - node.y) <= node.radius + 54) {
+      if (node.nodeKind === 'region_portal' && node.targetRegionId) {
+        if (!isRegionUnlocked(node.targetRegionId)) {
+          const entry = getRegionRegistryEntry(node.targetRegionId);
+          world.spawnFloatingText(node.x, node.y - 32, `🔒 ${entry.unlockHint}`, '#f43f5e', 1.02);
+          return { kind: 'none' };
+        }
+        return { kind: 'enter_region', regionId: node.targetRegionId, nodeId: node.nodeId };
+      }
       if (node.nodeKind === 'expedition_portal') {
         return { kind: 'launch_expedition', nodeId: node.nodeId, ...(node.incursionProfile ? { incursionProfile: node.incursionProfile } : {}) };
       }

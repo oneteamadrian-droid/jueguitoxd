@@ -19,12 +19,17 @@ import {
   syncWorldSaveFromLiveWorld,
   updateCachedWorldSaveV2,
 } from '../core/save/worldSaveStore';
-import { CRUCIBLE_REGION_1_ID, type WorldSaveV2 } from '../core/save/worldSaveTypes';
+import { CRUCIBLE_REGION_1_ID, VOLTAIC_SANCTUM_2_ID, type WorldSaveV2 } from '../core/save/worldSaveTypes';
+import { isRegionUnlocked } from '../core/worldRegion/regionRegistry';
+import { SeededRng } from '../engine/SeededRng';
 import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
 import type { EnemyEntity, RuleEliteAffixId } from '../core/types';
 import type { World } from '../core/World';
 import type { EncounterZoneEntityIR, WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import {
+  CORRUPTIBLE_REGION1_SECTORS,
+  CORRUPTIBLE_REGION2_SECTORS,
+  CRUCIBLE_MUTATOR_IDS,
   CRUCIBLE_MUTATOR_MAP,
   RIFT_PRESSURE_MAX,
   RIFT_PRESSURE_MIN,
@@ -55,6 +60,49 @@ export function getActiveCorruptedSectorEntry(world: World, sectorId?: string): 
   const targetId = sectorId ?? world.runtime.worldRegion?.activeSectorId;
   if (!c || !targetId) return null;
   return c.corruptedSectors.find((s) => s.sectorId === targetId) ?? null;
+}
+
+/**
+ * Multi-Region Corrupted Sector Sync:
+ * Once Region II (`voltaic_sanctum_2`) is unlocked (and outside fixed Daily runs),
+ * deterministically marks `2` sectors in Region I + `1` sector in Region II.
+ */
+export function syncMultiRegionCorruptedSectors(
+  world: World,
+  save: WorldSaveV2 = getCachedWorldSaveV2(),
+): CorruptedSectorEntry[] {
+  const c = ensureCrucibleState(world);
+  if (c.isDaily || !isRegionUnlocked(VOLTAIC_SANCTUM_2_ID, save)) return c.corruptedSectors;
+  const r1Set = new Set<string>(CORRUPTIBLE_REGION1_SECTORS);
+  const r2Set = new Set<string>(CORRUPTIBLE_REGION2_SECTORS);
+  const existingR1 = c.corruptedSectors.filter((s) => r1Set.has(s.sectorId)).slice(0, 2);
+  const existingR2 = c.corruptedSectors.filter((s) => r2Set.has(s.sectorId)).slice(0, 1);
+  if (existingR1.length === 2 && existingR2.length === 1 && c.corruptedSectors.length === 3) {
+    return c.corruptedSectors;
+  }
+  const rng = new SeededRng(`${c.seedCode}:multiregion_corrupted_v2`);
+  const r1Pool = CORRUPTIBLE_REGION1_SECTORS.filter((id) => !existingR1.some((s) => s.sectorId === id));
+  while (existingR1.length < 2 && r1Pool.length > 0) {
+    const idx = rng.int(0, r1Pool.length - 1);
+    const sectorId = r1Pool.splice(idx, 1)[0];
+    existingR1.push({
+      sectorId,
+      rotatingMutatorId: rng.pick(CRUCIBLE_MUTATOR_IDS),
+      purified: c.purifiedSectorIds.includes(sectorId),
+      heraldZoneId: null, heraldSpawned: false, heraldDefeated: false, crystals: [],
+    });
+  }
+  if (existingR2.length === 0) {
+    const sectorId = rng.pick(CORRUPTIBLE_REGION2_SECTORS);
+    existingR2.push({
+      sectorId,
+      rotatingMutatorId: rng.pick(CRUCIBLE_MUTATOR_IDS),
+      purified: c.purifiedSectorIds.includes(sectorId),
+      heraldZoneId: null, heraldSpawned: false, heraldDefeated: false, crystals: [],
+    });
+  }
+  c.corruptedSectors = [...existingR1, ...existingR2];
+  return c.corruptedSectors;
 }
 
 /**
@@ -91,6 +139,7 @@ export function applyRiftPressureOnExpeditionComplete(
 export function hydrateCorruptedSectorOnEntry(world: World, sector: WorldSectorIR): CorruptedSectorEntry | null {
   const c = ensureCrucibleState(world);
   if (!c.isDaily && !isCrucibleEndgameUnlocked()) return null;
+  syncMultiRegionCorruptedSectors(world);
   const entry = c.corruptedSectors.find((s) => s.sectorId === sector.id);
   if (!entry || entry.purified) return entry ?? null;
 

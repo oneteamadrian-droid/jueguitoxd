@@ -19,6 +19,8 @@ export const HUB_SMUGGLED_STASH_COST_SHARDS = 120 as const;
 
 export const LEGACY_OUTSKIRTS_REGION_ID = 'outskirts_region' as const;
 export const CRUCIBLE_REGION_1_ID = 'crucible_region_1' as const;
+export const VOLTAIC_SANCTUM_2_ID = 'voltaic_sanctum_2' as const;
+export const REGION_2_CODEX_UNLOCK_THRESHOLD = 18 as const;
 
 /** Backward-compatible legacy `outskirts` sector ID mapping into Region 1 ("Las Tierras del Crisol"). */
 export const LEGACY_SECTOR_MIGRATION_MAP: Readonly<Record<string, string>> = {
@@ -83,6 +85,18 @@ export const WORLD_WAYPOINTS: readonly WorldWaypointDef[] = [
   { id: 'wp_crucible_sanctum', regionId: CRUCIBLE_REGION_1_ID, sectorId: 'crucible_sanctum', spawnId: 'from_s5', label: 'S8 · Sagrario del Crisol', anchorNodeId: 'cr1_s8_waypoint', x: 832, y: 576 },
 ] as const;
 
+/** Canonical Region 2 ("El Sagrario Voltaico") Waypoints (#4 V1, #5 V5, #6 V7). */
+export const VOLTAIC_REGION_2_WAYPOINTS: readonly WorldWaypointDef[] = [
+  { id: 'wp_sanctum_threshold', regionId: VOLTAIC_SANCTUM_2_ID, sectorId: 'sanctum_threshold', spawnId: 'hub_entry', label: 'V1 · Umbral del Sagrario', anchorNodeId: 'vs2_v1_waypoint', x: 768, y: 864 },
+  { id: 'wp_static_promenade', regionId: VOLTAIC_SANCTUM_2_ID, sectorId: 'static_promenade', spawnId: 'from_v2', label: 'V5 · Paseo Estático', anchorNodeId: 'vs2_v5_waypoint', x: 960, y: 704 },
+  { id: 'wp_resonator_causeway', regionId: VOLTAIC_SANCTUM_2_ID, sectorId: 'resonator_causeway', spawnId: 'from_v5', label: 'V7 · Calzada Resonadora', anchorNodeId: 'vs2_v7_waypoint', x: 896, y: 576 },
+] as const;
+
+export const ALL_WORLD_WAYPOINTS: readonly WorldWaypointDef[] = [
+  ...WORLD_WAYPOINTS,
+  ...VOLTAIC_REGION_2_WAYPOINTS,
+] as const;
+
 /** Legacy pilot-region Waypoint aliases retained for backward-compatible saves & tests. */
 export const LEGACY_WORLD_WAYPOINTS: readonly WorldWaypointDef[] = [
   { id: 'wp_sector_a', regionId: LEGACY_OUTSKIRTS_REGION_ID, sectorId: 'sector_a', spawnId: 'hub_entry', label: 'Sector A · Puesto Fronterizo', anchorNodeId: 'outskirts_return_hub', x: 736, y: 864 },
@@ -90,7 +104,7 @@ export const LEGACY_WORLD_WAYPOINTS: readonly WorldWaypointDef[] = [
 ] as const;
 
 export const WORLD_WAYPOINT_MAP: Readonly<Record<string, WorldWaypointDef>> = Object.fromEntries(
-  [...WORLD_WAYPOINTS, ...LEGACY_WORLD_WAYPOINTS].map((w) => [w.id, w]),
+  [...ALL_WORLD_WAYPOINTS, ...LEGACY_WORLD_WAYPOINTS].map((w) => [w.id, w]),
 );
 
 export interface WorldSaveV2 {
@@ -138,7 +152,7 @@ export interface HudWorldBackboneSnapshot {
   smuggledStashUnlocked: boolean;
   smuggledStashCostShards?: number;
   smuggledRelicsCount: number;
-  fastTravelDestinations?: Array<{ id: string; label: string; isHub: boolean; sectorId?: string }>;
+  fastTravelDestinations?: Array<{ id: string; label: string; isHub: boolean; regionId?: string; sectorId?: string }>;
   crucibleEndgame?: HudCrucibleEndgameSnapshot;
 }
 

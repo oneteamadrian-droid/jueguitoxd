@@ -119,6 +119,11 @@ export function interactWorldRegionInController(
     emitHudNow(ctrl, state);
     return true;
   }
+  if (res.kind === 'enter_region') {
+    ctrl.audio.playSynergyActivated();
+    enterWorldRegionInController(ctrl, state, res.regionId);
+    return true;
+  }
   if (res.kind === 'launch_expedition') {
     ctrl.audio.playPickup();
     openDecisionRiskPact(ctrl, state, res.nodeId, res.incursionProfile);

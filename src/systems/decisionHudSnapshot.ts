@@ -32,6 +32,7 @@ import {
   getSelectableCrucibleLimit,
   isCrucibleEndgameUnlocked,
 } from './crucibleRuntime';
+import { syncMultiRegionCorruptedSectors } from './corruptedSectors';
 import { getUtcDateString } from '../core/seeds/runSeedManager';
 import { getActiveOnboardingCueSnapshot } from './diegeticOnboarding';
 
@@ -164,6 +165,7 @@ export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
         fastTravelDestinations: listFastTravelDestinations(ws),
         crucibleEndgame: (() => {
           const cs = ensureCrucibleState(world);
+          syncMultiRegionCorruptedSectors(world, ws);
           const effective = getActiveCrucibleMutators(world);
           const activeSecId = world.runtime.worldRegion?.activeSectorId ?? null;
           const mappedSectors = cs.corruptedSectors.map((s) => ({

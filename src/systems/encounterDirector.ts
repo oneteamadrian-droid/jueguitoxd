@@ -35,7 +35,9 @@ export type EncounterCompositionId =
   | 'reloj_de_prioridad'
   | 'reaccion_en_cadena'
   | 'jaula_angular'
-  | 'emboscada_de_eco';
+  | 'emboscada_de_eco'
+  | 'red_de_estasis'
+  | 'tormenta_de_rele';
 
 export interface EncounterCompositionDef {
   readonly id: EncounterCompositionId;
@@ -103,6 +105,26 @@ export const ENCOUNTER_COMPOSITIONS: readonly EncounterCompositionDef[] = [
   },
 ] as const;
 
+/** Region 2 ("El Sagrario Voltaico") opposing-verb Director squads: (7) Red de Estasis & (8) Tormenta de Relé. */
+export const REGION2_ENCOUNTER_COMPOSITIONS: readonly EncounterCompositionDef[] = [
+  {
+    id: 'red_de_estasis',
+    name: 'Red de Estasis',
+    description: 'Baluarte Crono frena proyectiles en su cúpula T3 mientras Tejedor de Arco tiende látigos T2.',
+    coreArchetypes: ['chrono_bulwark', 'arc_weaver'],
+    fillerArchetypes: ['arc_weaver', 'chrono_bulwark', 'null_sentinel', 'feinter'],
+    minStage: 2,
+  },
+  {
+    id: 'tormenta_de_rele',
+    name: 'Tormenta de Relé',
+    description: 'Tejedor de Arco, Cazador y Artillero saturan rieles voltaicos con látigos y obuses T2.',
+    coreArchetypes: ['arc_weaver', 'phase_stalker', 'cinder_mortar'],
+    fillerArchetypes: ['arc_weaver', 'phase_stalker', 'cinder_mortar', 'volatile_husk'],
+    minStage: 2,
+  },
+] as const;
+
 export const ENCOUNTER_COMPOSITION_MAP: Readonly<Record<EncounterCompositionId, EncounterCompositionDef>> = {
   yunque_y_martillo: ENCOUNTER_COMPOSITIONS[0],
   presion_de_recursos: ENCOUNTER_COMPOSITIONS[1],
@@ -110,6 +132,8 @@ export const ENCOUNTER_COMPOSITION_MAP: Readonly<Record<EncounterCompositionId, 
   reaccion_en_cadena: ENCOUNTER_COMPOSITIONS[3],
   jaula_angular: ENCOUNTER_COMPOSITIONS[4],
   emboscada_de_eco: ENCOUNTER_COMPOSITIONS[5],
+  red_de_estasis: REGION2_ENCOUNTER_COMPOSITIONS[0],
+  tormenta_de_rele: REGION2_ENCOUNTER_COMPOSITIONS[1],
 };
 
 const UNIT_BUDGET_COST: Partial<Record<Exclude<EnemyArchetype, 'boss'>, number>> = {
@@ -119,6 +143,8 @@ const UNIT_BUDGET_COST: Partial<Record<Exclude<EnemyArchetype, 'boss'>, number>>
   phase_stalker: NEW_ENEMY_ARCHETYPE_MAP.phase_stalker.threatCost,
   null_sentinel: NEW_ENEMY_ARCHETYPE_MAP.null_sentinel.threatCost,
   volatile_husk: NEW_ENEMY_ARCHETYPE_MAP.volatile_husk.threatCost,
+  arc_weaver: NEW_ENEMY_ARCHETYPE_MAP.arc_weaver.threatCost,
+  chrono_bulwark: NEW_ENEMY_ARCHETYPE_MAP.chrono_bulwark.threatCost,
   swarmer: 1.0,
   feinter: 1.4,
   zigzag: 1.5,
@@ -140,6 +166,8 @@ const UNIT_ROOM_CAP: Partial<Record<Exclude<EnemyArchetype, 'boss'>, number>> = 
   phase_stalker: 2,
   null_sentinel: 2,
   volatile_husk: 3,
+  arc_weaver: 2,
+  chrono_bulwark: 2,
   mortar: 2,
   sniper: 3,
 };

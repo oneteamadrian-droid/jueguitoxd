@@ -8,8 +8,8 @@
  */
 import type { World } from '../core/World';
 
-export type WeatherKind = 'none' | 'humid_drizzle' | 'foundry_embers' | 'obsidian_ash' | 'bastion_dust';
-export type SubBiomeGradingId = 'bastion' | 'foundry' | 'crown';
+export type WeatherKind = 'none' | 'humid_drizzle' | 'foundry_embers' | 'obsidian_ash' | 'bastion_dust' | 'voltaic_storm';
+export type SubBiomeGradingId = 'bastion' | 'foundry' | 'crown' | 'voltaic';
 export type DegradeStepId = 'weather_particles' | 'color_grading_crossfade' | 'light_aware_shadows' | 'heat_shimmer';
 
 export const DEGRADE_ORDER: readonly DegradeStepId[] = [
@@ -36,6 +36,19 @@ export const WEATHER_BUDGET_CONFIG = {
 export const HUMID_SECTOR_IDS = new Set<string>(['sunken_aqueduct', 'flooded_catacomb_entry', 'tide_pit']);
 export const FOUNDRY_SECTOR_IDS = new Set<string>(['foundry_watch', 'slag_crossroads']);
 export const OBSIDIAN_SECTOR_IDS = new Set<string>(['obsidian_bridge', 'crucible_sanctum', 'architect_forge_arena']);
+export const VOLTAIC_STORM_SECTOR_IDS = new Set<string>([
+  'sanctum_threshold',
+  'capacitor_nave',
+  'phase_cloister',
+  'relay_overlook',
+  'static_promenade',
+  'clockwork_vault_entry',
+  'resonator_causeway',
+  'sovereign_spire_arena',
+  'clockwork_vault',
+]);
+export const VOLTAIC_STORM_INTERVAL_SEC = 9.0 as const;
+export const VOLTAIC_STORM_TELEGRAPH_SEC = 0.7 as const;
 
 export interface WeatherParticleSlot {
   active: boolean;
@@ -95,6 +108,14 @@ export function resolveWeatherAndGrading(
   isCorrupted = false,
 ): { weatherKind: WeatherKind; gradingId: SubBiomeGradingId } {
   let gradingId: SubBiomeGradingId = 'bastion';
+  const isVoltaic =
+    subBiomeId === 'capacitor_galleries' ||
+    subBiomeId === 'sovereign_spire' ||
+    (sectorId && VOLTAIC_STORM_SECTOR_IDS.has(sectorId)) ||
+    (activeIncursionProfile && VOLTAIC_STORM_SECTOR_IDS.has(activeIncursionProfile));
+  if (isVoltaic && !isCorrupted) {
+    return { weatherKind: 'voltaic_storm', gradingId: 'voltaic' };
+  }
   if (isCorrupted || subBiomeId === 'crucible_crown' || (sectorId && OBSIDIAN_SECTOR_IDS.has(sectorId)) || biomeId === 'void') {
     gradingId = 'crown';
   } else if (subBiomeId === 'slag_workshops' || (sectorId && FOUNDRY_SECTOR_IDS.has(sectorId)) || biomeId === 'lava') {
@@ -205,6 +226,11 @@ export function stepWeatherParticlePool(
         p.vy = (18 + nextCosmeticUnit(atmo) * 36) * riftSpeedMult;
         p.size = 1.5 + nextCosmeticUnit(atmo) * 2.0;
         p.alpha = 0.18 + atmo.riftPressure * 0.03 + nextCosmeticUnit(atmo) * 0.08;
+      } else if (atmo.weatherKind === 'voltaic_storm') {
+        p.vx = (nextCosmeticUnit(atmo) - 0.5) * 95;
+        p.vy = 140 + nextCosmeticUnit(atmo) * 90;
+        p.size = 1.3 + nextCosmeticUnit(atmo) * 1.5;
+        p.alpha = 0.18 + nextCosmeticUnit(atmo) * 0.14;
       } else {
         p.vx = (nextCosmeticUnit(atmo) - 0.5) * 18;
         p.vy = 10 + nextCosmeticUnit(atmo) * 16;

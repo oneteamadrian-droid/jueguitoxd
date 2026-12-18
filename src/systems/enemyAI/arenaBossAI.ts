@@ -12,7 +12,7 @@
  */
 import { recordCodexDiscovery } from '../../core/codex';
 import { getCachedWorldSaveV2, recordRegionConquered, recordWeaponMasteryKill, syncWorldSaveFromLiveWorld, updateCachedWorldSaveV2 } from '../../core/save/worldSaveStore';
-import { CRUCIBLE_REGION_1_ID } from '../../core/save/worldSaveTypes';
+import { CRUCIBLE_REGION_1_ID, VOLTAIC_SANCTUM_2_ID } from '../../core/save/worldSaveTypes';
 import type { BossPhase, EnemyEntity, PlayerEntity, Vec2, WeaponId } from '../../core/types';
 import type { World } from '../../core/World';
 import { ARENA_BOSS_MAP, ARENA_BOSS_PARAMS, type ArenaBossId } from '../../data/arenaBosses';
@@ -22,6 +22,16 @@ import { createEnemy } from '../../entities/Enemy';
 import { ensureSafeSpawnClearance } from '../encounterDirector';
 import { emitCoverShrapnel, grantSmuggledRelic, type SmuggledRelicPair } from '../systemicInterconnect';
 import { armUnifiedEnemyTelegraph, scheduleFairT2ImpactDelay } from '../telegraphSystem';
+import {
+  damageAetherSovereignPhaseNode,
+  enterAetherSovereignPhase,
+  initAetherSovereignState,
+  onAetherSovereignParryCounter,
+  releaseAetherSovereignAttack,
+  startAetherSovereignWindup,
+  tickAetherSovereignArena,
+  triggerAetherSovereignShortCircuit,
+} from './voltaicCombatAI';
 
 export interface ArenaSlagPillar { id: number; x: number; y: number; radius: number; hp: number; maxHp: number; broken: boolean; }
 export interface ArenaConduitPylon { id: number; x: number; y: number; radius: number; hp: number; maxHp: number; active: boolean; overloaded: boolean; }
@@ -60,7 +70,7 @@ function buildConduitPylons(world: World): ArenaConduitPylon[] {
 export function spawnArenaBoss(world: World, bossId: ArenaBossId, pos?: Vec2, roomNumber = Math.max(10, world.room.roomNumber)): EnemyEntity {
   const def = ARENA_BOSS_MAP[bossId];
   const boss = createEnemy(world.allocId(), 'boss', pos ?? { x: world.room.width * 0.5, y: Math.max(180, world.room.height * 0.3) }, roomNumber, world.rngs.ai, {
-    bossArchetype: bossId === 'crucible_architect' ? 'sigil_oracle' : 'abyss_architect',
+    bossArchetype: bossId === 'crucible_architect' ? 'sigil_oracle' : bossId === 'aether_sovereign' ? 'voltaic_judge' : 'abyss_architect',
     bossName: def.name, hasShield: false, playerCount: world.playerCount,
   });
   boss.maxHp = Math.round(def.baseHp * (1 + (Math.max(1, world.room.floorNumber) - 1) * 0.22));
@@ -76,6 +86,7 @@ export function spawnArenaBoss(world: World, bossId: ArenaBossId, pos?: Vec2, ro
     vortexX: world.room.width * 0.5, vortexY: world.room.height * 0.5, vortexRadius: ARENA_BOSS_PARAMS.riftWeaver.vortexRadiusPx,
     lastDefeatHitstopMs: 0, lastParryHitstopMs: 0, lastDefeatedBossId: null,
   };
+  if (bossId === 'aether_sovereign') initAetherSovereignState(world);
   world.enemies.push(boss);
   world.encounter.bossTaunt = def.phaseTaunts.intro;
   world.encounter.bossTauntTimer = BOSS_TAUNT_DURATION_SEC;
@@ -127,6 +138,9 @@ function triggerRiftWeaverPylonOverload(world: World, boss: EnemyEntity, st: Are
 export function damageArenaBossConstruct(world: World, x: number, y: number, radius: number, damage: number): boolean {
   const st = world.runtime.arenaBoss;
   if (!st || damage <= 0) return false;
+  if (st.bossId === 'aether_sovereign') {
+    return damageAetherSovereignPhaseNode(world, x, y, radius, damage);
+  }
   for (let i = 0; i < st.slagPillars.length; i++) {
     const pl = st.slagPillars[i];
     if (pl.broken || Math.hypot(pl.x - x, pl.y - y) > pl.radius + radius) continue;
@@ -166,12 +180,18 @@ export function onArenaBossT3Interrupted(world: World, boss: EnemyEntity): { cle
     world.spawnFloatingText(boss.x, boss.y - boss.radius - 30, '✦ LLAMAS APAGADAS · EXPUESTO +40%', '#22d3ee', 1.18);
     return { clearedFlamesSec: st.perimeterClearTimer, exposedSec: st.bossExposedTimer, overloadBacklashDmg: 0 };
   }
+  if (st.bossId === 'aether_sovereign') {
+    const dmg = triggerAetherSovereignShortCircuit(world, boss, st);
+    return { clearedFlamesSec: 0, exposedSec: st.bossExposedTimer, overloadBacklashDmg: dmg };
+  }
   return { clearedFlamesSec: 0, exposedSec: 0, overloadBacklashDmg: triggerRiftWeaverPylonOverload(world, boss, st) };
 }
 
 export function onArenaBossParryCounter(world: World, boss: EnemyEntity): { hitstopMs: number; staggerSec: number; partyMana: number } {
   const st = world.runtime.arenaBoss;
-  if (!st || st.bossEntityId !== boss.id || st.bossId !== 'crucible_architect') return { hitstopMs: 0, staggerSec: 0, partyMana: 0 };
+  if (!st || st.bossEntityId !== boss.id) return { hitstopMs: 0, staggerSec: 0, partyMana: 0 };
+  if (st.bossId === 'aether_sovereign') return onAetherSovereignParryCounter(world, boss, st);
+  if (st.bossId !== 'crucible_architect') return { hitstopMs: 0, staggerSec: 0, partyMana: 0 };
   const cfg = ARENA_BOSS_PARAMS.crucible;
   st.lastParryHitstopMs = cfg.p3ParryHitstopMs;
   boss.stunTimer = Math.max(boss.stunTimer ?? 0, cfg.p3ParryStaggerSec);
@@ -204,6 +224,12 @@ export function onArenaBossDefeated(
     }
     recordRegionConquered(CRUCIBLE_REGION_1_ID);
     updateCachedWorldSaveV2(syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2()));
+  } else if (st.bossId === 'aether_sovereign') {
+    if (world.runtime.worldRegion?.regionId === VOLTAIC_SANCTUM_2_ID && !world.runtime.worldRegion.unlockedShortcuts.includes('spire_elevator')) {
+      world.runtime.worldRegion.unlockedShortcuts.push('spire_elevator');
+    }
+    recordRegionConquered(VOLTAIC_SANCTUM_2_ID);
+    updateCachedWorldSaveV2(syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2()));
   }
   recordCodexDiscovery('bosses', st.bossId);
   const smuggledRelic = grantSmuggledRelic(world, actor, { pair: def.smuggledPair, sourceFactionId: def.sourceFactionId });
@@ -229,6 +255,8 @@ function enterArenaBossPhase(world: World, boss: EnemyEntity, st: ArenaBossRunti
     armUnifiedEnemyTelegraph(world, boss, 'T3', ARENA_BOSS_PARAMS.riftWeaver.t3CollapseDurationSec);
   } else if (st.bossId === 'rift_weaver' && nextPhase === 3) {
     st.vortexCooldown = 0.2;
+  } else if (st.bossId === 'aether_sovereign') {
+    enterAetherSovereignPhase(world, boss, nextPhase);
   }
   const taunt = nextPhase === 2 ? def.phaseTaunts.phase2 : def.phaseTaunts.phase3;
   world.encounter.bossTaunt = taunt; world.encounter.bossTauntTimer = BOSS_TAUNT_DURATION_SEC; world.encounter.bossPhaseFlashTimer = BOSS_PHASE_FLASH_SEC;
@@ -289,6 +317,7 @@ export function updateArenaBossAI(
       }
     }
   }
+  if (st.bossId === 'aether_sovereign') tickAetherSovereignArena(world, boss, dt, ambientOnly);
   if (boss.phaseTransitionTimer > 0) {
     boss.phaseTransitionTimer = Math.max(0, boss.phaseTransitionTimer - dt); boss.vx *= 0.82; boss.vy *= 0.82;
     if (boss.phaseTransitionTimer <= 0) evaluateArenaBossPhaseTransition(world, boss);
@@ -325,6 +354,10 @@ function startArenaBossWindup(world: World, boss: EnemyEntity, st: ArenaBossRunt
     else { const tier = st.p3ComboStep === 0 ? 'T1' : 'T2'; armUnifiedEnemyTelegraph(world, boss, tier, tier === 'T1' ? 0.4 : 0.68); }
     return;
   }
+  if (st.bossId === 'aether_sovereign') {
+    startAetherSovereignWindup(world, boss, angleToPlayer);
+    return;
+  }
   if (boss.bossPhase === 1) armUnifiedEnemyTelegraph(world, boss, 'T1', ARENA_BOSS_PARAMS.riftWeaver.t1OrbWindupSec);
   else if (boss.bossPhase === 2) armUnifiedEnemyTelegraph(world, boss, even ? 'T3' : 'T1', even ? ARENA_BOSS_PARAMS.riftWeaver.t3CollapseDurationSec : 0.44);
   else armUnifiedEnemyTelegraph(world, boss, 'T2', ARENA_BOSS_PARAMS.riftWeaver.t2LanceWindupSec);
@@ -333,7 +366,9 @@ function startArenaBossWindup(world: World, boss: EnemyEntity, st: ArenaBossRunt
 function releaseArenaBossAttack(world: World, boss: EnemyEntity, player: PlayerEntity, st: ArenaBossRuntimeState, angleToPlayer: number): void {
   const tier = boss.telegraphTier ?? 'T1';
   if (boss.verbState) boss.verbState.channelTimer = 0;
-  if (st.bossId === 'crucible_architect') {
+  if (st.bossId === 'aether_sovereign') {
+    releaseAetherSovereignAttack(world, boss, player, angleToPlayer);
+  } else if (st.bossId === 'crucible_architect') {
     if (tier === 'T3') {
       st.perimeterFlamesActive = true; boss.hp = Math.min(boss.maxHp, boss.hp + Math.round(boss.maxHp * 0.04));
       world.spawnShockwave(boss.x, boss.y, 175, '#f97316', 0.36);

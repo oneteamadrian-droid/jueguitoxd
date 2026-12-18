@@ -16,6 +16,12 @@ import {
 import { emitCoverShrapnel } from './systemicInterconnect';
 import { onCruciblePrismaAstilladoBounce } from './crucibleRuntime';
 import {
+  canProjectileRicochetPhaseGate,
+  isElectricConduitAttack,
+  isPhaseGateClosed,
+  triggerVoltaicConduitPulse,
+} from './voltaicTerrainSystem';
+import {
   damageRegionSecretWallAtCell,
   damageRegionSecretWallInBlast,
   getRegionSecretWallHits,
@@ -200,8 +206,9 @@ export function resolveWorldRegionActorCollision(
   for (let row = minRow; row <= maxRow; row++) {
     for (let col = minCol; col <= maxCol; col++) {
       const cell = getEffectiveCollisionCell(sector, state, col, row);
-      if (cell === REGION_CELL.EMPTY || cell === REGION_CELL.BRIDGE) continue;
+      if (cell === REGION_CELL.EMPTY || cell === REGION_CELL.BRIDGE || cell === REGION_CELL.VOLTAIC_CONDUIT) continue;
       if (cell === REGION_CELL.PIT && isDashing) continue;
+      if (cell === REGION_CELL.PHASE_GATE && (isDashing || !isPhaseGateClosed(world, sector))) continue;
       if (resolveCircleVsTileAabb(entity, col * ts, row * ts, ts)) collided = true;
     }
   }
@@ -221,6 +228,36 @@ export function resolveWorldRegionProjectileCollision(world: World, proj: Projec
     const row = Math.floor(sy / ts);
     const cell = getEffectiveCollisionCell(sector, state, col, row);
     if (cell === REGION_CELL.EMPTY || cell === REGION_CELL.PIT || cell === REGION_CELL.BRIDGE) continue;
+
+    if (cell === REGION_CELL.VOLTAIC_CONDUIT) {
+      if (proj.owner === 'player') {
+        const owner = world.getPlayerBySlot(proj.ownerSlot) ?? world.getLocalPlayer();
+        if (isElectricConduitAttack(world, proj, owner)) {
+          triggerVoltaicConduitPulse(world, sx, sy, 'electric_attack', proj.ownerSlot, 64);
+        }
+      }
+      continue;
+    }
+
+    if (cell === REGION_CELL.PHASE_GATE) {
+      if (!isPhaseGateClosed(world, sector)) continue;
+      if (proj.pierceLeft > 0 || proj.kind === 'slash_wave') continue;
+      if (canProjectileRicochetPhaseGate(world, proj)) {
+        if (proj.bouncesLeft > 0) proj.bouncesLeft -= 1;
+        const tx = col * ts;
+        if (proj.prevX >= tx && proj.prevX <= tx + ts) { proj.vy = -proj.vy; proj.y = proj.prevY; }
+        else { proj.vx = -proj.vx; proj.x = proj.prevX; }
+        if (proj.owner === 'player') {
+          const owner = world.getPlayerBySlot(proj.ownerSlot) ?? world.getLocalPlayer();
+          onCruciblePrismaAstilladoBounce(world, owner, proj);
+        }
+        world.spawnParticles(proj.x, proj.y, '#c084fc', 5, 175, [1.8, 3.4]);
+        return false;
+      }
+      world.spawnParticles(proj.x, proj.y, '#a855f7', 5, 130, [1.6, 3.0]);
+      world.projectiles.release(proj);
+      return true;
+    }
 
     if (cell === REGION_CELL.COVER) {
       const isT2Blast = proj.kind === 'rocket' || Boolean(proj.isHeavyTelegraph);
@@ -293,7 +330,7 @@ export function findWalkableSectorPosition(
   const startCol = Math.max(1, Math.min(sector.cols - 2, Math.floor(x / ts)));
   const startRow = Math.max(1, Math.min(sector.rows - 2, Math.floor(y / ts)));
   const c0 = getEffectiveCollisionCell(sector, state, startCol, startRow);
-  if (c0 === REGION_CELL.EMPTY || c0 === REGION_CELL.BRIDGE) {
+  if (c0 === REGION_CELL.EMPTY || c0 === REGION_CELL.BRIDGE || c0 === REGION_CELL.VOLTAIC_CONDUIT) {
     return {
       x: Math.max(ts + 16, Math.min(sector.widthPx - ts - 16, x)),
       y: Math.max(ts + 16, Math.min(sector.heightPx - ts - 16, y)),
@@ -305,7 +342,7 @@ export function findWalkableSectorPosition(
         const c = startCol + dc;
         const r = startRow + dr;
         const cell = getEffectiveCollisionCell(sector, state, c, r);
-        if (cell === REGION_CELL.EMPTY || cell === REGION_CELL.BRIDGE) {
+        if (cell === REGION_CELL.EMPTY || cell === REGION_CELL.BRIDGE || cell === REGION_CELL.VOLTAIC_CONDUIT) {
           return { x: (c + 0.5) * ts, y: (r + 0.5) * ts };
         }
       }
