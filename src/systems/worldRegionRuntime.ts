@@ -33,6 +33,7 @@ import { decayDecisionsOnStageOrSectorAdvance, tickWagerAltar } from './decision
 import { buildFactionWorldVisualState, tickFactionWorldRuntime } from './factionWorldState';
 import { hydrateCorruptedSectorOnEntry, tickCorruptedSectorRuntime } from './corruptedSectors';
 import { applyShatteredHorizonCoverReduction, tickCrucibleRuntime } from './crucibleRuntime';
+import { resetPlayerCombatCommitment } from './weapons/combatCommitmentAndParry';
 import { findWalkableSectorPosition } from './worldRegionCollision';
 import { resolveRegionEncounterCleared, triggerRegionEncounterZone } from './worldRegionEncounters';
 import { inferSectorGateEdge, type CardinalEdge } from './atmosphereAndCamera';
@@ -159,6 +160,7 @@ function hydrateSectorIntoWorld(
     if (p.hp <= 0) {
       p.hp = Math.max(1, Math.ceil(p.maxHp * 0.5));
       p.trailHp = p.hp; p.downed = false; p.reviveProgress = 0;
+      resetPlayerCombatCommitment(p, world);
     }
   }
   initAmbientMotes(world);

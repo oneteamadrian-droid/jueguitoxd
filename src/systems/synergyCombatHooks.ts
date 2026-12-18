@@ -14,7 +14,7 @@ import {
   applyZoneDeployableShotOverdrive,
   sweepGuardDomeProjectiles,
 } from './synergyDeployableNetwork';
-import { ensurePlayerSynergyRuntime, evaluatePlayerSynergies } from './synergyEvaluator';
+import { ensurePlayerSynergyRuntime, evaluatePlayerSynergies, hasCatalyst, isPeakMomentActive } from './synergyEvaluator';
 import {
   advancePeakMomentCharge,
   clearNearbyEnemyBullets,
@@ -98,8 +98,7 @@ export function tickSynergyCombatRuntime(world: World, player: PlayerEntity, dt:
 }
 
 export function shouldSkipHeatPenalty(world: World, player: PlayerEntity): boolean {
-  const rt = world.runtime.synergyBySlot[player.slot];
-  return rt?.activePeak?.fantasyId === 'overheat_vent';
+  return isPeakMomentActive(world, player, 'overheat_vent');
 }
 
 export function consumeZeroMpCycleCharge(world: World, player: PlayerEntity): boolean {
@@ -126,7 +125,7 @@ export function onSynergyParrySuccess(world: World, player: PlayerEntity, meleeD
       });
     }
   }
-  if (rt.activeCatalysts.includes('thermal_riposte') && trySynProc(world, player.slot, 'cat_thermal_riposte', SYNERGY_PROC_ICDS.catalystGlobalSec)) {
+  if (hasCatalyst(world, player, 'thermal_riposte') && trySynProc(world, player.slot, 'cat_thermal_riposte', SYNERGY_PROC_ICDS.catalystGlobalSec)) {
     player.triggerHeat = 0;
     world.detonateExplosion(
       player.x, player.y, SYNERGY_COMBAT_VALUES.catalystThermalWaveRadius,
@@ -134,7 +133,7 @@ export function onSynergyParrySuccess(world: World, player: PlayerEntity, meleeD
     );
     emitCatalystProc(world, player, 'thermal_riposte');
   }
-  if (rt.activeCatalysts.includes('sanguine_parry') && trySynProc(world, player.slot, 'cat_sanguine_parry', SYNERGY_PROC_ICDS.catalystGlobalSec)) {
+  if (hasCatalyst(world, player, 'sanguine_parry') && trySynProc(world, player.slot, 'cat_sanguine_parry', SYNERGY_PROC_ICDS.catalystGlobalSec)) {
     for (const off of [-0.22, 0, 0.22]) {
       if (!canSpawnRelicProjectile(world)) break;
       const ang = player.aimAngle + off;

@@ -52,5 +52,5 @@ export function getWeaponFireHandler(weaponId: WeaponId): WeaponFireHandler {
 }
 
 export function dispatchWeaponFire(ctx: WeaponFireContext): void {
-  WEAPON_DISPATCH_REGISTRY[ctx.meta.id](ctx);
+  getWeaponFireHandler(ctx.meta.id)(ctx);
 }

@@ -45,6 +45,7 @@ const lineLimitViolations = [];
 const redZoneFiles = [];
 const tsSilencerViolations = [];
 const mathRandomViolations = [];
+const prodFileContents = new Map();
 
 let scannedCount = 0;
 
@@ -59,6 +60,7 @@ for (const fullPath of files) {
   const lines = content.split(/\r?\n/);
 
   if (!isTestFile(relPath)) {
+    prodFileContents.set(relPath, content);
     if (lineCount > MAX_PROD_LINES) {
       lineLimitViolations.push({ file: relPath, lines: lineCount });
     } else if (lineCount >= RED_ZONE_LINES) {
@@ -80,10 +82,57 @@ for (const fullPath of files) {
   }
 }
 
+const manifestPath = path.join(rootDir, 'scripts', 'feature-manifest.json');
+const manifestViolations = [];
+let manifestCount = 0;
+
+if (!fs.existsSync(manifestPath)) {
+  manifestViolations.push('Missing scripts/feature-manifest.json');
+} else {
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const entries = Array.isArray(manifest.features) ? manifest.features : [];
+  manifestCount = entries.length;
+  for (const entry of entries) {
+    const { feature, file, symbol } = entry ?? {};
+    if (!file || !symbol) {
+      manifestViolations.push(`Invalid manifest entry: ${JSON.stringify(entry)}`);
+      continue;
+    }
+    const content = prodFileContents.get(file);
+    if (content === undefined) {
+      manifestViolations.push(`${feature} (${file}:${symbol}): file not found in src/ production files`);
+      continue;
+    }
+    const escaped = symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const exportDeclRe = new RegExp(`export\\s+(?:async\\s+)?(?:function|class|const|let|var)\\s+${escaped}\\b`);
+    const exportListRe = new RegExp(`export\\s*\\{[^}]*\\b${escaped}\\b[^}]*\\}`);
+    if (!exportDeclRe.test(content) && !exportListRe.test(content)) {
+      manifestViolations.push(`${feature} (${file}:${symbol}): exported symbol missing`);
+      continue;
+    }
+    const wordRe = new RegExp(`\\b${escaped}\\b`, 'g');
+    let hasProdCaller = false;
+    for (const [otherPath, otherContent] of prodFileContents.entries()) {
+      if (otherPath !== file && new RegExp(`\\b${escaped}\\b`).test(otherContent)) {
+        hasProdCaller = true;
+        break;
+      }
+    }
+    if (!hasProdCaller) {
+      const localHits = (content.match(wordRe) ?? []).length;
+      if (localHits > 1) hasProdCaller = true;
+    }
+    if (!hasProdCaller) {
+      manifestViolations.push(`${feature} (${file}:${symbol}): zero production callers`);
+    }
+  }
+}
+
 const hasErrors =
   lineLimitViolations.length > 0 ||
   tsSilencerViolations.length > 0 ||
-  mathRandomViolations.length > 0;
+  mathRandomViolations.length > 0 ||
+  manifestViolations.length > 0;
 
 if (lineLimitViolations.length > 0) {
   console.error(`\n[check-guards] Production files exceeding ${MAX_PROD_LINES} lines:`);
@@ -106,13 +155,20 @@ if (mathRandomViolations.length > 0) {
   }
 }
 
+if (manifestViolations.length > 0) {
+  console.error('\n[check-guards] Feature manifest violations (missing export or zero production callers):');
+  for (const v of manifestViolations) {
+    console.error(`  - ${v}`);
+  }
+}
+
 if (hasErrors) {
   console.error('\n[check-guards] FAILED.');
   process.exit(1);
 }
 
 console.log(
-  `[check-guards] OK (${scannedCount} source files scanned in src/: 0 files > ${MAX_PROD_LINES}L, 0 TS silencers, 0 Math.random violations).`,
+  `[check-guards] OK (${scannedCount} source files scanned in src/: 0 files > ${MAX_PROD_LINES}L, 0 TS silencers, 0 Math.random violations, ${manifestCount}/${manifestCount} manifest features live).`,
 );
 if (redZoneFiles.length > 0) {
   console.log(

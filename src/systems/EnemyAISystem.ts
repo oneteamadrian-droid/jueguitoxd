@@ -8,13 +8,13 @@ import {
   getRoomEnemySpeedMultiplier,
   updateEliteAffixTick,
 } from './encounterHooks';
-import { updateAntiStaticForPlayer } from './enemyAI/antiStaticPressure';
 import { getTetherCadenceMultiplier, updateActiveEliteAffixTick } from './enemyAI/eliteActiveAffixes';
 import {
   getRoomPactSpeedStat,
   integrateAndResolveEnemyMotion,
   resolveEnemyTarget,
   triggerEnemyFeint,
+  updatePlayerCampingState,
 } from './enemyAI/enemyAITactics';
 import { updateBossAI } from './enemyAI/enemyBossAI';
 import { updateBlinkerAI, updateMortarAI, updateSniperAI } from './enemyAI/enemyRangedAI';
@@ -67,7 +67,7 @@ export function updateEnemyAISystem(
     tickDeathEchoPhantoms(world, dt);
     tickTelegraphLockInCues(world);
     for (let p = 0; p < world.players.length; p++) {
-      updateAntiStaticForPlayer(world, world.players[p], dt, true);
+      updatePlayerCampingState(world.players[p], dt, world);
     }
     trySpawnMidRoomReinforcements(world);
   }

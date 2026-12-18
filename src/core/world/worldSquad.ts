@@ -10,6 +10,7 @@ import { applyEquipmentStartingLoadout } from '../../systems/rpg/equipmentCombat
 import { clearTransientRoomState, initAmbientMotes } from './worldRoomLifecycle';
 import { initWorldTacticalProps } from './tacticalRoomProps';
 import { updateCoopSynergyAndRescue } from '../../systems/coopSynergyAndRescue';
+import { resetPlayerCombatCommitment } from '../../systems/weapons/combatCommitmentAndParry';
 
 export function getSpawnOffset(index: number, count: number): { x: number; y: number } {
   if (count <= 1) return { x: 0, y: 0 };
@@ -113,6 +114,7 @@ export function revivePlayer(world: World, p: PlayerEntity, hp: number): void {
   p.invulnTimer = 1.6;
   p.vx = 0;
   p.vy = 0;
+  resetPlayerCombatCommitment(p, world);
   world.spawnParticles(p.x, p.y, '#34d399', 22, 230, [2.4, 4.8]);
   world.spawnShockwave(p.x, p.y, 70, '#34d399', 0.4);
   world.spawnFloatingText(p.x, p.y - 30, '¡REANIMADO!', '#34d399', 1.15);

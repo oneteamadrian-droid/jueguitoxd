@@ -22,14 +22,20 @@ interface WaypointFastTravelModalProps {
 }
 
 export const WaypointFastTravelModal: React.FC<WaypointFastTravelModalProps> = ({ backbone, onDispatch }) => {
-  const destinations = [
-    { id: HUB_WAYPOINT_ID, label: 'Ciudad-Hub · Santuario Central', subtitle: 'Descanso, Armería, Contratos y Sintonía' },
+  const rawDestinations = backbone.fastTravelDestinations ?? [
+    { id: HUB_WAYPOINT_ID, label: 'Ciudad-Hub · Santuario Central', isHub: true },
     ...WORLD_WAYPOINTS.filter((w) => backbone.discoveredWaypoints.includes(w.id)).map((w) => ({
       id: w.id,
       label: w.label,
-      subtitle: `Viaje rápido directo · ${w.sectorId.toUpperCase()}`,
+      isHub: false,
+      sectorId: w.sectorId,
     })),
   ];
+  const destinations = rawDestinations.map((d) => ({
+    id: d.id,
+    label: d.label,
+    subtitle: d.isHub ? 'Descanso, Armería, Contratos y Sintonía' : `Viaje rápido directo · ${(d.sectorId ?? '').toUpperCase()}`,
+  }));
 
   return (
     <div className="flex flex-col gap-2 font-mono text-xs" data-testid="waypoint-fast-travel-panel">
@@ -151,7 +157,7 @@ export const HubWorldBackboneBar: React.FC<HubWorldBackboneBarProps> = ({ backbo
               onClick={() => onDispatch({ kind: 'buy_smuggled_stash' })}
               className="y2k-btn-primary px-2 py-1 text-[10px] font-bold cursor-pointer"
             >
-              ✦ Alijo de Contrabando ({HUB_SMUGGLED_STASH_COST_SHARDS} AU · Doble Fantasía)
+              ✦ Alijo de Contrabando ({backbone.smuggledStashCostShards ?? HUB_SMUGGLED_STASH_COST_SHARDS} AU · Doble Fantasía)
             </button>
           )}
         </div>

@@ -18,6 +18,7 @@ import { onSynergyEnemyHit, onSynergyGuardOrDamage } from '../../systems/synergy
 import { damageRegionCoverInBlast } from '../../systems/worldRegionCollision';
 import { recordWagerT2Hit } from '../../systems/decisionNodeRuntime';
 import { onCoopEnemyHitSynergy, onCoopPlayerDowned } from '../../systems/coopSynergyAndRescue';
+import { resetPlayerCombatCommitment } from '../../systems/weapons/combatCommitmentAndParry';
 import { damageArenaBossConstruct } from '../../systems/enemyAI/arenaBossAI';
 import { damageRiftCrystalsInBlast } from '../../systems/corruptedSectors';
 import { onCrucibleEnemyDamaged } from '../../systems/crucibleRuntime';
@@ -362,6 +363,7 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
   if (world.player.hp <= 0) {
     world.player.downed = true;
     world.player.reviveProgress = 0;
+    resetPlayerCombatCommitment(world.player, world);
     onCoopPlayerDowned(world, world.player);
     world.defeatReason = `Derrotado por ${sourceLabel} en Etapa ${world.room.floorNumber} · Sala ${world.room.roomInStage}`;
     if (world.allPlayersDown()) {

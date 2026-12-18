@@ -17,17 +17,17 @@ import type {
   WeaponId,
 } from '../types';
 import type { World } from '../World';
+import { ARENA_BOSS_MAP } from '../../data/arenaBosses';
 import { getBossConfig } from '../../data/bosses';
 import { ROOM_MUTATOR_MAP } from '../../data/encounters';
 import { NARRATIVE_EVENT_MAP } from '../../data/narrativeEvents';
-import { computeActiveTagSynergies, countRelicTags, RELIC_MAP, TAG_SYNERGY_MAP } from '../../data/relics';
+import { computeActiveTagSynergies, countRelicTags, getRelicDef, TAG_SYNERGY_MAP } from '../../data/relics';
 import {
   getEffectiveDashCooldown,
   getExtraBouncesFromRelics,
   getExtraPierceFromRelics,
   getRelicCount,
   getRelicCritChance,
-  getRelicDamageMultiplier,
   getRelicDamageTakenBonus,
   getSkipGoldReward,
   hasTagSynergy,
@@ -47,9 +47,11 @@ import {
 import { buildHudCityHubSnapshot } from '../hub/cityHubState';
 import { buildStageMinimapSnapshot } from '../expedition/stageRoomBuilder';
 import { buildHudActRouteSnapshot, buildHudRpgSnapshot } from '../rpg/rpgHudBuilder';
+import { getActiveArenaBossState } from '../../systems/enemyAI/arenaBossAI';
 import { buildHudRunSynergySnapshot } from '../../systems/synergyEvaluator';
 import { getActiveWorldRegion } from '../../systems/worldRegionRuntime';
 import { WORLD_WAYPOINTS } from '../save/worldSaveTypes';
+import { computeEffectivePlayerDamageMultiplier } from './balanceScaling';
 import { isNearNarrativeLandmark } from './worldEvents';
 
 function computeActiveWeaponDamageRatio(world: World): number {
@@ -104,14 +106,19 @@ export function buildHudSnapshot(
   const aestheticTheme = AESTHETIC_THEMES[activeAesthetic];
   const livingBoss = world.getLivingBoss();
   const bossCfg = livingBoss ? getBossConfig(livingBoss.bossArchetype, world.room.biomeIndex) : null;
+  const activeArenaBoss = getActiveArenaBossState(world);
+  const arenaBossDef =
+    activeArenaBoss && livingBoss && activeArenaBoss.bossEntityId === livingBoss.id
+      ? ARENA_BOSS_MAP[activeArenaBoss.bossId]
+      : null;
   const boss: BossHudInfo | null = livingBoss && bossCfg
     ? {
         archetype: bossCfg.id,
-        name: livingBoss.bossName ?? bossCfg.name,
-        subtitle: bossCfg.title,
+        name: livingBoss.bossName ?? arenaBossDef?.name ?? bossCfg.name,
+        subtitle: arenaBossDef?.title ?? bossCfg.title,
         biomeId: world.room.biomeId,
-        accentColor: bossCfg.accentColor,
-        sigilColor: bossCfg.sigilColor,
+        accentColor: arenaBossDef?.accentColor ?? bossCfg.accentColor,
+        sigilColor: arenaBossDef?.sigilColor ?? bossCfg.sigilColor,
         hp: Math.round(livingBoss.hp),
         maxHp: Math.round(livingBoss.maxHp),
         shield: Math.round(livingBoss.shield),
@@ -145,7 +152,7 @@ export function buildHudSnapshot(
     .map((id): HudRelicEntry | null => {
       const stacks = getRelicCount(world.player, id);
       if (stacks <= 0) return null;
-      const def = RELIC_MAP[id];
+      const def = getRelicDef(id);
       if (!def) return null;
       return {
         id,
@@ -189,12 +196,8 @@ export function buildHudSnapshot(
 
   const expandedStats = getExpandedRelicStats(world.player);
   const buildSnap = world.player.buildSnapshot;
-  const rpgBonuses = world.player.rpgBonuses;
   const effectiveDmgMult =
-    computeActiveWeaponDamageRatio(world) *
-    getRelicDamageMultiplier(world.player) *
-    (1 + expandedStats.damagePct) *
-    (buildSnap?.damageMult ?? 1 + (rpgBonuses?.baseDamagePct ?? 0));
+    computeActiveWeaponDamageRatio(world) * computeEffectivePlayerDamageMultiplier(world.player);
   const executionerCritBonus = hasTagSynergy(world.player, 'executioner')
     ? TAG_SYNERGY_MAP.executioner.params.critMultBonus
     : 0;

@@ -19,6 +19,9 @@ import { FEEL } from '../../data/feel';
 import { rollWeightedWeaponDrop } from '../../data/weapons';
 import { createRngStreams } from '../../engine/rngStreams';
 import { SeededRng } from '../../engine/SeededRng';
+import { resetProcExecutionContext } from '../combat/procExecutionContext';
+import { resetCampingTracker } from '../../systems/enemyAI/enemyAITactics';
+import { resetPlayerCombatCommitment } from '../../systems/weapons/combatCommitmentAndParry';
 import { activatePendingRoomEcho } from '../../systems/relicMobilityHooks';
 import { onEquipmentRoomEnter } from '../../systems/rpg/equipmentCombatHooks';
 import { getCachedRpgProfile } from '../rpg/rpgPersistence';
@@ -224,6 +227,7 @@ export function clearTransientRoomState(world: World): void {
   world.dashGhosts = [];
   world.activeAttackTokens = 0;
   world.roomElapsedTime = 0;
+  resetProcExecutionContext(world.runtime.procContext);
   world.gashaponMessage = '';
   world.gashaponMessageTimer = 0;
   world.encounter = {
@@ -297,14 +301,8 @@ function placePlayerAtSpawn(world: World): void {
     p.trackingActive = false;
     p.trackingLockedEnemyId = null;
     p.roomCombatHealsUsed = 0;
-    p.displacementHistory = [];
-    p.pressureLevel = 0;
-    p.lockOnProgress = 0;
-    p.shieldRegenBlockedTimer = 0;
-    p.sustainedFireSec = 0;
-    p.antiStaticStrikeCd = 0;
-    p.coverLingerSec = 0;
-    p.sameSpotShotCount = 0;
+    resetCampingTracker(p, world);
+    resetPlayerCombatCommitment(p, world);
     p.lastHeavyHitTime = -10;
     if (p.hp <= 0 && n > 1) {
       p.hp = Math.max(1, Math.ceil(p.maxHp * 0.5));

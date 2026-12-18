@@ -86,7 +86,7 @@ export function getProcCooldownRemaining(ctx: ProcExecutionContext, slot: number
  * without mutating state or consuming RNG.
  */
 export function canConsumeUnifiedProc(ctx: ProcExecutionContext, slot: number, key: string): boolean {
-  if (ctx.depth >= ctx.maxDepth) return false;
+  if (!canEnterProcDepth(ctx)) return false;
   if (ctx.procsThisTick >= ctx.maxProcsPerTick) return false;
   if (getProcCooldownRemaining(ctx, slot, key) > 0) return false;
   return true;
@@ -136,7 +136,7 @@ export function tryConsumeUnifiedProc(
  * Returns true if executed, false if blocked because `depth >= maxDepth`.
  */
 export function runGuardedProc(ctx: ProcExecutionContext, fn: () => void): boolean {
-  if (ctx.depth >= ctx.maxDepth) return false;
+  if (!canEnterProcDepth(ctx)) return false;
   ctx.depth += 1;
   try {
     fn();
