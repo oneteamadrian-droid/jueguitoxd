@@ -44,7 +44,8 @@ import {
   findWaypointForAnchor,
   setHubAttunementTag,
 } from '../save/worldSaveStore';
-import { HUB_WAYPOINT_ID, WORLD_WAYPOINT_MAP } from '../save/worldSaveTypes';
+import { HUB_WAYPOINT_ID } from '../save/worldSaveTypes';
+import { resolveCrossRegionWaypoint } from '../worldRegion/regionRegistry';
 import { checkpointCalmRoom } from './controllerSaveActions';
 import { blurActiveElement, emitHudNow, notify, type ControllerState } from './controllerState';
 import {
@@ -303,12 +304,16 @@ export function dispatchDecisionAction(
   if (action.kind === 'fast_travel') {
     ds.activeModal = null;
     completeOnboardingCue(ctrl.world, 'first_map_waypoint');
-    if (action.targetId === HUB_WAYPOINT_ID) {
+    const resolved = resolveCrossRegionWaypoint(action.targetId);
+    if (!resolved.ok) {
+      if (resolved.reason) notify(state, `🔒 ${resolved.reason}`);
+      return { ok: false, message: resolved.reason };
+    }
+    if (resolved.isHub || action.targetId === HUB_WAYPOINT_ID) {
       ctrl.returnToCityHub();
       return { ok: true };
     }
-    const wp = WORLD_WAYPOINT_MAP[action.targetId];
-    if (!wp) return { ok: false };
+    const wp = resolved.waypoint!;
     ctrl.enterWorldRegion(wp.regionId, wp.sectorId, wp.spawnId);
     notify(state, `✦ Viaje rápido: ${wp.label}`);
     return { ok: true };

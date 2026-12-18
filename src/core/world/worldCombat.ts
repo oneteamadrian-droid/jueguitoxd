@@ -20,6 +20,7 @@ import { recordWagerT2Hit } from '../../systems/decisionNodeRuntime';
 import { onCoopEnemyHitSynergy, onCoopPlayerDowned } from '../../systems/coopSynergyAndRescue';
 import { resetPlayerCombatCommitment } from '../../systems/weapons/combatCommitmentAndParry';
 import { damageArenaBossConstruct } from '../../systems/enemyAI/arenaBossAI';
+import { shatterChronoDomesInBlast, tryBreakArcWeaverAnchor } from '../../systems/enemyAI/voltaicCombatAI';
 import { damageRiftCrystalsInBlast } from '../../systems/corruptedSectors';
 import { onCrucibleEnemyDamaged } from '../../systems/crucibleRuntime';
 import { tryOpenSecretWallAt } from './balanceScaling';
@@ -133,6 +134,8 @@ export function detonateExplosion(
   damageRegionCoverInBlast(world, x, y, radius, true);
   damageArenaBossConstruct(world, x, y, radius, enemyDamage);
   damageRiftCrystalsInBlast(world, x, y, radius, true);
+  shatterChronoDomesInBlast(world, x, y, radius, world.player.slot);
+  tryBreakArcWeaverAnchor(world, x, y, radius, world.player.slot);
 
   let enemiesHit = 0;
   for (let i = 0; i < world.enemies.length; i++) {

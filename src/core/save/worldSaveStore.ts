@@ -19,6 +19,7 @@ import type { World } from '../World';
 import { clearRunSuspendSave } from './runSaveStorage';
 import type { RunSaveStorageLike } from './runSaveTypes';
 import {
+  ALL_WORLD_WAYPOINTS,
   createDefaultWorldSaveV2,
   HUB_WAYPOINT_ID,
   LEGACY_WORLD_WAYPOINTS,
@@ -30,7 +31,6 @@ import {
   WEAPON_MASTERY_KILLS_REQUIRED,
   WORLD_SAVE_STORAGE_KEY,
   WORLD_WAYPOINT_MAP,
-  WORLD_WAYPOINTS,
   type CodexMilestoneDef,
   type CodexMilestoneId,
   type RecoveryEchoState,
@@ -250,7 +250,7 @@ export function recordRegionConquered(
 }
 
 export const findWaypointForAnchor = (nodeId: string): WorldWaypointDef | null =>
-  WORLD_WAYPOINTS.find((w) => w.anchorNodeId === nodeId) ??
+  ALL_WORLD_WAYPOINTS.find((w) => w.anchorNodeId === nodeId) ??
   LEGACY_WORLD_WAYPOINTS.find((w) => w.anchorNodeId === nodeId) ??
   null;
 
@@ -352,12 +352,14 @@ export function extractIncursionToWorldSave(world: World, storage?: RunSaveStora
   return getCachedWorldSaveV2(storage);
 }
 
-export function listFastTravelDestinations(save: WorldSaveV2): Array<{ id: string; label: string; isHub: boolean; sectorId?: string }> {
-  const out: Array<{ id: string; label: string; isHub: boolean; sectorId?: string }> = [
+export function listFastTravelDestinations(save: WorldSaveV2): Array<{ id: string; label: string; isHub: boolean; regionId?: string; sectorId?: string }> {
+  const out: Array<{ id: string; label: string; isHub: boolean; regionId?: string; sectorId?: string }> = [
     { id: HUB_WAYPOINT_ID, label: 'Ciudad-Hub (Santuario Central)', isHub: true },
   ];
-  for (const wp of WORLD_WAYPOINTS) {
-    if (save.discoveredWaypoints.includes(wp.id)) out.push({ id: wp.id, label: wp.label, isHub: false, sectorId: wp.sectorId });
+  for (const wp of ALL_WORLD_WAYPOINTS) {
+    if (save.discoveredWaypoints.includes(wp.id)) {
+      out.push({ id: wp.id, label: wp.label, isHub: false, regionId: wp.regionId, sectorId: wp.sectorId });
+    }
   }
   return out;
 }

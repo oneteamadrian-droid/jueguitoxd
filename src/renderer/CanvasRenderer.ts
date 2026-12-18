@@ -29,6 +29,7 @@ import type {
   PeakMomentVisualEvent,
   RendererViewportMetrics,
   SynergyVisualEvent,
+  VoltaicTerrainVisualState,
   WorldRegionVisualState,
 } from './rendererContract';
 
@@ -74,6 +75,7 @@ export class CanvasRenderer implements IGameRenderer {
     subBiomeAmbienceState: null,
     crucibleEndgameVisualState: null,
     atmosphereSnapshot: null,
+    voltaicTerrainVisualState: null,
     lastCameraFeedback: {
       shakeX: 0, shakeY: 0, kickX: 0, kickY: 0, trauma: 0,
       localHitstopSec: 0, hitstopTargetId: null, parryPulseSec: 0, lowHpPulse: 0,
@@ -201,6 +203,10 @@ export class CanvasRenderer implements IGameRenderer {
 
   public getAtmosphereAndCameraState(): AtmosphereAndCameraSnapshot | null {
     return this.passState.atmosphereSnapshot;
+  }
+
+  public getVoltaicTerrainVisualState(): VoltaicTerrainVisualState | null {
+    return this.passState.voltaicTerrainVisualState;
   }
 
   public setLowQualityLighting(enabled: boolean): void {

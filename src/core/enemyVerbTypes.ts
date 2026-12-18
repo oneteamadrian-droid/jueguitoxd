@@ -19,7 +19,9 @@ export type NewEnemyArchetypeId =
   | 'cinder_mortar'
   | 'phase_stalker'
   | 'null_sentinel'
-  | 'volatile_husk';
+  | 'volatile_husk'
+  | 'arc_weaver'
+  | 'chrono_bulwark';
 
 export type RuleEliteAffixId =
   | 'prismatic_link'

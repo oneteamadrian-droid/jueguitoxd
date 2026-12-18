@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { World } from '../core/World';
+import type { GameEvents } from '../core/types';
+import { EventBus } from '../engine/EventBus';
+import { resetCodexCacheForTest } from '../core/codex';
+import { createDefaultWorldSaveV2, loadWorldSaveV2, recordRegionConquered, resetWorldSaveV2CacheForTest, saveWorldSaveV2 } from '../core/save/worldSaveStore';
+import { CRUCIBLE_REGION_1_ID, VOLTAIC_REGION_2_WAYPOINTS, VOLTAIC_SANCTUM_2_ID } from '../core/save/worldSaveTypes';
+import { getVoltaicSanctumRegion2 } from '../core/worldRegion/ldtkLoader';
+import { isRegionUnlocked, resolveCrossRegionWaypoint } from '../core/worldRegion/regionRegistry';
+import { REGION_CELL } from '../core/worldRegion/worldRegionTypes';
+import { createEnemy } from '../entities/Enemy';
+import { syncMultiRegionCorruptedSectors } from './corruptedSectors';
+import { evaluateArenaBossPhaseTransition, onArenaBossDefeated, spawnArenaBoss } from './enemyAI/arenaBossAI';
+import { getChronoDomeProjectileSpeedMult, shatterChronoStasisDome, tryBreakArcWeaverAnchor, updateArcWeaverAI, updateChronoBulwarkAI } from './enemyAI/voltaicCombatAI';
+import { tryInterruptEnemyChannel } from './telegraphSystem';
+import { isPhaseGateClosed, tickVoltaicTerrainSystem, triggerVoltaicConduitPulse } from './voltaicTerrainSystem';
+import { resolveWorldRegionActorCollision, resolveWorldRegionProjectileCollision } from './worldRegionCollision';
+import { enterWorldRegion } from './worldRegionRuntime';
+
+const memStore = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, removeItem: (k: string) => { m.delete(k); } }; };
+const mkWorld = (seed: string) => { const w = new World(new EventBus<GameEvents>(), seed); w.resetRun(seed, false, 1); return w; };
+
+test('Region 2 LDtk topology, unlock gate, cross-region Waypoints, IntGrid 6/7 & Region 2 boss/archetypes', () => {
+  const r2 = getVoltaicSanctumRegion2();
+  assert.equal(r2.sectors.length, 8);
+  for (const s of r2.sectors) for (const g of s.gates) { const t = r2.sectorById[g.targetSectorId]; assert.ok(t && t.spawns.some((sp) => sp.spawnId === g.targetSpawnId) && t.gates.some((rg) => rg.targetSectorId === s.id)); }
+  assert.deepEqual([new Set(r2.sectors.flatMap((s) => s.switches.map((sw) => sw.unlocksGateKey))).size, VOLTAIC_REGION_2_WAYPOINTS.length, r2.sectors.filter((s) => s.collisionGrid.includes(REGION_CELL.SECRET_WALL)).length], [2, 3, 3]);
+  resetCodexCacheForTest();
+  const base = createDefaultWorldSaveV2(100), unlocked = { ...base, conqueredRegions: [CRUCIBLE_REGION_1_ID], discoveredWaypoints: ['wp_outpost_gate', 'wp_sanctum_threshold'] };
+  assert.deepEqual([isRegionUnlocked(VOLTAIC_SANCTUM_2_ID, base), isRegionUnlocked(VOLTAIC_SANCTUM_2_ID, unlocked), isRegionUnlocked(VOLTAIC_SANCTUM_2_ID, { ...base, codexUnlockedIds: Array.from({ length: 18 }, (_, i) => `relics:r${i}`) })], [false, true, true]);
+  resetWorldSaveV2CacheForTest(unlocked);
+  assert.equal(resolveCrossRegionWaypoint('wp_sanctum_threshold', unlocked).ok && resolveCrossRegionWaypoint('wp_outpost_gate', unlocked).ok, true);
+  const w = mkWorld('R2-VOLT'); assert.equal(syncMultiRegionCorruptedSectors(w, unlocked).length, 3);
+  enterWorldRegion(w, VOLTAIC_SANCTUM_2_ID, 'capacitor_nave', 'from_v1');
+  const s2 = r2.sectorById.capacitor_nave, cIdx = s2.collisionGrid.indexOf(REGION_CELL.VOLTAIC_CONDUIT), cx = (cIdx % s2.cols + 0.5) * 64, cy = (Math.floor(cIdx / s2.cols) + 0.5) * 64;
+  w.player.mana = 20; const foe = createEnemy(w.allocId(), 'arc_weaver', { x: cx + 80, y: cy }, 2, w.rngs.ai, { noHpBloat: true }); w.enemies.push(foe);
+  const p1 = triggerVoltaicConduitPulse(w, cx, cy, 'electric_attack', 0);
+  assert.equal(p1.pulsed && p1.manaRefunded === 8 && (foe.markTimer ?? 0) > 0 && (foe.stunTimer ?? 0) >= 0.8 && !triggerVoltaicConduitPulse(w, cx, cy, 'electric_attack', 0).pulsed, true);
+  enterWorldRegion(w, VOLTAIC_SANCTUM_2_ID, 'phase_cloister', 'from_v1');
+  const s3 = r2.sectorById.phase_cloister, gIdx = s3.collisionGrid.indexOf(REGION_CELL.PHASE_GATE), gx = (gIdx % s3.cols + 0.5) * 64, gy = (Math.floor(gIdx / s3.cols) + 0.5) * 64;
+  assert.equal(isPhaseGateClosed(w, s3) && resolveWorldRegionActorCollision(w, { x: gx, y: gy, radius: 14 }, false) && !resolveWorldRegionActorCollision(w, { x: gx, y: gy, radius: 14 }, true), true);
+  assert.equal(resolveWorldRegionProjectileCollision(w, w.spawnProjectile({ owner: 'player', kind: 'bolt', x: gx, y: gy, vx: 400, vy: 0, radius: 5, damage: 20, manaRefund: 0, maxLife: 1, pierceLeft: 1, color: '#38bdf8' })), false);
+  tickVoltaicTerrainSystem(w, 3.6); assert.equal(isPhaseGateClosed(w, s3), false);
+  const aw = createEnemy(w.allocId(), 'arc_weaver', { x: 400, y: 400 }, 2, w.rngs.ai, { noHpBloat: true }); aw.attackCooldown = 0; w.enemies = [aw]; updateArcWeaverAI(w, aw, w.player, 0.016, false, 200, 0, 1, 1);
+  const t = w.runtime.voltaicCombat!.arcTethers[0]; assert.equal(tryBreakArcWeaverAnchor(w, t.x1, t.y1, 16, 0) && (aw.stunTimer ?? 0) >= 1.8, true);
+  const cb = createEnemy(w.allocId(), 'chrono_bulwark', { x: 520, y: 400 }, 2, w.rngs.ai, { noHpBloat: true }); cb.attackCooldown = 0; w.enemies.push(cb); updateChronoBulwarkAI(w, cb, w.player, 0.016, false, 200, 0, 1, 1);
+  const dome = w.runtime.voltaicCombat!.stasisDomes[0], slow = w.spawnProjectile({ owner: 'player', kind: 'bolt', x: dome.x + 20, y: dome.y, vx: 500, vy: 0, radius: 5, damage: 20, manaRefund: 0, maxLife: 1, pierceLeft: 0, color: '#fff' });
+  assert.equal(getChronoDomeProjectileSpeedMult(w, slow) === 0.35 && shatterChronoStasisDome(w, dome, true, 0) >= 3, true);
+  enterWorldRegion(w, VOLTAIC_SANCTUM_2_ID, 'sovereign_spire_arena', 'from_v7');
+  const boss = spawnArenaBoss(w, 'aether_sovereign', { x: 1000, y: 500 }, 10); boss.hp = Math.floor(boss.maxHp * 0.64);
+  assert.equal(evaluateArenaBossPhaseTransition(w, boss) && boss.bossPhase === 2, true); boss.phaseTransitionTimer = 0; const hp0 = boss.hp;
+  assert.equal(tryInterruptEnemyChannel(w, boss, w.player, 'heavy_hit').interrupted && hp0 - boss.hp === Math.round(boss.maxHp * 0.1), true);
+  boss.hp = Math.floor(boss.maxHp * 0.29); assert.equal(evaluateArenaBossPhaseTransition(w, boss) && boss.bossPhase === 3, true);
+  const store = memStore(); saveWorldSaveV2(unlocked, store); onArenaBossDefeated(w, boss); recordRegionConquered(VOLTAIC_SANCTUM_2_ID, store, 500);
+  assert.ok(loadWorldSaveV2(store).conqueredRegions.includes(VOLTAIC_SANCTUM_2_ID));
+});

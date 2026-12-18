@@ -23,6 +23,8 @@ import type { IncursionProfileId } from '../../data/incursionProfiles';
 import type { CrucibleRuntimeState } from '../crucibleEndgameTypes';
 import type { AtmosphereRuntimeState } from '../../systems/atmosphereAndCamera';
 import type { DiegeticOnboardingRuntime } from '../../systems/diegeticOnboarding';
+import type { VoltaicTerrainRuntimeState } from '../../systems/voltaicTerrainSystem';
+import type { VoltaicCombatRuntimeState } from '../../systems/enemyAI/voltaicCombatAI';
 
 export interface WorldPropRuntime {
   props: TacticalPropEntity[];
@@ -83,6 +85,8 @@ export interface RunStateStore {
   crucible: CrucibleRuntimeState | null;
   atmosphere: AtmosphereRuntimeState | null;
   onboarding: DiegeticOnboardingRuntime | null;
+  voltaicTerrain: VoltaicTerrainRuntimeState | null;
+  voltaicCombat: VoltaicCombatRuntimeState | null;
   nextEntityId: number;
   nextLogId: number;
 }
@@ -150,6 +154,8 @@ export function createRunStateStore(): RunStateStore {
     crucible: null,
     atmosphere: null,
     onboarding: null,
+    voltaicTerrain: null,
+    voltaicCombat: null,
     nextEntityId: 1,
     nextLogId: 1,
   };
@@ -175,6 +181,8 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.crucible = null;
   store.atmosphere = null;
   store.onboarding = null;
+  store.voltaicTerrain = null;
+  store.voltaicCombat = null;
 }
 
 export function allocDeterministicLogId(store: RunStateStore, prefix: string, seed: string): string {

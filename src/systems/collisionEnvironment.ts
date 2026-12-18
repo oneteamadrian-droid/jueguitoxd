@@ -13,6 +13,7 @@ import { damageRegionCoverInBlast } from './worldRegionCollision';
 import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
 import { trySpawnVaporConductorCloud, updateSystemicInterconnect } from './systemicInterconnect';
 import { damageArenaBossConstruct, isBeamBlockedBySlagPillar } from './enemyAI/arenaBossAI';
+import { tickVoltaicTerrainSystem } from './voltaicTerrainSystem';
 
 function contactLabelForEnemy(e: EnemyEntity): string {
   if (e.isBoss) return e.bossName ?? 'Jefe de Etapa';
@@ -33,6 +34,8 @@ function contactLabelForEnemy(e: EnemyEntity): string {
   if (e.archetype === 'phase_stalker') return 'Cazador';
   if (e.archetype === 'null_sentinel') return 'Supresor';
   if (e.archetype === 'volatile_husk') return 'Disruptor';
+  if (e.archetype === 'arc_weaver') return 'Tejedor de Arco';
+  if (e.archetype === 'chrono_bulwark') return 'Baluarte Crono';
   return 'Acechador de Hoja';
 }
 
@@ -47,6 +50,7 @@ export function updateEnvironmentCollisions(
 ): void {
   updateTacticalRoomProps(world, dt);
   updateSystemicInterconnect(world, dt);
+  tickVoltaicTerrainSystem(world, dt);
   if (world.runtime.arenaBoss) {
     world.projectiles.forEachActive((p) => {
       if (p.owner === 'player' && damageArenaBossConstruct(world, p.x, p.y, p.radius, p.damage)) {

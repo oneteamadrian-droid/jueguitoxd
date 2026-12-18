@@ -92,6 +92,8 @@ export type EnemyArchetype =
   | 'phase_stalker'
   | 'null_sentinel'
   | 'volatile_husk'
+  | 'arc_weaver'
+  | 'chrono_bulwark'
   | 'boss';
 
 export type WeaponRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'cursed';

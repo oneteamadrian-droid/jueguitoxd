@@ -10,6 +10,7 @@ import type { GameController } from '../../core/GameController';
 import type { HudSnapshot } from '../../core/types';
 import type { HubStationId } from '../../core/hub/cityHubState';
 import { TACTICAL_CONTRACT_MAP } from '../../data/factionContracts';
+import { CRUCIBLE_REGION_1_ID, REGION_2_CODEX_UNLOCK_THRESHOLD, VOLTAIC_SANCTUM_2_ID } from '../../core/save/worldSaveTypes';
 import type { RunSavePreview } from '../../core/save/runSaveTypes';
 import { ResumeRunBanner } from '../ResumeRunBanner';
 import { HubWorldBackboneBar } from '../hud/WorldBackboneModals';
@@ -226,6 +227,18 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
               ⛰ Crisol R1
             </button>
           )}
+          {!hud.isRemoteClient &&
+            (hud.decisions?.worldBackbone?.conqueredRegions.includes(CRUCIBLE_REGION_1_ID) ||
+              (hud.decisions?.worldBackbone?.codexCount ?? 0) >= REGION_2_CODEX_UNLOCK_THRESHOLD) && (
+              <button
+                type="button"
+                data-testid="hub-enter-voltaic-r2-button"
+                onClick={() => controller.enterWorldRegion(VOLTAIC_SANCTUM_2_ID)}
+                className="y2k-cut-sm min-h-[44px] px-2.5 py-1 bg-[#11192f]/95 border border-[#c084fc]/85 text-[#e9d5ff] font-mono text-[11px] font-bold uppercase cursor-pointer"
+              >
+                ⚡ Sagrario R2
+              </button>
+            )}
           {onOpenWorldMap && (
             <button
               type="button"

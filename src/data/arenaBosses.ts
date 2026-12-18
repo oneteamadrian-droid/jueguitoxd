@@ -11,9 +11,10 @@
 import type { BiomeId } from '../core/types';
 import type { RpgFactionId } from './rpgCore';
 import type { RunFantasyId } from './runFantasies';
+import { AETHER_SOVEREIGN_BOSS_DEF, AETHER_SOVEREIGN_PARAMS } from './voltaicEntities';
 
-export type ArenaBossId = 'crucible_architect' | 'rift_weaver';
-export type ArenaBossPool = 'sector_c_world_boss' | 'incursion_expedition';
+export type ArenaBossId = 'crucible_architect' | 'rift_weaver' | 'aether_sovereign';
+export type ArenaBossPool = 'sector_c_world_boss' | 'incursion_expedition' | 'voltaic_act2_world_boss';
 
 export interface ArenaBossDef {
   readonly id: ArenaBossId;
@@ -76,6 +77,7 @@ export const ARENA_BOSS_PARAMS = {
     vortexPullSpeedPx: 235,
     t2LanceWindupSec: 0.72,
   },
+  aetherSovereign: AETHER_SOVEREIGN_PARAMS,
 } as const;
 
 export const ARENA_BOSS_CATALOG: readonly ArenaBossDef[] = [
@@ -131,11 +133,13 @@ export const ARENA_BOSS_CATALOG: readonly ArenaBossDef[] = [
     codexSummary: 'Inunda cuadrantes alternos con agua somera (Vapor Conductor), lanza orbes prismáticos y anillos drenadores, enlaza 2 Pilones de Conducto (50% mitigación) y abre un vórtice central.',
     codexCounterplay: 'Aprovecha el agua con brasas para Vapor Conductor, destruye ambos Pilones o interrumpe Colapso de Red (T3) para sobrecargarla por 12% de su HP máximo.',
   },
+  AETHER_SOVEREIGN_BOSS_DEF,
 ] as const;
 
 export const ARENA_BOSS_MAP: Readonly<Record<ArenaBossId, ArenaBossDef>> = {
   crucible_architect: ARENA_BOSS_CATALOG[0],
   rift_weaver: ARENA_BOSS_CATALOG[1],
+  aether_sovereign: ARENA_BOSS_CATALOG[2],
 };
 
 /** Deterministic selector for Stage 3-5 / Sector C / Incursion boss encounters. */

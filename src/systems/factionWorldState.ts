@@ -12,7 +12,7 @@
 import { applyFactionStandingDelta } from '../core/rpg/campaignAndContracts';
 import { updateCachedRpgProfile } from '../core/rpg/rpgPersistence';
 import { getCachedWorldSaveV2 } from '../core/save/worldSaveStore';
-import { CRUCIBLE_REGION_1_ID } from '../core/save/worldSaveTypes';
+import { CRUCIBLE_REGION_1_ID, VOLTAIC_SANCTUM_2_ID } from '../core/save/worldSaveTypes';
 import {
   RPG_FACTION_IDS,
   RPG_FACTION_META,
@@ -369,10 +369,13 @@ export function buildFactionWorldVisualState(world: World): FactionWorldVisualSt
   const activeSector = world.runtime.worldRegion?.activeSectorId;
   const inSectorA = activeSector === 'sector_a' || activeSector === 'outpost_gate';
   const worldSave = getCachedWorldSaveV2();
-  const conqueredRegionBanners =
-    inHub && worldSave.conqueredRegions.includes(CRUCIBLE_REGION_1_ID)
-      ? [{ regionId: CRUCIBLE_REGION_1_ID, label: '♛ CRISOL CONQUISTADO', color: '#fde047', x: 640, y: 118 }]
-      : [];
+  const conqueredRegionBanners: Array<{ regionId: string; label: string; color: string; x: number; y: number }> = [];
+  if (inHub && worldSave.conqueredRegions.includes(CRUCIBLE_REGION_1_ID)) {
+    conqueredRegionBanners.push({ regionId: CRUCIBLE_REGION_1_ID, label: '♛ CRISOL CONQUISTADO', color: '#fde047', x: 640, y: 118 });
+  }
+  if (inHub && worldSave.conqueredRegions.includes(VOLTAIC_SANCTUM_2_ID)) {
+    conqueredRegionBanners.push({ regionId: VOLTAIC_SANCTUM_2_ID, label: '⚡ ACTO II · SAGRARIO CONQUISTADO', color: '#38bdf8', x: 920, y: 118 });
+  }
 
   const banners: FactionBannerVisual[] = [];
   const lanterns: FactionLanternVisual[] = [];

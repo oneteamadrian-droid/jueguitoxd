@@ -30,7 +30,7 @@ export interface LdtkEntityInstance {
 }
 
 const VALID_INTERACTABLES: ReadonlySet<string> = new Set<InteractableNodeKind>([
-  'expedition_portal', 'camp_forge', 'shrine', 'npc_hub', 'reactive_event',
+  'expedition_portal', 'camp_forge', 'shrine', 'npc_hub', 'reactive_event', 'region_portal',
 ]);
 const VALID_RESPAWN: ReadonlySet<string> = new Set<RegionRespawnMode>(['never', 'on_reenter', 'elite_once']);
 
@@ -136,7 +136,10 @@ export function parseLdtkSectorEntities(
       const respawnMode: RegionRespawnMode = VALID_RESPAWN.has(rawRespawn) ? (rawRespawn as RegionRespawnMode) : 'never';
       const isElite = getLdtkBool(e.fieldInstances, 'isElite', respawnMode === 'elite_once');
       const rawBoss = getLdtkStr(e.fieldInstances, 'bossId');
-      const bossId = rawBoss === 'crucible_architect' || rawBoss === 'rift_weaver' ? rawBoss : undefined;
+      const bossId =
+        rawBoss === 'crucible_architect' || rawBoss === 'rift_weaver' || rawBoss === 'aether_sovereign'
+          ? rawBoss
+          : undefined;
       const miniBossName = getLdtkStr(e.fieldInstances, 'miniBossName') || undefined;
       const rawAffixes = getLdtkField(e.fieldInstances, 'dualAffixes');
       const dualAffixes = Array.isArray(rawAffixes)
@@ -159,11 +162,13 @@ export function parseLdtkSectorEntities(
       const rawInc = getLdtkStr(e.fieldInstances, 'incursionProfile');
       const incursionProfile = isIncursionProfileId(rawInc) ? rawInc : undefined;
       const waypointId = getLdtkStr(e.fieldInstances, 'waypointId') || undefined;
+      const targetRegionId = getLdtkStr(e.fieldInstances, 'targetRegionId') || undefined;
       interactables.push({
         kind: 'InteractableNode', id, nodeId, nodeKind: rawKind as InteractableNodeKind,
         ...entityCenter(e, entScale), radius, label,
         ...(incursionProfile ? { incursionProfile } : {}),
         ...(waypointId ? { waypointId } : {}),
+        ...(targetRegionId ? { targetRegionId } : {}),
       });
     }
   }

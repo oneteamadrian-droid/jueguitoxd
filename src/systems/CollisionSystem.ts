@@ -17,6 +17,7 @@ import {
   applyZoneNetworkPierceToPassingProjectile,
   tryAbsorbEnemyProjectileWithGuardDome,
 } from './synergyDeployableNetwork';
+import { getChronoDomeProjectileSpeedMult } from './enemyAI/voltaicCombatAI';
 
 export { segmentIntersectsCircle };
 
@@ -79,8 +80,9 @@ export function updateCollisionSystem(world: World, dt: number): void {
 
     if (stepExoticProjectileMotion(world, player, proj, dt)) return;
 
-    proj.x += proj.vx * dt;
-    proj.y += proj.vy * dt;
+    const domeSlow = getChronoDomeProjectileSpeedMult(world, proj);
+    proj.x += proj.vx * domeSlow * dt;
+    proj.y += proj.vy * domeSlow * dt;
     proj.life -= dt;
 
     if (proj.life <= 0) {

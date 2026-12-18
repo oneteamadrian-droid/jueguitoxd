@@ -92,6 +92,11 @@ import {
   drawCrucibleEndgameLayer,
   type CrucibleEndgameVisualState,
 } from './crucibleEndgameLayer';
+import {
+  buildVoltaicTerrainVisualState,
+  drawVoltaicTerrainLayer,
+  type VoltaicTerrainVisualState,
+} from './voltaicTerrainLayer';
 
 export interface CanvasWorldPassMutableState {
   pulseClock: number;
@@ -114,6 +119,7 @@ export interface CanvasWorldPassMutableState {
   subBiomeAmbienceState: SubBiomeAmbienceState | null;
   crucibleEndgameVisualState: CrucibleEndgameVisualState | null;
   atmosphereSnapshot: AtmosphereAndCameraSnapshot | null;
+  voltaicTerrainVisualState: VoltaicTerrainVisualState | null;
   lastCameraFeedback: CameraFeedbackState;
 }
 
@@ -129,6 +135,7 @@ export function renderHubWorldPass(
   state.worldRegionVisualState = null;
   state.subBiomeAmbienceState = null;
   state.crucibleEndgameVisualState = buildCrucibleEndgameVisualState(world);
+  state.voltaicTerrainVisualState = null;
   state.subBiomeTracker.lastSectorKey = null;
   state.subBiomeTracker.bannerRemainingSec = 0;
 
@@ -189,6 +196,8 @@ export function renderGameplayWorldPass(
   state.coopAndBossVisualState = renderCoopAndBossLayer(ctx, world, state.pulseClock);
   state.crucibleEndgameVisualState = buildCrucibleEndgameVisualState(world);
   drawCrucibleEndgameLayer(ctx, state.crucibleEndgameVisualState, state.pulseClock, world.room.width, world.room.height);
+  state.voltaicTerrainVisualState = buildVoltaicTerrainVisualState(world);
+  drawVoltaicTerrainLayer(ctx, state.voltaicTerrainVisualState, state.pulseClock);
   drawStatusZones(ctx, world, state.pulseClock);
   drawClassSkillZones(ctx, world, state.pulseClock);
   const isMobileViewport =

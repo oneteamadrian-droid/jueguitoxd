@@ -39,6 +39,11 @@ import {
 } from './enemyAI/verbCounterplayHooks';
 import { tickTelegraphLockInCues } from './telegraphSystem';
 import { enforceLegacyEnemyTickOverhaul } from './enemyAI/legacyRosterOverhaul';
+import {
+  tickVoltaicCombatEntities,
+  updateArcWeaverAI,
+  updateChronoBulwarkAI,
+} from './enemyAI/voltaicCombatAI';
 
 export { triggerEnemyFeint };
 
@@ -65,6 +70,7 @@ export function updateEnemyAISystem(
   if (!ambientOnly) {
     tickNullSentinelRings(world, dt);
     tickDeathEchoPhantoms(world, dt);
+    tickVoltaicCombatEntities(world, dt);
     tickTelegraphLockInCues(world);
     for (let p = 0; p < world.players.length; p++) {
       updatePlayerCampingState(world.players[p], dt, world);
@@ -190,6 +196,10 @@ export function updateEnemyAISystem(
       updateNullSentinelAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
     } else if (e.archetype === 'volatile_husk') {
       updateVolatileHuskAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, order);
+    } else if (e.archetype === 'arc_weaver') {
+      updateArcWeaverAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
+    } else if (e.archetype === 'chrono_bulwark') {
+      updateChronoBulwarkAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
     } else if (e.archetype === 'boss') {
       updateBossAI(world, e, player, dt, ambientOnly, angleToPlayer, chillMult);
     }

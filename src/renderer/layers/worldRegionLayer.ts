@@ -259,6 +259,20 @@ export function drawWorldRegionSector(
           ctx.lineTo(x + 48, y + 36);
           ctx.stroke();
         }
+      } else if (rawCell === REGION_CELL.VOLTAIC_CONDUIT) {
+        ctx.fillStyle = '#0f2234';
+        ctx.fillRect(x + 4, y + 4, ts - 8, ts - 8);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 6, y + 6, ts - 12, ts - 12);
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.35)';
+        ctx.fillRect(x + 14, y + ts * 0.5 - 2, ts - 28, 4);
+      } else if (rawCell === REGION_CELL.PHASE_GATE) {
+        ctx.fillStyle = '#1b1230';
+        ctx.fillRect(x + 4, y + 4, ts - 8, ts - 8);
+        ctx.fillStyle = '#a855f7';
+        ctx.fillRect(x + 6, y + 6, 8, 8);
+        ctx.fillRect(x + ts - 14, y + ts - 14, 8, 8);
       }
     }
   }
@@ -333,7 +347,9 @@ export function drawWorldRegionSector(
     const used = state.usedInteractableIds.includes(n.nodeId);
     const near = Math.hypot(local.x - n.x, local.y - n.y) <= n.radius + 54;
     const col =
-      n.nodeKind === 'expedition_portal'
+      n.nodeKind === 'region_portal'
+        ? '#38bdf8'
+        : n.nodeKind === 'expedition_portal'
         ? (n.incursionProfile === 'abyssal_furnace' ? '#f97316' : '#38bdf8')
         : n.nodeKind === 'reactive_event'
           ? '#c084fc'

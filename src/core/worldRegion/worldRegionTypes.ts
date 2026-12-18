@@ -21,6 +21,8 @@ export const REGION_CELL = {
   COVER: 3,
   BRIDGE: 4,
   SECRET_WALL: 5,
+  VOLTAIC_CONDUIT: 6,
+  PHASE_GATE: 7,
 } as const;
 
 export type CollisionCellCode = (typeof REGION_CELL)[keyof typeof REGION_CELL];
@@ -41,9 +43,14 @@ export const TERRAIN_SURFACE_BY_CODE: readonly TerrainSurfaceFlag[] = [
 
 export type RegionRespawnMode = 'never' | 'on_reenter' | 'elite_once';
 
-export type InteractableNodeKind = 'expedition_portal' | 'camp_forge' | 'shrine' | 'npc_hub' | 'reactive_event';
+export type InteractableNodeKind = 'expedition_portal' | 'camp_forge' | 'shrine' | 'npc_hub' | 'reactive_event' | 'region_portal';
 
-export type SubBiomeId = 'bastion_frontier' | 'slag_workshops' | 'crucible_crown';
+export type SubBiomeId =
+  | 'bastion_frontier'
+  | 'slag_workshops'
+  | 'crucible_crown'
+  | 'capacitor_galleries'
+  | 'sovereign_spire';
 
 export interface TerrainTileIR {
   readonly col: number;
@@ -120,6 +127,7 @@ export interface InteractableNodeEntityIR {
   readonly label: string;
   readonly incursionProfile?: IncursionProfileId;
   readonly waypointId?: string;
+  readonly targetRegionId?: string;
 }
 
 export interface WorldSectorIR {

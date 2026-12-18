@@ -81,6 +81,17 @@
     { "feature": "Guaranteed 1st Tier-2 Synergy First-Draft Attunement", "file": "src/systems/systemicInterconnect.ts", "symbol": "applyFirstDraftAttunement" },
     { "feature": "Dynamic Combat HUD Chrome Opacity", "file": "src/systems/crucibleHudLogic.ts", "symbol": "computeHudChromeOpacity" },
     { "feature": "Data-Driven Boss Phase Threshold Notches", "file": "src/systems/crucibleHudLogic.ts", "symbol": "resolveBossPhaseNotches" },
-    { "feature": "Forged Crucible Unified Modal Shell", "file": "src/ui/CruciblePanelShell.tsx", "symbol": "CruciblePanelShell" }
+    { "feature": "Forged Crucible Unified Modal Shell", "file": "src/ui/CruciblePanelShell.tsx", "symbol": "CruciblePanelShell" },
+
+    { "feature": "Multi-Region World Registry & Unlock Gate", "file": "src/core/worldRegion/regionRegistry.ts", "symbol": "isRegionUnlocked" },
+    { "feature": "Cross-Region Waypoint Resolver", "file": "src/core/worldRegion/regionRegistry.ts", "symbol": "resolveCrossRegionWaypoint" },
+    { "feature": "Region 2 Voltaic Sanctum LDtk Loader", "file": "src/core/worldRegion/ldtkLoader.ts", "symbol": "getVoltaicSanctumRegion2" },
+    { "feature": "Multi-Region Corrupted Sectors (2 R1 + 1 R2)", "file": "src/systems/corruptedSectors.ts", "symbol": "syncMultiRegionCorruptedSectors" },
+    { "feature": "IntGrid 6 Voltaic Conduit Grid Pulse", "file": "src/systems/voltaicTerrainSystem.ts", "symbol": "triggerVoltaicConduitPulse" },
+    { "feature": "IntGrid 7 Phase Gate Cycle", "file": "src/systems/voltaicTerrainSystem.ts", "symbol": "isPhaseGateClosed" },
+    { "feature": "Voltaic Terrain & Storm Runtime Tick", "file": "src/systems/voltaicTerrainSystem.ts", "symbol": "tickVoltaicTerrainSystem" },
+    { "feature": "Region 2 Arc Weaver & Chrono Bulwark AI", "file": "src/systems/enemyAI/voltaicCombatAI.ts", "symbol": "tickVoltaicCombatEntities" },
+    { "feature": "Act 2 Boss Aether Sovereign Short-Circuit", "file": "src/systems/enemyAI/aetherSovereignAI.ts", "symbol": "triggerAetherSovereignShortCircuit" },
+    { "feature": "Voltaic Terrain Canvas2D Presentation Layer", "file": "src/renderer/layers/voltaicTerrainLayer.ts", "symbol": "drawVoltaicTerrainLayer" }
   ]
 }

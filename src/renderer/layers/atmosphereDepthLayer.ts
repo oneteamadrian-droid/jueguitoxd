@@ -207,6 +207,9 @@ export function drawSystemicWeatherLayer(ctx: CanvasRenderingContext2D, atmo: At
       } else if (atmo.weatherKind === 'bastion_dust') {
         ctx.fillStyle = '#cbd5e1'; ctx.globalAlpha = Math.min(maxOp * 0.65, p.alpha);
         ctx.fillRect(p.x, p.y, p.size, p.size);
+      } else if (atmo.weatherKind === 'voltaic_storm') {
+        ctx.strokeStyle = i % 2 === 0 ? '#7dd3fc' : '#c084fc'; ctx.lineWidth = 1.4; ctx.globalAlpha = Math.min(maxOp, p.alpha);
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + p.vx * 0.03, p.y + p.vy * 0.04); ctx.stroke();
       }
     }
   }
@@ -234,6 +237,7 @@ function getPrebakedGradingCanvas(gradingId: SubBiomeGradingId): HTMLCanvasEleme
   const grad = gctx.createRadialGradient(128, 72, 24, 128, 72, 144);
   if (gradingId === 'bastion') { grad.addColorStop(0, 'rgba(148, 163, 184, 0.03)'); grad.addColorStop(1, 'rgba(15, 23, 42, 0.24)'); }
   else if (gradingId === 'foundry') { grad.addColorStop(0, 'rgba(251, 146, 60, 0.05)'); grad.addColorStop(1, 'rgba(67, 20, 7, 0.24)'); }
+  else if (gradingId === 'voltaic') { grad.addColorStop(0, 'rgba(56, 189, 248, 0.05)'); grad.addColorStop(1, 'rgba(15, 23, 62, 0.28)'); }
   else { grad.addColorStop(0, 'rgba(192, 38, 211, 0.05)'); grad.addColorStop(1, 'rgba(59, 7, 100, 0.28)'); }
   gctx.fillStyle = grad; gctx.fillRect(0, 0, 256, 144);
   gradingCache.set(gradingId, c);

@@ -149,6 +149,8 @@ export const LEGACY_ATTACK_TELEGRAPH_MAP: Readonly<Record<EnemyArchetype, Legacy
   phase_stalker: { archetype: 'phase_stalker', defaultTier: 'T1', heavyTier: 'T2', shape: 'arc', defaultRangePx: 108 },
   null_sentinel: { archetype: 'null_sentinel', defaultTier: 'T1', heavyTier: 'T1', shape: 'ring', defaultRangePx: 240 },
   volatile_husk: { archetype: 'volatile_husk', defaultTier: 'T2', heavyTier: 'T2', shape: 'circle', defaultRangePx: 132 },
+  arc_weaver: { archetype: 'arc_weaver', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 230 },
+  chrono_bulwark: { archetype: 'chrono_bulwark', defaultTier: 'T3', heavyTier: 'T3', shape: 'ring', defaultRangePx: 130 },
   boss: { archetype: 'boss', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 440 },
 };
 
@@ -170,7 +172,7 @@ export function classifyEnemyAttackTelegraphTier(
   },
 ): TelegraphTier {
   if (options?.explicitTier) return options.explicitTier;
-  if (options?.isChanneling || archetype === 'rift_siphon') return 'T3';
+  if (options?.isChanneling || archetype === 'rift_siphon' || archetype === 'chrono_bulwark') return 'T3';
   if (options?.isHeavy || (options?.damageAmount ?? 1) >= 2) return 'T2';
   return LEGACY_ATTACK_TELEGRAPH_MAP[archetype]?.defaultTier ?? 'T1';
 }
