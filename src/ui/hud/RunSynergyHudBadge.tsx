@@ -79,11 +79,11 @@ export const RunSynergyHudBadge: React.FC<RunSynergyHudBadgeProps> = React.memo(
               style={{
                 borderColor: lowHp
                   ? isTierActive
-                    ? '#f8fafc'
+                    ? '#f5c469'
                     : '#7d818d'
                   : isTierActive
                     ? f.accentColor
-                    : '#3d414c',
+                    : '#4e5d73',
               }}
             >
               <span style={{ color: lowHp ? '#ffffff' : f.accentColor }} className="font-bold">

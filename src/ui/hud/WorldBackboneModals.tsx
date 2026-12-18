@@ -15,13 +15,15 @@ import {
 } from '../../core/save/worldSaveTypes';
 import { ALL_RUN_FANTASY_IDS, RUN_FANTASY_MAP } from '../../data/runFantasies';
 import { WEAPON_META_MAP } from '../../data/weapons';
+import { CruciblePanelShell } from '../CruciblePanelShell';
 
 interface WaypointFastTravelModalProps {
   backbone: HudWorldBackboneSnapshot;
   onDispatch: (action: DecisionActionPayload) => void;
+  onClose?: () => void;
 }
 
-export const WaypointFastTravelModal: React.FC<WaypointFastTravelModalProps> = ({ backbone, onDispatch }) => {
+export const WaypointFastTravelModal: React.FC<WaypointFastTravelModalProps> = ({ backbone, onDispatch, onClose }) => {
   const rawDestinations = backbone.fastTravelDestinations ?? [
     { id: HUB_WAYPOINT_ID, label: 'Ciudad-Hub · Santuario Central', isHub: true },
     ...WORLD_WAYPOINTS.filter((w) => backbone.discoveredWaypoints.includes(w.id)).map((w) => ({
@@ -37,18 +39,18 @@ export const WaypointFastTravelModal: React.FC<WaypointFastTravelModalProps> = (
     subtitle: d.isHub ? 'Descanso, Armería, Contratos y Sintonía' : `Viaje rápido directo · ${(d.sectorId ?? '').toUpperCase()}`,
   }));
 
-  return (
+  const content = (
     <div className="flex flex-col gap-2 font-mono text-xs" data-testid="waypoint-fast-travel-panel">
-      <div className="p-2 bg-[#0e1622] border border-[#38bdf8]/60 flex items-center justify-between text-[11px]">
+      <div className="y2k-cut-sm p-2 bg-[#0b1320] border border-[#22d3ee]/60 flex items-center justify-between text-[11px]">
         <span className="text-[#7dd3fc] font-bold">✦ Banco Seguro (WorldSaveV2)</span>
-        <span className="text-[#fde047] font-extrabold tabular-nums">{backbone.securedShards} AU</span>
+        <span className="text-[#f5c469] font-extrabold tabular-nums">◈ {backbone.securedShards} AU</span>
       </div>
       {destinations.map((dest) => (
         <button
           key={dest.id}
           type="button"
           onClick={() => onDispatch({ kind: 'fast_travel', targetId: dest.id })}
-          className="text-left p-2.5 bg-[#121622] hover:bg-[#1b2234] border border-[#38bdf8]/50 cursor-pointer"
+          className="y2k-cut-sm text-left p-2.5 bg-[#0f131f] hover:bg-[#192133] border border-[#4e5d73] hover:border-[#c89b54] cursor-pointer transition-colors"
         >
           <div className="font-bold text-[#e5dfd2]">◈ {dest.label}</div>
           <div className="text-[10px] text-[#94a3b8]">{dest.subtitle}</div>
@@ -56,6 +58,21 @@ export const WaypointFastTravelModal: React.FC<WaypointFastTravelModalProps> = (
       ))}
     </div>
   );
+
+  if (onClose) {
+    return (
+      <CruciblePanelShell
+        testId="waypoint-modal-shell"
+        eyebrow="RED DE PUNTOS DE VIAJE // WORLDSAVEV2"
+        title="✦ Viaje Rápido"
+        accent="cyan"
+        onClose={onClose}
+      >
+        {content}
+      </CruciblePanelShell>
+    );
+  }
+  return content;
 };
 
 interface HubWorldBackboneBarProps {
@@ -73,7 +90,7 @@ export const HubWorldBackboneBar: React.FC<HubWorldBackboneBarProps> = ({ backbo
   return (
     <div
       data-testid="hub-world-backbone-bar"
-      className="pointer-events-auto bg-[#0b0f18]/92 border border-[#38bdf8]/65 px-2.5 py-1.5 font-mono text-[10px] flex flex-col gap-1.5 max-w-[330px]"
+      className="pointer-events-auto y2k-frame crucible-frame border-[#c89b54]/70 px-2.5 py-1.5 font-mono text-[10px] flex flex-col gap-1.5 max-w-[330px]"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-[#7dd3fc] font-bold">

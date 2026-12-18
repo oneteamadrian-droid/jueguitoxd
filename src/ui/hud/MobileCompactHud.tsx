@@ -4,6 +4,7 @@ import type { MobileLayoutState } from '../mobile/viewportLayout';
 import { InteractionPrompts } from './InteractionPrompts';
 import { RunSynergyHudBadge } from './RunSynergyHudBadge';
 import { StageMinimap } from '../StageMinimap';
+import { resolveBossPhaseNotches } from '../../systems/crucibleHudLogic';
 
 const SHORT_DIR: Record<ExitDirection, string> = {
   north: 'N',
@@ -161,8 +162,13 @@ export const MobileCompactHud: React.FC<MobileCompactHudProps> = React.memo(({
                     backgroundColor: boss.phaseFlash ? '#ffffff' : bossFill,
                   }}
                 />
-                <div className="pointer-events-none absolute inset-y-0 left-1/3 w-px bg-[#e5dfd2]/75" />
-                <div className="pointer-events-none absolute inset-y-0 left-2/3 w-px bg-[#e5dfd2]/75" />
+                {resolveBossPhaseNotches({ archetype: boss.archetype, name: boss.name }).map((t, idx) => (
+                  <div
+                    key={`${t}-${idx}`}
+                    className="pointer-events-none absolute inset-y-0 w-px bg-[#f5c469]/85"
+                    style={{ left: `${+(t * 100).toFixed(2)}%` }}
+                  />
+                ))}
               </div>
               <span className="font-mono-tabular text-[9px] font-bold shrink-0 text-[#dad5c7]">
                 {boss.hp}

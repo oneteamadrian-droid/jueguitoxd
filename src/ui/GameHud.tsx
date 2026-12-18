@@ -14,6 +14,7 @@ import { StageHeaderBar } from './hud/StageHeaderBar';
 import { TelemetryAndControls } from './hud/TelemetryAndControls';
 import { WeaponSlotsBar } from './hud/WeaponSlotsBar';
 import { DiegeticCueOverlay } from './DiegeticCueOverlay';
+import { computeHudChromeOpacity } from '../systems/crucibleHudLogic';
 import type { MobileLayoutState } from './mobile/viewportLayout';
 
 interface GameHudProps {
@@ -101,11 +102,18 @@ export const GameHud: React.FC<GameHudProps> = ({
     );
   }
 
+  const bossActive = Boolean(hud.boss);
+  const inCombat =
+    hud.phase === 'playing' && !hud.isBonusRoom && !hud.roomCleared && (hud.enemiesRemaining > 0 || bossActive);
+  const chromeOpacity = computeHudChromeOpacity(inCombat, bossActive);
+  const backbone = hud.decisions?.worldBackbone;
+  const crucible = backbone?.crucibleEndgame;
+
   return (
   <div className="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-2 sm:p-3.5 select-none">
     {/* Barra superior */}
     <div className="flex items-start justify-between gap-1.5 sm:gap-3">
-      {/* Arriba-Izquierda: Vida, Maná, Dash, Mascota y chips [TAB] / [M] */}
+      {/* Arriba-Izquierda: Vida, Maná, Calor, Fantasías/Catalizadores y Pactos */}
       <div className="flex flex-col gap-1.5 shrink-0">
         <PlayerVitalsPanel
           hp={hud.hp}
@@ -115,21 +123,24 @@ export const GameHud: React.FC<GameHudProps> = ({
           maxMana={hud.maxMana}
           lowManaFlash={hud.lowManaFlash}
           dashReadyPct={hud.dashReadyPct}
+          triggerHeatRatio={hud.decisions?.triggerHeatRatio ?? 0}
           playerFrozen={hud.playerFrozen}
           playerPoisoned={hud.playerPoisoned}
           pet={hud.pet}
         />
-        <RelicBuildBar
-          relics={hud.relics}
-          tagSynergies={hud.tagSynergies}
-          activeSynergiesCount={hud.activeSynergies.length}
-          rpgLevel={hud.rpg?.level ?? 1}
-          unspentPoints={hud.rpg?.unspentPoints ?? 0}
-          skillPointsAvailable={hud.rpg?.skillPointsAvailable ?? 0}
-          drawerOpen={buildDrawerOpen}
-          onToggleDrawer={onToggleBuildDrawer}
-          onToggleRouteMap={onToggleRouteMap}
-        />
+        <div className="crucible-chrome-dim" style={{ opacity: chromeOpacity }}>
+          <RelicBuildBar
+            relics={hud.relics}
+            tagSynergies={hud.tagSynergies}
+            activeSynergiesCount={hud.activeSynergies.length}
+            rpgLevel={hud.rpg?.level ?? 1}
+            unspentPoints={hud.rpg?.unspentPoints ?? 0}
+            skillPointsAvailable={hud.rpg?.skillPointsAvailable ?? 0}
+            drawerOpen={buildDrawerOpen}
+            onToggleDrawer={onToggleBuildDrawer}
+            onToggleRouteMap={onToggleRouteMap}
+          />
+        </div>
         <RunSynergyHudBadge
           synergies={hud.runSynergies}
           hp={hud.hp}
@@ -142,7 +153,7 @@ export const GameHud: React.FC<GameHudProps> = ({
         />
       </div>
 
-      {/* Arriba-Centro: Jefe o Encabezado + Nivel RPG + Banner de Reliquia + Votación Co-op + Acciones */}
+      {/* Arriba-Centro: Teatro (Jefe con muescas de fase o Sector + Presión Grieta) */}
       <div className="flex flex-col items-center gap-1.5 max-w-[138px] sm:max-w-[440px] flex-1 min-w-0">
         <StageHeaderBar
           boss={hud.boss}
@@ -164,6 +175,9 @@ export const GameHud: React.FC<GameHudProps> = ({
           riskSkulls={hud.riskSkulls}
           secretWallFound={hud.secretWallFound}
           stageMinimap={hud.stageMinimap}
+          bossStatus={hud.decisions?.bossStatus}
+          riftPressure={crucible?.riftPressure ?? 0}
+          corruptedSectorActive={Boolean(crucible?.activeSectorCorruption && !crucible.activeSectorCorruption.purified)}
         />
 
         {/* Aviso compacto no bloqueante de subida de nivel RPG */}
@@ -232,10 +246,14 @@ export const GameHud: React.FC<GameHudProps> = ({
         />
       </div>
 
-      {/* Arriba-Derecha: Oro, Maldiciones, Puntos, Controles y Minimapa */}
+      {/* Arriba-Derecha: Economía, Eco, Controles y Minimapa */}
       <div className="flex flex-col items-end gap-2 shrink-0">
         <TelemetryAndControls
           gold={hud.gold}
+          shards={hud.shards}
+          securedShards={backbone?.securedShards ?? 0}
+          recoveryEchoActive={Boolean(backbone?.recoveryEcho)}
+          chromeOpacity={chromeOpacity}
           curses={hud.curses}
           score={hud.score}
           combo={hud.combo}
@@ -246,23 +264,30 @@ export const GameHud: React.FC<GameHudProps> = ({
           onPause={onPause}
         />
 
-        <div className="hidden sm:flex flex-col items-end gap-1.5">
+        <div
+          className="hidden sm:flex flex-col items-end gap-1.5 crucible-chrome-dim"
+          style={{ opacity: chromeOpacity }}
+        >
           {hud.stageMinimap && <StageMinimap stage={hud.stageMinimap} />}
           <Minimap hud={hud} />
         </div>
       </div>
     </div>
 
-    {/* Barra inferior de escritorio: 2 Ranuras de Arma + Espada + [Q] Clase + Pulso [C] */}
+    {/* Barra inferior de escritorio: Dock de Acción (Armas + Tags + Parry/Dash/Q/C + Mapa/Ping) */}
     {!showTouchControls && (
       <WeaponSlotsBar
         unlockedWeapons={hud.unlockedWeapons}
         activeWeapon={hud.activeWeapon}
         weaponLevels={hud.weaponLevels}
         weaponChargePct={hud.weaponChargePct ?? 0}
+        dashReadyPct={hud.dashReadyPct}
         meleeReadyPct={hud.meleeReadyPct}
         abilityReadyPct={hud.abilityReadyPct}
         hyperReflexActive={hud.hyperReflexActive}
+        inputMode={inputMode}
+        activeWeaponFantasyTags={hud.decisions?.activeWeaponFantasyTags}
+        activeModulatorLabel={hud.decisions?.activeModulatorLabel}
         classSkillName={hud.rpg?.classActiveSkillName}
         classSkillGlyph={hud.rpg?.classGlyph}
         classSkillColor={hud.rpg?.classAccentColor}
@@ -274,6 +299,8 @@ export const GameHud: React.FC<GameHudProps> = ({
         onMelee={onMelee}
         onAbility={onAbility}
         onClassSkill={onClassSkill}
+        onToggleMap={onToggleRouteMap}
+        onTacticalPing={onDecisionAction ? () => onDecisionAction({ kind: 'tactical_ping' }) : undefined}
       />
     )}
     <DiegeticCueOverlay cue={hud.decisions?.onboardingCue} inputMode={inputMode} />

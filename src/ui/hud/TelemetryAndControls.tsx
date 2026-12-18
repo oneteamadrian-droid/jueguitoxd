@@ -2,6 +2,10 @@ import React from 'react';
 
 export interface TelemetryAndControlsProps {
   gold: number;
+  shards?: number;
+  securedShards?: number;
+  recoveryEchoActive?: boolean;
+  chromeOpacity?: number;
   curses: number;
   score: number;
   combo: number;
@@ -14,6 +18,10 @@ export interface TelemetryAndControlsProps {
 
 export const TelemetryAndControls: React.FC<TelemetryAndControlsProps> = React.memo(({
   gold,
+  shards = 0,
+  securedShards = 0,
+  recoveryEchoActive = false,
+  chromeOpacity = 1,
   curses,
   score,
   combo,
@@ -24,9 +32,14 @@ export const TelemetryAndControls: React.FC<TelemetryAndControlsProps> = React.m
   onPause,
 }) => (
   <div className="flex items-center gap-1.5">
-    <div className="y2k-frame flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5">
+    <div
+      data-testid="economy-telemetry-panel"
+      className={`y2k-frame crucible-frame flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 ${
+        recoveryEchoActive ? 'crucible-echo-active border-[#f5c469]' : 'border-[#c89b54]/65'
+      }`}
+    >
       <div className="text-right">
-        <div className="y2k-label text-[9px] text-[#c9973e]">AU //</div>
+        <div className="y2k-label text-[9px] text-[#f5c469]">◆ AU</div>
         <div
           data-testid="hud-gold"
           className="font-mono-tabular font-bold text-xs sm:text-sm text-[#e5dfd2]"
@@ -34,6 +47,26 @@ export const TelemetryAndControls: React.FC<TelemetryAndControlsProps> = React.m
           {gold}
         </div>
       </div>
+
+      {(shards > 0 || securedShards > 0 || recoveryEchoActive) && (
+        <div
+          data-testid="hud-shards-counter"
+          title={
+            recoveryEchoActive
+              ? 'Eco de Recuperación activo: recupera tus fragmentos caídos'
+              : 'Fragmentos portados / asegurados en WorldSaveV2'
+          }
+          className="text-right border-l border-[#4e5d73]/60 pl-2"
+        >
+          <div className={`y2k-label text-[9px] ${recoveryEchoActive ? 'text-[#fde047]' : 'text-[#7dd3fc]'}`}>
+            {recoveryEchoActive ? '✦ ECO' : '◈ FRG'}
+          </div>
+          <div className="font-mono-tabular font-bold text-xs sm:text-sm text-[#e0f2fe]">
+            {shards}
+            <span className="text-[#64748b] text-[10px]">/{securedShards}</span>
+          </div>
+        </div>
+      )}
 
       {curses > 0 && (
         <div className="text-right border-l border-[#3a3e47] pl-2">
@@ -66,7 +99,7 @@ export const TelemetryAndControls: React.FC<TelemetryAndControlsProps> = React.m
       </div>
     </div>
 
-    <div className="flex items-center gap-1 pointer-events-auto">
+    <div className="flex items-center gap-1 pointer-events-auto crucible-chrome-dim" style={{ opacity: chromeOpacity }}>
       <button
         type="button"
         data-testid="toggle-music-button"

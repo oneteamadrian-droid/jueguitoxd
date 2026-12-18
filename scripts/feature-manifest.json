@@ -72,6 +72,15 @@
     { "feature": "Ambient Biome Audio Bed", "file": "src/engine/audio/ambientBiomeBed.ts", "symbol": "AmbientBiomeBed" },
     { "feature": "Systemic Weather & Color Grading", "file": "src/systems/atmosphereWeather.ts", "symbol": "resolveWeatherAndGrading" },
     { "feature": "Cosmetic Frame-Budget Guard", "file": "src/systems/atmosphereWeather.ts", "symbol": "stepFrameBudgetGuard" },
-    { "feature": "Weather Particle Pool Step", "file": "src/systems/atmosphereWeather.ts", "symbol": "stepWeatherParticlePool" }
+    { "feature": "Weather Particle Pool Step", "file": "src/systems/atmosphereWeather.ts", "symbol": "stepWeatherParticlePool" },
+
+    { "feature": "Diegetic First-5-Minutes Onboarding Evaluator", "file": "src/systems/diegeticOnboarding.ts", "symbol": "evaluateDiegeticOnboarding" },
+    { "feature": "Diegetic Onboarding Cue Completion", "file": "src/systems/diegeticOnboarding.ts", "symbol": "completeOnboardingCue" },
+    { "feature": "Diegetic Onboarding Options Reset", "file": "src/systems/diegeticOnboarding.ts", "symbol": "resetOnboardingProgress" },
+    { "feature": "Diegetic Non-Blocking Cue Overlay", "file": "src/ui/DiegeticCueOverlay.tsx", "symbol": "DiegeticCueOverlay" },
+    { "feature": "Guaranteed 1st Tier-2 Synergy First-Draft Attunement", "file": "src/systems/systemicInterconnect.ts", "symbol": "applyFirstDraftAttunement" },
+    { "feature": "Dynamic Combat HUD Chrome Opacity", "file": "src/systems/crucibleHudLogic.ts", "symbol": "computeHudChromeOpacity" },
+    { "feature": "Data-Driven Boss Phase Threshold Notches", "file": "src/systems/crucibleHudLogic.ts", "symbol": "resolveBossPhaseNotches" },
+    { "feature": "Forged Crucible Unified Modal Shell", "file": "src/ui/CruciblePanelShell.tsx", "symbol": "CruciblePanelShell" }
   ]
 }

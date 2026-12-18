@@ -5,7 +5,11 @@
  */
 import type { HudDecisionSnapshot } from '../core/hudTypes';
 import type { World } from '../core/World';
-import { RISK_PACT_MAP, SACRIFICE_PACT_MAP } from '../data/decisionNodes';
+import { RISK_PACT_MAP, SACRIFICE_PACT_MAP, TACTICAL_MODULATOR_MAP } from '../data/decisionNodes';
+import { ARENA_BOSS_MAP } from '../data/arenaBosses';
+import { WEAPON_META_MAP } from '../data/weapons';
+import { getEffectiveWeaponFantasyTags } from './decisionNodeEffects';
+import { resolveBossPhaseNotches } from './crucibleHudLogic';
 import { evaluateReactiveEventUnlock, REACTIVE_EVENT_MAP } from '../data/reactiveEvents';
 import {
   ensureDecisionWorldState,
@@ -37,6 +41,34 @@ export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
   const local = world.getLocalPlayer();
   const fs = ds.forgeStateBySlot[local.slot];
   const modal = ds.activeModal;
+  const triggerHeatRatio = Math.max(0, Math.min(1, Math.max(local.triggerHeat ?? 0, local.beamHeat ?? 0)));
+  const activeWeaponFantasyTags = getEffectiveWeaponFantasyTags(
+    world,
+    local.slot,
+    local.activeWeapon,
+    WEAPON_META_MAP[local.activeWeapon].fantasyTags,
+  );
+  const activeModulatorLabel = fs?.modulator ? (TACTICAL_MODULATOR_MAP[fs.modulator]?.name ?? fs.modulator) : null;
+  const livingBoss = world.getLivingBoss();
+  const arenaBoss = world.runtime.arenaBoss;
+  const arenaBossDef =
+    arenaBoss && livingBoss && arenaBoss.bossEntityId === livingBoss.id ? ARENA_BOSS_MAP[arenaBoss.bossId] : null;
+  const bossStatus = livingBoss
+    ? {
+        fractured: (livingBoss.fractureTimer ?? 0) > 0,
+        exposed: Boolean(arenaBoss && arenaBoss.bossEntityId === livingBoss.id && arenaBoss.bossExposedTimer > 0),
+        t3Channeling:
+          (livingBoss.verbState?.channelTimer ?? 0) > 0 ||
+          (livingBoss.attackState === 'windup' && livingBoss.telegraphTier === 'T3'),
+        t3ChannelName: arenaBossDef?.t3ChannelName,
+        phaseThresholds: resolveBossPhaseNotches({
+          archetype: livingBoss.bossArchetype,
+          arenaBossId: arenaBossDef?.id ?? null,
+          name: livingBoss.bossName ?? arenaBossDef?.name,
+          biomeIndex: world.room.biomeIndex,
+        }),
+      }
+    : null;
 
   let modalView: HudDecisionSnapshot['activeModal'] = null;
   if (modal) {
@@ -99,6 +131,10 @@ export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
     hubDialogueLine: fw.hubDialogueLine,
     dominantFactionId: fw.dominantFactionId,
     rivalAlertText: fw.rivalAlertText,
+    triggerHeatRatio,
+    activeWeaponFantasyTags,
+    activeModulatorLabel,
+    bossStatus,
     onboardingCue: getActiveOnboardingCueSnapshot(world),
     worldBackbone: (() => {
       const ws = getCachedWorldSaveV2();

@@ -1,15 +1,21 @@
 import React from 'react';
 import { MAX_EQUIPPED_WEAPONS, WEAPON_META_MAP, WEAPON_RARITY_META } from '../../core/config';
 import type { WeaponId } from '../../core/types';
+import { RUN_FANTASY_MAP, type RunFantasyId } from '../../data/runFantasies';
+import { resolveInputGlyph, type InputGlyphMode } from '../../systems/diegeticOnboarding';
 
 export interface WeaponSlotsBarProps {
   unlockedWeapons: WeaponId[];
   activeWeapon: WeaponId;
   weaponLevels: Record<WeaponId, number>;
   weaponChargePct?: number;
+  dashReadyPct?: number;
   meleeReadyPct: number;
   abilityReadyPct: number;
   hyperReflexActive: boolean;
+  inputMode?: InputGlyphMode;
+  activeWeaponFantasyTags?: readonly RunFantasyId[];
+  activeModulatorLabel?: string | null;
   classSkillName?: string;
   classSkillGlyph?: string;
   classSkillColor?: string;
@@ -21,6 +27,8 @@ export interface WeaponSlotsBarProps {
   onMelee: () => void;
   onAbility: () => void;
   onClassSkill?: () => void;
+  onToggleMap?: () => void;
+  onTacticalPing?: () => void;
 }
 
 export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
@@ -28,12 +36,16 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
   activeWeapon,
   weaponLevels,
   weaponChargePct = 0,
+  dashReadyPct = 1,
   meleeReadyPct,
   abilityReadyPct,
   hyperReflexActive,
+  inputMode = 'pc',
+  activeWeaponFantasyTags,
+  activeModulatorLabel = null,
   classSkillName = 'Hab. Clase',
   classSkillGlyph = '◆',
-  classSkillColor = '#e11d48',
+  classSkillColor = '#22d3ee',
   classSkillReadyPct = 1,
   classSkillManaCost = 22,
   classBuffReadyLabel = null,
@@ -42,19 +54,53 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
   onMelee,
   onAbility,
   onClassSkill,
+  onToggleMap,
+  onTacticalPing,
 }) => {
   const equippedSlots = unlockedWeapons
     .slice(0, MAX_EQUIPPED_WEAPONS)
     .map((id) => WEAPON_META_MAP[id]);
+  const dashReady = dashReadyPct >= 0.99;
   const meleeReady = meleeReadyPct >= 0.99;
   const abilityReady = abilityReadyPct >= 0.99;
   const classSkillReady = classSkillReadyPct >= 0.99;
+  const activeTags = activeWeaponFantasyTags ?? WEAPON_META_MAP[activeWeapon]?.fantasyTags ?? [];
 
   return (
-    <div className="flex items-end justify-center pointer-events-none">
+    <div className="flex flex-col items-center gap-1 pointer-events-none">
+      {/* Active Weapon Fantasy tags + Modulator pip strip */}
+      {activeTags.length > 0 && (
+        <div
+          data-testid="weapon-fantasy-strip"
+          className="pointer-events-none flex items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-wider"
+        >
+          {activeTags.slice(0, 2).map((tagId) => {
+            const f = RUN_FANTASY_MAP[tagId];
+            return (
+              <span
+                key={tagId}
+                className="y2k-cut-sm px-1.5 py-0.5 bg-[#090b10]/90 border text-[#e5dfd2] flex items-center gap-1"
+                style={{ borderColor: `${f.accentColor}99` }}
+              >
+                <span style={{ color: f.accentColor }} aria-hidden="true">{f.glyph}</span>
+                <span>{f.shortLabel}</span>
+              </span>
+            );
+          })}
+          {activeModulatorLabel && (
+            <span
+              data-testid="active-modulator-pip"
+              className="y2k-cut-sm px-1.5 py-0.5 bg-[#09212a]/92 border border-[#22d3ee] text-[#bae6fd] flex items-center gap-1"
+            >
+              <span aria-hidden="true">❖</span>
+              <span>{activeModulatorLabel}</span>
+            </span>
+          )}
+        </div>
+      )}
       <div
         data-testid="weapon-bar"
-        className="pointer-events-auto y2k-frame y2k-frame-reticle flex items-center gap-1.5 p-1"
+        className="pointer-events-auto y2k-frame y2k-frame-reticle crucible-frame border-[#c89b54]/70 flex items-center gap-1.5 p-1"
       >
         {Array.from({ length: MAX_EQUIPPED_WEAPONS }, (_, slotIdx) => {
           const w = equippedSlots[slotIdx];
@@ -135,7 +181,7 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
 
         <div className="w-px h-6 bg-[#3a3e48] mx-0.5" />
 
-        {/* Espada Cuerpo a Cuerpo */}
+        {/* Parry / Espada Cuerpo a Cuerpo */}
         <button
           type="button"
           onClick={(e) => {
@@ -144,23 +190,49 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
           }}
           className={`y2k-cut-sm relative overflow-hidden flex items-center gap-1.5 h-[36px] px-2.5 border text-left transition-colors cursor-pointer ${
             meleeReady
-              ? 'bg-[#191114] border-[#d92638]/80 hover:border-[#e5dfd2] text-[#e5dfd2]'
-              : 'bg-[#101116] border-[#3d414b] text-[#8d887d]'
+              ? 'bg-[#1d170c] border-[#c89b54] hover:border-[#f5c469] text-[#f3ead8]'
+              : 'bg-[#101116] border-[#4e5d73]/60 text-[#8d887d]'
           }`}
-          title="Espada [RMB / E]"
+          title={`Parry / Espada [${resolveInputGlyph('PARRY', inputMode)}]`}
         >
-          <span className="inline-flex items-center justify-center px-1 h-4 font-mono text-[9px] font-bold bg-[#9e1b29] text-[#e5dfd2]">
-            RMB
+          <span className="inline-flex items-center justify-center px-1 h-4 font-mono text-[9px] font-bold bg-[#c89b54] text-[#060609]">
+            {resolveInputGlyph('PARRY', inputMode)}
           </span>
-          <span className="font-display font-bold text-xs uppercase tracking-wider">Espada</span>
+          <span className="font-display font-bold text-xs uppercase tracking-wider flex items-center gap-1">
+            <span aria-hidden="true" className="text-[#f5c469]">◈</span>
+            <span className="hidden md:inline">Parry</span>
+          </span>
           <span
             className="pointer-events-none absolute bottom-0 left-0 h-[2px] transition-[width] duration-75"
             style={{
               width: `${Math.round(meleeReadyPct * 100)}%`,
-              backgroundColor: meleeReady ? '#d92638' : '#6c6962',
+              backgroundColor: meleeReady ? '#f5c469' : '#4e5d73',
             }}
           />
         </button>
+
+        {/* Dash Cooldown Tile */}
+        <div
+          data-testid="dash-dock-tile"
+          title={`Dash [${resolveInputGlyph('DASH', inputMode)}]`}
+          className={`y2k-cut-sm relative overflow-hidden flex items-center gap-1 h-[36px] px-2 border ${
+            dashReady
+              ? 'bg-[#101520] border-[#4e5d73] text-[#e5dfd2]'
+              : 'bg-[#0b0d13] border-[#323846] text-[#7a766d]'
+          }`}
+        >
+          <span className="inline-flex items-center justify-center px-1 h-4 font-mono text-[9px] font-bold bg-[#1e2636] text-[#c89b54]">
+            {resolveInputGlyph('DASH', inputMode)}
+          </span>
+          <span aria-hidden="true" className="text-[11px] font-bold">»</span>
+          <span
+            className="pointer-events-none absolute bottom-0 left-0 h-[2px] transition-[width] duration-75"
+            style={{
+              width: `${Math.round(dashReadyPct * 100)}%`,
+              backgroundColor: dashReady ? '#c89b54' : '#4e5d73',
+            }}
+          />
+        </div>
 
         {/* Habilidad Activa de Clase [Q] */}
         <button
@@ -170,13 +242,13 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
             e.currentTarget.blur();
             onClassSkill?.();
           }}
-          style={{ borderColor: classSkillReady ? classSkillColor : '#3a3e47' }}
+          style={{ borderColor: classSkillReady ? classSkillColor : '#4e5d73' }}
           className={`y2k-cut-sm relative overflow-hidden flex items-center gap-1.5 h-[36px] px-2.5 border text-left transition-colors cursor-pointer ${
             classSkillReady
               ? 'bg-[#15131c] hover:border-[#e5dfd2] text-[#e5dfd2]'
               : 'bg-[#0e1015] text-[#7a766d]'
           }`}
-          title={`${classSkillName} [Q] (${classSkillManaCost} MP)`}
+          title={`${classSkillName} [${resolveInputGlyph('Q', inputMode)}] (${classSkillManaCost} MP)`}
         >
           <span
             className="inline-flex items-center justify-center px-1.5 h-4 font-mono text-[9px] font-bold"
@@ -185,7 +257,7 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
               color: classSkillReady ? '#060609' : '#7e7a72',
             }}
           >
-            Q
+            {resolveInputGlyph('Q', inputMode)}
           </span>
           <span className="font-display font-bold text-xs uppercase tracking-wider flex items-center gap-1">
             <span style={{ color: classSkillReady ? classSkillColor : '#7a766d' }}>{classSkillGlyph}</span>
@@ -209,7 +281,7 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
           />
         </button>
 
-        {/* Pulso de Ruptura [C] (único indicador en HUD) */}
+        {/* Pulso de Ruptura [C] */}
         <button
           type="button"
           data-testid="ability-button"
@@ -219,25 +291,25 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
           }}
           className={`y2k-cut-sm relative overflow-hidden flex items-center gap-1.5 h-[36px] px-2.5 border text-left transition-colors cursor-pointer ${
             hyperReflexActive
-              ? 'bg-[#211b10] border-[#fde047] text-[#fde047]'
+              ? 'bg-[#211b10] border-[#f5c469] text-[#fde68a]'
               : abilityReady
-                ? 'bg-[#171611] border-[#c9973e] hover:border-[#e5dfd2] text-[#e5dfd2]'
-                : 'bg-[#0e1015] border-[#3a3e47] text-[#7a766d]'
+                ? 'bg-[#171611] border-[#c89b54] hover:border-[#f5c469] text-[#e5dfd2]'
+                : 'bg-[#0e1015] border-[#4e5d73]/60 text-[#7a766d]'
           }`}
-          title="Pulso de Ruptura [C]"
+          title={`Pulso de Ruptura [${resolveInputGlyph('C', inputMode)}]`}
         >
           <span
             className={`inline-flex items-center justify-center px-1.5 h-4 font-mono text-[9px] font-bold ${
               hyperReflexActive
-                ? 'bg-[#fde047] text-[#060609]'
+                ? 'bg-[#f5c469] text-[#060609]'
                 : abilityReady
-                  ? 'bg-[#c9973e] text-[#060609]'
+                  ? 'bg-[#c89b54] text-[#060609]'
                   : 'bg-[#20232b] text-[#7e7a72]'
             }`}
           >
-            C
+            {resolveInputGlyph('C', inputMode)}
           </span>
-          <span className="font-display font-bold text-xs uppercase tracking-wider">Pulso</span>
+          <span className="font-display font-bold text-xs uppercase tracking-wider">✦ Pulso</span>
           <span className="font-mono-tabular text-[9px] font-bold">
             {hyperReflexActive ? 'ACT' : abilityReady ? 'OK' : `${Math.round(abilityReadyPct * 100)}%`}
           </span>
@@ -245,10 +317,44 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
             className="pointer-events-none absolute bottom-0 left-0 h-[2px] transition-[width] duration-75"
             style={{
               width: `${Math.round(abilityReadyPct * 100)}%`,
-              backgroundColor: hyperReflexActive ? '#fde047' : abilityReady ? '#c9973e' : '#505564',
+              backgroundColor: hyperReflexActive ? '#f5c469' : abilityReady ? '#c89b54' : '#505564',
             }}
           />
         </button>
+
+        {(onToggleMap || onTacticalPing) && <div className="w-px h-6 bg-[#4e5d73]/70 mx-0.5 hidden sm:block" />}
+
+        {onToggleMap && (
+          <button
+            type="button"
+            data-testid="dock-map-button"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onToggleMap();
+            }}
+            title={`Mapa [${resolveInputGlyph('M', inputMode)}]`}
+            className="y2k-cut-sm hidden sm:flex items-center gap-1 h-[36px] px-2 bg-[#0e1118] hover:bg-[#192030] border border-[#4e5d73] hover:border-[#c89b54] font-mono text-[10px] font-bold text-[#e5dfd2] cursor-pointer"
+          >
+            <span className="text-[#f5c469]">[{resolveInputGlyph('M', inputMode)}]</span>
+            <span aria-hidden="true">✦</span>
+          </button>
+        )}
+
+        {onTacticalPing && (
+          <button
+            type="button"
+            data-testid="dock-ping-button"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onTacticalPing();
+            }}
+            title={`Ping Táctico [${resolveInputGlyph('V', inputMode)}]`}
+            className="y2k-cut-sm hidden sm:flex items-center gap-1 h-[36px] px-2 bg-[#0e1118] hover:bg-[#192030] border border-[#4e5d73] hover:border-[#f5c469] font-mono text-[10px] font-bold text-[#fde68a] cursor-pointer"
+          >
+            <span>[{resolveInputGlyph('V', inputMode)}]</span>
+            <span aria-hidden="true">▼</span>
+          </button>
+        )}
       </div>
     </div>
   );
