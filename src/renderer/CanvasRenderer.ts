@@ -17,6 +17,7 @@ import type { SystemicWorldVisualState } from './layers/systemicWorldLayer';
 import type {
   CameraFeedbackState,
   CatalystVisualEvent,
+  CrucibleEndgameVisualState,
   DeployableNetworkLinkState,
   DynamicLightsSnapshot,
   EnemyEncounterVisualSnapshot,
@@ -70,6 +71,7 @@ export class CanvasRenderer implements IGameRenderer {
     systemicWorldVisualState: { steamClouds: [], recoveryEcho: null, waypoints: [] },
     subBiomeTracker: createSubBiomeBannerTracker(),
     subBiomeAmbienceState: null,
+    crucibleEndgameVisualState: null,
     lastCameraFeedback: {
       shakeX: 0, shakeY: 0, kickX: 0, kickY: 0, trauma: 0,
       localHitstopSec: 0, hitstopTargetId: null, parryPulseSec: 0, lowHpPulse: 0,
@@ -189,6 +191,10 @@ export class CanvasRenderer implements IGameRenderer {
 
   public getSubBiomeAmbienceState(): SubBiomeAmbienceState | null {
     return this.passState.subBiomeAmbienceState;
+  }
+
+  public getCrucibleEndgameVisualState(): CrucibleEndgameVisualState | null {
+    return this.passState.crucibleEndgameVisualState;
   }
 
   public setLowQualityLighting(enabled: boolean): void {

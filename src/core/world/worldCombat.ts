@@ -19,6 +19,8 @@ import { damageRegionCoverInBlast } from '../../systems/worldRegionCollision';
 import { recordWagerT2Hit } from '../../systems/decisionNodeRuntime';
 import { onCoopEnemyHitSynergy, onCoopPlayerDowned } from '../../systems/coopSynergyAndRescue';
 import { damageArenaBossConstruct } from '../../systems/enemyAI/arenaBossAI';
+import { damageRiftCrystalsInBlast } from '../../systems/corruptedSectors';
+import { onCrucibleEnemyDamaged } from '../../systems/crucibleRuntime';
 import { tryOpenSecretWallAt } from './balanceScaling';
 import { finalizeEnemyDeath } from './worldEnemyDeath';
 import { writeBestScore } from './worldPersistence';
@@ -129,6 +131,7 @@ export function detonateExplosion(
   tryOpenSecretWallAt(world, x, y, radius);
   damageRegionCoverInBlast(world, x, y, radius, true);
   damageArenaBossConstruct(world, x, y, radius, enemyDamage);
+  damageRiftCrystalsInBlast(world, x, y, radius, true);
 
   let enemiesHit = 0;
   for (let i = 0; i < world.enemies.length; i++) {
@@ -198,6 +201,7 @@ export function damageEnemy(
     allowReflexCrit,
   });
   const { finalDamage, isReflexCrit, reactionMs } = resolved;
+  onCrucibleEnemyDamaged(world, world.player, enemy);
 
   let remainingToHp = finalDamage;
   if (enemy.shield > 0) {

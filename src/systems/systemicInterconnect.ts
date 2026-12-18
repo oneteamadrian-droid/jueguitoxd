@@ -22,6 +22,12 @@ import { evaluatePlayerSynergies, hasFantasyTier, markPlayerSynergiesDirty } fro
 import { advancePeakMomentCharge, onMpCycleCompleted } from './synergyPeakMoments';
 import { findWalkableSectorPosition, getActiveSectorLookup, getEffectiveCollisionCell } from './worldRegionCollision';
 import { isInRiftWeaverFloodedWater } from './enemyAI/arenaBossAI';
+import {
+  getCrucibleCatalystDraftWeightMultiplier,
+  onCrucibleParryOrT3Interrupt,
+  recordCrucibleStyleEvent,
+  tickCrucibleRuntime,
+} from './crucibleRuntime';
 
 export const STEAM_CLOUD_DURATION_SEC = 2.5 as const;
 export const STEAM_CLOUD_RADIUS_PX = 110 as const;
@@ -205,10 +211,12 @@ export function tryExecuteEnemyPitFall(
   }
   world.spawnShockwave(enemy.x, enemy.y, 88, '#38bdf8', 0.3);
   world.spawnFloatingText(safeEdge.x, safeEdge.y - 30, '✦ CAÍDA AL ABISMO +10 MP', '#38bdf8', 1.15);
+  recordCrucibleStyleEvent(world, 'pit_kill');
   return { executed: true, manaRestored: PIT_EXECUTION_MANA_GAIN, hitstopMs: PIT_EXECUTION_HITSTOP_MS, safeLootPos: safeEdge };
 }
 
 export function updateSystemicInterconnect(world: World, dt: number): void {
+  if (!world.runtime.worldRegion) tickCrucibleRuntime(world, dt);
   const sys = ensureSystemicState(world);
   for (let i = 0; i < world.statusZones.length; i++) {
     const z = world.statusZones[i];
@@ -252,6 +260,9 @@ export function getSystemicDraftWeightMultiplier(
     if (incDef && fantasyTags.some((t) => incDef.boostedFantasies.includes(t))) {
       mult *= 1 + incDef.draftWeightBonus;
     }
+  }
+  if (fantasyTags.length >= 2) {
+    mult *= getCrucibleCatalystDraftWeightMultiplier(world);
   }
   if (opts?.applyFirstDraftAttunement) {
     const sys = ensureSystemicState(world);
@@ -340,5 +351,6 @@ export function onT3ChannelInterruptedSystemic(
     advancePeakMomentCharge(world, interrupter, 'parry_riposte', 1);
     triggeredParryRiposte = true;
   }
+  onCrucibleParryOrT3Interrupt(world, interrupter, 't3_interrupt');
   return { cdTrimmedSec: T3_INTERRUPT_COOLDOWN_TRIM_SEC, triggeredMpCycle, triggeredParryRiposte };
 }

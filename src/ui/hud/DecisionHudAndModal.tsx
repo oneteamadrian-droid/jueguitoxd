@@ -21,6 +21,7 @@ import { RELIC_MAP } from '../../data/relics';
 import { ALL_RUN_FANTASY_IDS, RUN_FANTASY_MAP, type RunFantasyId } from '../../data/runFantasies';
 import { WEAPON_META_MAP } from '../../data/weapons';
 import { WaypointFastTravelModal } from './WorldBackboneModals';
+import { CrucibleSeedBoardModal } from '../CrucibleSeedBoardModal';
 
 interface DecisionHudAndModalProps {
   decisions?: HudDecisionSnapshot;
@@ -34,10 +35,12 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
   onDecisionAction,
 }) => {
   const [selectedTag, setSelectedTag] = useState<RunFantasyId>('overheat_vent');
+  const [showCrucibleBoard, setShowCrucibleBoard] = useState(false);
   if (!decisions) return null;
 
   const dispatch = (action: DecisionActionPayload) => onDecisionAction?.(action);
   const modal = decisions.activeModal;
+  const crucible = decisions.worldBackbone?.crucibleEndgame;
 
   return (
     <>
@@ -52,6 +55,14 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
         >
           ▼ PING [V]
         </button>
+        {crucible && (crucible.crucibleLevel > 0 || crucible.riftPressure > 0 || crucible.isDaily) && (
+          <span
+            data-testid="hud-crucible-badge"
+            className="px-2 py-0.5 bg-[#240a2c]/90 border border-[#e879f9]/80 font-mono text-[10px] font-bold text-[#f5d0fe]"
+          >
+            {crucible.isDaily ? '♛ DIARIA' : `◈ CRISOL ${crucible.crucibleLevel}`} · P{crucible.riftPressure} · {crucible.style.styleScore}
+          </span>
+        )}
       </div>
       {(decisions.activePacts.length > 0 || decisions.activeRiskPact || decisions.activeWager || decisions.rivalAlertText) && (
         <div data-testid="decision-pacts-hud" className="pointer-events-none flex flex-wrap gap-1 mt-1 max-w-[320px]">
@@ -267,6 +278,23 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
                     </div>
                   </div>
                 )}
+                {crucible && (
+                  <div className="p-2 bg-[#180c24] border border-[#c026d3]/80 flex items-center justify-between gap-2 font-mono text-[10px]">
+                    <div>
+                      <span className="text-[#f0abfc] font-bold">
+                        ◈ CRISOL {crucible.crucibleLevel}/{crucible.maxSelectableLevel} · PRESIÓN {crucible.riftPressure}/5
+                      </span>
+                      <div className="text-[#cbd5e1]">Semilla: {crucible.seedCode}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowCrucibleBoard(true)}
+                      className="px-2 py-1 bg-[#3b0764] hover:bg-[#581c87] border border-[#e879f9] text-[#fdf4ff] font-bold cursor-pointer"
+                    >
+                      ⚙ Crisol / Semilla
+                    </button>
+                  </div>
+                )}
                 {RISK_PACTS.map((rp) => (
                   <button
                     key={rp.id}
@@ -332,6 +360,13 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
             )}
           </div>
         </div>
+      )}
+      {showCrucibleBoard && crucible && (
+        <CrucibleSeedBoardModal
+          crucible={crucible}
+          onDispatch={dispatch}
+          onClose={() => setShowCrucibleBoard(false)}
+        />
       )}
     </>
   );

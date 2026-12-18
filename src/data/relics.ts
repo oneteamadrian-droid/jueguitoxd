@@ -21,9 +21,11 @@ import {
 } from './relicsCore';
 import { EXPANDED_RELICS_A } from './relicsExpandedA';
 import { EXPANDED_RELICS_B } from './relicsExpandedB';
+import { CRUCIBLE_RELICS } from './crucibleRelics';
 
 export {
   CORE_RELICS,
+  CRUCIBLE_RELICS,
   RELIC_RARITY_META,
   RELIC_TAG_LABELS,
   TAG_SYNERGIES,
@@ -43,6 +45,7 @@ export const RELIC_CATALOG: readonly RelicDefinition[] = [
   ...CORE_RELICS,
   ...EXPANDED_RELICS_A,
   ...EXPANDED_RELICS_B,
+  ...CRUCIBLE_RELICS,
 ];
 
 export const RELIC_MAP: Readonly<Record<string, RelicDefinition>> = RELIC_CATALOG.reduce(

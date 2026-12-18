@@ -51,7 +51,10 @@ export function resetRun(
   startWithTwoWeapons = false,
 ): void {
   if (newSeed && newSeed.trim().length > 0) {
-    world.seed = newSeed.trim().toUpperCase().slice(0, 12);
+    const cleanSeed = newSeed.trim().toUpperCase();
+    world.seed = cleanSeed.startsWith('DAILY-') || cleanSeed.startsWith('CRU-')
+      ? cleanSeed.slice(0, 20)
+      : cleanSeed.slice(0, 12);
   }
   world.rng = new SeededRng(world.seed);
   world.rngs = createRngStreams(world.rng);

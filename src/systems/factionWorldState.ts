@@ -27,6 +27,7 @@ import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
 import { ensureSafeSpawnClearance } from './encounterDirector';
 import { grantRelic } from './RelicSystem';
 import { grantSmuggledRelic } from './systemicInterconnect';
+import { isCrucibleFactionWarfareActive } from './crucibleRuntime';
 
 export const FACTION_ALLY_THRESHOLD = 40 as const;
 export const FACTION_FAVORITE_THRESHOLD = 80 as const;
@@ -284,32 +285,41 @@ export function maybeInjectRivalHunterElite(
   context: 'sector_b' | 'sector_c' | 'stage_2_4',
 ): EnemyEntity | null {
   const fw = ensureFactionWorldState(world);
-  if (fw.rivalHunterTriggeredThisRun && !fw.rivalHunterForcedNextEncounter) return null;
+  const warfareActive = isCrucibleFactionWarfareActive(world);
+  if (!warfareActive && fw.rivalHunterTriggeredThisRun && !fw.rivalHunterForcedNextEncounter) return null;
 
   const summary = computeFactionWorldSummary(world.rpgProfile, fw);
   const rivalIds = summary.rivalFactionIds;
-  if (rivalIds.length === 0 && !fw.rivalHunterForcedNextEncounter) return null;
+  if (!warfareActive && rivalIds.length === 0 && !fw.rivalHunterForcedNextEncounter) return null;
 
-  const forced = fw.rivalHunterForcedNextEncounter;
+  const forced = fw.rivalHunterForcedNextEncounter || warfareActive;
   if (!forced && !world.rngs.ai.chance(FACTION_RIVAL_HUNTER_CHANCE)) {
     return null;
   }
 
-  const chosenFaction: RpgFactionId =
-    rivalIds.length > 0 ? world.rngs.ai.pick(rivalIds) : world.rngs.ai.pick(RPG_FACTION_IDS);
-  const cfg = FACTION_HUNTER_CONFIG[chosenFaction];
-  const activePlayers = world.livingPlayers();
-  const basePos = world.room.enemySpawns[0] ?? { x: world.room.width * 0.5, y: world.room.height * 0.25 };
-  const safePos = ensureSafeSpawnClearance(world.room, basePos, activePlayers);
-  const hunter = createEnemy(world.allocId(), cfg.archetype, safePos, Math.max(2, world.room.floorNumber), world.rngs.ai, {
-    isElite: true,
-    ruleAffix: cfg.affix,
-    noHpBloat: true,
-    playerCount: world.playerCount,
-  });
-  assignRuleEliteAffix(hunter, cfg.affix);
-  hunter.rivalFactionId = chosenFaction;
-  world.enemies.push(hunter);
+  const spawnCount = warfareActive ? 2 : 1;
+  let firstHunter: EnemyEntity | null = null;
+  let chosenFaction: RpgFactionId = RPG_FACTION_IDS[0];
+  for (let h = 0; h < spawnCount; h++) {
+    chosenFaction = rivalIds.length > 0 ? world.rngs.ai.pick(rivalIds) : world.rngs.ai.pick(RPG_FACTION_IDS);
+    const cfg = FACTION_HUNTER_CONFIG[chosenFaction];
+    const activePlayers = world.livingPlayers();
+    const basePos = world.room.enemySpawns[h % Math.max(1, world.room.enemySpawns.length)] ?? {
+      x: world.room.width * 0.5 + h * 72,
+      y: world.room.height * 0.25,
+    };
+    const safePos = ensureSafeSpawnClearance(world.room, basePos, activePlayers);
+    const hunter = createEnemy(world.allocId(), cfg.archetype, safePos, Math.max(2, world.room.floorNumber), world.rngs.ai, {
+      isElite: true,
+      ruleAffix: cfg.affix,
+      noHpBloat: true,
+      playerCount: world.playerCount,
+    });
+    assignRuleEliteAffix(hunter, cfg.affix);
+    hunter.rivalFactionId = chosenFaction;
+    world.enemies.push(hunter);
+    if (!firstHunter) firstHunter = hunter;
+  }
 
   fw.rivalHunterTriggeredThisRun = true;
   fw.rivalHunterForcedNextEncounter = false;
@@ -325,7 +335,7 @@ export function maybeInjectRivalHunterElite(
     life: 3.6,
     maxLife: 3.6,
   };
-  return hunter;
+  return firstHunter;
 }
 
 /** Drops exclusive faction loot when a Faction Rival Hunter Elite is defeated. */

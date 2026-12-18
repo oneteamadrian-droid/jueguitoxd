@@ -31,6 +31,12 @@ import { spawnDirectedEncounter } from './encounterDirector';
 import { adjustCoreFactionReputation, ensureFactionWorldState } from './factionWorldState';
 import { grantRelic, spawnStatusZoneCapped } from './RelicSystem';
 import { evaluatePlayerSynergies } from './synergyEvaluator';
+import {
+  getCrucibleHeatBuildMultiplier,
+  hasActiveCrucibleMutator,
+  isCrucibleBloodEconomyActive,
+  isCrucibleFactionWarfareActive,
+} from './crucibleRuntime';
 
 export function rollNextReactiveEvent(world: World): ReactiveEventId | null {
   const state = ensureDecisionWorldState(world);
@@ -41,8 +47,8 @@ export function rollNextReactiveEvent(world: World): ReactiveEventId | null {
 
 export function getActiveFactionRepMultiplier(world: World): number {
   const rp = world.runtime.decisions?.activeRiskPact;
-  if (!rp) return 1;
-  return RISK_PACT_MAP[rp.pactId].factionRepMultiplier;
+  const base = rp ? RISK_PACT_MAP[rp.pactId].factionRepMultiplier : 1;
+  return base * (isCrucibleFactionWarfareActive(world) ? 2 : 1);
 }
 
 function grantTargetedFantasyRelic(world: World, player: PlayerEntity, fantasyId?: RunFantasyId): RelicId {
@@ -244,8 +250,9 @@ export function getEffectiveWeaponFantasyTags(
   return [baseTags[0], override];
 }
 
-/** True while `Voto del Duelista` is active (blocks orb & rest healing). */
+/** True while `Voto del Duelista` or Crucible `blood_economy` is active (blocks passive/rest healing). */
 export function isOrbOrRestHealingBlocked(world: World): boolean {
+  if (isCrucibleBloodEconomyActive(world)) return true;
   const pacts = world.runtime.decisions?.activePacts;
   if (!pacts) return false;
   return pacts.some((p) => p.pactId === 'voto_del_duelista' && p.remainingStages > 0);
@@ -262,18 +269,21 @@ export function onDecisionParrySuccess(world: World, player: PlayerEntity): void
   world.spawnFloatingText(player.x, player.y - 38, '⚔ VOTO: +1 HP +15 MP', def.accentColor, 1.06);
 }
 
-/** `Carga Volátil`: Thermal vents apply Fracture & +35% radius. */
+/** `Carga Volátil` or Crucible `thermal_pressure`: Thermal vents apply Fracture (+35% radius with Carga Volátil). */
 export function getThermalVentDecisionModifiers(world: World): { radiusMult: number; applyFracture: boolean } {
   const pacts = world.runtime.decisions?.activePacts;
-  const active = pacts?.some((p) => p.pactId === 'carga_volatil' && p.remainingStages > 0) ?? false;
-  if (!active) return { radiusMult: 1, applyFracture: false };
+  const pactActive = pacts?.some((p) => p.pactId === 'carga_volatil' && p.remainingStages > 0) ?? false;
+  const thermalCrucible = hasActiveCrucibleMutator(world, 'thermal_pressure');
   const def = SACRIFICE_PACT_MAP.carga_volatil;
-  return { radiusMult: def.thermalVentRadiusMult, applyFracture: def.thermalVentFracture };
+  return {
+    radiusMult: pactActive ? def.thermalVentRadiusMult : 1,
+    applyFracture: (pactActive && def.thermalVentFracture) || thermalCrucible,
+  };
 }
 
-/** Combined heat buildup multiplier (`Carga Volátil` +20% and `Disipador Compacto` -15%). */
+/** Combined heat buildup multiplier (`Carga Volátil` +20%, `Disipador Compacto` -15%, `thermal_pressure` +20%). */
 export function getDecisionHeatBuildMult(world: World, slot: number): number {
-  let mult = 1.0;
+  let mult = getCrucibleHeatBuildMultiplier(world);
   const pacts = world.runtime.decisions?.activePacts;
   if (pacts?.some((p) => p.pactId === 'carga_volatil' && p.remainingStages > 0)) {
     mult *= SACRIFICE_PACT_MAP.carga_volatil.heatBuildMult;

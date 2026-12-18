@@ -24,6 +24,7 @@ import { TELEGRAPH_FAIRNESS } from '../data/telegraphRules';
 import type { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
 import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
+import { getCrucibleMinElitesPerSquad } from './crucibleRuntime';
 import { countOverlappingT2Impacts, scheduleFairT2ImpactDelay } from './telegraphSystem';
 
 export { countOverlappingT2Impacts, scheduleFairT2ImpactDelay };
@@ -321,12 +322,15 @@ export function buildDirectedEncounterPlan(
   }
 
   // 3. Assign rule-altering elite affixes (ZERO flat HP bloat; solo Room 1 stays elite-free unless explicit/elite room)
-  const allowAutoElites = world.room.roomNumber >= 2 || world.playerCount >= 3 || world.room.isEliteRoom || world.room.mutator === 'elite_hunt' || Boolean(options?.compositionId);
-  const baseElites =
+  const minCrucibleElites = getCrucibleMinElitesPerSquad(world);
+  const allowAutoElites = world.room.roomNumber >= 2 || world.playerCount >= 3 || world.room.isEliteRoom || world.room.mutator === 'elite_hunt' || Boolean(options?.compositionId) || minCrucibleElites > 0;
+  const baseElites = Math.max(
+    minCrucibleElites,
     (allowAutoElites && composition.forcedEliteAffix ? 1 : 0) +
-    (world.room.mutator === 'elite_hunt' ? 2 : world.room.isEliteRoom ? 1 : 0) +
-    (options?.extraElites ?? 0) +
-    (world.playerCount >= 3 ? 1 : 0);
+      (world.room.mutator === 'elite_hunt' ? 2 : world.room.isEliteRoom ? 1 : 0) +
+      (options?.extraElites ?? 0) +
+      (world.playerCount >= 3 ? 1 : 0),
+  );
   const eliteCount = Math.min(baseElites, Math.max(0, Math.min(2, roster.length)));
 
   const activePlayers = world.livingPlayers();

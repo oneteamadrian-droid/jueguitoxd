@@ -14,6 +14,7 @@ import { invalidatePlayerStatCache } from '../combat/playerStatCache';
 import { evaluatePlayerSynergies } from '../../systems/synergyEvaluator';
 import { createDefaultDecisionWorldState } from '../../systems/decisionNodeRuntime';
 import { createDefaultFactionWorldState } from '../../systems/factionWorldState';
+import { captureCrucibleSavePayload, restoreCrucibleSavePayload } from '../../systems/crucibleRuntime';
 import { sanitizeRpgProfile } from '../rpg/rpgPersistence';
 import type { ClassSkillModifiers } from '../rpg/rpgClasses';
 import type { PlayerEntity } from '../types';
@@ -179,6 +180,7 @@ export function captureRunSuspendSave(
         }
       : {}),
     ...(world.runtime.factionWorld ? { factionWorldFlags: { ...world.runtime.factionWorld } } : {}),
+    ...(world.runtime.crucible ? { crucibleEndgame: captureCrucibleSavePayload(world) } : {}),
   };
   return jsonClone(save);
 }
@@ -265,6 +267,7 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
     }
   }
   if (save.factionWorldFlags) world.runtime.factionWorld = { ...createDefaultFactionWorldState(), ...save.factionWorldFlags };
+  if (save.crucibleEndgame) restoreCrucibleSavePayload(world, save.crucibleEndgame);
   if (save.activeRegionId && save.activeSectorId) {
     const prevWr = world.runtime.worldRegion;
     world.runtime.worldRegion = {

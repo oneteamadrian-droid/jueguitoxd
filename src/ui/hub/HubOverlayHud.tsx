@@ -13,6 +13,7 @@ import { TACTICAL_CONTRACT_MAP } from '../../data/factionContracts';
 import type { RunSavePreview } from '../../core/save/runSaveTypes';
 import { ResumeRunBanner } from '../ResumeRunBanner';
 import { HubWorldBackboneBar } from '../hud/WorldBackboneModals';
+import { CrucibleSeedBoardModal } from '../CrucibleSeedBoardModal';
 import { HubStationModals, type ActiveHubModalKind } from './HubStationModals';
 
 interface HubOverlayHudProps {
@@ -37,6 +38,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
   onReturnToTitle,
 }) => {
   const [modal, setModal] = useState<ActiveHubModalKind>('none');
+  const [showCrucibleBoard, setShowCrucibleBoard] = useState(false);
   const [savedRun, setSavedRun] = useState<RunSavePreview | null>(() => controller.getSuspendSavePreview());
   const hub = hud.hub;
 
@@ -234,6 +236,16 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
               🗺 Mapa R1
             </button>
           )}
+          {hud.decisions?.worldBackbone?.crucibleEndgame && (
+            <button
+              type="button"
+              data-testid="hub-open-crucible-board-button"
+              onClick={() => setShowCrucibleBoard(true)}
+              className="y2k-cut-sm min-h-[44px] px-2.5 py-1 bg-[#1f0c29]/90 border border-[#e879f9]/85 text-[#f5d0fe] font-mono text-[11px] font-bold uppercase cursor-pointer"
+            >
+              ◈ Crisol ({hud.decisions.worldBackbone.crucibleEndgame.crucibleLevel})
+            </button>
+          )}
           <button
             type="button"
             data-testid="hub-open-map-button"
@@ -347,6 +359,15 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
         onCommitCrossroads={(cid, oid) => controller.commitCrossroadsDecision(cid, oid)}
         onOpenCodex={onOpenCodex}
       />
+
+      {showCrucibleBoard && hud.decisions?.worldBackbone?.crucibleEndgame && (
+        <CrucibleSeedBoardModal
+          crucible={hud.decisions.worldBackbone.crucibleEndgame}
+          isRemoteClient={hud.isRemoteClient}
+          onDispatch={(action) => controller.handleDecisionAction(action)}
+          onClose={() => setShowCrucibleBoard(false)}
+        />
+      )}
     </>
   );
 };

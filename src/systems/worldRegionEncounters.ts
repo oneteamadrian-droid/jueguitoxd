@@ -28,6 +28,8 @@ import { spawnArenaBoss } from './enemyAI/arenaBossAI';
 import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
 import { maybeInjectRivalHunterElite } from './factionWorldState';
 import { grantRelic } from './RelicSystem';
+import { maybeSpawnRiftHeraldInZone, purifyCorruptedSector } from './corruptedSectors';
+import { getCrucibleShardMultiplier } from './crucibleRuntime';
 import { getEffectiveCollisionCell } from './worldRegionCollision';
 
 function collectWalkableZoneSpawns(sector: WorldSectorIR, state: WorldRegionRuntimeState, zone: EncounterZoneEntityIR): Vec2[] {
@@ -106,6 +108,7 @@ export function triggerRegionEncounterZone(
   if (sector.id !== 'sector_a' && sector.id !== 'outpost_gate') {
     maybeInjectRivalHunterElite(world, sector.biomeIndex >= 1 ? 'sector_c' : 'sector_b');
   }
+  maybeSpawnRiftHeraldInZone(world, sector, zone);
 
   world.spawnFloatingText(
     zone.x + zone.width * 0.5,
@@ -128,7 +131,13 @@ export function resolveRegionEncounterCleared(
   if (!state.clearedZoneIds.includes(clearedId)) state.clearedZoneIds.push(clearedId);
   world.addScore(clearedZone?.bossId ? 1600 : clearedZone?.miniBossName ? 900 : 450);
   const lead = alive[0] ?? world.player;
-  world.pickups.push(createPickup(world.allocId(), 'shard', lead.x + 24, lead.y, 0, -40, clearedZone?.bossId ? 85 : 28));
+  const baseDrop = clearedZone?.bossId ? 85 : 28;
+  const scaledDrop = Math.round(baseDrop * getCrucibleShardMultiplier(world));
+  world.pickups.push(createPickup(world.allocId(), 'shard', lead.x + 24, lead.y, 0, -40, scaledDrop));
+  const cSector = world.runtime.crucible?.corruptedSectors.find((s) => s.sectorId === sector.id && !s.purified);
+  if (cSector && (cSector.heraldZoneId === clearedId || cSector.heraldSpawned)) {
+    purifyCorruptedSector(world, sector.id);
+  }
 
   if (clearedZone?.miniBossName) {
     const pool = RELIC_CATALOG.filter((r) => r.rarity === 'rare' || r.rarity === 'epic');

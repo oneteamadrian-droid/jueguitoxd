@@ -5,7 +5,9 @@
  */
 import { RPG_FACTION_IDS, type RpgFactionId } from '../../data/rpgCore';
 import { isRunFantasyId, type RunFantasyId } from '../../data/runFantasies';
+import { isCrucibleRelicId, RIFT_PRESSURE_MAX, RIFT_PRESSURE_MIN, CRUCIBLE_MAX_LEVEL, type CrucibleRelicId } from '../../data/crucibleMutators';
 import { WEAPON_META_MAP } from '../../data/weapons';
+import type { HudCrucibleEndgameSnapshot } from '../crucibleEndgameTypes';
 import type { WeaponId } from '../types';
 
 export const WORLD_SAVE_SCHEMA_VERSION = 2 as const;
@@ -108,6 +110,12 @@ export interface WorldSaveV2 {
   recoveryEcho?: RecoveryEchoState;
   hubAttunementTag?: RunFantasyId;
   smuggledStashPurchases?: number;
+  /** Optional Phase 2 Rift Crisis endgame fields (strictly backward-compatible). */
+  riftPressure?: number;
+  purifiedSectorsCount?: number;
+  maxCrucibleLevel?: number;
+  unlockedCrucibleRelics?: CrucibleRelicId[];
+  dailyBestScores?: Record<string, number>;
 }
 
 export interface HudWorldBackboneSnapshot {
@@ -127,6 +135,7 @@ export interface HudWorldBackboneSnapshot {
   shrineFreePactAvailable: boolean;
   smuggledStashUnlocked: boolean;
   smuggledRelicsCount: number;
+  crucibleEndgame?: HudCrucibleEndgameSnapshot;
 }
 
 type UnknownRecord = Record<string, unknown>;
@@ -170,6 +179,11 @@ export function createDefaultWorldSaveV2(nowMs = 0): WorldSaveV2 {
     weaponMasteryProgress: {},
     securedShards: 0,
     smuggledStashPurchases: 0,
+    riftPressure: 0,
+    purifiedSectorsCount: 0,
+    maxCrucibleLevel: 0,
+    unlockedCrucibleRelics: [],
+    dailyBestScores: {},
   };
 }
 
@@ -225,6 +239,22 @@ export function validateWorldSaveV2(raw: unknown): WorldSaveV2 | null {
   const recoveryEcho = sanitizeRecoveryEcho(raw.recoveryEcho);
   const hubAttunementTag = typeof raw.hubAttunementTag === 'string' && isRunFantasyId(raw.hubAttunementTag) ? raw.hubAttunementTag : undefined;
   const lastWaypointId = typeof raw.lastWaypointId === 'string' && raw.lastWaypointId.trim().length > 0 ? raw.lastWaypointId : undefined;
+  const riftPressure = isFiniteNum(raw.riftPressure)
+    ? Math.max(RIFT_PRESSURE_MIN, Math.min(RIFT_PRESSURE_MAX, Math.floor(raw.riftPressure)))
+    : 0;
+  const purifiedSectorsCount = isFiniteNum(raw.purifiedSectorsCount) ? Math.max(0, Math.floor(raw.purifiedSectorsCount)) : 0;
+  const maxCrucibleLevel = isFiniteNum(raw.maxCrucibleLevel)
+    ? Math.max(0, Math.min(CRUCIBLE_MAX_LEVEL, Math.floor(raw.maxCrucibleLevel)))
+    : 0;
+  const unlockedCrucibleRelics = uniqueStrings(raw.unlockedCrucibleRelics).filter(isCrucibleRelicId);
+  const dailyBestScores: Record<string, number> = {};
+  if (isRecord(raw.dailyBestScores)) {
+    for (const [k, v] of Object.entries(raw.dailyBestScores)) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && isFiniteNum(v) && v >= 0) {
+        dailyBestScores[k] = Math.floor(v);
+      }
+    }
+  }
   return {
     schemaVersion: WORLD_SAVE_SCHEMA_VERSION,
     savedAt: isFiniteNum(raw.savedAt) ? Math.max(0, Math.floor(raw.savedAt)) : 0,
@@ -242,5 +272,10 @@ export function validateWorldSaveV2(raw: unknown): WorldSaveV2 | null {
     ...(recoveryEcho ? { recoveryEcho } : {}),
     ...(hubAttunementTag ? { hubAttunementTag } : {}),
     smuggledStashPurchases: isFiniteNum(raw.smuggledStashPurchases) ? Math.max(0, Math.floor(raw.smuggledStashPurchases)) : 0,
+    riftPressure,
+    purifiedSectorsCount,
+    maxCrucibleLevel,
+    unlockedCrucibleRelics,
+    dailyBestScores,
   };
 }

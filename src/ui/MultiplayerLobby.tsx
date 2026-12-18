@@ -221,6 +221,10 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
               COOPERATIVO // HASTA {MAX_PLAYERS} JUGADORES
             </div>
             <h2 className="font-display font-bold text-2xl uppercase tracking-[0.06em] text-[#e5dfd2]">Multijugador</h2>
+            <div className="font-mono text-[10px] text-[#f0abfc] mt-0.5 flex items-center gap-2">
+              <span>SEMILLA CRISOL: <strong className="text-[#fde047]">{seed}</strong></span>
+              <button type="button" onClick={() => { try { void navigator.clipboard?.writeText(seed); } catch { /* ignore */ } }} className="px-1.5 py-0.5 border border-[#e879f9]/70 text-[#f5d0fe] hover:border-[#fde047] cursor-pointer">⎘ Copiar</button>
+            </div>
           </div>
           <button type="button" onClick={inRoom ? handleLeave : onClose} className={btnGhost} data-testid="lobby-close">
             {inRoom ? 'Salir de la sala' : 'Volver'}

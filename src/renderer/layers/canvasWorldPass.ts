@@ -71,6 +71,11 @@ import {
 } from './systemicWorldLayer';
 import { drawUnifiedEnemyOverlays, drawUnifiedTelegraphsGround } from './unifiedTelegraphLayer';
 import { buildWorldRegionVisualState, drawWorldRegionSector } from './worldRegionLayer';
+import {
+  buildCrucibleEndgameVisualState,
+  drawCrucibleEndgameLayer,
+  type CrucibleEndgameVisualState,
+} from './crucibleEndgameLayer';
 
 export interface CanvasWorldPassMutableState {
   pulseClock: number;
@@ -91,6 +96,7 @@ export interface CanvasWorldPassMutableState {
   systemicWorldVisualState: SystemicWorldVisualState;
   subBiomeTracker: SubBiomeBannerTracker;
   subBiomeAmbienceState: SubBiomeAmbienceState | null;
+  crucibleEndgameVisualState: CrucibleEndgameVisualState | null;
   lastCameraFeedback: CameraFeedbackState;
 }
 
@@ -105,6 +111,7 @@ export function renderHubWorldPass(
   state.factionWorldVisualState = buildFactionWorldVisualState(world);
   state.worldRegionVisualState = null;
   state.subBiomeAmbienceState = null;
+  state.crucibleEndgameVisualState = buildCrucibleEndgameVisualState(world);
   state.subBiomeTracker.lastSectorKey = null;
   state.subBiomeTracker.bannerRemainingSec = 0;
 
@@ -162,6 +169,8 @@ export function renderGameplayWorldPass(
   state.systemicWorldVisualState = buildSystemicWorldVisualState(world);
   drawSystemicWorldLayer(ctx, state.systemicWorldVisualState, state.pulseClock);
   state.coopAndBossVisualState = renderCoopAndBossLayer(ctx, world, state.pulseClock);
+  state.crucibleEndgameVisualState = buildCrucibleEndgameVisualState(world);
+  drawCrucibleEndgameLayer(ctx, state.crucibleEndgameVisualState, state.pulseClock, world.room.width, world.room.height);
   drawStatusZones(ctx, world, state.pulseClock);
   drawClassSkillZones(ctx, world, state.pulseClock);
   if (!state.lowQualityLighting) drawBiomeVolumetricLightShafts(ctx, world, state.pulseClock);

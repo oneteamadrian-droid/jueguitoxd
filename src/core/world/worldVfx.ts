@@ -2,6 +2,7 @@ import { ARENA_CONFIG } from '../config';
 import { FEEL } from '../../data/feel';
 import type { FloatingTextEntity, ParticleEntity, ProjectileEntity, ProjectileKind } from '../types';
 import type { World } from '../World';
+import { decorateEnemyProjectileForCrucible } from '../../systems/crucibleRuntime';
 import { createEmptyProjectile, initProjectile } from '../../entities/Projectile';
 import type { SeededRng } from '../../engine/SeededRng';
 
@@ -98,7 +99,9 @@ export function spawnProjectile(world: World, params: SpawnProjectileParams): Pr
     dropped.active = false;
     return dropped;
   }
-  return initProjectile(slot, initParams);
+  const proj = initProjectile(slot, initParams);
+  decorateEnemyProjectileForCrucible(world, proj);
+  return proj;
 }
 
 export function spawnBeamFlash(

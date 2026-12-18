@@ -20,6 +20,7 @@ import type { RunSessionState, RunStateStore } from '../world/runStateStore';
 import type { ActiveRiskPactState, ActiveSacrificePact } from '../../systems/decisionNodeRuntime';
 import type { FactionWorldRuntimeState } from '../../systems/factionWorldState';
 import type { ReactiveEventId } from '../../data/reactiveEvents';
+import type { CrucibleRunSavePayload } from '../crucibleEndgameTypes';
 
 export const RUN_SAVE_SCHEMA_VERSION = 1 as const;
 export const RUN_SAVE_STORAGE_KEY = 'jueguitoxd.runSuspend.v1';
@@ -127,4 +128,6 @@ export interface RunSuspendSaveV1 {
   forgeUsesBySlot?: Record<number, { visitId: string; usesRemaining: number; totalOpsUsed: number }>;
   resolvedEventIds?: ReactiveEventId[];
   factionWorldFlags?: FactionWorldRuntimeState;
+  /** Optional Phase 2 Rift Crisis endgame state (backward-compatible). */
+  crucibleEndgame?: CrucibleRunSavePayload;
 }
