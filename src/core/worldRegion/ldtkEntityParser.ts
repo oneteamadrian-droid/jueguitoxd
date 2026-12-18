@@ -1,3 +1,4 @@
+import { isRuleEliteAffixId } from '../../data/eliteAffixes';
 import { isIncursionProfileId } from '../../data/incursionProfiles';
 import { ENCOUNTER_COMPOSITION_MAP, type EncounterCompositionId } from '../../systems/encounterDirector';
 import type { RuleEliteAffixId } from '../types';
@@ -32,9 +33,6 @@ const VALID_INTERACTABLES: ReadonlySet<string> = new Set<InteractableNodeKind>([
   'expedition_portal', 'camp_forge', 'shrine', 'npc_hub', 'reactive_event',
 ]);
 const VALID_RESPAWN: ReadonlySet<string> = new Set<RegionRespawnMode>(['never', 'on_reenter', 'elite_once']);
-const VALID_RULE_AFFIXES: ReadonlySet<string> = new Set<RuleEliteAffixId>([
-  'prismatic_link', 'gravity_anchor', 'rotating_aegis', 'thermal_seal', 'death_echo', 'coordinated_vanguard',
-]);
 
 export function getLdtkField(fields: readonly LdtkFieldInstance[] | undefined, name: string): unknown {
   if (!fields) return undefined;
@@ -142,7 +140,7 @@ export function parseLdtkSectorEntities(
       const miniBossName = getLdtkStr(e.fieldInstances, 'miniBossName') || undefined;
       const rawAffixes = getLdtkField(e.fieldInstances, 'dualAffixes');
       const dualAffixes = Array.isArray(rawAffixes)
-        ? rawAffixes.filter((a): a is RuleEliteAffixId => typeof a === 'string' && VALID_RULE_AFFIXES.has(a))
+        ? rawAffixes.filter((a): a is RuleEliteAffixId => typeof a === 'string' && isRuleEliteAffixId(a))
         : [];
       encounterZones.push({
         kind: 'EncounterZone', id, zoneId, ...entityRect(e, entScale), budget, squadPool, respawnMode, isElite,

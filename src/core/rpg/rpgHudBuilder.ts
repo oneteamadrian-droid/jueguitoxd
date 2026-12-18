@@ -14,6 +14,7 @@ import {
 import { WEAPON_AFFIX_MAP } from '../../data/rpgItemization';
 import { WEAPON_FAMILY_META } from '../../data/rpgMasteries';
 import { WEAPON_META_MAP } from '../../data/weapons';
+import { getHubServiceCostMultiplier } from '../../systems/factionWorldState';
 import {
   getEffectiveClassSkillCooldown,
   getEffectiveClassSkillManaCost,
@@ -232,7 +233,10 @@ export function buildHudRpgSnapshot(world: World, player: PlayerEntity): HudRpgS
       craftMaterials: gearState.craftMaterials,
       runeInventory: sanitizeRuneInventory(profile.runeInventory),
       lockedGearUids: [...(profile.lockedGearUids ?? [])],
-      blacksmithDiscountPct: bonuses.blacksmithDiscountPct,
+      blacksmithDiscountPct: (() => {
+        const allyDiscount = +(1 - getHubServiceCostMultiplier(profile, 'iron_forge')).toFixed(2);
+        return allyDiscount > 0 ? Math.max(bonuses.blacksmithDiscountPct, allyDiscount) : bonuses.blacksmithDiscountPct;
+      })(),
       modifiers: {
         damagePct: gearMods.damagePct,
         fireRatePct: gearMods.fireRatePct,

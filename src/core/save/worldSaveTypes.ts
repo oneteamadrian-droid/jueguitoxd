@@ -134,7 +134,9 @@ export interface HudWorldBackboneSnapshot {
   forgeFreeRerollAvailable: boolean;
   shrineFreePactAvailable: boolean;
   smuggledStashUnlocked: boolean;
+  smuggledStashCostShards?: number;
   smuggledRelicsCount: number;
+  fastTravelDestinations?: Array<{ id: string; label: string; isHub: boolean; sectorId?: string }>;
   crucibleEndgame?: HudCrucibleEndgameSnapshot;
 }
 

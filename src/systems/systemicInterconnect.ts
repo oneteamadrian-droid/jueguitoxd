@@ -17,7 +17,7 @@ import { RPG_FACTION_IDS, RPG_FACTION_META, type RpgFactionId } from '../data/rp
 import { CATALYST_CATALOG, RUN_FANTASY_MAP, type RunFantasyId } from '../data/runFantasies';
 import { INCURSION_PROFILE_MAP } from '../data/incursionProfiles';
 import { SYNERGY_COMBAT_VALUES } from '../data/synergyBalance';
-import { FACTION_ALLY_THRESHOLD, getCoreFactionRep } from './factionWorldState';
+import { FACTION_ALLY_THRESHOLD, getCoreFactionRep, getHubServiceCostMultiplier } from './factionWorldState';
 import { evaluatePlayerSynergies, hasFantasyTier, markPlayerSynergiesDirty } from './synergyEvaluator';
 import { advancePeakMomentCharge, onMpCycleCompleted } from './synergyPeakMoments';
 import { findWalkableSectorPosition, getActiveSectorLookup, getEffectiveCollisionCell } from './worldRegionCollision';
@@ -333,7 +333,7 @@ export function getSmuggledRelicFantasyBonus(world: World, fantasyId: RunFantasy
 export function purchaseHubSmuggledStash(world: World): { ok: boolean; relic?: SmuggledRelicPair; reason?: string } {
   const save = getCachedWorldSaveV2();
   if (!hasCodexMilestone(save, 'hub_smuggled_stash')) return { ok: false, reason: 'Requiere 36 entradas en el Códice Vivo.' };
-  const cost = HUB_SMUGGLED_STASH_COST_SHARDS;
+  const cost = Math.round(HUB_SMUGGLED_STASH_COST_SHARDS * getHubServiceCostMultiplier(world.rpgProfile, 'abyss_scavengers'));
   if (save.securedShards >= cost) save.securedShards -= cost;
   else if (world.shards >= cost) world.shards -= cost;
   else return { ok: false, reason: `Requiere ${cost} AU asegurados.` };

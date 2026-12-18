@@ -6,6 +6,7 @@
 import type { World } from '../../core/World';
 import type { ArenaBossId } from '../../data/arenaBosses';
 import { ARENA_BOSS_PARAMS } from '../../data/arenaBosses';
+import { getActiveArenaBossState } from '../../systems/enemyAI/arenaBossAI';
 import { REVIVE_BLEEDOUT_SEC, REVIVE_MAX_PER_ENCOUNTER, type CoopReactionKind, type TacticalPingKind } from '../../systems/coopSynergyAndRescue';
 
 export interface CoopSyncArcVisual {
@@ -102,7 +103,7 @@ export function buildCoopAndBossVisualState(world: World): CoopAndBossVisualStat
       lifeRatio: Math.max(0, Math.min(1, p.life / Math.max(0.1, p.maxLife))),
     }));
 
-  const ab = world.runtime.arenaBoss;
+  const ab = getActiveArenaBossState(world);
   let bossHazards: DynamicBossArenaVisual | null = null;
   if (ab) {
     const boss = world.enemies.find((e) => e.id === ab.bossEntityId && !e.dying) ?? null;

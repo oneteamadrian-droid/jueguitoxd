@@ -9,6 +9,7 @@ import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { CLASS_MAP, DEFAULT_RPG_CLASS_ID, type RpgClassId } from '../../data/classes';
 import { breakOverchargeShieldOnCounter } from '../enemyAI/eliteActiveAffixes';
+import { recordCoopThermalSetup } from '../coopSynergyAndRescue';
 import { computeClassSkillModifiers, type ClassSkillModifiers } from '../../core/rpg/rpgClasses';
 
 const MAX_REACTION_GOLD_PER_ROOM = 18;
@@ -274,6 +275,7 @@ export function onClassSkillEnemyKilled(world: World, player: PlayerEntity, enem
       if (spread <= 0 || other.dying || other.id === enemy.id) continue;
       if (Math.hypot(other.x - enemy.x, other.y - enemy.y) <= 145 + other.radius) {
         other.burnTimer = Math.max(other.burnTimer ?? 0, 3.6);
+        recordCoopThermalSetup(world, player, other);
         spread -= 1;
       }
     }

@@ -12,13 +12,15 @@ import {
   listSpareRelicsForMelt,
   previewWagerAltar,
 } from './decisionNodeRuntime';
-import { buildFactionWorldVisualState } from './factionWorldState';
+import { buildFactionWorldVisualState, getHubServiceCostMultiplier } from './factionWorldState';
+import { HUB_SMUGGLED_STASH_COST_SHARDS } from '../core/save/worldSaveTypes';
 import { evaluatePlayerSynergies } from './synergyEvaluator';
 import {
   getCachedWorldSaveV2,
   getLivingCodexCount,
   getUnlockedCodexMilestones,
   hasCodexMilestone,
+  listFastTravelDestinations,
 } from '../core/save/worldSaveStore';
 import {
   ensureCrucibleState,
@@ -117,7 +119,11 @@ export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
         shrineFreePactAvailable:
           hasCodexMilestone(codexCount, 'shrine_free_pact_slot') && !(world.runtime.systemic?.shrineFreePenaltyUsed ?? false),
         smuggledStashUnlocked: hasCodexMilestone(codexCount, 'hub_smuggled_stash'),
+        smuggledStashCostShards: Math.round(
+          HUB_SMUGGLED_STASH_COST_SHARDS * getHubServiceCostMultiplier(world.rpgProfile, 'abyss_scavengers'),
+        ),
         smuggledRelicsCount: world.runtime.systemic?.smuggledRelics.length ?? 0,
+        fastTravelDestinations: listFastTravelDestinations(ws),
         crucibleEndgame: (() => {
           const cs = ensureCrucibleState(world);
           const effective = getActiveCrucibleMutators(world);

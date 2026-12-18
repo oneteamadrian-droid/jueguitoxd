@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { BOSS_BALANCE, PLAYER_DAMAGE_SOFT_CAP } from './balance';
+import { CRUCIBLE_CODEX_UNLOCK_THRESHOLD, CRUCIBLE_ENEMY_HP_MULT, CRUCIBLE_MAX_LEVEL, CRUCIBLE_PRECONQUEST_MAX_LEVEL, RIFT_PRESSURE_MAX, RIFT_PRESSURE_MIN } from './crucibleMutators';
+import { FEEL } from './feel';
+import { CATALYST_REQUIRED_TIER, PEAK_MOMENT_CONFIG, SYNERGY_PROC_ICDS, SYNERGY_SOURCE_CAPS, SYNERGY_TIER_THRESHOLDS, SYNERGY_VFX_POLICY } from './synergyBalance';
+import { ATMOSPHERE_CONFIG } from '../systems/atmosphereAndCamera';
+import { WEATHER_BUDGET_CONFIG } from '../systems/atmosphereWeather';
+import { FACTION_ALLY_HUB_DISCOUNT_PCT, FACTION_ALLY_THRESHOLD, FACTION_FAVORITE_THRESHOLD, FACTION_RIVAL_HUNTER_CHANCE, FACTION_RIVAL_THRESHOLD } from '../systems/factionWorldState';
+
+const LOCKED_NUMBERS: ReadonlyArray<readonly [string, unknown, unknown]> = [
+  ['synergy.tierThresholds', SYNERGY_TIER_THRESHOLDS, [2, 4, 6]],
+  ['synergy.catalystRequiredTier', CATALYST_REQUIRED_TIER, 2],
+  ['synergy.maxTagsPerRelicId', SYNERGY_SOURCE_CAPS.maxTagsPerRelicId, 2],
+  ['synergy.icd.catalystGlobalSec', SYNERGY_PROC_ICDS.catalystGlobalSec, 0.55],
+  ['synergy.icd.parryEchoSec', SYNERGY_PROC_ICDS.parryEchoSec, 0.55],
+  ['synergy.icd.overheatVentSec', SYNERGY_PROC_ICDS.overheatVentSec, 0.85],
+  ['synergy.peak.cooldownSec', PEAK_MOMENT_CONFIG.cooldownSec, 12.0],
+  ['synergy.peak.defaultDurationSec', PEAK_MOMENT_CONFIG.defaultDurationSec, 4.5],
+  ['synergy.peak.extendedDurationSec', PEAK_MOMENT_CONFIG.extendedDurationSec, 5.0],
+  ['synergy.peak.guardDomeMaxAbsorbs', PEAK_MOMENT_CONFIG.guardDomeMaxAbsorbs, 12],
+  ['synergy.vfx.maxContinuousAreaOpacity', SYNERGY_VFX_POLICY.maxContinuousAreaOpacity, 0.45],
+  ['synergy.vfx.lowHpThreshold', SYNERGY_VFX_POLICY.lowHpThreshold, 2],
+  ['crucible.enemyHpMult', CRUCIBLE_ENEMY_HP_MULT, 1.0],
+  ['crucible.maxLevel', CRUCIBLE_MAX_LEVEL, 6],
+  ['crucible.preconquestMaxLevel', CRUCIBLE_PRECONQUEST_MAX_LEVEL, 2],
+  ['crucible.codexUnlockThreshold', CRUCIBLE_CODEX_UNLOCK_THRESHOLD, 14],
+  ['crucible.riftPressureMin', RIFT_PRESSURE_MIN, 0],
+  ['crucible.riftPressureMax', RIFT_PRESSURE_MAX, 5],
+  ['faction.allyThreshold', FACTION_ALLY_THRESHOLD, 40],
+  ['faction.favoriteThreshold', FACTION_FAVORITE_THRESHOLD, 80],
+  ['faction.rivalThreshold', FACTION_RIVAL_THRESHOLD, -25],
+  ['faction.allyHubDiscountPct', FACTION_ALLY_HUB_DISCOUNT_PCT, 0.2],
+  ['faction.rivalHunterChance', FACTION_RIVAL_HUNTER_CHANCE, 0.35],
+  ['balance.damageSoftCapThreshold', PLAYER_DAMAGE_SOFT_CAP.threshold, 1.8],
+  ['balance.damageSoftCapHardMax', PLAYER_DAMAGE_SOFT_CAP.hardMax, 4.2],
+  ['balance.bossSingleHitMaxHpRatio', BOSS_BALANCE.singleHitMaxHpRatio, 0.14],
+  ['camera.baseZoom', FEEL.camera.baseZoom, 1.32],
+  ['camera.bossZoom', FEEL.camera.bossZoom, 1.28],
+  ['camera.maxLookaheadPx', FEEL.camera.maxLookaheadPx, 92],
+  ['camera.lookAheadCapPcPx', ATMOSPHERE_CONFIG.lookAheadCapPcPx, 55],
+  ['camera.lookAheadCapMobilePx', ATMOSPHERE_CONFIG.lookAheadCapMobilePx, 30],
+  ['camera.bossPlayerWeight', ATMOSPHERE_CONFIG.bossPlayerWeight, 0.72],
+  ['shake.maxOffsetPxPc', FEEL.shake.maxOffsetPxPc, 10],
+  ['shake.maxOffsetPxMobile', FEEL.shake.maxOffsetPxMobile, 6],
+  ['hitstop.maxDurationSec', FEEL.hitstop.maxDurationSec, 0.12],
+  ['hitstop.globalIcdSec', FEEL.hitstop.globalIcdSec, 0.18],
+  ['hitstop.killBoss', FEEL.hitstop.killBoss, 0.11],
+  ['hitstop.perfectParry', FEEL.hitstop.perfectParry, 0.075],
+  ['weather.poolCapPc', WEATHER_BUDGET_CONFIG.weatherPoolCapPc, 72],
+  ['weather.poolCapMobile', WEATHER_BUDGET_CONFIG.weatherPoolCapMobile, 28],
+  ['weather.maxOpacity', WEATHER_BUDGET_CONFIG.weatherMaxOpacity, 0.35],
+];
+
+test('Locked approved balance constants match canonical values', () => {
+  for (const [label, actual, expected] of LOCKED_NUMBERS) assert.deepEqual(actual, expected, `${label} drifted`);
+});

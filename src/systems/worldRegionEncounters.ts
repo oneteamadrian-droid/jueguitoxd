@@ -19,6 +19,7 @@ import {
   type WorldRegionRuntimeState,
   type WorldSectorIR,
 } from '../core/worldRegion/worldRegionTypes';
+import { pickArenaBossForContext } from '../data/arenaBosses';
 import { RELIC_CATALOG } from '../data/relics';
 import { createEnemy } from '../entities/Enemy';
 import { createPickup } from '../entities/Pickup';
@@ -61,7 +62,8 @@ export function triggerRegionEncounterZone(
   world.room.enemySpawns = collectWalkableZoneSpawns(sector, state, zone);
   world.room.isEliteRoom = zone.isElite;
 
-  const bossId = zone.bossId ?? (sector.id === 'sector_c' && zone.isElite ? 'crucible_architect' : undefined);
+  const bossId =
+    zone.bossId ?? (sector.id === 'sector_c' && zone.isElite ? pickArenaBossForContext('sector_c', world.seed).id : undefined);
   if (bossId) {
     world.room.isBossRoom = true;
     const bossPos = { x: zone.x + zone.width * 0.5, y: zone.y + zone.height * 0.45 };

@@ -1,8 +1,9 @@
 import { ARENA_CONFIG } from '../config';
 import { FEEL } from '../../data/feel';
-import type { FloatingTextEntity, ParticleEntity, ProjectileEntity, ProjectileKind } from '../types';
+import type { EnemyEntity, FloatingTextEntity, ParticleEntity, ProjectileEntity, ProjectileKind } from '../types';
 import type { World } from '../World';
 import { decorateEnemyProjectileForCrucible } from '../../systems/crucibleRuntime';
+import { decorateProjectileForRuleAffix } from '../../systems/enemyAI/ruleEliteAffixes';
 import { createEmptyProjectile, initProjectile } from '../../entities/Projectile';
 import type { SeededRng } from '../../engine/SeededRng';
 
@@ -74,14 +75,14 @@ export interface SpawnProjectileParams {
 
 export function spawnProjectile(world: World, params: SpawnProjectileParams): ProjectileEntity {
   const slot = world.projectiles.acquire();
-  let bouncesLeft = params.bouncesLeft ?? 0;
-  if (params.owner === 'enemy' && bouncesLeft === 0) {
+  let ruleAffixShooter: EnemyEntity | null = null;
+  if (params.owner === 'enemy' && (params.bouncesLeft ?? 0) === 0) {
     for (let i = 0; i < world.enemies.length; i++) {
       const e = world.enemies[i];
       if (!e.dying && e.ruleAffix === 'prismatic_link') {
         const d = Math.hypot(e.x - params.x, e.y - params.y);
         if (d <= e.radius + 32) {
-          bouncesLeft = 1;
+          ruleAffixShooter = e;
           break;
         }
       }
@@ -89,17 +90,19 @@ export function spawnProjectile(world: World, params: SpawnProjectileParams): Pr
   }
   const initParams = {
     ...params,
-    bouncesLeft,
+    bouncesLeft: params.bouncesLeft ?? 0,
     // Shots belong to whoever is acting when they are fired (needed for per-player synergies and kill credit).
     ownerSlot: params.owner === 'player' ? world.player.slot : 0,
     id: world.allocId(),
   };
   if (!slot) {
     const dropped = initProjectile(createEmptyProjectile(), initParams);
+    decorateProjectileForRuleAffix(ruleAffixShooter, dropped);
     dropped.active = false;
     return dropped;
   }
   const proj = initProjectile(slot, initParams);
+  decorateProjectileForRuleAffix(ruleAffixShooter, proj);
   decorateEnemyProjectileForCrucible(world, proj);
   return proj;
 }

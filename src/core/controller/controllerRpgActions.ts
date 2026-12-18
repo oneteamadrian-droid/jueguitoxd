@@ -2,6 +2,8 @@ import type { RpgClassId } from '../../data/classes';
 import type { EquipmentRarity, EquipmentSlot } from '../../data/equipment';
 import type { RpgAbilityModId, RpgAttributeId } from '../../data/rpgCore';
 import type { RuneId } from '../../data/runes';
+import { clearSlotProcCooldowns } from '../combat/procExecutionContext';
+import { getHubServiceCostMultiplier } from '../../systems/factionWorldState';
 import { applyEquipmentStartingLoadout } from '../../systems/rpg/equipmentCombatHooks';
 import { evaluatePlayerSynergies, markPlayerSynergiesDirty } from '../../systems/synergyEvaluator';
 import type { GameController } from '../GameController';
@@ -76,6 +78,7 @@ export function selectRpgClassAction(
       applyEquipmentStartingLoadout(p, next);
       syncRpgBonusesToPlayer(p, next);
       p.buildSnapshot = computeBuildCombatSnapshot(p, next);
+      clearSlotProcCooldowns(ctrl.world.runtime.procContext, p.slot);
     }
   }
   ctrl.audio.playWeaponSwitch();
@@ -109,9 +112,11 @@ export function resetRpgClassSkillsAction(
   const { profile, refundedPoints } = resetClassSkills(ctrl.world.rpgProfile);
   if (refundedPoints <= 0) return false;
   ctrl.world.rpgProfile = updateCachedRpgProfile(profile);
+  const canResetProcIcds = ctrl.fsm.is('title') || ctrl.fsm.is('hub');
   for (const p of ctrl.world.players) {
     syncRpgBonusesToPlayer(p, ctrl.world.rpgProfile);
     p.buildSnapshot = computeBuildCombatSnapshot(p, ctrl.world.rpgProfile);
+    if (canResetProcIcds) clearSlotProcCooldowns(ctrl.world.runtime.procContext, p.slot);
     markPlayerSynergiesDirty(ctrl.world, p.slot);
     evaluatePlayerSynergies(ctrl.world, p, { recordCodex: false });
   }
@@ -126,6 +131,7 @@ function syncUpdatedEquipmentToPlayers(ctrl: GameController): void {
     if (canSwapLoadout) {
       applyClassStartingLoadout(p, ctrl.world.rpgProfile);
       applyEquipmentStartingLoadout(p, ctrl.world.rpgProfile);
+      clearSlotProcCooldowns(ctrl.world.runtime.procContext, p.slot);
     }
     syncRpgBonusesToPlayer(p, ctrl.world.rpgProfile);
     p.buildSnapshot = computeBuildCombatSnapshot(p, ctrl.world.rpgProfile);
@@ -191,12 +197,18 @@ export function dismantleRpgGearByRarityAction(
   return { ok: true, dismantledCount: res.dismantledCount };
 }
 
+function resolveHubBlacksmithDiscount(ctrl: GameController): number {
+  const base = computeRpgDerivedBonuses(ctrl.world.rpgProfile).blacksmithDiscountPct;
+  const allyDiscount = +(1 - getHubServiceCostMultiplier(ctrl.world.rpgProfile, 'iron_forge')).toFixed(2);
+  return allyDiscount > 0 ? Math.max(base, allyDiscount) : base;
+}
+
 export function upgradeRpgGearAction(
   ctrl: GameController,
   state: ControllerState,
   uid: string,
 ): { ok: boolean; reason?: string } {
-  const discount = computeRpgDerivedBonuses(ctrl.world.rpgProfile).blacksmithDiscountPct;
+  const discount = resolveHubBlacksmithDiscount(ctrl);
   const res = upgradeGearItem(ctrl.world.rpgProfile, uid, discount);
   if (!res.ok) return { ok: false, reason: res.reason };
   ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
@@ -228,7 +240,7 @@ export function unsocketRpgRuneAction(
   uid: string,
   socketIndex: number,
 ): { ok: boolean; reason?: string } {
-  const discount = computeRpgDerivedBonuses(ctrl.world.rpgProfile).blacksmithDiscountPct;
+  const discount = resolveHubBlacksmithDiscount(ctrl);
   const res = unsocketRuneFromGear(ctrl.world.rpgProfile, uid, socketIndex, discount);
   if (!res.ok) return { ok: false, reason: res.reason };
   ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
