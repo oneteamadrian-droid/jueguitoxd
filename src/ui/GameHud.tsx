@@ -13,6 +13,7 @@ import type { DecisionActionPayload } from '../core/controller/controllerDecisio
 import { StageHeaderBar } from './hud/StageHeaderBar';
 import { TelemetryAndControls } from './hud/TelemetryAndControls';
 import { WeaponSlotsBar } from './hud/WeaponSlotsBar';
+import { DiegeticCueOverlay } from './DiegeticCueOverlay';
 import type { MobileLayoutState } from './mobile/viewportLayout';
 
 interface GameHudProps {
@@ -70,24 +71,33 @@ export const GameHud: React.FC<GameHudProps> = ({
   onPause,
   onDecisionAction,
 }) => {
+  const inputMode = showTouchControls
+    ? 'touch'
+    : typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function' && Array.from(navigator.getGamepads()).some(Boolean)
+      ? 'gamepad'
+      : 'pc';
+
   if (mobileLayout?.isMobileCompactHud) {
     return (
-      <MobileCompactHud
-        hud={hud}
-        mobileLayout={mobileLayout}
-        showTouchControls={showTouchControls}
-        onToggleBuildDrawer={onToggleBuildDrawer}
-        onVoteDoor={onVoteDoor}
-        onOpenAltar={onOpenAltar}
-        onSpinGashapon={onSpinGashapon}
-        onStartChallenge={onStartChallenge}
-        onOpenNpc={onOpenNpc}
-        onInteractWeaponDrop={onInteractWeaponDrop}
-        onOpenNarrativeEvent={onOpenNarrativeEvent}
-        onTransmuteCommons={onTransmuteCommons}
-        onToggleMute={onToggleMute}
-        onPause={onPause}
-      />
+      <>
+        <MobileCompactHud
+          hud={hud}
+          mobileLayout={mobileLayout}
+          showTouchControls={showTouchControls}
+          onToggleBuildDrawer={onToggleBuildDrawer}
+          onVoteDoor={onVoteDoor}
+          onOpenAltar={onOpenAltar}
+          onSpinGashapon={onSpinGashapon}
+          onStartChallenge={onStartChallenge}
+          onOpenNpc={onOpenNpc}
+          onInteractWeaponDrop={onInteractWeaponDrop}
+          onOpenNarrativeEvent={onOpenNarrativeEvent}
+          onTransmuteCommons={onTransmuteCommons}
+          onToggleMute={onToggleMute}
+          onPause={onPause}
+        />
+        <DiegeticCueOverlay cue={hud.decisions?.onboardingCue} inputMode={inputMode} />
+      </>
     );
   }
 
@@ -266,6 +276,7 @@ export const GameHud: React.FC<GameHudProps> = ({
         onClassSkill={onClassSkill}
       />
     )}
+    <DiegeticCueOverlay cue={hud.decisions?.onboardingCue} inputMode={inputMode} />
   </div>
   );
 };

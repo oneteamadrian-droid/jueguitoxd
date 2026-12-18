@@ -35,6 +35,8 @@ import {
 } from '../../systems/decisionNodeRuntime';
 import { claimDepartureBlessing, claimSectorAFieldSupply } from '../../systems/factionWorldState';
 import { purchaseHubSmuggledStash } from '../../systems/systemicInterconnect';
+import { completeOnboardingCue, resetOnboardingProgress } from '../../systems/diegeticOnboarding';
+import type { DiegeticCueId } from '../hudTypes';
 import { emitTacticalPing, type TacticalPingKind } from '../../systems/coopSynergyAndRescue';
 import {
   activateWorldWaypoint,
@@ -74,6 +76,8 @@ export type DecisionActionPayload =
   | { kind: 'equip_mastered_weapon'; weaponId: WeaponId }
   | { kind: 'buy_smuggled_stash' }
   | { kind: 'tactical_ping'; pingKind?: TacticalPingKind; x?: number; y?: number }
+  | { kind: 'complete_onboarding'; cueId: DiegeticCueId }
+  | { kind: 'reset_onboarding' }
   | CrucibleDecisionAction;
 
 function finalizeModalChoice(ctrl: GameController, state: ControllerState, optionId: string): void {
@@ -298,6 +302,7 @@ export function dispatchDecisionAction(
   }
   if (action.kind === 'fast_travel') {
     ds.activeModal = null;
+    completeOnboardingCue(ctrl.world, 'first_map_waypoint');
     if (action.targetId === HUB_WAYPOINT_ID) {
       ctrl.returnToCityHub();
       return { ok: true };
@@ -367,6 +372,17 @@ export function dispatchDecisionAction(
     const ping = emitTacticalPing(ctrl.world, me.slot, action.pingKind, tx, ty);
     if (ping) ctrl.audio.playTacticalPing(ping.kind);
     return { ok: Boolean(ping) };
+  }
+  if (action.kind === 'complete_onboarding') {
+    completeOnboardingCue(ctrl.world, action.cueId);
+    emitHudNow(ctrl, state);
+    return { ok: true };
+  }
+  if (action.kind === 'reset_onboarding') {
+    resetOnboardingProgress(ctrl.world);
+    notify(state, '✦ Guías diegéticas reiniciadas');
+    emitHudNow(ctrl, state);
+    return { ok: true };
   }
   if (
     action.kind === 'crucible_toggle_mutator' ||

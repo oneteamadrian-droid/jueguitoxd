@@ -22,6 +22,7 @@ import type { ArenaBossRuntimeState } from '../../systems/enemyAI/arenaBossAI';
 import type { IncursionProfileId } from '../../data/incursionProfiles';
 import type { CrucibleRuntimeState } from '../crucibleEndgameTypes';
 import type { AtmosphereRuntimeState } from '../../systems/atmosphereAndCamera';
+import type { DiegeticOnboardingRuntime } from '../../systems/diegeticOnboarding';
 
 export interface WorldPropRuntime {
   props: TacticalPropEntity[];
@@ -81,6 +82,7 @@ export interface RunStateStore {
   activeIncursionProfile: IncursionProfileId | null;
   crucible: CrucibleRuntimeState | null;
   atmosphere: AtmosphereRuntimeState | null;
+  onboarding: DiegeticOnboardingRuntime | null;
   nextEntityId: number;
   nextLogId: number;
 }
@@ -147,6 +149,7 @@ export function createRunStateStore(): RunStateStore {
     activeIncursionProfile: null,
     crucible: null,
     atmosphere: null,
+    onboarding: null,
     nextEntityId: 1,
     nextLogId: 1,
   };
@@ -171,6 +174,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.activeIncursionProfile = null;
   store.crucible = null;
   store.atmosphere = null;
+  store.onboarding = null;
 }
 
 export function allocDeterministicLogId(store: RunStateStore, prefix: string, seed: string): string {

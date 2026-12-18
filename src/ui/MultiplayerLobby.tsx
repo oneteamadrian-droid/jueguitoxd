@@ -10,7 +10,8 @@ import {
   type LanNetworkInfo,
   type MultiplayerLobbyState,
 } from '../engine/MultiplayerClient';
-import { LanServerPanel, type ServerConnectionUiStatus } from './LanServerPanel';
+import type { ServerConnectionUiStatus } from './LanServerPanel';
+import { LobbyCrucibleControls, LobbyCrucibleSeedStrip } from './LobbyCrucibleControls';
 
 const NAME_KEY = 'jueguitoxd.playerName';
 
@@ -214,247 +215,154 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
       className="fixed inset-0 z-40 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#060609]/94 y2k-scanlines"
     >
       <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
-      <div className="y2k-frame y2k-frame-reticle w-full max-w-xl border-[#5a5f6b] p-4 sm:p-5 my-auto shrink-0 modal-card-compact modal-pad-tight flex flex-col overflow-hidden">
-        <div className="flex items-start justify-between gap-3 mb-3 shrink-0">
-          <div>
-            <div className="y2k-label text-[10px] font-bold text-[#c9973e]">
-              COOPERATIVO // HASTA {MAX_PLAYERS} JUGADORES
-            </div>
-            <h2 className="font-display font-bold text-2xl uppercase tracking-[0.06em] text-[#e5dfd2]">Multijugador</h2>
-            <div className="font-mono text-[10px] text-[#f0abfc] mt-0.5 flex items-center gap-2">
-              <span>SEMILLA CRISOL: <strong className="text-[#fde047]">{seed}</strong></span>
-              <button type="button" onClick={() => { try { void navigator.clipboard?.writeText(seed); } catch { /* ignore */ } }} className="px-1.5 py-0.5 border border-[#e879f9]/70 text-[#f5d0fe] hover:border-[#fde047] cursor-pointer">⎘ Copiar</button>
-            </div>
-          </div>
-          <button type="button" onClick={inRoom ? handleLeave : onClose} className={btnGhost} data-testid="lobby-close">
-            {inRoom ? 'Salir de la sala' : 'Volver'}
-          </button>
-        </div>
-
-        <div className="flex-1 min-h-0 overflow-y-auto safe-overlay-scroll pr-0.5">
-
-        {lobby.error && (
-          <div role="alert" className="mb-3 border border-[#d92638] bg-[#210b10] text-[#e5dfd2] text-xs font-mono px-3 py-2">
-            {lobby.error}
-          </div>
-        )}
-
-        {!inRoom && (
-          <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
-              <label className="flex flex-col gap-1">
-                <span className="y2k-label text-[9px] text-[#9b968a]">TU NOMBRE //</span>
-                <input
-                  className={input}
-                  value={name}
-                  maxLength={16}
-                  placeholder="Jugador"
-                  onChange={(e) => setName(e.target.value)}
-                  data-testid="player-name-input"
-                />
-              </label>
-              <div className="flex flex-col gap-1">
-                <span className="y2k-label text-[9px] text-[#9b968a]">TIPO DE PARTIDA //</span>
-                <div className="grid grid-cols-2 gap-1">
-                  {(['lan', 'online'] as const).map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setMode(m)}
-                      className={`y2k-cut-sm min-h-[42px] text-xs font-mono font-bold uppercase tracking-wider border cursor-pointer transition-colors ${
-                        mode === m
-                          ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]'
-                          : 'bg-[#101218] border-[#3a3e47] text-[#9b968a] hover:bg-[#191b21]'
-                      }`}
-                    >
-                      {m === 'lan' ? 'Red local (LAN)' : 'Online'}
-                    </button>
-                  ))}
-                </div>
+        <div className="y2k-frame y2k-frame-reticle w-full max-w-xl border-[#5a5f6b] p-4 sm:p-5 my-auto shrink-0 modal-card-compact modal-pad-tight flex flex-col overflow-hidden">
+          <div className="flex items-start justify-between gap-3 mb-3 shrink-0">
+            <div>
+              <div className="y2k-label text-[10px] font-bold text-[#c9973e]">
+                COOPERATIVO // HASTA {MAX_PLAYERS} JUGADORES
               </div>
+              <h2 className="font-display font-bold text-2xl uppercase tracking-[0.06em] text-[#e5dfd2]">Multijugador</h2>
+              <LobbyCrucibleSeedStrip seed={seed} />
             </div>
-
-            <LanServerPanel
-              mode={mode}
-              serverStatus={serverStatus}
-              connectedDisplay={net.getServer()?.display ?? null}
-              sameOrigin={sameOrigin}
-              useOther={useOther}
-              serverText={serverText}
-              serverError={serverError}
-              netInfo={netInfo}
-              lanToggleBusy={lanToggleBusy}
-              inputClass={input}
-              btnGhostClass={btnGhost}
-              onToggleUseOther={() => {
-                setUseOther((prev) => {
-                  const next = !prev;
-                  if (!next) void checkServer(null);
-                  return next;
-                });
-              }}
-              onServerTextChange={setServerText}
-              onConnectServer={(addr) => void checkServer(addr)}
-              onToggleLanHost={(enabled) => void handleToggleLanHost(enabled)}
-            />
-
-            <button
-              type="button"
-              className={`${btnPrimary} w-full mb-3`}
-              disabled={serverStatus !== 'ok' || busy}
-              onClick={() => void handleCreate()}
-              data-testid="create-room"
-            >
-              Crear sala nueva
+            <button type="button" onClick={inRoom ? handleLeave : onClose} className={btnGhost} data-testid="lobby-close">
+              {inRoom ? 'Salir de la sala' : 'Volver'}
             </button>
+          </div>
 
-            <div className="flex gap-2 mb-3">
-              <input
-                className={`${input} flex-1 uppercase tracking-[0.3em] text-center`}
-                value={joinCode}
-                maxLength={6}
-                placeholder="CÓDIGO"
-                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                aria-label="Código de sala"
-                data-testid="join-code-input"
+          <div className="flex-1 min-h-0 overflow-y-auto safe-overlay-scroll pr-0.5">
+            {lobby.error && (
+              <div role="alert" className="mb-3 border border-[#d92638] bg-[#210b10] text-[#e5dfd2] text-xs font-mono px-3 py-2">
+                {lobby.error}
+              </div>
+            )}
+
+            {!inRoom && (
+              <LobbyCrucibleControls
+                name={name}
+                mode={mode}
+                serverStatus={serverStatus}
+                connectedDisplay={net.getServer()?.display ?? null}
+                sameOrigin={sameOrigin}
+                useOther={useOther}
+                serverText={serverText}
+                serverError={serverError}
+                netInfo={netInfo}
+                lanToggleBusy={lanToggleBusy}
+                busy={busy}
+                joinCode={joinCode}
+                rooms={rooms}
+                inputClass={input}
+                btnPrimaryClass={btnPrimary}
+                btnGhostClass={btnGhost}
+                onNameChange={setName}
+                onModeChange={setMode}
+                onToggleUseOther={() => {
+                  setUseOther((prev) => {
+                    const next = !prev;
+                    if (!next) void checkServer(null);
+                    return next;
+                  });
+                }}
+                onServerTextChange={setServerText}
+                onConnectServer={(addr) => void checkServer(addr)}
+                onToggleLanHost={(enabled) => void handleToggleLanHost(enabled)}
+                onCreateRoom={() => void handleCreate()}
+                onJoinCodeChange={setJoinCode}
+                onJoinRoom={(code) => void handleJoin(code)}
+                onRefreshRooms={() => void refreshRooms()}
               />
-              <button
-                type="button"
-                className={btnGhost}
-                disabled={serverStatus !== 'ok' || busy || joinCode.trim().length < 4}
-                onClick={() => void handleJoin(joinCode)}
-                data-testid="join-by-code"
-              >
-                Unirse
-              </button>
-            </div>
+            )}
 
-            <div className="y2k-label text-[9px] text-[#9b968a] mb-1 flex items-center justify-between">
-              <span>SALAS ABIERTAS ({mode === 'lan' ? 'RED LOCAL' : 'ONLINE'})</span>
-              <button type="button" className="text-[#c9973e] underline cursor-pointer" onClick={() => void refreshRooms()}>
-                actualizar
-              </button>
-            </div>
-            <div className="flex flex-col gap-1 max-h-40 overflow-y-auto">
-              {rooms.length === 0 && (
-                <div className="text-xs font-mono text-[#7e7a72] border border-dashed border-[#3a3e47] p-3 text-center">
-                  No hay salas abiertas. Crea una y comparte el código.
-                </div>
-              )}
-              {rooms.map((r) => (
-                <div key={r.roomCode} className="flex items-center justify-between gap-2 bg-[#08090c] border border-[#3a3e47] px-3 py-2">
-                  <div className="min-w-0 text-xs font-mono">
-                    <div className="text-[#e5dfd2] truncate">
-                      {r.hostName} // <span className="text-[#c9973e]">{r.roomCode}</span>
-                    </div>
-                    <div className="text-[#9b968a]">
-                      {r.playerCount}/{r.maxPlayers} jugadores
+            {inRoom && (
+              <>
+                <div className="flex items-center justify-between gap-3 mb-3 bg-[#08090c] border border-[#3a3e47] p-3">
+                  <div>
+                    <div className="y2k-label text-[9px] text-[#9b968a]">CÓDIGO DE SALA //</div>
+                    <div className="font-mono font-bold text-3xl tracking-[0.3em] text-[#c9973e]" data-testid="room-code">
+                      {lobby.roomCode}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    className={btnGhost}
-                    disabled={busy || r.playerCount >= r.maxPlayers}
-                    onClick={() => void handleJoin(r.roomCode)}
-                  >
-                    Unirse
+                  <button type="button" className={btnGhost} onClick={() => void copyCode()}>
+                    {copied ? '¡Copiado!' : 'Copiar'}
                   </button>
                 </div>
-              ))}
-            </div>
-          </>
-        )}
 
-        {inRoom && (
-          <>
-            <div className="flex items-center justify-between gap-3 mb-3 bg-[#08090c] border border-[#3a3e47] p-3">
-              <div>
-                <div className="y2k-label text-[9px] text-[#9b968a]">CÓDIGO DE SALA //</div>
-                <div className="font-mono font-bold text-3xl tracking-[0.3em] text-[#c9973e]" data-testid="room-code">
-                  {lobby.roomCode}
-                </div>
-              </div>
-              <button type="button" className={btnGhost} onClick={() => void copyCode()}>
-                {copied ? '¡Copiado!' : 'Copiar'}
-              </button>
-            </div>
-
-            {lobby.isHost && lobby.mode === 'lan' && netInfo && netInfo.lanAddresses.length > 0 && (
-              <div data-testid="lan-address" className="mb-3 border border-[#c9973e]/50 bg-[#17130b] px-3 py-2 text-xs font-mono text-[#dad5c7] leading-relaxed">
-                Otros dispositivos de tu Wi‑Fi: abran{' '}
-                {netInfo.lanAddresses.map((a) => (
-                  <strong key={a} className="text-[#c9973e] mr-2 select-all">
-                    http://{a}:{netInfo.port}
-                  </strong>
-                ))}
-                y escriban el código.
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-3" data-testid="lobby-slots">
-              {Array.from({ length: MAX_PLAYERS }, (_, slot) => {
-                const p = lobby.players.find((x) => x.slot === slot);
-                return (
-                  <div
-                    key={slot}
-                    className={`flex items-center gap-2 px-3 py-2 border ${
-                      p ? 'bg-[#12141a] border-[#4a4e59]' : 'bg-transparent border-dashed border-[#32353f]'
-                    }`}
-                  >
-                    <span className="inline-block w-3 h-3 shrink-0" style={{ backgroundColor: PLAYER_SLOT_COLORS[slot] }} />
-                    {p ? (
-                      <>
-                        <span className="text-sm font-mono text-[#e5dfd2] truncate flex-1">
-                          {p.name}
-                          {p.slot === lobby.mySlot ? ' (tú)' : ''}
-                        </span>
-                        <span className={`text-[10px] font-mono font-bold uppercase ${p.isHost ? 'text-[#c9973e]' : p.ready ? 'text-[#2ea893]' : 'text-[#9b968a]'}`}>
-                          {p.isHost ? 'Anfitrión' : p.ready ? 'Listo' : 'Esperando'}
-                        </span>
-                      </>
-                    ) : (
-                      <span className="text-xs font-mono text-[#6d6a63]">Plaza libre</span>
-                    )}
+                {lobby.isHost && lobby.mode === 'lan' && netInfo && netInfo.lanAddresses.length > 0 && (
+                  <div data-testid="lan-address" className="mb-3 border border-[#c9973e]/50 bg-[#17130b] px-3 py-2 text-xs font-mono text-[#dad5c7] leading-relaxed">
+                    Otros dispositivos de tu Wi‑Fi: abran{' '}
+                    {netInfo.lanAddresses.map((a) => (
+                      <strong key={a} className="text-[#c9973e] mr-2 select-all">
+                        http://{a}:{netInfo.port}
+                      </strong>
+                    ))}
+                    y escriban el código.
                   </div>
-                );
-              })}
-            </div>
+                )}
 
-            <div className="mb-3 text-xs font-mono text-[#dad5c7] border border-[#3a3e47] bg-[#08090c] px-3 py-2">
-              Dificultad adaptada a {count} {count === 1 ? 'jugador' : 'jugadores'}:{' '}
-              <span className="text-[#c9973e] font-bold">{scaling.label}</span>
-            </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-3" data-testid="lobby-slots">
+                  {Array.from({ length: MAX_PLAYERS }, (_, slot) => {
+                    const p = lobby.players.find((x) => x.slot === slot);
+                    return (
+                      <div
+                        key={slot}
+                        className={`flex items-center gap-2 px-3 py-2 border ${
+                          p ? 'bg-[#12141a] border-[#4a4e59]' : 'bg-transparent border-dashed border-[#32353f]'
+                        }`}
+                      >
+                        <span className="inline-block w-3 h-3 shrink-0" style={{ backgroundColor: PLAYER_SLOT_COLORS[slot] }} />
+                        {p ? (
+                          <>
+                            <span className="text-sm font-mono text-[#e5dfd2] truncate flex-1">
+                              {p.name}
+                              {p.slot === lobby.mySlot ? ' (tú)' : ''}
+                            </span>
+                            <span className={`text-[10px] font-mono font-bold uppercase ${p.isHost ? 'text-[#c9973e]' : p.ready ? 'text-[#2ea893]' : 'text-[#9b968a]'}`}>
+                              {p.isHost ? 'Anfitrión' : p.ready ? 'Listo' : 'Esperando'}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-xs font-mono text-[#6d6a63]">Plaza libre</span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
 
-            {lobby.isHost ? (
-              <button
-                type="button"
-                className={`${btnPrimary} w-full`}
-                disabled={!allReady}
-                onClick={() => net.startGame()}
-                data-testid="start-coop"
-              >
-                {allReady ? `Iniciar partida (${count})` : 'Esperando a que todos estén listos…'}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={`${btnPrimary} w-full`}
-                onClick={() => net.setReady(!me?.ready)}
-                data-testid="toggle-ready"
-              >
-                {me?.ready ? '✔ Listo (toca para cancelar)' : 'Marcar como listo'}
-              </button>
+                <div className="mb-3 text-xs font-mono text-[#dad5c7] border border-[#3a3e47] bg-[#08090c] px-3 py-2">
+                  Dificultad adaptada a {count} {count === 1 ? 'jugador' : 'jugadores'}:{' '}
+                  <span className="text-[#c9973e] font-bold">{scaling.label}</span>
+                </div>
+
+                {lobby.isHost ? (
+                  <button
+                    type="button"
+                    className={`${btnPrimary} w-full`}
+                    disabled={!allReady}
+                    onClick={() => net.startGame()}
+                    data-testid="start-coop"
+                  >
+                    {allReady ? `Iniciar partida (${count})` : 'Esperando a que todos estén listos…'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={`${btnPrimary} w-full`}
+                    onClick={() => net.setReady(!me?.ready)}
+                    data-testid="toggle-ready"
+                  >
+                    {me?.ready ? '✔ Listo (toca para cancelar)' : 'Marcar como listo'}
+                  </button>
+                )}
+                {lobby.isHost && (
+                  <p className="mt-2 text-[11px] font-mono text-[#7e7a72] leading-relaxed">
+                    Tú eres el anfitrión: la partida se calcula en tu dispositivo. Si sales, termina para todos. Usa un PC o un
+                    móvil potente con buena conexión.
+                  </p>
+                )}
+              </>
             )}
-            {lobby.isHost && (
-              <p className="mt-2 text-[11px] font-mono text-[#7e7a72] leading-relaxed">
-                Tú eres el anfitrión: la partida se calcula en tu dispositivo. Si sales, termina para todos. Usa un PC o un
-                móvil potente con buena conexión.
-              </p>
-            )}
-          </>
-        )}
+          </div>
         </div>
-      </div>
       </div>
     </div>
   );

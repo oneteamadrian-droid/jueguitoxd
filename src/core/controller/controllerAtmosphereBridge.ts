@@ -1,0 +1,112 @@
+import type { GameController } from '../GameController';
+import { FEEL } from '../../data/feel';
+import { triggerClimaxMicroPunch, triggerPeakMomentFraming } from '../../systems/atmosphereAndCamera';
+import { BOSS_INTRO_DURATION, emitHudNow, type ControllerState } from './controllerState';
+
+export function enterBossIntro(ctrl: GameController, state: ControllerState): void {
+  ctrl.world.bossIntroTimer = BOSS_INTRO_DURATION;
+  ctrl.audio.setMusicState('paused', ctrl.world.room.biomeId, false);
+  ctrl.audio.playBossIntroStinger();
+  ctrl.input.clearAll();
+  ctrl.fsm.forceSet('boss_intro');
+  emitHudNow(ctrl, state);
+}
+
+export function syncSoundtrack(ctrl: GameController): void {
+  const biome = ctrl.world.room.biomeId;
+  if (ctrl.fsm.is('title')) {
+    ctrl.audio.setMusicState('title', biome, false);
+    return;
+  }
+  if (ctrl.fsm.is('paused') || ctrl.fsm.is('boss_intro')) {
+    ctrl.audio.setMusicState('paused', biome, false);
+    return;
+  }
+  if (ctrl.fsm.is('upgrade')) {
+    ctrl.audio.setMusicState('explore', biome, false);
+    return;
+  }
+  if (ctrl.fsm.is('playing')) {
+    const boss = ctrl.world.getLivingBoss();
+    if (ctrl.world.room.isBossRoom && boss) {
+      ctrl.audio.setMusicState('boss', biome, boss.bossPhase);
+    } else if (ctrl.world.livingEnemyCount() > 0) {
+      ctrl.audio.setMusicState('combat', biome, false);
+    } else {
+      ctrl.audio.setMusicState('explore', biome, false);
+    }
+    return;
+  }
+  ctrl.audio.setMusicState('explore', biome, false);
+}
+
+/** Differentiated hit-stop: solo pauses sim; co-op freezes local presentation only (never stalls net ticks). */
+export function hitstop(ctrl: GameController, seconds: number, targetEntityId: number | null = null): void {
+  const isCoop = ctrl.world.netRole !== 'solo' || ctrl.world.players.length > 1;
+  ctrl.loop.triggerHitstop(seconds, { isCoop, targetEntityId });
+}
+
+/** Epic brief slow-motion strictly restricted to solo sessions so co-op never desyncs. */
+export function slowMo(ctrl: GameController, scale: number, durationSec: number): void {
+  if (
+    ctrl.world.netRole !== 'solo' ||
+    ctrl.world.multiplayerMode !== 'solo' ||
+    ctrl.world.players.length > 1
+  ) {
+    return;
+  }
+  ctrl.loop.triggerSlowMo(scale, durationSec);
+}
+
+/** With several players shooting at once, screen shake is damped so it stays readable. */
+export function trauma(ctrl: GameController, amount: number): void {
+  const factor = ctrl.world.netRole === 'solo' ? 1 : FEEL.shake.coopAttenuation;
+  ctrl.camera.addTrauma(amount * factor);
+}
+
+/** Directional recoil/impact kick on the camera, damped in co-op. */
+export function kickCamera(ctrl: GameController, dx: number, dy: number, force: number): void {
+  const factor = ctrl.world.netRole === 'solo' ? 1 : FEEL.shake.coopAttenuation;
+  ctrl.camera.kick(dx, dy, force * factor);
+}
+
+/** Short vibration on phones that support it (damage, dash, big kills). Never throws. */
+export function haptic(ctrl: GameController, ms: number): void {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' && ctrl.world.localHaptics) {
+      navigator.vibrate(ms);
+    }
+  } catch {
+    /* unsupported browser: ignore */
+  }
+}
+
+export function triggerParryAtmospherePulse(ctrl: GameController, angle: number): void {
+  const bossParryMs = ctrl.world.runtime.arenaBoss?.lastParryHitstopMs ?? 0;
+  if (bossParryMs > 0 && ctrl.world.runtime.arenaBoss) ctrl.world.runtime.arenaBoss.lastParryHitstopMs = 0;
+  hitstop(ctrl, bossParryMs > 0 ? bossParryMs / 1000 : FEEL.hitstop.perfectParry);
+  triggerClimaxMicroPunch(ctrl.world, { hitstopDelaySec: FEEL.hitstop.perfectParry * 0.45 });
+  ctrl.renderer.notifyParryPulse?.(0.24);
+  trauma(ctrl, FEEL.shake.trauma.meleeParry);
+  kickCamera(ctrl, -Math.cos(angle), -Math.sin(angle), FEEL.shake.kickForce.parry);
+}
+
+export function triggerT3InterruptAtmospherePulse(ctrl: GameController, enemyId: number, x: number, y: number): void {
+  hitstop(ctrl, FEEL.hitstop.t3Interrupt, enemyId);
+  triggerClimaxMicroPunch(ctrl.world, { hitstopDelaySec: FEEL.hitstop.t3Interrupt * 0.45 });
+  trauma(ctrl, FEEL.shake.trauma.shieldBreak);
+  const me = ctrl.world.getLocalPlayer();
+  kickCamera(ctrl, me.x - x, me.y - y, FEEL.shake.kickForce.t3Interrupt);
+}
+
+export function triggerBossKillAtmospherePulse(ctrl: GameController): void {
+  triggerClimaxMicroPunch(ctrl.world, { hitstopDelaySec: FEEL.hitstop.killBoss * 0.4 });
+  slowMo(ctrl, FEEL.slowMo.bossKillScale, FEEL.slowMo.bossKillDurationSec);
+  syncSoundtrack(ctrl);
+}
+
+export function triggerPeakMomentAtmospherePulse(ctrl: GameController): void {
+  hitstop(ctrl, FEEL.hitstop.peakMoment);
+  triggerPeakMomentFraming(ctrl.world, FEEL.hitstop.peakMoment * 0.45);
+  trauma(ctrl, FEEL.shake.trauma.bossPhase * 0.85);
+}

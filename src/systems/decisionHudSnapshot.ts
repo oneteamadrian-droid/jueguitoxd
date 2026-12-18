@@ -29,6 +29,7 @@ import {
   isCrucibleEndgameUnlocked,
 } from './crucibleRuntime';
 import { getUtcDateString } from '../core/seeds/runSeedManager';
+import { getActiveOnboardingCueSnapshot } from './diegeticOnboarding';
 
 export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
   const ds = ensureDecisionWorldState(world);
@@ -98,6 +99,7 @@ export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
     hubDialogueLine: fw.hubDialogueLine,
     dominantFactionId: fw.dominantFactionId,
     rivalAlertText: fw.rivalAlertText,
+    onboardingCue: getActiveOnboardingCueSnapshot(world),
     worldBackbone: (() => {
       const ws = getCachedWorldSaveV2();
       const codexCount = getLivingCodexCount(ws);

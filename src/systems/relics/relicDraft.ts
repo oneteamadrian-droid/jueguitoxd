@@ -10,7 +10,11 @@ import {
 import { resolveRelicFantasyTags } from '../../data/runFantasies';
 import type { SeededRng } from '../../engine/SeededRng';
 import { evaluatePlayerSynergies, previewRewardSynergyImpact } from '../synergyEvaluator';
-import { getSystemicDraftWeightMultiplier, markFirstDraftAttunementConsumed } from '../systemicInterconnect';
+import {
+  applyFirstDraftAttunement,
+  getSystemicDraftWeightMultiplier,
+  markFirstDraftAttunementConsumed,
+} from '../systemicInterconnect';
 import { isCrucibleRelicUnlockedInSave } from '../crucibleRuntime';
 import { getRelicCount } from './relicPrimitives';
 
@@ -95,6 +99,19 @@ export function buildRelicDraftOptions(
 
   const chosen: RelicDefinition[] = [];
   const chosenIds = new Set<RelicId>();
+
+  const guaranteedFirstDraft = applyFirstDraftAttunement(
+    _world,
+    player,
+    preferred.length > 0 ? preferred : basePool,
+  );
+  for (let i = 0; i < guaranteedFirstDraft.length && chosen.length < count; i++) {
+    const g = guaranteedFirstDraft[i];
+    if (!chosenIds.has(g.id)) {
+      chosen.push(g);
+      chosenIds.add(g.id);
+    }
+  }
 
   const drawFrom = (source: RelicDefinition[]): void => {
     const remaining = source.filter((def) => !chosenIds.has(def.id));

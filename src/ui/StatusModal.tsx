@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { HudSnapshot } from '../core/types';
 import { HITSTOP_SCALE_OPTIONS, SHAKE_SCALE_OPTIONS, type HitstopScale, type ShakeScale } from '../data/feel';
 import { getReduceMotionPreference, setReduceMotionPreference } from '../systems/atmosphereAndCamera';
+import { resetOnboardingProgress } from '../systems/diegeticOnboarding';
 import { ShareSeedButton } from './ShareSeedButton';
 
 interface StatusModalProps {
@@ -16,6 +17,7 @@ interface StatusModalProps {
   onSetShakeScale: (scale: ShakeScale) => void;
   onSetHitstopScale?: (scale: HitstopScale) => void;
   onSetLowQualityLighting?: (enabled: boolean) => void;
+  onResetOnboarding?: () => void;
 }
 
 export const StatusModal: React.FC<StatusModalProps> = ({
@@ -30,10 +32,17 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   onSetShakeScale,
   onSetHitstopScale,
   onSetLowQualityLighting,
+  onResetOnboarding,
 }) => {
   const isGameOver = hud.phase === 'gameover';
   const [reduceMotion, setReduceMotion] = useState<boolean>(() => getReduceMotionPreference());
+  const [guidesReset, setGuidesReset] = useState<boolean>(false);
   const toggleReduceMotion = (): void => setReduceMotion(setReduceMotionPreference(!reduceMotion));
+  const handleResetOnboarding = (): void => {
+    if (onResetOnboarding) onResetOnboarding();
+    else resetOnboardingProgress();
+    setGuidesReset(true);
+  };
   const canSaveAndExit = !isGameOver && hud.multiplayerMode === 'solo' && Boolean(hud.stageMinimap) && Boolean(onSaveAndExit);
   const roomHasLivingEnemies = hud.enemiesRemaining > 0 && !hud.roomCleared;
 
@@ -215,6 +224,22 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                 }`}
               >
                 {reduceMotion ? 'ACTIVO (ON)' : 'NORMAL (OFF)'}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#23262f]">
+              <span className="y2k-label text-[9px] text-[#9b968a]">GUÍAS DIEGÉTICAS</span>
+              <button
+                type="button"
+                data-testid="reset-onboarding-button"
+                onClick={handleResetOnboarding}
+                className={`y2k-cut-sm px-3 min-h-[30px] font-mono text-[11px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
+                  guidesReset
+                    ? 'bg-[#102623] border-[#2ea893] text-[#34d399]'
+                    : 'bg-[#12141a] hover:bg-[#1b1e26] border-[#c89b54]/70 text-[#e5dfd2]'
+                }`}
+              >
+                {guidesReset ? '✓ REINICIADAS' : 'REINICIAR'}
               </button>
             </div>
           </div>
