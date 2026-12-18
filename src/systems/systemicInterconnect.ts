@@ -28,6 +28,10 @@ import {
   recordCrucibleStyleEvent,
   tickCrucibleRuntime,
 } from './crucibleRuntime';
+import {
+  getWeatherVaporConductorRadiusMultiplier,
+  triggerCorruptionClarityRelief,
+} from './atmosphereAndCamera';
 
 export const STEAM_CLOUD_DURATION_SEC = 2.5 as const;
 export const STEAM_CLOUD_RADIUS_PX = 110 as const;
@@ -127,15 +131,23 @@ export function trySpawnVaporConductorCloud(world: World, x: number, y: number, 
   }
   if (!found) return null;
   const sys = ensureSystemicState(world);
+  const humidRadius = Math.round(
+    STEAM_CLOUD_RADIUS_PX *
+      getWeatherVaporConductorRadiusMultiplier(
+        world.runtime.worldRegion?.activeSectorId,
+        world.runtime.activeIncursionProfile,
+      ),
+  );
   for (let i = 0; i < sys.steamClouds.length; i++) {
     if (Math.hypot(sys.steamClouds[i].x - wx, sys.steamClouds[i].y - wy) <= 72) {
       sys.steamClouds[i].life = STEAM_CLOUD_DURATION_SEC;
+      sys.steamClouds[i].radius = Math.max(sys.steamClouds[i].radius, humidRadius);
       return sys.steamClouds[i];
     }
   }
   if (sys.steamClouds.length >= 6) sys.steamClouds.shift();
   const cloud: ConductiveSteamCloud = {
-    id: world.allocId(), x: wx, y: wy, radius: STEAM_CLOUD_RADIUS_PX,
+    id: world.allocId(), x: wx, y: wy, radius: humidRadius,
     life: STEAM_CLOUD_DURATION_SEC, maxLife: STEAM_CLOUD_DURATION_SEC, opacity: STEAM_CLOUD_OPACITY,
   };
   sys.steamClouds.push(cloud);
@@ -352,5 +364,6 @@ export function onT3ChannelInterruptedSystemic(
     triggeredParryRiposte = true;
   }
   onCrucibleParryOrT3Interrupt(world, interrupter, 't3_interrupt');
+  triggerCorruptionClarityRelief(world);
   return { cdTrimmedSec: T3_INTERRUPT_COOLDOWN_TRIM_SEC, triggeredMpCycle, triggeredParryRiposte };
 }

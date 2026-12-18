@@ -1,4 +1,8 @@
 import { evaluateTraumaShake, FEEL } from '../data/feel';
+import {
+  composeCinematicCamera,
+  type CameraAimProjection,
+} from '../systems/atmosphereAndCamera';
 
 export interface CameraBounds {
   readonly left: number;
@@ -25,6 +29,9 @@ export class Camera {
   private kickY = 0;
   private isMobileViewport = false;
   private ambientAngle = 0;
+  private lookAheadX = 0;
+  private lookAheadY = 0;
+  private baseZoom: number = FEEL.camera.baseZoom;
 
   public get kickOffsetX(): number {
     return this.kickX;
@@ -34,13 +41,19 @@ export class Camera {
     return this.kickY;
   }
 
+  public getAimProjection(): CameraAimProjection {
+    return { aimX: this.x, aimY: this.y, zoom: this.zoom };
+  }
+
   public setMobileViewport(isMobile: boolean): void {
     this.isMobileViewport = isMobile;
   }
 
   public setZoom(nextZoom: number): void {
     if (!Number.isFinite(nextZoom)) return;
-    this.zoom = Math.max(FEEL.camera.minZoom, Math.min(FEEL.camera.maxZoom, nextZoom));
+    const clamped = Math.max(FEEL.camera.minZoom, Math.min(FEEL.camera.maxZoom, nextZoom));
+    this.baseZoom = clamped;
+    this.zoom = clamped;
   }
 
   /**
@@ -84,7 +97,8 @@ export class Camera {
   public updateZoom(viewportWidth: number, viewportHeight: number, isBossRoom: boolean, dt: number): void {
     const target = this.computeTargetZoom(viewportWidth, viewportHeight, isBossRoom);
     const blend = 1 - Math.exp(-FEEL.camera.zoomLerpRate * Math.max(0, dt));
-    this.zoom += (target - this.zoom) * blend;
+    this.baseZoom += (target - this.baseZoom) * blend;
+    this.zoom = this.baseZoom;
   }
 
   public getVisibleWorldSize(viewportWidth: number, viewportHeight: number): { width: number; height: number } {
@@ -110,6 +124,8 @@ export class Camera {
   public snapTo(x: number, y: number): void {
     this.x = x;
     this.y = y;
+    this.lookAheadX = 0;
+    this.lookAheadY = 0;
     this.shakeX = 0;
     this.shakeY = 0;
     this.kickX = 0;
@@ -164,6 +180,65 @@ export class Camera {
     }
   }
 
+  public updateCinematic(opts: {
+    targetX: number;
+    targetY: number;
+    bossX?: number | null;
+    bossY?: number | null;
+    bossBlendWeight?: number;
+    bossRevealWeight?: number;
+    aimDeltaX: number;
+    aimDeltaY: number;
+    cameraIntensity: number;
+    reduceMotion: boolean;
+    lookAheadFrozen?: boolean;
+    punchScaleOffset?: number;
+    roomWidth: number;
+    roomHeight: number;
+    viewportWidth: number;
+    viewportHeight: number;
+    dt: number;
+  }): { lookAheadX: number; lookAheadY: number; zoom: number } {
+    this.isMobileViewport =
+      opts.viewportWidth <= 820 ||
+      (opts.viewportWidth > opts.viewportHeight && opts.viewportHeight <= 500 && opts.viewportWidth <= 1024);
+
+    const composed = composeCinematicCamera({
+      baseX: opts.targetX,
+      baseY: opts.targetY,
+      bossX: opts.bossX,
+      bossY: opts.bossY,
+      bossBlendWeight: opts.bossBlendWeight,
+      bossRevealWeight: opts.bossRevealWeight,
+      aimDeltaX: opts.aimDeltaX,
+      aimDeltaY: opts.aimDeltaY,
+      isMobile: this.isMobileViewport,
+      cameraIntensity: opts.cameraIntensity,
+      reduceMotion: opts.reduceMotion,
+      lookAheadFrozen: opts.lookAheadFrozen,
+      prevLookAheadX: this.lookAheadX,
+      prevLookAheadY: this.lookAheadY,
+      dt: opts.dt,
+      baseZoom: this.baseZoom,
+      punchScaleOffset: opts.punchScaleOffset,
+      shakeX: this.shakeX,
+      shakeY: this.shakeY,
+      kickX: this.kickX,
+      kickY: this.kickY,
+    });
+
+    this.lookAheadX = composed.lookAheadX;
+    this.lookAheadY = composed.lookAheadY;
+    this.zoom = Math.max(FEEL.camera.minZoom, Math.min(FEEL.camera.maxZoom * 1.08, composed.zoom));
+
+    const blend = 1 - Math.exp(-FEEL.camera.followLerpRate * Math.max(0, opts.dt));
+    this.x += (composed.aimX - this.x) * blend;
+    this.y += (composed.aimY - this.y) * blend;
+    this.clampToRoom(opts.roomWidth, opts.roomHeight, opts.viewportWidth, opts.viewportHeight);
+    this.updateShake(opts.dt);
+    return { lookAheadX: this.lookAheadX, lookAheadY: this.lookAheadY, zoom: this.zoom };
+  }
+
   public updateFollow(
     targetX: number,
     targetY: number,
@@ -175,26 +250,19 @@ export class Camera {
     viewportHeight: number,
     dt: number,
   ): void {
-    let lookX = aimOffsetX * FEEL.camera.lookaheadFactor;
-    let lookY = aimOffsetY * FEEL.camera.lookaheadFactor;
-    const lookMag = Math.hypot(lookX, lookY);
-    if (lookMag > FEEL.camera.maxLookaheadPx && lookMag > 1e-4) {
-      const scale = FEEL.camera.maxLookaheadPx / lookMag;
-      lookX *= scale;
-      lookY *= scale;
-    }
-
-    const desiredX = targetX + lookX;
-    const desiredY = targetY + lookY;
-
-    const blend = 1 - Math.exp(-FEEL.camera.followLerpRate * dt);
-    this.x += (desiredX - this.x) * blend;
-    this.y += (desiredY - this.y) * blend;
-
-    this.isMobileViewport =
-      viewportWidth <= 820 || (viewportWidth > viewportHeight && viewportHeight <= 500 && viewportWidth <= 1024);
-    this.clampToRoom(roomWidth, roomHeight, viewportWidth, viewportHeight);
-    this.updateShake(dt);
+    this.updateCinematic({
+      targetX,
+      targetY,
+      aimDeltaX: aimOffsetX,
+      aimDeltaY: aimOffsetY,
+      cameraIntensity: this.shakeScale,
+      reduceMotion: false,
+      roomWidth,
+      roomHeight,
+      viewportWidth,
+      viewportHeight,
+      dt,
+    });
   }
 
   public updateAmbientPan(roomWidth: number, roomHeight: number, dt: number): void {

@@ -9,6 +9,12 @@ import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controller
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import { stepWorldRegionInController } from './controllerWorldRegion';
 import { tickDecisionModalVote } from './controllerDecisions';
+import {
+  ATMOSPHERE_CONFIG,
+  ensureAtmosphereRuntime,
+  evaluateElasticPunchOffset,
+  findActiveFramingBoss,
+} from '../../systems/atmosphereAndCamera';
 import { handleIncursionDeath, handleSemiOpenWorldDeath } from '../save/worldSaveStore';
 import {
   buildHudKey,
@@ -214,6 +220,20 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
     ctrl.audio.updateMixState(realDt, { lowHp: false, activeDangerTier: 'none' });
   }
 
+  if (phase === 'playing' || phase === 'hub') {
+    const atmo = ensureAtmosphereRuntime(ctrl.world);
+    const maxCap = viewW <= 820 ? ATMOSPHERE_CONFIG.weatherPoolCapMobile : ATMOSPHERE_CONFIG.weatherPoolCapPc;
+    ctrl.audio.updateAmbientAtmosphere({
+      active: true,
+      gradingId: phase === 'hub' ? 'bastion' : atmo.gradingId,
+      weatherKind: phase === 'hub' ? 'bastion_dust' : atmo.weatherKind,
+      weatherDensity: phase === 'hub' ? 0.25 : maxCap > 0 ? atmo.activeParticleCount / maxCap : 0,
+      riftPressure: atmo.riftPressure,
+    });
+  } else {
+    ctrl.audio.stopAmbientAtmosphere();
+  }
+
   if (phase === 'title') {
     ctrl.world.updateVisualPools(realDt);
     ctrl.camera.updateZoom(viewW, viewH, false, realDt);
@@ -243,23 +263,42 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
 
   if (phase === 'playing' || phase === 'hub') {
     ctrl.world.updateVisualPools(realDt);
-    ctrl.camera.updateZoom(viewW, viewH, phase === 'hub' ? false : ctrl.world.room.isBossRoom, realDt);
+    const atmo = ensureAtmosphereRuntime(ctrl.world);
+    const framingBoss = phase === 'playing' ? findActiveFramingBoss(ctrl.world) : null;
+    ctrl.camera.updateZoom(viewW, viewH, phase === 'hub' ? false : (ctrl.world.room.isBossRoom || Boolean(framingBoss)), realDt);
     const me = ctrl.world.getLocalPlayer();
     // A fallen player spectates the nearest living teammate instead of staring at their own body.
     const camTarget = me.hp > 0 ? me : (ctrl.world.nearestLivingPlayer(me.x, me.y) ?? me);
     const aimOffsetX = me.hp > 0 && ctrl.input.pointer.inside ? (ctrl.input.pointer.worldX - me.x) * (phase === 'hub' ? 0.35 : 1) : 0;
     const aimOffsetY = me.hp > 0 && ctrl.input.pointer.inside ? (ctrl.input.pointer.worldY - me.y) * (phase === 'hub' ? 0.35 : 1) : 0;
-    ctrl.camera.updateFollow(
-      camTarget.x,
-      camTarget.y,
-      aimOffsetX,
-      aimOffsetY,
-      ctrl.world.room.width,
-      ctrl.world.room.height,
-      viewW,
-      viewH,
-      realDt,
-    );
+    const revealWeight =
+      framingBoss && atmo.bossRevealTimer > 0 && !atmo.reduceMotion
+        ? Math.sin((1 - atmo.bossRevealTimer / ATMOSPHERE_CONFIG.bossRevealDurationSec) * Math.PI)
+        : 0;
+    const punchOffset = phase === 'playing' ? evaluateElasticPunchOffset(atmo, realDt) : 0;
+    const camOut = ctrl.camera.updateCinematic({
+      targetX: camTarget.x,
+      targetY: camTarget.y,
+      bossX: framingBoss?.x ?? null,
+      bossY: framingBoss?.y ?? null,
+      bossBlendWeight: phase === 'playing' ? atmo.bossBlend : 0,
+      bossRevealWeight: revealWeight,
+      aimDeltaX: aimOffsetX,
+      aimDeltaY: aimOffsetY,
+      cameraIntensity: atmo.cameraIntensity,
+      reduceMotion: atmo.reduceMotion,
+      lookAheadFrozen: atmo.lookAheadFreezeSec > 0,
+      punchScaleOffset: punchOffset,
+      roomWidth: ctrl.world.room.width,
+      roomHeight: ctrl.world.room.height,
+      viewportWidth: viewW,
+      viewportHeight: viewH,
+      dt: realDt,
+    });
+    atmo.lookAheadX = camOut.lookAheadX;
+    atmo.lookAheadY = camOut.lookAheadY;
+    atmo.lastAimProjection = ctrl.camera.getAimProjection();
+    ctrl.input.updateWorldPointer(ctrl.camera.x, ctrl.camera.y, viewW, viewH, ctrl.camera.zoom);
 
     state.hudThrottleTimer += realDt;
     if (state.hudThrottleTimer >= HUD_THROTTLE_SECONDS) {

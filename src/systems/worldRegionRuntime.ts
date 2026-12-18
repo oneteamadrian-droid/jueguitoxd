@@ -35,6 +35,7 @@ import { hydrateCorruptedSectorOnEntry, tickCorruptedSectorRuntime } from './cor
 import { applyShatteredHorizonCoverReduction, tickCrucibleRuntime } from './crucibleRuntime';
 import { findWalkableSectorPosition } from './worldRegionCollision';
 import { resolveRegionEncounterCleared, triggerRegionEncounterZone } from './worldRegionEncounters';
+import { inferSectorGateEdge, type CardinalEdge } from './atmosphereAndCamera';
 
 export interface ActiveWorldRegionContext {
   readonly region: WorldRegionIR;
@@ -45,6 +46,7 @@ export interface ActiveWorldRegionContext {
 export interface WorldRegionStepResult {
   readonly active: boolean;
   readonly transitionedToSectorId: string | null;
+  readonly transitionedGateEdge?: CardinalEdge | null;
   readonly encounterTriggeredZoneId: string | null;
   readonly encounterClearedZoneId: string | null;
   readonly checkpointNeeded: boolean;
@@ -279,9 +281,10 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   }
 
   if (activeGate) {
+    const gateEdge = inferSectorGateEdge(activeGate, sector.widthPx, sector.heightPx);
     if (activeInsideSlots.length >= alive.length) {
       transitionWorldRegionSector(world, activeGate.targetSectorId, activeGate.targetSpawnId);
-      return { active: true, transitionedToSectorId: activeGate.targetSectorId, encounterTriggeredZoneId, encounterClearedZoneId, checkpointNeeded: true };
+      return { active: true, transitionedToSectorId: activeGate.targetSectorId, transitionedGateEdge: gateEdge, encounterTriggeredZoneId, encounterClearedZoneId, checkpointNeeded: true };
     }
     const prev = state.gateTransition;
     const remaining = prev && prev.gateId === activeGate.id ? Math.max(0, prev.countdownSec - dt) : COOP_SECTOR_GATE_COUNTDOWN_SEC;
@@ -296,7 +299,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
     };
     if (remaining <= 0) {
       transitionWorldRegionSector(world, activeGate.targetSectorId, activeGate.targetSpawnId);
-      return { active: true, transitionedToSectorId: activeGate.targetSectorId, encounterTriggeredZoneId, encounterClearedZoneId, checkpointNeeded: true };
+      return { active: true, transitionedToSectorId: activeGate.targetSectorId, transitionedGateEdge: gateEdge, encounterTriggeredZoneId, encounterClearedZoneId, checkpointNeeded: true };
     }
   } else {
     state.gateTransition = null;
