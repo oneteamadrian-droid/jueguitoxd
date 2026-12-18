@@ -27,7 +27,7 @@ export const RewardSynergyCallout: React.FC<RewardSynergyCalloutProps> = ({ call
         <div
           key={cat.catalystId}
           data-testid="callout-catalyst-unlock"
-          className="px-2 py-1 bg-[#1e1024] border border-l-4 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#f8fafc]"
+          className="y2k-cut-sm px-2 py-1 bg-[#1e1024] border border-l-4 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#fde68a]"
           style={{ borderColor: cat.color }}
         >
           ✦ ACTIVA CATALIZADOR: {cat.name}

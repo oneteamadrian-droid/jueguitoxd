@@ -20,6 +20,7 @@ import { RELIC_CATALOG } from '../data/relics';
 import { createPickup } from '../entities/Pickup';
 import { grantRelic } from './RelicSystem';
 import { grantSmuggledRelic } from './systemicInterconnect';
+import { completeOnboardingCue } from './diegeticOnboarding';
 
 export function getSectorSecretId(regionId: string, sectorId: string): string {
   return `${regionId}:${sectorId}:secret_wall`;
@@ -101,6 +102,7 @@ export function damageRegionSecretWallAtCell(
   if (!discovered.includes(secretId)) discovered.push(secretId);
   recordWorldSecretDiscovered(secretId);
   recordCodexSecretRoom();
+  completeOnboardingCue(world, 'first_terrain_play');
 
   world.spawnShockwave(cx, cy, 118, '#fde047', 0.42);
   world.spawnParticles(cx, cy, '#fde047', 22, 240, [2.4, 5.2]);

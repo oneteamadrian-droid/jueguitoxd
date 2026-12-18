@@ -45,10 +45,10 @@ export const RelicBuildBar: React.FC<RelicBuildBarProps> = React.memo(({
         title="Abrir Inspector de Build, Personaje RPG, Habilidades y Ruta [TAB]"
         className={`pointer-events-auto y2k-cut-sm inline-flex items-center gap-1.5 px-2.5 py-1 border font-mono text-[10px] font-bold uppercase tracking-[0.1em] transition-colors cursor-pointer ${
           drawerOpen
-            ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]'
+            ? 'bg-[#211b10] border-[#c89b54] text-[#e5dfd2]'
             : totalPendingPts > 0
-              ? 'bg-[#1a160c]/95 border-[#c9973e] text-[#fde047] hover:border-[#fde047]'
-              : 'bg-[#0e1015]/92 border-[#4a4e59] text-[#dad5c7] hover:border-[#e5dfd2] hover:text-[#e5dfd2]'
+              ? 'bg-[#1a160c]/95 border-[#f5c469] text-[#fde68a] hover:border-[#fde047]'
+              : 'bg-[#0b0d13]/92 border-[#4e5d73] text-[#dad5c7] hover:border-[#c89b54] hover:text-[#e5dfd2]'
         }`}
       >
         <span className="px-1 py-0.5 bg-[#1a1c22] border border-[#4a4e59] text-[9px] text-[#c9973e] leading-none">

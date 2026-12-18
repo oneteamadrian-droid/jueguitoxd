@@ -53,36 +53,56 @@ export const SquadHud: React.FC<{ hud: HudSnapshot; compactMobile?: boolean }> =
       ) : (
         <div
           data-testid="squad-hud"
-          className="pointer-events-none absolute left-2 top-[96px] sm:top-[118px] z-10 flex flex-col gap-1 w-[124px] sm:w-[182px]"
+          className="pointer-events-none absolute right-2 sm:right-3.5 top-[64px] sm:top-[68px] z-10 flex flex-col items-end gap-1 w-[132px] sm:w-[190px]"
           aria-label="Escuadrón"
         >
           {hud.squad.map((m) => {
             const ratio = Math.max(0, Math.min(1, m.hp / Math.max(1, m.maxHp)));
+            const pipCount = Math.min(8, Math.max(1, m.maxHp));
+            const filledPips = Math.round(ratio * pipCount);
             return (
               <div
                 key={m.slot}
-                className={`y2k-cut-sm border px-2 py-1 bg-[#0c0d11]/92 ${
-                  m.isLocal ? 'border-[#e5dfd2]' : 'border-[#4a4e59]'
-                } ${m.downed ? 'opacity-90' : ''}`}
+                className={`y2k-cut-sm crucible-frame w-full border px-2 py-1 bg-[#0b0d13]/92 ${
+                  m.isLocal ? 'border-[#c89b54]' : 'border-[#4e5d73]'
+                } ${m.downed ? 'border-[#e11d48]' : ''}`}
               >
                 <div className="flex items-center justify-between gap-1 text-[10px] font-mono leading-tight">
                   <span className="flex items-center gap-1 min-w-0">
-                    <span className="inline-block w-2 h-2 shrink-0" style={{ backgroundColor: m.accentColor }} />
+                    <span className="text-[10px] font-bold shrink-0" style={{ color: m.accentColor }} aria-hidden="true">◈</span>
                     <span className="truncate text-[#e5dfd2]">{m.name}</span>
                   </span>
-                  <span className={m.downed ? 'text-[#d92638] font-bold' : 'text-[#9b968a] font-mono-tabular'}>
-                    {m.downed ? 'CAÍDO' : `${m.hp}/${m.maxHp}`}
+                  <span className={m.downed ? 'text-[#fda4af] font-bold' : 'text-[#9b968a] font-mono-tabular'}>
+                    {m.downed ? '✚ CAÍDO' : `${m.hp}/${m.maxHp}`}
                   </span>
                 </div>
-                <div className="mt-1 h-[4px] sm:h-[5px] bg-[#1a1c22]">
-                  <div
-                    className="h-full"
-                    style={{
-                      width: `${(m.downed ? m.reviveProgress : ratio) * 100}%`,
-                      backgroundColor: m.downed ? '#2ea893' : ratio > 0.5 ? '#2ea893' : ratio > 0.25 ? '#c9973e' : '#d92638',
-                    }}
-                  />
-                </div>
+                {m.downed ? (
+                  <div className="mt-1 h-[5px] bg-[#1a1c22] border border-[#4e5d73]/60 overflow-hidden">
+                    <div
+                      className="h-full bg-[#22d3ee]"
+                      style={{ width: `${Math.round(m.reviveProgress * 100)}%` }}
+                    />
+                  </div>
+                ) : (
+                  <div className="mt-1 flex items-center gap-0.5" aria-hidden="true">
+                    {Array.from({ length: pipCount }, (_, idx) => (
+                      <span
+                        key={idx}
+                        className="flex-1 h-[4px] border border-[#060609]"
+                        style={{
+                          backgroundColor:
+                            idx < filledPips
+                              ? ratio > 0.5
+                                ? '#2ea893'
+                                : ratio > 0.25
+                                  ? '#f5c469'
+                                  : '#e11d48'
+                              : '#1a1e29',
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })}

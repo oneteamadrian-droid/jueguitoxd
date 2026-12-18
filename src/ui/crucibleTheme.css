@@ -1,0 +1,169 @@
+/* Forged Crucible Commercial ARPG Theme:
+ * Chamfered obsidian frames, forged bronze (#c89b54) & slate (#4e5d73) hairlines,
+ * semantic accents (Crimson = cost/danger, Cyan = MP/T3, Amber-Gold = reward/Parry/Catalyst, Violet = Rift/Corruption),
+ * delayed HP drain trail (240ms), low-HP pulse, MP ready shimmer, Recovery Echo pulse, and combat chrome dimming.
+ */
+
+:root {
+  --crucible-obsidian: rgba(11, 13, 19, 0.94);
+  --crucible-obsidian-deep: #07080d;
+  --crucible-obsidian-elevated: rgba(17, 20, 29, 0.96);
+  --crucible-bronze: #c89b54;
+  --crucible-bronze-dim: rgba(200, 155, 84, 0.45);
+  --crucible-slate: #4e5d73;
+  --crucible-slate-dim: rgba(78, 93, 115, 0.55);
+  --crucible-crimson: #e11d48;
+  --crucible-cyan: #22d3ee;
+  --crucible-gold: #f5c469;
+  --crucible-violet: #a855f7;
+}
+
+/* Upgrade primary HUD/panel frames harmoniously into Forged Crucible obsidian + bronze/slate hairlines */
+.y2k-frame,
+.crucible-frame {
+  background-color: var(--crucible-obsidian);
+  border-color: var(--crucible-slate);
+  box-shadow:
+    inset 0 1px 0 rgba(200, 155, 84, 0.24),
+    inset 0 -1px 0 rgba(78, 93, 115, 0.32),
+    inset 0 0 0 1px rgba(6, 7, 11, 0.92),
+    0 6px 18px rgba(0, 0, 0, 0.55);
+}
+
+.y2k-frame-reticle::before {
+  border-top-color: var(--crucible-bronze);
+  border-left-color: var(--crucible-bronze);
+}
+
+.y2k-frame-reticle::after {
+  border-right-color: var(--crucible-slate);
+  border-bottom-color: var(--crucible-slate);
+}
+
+/* Unified Forged Crucible modal shell */
+.crucible-modal-shell {
+  position: relative;
+  background-color: var(--crucible-obsidian-elevated);
+  background-image:
+    linear-gradient(180deg, rgba(200, 155, 84, 0.06) 0%, transparent 26%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(229, 223, 210, 0.014) 0px,
+      rgba(229, 223, 210, 0.014) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  border: 1px solid var(--crucible-bronze);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 14px) 0,
+    100% 14px,
+    100% 100%,
+    14px 100%,
+    0 calc(100% - 14px)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(245, 196, 105, 0.34),
+    inset 0 0 0 1px rgba(78, 93, 115, 0.42),
+    0 14px 36px rgba(0, 0, 0, 0.72);
+}
+
+.crucible-hairline-bronze {
+  border-color: var(--crucible-bronze);
+}
+
+.crucible-hairline-slate {
+  border-color: var(--crucible-slate);
+}
+
+/* Semantic Crimson (cost/danger) vs Gold (payoff/reward) hierarchy */
+.crucible-cost-line {
+  color: #fda4af;
+  border-left: 2px solid var(--crucible-crimson);
+  padding-left: 0.4rem;
+}
+
+.crucible-payoff-line {
+  color: #fde68a;
+  border-left: 2px solid var(--crucible-gold);
+  padding-left: 0.4rem;
+}
+
+/* Dynamic combat chrome dimming transition */
+.crucible-chrome-dim {
+  transition: opacity 220ms ease-out;
+}
+
+.crucible-chrome-dim:hover {
+  opacity: 1 !important;
+}
+
+/* 240ms delayed damage-drain trail on HP pips */
+.crucible-hp-pip-trail {
+  transition: fill 240ms ease-out, stroke 240ms ease-out, opacity 240ms ease-out;
+}
+
+/* <= 2 HP pulsing crimson border */
+@keyframes crucible-low-hp-pulse {
+  0%, 100% {
+    border-color: #e11d48;
+    box-shadow:
+      inset 0 0 0 1px rgba(225, 29, 72, 0.55),
+      0 0 0 1px rgba(225, 29, 72, 0.35),
+      0 6px 16px rgba(225, 29, 72, 0.28);
+  }
+  50% {
+    border-color: #fb7185;
+    box-shadow:
+      inset 0 0 0 1px rgba(251, 113, 133, 0.9),
+      0 0 0 2px rgba(225, 29, 72, 0.55),
+      0 6px 22px rgba(225, 29, 72, 0.48);
+  }
+}
+
+.crucible-low-hp-frame {
+  animation: crucible-low-hp-pulse 950ms ease-in-out infinite;
+}
+
+/* Cyan MP bar ready shimmer */
+@keyframes crucible-mp-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.crucible-mp-ready-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(224, 242, 254, 0.65), transparent);
+  animation: crucible-mp-shimmer 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Recovery Echo active shard counter pulse */
+@keyframes crucible-echo-pulse {
+  0%, 100% {
+    border-color: #c89b54;
+    box-shadow: 0 0 0 0 rgba(245, 196, 105, 0.25);
+  }
+  50% {
+    border-color: #fde047;
+    box-shadow: 0 0 12px 1px rgba(245, 196, 105, 0.45);
+  }
+}
+
+.crucible-echo-active {
+  animation: crucible-echo-pulse 1.25s ease-in-out infinite;
+}
+
+/* Diegetic cue gentle entrance */
+.crucible-cue-pill {
+  box-shadow:
+    inset 0 1px 0 rgba(200, 155, 84, 0.22),
+    0 8px 20px rgba(0, 0, 0, 0.65);
+}

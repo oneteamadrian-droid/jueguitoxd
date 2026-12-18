@@ -9,6 +9,7 @@ export interface PlayerVitalsPanelProps {
   maxMana: number;
   lowManaFlash: boolean;
   dashReadyPct: number;
+  triggerHeatRatio?: number;
   playerFrozen: boolean;
   playerPoisoned: boolean;
   pet: PetHudInfo | null;
@@ -22,19 +23,33 @@ export const PlayerVitalsPanel: React.FC<PlayerVitalsPanelProps> = React.memo(({
   maxMana,
   lowManaFlash,
   dashReadyPct,
+  triggerHeatRatio = 0,
   playerFrozen,
   playerPoisoned,
   pet,
 }) => {
   const hearts = Array.from({ length: maxHp }, (_, idx) => idx);
   const manaPct = maxMana > 0 ? Math.max(0, Math.min(100, (mana / maxMana) * 100)) : 0;
+  const mpReady = manaPct >= 95 && !lowManaFlash;
+  const lowHp = hp <= 2;
+  const heatPct = Math.max(0, Math.min(100, Math.round(triggerHeatRatio * 100)));
+  const heatHigh = heatPct >= 70;
 
   return (
-    <div className="flex flex-col gap-1.5 shrink-0 max-w-[162px] sm:max-w-[238px]">
-      <div className="y2k-frame y2k-frame-reticle flex flex-col gap-1.5 px-2.5 sm:px-3 py-2">
-        {/* Segmentos de Salud: HP // */}
+    <div className="flex flex-col gap-1.5 shrink-0 max-w-[172px] sm:max-w-[248px]">
+      <div
+        data-testid="player-vitals-panel"
+        data-low-hp={lowHp ? 'true' : 'false'}
+        className={`y2k-frame y2k-frame-reticle crucible-frame flex flex-col gap-1.5 px-2.5 sm:px-3 py-2 ${
+          lowHp ? 'crucible-low-hp-frame border-[#e11d48]' : 'border-[#c89b54]/70'
+        }`}
+      >
+        {/* Segmentos de Salud: HP // con estela retardada 240ms */}
         <div className="flex items-center gap-1.5">
-          <span className="y2k-label text-[9px] font-bold text-[#d92638] w-10 shrink-0">HP //</span>
+          <span className="y2k-label text-[9px] font-bold text-[#e11d48] w-11 shrink-0 flex items-center gap-1">
+            <span aria-hidden="true">{lowHp ? '⚠' : '♦'}</span>
+            <span>HP</span>
+          </span>
           <div className="flex items-center flex-wrap gap-0.5 sm:gap-1" aria-label={`Vida ${hp} de ${maxHp}`}>
             {hearts.map((idx) => {
               const filled = idx < hp;
@@ -43,8 +58,9 @@ export const PlayerVitalsPanel: React.FC<PlayerVitalsPanelProps> = React.memo(({
                 <svg key={idx} viewBox="0 0 18 18" className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true">
                   <polygon
                     points="9,1.5 16.5,6.5 13.5,16.5 4.5,16.5 1.5,6.5"
-                    fill={filled ? '#d92638' : trailing ? '#c9973e' : '#181a20'}
-                    stroke={filled ? '#e5dfd2' : trailing ? '#e5dfd2' : '#4a4e59'}
+                    className="crucible-hp-pip-trail"
+                    fill={filled ? '#e11d48' : trailing ? '#f5c469' : '#131620'}
+                    stroke={filled ? '#f5ead6' : trailing ? '#fde68a' : '#4e5d73'}
                     strokeWidth="1.4"
                   />
                 </svg>
@@ -53,30 +69,31 @@ export const PlayerVitalsPanel: React.FC<PlayerVitalsPanelProps> = React.memo(({
           </div>
         </div>
 
-        {/* Maná: MP // */}
+        {/* Maná Cian: MP // con brillo listo */}
         <div className="flex items-center gap-1.5">
           <span
-            className={`y2k-label text-[9px] font-bold w-10 shrink-0 ${
-              lowManaFlash ? 'text-[#d92638]' : 'text-[#e5dfd2]'
+            className={`y2k-label text-[9px] font-bold w-11 shrink-0 flex items-center gap-1 ${
+              lowManaFlash ? 'text-[#e11d48]' : 'text-[#22d3ee]'
             }`}
           >
-            MP //
+            <span aria-hidden="true">⚡</span>
+            <span>MP</span>
           </span>
           <div
-            className={`relative h-2 w-12 sm:w-24 overflow-hidden border shrink-0 ${
-              lowManaFlash ? 'bg-[#2a0c12] border-[#d92638]' : 'bg-[#08090c] border-[#4a4e59]'
-            }`}
+            className={`relative h-2 w-14 sm:w-24 overflow-hidden border shrink-0 ${
+              lowManaFlash ? 'bg-[#2a0c12] border-[#e11d48]' : 'bg-[#07090f] border-[#4e5d73]'
+            } ${mpReady ? 'crucible-mp-ready-shimmer' : ''}`}
           >
             <div
               className="h-full transition-[width] duration-75"
               style={{
                 width: `${manaPct}%`,
-                backgroundColor: lowManaFlash ? '#d92638' : '#d6d1c4',
+                backgroundColor: lowManaFlash ? '#e11d48' : '#22d3ee',
               }}
             />
-            <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_11px,rgba(6,6,9,0.75)_11px_12px)]" />
+            <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_11px,rgba(6,6,9,0.72)_11px_12px)]" />
           </div>
-          <span className="font-mono-tabular text-[9px] font-bold text-[#e5dfd2] shrink-0">
+          <span className="font-mono-tabular text-[9px] font-bold text-[#e0f2fe] shrink-0">
             <span className="sm:hidden">{mana}</span>
             <span className="hidden sm:inline">
               {mana}/{maxMana}
@@ -84,20 +101,36 @@ export const PlayerVitalsPanel: React.FC<PlayerVitalsPanelProps> = React.memo(({
           </span>
         </div>
 
-        {/* Dash: DSH // */}
-        <div className="flex items-center gap-1.5">
-          <span className="y2k-label text-[9px] font-bold text-[#9b968a] w-10 shrink-0">DSH //</span>
-          <div className="relative h-1.5 w-12 sm:w-24 bg-[#08090c] border border-[#32353f] overflow-hidden shrink-0">
+        {/* Tira compacta de Calor con marca 70% */}
+        <div className="flex items-center gap-1.5" title="Calor de disparo (marca crítica 70%)">
+          <span
+            className={`y2k-label text-[9px] font-bold w-11 shrink-0 flex items-center gap-1 ${
+              heatHigh ? 'text-[#e11d48]' : 'text-[#c89b54]'
+            }`}
+          >
+            <span aria-hidden="true">{heatHigh ? '▲' : '◈'}</span>
+            <span>CAL</span>
+          </span>
+          <div className="relative h-1.5 w-14 sm:w-24 bg-[#07090f] border border-[#4e5d73]/80 overflow-hidden shrink-0">
             <div
               className="h-full transition-[width] duration-75"
               style={{
-                width: `${Math.round(dashReadyPct * 100)}%`,
-                backgroundColor: dashReadyPct >= 0.99 ? '#c26c38' : '#4a4e59',
+                width: `${heatPct}%`,
+                backgroundColor: heatHigh ? '#e11d48' : heatPct >= 40 ? '#f59e0b' : '#c89b54',
               }}
             />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 w-[1.5px] bg-[#f8fafc]/85"
+              style={{ left: '70%' }}
+            />
           </div>
-          <span className="hidden sm:inline font-mono text-[8px] font-bold uppercase tracking-wider text-[#9b968a]">
-            {dashReadyPct >= 0.99 ? 'OK' : '--'}
+          <span
+            className={`hidden sm:inline font-mono-tabular text-[8px] font-bold uppercase tracking-wider ${
+              heatHigh ? 'text-[#fda4af]' : 'text-[#9b968a]'
+            }`}
+          >
+            {heatPct > 0 ? `${heatPct}%` : dashReadyPct >= 0.99 ? 'DSH' : '--'}
           </span>
         </div>
       </div>

@@ -54,10 +54,16 @@ export default function App() {
     setShowBuildDrawer(false);
     if (hud?.worldRegion || hud?.phase === 'hub') {
       setShowRouteMap(false);
-      setShowWorldMap((open) => !open);
+      setShowWorldMap((open) => {
+        if (!open) controllerRef.current?.handleDecisionAction({ kind: 'complete_onboarding', cueId: 'first_map_waypoint' });
+        return !open;
+      });
     } else {
       setShowWorldMap(false);
-      setShowRouteMap((open) => !open);
+      setShowRouteMap((open) => {
+        if (!open) controllerRef.current?.handleDecisionAction({ kind: 'complete_onboarding', cueId: 'first_map_waypoint' });
+        return !open;
+      });
     }
   }, [hud?.worldRegion, hud?.phase]);
 
@@ -97,10 +103,16 @@ export default function App() {
         setShowBuildDrawer(false);
         if (hud?.worldRegion) {
           setShowRouteMap(false);
-          setShowWorldMap((open) => !open);
+          setShowWorldMap((open) => {
+            if (!open) controllerRef.current?.handleDecisionAction({ kind: 'complete_onboarding', cueId: 'first_map_waypoint' });
+            return !open;
+          });
         } else {
           setShowWorldMap(false);
-          setShowRouteMap((open) => !open);
+          setShowRouteMap((open) => {
+            if (!open) controllerRef.current?.handleDecisionAction({ kind: 'complete_onboarding', cueId: 'first_map_waypoint' });
+            return !open;
+          });
         }
       } else if (e.code === 'Escape' && (showBuildDrawer || showRouteMap || showWorldMap) && (phase === 'playing' || phase === 'hub')) {
         e.preventDefault();

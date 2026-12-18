@@ -1,21 +1,10 @@
-import type { BossArchetypeId, BossPhase } from '../data/bosses';
-import type { RoomMutatorId } from '../data/encounters';
 import type { HitstopScale, ShakeScale } from '../data/feel';
-import type { RelicId, RelicRarity, RelicTag, TagSynergyId } from '../data/relics';
-import type { EquipmentInstance, EquipmentSlot, EquipmentTag } from '../data/equipment';
-import type { ActiveContractState, CampaignPersistentState, FactionStandingState, RpgFactionId } from '../data/rpgCore';
-import type { RiskPactId, SacrificePactId, WagerRewardPreview } from '../data/decisionNodes';
-import type { ReactiveEventId } from '../data/reactiveEvents';
-import type { IncursionProfileId } from '../data/incursionProfiles';
-import type { HudWorldBackboneSnapshot } from './save/worldSaveTypes';
 import type { HudWorldRegionSnapshot } from './worldRegion/worldRegionTypes';
 export type { HudWorldRegionSnapshot };
 import type { HudCityHubSnapshot } from './hub/cityHubState';
 import type { StageMinimapEdge, StageMinimapNode, StageMinimapSnapshot } from '../data/expeditionStages';
 export type { StageMinimapEdge, StageMinimapNode, StageMinimapSnapshot };
-import type { BuildSynergyMatrix } from './rpg/buildSynergyMatrix';
 import type { HudRunSynergySnapshot } from '../systems/synergyEvaluator';
-import type { ObstacleRect } from './roomTypes';
 import type { UpgradeOption } from './entityTypes';
 import type {
   AestheticStyle,
@@ -23,288 +12,61 @@ import type {
   CharacterAppearance,
   ExitDirection,
   GamePhase,
-  HazardKind,
   MultiplayerMode,
-  PetKind,
   ResolvedAesthetic,
   RoomNpcKind,
   RoomShape,
   SquadMemberHud,
   UpgradeModalMode,
-  Vec2,
   WeaponId,
 } from './types';
+import type {
+  BossHudInfo,
+  HudEquipmentSnapshot,
+  HudHeroStats,
+  HudRelicBanner,
+  HudRelicEntry,
+  HudRpgFactionEntry,
+  HudRpgMasteryEntry,
+  HudRpgSnapshot,
+  HudTagSynergyEntry,
+  MinimapSnapshot,
+  PetHudInfo,
+  RoomMutatorHudInfo,
+} from './hud/hudCombatTypes';
+import type {
+  DiegeticCueId,
+  HudActRouteNode,
+  HudActRouteSnapshot,
+  HudBossStatusChips,
+  HudDecisionSnapshot,
+  HudNetReconnect,
+  HudNetTelemetry,
+  HudOnboardingCueSnapshot,
+} from './hud/hudWorldTypes';
 
-export interface HudRelicEntry {
-  id: RelicId;
-  name: string;
-  shortDesc: string;
-  rarity: RelicRarity;
-  tags: readonly [RelicTag, RelicTag];
-  glyph: string;
-  accentColor: string;
-  stacks: number;
-  isAnchor?: boolean;
-}
-
-export interface HudTagSynergyEntry {
-  id: TagSynergyId;
-  name: string;
-  requirementLabel: string;
-  shortDesc: string;
-  glyph: string;
-  accentColor: string;
-  tier?: 1 | 2 | 3;
-}
-
-export interface HudRelicBanner {
-  title: string;
-  subtitle: string;
-  accentColor: string;
-  kind: 'relic' | 'synergy';
-}
-
-export interface BossHudInfo {
-  archetype?: BossArchetypeId;
-  name: string;
-  subtitle: string;
-  biomeId: BiomeId;
-  accentColor: string;
-  sigilColor: string;
-  hp: number;
-  maxHp: number;
-  shield: number;
-  maxShield: number;
-  phase: BossPhase;
-  phaseTransitioning: boolean;
-  phaseFlash: boolean;
-  taunt: string | null;
-}
-
-export interface RoomMutatorHudInfo {
-  id: RoomMutatorId;
-  name: string;
-  shortDesc: string;
-  rewardLabel: string;
-  accentColor: string;
-  icon: string;
-  showBanner: boolean;
-  wave?: number;
-  totalWaves?: number;
-}
-
-export interface PetHudInfo {
-  kind: PetKind;
-  name: string;
-  abilityLabel: string;
-}
-
-export interface MinimapSnapshot {
-  roomWidth: number;
-  roomHeight: number;
-  wallBlocks: ObstacleRect[];
-  obstacles: ObstacleRect[];
-  exitUnlocked: boolean;
-  exitDirection: ExitDirection;
-  exitX: number;
-  exitY: number;
-  exitWidth: number;
-  exitHeight: number;
-  playerX: number;
-  playerY: number;
-  players: Array<{ slot: number; x: number; y: number; color: string; downed: boolean }>;
-  enemies: Array<{ x: number; y: number; isBoss: boolean; isElite: boolean }>;
-  hazards: Array<{ x: number; y: number; kind: HazardKind }>;
-  bonusAltarPos: Vec2 | null;
-  gashaponPos: Vec2 | null;
-  challengeObeliskPos: Vec2 | null;
-  npc: { x: number; y: number; kind: RoomNpcKind } | null;
-  weaponDrop: Vec2 | null;
-  routeDoors?: Array<{ x: number; y: number; width: number; height: number; accentColor: string; glyph: string }>;
-  secretWallOpened?: boolean;
-}
-
-export interface HudHeroStats {
-  damageMultPct: number;
-  critChancePct: number;
-  critMult: number;
-  moveSpeed: number;
-  fireRatePct: number;
-  dashCooldownSec: number;
-  abilityCooldownSec: number;
-  pierceCount: number;
-  ricochetCount: number;
-  manaRegen: number;
-  extraDamageTaken: number;
-  hasManaShield: boolean;
-  tagCounts: Record<RelicTag, number>;
-}
-
-export interface HudRpgFactionEntry {
-  id: 'iron_forge' | 'sigil_conclave' | 'abyss_scavengers';
-  name: string;
-  shortName: string;
-  glyph: string;
-  accentColor: string;
-  reputation: number;
-  rank: 'hostile' | 'neutral' | 'allied' | 'exalted';
-  rankLabel: string;
-  rankColor: string;
-  bonusLabel: string;
-}
-
-export interface HudRpgMasteryEntry {
-  family: 'ballistic' | 'heavy_ordnance' | 'arcane_beam' | 'blade_melee' | 'kinetic_thrown' | 'summon_pact';
-  name: string;
-  glyph: string;
-  accentColor: string;
-  xp: number;
-  nextXp: number | null;
-  rank: number;
-  kills: number;
-  activePerk: string;
-}
-
-export interface HudEquipmentSnapshot {
-  equippedGear: Partial<Record<EquipmentSlot, string>>;
-  gearInventory: EquipmentInstance[];
-  craftMaterials: Record<string, number>;
-  runeInventory?: Record<string, number>;
-  lockedGearUids?: string[];
-  blacksmithDiscountPct?: number;
-  modifiers: {
-    damagePct: number;
-    fireRatePct: number;
-    critChanceBonus: number;
-    cdrPct: number;
-    mitigationPct: number;
-    moveSpeedPct: number;
-    tagCounts: Partial<Record<EquipmentTag, number>>;
-    equippedCount: number;
-  };
-}
-
-export interface HudRpgSnapshot {
-  level: number;
-  xp: number;
-  xpToNext: number;
-  totalXp: number;
-  unspentPoints: number;
-  attributes: Record<'strength' | 'dexterity' | 'intellect' | 'vigor' | 'luck', number>;
-  bonuses: {
-    baseDamagePct: number;
-    meleeDamagePct: number;
-    knockbackPct: number;
-    fireRatePct: number;
-    moveSpeedPct: number;
-    critChancePct: number;
-    maxManaBonus: number;
-    manaRegenBonus: number;
-    elementalPotencyPct: number;
-    maxHpBonus: number;
-    goldBonusPct: number;
-    lootRarityPct: number;
-    secretChancePct: number;
-    blacksmithDiscountPct: number;
-    healerDiscountPct: number;
-    rerollDiscountPct: number;
-  };
-  factions: HudRpgFactionEntry[];
-  masteries: HudRpgMasteryEntry[];
-  selectedAbilityMod: string;
-  unlockedAbilityMods: string[];
-  activeSpecializations: Array<{
-    id: string;
-    name: string;
-    glyph: string;
-    accentColor: string;
-    mechanicSummary: string;
-    tradeoffSummary: string;
-  }>;
-  activeRelicSets: Array<{
-    id: string;
-    name: string;
-    glyph: string;
-    accentColor: string;
-    ownedPieces: number;
-    totalPieces: number;
-    unlockedThresholds: Array<2 | 3>;
-    activeSummaries: string[];
-  }>;
-  weaponItems: Record<
-    string,
-    {
-      displayTitle: string;
-      tier: string;
-      affixLabels: string[];
-      curseNote?: string;
-      originLabel: string;
-      evolvedTitle?: string;
-    }
-  >;
-  levelUpBanner: { level: number; pointsGained: number } | null;
-  selectedClassId: 'iron_vanguard' | 'sigil_acolyte' | 'abyss_stalker' | 'plague_alchemist' | 'chrono_warden';
-  className: string;
-  classGlyph: string;
-  classAccentColor: string;
-  classActiveSkillName: string;
-  classActiveSkillShort: string;
-  classActiveSkillManaCost: number;
-  classSkillReadyPct: number;
-  classSkillCooldownSec: number;
-  classShieldCharges: number;
-  classBuffReadyLabel: string | null;
-  skillPointsAvailable: number;
-  unlockedSkills: Record<string, number>;
-  activeSpecBranchId: string | null;
-  equipment?: HudEquipmentSnapshot;
-  synergyMatrix?: BuildSynergyMatrix;
-  campaignState?: CampaignPersistentState;
-  activeContracts?: ActiveContractState[];
-  factionRanks?: Record<string, FactionStandingState>;
-  hubUnlocks?: string[];
-  campaignDecisions?: Record<string, string>;
-  unlockedForgeRecipes?: string[];
-}
-
-export interface HudActRouteNode {
-  id: string;
-  depth: number;
-  lane: number;
-  kind: string;
-  rewardKind: string;
-  riskSkulls: 0 | 1 | 2 | 3;
-  label: string;
-  nextNodeIds: readonly string[];
-  visited: boolean;
-  current: boolean;
-  reachableNext: boolean;
-}
-
-export interface HudActRouteSnapshot {
-  stageNumber: number;
-  biomeName: string;
-  bossName: string;
-  currentNodeId: string;
-  nodes: HudActRouteNode[];
-  biomeHistory: Array<{ stage: number; biomeId: BiomeId; biomeName: string; factionAffinity: string }>;
-  nearDoor: {
-    id: string;
-    label: string;
-    sublabel: string;
-    glyph: string;
-    accentColor: string;
-    riskSkulls: 0 | 1 | 2 | 3;
-    direction: ExitDirection;
-  } | null;
-  doorVote: {
-    active: boolean;
-    timeLeftSec: number;
-    votesBySlot: Record<number, string>;
-    hostSlot: number;
-    options: Array<{ id: string; label: string; glyph: string; accentColor: string; votes: number }>;
-  } | null;
-}
+export type {
+  BossHudInfo,
+  DiegeticCueId,
+  HudActRouteNode,
+  HudActRouteSnapshot,
+  HudBossStatusChips,
+  HudDecisionSnapshot,
+  HudEquipmentSnapshot,
+  HudHeroStats,
+  HudNetReconnect,
+  HudNetTelemetry,
+  HudOnboardingCueSnapshot,
+  HudRelicBanner,
+  HudRelicEntry,
+  HudRpgFactionEntry,
+  HudRpgMasteryEntry,
+  HudRpgSnapshot,
+  HudTagSynergyEntry,
+  MinimapSnapshot,
+  PetHudInfo,
+  RoomMutatorHudInfo,
+};
 
 export interface HudSnapshot {
   phase: GamePhase;
@@ -428,40 +190,4 @@ export interface HudSnapshot {
   decisions?: HudDecisionSnapshot;
   netTelemetry?: HudNetTelemetry;
   netReconnect?: HudNetReconnect;
-}
-
-export interface HudDecisionSnapshot {
-  activePacts: { pactId: SacrificePactId; name: string; glyph: string; accentColor: string; remainingStages: number }[];
-  activeRiskPact: { pactId: RiskPactId; name: string; glyph: string; accentColor: string } | null;
-  activeWager: { title: string; elapsedSec: number; t2HitsTaken: number } | null;
-  forgeUsesRemaining: number;
-  pendingMeltDraft: RelicId[] | null;
-  spareRelicIds: RelicId[];
-  activeModal: {
-    kind: 'shrine' | 'wager' | 'camp_forge' | 'risk_pact' | 'reactive_event' | 'waypoint';
-    nodeId: string;
-    eventId?: ReactiveEventId;
-    incursionProfile?: IncursionProfileId;
-    wagerPreview?: WagerRewardPreview;
-    eventView?: { unlockAvailable: boolean; unlockLabel: string };
-    vote: { timerSec: number; castCount: number } | null;
-  } | null;
-  departureBlessingAvailable: boolean;
-  hubDialogueLine: string | null;
-  dominantFactionId: RpgFactionId | null;
-  rivalAlertText: string | null;
-  worldBackbone?: HudWorldBackboneSnapshot;
-}
-
-export interface HudNetReconnect {
-  attempt: number;
-  remainingSec: number;
-  roomCode: string;
-}
-
-export interface HudNetTelemetry {
-  rttMs: number;
-  jitterMs: number;
-  interpDelayMs: number;
-  quality: 'lan' | 'good' | 'fair' | 'poor';
 }

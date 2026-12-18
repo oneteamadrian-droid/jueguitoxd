@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./ui/mobile/mobileLayout.css";
+@import "./ui/crucibleTheme.css";
 
 @layer base {
   :root {

@@ -14,9 +14,13 @@ import type { EnemyEntity, PlayerEntity, ProjectileEntity, Vec2 } from '../core/
 import type { World } from '../core/World';
 import { REGION_CELL, TERRAIN_SURFACE_CODE } from '../core/worldRegion/worldRegionTypes';
 import { RPG_FACTION_IDS, RPG_FACTION_META, type RpgFactionId } from '../data/rpgCore';
-import { CATALYST_CATALOG, RUN_FANTASY_MAP, type RunFantasyId } from '../data/runFantasies';
+import { CATALYST_CATALOG, resolveRelicFantasyTags, RUN_FANTASY_MAP, type RunFantasyId } from '../data/runFantasies';
+import type { RelicDefinition } from '../data/relics';
+import { WEAPON_META_MAP } from '../data/weapons';
 import { INCURSION_PROFILE_MAP } from '../data/incursionProfiles';
 import { SYNERGY_COMBAT_VALUES } from '../data/synergyBalance';
+import { getEffectiveWeaponFantasyTags } from './decisionNodeEffects';
+import { completeOnboardingCue, evaluateDiegeticOnboarding } from './diegeticOnboarding';
 import { FACTION_ALLY_THRESHOLD, getCoreFactionRep, getHubServiceCostMultiplier } from './factionWorldState';
 import { evaluatePlayerSynergies, hasFantasyTier, markPlayerSynergiesDirty } from './synergyEvaluator';
 import { advancePeakMomentCharge, onMpCycleCompleted } from './synergyPeakMoments';
@@ -152,6 +156,7 @@ export function trySpawnVaporConductorCloud(world: World, x: number, y: number, 
   };
   sys.steamClouds.push(cloud);
   world.spawnParticles(wx, wy, '#bae6fd', 12, 130, [2.4, 5.2]);
+  completeOnboardingCue(world, 'first_terrain_play');
   return cloud;
 }
 
@@ -224,6 +229,7 @@ export function tryExecuteEnemyPitFall(
   world.spawnShockwave(enemy.x, enemy.y, 88, '#38bdf8', 0.3);
   world.spawnFloatingText(safeEdge.x, safeEdge.y - 30, '✦ CAÍDA AL ABISMO +10 MP', '#38bdf8', 1.15);
   recordCrucibleStyleEvent(world, 'pit_kill');
+  completeOnboardingCue(world, 'first_terrain_play');
   return { executed: true, manaRestored: PIT_EXECUTION_MANA_GAIN, hitstopMs: PIT_EXECUTION_HITSTOP_MS, safeLootPos: safeEdge };
 }
 
@@ -251,6 +257,7 @@ export function updateSystemicInterconnect(world: World, dt: number): void {
     if (!enemy || enemy.dying) { delete sys.displacedByEnemyId[id]; continue; }
     tryExecuteEnemyPitFall(world, enemy, rec.source, rec.ownerSlot);
   }
+  evaluateDiegeticOnboarding(world, dt);
 }
 
 export function getSystemicDraftWeightMultiplier(
@@ -289,6 +296,54 @@ export function getSystemicDraftWeightMultiplier(
 export const markFirstDraftAttunementConsumed = (world: World): void => {
   ensureSystemicState(world).firstDraftAttunementConsumed = true;
 };
+
+/**
+ * Extends first-draft attunement: on the first relic draft/chest of any run, deterministically
+ * (`world.rngs.loot`) guarantees >= 1 offered relic shares a Fantasy tag with the equipped starting
+ * weapon so the player can activate a Tier-2 Synergy immediately, while respecting Hub Attunement.
+ */
+export function applyFirstDraftAttunement(
+  world: World,
+  player: PlayerEntity,
+  pool: readonly RelicDefinition[],
+): RelicDefinition[] {
+  const sys = ensureSystemicState(world);
+  if (sys.firstDraftAttunementConsumed || pool.length === 0) return [];
+  const equippedId = player.activeWeapon ?? player.unlockedWeapons[0];
+  const baseTags = equippedId ? WEAPON_META_MAP[equippedId].fantasyTags : WEAPON_META_MAP.flick.fantasyTags;
+  const weaponTags: readonly RunFantasyId[] = equippedId
+    ? getEffectiveWeaponFantasyTags(world, player.slot, equippedId, baseTags)
+    : baseTags;
+  const save = getCachedWorldSaveV2();
+  const attunedTag =
+    save.hubAttunementTag && hasCodexMilestone(save, 'hub_attunement') ? save.hubAttunementTag : undefined;
+
+  const weaponMatches = pool.filter((def) =>
+    resolveRelicFantasyTags(def.id, def.tags).some((t) => weaponTags.includes(t)),
+  );
+  const bothMatches = attunedTag
+    ? weaponMatches.filter((def) => resolveRelicFantasyTags(def.id, def.tags).includes(attunedTag))
+    : [];
+
+  if (bothMatches.length > 0) {
+    return [world.rngs.loot.pick(bothMatches)];
+  }
+  const guaranteed: RelicDefinition[] = [];
+  if (weaponMatches.length > 0) {
+    guaranteed.push(world.rngs.loot.pick(weaponMatches));
+  }
+  if (attunedTag) {
+    const attunedMatches = pool.filter(
+      (def) =>
+        !guaranteed.some((g) => g.id === def.id) &&
+        resolveRelicFantasyTags(def.id, def.tags).includes(attunedTag),
+    );
+    if (attunedMatches.length > 0) {
+      guaranteed.push(world.rngs.loot.pick(attunedMatches));
+    }
+  }
+  return guaranteed;
+}
 
 /** Grants a Smuggled Relic adding +1 rank to 2 distinct Fantasies simultaneously (Catalyst bridge). */
 export function grantSmuggledRelic(
@@ -365,5 +420,6 @@ export function onT3ChannelInterruptedSystemic(
   }
   onCrucibleParryOrT3Interrupt(world, interrupter, 't3_interrupt');
   triggerCorruptionClarityRelief(world);
+  if (interrupter.slot === world.localSlot) completeOnboardingCue(world, 'first_t3_interrupt');
   return { cdTrimmedSec: T3_INTERRUPT_COOLDOWN_TRIM_SEC, triggeredMpCycle, triggeredParryRiposte };
 }

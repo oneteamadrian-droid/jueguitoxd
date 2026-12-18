@@ -271,6 +271,11 @@ export function activateWorldWaypoint(
   save.securedShards += carried;
   world.shards = 0;
   resetEncounterReviveCaps(world);
+  if (world.runtime.onboarding) {
+    world.runtime.onboarding.mapWaypointPrompted = true;
+  } else {
+    world.runtime.onboarding = { activeCueId: null, activeCueTimer: 0, heatReachedHigh: false, mapWaypointPrompted: true };
+  }
   save = updateCachedWorldSaveV2(save, storage);
   const local = world.getLocalPlayer();
   world.spawnShockwave(wp.x, wp.y, 130, '#38bdf8', 0.36);

@@ -18,6 +18,7 @@ import { scalePassiveProcDamage } from './weapons/combatCommitmentAndParry';
 import { getThermalVentDecisionModifiers } from './decisionNodeEffects';
 import { damageRegionSecretWallInBlast } from './worldRegionCollision';
 import { recordCrucibleStyleEvent } from './crucibleRuntime';
+import { completeOnboardingCue } from './diegeticOnboarding';
 
 export function trySynProc(world: World, slot: number, key: string, icd: number): boolean {
   return tryConsumeUnifiedProc(world.runtime.procContext, slot, `syn:${key}`, icd, false);
@@ -216,6 +217,7 @@ export function executeThermalVent(world: World, player: PlayerEntity, rt: Playe
   const ventMod = getThermalVentDecisionModifiers(world);
   const ventRadius = Math.round(SYNERGY_COMBAT_VALUES.overheatVentRadius * ventMod.radiusMult);
   player.triggerHeat = 0;
+  if (player.slot === world.localSlot) completeOnboardingCue(world, 'first_heat');
   world.spawnShockwave(player.x, player.y, ventRadius, '#f97316', 0.3);
   world.spawnFloatingText(player.x, player.y - 34, 'PURGA TÉRMICA', '#f97316', 0.96);
   damageRegionSecretWallInBlast(world, player.x, player.y, ventRadius, 'explosive');

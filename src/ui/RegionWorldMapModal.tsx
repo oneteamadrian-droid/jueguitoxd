@@ -12,6 +12,7 @@ import type { HudSnapshot } from '../core/types';
 import { INCURSION_PROFILE_MAP } from '../data/incursionProfiles';
 import { CRUCIBLE_MUTATOR_MAP } from '../data/crucibleMutators';
 import { getSectorSecretId } from '../systems/worldRegionSecrets';
+import { CruciblePanelShell } from './CruciblePanelShell';
 
 interface RegionWorldMapModalProps {
   hud: HudSnapshot;
@@ -103,53 +104,42 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
   const canvasH = PAD_Y * 2 + (maxRow + 1) * NODE_H + maxRow * ROW_GAP;
 
   return (
-    <div
-      data-testid="region-world-map-modal"
-      className="fixed inset-0 z-40 pointer-events-auto flex items-center justify-center bg-black/80 p-3 select-none"
-    >
-      <div className="y2k-cut bg-[#080a10] border border-[#fb923c]/80 max-w-5xl w-full max-h-[92vh] overflow-auto p-4 flex flex-col gap-3 text-[#e5dfd2]">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
-          <div>
-            <div className="font-mono text-[10px] uppercase tracking-widest text-[#fb923c] font-bold">
-              MAPA REGIONAL [M] · {region.sectors.length} SECTORES · {discoveredSet.size}/{region.sectors.length} DESCUBIERTOS
-            </div>
-            <div className="font-display text-lg font-extrabold uppercase text-[#f8fafc] flex items-center gap-2">
-              <span>{region.title}</span>
-              {conquered && (
-                <span className="px-2 py-0.5 bg-[#291f07] border border-[#fde047] font-mono text-[10px] text-[#fde047]">
-                  ♛ REGIÓN CONQUISTADA
-                </span>
-              )}
-              {crucible && (
-                <span
-                  data-testid="world-map-rift-pressure"
-                  className="px-2 py-0.5 bg-[#2a0a2e] border border-[#c026d3] font-mono text-[10px] text-[#f0abfc]"
-                >
-                  ◈ PRESIÓN GRIETA {crucible.riftPressure}/5 · CRISOL {crucible.crucibleLevel}
-                </span>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {canFastTravel && hud.phase !== 'hub' && (
-              <button
-                type="button"
-                onClick={() => onFastTravel(HUB_WAYPOINT_ID)}
-                className="y2k-cut-sm px-2.5 py-1.5 bg-[#10202b] hover:bg-[#173042] border border-[#38bdf8] font-mono text-[11px] font-bold text-[#7dd3fc] cursor-pointer"
-              >
-                ◈ Viajar a Ciudad-Hub
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-2.5 py-1 font-mono text-xs border border-white/25 hover:border-[#fde047] cursor-pointer"
+    <CruciblePanelShell
+      testId="region-world-map-modal"
+      accent={crucible && crucible.riftPressure > 0 ? 'violet' : 'gold'}
+      maxWidthClass="max-w-5xl"
+      eyebrow={`MAPA REGIONAL [M] · ${region.sectors.length} SECTORES · ${discoveredSet.size}/${region.sectors.length} DESCUBIERTOS`}
+      title={
+        <>
+          <span>{region.title}</span>
+          {conquered && (
+            <span className="y2k-cut-sm px-2 py-0.5 bg-[#291f07] border border-[#f5c469] font-mono text-[10px] text-[#fde68a]">
+              ♛ REGIÓN CONQUISTADA
+            </span>
+          )}
+          {crucible && (
+            <span
+              data-testid="world-map-rift-pressure"
+              className="y2k-cut-sm px-2 py-0.5 bg-[#2a0a2e] border border-[#a855f7] font-mono text-[10px] text-[#f0abfc]"
             >
-              ✕ [ESC]
-            </button>
-          </div>
-        </div>
+              ◈ PRESIÓN GRIETA {crucible.riftPressure}/5 · CRISOL {crucible.crucibleLevel}
+            </span>
+          )}
+        </>
+      }
+      headerActions={
+        canFastTravel && hud.phase !== 'hub' ? (
+          <button
+            type="button"
+            onClick={() => onFastTravel(HUB_WAYPOINT_ID)}
+            className="y2k-cut-sm px-2.5 py-1.5 bg-[#0e202c] hover:bg-[#173042] border border-[#22d3ee] font-mono text-[11px] font-bold text-[#7dd3fc] cursor-pointer"
+          >
+            ◈ Viajar a Ciudad-Hub
+          </button>
+        ) : undefined
+      }
+      onClose={onClose}
+    >
 
         {/* Sub-biome legend + Fast-travel status */}
         <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
@@ -302,7 +292,6 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
             })}
           </div>
         </div>
-      </div>
-    </div>
+    </CruciblePanelShell>
   );
 };

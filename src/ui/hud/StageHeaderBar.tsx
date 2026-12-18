@@ -1,5 +1,6 @@
 import React from 'react';
-import type { BossHudInfo, ExitDirection, RoomMutatorHudInfo, StageMinimapSnapshot } from '../../core/types';
+import type { BossHudInfo, ExitDirection, HudBossStatusChips, RoomMutatorHudInfo, StageMinimapSnapshot } from '../../core/types';
+import { resolveBossPhaseNotches } from '../../systems/crucibleHudLogic';
 
 const DIRECTION_LABEL: Record<ExitDirection, string> = {
   north: 'Norte',
@@ -34,6 +35,9 @@ export interface StageHeaderBarProps {
   riskSkulls?: 0 | 1 | 2 | 3;
   secretWallFound?: boolean;
   stageMinimap?: StageMinimapSnapshot | null;
+  bossStatus?: HudBossStatusChips | null;
+  riftPressure?: number;
+  corruptedSectorActive?: boolean;
 }
 
 export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
@@ -56,12 +60,19 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
   riskSkulls = 0,
   secretWallFound = false,
   stageMinimap = null,
+  bossStatus = null,
+  riftPressure = 0,
+  corruptedSectorActive = false,
 }) => {
   if (boss) {
     const hpPct = Math.max(0, Math.min(100, (boss.hp / Math.max(1, boss.maxHp)) * 100));
     const fillColor =
-      boss.phase === 3 ? '#d92638' : boss.phase === 2 ? boss.sigilColor : boss.accentColor;
-    const borderColor = boss.phaseFlash || boss.phaseTransitioning ? '#e5dfd2' : boss.accentColor;
+      boss.phase === 3 ? '#e11d48' : boss.phase === 2 ? boss.sigilColor : boss.accentColor;
+    const borderColor = boss.phaseFlash || boss.phaseTransitioning ? '#f5c469' : boss.accentColor;
+    const phaseNotches =
+      bossStatus && bossStatus.phaseThresholds.length > 0
+        ? bossStatus.phaseThresholds
+        : resolveBossPhaseNotches({ archetype: boss.archetype, name: boss.name });
 
     return (
       <div className="w-full flex flex-col items-center gap-1.5">
@@ -106,8 +117,8 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
             </span>
           </div>
 
-          {/* 3-phase grimoire HP bar with bold 33% and 66% threshold notches */}
-          <div className="relative h-3 sm:h-3.5 w-full bg-[#060609] overflow-hidden border border-[#4a4e59]">
+          {/* Phase HP bar with notches read from each boss's own phase thresholds */}
+          <div className="relative h-3 sm:h-3.5 w-full bg-[#060609] overflow-hidden border border-[#4e5d73]">
             <div
               className="h-full transition-[width] duration-75"
               style={{
@@ -115,17 +126,36 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
                 backgroundColor: boss.phaseFlash ? '#ffffff' : fillColor,
               }}
             />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 w-[3px] bg-[#060609] border-x border-[#e5dfd2]/80"
-              style={{ left: '33.33%' }}
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 w-[3px] bg-[#060609] border-x border-[#e5dfd2]/80"
-              style={{ left: '66.66%' }}
-            />
+            {phaseNotches.map((threshold, idx) => (
+              <div
+                key={`${threshold}-${idx}`}
+                data-testid={`boss-phase-notch-${idx}`}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 w-[3px] bg-[#060609] border-x border-[#f5c469]/90"
+                style={{ left: `${+(threshold * 100).toFixed(2)}%` }}
+              />
+            ))}
           </div>
+
+          {(bossStatus?.fractured || bossStatus?.exposed || bossStatus?.t3Channeling) && (
+            <div data-testid="boss-status-chips" className="mt-1.5 flex flex-wrap items-center gap-1 font-mono text-[9px] font-extrabold uppercase tracking-wider">
+              {bossStatus.fractured && (
+                <span className="y2k-cut-sm px-1.5 py-0.5 bg-[#2a1f0b] border border-[#f5c469] text-[#fde68a]">
+                  ◆ FRACTURA
+                </span>
+              )}
+              {bossStatus.exposed && (
+                <span className="y2k-cut-sm px-1.5 py-0.5 bg-[#2b0c12] border border-[#e11d48] text-[#fda4af]">
+                  ▼ EXPUESTO
+                </span>
+              )}
+              {bossStatus.t3Channeling && (
+                <span className="y2k-cut-sm px-1.5 py-0.5 bg-[#09212a] border border-[#22d3ee] text-[#bae6fd] animate-pulse">
+                  ◎ T3{bossStatus.t3ChannelName ? ` · ${bossStatus.t3ChannelName}` : ' CANAL'}
+                </span>
+              )}
+            </div>
+          )}
 
           {boss.shield > 0 && (
             <div className="mt-1 h-1.5 w-full bg-[#060609] border border-[#3a3e47] overflow-hidden">
@@ -177,8 +207,16 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
                   {'☠'.repeat(riskSkulls)}
                 </span>
               )}
-              {isEliteRoom && <span className="text-[#d92638]">· ÉLITE</span>}
+              {isEliteRoom && <span className="text-[#e11d48]">· ▲ ÉLITE</span>}
               {secretWallFound && <span className="text-[#fde047]">· ★ SECRETO</span>}
+              {(riftPressure > 0 || corruptedSectorActive) && (
+                <span
+                  data-testid="sector-rift-pressure-badge"
+                  className="y2k-cut-sm px-1.5 py-0.5 text-[9px] font-mono font-extrabold uppercase tracking-[0.12em] border border-[#a855f7] bg-[#210d30] text-[#e9d5ff]"
+                >
+                  ◈ GRIETA P{riftPressure}
+                </span>
+              )}
               {roomMutator && (
                 <span
                   data-testid="room-mutator-badge"

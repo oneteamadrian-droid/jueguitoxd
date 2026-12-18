@@ -22,6 +22,7 @@ import { ALL_RUN_FANTASY_IDS, RUN_FANTASY_MAP, type RunFantasyId } from '../../d
 import { WEAPON_META_MAP } from '../../data/weapons';
 import { WaypointFastTravelModal } from './WorldBackboneModals';
 import { CrucibleSeedBoardModal } from '../CrucibleSeedBoardModal';
+import { CruciblePanelShell } from '../CruciblePanelShell';
 
 interface DecisionHudAndModalProps {
   decisions?: HudDecisionSnapshot;
@@ -96,29 +97,33 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
         </div>
       )}
 
-      {/* Decision Node Modal */}
+      {/* Decision Node Modal wrapped in unified Forged Crucible shell */}
       {modal && (
-        <div
-          data-testid={`decision-modal-${modal.kind}`}
-          className="fixed inset-0 z-40 pointer-events-auto flex items-center justify-center bg-black/75 p-3"
+        <CruciblePanelShell
+          testId={`decision-modal-${modal.kind}`}
+          accent={modal.kind === 'shrine' || modal.kind === 'risk_pact' ? 'crimson' : modal.kind === 'waypoint' ? 'cyan' : 'gold'}
+          eyebrow={
+            modal.kind === 'shrine'
+              ? 'NODO DE SACRIFICIO // RIESGO Y RECOMPENSA'
+              : modal.kind === 'camp_forge'
+                ? `FORJA DE CAMPAÑA // ${decisions.forgeUsesRemaining} USOS`
+                : modal.kind === 'risk_pact'
+                  ? 'PACTO DE RIESGO // 0% INFLACIÓN DE HP'
+                  : modal.kind === 'waypoint'
+                    ? 'RED DE VIAJE RÁPIDO // WORLDSAVEV2'
+                    : 'EVENTO REACTIVO // DECISIÓN DE BUILD'
+          }
+          title={
+            <>
+              {modal.kind === 'shrine' && '✦ Santuario de Sacrificio & Altar de Apuesta'}
+              {modal.kind === 'camp_forge' && `⚒ Forja de Campamento (${decisions.forgeUsesRemaining} usos)`}
+              {modal.kind === 'risk_pact' && (modal.incursionProfile ? `❖ Incursión: ${INCURSION_PROFILE_MAP[modal.incursionProfile].name}` : '⚔ Pacto de Riesgo Opcional')}
+              {modal.kind === 'waypoint' && '✦ Punto de Viaje Rápido'}
+              {modal.kind === 'reactive_event' && modal.eventId && `${REACTIVE_EVENT_MAP[modal.eventId].glyph} ${REACTIVE_EVENT_MAP[modal.eventId].title}`}
+            </>
+          }
+          onClose={() => dispatch({ kind: 'close_modal' })}
         >
-          <div className="y2k-cut bg-[#0b0e16] border border-[#c9973e] max-w-xl w-full p-4 flex flex-col gap-3 text-[#e5dfd2]">
-            <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
-              <div className="font-display font-bold text-base uppercase tracking-wider text-[#fde047]">
-                {modal.kind === 'shrine' && '✦ Santuario de Sacrificio & Altar de Apuesta'}
-                {modal.kind === 'camp_forge' && `⚒ Forja de Campamento (${decisions.forgeUsesRemaining} usos)`}
-                {modal.kind === 'risk_pact' && (modal.incursionProfile ? `❖ Incursión: ${INCURSION_PROFILE_MAP[modal.incursionProfile].name}` : '⚔ Pacto de Riesgo Opcional (Sin +HP)')}
-                {modal.kind === 'waypoint' && '✦ Punto de Viaje Rápido'}
-                {modal.kind === 'reactive_event' && modal.eventId && `${REACTIVE_EVENT_MAP[modal.eventId].glyph} ${REACTIVE_EVENT_MAP[modal.eventId].title}`}
-              </div>
-              <button
-                type="button"
-                onClick={() => dispatch({ kind: 'close_modal' })}
-                className="px-2 py-1 font-mono text-xs border border-white/20 hover:border-[#fde047] cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
 
             {modal.vote && (
               <div className="px-2.5 py-1 bg-[#171b26] border border-[#38bdf8]/50 font-mono text-[11px] text-[#bae6fd]">
@@ -145,8 +150,8 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
                     <div className="font-mono text-xs font-bold" style={{ color: p.accentColor }}>
                       {p.glyph} {p.name} ({p.durationStages} etapas)
                     </div>
-                    <div className="text-xs text-[#d6d3cb]">{p.benefit}</div>
-                    <div className="text-[11px] text-[#fda4af]">Coste: {p.cost}</div>
+                    <div className="text-xs crucible-payoff-line mt-1">✦ {p.benefit}</div>
+                    <div className="text-[11px] crucible-cost-line mt-0.5">▲ Coste: {p.cost}</div>
                   </button>
                 ))}
                 {modal.wagerPreview && (
@@ -306,8 +311,8 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
                     <div className="font-mono text-xs font-bold" style={{ color: rp.accentColor }}>
                       {rp.glyph} {rp.name}
                     </div>
-                    <div className="text-xs text-[#e5dfd2]">{rp.ruleEffect}</div>
-                    <div className="text-[11px] text-[#fde047]">{rp.payoffSummary}</div>
+                    <div className="text-xs crucible-cost-line mt-1">▲ {rp.ruleEffect}</div>
+                    <div className="text-[11px] crucible-payoff-line mt-0.5">✦ {rp.payoffSummary}</div>
                   </button>
                 ))}
                 <button
@@ -358,8 +363,7 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
                 </button>
               </div>
             )}
-          </div>
-        </div>
+        </CruciblePanelShell>
       )}
       {showCrucibleBoard && crucible && (
         <CrucibleSeedBoardModal

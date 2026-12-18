@@ -8,6 +8,7 @@ import type { HudCrucibleEndgameSnapshot } from '../core/crucibleEndgameTypes';
 import type { DecisionActionPayload } from '../core/controller/controllerDecisions';
 import { deriveDailyCrucibleConfig, getUtcDateString } from '../core/seeds/runSeedManager';
 import { CRUCIBLE_MUTATOR_MAP, CRUCIBLE_MUTATORS } from '../data/crucibleMutators';
+import { CruciblePanelShell } from './CruciblePanelShell';
 
 interface CrucibleSeedBoardModalProps {
   crucible: HudCrucibleEndgameSnapshot;
@@ -42,35 +43,24 @@ export const CrucibleSeedBoardModal: React.FC<CrucibleSeedBoardModalProps> = ({
   };
 
   return (
-    <div
-      data-testid="crucible-seed-board-modal"
-      className="fixed inset-0 z-40 pointer-events-auto flex items-center justify-center bg-black/80 p-3 select-none"
+    <CruciblePanelShell
+      testId="crucible-seed-board-modal"
+      accent="violet"
+      maxWidthClass="max-w-4xl"
+      eyebrow="CRISIS DE LA GRIETA · CRISOL CUALITATIVO (0% INFLACIÓN DE HP)"
+      title={
+        <>
+          <span>Tablero del Crisol &amp; Semillas</span>
+          <span className="y2k-cut-sm px-2 py-0.5 bg-[#2a0a2e] border border-[#a855f7] font-mono text-[10px] text-[#f5d0fe]">
+            ◈ PRESIÓN {crucible.riftPressure}/5
+          </span>
+          <span className="y2k-cut-sm px-2 py-0.5 bg-[#0c1a27] border border-[#22d3ee] font-mono text-[10px] text-[#7dd3fc]">
+            ◎ NIVEL {crucible.crucibleLevel}/{crucible.maxSelectableLevel} · PURIFICADOS {crucible.purifiedSectorsCount}
+          </span>
+        </>
+      }
+      onClose={onClose}
     >
-      <div className="y2k-cut bg-[#080a12] border border-[#c026d3]/85 max-w-4xl w-full max-h-[92vh] overflow-auto p-4 flex flex-col gap-3 text-[#e5dfd2]">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
-          <div>
-            <div className="font-mono text-[10px] uppercase tracking-widest text-[#e879f9] font-bold">
-              CRISIS DE LA GRIETA · CRISOL CUALITATIVO (0% INFLACIÓN DE HP)
-            </div>
-            <div className="font-display text-lg font-extrabold uppercase text-[#f8fafc] flex flex-wrap items-center gap-2">
-              <span>Tablero del Crisol &amp; Semillas</span>
-              <span className="px-2 py-0.5 bg-[#2a0a2e] border border-[#e879f9] font-mono text-[10px] text-[#f5d0fe]">
-                PRESIÓN {crucible.riftPressure}/5
-              </span>
-              <span className="px-2 py-0.5 bg-[#121629] border border-[#38bdf8] font-mono text-[10px] text-[#7dd3fc]">
-                NIVEL {crucible.crucibleLevel}/{crucible.maxSelectableLevel} · PURIFICADOS {crucible.purifiedSectorsCount}
-              </span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-2.5 py-1 font-mono text-xs border border-white/25 hover:border-[#fde047] cursor-pointer"
-          >
-            ✕ [ESC]
-          </button>
-        </div>
 
         {/* Shared Seed CRU-XXXX-XX + Daily Card */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -205,8 +195,8 @@ export const CrucibleSeedBoardModal: React.FC<CrucibleSeedBoardModalProps> = ({
                       {active ? '✓ ACTIVO' : atCap ? 'LÍMITE' : 'AÑADIR'}
                     </span>
                   </div>
-                  <div className="text-[10px] text-[#fda4af] mt-1">⚠ {m.hostileRule}</div>
-                  <div className="text-[10px] text-[#86efac] mt-0.5">✦ {m.payoff}</div>
+                  <div className="text-[10px] crucible-cost-line mt-1">▲ {m.hostileRule}</div>
+                  <div className="text-[10px] crucible-payoff-line mt-0.5">✦ {m.payoff}</div>
                   <div className="text-[9px] mt-1 flex items-center justify-between text-[#c4b5fd]">
                     <span>Trofeo: {m.relicName}</span>
                     <span className={relicUnlocked ? 'text-[#fde047] font-bold' : 'text-[#94a3b8]'}>
@@ -218,7 +208,6 @@ export const CrucibleSeedBoardModal: React.FC<CrucibleSeedBoardModalProps> = ({
             })}
           </div>
         </div>
-      </div>
-    </div>
+    </CruciblePanelShell>
   );
 };

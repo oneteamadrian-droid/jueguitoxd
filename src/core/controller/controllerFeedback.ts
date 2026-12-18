@@ -1,87 +1,24 @@
 import type { GameController } from '../GameController';
 import { FEEL } from '../../data/feel';
-import { triggerClimaxMicroPunch, triggerPeakMomentFraming } from '../../systems/atmosphereAndCamera';
+import { completeOnboardingCue } from '../../systems/diegeticOnboarding';
 import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { interactWorldRegionInController } from './controllerWorldRegion';
-import { BOSS_INTRO_DURATION, emitHudNow, type ControllerState } from './controllerState';
+import { emitHudNow, type ControllerState } from './controllerState';
+import {
+  enterBossIntro,
+  haptic,
+  hitstop,
+  kickCamera,
+  slowMo,
+  syncSoundtrack,
+  trauma,
+  triggerBossKillAtmospherePulse,
+  triggerParryAtmospherePulse,
+  triggerPeakMomentAtmospherePulse,
+  triggerT3InterruptAtmospherePulse,
+} from './controllerAtmosphereBridge';
 
-export function enterBossIntro(ctrl: GameController, state: ControllerState): void {
-  ctrl.world.bossIntroTimer = BOSS_INTRO_DURATION;
-  ctrl.audio.setMusicState('paused', ctrl.world.room.biomeId, false);
-  ctrl.audio.playBossIntroStinger();
-  ctrl.input.clearAll();
-  ctrl.fsm.forceSet('boss_intro');
-  emitHudNow(ctrl, state);
-}
-
-export function syncSoundtrack(ctrl: GameController): void {
-  const biome = ctrl.world.room.biomeId;
-  if (ctrl.fsm.is('title')) {
-    ctrl.audio.setMusicState('title', biome, false);
-    return;
-  }
-  if (ctrl.fsm.is('paused') || ctrl.fsm.is('boss_intro')) {
-    ctrl.audio.setMusicState('paused', biome, false);
-    return;
-  }
-  if (ctrl.fsm.is('upgrade')) {
-    ctrl.audio.setMusicState('explore', biome, false);
-    return;
-  }
-  if (ctrl.fsm.is('playing')) {
-    const boss = ctrl.world.getLivingBoss();
-    if (ctrl.world.room.isBossRoom && boss) {
-      ctrl.audio.setMusicState('boss', biome, boss.bossPhase);
-    } else if (ctrl.world.livingEnemyCount() > 0) {
-      ctrl.audio.setMusicState('combat', biome, false);
-    } else {
-      ctrl.audio.setMusicState('explore', biome, false);
-    }
-    return;
-  }
-  ctrl.audio.setMusicState('explore', biome, false);
-}
-
-/** Differentiated hit-stop: solo pauses sim; co-op freezes local presentation only (never stalls net ticks). */
-function hitstop(ctrl: GameController, seconds: number, targetEntityId: number | null = null): void {
-  const isCoop = ctrl.world.netRole !== 'solo' || ctrl.world.players.length > 1;
-  ctrl.loop.triggerHitstop(seconds, { isCoop, targetEntityId });
-}
-
-/** Epic brief slow-motion strictly restricted to solo sessions so co-op never desyncs. */
-function slowMo(ctrl: GameController, scale: number, durationSec: number): void {
-  if (
-    ctrl.world.netRole !== 'solo' ||
-    ctrl.world.multiplayerMode !== 'solo' ||
-    ctrl.world.players.length > 1
-  ) {
-    return;
-  }
-  ctrl.loop.triggerSlowMo(scale, durationSec);
-}
-
-/** With several players shooting at once, screen shake is damped so it stays readable. */
-function trauma(ctrl: GameController, amount: number): void {
-  const factor = ctrl.world.netRole === 'solo' ? 1 : FEEL.shake.coopAttenuation;
-  ctrl.camera.addTrauma(amount * factor);
-}
-
-/** Directional recoil/impact kick on the camera, damped in co-op. */
-function kickCamera(ctrl: GameController, dx: number, dy: number, force: number): void {
-  const factor = ctrl.world.netRole === 'solo' ? 1 : FEEL.shake.coopAttenuation;
-  ctrl.camera.kick(dx, dy, force * factor);
-}
-
-/** Short vibration on phones that support it (damage, dash, big kills). Never throws. */
-function haptic(ctrl: GameController, ms: number): void {
-  try {
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' && ctrl.world.localHaptics) {
-      navigator.vibrate(ms);
-    }
-  } catch {
-    /* unsupported browser: ignore */
-  }
-}
+export { enterBossIntro, syncSoundtrack };
 
 export function pollGamepad(ctrl: GameController, state: ControllerState): void {
   state.gamepad.poll(ctrl.input, {
@@ -138,13 +75,8 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     const me = ctrl.world.getLocalPlayer();
     const isHammer = me.activeWeapon === 'furnace_hammer';
     if (deflected > 0) {
-      const bossParryMs = ctrl.world.runtime.arenaBoss?.lastParryHitstopMs ?? 0;
-      if (bossParryMs > 0 && ctrl.world.runtime.arenaBoss) ctrl.world.runtime.arenaBoss.lastParryHitstopMs = 0;
-      hitstop(ctrl, bossParryMs > 0 ? bossParryMs / 1000 : FEEL.hitstop.perfectParry);
-      triggerClimaxMicroPunch(ctrl.world, { hitstopDelaySec: FEEL.hitstop.perfectParry * 0.45 });
-      ctrl.renderer.notifyParryPulse?.(0.24);
-      trauma(ctrl, FEEL.shake.trauma.meleeParry);
-      kickCamera(ctrl, -Math.cos(angle), -Math.sin(angle), FEEL.shake.kickForce.parry);
+      triggerParryAtmospherePulse(ctrl, angle);
+      completeOnboardingCue(ctrl.world, 'first_parry');
     } else if (hits > 0) {
       trauma(ctrl, FEEL.shake.trauma.meleeHit);
       if (isHammer) kickCamera(ctrl, -Math.cos(angle), -Math.sin(angle), FEEL.shake.kickForce.furnaceHammer);
@@ -213,11 +145,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
   ctrl.bus.on('enemyChannelInterrupted', ({ enemyId, x, y }) => {
     if (!ctrl.fsm.is('playing')) return;
     ctrl.audio.playChannelInterrupt();
-    hitstop(ctrl, FEEL.hitstop.t3Interrupt, enemyId);
-    triggerClimaxMicroPunch(ctrl.world, { hitstopDelaySec: FEEL.hitstop.t3Interrupt * 0.45 });
-    trauma(ctrl, FEEL.shake.trauma.shieldBreak);
-    const me = ctrl.world.getLocalPlayer();
-    kickCamera(ctrl, me.x - x, me.y - y, FEEL.shake.kickForce.t3Interrupt);
+    triggerT3InterruptAtmospherePulse(ctrl, enemyId, x, y);
   });
   ctrl.bus.on('shieldClanged', () => { if (ctrl.fsm.is('playing')) ctrl.audio.playShieldClang(); });
 
@@ -261,9 +189,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     hitstop(ctrl, isPit ? 0.055 : arenaBossMs > 0 ? arenaBossMs / 1000 : isBoss ? FEEL.hitstop.killBoss : isElite ? FEEL.hitstop.killElite : FEEL.hitstop.kill, isPit ? enemyId : undefined);
     trauma(ctrl, isBoss ? FEEL.shake.trauma.killBoss : isElite ? FEEL.shake.trauma.killElite : FEEL.shake.trauma.killNormal);
     if (isBoss) {
-      triggerClimaxMicroPunch(ctrl.world, { hitstopDelaySec: FEEL.hitstop.killBoss * 0.4 });
-      slowMo(ctrl, FEEL.slowMo.bossKillScale, FEEL.slowMo.bossKillDurationSec);
-      syncSoundtrack(ctrl);
+      triggerBossKillAtmospherePulse(ctrl);
     } else if (!ctrl.world.room.isBonusRoom && ctrl.world.livingEnemyCount() === 0) {
       slowMo(ctrl, FEEL.slowMo.roomClearScale, FEEL.slowMo.roomClearDurationSec);
     }
@@ -321,9 +247,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
   ctrl.bus.on('peakMomentTriggered', (ev) => {
     ctrl.audio.playPeakMomentStinger(ev.fantasyId.length + ev.slot, ctrl.world.getLocalPlayer().hp <= 2);
     ctrl.renderer.notifyPeakMoment?.(ev);
-    hitstop(ctrl, FEEL.hitstop.peakMoment);
-    triggerPeakMomentFraming(ctrl.world, FEEL.hitstop.peakMoment * 0.45);
-    trauma(ctrl, FEEL.shake.trauma.bossPhase * 0.85);
+    triggerPeakMomentAtmospherePulse(ctrl);
   });
 
   ctrl.bus.on('chaliceDryFire', () => {
@@ -360,17 +284,17 @@ function switchWeaponSlotShortcut(ctrl: GameController, state: ControllerState, 
 
 export function handleShortcut(ctrl: GameController, state: ControllerState, code: string): void {
   const phase = ctrl.fsm.phase;
-    if (phase === 'title') { if (code === 'Enter' || code === 'Space') ctrl.enterCityHub(undefined, true); return; }
-    if (phase === 'hub') {
-      if (code === 'KeyE') ctrl.interactHubStation();
-      else if (code === 'Digit1') switchWeaponSlotShortcut(ctrl, state, 0);
-      else if (code === 'Digit2') switchWeaponSlotShortcut(ctrl, state, 1);
-      else if (code === 'KeyV') ctrl.cycleWeapon(1);
-      else if (code === 'Escape') { if (ctrl.world.netRole !== 'solo') ctrl.pause(); else ctrl.returnToTitle(); }
-      return;
-    }
-    if (phase === 'boss_intro') { if (code === 'Space' || code === 'Enter' || code === 'Escape') ctrl.skipBossIntro(); return; }
-    if (code === 'KeyN') { ctrl.toggleMute(); return; }
+  if (phase === 'title') { if (code === 'Enter' || code === 'Space') ctrl.enterCityHub(undefined, true); return; }
+  if (phase === 'hub') {
+    if (code === 'KeyE') ctrl.interactHubStation();
+    else if (code === 'Digit1') switchWeaponSlotShortcut(ctrl, state, 0);
+    else if (code === 'Digit2') switchWeaponSlotShortcut(ctrl, state, 1);
+    else if (code === 'KeyV') ctrl.cycleWeapon(1);
+    else if (code === 'Escape') { if (ctrl.world.netRole !== 'solo') ctrl.pause(); else ctrl.returnToTitle(); }
+    return;
+  }
+  if (phase === 'boss_intro') { if (code === 'Space' || code === 'Enter' || code === 'Escape') ctrl.skipBossIntro(); return; }
+  if (code === 'KeyN') { ctrl.toggleMute(); return; }
 
   if (phase === 'playing') {
     if (code === 'Escape' || code === 'KeyP') {

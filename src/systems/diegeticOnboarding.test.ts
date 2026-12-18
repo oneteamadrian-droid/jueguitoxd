@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { World } from '../core/World';
+import { createDefaultWorldSaveV2, loadWorldSaveV2, resetWorldSaveV2CacheForTest } from '../core/save/worldSaveStore';
+import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
+import { ARENA_BOSS_MAP } from '../data/arenaBosses';
+import { BOSS_MAP } from '../data/bosses';
+import { RELIC_MAP } from '../data/relics';
+import { resolveRelicFantasyTags } from '../data/runFantasies';
+import { TELEGRAPH_TIERS } from '../data/telegraphRules';
+import { WEAPON_META_MAP } from '../data/weapons';
+import { EventBus } from '../engine/EventBus';
+import { SeededRng } from '../engine/SeededRng';
+import { createEnemy } from '../entities/Enemy';
+import { computeHudChromeOpacity, resolveBossPhaseNotches } from './crucibleHudLogic';
+import { ALL_DIEGETIC_CUE_IDS, completeOnboardingCue, DIEGETIC_ONBOARDING_CUE_MAP, evaluateDiegeticOnboarding, resetOnboardingProgress, triggerOnboardingCue } from './diegeticOnboarding';
+import { buildRelicDraftOptions } from './relics/relicDraft';
+
+const mem = (): RunSaveStorageLike => { const m = new Map<string, string>(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v); }, removeItem: (k) => { m.delete(k); } }; };
+test('1st draft synergy, 5 diegetic onboarding cues, chrome opacity & boss phase notches', () => {
+  const st = mem(); resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(100));
+  const wA = new World(new EventBus(), 'FIRST-SYN-77'), wB = new World(new EventBus(), 'FIRST-SYN-77'); wA.player.activeWeapon = 'shotgun'; wB.player.activeWeapon = 'shotgun';
+  const tags = WEAPON_META_MAP.shotgun.fantasyTags, dA = buildRelicDraftOptions(wA, wA.player, 3, new SeededRng('D1')), dB = buildRelicDraftOptions(wB, wB.player, 3, new SeededRng('D1'));
+  assert.deepEqual(dA.map((x) => x.id), dB.map((x) => x.id));
+  assert.ok(dA.some((o) => o.relicId && resolveRelicFantasyTags(o.relicId, RELIC_MAP[o.relicId].tags).some((t) => tags.includes(t))));
+  wA.enemies = []; assert.ok(DIEGETIC_ONBOARDING_CUE_MAP.first_t3_interrupt.text.includes(`+${TELEGRAPH_TIERS.T3.interruptManaRefund} MP`));
+  const e = createEnemy(wA.allocId(), 'feinter', { x: wA.player.x + 80, y: wA.player.y }, 1, wA.rngs.ai); e.attackState = 'windup'; e.attackTimer = 0.4; wA.enemies.push(e);
+  assert.equal(evaluateDiegeticOnboarding(wA, 0.1, st)?.id, 'first_parry'); completeOnboardingCue(wA, 'first_parry', st);
+  wA.player.triggerHeat = 0.78; assert.equal(evaluateDiegeticOnboarding(wA, 0.1, st)?.id, 'first_heat'); wA.player.triggerHeat = 0.1; evaluateDiegeticOnboarding(wA, 0.1, st);
+  e.telegraphTier = 'T3'; assert.equal(evaluateDiegeticOnboarding(wA, 0.1, st)?.id, 'first_t3_interrupt'); completeOnboardingCue(wA, 'first_t3_interrupt', st);
+  assert.equal(triggerOnboardingCue(wA, 'first_terrain_play', st)?.id, 'first_terrain_play'); completeOnboardingCue(wA, 'first_terrain_play', st);
+  assert.equal(triggerOnboardingCue(wA, 'first_map_waypoint', st)?.id, 'first_map_waypoint'); completeOnboardingCue(wA, 'first_map_waypoint', st);
+  assert.deepEqual([...(loadWorldSaveV2(st).onboardingDone ?? [])].sort(), [...ALL_DIEGETIC_CUE_IDS].sort()); resetOnboardingProgress(wA, st); assert.deepEqual(loadWorldSaveV2(st).onboardingDone, []);
+  assert.equal(computeHudChromeOpacity(true, false), 0.35); assert.equal(computeHudChromeOpacity(false, true), 0.35); assert.equal(computeHudChromeOpacity(false, false), 1.0);
+  assert.deepEqual(resolveBossPhaseNotches('crucible_architect'), ARENA_BOSS_MAP.crucible_architect.phaseThresholds); assert.deepEqual(resolveBossPhaseNotches('iron_warden'), BOSS_MAP.iron_warden.phaseThresholds);
+});
