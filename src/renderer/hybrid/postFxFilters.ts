@@ -7,10 +7,6 @@ import {
   UniformGroup,
 } from 'pixi.js';
 import type { BloomQuality } from '../../data/visualPalette';
-import {
-  createArchitectShockwaveFilter,
-  ShockwaveRingBuffer,
-} from './architectShockwaveFilter';
 
 export type { BloomQuality };
 
@@ -20,7 +16,7 @@ export interface PostFxBlurConfig {
   readonly resolution: number;
 }
 
-/** Shared post-FX tuning; calibrated at 0.62 so only bright energy, projectiles, telegraphs, and hit flashes bloom. */
+/** Shared post-FX tuning; blur presets mirror `src/renderer/visualStyle/bloomPipeline.ts`. */
 export const POST_FX_DEFAULTS = {
   bloomThreshold: 0.62,
   bloomIntensityHigh: 0.85,
@@ -31,55 +27,6 @@ export const POST_FX_DEFAULTS = {
   vignetteRadius: 0.58,
   vignetteStrength: 0.28,
 } as const;
-
-export interface BloomQualityEnv {
-  readonly reducedMotion?: boolean;
-  readonly coarsePointer?: boolean;
-  readonly maxTouchPoints?: number;
-  readonly viewportMinSide?: number;
-}
-
-/**
- * Resolves the Steam-first default bloom quality from motion, pointer, and viewport signals.
- * - `reducedMotion === true` -> `'off'`
- * - `coarsePointer === true || (maxTouchPoints > 0 && viewportMinSide <= 900)` -> `'low'`
- * - otherwise (desktop default) -> `'high'`
- */
-export function resolveDefaultBloomQuality(env?: BloomQualityEnv): BloomQuality {
-  let reducedMotion = false;
-  let coarsePointer = false;
-  let maxTouchPoints = 0;
-  let viewportMinSide = Number.POSITIVE_INFINITY;
-
-  if (env !== undefined) {
-    reducedMotion = env.reducedMotion ?? false;
-    coarsePointer = env.coarsePointer ?? false;
-    maxTouchPoints = env.maxTouchPoints ?? 0;
-    viewportMinSide = env.viewportMinSide ?? Number.POSITIVE_INFINITY;
-  } else if (typeof window !== 'undefined') {
-    try {
-      reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-    } catch {
-      reducedMotion = false;
-    }
-    try {
-      coarsePointer = Boolean(window.matchMedia?.('(pointer: coarse)').matches);
-    } catch {
-      coarsePointer = false;
-    }
-    if (typeof navigator !== 'undefined' && typeof navigator.maxTouchPoints === 'number') {
-      maxTouchPoints = navigator.maxTouchPoints;
-    }
-    const minSide = Math.min(window.innerWidth || Number.POSITIVE_INFINITY, window.innerHeight || Number.POSITIVE_INFINITY);
-    if (Number.isFinite(minSide) && minSide > 0) {
-      viewportMinSide = minSide;
-    }
-  }
-
-  if (reducedMotion) return 'off';
-  if (coarsePointer || (maxTouchPoints > 0 && viewportMinSide <= 900)) return 'low';
-  return 'high';
-}
 
 const BRIGHT_PASS_FRAG = `
 in vec2 vTextureCoord;
@@ -160,13 +107,9 @@ export interface HybridPostFxPipeline {
   readonly quality: BloomQuality;
   readonly bloomThreshold: number;
   readonly chromaticIntensity: number;
-  readonly activeShockwaveCount: number;
-  readonly shockwaveFilterEnabled: boolean;
   setQuality(quality: BloomQuality): void;
   setBloomThreshold(threshold: number): void;
   setChromaticIntensity(intensity01: number): void;
-  triggerShockwave(screenNormX: number, screenNormY: number, intensity?: number): void;
-  stepPostFx(dtSec: number): void;
   dispose(): void;
 }
 
@@ -226,8 +169,6 @@ export function createHybridPostFx(
   let chromatic = 0;
   let brightFilter: Filter | null = null;
   let postFilter: Filter | null = null;
-  let shockwaveFilter: Filter | null = null;
-  const shockwaves = new ShockwaveRingBuffer();
   let activeFilters: Filter[] = [];
 
   const applyQuality = (next: BloomQuality): void => {
@@ -235,12 +176,10 @@ export function createHybridPostFx(
     activeFilters = [];
     brightFilter = null;
     postFilter = null;
-    shockwaveFilter = null;
     currentQuality = next;
 
     const blurCfg = resolvePostFxBlurConfig(next);
     if (!blurCfg || typeof document === 'undefined') {
-      if (!blurCfg) shockwaves.clear();
       bloomLayer.visible = false;
       bloomLayer.filters = [];
       rootContainer.filters = [];
@@ -254,17 +193,14 @@ export function createHybridPostFx(
       quality: blurCfg.quality,
       resolution: blurCfg.resolution,
     });
-    const wave = createArchitectShockwaveFilter(shockwaves);
-    wave.enabled = shockwaves.count > 0;
     const chromVig = createChromaticVignetteFilter(chromatic, maxOffset, vignetteRadius, vignetteStrength);
 
     brightFilter = bright;
-    shockwaveFilter = wave;
     postFilter = chromVig;
-    activeFilters = [bright, blur, wave, chromVig];
+    activeFilters = [bright, blur, chromVig];
     bloomLayer.visible = true;
     bloomLayer.filters = [bright, blur];
-    rootContainer.filters = [wave, chromVig];
+    rootContainer.filters = [chromVig];
   };
 
   applyQuality(currentQuality);
@@ -278,12 +214,6 @@ export function createHybridPostFx(
     },
     get chromaticIntensity(): number {
       return chromatic;
-    },
-    get activeShockwaveCount(): number {
-      return shockwaves.count;
-    },
-    get shockwaveFilterEnabled(): boolean {
-      return currentQuality !== 'off' && shockwaves.count > 0 && (shockwaveFilter ? shockwaveFilter.enabled : true);
     },
     setQuality(next: BloomQuality): void {
       if (next === currentQuality) return;
@@ -301,31 +231,10 @@ export function createHybridPostFx(
         postFilter.resources.postFxUniforms.uniforms.uChromatic = chromatic;
       }
     },
-    triggerShockwave(screenNormX: number, screenNormY: number, intensity = 1): void {
-      if (currentQuality === 'off') return;
-      shockwaves.trigger(screenNormX, screenNormY, intensity);
-      if (shockwaveFilter) {
-        shockwaveFilter.enabled = shockwaves.count > 0;
-        shockwaveFilter.resources.shockwaveUniforms.update();
-      }
-    },
-    stepPostFx(dtSec: number): void {
-      if (currentQuality === 'off') {
-        shockwaves.clear();
-        return;
-      }
-      const remaining = shockwaves.step(dtSec);
-      if (shockwaveFilter) {
-        shockwaveFilter.enabled = remaining > 0;
-        if (remaining > 0) shockwaveFilter.resources.shockwaveUniforms.update();
-      }
-    },
     dispose(): void {
-      shockwaves.clear();
       destroyFilters(activeFilters);
       activeFilters = [];
       brightFilter = null;
-      shockwaveFilter = null;
       postFilter = null;
       bloomLayer.filters = [];
       rootContainer.filters = [];
