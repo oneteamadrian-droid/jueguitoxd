@@ -71,11 +71,6 @@ export class HybridRenderer implements IGameRenderer {
   private emaGpuUploadAndPostFxMs = 0;
   private emaTotalFrameMs = 0;
   private frameTimingSamples = 0;
-  private lastCameraTrauma = 0;
-  private lastHitstopSec = 0;
-  private shockwaveTraumaCooldownSec = 0;
-  private lastHeroNormX = 0.5;
-  private lastHeroNormY = 0.5;
 
   constructor(canvas?: HTMLCanvasElement, options: HybridRendererOptions = {}) {
     this.options = options;
@@ -270,26 +265,6 @@ export class HybridRenderer implements IGameRenderer {
       return;
     }
     const me = world.getLocalPlayer();
-    if (camera && typeof me.x === 'number' && typeof me.y === 'number' && Number.isFinite(me.x + me.y) && Number.isFinite(camera.x + camera.y)) {
-      const zoom = Math.max(0.5, Number.isFinite(camera.zoom) ? camera.zoom : 1);
-      const sx = (me.x - camera.x) * zoom / Math.max(1, this.viewportWidth) + 0.5;
-      const sy = (me.y - camera.y) * zoom / Math.max(1, this.viewportHeight) + 0.5;
-      if (Number.isFinite(sx) && Number.isFinite(sy)) {
-        this.lastHeroNormX = Math.max(0, Math.min(1, sx));
-        this.lastHeroNormY = Math.max(0, Math.min(1, sy));
-      }
-    }
-    const camFb = this.getCameraFeedbackState();
-    this.shockwaveTraumaCooldownSec = Math.max(0, this.shockwaveTraumaCooldownSec - realDt);
-    const traumaSpike = camFb.trauma - this.lastCameraTrauma >= 0.22 && camFb.trauma >= 0.35;
-    const hitstopSpike = camFb.localHitstopSec > 0.03 && this.lastHitstopSec <= 0.005;
-    if ((traumaSpike || hitstopSpike) && this.shockwaveTraumaCooldownSec <= 0) {
-      this.postFx.triggerShockwave(this.lastHeroNormX, this.lastHeroNormY, 0.65);
-      this.shockwaveTraumaCooldownSec = 0.14;
-    }
-    this.lastCameraTrauma = camFb.trauma;
-    this.lastHitstopSec = camFb.localHitstopSec;
-    this.postFx.stepPostFx(realDt);
     this.postFx.setChromaticIntensity(me.hitFlashTimer > 0 ? Math.min(1, me.hitFlashTimer / FEEL.hitFlash.playerSec) : 0);
     this.canvasSource.update();
     this.webglRenderer.render(this.webglRenderOptions);
@@ -300,10 +275,7 @@ export class HybridRenderer implements IGameRenderer {
   public getViewportMetrics() { return this.fallbackRenderer?.getViewportMetrics() ?? { width: this.viewportWidth, height: this.viewportHeight, dpr: this.dpr }; }
   public notifyFantasyTier(e: Parameters<NonNullable<IGameRenderer['notifyFantasyTier']>>[0]) { this.delegate?.notifyFantasyTier?.(e); }
   public notifyCatalyst(e: Parameters<NonNullable<IGameRenderer['notifyCatalyst']>>[0]) { this.delegate?.notifyCatalyst?.(e); }
-  public notifyPeakMoment(e: Parameters<NonNullable<IGameRenderer['notifyPeakMoment']>>[0]) {
-    this.delegate?.notifyPeakMoment?.(e);
-    this.postFx.triggerShockwave(this.lastHeroNormX, this.lastHeroNormY, 1.25);
-  }
+  public notifyPeakMoment(e: Parameters<NonNullable<IGameRenderer['notifyPeakMoment']>>[0]) { this.delegate?.notifyPeakMoment?.(e); }
   public getActivePeakMomentState() { return this.delegate?.getActivePeakMomentState?.() ?? null; }
   public getActiveDeployableLinks() { return this.delegate?.getActiveDeployableLinks?.() ?? []; }
   public getRecentSynergyEvents() { return this.delegate?.getRecentSynergyEvents?.() ?? []; }
@@ -320,10 +292,7 @@ export class HybridRenderer implements IGameRenderer {
   public getVoltaicTerrainVisualState() { return this.delegate?.getVoltaicTerrainVisualState?.() ?? null; }
   public setLowQualityLighting(enabled: boolean) { this.delegate?.setLowQualityLighting?.(enabled); }
   public setBloomQuality(quality: BloomQuality) { this.bloomQuality = quality; this.postFx.setQuality(quality); this.fallbackRenderer?.setBloomQuality?.(quality); }
-  public notifyParryPulse(durationSec?: number) {
-    this.delegate?.notifyParryPulse?.(durationSec);
-    this.postFx.triggerShockwave(this.lastHeroNormX, this.lastHeroNormY, 1.0);
-  }
+  public notifyParryPulse(durationSec?: number) { this.delegate?.notifyParryPulse?.(durationSec); }
   public setLocalHitstopState(remainingSec: number, targetEntityId: number | null) { this.delegate?.setLocalHitstopState?.(remainingSec, targetEntityId); }
   public clearRoomCaches() { this.delegate?.clearRoomCaches(); }
 

@@ -1,11 +1,7 @@
 import { WEAPON_META_MAP, WEAPON_RARITY_META } from '../../core/config';
 import type { World } from '../../core/World';
-import { getPalette } from '../../data/visualPalette';
 import { drawPedestalWeaponSprite } from '../weaponSprites';
-import {
-  drawArchitectShrinePedestal,
-  drawArchitectTerminalChassis,
-} from './architectPropsPrimitives';
+import { drawContactShadow, INK } from './drawUtils';
 import { drawCrosshairBrackets } from './sigilArt';
 
 function isPlayerCloseTo(world: World, x: number, y: number, threshold: number): boolean {
@@ -25,77 +21,127 @@ export function drawRoomNpc(
   const near = world.isNearNpc();
   const closeDuringCombat = !cleared && isPlayerCloseTo(world, npc.x, npc.y, npc.radius + 76);
   const exhausted = npc.usesLeft <= 0;
-  const accent = npc.kind === 'blacksmith' ? getPalette(world.room.biomeId).pickup : '#7dd3fc';
+  const accent = npc.kind === 'blacksmith' ? '#c26c38' : '#2ea893';
 
   ctx.save();
   ctx.translate(npc.x, npc.y);
 
+  // Clean industrial / apothecary service pad beneath active NPC (no occult pentagram)
   if (cleared && !exhausted) {
     ctx.save();
-    ctx.globalAlpha = near ? 0.72 : 0.34;
+    ctx.globalAlpha = near ? 0.85 : 0.45;
     ctx.strokeStyle = accent;
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 2;
     ctx.strokeRect(-npc.radius - 10, -npc.radius * 0.52, (npc.radius + 10) * 2, npc.radius * 1.38);
+    ctx.globalAlpha = near ? 0.14 : 0.06;
+    ctx.fillStyle = accent;
+    ctx.fillRect(-npc.radius - 8, -npc.radius * 0.5 + 2, (npc.radius + 8) * 2, npc.radius * 1.38 - 4);
     ctx.restore();
   }
 
+  drawContactShadow(ctx, 0, 21, 38, 12, 0.72);
+
   if (cleared && !exhausted && near) {
-    drawCrosshairBrackets(ctx, 0, -10, 42, accent, 1.4);
+    drawCrosshairBrackets(ctx, 0, -10, 42, '#e5dfd2', 1.9);
   }
 
   if (npc.kind === 'blacksmith') {
-    drawArchitectTerminalChassis(ctx, -14, -4, world.room.biomeId, pulseClock, {
-      active: !exhausted,
-      near,
-      width: 26,
-      height: 30,
-      heightPx: 16,
-      stripColor: accent,
-    });
-    drawArchitectTerminalChassis(ctx, 14, 6, world.room.biomeId, pulseClock, {
-      active: !exhausted,
-      near,
-      width: 26,
-      height: 16,
-      heightPx: 12,
-      stripColor: accent,
-    });
+    ctx.fillStyle = '#241f1d';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.8;
+    ctx.fillRect(-30, -28, 24, 42);
+    ctx.strokeRect(-30, -28, 24, 42);
+    ctx.fillStyle = exhausted ? '#474340' : '#c26c38';
+    ctx.fillRect(-24, -14, 12, 16);
+    if (!exhausted) {
+      ctx.fillStyle = '#e5dfd2';
+      ctx.fillRect(-21, -8, 6, 8);
+    }
+
+    ctx.fillStyle = '#383635';
+    ctx.fillRect(-4, 4, 30, 14);
+    ctx.strokeRect(-4, 4, 30, 14);
+    ctx.fillStyle = '#686460';
+    ctx.beginPath();
+    ctx.moveTo(-8, -4);
+    ctx.lineTo(30, -4);
+    ctx.lineTo(24, 6);
+    ctx.lineTo(-2, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#171515';
+    ctx.fillRect(0, -34, 22, 30);
+    ctx.strokeRect(0, -34, 22, 30);
+    ctx.fillStyle = '#6b2814';
+    ctx.fillRect(4, -22, 14, 18);
+    ctx.fillStyle = exhausted ? '#6d6964' : '#c9973e';
+    ctx.fillRect(5, -30, 5, 3);
+    ctx.fillRect(13, -30, 5, 3);
   } else {
-    drawArchitectShrinePedestal(ctx, 0, 4, world.room.biomeId, pulseClock, {
-      active: !exhausted,
-      near,
-      width: 48,
-      height: 24,
-      heightPx: 14,
-      coreColor: '#bae6fd',
-      glyph: '+',
-    });
+    ctx.fillStyle = '#192129';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.8;
+    ctx.fillRect(-26, -2, 52, 22);
+    ctx.strokeRect(-26, -2, 52, 22);
+
+    ctx.fillStyle = exhausted ? '#47505a' : '#2ea893';
+    ctx.fillRect(-3, 2, 6, 14);
+    ctx.fillRect(-7, 6, 14, 6);
+
+    ctx.fillStyle = '#132d2b';
+    ctx.beginPath();
+    ctx.moveTo(0, -44);
+    ctx.lineTo(16, -22);
+    ctx.lineTo(14, -2);
+    ctx.lineTo(-14, -2);
+    ctx.lineTo(-16, -22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = INK;
+    ctx.fillRect(-8, -32, 16, 10);
+    ctx.fillStyle = exhausted ? '#5f6870' : '#e5dfd2';
+    ctx.fillRect(-5, -28, 3, 3);
+    ctx.fillRect(2, -28, 3, 3);
+
+    const vialBob = Math.sin(pulseClock * 4) * 2.5;
+    ctx.fillStyle = '#2ea893';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    ctx.fillRect(15, -18 + vialBob, 8, 12);
+    ctx.strokeRect(15, -18 + vialBob, 8, 12);
   }
 
   // Hide distracting locked station labels during active combat unless player walks right up to it
   if (cleared || closeDuringCombat) {
     ctx.font = '700 11px "JetBrains Mono", ui-monospace, monospace';
     ctx.textAlign = 'center';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4;
 
     let label = '';
     if (exhausted) {
       label = npc.kind === 'blacksmith' ? 'FORJA AGOTADA' : 'CURANDERO AGOTADO';
-      ctx.fillStyle = '#64748b';
+      ctx.fillStyle = '#7e7a72';
     } else if (!cleared) {
       label = npc.kind === 'blacksmith' ? 'HERRERO · LIMPIA SALA' : 'CURANDERO · LIMPIA SALA';
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#a39e93';
     } else if (near) {
       label =
         npc.kind === 'blacksmith'
           ? `[E] HERRERO (${npc.usesLeft})`
           : `[E] CURANDERO (${npc.usesLeft})`;
-      ctx.fillStyle = '#fff7d6';
+      ctx.fillStyle = '#e5dfd2';
     } else {
       label = npc.kind === 'blacksmith' ? 'HERRERO' : 'CURANDERO';
       ctx.fillStyle = accent;
     }
 
-    ctx.fillText(label, 0, -48);
+    ctx.strokeText(label, 0, -54);
+    ctx.fillText(label, 0, -54);
   }
 
   ctx.restore();
@@ -119,18 +165,31 @@ export function drawWeaponDrop(
   ctx.save();
   ctx.translate(drop.x, drop.y);
 
-  drawArchitectShrinePedestal(ctx, 0, 6, world.room.biomeId, pulseClock, {
-    active: cleared,
-    near,
-    width: 40,
-    height: 18,
-    heightPx: 12,
-    coreColor: cleared ? rarityMeta.color : undefined,
-  });
+  // Clean armory weapon cradle halo colored by rarity
+  ctx.save();
+  ctx.globalAlpha = cleared ? (near ? 0.85 : 0.48) : 0.16;
+  ctx.strokeStyle = cleared ? rarityMeta.color : '#686d78';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 6, 30, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  drawContactShadow(ctx, 0, 15, 26, 9, 0.72);
 
   if (cleared && near) {
-    drawCrosshairBrackets(ctx, 0, -14, 32, rarityMeta.color, 1.4);
+    drawCrosshairBrackets(ctx, 0, -14, 32, '#e5dfd2', 1.8);
   }
+
+  ctx.fillStyle = '#181a20';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.8;
+  ctx.fillRect(-20, -2, 40, 16);
+  ctx.strokeRect(-20, -2, 40, 16);
+
+  ctx.strokeStyle = cleared ? rarityMeta.border : '#4b4f5a';
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(-17, 1, 34, 10);
 
   ctx.save();
   ctx.translate(0, -18 + bob);
@@ -141,12 +200,15 @@ export function drawWeaponDrop(
   if (cleared || closeDuringCombat) {
     ctx.font = '700 11px "JetBrains Mono", ui-monospace, monospace';
     ctx.textAlign = 'center';
-    ctx.fillStyle = !cleared ? '#64748b' : near ? '#fff7d6' : rarityMeta.color;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4;
+    ctx.fillStyle = !cleared ? '#7e7a72' : near ? '#e5dfd2' : rarityMeta.color;
     const label = !cleared
       ? `${meta.shortLabel.toUpperCase()} · SELLADA`
       : near
         ? `[E] ${meta.label.toUpperCase()} · ${rarityMeta.label.toUpperCase()}`
         : `${meta.label.toUpperCase()} · ${rarityMeta.label.toUpperCase()}`;
+    ctx.strokeText(label, 0, -44);
     ctx.fillText(label, 0, -44);
   }
 

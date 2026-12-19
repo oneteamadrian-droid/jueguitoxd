@@ -1,8 +1,8 @@
 import type { BiomeTrapEntity } from '../../core/types';
 import type { World } from '../../core/World';
-import { getPalette } from '../../data/visualPalette';
-import { drawArchitectAbyssGrate } from './architectAbyssFloor';
+import { INK } from './drawUtils';
 import { drawRitualSigil } from './sigilArt';
+import { getComicHatchPattern } from './surfaceCache';
 
 /**
  * Renders organic, biome-authentic floor traps: bubbling irregular acid pools,
@@ -13,7 +13,7 @@ export function drawOrganicBiomeTraps(
   world: World,
   pulseClock: number,
 ): void {
-  const pal = getPalette(world.room.biomeId);
+  const hatch = getComicHatchPattern(ctx, '#060609', 7, 1.4);
 
   for (let i = 0; i < world.biomeTraps.length; i++) {
     const trap: BiomeTrapEntity = world.biomeTraps[i];
@@ -24,35 +24,67 @@ export function drawOrganicBiomeTraps(
       const cycle = trap.cycleTimer % 3.6;
       const warning = cycle >= 1.55 && cycle < 2.2;
       const sz = trap.radius * 0.78;
-      drawArchitectAbyssGrate(ctx, -sz, -sz, sz * 2, sz * 2, world.room.biomeId, pulseClock, trap.active);
+      ctx.fillStyle = '#121318';
+      ctx.strokeStyle = trap.active ? '#d92638' : warning ? '#c9973e' : '#3a3d46';
+      ctx.lineWidth = 2.4;
+      ctx.fillRect(-sz, -sz, sz * 2, sz * 2);
+      if (hatch) {
+        ctx.fillStyle = hatch;
+        ctx.fillRect(-sz, -sz, sz * 2, sz * 2);
+      }
+      ctx.strokeRect(-sz, -sz, sz * 2, sz * 2);
       for (let sx = -1; sx <= 1; sx++) {
         for (let sy = -1; sy <= 1; sy++) {
           const px = sx * (trap.radius * 0.46);
           const py = sy * (trap.radius * 0.46);
           if (trap.active) {
-            ctx.fillStyle = pal.danger;
+            ctx.fillStyle = '#e5dfd2';
+            ctx.strokeStyle = INK;
+            ctx.lineWidth = 1.6;
             ctx.beginPath();
             ctx.moveTo(px, py - 10);
-            ctx.lineTo(px + 5, py + 4);
-            ctx.lineTo(px - 5, py + 4);
+            ctx.lineTo(px + 6, py + 5);
+            ctx.lineTo(px - 6, py + 5);
             ctx.closePath();
             ctx.fill();
+            ctx.stroke();
           } else {
-            ctx.fillStyle = warning ? pal.pickup : '#182538';
-            ctx.fillRect(px - 2.5, py - 2.5, 5, 5);
+            ctx.fillStyle = warning ? '#c9973e' : '#252830';
+            ctx.fillRect(px - 3, py - 3, 6, 6);
           }
         }
       }
     } else if (trap.kind === 'lava_vent') {
-      const sz = trap.radius * 0.88;
-      drawArchitectAbyssGrate(ctx, -sz, -sz * 0.78, sz * 2, sz * 1.56, world.room.biomeId, pulseClock, trap.active);
+      // Jagged volcanic basalt grate & magma cracks (foundry look, no pentagram)
       const cycle = trap.cycleTimer % 3.6;
       const warning = cycle >= 1.55 && cycle < 2.2;
-      if (warning || trap.active) {
-        ctx.strokeStyle = trap.active ? pal.danger : pal.pickup;
-        ctx.lineWidth = trap.active ? 2 : 1.2;
-        ctx.strokeRect(-sz + 2, -sz * 0.78 + 2, sz * 2 - 4, sz * 1.56 - 4);
+      ctx.beginPath();
+      for (let s = 0; s < 8; s++) {
+        const a = (s * Math.PI) / 4 + 0.18;
+        const rad = trap.radius * (s % 2 === 0 ? 1.02 : 0.86);
+        if (s === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
       }
+      ctx.closePath();
+      ctx.fillStyle = trap.active
+        ? 'rgba(234, 88, 12, 0.58)'
+        : warning
+          ? 'rgba(217, 119, 6, 0.34)'
+          : 'rgba(18, 12, 10, 0.82)';
+      ctx.fill();
+      ctx.strokeStyle = trap.active ? '#fef08a' : warning ? '#f59e0b' : '#7f1d1d';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      ctx.strokeStyle = trap.active ? '#fef08a' : warning ? '#fb923c' : '#991b1b';
+      ctx.lineWidth = trap.active ? 2.8 : 1.8;
+      ctx.beginPath();
+      for (let c = 0; c < 4; c++) {
+        const a = (c * Math.PI) / 2 + 0.4;
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a + 0.18) * trap.radius * 0.42, Math.sin(a + 0.18) * trap.radius * 0.42);
+        ctx.lineTo(Math.cos(a) * trap.radius * 0.78, Math.sin(a) * trap.radius * 0.78);
+      }
+      ctx.stroke();
     } else if (trap.kind === 'ice_patch') {
       ctx.fillStyle = 'rgba(56, 189, 248, 0.19)';
       ctx.strokeStyle = 'rgba(224, 242, 254, 0.62)';

@@ -8,18 +8,13 @@ import { ARENA_CONFIG, type AestheticThemeConfig, type BiomePalette } from '../.
 import type { BiomeId, RoomLayout, RoomVisualTheme } from '../../core/types';
 import { resolveRoomVisualTheme } from '../../core/world/tacticalRoomProps';
 import {
-  ABYSS_BASE_VOID,
-  drawArchitectAbyssFloor,
-} from '../layers/architectAbyssFloor';
-import {
-  computeExtrudedBoxGeometry,
-  drawExtrudedBlueprintBlock,
-  EXTRUSION_HEIGHTS,
-  getExtrudedArchitectureColors,
-} from '../layers/architectExtrusionLayer';
+  BLUEPRINT_WORLD_VOID,
+  drawBlueprintFloorSurface,
+  getBlueprintWallTones,
+} from '../layers/blueprintStylePrimitives';
 import { getComicHatchPattern, getConcreteGrainPattern } from '../layers/surfaceCache';
 import { drawBiomeFloorInlays, drawExtrudedNorthWallModules } from './biomeArchitectureMotifs';
-import { hashString32 } from './depth25DMetrics';
+import { DEPTH_25D, hashString32 } from './depth25DMetrics';
 
 export interface RoomArchitectureDescriptor {
   biomeId: BiomeId;
@@ -153,24 +148,43 @@ function drawCutoutsBaked(
     const ew = (tE ? width : b.x + b.w) - ex;
     const eh = (tS ? height : b.y + b.h) - ey;
 
-    const geom = computeExtrudedBoxGeometry(ex, ey, ew, eh, tS ? 0 : EXTRUSION_HEIGHTS.wall);
-    drawExtrudedBlueprintBlock(ctx, geom, room.biomeId, { heavyHatch: true });
-    const archColors = getExtrudedArchitectureColors(room.biomeId);
+    const wt = getBlueprintWallTones(room.biomeId);
+    ctx.fillStyle = wt.fill;
+    ctx.fillRect(ex, ey, ew, eh);
+    ctx.fillStyle = wt.cap;
+    ctx.fillRect(ex + 2, ey + 2, ew - 4, eh - 4);
+    if (!tS) {
+      const faceH = Math.min(24, Math.max(14, Math.round(w * 0.48)));
+      const fy = b.y + b.h - faceH;
+      ctx.fillStyle = 'rgba(5, 6, 10, 0.52)';
+      ctx.fillRect(b.x, fy, b.w, faceH);
+      if (hatchPattern) {
+        ctx.save();
+        ctx.globalAlpha = 0.42;
+        ctx.fillStyle = hatchPattern;
+        ctx.fillRect(b.x, fy, b.w, faceH);
+        ctx.restore();
+      }
+      ctx.fillStyle = wt.edge;
+      ctx.fillRect(b.x, fy - 1.5, b.w, 1.5);
+    }
     const rim = Math.max(24, w - 8);
     const vx = tW ? 0 : b.x + rim;
     const vy = tN ? 0 : b.y + rim;
     const vr = tE ? width : b.x + b.w - rim;
     const vb = tS ? height : b.y + b.h - rim;
     if (vr - vx >= 44 && vb - vy >= 44) {
-      ctx.fillStyle = ABYSS_BASE_VOID;
+      ctx.fillStyle = BLUEPRINT_WORLD_VOID;
       ctx.fillRect(vx, vy, vr - vx, vb - vy);
-      ctx.strokeStyle = archColors.rimStrokeHex;
+      ctx.strokeStyle = wt.edge;
       ctx.lineWidth = 1.2;
       ctx.strokeRect(vx, vy, vr - vx, vb - vy);
     }
+    ctx.strokeStyle = wt.edge;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(b.x + 0.75, b.y + 0.75, b.w - 1.5, b.h - 1.5);
   }
   void concretePattern;
-  void hatchPattern;
   void aesthetic;
   void palette;
 }
@@ -189,10 +203,10 @@ export function bakeRoomArchitectureToContext(
   const seed = hashString32(`${room.roomNumber}:${room.biomeId}:${desc.theme}:${room.shape}`);
   const wallPattern = getConcreteGrainPattern(ctx, `${palette.id}:wall`);
   const hatchPattern = getComicHatchPattern(ctx, '#060609', 7, 1.5);
-  const wt = getExtrudedArchitectureColors(room.biomeId);
+  const wt = getBlueprintWallTones(room.biomeId);
 
-  // Architect Blueprint deep #040710 void + cached 2-tier drafting schematics (zero bloom)
-  drawArchitectAbyssFloor(ctx, room, room.biomeId, w, w, innerW, innerH, false);
+  // Architect Blueprint deep void + crisp drafting grid strictly below bloom threshold
+  drawBlueprintFloorSurface(ctx, room.biomeId, w, w, innerW, innerH, false);
 
   ctx.save();
   ctx.beginPath();
@@ -237,34 +251,38 @@ export function bakeRoomArchitectureToContext(
   for (const ob of obstacles) ctx.fillRect(ob.x - 4, ob.y + ob.h - 4, ob.w + 16, 14);
   ctx.restore();
 
-  const parapetH = Math.max(16, w - EXTRUSION_HEIGHTS.wall);
+  const parapetH = Math.max(16, w - Math.min(26, Math.round(DEPTH_25D.northWallExtrudeH * 0.68)));
   const facadeH = w - parapetH;
-  drawExtrudedBlueprintBlock(ctx, computeExtrudedBoxGeometry(0, 0, width, w, 0), room.biomeId, { heavyHatch: true });
-  ctx.fillStyle = 'rgba(6, 11, 22, 0.88)';
-  ctx.fillRect(w, parapetH, innerW, facadeH);
-  ctx.fillStyle = wt.topFillHex;
+  ctx.fillStyle = wt.fill;
+  ctx.fillRect(0, 0, width, w);
   ctx.fillRect(0, height - w, width, w);
   ctx.fillRect(0, 0, w, height);
   ctx.fillRect(width - w, 0, w, height);
 
-  ctx.strokeStyle = wt.conduitStrokeHex;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let cx = w + 64; cx < width - w; cx += 64) {
-    ctx.moveTo(cx, parapetH + 1);
-    ctx.lineTo(cx, w - 1);
-  }
-  ctx.stroke();
+  ctx.fillStyle = wt.cap;
+  ctx.fillRect(3, 3, width - 6, parapetH);
+  ctx.fillRect(3, height - w + 5, width - 6, w - 8);
+  ctx.fillRect(3, 3, w - 12, height - 6);
+  ctx.fillRect(width - w + 9, 3, w - 12, height - 6);
 
+  ctx.fillStyle = 'rgba(5, 6, 10, 0.48)';
+  ctx.fillRect(w, parapetH + 2, innerW, facadeH - 2);
+  if (hatchPattern) {
+    ctx.save();
+    ctx.globalAlpha = 0.4;
+    ctx.fillStyle = hatchPattern;
+    ctx.fillRect(w, parapetH + 2, innerW, facadeH - 2);
+    ctx.restore();
+  }
   ctx.save();
-  ctx.globalAlpha = 0.55;
+  ctx.globalAlpha = 0.45;
   drawExtrudedNorthWallModules(ctx, room, desc, palette, parapetH, facadeH);
   ctx.restore();
 
-  // Crisp non-blooming blueprint perimeter edge (strictly < 0.44 relative luminance)
-  ctx.fillStyle = wt.rimStrokeHex;
+  // Crisp non-blooming blueprint perimeter edge (strictly below bloom threshold)
+  ctx.fillStyle = wt.edge;
   ctx.fillRect(w, parapetH, innerW, 1.5);
-  ctx.strokeStyle = wt.rimStrokeHex;
+  ctx.strokeStyle = wt.edge;
   ctx.lineWidth = 1.5;
   ctx.strokeRect(w + 0.75, w + 0.75, innerW - 1.5, innerH - 1.5);
 
