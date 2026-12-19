@@ -67,7 +67,7 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
   const activeTags = activeWeaponFantasyTags ?? WEAPON_META_MAP[activeWeapon]?.fantasyTags ?? [];
 
   return (
-    <div className="flex flex-col items-center gap-1 pointer-events-none">
+    <div className="flex flex-col items-center gap-1 pointer-events-none crucible-action-dock-safe">
       {/* Active Weapon Fantasy tags + Modulator pip strip */}
       {activeTags.length > 0 && (
         <div

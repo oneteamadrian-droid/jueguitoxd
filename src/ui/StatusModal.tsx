@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { HudSnapshot } from '../core/types';
 import { HITSTOP_SCALE_OPTIONS, SHAKE_SCALE_OPTIONS, type HitstopScale, type ShakeScale } from '../data/feel';
+import { registerModalNav } from '../engine/input/gamepadNavigation';
 import { getReduceMotionPreference, setReduceMotionPreference } from '../systems/atmosphereAndCamera';
 import { resetOnboardingProgress } from '../systems/diegeticOnboarding';
 import { ShareSeedButton } from './ShareSeedButton';
@@ -35,6 +36,14 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   onResetOnboarding,
 }) => {
   const isGameOver = hud.phase === 'gameover';
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const onResumeRef = useRef(onResume);
+  onResumeRef.current = onResume;
+  useEffect(() => registerModalNav({
+    id: isGameOver ? 'gameover-modal' : 'pause-modal',
+    getContainer: () => cardRef.current,
+    onClose: () => { if (!isGameOver) onResumeRef.current(); },
+  }), [isGameOver]);
   const [reduceMotion, setReduceMotion] = useState<boolean>(() => getReduceMotionPreference());
   const [guidesReset, setGuidesReset] = useState<boolean>(false);
   const toggleReduceMotion = (): void => setReduceMotion(setReduceMotionPreference(!reduceMotion));
@@ -53,6 +62,8 @@ export const StatusModal: React.FC<StatusModalProps> = ({
     >
       <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
       <div
+        ref={cardRef}
+        data-gamepad-nav-root="true"
         className={`y2k-frame y2k-frame-reticle w-full max-w-md p-5 sm:p-6 my-auto shrink-0 modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll ${
           isGameOver ? 'border-[#d92638]' : 'border-[#5a5f6b]'
         }`}
@@ -120,7 +131,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
           <div className="mb-4 bg-[#08090c] border border-[#3a3e47] p-2.5 space-y-2.5">
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <span className="y2k-label text-[9px] text-[#9b968a]">CÁMARA Y SACUDIDA</span>
+                <span className="y2k-label text-[9px] text-[#9b968a]">CÁMARA, SACUDIDA Y HÁPTICA</span>
                 <span className="text-[10px] font-mono font-bold text-[#c9973e]">
                   {Math.round(hud.shakeScale * 100)}%
                 </span>

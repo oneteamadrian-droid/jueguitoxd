@@ -5,11 +5,12 @@
  * - Global Recovery Echo marker + per-sector badge, Corrupted Sectors (2 in R1 + 1 in R2),
  *   metroidvania shortcuts, Incursion portals, Mini-Boss / World Boss status & Secret Walls.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CRUCIBLE_REGION_1_ID, getCrucibleRegion1, getWorldRegionById } from '../core/worldRegion/ldtkLoader';
 import {
   getRegionRegistryEntry,
   getRegionWaypoints,
+  preloadRegion,
   WORLD_REGION_REGISTRY,
   type RegisteredRegionId,
 } from '../core/worldRegion/regionRegistry';
@@ -53,6 +54,14 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
       (backbone.conqueredRegions.includes(CRUCIBLE_REGION_1_ID) || backbone.codexCount >= REGION_2_CODEX_UNLOCK_THRESHOLD),
   );
   const activeTabRegionId: RegisteredRegionId = selectedRegionId === VOLTAIC_SANCTUM_2_ID && r2Unlocked ? VOLTAIC_SANCTUM_2_ID : CRUCIBLE_REGION_1_ID;
+  useEffect(() => {
+    preloadRegion(activeTabRegionId);
+    if (r2Unlocked) preloadRegion(VOLTAIC_SANCTUM_2_ID);
+  }, [activeTabRegionId, r2Unlocked]);
+  const handleTabSwitch = useCallback(() => {
+    if (!r2Unlocked) return;
+    setSelectedRegionId((prev) => (prev === VOLTAIC_SANCTUM_2_ID ? CRUCIBLE_REGION_1_ID : VOLTAIC_SANCTUM_2_ID));
+  }, [r2Unlocked]);
   const regEntry = getRegionRegistryEntry(activeTabRegionId);
   const region = useMemo(() => getWorldRegionById(activeTabRegionId) ?? getCrucibleRegion1(), [activeTabRegionId]);
   const regionWaypoints = useMemo(() => getRegionWaypoints(region.regionId), [region.regionId]);
@@ -124,6 +133,7 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
       testId="region-world-map-modal"
       accent={activeTabRegionId === VOLTAIC_SANCTUM_2_ID ? 'cyan' : crucible && crucible.riftPressure > 0 ? 'violet' : 'gold'}
       maxWidthClass="max-w-5xl"
+      onTabSwitch={handleTabSwitch}
       eyebrow={`MAPA MULTI-REGIÓN [M] · ${region.sectors.length} SECTORES · ${discoveredInRegionCount}/${region.sectors.length} DESCUBIERTOS`}
       title={
         <>

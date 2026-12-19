@@ -1,5 +1,6 @@
 import type { GameController } from '../GameController';
 import { FEEL } from '../../data/feel';
+import { triggerTactileHaptic, type HapticEventPresetId } from '../../engine/input/hapticsFeedback';
 import { triggerClimaxMicroPunch, triggerPeakMomentFraming } from '../../systems/atmosphereAndCamera';
 import { BOSS_INTRO_DURATION, emitHudNow, type ControllerState } from './controllerState';
 
@@ -70,11 +71,24 @@ export function kickCamera(ctrl: GameController, dx: number, dy: number, force: 
   ctrl.camera.kick(dx, dy, force * factor);
 }
 
+/** Fires tactile gamepad rumble or mobile vibration scaled by camera/haptics Options slider. */
+export function triggerCombatHaptic(ctrl: GameController, preset: HapticEventPresetId): void {
+  triggerTactileHaptic(preset, {
+    intensityScale: ctrl.world.shakeScale,
+    enabled: ctrl.world.localHaptics,
+  });
+}
+
 /** Short vibration on phones that support it (damage, dash, big kills). Never throws. */
 export function haptic(ctrl: GameController, ms: number): void {
   try {
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' && ctrl.world.localHaptics) {
-      navigator.vibrate(ms);
+    if (
+      typeof navigator !== 'undefined' &&
+      typeof navigator.vibrate === 'function' &&
+      ctrl.world.localHaptics &&
+      ctrl.world.shakeScale > 0
+    ) {
+      navigator.vibrate(Math.max(1, Math.round(ms * Math.min(1, ctrl.world.shakeScale))));
     }
   } catch {
     /* unsupported browser: ignore */
@@ -86,6 +100,7 @@ export function triggerParryAtmospherePulse(ctrl: GameController, angle: number)
   if (bossParryMs > 0 && ctrl.world.runtime.arenaBoss) ctrl.world.runtime.arenaBoss.lastParryHitstopMs = 0;
   hitstop(ctrl, bossParryMs > 0 ? bossParryMs / 1000 : FEEL.hitstop.perfectParry);
   triggerClimaxMicroPunch(ctrl.world, { hitstopDelaySec: FEEL.hitstop.perfectParry * 0.45 });
+  triggerCombatHaptic(ctrl, 'parry_or_t3_interrupt');
   ctrl.renderer.notifyParryPulse?.(0.24);
   trauma(ctrl, FEEL.shake.trauma.meleeParry);
   kickCamera(ctrl, -Math.cos(angle), -Math.sin(angle), FEEL.shake.kickForce.parry);
@@ -94,6 +109,7 @@ export function triggerParryAtmospherePulse(ctrl: GameController, angle: number)
 export function triggerT3InterruptAtmospherePulse(ctrl: GameController, enemyId: number, x: number, y: number): void {
   hitstop(ctrl, FEEL.hitstop.t3Interrupt, enemyId);
   triggerClimaxMicroPunch(ctrl.world, { hitstopDelaySec: FEEL.hitstop.t3Interrupt * 0.45 });
+  triggerCombatHaptic(ctrl, 'parry_or_t3_interrupt');
   trauma(ctrl, FEEL.shake.trauma.shieldBreak);
   const me = ctrl.world.getLocalPlayer();
   kickCamera(ctrl, me.x - x, me.y - y, FEEL.shake.kickForce.t3Interrupt);
@@ -101,6 +117,7 @@ export function triggerT3InterruptAtmospherePulse(ctrl: GameController, enemyId:
 
 export function triggerBossKillAtmospherePulse(ctrl: GameController): void {
   triggerClimaxMicroPunch(ctrl.world, { hitstopDelaySec: FEEL.hitstop.killBoss * 0.4 });
+  triggerCombatHaptic(ctrl, 'boss_phase_or_defeat');
   slowMo(ctrl, FEEL.slowMo.bossKillScale, FEEL.slowMo.bossKillDurationSec);
   syncSoundtrack(ctrl);
 }

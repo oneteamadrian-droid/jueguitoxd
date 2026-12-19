@@ -132,6 +132,8 @@ export interface WorldSaveV2 {
   dailyBestScores?: Record<string, number>;
   /** Optional Phase 3 non-blocking diegetic onboarding completed cue IDs (backward-compatible). */
   onboardingDone?: string[];
+  /** Optional Phase 4 unlocked platform/gameplay achievements (backward-compatible). */
+  unlockedAchievements?: string[];
 }
 
 export interface HudWorldBackboneSnapshot {
@@ -203,6 +205,7 @@ export function createDefaultWorldSaveV2(nowMs = 0): WorldSaveV2 {
     unlockedCrucibleRelics: [],
     dailyBestScores: {},
     onboardingDone: [],
+    unlockedAchievements: [],
   };
 }
 
@@ -297,5 +300,6 @@ export function validateWorldSaveV2(raw: unknown): WorldSaveV2 | null {
     unlockedCrucibleRelics,
     dailyBestScores,
     onboardingDone: uniqueStrings(raw.onboardingDone),
+    unlockedAchievements: uniqueStrings(raw.unlockedAchievements),
   };
 }

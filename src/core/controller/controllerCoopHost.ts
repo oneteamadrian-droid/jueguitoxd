@@ -32,7 +32,24 @@ import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { castDoorVote, createDoorVoteState } from '../world/runDoors';
 import { interactWorldRegionInController } from './controllerWorldRegion';
 import { emitTacticalPing } from '../../systems/coopSynergyAndRescue';
+import {
+  capturePeerReconnectSnapshot,
+  NetSecurityGuard,
+  ReconnectGraceManager,
+  restorePeerReconnectSnapshot,
+  sanitizeNetPacket,
+} from '../../engine/net/netSecurityGuard';
 import { emitHudNow, SNAPSHOT_EVERY_TICKS, type ControllerState } from './controllerState';
+
+const hostSecurityByState = new WeakMap<ControllerState, { guard: NetSecurityGuard; grace: ReconnectGraceManager }>();
+function getHostSecurity(state: ControllerState): { guard: NetSecurityGuard; grace: ReconnectGraceManager } {
+  let entry = hostSecurityByState.get(state);
+  if (!entry) {
+    entry = { guard: new NetSecurityGuard(), grace: new ReconnectGraceManager() };
+    hostSecurityByState.set(state, entry);
+  }
+  return entry;
+}
 
 export function coopAfterRunStart(ctrl: GameController, state: ControllerState): void {
   state.netRoomRef = null;
@@ -143,6 +160,13 @@ export function handleRemoteAction(
   a: RemoteClientAction,
 ): void {
   if (ctrl.world.netRole !== 'host' || !a || typeof a.type !== 'string') return;
+  const { guard } = getHostSecurity(state);
+  const rate = guard.checkPacket(slot, Date.now());
+  if (!rate.allowed) {
+    if (rate.shouldDisconnect) handlePlayerLeft(ctrl, state, slot);
+    return;
+  }
+  if (!sanitizeNetPacket(a as unknown as Record<string, unknown>).ok) return;
   switch (a.type) {
     case 'interact':
       hostInteract(ctrl, state, slot);
@@ -224,6 +248,8 @@ export function handlePlayerDisconnected(
   const p = w.getPlayerBySlot(slot);
   if (!p || slot === w.localSlot) return;
   state.remoteInputs.get(slot)?.clear();
+  const snap = capturePeerReconnectSnapshot(w, slot);
+  if (snap) getHostSecurity(state).grace.holdDisconnectedPeer(slot, snap, Date.now());
   const sec = Math.max(1, Math.round(graceMs / 1000));
   w.spawnFloatingText(p.x, p.y - 30, `${p.name} reconectando… (${sec}s)`, '#c9973e', 1.0);
   emitHudNow(ctrl, state);
@@ -234,6 +260,9 @@ export function handlePlayerReconnected(ctrl: GameController, state: ControllerS
   if (w.netRole !== 'host' || slot === w.localSlot) return;
   const p = w.getPlayerBySlot(slot);
   if (!p) return;
+
+  const held = getHostSecurity(state).grace.claimReconnect(slot, Date.now());
+  if (held) restorePeerReconnectSnapshot(w, slot, held);
 
   const existing = state.remoteInputs.get(slot);
   if (existing) existing.clear();
@@ -281,6 +310,9 @@ export function handlePlayerLeft(ctrl: GameController, state: ControllerState, s
   w.players.splice(idx, 1);
   state.remoteInputs.delete(slot);
   state.lastPrivateSent.delete(slot);
+  const secState = getHostSecurity(state);
+  secState.guard.clearClient(slot);
+  secState.grace.pruneExpired(Date.now());
   state.session.draftQueue = state.session.draftQueue.filter((s) => s !== slot);
   w.spawnFloatingText(gone.x, gone.y - 30, `${gone.name} se desconectó`, '#94a3b8', 1.0);
   if (ctrl.fsm.is('upgrade') && w.modalOwnerSlot === slot) abandonModal(ctrl, state);

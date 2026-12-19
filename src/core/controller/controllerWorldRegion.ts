@@ -6,6 +6,9 @@
  */
 import type { GameController } from '../GameController';
 import { CRUCIBLE_REGION_1_ID, getWorldRegionById } from '../worldRegion/ldtkLoader';
+import { preloadRegion } from '../worldRegion/regionRegistry';
+import { setPlatformRichPresence } from '../platform/platformBridge';
+import { validateHostAuthority } from '../../engine/net/netSecurityGuard';
 import {
   enterWorldRegion,
   interactWorldRegionNearby,
@@ -41,7 +44,7 @@ export function enterWorldRegionInController(
   sectorId?: string,
   spawnId?: string,
 ): void {
-  if (ctrl.world.netRole === 'client') return;
+  if (!validateHostAuthority(ctrl.world.netRole, 'sector_gate_transition').allowed) return;
   ctrl.audio.unlock();
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
@@ -60,6 +63,13 @@ export function enterWorldRegionInController(
   if (ctrl.world.netRole === 'host') coopAfterRunStart(ctrl, state);
 
   ctrl.fsm.forceSet('playing');
+  preloadRegion(wrState.regionId);
+  setPlatformRichPresence({
+    regionId: wrState.regionId,
+    sectorId: wrState.activeSectorId,
+    crucibleLevel: ctrl.world.runtime.crucible?.activeMutators.length ?? 0,
+    partySize: Math.max(1, ctrl.world.players.length),
+  });
   syncSoundtrack(ctrl);
   notify(state, `⛰ ${(region?.title ?? 'REGIÓN').toUpperCase()} · ${(sector?.name ?? wrState.activeSectorId).toUpperCase()}`);
   blurActiveElement();
@@ -78,8 +88,15 @@ export function stepWorldRegionInController(
   if (!ctrl.world.runtime.worldRegion) return false;
   const res = updateWorldRegionRuntime(ctrl.world, dt);
   if (res.transitionedToSectorId) {
+    if (!validateHostAuthority(ctrl.world.netRole, 'sector_gate_transition').allowed) return true;
     const region = ctrl.world.runtime.worldRegion ? getWorldRegionById(ctrl.world.runtime.worldRegion.regionId) : null;
     const nextSector = region?.sectorById[res.transitionedToSectorId];
+    setPlatformRichPresence({
+      regionId: ctrl.world.runtime.worldRegion?.regionId ?? CRUCIBLE_REGION_1_ID,
+      sectorId: res.transitionedToSectorId,
+      crucibleLevel: ctrl.world.runtime.crucible?.activeMutators.length ?? 0,
+      partySize: Math.max(1, ctrl.world.players.length),
+    });
     triggerDirectionalSectorWipe(ctrl.world, res.transitionedGateEdge ?? 'E', nextSector?.name ?? res.transitionedToSectorId);
     ctrl.renderer.clearRoomCaches();
     snapCameraToLocal(ctrl);

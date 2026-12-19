@@ -7,9 +7,11 @@
  * Pure headless TypeScript (SeededRng only, zero DOM).
  */
 import { runGuardedProc } from '../core/combat/procExecutionContext';
+import { unlockGameplayAchievement } from '../core/platform/achievements';
 import type { EnemyEntity, PlayerEntity, TurretPodEntity } from '../core/types';
 import type { World } from '../core/World';
 import { SYNERGY_COMBAT_VALUES } from '../data/synergyBalance';
+import { validateHostAuthority } from '../engine/net/netSecurityGuard';
 import { isInRiftWeaverFloodedWater } from './enemyAI/arenaBossAI';
 import { spawnChainArc } from './RelicSystem';
 import { evaluatePlayerSynergies } from './synergyEvaluator';
@@ -239,6 +241,7 @@ export function canPlayerCrawlWhileDowned(world: World, player: PlayerEntity): b
 }
 
 export function completeTacticalRevive(world: World, target: PlayerEntity): boolean {
+  if (!validateHostAuthority(world.netRole, 'revive_complete').allowed) return false;
   const rs = ensureReviveSlotState(world, target.slot);
   if (rs.revivesUsedThisEncounter >= REVIVE_MAX_PER_ENCOUNTER || rs.bledOut) return false;
   rs.revivesUsedThisEncounter += 1;
@@ -265,7 +268,9 @@ export function applyClutchReviveShortcut(world: World, actor: PlayerEntity, sou
     boosted += 1;
     pushSyncArc(world, 'parry_relay', actor.slot, ally.slot, actor.x, actor.y, ally.x, ally.y, '#34d399', '#fde047', 0.6);
     world.spawnFloatingText(ally.x, ally.y - 38, source === 'parry' ? '✦ PARRY RESCATE +60%' : '✦ INTERRUPCIÓN RESCATE +60%', '#34d399', 1.08);
-    if (ally.reviveProgress >= 1) completeTacticalRevive(world, ally);
+    if (ally.reviveProgress >= 1 && completeTacticalRevive(world, ally)) {
+      unlockGameplayAchievement('ACH_CLUTCH_PARRY_REVIVE');
+    }
   }
   return boosted;
 }

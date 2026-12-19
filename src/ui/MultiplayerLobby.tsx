@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameController } from '../core/GameController';
 import { COOP_SCALING, MAX_PLAYERS, PLAYER_SLOT_COLORS } from '../core/config';
 import { extractSquadLoadoutSnapshot } from '../core/rpg/squadLoadout';
+import { setPlatformRichPresence } from '../core/platform/platformBridge';
+import { registerModalNav } from '../engine/input/gamepadNavigation';
 import type { CharacterAppearance, RoomSummary } from '../core/types';
 import {
   loadSavedServerAddress,
@@ -47,6 +49,27 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
   const [busy, setBusy] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
   const aliveRef = useRef(true);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const inRoomRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => registerModalNav({
+    id: 'multiplayer-lobby',
+    getContainer: () => cardRef.current,
+    onClose: () => { if (inRoomRef.current) net.leaveRoom(); else onCloseRef.current(); },
+    onTabSwitch: () => { if (!inRoomRef.current) setMode((prev) => (prev === 'lan' ? 'online' : 'lan')); },
+  }), [net]);
+
+  useEffect(() => {
+    inRoomRef.current = Boolean(lobby.roomCode);
+    setPlatformRichPresence({
+      regionId: controller.world.runtime.worldRegion?.regionId ?? 'hub',
+      sectorId: lobby.roomCode ? `lobby:${lobby.roomCode}` : 'lobby',
+      crucibleLevel: controller.world.runtime.crucible?.activeMutators.length ?? 0,
+      partySize: Math.max(1, lobby.players.length),
+    });
+  }, [controller, lobby.roomCode, lobby.players.length]);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -215,7 +238,7 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
       className="fixed inset-0 z-40 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#060609]/94 y2k-scanlines"
     >
       <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
-        <div className="y2k-frame y2k-frame-reticle w-full max-w-xl border-[#5a5f6b] p-4 sm:p-5 my-auto shrink-0 modal-card-compact modal-pad-tight flex flex-col overflow-hidden">
+        <div ref={cardRef} data-gamepad-nav-root="true" className="y2k-frame y2k-frame-reticle w-full max-w-xl border-[#5a5f6b] p-4 sm:p-5 my-auto shrink-0 modal-card-compact modal-pad-tight flex flex-col overflow-hidden">
           <div className="flex items-start justify-between gap-3 mb-3 shrink-0">
             <div>
               <div className="y2k-label text-[10px] font-bold text-[#c9973e]">
