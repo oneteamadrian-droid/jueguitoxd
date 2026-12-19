@@ -2,12 +2,18 @@ import type { EnemyEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { FEEL } from '../../data/feel';
 import { ELITE_AFFIX_MAP } from '../../data/encounters';
-import { ENEMY_CONFIGS } from '../../entities/Enemy';
+import { getPalette } from '../../data/visualPalette';
 import { ACTIVE_ELITE_AFFIX_MAP } from '../../systems/enemyAI/eliteActiveAffixes';
 import { getEnemySquadOrder } from '../../systems/enemyAI/squadTacticsBrain';
 import { computeEnemyVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
+import {
+  BLUEPRINT_WORLD_VOID,
+  drawBlueprintDangerCircle,
+  drawBlueprintDangerLine,
+  hexToRgba,
+} from './blueprintStylePrimitives';
 import { drawBossTelegraphsAndSigils } from './bossTelegraphsLayer';
-import { INK, lerp } from './drawUtils';
+import { lerp } from './drawUtils';
 import { drawActiveEliteAffixOverlay } from './enemyArticulatedTactical';
 import { drawAggressiveEnemy } from './enemySilhouettesLayer';
 import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
@@ -20,7 +26,7 @@ export function drawSingleEnemy(
   pulseClock: number,
   frozenForHitstop = false,
 ): void {
-  const cfg = ENEMY_CONFIGS[e.archetype];
+  const pal = getPalette(world.room.biomeId);
   const effAlpha = frozenForHitstop ? 0 : alpha;
   const effClock = frozenForHitstop ? 0 : pulseClock;
   const drawX = lerp(e.prevX, e.x, effAlpha);
@@ -32,9 +38,9 @@ export function drawSingleEnemy(
     ctx.globalAlpha = ratio;
     ctx.translate(drawX, drawY);
     ctx.rotate((1 - ratio) * 2.2);
-    ctx.fillStyle = '#f5f1e6';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.4;
+    ctx.fillStyle = hexToRgba(pal.construct, 0.22);
+    ctx.strokeStyle = pal.construct;
+    ctx.lineWidth = 1.8;
     const sz = e.radius * ratio * 1.45;
     ctx.fillRect(-sz * 0.5, -sz * 0.5, sz, sz);
     ctx.strokeRect(-sz * 0.5, -sz * 0.5, sz, sz);
@@ -42,65 +48,26 @@ export function drawSingleEnemy(
     return;
   }
 
-    // High-contrast ink-cased telegraph visuals
+    // Architect Blueprint danger telegraphs (blazing #fff6b8, zero thick INK borders)
     if (e.isBoss) {
       drawBossTelegraphsAndSigils(ctx, e, drawX, drawY, pulseClock);
     } else if (e.attackState === 'windup') {
       const progress = 1 - Math.max(0, e.attackTimer / Math.max(0.01, e.telegraphDuration));
       ctx.save();
       if (e.archetype === 'blinker') {
-        drawRitualSigil(ctx, e.blinkTargetX, e.blinkTargetY, e.radius + 9 * (1 - progress), pulseClock * 2, '#d92638', 1);
+        drawRitualSigil(ctx, e.blinkTargetX, e.blinkTargetY, e.radius + 9 * (1 - progress), pulseClock * 2, pal.danger, 1);
       } else {
         const heavy = Boolean(e.isHeavyTelegraph);
         const lineLen = e.archetype === 'sniper' ? 620 : e.archetype === 'lancer' ? 320 : e.archetype === 'aegis_warden' ? 132 : 220;
         const tx = drawX + Math.cos(e.telegraphAngle) * lineLen;
         const ty = drawY + Math.sin(e.telegraphAngle) * lineLen;
-        const telColor = heavy
-          ? '#d92638'
-          : e.archetype === 'sniper'
-            ? '#c9973e'
-            : e.archetype === 'bulwark'
-              ? '#e5dfd2'
-              : e.archetype === 'censor'
-                ? '#f97316'
-                : '#d92638';
-        ctx.globalAlpha = 0.62 + progress * 0.38;
         if (e.archetype === 'aegis_warden') {
-          ctx.strokeStyle = INK;
-          ctx.lineWidth = heavy ? 6.5 : 4.5;
-          ctx.beginPath();
-          ctx.arc(drawX, drawY, lineLen, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.strokeStyle = telColor;
-          ctx.lineWidth = heavy ? 3.4 : 2.2;
-          ctx.stroke();
-          if (heavy) {
-            ctx.strokeStyle = '#fbbf24';
-            ctx.lineWidth = 2.0;
-            ctx.beginPath();
-            ctx.arc(drawX, drawY, lineLen * progress, 0, Math.PI * 2);
-            ctx.stroke();
-          }
+          drawBlueprintDangerCircle(ctx, drawX, drawY, lineLen, world.room.biomeId, progress, heavy);
         } else {
-          ctx.strokeStyle = INK;
-          ctx.lineWidth = (heavy ? 7.2 : 4.6) + progress * 2.6;
-          ctx.setLineDash([11, 5]);
-          ctx.beginPath();
-          ctx.moveTo(drawX, drawY);
-          ctx.lineTo(tx, ty);
-          ctx.stroke();
-
-          ctx.strokeStyle = telColor;
-          ctx.lineWidth = (heavy ? 3.8 : 2.2) + progress * 2.0;
-          ctx.stroke();
+          drawBlueprintDangerLine(ctx, drawX, drawY, tx, ty, world.room.biomeId, progress, heavy);
           if (heavy) {
-            ctx.strokeStyle = '#fbbf24';
-            ctx.lineWidth = 1.6 + progress * 1.4;
-            ctx.setLineDash([]);
-            ctx.stroke();
-            drawRitualSigil(ctx, drawX, drawY, e.radius + 14 + progress * 8, pulseClock * 3.2, '#fbbf24', 1);
+            drawRitualSigil(ctx, drawX, drawY, e.radius + 14 + progress * 8, pulseClock * 3.2, pal.danger, 1);
           }
-          ctx.setLineDash([]);
         }
       }
       ctx.restore();
@@ -144,14 +111,14 @@ export function drawSingleEnemy(
       ctx.restore();
     }
 
-    // Sharp comic motion afterimages for dashers
+    // Blueprint motion afterimages for dashers
     for (let t = 0; t < e.trail.length; t++) {
       const tp = e.trail[t];
       const ratio = (t + 1) / e.trail.length;
-      ctx.fillStyle = cfg.color;
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.4;
-      ctx.globalAlpha = ratio * 0.24;
+      ctx.fillStyle = hexToRgba(pal.construct, 0.14);
+      ctx.strokeStyle = pal.construct;
+      ctx.lineWidth = 1.2;
+      ctx.globalAlpha = ratio * 0.35;
       ctx.beginPath();
       ctx.moveTo(tp.x, tp.y - tp.r * 0.8);
       ctx.lineTo(tp.x + tp.r * 0.8, tp.y);
@@ -196,10 +163,10 @@ export function drawSingleEnemy(
       ctx.restore();
     }
 
-    const bodyColor = isHitFlash
+    const bodyAccent = isHitFlash
       ? '#ffffff'
       : berserkerRaging
-        ? '#d92638'
+        ? pal.danger
         : isExposed
           ? '#38bdf8'
           : isFractured
@@ -208,7 +175,7 @@ export function drawSingleEnemy(
               ? '#2ea893'
               : e.poisonTimer > 0
                 ? '#b8cc2e'
-                : cfg.color;
+                : '';
 
     ctx.save();
     ctx.translate(e.recoilKick, bob);
@@ -218,14 +185,11 @@ export function drawSingleEnemy(
     if (!isHitFlash && (isFractured || isExposed)) {
       ctx.save();
       const ringR = e.radius + 4.5;
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 4.2;
+      ctx.strokeStyle = isExposed ? pal.danger : '#f59e0b';
+      ctx.lineWidth = 1.8;
       if (isFractured) ctx.setLineDash([7, 4]);
       ctx.beginPath();
       ctx.arc(0, 0, ringR, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = isExposed ? '#fde047' : '#f59e0b';
-      ctx.lineWidth = 2.2;
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.restore();
@@ -235,7 +199,7 @@ export function drawSingleEnemy(
     if (isHitFlash || isHitFlashTail) {
       ctx.save();
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = isHitFlash ? 3.0 : 1.8;
+      ctx.lineWidth = isHitFlash ? 2.6 : 1.6;
       const fr = e.radius * (isHitFlash ? 1.28 : 1.16);
       ctx.beginPath();
       ctx.moveTo(0, -fr);
@@ -247,7 +211,7 @@ export function drawSingleEnemy(
       ctx.restore();
     }
 
-    drawAggressiveEnemy(ctx, e, bodyColor, world.player.x - drawX, world.player.y - drawY, effClock, isHitFlash);
+    drawAggressiveEnemy(ctx, e, bodyAccent, world.player.x - drawX, world.player.y - drawY, effClock, isHitFlash, world.room.biomeId);
     ctx.restore();
 
     // Embedded Stinger bone-crystal needles visibly sticking into target until Supercombine
@@ -260,9 +224,9 @@ export function drawSingleEnemy(
         const sa = -0.8 + s * 0.45 + (e.id % 3) * 0.25;
         ctx.save();
         ctx.rotate(sa);
-        ctx.fillStyle = '#e879f9';
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 1.6;
+        ctx.fillStyle = hexToRgba(pal.hero, 0.3);
+        ctx.strokeStyle = pal.hero;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(e.radius * 0.5, -2.4);
         ctx.lineTo(e.radius + 11, 0);
@@ -275,7 +239,7 @@ export function drawSingleEnemy(
       ctx.restore();
     }
 
-    // Faceted polygonal energy shield dome (ink-cased)
+    // Faceted polygonal energy shield dome
     if (e.shield > 0) {
       const sRatio = Math.max(0.25, e.shield / Math.max(1, e.maxShield));
       const sr = e.radius + 7;
@@ -288,17 +252,14 @@ export function drawSingleEnemy(
         else ctx.lineTo(sx, sy);
       }
       ctx.closePath();
-      ctx.fillStyle = e.shieldFlashTimer > 0 ? 'rgba(255, 255, 255, 0.45)' : 'rgba(229, 223, 210, 0.1)';
+      ctx.fillStyle = e.shieldFlashTimer > 0 ? 'rgba(255, 255, 255, 0.35)' : hexToRgba(pal.construct, 0.12);
       ctx.fill();
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = e.isBoss ? 5 : 4;
-      ctx.stroke();
-      ctx.strokeStyle = e.shieldFlashTimer > 0 ? '#ffffff' : '#dad5c7';
-      ctx.lineWidth = e.isBoss ? 2.6 : 2;
+      ctx.strokeStyle = e.shieldFlashTimer > 0 ? '#ffffff' : pal.construct;
+      ctx.lineWidth = e.isBoss ? 2.2 : 1.8;
       ctx.stroke();
 
       ctx.strokeStyle = '#2ea893';
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
       ctx.arc(0, bob, sr + 2, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * sRatio);
       ctx.stroke();
@@ -306,16 +267,17 @@ export function drawSingleEnemy(
 
     ctx.restore();
 
-    // Crisp brutalist enemy HP bar + Y2K Elite Affix Tag(s)
+    // Crisp blueprint enemy HP bar + Elite Affix Tag(s)
     if (!e.isBoss && (e.hp < e.maxHp || e.isElite || affixCfg || activeAffixCfg)) {
       const barW = e.radius * 2.2;
       const bx = drawX - barW * 0.5;
       const by = drawY - e.radius - 15;
-      ctx.fillStyle = INK;
-      ctx.fillRect(bx - 1.5, by - 1.5, barW + 3, 7);
-      ctx.fillStyle = '#1b1d24';
-      ctx.fillRect(bx, by, barW, 4);
-      ctx.fillStyle = berserkerRaging ? '#d92638' : e.isElite ? '#c9973e' : '#d92638';
+      ctx.fillStyle = hexToRgba(BLUEPRINT_WORLD_VOID, 0.82);
+      ctx.fillRect(bx - 1, by - 1, barW + 2, 6);
+      ctx.strokeStyle = hexToRgba(pal.ui, 0.32);
+      ctx.lineWidth = 0.8;
+      ctx.strokeRect(bx - 1, by - 1, barW + 2, 6);
+      ctx.fillStyle = berserkerRaging ? pal.danger : e.isElite ? pal.pickup : pal.construct;
       ctx.fillRect(bx, by, barW * Math.max(0, e.hp / e.maxHp), 4);
 
       if (affixCfg || activeAffixCfg) {
@@ -323,18 +285,16 @@ export function drawSingleEnemy(
         if (activeAffixCfg) parts.push(`${activeAffixCfg.glyph}${activeAffixCfg.shortTag}`);
         if (affixCfg) parts.push(`${affixCfg.glyph}${affixCfg.shortTag}`);
         const tag = parts.join('·');
-        const pillColor = activeAffixCfg?.accentColor ?? affixCfg?.accentColor ?? '#c9973e';
+        const pillColor = activeAffixCfg?.accentColor ?? affixCfg?.accentColor ?? pal.pickup;
         ctx.save();
         ctx.font = '700 9px "JetBrains Mono", ui-monospace, monospace';
         const tw = ctx.measureText(tag).width + 8;
         const tx = drawX - tw * 0.5;
         const ty = by - 15;
-        ctx.fillStyle = INK;
-        ctx.fillRect(tx + 2, ty + 2, tw, 12);
-        ctx.fillStyle = '#0e1015';
+        ctx.fillStyle = hexToRgba(BLUEPRINT_WORLD_VOID, 0.84);
         ctx.fillRect(tx, ty, tw, 12);
         ctx.strokeStyle = pillColor;
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = 1.1;
         ctx.strokeRect(tx, ty, tw, 12);
         ctx.fillStyle = pillColor;
         ctx.textAlign = 'center';

@@ -130,12 +130,17 @@ export function readAestheticStylePref(): AestheticStyle {
 
 export function isMobileViewportForDefaults(): boolean {
   if (typeof window === 'undefined') return false;
-  if (window.innerWidth <= 920) return true;
+  let coarsePointer = false;
   try {
-    return Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+    coarsePointer = Boolean(window.matchMedia?.('(pointer: coarse)').matches);
   } catch {
-    return false;
+    coarsePointer = false;
   }
+  const maxTouchPoints = typeof navigator !== 'undefined' && typeof navigator.maxTouchPoints === 'number'
+    ? navigator.maxTouchPoints
+    : 0;
+  const minSide = Math.min(window.innerWidth || Number.POSITIVE_INFINITY, window.innerHeight || Number.POSITIVE_INFINITY);
+  return coarsePointer || (maxTouchPoints > 0 && minSide <= 900);
 }
 
 export function sanitizeBloomQuality(raw: unknown, isMobile = false): BloomQuality {
@@ -146,12 +151,21 @@ export function sanitizeBloomQuality(raw: unknown, isMobile = false): BloomQuali
 export function readBloomQualityPref(isMobileOverride?: boolean): BloomQuality {
   const isMobile = isMobileOverride ?? isMobileViewportForDefaults();
   if (typeof window === 'undefined') return sanitizeBloomQuality(null, isMobile);
+  let raw: string | null = null;
   try {
-    const raw = window.localStorage.getItem(BLOOM_QUALITY_KEY);
-    return sanitizeBloomQuality(raw, isMobile);
+    raw = window.localStorage.getItem(BLOOM_QUALITY_KEY);
   } catch {
-    return sanitizeBloomQuality(null, isMobile);
+    raw = null;
   }
+  if (raw === 'high' || raw === 'low' || raw === 'off') return raw;
+  if (isMobileOverride === undefined) {
+    try {
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 'off';
+    } catch {
+      // Ignore matchMedia errors in restricted sandboxes.
+    }
+  }
+  return sanitizeBloomQuality(raw, isMobile);
 }
 
 export function writeBloomQualityPref(quality: BloomQuality): void {

@@ -29,9 +29,10 @@ const stub = (calls: string[]): IGameRenderer => ({
   notifyParryPulse: () => { calls.push('parry'); }, clearRoomCaches: () => { calls.push('clear'); }, dispose: () => { calls.push('dispose'); },
 });
 
-test('parseRendererBackend resolves hybrid and keeps canvas default', () => {
+test('parseRendererBackend defaults to hybrid and honors canvas escape hatch', () => {
   assert.equal(parseRendererBackend('?renderer=hybrid'), 'hybrid');
-  assert.equal(parseRendererBackend(), 'canvas');
+  assert.equal(parseRendererBackend('?renderer=canvas'), 'canvas');
+  assert.equal(parseRendererBackend(), 'hybrid');
 });
 
 test('HybridRenderer falls back to canvas with fallbackReason on Pixi init failure', async () => {

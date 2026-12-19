@@ -16,9 +16,9 @@ export interface PostFxBlurConfig {
   readonly resolution: number;
 }
 
-/** Shared post-FX tuning; blur presets mirror `src/renderer/visualStyle/bloomPipeline.ts`. */
+/** Shared post-FX tuning; threshold sits below hero (#f4a8f4) & danger (#fff6b8) while keeping world/walls dark. */
 export const POST_FX_DEFAULTS = {
-  bloomThreshold: 0.62,
+  bloomThreshold: 0.50,
   bloomIntensityHigh: 0.85,
   bloomIntensityLow: 0.65,
   blurHigh: { strength: 8, quality: 3, resolution: 1 } as PostFxBlurConfig,
@@ -27,6 +27,55 @@ export const POST_FX_DEFAULTS = {
   vignetteRadius: 0.58,
   vignetteStrength: 0.28,
 } as const;
+
+export interface BloomQualityEnv {
+  readonly reducedMotion?: boolean;
+  readonly coarsePointer?: boolean;
+  readonly maxTouchPoints?: number;
+  readonly viewportMinSide?: number;
+}
+
+/**
+ * Resolves the Steam-first default bloom quality from motion, pointer, and viewport signals.
+ * - `reducedMotion === true` -> `'off'`
+ * - `coarsePointer === true || (maxTouchPoints > 0 && viewportMinSide <= 900)` -> `'low'`
+ * - otherwise (desktop default) -> `'high'`
+ */
+export function resolveDefaultBloomQuality(env?: BloomQualityEnv): BloomQuality {
+  let reducedMotion = false;
+  let coarsePointer = false;
+  let maxTouchPoints = 0;
+  let viewportMinSide = Number.POSITIVE_INFINITY;
+
+  if (env !== undefined) {
+    reducedMotion = env.reducedMotion ?? false;
+    coarsePointer = env.coarsePointer ?? false;
+    maxTouchPoints = env.maxTouchPoints ?? 0;
+    viewportMinSide = env.viewportMinSide ?? Number.POSITIVE_INFINITY;
+  } else if (typeof window !== 'undefined') {
+    try {
+      reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    } catch {
+      reducedMotion = false;
+    }
+    try {
+      coarsePointer = Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+    } catch {
+      coarsePointer = false;
+    }
+    if (typeof navigator !== 'undefined' && typeof navigator.maxTouchPoints === 'number') {
+      maxTouchPoints = navigator.maxTouchPoints;
+    }
+    const minSide = Math.min(window.innerWidth || Number.POSITIVE_INFINITY, window.innerHeight || Number.POSITIVE_INFINITY);
+    if (Number.isFinite(minSide) && minSide > 0) {
+      viewportMinSide = minSide;
+    }
+  }
+
+  if (reducedMotion) return 'off';
+  if (coarsePointer || (maxTouchPoints > 0 && viewportMinSide <= 900)) return 'low';
+  return 'high';
+}
 
 const BRIGHT_PASS_FRAG = `
 in vec2 vTextureCoord;

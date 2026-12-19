@@ -7,10 +7,14 @@
 import { ARENA_CONFIG, type AestheticThemeConfig, type BiomePalette } from '../../core/config';
 import type { BiomeId, RoomLayout, RoomVisualTheme } from '../../core/types';
 import { resolveRoomVisualTheme } from '../../core/world/tacticalRoomProps';
-import { INK } from '../layers/drawUtils';
+import {
+  BLUEPRINT_WORLD_VOID,
+  drawBlueprintFloorSurface,
+  getBlueprintWallTones,
+} from '../layers/blueprintStylePrimitives';
 import { getComicHatchPattern, getConcreteGrainPattern } from '../layers/surfaceCache';
 import { drawBiomeFloorInlays, drawExtrudedNorthWallModules } from './biomeArchitectureMotifs';
-import { DEPTH_25D, hashString32, hashVisual32 } from './depth25DMetrics';
+import { DEPTH_25D, hashString32 } from './depth25DMetrics';
 
 export interface RoomArchitectureDescriptor {
   biomeId: BiomeId;
@@ -144,14 +148,11 @@ function drawCutoutsBaked(
     const ew = (tE ? width : b.x + b.w) - ex;
     const eh = (tS ? height : b.y + b.h) - ey;
 
-    ctx.fillStyle = palette.wallFill;
+    const wt = getBlueprintWallTones(room.biomeId);
+    ctx.fillStyle = wt.fill;
     ctx.fillRect(ex, ey, ew, eh);
-    ctx.fillStyle = palette.wallTop;
+    ctx.fillStyle = wt.cap;
     ctx.fillRect(ex + 2, ey + 2, ew - 4, eh - 4);
-    if (concretePattern) {
-      ctx.fillStyle = concretePattern;
-      ctx.fillRect(ex + 2, ey + 2, ew - 4, eh - 4);
-    }
     if (!tS) {
       const faceH = Math.min(24, Math.max(14, Math.round(w * 0.48)));
       const fy = b.y + b.h - faceH;
@@ -159,12 +160,12 @@ function drawCutoutsBaked(
       ctx.fillRect(b.x, fy, b.w, faceH);
       if (hatchPattern) {
         ctx.save();
-        ctx.globalAlpha = 0.55;
+        ctx.globalAlpha = 0.42;
         ctx.fillStyle = hatchPattern;
         ctx.fillRect(b.x, fy, b.w, faceH);
         ctx.restore();
       }
-      ctx.fillStyle = 'rgba(229, 223, 210, 0.2)';
+      ctx.fillStyle = wt.edge;
       ctx.fillRect(b.x, fy - 1.5, b.w, 1.5);
     }
     const rim = Math.max(24, w - 8);
@@ -173,21 +174,19 @@ function drawCutoutsBaked(
     const vr = tE ? width : b.x + b.w - rim;
     const vb = tS ? height : b.y + b.h - rim;
     if (vr - vx >= 44 && vb - vy >= 44) {
-      ctx.fillStyle = palette.voidFill;
+      ctx.fillStyle = BLUEPRINT_WORLD_VOID;
       ctx.fillRect(vx, vy, vr - vx, vb - vy);
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = wt.edge;
+      ctx.lineWidth = 1.2;
       ctx.strokeRect(vx, vy, vr - vx, vb - vy);
     }
-    ctx.strokeStyle = aesthetic.trimStroke;
-    ctx.globalAlpha = 0.45;
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4);
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 3.2;
-    ctx.strokeRect(b.x, b.y, b.w, b.h);
+    ctx.strokeStyle = wt.edge;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(b.x + 0.75, b.y + 0.75, b.w - 1.5, b.h - 1.5);
   }
+  void concretePattern;
+  void aesthetic;
+  void palette;
 }
 
 export function bakeRoomArchitectureToContext(
@@ -202,156 +201,90 @@ export function bakeRoomArchitectureToContext(
   const innerH = height - w * 2;
   const desc = getRoomArchitectureDescriptor(room);
   const seed = hashString32(`${room.roomNumber}:${room.biomeId}:${desc.theme}:${room.shape}`);
-  const concretePattern = getConcreteGrainPattern(ctx, room.isBonusRoom ? 'sanctuary' : palette.id);
   const wallPattern = getConcreteGrainPattern(ctx, `${palette.id}:wall`);
   const hatchPattern = getComicHatchPattern(ctx, '#060609', 7, 1.5);
+  const wt = getBlueprintWallTones(room.biomeId);
 
-  ctx.fillStyle = desc.floorTone;
-  ctx.fillRect(w, w, innerW, innerH);
-  if (concretePattern) {
-    ctx.fillStyle = concretePattern;
-    ctx.fillRect(w, w, innerW, innerH);
-  }
-  ctx.fillStyle = aesthetic.floorOverlay;
-  ctx.fillRect(w, w, innerW, innerH);
+  // Architect Blueprint deep void + crisp drafting grid strictly below bloom threshold
+  drawBlueprintFloorSurface(ctx, room.biomeId, w, w, innerW, innerH, false);
 
   ctx.save();
   ctx.beginPath();
   ctx.rect(w, w, innerW, innerH);
   ctx.clip();
 
-  const slab = desc.slabSize;
-  for (let sx = w; sx < width - w; sx += slab) {
-    for (let sy = w; sy < height - w; sy += slab) {
-      const h = hashVisual32(sx, sy, seed) % 9;
-      if (h === 0 || h === 1) {
-        ctx.fillStyle = 'rgba(5, 6, 10, 0.16)';
-        ctx.fillRect(sx, sy, slab, slab);
-      } else if (h === 2) {
-        ctx.fillStyle = 'rgba(229, 223, 210, 0.032)';
-        ctx.fillRect(sx, sy, slab, slab);
-      } else if (h === 3) {
-        ctx.fillStyle = 'rgba(5, 6, 10, 0.14)';
-        ctx.beginPath();
-        ctx.ellipse(sx + slab * 0.55, sy + slab * 0.52, slab * 0.28, slab * 0.17, 0.4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  }
-
-  ctx.strokeStyle = desc.mortarTone;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  for (let x = w + slab; x < width - w; x += slab) {
-    ctx.moveTo(x, w);
-    ctx.lineTo(x, height - w);
-  }
-  for (let y = w + slab; y < height - w; y += slab) {
-    ctx.moveTo(w, y);
-    ctx.lineTo(width - w, y);
-  }
-  ctx.stroke();
-
-  ctx.strokeStyle = 'rgba(229, 223, 210, 0.05)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let x = w + slab; x < width - w; x += slab) {
-    ctx.moveTo(x + 1.5, w);
-    ctx.lineTo(x + 1.5, height - w);
-  }
-  for (let y = w + slab; y < height - w; y += slab) {
-    ctx.moveTo(w, y + 1.5);
-    ctx.lineTo(width - w, y + 1.5);
-  }
-  ctx.stroke();
-
+  ctx.save();
+  ctx.globalAlpha = 0.28;
   drawBiomeFloorInlays(ctx, room, desc, palette, seed);
+  ctx.restore();
 
   for (let i = 0; i < floorDetails.length; i++) {
     const d = floorDetails[i];
+    if (d.variant !== 'crack') continue;
     ctx.save();
     ctx.translate(d.x, d.y);
     ctx.rotate(d.rotation);
-    if (d.variant === 'stone') {
-      ctx.fillStyle = palette.floorSubtle;
-      ctx.strokeStyle = 'rgba(6, 6, 9, 0.46)';
-      ctx.lineWidth = 1;
-      ctx.fillRect(-d.size * 0.52, -d.size * 0.34, d.size * 1.04, d.size * 0.68);
-      ctx.strokeRect(-d.size * 0.52, -d.size * 0.34, d.size * 1.04, d.size * 0.68);
-    } else if (d.variant === 'crack') {
-      ctx.strokeStyle = 'rgba(5, 6, 10, 0.68)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-d.size * 0.55, 0);
-      ctx.lineTo(-d.size * 0.1, -d.size * 0.22);
-      ctx.lineTo(d.size * 0.2, d.size * 0.08);
-      ctx.lineTo(d.size * 0.55, d.size * 0.16);
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = palette.floorAccent;
-      ctx.fillRect(-2.5, -2.5, 5, 5);
-    }
+    ctx.strokeStyle = 'rgba(5, 6, 10, 0.56)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-d.size * 0.55, 0);
+    ctx.lineTo(-d.size * 0.1, -d.size * 0.22);
+    ctx.lineTo(d.size * 0.2, d.size * 0.08);
+    ctx.lineTo(d.size * 0.55, d.size * 0.16);
+    ctx.stroke();
     ctx.restore();
   }
 
   const northAO = ctx.createLinearGradient(0, w, 0, w + 38);
-  northAO.addColorStop(0, 'rgba(4, 5, 8, 0.62)');
+  northAO.addColorStop(0, 'rgba(4, 5, 8, 0.56)');
   northAO.addColorStop(1, 'rgba(4, 5, 8, 0)');
   ctx.fillStyle = northAO;
   ctx.fillRect(w, w, innerW, 38);
 
   const westAO = ctx.createLinearGradient(w, 0, w + 24, 0);
-  westAO.addColorStop(0, 'rgba(4, 5, 8, 0.46)');
+  westAO.addColorStop(0, 'rgba(4, 5, 8, 0.42)');
   westAO.addColorStop(1, 'rgba(4, 5, 8, 0)');
   ctx.fillStyle = westAO;
   ctx.fillRect(w, w, 24, innerH);
 
-  ctx.fillStyle = 'rgba(4, 5, 9, 0.44)';
+  ctx.fillStyle = 'rgba(4, 5, 9, 0.4)';
   for (const ob of obstacles) ctx.fillRect(ob.x - 4, ob.y + ob.h - 4, ob.w + 16, 14);
   ctx.restore();
 
   const parapetH = Math.max(16, w - Math.min(26, Math.round(DEPTH_25D.northWallExtrudeH * 0.68)));
   const facadeH = w - parapetH;
-  ctx.fillStyle = palette.wallFill;
+  ctx.fillStyle = wt.fill;
   ctx.fillRect(0, 0, width, w);
   ctx.fillRect(0, height - w, width, w);
   ctx.fillRect(0, 0, w, height);
   ctx.fillRect(width - w, 0, w, height);
 
-  ctx.fillStyle = palette.wallTop;
+  ctx.fillStyle = wt.cap;
   ctx.fillRect(3, 3, width - 6, parapetH);
   ctx.fillRect(3, height - w + 5, width - 6, w - 8);
   ctx.fillRect(3, 3, w - 12, height - 6);
   ctx.fillRect(width - w + 9, 3, w - 12, height - 6);
-  if (wallPattern) {
-    ctx.fillStyle = wallPattern;
-    ctx.fillRect(3, 3, width - 6, parapetH);
-    ctx.fillRect(3, height - w + 5, width - 6, w - 8);
-    ctx.fillRect(3, 3, w - 12, height - 6);
-    ctx.fillRect(width - w + 9, 3, w - 12, height - 6);
-  }
 
-  ctx.fillStyle = 'rgba(5, 6, 10, 0.5)';
+  ctx.fillStyle = 'rgba(5, 6, 10, 0.48)';
   ctx.fillRect(w, parapetH + 2, innerW, facadeH - 2);
   if (hatchPattern) {
     ctx.save();
-    ctx.globalAlpha = 0.52;
+    ctx.globalAlpha = 0.4;
     ctx.fillStyle = hatchPattern;
     ctx.fillRect(w, parapetH + 2, innerW, facadeH - 2);
     ctx.restore();
   }
+  ctx.save();
+  ctx.globalAlpha = 0.45;
   drawExtrudedNorthWallModules(ctx, room, desc, palette, parapetH, facadeH);
+  ctx.restore();
 
-  ctx.fillStyle = 'rgba(229, 223, 210, 0.2)';
-  ctx.fillRect(w, parapetH, innerW, 1.8);
-  ctx.strokeStyle = desc.trimAccent;
-  ctx.globalAlpha = 0.35;
-  ctx.lineWidth = 1.6;
-  ctx.strokeRect(w - 4, w - 4, innerW + 8, innerH + 8);
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 3.4;
-  ctx.strokeRect(w, w, innerW, innerH);
+  // Crisp non-blooming blueprint perimeter edge (strictly below bloom threshold)
+  ctx.fillStyle = wt.edge;
+  ctx.fillRect(w, parapetH, innerW, 1.5);
+  ctx.strokeStyle = wt.edge;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(w + 0.75, w + 0.75, innerW - 1.5, innerH - 1.5);
 
   drawCutoutsBaked(ctx, room, palette, aesthetic, wallPattern, hatchPattern);
 }
