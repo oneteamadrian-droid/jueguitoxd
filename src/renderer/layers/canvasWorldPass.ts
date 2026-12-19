@@ -1,4 +1,4 @@
-import { AESTHETIC_THEMES, type BiomePalette } from '../../core/config';
+import { ARENA_CONFIG, AESTHETIC_THEMES, type BiomePalette } from '../../core/config';
 import type { GamePhase, ResolvedAesthetic } from '../../core/types';
 type AestheticTheme = (typeof AESTHETIC_THEMES)[ResolvedAesthetic];
 import type { World } from '../../core/World';
@@ -38,6 +38,7 @@ import type {
   PeakMomentVisualEvent,
   WorldRegionVisualState,
 } from '../rendererContract';
+import { drawArchitectAbyssAmbientMotes } from './architectAbyssFloor';
 import { drawBiomeTraps, drawFloorDecals } from './arenaFloorLayer';
 import { getBlueprintFloorGridPattern } from './blueprintStylePrimitives';
 import { drawArenaFloorProps } from './arenaFloorPropsLayer';
@@ -175,6 +176,7 @@ export function renderGameplayWorldPass(
     state.factionWorldVisualState = buildFactionWorldVisualState(world);
     state.subBiomeAmbienceState = stepSubBiomeAmbience(state.subBiomeTracker, world, realDt);
     drawWorldRegionSector(ctx, world, palette, state.pulseClock);
+    drawArchitectAbyssAmbientMotes(ctx, 0, 0, world.room.width, world.room.height, world.room.biomeId, state.pulseClock);
     const regionGrid = getBlueprintFloorGridPattern(ctx, world.room.biomeId);
     if (regionGrid) {
       ctx.save();
@@ -192,6 +194,11 @@ export function renderGameplayWorldPass(
     state.worldRegionVisualState = null;
     state.subBiomeAmbienceState = stepSubBiomeAmbience(state.subBiomeTracker, world, realDt);
     drawBakedRoomArchitecture(ctx, world.room, palette, theme, getWorldRubbleVersion(world));
+    const wallPad = ARENA_CONFIG.wallThickness;
+    drawArchitectAbyssAmbientMotes(
+      ctx, wallPad, wallPad, world.room.width - wallPad * 2, world.room.height - wallPad * 2,
+      world.room.biomeId, state.pulseClock,
+    );
     drawBiomeAnimatedRoomDetails(ctx, world.room, palette, state.pulseClock);
   }
   drawFloorDecals(ctx, world);

@@ -1,8 +1,10 @@
 import { ARENA_CONFIG, type AestheticThemeConfig, type BiomePalette } from '../../core/config';
 import type { World } from '../../core/World';
 import { hashDeterministic } from './arenaPropsLayer';
-import { drawBlueprintFloorSurface } from './blueprintStylePrimitives';
-import { INK } from './drawUtils';
+import {
+  drawArchitectAbyssAmbientMotes,
+  drawArchitectAbyssFloor,
+} from './architectAbyssFloor';
 import { drawOrganicBiomeTraps } from './biomeTrapsLayer';
 import {
   drawArchitecturalFloorMotifs,
@@ -23,8 +25,9 @@ export function drawStyledFloor(
   const innerH = height - wall * 2;
   const mood = resolveRoomLightingMood(world.room);
 
-  // 1. Architect Blueprint deep void + subtle drafting grid (strictly below bloom threshold)
-  drawBlueprintFloorSurface(ctx, world.room.biomeId, wall, wall, innerW, innerH, true);
+  // 1. Architect Blueprint deep #040710 void + cached drafting schematics + ambient motes
+  drawArchitectAbyssFloor(ctx, world.room, world.room.biomeId, wall, wall, innerW, innerH, true);
+  drawArchitectAbyssAmbientMotes(ctx, wall, wall, innerW, innerH, world.room.biomeId, pulseClock);
 
   ctx.save();
   ctx.beginPath();
@@ -104,18 +107,18 @@ export function drawFloorDecals(ctx: CanvasRenderingContext2D, world: World): vo
       ctx.arc(0, 0, d.radius * 0.65, 0, Math.PI * 2);
       ctx.stroke();
     } else if (d.kind === 'slash') {
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 3.8;
+      ctx.strokeStyle = 'rgba(4, 7, 16, 0.65)';
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.moveTo(-d.radius, -3);
       ctx.lineTo(d.radius, 3);
       ctx.stroke();
       ctx.strokeStyle = d.color;
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 1.6;
       ctx.stroke();
     } else if (d.kind === 'crack') {
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = 'rgba(4, 7, 16, 0.65)';
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(-d.radius * 0.8, -d.radius * 0.4);
       ctx.lineTo(0, 0);
@@ -124,10 +127,9 @@ export function drawFloorDecals(ctx: CanvasRenderingContext2D, world: World): vo
       ctx.lineTo(-d.radius * 0.3, d.radius * 0.7);
       ctx.stroke();
     } else {
-      // Sharp angular comic ink battle splatter
       ctx.fillStyle = d.color;
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(4, 7, 16, 0.55)';
+      ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(d.radius * 0.72, 0);
       ctx.lineTo(0, d.radius * 0.46);
