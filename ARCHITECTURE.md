@@ -1,11 +1,11 @@
 # ARCHITECTURE.md — jueguitoxd
 
-Mapa técnico del proyecto. Verificado contra `main` en `fc871c68` (PR #61). El código, los tests y la configuración activos prevalecen sobre este documento; vuelve a comprobarlos antes de tomar decisiones de implementación.
+Mapa técnico del proyecto. Verificado contra `main` en `a564a94` (PR #72). El código, los tests y la configuración activos prevalecen sobre este documento; vuelve a comprobarlos antes de tomar decisiones de implementación.
 
 ## A. Arquitectura General y Fronteras de Capas
 
 - **Runtime**: Node.js `>= 22.18` (`"type": "module"`), TypeScript `^7.0.2` (`"strict": true`).
-- **Frontend / Render**: React `^19.0.1`, Vite `^8.3.0`, Tailwind CSS `^4.3.3`, `lucide-react`, `motion`, `vite-plugin-pwa` `^2.0.0`. PixiJS `^8.23.0` se usa dentro del backend experimental `HybridRenderer` para composición WebGL y post-FX; ya no existe un backend Pixi de dibujo independiente.
+- **Frontend / Render**: React `^19.0.1`, Vite `^8.3.0`, Tailwind CSS `^4.3.3`, `lucide-react`, `motion`, `vite-plugin-pwa` `^2.0.0`. PixiJS `^8.23.0` impulsa el backend predeterminado `HybridRenderer` (composición WebGL, iluminación diferida 2D, paralaje GPU y post-FX); ya no existe un backend Pixi de dibujo independiente.
 - **Backend / Co-op / LAN**: Express `^4.21.2`, `ws` `^8.23.1`, `dotenv` (`server.ts`, `serverMultiplayer.ts`, `serverReconnect.ts`, `serverRelay.ts`, `serverSanitizers.ts`, `serverSecurity.ts`).
 - **Tests / Desktop**: `tsx` `^4.21.0` (`node:test`, descubrimiento automático vía `scripts/run-tests.mjs`), `esbuild` `^0.25.0`, Electron `^35` (`electron/`).
 
@@ -57,10 +57,12 @@ src/engine/*       → Infraestructura determinista/headless (GameLoop, SeededRn
                      audio/{musicSequencer, musicProfiles, sfxWeapons*, sfxCombatEnv}.ts)
    ▲
 src/renderer/*     → Capa de presentación desacoplada vía contrato IGameRenderer (rendererContract.ts)
-                     ├── CanvasRenderer.ts (Canvas 2D directo; backend predeterminado)
-                     ├── hybrid/{HybridRenderer, postFxFilters}.ts (Canvas offscreen + composición PixiJS v8)
+                     ├── hybrid/ (backend predeterminado: Canvas offscreen + iluminación diferida 2D, abismo GPU y post-FX PixiJS v8)
+                     │   {HybridRenderer, deferredLightingFilter, roomNormalMapBake, emissiveBufferPass,
+                     │    parallaxAbyssLayer, postFxFilters, cinematicAtmosphereFilter, shockwaveFilter, hybridContract.test}.ts
+                     ├── CanvasRenderer.ts (Canvas 2D directo; opt-out con ?renderer=canvas y fallback automático sin WebGL)
                      ├── pixi/pixiColorAndTextureUtils.ts (utilidades retenidas; no es un backend)
-                     ├── Selector ?renderer=canvas|hybrid; ?renderer=pixi es alias legado de hybrid
+                     ├── Selector ?renderer=canvas|hybrid (default: hybrid; ?renderer=canvas opt-out; ?renderer=pixi alias legado de hybrid)
                      ├── depth/{depth25DMetrics, biomeArchitectureBake, cityHubDepth25D, ySortedWorldLayer, ...}.ts
                      └── layers/{cityHubLayer, actorsLayer, arenaFloorLayer, enemiesLayer, lightingLayer, ...}.ts
    ▲
@@ -181,19 +183,27 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
    - Define el ciclo de vida unificado: `mount(canvas)`, `resize(width?, height?)`, `render(world, camera, pointer, phase, alpha, realDt)`, `getViewportMetrics()`, `clearRoomCaches()` y `dispose()`.
    - `GameController`, `controllerState.ts`, `controllerLoop.ts`, `controllerActions.ts` y `App.tsx` trabajan contra el contrato y la factory `createGameRenderer(...)`, no contra una implementación concreta.
 
-2. **Backend Canvas 2D (`src/renderer/CanvasRenderer.ts`)**:
-   - Es el backend predeterminado. Si no hay query válida, si se solicita `?renderer=canvas` o si otro backend no puede activarse, la selección termina en Canvas.
-   - Mantiene una ruta de presentación directa que no necesita WebGL.
+2. **Backend Hybrid predeterminado (`src/renderer/hybrid/`)**:
+   - Es el backend predeterminado: `parseRendererBackend` (`src/renderer/rendererContract.ts`) devuelve `'hybrid'` cuando no hay query o se omite `?renderer=`. `?renderer=hybrid` lo selecciona explícitamente y `?renderer=pixi` se mantiene como alias legado de `hybrid` (**no reactiva ni representa el renderer Pixi antiguo**).
+   - `src/main.tsx` carga y registra `src/renderer/hybrid/HybridRenderer.ts` de forma lazy en `bootstrap()` cuando `parseRendererBackend(window.location.search) === 'hybrid'`.
+   - Si el backend no está registrado, WebGL no está disponible, falla la inicialización (`pixi_init_failed`) o se pierde el contexto WebGL en ejecución (`webgl_context_lost`), la selección o `HybridRenderer` activan el fallback automático a `CanvasRenderer`.
+   - Archivos en `src/renderer/hybrid/`:
+     - `src/renderer/hybrid/HybridRenderer.ts`: backend `IGameRenderer` que sincroniza los canales offscreen (Albedo, Normal Map y Emissive) sobre PixiJS v8/WebGL y gestiona el fallback a Canvas.
+     - `src/renderer/hybrid/deferredLightingFilter.ts`: filtro GLSL de iluminación diferida 2D per-pixel (difuso + especular Blinn-Phong, aura/cono táctico del héroe y hasta 16 luces puntuales en `high` u 8 en `low`).
+     - `src/renderer/hybrid/roomNormalMapBake.ts`: horneado cacheado por sala de normal maps en espacio tangente (relieves por bioma y volúmenes 2.5D) más domos normales dinámicos para actores y props.
+     - `src/renderer/hybrid/emissiveBufferPass.ts`: pase offscreen a escala `0.5x` que renderiza únicamente fuentes emisivas reales (máscaras de sala, visores/ojos, disparos, proyectiles, explosiones, portales y telégrafos Pass-B).
+     - `src/renderer/hybrid/parallaxAbyssLayer.ts`: fondo nativo PixiJS v8 de abismo en 3 capas con paralaje y niebla `fbm` GLSL por bioma montado detrás de la escena.
+     - `src/renderer/hybrid/postFxFilters.ts`: pipeline de post-FX híbrido con bright-pass, bloom selectivo HDR de doble escala sobre el buffer emisivo y orquestación de filtros de atmósfera y ondas de choque.
+     - `src/renderer/hybrid/cinematicAtmosphereFilter.ts`: filtro GLSL de pase único con gradación cromática por bioma, grano fílmico, aberración cromática por daño, viñeta reactiva, tensión de baja vida y shimmer.
+     - `src/renderer/hybrid/shockwaveFilter.ts`: filtro GLSL de ondas de choque radiales y ring buffer de capacidad fija (`MAX_SHOCKWAVES = 4`) con tasa limitada y bypass automático en reposo.
+     - `src/renderer/hybrid/hybridContract.test.ts`: pruebas de contrato para `parseRendererBackend`, paridad de `IGameRenderer` y fallback a Canvas ante error de inicialización Pixi.
 
-3. **Backend Hybrid opt-in (`src/renderer/hybrid/`)**:
-   - `HybridRenderer.ts` monta un `CanvasRenderer` sobre un canvas offscreen y presenta esa textura con PixiJS v8/WebGL.
-   - `postFxFilters.ts` contiene la composición y los post-FX del híbrido (bloom, aberración cromática y viñeta).
-   - Se solicita mediante `?renderer=hybrid`. Por compatibilidad, `?renderer=pixi` se normaliza al mismo backend `hybrid`; **no reactiva ni representa el renderer Pixi antiguo**.
-   - `src/main.tsx` registra el backend de forma lazy solo cuando la query selecciona `hybrid`.
-   - Si WebGL no está disponible, la inicialización falla o se pierde el contexto, `HybridRenderer` activa el fallback Canvas. El backend sigue siendo opt-in; el valor predeterminado solo debe cambiar después de validar rendimiento, puntero, resize y experiencia móvil.
+3. **Backend Canvas 2D opt-out y fallback (`src/renderer/CanvasRenderer.ts`)**:
+   - `?renderer=canvas` es el opt-out explícito (cualquier valor inválido o vacío de `?renderer=` también selecciona `'canvas'`).
+   - Mantiene una ruta de presentación 2D directa sin WebGL y actúa como fallback automático cuando `hybrid` no puede activarse o pierde el contexto WebGL.
 
 4. **Dependencia PixiJS y utilidades retenidas**:
-   - `pixi.js` sigue siendo una dependencia necesaria para `HybridRenderer` y `postFxFilters`; retirar el renderer Pixi legado no implica retirar la librería.
+   - `pixi.js` es una dependencia activa del pipeline predeterminado en `src/renderer/hybrid/` (`HybridRenderer.ts`, filtros GLSL y capas PixiJS v8); retirar el renderer Pixi legado no implica retirar la librería.
    - `src/renderer/pixi/pixiColorAndTextureUtils.ts` permanece como módulo de utilidades compartidas. Su nombre de carpeta es histórico y no indica que el backend Pixi antiguo siga existiendo.
 
 5. **Sistema de Manifiesto y Registro de Assets (`src/engine/assets/`)**:

@@ -38,6 +38,7 @@ Estas pautas orientan a cualquier persona o agente que trabaje en `oneteamadrian
 - En `src/` no uses `as any`, `@ts-ignore` ni `@ts-expect-error`. Corrige el tipo o introduce un contrato explícito.
 - No uses `Math.random()` en `src/core/`, `src/systems/`, `src/entities/` ni `src/engine/`. Usa `SeededRng` y los streams de `RngStreamRegistry` que correspondan.
 - La guarda `npm run check:guards` comprueba también que las entradas de `scripts/feature-manifest.json` sigan apuntando a archivos, exports y llamadores de producción existentes. No elimines una entrada para ocultar una integración rota: actualiza el manifiesto cuando una feature se retire de verdad.
+- Registra toda feature y contenido nuevo en `scripts/feature-manifest.json`; los números de balance aprobados viven en `src/data/lockedBalanceNumbers.test.ts`.
 
 ## 6. Dependencias y tooling
 
@@ -52,6 +53,7 @@ Estas pautas orientan a cualquier persona o agente que trabaje en `oneteamadrian
 - `public/assets/` es la ubicación habilitada para assets reales del juego: spritesheets, tilesets, normal maps, mapas LDtk y su manifiesto. No la uses como depósito de prototipos, volcados o temporales.
 - No subas artefactos generados como `dist/`, `dev-dist/`, `electron/dist/`, `electron/server.cjs` o `electron/release/`.
 - No incluyas secretos, claves, tokens ni archivos `.env` reales en commits. Usa `.env.example` para documentar variables no sensibles.
+- Los roles de color provienen de `src/data/visualPalette.ts` (`getPalette`); no hardcodees colores en código nuevo del renderer.
 
 ## 8. Mantenimiento de documentación
 
