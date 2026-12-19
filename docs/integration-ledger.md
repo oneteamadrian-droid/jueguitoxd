@@ -1,7 +1,14 @@
 # Integration Audit Ledger
 
-Audit source: `node scripts/audit-reachability.mjs` + optional `IGameRenderer` hooks on `origin/main` (`6d1ee32`).
-Policy: default action is **WIRE** (preserve existing constants/behavior); **AMBIGUOUS** leaves code unchanged pending an explicit design decision; **PROPOSED-DELETE** marks confirmed duplicates of a newer active system (nothing is deleted in this PR).
+Provenance: the candidate table is the historical audit produced from `node scripts/audit-reachability.mjs` and optional `IGameRenderer` hooks against `origin/main` at `6d1ee32` (the integration-audit baseline).
+Reconciliation: the renderer section at the end records the later removal in PR #61, merged as `fc871c68`. The other candidate rows have **not** been individually re-audited against that commit; treat them as an audit backlog, not as a live reachability report.
+
+Status meanings:
+- **WIRE**: the symbol was connected as described in the baseline audit. Re-check its current caller when changing or removing it.
+- **AMBIGUOUS**: the original audit could not justify wiring or removal; the design decision remains open until explicitly resolved.
+- **PROPOSED-DELETE**: a deletion candidate with a recorded replacement rationale, not permission to delete. Re-check production imports, dynamic access, tests and feature manifests first.
+
+`audit-reachability.mjs --strict` is a diagnostic heuristic for orphan modules, test-only modules and exports without production callers. Its output is evidence to inspect, not a substitute for code review or a deletion decision.
 
 ## Audit Candidates (WIRE / AMBIGUOUS / PROPOSED-DELETE)
 
@@ -14,7 +21,7 @@ Policy: default action is **WIRE** (preserve existing constants/behavior); **AMB
 | `getActiveArenaBossState` (`src/systems/enemyAI/arenaBossAI.ts`) | Canonical read accessor for active Arena Boss runtime state | WIRE | Wired in `worldHudSnapshot.ts` (fixes HUD showing legacy fallback boss subtitle/colors instead of `ARENA_BOSS_MAP[ab.bossId]`) and `coopAndBossLayer.ts` | Fight El Arquitecto del Crisol (Sector C) or La Tejedora de Mareas (Fosa de Mareas) -> boss HUD bar displays real Arena Boss subtitle & accent/sigil colors |
 | `hasCatalyst` (`src/systems/synergyEvaluator.ts`) | O(1)-cached check for whether a player has an active Cross-Fantasy Catalyst | WIRE | Wired in `synergyCombatHooks.ts:onSynergyParrySuccess` (`thermal_riposte`, `sanguine_parry`) | Unlock Tier 2 in `parry_riposte` + `overheat_vent` (or `blood_vampiric`) and land a Parry -> Catalyst burst triggers |
 | `isPeakMomentActive` (`src/systems/synergyEvaluator.ts`) | Check whether a player's Peak Moment (optionally for a specific Fantasy) is active with `remainingSec > 0` | WIRE | Wired in `synergyCombatHooks.ts:shouldSkipHeatPenalty` (also adds the missing `remainingSec > 0` guard) | Trigger Purga Térmica (`overheat_vent`) Peak Moment -> firing during the active window skips heat buildup/penalty |
-| `canEnterProcDepth` (`src/core/combat/procExecutionContext.ts`) | Guard nested proc recursion against `ctx.maxDepth` (`2`) | WIRE | Wired in `canConsumeUnifiedProc` and `runGuardedProc` inside `procExecutionContext.ts` (replacing duplicated `ctx.depth >= ctx.maxDepth` checks) | Trigger chained relic/synergy/gear procs in combat -> recursion depth stays capped at `maxDepth = 2` |
+| `canEnterProcDepth` (`src/core/combat/procExecutionContext.ts`) | Guard nested proc recursion against `ctx.maxDepth` (currently `1`) | WIRE | Wired in `canConsumeUnifiedProc` and `runGuardedProc` inside `procExecutionContext.ts` (replacing duplicated `ctx.depth >= ctx.maxDepth` checks) | Trigger chained relic/synergy/gear procs in combat -> recursion depth stays capped at `maxDepth = 1` (direct action plus one nested proc level) |
 | `resetProcExecutionContext` (`src/core/combat/procExecutionContext.ts`) | Clear proc tick budget, depth, and slot ICDs on room initialization | WIRE | Wired in `worldRoomLifecycle.ts:clearTransientRoomState` so long proc ICDs do not leak across rooms | Trigger a long-ICD proc at the end of a room and enter the next room -> proc budget & ICDs start fresh |
 | `clearSlotProcCooldowns` (`src/core/combat/procExecutionContext.ts`) | Clear stored proc ICDs for a player slot on loadout swap | WIRE | Wired in `controllerRpgActions.ts` on `selectRpgClassAction` (`title`), `resetRpgClassSkillsAction` (`title`/`hub`), and `syncUpdatedEquipmentToPlayers` when `canSwapLoadout` (`title`/`hub`, preventing mid-combat unequip exploits) | Switch class, reset skills, or swap gear/runes in Title/Hub -> new loadout begins with zero stale proc ICDs |
 | `resetPlayerCombatCommitment` (`src/systems/weapons/combatCommitmentAndParry.ts`) | Reset parry window/cooldown, trigger heat, mana-spend pause, commitment slow, and `parryRuntime[slot]` | WIRE | Wired in `worldRoomLifecycle.ts:placePlayerAtSpawn`, `worldCombat.ts:damagePlayer` (on death), `worldSquad.ts:revivePlayer`, and `worldRegionRuntime.ts:hydrateSectorIntoWorld` (when reviving downed player) | Advance rooms or get downed & revived in co-op -> parry cooldown/window, heat, and commitment slow reset cleanly |
@@ -69,11 +76,11 @@ Reconciles the remaining 11 exports reported by `scripts/audit-reachability.mjs`
 | `computeTouchClusterGeometry` | `src/ui/mobile/viewportLayout.ts` | Headless bounding-box overlap verifier for mobile viewport tests |
 | `inspectLegacyRosterOverhaul` | `src/systems/enemyAI/legacyRosterOverhaul.ts` | Deterministic balance audit helper across the 12 legacy archetypes (live hooks `normalizeLegacyEnemyOnCreate` and `enforceLegacyEnemyTickOverhaul` are wired) |
 
-## Legacy Pixi Renderer Removal (`chore/remove-legacy-pixi-renderer`)
+## Legacy Pixi Renderer Removal — PR #61 (`chore/remove-legacy-pixi-renderer`)
 
 | item | status | notes |
 |---|---|---|
 | `src/renderer/pixi/{PixiGameRenderer,pixiEmissiveCombatDrawing,pixiEntityDrawing,pixiLightingAndEmissiveLayer,pixiRoomAndDecalsLayer,pixiRoomGeometry,pixiYSortedEntitiesLayer}.ts` + `src/renderer/pixiRendererContract.test.ts` | DELETED | Zero production importers outside `src/renderer/pixi/` and `src/main.tsx`. Superseded by `HybridRenderer` (`src/renderer/hybrid/*`). |
-| `RendererBackendId` & `parseRendererBackend` (`src/renderer/rendererContract.ts`), `bootstrap()` (`src/main.tsx`) | UPDATED | Removed `'pixi'` backend id, `'pixi_backend_not_registered'`, and lazy `PixiGameRenderer` import; `?renderer=pixi` aliases to `'hybrid'`. `'canvas'` remains default to preserve `src/renderer/hybrid/hybridContract.test.ts` (`NO TOCAR`). Kept `'pixi_init_failed'` (used by `HybridRenderer`). |
+| `RendererBackendId` & `parseRendererBackend` (`src/renderer/rendererContract.ts`), `bootstrap()` (`src/main.tsx`) | UPDATED | Removed the standalone `'pixi'` backend id and its lazy `PixiGameRenderer` import. `?renderer=pixi` is a legacy alias for `'hybrid'`; `'canvas'` remains the default. Hybrid is registered lazily when requested. The hybrid retains the `'pixi_init_failed'` fallback reason. |
 | `src/renderer/pixi/pixiColorAndTextureUtils.ts` | RETAINED | `parseColorHex` is imported by untouched `src/renderer/visualStyle/{bloomPipeline,blueprintGrid}.ts`; its other 5 helpers (`computePixiPerformanceBudget`, `computeCompactRigWeaponTransform`, `getRegistryPixiTexture`, `getRadialLightTexture`, `clearPixiTextureCaches`) now have zero production callers. |
 | `bloom_pipeline` (`createBloom`) & `blueprint_grid` (`BlueprintGridLayer`) in `scripts/feature-manifest.json` | REMOVED | Removed from manifest because their only production callers were the deleted legacy Pixi files (`src/renderer/visualStyle/*` untouched). `visual_palette`, `hybrid_renderer`, and `postfx_filters` remain active. |

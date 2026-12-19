@@ -1,11 +1,11 @@
-# ARCHITECTURE.md — Solo un Roguelike Normal
+# ARCHITECTURE.md — jueguitoxd
 
-Documentación arquitectónica real y actualizada al estado vigente de `solo-un-roguelike-normal` (`main`).
+Mapa técnico del proyecto. Verificado contra `main` en `fc871c68` (PR #61). El código, los tests y la configuración activos prevalecen sobre este documento; vuelve a comprobarlos antes de tomar decisiones de implementación.
 
 ## A. Arquitectura General y Fronteras de Capas
 
 - **Runtime**: Node.js `>= 22.18` (`"type": "module"`), TypeScript `^7.0.2` (`"strict": true`).
-- **Frontend / Render**: React `^19.0.1`, Vite `^8.3.0`, PixiJS `^8.23.0` (WebGL 2.5D con fallback a Canvas 2D), Tailwind CSS `^4.3.3`, `lucide-react`, `motion`, `vite-plugin-pwa` `^2.0.0`.
+- **Frontend / Render**: React `^19.0.1`, Vite `^8.3.0`, Tailwind CSS `^4.3.3`, `lucide-react`, `motion`, `vite-plugin-pwa` `^2.0.0`. PixiJS `^8.23.0` se usa dentro del backend experimental `HybridRenderer` para composición WebGL y post-FX; ya no existe un backend Pixi de dibujo independiente.
 - **Backend / Co-op / LAN**: Express `^4.21.2`, `ws` `^8.23.1`, `dotenv` (`server.ts`, `serverMultiplayer.ts`, `serverReconnect.ts`, `serverRelay.ts`, `serverSanitizers.ts`, `serverSecurity.ts`).
 - **Tests / Desktop**: `tsx` `^4.21.0` (`node:test`, descubrimiento automático vía `scripts/run-tests.mjs`), `esbuild` `^0.25.0`, Electron `^35` (`electron/`).
 
@@ -56,12 +56,11 @@ src/engine/*       → Infraestructura determinista/headless (GameLoop, SeededRn
                      assets/{assetManifestTypes, assetManifestValidator, assetRegistry}.ts,
                      audio/{musicSequencer, musicProfiles, sfxWeapons*, sfxCombatEnv}.ts)
    ▲
-src/renderer/*     → Capa pura de presentación desacoplada vía contrato IGameRenderer (rendererContract.ts)
-                     ├── Selector ?renderer=canvas|pixi con fallback automático y determinista a Canvas 2D
-                     ├── pixi/{PixiGameRenderer, pixiRoomAndDecalsLayer, pixiYSortedEntitiesLayer,
-                     │         pixiLightingAndEmissiveLayer, pixiEntityDrawing, pixiEmissiveCombatDrawing,
-                     │         pixiRoomGeometry, pixiColorAndTextureUtils}.ts (backend PixiJS v8 WebGL 2.5D)
-                     ├── CanvasRenderer.ts (implementación 2D HTML5 Canvas)
+src/renderer/*     → Capa de presentación desacoplada vía contrato IGameRenderer (rendererContract.ts)
+                     ├── CanvasRenderer.ts (Canvas 2D directo; backend predeterminado)
+                     ├── hybrid/{HybridRenderer, postFxFilters}.ts (Canvas offscreen + composición PixiJS v8)
+                     ├── pixi/pixiColorAndTextureUtils.ts (utilidades retenidas; no es un backend)
+                     ├── Selector ?renderer=canvas|hybrid; ?renderer=pixi es alias legado de hybrid
                      ├── depth/{depth25DMetrics, biomeArchitectureBake, cityHubDepth25D, ySortedWorldLayer, ...}.ts
                      └── layers/{cityHubLayer, actorsLayer, arenaFloorLayer, enemiesLayer, lightingLayer, ...}.ts
    ▲
@@ -176,30 +175,41 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
 
 ---
 
-## I. Contrato de Renderizado (`IGameRenderer`), PixiJS v8 y `public/assets/`
+## I. Contrato de Renderizado, Canvas/Hybrid y `public/assets/`
 
 1. **Contrato agnóstico `IGameRenderer` (`src/renderer/rendererContract.ts`)**:
-   - Define ciclo de vida unificado: `mount(canvas)`, `resize(width?, height?)`, `render(world, camera, pointer, phase, alpha, realDt)`, `getViewportMetrics()`, `clearRoomCaches()` y `dispose()`.
-   - `GameController`, `controllerState.ts`, `controllerLoop.ts`, `controllerActions.ts` y `App.tsx` operan exclusivamente contra `IGameRenderer` y la factory `createGameRenderer(...)`.
-2. **Backend PixiJS v8 WebGL 2.5D (`src/renderer/pixi/`)**:
-   - Implementado en `PixiGameRenderer.ts` y capas dedicadas (`pixiRoomAndDecalsLayer.ts`, `pixiYSortedEntitiesLayer.ts`, `pixiLightingAndEmissiveLayer.ts`, `pixiEntityDrawing.ts`, `pixiEmissiveCombatDrawing.ts`, `pixiRoomGeometry.ts`, `pixiColorAndTextureUtils.ts`).
-   - Seleccionable vía `?renderer=canvas|pixi` (`parseRendererBackend()`). Si WebGL no está disponible, falla la inicialización o se produce `webglcontextlost`, degrada de forma determinista y sin crashear a `CanvasRenderer` registrando `fallbackReason`.
-3. **Sistema de Manifiesto y Registro de Assets (`src/engine/assets/`)**:
-   - `assetManifestTypes.ts`, `assetManifestValidator.ts` (puro, headless-safe, bloquea path traversal y valida dimensiones/pivots) y `assetRegistry.ts` (`idle | loading | ready | fallback`, sin mutar `SeededRng`).
-4. **Regla de `public/` vs `public/assets/`**:
-   - **`public/assets/` habilitada**: carpeta oficial para `manifest.json`, spritesheets, normal maps, tilesets y mapas LDtk.
-   - **Raíz de `public/` congelada**: los iconos y archivos PWA en la raíz (`icon.svg`, `apple-touch-icon.png`, `pwa-192x192.png`, `pwa-512x512.png`, `pwa-maskable-512x512.png`) permanecen estrictamente congelados para preservar el Service Worker PWA.
+   - Define el ciclo de vida unificado: `mount(canvas)`, `resize(width?, height?)`, `render(world, camera, pointer, phase, alpha, realDt)`, `getViewportMetrics()`, `clearRoomCaches()` y `dispose()`.
+   - `GameController`, `controllerState.ts`, `controllerLoop.ts`, `controllerActions.ts` y `App.tsx` trabajan contra el contrato y la factory `createGameRenderer(...)`, no contra una implementación concreta.
+
+2. **Backend Canvas 2D (`src/renderer/CanvasRenderer.ts`)**:
+   - Es el backend predeterminado. Si no hay query válida, si se solicita `?renderer=canvas` o si otro backend no puede activarse, la selección termina en Canvas.
+   - Mantiene una ruta de presentación directa que no necesita WebGL.
+
+3. **Backend Hybrid opt-in (`src/renderer/hybrid/`)**:
+   - `HybridRenderer.ts` monta un `CanvasRenderer` sobre un canvas offscreen y presenta esa textura con PixiJS v8/WebGL.
+   - `postFxFilters.ts` contiene la composición y los post-FX del híbrido (bloom, aberración cromática y viñeta).
+   - Se solicita mediante `?renderer=hybrid`. Por compatibilidad, `?renderer=pixi` se normaliza al mismo backend `hybrid`; **no reactiva ni representa el renderer Pixi antiguo**.
+   - `src/main.tsx` registra el backend de forma lazy solo cuando la query selecciona `hybrid`.
+   - Si WebGL no está disponible, la inicialización falla o se pierde el contexto, `HybridRenderer` activa el fallback Canvas. El backend sigue siendo opt-in; el valor predeterminado solo debe cambiar después de validar rendimiento, puntero, resize y experiencia móvil.
+
+4. **Dependencia PixiJS y utilidades retenidas**:
+   - `pixi.js` sigue siendo una dependencia necesaria para `HybridRenderer` y `postFxFilters`; retirar el renderer Pixi legado no implica retirar la librería.
+   - `src/renderer/pixi/pixiColorAndTextureUtils.ts` permanece como módulo de utilidades compartidas. Su nombre de carpeta es histórico y no indica que el backend Pixi antiguo siga existiendo.
+
+5. **Sistema de Manifiesto y Registro de Assets (`src/engine/assets/`)**:
+   - `assetManifestTypes.ts`, `assetManifestValidator.ts` y `assetRegistry.ts` definen y validan el manifiesto, las rutas, dimensiones y pivots. La validación y resolución de assets no deben alterar el PRNG de la simulación.
+
+6. **Regla de `public/` vs `public/assets/`**:
+   - `public/assets/` está habilitada para recursos reales del juego: manifiesto, spritesheets, normal maps, tilesets y mapas LDtk.
+   - La raíz de `public/` mantiene protegidos los iconos y archivos PWA (`icon.svg`, `apple-touch-icon.png`, `pwa-192x192.png`, `pwa-512x512.png`, `pwa-maskable-512x512.png`). Consulta `.agents/rules/frozen-zones.md`.
 
 ---
 
 ## J. Guardas Automáticas y Suite de Verificación
 
-- **Regla de tamaño permanente**: `<= 500` líneas por archivo de producción en `src/` (zona roja `>= 470` líneas con cambio neto `<= 0`).
+- **Límite automático**: los archivos de producción en `src/` deben permanecer en `<= 500` líneas. A partir de 470 líneas, la guarda informa una zona de atención; revisa cohesión y modularidad sin imponer crecimiento neto cero.
 - **Determinismo estricto**: cero `Math.random(` en `src/core/`, `src/systems/`, `src/entities/` y `src/engine/`; solo `SeededRng` / `RngStreamRegistry`.
 - **Tipado estricto**: `"strict": true` en `tsconfig.json` y cero `as any`, `@ts-ignore` o `@ts-expect-error` en `src/`.
-- **Pipeline de verificación local y CI**:
-  - `npm run typecheck` (`tsc --noEmit`)
-  - `npm run check:guards` (`scripts/check-guards.mjs`)
-  - `npm test` (descubrimiento cross-platform de `src/**/*.test.ts` vía `scripts/run-tests.mjs`)
-  - `npm run build` (`vite build`)
-  - Atajo completo: `npm run verify`
+- **Guardas de arquitectura**: `scripts/check-guards.mjs` verifica el límite de líneas, la ausencia de silencios de TypeScript, el determinismo y que las entradas del `feature-manifest` tengan export y llamadores de producción.
+- **Pipeline local**: `npm run verify` ejecuta `typecheck`, `check:guards`, `npm test` (descubrimiento de `src/**/*.test.ts` vía `scripts/run-tests.mjs`) y `npm run build`.
+- **CI adicional**: `.github/workflows/ci.yml` comprueba también que el servidor de producción arranque y responda en `/api/health`.
