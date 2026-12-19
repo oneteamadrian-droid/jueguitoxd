@@ -148,6 +148,14 @@ export interface RendererViewportMetrics {
   readonly dpr: number;
 }
 
+/** Zero-allocation EMA frame timing telemetry snapshot (milliseconds). */
+export interface FrameTimingSnapshot {
+  readonly frameMs: number;
+  readonly canvasMs: number;
+  readonly webglMs: number;
+  readonly samples: number;
+}
+
 /**
  * Backend-agnostic presentation contract implemented by Canvas 2D
  * and PixiJS v8 (WebGL) without touching simulation or React UI.
@@ -209,6 +217,10 @@ export interface IGameRenderer {
   notifyParryPulse?(durationSec?: number): void;
   /** Optional sync of local presentation hitstop freeze state (co-op safe). */
   setLocalHitstopState?(remainingSec: number, targetEntityId: number | null): void;
+  /** Optional GPU shockwave distortion impulse at normalized screen UV `[0..1]` coordinates. */
+  triggerShockwave?(normX?: number, normY?: number, intensity?: number): void;
+  /** Optional zero-allocation EMA frame timing telemetry snapshot (ms). */
+  getFrameTimingSnapshot?(): FrameTimingSnapshot;
   clearRoomCaches(): void;
   dispose(): void;
 }
@@ -262,14 +274,17 @@ export function hasRendererBackend(backend: RendererBackendId): boolean {
 
 /**
  * Deterministically parses `?renderer=canvas|hybrid` from a URL query string.
+ * Missing/empty query strings or omitted `?renderer=` default to `'hybrid'`.
  * Legacy `?renderer=pixi` aliases to `'hybrid'`.
- * Any missing, empty, or invalid value safely resolves to `'canvas'`.
+ * Explicit `?renderer=canvas` or invalid/empty `?renderer=` values fall back safely to `'canvas'`.
  */
 export function parseRendererBackend(search?: string | null): RendererBackendId {
-  if (!search || typeof search !== 'string') return 'canvas';
+  if (!search || typeof search !== 'string') return 'hybrid';
   try {
     const normalized = search.startsWith('?') ? search.slice(1) : search;
+    if (!normalized) return 'hybrid';
     const params = new URLSearchParams(normalized);
+    if (!params.has('renderer')) return 'hybrid';
     const raw = params.get('renderer')?.trim().toLowerCase();
     if (raw === 'hybrid' || raw === 'pixi') return 'hybrid';
     return 'canvas';

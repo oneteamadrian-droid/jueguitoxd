@@ -6,6 +6,7 @@ import { globalInputDeviceTracker } from '../../engine/input/inputDeviceTracker'
 import { completeOnboardingCue } from '../../systems/diegeticOnboarding';
 import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { interactWorldRegionInController } from './controllerWorldRegion';
+import { worldToScreenWithCamera } from '../../systems/atmosphereAndCamera';
 import { emitHudNow, type ControllerState } from './controllerState';
 import {
   enterBossIntro,
@@ -23,6 +24,16 @@ import {
 } from './controllerAtmosphereBridge';
 
 export { enterBossIntro, syncSoundtrack };
+
+function emitWorldShockwave(ctrl: GameController, worldX: number, worldY: number, intensity: number): void {
+  const fn = ctrl.renderer.triggerShockwave;
+  if (!fn) return;
+  const metrics = ctrl.renderer.getViewportMetrics();
+  const w = Math.max(1, metrics.width);
+  const h = Math.max(1, metrics.height);
+  const pt = worldToScreenWithCamera(worldX, worldY, w, h, ctrl.camera.getAimProjection());
+  fn.call(ctrl.renderer, Math.max(0, Math.min(1, pt.x / w)), Math.max(0, Math.min(1, pt.y / h)), intensity);
+}
 
 export function pollGamepad(ctrl: GameController, state: ControllerState): void {
   if (hasOpenModalNav()) return;
@@ -131,6 +142,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     const isHeavy = kind === 'rocket' || kind === 'explosive';
     hitstop(ctrl, isHeavy ? FEEL.hitstop.explosionHeavy : FEEL.hitstop.explosionLight);
     trauma(ctrl, isHeavy ? FEEL.shake.trauma.explosionHeavy : FEEL.shake.trauma.explosionLight);
+    emitWorldShockwave(ctrl, x, y, isHeavy ? 1.0 : 0.65);
     const me = ctrl.world.getLocalPlayer();
     kickCamera(ctrl, me.x - x, me.y - y, FEEL.shake.kickForce.explosion * (isHeavy ? 1 : 0.65));
   });
@@ -165,6 +177,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
         const isSlam = variant === 'slam' || variant === 'wall_slam';
         trauma(ctrl, isSlam ? FEEL.shake.trauma.bossSlam : FEEL.shake.trauma.bossAttack);
         if (isSlam) {
+          emitWorldShockwave(ctrl, x, y, 0.9);
           const me = ctrl.world.getLocalPlayer();
           kickCamera(ctrl, me.x - x, me.y - y, FEEL.shake.kickForce.bossSlam);
         }
@@ -175,6 +188,8 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
   ctrl.bus.on('bossPhaseChanged', ({ phase }) => {
     ctrl.audio.playBossPhaseChange();
     ctrl.audio.setBossMusicIntensity(phase >= 3 ? 3 : phase === 2 ? 2 : 1);
+    const boss = ctrl.world.getLivingBoss();
+    if (boss) emitWorldShockwave(ctrl, boss.x, boss.y, 1.1);
     triggerCombatHaptic(ctrl, 'boss_phase_or_defeat');
     hitstop(ctrl, FEEL.hitstop.bossPhase);
     slowMo(ctrl, FEEL.slowMo.bossPhaseScale, FEEL.slowMo.bossPhaseDurationSec);

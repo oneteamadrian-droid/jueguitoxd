@@ -12,6 +12,7 @@ import {
 } from './layers/canvasWorldPass';
 import { createEmptyCoopAndBossVisualState, type CoopAndBossVisualState } from './layers/coopAndBossLayer';
 import { buildDynamicLightsSnapshot, createDynamicLightPool } from './layers/lightingLayer';
+import { createDramaticLightmapState, disposeDramaticLightmapState } from './layers/dramaticLightingLayer';
 import { createSubBiomeBannerTracker, type SubBiomeAmbienceState } from './layers/subBiomeBanner';
 import type { SystemicWorldVisualState } from './layers/systemicWorldLayer';
 import type {
@@ -59,6 +60,7 @@ export class CanvasRenderer implements IGameRenderer {
     parryPulseSec: 0,
     peakBurst: null,
     dynamicLightPool: createDynamicLightPool(),
+    dramaticLightmap: createDramaticLightmapState(),
     activeDeployableLinks: [],
     enemyVisualState: {
       telegraphs: [],
@@ -226,7 +228,9 @@ export class CanvasRenderer implements IGameRenderer {
   public resize(width?: number, height?: number): void {
     if (!this.canvas) return;
     const hasWindow = typeof window !== 'undefined';
-    this.passState.dpr = hasWindow ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+    const nextDpr = hasWindow ? Math.max(1, Math.min(window.devicePixelRatio || 1, 2)) : 1;
+    let nextWidth: number;
+    let nextHeight: number;
     if (
       typeof width === 'number' &&
       Number.isFinite(width) &&
@@ -235,8 +239,8 @@ export class CanvasRenderer implements IGameRenderer {
       Number.isFinite(height) &&
       height > 0
     ) {
-      this.viewportWidth = Math.max(1, Math.round(width));
-      this.viewportHeight = Math.max(1, Math.round(height));
+      nextWidth = Math.max(1, Math.round(width));
+      nextHeight = Math.max(1, Math.round(height));
     } else {
       const parent = this.canvas.parentElement;
       const vv = hasWindow ? window.visualViewport : null;
@@ -244,16 +248,23 @@ export class CanvasRenderer implements IGameRenderer {
       const fallbackH = hasWindow ? window.innerHeight : this.viewportHeight;
       const measuredW = parent?.clientWidth || (vv ? Math.round(vv.width) : fallbackW);
       const measuredH = parent?.clientHeight || (vv ? Math.round(vv.height) : fallbackH);
-      this.viewportWidth = Math.max(1, Math.round(measuredW || fallbackW));
-      this.viewportHeight = Math.max(1, Math.round(measuredH || fallbackH));
+      nextWidth = Math.max(1, Math.round(measuredW || fallbackW));
+      nextHeight = Math.max(1, Math.round(measuredH || fallbackH));
     }
-    this.passState.viewportWidth = this.viewportWidth;
-    this.passState.viewportHeight = this.viewportHeight;
-    this.canvas.width = Math.max(1, Math.floor(this.viewportWidth * this.passState.dpr));
-    this.canvas.height = Math.max(1, Math.floor(this.viewportHeight * this.passState.dpr));
+    this.passState.dpr = nextDpr;
+    this.viewportWidth = nextWidth;
+    this.viewportHeight = nextHeight;
+    this.passState.viewportWidth = nextWidth;
+    this.passState.viewportHeight = nextHeight;
+    const targetWidth = Math.max(1, Math.round(nextWidth * nextDpr));
+    const targetHeight = Math.max(1, Math.round(nextHeight * nextDpr));
+    if (this.canvas.width !== targetWidth) this.canvas.width = targetWidth;
+    if (this.canvas.height !== targetHeight) this.canvas.height = targetHeight;
     if (this.canvas.style) {
-      this.canvas.style.width = `${this.viewportWidth}px`;
-      this.canvas.style.height = `${this.viewportHeight}px`;
+      const cssW = `${nextWidth}px`;
+      const cssH = `${nextHeight}px`;
+      if (this.canvas.style.width !== cssW) this.canvas.style.width = cssW;
+      if (this.canvas.style.height !== cssH) this.canvas.style.height = cssH;
     }
   }
 
@@ -273,6 +284,7 @@ export class CanvasRenderer implements IGameRenderer {
       }
     }
     this.clearRoomCaches();
+    disposeDramaticLightmapState(this.passState.dramaticLightmap);
     this.mounted = false;
     this.ctx = null;
     this.canvas = null;
@@ -316,7 +328,7 @@ export class CanvasRenderer implements IGameRenderer {
     ctx.translate(-camera.x, -camera.y);
 
     if (phase === 'hub') {
-      renderHubWorldPass(ctx, ps, world, theme, pointer, alpha);
+      renderHubWorldPass(ctx, ps, world, camera, theme, pointer, alpha);
       return;
     }
 
