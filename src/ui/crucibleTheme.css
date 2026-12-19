@@ -167,3 +167,43 @@
     inset 0 1px 0 rgba(200, 155, 84, 0.22),
     0 8px 20px rgba(0, 0, 0, 0.65);
 }
+
+/* Crisp focus-visible ring for Steam Deck / Gamepad modal navigation */
+.crucible-modal-shell button:focus-visible,
+.crucible-modal-shell input:focus-visible,
+.crucible-modal-shell select:focus-visible,
+[data-gamepad-nav-root="true"] button:focus-visible,
+[data-gamepad-nav-root="true"] input:focus-visible,
+[data-gamepad-nav-root="true"] select:focus-visible {
+  outline: 2px solid var(--crucible-gold);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px rgba(245, 196, 105, 0.28);
+}
+
+/* Mobile safe-area polish (notch / gesture bar clearance) */
+.crucible-hud-safe-frame {
+  padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+  padding-right: max(0.5rem, env(safe-area-inset-right, 0px));
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+  padding-left: max(0.5rem, env(safe-area-inset-left, 0px));
+}
+
+.crucible-boss-bar-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.crucible-action-dock-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (max-width: 768px) {
+  .crucible-boss-bar-safe {
+    margin-top: max(4px, env(safe-area-inset-top, 0px));
+    max-width: calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  }
+
+  .crucible-action-dock-safe {
+    margin-bottom: max(84px, calc(env(safe-area-inset-bottom, 0px) + 72px));
+    max-width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  }
+}

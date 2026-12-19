@@ -75,7 +75,7 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
         : resolveBossPhaseNotches({ archetype: boss.archetype, name: boss.name });
 
     return (
-      <div className="w-full flex flex-col items-center gap-1.5">
+      <div className="w-full flex flex-col items-center gap-1.5 crucible-boss-bar-safe">
         <div
           data-testid="boss-bar"
           className="y2k-frame y2k-frame-reticle w-full px-3 sm:px-4 py-2 transition-colors duration-100"

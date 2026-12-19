@@ -1,5 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import type { HudSnapshot, WeaponId } from '../core/types';
+import {
+  attachGlobalInputDeviceListeners,
+  deviceKindToGlyphMode,
+  globalInputDeviceTracker,
+  type InputDeviceKind,
+} from '../engine/input/inputDeviceTracker';
 import { Minimap } from './Minimap';
 import { StageMinimap } from './StageMinimap';
 import { InteractionPrompts } from './hud/InteractionPrompts';
@@ -72,11 +78,16 @@ export const GameHud: React.FC<GameHudProps> = ({
   onPause,
   onDecisionAction,
 }) => {
-  const inputMode = showTouchControls
-    ? 'touch'
-    : typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function' && Array.from(navigator.getGamepads()).some(Boolean)
-      ? 'gamepad'
-      : 'pc';
+  const [trackedDevice, setTrackedDevice] = useState<InputDeviceKind>(() => globalInputDeviceTracker.getDevice());
+  useEffect(() => {
+    const detach = attachGlobalInputDeviceListeners();
+    const unsub = globalInputDeviceTracker.subscribe(setTrackedDevice);
+    return () => {
+      unsub();
+      detach();
+    };
+  }, []);
+  const inputMode = showTouchControls ? 'touch' : deviceKindToGlyphMode(trackedDevice);
 
   if (mobileLayout?.isMobileCompactHud) {
     return (
@@ -110,7 +121,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   const crucible = backbone?.crucibleEndgame;
 
   return (
-  <div className="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-2 sm:p-3.5 select-none">
+  <div className="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-2 sm:p-3.5 crucible-hud-safe-frame select-none">
     {/* Barra superior */}
     <div className="flex items-start justify-between gap-1.5 sm:gap-3">
       {/* Arriba-Izquierda: Vida, Maná, Calor, Fantasías/Catalizadores y Pactos */}

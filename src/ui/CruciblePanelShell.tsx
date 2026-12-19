@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { registerModalNav } from '../engine/input/gamepadNavigation';
 
 export type CruciblePanelAccent = 'gold' | 'crimson' | 'cyan' | 'violet';
 
@@ -10,6 +11,7 @@ export interface CruciblePanelShellProps {
   maxWidthClass?: string;
   headerActions?: React.ReactNode;
   onClose: () => void;
+  onTabSwitch?: (dir: -1 | 1) => void;
   children: React.ReactNode;
 }
 
@@ -54,8 +56,24 @@ export const CruciblePanelShell: React.FC<CruciblePanelShellProps> = ({
   maxWidthClass = 'max-w-xl',
   headerActions,
   onClose,
+  onTabSwitch,
   children,
 }) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const onTabSwitchRef = useRef(onTabSwitch);
+  onCloseRef.current = onClose;
+  onTabSwitchRef.current = onTabSwitch;
+
+  useEffect(() => {
+    return registerModalNav({
+      id: testId,
+      getContainer: () => containerRef.current,
+      onClose: () => onCloseRef.current(),
+      onTabSwitch: (dir) => onTabSwitchRef.current?.(dir),
+    });
+  }, [testId]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Escape') {
@@ -77,6 +95,8 @@ export const CruciblePanelShell: React.FC<CruciblePanelShellProps> = ({
     >
       <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
         <div
+          ref={containerRef}
+          data-gamepad-nav-root="true"
           className={`crucible-modal-shell ${theme.border} ${maxWidthClass} w-full my-auto shrink-0 max-h-[92vh] overflow-hidden flex flex-col text-[#e5dfd2] modal-card-compact`}
         >
           <div aria-hidden="true" className={`y2k-hatch h-1.5 w-full shrink-0 border-b border-[#060609] ${theme.rail}`} />
@@ -100,7 +120,7 @@ export const CruciblePanelShell: React.FC<CruciblePanelShellProps> = ({
                 className="y2k-cut-sm min-w-[44px] min-h-[40px] px-2.5 py-1 bg-[#121622] hover:bg-[#1e2436] border border-[#c89b54]/70 hover:border-[#f5c469] font-mono text-xs font-bold text-[#f3ead8] cursor-pointer flex items-center justify-center gap-1"
               >
                 <span aria-hidden="true">✕</span>
-                <span className="hidden sm:inline">[ESC]</span>
+                <span className="hidden sm:inline">[ESC / B]</span>
               </button>
             </div>
           </div>

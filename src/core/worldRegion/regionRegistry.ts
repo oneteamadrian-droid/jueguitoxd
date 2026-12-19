@@ -19,7 +19,7 @@ import {
   type WorldSaveV2,
   type WorldWaypointDef,
 } from '../save/worldSaveTypes';
-import { getCrucibleRegion1, getVoltaicSanctumRegion2 } from './ldtkLoader';
+import { getCrucibleRegion1, getVoltaicSanctumRegion2, parseLdtkWorldRegion } from './ldtkLoader';
 import type { WorldRegionIR } from './worldRegionTypes';
 
 export type RegisteredRegionId = typeof CRUCIBLE_REGION_1_ID | typeof VOLTAIC_SANCTUM_2_ID;
@@ -128,4 +128,67 @@ export function resolveCrossRegionWaypoint(
     return { ok: false, isHub: false, waypoint: null, reason: WORLD_REGION_REGISTRY_MAP.voltaic_sanctum_2.unlockHint };
   }
   return { ok: true, isHub: false, waypoint: wp };
+}
+
+const loadedRegionCache = new Map<RegisteredRegionId, WorldRegionIR>();
+const inflightRegionLoads = new Map<RegisteredRegionId, Promise<WorldRegionIR>>();
+
+function normalizeRegisteredRegionId(regionId: string): RegisteredRegionId {
+  return regionId === VOLTAIC_SANCTUM_2_ID ? VOLTAIC_SANCTUM_2_ID : CRUCIBLE_REGION_1_ID;
+}
+
+/** Returns a lazily loaded region already resident in the in-memory cache, or `null`. */
+export function getCachedRegion(regionId: string): WorldRegionIR | null {
+  return loadedRegionCache.get(normalizeRegisteredRegionId(regionId)) ?? null;
+}
+
+/** Lazily imports & parses an LDtk region map chunk once and caches the resulting `WorldRegionIR` in memory. */
+export function loadRegionAsync(regionId: string): Promise<WorldRegionIR> {
+  const id = normalizeRegisteredRegionId(regionId);
+  const cached = loadedRegionCache.get(id);
+  if (cached) return Promise.resolve(cached);
+  const inflight = inflightRegionLoads.get(id);
+  if (inflight) return inflight;
+
+  const task = (
+    id === VOLTAIC_SANCTUM_2_ID
+      ? import('../../data/maps/voltaicSanctum2.ldtk.json').then((mod) =>
+          parseLdtkWorldRegion(mod.default, {
+            regionId: VOLTAIC_SANCTUM_2_ID,
+            title: 'El Sagrario Voltaico',
+            entrySectorId: 'sanctum_threshold',
+            entrySpawnId: 'hub_entry',
+          }),
+        )
+      : import('../../data/maps/crucibleRegion1.ldtk.json').then((mod) =>
+          parseLdtkWorldRegion(mod.default, {
+            regionId: CRUCIBLE_REGION_1_ID,
+            title: 'Las Tierras del Crisol',
+            entrySectorId: 'outpost_gate',
+            entrySpawnId: 'hub_entry',
+          }),
+        )
+  )
+    .then((region) => {
+      loadedRegionCache.set(id, region);
+      inflightRegionLoads.delete(id);
+      return region;
+    })
+    .catch((err) => {
+      inflightRegionLoads.delete(id);
+      throw err;
+    });
+
+  inflightRegionLoads.set(id, task);
+  return task;
+}
+
+/** Fire-and-forget preload warming the region chunk cache before a transition or tab switch. */
+export function preloadRegion(regionId: string): void {
+  void loadRegionAsync(regionId).catch(() => undefined);
+}
+
+export function clearRegionAsyncCacheForTest(): void {
+  loadedRegionCache.clear();
+  inflightRegionLoads.clear();
 }

@@ -85,6 +85,30 @@ export default defineConfig(() => {
         },
       }),
     ],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id: string) {
+            const norm = id.replace(/\\/g, '/');
+            if (norm.includes('/src/data/maps/crucibleRegion1.ldtk.json')) return 'region-crucible-1';
+            if (norm.includes('/src/data/maps/voltaicSanctum2.ldtk.json')) return 'region-voltaic-2';
+            if (norm.includes('/node_modules/')) {
+              if (
+                norm.includes('/node_modules/react/') ||
+                norm.includes('/node_modules/react-dom/') ||
+                norm.includes('/node_modules/scheduler/')
+              ) {
+                return 'vendor-react';
+              }
+              if (norm.includes('/node_modules/pixi.js/') || norm.includes('/node_modules/@pixi/')) {
+                return 'vendor-pixi';
+              }
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

@@ -9,6 +9,7 @@ import type { GameController } from '../GameController';
 import type { CrucibleMutatorId } from '../../data/crucibleMutators';
 import { CRUCIBLE_MUTATOR_MAP } from '../../data/crucibleMutators';
 import { getCachedWorldSaveV2 } from '../save/worldSaveStore';
+import { validateHostAuthority } from '../../engine/net/netSecurityGuard';
 import { formatDailySeedCode, generateCrucibleSeedCode, parseRunSeedCode } from '../seeds/runSeedManager';
 import {
   configureCrucibleRun,
@@ -28,7 +29,7 @@ export function handleCrucibleDecisionAction(
   state: ControllerState,
   action: CrucibleDecisionAction,
 ): boolean {
-  if (ctrl.world.netRole === 'client') return true;
+  if (!validateHostAuthority(ctrl.world.netRole, 'crucible_mutator_change').allowed) return true;
   const save = getCachedWorldSaveV2();
   const cs = ensureCrucibleState(ctrl.world);
 

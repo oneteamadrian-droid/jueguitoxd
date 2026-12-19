@@ -1,5 +1,8 @@
 import type { GameController } from '../GameController';
 import { FEEL } from '../../data/feel';
+import { unlockGameplayAchievement } from '../platform/achievements';
+import { hasOpenModalNav } from '../../engine/input/gamepadNavigation';
+import { globalInputDeviceTracker } from '../../engine/input/inputDeviceTracker';
 import { completeOnboardingCue } from '../../systems/diegeticOnboarding';
 import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { interactWorldRegionInController } from './controllerWorldRegion';
@@ -13,6 +16,7 @@ import {
   syncSoundtrack,
   trauma,
   triggerBossKillAtmospherePulse,
+  triggerCombatHaptic,
   triggerParryAtmospherePulse,
   triggerPeakMomentAtmospherePulse,
   triggerT3InterruptAtmospherePulse,
@@ -21,11 +25,15 @@ import {
 export { enterBossIntro, syncSoundtrack };
 
 export function pollGamepad(ctrl: GameController, state: ControllerState): void {
-  state.gamepad.poll(ctrl.input, {
+  if (hasOpenModalNav()) return;
+  const connected = state.gamepad.poll(ctrl.input, {
     interact: () => handleShortcut(ctrl, state, 'KeyE'),
     cycleWeapon: (dir) => ctrl.cycleWeapon(dir),
     togglePause: () => ctrl.pause(),
   });
+  if (connected && state.gamepad.isDriving) {
+    globalInputDeviceTracker.reportActivity('gamepad', Date.now());
+  }
 }
 
 export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerState): void {
@@ -129,6 +137,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
 
   ctrl.bus.on('shieldBroken', ({ enemyId }) => {
     ctrl.audio.playShieldBreak();
+    triggerCombatHaptic(ctrl, 'crit_or_shatter');
     hitstop(ctrl, FEEL.hitstop.shieldShatter, enemyId);
     trauma(ctrl, FEEL.shake.trauma.shieldBreak);
   });
@@ -166,6 +175,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
   ctrl.bus.on('bossPhaseChanged', ({ phase }) => {
     ctrl.audio.playBossPhaseChange();
     ctrl.audio.setBossMusicIntensity(phase >= 3 ? 3 : phase === 2 ? 2 : 1);
+    triggerCombatHaptic(ctrl, 'boss_phase_or_defeat');
     hitstop(ctrl, FEEL.hitstop.bossPhase);
     slowMo(ctrl, FEEL.slowMo.bossPhaseScale, FEEL.slowMo.bossPhaseDurationSec);
     trauma(ctrl, FEEL.shake.trauma.bossPhase);
@@ -175,6 +185,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     ctrl.audio.playHit(ctrl.world.combo, isReflexCrit);
     if (isReflexCrit) {
       const isCritExec = damage >= FEEL.particles.damagePopHighThreshold;
+      triggerCombatHaptic(ctrl, 'crit_or_shatter');
       hitstop(ctrl, isCritExec ? FEEL.hitstop.critExecute : FEEL.hitstop.crit, enemyId);
       trauma(ctrl, FEEL.shake.trauma.hitCrit);
     } else {
@@ -238,6 +249,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
 
   ctrl.bus.on('catalystTriggered', (ev) => {
     ctrl.audio.playCatalystProc(ctrl.world.getLocalPlayer().hp <= 2);
+    unlockGameplayAchievement('ACH_FIRST_CATALYST');
     if (ev.catalystId === 'thermal_riposte' || ev.catalystId === 'slag_artillery') ctrl.audio.playThermalVent();
     ctrl.renderer.notifyCatalyst?.(ev);
     hitstop(ctrl, FEEL.hitstop.catalyst);

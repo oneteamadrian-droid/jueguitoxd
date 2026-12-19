@@ -92,6 +92,24 @@
     { "feature": "Voltaic Terrain & Storm Runtime Tick", "file": "src/systems/voltaicTerrainSystem.ts", "symbol": "tickVoltaicTerrainSystem" },
     { "feature": "Region 2 Arc Weaver & Chrono Bulwark AI", "file": "src/systems/enemyAI/voltaicCombatAI.ts", "symbol": "tickVoltaicCombatEntities" },
     { "feature": "Act 2 Boss Aether Sovereign Short-Circuit", "file": "src/systems/enemyAI/aetherSovereignAI.ts", "symbol": "triggerAetherSovereignShortCircuit" },
-    { "feature": "Voltaic Terrain Canvas2D Presentation Layer", "file": "src/renderer/layers/voltaicTerrainLayer.ts", "symbol": "drawVoltaicTerrainLayer" }
+    { "feature": "Voltaic Terrain Canvas2D Presentation Layer", "file": "src/renderer/layers/voltaicTerrainLayer.ts", "symbol": "drawVoltaicTerrainLayer" },
+
+    { "feature": "Co-op Token Bucket Rate Limiter", "file": "src/engine/net/netSecurityGuard.ts", "symbol": "NetSecurityGuard" },
+    { "feature": "Co-op Payload Sanitizer", "file": "src/engine/net/netSecurityGuard.ts", "symbol": "sanitizeNetPacket" },
+    { "feature": "Co-op Host Authority Gate", "file": "src/engine/net/netSecurityGuard.ts", "symbol": "validateHostAuthority" },
+    { "feature": "Co-op 15s Reconnect Grace Manager", "file": "src/engine/net/netSecurityGuard.ts", "symbol": "ReconnectGraceManager" },
+    { "feature": "Live Input Device Hysteresis Tracker", "file": "src/engine/input/inputDeviceTracker.ts", "symbol": "InputDeviceTracker" },
+    { "feature": "Global Input Device Tracker", "file": "src/engine/input/inputDeviceTracker.ts", "symbol": "globalInputDeviceTracker" },
+    { "feature": "Modal Gamepad Nav Stack Registry", "file": "src/engine/input/gamepadNavigation.ts", "symbol": "registerModalNav" },
+    { "feature": "Modal Gamepad Top Close Helper", "file": "src/engine/input/gamepadNavigation.ts", "symbol": "closeTopModalNav" },
+    { "feature": "Tactile Gamepad & Mobile Haptics", "file": "src/engine/input/hapticsFeedback.ts", "symbol": "triggerTactileHaptic" },
+    { "feature": "Lazy LDtk Region Async Loader", "file": "src/core/worldRegion/regionRegistry.ts", "symbol": "loadRegionAsync" },
+    { "feature": "LDtk Region Preload Helper", "file": "src/core/worldRegion/regionRegistry.ts", "symbol": "preloadRegion" },
+    { "feature": "Platform Runtime Detector", "file": "src/core/platform/platformBridge.ts", "symbol": "detectPlatformRuntime" },
+    { "feature": "Platform Rich Presence Bridge", "file": "src/core/platform/platformBridge.ts", "symbol": "setPlatformRichPresence" },
+    { "feature": "Platform Cloud Save Sync Hook", "file": "src/core/platform/platformBridge.ts", "symbol": "syncPlatformCloudSave" },
+    { "feature": "Capacitor Android Lifecycle Bridge", "file": "src/core/platform/platformBridge.ts", "symbol": "bindCapacitorAndroidLifecycle" },
+    { "feature": "Live Gameplay Achievement Unlocker", "file": "src/core/platform/achievements.ts", "symbol": "unlockGameplayAchievement" },
+    { "feature": "WorldSaveV2 Derived Achievement Sync", "file": "src/core/platform/achievements.ts", "symbol": "syncSaveDerivedAchievements" }
   ]
 }

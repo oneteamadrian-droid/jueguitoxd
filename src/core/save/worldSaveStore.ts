@@ -11,6 +11,9 @@ import type { RunFantasyId } from '../../data/runFantasies';
 import { WEAPON_META_MAP } from '../../data/weapons';
 import { getCodexSnapshot, recordCodexDiscovery, type CodexCategory, type CodexState } from '../codex';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
+import { syncSaveDerivedAchievements } from '../platform/achievements';
+import { syncPlatformCloudSave } from '../platform/platformBridge';
+import { validateHostAuthority } from '../../engine/net/netSecurityGuard';
 import { resetEncounterReviveCaps } from '../../systems/coopSynergyAndRescue';
 import { applyRiftPressureOnExpeditionComplete } from '../../systems/corruptedSectors';
 import { getCrucibleShardMultiplier, persistDailyBestScore } from '../../systems/crucibleRuntime';
@@ -90,9 +93,11 @@ export function getCachedWorldSaveV2(storage?: RunSaveStorageLike | null): World
 }
 
 export function updateCachedWorldSaveV2(next: WorldSaveV2, storage?: RunSaveStorageLike | null): WorldSaveV2 {
-  const valid = validateWorldSaveV2(next) ?? createDefaultWorldSaveV2();
+  const base = validateWorldSaveV2(next) ?? createDefaultWorldSaveV2();
+  const valid = syncSaveDerivedAchievements(base).save;
   if (storage === undefined) cachedWorldSave = valid;
   saveWorldSaveV2(valid, storage);
+  syncPlatformCloudSave(valid);
   return valid;
 }
 
@@ -263,7 +268,9 @@ export function activateWorldWaypoint(
 ): { ok: boolean; securedNow: number; waypoint: WorldWaypointDef | null; save: WorldSaveV2 } {
   const wp = WORLD_WAYPOINT_MAP[waypointId] ?? null;
   let save = syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2(storage), nowMs);
-  if (!wp) return { ok: false, securedNow: 0, waypoint: null, save };
+  if (!wp || !validateHostAuthority(world.netRole, 'world_save_award').allowed) {
+    return { ok: false, securedNow: 0, waypoint: null, save };
+  }
   if (!save.discoveredWaypoints.includes(wp.id)) save.discoveredWaypoints.push(wp.id);
   if (!save.discoveredSectors.includes(wp.sectorId)) save.discoveredSectors.push(wp.sectorId);
   save.lastWaypointId = wp.id;
@@ -340,6 +347,7 @@ export function handleIncursionDeath(storage?: RunSaveStorageLike | null): World
 
 /** Incursion Extraction: transfers shards, faction rep, weapon mastery & Codex unlocks into `WorldSaveV2`. */
 export function extractIncursionToWorldSave(world: World, storage?: RunSaveStorageLike | null, nowMs = Date.now()): WorldSaveV2 {
+  if (!validateHostAuthority(world.netRole, 'world_save_award').allowed) return getCachedWorldSaveV2(storage);
   let save = syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2(storage), nowMs);
   const shardMult = getCrucibleShardMultiplier(world);
   save.securedShards += Math.round(Math.max(0, Math.floor(world.shards)) * shardMult);

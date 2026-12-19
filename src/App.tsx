@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { parseChallengeParams, type FriendChallenge } from './core/challenge';
 import { GameController } from './core/GameController';
+import { bindCapacitorAndroidLifecycle } from './core/platform/platformBridge';
 import { emptyProfile, type Profile } from './core/profile';
+import { getCachedWorldSaveV2, syncWorldSaveFromLiveWorld, updateCachedWorldSaveV2 } from './core/save/worldSaveStore';
 import type { HudSnapshot, RoomNpcKind } from './core/types';
+import { closeTopModalNav } from './engine/input/gamepadNavigation';
 import { parseRendererBackend } from './renderer/rendererContract';
 import { AppOverlaysHost } from './ui/AppOverlaysHost';
 import type { InspectorMainTab } from './ui/BuildInspectorDrawer';
@@ -162,11 +165,25 @@ export default function App() {
       }
     });
 
+    const unbindPlatform = bindCapacitorAndroidLifecycle({
+      closeTopModal: () => closeTopModalNav(),
+      togglePause: () => {
+        if (controller.fsm.is('paused')) controller.resume();
+        else if (controller.fsm.is('playing') || controller.fsm.is('hub')) controller.pause();
+      },
+      pauseAndFlushOnBackground: () => {
+        if (controller.fsm.is('playing') || controller.fsm.is('hub')) controller.pause();
+        controller.audio.stopAmbientAtmosphere();
+        updateCachedWorldSaveV2(syncWorldSaveFromLiveWorld(controller.world, getCachedWorldSaveV2()));
+      },
+    });
+
     if (autostart) {
       controller.startNewRun(undefined, false, startingRoom, startBonus, forcedNpc, startWithTwoWeapons);
     }
 
     return () => {
+      unbindPlatform();
       unsubscribe();
       unsubLobby();
       unsubProfile();
