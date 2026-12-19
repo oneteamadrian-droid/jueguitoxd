@@ -147,18 +147,17 @@ export function drawExtrudedObstacle25D(
     ctx.stroke();
   }
 
-  // Heavy comic-ink structural framing
+  // Subtle tonal structural framing (zero thick cartoon INK border)
   ctx.globalAlpha = occluded ? DEPTH_25D.occlusionAlpha : 1;
   ctx.strokeStyle = theme.trimStroke;
-  ctx.lineWidth = 1.2;
+  ctx.lineWidth = 1.0;
   ctx.strokeRect(rect.x + 3, topY + 3, rect.w - 6, rect.h - 6);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = 'rgba(6, 8, 14, 0.55)';
+  ctx.lineWidth = 1.1;
   ctx.beginPath();
   ctx.moveTo(rect.x, facadeTop);
   ctx.lineTo(rect.x + rect.w, facadeTop);
   ctx.stroke();
-  ctx.lineWidth = 3;
   ctx.strokeRect(rect.x, topY, rect.w, rect.h + extrudeH);
   ctx.restore();
 }
@@ -172,12 +171,12 @@ function drawCornerFixture25D(
   const flicker = Math.sin(clock * 11 + anchor.x * 0.05) * 2.2;
   ctx.save();
   ctx.translate(anchor.x, anchor.y);
-  drawAnchoredShadow(ctx, 2, 7, 13, 6, 0, 0.68);
+  drawAnchoredShadow(ctx, 2, 7, 13, 6, 0, 0.62);
 
   // Raised wrought-iron brazier/beacon stand
   ctx.fillStyle = '#1b1f28';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = 'rgba(6, 8, 14, 0.55)';
+  ctx.lineWidth = 1.1;
   ctx.fillRect(-7, -10, 14, 15);
   ctx.strokeRect(-7, -10, 14, 15);
   ctx.beginPath();
