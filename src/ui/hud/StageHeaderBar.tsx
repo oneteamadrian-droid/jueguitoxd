@@ -56,7 +56,7 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
   exitDirection,
   enemiesRemaining,
   biomeName,
-  activeAestheticLabel,
+  activeAestheticLabel: _activeAestheticLabel,
   riskSkulls = 0,
   secretWallFound = false,
   stageMinimap = null,
@@ -251,7 +251,6 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
             <>
               <span className="text-[#d92638] font-bold">{enemiesRemaining}</span> hostiles
               <span className="hidden sm:inline"> // {biomeName}</span>
-              <span className="hidden md:inline text-[#c9973e]/85"> · {activeAestheticLabel}</span>
             </>
           )}
         </div>

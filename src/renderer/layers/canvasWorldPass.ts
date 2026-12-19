@@ -40,13 +40,14 @@ import type {
 } from '../rendererContract';
 import { drawBiomeTraps, drawFloorDecals } from './arenaFloorLayer';
 import { drawArenaFloorProps } from './arenaFloorPropsLayer';
-import { drawBossBeamTelegraphs } from './bossTelegraphsLayer';
+import { drawBossBeamTelegraphs, drawBossBeamTelegraphsGround } from './bossTelegraphsLayer';
 import { drawCityHubWorld } from './cityHubLayer';
 import { drawClassPlayerOverlays, drawClassSkillZones, drawEnemyClassStatuses } from './classSkillsLayer';
 import { drawFloatingTexts, drawParticles, drawProjectiles } from './combatFeedbackLayer';
 import {
   drawBeamFlashes,
   drawMortarTelegraphs,
+  drawMortarTelegraphsGround,
   drawShockwaves,
   drawSlashes,
   drawStatusZones,
@@ -90,7 +91,11 @@ import {
   drawSystemicWorldLayer,
   type SystemicWorldVisualState,
 } from './systemicWorldLayer';
-import { drawUnifiedEnemyOverlays, drawUnifiedTelegraphsGround } from './unifiedTelegraphLayer';
+import {
+  drawUnifiedEnemyOverlays,
+  drawUnifiedTelegraphsEmissive,
+  drawUnifiedTelegraphsGround,
+} from './unifiedTelegraphLayer';
 import { buildWorldRegionVisualState, drawWorldRegionSector } from './worldRegionLayer';
 import {
   buildCrucibleEndgameVisualState,
@@ -272,6 +277,12 @@ export function renderGameplayWorldPass(
   drawDashGhosts(ctx, world);
   drawTurretPods(ctx, world);
 
+  // 3b. Diegetic Telegraph Pass A (Ground Halo — alpha <= 0.14) strictly BELOW Y-sorted hero & enemies
+  state.enemyVisualState = collectEnemyEncounterVisualState(world);
+  drawMortarTelegraphsGround(ctx, world);
+  drawBossBeamTelegraphsGround(ctx, world, state.pulseClock);
+  drawUnifiedTelegraphsGround(ctx, world, state.enemyVisualState, state.pulseClock);
+
   // 4. True 2.5D Y-sorted world queue
   drawYSortedWorld(
     ctx,
@@ -285,7 +296,7 @@ export function renderGameplayWorldPass(
   drawOccludedActorSilhouettes(ctx, world, alpha);
 
   // 5. Dramatic carved darkness lightmap + aim-aligned tactical cone + restrained colored light spill
-  // Strictly AFTER Y-sorted world geometry and strictly BEFORE telegraphs, projectiles, flashes & reticle.
+  // Strictly AFTER Y-sorted world geometry and strictly BEFORE emissive telegraphs, projectiles, flashes & reticle.
   drawDramaticLightingPass(ctx, state.dramaticLightmap, {
     world,
     camera,
@@ -301,11 +312,10 @@ export function renderGameplayWorldPass(
     degradeTier: atmo.budgetGuard.degradeTier,
   });
 
-  // 6. Enemy & Boss ground telegraphs strictly ABOVE darkness mask, synergy/Peak VFX & <=2 HP pulse
-  state.enemyVisualState = collectEnemyEncounterVisualState(world);
+  // 6. Diegetic Telegraph Pass B (Crisp Emissive Sightlines & Rims) strictly ABOVE darkness mask & <=2 HP pulse
   drawMortarTelegraphs(ctx, world);
   drawBossBeamTelegraphs(ctx, world, state.pulseClock);
-  drawUnifiedTelegraphsGround(ctx, world, state.enemyVisualState, state.pulseClock);
+  drawUnifiedTelegraphsEmissive(ctx, world, state.enemyVisualState, state.pulseClock);
 
   // 7. High-contrast combat overlays & two-pass projectiles (enemy projectiles strictly on top)
   drawUnifiedEnemyOverlays(ctx, world, state.enemyVisualState, state.pulseClock);

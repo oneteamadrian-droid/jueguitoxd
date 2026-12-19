@@ -60,42 +60,52 @@ export function drawProjectiles(ctx: CanvasRenderingContext2D, world: World, alp
 
     ctx.save();
     if (proj.owner === 'enemy') {
-      drawSharpTrail(ctx, px, py, proj.vx, proj.vy, proj.color, proj.radius * 1.15, 22);
+      const isHeavy = Boolean(proj.isHeavyTelegraph || proj.damageAmount >= 2);
+      const boltColor = isHeavy ? '#f43f5e' : proj.color;
+      drawSharpTrail(ctx, px, py, proj.vx, proj.vy, boltColor, proj.radius * (isHeavy ? 1.25 : 1.0), isHeavy ? 26 : 20);
+
       const ang = Math.atan2(proj.vy, proj.vx);
-      const r = proj.radius + 1.6;
+      const r = proj.radius + (isHeavy ? 1.4 : 0.8);
       ctx.translate(px, py);
       ctx.rotate(ang);
 
-      // Sharp danger diamond-dart silhouette with heavy comic ink border (crimson-gold ring on 2-HP heavy shots)
-      if (proj.isHeavyTelegraph || proj.damageAmount >= 2) {
+      // Subtle dark contrast halo so bright cores stay crisp over player VFX (no thick cartoon INK ring)
+      ctx.fillStyle = 'rgba(4, 6, 12, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.12, 0, r * 1.45, r * 0.98, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Focused glowing plasma/energy bolt sheath (elongated along velocity)
+      ctx.fillStyle = boltColor;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.32, r * 0.64, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tight saturated mid-ring + hot white-hot emissive core (triggers selective bloom cleanly)
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = isHeavy ? '#fb923c' : boltColor;
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.05, r * 0.62, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = 0.96;
+      ctx.beginPath();
+      ctx.ellipse(r * 0.16, 0, Math.max(2.2, r * 0.64), Math.max(1.5, r * 0.34), 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sleek thin golden reticle ring on heavy 2-HP telegraphed shots
+      if (isHeavy) {
         ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 2.0;
+        ctx.lineWidth = 1.35;
+        ctx.globalAlpha = 0.88;
         ctx.beginPath();
-        ctx.arc(0, 0, r * 1.48, 0, Math.PI * 2);
+        ctx.arc(0, 0, r * 1.42, 0, Math.PI * 2);
         ctx.stroke();
       }
-      ctx.fillStyle = proj.isHeavyTelegraph ? '#d92638' : proj.color;
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.8;
-      ctx.beginPath();
-      ctx.moveTo(r * 1.28, 0);
-      ctx.lineTo(0, -r * 0.96);
-      ctx.lineTo(-r * 1.15, 0);
-      ctx.lineTo(0, r * 0.96);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Blazing bone-white inner diamond core for <100ms danger contrast
-      const cr = Math.max(2.6, r * 0.48);
-      ctx.fillStyle = '#f5f1e6';
-      ctx.beginPath();
-      ctx.moveTo(cr * 1.25, 0);
-      ctx.lineTo(0, -cr * 0.85);
-      ctx.lineTo(-cr * 1.05, 0);
-      ctx.lineTo(0, cr * 0.85);
-      ctx.closePath();
-      ctx.fill();
+      ctx.restore();
     } else if (proj.kind === 'slash_wave') {
       const ang = Math.atan2(proj.vy, proj.vx);
       ctx.translate(px, py);

@@ -1,10 +1,14 @@
 import type { HazardEntity, PickupEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { computePickupVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
+import {
+  drawDiegeticCircleEmissiveRim,
+  drawDiegeticCircleGroundHalo,
+  isImpactLockFlashActive,
+} from './diegeticTelegraphPrimitives';
 import { drawContactShadow, INK } from './drawUtils';
 import { drawOrganicShockwaves, drawOrganicStatusZones } from './organicVfxLayer';
 import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
-import { getComicHatchPattern } from './surfaceCache';
 
 export function drawStatusZones(
   ctx: CanvasRenderingContext2D,
@@ -14,66 +18,42 @@ export function drawStatusZones(
   drawOrganicStatusZones(ctx, world, pulseClock);
 }
 
+/** Pass A (Ground Halo): Ultra-subtle mortar floor tint rendered BEFORE Y-sorted actors. */
+export function drawMortarTelegraphsGround(ctx: CanvasRenderingContext2D, world: World): void {
+  for (let i = 0; i < world.mortarTelegraphs.length; i++) {
+    const m = world.mortarTelegraphs[i];
+    const progress = 1 - Math.max(0, m.timer / Math.max(0.01, m.maxTimer));
+    const heavyMortar = Boolean(m.isHeavyTelegraph || m.damage >= 2);
+    drawDiegeticCircleGroundHalo(ctx, m.x, m.y, m.radius, progress, heavyMortar ? '#e11d48' : m.color, heavyMortar);
+  }
+}
+
+/** Pass B (Emissive Rim): Crisp mortar perimeter + 4 reticle ticks + converging ring AFTER dramaticLightingLayer. */
 export function drawMortarTelegraphs(ctx: CanvasRenderingContext2D, world: World): void {
-  const hatch = getComicHatchPattern(ctx, '#060609', 7, 1.5);
   const occultArena = world.room.biomeId === 'void' || world.room.isBossRoom;
 
   for (let i = 0; i < world.mortarTelegraphs.length; i++) {
     const m = world.mortarTelegraphs[i];
-    const progress = 1 - Math.max(0, m.timer / m.maxTimer);
+    const progress = 1 - Math.max(0, m.timer / Math.max(0.01, m.maxTimer));
+    const heavyMortar = Boolean(m.isHeavyTelegraph || m.damage >= 2);
+    const lockFlash = isImpactLockFlashActive(m.timer, false, progress);
+    const rimColor = heavyMortar ? '#f43f5e' : m.color;
+    const accentColor = heavyMortar ? '#fbbf24' : '#e5dfd2';
 
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
-    ctx.fillStyle = m.color;
-    ctx.globalAlpha = 0.1 + progress * 0.14;
-    ctx.fill();
+    drawDiegeticCircleEmissiveRim(ctx, m.x, m.y, m.radius, progress, rimColor, accentColor, heavyMortar, lockFlash, false);
 
-    if (hatch) {
+    if (occultArena) {
       ctx.save();
-      ctx.clip();
-      ctx.globalAlpha = 0.36;
-      ctx.fillStyle = hatch;
-      ctx.fillRect(m.x - m.radius, m.y - m.radius, m.radius * 2, m.radius * 2);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.28 + progress * 0.28;
+      drawRitualSigil(ctx, m.x, m.y, Math.max(8, m.radius * (1 - progress * 0.85)), progress * 1.4, accentColor, 1);
       ctx.restore();
     }
-
-    const heavyMortar = Boolean(m.isHeavyTelegraph || m.damage >= 2);
-    ctx.globalAlpha = 0.94;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = heavyMortar ? 6.2 : 4.6;
-    ctx.beginPath();
-    ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = heavyMortar ? '#d92638' : m.color;
-    ctx.lineWidth = heavyMortar ? 3.4 : 2.4;
-    ctx.stroke();
-
-    if (heavyMortar) {
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 2.0;
-      ctx.beginPath();
-      ctx.arc(m.x, m.y, m.radius + 4, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    ctx.globalAlpha = 0.76 + progress * 0.22;
-    if (occultArena) {
-      drawRitualSigil(ctx, m.x, m.y, Math.max(10, m.radius * progress), progress * 1.4, '#e5dfd2', 2);
-    } else {
-      // Crisp closing tactical mortar lock ring + crosshair axes
-      const innerR = Math.max(8, m.radius * progress);
-      ctx.strokeStyle = '#e5dfd2';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.arc(m.x, m.y, innerR, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    drawCrosshairBrackets(ctx, m.x, m.y, Math.max(8, m.radius * 0.28), m.color, 1.8);
-    ctx.restore();
   }
 }
+
+const PROP_SHADE_EDGE = 'rgba(6, 8, 14, 0.55)';
+const PROP_TOP_SPEC = 'rgba(226, 232, 240, 0.16)';
 
 export function drawSingleHazard(
   ctx: CanvasRenderingContext2D,
@@ -84,88 +64,105 @@ export function drawSingleHazard(
   ctx.save();
   ctx.translate(h.x, h.y);
 
-  drawContactShadow(ctx, 0, h.radius * 0.78, h.radius * 1.06, h.radius * 0.42, 0.72);
+  drawContactShadow(ctx, 0, h.radius * 0.78, h.radius * 1.12, h.radius * 0.46, 0.62);
 
-    if (h.kind === 'crate') {
-      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#6b3e1b';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.8;
-      ctx.fillRect(-16, -16, 32, 32);
-      ctx.strokeRect(-16, -16, 32, 32);
+  if (h.kind === 'crate') {
+    // Grounded industrial timber/iron supply crate with tonal bevels & soft shadow
+    ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#4a311e';
+    ctx.fillRect(-16, -16, 32, 32);
+    ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#644228';
+    ctx.fillRect(-14, -14, 28, 22);
+    ctx.fillStyle = 'rgba(5, 6, 10, 0.36)';
+    ctx.fillRect(-16, 6, 32, 10);
 
-      ctx.strokeStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#9c5d28';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(-13, -13);
-      ctx.lineTo(13, 13);
-      ctx.moveTo(13, -13);
-      ctx.lineTo(-13, 13);
-      ctx.stroke();
+    ctx.strokeStyle = h.hitFlashTimer > 0 ? '#ffffff' : 'rgba(138, 92, 52, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-12, -12);
+    ctx.lineTo(12, 12);
+    ctx.moveTo(12, -12);
+    ctx.lineTo(-12, 12);
+    ctx.stroke();
 
-      ctx.fillStyle = '#c9973e';
-      ctx.fillRect(-15, -15, 5, 5);
-      ctx.fillRect(10, -15, 5, 5);
-      ctx.fillRect(-15, 10, 5, 5);
-      ctx.fillRect(10, 10, 5, 5);
-    } else if (h.kind === 'explosive') {
-      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#9e1b29';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.8;
-      ctx.fillRect(-14, -17, 28, 34);
-      ctx.strokeRect(-14, -17, 28, 34);
+    // Top-edge specular highlight & corner steel brackets
+    ctx.fillStyle = PROP_TOP_SPEC;
+    ctx.fillRect(-15, -15, 30, 1.5);
+    ctx.fillStyle = '#9c7d42';
+    ctx.fillRect(-15, -15, 4, 4);
+    ctx.fillRect(11, -15, 4, 4);
+    ctx.fillRect(-15, 11, 4, 4);
+    ctx.fillRect(11, 11, 4, 4);
 
-      ctx.fillStyle = INK;
-      ctx.fillRect(-14, -9, 28, 4);
-      ctx.fillRect(-14, 6, 28, 4);
+    ctx.strokeStyle = PROP_SHADE_EDGE;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-16, -16, 32, 32);
+  } else if (h.kind === 'explosive') {
+    ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#7a1924';
+    ctx.fillRect(-14, -17, 28, 34);
+    ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#962230';
+    ctx.fillRect(-12, -15, 24, 18);
+    ctx.fillStyle = 'rgba(5, 6, 10, 0.35)';
+    ctx.fillRect(-14, 6, 28, 11);
 
-      ctx.fillStyle = '#e5dfd2';
-      ctx.beginPath();
-      ctx.moveTo(0, -5);
-      ctx.lineTo(6, 1);
-      ctx.lineTo(0, 7);
-      ctx.lineTo(-6, 1);
-      ctx.closePath();
-      ctx.fill();
-    } else if (h.kind === 'cryo') {
-      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#1f6c68';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.8;
-      ctx.beginPath();
-      ctx.moveTo(0, -21);
-      ctx.lineTo(15, -5);
-      ctx.lineTo(11, 16);
-      ctx.lineTo(-11, 16);
-      ctx.lineTo(-15, -5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+    ctx.fillStyle = '#1b1e28';
+    ctx.fillRect(-14, -9, 28, 3.5);
+    ctx.fillRect(-14, 6, 28, 3.5);
+    ctx.fillStyle = PROP_TOP_SPEC;
+    ctx.fillRect(-13, -16, 26, 1.5);
 
-      ctx.fillStyle = '#e5dfd2';
-      ctx.beginPath();
-      ctx.moveTo(0, -14);
-      ctx.lineTo(7, -2);
-      ctx.lineTo(0, 8);
-      ctx.lineTo(-7, -2);
-      ctx.closePath();
-      ctx.fill();
-    } else {
-      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#1f2319';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.8;
-      ctx.fillRect(-15, -15, 30, 30);
-      ctx.strokeRect(-15, -15, 30, 30);
+    ctx.fillStyle = '#e5dfd2';
+    ctx.beginPath();
+    ctx.moveTo(0, -5);
+    ctx.lineTo(5.5, 1);
+    ctx.lineTo(0, 6.5);
+    ctx.lineTo(-5.5, 1);
+    ctx.closePath();
+    ctx.fill();
 
-      ctx.fillStyle = '#9cb82e';
-      ctx.fillRect(-11, -11, 22, 12);
-      ctx.strokeRect(-11, -11, 22, 12);
+    ctx.strokeStyle = PROP_SHADE_EDGE;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-14, -17, 28, 34);
+  } else if (h.kind === 'cryo') {
+    ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#1b5a5c';
+    ctx.beginPath();
+    ctx.moveTo(0, -21);
+    ctx.lineTo(15, -5);
+    ctx.lineTo(11, 16);
+    ctx.lineTo(-11, 16);
+    ctx.lineTo(-15, -5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.32)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
 
-      const bubbleY = -14 - ((pulseClock * 16 + h.id * 5) % 8);
-      ctx.fillStyle = '#e5dfd2';
-      ctx.fillRect(-4, bubbleY, 4, 4);
-      ctx.fillRect(4, bubbleY + 3, 3, 3);
-    }
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.78)';
+    ctx.beginPath();
+    ctx.moveTo(0, -14);
+    ctx.lineTo(6.5, -2);
+    ctx.lineTo(0, 7.5);
+    ctx.lineTo(-6.5, -2);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#1d2218';
+    ctx.fillRect(-15, -15, 30, 30);
+    ctx.fillStyle = PROP_TOP_SPEC;
+    ctx.fillRect(-14, -14, 28, 1.5);
 
-    ctx.restore();
+    ctx.fillStyle = '#84a326';
+    ctx.fillRect(-11, -11, 22, 12);
+    ctx.strokeStyle = PROP_SHADE_EDGE;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-15, -15, 30, 30);
+
+    const bubbleY = -14 - ((pulseClock * 16 + h.id * 5) % 8);
+    ctx.fillStyle = '#d9f99d';
+    ctx.fillRect(-4, bubbleY, 3.5, 3.5);
+    ctx.fillRect(4, bubbleY + 3, 2.5, 2.5);
+  }
+
+  ctx.restore();
 }
 
 export function drawHazards(
