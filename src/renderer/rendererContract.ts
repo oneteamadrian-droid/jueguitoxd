@@ -148,14 +148,6 @@ export interface RendererViewportMetrics {
   readonly dpr: number;
 }
 
-/** Rolling EMA frame timing snapshot exposed by `HybridRenderer` (zero-alloc recording). */
-export interface HybridFrameTimingSnapshot {
-  readonly canvasDrawMs: number;
-  readonly gpuUploadAndPostFxMs: number;
-  readonly totalFrameMs: number;
-  readonly samples: number;
-}
-
 /**
  * Backend-agnostic presentation contract implemented by Canvas 2D
  * and PixiJS v8 (WebGL) without touching simulation or React UI.
@@ -213,8 +205,6 @@ export interface IGameRenderer {
   setLowQualityLighting?(enabled: boolean): void;
   /** Optional quality level for selective emissive bloom ('high' | 'low' | 'off'). */
   setBloomQuality?(quality: BloomQuality): void;
-  /** Optional rolling EMA frame timing snapshot for hybrid Canvas2D→GPU telemetry. */
-  getFrameTimingSnapshot?(): HybridFrameTimingSnapshot;
   /** Optional visual parry rim pulse notification. */
   notifyParryPulse?(durationSec?: number): void;
   /** Optional sync of local presentation hitstop freeze state (co-op safe). */
@@ -273,19 +263,18 @@ export function hasRendererBackend(backend: RendererBackendId): boolean {
 /**
  * Deterministically parses `?renderer=canvas|hybrid` from a URL query string.
  * Legacy `?renderer=pixi` aliases to `'hybrid'`.
- * Defaults to `'hybrid'` when absent, empty, or unrecognized; `?renderer=canvas` is the escape hatch.
+ * Any missing, empty, or invalid value safely resolves to `'canvas'`.
  */
 export function parseRendererBackend(search?: string | null): RendererBackendId {
-  if (!search || typeof search !== 'string') return 'hybrid';
+  if (!search || typeof search !== 'string') return 'canvas';
   try {
     const normalized = search.startsWith('?') ? search.slice(1) : search;
     const params = new URLSearchParams(normalized);
     const raw = params.get('renderer')?.trim().toLowerCase();
-    if (raw === 'canvas') return 'canvas';
     if (raw === 'hybrid' || raw === 'pixi') return 'hybrid';
-    return 'hybrid';
+    return 'canvas';
   } catch {
-    return 'hybrid';
+    return 'canvas';
   }
 }
 

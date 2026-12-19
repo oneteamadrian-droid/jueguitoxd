@@ -101,7 +101,6 @@ export class InputManager implements PlayerInputSource {
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
     window.addEventListener('blur', this.handleWindowBlur);
-    window.addEventListener('resize', this.handleWindowResize);
     window.addEventListener('orientationchange', this.handleOrientationChange);
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
 
@@ -113,30 +112,14 @@ export class InputManager implements PlayerInputSource {
     canvas.addEventListener('wheel', this.handleWheel, { passive: true });
   }
 
-  private readonly handleWindowResize = (): void => {
-    this.updateRect();
-  };
-
   private readonly handleOrientationChange = (): void => {
     this.updateRect();
   };
-
-  private getValidCanvasRect(): DOMRect | null {
-    if (this.canvasRect && this.canvasRect.width > 0 && this.canvasRect.height > 0) {
-      return this.canvasRect;
-    }
-    const rect = this.canvas?.getBoundingClientRect() ?? null;
-    if (rect && rect.width > 0 && rect.height > 0) {
-      this.canvasRect = rect;
-    }
-    return rect;
-  }
 
   public detach(): void {
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);
     window.removeEventListener('blur', this.handleWindowBlur);
-    window.removeEventListener('resize', this.handleWindowResize);
     window.removeEventListener('orientationchange', this.handleOrientationChange);
     document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     window.removeEventListener('pointerup', this.handlePointerUp);
@@ -232,7 +215,7 @@ export class InputManager implements PlayerInputSource {
     viewportHeight: number,
     cameraZoom = 1,
   ): void {
-    const rect = this.getValidCanvasRect();
+    const rect = this.canvasRect;
     const mappedX =
       rect && rect.width > 0 && viewportWidth > 0
         ? (this.pointer.screenX / rect.width) * viewportWidth
@@ -402,7 +385,7 @@ export class InputManager implements PlayerInputSource {
   };
 
   private readonly handlePointerMove = (e: PointerEvent): void => {
-    const rect = this.getValidCanvasRect();
+    const rect = this.canvasRect ?? this.canvas?.getBoundingClientRect();
     if (!rect) return;
     this.pointer.screenX = e.clientX - rect.left;
     this.pointer.screenY = e.clientY - rect.top;

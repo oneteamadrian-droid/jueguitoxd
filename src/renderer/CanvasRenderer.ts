@@ -249,8 +249,8 @@ export class CanvasRenderer implements IGameRenderer {
     }
     this.passState.viewportWidth = this.viewportWidth;
     this.passState.viewportHeight = this.viewportHeight;
-    this.canvas.width = Math.max(1, Math.round(this.viewportWidth * this.passState.dpr));
-    this.canvas.height = Math.max(1, Math.round(this.viewportHeight * this.passState.dpr));
+    this.canvas.width = Math.max(1, Math.floor(this.viewportWidth * this.passState.dpr));
+    this.canvas.height = Math.max(1, Math.floor(this.viewportHeight * this.passState.dpr));
     if (this.canvas.style) {
       this.canvas.style.width = `${this.viewportWidth}px`;
       this.canvas.style.height = `${this.viewportHeight}px`;
