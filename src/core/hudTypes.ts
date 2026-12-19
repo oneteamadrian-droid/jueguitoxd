@@ -1,4 +1,5 @@
 import type { HitstopScale, ShakeScale } from '../data/feel';
+import type { BloomQuality } from '../data/visualPalette';
 import type { HudWorldRegionSnapshot } from './worldRegion/worldRegionTypes';
 export type { HudWorldRegionSnapshot };
 import type { HudCityHubSnapshot } from './hub/cityHubState';
@@ -163,6 +164,7 @@ export interface HudSnapshot {
   shakeScale: ShakeScale;
   hitstopScale: HitstopScale;
   lowQualityLighting: boolean;
+  bloomQuality: BloomQuality;
   fixedHz: number;
   tickCount: number;
   appliedUpgrades: string[];

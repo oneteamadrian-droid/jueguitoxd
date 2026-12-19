@@ -98,7 +98,7 @@ export function buildSectorRoomLayout(
     roomsInCurrentStage: 5,
     biomeIndex: sector.biomeIndex,
     biomeId: sector.biomeId,
-    resolvedAesthetic: 'brutalism',
+    resolvedAesthetic: 'plano',
     shape: 'gallery',
     width: sector.widthPx,
     height: sector.heightPx,

@@ -2,6 +2,7 @@ import type { GamePhase } from '../core/types';
 import type { World } from '../core/World';
 import type { WorldRegionVisualState } from '../core/worldRegion/worldRegionTypes';
 import type { CatalystId, RunFantasyId } from '../data/runFantasies';
+import type { BloomQuality } from '../data/visualPalette';
 import { RENDER_LAYER_ORDER, SYNERGY_VFX_POLICY } from '../data/synergyBalance';
 import type { Camera } from '../engine/Camera';
 import type { PointerState } from '../engine/InputManager';
@@ -202,6 +203,8 @@ export interface IGameRenderer {
   getVoltaicTerrainVisualState?(): VoltaicTerrainVisualState | null;
   /** Optional toggle for low-quality mode (disables additive 2D lighting cleanly). */
   setLowQualityLighting?(enabled: boolean): void;
+  /** Optional quality level for selective emissive bloom ('high' | 'low' | 'off'). */
+  setBloomQuality?(quality: BloomQuality): void;
   /** Optional visual parry rim pulse notification. */
   notifyParryPulse?(durationSec?: number): void;
   /** Optional sync of local presentation hitstop freeze state (co-op safe). */

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { BOSS_BALANCE, PLAYER_DAMAGE_SOFT_CAP } from './balance';
 import { CRUCIBLE_CODEX_UNLOCK_THRESHOLD, CRUCIBLE_ENEMY_HP_MULT, CRUCIBLE_MAX_LEVEL, CRUCIBLE_PRECONQUEST_MAX_LEVEL, RIFT_PRESSURE_MAX, RIFT_PRESSURE_MIN } from './crucibleMutators';
 import { FEEL } from './feel';
+import { VISUAL_PALETTE_BALANCE } from './visualPalette';
 import { CATALYST_REQUIRED_TIER, PEAK_MOMENT_CONFIG, SYNERGY_PROC_ICDS, SYNERGY_SOURCE_CAPS, SYNERGY_TIER_THRESHOLDS, SYNERGY_VFX_POLICY } from './synergyBalance';
 import { ATMOSPHERE_CONFIG } from '../systems/atmosphereAndCamera';
 import { WEATHER_BUDGET_CONFIG } from '../systems/atmosphereWeather';
@@ -50,6 +51,7 @@ const LOCKED_NUMBERS: ReadonlyArray<readonly [string, unknown, unknown]> = [
   ['weather.poolCapPc', WEATHER_BUDGET_CONFIG.weatherPoolCapPc, 72],
   ['weather.poolCapMobile', WEATHER_BUDGET_CONFIG.weatherPoolCapMobile, 28],
   ['weather.maxOpacity', WEATHER_BUDGET_CONFIG.weatherMaxOpacity, 0.35],
+  ['visualPalette.minHeroConstructHueDeg', VISUAL_PALETTE_BALANCE.minHeroConstructHueDeg, 60],
 ];
 
 test('Locked approved balance constants match canonical values', () => {

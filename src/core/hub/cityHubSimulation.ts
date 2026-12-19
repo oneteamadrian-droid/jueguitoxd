@@ -70,7 +70,7 @@ function buildCityHubRoomLayout(hub: CityHubState, seed: string): RoomLayout {
     roomsInCurrentStage: 1,
     biomeIndex: act.biomeIndex,
     biomeId: act.biomeId,
-    resolvedAesthetic: 'cyberpunk',
+    resolvedAesthetic: 'plano',
     shape: 'octagonal',
     width: hub.width,
     height: hub.height,

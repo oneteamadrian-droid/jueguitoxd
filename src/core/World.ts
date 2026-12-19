@@ -18,6 +18,7 @@ import { generateSeedCode, SeededRng } from '../engine/SeededRng';
 import { SpatialHashGrid } from '../engine/SpatialHashGrid';
 import { createInitialEconomyState, ECONOMY_BALANCE, type RunEconomyState } from '../data/balance';
 import type { HitstopScale, ShakeScale } from '../data/feel';
+import type { BloomQuality } from '../data/visualPalette';
 import type { RpgProfile } from '../data/rpgCore';
 import { getCachedRpgProfile } from './rpg/rpgPersistence';
 import { createInitialWorldRoute, type WorldRouteRuntime } from './world/runMap';
@@ -27,13 +28,17 @@ import * as combat from './world/worldCombat';
 import { buildHudSnapshot as buildWorldHudSnapshot } from './world/worldHudSnapshot';
 import * as interactions from './world/worldInteractions';
 import {
+  readAestheticStylePref,
   readBestScore,
+  readBloomQualityPref,
   readHapticsPref,
   readHitstopScalePref,
   readLowQualityLightingPref,
   readShakeScalePref,
+  sanitizeBloomQuality,
   sanitizeHitstopScale,
   sanitizeShakeScale,
+  writeBloomQualityPref,
   writeHitstopScalePref,
   writeLowQualityLightingPref,
   writeShakeScalePref,
@@ -54,8 +59,8 @@ export class World {
   public rngs: RngStreamRegistry;
   /** Centralized JSON-serializable live runtime state (replaces module-scoped WeakMaps). */
   public runtime: RunStateStore = createRunStateStore();
-  /** Always dynamic ('auto') — driven strictly by biome + procedural map generation */
-  public readonly aestheticMode: AestheticStyle = 'auto';
+  /** Unified blueprint aesthetic ('plano'); legacy saved styles migrate cleanly. */
+  public readonly aestheticMode: AestheticStyle = readAestheticStylePref();
   public appearance: CharacterAppearance = loadCharacterAppearance();
   public room: RoomLayout;
   /**
@@ -118,6 +123,8 @@ export class World {
   public hitstopScale: HitstopScale = readHitstopScalePref();
   /** Low-quality lighting toggle persisted in localStorage (disables additive 2D lights). */
   public lowQualityLighting: boolean = readLowQualityLightingPref();
+  /** Selective emissive bloom quality persisted in localStorage (defaults to 'low' on mobile). */
+  public bloomQuality: BloomQuality = readBloomQualityPref();
   /** Gold / Oro currency (mirrored as shards for backwards compatibility) */
   public shards: number = ECONOMY_BALANCE.startingGold;
   public curses = 0;
@@ -196,6 +203,11 @@ export class World {
   public setLowQualityLighting(enabled: boolean): void {
     this.lowQualityLighting = Boolean(enabled);
     writeLowQualityLightingPref(this.lowQualityLighting);
+  }
+
+  public setBloomQuality(quality: BloomQuality): void {
+    this.bloomQuality = sanitizeBloomQuality(quality);
+    writeBloomQualityPref(this.bloomQuality);
   }
 
   public allocId(): number {

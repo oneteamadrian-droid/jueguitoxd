@@ -338,6 +338,7 @@ export function buildHudSnapshot(
     shakeScale: world.shakeScale,
     hitstopScale: world.hitstopScale,
     lowQualityLighting: world.lowQualityLighting,
+    bloomQuality: world.bloomQuality,
     fixedHz: ENGINE_CONFIG.fixedHz,
     tickCount,
     appliedUpgrades: [...world.appliedUpgrades],

@@ -11,13 +11,13 @@ import type {
 import { ALL_WEAPON_IDS } from './weapons';
 
 export const SHAPE_AESTHETIC_BIAS: Record<RoomShape, ResolvedAesthetic> = {
-  l_wing: 'brutalism',
-  t_hall: 'futurism',
-  cross: 'steampunk',
-  gallery: 'y2k',
-  octagonal: 'brutalism',
-  hourglass: 'nanopunk',
-  cathedral: 'gothic',
+  l_wing: 'plano',
+  t_hall: 'plano',
+  cross: 'plano',
+  gallery: 'plano',
+  octagonal: 'plano',
+  hourglass: 'plano',
+  cathedral: 'plano',
 };
 
 export const ALL_DROP_WEAPONS: readonly WeaponId[] = ALL_WEAPON_IDS;

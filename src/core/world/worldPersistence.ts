@@ -1,10 +1,14 @@
+import { migrateAestheticStyle } from '../../data/aesthetics';
 import type { HitstopScale, ShakeScale } from '../../data/feel';
-import type { PetKind } from '../types';
+import type { BloomQuality } from '../../data/visualPalette';
+import type { AestheticStyle, PetKind } from '../types';
 
 const BEST_SCORE_KEY = 'solo_roguelike_normal_best_v1';
+const AESTHETIC_STYLE_KEY = 'jueguitoxd.aesthetic';
 const SHAKE_SCALE_KEY = 'jueguitoxd.shakeScale';
 const HITSTOP_SCALE_KEY = 'jueguitoxd.hitstopScale';
 const LOW_QUALITY_LIGHTING_KEY = 'jueguitoxd.lowQualityLighting';
+const BLOOM_QUALITY_KEY = 'jueguitoxd.bloomQuality';
 
 export function readBestScore(): number {
   if (typeof window === 'undefined') return 0;
@@ -106,6 +110,54 @@ export function writeLowQualityLightingPref(enabled: boolean): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(LOW_QUALITY_LIGHTING_KEY, enabled ? '1' : '0');
+  } catch {
+    // Ignore storage quota errors in restricted sandboxes.
+  }
+}
+
+export function sanitizeAestheticStyle(raw: unknown): AestheticStyle {
+  return migrateAestheticStyle(raw);
+}
+
+export function readAestheticStylePref(): AestheticStyle {
+  if (typeof window === 'undefined') return 'plano';
+  try {
+    return sanitizeAestheticStyle(window.localStorage.getItem(AESTHETIC_STYLE_KEY));
+  } catch {
+    return 'plano';
+  }
+}
+
+export function isMobileViewportForDefaults(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (window.innerWidth <= 920) return true;
+  try {
+    return Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+  } catch {
+    return false;
+  }
+}
+
+export function sanitizeBloomQuality(raw: unknown, isMobile = false): BloomQuality {
+  if (raw === 'high' || raw === 'low' || raw === 'off') return raw;
+  return isMobile ? 'low' : 'high';
+}
+
+export function readBloomQualityPref(isMobileOverride?: boolean): BloomQuality {
+  const isMobile = isMobileOverride ?? isMobileViewportForDefaults();
+  if (typeof window === 'undefined') return sanitizeBloomQuality(null, isMobile);
+  try {
+    const raw = window.localStorage.getItem(BLOOM_QUALITY_KEY);
+    return sanitizeBloomQuality(raw, isMobile);
+  } catch {
+    return sanitizeBloomQuality(null, isMobile);
+  }
+}
+
+export function writeBloomQualityPref(quality: BloomQuality): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(BLOOM_QUALITY_KEY, sanitizeBloomQuality(quality));
   } catch {
     // Ignore storage quota errors in restricted sandboxes.
   }

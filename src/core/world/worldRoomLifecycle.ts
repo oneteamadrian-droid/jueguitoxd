@@ -15,6 +15,7 @@ import type {
 } from '../types';
 import type { World } from '../World';
 import { createInitialEconomyState, ECONOMY_BALANCE } from '../../data/balance';
+import { migrateAestheticStyle } from '../../data/aesthetics';
 import { FEEL } from '../../data/feel';
 import { rollWeightedWeaponDrop } from '../../data/weapons';
 import { createRngStreams } from '../../engine/rngStreams';
@@ -41,7 +42,7 @@ export function setCharacterAppearance(world: World, next: CharacterAppearance):
 }
 
 export function resolveAesthetic(world: World): ResolvedAesthetic {
-  return world.room.resolvedAesthetic;
+  return migrateAestheticStyle(world.room.resolvedAesthetic);
 }
 
 export function resetRun(

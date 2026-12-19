@@ -7,6 +7,7 @@ import {
   transmuteCommonRelicsInSanctuary,
 } from '../world/worldEvents';
 import { FEEL, type HitstopScale, type ShakeScale } from '../../data/feel';
+import type { BloomQuality } from '../../data/visualPalette';
 import { generateSeedCode } from '../../engine/SeededRng';
 import { persistRunEquipmentProfile } from '../../systems/rpg/equipmentCombatHooks';
 import { clearCityHubState } from '../hub/cityHubState';
@@ -389,6 +390,12 @@ export function setHitstopScale(ctrl: GameController, state: ControllerState, sc
 export function setLowQualityLighting(ctrl: GameController, state: ControllerState, enabled: boolean): void {
   ctrl.world.setLowQualityLighting(enabled);
   ctrl.renderer.setLowQualityLighting?.(ctrl.world.lowQualityLighting);
+  emitHudNow(ctrl, state);
+}
+
+export function setBloomQuality(ctrl: GameController, state: ControllerState, quality: BloomQuality): void {
+  ctrl.world.setBloomQuality(quality);
+  ctrl.renderer.setBloomQuality?.(ctrl.world.bloomQuality);
   emitHudNow(ctrl, state);
 }
 
