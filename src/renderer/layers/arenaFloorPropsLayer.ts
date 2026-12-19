@@ -64,13 +64,22 @@ export function drawArenaFloorProps(
       ctx.fillRect(bx, gy + 3, 4.5, grateH - 6);
     }
     ctx.fillRect(gx + 3, gy + grateH * 0.5 - 2, grateW - 6, 4);
-    // Beveled outer steel lip & rivets
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.6;
-    ctx.strokeRect(gx, gy, grateW, grateH);
-    ctx.strokeStyle = 'rgba(229, 223, 210, 0.14)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(gx - 1.5, gy - 1.5, grateW + 3, grateH + 3);
+    // Beveled outer steel lip & rivets (zero flat cartoon INK outline in tech)
+    if (room.biomeId === 'tech') {
+      ctx.fillStyle = '#090d14';
+      ctx.fillRect(gx - 2, gy - 2, grateW + 4, 2);
+      ctx.fillRect(gx - 2, gy + grateH, grateW + 4, 2);
+      ctx.strokeStyle = 'rgba(176, 206, 236, 0.18)';
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(gx - 1, gy - 1, grateW + 2, grateH + 2);
+    } else {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.6;
+      ctx.strokeRect(gx, gy, grateW, grateH);
+      ctx.strokeStyle = 'rgba(229, 223, 210, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(gx - 1.5, gy - 1.5, grateW + 3, grateH + 3);
+    }
     ctx.restore();
   }
 

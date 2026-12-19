@@ -38,6 +38,7 @@ import {
   type YSortableItem,
 } from './depth25DMetrics';
 import { drawTacticalProp25D } from './tacticalPropsRender25D';
+import { drawTechExtrudedPillar25D } from './techArchitecture25D';
 
 function extrudeHeightForVariant(variant: ObstaclePropVariant): number {
   if (variant === 'monolith') return DEPTH_25D.monolithExtrudeH;
@@ -59,6 +60,10 @@ export function drawExtrudedObstacle25D(
   occluded: boolean,
   clock: number,
 ): void {
+  if (biomeId === 'tech') {
+    drawTechExtrudedPillar25D(ctx, rect, variant, palette, occluded, clock);
+    return;
+  }
   const extrudeH = extrudeHeightForVariant(variant);
   const topY = rect.y - extrudeH;
   const frontH = Math.max(14, extrudeH);
@@ -103,12 +108,7 @@ export function drawExtrudedObstacle25D(
   ctx.fillRect(rect.x + 2, facadeTop - 1.5, rect.w - 4, 1.5);
 
   // Biome-specific material & architectural identity on cap and front facade
-  if (biomeId === 'tech') {
-    ctx.fillStyle = '#1b2230';
-    ctx.fillRect(rect.x + 8, facadeTop + 5, rect.w - 16, Math.max(4, frontH - 11));
-    ctx.fillStyle = variant === 'monolith' ? '#38bdf8' : palette.pillarHighlight;
-    ctx.fillRect(rect.x + 10, topY + 7, Math.min(18, rect.w * 0.28), 3);
-  } else if (biomeId === 'lava') {
+  if (biomeId === 'lava') {
     const glow = 0.45 + 0.35 * Math.sin(clock * 3.5 + rect.x * 0.03);
     ctx.strokeStyle = `rgba(249, 115, 22, ${glow.toFixed(2)})`;
     ctx.lineWidth = 2;

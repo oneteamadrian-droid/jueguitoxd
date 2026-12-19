@@ -5,6 +5,8 @@ import { INK } from './drawUtils';
 import { isOccultRoomStyle } from './roomAtmosphere';
 import { drawRitualSigil } from './sigilArt';
 import { getComicHatchPattern, getConcreteGrainPattern } from './surfaceCache';
+import { getRoomArchitectureDescriptor } from '../depth/biomeArchitectureBake';
+import { drawTechExtrudedWallBlock25D, drawTechPerimeterWalls25D } from '../depth/techArchitecture25D';
 
 function traceChamfer(
   ctx: CanvasRenderingContext2D,
@@ -131,44 +133,20 @@ function drawArchitecturalCutouts(
     ctx.globalAlpha = 0.48;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    if (!touchesWest) {
-      ctx.moveTo(b.x + 4, b.y);
-      ctx.lineTo(b.x + 4, b.y + b.h);
-    }
-    if (!touchesEast) {
-      ctx.moveTo(b.x + b.w - 4, b.y);
-      ctx.lineTo(b.x + b.w - 4, b.y + b.h);
-    }
-    if (!touchesNorth) {
-      ctx.moveTo(b.x, b.y + 4);
-      ctx.lineTo(b.x + b.w, b.y + 4);
-    }
-    if (!touchesSouth) {
-      ctx.moveTo(b.x, b.y + b.h - 4);
-      ctx.lineTo(b.x + b.w, b.y + b.h - 4);
-    }
+    if (!touchesWest) { ctx.moveTo(b.x + 4, b.y); ctx.lineTo(b.x + 4, b.y + b.h); }
+    if (!touchesEast) { ctx.moveTo(b.x + b.w - 4, b.y); ctx.lineTo(b.x + b.w - 4, b.y + b.h); }
+    if (!touchesNorth) { ctx.moveTo(b.x, b.y + 4); ctx.lineTo(b.x + b.w, b.y + 4); }
+    if (!touchesSouth) { ctx.moveTo(b.x, b.y + b.h - 4); ctx.lineTo(b.x + b.w, b.y + b.h - 4); }
     ctx.stroke();
     ctx.globalAlpha = 1;
 
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3.2;
     ctx.beginPath();
-    if (!touchesWest) {
-      ctx.moveTo(b.x, b.y);
-      ctx.lineTo(b.x, b.y + b.h);
-    }
-    if (!touchesEast) {
-      ctx.moveTo(b.x + b.w, b.y);
-      ctx.lineTo(b.x + b.w, b.y + b.h);
-    }
-    if (!touchesNorth) {
-      ctx.moveTo(b.x, b.y);
-      ctx.lineTo(b.x + b.w, b.y);
-    }
-    if (!touchesSouth) {
-      ctx.moveTo(b.x, b.y + b.h);
-      ctx.lineTo(b.x + b.w, b.y + b.h);
-    }
+    if (!touchesWest) { ctx.moveTo(b.x, b.y); ctx.lineTo(b.x, b.y + b.h); }
+    if (!touchesEast) { ctx.moveTo(b.x + b.w, b.y); ctx.lineTo(b.x + b.w, b.y + b.h); }
+    if (!touchesNorth) { ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + b.w, b.y); }
+    if (!touchesSouth) { ctx.moveTo(b.x, b.y + b.h); ctx.lineTo(b.x + b.w, b.y + b.h); }
     ctx.stroke();
   }
 }
@@ -181,10 +159,17 @@ export function drawWallsAndBlocks(
 ): void {
   const { width, height, wallBlocks } = world.room;
   const w = ARENA_CONFIG.wallThickness;
-  const concretePattern = getConcreteGrainPattern(ctx, `${palette.id}:wall`);
-  const hatchPattern = getComicHatchPattern(ctx, '#060609', 7, 1.6);
   const parapetH = Math.max(18, w - 18);
   const frontWallH = w - parapetH;
+  if (world.room.biomeId === 'tech' && !world.room.isBonusRoom) {
+    const desc = getRoomArchitectureDescriptor(world.room);
+    const accent = desc.theme === 'tech_maintenance_bay' || desc.theme === 'tech_outskirts_gate' ? '#fbbf24' : '#67e8f9';
+    drawTechPerimeterWalls25D(ctx, world.room, desc, parapetH, frontWallH);
+    for (let i = 0; i < wallBlocks.length; i++) drawTechExtrudedWallBlock25D(ctx, wallBlocks[i], width, height, w, palette, accent);
+    return;
+  }
+  const concretePattern = getConcreteGrainPattern(ctx, `${palette.id}:wall`);
+  const hatchPattern = getComicHatchPattern(ctx, '#060609', 7, 1.6);
 
   // 1. Base ambient occlusion & projected diagonal wall shadows onto the arena floor
   ctx.fillStyle = 'rgba(6, 6, 9, 0.44)';
