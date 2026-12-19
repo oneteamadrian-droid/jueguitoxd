@@ -55,6 +55,7 @@ export interface EffectiveDarknessParams {
   readonly corruptionClarityTimer?: number;
   readonly isHub?: boolean;
   readonly degradeTier?: number;
+  readonly deferredLightingActive?: boolean;
 }
 
 /** Pure helper computing effective room darkness opacity with low-HP, clarity, and Hub easing. */
@@ -212,6 +213,7 @@ export interface DramaticLightingPassParams {
   readonly corruptionClarityTimer?: number;
   readonly isHub?: boolean;
   readonly degradeTier?: number;
+  readonly deferredLightingActive?: boolean;
 }
 
 /**
@@ -243,6 +245,46 @@ export function drawDramaticLightingPass(
   const lmW = lightmapState.width;
   const lmH = lightmapState.height;
   const zoom = Math.max(0.5, camera.zoom);
+  const heroX = lerp(me.prevX, me.x, params.alpha);
+  const heroY = lerp(me.prevY, me.y, params.alpha);
+  const coneActive = me.hp > 0 && (!isHub || pointer.inside);
+  const aimAngle = pointer.inside ? Math.atan2(pointer.worldY - heroY, pointer.worldX - heroX) : me.aimAngle;
+  const castShadows = !params.lowQuality && isCosmeticFeatureEnabled(params.degradeTier ?? 0, 'light_aware_shadows');
+  const lights = params.lightsSnapshot.lights;
+
+  // Deferred GPU lighting active: skip flat room-wide darkness & Canvas2D light spill (zero double-darkening),
+  // applying ONLY sharp 2D raycast pillar shadow occlusion wedges carved around hero proximity aura.
+  if (params.deferredLightingActive) {
+    if (!castShadows || isHub) return;
+    collectRoomShadowOccluders(world, sharedOccluderPool, heroX, heroY);
+    if (sharedOccluderPool.count === 0) return;
+
+    lctx.save();
+    lctx.setTransform(1, 0, 0, 1, 0, 0);
+    lctx.clearRect(0, 0, lmW, lmH);
+    lctx.scale(lmW / viewportWidth, lmH / viewportHeight);
+    lctx.translate(viewportWidth * 0.5 + camera.shakeX * zoom, viewportHeight * 0.5 + camera.shakeY * zoom);
+    lctx.scale(zoom, zoom);
+    lctx.translate(-camera.x, -camera.y);
+    if (coneActive) {
+      applyHeroConeShadowOcclusion(lctx, heroX, heroY, aimAngle, HERO_CONE_RANGE_PX, sharedOccluderPool, profile.darknessTint, effectiveAlpha * 0.92, lightmapState.scale, camera.x, camera.y);
+    }
+    applyDynamicLightShadowOcclusion(lctx, lights, sharedOccluderPool, profile.darknessTint, effectiveAlpha * 0.85, heroX, heroY);
+    lctx.globalCompositeOperation = 'destination-out';
+    drawCutoutDisc(lctx, cutout, heroX, heroY, HERO_AURA_RADIUS_PX * 0.72, 0.96);
+    lctx.restore();
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const prevSmooth = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = true;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.drawImage(lmCanvas, 0, 0, viewportWidth, viewportHeight);
+    ctx.imageSmoothingEnabled = prevSmooth;
+    ctx.restore();
+    return;
+  }
 
   // 1. Fill low-res offscreen lightmap with biome darkness tint
   lctx.save();
@@ -260,14 +302,7 @@ export function drawDramaticLightingPass(
   lctx.translate(-camera.x, -camera.y);
   lctx.globalCompositeOperation = 'destination-out';
 
-  const heroX = lerp(me.prevX, me.x, params.alpha);
-  const heroY = lerp(me.prevY, me.y, params.alpha);
-  const coneActive = me.hp > 0 && (!isHub || pointer.inside);
-  const aimAngle = pointer.inside ? Math.atan2(pointer.worldY - heroY, pointer.worldX - heroX) : me.aimAngle;
-  const castShadows = !params.lowQuality && isCosmeticFeatureEnabled(params.degradeTier ?? 0, 'light_aware_shadows');
-
   // Dynamic combat & room lights with deterministic flicker (zero Math.random)
-  const lights = params.lightsSnapshot.lights;
   for (let i = 0; i < lights.length; i++) {
     const l = lights[i];
     if (l.category === 'player') continue;

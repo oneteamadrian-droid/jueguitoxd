@@ -100,6 +100,15 @@ float filmHash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
 }
 
+vec3 acesFilmic(vec3 x) {
+  const float a = 2.51;
+  const float b = 0.03;
+  const float c = 2.43;
+  const float d = 0.59;
+  const float e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+
 void main(void) {
   vec2 maxUv = max(uOutputFrame.zw * uInputSize.zw, vec2(0.0001));
   vec2 normUv = vTextureCoord / maxUv;
@@ -125,13 +134,14 @@ void main(void) {
     rgb = vec3(texture(uTexture, uvR).r, base.g, texture(uTexture, uvB).b);
   }
 
-  // 3. Per-biome split-tone dark cinema grading, contrast & saturation
-  float lum = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
-  vec3 graded = mix(vec3(lum), rgb, uSaturation);
-  graded = (graded - vec3(0.5)) * uContrast + vec3(0.5);
+  // 3. ACES-inspired filmic tone curve + per-biome split-tone cinema grading
+  vec3 filmic = acesFilmic(max(rgb, vec3(0.0)) * 1.18);
+  float lum = dot(filmic, vec3(0.2126, 0.7152, 0.0722));
+  vec3 graded = mix(vec3(lum), filmic, uSaturation);
+  graded = (graded - vec3(0.5)) * mix(1.0, uContrast, 0.72) + vec3(0.5);
   float shadowMask = clamp(1.0 - smoothstep(0.05, 0.62, lum), 0.0, 1.0);
   float highlightMask = clamp(smoothstep(0.45, 0.95, lum), 0.0, 1.0);
-  graded = mix(graded, graded + uShadowTint * 0.55, shadowMask * 0.75);
+  graded = mix(graded, graded + uShadowTint * 0.48, shadowMask * 0.72);
   graded = mix(graded, graded * uHighlightTint, highlightMask * 0.55);
 
   // 4. Reactive vignette + low-HP crimson-dark edge tension
