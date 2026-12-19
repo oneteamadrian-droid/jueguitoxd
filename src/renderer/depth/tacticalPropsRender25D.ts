@@ -5,9 +5,16 @@
  */
 import type { BiomePalette } from '../../core/config';
 import type { TacticalPropEntity } from '../../core/world/tacticalRoomProps';
-import { INK } from '../layers/drawUtils';
+import {
+  drawDiegeticCircleEmissiveRim,
+  drawDiegeticLineEmissiveSightline,
+  drawDiegeticLineGroundHalo,
+} from '../layers/diegeticTelegraphPrimitives';
 import { computeRubbleFallZ, DEPTH_25D, drawAnchoredShadow } from './depth25DMetrics';
 import { drawTechPropMaterialOverlay } from './techArchitecture25D';
+
+const SHADE_EDGE = 'rgba(6, 8, 14, 0.55)';
+const TOP_SPEC = 'rgba(226, 232, 240, 0.16)';
 
 function drawPromptTag(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, color: string): void {
   ctx.save();
@@ -45,8 +52,8 @@ function drawCollapsiblePillar(
       const sz = 13 - i * 1.5;
       drawAnchoredShadow(ctx, rx, ry + 5, sz * 1.1, sz * 0.5, z * (1 - i * 0.12), 0.55);
       ctx.fillStyle = palette.pillarFill;
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = SHADE_EDGE;
+      ctx.lineWidth = 1;
       ctx.fillRect(rx - sz, ry - sz * 0.6 - z * 0.7, sz * 2, sz * 1.2);
       ctx.strokeRect(rx - sz, ry - sz * 0.6 - z * 0.7, sz * 2, sz * 1.2);
     }
@@ -54,24 +61,13 @@ function drawCollapsiblePillar(
     return;
   }
 
-  // Directional diegetic collapse telegraph corridor (restrained ground tint <= 0.14)
+  // Diegetic directional collapse telegraph corridor
   if (prop.state === 'telegraph') {
     const progress = 1 - Math.max(0, prop.telegraphTimer / Math.max(0.05, prop.maxTelegraphTimer));
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(prop.dirAngle);
-    ctx.fillStyle = 'rgba(220, 38, 38, 0.12)';
-    ctx.fillRect(0, -34, 148, 68);
-    ctx.strokeStyle = 'rgba(255, 107, 107, 0.52)';
-    ctx.lineWidth = 1.4;
-    ctx.strokeRect(0, -34, 148, 68);
-    ctx.strokeStyle = '#fff6b8';
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.moveTo(148 * progress, -30);
-    ctx.lineTo(148 * progress, 30);
-    ctx.stroke();
-    ctx.restore();
+    const endX = x + Math.cos(prop.dirAngle) * 148;
+    const endY = y + Math.sin(prop.dirAngle) * 148;
+    drawDiegeticLineGroundHalo(ctx, x, y, endX, endY, 64, progress, '#e11d48', true);
+    drawDiegeticLineEmissiveSightline(ctx, x, y, endX, endY, 64, progress, '#f43f5e', '#fbbf24', true, progress > 0.84, false);
   }
 
   const extrudeH = DEPTH_25D.pillarExtrudeH;
@@ -101,8 +97,8 @@ function drawCollapsiblePillar(
 
   // Structural fracture cracks glowing brighter as pillar weakens
   const isTech = prop.biomeId === 'tech';
-  ctx.strokeStyle = prop.state === 'telegraph' || dmgRatio > 0.4 ? '#f97316' : isTech ? '#0b1018' : INK;
-  ctx.lineWidth = prop.state === 'telegraph' ? 2.6 : 1.8;
+  ctx.strokeStyle = prop.state === 'telegraph' || dmgRatio > 0.4 ? '#f97316' : 'rgba(11, 16, 24, 0.72)';
+  ctx.lineWidth = prop.state === 'telegraph' ? 2.0 : 1.4;
   ctx.beginPath();
   ctx.moveTo(x - 10, by - extrudeH + 8);
   ctx.lineTo(x + 2, by - extrudeH * 0.45);
@@ -117,8 +113,8 @@ function drawCollapsiblePillar(
   if (isTech) {
     drawTechPropMaterialOverlay(ctx, bx, by - extrudeH, bw, bh + extrudeH, prop.state === 'telegraph' ? '#fb923c' : '#67e8f9', 0.72 + 0.28 * Math.sin(clock * 3.4 + prop.id));
   } else {
-    ctx.strokeStyle = 'rgba(5, 8, 14, 0.6)';
-    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = SHADE_EDGE;
+    ctx.lineWidth = 1;
     ctx.strokeRect(bx, by - extrudeH, bw, bh + extrudeH);
   }
   ctx.restore();
@@ -148,30 +144,23 @@ function drawElementalRelay(
   if (prop.state === 'telegraph') {
     const p = 1 - Math.max(0, prop.telegraphTimer / Math.max(0.05, prop.maxTelegraphTimer));
     const r = biomeId === 'void' ? 210 : 158;
-    ctx.strokeStyle = '#d92638';
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(x, y, Math.max(12, r * p), 0, Math.PI * 2);
-    ctx.stroke();
+    drawDiegeticCircleEmissiveRim(ctx, x, y, r, p, '#f43f5e', color, true, p > 0.84, false);
   }
 
-  drawAnchoredShadow(ctx, x, y + radius * 0.6, radius * 1.15, radius * 0.5, 0, 0.72);
+  drawAnchoredShadow(ctx, x, y + radius * 0.6, radius * 1.15, radius * 0.5, 0, 0.65);
   // 2.5D Pedestal base
   const isTech = biomeId === 'tech';
   ctx.fillStyle = isTech ? '#161e2b' : '#1b1f29';
   ctx.fillRect(x - 18, y - 14, 36, 26);
   ctx.fillStyle = isTech ? '#232e40' : '#2d3344';
   ctx.fillRect(x - 15, y - 12, 30, 12);
+  ctx.fillStyle = TOP_SPEC;
+  ctx.fillRect(x - 17, y - 13, 34, 1.5);
   if (isTech) {
     drawTechPropMaterialOverlay(ctx, x - 18, y - 14, 36, 26, active ? color : '#334155', active ? 0.85 : 0.3);
   } else {
-    ctx.strokeStyle = 'rgba(5, 8, 14, 0.6)';
-    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = SHADE_EDGE;
+    ctx.lineWidth = 1;
     ctx.strokeRect(x - 18, y - 14, 36, 26);
     ctx.fillStyle = 'rgba(148, 163, 184, 0.38)';
     ctx.fillRect(x - 18, y - 14, 36, 1.2);
@@ -191,13 +180,9 @@ function drawElementalRelay(
     ctx.arc(x, coreY, 10.5, 0, Math.PI * 2);
   }
   ctx.fill();
-  if (!isTech) {
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.4;
-    ctx.stroke();
-  } else if (active) {
-    ctx.strokeStyle = 'rgba(226, 244, 255, 0.55)';
-    ctx.lineWidth = 1.2;
+  if (active) {
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.48)';
+    ctx.lineWidth = 1.1;
     ctx.stroke();
   }
 
@@ -234,30 +219,26 @@ function drawConduitSwitch(
 
   ctx.save();
   if (prop.state === 'telegraph') {
+    const p = 1 - Math.max(0, prop.telegraphTimer / Math.max(0.05, prop.maxTelegraphTimer));
     const endX = x + Math.cos(prop.dirAngle) * 330;
     const endY = y + Math.sin(prop.dirAngle) * 330;
-    ctx.strokeStyle = '#ff6b6b';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(endX, endY);
-    ctx.stroke();
-    ctx.strokeStyle = '#fff6b8';
-    ctx.lineWidth = 1.0;
-    ctx.stroke();
+    drawDiegeticLineGroundHalo(ctx, x, y, endX, endY, 18, p, '#e11d48', true);
+    drawDiegeticLineEmissiveSightline(ctx, x, y, endX, endY, 18, p, '#f43f5e', '#fbbf24', true, p > 0.84, false);
   }
 
-  drawAnchoredShadow(ctx, x, y + 12, 22, 9, 0, 0.68);
+  drawAnchoredShadow(ctx, x, y + 12, 22, 9, 0, 0.64);
   const isTech = prop.biomeId === 'tech';
   ctx.fillStyle = isTech ? '#161e2b' : '#1c202a';
   ctx.fillRect(x - 17, y - 20, 34, 30);
   ctx.fillStyle = isTech ? '#232e40' : '#2d3444';
   ctx.fillRect(x - 14, y - 18, 28, 13);
+  ctx.fillStyle = TOP_SPEC;
+  ctx.fillRect(x - 16, y - 19, 32, 1.5);
   if (isTech) {
     drawTechPropMaterialOverlay(ctx, x - 17, y - 20, 34, 30, active ? beamCol : '#334155', active ? 0.78 : 0.25);
   } else {
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = SHADE_EDGE;
+    ctx.lineWidth = 1;
     ctx.strokeRect(x - 17, y - 20, 34, 30);
   }
 
@@ -267,7 +248,6 @@ function drawConduitSwitch(
   ctx.rotate(prop.dirAngle);
   ctx.fillStyle = active ? beamCol : '#525866';
   ctx.fillRect(4, -4, 15, 8);
-  if (!isTech) ctx.strokeRect(4, -4, 15, 8);
   ctx.restore();
 
   const blink = 0.55 + 0.45 * Math.sin(clock * 6);
@@ -287,15 +267,17 @@ function drawRiskAltar(ctx: CanvasRenderingContext2D, prop: TacticalPropEntity, 
   const hover = intact ? 7 + Math.sin(clock * 3.8 + prop.id) * 3 : 0;
 
   ctx.save();
-  drawAnchoredShadow(ctx, x, y + 14, 26, 11, 0, 0.76);
-  // Stepped 2.5D reliquary dais with 1px shaded edges + top specular bevel
-  ctx.fillStyle = '#151924';
-  ctx.strokeStyle = 'rgba(5, 8, 14, 0.6)';
-  ctx.lineWidth = 1.0;
+  drawAnchoredShadow(ctx, x, y + 14, 26, 11, 0, 0.68);
+  // Stepped 2.5D reliquary dais with tonal bevels
+  ctx.fillStyle = '#1a1720';
+  ctx.strokeStyle = SHADE_EDGE;
+  ctx.lineWidth = 1;
   ctx.fillRect(x - 22, y - 10, 44, 24);
   ctx.strokeRect(x - 22, y - 10, 44, 24);
   ctx.fillStyle = '#202636';
   ctx.fillRect(x - 16, y - 24, 32, 22);
+  ctx.fillStyle = TOP_SPEC;
+  ctx.fillRect(x - 15, y - 23, 30, 1.5);
   ctx.strokeRect(x - 16, y - 24, 32, 22);
   ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
   ctx.fillRect(x - 22, y - 10, 44, 1.3);
@@ -310,6 +292,8 @@ function drawRiskAltar(ctx: CanvasRenderingContext2D, prop: TacticalPropEntity, 
     ctx.lineTo(x - 9, y - 27 - hover);
     ctx.closePath();
     ctx.fill();
+    ctx.strokeStyle = 'rgba(254, 249, 195, 0.55)';
+    ctx.lineWidth = 1;
     ctx.stroke();
   }
   ctx.restore();
@@ -336,8 +320,8 @@ function drawDestructibleBarricade(
       const ry = y + (i === 0 ? 4 : -3);
       drawAnchoredShadow(ctx, rx, ry + 5, 9, 4, z, 0.48);
       ctx.fillStyle = palette.pillarFill;
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = SHADE_EDGE;
+      ctx.lineWidth = 1;
       ctx.fillRect(rx - 7, ry - 4 - z * 0.6, 14, 8);
       ctx.strokeRect(rx - 7, ry - 4 - z * 0.6, 14, 8);
     }
@@ -348,19 +332,21 @@ function drawDestructibleBarricade(
   const extrudeH = DEPTH_25D.barricadeExtrudeH;
   ctx.save();
   if (occluded) ctx.globalAlpha = DEPTH_25D.occlusionAlpha;
-  drawAnchoredShadow(ctx, x + 4, y + bh * 0.45, bw * 0.58, bh * 0.38, 0, 0.7);
+  drawAnchoredShadow(ctx, x + 4, y + bh * 0.45, bw * 0.58, bh * 0.38, 0, 0.64);
 
   ctx.fillStyle = prop.hitFlashTimer > 0 ? '#ffffff' : '#2a2e38';
   ctx.fillRect(x - bw * 0.5, y - bh * 0.5 - extrudeH, bw, bh + extrudeH);
   ctx.fillStyle = prop.hitFlashTimer > 0 ? '#ffffff' : palette.wallTop;
   ctx.fillRect(x - bw * 0.5 + 2, y - bh * 0.5 - extrudeH + 2, bw - 4, bh * 0.78);
+  ctx.fillStyle = TOP_SPEC;
+  ctx.fillRect(x - bw * 0.5 + 2, y - bh * 0.5 - extrudeH + 2, bw - 4, 1.5);
   ctx.fillStyle = palette.pillarHighlight;
   ctx.fillRect(x - bw * 0.35, y - bh * 0.5 - extrudeH + 5, bw * 0.7, 3);
   if (prop.biomeId === 'tech') {
     drawTechPropMaterialOverlay(ctx, x - bw * 0.5, y - bh * 0.5 - extrudeH, bw, bh + extrudeH, '#fbbf24', 0.8);
   } else {
-    ctx.strokeStyle = 'rgba(5, 8, 14, 0.6)';
-    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = SHADE_EDGE;
+    ctx.lineWidth = 1;
     ctx.strokeRect(x - bw * 0.5, y - bh * 0.5 - extrudeH, bw, bh + extrudeH);
     ctx.fillStyle = 'rgba(148, 163, 184, 0.36)';
     ctx.fillRect(x - bw * 0.5, y - bh * 0.5 - extrudeH, bw, 1.3);

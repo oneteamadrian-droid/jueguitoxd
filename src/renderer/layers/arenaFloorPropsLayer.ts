@@ -1,8 +1,10 @@
 import { ARENA_CONFIG, type BiomePalette } from '../../core/config';
 import type { World } from '../../core/World';
 import { hashDeterministic } from './arenaPropsLayer';
-import { INK } from './drawUtils';
 import { drawRitualSigil } from './sigilArt';
+
+const SHADE_EDGE = 'rgba(6, 8, 14, 0.55)';
+const TOP_SPEC = 'rgba(226, 232, 240, 0.16)';
 
 /**
  * Draws recessed floor ventilation grates with deep abyssal glow and narrative event landmarks.
@@ -64,15 +66,16 @@ export function drawArenaFloorProps(
       ctx.fillRect(bx, gy + 3, 4.5, grateH - 6);
     }
     ctx.fillRect(gx + 3, gy + grateH * 0.5 - 2, grateW - 6, 4);
-    // Beveled outer steel lip & rivets (zero heavy INK sticker borders)
+    // Beveled outer steel lip & rivets (zero flat cartoon INK outline)
     ctx.fillStyle = '#090d14';
     ctx.fillRect(gx - 2, gy - 2, grateW + 4, 2);
     ctx.fillRect(gx - 2, gy + grateH, grateW + 4, 2);
-    ctx.strokeStyle = room.biomeId === 'tech' ? 'rgba(148, 163, 184, 0.36)' : 'rgba(5, 8, 14, 0.6)';
-    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = room.biomeId === 'tech' ? 'rgba(176, 206, 236, 0.18)' : 'rgba(229, 223, 210, 0.14)';
+    ctx.lineWidth = 1.0;
     ctx.strokeRect(gx - 1, gy - 1, grateW + 2, grateH + 2);
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
-    ctx.fillRect(gx, gy, grateW, 1.2);
+    ctx.strokeStyle = SHADE_EDGE;
+    ctx.lineWidth = 1.0;
+    ctx.strokeRect(gx, gy, grateW, grateH);
     ctx.restore();
   }
 
@@ -111,19 +114,18 @@ function drawNarrativeLandmark(
     ctx.restore();
   }
 
-  // Stepped dark metallic dais with soft AO base shadow & crisp top specular edge
-  ctx.fillStyle = 'rgba(3, 5, 10, 0.68)';
-  ctx.fillRect(-29, -15, 58, 42);
-  ctx.fillStyle = '#182030';
-  ctx.strokeStyle = 'rgba(5, 8, 14, 0.6)';
-  ctx.lineWidth = 1.0;
+  // Stepped gothic stone dais with soft base contact shadow & tonal bevels
+  ctx.fillStyle = 'rgba(5, 6, 10, 0.56)';
+  ctx.fillRect(-26 + 4, -18 + 6, 54, 38);
+  ctx.fillStyle = '#20232d';
   ctx.fillRect(-26, -18, 52, 36);
-  ctx.strokeRect(-26, -18, 52, 36);
-  ctx.fillStyle = '#222b3d';
+  ctx.fillStyle = '#2d3140';
   ctx.fillRect(-22, -14, 44, 20);
-  ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
-  ctx.fillRect(-26, -18, 52, 1.4);
-  ctx.fillRect(-22, -14, 44, 1.2);
+  ctx.fillStyle = TOP_SPEC;
+  ctx.fillRect(-25, -17, 50, 1.5);
+  ctx.strokeStyle = SHADE_EDGE;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(-26, -18, 52, 36);
 
   // Event-specific centerpiece sculpture
   if (eventId === 'blood_altar') {

@@ -1,7 +1,11 @@
 import type { HazardEntity, PickupEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { computePickupVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
-import { computeDiegeticGroundAlpha } from './diegeticTelegraphPrimitives';
+import {
+  drawDiegeticCircleEmissiveRim,
+  drawDiegeticCircleGroundHalo,
+  isImpactLockFlashActive,
+} from './diegeticTelegraphPrimitives';
 import { drawContactShadow, INK } from './drawUtils';
 import { drawOrganicShockwaves, drawOrganicStatusZones } from './organicVfxLayer';
 import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
@@ -14,24 +18,27 @@ export function drawStatusZones(
   drawOrganicStatusZones(ctx, world, pulseClock);
 }
 
-/** Pass A (BEFORE drawYSortedWorld): restrained mortar ground halos (<= 0.14 alpha). */
-export function drawMortarTelegraphsUnderlay(ctx: CanvasRenderingContext2D, world: World): void {
+/** Pass A (Ground Halo): Ultra-subtle mortar floor tint rendered BEFORE Y-sorted actors. */
+export function drawMortarTelegraphsGround(ctx: CanvasRenderingContext2D, world: World): void {
   const count = world.mortarTelegraphs.length;
   for (let i = 0; i < count; i++) {
     const m = world.mortarTelegraphs[i];
     const progress = 1 - Math.max(0, m.timer / Math.max(0.01, m.maxTimer));
     const heavyMortar = Boolean(m.isHeavyTelegraph || m.damage >= 2);
-    ctx.save();
-    ctx.fillStyle = heavyMortar ? '#dc2626' : m.color;
-    ctx.globalAlpha = computeDiegeticGroundAlpha(progress, heavyMortar, count);
-    ctx.beginPath();
-    ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    drawDiegeticCircleGroundHalo(
+      ctx,
+      m.x,
+      m.y,
+      m.radius,
+      progress,
+      heavyMortar ? '#e11d48' : m.color,
+      heavyMortar,
+      count,
+    );
   }
 }
 
-/** Pass B (AFTER dramaticLightingLayer): crisp converging mortar reticles (zero /// hatching or yellow borders). */
+/** Pass B (Emissive Rim): Crisp mortar perimeter + 4 reticle ticks + converging ring AFTER dramaticLightingLayer. */
 export function drawMortarTelegraphs(ctx: CanvasRenderingContext2D, world: World): void {
   const occultArena = world.room.biomeId === 'void' || world.room.isBossRoom;
 
@@ -39,32 +46,24 @@ export function drawMortarTelegraphs(ctx: CanvasRenderingContext2D, world: World
     const m = world.mortarTelegraphs[i];
     const progress = 1 - Math.max(0, m.timer / Math.max(0.01, m.maxTimer));
     const heavyMortar = Boolean(m.isHeavyTelegraph || m.damage >= 2);
-    const lockFlash = m.timer <= 0.16;
-    const primary = lockFlash ? '#fff6b8' : heavyMortar ? '#ff6b6b' : m.color;
+    const lockFlash = isImpactLockFlashActive(m.timer, false, progress);
+    const rimColor = heavyMortar ? '#f43f5e' : m.color;
+    const accentColor = heavyMortar ? '#fbbf24' : '#e5dfd2';
 
-    ctx.save();
-    ctx.globalAlpha = lockFlash ? 0.96 : 0.68 + progress * 0.28;
-    ctx.strokeStyle = primary;
-    ctx.lineWidth = heavyMortar ? 1.6 : 1.3;
-    ctx.beginPath();
-    ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
-    ctx.stroke();
+    drawDiegeticCircleEmissiveRim(ctx, m.x, m.y, m.radius, progress, rimColor, accentColor, heavyMortar, lockFlash, false);
 
-    // Inward-converging timing ring (radius * (1 - progress))
-    const innerR = Math.max(6, m.radius * (1 - progress));
     if (occultArena) {
-      drawRitualSigil(ctx, m.x, m.y, innerR, progress * 1.4, '#fff6b8', 1);
-    } else {
-      ctx.strokeStyle = lockFlash ? '#ffffff' : '#fff6b8';
-      ctx.lineWidth = lockFlash ? 1.6 : 1.2;
-      ctx.beginPath();
-      ctx.arc(m.x, m.y, innerR, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.28 + progress * 0.28;
+      drawRitualSigil(ctx, m.x, m.y, Math.max(8, m.radius * (1 - progress * 0.85)), progress * 1.4, accentColor, 1);
+      ctx.restore();
     }
-    drawCrosshairBrackets(ctx, m.x, m.y, Math.max(8, m.radius * 0.28), primary, 1.4);
-    ctx.restore();
   }
 }
+
+const PROP_SHADE_EDGE = 'rgba(6, 8, 14, 0.55)';
+const PROP_TOP_SPEC = 'rgba(226, 232, 240, 0.16)';
 
 export function drawSingleHazard(
   ctx: CanvasRenderingContext2D,
@@ -75,88 +74,104 @@ export function drawSingleHazard(
   ctx.save();
   ctx.translate(h.x, h.y);
 
-  drawContactShadow(ctx, 0, h.radius * 0.78, h.radius * 1.06, h.radius * 0.42, 0.72);
+  drawContactShadow(ctx, 0, h.radius * 0.78, h.radius * 1.12, h.radius * 0.46, 0.62);
 
-    const propEdge = 'rgba(5, 8, 14, 0.6)';
-    if (h.kind === 'crate') {
-      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#262d3b';
-      ctx.strokeStyle = propEdge;
-      ctx.lineWidth = 1.1;
-      ctx.fillRect(-16, -16, 32, 32);
-      ctx.strokeRect(-16, -16, 32, 32);
-      // Top specular rim + metallic cross-brace
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.42)';
-      ctx.fillRect(-15, -16, 30, 1.5);
-      ctx.strokeStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#3b4559';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-12, -12);
-      ctx.lineTo(12, 12);
-      ctx.moveTo(12, -12);
-      ctx.lineTo(-12, 12);
-      ctx.stroke();
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(-14, -14, 3.5, 3.5);
-      ctx.fillRect(10.5, -14, 3.5, 3.5);
-      ctx.fillRect(-14, 10.5, 3.5, 3.5);
-      ctx.fillRect(10.5, 10.5, 3.5, 3.5);
-    } else if (h.kind === 'explosive') {
-      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#6f1824';
-      ctx.strokeStyle = propEdge;
-      ctx.lineWidth = 1.1;
-      ctx.fillRect(-14, -17, 28, 34);
-      ctx.strokeRect(-14, -17, 28, 34);
-      ctx.fillStyle = 'rgba(248, 113, 113, 0.42)';
-      ctx.fillRect(-13, -17, 26, 1.5);
-      ctx.fillStyle = '#141821';
-      ctx.fillRect(-14, -9, 28, 3.5);
-      ctx.fillRect(-14, 6, 28, 3.5);
-      ctx.fillStyle = '#fb923c';
-      ctx.beginPath();
-      ctx.moveTo(0, -5);
-      ctx.lineTo(5.5, 1);
-      ctx.lineTo(0, 7);
-      ctx.lineTo(-5.5, 1);
-      ctx.closePath();
-      ctx.fill();
-    } else if (h.kind === 'cryo') {
-      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#164e63';
-      ctx.strokeStyle = propEdge;
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.moveTo(0, -21);
-      ctx.lineTo(15, -5);
-      ctx.lineTo(11, 16);
-      ctx.lineTo(-11, 16);
-      ctx.lineTo(-15, -5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#7dd3fc';
-      ctx.beginPath();
-      ctx.moveTo(0, -14);
-      ctx.lineTo(6.5, -2);
-      ctx.lineTo(0, 8);
-      ctx.lineTo(-6.5, -2);
-      ctx.closePath();
-      ctx.fill();
-    } else {
-      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#1a2018';
-      ctx.strokeStyle = propEdge;
-      ctx.lineWidth = 1.1;
-      ctx.fillRect(-15, -15, 30, 30);
-      ctx.strokeRect(-15, -15, 30, 30);
-      ctx.fillStyle = 'rgba(190, 242, 100, 0.35)';
-      ctx.fillRect(-14, -15, 28, 1.5);
-      ctx.fillStyle = '#84cc16';
-      ctx.fillRect(-11, -11, 22, 12);
-      const bubbleY = -14 - ((pulseClock * 16 + h.id * 5) % 8);
-      ctx.fillStyle = '#ecfccb';
-      ctx.fillRect(-4, bubbleY, 3.5, 3.5);
-      ctx.fillRect(4, bubbleY + 3, 2.8, 2.8);
-    }
+  if (h.kind === 'crate') {
+    // Grounded industrial steel/timber supply crate with tonal bevels & soft shadow
+    ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#4a311e';
+    ctx.fillRect(-16, -16, 32, 32);
+    ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#644228';
+    ctx.fillRect(-14, -14, 28, 22);
+    ctx.fillStyle = 'rgba(5, 6, 10, 0.36)';
+    ctx.fillRect(-16, 6, 32, 10);
 
-    ctx.restore();
+    ctx.strokeStyle = h.hitFlashTimer > 0 ? '#ffffff' : 'rgba(138, 92, 52, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-12, -12);
+    ctx.lineTo(12, 12);
+    ctx.moveTo(12, -12);
+    ctx.lineTo(-12, 12);
+    ctx.stroke();
+
+    ctx.fillStyle = PROP_TOP_SPEC;
+    ctx.fillRect(-15, -15, 30, 1.5);
+    ctx.fillStyle = '#9c7d42';
+    ctx.fillRect(-15, -15, 4, 4);
+    ctx.fillRect(11, -15, 4, 4);
+    ctx.fillRect(-15, 11, 4, 4);
+    ctx.fillRect(11, 11, 4, 4);
+
+    ctx.strokeStyle = PROP_SHADE_EDGE;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-16, -16, 32, 32);
+  } else if (h.kind === 'explosive') {
+    ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#7a1924';
+    ctx.fillRect(-14, -17, 28, 34);
+    ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#962230';
+    ctx.fillRect(-12, -15, 24, 18);
+    ctx.fillStyle = 'rgba(5, 6, 10, 0.35)';
+    ctx.fillRect(-14, 6, 28, 11);
+
+    ctx.fillStyle = '#1b1e28';
+    ctx.fillRect(-14, -9, 28, 3.5);
+    ctx.fillRect(-14, 6, 28, 3.5);
+    ctx.fillStyle = PROP_TOP_SPEC;
+    ctx.fillRect(-13, -16, 26, 1.5);
+
+    ctx.fillStyle = '#e5dfd2';
+    ctx.beginPath();
+    ctx.moveTo(0, -5);
+    ctx.lineTo(5.5, 1);
+    ctx.lineTo(0, 6.5);
+    ctx.lineTo(-5.5, 1);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = PROP_SHADE_EDGE;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-14, -17, 28, 34);
+  } else if (h.kind === 'cryo') {
+    ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#1b5a5c';
+    ctx.beginPath();
+    ctx.moveTo(0, -21);
+    ctx.lineTo(15, -5);
+    ctx.lineTo(11, 16);
+    ctx.lineTo(-11, 16);
+    ctx.lineTo(-15, -5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.32)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.78)';
+    ctx.beginPath();
+    ctx.moveTo(0, -14);
+    ctx.lineTo(6.5, -2);
+    ctx.lineTo(0, 7.5);
+    ctx.lineTo(-6.5, -2);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#1d2218';
+    ctx.fillRect(-15, -15, 30, 30);
+    ctx.fillStyle = PROP_TOP_SPEC;
+    ctx.fillRect(-14, -14, 28, 1.5);
+
+    ctx.fillStyle = '#84a326';
+    ctx.fillRect(-11, -11, 22, 12);
+    ctx.strokeStyle = PROP_SHADE_EDGE;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-15, -15, 30, 30);
+
+    const bubbleY = -14 - ((pulseClock * 16 + h.id * 5) % 8);
+    ctx.fillStyle = '#d9f99d';
+    ctx.fillRect(-4, bubbleY, 3.5, 3.5);
+    ctx.fillRect(4, bubbleY + 3, 2.5, 2.5);
+  }
+
+  ctx.restore();
 }
 
 export function drawHazards(

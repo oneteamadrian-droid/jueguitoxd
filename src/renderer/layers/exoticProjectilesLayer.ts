@@ -14,6 +14,8 @@ import { INK, lerp } from './drawUtils';
  * - blood_bolt: jagged crimson arterial shard
  * Returns true if the projectile was drawn here.
  */
+const BOLT_EDGE = 'rgba(4, 6, 12, 0.45)';
+
 export function drawExoticProjectile(
   ctx: CanvasRenderingContext2D,
   proj: ProjectileEntity,
@@ -28,8 +30,8 @@ export function drawExoticProjectile(
     ctx.translate(px, py);
     ctx.rotate(clock * 18);
     ctx.fillStyle = proj.relicTint ?? '#cbd5e1';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = BOLT_EDGE;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     for (let i = 0; i < 8; i++) {
       const a = (i * Math.PI) / 4;
@@ -60,13 +62,13 @@ export function drawExoticProjectile(
       ctx.arc(0, 0, r * 1.35, 0, Math.PI * 2);
       ctx.stroke();
     }
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 6.2;
+    ctx.strokeStyle = BOLT_EDGE;
+    ctx.lineWidth = 3.6;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 1.65);
     ctx.stroke();
     ctx.strokeStyle = col;
-    ctx.lineWidth = 3.2;
+    ctx.lineWidth = 2.6;
     ctx.stroke();
     ctx.fillStyle = '#f5f1e6';
     ctx.fillRect(-2, -r - 2, 4, 4);
@@ -103,8 +105,8 @@ export function drawExoticProjectile(
     ctx.translate(px, py);
     ctx.rotate(ang);
     ctx.fillStyle = proj.relicTint ?? '#7dd3fc';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = BOLT_EDGE;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(r * 2.4, 0);
     ctx.lineTo(-r * 0.4, -r * 0.85);
@@ -128,8 +130,8 @@ export function drawExoticProjectile(
     ctx.translate(px, py - arcLift);
     ctx.rotate(clock * 8);
     ctx.fillStyle = proj.color;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = BOLT_EDGE;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fill();
@@ -143,8 +145,8 @@ export function drawExoticProjectile(
     ctx.translate(px, py);
     ctx.rotate(ang);
     ctx.fillStyle = proj.relicTint ?? '#f97316';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = BOLT_EDGE;
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.moveTo(r * 1.6, 0);
     ctx.lineTo(0, -r * 0.95);
@@ -164,8 +166,8 @@ export function drawExoticProjectile(
     ctx.translate(px, py);
     ctx.rotate(ang);
     ctx.fillStyle = '#e11d48';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = BOLT_EDGE;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(r * 2.0, 0);
     ctx.lineTo(-r * 0.8, -r * 0.9);
