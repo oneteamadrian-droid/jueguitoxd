@@ -12,8 +12,17 @@ import type { World } from '../../core/World';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import type { Camera } from '../../engine/Camera';
 import type { EnemyEncounterVisualSnapshot } from '../../systems/telegraphSystem';
+import { getBiomeLandmarkRects } from '../depth/allBiomesMaterialBake';
+import {
+  drawMonumentalArchitectureEmissive,
+  drawMonumentalGatesEmissive,
+} from '../depth/allBiomesMonumental25D';
 import { getRoomArchitectureDescriptor } from '../depth/biomeArchitectureBake';
 import { DEPTH_25D, hashString32, hashUnitFloat } from '../depth/depth25DMetrics';
+import {
+  renderHubEmissivePass,
+  renderWorldRegionEmissivePass,
+} from '../depth/hubAndRegionDeferredOverhaul';
 import { drawBossBeamTelegraphs } from '../layers/bossTelegraphsLayer';
 import { drawCombatPhysicsEmissiveForWorld } from '../layers/combatPhysicsDebrisLayer';
 import { drawMortarTelegraphs } from '../layers/combatFieldLayer';
@@ -88,15 +97,23 @@ function bakeRoomEmissiveToContext(ctx: CanvasRenderingContext2D, room: RoomLayo
       ctx.fillRect(o.x + Math.round((o.w - slitW) * 0.5), o.y + o.h - extH + Math.round(extH * 0.46), slitW, 2.8);
     }
   } else if (room.biomeId === 'lava') {
-    for (let f = 0; f < 5; f++) {
+    const grates = getBiomeLandmarkRects(room);
+    for (let i = 0; i < grates.length; i++) {
+      const g = grates[i];
+      ctx.fillStyle = '#ea580c'; ctx.globalAlpha = 0.78; ctx.fillRect(g.x + 8, g.y + g.h * 0.5 - 5, g.w - 16, 10);
+      ctx.fillStyle = '#fde047'; ctx.globalAlpha = 0.85; ctx.fillRect(g.x + 14, g.y + g.h * 0.5 - 2, g.w - 28, 4);
+      ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 0.86;
+      for (let bx = g.x + 8; bx < g.x + g.w - 4; bx += 14) ctx.fillRect(bx, g.y + 1, 6, g.h - 2);
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    }
+    for (let f = 0; f < 6; f++) {
       const fx = wt + 100 + hashUnitFloat(seed, 30 + f) * Math.max(40, innerW - 200);
       const fy = wt + 90 + hashUnitFloat(seed, 50 + f) * Math.max(40, innerH - 180);
       ctx.strokeStyle = '#ff5a1f'; ctx.lineWidth = 4.2;
       ctx.beginPath(); ctx.moveTo(fx - 46, fy - 12); ctx.lineTo(fx - 10, fy + 8); ctx.lineTo(fx + 22, fy - 6); ctx.lineTo(fx + 54, fy + 14); ctx.stroke();
       ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.6; ctx.stroke();
     }
-    ctx.fillStyle = '#ff5a1f';
-    for (let mx = wt + 88; mx < width - wt - 88; mx += 164) ctx.fillRect(mx - 12, parapetH + Math.max(4, facadeH - 10), 24, 4);
+    drawMonumentalArchitectureEmissive(ctx, room);
   } else if (room.biomeId === 'ice') {
     ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4;
     for (let c = 0; c < 6; c++) {
@@ -111,18 +128,21 @@ function bakeRoomEmissiveToContext(ctx: CanvasRenderingContext2D, room: RoomLayo
       if (s === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
     }
     ctx.closePath(); ctx.stroke();
+    drawMonumentalArchitectureEmissive(ctx, room);
   } else if (room.biomeId === 'toxic') {
     ctx.strokeStyle = '#84cc16'; ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.moveTo(wt + 54, wt + innerH * 0.27); ctx.lineTo(width - wt - 54, wt + innerH * 0.27);
-    ctx.moveTo(wt + 54, wt + innerH * 0.73); ctx.lineTo(width - wt - 54, wt + innerH * 0.73);
+    ctx.moveTo(wt + 72, wt + innerH * 0.27); ctx.lineTo(width - wt - 72, wt + innerH * 0.27);
+    ctx.moveTo(wt + 72, wt + innerH * 0.73); ctx.lineTo(width - wt - 72, wt + innerH * 0.73);
     ctx.stroke();
     ctx.strokeStyle = '#d9f99d'; ctx.lineWidth = 1.6; ctx.stroke();
+    drawMonumentalArchitectureEmissive(ctx, room);
   } else {
     ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(width * 0.5, height * 0.5, 118, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.arc(width * 0.5, height * 0.5, 84, 0, Math.PI * 2); ctx.stroke();
+    drawMonumentalArchitectureEmissive(ctx, room);
   }
 }
 
@@ -185,8 +205,9 @@ function drawWorldLiveEmissives(
   if (altar && !altar.used) { ctx.fillStyle = '#f43f5e'; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(altar.x, altar.y - 34, 11, 0, Math.PI * 2); ctx.fill(); }
   const ob = world.room.challengeObelisk;
   if (ob && ob.state !== 'completed') { ctx.fillStyle = ob.state === 'active' ? '#ff4d6d' : '#fbbf24'; ctx.globalAlpha = 0.88; ctx.fillRect(ob.x - 3.5, ob.y - 36, 7, 40); }
-  const gate = world.room.exitGate;
-  if (gate && gate.unlocked) { ctx.fillStyle = '#38bdf8'; ctx.globalAlpha = 0.78; ctx.fillRect(gate.x + 6, gate.y + 6, Math.max(4, gate.width - 12), Math.max(4, gate.height - 12)); }
+  if (!isHub && !world.runtime.worldRegion) {
+    drawMonumentalGatesEmissive(ctx, world.room);
+  }
   const sectors = world.runtime.crucible?.corruptedSectors;
   if (sectors) {
     const activeSecId = world.runtime.worldRegion?.activeSectorId;
@@ -293,7 +314,11 @@ export function renderEmissiveBufferFrame(
   ctx.scale(zoom, zoom);
   ctx.translate(-camera.x, -camera.y);
 
-  if (!isHub && !world.runtime.worldRegion) {
+  if (isHub) {
+    renderHubEmissivePass(ctx, world, timeSec);
+  } else if (world.runtime.worldRegion) {
+    renderWorldRegionEmissivePass(ctx, world, timeSec);
+  } else {
     const baked = getOrBakeRoomEmissiveMask(world.room);
     if (baked) ctx.drawImage(baked, 0, 0);
     drawLivingFloorEmissives(ctx, world, timeSec);

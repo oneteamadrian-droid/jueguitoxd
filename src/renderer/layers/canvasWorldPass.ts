@@ -2,6 +2,7 @@ import { AESTHETIC_THEMES, type BiomePalette } from '../../core/config';
 import type { GamePhase, ResolvedAesthetic } from '../../core/types';
 type AestheticTheme = (typeof AESTHETIC_THEMES)[ResolvedAesthetic];
 import type { World } from '../../core/World';
+import { getCityHubState } from '../../core/hub/cityHubState';
 import { getWorldRubbleVersion } from '../../core/world/tacticalRoomProps';
 import type { Camera } from '../../engine/Camera';
 import type { PointerState } from '../../engine/InputManager';
@@ -29,6 +30,7 @@ import {
   drawBiomeVolumetricLightShafts,
 } from '../depth/biomeAmbientAtmosphere';
 import { drawBakedRoomArchitecture } from '../depth/biomeArchitectureBake';
+import { collectHubDynamicLightsPooled } from '../depth/hubAndRegionDeferredOverhaul';
 import { drawYSortedWorld } from '../depth/ySortedWorldLayer';
 import type {
   CameraFeedbackState,
@@ -168,6 +170,8 @@ export function renderHubWorldPass(
 
   drawCityHubWorld(ctx, world, state.pulseClock, alpha);
   drawFactionWorldOverlays(ctx, state.factionWorldVisualState, true, state.pulseClock, world.room.width, world.room.height);
+  const hubState = getCityHubState(world);
+  if (hubState) collectHubDynamicLightsPooled(hubState, state.pulseClock, state.dynamicLightPool);
   const hubLightsSnap = buildDynamicLightsSnapshot(state.dynamicLightPool, state.lowQualityLighting);
   drawDramaticLightingPass(ctx, state.dramaticLightmap, {
     world,

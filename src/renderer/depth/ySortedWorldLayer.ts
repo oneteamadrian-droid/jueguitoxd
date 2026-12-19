@@ -21,11 +21,11 @@ import {
 } from '../layers/arenaPropsLayer';
 import { drawSingleHazard, drawSinglePickup } from '../layers/combatFieldLayer';
 import { drawNarrativeShrine } from '../layers/doorsAndSecretsLayer';
-import { INK, lerp } from '../layers/drawUtils';
+import { lerp } from '../layers/drawUtils';
 import { drawSingleEnemy } from '../layers/enemiesLayer';
 import { drawRoomNpc, drawWeaponDrop } from '../layers/npcStationsLayer';
 import { drawBonusAltar, drawChallengeObelisk, drawGashaponMachine } from '../layers/sanctuaryStationsLayer';
-import { getComicHatchPattern, getConcreteGrainPattern } from '../layers/surfaceCache';
+import { drawMonumentalPillar25D } from './allBiomesMonumental25D';
 import {
   computeActorFootY,
   computePropFootY,
@@ -38,7 +38,6 @@ import {
   type YSortableItem,
 } from './depth25DMetrics';
 import { drawTacticalProp25D } from './tacticalPropsRender25D';
-import { drawTechExtrudedPillar25D } from './techArchitecture25D';
 
 function extrudeHeightForVariant(variant: ObstaclePropVariant): number {
   if (variant === 'monolith') return DEPTH_25D.monolithExtrudeH;
@@ -47,8 +46,8 @@ function extrudeHeightForVariant(variant: ObstaclePropVariant): number {
 }
 
 /**
- * Biome-authentic 2.5D extruded obstacle block with elevated top cap, lit cornice bevel,
- * shaded vertical facade, biome detail work, and localized translucency when a hero walks behind it.
+ * Biome-authentic monumental 2.5D extruded obstacle pillar across all 5 biomes
+ * with stepped plinth, sculpted vertical silhouette, specular bevels, and occlusion translucency.
  */
 export function drawExtrudedObstacle25D(
   ctx: CanvasRenderingContext2D,
@@ -56,110 +55,11 @@ export function drawExtrudedObstacle25D(
   biomeId: BiomeId,
   variant: ObstaclePropVariant,
   palette: BiomePalette,
-  theme: AestheticThemeConfig,
+  _theme: AestheticThemeConfig,
   occluded: boolean,
   clock: number,
 ): void {
-  if (biomeId === 'tech') {
-    drawTechExtrudedPillar25D(ctx, rect, variant, palette, occluded, clock);
-    return;
-  }
-  const extrudeH = extrudeHeightForVariant(variant);
-  const topY = rect.y - extrudeH;
-  const frontH = Math.max(14, extrudeH);
-  const concretePattern = getConcreteGrainPattern(ctx, `${palette.id}:wall`);
-  const hatchPattern = getComicHatchPattern(ctx, '#060609', 7, 1.5);
-
-  ctx.save();
-  // Cast ground shadow always grounded below structure
-  ctx.fillStyle = 'rgba(5, 6, 10, 0.56)';
-  ctx.fillRect(rect.x + 8, rect.y + 8, rect.w + 4, rect.h + 4);
-
-  if (occluded) ctx.globalAlpha = DEPTH_25D.occlusionAlpha;
-
-  // Vertical front facade body
-  ctx.fillStyle = variant === 'monolith' ? '#161822' : palette.pillarFill;
-  ctx.fillRect(rect.x, topY, rect.w, rect.h + extrudeH);
-
-  // Shaded south-facing front wall plane
-  const facadeTop = rect.y + rect.h - frontH;
-  ctx.fillStyle = 'rgba(5, 6, 10, 0.44)';
-  ctx.fillRect(rect.x, facadeTop, rect.w, frontH);
-  if (hatchPattern) {
-    ctx.save();
-    ctx.globalAlpha = (occluded ? DEPTH_25D.occlusionAlpha : 1) * 0.55;
-    ctx.fillStyle = hatchPattern;
-    ctx.fillRect(rect.x, facadeTop, rect.w, frontH);
-    ctx.restore();
-  }
-
-  // Elevated top cap plane
-  ctx.fillStyle = variant === 'crate' ? '#332e2b' : palette.wallTop;
-  ctx.fillRect(rect.x + 2, topY + 2, rect.w - 4, rect.h - 2);
-  if (concretePattern) {
-    ctx.fillStyle = concretePattern;
-    ctx.fillRect(rect.x + 2, topY + 2, rect.w - 4, rect.h - 2);
-  }
-
-  // Top-edge lit bevel highlight
-  ctx.fillStyle = 'rgba(235, 232, 222, 0.24)';
-  ctx.fillRect(rect.x + 3, topY + 2, rect.w - 6, 2);
-  ctx.fillStyle = 'rgba(235, 232, 222, 0.14)';
-  ctx.fillRect(rect.x + 2, facadeTop - 1.5, rect.w - 4, 1.5);
-
-  // Biome-specific material & architectural identity on cap and front facade
-  if (biomeId === 'lava') {
-    const glow = 0.45 + 0.35 * Math.sin(clock * 3.5 + rect.x * 0.03);
-    ctx.strokeStyle = `rgba(249, 115, 22, ${glow.toFixed(2)})`;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(rect.x + rect.w * 0.25, facadeTop + 3);
-    ctx.lineTo(rect.x + rect.w * 0.45, facadeTop + frontH * 0.55);
-    ctx.lineTo(rect.x + rect.w * 0.72, rect.y + rect.h - 3);
-    ctx.stroke();
-  } else if (biomeId === 'ice') {
-    ctx.fillStyle = 'rgba(186, 230, 253, 0.22)';
-    ctx.beginPath();
-    ctx.moveTo(rect.x + 4, topY + 4);
-    ctx.lineTo(rect.x + rect.w * 0.62, topY + 4);
-    ctx.lineTo(rect.x + 4, topY + rect.h * 0.58);
-    ctx.closePath();
-    ctx.fill();
-  } else if (biomeId === 'toxic') {
-    ctx.fillStyle = 'rgba(163, 210, 62, 0.32)';
-    ctx.fillRect(rect.x + 6, facadeTop + frontH - 6, rect.w - 12, 4);
-    ctx.fillStyle = '#474d3a';
-    ctx.fillRect(rect.x + rect.w * 0.18, topY, 6, rect.h);
-  } else {
-    // Void: carved obsidian diamond rune
-    const pulse = 0.5 + 0.45 * Math.sin(clock * 3.1 + rect.y * 0.02);
-    ctx.strokeStyle = palette.accent;
-    ctx.globalAlpha = (occluded ? DEPTH_25D.occlusionAlpha : 1) * pulse;
-    ctx.lineWidth = 1.8;
-    const cx = rect.x + rect.w * 0.5;
-    const cy = topY + rect.h * 0.5;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - 8);
-    ctx.lineTo(cx + 7, cy);
-    ctx.lineTo(cx, cy + 8);
-    ctx.lineTo(cx - 7, cy);
-    ctx.closePath();
-    ctx.stroke();
-  }
-
-  // Subtle tonal structural framing (zero thick cartoon INK border)
-  ctx.globalAlpha = occluded ? DEPTH_25D.occlusionAlpha : 1;
-  ctx.strokeStyle = theme.trimStroke;
-  ctx.lineWidth = 1.0;
-  ctx.strokeRect(rect.x + 3, topY + 3, rect.w - 6, rect.h - 6);
-  ctx.strokeStyle = 'rgba(6, 8, 14, 0.55)';
-  ctx.lineWidth = 1.1;
-  ctx.beginPath();
-  ctx.moveTo(rect.x, facadeTop);
-  ctx.lineTo(rect.x + rect.w, facadeTop);
-  ctx.stroke();
-  ctx.strokeRect(rect.x, topY, rect.w, rect.h + extrudeH);
-  ctx.restore();
+  drawMonumentalPillar25D(ctx, rect, biomeId, variant, palette, occluded, clock);
 }
 
 function drawCornerFixture25D(
