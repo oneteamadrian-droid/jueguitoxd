@@ -5,6 +5,7 @@ import type { Camera } from '../engine/Camera';
 import type { PointerState } from '../engine/InputManager';
 import { clearRoomArchitectureBakeCache } from './depth/biomeArchitectureBake';
 import { clearCityHubBakeCache } from './depth/cityHubDepth25D';
+import { BLUEPRINT_WORLD_VOID } from './layers/blueprintStylePrimitives';
 import {
   renderGameplayWorldPass,
   renderHubWorldPass,
@@ -249,8 +250,8 @@ export class CanvasRenderer implements IGameRenderer {
     }
     this.passState.viewportWidth = this.viewportWidth;
     this.passState.viewportHeight = this.viewportHeight;
-    this.canvas.width = Math.max(1, Math.floor(this.viewportWidth * this.passState.dpr));
-    this.canvas.height = Math.max(1, Math.floor(this.viewportHeight * this.passState.dpr));
+    this.canvas.width = Math.max(1, Math.round(this.viewportWidth * this.passState.dpr));
+    this.canvas.height = Math.max(1, Math.round(this.viewportHeight * this.passState.dpr));
     if (this.canvas.style) {
       this.canvas.style.width = `${this.viewportWidth}px`;
       this.canvas.style.height = `${this.viewportHeight}px`;
@@ -304,7 +305,7 @@ export class CanvasRenderer implements IGameRenderer {
 
     ctx.save();
     ctx.setTransform(ps.dpr, 0, 0, ps.dpr, 0, 0);
-    ctx.fillStyle = palette.voidFill;
+    ctx.fillStyle = phase === 'hub' ? palette.voidFill : BLUEPRINT_WORLD_VOID;
     ctx.fillRect(0, 0, this.viewportWidth, this.viewportHeight);
 
     ctx.save();

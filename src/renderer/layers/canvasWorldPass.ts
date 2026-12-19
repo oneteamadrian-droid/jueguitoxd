@@ -39,6 +39,7 @@ import type {
   WorldRegionVisualState,
 } from '../rendererContract';
 import { drawBiomeTraps, drawFloorDecals } from './arenaFloorLayer';
+import { getBlueprintFloorGridPattern } from './blueprintStylePrimitives';
 import { drawArenaFloorProps } from './arenaFloorPropsLayer';
 import { drawBossBeamTelegraphs } from './bossTelegraphsLayer';
 import { drawCityHubWorld } from './cityHubLayer';
@@ -174,6 +175,14 @@ export function renderGameplayWorldPass(
     state.factionWorldVisualState = buildFactionWorldVisualState(world);
     state.subBiomeAmbienceState = stepSubBiomeAmbience(state.subBiomeTracker, world, realDt);
     drawWorldRegionSector(ctx, world, palette, state.pulseClock);
+    const regionGrid = getBlueprintFloorGridPattern(ctx, world.room.biomeId);
+    if (regionGrid) {
+      ctx.save();
+      ctx.globalAlpha = 0.65;
+      ctx.fillStyle = regionGrid;
+      ctx.fillRect(0, 0, world.room.width, world.room.height);
+      ctx.restore();
+    }
     drawWorldRegionDepthAccents(ctx, world);
     drawSubBiomeAmbientWash(ctx, state.subBiomeAmbienceState, world.room.width, world.room.height, state.pulseClock);
     drawFactionWorldOverlays(ctx, state.factionWorldVisualState, false, state.pulseClock, world.room.width, world.room.height);
