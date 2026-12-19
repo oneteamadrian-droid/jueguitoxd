@@ -16,6 +16,12 @@ import {
   PIXI_GOLD_HEX,
 } from './pixiColorAndTextureUtils';
 import { drawPixiEmissiveCombatLayer, drawPixiScreenOverlay } from './pixiEmissiveCombatDrawing';
+import {
+  createBloom,
+  drawSelectiveEmissiveBloom,
+  type BloomController,
+  type BloomQuality,
+} from '../visualStyle/bloomPipeline';
 
 /** Computes ambient 2D LightMap clear color (NO PBR normal maps; pure 2D GPU multiply). */
 export function resolveAmbientLightMapColor(room: RoomLayout, phase: GamePhase): [number, number, number, number] {
@@ -37,12 +43,15 @@ export function resolveAmbientLightMapColor(room: RoomLayout, phase: GamePhase):
 export class PixiLightingAndEmissiveLayer {
   public readonly lightMapSprite = new Sprite(Texture.EMPTY);
   public readonly volumetricGfx = new Graphics();
+  public readonly bloomContainer = new Container();
   public readonly emissiveWorldContainer = new Container();
   public readonly screenOverlayGfx = new Graphics();
 
   private readonly lightPassScene = new Container();
   private readonly lightSpritePool: Sprite[] = [];
   private readonly emissiveGfx = new Graphics();
+  private readonly emissiveBloomGfx = new Graphics();
+  private readonly bloom: BloomController;
 
   private lightMapRT: RenderTexture | null = null;
   private rtWidth = 0;
@@ -56,6 +65,11 @@ export class PixiLightingAndEmissiveLayer {
     this.volumetricGfx.label = 'pixi_volumetric_shafts';
     this.volumetricGfx.blendMode = 'add';
 
+    this.bloomContainer.label = 'pixi_bloom_additive';
+    this.emissiveBloomGfx.label = 'pixi_emissive_bloom_gfx';
+    this.bloom = createBloom(this.bloomContainer, 'high');
+    this.bloomContainer.addChild(this.volumetricGfx, this.emissiveBloomGfx);
+
     this.emissiveWorldContainer.label = 'pixi_emissive_above_darkness';
     this.emissiveGfx.label = 'pixi_emissive_combat_gfx';
     this.emissiveWorldContainer.addChild(this.emissiveGfx);
@@ -65,6 +79,14 @@ export class PixiLightingAndEmissiveLayer {
 
   public get hasLightMapRenderTexture(): boolean {
     return this.lightMapRT !== null && !this.lightMapRT.destroyed;
+  }
+
+  public get bloomQuality(): BloomQuality {
+    return this.bloom.quality;
+  }
+
+  public setBloomQuality(quality: BloomQuality): void {
+    this.bloom.setQuality(quality);
   }
 
   public update(
@@ -87,6 +109,11 @@ export class PixiLightingAndEmissiveLayer {
 
     this.updateLightMapPass(renderer, world, palette, phase, roomW, roomH, budget.lightMapScale, budget.maxLights, clock);
     this.drawVolumetricShafts(world, isHub, clock);
+    if (this.bloom.quality === 'off') {
+      this.emissiveBloomGfx.clear();
+    } else {
+      drawSelectiveEmissiveBloom(this.emissiveBloomGfx, world, alpha);
+    }
     drawPixiEmissiveCombatLayer(this.emissiveGfx, world, alpha, budget.maxParticles);
     drawPixiScreenOverlay(this.screenOverlayGfx, world, pointer, theme, phase, viewportWidth, viewportHeight);
   }
@@ -216,16 +243,18 @@ export class PixiLightingAndEmissiveLayer {
     this.rtHeight = 0;
     this.lightMapSprite.texture = Texture.EMPTY;
     this.volumetricGfx.clear();
+    this.emissiveBloomGfx.clear();
     this.emissiveGfx.clear();
     this.screenOverlayGfx.clear();
   }
 
   public dispose(): void {
     this.clearRoomCaches();
+    this.bloom.dispose();
     this.lightPassScene.destroy({ children: true });
     this.lightSpritePool.length = 0;
     this.lightMapSprite.destroy();
-    this.volumetricGfx.destroy();
+    this.bloomContainer.destroy({ children: true });
     this.emissiveWorldContainer.destroy({ children: true });
     this.screenOverlayGfx.destroy();
   }

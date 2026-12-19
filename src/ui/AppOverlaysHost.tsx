@@ -337,6 +337,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
           onSetShakeScale={(scale) => controller?.setShakeScale(scale)}
           onSetHitstopScale={(scale) => controller?.setHitstopScale(scale)}
           onSetLowQualityLighting={(low) => controller?.setLowQualityLighting(low)}
+          onSetBloomQuality={(quality) => controller?.setBloomQuality(quality)}
           onResetOnboarding={() => controller?.handleDecisionAction({ kind: 'reset_onboarding' })}
         />
       )}

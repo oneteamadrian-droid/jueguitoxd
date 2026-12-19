@@ -22,6 +22,8 @@ import {
 import { PixiLightingAndEmissiveLayer } from './pixiLightingAndEmissiveLayer';
 import { PixiRoomAndDecalsLayer } from './pixiRoomAndDecalsLayer';
 import { PixiYSortedEntitiesLayer } from './pixiYSortedEntitiesLayer';
+import type { BloomQuality } from '../../data/visualPalette';
+import { BlueprintGridLayer } from '../visualStyle/blueprintGrid';
 
 export type PixiRuntimeFallbackReason = 'webgl_context_lost' | 'pixi_init_failed';
 
@@ -50,6 +52,7 @@ export class PixiGameRenderer implements IGameRenderer {
   private readonly stage = new Container();
   private readonly worldCameraContainer = new Container();
   private readonly roomLayer = new PixiRoomAndDecalsLayer();
+  private readonly blueprintGrid = new BlueprintGridLayer();
   private readonly ySortedLayer = new PixiYSortedEntitiesLayer();
   private readonly lightingLayer = new PixiLightingAndEmissiveLayer();
 
@@ -74,9 +77,10 @@ export class PixiGameRenderer implements IGameRenderer {
     this.worldCameraContainer.label = 'pixi_world_camera';
     this.worldCameraContainer.addChild(
       this.roomLayer.container,
+      this.blueprintGrid.sprite,
       this.ySortedLayer.container,
       this.lightingLayer.lightMapSprite,
-      this.lightingLayer.volumetricGfx,
+      this.lightingLayer.bloomContainer,
       this.lightingLayer.emissiveWorldContainer,
     );
     this.stage.addChild(this.worldCameraContainer, this.lightingLayer.screenOverlayGfx);
@@ -364,6 +368,7 @@ export class PixiGameRenderer implements IGameRenderer {
     const renderer: Renderer = this.webglRenderer;
 
     this.roomLayer.update(renderer, world, palette, theme, phase, this.pulseClock, this.registry);
+    this.blueprintGrid.update(camera.x, camera.y, this.viewportWidth, this.viewportHeight, zoom, world.room.biomeId);
     this.ySortedLayer.update(world, palette, theme, phase, alpha, this.pulseClock, this.registry);
     this.lightingLayer.update(
       renderer,
@@ -390,6 +395,10 @@ export class PixiGameRenderer implements IGameRenderer {
       clear: true,
       clearColor: parseColorHex(palette.voidFill, 0x07080d),
     });
+  }
+
+  public setBloomQuality(quality: BloomQuality): void {
+    this.lightingLayer.setBloomQuality(quality);
   }
 
   public clearRoomCaches(): void {
@@ -430,6 +439,7 @@ export class PixiGameRenderer implements IGameRenderer {
       this.replacementCanvas = null;
     }
     this.roomLayer.dispose();
+    this.blueprintGrid.dispose();
     this.ySortedLayer.dispose();
     this.lightingLayer.dispose();
     clearPixiTextureCaches();

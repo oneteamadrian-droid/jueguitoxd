@@ -110,6 +110,10 @@
     { "feature": "Platform Cloud Save Sync Hook", "file": "src/core/platform/platformBridge.ts", "symbol": "syncPlatformCloudSave" },
     { "feature": "Capacitor Android Lifecycle Bridge", "file": "src/core/platform/platformBridge.ts", "symbol": "bindCapacitorAndroidLifecycle" },
     { "feature": "Live Gameplay Achievement Unlocker", "file": "src/core/platform/achievements.ts", "symbol": "unlockGameplayAchievement" },
-    { "feature": "WorldSaveV2 Derived Achievement Sync", "file": "src/core/platform/achievements.ts", "symbol": "syncSaveDerivedAchievements" }
+    { "feature": "WorldSaveV2 Derived Achievement Sync", "file": "src/core/platform/achievements.ts", "symbol": "syncSaveDerivedAchievements" },
+
+    { "feature": "visual_palette", "file": "src/data/visualPalette.ts", "symbol": "getPalette" },
+    { "feature": "bloom_pipeline", "file": "src/renderer/visualStyle/bloomPipeline.ts", "symbol": "createBloom" },
+    { "feature": "blueprint_grid", "file": "src/renderer/visualStyle/blueprintGrid.ts", "symbol": "BlueprintGridLayer" }
   ]
 }

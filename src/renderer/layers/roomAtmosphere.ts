@@ -39,8 +39,8 @@ export function resolveRoomLightingMood(room: RoomLayout): RoomLightingMood {
  * Distinguishes rooms that deliberately carry occult/cathedral iconography
  * from sober industrial, glacial-lab, foundry, or bio-containment sectors.
  */
-export function isOccultRoomStyle(room: RoomLayout, theme: AestheticThemeConfig): boolean {
-  return room.biomeId === 'void' || room.isBossRoom || theme.pattern === 'gothic';
+export function isOccultRoomStyle(room: RoomLayout, _theme: AestheticThemeConfig): boolean {
+  return room.biomeId === 'void' || room.isBossRoom;
 }
 
 /**

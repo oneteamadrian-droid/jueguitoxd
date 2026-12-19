@@ -1,11 +1,11 @@
 import { Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js';
 import type { AestheticThemeConfig, BiomePalette } from '../../core/config';
-import type { EnemyEntity, HazardEntity, ObstacleRect, PickupEntity, PlayerEntity } from '../../core/types';
+import type { BiomeId, EnemyEntity, HazardEntity, ObstacleRect, PickupEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import type { TacticalPropEntity } from '../../core/world/tacticalRoomProps';
+import { getPalette } from '../../data/visualPalette';
 import type { SpriteAnimationState } from '../../engine/assets/assetManifestTypes';
 import type { AssetRegistry } from '../../engine/assets/assetRegistry';
-import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import {
   computeEnemyVisualZ,
   computePickupVisualZ,
@@ -232,13 +232,18 @@ export function drawPixiEnemy(
   alpha: number,
   clock: number,
   registry: AssetRegistry,
+  biomeId: BiomeId = 'tech',
 ): void {
+  const vp = getPalette(biomeId);
+  const constructCol = parseColorHex(vp.construct, PIXI_CRIMSON_HEX);
+  const dangerCol = parseColorHex(vp.danger, PIXI_GOLD_HEX);
+  const uiCol = parseColorHex(vp.ui, PIXI_BONE_HEX);
   node.root.position.set(lerp(e.prevX, e.x, alpha), lerp(e.prevY, e.y, alpha));
   if (e.dying) {
     const ratio = Math.max(0, e.deathTimer / Math.max(0.05, e.maxDeathTimer));
     node.root.alpha = ratio;
     const sz = e.radius * ratio * 1.45;
-    node.bodyGfx.rect(-sz * 0.5, -sz * 0.5, sz, sz).fill({ color: PIXI_BONE_HEX }).stroke({ color: PIXI_INK_HEX, width: 2.4 });
+    node.bodyGfx.rect(-sz * 0.5, -sz * 0.5, sz, sz).fill({ color: uiCol }).stroke({ color: PIXI_INK_HEX, width: 2.4 });
     return;
   }
 
@@ -253,20 +258,19 @@ export function drawPixiEnemy(
 
   const sheetId = e.isBoss ? 'enemy_aegis_warden' : `enemy_${e.archetype}`;
   if (!tryAttachManifestSprite(node, registry, sheetId, resolveEnemyAnimState(e), clock, flash)) {
-    const cfg = ENEMY_CONFIGS[e.archetype];
-    const baseCol = flash ? 0xffffff : parseColorHex(cfg.color, PIXI_CRIMSON_HEX);
+    const baseCol = flash ? 0xffffff : constructCol;
     const r = e.radius;
     if (e.isBoss) {
       node.bodyGfx
         .poly([0, -r * 1.18, r * 1.05, -r * 0.45, r * 0.9, r * 0.95, -r * 0.9, r * 0.95, -r * 1.05, -r * 0.45])
         .fill({ color: baseCol }).stroke({ color: PIXI_INK_HEX, width: 3.4 })
-        .circle(0, -r * 0.1, r * 0.35).fill({ color: flash ? 0xffffff : PIXI_GOLD_HEX });
+        .circle(0, -r * 0.1, r * 0.35).fill({ color: flash ? 0xffffff : dangerCol });
     } else {
       node.bodyGfx
         .poly([0, -r * 1.08, r, 0, 0, r * 0.95, -r, 0])
         .fill({ color: baseCol }).stroke({ color: PIXI_INK_HEX, width: 2.8 })
         .circle(Math.cos(e.angle) * r * 0.32, Math.sin(e.angle) * r * 0.32, Math.max(2.5, r * 0.2))
-        .fill({ color: flash ? 0xffffff : PIXI_BONE_HEX });
+        .fill({ color: flash ? 0xffffff : dangerCol });
     }
   }
 
@@ -275,9 +279,9 @@ export function drawPixiEnemy(
   const barY = -e.radius - 13;
   node.bodyGfx
     .rect(-barW * 0.5 - 1, barY - 1, barW + 2, 5).fill({ color: PIXI_INK_HEX })
-    .rect(-barW * 0.5, barY, barW * hpRatio, 3).fill({ color: e.isBoss ? PIXI_GOLD_HEX : PIXI_CRIMSON_HEX });
+    .rect(-barW * 0.5, barY, barW * hpRatio, 3).fill({ color: e.isBoss ? dangerCol : constructCol });
   if (e.shield > 0 && e.maxShield > 0) {
-    node.bodyGfx.rect(-barW * 0.5, barY - 4, barW * Math.min(1, e.shield / e.maxShield), 2.5).fill({ color: 0x38bdf8 });
+    node.bodyGfx.rect(-barW * 0.5, barY - 4, barW * Math.min(1, e.shield / e.maxShield), 2.5).fill({ color: uiCol });
   }
 }
 
@@ -289,15 +293,18 @@ export function drawPixiPlayer(
   clock: number,
   registry: AssetRegistry,
 ): void {
+  const vp = getPalette(world.room.biomeId);
+  const heroCol = parseColorHex(vp.hero, 0xf4a8f4);
+  const uiCol = parseColorHex(vp.ui, PIXI_BONE_HEX);
+  const worldCol = parseColorHex(vp.world, 0x161b24);
   node.root.position.set(lerp(p.prevX, p.x, alpha), lerp(p.prevY, p.y, alpha));
-  const appearance = p.slot === world.localSlot ? world.appearance : p.appearance;
 
   if (p.hp <= 0) {
     drawShadowEllipse(node.shadowGfx, p.radius * 1.2, p.radius * 0.55, 0, 0.72, 0, 5);
     node.bodyGfx
       .ellipse(0, 0, p.radius * 0.95, p.radius * 0.6)
-      .fill({ color: 0x252830 })
-      .stroke({ color: parseColorHex(appearance.visorColor, 0x38bdf8), width: 2.5 });
+      .fill({ color: worldCol })
+      .stroke({ color: heroCol, width: 2.5 });
     return;
   }
 
@@ -314,8 +321,8 @@ export function drawPixiPlayer(
 
   const sheet = registry.getSpriteSheet('player_default');
   if (!tryAttachManifestSprite(node, registry, 'player_default', resolvePlayerAnimState(p), clock, flash)) {
-    const armorCol = flash ? 0xffffff : parseColorHex(appearance.armorColor, 0x334155);
-    const visorCol = flash ? 0xffffff : parseColorHex(appearance.visorColor, 0x38bdf8);
+    const armorCol = flash ? 0xffffff : worldCol;
+    const visorCol = flash ? 0xffffff : heroCol;
     node.bodyGfx
       .roundRect(-11, -14, 22, 26, 4).fill({ color: armorCol }).stroke({ color: PIXI_INK_HEX, width: 2.8 })
       .rect(-7, -11, 14, 6).fill({ color: visorCol }).stroke({ color: PIXI_INK_HEX, width: 1.6 });
@@ -349,7 +356,7 @@ export function drawPixiPlayer(
     node.weaponGfx.rotation = weaponTf.rotation;
     node.weaponGfx.scale.set(1, weaponTf.flipY ? -1 : 1);
     node.weaponGfx
-      .rect(-3, -3.5, 19, 7).fill({ color: flash ? 0xffffff : 0x475569 }).stroke({ color: PIXI_INK_HEX, width: 2 })
-      .rect(12, -2, 6, 4).fill({ color: flash ? 0xffffff : PIXI_BONE_HEX });
+      .rect(-3, -3.5, 19, 7).fill({ color: flash ? 0xffffff : uiCol }).stroke({ color: PIXI_INK_HEX, width: 2 })
+      .rect(12, -2, 6, 4).fill({ color: flash ? 0xffffff : heroCol });
   }
 }

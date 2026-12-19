@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { HudSnapshot } from '../core/types';
 import { HITSTOP_SCALE_OPTIONS, SHAKE_SCALE_OPTIONS, type HitstopScale, type ShakeScale } from '../data/feel';
+import { BLOOM_QUALITY_OPTIONS, type BloomQuality } from '../data/visualPalette';
 import { registerModalNav } from '../engine/input/gamepadNavigation';
 import { getReduceMotionPreference, setReduceMotionPreference } from '../systems/atmosphereAndCamera';
 import { resetOnboardingProgress } from '../systems/diegeticOnboarding';
@@ -18,6 +19,7 @@ interface StatusModalProps {
   onSetShakeScale: (scale: ShakeScale) => void;
   onSetHitstopScale?: (scale: HitstopScale) => void;
   onSetLowQualityLighting?: (enabled: boolean) => void;
+  onSetBloomQuality?: (quality: BloomQuality) => void;
   onResetOnboarding?: () => void;
 }
 
@@ -33,6 +35,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   onSetShakeScale,
   onSetHitstopScale,
   onSetLowQualityLighting,
+  onSetBloomQuality,
   onResetOnboarding,
 }) => {
   const isGameOver = hud.phase === 'gameover';
@@ -218,6 +221,38 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                 >
                   {hud.lowQualityLighting ? 'BAJA (OFF)' : 'ALTA (ON)'}
                 </button>
+              </div>
+            )}
+
+            {onSetBloomQuality && (
+              <div className="pt-1 border-t border-[#23262f]">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="y2k-label text-[9px] text-[#9b968a]">CALIDAD DE BRILLO</span>
+                  <span className="text-[10px] font-mono font-bold text-[#c9973e] uppercase">
+                    {BLOOM_QUALITY_OPTIONS.find((o) => o.value === hud.bloomQuality)?.label ?? hud.bloomQuality}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Calidad de brillo">
+                  {BLOOM_QUALITY_OPTIONS.map((opt) => {
+                    const active = hud.bloomQuality === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        data-testid={`bloom-quality-${opt.value}`}
+                        aria-pressed={active}
+                        onClick={() => onSetBloomQuality(opt.value)}
+                        className={`y2k-cut-sm min-h-[30px] font-mono text-[11px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]'
+                            : 'bg-[#12141a] hover:bg-[#1b1e26] border-[#3a3e47] text-[#9b968a] hover:text-[#e5dfd2]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
 

@@ -225,7 +225,7 @@ export class PixiYSortedEntitiesLayer {
       const e = world.enemies[i];
       const ey = lerp(e.prevY, e.y, alpha);
       const node = this.acquireNode(80000 + e.id, computeActorFootY(ey, e.radius), SORT_SUBLAYER.actor);
-      drawPixiEnemy(node, e, alpha, clock, registry);
+      drawPixiEnemy(node, e, alpha, clock, registry, room.biomeId);
     }
 
     for (let i = 0; i < world.players.length; i++) {

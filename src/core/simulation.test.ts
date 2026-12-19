@@ -396,10 +396,10 @@ test('Stage 2 companion pet assists in combat and follows hero', () => {
   assert.ok(enemy.hp < hpBefore, 'Companion hound pet should bite nearby enemies');
 });
 
-test('Dynamic aesthetic is strictly driven by Biome + Map Generation and Boss Intro FSM transitions work', () => {
+test('Unified plano aesthetic resolves cleanly across biomes and Boss Intro FSM transitions work', () => {
   const bus = new EventBus<GameEvents>();
   const world = new World(bus, 'STYLE8');
-  assert.equal(world.aestheticMode, 'auto');
+  assert.equal(world.aestheticMode, 'plano');
 
   const seenStyles = new Set<string>();
   for (let roomNum = 1; roomNum <= 16; roomNum++) {
@@ -409,7 +409,7 @@ test('Dynamic aesthetic is strictly driven by Biome + Map Generation and Boss In
     assert.ok(AESTHETIC_THEMES[resolved], `Resolved aesthetic ${resolved} must exist in AESTHETIC_THEMES`);
     seenStyles.add(resolved);
   }
-  assert.ok(seenStyles.size >= 4, 'Dynamic biome + map generation must vary visual aesthetics across rooms');
+  assert.deepEqual([...seenStyles], ['plano'], 'All rooms must resolve to the unified plano aesthetic');
 
   assert.equal(segmentIntersectsCircle(0, 0, 100, 0, 50, 4, 14), true);
   assert.equal(segmentIntersectsCircle(0, 0, 100, 0, 50, 40, 14), false);
@@ -457,10 +457,10 @@ test('Character customization validates, randomizes, and propagates to HUD snaps
   assert.ok(summarizeAppearance(randomHero).includes('·'));
 });
 
-test('Default aesthetic is always Dinámica (auto); Bonus Sanctuaries appear sometimes with 2 or 3 stations', () => {
+test('Default aesthetic is always Plano del Arquitecto (plano); Bonus Sanctuaries appear sometimes with 2 or 3 stations', () => {
   const bus = new EventBus<GameEvents>();
   const world = new World(bus, 'DYN1');
-  assert.equal(world.aestheticMode, 'auto', 'Aesthetic menu must default to Dinámica (auto)');
+  assert.equal(world.aestheticMode, 'plano', 'Aesthetic mode must default to plano');
 
   // Bonus Sanctuary probability must return both true and false across stages/seeds
   let sawTrue = false;

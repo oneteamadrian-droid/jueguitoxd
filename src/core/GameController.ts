@@ -19,6 +19,7 @@ import type { MultiplayerLobbyState } from '../engine/MultiplayerClient';
 import type { IncursionProfileId } from '../data/incursionProfiles';
 import type { CampaignActId, CampaignRouteStyleId } from '../data/campaignActs';
 import type { HitstopScale, ShakeScale } from '../data/feel';
+import type { BloomQuality } from '../data/visualPalette';
 import type { RpgClassId } from '../data/classes';
 import type { EquipmentRarity, EquipmentSlot } from '../data/equipment';
 import type { RpgAbilityModId, RpgAttributeId } from '../data/rpgCore';
@@ -107,6 +108,7 @@ export class GameController {
       this.rendererSelection = created.selection;
     }
     this.renderer.setLowQualityLighting?.(this.world.lowQualityLighting);
+    this.renderer.setBloomQuality?.(this.world.bloomQuality);
     this.state = createControllerState(
       canvas,
       () => {
@@ -296,6 +298,7 @@ export class GameController {
   public setShakeScale(scale: ShakeScale): void { actions.setShakeScale(this, this.state, scale); }
   public setHitstopScale(scale: HitstopScale): void { actions.setHitstopScale(this, this.state, scale); }
   public setLowQualityLighting(enabled: boolean): void { actions.setLowQualityLighting(this, this.state, enabled); }
+  public setBloomQuality(quality: BloomQuality): void { actions.setBloomQuality(this, this.state, quality); }
 
   public allocateRpgAttribute(attr: RpgAttributeId): boolean {
     return actions.allocateRpgAttribute(this, this.state, attr);

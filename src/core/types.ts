@@ -48,18 +48,8 @@ export type UpgradeModalMode =
 
 export type RoomNpcKind = 'blacksmith' | 'healer';
 
-export type AestheticStyle =
-  | 'auto'
-  | 'y2k'
-  | 'gothic'
-  | 'brutalism'
-  | 'cyberpunk'
-  | 'steampunk'
-  | 'nanopunk'
-  | 'futurism'
-  | 'normal';
-
-export type ResolvedAesthetic = Exclude<AestheticStyle, 'auto'>;
+export type ResolvedAesthetic = 'plano';
+export type AestheticStyle = 'plano';
 
 export type HelmetStyle = 'spartan' | 'reaper' | 'cyber' | 'knight' | 'oni';
 export type BackGearStyle = 'jetpack' | 'cape' | 'katana' | 'halo_ring' | 'core';
