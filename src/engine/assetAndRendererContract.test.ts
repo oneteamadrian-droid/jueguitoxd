@@ -10,8 +10,10 @@ import type { Camera } from './Camera';
 import type { PointerState } from './InputManager';
 import {
   ASSET_MANIFEST_VERSION,
+  ASSET_TILE_SIZES,
   CANONICAL_VERTICAL_SLICE_SPRITESHEETS,
   CANONICAL_VERTICAL_SLICE_TILESETS,
+  SPRITE_RENDER_MODES,
   type SpriteSheetAssetEntry,
   type TilesetAssetEntry,
 } from './assets/assetManifestTypes';
@@ -27,6 +29,7 @@ import {
 import { AssetRegistry } from './assets/assetRegistry';
 import { computeActorFootY } from '../renderer/depth/depth25DMetrics';
 import { CanvasRenderer } from '../renderer/CanvasRenderer';
+import { parseColorHex } from '../renderer/pixi/pixiColorAndTextureUtils';
 import {
   createGameRenderer,
   hasRendererBackend,
@@ -106,16 +109,17 @@ function readDiskManifestRaw(): unknown {
   return JSON.parse(rawText);
 }
 
-test('parseRendererBackend handles defaults, pixi, canvas, and corrupted query strings cleanly', () => {
+test('parseRendererBackend handles defaults, hybrid, legacy pixi alias, canvas, and corrupted query strings cleanly', () => {
   assert.equal(parseRendererBackend(), 'canvas');
   assert.equal(parseRendererBackend(null), 'canvas');
   assert.equal(parseRendererBackend(''), 'canvas');
   assert.equal(parseRendererBackend('?seed=ABC123'), 'canvas');
   assert.equal(parseRendererBackend('?renderer=canvas'), 'canvas');
   assert.equal(parseRendererBackend('?renderer=CANVAS'), 'canvas');
-  assert.equal(parseRendererBackend('?renderer=pixi'), 'pixi');
-  assert.equal(parseRendererBackend('?seed=XYZ&renderer=%20PiXi%20&room=2'), 'pixi');
-  assert.equal(parseRendererBackend('renderer=pixi'), 'pixi');
+  assert.equal(parseRendererBackend('?renderer=hybrid'), 'hybrid');
+  assert.equal(parseRendererBackend('?renderer=pixi'), 'hybrid');
+  assert.equal(parseRendererBackend('?seed=XYZ&renderer=%20PiXi%20&room=2'), 'hybrid');
+  assert.equal(parseRendererBackend('renderer=pixi'), 'hybrid');
 
   // Corrupted or unknown backends fall back strictly to canvas
   assert.equal(parseRendererBackend('?renderer=webgl'), 'canvas');
@@ -124,68 +128,70 @@ test('parseRendererBackend handles defaults, pixi, canvas, and corrupted query s
   assert.equal(parseRendererBackend('?renderer=12345'), 'canvas');
 });
 
-test('resolveRendererSelection & createGameRenderer fall back cleanly to canvas when pixi is unregistered, lacks WebGL, or throws', () => {
+test('resolveRendererSelection & createGameRenderer fall back cleanly to canvas when hybrid is unregistered, lacks WebGL, or throws', () => {
   const fakeCanvas = makeFakeCanvas(true);
-  unregisterRendererBackend('pixi');
+  unregisterRendererBackend('hybrid');
 
   assert.equal(hasRendererBackend('canvas'), true);
-  assert.equal(hasRendererBackend('pixi'), false);
+  assert.equal(hasRendererBackend('hybrid'), false);
 
-  // 1) Requesting ?renderer=pixi before PR #34 falls back cleanly without crashing
+  // 1) Requesting ?renderer=pixi aliases to 'hybrid' and falls back cleanly when unregistered
   const selUnregistered = resolveRendererSelection({ search: '?renderer=pixi', webglSupported: true });
   assert.deepEqual(selUnregistered, {
-    requested: 'pixi',
+    requested: 'hybrid',
     active: 'canvas',
-    fallbackReason: 'pixi_backend_not_registered',
+    fallbackReason: 'hybrid_backend_not_registered',
   });
 
   const createdFallback = createGameRenderer(fakeCanvas, {
-    search: '?renderer=pixi',
+    search: '?renderer=hybrid',
     webglSupported: true,
     canvasFactory: () => new StubGameRenderer('canvas'),
   });
   assert.equal(createdFallback.renderer.backend, 'canvas');
+  assert.equal(createdFallback.selection.requested, 'hybrid');
   assert.equal(createdFallback.selection.active, 'canvas');
-  assert.equal(createdFallback.selection.fallbackReason, 'pixi_backend_not_registered');
+  assert.equal(createdFallback.selection.fallbackReason, 'hybrid_backend_not_registered');
   assert.equal((createdFallback.renderer as StubGameRenderer).mountCalls, 1);
 
-  // 2) Registered pixi backend: respects webglSupported flag & catches init failures
+  // 2) Registered hybrid backend: respects webglSupported flag & catches init failures
   try {
-    registerRendererBackend('pixi', () => new StubGameRenderer('pixi'));
-    assert.equal(hasRendererBackend('pixi'), true);
+    registerRendererBackend('hybrid', () => new StubGameRenderer('hybrid'));
+    assert.equal(hasRendererBackend('hybrid'), true);
 
     const noWebgl = resolveRendererSelection({ search: '?renderer=pixi', webglSupported: false });
     assert.deepEqual(noWebgl, {
-      requested: 'pixi',
+      requested: 'hybrid',
       active: 'canvas',
       fallbackReason: 'webgl_unavailable',
     });
 
-    const pixiOk = createGameRenderer(fakeCanvas, {
+    const hybridOk = createGameRenderer(fakeCanvas, {
       search: '?renderer=pixi',
       webglSupported: true,
       canvasFactory: () => new StubGameRenderer('canvas'),
     });
-    assert.equal(pixiOk.renderer.backend, 'pixi');
-    assert.equal(pixiOk.selection.active, 'pixi');
-    assert.equal(pixiOk.selection.fallbackReason, null);
-    assert.equal((pixiOk.renderer as StubGameRenderer).mountCalls, 1);
+    assert.equal(hybridOk.renderer.backend, 'hybrid');
+    assert.equal(hybridOk.selection.requested, 'hybrid');
+    assert.equal(hybridOk.selection.active, 'hybrid');
+    assert.equal(hybridOk.selection.fallbackReason, null);
+    assert.equal((hybridOk.renderer as StubGameRenderer).mountCalls, 1);
 
-    // Throwing pixi factory degrades safely to canvas
-    registerRendererBackend('pixi', () => {
+    // Throwing hybrid factory degrades safely to canvas
+    registerRendererBackend('hybrid', () => {
       throw new Error('WebGL context lost');
     });
-    const pixiCrash = createGameRenderer(fakeCanvas, {
-      search: '?renderer=pixi',
+    const hybridCrash = createGameRenderer(fakeCanvas, {
+      search: '?renderer=hybrid',
       webglSupported: true,
       canvasFactory: () => new StubGameRenderer('canvas'),
     });
-    assert.equal(pixiCrash.renderer.backend, 'canvas');
-    assert.equal(pixiCrash.selection.requested, 'pixi');
-    assert.equal(pixiCrash.selection.active, 'canvas');
-    assert.equal(pixiCrash.selection.fallbackReason, 'pixi_init_failed');
+    assert.equal(hybridCrash.renderer.backend, 'canvas');
+    assert.equal(hybridCrash.selection.requested, 'hybrid');
+    assert.equal(hybridCrash.selection.active, 'canvas');
+    assert.equal(hybridCrash.selection.fallbackReason, 'pixi_init_failed');
   } finally {
-    unregisterRendererBackend('pixi');
+    unregisterRendererBackend('hybrid');
   }
 });
 
@@ -402,4 +408,74 @@ test('Deterministic sprite animation frames, state fallback, footY pivot alignme
 
   // Verify ZERO mutation of simulation RNG
   assert.equal(world.rng.getState(), rngBefore, 'Asset manifest validation and frame resolution must never touch world.rng');
+});
+
+test('Asset manifest supports 64 | 128 px tileSizePx, compact_rig weaponPivot, and parseColorHex', () => {
+  assert.deepEqual([...ASSET_TILE_SIZES], [16, 32, 64, 128]);
+  assert.deepEqual([...SPRITE_RENDER_MODES], ['sheet', 'compact_rig']);
+  assert.equal(parseColorHex('#d92638'), 0xd92638);
+  assert.equal(parseColorHex('#f0a'), 0xff00aa);
+  assert.equal(parseColorHex('rgb(16, 32, 48)'), 0x102030);
+
+  const diskRes = validateAssetManifest(readDiskManifestRaw());
+  assert.equal(diskRes.valid, true, JSON.stringify(diskRes.errors));
+  assert.equal(diskRes.manifest?.spritesheets.player_default.renderMode, 'compact_rig');
+  assert.equal(diskRes.manifest?.spritesheets.player_default.weaponPivot?.aim360, true);
+  assert.equal(diskRes.manifest?.tilesets.biome_tech_tileset.tileSizePx, 64);
+
+  const hiResRes = validateAssetManifest({
+    version: ASSET_MANIFEST_VERSION,
+    basePath: 'assets',
+    tileSizePx: 128,
+    defaultPivotY: 0.88,
+    spritesheets: {
+      hero_rig: {
+        id: 'hero_rig',
+        path: 'sprites/hero_body.png',
+        frameWidth: 64,
+        frameHeight: 64,
+        pivotX: 0.5,
+        pivotY: 0.88,
+        renderMode: 'compact_rig',
+        weaponPivot: { x: 0.6, y: 0.55, offsetPx: 12, aim360: true, weaponPath: 'sprites/hero_rifle.png' },
+        placeholder: true,
+        animations: { idle: { row: 0, startFrame: 0, frameCount: 4, fps: 8, loop: true } },
+      },
+    },
+    tilesets: {
+      hi_64: { id: 'hi_64', biomeId: 'tech', path: 'tilesets/hi_64.png', tileSizePx: 64, columns: 8, rows: 8, placeholder: true },
+      hi_128: { id: 'hi_128', biomeId: 'void', path: 'tilesets/hi_128.png', tileSizePx: 128, columns: 4, rows: 4, placeholder: true },
+    },
+  });
+  assert.equal(hiResRes.valid, true, JSON.stringify(hiResRes.errors));
+  assert.equal(hiResRes.manifest?.tileSizePx, 128);
+  assert.equal(hiResRes.manifest?.tilesets.hi_64.tileSizePx, 64);
+  assert.equal(hiResRes.manifest?.tilesets.hi_128.tileSizePx, 128);
+  const heroEntry = hiResRes.manifest?.spritesheets.hero_rig;
+  assert.ok(heroEntry);
+  assert.equal(resolveSpriteFrameAtTime(heroEntry, 'idle', 0.25)?.renderMode, 'compact_rig');
+
+  const badRes = validateAssetManifest({
+    version: ASSET_MANIFEST_VERSION,
+    basePath: 'assets',
+    tileSizePx: 96,
+    spritesheets: {
+      bad_rig: {
+        id: 'bad_rig',
+        path: 'sprites/bad.png',
+        frameWidth: 32,
+        frameHeight: 32,
+        renderMode: 'skeletal_3d',
+        weaponPivot: { x: 1.5, y: -0.2, weaponPath: '../leak.png' },
+        placeholder: true,
+        animations: { idle: { row: 0, startFrame: 0, frameCount: 1, fps: 6, loop: true } },
+      },
+    },
+    tilesets: {},
+  });
+  assert.equal(badRes.valid, false);
+  const badCodes = new Set(badRes.errors.map((e) => e.code));
+  for (const code of ['invalid_tile_size', 'invalid_render_mode', 'invalid_weapon_pivot_x', 'invalid_weapon_pivot_y', 'unsafe_weapon_path']) {
+    assert.ok(badCodes.has(code), `Expected validation error code: ${code}`);
+  }
 });
