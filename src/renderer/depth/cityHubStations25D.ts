@@ -60,35 +60,39 @@ export function drawHubStation25D(
   const accent = st.id === 'expedition_portal' ? act.accentColor : st.accentColor;
 
   ctx.save();
-  drawAnchoredShadow(ctx, st.x, st.y + 18, st.radius * 1.15, st.radius * 0.45, 0, 0.68);
+  drawAnchoredShadow(ctx, st.x, st.y + 18, st.radius * 1.25, st.radius * 0.52, 0, 0.78);
   if (st.id === 'blacksmith_forge') {
-    const heat = 0.72 + 0.25 * Math.sin(clock * 6.5);
-    ctx.fillStyle = '#241b19';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.6;
-    ctx.fillRect(st.x - 34, st.y - 52, 68, 48);
-    ctx.strokeRect(st.x - 34, st.y - 52, 68, 48);
-    ctx.fillStyle = '#382a26';
-    ctx.fillRect(st.x - 32, st.y - 50, 64, 16);
-    ctx.fillStyle = `rgba(251, 146, 60, ${heat.toFixed(2)})`;
-    ctx.fillRect(st.x - 20, st.y - 26, 40, 18);
+    const heat = 0.76 + 0.24 * Math.sin(clock * 6.5);
+    ctx.fillStyle = '#140e0e';
+    ctx.fillRect(st.x - 36, st.y - 54, 72, 52);
+    ctx.fillStyle = '#221716';
+    ctx.fillRect(st.x - 34, st.y - 52, 68, 16);
+    ctx.fillStyle = 'rgba(251, 146, 60, 0.48)';
+    ctx.fillRect(st.x - 34, st.y - 52, 68, 1.5);
+    ctx.fillStyle = '#070404';
+    ctx.fillRect(st.x - 24, st.y - 30, 48, 22);
+    ctx.fillStyle = `rgba(234, 88, 12, ${heat.toFixed(2)})`;
+    ctx.fillRect(st.x - 21, st.y - 27, 42, 18);
     ctx.fillStyle = '#fef08a';
-    ctx.fillRect(st.x - 10, st.y - 21, 20, 9);
-    ctx.fillStyle = '#475569';
+    ctx.fillRect(st.x - 11, st.y - 22, 22, 9);
+    ctx.fillStyle = '#1e2736';
     ctx.fillRect(st.x - 22, st.y + 2, 44, 15);
-    ctx.strokeRect(st.x - 22, st.y + 2, 44, 15);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.52)';
+    ctx.fillRect(st.x - 22, st.y + 2, 44, 1.5);
   } else if (st.id === 'contract_board') {
-    ctx.fillStyle = '#3b281c';
+    ctx.fillStyle = '#1a120d';
     ctx.fillRect(st.x - 30, st.y - 6, 8, 22);
     ctx.fillRect(st.x + 22, st.y - 6, 8, 22);
-    ctx.fillStyle = '#1d1a16';
+    ctx.fillStyle = '#110f12';
     ctx.fillRect(st.x - 36, st.y - 44, 72, 48);
-    ctx.strokeStyle = '#c9973e';
-    ctx.lineWidth = 2.6;
-    ctx.strokeRect(st.x - 36, st.y - 44, 72, 48);
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.55)';
+    ctx.fillRect(st.x - 36, st.y - 44, 72, 1.8);
+    ctx.strokeStyle = 'rgba(201, 151, 62, 0.65)';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(st.x - 35, st.y - 43, 70, 46);
     const cols = ['#fb923c', '#a855f7', '#38bdf8', '#a3e635'];
     for (let i = 0; i < 4; i++) {
-      ctx.fillStyle = i < activeCount ? cols[i] : '#3a3e47';
+      ctx.fillStyle = i < activeCount ? cols[i] : '#232836';
       ctx.fillRect(st.x - 28 + (i % 2) * 30, st.y - 36 + Math.floor(i / 2) * 19, 24, 14);
     }
     if (claimable > 0) {
@@ -102,15 +106,15 @@ export function drawHubStation25D(
       ctx.fillText('!', st.x + 34, st.y - 38);
     }
   } else if (st.id === 'cartographer_table') {
-    ctx.fillStyle = '#1a252a';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.6;
+    ctx.fillStyle = '#0c131a';
     ctx.fillRect(st.x - 38, st.y - 12, 76, 26);
-    ctx.strokeRect(st.x - 38, st.y - 12, 76, 26);
-    ctx.fillStyle = '#122120';
+    ctx.fillStyle = '#0a161c';
     ctx.fillRect(st.x - 38, st.y - 34, 76, 36);
-    ctx.strokeStyle = '#2ea893';
-    ctx.strokeRect(st.x - 38, st.y - 34, 76, 36);
+    ctx.fillStyle = 'rgba(125, 211, 252, 0.55)';
+    ctx.fillRect(st.x - 38, st.y - 34, 76, 1.5);
+    ctx.strokeStyle = 'rgba(46, 168, 147, 0.72)';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(st.x - 37, st.y - 33, 74, 34);
     const pts = [[-24, -10], [-12, -24], [0, -12], [13, -26], [24, -16]];
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 1.6;
@@ -118,7 +122,7 @@ export function drawHubStation25D(
     pts.forEach(([dx, dy], i) => (i === 0 ? ctx.moveTo(st.x + dx, st.y + dy) : ctx.lineTo(st.x + dx, st.y + dy)));
     ctx.stroke();
     pts.forEach(([dx, dy], i) => {
-      ctx.fillStyle = i === Math.floor(clock * 2) % 5 ? '#fbbf24' : '#38bdf8';
+      ctx.fillStyle = i === Math.floor(clock * 2) % 5 ? '#fbbf24' : '#7dd3fc';
       ctx.beginPath();
       ctx.arc(st.x + dx, st.y + dy, 3.2, 0, Math.PI * 2);
       ctx.fill();
@@ -168,21 +172,22 @@ export function drawHubStation25D(
     ctx.font = 'bold 9px monospace';
     ctx.fillText(d.mode === 'boss' ? 'JEFE (CAP 14%)' : d.mode === 'armored' ? 'BLINDADO' : 'NORMAL', d.x, topY + 5);
   } else {
-    ctx.fillStyle = '#11131a';
+    ctx.fillStyle = '#070a12';
     ctx.strokeStyle = act.accentColor;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
     ctx.ellipse(st.x, st.y + 4, st.radius + 12, (st.radius + 8) * 0.72, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    for (const sx of [-st.radius - 8, st.radius - 4]) {
-      ctx.fillStyle = '#242936';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.4;
-      ctx.fillRect(st.x + sx, st.y - 44, 12, 48);
-      ctx.strokeRect(st.x + sx, st.y - 44, 12, 48);
+    for (const sx of [-st.radius - 10, st.radius - 4]) {
+      ctx.fillStyle = '#151c2b';
+      ctx.fillRect(st.x + sx, st.y - 46, 14, 50);
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.55)';
+      ctx.fillRect(st.x + sx, st.y - 46, 14, 1.5);
       ctx.fillStyle = act.accentColor;
-      ctx.fillRect(st.x + sx + 3, st.y - 38, 6, 12);
+      ctx.fillRect(st.x + sx + 4, st.y - 38, 6, 14);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(st.x + sx + 5.5, st.y - 35, 3, 8);
     }
     for (let r = 0; r < 3; r++) {
       ctx.save();

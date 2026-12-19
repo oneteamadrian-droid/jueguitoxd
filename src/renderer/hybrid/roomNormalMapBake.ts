@@ -12,8 +12,14 @@ import { getWorldTacticalProps } from '../../core/world/tacticalRoomProps';
 import type { World } from '../../core/World';
 import type { BloomQuality } from '../../data/visualPalette';
 import type { Camera } from '../../engine/Camera';
+import { getBiomeLandmarkRects } from '../depth/allBiomesMaterialBake';
 import { getRoomArchitectureDescriptor } from '../depth/biomeArchitectureBake';
 import { DEPTH_25D, hashString32, hashUnitFloat } from '../depth/depth25DMetrics';
+import {
+  clearHubRegionDeferredCaches,
+  renderHubNormalPass,
+  renderWorldRegionNormalPass,
+} from '../depth/hubAndRegionDeferredOverhaul';
 import { lerp } from '../layers/drawUtils';
 
 export const NORMAL_NEUTRAL_RGB = 'rgb(128, 128, 255)';
@@ -32,7 +38,10 @@ const MAX_BAKED_NORMAL_ROOMS = 3;
 let cachedDomeSprite: HTMLCanvasElement | null = null;
 let cachedBoltDomeSprite: HTMLCanvasElement | null = null;
 
-export function clearRoomNormalMapBakeCache(): void { roomNormalCache.length = 0; }
+export function clearRoomNormalMapBakeCache(): void {
+  roomNormalCache.length = 0;
+  clearHubRegionDeferredCaches();
+}
 
 /** Encodes a 3D normal vector into opaque 8-bit tangent-space RGB `[0..255]`. */
 export function encodeNormalVectorRgb(nx: number, ny: number, nz: number): readonly [number, number, number] {
@@ -180,6 +189,11 @@ function bakeFloorReliefByBiome(ctx: CanvasRenderingContext2D, room: RoomLayout,
       ctx.fillStyle = NORMAL_SOFT_NORTH_RGB; ctx.fillRect(wt, y - 2, innerW, 2);
       ctx.fillStyle = NORMAL_SOFT_SOUTH_RGB; ctx.fillRect(wt, y, innerW, 2);
     }
+    const lavaGrates = getBiomeLandmarkRects(room);
+    for (let i = 0; i < lavaGrates.length; i++) {
+      const g = lavaGrates[i];
+      drawRecessedTrenchNormals(ctx, g.x, g.y, g.w, g.h, 14);
+    }
     ctx.lineWidth = 3;
     for (let f = 0; f < 8; f++) {
       const fx = wt + 80 + hashUnitFloat(seed, 30 + f) * Math.max(40, innerW - 160);
@@ -269,6 +283,15 @@ export function bakeRoomNormalMapToContext(ctx: CanvasRenderingContext2D, room: 
     const o = obstacles[i];
     const extH = DEPTH_25D.pillarExtrudeH;
     drawBeveledVolumeNormals(ctx, o.x, o.y - extH, o.w, o.h + extH, extH, 4);
+  }
+  // Monumental Exit Gate & Route Door stanchion/lintel bevels (100% opaque RGB)
+  const gate = room.exitGate;
+  if (gate.direction === 'north' || gate.direction === 'south') {
+    drawBeveledVolumeNormals(ctx, gate.x - 12, gate.y - 10, 14, gate.height + 20, 10, 3);
+    drawBeveledVolumeNormals(ctx, gate.x + gate.width - 2, gate.y - 10, 14, gate.height + 20, 10, 3);
+  } else {
+    drawBeveledVolumeNormals(ctx, gate.x - 10, gate.y - 12, gate.width + 20, 14, 6, 3);
+    drawBeveledVolumeNormals(ctx, gate.x - 10, gate.y + gate.height - 2, gate.width + 20, 14, 6, 3);
   }
 }
 
@@ -362,7 +385,11 @@ export function renderNormalBufferFrame(
   ctx.scale(zoom, zoom);
   ctx.translate(-camera.x, -camera.y);
 
-  if (!isHub && !world.runtime.worldRegion) {
+  if (isHub) {
+    renderHubNormalPass(ctx, world);
+  } else if (world.runtime.worldRegion) {
+    renderWorldRegionNormalPass(ctx, world);
+  } else {
     const baked = getOrBakeRoomNormalMap(world.room);
     if (baked) ctx.drawImage(baked, 0, 0);
   }

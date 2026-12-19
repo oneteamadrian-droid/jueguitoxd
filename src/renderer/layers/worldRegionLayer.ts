@@ -15,6 +15,7 @@ import {
 } from '../../core/worldRegion/worldRegionTypes';
 import { getRegionCoverHp, getRegionSecretWallHits } from '../../systems/worldRegionCollision';
 import { getActiveWorldRegion, isRegionGateUnlocked } from '../../systems/worldRegionRuntime';
+import { drawWorldRegionContactAO, drawWorldRegionDarkTile } from '../depth/hubAndRegionDeferredOverhaul';
 import type { DynamicLightCategory } from '../rendererContract';
 import type { PooledDynamicLightBuffer } from './lightingLayer';
 
@@ -160,7 +161,7 @@ export function drawWorldRegionSector(
   const ts = sector.tileSize;
   const local = world.getLocalPlayer();
 
-  // 1. Base 64x64 Terrain pass (`stone`, `embers`, `shallow_water`) & Collision cells (`1..4`)
+  // 1. Dark-commercial 64x64 LDtk Terrain & sculpted 2.5D Collision cells (`1..7`) + grounded contact AO
   for (let row = 0; row < sector.rows; row++) {
     for (let col = 0; col < sector.cols; col++) {
       const idx = row * sector.cols + col;
@@ -168,114 +169,12 @@ export function drawWorldRegionSector(
       const y = row * ts;
       const surf = TERRAIN_SURFACE_BY_CODE[sector.terrainSurfaceGrid[idx]] ?? 'stone';
       const rawCell = sector.collisionGrid[idx];
-
-      // Floor surface base
-      if (surf === 'embers') {
-        ctx.fillStyle = (col + row) % 2 === 0 ? '#241816' : '#2a1b17';
-      } else if (surf === 'shallow_water') {
-        ctx.fillStyle = (col + row) % 2 === 0 ? '#112533' : '#142c3c';
-      } else {
-        ctx.fillStyle = (col + row) % 2 === 0 ? palette.floorBase : palette.floorSubtle;
-      }
-      ctx.fillRect(x, y, ts, ts);
-      ctx.strokeStyle = 'rgba(255,255,255,0.035)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x + 0.5, y + 0.5, ts - 1, ts - 1);
-
-      if (surf === 'embers') {
-        const glow = 0.25 + 0.15 * Math.sin(pulseClock * 3.5 + col + row);
-        ctx.fillStyle = `rgba(249, 115, 22, ${glow.toFixed(2)})`;
-        ctx.fillRect(x + 12, y + 28, ts - 24, 3);
-      } else if (surf === 'shallow_water') {
-        const wave = Math.sin(pulseClock * 2.6 + col * 0.9) * 3;
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
-        ctx.fillRect(x + 10 + wave, y + 22, ts - 22, 2);
-      }
-
-      if (rawCell === REGION_CELL.WALL) {
-        ctx.fillStyle = '#1b1e28';
-        ctx.fillRect(x, y, ts, ts);
-        ctx.fillStyle = '#2d3343';
-        ctx.fillRect(x + 3, y + 3, ts - 6, ts - 14);
-        ctx.strokeStyle = 'rgba(229, 223, 210, 0.16)';
-        ctx.strokeRect(x + 2, y + 2, ts - 4, ts - 4);
-      } else if (rawCell === REGION_CELL.PIT) {
-        ctx.fillStyle = '#050609';
-        ctx.fillRect(x + 2, y + 2, ts - 4, ts - 4);
-        ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(x + 3, y + 3, ts - 6, ts - 6);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.7)';
-        ctx.fillRect(x + 8, y + 8, ts - 16, ts - 16);
-      } else if (rawCell === REGION_CELL.BRIDGE) {
-        ctx.fillStyle = '#3c4252';
-        ctx.fillRect(x + 2, y + 2, ts - 4, ts - 4);
-        ctx.fillStyle = '#525b70';
-        ctx.fillRect(x + 6, y + 6, ts - 12, ts - 12);
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(x + 3, y + 3, ts - 6, ts - 6);
-      } else if (rawCell === REGION_CELL.COVER) {
-        const hp = getRegionCoverHp(sector, state, col, row);
-        if (hp === 0) {
-          ctx.fillStyle = 'rgba(120, 113, 108, 0.35)';
-          ctx.fillRect(x + 12, y + 16, 16, 10);
-          ctx.fillRect(x + 34, y + 36, 18, 12);
-        } else {
-          ctx.fillStyle = hp === 1 ? '#7c2d12' : '#92400e';
-          ctx.fillRect(x + 6, y + 8, ts - 12, ts - 16);
-          ctx.strokeStyle = hp === 1 ? '#fbbf24' : '#f59e0b';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(x + 6, y + 8, ts - 12, ts - 16);
-          if (hp === 1) {
-            ctx.strokeStyle = '#fde047';
-            ctx.beginPath();
-            ctx.moveTo(x + 12, y + 14);
-            ctx.lineTo(x + 32, y + 34);
-            ctx.lineTo(x + 48, y + 22);
-            ctx.stroke();
-          }
-        }
-      } else if (rawCell === REGION_CELL.SECRET_WALL) {
-        const hits = getRegionSecretWallHits(sector, state, col, row);
-        if (hits >= 3) {
-          ctx.fillStyle = 'rgba(253, 224, 71, 0.14)';
-          ctx.fillRect(x + 6, y + 6, ts - 12, ts - 12);
-          ctx.fillStyle = 'rgba(120, 113, 108, 0.45)';
-          ctx.fillRect(x + 10, y + 10, 14, 10);
-          ctx.fillRect(x + 38, y + 40, 16, 12);
-        } else {
-          ctx.fillStyle = '#1b1e28';
-          ctx.fillRect(x, y, ts, ts);
-          ctx.fillStyle = '#2d3343';
-          ctx.fillRect(x + 3, y + 3, ts - 6, ts - 14);
-          ctx.strokeStyle = hits > 0 ? '#fde047' : 'rgba(251, 191, 36, 0.34)';
-          ctx.lineWidth = hits > 0 ? 2 : 1.2;
-          ctx.beginPath();
-          ctx.moveTo(x + 14, y + 10);
-          ctx.lineTo(x + 30, y + 28);
-          ctx.lineTo(x + 24, y + 44);
-          ctx.moveTo(x + 30, y + 28);
-          ctx.lineTo(x + 48, y + 36);
-          ctx.stroke();
-        }
-      } else if (rawCell === REGION_CELL.VOLTAIC_CONDUIT) {
-        ctx.fillStyle = '#0f2234';
-        ctx.fillRect(x + 4, y + 4, ts - 8, ts - 8);
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(x + 6, y + 6, ts - 12, ts - 12);
-        ctx.fillStyle = 'rgba(125, 211, 252, 0.35)';
-        ctx.fillRect(x + 14, y + ts * 0.5 - 2, ts - 28, 4);
-      } else if (rawCell === REGION_CELL.PHASE_GATE) {
-        ctx.fillStyle = '#1b1230';
-        ctx.fillRect(x + 4, y + 4, ts - 8, ts - 8);
-        ctx.fillStyle = '#a855f7';
-        ctx.fillRect(x + 6, y + 6, 8, 8);
-        ctx.fillRect(x + ts - 14, y + ts - 14, 8, 8);
-      }
+      const coverHp = rawCell === REGION_CELL.COVER ? getRegionCoverHp(sector, state, col, row) : 0;
+      const secretHits = rawCell === REGION_CELL.SECRET_WALL ? getRegionSecretWallHits(sector, state, col, row) : 0;
+      drawWorldRegionDarkTile(ctx, col, row, x, y, ts, surf, rawCell, coverHp, secretHits, palette, pulseClock);
     }
   }
+  drawWorldRegionContactAO(ctx, sector, state);
 
   // 2. EncounterZone boundary highlight when active
   for (let i = 0; i < sector.encounterZones.length; i++) {

@@ -12,7 +12,7 @@ import type { HubFactionId } from '../../data/campaignWorldLore';
 import { getCityHubState, type CityHubState } from '../../core/hub/cityHubState';
 import type { World } from '../../core/World';
 import { drawSinglePlayer } from '../layers/actorsLayer';
-import { INK, lerp } from '../layers/drawUtils';
+import { lerp } from '../layers/drawUtils';
 import { drawHubStation25D } from './cityHubStations25D';
 import {
   computeActorFootY,
@@ -20,12 +20,16 @@ import {
   DEPTH_25D,
   drawAnchoredShadow,
   hashUnitFloat,
-  hashVisual32,
   isAnyPlayerBehindBox,
   SORT_SUBLAYER,
   sortYQueue,
   type YSortableItem,
 } from './depth25DMetrics';
+import {
+  bakeCitadelPlazaDarkMateriality,
+  clearHubRegionDeferredCaches,
+  drawSculptedHubColumn25D,
+} from './hubAndRegionDeferredOverhaul';
 
 let cachedHubKey = '';
 let cachedHubCanvas: HTMLCanvasElement | null = null;
@@ -33,104 +37,11 @@ let cachedHubCanvas: HTMLCanvasElement | null = null;
 export function clearCityHubBakeCache(): void {
   cachedHubKey = '';
   cachedHubCanvas = null;
+  clearHubRegionDeferredCaches();
 }
 
 function bakeCitadelPlaza(ctx: CanvasRenderingContext2D, hub: CityHubState): void {
-  const { width, height, wallThickness: wt } = hub;
-  const act = getCampaignActById(hub.selectedActId);
-  const cx = hub.spawnPoint.x;
-  const cy = hub.spawnPoint.y;
-  const innerW = width - wt * 2;
-  const innerH = height - wt * 2;
-
-  ctx.fillStyle = '#090b10';
-  ctx.fillRect(0, 0, width, height);
-  ctx.fillStyle = '#141720';
-  ctx.fillRect(wt, wt, innerW, innerH);
-
-  const tile = 64;
-  for (let sx = wt; sx < width - wt; sx += tile) {
-    for (let sy = wt; sy < height - wt; sy += tile) {
-      const h = hashVisual32(sx, sy, 771 + hub.evolutionTier) % 8;
-      if (h === 0 || h === 1) {
-        ctx.fillStyle = 'rgba(5, 6, 10, 0.16)';
-        ctx.fillRect(sx, sy, tile, tile);
-      } else if (h === 2) {
-        ctx.fillStyle = 'rgba(229, 223, 210, 0.032)';
-        ctx.fillRect(sx, sy, tile, tile);
-      }
-    }
-  }
-
-  ctx.strokeStyle = 'rgba(5, 6, 10, 0.52)';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  for (let x = wt + tile; x < width - wt; x += tile) {
-    ctx.moveTo(x, wt);
-    ctx.lineTo(x, height - wt);
-  }
-  for (let y = wt + tile; y < height - wt; y += tile) {
-    ctx.moveTo(wt, y);
-    ctx.lineTo(width - wt, y);
-  }
-  ctx.stroke();
-
-  ctx.save();
-  ctx.strokeStyle = hub.evolutionTier >= 3 ? 'rgba(201, 151, 62, 0.36)' : 'rgba(148, 163, 184, 0.24)';
-  ctx.lineWidth = 4;
-  for (const st of hub.stations) {
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(st.x, st.y);
-    ctx.stroke();
-  }
-  ctx.strokeStyle = hub.evolutionTier >= 2 ? 'rgba(201, 151, 62, 0.45)' : 'rgba(148, 163, 184, 0.28)';
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 88, 0, Math.PI * 2);
-  ctx.arc(cx, cy, 136, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-
-  const northAO = ctx.createLinearGradient(0, wt, 0, wt + 42);
-  northAO.addColorStop(0, 'rgba(4, 5, 9, 0.66)');
-  northAO.addColorStop(1, 'rgba(4, 5, 9, 0)');
-  ctx.fillStyle = northAO;
-  ctx.fillRect(wt, wt, innerW, 42);
-
-  const parapetH = Math.max(16, Math.round(wt * 0.45));
-  const facadeH = wt - parapetH;
-  ctx.fillStyle = '#0c0e14';
-  ctx.fillRect(0, 0, width, wt);
-  ctx.fillRect(0, height - wt, width, wt);
-  ctx.fillRect(0, 0, wt, height);
-  ctx.fillRect(width - wt, 0, wt, height);
-
-  ctx.fillStyle = '#252a36';
-  ctx.fillRect(3, 3, width - 6, parapetH);
-  ctx.fillStyle = '#181c26';
-  ctx.fillRect(wt, parapetH + 2, innerW, facadeH - 2);
-
-  for (let ax = wt + 88; ax < width - wt - 60; ax += 132) {
-    ctx.fillStyle = '#0b0d13';
-    ctx.beginPath();
-    ctx.arc(ax, wt - 2, 22, Math.PI, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(201, 151, 62, 0.25)';
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-  }
-
-  ctx.fillStyle = 'rgba(229, 223, 210, 0.22)';
-  ctx.fillRect(wt, parapetH, innerW, 1.8);
-  ctx.fillStyle = act.accentColor;
-  ctx.globalAlpha = 0.72;
-  ctx.fillRect(cx - 180, parapetH - 4, 360, 4);
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 3.2;
-  ctx.strokeRect(wt, wt, innerW, innerH);
+  bakeCitadelPlazaDarkMateriality(ctx, hub);
 }
 
 function drawBakedCitadelBase(ctx: CanvasRenderingContext2D, hub: CityHubState): void {
@@ -246,34 +157,7 @@ function drawCitadelColumn25D(
   occluded: boolean,
   clock: number,
 ): void {
-  const extrudeH = DEPTH_25D.hubColumnExtrudeH;
-  const topY = ob.y - extrudeH;
-  ctx.save();
-  ctx.fillStyle = 'rgba(4, 5, 10, 0.55)';
-  ctx.fillRect(ob.x + 8, ob.y + 8, ob.w + 6, ob.h + 6);
-  if (occluded) ctx.globalAlpha = DEPTH_25D.occlusionAlpha;
-
-  ctx.fillStyle = '#1b202b';
-  ctx.fillRect(ob.x, topY, ob.w, ob.h + extrudeH);
-  ctx.fillStyle = 'rgba(5, 6, 10, 0.44)';
-  ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
-  ctx.fillStyle = '#2f3648';
-  ctx.fillRect(ob.x + 2, topY + 2, ob.w - 4, ob.h - 2);
-  ctx.fillStyle = 'rgba(229, 223, 210, 0.24)';
-  ctx.fillRect(ob.x + 3, topY + 2, ob.w - 6, 2);
-
-  const flame = Math.sin(clock * 9 + ob.x * 0.04) * 2;
-  ctx.fillStyle = '#f97316';
-  ctx.beginPath();
-  ctx.arc(ob.x + ob.w * 0.5, ob.y + ob.h * 0.45, 5.5 + flame * 0.3, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#fef08a';
-  ctx.fillRect(ob.x + ob.w * 0.5 - 2, ob.y + ob.h * 0.45 - 2, 4, 4);
-
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.8;
-  ctx.strokeRect(ob.x, topY, ob.w, ob.h + extrudeH);
-  ctx.restore();
+  drawSculptedHubColumn25D(ctx, ob, occluded, clock);
 }
 
 /** Builds deterministic Y-sorted queue for City-Hub (columns, stations, trophies, NPCs, players). */

@@ -6,13 +6,14 @@
  * 3. Narrative Event Shrine (`?` monolith in event/sanctuary rooms with `[E]` prompt aura).
  */
 import type { AestheticThemeConfig, BiomePalette } from '../../core/config';
+import type { BiomeId } from '../../core/types';
 import type { World } from '../../core/World';
 import { findNearRouteDoor, type PhysicalRouteDoor } from '../../core/world/runDoors';
 import { NARRATIVE_EVENT_MAP } from '../../data/narrativeEvents';
+import { drawMonumentalRouteDoorFrame25D } from '../depth/allBiomesMonumental25D';
 import { drawExitGate } from './arenaWallsLayer';
 import { INK } from './drawUtils';
 import { drawRitualSigil } from './sigilArt';
-import { getComicHatchPattern } from './surfaceCache';
 
 function traceChamfer(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, c: number): void {
   ctx.beginPath();
@@ -30,60 +31,20 @@ function traceChamfer(ctx: CanvasRenderingContext2D, x: number, y: number, w: nu
 function drawSingleRouteDoor(
   ctx: CanvasRenderingContext2D,
   door: PhysicalRouteDoor,
+  biomeId: BiomeId,
   unlocked: boolean,
   isNear: boolean,
   voteCount: number,
   pulseClock: number,
-  hatchPattern: CanvasPattern | null,
 ): void {
   const pulse = 0.65 + 0.35 * Math.sin(pulseClock * 5.0);
-  const isHoriz = door.direction === 'north' || door.direction === 'south';
   const cx = door.x + door.width * 0.5;
   const cy = door.y + door.height * 0.5;
   const color = door.accentColor;
 
   ctx.save();
-  // Heavy beveled bulkhead frame
-  ctx.fillStyle = isNear && unlocked ? '#242733' : '#181a20';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 3.2;
-  traceChamfer(ctx, door.x - 6, door.y - 6, door.width + 12, door.height + 12, 7);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = unlocked ? color : '#0b0c10';
-  ctx.globalAlpha = unlocked ? (isNear ? 0.42 : 0.22 + pulse * 0.2) : 0.96;
-  ctx.fillRect(door.x + 3, door.y + 3, door.width - 6, door.height - 6);
-  ctx.globalAlpha = 1;
-
-  if (!unlocked) {
-    if (hatchPattern) {
-      ctx.fillStyle = hatchPattern;
-      ctx.fillRect(door.x + 4, door.y + 4, door.width - 8, door.height - 8);
-    }
-    ctx.strokeStyle = '#5f6573';
-    ctx.lineWidth = 3.6;
-    for (let b = 1; b <= 4; b++) {
-      ctx.beginPath();
-      if (isHoriz) {
-        const bx = door.x + (door.width / 5) * b;
-        ctx.moveTo(bx, door.y + 5);
-        ctx.lineTo(bx, door.y + door.height - 5);
-      } else {
-        const by = door.y + (door.height / 5) * b;
-        ctx.moveTo(door.x + 5, by);
-        ctx.lineTo(door.x + door.width - 5, by);
-      }
-      ctx.stroke();
-    }
-    ctx.strokeStyle = '#7f1d1d';
-    ctx.lineWidth = 1.8;
-    ctx.strokeRect(door.x + 4, door.y + 4, door.width - 8, door.height - 8);
-  } else {
-    ctx.strokeStyle = isNear ? '#fef08a' : color;
-    ctx.lineWidth = isNear ? 3.2 : 2.4;
-    ctx.strokeRect(door.x + 3, door.y + 3, door.width - 6, door.height - 6);
-  }
+  // Monumental 2.5D sculpted archway (stepped stanchions, lintel, portcullis & emissive status bars)
+  drawMonumentalRouteDoorFrame25D(ctx, door, biomeId, unlocked, isNear, pulseClock);
 
   // Reward Sigil Medallion projecting slightly into the room threshold
   let mx = cx;
@@ -201,7 +162,6 @@ export function drawRouteDoorsAndTooltips(
   const unlocked = world.room.exitGate.unlocked;
   const localPlayer = world.getLocalPlayer();
   const nearDoor = unlocked ? findNearRouteDoor(localPlayer, doors, 155) : null;
-  const hatch = getComicHatchPattern(ctx, '#060609', 6, 1.5);
 
   const voteCounts: Record<string, number> = {};
   if (world.doorVote?.active) {
@@ -212,7 +172,7 @@ export function drawRouteDoorsAndTooltips(
 
   for (let i = 0; i < doors.length; i++) {
     const d = doors[i];
-    drawSingleRouteDoor(ctx, d, unlocked, nearDoor?.id === d.id, voteCounts[d.id] ?? 0, pulseClock, hatch);
+    drawSingleRouteDoor(ctx, d, world.room.biomeId, unlocked, nearDoor?.id === d.id, voteCounts[d.id] ?? 0, pulseClock);
   }
 
   if (nearDoor && unlocked) {
