@@ -16,6 +16,17 @@ import {
 import { getRegionCoverHp, getRegionSecretWallHits } from '../../systems/worldRegionCollision';
 import { getActiveWorldRegion, isRegionGateUnlocked } from '../../systems/worldRegionRuntime';
 import type { DynamicLightCategory } from '../rendererContract';
+import { getAbyssFloorPalette } from './architectAbyssFloor';
+import {
+  computeExtrudedBoxGeometry,
+  drawArchitectExitGate,
+  drawExtrudedBlueprintBlock,
+  EXTRUSION_HEIGHTS,
+} from './architectExtrusionLayer';
+import {
+  drawArchitectShrinePedestal,
+  drawArchitectTerminalChassis,
+} from './architectPropsPrimitives';
 import type { PooledDynamicLightBuffer } from './lightingLayer';
 
 // Pre-allocated scratch buffers for zero-allocation camera-proximity light sorting
@@ -169,16 +180,17 @@ export function drawWorldRegionSector(
       const surf = TERRAIN_SURFACE_BY_CODE[sector.terrainSurfaceGrid[idx]] ?? 'stone';
       const rawCell = sector.collisionGrid[idx];
 
-      // Floor surface base
+      // Floor surface base (Architect Abyss void tinted subtly by biome)
+      const abyss = getAbyssFloorPalette(world.room.biomeId);
       if (surf === 'embers') {
-        ctx.fillStyle = (col + row) % 2 === 0 ? '#241816' : '#2a1b17';
+        ctx.fillStyle = (col + row) % 2 === 0 ? '#120a09' : '#160c0a';
       } else if (surf === 'shallow_water') {
-        ctx.fillStyle = (col + row) % 2 === 0 ? '#112533' : '#142c3c';
+        ctx.fillStyle = (col + row) % 2 === 0 ? '#07121b' : '#091622';
       } else {
-        ctx.fillStyle = (col + row) % 2 === 0 ? palette.floorBase : palette.floorSubtle;
+        ctx.fillStyle = (col + row) % 2 === 0 ? abyss.voidHex : '#060a14';
       }
       ctx.fillRect(x, y, ts, ts);
-      ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+      ctx.strokeStyle = 'rgba(207, 214, 224, 0.04)';
       ctx.lineWidth = 1;
       ctx.strokeRect(x + 0.5, y + 0.5, ts - 1, ts - 1);
 
@@ -193,70 +205,67 @@ export function drawWorldRegionSector(
       }
 
       if (rawCell === REGION_CELL.WALL) {
-        ctx.fillStyle = '#1b1e28';
-        ctx.fillRect(x, y, ts, ts);
-        ctx.fillStyle = '#2d3343';
-        ctx.fillRect(x + 3, y + 3, ts - 6, ts - 14);
-        ctx.strokeStyle = 'rgba(229, 223, 210, 0.16)';
-        ctx.strokeRect(x + 2, y + 2, ts - 4, ts - 4);
+        drawExtrudedBlueprintBlock(
+          ctx,
+          computeExtrudedBoxGeometry(x, y, ts, ts, EXTRUSION_HEIGHTS.pillar),
+          world.room.biomeId,
+          { heavyHatch: true },
+        );
       } else if (rawCell === REGION_CELL.PIT) {
-        ctx.fillStyle = '#050609';
+        ctx.fillStyle = '#02040a';
         ctx.fillRect(x + 2, y + 2, ts - 4, ts - 4);
         ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(x + 3, y + 3, ts - 6, ts - 6);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.7)';
-        ctx.fillRect(x + 8, y + 8, ts - 16, ts - 16);
-      } else if (rawCell === REGION_CELL.BRIDGE) {
-        ctx.fillStyle = '#3c4252';
-        ctx.fillRect(x + 2, y + 2, ts - 4, ts - 4);
-        ctx.fillStyle = '#525b70';
-        ctx.fillRect(x + 6, y + 6, ts - 12, ts - 12);
-        ctx.strokeStyle = '#94a3b8';
         ctx.lineWidth = 1.5;
         ctx.strokeRect(x + 3, y + 3, ts - 6, ts - 6);
+      } else if (rawCell === REGION_CELL.BRIDGE) {
+        drawExtrudedBlueprintBlock(
+          ctx,
+          computeExtrudedBoxGeometry(x + 2, y + 2, ts - 4, ts - 4, 4),
+          world.room.biomeId,
+        );
       } else if (rawCell === REGION_CELL.COVER) {
         const hp = getRegionCoverHp(sector, state, col, row);
         if (hp === 0) {
-          ctx.fillStyle = 'rgba(120, 113, 108, 0.35)';
+          ctx.fillStyle = 'rgba(30, 51, 77, 0.35)';
           ctx.fillRect(x + 12, y + 16, 16, 10);
           ctx.fillRect(x + 34, y + 36, 18, 12);
         } else {
-          ctx.fillStyle = hp === 1 ? '#7c2d12' : '#92400e';
-          ctx.fillRect(x + 6, y + 8, ts - 12, ts - 16);
-          ctx.strokeStyle = hp === 1 ? '#fbbf24' : '#f59e0b';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(x + 6, y + 8, ts - 12, ts - 16);
+          drawExtrudedBlueprintBlock(
+            ctx,
+            computeExtrudedBoxGeometry(x + 6, y + 8, ts - 12, ts - 16, EXTRUSION_HEIGHTS.barrier),
+            world.room.biomeId,
+            { rimOverrideHex: hp === 1 ? '#fbbf24' : undefined },
+          );
           if (hp === 1) {
-            ctx.strokeStyle = '#fde047';
+            ctx.strokeStyle = '#fff6b8';
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.moveTo(x + 12, y + 14);
-            ctx.lineTo(x + 32, y + 34);
-            ctx.lineTo(x + 48, y + 22);
+            ctx.moveTo(x + 12, y + 10);
+            ctx.lineTo(x + 32, y + 28);
+            ctx.lineTo(x + 48, y + 18);
             ctx.stroke();
           }
         }
       } else if (rawCell === REGION_CELL.SECRET_WALL) {
         const hits = getRegionSecretWallHits(sector, state, col, row);
         if (hits >= 3) {
-          ctx.fillStyle = 'rgba(253, 224, 71, 0.14)';
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.12)';
           ctx.fillRect(x + 6, y + 6, ts - 12, ts - 12);
-          ctx.fillStyle = 'rgba(120, 113, 108, 0.45)';
-          ctx.fillRect(x + 10, y + 10, 14, 10);
-          ctx.fillRect(x + 38, y + 40, 16, 12);
         } else {
-          ctx.fillStyle = '#1b1e28';
-          ctx.fillRect(x, y, ts, ts);
-          ctx.fillStyle = '#2d3343';
-          ctx.fillRect(x + 3, y + 3, ts - 6, ts - 14);
-          ctx.strokeStyle = hits > 0 ? '#fde047' : 'rgba(251, 191, 36, 0.34)';
-          ctx.lineWidth = hits > 0 ? 2 : 1.2;
+          drawExtrudedBlueprintBlock(
+            ctx,
+            computeExtrudedBoxGeometry(x, y, ts, ts, EXTRUSION_HEIGHTS.pillar),
+            world.room.biomeId,
+            { rimOverrideHex: hits > 0 ? '#fde047' : undefined },
+          );
+          ctx.strokeStyle = hits > 0 ? '#fde047' : 'rgba(251, 191, 36, 0.32)';
+          ctx.lineWidth = hits > 0 ? 1.8 : 1.1;
           ctx.beginPath();
-          ctx.moveTo(x + 14, y + 10);
-          ctx.lineTo(x + 30, y + 28);
-          ctx.lineTo(x + 24, y + 44);
-          ctx.moveTo(x + 30, y + 28);
-          ctx.lineTo(x + 48, y + 36);
+          ctx.moveTo(x + 14, y + 6);
+          ctx.lineTo(x + 30, y + 24);
+          ctx.lineTo(x + 24, y + 38);
+          ctx.moveTo(x + 30, y + 24);
+          ctx.lineTo(x + 48, y + 30);
           ctx.stroke();
         }
       } else if (rawCell === REGION_CELL.VOLTAIC_CONDUIT) {
@@ -297,24 +306,19 @@ export function drawWorldRegionSector(
   for (let i = 0; i < sector.gates.length; i++) {
     const g = sector.gates[i];
     const unlocked = isRegionGateUnlocked(state, g.lockKey);
-    const pulse = 0.65 + 0.35 * Math.sin(pulseClock * 4.5 + i);
-    ctx.fillStyle = unlocked ? `rgba(56, 189, 248, ${(0.22 * pulse).toFixed(2)})` : 'rgba(217, 38, 56, 0.22)';
-    ctx.fillRect(g.x, g.y, g.width, g.height);
-    ctx.strokeStyle = unlocked ? '#38bdf8' : '#d92638';
-    ctx.lineWidth = 2.5;
-    ctx.strokeRect(g.x + 2, g.y + 2, g.width - 4, g.height - 4);
-    if (!unlocked) {
-      ctx.strokeStyle = '#f43f5e';
-      for (let b = 12; b < g.height; b += 18) {
-        ctx.beginPath();
-        ctx.moveTo(g.x + 6, g.y + b);
-        ctx.lineTo(g.x + g.width - 6, g.y + b);
-        ctx.stroke();
-      }
-    }
+    const dir = g.width >= g.height ? 'north' : 'east';
+    drawArchitectExitGate(
+      ctx,
+      { x: g.x, y: g.y, w: g.width, h: g.height },
+      dir,
+      unlocked,
+      world.room.biomeId,
+      pulseClock,
+      false,
+    );
     const cx = g.x + g.width * 0.5;
     const cy = g.y - 10;
-    ctx.fillStyle = unlocked ? '#bae6fd' : '#fda4af';
+    ctx.fillStyle = unlocked ? '#fff7d6' : '#fff6b8';
     const gt = state.gateTransition;
     const caption =
       !unlocked
@@ -330,14 +334,15 @@ export function drawWorldRegionSector(
     const sw = sector.switches[i];
     const open = state.unlockedShortcuts.includes(sw.unlocksGateKey);
     const near = Math.hypot(local.x - sw.x, local.y - sw.y) <= 90;
-    ctx.fillStyle = open ? '#064e3b' : '#3f2e12';
-    ctx.beginPath();
-    ctx.arc(sw.x, sw.y, 20, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = open ? '#34d399' : '#fbbf24';
-    ctx.lineWidth = near ? 3 : 2;
-    ctx.stroke();
-    ctx.fillStyle = open ? '#34d399' : '#fde047';
+    drawArchitectTerminalChassis(ctx, sw.x, sw.y, world.room.biomeId, pulseClock, {
+      active: !open,
+      near,
+      width: 30,
+      height: 22,
+      heightPx: EXTRUSION_HEIGHTS.chest,
+      stripColor: open ? '#6ee7b7' : '#fbbf24',
+    });
+    ctx.fillStyle = open ? '#6ee7b7' : '#fff2b2';
     ctx.fillText(open ? '✓ ATAJO ABIERTO' : near ? `[E] ${sw.label}` : '⚙ PALANCA', sw.x, sw.y - 26);
   }
 
@@ -358,15 +363,16 @@ export function drawWorldRegionSector(
             : n.nodeKind === 'camp_forge'
               ? '#fb923c'
               : '#2ea893';
-    ctx.fillStyle = 'rgba(9, 11, 16, 0.85)';
-    ctx.beginPath();
-    ctx.arc(n.x, n.y, n.radius * 0.72, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = col;
-    ctx.lineWidth = near ? 3.5 : 2;
-    ctx.stroke();
+    drawArchitectShrinePedestal(ctx, n.x, n.y, world.room.biomeId, pulseClock, {
+      active: !used,
+      near,
+      width: Math.max(28, n.radius * 1.1),
+      height: Math.max(20, n.radius * 0.72),
+      heightPx: EXTRUSION_HEIGHTS.plinth,
+      coreColor: col,
+    });
     ctx.fillStyle = col;
-    ctx.fillText(near ? `[E] ${n.label}` : n.label, n.x, n.y - n.radius * 0.85 - 8);
+    ctx.fillText(near ? `[E] ${n.label}` : n.label, n.x, n.y - n.radius * 0.85 - 14);
   }
 
   // 6. Subtle torch braziers for static Lights
@@ -378,5 +384,6 @@ export function drawWorldRegionSector(
     ctx.fill();
   }
   ctx.restore();
+  void palette;
   return true;
 }

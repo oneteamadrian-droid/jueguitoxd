@@ -14,6 +14,13 @@ import {
 } from '../../core/world/tacticalRoomProps';
 import { drawPet, drawSinglePlayer } from '../layers/actorsLayer';
 import {
+  computeExtrudedBoxGeometry,
+  drawExtrudedBlueprintBlock,
+  EXTRUSION_HEIGHTS,
+  getExtrudedArchitectureColors,
+} from '../layers/architectExtrusionLayer';
+import { drawArchitectShrinePedestal } from '../layers/architectPropsPrimitives';
+import {
   getObstaclePropVariant,
   getRoomCornerLightAnchors,
   type CornerLightAnchor,
@@ -21,11 +28,10 @@ import {
 } from '../layers/arenaPropsLayer';
 import { drawSingleHazard, drawSinglePickup } from '../layers/combatFieldLayer';
 import { drawNarrativeShrine } from '../layers/doorsAndSecretsLayer';
-import { INK, lerp } from '../layers/drawUtils';
+import { lerp } from '../layers/drawUtils';
 import { drawSingleEnemy } from '../layers/enemiesLayer';
 import { drawRoomNpc, drawWeaponDrop } from '../layers/npcStationsLayer';
 import { drawBonusAltar, drawChallengeObelisk, drawGashaponMachine } from '../layers/sanctuaryStationsLayer';
-import { getComicHatchPattern, getConcreteGrainPattern } from '../layers/surfaceCache';
 import {
   computeActorFootY,
   computePropFootY,
@@ -40,14 +46,14 @@ import {
 import { drawTacticalProp25D } from './tacticalPropsRender25D';
 
 function extrudeHeightForVariant(variant: ObstaclePropVariant): number {
-  if (variant === 'monolith') return DEPTH_25D.monolithExtrudeH;
-  if (variant === 'pillar') return DEPTH_25D.pillarExtrudeH;
-  return DEPTH_25D.crateExtrudeH;
+  if (variant === 'monolith') return EXTRUSION_HEIGHTS.wall;
+  if (variant === 'pillar') return EXTRUSION_HEIGHTS.pillar;
+  return EXTRUSION_HEIGHTS.barrier;
 }
 
 /**
- * Biome-authentic 2.5D extruded obstacle block with elevated top cap, lit cornice bevel,
- * shaded vertical facade, biome detail work, and localized translucency when a hero walks behind it.
+ * Architect Blueprint 2.5D extruded obstacle block: dark obsidian facade with vertical conduits,
+ * biome-tinted drafting top plane (`< 0.44` luminance), double hairline rim, and zero black INK borders.
  */
 export function drawExtrudedObstacle25D(
   ctx: CanvasRenderingContext2D,
@@ -60,107 +66,55 @@ export function drawExtrudedObstacle25D(
   clock: number,
 ): void {
   const extrudeH = extrudeHeightForVariant(variant);
-  const topY = rect.y - extrudeH;
-  const frontH = Math.max(14, extrudeH);
-  const concretePattern = getConcreteGrainPattern(ctx, `${palette.id}:wall`);
-  const hatchPattern = getComicHatchPattern(ctx, '#060609', 7, 1.5);
+  const geom = computeExtrudedBoxGeometry(rect.x, rect.y, rect.w, rect.h, extrudeH);
+  const archColors = getExtrudedArchitectureColors(biomeId);
 
+  drawExtrudedBlueprintBlock(ctx, geom, biomeId, {
+    occluded,
+    heavyHatch: variant === 'monolith',
+  });
+
+  // Subtle biome-specific drafting glyph on elevated top face (strictly below bloom threshold)
+  const { topRect } = geom;
   ctx.save();
-  // Cast ground shadow always grounded below structure
-  ctx.fillStyle = 'rgba(5, 6, 10, 0.56)';
-  ctx.fillRect(rect.x + 8, rect.y + 8, rect.w + 4, rect.h + 4);
-
   if (occluded) ctx.globalAlpha = DEPTH_25D.occlusionAlpha;
-
-  // Vertical front facade body
-  ctx.fillStyle = variant === 'monolith' ? '#161822' : palette.pillarFill;
-  ctx.fillRect(rect.x, topY, rect.w, rect.h + extrudeH);
-
-  // Shaded south-facing front wall plane
-  const facadeTop = rect.y + rect.h - frontH;
-  ctx.fillStyle = 'rgba(5, 6, 10, 0.44)';
-  ctx.fillRect(rect.x, facadeTop, rect.w, frontH);
-  if (hatchPattern) {
-    ctx.save();
-    ctx.globalAlpha = (occluded ? DEPTH_25D.occlusionAlpha : 1) * 0.55;
-    ctx.fillStyle = hatchPattern;
-    ctx.fillRect(rect.x, facadeTop, rect.w, frontH);
-    ctx.restore();
-  }
-
-  // Elevated top cap plane
-  ctx.fillStyle = variant === 'crate' ? '#332e2b' : palette.wallTop;
-  ctx.fillRect(rect.x + 2, topY + 2, rect.w - 4, rect.h - 2);
-  if (concretePattern) {
-    ctx.fillStyle = concretePattern;
-    ctx.fillRect(rect.x + 2, topY + 2, rect.w - 4, rect.h - 2);
-  }
-
-  // Top-edge lit bevel highlight
-  ctx.fillStyle = 'rgba(235, 232, 222, 0.24)';
-  ctx.fillRect(rect.x + 3, topY + 2, rect.w - 6, 2);
-  ctx.fillStyle = 'rgba(235, 232, 222, 0.14)';
-  ctx.fillRect(rect.x + 2, facadeTop - 1.5, rect.w - 4, 1.5);
-
-  // Biome-specific material & architectural identity on cap and front facade
+  ctx.strokeStyle = archColors.rimStrokeHex;
+  ctx.fillStyle = archColors.insetStrokeHex;
   if (biomeId === 'tech') {
-    ctx.fillStyle = '#1b2230';
-    ctx.fillRect(rect.x + 8, facadeTop + 5, rect.w - 16, Math.max(4, frontH - 11));
-    ctx.fillStyle = variant === 'monolith' ? '#38bdf8' : palette.pillarHighlight;
-    ctx.fillRect(rect.x + 10, topY + 7, Math.min(18, rect.w * 0.28), 3);
+    ctx.fillRect(topRect.x + 8, topRect.y + 8, Math.min(18, topRect.w * 0.3), 2);
+    ctx.strokeRect(topRect.x + 8, topRect.y + 13, Math.max(8, topRect.w - 16), Math.max(6, topRect.h - 21));
   } else if (biomeId === 'lava') {
-    const glow = 0.45 + 0.35 * Math.sin(clock * 3.5 + rect.x * 0.03);
-    ctx.strokeStyle = `rgba(249, 115, 22, ${glow.toFixed(2)})`;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(rect.x + rect.w * 0.25, facadeTop + 3);
-    ctx.lineTo(rect.x + rect.w * 0.45, facadeTop + frontH * 0.55);
-    ctx.lineTo(rect.x + rect.w * 0.72, rect.y + rect.h - 3);
+    ctx.moveTo(topRect.x + topRect.w * 0.25, topRect.y + 6);
+    ctx.lineTo(topRect.x + topRect.w * 0.52, topRect.y + topRect.h * 0.52);
+    ctx.lineTo(topRect.x + topRect.w * 0.75, topRect.y + topRect.h - 6);
     ctx.stroke();
   } else if (biomeId === 'ice') {
-    ctx.fillStyle = 'rgba(186, 230, 253, 0.22)';
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(rect.x + 4, topY + 4);
-    ctx.lineTo(rect.x + rect.w * 0.62, topY + 4);
-    ctx.lineTo(rect.x + 4, topY + rect.h * 0.58);
+    ctx.moveTo(topRect.x + 6, topRect.y + 6);
+    ctx.lineTo(topRect.x + topRect.w * 0.65, topRect.y + 6);
+    ctx.lineTo(topRect.x + 6, topRect.y + topRect.h * 0.6);
     ctx.closePath();
-    ctx.fill();
+    ctx.stroke();
   } else if (biomeId === 'toxic') {
-    ctx.fillStyle = 'rgba(163, 210, 62, 0.32)';
-    ctx.fillRect(rect.x + 6, facadeTop + frontH - 6, rect.w - 12, 4);
-    ctx.fillStyle = '#474d3a';
-    ctx.fillRect(rect.x + rect.w * 0.18, topY, 6, rect.h);
+    ctx.fillRect(topRect.x + topRect.w * 0.2, topRect.y + 5, 4, Math.max(4, topRect.h - 10));
+    ctx.fillRect(topRect.x + 8, topRect.y + topRect.h - 9, Math.max(8, topRect.w - 16), 3);
   } else {
-    // Void: carved obsidian diamond rune
-    const pulse = 0.5 + 0.45 * Math.sin(clock * 3.1 + rect.y * 0.02);
-    ctx.strokeStyle = palette.accent;
+    const cx = topRect.x + topRect.w * 0.5;
+    const cy = topRect.y + topRect.h * 0.5;
+    const pulse = 0.55 + 0.35 * Math.sin(clock * 2.4 + rect.y * 0.02);
     ctx.globalAlpha = (occluded ? DEPTH_25D.occlusionAlpha : 1) * pulse;
-    ctx.lineWidth = 1.8;
-    const cx = rect.x + rect.w * 0.5;
-    const cy = topY + rect.h * 0.5;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(cx, cy - 8);
-    ctx.lineTo(cx + 7, cy);
-    ctx.lineTo(cx, cy + 8);
-    ctx.lineTo(cx - 7, cy);
+    ctx.moveTo(cx, cy - 7); ctx.lineTo(cx + 6, cy); ctx.lineTo(cx, cy + 7); ctx.lineTo(cx - 6, cy);
     ctx.closePath();
     ctx.stroke();
   }
-
-  // Heavy comic-ink structural framing
-  ctx.globalAlpha = occluded ? DEPTH_25D.occlusionAlpha : 1;
-  ctx.strokeStyle = theme.trimStroke;
-  ctx.lineWidth = 1.2;
-  ctx.strokeRect(rect.x + 3, topY + 3, rect.w - 6, rect.h - 6);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.moveTo(rect.x, facadeTop);
-  ctx.lineTo(rect.x + rect.w, facadeTop);
-  ctx.stroke();
-  ctx.lineWidth = 3;
-  ctx.strokeRect(rect.x, topY, rect.w, rect.h + extrudeH);
   ctx.restore();
+  void palette;
+  void theme;
 }
 
 function drawCornerFixture25D(
@@ -169,48 +123,13 @@ function drawCornerFixture25D(
   palette: BiomePalette,
   clock: number,
 ): void {
-  const flicker = Math.sin(clock * 11 + anchor.x * 0.05) * 2.2;
-  ctx.save();
-  ctx.translate(anchor.x, anchor.y);
-  drawAnchoredShadow(ctx, 2, 7, 13, 6, 0, 0.68);
-
-  // Raised wrought-iron brazier/beacon stand
-  ctx.fillStyle = '#1b1f28';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.4;
-  ctx.fillRect(-7, -10, 14, 15);
-  ctx.strokeRect(-7, -10, 14, 15);
-  ctx.beginPath();
-  ctx.arc(0, -10, 10, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  if (anchor.kind === 'brazier') {
-    ctx.fillStyle = '#ea580c';
-    ctx.beginPath();
-    ctx.moveTo(-6, -9);
-    ctx.lineTo(0, -22 + flicker * 0.5);
-    ctx.lineTo(6, -9);
-    ctx.lineTo(0, -5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(-2.4, -14, 4.8, 5);
-  } else {
-    ctx.fillStyle = palette.accent;
-    ctx.beginPath();
-    ctx.moveTo(0, -22 - flicker * 0.35);
-    ctx.lineTo(5.5, -11);
-    ctx.lineTo(0, -5);
-    ctx.lineTo(-5.5, -11);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#f5f1e6';
-    ctx.fillRect(-1.8, -15, 3.6, 4.5);
-  }
-  ctx.restore();
+  drawArchitectShrinePedestal(ctx, anchor.x, anchor.y, palette.id, clock, {
+    active: true,
+    width: 18,
+    height: 14,
+    heightPx: EXTRUSION_HEIGHTS.chest,
+    coreColor: anchor.kind === 'brazier' ? '#fff2b2' : undefined,
+  });
 }
 
 function drawOccludedHeroOutline(ctx: CanvasRenderingContext2D, p: PlayerEntity, alpha: number): void {
@@ -309,7 +228,7 @@ export function buildRoomYSortQueue(
       footY: computePropFootY(h.y, h.radius),
       subLayer: SORT_SUBLAYER.prop,
       stableId: 4000 + h.id,
-      draw: (ctx) => drawSingleHazard(ctx, h, clock),
+      draw: (ctx) => drawSingleHazard(ctx, h, clock, world.room.biomeId),
     });
   }
 
@@ -340,7 +259,7 @@ export function buildRoomYSortQueue(
       footY: pk.y + 10,
       subLayer: SORT_SUBLAYER.pickup,
       stableId: 6000 + pk.id,
-      draw: (ctx) => drawSinglePickup(ctx, pk),
+      draw: (ctx) => drawSinglePickup(ctx, pk, world.room.biomeId, clock),
     });
   }
 
