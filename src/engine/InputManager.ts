@@ -215,7 +215,16 @@ export class InputManager implements PlayerInputSource {
     viewportHeight: number,
     cameraZoom = 1,
   ): void {
-    const pos = screenToWorldWithCamera(this.pointer.screenX, this.pointer.screenY, viewportWidth, viewportHeight, {
+    const rect = this.canvasRect;
+    const mappedX =
+      rect && rect.width > 0 && viewportWidth > 0
+        ? (this.pointer.screenX / rect.width) * viewportWidth
+        : this.pointer.screenX;
+    const mappedY =
+      rect && rect.height > 0 && viewportHeight > 0
+        ? (this.pointer.screenY / rect.height) * viewportHeight
+        : this.pointer.screenY;
+    const pos = screenToWorldWithCamera(mappedX, mappedY, viewportWidth, viewportHeight, {
       aimX: cameraX,
       aimY: cameraY,
       zoom: cameraZoom,

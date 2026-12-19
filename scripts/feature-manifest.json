@@ -114,6 +114,8 @@
 
     { "feature": "visual_palette", "file": "src/data/visualPalette.ts", "symbol": "getPalette" },
     { "feature": "bloom_pipeline", "file": "src/renderer/visualStyle/bloomPipeline.ts", "symbol": "createBloom" },
-    { "feature": "blueprint_grid", "file": "src/renderer/visualStyle/blueprintGrid.ts", "symbol": "BlueprintGridLayer" }
+    { "feature": "blueprint_grid", "file": "src/renderer/visualStyle/blueprintGrid.ts", "symbol": "BlueprintGridLayer" },
+    { "feature": "hybrid_renderer", "file": "src/renderer/hybrid/HybridRenderer.ts", "symbol": "HybridRenderer" },
+    { "feature": "postfx_filters", "file": "src/renderer/hybrid/postFxFilters.ts", "symbol": "createHybridPostFx" }
   ]
 }
