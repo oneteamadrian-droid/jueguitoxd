@@ -34,6 +34,9 @@ export const POST_FX_DEFAULTS = {
   bloomIntensityLow: 0.65,
   blurHigh: { strength: 8, quality: 3, resolution: 1 } as PostFxBlurConfig,
   blurLow: { strength: 5, quality: 1, resolution: 0.5 } as PostFxBlurConfig,
+  emissiveCoreHigh: { strength: 5, quality: 3, resolution: 1 } as PostFxBlurConfig,
+  emissiveWideHigh: { strength: 22, quality: 3, resolution: 0.5 } as PostFxBlurConfig,
+  emissiveCoreLow: { strength: 6, quality: 1, resolution: 0.5 } as PostFxBlurConfig,
   chromaticMaxOffset: CINEMATIC_ATMOSPHERE_DEFAULTS.chromaticMaxOffset,
   vignetteRadius: CINEMATIC_ATMOSPHERE_DEFAULTS.vignetteRadius,
   vignetteStrength: CINEMATIC_ATMOSPHERE_DEFAULTS.vignetteStrength,
@@ -113,6 +116,8 @@ export interface HybridPostFxOptions {
   readonly vignetteRadius?: number;
   readonly vignetteStrength?: number;
   readonly initialBiomeId?: BiomeId;
+  readonly bloomWideLayer?: Container;
+  readonly dedicatedEmissive?: boolean;
 }
 
 export interface HybridPostFxFrameUpdate {
@@ -162,6 +167,9 @@ export function createHybridPostFx(
   options: HybridPostFxOptions = {},
 ): HybridPostFxPipeline {
   bloomLayer.blendMode = 'add';
+  const bloomWideLayer = options.bloomWideLayer ?? null;
+  const dedicatedEmissive = Boolean(options.dedicatedEmissive);
+  if (bloomWideLayer) bloomWideLayer.blendMode = 'add';
 
   const maxOffset = options.chromaticMaxOffset ?? POST_FX_DEFAULTS.chromaticMaxOffset;
   const vignetteRadius = options.vignetteRadius ?? POST_FX_DEFAULTS.vignetteRadius;
@@ -189,17 +197,14 @@ export function createHybridPostFx(
       shockwaves.clear();
       bloomLayer.visible = false;
       bloomLayer.filters = [];
+      if (bloomWideLayer) {
+        bloomWideLayer.visible = false;
+        bloomWideLayer.filters = [];
+      }
       rootContainer.filters = [];
       return;
     }
 
-    const intensity = next === 'low' ? POST_FX_DEFAULTS.bloomIntensityLow : POST_FX_DEFAULTS.bloomIntensityHigh;
-    const bright = createBrightPassFilter(threshold, intensity, blurCfg.resolution);
-    const blur = new BlurFilter({
-      strength: blurCfg.strength,
-      quality: blurCfg.quality,
-      resolution: blurCfg.resolution,
-    });
     const sw = createShockwaveFilter();
     const atmo = createCinematicAtmosphereFilter({
       quality: next,
@@ -210,12 +215,60 @@ export function createHybridPostFx(
     });
     atmo.setChromatic(chromatic);
 
+    if (dedicatedEmissive) {
+      const coreCfg = next === 'low' ? POST_FX_DEFAULTS.emissiveCoreLow : POST_FX_DEFAULTS.emissiveCoreHigh;
+      const coreBlur = new BlurFilter({
+        strength: coreCfg.strength,
+        quality: coreCfg.quality,
+        resolution: coreCfg.resolution,
+      });
+      bloomLayer.visible = true;
+      bloomLayer.alpha = next === 'low' ? 0.85 : 1.0;
+      bloomLayer.filters = [coreBlur];
+
+      const created: Filter[] = [coreBlur, sw.filter, atmo.filter];
+      if (bloomWideLayer) {
+        if (next === 'high') {
+          const wideCfg = POST_FX_DEFAULTS.emissiveWideHigh;
+          const wideBlur = new BlurFilter({
+            strength: wideCfg.strength,
+            quality: wideCfg.quality,
+            resolution: wideCfg.resolution,
+          });
+          bloomWideLayer.visible = true;
+          bloomWideLayer.alpha = 0.62;
+          bloomWideLayer.filters = [wideBlur];
+          created.push(wideBlur);
+        } else {
+          bloomWideLayer.visible = false;
+          bloomWideLayer.filters = [];
+        }
+      }
+      shockwaveHandle = sw;
+      atmosphereHandle = atmo;
+      activeFilters = created;
+      rootContainer.filters = [sw.filter, atmo.filter];
+      return;
+    }
+
+    const intensity = next === 'low' ? POST_FX_DEFAULTS.bloomIntensityLow : POST_FX_DEFAULTS.bloomIntensityHigh;
+    const bright = createBrightPassFilter(threshold, intensity, blurCfg.resolution);
+    const blur = new BlurFilter({
+      strength: blurCfg.strength,
+      quality: blurCfg.quality,
+      resolution: blurCfg.resolution,
+    });
+
     brightFilter = bright;
     shockwaveHandle = sw;
     atmosphereHandle = atmo;
     activeFilters = [bright, blur, sw.filter, atmo.filter];
     bloomLayer.visible = true;
     bloomLayer.filters = [bright, blur];
+    if (bloomWideLayer) {
+      bloomWideLayer.visible = false;
+      bloomWideLayer.filters = [];
+    }
     rootContainer.filters = [sw.filter, atmo.filter];
   };
 
@@ -276,6 +329,10 @@ export function createHybridPostFx(
       shockwaveHandle = null;
       atmosphereHandle = null;
       bloomLayer.filters = [];
+      if (bloomWideLayer) {
+        bloomWideLayer.visible = false;
+        bloomWideLayer.filters = [];
+      }
       rootContainer.filters = [];
     },
   };

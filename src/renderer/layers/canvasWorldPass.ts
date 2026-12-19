@@ -114,6 +114,7 @@ export interface CanvasWorldPassMutableState {
   viewportWidth: number;
   viewportHeight: number;
   lowQualityLighting: boolean;
+  deferredLightingActive: boolean;
   localHitstopSec: number;
   hitstopTargetId: number | null;
   parryPulseSec: number;
@@ -166,6 +167,7 @@ export function renderHubWorldPass(
     lowQuality: state.lowQualityLighting,
     lightsSnapshot: hubLightsSnap,
     isHub: true,
+    deferredLightingActive: state.deferredLightingActive,
   });
   drawShockwaves(ctx, world);
   drawDashGhosts(ctx, world);
@@ -208,7 +210,7 @@ export function renderGameplayWorldPass(
     state.factionWorldVisualState = buildFactionWorldVisualState(world);
     state.worldRegionVisualState = null;
     state.subBiomeAmbienceState = stepSubBiomeAmbience(state.subBiomeTracker, world, realDt);
-    drawBakedRoomArchitecture(ctx, world.room, palette, theme, getWorldRubbleVersion(world));
+    drawBakedRoomArchitecture(ctx, world.room, palette, theme, getWorldRubbleVersion(world), state.deferredLightingActive);
     drawBiomeAnimatedRoomDetails(ctx, world.room, palette, state.pulseClock);
   }
   drawFloorDecals(ctx, world, state.pulseClock);
@@ -310,6 +312,7 @@ export function renderGameplayWorldPass(
     lightsSnapshot: lightsSnap,
     corruptionClarityTimer: atmo.corruptionClarityTimer,
     degradeTier: atmo.budgetGuard.degradeTier,
+    deferredLightingActive: state.deferredLightingActive,
   });
 
   // 6. Diegetic Telegraph Pass B (Crisp Emissive Sightlines & Rims) strictly ABOVE darkness mask & <=2 HP pulse

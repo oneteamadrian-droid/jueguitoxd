@@ -55,6 +55,7 @@ export class CanvasRenderer implements IGameRenderer {
     viewportWidth: 1280,
     viewportHeight: 720,
     lowQualityLighting: false,
+    deferredLightingActive: false,
     localHitstopSec: 0,
     hitstopTargetId: null,
     parryPulseSec: 0,
@@ -216,6 +217,14 @@ export class CanvasRenderer implements IGameRenderer {
     if (this.passState.lowQualityLighting) this.passState.dynamicLightPool.count = 0;
   }
 
+  public setDeferredLightingActive(enabled: boolean): void {
+    this.passState.deferredLightingActive = Boolean(enabled);
+  }
+
+  public isDeferredLightingActive(): boolean {
+    return this.passState.deferredLightingActive;
+  }
+
   public notifyParryPulse(durationSec = 0.22): void {
     this.passState.parryPulseSec = Math.max(this.passState.parryPulseSec, durationSec);
   }
@@ -316,8 +325,13 @@ export class CanvasRenderer implements IGameRenderer {
 
     ctx.save();
     ctx.setTransform(ps.dpr, 0, 0, ps.dpr, 0, 0);
-    ctx.fillStyle = palette.voidFill;
-    ctx.fillRect(0, 0, this.viewportWidth, this.viewportHeight);
+    const transparentOuterVoid = ps.deferredLightingActive && phase !== 'hub' && !world.runtime.worldRegion;
+    if (transparentOuterVoid) {
+      ctx.clearRect(0, 0, this.viewportWidth, this.viewportHeight);
+    } else {
+      ctx.fillStyle = palette.voidFill;
+      ctx.fillRect(0, 0, this.viewportWidth, this.viewportHeight);
+    }
 
     ctx.save();
     ctx.translate(

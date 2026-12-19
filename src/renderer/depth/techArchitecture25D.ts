@@ -165,6 +165,7 @@ export function drawTechExtrudedWallBlock25D(
   wallThickness: number,
   _palette: BiomePalette,
   accentHex = '#67e8f9',
+  transparentVoid = false,
 ): void {
   const tW = b.x <= wallThickness + 2;
   const tE = b.x + b.w >= roomW - wallThickness - 2;
@@ -240,8 +241,12 @@ export function drawTechExtrudedWallBlock25D(
   const vr = tE ? roomW : b.x + b.w - rim;
   const vb = tS ? roomH : b.y + b.h - rim;
   if (vr - vx >= 44 && vb - vy >= 44) {
-    ctx.fillStyle = '#04070d';
-    ctx.fillRect(vx, vy, vr - vx, vb - vy);
+    if (transparentVoid) {
+      ctx.clearRect(vx, vy, vr - vx, vb - vy);
+    } else {
+      ctx.fillStyle = '#04070d';
+      ctx.fillRect(vx, vy, vr - vx, vb - vy);
+    }
     ctx.fillStyle = 'rgba(150, 182, 216, 0.12)';
     ctx.fillRect(vx, vb - 1, vr - vx, 1);
     ctx.fillRect(vr - 1, vy, 1, vb - vy);

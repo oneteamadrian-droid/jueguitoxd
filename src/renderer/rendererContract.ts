@@ -213,6 +213,10 @@ export interface IGameRenderer {
   setLowQualityLighting?(enabled: boolean): void;
   /** Optional quality level for selective emissive bloom ('high' | 'low' | 'off'). */
   setBloomQuality?(quality: BloomQuality): void;
+  /** Optional toggle indicating GPU deferred lighting owns room-wide shading & transparent outer void. */
+  setDeferredLightingActive?(enabled: boolean): void;
+  /** Optional accessor for whether deferred GPU lighting mode is currently active. */
+  isDeferredLightingActive?(): boolean;
   /** Optional visual parry rim pulse notification. */
   notifyParryPulse?(durationSec?: number): void;
   /** Optional sync of local presentation hitstop freeze state (co-op safe). */

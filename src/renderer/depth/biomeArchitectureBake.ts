@@ -111,9 +111,14 @@ export function getRoomArchitectureDescriptor(room: RoomLayout): RoomArchitectur
   };
 }
 
-function buildBakeKey(room: RoomLayout, aesthetic: AestheticThemeConfig, rubbleVersion: number): string {
+function buildBakeKey(
+  room: RoomLayout,
+  aesthetic: AestheticThemeConfig,
+  rubbleVersion: number,
+  transparentVoid: boolean,
+): string {
   const theme = resolveRoomVisualTheme(room);
-  return `${room.roomNumber}:${room.biomeId}:${theme}:${room.shape}:${room.width}x${room.height}:${aesthetic.id}:${rubbleVersion}:${room.wallBlocks.length}:${room.obstacles.length}`;
+  return `${room.roomNumber}:${room.biomeId}:${theme}:${room.shape}:${room.width}x${room.height}:${aesthetic.id}:${rubbleVersion}:${room.wallBlocks.length}:${room.obstacles.length}:${transparentVoid ? 1 : 0}`;
 }
 
 function drawCutoutsBaked(
@@ -123,6 +128,7 @@ function drawCutoutsBaked(
   aesthetic: AestheticThemeConfig,
   concretePattern: CanvasPattern | null,
   hatchPattern: CanvasPattern | null,
+  transparentVoid = false,
 ): void {
   const { width, height, wallBlocks } = room;
   const w = ARENA_CONFIG.wallThickness;
@@ -175,8 +181,12 @@ function drawCutoutsBaked(
     const vr = tE ? width : b.x + b.w - rim;
     const vb = tS ? height : b.y + b.h - rim;
     if (vr - vx >= 44 && vb - vy >= 44) {
-      ctx.fillStyle = palette.voidFill;
-      ctx.fillRect(vx, vy, vr - vx, vb - vy);
+      if (transparentVoid) {
+        ctx.clearRect(vx, vy, vr - vx, vb - vy);
+      } else {
+        ctx.fillStyle = palette.voidFill;
+        ctx.fillRect(vx, vy, vr - vx, vb - vy);
+      }
       ctx.strokeStyle = INK;
       ctx.lineWidth = 2.4;
       ctx.strokeRect(vx, vy, vr - vx, vb - vy);
@@ -197,6 +207,7 @@ export function bakeRoomArchitectureToContext(
   room: RoomLayout,
   palette: BiomePalette,
   aesthetic: AestheticThemeConfig,
+  transparentVoid = false,
 ): void {
   const { width, height, floorDetails, obstacles } = room;
   const w = ARENA_CONFIG.wallThickness;
@@ -212,7 +223,7 @@ export function bakeRoomArchitectureToContext(
     drawTechPerimeterWalls25D(ctx, room, desc, parapetH, facadeH);
     const accentHex = desc.theme === 'tech_maintenance_bay' || desc.theme === 'tech_outskirts_gate' ? '#fbbf24' : '#67e8f9';
     for (const b of room.wallBlocks) {
-      drawTechExtrudedWallBlock25D(ctx, b, width, height, w, palette, accentHex);
+      drawTechExtrudedWallBlock25D(ctx, b, width, height, w, palette, accentHex, transparentVoid);
     }
     return;
   }
@@ -367,7 +378,7 @@ export function bakeRoomArchitectureToContext(
   ctx.lineWidth = 3.4;
   ctx.strokeRect(w, w, innerW, innerH);
 
-  drawCutoutsBaked(ctx, room, palette, aesthetic, wallPattern, hatchPattern);
+  drawCutoutsBaked(ctx, room, palette, aesthetic, wallPattern, hatchPattern, transparentVoid);
 }
 
 export function getOrBakeRoomArchitecture(
@@ -375,9 +386,10 @@ export function getOrBakeRoomArchitecture(
   palette: BiomePalette,
   aesthetic: AestheticThemeConfig,
   rubbleVersion: number,
+  transparentVoid = false,
 ): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
-  const key = buildBakeKey(room, aesthetic, rubbleVersion);
+  const key = buildBakeKey(room, aesthetic, rubbleVersion, transparentVoid);
   for (let i = 0; i < roomBakeCache.length; i++) {
     if (roomBakeCache[i].key === key) return roomBakeCache[i].canvas;
   }
@@ -386,7 +398,7 @@ export function getOrBakeRoomArchitecture(
   off.height = Math.max(1, Math.round(room.height));
   const octx = off.getContext('2d');
   if (!octx) return null;
-  bakeRoomArchitectureToContext(octx, room, palette, aesthetic);
+  bakeRoomArchitectureToContext(octx, room, palette, aesthetic, transparentVoid);
   if (roomBakeCache.length >= MAX_BAKED_ROOMS) roomBakeCache.shift();
   roomBakeCache.push({ key, canvas: off });
   return off;
@@ -398,8 +410,9 @@ export function drawBakedRoomArchitecture(
   palette: BiomePalette,
   aesthetic: AestheticThemeConfig,
   rubbleVersion: number,
+  transparentVoid = false,
 ): void {
-  const baked = getOrBakeRoomArchitecture(room, palette, aesthetic, rubbleVersion);
+  const baked = getOrBakeRoomArchitecture(room, palette, aesthetic, rubbleVersion, transparentVoid);
   if (baked) ctx.drawImage(baked, 0, 0);
-  else bakeRoomArchitectureToContext(ctx, room, palette, aesthetic);
+  else bakeRoomArchitectureToContext(ctx, room, palette, aesthetic, transparentVoid);
 }
