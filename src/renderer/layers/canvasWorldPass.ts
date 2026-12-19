@@ -206,7 +206,7 @@ export function renderGameplayWorldPass(
     drawBakedRoomArchitecture(ctx, world.room, palette, theme, getWorldRubbleVersion(world));
     drawBiomeAnimatedRoomDetails(ctx, world.room, palette, state.pulseClock);
   }
-  drawFloorDecals(ctx, world);
+  drawFloorDecals(ctx, world, state.pulseClock);
   drawBiomeTraps(ctx, world, state.pulseClock);
   drawArenaFloorProps(ctx, world, palette, state.pulseClock);
 
@@ -298,6 +298,7 @@ export function renderGameplayWorldPass(
     lowQuality: state.lowQualityLighting,
     lightsSnapshot: lightsSnap,
     corruptionClarityTimer: atmo.corruptionClarityTimer,
+    degradeTier: atmo.budgetGuard.degradeTier,
   });
 
   // 6. Enemy & Boss ground telegraphs strictly ABOVE darkness mask, synergy/Peak VFX & <=2 HP pulse

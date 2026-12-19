@@ -17,11 +17,19 @@ import { getActiveSectorLookup, getRegionCoverHp } from '../../systems/worldRegi
 import type { DynamicLight2D, DynamicLightsSnapshot } from '../rendererContract';
 import { lerp } from './drawUtils';
 import { resolveRoomLightingMood, type RoomLightingMood } from './roomAtmosphere';
+import {
+  applyDynamicLightShadowOcclusion,
+  applyHeroConeShadowOcclusion,
+  collectRoomShadowOccluders,
+  createShadowOccluderPool,
+} from './shadowOcclusion2D';
 
 export const LIGHTMAP_SCALE = 0.33;
-export const HERO_AURA_RADIUS_PX = 175;
-export const HERO_CONE_RANGE_PX = 380;
-export const MAX_LIGHT_SPILL_ALPHA = 0.22;
+export const HERO_AURA_RADIUS_PX = 148;
+export const HERO_CONE_RANGE_PX = 410;
+export const MAX_LIGHT_SPILL_ALPHA = 0.28;
+
+const sharedOccluderPool = createShadowOccluderPool();
 
 export interface BiomeLightingProfile {
   readonly biomeId: BiomeId;
@@ -33,11 +41,11 @@ export interface BiomeLightingProfile {
 }
 
 export const BIOME_LIGHTING_PROFILES: Record<BiomeId, BiomeLightingProfile> = {
-  tech: { biomeId: 'tech', darknessTint: '#060b14', baseDarkness: { dramatic: 0.54, balanced: 0.42, bright_atrium: 0.28 }, heroConeTint: '#c8e4ff', rimFeel: 'Cold industrial tactical beam', keyLightAngleRad: -Math.PI * 0.68 },
-  lava: { biomeId: 'lava', darknessTint: '#160705', baseDarkness: { dramatic: 0.56, balanced: 0.44, bright_atrium: 0.30 }, heroConeTint: '#ffd4a3', rimFeel: 'Deep volcanic char + ember glow', keyLightAngleRad: -Math.PI * 0.58 },
-  ice: { biomeId: 'ice', darknessTint: '#06111e', baseDarkness: { dramatic: 0.50, balanced: 0.38, bright_atrium: 0.25 }, heroConeTint: '#d6f3ff', rimFeel: 'Crisp glacial blue shadow', keyLightAngleRad: -Math.PI * 0.72 },
-  toxic: { biomeId: 'toxic', darknessTint: '#071209', baseDarkness: { dramatic: 0.56, balanced: 0.44, bright_atrium: 0.30 }, heroConeTint: '#d2f5b0', rimFeel: 'Heavy corroded gloom', keyLightAngleRad: -Math.PI * 0.62 },
-  void: { biomeId: 'void', darknessTint: '#090414', baseDarkness: { dramatic: 0.60, balanced: 0.48, bright_atrium: 0.32 }, heroConeTint: '#e4ccff', rimFeel: 'Oppressive abyssal contrast', keyLightAngleRad: -Math.PI * 0.5 },
+  tech: { biomeId: 'tech', darknessTint: '#040811', baseDarkness: { dramatic: 0.72, balanced: 0.62, bright_atrium: 0.44 }, heroConeTint: '#b8dcff', rimFeel: 'Cold dark-industrial tactical beam', keyLightAngleRad: -Math.PI * 0.68 },
+  lava: { biomeId: 'lava', darknessTint: '#140504', baseDarkness: { dramatic: 0.70, balanced: 0.58, bright_atrium: 0.42 }, heroConeTint: '#ffd4a3', rimFeel: 'Deep volcanic char + ember glow', keyLightAngleRad: -Math.PI * 0.58 },
+  ice: { biomeId: 'ice', darknessTint: '#040d18', baseDarkness: { dramatic: 0.64, balanced: 0.52, bright_atrium: 0.37 }, heroConeTint: '#d6f3ff', rimFeel: 'Crisp glacial blue shadow', keyLightAngleRad: -Math.PI * 0.72 },
+  toxic: { biomeId: 'toxic', darknessTint: '#050f07', baseDarkness: { dramatic: 0.70, balanced: 0.58, bright_atrium: 0.42 }, heroConeTint: '#d2f5b0', rimFeel: 'Heavy corroded gloom', keyLightAngleRad: -Math.PI * 0.62 },
+  void: { biomeId: 'void', darknessTint: '#070311', baseDarkness: { dramatic: 0.76, balanced: 0.62, bright_atrium: 0.46 }, heroConeTint: '#e4ccff', rimFeel: 'Oppressive abyssal contrast', keyLightAngleRad: -Math.PI * 0.5 },
 };
 
 export interface EffectiveDarknessParams {
@@ -46,15 +54,16 @@ export interface EffectiveDarknessParams {
   readonly localPlayerHp: number;
   readonly corruptionClarityTimer?: number;
   readonly isHub?: boolean;
+  readonly degradeTier?: number;
 }
 
 /** Pure helper computing effective room darkness opacity with low-HP, clarity, and Hub easing. */
 export function computeEffectiveDarknessAlpha(params: EffectiveDarknessParams): number {
   const profile = BIOME_LIGHTING_PROFILES[params.biomeId] ?? BIOME_LIGHTING_PROFILES.tech;
   let alpha = profile.baseDarkness[params.mood] ?? profile.baseDarkness.balanced;
-  if (params.isHub) alpha *= 0.55;
-  if (params.localPlayerHp > 0 && params.localPlayerHp <= 2) alpha *= 0.78;
-  if ((params.corruptionClarityTimer ?? 0) > 0) alpha *= 0.72;
+  if (params.isHub) alpha *= 0.58;
+  if (params.localPlayerHp > 0 && params.localPlayerHp <= 2) alpha *= 0.74;
+  if ((params.corruptionClarityTimer ?? 0) > 0) alpha *= 0.68;
   return alpha < 0 ? 0 : alpha > 0.85 ? 0.85 : alpha;
 }
 
@@ -202,6 +211,7 @@ export interface DramaticLightingPassParams {
   readonly lightsSnapshot: DynamicLightsSnapshot;
   readonly corruptionClarityTimer?: number;
   readonly isHub?: boolean;
+  readonly degradeTier?: number;
 }
 
 /**
@@ -252,30 +262,9 @@ export function drawDramaticLightingPass(
 
   const heroX = lerp(me.prevX, me.x, params.alpha);
   const heroY = lerp(me.prevY, me.y, params.alpha);
-  for (let i = 0; i < world.players.length; i++) {
-    const p = world.players[i];
-    if (p.hp <= 0 && !p.downed) continue;
-    const isLocal = p.slot === world.localSlot;
-    drawCutoutDisc(lctx, cutout, lerp(p.prevX, p.x, params.alpha), lerp(p.prevY, p.y, params.alpha), isLocal ? HERO_AURA_RADIUS_PX : 145, isLocal ? 0.96 : 0.85);
-  }
-
   const coneActive = me.hp > 0 && (!isHub || pointer.inside);
   const aimAngle = pointer.inside ? Math.atan2(pointer.worldY - heroY, pointer.worldX - heroX) : me.aimAngle;
-  if (coneActive) {
-    const coneCutout = getTacticalConeCutoutSprite();
-    if (coneCutout) drawOrientedCone(lctx, coneCutout, heroX, heroY, aimAngle, HERO_CONE_RANGE_PX, isHub ? 0.55 : me.hp <= 2 ? 0.94 : 0.86);
-  }
-
-  if (isHub) {
-    const hub = getCityHubState(world);
-    if (hub) {
-      drawCutoutDisc(lctx, cutout, hub.spawnPoint.x, hub.spawnPoint.y, 220, 0.65);
-      for (let i = 0; i < hub.stations.length; i++) {
-        const st = hub.stations[i];
-        drawCutoutDisc(lctx, cutout, st.x, st.y, 165 * (1 + Math.sin(pulseClock * 2.8 + i * 1.4) * 0.04), 0.72);
-      }
-    }
-  }
+  const castShadows = !params.lowQuality && isCosmeticFeatureEnabled(params.degradeTier ?? 0, 'light_aware_shadows');
 
   // Dynamic combat & room lights with deterministic flicker (zero Math.random)
   const lights = params.lightsSnapshot.lights;
@@ -286,7 +275,39 @@ export function drawDramaticLightingPass(
     const freq = l.category === 'brazier' ? 7.8 : l.category === 'portal' ? 4.2 : 5.6;
     const amp = l.category === 'brazier' ? 0.06 : 0.035;
     const flicker = isFlicker ? 1 + Math.sin(pulseClock * freq + l.x * 0.037 + l.y * 0.053 + i * 1.7) * amp : 1;
-    drawCutoutDisc(lctx, cutout, l.x, l.y, l.radius * 1.18 * flicker, Math.min(0.95, 0.42 + l.alpha * 1.85));
+    drawCutoutDisc(lctx, cutout, l.x, l.y, l.radius * 1.2 * flicker, Math.min(0.96, 0.46 + l.alpha * 1.9));
+  }
+
+  if (coneActive) {
+    const coneCutout = getTacticalConeCutoutSprite();
+    if (coneCutout) drawOrientedCone(lctx, coneCutout, heroX, heroY, aimAngle, HERO_CONE_RANGE_PX, isHub ? 0.62 : me.hp <= 2 ? 0.98 : 0.94);
+  }
+
+  // Real-time 2D shadow occlusion wedges re-darkened behind geometry (skipped on lowQuality/degraded tier)
+  if (castShadows) {
+    collectRoomShadowOccluders(world, sharedOccluderPool, heroX, heroY);
+    if (coneActive) {
+      applyHeroConeShadowOcclusion(lctx, heroX, heroY, aimAngle, HERO_CONE_RANGE_PX, sharedOccluderPool, profile.darknessTint, effectiveAlpha, lightmapState.scale, camera.x, camera.y);
+    }
+    applyDynamicLightShadowOcclusion(lctx, lights, sharedOccluderPool, profile.darknessTint, effectiveAlpha, heroX, heroY);
+  }
+
+  // Hero proximity self-aura & Hub beacons carved AFTER shadow wedges so hero space stays crisp
+  for (let i = 0; i < world.players.length; i++) {
+    const p = world.players[i];
+    if (p.hp <= 0 && !p.downed) continue;
+    const isLocal = p.slot === world.localSlot;
+    drawCutoutDisc(lctx, cutout, lerp(p.prevX, p.x, params.alpha), lerp(p.prevY, p.y, params.alpha), isLocal ? HERO_AURA_RADIUS_PX : 132, isLocal ? 0.98 : 0.88);
+  }
+  if (isHub) {
+    const hub = getCityHubState(world);
+    if (hub) {
+      drawCutoutDisc(lctx, cutout, hub.spawnPoint.x, hub.spawnPoint.y, 220, 0.72);
+      for (let i = 0; i < hub.stations.length; i++) {
+        const st = hub.stations[i];
+        drawCutoutDisc(lctx, cutout, st.x, st.y, 165 * (1 + Math.sin(pulseClock * 2.8 + i * 1.4) * 0.04), 0.76);
+      }
+    }
   }
   lctx.restore();
 
@@ -303,20 +324,20 @@ export function drawDramaticLightingPass(
 
   if (params.lowQuality) return;
 
-  // 4. Restrained additive colored light-spill pass (`lighter`, capped alpha <= 0.22)
+  // 4. Restrained additive colored light-spill pass (`lighter`, capped alpha <= 0.28)
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   if (coneActive) {
-    const coloredCone = getCached(coloredConeCache, profile.heroConeTint, MAX_CONE_CACHE, () => buildConeSprite(profile.heroConeTint, 0.78, 0.34));
-    if (coloredCone) drawOrientedCone(ctx, coloredCone, heroX, heroY, aimAngle, HERO_CONE_RANGE_PX * 0.94, isHub ? 0.042 : 0.082);
+    const coloredCone = getCached(coloredConeCache, profile.heroConeTint, MAX_CONE_CACHE, () => buildConeSprite(profile.heroConeTint, 0.86, 0.38));
+    if (coloredCone) drawOrientedCone(ctx, coloredCone, heroX, heroY, aimAngle, HERO_CONE_RANGE_PX * 0.96, isHub ? 0.05 : biomeId === 'tech' ? 0.135 : 0.105);
   }
   for (let i = 0; i < lights.length; i++) {
     const l = lights[i];
     if (l.category === 'player' || l.alpha <= 0.01) continue;
     const spill = getCached(lightSpillCache, l.color, MAX_SPILL_CACHE, () => makeRadialSprite(128, l.color, 0.35, l.color));
     if (!spill) continue;
-    ctx.globalAlpha = Math.min(MAX_LIGHT_SPILL_ALPHA, l.alpha * 0.72);
-    const r = l.radius * 1.05;
+    ctx.globalAlpha = Math.min(MAX_LIGHT_SPILL_ALPHA, l.alpha * 0.88);
+    const r = l.radius * 1.08;
     ctx.drawImage(spill, l.x - r, l.y - r, r * 2, r * 2);
   }
   ctx.restore();

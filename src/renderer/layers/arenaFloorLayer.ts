@@ -1,8 +1,8 @@
 import { ARENA_CONFIG, type AestheticThemeConfig, type BiomePalette } from '../../core/config';
 import type { World } from '../../core/World';
 import { hashDeterministic } from './arenaPropsLayer';
-import { INK } from './drawUtils';
 import { drawOrganicBiomeTraps } from './biomeTrapsLayer';
+import { drawPhysicalFloorDecal } from './combatScarsUtil';
 import {
   drawArchitecturalFloorMotifs,
   drawRoomAtmosphereWash,
@@ -177,61 +177,10 @@ export function drawStyledFloor(
   ctx.restore();
 }
 
-export function drawFloorDecals(ctx: CanvasRenderingContext2D, world: World): void {
+export function drawFloorDecals(ctx: CanvasRenderingContext2D, world: World, pulseClock = 0): void {
+  const isTech = world.room.biomeId === 'tech';
   for (let i = 0; i < world.floorDecals.length; i++) {
-    const d = world.floorDecals[i];
-    ctx.save();
-    ctx.translate(d.x, d.y);
-    ctx.rotate(d.rotation);
-    ctx.globalAlpha = d.alpha;
-
-    if (d.kind === 'scorch') {
-      // Hard-edged comic blast scorch + dark ink core
-      ctx.fillStyle = 'rgba(6, 6, 9, 0.55)';
-      ctx.beginPath();
-      ctx.arc(0, 0, d.radius * 0.88, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = d.color;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(0, 0, d.radius * 0.65, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (d.kind === 'slash') {
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 3.8;
-      ctx.beginPath();
-      ctx.moveTo(-d.radius, -3);
-      ctx.lineTo(d.radius, 3);
-      ctx.stroke();
-      ctx.strokeStyle = d.color;
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-    } else if (d.kind === 'crack') {
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(-d.radius * 0.8, -d.radius * 0.4);
-      ctx.lineTo(0, 0);
-      ctx.lineTo(d.radius * 0.8, d.radius * 0.3);
-      ctx.moveTo(0, 0);
-      ctx.lineTo(-d.radius * 0.3, d.radius * 0.7);
-      ctx.stroke();
-    } else {
-      // Sharp angular comic ink battle splatter
-      ctx.fillStyle = d.color;
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(d.radius * 0.72, 0);
-      ctx.lineTo(0, d.radius * 0.46);
-      ctx.lineTo(-d.radius * 0.65, d.radius * 0.2);
-      ctx.lineTo(-d.radius * 0.4, -d.radius * 0.55);
-      ctx.lineTo(d.radius * 0.35, -d.radius * 0.4);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-    ctx.restore();
+    drawPhysicalFloorDecal(ctx, world.floorDecals[i], pulseClock, isTech);
   }
 }
 

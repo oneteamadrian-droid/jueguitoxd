@@ -7,6 +7,7 @@ import type { BiomePalette } from '../../core/config';
 import type { TacticalPropEntity } from '../../core/world/tacticalRoomProps';
 import { INK } from '../layers/drawUtils';
 import { computeRubbleFallZ, DEPTH_25D, drawAnchoredShadow } from './depth25DMetrics';
+import { drawTechPropMaterialOverlay } from './techArchitecture25D';
 
 function drawPromptTag(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, color: string): void {
   ctx.save();
@@ -98,7 +99,8 @@ function drawCollapsiblePillar(
   ctx.fillRect(bx + 3, by - extrudeH + 2, bw - 6, 2);
 
   // Structural fracture cracks glowing brighter as pillar weakens
-  ctx.strokeStyle = prop.state === 'telegraph' || dmgRatio > 0.4 ? '#f97316' : INK;
+  const isTech = prop.biomeId === 'tech';
+  ctx.strokeStyle = prop.state === 'telegraph' || dmgRatio > 0.4 ? '#f97316' : isTech ? '#0b1018' : INK;
   ctx.lineWidth = prop.state === 'telegraph' ? 2.6 : 1.8;
   ctx.beginPath();
   ctx.moveTo(x - 10, by - extrudeH + 8);
@@ -111,9 +113,13 @@ function drawCollapsiblePillar(
   }
   ctx.stroke();
 
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.8;
-  ctx.strokeRect(bx, by - extrudeH, bw, bh + extrudeH);
+  if (isTech) {
+    drawTechPropMaterialOverlay(ctx, bx, by - extrudeH, bw, bh + extrudeH, prop.state === 'telegraph' ? '#fb923c' : '#67e8f9', 0.72 + 0.28 * Math.sin(clock * 3.4 + prop.id));
+  } else {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.8;
+    ctx.strokeRect(bx, by - extrudeH, bw, bh + extrudeH);
+  }
   ctx.restore();
 }
 
@@ -155,19 +161,22 @@ function drawElementalRelay(
 
   drawAnchoredShadow(ctx, x, y + radius * 0.6, radius * 1.15, radius * 0.5, 0, 0.72);
   // 2.5D Pedestal base
-  ctx.fillStyle = '#1b1f29';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.6;
+  const isTech = biomeId === 'tech';
+  ctx.fillStyle = isTech ? '#161e2b' : '#1b1f29';
   ctx.fillRect(x - 18, y - 14, 36, 26);
-  ctx.strokeRect(x - 18, y - 14, 36, 26);
-  ctx.fillStyle = '#2d3344';
+  ctx.fillStyle = isTech ? '#232e40' : '#2d3344';
   ctx.fillRect(x - 15, y - 12, 30, 12);
+  if (isTech) {
+    drawTechPropMaterialOverlay(ctx, x - 18, y - 14, 36, 26, active ? color : '#334155', active ? 0.85 : 0.3);
+  } else {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.6;
+    ctx.strokeRect(x - 18, y - 14, 36, 26);
+  }
 
   // Floating biome elemental core
   const coreY = y - 16 - hoverZ;
   ctx.fillStyle = prop.hitFlashTimer > 0 ? '#ffffff' : active ? color : '#3f4552';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.4;
   ctx.beginPath();
   if (biomeId === 'ice' || biomeId === 'void') {
     ctx.moveTo(x, coreY - 14);
@@ -179,7 +188,15 @@ function drawElementalRelay(
     ctx.arc(x, coreY, 10.5, 0, Math.PI * 2);
   }
   ctx.fill();
-  ctx.stroke();
+  if (!isTech) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+  } else if (active) {
+    ctx.strokeStyle = 'rgba(226, 244, 255, 0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
 
   if (active) {
     ctx.fillStyle = '#f8fafc';
@@ -233,13 +250,18 @@ function drawConduitSwitch(
   }
 
   drawAnchoredShadow(ctx, x, y + 12, 22, 9, 0, 0.68);
-  ctx.fillStyle = '#1c202a';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.6;
+  const isTech = prop.biomeId === 'tech';
+  ctx.fillStyle = isTech ? '#161e2b' : '#1c202a';
   ctx.fillRect(x - 17, y - 20, 34, 30);
-  ctx.strokeRect(x - 17, y - 20, 34, 30);
-  ctx.fillStyle = '#2d3444';
+  ctx.fillStyle = isTech ? '#232e40' : '#2d3444';
   ctx.fillRect(x - 14, y - 18, 28, 13);
+  if (isTech) {
+    drawTechPropMaterialOverlay(ctx, x - 17, y - 20, 34, 30, active ? beamCol : '#334155', active ? 0.78 : 0.25);
+  } else {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.6;
+    ctx.strokeRect(x - 17, y - 20, 34, 30);
+  }
 
   // Emitter nozzle pointing along discharge direction
   ctx.save();
@@ -247,7 +269,7 @@ function drawConduitSwitch(
   ctx.rotate(prop.dirAngle);
   ctx.fillStyle = active ? beamCol : '#525866';
   ctx.fillRect(4, -4, 15, 8);
-  ctx.strokeRect(4, -4, 15, 8);
+  if (!isTech) ctx.strokeRect(4, -4, 15, 8);
   ctx.restore();
 
   const blink = 0.55 + 0.45 * Math.sin(clock * 6);
@@ -333,9 +355,13 @@ function drawDestructibleBarricade(
   ctx.fillRect(x - bw * 0.5 + 2, y - bh * 0.5 - extrudeH + 2, bw - 4, bh * 0.78);
   ctx.fillStyle = palette.pillarHighlight;
   ctx.fillRect(x - bw * 0.35, y - bh * 0.5 - extrudeH + 5, bw * 0.7, 3);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.6;
-  ctx.strokeRect(x - bw * 0.5, y - bh * 0.5 - extrudeH, bw, bh + extrudeH);
+  if (prop.biomeId === 'tech') {
+    drawTechPropMaterialOverlay(ctx, x - bw * 0.5, y - bh * 0.5 - extrudeH, bw, bh + extrudeH, '#fbbf24', 0.8);
+  } else {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.6;
+    ctx.strokeRect(x - bw * 0.5, y - bh * 0.5 - extrudeH, bw, bh + extrudeH);
+  }
   ctx.restore();
 }
 

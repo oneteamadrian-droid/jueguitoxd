@@ -11,6 +11,8 @@ import { INK } from '../layers/drawUtils';
 import { getComicHatchPattern, getConcreteGrainPattern } from '../layers/surfaceCache';
 import { drawBiomeFloorInlays, drawExtrudedNorthWallModules } from './biomeArchitectureMotifs';
 import { DEPTH_25D, hashString32, hashVisual32 } from './depth25DMetrics';
+import { drawTechExtrudedWallBlock25D, drawTechPerimeterWalls25D } from './techArchitecture25D';
+import { bakeTechRoomFloorAndAO } from './techBiomeMaterialBake';
 
 export interface RoomArchitectureDescriptor {
   biomeId: BiomeId;
@@ -202,6 +204,18 @@ export function bakeRoomArchitectureToContext(
   const innerH = height - w * 2;
   const desc = getRoomArchitectureDescriptor(room);
   const seed = hashString32(`${room.roomNumber}:${room.biomeId}:${desc.theme}:${room.shape}`);
+  const isTech = room.biomeId === 'tech' && !room.isBonusRoom;
+  if (isTech) {
+    bakeTechRoomFloorAndAO(ctx, room, desc, palette, seed);
+    const parapetH = Math.max(16, w - Math.min(26, Math.round(DEPTH_25D.northWallExtrudeH * 0.68)));
+    const facadeH = w - parapetH;
+    drawTechPerimeterWalls25D(ctx, room, desc, parapetH, facadeH);
+    const accentHex = desc.theme === 'tech_maintenance_bay' || desc.theme === 'tech_outskirts_gate' ? '#fbbf24' : '#67e8f9';
+    for (const b of room.wallBlocks) {
+      drawTechExtrudedWallBlock25D(ctx, b, width, height, w, palette, accentHex);
+    }
+    return;
+  }
   const concretePattern = getConcreteGrainPattern(ctx, room.isBonusRoom ? 'sanctuary' : palette.id);
   const wallPattern = getConcreteGrainPattern(ctx, `${palette.id}:wall`);
   const hatchPattern = getComicHatchPattern(ctx, '#060609', 7, 1.5);
