@@ -2,6 +2,7 @@ import type { EnemyEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { getBossConfig } from '../../data/bosses';
 import { traceRegularPolygon } from './bossSilhouettesLayer';
+import { computeDiegeticGroundAlpha, drawDiegeticLaserSightline } from './diegeticTelegraphPrimitives';
 
 /**
  * Draws sharp, high-contrast sigil telegraphs (<150ms readability) for boss windups
@@ -71,21 +72,7 @@ export function drawBossTelegraphsAndSigils(
     const len = kind === 'sniper' ? 680 : 440;
     const ex = drawX + Math.cos(e.telegraphAngle) * len;
     const ey = drawY + Math.sin(e.telegraphAngle) * len;
-    ctx.strokeStyle = isHeavy ? '#d92638' : kind === 'sniper' ? cfg.accentColor : '#ef4444';
-    ctx.lineWidth = (isHeavy ? 4.8 : 3) + progress * 4.2;
-    ctx.globalAlpha = 0.55 + progress * 0.45;
-    ctx.setLineDash([12, 6]);
-    ctx.beginPath();
-    ctx.moveTo(drawX, drawY);
-    ctx.lineTo(ex, ey);
-    ctx.stroke();
-    if (isHeavy) {
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 1.8 + progress * 2.0;
-      ctx.setLineDash([]);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
+    drawDiegeticLaserSightline(ctx, drawX, drawY, ex, ey, progress, isHeavy, e.attackTimer <= 0.16, isHeavy ? 22 : 0);
   } else {
     // Geometric sigil floor circle + directional rune spikes
     ctx.translate(drawX, drawY);
@@ -107,40 +94,32 @@ export function drawBossTelegraphsAndSigils(
   ctx.restore();
 }
 
-/** Renders active BossBeamTelegraph corridors across the arena floor. */
+/** Renders active BossBeamTelegraph corridors as sleek diegetic laser rails across the arena floor. */
 export function drawBossBeamTelegraphs(
   ctx: CanvasRenderingContext2D,
   world: World,
-  pulseClock: number,
+  _pulseClock: number,
 ): void {
   if (world.bossBeams.length === 0) return;
-  for (let i = 0; i < world.bossBeams.length; i++) {
+  const count = world.bossBeams.length;
+  for (let i = 0; i < count; i++) {
     const b = world.bossBeams[i];
     const progress = 1 - Math.max(0, b.timer / Math.max(0.01, b.maxTimer));
-    const flicker = 0.78 + 0.22 * Math.sin(pulseClock * 28 + b.id);
+    const heavyBeam = Boolean(b.isHeavyTelegraph || b.damage >= 2);
+    const lockFlash = b.timer <= 0.16;
 
     ctx.save();
     ctx.lineCap = 'butt';
-    // Outer danger band (crimson-gold double core for 2-HP heavy beams)
-    const heavyBeam = Boolean(b.isHeavyTelegraph || b.damage >= 2);
-    ctx.strokeStyle = heavyBeam ? '#d92638' : b.color;
-    ctx.globalAlpha = (heavyBeam ? 0.24 : 0.15) + progress * 0.36 * flicker;
-    ctx.lineWidth = heavyBeam ? b.width + 4 : b.width;
+    // Restrained ground corridor tint (<= 0.14 alpha)
+    ctx.strokeStyle = heavyBeam ? '#dc2626' : b.color;
+    ctx.globalAlpha = computeDiegeticGroundAlpha(progress, heavyBeam, count);
+    ctx.lineWidth = b.width;
     ctx.beginPath();
     ctx.moveTo(b.x1, b.y1);
     ctx.lineTo(b.x2, b.y2);
     ctx.stroke();
-
-    // Inner lock-on vector core
-    ctx.strokeStyle = heavyBeam ? '#fbbf24' : '#ffffff';
-    ctx.globalAlpha = 0.45 + progress * 0.55;
-    ctx.lineWidth = (heavyBeam ? 2.6 : 1.6) + progress * 4.5;
-    ctx.setLineDash(progress > 0.75 ? [] : [10, 6]);
-    ctx.beginPath();
-    ctx.moveTo(b.x1, b.y1);
-    ctx.lineTo(b.x2, b.y2);
-    ctx.stroke();
-    ctx.setLineDash([]);
     ctx.restore();
+
+    drawDiegeticLaserSightline(ctx, b.x1, b.y1, b.x2, b.y2, progress, heavyBeam, lockFlash, b.width);
   }
 }

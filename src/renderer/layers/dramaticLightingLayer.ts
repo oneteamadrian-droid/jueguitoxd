@@ -25,8 +25,8 @@ import {
 } from './shadowOcclusion2D';
 
 export const LIGHTMAP_SCALE = 0.33;
-export const HERO_AURA_RADIUS_PX = 148;
-export const HERO_CONE_RANGE_PX = 410;
+export const HERO_AURA_RADIUS_PX = 155;
+export const HERO_CONE_RANGE_PX = 420;
 export const MAX_LIGHT_SPILL_ALPHA = 0.28;
 
 const sharedOccluderPool = createShadowOccluderPool();
@@ -41,7 +41,7 @@ export interface BiomeLightingProfile {
 }
 
 export const BIOME_LIGHTING_PROFILES: Record<BiomeId, BiomeLightingProfile> = {
-  tech: { biomeId: 'tech', darknessTint: '#040811', baseDarkness: { dramatic: 0.72, balanced: 0.62, bright_atrium: 0.44 }, heroConeTint: '#b8dcff', rimFeel: 'Cold dark-industrial tactical beam', keyLightAngleRad: -Math.PI * 0.68 },
+  tech: { biomeId: 'tech', darknessTint: '#03060d', baseDarkness: { dramatic: 0.80, balanced: 0.72, bright_atrium: 0.52 }, heroConeTint: '#7dd3fc', rimFeel: 'Cold dark-industrial tactical beam', keyLightAngleRad: -Math.PI * 0.68 },
   lava: { biomeId: 'lava', darknessTint: '#140504', baseDarkness: { dramatic: 0.70, balanced: 0.58, bright_atrium: 0.42 }, heroConeTint: '#ffd4a3', rimFeel: 'Deep volcanic char + ember glow', keyLightAngleRad: -Math.PI * 0.58 },
   ice: { biomeId: 'ice', darknessTint: '#040d18', baseDarkness: { dramatic: 0.64, balanced: 0.52, bright_atrium: 0.37 }, heroConeTint: '#d6f3ff', rimFeel: 'Crisp glacial blue shadow', keyLightAngleRad: -Math.PI * 0.72 },
   toxic: { biomeId: 'toxic', darknessTint: '#050f07', baseDarkness: { dramatic: 0.70, balanced: 0.58, bright_atrium: 0.42 }, heroConeTint: '#d2f5b0', rimFeel: 'Heavy corroded gloom', keyLightAngleRad: -Math.PI * 0.62 },
@@ -62,7 +62,7 @@ export function computeEffectiveDarknessAlpha(params: EffectiveDarknessParams): 
   const profile = BIOME_LIGHTING_PROFILES[params.biomeId] ?? BIOME_LIGHTING_PROFILES.tech;
   let alpha = profile.baseDarkness[params.mood] ?? profile.baseDarkness.balanced;
   if (params.isHub) alpha *= 0.58;
-  if (params.localPlayerHp > 0 && params.localPlayerHp <= 2) alpha *= 0.74;
+  if (params.localPlayerHp > 0 && params.localPlayerHp <= 2) alpha *= 0.72;
   if ((params.corruptionClarityTimer ?? 0) > 0) alpha *= 0.68;
   return alpha < 0 ? 0 : alpha > 0.85 ? 0.85 : alpha;
 }
@@ -329,7 +329,7 @@ export function drawDramaticLightingPass(
   ctx.globalCompositeOperation = 'lighter';
   if (coneActive) {
     const coloredCone = getCached(coloredConeCache, profile.heroConeTint, MAX_CONE_CACHE, () => buildConeSprite(profile.heroConeTint, 0.86, 0.38));
-    if (coloredCone) drawOrientedCone(ctx, coloredCone, heroX, heroY, aimAngle, HERO_CONE_RANGE_PX * 0.96, isHub ? 0.05 : biomeId === 'tech' ? 0.135 : 0.105);
+    if (coloredCone) drawOrientedCone(ctx, coloredCone, heroX, heroY, aimAngle, HERO_CONE_RANGE_PX * 0.96, isHub ? 0.05 : biomeId === 'tech' ? 0.09 : 0.105);
   }
   for (let i = 0; i < lights.length; i++) {
     const l = lights[i];

@@ -47,6 +47,7 @@ import { drawFloatingTexts, drawParticles, drawProjectiles } from './combatFeedb
 import {
   drawBeamFlashes,
   drawMortarTelegraphs,
+  drawMortarTelegraphsUnderlay,
   drawShockwaves,
   drawSlashes,
   drawStatusZones,
@@ -90,7 +91,11 @@ import {
   drawSystemicWorldLayer,
   type SystemicWorldVisualState,
 } from './systemicWorldLayer';
-import { drawUnifiedEnemyOverlays, drawUnifiedTelegraphsGround } from './unifiedTelegraphLayer';
+import {
+  drawUnifiedEnemyOverlays,
+  drawUnifiedTelegraphsGround,
+  drawUnifiedTelegraphsGroundUnderlay,
+} from './unifiedTelegraphLayer';
 import { buildWorldRegionVisualState, drawWorldRegionSector } from './worldRegionLayer';
 import {
   buildCrucibleEndgameVisualState,
@@ -272,6 +277,11 @@ export function renderGameplayWorldPass(
   drawDashGhosts(ctx, world);
   drawTurretPods(ctx, world);
 
+  // 3b. Diegetic Telegraph Pass A (restrained ground halos <= 0.14 alpha strictly BELOW Y-sorted actors)
+  state.enemyVisualState = collectEnemyEncounterVisualState(world);
+  drawMortarTelegraphsUnderlay(ctx, world);
+  drawUnifiedTelegraphsGroundUnderlay(ctx, state.enemyVisualState);
+
   // 4. True 2.5D Y-sorted world queue
   drawYSortedWorld(
     ctx,
@@ -301,8 +311,7 @@ export function renderGameplayWorldPass(
     degradeTier: atmo.budgetGuard.degradeTier,
   });
 
-  // 6. Enemy & Boss ground telegraphs strictly ABOVE darkness mask, synergy/Peak VFX & <=2 HP pulse
-  state.enemyVisualState = collectEnemyEncounterVisualState(world);
+  // 6. Diegetic Telegraph Pass B (razor-thin emissive sightlines & converging reticles ABOVE darkness mask)
   drawMortarTelegraphs(ctx, world);
   drawBossBeamTelegraphs(ctx, world, state.pulseClock);
   drawUnifiedTelegraphsGround(ctx, world, state.enemyVisualState, state.pulseClock);

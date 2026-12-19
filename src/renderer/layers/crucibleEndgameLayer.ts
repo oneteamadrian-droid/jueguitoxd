@@ -91,29 +91,66 @@ export function drawCrucibleEndgameLayer(
     if (cr.destroyed) continue;
 
     const pulse = 0.85 + 0.15 * Math.sin(pulseClock * 4.5 + cr.id);
+    const hover = Math.sin(pulseClock * 3.8 + cr.id * 1.7) * 3.2;
     ctx.save();
     ctx.translate(cr.x, cr.y);
 
+    // Anchored base shadow + dark metallic anchor pedestal
+    ctx.fillStyle = 'rgba(3, 5, 10, 0.72)';
+    ctx.beginPath();
+    ctx.ellipse(0, cr.radius * 0.82, cr.radius * 0.95, cr.radius * 0.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#141a26';
+    ctx.fillRect(-cr.radius * 0.52, cr.radius * 0.35, cr.radius * 1.04, cr.radius * 0.38);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.38)';
+    ctx.fillRect(-cr.radius * 0.52, cr.radius * 0.35, cr.radius * 1.04, 1.2);
+
     // Subtle ground rift halo
-    ctx.globalAlpha = 0.24 * pulse;
+    ctx.globalAlpha = 0.22 * pulse;
     ctx.fillStyle = '#c026d3';
     ctx.beginPath();
-    ctx.arc(0, 0, cr.radius * 1.65, 0, Math.PI * 2);
+    ctx.arc(0, 0, cr.radius * 1.55, 0, Math.PI * 2);
     ctx.fill();
 
-    // Faceted diamond crystal silhouette
-    ctx.globalAlpha = 0.95;
-    ctx.fillStyle = cr.hp <= 1 ? '#f43f5e' : '#d946ef';
-    ctx.strokeStyle = '#fdf4ff';
-    ctx.lineWidth = 2;
+    // Articulated orbiting containment shards
+    ctx.globalAlpha = 0.92;
+    for (let s = 0; s < 3; s++) {
+      const a = pulseClock * 2.2 + (s * Math.PI * 2) / 3 + cr.id;
+      const sx = Math.cos(a) * cr.radius * 0.92;
+      const sy = Math.sin(a) * cr.radius * 0.42 + hover * 0.6;
+      ctx.fillStyle = '#1e1b2e';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 6);
+      ctx.lineTo(sx + 3.5, sy);
+      ctx.lineTo(sx, sy + 6);
+      ctx.lineTo(sx - 3.5, sy);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Floating multi-plane rift spire + blazing emissive core
+    ctx.translate(0, hover);
+    ctx.fillStyle = cr.hp <= 1 ? '#be123c' : '#86198f';
     ctx.beginPath();
-    ctx.moveTo(0, -cr.radius);
-    ctx.lineTo(cr.radius * 0.72, 0);
-    ctx.lineTo(0, cr.radius);
-    ctx.lineTo(-cr.radius * 0.72, 0);
+    ctx.moveTo(0, -cr.radius * 1.12);
+    ctx.lineTo(cr.radius * 0.58, -cr.radius * 0.15);
+    ctx.lineTo(cr.radius * 0.34, cr.radius * 0.52);
+    ctx.lineTo(-cr.radius * 0.34, cr.radius * 0.52);
+    ctx.lineTo(-cr.radius * 0.58, -cr.radius * 0.15);
     ctx.closePath();
     ctx.fill();
+    ctx.strokeStyle = 'rgba(245, 208, 254, 0.72)';
+    ctx.lineWidth = 1.2;
     ctx.stroke();
+
+    ctx.fillStyle = cr.hp <= 1 ? '#fb7185' : '#f0abfc';
+    ctx.beginPath();
+    ctx.arc(0, -cr.radius * 0.12, cr.radius * 0.28 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, -cr.radius * 0.12, cr.radius * 0.13, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 }

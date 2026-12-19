@@ -28,8 +28,8 @@ function buildBrushedSteelTileCanvas(): HTMLCanvasElement | null {
   const g = c.getContext('2d');
   if (!g) return null;
 
-  // Deep dark-industrial gunmetal base
-  g.fillStyle = '#12161f';
+  // Deep dark-industrial gunmetal base (#0b0f17)
+  g.fillStyle = '#0b0f17';
   g.fillRect(0, 0, size, size);
 
   const seed = 0x54454348; // 'TECH'
@@ -37,31 +37,32 @@ function buildBrushedSteelTileCanvas(): HTMLCanvasElement | null {
     for (let tx = 0; tx < size; tx += tile) {
       const idx = (ty / tile) * 4 + (tx / tile);
       const toneShift = hashUnitFloat(seed, idx * 17 + 3);
-      // Slight per-plate oil/soot/alloy variation
-      const baseR = Math.round(15 + toneShift * 9);
-      const baseG = Math.round(19 + toneShift * 10);
-      const baseB = Math.round(26 + toneShift * 12);
+      const isRaisedSlab = ((tx / tile + ty / tile) & 1) === 1;
+      // Bold value separation: primary #0b0f17 plates vs alternate raised #111723 slabs
+      const baseR = Math.round((isRaisedSlab ? 16 : 10) + toneShift * 4);
+      const baseG = Math.round((isRaisedSlab ? 22 : 14) + toneShift * 5);
+      const baseB = Math.round((isRaisedSlab ? 33 : 22) + toneShift * 6);
       g.fillStyle = `rgb(${baseR}, ${baseG}, ${baseB})`;
-      g.fillRect(tx + 1, ty + 1, tile - 2, tile - 2);
+      g.fillRect(tx + 2, ty + 2, tile - 4, tile - 4);
 
       // Directional brushed-steel micro-grain
-      for (let s = 0; s < 30; s++) {
-        const ly = ty + 2 + Math.floor(hashUnitFloat(seed, idx * 101 + s * 3) * (tile - 4));
-        const lx = tx + 2 + Math.floor(hashUnitFloat(seed, idx * 137 + s * 5) * (tile * 0.42));
+      for (let s = 0; s < 28; s++) {
+        const ly = ty + 3 + Math.floor(hashUnitFloat(seed, idx * 101 + s * 3) * (tile - 6));
+        const lx = tx + 3 + Math.floor(hashUnitFloat(seed, idx * 137 + s * 5) * (tile * 0.42));
         const lw = 12 + Math.floor(hashUnitFloat(seed, idx * 173 + s * 7) * 34);
         const bright = hashVisual32(idx, s, seed) & 1;
-        g.fillStyle = bright ? 'rgba(170, 198, 228, 0.038)' : 'rgba(3, 5, 10, 0.14)';
-        g.fillRect(lx, ly, Math.min(lw, tx + tile - 2 - lx), 1);
+        g.fillStyle = bright ? 'rgba(148, 163, 184, 0.065)' : 'rgba(3, 5, 10, 0.24)';
+        g.fillRect(lx, ly, Math.min(lw, tx + tile - 3 - lx), 1);
       }
 
-      // Occasional hairline metallic scratch
+      // Occasional metallic wear scratch
       if (hashUnitFloat(seed, idx * 29 + 11) > 0.35) {
         const sx = tx + 8 + hashUnitFloat(seed, idx * 41) * (tile - 20);
         const sy = ty + 10 + hashUnitFloat(seed, idx * 43) * (tile - 20);
         const ang = (hashUnitFloat(seed, idx * 47) - 0.5) * 0.9;
         const len = 8 + hashUnitFloat(seed, idx * 53) * 16;
-        g.strokeStyle = 'rgba(186, 212, 238, 0.065)';
-        g.lineWidth = 0.8;
+        g.strokeStyle = 'rgba(148, 163, 184, 0.11)';
+        g.lineWidth = 0.9;
         g.beginPath();
         g.moveTo(sx, sy);
         g.lineTo(sx + Math.cos(ang) * len, sy + Math.sin(ang) * len);
@@ -73,25 +74,25 @@ function buildBrushedSteelTileCanvas(): HTMLCanvasElement | null {
         const ox = tx + tile * (0.28 + hashUnitFloat(seed, idx * 67) * 0.44);
         const oy = ty + tile * (0.28 + hashUnitFloat(seed, idx * 71) * 0.44);
         const rg = g.createRadialGradient(ox, oy, 2, ox, oy, 22);
-        rg.addColorStop(0, 'rgba(4, 6, 10, 0.28)');
-        rg.addColorStop(1, 'rgba(4, 6, 10, 0)');
+        rg.addColorStop(0, 'rgba(3, 5, 10, 0.38)');
+        rg.addColorStop(1, 'rgba(3, 5, 10, 0)');
         g.fillStyle = rg;
-        g.fillRect(tx + 1, ty + 1, tile - 2, tile - 2);
+        g.fillRect(tx + 2, ty + 2, tile - 4, tile - 4);
       }
 
-      // Recessed beveled panel seam (dark trough + 1px cool specular lip)
-      g.fillStyle = 'rgba(3, 5, 10, 0.78)';
-      g.fillRect(tx, ty, tile, 1.5);
-      g.fillRect(tx, ty, 1.5, tile);
-      g.fillStyle = 'rgba(150, 182, 216, 0.08)';
-      g.fillRect(tx + 2, ty + 1.5, tile - 3, 1);
-      g.fillRect(tx + 1.5, ty + 2, 1, tile - 3);
-      g.fillStyle = 'rgba(4, 6, 11, 0.45)';
-      g.fillRect(tx + 2, ty + tile - 1.5, tile - 2, 1.5);
-      g.fillRect(tx + tile - 1.5, ty + 2, 1.5, tile - 2);
+      // Deep 3px structural plate channels (#04060a @ 0.90) + crisp top/left micro-bevel (#334155 @ 0.45)
+      g.fillStyle = 'rgba(4, 6, 10, 0.90)';
+      g.fillRect(tx, ty, tile, 3);
+      g.fillRect(tx, ty, 3, tile);
+      g.fillStyle = 'rgba(51, 65, 85, 0.45)';
+      g.fillRect(tx + 3, ty + 3, tile - 5, 1.2);
+      g.fillRect(tx + 3, ty + 3, 1.2, tile - 5);
+      g.fillStyle = 'rgba(4, 6, 10, 0.65)';
+      g.fillRect(tx + 3, ty + tile - 1.5, tile - 3, 1.5);
+      g.fillRect(tx + tile - 1.5, ty + 3, 1.5, tile - 3);
 
-      // Darkened corner rivets with pinpoint metallic glint
-      const rOff = 6;
+      // Corner bolts (#475569 @ 0.55) seated in dark recesses
+      const rOff = 7;
       const corners = [
         [tx + rOff, ty + rOff],
         [tx + tile - rOff, ty + rOff],
@@ -101,12 +102,14 @@ function buildBrushedSteelTileCanvas(): HTMLCanvasElement | null {
       for (let k = 0; k < 4; k++) {
         const rx = corners[k][0];
         const ry = corners[k][1];
-        g.fillStyle = 'rgba(3, 5, 9, 0.8)';
+        g.fillStyle = 'rgba(3, 5, 9, 0.92)';
         g.beginPath();
-        g.arc(rx, ry, 1.7, 0, Math.PI * 2);
+        g.arc(rx, ry, 2.2, 0, Math.PI * 2);
         g.fill();
-        g.fillStyle = 'rgba(176, 206, 236, 0.16)';
-        g.fillRect(rx - 0.8, ry - 1.0, 1.1, 1.1);
+        g.fillStyle = 'rgba(71, 85, 105, 0.55)';
+        g.beginPath();
+        g.arc(rx - 0.3, ry - 0.4, 1.3, 0, Math.PI * 2);
+        g.fill();
       }
     }
   }
@@ -178,52 +181,70 @@ function drawSubFloorReactorGrate(
   glowRgb: string,
 ): void {
   // Beveled steel collar recessed into deck plate
-  ctx.fillStyle = '#090d14';
-  ctx.fillRect(x - 4, y - 4, w + 8, h + 8);
-  ctx.fillStyle = 'rgba(154, 186, 220, 0.16)';
-  ctx.fillRect(x - 4, y - 4, w + 8, 1.5);
-  ctx.fillRect(x - 4, y - 4, 1.5, h + 8);
+  ctx.fillStyle = '#06090f';
+  ctx.fillRect(x - 5, y - 5, w + 10, h + 10);
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.42)';
+  ctx.fillRect(x - 5, y - 5, w + 10, 1.6);
+  ctx.fillRect(x - 5, y - 5, 1.6, h + 10);
 
-  // Abyssal shaft beneath grate
-  ctx.fillStyle = '#020408';
+  // Deep abyssal reactor trench pit (#030509)
+  ctx.fillStyle = '#030509';
   ctx.fillRect(x, y, w, h);
 
-  // Recessed reactor / coolant under-glow bleeding through steel bars
+  // Vivid sub-floor reactor under-glow (0.55-0.75 alpha to catch PixiJS bloom through bars)
   const cx = x + w * 0.5;
   const cy = y + h * 0.5;
-  const rg = ctx.createRadialGradient(cx, cy, 4, cx, cy, Math.max(w, h) * 0.58);
-  rg.addColorStop(0, `rgba(${glowRgb}, 0.52)`);
-  rg.addColorStop(0.55, `rgba(${glowRgb}, 0.19)`);
-  rg.addColorStop(1, `rgba(${glowRgb}, 0)`);
+  const rg = ctx.createRadialGradient(cx, cy, 6, cx, cy, Math.max(w, h) * 0.62);
+  rg.addColorStop(0, `rgba(${glowRgb}, 0.74)`);
+  rg.addColorStop(0.5, `rgba(${glowRgb}, 0.42)`);
+  rg.addColorStop(1, `rgba(${glowRgb}, 0.04)`);
   ctx.fillStyle = rg;
   ctx.fillRect(x, y, w, h);
 
-  // Thin bright sub-floor conduit bar under the center of the grate
+  // High-luminance reactor core rail beneath the grate bars
   ctx.fillStyle = glowHex;
-  ctx.globalAlpha = 0.28;
-  ctx.fillRect(x + 8, cy - 2, w - 16, 4);
+  ctx.globalAlpha = 0.68;
+  ctx.fillRect(x + 8, cy - 4, w - 16, 8);
+  ctx.fillStyle = '#e0f2fe';
+  ctx.globalAlpha = 0.55;
+  ctx.fillRect(x + 14, cy - 1.5, w - 28, 3);
   ctx.globalAlpha = 1;
 
-  // Heavy steel grate slat bars with 1px cold rim
+  // Heavy dark steel grate bars with crisp top/left specular rim
   const barStep = 14;
   for (let bx = x + 8; bx < x + w - 4; bx += barStep) {
-    ctx.fillStyle = '#181f2b';
-    ctx.fillRect(bx, y + 1, 5.5, h - 2);
-    ctx.fillStyle = 'rgba(164, 194, 226, 0.13)';
-    ctx.fillRect(bx, y + 1, 1.1, h - 2);
+    ctx.fillStyle = '#0e141f';
+    ctx.fillRect(bx, y + 1, 6, h - 2);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.fillRect(bx, y + 1, 1.2, h - 2);
   }
-  // Cross brace
-  ctx.fillStyle = '#1d2533';
-  ctx.fillRect(x + 1, cy - 2.5, w - 2, 5);
-  ctx.fillStyle = 'rgba(164, 194, 226, 0.14)';
-  ctx.fillRect(x + 1, cy - 2.5, w - 2, 1);
+  // Reinforced cross brace
+  ctx.fillStyle = '#131a27';
+  ctx.fillRect(x + 1, cy - 3, w - 2, 6);
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.26)';
+  ctx.fillRect(x + 1, cy - 3, w - 2, 1.2);
 
-  // Subtle floor bounce glow spilling immediately around the grate rim
-  const spill = ctx.createRadialGradient(cx, cy, Math.min(w, h) * 0.25, cx, cy, Math.max(w, h) * 0.75);
-  spill.addColorStop(0, `rgba(${glowRgb}, 0.11)`);
+  // Floor bounce glow spilling immediately around the trench rim
+  const spill = ctx.createRadialGradient(cx, cy, Math.min(w, h) * 0.22, cx, cy, Math.max(w, h) * 0.76);
+  spill.addColorStop(0, `rgba(${glowRgb}, 0.20)`);
   spill.addColorStop(1, `rgba(${glowRgb}, 0)`);
   ctx.fillStyle = spill;
-  ctx.fillRect(x - 28, y - 24, w + 56, h + 48);
+  ctx.fillRect(x - 32, y - 26, w + 64, h + 52);
+}
+
+function drawOilSheenPool(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = '#070c14';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx, ry, 0.22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.ellipse(-rx * 0.08, -ry * 0.08, rx * 0.86, ry * 0.82, 0.22, -Math.PI * 0.85, -Math.PI * 0.15);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawSoftRectAO(
@@ -235,12 +256,12 @@ function drawSoftRectAO(
   spread: number,
   peakAlpha: number,
 ): void {
-  // Multi-band smooth AO skirt (fast, zero shadowBlur, visually seamless)
-  const steps = 4;
+  // Multi-band smooth AO skirt tapering across ~28px
+  const steps = 5;
   for (let s = steps; s >= 1; s--) {
     const t = s / steps;
     const pad = spread * t;
-    const a = peakAlpha * (1 - t * 0.72) * 0.42;
+    const a = peakAlpha * (1 - t * 0.76) * 0.44;
     ctx.fillStyle = `rgba(2, 4, 9, ${a.toFixed(3)})`;
     ctx.fillRect(x - pad, y - pad * 0.65, w + pad * 2, h + pad * 1.95);
   }
@@ -262,11 +283,11 @@ export function bakeTechRoomFloorAndAO(
   const innerW = width - wt * 2;
   const innerH = height - wt * 2;
   const useAmber = desc.theme === 'tech_maintenance_bay' || desc.theme === 'tech_outskirts_gate';
-  const glowHex = useAmber ? '#f59e0b' : '#38bdf8';
-  const glowRgb = useAmber ? '245, 158, 11' : '56, 189, 248';
+  const glowHex = useAmber ? '#f59e0b' : '#0ea5e9';
+  const glowRgb = useAmber ? '245, 158, 11' : '14, 165, 233';
 
-  // 1. Brushed dark-steel base pattern
-  ctx.fillStyle = '#12161f';
+  // 1. Brushed dark-steel base pattern (#0b0f17)
+  ctx.fillStyle = '#0b0f17';
   ctx.fillRect(wt, wt, innerW, innerH);
   const steelPattern = getBrushedSteelPattern(ctx);
   if (steelPattern) {
@@ -300,36 +321,55 @@ export function bakeTechRoomFloorAndAO(
   ctx.lineWidth = 1.2;
   ctx.strokeRect(wt + 43, wt + 43, innerW - 86, innerH - 86);
 
-  // 3. Floor power conduits linking pillars toward perimeter walls
+  // 3. Thick bundled floor cables (4-6px #070a10 + #334155 clamps + #38bdf8 pulse nodes)
   for (let i = 0; i < obstacles.length; i++) {
     const ob = obstacles[i];
     const cx = ob.x + ob.w * 0.5;
     const cy = ob.y + ob.h * 0.5;
     const goNorth = cy < height * 0.5;
     const targetY = goNorth ? wt : height - wt;
-    ctx.fillStyle = 'rgba(4, 6, 12, 0.72)';
-    ctx.fillRect(cx - 5, Math.min(cy, targetY), 10, Math.abs(targetY - cy));
-    ctx.fillStyle = '#202836';
-    ctx.fillRect(cx - 2.5, Math.min(cy, targetY), 5, Math.abs(targetY - cy));
-    ctx.fillStyle = `rgba(${glowRgb}, 0.24)`;
-    ctx.fillRect(cx - 0.8, Math.min(cy, targetY) + 12, 1.6, Math.max(0, Math.abs(targetY - cy) - 24));
+    const topY = Math.min(cy, targetY);
+    const len = Math.abs(targetY - cy);
+    ctx.fillStyle = 'rgba(3, 5, 10, 0.85)';
+    ctx.fillRect(cx - 7, topY, 14, len);
+    ctx.fillStyle = '#070a10';
+    ctx.fillRect(cx - 5, topY, 4.5, len);
+    ctx.fillRect(cx + 0.5, topY, 4.5, len);
+    // Steel clamps + emissive pulse nodes along cable bundle
+    for (let cyStep = topY + 22; cyStep < topY + len - 18; cyStep += 38) {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(cx - 7, cyStep, 14, 4);
+      ctx.fillStyle = useAmber ? '#fbbf24' : '#38bdf8';
+      ctx.fillRect(cx - 1.5, cyStep + 1, 3, 2);
+    }
   }
 
-  // 4. Recessed glowing industrial sub-floor reactor grates
+  // Subtle dark oil / coolant sheen pools catching rim light
+  for (let i = 0; i < 3; i++) {
+    const px = wt + 90 + hashUnitFloat(seed, 510 + i * 19) * Math.max(40, innerW - 180);
+    const py = wt + 80 + hashUnitFloat(seed, 560 + i * 23) * Math.max(40, innerH - 160);
+    const rx = 26 + hashUnitFloat(seed, 610 + i * 29) * 28;
+    const ry = 14 + hashUnitFloat(seed, 640 + i * 31) * 16;
+    if (isAreaClear(room, px - rx, py - ry, rx * 2, ry * 2, 10)) {
+      drawOilSheenPool(ctx, px, py, rx, ry);
+    }
+  }
+
+  // 4. Bold 2-3 tile recessed glowing sub-floor reactor grates
   const grateSpecs: Array<{ x: number; y: number; w: number; h: number }> = [
-    { x: Math.round(width * 0.5 - 110), y: Math.round(height * 0.5 - 38), w: 220, h: 76 },
-    { x: wt + 116, y: wt + 110, w: 124, h: 52 },
-    { x: width - wt - 240, y: wt + 110, w: 124, h: 52 },
-    { x: wt + 116, y: height - wt - 162, w: 124, h: 52 },
-    { x: width - wt - 240, y: height - wt - 162, w: 124, h: 52 },
+    { x: Math.round(width * 0.5 - 128), y: Math.round(height * 0.5 - 46), w: 256, h: 92 },
+    { x: wt + 108, y: wt + 102, w: 148, h: 64 },
+    { x: width - wt - 256, y: wt + 102, w: 148, h: 64 },
+    { x: wt + 108, y: height - wt - 166, w: 148, h: 64 },
+    { x: width - wt - 256, y: height - wt - 166, w: 148, h: 64 },
   ];
   for (let i = 0; i < grateSpecs.length; i++) {
     const gs = grateSpecs[i];
     if (!isAreaClear(room, gs.x, gs.y, gs.w, gs.h, 8)) continue;
     drawSubFloorReactorGrate(ctx, gs.x, gs.y, gs.w, gs.h, glowHex, glowRgb);
     if (i === 0) {
-      drawHazardChevronStrip(ctx, gs.x - 4, gs.y - 12, gs.w + 8, 7, 0.2);
-      drawHazardChevronStrip(ctx, gs.x - 4, gs.y + gs.h + 5, gs.w + 8, 7, 0.2);
+      drawHazardChevronStrip(ctx, gs.x - 4, gs.y - 11, gs.w + 8, 6, 0.16);
+      drawHazardChevronStrip(ctx, gs.x - 4, gs.y + gs.h + 5, gs.w + 8, 6, 0.16);
     }
   }
 
@@ -370,11 +410,11 @@ export function bakeTechRoomFloorAndAO(
 
   for (let i = 0; i < wallBlocks.length; i++) {
     const wb = wallBlocks[i];
-    drawSoftRectAO(ctx, wb.x, wb.y, wb.w, wb.h, 24, 0.78);
+    drawSoftRectAO(ctx, wb.x, wb.y, wb.w, wb.h, 28, 0.68);
   }
   for (let i = 0; i < obstacles.length; i++) {
     const ob = obstacles[i];
-    drawSoftRectAO(ctx, ob.x, ob.y, ob.w, ob.h, 22, 0.82);
+    drawSoftRectAO(ctx, ob.x, ob.y, ob.w, ob.h, 28, 0.68);
   }
 
   ctx.restore();

@@ -52,8 +52,8 @@ test('resolveDefaultBloomQuality matrix and bloom threshold invariant', () => {
   assert.equal(resolveDefaultBloomQuality({ isMobile: false, reducedMotion: true }), 'off');
   assert.equal(resolveDefaultBloomQuality({ isMobile: true, reducedMotion: true }), 'off');
   assert.equal(POST_FX_DEFAULTS.bloomThreshold, 0.62);
-  assert.equal(resolveCinematicGrainStrength('high'), 0.036);
-  assert.equal(resolveCinematicGrainStrength('low'), 0.018);
+  assert.equal(resolveCinematicGrainStrength('high'), 0.042);
+  assert.equal(resolveCinematicGrainStrength('low'), 0.02);
   assert.equal(resolveCinematicGrainStrength('off'), 0);
   assert.ok(resolveCinematicShimmerStrength('lava', 'high', 0) > 0);
   assert.ok(resolveCinematicShimmerStrength('void', 'high', 0) > 0);

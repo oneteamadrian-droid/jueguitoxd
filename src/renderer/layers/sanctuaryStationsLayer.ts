@@ -43,32 +43,35 @@ export function drawGashaponMachine(
     drawCrosshairBrackets(ctx, 0, -8, 38, '#c9973e', 1.9);
   }
 
-  // Brutalist riveted crimson-iron dispenser base
-  ctx.fillStyle = '#6f1722';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 3;
+  // Riveted crimson-iron dispenser base (1px shaded edge + specular top bevel)
+  const edge = 'rgba(5, 8, 14, 0.6)';
+  ctx.fillStyle = '#5a1622';
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 1.0;
   ctx.fillRect(-24, -6, 48, 30);
   ctx.strokeRect(-24, -6, 48, 30);
+  ctx.fillStyle = 'rgba(248, 113, 113, 0.32)';
+  ctx.fillRect(-24, -6, 48, 1.4);
 
   // Brass coin slot + crank plate
   ctx.fillStyle = '#c9973e';
   ctx.fillRect(-10, 2, 20, 12);
   ctx.strokeRect(-10, 2, 20, 12);
-  ctx.fillStyle = INK;
+  ctx.fillStyle = '#070a11';
   ctx.fillRect(-2, 5, 4, 6);
 
   // Armored glass capsule chamber
-  ctx.fillStyle = 'rgba(229, 223, 210, 0.12)';
-  ctx.strokeStyle = '#dad5c7';
-  ctx.lineWidth = 2.4;
+  ctx.fillStyle = 'rgba(203, 213, 225, 0.10)';
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.52)';
+  ctx.lineWidth = 1.2;
   ctx.fillRect(-22, -40, 44, 34);
   ctx.strokeRect(-22, -40, 44, 34);
 
   for (let i = 0; i < GASHAPON_CAPSULES.length; i++) {
     const c = GASHAPON_CAPSULES[i];
     ctx.fillStyle = c.c;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 1.0;
     ctx.beginPath();
     ctx.arc(c.x, c.y, 5.5, 0, Math.PI * 2);
     ctx.fill();
@@ -77,10 +80,12 @@ export function drawGashaponMachine(
 
   // Heavy top cap
   ctx.fillStyle = '#c9973e';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 1.0;
   ctx.fillRect(-25, -47, 50, 8);
   ctx.strokeRect(-25, -47, 50, 8);
+  ctx.fillStyle = 'rgba(254, 240, 138, 0.45)';
+  ctx.fillRect(-25, -47, 50, 1.4);
 
   const inActiveChallenge = world.room.challengeObelisk?.state === 'active';
   if (!inActiveChallenge || near) {
@@ -129,26 +134,28 @@ export function drawBonusAltar(
 
   drawContactShadow(ctx, altar.x, altar.y + 22, 40, 12, 0.72);
 
-  // Brutalist obsidian stone pedestal
-  ctx.fillStyle = '#1b1822';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 3;
+  // Obsidian stone pedestal with 1px shaded edge + specular top bevel
+  ctx.fillStyle = '#151924';
+  ctx.strokeStyle = 'rgba(5, 8, 14, 0.6)';
+  ctx.lineWidth = 1.0;
   ctx.fillRect(altar.x - 32, altar.y - 10, 64, 34);
   ctx.strokeRect(altar.x - 32, altar.y - 10, 64, 34);
 
-  ctx.fillStyle = '#2d2635';
+  ctx.fillStyle = '#23293a';
   ctx.fillRect(altar.x - 28, altar.y - 18, 56, 14);
   ctx.strokeRect(altar.x - 28, altar.y - 18, 56, 14);
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.44)';
+  ctx.fillRect(altar.x - 28, altar.y - 18, 56, 1.4);
 
   if (!altar.used) {
     if (near) {
-      drawCrosshairBrackets(ctx, altar.x, altar.y - 14, 44, '#e5dfd2', 1.9);
+      drawCrosshairBrackets(ctx, altar.x, altar.y - 14, 44, '#e5dfd2', 1.6);
     }
 
-    // Razor blood-crimson monolith crystal (no soft glow blob)
+    // Razor blood-crimson monolith crystal with emissive core
     ctx.fillStyle = '#be183b';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = 'rgba(254, 205, 211, 0.45)';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.moveTo(altar.x, altar.y - 56 + bob);
     ctx.lineTo(altar.x + 12, altar.y - 35 + bob);
@@ -216,10 +223,10 @@ export function drawChallengeObelisk(
     drawCrosshairBrackets(ctx, 0, -14, 38, '#e5dfd2', 1.9);
   }
 
-  // Tall sharp gothic-iron obelisk
-  ctx.fillStyle = ob.state === 'completed' ? '#252a32' : '#181920';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 3.2;
+  // Tall dark-forged obelisk with 1px shaded edge + cold metallic highlight
+  ctx.fillStyle = ob.state === 'completed' ? '#1e2532' : '#141925';
+  ctx.strokeStyle = 'rgba(5, 8, 14, 0.6)';
+  ctx.lineWidth = 1.1;
   ctx.beginPath();
   ctx.moveTo(0, -56);
   ctx.lineTo(18, -16);
@@ -229,18 +236,22 @@ export function drawChallengeObelisk(
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(0, -56);
+  ctx.lineTo(-18, -16);
+  ctx.lineTo(-22, 22);
+  ctx.stroke();
 
-  // Sharp vertical rune slit
+  // Sharp vertical emissive rune slit
   ctx.fillStyle =
     ob.state === 'completed'
-      ? '#2ea893'
+      ? '#34d399'
       : ob.state === 'active'
-        ? `rgba(217, 38, 56, ${0.72 + pulse * 0.28})`
-        : '#d92638';
-  ctx.fillRect(-3.5, -36, 7, 40);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.4;
-  ctx.strokeRect(-3.5, -36, 7, 40);
+        ? `rgba(255, 107, 107, ${0.76 + pulse * 0.24})`
+        : '#f43f5e';
+  ctx.fillRect(-3.2, -36, 6.4, 40);
 
   ctx.font = '700 11px "JetBrains Mono", ui-monospace, monospace';
   ctx.textAlign = 'center';

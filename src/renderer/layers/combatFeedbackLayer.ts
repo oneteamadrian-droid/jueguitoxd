@@ -60,41 +60,37 @@ export function drawProjectiles(ctx: CanvasRenderingContext2D, world: World, alp
 
     ctx.save();
     if (proj.owner === 'enemy') {
-      drawSharpTrail(ctx, px, py, proj.vx, proj.vy, proj.color, proj.radius * 1.15, 22);
+      const heavyShot = Boolean(proj.isHeavyTelegraph || proj.damageAmount >= 2);
+      const boltColor = heavyShot ? '#ff4d6d' : proj.color;
+      drawSharpTrail(ctx, px, py, proj.vx, proj.vy, boltColor, proj.radius * (heavyShot ? 1.4 : 1.1), heavyShot ? 30 : 22);
       const ang = Math.atan2(proj.vy, proj.vx);
-      const r = proj.radius + 1.6;
+      const r = proj.radius + (heavyShot ? 2.2 : 1.2);
       ctx.translate(px, py);
       ctx.rotate(ang);
 
-      // Sharp danger diamond-dart silhouette with heavy comic ink border (crimson-gold ring on 2-HP heavy shots)
-      if (proj.isHeavyTelegraph || proj.damageAmount >= 2) {
-        ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 2.0;
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 1.48, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.fillStyle = proj.isHeavyTelegraph ? '#d92638' : proj.color;
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.8;
+      // Tight saturated plasma halo (catches Pixi bloom cleanly, zero thick INK sticker outline)
+      ctx.save();
+      ctx.globalAlpha = heavyShot ? 0.42 : 0.32;
+      ctx.fillStyle = boltColor;
       ctx.beginPath();
-      ctx.moveTo(r * 1.28, 0);
-      ctx.lineTo(0, -r * 0.96);
-      ctx.lineTo(-r * 1.15, 0);
-      ctx.lineTo(0, r * 0.96);
+      ctx.ellipse(0, 0, r * 1.75, r * 1.15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Tapered kinetic plasma bolt shell
+      ctx.fillStyle = boltColor;
+      ctx.beginPath();
+      ctx.moveTo(r * 1.6, 0);
+      ctx.lineTo(r * 0.15, -r * 0.72);
+      ctx.lineTo(-r * 1.45, 0);
+      ctx.lineTo(r * 0.15, r * 0.72);
       ctx.closePath();
       ctx.fill();
-      ctx.stroke();
 
-      // Blazing bone-white inner diamond core for <100ms danger contrast
-      const cr = Math.max(2.6, r * 0.48);
-      ctx.fillStyle = '#f5f1e6';
+      // Blazing white-hot plasma core for instant danger readability in dark rooms
+      ctx.fillStyle = heavyShot ? '#fff6b8' : '#ffffff';
       ctx.beginPath();
-      ctx.moveTo(cr * 1.25, 0);
-      ctx.lineTo(0, -cr * 0.85);
-      ctx.lineTo(-cr * 1.05, 0);
-      ctx.lineTo(0, cr * 0.85);
-      ctx.closePath();
+      ctx.ellipse(r * 0.18, 0, r * 0.78, Math.max(2.1, r * 0.36), 0, 0, Math.PI * 2);
       ctx.fill();
     } else if (proj.kind === 'slash_wave') {
       const ang = Math.atan2(proj.vy, proj.vx);
@@ -229,25 +225,27 @@ export function drawProjectiles(ctx: CanvasRenderingContext2D, world: World, alp
         ctx.stroke();
       }
 
+      // Tight kinetic halo + tapered plasma bolt
+      ctx.save();
+      ctx.globalAlpha = 0.28;
       ctx.fillStyle = activeColor;
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.moveTo(r * 1.85, 0);
-      ctx.lineTo(-r * 0.85, -r * 0.82);
-      ctx.lineTo(-r * 1.45, 0);
-      ctx.lineTo(-r * 0.85, r * 0.82);
+      ctx.ellipse(0, 0, r * 1.9, r * 0.95, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = activeColor;
+      ctx.beginPath();
+      ctx.moveTo(r * 1.9, 0);
+      ctx.lineTo(-r * 0.7, -r * 0.7);
+      ctx.lineTo(-r * 1.5, 0);
+      ctx.lineTo(-r * 0.7, r * 0.7);
       ctx.closePath();
       ctx.fill();
-      ctx.stroke();
 
-      ctx.fillStyle = '#f5f1e6';
+      ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.moveTo(r * 1.15, 0);
-      ctx.lineTo(-r * 0.6, -r * 0.36);
-      ctx.lineTo(-r * 0.9, 0);
-      ctx.lineTo(-r * 0.6, r * 0.36);
-      ctx.closePath();
+      ctx.ellipse(r * 0.25, 0, r * 0.85, Math.max(1.8, r * 0.3), 0, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();

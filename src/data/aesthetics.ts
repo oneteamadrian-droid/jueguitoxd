@@ -32,14 +32,14 @@ export function migrateAestheticStyle(_raw: unknown): ResolvedAesthetic {
 }
 
 export const AESTHETIC_OPTIONS: ReadonlyArray<{ id: AestheticStyle; label: string }> = [
-  { id: 'plano', label: 'Plano del Arquitecto' },
+  { id: 'plano', label: 'Eco del Abismo' },
 ];
 
 export const AESTHETIC_THEMES: Record<ResolvedAesthetic, AestheticThemeConfig> = {
   plano: {
     id: 'plano',
-    label: 'Plano del Arquitecto',
-    shortLabel: 'PLANO',
+    label: 'Eco del Abismo',
+    shortLabel: 'ABISMO',
     floorOverlay: 'rgba(207, 214, 224, 0.025)',
     accentOverride: '#f4a8f4',
     secondaryAccent: '#e8b84b',

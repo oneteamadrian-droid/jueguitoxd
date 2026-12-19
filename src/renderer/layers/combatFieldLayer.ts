@@ -1,10 +1,10 @@
 import type { HazardEntity, PickupEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { computePickupVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
+import { computeDiegeticGroundAlpha } from './diegeticTelegraphPrimitives';
 import { drawContactShadow, INK } from './drawUtils';
 import { drawOrganicShockwaves, drawOrganicStatusZones } from './organicVfxLayer';
 import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
-import { getComicHatchPattern } from './surfaceCache';
 
 export function drawStatusZones(
   ctx: CanvasRenderingContext2D,
@@ -14,63 +14,54 @@ export function drawStatusZones(
   drawOrganicStatusZones(ctx, world, pulseClock);
 }
 
+/** Pass A (BEFORE drawYSortedWorld): restrained mortar ground halos (<= 0.14 alpha). */
+export function drawMortarTelegraphsUnderlay(ctx: CanvasRenderingContext2D, world: World): void {
+  const count = world.mortarTelegraphs.length;
+  for (let i = 0; i < count; i++) {
+    const m = world.mortarTelegraphs[i];
+    const progress = 1 - Math.max(0, m.timer / Math.max(0.01, m.maxTimer));
+    const heavyMortar = Boolean(m.isHeavyTelegraph || m.damage >= 2);
+    ctx.save();
+    ctx.fillStyle = heavyMortar ? '#dc2626' : m.color;
+    ctx.globalAlpha = computeDiegeticGroundAlpha(progress, heavyMortar, count);
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/** Pass B (AFTER dramaticLightingLayer): crisp converging mortar reticles (zero /// hatching or yellow borders). */
 export function drawMortarTelegraphs(ctx: CanvasRenderingContext2D, world: World): void {
-  const hatch = getComicHatchPattern(ctx, '#060609', 7, 1.5);
   const occultArena = world.room.biomeId === 'void' || world.room.isBossRoom;
 
   for (let i = 0; i < world.mortarTelegraphs.length; i++) {
     const m = world.mortarTelegraphs[i];
-    const progress = 1 - Math.max(0, m.timer / m.maxTimer);
+    const progress = 1 - Math.max(0, m.timer / Math.max(0.01, m.maxTimer));
+    const heavyMortar = Boolean(m.isHeavyTelegraph || m.damage >= 2);
+    const lockFlash = m.timer <= 0.16;
+    const primary = lockFlash ? '#fff6b8' : heavyMortar ? '#ff6b6b' : m.color;
 
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
-    ctx.fillStyle = m.color;
-    ctx.globalAlpha = 0.1 + progress * 0.14;
-    ctx.fill();
-
-    if (hatch) {
-      ctx.save();
-      ctx.clip();
-      ctx.globalAlpha = 0.36;
-      ctx.fillStyle = hatch;
-      ctx.fillRect(m.x - m.radius, m.y - m.radius, m.radius * 2, m.radius * 2);
-      ctx.restore();
-    }
-
-    const heavyMortar = Boolean(m.isHeavyTelegraph || m.damage >= 2);
-    ctx.globalAlpha = 0.94;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = heavyMortar ? 6.2 : 4.6;
+    ctx.globalAlpha = lockFlash ? 0.96 : 0.68 + progress * 0.28;
+    ctx.strokeStyle = primary;
+    ctx.lineWidth = heavyMortar ? 1.6 : 1.3;
     ctx.beginPath();
     ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = heavyMortar ? '#d92638' : m.color;
-    ctx.lineWidth = heavyMortar ? 3.4 : 2.4;
-    ctx.stroke();
-
-    if (heavyMortar) {
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 2.0;
-      ctx.beginPath();
-      ctx.arc(m.x, m.y, m.radius + 4, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    ctx.globalAlpha = 0.76 + progress * 0.22;
+    // Inward-converging timing ring (radius * (1 - progress))
+    const innerR = Math.max(6, m.radius * (1 - progress));
     if (occultArena) {
-      drawRitualSigil(ctx, m.x, m.y, Math.max(10, m.radius * progress), progress * 1.4, '#e5dfd2', 2);
+      drawRitualSigil(ctx, m.x, m.y, innerR, progress * 1.4, '#fff6b8', 1);
     } else {
-      // Crisp closing tactical mortar lock ring + crosshair axes
-      const innerR = Math.max(8, m.radius * progress);
-      ctx.strokeStyle = '#e5dfd2';
-      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = lockFlash ? '#ffffff' : '#fff6b8';
+      ctx.lineWidth = lockFlash ? 1.6 : 1.2;
       ctx.beginPath();
       ctx.arc(m.x, m.y, innerR, 0, Math.PI * 2);
       ctx.stroke();
     }
-    drawCrosshairBrackets(ctx, m.x, m.y, Math.max(8, m.radius * 0.28), m.color, 1.8);
+    drawCrosshairBrackets(ctx, m.x, m.y, Math.max(8, m.radius * 0.28), primary, 1.4);
     ctx.restore();
   }
 }
@@ -86,50 +77,52 @@ export function drawSingleHazard(
 
   drawContactShadow(ctx, 0, h.radius * 0.78, h.radius * 1.06, h.radius * 0.42, 0.72);
 
+    const propEdge = 'rgba(5, 8, 14, 0.6)';
     if (h.kind === 'crate') {
-      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#6b3e1b';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.8;
+      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#262d3b';
+      ctx.strokeStyle = propEdge;
+      ctx.lineWidth = 1.1;
       ctx.fillRect(-16, -16, 32, 32);
       ctx.strokeRect(-16, -16, 32, 32);
-
-      ctx.strokeStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#9c5d28';
-      ctx.lineWidth = 3;
+      // Top specular rim + metallic cross-brace
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.42)';
+      ctx.fillRect(-15, -16, 30, 1.5);
+      ctx.strokeStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#3b4559';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(-13, -13);
-      ctx.lineTo(13, 13);
-      ctx.moveTo(13, -13);
-      ctx.lineTo(-13, 13);
+      ctx.moveTo(-12, -12);
+      ctx.lineTo(12, 12);
+      ctx.moveTo(12, -12);
+      ctx.lineTo(-12, 12);
       ctx.stroke();
-
-      ctx.fillStyle = '#c9973e';
-      ctx.fillRect(-15, -15, 5, 5);
-      ctx.fillRect(10, -15, 5, 5);
-      ctx.fillRect(-15, 10, 5, 5);
-      ctx.fillRect(10, 10, 5, 5);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(-14, -14, 3.5, 3.5);
+      ctx.fillRect(10.5, -14, 3.5, 3.5);
+      ctx.fillRect(-14, 10.5, 3.5, 3.5);
+      ctx.fillRect(10.5, 10.5, 3.5, 3.5);
     } else if (h.kind === 'explosive') {
-      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#9e1b29';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.8;
+      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#6f1824';
+      ctx.strokeStyle = propEdge;
+      ctx.lineWidth = 1.1;
       ctx.fillRect(-14, -17, 28, 34);
       ctx.strokeRect(-14, -17, 28, 34);
-
-      ctx.fillStyle = INK;
-      ctx.fillRect(-14, -9, 28, 4);
-      ctx.fillRect(-14, 6, 28, 4);
-
-      ctx.fillStyle = '#e5dfd2';
+      ctx.fillStyle = 'rgba(248, 113, 113, 0.42)';
+      ctx.fillRect(-13, -17, 26, 1.5);
+      ctx.fillStyle = '#141821';
+      ctx.fillRect(-14, -9, 28, 3.5);
+      ctx.fillRect(-14, 6, 28, 3.5);
+      ctx.fillStyle = '#fb923c';
       ctx.beginPath();
       ctx.moveTo(0, -5);
-      ctx.lineTo(6, 1);
+      ctx.lineTo(5.5, 1);
       ctx.lineTo(0, 7);
-      ctx.lineTo(-6, 1);
+      ctx.lineTo(-5.5, 1);
       ctx.closePath();
       ctx.fill();
     } else if (h.kind === 'cryo') {
-      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#1f6c68';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.8;
+      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#164e63';
+      ctx.strokeStyle = propEdge;
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.moveTo(0, -21);
       ctx.lineTo(15, -5);
@@ -139,30 +132,28 @@ export function drawSingleHazard(
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-
-      ctx.fillStyle = '#e5dfd2';
+      ctx.fillStyle = '#7dd3fc';
       ctx.beginPath();
       ctx.moveTo(0, -14);
-      ctx.lineTo(7, -2);
+      ctx.lineTo(6.5, -2);
       ctx.lineTo(0, 8);
-      ctx.lineTo(-7, -2);
+      ctx.lineTo(-6.5, -2);
       ctx.closePath();
       ctx.fill();
     } else {
-      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#1f2319';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.8;
+      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#1a2018';
+      ctx.strokeStyle = propEdge;
+      ctx.lineWidth = 1.1;
       ctx.fillRect(-15, -15, 30, 30);
       ctx.strokeRect(-15, -15, 30, 30);
-
-      ctx.fillStyle = '#9cb82e';
+      ctx.fillStyle = 'rgba(190, 242, 100, 0.35)';
+      ctx.fillRect(-14, -15, 28, 1.5);
+      ctx.fillStyle = '#84cc16';
       ctx.fillRect(-11, -11, 22, 12);
-      ctx.strokeRect(-11, -11, 22, 12);
-
       const bubbleY = -14 - ((pulseClock * 16 + h.id * 5) % 8);
-      ctx.fillStyle = '#e5dfd2';
-      ctx.fillRect(-4, bubbleY, 4, 4);
-      ctx.fillRect(4, bubbleY + 3, 3, 3);
+      ctx.fillStyle = '#ecfccb';
+      ctx.fillRect(-4, bubbleY, 3.5, 3.5);
+      ctx.fillRect(4, bubbleY + 3, 2.8, 2.8);
     }
 
     ctx.restore();

@@ -7,6 +7,7 @@ import { ACTIVE_ELITE_AFFIX_MAP } from '../../systems/enemyAI/eliteActiveAffixes
 import { getEnemySquadOrder } from '../../systems/enemyAI/squadTacticsBrain';
 import { computeEnemyVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { drawBossTelegraphsAndSigils } from './bossTelegraphsLayer';
+import { drawDiegeticLaserSightline } from './diegeticTelegraphPrimitives';
 import { INK, lerp } from './drawUtils';
 import { drawActiveEliteAffixOverlay } from './enemyArticulatedTactical';
 import { drawAggressiveEnemy } from './enemySilhouettesLayer';
@@ -42,65 +43,40 @@ export function drawSingleEnemy(
     return;
   }
 
-    // High-contrast ink-cased telegraph visuals
+    // Sleek diegetic windup sightlines & lock reticles (zero thick hazard stripes)
     if (e.isBoss) {
       drawBossTelegraphsAndSigils(ctx, e, drawX, drawY, pulseClock);
     } else if (e.attackState === 'windup') {
       const progress = 1 - Math.max(0, e.attackTimer / Math.max(0.01, e.telegraphDuration));
+      const lockFlash = e.attackTimer <= 0.16;
       ctx.save();
       if (e.archetype === 'blinker') {
-        drawRitualSigil(ctx, e.blinkTargetX, e.blinkTargetY, e.radius + 9 * (1 - progress), pulseClock * 2, '#d92638', 1);
+        const rLock = e.radius + 9 * (1 - progress);
+        ctx.strokeStyle = lockFlash ? '#fff6b8' : '#ff6b6b';
+        ctx.lineWidth = 1.4;
+        ctx.globalAlpha = 0.78;
+        ctx.beginPath();
+        ctx.arc(e.blinkTargetX, e.blinkTargetY, rLock, 0, Math.PI * 2);
+        ctx.stroke();
       } else {
         const heavy = Boolean(e.isHeavyTelegraph);
         const lineLen = e.archetype === 'sniper' ? 620 : e.archetype === 'lancer' ? 320 : e.archetype === 'aegis_warden' ? 132 : 220;
-        const tx = drawX + Math.cos(e.telegraphAngle) * lineLen;
-        const ty = drawY + Math.sin(e.telegraphAngle) * lineLen;
-        const telColor = heavy
-          ? '#d92638'
-          : e.archetype === 'sniper'
-            ? '#c9973e'
-            : e.archetype === 'bulwark'
-              ? '#e5dfd2'
-              : e.archetype === 'censor'
-                ? '#f97316'
-                : '#d92638';
-        ctx.globalAlpha = 0.62 + progress * 0.38;
         if (e.archetype === 'aegis_warden') {
-          ctx.strokeStyle = INK;
-          ctx.lineWidth = heavy ? 6.5 : 4.5;
+          ctx.strokeStyle = lockFlash ? '#fff6b8' : '#ff6b6b';
+          ctx.globalAlpha = lockFlash ? 0.92 : 0.58 + progress * 0.3;
+          ctx.lineWidth = 1.5;
           ctx.beginPath();
           ctx.arc(drawX, drawY, lineLen, 0, Math.PI * 2);
           ctx.stroke();
-          ctx.strokeStyle = telColor;
-          ctx.lineWidth = heavy ? 3.4 : 2.2;
-          ctx.stroke();
-          if (heavy) {
-            ctx.strokeStyle = '#fbbf24';
-            ctx.lineWidth = 2.0;
-            ctx.beginPath();
-            ctx.arc(drawX, drawY, lineLen * progress, 0, Math.PI * 2);
-            ctx.stroke();
-          }
-        } else {
-          ctx.strokeStyle = INK;
-          ctx.lineWidth = (heavy ? 7.2 : 4.6) + progress * 2.6;
-          ctx.setLineDash([11, 5]);
+          ctx.strokeStyle = '#fff6b8';
+          ctx.lineWidth = 1.2;
           ctx.beginPath();
-          ctx.moveTo(drawX, drawY);
-          ctx.lineTo(tx, ty);
+          ctx.arc(drawX, drawY, Math.max(8, lineLen * (1 - progress)), 0, Math.PI * 2);
           ctx.stroke();
-
-          ctx.strokeStyle = telColor;
-          ctx.lineWidth = (heavy ? 3.8 : 2.2) + progress * 2.0;
-          ctx.stroke();
-          if (heavy) {
-            ctx.strokeStyle = '#fbbf24';
-            ctx.lineWidth = 1.6 + progress * 1.4;
-            ctx.setLineDash([]);
-            ctx.stroke();
-            drawRitualSigil(ctx, drawX, drawY, e.radius + 14 + progress * 8, pulseClock * 3.2, '#fbbf24', 1);
-          }
-          ctx.setLineDash([]);
+        } else {
+          const tx = drawX + Math.cos(e.telegraphAngle) * lineLen;
+          const ty = drawY + Math.sin(e.telegraphAngle) * lineLen;
+          drawDiegeticLaserSightline(ctx, drawX, drawY, tx, ty, progress, heavy, lockFlash, heavy ? 16 : 0);
         }
       }
       ctx.restore();

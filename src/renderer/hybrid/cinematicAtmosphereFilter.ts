@@ -18,21 +18,21 @@ export interface BiomeCinematicGrade {
 
 export const CINEMATIC_ATMOSPHERE_DEFAULTS = {
   crossfadeSec: 0.6,
-  grainHigh: 0.036,
-  grainLow: 0.018,
+  grainHigh: 0.042,
+  grainLow: 0.020,
   grainOff: 0.0,
   shimmerHigh: 0.0018,
   chromaticMaxOffset: 0.012,
-  vignetteRadius: 0.54,
-  vignetteStrength: 0.35,
+  vignetteRadius: 0.52,
+  vignetteStrength: 0.38,
 } as const;
 
 export const BIOME_CINEMATIC_GRADING: Record<BiomeId, BiomeCinematicGrade> = {
   tech: {
-    shadowTint: [0.015, 0.045, 0.135],
-    highlightTint: [0.95, 0.985, 1.05],
-    contrast: 1.15,
-    saturation: 0.92,
+    shadowTint: [0.02, 0.047, 0.094],
+    highlightTint: [1.03, 1.01, 0.98],
+    contrast: 1.22,
+    saturation: 0.94,
   },
   lava: {
     shadowTint: [0.11, 0.03, 0.02],

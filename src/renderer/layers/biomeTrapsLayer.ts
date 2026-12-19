@@ -1,20 +1,17 @@
 import type { BiomeTrapEntity } from '../../core/types';
 import type { World } from '../../core/World';
-import { INK } from './drawUtils';
 import { drawRitualSigil } from './sigilArt';
-import { getComicHatchPattern } from './surfaceCache';
 
 /**
- * Renders organic, biome-authentic floor traps: bubbling irregular acid pools,
- * jagged magma vents (without pentagrams), crystalline ice patches, iron spikes, and void rifts.
+ * Renders grounded, dark-metallic & biome-authentic floor traps:
+ * recessed steel spike plates with angled blades & diegetic status slits,
+ * jagged magma vents, crystalline ice patches, bubbling acid pools, and void rifts.
  */
 export function drawOrganicBiomeTraps(
   ctx: CanvasRenderingContext2D,
   world: World,
   pulseClock: number,
 ): void {
-  const hatch = getComicHatchPattern(ctx, '#060609', 7, 1.4);
-
   for (let i = 0; i < world.biomeTraps.length; i++) {
     const trap: BiomeTrapEntity = world.biomeTraps[i];
     ctx.save();
@@ -23,34 +20,63 @@ export function drawOrganicBiomeTraps(
     if (trap.kind === 'spikes') {
       const cycle = trap.cycleTimer % 3.6;
       const warning = cycle >= 1.55 && cycle < 2.2;
-      const sz = trap.radius * 0.78;
-      ctx.fillStyle = '#121318';
-      ctx.strokeStyle = trap.active ? '#d92638' : warning ? '#c9973e' : '#3a3d46';
-      ctx.lineWidth = 2.4;
+      const sz = trap.radius * 0.82;
+      // Recessed dark steel floor housing + subtle bevel (zero flat red sticker box)
+      ctx.fillStyle = '#070a11';
+      ctx.fillRect(-sz - 2, -sz - 2, sz * 2 + 4, sz * 2 + 4);
+      ctx.fillStyle = '#111723';
       ctx.fillRect(-sz, -sz, sz * 2, sz * 2);
-      if (hatch) {
-        ctx.fillStyle = hatch;
-        ctx.fillRect(-sz, -sz, sz * 2, sz * 2);
-      }
+      ctx.strokeStyle = 'rgba(5, 8, 14, 0.75)';
+      ctx.lineWidth = 1.1;
       ctx.strokeRect(-sz, -sz, sz * 2, sz * 2);
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.34)';
+      ctx.fillRect(-sz + 1, -sz + 1, sz * 2 - 2, 1.2);
+
+      // Thin diegetic status slits along top/bottom housing edges
+      const slitColor = trap.active ? '#ff6b6b' : warning ? '#fbbf24' : '#334155';
+      ctx.fillStyle = slitColor;
+      ctx.globalAlpha = trap.active ? 0.92 : warning ? 0.82 : 0.45;
+      ctx.fillRect(-sz * 0.55, -sz + 2.5, sz * 1.1, 1.8);
+      ctx.fillRect(-sz * 0.55, sz - 4.3, sz * 1.1, 1.8);
+      ctx.globalAlpha = 1;
+
       for (let sx = -1; sx <= 1; sx++) {
         for (let sy = -1; sy <= 1; sy++) {
           const px = sx * (trap.radius * 0.46);
           const py = sy * (trap.radius * 0.46);
+          // Shadowed spike aperture slot
+          ctx.fillStyle = '#030509';
+          ctx.beginPath();
+          ctx.ellipse(px, py + 1.5, 4.4, 2.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+
           if (trap.active) {
-            ctx.fillStyle = '#e5dfd2';
-            ctx.strokeStyle = INK;
-            ctx.lineWidth = 1.6;
+            // Angled dark-forged metallic blade with bright specular ridge
+            ctx.fillStyle = '#64748b';
             ctx.beginPath();
-            ctx.moveTo(px, py - 10);
-            ctx.lineTo(px + 6, py + 5);
-            ctx.lineTo(px - 6, py + 5);
+            ctx.moveTo(px, py - 11);
+            ctx.lineTo(px + 4.4, py + 2.5);
+            ctx.lineTo(px - 4.4, py + 2.5);
             ctx.closePath();
             ctx.fill();
-            ctx.stroke();
-          } else {
-            ctx.fillStyle = warning ? '#c9973e' : '#252830';
-            ctx.fillRect(px - 3, py - 3, 6, 6);
+            ctx.fillStyle = '#cbd5e1';
+            ctx.beginPath();
+            ctx.moveTo(px, py - 11);
+            ctx.lineTo(px + 1.2, py + 2.5);
+            ctx.lineTo(px - 3.8, py + 2.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#ff6b6b';
+            ctx.fillRect(px - 0.8, py - 11, 1.6, 3.2);
+          } else if (warning) {
+            // Blade tip emerging slightly from slot during warning
+            ctx.fillStyle = '#94a3b8';
+            ctx.beginPath();
+            ctx.moveTo(px, py - 3.5);
+            ctx.lineTo(px + 2.4, py + 1.5);
+            ctx.lineTo(px - 2.4, py + 1.5);
+            ctx.closePath();
+            ctx.fill();
           }
         }
       }

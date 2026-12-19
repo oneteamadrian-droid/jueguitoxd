@@ -457,7 +457,7 @@ test('Character customization validates, randomizes, and propagates to HUD snaps
   assert.ok(summarizeAppearance(randomHero).includes('·'));
 });
 
-test('Default aesthetic is always Plano del Arquitecto (plano); Bonus Sanctuaries appear sometimes with 2 or 3 stations', () => {
+test('Default aesthetic is always Eco del Abismo (plano); Bonus Sanctuaries appear sometimes with 2 or 3 stations', () => {
   const bus = new EventBus<GameEvents>();
   const world = new World(bus, 'DYN1');
   assert.equal(world.aestheticMode, 'plano', 'Aesthetic mode must default to plano');

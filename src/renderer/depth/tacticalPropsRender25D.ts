@@ -54,22 +54,23 @@ function drawCollapsiblePillar(
     return;
   }
 
-  // Directional crimson-gold collapse telegraph corridor
+  // Directional diegetic collapse telegraph corridor (restrained ground tint <= 0.14)
   if (prop.state === 'telegraph') {
     const progress = 1 - Math.max(0, prop.telegraphTimer / Math.max(0.05, prop.maxTelegraphTimer));
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(prop.dirAngle);
-    ctx.fillStyle = 'rgba(217, 38, 56, 0.22)';
+    ctx.fillStyle = 'rgba(220, 38, 38, 0.12)';
     ctx.fillRect(0, -34, 148, 68);
-    ctx.fillStyle = 'rgba(251, 191, 36, 0.34)';
-    ctx.fillRect(0, -34, 148 * progress, 68);
-    ctx.strokeStyle = '#d92638';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255, 107, 107, 0.52)';
+    ctx.lineWidth = 1.4;
     ctx.strokeRect(0, -34, 148, 68);
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(3, -31, 142, 62);
+    ctx.strokeStyle = '#fff6b8';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(148 * progress, -30);
+    ctx.lineTo(148 * progress, 30);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -116,8 +117,8 @@ function drawCollapsiblePillar(
   if (isTech) {
     drawTechPropMaterialOverlay(ctx, bx, by - extrudeH, bw, bh + extrudeH, prop.state === 'telegraph' ? '#fb923c' : '#67e8f9', 0.72 + 0.28 * Math.sin(clock * 3.4 + prop.id));
   } else {
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = 'rgba(5, 8, 14, 0.6)';
+    ctx.lineWidth = 1.1;
     ctx.strokeRect(bx, by - extrudeH, bw, bh + extrudeH);
   }
   ctx.restore();
@@ -169,9 +170,11 @@ function drawElementalRelay(
   if (isTech) {
     drawTechPropMaterialOverlay(ctx, x - 18, y - 14, 36, 26, active ? color : '#334155', active ? 0.85 : 0.3);
   } else {
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = 'rgba(5, 8, 14, 0.6)';
+    ctx.lineWidth = 1.1;
     ctx.strokeRect(x - 18, y - 14, 36, 26);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.38)';
+    ctx.fillRect(x - 18, y - 14, 36, 1.2);
   }
 
   // Floating biome elemental core
@@ -233,19 +236,14 @@ function drawConduitSwitch(
   if (prop.state === 'telegraph') {
     const endX = x + Math.cos(prop.dirAngle) * 330;
     const endY = y + Math.sin(prop.dirAngle) * 330;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 10;
-    ctx.setLineDash([12, 6]);
+    ctx.strokeStyle = '#ff6b6b';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.lineTo(endX, endY);
     ctx.stroke();
-    ctx.strokeStyle = '#d92638';
-    ctx.lineWidth = 5;
-    ctx.stroke();
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([]);
+    ctx.strokeStyle = '#fff6b8';
+    ctx.lineWidth = 1.0;
     ctx.stroke();
   }
 
@@ -290,15 +288,18 @@ function drawRiskAltar(ctx: CanvasRenderingContext2D, prop: TacticalPropEntity, 
 
   ctx.save();
   drawAnchoredShadow(ctx, x, y + 14, 26, 11, 0, 0.76);
-  // Stepped 2.5D reliquary dais
-  ctx.fillStyle = '#1a1720';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.6;
+  // Stepped 2.5D reliquary dais with 1px shaded edges + top specular bevel
+  ctx.fillStyle = '#151924';
+  ctx.strokeStyle = 'rgba(5, 8, 14, 0.6)';
+  ctx.lineWidth = 1.0;
   ctx.fillRect(x - 22, y - 10, 44, 24);
   ctx.strokeRect(x - 22, y - 10, 44, 24);
-  ctx.fillStyle = '#2a2433';
+  ctx.fillStyle = '#202636';
   ctx.fillRect(x - 16, y - 24, 32, 22);
   ctx.strokeRect(x - 16, y - 24, 32, 22);
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+  ctx.fillRect(x - 22, y - 10, 44, 1.3);
+  ctx.fillRect(x - 16, y - 24, 32, 1.3);
 
   if (intact) {
     ctx.fillStyle = '#fbbf24';
@@ -358,9 +359,11 @@ function drawDestructibleBarricade(
   if (prop.biomeId === 'tech') {
     drawTechPropMaterialOverlay(ctx, x - bw * 0.5, y - bh * 0.5 - extrudeH, bw, bh + extrudeH, '#fbbf24', 0.8);
   } else {
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = 'rgba(5, 8, 14, 0.6)';
+    ctx.lineWidth = 1.1;
     ctx.strokeRect(x - bw * 0.5, y - bh * 0.5 - extrudeH, bw, bh + extrudeH);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.36)';
+    ctx.fillRect(x - bw * 0.5, y - bh * 0.5 - extrudeH, bw, 1.3);
   }
   ctx.restore();
 }

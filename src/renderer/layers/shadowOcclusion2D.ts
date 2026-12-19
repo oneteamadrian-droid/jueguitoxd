@@ -10,7 +10,9 @@ import { getActiveSectorLookup, getRegionCoverHp } from '../../systems/worldRegi
 import type { DynamicLight2D } from '../rendererContract';
 
 export const MAX_SHADOW_OCCLUDERS = 40;
-const PENUMBRA_SPREAD_RAD = 0.06;
+export const HERO_SHADOW_UMBRA_OPACITY = 0.85;
+export const HERO_SHADOW_PENUMBRA_OPACITY = 0.45;
+const PENUMBRA_SPREAD_RAD = 0.065;
 const CONE_HALF_ANGLE_CULL_RAD = 0.72;
 const TOP_DYNAMIC_LIGHT_COUNT = 2;
 
@@ -280,8 +282,8 @@ export function applyHeroConeShadowOcclusion(
   lightCtx.globalCompositeOperation = 'source-over';
   lightCtx.fillStyle = darknessColor;
 
-  const penumbraAlpha = Math.min(0.85, occlusionAlpha * 0.44);
-  const umbraAlpha = Math.min(0.95, occlusionAlpha * 0.92);
+  const penumbraAlpha = Math.min(0.85, Math.max(HERO_SHADOW_PENUMBRA_OPACITY, occlusionAlpha * 0.58));
+  const umbraAlpha = Math.min(0.95, Math.max(HERO_SHADOW_UMBRA_OPACITY, occlusionAlpha * 1.12));
 
   for (let i = 0; i < occluders.count; i++) {
     const rect = occluders.rects[i];

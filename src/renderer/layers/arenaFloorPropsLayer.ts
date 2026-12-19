@@ -64,22 +64,15 @@ export function drawArenaFloorProps(
       ctx.fillRect(bx, gy + 3, 4.5, grateH - 6);
     }
     ctx.fillRect(gx + 3, gy + grateH * 0.5 - 2, grateW - 6, 4);
-    // Beveled outer steel lip & rivets (zero flat cartoon INK outline in tech)
-    if (room.biomeId === 'tech') {
-      ctx.fillStyle = '#090d14';
-      ctx.fillRect(gx - 2, gy - 2, grateW + 4, 2);
-      ctx.fillRect(gx - 2, gy + grateH, grateW + 4, 2);
-      ctx.strokeStyle = 'rgba(176, 206, 236, 0.18)';
-      ctx.lineWidth = 1.1;
-      ctx.strokeRect(gx - 1, gy - 1, grateW + 2, grateH + 2);
-    } else {
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.6;
-      ctx.strokeRect(gx, gy, grateW, grateH);
-      ctx.strokeStyle = 'rgba(229, 223, 210, 0.14)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(gx - 1.5, gy - 1.5, grateW + 3, grateH + 3);
-    }
+    // Beveled outer steel lip & rivets (zero heavy INK sticker borders)
+    ctx.fillStyle = '#090d14';
+    ctx.fillRect(gx - 2, gy - 2, grateW + 4, 2);
+    ctx.fillRect(gx - 2, gy + grateH, grateW + 4, 2);
+    ctx.strokeStyle = room.biomeId === 'tech' ? 'rgba(148, 163, 184, 0.36)' : 'rgba(5, 8, 14, 0.6)';
+    ctx.lineWidth = 1.1;
+    ctx.strokeRect(gx - 1, gy - 1, grateW + 2, grateH + 2);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.fillRect(gx, gy, grateW, 1.2);
     ctx.restore();
   }
 
@@ -118,16 +111,19 @@ function drawNarrativeLandmark(
     ctx.restore();
   }
 
-  // Stepped gothic stone dais with cast shadow
-  ctx.fillStyle = 'rgba(6, 6, 9, 0.72)';
-  ctx.fillRect(-26 + 5, -18 + 8, 52, 36);
-  ctx.fillStyle = '#252730';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.8;
+  // Stepped dark metallic dais with soft AO base shadow & crisp top specular edge
+  ctx.fillStyle = 'rgba(3, 5, 10, 0.68)';
+  ctx.fillRect(-29, -15, 58, 42);
+  ctx.fillStyle = '#182030';
+  ctx.strokeStyle = 'rgba(5, 8, 14, 0.6)';
+  ctx.lineWidth = 1.0;
   ctx.fillRect(-26, -18, 52, 36);
   ctx.strokeRect(-26, -18, 52, 36);
-  ctx.fillStyle = '#333744';
+  ctx.fillStyle = '#222b3d';
   ctx.fillRect(-22, -14, 44, 20);
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+  ctx.fillRect(-26, -18, 52, 1.4);
+  ctx.fillRect(-22, -14, 44, 1.2);
 
   // Event-specific centerpiece sculpture
   if (eventId === 'blood_altar') {
