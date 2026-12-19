@@ -15,8 +15,10 @@ import type { EnemyEncounterVisualSnapshot } from '../../systems/telegraphSystem
 import { getRoomArchitectureDescriptor } from '../depth/biomeArchitectureBake';
 import { DEPTH_25D, hashString32, hashUnitFloat } from '../depth/depth25DMetrics';
 import { drawBossBeamTelegraphs } from '../layers/bossTelegraphsLayer';
+import { drawCombatPhysicsEmissiveForWorld } from '../layers/combatPhysicsDebrisLayer';
 import { drawMortarTelegraphs } from '../layers/combatFieldLayer';
 import { lerp } from '../layers/drawUtils';
+import { drawLivingFloorEmissives } from '../layers/livingFloorSurfacesLayer';
 import { drawUnifiedTelegraphsEmissive } from '../layers/unifiedTelegraphLayer';
 
 export const EMISSIVE_BUFFER_SCALE = 0.5;
@@ -274,6 +276,7 @@ function drawWorldLiveEmissives(
 export function renderEmissiveBufferFrame(
   state: EmissiveBufferState, world: World, camera: Camera, enemyVisualState: EnemyEncounterVisualSnapshot,
   viewportW: number, viewportH: number, alpha: number, timeSec: number, isHub: boolean,
+  onScreenSpaceEmissives?: (ctx: CanvasRenderingContext2D, scale: number) => void,
 ): void {
   const ctx = state.ctx;
   if (!ctx || !state.canvas) return;
@@ -293,7 +296,10 @@ export function renderEmissiveBufferFrame(
   if (!isHub && !world.runtime.worldRegion) {
     const baked = getOrBakeRoomEmissiveMask(world.room);
     if (baked) ctx.drawImage(baked, 0, 0);
+    drawLivingFloorEmissives(ctx, world, timeSec);
   }
+  drawCombatPhysicsEmissiveForWorld(ctx, world);
   drawWorldLiveEmissives(ctx, world, enemyVisualState, alpha, timeSec, isHub);
   ctx.restore();
+  if (onScreenSpaceEmissives) onScreenSpaceEmissives(ctx, EMISSIVE_BUFFER_SCALE);
 }

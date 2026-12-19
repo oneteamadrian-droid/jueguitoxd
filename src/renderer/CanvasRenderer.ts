@@ -10,8 +10,10 @@ import {
   renderHubWorldPass,
   type CanvasWorldPassMutableState,
 } from './layers/canvasWorldPass';
+import { createCombatPhysicsDebrisState, resetCombatPhysicsDebrisState } from './layers/combatPhysicsDebrisLayer';
 import { createEmptyCoopAndBossVisualState, type CoopAndBossVisualState } from './layers/coopAndBossLayer';
 import { buildDynamicLightsSnapshot, createDynamicLightPool } from './layers/lightingLayer';
+import { clearLivingFloorRoomCache, createLivingFloorSurfacesState } from './layers/livingFloorSurfacesLayer';
 import { createDramaticLightmapState, disposeDramaticLightmapState } from './layers/dramaticLightingLayer';
 import { createSubBiomeBannerTracker, type SubBiomeAmbienceState } from './layers/subBiomeBanner';
 import type { SystemicWorldVisualState } from './layers/systemicWorldLayer';
@@ -62,6 +64,8 @@ export class CanvasRenderer implements IGameRenderer {
     peakBurst: null,
     dynamicLightPool: createDynamicLightPool(),
     dramaticLightmap: createDramaticLightmapState(),
+    livingFloorState: createLivingFloorSurfacesState(),
+    combatPhysicsState: createCombatPhysicsDebrisState(),
     activeDeployableLinks: [],
     enemyVisualState: {
       telegraphs: [],
@@ -280,6 +284,8 @@ export class CanvasRenderer implements IGameRenderer {
   public clearRoomCaches(): void {
     clearRoomArchitectureBakeCache();
     clearCityHubBakeCache();
+    clearLivingFloorRoomCache();
+    resetCombatPhysicsDebrisState(this.passState.combatPhysicsState);
   }
 
   public dispose(): void {

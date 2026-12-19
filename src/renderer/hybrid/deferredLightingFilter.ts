@@ -1,8 +1,8 @@
 /**
  * Per-Pixel 2D Deferred PBR-Lite Lighting Filter (PixiJS v8 GLSL, zero per-frame allocs).
- * Computes diffuse `dot(N, L)` + metallic Blinn-Phong specular (`pow(max(dot(N, H), 0.0), 24.0)`)
- * driven by the hero's proximity combat aura, aim-aligned tactical spotlight cone, and up to
- * 16 live dynamic point lights (`8` on `'low'`), preserving transparent outer void alpha (`albedo.a`).
+ * Computes diffuse `dot(N, L)`, sharpened metallic Blinn-Phong specular (`pow(max(dot(N, H), 0.0), 28.0) * 1.25`),
+ * and per-pixel Fresnel edge rim-lighting (`pow(1.0 - clamp(N.z, 0.0, 1.0), 2.4)`) driven by the hero's
+ * proximity aura, aim-aligned spotlight cone, and up to 16 live dynamic point lights (`8` on `'low'`).
  */
 import { defaultFilterVert, Filter, GlProgram, Texture, UniformGroup, type TextureSource } from 'pixi.js';
 import type { BiomeId } from '../../core/types';
@@ -240,6 +240,8 @@ void main(void) {
 
   vec3 diffuseAccum = vec3(0.0);
   vec3 specularAccum = vec3(0.0);
+  vec3 rimAccum = vec3(0.0);
+  float fresnel = pow(1.0 - clamp(N.z, 0.0, 1.0), 2.4);
 
   // 1. Hero proximity combat aura (keeps hero & parry ring crisp regardless of aim)
   vec2 heroDelta = vec2((uHeroUv.x - normUv.x) * aspect, uHeroUv.y - normUv.y);
@@ -250,12 +252,13 @@ void main(void) {
     vec3 Lh = normalize(vec3(heroDelta, 0.19));
     float ndlh = 0.35 + 0.65 * max(dot(N, Lh), 0.0);
     vec3 Hh = normalize(Lh + V);
-    float spech = pow(max(dot(N, Hh), 0.0), 24.0) * uSpecularStrength;
+    float spech = pow(max(dot(N, Hh), 0.0), 28.0) * 1.25 * uSpecularStrength;
     diffuseAccum += vec3(0.94, 0.96, 1.0) * (ndlh * auraAtten * 0.92);
-    specularAccum += uHeroConeColor * (spech * auraAtten * 0.52);
+    specularAccum += uHeroConeColor * (spech * auraAtten * 0.56);
+    rimAccum += uHeroConeColor * (fresnel * auraAtten * 0.42);
   }
 
-  // 2. Hero aim-aligned tactical spotlight cone (per-pixel diffuse + metallic Blinn-Phong specular)
+  // 2. Hero aim-aligned tactical spotlight cone (per-pixel diffuse + metallic specular + Fresnel rim)
   if (uConeSpec.w > 0.005 && heroDist < uConeSpec.x) {
     vec2 fromHero = -heroDelta;
     vec2 dir2 = fromHero / max(heroDist, 0.0001);
@@ -267,10 +270,11 @@ void main(void) {
       vec3 Lc = normalize(vec3(heroDelta, 0.15));
       float ndlc = max(dot(N, Lc), 0.0);
       vec3 Hc = normalize(Lc + V);
-      float specc = pow(max(dot(N, Hc), 0.0), 24.0) * uSpecularStrength;
+      float specc = pow(max(dot(N, Hc), 0.0), 28.0) * 1.25 * uSpecularStrength;
       float w = coneMask * distAtten * uConeSpec.w;
       diffuseAccum += uHeroConeColor * ((0.18 + 0.82 * ndlc) * w * 1.18);
-      specularAccum += uHeroConeColor * (specc * w * 0.92);
+      specularAccum += uHeroConeColor * (specc * w * 0.96);
+      rimAccum += uHeroConeColor * (fresnel * w * (0.42 + 0.58 * ndlc) * 0.78);
     }
   }
 
@@ -287,13 +291,14 @@ void main(void) {
     vec3 L = normalize(vec3(d, max(0.04, cz.w)));
     float ndl = max(dot(N, L), 0.0);
     vec3 H = normalize(L + V);
-    float spec = pow(max(dot(N, H), 0.0), 24.0) * uSpecularStrength;
+    float spec = pow(max(dot(N, H), 0.0), 28.0) * 1.25 * uSpecularStrength;
     diffuseAccum += cz.rgb * ((0.15 + 0.85 * ndl) * atten * pr.w * 1.12);
-    specularAccum += cz.rgb * (spec * atten * pr.w * 0.88);
+    specularAccum += cz.rgb * (spec * atten * pr.w * 0.92);
+    rimAccum += cz.rgb * (fresnel * atten * pr.w * (0.35 + 0.65 * ndl) * 0.88);
   }
 
   float lumBase = max(baseColor.r, max(baseColor.g, baseColor.b));
-  vec3 lit = baseColor * (ambient + diffuseAccum) + specularAccum * (0.24 + 0.76 * lumBase);
+  vec3 lit = baseColor * (ambient + diffuseAccum) + specularAccum * (0.28 + 0.72 * lumBase) + rimAccum * (0.35 + 0.65 * lumBase);
   finalColor = vec4(clamp(lit, 0.0, 2.2) * albedo.a, albedo.a);
 }
 `;
