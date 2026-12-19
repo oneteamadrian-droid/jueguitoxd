@@ -56,12 +56,11 @@ src/engine/*       → Infraestructura determinista/headless (GameLoop, SeededRn
                      assets/{assetManifestTypes, assetManifestValidator, assetRegistry}.ts,
                      audio/{musicSequencer, musicProfiles, sfxWeapons*, sfxCombatEnv}.ts)
    ▲
-src/renderer/*     → Capa pura de presentación desacoplada vía contrato IGameRenderer (rendererContract.ts)
-                     ├── Selector ?renderer=canvas|pixi con fallback automático y determinista a Canvas 2D
-                     ├── pixi/{PixiGameRenderer, pixiRoomAndDecalsLayer, pixiYSortedEntitiesLayer,
-                     │         pixiLightingAndEmissiveLayer, pixiEntityDrawing, pixiEmissiveCombatDrawing,
-                     │         pixiRoomGeometry, pixiColorAndTextureUtils}.ts (backend PixiJS v8 WebGL 2.5D)
-                     ├── CanvasRenderer.ts (implementación 2D HTML5 Canvas)
+src/renderer/*     → Capa de presentación desacoplada vía contrato IGameRenderer (rendererContract.ts)
+                     ├── CanvasRenderer.ts (Canvas 2D directo; backend predeterminado)
+                     ├── hybrid/{HybridRenderer, postFxFilters}.ts (Canvas offscreen + composición PixiJS v8)
+                     ├── pixi/pixiColorAndTextureUtils.ts (utilidades retenidas; no es un backend)
+                     ├── Selector ?renderer=canvas|hybrid; ?renderer=pixi es alias legado de hybrid
                      ├── depth/{depth25DMetrics, biomeArchitectureBake, cityHubDepth25D, ySortedWorldLayer, ...}.ts
                      └── layers/{cityHubLayer, actorsLayer, arenaFloorLayer, enemiesLayer, lightingLayer, ...}.ts
    ▲
@@ -208,7 +207,7 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
 
 ## J. Guardas Automáticas y Suite de Verificación
 
-- **Regla de tamaño permanente**: `<= 500` líneas por archivo de producción en `src/` (zona roja `>= 470` líneas con cambio neto `<= 0`).
+- **Límite automático**: los archivos de producción en `src/` deben permanecer en `<= 500` líneas. A partir de 470 líneas, la guarda informa una zona de atención; revisa cohesión y modularidad sin imponer crecimiento neto cero.
 - **Determinismo estricto**: cero `Math.random(` en `src/core/`, `src/systems/`, `src/entities/` y `src/engine/`; solo `SeededRng` / `RngStreamRegistry`.
 - **Tipado estricto**: `"strict": true` en `tsconfig.json` y cero `as any`, `@ts-ignore` o `@ts-expect-error` en `src/`.
 - **Guardas de arquitectura**: `scripts/check-guards.mjs` verifica el límite de líneas, la ausencia de silencios de TypeScript, el determinismo y que las entradas del `feature-manifest` tengan export y llamadores de producción.
