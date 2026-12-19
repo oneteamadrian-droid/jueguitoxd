@@ -1,9 +1,11 @@
-import type { BiomeId, EnemyEntity } from '../../core/types';
-import { drawBlueprintConstructBody } from './blueprintStylePrimitives';
+import type { EnemyEntity } from '../../core/types';
+import { drawBossSilhouette } from './bossSilhouettesLayer';
+import { drawArticulatedNormalEnemy } from './enemyArticulatedLayer';
 
 /**
- * Architect Blueprint enemy renderer: delegates all normal & boss archetypes to
- * translucent-core geometric constructs with internal drafting lines and hit-flash snap.
+ * Heavy-ink comic enemy renderer (Darkest Dungeon / Hades / Hyper Light Drifter fusion).
+ * Delegates stage bosses to `bossSilhouettesLayer` and all 9 normal archetypes to
+ * multi-plane articulated sprites in `enemyArticulatedLayer` (zero flat single-color polygons).
  */
 export function drawAggressiveEnemy(
   ctx: CanvasRenderingContext2D,
@@ -13,15 +15,10 @@ export function drawAggressiveEnemy(
   toPlayerY: number,
   pulseClock: number,
   isHitFlash = false,
-  biomeId: BiomeId = 'tech',
 ): void {
-  drawBlueprintConstructBody(
-    ctx,
-    e,
-    biomeId,
-    fill || null,
-    Math.atan2(toPlayerY, toPlayerX),
-    pulseClock,
-    isHitFlash,
-  );
+  if (e.archetype === 'boss') {
+    drawBossSilhouette(ctx, e, fill, toPlayerX, toPlayerY, pulseClock, isHitFlash);
+    return;
+  }
+  drawArticulatedNormalEnemy(ctx, e, fill, toPlayerX, toPlayerY, pulseClock, isHitFlash);
 }

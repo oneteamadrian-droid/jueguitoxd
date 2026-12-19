@@ -9,14 +9,187 @@
  * Death Echo translucent phantoms, and crisp elite affix nameplates.
  */
 import type { World } from '../../core/World';
-import { getPalette } from '../../data/visualPalette';
-import type { EnemyEncounterVisualSnapshot } from '../../systems/telegraphSystem';
-import {
-  BLUEPRINT_WORLD_VOID,
-  drawBlueprintTelegraphShape,
-  hexToRgba,
-} from './blueprintStylePrimitives';
+import { TELEGRAPH_TIERS } from '../../data/telegraphRules';
+import type { EnemyEncounterVisualSnapshot, UnifiedTelegraphVisual } from '../../systems/telegraphSystem';
+import { INK } from './drawUtils';
 import { drawCrosshairBrackets } from './sigilArt';
+import { getComicHatchPattern } from './surfaceCache';
+
+function drawTelegraphShape(
+  ctx: CanvasRenderingContext2D,
+  t: UnifiedTelegraphVisual,
+  hatch: CanvasPattern | null,
+  pulseClock: number,
+): void {
+  const spec = TELEGRAPH_TIERS[t.tier];
+  const progress = Math.max(0, Math.min(1, t.progress));
+  ctx.save();
+
+  if (t.tier === 'T3') {
+    // Contracting cyan-purple ring around caster + pulse icon
+    const outerR = t.radius * (1.25 - progress * 0.55);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(t.x, t.y, outerR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = spec.primaryColor;
+    ctx.lineWidth = 3.2;
+    ctx.setLineDash([7, 4]);
+    ctx.beginPath();
+    ctx.arc(t.x, t.y, outerR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Inner purple harmonic progress arc + diamond pulse icon
+    ctx.strokeStyle = spec.secondaryColor;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(t.x, t.y, Math.max(10, t.radius * 0.62), -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * progress);
+    ctx.stroke();
+
+    const pulse = 5.5 + Math.sin(pulseClock * 20) * 1.8;
+    ctx.fillStyle = spec.primaryColor;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(t.x, t.y - t.radius - 14 - pulse);
+    ctx.lineTo(t.x + pulse, t.y - t.radius - 14);
+    ctx.lineTo(t.x, t.y - t.radius - 14 + pulse);
+    ctx.lineTo(t.x - pulse, t.y - t.radius - 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  if (t.tier === 'T2') {
+    // Heavy 2-HP dome-breaker: double crimson border + diagonal inner hatching + converging reticle
+    const lockFlash = t.lockInActive ? 0.95 : 0.72 + progress * 0.24;
+    if (t.shape === 'circle' || t.shape === 'arc') {
+      const start = t.shape === 'arc' ? t.angle - (t.coneHalfAngle ?? 1.1) : 0;
+      const end = t.shape === 'arc' ? t.angle + (t.coneHalfAngle ?? 1.1) : Math.PI * 2;
+      ctx.beginPath();
+      if (t.shape === 'arc') ctx.moveTo(t.x, t.y);
+      ctx.arc(t.x, t.y, t.radius, start, end);
+      if (t.shape === 'arc') ctx.closePath();
+
+      ctx.fillStyle = spec.primaryColor;
+      ctx.globalAlpha = 0.14 + progress * 0.14;
+      ctx.fill();
+
+      if (hatch) {
+        ctx.save();
+        ctx.clip();
+        ctx.globalAlpha = 0.42;
+        ctx.fillStyle = hatch;
+        ctx.fillRect(t.x - t.radius, t.y - t.radius, t.radius * 2, t.radius * 2);
+        ctx.restore();
+      }
+
+      ctx.globalAlpha = lockFlash;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 6.2;
+      ctx.stroke();
+      ctx.strokeStyle = spec.primaryColor;
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+
+      // Double outer crimson/gold border
+      ctx.beginPath();
+      if (t.shape === 'arc') ctx.moveTo(t.x, t.y);
+      ctx.arc(t.x, t.y, t.radius + 4.5, start, end);
+      if (t.shape === 'arc') ctx.closePath();
+      ctx.strokeStyle = t.lockInActive ? '#ffffff' : spec.secondaryColor;
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
+
+      // Converging reticle ring
+      const convR = Math.max(8, t.radius * (1 - progress * 0.86));
+      ctx.strokeStyle = t.lockInActive ? '#ffffff' : spec.secondaryColor;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, convR, start, end);
+      ctx.stroke();
+      drawCrosshairBrackets(ctx, t.x, t.y, Math.max(10, t.radius * 0.34), spec.secondaryColor, 2.0);
+    } else {
+      // Straight-line / corridor T2 telegraph (e.g. aegis_lancer charge, heavy sniper/boss line)
+      const tx = t.targetX ?? t.x + Math.cos(t.angle) * t.radius;
+      const ty = t.targetY ?? t.y + Math.sin(t.angle) * t.radius;
+      const bandW = t.width ?? 24;
+      const len = Math.hypot(tx - t.x, ty - t.y);
+      ctx.translate(t.x, t.y);
+      ctx.rotate(t.angle);
+
+      ctx.fillStyle = spec.primaryColor;
+      ctx.globalAlpha = 0.14 + progress * 0.15;
+      ctx.fillRect(0, -bandW * 0.5, len, bandW);
+      if (hatch) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, -bandW * 0.5, len, bandW);
+        ctx.clip();
+        ctx.globalAlpha = 0.42;
+        ctx.fillStyle = hatch;
+        ctx.fillRect(0, -bandW * 0.5, len, bandW);
+        ctx.restore();
+      }
+      ctx.globalAlpha = lockFlash;
+      ctx.strokeStyle = spec.primaryColor;
+      ctx.lineWidth = 3.0;
+      ctx.strokeRect(0, -bandW * 0.5, len, bandW);
+      ctx.strokeStyle = t.lockInActive ? '#ffffff' : spec.secondaryColor;
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(-2, -bandW * 0.5 - 3, len + 4, bandW + 6);
+
+      // Converging chevron reticle sliding along the corridor
+      const cx = len * (0.2 + progress * 0.72);
+      ctx.strokeStyle = t.lockInActive ? '#ffffff' : '#fbbf24';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 10, -bandW * 0.42);
+      ctx.lineTo(cx + 8, 0);
+      ctx.lineTo(cx - 10, bandW * 0.42);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  // T1: Thin dashed amber-red line / cone / circle
+  ctx.globalAlpha = 0.58 + progress * 0.36;
+  ctx.setLineDash([9, 6]);
+  if (t.shape === 'circle' || t.shape === 'arc') {
+    const start = t.shape === 'arc' ? t.angle - (t.coneHalfAngle ?? 1.0) : 0;
+    const end = t.shape === 'arc' ? t.angle + (t.coneHalfAngle ?? 1.0) : Math.PI * 2;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    if (t.shape === 'arc') ctx.moveTo(t.x, t.y);
+    ctx.arc(t.x, t.y, t.radius, start, end);
+    if (t.shape === 'arc') ctx.closePath();
+    ctx.stroke();
+    ctx.strokeStyle = spec.primaryColor;
+    ctx.lineWidth = 2.0;
+    ctx.stroke();
+  } else {
+    const tx = t.targetX ?? t.x + Math.cos(t.angle) * t.radius;
+    const ty = t.targetY ?? t.y + Math.sin(t.angle) * t.radius;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    ctx.moveTo(t.x, t.y);
+    ctx.lineTo(tx, ty);
+    ctx.stroke();
+    ctx.strokeStyle = spec.primaryColor;
+    ctx.lineWidth = 2.0;
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.restore();
+}
 
 /** Ground-plane pass: rendered strictly ABOVE all player synergy/Catalyst/Peak VFX (RENDER_LAYER_ORDER = 40). */
 export function drawUnifiedTelegraphsGround(
@@ -25,7 +198,7 @@ export function drawUnifiedTelegraphsGround(
   snapshot: EnemyEncounterVisualSnapshot,
   pulseClock: number,
 ): void {
-  const pal = getPalette(world.room.biomeId);
+  const hatch = getComicHatchPattern(ctx, '#060609', 7, 1.5);
 
   // 1. Coordinated Vanguard 180px command aura & Gravity Anchor 220px pull zone
   for (let i = 0; i < snapshot.eliteAffixes.length; i++) {
@@ -88,9 +261,9 @@ export function drawUnifiedTelegraphsGround(
     ctx.restore();
   }
 
-  // 4. Unified T1 / T2 / T3 Telegraphs (Architect Blueprint blazing #fff6b8)
+  // 4. Unified T1 / T2 / T3 Telegraphs
   for (let i = 0; i < snapshot.telegraphs.length; i++) {
-    drawBlueprintTelegraphShape(ctx, snapshot.telegraphs[i], world.room.biomeId, pulseClock);
+    drawTelegraphShape(ctx, snapshot.telegraphs[i], hatch, pulseClock);
   }
 
   // 5. Null Sentinel expanding dash-throughable energy rings (0 HP dmg, MP/heat drain)
@@ -100,14 +273,19 @@ export function drawUnifiedTelegraphsGround(
     const fade = Math.max(0.25, 1 - r.radius / Math.max(1, r.maxRadius));
     ctx.save();
     ctx.globalAlpha = fade * 0.9;
-    ctx.strokeStyle = pal.construct;
-    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 6.5;
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#6366f1';
+    ctx.lineWidth = 3.4;
     ctx.setLineDash([12, 6]);
     ctx.beginPath();
     ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.strokeStyle = pal.danger;
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = '#22d3ee';
+    ctx.lineWidth = 1.6;
     ctx.setLineDash([]);
     ctx.beginPath();
     ctx.arc(r.x, r.y, Math.max(4, r.radius - 3), 0, Math.PI * 2);
@@ -123,15 +301,20 @@ export function drawUnifiedEnemyOverlays(
   snapshot: EnemyEncounterVisualSnapshot,
   pulseClock: number,
 ): void {
-  const pal = getPalette(world.room.biomeId);
-
-  // 1. Rift Siphon luminous tether beams
+  // 1. Rift Siphon cyan-purple tether beams
   for (let i = 0; i < snapshot.tethers.length; i++) {
     const l = snapshot.tethers[i];
     if (l.kind !== 'rift_siphon') continue;
     ctx.save();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 5;
+    ctx.globalAlpha = 0.65;
+    ctx.beginPath();
+    ctx.moveTo(l.x1, l.y1);
+    ctx.lineTo(l.x2, l.y2);
+    ctx.stroke();
     ctx.strokeStyle = l.color;
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2.6;
     ctx.globalAlpha = 0.85 + Math.sin(pulseClock * 14) * 0.12;
     ctx.setLineDash([9, 5]);
     ctx.beginPath();
@@ -150,8 +333,8 @@ export function drawUnifiedEnemyOverlays(
       const start = sh.facingAngle - sh.coneHalfAngle;
       const end = sh.facingAngle + sh.coneHalfAngle;
       if (sh.broken) {
-        ctx.strokeStyle = pal.danger;
-        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
         ctx.globalAlpha = 0.45;
         ctx.setLineDash([4, 6]);
         ctx.beginPath();
@@ -159,13 +342,18 @@ export function drawUnifiedEnemyOverlays(
         ctx.stroke();
         ctx.setLineDash([]);
       } else {
-        ctx.strokeStyle = pal.construct;
-        ctx.lineWidth = 3.0;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 8.2;
         ctx.beginPath();
         ctx.arc(sh.x, sh.y, sh.radius, start, end);
         ctx.stroke();
-        ctx.strokeStyle = pal.danger;
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4.4;
+        ctx.beginPath();
+        ctx.arc(sh.x, sh.y, sh.radius, start, end);
+        ctx.stroke();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.arc(sh.x, sh.y, sh.radius + 3, start + 0.08, end - 0.08);
         ctx.stroke();
@@ -173,8 +361,13 @@ export function drawUnifiedEnemyOverlays(
     } else if (sh.kind === 'rotating_aegis' && sh.orbitingPlateAngles) {
       for (let p = 0; p < sh.orbitingPlateAngles.length; p++) {
         const ang = sh.orbitingPlateAngles[p];
-        ctx.strokeStyle = pal.pickup;
-        ctx.lineWidth = 2.8;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 7.6;
+        ctx.beginPath();
+        ctx.arc(sh.x, sh.y, sh.radius, ang - sh.coneHalfAngle, ang + sh.coneHalfAngle);
+        ctx.stroke();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 3.8;
         ctx.beginPath();
         ctx.arc(sh.x, sh.y, sh.radius, ang - sh.coneHalfAngle, ang + sh.coneHalfAngle);
         ctx.stroke();
@@ -191,9 +384,9 @@ export function drawUnifiedEnemyOverlays(
     const pulse = 0.45 + Math.sin(pulseClock * 18) * 0.18;
     ctx.save();
     ctx.globalAlpha = pulse;
-    ctx.fillStyle = hexToRgba(pal.hero, 0.24);
+    ctx.fillStyle = '#e879f9';
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2.0;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.arc(echo.x, echo.y, echo.radius, 0, Math.PI * 2);
     ctx.fill();
@@ -210,10 +403,12 @@ export function drawUnifiedEnemyOverlays(
     const tw = ctx.measureText(tag).width + 10;
     const tx = af.x - tw * 0.5;
     const ty = af.y - 44;
-    ctx.fillStyle = hexToRgba(BLUEPRINT_WORLD_VOID, 0.84);
+    ctx.fillStyle = INK;
+    ctx.fillRect(tx + 2, ty + 2, tw, 13);
+    ctx.fillStyle = '#0e1015';
     ctx.fillRect(tx, ty, tw, 13);
     ctx.strokeStyle = af.accentColor;
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1.4;
     ctx.strokeRect(tx, ty, tw, 13);
     ctx.fillStyle = af.accentColor;
     ctx.textAlign = 'center';
@@ -228,7 +423,10 @@ export function drawUnifiedEnemyOverlays(
     ctx.save();
     ctx.font = '800 9px "JetBrains Mono", ui-monospace, monospace';
     ctx.textAlign = 'center';
-    ctx.fillStyle = pal.danger;
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.strokeText('+50% EXPUESTO', e.x, e.y - e.radius - 24);
     ctx.fillText('+50% EXPUESTO', e.x, e.y - e.radius - 24);
     ctx.restore();
   }

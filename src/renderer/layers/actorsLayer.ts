@@ -1,36 +1,70 @@
-import type { BiomeId, PetEntity, PlayerEntity } from '../../core/types';
+import { PET_CONFIGS } from '../../core/config';
+import type { PetEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { getHeroVisualTraits } from '../../data/relics';
-import { getPalette } from '../../data/visualPalette';
-import {
-  BLUEPRINT_WORLD_VOID,
-  drawBlueprintHero,
-  drawBlueprintPet,
-  hexToRgba,
-} from './blueprintStylePrimitives';
-import { drawContactShadow, lerp } from './drawUtils';
+import { drawCharacterSprite } from '../CharacterSprite';
+import { drawContactShadow, INK, lerp } from './drawUtils';
 import { computePlayerVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { drawHeroTransformBack, drawHeroTransformFront } from './heroTransformLayer';
 import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
 
-export function drawPet(
-  ctx: CanvasRenderingContext2D,
-  pet: PetEntity,
-  alpha: number,
-  biomeId: BiomeId = 'tech',
-): void {
+export function drawPet(ctx: CanvasRenderingContext2D, pet: PetEntity, alpha: number): void {
   const px = lerp(pet.prevX, pet.x, alpha);
   const py = lerp(pet.prevY, pet.y, alpha);
   const bob = Math.abs(Math.sin(pet.bobPhase)) * 3;
+  const meta = PET_CONFIGS[pet.kind];
 
   ctx.save();
   ctx.translate(px, py);
 
   const shadowScale = 1 - bob * 0.04;
-  drawContactShadow(ctx, 0, 10, 11.5 * shadowScale, 4.6 * shadowScale, 0.55);
+  drawContactShadow(ctx, 0, 10, 11.5 * shadowScale, 4.6 * shadowScale, 0.7);
 
   ctx.translate(0, -bob);
-  drawBlueprintPet(ctx, pet.kind, biomeId, pet.bobPhase);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+
+  if (pet.kind === 'hound') {
+    ctx.fillStyle = meta.bodyColor;
+    ctx.beginPath();
+    ctx.moveTo(-10, -11);
+    ctx.lineTo(-3, -6);
+    ctx.lineTo(3, -6);
+    ctx.lineTo(10, -11);
+    ctx.lineTo(11, 5);
+    ctx.lineTo(0, 11);
+    ctx.lineTo(-11, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (pet.kind === 'owl') {
+    ctx.fillStyle = meta.bodyColor;
+    ctx.beginPath();
+    ctx.moveTo(0, -11);
+    ctx.lineTo(13, 0);
+    ctx.lineTo(0, 9);
+    ctx.lineTo(-13, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = meta.bodyColor;
+    ctx.beginPath();
+    ctx.moveTo(0, -12);
+    ctx.lineTo(11, -3);
+    ctx.lineTo(8, 10);
+    ctx.lineTo(-8, 10);
+    ctx.lineTo(-11, -3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = INK;
+  ctx.fillRect(-6, -2, 12, 4);
+  ctx.fillStyle = '#e5dfd2';
+  ctx.fillRect(-4.5, -1, 3, 2);
+  ctx.fillRect(1.5, -1, 3, 2);
   ctx.restore();
 }
 
@@ -40,26 +74,30 @@ function drawNameTag(ctx: CanvasRenderingContext2D, p: PlayerEntity, color: stri
   ctx.save();
   ctx.textAlign = 'center';
   ctx.font = '700 10.5px "JetBrains Mono", ui-monospace, monospace';
-  ctx.fillStyle = hexToRgba(BLUEPRINT_WORLD_VOID, 0.78);
-  ctx.fillRect(-30, y - 10, 60, 13);
+  ctx.lineWidth = 3.8;
+  ctx.strokeStyle = INK;
+  ctx.strokeText(p.name, 0, y);
   ctx.fillStyle = color;
   ctx.fillText(p.name, 0, y);
 
   const barW = 34;
   const ratio = Math.max(0, Math.min(1, p.hp / Math.max(1, p.maxHp)));
-  ctx.fillStyle = hexToRgba(BLUEPRINT_WORLD_VOID, 0.85);
+  ctx.fillStyle = INK;
   ctx.fillRect(-barW / 2 - 1, y + 4, barW + 2, 6);
   ctx.fillStyle = ratio > 0.5 ? '#2ea893' : ratio > 0.25 ? '#c9973e' : '#d92638';
   ctx.fillRect(-barW / 2, y + 5, barW * ratio, 4);
 
   if (isLocal) {
-    ctx.fillStyle = color;
+    ctx.fillStyle = '#e5dfd2';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(0, y - 10);
     ctx.lineTo(-5, y - 17);
     ctx.lineTo(5, y - 17);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
   }
   ctx.restore();
 }
@@ -76,17 +114,17 @@ function drawDownedHero(
   const pulse = 0.5 + 0.5 * Math.sin(pulseClock * 5);
   ctx.save();
   ctx.translate(x, y);
-  drawContactShadow(ctx, 0, 5, p.radius * 1.24, p.radius * 0.56, 0.55);
+  drawContactShadow(ctx, 0, 5, p.radius * 1.24, p.radius * 0.56, 0.72);
 
-  ctx.fillStyle = hexToRgba(color, 0.2);
+  ctx.fillStyle = '#252830';
   ctx.strokeStyle = color;
-  ctx.lineWidth = 2.0;
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
   ctx.ellipse(0, 0, p.radius * 0.95, p.radius * 0.6, 0.15, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  ctx.strokeStyle = hexToRgba('#fff6b8', 0.28 + pulse * 0.34);
+  ctx.strokeStyle = `rgba(201, 151, 62, ${(0.28 + pulse * 0.34).toFixed(3)})`;
   ctx.lineWidth = 1.6;
   ctx.setLineDash([5, 5]);
   ctx.beginPath();
@@ -95,7 +133,7 @@ function drawDownedHero(
   ctx.setLineDash([]);
   if (p.reviveProgress > 0) {
     ctx.strokeStyle = '#2ea893';
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.arc(0, 0, p.radius + 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p.reviveProgress);
     ctx.stroke();
@@ -103,10 +141,14 @@ function drawDownedHero(
 
   ctx.textAlign = 'center';
   ctx.font = '700 10.5px "JetBrains Mono", ui-monospace, monospace';
-  ctx.fillStyle = '#fff6b8';
+  ctx.lineWidth = 3.8;
+  ctx.strokeStyle = INK;
+  ctx.strokeText(p.name, 0, -p.radius - 18);
+  ctx.fillStyle = '#c9973e';
   ctx.fillText(p.name, 0, -p.radius - 18);
   ctx.font = '700 9px "JetBrains Mono", ui-monospace, monospace';
-  ctx.fillStyle = color;
+  ctx.strokeText('REANIMAR', 0, -p.radius - 7);
+  ctx.fillStyle = '#e5dfd2';
   ctx.fillText('REANIMAR', 0, -p.radius - 7);
   ctx.restore();
 }
@@ -119,14 +161,13 @@ export function drawSinglePlayer(
   squad: boolean,
   pulseClock: number,
 ): void {
-  const pal = getPalette(world.room.biomeId);
   const isLocal = p.slot === world.localSlot;
   const appearance = isLocal ? world.appearance : p.appearance;
   const drawX = lerp(p.prevX, p.x, alpha);
   const drawY = lerp(p.prevY, p.y, alpha);
 
   if (p.hp <= 0) {
-    if (squad) drawDownedHero(ctx, p, pal.hero, drawX, drawY, pulseClock);
+    if (squad) drawDownedHero(ctx, p, appearance.visorColor, drawX, drawY, pulseClock);
     return;
   }
 
@@ -152,7 +193,7 @@ export function drawSinglePlayer(
   } else {
     ctx.save();
     ctx.globalAlpha = (invulnBlink ? 0.55 : 1) * 0.34;
-    drawCrosshairBrackets(ctx, 0, 2, p.radius + 7, pal.hero, 1.3);
+    drawCrosshairBrackets(ctx, 0, 2, p.radius + 7, '#e5dfd2', 1.3);
     ctx.restore();
   }
 
@@ -160,13 +201,13 @@ export function drawSinglePlayer(
   const lockOn = p.lockOnProgress ?? p.pressureLevel ?? 0;
   if (lockOn >= 0.2) {
     const isDanger = lockOn >= 0.75;
-    const retColor = pal.danger;
+    const retColor = isDanger ? '#d92638' : '#fbbf24';
     const closingR = p.radius + 30 - Math.min(1, lockOn) * 18;
     ctx.save();
     ctx.globalAlpha = Math.min(0.95, 0.35 + lockOn * 0.6);
     drawCrosshairBrackets(ctx, 0, 4, closingR, retColor, isDanger ? 2.4 : 1.8);
     if (lockOn >= 0.45) {
-      ctx.strokeStyle = retColor;
+      ctx.strokeStyle = isDanger ? '#fbbf24' : '#d92638';
       ctx.lineWidth = isDanger ? 2.0 : 1.4;
       ctx.beginPath();
       ctx.arc(0, 4, closingR + 4, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * Math.min(1, lockOn));
@@ -181,8 +222,8 @@ export function drawSinglePlayer(
   const heat = p.triggerHeat ?? 0;
   if (parryWin > 0) {
     ctx.save();
-    ctx.strokeStyle = pal.danger;
-    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
     ctx.arc(0, 0, p.radius + 11, p.aimAngle - 0.95, p.aimAngle + 0.95);
     ctx.stroke();
@@ -190,15 +231,17 @@ export function drawSinglePlayer(
   } else if (parryCd > 0) {
     const ratio = Math.max(0, Math.min(1, 1 - parryCd / 0.78));
     ctx.save();
-    ctx.strokeStyle = hexToRgba(pal.danger, 0.48);
-    ctx.lineWidth = 2.0;
+    ctx.strokeStyle = 'rgba(217, 38, 56, 0.75)';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.arc(p.radius + 12, -p.radius + 4, 5.5, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ratio);
     ctx.stroke();
     ctx.restore();
   } else if (world.livingEnemyCount() > 0) {
     ctx.save();
-    ctx.fillStyle = pal.danger;
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.moveTo(p.radius + 12, -p.radius - 1);
     ctx.lineTo(p.radius + 16, -p.radius + 4);
@@ -206,6 +249,7 @@ export function drawSinglePlayer(
     ctx.lineTo(p.radius + 8, -p.radius + 4);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
     ctx.restore();
   }
   if (heat > 0.3) {
@@ -241,16 +285,16 @@ export function drawSinglePlayer(
   ctx.translate(bodyKickX, -visualZ + bodyKickY);
   ctx.scale(p.squashX, p.squashY);
   drawHeroTransformBack(ctx, p, heroTraits, pulseClock);
-  drawBlueprintHero(ctx, {
-    biomeId: world.room.biomeId,
+  drawCharacterSprite(ctx, {
+    appearance,
     aimAngle: p.aimAngle,
-    radius: p.radius,
+    activeWeapon: p.activeWeapon,
     clock: pulseClock,
+    classId: p.classId ?? world.rpgProfile.selectedClassId,
     hitFlash: p.hitFlashTimer > 0,
     dashing: p.dashTimer > 0,
     hyperReflex: p.hyperReflexTimer > 0,
-    squad,
-    squadHueColor: appearance.visorColor,
+    showWeapon: true,
     recoilKick: p.recoilKick,
   });
   drawHeroTransformFront(ctx, p, heroTraits, pulseClock);
