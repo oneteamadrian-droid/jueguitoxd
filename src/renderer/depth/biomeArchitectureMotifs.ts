@@ -4,7 +4,7 @@
  */
 import { ARENA_CONFIG, type BiomePalette } from '../../core/config';
 import type { RoomLayout } from '../../core/types';
-import { getExtrudedArchitectureColors } from '../layers/architectExtrusionLayer';
+import { INK } from '../layers/drawUtils';
 import type { RoomArchitectureDescriptor } from './biomeArchitectureBake';
 import { hashUnitFloat } from './depth25DMetrics';
 
@@ -161,15 +161,14 @@ export function drawExtrudedNorthWallModules(
     if (room.wallBlocks.some((wb) => wb.y <= w + 12 && mx > wb.x - 32 && mx < wb.x + wb.w + 32)) continue;
 
     const topY = parapetH + 2;
-    const archColors = getExtrudedArchitectureColors(room.biomeId);
     ctx.save();
     if (desc.northFixtureKind === 'server_rack') {
-      ctx.fillStyle = '#070c17';
+      ctx.fillStyle = '#0d1118';
       ctx.fillRect(mx - 22, topY + 2, 44, facadeH - 4);
-      ctx.strokeStyle = archColors.rimStrokeHex;
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
       ctx.strokeRect(mx - 22, topY + 2, 44, facadeH - 4);
-      ctx.fillStyle = archColors.insetStrokeHex;
+      ctx.fillStyle = '#242c3a';
       ctx.fillRect(mx - 18, topY + 6, 36, 4);
       ctx.fillRect(mx - 18, topY + 13, 36, 4);
       ctx.fillStyle = desc.trimAccent;
@@ -208,12 +207,12 @@ export function drawExtrudedNorthWallModules(
       ctx.lineWidth = 1.6;
       ctx.stroke();
     } else if (desc.northFixtureKind === 'bio_pipe') {
-      ctx.fillStyle = '#0f160d';
+      ctx.fillStyle = '#181e14';
       ctx.fillRect(mx - 12, topY, 24, facadeH - 2);
-      ctx.strokeStyle = archColors.rimStrokeHex;
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
       ctx.strokeRect(mx - 12, topY, 24, facadeH - 2);
-      ctx.fillStyle = 'rgba(163, 210, 62, 0.42)';
+      ctx.fillStyle = 'rgba(163, 210, 62, 0.48)';
       ctx.fillRect(mx - 7, topY + facadeH - 7, 14, 5);
     } else if (desc.northFixtureKind === 'astral_niche') {
       ctx.fillStyle = '#0b0711';
@@ -228,12 +227,12 @@ export function drawExtrudedNorthWallModules(
       ctx.closePath();
       ctx.stroke();
     } else {
-      ctx.fillStyle = archColors.topFillHex;
+      ctx.fillStyle = '#242731';
       ctx.fillRect(mx - 14, topY, 28, facadeH - 1);
-      ctx.strokeStyle = archColors.rimStrokeHex;
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
       ctx.strokeRect(mx - 14, topY, 28, facadeH - 1);
-      ctx.fillStyle = desc.trimAccent;
+      ctx.fillStyle = '#c9973e';
       ctx.fillRect(mx - 5, topY + 5, 10, 6);
     }
     ctx.restore();

@@ -5,7 +5,6 @@ import type { Camera } from '../engine/Camera';
 import type { PointerState } from '../engine/InputManager';
 import { clearRoomArchitectureBakeCache } from './depth/biomeArchitectureBake';
 import { clearCityHubBakeCache } from './depth/cityHubDepth25D';
-import { clearArchitectAbyssFloorCache } from './layers/architectAbyssFloor';
 import { BLUEPRINT_WORLD_VOID } from './layers/blueprintStylePrimitives';
 import {
   renderGameplayWorldPass,
@@ -262,7 +261,6 @@ export class CanvasRenderer implements IGameRenderer {
   public clearRoomCaches(): void {
     clearRoomArchitectureBakeCache();
     clearCityHubBakeCache();
-    clearArchitectAbyssFloorCache();
   }
 
   public dispose(): void {

@@ -1,12 +1,7 @@
-import type { BiomeId, HazardEntity, PickupEntity, PlayerEntity } from '../../core/types';
+import type { HazardEntity, PickupEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
-import { getPalette } from '../../data/visualPalette';
-import { computePickupVisualZ } from '../depth/depth25DMetrics';
-import {
-  drawArchitectPickup,
-  drawArchitectTerminalChassis,
-} from './architectPropsPrimitives';
-import { INK } from './drawUtils';
+import { computePickupVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
+import { drawContactShadow, INK } from './drawUtils';
 import { drawOrganicShockwaves, drawOrganicStatusZones } from './organicVfxLayer';
 import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
 import { getComicHatchPattern } from './surfaceCache';
@@ -84,27 +79,93 @@ export function drawSingleHazard(
   ctx: CanvasRenderingContext2D,
   h: HazardEntity,
   pulseClock: number,
-  biomeId: BiomeId = 'tech',
 ): void {
   if (h.detonated) return;
-  const pal = getPalette(biomeId);
-  const stripColor =
-    h.kind === 'explosive'
-      ? pal.danger
-      : h.kind === 'cryo'
-        ? '#bae6fd'
-        : h.kind === 'crate'
-          ? pal.pickup
-          : '#d9f99d';
+  ctx.save();
+  ctx.translate(h.x, h.y);
 
-  drawArchitectTerminalChassis(ctx, h.x, h.y, biomeId, pulseClock, {
-    active: true,
-    width: h.kind === 'crate' ? 32 : 28,
-    height: h.kind === 'explosive' ? 28 : 24,
-    heightPx: 12,
-    stripColor,
-    hitFlash: h.hitFlashTimer > 0,
-  });
+  drawContactShadow(ctx, 0, h.radius * 0.78, h.radius * 1.06, h.radius * 0.42, 0.72);
+
+    if (h.kind === 'crate') {
+      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#6b3e1b';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.8;
+      ctx.fillRect(-16, -16, 32, 32);
+      ctx.strokeRect(-16, -16, 32, 32);
+
+      ctx.strokeStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#9c5d28';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-13, -13);
+      ctx.lineTo(13, 13);
+      ctx.moveTo(13, -13);
+      ctx.lineTo(-13, 13);
+      ctx.stroke();
+
+      ctx.fillStyle = '#c9973e';
+      ctx.fillRect(-15, -15, 5, 5);
+      ctx.fillRect(10, -15, 5, 5);
+      ctx.fillRect(-15, 10, 5, 5);
+      ctx.fillRect(10, 10, 5, 5);
+    } else if (h.kind === 'explosive') {
+      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#9e1b29';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.8;
+      ctx.fillRect(-14, -17, 28, 34);
+      ctx.strokeRect(-14, -17, 28, 34);
+
+      ctx.fillStyle = INK;
+      ctx.fillRect(-14, -9, 28, 4);
+      ctx.fillRect(-14, 6, 28, 4);
+
+      ctx.fillStyle = '#e5dfd2';
+      ctx.beginPath();
+      ctx.moveTo(0, -5);
+      ctx.lineTo(6, 1);
+      ctx.lineTo(0, 7);
+      ctx.lineTo(-6, 1);
+      ctx.closePath();
+      ctx.fill();
+    } else if (h.kind === 'cryo') {
+      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#1f6c68';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(0, -21);
+      ctx.lineTo(15, -5);
+      ctx.lineTo(11, 16);
+      ctx.lineTo(-11, 16);
+      ctx.lineTo(-15, -5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#e5dfd2';
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(7, -2);
+      ctx.lineTo(0, 8);
+      ctx.lineTo(-7, -2);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#1f2319';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.8;
+      ctx.fillRect(-15, -15, 30, 30);
+      ctx.strokeRect(-15, -15, 30, 30);
+
+      ctx.fillStyle = '#9cb82e';
+      ctx.fillRect(-11, -11, 22, 12);
+      ctx.strokeRect(-11, -11, 22, 12);
+
+      const bubbleY = -14 - ((pulseClock * 16 + h.id * 5) % 8);
+      ctx.fillStyle = '#e5dfd2';
+      ctx.fillRect(-4, bubbleY, 4, 4);
+      ctx.fillRect(4, bubbleY + 3, 3, 3);
+    }
+
+    ctx.restore();
 }
 
 export function drawHazards(
@@ -113,22 +174,59 @@ export function drawHazards(
   pulseClock: number,
 ): void {
   for (let i = 0; i < world.hazards.length; i++) {
-    drawSingleHazard(ctx, world.hazards[i], pulseClock, world.room.biomeId);
+    drawSingleHazard(ctx, world.hazards[i], pulseClock);
   }
 }
 
-export function drawSinglePickup(
-  ctx: CanvasRenderingContext2D,
-  p: PickupEntity,
-  biomeId: BiomeId = 'tech',
-  pulseClock = 0,
-): void {
-  drawArchitectPickup(ctx, p.x, p.y, p.kind, computePickupVisualZ(p.bobPhase), biomeId, pulseClock);
+export function drawSinglePickup(ctx: CanvasRenderingContext2D, p: PickupEntity): void {
+  const z = computePickupVisualZ(p.bobPhase);
+
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  drawAnchoredShadow(ctx, 0, 10, 8.8, 3.8, z, 0.7);
+  ctx.translate(0, -z + 4.5);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.6;
+
+  if (p.kind === 'vitality') {
+    ctx.fillStyle = '#d92638';
+    ctx.beginPath();
+    ctx.moveTo(0, 8);
+    ctx.lineTo(-9, -2);
+    ctx.lineTo(-5, -8);
+    ctx.lineTo(0, -4);
+    ctx.lineTo(5, -8);
+    ctx.lineTo(9, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (p.kind === 'mana') {
+    ctx.fillStyle = '#d4dde6';
+    ctx.beginPath();
+    ctx.moveTo(0, -9);
+    ctx.lineTo(7, 1);
+    ctx.lineTo(0, 8);
+    ctx.lineTo(-7, 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#d4a23a';
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(7, 0);
+    ctx.lineTo(0, 8);
+    ctx.lineTo(-7, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
-export function drawPickups(ctx: CanvasRenderingContext2D, world: World, pulseClock = 0): void {
+export function drawPickups(ctx: CanvasRenderingContext2D, world: World): void {
   for (let i = 0; i < world.pickups.length; i++) {
-    drawSinglePickup(ctx, world.pickups[i], world.room.biomeId, pulseClock);
+    drawSinglePickup(ctx, world.pickups[i]);
   }
 }
 
