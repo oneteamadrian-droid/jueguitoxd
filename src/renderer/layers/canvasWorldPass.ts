@@ -45,6 +45,12 @@ import { drawCityHubWorld } from './cityHubLayer';
 import { drawClassPlayerOverlays, drawClassSkillZones, drawEnemyClassStatuses } from './classSkillsLayer';
 import { drawFloatingTexts, drawParticles, drawProjectiles } from './combatFeedbackLayer';
 import {
+  drawCombatPhysicsAirborne,
+  drawCombatPhysicsGrounded,
+  stepCombatPhysicsDebris,
+  type CombatPhysicsDebrisState,
+} from './combatPhysicsDebrisLayer';
+import {
   drawBeamFlashes,
   drawMortarTelegraphs,
   drawMortarTelegraphsGround,
@@ -70,6 +76,12 @@ import {
   drawDramaticLightingPass,
   type DramaticLightmapState,
 } from './dramaticLightingLayer';
+import {
+  drawLivingFloorOverhead,
+  drawLivingFloorSurfaces,
+  stepLivingFloorDynamics,
+  type LivingFloorSurfacesState,
+} from './livingFloorSurfacesLayer';
 import { drawOffscreenIndicators } from './offscreenIndicatorsLayer';
 import { drawChainArcs, drawOrbitalOrbs } from './relicEffectsLayer';
 import {
@@ -121,6 +133,8 @@ export interface CanvasWorldPassMutableState {
   peakBurst: (PeakVisualBurstState & { fantasyId: PeakMomentVisualEvent['fantasyId']; durationSec: number }) | null;
   dynamicLightPool: PooledDynamicLightBuffer;
   dramaticLightmap: DramaticLightmapState;
+  livingFloorState: LivingFloorSurfacesState;
+  combatPhysicsState: CombatPhysicsDebrisState;
   activeDeployableLinks: DeployableNetworkLinkState[];
   enemyVisualState: EnemyEncounterVisualSnapshot;
   worldRegionVisualState: WorldRegionVisualState | null;
@@ -258,6 +272,12 @@ export function renderGameplayWorldPass(
     cameraY: camera.y,
   });
   const lightsSnap = buildDynamicLightsSnapshot(state.dynamicLightPool, state.lowQualityLighting);
+  if (!world.runtime.worldRegion) {
+    stepLivingFloorDynamics(state.livingFloorState, world, realDt);
+    drawLivingFloorSurfaces(ctx, state.livingFloorState, world, lightsSnap, state.pulseClock, state.lowQualityLighting);
+  }
+  stepCombatPhysicsDebris(state.combatPhysicsState, world, lightsSnap, realDt, state.lowQualityLighting);
+  drawCombatPhysicsGrounded(ctx, state.combatPhysicsState, world, lightsSnap, state.pulseClock);
   drawGroundedContactShadows(ctx, world, lightsSnap, atmo, alpha);
   drawDirectionalCastShadows(ctx, world, lightsSnap, atmo, alpha, state.lowQualityLighting);
   drawSystemicWeatherLayer(ctx, atmo, world, state.pulseClock);
@@ -296,6 +316,10 @@ export function renderGameplayWorldPass(
     state.localHitstopSec > 0 ? { active: true, targetEntityId: state.hitstopTargetId } : undefined,
   );
   drawOccludedActorSilhouettes(ctx, world, alpha);
+  if (!world.runtime.worldRegion) {
+    drawLivingFloorOverhead(ctx, state.livingFloorState, world, state.pulseClock, state.lowQualityLighting);
+  }
+  drawCombatPhysicsAirborne(ctx, state.combatPhysicsState, world);
 
   // 5. Dramatic carved darkness lightmap + aim-aligned tactical cone + restrained colored light spill
   // Strictly AFTER Y-sorted world geometry and strictly BEFORE emissive telegraphs, projectiles, flashes & reticle.

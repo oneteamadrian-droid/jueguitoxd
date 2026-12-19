@@ -22,6 +22,7 @@ import {
   ensureEmissiveBufferSurface,
   renderEmissiveBufferFrame,
 } from './emissiveBufferPass';
+import { createGpuLivingWorldLayer, type GpuLivingWorldLayerHandle } from './gpuLivingWorldLayer';
 import { createParallaxAbyssLayer, type ParallaxAbyssLayerHandle } from './parallaxAbyssLayer';
 import { createHybridPostFx, resolveDefaultBloomQuality, type HybridPostFxPipeline } from './postFxFilters';
 import {
@@ -64,6 +65,7 @@ export class HybridRenderer implements IGameRenderer {
   private readonly options: HybridRendererOptions;
   private readonly stage = new Container();
   private readonly parallaxAbyss: ParallaxAbyssLayerHandle;
+  private readonly livingWorld: GpuLivingWorldLayerHandle;
   private readonly baseSprite = new Sprite();
   private readonly bloomCoreSprite = new Sprite();
   private readonly bloomWideSprite = new Sprite();
@@ -107,8 +109,9 @@ export class HybridRenderer implements IGameRenderer {
     this.options = options;
     this.stage.label = 'hybrid_root_stage';
     this.parallaxAbyss = createParallaxAbyssLayer(this.viewportWidth, this.viewportHeight);
+    this.livingWorld = createGpuLivingWorldLayer(this.viewportWidth, this.viewportHeight);
     this.deferredLighting = createDeferredLightingFilter();
-    this.stage.addChild(this.parallaxAbyss.container, this.baseSprite, this.bloomCoreSprite, this.bloomWideSprite);
+    this.stage.addChild(this.parallaxAbyss.container, this.baseSprite, this.livingWorld.container, this.bloomCoreSprite, this.bloomWideSprite);
     this.postFx = createHybridPostFx(this.stage, this.bloomCoreSprite, {
       quality: this.bloomQuality,
       bloomThreshold: options.bloomThreshold,
@@ -138,6 +141,7 @@ export class HybridRenderer implements IGameRenderer {
       this.parallaxAbyss.update({
         biomeId: 'tech', camX: 0, camY: 0, timeSec: this.elapsedTimeSec, quality: 'off', visible: false,
       });
+      this.livingWorld.setVisible(false);
     }
   }
 
@@ -260,6 +264,7 @@ export class HybridRenderer implements IGameRenderer {
   }
   private syncStageGeometry(): void {
     this.parallaxAbyss.resize(this.viewportWidth, this.viewportHeight);
+    this.livingWorld.resize(this.viewportWidth, this.viewportHeight);
     this.baseSprite.width = this.viewportWidth; this.baseSprite.height = this.viewportHeight;
     this.bloomCoreSprite.width = this.viewportWidth; this.bloomCoreSprite.height = this.viewportHeight;
     this.bloomWideSprite.width = this.viewportWidth; this.bloomWideSprite.height = this.viewportHeight;
@@ -328,19 +333,24 @@ export class HybridRenderer implements IGameRenderer {
     const deferredActive = this.isDeferredLightingActive();
     inner.setDeferredLightingActive?.(deferredActive);
 
+    const me = world.getLocalPlayer();
+    const isHub = phase === 'hub';
     const canvasStart = nowMs();
     inner.render(world, camera, pointer, phase, alpha, realDt);
-    const isHub = phase === 'hub';
     if (deferredActive) {
+      this.livingWorld.update({
+        biomeId: world.room.biomeId, camX: camera.x, camY: camera.y, timeSec: this.elapsedTimeSec,
+        quality: this.bloomQuality, visible: !isHub && !world.runtime.worldRegion, localPlayerHp: me.hp,
+      });
       renderNormalBufferFrame(this.normalBuffer, world, camera, this.viewportWidth, this.viewportHeight, this.bloomQuality, alpha, isHub);
       renderEmissiveBufferFrame(
         this.emissiveBuffer, world, camera, inner.getEnemyVisualState?.() ?? EMPTY_ENEMY,
         this.viewportWidth, this.viewportHeight, alpha, this.elapsedTimeSec, isHub,
+        this.livingWorld.drawEmissiveSparks,
       );
     }
     const canvasMs = nowMs() - canvasStart;
 
-    const me = world.getLocalPlayer();
     const screenHero = worldToScreenWithCamera(me.x, me.y, this.viewportWidth, this.viewportHeight, camera.getAimProjection());
     this.lastHeroNormX = Math.max(0.05, Math.min(0.95, screenHero.x / Math.max(1, this.viewportWidth)));
     this.lastHeroNormY = Math.max(0.05, Math.min(0.95, screenHero.y / Math.max(1, this.viewportHeight)));
@@ -435,6 +445,7 @@ export class HybridRenderer implements IGameRenderer {
     this.baseSprite.filters = [];
     this.deferredLighting.dispose();
     this.parallaxAbyss.dispose();
+    this.livingWorld.dispose();
     this.postFx.dispose(); this.destroyTextureAndWebGL();
     this.inner?.dispose(); this.inner = null; this.fallbackRenderer?.dispose(); this.fallbackRenderer = null;
     if (this.replacementCanvas) {
