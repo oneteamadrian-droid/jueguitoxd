@@ -352,7 +352,7 @@ export function buildRoomYSortQueue(
       footY: py + 11,
       subLayer: SORT_SUBLAYER.actor,
       stableId: 7001,
-      draw: (ctx) => drawPet(ctx, pet, alpha, world.room.biomeId),
+      draw: (ctx) => drawPet(ctx, pet, alpha),
     });
   }
 

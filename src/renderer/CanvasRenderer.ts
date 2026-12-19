@@ -5,7 +5,6 @@ import type { Camera } from '../engine/Camera';
 import type { PointerState } from '../engine/InputManager';
 import { clearRoomArchitectureBakeCache } from './depth/biomeArchitectureBake';
 import { clearCityHubBakeCache } from './depth/cityHubDepth25D';
-import { BLUEPRINT_WORLD_VOID } from './layers/blueprintStylePrimitives';
 import {
   renderGameplayWorldPass,
   renderHubWorldPass,
@@ -305,7 +304,7 @@ export class CanvasRenderer implements IGameRenderer {
 
     ctx.save();
     ctx.setTransform(ps.dpr, 0, 0, ps.dpr, 0, 0);
-    ctx.fillStyle = phase === 'hub' ? palette.voidFill : BLUEPRINT_WORLD_VOID;
+    ctx.fillStyle = palette.voidFill;
     ctx.fillRect(0, 0, this.viewportWidth, this.viewportHeight);
 
     ctx.save();
