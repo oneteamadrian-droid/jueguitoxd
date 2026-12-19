@@ -194,31 +194,54 @@ export function drawTurretPods(ctx: CanvasRenderingContext2D, world: World): voi
     ctx.save();
     ctx.translate(t.x, t.y);
 
-    // Contact shadow + base tripod
-    ctx.fillStyle = 'rgba(6, 6, 9, 0.55)';
+    // Contact shadow + 3 articulated stabilizer tripod legs
+    ctx.fillStyle = 'rgba(3, 5, 10, 0.62)';
     ctx.beginPath();
-    ctx.ellipse(0, 9, 14, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 9, 15, 6.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#1f2937';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = 'rgba(5, 8, 14, 0.7)';
+    ctx.lineWidth = 1.1;
+    for (let leg = 0; leg < 3; leg++) {
+      const la = (leg * Math.PI * 2) / 3 + Math.PI / 6;
+      ctx.fillStyle = '#141b26';
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(la) * 5, Math.sin(la) * 5);
+      ctx.lineTo(Math.cos(la) * 14, Math.sin(la) * 10 + 4);
+      ctx.lineTo(Math.cos(la + 0.35) * 11, Math.sin(la + 0.35) * 8 + 4);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Armored gimbal housing + top specular arc
+    ctx.fillStyle = '#1b2434';
     ctx.beginPath();
-    ctx.arc(0, 0, 11, 0, Math.PI * 2);
+    ctx.arc(0, 0, 10.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 9.2, -Math.PI * 0.85, -Math.PI * 0.15);
+    ctx.stroke();
 
-    // Rotating turret barrel
+    // Articulated twin-rail rotating barrel + muzzle node
     ctx.save();
     ctx.rotate(t.aimAngle);
+    ctx.fillStyle = '#273244';
+    ctx.fillRect(-2, -4.5, 16, 9);
     ctx.fillStyle = t.color;
-    ctx.fillRect(0, -3.5, 16, 7);
-    ctx.strokeRect(0, -3.5, 16, 7);
+    ctx.fillRect(3, -3.2, 14, 2.2);
+    ctx.fillRect(3, 1.0, 14, 2.2);
     ctx.restore();
 
-    ctx.fillStyle = '#f5f1e6';
+    ctx.fillStyle = t.color;
     ctx.beginPath();
-    ctx.arc(0, 0, 3.6, 0, Math.PI * 2);
+    ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.0, 0, Math.PI * 2);
     ctx.fill();
 
     // Overdrive indicator ring (+25% fire rate from Red de Despliegue)

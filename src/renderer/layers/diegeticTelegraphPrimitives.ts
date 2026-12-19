@@ -16,15 +16,26 @@ export const DIEGETIC_TELEGRAPH_LIMITS = {
   maxEmissiveStrokePx: 1.8,
 } as const;
 
+export const MAX_TELEGRAPH_GROUND_ALPHA = DIEGETIC_TELEGRAPH_LIMITS.maxGroundFillAlpha;
+export const MIN_TELEGRAPH_GROUND_ALPHA = 0.05;
+
 export function clamp01(v: number): number {
-  return Math.max(0, Math.min(1, v));
+  return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
 }
 
 /** Ground danger fill alpha stays strictly within [0.06, 0.14] even when 4+ AoEs overlap. */
 export function computeDiegeticGroundFillAlpha(progress: number, heavy: boolean): number {
   const p = clamp01(progress);
-  const raw = (heavy ? 0.08 : 0.06) + p * (heavy ? 0.06 : 0.06);
+  const raw = (heavy ? 0.08 : 0.06) + p * 0.06;
   return Math.min(DIEGETIC_TELEGRAPH_LIMITS.maxGroundFillAlpha, Math.max(DIEGETIC_TELEGRAPH_LIMITS.minGroundFillAlpha, raw));
+}
+
+/** Overlap-damped ground alpha variant capped <= MAX_TELEGRAPH_GROUND_ALPHA (0.14). */
+export function computeDiegeticGroundAlpha(progress: number, isHeavy = false, overlapCount = 1): number {
+  const p = clamp01(progress);
+  const base = isHeavy ? 0.08 + p * 0.06 : 0.05 + p * 0.06;
+  const overlapScale = overlapCount > 1 ? 1 / Math.sqrt(Math.min(6, overlapCount)) : 1;
+  return Math.max(MIN_TELEGRAPH_GROUND_ALPHA * 0.85, Math.min(MAX_TELEGRAPH_GROUND_ALPHA, base * overlapScale));
 }
 
 export function isImpactLockFlashActive(remainingSec?: number, lockInActive?: boolean, progress = 0): boolean {
@@ -44,9 +55,11 @@ export function drawDiegeticCircleGroundHalo(
   progress: number,
   color: string,
   heavy: boolean,
+  overlapCount = 1,
 ): void {
   const p = clamp01(progress);
-  const fillAlpha = computeDiegeticGroundFillAlpha(p, heavy);
+  const fillAlpha =
+    overlapCount > 1 ? computeDiegeticGroundAlpha(p, heavy, overlapCount) : computeDiegeticGroundFillAlpha(p, heavy);
   const r = Math.max(4, radius);
 
   ctx.save();
@@ -56,7 +69,6 @@ export function drawDiegeticCircleGroundHalo(
   ctx.globalAlpha = fillAlpha;
   ctx.fill();
 
-  // Faint inner collapsing lock-on ring on the floor
   const convR = Math.max(5, r * (1 - p * 0.88));
   ctx.strokeStyle = color;
   ctx.globalAlpha = 0.22 + p * 0.2;
@@ -78,9 +90,11 @@ export function drawDiegeticConeGroundHalo(
   progress: number,
   color: string,
   heavy: boolean,
+  overlapCount = 1,
 ): void {
   const p = clamp01(progress);
-  const fillAlpha = computeDiegeticGroundFillAlpha(p, heavy) * 0.92;
+  const fillAlpha =
+    (overlapCount > 1 ? computeDiegeticGroundAlpha(p, heavy, overlapCount) : computeDiegeticGroundFillAlpha(p, heavy)) * 0.92;
   const r = Math.max(6, radius);
 
   ctx.save();
@@ -113,13 +127,15 @@ export function drawDiegeticLineGroundHalo(
   progress: number,
   color: string,
   heavy: boolean,
+  overlapCount = 1,
 ): void {
   const len = Math.hypot(x2 - x1, y2 - y1);
   if (len < 1) return;
   const p = clamp01(progress);
   const ang = Math.atan2(y2 - y1, x2 - x1);
   const bandW = Math.max(6, width);
-  const fillAlpha = computeDiegeticGroundFillAlpha(p, heavy) * 0.85;
+  const fillAlpha =
+    (overlapCount > 1 ? computeDiegeticGroundAlpha(p, heavy, overlapCount) : computeDiegeticGroundFillAlpha(p, heavy)) * 0.85;
 
   ctx.save();
   ctx.translate(x1, y1);
@@ -150,7 +166,6 @@ export function drawDiegeticCircleEmissiveRim(
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
 
-  // Thin outer perimeter ring (1.2-1.5px)
   ctx.strokeStyle = lockFlash ? '#ffffff' : color;
   ctx.lineWidth = lockFlash ? 1.7 : heavy ? 1.45 : 1.25;
   ctx.globalAlpha = lockFlash ? 0.92 : 0.68 + p * 0.24;
@@ -160,7 +175,6 @@ export function drawDiegeticCircleEmissiveRim(
   ctx.stroke();
   if (dashed) ctx.setLineDash([]);
 
-  // 4 subtle corner reticle ticks around perimeter
   ctx.strokeStyle = accentColor;
   ctx.lineWidth = heavy ? 1.35 : 1.1;
   ctx.globalAlpha = lockFlash ? 0.94 : 0.58 + p * 0.3;
@@ -174,7 +188,6 @@ export function drawDiegeticCircleEmissiveRim(
   }
   ctx.stroke();
 
-  // Inward-converging ring showing exact impact timing
   const convR = Math.max(5, r * (1 - p * 0.92));
   ctx.strokeStyle = lockFlash ? '#ffffff' : accentColor;
   ctx.lineWidth = lockFlash ? 1.5 : 1.05;
@@ -207,7 +220,6 @@ export function drawDiegeticConeEmissiveRim(
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
 
-  // Thin outer arc perimeter + 2 radial boundary rays (1.2-1.5px)
   ctx.strokeStyle = lockFlash ? '#ffffff' : color;
   ctx.lineWidth = lockFlash ? 1.65 : heavy ? 1.4 : 1.2;
   ctx.globalAlpha = lockFlash ? 0.92 : 0.66 + p * 0.24;
@@ -222,7 +234,6 @@ export function drawDiegeticConeEmissiveRim(
   ctx.stroke();
   if (dashed) ctx.setLineDash([]);
 
-  // Converging timing arc
   const convR = Math.max(6, r * (1 - p * 0.9));
   ctx.strokeStyle = lockFlash ? '#ffffff' : accentColor;
   ctx.lineWidth = 1.05;
@@ -260,7 +271,6 @@ export function drawDiegeticLineEmissiveSightline(
   ctx.translate(x1, y1);
   ctx.rotate(ang);
 
-  // Subtle translucent corridor rails (alpha 0.18-0.32, 1.0px)
   if (width >= 8) {
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.0;
@@ -273,7 +283,6 @@ export function drawDiegeticLineEmissiveSightline(
     ctx.stroke();
   }
 
-  // Thin 1.2px tactical laser sightline down the center (1.7px brief flash in final 0.16s)
   ctx.strokeStyle = lockFlash ? '#ffffff' : color;
   ctx.lineWidth = lockFlash ? 1.75 : heavy ? 1.35 : 1.2;
   ctx.globalAlpha = lockFlash ? 0.96 : 0.72 + p * 0.24;
@@ -284,7 +293,6 @@ export function drawDiegeticLineEmissiveSightline(
   ctx.stroke();
   if (dashedCenter && !lockFlash) ctx.setLineDash([]);
 
-  // Tiny directional chevron ticks that tighten as impact approaches
   const chevSize = Math.min(7, Math.max(4, halfW * 0.55));
   const spacing = Math.max(18, 44 * (1 - p * 0.55));
   const leadX = Math.min(len - 6, len * (0.28 + p * 0.66));
@@ -302,6 +310,34 @@ export function drawDiegeticLineEmissiveSightline(
   ctx.stroke();
 
   ctx.restore();
+}
+
+/** Convenience wrapper for thin enemy windup targeting sightlines. */
+export function drawDiegeticLaserSightline(
+  ctx: CanvasRenderingContext2D,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  progress: number,
+  isHeavy: boolean,
+  lockFlash: boolean,
+  corridorWidth = 0,
+): void {
+  drawDiegeticLineEmissiveSightline(
+    ctx,
+    x1,
+    y1,
+    x2,
+    y2,
+    corridorWidth,
+    progress,
+    isHeavy ? '#f43f5e' : '#ff6b6b',
+    '#fff6b8',
+    isHeavy,
+    lockFlash,
+    !isHeavy,
+  );
 }
 
 /** Pass B: Crisp contracting T3 interruptible channel ring + pulse diamond pip (no thick INK). */

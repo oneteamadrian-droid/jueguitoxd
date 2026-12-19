@@ -20,11 +20,21 @@ export function drawStatusZones(
 
 /** Pass A (Ground Halo): Ultra-subtle mortar floor tint rendered BEFORE Y-sorted actors. */
 export function drawMortarTelegraphsGround(ctx: CanvasRenderingContext2D, world: World): void {
-  for (let i = 0; i < world.mortarTelegraphs.length; i++) {
+  const count = world.mortarTelegraphs.length;
+  for (let i = 0; i < count; i++) {
     const m = world.mortarTelegraphs[i];
     const progress = 1 - Math.max(0, m.timer / Math.max(0.01, m.maxTimer));
     const heavyMortar = Boolean(m.isHeavyTelegraph || m.damage >= 2);
-    drawDiegeticCircleGroundHalo(ctx, m.x, m.y, m.radius, progress, heavyMortar ? '#e11d48' : m.color, heavyMortar);
+    drawDiegeticCircleGroundHalo(
+      ctx,
+      m.x,
+      m.y,
+      m.radius,
+      progress,
+      heavyMortar ? '#e11d48' : m.color,
+      heavyMortar,
+      count,
+    );
   }
 }
 
@@ -67,7 +77,7 @@ export function drawSingleHazard(
   drawContactShadow(ctx, 0, h.radius * 0.78, h.radius * 1.12, h.radius * 0.46, 0.62);
 
   if (h.kind === 'crate') {
-    // Grounded industrial timber/iron supply crate with tonal bevels & soft shadow
+    // Grounded industrial steel/timber supply crate with tonal bevels & soft shadow
     ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#4a311e';
     ctx.fillRect(-16, -16, 32, 32);
     ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#644228';
@@ -84,7 +94,6 @@ export function drawSingleHazard(
     ctx.lineTo(-12, 12);
     ctx.stroke();
 
-    // Top-edge specular highlight & corner steel brackets
     ctx.fillStyle = PROP_TOP_SPEC;
     ctx.fillRect(-15, -15, 30, 1.5);
     ctx.fillStyle = '#9c7d42';

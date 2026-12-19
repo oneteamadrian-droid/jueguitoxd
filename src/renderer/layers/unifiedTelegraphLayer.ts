@@ -23,26 +23,37 @@ import {
 import { INK } from './drawUtils';
 import { drawCrosshairBrackets } from './sigilArt';
 
-function drawTelegraphGroundHalo(ctx: CanvasRenderingContext2D, t: UnifiedTelegraphVisual): void {
+function drawTelegraphGroundHalo(ctx: CanvasRenderingContext2D, t: UnifiedTelegraphVisual, overlapCount = 1): void {
   const spec = TELEGRAPH_TIERS[t.tier];
   const progress = Math.max(0, Math.min(1, t.progress));
 
   if (t.tier === 'T3') {
-    drawDiegeticCircleGroundHalo(ctx, t.x, t.y, t.radius * 0.92, progress, spec.primaryColor, false);
+    drawDiegeticCircleGroundHalo(ctx, t.x, t.y, t.radius * 0.92, progress, spec.primaryColor, false, overlapCount);
     return;
   }
 
   const heavy = t.tier === 'T2';
   if (t.shape === 'circle') {
-    drawDiegeticCircleGroundHalo(ctx, t.x, t.y, t.radius, progress, spec.primaryColor, heavy);
+    drawDiegeticCircleGroundHalo(ctx, t.x, t.y, t.radius, progress, spec.primaryColor, heavy, overlapCount);
   } else if (t.shape === 'arc') {
     const half = t.coneHalfAngle ?? (heavy ? 1.1 : 1.0);
-    drawDiegeticConeGroundHalo(ctx, t.x, t.y, t.radius, t.angle - half, t.angle + half, progress, spec.primaryColor, heavy);
+    drawDiegeticConeGroundHalo(
+      ctx,
+      t.x,
+      t.y,
+      t.radius,
+      t.angle - half,
+      t.angle + half,
+      progress,
+      spec.primaryColor,
+      heavy,
+      overlapCount,
+    );
   } else {
     const tx = t.targetX ?? t.x + Math.cos(t.angle) * t.radius;
     const ty = t.targetY ?? t.y + Math.sin(t.angle) * t.radius;
     const bandW = t.width ?? (heavy ? 24 : 12);
-    drawDiegeticLineGroundHalo(ctx, t.x, t.y, tx, ty, bandW, progress, spec.primaryColor, heavy);
+    drawDiegeticLineGroundHalo(ctx, t.x, t.y, tx, ty, bandW, progress, spec.primaryColor, heavy, overlapCount);
   }
 }
 
@@ -99,6 +110,17 @@ function drawTelegraphEmissiveCue(
       lockFlash,
       !heavy,
     );
+  }
+}
+
+/** Pass A helper: draws only the overlap-damped ground halos (alpha <= 0.14). */
+export function drawUnifiedTelegraphsGroundUnderlay(
+  ctx: CanvasRenderingContext2D,
+  snapshot: EnemyEncounterVisualSnapshot,
+): void {
+  const count = snapshot.telegraphs.length;
+  for (let i = 0; i < count; i++) {
+    drawTelegraphGroundHalo(ctx, snapshot.telegraphs[i], count);
   }
 }
 
@@ -172,9 +194,7 @@ export function drawUnifiedTelegraphsGround(
   }
 
   // 4. Unified T1 / T2 / T3 Ground Danger Halos (alpha <= 0.14)
-  for (let i = 0; i < snapshot.telegraphs.length; i++) {
-    drawTelegraphGroundHalo(ctx, snapshot.telegraphs[i]);
-  }
+  drawUnifiedTelegraphsGroundUnderlay(ctx, snapshot);
 }
 
 /** Pass B (Crisp Emissive Sightlines & Rims): rendered AFTER dramaticLightingLayer so cues cut cleanly above darkness. */

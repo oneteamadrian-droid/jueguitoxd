@@ -239,25 +239,27 @@ export function drawProjectiles(ctx: CanvasRenderingContext2D, world: World, alp
         ctx.stroke();
       }
 
+      // Tight kinetic halo + tapered plasma bolt
+      ctx.save();
+      ctx.globalAlpha = 0.28;
       ctx.fillStyle = activeColor;
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.moveTo(r * 1.85, 0);
-      ctx.lineTo(-r * 0.85, -r * 0.82);
-      ctx.lineTo(-r * 1.45, 0);
-      ctx.lineTo(-r * 0.85, r * 0.82);
+      ctx.ellipse(0, 0, r * 1.9, r * 0.95, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = activeColor;
+      ctx.beginPath();
+      ctx.moveTo(r * 1.9, 0);
+      ctx.lineTo(-r * 0.7, -r * 0.7);
+      ctx.lineTo(-r * 1.5, 0);
+      ctx.lineTo(-r * 0.7, r * 0.7);
       ctx.closePath();
       ctx.fill();
-      ctx.stroke();
 
-      ctx.fillStyle = '#f5f1e6';
+      ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.moveTo(r * 1.15, 0);
-      ctx.lineTo(-r * 0.6, -r * 0.36);
-      ctx.lineTo(-r * 0.9, 0);
-      ctx.lineTo(-r * 0.6, r * 0.36);
-      ctx.closePath();
+      ctx.ellipse(r * 0.25, 0, r * 0.85, Math.max(1.8, r * 0.3), 0, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();

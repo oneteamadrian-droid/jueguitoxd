@@ -39,7 +39,7 @@ export function drawTechNorthWallModules25D(
   const spacing = 148;
   const startX = wt + 74;
   const useAmber = desc.theme === 'tech_maintenance_bay' || desc.theme === 'tech_outskirts_gate';
-  const emissive = useAmber ? '#fbbf24' : '#67e8f9';
+  const emissive = useAmber ? '#fb923c' : '#38bdf8';
 
   for (let mx = startX; mx < room.width - wt - 74; mx += spacing) {
     if (gate.direction === 'north' && mx > gate.x - 44 && mx < gate.x + gate.width + 44) continue;
@@ -67,10 +67,13 @@ export function drawTechNorthWallModules25D(
       ctx.fillRect(bx + 5, ly, bw - 10, 2);
     }
 
-    // Tight high-contrast emissive conduit slit (triggers Pixi bloom > 0.62)
+    // Tight high-contrast emissive conduit slit (0.88 alpha to trigger Pixi bloom cleanly)
+    ctx.save();
+    ctx.globalAlpha = 0.88;
     ctx.fillStyle = emissive;
-    ctx.fillRect(bx + 10, by + Math.max(3, bh - 7), 18, 2.2);
-    ctx.fillRect(bx + bw - 14, by + 4, 4, 2.2);
+    ctx.fillRect(bx + 10, by + Math.max(3, bh - 7), 20, 2.4);
+    ctx.fillRect(bx + bw - 14, by + 4, 4.5, 2.4);
+    ctx.restore();
   }
 }
 
@@ -94,15 +97,15 @@ export function drawTechPerimeterWalls25D(
   ctx.fillRect(0, 0, wt, height);
   ctx.fillRect(width - wt, 0, wt, height);
 
-  // Plane 1: Elevated forged-steel parapet top caps
-  ctx.fillStyle = '#1c2330';
+  // Plane 1: Elevated forged-steel parapet top caps (#182030)
+  ctx.fillStyle = '#182030';
   ctx.fillRect(0, 0, width, parapetH);
   ctx.fillRect(0, height - wt + 4, width, wt - 4);
   ctx.fillRect(0, 0, wt - 6, height);
   ctx.fillRect(width - wt + 6, 0, wt - 6, height);
   if (steel) {
     ctx.save();
-    ctx.globalAlpha = 0.52;
+    ctx.globalAlpha = 0.48;
     ctx.fillStyle = steel;
     ctx.fillRect(0, 0, width, parapetH);
     ctx.fillRect(0, height - wt + 4, width, wt - 4);
@@ -112,7 +115,7 @@ export function drawTechPerimeterWalls25D(
   }
 
   // Armor expansion joints across top parapet
-  ctx.fillStyle = 'rgba(4, 7, 12, 0.7)';
+  ctx.fillStyle = 'rgba(4, 7, 12, 0.8)';
   for (let mx = wt + 64; mx < width - wt - 16; mx += 64) {
     ctx.fillRect(mx, 0, 2, parapetH);
     ctx.fillRect(mx, height - wt + 4, 2, wt - 4);
@@ -122,28 +125,32 @@ export function drawTechPerimeterWalls25D(
     ctx.fillRect(width - wt + 6, my, wt - 6, 2);
   }
 
-  // Plane 2: Extruded vertical north wall facade with downward grime gradient
+  // Plane 2: Deep shadowed extruded vertical north wall facade (#070a11) with structural ribs
   const fg = ctx.createLinearGradient(0, parapetH, 0, wt);
-  fg.addColorStop(0, '#18202c');
-  fg.addColorStop(0.5, '#0e141f');
-  fg.addColorStop(1, '#06090f');
+  fg.addColorStop(0, '#0f1624');
+  fg.addColorStop(0.45, '#070a11');
+  fg.addColorStop(1, '#03050a');
   ctx.fillStyle = fg;
   ctx.fillRect(wt - 6, parapetH, innerW + 12, facadeH);
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.65)';
+  for (let rx = wt + 32; rx < width - wt - 24; rx += 64) {
+    ctx.fillRect(rx, parapetH + 1, 4, facadeH - 2);
+  }
 
   // Subtle vertical ribs along west/east interior cliff edges
-  ctx.fillStyle = '#090d14';
+  ctx.fillStyle = '#070a11';
   ctx.fillRect(wt - 6, wt, 6, innerH);
   ctx.fillRect(width - wt, wt, 6, innerH);
 
   drawTechNorthWallModules25D(ctx, room, desc, parapetH, facadeH);
 
-  // Razor-thin 1px cold specular catch-light along parapet top lip (replaces cartoon INK outline)
-  ctx.fillStyle = 'rgba(182, 212, 240, 0.28)';
-  ctx.fillRect(wt - 6, parapetH - 1, innerW + 12, 1.5);
-  ctx.fillStyle = 'rgba(164, 194, 226, 0.20)';
-  ctx.fillRect(wt - 6, wt, 1.2, innerH);
-  ctx.fillRect(width - wt + 4.8, wt, 1.2, innerH);
-  ctx.fillRect(wt - 6, height - wt + 4, innerW + 12, 1.2);
+  // Razor-crisp 1.5px specular top-lip catch-light (#7dd3fc / #94a3b8 @ 0.75 alpha)
+  ctx.fillStyle = 'rgba(125, 211, 252, 0.75)';
+  ctx.fillRect(wt - 6, parapetH - 1.5, innerW + 12, 1.5);
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
+  ctx.fillRect(wt - 6, wt, 1.5, innerH);
+  ctx.fillRect(width - wt + 4.5, wt, 1.5, innerH);
+  ctx.fillRect(wt - 6, height - wt + 4, innerW + 12, 1.5);
 
   // Plane 3: Dark AO floor contact seam
   ctx.fillStyle = 'rgba(2, 4, 9, 0.88)';
@@ -172,54 +179,57 @@ export function drawTechExtrudedWallBlock25D(
   const faceH = tS ? 0 : Math.min(26, Math.max(16, Math.round(wallThickness * 0.52)));
   const capH = Math.max(8, eh - faceH);
 
-  // Plane 1: Bevelled forged-steel top cap
-  ctx.fillStyle = '#1c2432';
+  // Plane 1: Bevelled forged-steel top cap (#182030)
+  ctx.fillStyle = '#182030';
   ctx.fillRect(ex, ey, ew, capH);
   if (steel) {
     ctx.save();
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = 0.45;
     ctx.fillStyle = steel;
     ctx.fillRect(ex, ey, ew, capH);
     ctx.restore();
   }
   if (ew > 24 && capH > 20) {
-    ctx.fillStyle = '#161d29';
+    ctx.fillStyle = '#121926';
     ctx.fillRect(ex + 6, ey + 6, ew - 12, capH - 12);
-    ctx.fillStyle = 'rgba(176, 206, 236, 0.16)';
-    ctx.fillRect(ex + 6, ey + 6, ew - 12, 1);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.36)';
+    ctx.fillRect(ex + 6, ey + 6, ew - 12, 1.2);
     drawCornerBolts(ctx, ex, ey, ew, capH, 6);
   }
 
-  // Plane 2: Extruded vertical front facade with buttress ribs & emissive slit
+  // Plane 2: Deep shadowed extruded vertical front facade (#070a11) with ribs & emissive slit
   if (faceH > 0) {
     const fy = ey + capH;
     const fg = ctx.createLinearGradient(0, fy, 0, fy + faceH);
-    fg.addColorStop(0, '#141b27');
-    fg.addColorStop(0.55, '#0c111a');
-    fg.addColorStop(1, '#05080d');
+    fg.addColorStop(0, '#0e1522');
+    fg.addColorStop(0.5, '#070a11');
+    fg.addColorStop(1, '#03050a');
     ctx.fillStyle = fg;
     ctx.fillRect(b.x, fy, b.w, faceH);
 
-    // Structural vertical buttress ribs
+    // Structural vertical buttress ribs (#1e293b @ 0.65)
     for (let rx = b.x + 18; rx < b.x + b.w - 14; rx += 42) {
-      ctx.fillStyle = '#202938';
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.65)';
       ctx.fillRect(rx, fy, 5, faceH - 1);
-      ctx.fillStyle = 'rgba(182, 212, 240, 0.16)';
-      ctx.fillRect(rx, fy, 1, faceH - 2);
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
+      ctx.fillRect(rx, fy, 1.2, faceH - 2);
     }
 
-    // Tight high-contrast emissive conduit slit
+    // Tight high-contrast emissive conduit slit (0.88 alpha for bloom)
     if (b.w >= 48) {
+      ctx.save();
+      ctx.globalAlpha = 0.88;
       ctx.fillStyle = accentHex;
-      ctx.fillRect(b.x + Math.round(b.w * 0.25), fy + Math.round(faceH * 0.48), Math.min(28, Math.round(b.w * 0.5)), 2.2);
+      ctx.fillRect(b.x + Math.round(b.w * 0.25), fy + Math.round(faceH * 0.48), Math.min(28, Math.round(b.w * 0.5)), 2.4);
+      ctx.restore();
     }
 
-    // Top facade cold specular bevel
-    ctx.fillStyle = 'rgba(188, 218, 245, 0.28)';
-    ctx.fillRect(b.x, fy - 1, b.w, 1.4);
+    // Razor-crisp 1.5px top facade cold specular bevel
+    ctx.fillStyle = 'rgba(125, 211, 252, 0.72)';
+    ctx.fillRect(b.x, fy - 1.5, b.w, 1.5);
 
     // Plane 3: Dark AO contact line at floor base
-    ctx.fillStyle = 'rgba(2, 4, 8, 0.9)';
+    ctx.fillStyle = 'rgba(2, 4, 8, 0.92)';
     ctx.fillRect(b.x, b.y + b.h - 1.5, b.w, 2);
   }
 
@@ -269,53 +279,53 @@ export function drawTechExtrudedPillar25D(
 
   if (occluded) ctx.globalAlpha = DEPTH_25D.occlusionAlpha;
 
-  // Plane 2: Extruded vertical steel facade with downward grime gradient
+  // Plane 2: Deep shadowed vertical steel facade (#070a11)
   const fg = ctx.createLinearGradient(0, facadeTop, 0, rect.y + rect.h);
-  fg.addColorStop(0, variant === 'monolith' ? '#162030' : variant === 'crate' ? '#242730' : '#181f2b');
-  fg.addColorStop(0.65, '#0d131d');
-  fg.addColorStop(1, '#06090f');
+  fg.addColorStop(0, variant === 'monolith' ? '#121b2b' : variant === 'crate' ? '#1a202c' : '#101724');
+  fg.addColorStop(0.55, '#070a11');
+  fg.addColorStop(1, '#03050a');
   ctx.fillStyle = fg;
   ctx.fillRect(rect.x, facadeTop, rect.w, extrudeH);
 
-  // Structural ribs/buttresses
+  // Structural ribs/buttresses (#1e293b @ 0.65)
   const ribSpacing = rect.w >= 72 ? 24 : Math.max(16, Math.floor(rect.w * 0.45));
   for (let rx = rect.x + 8; rx < rect.x + rect.w - 8; rx += ribSpacing) {
-    ctx.fillStyle = 'rgba(38, 49, 66, 0.72)';
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.65)';
     ctx.fillRect(rx, facadeTop + 2, 4, extrudeH - 4);
-    ctx.fillStyle = 'rgba(186, 216, 244, 0.14)';
-    ctx.fillRect(rx, facadeTop + 2, 1, extrudeH - 4);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.fillRect(rx, facadeTop + 2, 1.2, extrudeH - 4);
   }
 
-  // Subtle emissive conduit strip (bright enough to catch Pixi bloom > 0.62)
-  const slitW = Math.min(rect.w - 14, Math.max(12, Math.round(rect.w * 0.44)));
+  // Tight emissive conduit strip (0.88 peak alpha to trigger Pixi bloom cleanly)
+  const slitW = Math.min(rect.w - 14, Math.max(12, Math.round(rect.w * 0.46)));
   const slitX = rect.x + Math.round((rect.w - slitW) * 0.5);
   const slitY = facadeTop + Math.round(extrudeH * 0.46);
-  ctx.fillStyle = '#05080f';
+  ctx.fillStyle = '#03050a';
   ctx.fillRect(slitX - 2, slitY - 1.5, slitW + 4, 5.5);
   ctx.save();
-  ctx.globalAlpha = (occluded ? DEPTH_25D.occlusionAlpha : 1) * pulse;
-  ctx.fillStyle = emissive;
-  ctx.fillRect(slitX, slitY, slitW, 2.5);
+  ctx.globalAlpha = (occluded ? DEPTH_25D.occlusionAlpha : 1) * Math.min(0.92, 0.88 * pulse);
+  ctx.fillStyle = variant === 'crate' ? '#fb923c' : emissive;
+  ctx.fillRect(slitX, slitY, slitW, 2.6);
   ctx.restore();
 
-  // Plane 1: Elevated forged-steel top cap with recessed inner hatch
-  ctx.fillStyle = variant === 'monolith' ? '#1c2638' : variant === 'crate' ? '#2c3038' : '#212836';
+  // Plane 1: Elevated matte forged-steel top cap (#182030) with recessed inner hatch
+  ctx.fillStyle = variant === 'monolith' ? '#182234' : variant === 'crate' ? '#202633' : '#182030';
   ctx.fillRect(rect.x, topY, rect.w, rect.h);
   if (steel) {
     ctx.save();
-    ctx.globalAlpha = (occluded ? DEPTH_25D.occlusionAlpha : 1) * 0.58;
+    ctx.globalAlpha = (occluded ? DEPTH_25D.occlusionAlpha : 1) * 0.45;
     ctx.fillStyle = steel;
     ctx.fillRect(rect.x, topY, rect.w, rect.h);
     ctx.restore();
   }
   if (rect.w > 22 && rect.h > 22) {
-    ctx.fillStyle = '#151b26';
+    ctx.fillStyle = '#111724';
     ctx.fillRect(rect.x + 5, topY + 5, rect.w - 10, rect.h - 10);
-    ctx.fillStyle = 'rgba(182, 212, 240, 0.14)';
-    ctx.fillRect(rect.x + 5, topY + 5, rect.w - 10, 1);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.32)';
+    ctx.fillRect(rect.x + 5, topY + 5, rect.w - 10, 1.2);
     // Compact vent louvers on larger monoliths/pillars
     if (rect.h >= 40) {
-      ctx.fillStyle = '#0b1018';
+      ctx.fillStyle = '#070b12';
       const ly = topY + Math.round(rect.h * 0.34);
       ctx.fillRect(rect.x + 10, ly, rect.w - 20, 2.5);
       ctx.fillRect(rect.x + 10, ly + 6, rect.w - 20, 2.5);
@@ -323,13 +333,13 @@ export function drawTechExtrudedPillar25D(
     drawCornerBolts(ctx, rect.x, topY, rect.w, rect.h, 5);
   }
 
-  // Crisp 1px cold specular catch-light along north/top edge + bevel lip between cap & facade
-  ctx.fillStyle = 'rgba(202, 226, 248, 0.34)';
+  // Razor-crisp 1.5px specular catch-light along north/top edge + bevel lip between cap & facade
+  ctx.fillStyle = 'rgba(125, 211, 252, 0.74)';
   ctx.fillRect(rect.x, topY, rect.w, 1.5);
-  ctx.fillStyle = 'rgba(182, 212, 240, 0.22)';
-  ctx.fillRect(rect.x, topY, 1.2, rect.h + extrudeH - 1);
-  ctx.fillStyle = 'rgba(198, 224, 248, 0.28)';
-  ctx.fillRect(rect.x, facadeTop - 1, rect.w, 1.5);
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+  ctx.fillRect(rect.x, topY, 1.4, rect.h + extrudeH - 1);
+  ctx.fillStyle = 'rgba(125, 211, 252, 0.72)';
+  ctx.fillRect(rect.x, facadeTop - 1.5, rect.w, 1.5);
 
   // Plane 3: Dark AO base contact rim + shadowed east rim
   ctx.fillStyle = 'rgba(3, 5, 10, 0.85)';
@@ -349,9 +359,9 @@ export function drawTechPropMaterialOverlay(
   pulse01 = 0.85,
 ): void {
   // Crisp north catch-light + side bevel
-  ctx.fillStyle = 'rgba(200, 224, 248, 0.30)';
-  ctx.fillRect(x, y, w, 1.4);
-  ctx.fillStyle = 'rgba(176, 206, 236, 0.16)';
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+  ctx.fillRect(x, y, w, 1.5);
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
   ctx.fillRect(x, y, 1.2, h);
   // Dark AO base contact rim
   ctx.fillStyle = 'rgba(2, 4, 9, 0.88)';

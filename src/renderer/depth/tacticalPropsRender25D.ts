@@ -162,6 +162,8 @@ function drawElementalRelay(
     ctx.strokeStyle = SHADE_EDGE;
     ctx.lineWidth = 1;
     ctx.strokeRect(x - 18, y - 14, 36, 26);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.38)';
+    ctx.fillRect(x - 18, y - 14, 36, 1.2);
   }
 
   // Floating biome elemental core
@@ -272,11 +274,14 @@ function drawRiskAltar(ctx: CanvasRenderingContext2D, prop: TacticalPropEntity, 
   ctx.lineWidth = 1;
   ctx.fillRect(x - 22, y - 10, 44, 24);
   ctx.strokeRect(x - 22, y - 10, 44, 24);
-  ctx.fillStyle = '#2a2433';
+  ctx.fillStyle = '#202636';
   ctx.fillRect(x - 16, y - 24, 32, 22);
   ctx.fillStyle = TOP_SPEC;
   ctx.fillRect(x - 15, y - 23, 30, 1.5);
   ctx.strokeRect(x - 16, y - 24, 32, 22);
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+  ctx.fillRect(x - 22, y - 10, 44, 1.3);
+  ctx.fillRect(x - 16, y - 24, 32, 1.3);
 
   if (intact) {
     ctx.fillStyle = '#fbbf24';
@@ -343,6 +348,8 @@ function drawDestructibleBarricade(
     ctx.strokeStyle = SHADE_EDGE;
     ctx.lineWidth = 1;
     ctx.strokeRect(x - bw * 0.5, y - bh * 0.5 - extrudeH, bw, bh + extrudeH);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.36)';
+    ctx.fillRect(x - bw * 0.5, y - bh * 0.5 - extrudeH, bw, 1.3);
   }
   ctx.restore();
 }

@@ -612,8 +612,10 @@ test('Rule 5 & Deliverable (d) — <= 2 HP Canvas2D draw layering, <= 0.45 conti
   assert.ok(exposedLinks.some((l) => l.nodeKind === 'turret'));
   assert.ok(exposedLinks.some((l) => l.nodeKind === 'zone'));
 
-  // Locate the first heavy enemy mortar telegraph (#fbbf24 ring) so we separate pre-telegraph synergy VFX from actors/projectiles
-  const firstHeavyGoldRingIdx = ops.findIndex((o) => o.stroke === '#fbbf24' && o.op === 'stroke');
+  // Locate the first heavy enemy mortar telegraph (#f43f5e / #fbbf24 diegetic ring) so we separate pre-telegraph synergy VFX from Pass B telegraphs
+  const firstHeavyGoldRingIdx = ops.findIndex(
+    (o) => (o.stroke === '#f43f5e' || o.stroke === '#fbbf24' || o.stroke === '#ff6b6b' || o.stroke === '#fff6b8') && o.op === 'stroke',
+  );
   assert.ok(firstHeavyGoldRingIdx > 0, 'Expected heavy mortar telegraph / enemy projectile draw ops');
   const preTelegraphOps = ops.slice(0, firstHeavyGoldRingIdx);
 
@@ -634,12 +636,12 @@ test('Rule 5 & Deliverable (d) — <= 2 HP Canvas2D draw layering, <= 0.45 conti
     assert.ok(op.alpha <= 0.45 + 1e-6, `Slag zone alpha ${op.alpha} exceeded 0.45 cap`);
   }
 
-  // Verify heavy enemy projectile (#fbbf24 ring) also renders strictly AFTER all pre-telegraph synergy VFX
-  const lastHeavyGoldRingIdx = ops.reduce(
-    (acc, o, idx) => (o.stroke === '#fbbf24' && o.op === 'stroke' ? idx : acc),
+  // Verify heavy enemy plasma bolt (#f43f5e fill) also renders strictly AFTER all pre-telegraph synergy VFX
+  const lastHeavyBoltIdx = ops.reduce(
+    (acc, o, idx) => ((o.fill === '#f43f5e' || o.fill === '#ff4d6d') && o.op === 'fill' ? idx : acc),
     -1,
   );
-  assert.ok(lastHeavyGoldRingIdx > firstHeavyGoldRingIdx, 'Heavy enemy projectile must draw after ground telegraph & synergy VFX');
+  assert.ok(lastHeavyBoltIdx > firstHeavyGoldRingIdx, 'Heavy enemy projectile must draw after ground telegraph & synergy VFX');
 
   // Verify Peak edge flare (strokeRect #e11d48) rendered BEFORE low-HP danger vignette (grad fillRect) and <= 0.20 alpha at <= 2 HP
   const edgeFlareIdx = ops.findIndex((o) => o.op === 'strokeRect' && o.stroke === '#e11d48');

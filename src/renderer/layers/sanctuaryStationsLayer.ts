@@ -56,6 +56,8 @@ export function drawGashaponMachine(
   ctx.strokeStyle = STATION_EDGE;
   ctx.lineWidth = 1;
   ctx.strokeRect(-24, -6, 48, 30);
+  ctx.fillStyle = 'rgba(248, 113, 113, 0.32)';
+  ctx.fillRect(-24, -6, 48, 1.4);
 
   // Brass coin slot + crank plate
   ctx.fillStyle = '#b88a36';
@@ -90,6 +92,8 @@ export function drawGashaponMachine(
   ctx.strokeStyle = STATION_EDGE;
   ctx.lineWidth = 1;
   ctx.strokeRect(-25, -47, 50, 8);
+  ctx.fillStyle = 'rgba(254, 240, 138, 0.45)';
+  ctx.fillRect(-25, -47, 50, 1.4);
 
   const inActiveChallenge = world.room.challengeObelisk?.state === 'active';
   if (!inActiveChallenge || near) {
@@ -152,6 +156,8 @@ export function drawBonusAltar(
   ctx.fillStyle = STATION_SPEC;
   ctx.fillRect(altar.x - 27, altar.y - 17, 54, 1.5);
   ctx.strokeRect(altar.x - 28, altar.y - 18, 56, 14);
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.44)';
+  ctx.fillRect(altar.x - 28, altar.y - 18, 56, 1.4);
 
   if (!altar.used) {
     if (near) {
@@ -242,15 +248,22 @@ export function drawChallengeObelisk(
   ctx.strokeStyle = STATION_EDGE;
   ctx.lineWidth = 1;
   ctx.stroke();
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(0, -56);
+  ctx.lineTo(-18, -16);
+  ctx.lineTo(-22, 22);
+  ctx.stroke();
 
-  // Sharp vertical rune slit
+  // Sharp vertical emissive rune slit
   ctx.fillStyle =
     ob.state === 'completed'
-      ? '#2ea893'
+      ? '#34d399'
       : ob.state === 'active'
-        ? `rgba(217, 38, 56, ${0.72 + pulse * 0.28})`
-        : '#d92638';
-  ctx.fillRect(-3, -36, 6, 40);
+        ? `rgba(255, 107, 107, ${0.76 + pulse * 0.24})`
+        : '#f43f5e';
+  ctx.fillRect(-3.2, -36, 6.4, 40);
 
   ctx.font = '700 11px "JetBrains Mono", ui-monospace, monospace';
   ctx.textAlign = 'center';

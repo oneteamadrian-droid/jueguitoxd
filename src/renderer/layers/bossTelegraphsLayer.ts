@@ -67,7 +67,6 @@ export function drawBossTelegraphsAndSigils(
     const width = kind === 'sniper' ? 12 : 28;
     drawDiegeticLineEmissiveSightline(ctx, drawX, drawY, ex, ey, width, progress, col, '#fbbf24', isHeavy, lockFlash, !isHeavy);
   } else {
-    // Crisp diegetic sigil perimeter + thin directional spokes
     ctx.globalCompositeOperation = 'lighter';
     ctx.translate(drawX, drawY);
     const rad = e.radius + 22 + progress * 22;
@@ -96,11 +95,23 @@ export function drawBossBeamTelegraphsGround(
   _pulseClock: number,
 ): void {
   if (world.bossBeams.length === 0) return;
-  for (let i = 0; i < world.bossBeams.length; i++) {
+  const count = world.bossBeams.length;
+  for (let i = 0; i < count; i++) {
     const b = world.bossBeams[i];
     const progress = 1 - Math.max(0, b.timer / Math.max(0.01, b.maxTimer));
     const heavyBeam = Boolean(b.isHeavyTelegraph || b.damage >= 2);
-    drawDiegeticLineGroundHalo(ctx, b.x1, b.y1, b.x2, b.y2, b.width, progress, heavyBeam ? '#e11d48' : b.color, heavyBeam);
+    drawDiegeticLineGroundHalo(
+      ctx,
+      b.x1,
+      b.y1,
+      b.x2,
+      b.y2,
+      b.width,
+      progress,
+      heavyBeam ? '#e11d48' : b.color,
+      heavyBeam,
+      count,
+    );
   }
 }
 
