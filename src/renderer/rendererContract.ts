@@ -138,8 +138,8 @@ export interface DynamicLightsSnapshot {
   readonly lights: readonly DynamicLight2D[];
 }
 
-/** Supported presentation backends selectable via `?renderer=canvas|pixi|hybrid`. */
-export type RendererBackendId = 'canvas' | 'pixi' | 'hybrid';
+/** Supported presentation backends selectable via `?renderer=canvas|hybrid` (`?renderer=pixi` aliases to `'hybrid'`). */
+export type RendererBackendId = 'canvas' | 'hybrid';
 
 /** Snapshot of the active renderer viewport dimensions and device pixel ratio. */
 export interface RendererViewportMetrics {
@@ -216,7 +216,6 @@ export interface IGameRenderer {
 export type RendererFactory = (canvas: HTMLCanvasElement) => IGameRenderer;
 
 export type RendererFallbackReason =
-  | 'pixi_backend_not_registered'
   | 'hybrid_backend_not_registered'
   | 'webgl_unavailable'
   | 'pixi_init_failed';
@@ -262,7 +261,8 @@ export function hasRendererBackend(backend: RendererBackendId): boolean {
 }
 
 /**
- * Deterministically parses `?renderer=canvas|pixi|hybrid` from a URL query string.
+ * Deterministically parses `?renderer=canvas|hybrid` from a URL query string.
+ * Legacy `?renderer=pixi` aliases to `'hybrid'`.
  * Any missing, empty, or invalid value safely resolves to `'canvas'`.
  */
 export function parseRendererBackend(search?: string | null): RendererBackendId {
@@ -271,8 +271,7 @@ export function parseRendererBackend(search?: string | null): RendererBackendId 
     const normalized = search.startsWith('?') ? search.slice(1) : search;
     const params = new URLSearchParams(normalized);
     const raw = params.get('renderer')?.trim().toLowerCase();
-    if (raw === 'pixi') return 'pixi';
-    if (raw === 'hybrid') return 'hybrid';
+    if (raw === 'hybrid' || raw === 'pixi') return 'hybrid';
     return 'canvas';
   } catch {
     return 'canvas';
@@ -310,8 +309,7 @@ export function resolveRendererSelection(options?: RendererBackendOptions): Rend
     return {
       requested,
       active: 'canvas',
-      fallbackReason:
-        requested === 'hybrid' ? 'hybrid_backend_not_registered' : 'pixi_backend_not_registered',
+      fallbackReason: 'hybrid_backend_not_registered',
     };
   }
 
@@ -329,7 +327,7 @@ export function resolveRendererSelection(options?: RendererBackendOptions): Rend
 
 /**
  * Instantiates and mounts the active renderer backend.
- * If `'pixi'` or `'hybrid'` is unavailable or fails during initialization, falls back cleanly to `'canvas'`.
+ * If `'hybrid'` is unavailable or fails during initialization, falls back cleanly to `'canvas'`.
  */
 export function createGameRenderer(
   canvas: HTMLCanvasElement,
@@ -338,8 +336,8 @@ export function createGameRenderer(
   const selection = resolveRendererSelection(options);
   const canvasFactory = options?.canvasFactory ?? registeredBackends.get('canvas') ?? defaultCanvasFactory;
 
-  if (selection.active === 'pixi' || selection.active === 'hybrid') {
-    const factory = registeredBackends.get(selection.active);
+  if (selection.active === 'hybrid') {
+    const factory = registeredBackends.get('hybrid');
     if (factory) {
       try {
         const renderer = factory(canvas);

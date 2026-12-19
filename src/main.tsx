@@ -72,15 +72,9 @@ function registerDeferredServiceWorker(): void {
 registerDeferredServiceWorker();
 
 async function bootstrap(): Promise<void> {
-  if (typeof window !== 'undefined') {
-    const backend = parseRendererBackend(window.location.search);
-    if (backend === 'pixi') {
-      const mod = await import('./renderer/pixi/PixiGameRenderer');
-      mod.registerPixiRendererBackend();
-    } else if (backend === 'hybrid') {
-      const mod = await import('./renderer/hybrid/HybridRenderer');
-      mod.registerHybridRendererBackend();
-    }
+  if (typeof window !== 'undefined' && parseRendererBackend(window.location.search) === 'hybrid') {
+    const mod = await import('./renderer/hybrid/HybridRenderer');
+    mod.registerHybridRendererBackend();
   }
   createRoot(document.getElementById('root')!).render(<App />);
   loadOptionalWebFonts();
