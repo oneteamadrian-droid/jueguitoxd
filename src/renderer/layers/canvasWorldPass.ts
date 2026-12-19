@@ -64,6 +64,11 @@ import {
   drawSceneLighting,
   type PooledDynamicLightBuffer,
 } from './lightingLayer';
+import {
+  drawDirectionalCastShadows,
+  drawDramaticLightingPass,
+  type DramaticLightmapState,
+} from './dramaticLightingLayer';
 import { drawOffscreenIndicators } from './offscreenIndicatorsLayer';
 import { drawChainArcs, drawOrbitalOrbs } from './relicEffectsLayer';
 import {
@@ -109,6 +114,7 @@ export interface CanvasWorldPassMutableState {
   parryPulseSec: number;
   peakBurst: (PeakVisualBurstState & { fantasyId: PeakMomentVisualEvent['fantasyId']; durationSec: number }) | null;
   dynamicLightPool: PooledDynamicLightBuffer;
+  dramaticLightmap: DramaticLightmapState;
   activeDeployableLinks: DeployableNetworkLinkState[];
   enemyVisualState: EnemyEncounterVisualSnapshot;
   worldRegionVisualState: WorldRegionVisualState | null;
@@ -127,6 +133,7 @@ export function renderHubWorldPass(
   ctx: CanvasRenderingContext2D,
   state: CanvasWorldPassMutableState,
   world: World,
+  camera: Camera,
   theme: AestheticTheme,
   pointer: PointerState,
   alpha: number,
@@ -141,6 +148,20 @@ export function renderHubWorldPass(
 
   drawCityHubWorld(ctx, world, state.pulseClock, alpha);
   drawFactionWorldOverlays(ctx, state.factionWorldVisualState, true, state.pulseClock, world.room.width, world.room.height);
+  const hubLightsSnap = buildDynamicLightsSnapshot(state.dynamicLightPool, state.lowQualityLighting);
+  drawDramaticLightingPass(ctx, state.dramaticLightmap, {
+    world,
+    camera,
+    pointer,
+    viewportWidth: state.viewportWidth,
+    viewportHeight: state.viewportHeight,
+    dpr: state.dpr,
+    alpha,
+    pulseClock: state.pulseClock,
+    lowQuality: state.lowQualityLighting,
+    lightsSnapshot: hubLightsSnap,
+    isHub: true,
+  });
   drawShockwaves(ctx, world);
   drawDashGhosts(ctx, world);
   drawClassPlayerOverlays(ctx, world, alpha, state.pulseClock);
@@ -231,6 +252,7 @@ export function renderGameplayWorldPass(
   });
   const lightsSnap = buildDynamicLightsSnapshot(state.dynamicLightPool, state.lowQualityLighting);
   drawGroundedContactShadows(ctx, world, lightsSnap, atmo, alpha);
+  drawDirectionalCastShadows(ctx, world, lightsSnap, atmo, alpha, state.lowQualityLighting);
   drawSystemicWeatherLayer(ctx, atmo, world, state.pulseClock);
   drawDeployableNetworkTethers(ctx, world, state.activeDeployableLinks, alpha, state.pulseClock);
   drawShockwaves(ctx, world);
@@ -243,20 +265,14 @@ export function renderGameplayWorldPass(
   const lowHpPulse = drawLowHpPeripheralPulse(ctx, world, state.viewportWidth, state.viewportHeight, state.pulseClock);
   ctx.restore();
 
-  // 3. Enemy & Boss ground telegraphs strictly ABOVE all player synergy/Catalyst/Peak VFX & <=2 HP pulse
-  state.enemyVisualState = collectEnemyEncounterVisualState(world);
-  drawMortarTelegraphs(ctx, world);
-  drawBossBeamTelegraphs(ctx, world, state.pulseClock);
-  drawUnifiedTelegraphsGround(ctx, world, state.enemyVisualState, state.pulseClock);
+  // 3. Doorways, secrets & grounded combat trails underneath Y-sorted actors
   drawSecretWallAndDust(ctx, world, state.pulseClock);
   drawRouteDoorsAndTooltips(ctx, world, palette, theme, state.pulseClock);
-
-  // 4. Grounded combat trails & turrets underneath Y-sorted actors
   drawTrackingBeam(ctx, world);
   drawDashGhosts(ctx, world);
   drawTurretPods(ctx, world);
 
-  // 5. True 2.5D Y-sorted world queue
+  // 4. True 2.5D Y-sorted world queue
   drawYSortedWorld(
     ctx,
     world,
@@ -268,7 +284,29 @@ export function renderGameplayWorldPass(
   );
   drawOccludedActorSilhouettes(ctx, world, alpha);
 
-  // 6. High-contrast combat overlays & two-pass projectiles (enemy projectiles strictly on top)
+  // 5. Dramatic carved darkness lightmap + aim-aligned tactical cone + restrained colored light spill
+  // Strictly AFTER Y-sorted world geometry and strictly BEFORE telegraphs, projectiles, flashes & reticle.
+  drawDramaticLightingPass(ctx, state.dramaticLightmap, {
+    world,
+    camera,
+    pointer,
+    viewportWidth: state.viewportWidth,
+    viewportHeight: state.viewportHeight,
+    dpr: state.dpr,
+    alpha,
+    pulseClock: state.pulseClock,
+    lowQuality: state.lowQualityLighting,
+    lightsSnapshot: lightsSnap,
+    corruptionClarityTimer: atmo.corruptionClarityTimer,
+  });
+
+  // 6. Enemy & Boss ground telegraphs strictly ABOVE darkness mask, synergy/Peak VFX & <=2 HP pulse
+  state.enemyVisualState = collectEnemyEncounterVisualState(world);
+  drawMortarTelegraphs(ctx, world);
+  drawBossBeamTelegraphs(ctx, world, state.pulseClock);
+  drawUnifiedTelegraphsGround(ctx, world, state.enemyVisualState, state.pulseClock);
+
+  // 7. High-contrast combat overlays & two-pass projectiles (enemy projectiles strictly on top)
   drawUnifiedEnemyOverlays(ctx, world, state.enemyVisualState, state.pulseClock);
   drawEnemyClassStatuses(ctx, world, alpha, state.pulseClock);
   drawClassPlayerOverlays(ctx, world, alpha, state.pulseClock);

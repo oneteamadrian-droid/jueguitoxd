@@ -528,6 +528,7 @@ test('Rule 5 & Deliverable (d) — <= 2 HP Canvas2D draw layering, <= 0.45 conti
   world.resetRun('LAYER-TEST', false, 1);
   world.enemies = [];
   world.player.hp = 2; // <= 2 HP danger state
+  world.player.classId = 'iron_vanguard'; // Avoid abyss_stalker scarf (#e11d48) colliding with Ascensión Carmesí aura filter now that ground telegraphs render above Y-sorted actors & darkness mask
   world.player.unlockedWeapons = ['flick', 'turret_pod'];
   grantRelic(world, world.player, 'orbital_aegis');
   markPlayerSynergiesDirty(world, 0);

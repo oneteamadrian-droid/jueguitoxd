@@ -148,6 +148,9 @@ export function readBloomQualityPref(isMobileOverride?: boolean): BloomQuality {
   if (typeof window === 'undefined') return sanitizeBloomQuality(null, isMobile);
   try {
     const raw = window.localStorage.getItem(BLOOM_QUALITY_KEY);
+    if (raw === null && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return 'off';
+    }
     return sanitizeBloomQuality(raw, isMobile);
   } catch {
     return sanitizeBloomQuality(null, isMobile);

@@ -110,10 +110,10 @@ function readDiskManifestRaw(): unknown {
 }
 
 test('parseRendererBackend handles defaults, hybrid, legacy pixi alias, canvas, and corrupted query strings cleanly', () => {
-  assert.equal(parseRendererBackend(), 'canvas');
-  assert.equal(parseRendererBackend(null), 'canvas');
-  assert.equal(parseRendererBackend(''), 'canvas');
-  assert.equal(parseRendererBackend('?seed=ABC123'), 'canvas');
+  assert.equal(parseRendererBackend(), 'hybrid');
+  assert.equal(parseRendererBackend(null), 'hybrid');
+  assert.equal(parseRendererBackend(''), 'hybrid');
+  assert.equal(parseRendererBackend('?seed=ABC123'), 'hybrid');
   assert.equal(parseRendererBackend('?renderer=canvas'), 'canvas');
   assert.equal(parseRendererBackend('?renderer=CANVAS'), 'canvas');
   assert.equal(parseRendererBackend('?renderer=hybrid'), 'hybrid');
@@ -121,7 +121,7 @@ test('parseRendererBackend handles defaults, hybrid, legacy pixi alias, canvas, 
   assert.equal(parseRendererBackend('?seed=XYZ&renderer=%20PiXi%20&room=2'), 'hybrid');
   assert.equal(parseRendererBackend('renderer=pixi'), 'hybrid');
 
-  // Corrupted or unknown backends fall back strictly to canvas
+  // Corrupted or unknown explicit renderer values fall back strictly to canvas
   assert.equal(parseRendererBackend('?renderer=webgl'), 'canvas');
   assert.equal(parseRendererBackend('?renderer=../../etc/passwd'), 'canvas');
   assert.equal(parseRendererBackend('?renderer='), 'canvas');
