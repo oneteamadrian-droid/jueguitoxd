@@ -7,6 +7,7 @@
  * - Lingering light-tinted smoke plumes (`MAX_SMOKE = 48` high / `16` low, `2.2–2.8s`, capped `<= 0.34` at `<= 2 HP`).
  * - Directional emissive wall-impact spark fans (`MAX_WALL_SPARKS = 64`) in world + emissive passes.
  */
+import { enqueueFoleyCue } from '../../audio/combatFoleyAndSpatial';
 import { ARENA_CONFIG } from '../../core/config';
 import type { MuzzleFlashEffect, ObstacleRect, RoomLayout, ShockwaveEffect } from '../../core/types';
 import type { World } from '../../core/World';
@@ -255,7 +256,10 @@ export function stepCombatPhysicsDebris(
     for (let j = 0; j < currCount; j++) if (state.currProjIds[j] === state.prevProjIds[i]) { alive = true; break; }
     if (!alive) {
       const normal = findWallNormalIfNear(world.room, state.prevProjX[i], state.prevProjY[i], state.prevProjVx[i], state.prevProjVy[i]);
-      if (normal) spawnWallImpactSparks(state, state.prevProjX[i], state.prevProjY[i], normal[0], normal[1], state.prevProjColor[i], lowQuality);
+      if (normal) {
+        spawnWallImpactSparks(state, state.prevProjX[i], state.prevProjY[i], normal[0], normal[1], state.prevProjColor[i], lowQuality);
+        enqueueFoleyCue('wall_hit', state.prevProjX[i], 0);
+      }
     }
   }
   let nextPrev = 0;
@@ -281,7 +285,14 @@ export function stepCombatPhysicsDebris(
     s.rot += s.vrot * dt; s.z += s.vz * dt; s.vz -= GRAVITY_Z * dt;
     if (s.z <= 0) {
       s.z = 0;
-      if (Math.abs(s.vz) > 28 && s.bounces < 3) { s.vz = -s.vz * SHELL_RESTITUTION; s.vx *= 0.62; s.vy *= 0.62; s.vrot *= 0.62; s.bounces += 1; }
+      if (Math.abs(s.vz) > 28 && s.bounces < 3) {
+        s.vz = -s.vz * SHELL_RESTITUTION;
+        s.vx *= 0.62;
+        s.vy *= 0.62;
+        s.vrot *= 0.62;
+        s.bounces += 1;
+        enqueueFoleyCue('casing', s.x, s.bounces - 1);
+      }
       else { s.vz = 0; s.vx = 0; s.vy = 0; s.vrot = 0; s.settled = true; }
     }
   }

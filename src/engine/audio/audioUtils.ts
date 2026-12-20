@@ -6,7 +6,7 @@ const audioCosmeticRng = new SeededRng('audio-cosmetic-fx');
 
 export interface AudioBusContext {
   readonly ctx: AudioContext | null;
-  readonly sfxGain: GainNode | null;
+  readonly sfxGain: AudioNode | null;
   readonly musicGain: GainNode | null;
   readonly delaySend: GainNode | null;
   readonly noiseBuffer: AudioBuffer | null;

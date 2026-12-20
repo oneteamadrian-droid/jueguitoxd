@@ -1,7 +1,7 @@
 /**
  * Adaptive WebAudio Ambient Biome Bed + Weather Layers + Procedural Biome Reverb:
- * - Strictly routed on the `ambient` bus (Prio 3), automatically inheriting -5 dB ducking
- *   during T2/T3 telegraphs or <= 2 HP from `AudioEngine`.
+ * - Routed into `ambienceBus` (Prio 3 bed path), inheriting sidechain ducking and low-HP LPF
+ *   from `CommercialAudioMixBus` (family beds attenuated so `BiomeAmbienceEngine` leads).
  * - Procedural bed per sub-biome family: Bastion stone wind, Foundry low furnace hum, Crown/Corrupted deep resonance.
  * - Weather audio layers scaled by active weather particle density: soft drizzle, ember crackle, rift whisper.
  * - One small procedural impulse response per family, generated ONCE at init (zero per-frame allocs, deterministic PRNG),
@@ -255,12 +255,12 @@ export class AmbientBiomeBed {
     const density = Math.max(0, Math.min(1, input.weatherDensity));
     const pressure = Math.max(0, Math.min(5, input.riftPressure ?? 0));
 
-    this.windGain?.gain.setTargetAtTime(input.gradingId === 'bastion' ? 0.055 : 0.008, now, 0.25);
+    this.windGain?.gain.setTargetAtTime(input.gradingId === 'bastion' ? 0.022 : 0.004, now, 0.25);
     if (this.windFilter) {
       this.windFilter.frequency.setTargetAtTime(input.gradingId === 'bastion' ? 360 : 260, now, 0.3);
     }
-    this.furnaceGain?.gain.setTargetAtTime(input.gradingId === 'foundry' ? 0.065 : 0.0001, now, 0.25);
-    this.crownGain?.gain.setTargetAtTime(input.gradingId === 'crown' ? 0.06 + pressure * 0.008 : 0.0001, now, 0.25);
+    this.furnaceGain?.gain.setTargetAtTime(input.gradingId === 'foundry' ? 0.026 : 0.0001, now, 0.25);
+    this.crownGain?.gain.setTargetAtTime(input.gradingId === 'crown' ? 0.024 + pressure * 0.004 : 0.0001, now, 0.25);
 
     this.drizzleGain?.gain.setTargetAtTime(input.weatherKind === 'humid_drizzle' ? 0.045 * density : 0.0001, now, 0.2);
     this.crackleGain?.gain.setTargetAtTime(input.weatherKind === 'foundry_embers' ? 0.028 * density : 0.0001, now, 0.2);

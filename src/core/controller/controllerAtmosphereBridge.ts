@@ -1,7 +1,11 @@
 import type { GameController } from '../GameController';
 import { FEEL } from '../../data/feel';
 import { triggerTactileHaptic, type HapticEventPresetId } from '../../engine/input/hapticsFeedback';
-import { triggerClimaxMicroPunch, triggerPeakMomentFraming } from '../../systems/atmosphereAndCamera';
+import {
+  ensureAtmosphereRuntime,
+  triggerClimaxMicroPunch,
+  triggerPeakMomentFraming,
+} from '../../systems/atmosphereAndCamera';
 import { BOSS_INTRO_DURATION, emitHudNow, type ControllerState } from './controllerState';
 
 export function enterBossIntro(ctrl: GameController, state: ControllerState): void {
@@ -126,4 +130,25 @@ export function triggerPeakMomentAtmospherePulse(ctrl: GameController): void {
   hitstop(ctrl, FEEL.hitstop.peakMoment);
   triggerPeakMomentFraming(ctrl.world, FEEL.hitstop.peakMoment * 0.45);
   trauma(ctrl, FEEL.shake.trauma.bossPhase * 0.85);
+}
+
+/** Syncs adaptive 3-layer music, stereo biome ambience, listener panning, and Foley drain. */
+export function syncAdaptiveAudioScene(ctrl: GameController, realDt: number): void {
+  const phase = ctrl.fsm.phase;
+  const active = phase === 'playing' || phase === 'hub' || phase === 'boss_intro' || phase === 'upgrade';
+  const viewW = ctrl.renderer.getViewportMetrics().width;
+  const zoom = Math.max(0.25, ctrl.camera.zoom);
+  const atmo = ensureAtmosphereRuntime(ctrl.world);
+  ctrl.audio.updateAudioScene({
+    dtSec: realDt,
+    active,
+    inHub: phase === 'hub',
+    biome: ctrl.world.room.biomeId,
+    hostiles: phase === 'playing' ? ctrl.world.livingEnemyCount() : 0,
+    bossActive: phase === 'playing' && ctrl.world.room.isBossRoom && Boolean(ctrl.world.getLivingBoss()),
+    localHp: ctrl.world.getLocalPlayer().hp,
+    riftPressure: atmo.riftPressure,
+    listenerX: ctrl.camera.x,
+    listenerWorldWidth: viewW / zoom,
+  });
 }

@@ -1,11 +1,12 @@
 /**
  * 4-Bus WebAudio Mixer & Voice Limiter:
- * - Bus 1 (`danger`, Prio 1, NEVER ducked): T1/T2/T3 telegraphs, <=2 HP heartbeat, empty-chalice cue.
+ * - Bus 1 (`danger`, Prio 1, NEVER ducked/filtered): T1/T2/T3 telegraphs, <=2 HP heartbeat, empty-chalice cue.
  * - Bus 2 (`player`, Prio 2): Perfect Parry (bell + sub-bass), thermal vent, MP cycle, shots/melee
  *   with deterministic ±6% pitch variance and max 4 simultaneous voices/group (oldest voice-stealing).
  * - Bus 3 (`ambient`, Prio 3): footsteps/minor hits/particles; ducked -5 dB during T2/T3 or <=2 HP.
- * - Bus 4 (`music`, Prio 4): ducked -6 dB (300 ms) on Perfect Parry / Peak Moment + subtle LPF at <=2 HP.
+ * - Bus 4 (`music`, Prio 4): ducked -6 dB (300 ms) on Peak Moment; bed path duck/LPF managed by `CommercialAudioMixBus`.
  */
+import { COMMERCIAL_MIX_POLICY, type CommercialAudioMixBus } from '../../audio/audioMixBus';
 import type { TelegraphTier } from '../../core/enemyVerbTypes';
 import { playFilteredSfx, playImpactCrunch, playNoiseBurst, playTone, type AudioBusContext } from './audioUtils';
 
@@ -25,7 +26,7 @@ export const MIXER_POLICY = {
   musicDuckDb: -6,
   musicDuckMs: 300,
   dangerDuckHoldSec: 0.65,
-  lowHpMusicLpfHz: 950,
+  lowHpMusicLpfHz: COMMERCIAL_MIX_POLICY.lowHpLpfHz,
   normalMusicLpfHz: 18000,
   heartbeatIntervalSec: 1.1,
 } as const;
@@ -151,27 +152,24 @@ export interface AudioGraphNodes {
   readonly dangerGain: GainNode;
   readonly playerGain: GainNode;
   readonly ambientGain: GainNode;
+  readonly ambienceBus: GainNode;
   readonly musicGain: GainNode;
-  readonly musicLpf: BiquadFilterNode;
   readonly delaySend: GainNode;
   readonly masterGain: GainNode;
 }
 
-/** Builds the 4-bus WebAudio graph: danger/player/ambient + music->LPF -> compressor -> master. */
+/** Builds the 4-bus WebAudio graph wired into `CommercialAudioMixBus` (master limiter + bed duck/LPF). */
 export function createFourBusAudioGraph(
   ctx: AudioContext,
+  mixBus: CommercialAudioMixBus,
   initialMasterGain: number,
   initialMusicGain: number,
 ): AudioGraphNodes {
-  const compressor = ctx.createDynamicsCompressor();
-  compressor.threshold.value = -14;
-  compressor.knee.value = 18;
-  compressor.ratio.value = 6;
-  compressor.attack.value = 0.004;
-  compressor.release.value = 0.16;
-
   const masterGain = ctx.createGain();
   masterGain.gain.value = initialMasterGain;
+  masterGain.connect(ctx.destination);
+
+  const busNodes = mixBus.attach(ctx, masterGain);
 
   const dangerGain = ctx.createGain();
   dangerGain.gain.value = 1.0;
@@ -184,11 +182,6 @@ export function createFourBusAudioGraph(
 
   const musicGain = ctx.createGain();
   musicGain.gain.value = initialMusicGain;
-
-  const musicLpf = ctx.createBiquadFilter();
-  musicLpf.type = 'lowpass';
-  musicLpf.Q.value = 0.7;
-  musicLpf.frequency.value = MIXER_POLICY.normalMusicLpfHz;
 
   const delaySend = ctx.createGain();
   delaySend.gain.value = 0.22;
@@ -204,17 +197,22 @@ export function createFourBusAudioGraph(
   delayNode.connect(delayFilter);
   delayFilter.connect(delayFeedback);
   delayFeedback.connect(delayNode);
-  delayFilter.connect(compressor);
+  delayFilter.connect(busNodes.sfxBus);
 
-  dangerGain.connect(compressor);
-  playerGain.connect(compressor);
-  ambientGain.connect(compressor);
-  musicGain.connect(musicLpf);
-  musicLpf.connect(compressor);
-  compressor.connect(masterGain);
-  masterGain.connect(ctx.destination);
+  dangerGain.connect(busNodes.sfxBus);
+  playerGain.connect(busNodes.sfxBus);
+  ambientGain.connect(busNodes.sfxBus);
+  musicGain.connect(busNodes.musicBus);
 
-  return { dangerGain, playerGain, ambientGain, musicGain, musicLpf, delaySend, masterGain };
+  return {
+    dangerGain,
+    playerGain,
+    ambientGain,
+    ambienceBus: busNodes.ambienceBus,
+    musicGain,
+    delaySend,
+    masterGain,
+  };
 }
 
 /** Prio 1 (`danger` bus): Low-HP (<= 2 HP) heartbeat lub-dub SFX (never ducked). */

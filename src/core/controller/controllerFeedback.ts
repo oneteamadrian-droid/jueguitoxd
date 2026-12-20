@@ -14,6 +14,7 @@ import {
   hitstop,
   kickCamera,
   slowMo,
+  syncAdaptiveAudioScene,
   syncSoundtrack,
   trauma,
   triggerBossKillAtmospherePulse,
@@ -53,35 +54,36 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     if (isBoss) haptic(ctrl, 60);
   });
   ctrl.bus.on('playerDashed', () => haptic(ctrl, 8));
-  ctrl.bus.on('shotFired', ({ weapon, angle }) => {
+  ctrl.bus.on('shotFired', ({ weapon, angle, x }) => {
     const rx = -Math.cos(angle);
     const ry = -Math.sin(angle);
+    ctrl.audio.atWorldX(x, () => {
+      if (weapon === 'sniper') ctrl.audio.playSniperShot();
+      else if (weapon === 'rocket') ctrl.audio.playRocketLaunch();
+      else if (weapon === 'shotgun') ctrl.audio.playShotgunBlast();
+      else if (weapon === 'plasma' || weapon === 'stinger') ctrl.audio.playPlasmaZap();
+      else if (weapon === 'flick') ctrl.audio.playFlickShot();
+      else ctrl.audio.playExoticWeaponShot(weapon);
+    });
     if (weapon === 'sniper') {
-      ctrl.audio.playSniperShot();
       trauma(ctrl, FEEL.shake.trauma.shotSniper);
       kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.sniper);
     } else if (weapon === 'rocket') {
-      ctrl.audio.playRocketLaunch();
       trauma(ctrl, FEEL.shake.trauma.shotRocket);
       kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.rocket);
     } else if (weapon === 'shotgun') {
-      ctrl.audio.playShotgunBlast();
       trauma(ctrl, FEEL.shake.trauma.shotShotgun);
       kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.shotgun);
     } else if (weapon === 'plasma') {
-      ctrl.audio.playPlasmaZap();
       trauma(ctrl, FEEL.shake.trauma.shotPlasma);
       kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.plasma);
     } else if (weapon === 'stinger') {
-      ctrl.audio.playPlasmaZap();
       trauma(ctrl, FEEL.shake.trauma.shotStinger);
       kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.stinger);
     } else if (weapon === 'flick') {
-      ctrl.audio.playFlickShot();
       trauma(ctrl, FEEL.shake.trauma.shotFlick);
       kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.flick);
     } else {
-      ctrl.audio.playExoticWeaponShot(weapon);
       const isRail = weapon === 'railgun';
       const isHeavy = isRail || weapon === 'brimstone_eye' || weapon === 'singularity';
       trauma(ctrl, isHeavy ? FEEL.shake.trauma.shotSniper : FEEL.shake.trauma.shotPlasma * 0.7);
@@ -89,8 +91,8 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     }
   });
 
-  ctrl.bus.on('meleeSwung', ({ hits, deflected, angle }) => {
-    ctrl.audio.playMeleeSlash(hits, deflected);
+  ctrl.bus.on('meleeSwung', ({ hits, deflected, angle, x }) => {
+    ctrl.audio.atWorldX(x, () => ctrl.audio.playMeleeSlash(hits, deflected));
     const me = ctrl.world.getLocalPlayer();
     const isHammer = me.activeWeapon === 'furnace_hammer';
     if (deflected > 0) {
@@ -134,12 +136,13 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
   });
 
   ctrl.bus.on('explosion', ({ kind, x, y }) => {
-    ctrl.audio.playExplosion(kind);
+    const isHeavy = kind === 'rocket' || kind === 'explosive';
+    ctrl.audio.atWorldX(x, () => ctrl.audio.playExplosion(kind));
     if (kind === 'crate') {
       trauma(ctrl, FEEL.shake.trauma.explosionCrate);
       return;
     }
-    const isHeavy = kind === 'rocket' || kind === 'explosive';
+    ctrl.audio.triggerImpactDuck(isHeavy ? 'heavy' : 'medium');
     hitstop(ctrl, isHeavy ? FEEL.hitstop.explosionHeavy : FEEL.hitstop.explosionLight);
     trauma(ctrl, isHeavy ? FEEL.shake.trauma.explosionHeavy : FEEL.shake.trauma.explosionLight);
     emitWorldShockwave(ctrl, x, y, isHeavy ? 1.0 : 0.65);
@@ -147,34 +150,44 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     kickCamera(ctrl, me.x - x, me.y - y, FEEL.shake.kickForce.explosion * (isHeavy ? 1 : 0.65));
   });
 
-  ctrl.bus.on('shieldBroken', ({ enemyId }) => {
-    ctrl.audio.playShieldBreak();
+  ctrl.bus.on('shieldBroken', ({ enemyId, x }) => {
+    ctrl.audio.triggerImpactDuck('medium');
+    ctrl.audio.atWorldX(x, () => ctrl.audio.playShieldBreak());
     triggerCombatHaptic(ctrl, 'crit_or_shatter');
     hitstop(ctrl, FEEL.hitstop.shieldShatter, enemyId);
     trauma(ctrl, FEEL.shake.trauma.shieldBreak);
   });
 
-  ctrl.bus.on('enemyFeint', ({ archetype }) => {
-    if (ctrl.fsm.is('playing')) ctrl.audio.playFeint(archetype);
+  ctrl.bus.on('enemyFeint', ({ archetype, x }) => {
+    if (ctrl.fsm.is('playing')) ctrl.audio.atWorldX(x, () => ctrl.audio.playFeint(archetype));
   });
 
-  ctrl.bus.on('enemyTelegraph', ({ archetype, isHeavy, tier, lockIn }) => {
+  ctrl.bus.on('enemyTelegraph', ({ archetype, isHeavy, tier, lockIn, x }) => {
     if (!ctrl.fsm.is('playing')) return;
-    if (tier) ctrl.audio.playUnifiedTelegraph(tier, Boolean(lockIn));
-    else ctrl.audio.playTelegraph(archetype, Boolean(isHeavy));
+    ctrl.audio.atWorldX(x, () => {
+      if (tier) ctrl.audio.playUnifiedTelegraph(tier, Boolean(lockIn));
+      else {
+        ctrl.audio.playTelegraph(archetype, Boolean(isHeavy));
+        ctrl.audio.playTelegraphLockTick();
+      }
+    });
   });
   ctrl.bus.on('enemyChannelInterrupted', ({ enemyId, x, y }) => {
     if (!ctrl.fsm.is('playing')) return;
-    ctrl.audio.playChannelInterrupt();
+    ctrl.audio.triggerImpactDuck('medium');
+    ctrl.audio.atWorldX(x, () => ctrl.audio.playChannelInterrupt());
     triggerT3InterruptAtmospherePulse(ctrl, enemyId, x, y);
   });
-  ctrl.bus.on('shieldClanged', () => { if (ctrl.fsm.is('playing')) ctrl.audio.playShieldClang(); });
+  ctrl.bus.on('shieldClanged', ({ x }) => {
+    if (ctrl.fsm.is('playing')) ctrl.audio.atWorldX(x, () => ctrl.audio.playShieldClang());
+  });
 
   ctrl.bus.on('enemyAttack', ({ archetype, variant, x, y }) => {
     if (ctrl.fsm.is('playing')) {
-      ctrl.audio.playEnemyAttack(archetype, variant);
+      ctrl.audio.atWorldX(x, () => ctrl.audio.playEnemyAttack(archetype, variant));
       if (archetype === 'boss' || variant === 'wall_slam') {
         const isSlam = variant === 'slam' || variant === 'wall_slam';
+        if (isSlam) ctrl.audio.triggerImpactDuck('heavy');
         trauma(ctrl, isSlam ? FEEL.shake.trauma.bossSlam : FEEL.shake.trauma.bossAttack);
         if (isSlam) {
           emitWorldShockwave(ctrl, x, y, 0.9);
@@ -186,6 +199,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
   });
 
   ctrl.bus.on('bossPhaseChanged', ({ phase }) => {
+    ctrl.audio.triggerImpactDuck('heavy');
     ctrl.audio.playBossPhaseChange();
     ctrl.audio.setBossMusicIntensity(phase >= 3 ? 3 : phase === 2 ? 2 : 1);
     const boss = ctrl.world.getLivingBoss();
@@ -196,8 +210,8 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     trauma(ctrl, FEEL.shake.trauma.bossPhase);
   });
 
-  ctrl.bus.on('enemyHit', ({ enemyId, isReflexCrit, damage }) => {
-    ctrl.audio.playHit(ctrl.world.combo, isReflexCrit);
+  ctrl.bus.on('enemyHit', ({ enemyId, isReflexCrit, damage, x }) => {
+    ctrl.audio.atWorldX(x, () => ctrl.audio.playHit(ctrl.world.combo, isReflexCrit));
     if (isReflexCrit) {
       const isCritExec = damage >= FEEL.particles.damagePopHighThreshold;
       triggerCombatHaptic(ctrl, 'crit_or_shatter');
@@ -208,8 +222,9 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     }
   });
 
-  ctrl.bus.on('enemyKilled', ({ enemyId, isBoss, isElite, archetype }) => {
-    ctrl.audio.playKill(isBoss, archetype, isElite);
+  ctrl.bus.on('enemyKilled', ({ enemyId, isBoss, isElite, archetype, x }) => {
+    if (isBoss) ctrl.audio.triggerImpactDuck('heavy');
+    ctrl.audio.atWorldX(x, () => ctrl.audio.playKill(isBoss, archetype, isElite));
     const isPit = ctrl.world.runtime.systemic?.lastPitExecutedEnemyId === enemyId;
     const arenaBossMs = isBoss ? (ctrl.world.runtime.arenaBoss?.lastDefeatHitstopMs ?? 0) : 0;
     hitstop(ctrl, isPit ? 0.055 : arenaBossMs > 0 ? arenaBossMs / 1000 : isBoss ? FEEL.hitstop.killBoss : isElite ? FEEL.hitstop.killElite : FEEL.hitstop.kill, isPit ? enemyId : undefined);
@@ -237,8 +252,8 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     }
   });
 
-  ctrl.bus.on('pickupCollected', ({ kind }) => {
-    ctrl.audio.playPickup(kind);
+  ctrl.bus.on('pickupCollected', ({ kind, x }) => {
+    ctrl.audio.atWorldX(x, () => ctrl.audio.playPickup(kind));
   });
 
   ctrl.bus.on('roomCleared', ({ isBossRoom }) => {
@@ -281,9 +296,10 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     ctrl.audio.playChaliceDryClick();
   });
 
-  ctrl.bus.on('tacticalPropTriggered', ({ action, kind }) => {
+  ctrl.bus.on('tacticalPropTriggered', ({ action, kind, x }) => {
     if (action === 'collapsed') {
-      ctrl.audio.playExplosion('explosive');
+      ctrl.audio.triggerImpactDuck('heavy');
+      ctrl.audio.atWorldX(x, () => ctrl.audio.playExplosion('explosive'));
       hitstop(ctrl, FEEL.hitstop.explosionLight);
       trauma(ctrl, FEEL.shake.trauma.explosionHeavy);
     } else if (action === 'discharged') {

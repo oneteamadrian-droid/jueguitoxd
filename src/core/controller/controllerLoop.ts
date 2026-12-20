@@ -5,6 +5,7 @@ import { getWorldCampaignContext } from '../rpg/campaignAndContracts';
 import { clientFixedUpdate } from './controllerCoopClient';
 import { coopHostAfterTick, runHubSquadSystems, runSquadSystems } from './controllerCoopHost';
 import { enterBossIntro, pollGamepad, syncSoundtrack } from './controllerFeedback';
+import { syncAdaptiveAudioScene } from './controllerAtmosphereBridge';
 import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controllerModals';
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import { stepWorldRegionInController } from './controllerWorldRegion';
@@ -233,6 +234,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
   } else {
     ctrl.audio.stopAmbientAtmosphere();
   }
+  syncAdaptiveAudioScene(ctrl, realDt);
 
   if (phase === 'title') {
     ctrl.world.updateVisualPools(realDt);
