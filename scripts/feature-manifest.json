@@ -114,6 +114,16 @@
 
     { "feature": "visual_palette", "file": "src/data/visualPalette.ts", "symbol": "getPalette" },
     { "feature": "hybrid_renderer", "file": "src/renderer/hybrid/HybridRenderer.ts", "symbol": "HybridRenderer" },
-    { "feature": "postfx_filters", "file": "src/renderer/hybrid/postFxFilters.ts", "symbol": "createHybridPostFx" }
+    { "feature": "postfx_filters", "file": "src/renderer/hybrid/postFxFilters.ts", "symbol": "createHybridPostFx" },
+
+    { "feature": "Commercial Master Limiter & Impact Ducking", "file": "src/audio/audioMixBus.ts", "symbol": "CommercialAudioMixBus" },
+    { "feature": "Low-HP Bed Tension Low-Pass", "file": "src/audio/audioMixBus.ts", "symbol": "setLowHpMixTension" },
+    { "feature": "Biome + Hub Stereo Ambience Engine", "file": "src/audio/biomeAmbienceEngine.ts", "symbol": "BiomeAmbienceEngine" },
+    { "feature": "Procedural Ambience Texture Synthesis", "file": "src/audio/ambienceProfiles.ts", "symbol": "renderAmbienceTextureChannel" },
+    { "feature": "3-Layer Adaptive Music Tiers", "file": "src/audio/adaptiveMusicLayers.ts", "symbol": "resolveAdaptiveMusicTier" },
+    { "feature": "Positional Stereo Pan", "file": "src/audio/combatFoleyAndSpatial.ts", "symbol": "computeStereoPan" },
+    { "feature": "Physical Combat Foley Cue Queue", "file": "src/audio/combatFoleyAndSpatial.ts", "symbol": "enqueueFoleyCue" },
+    { "feature": "Commercial Audio Director", "file": "src/audio/commercialAudioDirector.ts", "symbol": "CommercialAudioDirector" },
+    { "feature": "Audio Engine Core Mix/Scene", "file": "src/engine/audio/audioEngineCore.ts", "symbol": "AudioEngineCore" }
   ]
 }

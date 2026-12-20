@@ -92,11 +92,8 @@ export function computeMusicStepMs(
     if (level === 2) return 96;
     return 106;
   }
-  if (mode === 'combat') {
+  if (mode === 'combat' || mode === 'explore') {
     return profile.stepMs;
-  }
-  if (mode === 'explore') {
-    return Math.round(profile.stepMs * 1.24);
   }
   return 155;
 }
@@ -107,10 +104,7 @@ export function computeTargetMusicGain(
   musicMuted: boolean,
 ): number {
   if (muted || musicMuted) return 0.0001;
-  let base = 0.78;
-  if (mode === 'title') base = 0.62;
-  else if (mode === 'explore') base = 0.64;
-  else if (mode === 'paused') base = 0.28;
-  else if (mode === 'boss') base = 0.92;
-  return base;
+  if (mode === 'title') return 0.62;
+  if (mode === 'paused') return 0.28;
+  return 0.8;
 }

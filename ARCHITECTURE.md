@@ -54,7 +54,12 @@ src/engine/*       → Infraestructura determinista/headless (GameLoop, SeededRn
                      net/{netProtocol, netSnapshotCodec, netTacticalCodec, netPrediction, netInterpolation,
                           netReconnect, netMessageDispatch, netLanApi, netTelemetry}.ts,
                      assets/{assetManifestTypes, assetManifestValidator, assetRegistry}.ts,
-                     audio/{musicSequencer, musicProfiles, sfxWeapons*, sfxCombatEnv}.ts)
+                     audio/{audioEngineCore, audioMixer, ambientBiomeBed, musicSequencer, musicProfiles, sfx*}.ts)
+   ▲
+src/audio/*        → Presentación sonora comercial Web Audio API (no-op seguro en headless, nunca muta simulación)
+                     {audioMixBus, ambienceProfiles, biomeAmbienceEngine, adaptiveMusicLayers,
+                      combatFoleyAndSpatial, commercialAudioDirector}.ts
+                     Grafo: sfxBus sin filtrar ni duck; musicBus + ambienceBus → duck de impacto → LPF baja vida → limitador maestro
    ▲
 src/renderer/*     → Capa de presentación desacoplada vía contrato IGameRenderer (rendererContract.ts)
                      ├── hybrid/ (backend predeterminado: Canvas offscreen + iluminación diferida 2D, abismo GPU y post-FX PixiJS v8)
