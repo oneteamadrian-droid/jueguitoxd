@@ -10,7 +10,7 @@ import type { World } from '../../core/World';
 import type { BloomQuality } from '../../data/visualPalette';
 import type { Camera } from '../../engine/Camera';
 import type { PointerState } from '../../engine/InputManager';
-import { worldToScreenWithCamera } from '../../systems/atmosphereAndCamera';
+import { worldToScreenWithCamera, type CameraAimProjection } from '../../systems/atmosphereAndCamera';
 import { HERO_CONE_RANGE_PX } from '../layers/dramaticLightingLayer';
 import { lerp } from '../layers/drawUtils';
 import { resolveRoomLightingMood, type RoomLightingMood } from '../layers/roomAtmosphere';
@@ -101,6 +101,7 @@ export interface DeferredLightPackInput {
   readonly quality: BloomQuality;
   readonly timeSec: number;
   readonly parryPulseSec?: number;
+  readonly cameraProjection?: CameraAimProjection | null;
 }
 
 function clampFinite(v: number, min: number, max: number, fallback: number): number {
@@ -124,7 +125,7 @@ export function packDeferredLights(
 
   const vw = Math.max(1, input.viewportWidth);
   const vh = Math.max(1, input.viewportHeight);
-  const proj = input.camera.getAimProjection();
+  const proj = input.cameraProjection ?? input.camera.getAimProjection();
   const zoom = Math.max(0.5, proj.zoom);
   const invH = 1 / vh;
   let written = 0;
@@ -316,6 +317,7 @@ export interface DeferredLightingUpdateInput {
   readonly isHub: boolean;
   readonly parryPulseSec?: number;
   readonly corruptionClarityTimer?: number;
+  readonly cameraProjection?: CameraAimProjection | null;
 }
 
 export interface DeferredLightingFilterHandle {
@@ -384,7 +386,7 @@ export function createDeferredLightingFilter(initialNormalSource?: TextureSource
       const me = input.world.getLocalPlayer();
       const heroX = lerp(me.prevX, me.x, input.alpha);
       const heroY = lerp(me.prevY, me.y, input.alpha);
-      const proj = input.camera.getAimProjection();
+      const proj = input.cameraProjection ?? input.camera.getAimProjection();
       const heroScreen = worldToScreenWithCamera(heroX, heroY, vw, vh, proj);
       const aimAngle = input.pointer.inside
         ? Math.atan2(input.pointer.worldY - heroY, input.pointer.worldX - heroX)
@@ -420,6 +422,7 @@ export function createDeferredLightingFilter(initialNormalSource?: TextureSource
           quality: input.quality,
           timeSec: input.timeSec,
           parryPulseSec: input.parryPulseSec,
+          cameraProjection: proj,
         },
         lightPosRadBuffer,
         lightColorZBuffer,

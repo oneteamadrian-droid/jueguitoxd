@@ -12,6 +12,7 @@ import { getWorldTacticalProps } from '../../core/world/tacticalRoomProps';
 import type { World } from '../../core/World';
 import type { BloomQuality } from '../../data/visualPalette';
 import type { Camera } from '../../engine/Camera';
+import type { CombatCameraView } from '../combatCameraChoreography';
 import { getBiomeLandmarkRects } from '../depth/allBiomesMaterialBake';
 import { getRoomArchitectureDescriptor } from '../depth/biomeArchitectureBake';
 import { DEPTH_25D, hashString32, hashUnitFloat } from '../depth/depth25DMetrics';
@@ -367,11 +368,16 @@ export function ensureNormalBufferSurface(
 /** Renders the synchronized opaque Normal Map frame (zero per-frame allocs). */
 export function renderNormalBufferFrame(
   state: NormalBufferState, world: World, camera: Camera, viewportW: number, viewportH: number, quality: BloomQuality, alpha: number, isHub: boolean,
+  cameraView?: CombatCameraView | null,
 ): void {
   const ctx = state.ctx;
   if (!ctx || !state.canvas) return;
   const scale = resolveNormalBufferScale(quality);
-  const zoom = Math.max(0.5, camera.zoom);
+  const zoom = Math.max(0.5, cameraView ? cameraView.zoom : camera.zoom);
+  const camX = cameraView ? cameraView.aimX : camera.x;
+  const camY = cameraView ? cameraView.aimY : camera.y;
+  const shakeX = cameraView ? cameraView.shakeX : camera.shakeX;
+  const shakeY = cameraView ? cameraView.shakeY : camera.shakeY;
 
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -381,9 +387,9 @@ export function renderNormalBufferFrame(
   ctx.fillRect(0, 0, state.width, state.height);
 
   ctx.scale(scale, scale);
-  ctx.translate(viewportW * 0.5 + camera.shakeX * zoom, viewportH * 0.5 + camera.shakeY * zoom);
+  ctx.translate(viewportW * 0.5 + shakeX * zoom, viewportH * 0.5 + shakeY * zoom);
   ctx.scale(zoom, zoom);
-  ctx.translate(-camera.x, -camera.y);
+  ctx.translate(-camX, -camY);
 
   if (isHub) {
     renderHubNormalPass(ctx, world);

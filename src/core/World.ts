@@ -28,20 +28,29 @@ import * as combat from './world/worldCombat';
 import { buildHudSnapshot as buildWorldHudSnapshot } from './world/worldHudSnapshot';
 import * as interactions from './world/worldInteractions';
 import {
+  DEFAULT_AUDIO_VOLUMES,
   readAestheticStylePref,
   readBestScore,
-  readBloomQualityPref,
+  readGraphicsQualityPref,
   readHapticsPref,
   readHitstopScalePref,
   readLowQualityLightingPref,
+  readMasterVolumePref,
+  readMusicVolumePref,
+  readSfxVolumePref,
   readShakeScalePref,
-  sanitizeBloomQuality,
+  sanitizeGraphicsQuality,
   sanitizeHitstopScale,
   sanitizeShakeScale,
-  writeBloomQualityPref,
+  sanitizeVolume,
+  writeGraphicsQualityPref,
   writeHitstopScalePref,
   writeLowQualityLightingPref,
+  writeMasterVolumePref,
+  writeMusicVolumePref,
+  writeSfxVolumePref,
   writeShakeScalePref,
+  type GraphicsQuality,
 } from './world/worldPersistence';
 import * as lifecycle from './world/worldRoomLifecycle';
 import * as spawning from './world/worldSpawning';
@@ -123,8 +132,12 @@ export class World {
   public hitstopScale: HitstopScale = readHitstopScalePref();
   /** Low-quality lighting toggle persisted in localStorage (disables additive 2D lights). */
   public lowQualityLighting: boolean = readLowQualityLightingPref();
-  /** Selective emissive bloom quality persisted in localStorage (defaults to 'low' on mobile). */
-  public bloomQuality: BloomQuality = readBloomQualityPref();
+  /** Selective emissive bloom / graphics quality persisted in localStorage (defaults to 'low' on mobile). */
+  public bloomQuality: BloomQuality = readGraphicsQualityPref();
+  /** Persisted audio volumes (`0..1`) applied to CommercialAudioMixBus without mutating mute flags. */
+  public masterVolume: number = readMasterVolumePref();
+  public musicVolume: number = readMusicVolumePref();
+  public sfxVolume: number = readSfxVolumePref();
   /** Gold / Oro currency (mirrored as shards for backwards compatibility) */
   public shards: number = ECONOMY_BALANCE.startingGold;
   public curses = 0;
@@ -206,8 +219,31 @@ export class World {
   }
 
   public setBloomQuality(quality: BloomQuality): void {
-    this.bloomQuality = sanitizeBloomQuality(quality);
-    writeBloomQualityPref(this.bloomQuality);
+    this.bloomQuality = sanitizeGraphicsQuality(quality);
+    writeGraphicsQualityPref(this.bloomQuality);
+  }
+
+  public get graphicsQuality(): GraphicsQuality {
+    return this.bloomQuality;
+  }
+
+  public setGraphicsQuality(quality: GraphicsQuality): void {
+    this.setBloomQuality(quality);
+  }
+
+  public setMasterVolume(volume: number): void {
+    this.masterVolume = sanitizeVolume(volume, DEFAULT_AUDIO_VOLUMES.masterVolume);
+    writeMasterVolumePref(this.masterVolume);
+  }
+
+  public setMusicVolume(volume: number): void {
+    this.musicVolume = sanitizeVolume(volume, DEFAULT_AUDIO_VOLUMES.musicVolume);
+    writeMusicVolumePref(this.musicVolume);
+  }
+
+  public setSfxVolume(volume: number): void {
+    this.sfxVolume = sanitizeVolume(volume, DEFAULT_AUDIO_VOLUMES.sfxVolume);
+    writeSfxVolumePref(this.sfxVolume);
   }
 
   public allocId(): number {

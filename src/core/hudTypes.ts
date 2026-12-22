@@ -161,10 +161,14 @@ export interface HudSnapshot {
   trackingLocked: boolean;
   muted: boolean;
   musicMuted: boolean;
+  masterVolume: number;
+  musicVolume: number;
+  sfxVolume: number;
   shakeScale: ShakeScale;
   hitstopScale: HitstopScale;
   lowQualityLighting: boolean;
   bloomQuality: BloomQuality;
+  graphicsQuality: BloomQuality;
   fixedHz: number;
   tickCount: number;
   appliedUpgrades: string[];

@@ -70,6 +70,7 @@ let activeMixBus: CommercialAudioMixBus | null = null;
 export class CommercialAudioMixBus {
   private ctx: AudioContext | null = null;
   private nodes: CommercialMixBusNodes | null = null;
+  private masterVolumeGain: GainNode | null = null;
   private bedDuck: GainNode | null = null;
   private bedTensionLpf: BiquadFilterNode | null = null;
   private pulseOsc: OscillatorNode | null = null;
@@ -78,6 +79,60 @@ export class CommercialAudioMixBus {
   private pulseLfoDepth: GainNode | null = null;
   private tensionActive = false;
   private lastDuckTimeSec = -1;
+  private masterVol = 0.85;
+  private musicVol = 0.75;
+  private sfxVol = 0.9;
+
+  public get masterVolume(): number {
+    return this.masterVol;
+  }
+
+  public get musicVolume(): number {
+    return this.musicVol;
+  }
+
+  public get sfxVolume(): number {
+    return this.sfxVol;
+  }
+
+  public setMasterVolume(volume: number): number {
+    const clamped = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : this.masterVol;
+    this.masterVol = clamped;
+    if (this.ctx && this.masterVolumeGain) {
+      try {
+        this.masterVolumeGain.gain.setTargetAtTime(clamped, this.ctx.currentTime, 0.02);
+      } catch {
+        this.masterVolumeGain.gain.value = clamped;
+      }
+    }
+    return this.masterVol;
+  }
+
+  public setMusicVolume(volume: number): number {
+    const clamped = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : this.musicVol;
+    this.musicVol = clamped;
+    if (this.ctx && this.nodes?.musicBus) {
+      try {
+        this.nodes.musicBus.gain.setTargetAtTime(clamped, this.ctx.currentTime, 0.02);
+      } catch {
+        this.nodes.musicBus.gain.value = clamped;
+      }
+    }
+    return this.musicVol;
+  }
+
+  public setSfxVolume(volume: number): number {
+    const clamped = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : this.sfxVol;
+    this.sfxVol = clamped;
+    if (this.ctx && this.nodes?.sfxBus) {
+      try {
+        this.nodes.sfxBus.gain.setTargetAtTime(clamped, this.ctx.currentTime, 0.02);
+      } catch {
+        this.nodes.sfxBus.gain.value = clamped;
+      }
+    }
+    return this.sfxVol;
+  }
 
   public get sfxBus(): GainNode | null {
     return this.nodes?.sfxBus ?? null;
@@ -99,16 +154,20 @@ export class CommercialAudioMixBus {
     if (this.nodes) return this.nodes;
     this.ctx = ctx;
 
+    const masterVolumeGain = ctx.createGain();
+    masterVolumeGain.gain.value = this.masterVol;
+    masterVolumeGain.connect(output);
+
     const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = COMMERCIAL_MIX_POLICY.limiter.threshold;
     limiter.knee.value = COMMERCIAL_MIX_POLICY.limiter.knee;
     limiter.ratio.value = COMMERCIAL_MIX_POLICY.limiter.ratio;
     limiter.attack.value = COMMERCIAL_MIX_POLICY.limiter.attack;
     limiter.release.value = COMMERCIAL_MIX_POLICY.limiter.release;
-    limiter.connect(output);
+    limiter.connect(masterVolumeGain);
 
     const sfxBus = ctx.createGain();
-    sfxBus.gain.value = 1;
+    sfxBus.gain.value = this.sfxVol;
     sfxBus.connect(limiter);
 
     const bedDuck = ctx.createGain();
@@ -123,11 +182,11 @@ export class CommercialAudioMixBus {
     bedTensionLpf.connect(limiter);
 
     const musicBus = ctx.createGain();
-    musicBus.gain.value = 1;
+    musicBus.gain.value = this.musicVol;
     musicBus.connect(bedDuck);
 
     const ambienceBus = ctx.createGain();
-    ambienceBus.gain.value = 1;
+    ambienceBus.gain.value = this.sfxVol;
     ambienceBus.connect(bedDuck);
 
     // Restrained low-HP sub pulse routed through bedDuck (never onto sfxBus)
@@ -153,6 +212,7 @@ export class CommercialAudioMixBus {
     pulseOsc.start();
     pulseLfo.start();
 
+    this.masterVolumeGain = masterVolumeGain;
     this.bedDuck = bedDuck;
     this.bedTensionLpf = bedTensionLpf;
     this.pulseOsc = pulseOsc;
@@ -224,10 +284,12 @@ export class CommercialAudioMixBus {
     disconnectSafe(this.bedDuck);
     disconnectSafe(this.bedTensionLpf);
     disconnectSafe(this.nodes?.limiter);
+    disconnectSafe(this.masterVolumeGain);
 
     if (activeMixBus === this) activeMixBus = null;
     this.ctx = null;
     this.nodes = null;
+    this.masterVolumeGain = null;
     this.bedDuck = null;
     this.bedTensionLpf = null;
     this.pulseOsc = null;

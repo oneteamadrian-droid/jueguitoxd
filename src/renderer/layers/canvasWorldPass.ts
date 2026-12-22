@@ -52,6 +52,13 @@ import {
   stepCombatPhysicsDebris,
   type CombatPhysicsDebrisState,
 } from './combatPhysicsDebrisLayer';
+import type { CombatCameraChoreographyState, CombatCameraView } from '../combatCameraChoreography';
+import {
+  drawBossSpectacleBanner,
+  drawBossSpectacleEmissives,
+  stepBossSpectacleAndCombo,
+  type BossSpectacleAndComboState,
+} from './bossSpectacleAndComboFeedback';
 import {
   drawBeamFlashes,
   drawMortarTelegraphs,
@@ -137,6 +144,9 @@ export interface CanvasWorldPassMutableState {
   dramaticLightmap: DramaticLightmapState;
   livingFloorState: LivingFloorSurfacesState;
   combatPhysicsState: CombatPhysicsDebrisState;
+  cameraChoreography: CombatCameraChoreographyState;
+  bossSpectacle: BossSpectacleAndComboState;
+  cameraView: CombatCameraView | null;
   activeDeployableLinks: DeployableNetworkLinkState[];
   enemyVisualState: EnemyEncounterVisualSnapshot;
   worldRegionVisualState: WorldRegionVisualState | null;
@@ -281,6 +291,7 @@ export function renderGameplayWorldPass(
     drawLivingFloorSurfaces(ctx, state.livingFloorState, world, lightsSnap, state.pulseClock, state.lowQualityLighting);
   }
   stepCombatPhysicsDebris(state.combatPhysicsState, world, lightsSnap, realDt, state.lowQualityLighting);
+  stepBossSpectacleAndCombo(state.bossSpectacle, world, realDt);
   drawCombatPhysicsGrounded(ctx, state.combatPhysicsState, world, lightsSnap, state.pulseClock);
   drawGroundedContactShadows(ctx, world, lightsSnap, atmo, alpha);
   drawDirectionalCastShadows(ctx, world, lightsSnap, atmo, alpha, state.lowQualityLighting);
@@ -341,6 +352,7 @@ export function renderGameplayWorldPass(
     corruptionClarityTimer: atmo.corruptionClarityTimer,
     degradeTier: atmo.budgetGuard.degradeTier,
     deferredLightingActive: state.deferredLightingActive,
+    cameraView: state.cameraView,
   });
 
   // 6. Diegetic Telegraph Pass B (Crisp Emissive Sightlines & Rims) strictly ABOVE darkness mask & <=2 HP pulse
@@ -360,6 +372,13 @@ export function renderGameplayWorldPass(
   drawBeamFlashes(ctx, world);
   drawChainArcs(ctx, world, state.pulseClock);
   drawProjectiles(ctx, world, alpha, state.pulseClock);
+  drawBossSpectacleEmissives(
+    ctx,
+    state.bossSpectacle,
+    world.room.biomeId,
+    localHero.hp,
+    state.deferredLightingActive ? 0.55 : 0.92,
+  );
   drawParticles(ctx, world);
   drawBiomeAmbientParticles(ctx, world.room, state.pulseClock, state.viewportWidth);
   drawAmbientMotes(ctx, world, theme);
@@ -371,6 +390,7 @@ export function renderGameplayWorldPass(
   drawPeakMomentEdgeFlare(ctx, world, state.peakBurst, state.viewportWidth, state.viewportHeight, state.pulseClock);
   drawAtmosphericVignette(ctx, world, theme, state.viewportWidth, state.viewportHeight, state.pulseClock);
   drawSubBiomeFadeBanner(ctx, state.subBiomeAmbienceState, state.viewportWidth);
+  drawBossSpectacleBanner(ctx, state.bossSpectacle, world.room.biomeId, state.viewportWidth, atmo.reduceMotion);
   drawDirectionalWipeAndToasts(ctx, atmo, state.viewportWidth, state.viewportHeight);
   atmo.budgetGuard.lastCosmeticMs = typeof performance !== 'undefined' ? +(performance.now() - cosmeticStartMs).toFixed(3) : 0;
   state.atmosphereSnapshot = buildAtmosphereAndCameraSnapshot(atmo, camera.zoom);

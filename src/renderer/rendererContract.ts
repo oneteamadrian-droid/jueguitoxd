@@ -14,6 +14,12 @@ import type { SubBiomeAmbienceState } from './layers/subBiomeBanner';
 import type { CrucibleEndgameVisualState } from '../core/crucibleEndgameTypes';
 import type { AtmosphereAndCameraSnapshot } from '../systems/atmosphereAndCamera';
 import type { VoltaicTerrainVisualState } from './layers/voltaicTerrainLayer';
+import type { CombatCameraView, CombatCameraZoomReason } from './combatCameraChoreography';
+import type {
+  BossSpectacleTriggerInput,
+  CombatChainBurstInput,
+  CombatChainBurstResult,
+} from './layers/bossSpectacleAndComboFeedback';
 import type {
   EnemyChannelProgressVisual,
   EnemyDirectionalShieldVisual,
@@ -41,6 +47,11 @@ export type {
   CrucibleEndgameVisualState,
   AtmosphereAndCameraSnapshot,
   VoltaicTerrainVisualState,
+  CombatCameraView,
+  CombatCameraZoomReason,
+  BossSpectacleTriggerInput,
+  CombatChainBurstInput,
+  CombatChainBurstResult,
 };
 
 /** Structured Fantasy tier unlock event exposed on IGameRenderer for Canvas2D & Pixi parity. */
@@ -213,12 +224,24 @@ export interface IGameRenderer {
   setLowQualityLighting?(enabled: boolean): void;
   /** Optional quality level for selective emissive bloom ('high' | 'low' | 'off'). */
   setBloomQuality?(quality: BloomQuality): void;
+  /** Optional unified graphics quality preset ('high' | 'low' | 'off'). */
+  setGraphicsQuality?(quality: BloomQuality): void;
   /** Optional toggle indicating GPU deferred lighting owns room-wide shading & transparent outer void. */
   setDeferredLightingActive?(enabled: boolean): void;
   /** Optional accessor for whether deferred GPU lighting mode is currently active. */
   isDeferredLightingActive?(): boolean;
   /** Optional visual parry rim pulse notification. */
   notifyParryPulse?(durationSec?: number): void;
+  /** Optional directional recoil impulse for dynamic combat camera choreography. */
+  notifyCameraRecoil?(shotDirX: number, shotDirY: number, strengthPx: number): void;
+  /** Optional tactical micro-zoom pulse for parry, multi-kill, or boss phase break. */
+  notifyCameraMicroZoom?(reason: CombatCameraZoomReason | number): void;
+  /** Optional resolved effective camera view (aim + zoom + shake + choreography) for 100% UV/aim parity. */
+  getEffectiveCameraView?(): CombatCameraView | null;
+  /** Optional boss intro / phase-break radial emissive & diegetic banner spectacle hook. */
+  notifyBossSpectacle?(input: BossSpectacleTriggerInput): void;
+  /** Optional kill-chain / parry-chain directional emissive burst & pitch-step tracker hook. */
+  notifyCombatChainBurst?(input: CombatChainBurstInput): CombatChainBurstResult | null;
   /** Optional sync of local presentation hitstop freeze state (co-op safe). */
   setLocalHitstopState?(remainingSec: number, targetEntityId: number | null): void;
   /** Optional GPU shockwave distortion impulse at normalized screen UV `[0..1]` coordinates. */

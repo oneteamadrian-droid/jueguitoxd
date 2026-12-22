@@ -124,6 +124,14 @@
     { "feature": "Positional Stereo Pan", "file": "src/audio/combatFoleyAndSpatial.ts", "symbol": "computeStereoPan" },
     { "feature": "Physical Combat Foley Cue Queue", "file": "src/audio/combatFoleyAndSpatial.ts", "symbol": "enqueueFoleyCue" },
     { "feature": "Commercial Audio Director", "file": "src/audio/commercialAudioDirector.ts", "symbol": "CommercialAudioDirector" },
-    { "feature": "Audio Engine Core Mix/Scene", "file": "src/engine/audio/audioEngineCore.ts", "symbol": "AudioEngineCore" }
+    { "feature": "Audio Engine Core Mix/Scene", "file": "src/engine/audio/audioEngineCore.ts", "symbol": "AudioEngineCore" },
+
+    { "feature": "Combat Camera Choreography Step", "file": "src/renderer/combatCameraChoreography.ts", "symbol": "stepCombatCameraChoreography" },
+    { "feature": "Combat Camera Effective View Projection", "file": "src/renderer/combatCameraChoreography.ts", "symbol": "resolveCombatCameraView" },
+    { "feature": "Boss Spectacle Radial Emissive & Banner", "file": "src/renderer/layers/bossSpectacleAndComboFeedback.ts", "symbol": "triggerBossSpectacle" },
+    { "feature": "Multi-Kill & Parry Chain Escalation", "file": "src/renderer/layers/bossSpectacleAndComboFeedback.ts", "symbol": "recordCombatChainBurst" },
+    { "feature": "Controller Spectacle & Choreography Bridge", "file": "src/core/controller/controllerSpectacleBridge.ts", "symbol": "triggerBossPhaseBreakSpectacle" },
+    { "feature": "Escalating Combo Chain Harmonic Chime", "file": "src/audio/combatFoleyAndSpatial.ts", "symbol": "playComboChainChimeSfx" },
+    { "feature": "Persistent Audio Volume Preferences", "file": "src/core/world/worldPersistence.ts", "symbol": "readMasterVolumePref" }
   ]
 }

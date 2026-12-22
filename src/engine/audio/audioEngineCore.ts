@@ -138,6 +138,23 @@ export class AudioEngineCore {
   public get isMuted(): boolean { return this.muted; }
   public get isMusicMuted(): boolean { return this.musicMuted; }
   public get isBossMusicPlaying(): boolean { return this.sequencer.isBossMusicPlaying; }
+  public get masterVolume(): number { return this.director.mixBus.masterVolume; }
+  public get musicVolume(): number { return this.director.mixBus.musicVolume; }
+  public get sfxVolume(): number { return this.director.mixBus.sfxVolume; }
+
+  public setMasterVolume(volume: number): number {
+    return this.director.mixBus.setMasterVolume(volume);
+  }
+
+  public setMusicVolume(volume: number): number {
+    return this.director.mixBus.setMusicVolume(volume);
+  }
+
+  public setSfxVolume(volume: number): number {
+    const next = this.director.mixBus.setSfxVolume(volume);
+    this.syncBusGains();
+    return next;
+  }
 
   public unlock(): void {
     if (typeof window === 'undefined') return;
@@ -267,7 +284,7 @@ export class AudioEngineCore {
     this.masterGain.gain.setTargetAtTime(this.muted ? 0.0001 : 0.92, now, 0.03);
     this.dangerGain?.gain.setTargetAtTime(mix.danger, now, 0.02);
     this.ambientGain?.gain.setTargetAtTime(mix.ambient, now, 0.05);
-    this.director.mixBus.ambienceBus?.gain.setTargetAtTime(mix.ambient, now, 0.05);
+    this.director.mixBus.ambienceBus?.gain.setTargetAtTime(mix.ambient * this.director.mixBus.sfxVolume, now, 0.05);
     this.musicGain.gain.cancelScheduledValues(now);
     this.musicGain.gain.setTargetAtTime(this.computeTargetMusicGain() * mix.music, now, 0.06);
     this.director.mixBus.setLowHpMixTension(this.lowHpActive);

@@ -399,6 +399,36 @@ export function setBloomQuality(ctrl: GameController, state: ControllerState, qu
   emitHudNow(ctrl, state);
 }
 
+export function setGraphicsQuality(ctrl: GameController, state: ControllerState, quality: BloomQuality): void {
+  ctrl.world.setGraphicsQuality(quality);
+  ctrl.world.setLowQualityLighting(quality === 'off');
+  if (ctrl.renderer.setGraphicsQuality) {
+    ctrl.renderer.setGraphicsQuality(ctrl.world.graphicsQuality);
+  } else {
+    ctrl.renderer.setBloomQuality?.(ctrl.world.graphicsQuality);
+    ctrl.renderer.setLowQualityLighting?.(ctrl.world.lowQualityLighting);
+  }
+  emitHudNow(ctrl, state);
+}
+
+export function setMasterVolume(ctrl: GameController, state: ControllerState, volume: number): void {
+  ctrl.world.setMasterVolume(volume);
+  ctrl.audio.setMasterVolume(ctrl.world.masterVolume);
+  emitHudNow(ctrl, state);
+}
+
+export function setMusicVolume(ctrl: GameController, state: ControllerState, volume: number): void {
+  ctrl.world.setMusicVolume(volume);
+  ctrl.audio.setMusicVolume(ctrl.world.musicVolume);
+  emitHudNow(ctrl, state);
+}
+
+export function setSfxVolume(ctrl: GameController, state: ControllerState, volume: number): void {
+  ctrl.world.setSfxVolume(volume);
+  ctrl.audio.setSfxVolume(ctrl.world.sfxVolume);
+  emitHudNow(ctrl, state);
+}
+
 export {
   allocateRpgAttribute,
   allocateRpgSkillAction,

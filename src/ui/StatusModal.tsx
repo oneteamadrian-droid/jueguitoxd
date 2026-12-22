@@ -20,6 +20,10 @@ interface StatusModalProps {
   onSetHitstopScale?: (scale: HitstopScale) => void;
   onSetLowQualityLighting?: (enabled: boolean) => void;
   onSetBloomQuality?: (quality: BloomQuality) => void;
+  onSetGraphicsQuality?: (quality: BloomQuality) => void;
+  onSetMasterVolume?: (volume: number) => void;
+  onSetMusicVolume?: (volume: number) => void;
+  onSetSfxVolume?: (volume: number) => void;
   onResetOnboarding?: () => void;
 }
 
@@ -36,6 +40,10 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   onSetHitstopScale,
   onSetLowQualityLighting,
   onSetBloomQuality,
+  onSetGraphicsQuality,
+  onSetMasterVolume,
+  onSetMusicVolume,
+  onSetSfxVolume,
   onResetOnboarding,
 }) => {
   const isGameOver = hud.phase === 'gameover';
@@ -132,6 +140,57 @@ export const StatusModal: React.FC<StatusModalProps> = ({
 
         {!isGameOver && (
           <div className="mb-4 bg-[#08090c] border border-[#3a3e47] p-2.5 space-y-2.5">
+            {(onSetMasterVolume || onSetMusicVolume || onSetSfxVolume) && (
+              <div className="space-y-1.5 pb-1.5 border-b border-[#23262f]">
+                <div className="y2k-label text-[9px] text-[#c9973e]">AUDIO // MEZCLA COMERCIAL</div>
+                {onSetMasterVolume && (
+                  <label className="block">
+                    <div className="flex items-center justify-between text-[9px] font-mono mb-0.5">
+                      <span className="text-[#9b968a]">MASTER</span>
+                      <span className="font-bold text-[#e5dfd2]">{Math.round((hud.masterVolume ?? 0.85) * 100)}%</span>
+                    </div>
+                    <input
+                      type="range" min={0} max={100} step={5} aria-label="Volumen Master"
+                      data-testid="master-volume-slider"
+                      value={Math.round((hud.masterVolume ?? 0.85) * 100)}
+                      onChange={(e) => onSetMasterVolume(Number(e.target.value) / 100)}
+                      className="w-full accent-[#c9973e] cursor-pointer"
+                    />
+                  </label>
+                )}
+                {onSetMusicVolume && (
+                  <label className="block">
+                    <div className="flex items-center justify-between text-[9px] font-mono mb-0.5">
+                      <span className="text-[#9b968a]">MÚSICA</span>
+                      <span className="font-bold text-[#e5dfd2]">{Math.round((hud.musicVolume ?? 0.75) * 100)}%</span>
+                    </div>
+                    <input
+                      type="range" min={0} max={100} step={5} aria-label="Volumen de Música"
+                      data-testid="music-volume-slider"
+                      value={Math.round((hud.musicVolume ?? 0.75) * 100)}
+                      onChange={(e) => onSetMusicVolume(Number(e.target.value) / 100)}
+                      className="w-full accent-[#c9973e] cursor-pointer"
+                    />
+                  </label>
+                )}
+                {onSetSfxVolume && (
+                  <label className="block">
+                    <div className="flex items-center justify-between text-[9px] font-mono mb-0.5">
+                      <span className="text-[#9b968a]">SFX / COMBATE</span>
+                      <span className="font-bold text-[#e5dfd2]">{Math.round((hud.sfxVolume ?? 0.9) * 100)}%</span>
+                    </div>
+                    <input
+                      type="range" min={0} max={100} step={5} aria-label="Volumen de Efectos SFX"
+                      data-testid="sfx-volume-slider"
+                      value={Math.round((hud.sfxVolume ?? 0.9) * 100)}
+                      onChange={(e) => onSetSfxVolume(Number(e.target.value) / 100)}
+                      className="w-full accent-[#c9973e] cursor-pointer"
+                    />
+                  </label>
+                )}
+              </div>
+            )}
+
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <span className="y2k-label text-[9px] text-[#9b968a]">CÁMARA, SACUDIDA Y HÁPTICA</span>
@@ -224,31 +283,33 @@ export const StatusModal: React.FC<StatusModalProps> = ({
               </div>
             )}
 
-            {onSetBloomQuality && (
+            {(onSetGraphicsQuality || onSetBloomQuality) && (
               <div className="pt-1 border-t border-[#23262f]">
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="y2k-label text-[9px] text-[#9b968a]">CALIDAD DE BRILLO</span>
+                  <span className="y2k-label text-[9px] text-[#9b968a]">CALIDAD GRÁFICA</span>
                   <span className="text-[10px] font-mono font-bold text-[#c9973e] uppercase">
-                    {BLOOM_QUALITY_OPTIONS.find((o) => o.value === hud.bloomQuality)?.label ?? hud.bloomQuality}
+                    {(hud.graphicsQuality ?? hud.bloomQuality).toUpperCase()}
                   </span>
                 </div>
-                <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Calidad de brillo">
+                <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Calidad Gráfica">
                   {BLOOM_QUALITY_OPTIONS.map((opt) => {
-                    const active = hud.bloomQuality === opt.value;
+                    const currentQuality = hud.graphicsQuality ?? hud.bloomQuality;
+                    const active = currentQuality === opt.value;
+                    const displayLabel = opt.value === 'high' ? 'High' : opt.value === 'low' ? 'Low' : 'Off';
                     return (
                       <button
                         key={opt.value}
                         type="button"
-                        data-testid={`bloom-quality-${opt.value}`}
+                        data-testid={`graphics-quality-${opt.value}`}
                         aria-pressed={active}
-                        onClick={() => onSetBloomQuality(opt.value)}
+                        onClick={() => (onSetGraphicsQuality ?? onSetBloomQuality)?.(opt.value)}
                         className={`y2k-cut-sm min-h-[30px] font-mono text-[11px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
                           active
                             ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]'
                             : 'bg-[#12141a] hover:bg-[#1b1e26] border-[#3a3e47] text-[#9b968a] hover:text-[#e5dfd2]'
                         }`}
                       >
-                        {opt.label}
+                        {displayLabel}
                       </button>
                     );
                   })}

@@ -9,6 +9,18 @@ const SHAKE_SCALE_KEY = 'jueguitoxd.shakeScale';
 const HITSTOP_SCALE_KEY = 'jueguitoxd.hitstopScale';
 const LOW_QUALITY_LIGHTING_KEY = 'jueguitoxd.lowQualityLighting';
 const BLOOM_QUALITY_KEY = 'jueguitoxd.bloomQuality';
+const GRAPHICS_QUALITY_KEY = 'jueguitoxd.graphicsQuality';
+const MASTER_VOLUME_KEY = 'jueguitoxd.masterVolume';
+const MUSIC_VOLUME_KEY = 'jueguitoxd.musicVolume';
+const SFX_VOLUME_KEY = 'jueguitoxd.sfxVolume';
+
+export type GraphicsQuality = BloomQuality;
+
+export const DEFAULT_AUDIO_VOLUMES = {
+  masterVolume: 0.85,
+  musicVolume: 0.75,
+  sfxVolume: 0.9,
+} as const;
 
 export function readBestScore(): number {
   if (typeof window === 'undefined') return 0;
@@ -160,8 +172,82 @@ export function readBloomQualityPref(isMobileOverride?: boolean): BloomQuality {
 export function writeBloomQualityPref(quality: BloomQuality): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(BLOOM_QUALITY_KEY, sanitizeBloomQuality(quality));
+    const clean = sanitizeBloomQuality(quality);
+    window.localStorage.setItem(BLOOM_QUALITY_KEY, clean);
+    window.localStorage.setItem(GRAPHICS_QUALITY_KEY, clean);
   } catch {
     // Ignore storage quota errors in restricted sandboxes.
   }
+}
+
+export function sanitizeVolume(raw: unknown, fallback: number): number {
+  const safeFallback = Number.isFinite(fallback) ? Math.max(0, Math.min(1, fallback)) : 0.85;
+  if (raw === null || raw === undefined || raw === '' || typeof raw === 'boolean') return safeFallback;
+  const num = typeof raw === 'number' ? raw : Number(raw);
+  if (!Number.isFinite(num)) return safeFallback;
+  return Math.round(Math.max(0, Math.min(1, num)) * 100) / 100;
+}
+
+function readVolumePref(key: string, fallback: number): number {
+  if (typeof window === 'undefined') return sanitizeVolume(null, fallback);
+  try {
+    return sanitizeVolume(window.localStorage.getItem(key), fallback);
+  } catch {
+    return sanitizeVolume(null, fallback);
+  }
+}
+
+function writeVolumePref(key: string, value: number, fallback: number): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(key, String(sanitizeVolume(value, fallback)));
+  } catch {
+    // Ignore storage quota errors in restricted sandboxes.
+  }
+}
+
+export function readMasterVolumePref(): number {
+  return readVolumePref(MASTER_VOLUME_KEY, DEFAULT_AUDIO_VOLUMES.masterVolume);
+}
+
+export function writeMasterVolumePref(volume: number): void {
+  writeVolumePref(MASTER_VOLUME_KEY, volume, DEFAULT_AUDIO_VOLUMES.masterVolume);
+}
+
+export function readMusicVolumePref(): number {
+  return readVolumePref(MUSIC_VOLUME_KEY, DEFAULT_AUDIO_VOLUMES.musicVolume);
+}
+
+export function writeMusicVolumePref(volume: number): void {
+  writeVolumePref(MUSIC_VOLUME_KEY, volume, DEFAULT_AUDIO_VOLUMES.musicVolume);
+}
+
+export function readSfxVolumePref(): number {
+  return readVolumePref(SFX_VOLUME_KEY, DEFAULT_AUDIO_VOLUMES.sfxVolume);
+}
+
+export function writeSfxVolumePref(volume: number): void {
+  writeVolumePref(SFX_VOLUME_KEY, volume, DEFAULT_AUDIO_VOLUMES.sfxVolume);
+}
+
+export function sanitizeGraphicsQuality(raw: unknown, isMobile = false): GraphicsQuality {
+  return sanitizeBloomQuality(raw, isMobile);
+}
+
+export function readGraphicsQualityPref(isMobileOverride?: boolean): GraphicsQuality {
+  const isMobile = isMobileOverride ?? isMobileViewportForDefaults();
+  if (typeof window === 'undefined') return sanitizeGraphicsQuality(null, isMobile);
+  try {
+    const raw = window.localStorage.getItem(GRAPHICS_QUALITY_KEY) ?? window.localStorage.getItem(BLOOM_QUALITY_KEY);
+    if (raw === null && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return 'off';
+    }
+    return sanitizeGraphicsQuality(raw, isMobile);
+  } catch {
+    return sanitizeGraphicsQuality(null, isMobile);
+  }
+}
+
+export function writeGraphicsQualityPref(quality: GraphicsQuality): void {
+  writeBloomQualityPref(quality);
 }
