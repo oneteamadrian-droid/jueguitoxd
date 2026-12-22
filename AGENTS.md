@@ -25,7 +25,7 @@ Estas pautas orientan a cualquier persona o agente que trabaje en `oneteamadrian
 
 ## 4. Calidad, pruebas y Pull Requests
 
-- Prefiere cambios pequeños y revisables. Como orientación, limita cada PR a unos pocos objetivos relacionados; no es un máximo rígido cuando una única entrega coherente necesita más piezas.
+- Each PR delivers a change the player notices or removes a concrete bug or technical limit. Rewrites and replacing whole systems are allowed; delete the replaced code. Large changes use playable milestones and a known rollback point.
 - Añade o ajusta pruebas cuando cambies comportamiento de simulación, combate, red, persistencia, seguridad, renderizado o flujos críticos de UI. Prueba invariantes observables, no cuotas artificiales de líneas o número de tests.
 - Antes de entregar cambios, ejecuta `npm run verify`. Es el comando agregado para typecheck, guardas, tests y build. No repitas por separado los mismos comandos si ya completaste `verify`, salvo que necesites diagnosticar un fallo.
 - CI ejecuta además una comprobación de arranque del servidor en producción; no confundas ese paso de CI con el contenido de `npm run verify`.
@@ -44,7 +44,7 @@ Estas pautas orientan a cualquier persona o agente que trabaje en `oneteamadrian
 
 - Usa npm y `package-lock.json` como gestor y lockfile canónicos.
 - El entorno del proyecto requiere Node.js `>= 22.18`.
-- Una dependencia nueva requiere justificación técnica y aprobación explícita del mantenedor antes de incorporarla. Las actualizaciones o limpiezas justificadas no están prohibidas por principio; explica su impacto y conserva sincronizados los manifiestos y el lockfile.
+- New dependencies, libraries or an engine change are allowed when the task spec lists them (that is the owner's approval) with license, bundle impact and rollback. An engine or renderer migration needs a measured spike first.
 - No introduzcas lockfiles alternativos ni cambies versiones sin una razón verificable.
 
 ## 7. Higiene, secretos y zonas protegidas
