@@ -154,7 +154,7 @@ export function drawRouteDoorsAndTooltips(
   pulseClock: number,
 ): void {
   const doors = world.room.routeDoors;
-  if (!doors || doors.length === 0 || world.room.isBonusRoom) {
+  if (!doors || doors.length === 0 || (world.room.isBonusRoom && !world.runtime.stageGraph)) {
     drawExitGate(ctx, world, palette, theme, pulseClock);
     return;
   }

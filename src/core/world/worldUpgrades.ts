@@ -30,6 +30,7 @@ export function getRerollCost(world: World): number {
 }
 
 function inferDraftTier(contextKey: string): RelicDraftTier {
+  if (contextKey.startsWith('room1')) return 'room1_build_defining';
   if (contextKey.startsWith('sealed')) return 'rare_epic';
   if (contextKey.startsWith('obelisk') || contextKey.startsWith('ambush') || contextKey.startsWith('secret')) {
     return 'boss_major';
@@ -118,7 +119,16 @@ export function rerollUpgradeChoices(world: World): boolean {
     }
     world.upgradeChoices = nextChoices;
   } else {
-    const tier: RelicDraftTier = world.upgradeMode === 'boss_reward' ? 'boss_major' : 'standard';
+    const graph = world.runtime.stageGraph;
+    const isRoom1Draft =
+      world.upgradeMode === 'relic_draft' &&
+      Boolean(graph && graph.stageIndex === 1 && graph.currentNodeId === graph.startNodeId && !world.room.isBonusRoom);
+    const tier: RelicDraftTier =
+      world.upgradeMode === 'boss_reward'
+        ? 'boss_major'
+        : isRoom1Draft
+          ? 'room1_build_defining'
+          : 'standard';
     world.upgradeChoices = buildRelicDraftOptions(world, world.player, 3, rerollRng, prevIds, tier);
   }
 

@@ -214,6 +214,10 @@ export class GameController {
     );
   }
 
+  public retryExpedition(): void {
+    hubActions.retryExpedition(this, this.state);
+  }
+
   public skipBossIntro(): void {
     actions.skipBossIntro(this, this.state);
   }

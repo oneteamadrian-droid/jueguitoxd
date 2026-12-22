@@ -169,7 +169,7 @@ export function generateFreshStageNodeLayout(
 
   if (node.kind === 'sanctuary') {
     layout = generateBonusRoomLayout(seedTag, uniqueNum, graph.stageIndex, entryDir, graph.biomeIndex);
-    layout.isBonusRoom = false;
+    layout.isBonusRoom = true;
   } else if (node.kind === 'miniboss' || node.kind === 'boss') {
     layout = generateRoomLayout(seedTag, 5, entryDir, undefined, graph.biomeIndex, 'cathedral');
     layout.isBossRoom = true;

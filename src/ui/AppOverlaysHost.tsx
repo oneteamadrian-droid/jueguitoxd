@@ -182,7 +182,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
           onToggleMute={() => controller?.toggleMute()}
           onToggleMusicMute={() => controller?.toggleMusicMute()}
           onPause={() => controller?.pause()}
-          onRestart={() => controller?.startNewRun()}
+          onRestart={() => controller?.retryExpedition()}
           onDecisionAction={(action) => controller?.handleDecisionAction(action)}
         />
       )}
@@ -308,7 +308,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
         <CoopEndModal
           hud={hud}
           isHost={isHostPlayer}
-          onRetry={() => controller?.startNewRun()}
+          onRetry={() => controller?.retryExpedition()}
           onReturnToHub={() => controller?.returnToCityHub()}
           onBackToLobby={() => controller?.endCoopRunToLobby()}
           onLeave={() => controller?.leaveCoop()}
@@ -329,7 +329,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
           hud={hud}
           onResume={() => controller?.resume()}
           onSaveAndExit={() => controller?.saveAndExitRun('title')}
-          onRestart={() => controller?.startNewRun()}
+          onRestart={() => controller?.retryExpedition()}
           onReturnToHub={() => controller?.returnToCityHub()}
           onReturnToTitle={() => controller?.returnToTitle()}
           onOpenCustomizer={() => onSetShowCustomizer(true)}

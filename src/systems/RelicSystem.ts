@@ -16,6 +16,8 @@ import { evaluatePlayerSynergies, markPlayerSynergiesDirty } from './synergyEval
 import {
   buildRelicDraftOptions,
   getSkipGoldReward,
+  isBuildDefiningRelic,
+  isFlatStatRelic,
   skipUpgradeForGold,
   type RelicDraftTier,
 } from './relics/relicDraft';
@@ -53,6 +55,8 @@ export {
   getRelicCount,
   getSkipGoldReward,
   hasTagSynergy,
+  isBuildDefiningRelic,
+  isFlatStatRelic,
   MAX_CHAIN_ARCS,
   MAX_ORBITAL_ORBS,
   MAX_RELIC_PROCS_PER_TICK,
