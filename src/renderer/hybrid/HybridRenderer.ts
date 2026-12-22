@@ -337,21 +337,23 @@ export class HybridRenderer implements IGameRenderer {
     const isHub = phase === 'hub';
     const canvasStart = nowMs();
     inner.render(world, camera, pointer, phase, alpha, realDt);
+    const camView = inner.getEffectiveCameraView?.() ?? null;
+    const camProj = camView ?? camera.getAimProjection();
     if (deferredActive) {
       this.livingWorld.update({
-        biomeId: world.room.biomeId, camX: camera.x, camY: camera.y, timeSec: this.elapsedTimeSec,
+        biomeId: world.room.biomeId, camX: camProj.aimX, camY: camProj.aimY, timeSec: this.elapsedTimeSec,
         quality: this.bloomQuality, visible: !isHub && !world.runtime.worldRegion, localPlayerHp: me.hp,
       });
-      renderNormalBufferFrame(this.normalBuffer, world, camera, this.viewportWidth, this.viewportHeight, this.bloomQuality, alpha, isHub);
+      renderNormalBufferFrame(this.normalBuffer, world, camera, this.viewportWidth, this.viewportHeight, this.bloomQuality, alpha, isHub, camView);
       renderEmissiveBufferFrame(
         this.emissiveBuffer, world, camera, inner.getEnemyVisualState?.() ?? EMPTY_ENEMY,
         this.viewportWidth, this.viewportHeight, alpha, this.elapsedTimeSec, isHub,
-        this.livingWorld.drawEmissiveSparks,
+        this.livingWorld.drawEmissiveSparks, camView,
       );
     }
     const canvasMs = nowMs() - canvasStart;
 
-    const screenHero = worldToScreenWithCamera(me.x, me.y, this.viewportWidth, this.viewportHeight, camera.getAimProjection());
+    const screenHero = worldToScreenWithCamera(me.x, me.y, this.viewportWidth, this.viewportHeight, camProj);
     this.lastHeroNormX = Math.max(0.05, Math.min(0.95, screenHero.x / Math.max(1, this.viewportWidth)));
     this.lastHeroNormY = Math.max(0.05, Math.min(0.95, screenHero.y / Math.max(1, this.viewportHeight)));
     const hitFlash01 = me.hitFlashTimer > 0 ? Math.min(1, me.hitFlashTimer / FEEL.hitFlash.playerSec) : 0;
@@ -365,9 +367,10 @@ export class HybridRenderer implements IGameRenderer {
         viewportWidth: this.viewportWidth, viewportHeight: this.viewportHeight,
         quality: this.bloomQuality, alpha, timeSec: this.elapsedTimeSec, isHub,
         parryPulseSec: inner.getCameraFeedbackState?.().parryPulseSec ?? 0,
+        cameraProjection: camProj,
       });
       this.parallaxAbyss.update({
-        biomeId: world.room.biomeId, camX: camera.x, camY: camera.y, timeSec: this.elapsedTimeSec,
+        biomeId: world.room.biomeId, camX: camProj.aimX, camY: camProj.aimY, timeSec: this.elapsedTimeSec,
         quality: this.bloomQuality, visible: !isHub && !world.runtime.worldRegion,
       });
     }
@@ -410,16 +413,17 @@ export class HybridRenderer implements IGameRenderer {
   public getVoltaicTerrainVisualState() { return this.delegate?.getVoltaicTerrainVisualState?.() ?? null; }
   public setLowQualityLighting(enabled: boolean) { this.delegate?.setLowQualityLighting?.(enabled); }
   public setBloomQuality(quality: BloomQuality) {
-    this.bloomQuality = quality;
-    this.postFx.setQuality(quality);
+    this.bloomQuality = quality; this.postFx.setQuality(quality);
     if (this.mounted && !this.fallbackRenderer) this.syncAuxiliaryChannels();
-    this.syncDeferredMode();
-    this.fallbackRenderer?.setBloomQuality?.(quality);
+    this.syncDeferredMode(); this.fallbackRenderer?.setBloomQuality?.(quality);
   }
-  public notifyParryPulse(durationSec?: number) {
-    this.delegate?.notifyParryPulse?.(durationSec);
-    this.triggerShockwave(this.lastHeroNormX, this.lastHeroNormY, 0.95);
-  }
+  public setGraphicsQuality(quality: BloomQuality) { this.setBloomQuality(quality); this.setLowQualityLighting(quality === 'off'); }
+  public notifyParryPulse(durationSec?: number) { this.delegate?.notifyParryPulse?.(durationSec); this.triggerShockwave(this.lastHeroNormX, this.lastHeroNormY, 0.95); }
+  public notifyCameraRecoil(dx: number, dy: number, px: number) { this.delegate?.notifyCameraRecoil?.(dx, dy, px); }
+  public notifyCameraMicroZoom(r: Parameters<NonNullable<IGameRenderer['notifyCameraMicroZoom']>>[0]) { this.delegate?.notifyCameraMicroZoom?.(r); }
+  public getEffectiveCameraView() { return this.delegate?.getEffectiveCameraView?.() ?? null; }
+  public notifyBossSpectacle(e: Parameters<NonNullable<IGameRenderer['notifyBossSpectacle']>>[0]) { this.delegate?.notifyBossSpectacle?.(e); }
+  public notifyCombatChainBurst(e: Parameters<NonNullable<IGameRenderer['notifyCombatChainBurst']>>[0]) { return this.delegate?.notifyCombatChainBurst?.(e) ?? null; }
   public triggerShockwave(normX = 0.5, normY = 0.5, intensity = 1): void {
     if (this.bloomQuality === 'off' || this.fallbackRenderer) return;
     this.postFx.triggerShockwave(normX, normY, intensity);

@@ -338,6 +338,10 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
           onSetHitstopScale={(scale) => controller?.setHitstopScale(scale)}
           onSetLowQualityLighting={(low) => controller?.setLowQualityLighting(low)}
           onSetBloomQuality={(quality) => controller?.setBloomQuality(quality)}
+          onSetGraphicsQuality={(quality) => controller?.setGraphicsQuality(quality)}
+          onSetMasterVolume={(volume) => controller?.setMasterVolume(volume)}
+          onSetMusicVolume={(volume) => controller?.setMusicVolume(volume)}
+          onSetSfxVolume={(volume) => controller?.setSfxVolume(volume)}
           onResetOnboarding={() => controller?.handleDecisionAction({ kind: 'reset_onboarding' })}
         />
       )}

@@ -7,11 +7,13 @@ import {
   triggerPeakMomentFraming,
 } from '../../systems/atmosphereAndCamera';
 import { BOSS_INTRO_DURATION, emitHudNow, type ControllerState } from './controllerState';
+import { triggerBossSpawnSpectacle } from './controllerSpectacleBridge';
 
 export function enterBossIntro(ctrl: GameController, state: ControllerState): void {
   ctrl.world.bossIntroTimer = BOSS_INTRO_DURATION;
   ctrl.audio.setMusicState('paused', ctrl.world.room.biomeId, false);
   ctrl.audio.playBossIntroStinger();
+  triggerBossSpawnSpectacle(ctrl, state);
   ctrl.input.clearAll();
   ctrl.fsm.forceSet('boss_intro');
   emitHudNow(ctrl, state);

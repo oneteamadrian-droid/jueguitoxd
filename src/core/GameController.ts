@@ -89,6 +89,9 @@ export class GameController {
     this.camera.setShakeScale(this.world.shakeScale);
     this.input = new InputManager();
     this.audio = new AudioEngine();
+    this.audio.setMasterVolume(this.world.masterVolume);
+    this.audio.setMusicVolume(this.world.musicVolume);
+    this.audio.setSfxVolume(this.world.sfxVolume);
     if (rendererOptions?.renderer) {
       this.renderer = rendererOptions.renderer;
       this.renderer.mount(canvas);
@@ -287,18 +290,16 @@ export class GameController {
   public saveAndExitRun(destination: 'title' | 'hub' = 'title'): boolean { return saveActions.saveAndExitRun(this, this.state, destination); }
   public discardSuspendedRun(): void { saveActions.clearSoloRunSuspendSave(this, this.state); }
 
-  public toggleMute(): void {
-    actions.toggleMute(this, this.state);
-  }
-
-  public toggleMusicMute(): void {
-    actions.toggleMusicMute(this, this.state);
-  }
-
+  public toggleMute(): void { actions.toggleMute(this, this.state); }
+  public toggleMusicMute(): void { actions.toggleMusicMute(this, this.state); }
+  public setMasterVolume(volume: number): void { actions.setMasterVolume(this, this.state, volume); }
+  public setMusicVolume(volume: number): void { actions.setMusicVolume(this, this.state, volume); }
+  public setSfxVolume(volume: number): void { actions.setSfxVolume(this, this.state, volume); }
   public setShakeScale(scale: ShakeScale): void { actions.setShakeScale(this, this.state, scale); }
   public setHitstopScale(scale: HitstopScale): void { actions.setHitstopScale(this, this.state, scale); }
   public setLowQualityLighting(enabled: boolean): void { actions.setLowQualityLighting(this, this.state, enabled); }
   public setBloomQuality(quality: BloomQuality): void { actions.setBloomQuality(this, this.state, quality); }
+  public setGraphicsQuality(quality: BloomQuality): void { actions.setGraphicsQuality(this, this.state, quality); }
 
   public allocateRpgAttribute(attr: RpgAttributeId): boolean {
     return actions.allocateRpgAttribute(this, this.state, attr);

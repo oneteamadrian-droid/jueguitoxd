@@ -1,5 +1,9 @@
 import type { EnemyArchetype, HazardKind, TelegraphTier, WeaponId } from '../core/types';
-import { playHeavyParryRingSfx, playTelegraphLockTickSfx } from '../audio/combatFoleyAndSpatial';
+import {
+  playComboChainChimeSfx,
+  playHeavyParryRingSfx,
+  playTelegraphLockTickSfx,
+} from '../audio/combatFoleyAndSpatial';
 import { AudioEngineCore } from './audio/audioEngineCore';
 import { MIXER_POLICY, playMpCycleSfx, playPerfectParrySfx, playThermalVentSfx, type AudioBusId } from './audio/audioMixer';
 import type { MusicMode } from './audio/musicProfiles';
@@ -81,6 +85,18 @@ export class AudioEngine extends AudioEngineCore {
     if (this.director.allowFoley('parry')) {
       this.withBus('player', 'player_parry_ring', () => playHeavyParryRingSfx(this.bus));
     }
+  }
+
+  private lastChainChimeMs = -1000;
+
+  /** Escalating pentatonic/harmonic chime on `sfxBus` (pitch step `0..6`, rate-limited `>= 60ms`). */
+  public playComboChainChime(kind: 'kill' | 'parry', pitchStep: number): void {
+    const now = typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : 0;
+    if (now - this.lastChainChimeMs < 60) return;
+    this.lastChainChimeMs = now;
+    this.withBus('player', kind === 'parry' ? 'player_parry_chain' : 'player_kill_chain', () =>
+      playComboChainChimeSfx(this.bus, kind, pitchStep),
+    );
   }
 
   public playTelegraphLockTick(): void {

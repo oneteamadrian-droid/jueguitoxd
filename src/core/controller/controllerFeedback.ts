@@ -6,8 +6,14 @@ import { globalInputDeviceTracker } from '../../engine/input/inputDeviceTracker'
 import { completeOnboardingCue } from '../../systems/diegeticOnboarding';
 import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { interactWorldRegionInController } from './controllerWorldRegion';
-import { worldToScreenWithCamera } from '../../systems/atmosphereAndCamera';
 import { emitHudNow, type ControllerState } from './controllerState';
+import {
+  emitAlignedWorldShockwave,
+  triggerBossPhaseBreakSpectacle,
+  triggerEnemyKilledSpectacle,
+  triggerMeleeOrParrySpectacle,
+  triggerShotCameraChoreography,
+} from './controllerSpectacleBridge';
 import {
   enterBossIntro,
   haptic,
@@ -25,16 +31,6 @@ import {
 } from './controllerAtmosphereBridge';
 
 export { enterBossIntro, syncSoundtrack };
-
-function emitWorldShockwave(ctrl: GameController, worldX: number, worldY: number, intensity: number): void {
-  const fn = ctrl.renderer.triggerShockwave;
-  if (!fn) return;
-  const metrics = ctrl.renderer.getViewportMetrics();
-  const w = Math.max(1, metrics.width);
-  const h = Math.max(1, metrics.height);
-  const pt = worldToScreenWithCamera(worldX, worldY, w, h, ctrl.camera.getAimProjection());
-  fn.call(ctrl.renderer, Math.max(0, Math.min(1, pt.x / w)), Math.max(0, Math.min(1, pt.y / h)), intensity);
-}
 
 export function pollGamepad(ctrl: GameController, state: ControllerState): void {
   if (hasOpenModalNav()) return;
@@ -57,6 +53,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
   ctrl.bus.on('shotFired', ({ weapon, angle, x }) => {
     const rx = -Math.cos(angle);
     const ry = -Math.sin(angle);
+    triggerShotCameraChoreography(ctrl, weapon, angle);
     ctrl.audio.atWorldX(x, () => {
       if (weapon === 'sniper') ctrl.audio.playSniperShot();
       else if (weapon === 'rocket') ctrl.audio.playRocketLaunch();
@@ -91,10 +88,11 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     }
   });
 
-  ctrl.bus.on('meleeSwung', ({ hits, deflected, angle, x }) => {
+  ctrl.bus.on('meleeSwung', ({ hits, deflected, angle, x, y }) => {
     ctrl.audio.atWorldX(x, () => ctrl.audio.playMeleeSlash(hits, deflected));
     const me = ctrl.world.getLocalPlayer();
     const isHammer = me.activeWeapon === 'furnace_hammer';
+    triggerMeleeOrParrySpectacle(ctrl, hits, deflected, angle, x, y, isHammer);
     if (deflected > 0) {
       triggerParryAtmospherePulse(ctrl, angle);
       completeOnboardingCue(ctrl.world, 'first_parry');
@@ -145,7 +143,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     ctrl.audio.triggerImpactDuck(isHeavy ? 'heavy' : 'medium');
     hitstop(ctrl, isHeavy ? FEEL.hitstop.explosionHeavy : FEEL.hitstop.explosionLight);
     trauma(ctrl, isHeavy ? FEEL.shake.trauma.explosionHeavy : FEEL.shake.trauma.explosionLight);
-    emitWorldShockwave(ctrl, x, y, isHeavy ? 1.0 : 0.65);
+    emitAlignedWorldShockwave(ctrl, x, y, isHeavy ? 1.0 : 0.65);
     const me = ctrl.world.getLocalPlayer();
     kickCamera(ctrl, me.x - x, me.y - y, FEEL.shake.kickForce.explosion * (isHeavy ? 1 : 0.65));
   });
@@ -190,7 +188,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
         if (isSlam) ctrl.audio.triggerImpactDuck('heavy');
         trauma(ctrl, isSlam ? FEEL.shake.trauma.bossSlam : FEEL.shake.trauma.bossAttack);
         if (isSlam) {
-          emitWorldShockwave(ctrl, x, y, 0.9);
+          emitAlignedWorldShockwave(ctrl, x, y, 0.9);
           const me = ctrl.world.getLocalPlayer();
           kickCamera(ctrl, me.x - x, me.y - y, FEEL.shake.kickForce.bossSlam);
         }
@@ -198,12 +196,10 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     }
   });
 
-  ctrl.bus.on('bossPhaseChanged', ({ phase }) => {
-    ctrl.audio.triggerImpactDuck('heavy');
+  ctrl.bus.on('bossPhaseChanged', ({ phase, taunt }) => {
     ctrl.audio.playBossPhaseChange();
     ctrl.audio.setBossMusicIntensity(phase >= 3 ? 3 : phase === 2 ? 2 : 1);
-    const boss = ctrl.world.getLivingBoss();
-    if (boss) emitWorldShockwave(ctrl, boss.x, boss.y, 1.1);
+    triggerBossPhaseBreakSpectacle(ctrl, phase, taunt);
     triggerCombatHaptic(ctrl, 'boss_phase_or_defeat');
     hitstop(ctrl, FEEL.hitstop.bossPhase);
     slowMo(ctrl, FEEL.slowMo.bossPhaseScale, FEEL.slowMo.bossPhaseDurationSec);
@@ -222,9 +218,10 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     }
   });
 
-  ctrl.bus.on('enemyKilled', ({ enemyId, isBoss, isElite, archetype, x }) => {
+  ctrl.bus.on('enemyKilled', ({ enemyId, isBoss, isElite, archetype, x, y }) => {
     if (isBoss) ctrl.audio.triggerImpactDuck('heavy');
     ctrl.audio.atWorldX(x, () => ctrl.audio.playKill(isBoss, archetype, isElite));
+    triggerEnemyKilledSpectacle(ctrl, { isBoss, isElite, x, y });
     const isPit = ctrl.world.runtime.systemic?.lastPitExecutedEnemyId === enemyId;
     const arenaBossMs = isBoss ? (ctrl.world.runtime.arenaBoss?.lastDefeatHitstopMs ?? 0) : 0;
     hitstop(ctrl, isPit ? 0.055 : arenaBossMs > 0 ? arenaBossMs / 1000 : isBoss ? FEEL.hitstop.killBoss : isElite ? FEEL.hitstop.killElite : FEEL.hitstop.kill, isPit ? enemyId : undefined);

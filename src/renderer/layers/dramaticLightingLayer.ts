@@ -56,6 +56,7 @@ export interface EffectiveDarknessParams {
   readonly isHub?: boolean;
   readonly degradeTier?: number;
   readonly deferredLightingActive?: boolean;
+  readonly cameraView?: { readonly aimX: number; readonly aimY: number; readonly zoom: number; readonly shakeX: number; readonly shakeY: number } | null;
 }
 
 /** Pure helper computing effective room darkness opacity with low-HP, clarity, and Hub easing. */
@@ -214,6 +215,7 @@ export interface DramaticLightingPassParams {
   readonly isHub?: boolean;
   readonly degradeTier?: number;
   readonly deferredLightingActive?: boolean;
+  readonly cameraView?: { readonly aimX: number; readonly aimY: number; readonly zoom: number; readonly shakeX: number; readonly shakeY: number } | null;
 }
 
 /**
@@ -244,7 +246,10 @@ export function drawDramaticLightingPass(
 
   const lmW = lightmapState.width;
   const lmH = lightmapState.height;
-  const zoom = Math.max(0.5, camera.zoom);
+  const cv = params.cameraView;
+  const zoom = Math.max(0.5, cv ? cv.zoom : camera.zoom);
+  const camX = cv ? cv.aimX : camera.x; const camY = cv ? cv.aimY : camera.y;
+  const camShakeX = cv ? cv.shakeX : camera.shakeX; const camShakeY = cv ? cv.shakeY : camera.shakeY;
   const heroX = lerp(me.prevX, me.x, params.alpha);
   const heroY = lerp(me.prevY, me.y, params.alpha);
   const coneActive = me.hp > 0 && (!isHub || pointer.inside);
@@ -263,11 +268,11 @@ export function drawDramaticLightingPass(
     lctx.setTransform(1, 0, 0, 1, 0, 0);
     lctx.clearRect(0, 0, lmW, lmH);
     lctx.scale(lmW / viewportWidth, lmH / viewportHeight);
-    lctx.translate(viewportWidth * 0.5 + camera.shakeX * zoom, viewportHeight * 0.5 + camera.shakeY * zoom);
+    lctx.translate(viewportWidth * 0.5 + camShakeX * zoom, viewportHeight * 0.5 + camShakeY * zoom);
     lctx.scale(zoom, zoom);
-    lctx.translate(-camera.x, -camera.y);
+    lctx.translate(-camX, -camY);
     if (coneActive) {
-      applyHeroConeShadowOcclusion(lctx, heroX, heroY, aimAngle, HERO_CONE_RANGE_PX, sharedOccluderPool, profile.darknessTint, effectiveAlpha * 0.92, lightmapState.scale, camera.x, camera.y);
+      applyHeroConeShadowOcclusion(lctx, heroX, heroY, aimAngle, HERO_CONE_RANGE_PX, sharedOccluderPool, profile.darknessTint, effectiveAlpha * 0.92, lightmapState.scale, camX, camY);
     }
     applyDynamicLightShadowOcclusion(lctx, lights, sharedOccluderPool, profile.darknessTint, effectiveAlpha * 0.85, heroX, heroY);
     lctx.globalCompositeOperation = 'destination-out';
@@ -297,9 +302,9 @@ export function drawDramaticLightingPass(
 
   // 2. Transform into world space and carve real dynamic light pools
   lctx.scale(lmW / viewportWidth, lmH / viewportHeight);
-  lctx.translate(viewportWidth * 0.5 + camera.shakeX * zoom, viewportHeight * 0.5 + camera.shakeY * zoom);
+  lctx.translate(viewportWidth * 0.5 + camShakeX * zoom, viewportHeight * 0.5 + camShakeY * zoom);
   lctx.scale(zoom, zoom);
-  lctx.translate(-camera.x, -camera.y);
+  lctx.translate(-camX, -camY);
   lctx.globalCompositeOperation = 'destination-out';
 
   // Dynamic combat & room lights with deterministic flicker (zero Math.random)
@@ -322,7 +327,7 @@ export function drawDramaticLightingPass(
   if (castShadows) {
     collectRoomShadowOccluders(world, sharedOccluderPool, heroX, heroY);
     if (coneActive) {
-      applyHeroConeShadowOcclusion(lctx, heroX, heroY, aimAngle, HERO_CONE_RANGE_PX, sharedOccluderPool, profile.darknessTint, effectiveAlpha, lightmapState.scale, camera.x, camera.y);
+      applyHeroConeShadowOcclusion(lctx, heroX, heroY, aimAngle, HERO_CONE_RANGE_PX, sharedOccluderPool, profile.darknessTint, effectiveAlpha, lightmapState.scale, camX, camY);
     }
     applyDynamicLightShadowOcclusion(lctx, lights, sharedOccluderPool, profile.darknessTint, effectiveAlpha, heroX, heroY);
   }

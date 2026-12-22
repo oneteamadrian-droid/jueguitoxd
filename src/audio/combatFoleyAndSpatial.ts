@@ -176,3 +176,28 @@ export function playTelegraphLockTickSfx(bus: AudioBusContext): void {
   playTone(bus, 3520, 0.022, 'square', 0.03);
   playTone(bus, 1760, 0.03, 'sine', 0.025);
 }
+
+const CHAIN_CHIME_PENTATONIC: readonly number[] = [
+  1.0, 1.1225, 1.2599, 1.4983, 1.6818, 2.0, 2.2449,
+];
+
+/** Escalating pentatonic/harmonic metallic chime (`step` clamped `0..6`) routed on `sfxBus`. */
+export function playComboChainChimeSfx(
+  bus: AudioBusContext,
+  kind: 'kill' | 'parry',
+  pitchStep: number,
+): void {
+  const safe = Number.isFinite(pitchStep) ? Math.trunc(pitchStep) : 0;
+  const clamped = safe < 0 ? 0 : safe > 6 ? 6 : safe;
+  const mult = CHAIN_CHIME_PENTATONIC[clamped] ?? 1.0;
+  if (kind === 'parry') {
+    const base = 659.25 * mult;
+    playTone(bus, base, 0.19, 'triangle', 0.095, base * 1.015, true);
+    playTone(bus, base * 1.498, 0.16, 'sine', 0.065, base * 1.5, true);
+    playTone(bus, base * 2.0, 0.12, 'sine', 0.04);
+  } else {
+    const base = 523.25 * mult;
+    playTone(bus, base, 0.14, 'triangle', 0.075, base * 1.02, true);
+    playTone(bus, base * 2.0, 0.11, 'sine', 0.045, base * 2.03);
+  }
+}

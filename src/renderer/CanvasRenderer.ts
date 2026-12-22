@@ -5,6 +5,26 @@ import type { Camera } from '../engine/Camera';
 import type { PointerState } from '../engine/InputManager';
 import { clearRoomArchitectureBakeCache } from './depth/biomeArchitectureBake';
 import { clearCityHubBakeCache } from './depth/cityHubDepth25D';
+import { getReduceMotionPreference } from '../systems/atmosphereAndCamera';
+import {
+  applyCombatCameraRecoil,
+  createCombatCameraChoreographyState,
+  resetCombatCameraChoreography,
+  resolveCombatCameraView,
+  stepCombatCameraChoreography,
+  triggerCombatCameraMicroZoom,
+  type CombatCameraView,
+  type CombatCameraZoomReason,
+} from './combatCameraChoreography';
+import {
+  createBossSpectacleState,
+  recordCombatChainBurst,
+  resetBossSpectacleState,
+  triggerBossSpectacle,
+  type BossSpectacleTriggerInput,
+  type CombatChainBurstInput,
+  type CombatChainBurstResult,
+} from './layers/bossSpectacleAndComboFeedback';
 import {
   renderGameplayWorldPass,
   renderHubWorldPass,
@@ -66,6 +86,9 @@ export class CanvasRenderer implements IGameRenderer {
     dramaticLightmap: createDramaticLightmapState(),
     livingFloorState: createLivingFloorSurfacesState(),
     combatPhysicsState: createCombatPhysicsDebrisState(),
+    cameraChoreography: createCombatCameraChoreographyState(),
+    bossSpectacle: createBossSpectacleState(),
+    cameraView: null,
     activeDeployableLinks: [],
     enemyVisualState: {
       telegraphs: [],
@@ -233,6 +256,40 @@ export class CanvasRenderer implements IGameRenderer {
     this.passState.parryPulseSec = Math.max(this.passState.parryPulseSec, durationSec);
   }
 
+  public notifyCameraRecoil(shotDirX: number, shotDirY: number, strengthPx: number): void {
+    applyCombatCameraRecoil(
+      this.passState.cameraChoreography,
+      shotDirX,
+      shotDirY,
+      strengthPx,
+      getReduceMotionPreference(),
+      this.lastShakeScale,
+    );
+  }
+
+  public notifyCameraMicroZoom(reason: CombatCameraZoomReason | number): void {
+    triggerCombatCameraMicroZoom(
+      this.passState.cameraChoreography,
+      reason,
+      getReduceMotionPreference(),
+      this.lastShakeScale,
+    );
+  }
+
+  public getEffectiveCameraView(): CombatCameraView | null {
+    return this.passState.cameraView;
+  }
+
+  public notifyBossSpectacle(input: BossSpectacleTriggerInput): void {
+    triggerBossSpectacle(this.passState.bossSpectacle, input);
+  }
+
+  public notifyCombatChainBurst(input: CombatChainBurstInput): CombatChainBurstResult {
+    return recordCombatChainBurst(this.passState.bossSpectacle, input);
+  }
+
+  private lastShakeScale = 1;
+
   public setLocalHitstopState(remainingSec: number, targetEntityId: number | null): void {
     this.passState.localHitstopSec = Math.max(0, remainingSec);
     this.passState.hitstopTargetId = this.passState.localHitstopSec > 0 ? targetEntityId : null;
@@ -286,6 +343,8 @@ export class CanvasRenderer implements IGameRenderer {
     clearCityHubBakeCache();
     clearLivingFloorRoomCache();
     resetCombatPhysicsDebrisState(this.passState.combatPhysicsState);
+    resetCombatCameraChoreography(this.passState.cameraChoreography);
+    resetBossSpectacleState(this.passState.bossSpectacle);
   }
 
   public dispose(): void {
@@ -327,11 +386,46 @@ export class CanvasRenderer implements IGameRenderer {
     const palette = BIOME_PALETTES[world.room.biomeIndex % BIOME_PALETTES.length];
     const resolvedStyle: ResolvedAesthetic = world.resolveAesthetic();
     const theme = AESTHETIC_THEMES[resolvedStyle];
-    const zoom = Math.max(0.5, camera.zoom);
+    const reducedMotion = getReduceMotionPreference();
+    this.lastShakeScale = world.shakeScale;
+
+    const me = world.getLocalPlayer();
+    const isHub = phase === 'hub';
+    let aimDirX = 0;
+    let aimDirY = 0;
+    let aimWeight = 0;
+    if (!isHub && phase === 'playing' && me.hp > 0) {
+      if (pointer.inside) {
+        const dx = pointer.worldX - me.x;
+        const dy = pointer.worldY - me.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 6) {
+          aimDirX = dx / dist;
+          aimDirY = dy / dist;
+          aimWeight = Math.min(1, dist / 150);
+        }
+      } else {
+        aimDirX = Math.cos(me.aimAngle);
+        aimDirY = Math.sin(me.aimAngle);
+        aimWeight = 0.72;
+      }
+    }
+    stepCombatCameraChoreography(ps.cameraChoreography, {
+      dtSec: realDt,
+      aimDirX,
+      aimDirY,
+      aimWeight,
+      isHub: isHub || phase !== 'playing',
+      reducedMotion,
+      shakeScale: world.shakeScale,
+    });
+    const view = resolveCombatCameraView(ps.cameraChoreography, camera);
+    ps.cameraView = view;
+    const zoom = view.zoom;
 
     ctx.save();
     ctx.setTransform(ps.dpr, 0, 0, ps.dpr, 0, 0);
-    const transparentOuterVoid = ps.deferredLightingActive && phase !== 'hub' && !world.runtime.worldRegion;
+    const transparentOuterVoid = ps.deferredLightingActive && !isHub && !world.runtime.worldRegion;
     if (transparentOuterVoid) {
       ctx.clearRect(0, 0, this.viewportWidth, this.viewportHeight);
     } else {
@@ -341,13 +435,13 @@ export class CanvasRenderer implements IGameRenderer {
 
     ctx.save();
     ctx.translate(
-      this.viewportWidth * 0.5 + camera.shakeX * zoom,
-      this.viewportHeight * 0.5 + camera.shakeY * zoom,
+      this.viewportWidth * 0.5 + view.shakeX * zoom,
+      this.viewportHeight * 0.5 + view.shakeY * zoom,
     );
     ctx.scale(zoom, zoom);
-    ctx.translate(-camera.x, -camera.y);
+    ctx.translate(-view.aimX, -view.aimY);
 
-    if (phase === 'hub') {
+    if (isHub) {
       renderHubWorldPass(ctx, ps, world, camera, theme, pointer, alpha);
       return;
     }

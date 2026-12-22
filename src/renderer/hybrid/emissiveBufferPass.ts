@@ -24,7 +24,9 @@ import {
   renderWorldRegionEmissivePass,
 } from '../depth/hubAndRegionDeferredOverhaul';
 import { drawBossBeamTelegraphs } from '../layers/bossTelegraphsLayer';
+import { drawBossSpectacleEmissivesForWorld } from '../layers/bossSpectacleAndComboFeedback';
 import { drawCombatPhysicsEmissiveForWorld } from '../layers/combatPhysicsDebrisLayer';
+import type { CombatCameraView } from '../combatCameraChoreography';
 import { drawMortarTelegraphs } from '../layers/combatFieldLayer';
 import { lerp } from '../layers/drawUtils';
 import { drawLivingFloorEmissives } from '../layers/livingFloorSurfacesLayer';
@@ -298,10 +300,15 @@ export function renderEmissiveBufferFrame(
   state: EmissiveBufferState, world: World, camera: Camera, enemyVisualState: EnemyEncounterVisualSnapshot,
   viewportW: number, viewportH: number, alpha: number, timeSec: number, isHub: boolean,
   onScreenSpaceEmissives?: (ctx: CanvasRenderingContext2D, scale: number) => void,
+  cameraView?: CombatCameraView | null,
 ): void {
   const ctx = state.ctx;
   if (!ctx || !state.canvas) return;
-  const zoom = Math.max(0.5, camera.zoom);
+  const zoom = Math.max(0.5, cameraView ? cameraView.zoom : camera.zoom);
+  const camX = cameraView ? cameraView.aimX : camera.x;
+  const camY = cameraView ? cameraView.aimY : camera.y;
+  const shakeX = cameraView ? cameraView.shakeX : camera.shakeX;
+  const shakeY = cameraView ? cameraView.shakeY : camera.shakeY;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = 'source-over';
@@ -310,9 +317,9 @@ export function renderEmissiveBufferFrame(
   ctx.fillRect(0, 0, state.width, state.height);
 
   ctx.scale(EMISSIVE_BUFFER_SCALE, EMISSIVE_BUFFER_SCALE);
-  ctx.translate(viewportW * 0.5 + camera.shakeX * zoom, viewportH * 0.5 + camera.shakeY * zoom);
+  ctx.translate(viewportW * 0.5 + shakeX * zoom, viewportH * 0.5 + shakeY * zoom);
   ctx.scale(zoom, zoom);
-  ctx.translate(-camera.x, -camera.y);
+  ctx.translate(-camX, -camY);
 
   if (isHub) {
     renderHubEmissivePass(ctx, world, timeSec);
@@ -325,6 +332,7 @@ export function renderEmissiveBufferFrame(
   }
   drawCombatPhysicsEmissiveForWorld(ctx, world);
   drawWorldLiveEmissives(ctx, world, enemyVisualState, alpha, timeSec, isHub);
+  if (!isHub) drawBossSpectacleEmissivesForWorld(ctx, world);
   ctx.restore();
   if (onScreenSpaceEmissives) onScreenSpaceEmissives(ctx, EMISSIVE_BUFFER_SCALE);
 }

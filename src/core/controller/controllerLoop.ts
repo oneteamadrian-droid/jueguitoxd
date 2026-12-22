@@ -6,6 +6,7 @@ import { clientFixedUpdate } from './controllerCoopClient';
 import { coopHostAfterTick, runHubSquadSystems, runSquadSystems } from './controllerCoopHost';
 import { enterBossIntro, pollGamepad, syncSoundtrack } from './controllerFeedback';
 import { syncAdaptiveAudioScene } from './controllerAtmosphereBridge';
+import { syncLiveBossSpawnSpectacle } from './controllerSpectacleBridge';
 import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controllerModals';
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import { stepWorldRegionInController } from './controllerWorldRegion';
@@ -40,7 +41,8 @@ export function fixedUpdate(ctrl: GameController, state: ControllerState, fixedD
 export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fixedDt: number): void {
   const phase = ctrl.fsm.phase;
   const { width: viewW, height: viewH } = ctrl.renderer.getViewportMetrics();
-  ctrl.input.updateWorldPointer(ctrl.camera.x, ctrl.camera.y, viewW, viewH, ctrl.camera.zoom);
+  const aimProj = ctrl.renderer.getEffectiveCameraView?.() ?? ctrl.camera.getAimProjection();
+  ctrl.input.updateWorldPointer(aimProj.aimX, aimProj.aimY, viewW, viewH, aimProj.zoom);
 
   if (phase === 'title') {
     updateEnemyAISystem(ctrl.world, ctrl.input.pointer, fixedDt, true);
@@ -88,6 +90,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
   if (livingBoss) {
     ctrl.audio.setBossMusicIntensity(livingBoss.bossPhase);
   }
+  syncLiveBossSpawnSpectacle(ctrl, state);
 
   const inWorldRegion = stepWorldRegionInController(ctrl, state, fixedDt);
   const outcome = inWorldRegion
@@ -271,8 +274,9 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
     const me = ctrl.world.getLocalPlayer();
     // A fallen player spectates the nearest living teammate instead of staring at their own body.
     const camTarget = me.hp > 0 ? me : (ctrl.world.nearestLivingPlayer(me.x, me.y) ?? me);
-    const aimOffsetX = me.hp > 0 && ctrl.input.pointer.inside ? (ctrl.input.pointer.worldX - me.x) * (phase === 'hub' ? 0.35 : 1) : 0;
-    const aimOffsetY = me.hp > 0 && ctrl.input.pointer.inside ? (ctrl.input.pointer.worldY - me.y) * (phase === 'hub' ? 0.35 : 1) : 0;
+    // Combat aim look-ahead is owned by `combatCameraChoreography.ts` inside the renderer to avoid double-stacking.
+    const aimOffsetX = 0;
+    const aimOffsetY = 0;
     const revealWeight =
       framingBoss && atmo.bossRevealTimer > 0 && !atmo.reduceMotion
         ? Math.sin((1 - atmo.bossRevealTimer / ATMOSPHERE_CONFIG.bossRevealDurationSec) * Math.PI)
@@ -297,10 +301,12 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
       viewportHeight: viewH,
       dt: realDt,
     });
-    atmo.lookAheadX = camOut.lookAheadX;
-    atmo.lookAheadY = camOut.lookAheadY;
-    atmo.lastAimProjection = ctrl.camera.getAimProjection();
-    ctrl.input.updateWorldPointer(ctrl.camera.x, ctrl.camera.y, viewW, viewH, ctrl.camera.zoom);
+    const camView = ctrl.renderer.getEffectiveCameraView?.() ?? null;
+    const effProj = camView ?? ctrl.camera.getAimProjection();
+    atmo.lookAheadX = camView ? camView.lookAheadX : camOut.lookAheadX;
+    atmo.lookAheadY = camView ? camView.lookAheadY : camOut.lookAheadY;
+    atmo.lastAimProjection = { aimX: effProj.aimX, aimY: effProj.aimY, zoom: effProj.zoom };
+    ctrl.input.updateWorldPointer(effProj.aimX, effProj.aimY, viewW, viewH, effProj.zoom);
 
     state.hudThrottleTimer += realDt;
     if (state.hudThrottleTimer >= HUD_THROTTLE_SECONDS) {
