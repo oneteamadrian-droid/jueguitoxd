@@ -442,7 +442,7 @@ export function drawMonumentalGatesEmissive(ctx: CanvasRenderingContext2D, room:
     if (unlocked) { ctx.globalAlpha = 0.65; ctx.fillRect(x + 4, y + 4, Math.max(4, w - 8), Math.max(4, h - 8)); }
   };
   const doors = room.routeDoors;
-  if (doors && doors.length > 0 && !room.isBonusRoom) {
+  if (doors && doors.length > 0) {
     const unlocked = room.exitGate.unlocked;
     for (let i = 0; i < doors.length; i++) drawBeacon(doors[i].x, doors[i].y, doors[i].width, doors[i].height, doors[i].direction, unlocked, doors[i].accentColor);
   } else {

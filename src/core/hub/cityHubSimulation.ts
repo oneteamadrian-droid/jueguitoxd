@@ -19,6 +19,7 @@ import { computeBuildCombatSnapshot } from '../rpg/rpgBuilds';
 import {
   beginWorldCampaignExpedition,
   ensureCampaignProfile,
+  getWorldCampaignContext,
   setWorldHubMode,
 } from '../rpg/campaignAndContracts';
 import { syncRpgBonusesToPlayer } from '../rpg/rpgCharacter';
@@ -315,8 +316,16 @@ export function launchExpeditionFromCityHub(
 ): { actId: CampaignActId; startingRoom: number; biomeIndex: number; incursionProfile: IncursionProfileId | null } {
   const hub = getCityHubState(world);
   const profile = ensureCampaignProfile(world.rpgProfile);
-  const actId = actIdOverride ?? hub?.selectedActId ?? profile.campaignState!.selectedActId;
-  const routeStyle = hub?.selectedRouteStyle ?? (profile.campaignState!.selectedRouteStyle as CampaignRouteStyleId);
+  const prevCtx = getWorldCampaignContext(world);
+  const actId =
+    actIdOverride ??
+    hub?.selectedActId ??
+    (prevCtx.inCampaignExpedition ? prevCtx.actId : profile.campaignState!.selectedActId);
+  const routeStyle =
+    hub?.selectedRouteStyle ??
+    (prevCtx.inCampaignExpedition
+      ? prevCtx.routeStyle
+      : (profile.campaignState!.selectedRouteStyle as CampaignRouteStyleId));
   const act = getCampaignActById(actId);
   const startingRoom = (act.startingStage - 1) * 5 + 1;
   const preservedRiskPact = world.runtime.decisions?.activeRiskPact ?? null;
@@ -330,6 +339,6 @@ export function launchExpeditionFromCityHub(
   world.route.biomeOverrideIndex = resolvedBiomeIndex;
   world.runtime.activeIncursionProfile = incursionProfile ?? null;
   if (preservedRiskPact) world.runtime.decisions.activeRiskPact = { ...preservedRiskPact };
-  beginStageExpedition(world, act.id, 1);
+  beginStageExpedition(world, act.id, 1, resolvedBiomeIndex);
   return { actId: act.id, startingRoom, biomeIndex: resolvedBiomeIndex, incursionProfile: incursionProfile ?? null };
 }

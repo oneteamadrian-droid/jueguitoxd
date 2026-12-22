@@ -174,6 +174,7 @@ export function generateStageGraph(
   seed: string,
   actId: CampaignActId,
   stageIndex: ExpeditionStageIndex,
+  biomeIndexOverride?: number,
 ): StageGraph {
   const act = getCampaignActById(actId);
   const def = getExpeditionStageDef(stageIndex);
@@ -218,7 +219,7 @@ export function generateStageGraph(
     actOrder: act.order,
     actRoman: act.roman,
     stageIndex,
-    biomeIndex: act.biomeIndex,
+    biomeIndex: biomeIndexOverride ?? act.biomeIndex,
     gridSize: 5,
     startNodeId,
     exitNodeId,

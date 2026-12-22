@@ -4,6 +4,7 @@
  * Preserves cleared state (0 enemy respawn), pickups, pedestals, shops, sanctuaries, and tactical props.
  */
 import { getCampaignActById, type CampaignActId } from '../../data/campaignActs';
+import { INCURSION_PROFILE_MAP } from '../../data/incursionProfiles';
 import {
   ACT_COMPLETE_TARGET_ID,
   EXPEDITION_STAGES_PER_ACT,
@@ -238,12 +239,16 @@ export function beginStageExpedition(
   world: World,
   actId: CampaignActId,
   stageIndex: ExpeditionStageIndex = 1,
+  biomeIndexOverride?: number,
 ): StageGraph {
   const act = getCampaignActById(actId);
-  const graph = generateStageGraph(world.seed, act.id, stageIndex);
+  const incursionId = world.runtime.activeIncursionProfile;
+  const incursionBiome = incursionId ? INCURSION_PROFILE_MAP[incursionId]?.biomeIndex : undefined;
+  const resolvedBiomeIndex = biomeIndexOverride ?? incursionBiome ?? act.biomeIndex;
+  const graph = generateStageGraph(world.seed, act.id, stageIndex, resolvedBiomeIndex);
   world.runtime.stageGraph = graph;
   world.runtime.roomStatesByNodeId = {};
-  world.route.biomeOverrideIndex = act.biomeIndex;
+  world.route.biomeOverrideIndex = resolvedBiomeIndex;
   world.route.visitedNodeIds = [];
   enterStageNode(world, graph.startNodeId, 'south', true);
   return graph;

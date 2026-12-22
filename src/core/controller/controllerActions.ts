@@ -12,7 +12,8 @@ import { generateSeedCode } from '../../engine/SeededRng';
 import { persistRunEquipmentProfile } from '../../systems/rpg/equipmentCombatHooks';
 import { clearCityHubState } from '../hub/cityHubState';
 import { resetRunSessionCounters, resetRunSessionDraft } from '../world/runStateStore';
-import { setWorldHubMode } from '../rpg/campaignAndContracts';
+import { getWorldCampaignContext, setWorldHubMode } from '../rpg/campaignAndContracts';
+import { launchExpeditionFromHub } from './controllerHubActions';
 import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import { enterUpgradePhase } from './controllerModals';
@@ -108,6 +109,14 @@ export function startNewRun(
 ): void {
   // Only the host can (re)start a squad run; remote clients just follow.
   if (ctrl.world.netRole === 'client') return;
+  const ctx = getWorldCampaignContext(ctrl.world);
+  if (
+    seed === undefined && startingRoom === 1 && !startInBonusRoom && forcedNpc === undefined && !startWithTwoWeapons &&
+    (ctx.inCampaignExpedition || Boolean(ctrl.world.runtime.stageGraph))
+  ) {
+    launchExpeditionFromHub(ctrl, state, ctx.actId, ctrl.world.runtime.activeIncursionProfile ?? null);
+    return;
+  }
   if (fromUserGesture) {
     ctrl.audio.unlock();
   }
@@ -119,6 +128,8 @@ export function startNewRun(
   clearSoloRunSuspendSave(ctrl, state);
   clearCityHubState(ctrl.world);
   setWorldHubMode(ctrl.world, false);
+  ctx.inCampaignExpedition = false;
+  ctrl.world.runtime.activeIncursionProfile = null;
   ctrl.world.resetRun(
     seed ?? ctrl.world.seed,
     false,

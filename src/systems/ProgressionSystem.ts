@@ -222,6 +222,26 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
         }
       }
 
+      const isFirstExpeditionCombatRoom = Boolean(
+        stageGraph &&
+          stageGraph.stageIndex === 1 &&
+          stageNode &&
+          stageNode.id === stageGraph.startNodeId &&
+          !world.room.isBossRoom &&
+          !world.room.isBonusRoom,
+      );
+      if (isFirstExpeditionCombatRoom && !world.room1RelicDraftOffered) {
+        world.room1RelicDraftOffered = true;
+        world.pendingRelicDraft = true;
+        world.spawnFloatingText(
+          world.room.width * 0.5,
+          world.room.height * 0.5 - 32,
+          '✦ RELIQUIA DE INICIO · DEFINE TU BUILD',
+          '#c084fc',
+          1.18,
+        );
+      }
+
       if (world.room.encounterSynergyName === 'Guardián del Sector') {
         world.pendingRelicDraft = true;
         world.spawnFloatingText(world.room.width * 0.5, world.room.height * 0.5 - 32, '★ GUARDIÁN ABATIDO · RELIQUIA', '#c084fc', 1.16);
@@ -267,7 +287,7 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
       }
     }
 
-    if (routeDoors.length > 0 && !world.room.isBonusRoom) {
+    if (routeDoors.length > 0 && (!world.room.isBonusRoom || Boolean(world.runtime.stageGraph))) {
       const stepped = findSteppedRouteDoor(
         living,
         routeDoors,

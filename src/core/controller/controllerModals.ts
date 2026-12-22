@@ -45,11 +45,21 @@ export function beginDraftFor(ctrl: GameController, state: ControllerState, slot
   }
   w.withPlayer(p, () => {
     if (state.session.draftIsMidRun) {
+      const graph = w.runtime.stageGraph;
+      const isRoom1Draft = Boolean(
+        graph &&
+          graph.stageIndex === 1 &&
+          graph.currentNodeId === graph.startNodeId &&
+          !w.room.isBonusRoom &&
+          w.room.mutator !== 'ambush_waves',
+      );
       const midContext = w.room.isBonusRoom
         ? 'obelisk'
         : w.room.mutator === 'ambush_waves'
           ? 'ambush'
-          : 'secret';
+          : isRoom1Draft
+            ? 'room1'
+            : 'secret';
       w.rollRelicDraft(midContext);
     } else {
       w.rollStagePerks(state.session.draftIsBoss);

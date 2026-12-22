@@ -135,6 +135,22 @@ export function launchExpeditionFromHub(
   emitHudNow(ctrl, state);
 }
 
+/**
+ * Relaunches the active Campaign / Incursion expedition cleanly through the expedition launcher,
+ * preserving act, route style, and incursion profile. Falls back to `startNewRun` only for
+ * standalone non-expedition runs (e.g. Daily Challenge).
+ */
+export function retryExpedition(ctrl: GameController, state: ControllerState): void {
+  if (ctrl.world.netRole === 'client') return;
+  const ctx = getWorldCampaignContext(ctrl.world);
+  if (ctx.inCampaignExpedition || Boolean(ctrl.world.runtime.stageGraph)) {
+    const incursionProfile = ctrl.world.runtime.activeIncursionProfile ?? null;
+    launchExpeditionFromHub(ctrl, state, ctx.actId, incursionProfile);
+    return;
+  }
+  ctrl.startNewRun(undefined, true);
+}
+
 /** Interacts with the nearest physical City-Hub station (or explicit station ID). */
 export function interactHubStation(
   ctrl: GameController,

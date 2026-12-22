@@ -7,8 +7,10 @@ import {
   type RelicDefinition,
   type RelicId,
 } from '../../data/relics';
-import { resolveRelicFantasyTags } from '../../data/runFantasies';
+import { resolveRelicFantasyTags, type RunFantasyId } from '../../data/runFantasies';
+import { WEAPON_META_MAP } from '../../data/weapons';
 import type { SeededRng } from '../../engine/SeededRng';
+import { getEffectiveWeaponFantasyTags } from '../decisionNodeEffects';
 import { evaluatePlayerSynergies, previewRewardSynergyImpact } from '../synergyEvaluator';
 import {
   applyFirstDraftAttunement,
@@ -18,7 +20,47 @@ import {
 import { isCrucibleRelicUnlockedInSave } from '../crucibleRuntime';
 import { getRelicCount } from './relicPrimitives';
 
-export type RelicDraftTier = 'standard' | 'boss_major' | 'rare_epic';
+export type RelicDraftTier = 'standard' | 'boss_major' | 'rare_epic' | 'room1_build_defining';
+
+/**
+ * Returns true if the relic has mechanical / rule-changing / trigger / projectile-modifier behavior
+ * rather than being a pure flat-stat bonus.
+ */
+export function isBuildDefiningRelic(def: RelicDefinition): boolean {
+  if (def.isAnchor) return true;
+  const eff = def.effect;
+  if (!eff) return true; // Core & Crucible relics implement bespoke rule-changing hooks
+  return Boolean(
+    eff.anchorRule ||
+      eff.isBloodPact ||
+      eff.extraPierce ||
+      eff.extraBounces ||
+      eff.onHitFreezeSec ||
+      eff.onHitPoisonSec ||
+      eff.onHitBurnDps ||
+      eff.onHitManaGain ||
+      eff.onHitChainTargets ||
+      eff.onKillExplodeDmg ||
+      eff.onKillGoldBonus ||
+      eff.onDashShockDmg ||
+      eff.stingerBonusStacks,
+  );
+}
+
+/** Returns true when a relic only grants flat passive stat lines without triggers or rule changes. */
+export function isFlatStatRelic(def: RelicDefinition): boolean {
+  return !isBuildDefiningRelic(def);
+}
+
+function getEquippedWeaponFantasyTags(world: World, player: PlayerEntity): readonly RunFantasyId[] {
+  const equippedId = player.activeWeapon ?? player.unlockedWeapons[0];
+  const baseTags = equippedId ? WEAPON_META_MAP[equippedId].fantasyTags : WEAPON_META_MAP.flick.fantasyTags;
+  return equippedId ? getEffectiveWeaponFantasyTags(world, player.slot, equippedId, baseTags) : baseTags;
+}
+
+function matchesWeaponFantasyTags(def: RelicDefinition, weaponTags: readonly RunFantasyId[]): boolean {
+  return resolveRelicFantasyTags(def.id, def.tags).some((t) => weaponTags.includes(t));
+}
 
 export function getSkipGoldReward(world: World): number {
   return computeSkipGoldReward(world.room.floorNumber);
@@ -92,7 +134,9 @@ export function buildRelicDraftOptions(
   const tieredEligible =
     tier === 'rare_epic'
       ? eligible.filter((def) => def.rarity === 'rare' || def.rarity === 'epic')
-      : eligible;
+      : tier === 'room1_build_defining'
+        ? eligible.filter(isBuildDefiningRelic)
+        : eligible;
   const basePool = tieredEligible.length >= count ? tieredEligible : eligible;
   const preferred = excludeIds ? basePool.filter((def) => !excludeIds.has(def.id)) : basePool;
   const luckShift = player.rpgBonuses?.lootRarityShift ?? 0;
@@ -113,6 +157,22 @@ export function buildRelicDraftOptions(
     }
   }
 
+  if (tier === 'room1_build_defining' && chosen.length < count) {
+    const weaponTags = getEquippedWeaponFantasyTags(_world, player);
+    const hasWeaponMatch = chosen.some((def) => matchesWeaponFantasyTags(def, weaponTags));
+    if (!hasWeaponMatch) {
+      const matchSource = preferred.length > 0 ? preferred : basePool;
+      const weaponMatches = matchSource.filter(
+        (def) => !chosenIds.has(def.id) && matchesWeaponFantasyTags(def, weaponTags),
+      );
+      if (weaponMatches.length > 0) {
+        const picked = pickWeightedRelic(_world, weaponMatches, rng, tier, luckShift);
+        chosen.push(picked);
+        chosenIds.add(picked.id);
+      }
+    }
+  }
+
   const drawFrom = (source: RelicDefinition[]): void => {
     const remaining = source.filter((def) => !chosenIds.has(def.id));
     while (chosen.length < count && remaining.length > 0) {
@@ -128,7 +188,7 @@ export function buildRelicDraftOptions(
   if (chosen.length < count) {
     drawFrom([...basePool]);
   }
-  if (chosen.length < count) {
+  if (chosen.length < count && tier !== 'room1_build_defining') {
     drawFrom([...eligible]);
   }
   markFirstDraftAttunementConsumed(_world);
