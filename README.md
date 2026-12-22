@@ -20,12 +20,10 @@ El servidor Express integra Vite en modo middleware durante el desarrollo. Por d
 
 ## Renderizado
 
-- El backend predeterminado es **Canvas 2D**.
-- `?renderer=hybrid` activa el backend experimental Hybrid: Canvas 2D fuera de pantalla, presentado por PixiJS v8 con post-FX.
+- El backend predeterminado es **`hybrid`** (Canvas 2D fuera de pantalla, presentado por PixiJS v8 con iluminación diferida, abismo GPU y post-FX).
+- `?renderer=canvas` es el fallback explícito a Canvas 2D directo (y cualquier valor inválido o vacío de `?renderer=` también usa `canvas`).
 - `?renderer=pixi` se conserva únicamente como alias de compatibilidad hacia `hybrid`; no existe un renderer Pixi independiente.
-- Hybrid vuelve a Canvas si WebGL no está disponible, falla su inicialización o se pierde el contexto.
-
-El híbrido sigue siendo opt-in. Antes de convertirlo en predeterminado, valida en PC y móvil el mapeo del puntero, resize/orientación, rendimiento y fallback.
+- Hybrid vuelve automáticamente a `canvas` si WebGL no está disponible, falla su inicialización o se pierde el contexto.
 
 ## Comandos principales
 
