@@ -348,7 +348,7 @@ export class HybridRenderer implements IGameRenderer {
       renderEmissiveBufferFrame(
         this.emissiveBuffer, world, camera, inner.getEnemyVisualState?.() ?? EMPTY_ENEMY,
         this.viewportWidth, this.viewportHeight, alpha, this.elapsedTimeSec, isHub,
-        this.livingWorld.drawEmissiveSparks, camView,
+        this.livingWorld.drawEmissiveSparks, camView, this.bloomQuality,
       );
     }
     const canvasMs = nowMs() - canvasStart;

@@ -132,6 +132,10 @@
     { "feature": "Multi-Kill & Parry Chain Escalation", "file": "src/renderer/layers/bossSpectacleAndComboFeedback.ts", "symbol": "recordCombatChainBurst" },
     { "feature": "Controller Spectacle & Choreography Bridge", "file": "src/core/controller/controllerSpectacleBridge.ts", "symbol": "triggerBossPhaseBreakSpectacle" },
     { "feature": "Escalating Combo Chain Harmonic Chime", "file": "src/audio/combatFoleyAndSpatial.ts", "symbol": "playComboChainChimeSfx" },
-    { "feature": "Persistent Audio Volume Preferences", "file": "src/core/world/worldPersistence.ts", "symbol": "readMasterVolumePref" }
+    { "feature": "Persistent Audio Volume Preferences", "file": "src/core/world/worldPersistence.ts", "symbol": "readMasterVolumePref" },
+
+    { "feature": "Deferred Elemental Status Lights", "file": "src/renderer/layers/combatDynamicLights.ts", "symbol": "collectElementalLights" },
+    { "feature": "Deferred Combat Burst Lights", "file": "src/renderer/layers/combatDynamicLights.ts", "symbol": "emitCombatBurstLights" },
+    { "feature": "Synergy Peak Deferred Surge", "file": "src/renderer/layers/combatDynamicLights.ts", "symbol": "resolveSynergySurge" }
   ]
 }
