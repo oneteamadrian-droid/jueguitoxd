@@ -9,6 +9,8 @@ import { ARENA_CONFIG } from '../../core/config';
 import type { ObstacleRect, RoomLayout } from '../../core/types';
 import { getWorldTacticalProps } from '../../core/world/tacticalRoomProps';
 import type { World } from '../../core/World';
+import { RUN_FANTASY_MAP } from '../../data/runFantasies';
+import { ELEMENTAL_LIGHT_HEX, type BloomQuality, type ElementalKind } from '../../data/visualPalette';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import type { Camera } from '../../engine/Camera';
 import type { EnemyEncounterVisualSnapshot } from '../../systems/telegraphSystem';
@@ -27,6 +29,7 @@ import { drawBossBeamTelegraphs } from '../layers/bossTelegraphsLayer';
 import { drawBossSpectacleEmissivesForWorld } from '../layers/bossSpectacleAndComboFeedback';
 import { drawCombatPhysicsEmissiveForWorld } from '../layers/combatPhysicsDebrisLayer';
 import type { CombatCameraView } from '../combatCameraChoreography';
+import { resolveEnemyElement, resolveSynergySurge } from '../layers/combatDynamicLights';
 import { drawMortarTelegraphs } from '../layers/combatFieldLayer';
 import { lerp } from '../layers/drawUtils';
 import { drawLivingFloorEmissives } from '../layers/livingFloorSurfacesLayer';
@@ -186,8 +189,85 @@ export function ensureEmissiveBufferSurface(
   return false;
 }
 
+const MAX_ELEMENTAL_AURAS_HIGH = 12;
+const MAX_ELEMENTAL_AURAS_LOW = 5;
+
+/** One small deterministic glint set per element: embers, frost shards, volt arc, bubbles or rift arcs. */
+function drawElementalAura(ctx: CanvasRenderingContext2D, kind: ElementalKind, x: number, y: number, r: number, seed: number, timeSec: number): void {
+  ctx.beginPath();
+  if (kind === 'burn' || kind === 'toxic') {
+    const speed = kind === 'burn' ? 1.5 : 0.7;
+    const dot = kind === 'burn' ? 2.4 : 3;
+    for (let k = 0; k < 3; k++) {
+      const rise = (timeSec * speed + k / 3 + seed * 0.37) % 1;
+      const gx = x + Math.sin(seed * 1.9 + k * 2.1 + rise * 3) * r * 0.75;
+      const gy = y + r * 0.35 - rise * r * 1.7;
+      const gr = dot * (1 - rise * 0.6);
+      ctx.moveTo(gx + gr, gy);
+      ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    return;
+  }
+  if (kind === 'shock') {
+    const step = Math.floor(timeSec * 14) + seed * 7;
+    const start = step * 2.4;
+    for (let k = 0; k <= 6; k++) {
+      const a = start + k * 0.34;
+      const jr = r + 5 + Math.sin(step * 12.9 + k * 78.2) * 5;
+      if (k === 0) ctx.moveTo(x + Math.cos(a) * jr, y + Math.sin(a) * jr);
+      else ctx.lineTo(x + Math.cos(a) * jr, y + Math.sin(a) * jr);
+    }
+  } else if (kind === 'frost') {
+    for (let k = 0; k < 4; k++) {
+      const a = seed + timeSec * 0.35 + (k * Math.PI) / 2;
+      const c = Math.cos(a); const s = Math.sin(a);
+      ctx.moveTo(x + c * (r + 2), y + s * (r + 2)); ctx.lineTo(x + c * (r + 9), y + s * (r + 9));
+    }
+  } else {
+    for (let k = 0; k < 2; k++) {
+      const a = seed - timeSec * 2.2 + k * Math.PI;
+      ctx.moveTo(x + Math.cos(a) * (r + 6), y + Math.sin(a) * (r + 6));
+      ctx.arc(x, y, r + 6, a, a + 0.95);
+    }
+  }
+  ctx.stroke();
+}
+
+/** Elemental auras on afflicted enemies plus the Synergy Peak halo; drawn below projectiles and telegraphs. */
+function drawElementalAndPeakEmissives(ctx: CanvasRenderingContext2D, world: World, alpha: number, timeSec: number, quality: BloomQuality): void {
+  if (quality === 'off') return;
+  const maxAuras = quality === 'low' ? MAX_ELEMENTAL_AURAS_LOW : MAX_ELEMENTAL_AURAS_HIGH;
+  ctx.globalAlpha = world.getLocalPlayer().hp <= 2 ? 0.45 : 0.8;
+  ctx.lineWidth = 2.2;
+  for (let i = 0, drawn = 0; i < world.enemies.length && drawn < maxAuras; i++) {
+    const e = world.enemies[i];
+    const kind = e.dying ? null : resolveEnemyElement(e);
+    if (!kind) continue;
+    drawn += 1;
+    ctx.fillStyle = ELEMENTAL_LIGHT_HEX[kind];
+    ctx.strokeStyle = ELEMENTAL_LIGHT_HEX[kind];
+    drawElementalAura(ctx, kind, lerp(e.prevX, e.x, alpha), lerp(e.prevY, e.y, alpha), e.radius, e.id, timeSec);
+  }
+  for (let i = 0; i < world.players.length; i++) {
+    const p = world.players[i];
+    const surge = resolveSynergySurge(world, p.slot, p.hp);
+    const peak = world.runtime.synergyBySlot?.[p.slot]?.activePeak;
+    if (surge <= 0.01 || !peak) continue;
+    const px = lerp(p.prevX, p.x, alpha); const py = lerp(p.prevY, p.y, alpha);
+    const haloR = p.radius + 14 + surge * 8;
+    ctx.strokeStyle = RUN_FANTASY_MAP[peak.fantasyId].accentColor;
+    // Hollow rings (soft skirt + crisp edge) keep the hero silhouette readable
+    ctx.lineWidth = 11; ctx.globalAlpha = 0.26 * surge;
+    ctx.beginPath(); ctx.arc(px, py, haloR, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 2.4; ctx.globalAlpha = 0.85 * surge;
+    ctx.beginPath(); ctx.arc(px, py, haloR, 0, Math.PI * 2); ctx.stroke();
+  }
+}
+
 function drawWorldLiveEmissives(
   ctx: CanvasRenderingContext2D, world: World, enemyVisualState: EnemyEncounterVisualSnapshot, alpha: number, timeSec: number, isHub: boolean,
+  quality: BloomQuality,
 ): void {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -257,6 +337,8 @@ function drawWorldLiveEmissives(
     ctx.beginPath(); ctx.arc(ex + Math.cos(e.angle) * eyeOff, ey - 4 + Math.sin(e.angle) * eyeOff * 0.5, e.isBoss ? 7.5 : 3.4, 0, Math.PI * 2); ctx.fill();
   }
 
+  drawElementalAndPeakEmissives(ctx, world, alpha, timeSec, quality);
+
   // 4. Muzzle flashes, slashes, beam flashes, shockwaves & plasma projectiles
   for (let i = 0; i < world.muzzleFlashes.length; i++) {
     const mf = world.muzzleFlashes[i]; const r = Math.max(0, mf.life / Math.max(0.01, mf.maxLife));
@@ -301,6 +383,7 @@ export function renderEmissiveBufferFrame(
   viewportW: number, viewportH: number, alpha: number, timeSec: number, isHub: boolean,
   onScreenSpaceEmissives?: (ctx: CanvasRenderingContext2D, scale: number) => void,
   cameraView?: CombatCameraView | null,
+  quality: BloomQuality = 'high',
 ): void {
   const ctx = state.ctx;
   if (!ctx || !state.canvas) return;
@@ -331,7 +414,7 @@ export function renderEmissiveBufferFrame(
     drawLivingFloorEmissives(ctx, world, timeSec);
   }
   drawCombatPhysicsEmissiveForWorld(ctx, world);
-  drawWorldLiveEmissives(ctx, world, enemyVisualState, alpha, timeSec, isHub);
+  drawWorldLiveEmissives(ctx, world, enemyVisualState, alpha, timeSec, isHub, quality);
   if (!isHub) drawBossSpectacleEmissivesForWorld(ctx, world);
   ctx.restore();
   if (onScreenSpaceEmissives) onScreenSpaceEmissives(ctx, EMISSIVE_BUFFER_SCALE);

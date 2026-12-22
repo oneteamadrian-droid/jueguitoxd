@@ -11,6 +11,12 @@ import type { BloomQuality } from '../../data/visualPalette';
 import type { Camera } from '../../engine/Camera';
 import type { PointerState } from '../../engine/InputManager';
 import { worldToScreenWithCamera, type CameraAimProjection } from '../../systems/atmosphereAndCamera';
+import {
+  collectElementalLights,
+  createElementalLightPool,
+  emitCombatBurstLights,
+  resolveSynergySurge,
+} from '../layers/combatDynamicLights';
 import { HERO_CONE_RANGE_PX } from '../layers/dramaticLightingLayer';
 import { lerp } from '../layers/drawUtils';
 import { resolveRoomLightingMood, type RoomLightingMood } from '../layers/roomAtmosphere';
@@ -64,6 +70,7 @@ export function computeDeferredAmbientLift(params: DeferredAmbientLiftParams): n
   return lift < 0.08 ? 0.08 : lift > 0.82 ? 0.82 : lift;
 }
 
+const elementalPool = createElementalLightPool();
 const rgbScratch = new Float32Array(3);
 
 function parseColorRgbIntoScratch(color: string): void {
@@ -159,43 +166,36 @@ export function packDeferredLights(
     written += 1;
   };
 
-  // 1. Live combat burst lights (parry pulse, slashes, dash bursts) first for punchy impact response
+  // 1. Live combat burst lights (parry pulse, slashes, beams, dash bursts) first for punchy impact response
   const world = input.world;
-  if (world) {
-    if ((input.parryPulseSec ?? 0) > 0.01) {
-      const me = world.getLocalPlayer();
-      const pulse = Math.min(1, (input.parryPulseSec ?? 0) / 0.22);
-      pushLight(me.x, me.y, 240, '#fde047', 1.45 * pulse, 0.18);
-    }
-    for (let i = 0; i < world.slashes.length && written < cap; i++) {
-      const s = world.slashes[i];
-      const ratio = Math.max(0, s.life / Math.max(0.01, s.maxLife));
-      pushLight(s.x + Math.cos(s.angle) * s.radius * 0.5, s.y + Math.sin(s.angle) * s.radius * 0.5, s.radius * 1.9, '#fbbf24', 1.15 * ratio, 0.14);
-    }
-    for (let i = 0; i < world.beamFlashes.length && written < cap; i++) {
-      const b = world.beamFlashes[i];
-      const ratio = Math.max(0, b.life / Math.max(0.01, b.maxLife));
-      pushLight((b.x1 + b.x2) * 0.5, (b.y1 + b.y2) * 0.5, 195, b.color, 1.2 * ratio, 0.16);
-    }
-    for (let i = 0; i < world.dashGhosts.length && i < 2 && written < cap; i++) {
-      const dg = world.dashGhosts[i];
-      const ratio = Math.max(0, dg.life / Math.max(0.01, dg.maxLife));
-      pushLight(dg.x, dg.y, 105, '#38bdf8', 0.65 * ratio, 0.12);
-    }
-  }
+  if (world) emitCombatBurstLights(world, input.parryPulseSec ?? 0, pushLight);
 
   // 2. Prioritized DynamicLightsSnapshot entries (shots, explosions, braziers, portals, bosses)
   const lights = input.lightsSnapshot.lights;
-  for (let i = 0; i < lights.length && written < cap; i++) {
-    const l = lights[i];
-    if (l.category === 'player') continue;
-    const isFlicker = l.category === 'brazier' || l.category === 'portal' || l.category === 'thermal_zone';
-    const flicker = isFlicker ? 1 + Math.sin(input.timeSec * 7.2 + l.x * 0.037 + i * 1.7) * 0.06 : 1;
-    const zH = l.category === 'explosion' || l.category === 'flash' ? 0.19 : l.category === 'boss' ? 0.22 : 0.13;
-    const intensity = Math.min(1.85, (0.55 + l.alpha * 3.4) * flicker);
-    pushLight(l.x, l.y, l.radius * 1.38 * flicker, l.color, intensity, zH);
-  }
+  const pushSnapshotLights = (projectiles: boolean, others: boolean): void => {
+    for (let i = 0; i < lights.length && written < cap; i++) {
+      const l = lights[i];
+      if (l.category === 'player' || !(l.category === 'heavy_projectile' ? projectiles : others)) continue;
+      const isFlicker = l.category === 'brazier' || l.category === 'portal' || l.category === 'thermal_zone';
+      const flicker = isFlicker ? 1 + Math.sin(input.timeSec * 7.2 + l.x * 0.037 + i * 1.7) * 0.06 : 1;
+      const zH = l.category === 'explosion' || l.category === 'flash' ? 0.19 : l.category === 'boss' ? 0.22 : 0.13;
+      const intensity = Math.min(1.85, (0.55 + l.alpha * 3.4) * flicker);
+      pushLight(l.x, l.y, l.radius * 1.38 * flicker, l.color, intensity, zH);
+    }
+  };
 
+  // 3. Elemental status lights: only projectile glows may yield their budget, never explosions or braziers
+  const elementalCount = world ? collectElementalLights(world, input.quality, elementalPool) : 0;
+  if (elementalCount === 0) {
+    pushSnapshotLights(true, true);
+    return written;
+  }
+  pushSnapshotLights(false, true);
+  for (let i = 0; i < elementalCount; i++) {
+    const el = elementalPool.slots[i];
+    pushLight(el.x, el.y, el.radius, el.color, el.intensity, 0.12);
+  }
+  pushSnapshotLights(true, false);
   return written;
 }
 
@@ -218,6 +218,7 @@ uniform int uLightCount;
 uniform vec4 uLightPosRad[${MAX_DEFERRED_LIGHTS_HIGH}];
 uniform vec4 uLightColorZ[${MAX_DEFERRED_LIGHTS_HIGH}];
 uniform float uSpecularStrength;
+uniform float uSynergySurge;
 
 void main(void) {
   vec4 albedo = texture(uTexture, vTextureCoord);
@@ -298,6 +299,11 @@ void main(void) {
     rimAccum += cz.rgb * (fresnel * atten * pr.w * (0.35 + 0.65 * ndl) * 0.88);
   }
 
+  // 4. Synergy Peak surge: bounded Fresnel rim boost + specular catch-light contrast (no-op at 0.0)
+  float surge = clamp(uSynergySurge, 0.0, 1.0);
+  rimAccum *= 1.0 + 0.35 * surge;
+  specularAccum *= 1.0 + 0.25 * surge;
+
   float lumBase = max(baseColor.r, max(baseColor.g, baseColor.b));
   vec3 lit = baseColor * (ambient + diffuseAccum) + specularAccum * (0.28 + 0.72 * lumBase) + rimAccum * (0.35 + 0.65 * lumBase);
   finalColor = vec4(clamp(lit, 0.0, 2.2) * albedo.a, albedo.a);
@@ -351,6 +357,7 @@ export function createDeferredLightingFilter(initialNormalSource?: TextureSource
     uLightPosRad: { value: lightPosRadBuffer, type: 'vec4<f32>', size: MAX_DEFERRED_LIGHTS_HIGH },
     uLightColorZ: { value: lightColorZBuffer, type: 'vec4<f32>', size: MAX_DEFERRED_LIGHTS_HIGH },
     uSpecularStrength: { value: BIOME_SPECULAR_STRENGTH.tech, type: 'f32' },
+    uSynergySurge: { value: 0, type: 'f32' },
   });
 
   const filter: Filter | null =
@@ -435,6 +442,7 @@ export function createDeferredLightingFilter(initialNormalSource?: TextureSource
         corruptionClarityTimer: input.corruptionClarityTimer,
       });
       uniforms.uniforms.uSpecularStrength = BIOME_SPECULAR_STRENGTH[biomeId] ?? 0.7;
+      uniforms.uniforms.uSynergySurge = resolveSynergySurge(input.world, input.world.localSlot, me.hp);
       uniforms.uniforms.uLightCount = count;
       return count;
     },

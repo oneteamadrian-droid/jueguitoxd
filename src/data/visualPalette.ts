@@ -30,6 +30,17 @@ export const DANGER_ROLE_HEX = '#fff6b8';
 export const PICKUP_ROLE_HEX = '#e8b84b';
 export const UI_ROLE_HEX = '#cfd6e0';
 
+export type ElementalKind = 'burn' | 'frost' | 'shock' | 'toxic' | 'void';
+
+/** Light & emissive accent color of each elemental status. */
+export const ELEMENTAL_LIGHT_HEX: Readonly<Record<ElementalKind, string>> = {
+  burn: '#fb923c',
+  frost: '#38bdf8',
+  shock: '#60a5fa',
+  toxic: '#a3e635',
+  void: '#c084fc',
+};
+
 export const BIOME_HUES: Record<BiomeId, number> = {
   tech: 210,
   lava: 24,
