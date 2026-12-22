@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { computeBossEnemyHpScale, computeRegularEnemyHpScale } from './difficultyCurve';
 import {
   capCoreWeaponDamage,
   FORGE_CAPS,
@@ -191,19 +192,27 @@ test('Condition 5: Co-op SnapshotDeltaEncoder/Decoder + serializer/applier retro
   assert.equal(legacyDecoded.projectiles[0].isHeavyTelegraph, undefined);
 });
 
-test('Condition 1: Exact HP formulas (room=0.025, elite=1.70x, boss=2.6+0.25/stage cap 4.6 & extra 0.10) & core forge (+18%/+9%/+4%, cap 2.10x)', () => {
-  // Normal HP uses roomNumber factor 0.025 and elite multiplier is exact 1.70x
+test('Condition 1: Act × Stage HP curve (elite=1.70x, Act×Stage boss curve, zero raw room-ID bloat) & core forge (+18%/+9%/+4%, cap 2.10x)', () => {
+  // Regular & elite HP follow Act × Stage × room-step curve and classic elite multiplier is exact 1.70x
   const rng = new SeededRng('FORM01');
-  const r6Normal = createEnemy(1, 'feinter', { x: 400, y: 400 }, 6, rng, { isElite: false });
-  const r6Elite = createEnemy(2, 'feinter', { x: 400, y: 400 }, 6, rng, { isElite: true });
-  const expectedNormalHp = Math.round(ENEMY_CONFIGS.feinter.baseHp * getStageEnemyHpMultiplier(2, 1) * (1 + (6 - 1) * 0.025));
-  const expectedEliteHp = Math.round(
-    ENEMY_CONFIGS.feinter.baseHp * getStageEnemyHpMultiplier(2, 1) * (1 + (6 - 1) * 0.025) * 1.7,
-  );
+  const r6Normal = createEnemy(1, 'feinter', { x: 400, y: 400 }, 6, rng, {
+    isElite: false,
+    actOrder: 1,
+    stageIndex: 2,
+    roomStepFromEntry: 0,
+  });
+  const r6Elite = createEnemy(2, 'feinter', { x: 400, y: 400 }, 6, rng, {
+    isElite: true,
+    actOrder: 1,
+    stageIndex: 2,
+    roomStepFromEntry: 0,
+  });
+  const expectedNormalHp = Math.round(ENEMY_CONFIGS.feinter.baseHp * computeRegularEnemyHpScale(1, 2, 0));
+  const expectedEliteHp = Math.round(ENEMY_CONFIGS.feinter.baseHp * computeRegularEnemyHpScale(1, 2, 0) * 1.7);
   assert.equal(r6Normal.maxHp, expectedNormalHp);
   assert.equal(r6Elite.maxHp, expectedEliteHp);
 
-  // Boss HP uses 2.6 + 0.25/stage capped at 4.6 AND extra stage factor 0.10
+  // Boss balance constants remain intact, and boss HP scales by base boss HP × Act × Stage boss factor (1.00..1.40)
   assert.equal(BOSS_BALANCE.stage1HpMult, 2.6);
   assert.equal(BOSS_BALANCE.stageHpStepPerStage, 0.25);
   assert.equal(BOSS_BALANCE.maxStageHpMult, 4.6);
@@ -216,9 +225,10 @@ test('Condition 1: Exact HP formulas (room=0.025, elite=1.70x, boss=2.6+0.25/sta
 
   const stage3Boss = createEnemy(3, 'boss', { x: 640, y: 240 }, 15, rng, {
     bossArchetype: 'iron_warden',
-    stageNumber: 3,
+    actOrder: 1,
+    stageIndex: 3,
   });
-  const expectedBossStageScale = getBossHpStageMultiplier(3) * (1 + (3 - 1) * 0.1);
+  const expectedBossStageScale = BOSS_BALANCE.stage1HpMult * computeBossEnemyHpScale(1, 3);
   const expectedBossHp = Math.round(ENEMY_CONFIGS.boss.baseHp * getBossConfig('iron_warden').baseHpMult * expectedBossStageScale);
   assert.equal(stage3Boss.maxHp, expectedBossHp);
 

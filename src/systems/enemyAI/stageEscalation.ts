@@ -4,6 +4,7 @@
  * Pure headless simulation (SeededRng only, zero DOM dependencies).
  */
 import { ARENA_CONFIG } from '../../core/config';
+import { resolveWorldDifficultyContext } from '../../core/difficultyCurve';
 import { computeCampaignActCombatModifiers, getWorldCampaignContext } from '../../core/rpg/campaignAndContracts';
 import type { EnemyArchetype, EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
@@ -314,15 +315,19 @@ export function trySpawnMidRoomReinforcements(world: World): boolean {
   const oppositeX = anchorPlayer.x < world.room.width * 0.5 ? world.room.width - edge : edge;
   const oppositeY = anchorPlayer.y < world.room.height * 0.5 ? world.room.height - edge : edge;
 
+  const diff = resolveWorldDifficultyContext(world);
   for (let i = 0; i < count; i++) {
     const targetX = i % 2 === 0 ? oppositeX : world.room.width - oppositeX;
     const targetY = i % 2 === 0 ? world.room.height * (0.3 + i * 0.2) : oppositeY;
     const rawSafe = findSafeArenaPosition(world.room, targetX, targetY, 24, { x: world.room.width * 0.5, y: world.room.height * 0.5 });
     const safePt = ensureSafeSpawnClearance(world.room, rawSafe, world.livingPlayers());
     const arch = rng.pick(pool);
-    const add = createEnemy(world.allocId(), arch, safePt, world.room.roomNumber, rng, {
+    const add = createEnemy(world.allocId(), arch, safePt, diff.stageIndex, rng, {
       hasShield: world.room.floorNumber >= 4 && i === 0,
       playerCount: world.playerCount,
+      actOrder: diff.actOrder,
+      stageIndex: diff.stageIndex,
+      roomStepFromEntry: diff.roomStepFromEntry,
     });
     world.enemies.push(add);
     world.spawnShockwave(safePt.x, safePt.y, 64, HEAVY_TELEGRAPH_PALETTE.gold, 0.34);

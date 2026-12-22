@@ -14,6 +14,7 @@
  */
 import { recordCodexDiscovery } from '../core/codex';
 import { ARENA_CONFIG } from '../core/config';
+import { resolveWorldDifficultyContext } from '../core/difficultyCurve';
 import type { EnemyArchetype, PlayerEntity, RoomLayout, RuleEliteAffixId, Vec2 } from '../core/types';
 import type { World } from '../core/World';
 import { findSafeArenaPosition } from '../core/world/worldGeometry';
@@ -301,12 +302,15 @@ export function buildDirectedEncounterPlan(
     compositionId?: EncounterCompositionId;
     extraElites?: number;
     maxUnits?: number;
+    extraEnemyCount?: number;
   },
 ): DirectedEncounterPlan {
   const rng = world.rngs.ai;
-  const stageNumber = Math.max(1, world.room.floorNumber);
+  const diff = resolveWorldDifficultyContext(world);
+  const stageNumber = diff.stageIndex;
   const roomInStage = Math.max(1, world.room.roomInStage);
-  const budget = computeEncounterBudget(stageNumber, roomInStage, world.playerCount);
+  const stageExtra = Math.max(0, options?.extraEnemyCount ?? 0);
+  const budget = computeEncounterBudget(stageNumber, roomInStage, world.playerCount) + stageExtra * 1.4;
   const composition = options?.compositionId
     ? ENCOUNTER_COMPOSITION_MAP[options.compositionId]
     : selectEncounterComposition(
@@ -316,8 +320,12 @@ export function buildDirectedEncounterPlan(
         world.room.isEliteRoom || world.room.mutator === 'elite_hunt',
       );
 
-  const maxUnits = Math.min(20, options?.maxUnits ?? (7 + (world.playerCount - 1) * 4 + Math.floor((stageNumber - 1) * 0.8)));
-  const minUnits = Math.min(maxUnits, (world.room.roomNumber <= 1 ? 7 : 5) + (world.playerCount - 1) * 3);
+  const isStartRoom = diff.actOrder === 1 && diff.stageIndex === 1 && diff.roomStepFromEntry === 0;
+  const maxUnits = Math.min(
+    20,
+    options?.maxUnits ?? (7 + stageExtra + (world.playerCount - 1) * 4 + Math.floor((stageNumber - 1) * 0.8)),
+  );
+  const minUnits = Math.min(maxUnits, (isStartRoom ? 7 : 5 + Math.min(2, stageExtra)) + (world.playerCount - 1) * 3);
   const roster: Exclude<EnemyArchetype, 'boss'>[] = [];
   const counts = new Map<Exclude<EnemyArchetype, 'boss'>, number>();
   let spentBudget = 0;
@@ -400,9 +408,10 @@ export function buildDirectedEncounterPlan(
 export function spawnDirectedEncounter(
   world: World,
   roomNumber: number,
-  options?: { compositionId?: EncounterCompositionId; extraElites?: number },
+  options?: { compositionId?: EncounterCompositionId; extraElites?: number; extraEnemyCount?: number },
 ): DirectedEncounterPlan {
   const plan = buildDirectedEncounterPlan(world, options);
+  const diff = resolveWorldDifficultyContext(world);
   world.route.lastEncounterType = plan.composition.id;
   world.encounter.encounterType = plan.composition.name;
   world.room.encounterSynergyName = plan.composition.name;
@@ -410,13 +419,16 @@ export function spawnDirectedEncounter(
   for (let i = 0; i < plan.members.length; i++) {
     const m = plan.members[i];
     const classicEliteAffix =
-      m.isElite && world.room.mutator === 'elite_hunt' ? rollEliteAffix(world.rngs.ai, Math.max(2, roomNumber)) : undefined;
-    const enemy = createEnemy(world.allocId(), m.archetype, m.position, roomNumber, world.rngs.ai, {
+      m.isElite && world.room.mutator === 'elite_hunt' ? rollEliteAffix(world.rngs.ai, Math.max(2, diff.stageIndex)) : undefined;
+    const enemy = createEnemy(world.allocId(), m.archetype, m.position, diff.stageIndex, world.rngs.ai, {
       isElite: m.isElite,
       eliteAffix: classicEliteAffix,
       ruleAffix: m.ruleAffix,
       noHpBloat: true,
       playerCount: world.playerCount,
+      actOrder: diff.actOrder,
+      stageIndex: diff.stageIndex,
+      roomStepFromEntry: diff.roomStepFromEntry,
     });
     const toSpawnAngle = Math.atan2(world.room.playerSpawn.y - m.position.y, world.room.playerSpawn.x - m.position.x);
     enemy.angle = toSpawnAngle;
@@ -433,5 +445,6 @@ export function spawnDirectedEncounter(
   }
   world.encounter.initialEnemyCount = world.enemies.length;
   world.encounter.midRoomReinforcementsSpawned = false;
+  void roomNumber;
   return plan;
 }

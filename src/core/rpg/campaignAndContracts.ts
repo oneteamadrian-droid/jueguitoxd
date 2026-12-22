@@ -81,6 +81,7 @@ export interface CampaignCombatModifiers {
   readonly bonusAttackTokens: number;
   readonly extraEliteChance: number;
   readonly extraActiveAffixCount: number;
+  readonly reinforcementThresholdPct: number;
   readonly bossShieldMult: number;
   readonly extraMaterialDrop: number;
   readonly secretNodeGuaranteed: boolean;
@@ -373,6 +374,7 @@ export function computeCampaignActCombatModifiers(
     bonusAttackTokens: Math.min(8, bonusAttackTokens),
     extraEliteChance: Math.min(0.85, +extraEliteChance.toFixed(2)),
     extraActiveAffixCount: Math.min(3, extraActiveAffixCount),
+    reinforcementThresholdPct: act.hostile.reinforcementThresholdPct,
     bossShieldMult,
     extraMaterialDrop,
     secretNodeGuaranteed,

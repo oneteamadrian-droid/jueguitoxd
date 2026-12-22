@@ -18,6 +18,7 @@ import { onEquipmentRoomClear } from './rpg/equipmentCombatHooks';
 import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
 import { tickWagerAltar } from './decisionNodeRuntime';
 import { tickFactionWorldRuntime } from './factionWorldState';
+import { hasPendingCombatWaves, updateDynamicWaveDirector } from './waveDirector';
 
 export interface ProgressionOutcome {
   advanceDirectRoom: boolean;
@@ -131,8 +132,18 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
     return { advanceDirectRoom: false, enterUpgradeDraft: false, triggerGameOver: false };
   }
 
-  // Unlock exit doors once all enemies are defeated in standard combat rooms
-  if (!world.room.isBonusRoom && !world.room.exitGate.unlocked && world.livingEnemyCount() === 0) {
+  // Dynamic Multi-Wave Combat Director (triggers reinforcements mid-fight with 0.9s telegraphs)
+  if (!world.room.isBonusRoom && !world.room.isBossRoom && !world.room.exitGate.unlocked) {
+    updateDynamicWaveDirector(world, dt);
+  }
+
+  // Unlock exit doors once all waves and living enemies are defeated in standard combat rooms
+  if (
+    !world.room.isBonusRoom &&
+    !world.room.exitGate.unlocked &&
+    !hasPendingCombatWaves(world) &&
+    world.livingEnemyCount() === 0
+  ) {
     world.room.exitGate.unlocked = true;
     if (!world.roomClearAnnounced) {
       world.roomClearAnnounced = true;

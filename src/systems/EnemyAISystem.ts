@@ -75,7 +75,9 @@ export function updateEnemyAISystem(
     for (let p = 0; p < world.players.length; p++) {
       updatePlayerCampingState(world.players[p], dt, world);
     }
-    trySpawnMidRoomReinforcements(world);
+    if ((world.encounter.totalWaves ?? 1) <= 1) {
+      trySpawnMidRoomReinforcements(world);
+    }
   }
   updateSquadTacticsBrain(world, dt, ambientOnly);
 

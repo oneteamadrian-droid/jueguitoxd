@@ -18,6 +18,7 @@ import { activatePendingRoomEcho } from '../../systems/relicMobilityHooks';
 import { onEquipmentRoomEnter } from '../../systems/rpg/equipmentCombatHooks';
 import { applyDecisionRoomEntryEffects } from '../../systems/decisionNodeEffects';
 import { decayDecisionsOnStageOrSectorAdvance } from '../../systems/decisionNodeRuntime';
+import { hasPendingCombatWaves } from '../../systems/waveDirector';
 import { ARENA_CONFIG } from '../config';
 import { oppositeDirection } from '../RoomGenerator';
 import type { ExitDirection, HazardKind, RoomLayout } from '../types';
@@ -129,7 +130,9 @@ export function saveCurrentStageRoomState(world: World): void {
   if (!graph) return;
   const node = graph.nodes[graph.currentNodeId];
   if (!node) return;
-  const cleared = Boolean(node.cleared || (world.room.exitGate.unlocked && world.livingEnemyCount() === 0));
+  const cleared = Boolean(
+    node.cleared || (world.room.exitGate.unlocked && !hasPendingCombatWaves(world) && world.livingEnemyCount() === 0),
+  );
   if (cleared) node.cleared = true;
 
   world.runtime.roomStatesByNodeId[node.id] = {
@@ -176,6 +179,7 @@ export function enterStageNode(
   graph.currentNodeId = node.id;
   node.visited = true;
 
+  const visitedCount = graph.nodeOrder.filter((id) => graph.nodes[id]?.visited).length;
   const saved = world.runtime.roomStatesByNodeId[node.id];
   if (saved) {
     const restored = jsonClone(saved.layout);
@@ -183,6 +187,8 @@ export function enterStageNode(
     restored.playerSpawn = buildSafeDoorEntrySpawn(entryDir, restored.width, restored.height, ARENA_CONFIG.wallThickness);
     buildCardinalStageDoors(graph, node, restored);
     restored.exitGate.unlocked = saved.cleared;
+    restored.roomInStage = Math.max(1, visitedCount);
+    restored.roomsInCurrentStage = graph.nodeOrder.length;
     world.room = restored;
     world.roomClearAnnounced = saved.cleared || saved.roomClearAnnounced;
     world.pickups = saved.pickups.map((p) => {
@@ -199,6 +205,8 @@ export function enterStageNode(
     if (!saved.cleared) world.spawnRoomEnemies(restored.roomNumber, false);
   } else {
     const layout = generateFreshStageNodeLayout(world, graph, node, entryDir);
+    layout.roomInStage = Math.max(1, visitedCount);
+    layout.roomsInCurrentStage = graph.nodeOrder.length;
     world.room = layout;
     world.spawnRoomHazards();
     world.spawnRoomTraps();
@@ -222,7 +230,6 @@ export function enterStageNode(
     }
   }
 
-  const visitedCount = graph.nodeOrder.filter((id) => graph.nodes[id]?.visited).length;
   world.room.roomInStage = Math.max(1, visitedCount);
   world.room.roomsInCurrentStage = graph.nodeOrder.length;
   world.route.currentNodeId = node.id;

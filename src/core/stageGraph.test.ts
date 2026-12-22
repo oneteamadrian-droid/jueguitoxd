@@ -37,8 +37,15 @@ test('(b) Backtracking A -> B -> A preserves cleared status, 0 respawned enemies
   launchExpeditionFromCityHub(world, 'act_1_bastion', 'BACKTRACK1');
   const g = world.runtime.stageGraph!;
   const roomA = g.currentNodeId;
-  world.enemies = [];
-  updateProgressionSystem(world, 1 / 60);
+  const clearAllWaves = (w: World): void => {
+    w.enemies = [];
+    for (let step = 0; step < 6 && !w.room.exitGate.unlocked; step++) {
+      updateProgressionSystem(w, 0.95);
+      w.enemies = [];
+    }
+    updateProgressionSystem(w, 1 / 60);
+  };
+  clearAllWaves(world);
   assert.equal(world.room.exitGate.unlocked, true);
   assert.equal(g.nodes[roomA].cleared, true);
   world.pickups.push(createPickup(world.allocId(), 'shard', world.room.width * 0.5, world.room.height * 0.5, 0, 0, 77));
@@ -46,8 +53,7 @@ test('(b) Backtracking A -> B -> A preserves cleared status, 0 respawned enemies
   const doorToB = world.room.routeDoors!.find((d) => d.targetNodeId !== roomA && Boolean(g.nodes[d.targetNodeId]))!;
   world.loadNextCombatRoom(doorToB.id);
   assert.equal(g.currentNodeId, doorToB.targetNodeId);
-  world.enemies = [];
-  updateProgressionSystem(world, 1 / 60);
+  clearAllWaves(world);
 
   const doorBackToA = world.room.routeDoors!.find((d) => d.targetNodeId === roomA)!;
   world.loadNextCombatRoom(doorBackToA.id);
@@ -65,6 +71,10 @@ test('(c) Clearing X-1..X-4 advances stages and only clearing X-5 completes the 
     assert.equal(g.stageIndex, s);
     enterStageNode(world, g.exitNodeId, 'south', false);
     world.enemies = [];
+    for (let step = 0; step < 6 && !world.room.exitGate.unlocked; step++) {
+      updateProgressionSystem(world, 0.95);
+      world.enemies = [];
+    }
     updateProgressionSystem(world, 1 / 60);
     assert.equal(world.rpgProfile.campaignState?.completedActIds.includes('act_1_bastion'), false);
     const portal = world.room.routeDoors!.find((d) => d.targetNodeId === STAGE_ADVANCE_TARGET_ID)!;

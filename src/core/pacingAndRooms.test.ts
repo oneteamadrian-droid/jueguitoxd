@@ -201,9 +201,13 @@ test('Long-run pacing: 5-room stages, no free Room 1 relic draft, calibrated Sta
   assert.equal(describeRoomProgress(15).stageNumber, 3);
   assert.equal(describeRoomProgress(15).isBossRoom, true);
 
-  // 2. Clearing Room 1 unlocks exit gate WITHOUT queuing a free automatic relic draft
+  // 2. Clearing Room 1 (all waves) unlocks exit gate WITHOUT queuing a free automatic relic draft
   const r1World = createTestWorld('NO_R1_DRAFT', 1);
   r1World.enemies = [];
+  for (let step = 0; step < 4 && !r1World.room.exitGate.unlocked; step++) {
+    updateProgressionSystem(r1World, 0.95);
+    r1World.enemies = [];
+  }
   updateProgressionSystem(r1World, 1 / 60);
   assert.equal(r1World.room.exitGate.unlocked, true);
   assert.equal(r1World.pendingRelicDraft, false, 'Room 1 must NOT trigger automatic free relic draft');

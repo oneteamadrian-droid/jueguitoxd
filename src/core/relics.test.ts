@@ -346,9 +346,13 @@ test('RNG control: 3 unique offers, excludes max-stacked relics, skip-for-gold, 
   assert.equal(world.gold, goldBefore + rewarded);
   assert.equal(world.upgradeChoices.length, 0);
 
-  // Room 1 clear unlocks exit gate cleanly WITHOUT triggering a free automatic relic draft (long-run pacing)
+  // Room 1 clear (all waves) unlocks exit gate cleanly WITHOUT triggering a free automatic relic draft (long-run pacing)
   const wRoom1 = createTestWorld('ROOM1HOOK');
   wRoom1.enemies = [];
+  for (let step = 0; step < 4 && !wRoom1.room.exitGate.unlocked; step++) {
+    updateProgressionSystem(wRoom1, 0.95);
+    wRoom1.enemies = [];
+  }
   updateProgressionSystem(wRoom1, 1 / 60);
   assert.equal(wRoom1.room.exitGate.unlocked, true);
   assert.equal(wRoom1.pendingRelicDraft, false, 'Room 1 clear must NOT trigger a free automatic relic draft');

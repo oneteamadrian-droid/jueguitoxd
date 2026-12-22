@@ -425,6 +425,10 @@ test('Room mutators never appear in Room 1/Boss/Bonus, and ambush_waves, cursed_
 
     world.pickups = [];
     world.enemies = [];
+    for (let w = 0; w < 4 && !world.room.exitGate.unlocked; w++) {
+      updateProgressionSystem(world, 0.95);
+      world.enemies = [];
+    }
     updateProgressionSystem(world, DT);
     assert.equal(world.room.exitGate.unlocked, true);
     assert.ok(world.pickups.some((p) => p.kind === 'vitality'), 'elite_hunt clear must drop vitality pickup');

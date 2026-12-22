@@ -5,6 +5,7 @@ import type { PhysicalRouteDoor } from './world/runDoors';
 import type {
   BiomeId,
   BiomeTrapKind,
+  EnemyArchetype,
   ExitDirection,
   FloorDecalKind,
   HazardKind,
@@ -12,6 +13,7 @@ import type {
   ResolvedAesthetic,
   RoomNpcKind,
   RoomShape,
+  RuleEliteAffixId,
   TelegraphTier,
   Vec2,
   WeaponId,
@@ -155,6 +157,19 @@ export interface ClassSkillZoneEntity {
   tickAccum?: number;
 }
 
+export interface PendingWaveSpawnTelegraph {
+  id: number;
+  x: number;
+  y: number;
+  archetype: Exclude<EnemyArchetype, 'boss'>;
+  isElite: boolean;
+  ruleAffix?: RuleEliteAffixId;
+  hasShield?: boolean;
+  timer: number;
+  maxTimer: number;
+  waveIndex: number;
+}
+
 export interface RoomEncounterRuntime {
   bossTaunt: string;
   bossTauntTimer: number;
@@ -168,6 +183,15 @@ export interface RoomEncounterRuntime {
   midRoomReinforcementsSpawned?: boolean;
   heavyAttackGlobalCd?: number;
   encounterType?: string;
+  currentWave?: number;
+  totalWaves?: number;
+  wavesSpawned?: number;
+  waveLivingBaseline?: number;
+  reinforcementThresholdPct?: number;
+  pendingWaveTelegraphs?: PendingWaveSpawnTelegraph[];
+  pendingWaveIndex?: number;
+  waveStageExtraEnemyCount?: number;
+  waveIsStage1Room1?: boolean;
 }
 
 export interface BeamFlash {

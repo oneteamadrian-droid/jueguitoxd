@@ -12,6 +12,14 @@ import {
 
 export { WEAPON_MECHANIC_LABELS, WEAPON_RARITY_META, type WeaponCommitmentFamily, type WeaponDropSource, type WeaponMeta, type WeaponRarityMeta };
 
+export const WEAPON_MP_COST_MULTIPLIER = 0.8 as const;
+
+/** Canonical -20% weapon MP cost resolution (min 1 for non-zero costs; 0 stays 0). */
+export function resolveReducedWeaponMpCost(cost: number): number {
+  if (!Number.isFinite(cost) || cost <= 0) return 0;
+  return Math.max(1, Math.floor(cost * WEAPON_MP_COST_MULTIPLIER));
+}
+
 const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
   {
     id: 'flick',
@@ -25,7 +33,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     tags: ['crit', 'bounce'],
     fantasyTags: ['overheat_vent', 'mp_cycle'],
     identityId: 'disciplined_cool_burst_carbine',
-    manaCost: 8,
+    manaCost: 6,
     manaRefund: 0,
     fireRate: 4.17,
     cooldown: 0.24,
@@ -33,7 +41,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     projectileSpeed: 1080,
     color: '#38bdf8',
     accentColor: '#c7c2b6',
-    tagline: 'Ráfagas medidas · 8 MP (+calor sostenido)',
+    tagline: 'Ráfagas medidas · 6 MP (+calor sostenido)',
     forgeAttachment: 'Estabilizador Cinético',
   },
   {
@@ -48,7 +56,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     tags: ['split', 'explosive'],
     fantasyTags: ['ricochet_artillery', 'dash_assassin'],
     identityId: 'close_breach_fracture_shotgun',
-    manaCost: 16,
+    manaCost: 12,
     manaRefund: 0,
     fireRate: 1.56,
     cooldown: 0.64,
@@ -58,7 +66,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     projectileSpeed: 880,
     color: '#fb923c',
     accentColor: '#c7c2b6',
-    tagline: '5 perdigones pesados · 16 MP + retroceso',
+    tagline: '5 perdigones pesados · 12 MP + retroceso',
     forgeAttachment: 'Boca Estriada',
   },
   {
@@ -73,14 +81,14 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     tags: ['crit', 'glass'],
     fantasyTags: ['crit_execute', 'mp_cycle'],
     identityId: 'instant_cursor_shieldbreak_rifle',
-    manaCost: 22,
+    manaCost: 17,
     manaRefund: 0,
     fireRate: 1.39,
     cooldown: 0.72,
     damage: 112,
     color: '#fbbf24',
     accentColor: '#38bdf8',
-    tagline: 'Instantáneo de precisión · 22 MP',
+    tagline: 'Instantáneo de precisión · 17 MP',
     forgeAttachment: 'Óptica Telemétrica',
   },
   {
@@ -95,7 +103,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     tags: ['chain', 'orbit'],
     fantasyTags: ['status_conduit', 'mp_cycle'],
     identityId: 'chain_reaction_voltaic_orb',
-    manaCost: 18,
+    manaCost: 14,
     manaRefund: 0,
     fireRate: 2.5,
     cooldown: 0.4,
@@ -119,7 +127,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     tags: ['explosive', 'fire'],
     fantasyTags: ['ricochet_artillery', 'overheat_vent'],
     identityId: 'thermobaric_selfrisk_rocket',
-    manaCost: 28,
+    manaCost: 22,
     manaRefund: 0,
     fireRate: 1.19,
     cooldown: 0.84,
@@ -128,7 +136,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     projectileSpeed: 455,
     color: '#f43f5e',
     accentColor: '#38bdf8',
-    tagline: 'Explosión área (daño propio) · 28 Maná',
+    tagline: 'Explosión área (daño propio) · 22 Maná',
     forgeAttachment: 'Ojiva Termobárica',
   },
   {
@@ -143,7 +151,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     tags: ['poison', 'explosive'],
     fantasyTags: ['dash_assassin', 'status_conduit'],
     identityId: 'five_needle_supercombine_stinger',
-    manaCost: 11,
+    manaCost: 8,
     manaRefund: 0,
     fireRate: 6.25,
     cooldown: 0.16,
@@ -166,7 +174,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     tags: ['bounce', 'crit'],
     fantasyTags: ['ricochet_artillery', 'parry_riposte'],
     identityId: 'accelerating_wallbounce_sawblade',
-    manaCost: 12,
+    manaCost: 9,
     manaRefund: 6,
     fireRate: 2.94,
     cooldown: 0.34,
@@ -176,7 +184,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     pierce: 1,
     color: '#94a3b8',
     accentColor: '#2ea893',
-    tagline: '4 rebotes en muros + corte perforante · 12 Maná',
+    tagline: '4 rebotes en muros + corte perforante · 9 Maná',
     forgeAttachment: 'Dientes de Carburo',
   },
   {
@@ -191,7 +199,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     tags: ['fire', 'explosive'],
     fantasyTags: ['overheat_vent', 'zone_deployable'],
     identityId: 'pressurized_fire_zone_flamethrower',
-    manaCost: 5,
+    manaCost: 4,
     manaRefund: 2,
     fireRate: 9.09,
     cooldown: 0.11,
@@ -201,7 +209,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     projectileSpeed: 520,
     color: '#f97316',
     accentColor: '#2ea893',
-    tagline: 'Cono ígneo continuo + zonas de fuego · 5 Maná',
+    tagline: 'Cono ígneo continuo + zonas de fuego · 4 Maná',
     forgeAttachment: 'Boquilla Presurizada',
   },
   {
@@ -216,7 +224,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     tags: ['frost', 'crit'],
     fantasyTags: ['crit_execute', 'status_conduit'],
     identityId: 'charge_shatter_cryo_bow',
-    manaCost: 15,
+    manaCost: 12,
     manaRefund: 12,
     fireRate: 3.57,
     cooldown: 0.28,
@@ -226,7 +234,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     splashRadius: 68,
     color: '#38bdf8',
     accentColor: '#38bdf8',
-    tagline: 'Cargable · Lanza perforante con esquirlas gélidas · 15 Maná',
+    tagline: 'Cargable · Lanza perforante con esquirlas gélidas · 12 Maná',
     forgeAttachment: 'Cuerda Criogénica',
   },
   {
@@ -241,7 +249,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     tags: ['poison', 'explosive'],
     fantasyTags: ['zone_deployable', 'status_conduit'],
     identityId: 'parabolic_toxic_pool_mortar',
-    manaCost: 19,
+    manaCost: 15,
     manaRefund: 10,
     fireRate: 1.61,
     cooldown: 0.62,
@@ -250,7 +258,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     splashRadius: 96,
     color: '#84cc16',
     accentColor: '#2ea893',
-    tagline: 'Parabólico sobre cobertura + charco tóxico · 19 Maná',
+    tagline: 'Parabólico sobre cobertura + charco tóxico · 15 Maná',
     forgeAttachment: 'Alambique Corrosivo',
   },
   {
@@ -265,7 +273,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     tags: ['bounce', 'orbit'],
     fantasyTags: ['ricochet_artillery', 'mp_cycle'],
     identityId: 'returning_mana_catch_chakram',
-    manaCost: 15,
+    manaCost: 12,
     manaRefund: 9,
     fireRate: 2.27,
     cooldown: 0.44,
@@ -275,7 +283,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     bounces: 2,
     color: '#eab308',
     accentColor: '#38bdf8',
-    tagline: 'Regresa al portador (+35% daño vuelta) · 15 Maná',
+    tagline: 'Regresa al portador (+35% daño vuelta) · 12 Maná',
     forgeAttachment: 'Aro Sigilista',
   },
   {
@@ -290,7 +298,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     tags: ['chain', 'orbit'],
     fantasyTags: ['zone_deployable', 'status_conduit'],
     identityId: 'pylon_linking_voltaic_staff',
-    manaCost: 20,
+    manaCost: 16,
     manaRefund: 12,
     fireRate: 2.38,
     cooldown: 0.42,
@@ -299,7 +307,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     projectileSpeed: 820,
     color: '#22d3ee',
     accentColor: '#38bdf8',
-    tagline: 'Pulso de pilón + enlaza zonas/torretas · 20 MP',
+    tagline: 'Pulso de pilón + enlaza zonas/torretas · 16 MP',
     forgeAttachment: 'Núcleo Faraday',
   },
   {
@@ -314,14 +322,14 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     tags: ['fire', 'chain'],
     fantasyTags: ['overheat_vent', 'crit_execute'],
     identityId: 'thermal_snap_ramp_laser',
-    manaCost: 4,
+    manaCost: 3,
     manaRefund: 1,
     fireRate: 12.2,
     cooldown: 0.082,
     damage: 16,
     color: '#ef4444',
     accentColor: '#c9973e',
-    tagline: 'Haz continuo escalable (hasta ×2.1) · 4 Maná/tick',
+    tagline: 'Haz continuo escalable (hasta ×2.1) · 3 Maná/tick',
     forgeAttachment: 'Colimador Térmico',
   },
   {
@@ -336,7 +344,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     tags: ['crit', 'glass'],
     fantasyTags: ['crit_execute', 'mp_cycle'],
     identityId: 'sweetspot_capacitor_railgun',
-    manaCost: 26,
+    manaCost: 20,
     manaRefund: 22,
     fireRate: 2.08,
     cooldown: 0.48,
@@ -345,7 +353,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     pierce: 6,
     color: '#fde047',
     accentColor: '#c9973e',
-    tagline: 'Carga pesada · Rayo perforante brutal · 26 Maná',
+    tagline: 'Carga pesada · Rayo perforante brutal · 20 Maná',
     forgeAttachment: 'Riel Magnético',
   },
   {
@@ -360,7 +368,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     tags: ['vampiric', 'split'],
     fantasyTags: ['blood_vampiric', 'crit_execute'],
     identityId: 'execute_harvest_reaper_scythe',
-    manaCost: 10,
+    manaCost: 8,
     manaRefund: 14,
     fireRate: 2.78,
     cooldown: 0.36,
@@ -368,7 +376,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     isMeleeWeapon: true,
     color: '#f43f5e',
     accentColor: '#c9973e',
-    tagline: 'Combo 3 tajos · Destruye balas + onda lunar · 10 Maná',
+    tagline: 'Combo 3 tajos · Destruye balas + onda lunar · 8 Maná',
     forgeAttachment: 'Hoja Segadora',
   },
   {
@@ -383,7 +391,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     tags: ['orbit', 'explosive'],
     fantasyTags: ['zone_deployable', 'guard_counter'],
     identityId: 'gravity_well_implosion_singularity',
-    manaCost: 30,
+    manaCost: 24,
     manaRefund: 16,
     fireRate: 1.16,
     cooldown: 0.86,
@@ -393,7 +401,7 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
     pullRadius: 175,
     color: '#a855f7',
     accentColor: '#c9973e',
-    tagline: 'Vórtice gravitatorio + implosión · 30 Maná',
+    tagline: 'Vórtice gravitatorio + implosión · 24 Maná',
     forgeAttachment: 'Lente Gravitatoria',
   },
 ];

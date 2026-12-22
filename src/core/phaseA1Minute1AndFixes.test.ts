@@ -87,8 +87,12 @@ test('Room 1 clear triggers build-defining 3-relic draft (0 flat-stat, >=1 weapo
     assert.equal(world.room1RelicDraftOffered, false);
     assert.equal(world.pendingRelicDraft, false);
 
-    // Clear Room 1 of stage 1-1
+    // Clear Room 1 of stage 1-1 (including fast reinforcement wave 2)
     world.enemies = [];
+    for (let step = 0; step < 4 && !world.room.exitGate.unlocked; step++) {
+      updateProgressionSystem(world, 0.95);
+      world.enemies = [];
+    }
     updateProgressionSystem(world, 1 / 60);
 
     assert.equal(world.room.exitGate.unlocked, true);
@@ -132,6 +136,10 @@ test('Room 1 clear triggers build-defining 3-relic draft (0 flat-stat, >=1 weapo
     world.room.mutator = 'none';
     world.room.encounterSynergyName = '';
     world.enemies = [];
+    for (let step = 0; step < 4 && !world.room.exitGate.unlocked; step++) {
+      updateProgressionSystem(world, 0.95);
+      world.enemies = [];
+    }
     updateProgressionSystem(world, 1 / 60);
     assert.equal(world.pendingRelicDraft, false, 'Room 1 draft must not re-trigger on subsequent standard rooms');
   }
