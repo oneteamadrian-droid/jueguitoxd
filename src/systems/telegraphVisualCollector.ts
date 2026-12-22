@@ -314,5 +314,28 @@ export function collectEnemyEncounterVisualState(world: World): EnemyEncounterVi
     });
   }
 
+  const pendingSpawns = world.encounter.pendingWaveTelegraphs ?? [];
+  for (let i = 0; i < pendingSpawns.length; i++) {
+    const sp = pendingSpawns[i];
+    const dur = Math.max(0.01, sp.maxTimer);
+    const rem = Math.max(0, sp.timer);
+    const tier: TelegraphTier = sp.isElite ? 'T2' : 'T1';
+    telegraphs.push({
+      id: -10000 - sp.id,
+      enemyId: -sp.id,
+      tier,
+      shape: 'circle',
+      x: sp.x,
+      y: sp.y,
+      angle: 0,
+      radius: sp.isElite ? 34 : 26,
+      remainingSec: +rem.toFixed(2),
+      durationSec: +dur.toFixed(2),
+      progress: +Math.max(0, Math.min(1, 1 - rem / dur)).toFixed(3),
+      lockInActive: rem <= lead,
+      interruptible: false,
+    });
+  }
+
   return { telegraphs, directionalShields, channels, tethers, eliteAffixes };
 }

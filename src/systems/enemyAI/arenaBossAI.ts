@@ -11,6 +11,7 @@
  * Pure headless TypeScript (SeededRng only, zero DOM).
  */
 import { recordCodexDiscovery } from '../../core/codex';
+import { computeBossEnemyHpScale, resolveWorldDifficultyContext } from '../../core/difficultyCurve';
 import { getCachedWorldSaveV2, recordRegionConquered, recordWeaponMasteryKill, syncWorldSaveFromLiveWorld, updateCachedWorldSaveV2 } from '../../core/save/worldSaveStore';
 import { CRUCIBLE_REGION_1_ID, VOLTAIC_SANCTUM_2_ID } from '../../core/save/worldSaveTypes';
 import type { BossPhase, EnemyEntity, PlayerEntity, Vec2, WeaponId } from '../../core/types';
@@ -67,13 +68,16 @@ function buildConduitPylons(world: World): ArenaConduitPylon[] {
   ];
 }
 
-export function spawnArenaBoss(world: World, bossId: ArenaBossId, pos?: Vec2, roomNumber = Math.max(10, world.room.roomNumber)): EnemyEntity {
+export function spawnArenaBoss(world: World, bossId: ArenaBossId, pos?: Vec2, roomNumber = Math.max(1, world.room.floorNumber)): EnemyEntity {
   const def = ARENA_BOSS_MAP[bossId];
-  const boss = createEnemy(world.allocId(), 'boss', pos ?? { x: world.room.width * 0.5, y: Math.max(180, world.room.height * 0.3) }, roomNumber, world.rngs.ai, {
+  const diff = resolveWorldDifficultyContext(world);
+  const boss = createEnemy(world.allocId(), 'boss', pos ?? { x: world.room.width * 0.5, y: Math.max(180, world.room.height * 0.3) }, diff.stageIndex, world.rngs.ai, {
     bossArchetype: bossId === 'crucible_architect' ? 'sigil_oracle' : bossId === 'aether_sovereign' ? 'voltaic_judge' : 'abyss_architect',
     bossName: def.name, hasShield: false, playerCount: world.playerCount,
+    actOrder: diff.actOrder, stageIndex: diff.stageIndex, roomStepFromEntry: diff.roomStepFromEntry,
   });
-  boss.maxHp = Math.round(def.baseHp * (1 + (Math.max(1, world.room.floorNumber) - 1) * 0.22));
+  boss.maxHp = Math.round(def.baseHp * computeBossEnemyHpScale(diff.actOrder, diff.stageIndex));
+  void roomNumber;
   boss.hp = boss.maxHp; boss.radius = def.radius; boss.baseSpeed = def.baseSpeed; boss.speed = def.baseSpeed;
   boss.shield = 0; boss.maxShield = 0; boss.bossPhase = 1; boss.attackCooldown = 0.7;
   world.runtime.arenaBoss = {
@@ -246,9 +250,13 @@ function enterArenaBossPhase(world: World, boss: EnemyEntity, st: ArenaBossRunti
     armUnifiedEnemyTelegraph(world, boss, 'T3', ARENA_BOSS_PARAMS.crucible.t3FurnaceDurationSec);
     const living = world.livingPlayers();
     const adds: Array<'cinder_mortar' | 'volatile_husk'> = ['cinder_mortar', 'volatile_husk'];
+    const diff = resolveWorldDifficultyContext(world);
     for (let i = 0; i < adds.length; i++) {
       const safe = ensureSafeSpawnClearance(world.room, { x: world.room.width * (i === 0 ? 0.25 : 0.75), y: world.room.height * 0.28 }, living);
-      world.enemies.push(createEnemy(world.allocId(), adds[i], safe, Math.max(2, world.room.roomNumber), world.rngs.ai, { noHpBloat: true, playerCount: world.playerCount }));
+      world.enemies.push(createEnemy(world.allocId(), adds[i], safe, diff.stageIndex, world.rngs.ai, {
+        noHpBloat: true, playerCount: world.playerCount,
+        actOrder: diff.actOrder, stageIndex: diff.stageIndex, roomStepFromEntry: diff.roomStepFromEntry,
+      }));
     }
   } else if (st.bossId === 'rift_weaver' && nextPhase === 2) {
     st.conduitPylons = buildConduitPylons(world);

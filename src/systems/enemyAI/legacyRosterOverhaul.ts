@@ -7,9 +7,9 @@
  *    granting +12 MP, post-lunge Exposed window, and non-boss pit-execution vulnerability).
  * Pure headless TypeScript (SeededRng deterministic, zero DOM).
  */
+import { computeRegularEnemyHpScale } from '../../core/difficultyCurve';
 import type { EnemyArchetype, EnemyEntity, TelegraphTier } from '../../core/types';
 import type { World } from '../../core/World';
-import { getStageEnemyHpMultiplier } from '../../data/balance';
 import { TELEGRAPH_TIERS } from '../../data/telegraphRules';
 import { scheduleFairT2ImpactDelay } from '../telegraphSystem';
 
@@ -176,34 +176,37 @@ export function isLegacyEnemyArchetype(archetype: EnemyArchetype): archetype is 
   return archetype in LEGACY_ROSTER_OVERHAUL_MAP;
 }
 
-/** Computes the lean maximum HP allowed for a legacy enemy at the given stage & room. */
+/** Computes the lean maximum HP allowed for a legacy enemy under the Act × Stage × room-step curve. */
 export function computeLeanLegacyHpCap(
   archetype: LegacyEnemyArchetype,
-  stageNumber: number,
+  stageIndex = 1,
   roomInStage = 1,
-  roomNumber = 1,
+  actOrder = 1,
   eliteMult = 1,
 ): number {
   const spec = LEGACY_ROSTER_OVERHAUL_MAP[archetype];
-  const stageMult = getStageEnemyHpMultiplier(Math.max(1, stageNumber), Math.max(1, roomInStage));
-  const roomMult = 1 + (Math.max(1, roomNumber) - 1) * 0.025;
-  return Math.max(40, Math.round(spec.leanBaseHp * stageMult * roomMult * eliteMult));
+  const hpScale = computeRegularEnemyHpScale(
+    Math.max(1, actOrder),
+    Math.max(1, stageIndex),
+    Math.max(0, roomInStage - 1),
+  );
+  return Math.max(40, Math.round(spec.leanBaseHp * hpScale * eliteMult));
 }
 
 /**
- * Applied inside `createEnemy` to align every legacy archetype to the lean stage-baseline curve
+ * Applied inside `createEnemy` to align every legacy archetype to the lean Act × Stage curve
  * and ensure its default telegraph wind-up complies with T1/T2/T3 readability floors.
  */
 export function normalizeLegacyEnemyOnCreate(
   enemy: EnemyEntity,
-  stageNumber: number,
+  stageIndex: number,
   roomInStage = 1,
-  roomNumber = 1,
+  actOrder = 1,
   eliteMult = 1,
 ): void {
   if (enemy.isBoss || !isLegacyEnemyArchetype(enemy.archetype)) return;
   const spec = LEGACY_ROSTER_OVERHAUL_MAP[enemy.archetype];
-  const leanCap = computeLeanLegacyHpCap(enemy.archetype, stageNumber, roomInStage, roomNumber, eliteMult);
+  const leanCap = computeLeanLegacyHpCap(enemy.archetype, stageIndex, roomInStage, actOrder, eliteMult);
   if (enemy.maxHp > leanCap) {
     enemy.maxHp = leanCap;
     enemy.hp = leanCap;

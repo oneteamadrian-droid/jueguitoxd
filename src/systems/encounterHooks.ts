@@ -1,4 +1,5 @@
 import { getCoopScaling } from '../core/config';
+import { resolveWorldDifficultyContext } from '../core/difficultyCurve';
 import type { EnemyArchetype, EnemyEntity, RoomMutatorId } from '../core/types';
 import type { World } from '../core/World';
 import { findSafeArenaPosition } from '../core/world/worldGeometry';
@@ -25,6 +26,12 @@ export function resetEncounterRuntime(world: World, mutator: RoomMutatorId): voi
     initialEnemyCount: 0,
     midRoomReinforcementsSpawned: false,
     heavyAttackGlobalCd: 0,
+    currentWave: 1,
+    totalWaves: 1,
+    wavesSpawned: 1,
+    waveLivingBaseline: 0,
+    pendingWaveTelegraphs: [],
+    pendingWaveIndex: 0,
   };
 }
 
@@ -136,11 +143,15 @@ export function onEnemyKilledEncounter(world: World, enemy: EnemyEntity): void {
       { dx: 26, dy: 0 },
     ];
     let spawned = 0;
+    const diff = resolveWorldDifficultyContext(world);
     for (const off of offsets) {
       if (world.livingEnemyCount() >= ENCOUNTER_CONSTANTS.maxRoomEnemiesCap) break;
       const pt = findSafeArenaPosition(world.room, enemy.x + off.dx, enemy.y + off.dy, 14, { x: enemy.x, y: enemy.y });
-      const mini = createEnemy(world.allocId(), 'swarmer', pt, world.room.roomNumber, world.rngs.props, {
+      const mini = createEnemy(world.allocId(), 'swarmer', pt, diff.stageIndex, world.rngs.props, {
         playerCount: world.playerCount,
+        actOrder: diff.actOrder,
+        stageIndex: diff.stageIndex,
+        roomStepFromEntry: diff.roomStepFromEntry,
       });
       mini.radius = 11;
       mini.baseRadius = 11;
@@ -192,11 +203,15 @@ export function spawnAmbushSecondWave(world: World): void {
       isElite && activeAffix
         ? rollStage3PairedClassicAffix(waveRng, world.room.floorNumber, activeAffix, baseClassic)
         : baseClassic;
-    const spawned = createEnemy(world.allocId(), arch, pos, roomNumber, waveRng, {
+    const diff = resolveWorldDifficultyContext(world);
+    const spawned = createEnemy(world.allocId(), arch, pos, diff.stageIndex, waveRng, {
       isElite,
       eliteAffix: affix,
       hasShield: isElite || waveRng.chance(0.25),
       playerCount: world.playerCount,
+      actOrder: diff.actOrder,
+      stageIndex: diff.stageIndex,
+      roomStepFromEntry: diff.roomStepFromEntry,
     });
     if (activeAffix) assignActiveEliteAffix(spawned, activeAffix);
     world.enemies.push(spawned);

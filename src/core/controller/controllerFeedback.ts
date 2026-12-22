@@ -4,6 +4,7 @@ import { unlockGameplayAchievement } from '../platform/achievements';
 import { hasOpenModalNav } from '../../engine/input/gamepadNavigation';
 import { globalInputDeviceTracker } from '../../engine/input/inputDeviceTracker';
 import { completeOnboardingCue } from '../../systems/diegeticOnboarding';
+import { hasPendingCombatWaves } from '../../systems/waveDirector';
 import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { interactWorldRegionInController } from './controllerWorldRegion';
 import { emitHudNow, type ControllerState } from './controllerState';
@@ -228,7 +229,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     trauma(ctrl, isBoss ? FEEL.shake.trauma.killBoss : isElite ? FEEL.shake.trauma.killElite : FEEL.shake.trauma.killNormal);
     if (isBoss) {
       triggerBossKillAtmospherePulse(ctrl);
-    } else if (!ctrl.world.room.isBonusRoom && ctrl.world.livingEnemyCount() === 0) {
+    } else if (!ctrl.world.room.isBonusRoom && !hasPendingCombatWaves(ctrl.world) && ctrl.world.livingEnemyCount() === 0) {
       slowMo(ctrl, FEEL.slowMo.roomClearScale, FEEL.slowMo.roomClearDurationSec);
     }
   });

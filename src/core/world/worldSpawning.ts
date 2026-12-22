@@ -1,4 +1,5 @@
 import { ARENA_CONFIG } from '../config';
+import { resolveWorldDifficultyContext } from '../difficultyCurve';
 import type { EnemyArchetype } from '../types';
 import type { World } from '../World';
 import { BOSS_TAUNT_DURATION_SEC, getBossConfig, pickBossForStage } from '../../data/bosses';
@@ -15,6 +16,7 @@ import { spawnDirectedEncounter } from '../../systems/encounterDirector';
 import { getRiskPactExtraElites } from '../../systems/decisionNodeEffects';
 import { maybeInjectRivalHunterElite } from '../../systems/factionWorldState';
 import { resetEncounterRuntime } from '../../systems/encounterHooks';
+import { configureRoomWavePlan } from '../../systems/waveDirector';
 import {
   applyBossVariantToBoss,
   resolveBossVariant,
@@ -72,13 +74,12 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
   }
 
   const campaignCtx = getWorldCampaignContext(world);
-  const actMods = campaignCtx.inCampaignExpedition
-    ? computeCampaignActCombatModifiers(campaignCtx.actId, world.rpgProfile)
-    : null;
-
   const stageGraph = getActiveStageGraph(world);
   const stageNode = getCurrentStageNode(world);
-  const stageDef = stageGraph ? getExpeditionStageDef(stageGraph.stageIndex) : null;
+  const activeActId = stageGraph?.actId ?? (campaignCtx.inCampaignExpedition ? campaignCtx.actId : null);
+  const actMods = activeActId ? computeCampaignActCombatModifiers(activeActId, world.rpgProfile) : null;
+  const diff = resolveWorldDifficultyContext(world);
+  const stageDef = getExpeditionStageDef(stageGraph ? stageGraph.stageIndex : diff.stageIndex);
 
   if (world.room.isBossRoom) {
     const incursionDef = world.runtime.activeIncursionProfile
@@ -87,29 +88,28 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
     const isMiniboss = stageNode?.kind === 'miniboss';
     if (incursionDef?.finalBossId && !isMiniboss) {
       const bossPos = world.room.enemySpawns[0] ?? { x: world.room.width * 0.5, y: 240 };
-      spawnArenaBoss(world, incursionDef.finalBossId, bossPos, roomNumber);
+      spawnArenaBoss(world, incursionDef.finalBossId, bossPos, diff.stageIndex);
       return;
     }
-    const campaignAct = actMods ? getCampaignActById(campaignCtx.actId) : null;
+    const campaignAct = activeActId ? getCampaignActById(activeActId) : null;
     const bossCfg = stageNode?.bossArchetypeId
       ? getBossConfig(stageNode.bossArchetypeId, world.room.biomeIndex)
       : campaignAct && world.room.floorNumber === campaignAct.startingStage
         ? getBossConfig(campaignAct.bossId, campaignAct.biomeIndex)
         : pickBossForStage(world.room.biomeIndex, world.seed, world.room.floorNumber);
     const bossPos = world.room.enemySpawns[0] ?? { x: world.room.width * 0.5, y: 240 };
-    const boss = createEnemy(world.allocId(), 'boss', bossPos, roomNumber, spawnRng, {
+    const boss = createEnemy(world.allocId(), 'boss', bossPos, diff.stageIndex, spawnRng, {
       bossArchetype: bossCfg.id,
       bossName: isMiniboss ? `${MINIBOSS_BALANCE.titlePrefix} · ${bossCfg.name}` : bossCfg.name,
       hasShield: true,
       playerCount: world.playerCount,
+      actOrder: diff.actOrder,
+      stageIndex: diff.stageIndex,
+      roomStepFromEntry: diff.roomStepFromEntry,
     });
-    if (actMods) {
-      boss.maxHp = Math.round(boss.maxHp * actMods.enemyHpMult);
-      boss.hp = boss.maxHp;
-      if (actMods.bossShieldMult > 1) {
-        boss.maxShield = Math.round(boss.maxShield * actMods.bossShieldMult);
-        boss.shield = boss.maxShield;
-      }
+    if (actMods && actMods.bossShieldMult > 1) {
+      boss.maxShield = Math.round(boss.maxShield * actMods.bossShieldMult);
+      boss.shield = boss.maxShield;
     }
     if (isMiniboss) {
       boss.maxHp = Math.max(80, Math.round(boss.maxHp * MINIBOSS_BALANCE.hpMult));
@@ -133,8 +133,24 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
     if (world.room.floorNumber >= 6) {
       const escort1 = world.room.enemySpawns[1] ?? { x: 340, y: 200 };
       const escort2 = world.room.enemySpawns[2] ?? { x: world.room.width - 340, y: 200 };
-      world.enemies.push(createEnemy(world.allocId(), 'zigzag', escort1, roomNumber, spawnRng, { hasShield: true, playerCount: world.playerCount }));
-      world.enemies.push(createEnemy(world.allocId(), 'sniper', escort2, roomNumber, spawnRng, { hasShield: true, playerCount: world.playerCount }));
+      world.enemies.push(
+        createEnemy(world.allocId(), 'zigzag', escort1, diff.stageIndex, spawnRng, {
+          hasShield: true,
+          playerCount: world.playerCount,
+          actOrder: diff.actOrder,
+          stageIndex: diff.stageIndex,
+          roomStepFromEntry: diff.roomStepFromEntry,
+        }),
+      );
+      world.enemies.push(
+        createEnemy(world.allocId(), 'sniper', escort2, diff.stageIndex, spawnRng, {
+          hasShield: true,
+          playerCount: world.playerCount,
+          actOrder: diff.actOrder,
+          stageIndex: diff.stageIndex,
+          roomStepFromEntry: diff.roomStepFromEntry,
+        }),
+      );
     }
     return;
   }
@@ -142,11 +158,25 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
   const mutator = world.room.mutator;
   const campaignExtraElite = actMods && spawnRng.chance(actMods.extraEliteChance) ? 1 : 0;
   const riskExtraElite = getRiskPactExtraElites(world);
-  const plan = spawnDirectedEncounter(world, roomNumber, { extraElites: campaignExtraElite + riskExtraElite });
-  const stageIdx = stageGraph?.stageIndex ?? world.room.floorNumber;
+  const plan = spawnDirectedEncounter(world, roomNumber, {
+    extraElites: campaignExtraElite + riskExtraElite,
+    extraEnemyCount: stageDef.extraEnemyCount,
+  });
+  const stageIdx = stageGraph?.stageIndex ?? diff.stageIndex;
   if (stageIdx >= 2 && stageIdx <= 4) {
     maybeInjectRivalHunterElite(world, 'stage_2_4');
   }
+
+  const isStage1Room1 = Boolean(
+    stageGraph
+      ? stageGraph.actOrder === 1 && stageGraph.stageIndex === 1 && stageNode?.id === stageGraph.startNodeId
+      : diff.actOrder === 1 && diff.stageIndex === 1 && diff.roomStepFromEntry === 0,
+  );
+  configureRoomWavePlan(world, {
+    stageExtraEnemyCount: stageDef.extraEnemyCount,
+    isStage1Room1,
+    reinforcementThresholdPct: actMods?.reinforcementThresholdPct,
+  });
 
   if (mutator !== 'none') {
     const meta = ROOM_MUTATOR_MAP[mutator];
@@ -167,5 +197,4 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
     );
   }
   void ARENA_CONFIG;
-  void stageDef;
 }

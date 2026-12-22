@@ -333,6 +333,10 @@ test('Perks occur only at end of stage; Boss at Stage 3 grants perk + unlocks a 
 
   world.enemies = [];
   const p = world.player;
+  for (let step = 0; step < 4 && !world.room.exitGate.unlocked; step++) {
+    updateProgressionSystem(world, 0.95);
+    world.enemies = [];
+  }
   updateProgressionSystem(world, 1 / 60);
   assert.equal(world.room.exitGate.unlocked, true);
 

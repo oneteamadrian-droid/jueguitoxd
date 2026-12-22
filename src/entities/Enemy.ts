@@ -1,9 +1,15 @@
 import { getCoopScaling } from '../core/config';
+import {
+  computeBossEnemyHpScale,
+  computeRegularEnemyHpScale,
+  INTRA_STAGE_MAX_ROOM_STEPS,
+} from '../core/difficultyCurve';
 import { describeRoomProgress } from '../core/room/roomConnectivity';
 import type { BossArchetypeId, EliteAffixId, EnemyArchetype, EnemyEntity, RuleEliteAffixId, Vec2 } from '../core/types';
-import { BOSS_BALANCE, getBossHpStageMultiplier, getStageEnemyHpMultiplier } from '../data/balance';
+import { BOSS_BALANCE } from '../data/balance';
 import { getBossConfig } from '../data/bosses';
 import { ENCOUNTER_CONSTANTS } from '../data/encounters';
+import { EXPEDITION_STAGES_PER_ACT } from '../data/expeditionStages';
 import { NEW_ENEMY_ARCHETYPE_MAP } from '../data/enemyArchetypesNew';
 import type { SeededRng } from '../engine/SeededRng';
 import { normalizeLegacyEnemyOnCreate } from '../systems/enemyAI/legacyRosterOverhaul';
@@ -199,6 +205,12 @@ export interface CreateEnemyOptions {
   bossName?: string;
   playerCount?: number;
   stageNumber?: number;
+  /** Canonical campaign Act order (1..5+). Replaces raw room-ID depth scaling. */
+  actOrder?: number;
+  /** Canonical Stage index within the Act (1..5). */
+  stageIndex?: number;
+  /** Intra-stage room step distance from stage entry (0..3, +8% HP per step capped at +24%). */
+  roomStepFromEntry?: number;
 }
 
 export function createEnemy(
@@ -217,13 +229,29 @@ export function createEnemy(
   const bossCfg = isBoss ? getBossConfig(options.bossArchetype) : null;
   const coop = getCoopScaling(options.playerCount ?? 1);
   const progress = describeRoomProgress(Math.max(1, roomNumber));
-  const stageNumber = options.stageNumber ?? progress.stageNumber;
+  const fallbackStage = Math.max(1, options.stageNumber ?? progress.stageNumber);
+  const actOrder = Math.max(
+    1,
+    options.actOrder ?? (fallbackStage > EXPEDITION_STAGES_PER_ACT ? Math.floor((fallbackStage - 1) / EXPEDITION_STAGES_PER_ACT) + 1 : 1),
+  );
+  const stageIndex = Math.max(
+    1,
+    Math.min(
+      EXPEDITION_STAGES_PER_ACT,
+      options.stageIndex ??
+        (fallbackStage > EXPEDITION_STAGES_PER_ACT ? ((fallbackStage - 1) % EXPEDITION_STAGES_PER_ACT) + 1 : fallbackStage),
+    ),
+  );
+  const roomStepFromEntry = Math.max(
+    0,
+    Math.min(INTRA_STAGE_MAX_ROOM_STEPS, options.roomStepFromEntry ?? Math.max(0, progress.roomInStage - 1)),
+  );
 
-  const normalHpScale = getStageEnemyHpMultiplier(stageNumber, progress.roomInStage) * (1 + (roomNumber - 1) * 0.025);
-  const bossStageScale =
-    getBossHpStageMultiplier(stageNumber) * (1 + (stageNumber - 1) * BOSS_BALANCE.bossExtraStageFactor);
+  // Hostile Act × Stage × intra-stage room step curve (NEVER scales by raw room ID)
+  const normalHpScale = computeRegularEnemyHpScale(actOrder, stageIndex, roomStepFromEntry);
+  const bossStageScale = BOSS_BALANCE.stage1HpMult * computeBossEnemyHpScale(actOrder, stageIndex);
   // +22% relentless hunt base movement tempo from Stage 1 Room 1, bounded by readable speed cap
-  const speedScale = Math.min(1.64, 1.22 + (stageNumber - 1) * 0.055 + (roomNumber - 1) * 0.018);
+  const speedScale = Math.min(1.64, 1.22 + (actOrder - 1) * 0.065 + (stageIndex - 1) * 0.035 + roomStepFromEntry * 0.015);
 
   // Rule-altering elites & Encounter Director squads carry ZERO flat "+X% HP" sponge inflation.
   const zeroBloat = Boolean(ruleAffix || options.noHpBloat);
@@ -324,6 +352,6 @@ export function createEnemy(
     recoilKick: 0,
     trail: [],
   };
-  normalizeLegacyEnemyOnCreate(enemy, stageNumber, progress.roomInStage, roomNumber, eliteHpMult);
+  normalizeLegacyEnemyOnCreate(enemy, stageIndex, roomStepFromEntry + 1, actOrder, eliteHpMult);
   return enemy;
 }

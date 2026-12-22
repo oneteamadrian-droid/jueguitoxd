@@ -208,6 +208,25 @@ export function drawUnifiedTelegraphsEmissive(
     drawTelegraphEmissiveCue(ctx, snapshot.telegraphs[i], pulseClock);
   }
 
+  // Incoming multi-wave reinforcement spawn reticles (0.9s ground + emissive cue in hybrid & Canvas2D)
+  const pendingWaves = world.encounter.pendingWaveTelegraphs ?? [];
+  for (let i = 0; i < pendingWaves.length; i++) {
+    const sp = pendingWaves[i];
+    const progress = Math.max(0, Math.min(1, 1 - sp.timer / Math.max(0.01, sp.maxTimer)));
+    const outerR = (sp.isElite ? 36 : 28) * (1.28 - progress * 0.42);
+    const col = sp.isElite ? '#f43f5e' : '#fbbf24';
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.55 + progress * 0.4;
+    drawCrosshairBrackets(ctx, sp.x, sp.y, Math.max(12, outerR), col, sp.isElite ? 1.8 : 1.4);
+    ctx.strokeStyle = sp.isElite ? '#fde047' : '#38bdf8';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(sp.x, sp.y, Math.max(4, (sp.isElite ? 20 : 14) * (1 - progress * 0.65)), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // Null Sentinel expanding dash-throughable energy rings (crisp emissive double hairline)
   const rings = world.runtime.nullRings;
   for (let i = 0; i < rings.length; i++) {

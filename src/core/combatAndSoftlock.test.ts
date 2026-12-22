@@ -26,6 +26,9 @@ function makeCleanWorld(seed = 'FIX_COMBAT_01', room = 1): World {
   const world = new World(bus, seed);
   world.resetRun(seed, false, room);
   world.enemies = [];
+  world.encounter.totalWaves = 1;
+  world.encounter.wavesSpawned = 1;
+  world.encounter.pendingWaveTelegraphs = [];
   world.room.obstacles = [];
   world.player.x = world.room.width * 0.5;
   world.player.y = world.room.height * 0.5;
@@ -242,7 +245,11 @@ test('Co-op unanimous HUD doorVote resolves and advances room cleanly on the nex
   const routeDoors = world.room.routeDoors ?? [];
   assert.ok(routeDoors.length >= 2, 'Test room must provide at least 2 route doors');
 
-  // Tick 1 unlocks the room
+  // Clear all combat waves to unlock the room
+  for (let step = 0; step < 4 && !world.room.exitGate.unlocked; step++) {
+    updateProgressionSystem(world, 0.95);
+    world.enemies = [];
+  }
   updateProgressionSystem(world, 1 / 60);
   assert.equal(world.room.exitGate.unlocked, true);
 
