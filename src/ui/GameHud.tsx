@@ -109,6 +109,13 @@ export const GameHud: React.FC<GameHudProps> = ({
           onPause={onPause}
         />
         <DiegeticCueOverlay cue={hud.decisions?.onboardingCue} inputMode={inputMode} />
+        {hud.decisions?.activeModal && (
+          <DecisionHudAndModal
+            decisions={hud.decisions}
+            activeWeapon={hud.activeWeapon}
+            onDecisionAction={onDecisionAction}
+          />
+        )}
       </>
     );
   }

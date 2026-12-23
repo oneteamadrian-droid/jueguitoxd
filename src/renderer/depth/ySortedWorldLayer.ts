@@ -13,6 +13,7 @@ import {
   isSolidTacticalProp,
 } from '../../core/world/tacticalRoomProps';
 import { drawPet, drawSinglePlayer } from '../layers/actorsLayer';
+import { drawSquadAlly } from '../layers/squadAllyLayer';
 import {
   getObstaclePropVariant,
   getRoomCornerLightAnchors,
@@ -243,7 +244,7 @@ export function buildRoomYSortQueue(
     });
   }
 
-  // 7. Companion pet
+  // 7. Companion pet & Act 1 squad ally
   if (world.pet) {
     const pet = world.pet;
     const py = lerp(pet.prevY, pet.y, alpha);
@@ -252,6 +253,17 @@ export function buildRoomYSortQueue(
       subLayer: SORT_SUBLAYER.actor,
       stableId: 7001,
       draw: (ctx) => drawPet(ctx, pet, alpha),
+    });
+  }
+  const squadAlly = world.runtime.squadAlly;
+  if (squadAlly && (squadAlly.activeAlly || squadAlly.pendingCharges.length > 0)) {
+    const ally = squadAlly.activeAlly;
+    const ay = ally ? lerp(ally.prevY, ally.y, alpha) : world.player.y;
+    queue.push({
+      footY: ally ? computeActorFootY(ay, ally.radius) : ay + 12,
+      subLayer: SORT_SUBLAYER.actor,
+      stableId: 7002,
+      draw: (ctx) => drawSquadAlly(ctx, world, squadAlly, alpha, clock),
     });
   }
 

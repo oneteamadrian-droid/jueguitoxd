@@ -21,6 +21,7 @@ import type { ActiveRiskPactState, ActiveSacrificePact } from '../../systems/dec
 import type { FactionWorldRuntimeState } from '../../systems/factionWorldState';
 import type { ReactiveEventId } from '../../data/reactiveEvents';
 import type { CrucibleRunSavePayload } from '../crucibleEndgameTypes';
+import type { SquadAllyRunState } from '../../systems/squadAllySystem';
 
 export const RUN_SAVE_SCHEMA_VERSION = 1 as const;
 export const RUN_SAVE_STORAGE_KEY = 'jueguitoxd.runSuspend.v1';
@@ -130,4 +131,6 @@ export interface RunSuspendSaveV1 {
   factionWorldFlags?: FactionWorldRuntimeState;
   /** Optional Phase 2 Rift Crisis endgame state (backward-compatible). */
   crucibleEndgame?: CrucibleRunSavePayload;
+  /** Optional Act 1 Squad Ally state, decision and buff (backward-compatible). */
+  squadAlly?: SquadAllyRunState | null;
 }

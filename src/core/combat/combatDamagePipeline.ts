@@ -15,6 +15,7 @@ import { getRelicCritChance, getRelicCritMultiplier, getRelicDamageMultiplier } 
 import { getEnemyVerbDamageMultiplier } from '../../systems/enemyAI/verbCounterplayHooks';
 import { getArenaBossDamageMultiplier } from '../../systems/enemyAI/arenaBossAI';
 import { computeClassSkillDamageMultiplier } from '../../systems/skills/skillCombatHooks';
+import { getSquadSacrificeDamageBonusPct } from '../../systems/squadAllySystem';
 import { applyExtendedAffixDamageMitigation } from '../rpg/rpgEncounterDirector';
 import { computeItemizationCombatBonuses } from '../rpg/rpgItemization';
 import type { EnemyEntity, PlayerEntity } from '../types';
@@ -56,7 +57,7 @@ export interface CombatDamageResolution {
  * Computes Layer 2 (additive) and non-enemy Layer 3 (itemization multiplicative) contributions
  * from the player's cached stats without applying any premature soft cap.
  */
-export function computePlayerDamageComponents(player: PlayerEntity): {
+export function computePlayerDamageComponents(player: PlayerEntity, extraAdditivePct = 0): {
   additiveMult: number;
   itemizationMult: number;
 } {
@@ -66,7 +67,7 @@ export function computePlayerDamageComponents(player: PlayerEntity): {
   const buildAdditivePct = snap
     ? (snap.additiveDamagePct ?? Math.max(-0.5, snap.damageMult - 1))
     : (player.rpgBonuses?.baseDamagePct ?? 0);
-  const additiveMult = Math.max(0.4, +(1 + coreRelicBonus + expandedDamagePct + buildAdditivePct).toFixed(4));
+  const additiveMult = Math.max(0.4, +(1 + coreRelicBonus + expandedDamagePct + buildAdditivePct + extraAdditivePct).toFixed(4));
   const itemizationMult = snap ? snap.itemBonuses.damageMult : computeItemizationCombatBonuses(player).damageMult;
   return { additiveMult, itemizationMult };
 }
@@ -131,8 +132,11 @@ export function resolveCombatDamage(input: ResolveCombatDamageInput): CombatDama
     }
   }
 
-  // Layer 2: Additive damage bonuses (O(1) cached relics + RPG/equipment/build additive)
-  const { additiveMult, itemizationMult } = computePlayerDamageComponents(player);
+  // Layer 2: Additive damage bonuses (O(1) cached relics + RPG/equipment/build + Act 1 sacrifice buff)
+  const { additiveMult, itemizationMult } = computePlayerDamageComponents(
+    player,
+    getSquadSacrificeDamageBonusPct(world),
+  );
 
   // Layer 3: Multiplicative modifiers (itemization * class skill statuses/keystones BEFORE 4.2x cap)
   const classSkillMult = computeClassSkillDamageMultiplier(world, player, enemy, isReflexCrit);

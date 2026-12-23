@@ -23,6 +23,7 @@ import {
 } from '../data/decisionNodes';
 import type { ReactiveEventId } from '../data/reactiveEvents';
 import type { IncursionProfileId } from '../data/incursionProfiles';
+import type { SquadAllyId } from '../data/squadAllies';
 import { RELIC_CATALOG, type RelicId } from '../data/relics';
 import {
   ALL_RUN_FANTASY_IDS,
@@ -83,10 +84,11 @@ export interface CoopDecisionVoteState {
 }
 
 export interface ActiveDecisionModalState {
-  kind: 'shrine' | 'wager' | 'camp_forge' | 'risk_pact' | 'reactive_event' | 'waypoint';
+  kind: 'shrine' | 'wager' | 'camp_forge' | 'risk_pact' | 'reactive_event' | 'waypoint' | 'squad_breach';
   nodeId: string;
   eventId?: ReactiveEventId;
   incursionProfile?: IncursionProfileId;
+  squadAllyId?: SquadAllyId;
   ownerSlot?: number;
   vote?: CoopDecisionVoteState | null;
 }

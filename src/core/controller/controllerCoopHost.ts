@@ -15,6 +15,7 @@ import { updateCollisionSystem } from '../../systems/CollisionSystem';
 import { updateEnemyAISystem } from '../../systems/EnemyAISystem';
 import { updateMovementSystem } from '../../systems/MovementSystem';
 import { updatePetSystem } from '../../systems/PetSystem';
+import { updateSquadAllySystem } from '../../systems/squadAllySystem';
 import { beginRelicTick, updateRelicSystem } from '../../systems/RelicSystem';
 import { updateWeaponSystem } from '../../systems/WeaponSystem';
 import { updateClassSkillRuntime } from '../../systems/skills/classActiveSkills';
@@ -88,9 +89,14 @@ export function runSquadSystems(ctrl: GameController, state: ControllerState, dt
     }
   }
 
-  // The companion pet follows (and heals) the first squad member still standing.
+  // The companion pet & Act 1 squad ally follow the first squad member still standing.
   const lead = w.livingPlayers()[0];
-  if (lead) w.withPlayer(lead, () => updatePetSystem(w, dt));
+  if (lead) {
+    w.withPlayer(lead, () => {
+      updatePetSystem(w, dt);
+      updateSquadAllySystem(w, dt);
+    });
+  }
   updateEnemyAISystem(w, ctrl.input.pointer, dt, false);
   updateRelicSystem(w, dt);
   updateClassSkillRuntime(w, dt);

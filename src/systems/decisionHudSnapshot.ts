@@ -7,6 +7,7 @@ import type { HudDecisionSnapshot } from '../core/hudTypes';
 import type { World } from '../core/World';
 import { RISK_PACT_MAP, SACRIFICE_PACT_MAP, TACTICAL_MODULATOR_MAP } from '../data/decisionNodes';
 import { ARENA_BOSS_MAP } from '../data/arenaBosses';
+import { SQUAD_ALLY_MAP } from '../data/squadAllies';
 import { WEAPON_META_MAP } from '../data/weapons';
 import { getEffectiveWeaponFantasyTags } from './decisionNodeEffects';
 import { resolveBossPhaseNotches } from './crucibleHudLogic';
@@ -87,6 +88,7 @@ export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
       nodeId: modal.nodeId,
       eventId: modal.eventId,
       ...(modal.incursionProfile ? { incursionProfile: modal.incursionProfile } : {}),
+      ...(modal.squadAllyId ? { squadAllyId: modal.squadAllyId } : {}),
       wagerPreview: modal.kind === 'shrine' ? previewWagerAltar(world, modal.nodeId) : undefined,
       eventView,
       vote: modal.vote
@@ -128,6 +130,20 @@ export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
     pendingMeltDraft: fs?.pendingMeltDraft ? [...fs.pendingMeltDraft] : null,
     spareRelicIds: listSpareRelicsForMelt(world, local.slot),
     activeModal: modalView,
+    squadAlly: (() => {
+      const sa = world.runtime.squadAlly;
+      if (!sa || !sa.assignedAllyId) return null;
+      const def = SQUAD_ALLY_MAP[sa.assignedAllyId];
+      return {
+        id: def.id,
+        name: def.name,
+        role: def.role,
+        callsign: def.callsign,
+        accentColor: def.accentColor,
+        decision: sa.decision,
+        sacrificeBonusPct: Math.round(sa.sacrificeDamageBonusPct * 100),
+      };
+    })(),
     departureBlessingAvailable: fw.departureBlessingAvailable,
     hubDialogueLine: fw.hubDialogueLine,
     dominantFactionId: fw.dominantFactionId,

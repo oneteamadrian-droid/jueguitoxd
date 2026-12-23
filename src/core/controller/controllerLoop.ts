@@ -12,7 +12,8 @@ import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controller
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import { radioOnDefeat } from './controllerRadioComms';
 import { stepWorldRegionInController } from './controllerWorldRegion';
-import { tickDecisionModalVote } from './controllerDecisions';
+import { openDecisionSquadBreach, tickDecisionModalVote } from './controllerDecisions';
+import { shouldOpenSquadBreachDecision } from '../../systems/squadAllySystem';
 import {
   ATMOSPHERE_CONFIG,
   ensureAtmosphereRuntime,
@@ -171,6 +172,15 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
       enterUpgradePhase(ctrl, state);
       emitHudNow(ctrl, state);
     }
+  } else if (
+    !ctrl.world.pendingRelicDraft &&
+    ctrl.fsm.is('playing') &&
+    !ctrl.world.runtime.decisions?.activeModal &&
+    shouldOpenSquadBreachDecision(ctrl.world)
+  ) {
+    openDecisionSquadBreach(ctrl, state);
+    ctrl.input.endFixedStep();
+    return;
   } else if (outcome.enterUpgradeDraft) {
     ctrl.audio.setMusicState('explore', ctrl.world.room.biomeId, false);
     ctrl.input.clearAll();

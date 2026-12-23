@@ -1,0 +1,80 @@
+/**
+ * Act 1 Squad Allies static catalog & closed balance parameters.
+ * Pure static data (imports only types from `src/core/types.ts`).
+ */
+
+export const SQUAD_ALLY_IDS = ['ilsa', 'teo'] as const;
+export type SquadAllyId = (typeof SQUAD_ALLY_IDS)[number];
+
+export function isSquadAllyId(value: unknown): value is SquadAllyId {
+  return value === 'ilsa' || value === 'teo';
+}
+
+export interface SquadAllyDef {
+  readonly id: SquadAllyId;
+  readonly name: string;
+  readonly role: string;
+  readonly callsign: string;
+  readonly followOffsetPx: number;
+  readonly abilityCooldownSec: number;
+  readonly radius: number;
+  readonly accentColor: string;
+  readonly rimTint: 'cyan' | 'amber';
+}
+
+export const SQUAD_ALLIES: readonly SquadAllyDef[] = [
+  {
+    id: 'ilsa',
+    name: 'Ilsa',
+    role: 'Escudera',
+    callsign: 'ILSA',
+    followOffsetPx: 56,
+    abilityCooldownSec: 6.5,
+    radius: 14,
+    accentColor: '#22d3ee',
+    rimTint: 'cyan',
+  },
+  {
+    id: 'teo',
+    name: 'Teo',
+    role: 'Zapador',
+    callsign: 'TEO',
+    followOffsetPx: 64,
+    abilityCooldownSec: 7.0,
+    radius: 14,
+    accentColor: '#f59e0b',
+    rimTint: 'amber',
+  },
+] as const;
+
+export const SQUAD_ALLY_MAP: Readonly<Record<SquadAllyId, SquadAllyDef>> = {
+  ilsa: SQUAD_ALLIES[0],
+  teo: SQUAD_ALLIES[1],
+};
+
+export const ILSA_SHIELD_PULSE = {
+  cooldownSec: 6.5,
+  radius: 72,
+  durationSec: 1.2,
+} as const;
+
+export const TEO_SATCHEL_CHARGE = {
+  cooldownSec: 7.0,
+  fuseSec: 0.7,
+  radius: 76,
+  damage: 28,
+  stunSec: 0.6,
+} as const;
+
+export const SQUAD_BREACH_DECISION = {
+  nodeId: 'act1_bastion_gate_breach',
+  title: 'La Puerta del Bastión',
+  preserveOptionId: 'preserve',
+  preserveLabel: 'Aguantar la puerta',
+  preserveSummary: 'Tu aliado sigue combatiendo contigo el resto del Acto I (-30% enfriamiento de habilidad).',
+  sacrificeOptionId: 'sacrifice',
+  sacrificeLabel: 'Cerrar la compuerta',
+  sacrificeSummary: 'Pierdes al aliado al instante; curación completa y +25% de daño de arma durante el Acto I.',
+  preserveCooldownMult: 0.7,
+  sacrificeDamageBonusPct: 0.25,
+} as const;

@@ -18,6 +18,11 @@ import { activatePendingRoomEcho } from '../../systems/relicMobilityHooks';
 import { onEquipmentRoomEnter } from '../../systems/rpg/equipmentCombatHooks';
 import { applyDecisionRoomEntryEffects } from '../../systems/decisionNodeEffects';
 import { decayDecisionsOnStageOrSectorAdvance } from '../../systems/decisionNodeRuntime';
+import {
+  markSquadBreachOnStageRoomCleared,
+  recruitAct1SquadAlly,
+  repositionSquadAllyAtSpawn,
+} from '../../systems/squadAllySystem';
 import { hasPendingCombatWaves } from '../../systems/waveDirector';
 import { ARENA_CONFIG } from '../config';
 import { oppositeDirection } from '../RoomGenerator';
@@ -114,6 +119,7 @@ function placeSquadSafelyAtEntry(world: World): void {
     world.pet.vx = 0;
     world.pet.vy = 0;
   }
+  repositionSquadAllyAtSpawn(world);
 }
 
 export function getActiveStageGraph(world: World): StageGraph | null {
@@ -258,6 +264,7 @@ export function beginStageExpedition(
   world.route.biomeOverrideIndex = resolvedBiomeIndex;
   world.route.visitedNodeIds = [];
   enterStageNode(world, graph.startNodeId, 'south', true);
+  recruitAct1SquadAlly(world, act.id, stageIndex);
   return graph;
 }
 
@@ -312,5 +319,6 @@ export function onStageRoomCleared(world: World): void {
       );
     }
   }
+  markSquadBreachOnStageRoomCleared(world);
   saveCurrentStageRoomState(world);
 }

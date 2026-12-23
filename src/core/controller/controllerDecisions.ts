@@ -52,6 +52,12 @@ import {
   handleCrucibleDecisionAction,
   type CrucibleDecisionAction,
 } from './controllerCrucibleActions';
+import { SQUAD_ALLY_MAP, SQUAD_BREACH_DECISION } from '../../data/squadAllies';
+import {
+  getActiveSquadAllyId,
+  resolveSquadBreachDecision,
+} from '../../systems/squadAllySystem';
+import { radioOnSquadDecision } from './controllerRadioComms';
 
 export type DecisionActionPayload =
   | { kind: 'close_modal' }
@@ -79,6 +85,7 @@ export type DecisionActionPayload =
   | { kind: 'tactical_ping'; pingKind?: TacticalPingKind; x?: number; y?: number }
   | { kind: 'complete_onboarding'; cueId: DiegeticCueId }
   | { kind: 'reset_onboarding' }
+  | { kind: 'resolve_squad_breach'; choice: 'preserve' | 'sacrifice' }
   | CrucibleDecisionAction;
 
 function finalizeModalChoice(ctrl: GameController, state: ControllerState, optionId: string): void {
@@ -126,7 +133,48 @@ function finalizeModalChoice(ctrl: GameController, state: ControllerState, optio
     const incProfile = modal.incursionProfile ?? null;
     ds.activeModal = null;
     ctrl.launchExpeditionFromHub(undefined, incProfile);
+  } else if (modal.kind === 'squad_breach') {
+    const outcome = optionId === SQUAD_BREACH_DECISION.sacrificeOptionId ? 'sacrificed' : 'preserved';
+    applySquadBreachChoice(ctrl, state, outcome);
   }
+}
+
+function applySquadBreachChoice(
+  ctrl: GameController,
+  state: ControllerState,
+  outcome: 'preserved' | 'sacrificed',
+): boolean {
+  const ds = ensureDecisionWorldState(ctrl.world);
+  const res = resolveSquadBreachDecision(ctrl.world, outcome);
+  if (!res.ok || !res.allyId) return false;
+  ds.activeModal = null;
+  if (outcome === 'preserved') {
+    ctrl.audio.playSynergyActivated();
+    notify(state, `✦ ${SQUAD_ALLY_MAP[res.allyId].name} aguanta la puerta (-30% CD)`);
+  } else {
+    ctrl.audio.playBossIntroStinger();
+    notify(state, `▲ Compuerta cerrada · Curación completa y +25% daño de arma`);
+  }
+  checkpointCalmRoom(ctrl, state);
+  blurActiveElement();
+  emitHudNow(ctrl, state);
+  radioOnSquadDecision(ctrl, state, outcome, res.allyId);
+  return true;
+}
+
+export function openDecisionSquadBreach(ctrl: GameController, state: ControllerState): boolean {
+  const allyId = getActiveSquadAllyId(ctrl.world);
+  if (!allyId) return false;
+  const ds = ensureDecisionWorldState(ctrl.world);
+  ds.activeModal = {
+    kind: 'squad_breach',
+    nodeId: SQUAD_BREACH_DECISION.nodeId,
+    squadAllyId: allyId,
+    vote: null,
+  };
+  ctrl.input.clearAll();
+  emitHudNow(ctrl, state);
+  return true;
 }
 
 export function openDecisionShrine(ctrl: GameController, state: ControllerState, nodeId: string): void {
@@ -219,10 +267,15 @@ export function dispatchDecisionAction(
   const slot = ('slot' in action && action.slot !== undefined ? action.slot : ctrl.world.localSlot);
 
   if (action.kind === 'close_modal') {
+    if (ds.activeModal?.kind === 'squad_breach') return { ok: false };
     ds.activeModal = null;
     blurActiveElement();
     emitHudNow(ctrl, state);
     return { ok: true };
+  }
+  if (action.kind === 'resolve_squad_breach') {
+    const outcome = action.choice === 'sacrifice' ? 'sacrificed' : 'preserved';
+    return { ok: applySquadBreachChoice(ctrl, state, outcome) };
   }
   if (action.kind === 'open_shrine') {
     openDecisionShrine(ctrl, state, action.nodeId);
