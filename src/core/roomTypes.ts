@@ -178,7 +178,8 @@ export interface RoomEncounterRuntime {
   ambushWave: 1 | 2;
   ambushTotalWaves: 1 | 2;
   ambushDelayTimer: number;
-  ambushRewardGranted: boolean;
+  /** Set while the queued/open relic draft is the room's door reward (selects its tier, rerolls included). */
+  doorRelicDraftActive?: boolean;
   initialEnemyCount?: number;
   midRoomReinforcementsSpawned?: boolean;
   heavyAttackGlobalCd?: number;

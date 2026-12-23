@@ -6,7 +6,6 @@ import { findSafeArenaPosition } from '../core/world/worldGeometry';
 import { ENCOUNTER_CONSTANTS, ROOM_MUTATOR_MAP, rollEliteAffix } from '../data/encounters';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
-import { createPickup } from '../entities/Pickup';
 import { onEnemyKilledRpgAndAffix, updateExtendedEliteAffixTick } from '../core/rpg/rpgEncounterDirector';
 import { ensureSafeSpawnClearance } from './encounterDirector';
 import { assignActiveEliteAffix, rollActiveEliteAffix, rollStage3PairedClassicAffix } from './enemyAI/eliteActiveAffixes';
@@ -22,7 +21,6 @@ export function resetEncounterRuntime(world: World, mutator: RoomMutatorId): voi
     ambushWave: 1,
     ambushTotalWaves: mutator === 'ambush_waves' ? 2 : 1,
     ambushDelayTimer: 0,
-    ambushRewardGranted: false,
     initialEnemyCount: 0,
     midRoomReinforcementsSpawned: false,
     heavyAttackGlobalCd: 0,
@@ -225,26 +223,4 @@ export function spawnAmbushSecondWave(world: World): void {
     meta.accentColor,
     1.22,
   );
-}
-
-export function spawnEliteHuntClearReward(world: World): void {
-  const cx = world.room.width * 0.5;
-  const cy = world.room.height * 0.5;
-  world.pickups.push(createPickup(world.allocId(), 'vitality', cx, cy - 18, 0, -45, 1));
-  for (let k = 0; k < 3; k++) {
-    const a = (k * Math.PI * 2) / 3;
-    world.pickups.push(
-      createPickup(
-        world.allocId(),
-        'shard',
-        cx,
-        cy,
-        Math.cos(a) * 95,
-        Math.sin(a) * 95,
-        7 + world.room.floorNumber * 3,
-      ),
-    );
-  }
-  world.spawnShockwave(cx, cy, 120, '#f43f5e', 0.4);
-  world.spawnFloatingText(cx, cy - 48, '★ CAZA COMPLETADA · CURACIÓN + ORO', '#fbbf24', 1.15);
 }

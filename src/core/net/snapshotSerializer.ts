@@ -1,3 +1,4 @@
+import { getCurrentStageNode } from '../expedition/stageRoomPersistence';
 import { buildNetHubSnapshot } from '../hub/cityHubState';
 import { buildNetWorldRegionSnapshot } from '../worldRegion/worldRegionNetSync';
 import { buildNetTacticalProps } from '../world/tacticalRoomProps';
@@ -285,8 +286,10 @@ export function buildNetSnapshot(
       gashaponExploded: room.gashapon?.exploded,
       obeliskState: room.challengeObelisk?.state,
       obeliskWave: room.challengeObelisk?.currentWave,
-      npcUses: room.npc?.usesLeft,
+      npc: room.npc ? { ...room.npc } : undefined,
+      weaponDrop: room.weaponDrop && !room.weaponDrop.collected ? { ...room.weaponDrop } : undefined,
       weaponDropCollected: room.weaponDrop?.collected,
+      doorRewardClaimed: getCurrentStageNode(world)?.doorRewardClaimed,
       secretWallOpened: room.secretWall?.opened,
       narrativeUsed: room.narrativeLandmark?.used,
     },

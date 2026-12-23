@@ -7,6 +7,7 @@ import {
 import type { EnemyEntity, UpgradeOption } from '../types';
 import type { World } from '../World';
 import { computeRerollCost } from '../../data/balance';
+import { DOOR_REWARD_BALANCE } from '../../data/doorRewards';
 import { computeActiveTagSynergies } from '../../data/relics';
 import { rollWeightedWeaponDrop } from '../../data/weapons';
 import { SeededRng } from '../../engine/SeededRng';
@@ -15,6 +16,7 @@ import {
   skipUpgradeForGold as skipRelicDraftForGold,
   type RelicDraftTier,
 } from '../../systems/RelicSystem';
+import { isUpgradedDoorRelicDraft } from '../../systems/combatDoorRewards';
 import { applyUpgradeOption } from '../../systems/upgradeDescriptors';
 
 import { computeBuildCombatSnapshot } from '../rpg/rpgBuilds';
@@ -32,7 +34,8 @@ export function getRerollCost(world: World): number {
 function inferDraftTier(contextKey: string): RelicDraftTier {
   if (contextKey.startsWith('room1')) return 'room1_build_defining';
   if (contextKey.startsWith('sealed')) return 'rare_epic';
-  if (contextKey.startsWith('obelisk') || contextKey.startsWith('ambush') || contextKey.startsWith('secret')) {
+  if (contextKey === 'door_upgraded') return DOOR_REWARD_BALANCE.mutatedRelicTier;
+  if (contextKey.startsWith('obelisk') || contextKey.startsWith('secret')) {
     return 'boss_major';
   }
   return 'standard';
@@ -128,7 +131,9 @@ export function rerollUpgradeChoices(world: World): boolean {
         ? 'boss_major'
         : isRoom1Draft
           ? 'room1_build_defining'
-          : 'standard';
+          : world.upgradeMode === 'relic_draft' && isUpgradedDoorRelicDraft(world)
+            ? DOOR_REWARD_BALANCE.mutatedRelicTier
+            : 'standard';
     world.upgradeChoices = buildRelicDraftOptions(world, world.player, 3, rerollRng, prevIds, tier);
   }
 

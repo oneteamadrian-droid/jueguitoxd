@@ -111,7 +111,6 @@ export function createDefaultEncounterRuntime(): RoomEncounterRuntime {
     ambushWave: 1,
     ambushTotalWaves: 1,
     ambushDelayTimer: 0,
-    ambushRewardGranted: false,
   };
 }
 

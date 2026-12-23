@@ -14,8 +14,11 @@ import {
   type StageMinimapNode,
   type StageMinimapSnapshot,
 } from '../../data/expeditionStages';
+import { formatDoorReward } from '../../data/doorRewards';
+import { ROOM_MUTATOR_MAP } from '../../data/encounters';
 import { rollWeightedWeaponDrop } from '../../data/weapons';
 import { SeededRng } from '../../engine/SeededRng';
+import { getDoorWeaponRarityShift } from '../../systems/combatDoorRewards';
 import { ARENA_CONFIG } from '../config';
 import { generateBonusRoomLayout, generateRoomLayout, oppositeDirection } from '../RoomGenerator';
 import { buildDoorExclusionZone, buildExitGate, rectsOverlap } from '../room/roomGeometry';
@@ -23,14 +26,16 @@ import { computeRpgDerivedBonuses } from '../rpg/rpgCharacter';
 import { rollWeaponItemInstance } from '../rpg/rpgItemization';
 import type { ExitDirection, RoomLayout, RoomShape, Vec2 } from '../types';
 import type { World } from '../World';
-import type { PhysicalRouteDoor } from '../world/runDoors';
+import { DOOR_REWARD_META, type PhysicalRouteDoor } from '../world/runDoors';
 import type { ActNodeKind, DoorRewardKind } from '../world/runMap';
-import type { CardinalDir, StageGraph, StageGraphNode } from './stageGraphGenerator';
+import { findSafeArenaPosition } from '../world/worldGeometry';
+import { isDoorRewardNode, type CardinalDir, type StageGraph, type StageGraphNode } from './stageGraphGenerator';
 
 const CARDINAL_ORDER: readonly CardinalDir[] = ['north', 'east', 'south', 'west'];
 const OPEN_CENTER_SHAPES: readonly RoomShape[] = ['octagonal', 'cross', 'gallery'];
 
 function nodeRewardKind(node: StageGraphNode): DoorRewardKind {
+  if (node.doorReward) return node.doorReward;
   if (node.kind === 'miniboss' || node.kind === 'boss') return 'boss';
   if (node.kind === 'elite') return 'elite';
   if (node.kind === 'shop') return node.npcKind === 'healer' ? 'heal' : 'forge';
@@ -73,6 +78,24 @@ function pickUnusedWallForPortal(node: StageGraphNode, entryDir: ExitDirection):
   return CARDINAL_ORDER.find((d) => !node.neighbors[d]) ?? preferred;
 }
 
+/** Promise shown on the door of an uncleared combat/elite room: reward glyph, exact text and mutator. */
+function buildDoorPromise(
+  graph: StageGraph,
+  target: StageGraphNode,
+): Pick<PhysicalRouteDoor, 'glyph' | 'accentColor' | 'sublabel' | 'rewardLabel' | 'mutatorId'> | null {
+  if (!target.doorReward || target.cleared) return null;
+  const mutatorId = target.mutator && target.mutator !== 'none' ? target.mutator : undefined;
+  const reward = DOOR_REWARD_META[target.doorReward];
+  const rewardLabel = formatDoorReward(target.doorReward, Boolean(mutatorId), graph.stageIndex);
+  return {
+    glyph: reward.glyph,
+    accentColor: target.kind === 'elite' ? STAGE_NODE_META.elite.color : reward.accentColor,
+    sublabel: mutatorId ? ROOM_MUTATOR_MAP[mutatorId].shortDesc : 'Sin mutador.',
+    rewardLabel,
+    ...(mutatorId ? { mutatorId } : {}),
+  };
+}
+
 export function buildCardinalStageDoors(
   graph: StageGraph,
   node: StageGraphNode,
@@ -110,6 +133,7 @@ export function buildCardinalStageDoors(
       sublabel,
       glyph: meta.glyph,
       accentColor: target.cleared ? '#2ea893' : meta.color,
+      ...buildDoorPromise(graph, target),
     });
   }
 
@@ -196,10 +220,35 @@ export function generateFreshStageNodeLayout(
     }
   } else {
     const shape = shapeRng.pick(OPEN_CENTER_SHAPES);
-    layout = generateRoomLayout(seedTag, node.kind === 'elite' ? 3 : 1, entryDir, undefined, graph.biomeIndex, shape);
+    const doorDirections = CARDINAL_ORDER.filter((d) => node.neighbors[d]);
+    if (node.isStageExit) doorDirections.push(pickUnusedWallForPortal(node, entryDir));
+    // Room 1 (no random NPCs/pedestals) or 3 (elite): eligibility is explicit, never a progression index.
+    layout = generateRoomLayout(seedTag, node.kind === 'elite' ? 3 : 1, entryDir, undefined, graph.biomeIndex, shape, {
+      mutator: node.mutator ?? 'none',
+      ...(isDoorRewardNode(node)
+        ? {
+            secretWall: {
+              seed: seedTag,
+              doorDirections,
+              extraChanceBonus: computeRpgDerivedBonuses(world.rpgProfile).secretChanceBonus,
+            },
+          }
+        : {}),
+    });
     layout.isEliteRoom = node.kind === 'elite';
     layout.isBossRoom = false;
     layout.riskSkulls = STAGE_NODE_META[node.kind].riskSkulls;
+    if (node.kind === 'elite' && !layout.weaponDrop) {
+      const wRng = new SeededRng(`${seedTag}:elite_weapon`);
+      const pos = findSafeArenaPosition(layout, layout.width * 0.5, layout.height * 0.5, 30);
+      layout.weaponDrop = {
+        weaponId: rollWeightedWeaponDrop(wRng, graph.stageIndex, ['flick'], 'pedestal'),
+        x: pos.x,
+        y: pos.y,
+        radius: 26,
+        collected: false,
+      };
+    }
   }
 
   layout.roomNumber = uniqueNum;
@@ -219,6 +268,7 @@ export function generateFreshStageNodeLayout(
       world.rpgProfile.attributes.luck,
       bonuses.lootRarityShift,
       'Pedestal',
+      getDoorWeaponRarityShift(node),
     );
   }
   buildCardinalStageDoors(graph, node, layout);

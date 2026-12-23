@@ -1,4 +1,4 @@
-import { rollRoomMutator } from '../../data/encounters';
+import { rollRoomMutator, type RoomMutatorId } from '../../data/encounters';
 import { OBSTACLE_SIZE_CHOICES } from '../../data/roomTemplates';
 import { rollWeightedWeaponDrop } from '../../data/weapons';
 import { ARENA_CONFIG } from '../config';
@@ -14,15 +14,28 @@ import type {
   RoomNpcEntity,
   RoomNpcKind,
   RoomShape,
+  SecretWallEntity,
   Vec2,
   WeaponDropEntity,
 } from '../types';
 import { SeededRng } from '../../engine/SeededRng';
 import { computeRoomRiskSkulls, rollSecretWallForRoom } from '../world/runMap';
+import { rollValidatedSecretWallForRoom } from '../world/secretRooms';
 import { pickDynamicMapAesthetic, type RoomProgressInfo } from './roomConnectivity';
 import { findClearPoint, pickBiomeHazardKind, pointInsideObstacles, rectsOverlap } from './roomGeometry';
 import { buildGalleryColonnadeObstacles } from './roomShapes';
 import { generateRoomTacticalProps, pickRoomVisualTheme } from '../world/tacticalRoomProps';
+
+/**
+ * Explicit eligibility for rooms whose `roomNumber` says nothing about their real position (stage graph nodes).
+ * `roomNumber` also drives boss/elite detection, so it must never be raised just to unlock mutators or secret walls.
+ */
+export interface RoomGenerationOptions {
+  /** Pre-rolled mutator, used instead of rolling one from `roomNumber`. */
+  mutator?: RoomMutatorId;
+  /** Rolls a secret wall regardless of `roomNumber`, clear of every listed door. */
+  secretWall?: { seed: string; doorDirections: readonly ExitDirection[]; extraChanceBonus: number };
+}
 
 export interface CombatRoomBuildContext {
   roomNumber: number;
@@ -45,6 +58,52 @@ export interface CombatRoomBuildContext {
   floorDetails: FloorDetail[];
   baseRng: SeededRng;
   forcedNpc?: RoomNpcKind;
+  options?: RoomGenerationOptions;
+}
+
+/** Adds the 4 extra explosive barrels of a `volatile_arena` room to `hazardSpawns`. */
+export function addVolatileArenaBarrels(
+  rng: SeededRng,
+  room: { width: number; height: number; wall: number; playerSpawn: Vec2 },
+  hazardSpawns: RoomLayout['hazardSpawns'],
+  solids: readonly ObstacleRect[],
+  enemySpawns: readonly Vec2[],
+  npc: Vec2 | null,
+): void {
+  const { width, height, wall, playerSpawn } = room;
+  let extraAdded = 0;
+  for (let tries = 0; tries < 70 && extraAdded < 4; tries++) {
+    const hx = Math.round(rng.range(wall + 96, width - wall - 96));
+    const hy = Math.round(rng.range(wall + 96, height - wall - 96));
+    if (Math.hypot(hx - playerSpawn.x, hy - playerSpawn.y) < 180) continue;
+    if (pointInsideObstacles(hx, hy, 46, solids)) continue;
+    if (hazardSpawns.some((h) => Math.hypot(h.x - hx, h.y - hy) < 96)) continue;
+    if (npc && Math.hypot(npc.x - hx, npc.y - hy) < 90) continue;
+    if (enemySpawns.some((e) => Math.hypot(e.x - hx, e.y - hy) < 60)) continue;
+    hazardSpawns.push({ kind: 'explosive', x: hx, y: hy });
+    extraAdded += 1;
+  }
+}
+
+function rollEligibleSecretWall(
+  ctx: CombatRoomBuildContext,
+  eligibility: NonNullable<RoomGenerationOptions['secretWall']>,
+): SecretWallEntity | null {
+  return rollValidatedSecretWallForRoom({
+    runSeed: eligibility.seed,
+    stageNumber: ctx.floorNumber,
+    roomNumber: 2, // First number open to secret walls; the per-node seed is what makes each roll unique.
+    roomInStage: 0, // Stage graph rooms have no fixed order, so none is the "guaranteed" one.
+    isBossRoom: false,
+    isBonusRoom: false,
+    entryDirection: ctx.entryDirection,
+    occupiedDirections: eligibility.doorDirections,
+    width: ctx.width,
+    height: ctx.height,
+    wall: ctx.wall,
+    wallBlocks: ctx.wallBlocks,
+    extraChanceBonus: eligibility.extraChanceBonus,
+  });
 }
 
 export function buildProceduralCombatCandidate(
@@ -72,6 +131,7 @@ export function buildProceduralCombatCandidate(
     floorDetails,
     baseRng,
     forcedNpc,
+    options,
   } = ctx;
 
   const rng = baseRng.fork(attempt);
@@ -224,20 +284,9 @@ export function buildProceduralCombatCandidate(
   }
 
   const mutatorRng = baseRng.fork(909);
-  const mutator = rollRoomMutator(mutatorRng, roomNumber, false, false);
+  const mutator = options?.mutator ?? rollRoomMutator(mutatorRng, roomNumber, false, false);
   if (mutator === 'volatile_arena') {
-    let extraAdded = 0;
-    for (let tries = 0; tries < 70 && extraAdded < 4; tries++) {
-      const hx = Math.round(mutatorRng.range(wall + 96, width - wall - 96));
-      const hy = Math.round(mutatorRng.range(wall + 96, height - wall - 96));
-      if (Math.hypot(hx - playerSpawn.x, hy - playerSpawn.y) < 180) continue;
-      if (pointInsideObstacles(hx, hy, 46, allSolids)) continue;
-      if (hazardSpawns.some((h) => Math.hypot(h.x - hx, h.y - hy) < 96)) continue;
-      if (npc && Math.hypot(npc.x - hx, npc.y - hy) < 90) continue;
-      if (enemySpawns.some((e) => Math.hypot(e.x - hx, e.y - hy) < 60)) continue;
-      hazardSpawns.push({ kind: 'explosive', x: hx, y: hy });
-      extraAdded += 1;
-    }
+    addVolatileArenaBarrels(mutatorRng, ctx, hazardSpawns, allSolids, enemySpawns, npc);
   }
 
   const seedTag = `${floorNumber}:${roomNumber}:${biomeId}:${shape}`;
@@ -250,15 +299,9 @@ export function buildProceduralCombatCandidate(
     false,
     mutator !== 'none',
   );
-  const rawSecretWall = rollSecretWallForRoom(
-    seedTag,
-    roomNumber,
-    entryDirection,
-    exitGate.direction,
-    width,
-    height,
-    wall,
-  );
+  const rawSecretWall = options?.secretWall
+    ? rollEligibleSecretWall(ctx, options.secretWall)
+    : rollSecretWallForRoom(seedTag, roomNumber, entryDirection, exitGate.direction, width, height, wall);
   const secretWall =
     rawSecretWall && !wallBlocks.some((wb) => rectsOverlap(rawSecretWall, wb, 16))
       ? rawSecretWall

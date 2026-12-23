@@ -1,6 +1,6 @@
 import { rollRoomMutator } from '../../data/encounters';
 import type { HazardKind, ObstacleRect, RoomLayout, Vec2 } from '../types';
-import type { CombatRoomBuildContext } from './combatRoomBuilder';
+import { addVolatileArenaBarrels, type CombatRoomBuildContext } from './combatRoomBuilder';
 import { pickDynamicMapAesthetic } from './roomConnectivity';
 import { buildRoomShapeWallBlocks, pickBiomeHazardKind, pointInsideObstacles } from './roomGeometry';
 import { generateRoomTacticalProps, pickRoomVisualTheme } from '../world/tacticalRoomProps';
@@ -125,6 +125,16 @@ export function buildFallbackRoomLayout(ctx: CombatRoomBuildContext): RoomLayout
     { x: Math.round(width * 0.5 + 210), y: Math.round(height * 0.28) },
     { x: Math.round(width * 0.5 - 210), y: Math.round(height * 0.68) },
   ].filter((pt) => !pointInsideObstacles(pt.x, pt.y, 44, allSolids));
+  const hazardSpawns: RoomLayout['hazardSpawns'] = [
+    { kind: 'explosive', x: Math.round(width * 0.5 - 190), y: Math.round(height * 0.5) },
+    { kind: 'crate', x: Math.round(width * 0.5 + 190), y: Math.round(height * 0.5) },
+    { kind: 'cryo', x: Math.round(width * 0.5), y: Math.round(height * 0.27) },
+  ];
+  const mutatorRng = baseRng.fork(909);
+  const mutator = ctx.options?.mutator ?? rollRoomMutator(mutatorRng, ctx.roomNumber, false, false);
+  if (mutator === 'volatile_arena') {
+    addVolatileArenaBarrels(mutatorRng, ctx, hazardSpawns, allSolids, rawSpawns, null);
+  }
 
   return {
     roomNumber: ctx.roomNumber,
@@ -134,7 +144,7 @@ export function buildFallbackRoomLayout(ctx: CombatRoomBuildContext): RoomLayout
     isBossRoom: false,
     isEliteRoom: progress.isEliteRoom,
     isBonusRoom: false,
-    mutator: rollRoomMutator(baseRng.fork(909), ctx.roomNumber, false, false),
+    mutator,
     riskSkulls: progress.isEliteRoom ? 2 : 1,
     biomeIndex: ctx.biomeIndex,
     biomeId: ctx.biomeId,
@@ -147,11 +157,7 @@ export function buildFallbackRoomLayout(ctx: CombatRoomBuildContext): RoomLayout
     playerSpawn: ctx.playerSpawn,
     wallBlocks: fallbackWalls,
     obstacles,
-    hazardSpawns: [
-      { kind: 'explosive', x: Math.round(width * 0.5 - 190), y: Math.round(height * 0.5) },
-      { kind: 'crate', x: Math.round(width * 0.5 + 190), y: Math.round(height * 0.5) },
-      { kind: 'cryo', x: Math.round(width * 0.5), y: Math.round(height * 0.27) },
-    ],
+    hazardSpawns,
     biomeTrapSpawns: [{ kind: trapKind, x: Math.round(width * 0.5), y: Math.round(height * 0.5 + 100), radius: 46 }],
     enemySpawns: rawSpawns,
     floorDetails: ctx.floorDetails,

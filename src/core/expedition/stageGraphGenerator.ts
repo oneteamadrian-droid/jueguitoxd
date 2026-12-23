@@ -12,6 +12,8 @@ import {
   type ExpeditionStageIndex,
   type StageNodeKind,
 } from '../../data/expeditionStages';
+import { COMBAT_DOOR_REWARDS, type CombatDoorReward } from '../../data/doorRewards';
+import { rollEligibleRoomMutator, type RoomMutatorId } from '../../data/encounters';
 import { SeededRng } from '../../engine/SeededRng';
 import { oppositeDirection } from '../room/roomGeometry';
 
@@ -42,6 +44,11 @@ export interface StageGraphNode {
   neighbors: Partial<Record<CardinalDir, string>>;
   bossArchetypeId?: BossArchetypeId;
   npcKind?: RoomNpcKind;
+  /** Pre-rolled danger of a non-start combat/elite node (absent in saves older than door rewards). */
+  mutator?: RoomMutatorId;
+  /** Reward promised on this node's door; only non-start combat/elite nodes have one. */
+  doorReward?: CombatDoorReward;
+  doorRewardClaimed?: boolean;
   visited: boolean;
   cleared: boolean;
 }
@@ -169,6 +176,47 @@ function attachOptionalBranches(
   }
 }
 
+export function isDoorRewardNode(node: StageGraphNode): boolean {
+  return node.kind === 'combat' || node.kind === 'elite';
+}
+
+/** Combat/elite rooms one step farther from the start: the choices offered by this room's forward doors. */
+export function getForwardCombatNodes(graph: Pick<StageGraph, 'nodes'>, node: StageGraphNode): StageGraphNode[] {
+  return Object.values(node.neighbors)
+    .map((id) => graph.nodes[id])
+    .filter((n) => Boolean(n) && n.distanceFromStart > node.distanceFromStart && isDoorRewardNode(n));
+}
+
+/**
+ * Puts a branch hanging off the critical path in slot 1, the slot that always becomes combat/elite.
+ * Its sibling on the critical path is always combat, so the pair is the stage's guaranteed fork.
+ */
+function reserveForkBranch(nodes: Record<string, StageGraphNode>, branches: StageGraphNode[]): void {
+  const hangsOffCriticalPath = (b: StageGraphNode): boolean =>
+    Object.values(b.neighbors).some((id) => nodes[id].isCriticalPath && nodes[id].distanceFromStart < b.distanceFromStart);
+  if (branches.length < 2 || hangsOffCriticalPath(branches[1])) return;
+  const forkIdx = branches.findIndex(hangsOffCriticalPath);
+  if (forkIdx >= 0) [branches[1], branches[forkIdx]] = [branches[forkIdx], branches[1]];
+}
+
+/** Pre-rolls every door promise: a mutator per node, and rewards that never repeat between sibling doors. */
+function assignDoorPromises(rng: SeededRng, nodes: Record<string, StageGraphNode>, order: readonly string[]): void {
+  for (const id of order) {
+    if (isDoorRewardNode(nodes[id])) nodes[id].mutator = rollEligibleRoomMutator(rng);
+  }
+  for (const id of order) {
+    const siblings = getForwardCombatNodes({ nodes }, nodes[id]);
+    const elites = siblings.filter((n) => n.kind === 'elite');
+    for (const elite of elites) elite.doorReward = 'weapon';
+    const pool = rng.shuffle(COMBAT_DOOR_REWARDS.filter((r) => elites.length === 0 || r !== 'weapon'));
+    siblings
+      .filter((n) => n.kind === 'combat')
+      .forEach((n, i) => {
+        n.doorReward = pool[i];
+      });
+  }
+}
+
 /** Generates a deterministic connected 5x5 orthogonal StageGraph (6..8 rooms) via isolated map RNG. */
 export function generateStageGraph(
   seed: string,
@@ -195,6 +243,7 @@ export function generateStageGraph(
 
   const branches = order.map((id) => nodes[id]).filter((n) => !n.isCriticalPath);
   rng.shuffle(branches);
+  reserveForkBranch(nodes, branches);
 
   if (branches.length > 0) {
     branches[0].kind = def.requirePrepNode
@@ -203,7 +252,7 @@ export function generateStageGraph(
     if (branches[0].kind === 'shop') branches[0].npcKind = rng.chance(0.58) ? 'blacksmith' : 'healer';
   }
   if (branches.length > 1) {
-    branches[1].kind = def.allowOptionalElite ? 'elite' : (rng.chance(0.6) ? 'treasure' : 'combat');
+    branches[1].kind = def.allowOptionalElite ? 'elite' : 'combat';
   }
   for (let i = 2; i < branches.length; i++) {
     const roll = rng.next();
@@ -212,6 +261,7 @@ export function generateStageGraph(
     else if (roll < 0.8) { branches[i].kind = 'shop'; branches[i].npcKind = rng.chance(0.5) ? 'blacksmith' : 'healer'; }
     else branches[i].kind = 'combat';
   }
+  assignDoorPromises(rng, nodes, order);
 
   return {
     seed,
@@ -302,6 +352,19 @@ export function validateStageGraph(graph: StageGraph): StageGraphValidation {
   if (graph.stageIndex === 5 && (!exit || exit.kind !== 'boss' || exit.bossArchetypeId !== act.bossId)) {
     errors.push('Stage X-5 exit must be Act main boss');
   }
+
+  let hasFork = false;
+  for (const node of allNodes) {
+    const hasPromise = Boolean(node.doorReward) && node.mutator !== undefined;
+    if (hasPromise !== isDoorRewardNode(node)) errors.push(`Node ${node.id} (${node.kind}) has a wrong door promise`);
+    if (node.kind === 'elite' && node.doorReward !== 'weapon') errors.push(`Elite ${node.id} must promise a weapon`);
+    const forward = getForwardCombatNodes(graph, node);
+    if (new Set(forward.map((n) => n.doorReward)).size !== forward.length) {
+      errors.push(`Repeated reward on sibling doors of ${node.id}`);
+    }
+    if (forward.length >= 2) hasFork = true;
+  }
+  if (!hasFork) errors.push('Missing a fork with 2+ forward combat doors');
 
   return { ok: errors.length === 0, errors, nodeCount, reachableCount, criticalPathLength: Math.max(0, exitDist + 1) };
 }

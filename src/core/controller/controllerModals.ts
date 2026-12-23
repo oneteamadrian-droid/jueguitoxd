@@ -1,4 +1,5 @@
 import type { GameController } from '../GameController';
+import { resolveMidRunDraftContext } from '../../systems/combatDoorRewards';
 import { shouldSpawnBonusSanctuary } from '../RoomGenerator';
 import { shouldOfferBiomeForkAfterBoss } from '../world/runMap';
 import { openBiomeForkModal } from '../world/worldEvents';
@@ -45,22 +46,7 @@ export function beginDraftFor(ctrl: GameController, state: ControllerState, slot
   }
   w.withPlayer(p, () => {
     if (state.session.draftIsMidRun) {
-      const graph = w.runtime.stageGraph;
-      const isRoom1Draft = Boolean(
-        graph &&
-          graph.stageIndex === 1 &&
-          graph.currentNodeId === graph.startNodeId &&
-          !w.room.isBonusRoom &&
-          w.room.mutator !== 'ambush_waves',
-      );
-      const midContext = w.room.isBonusRoom
-        ? 'obelisk'
-        : w.room.mutator === 'ambush_waves'
-          ? 'ambush'
-          : isRoom1Draft
-            ? 'room1'
-            : 'secret';
-      w.rollRelicDraft(midContext);
+      w.rollRelicDraft(resolveMidRunDraftContext(w));
     } else {
       w.rollStagePerks(state.session.draftIsBoss);
     }
@@ -76,6 +62,7 @@ function advanceAfterStagePerk(ctrl: GameController, state: ControllerState): vo
   state.session.draftActive = false;
   if (state.session.draftIsMidRun) {
     state.session.draftIsMidRun = false;
+    ctrl.world.encounter.doorRelicDraftActive = false;
     ctrl.input.clearAll();
     ctrl.loop.resetAccumulator();
     ctrl.fsm.transition('playing');
@@ -298,6 +285,7 @@ export function abandonModal(ctrl: GameController, state: ControllerState): void
     return;
   }
   state.session.draftIsMidRun = false;
+  w.encounter.doorRelicDraftActive = false;
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
   ctrl.fsm.transition('playing');

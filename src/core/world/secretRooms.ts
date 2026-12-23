@@ -19,6 +19,7 @@ import { adjustFactionReputation, computeRpgDerivedBonuses } from '../rpg/rpgCha
 import { awardWorldRpgXp } from '../rpg/rpgEncounterDirector';
 import { rollWeaponItemInstance } from '../rpg/rpgItemization';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
+import { isWeaponPedestalReserved } from '../../systems/combatDoorRewards';
 import { awardBlacksmithCombatDrops } from '../../systems/rpg/runeAndDoctrineHooks';
 
 export type SecretBreachSource =
@@ -212,7 +213,7 @@ export function tryBreachSecretWall(
     world.player.unlockedWeapons,
     'boss',
   );
-  if (!world.room.weaponDrop || world.room.weaponDrop.collected) {
+  if ((!world.room.weaponDrop || world.room.weaponDrop.collected) && !isWeaponPedestalReserved(world)) {
     world.room.weaponDrop = {
       weaponId,
       x: Math.round(inwardX),

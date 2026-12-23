@@ -406,7 +406,4 @@ export function onEquipmentRoomClear(world: World): void {
       onRuneAndDoctrineEvent(world, p, 'onRoomClear');
     });
   }
-  if (world.room.mutator === 'elite_hunt' && world.rngs.loot.chance(0.65)) {
-    tryAwardGearDrop(world, 'elite', world.room.width * 0.5, world.room.height * 0.5);
-  }
 }

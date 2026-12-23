@@ -363,7 +363,7 @@ test('Room mutators never appear in Room 1/Boss/Bonus, and ambush_waves, cursed_
     assert.ok(ROOM_MUTATOR_MAP[id]);
   }
 
-  // 2. ambush_waves: spawns Wave 2 after clearing Wave 1, then unlocks exit + guarantees extra Relic Draft
+  // 2. ambush_waves: spawns Wave 2 after clearing Wave 1, then unlocks exit without a relic of its own
   {
     const match = foundSeedRoom.get('ambush_waves')!;
     const bus = new EventBus<GameEvents>(4);
@@ -382,11 +382,11 @@ test('Room mutators never appear in Room 1/Boss/Bonus, and ambush_waves, cursed_
     assert.ok(world.livingEnemyCount() >= 3, 'Ambush Wave 2 must spawn enemies');
     assert.equal(world.room.exitGate.unlocked, false, 'Exit must stay locked during Wave 2');
 
-    // Clear Wave 2 -> exit unlocks & guaranteed extra Relic Draft queued!
+    // Clear Wave 2 -> exit unlocks; the only reward is the one promised on the door (none outside stage graphs)
     world.enemies = [];
     updateProgressionSystem(world, DT);
     assert.equal(world.room.exitGate.unlocked, true, 'Clearing Wave 2 must unlock exit gate');
-    assert.equal(world.pendingRelicDraft, true, 'Clearing ambush_waves must grant extra Relic Draft');
+    assert.equal(world.pendingRelicDraft, false, 'ambush_waves must not add its own Relic Draft');
   }
 
   // 3. cursed_bounty: drops +80% gold vs standard room
@@ -414,7 +414,7 @@ test('Room mutators never appear in Room 1/Boss/Bonus, and ambush_waves, cursed_
     assert.ok(cursedGold >= Math.round(stdGold * 1.7), `cursed_bounty must award +80% gold (${cursedGold} vs ${stdGold})`);
   }
 
-  // 4. elite_hunt: spawns >= 2 elites with affixes and drops vitality + bonus gold on room clear
+  // 4. elite_hunt: spawns >= 2 elites with affixes and adds no clear drop of its own
   {
     const match = foundSeedRoom.get('elite_hunt')!;
     const world = new World(new EventBus<GameEvents>(4), match.seed);
@@ -431,8 +431,7 @@ test('Room mutators never appear in Room 1/Boss/Bonus, and ambush_waves, cursed_
     }
     updateProgressionSystem(world, DT);
     assert.equal(world.room.exitGate.unlocked, true);
-    assert.ok(world.pickups.some((p) => p.kind === 'vitality'), 'elite_hunt clear must drop vitality pickup');
-    assert.ok(world.pickups.filter((p) => p.kind === 'shard').length >= 3, 'elite_hunt clear must drop bonus gold');
+    assert.equal(world.pickups.length, 0, 'elite_hunt must not add its own clear drop');
   }
 
   // 5. volatile_arena: spawns extra explosive barrels
