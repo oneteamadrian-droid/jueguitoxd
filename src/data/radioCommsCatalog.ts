@@ -3,8 +3,9 @@
  * Mara (field medic) and Echo (corrupted, unreliable signal) only exist on the radio.
  */
 import { HUB_NPCS } from './campaignWorldLore';
+import { SQUAD_ALLY_MAP, type SquadAllyId } from './squadAllies';
 
-export const RADIO_SPEAKER_IDS = ['kael', 'orin', 'mara', 'echo'] as const;
+export const RADIO_SPEAKER_IDS = ['kael', 'orin', 'mara', 'echo', 'ilsa', 'teo'] as const;
 export type RadioSpeakerId = (typeof RADIO_SPEAKER_IDS)[number];
 
 export type RadioTrigger =
@@ -15,7 +16,11 @@ export type RadioTrigger =
   | 'boss_defeated'
   | 'act_cleared'
   | 'hub_return_death'
-  | 'oath_taken';
+  | 'oath_taken'
+  | 'squad_join'
+  | 'squad_preserve'
+  | 'squad_sacrifice'
+  | 'squad_sacrifice_after';
 
 export interface RadioSpeakerDef {
   readonly id: RadioSpeakerId;
@@ -37,6 +42,8 @@ export interface RadioCommDef {
   readonly maxPressure?: number;
   /** Only after dying while a boss was alive. */
   readonly requiresBossDeath?: boolean;
+  /** Matches only the named squad ally when specified. */
+  readonly ally?: SquadAllyId;
   readonly text: string;
 }
 
@@ -51,6 +58,8 @@ export const RADIO_SPEAKERS: Readonly<Record<RadioSpeakerId, RadioSpeakerDef>> =
   orin: hubSpeaker('orin', 'npc_orin', 'ATLAS-5'),
   mara: { id: 'mara', name: 'Médica Mara', callsign: 'SUTURA-3', accentColor: '#f9a8d4' },
   echo: { id: 'echo', name: 'Señal Echo', callsign: 'ORIGEN ¿?', accentColor: '#e879f9' },
+  ilsa: { id: 'ilsa', name: SQUAD_ALLY_MAP.ilsa.name, callsign: SQUAD_ALLY_MAP.ilsa.role.toUpperCase(), accentColor: SQUAD_ALLY_MAP.ilsa.accentColor },
+  teo: { id: 'teo', name: SQUAD_ALLY_MAP.teo.name, callsign: SQUAD_ALLY_MAP.teo.role.toUpperCase(), accentColor: SQUAD_ALLY_MAP.teo.accentColor },
 };
 
 export const RADIO_COMMS: readonly RadioCommDef[] = [
@@ -91,6 +100,15 @@ export const RADIO_COMMS: readonly RadioCommDef[] = [
   { id: 'kael_first_oath', speaker: 'kael', trigger: 'oath_taken', priority: 80, once: true, text: 'Tu juramento quedó registrado. Toda promesa aquí se paga con alguien; procura que no sea contigo.' },
   { id: 'mara_oath', speaker: 'mara', trigger: 'oath_taken', priority: 40, text: 'Otro juramento, otra cicatriz que no puedo tratar. Prométeme solo una cosa: que volverás respirando.' },
   { id: 'orin_oath', speaker: 'orin', trigger: 'oath_taken', priority: 40, text: 'Firmaste, y la línea muerta repitió tus palabras antes de que terminaras de decirlas. Ten cuidado.' },
+
+  // Act 1 Squad Allies: join, preserve, sacrifice & Mara aftermath
+  { id: 'teo_squad_join', speaker: 'teo', trigger: 'squad_join', ally: 'teo', priority: 70, text: 'Entra un zapador en una taberna y... espera, me falta la taberna.' },
+  { id: 'ilsa_squad_join', speaker: 'ilsa', trigger: 'squad_join', ally: 'ilsa', priority: 70, text: 'Quédate detrás de mi escudo. Hoy no perdemos a nadie.' },
+  { id: 'ilsa_squad_preserve', speaker: 'ilsa', trigger: 'squad_preserve', ally: 'ilsa', priority: 85, text: 'Seguimos vivos. No me hagas arrepentirme de aguantar.' },
+  { id: 'teo_squad_preserve', speaker: 'teo', trigger: 'squad_preserve', ally: 'teo', priority: 85, text: '¡Sabía que no nos dejabas atrás! Sigo contigo.' },
+  { id: 'ilsa_squad_sacrifice', speaker: 'ilsa', trigger: 'squad_sacrifice', ally: 'ilsa', priority: 95, text: 'No abras. Si abres, entran. ...Cierra ya.' },
+  { id: 'teo_squad_sacrifice', speaker: 'teo', trigger: 'squad_sacrifice', ally: 'teo', priority: 95, text: '¿Hola? La puerta se cerró... ¿sigues ahí?' },
+  { id: 'mara_squad_sacrifice_after', speaker: 'mara', trigger: 'squad_sacrifice_after', priority: 90, text: 'Cerraste la compuerta con uno de los nuestros fuera.' },
 ];
 
 export const RADIO_COMMS_MAP: Readonly<Record<string, RadioCommDef>> = Object.fromEntries(

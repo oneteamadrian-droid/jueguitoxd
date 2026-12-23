@@ -12,6 +12,8 @@ export interface NarrativeMemory {
   runsCompleted: number;
   oathsTakenCount: number;
   highestRiftPressureSeen: number;
+  savedAllies: string[];
+  fallenAllies: string[];
 }
 
 export function createDefaultNarrativeMemory(): NarrativeMemory {
@@ -22,24 +24,30 @@ export function createDefaultNarrativeMemory(): NarrativeMemory {
     runsCompleted: 0,
     oathsTakenCount: 0,
     highestRiftPressureSeen: 0,
+    savedAllies: [],
+    fallenAllies: [],
   };
 }
 
 const count = (v: unknown): number =>
   typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0;
 
+const stringList = (v: unknown): string[] =>
+  Array.isArray(v)
+    ? [...new Set(v.filter((id): id is string => typeof id === 'string' && id.trim().length > 0))]
+    : [];
+
 export function sanitizeNarrativeMemory(raw: unknown): NarrativeMemory {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return createDefaultNarrativeMemory();
   const r = raw as Partial<Record<keyof NarrativeMemory, unknown>>;
-  const seen = Array.isArray(r.seenCommsIds)
-    ? r.seenCommsIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
-    : [];
   return {
-    seenCommsIds: [...new Set(seen)],
+    seenCommsIds: stringList(r.seenCommsIds),
     lastDeathCause: typeof r.lastDeathCause === 'string' && r.lastDeathCause.length > 0 ? r.lastDeathCause : null,
     lastDeathAct: count(r.lastDeathAct),
     runsCompleted: count(r.runsCompleted),
     oathsTakenCount: count(r.oathsTakenCount),
     highestRiftPressureSeen: count(r.highestRiftPressureSeen),
+    savedAllies: stringList(r.savedAllies),
+    fallenAllies: stringList(r.fallenAllies),
   };
 }

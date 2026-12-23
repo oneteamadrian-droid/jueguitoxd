@@ -18,14 +18,14 @@ import { tryBreachSecretWall, type SecretBreachSource } from './secretRooms';
  * Computes effective player outgoing damage multiplier combining cached Relics + RPG/build additive
  * bonuses + itemization multipliers, strictly governed by `applyPlayerDamageSoftCap` (<= 4.2x).
  */
-export function computeEffectivePlayerDamageMultiplier(player: PlayerEntity): number {
+export function computeEffectivePlayerDamageMultiplier(player: PlayerEntity, extraAdditivePct = 0): number {
   const coreRelicBonus = getRelicDamageMultiplier(player) - 1;
   const expanded = getCachedExpandedRelicStats(player);
   const snap = player.buildSnapshot;
   const buildAdditivePct = snap
     ? (snap.additiveDamagePct ?? Math.max(-0.5, snap.damageMult - 1))
     : (player.rpgBonuses?.baseDamagePct ?? 0);
-  const additiveMult = Math.max(0.4, 1 + coreRelicBonus + expanded.damagePct + buildAdditivePct);
+  const additiveMult = Math.max(0.4, 1 + coreRelicBonus + expanded.damagePct + buildAdditivePct + extraAdditivePct);
   const itemMult = snap ? snap.itemBonuses.damageMult : computeItemizationCombatBonuses(player).damageMult;
   return applyPlayerDamageSoftCap(Math.max(0.4, additiveMult * itemMult));
 }

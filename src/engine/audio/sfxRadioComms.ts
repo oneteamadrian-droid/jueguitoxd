@@ -17,6 +17,8 @@ const RADIO_VOICES: Readonly<Record<RadioSpeakerId, RadioVoice>> = {
   orin: { wave: 'triangle', blipSec: 0.13, gapMs: 190, pitches: [236, 262, 222, 248] },
   mara: { wave: 'sine', blipSec: 0.12, gapMs: 150, pitches: [392, 370, 415, 349] },
   echo: { wave: 'sawtooth', blipSec: 0.15, gapMs: 215, pitches: [196, 131, 277, 98] },
+  ilsa: { wave: 'triangle', blipSec: 0.11, gapMs: 160, pitches: [311, 294, 330] },
+  teo: { wave: 'square', blipSec: 0.085, gapMs: 135, pitches: [466, 523, 440, 494] },
 };
 
 export interface RadioSfxStep {

@@ -18,6 +18,7 @@ import {
 import { REACTIVE_EVENT_MAP } from '../../data/reactiveEvents';
 import { INCURSION_PROFILE_MAP } from '../../data/incursionProfiles';
 import { RELIC_MAP } from '../../data/relics';
+import { SQUAD_ALLY_MAP, SQUAD_BREACH_DECISION } from '../../data/squadAllies';
 import { ALL_RUN_FANTASY_IDS, RUN_FANTASY_MAP, type RunFantasyId } from '../../data/runFantasies';
 import { WEAPON_META_MAP } from '../../data/weapons';
 import { WaypointFastTravelModal } from './WorldBackboneModals';
@@ -42,6 +43,8 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
   const dispatch = (action: DecisionActionPayload) => onDecisionAction?.(action);
   const modal = decisions.activeModal;
   const crucible = decisions.worldBackbone?.crucibleEndgame;
+  const squadAlly = decisions.squadAlly;
+  const breachAlly = modal?.squadAllyId ? SQUAD_ALLY_MAP[modal.squadAllyId] : null;
 
   return (
     <>
@@ -62,6 +65,17 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
             className="px-2 py-0.5 bg-[#240a2c]/90 border border-[#e879f9]/80 font-mono text-[10px] font-bold text-[#f5d0fe]"
           >
             {crucible.isDaily ? '♛ DIARIA' : `◈ CRISOL ${crucible.crucibleLevel}`} · P{crucible.riftPressure} · {crucible.style.styleScore}
+          </span>
+        )}
+        {squadAlly && (
+          <span
+            data-testid="hud-squad-ally-badge"
+            className="px-2 py-0.5 bg-[#0e1017]/90 border font-mono text-[10px] font-bold text-[#e5dfd2]"
+            style={{ borderColor: squadAlly.decision === 'sacrificed' ? '#f43f5e' : squadAlly.accentColor }}
+          >
+            {squadAlly.decision === 'sacrificed'
+              ? `▲ COMPUERTA · +${squadAlly.sacrificeBonusPct}% DAÑO`
+              : `◆ ${squadAlly.callsign} (${squadAlly.role})${squadAlly.decision === 'preserved' ? ' · -30% CD' : ''}`}
           </span>
         )}
       </div>
@@ -101,7 +115,13 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
       {modal && (
         <CruciblePanelShell
           testId={`decision-modal-${modal.kind}`}
-          accent={modal.kind === 'shrine' || modal.kind === 'risk_pact' ? 'crimson' : modal.kind === 'waypoint' ? 'cyan' : 'gold'}
+          accent={
+            modal.kind === 'shrine' || modal.kind === 'risk_pact' || modal.kind === 'squad_breach'
+              ? 'crimson'
+              : modal.kind === 'waypoint'
+                ? 'cyan'
+                : 'gold'
+          }
           eyebrow={
             modal.kind === 'shrine'
               ? 'NODO DE SACRIFICIO // RIESGO Y RECOMPENSA'
@@ -111,7 +131,9 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
                   ? 'PACTO DE RIESGO // 0% INFLACIÓN DE HP'
                   : modal.kind === 'waypoint'
                     ? 'RED DE VIAJE RÁPIDO // WORLDSAVEV2'
-                    : 'EVENTO REACTIVO // DECISIÓN DE BUILD'
+                    : modal.kind === 'squad_breach'
+                      ? 'ACTO I · DECISIÓN DE ESCUADRA'
+                      : 'EVENTO REACTIVO // DECISIÓN DE BUILD'
           }
           title={
             <>
@@ -119,6 +141,7 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
               {modal.kind === 'camp_forge' && `⚒ Forja de Campamento (${decisions.forgeUsesRemaining} usos)`}
               {modal.kind === 'risk_pact' && (modal.incursionProfile ? `❖ Incursión: ${INCURSION_PROFILE_MAP[modal.incursionProfile].name}` : '⚔ Pacto de Riesgo Opcional')}
               {modal.kind === 'waypoint' && '✦ Punto de Viaje Rápido'}
+              {modal.kind === 'squad_breach' && `▲ ${SQUAD_BREACH_DECISION.title}`}
               {modal.kind === 'reactive_event' && modal.eventId && `${REACTIVE_EVENT_MAP[modal.eventId].glyph} ${REACTIVE_EVENT_MAP[modal.eventId].title}`}
             </>
           }
@@ -328,6 +351,42 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
             {/* Waypoint Fast-Travel Selector */}
             {modal.kind === 'waypoint' && decisions.worldBackbone && (
               <WaypointFastTravelModal backbone={decisions.worldBackbone} onDispatch={dispatch} />
+            )}
+
+            {/* Act 1 Stage 1-2 Squad Breach Decision ("La Puerta del Bastión") */}
+            {modal.kind === 'squad_breach' && breachAlly && (
+              <div className="flex flex-col gap-2.5">
+                <p className="text-xs text-[#d6d3cb] font-mono leading-relaxed">
+                  La brecha del Bastión cede tras despejar la etapa 1-2.{' '}
+                  <span className="font-bold" style={{ color: breachAlly.accentColor }}>
+                    {breachAlly.name} ({breachAlly.role})
+                  </span>{' '}
+                  queda en el umbral mientras los refuerzos presionan la compuerta.
+                </p>
+                <button
+                  type="button"
+                  data-testid="squad-breach-preserve-btn"
+                  onClick={() => dispatch({ kind: 'resolve_squad_breach', choice: 'preserve' })}
+                  className="text-left p-3 bg-[#101d22] hover:bg-[#172b33] border cursor-pointer"
+                  style={{ borderColor: breachAlly.accentColor }}
+                >
+                  <div className="font-mono text-xs font-bold" style={{ color: breachAlly.accentColor }}>
+                    ✦ {SQUAD_BREACH_DECISION.preserveLabel} (Preservar a {breachAlly.name})
+                  </div>
+                  <div className="text-[11px] crucible-payoff-line mt-1">{SQUAD_BREACH_DECISION.preserveSummary}</div>
+                </button>
+                <button
+                  type="button"
+                  data-testid="squad-breach-sacrifice-btn"
+                  onClick={() => dispatch({ kind: 'resolve_squad_breach', choice: 'sacrifice' })}
+                  className="text-left p-3 bg-[#240d14] hover:bg-[#36131d] border border-[#f43f5e] cursor-pointer"
+                >
+                  <div className="font-mono text-xs font-bold text-[#fda4af]">
+                    ▲ {SQUAD_BREACH_DECISION.sacrificeLabel} (Sacrificar a {breachAlly.name})
+                  </div>
+                  <div className="text-[11px] crucible-cost-line mt-1">{SQUAD_BREACH_DECISION.sacrificeSummary}</div>
+                </button>
+              </div>
             )}
 
             {/* 8 Short Reactive Events */}

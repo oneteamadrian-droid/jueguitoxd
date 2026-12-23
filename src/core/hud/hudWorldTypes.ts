@@ -4,6 +4,7 @@ import type { IncursionProfileId } from '../../data/incursionProfiles';
 import type { RelicId } from '../../data/relics';
 import type { RpgFactionId } from '../../data/rpgCore';
 import type { RunFantasyId } from '../../data/runFantasies';
+import type { SquadAllyId } from '../../data/squadAllies';
 import type { HudWorldBackboneSnapshot } from '../save/worldSaveTypes';
 import type { BiomeId, ExitDirection } from '../types';
 
@@ -77,13 +78,23 @@ export interface HudDecisionSnapshot {
   pendingMeltDraft: RelicId[] | null;
   spareRelicIds: RelicId[];
   activeModal: {
-    kind: 'shrine' | 'wager' | 'camp_forge' | 'risk_pact' | 'reactive_event' | 'waypoint';
+    kind: 'shrine' | 'wager' | 'camp_forge' | 'risk_pact' | 'reactive_event' | 'waypoint' | 'squad_breach';
     nodeId: string;
     eventId?: ReactiveEventId;
     incursionProfile?: IncursionProfileId;
+    squadAllyId?: SquadAllyId;
     wagerPreview?: WagerRewardPreview;
     eventView?: { unlockAvailable: boolean; unlockLabel: string };
     vote: { timerSec: number; castCount: number } | null;
+  } | null;
+  squadAlly?: {
+    id: SquadAllyId;
+    name: string;
+    role: string;
+    callsign: string;
+    accentColor: string;
+    decision: 'pending' | 'preserved' | 'sacrificed';
+    sacrificeBonusPct: number;
   } | null;
   departureBlessingAvailable: boolean;
   hubDialogueLine: string | null;

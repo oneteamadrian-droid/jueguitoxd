@@ -44,6 +44,20 @@ const SpeakerVisorSvg: React.FC<{ speaker: RadioSpeakerId; accent: string }> = (
         <path d="M6,14 h16 M27,34 h15 M9,37 h12" stroke="#e5dfd2" strokeOpacity="0.7" strokeWidth="1.2" />
       </g>
     )}
+    {speaker === 'ilsa' && (
+      <g>
+        <polygon points="24,6 39,13 38,34 24,42 10,34 9,13" fill="#102028" stroke="#e5dfd2" strokeWidth="1.6" />
+        <path d="M12,18 h24 v5 h-9 v11 h-6 v-11 h-9 Z" fill={accent} />
+      </g>
+    )}
+    {speaker === 'teo' && (
+      <g>
+        <path d="M11,39 L12,17 C12,9 36,9 36,17 L37,39 Z" fill="#221910" stroke="#e5dfd2" strokeWidth="1.6" />
+        <circle cx="18" cy="23" r="4.5" fill={accent} stroke="#08090c" strokeWidth="1.4" />
+        <circle cx="30" cy="23" r="4.5" fill={accent} stroke="#08090c" strokeWidth="1.4" />
+        <path d="M22.5,23 h3 M35,15 L40,7" stroke={accent} strokeWidth="1.6" />
+      </g>
+    )}
   </svg>
 );
 

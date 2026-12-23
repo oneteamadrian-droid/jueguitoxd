@@ -159,6 +159,14 @@
     { "feature": "Radio Triggers & Narrative Memory Bridge", "file": "src/core/controller/controllerRadioComms.ts", "symbol": "bindRadioCommEvents" },
     { "feature": "Persistent Narrative Memory (WorldSaveV2)", "file": "src/core/save/worldSaveStore.ts", "symbol": "updateNarrativeMemory" },
     { "feature": "Non-Blocking Radio Comms Overlay", "file": "src/ui/RadioCommsOverlay.tsx", "symbol": "RadioCommsOverlay" },
-    { "feature": "Radio Click, Voice Blips & Static SFX", "file": "src/engine/audio/sfxRadioComms.ts", "symbol": "buildRadioCommSteps" }
+    { "feature": "Radio Click, Voice Blips & Static SFX", "file": "src/engine/audio/sfxRadioComms.ts", "symbol": "buildRadioCommSteps" },
+
+    { "feature": "Act 1 Squad Allies Catalog (Ilsa & Teo)", "file": "src/data/squadAllies.ts", "symbol": "SQUAD_ALLY_MAP" },
+    { "feature": "Act 1 Squad Ally Recruitment", "file": "src/systems/squadAllySystem.ts", "symbol": "recruitAct1SquadAlly" },
+    { "feature": "Act 1 Squad Ally Combat Tick (Shield Pulse & Satchel)", "file": "src/systems/squadAllySystem.ts", "symbol": "updateSquadAllySystem" },
+    { "feature": "Act 1 Squad Breach Decision (Preserve vs Sacrifice)", "file": "src/systems/squadAllySystem.ts", "symbol": "resolveSquadBreachDecision" },
+    { "feature": "Act 1 Squad Sacrifice Additive Damage Bonus", "file": "src/systems/squadAllySystem.ts", "symbol": "getSquadSacrificeDamageBonusPct" },
+    { "feature": "Act 1 Squad Ally Y-Sorted Renderer", "file": "src/renderer/layers/squadAllyLayer.ts", "symbol": "drawSquadAlly" },
+    { "feature": "Act 1 Squad Decision Radio Trigger", "file": "src/core/controller/controllerRadioComms.ts", "symbol": "radioOnSquadDecision" }
   ]
 }

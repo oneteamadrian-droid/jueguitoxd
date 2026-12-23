@@ -115,6 +115,7 @@ export function enterCityHubInWorld(world: World, seed?: string): CityHubState {
   world.rpgProfile = ensureCampaignProfile(getCachedRpgProfile());
   setWorldHubMode(world, true);
   world.runtime.worldRegion = null;
+  world.runtime.squadAlly = null;
   clearTransientRoomState(world);
 
   const hub = setCityHubState(world, createCityHubState(world.rpgProfile));

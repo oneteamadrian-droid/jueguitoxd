@@ -33,6 +33,7 @@ import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import { extractIncursionToWorldSave } from '../save/worldSaveStore';
+import { recordSquadAllyActCleared } from '../../systems/squadAllySystem';
 import { radioOnActCleared, radioOnHubEntered, radioOnOathTaken, radioOnRunStart } from './controllerRadioComms';
 import {
   blurActiveElement,
@@ -95,6 +96,7 @@ export function returnToCityHub(ctrl: GameController, state: ControllerState): v
     ctrl.world.rpgProfile = updateCachedRpgProfile(updated);
     if (ctx.actClearedBannerSent) {
       extractIncursionToWorldSave(ctrl.world);
+      recordSquadAllyActCleared(ctrl.world, act.order);
       radioOnActCleared(ctrl, state);
     }
   }

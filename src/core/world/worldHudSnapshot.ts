@@ -49,6 +49,7 @@ import { buildHudCityHubSnapshot } from '../hub/cityHubState';
 import { buildStageMinimapSnapshot } from '../expedition/stageRoomBuilder';
 import { buildHudActRouteSnapshot, buildHudRpgSnapshot } from '../rpg/rpgHudBuilder';
 import { getActiveArenaBossState } from '../../systems/enemyAI/arenaBossAI';
+import { getSquadSacrificeDamageBonusPct } from '../../systems/squadAllySystem';
 import { buildHudRunSynergySnapshot } from '../../systems/synergyEvaluator';
 import { getActiveWorldRegion } from '../../systems/worldRegionRuntime';
 import { WORLD_WAYPOINTS } from '../save/worldSaveTypes';
@@ -200,7 +201,8 @@ export function buildHudSnapshot(
   const expandedStats = getExpandedRelicStats(world.player);
   const buildSnap = world.player.buildSnapshot;
   const effectiveDmgMult =
-    computeActiveWeaponDamageRatio(world) * computeEffectivePlayerDamageMultiplier(world.player);
+    computeActiveWeaponDamageRatio(world) *
+    computeEffectivePlayerDamageMultiplier(world.player, getSquadSacrificeDamageBonusPct(world));
   const executionerCritBonus = hasTagSynergy(world.player, 'executioner')
     ? TAG_SYNERGY_MAP.executioner.params.critMultBonus
     : 0;

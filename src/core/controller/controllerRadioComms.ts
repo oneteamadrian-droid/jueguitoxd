@@ -6,14 +6,17 @@
 import type { GameController } from '../GameController';
 import { getCampaignActById } from '../../data/campaignActs';
 import { RADIO_COMMS_MAP, type RadioTrigger } from '../../data/radioCommsCatalog';
+import type { SquadAllyId } from '../../data/squadAllies';
 import { resolveDeathCause, selectRadioComm, type RadioRunLog } from '../../systems/radioComms';
 import { getActiveRiftPressure } from '../../systems/riftPressureRuntime';
+import { getActiveSquadAllyId } from '../../systems/squadAllySystem';
 import { getWorldCampaignContext } from '../rpg/campaignAndContracts';
 import { getNarrativeMemory, updateNarrativeMemory } from '../save/worldSaveStore';
 import { emitNotice, type ControllerState } from './controllerState';
 
 export interface RadioSessionState extends RadioRunLog {
   echoSignalSent: boolean;
+  squadJoinSent?: boolean;
   /** How the last expedition ended, consumed by the next Hub entry. */
   pendingReturn: { readonly trigger: 'hub_return_death' | 'act_cleared'; readonly act: number } | null;
 }
@@ -23,7 +26,13 @@ function currentAct(ctrl: GameController): number {
   return ctx.inCampaignExpedition ? getCampaignActById(ctx.actId).order : 0;
 }
 
-function transmit(ctrl: GameController, state: ControllerState, trigger: RadioTrigger, act = currentAct(ctrl)): void {
+function transmit(
+  ctrl: GameController,
+  state: ControllerState,
+  trigger: RadioTrigger,
+  act = currentAct(ctrl),
+  ally: SquadAllyId | null = getActiveSquadAllyId(ctrl.world),
+): void {
   if (ctrl.world.netRole === 'client') return;
   const comm = selectRadioComm({
     trigger,
@@ -31,6 +40,7 @@ function transmit(ctrl: GameController, state: ControllerState, trigger: RadioTr
     riftPressure: getActiveRiftPressure(ctrl.world),
     memory: getNarrativeMemory(),
     log: state.radio,
+    ally,
   });
   if (comm) emitNotice(state, { kind: 'radio', comm });
 }
@@ -39,6 +49,7 @@ export function radioOnRunStart(ctrl: GameController, state: ControllerState): v
   if (ctrl.world.netRole === 'client') return;
   state.radio.playedThisRun = [];
   state.radio.echoSignalSent = false;
+  state.radio.squadJoinSent = false;
   state.radio.pendingReturn = null;
   const pressure = getActiveRiftPressure(ctrl.world);
   if (pressure > getNarrativeMemory().highestRiftPressureSeen) {
@@ -52,12 +63,35 @@ export function radioOnBossEntry(ctrl: GameController, state: ControllerState): 
   transmit(ctrl, state, 'boss_entry');
 }
 
+export function radioOnSquadDecision(
+  ctrl: GameController,
+  state: ControllerState,
+  outcome: 'preserved' | 'sacrificed',
+  allyId: SquadAllyId,
+): void {
+  if (ctrl.world.netRole === 'client') return;
+  if (outcome === 'preserved') {
+    transmit(ctrl, state, 'squad_preserve', currentAct(ctrl), allyId);
+    return;
+  }
+  transmit(ctrl, state, 'squad_sacrifice', currentAct(ctrl), allyId);
+  transmit(ctrl, state, 'squad_sacrifice_after', currentAct(ctrl), allyId);
+}
+
 export function bindRadioCommEvents(ctrl: GameController, state: ControllerState): void {
   ctrl.bus.on('enemyKilled', ({ isBoss }) => {
     if (isBoss) transmit(ctrl, state, 'boss_defeated');
   });
-  // One Echo signal per run, right after the first cleared room, when the player drops their guard.
+  // Emit squad_join on the first cleared room (never evicting act_entry / rift_pressure),
+  // and one Echo signal per run right after the first cleared room at Rift Pressure >= 2.
   ctrl.bus.on('roomCleared', ({ isBossRoom }) => {
+    if (!isBossRoom && !state.radio.squadJoinSent) {
+      const allyId = getActiveSquadAllyId(ctrl.world);
+      if (allyId) {
+        state.radio.squadJoinSent = true;
+        transmit(ctrl, state, 'squad_join', currentAct(ctrl), allyId);
+      }
+    }
     if (isBossRoom || state.radio.echoSignalSent || getActiveRiftPressure(ctrl.world) < 2) return;
     state.radio.echoSignalSent = true;
     transmit(ctrl, state, 'echo_signal');
