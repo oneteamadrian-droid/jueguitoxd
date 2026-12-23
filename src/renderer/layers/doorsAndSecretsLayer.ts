@@ -55,10 +55,30 @@ function drawSingleRouteDoor(
   else mx = door.x + door.width + 24;
 
   const isBiomePortal = door.biomeForkIndex !== undefined;
+  const hasMutator = Boolean(door.mutatorId && door.mutatorId !== 'none');
+  const mutColor = door.mutatorColor ?? '#f97316';
+
   if (unlocked && isBiomePortal) {
     ctx.save();
     ctx.globalAlpha = 0.6 + pulse * 0.35;
     drawRitualSigil(ctx, mx, my, 32, pulseClock * 1.1, color, 2.2);
+    ctx.restore();
+  }
+
+  // Mutator warning tint halo around medallion before entry
+  if (hasMutator) {
+    ctx.save();
+    ctx.globalAlpha = unlocked ? 0.28 + pulse * 0.32 : 0.22;
+    ctx.fillStyle = mutColor;
+    ctx.beginPath();
+    ctx.arc(mx, my, 21, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = unlocked ? 0.85 : 0.55;
+    ctx.strokeStyle = mutColor;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.arc(mx, my, 19.5, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -78,12 +98,64 @@ function drawSingleRouteDoor(
   ctx.fillStyle = unlocked ? color : '#8d887d';
   ctx.fillText(door.glyph, mx, my + 0.5);
 
-  // Risk skull pips (0-3) cleanly rendered beneath the medallion
+  // Always-visible promised reward label pill on combat doors (clear in hybrid mode)
+  const pillText = door.label.toUpperCase();
+  ctx.font = 'bold 9px monospace';
+  const measuredPillW =
+    typeof ctx.measureText === 'function' ? Math.ceil(ctx.measureText(pillText).width) : pillText.length * 6;
+  const pillW = Math.max(54, Math.min(118, measuredPillW + 12));
+  const pillH = 14;
+  let px = mx;
+  let py = my + (isBiomePortal ? 27 : 23);
+  if (door.direction === 'south') py = my - 24;
+  else if (door.direction === 'east') {
+    px = mx - pillW * 0.5 - 16;
+    py = my;
+  } else if (door.direction === 'west') {
+    px = mx + pillW * 0.5 + 16;
+    py = my;
+  }
+  ctx.fillStyle = unlocked ? 'rgba(9, 10, 15, 0.88)' : 'rgba(9, 10, 15, 0.68)';
+  ctx.strokeStyle = unlocked ? color : '#4a4e59';
+  ctx.lineWidth = 1.25;
+  traceChamfer(ctx, px - pillW * 0.5, py - pillH * 0.5, pillW, pillH, 3);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = unlocked ? '#f3efe6' : '#94a3b8';
+  ctx.fillText(pillText, px, py + 0.5);
+
+  // Mutator warning badge (risk/reward indicator before entry)
+  if (hasMutator) {
+    const bonusTag =
+      door.promisedReward === 'relic' || door.promisedReward === 'weapon' ? '+1★' : '+35%';
+    const badgeText = `⚠ ${door.mutatorIcon ?? '!'} ${bonusTag}`;
+    ctx.font = 'bold 9px monospace';
+    const measuredBadgeW =
+      typeof ctx.measureText === 'function' ? Math.ceil(ctx.measureText(badgeText).width) : badgeText.length * 6;
+    const bw = Math.max(54, measuredBadgeW + 10);
+    const bh = 14;
+    const bx = px;
+    const by = door.direction === 'south' ? py - 16 : py + 16;
+    ctx.fillStyle = 'rgba(20, 10, 12, 0.92)';
+    ctx.strokeStyle = mutColor;
+    ctx.lineWidth = 1.4;
+    traceChamfer(ctx, bx - bw * 0.5, by - bh * 0.5, bw, bh, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = mutColor;
+    ctx.fillText(badgeText, bx, by + 0.5);
+  }
+
+  // Risk skull pips (0-3) cleanly rendered beneath the reward/mutator pills
   if (door.riskSkulls > 0) {
     const skulls = '☠'.repeat(door.riskSkulls);
     ctx.font = 'bold 10px monospace';
     ctx.fillStyle = door.riskSkulls >= 3 ? '#f43f5e' : '#eab308';
-    ctx.fillText(skulls, mx, my + (isBiomePortal ? 26 : 22));
+    const skullY =
+      door.direction === 'south'
+        ? (hasMutator ? py - 30 : py - 15)
+        : (hasMutator ? py + 30 : py + 15);
+    ctx.fillText(skulls, px, skullY);
   }
 
   // Co-op vote badge on door when players are voting
@@ -115,14 +187,15 @@ function drawDoorTooltip(
   else if (door.direction === 'east') tx = door.x - 118;
   else tx = door.x + door.width + 118;
 
-  const boxW = 204;
-  const boxH = world.doorVote?.active ? 54 : 42;
+  const hasMutator = Boolean(door.mutatorId && door.mutatorId !== 'none');
+  const boxW = hasMutator ? 236 : 204;
+  const boxH = world.doorVote?.active ? (hasMutator ? 66 : 54) : hasMutator ? 52 : 42;
   tx = Math.max(boxW * 0.5 + 56, Math.min(world.room.width - boxW * 0.5 - 56, tx));
   ty = Math.max(boxH * 0.5 + 56, Math.min(world.room.height - boxH * 0.5 - 56, ty));
 
   ctx.save();
   ctx.fillStyle = 'rgba(8, 9, 13, 0.92)';
-  ctx.strokeStyle = door.accentColor;
+  ctx.strokeStyle = hasMutator ? (door.mutatorColor ?? door.accentColor) : door.accentColor;
   ctx.lineWidth = 2;
   traceChamfer(ctx, tx - boxW * 0.5, ty - boxH * 0.5, boxW, boxH, 6);
   ctx.fill();
@@ -132,16 +205,27 @@ function drawDoorTooltip(
   ctx.textBaseline = 'middle';
   ctx.font = 'bold 11px monospace';
   ctx.fillStyle = '#e5dfd2';
-  ctx.fillText(`${door.glyph} ${door.label}`, tx, ty - (world.doorVote?.active ? 13 : 8));
+  const topOffset = world.doorVote?.active ? (hasMutator ? -20 : -13) : hasMutator ? -14 : -8;
+  ctx.fillText(`${door.glyph} ${door.label}`, tx, ty + topOffset);
 
   ctx.font = '10px monospace';
-  ctx.fillStyle = door.accentColor;
-  ctx.fillText(door.sublabel, tx, ty + (world.doorVote?.active ? 2 : 8));
+  ctx.fillStyle = hasMutator ? (door.mutatorColor ?? door.accentColor) : door.accentColor;
+  ctx.fillText(door.sublabel, tx, ty + topOffset + 15);
+
+  if (hasMutator) {
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 9px monospace';
+    const boostLine =
+      door.promisedReward === 'relic' || door.promisedReward === 'weapon'
+        ? 'RIESGO/BOTÍN: +1 RAREZA · +35% ORO/XP'
+        : 'RIESGO/BOTÍN: +35% ORO Y XP';
+    ctx.fillText(boostLine, tx, ty + topOffset + 29);
+  }
 
   if (world.doorVote?.active) {
     ctx.fillStyle = '#fde047';
     ctx.font = 'bold 10px monospace';
-    ctx.fillText(`VOTACIÓN CO-OP · ${world.doorVote.timeLeftSec.toFixed(1)}s`, tx, ty + 16);
+    ctx.fillText(`VOTACIÓN CO-OP · ${world.doorVote.timeLeftSec.toFixed(1)}s`, tx, ty + boxH * 0.5 - 10);
   }
   ctx.restore();
 }

@@ -1,7 +1,7 @@
 import { BIOME_PALETTES } from '../data/biomes';
 import { EXIT_DIRECTIONS, NON_BOSS_SHAPES } from '../data/roomTemplates';
 import { ARENA_CONFIG } from './config';
-import type { ExitDirection, RoomLayout, RoomNpcKind, RoomShape } from './types';
+import type { ExitDirection, RoomLayout, RoomMutatorId, RoomNpcKind, RoomShape } from './types';
 import { SeededRng } from '../engine/SeededRng';
 import { buildProceduralCombatCandidate, type CombatRoomBuildContext } from './room/combatRoomBuilder';
 import { buildBossRoomLayout, buildFallbackRoomLayout } from './room/fixedRoomLayouts';
@@ -34,6 +34,7 @@ export function generateRoomLayout(
   forcedNpc?: RoomNpcKind,
   biomeIndexOverride?: number,
   forcedShape?: RoomShape,
+  forcedMutator?: RoomMutatorId,
 ): RoomLayout {
   const wall = ARENA_CONFIG.wallThickness;
 
@@ -99,6 +100,7 @@ export function generateRoomLayout(
     floorDetails,
     baseRng,
     forcedNpc,
+    forcedMutator,
   };
 
   if (progress.isBossRoom) {

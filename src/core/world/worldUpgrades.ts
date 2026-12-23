@@ -31,7 +31,7 @@ export function getRerollCost(world: World): number {
 
 function inferDraftTier(contextKey: string): RelicDraftTier {
   if (contextKey.startsWith('room1')) return 'room1_build_defining';
-  if (contextKey.startsWith('sealed')) return 'rare_epic';
+  if (contextKey.startsWith('sealed') || contextKey.startsWith('mutated')) return 'rare_epic';
   if (contextKey.startsWith('obelisk') || contextKey.startsWith('ambush') || contextKey.startsWith('secret')) {
     return 'boss_major';
   }

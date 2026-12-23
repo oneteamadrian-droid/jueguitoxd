@@ -382,6 +382,8 @@ export interface NetTacticalPropState {
   dirAngle: number;
 }
 
+export type CombatDoorRewardTag = 'relic' | 'weapon' | 'forge' | 'gold_cache';
+
 export interface RoomLayout {
   roomNumber: number;
   floorNumber: number;
@@ -393,6 +395,9 @@ export interface RoomLayout {
   mutator: RoomMutatorId;
   /** Risk rating (0-3 skulls) from deterministic runMap generator. */
   riskSkulls?: 0 | 1 | 2 | 3;
+  /** Deterministic promised reward tag displayed on the combat door and delivered on final-wave clear. */
+  promisedReward?: CombatDoorRewardTag;
+  promisedRewardDelivered?: boolean;
   biomeIndex: number;
   biomeId: BiomeId;
   resolvedAesthetic: ResolvedAesthetic;
