@@ -1,5 +1,6 @@
 import type { GameController } from '../GameController';
 import { updateEnemyAISystem } from '../../systems/EnemyAISystem';
+import { resolveMidRunDraftContext } from '../../systems/combatDoorRewards';
 import { updateProgressionSystem } from '../../systems/ProgressionSystem';
 import { getWorldCampaignContext } from '../rpg/campaignAndContracts';
 import { clientFixedUpdate } from './controllerCoopClient';
@@ -151,24 +152,10 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
     ctrl.input.endFixedStep();
     return;
   } else if (ctrl.world.pendingRelicDraft && ctrl.fsm.is('playing')) {
-    // Minute-1 Room-1 build-defining draft & high-risk major relic sources (Obelisk, Ambush, Secret Room)
+    // Minute-1 Room-1 build-defining draft, door relic rewards & major relic sources (Obelisk, Secret Room)
     ctrl.world.pendingRelicDraft = false;
     ctrl.input.clearAll();
-    const graph = ctrl.world.runtime.stageGraph;
-    const isRoom1Draft = Boolean(
-      graph &&
-        graph.stageIndex === 1 &&
-        graph.currentNodeId === graph.startNodeId &&
-        !ctrl.world.room.isBonusRoom &&
-        ctrl.world.room.mutator !== 'ambush_waves',
-    );
-    const draftContext = ctrl.world.room.isBonusRoom
-      ? 'obelisk'
-      : ctrl.world.room.mutator === 'ambush_waves'
-        ? `ambush_${ctrl.world.room.roomNumber}`
-        : isRoom1Draft
-          ? 'room1'
-          : `secret_${ctrl.world.room.roomNumber}`;
+
     if (ctrl.world.players.length > 1) {
       state.session.draftActive = true;
       state.session.draftIsBoss = false;
@@ -178,7 +165,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
       beginDraftFor(ctrl, state, first);
     } else {
       state.session.draftIsMidRun = true;
-      ctrl.world.rollRelicDraft(draftContext);
+      ctrl.world.rollRelicDraft(resolveMidRunDraftContext(ctrl.world));
       enterUpgradePhase(ctrl, state);
       emitHudNow(ctrl, state);
     }

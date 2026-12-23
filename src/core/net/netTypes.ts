@@ -22,8 +22,10 @@ import type {
   ClassSkillZoneEntity,
   MortarTelegraph,
   NetTacticalPropState,
+  RoomNpcEntity,
   StatusZoneEntity,
   TurretPodEntity,
+  WeaponDropEntity,
 } from '../roomTypes';
 import type {
   CharacterAppearance,
@@ -355,8 +357,11 @@ export interface NetWorldSnapshot {
     gashaponExploded?: boolean;
     obeliskState?: 'idle' | 'active' | 'completed';
     obeliskWave?: number;
-    npcUses?: number;
+    /** Full entities (not just counters): both can appear mid-room, after the layout was sent. */
+    npc?: RoomNpcEntity;
+    weaponDrop?: WeaponDropEntity;
     weaponDropCollected?: boolean;
+    doorRewardClaimed?: boolean;
     secretWallOpened?: boolean;
     narrativeUsed?: boolean;
   };

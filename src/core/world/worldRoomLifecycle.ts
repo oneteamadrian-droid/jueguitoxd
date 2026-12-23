@@ -119,7 +119,6 @@ export function resetRun(
     ambushWave: 1,
     ambushTotalWaves: 1,
     ambushDelayTimer: 0,
-    ambushRewardGranted: false,
   };
 
   const safeRoom = Math.max(1, Math.floor(startingRoom));
@@ -239,7 +238,6 @@ export function clearTransientRoomState(world: World): void {
     ambushWave: 1,
     ambushTotalWaves: 1,
     ambushDelayTimer: 0,
-    ambushRewardGranted: false,
   };
 }
 

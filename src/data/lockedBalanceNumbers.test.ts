@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BOSS_BALANCE, PLAYER_DAMAGE_SOFT_CAP } from './balance';
 import { CRUCIBLE_CODEX_UNLOCK_THRESHOLD, CRUCIBLE_ENEMY_HP_MULT, CRUCIBLE_MAX_LEVEL, CRUCIBLE_PRECONQUEST_MAX_LEVEL, RIFT_PRESSURE_MAX, RIFT_PRESSURE_MIN } from './crucibleMutators';
+import { computeDoorGoldReward, DOOR_REWARD_BALANCE } from './doorRewards';
+import { ENCOUNTER_CONSTANTS } from './encounters';
 import { FEEL } from './feel';
 import { VISUAL_PALETTE_BALANCE } from './visualPalette';
 import { CATALYST_REQUIRED_TIER, PEAK_MOMENT_CONFIG, SYNERGY_PROC_ICDS, SYNERGY_SOURCE_CAPS, SYNERGY_TIER_THRESHOLDS, SYNERGY_VFX_POLICY } from './synergyBalance';
@@ -36,6 +38,17 @@ const LOCKED_NUMBERS: ReadonlyArray<readonly [string, unknown, unknown]> = [
   ['balance.damageSoftCapThreshold', PLAYER_DAMAGE_SOFT_CAP.threshold, 1.8],
   ['balance.damageSoftCapHardMax', PLAYER_DAMAGE_SOFT_CAP.hardMax, 4.2],
   ['balance.bossSingleHitMaxHpRatio', BOSS_BALANCE.singleHitMaxHpRatio, 0.14],
+  ['encounters.roomMutatorChance', ENCOUNTER_CONSTANTS.roomMutatorChance, 0.45],
+  ['encounters.cursedBountyGoldMult', ENCOUNTER_CONSTANTS.cursedBountyGoldMult, 1.8],
+  ['doorRewards.goldBase', DOOR_REWARD_BALANCE.goldBase, 40],
+  ['doorRewards.goldPerStage', DOOR_REWARD_BALANCE.goldPerStage, 12],
+  ['doorRewards.mutatedGoldMult', DOOR_REWARD_BALANCE.mutatedGoldMult, 1.35],
+  ['doorRewards.goldByStage', [1, 2, 3, 4, 5].map((s) => computeDoorGoldReward(s, false)), [52, 64, 76, 88, 100]],
+  ['doorRewards.mutatedGoldByStage', [1, 2, 3, 4, 5].map((s) => computeDoorGoldReward(s, true)), [70, 86, 103, 119, 135]],
+  ['doorRewards.forgeUses', DOOR_REWARD_BALANCE.forgeUses, 1],
+  ['doorRewards.mutatedForgeUses', DOOR_REWARD_BALANCE.mutatedForgeUses, 2],
+  ['doorRewards.mutatedWeaponRarityShift', DOOR_REWARD_BALANCE.mutatedWeaponRarityShift, 1],
+  ['doorRewards.mutatedRelicTier', DOOR_REWARD_BALANCE.mutatedRelicTier, 'rare_epic'],
   ['camera.baseZoom', FEEL.camera.baseZoom, 1.32],
   ['camera.bossZoom', FEEL.camera.bossZoom, 1.28],
   ['camera.maxLookaheadPx', FEEL.camera.maxLookaheadPx, 92],

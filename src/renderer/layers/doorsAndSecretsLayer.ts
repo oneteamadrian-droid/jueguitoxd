@@ -12,6 +12,7 @@ import { findNearRouteDoor, type PhysicalRouteDoor } from '../../core/world/runD
 import { NARRATIVE_EVENT_MAP } from '../../data/narrativeEvents';
 import { drawMonumentalRouteDoorFrame25D } from '../depth/allBiomesMonumental25D';
 import { drawExitGate } from './arenaWallsLayer';
+import { COMBAT_DOOR_MEDALLION_RADIUS, drawCombatDoorSign } from './combatDoorSign';
 import { INK } from './drawUtils';
 import { drawRitualSigil } from './sigilArt';
 
@@ -62,17 +63,19 @@ function drawSingleRouteDoor(
     ctx.restore();
   }
 
+  const medallionR = door.rewardLabel ? COMBAT_DOOR_MEDALLION_RADIUS : isBiomePortal ? 18 : 15;
+
   // Medallion plate
   ctx.fillStyle = unlocked ? '#0c0d12' : 'rgba(12, 13, 18, 0.72)';
   ctx.strokeStyle = unlocked ? color : '#4a4e59';
   ctx.lineWidth = isNear && unlocked ? 2.6 : 1.8;
   ctx.beginPath();
-  ctx.arc(mx, my, isBiomePortal ? 18 : 15, 0, Math.PI * 2);
+  ctx.arc(mx, my, medallionR, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
   // Visible reward glyph
-  ctx.font = `bold ${isBiomePortal ? 17 : 15}px monospace`;
+  ctx.font = `bold ${door.rewardLabel ? 25 : isBiomePortal ? 17 : 15}px monospace`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = unlocked ? color : '#8d887d';
@@ -83,19 +86,24 @@ function drawSingleRouteDoor(
     const skulls = '☠'.repeat(door.riskSkulls);
     ctx.font = 'bold 10px monospace';
     ctx.fillStyle = door.riskSkulls >= 3 ? '#f43f5e' : '#eab308';
-    ctx.fillText(skulls, mx, my + (isBiomePortal ? 26 : 22));
+    ctx.fillText(skulls, mx, my + medallionR + (isBiomePortal ? 8 : 7));
   }
+
+  drawCombatDoorSign(ctx, door, biomeId, mx, my);
 
   // Co-op vote badge on door when players are voting
   if (voteCount > 0) {
+    // Combat doors use the space above/below the medallion for their sign, so the tally sits beside it.
+    const vx = door.rewardLabel ? mx - 44 : mx;
+    const vy = door.rewardLabel ? my + 22 : my;
     ctx.fillStyle = '#060609';
     ctx.strokeStyle = '#fde047';
     ctx.lineWidth = 1.6;
-    ctx.fillRect(mx - 18, my - 30, 36, 15);
-    ctx.strokeRect(mx - 18, my - 30, 36, 15);
+    ctx.fillRect(vx - 18, vy - 30, 36, 15);
+    ctx.strokeRect(vx - 18, vy - 30, 36, 15);
     ctx.fillStyle = '#fde047';
     ctx.font = 'bold 10px monospace';
-    ctx.fillText(`★ ${voteCount}`, mx, my - 22);
+    ctx.fillText(`★ ${voteCount}`, vx, vy - 22);
   }
 
   ctx.restore();
@@ -108,14 +116,21 @@ function drawDoorTooltip(
 ): void {
   const cx = door.x + door.width * 0.5;
   const cy = door.y + door.height * 0.5;
+  const title = `${door.glyph} ${door.rewardLabel ? `${door.label} · ${door.rewardLabel}` : door.label}`;
+  ctx.font = 'bold 11px monospace';
+  const titleW = ctx.measureText(title).width;
+  ctx.font = '10px monospace';
+  const boxW = Math.max(204, titleW + 24, ctx.measureText(door.sublabel).width + 24);
+
   let tx = cx;
   let ty = cy;
-  if (door.direction === 'north') ty = door.y + door.height + 64;
-  else if (door.direction === 'south') ty = door.y - 68;
-  else if (door.direction === 'east') tx = door.x - 118;
-  else tx = door.x + door.width + 118;
+  // Keep clear of the always-visible combat door sign.
+  const signGap = door.rewardLabel ? 64 : 0;
+  if (door.direction === 'north') ty = door.y + door.height + 64 + signGap;
+  else if (door.direction === 'south') ty = door.y - 68 - signGap;
+  else if (door.direction === 'east') tx = door.x - 16 - signGap * 0.6 - boxW * 0.5;
+  else tx = door.x + door.width + 16 + signGap * 0.6 + boxW * 0.5;
 
-  const boxW = 204;
   const boxH = world.doorVote?.active ? 54 : 42;
   tx = Math.max(boxW * 0.5 + 56, Math.min(world.room.width - boxW * 0.5 - 56, tx));
   ty = Math.max(boxH * 0.5 + 56, Math.min(world.room.height - boxH * 0.5 - 56, ty));
@@ -132,7 +147,7 @@ function drawDoorTooltip(
   ctx.textBaseline = 'middle';
   ctx.font = 'bold 11px monospace';
   ctx.fillStyle = '#e5dfd2';
-  ctx.fillText(`${door.glyph} ${door.label}`, tx, ty - (world.doorVote?.active ? 13 : 8));
+  ctx.fillText(title, tx, ty - (world.doorVote?.active ? 13 : 8));
 
   ctx.font = '10px monospace';
   ctx.fillStyle = door.accentColor;

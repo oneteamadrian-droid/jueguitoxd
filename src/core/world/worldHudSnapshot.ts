@@ -38,6 +38,7 @@ import {
   hasAnchorRule,
 } from '../../systems/relicExpandedHooks';
 import { WEAPON_META_MAP } from '../../data/weapons';
+import { getPendingDoorRewardLabel } from '../../systems/combatDoorRewards';
 import { buildHudDecisionSnapshot } from '../../systems/decisionHudSnapshot';
 import {
   getEffectiveWeaponBaseCooldown,
@@ -137,7 +138,9 @@ export function buildHudSnapshot(
           id: mutatorId,
           name: ROOM_MUTATOR_MAP[mutatorId].name,
           shortDesc: ROOM_MUTATOR_MAP[mutatorId].shortDesc,
-          rewardLabel: ROOM_MUTATOR_MAP[mutatorId].rewardLabel,
+          rewardLabel: [getPendingDoorRewardLabel(world), ROOM_MUTATOR_MAP[mutatorId].rewardLabel]
+            .filter(Boolean)
+            .join(' · '),
           accentColor: ROOM_MUTATOR_MAP[mutatorId].accentColor,
           icon: ROOM_MUTATOR_MAP[mutatorId].icon,
           showBanner: world.encounter.mutatorBannerTimer > 0,

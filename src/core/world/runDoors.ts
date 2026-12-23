@@ -5,6 +5,7 @@
  */
 import { RPG_FACTION_META, type RpgFactionId } from '../../data/rpgCore';
 import { DOOR_GEOMETRY } from '../../data/roomTemplates';
+import type { RoomMutatorId } from '../../data/encounters';
 import { ARENA_CONFIG } from '../config';
 import { pointInsideObstacles, rectsOverlap } from '../room/roomGeometry';
 import type { ExitDirection, ObstacleRect, PlayerEntity, RoomLayout, Vec2 } from '../types';
@@ -27,6 +28,10 @@ export interface PhysicalRouteDoor {
   readonly sublabel: string;
   readonly glyph: string;
   readonly accentColor: string;
+  /** Exact combat reward promise, printed under the medallion (uncleared combat/elite rooms only). */
+  readonly rewardLabel?: string;
+  /** Danger of the room behind the door; absent when it has no mutator. */
+  readonly mutatorId?: Exclude<RoomMutatorId, 'none'>;
   readonly biomeForkIndex?: number;
   readonly biomeForkName?: string;
   readonly factionAffinity?: RpgFactionId;

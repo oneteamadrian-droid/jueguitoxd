@@ -90,6 +90,15 @@ function pickWeightedAffix(
   return pool[pool.length - 1];
 }
 
+const RARITY_LADDER: readonly ItemRarityTier[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+
+/** Raises a tier step by step up to legendary (cursed ranks alongside epic). */
+function shiftRarityTier(tier: ItemRarityTier, shift: number): ItemRarityTier {
+  if (shift <= 0) return tier;
+  const rank = RARITY_LADDER.indexOf(tier === 'cursed' ? 'epic' : tier);
+  return RARITY_LADDER[Math.min(RARITY_LADDER.length - 1, rank + shift)];
+}
+
 /**
  * Deterministically rolls a weapon's itemization tier and compatible affixes using `SeededRng`.
  * Luck improves tier/affix quality via diminishing returns & hard cap — never guaranteeing legendary.
@@ -101,6 +110,7 @@ export function rollWeaponItemInstance(
   luckPoints = 0,
   factionLootBonus = 0,
   originLabel = 'Botín de Sala',
+  rarityTierShift = 0,
 ): RolledWeaponItem {
   const meta = WEAPON_META_MAP[weaponId];
   const safeStage = Math.max(1, Math.floor(stageNumber));
@@ -112,6 +122,7 @@ export function rollWeaponItemInstance(
   if (meta.rarity === 'epic' && rng.next() < legendaryChance) {
     tier = 'legendary';
   }
+  tier = shiftRarityTier(tier, rarityTierShift);
 
   const maxAffixes = ITEM_RARITY_TIER_META[tier].maxAffixes;
   const affixes: WeaponAffixId[] = [];

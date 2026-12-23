@@ -1,3 +1,4 @@
+import { getCurrentStageNode } from '../expedition/stageRoomPersistence';
 import { applyNetHubSnapshot } from '../hub/cityHubState';
 import { applyNetWorldRegionSnapshot } from '../worldRegion/worldRegionNetSync';
 import { applyCoopBossNetPayload } from '../../engine/net/coopBossCodec';
@@ -82,6 +83,8 @@ export function applyNetSnapshot(
 
   const sanct = snap.sanctuaryState;
   if (sanct) {
+    const stageNode = getCurrentStageNode(world);
+    if (stageNode && sanct.doorRewardClaimed) stageNode.doorRewardClaimed = true;
     if (world.room.bonusAltar && sanct.altarUsed !== undefined) world.room.bonusAltar.used = sanct.altarUsed;
     if (world.room.gashapon) {
       if (sanct.gashaponUses !== undefined) world.room.gashapon.usesLeft = sanct.gashaponUses;
@@ -91,7 +94,8 @@ export function applyNetSnapshot(
       if (sanct.obeliskState) world.room.challengeObelisk.state = sanct.obeliskState;
       if (sanct.obeliskWave !== undefined) world.room.challengeObelisk.currentWave = sanct.obeliskWave;
     }
-    if (world.room.npc && sanct.npcUses !== undefined) world.room.npc.usesLeft = sanct.npcUses;
+    if (sanct.npc) world.room.npc = { ...sanct.npc };
+    if (sanct.weaponDrop) world.room.weaponDrop = { ...sanct.weaponDrop };
     if (world.room.weaponDrop && sanct.weaponDropCollected !== undefined) {
       world.room.weaponDrop.collected = sanct.weaponDropCollected;
     }

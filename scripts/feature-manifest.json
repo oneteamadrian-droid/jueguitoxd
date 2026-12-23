@@ -136,6 +136,13 @@
 
     { "feature": "Deferred Elemental Status Lights", "file": "src/renderer/layers/combatDynamicLights.ts", "symbol": "collectElementalLights" },
     { "feature": "Deferred Combat Burst Lights", "file": "src/renderer/layers/combatDynamicLights.ts", "symbol": "emitCombatBurstLights" },
-    { "feature": "Synergy Peak Deferred Surge", "file": "src/renderer/layers/combatDynamicLights.ts", "symbol": "resolveSynergySurge" }
+    { "feature": "Synergy Peak Deferred Surge", "file": "src/renderer/layers/combatDynamicLights.ts", "symbol": "resolveSynergySurge" },
+
+    { "feature": "Guaranteed Forward Combat Fork & Sibling Rewards", "file": "src/core/expedition/stageGraphGenerator.ts", "symbol": "getForwardCombatNodes" },
+    { "feature": "Pre-Rolled Eligible Room Mutator", "file": "src/data/encounters.ts", "symbol": "rollEligibleRoomMutator" },
+    { "feature": "Combat Door Reward Promise Text", "file": "src/data/doorRewards.ts", "symbol": "formatDoorReward" },
+    { "feature": "Combat Door Reward Delivery", "file": "src/systems/combatDoorRewards.ts", "symbol": "deliverDoorReward" },
+    { "feature": "Mid-Run Relic Draft Context & Tier", "file": "src/systems/combatDoorRewards.ts", "symbol": "resolveMidRunDraftContext" },
+    { "feature": "Combat Door Sign (Reward Tag & Mutator Plate)", "file": "src/renderer/layers/combatDoorSign.ts", "symbol": "drawCombatDoorSign" }
   ]
 }

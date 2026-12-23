@@ -23,6 +23,8 @@ export interface RoomMutatorConfig {
   readonly rewardLabel: string;
   readonly accentColor: string;
   readonly icon: string;
+  /** Short danger tag printed on the door of a mutated room. */
+  readonly doorTag: string;
 }
 
 export interface EncounterRngLike {
@@ -87,38 +89,43 @@ export const ROOM_MUTATOR_MAP: Readonly<Record<RoomMutatorId, RoomMutatorConfig>
     rewardLabel: '',
     accentColor: '#94a3b8',
     icon: '',
+    doorTag: '',
   },
   ambush_waves: {
     id: 'ambush_waves',
     name: 'Oleadas de Emboscada',
     shortDesc: '2 oleadas cortas consecutivas.',
-    rewardLabel: 'Draft de Reliquia extra',
+    rewardLabel: '',
     accentColor: '#f59e0b',
     icon: '⚔',
+    doorTag: 'EMBOSCADA',
   },
   cursed_bounty: {
     id: 'cursed_bounty',
     name: 'Botín Maldito',
     shortDesc: 'Hostiles +20% más agresivos.',
-    rewardLabel: '+80% Oro',
+    rewardLabel: '+80% Oro por baja',
     accentColor: '#c084fc',
     icon: '◈',
+    doorTag: 'MALDITA',
   },
   volatile_arena: {
     id: 'volatile_arena',
     name: 'Arena Volátil',
     shortDesc: 'Barriles explosivos extra (dañan a todos).',
-    rewardLabel: 'Ventaja táctica',
+    rewardLabel: '',
     accentColor: '#f97316',
     icon: '✦',
+    doorTag: 'VOLÁTIL',
   },
   elite_hunt: {
     id: 'elite_hunt',
     name: 'Caza de Élites',
     shortDesc: '2 Élites con afijo activos.',
-    rewardLabel: 'Curación + Oro extra',
+    rewardLabel: '',
     accentColor: '#f43f5e',
     icon: '★',
+    doorTag: 'CAZA ÉLITE',
   },
 };
 
@@ -146,6 +153,11 @@ export function rollEliteAffix(rng: EncounterRngLike, roomNumber: number): Elite
   return rng.pick(ELITE_AFFIX_CATALOG).id;
 }
 
+/** Rolls a mutator (45%) for a room already known to be eligible. */
+export function rollEligibleRoomMutator(rng: EncounterRngLike): RoomMutatorId {
+  return rng.chance(ENCOUNTER_CONSTANTS.roomMutatorChance) ? rng.pick(ACTIVE_ROOM_MUTATORS) : 'none';
+}
+
 /** Deterministically rolls a combat room mutator (~45% from room 2+, never on room 1 / boss / bonus). */
 export function rollRoomMutator(
   rng: EncounterRngLike,
@@ -156,8 +168,5 @@ export function rollRoomMutator(
   if (roomNumber <= 1 || isBossRoom || isBonusRoom) {
     return 'none';
   }
-  if (!rng.chance(ENCOUNTER_CONSTANTS.roomMutatorChance)) {
-    return 'none';
-  }
-  return rng.pick(ACTIVE_ROOM_MUTATORS);
+  return rollEligibleRoomMutator(rng);
 }

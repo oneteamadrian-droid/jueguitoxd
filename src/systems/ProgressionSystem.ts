@@ -12,7 +12,8 @@ import { getBiomeForkChoices, shouldOfferBiomeForkAfterBoss } from '../core/worl
 import type { World } from '../core/World';
 import { ENCOUNTER_CONSTANTS } from '../data/encounters';
 import { ACT_COMPLETE_TARGET_ID, EXPEDITION_STAGES_PER_ACT, formatShortActStage, STAGE_ADVANCE_TARGET_ID } from '../data/expeditionStages';
-import { spawnAmbushSecondWave, spawnEliteHuntClearReward } from './encounterHooks';
+import { deliverDoorReward } from './combatDoorRewards';
+import { spawnAmbushSecondWave } from './encounterHooks';
 import { onRoomClearedRelics } from './relicMobilityHooks';
 import { onEquipmentRoomClear } from './rpg/equipmentCombatHooks';
 import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
@@ -258,19 +259,6 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
         world.spawnFloatingText(world.room.width * 0.5, world.room.height * 0.5 - 32, '★ GUARDIÁN ABATIDO · RELIQUIA', '#c084fc', 1.16);
       }
 
-      if (world.room.mutator === 'ambush_waves' && !world.encounter.ambushRewardGranted) {
-        world.encounter.ambushRewardGranted = true;
-        world.pendingRelicDraft = true;
-        world.spawnFloatingText(
-          world.room.width * 0.5,
-          world.room.height * 0.5 - 32,
-          '⚔ EMBOSCADA SUPERADA · RELIQUIA MAYOR',
-          '#fbbf24',
-          1.18,
-        );
-      } else if (world.room.mutator === 'elite_hunt') {
-        spawnEliteHuntClearReward(world);
-      }
 
       world.bus.emit('roomCleared', {
         roomNumber: world.room.roomNumber,
@@ -279,6 +267,8 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
       });
     }
   }
+
+  deliverDoorReward(world);
 
   // Check unlocked exit doors & co-op 8-second door voting
   if (world.room.exitGate.unlocked) {
