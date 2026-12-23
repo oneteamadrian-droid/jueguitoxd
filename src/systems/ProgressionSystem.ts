@@ -12,7 +12,6 @@ import { getBiomeForkChoices, shouldOfferBiomeForkAfterBoss } from '../core/worl
 import type { World } from '../core/World';
 import { ENCOUNTER_CONSTANTS } from '../data/encounters';
 import { ACT_COMPLETE_TARGET_ID, EXPEDITION_STAGES_PER_ACT, formatShortActStage, STAGE_ADVANCE_TARGET_ID } from '../data/expeditionStages';
-import { deliverPromisedRoomReward } from './combatDoorRewards';
 import { spawnAmbushSecondWave, spawnEliteHuntClearReward } from './encounterHooks';
 import { onRoomClearedRelics } from './relicMobilityHooks';
 import { onEquipmentRoomClear } from './rpg/equipmentCombatHooks';
@@ -20,8 +19,6 @@ import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
 import { tickWagerAltar } from './decisionNodeRuntime';
 import { tickFactionWorldRuntime } from './factionWorldState';
 import { hasPendingCombatWaves, updateDynamicWaveDirector } from './waveDirector';
-
-export { deliverPromisedRoomReward };
 
 export interface ProgressionOutcome {
   advanceDirectRoom: boolean;
@@ -254,8 +251,6 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
           '#c084fc',
           1.18,
         );
-      } else if (!world.room.isBossRoom && !world.room.isBonusRoom && world.room.promisedReward) {
-        deliverPromisedRoomReward(world);
       }
 
       if (world.room.encounterSynergyName === 'Guardián del Sector') {

@@ -168,11 +168,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
         ? `ambush_${ctrl.world.room.roomNumber}`
         : isRoom1Draft
           ? 'room1'
-          : ctrl.world.room.mutator !== 'none'
-            ? `mutated_${ctrl.world.room.roomNumber}`
-            : ctrl.world.room.promisedReward === 'relic'
-              ? `door_relic_${ctrl.world.room.roomNumber}`
-              : `secret_${ctrl.world.room.roomNumber}`;
+          : `secret_${ctrl.world.room.roomNumber}`;
     if (ctrl.world.players.length > 1) {
       state.session.draftActive = true;
       state.session.draftIsBoss = false;
