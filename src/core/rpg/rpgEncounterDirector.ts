@@ -19,6 +19,7 @@ import type { BiomeId, EnemyArchetype, EnemyEntity } from '../types';
 import type { World } from '../World';
 import { createEnemy } from '../../entities/Enemy';
 import { spawnStatusZoneCapped } from '../../systems/RelicSystem';
+import { getRoomXpMultiplier } from '../../systems/encounterHooks';
 import { findSafeArenaPosition } from '../world/worldGeometry';
 import { grantRpgXp, syncRpgBonusesToPlayer } from './rpgCharacter';
 import { grantWeaponMasteryXp } from './rpgBuilds';
@@ -258,14 +259,17 @@ export function onEnemyKilledRpgAndAffix(world: World, enemy: EnemyEntity): void
     });
   }
 
-  // Award persistent RPG XP & Weapon Family Mastery XP
+  // Award persistent RPG XP & Weapon Family Mastery XP (boosted +35% in mutated combat rooms)
   const variantMult = enemy.isBoss ? BOSS_VARIANT_MAP[enemy.bossVariantId ?? 'standard'].rewardXpMult : 1;
+  const mutatorXpMult = enemy.isBoss ? 1 : getRoomXpMultiplier(world);
   const xpAmount = Math.round(
     (enemy.isBoss
       ? RPG_XP_REWARDS.bossKill
       : enemy.isElite
         ? RPG_XP_REWARDS.eliteKill
-        : RPG_XP_REWARDS.normalKill) * variantMult,
+        : RPG_XP_REWARDS.normalKill) *
+      variantMult *
+      mutatorXpMult,
   );
   const masteryXp = enemy.isBoss
     ? RPG_XP_REWARDS.masteryBossKill

@@ -124,6 +124,7 @@ export const ROOM_MUTATOR_MAP: Readonly<Record<RoomMutatorId, RoomMutatorConfig>
 
 export const ENCOUNTER_CONSTANTS = {
   roomMutatorChance: 0.45,
+  mutatorPayoutBonusMult: 1.35,
   cursedBountySpeedMult: 1.2,
   cursedBountyCadenceMult: 0.83,
   cursedBountyGoldMult: 1.8,
