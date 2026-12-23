@@ -25,7 +25,7 @@ export const RELIC_TAG_TO_FANTASY: Readonly<Record<RelicTag, RunFantasyId>> = {
   vampiric: 'blood_vampiric',
 };
 
-/** Explicit overrides for all 16 core relics so every core relic maps directly to its real combat verb. */
+/** Explicit overrides for core relics and expanded parry/guard relics so every fantasy has reliable relic coverage. */
 export const RELIC_ID_FANTASY_OVERRIDES: Readonly<Partial<Record<string, readonly [RunFantasyId, RunFantasyId]>>> = {
   kinetic_ricochet: ['ricochet_artillery', 'parry_riposte'],
   fractured_prism: ['ricochet_artillery', 'crit_execute'],
@@ -43,6 +43,23 @@ export const RELIC_ID_FANTASY_OVERRIDES: Readonly<Partial<Record<string, readonl
   midas_spark: ['mp_cycle', 'crit_execute'],
   room_echo: ['mp_cycle', 'parry_riposte'],
   piercing_core: ['crit_execute', 'ricochet_artillery'],
+  // Expanded A & B parry_riposte / guard_counter coverage
+  angled_mirror: ['parry_riposte', 'ricochet_artillery'],
+  pendulum_trigger: ['parry_riposte', 'ricochet_artillery'],
+  silver_bolt: ['parry_riposte', 'crit_execute'],
+  duelist_cape: ['parry_riposte', 'dash_assassin'],
+  whetstone_oil: ['parry_riposte', 'crit_execute'],
+  razor_pommel: ['parry_riposte', 'dash_assassin'],
+  pact_scarlet_blade: ['parry_riposte', 'blood_vampiric'],
+  iron_buckler: ['guard_counter', 'parry_riposte'],
+  pact_iron_penance: ['guard_counter', 'parry_riposte'],
+  iron_rosary: ['guard_counter', 'mp_cycle'],
+  seraph_halo: ['guard_counter', 'zone_deployable'],
+  magma_heart: ['guard_counter', 'overheat_vent'],
+  chitin_shell: ['guard_counter', 'status_conduit'],
+  anchor_lead_colossus: ['guard_counter', 'overheat_vent'],
+  anchor_ether_aegis: ['guard_counter', 'mp_cycle'],
+  monolith_heart: ['guard_counter', 'zone_deployable'],
 };
 
 /** Resolves 1–2 unique RunFantasyId tags for any relic definition. */

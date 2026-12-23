@@ -13,9 +13,11 @@ import {
   type RunFantasyId,
   type RunFantasyTier,
 } from '../data/runFantasies';
-import { CATALYST_REQUIRED_TIER } from '../data/synergyBalance';
+import { CATALYST_REQUIRED_TIER, SYNERGY_TIER_THRESHOLDS } from '../data/synergyBalance';
 import { WEAPON_META_MAP } from '../data/weapons';
 import { evaluatePlayerSynergies, resolveTierFromCount } from './synergyEvaluator';
+
+export type SynergyTierThreshold = (typeof SYNERGY_TIER_THRESHOLDS)[number];
 
 export interface HudFantasyEntry {
   id: RunFantasyId;
@@ -25,7 +27,7 @@ export interface HudFantasyEntry {
   accentColor: string;
   count: number;
   tier: RunFantasyTier;
-  nextThreshold: 2 | 4 | 6 | null;
+  nextThreshold: SynergyTierThreshold | null;
   peakCharges: number;
   peakChargesRequired: number;
 }
@@ -59,7 +61,7 @@ export interface RewardSynergyCallout {
   addedTags: RunFantasyId[];
   unlocksTiers: Array<{
     fantasyId: RunFantasyId;
-    tier: 2 | 4 | 6;
+    tier: SynergyTierThreshold;
     name: string;
     shortLabel: string;
     glyph: string;
@@ -75,7 +77,7 @@ export interface RewardSynergyCallout {
   advancesFantasies: Array<{
     fantasyId: RunFantasyId;
     nextCount: number;
-    nextThreshold: 2 | 4 | 6;
+    nextThreshold: SynergyTierThreshold;
     shortLabel: string;
     glyph: string;
     color: string;
@@ -114,17 +116,18 @@ export function previewRewardSynergyImpact(
     const nextCount = nextCounts[id];
     const nextTier = resolveTierFromCount(nextCount);
     const def = RUN_FANTASY_MAP[id];
-    if (nextTier > prevTier && nextTier >= 2) {
+    const [t1, t2, t3] = SYNERGY_TIER_THRESHOLDS;
+    if (nextTier > prevTier && nextTier >= t1) {
       unlocksTiers.push({
         fantasyId: id,
-        tier: nextTier as 2 | 4 | 6,
+        tier: nextTier as SynergyTierThreshold,
         name: def.name,
         shortLabel: def.shortLabel,
         glyph: def.glyph,
         color: def.accentColor,
       });
-    } else if (nextCount > (currentCounts[id] ?? 0) && nextTier < 6) {
-      const nextThreshold: 2 | 4 | 6 = nextTier === 0 ? 2 : nextTier === 2 ? 4 : 6;
+    } else if (nextCount > (currentCounts[id] ?? 0) && nextTier < t3) {
+      const nextThreshold: SynergyTierThreshold = nextTier === 0 ? t1 : nextTier === t1 ? t2 : t3;
       advancesFantasies.push({
         fantasyId: id,
         nextCount,
@@ -182,8 +185,9 @@ export function buildHudRunSynergySnapshot(world: World, player: PlayerEntity): 
     const count = rt.tagCounts[id];
     if (count <= 0) continue;
     const def = RUN_FANTASY_MAP[id];
+    const [t1, t2, t3] = SYNERGY_TIER_THRESHOLDS;
     const tier = rt.tiers[id];
-    const nextThreshold: 2 | 4 | 6 | null = tier === 0 ? 2 : tier === 2 ? 4 : tier === 4 ? 6 : null;
+    const nextThreshold: SynergyTierThreshold | null = tier === 0 ? t1 : tier === t1 ? t2 : tier === t2 ? t3 : null;
     ranked.push({
       id,
       name: def.name,

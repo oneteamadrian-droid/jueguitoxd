@@ -34,7 +34,7 @@ export interface ReactiveEventUnlockSpec {
   readonly attrIds?: readonly RpgAttributeId[];
   readonly minAttr?: number;
   readonly fantasyIds?: readonly RunFantasyId[];
-  readonly minFantasyTier?: 2 | 4 | 6;
+  readonly minFantasyTier?: 2 | 3 | 5;
   readonly dominantAttrThreshold?: number;
 }
 

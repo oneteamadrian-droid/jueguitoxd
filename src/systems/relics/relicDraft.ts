@@ -131,18 +131,43 @@ export function buildRelicDraftOptions(
   const eligible = RELIC_CATALOG.filter(
     (def) => isCrucibleRelicUnlockedInSave(def.id) && getRelicCount(player, def.id) < def.maxStacks,
   );
+  const maxFlatStatChoices =
+    tier === 'room1_build_defining' || tier === 'rare_epic'
+      ? 0
+      : tier === 'standard'
+        ? 1
+        : count;
+  const buildDefiningEligible = eligible.filter(isBuildDefiningRelic);
   const tieredEligible =
     tier === 'rare_epic'
-      ? eligible.filter((def) => def.rarity === 'rare' || def.rarity === 'epic')
+      ? eligible.filter((def) => (def.rarity === 'rare' || def.rarity === 'epic') && isBuildDefiningRelic(def))
       : tier === 'room1_build_defining'
-        ? eligible.filter(isBuildDefiningRelic)
+        ? buildDefiningEligible
         : eligible;
-  const basePool = tieredEligible.length >= count ? tieredEligible : eligible;
+  const basePool =
+    tieredEligible.length >= count
+      ? tieredEligible
+      : maxFlatStatChoices === 0 && buildDefiningEligible.length >= count
+        ? buildDefiningEligible
+        : eligible;
   const preferred = excludeIds ? basePool.filter((def) => !excludeIds.has(def.id)) : basePool;
   const luckShift = player.rpgBonuses?.lootRarityShift ?? 0;
 
   const chosen: RelicDefinition[] = [];
   const chosenIds = new Set<RelicId>();
+  let flatStatCount = 0;
+
+  const canTakeRelic = (def: RelicDefinition, enforceFlatCap: boolean): boolean => {
+    if (chosenIds.has(def.id)) return false;
+    if (enforceFlatCap && isFlatStatRelic(def) && flatStatCount >= maxFlatStatChoices) return false;
+    return true;
+  };
+
+  const pushChosen = (def: RelicDefinition): void => {
+    chosen.push(def);
+    chosenIds.add(def.id);
+    if (isFlatStatRelic(def)) flatStatCount += 1;
+  };
 
   const guaranteedFirstDraft = applyFirstDraftAttunement(
     _world,
@@ -151,9 +176,8 @@ export function buildRelicDraftOptions(
   );
   for (let i = 0; i < guaranteedFirstDraft.length && chosen.length < count; i++) {
     const g = guaranteedFirstDraft[i];
-    if (!chosenIds.has(g.id)) {
-      chosen.push(g);
-      chosenIds.add(g.id);
+    if (canTakeRelic(g, true)) {
+      pushChosen(g);
     }
   }
 
@@ -163,33 +187,32 @@ export function buildRelicDraftOptions(
     if (!hasWeaponMatch) {
       const matchSource = preferred.length > 0 ? preferred : basePool;
       const weaponMatches = matchSource.filter(
-        (def) => !chosenIds.has(def.id) && matchesWeaponFantasyTags(def, weaponTags),
+        (def) => canTakeRelic(def, true) && matchesWeaponFantasyTags(def, weaponTags),
       );
       if (weaponMatches.length > 0) {
-        const picked = pickWeightedRelic(_world, weaponMatches, rng, tier, luckShift);
-        chosen.push(picked);
-        chosenIds.add(picked.id);
+        pushChosen(pickWeightedRelic(_world, weaponMatches, rng, tier, luckShift));
       }
     }
   }
 
-  const drawFrom = (source: RelicDefinition[]): void => {
-    const remaining = source.filter((def) => !chosenIds.has(def.id));
+  const drawFrom = (source: RelicDefinition[], enforceFlatCap: boolean): void => {
+    let remaining = source.filter((def) => canTakeRelic(def, enforceFlatCap));
     while (chosen.length < count && remaining.length > 0) {
       const picked = pickWeightedRelic(_world, remaining, rng, tier, luckShift);
-      chosen.push(picked);
-      chosenIds.add(picked.id);
-      const idx = remaining.indexOf(picked);
-      if (idx >= 0) remaining.splice(idx, 1);
+      pushChosen(picked);
+      remaining = remaining.filter((def) => canTakeRelic(def, enforceFlatCap));
     }
   };
 
-  drawFrom([...preferred]);
+  drawFrom([...preferred], true);
   if (chosen.length < count) {
-    drawFrom([...basePool]);
+    drawFrom([...basePool], true);
+  }
+  if (chosen.length < count && tier !== 'room1_build_defining' && tier !== 'rare_epic') {
+    drawFrom([...eligible], true);
   }
   if (chosen.length < count && tier !== 'room1_build_defining') {
-    drawFrom([...eligible]);
+    drawFrom([...eligible], false);
   }
   markFirstDraftAttunementConsumed(_world);
 

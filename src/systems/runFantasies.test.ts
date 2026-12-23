@@ -92,7 +92,7 @@ test('Tag counting, Tier 2/4/6 + Catalyst activation/deactivation on equip/respe
   grantRelic(world, world.player, 'overcharged_parry');
   grantRelic(world, world.player, 'room_echo');
   grantRelic(world, world.player, 'spectral_step');
-  assert.equal(rt.tiers.parry_riposte, 6);
+  assert.equal(rt.tiers.parry_riposte, 5);
   assert.ok(tierEvents >= 1);
 
   assert.equal(advancePeakMomentCharge(world, world.player, 'parry_riposte', 3), true);
@@ -130,7 +130,7 @@ test('RunSuspendSaveV1 round-trip preserves active fantasy tiers, Catalysts, Pea
   assert.equal(advancePeakMomentCharge(world, world.player, 'parry_riposte', 3), true);
 
   const preSaveRt = world.runtime.synergyBySlot[0];
-  assert.equal(preSaveRt.tiers.parry_riposte, 6);
+  assert.equal(preSaveRt.tiers.parry_riposte, 5);
   assert.ok(preSaveRt.activeCatalysts.includes('thermal_riposte'));
   assert.equal(preSaveRt.activePeak?.fantasyId, 'parry_riposte');
 
@@ -148,7 +148,7 @@ test('RunSuspendSaveV1 round-trip preserves active fantasy tiers, Catalysts, Pea
   applyRunSuspendSave(restored, save);
 
   const restoredRt = restored.runtime.synergyBySlot[0];
-  assert.equal(restoredRt.tiers.parry_riposte, 6);
+  assert.equal(restoredRt.tiers.parry_riposte, 5);
   assert.ok(restoredRt.activeCatalysts.includes('thermal_riposte'));
   assert.equal(restoredRt.activePeak?.fantasyId, 'parry_riposte');
   assert.deepEqual(captureRngStates(restored.rngs), captureRngStates(world.rngs));
@@ -197,7 +197,7 @@ test('Co-op wire sync: NetWorldSnapshot + SnapshotDeltaEncoder/Decoder + NetPriv
   host.bus.emit('fantasyTierUnlocked', {
     slot: 0,
     fantasyId: 'parry_riposte',
-    tier: 6,
+    tier: 5,
     name: 'Hoja de Contragolpe',
     color: '#fde047',
     x: host.player.x,
@@ -248,7 +248,7 @@ test('Co-op wire sync: NetWorldSnapshot + SnapshotDeltaEncoder/Decoder + NetPriv
   applyPrivateState(guest, priv, mirrorState);
 
   const guestRt = guest.runtime.synergyBySlot[0];
-  assert.equal(guestRt.tiers.parry_riposte, 6);
+  assert.equal(guestRt.tiers.parry_riposte, 5);
   assert.ok(guestRt.activeCatalysts.includes('thermal_riposte'));
   assert.equal(guestRt.activePeak?.fantasyId, 'parry_riposte');
   assert.equal(guest.turrets[0]?.overdriveTimer, 1.5);

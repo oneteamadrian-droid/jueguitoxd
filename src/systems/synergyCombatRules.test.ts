@@ -157,7 +157,7 @@ test('Rule 2A — Eclipse Cinético (dash_assassin Tier 6): caps kill-triggered 
   grantRelic(world, world.player, 'shadow_step_blade');
   markPlayerSynergiesDirty(world, 0);
   const rt = evaluatePlayerSynergies(world, world.player, { recordCodex: false });
-  assert.equal(rt.tiers.dash_assassin, 6);
+  assert.equal(rt.tiers.dash_assassin, 5);
 
   assert.equal(advancePeakMomentCharge(world, world.player, 'dash_assassin', 3), true);
   assert.equal(rt.activePeak?.fantasyId, 'dash_assassin');
@@ -292,7 +292,7 @@ test('Rule 3 — Fortaleza Inquebrantable (guard_counter Tier 6): 3.5s duration,
   grantRelic(world, world.player, 'brittle_frost');
   markPlayerSynergiesDirty(world, 0);
   const rt = evaluatePlayerSynergies(world, world.player, { recordCodex: false });
-  assert.equal(rt.tiers.guard_counter, 6);
+  assert.equal(rt.tiers.guard_counter, 5);
 
   assert.equal(advancePeakMomentCharge(world, world.player, 'guard_counter', 2), true);
   assert.equal(rt.activePeak?.fantasyId, 'guard_counter');

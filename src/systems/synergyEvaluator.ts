@@ -116,9 +116,9 @@ function createZeroTierRecord(): Record<RunFantasyId, RunFantasyTier> {
 }
 
 export function resolveTierFromCount(count: number): RunFantasyTier {
-  if (count >= SYNERGY_TIER_THRESHOLDS[2]) return 6;
-  if (count >= SYNERGY_TIER_THRESHOLDS[1]) return 4;
-  if (count >= SYNERGY_TIER_THRESHOLDS[0]) return 2;
+  if (count >= SYNERGY_TIER_THRESHOLDS[2]) return SYNERGY_TIER_THRESHOLDS[2];
+  if (count >= SYNERGY_TIER_THRESHOLDS[1]) return SYNERGY_TIER_THRESHOLDS[1];
+  if (count >= SYNERGY_TIER_THRESHOLDS[0]) return SYNERGY_TIER_THRESHOLDS[0];
   return 0;
 }
 
@@ -267,12 +267,13 @@ export function evaluatePlayerSynergies(
     if (pactBonus > 0) counts[id] += pactBonus;
     const nextTier = resolveTierFromCount(counts[id]);
     rt.tiers[id] = nextTier;
-    if (nextTier >= 2 && recordCodex) {
+    if (nextTier >= SYNERGY_TIER_THRESHOLDS[0] && recordCodex) {
       recordCodexDiscovery('fantasies', id);
     }
-    if (announce && prevTiers && nextTier > prevTiers[id] && nextTier >= 2) {
+    if (announce && prevTiers && nextTier > prevTiers[id] && nextTier >= SYNERGY_TIER_THRESHOLDS[0]) {
       const def = RUN_FANTASY_MAP[id];
-      const tierInfo = def.tiers[nextTier === 2 ? 0 : nextTier === 4 ? 1 : 2];
+      const tierInfo =
+        def.tiers[nextTier === SYNERGY_TIER_THRESHOLDS[0] ? 0 : nextTier === SYNERGY_TIER_THRESHOLDS[1] ? 1 : 2];
       world.relicBanner = {
         title: `${def.glyph} ${def.name.toUpperCase()} · NIVEL ${nextTier}`,
         subtitle: `${tierInfo.title}: ${tierInfo.summary}`,
@@ -284,7 +285,7 @@ export function evaluatePlayerSynergies(
       world.bus.emit('fantasyTierUnlocked', {
         slot: player.slot,
         fantasyId: id,
-        tier: nextTier as 2 | 4 | 6,
+        tier: nextTier as (typeof SYNERGY_TIER_THRESHOLDS)[number],
         name: def.name,
         color: def.accentColor,
         x: player.x,
@@ -323,8 +324,8 @@ export function evaluatePlayerSynergies(
     }
   }
 
-  // Clear active Peak if player respec'd / swapped below Tier 6 for that fantasy
-  if (rt.activePeak && rt.tiers[rt.activePeak.fantasyId] < 6) {
+  // Clear active Peak if player respec'd / swapped below Peak threshold for that fantasy
+  if (rt.activePeak && rt.tiers[rt.activePeak.fantasyId] < SYNERGY_TIER_THRESHOLDS[2]) {
     rt.activePeak = null;
   }
 
@@ -340,7 +341,7 @@ export function hasFantasyTier(
   world: World,
   player: PlayerEntity,
   fantasyId: RunFantasyId,
-  minTier: 2 | 4 | 6,
+  minTier: (typeof SYNERGY_TIER_THRESHOLDS)[number],
 ): boolean {
   const rt = evaluatePlayerSynergies(world, player, { recordCodex: false });
   return rt.tiers[fantasyId] >= minTier;

@@ -147,9 +147,9 @@ const BATCH_B_ROWS: readonly CompactRelicRow[] = [
   ['curse_void_hunger', 'Hambre del Vacío', 'cursed', 'chain', 'vampiric', '❖', '#c084fc', '+5 Maná por impacto y +22% daño; -1 Corazón máx.', { onHitManaGain: 5, damagePct: 0.22, maxHpDelta: -1, visualTrait: 'trail' }, '+5 Maná recuperado por impacto y +22% daño.', '-1 Corazón máximo.'],
 
   // ---- 40 HIGH-IDENTITY COMMON / RARE / EPIC RELICS ----
-  ['iron_buckler', 'Broquel de Hierro', 'common', 'orbit', 'explosive', '◈', '#94a3b8', '+1 Corazón máximo y +15% daño de espada.', { maxHpDelta: 1, meleeDamagePct: 0.15 }],
+  ['iron_buckler', 'Broquel de Hierro', 'common', 'orbit', 'explosive', '◈', '#94a3b8', '+1 Corazón máx., +15% espada y el dash libera choque de escudo (16 daño).', { maxHpDelta: 1, meleeDamagePct: 0.15, onDashShockDmg: 16 }],
   ['whetstone_oil', 'Piedra de Afilar', 'common', 'crit', 'vampiric', '⚔', '#dad5c7', '+30% daño cuerpo a cuerpo y +14px alcance espada.', { meleeDamagePct: 0.3, meleeRangeDelta: 14 }],
-  ['razor_pommel', 'Pomo Dentado', 'rare', 'crit', 'dash', '⚔', '#f43f5e', '+40% daño espada, +18px alcance y +8% crítico.', { meleeDamagePct: 0.4, meleeRangeDelta: 18, critChance: 0.08 }],
+  ['razor_pommel', 'Pomo Dentado', 'rare', 'crit', 'dash', '⚔', '#f43f5e', '+35% espada, +18px alcance y el dash corta al paso (24 daño).', { meleeDamagePct: 0.35, meleeRangeDelta: 18, critChance: 0.08, onDashShockDmg: 24 }],
   ['bone_spur', 'Espolón Óseo', 'common', 'split', 'crit', '▲', '#e5dfd2', '+8% daño y +1 carga aguijón.', { damagePct: 0.08, stingerBonusStacks: 1 }],
   ['chitin_shell', 'Caparazón de Quitina', 'common', 'poison', 'orbit', '◈', '#65a30d', '+1 Corazón máximo y envenena 1.8 s al impactar.', { maxHpDelta: 1, onHitPoisonSec: 1.8 }],
   ['icicle_charm', 'Amuleto de Carámbano', 'common', 'frost', 'bounce', '❄', '#7dd3fc', 'Enfría 1.5 s y +1 rebote.', { onHitFreezeSec: 1.5, extraBounces: 1 }],
@@ -168,14 +168,14 @@ const BATCH_B_ROWS: readonly CompactRelicRow[] = [
   ['powder_keg', 'Polvorín Portátil', 'common', 'explosive', 'dash', '✹', '#f97316', 'Dash daña (18) y bajas explotan (18).', { onDashShockDmg: 18, onKillExplodeDmg: 18 }],
   ['relic_lantern', 'Farol de Cripta', 'common', 'orbit', 'frost', '◎', '#2ea893', '+20 Maná máx. y +1.2 regen de Maná.', { maxManaDelta: 20, manaRegenDelta: 1.2 }],
   ['inquisitor_seal', 'Sello Inquisitorial', 'rare', 'crit', 'fire', '♛', '#d92638', '+16% daño, +9% crítico y quemadura.', { damagePct: 0.16, critChance: 0.09, onHitBurnDps: 12 }],
-  ['voltaic_wings', 'Alas Voltaicas', 'rare', 'chain', 'dash', '⚡', '#38bdf8', '-16% CD dash, +12% vel. y alas eléctricas.', { dashCdMult: 0.84, moveSpeedPct: 0.12, visualTrait: 'wings' }],
+  ['voltaic_wings', 'Alas Voltaicas', 'rare', 'chain', 'dash', '⚡', '#38bdf8', 'Dash electrocuta (18), +1 arco al golpear, -16% CD dash y alas eléctricas.', { dashCdMult: 0.84, moveSpeedPct: 0.1, onHitChainTargets: 1, onDashShockDmg: 18, visualTrait: 'wings' }],
   ['obsidian_halo', 'Halo de Obsidiana', 'rare', 'orbit', 'glass', '◎', '#c084fc', '+18% daño, +20 Maná máx. y halo oscuro.', { damagePct: 0.18, maxManaDelta: 20, visualTrait: 'halo' }],
   ['plague_censer', 'Incensario de Peste', 'rare', 'poison', 'explosive', '☣', '#84cc16', 'Envenena 3.6 s y bajas explotan (28).', { onHitPoisonSec: 3.6, onKillExplodeDmg: 28 }],
   ['glacial_crown', 'Corona Glacial', 'rare', 'frost', 'orbit', '❄', '#38bdf8', 'Congela 2.4 s, +25 Maná y halo helado.', { onHitFreezeSec: 2.4, maxManaDelta: 25, visualTrait: 'halo' }],
   ['ricochet_prism', 'Prisma de Rebote', 'rare', 'bounce', 'split', '◈', '#fde047', '+2 rebotes y +1 perforación.', { extraBounces: 2, extraPierce: 1 }],
   ['blood_wings', 'Alas de Sangre', 'epic', 'vampiric', 'dash', '🩸', '#f43f5e', '+1 Corazón máx., -20% CD dash y alas carmesí.', { maxHpDelta: 1, dashCdMult: 0.8, moveSpeedPct: 0.12, visualTrait: 'wings' }],
   ['storm_crown', 'Corona de Relámpagos', 'epic', 'chain', 'crit', '⚡', '#67e8f9', '2 arcos eléctricos, +12% crítico y halo.', { onHitChainTargets: 2, critChance: 0.12, visualTrait: 'halo' }],
-  ['cathedral_bell', 'Campana de Catedral', 'rare', 'explosive', 'orbit', '🔔', '#c9973e', '+16% daño y +25% daño espada.', { damagePct: 0.16, meleeDamagePct: 0.25 }],
+  ['cathedral_bell', 'Campana de Catedral', 'rare', 'explosive', 'orbit', '🔔', '#c9973e', 'Las bajas tañen en explosión (30 daño), +25% espada y +12% daño.', { damagePct: 0.12, meleeDamagePct: 0.25, onKillExplodeDmg: 30 }],
   ['stinger_queen', 'Reina de Aguijones', 'epic', 'split', 'poison', '✦', '#e879f9', '+2 cargas aguijón, envenena 3.5 s y +15% cadencia.', { stingerBonusStacks: 2, onHitPoisonSec: 3.5, fireRatePct: 0.15, bulletTint: '#e879f9' }],
   ['cryo_stinger', 'Púa de Hielo Eterno', 'rare', 'frost', 'split', '❄', '#7dd3fc', '+1 carga aguijón, congela 2.2 s y +12% daño.', { stingerBonusStacks: 1, onHitFreezeSec: 2.2, damagePct: 0.12 }],
   ['golden_idol', 'Ídolo de Oro Puro', 'epic', 'vampiric', 'orbit', '✧', '#fbbf24', '+45% Oro, +4 Oro por baja y halo dorado.', { goldBonusPct: 0.45, onKillGoldBonus: 4, visualTrait: 'halo' }],
@@ -186,7 +186,7 @@ const BATCH_B_ROWS: readonly CompactRelicRow[] = [
   ['juggernaut_core', 'Núcleo Acorazado', 'epic', 'explosive', 'vampiric', '◈', '#c26c38', '+2 Corazones máx., +16% daño y bajas explotan (35).', { maxHpDelta: 2, damagePct: 0.16, onKillExplodeDmg: 35 }],
   ['prism_wings', 'Alas Prismáticas', 'epic', 'bounce', 'dash', '◈', '#fde047', '+2 rebotes, +14% vel. y alas de prisma.', { extraBounces: 2, moveSpeedPct: 0.14, visualTrait: 'wings' }],
   ['abyss_eye', 'Ojo del Abismo', 'epic', 'crit', 'orbit', '◉', '#f43f5e', '+16% prob. crítico, +0.45× daño crítico y estela.', { critChance: 0.16, critMult: 0.45, visualTrait: 'trail' }],
-  ['monolith_heart', 'Corazón del Monolito', 'epic', 'orbit', 'fire', '❖', '#c9973e', '+2 Corazones máx., +30 Maná máx. y +18% daño.', { maxHpDelta: 2, maxManaDelta: 30, damagePct: 0.18, visualTrait: 'halo' }],
+  ['monolith_heart', 'Corazón del Monolito', 'epic', 'orbit', 'fire', '❖', '#c9973e', '+2 Corazones máx., +1 rebote, bajas explotan (36 daño) y halo.', { maxHpDelta: 2, maxManaDelta: 25, onKillExplodeDmg: 36, extraBounces: 1, visualTrait: 'halo' }],
 ];
 
 export const EXPANDED_RELICS_B: readonly RelicDefinition[] = expandCompactRelics(BATCH_B_ROWS);

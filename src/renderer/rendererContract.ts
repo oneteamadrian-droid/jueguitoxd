@@ -58,7 +58,7 @@ export type {
 export interface FantasyTierVisualEvent {
   readonly slot: number;
   readonly fantasyId: RunFantasyId;
-  readonly tier: 2 | 4 | 6;
+  readonly tier: 2 | 3 | 5;
   readonly name: string;
   readonly color: string;
   readonly x: number;

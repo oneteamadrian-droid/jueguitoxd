@@ -1,10 +1,10 @@
 /**
- * Centralized balance constants for Run Fantasies (2/4/6 tiers + Peak Moment),
+ * Centralized balance constants for Run Fantasies (2/3/5 tiers + Peak Moment),
  * Cross-Fantasy Catalysts (tier 2+2 hybrid reactions), and proc ICDs.
  * Pure static data (zero DOM, zero simulation imports).
  */
 
-export const SYNERGY_TIER_THRESHOLDS = [2, 4, 6] as const;
+export const SYNERGY_TIER_THRESHOLDS = [2, 3, 5] as const;
 
 export const CATALYST_REQUIRED_TIER = 2 as const;
 

@@ -152,7 +152,7 @@ export interface NetFxEvent {
   taunt?: string;
   isBossRoom?: boolean;
   fantasyId?: RunFantasyId;
-  tier?: 2 | 4 | 6;
+  tier?: 2 | 3 | 5;
   catalystId?: CatalystId;
   color?: string;
   durationSec?: number;

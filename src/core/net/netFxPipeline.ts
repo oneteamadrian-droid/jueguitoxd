@@ -1,6 +1,7 @@
 import type { HazardKind, NetFxEvent } from '../types';
 import type { World } from '../World';
 import { CATALYST_MAP, RUN_FANTASY_MAP } from '../../data/runFantasies';
+import { SYNERGY_TIER_THRESHOLDS } from '../../data/synergyBalance';
 
 /** Rounds to 1 decimal (keeps the JSON small: positions do not need more precision on screen). */
 const r1 = (n: number): number => Math.round(n * 10) / 10;
@@ -136,12 +137,17 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
       world.bus.emit('shieldBroken', { enemyId: -1, x, y });
       break;
     case 'fantasy_tier':
-      if (ev.fantasyId && RUN_FANTASY_MAP[ev.fantasyId] && (ev.tier === 2 || ev.tier === 4 || ev.tier === 6)) {
+      if (
+        ev.fantasyId &&
+        RUN_FANTASY_MAP[ev.fantasyId] &&
+        typeof ev.tier === 'number' &&
+        (SYNERGY_TIER_THRESHOLDS as readonly number[]).includes(ev.tier)
+      ) {
         const f = RUN_FANTASY_MAP[ev.fantasyId];
         world.bus.emit('fantasyTierUnlocked', {
           slot: ev.slot ?? 0,
           fantasyId: f.id,
-          tier: ev.tier,
+          tier: ev.tier as (typeof SYNERGY_TIER_THRESHOLDS)[number],
           name: f.name,
           color: f.accentColor,
           x,

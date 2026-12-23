@@ -63,7 +63,7 @@ const BATCH_A_ROWS: readonly CompactRelicRow[] = [
   ['clockwork_loader', 'Cargador Relojero', 'common', 'dash', 'split', '⚙', '#c9973e', '+14% cadencia de fuego y +10 Maná máximo.', { fireRatePct: 0.14, maxManaDelta: 10 }],
   ['ricochet_seal', 'Sello de Rebote', 'rare', 'bounce', 'chain', '⤸', '#fbbf24', '+2 rebotes en paredes y +12% daño.', { extraBounces: 2, damagePct: 0.12, visualTrait: 'trail' }],
   ['shrapnel_lens', 'Lente de Metralla', 'rare', 'split', 'explosive', '◈', '#fb923c', '+1 perforación y explosión pequeña al matar.', { extraPierce: 1, onKillExplodeDmg: 24 }],
-  ['prism_barrel', 'Cañón Prismático', 'rare', 'split', 'crit', '◇', '#facc15', '+14% daño, +8% crítico y estela dorada.', { damagePct: 0.14, critChance: 0.08, visualTrait: 'trail', bulletTint: '#fde047' }],
+  ['prism_barrel', 'Cañón Prismático', 'rare', 'split', 'crit', '◇', '#facc15', '+1 perforación, +10% daño, +8% crítico y estela dorada.', { damagePct: 0.1, critChance: 0.08, extraPierce: 1, visualTrait: 'trail', bulletTint: '#fde047' }],
   ['obsidian_fletching', 'Plumas de Obsidiana', 'rare', 'crit', 'glass', '➤', '#c084fc', '+1 perforación y +0.35× multiplicador crítico.', { extraPierce: 1, critMult: 0.35 }],
   ['gyro_stabilizer', 'Estabilizador Giroscópico', 'common', 'orbit', 'bounce', '◎', '#38bdf8', '+8% velocidad de movimiento y +8% cadencia.', { moveSpeedPct: 0.08, fireRatePct: 0.08 }],
   ['barbed_chamber', 'Recámara Dentada', 'rare', 'explosive', 'split', '✹', '#f43f5e', '+15% daño y +1 carga de aguijón por impacto.', { damagePct: 0.15, stingerBonusStacks: 1 }],
@@ -82,7 +82,7 @@ const BATCH_A_ROWS: readonly CompactRelicRow[] = [
   ['magma_heart', 'Corazón de Magma', 'rare', 'fire', 'explosive', '🔥', '#ef4444', '+1 Corazón máximo y explosión de 32 al matar.', { maxHpDelta: 1, onKillExplodeDmg: 32 }],
   ['furnace_vent', 'Respiradero de Caldera', 'rare', 'fire', 'dash', '✹', '#fb923c', 'Dash abrasador (22 daño) y -12% CD dash.', { onDashShockDmg: 22, dashCdMult: 0.88, visualTrait: 'trail' }],
   ['thermite_shard', 'Esquirla de Termita', 'rare', 'fire', 'split', '◈', '#f59e0b', '+1 perforación y quemadura intensa al impactar.', { extraPierce: 1, onHitBurnDps: 16 }],
-  ['hellfire_crown', 'Corona de Pira', 'epic', 'fire', 'crit', '♛', '#f97316', '+22% daño, +10% crítico y cuernos ardientes.', { damagePct: 0.22, critChance: 0.1, visualTrait: 'horns' }],
+  ['hellfire_crown', 'Corona de Pira', 'epic', 'fire', 'crit', '♛', '#f97316', 'Quema al golpear (18 DPS), bajas explotan (28), +16% daño y cuernos.', { damagePct: 0.16, critChance: 0.1, onHitBurnDps: 18, onKillExplodeDmg: 28, visualTrait: 'horns' }],
   ['slag_bomb', 'Bomba de Escoria', 'common', 'explosive', 'fire', '✹', '#c26c38', '+10% daño y +20 explosión al eliminar.', { damagePct: 0.1, onKillExplodeDmg: 20 }],
   ['crucible_ring', 'Anillo del Crisol', 'rare', 'fire', 'chain', '◎', '#fbbf24', '+12% cadencia y +1 arco al golpear.', { fireRatePct: 0.12, onHitChainTargets: 1 }],
   ['phoenix_quill', 'Pluma de Ceniza', 'epic', 'fire', 'dash', '✦', '#fb923c', '+1 Corazón máx., +14% vel. y alas de fuego.', { maxHpDelta: 1, moveSpeedPct: 0.14, visualTrait: 'wings' }],
@@ -103,7 +103,7 @@ const BATCH_A_ROWS: readonly CompactRelicRow[] = [
   ['copper_capacitor', 'Condensador de Cobre', 'common', 'chain', 'orbit', '⚡', '#38bdf8', '+1.6 regen de Maná y +15 Maná máximo.', { manaRegenDelta: 1.6, maxManaDelta: 15 }],
   ['arc_filament', 'Filamento de Arco', 'common', 'chain', 'split', '⚡', '#60a5fa', '+10% cadencia y +2 Maná al impactar.', { fireRatePct: 0.1, onHitManaGain: 2, bulletTint: '#38bdf8' }],
   ['storm_diadem', 'Diadema de Tormenta', 'rare', 'chain', 'crit', '⚡', '#22d3ee', 'Descarga 1 arco eléctrico al golpear y halo.', { onHitChainTargets: 1, critChance: 0.07, visualTrait: 'halo' }],
-  ['faraday_ring', 'Anillo de Faraday', 'rare', 'chain', 'dash', '◎', '#38bdf8', '-15% CD dash y +2.2 regen de Maná.', { dashCdMult: 0.85, manaRegenDelta: 2.2 }],
+  ['faraday_ring', 'Anillo de Faraday', 'rare', 'chain', 'dash', '◎', '#38bdf8', 'Descarga 1 arco eléctrico al golpear, -15% CD dash y +1.8 regen Maná.', { dashCdMult: 0.85, manaRegenDelta: 1.8, onHitChainTargets: 1 }],
   ['tesla_spine', 'Espina Tesla', 'epic', 'chain', 'explosive', '⚡', '#67e8f9', 'Descarga 2 arcos eléctricos y +14% daño.', { onHitChainTargets: 2, damagePct: 0.14, visualTrait: 'halo' }],
   ['cryo_catalyst', 'Catalizador Criogénico', 'rare', 'frost', 'poison', '❖', '#2ea893', 'Enfría 1.8 s y envenena 2.4 s a la vez.', { onHitFreezeSec: 1.8, onHitPoisonSec: 2.4 }],
 
@@ -122,8 +122,8 @@ const BATCH_A_ROWS: readonly CompactRelicRow[] = [
   ['ether_sponge', 'Esponja de Éter', 'common', 'orbit', 'chain', '◎', '#38bdf8', '+30 Maná máximo y +1.8 regen de Maná.', { maxManaDelta: 30, manaRegenDelta: 1.8 }],
   ['blood_chalice', 'Cáliz Carmesí', 'rare', 'vampiric', 'crit', '🩸', '#d92638', '+14% daño, +1 Corazón máx. y cuernos.', { damagePct: 0.14, maxHpDelta: 1, visualTrait: 'horns' }],
   ['gilded_signet', 'Sello Dorado', 'rare', 'vampiric', 'bounce', '✧', '#facc15', '+30% Oro y +1 rebote balístico.', { goldBonusPct: 0.3, extraBounces: 1 }],
-  ['duelist_cape', 'Capa de Duelista', 'rare', 'dash', 'vampiric', '✦', '#e11d48', '+12% vel., +25% daño espada y -12% CD dash.', { moveSpeedPct: 0.12, meleeDamagePct: 0.25, dashCdMult: 0.88 }],
-  ['seraph_halo', 'Nimbo del Serafín', 'epic', 'orbit', 'fire', '◎', '#fde047', '+1 Corazón máx., +25 Maná, +15% daño y halo.', { maxHpDelta: 1, maxManaDelta: 25, damagePct: 0.15, visualTrait: 'halo' }],
+  ['duelist_cape', 'Capa de Duelista', 'rare', 'dash', 'vampiric', '✦', '#e11d48', 'Dash libera onda de estoque (22 daño), +25% espada y -12% CD dash.', { moveSpeedPct: 0.1, meleeDamagePct: 0.25, dashCdMult: 0.88, onDashShockDmg: 22 }],
+  ['seraph_halo', 'Nimbo del Serafín', 'epic', 'orbit', 'fire', '◎', '#fde047', '+1 Corazón máx., +3 Maná y fuego sagrado (14 DPS) al impactar y halo.', { maxHpDelta: 1, maxManaDelta: 20, onHitManaGain: 3, onHitBurnDps: 14, visualTrait: 'halo' }],
 ];
 
 export const EXPANDED_RELICS_A: readonly RelicDefinition[] = expandCompactRelics(BATCH_A_ROWS);
