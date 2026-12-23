@@ -239,7 +239,8 @@ export interface CompactWireActiveAffixVisual {
 
 export interface CompactWireEnemyVerbVisual {
   tt?: TelegraphTier;
-  rf?: RuleEliteAffixId;
+  /** Rule affix list. */
+  rf?: RuleEliteAffixId[];
   sf?: number;
   sb?: number;
   ct?: number;
@@ -250,6 +251,9 @@ export interface CompactWireEnemyVerbVisual {
   pb?: number;
   ao?: number;
   gp?: number;
+  /** Gravity slash / thermal vent wind-ups. */
+  gs?: number;
+  tv?: number;
   rp?: [number, number, number, number, number, number];
 }
 

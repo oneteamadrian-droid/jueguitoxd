@@ -91,6 +91,8 @@ export interface EnemyEliteAffixVisual {
   readonly accentColor: string;
   readonly x: number;
   readonly y: number;
+  /** Badge row above the enemy (0 = lowest) so stacked affixes never overlap. */
+  readonly stackIndex: number;
   readonly auraRadius?: number;
   readonly pullActive?: boolean;
 }
@@ -158,7 +160,7 @@ export function collectEnemyEncounterVisualState(world: World): EnemyEncounterVi
         brokenRemainingSec: 0,
       });
     }
-    if (e.ruleAffix === 'rotating_aegis') {
+    if (e.ruleAffixes?.includes('rotating_aegis')) {
       const baseAngle = vs?.aegisOrbitAngle ?? 0;
       directionalShields.push({
         enemyId: e.id,
@@ -258,19 +260,21 @@ export function collectEnemyEncounterVisualState(world: World): EnemyEncounterVi
     }
 
     // 5. Rule-altering elite affix nameplate & aura state
-    if (e.ruleAffix) {
-      const def = RULE_ELITE_AFFIX_MAP[e.ruleAffix];
+    const ruleAffixes = e.ruleAffixes ?? [];
+    for (let k = 0; k < ruleAffixes.length; k++) {
+      const affixId = ruleAffixes[k];
+      const def = RULE_ELITE_AFFIX_MAP[affixId];
       const auraRadius =
-        e.ruleAffix === 'coordinated_vanguard'
+        affixId === 'coordinated_vanguard'
           ? RULE_ELITE_AFFIX_PARAMS.coordinatedVanguard.auraRadiusPx
-          : e.ruleAffix === 'gravity_anchor' && (vs?.gravityPullTimer ?? 0) > 0
+          : affixId === 'gravity_anchor' && (vs?.gravityPullTimer ?? 0) > 0
             ? RULE_ELITE_AFFIX_PARAMS.gravityAnchor.pullRadiusPx
             : undefined;
       eliteAffixes.push({
-        enemyId: e.id, affixId: e.ruleAffix, name: def.name, shortTag: def.shortTag,
-        glyph: def.glyph, accentColor: def.accentColor, x: e.x, y: e.y,
+        enemyId: e.id, affixId, name: def.name, shortTag: def.shortTag,
+        glyph: def.glyph, accentColor: def.accentColor, x: e.x, y: e.y, stackIndex: k,
         ...(auraRadius !== undefined ? { auraRadius } : {}),
-        ...(e.ruleAffix === 'gravity_anchor' ? { pullActive: (vs?.gravityPullTimer ?? 0) > 0 } : {}),
+        ...(affixId === 'gravity_anchor' ? { pullActive: (vs?.gravityPullTimer ?? 0) > 0 } : {}),
       });
     }
   }

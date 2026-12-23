@@ -26,6 +26,7 @@ import type { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
 import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
 import { getCrucibleMinElitesPerSquad } from './crucibleRuntime';
+import { stackExtraEliteAffixes } from './riftPressureRuntime';
 import { countOverlappingT2Impacts, scheduleFairT2ImpactDelay } from './telegraphSystem';
 
 export { countOverlappingT2Impacts, scheduleFairT2ImpactDelay };
@@ -423,7 +424,7 @@ export function spawnDirectedEncounter(
     const enemy = createEnemy(world.allocId(), m.archetype, m.position, diff.stageIndex, world.rngs.ai, {
       isElite: m.isElite,
       eliteAffix: classicEliteAffix,
-      ruleAffix: m.ruleAffix,
+      ruleAffixes: m.ruleAffix ? [m.ruleAffix] : undefined,
       noHpBloat: true,
       playerCount: world.playerCount,
       actOrder: diff.actOrder,
@@ -438,6 +439,7 @@ export function spawnDirectedEncounter(
     if (m.ruleAffix) {
       assignRuleEliteAffix(enemy, m.ruleAffix);
     }
+    stackExtraEliteAffixes(world, enemy);
     if (isNewVerbArchetype(m.archetype)) {
       recordCodexDiscovery('enemies', m.archetype);
     }

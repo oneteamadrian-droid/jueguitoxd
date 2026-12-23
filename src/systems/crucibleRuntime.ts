@@ -118,7 +118,8 @@ export function ensureCrucibleState(world: World, storage?: RunSaveStorageLike |
   const save = getCachedWorldSaveV2(storage);
   const derived = deriveSeedCrucibleConfig(world.seed, {
     selectedMutators: [],
-    riftPressure: save.riftPressure ?? 0,
+    // A guest's own save never decides the squad's pressure: the host syncs it.
+    riftPressure: world.netRole === 'client' ? 0 : (save.riftPressure ?? 0),
   });
   const state: CrucibleRuntimeState = {
     seedCode: derived.seedCode,
@@ -133,7 +134,6 @@ export function ensureCrucibleState(world: World, storage?: RunSaveStorageLike |
     chaliceCooldownBySlot: {},
     markedEliteIdBySector: {},
     extraRerollsBySlot: {},
-    activeHeraldAffixesByEnemyId: {},
     coverTrimmedKeys: [],
   };
   world.runtime.crucible = state;
@@ -179,7 +179,6 @@ export function configureCrucibleRun(
     chaliceCooldownBySlot: {},
     markedEliteIdBySector: {},
     extraRerollsBySlot: {},
-    activeHeraldAffixesByEnemyId: {},
     coverTrimmedKeys: [],
   };
   world.runtime.crucible = state;
@@ -326,7 +325,7 @@ export function onCrucibleDeathEchoParried(world: World, player: PlayerEntity, e
 export function onCrucibleEnemyKilled(world: World, player: PlayerEntity, enemy: EnemyEntity): void {
   const c = world.runtime.crucible;
   if (!c) return;
-  if (!enemy.isBoss && enemy.ruleAffix !== 'death_echo' && hasActiveCrucibleMutator(world, 'mirror_protocol')) {
+  if (!enemy.isBoss && !enemy.ruleAffixes?.includes('death_echo') && hasActiveCrucibleMutator(world, 'mirror_protocol')) {
     if (world.rngs.ai.chance(CRUCIBLE_MIRROR_ECHO_CHANCE)) {
       const target = world.nearestLivingPlayer(enemy.x, enemy.y) ?? player;
       const ang = Math.atan2(target.y - enemy.y, target.x - enemy.x);
@@ -402,7 +401,6 @@ export function restoreCrucibleSavePayload(world: World, payload?: CrucibleRunSa
     chaliceCooldownBySlot: {},
     markedEliteIdBySector: {},
     extraRerollsBySlot: {},
-    activeHeraldAffixesByEnemyId: {},
     coverTrimmedKeys: [],
   };
 }

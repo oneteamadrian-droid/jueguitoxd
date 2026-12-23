@@ -5,6 +5,7 @@ import { CRUCIBLE_CODEX_UNLOCK_THRESHOLD, CRUCIBLE_ENEMY_HP_MULT, CRUCIBLE_MAX_L
 import { computeDoorGoldReward, DOOR_REWARD_BALANCE } from './doorRewards';
 import { ENCOUNTER_CONSTANTS } from './encounters';
 import { FEEL } from './feel';
+import { MATERIAL_DROP_BONUS, MAX_RULE_AFFIXES_PER_ELITE, REINFORCEMENT_THRESHOLD_MAX, RIFT_PRESSURE_RULES } from './riftPressureRules';
 import { VISUAL_PALETTE_BALANCE } from './visualPalette';
 import { CATALYST_REQUIRED_TIER, PEAK_MOMENT_CONFIG, SYNERGY_PROC_ICDS, SYNERGY_SOURCE_CAPS, SYNERGY_TIER_THRESHOLDS, SYNERGY_VFX_POLICY } from './synergyBalance';
 import { ATMOSPHERE_CONFIG } from '../systems/atmosphereAndCamera';
@@ -30,6 +31,19 @@ const LOCKED_NUMBERS: ReadonlyArray<readonly [string, unknown, unknown]> = [
   ['crucible.codexUnlockThreshold', CRUCIBLE_CODEX_UNLOCK_THRESHOLD, 14],
   ['crucible.riftPressureMin', RIFT_PRESSURE_MIN, 0],
   ['crucible.riftPressureMax', RIFT_PRESSURE_MAX, 5],
+  ['riftPressure.p1AttackTokenBonus', RIFT_PRESSURE_RULES.attackTokenBonus, 1],
+  ['riftPressure.p2ExtraEliteAffixes', RIFT_PRESSURE_RULES.extraEliteAffixes, 1],
+  ['riftPressure.p3RegularDeathChance', RIFT_PRESSURE_RULES.detonation.regularDeathChance, 0.25],
+  ['riftPressure.p3TelegraphSec', RIFT_PRESSURE_RULES.detonation.telegraphSec, 0.85],
+  ['riftPressure.p3RadiusPx', RIFT_PRESSURE_RULES.detonation.radiusPx, 96],
+  ['riftPressure.p3PlayerDamage', RIFT_PRESSURE_RULES.detonation.playerDamage, 1],
+  ['riftPressure.p3EnemyMaxHpFraction', RIFT_PRESSURE_RULES.detonation.enemyMaxHpFraction, 0.25],
+  ['riftPressure.p4ReinforcementThresholdBonus', RIFT_PRESSURE_RULES.reinforcementThresholdBonus, 0.1],
+  ['riftPressure.p4SlagMultiplier', RIFT_PRESSURE_RULES.slagMultiplier, 1.25],
+  ['encounters.reinforcementThresholdMax', REINFORCEMENT_THRESHOLD_MAX, 0.65],
+  ['elites.maxRuleAffixes', MAX_RULE_AFFIXES_PER_ELITE, 3],
+  ['materials.slagPerPoint', MATERIAL_DROP_BONUS.slagPerPoint, 3],
+  ['materials.maxPoints', MATERIAL_DROP_BONUS.maxPoints, 4],
   ['faction.allyThreshold', FACTION_ALLY_THRESHOLD, 40],
   ['faction.favoriteThreshold', FACTION_FAVORITE_THRESHOLD, 80],
   ['faction.rivalThreshold', FACTION_RIVAL_THRESHOLD, -25],

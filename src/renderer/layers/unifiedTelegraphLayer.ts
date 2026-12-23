@@ -173,7 +173,7 @@ export function drawUnifiedTelegraphsGround(
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
     const rp = e.verbState?.reflectionPreview;
-    if (e.dying || e.ruleAffix !== 'prismatic_link' || !rp) continue;
+    if (e.dying || !e.ruleAffixes?.includes('prismatic_link') || !rp) continue;
     ctx.save();
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 1.25;
@@ -354,7 +354,7 @@ export function drawUnifiedEnemyOverlays(
     ctx.font = '800 9.5px "JetBrains Mono", ui-monospace, monospace';
     const tw = ctx.measureText(tag).width + 10;
     const tx = af.x - tw * 0.5;
-    const ty = af.y - 44;
+    const ty = af.y - 44 - af.stackIndex * 15;
     ctx.fillStyle = 'rgba(10, 12, 18, 0.88)';
     ctx.fillRect(tx, ty, tw, 13);
     ctx.strokeStyle = af.accentColor;

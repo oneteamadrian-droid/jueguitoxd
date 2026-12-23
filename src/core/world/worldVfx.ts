@@ -79,7 +79,7 @@ export function spawnProjectile(world: World, params: SpawnProjectileParams): Pr
   if (params.owner === 'enemy' && (params.bouncesLeft ?? 0) === 0) {
     for (let i = 0; i < world.enemies.length; i++) {
       const e = world.enemies[i];
-      if (!e.dying && e.ruleAffix === 'prismatic_link') {
+      if (!e.dying && e.ruleAffixes?.includes('prismatic_link')) {
         const d = Math.hypot(e.x - params.x, e.y - params.y);
         if (d <= e.radius + 32) {
           ruleAffixShooter = e;

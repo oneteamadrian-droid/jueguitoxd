@@ -38,7 +38,7 @@ import {
 import { RULE_ELITE_AFFIX_CATALOG } from '../data/eliteAffixes';
 import { RPG_FACTION_META, type RpgFactionId } from '../data/rpgCore';
 import { createEnemy } from '../entities/Enemy';
-import { assignRuleEliteAffix, updateRuleEliteAffixTick } from './enemyAI/ruleEliteAffixes';
+import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
 import { adjustCoreFactionReputation, computeFactionWorldSummary } from './factionWorldState';
 import {
   ensureCrucibleState,
@@ -226,13 +226,12 @@ export function maybeSpawnRiftHeraldInZone(
   );
   const herald = createEnemy(world.allocId(), 'aegis_lancer', pos, Math.max(3, sector.biomeIndex + 2), world.rngs.ai, {
     isElite: true,
-    ruleAffix: chosen[0],
+    ruleAffixes: chosen,
     noHpBloat: true,
     playerCount: world.playerCount,
   });
-  assignRuleEliteAffix(herald, chosen[0]);
+  for (const affixId of chosen) assignRuleEliteAffix(herald, affixId);
   herald.bossName = `Heraldo de Grieta (${affixCount}× Afijo)`;
-  c.activeHeraldAffixesByEnemyId[herald.id] = chosen;
   world.enemies.push(herald);
   world.spawnShockwave(herald.x, herald.y, 150, '#c026d3', 0.4);
   world.spawnFloatingText(herald.x, herald.y - 46, `✦ HERALDO DE GRIETA (${chosen.length} AFIJOS)`, '#e879f9', 1.24);
@@ -430,7 +429,7 @@ export function purifyCorruptedSector(
   };
 }
 
-/** Ticks Rift Crystal shockwave VFX timers and extra Rift Herald affixes (2nd / 3rd affix). */
+/** Ticks Rift Crystal shockwave VFX timers. */
 export function tickCorruptedSectorRuntime(world: World, dt: number): void {
   const c = world.runtime.crucible;
   if (!c) return;
@@ -441,23 +440,5 @@ export function tickCorruptedSectorRuntime(world: World, dt: number): void {
         entry.crystals[i].shockwaveVisualTimer = Math.max(0, +(entry.crystals[i].shockwaveVisualTimer - dt).toFixed(3));
       }
     }
-  }
-
-  const heraldEntries = Object.entries(c.activeHeraldAffixesByEnemyId);
-  if (heraldEntries.length === 0) return;
-  const target = world.livingPlayers()[0] ?? world.player;
-  for (let i = 0; i < heraldEntries.length; i++) {
-    const [idStr, affixes] = heraldEntries[i];
-    const enemy = world.enemies.find((e) => e.id === Number(idStr) && !e.dying && e.hp > 0);
-    if (!enemy) {
-      delete c.activeHeraldAffixesByEnemyId[Number(idStr)];
-      continue;
-    }
-    const primary = enemy.ruleAffix;
-    for (let a = 1; a < affixes.length; a++) {
-      enemy.ruleAffix = affixes[a];
-      updateRuleEliteAffixTick(world, enemy, target, dt);
-    }
-    enemy.ruleAffix = primary;
   }
 }

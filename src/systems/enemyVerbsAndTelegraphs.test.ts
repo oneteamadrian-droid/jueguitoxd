@@ -397,7 +397,7 @@ test('Archetype 6 — volatile_husk (Disruptor): 0.75s T2 blast deals real frien
 test('IGameRenderer enemy visual state parity & <= 2 HP Canvas2D telegraph layering above synergy VFX', () => {
   const world = makeCleanWorld('RENDER_TEL');
   world.player.hp = 2; // <= 2 HP clarity test
-  const lancer = createEnemy(world.allocId(), 'aegis_lancer', { x: 800, y: 460 }, 2, world.rng, { noHpBloat: true, ruleAffix: 'coordinated_vanguard' });
+  const lancer = createEnemy(world.allocId(), 'aegis_lancer', { x: 800, y: 460 }, 2, world.rng, { noHpBloat: true, ruleAffixes: ['coordinated_vanguard'] });
   const siphon = createEnemy(world.allocId(), 'rift_siphon', { x: 920, y: 460 }, 2, world.rng, { noHpBloat: true });
   siphon.verbState = { tetherTargetIds: [lancer.id] };
   world.enemies = [lancer, siphon];

@@ -50,7 +50,6 @@ export interface CrucibleRuntimeState {
   chaliceCooldownBySlot: Record<number, number>;
   markedEliteIdBySector: Record<string, number>;
   extraRerollsBySlot: Record<number, number>;
-  activeHeraldAffixesByEnemyId: Record<number, RuleEliteAffixId[]>;
   coverTrimmedKeys: string[];
 }
 

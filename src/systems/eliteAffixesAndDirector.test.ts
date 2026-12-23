@@ -72,13 +72,13 @@ test('All 6 Rule-Altering Elite Affixes have ZERO flat HP inflation and execute 
     assert.equal(def.hpMultiplier, 1);
     const elite = createEnemy(world.allocId(), 'aegis_lancer', { x: 800, y: 460 }, 2, new SeededRng('HP0'), {
       isElite: true,
-      ruleAffix: def.id,
+      ruleAffixes: [def.id],
     });
     assert.equal(elite.maxHp, baseUnit.maxHp, `Rule affix ${def.id} must have ZERO flat HP padding`);
   }
 
   // 1. prismatic_link: pre-telegraphed T1 reflection preview + projectiles bounce once off walls
-  const prism = createEnemy(world.allocId(), 'sniper', { x: 920, y: 460 }, 2, world.rng, { ruleAffix: 'prismatic_link' });
+  const prism = createEnemy(world.allocId(), 'sniper', { x: 920, y: 460 }, 2, world.rng, { ruleAffixes: ['prismatic_link'] });
   assignRuleEliteAffix(prism, 'prismatic_link');
   world.enemies = [prism];
   updateRuleEliteAffixTick(world, prism, world.player, DT);
@@ -90,7 +90,7 @@ test('All 6 Rule-Altering Elite Affixes have ZERO flat HP inflation and execute 
   assert.equal(prismShot.bouncesLeft, 1, 'Prismatic Link enemy shots must bounce once off walls');
 
   // 2. gravity_anchor: every 5.0s gentle 220px pull for 1.2s culminating in T2 radial slash
-  const grav = createEnemy(world.allocId(), 'feinter', { x: 790, y: 460 }, 2, world.rng, { ruleAffix: 'gravity_anchor' });
+  const grav = createEnemy(world.allocId(), 'feinter', { x: 790, y: 460 }, 2, world.rng, { ruleAffixes: ['gravity_anchor'] });
   assignRuleEliteAffix(grav, 'gravity_anchor');
   grav.verbState!.gravityPullCooldown = 0.01;
   world.enemies = [grav];
@@ -104,7 +104,7 @@ test('All 6 Rule-Altering Elite Affixes have ZERO flat HP inflation and execute 
   );
 
   // 3. rotating_aegis: 2 orbiting shield plates block standard shots; gaps, pierce, and melee bypass
-  const rot = createEnemy(world.allocId(), 'feinter', { x: 800, y: 460 }, 2, world.rng, { ruleAffix: 'rotating_aegis' });
+  const rot = createEnemy(world.allocId(), 'feinter', { x: 800, y: 460 }, 2, world.rng, { ruleAffixes: ['rotating_aegis'] });
   assignRuleEliteAffix(rot, 'rotating_aegis');
   rot.verbState!.aegisOrbitAngle = Math.PI; // Plate facing left at pi & right at 0
   const beforeAng = rot.verbState!.aegisOrbitAngle!;
@@ -137,7 +137,7 @@ test('All 6 Rule-Altering Elite Affixes have ZERO flat HP inflation and execute 
   assert.equal(checkNewArchetypeOrAffixShieldBlock(world, rot, meleeWave), false, 'Melee wave must bypass rotating_aegis');
 
   // 4. thermal_seal: drops fire trail while moving + close-range hit triggers T1 radial thermal vent
-  const therm = createEnemy(world.allocId(), 'feinter', { x: 720, y: 460 }, 2, world.rng, { ruleAffix: 'thermal_seal' });
+  const therm = createEnemy(world.allocId(), 'feinter', { x: 720, y: 460 }, 2, world.rng, { ruleAffixes: ['thermal_seal'] });
   assignRuleEliteAffix(therm, 'thermal_seal');
   therm.vx = 180;
   world.statusZones = [];
@@ -148,7 +148,7 @@ test('All 6 Rule-Altering Elite Affixes have ZERO flat HP inflation and execute 
   assert.ok((therm.verbState?.thermalVentWindup ?? 0) >= 0.4);
 
   // 5. death_echo: spawns translucent 0.9s phantom on death repeating last T2 attack (parryable!)
-  const echoElite = createEnemy(world.allocId(), 'aegis_lancer', { x: 700, y: 460 }, 2, world.rng, { ruleAffix: 'death_echo' });
+  const echoElite = createEnemy(world.allocId(), 'aegis_lancer', { x: 700, y: 460 }, 2, world.rng, { ruleAffixes: ['death_echo'] });
   assignRuleEliteAffix(echoElite, 'death_echo');
   echoElite.verbState!.lastT2Attack = { kind: 'radial', angle: 0, targetX: 640, targetY: 460, radius: 112 };
   world.runtime.deathEchoes = [];
@@ -169,7 +169,7 @@ test('All 6 Rule-Altering Elite Affixes have ZERO flat HP inflation and execute 
   assert.equal(world.player.mana, 58, 'Parrying Death Echo must grant Perfect Parry MP');
 
   // 6. coordinated_vanguard: 180px command aura grants +25% attack cadence (0.80x cooldown) to nearby allies
-  const leader = createEnemy(world.allocId(), 'aegis_lancer', { x: 700, y: 460 }, 2, world.rng, { ruleAffix: 'coordinated_vanguard' });
+  const leader = createEnemy(world.allocId(), 'aegis_lancer', { x: 700, y: 460 }, 2, world.rng, { ruleAffixes: ['coordinated_vanguard'] });
   assignRuleEliteAffix(leader, 'coordinated_vanguard');
   const nearAlly = createEnemy(world.allocId(), 'feinter', { x: 840, y: 460 }, 2, world.rng, { noHpBloat: true }); // 140px <= 180px
   const farAlly = createEnemy(world.allocId(), 'feinter', { x: 960, y: 460 }, 2, world.rng, { noHpBloat: true }); // 260px > 180px
@@ -256,7 +256,7 @@ test('Co-op snapshot/delta round-trip syncs telegraphs, channel, shield facing/b
   const client = makeWorld('VERB_COOP', 3, 2, 'client');
   client.applyRemoteRoom(JSON.parse(JSON.stringify(host.room)));
 
-  const lancer = createEnemy(host.allocId(), 'aegis_lancer', { x: 520, y: 360 }, 3, host.rng, { ruleAffix: 'rotating_aegis' });
+  const lancer = createEnemy(host.allocId(), 'aegis_lancer', { x: 520, y: 360 }, 3, host.rng, { ruleAffixes: ['rotating_aegis'] });
   assignRuleEliteAffix(lancer, 'rotating_aegis');
   lancer.telegraphTier = 'T2';
   lancer.isHeavyTelegraph = true;
@@ -264,7 +264,7 @@ test('Co-op snapshot/delta round-trip syncs telegraphs, channel, shield facing/b
   lancer.verbState!.shieldBrokenTimer = 2.4;
   lancer.verbState!.aegisOrbitAngle = 2.1;
 
-  const siphon = createEnemy(host.allocId(), 'rift_siphon', { x: 820, y: 380 }, 3, host.rng, { ruleAffix: 'prismatic_link' });
+  const siphon = createEnemy(host.allocId(), 'rift_siphon', { x: 820, y: 380 }, 3, host.rng, { ruleAffixes: ['prismatic_link'] });
   assignRuleEliteAffix(siphon, 'prismatic_link');
   siphon.telegraphTier = 'T3';
   siphon.verbState!.channelTimer = 0.95;
@@ -290,13 +290,13 @@ test('Co-op snapshot/delta round-trip syncs telegraphs, channel, shield facing/b
   const cLancer = client.enemies.find((e) => e.id === lancer.id);
   const cSiphon = client.enemies.find((e) => e.id === siphon.id);
   assert.equal(cLancer?.telegraphTier, 'T2');
-  assert.equal(cLancer?.ruleAffix, 'rotating_aegis');
+  assert.deepEqual(cLancer?.ruleAffixes, ['rotating_aegis']);
   assert.equal(cLancer?.verbState?.shieldFacingAngle, 1.15);
   assert.equal(cLancer?.verbState?.shieldBrokenTimer, 2.4);
   assert.equal(cLancer?.verbState?.aegisOrbitAngle, 2.1);
 
   assert.equal(cSiphon?.telegraphTier, 'T3');
-  assert.equal(cSiphon?.ruleAffix, 'prismatic_link');
+  assert.deepEqual(cSiphon?.ruleAffixes, ['prismatic_link']);
   assert.equal(cSiphon?.verbState?.channelTimer, 0.95);
   assert.equal(cSiphon?.verbState?.channelDuration, 1.4);
   assert.deepEqual(cSiphon?.verbState?.tetherTargetIds, [lancer.id]);
@@ -315,7 +315,7 @@ test('Co-op snapshot/delta round-trip syncs telegraphs, channel, shield facing/b
     spawnDirectedEncounter(solo, 2, { compositionId: comp.id });
   }
   for (const af of RULE_ELITE_AFFIX_CATALOG) {
-    const dummy = createEnemy(solo.allocId(), 'aegis_lancer', { x: 600, y: 300 }, 2, solo.rng, { ruleAffix: af.id });
+    const dummy = createEnemy(solo.allocId(), 'aegis_lancer', { x: 600, y: 300 }, 2, solo.rng, { ruleAffixes: [af.id] });
     assignRuleEliteAffix(dummy, af.id);
   }
 

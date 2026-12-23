@@ -267,7 +267,7 @@ export function applyNetSnapshot(
     if (se.verbVisual) {
       const vv = se.verbVisual;
       e.telegraphTier = vv.telegraphTier;
-      e.ruleAffix = vv.ruleAffix;
+      e.ruleAffixes = vv.ruleAffixes ? [...vv.ruleAffixes] : undefined;
       e.verbState = {
         ...(vv.shieldFacingAngle !== undefined ? { shieldFacingAngle: vv.shieldFacingAngle } : {}),
         ...(vv.shieldBrokenTimer !== undefined ? { shieldBrokenTimer: vv.shieldBrokenTimer } : {}),
@@ -279,11 +279,13 @@ export function applyNetSnapshot(
         ...(vv.primedBlastTimer !== undefined ? { primedBlastTimer: vv.primedBlastTimer } : {}),
         ...(vv.aegisOrbitAngle !== undefined ? { aegisOrbitAngle: vv.aegisOrbitAngle } : {}),
         ...(vv.gravityPullTimer !== undefined ? { gravityPullTimer: vv.gravityPullTimer } : {}),
+        ...(vv.gravitySlashTimer !== undefined ? { gravitySlashTimer: vv.gravitySlashTimer } : {}),
+        ...(vv.thermalVentWindup !== undefined ? { thermalVentWindup: vv.thermalVentWindup } : {}),
         ...(vv.reflectionPreview ? { reflectionPreview: { ...vv.reflectionPreview } } : {}),
       };
     } else {
       e.telegraphTier = undefined;
-      e.ruleAffix = undefined;
+      e.ruleAffixes = undefined;
       e.verbState = undefined;
     }
     e.activeAffixState = se.activeAffixVisual

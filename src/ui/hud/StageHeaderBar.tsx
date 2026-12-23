@@ -1,6 +1,7 @@
 import React from 'react';
 import type { BossHudInfo, ExitDirection, HudBossStatusChips, RoomMutatorHudInfo, StageMinimapSnapshot } from '../../core/types';
 import { resolveBossPhaseNotches } from '../../systems/crucibleHudLogic';
+import { RiftPressureBadge, RiftPressureRules } from './RiftPressureBadge';
 
 const DIRECTION_LABEL: Record<ExitDirection, string> = {
   north: 'Norte',
@@ -210,12 +211,7 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
               {isEliteRoom && <span className="text-[#e11d48]">· ▲ ÉLITE</span>}
               {secretWallFound && <span className="text-[#fde047]">· ★ SECRETO</span>}
               {(riftPressure > 0 || corruptedSectorActive) && (
-                <span
-                  data-testid="sector-rift-pressure-badge"
-                  className="y2k-cut-sm px-1.5 py-0.5 text-[9px] font-mono font-extrabold uppercase tracking-[0.12em] border border-[#a855f7] bg-[#210d30] text-[#e9d5ff]"
-                >
-                  ◈ GRIETA P{riftPressure}
-                </span>
+                <RiftPressureBadge pressure={riftPressure} />
               )}
               {roomMutator && (
                 <span
@@ -235,6 +231,7 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
             </>
           )}
         </div>
+        {!isBonusRoom && <RiftPressureRules pressure={riftPressure} />}
         <div
           data-testid="room-subtitle"
           className="text-[10px] font-mono-tabular tracking-wider text-[#9b968a] truncate mt-0.5"

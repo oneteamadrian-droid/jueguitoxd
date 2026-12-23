@@ -143,6 +143,15 @@
     { "feature": "Combat Door Reward Promise Text", "file": "src/data/doorRewards.ts", "symbol": "formatDoorReward" },
     { "feature": "Combat Door Reward Delivery", "file": "src/systems/combatDoorRewards.ts", "symbol": "deliverDoorReward" },
     { "feature": "Mid-Run Relic Draft Context & Tier", "file": "src/systems/combatDoorRewards.ts", "symbol": "resolveMidRunDraftContext" },
-    { "feature": "Combat Door Sign (Reward Tag & Mutator Plate)", "file": "src/renderer/layers/combatDoorSign.ts", "symbol": "drawCombatDoorSign" }
+    { "feature": "Combat Door Sign (Reward Tag & Mutator Plate)", "file": "src/renderer/layers/combatDoorSign.ts", "symbol": "drawCombatDoorSign" },
+
+    { "feature": "Rift Pressure Active Tier Resolver (Host Authority, Never In Hub)", "file": "src/systems/riftPressureRuntime.ts", "symbol": "getActiveRiftPressure" },
+    { "feature": "Rift Pressure P1 Attack Token", "file": "src/systems/riftPressureRuntime.ts", "symbol": "getRiftPressureTokenBonus" },
+    { "feature": "Stacked Elite Rule Affixes (Act + Mastery + P2)", "file": "src/systems/riftPressureRuntime.ts", "symbol": "stackExtraEliteAffixes" },
+    { "feature": "Rift Pressure P3 Corpse Detonation", "file": "src/systems/riftPressureRuntime.ts", "symbol": "onRiftPressureEnemyKilled" },
+    { "feature": "Rift Detonation Friendly Fire", "file": "src/systems/riftPressureRuntime.ts", "symbol": "applyRiftDetonationToEnemies" },
+    { "feature": "Rift Pressure P4 Early Reinforcements", "file": "src/systems/riftPressureRuntime.ts", "symbol": "applyRiftReinforcementThreshold" },
+    { "feature": "Blacksmith Slag Material Points & P4 Bonus", "file": "src/systems/riftPressureRuntime.ts", "symbol": "resolveBlacksmithSlagDrop" },
+    { "feature": "Rift Pressure HUD Tier & Rules", "file": "src/data/riftPressureRules.ts", "symbol": "describeRiftPressure" }
   ]
 }

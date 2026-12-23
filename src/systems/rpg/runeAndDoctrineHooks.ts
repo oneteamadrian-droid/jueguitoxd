@@ -23,6 +23,7 @@ import type { World } from '../../core/World';
 import { EQUIPMENT_BALANCE } from '../../data/balance';
 import type { EquipmentTriggerEvent } from '../../data/equipment';
 import { RUNE_MAP, type DoctrineId } from '../../data/runes';
+import { resolveBlacksmithSlagDrop } from '../riftPressureRuntime';
 import { scalePassiveProcDamage } from '../weapons/combatCommitmentAndParry';
 import {
   executeSocketedRuneEffect,
@@ -359,7 +360,8 @@ export function awardBlacksmithCombatDrops(
 ): void {
   if (world.netRole === 'client') return;
   const stage = Math.max(1, Math.floor(world.room.floorNumber));
-  const slag = source === 'boss' ? 14 + stage * 2 : source === 'secret' ? 10 + stage * 2 : 6 + stage;
+  const baseSlag = source === 'boss' ? 14 + stage * 2 : source === 'secret' ? 10 + stage * 2 : 6 + stage;
+  const slag = resolveBlacksmithSlagDrop(world, baseSlag);
   const essence = source === 'boss' ? 2 + Math.min(3, Math.floor(stage / 2)) : source === 'secret' ? 2 : world.rngs.loot.chance(0.4) ? 1 : 0;
   const dropRune = source === 'boss' || source === 'secret' || world.rngs.loot.chance(0.32)
     ? rollDeterministicRuneDrop(world.rngs.loot, source, stage)

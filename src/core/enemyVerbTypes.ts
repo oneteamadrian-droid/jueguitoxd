@@ -82,6 +82,8 @@ export interface EnemyVerbRuntimeState {
   reflectionPreview?: PrismaticReflectionPreview;
   /** Death Echo memory of the elite's most recent T2 attack. */
   lastT2Attack?: RecordedT2Attack;
+  /** Killed by a P3 Rift detonation: its (possibly delayed) death never detonates again. */
+  killedByDetonation?: boolean;
   /** Guards single-fire T2 metallic lock-in audio cue 150ms before impact. */
   lockInFired?: boolean;
 }
@@ -99,9 +101,13 @@ export interface ExpandingNullRing {
   hitSlots: number[];
 }
 
-/** Translucent phantom spawned on death by Death Echo elites; repeats last T2 attack once after 0.9s (parryable). */
+/**
+ * Translucent phantom spawned on death by Death Echo elites; repeats last T2 attack once after 0.9s (parryable).
+ * P3 Rift Pressure corpses reuse the same telegraph and parry with `kind: 'rift_detonation'` (host-only damage rule).
+ */
 export interface DeathEchoPhantom {
   id: number;
+  kind?: 'rift_detonation';
   sourceArchetype: EnemyArchetype;
   x: number;
   y: number;
@@ -120,7 +126,7 @@ export interface DeathEchoPhantom {
 /** Compact co-op synchronization view of per-enemy unified telegraph, shield, channel, tether & rule-affix state. */
 export interface NetEnemyVerbVisual {
   telegraphTier?: TelegraphTier;
-  ruleAffix?: RuleEliteAffixId;
+  ruleAffixes?: RuleEliteAffixId[];
   shieldFacingAngle?: number;
   shieldBrokenTimer?: number;
   channelTimer?: number;
@@ -131,5 +137,7 @@ export interface NetEnemyVerbVisual {
   primedBlastTimer?: number;
   aegisOrbitAngle?: number;
   gravityPullTimer?: number;
+  gravitySlashTimer?: number;
+  thermalVentWindup?: number;
   reflectionPreview?: PrismaticReflectionPreview;
 }
