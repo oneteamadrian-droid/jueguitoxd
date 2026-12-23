@@ -10,6 +10,7 @@ import { onSynergyEnemyKilled } from '../../systems/synergyCombatHooks';
 import { onDecisionEnemyKilled } from '../../systems/decisionNodeEffects';
 import { onRivalHunterKilled } from '../../systems/factionWorldState';
 import { onArenaBossDefeated } from '../../systems/enemyAI/arenaBossAI';
+import { onRiftPressureEnemyKilled } from '../../systems/riftPressureRuntime';
 import { onCrucibleEnemyKilled } from '../../systems/crucibleRuntime';
 import { resolveEnemyVitalityDrop, tryConsumeRoomCombatHeal } from '../combat/combatCaps';
 import { runGuardedProc } from '../combat/procExecutionContext';
@@ -43,7 +44,7 @@ export function finalizeEnemyDeath(
     if (enemy.bossArchetype) recordCodexDiscovery('bosses', enemy.bossArchetype);
   } else {
     recordCodexDiscovery('enemies', enemy.archetype);
-    if (enemy.ruleAffix) recordCodexDiscovery('affixes', enemy.ruleAffix);
+    for (const affixId of enemy.ruleAffixes ?? []) recordCodexDiscovery('affixes', affixId);
   }
 
   const cfg = ENEMY_CONFIGS[enemy.archetype];
@@ -96,6 +97,7 @@ export function finalizeEnemyDeath(
   onEnemyKilledRelics(world, world.player, enemy, finalDamage);
   onEnemyKilledEncounter(world, enemy);
   onRuleEliteAffixKilled(world, enemy);
+  onRiftPressureEnemyKilled(world, enemy);
   onClassSkillEnemyKilled(world, world.player, enemy);
   onEquipmentEnemyKilled(world, world.player, enemy);
   onSynergyEnemyKilled(world, world.player, enemy, finalDamage);

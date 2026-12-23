@@ -15,12 +15,16 @@ import { SeededRng } from '../../engine/SeededRng';
 import { createEnemy } from '../../entities/Enemy';
 import { ensureSafeSpawnClearance } from '../encounterDirector';
 import { spawnStatusZoneCapped } from '../RelicSystem';
+import { applyRiftReinforcementThreshold, getRiftPressureTokenBonus } from '../riftPressureRuntime';
 import { scheduleFairT2ImpactDelay } from '../telegraphSystem';
 
 export const HEAVY_TELEGRAPH_PALETTE = {
   crimson: '#d92638',
   gold: '#fbbf24',
 } as const;
+
+/** Regular mid-room flankers arrive once at most this fraction of the pack is alive. */
+const MID_ROOM_REINFORCEMENT_LIVING_FRACTION = 0.45;
 
 /** Combat fairness timing floors for 2-HP heavy attacks (agile yet readable). */
 export const HEAVY_TELEGRAPH_FLOORS = {
@@ -34,7 +38,7 @@ export const HEAVY_TELEGRAPH_FLOORS = {
 /**
  * Dynamic room attack token budget scaling cleanly by stage:
  * Stage 1 -> 8 | Stage 2 -> 10 | Stage 3 -> 14 | Stage 4+ -> 16
- * plus co-op squad bonus and +2 crossfire tokens if any player reaches anti-static Level 3 (Stage 2+).
+ * plus the P1 Rift Pressure token, co-op squad bonus and +2 crossfire tokens if any player reaches anti-static Level 3 (Stage 2+).
  */
 export function getDynamicAttackTokenCap(world: World): number {
   const stage = Math.max(1, world.room.floorNumber);
@@ -54,7 +58,7 @@ export function getDynamicAttackTokenCap(world: World): number {
   const actTokenBonus = campaignCtx.inCampaignExpedition
     ? computeCampaignActCombatModifiers(campaignCtx.actId, world.rpgProfile).bonusAttackTokens
     : 0;
-  return stageBase + coopBonus + antiStaticBonus + actTokenBonus;
+  return stageBase + coopBonus + antiStaticBonus + actTokenBonus + getRiftPressureTokenBonus(world);
 }
 
 /** Ticks global anti-chain heavy-attack stagger cooldown once per AI frame. */
@@ -300,8 +304,8 @@ export function trySpawnMidRoomReinforcements(world: World): boolean {
   const initial = world.encounter.initialEnemyCount ?? 0;
   if (initial < 4) return false;
   const living = world.livingEnemyCount();
-  const defeatedRatio = (initial - living) / initial;
-  if (defeatedRatio < 0.55) return false;
+  // 55% defeated == 45% alive; P4 Rift Pressure calls them earlier
+  if (living / initial > applyRiftReinforcementThreshold(world, MID_ROOM_REINFORCEMENT_LIVING_FRACTION)) return false;
 
   world.encounter.midRoomReinforcementsSpawned = true;
   const roomCapLeft = Math.max(0, ENCOUNTER_CONSTANTS.maxRoomEnemiesCap - living);

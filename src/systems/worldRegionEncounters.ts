@@ -32,7 +32,8 @@ import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
 import { maybeInjectRivalHunterElite } from './factionWorldState';
 import { grantRelic } from './RelicSystem';
 import { maybeSpawnRiftHeraldInZone, purifyCorruptedSector } from './corruptedSectors';
-import { ensureCrucibleState, getCrucibleShardMultiplier } from './crucibleRuntime';
+import { getCrucibleShardMultiplier } from './crucibleRuntime';
+import { stackExtraEliteAffixes } from './riftPressureRuntime';
 import { getEffectiveCollisionCell } from './worldRegionCollision';
 
 function collectWalkableZoneSpawns(sector: WorldSectorIR, state: WorldRegionRuntimeState, zone: EncounterZoneEntityIR): Vec2[] {
@@ -94,22 +95,15 @@ export function triggerRegionEncounterZone(
   if (zone.miniBossName) {
     const mbPos = { x: zone.x + zone.width * 0.5, y: zone.y + zone.height * 0.45 };
     const affixes = zone.dualAffixes && zone.dualAffixes.length > 0 ? zone.dualAffixes : (['thermal_seal'] as const);
-    const primaryAffix = affixes[0];
     const mbArch = sector.id === 'static_promenade' ? 'chrono_bulwark' : 'aegis_lancer';
     const mb = createEnemy(world.allocId(), mbArch, mbPos, Math.max(4, sector.biomeIndex + 3), world.rngs.ai, {
       isElite: true,
-      ruleAffix: primaryAffix,
+      ruleAffixes: affixes,
       noHpBloat: sector.id === 'static_promenade',
       playerCount: world.playerCount,
     });
-    assignRuleEliteAffix(mb, primaryAffix);
-    if (affixes.length > 1) {
-      ensureCrucibleState(world).activeHeraldAffixesByEnemyId[mb.id] = [...affixes];
-    } else {
-      (mb.verbState ??= {}).gravityPullCooldown = 3.0;
-      mb.verbState.gravityPullTimer = 0;
-      mb.verbState.gravitySlashTimer = 0;
-    }
+    for (const affixId of affixes) assignRuleEliteAffix(mb, affixId);
+    stackExtraEliteAffixes(world, mb);
     mb.maxHp = Math.round(mb.maxHp * (sector.id === 'static_promenade' ? 1.35 : 1.45));
     mb.hp = mb.maxHp;
     mb.bossName = zone.miniBossName;

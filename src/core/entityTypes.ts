@@ -284,7 +284,8 @@ export interface EnemyEntity extends SpatialEntry {
   damageAmount: 1 | 2;
   isHeavyTelegraph: boolean;
   telegraphTier?: TelegraphTier;
-  ruleAffix?: RuleEliteAffixId;
+  /** Rule-altering elite affixes (unique, max 3); every combat, render and net hook reads this list. */
+  ruleAffixes?: RuleEliteAffixId[];
   rivalFactionId?: RpgFactionId;
   verbState?: EnemyVerbRuntimeState;
   activeAffix?: ActiveEliteAffixId;

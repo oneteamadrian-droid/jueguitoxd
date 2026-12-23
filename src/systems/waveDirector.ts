@@ -15,10 +15,12 @@ import { RULE_ELITE_AFFIX_CATALOG } from '../data/eliteAffixes';
 import { ENCOUNTER_CONSTANTS } from '../data/encounters';
 import { isNewVerbArchetype } from '../data/enemyArchetypesNew';
 import { getExpeditionStageDef } from '../data/expeditionStages';
+import { REINFORCEMENT_THRESHOLD_MAX } from '../data/riftPressureRules';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
 import { ENCOUNTER_COMPOSITION_MAP, ensureSafeSpawnClearance, type EncounterCompositionId } from './encounterDirector';
 import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
+import { applyRiftReinforcementThreshold, stackExtraEliteAffixes } from './riftPressureRuntime';
 
 export const WAVE_TELEGRAPH_DURATION_SEC = 0.9 as const;
 export const DEFAULT_REINFORCEMENT_THRESHOLD_PCT = 0.35 as const;
@@ -57,7 +59,7 @@ export interface ResolveWaveConfigInput {
  */
 export function resolveCombatRoomWaveConfig(input: ResolveWaveConfigInput): CombatRoomWaveConfig {
   const threshold = Number.isFinite(input.reinforcementThresholdPct)
-    ? Math.max(0.2, Math.min(0.65, input.reinforcementThresholdPct!))
+    ? Math.max(0.2, Math.min(REINFORCEMENT_THRESHOLD_MAX, input.reinforcementThresholdPct!))
     : DEFAULT_REINFORCEMENT_THRESHOLD_PCT;
 
   if (input.isBossRoom || input.isBonusRoom || input.mutator === 'ambush_waves') {
@@ -146,7 +148,10 @@ export function configureRoomWavePlan(
     mutator: world.room.mutator,
     stageExtraEnemyCount: options.stageExtraEnemyCount,
     playerCount: world.playerCount,
-    reinforcementThresholdPct: options.reinforcementThresholdPct,
+    reinforcementThresholdPct: applyRiftReinforcementThreshold(
+      world,
+      options.reinforcementThresholdPct ?? DEFAULT_REINFORCEMENT_THRESHOLD_PCT,
+    ),
   });
 
   world.encounter.currentWave = 1;
@@ -338,7 +343,7 @@ export function updateDynamicWaveDirector(
         matRng,
         {
           isElite: t.isElite,
-          ruleAffix: t.ruleAffix,
+          ruleAffixes: t.ruleAffix ? [t.ruleAffix] : undefined,
           hasShield: t.hasShield,
           noHpBloat: true,
           playerCount: world.playerCount,
@@ -355,6 +360,7 @@ export function updateDynamicWaveDirector(
       if (t.ruleAffix) {
         assignRuleEliteAffix(enemy, t.ruleAffix);
       }
+      stackExtraEliteAffixes(world, enemy);
       if (isNewVerbArchetype(t.archetype)) {
         recordCodexDiscovery('enemies', t.archetype);
       }

@@ -382,6 +382,13 @@ export function computeCampaignActCombatModifiers(
   };
 }
 
+/** Modifiers of the Act being played, or null outside a campaign expedition. */
+export function getActiveCampaignCombatModifiers(world: World): CampaignCombatModifiers | null {
+  const ctx = world.runtime.campaignCtx;
+  const actId = world.runtime.stageGraph?.actId ?? (ctx?.inCampaignExpedition ? ctx.actId : null);
+  return actId ? computeCampaignActCombatModifiers(actId, world.rpgProfile) : null;
+}
+
 export function computeHubEvolutionTier(profile: RpgProfileV4): number {
   const completed = profile.campaignState?.completedActIds?.length ?? 0;
   return Math.max(0, Math.min(5, completed));

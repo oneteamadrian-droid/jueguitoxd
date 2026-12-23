@@ -59,7 +59,7 @@ export function checkNewArchetypeOrAffixShieldBlock(
   }
 
   // 2. Rotating Aegis 2 orbiting plates (defeated by timing gaps, pierce > 0, or melee)
-  if (enemy.ruleAffix === 'rotating_aegis' && proj.pierceLeft <= 0) {
+  if (enemy.ruleAffixes?.includes('rotating_aegis') && proj.pierceLeft <= 0) {
     const baseAngle = enemy.verbState?.aegisOrbitAngle ?? 0;
     const plateHalf = RULE_ELITE_AFFIX_PARAMS.rotatingAegis.plateArcHalfRad;
     const hitPlate1 = Math.abs(normalizeAngleDiff(impactFromAng, baseAngle)) <= plateHalf;

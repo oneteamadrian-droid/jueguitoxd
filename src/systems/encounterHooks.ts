@@ -9,6 +9,7 @@ import { createEnemy } from '../entities/Enemy';
 import { onEnemyKilledRpgAndAffix, updateExtendedEliteAffixTick } from '../core/rpg/rpgEncounterDirector';
 import { ensureSafeSpawnClearance } from './encounterDirector';
 import { assignActiveEliteAffix, rollActiveEliteAffix, rollStage3PairedClassicAffix } from './enemyAI/eliteActiveAffixes';
+import { stackExtraEliteAffixes } from './riftPressureRuntime';
 import { evaluateBossPhaseTransition } from './enemyAI/enemyBossAI';
 
 export function resetEncounterRuntime(world: World, mutator: RoomMutatorId): void {
@@ -212,6 +213,7 @@ export function spawnAmbushSecondWave(world: World): void {
       roomStepFromEntry: diff.roomStepFromEntry,
     });
     if (activeAffix) assignActiveEliteAffix(spawned, activeAffix);
+    stackExtraEliteAffixes(world, spawned);
     world.enemies.push(spawned);
     world.spawnShockwave(pos.x, pos.y, 54, '#f59e0b', 0.28);
   }

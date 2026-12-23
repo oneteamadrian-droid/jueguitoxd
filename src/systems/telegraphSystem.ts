@@ -74,7 +74,8 @@ function collectActiveT2ImpactRemainings(world: World, excludeEnemyId?: number):
 
   const echoes = world.runtime.deathEchoes;
   for (let i = 0; i < echoes.length; i++) {
-    if (echoes[i].timer > 0 && !echoes[i].parried) {
+    // Rift detonations deal 1 HP: they must not delay the pack's real T2 attacks.
+    if (echoes[i].timer > 0 && !echoes[i].parried && echoes[i].kind !== 'rift_detonation') {
       t2ImpactBuffer.push(echoes[i].timer);
     }
   }

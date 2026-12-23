@@ -24,6 +24,7 @@ import type { EnemyEntity } from '../core/types';
 import type { World } from '../core/World';
 import { createEnemy } from '../entities/Enemy';
 import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
+import { stackExtraEliteAffixes } from './riftPressureRuntime';
 import { ensureSafeSpawnClearance } from './encounterDirector';
 import { grantRelic } from './RelicSystem';
 import { grantSmuggledRelic } from './systemicInterconnect';
@@ -311,11 +312,12 @@ export function maybeInjectRivalHunterElite(
     const safePos = ensureSafeSpawnClearance(world.room, basePos, activePlayers);
     const hunter = createEnemy(world.allocId(), cfg.archetype, safePos, Math.max(2, world.room.floorNumber), world.rngs.ai, {
       isElite: true,
-      ruleAffix: cfg.affix,
+      ruleAffixes: [cfg.affix],
       noHpBloat: true,
       playerCount: world.playerCount,
     });
     assignRuleEliteAffix(hunter, cfg.affix);
+    stackExtraEliteAffixes(world, hunter);
     hunter.rivalFactionId = chosenFaction;
     world.enemies.push(hunter);
     if (!firstHunter) firstHunter = hunter;

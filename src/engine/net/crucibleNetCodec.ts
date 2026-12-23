@@ -171,7 +171,6 @@ export function applyNetCruciblePayload(world: World, payload?: NetCrucibleEndga
     chaliceCooldownBySlot: prev?.chaliceCooldownBySlot ?? {},
     markedEliteIdBySector: prev?.markedEliteIdBySector ?? {},
     extraRerollsBySlot: prev?.extraRerollsBySlot ?? {},
-    activeHeraldAffixesByEnemyId: prev?.activeHeraldAffixesByEnemyId ?? {},
     coverTrimmedKeys: prev?.coverTrimmedKeys ?? [],
   };
 }

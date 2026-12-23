@@ -197,7 +197,7 @@ export const ENEMY_CONFIGS: Record<EnemyArchetype, EnemyArchetypeConfig> = {
 export interface CreateEnemyOptions {
   isElite?: boolean;
   eliteAffix?: EliteAffixId;
-  ruleAffix?: RuleEliteAffixId;
+  ruleAffixes?: readonly RuleEliteAffixId[];
   /** Disable flat elite/co-op HP sponge inflation (enforced for rule-altering elites & director squads). */
   noHpBloat?: boolean;
   hasShield?: boolean;
@@ -223,8 +223,8 @@ export function createEnemy(
 ): EnemyEntity {
   const cfg = ENEMY_CONFIGS[archetype];
   const isBoss = archetype === 'boss';
-  const ruleAffix = !isBoss ? options.ruleAffix : undefined;
-  const isElite = !isBoss && (Boolean(options.isElite) || Boolean(ruleAffix));
+  const ruleAffixes = !isBoss && options.ruleAffixes?.length ? [...options.ruleAffixes] : undefined;
+  const isElite = !isBoss && (Boolean(options.isElite) || Boolean(ruleAffixes));
   const eliteAffix = !isBoss ? options.eliteAffix : undefined;
   const bossCfg = isBoss ? getBossConfig(options.bossArchetype) : null;
   const coop = getCoopScaling(options.playerCount ?? 1);
@@ -254,7 +254,7 @@ export function createEnemy(
   const speedScale = Math.min(1.64, 1.22 + (actOrder - 1) * 0.065 + (stageIndex - 1) * 0.035 + roomStepFromEntry * 0.015);
 
   // Rule-altering elites & Encounter Director squads carry ZERO flat "+X% HP" sponge inflation.
-  const zeroBloat = Boolean(ruleAffix || options.noHpBloat);
+  const zeroBloat = Boolean(ruleAffixes || options.noHpBloat);
   const eliteHpMult = isElite && !zeroBloat ? 1.7 : 1;
   const eliteSpeedMult = isElite ? (zeroBloat ? 1.08 : 1.24) : 1;
   const eliteRadiusMult = isElite ? (zeroBloat ? 1.16 : 1.28) : 1;
@@ -282,7 +282,7 @@ export function createEnemy(
     archetype,
     isElite,
     eliteAffix,
-    ruleAffix,
+    ruleAffixes,
     eliteTriggered: false,
     eliteRegenTimer: 0,
     isBoss,

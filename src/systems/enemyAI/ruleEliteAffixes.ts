@@ -12,6 +12,7 @@ import { recordCodexDiscovery } from '../../core/codex';
 import { ARENA_CONFIG } from '../../core/config';
 import type {
   EnemyEntity,
+  EnemyVerbRuntimeState,
   PlayerEntity,
   PrismaticReflectionPreview,
   ProjectileEntity,
@@ -19,17 +20,23 @@ import type {
 } from '../../core/types';
 import type { World } from '../../core/World';
 import { RULE_ELITE_AFFIX_MAP, RULE_ELITE_AFFIX_PARAMS } from '../../data/eliteAffixes';
+import { MAX_RULE_AFFIXES_PER_ELITE, RIFT_PRESSURE_RULES } from '../../data/riftPressureRules';
 import { spawnStatusZoneCapped } from '../RelicSystem';
 import { scheduleFairT2ImpactDelay } from '../telegraphSystem';
 import { tryParryEnemyStrike } from './verbCounterplayHooks';
 import { onArenaBossParryCounter } from './arenaBossAI';
 import { onCrucibleDeathEchoParried } from '../crucibleRuntime';
+import { applyRiftDetonationToEnemies } from '../riftPressureRuntime';
 
-/** Assigns one of the 6 rule-altering elite affixes with zero flat HP sponge padding. */
+/** Adds one rule-altering affix to an elite (unique, max 3) and arms its state, with zero flat HP sponge padding. */
 export function assignRuleEliteAffix(enemy: EnemyEntity, affixId: RuleEliteAffixId): void {
   if (enemy.isBoss) return;
+  const affixes = (enemy.ruleAffixes ??= []);
+  if (!affixes.includes(affixId)) {
+    if (affixes.length >= MAX_RULE_AFFIXES_PER_ELITE) return;
+    affixes.push(affixId);
+  }
   enemy.isElite = true;
-  enemy.ruleAffix = affixId;
   const vs = (enemy.verbState ??= {});
   if (affixId === 'gravity_anchor') {
     vs.gravityPullCooldown = RULE_ELITE_AFFIX_PARAMS.gravityAnchor.intervalSec * 0.6;
@@ -116,11 +123,14 @@ export function computePrismaticReflectionPreview(
 
 /** Ensures every enemy projectile fired by a `prismatic_link` elite bounces once off walls. */
 export function decorateProjectileForRuleAffix(enemy: EnemyEntity | null, proj: ProjectileEntity): void {
-  if (!enemy || enemy.ruleAffix !== 'prismatic_link' || proj.owner !== 'enemy') return;
+  if (!enemy?.ruleAffixes?.includes('prismatic_link') || proj.owner !== 'enemy') return;
   proj.bouncesLeft = Math.max(proj.bouncesLeft, RULE_ELITE_AFFIX_PARAMS.prismaticLink.wallBounces);
 }
 
-/** Per-tick live simulation of all 6 rule-altering elite affixes + ally buff decay. */
+/**
+ * Per-tick live simulation of every rule-altering affix the elite carries + ally buff decay.
+ * Shared timers decay once per tick, however many affixes are stacked.
+ */
 export function updateRuleEliteAffixTick(
   world: World,
   enemy: EnemyEntity,
@@ -140,140 +150,141 @@ export function updateRuleEliteAffixTick(
     }
   }
 
-  if (!enemy.ruleAffix || enemy.dying || enemy.hp <= 0 || enemy.isBoss) return;
+  const affixes = enemy.ruleAffixes;
+  if (!affixes || affixes.length === 0 || enemy.dying || enemy.hp <= 0 || enemy.isBoss) return;
   const state = (enemy.verbState ??= {});
+  const stunned = (enemy.stunTimer ?? 0) > 0;
 
   // 1. PRISMATIC_LINK: maintain pre-telegraphed T1 reflection line while aiming/winding up
-  if (enemy.ruleAffix === 'prismatic_link') {
+  if (affixes.includes('prismatic_link')) {
     const aim = enemy.attackState === 'windup'
       ? enemy.telegraphAngle
       : Math.atan2(targetPlayer.y - enemy.y, targetPlayer.x - enemy.x);
     state.reflectionPreview = computePrismaticReflectionPreview(world, enemy.x, enemy.y, aim);
-    return;
   }
 
   // 2. ROTATING_AEGIS: rotate two orbiting shield plates at constant angular velocity
-  if (enemy.ruleAffix === 'rotating_aegis') {
+  if (affixes.includes('rotating_aegis')) {
     const cur = state.aegisOrbitAngle ?? 0;
     state.aegisOrbitAngle = (cur + RULE_ELITE_AFFIX_PARAMS.rotatingAegis.angularSpeedRadPerSec * dt) % (Math.PI * 2);
-    return;
   }
 
   // Stun suppresses active periodic affix triggers cleanly
-  if ((enemy.stunTimer ?? 0) > 0) return;
+  if (stunned) return;
+  if (affixes.includes('gravity_anchor')) tickGravityAnchor(world, enemy, state, dt);
+  if (affixes.includes('thermal_seal')) tickThermalSeal(world, enemy, state, dt);
+  if (affixes.includes('coordinated_vanguard')) refreshVanguardAura(world, enemy);
+}
 
-  // 3. GRAVITY_ANCHOR: every 5.0s gentle 220px pull for 1.2s culminating in T2 radial slash
-  if (enemy.ruleAffix === 'gravity_anchor') {
-    const cfg = RULE_ELITE_AFFIX_PARAMS.gravityAnchor;
-    if ((state.gravitySlashTimer ?? 0) > 0) {
-      state.gravitySlashTimer = Math.max(0, (state.gravitySlashTimer ?? 0) - dt);
-      if (state.gravitySlashTimer <= 0) {
-        world.spawnShockwave(enemy.x, enemy.y, cfg.slashRadiusPx, '#d92638', 0.32);
-        world.spawnParticles(enemy.x, enemy.y, '#a855f7', 16, 230, [2.2, 4.4]);
-        state.lastT2Attack = { kind: 'radial', angle: enemy.angle, targetX: enemy.x, targetY: enemy.y, radius: cfg.slashRadiusPx };
-        for (const victim of world.playersInCircle(enemy.x, enemy.y, cfg.slashRadiusPx + 8)) {
-          if (tryParryEnemyStrike(world, victim, enemy, 'gravity_radial', enemy.x, enemy.y)) {
-            continue;
-          }
-          world.withPlayer(victim, () => world.damagePlayer(2, 'Tajo Gravitatorio'));
+/** 3. GRAVITY_ANCHOR: every 5.0s gentle 220px pull for 1.2s culminating in T2 radial slash. */
+function tickGravityAnchor(world: World, enemy: EnemyEntity, state: EnemyVerbRuntimeState, dt: number): void {
+  const cfg = RULE_ELITE_AFFIX_PARAMS.gravityAnchor;
+  if ((state.gravitySlashTimer ?? 0) > 0) {
+    state.gravitySlashTimer = Math.max(0, (state.gravitySlashTimer ?? 0) - dt);
+    if (state.gravitySlashTimer <= 0) {
+      world.spawnShockwave(enemy.x, enemy.y, cfg.slashRadiusPx, '#d92638', 0.32);
+      world.spawnParticles(enemy.x, enemy.y, '#a855f7', 16, 230, [2.2, 4.4]);
+      state.lastT2Attack = { kind: 'radial', angle: enemy.angle, targetX: enemy.x, targetY: enemy.y, radius: cfg.slashRadiusPx };
+      for (const victim of world.playersInCircle(enemy.x, enemy.y, cfg.slashRadiusPx + 8)) {
+        if (tryParryEnemyStrike(world, victim, enemy, 'gravity_radial', enemy.x, enemy.y)) {
+          continue;
         }
-        state.gravityPullCooldown = cfg.intervalSec;
+        world.withPlayer(victim, () => world.damagePlayer(2, 'Tajo Gravitatorio'));
+      }
+      state.gravityPullCooldown = cfg.intervalSec;
+    }
+  }
+
+  if ((state.gravityPullTimer ?? 0) > 0) {
+    state.gravityPullTimer = Math.max(0, (state.gravityPullTimer ?? 0) - dt);
+    for (let pi = 0; pi < world.players.length; pi++) {
+      const p = world.players[pi];
+      if (p.hp <= 0 || p.dashTimer > 0) continue;
+      const dx = enemy.x - p.x;
+      const dy = enemy.y - p.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > enemy.radius + p.radius + 10 && dist <= cfg.pullRadiusPx) {
+        const factor = 1 - (dist / cfg.pullRadiusPx) * 0.35;
+        p.x += (dx / dist) * cfg.pullStrengthPxPerSec * factor * dt;
+        p.y += (dy / dist) * cfg.pullStrengthPxPerSec * factor * dt;
       }
     }
-
-    if ((state.gravityPullTimer ?? 0) > 0) {
-      state.gravityPullTimer = Math.max(0, (state.gravityPullTimer ?? 0) - dt);
-      for (let pi = 0; pi < world.players.length; pi++) {
-        const p = world.players[pi];
-        if (p.hp <= 0 || p.dashTimer > 0) continue;
-        const dx = enemy.x - p.x;
-        const dy = enemy.y - p.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist > enemy.radius + p.radius + 10 && dist <= cfg.pullRadiusPx) {
-          const factor = 1 - (dist / cfg.pullRadiusPx) * 0.35;
-          p.x += (dx / dist) * cfg.pullStrengthPxPerSec * factor * dt;
-          p.y += (dy / dist) * cfg.pullStrengthPxPerSec * factor * dt;
-        }
-      }
-      // Arm culminating T2 radial slash as pull concludes
-      if (state.gravityPullTimer <= cfg.slashWindupSec && (state.gravitySlashTimer ?? 0) <= 0) {
-        state.gravitySlashTimer = scheduleFairT2ImpactDelay(world, cfg.slashWindupSec, enemy.id);
-        state.lockInFired = false;
-        world.bus.emit('enemyTelegraph', {
-          enemyId: enemy.id,
-          archetype: enemy.archetype,
-          x: enemy.x,
-          y: enemy.y,
-          isHeavy: true,
-          tier: 'T2',
-          lockIn: false,
-        });
-      }
-      return;
-    }
-
-    state.gravityPullCooldown = Math.max(0, (state.gravityPullCooldown ?? cfg.intervalSec) - dt);
-    if (state.gravityPullCooldown <= 0) {
-      state.gravityPullTimer = cfg.pullDurationSec;
-      world.spawnShockwave(enemy.x, enemy.y, cfg.pullRadiusPx, '#a855f7', 0.36);
-      world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, '◎ ANCLA GRAVITATORIA', '#a855f7', 0.94);
+    // Arm culminating T2 radial slash as pull concludes
+    if (state.gravityPullTimer <= cfg.slashWindupSec && (state.gravitySlashTimer ?? 0) <= 0) {
+      state.gravitySlashTimer = scheduleFairT2ImpactDelay(world, cfg.slashWindupSec, enemy.id);
+      state.lockInFired = false;
+      world.bus.emit('enemyTelegraph', {
+        enemyId: enemy.id,
+        archetype: enemy.archetype,
+        x: enemy.x,
+        y: enemy.y,
+        isHeavy: true,
+        tier: 'T2',
+        lockIn: false,
+      });
     }
     return;
   }
 
-  // 4. THERMAL_SEAL: leaves short fire trail while moving + ticks T1 radial thermal vent
-  if (enemy.ruleAffix === 'thermal_seal') {
-    const cfg = RULE_ELITE_AFFIX_PARAMS.thermalSeal;
-    const moving = Math.hypot(enemy.vx, enemy.vy) > 36;
-    if (moving) {
-      state.thermalTrailAccum = (state.thermalTrailAccum ?? 0) + dt;
-      if (state.thermalTrailAccum >= cfg.trailDropIntervalSec) {
-        state.thermalTrailAccum = 0;
-        spawnStatusZoneCapped(world, {
-          kind: 'fire',
-          x: enemy.x,
-          y: enemy.y,
-          radius: cfg.trailRadiusPx,
-          life: cfg.trailDurationSec,
-          maxLife: cfg.trailDurationSec,
-          dps: 12,
-          tickAccum: 0,
-        });
-      }
-    }
-    if ((state.thermalVentWindup ?? 0) > 0) {
-      state.thermalVentWindup = Math.max(0, (state.thermalVentWindup ?? 0) - dt);
-      if (state.thermalVentWindup <= 0) {
-        world.spawnShockwave(enemy.x, enemy.y, cfg.ventRadiusPx, '#f97316', 0.28);
-        world.spawnParticles(enemy.x, enemy.y, '#fb923c', 12, 200, [2, 4.2]);
-        for (const victim of world.playersInCircle(enemy.x, enemy.y, cfg.ventRadiusPx)) {
-          world.withPlayer(victim, () => world.damagePlayer(1, 'Venteo Térmico'));
-        }
-      }
-    }
-    return;
+  state.gravityPullCooldown = Math.max(0, (state.gravityPullCooldown ?? cfg.intervalSec) - dt);
+  if (state.gravityPullCooldown <= 0) {
+    state.gravityPullTimer = cfg.pullDurationSec;
+    world.spawnShockwave(enemy.x, enemy.y, cfg.pullRadiusPx, '#a855f7', 0.36);
+    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, '◎ ANCLA GRAVITATORIA', '#a855f7', 0.94);
   }
+}
 
-  // 5. COORDINATED_VANGUARD: visible 180px command aura granting +25% attack cadence to nearby allies
-  if (enemy.ruleAffix === 'coordinated_vanguard') {
-    const cfg = RULE_ELITE_AFFIX_PARAMS.coordinatedVanguard;
-    const rSq = cfg.auraRadiusPx * cfg.auraRadiusPx;
-    for (let i = 0; i < world.enemies.length; i++) {
-      const ally = world.enemies[i];
-      if (ally.id === enemy.id || ally.dying || ally.hp <= 0) continue;
-      const dx = ally.x - enemy.x;
-      const dy = ally.y - enemy.y;
-      if (dx * dx + dy * dy <= rSq) {
-        const avs = (ally.verbState ??= {});
-        avs.commandAuraBuffTimer = Math.max(avs.commandAuraBuffTimer ?? 0, cfg.buffRefreshSec);
+/** 4. THERMAL_SEAL: leaves short fire trail while moving + ticks T1 radial thermal vent. */
+function tickThermalSeal(world: World, enemy: EnemyEntity, state: EnemyVerbRuntimeState, dt: number): void {
+  const cfg = RULE_ELITE_AFFIX_PARAMS.thermalSeal;
+  const moving = Math.hypot(enemy.vx, enemy.vy) > 36;
+  if (moving) {
+    state.thermalTrailAccum = (state.thermalTrailAccum ?? 0) + dt;
+    if (state.thermalTrailAccum >= cfg.trailDropIntervalSec) {
+      state.thermalTrailAccum = 0;
+      spawnStatusZoneCapped(world, {
+        kind: 'fire',
+        x: enemy.x,
+        y: enemy.y,
+        radius: cfg.trailRadiusPx,
+        life: cfg.trailDurationSec,
+        maxLife: cfg.trailDurationSec,
+        dps: 12,
+        tickAccum: 0,
+      });
+    }
+  }
+  if ((state.thermalVentWindup ?? 0) > 0) {
+    state.thermalVentWindup = Math.max(0, (state.thermalVentWindup ?? 0) - dt);
+    if (state.thermalVentWindup <= 0) {
+      world.spawnShockwave(enemy.x, enemy.y, cfg.ventRadiusPx, '#f97316', 0.28);
+      world.spawnParticles(enemy.x, enemy.y, '#fb923c', 12, 200, [2, 4.2]);
+      for (const victim of world.playersInCircle(enemy.x, enemy.y, cfg.ventRadiusPx)) {
+        world.withPlayer(victim, () => world.damagePlayer(1, 'Venteo Térmico'));
       }
+    }
+  }
+}
+
+/** 5. COORDINATED_VANGUARD: visible 180px command aura granting +25% attack cadence to nearby allies. */
+function refreshVanguardAura(world: World, enemy: EnemyEntity): void {
+  const cfg = RULE_ELITE_AFFIX_PARAMS.coordinatedVanguard;
+  const rSq = cfg.auraRadiusPx * cfg.auraRadiusPx;
+  for (let i = 0; i < world.enemies.length; i++) {
+    const ally = world.enemies[i];
+    if (ally.id === enemy.id || ally.dying || ally.hp <= 0) continue;
+    const dx = ally.x - enemy.x;
+    const dy = ally.y - enemy.y;
+    if (dx * dx + dy * dy <= rSq) {
+      const avs = (ally.verbState ??= {});
+      avs.commandAuraBuffTimer = Math.max(avs.commandAuraBuffTimer ?? 0, cfg.buffRefreshSec);
     }
   }
 }
 
 /** Close-range hit hook for `thermal_seal`: triggers a minor radial T1 thermal vent. */
 export function onThermalSealDamagedByPlayer(world: World, enemy: EnemyEntity, attacker: PlayerEntity): boolean {
-  if (enemy.ruleAffix !== 'thermal_seal' || enemy.dying || enemy.hp <= 0) return false;
+  if (!enemy.ruleAffixes?.includes('thermal_seal') || enemy.dying || enemy.hp <= 0) return false;
   const cfg = RULE_ELITE_AFFIX_PARAMS.thermalSeal;
   const vs = (enemy.verbState ??= {});
   if ((vs.thermalVentCd ?? 0) > 0 || (vs.thermalVentWindup ?? 0) > 0) return false;
@@ -297,7 +308,7 @@ export function onThermalSealDamagedByPlayer(world: World, enemy: EnemyEntity, a
 
 /** Death hook for `death_echo`: spawns translucent phantom repeating last T2 attack once after 0.9s (parryable). */
 export function onRuleEliteAffixKilled(world: World, enemy: EnemyEntity): void {
-  if (enemy.ruleAffix !== 'death_echo') return;
+  if (!enemy.ruleAffixes?.includes('death_echo')) return;
   const cfg = RULE_ELITE_AFFIX_PARAMS.deathEcho;
   const target = world.nearestLivingPlayer(enemy.x, enemy.y) ?? world.player;
   const recorded = enemy.verbState?.lastT2Attack;
@@ -337,7 +348,10 @@ export function onRuleEliteAffixKilled(world: World, enemy: EnemyEntity): void {
   });
 }
 
-/** Advances active `death_echo` phantoms; each repeats its T2 attack once after 0.9s and can be parried. */
+/**
+ * Advances active `death_echo` phantoms; each repeats its T2 attack once after 0.9s and can be parried.
+ * P3 Rift detonations share the telegraph and parry, but deal 1 HP and also hurt non-boss enemies.
+ */
 export function tickDeathEchoPhantoms(world: World, dt: number): void {
   const echoes = world.runtime.deathEchoes;
   if (echoes.length === 0) return;
@@ -368,9 +382,10 @@ export function tickDeathEchoPhantoms(world: World, dt: number): void {
     }
 
     if (echo.timer <= 0) {
+      const isDetonation = echo.kind === 'rift_detonation';
       world.spawnShockwave(echo.x, echo.y, echo.attackRadius, '#e879f9', 0.32);
       world.spawnParticles(echo.x, echo.y, '#d92638', 16, 220, [2.2, 4.6]);
-      for (const victim of world.playersInCircle(echo.x, echo.y, echo.attackRadius + 6)) {
+      for (const victim of world.playersInCircle(echo.x, echo.y, echo.attackRadius + (isDetonation ? 0 : 6))) {
         if (tryParryEnemyStrike(world, victim, null, 'death_echo', echo.x, echo.y)) {
           onCrucibleDeathEchoParried(world, victim, echo.x, echo.y);
           if (echo.sourceArchetype === 'boss') {
@@ -379,9 +394,14 @@ export function tickDeathEchoPhantoms(world: World, dt: number): void {
           }
           continue;
         }
-        world.withPlayer(victim, () => world.damagePlayer(2, 'Eco de Muerte'));
+        world.withPlayer(victim, () =>
+          isDetonation
+            ? world.damagePlayer(RIFT_PRESSURE_RULES.detonation.playerDamage, 'Detonación de Grieta')
+            : world.damagePlayer(2, 'Eco de Muerte'),
+        );
       }
       echoes.splice(i, 1);
+      if (isDetonation) applyRiftDetonationToEnemies(world, echo);
     }
   }
 }

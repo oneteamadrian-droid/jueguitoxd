@@ -187,7 +187,7 @@ export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
             crucibleLevel: cs.activeMutators.length,
             maxSelectableLevel: getSelectableCrucibleLimit(ws),
             endgameUnlocked: isCrucibleEndgameUnlocked(ws),
-            riftPressure: cs.isDaily ? cs.riftPressure : (ws.riftPressure ?? cs.riftPressure),
+            riftPressure: cs.riftPressure,
             purifiedSectorsCount: ws.purifiedSectorsCount ?? 0,
             maxCrucibleLevel: ws.maxCrucibleLevel ?? 0,
             unlockedCrucibleRelics: [...(ws.unlockedCrucibleRelics ?? [])],

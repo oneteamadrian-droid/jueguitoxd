@@ -195,11 +195,11 @@ export function buildNetSnapshot(
         ...(e.bossVariantId ? { bossVariantId: e.bossVariantId } : {}),
         ...(() => {
           const vs = e.verbState;
-          if (!e.telegraphTier && !e.ruleAffix && !vs) return {};
+          if (!e.telegraphTier && !e.ruleAffixes?.length && !vs) return {};
           return {
             verbVisual: {
               ...(e.telegraphTier ? { telegraphTier: e.telegraphTier } : {}),
-              ...(e.ruleAffix ? { ruleAffix: e.ruleAffix } : {}),
+              ...(e.ruleAffixes?.length ? { ruleAffixes: [...e.ruleAffixes] } : {}),
               ...(vs?.shieldFacingAngle !== undefined ? { shieldFacingAngle: r2(vs.shieldFacingAngle) } : {}),
               ...((vs?.shieldBrokenTimer ?? 0) > 0 ? { shieldBrokenTimer: r2(vs?.shieldBrokenTimer ?? 0) } : {}),
               ...((vs?.channelTimer ?? 0) > 0 ? { channelTimer: r2(vs?.channelTimer ?? 0) } : {}),
@@ -210,6 +210,8 @@ export function buildNetSnapshot(
               ...((vs?.primedBlastTimer ?? 0) > 0 ? { primedBlastTimer: r2(vs?.primedBlastTimer ?? 0) } : {}),
               ...(vs?.aegisOrbitAngle !== undefined ? { aegisOrbitAngle: r2(vs.aegisOrbitAngle) } : {}),
               ...((vs?.gravityPullTimer ?? 0) > 0 ? { gravityPullTimer: r2(vs?.gravityPullTimer ?? 0) } : {}),
+              ...((vs?.gravitySlashTimer ?? 0) > 0 ? { gravitySlashTimer: r2(vs?.gravitySlashTimer ?? 0) } : {}),
+              ...((vs?.thermalVentWindup ?? 0) > 0 ? { thermalVentWindup: r2(vs?.thermalVentWindup ?? 0) } : {}),
               ...(vs?.reflectionPreview ? { reflectionPreview: { ...vs.reflectionPreview } } : {}),
             },
           };

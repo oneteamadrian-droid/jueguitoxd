@@ -105,7 +105,7 @@ export function encodeEnemyTacticalWire(e: SnapEnemy, out: CompactWireEnemy): vo
     const v = e.verbVisual;
     const vv: CompactWireEnemyVerbVisual = {};
     if (v.telegraphTier) vv.tt = v.telegraphTier;
-    if (v.ruleAffix) vv.rf = v.ruleAffix;
+    if (v.ruleAffixes && v.ruleAffixes.length > 0) vv.rf = [...v.ruleAffixes];
     if (v.shieldFacingAngle !== undefined) vv.sf = q2(v.shieldFacingAngle);
     if (v.shieldBrokenTimer && v.shieldBrokenTimer > 0) vv.sb = q2(v.shieldBrokenTimer);
     if (v.channelTimer && v.channelTimer > 0) vv.ct = q2(v.channelTimer);
@@ -116,6 +116,8 @@ export function encodeEnemyTacticalWire(e: SnapEnemy, out: CompactWireEnemy): vo
     if (v.primedBlastTimer && v.primedBlastTimer > 0) vv.pb = q2(v.primedBlastTimer);
     if (v.aegisOrbitAngle !== undefined) vv.ao = q2(v.aegisOrbitAngle);
     if (v.gravityPullTimer && v.gravityPullTimer > 0) vv.gp = q2(v.gravityPullTimer);
+    if (v.gravitySlashTimer && v.gravitySlashTimer > 0) vv.gs = q2(v.gravitySlashTimer);
+    if (v.thermalVentWindup && v.thermalVentWindup > 0) vv.tv = q2(v.thermalVentWindup);
     if (v.reflectionPreview) {
       const rp = v.reflectionPreview;
       vv.rp = [Math.round(rp.x1), Math.round(rp.y1), Math.round(rp.bx), Math.round(rp.by), Math.round(rp.x2), Math.round(rp.y2)];
@@ -146,7 +148,7 @@ export function decodeEnemyTacticalWire(
   if (we.vv) {
     verbVisual = {
       ...(we.vv.tt ? { telegraphTier: we.vv.tt } : {}),
-      ...(we.vv.rf ? { ruleAffix: we.vv.rf } : {}),
+      ...(we.vv.rf && we.vv.rf.length > 0 ? { ruleAffixes: [...we.vv.rf] } : {}),
       ...(we.vv.sf !== undefined ? { shieldFacingAngle: we.vv.sf } : {}),
       ...(we.vv.sb !== undefined ? { shieldBrokenTimer: we.vv.sb } : {}),
       ...(we.vv.ct !== undefined ? { channelTimer: we.vv.ct } : {}),
@@ -157,6 +159,8 @@ export function decodeEnemyTacticalWire(
       ...(we.vv.pb !== undefined ? { primedBlastTimer: we.vv.pb } : {}),
       ...(we.vv.ao !== undefined ? { aegisOrbitAngle: we.vv.ao } : {}),
       ...(we.vv.gp !== undefined ? { gravityPullTimer: we.vv.gp } : {}),
+      ...(we.vv.gs !== undefined ? { gravitySlashTimer: we.vv.gs } : {}),
+      ...(we.vv.tv !== undefined ? { thermalVentWindup: we.vv.tv } : {}),
       ...(we.vv.rp
         ? {
             reflectionPreview: {
