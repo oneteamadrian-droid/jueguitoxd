@@ -1,0 +1,146 @@
+import React, { useEffect, useState } from 'react';
+import type { GameController } from '../core/GameController';
+import { RADIO_SPEAKERS, type RadioSpeakerId } from '../data/radioCommsCatalog';
+import {
+  advanceRadioQueue,
+  EMPTY_RADIO_QUEUE,
+  enqueueRadioComm,
+  RADIO_COMM_VISIBLE_MS,
+  type RadioQueue,
+} from '../systems/radioComms';
+import type { MobileLayoutState } from './mobile/viewportLayout';
+
+const BAR_HEIGHTS = [5, 11, 7, 14, 9, 13, 6, 10, 4] as const;
+
+const SpeakerVisorSvg: React.FC<{ speaker: RadioSpeakerId; accent: string }> = ({ speaker, accent }) => (
+  <svg viewBox="0 0 48 48" className="w-11 h-11 shrink-0" aria-hidden="true">
+    <polygon points="5,2 43,2 46,5 46,43 43,46 5,46 2,43 2,5" fill="#08090c" stroke={accent} strokeWidth="1.6" />
+    {speaker === 'kael' && (
+      <g>
+        <polygon points="24,7 38,14 38,31 31,40 17,40 10,31 10,14" fill="#1d2027" stroke="#e5dfd2" strokeWidth="1.6" />
+        <polygon points="13,20 35,20 33,26 15,26" fill={accent} />
+        <path d="M20,32 h8 M20,35 h8" stroke="#e5dfd2" strokeWidth="1.4" />
+      </g>
+    )}
+    {speaker === 'orin' && (
+      <g>
+        <path d="M9,40 L12,15 L24,7 L36,15 L39,40 Z" fill="#11181f" stroke="#e5dfd2" strokeWidth="1.6" />
+        <circle cx="18" cy="24" r="5" fill="#060609" stroke={accent} strokeWidth="2" />
+        <circle cx="31" cy="24" r="3.4" fill={accent} />
+        <path d="M36,15 L41,6 M24,34 v5" stroke={accent} strokeWidth="1.6" />
+      </g>
+    )}
+    {speaker === 'mara' && (
+      <g>
+        <path d="M11,22 C11,4 37,4 37,22 L34,38 L14,38 Z" fill="#211820" stroke="#e5dfd2" strokeWidth="1.6" />
+        <path d="M14,19 h20 v5 h-20 Z" fill={accent} />
+        <path d="M24,28 v8 M20,32 h8" stroke="#e5dfd2" strokeWidth="2.4" />
+      </g>
+    )}
+    {speaker === 'echo' && (
+      <g>
+        <path d="M12,40 L10,18 L24,7 L35,15 L38,40 Z" fill="#160f1a" stroke={accent} strokeWidth="1.6" />
+        <path d="M8,20 h19 v5 h-19 Z M22,27 h20 v3 h-20 Z" fill={accent} />
+        <path d="M6,14 h16 M27,34 h15 M9,37 h12" stroke="#e5dfd2" strokeOpacity="0.7" strokeWidth="1.2" />
+      </g>
+    )}
+  </svg>
+);
+
+function resolvePlacement(layout: MobileLayoutState): React.CSSProperties {
+  const left = 'max(10px, var(--safe-left))';
+  // Compact HUD: under the top strip. Tablet touch: above the move stick. Desktop: above the weapon dock.
+  if (layout.isMobileCompactHud) {
+    const offset = layout.orientation === 'landscape' ? 74 : 128;
+    return { left, top: `calc(max(2px, var(--safe-top)) + ${offset}px)`, width: 'min(290px, calc(100vw - 20px))' };
+  }
+  return { left, bottom: layout.isTouchMode ? 300 : 108, width: 'min(330px, calc(100vw - 20px))' };
+}
+
+export interface RadioCommsOverlayProps {
+  controller: GameController;
+  /** False while a modal, boss intro or pause owns the screen: transmissions wait. */
+  canTransmit: boolean;
+  /** True on the title screen, where leftover transmissions are discarded. */
+  isTitle: boolean;
+  mobileLayout: MobileLayoutState;
+}
+
+/** Non-blocking radio transmission card. Never takes pointer or keyboard input. */
+export const RadioCommsOverlay: React.FC<RadioCommsOverlayProps> = ({
+  controller,
+  canTransmit,
+  isTitle,
+  mobileLayout,
+}) => {
+  const [queue, setQueue] = useState<RadioQueue>(EMPTY_RADIO_QUEUE);
+  const { active, pending } = queue;
+
+  useEffect(
+    () =>
+      controller.subscribeNotice((n) => {
+        if (n.kind === 'radio') setQueue((q) => enqueueRadioComm(q, n.comm));
+        else if (n.kind === 'radio_flush') setQueue(EMPTY_RADIO_QUEUE);
+      }),
+    [controller],
+  );
+
+  useEffect(() => {
+    if (isTitle) setQueue(EMPTY_RADIO_QUEUE);
+  }, [isTitle]);
+
+  useEffect(() => {
+    if (canTransmit && !active && pending.length > 0) setQueue(advanceRadioQueue);
+  }, [canTransmit, active, pending]);
+
+  useEffect(() => {
+    if (active) controller.presentRadioComm(active.id);
+  }, [controller, active]);
+
+  useEffect(() => {
+    if (!active || !canTransmit) return undefined;
+    const timer = window.setTimeout(() => setQueue(advanceRadioQueue), RADIO_COMM_VISIBLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [active, canTransmit]);
+
+  if (!active || !canTransmit) return null;
+  const speaker = RADIO_SPEAKERS[active.speaker];
+  const isEcho = active.speaker === 'echo';
+
+  return (
+    <div
+      key={active.id}
+      data-testid="radio-comms-overlay"
+      data-comm-id={active.id}
+      data-speaker={active.speaker}
+      role="status"
+      aria-live="polite"
+      className="pointer-events-none fixed z-10 select-none"
+      style={resolvePlacement(mobileLayout)}
+    >
+      <div
+        className={`radio-comm-card y2k-cut-sm relative overflow-hidden flex items-start gap-2.5 p-2 border bg-[#090b10]/92 ${isEcho ? 'radio-comm-echo' : ''}`}
+        style={{ borderColor: speaker.accentColor }}
+      >
+        <SpeakerVisorSvg speaker={active.speaker} accent={speaker.accentColor} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-wider">
+            <span className="truncate" style={{ color: speaker.accentColor }}>
+              {speaker.name} <span className="text-[#9b968a]">// {speaker.callsign}</span>
+            </span>
+            <span className="flex items-center gap-[2px] h-[14px] shrink-0" aria-hidden="true">
+              {BAR_HEIGHTS.map((h, i) => (
+                <span
+                  key={i}
+                  className="radio-comm-bar w-[2px]"
+                  style={{ height: h, backgroundColor: speaker.accentColor, animationDelay: `${i * -130}ms` }}
+                />
+              ))}
+            </span>
+          </div>
+          <p className="radio-comm-text mt-1 font-mono text-[11px] leading-snug text-[#e5dfd2]">{active.text}</p>
+        </div>
+      </div>
+    </div>
+  );
+};

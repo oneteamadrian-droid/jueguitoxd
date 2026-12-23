@@ -1,4 +1,5 @@
 import type { EnemyArchetype, HazardKind, TelegraphTier, WeaponId } from '../core/types';
+import type { RadioSpeakerId } from '../data/radioCommsCatalog';
 import {
   playComboChainChimeSfx,
   playHeavyParryRingSfx,
@@ -26,6 +27,7 @@ import {
   playTelegraphSfx,
 } from './audio/sfxCombatEnv';
 import { playCatalystProcSfx, playChaliceDryClickSfx, playPeakMomentStingerSfx } from './audio/sfxSynergy';
+import { buildRadioCommSteps, RADIO_MUSIC_DUCK_MS } from './audio/sfxRadioComms';
 import { playChannelInterruptSfx, playShieldClangSfx, playUnifiedTelegraphTierSfx } from './audio/sfxTelegraphs';
 import {
   playAbilityPulseSfx,
@@ -172,6 +174,15 @@ export class AudioEngine extends AudioEngineCore {
   public playTacticalPing(kind: 'target' | 'danger' | 'assist' = 'target'): void {
     const pitch = kind === 'danger' ? 0.88 : kind === 'assist' ? 1.14 : 1.02;
     this.withBus('player', 'player_ping', () => playMpCycleSfx(this.bus), pitch);
+  }
+  /** Radio click, voice blips and static tail for one transmission, with the music ducked meanwhile. */
+  public playRadioComm(speaker: RadioSpeakerId): void {
+    this.triggerMusicDuck(RADIO_MUSIC_DUCK_MS);
+    for (const step of buildRadioCommSteps(speaker)) {
+      const play = (): void => this.withBus('player', 'player_radio', () => step.play(this.bus));
+      if (step.atMs === 0) play();
+      else setTimeout(play, step.atMs);
+    }
   }
   public playChaliceDryClick(): void { this.withBus('danger', 'danger_chalice', () => playChaliceDryClickSfx(this.bus)); }
   public playDefeat(): void { this.withBus('danger', 'danger_defeat', () => playDefeatSfx(this.bus)); }

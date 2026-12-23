@@ -9,6 +9,7 @@ import type { WeaponId } from '../types';
 import { resolveWeaponRecoilStrengthPx } from '../../renderer/combatCameraChoreography';
 import { worldToScreenWithCamera } from '../../systems/atmosphereAndCamera';
 import type { ControllerState } from './controllerState';
+import { radioOnBossEntry } from './controllerRadioComms';
 
 /** Projects a world coordinate through the active renderer's effective camera view into normalized UV `[0..1]`. */
 export function emitAlignedWorldShockwave(
@@ -127,6 +128,7 @@ export function triggerBossSpawnSpectacle(ctrl: GameController, state: Controlle
     x: boss.x,
     y: boss.y,
   });
+  radioOnBossEntry(ctrl, state);
 }
 
 /** Triggers coordinated boss phase-break spectacle (GPU shockwave, emissive flare, micro-zoom, diegetic banner). */

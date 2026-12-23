@@ -33,6 +33,7 @@ import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import { extractIncursionToWorldSave } from '../save/worldSaveStore';
+import { radioOnActCleared, radioOnHubEntered, radioOnOathTaken, radioOnRunStart } from './controllerRadioComms';
 import {
   blurActiveElement,
   emitHudNow,
@@ -70,6 +71,7 @@ export function enterCityHub(
   }
   blurActiveElement();
   emitHudNow(ctrl, state);
+  radioOnHubEntered(ctrl, state);
 }
 
 /** Returns cleanly to the City-Hub after death, victory, or tactical retreat while persisting all RPG progress. */
@@ -93,6 +95,7 @@ export function returnToCityHub(ctrl: GameController, state: ControllerState): v
     ctrl.world.rpgProfile = updateCachedRpgProfile(updated);
     if (ctx.actClearedBannerSent) {
       extractIncursionToWorldSave(ctrl.world);
+      radioOnActCleared(ctrl, state);
     }
   }
   persistRunEquipmentProfile(ctrl.world);
@@ -133,6 +136,7 @@ export function launchExpeditionFromHub(
   notify(state, incDef ? `❖ INCURSIÓN: ${incDef.name.toUpperCase()}` : `❖ ACTO ${act.roman}: ${act.name.toUpperCase()}`);
   blurActiveElement();
   emitHudNow(ctrl, state);
+  radioOnRunStart(ctrl, state);
 }
 
 /**
@@ -301,6 +305,7 @@ export function commitCrossroadsDecisionAction(
   ctrl.audio.playSynergyActivated();
   notify(state, '✦ Juramento sellado · El mundo y el mapa han cambiado.');
   emitHudNow(ctrl, state);
+  radioOnOathTaken(ctrl, state);
   return { ok: true };
 }
 

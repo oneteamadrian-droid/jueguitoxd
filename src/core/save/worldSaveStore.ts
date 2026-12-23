@@ -19,6 +19,7 @@ import { applyRiftPressureOnExpeditionComplete } from '../../systems/corruptedSe
 import { getCrucibleShardMultiplier, persistDailyBestScore } from '../../systems/crucibleRuntime';
 import type { PlayerEntity, WeaponId } from '../types';
 import type { World } from '../World';
+import { createDefaultNarrativeMemory, type NarrativeMemory } from '../narrative/narrativeMemory';
 import { clearRunSuspendSave } from './runSaveStorage';
 import type { RunSaveStorageLike } from './runSaveTypes';
 import {
@@ -99,6 +100,16 @@ export function updateCachedWorldSaveV2(next: WorldSaveV2, storage?: RunSaveStor
   saveWorldSaveV2(valid, storage);
   syncPlatformCloudSave(valid);
   return valid;
+}
+
+export function getNarrativeMemory(storage?: RunSaveStorageLike | null): NarrativeMemory {
+  return getCachedWorldSaveV2(storage).narrativeMemory ?? createDefaultNarrativeMemory();
+}
+
+export function updateNarrativeMemory(patch: Partial<NarrativeMemory>, storage?: RunSaveStorageLike | null): NarrativeMemory {
+  const narrativeMemory = { ...getNarrativeMemory(storage), ...patch };
+  updateCachedWorldSaveV2({ ...getCachedWorldSaveV2(storage), savedAt: Date.now(), narrativeMemory }, storage);
+  return narrativeMemory;
 }
 
 export function resetWorldSaveV2CacheForTest(next?: WorldSaveV2 | null): void {

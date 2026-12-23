@@ -10,6 +10,7 @@ import { syncAdaptiveAudioScene } from './controllerAtmosphereBridge';
 import { syncLiveBossSpawnSpectacle } from './controllerSpectacleBridge';
 import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controllerModals';
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
+import { radioOnDefeat } from './controllerRadioComms';
 import { stepWorldRegionInController } from './controllerWorldRegion';
 import { tickDecisionModalVote } from './controllerDecisions';
 import {
@@ -114,6 +115,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
   }
   if (outcome.triggerGameOver) {
     ctrl.input.clearAll();
+    radioOnDefeat(ctrl, state);
     if (inWorldRegion) {
       // Semi-Open World Death: keep WorldSaveV2 intact, drop 50% Recovery Echo, respawn at last Waypoint or Hub
       const deathRes = handleSemiOpenWorldDeath(ctrl.world);

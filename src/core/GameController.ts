@@ -24,6 +24,7 @@ import type { RpgClassId } from '../data/classes';
 import type { EquipmentRarity, EquipmentSlot } from '../data/equipment';
 import type { RpgAbilityModId, RpgAttributeId } from '../data/rpgCore';
 import type { RuneId } from '../data/runes';
+import type { RadioCommDef } from '../data/radioCommsCatalog';
 import type { HubStationId, TrainingDummyMode } from './hub/cityHubState';
 import { bindCampaignCombatTracker } from './rpg/campaignAndContracts';
 import type { Profile } from './profile';
@@ -39,6 +40,7 @@ import * as feedback from './controller/controllerFeedback';
 import * as hubActions from './controller/controllerHubActions';
 import * as loopDriver from './controller/controllerLoop';
 import * as modals from './controller/controllerModals';
+import * as radio from './controller/controllerRadioComms';
 import * as saveActions from './controller/controllerSaveActions';
 import * as worldRegionActions from './controller/controllerWorldRegion';
 import { dispatchDecisionAction, type DecisionActionPayload } from './controller/controllerDecisions';
@@ -50,6 +52,8 @@ export type HudSubscriber = (snapshot: HudSnapshot) => void;
 export type MpNotice =
   | { kind: 'toast'; text: string }
   | { kind: 'menu' }
+  | { kind: 'radio'; comm: RadioCommDef }
+  | { kind: 'radio_flush' }
   | { kind: 'hub_station'; station: HubStationId };
 
 export interface GameControllerRendererOptions {
@@ -123,6 +127,7 @@ export class GameController {
     this.camera.snapTo(this.world.room.width * 0.5, this.world.room.height * 0.5);
 
     feedback.bindAudioAndJuiceEvents(this, this.state);
+    radio.bindRadioCommEvents(this, this.state);
     saveActions.bindRunSaveEvents(this, this.state);
     bindCampaignCombatTracker(this.world);
     bindHostFxCollector(this.world, this.state.fxBuffer, () => this.world.netRole === 'host');
@@ -461,6 +466,8 @@ export class GameController {
   public toggleEndgameModifier(modifierId: string): { ok: boolean; reason?: string } {
     return hubActions.toggleEndgameModifierAction(this, this.state, modifierId);
   }
+
+  public presentRadioComm(commId: string): void { radio.presentRadioComm(this, this.state, commId); }
 
   public handleDecisionAction(action: DecisionActionPayload): { ok: boolean; message?: string } {
     return dispatchDecisionAction(this, this.state, action);

@@ -9,6 +9,7 @@ import type { RemoteInput } from '../../engine/RemoteInput';
 import type { RendererSelectionResult } from '../../renderer/rendererContract';
 import { createRunSessionState, resetRunSessionCounters, type RunSessionState } from '../world/runStateStore';
 import type { RunSuspendSaveV1 } from '../save/runSaveTypes';
+import type { RadioSessionState } from './controllerRadioComms';
 
 export type { RunSessionState };
 
@@ -42,6 +43,7 @@ export interface ControllerState {
   lastSpectacleBossId: number | null;
   roomEntryCheckpoint: RunSuspendSaveV1 | null;
   readonly gamepad: GamepadAdapter;
+  readonly radio: RadioSessionState;
 
   // ---- co-op (LAN / online) ----
   readonly lobbyListeners: Set<(s: MultiplayerLobbyState) => void>;
@@ -90,6 +92,7 @@ export function createControllerState(
     lastSpectacleBossId: null,
     roomEntryCheckpoint: null,
     gamepad: new GamepadAdapter(),
+    radio: { playedThisRun: [], lastCommId: null, echoSignalSent: false, pendingReturn: null },
 
     lobbyListeners: new Set<(s: MultiplayerLobbyState) => void>(),
     noticeListeners: new Set<(n: MpNotice) => void>(),

@@ -152,6 +152,13 @@
     { "feature": "Rift Detonation Friendly Fire", "file": "src/systems/riftPressureRuntime.ts", "symbol": "applyRiftDetonationToEnemies" },
     { "feature": "Rift Pressure P4 Early Reinforcements", "file": "src/systems/riftPressureRuntime.ts", "symbol": "applyRiftReinforcementThreshold" },
     { "feature": "Blacksmith Slag Material Points & P4 Bonus", "file": "src/systems/riftPressureRuntime.ts", "symbol": "resolveBlacksmithSlagDrop" },
-    { "feature": "Rift Pressure HUD Tier & Rules", "file": "src/data/riftPressureRules.ts", "symbol": "describeRiftPressure" }
+    { "feature": "Rift Pressure HUD Tier & Rules", "file": "src/data/riftPressureRules.ts", "symbol": "describeRiftPressure" },
+
+    { "feature": "Reactive Radio Catalog (Kael, Orin, Mara, Echo)", "file": "src/data/radioCommsCatalog.ts", "symbol": "RADIO_COMMS" },
+    { "feature": "Radio Line Selector (Priority, Once, Cooldown)", "file": "src/systems/radioComms.ts", "symbol": "selectRadioComm" },
+    { "feature": "Radio Triggers & Narrative Memory Bridge", "file": "src/core/controller/controllerRadioComms.ts", "symbol": "bindRadioCommEvents" },
+    { "feature": "Persistent Narrative Memory (WorldSaveV2)", "file": "src/core/save/worldSaveStore.ts", "symbol": "updateNarrativeMemory" },
+    { "feature": "Non-Blocking Radio Comms Overlay", "file": "src/ui/RadioCommsOverlay.tsx", "symbol": "RadioCommsOverlay" },
+    { "feature": "Radio Click, Voice Blips & Static SFX", "file": "src/engine/audio/sfxRadioComms.ts", "symbol": "buildRadioCommSteps" }
   ]
 }

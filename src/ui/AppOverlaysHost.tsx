@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { FriendChallenge } from '../core/challenge';
 import type { GameController } from '../core/GameController';
 import type { Profile } from '../core/profile';
@@ -14,6 +14,7 @@ import { IntroSplash } from './IntroSplash';
 import type { MobileLayoutState } from './mobile/viewportLayout';
 import { MultiplayerLobby } from './MultiplayerLobby';
 import { OfflineIndicator } from './PWAInstallButton';
+import { RadioCommsOverlay } from './RadioCommsOverlay';
 import { BlacksmithForgeModal } from './rpg/BlacksmithForgeModal';
 import { TitleEquipmentModal } from './rpg/EquipmentPaperDollTab';
 import { NarrativeEventModal } from './rpg/NarrativeEventModal';
@@ -100,6 +101,11 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
   const menuOpen = coopMenu && isSquadRun && (hud?.phase === 'playing' || hud?.phase === 'upgrade' || isHub);
   const lobbyOpen = !showIntro && hud?.phase === 'title' && (showLobby || inRoom);
   const showTouchControls = Boolean((isPlaying || isHub) && isTouchMode);
+  const [hubModalOpen, setHubModalOpen] = useState(false);
+  const radioCanTransmit = Boolean(
+    (isPlaying || isHub) && !showIntro && !hubModalOpen && !menuOpen && !buildDrawerVisible && !routeMapVisible &&
+    !worldMapOverlay && !showBlacksmith && !showCustomizer && !showCodex && !hud?.decisions?.activeModal,
+  );
 
   return (
     <>
@@ -224,11 +230,21 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
           onOpenCodex={() => onSetShowCodex(true)}
           onOpenWorldMap={onToggleMap}
           onReturnToTitle={() => controller.returnToTitle()}
+          onModalOpenChange={setHubModalOpen}
         />
       )}
 
       {hud && (hud.phase === 'playing' || hud.phase === 'upgrade' || isHub) && (
         <SquadHud hud={hud} compactMobile={mobileLayout.isMobileCompactHud} />
+      )}
+
+      {controller && (
+        <RadioCommsOverlay
+          controller={controller}
+          canTransmit={radioCanTransmit}
+          isTitle={hud?.phase === 'title'}
+          mobileLayout={mobileLayout}
+        />
       )}
 
       {hud && showTouchControls && (
