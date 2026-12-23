@@ -7,7 +7,12 @@ import { recordCodexDiscovery } from '../core/codex';
 import type { EnemyEntity, PlayerEntity } from '../core/types';
 import type { World } from '../core/World';
 import { CATALYST_MAP, RUN_FANTASY_MAP, type CatalystId, type RunFantasyId } from '../data/runFantasies';
-import { PEAK_MOMENT_CONFIG, SYNERGY_COMBAT_VALUES, SYNERGY_PROC_ICDS } from '../data/synergyBalance';
+import {
+  PEAK_MOMENT_CONFIG,
+  SYNERGY_COMBAT_VALUES,
+  SYNERGY_PROC_ICDS,
+  SYNERGY_TIER_THRESHOLDS,
+} from '../data/synergyBalance';
 import { canSpawnRelicProjectile, spawnChainArc, spawnStatusZoneCapped } from './RelicSystem';
 import {
   isHeavyTelegraphedEnemyProjectile,
@@ -87,7 +92,7 @@ export function advancePeakMomentCharge(
   delta = 1,
 ): boolean {
   const rt = evaluatePlayerSynergies(world, player, { recordCodex: false });
-  if (rt.tiers[fantasyId] < 6 || rt.peakCooldownSec > 0 || rt.activePeak !== null) return false;
+  if (rt.tiers[fantasyId] < SYNERGY_TIER_THRESHOLDS[2] || rt.peakCooldownSec > 0 || rt.activePeak !== null) return false;
   if (fantasyId === 'guard_counter' && rt.guardDomeIcdSec > 0) return false;
   const def = RUN_FANTASY_MAP[fantasyId];
   const next = (rt.peakCharges[fantasyId] ?? 0) + delta;
@@ -243,7 +248,7 @@ export function executeThermalVent(world: World, player: PlayerEntity, rt: Playe
 }
 
 export function onMpCycleCompleted(world: World, player: PlayerEntity, rt: PlayerSynergyRuntime): void {
-  if (rt.tiers.mp_cycle >= 4 && trySynProc(world, player.slot, 'mp_arc', SYNERGY_PROC_ICDS.mpCycleArcSec)) {
+  if (rt.tiers.mp_cycle >= SYNERGY_TIER_THRESHOLDS[1] && trySynProc(world, player.slot, 'mp_arc', SYNERGY_PROC_ICDS.mpCycleArcSec)) {
     const target = findNearestEnemy(world, player.x, player.y, 320);
     if (target) {
       spawnChainArc(world, player.x, player.y, target.x, target.y, '#38bdf8', 3.4, 0.22);

@@ -1,11 +1,11 @@
 /**
  * Build Identity Pillar:
- * - 10 rule-bending Run Fantasies (2/4/6 tiers + audiovisual Peak Moment)
+ * - 10 rule-bending Run Fantasies (2/3/5 tiers + audiovisual Peak Moment)
  * - 8 Cross-Fantasy Catalysts (Duo-style hybrid rules unlocked at tier 2+2)
  * - Canonical tag mappings from Relics, Classes, Branches, Doctrines, and Runes
  * Pure static data + types (zero DOM, zero simulation side effects).
  */
-import { PEAK_MOMENT_CONFIG } from './synergyBalance';
+import { PEAK_MOMENT_CONFIG, SYNERGY_TIER_THRESHOLDS } from './synergyBalance';
 export {
   BRANCH_FANTASY_TAGS,
   CLASS_FANTASY_TAGS,
@@ -30,7 +30,7 @@ export type RunFantasyId =
   | 'crit_execute'
   | 'zone_deployable';
 
-export type RunFantasyTier = 0 | 2 | 4 | 6;
+export type RunFantasyTier = 0 | (typeof SYNERGY_TIER_THRESHOLDS)[number];
 
 export type CatalystId =
   | 'thermal_riposte'
@@ -43,7 +43,7 @@ export type CatalystId =
   | 'sanguine_parry';
 
 export interface RunFantasyTierRule {
-  readonly tier: 2 | 4 | 6;
+  readonly tier: (typeof SYNERGY_TIER_THRESHOLDS)[number];
   readonly title: string;
   readonly summary: string;
 }
@@ -102,12 +102,12 @@ export const RUN_FANTASY_CATALOG: readonly RunFantasyDef[] = [
         summary: 'Reflejar una bala abre 1.8s de Contragolpe: tu próximo ataque rompe escudos y proyecta una estocada reflejada.',
       },
       {
-        tier: 4,
+        tier: 3,
         title: 'Eco de Parada',
         summary: 'Cada parry exitoso dispara automáticamente 2 ondas cortantes laterales perforantes.',
       },
       {
-        tier: 6,
+        tier: 5,
         title: 'Égida del Duelista',
         summary: 'MOMENTO CUMBRE: tras 3 parries o tajos decisivos, activas 4.5s de aura de deflexión y arcos de contragolpe.',
       },
@@ -130,12 +130,12 @@ export const RUN_FANTASY_CATALOG: readonly RunFantasyDef[] = [
         summary: 'Soltar gatillo o hacer Dash con calor >= 55% purga el arma y expulsa una onda ígnea de 132px.',
       },
       {
-        tier: 4,
+        tier: 3,
         title: 'Ignición de Horno',
         summary: 'Disparar con calor >= 55% incinera objetivos y detona micro-erupciones ígneas al impactar.',
       },
       {
-        tier: 6,
+        tier: 5,
         title: 'Supernova de Escoria',
         summary: 'MOMENTO CUMBRE: tras 3 purgas térmicas, desatas 5s de sobrecarga solar sin penalización térmica.',
       },
@@ -158,12 +158,12 @@ export const RUN_FANTASY_CATALOG: readonly RunFantasyDef[] = [
         summary: 'Bajar de 38% MP y recargar sobre 68% MP (o usar [Q]/[C]) arma Sobretensión: próximo tiro a 0 MP y perforante.',
       },
       {
-        tier: 4,
+        tier: 3,
         title: 'Cascada de Maná',
         summary: 'Completar un ciclo o gastar >= 18 MP descarga un arco arcano que recupera +10 MP al impactar.',
       },
       {
-        tier: 6,
+        tier: 5,
         title: 'Singularidad de Maná',
         summary: 'MOMENTO CUMBRE: tras 2 ciclos de MP, desatas 5s de pulsos arcanos con recorte de enfriamientos.',
       },
@@ -186,12 +186,12 @@ export const RUN_FANTASY_CATALOG: readonly RunFantasyDef[] = [
         summary: 'Rebotar un proyectil en muro u obstáculo libera una esquirla secundaria redirigida hacia un objetivo cercano.',
       },
       {
-        tier: 4,
+        tier: 3,
         title: 'Salva de Muro',
         summary: 'Cada 2.º rebote o detonación explosiva despliega 2 proyectiles rebotantes adicionales.',
       },
       {
-        tier: 6,
+        tier: 5,
         title: 'Lluvia Balística',
         summary: 'MOMENTO CUMBRE: tras 6 rebotes/explosiones, estallas en 4.5s de descargas rebotantes radiales.',
       },
@@ -214,12 +214,12 @@ export const RUN_FANTASY_CATALOG: readonly RunFantasyDef[] = [
         summary: 'Hacer Dash marca al enemigo más cercano y convierte tu próximo ataque (1.4s) en golpe rompescudos.',
       },
       {
-        tier: 4,
+        tier: 3,
         title: 'Cuchilla Fantasma',
         summary: 'Al hacer Dash, tu estela dispara 2 agujas espectrales guiadas al blanco marcado.',
       },
       {
-        tier: 6,
+        tier: 5,
         title: 'Eclipse Cinético',
         summary: 'MOMENTO CUMBRE: tras 3 dashes tácticos, activas 4.5s de reinicio de Dash por baja (máx. 3 cada 4s) y ráfagas espectrales.',
       },
@@ -242,12 +242,12 @@ export const RUN_FANTASY_CATALOG: readonly RunFantasyDef[] = [
         summary: 'Bloquear o recibir daño emite una onda sísmica (144px) que empuja amenazas y aplica Fractura 3.5s.',
       },
       {
-        tier: 4,
+        tier: 3,
         title: 'Muro Vengador',
         summary: 'Impactar objetivos Fracturados dispara un pulso de represalia y recorta 0.6s el CD de [Q]/[C].',
       },
       {
-        tier: 6,
+        tier: 5,
         title: 'Fortaleza Inquebrantable',
         summary: 'MOMENTO CUMBRE: domo antibalas de 3.5s (14s ICD, máx. 12 balas con arco de choque); los golpes pesados de 2 HP aún exigen parry o esquiva.',
       },
@@ -270,12 +270,12 @@ export const RUN_FANTASY_CATALOG: readonly RunFantasyDef[] = [
         summary: 'Impactar un enemigo con Hielo, Veneno o Quemadura con otro efecto detona reacción elemental inmediata.',
       },
       {
-        tier: 4,
+        tier: 3,
         title: 'Contagio Reactivo',
         summary: 'Reacciones elementales y bajas infectadas saltan un rayo conductor que propaga estados a 2 enemigos.',
       },
       {
-        tier: 6,
+        tier: 5,
         title: 'Cataclismo Elemental',
         summary: 'MOMENTO CUMBRE: tras 3 reacciones o contagios, desatas 5s de pulsos elementales encadenados.',
       },
@@ -298,12 +298,12 @@ export const RUN_FANTASY_CATALOG: readonly RunFantasyDef[] = [
         summary: 'Sacrificar HP o combatir a <= 50% HP hace que tus ataques inflijan Sangrado que drena esencia.',
       },
       {
-        tier: 4,
+        tier: 3,
         title: 'Estallido Hemático',
         summary: 'Abatir un objetivo Sangrando detona una nova carmesí y carga curación vital (sujeta a tope de sala).',
       },
       {
-        tier: 6,
+        tier: 5,
         title: 'Ascensión Carmesí',
         summary: 'MOMENTO CUMBRE: tras 4 bajas o sacrificios hemáticos, activas 5s de nova arterial continua y espinas de sangre.',
       },
@@ -326,12 +326,12 @@ export const RUN_FANTASY_CATALOG: readonly RunFantasyDef[] = [
         summary: 'Críticos contra objetivos <= 25% HP ejecutan a enemigos normales (Fractura a jefes) y devuelven +12 MP.',
       },
       {
-        tier: 4,
+        tier: 3,
         title: 'Eco de Veredicto',
         summary: 'Cada golpe crítico invoca un corte de sentencia adicional y transfiere Marca al objetivo cercano.',
       },
       {
-        tier: 6,
+        tier: 5,
         title: 'Juicio Absoluto',
         summary: 'MOMENTO CUMBRE: tras 4 críticos en sala, desatas 4.5s de críticos de reflejo y pilares de veredicto.',
       },
@@ -354,12 +354,12 @@ export const RUN_FANTASY_CATALOG: readonly RunFantasyDef[] = [
         summary: 'A <= 160px de tu torreta o zona desplegada, tus proyectiles ganan +1 perforación y cada tiro acelera la torreta +25% por 1.5s.',
       },
       {
-        tier: 4,
+        tier: 3,
         title: 'Sobrecarga de Nodo',
         summary: 'Desplegar o disparar junto a una torreta/zona activa un pulso sincronizado de 90px en todos tus nodos.',
       },
       {
-        tier: 6,
+        tier: 5,
         title: 'Protocolo Colmena',
         summary: 'MOMENTO CUMBRE: tras 3 sobrecargas de nodo, activas 5s de arcos de plasma enlazados entre despliegues.',
       },

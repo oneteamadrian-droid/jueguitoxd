@@ -8,7 +8,12 @@ import { tryConsumeRoomCombatHeal } from '../core/combat/combatCaps';
 import { runGuardedProc, tickProcCooldowns } from '../core/combat/procExecutionContext';
 import type { EnemyEntity, PlayerEntity, ProjectileEntity } from '../core/types';
 import type { World } from '../core/World';
-import { PEAK_MOMENT_CONFIG, SYNERGY_COMBAT_VALUES, SYNERGY_PROC_ICDS } from '../data/synergyBalance';
+import {
+  PEAK_MOMENT_CONFIG,
+  SYNERGY_COMBAT_VALUES,
+  SYNERGY_PROC_ICDS,
+  SYNERGY_TIER_THRESHOLDS,
+} from '../data/synergyBalance';
 import { canSpawnRelicProjectile, spawnChainArc } from './RelicSystem';
 import {
   applyZoneDeployableShotOverdrive,
@@ -59,7 +64,7 @@ export function tickSynergyCombatRuntime(world: World, player: PlayerEntity, dt:
     rt.eclipseDashResetTimers.length = write;
   }
 
-  if (rt.tiers.mp_cycle >= 2 && player.maxMana > 0) {
+  if (rt.tiers.mp_cycle >= SYNERGY_TIER_THRESHOLDS[0] && player.maxMana > 0) {
     const ratio = player.mana / player.maxMana;
     if (ratio <= SYNERGY_COMBAT_VALUES.mpCycleLowRatio) {
       rt.mpCycleDippedLow = true;
@@ -73,7 +78,7 @@ export function tickSynergyCombatRuntime(world: World, player: PlayerEntity, dt:
 
   const curHeat = player.triggerHeat ?? 0;
   if (
-    rt.tiers.overheat_vent >= 2 &&
+    rt.tiers.overheat_vent >= SYNERGY_TIER_THRESHOLDS[0] &&
     rt.prevTriggerHeat >= SYNERGY_COMBAT_VALUES.overheatVentMinHeat &&
     curHeat < rt.prevTriggerHeat - 0.015
   ) {
@@ -110,10 +115,10 @@ export function consumeZeroMpCycleCharge(world: World, player: PlayerEntity): bo
 
 export function onSynergyParrySuccess(world: World, player: PlayerEntity, meleeDmg: number): void {
   const rt = evaluatePlayerSynergies(world, player, { recordCodex: false });
-  if (rt.tiers.parry_riposte >= 2) {
+  if (rt.tiers.parry_riposte >= SYNERGY_TIER_THRESHOLDS[0]) {
     rt.riposteBuffTimer = SYNERGY_COMBAT_VALUES.parryRiposteWindowSec;
   }
-  if (rt.tiers.parry_riposte >= 4 && trySynProc(world, player.slot, 'parry_echo', SYNERGY_PROC_ICDS.parryEchoSec)) {
+  if (rt.tiers.parry_riposte >= SYNERGY_TIER_THRESHOLDS[1] && trySynProc(world, player.slot, 'parry_echo', SYNERGY_PROC_ICDS.parryEchoSec)) {
     for (const off of [-0.32, 0.32]) {
       if (!canSpawnRelicProjectile(world)) break;
       const ang = player.aimAngle + off;
@@ -156,15 +161,15 @@ export function onSynergyParrySuccess(world: World, player: PlayerEntity, meleeD
 
 export function onSynergyDash(world: World, player: PlayerEntity, _dirX: number, _dirY: number): void {
   const rt = evaluatePlayerSynergies(world, player, { recordCodex: false });
-  if (rt.tiers.overheat_vent >= 2 && (player.triggerHeat ?? 0) >= SYNERGY_COMBAT_VALUES.overheatVentMinHeat) {
+  if (rt.tiers.overheat_vent >= SYNERGY_TIER_THRESHOLDS[0] && (player.triggerHeat ?? 0) >= SYNERGY_COMBAT_VALUES.overheatVentMinHeat) {
     executeThermalVent(world, player, rt);
   }
-  if (rt.tiers.dash_assassin >= 2) {
+  if (rt.tiers.dash_assassin >= SYNERGY_TIER_THRESHOLDS[0]) {
     rt.dashAmbushTimer = SYNERGY_COMBAT_VALUES.dashAmbushWindowSec;
     const nearest = findNearestEnemy(world, player.x, player.y, 340);
     if (nearest) {
       nearest.markTimer = Math.max(nearest.markTimer ?? 0, 3.0);
-      if (rt.tiers.dash_assassin >= 4 && trySynProc(world, player.slot, 'dash_needles', SYNERGY_PROC_ICDS.dashPhantomNeedlesSec)) {
+      if (rt.tiers.dash_assassin >= SYNERGY_TIER_THRESHOLDS[1] && trySynProc(world, player.slot, 'dash_needles', SYNERGY_PROC_ICDS.dashPhantomNeedlesSec)) {
         const baseAng = Math.atan2(nearest.y - player.y, nearest.x - player.x);
         for (const off of [-0.14, 0.14]) {
           if (!canSpawnRelicProjectile(world)) break;
@@ -210,12 +215,12 @@ export function onSynergyDash(world: World, player: PlayerEntity, _dirX: number,
 
 export function onSynergyProjectileBounce(world: World, player: PlayerEntity, proj: ProjectileEntity): void {
   const rt = evaluatePlayerSynergies(world, player, { recordCodex: false });
-  if (rt.tiers.ricochet_artillery < 2 || proj.derived || proj.isSplitChild) return;
+  if (rt.tiers.ricochet_artillery < SYNERGY_TIER_THRESHOLDS[0] || proj.derived || proj.isSplitChild) return;
   rt.ricochetCounter += 1;
   const target = findNearestEnemy(world, proj.x, proj.y, 380);
   const baseAng = target ? Math.atan2(target.y - proj.y, target.x - proj.x) : Math.atan2(proj.vy, proj.vx) + 0.35;
   if (canSpawnRelicProjectile(world) && trySynProc(world, player.slot, 'ricochet_split', SYNERGY_PROC_ICDS.ricochetSalvoSec)) {
-    const count = rt.tiers.ricochet_artillery >= 4 && rt.ricochetCounter % 2 === 0 ? 2 : 1;
+    const count = rt.tiers.ricochet_artillery >= SYNERGY_TIER_THRESHOLDS[1] && rt.ricochetCounter % 2 === 0 ? 2 : 1;
     for (let k = 0; k < count; k++) {
       if (!canSpawnRelicProjectile(world)) break;
       const a = baseAng + (count === 2 ? (k === 0 ? -0.18 : 0.18) : 0);
@@ -277,7 +282,7 @@ export function onSynergyEnemyHit(
     }
   }
   if (
-    rt.tiers.overheat_vent >= 4 &&
+    rt.tiers.overheat_vent >= SYNERGY_TIER_THRESHOLDS[1] &&
     (player.triggerHeat ?? 0) >= SYNERGY_COMBAT_VALUES.overheatVentMinHeat &&
     trySynProc(world, player.slot, 'overheat_ignite', SYNERGY_PROC_ICDS.overheatIgniteSec)
   ) {
@@ -286,16 +291,16 @@ export function onSynergyEnemyHit(
       world.detonateExplosion(enemy.x, enemy.y, 76, scalePassiveProcDamage(SYNERGY_COMBAT_VALUES.tier4BaseProcDamage, 12), 0, 'explosive', false);
     });
   }
-  if (rt.tiers.guard_counter >= 4 && (enemy.fractureTimer ?? 0) > 0 && trySynProc(world, player.slot, 'guard_avenger', SYNERGY_PROC_ICDS.guardAvengerPulseSec)) {
+  if (rt.tiers.guard_counter >= SYNERGY_TIER_THRESHOLDS[1] && (enemy.fractureTimer ?? 0) > 0 && trySynProc(world, player.slot, 'guard_avenger', SYNERGY_PROC_ICDS.guardAvengerPulseSec)) {
     player.abilityCooldownTimer = Math.max(0, player.abilityCooldownTimer - 0.6);
     player.classSkillCooldownTimer = Math.max(0, (player.classSkillCooldownTimer ?? 0) - 0.6);
     world.spawnShockwave(enemy.x, enemy.y, 82, '#2ea893', 0.22);
   }
   const statusCount = (enemy.freezeTimer > 0 ? 1 : 0) + (enemy.poisonTimer > 0 ? 1 : 0) + ((enemy.burnTimer ?? 0) > 0 ? 1 : 0);
-  if (rt.tiers.status_conduit >= 2 && statusCount >= 2 && trySynProc(world, player.slot, 'status_cross', SYNERGY_PROC_ICDS.statusContagionSec)) {
+  if (rt.tiers.status_conduit >= SYNERGY_TIER_THRESHOLDS[0] && statusCount >= 2 && trySynProc(world, player.slot, 'status_cross', SYNERGY_PROC_ICDS.statusContagionSec)) {
     const kind = enemy.poisonTimer > 0 ? 'acid_burst' : 'thermal_shock';
     runGuardedProc(world.runtime.procContext, () => world.triggerElementalReaction(enemy, kind));
-    if (rt.tiers.status_conduit >= 4) {
+    if (rt.tiers.status_conduit >= SYNERGY_TIER_THRESHOLDS[1]) {
       const jumps = 1 + getVaporConductorChainBonus(world, enemy.x, enemy.y);
       let srcX = enemy.x;
       let srcY = enemy.y;
@@ -319,10 +324,10 @@ export function onSynergyEnemyHit(
     }
     advancePeakMomentCharge(world, player, 'status_conduit', 1);
   }
-  if (rt.tiers.blood_vampiric >= 2 && player.maxHp > 0 && player.hp / player.maxHp <= 0.5) {
+  if (rt.tiers.blood_vampiric >= SYNERGY_TIER_THRESHOLDS[0] && player.maxHp > 0 && player.hp / player.maxHp <= 0.5) {
     enemy.bleedTimer = Math.max(enemy.bleedTimer ?? 0, SYNERGY_COMBAT_VALUES.bloodBleedSec);
   }
-  if (isReflexCrit && rt.tiers.crit_execute >= 2) {
+  if (isReflexCrit && rt.tiers.crit_execute >= SYNERGY_TIER_THRESHOLDS[0]) {
     const hpRatio = enemy.hp / Math.max(1, enemy.maxHp);
     if (!enemy.dying && enemy.hp > 0 && hpRatio <= SYNERGY_COMBAT_VALUES.critExecuteNonBossRatio) {
       if (!enemy.isBoss) {
@@ -333,7 +338,7 @@ export function onSynergyEnemyHit(
       }
       world.restoreMana(SYNERGY_COMBAT_VALUES.critExecuteManaGain, true);
     }
-    if (rt.tiers.crit_execute >= 4 && trySynProc(world, player.slot, 'crit_verdict', SYNERGY_PROC_ICDS.critVerdictEchoSec)) {
+    if (rt.tiers.crit_execute >= SYNERGY_TIER_THRESHOLDS[1] && trySynProc(world, player.slot, 'crit_verdict', SYNERGY_PROC_ICDS.critVerdictEchoSec)) {
       const nextTarget = findNearestEnemy(world, enemy.x, enemy.y, 260, enemy.id);
       if (nextTarget) nextTarget.markTimer = Math.max(nextTarget.markTimer ?? 0, 3.2);
       world.spawnShockwave(enemy.x, enemy.y, 68, '#f59e0b', 0.2);
@@ -359,20 +364,20 @@ export function onSynergyEnemyKilled(world: World, player: PlayerEntity, enemy: 
       rt.eclipseDashResetTimers.push(SYNERGY_COMBAT_VALUES.eclipseDashResetWindowSec);
     }
   }
-  if (rt.tiers.blood_vampiric >= 4 && (enemy.bleedTimer ?? 0) > 0 && trySynProc(world, player.slot, 'blood_nova', SYNERGY_PROC_ICDS.bloodNovaSec)) {
+  if (rt.tiers.blood_vampiric >= SYNERGY_TIER_THRESHOLDS[1] && (enemy.bleedTimer ?? 0) > 0 && trySynProc(world, player.slot, 'blood_nova', SYNERGY_PROC_ICDS.bloodNovaSec)) {
     runGuardedProc(world.runtime.procContext, () => {
       world.detonateExplosion(enemy.x, enemy.y, 102, scalePassiveProcDamage(34, 14), 0, 'explosive', false);
     });
     if (player.hp < player.maxHp) tryConsumeRoomCombatHeal(world, player, 1, '+1 HP PACTO CARMESÍ', '#e11d48');
     advancePeakMomentCharge(world, player, 'blood_vampiric', 1);
-  } else if (rt.tiers.blood_vampiric >= 6 && (enemy.bleedTimer ?? 0) > 0) {
+  } else if (rt.tiers.blood_vampiric >= SYNERGY_TIER_THRESHOLDS[2] && (enemy.bleedTimer ?? 0) > 0) {
     advancePeakMomentCharge(world, player, 'blood_vampiric', 1);
   }
 }
 
 export function onSynergyGuardOrDamage(world: World, player: PlayerEntity): void {
   const rt = evaluatePlayerSynergies(world, player, { recordCodex: false });
-  if (rt.tiers.guard_counter < 2) return;
+  if (rt.tiers.guard_counter < SYNERGY_TIER_THRESHOLDS[0]) return;
   world.spawnShockwave(player.x, player.y, SYNERGY_COMBAT_VALUES.guardFractureRadius, '#2ea893', 0.3);
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
@@ -405,7 +410,7 @@ export function onSynergyGuardOrDamage(world: World, player: PlayerEntity): void
 
 export function onSynergyAbilityOrSkillUsed(world: World, player: PlayerEntity): void {
   const rt = evaluatePlayerSynergies(world, player, { recordCodex: false });
-  if (rt.tiers.mp_cycle >= 2) {
+  if (rt.tiers.mp_cycle >= SYNERGY_TIER_THRESHOLDS[0]) {
     rt.mpCycleArmed = true;
     onMpCycleCompleted(world, player, rt);
   }
@@ -413,9 +418,9 @@ export function onSynergyAbilityOrSkillUsed(world: World, player: PlayerEntity):
 
 export function onSynergyShotFired(world: World, player: PlayerEntity): void {
   const rt = evaluatePlayerSynergies(world, player, { recordCodex: false });
-  if (rt.tiers.zone_deployable < 2) return;
+  if (rt.tiers.zone_deployable < SYNERGY_TIER_THRESHOLDS[0]) return;
   const nearNode = applyZoneDeployableShotOverdrive(world, player);
-  if (nearNode && rt.tiers.zone_deployable >= 4 && trySynProc(world, player.slot, 'zone_node_pulse', SYNERGY_PROC_ICDS.zoneNodePulseSec)) {
+  if (nearNode && rt.tiers.zone_deployable >= SYNERGY_TIER_THRESHOLDS[1] && trySynProc(world, player.slot, 'zone_node_pulse', SYNERGY_PROC_ICDS.zoneNodePulseSec)) {
     const pulseDmg = scalePassiveProcDamage(26, 10);
     runGuardedProc(world.runtime.procContext, () => {
       for (let i = 0; i < world.turrets.length; i++) {

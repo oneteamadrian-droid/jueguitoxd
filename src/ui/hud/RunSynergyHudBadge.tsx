@@ -1,4 +1,5 @@
 import React from 'react';
+import { SYNERGY_TIER_THRESHOLDS } from '../../data/synergyBalance';
 import type { HudRunSynergySnapshot } from '../../systems/synergyEvaluator';
 
 interface RunSynergyHudBadgeProps {
@@ -7,7 +8,7 @@ interface RunSynergyHudBadgeProps {
   onOpenInspector?: () => void;
 }
 
-const TIER_PIPS = [2, 4, 6] as const;
+const TIER_PIPS = SYNERGY_TIER_THRESHOLDS;
 
 /**
  * Compact combat HUD badge showing active Run Fantasies (with 2/4/6 tier pips),
@@ -64,7 +65,7 @@ export const RunSynergyHudBadge: React.FC<RunSynergyHudBadgeProps> = React.memo(
       {/* Active Fantasy tag chips with 2/4/6 tier pips */}
       <div className="flex flex-wrap items-center gap-1">
         {visibleFantasies.map((f) => {
-          const isTierActive = f.tier >= 2;
+          const isTierActive = f.tier >= SYNERGY_TIER_THRESHOLDS[0];
           return (
             <div
               key={f.id}

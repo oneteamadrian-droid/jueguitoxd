@@ -453,7 +453,7 @@ export interface GameEvents extends Record<string, unknown> {
   roomCleared: { roomNumber: number; floorNumber: number; isBossRoom: boolean };
   relicAcquired: { relicId: RelicId; name: string; rarity: RelicRarity; stacks: number; slot: number };
   synergyActivated: { synergyId: TagSynergyId; name: string; slot: number };
-  fantasyTierUnlocked: { slot: number; fantasyId: RunFantasyId; tier: 2 | 4 | 6; name: string; color: string; x: number; y: number };
+  fantasyTierUnlocked: { slot: number; fantasyId: RunFantasyId; tier: 2 | 3 | 5; name: string; color: string; x: number; y: number };
   catalystTriggered: { slot: number; catalystId: CatalystId; name: string; color: string; x: number; y: number };
   peakMomentTriggered: { slot: number; fantasyId: RunFantasyId; name: string; color: string; x: number; y: number; durationSec: number };
   chaliceDryFire: { slot: number; x: number; y: number };

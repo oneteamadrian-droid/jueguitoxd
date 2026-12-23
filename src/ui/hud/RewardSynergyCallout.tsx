@@ -1,5 +1,6 @@
 import React from 'react';
 import { RUN_FANTASY_MAP } from '../../data/runFantasies';
+import { SYNERGY_TIER_THRESHOLDS } from '../../data/synergyBalance';
 import type { RewardSynergyCallout as RewardSynergyCalloutData } from '../../systems/synergyEvaluator';
 
 interface RewardSynergyCalloutProps {
@@ -43,7 +44,7 @@ export const RewardSynergyCallout: React.FC<RewardSynergyCalloutProps> = ({ call
           style={{ borderColor: u.color }}
         >
           ▲ {u.glyph} NIVEL {u.tier}: {u.name}
-          {u.tier === 6 ? ' ★ CUMBRE' : ''}
+          {u.tier === SYNERGY_TIER_THRESHOLDS[2] ? ' ★ CUMBRE' : ''}
         </div>
       ))}
 
@@ -52,7 +53,7 @@ export const RewardSynergyCallout: React.FC<RewardSynergyCalloutProps> = ({ call
         {callout.addedTags.map((tagId) => {
           const def = RUN_FANTASY_MAP[tagId];
           const prog = callout.advancesFantasies.find((a) => a.fantasyId === tagId);
-          const isBuildMatch = Boolean(prog && prog.nextCount >= 2);
+          const isBuildMatch = Boolean(prog && prog.nextCount >= SYNERGY_TIER_THRESHOLDS[0]);
           return (
             <span
               key={tagId}

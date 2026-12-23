@@ -12,7 +12,7 @@ import { WEATHER_BUDGET_CONFIG } from '../systems/atmosphereWeather';
 import { FACTION_ALLY_HUB_DISCOUNT_PCT, FACTION_ALLY_THRESHOLD, FACTION_FAVORITE_THRESHOLD, FACTION_RIVAL_HUNTER_CHANCE, FACTION_RIVAL_THRESHOLD } from '../systems/factionWorldState';
 
 const LOCKED_NUMBERS: ReadonlyArray<readonly [string, unknown, unknown]> = [
-  ['synergy.tierThresholds', SYNERGY_TIER_THRESHOLDS, [2, 4, 6]],
+  ['synergy.tierThresholds', SYNERGY_TIER_THRESHOLDS, [2, 3, 5]],
   ['synergy.catalystRequiredTier', CATALYST_REQUIRED_TIER, 2],
   ['synergy.maxTagsPerRelicId', SYNERGY_SOURCE_CAPS.maxTagsPerRelicId, 2],
   ['synergy.icd.catalystGlobalSec', SYNERGY_PROC_ICDS.catalystGlobalSec, 0.55],
