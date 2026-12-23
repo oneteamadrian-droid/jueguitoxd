@@ -64,6 +64,7 @@ function createMockControllerForWorld(world: World): { ctrl: GameController; sta
     subscribers: new Set(),
     profileListeners: new Set(),
     noticeListeners: new Set(),
+    radio: { playedThisRun: [], lastCommId: null, echoSignalSent: false, pendingReturn: null },
     lastHudKey: '',
     hudThrottleTimer: 0,
     lastNotice: null,
