@@ -17,6 +17,7 @@ import { launchExpeditionFromHub } from './controllerHubActions';
 import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import { enterUpgradePhase } from './controllerModals';
+import { radioOnRunStart } from './controllerRadioComms';
 import { checkpointCalmRoom, clearSoloRunSuspendSave } from './controllerSaveActions';
 import {
   blurActiveElement,
@@ -150,6 +151,7 @@ export function startNewRun(
   }
   blurActiveElement();
   emitHudNow(ctrl, state);
+  radioOnRunStart(ctrl, state);
 }
 
 export function skipBossIntro(ctrl: GameController, state: ControllerState): void {

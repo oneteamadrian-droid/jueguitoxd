@@ -26,6 +26,8 @@ interface HubOverlayHudProps {
   onOpenCodex: () => void;
   onOpenWorldMap?: () => void;
   onReturnToTitle: () => void;
+  /** Lets the host hold radio transmissions while a Hub modal is open. */
+  onModalOpenChange?: (open: boolean) => void;
 }
 
 export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
@@ -37,11 +39,18 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
   onOpenCodex,
   onOpenWorldMap,
   onReturnToTitle,
+  onModalOpenChange,
 }) => {
   const [modal, setModal] = useState<ActiveHubModalKind>('none');
   const [showCrucibleBoard, setShowCrucibleBoard] = useState(false);
   const [savedRun, setSavedRun] = useState<RunSavePreview | null>(() => controller.getSuspendSavePreview());
   const hub = hud.hub;
+
+  const anyModalOpen = modal !== 'none' || showCrucibleBoard;
+  useEffect(() => {
+    onModalOpenChange?.(anyModalOpen);
+    return () => onModalOpenChange?.(false);
+  }, [anyModalOpen, onModalOpenChange]);
 
   const restoreGameplayFocus = useCallback(() => {
     controller.input.clearAll();

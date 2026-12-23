@@ -1,0 +1,186 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { GameController, MpNotice } from '../core/GameController';
+import {
+  bindRadioCommEvents,
+  presentRadioComm,
+  radioOnActCleared,
+  radioOnDefeat,
+  radioOnHubEntered,
+  radioOnOathTaken,
+  radioOnRunStart,
+} from '../core/controller/controllerRadioComms';
+import type { ControllerState } from '../core/controller/controllerState';
+import { createDefaultNarrativeMemory, type NarrativeMemory } from '../core/narrative/narrativeMemory';
+import { beginWorldCampaignExpedition } from '../core/rpg/campaignAndContracts';
+import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
+import {
+  createDefaultWorldSaveV2,
+  getNarrativeMemory,
+  loadWorldSaveV2,
+  resetWorldSaveV2CacheForTest,
+  updateNarrativeMemory,
+} from '../core/save/worldSaveStore';
+import { WORLD_SAVE_STORAGE_KEY } from '../core/save/worldSaveTypes';
+import type { GameEvents } from '../core/types';
+import { World } from '../core/World';
+import { HUB_NPCS } from '../data/campaignWorldLore';
+import { RADIO_COMMS, RADIO_COMMS_MAP, RADIO_SPEAKER_IDS, RADIO_SPEAKERS, type RadioTrigger } from '../data/radioCommsCatalog';
+import { AudioEngine } from '../engine/AudioEngine';
+import { buildRadioCommSteps } from '../engine/audio/sfxRadioComms';
+import { EventBus } from '../engine/EventBus';
+import { createEnemy } from '../entities/Enemy';
+import { advanceRadioQueue, EMPTY_RADIO_QUEUE, enqueueRadioComm, selectRadioComm, type RadioRunLog } from './radioComms';
+
+const memStore = (): RunSaveStorageLike => {
+  const m = new Map<string, string>();
+  return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v); }, removeItem: (k) => { m.delete(k); } };
+};
+const freshLog = (): RadioRunLog => ({ playedThisRun: [], lastCommId: null });
+
+function pick(
+  trigger: RadioTrigger,
+  opts: { act?: number; riftPressure?: number; memory?: Partial<NarrativeMemory>; log?: RadioRunLog } = {},
+): string | null {
+  return selectRadioComm({
+    trigger,
+    act: opts.act ?? 1,
+    riftPressure: opts.riftPressure ?? 0,
+    memory: { ...createDefaultNarrativeMemory(), ...opts.memory },
+    log: opts.log ?? freshLog(),
+  })?.id ?? null;
+}
+
+test('NarrativeMemory: pre-existing saves load with defaults, corrupt fields are repaired, updates persist', () => {
+  const store = memStore();
+  const legacy: Record<string, unknown> = { ...createDefaultWorldSaveV2(10), securedShards: 77 };
+  delete legacy.narrativeMemory;
+  store.setItem(WORLD_SAVE_STORAGE_KEY, JSON.stringify(legacy));
+  assert.equal(loadWorldSaveV2(store).securedShards, 77);
+  assert.deepEqual(loadWorldSaveV2(store).narrativeMemory, createDefaultNarrativeMemory());
+
+  updateNarrativeMemory({ seenCommsIds: ['mara_first_death'], lastDeathCause: 'boss:iron_warden', lastDeathAct: 2 }, store);
+  updateNarrativeMemory({ oathsTakenCount: 3, runsCompleted: 1, highestRiftPressureSeen: 4 }, store);
+  assert.deepEqual(loadWorldSaveV2(store).narrativeMemory, {
+    seenCommsIds: ['mara_first_death'], lastDeathCause: 'boss:iron_warden', lastDeathAct: 2,
+    runsCompleted: 1, oathsTakenCount: 3, highestRiftPressureSeen: 4,
+  });
+  assert.equal(loadWorldSaveV2(store).securedShards, 77);
+
+  const corrupt = {
+    ...legacy,
+    narrativeMemory: { seenCommsIds: ['a', 'a', 5, ' '], lastDeathCause: 9, lastDeathAct: -3, runsCompleted: 'x', oathsTakenCount: 2.8 },
+  };
+  store.setItem(WORLD_SAVE_STORAGE_KEY, JSON.stringify(corrupt));
+  assert.deepEqual(loadWorldSaveV2(store).narrativeMemory, { ...createDefaultNarrativeMemory(), seenCommsIds: ['a'], oathsTakenCount: 2 });
+});
+
+test('selectRadioComm: priority, act, once, cooldown and Rift Pressure gates', () => {
+  assert.equal(pick('act_entry', { act: 1 }), 'kael_act1_entry');
+  assert.equal(pick('act_entry', { act: 4 }), 'kael_act4_entry');
+  assert.equal(pick('hub_return_death'), 'mara_first_death');
+
+  // once: a line stored in the save never returns, and the next eligible one takes over
+  const seen = { seenCommsIds: ['mara_first_death'] };
+  assert.equal(pick('hub_return_death', { memory: { ...seen, lastDeathCause: 'boss:iron_warden' } }), 'kael_death_by_boss');
+  assert.equal(pick('hub_return_death', { memory: { ...seen, lastDeathCause: 'sniper' } }), 'mara_death_repeat');
+
+  // cooldown: neither the last line heard nor anything already played this run
+  assert.equal(pick('hub_return_death', { memory: seen, log: { playedThisRun: [], lastCommId: 'mara_death_repeat' } }), 'orin_death_repeat');
+  assert.equal(pick('boss_entry', { log: { playedThisRun: ['kael_boss_entry', 'orin_boss_entry'], lastCommId: null } }), null);
+
+  // each tier announces only its own rule, even when lower tiers were never heard
+  assert.equal(pick('rift_pressure', { riftPressure: 0 }), null);
+  assert.deepEqual([1, 2, 3, 4, 5].map((p) => pick('rift_pressure', { riftPressure: p })), ['kael_pressure_1', 'orin_pressure_2', 'mara_pressure_3', 'kael_pressure_4', 'kael_pressure_4']);
+  assert.equal(pick('rift_pressure', { riftPressure: 4, memory: { seenCommsIds: ['kael_pressure_4'] } }), null);
+
+  for (const p of [0, 1]) assert.equal(pick('echo_signal', { riftPressure: p }), null);
+  for (const p of [2, 3, 4]) assert.equal(RADIO_COMMS_MAP[pick('echo_signal', { riftPressure: p }) ?? '']?.speaker, 'echo');
+});
+
+test('catalog: at least 20 unique Spanish lines within the word cap, and Hub identities are reused', () => {
+  assert.ok(RADIO_COMMS.length >= 20);
+  assert.equal(new Set(RADIO_COMMS.map((c) => c.id)).size, RADIO_COMMS.length);
+  for (const c of RADIO_COMMS) {
+    assert.ok(RADIO_SPEAKER_IDS.includes(c.speaker), c.id);
+    const words = c.text.trim().split(/\s+/).length;
+    assert.ok(words >= 10 && words <= 18, `${c.id}: ${words} words`);
+  }
+  for (const s of RADIO_SPEAKER_IDS) assert.ok(RADIO_COMMS.some((c) => c.speaker === s), s);
+  for (const act of [1, 2, 3, 4, 5]) assert.ok(RADIO_COMMS.some((c) => c.trigger === 'act_entry' && c.act === act));
+  assert.equal(RADIO_SPEAKERS.kael.name, HUB_NPCS.find((n) => n.id === 'npc_kael')?.name);
+  assert.equal(RADIO_SPEAKERS.orin.name, HUB_NPCS.find((n) => n.id === 'npc_orin')?.name);
+});
+
+test('queue holds two waiting lines and drops the oldest; audio is click + 3-4 blips + tail with music ducked', () => {
+  const [a, b, c, d] = RADIO_COMMS;
+  let q = advanceRadioQueue(enqueueRadioComm(EMPTY_RADIO_QUEUE, a));
+  for (const comm of [a, b, b, c, d]) q = enqueueRadioComm(q, comm);
+  assert.equal(q.active, a);
+  assert.deepEqual(q.pending, [c, d]);
+  assert.equal(advanceRadioQueue(advanceRadioQueue(advanceRadioQueue(q))).active, null);
+
+  for (const s of RADIO_SPEAKER_IDS) {
+    const steps = buildRadioCommSteps(s);
+    assert.equal(steps[0].atMs, 0);
+    assert.ok(steps.length >= 5 && steps.length <= 6, s);
+  }
+  const audio = new AudioEngine();
+  const before = audio.getCurrentMixGains().music;
+  audio.playRadioComm('echo');
+  assert.ok(audio.getCurrentMixGains().music < before);
+});
+
+test('controller flow: launch, Echo, defeat, Hub, oath and act clear drive lines and memory', () => {
+  resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1));
+  const bus = new EventBus<GameEvents>();
+  const world = new World(bus, 'RADIO-FLOW');
+  const notices: MpNotice[] = [];
+  const spoken: string[] = [];
+  const ctrl = { world, bus, audio: { playRadioComm: (s: string) => spoken.push(s) } } as unknown as GameController;
+  const state = {
+    noticeListeners: new Set([(n: MpNotice) => { notices.push(n); }]),
+    radio: { playedThisRun: [], lastCommId: null, echoSignalSent: false, pendingReturn: null },
+  } as unknown as ControllerState;
+  const drain = (): string[] => notices.splice(0).map((n) => (n.kind === 'radio' ? n.comm.id : n.kind));
+  bindRadioCommEvents(ctrl, state);
+
+  beginWorldCampaignExpedition(world, 'act_1_bastion', 'balanced_vanguard');
+  world.runtime.crucible = null;
+  resetWorldSaveV2CacheForTest({ ...createDefaultWorldSaveV2(1), riftPressure: 2 });
+  radioOnRunStart(ctrl, state);
+  assert.deepEqual(drain(), ['kael_act1_entry', 'orin_pressure_2']);
+  assert.equal(getNarrativeMemory().highestRiftPressureSeen, 2);
+
+  // A chosen line only counts as heard once the overlay puts it on air.
+  assert.deepEqual(getNarrativeMemory().seenCommsIds, []);
+  presentRadioComm(ctrl, state, 'kael_act1_entry');
+  assert.deepEqual(getNarrativeMemory().seenCommsIds, ['kael_act1_entry']);
+  assert.deepEqual(spoken, ['kael']);
+
+  for (const roomNumber of [1, 2]) bus.emit('roomCleared', { roomNumber, floorNumber: 1, isBossRoom: false });
+  assert.deepEqual(drain(), ['echo_false_kael'], 'one Echo signal per run');
+
+  world.enemies = [createEnemy(world.allocId(), 'sniper', { x: world.player.x + 90, y: world.player.y }, 1, world.rngs.ai)];
+  radioOnDefeat(ctrl, state);
+  assert.equal(getNarrativeMemory().lastDeathCause, 'sniper');
+  assert.equal(getNarrativeMemory().lastDeathAct, 1);
+  radioOnHubEntered(ctrl, state);
+  radioOnHubEntered(ctrl, state);
+  assert.deepEqual(drain(), ['radio_flush', 'mara_first_death'], 'a death is commented once');
+
+  radioOnOathTaken(ctrl, state);
+  assert.deepEqual(drain(), ['kael_first_oath']);
+  assert.equal(getNarrativeMemory().oathsTakenCount, 1);
+
+  radioOnActCleared(ctrl, state);
+  radioOnHubEntered(ctrl, state);
+  assert.deepEqual(drain(), ['kael_act_cleared']);
+  assert.equal(getNarrativeMemory().runsCompleted, 1);
+
+  // Guests stay silent: comms are not networked.
+  world.netRole = 'client';
+  radioOnRunStart(ctrl, state);
+  assert.deepEqual(drain(), []);
+  resetWorldSaveV2CacheForTest(null);
+});

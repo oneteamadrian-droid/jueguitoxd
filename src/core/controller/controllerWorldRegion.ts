@@ -28,6 +28,7 @@ import {
   openDecisionWaypoint,
 } from './controllerDecisions';
 import { activateWorldWaypoint } from '../save/worldSaveStore';
+import { radioOnRunStart } from './controllerRadioComms';
 import {
   blurActiveElement,
   emitHudNow,
@@ -45,6 +46,8 @@ export function enterWorldRegionInController(
   spawnId?: string,
 ): void {
   if (!validateHostAuthority(ctrl.world.netRole, 'sector_gate_transition').allowed) return;
+  // Waypoint respawns and fast travel re-enter while already playing: they are not a new run.
+  const isNewRun = !ctrl.fsm.is('playing');
   ctrl.audio.unlock();
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
@@ -74,6 +77,7 @@ export function enterWorldRegionInController(
   notify(state, `⛰ ${(region?.title ?? 'REGIÓN').toUpperCase()} · ${(sector?.name ?? wrState.activeSectorId).toUpperCase()}`);
   blurActiveElement();
   emitHudNow(ctrl, state);
+  if (isNewRun) radioOnRunStart(ctrl, state);
 }
 
 /**

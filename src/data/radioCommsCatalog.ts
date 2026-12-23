@@ -1,0 +1,98 @@
+/**
+ * Reactive radio cast and Spanish transmissions. Kael and Orin reuse their `HUB_NPCS` identity;
+ * Mara (field medic) and Echo (corrupted, unreliable signal) only exist on the radio.
+ */
+import { HUB_NPCS } from './campaignWorldLore';
+
+export const RADIO_SPEAKER_IDS = ['kael', 'orin', 'mara', 'echo'] as const;
+export type RadioSpeakerId = (typeof RADIO_SPEAKER_IDS)[number];
+
+export type RadioTrigger =
+  | 'act_entry'
+  | 'rift_pressure'
+  | 'echo_signal'
+  | 'boss_entry'
+  | 'boss_defeated'
+  | 'act_cleared'
+  | 'hub_return_death'
+  | 'oath_taken';
+
+export interface RadioSpeakerDef {
+  readonly id: RadioSpeakerId;
+  readonly name: string;
+  readonly callsign: string;
+  readonly accentColor: string;
+}
+
+export interface RadioCommDef {
+  readonly id: string;
+  readonly speaker: RadioSpeakerId;
+  readonly trigger: RadioTrigger;
+  /** Highest eligible priority wins. */
+  readonly priority: number;
+  /** Heard at most once per save (`NarrativeMemory.seenCommsIds`). */
+  readonly once?: boolean;
+  readonly act?: number;
+  readonly minPressure?: number;
+  readonly maxPressure?: number;
+  /** Only after dying while a boss was alive. */
+  readonly requiresBossDeath?: boolean;
+  readonly text: string;
+}
+
+function hubSpeaker(id: RadioSpeakerId, npcId: string, callsign: string): RadioSpeakerDef {
+  const npc = HUB_NPCS.find((n) => n.id === npcId);
+  if (!npc) throw new Error(`Radio speaker without Hub NPC: ${npcId}`);
+  return { id, name: npc.name, callsign, accentColor: npc.accentColor };
+}
+
+export const RADIO_SPEAKERS: Readonly<Record<RadioSpeakerId, RadioSpeakerDef>> = {
+  kael: hubSpeaker('kael', 'npc_kael', 'CENIZA-1'),
+  orin: hubSpeaker('orin', 'npc_orin', 'ATLAS-5'),
+  mara: { id: 'mara', name: 'Médica Mara', callsign: 'SUTURA-3', accentColor: '#f9a8d4' },
+  echo: { id: 'echo', name: 'Señal Echo', callsign: 'ORIGEN ¿?', accentColor: '#e879f9' },
+};
+
+export const RADIO_COMMS: readonly RadioCommDef[] = [
+  // Act entry
+  { id: 'kael_act1_entry', speaker: 'kael', trigger: 'act_entry', act: 1, priority: 80, once: true, text: 'Aquí Kael. El Bastión cayó en una noche; avanza despacio y cuenta tus balas, no tus muertos.' },
+  { id: 'orin_act2_entry', speaker: 'orin', trigger: 'act_entry', act: 2, priority: 80, once: true, text: 'Orin al habla. El Crisol arde en mis mapas y todavía escucho órdenes de hombres ya enterrados.' },
+  { id: 'orin_act3_entry', speaker: 'orin', trigger: 'act_entry', act: 3, priority: 80, once: true, text: 'El Velo repite transmisiones de hace años. Si oyes tu propia voz, no respondas; sigue caminando.' },
+  { id: 'kael_act4_entry', speaker: 'kael', trigger: 'act_entry', act: 4, priority: 80, once: true, text: 'Perdí a mi escuadra en esas cenizas. No busques sus placas; busca la salida y vuelve.' },
+  { id: 'mara_act5_entry', speaker: 'mara', trigger: 'act_entry', act: 5, priority: 80, once: true, text: 'No me quedan camas ni vendas para el Trono. Por favor, no me traigas otro nombre hoy.' },
+  { id: 'kael_entry_repeat', speaker: 'kael', trigger: 'act_entry', priority: 20, text: 'Kael en frecuencia. Ya conoces el camino y él te conoce a ti. Muévete antes que la noche.' },
+  { id: 'mara_entry_repeat', speaker: 'mara', trigger: 'act_entry', priority: 20, text: 'Tus heridas siguen abiertas y ya cruzas otra vez. Vuelve con pulso; del resto me encargo yo.' },
+
+  // Rift Pressure P1–P4: each line states the rule that tier really adds (`riftPressureRules.ts`)
+  { id: 'kael_pressure_1', speaker: 'kael', trigger: 'rift_pressure', minPressure: 1, maxPressure: 1, priority: 60, once: true, text: 'Presión uno en la grieta. Atacarán más a la vez. Cubre tu espalda; nosotros no podemos hacerlo.' },
+  { id: 'orin_pressure_2', speaker: 'orin', trigger: 'rift_pressure', minPressure: 2, maxPressure: 2, priority: 70, once: true, text: 'Presión dos. Los élites llegan con marcas nuevas, y alguien emite auxilio desde una sala vacía.' },
+  { id: 'mara_pressure_3', speaker: 'mara', trigger: 'rift_pressure', minPressure: 3, maxPressure: 3, priority: 80, once: true, text: 'Presión tres. Los cuerpos estallan después de morir. No te arrodilles junto a nadie, aunque te llame.' },
+  { id: 'kael_pressure_4', speaker: 'kael', trigger: 'rift_pressure', minPressure: 4, priority: 90, once: true, text: 'Presión cuatro. Sus refuerzos llegan antes que nuestros muertos se enfríen. Si caes, nadie bajará a buscarte.' },
+
+  // Echo: false distress calls. Nothing it says is true.
+  { id: 'echo_false_kael', speaker: 'echo', trigger: 'echo_signal', minPressure: 2, priority: 80, once: true, text: 'Aquí... aquí Kael... estoy herido, sala siguiente, sin enemigos. Ven solo. Ven solo. Ven... solo.' },
+  { id: 'echo_mara_lies', speaker: 'echo', trigger: 'echo_signal', minPressure: 3, priority: 60, text: 'Mara miente... la mesa está vacía... nunca despertaste... baja la guardia y ven a casa...' },
+  { id: 'echo_left_behind', speaker: 'echo', trigger: 'echo_signal', minPressure: 2, priority: 60, text: 'Soy el que dejaste atrás... sigo respirando... apaga la radio de Orin... él no quiere que vuelvas...' },
+
+  // Boss entry and boss death
+  { id: 'kael_boss_entry', speaker: 'kael', trigger: 'boss_entry', priority: 50, text: 'Contacto mayor confirmado. No hay refuerzos en camino, solo tú. Aguanta el pulso y quiebra su guardia.' },
+  { id: 'orin_boss_entry', speaker: 'orin', trigger: 'boss_entry', priority: 50, text: 'Todas las frecuencias se han callado a la vez. Algo enorme está escuchando al otro lado.' },
+  { id: 'kael_boss_down_first', speaker: 'kael', trigger: 'boss_defeated', priority: 80, once: true, text: 'Objetivo abatido. Mis hombres esperaron años esa noticia; ninguno queda para oírla. Buen trabajo, vanguardia.' },
+  { id: 'mara_boss_down', speaker: 'mara', trigger: 'boss_defeated', priority: 40, text: 'El corazón de esa cosa paró. Revisa el tuyo; desde aquí todavía lo oigo demasiado rápido.' },
+  { id: 'orin_boss_down', speaker: 'orin', trigger: 'boss_defeated', priority: 40, text: 'Cayó el guardián y los muertos hicieron silencio en la radio. Dura poco; aprovecha y avanza.' },
+
+  // Hub: victory, death and oaths
+  { id: 'orin_act5_cleared', speaker: 'orin', trigger: 'act_cleared', act: 5, priority: 90, once: true, text: 'El Trono está vacío y mi mapa, completo. Entonces, ¿quién sigue transmitiendo desde allí con tu nombre?' },
+  { id: 'kael_act_cleared', speaker: 'kael', trigger: 'act_cleared', priority: 40, text: 'Volviste con el estandarte y sin escolta. Así vuelven los vivos. Descansa; mañana pediré otra vez.' },
+  { id: 'mara_first_death', speaker: 'mara', trigger: 'hub_return_death', priority: 90, once: true, text: 'Soy Mara, tu médica. Tu corazón paró en la mesa; lo traje de vuelta, pero algo vino contigo.' },
+  { id: 'kael_death_by_boss', speaker: 'kael', trigger: 'hub_return_death', requiresBossDeath: true, priority: 60, text: 'Ese monstruo entierra escuadras enteras. Te derribó, sí, pero ahora sabemos cómo respira. Vuelve cuando puedas.' },
+  { id: 'mara_death_repeat', speaker: 'mara', trigger: 'hub_return_death', priority: 40, text: 'Otra vez en mi camilla. Puedo coserte la piel, pero no lo que dejas allá abajo.' },
+  { id: 'orin_death_repeat', speaker: 'orin', trigger: 'hub_return_death', priority: 40, text: 'Anoté el lugar donde caíste. En mi mapa hay demasiadas cruces y todas tienen tu letra.' },
+  { id: 'kael_first_oath', speaker: 'kael', trigger: 'oath_taken', priority: 80, once: true, text: 'Tu juramento quedó registrado. Toda promesa aquí se paga con alguien; procura que no sea contigo.' },
+  { id: 'mara_oath', speaker: 'mara', trigger: 'oath_taken', priority: 40, text: 'Otro juramento, otra cicatriz que no puedo tratar. Prométeme solo una cosa: que volverás respirando.' },
+  { id: 'orin_oath', speaker: 'orin', trigger: 'oath_taken', priority: 40, text: 'Firmaste, y la línea muerta repitió tus palabras antes de que terminaras de decirlas. Ten cuidado.' },
+];
+
+export const RADIO_COMMS_MAP: Readonly<Record<string, RadioCommDef>> = Object.fromEntries(
+  RADIO_COMMS.map((c) => [c.id, c]),
+);

@@ -207,3 +207,46 @@
     max-width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   }
 }
+
+/* Radio comms: frequency bars, entrance and corrupted Echo tint */
+@keyframes radio-comm-bar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+@keyframes radio-comm-in {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes radio-comm-glitch {
+  0%, 86%, 100% { transform: translateX(0); }
+  88% { transform: translateX(-2px); }
+  92% { transform: translateX(3px); }
+  96% { transform: translateX(-1px); }
+}
+
+.radio-comm-card {
+  animation: radio-comm-in 180ms ease-out;
+}
+
+.radio-comm-bar {
+  animation: radio-comm-bar 620ms ease-in-out infinite;
+}
+
+.radio-comm-echo {
+  background-color: rgba(26, 10, 30, 0.94);
+}
+
+.radio-comm-echo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(232, 121, 249, 0.13) 0 1px, transparent 1px 3px);
+  pointer-events: none;
+}
+
+.radio-comm-echo .radio-comm-text {
+  text-shadow: 1px 0 rgba(232, 121, 249, 0.7), -1px 0 rgba(34, 211, 238, 0.55);
+  animation: radio-comm-glitch 1.1s steps(1, end) infinite;
+}

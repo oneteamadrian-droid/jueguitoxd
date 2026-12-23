@@ -9,6 +9,7 @@ import { isCrucibleRelicId, RIFT_PRESSURE_MAX, RIFT_PRESSURE_MIN, CRUCIBLE_MAX_L
 import { WEAPON_META_MAP } from '../../data/weapons';
 import type { HudCrucibleEndgameSnapshot } from '../crucibleEndgameTypes';
 import type { WeaponId } from '../types';
+import { createDefaultNarrativeMemory, sanitizeNarrativeMemory, type NarrativeMemory } from '../narrative/narrativeMemory';
 
 export const WORLD_SAVE_SCHEMA_VERSION = 2 as const;
 export const WORLD_SAVE_STORAGE_KEY = 'jueguitoxd.worldProfile.v2' as const;
@@ -134,6 +135,8 @@ export interface WorldSaveV2 {
   onboardingDone?: string[];
   /** Optional Phase 4 unlocked platform/gameplay achievements (backward-compatible). */
   unlockedAchievements?: string[];
+  /** Optional cross-run narrative memory for the reactive radio (backward-compatible). */
+  narrativeMemory?: NarrativeMemory;
 }
 
 export interface HudWorldBackboneSnapshot {
@@ -206,6 +209,7 @@ export function createDefaultWorldSaveV2(nowMs = 0): WorldSaveV2 {
     dailyBestScores: {},
     onboardingDone: [],
     unlockedAchievements: [],
+    narrativeMemory: createDefaultNarrativeMemory(),
   };
 }
 
@@ -301,5 +305,6 @@ export function validateWorldSaveV2(raw: unknown): WorldSaveV2 | null {
     dailyBestScores,
     onboardingDone: uniqueStrings(raw.onboardingDone),
     unlockedAchievements: uniqueStrings(raw.unlockedAchievements),
+    narrativeMemory: sanitizeNarrativeMemory(raw.narrativeMemory),
   };
 }
