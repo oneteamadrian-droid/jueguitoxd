@@ -11,7 +11,6 @@ import type {
   HazardKind,
   ObstacleRect,
   RoomLayout,
-  RoomMutatorId,
   RoomNpcEntity,
   RoomNpcKind,
   RoomShape,
@@ -46,7 +45,6 @@ export interface CombatRoomBuildContext {
   floorDetails: FloorDetail[];
   baseRng: SeededRng;
   forcedNpc?: RoomNpcKind;
-  forcedMutator?: RoomMutatorId;
 }
 
 export function buildProceduralCombatCandidate(
@@ -226,10 +224,7 @@ export function buildProceduralCombatCandidate(
   }
 
   const mutatorRng = baseRng.fork(909);
-  const mutator =
-    ctx.forcedMutator !== undefined
-      ? ctx.forcedMutator
-      : rollRoomMutator(mutatorRng, roomNumber, false, false);
+  const mutator = rollRoomMutator(mutatorRng, roomNumber, false, false);
   if (mutator === 'volatile_arena') {
     let extraAdded = 0;
     for (let tries = 0; tries < 70 && extraAdded < 4; tries++) {

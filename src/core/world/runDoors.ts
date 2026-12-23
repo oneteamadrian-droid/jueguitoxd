@@ -7,7 +7,7 @@ import { RPG_FACTION_META, type RpgFactionId } from '../../data/rpgCore';
 import { DOOR_GEOMETRY } from '../../data/roomTemplates';
 import { ARENA_CONFIG } from '../config';
 import { pointInsideObstacles, rectsOverlap } from '../room/roomGeometry';
-import type { CombatDoorRewardTag, ExitDirection, ObstacleRect, PlayerEntity, RoomLayout, RoomMutatorId, Vec2 } from '../types';
+import type { ExitDirection, ObstacleRect, PlayerEntity, RoomLayout, Vec2 } from '../types';
 import type { ActNodeKind, ActRouteNode, BiomeForkChoice, DoorRewardKind } from './runMap';
 
 export const DOOR_VOTE_DURATION_SEC = 8.0;
@@ -30,11 +30,6 @@ export interface PhysicalRouteDoor {
   readonly biomeForkIndex?: number;
   readonly biomeForkName?: string;
   readonly factionAffinity?: RpgFactionId;
-  readonly promisedReward?: CombatDoorRewardTag;
-  readonly mutatorId?: RoomMutatorId;
-  readonly mutatorLabel?: string;
-  readonly mutatorColor?: string;
-  readonly mutatorIcon?: string;
 }
 
 export interface DoorVoteState {

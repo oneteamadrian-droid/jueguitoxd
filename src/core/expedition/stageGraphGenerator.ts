@@ -3,7 +3,7 @@
  * and Pure Graph Validator (`validateStageGraph`).
  * Uses an isolated map RNG (`${seed}:act:${actId}:stage:${stageIndex}:graph`) — never consumes combat/loot RNG.
  */
-import type { BossArchetypeId, CombatDoorRewardTag, ExitDirection, RoomNpcKind } from '../types';
+import type { BossArchetypeId, ExitDirection, RoomNpcKind } from '../types';
 import { getCampaignActById, type CampaignActId } from '../../data/campaignActs';
 import {
   getExpeditionStageDef,
@@ -42,7 +42,6 @@ export interface StageGraphNode {
   neighbors: Partial<Record<CardinalDir, string>>;
   bossArchetypeId?: BossArchetypeId;
   npcKind?: RoomNpcKind;
-  promisedReward?: CombatDoorRewardTag;
   visited: boolean;
   cleared: boolean;
 }
@@ -212,25 +211,6 @@ export function generateStageGraph(
     else if (roll < 0.6) branches[i].kind = 'sanctuary';
     else if (roll < 0.8) { branches[i].kind = 'shop'; branches[i].npcKind = rng.chance(0.5) ? 'blacksmith' : 'healer'; }
     else branches[i].kind = 'combat';
-  }
-
-  // Assign deterministic promised rewards to combat/elite nodes (diverse choices on Door 2 from start)
-  const rewardPool: readonly CombatDoorRewardTag[] = ['relic', 'weapon', 'forge', 'gold_cache'];
-  const rewardRng = new SeededRng(`${seed}:act:${act.id}:stage:${stageIndex}:rewards`);
-  const startNeighbors = Object.values(nodes[startNodeId].neighbors)
-    .map((id) => (id ? nodes[id] : undefined))
-    .filter((n): n is StageGraphNode => Boolean(n && (n.kind === 'combat' || n.kind === 'elite')));
-  const shuffledDoor2 = [...rewardPool];
-  rewardRng.shuffle(shuffledDoor2);
-  for (let i = 0; i < startNeighbors.length; i++) {
-    startNeighbors[i].promisedReward = shuffledDoor2[i % shuffledDoor2.length];
-  }
-  for (const id of order) {
-    const n = nodes[id];
-    if (!n || n.promisedReward) continue;
-    if (n.kind === 'combat' || n.kind === 'elite') {
-      n.promisedReward = rewardRng.pick(rewardPool);
-    }
   }
 
   return {

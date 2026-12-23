@@ -44,13 +44,7 @@ export function getRoomEnemyCadenceMultiplier(world: World): number {
 }
 
 export function getRoomGoldDropMultiplier(world: World): number {
-  if (world.room.mutator === 'none') return 1.0;
-  if (world.room.mutator === 'cursed_bounty') return ENCOUNTER_CONSTANTS.cursedBountyGoldMult;
-  return ENCOUNTER_CONSTANTS.mutatorPayoutBonusMult;
-}
-
-export function getRoomXpMultiplier(world: World): number {
-  return world.room.mutator !== 'none' ? ENCOUNTER_CONSTANTS.mutatorPayoutBonusMult : 1.0;
+  return world.room.mutator === 'cursed_bounty' ? ENCOUNTER_CONSTANTS.cursedBountyGoldMult : 1.0;
 }
 
 export function onBlockedByBossTransition(world: World, enemy: EnemyEntity): void {
