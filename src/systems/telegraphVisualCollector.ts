@@ -19,6 +19,7 @@ import {
   LEGACY_ATTACK_TELEGRAPH_MAP,
   TELEGRAPH_TIERS,
 } from '../data/telegraphRules';
+import { PLAYER_THREAT_HEX } from '../data/visualPalette';
 import { ACTIVE_AFFIX_CONSTANTS, isOverchargeFrontalShieldActive } from './enemyAI/eliteActiveAffixes';
 
 /** Structured active telegraph descriptor exposed on IGameRenderer for Canvas2D & PixiJS parity. */
@@ -40,6 +41,8 @@ export interface UnifiedTelegraphVisual {
   readonly progress: number;
   readonly lockInActive: boolean;
   readonly interruptible: boolean;
+  /** Replaces the tier's primary colour (the tier still decides shape, timing and accent). */
+  readonly color?: string;
   readonly reflectionPreview?: PrismaticReflectionPreview;
 }
 
@@ -210,6 +213,7 @@ export function collectEnemyEncounterVisualState(world: World): EnemyEncounterVi
         remainingSec: +e.attackTimer.toFixed(2), durationSec: +dur.toFixed(2),
         progress: +progress.toFixed(3), lockInActive: tier === 'T2' && e.attackTimer <= lead,
         interruptible: tier === 'T3', reflectionPreview: vs?.reflectionPreview,
+        ...(e.archetype === 'resonante_portavoz' ? { color: PLAYER_THREAT_HEX } : {}),
       });
     }
 

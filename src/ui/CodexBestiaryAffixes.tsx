@@ -1,19 +1,20 @@
 import React from 'react';
 import { RULE_ELITE_AFFIX_CATALOG } from '../data/eliteAffixes';
 import { NEW_ENEMY_ARCHETYPES } from '../data/enemyArchetypesNew';
+import { RESONANTE_ENEMY_ARCHETYPES } from '../data/resonanteEntities';
 
 interface CodexBestiaryAffixesProps {
   discoveredEnemies: ReadonlySet<string>;
   discoveredAffixes: ReadonlySet<string>;
 }
 
-/** Displays the 6 High-Verb Enemy Archetypes and 6 Rule-Altering Elite Affixes in the Codex Bestiary tab. */
+/** Displays the 6 High-Verb Enemy Archetypes, the 2 Resonantes and 6 Rule-Altering Elite Affixes in the Codex Bestiary tab. */
 export const CodexBestiaryAffixes: React.FC<CodexBestiaryAffixesProps> = ({
   discoveredEnemies,
   discoveredAffixes,
 }) => (
   <>
-    {NEW_ENEMY_ARCHETYPES.map((arch) => {
+    {[...NEW_ENEMY_ARCHETYPES, ...RESONANTE_ENEMY_ARCHETYPES].map((arch) => {
       const seen = discoveredEnemies.has(arch.id);
       return (
         <div

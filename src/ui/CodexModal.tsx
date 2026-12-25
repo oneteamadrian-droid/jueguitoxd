@@ -7,6 +7,7 @@ import { BOSS_CATALOG } from '../data/bosses';
 import { RULE_ELITE_AFFIX_CATALOG } from '../data/eliteAffixes';
 import { NEW_ENEMY_ARCHETYPES } from '../data/enemyArchetypesNew';
 import { NARRATIVE_EVENTS } from '../data/narrativeEvents';
+import { RESONANTE_ENEMY_ARCHETYPES } from '../data/resonanteEntities';
 import { RELIC_CATALOG, RELIC_RARITY_META, RELIC_TAG_LABELS, TAG_SYNERGIES } from '../data/relics';
 import { CATALYST_CATALOG, RUN_FANTASY_CATALOG } from '../data/runFantasies';
 import { CodexBestiaryAffixes } from './CodexBestiaryAffixes';
@@ -61,7 +62,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
     {
       id: 'bestiary',
       label: 'Bestiario',
-      count: `${codex.enemies.length + codex.affixes.length + codex.bosses.length}/${NORMAL_ENEMY_LABELS.length + NEW_ENEMY_ARCHETYPES.length + RULE_ELITE_AFFIX_CATALOG.length + BOSS_CATALOG.length}`,
+      count: `${codex.enemies.length + codex.affixes.length + codex.bosses.length}/${NORMAL_ENEMY_LABELS.length + NEW_ENEMY_ARCHETYPES.length + RESONANTE_ENEMY_ARCHETYPES.length + RULE_ELITE_AFFIX_CATALOG.length + BOSS_CATALOG.length}`,
     },
     { id: 'events', label: 'Eventos', count: `${codex.events.length}/${NARRATIVE_EVENTS.length}` },
     { id: 'expeditions', label: 'Expediciones', count: `${expeditionLog.length}` },

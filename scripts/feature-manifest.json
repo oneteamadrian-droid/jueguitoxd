@@ -181,6 +181,15 @@
     { "feature": "Floating Text Categories (Damage Merge, Callout Queue, Warnings First)", "file": "src/core/world/floatingTexts.ts", "symbol": "spawnFloatingText" },
     { "feature": "Floating Text Layer (Callout Lane & On-Screen Warnings)", "file": "src/renderer/layers/floatingTextLayer.ts", "symbol": "drawFloatingTexts" },
     { "feature": "Danger Hue Reserved For Threats", "file": "src/data/visualPalette.ts", "symbol": "avoidDangerHue" },
-    { "feature": "Player Shot Colours (Amber Rockets, Steel Slashes)", "file": "src/renderer/layers/drawUtils.ts", "symbol": "playerProjectileColor" }
+    { "feature": "Player Shot Colours (Amber Rockets, Steel Slashes)", "file": "src/renderer/layers/drawUtils.ts", "symbol": "playerProjectileColor" },
+
+    { "feature": "Resonante Catalog (Repetidor & Portavoz)", "file": "src/data/resonanteEntities.ts", "symbol": "RESONANTE_ENEMY_ARCHETYPES" },
+    { "feature": "Repetidor AI (T3 Sonic Channel, 28-Damage Interrupt)", "file": "src/systems/enemyAI/resonantesAI.ts", "symbol": "updateRepetidorAI" },
+    { "feature": "Portavoz AI (Voice Lure, Reveal & T1 Lunge)", "file": "src/systems/enemyAI/resonantesAI.ts", "symbol": "updatePortavozAI" },
+    { "feature": "Resonante Initial Squad Swap", "file": "src/systems/resonanteSpawning.ts", "symbol": "swapFillerForResonante" },
+    { "feature": "Resonante Reinforcement Pool Swap", "file": "src/systems/resonanteSpawning.ts", "symbol": "swapPoolFillerForResonante" },
+    { "feature": "Resonante Room Caps (2 Repetidor, 1 Portavoz)", "file": "src/systems/resonanteSpawning.ts", "symbol": "enforceResonanteRoomCaps" },
+    { "feature": "Resonante Silhouettes", "file": "src/renderer/layers/resonantesLayer.ts", "symbol": "drawResonanteEnemy" },
+    { "feature": "Repetidor Channel Rings", "file": "src/renderer/layers/resonantesLayer.ts", "symbol": "drawResonanteChannelRings" }
   ]
 }

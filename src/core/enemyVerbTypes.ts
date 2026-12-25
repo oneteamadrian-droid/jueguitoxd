@@ -21,7 +21,9 @@ export type NewEnemyArchetypeId =
   | 'null_sentinel'
   | 'volatile_husk'
   | 'arc_weaver'
-  | 'chrono_bulwark';
+  | 'chrono_bulwark'
+  | 'resonante_repetidor'
+  | 'resonante_portavoz';
 
 export type RuleEliteAffixId =
   | 'prismatic_link'
@@ -48,6 +50,19 @@ export interface RecordedT2Attack {
   radius: number;
 }
 
+/** Host-only bookkeeping of the Resonantes (never serialized: guests only need the replicated timers). */
+export interface ResonanteRuntimeState {
+  /** HP + shield seen on the previous AI tick; a drop means the enemy took damage. */
+  vitality: number;
+  channeling: boolean;
+  /** Damage accumulated since the current channel started. */
+  channelDamage: number;
+  /** Seconds until the Portavoz may lure again. */
+  lureCooldown: number;
+  phraseTimer: number;
+  phraseCount: number;
+}
+
 export interface EnemyVerbRuntimeState {
   /** Aegis Lancer directional frontal shield facing (rad) & broken downtime (s). */
   shieldFacingAngle?: number;
@@ -60,7 +75,7 @@ export interface EnemyVerbRuntimeState {
   siphonBuffTimer?: number;
   siphonSourceId?: number;
   commandAuraBuffTimer?: number;
-  /** Phase Stalker 0.55s phase-out, readable floor trail, T1->T2 combo step, and 2.0s exposed (+50% dmg) timer. */
+  /** Portavoz: `phasedTimer > 0` marks its lure state (see `resonantesAI.ts`). Phase Stalker 0.55s phase-out, readable floor trail, T1->T2 combo step, and 2.0s exposed (+50% dmg) timer. */
   phasedTimer?: number;
   phaseTrail?: Array<{ x: number; y: number }>;
   comboStep?: 0 | 1 | 2;
@@ -86,6 +101,7 @@ export interface EnemyVerbRuntimeState {
   killedByDetonation?: boolean;
   /** Guards single-fire T2 metallic lock-in audio cue 150ms before impact. */
   lockInFired?: boolean;
+  resonante?: ResonanteRuntimeState;
 }
 
 /** Expanding energy ring emitted by Null Sentinel: 0 HP damage, dash-throughable, drains MP & adds +25% heat. */

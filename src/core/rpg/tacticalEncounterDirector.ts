@@ -41,6 +41,8 @@ export const ARCHETYPE_TACTICAL_ROLE: Readonly<Record<Exclude<EnemyArchetype, 'b
   volatile_husk: 'disruptor',
   arc_weaver: 'disruptor',
   chrono_bulwark: 'anchor',
+  resonante_repetidor: 'disruptor',
+  resonante_portavoz: 'hunter',
   sniper: 'artillery',
   mortar: 'artillery',
   zigzag: 'hunter',
@@ -74,6 +76,8 @@ export const ARCHETYPE_THREAT_COST: Readonly<Record<Exclude<EnemyArchetype, 'bos
   volatile_husk: 1.8,
   arc_weaver: 2.3,
   chrono_bulwark: 2.4,
+  resonante_repetidor: 2.2,
+  resonante_portavoz: 2.4,
 };
 
 /** Max copies of heavy/oppressive archetypes in a single normal room to guarantee dodge lanes. */

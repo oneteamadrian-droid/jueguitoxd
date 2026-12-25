@@ -25,16 +25,17 @@ import { drawCrosshairBrackets } from './sigilArt';
 
 function drawTelegraphGroundHalo(ctx: CanvasRenderingContext2D, t: UnifiedTelegraphVisual, overlapCount = 1): void {
   const spec = TELEGRAPH_TIERS[t.tier];
+  const primary = t.color ?? spec.primaryColor;
   const progress = Math.max(0, Math.min(1, t.progress));
 
   if (t.tier === 'T3') {
-    drawDiegeticCircleGroundHalo(ctx, t.x, t.y, t.radius * 0.92, progress, spec.primaryColor, false, overlapCount);
+    drawDiegeticCircleGroundHalo(ctx, t.x, t.y, t.radius * 0.92, progress, primary, false, overlapCount);
     return;
   }
 
   const heavy = t.tier === 'T2';
   if (t.shape === 'circle') {
-    drawDiegeticCircleGroundHalo(ctx, t.x, t.y, t.radius, progress, spec.primaryColor, heavy, overlapCount);
+    drawDiegeticCircleGroundHalo(ctx, t.x, t.y, t.radius, progress, primary, heavy, overlapCount);
   } else if (t.shape === 'arc') {
     const half = t.coneHalfAngle ?? (heavy ? 1.1 : 1.0);
     drawDiegeticConeGroundHalo(
@@ -45,7 +46,7 @@ function drawTelegraphGroundHalo(ctx: CanvasRenderingContext2D, t: UnifiedTelegr
       t.angle - half,
       t.angle + half,
       progress,
-      spec.primaryColor,
+      primary,
       heavy,
       overlapCount,
     );
@@ -53,7 +54,7 @@ function drawTelegraphGroundHalo(ctx: CanvasRenderingContext2D, t: UnifiedTelegr
     const tx = t.targetX ?? t.x + Math.cos(t.angle) * t.radius;
     const ty = t.targetY ?? t.y + Math.sin(t.angle) * t.radius;
     const bandW = t.width ?? (heavy ? 24 : 12);
-    drawDiegeticLineGroundHalo(ctx, t.x, t.y, tx, ty, bandW, progress, spec.primaryColor, heavy, overlapCount);
+    drawDiegeticLineGroundHalo(ctx, t.x, t.y, tx, ty, bandW, progress, primary, heavy, overlapCount);
   }
 }
 
@@ -63,10 +64,11 @@ function drawTelegraphEmissiveCue(
   pulseClock: number,
 ): void {
   const spec = TELEGRAPH_TIERS[t.tier];
+  const primary = t.color ?? spec.primaryColor;
   const progress = Math.max(0, Math.min(1, t.progress));
 
   if (t.tier === 'T3') {
-    drawDiegeticT3ChannelEmissive(ctx, t.x, t.y, t.radius, progress, spec.primaryColor, spec.secondaryColor, pulseClock);
+    drawDiegeticT3ChannelEmissive(ctx, t.x, t.y, t.radius, progress, primary, spec.secondaryColor, pulseClock);
     return;
   }
 
@@ -75,7 +77,7 @@ function drawTelegraphEmissiveCue(
   const accent = heavy ? '#fbbf24' : spec.secondaryColor;
 
   if (t.shape === 'circle') {
-    drawDiegeticCircleEmissiveRim(ctx, t.x, t.y, t.radius, progress, spec.primaryColor, accent, heavy, lockFlash, !heavy);
+    drawDiegeticCircleEmissiveRim(ctx, t.x, t.y, t.radius, progress, primary, accent, heavy, lockFlash, !heavy);
   } else if (t.shape === 'arc') {
     const half = t.coneHalfAngle ?? (heavy ? 1.1 : 1.0);
     drawDiegeticConeEmissiveRim(
@@ -86,7 +88,7 @@ function drawTelegraphEmissiveCue(
       t.angle - half,
       t.angle + half,
       progress,
-      spec.primaryColor,
+      primary,
       accent,
       heavy,
       lockFlash,
@@ -104,7 +106,7 @@ function drawTelegraphEmissiveCue(
       ty,
       bandW,
       progress,
-      spec.primaryColor,
+      primary,
       accent,
       heavy,
       lockFlash,

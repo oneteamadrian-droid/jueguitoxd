@@ -33,6 +33,7 @@ import { resolveEnemyElement, resolveSynergySurge } from '../layers/combatDynami
 import { drawMortarTelegraphs } from '../layers/combatFieldLayer';
 import { lerp, playerProjectileColor } from '../layers/drawUtils';
 import { drawLivingFloorEmissives } from '../layers/livingFloorSurfacesLayer';
+import { drawResonanteChannelRings, resolveResonanteGlowHex } from '../layers/resonantesLayer';
 import { drawUnifiedTelegraphsEmissive } from '../layers/unifiedTelegraphLayer';
 
 export const EMISSIVE_BUFFER_SCALE = 0.5;
@@ -331,7 +332,7 @@ function drawWorldLiveEmissives(
     if (e.dying) continue;
     const ex = lerp(e.prevX, e.x, alpha); const ey = lerp(e.prevY, e.y, alpha);
     const cfg = ENEMY_CONFIGS[e.archetype];
-    ctx.fillStyle = e.attackState === 'windup' ? '#ff6b6b' : e.isBoss ? '#f43f5e' : cfg?.accentColor ?? '#f97316';
+    ctx.fillStyle = resolveResonanteGlowHex(e, timeSec) ?? (e.attackState === 'windup' ? '#ff6b6b' : e.isBoss ? '#f43f5e' : cfg?.accentColor ?? '#f97316');
     ctx.globalAlpha = e.attackState === 'windup' ? 0.95 : 0.72;
     const eyeOff = Math.min(8, e.radius * 0.32);
     ctx.beginPath(); ctx.arc(ex + Math.cos(e.angle) * eyeOff, ey - 4 + Math.sin(e.angle) * eyeOff * 0.5, e.isBoss ? 7.5 : 3.4, 0, Math.PI * 2); ctx.fill();
@@ -379,6 +380,7 @@ function drawWorldLiveEmissives(
     drawMortarTelegraphs(ctx, world);
     drawBossBeamTelegraphs(ctx, world, timeSec);
     drawUnifiedTelegraphsEmissive(ctx, world, enemyVisualState, timeSec);
+    drawResonanteChannelRings(ctx, world, alpha);
   }
   ctx.restore();
 }

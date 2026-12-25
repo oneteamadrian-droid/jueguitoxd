@@ -113,6 +113,7 @@ import {
   drawSystemicWorldLayer,
   type SystemicWorldVisualState,
 } from './systemicWorldLayer';
+import { drawResonanteChannelRings } from './resonantesLayer';
 import {
   drawUnifiedEnemyOverlays,
   drawUnifiedTelegraphsEmissive,
@@ -360,6 +361,7 @@ export function renderGameplayWorldPass(
   drawMortarTelegraphs(ctx, world);
   drawBossBeamTelegraphs(ctx, world, state.pulseClock);
   drawUnifiedTelegraphsEmissive(ctx, world, state.enemyVisualState, state.pulseClock);
+  drawResonanteChannelRings(ctx, world, alpha);
 
   // 7. High-contrast combat overlays & two-pass projectiles (enemy projectiles strictly on top)
   drawUnifiedEnemyOverlays(ctx, world, state.enemyVisualState, state.pulseClock);

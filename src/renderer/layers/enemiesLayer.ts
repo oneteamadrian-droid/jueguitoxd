@@ -2,6 +2,7 @@ import type { EnemyEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { FEEL } from '../../data/feel';
 import { ELITE_AFFIX_MAP } from '../../data/encounters';
+import { isResonanteArchetype } from '../../data/resonanteEntities';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { ACTIVE_ELITE_AFFIX_MAP } from '../../systems/enemyAI/eliteActiveAffixes';
 import { getEnemySquadOrder } from '../../systems/enemyAI/squadTacticsBrain';
@@ -52,7 +53,8 @@ export function drawSingleEnemy(
     // Sleek diegetic windup sightlines & lock reticles (zero thick hazard stripes)
     if (e.isBoss) {
       drawBossTelegraphsAndSigils(ctx, e, drawX, drawY, pulseClock);
-    } else if (e.attackState === 'windup') {
+    } else if (e.attackState === 'windup' && !isResonanteArchetype(e.archetype)) {
+      // Resonantes: channel rings and the 190px lunge lane come from `resonantesLayer` and the unified telegraphs
       const progress = 1 - Math.max(0, e.attackTimer / Math.max(0.01, e.telegraphDuration));
       const lockFlash = e.attackTimer <= 0.16;
       ctx.save();

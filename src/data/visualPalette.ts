@@ -33,6 +33,8 @@ export const PLAYER_THREAT_HEX = '#f43f5e';
 export const PLAYER_ROCKET_HEX = '#f59e0b';
 /** The player's own blades and slash waves. */
 export const PLAYER_SLASH_HEX = '#bae6fd';
+/** Solid flash of any body that has just been hit. */
+export const HIT_FLASH_HEX = '#ffffff';
 /** Warm friendly tone that replaces red accents on anything harmless to the player. */
 export const FRIENDLY_WARM_HEX = '#fbbf24';
 export const HEAL_HEX = '#34d399';
