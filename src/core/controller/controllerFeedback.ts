@@ -39,6 +39,7 @@ export function pollGamepad(ctrl: GameController, state: ControllerState): void 
     interact: () => handleShortcut(ctrl, state, 'KeyE'),
     cycleWeapon: (dir) => ctrl.cycleWeapon(dir),
     togglePause: () => ctrl.pause(),
+    radioKnock: () => ctrl.knockRadio(),
   });
   if (connected && state.gamepad.isDriving) {
     globalInputDeviceTracker.reportActivity('gamepad', Date.now());
@@ -331,6 +332,7 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
     else if (code === 'Digit1') switchWeaponSlotShortcut(ctrl, state, 0);
     else if (code === 'Digit2') switchWeaponSlotShortcut(ctrl, state, 1);
     else if (code === 'KeyV') ctrl.cycleWeapon(1);
+    else if (code === 'KeyT') ctrl.knockRadio();
     else if (code === 'Escape') { if (ctrl.world.netRole !== 'solo') ctrl.pause(); else ctrl.returnToTitle(); }
     return;
   }
@@ -368,6 +370,8 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
       switchWeaponSlotShortcut(ctrl, state, 1);
     } else if (code === 'KeyV') {
       ctrl.handleDecisionAction({ kind: 'tactical_ping' });
+    } else if (code === 'KeyT') {
+      ctrl.knockRadio();
     }
     return;
   }

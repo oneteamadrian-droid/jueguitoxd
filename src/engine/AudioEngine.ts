@@ -27,7 +27,7 @@ import {
   playTelegraphSfx,
 } from './audio/sfxCombatEnv';
 import { playCatalystProcSfx, playChaliceDryClickSfx, playPeakMomentStingerSfx } from './audio/sfxSynergy';
-import { buildRadioCommSteps, RADIO_MUSIC_DUCK_MS } from './audio/sfxRadioComms';
+import { buildRadioCommSteps, buildRadioKnockSteps, RADIO_MUSIC_DUCK_MS, type RadioKnockMode } from './audio/sfxRadioComms';
 import { playChannelInterruptSfx, playShieldClangSfx, playUnifiedTelegraphTierSfx } from './audio/sfxTelegraphs';
 import {
   playAbilityPulseSfx,
@@ -175,10 +175,18 @@ export class AudioEngine extends AudioEngineCore {
     const pitch = kind === 'danger' ? 0.88 : kind === 'assist' ? 1.14 : 1.02;
     this.withBus('player', 'player_ping', () => playMpCycleSfx(this.bus), pitch);
   }
-  /** Radio click, voice blips and static tail for one transmission, with the music ducked meanwhile. */
+  /** Radio click, inhale (living only), voice blips and static tail for one transmission. */
   public playRadioComm(speaker: RadioSpeakerId): void {
     this.triggerMusicDuck(RADIO_MUSIC_DUCK_MS);
     for (const step of buildRadioCommSteps(speaker)) {
+      const play = (): void => this.withBus('player', 'player_radio', () => step.play(this.bus));
+      if (step.atMs === 0) play();
+      else setTimeout(play, step.atMs);
+    }
+  }
+  /** Two dry mic knocks from the player, or Echo's muffled ~900 ms playback without breath. */
+  public playRadioKnock(mode: RadioKnockMode = 'live'): void {
+    for (const step of buildRadioKnockSteps(mode)) {
       const play = (): void => this.withBus('player', 'player_radio', () => step.play(this.bus));
       if (step.atMs === 0) play();
       else setTimeout(play, step.atMs);

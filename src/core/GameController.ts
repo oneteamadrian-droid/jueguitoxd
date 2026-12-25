@@ -53,6 +53,7 @@ export type MpNotice =
   | { kind: 'toast'; text: string }
   | { kind: 'menu' }
   | { kind: 'radio'; comm: RadioCommDef }
+  | { kind: 'radio_knock'; commId: string }
   | { kind: 'radio_flush' }
   | { kind: 'hub_station'; station: HubStationId };
 
@@ -468,6 +469,8 @@ export class GameController {
   }
 
   public presentRadioComm(commId: string): void { radio.presentRadioComm(this, this.state, commId); }
+  public setRadioCardVisible(commId: string | null): void { radio.setRadioCardVisible(this.state, commId); }
+  public knockRadio(): boolean { return radio.answerRadioComm(this, this.state); }
 
   public handleDecisionAction(action: DecisionActionPayload): { ok: boolean; message?: string } {
     return dispatchDecisionAction(this, this.state, action);

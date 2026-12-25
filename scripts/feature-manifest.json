@@ -193,6 +193,10 @@
     { "feature": "Repetidor Channel Rings", "file": "src/renderer/layers/resonantesLayer.ts", "symbol": "drawResonanteChannelRings" },
 
     { "feature": "Story Fact Ledger (Act 1 Gate & Boss, Host-Only Writes)", "file": "src/core/narrative/storyFacts.ts", "symbol": "recordStoryFact" },
-    { "feature": "Radio Lines Gated By Story Facts", "file": "src/core/narrative/storyFacts.ts", "symbol": "matchesStoryFacts" }
+    { "feature": "Radio Lines Gated By Story Facts", "file": "src/core/narrative/storyFacts.ts", "symbol": "matchesStoryFacts" },
+    { "feature": "Living Radio Breath Timing & Rising Noise Synthesis", "file": "src/engine/audio/sfxRadioComms.ts", "symbol": "getRadioBreathTiming" },
+    { "feature": "Living Radio Two-Knock & Muffled Echo Return SFX", "file": "src/engine/audio/sfxRadioComms.ts", "symbol": "buildRadioKnockSteps" },
+    { "feature": "Living Radio Two-Knock Reply & Echo Fact", "file": "src/core/controller/controllerRadioComms.ts", "symbol": "answerRadioComm" },
+    { "feature": "Radio Card Visibility Gate For Knocks", "file": "src/core/controller/controllerRadioComms.ts", "symbol": "setRadioCardVisible" }
   ]
 }

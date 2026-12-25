@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { GameController } from '../core/GameController';
 import { RADIO_SPEAKERS, type RadioSpeakerId } from '../data/radioCommsCatalog';
+import { getRadioBreathTiming, RADIO_KNOCK_GAP_MS } from '../engine/audio/sfxRadioComms';
 import {
   advanceRadioQueue,
   EMPTY_RADIO_QUEUE,
@@ -11,6 +12,8 @@ import {
 import type { MobileLayoutState } from './mobile/viewportLayout';
 
 const BAR_HEIGHTS = [5, 11, 7, 14, 9, 13, 6, 10, 4] as const;
+const POST_KNOCK_MIN_LIVING_MS = 700;
+const POST_KNOCK_MIN_ECHO_MS = 1500;
 
 const SpeakerVisorSvg: React.FC<{ speaker: RadioSpeakerId; accent: string }> = ({ speaker, accent }) => (
   <svg viewBox="0 0 48 48" className="float-left w-[26px] h-[26px] mr-2" aria-hidden="true">
@@ -82,7 +85,7 @@ export interface RadioCommsOverlayProps {
   mobileLayout: MobileLayoutState;
 }
 
-/** Non-blocking radio transmission card. Never takes pointer or keyboard input. */
+/** Non-blocking radio transmission card. Only the optional touch knock button accepts pointers. */
 export const RadioCommsOverlay: React.FC<RadioCommsOverlayProps> = ({
   controller,
   canTransmit,
@@ -90,19 +93,45 @@ export const RadioCommsOverlay: React.FC<RadioCommsOverlayProps> = ({
   mobileLayout,
 }) => {
   const [queue, setQueue] = useState<RadioQueue>(EMPTY_RADIO_QUEUE);
+  const [voiceStartedId, setVoiceStartedId] = useState<string | null>(null);
+  const [knockedCommId, setKnockedCommId] = useState<string | null>(null);
   const { active, pending } = queue;
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const advanceTimerRef = useRef<number | null>(null);
+  const advanceAtMsRef = useRef<number>(0);
 
   useEffect(
     () =>
       controller.subscribeNotice((n) => {
         if (n.kind === 'radio') setQueue((q) => enqueueRadioComm(q, n.comm));
-        else if (n.kind === 'radio_flush') setQueue(EMPTY_RADIO_QUEUE);
+        else if (n.kind === 'radio_flush') {
+          setQueue(EMPTY_RADIO_QUEUE);
+          setVoiceStartedId(null);
+          setKnockedCommId(null);
+        } else if (n.kind === 'radio_knock') {
+          setKnockedCommId(n.commId);
+          const cur = activeRef.current;
+          if (cur && cur.id === n.commId && advanceTimerRef.current !== null) {
+            const minHold = cur.speaker === 'echo' ? POST_KNOCK_MIN_ECHO_MS : POST_KNOCK_MIN_LIVING_MS;
+            const remaining = advanceAtMsRef.current - Date.now();
+            if (remaining < minHold) {
+              window.clearTimeout(advanceTimerRef.current);
+              advanceAtMsRef.current = Date.now() + minHold;
+              advanceTimerRef.current = window.setTimeout(() => setQueue(advanceRadioQueue), minHold);
+            }
+          }
+        }
       }),
     [controller],
   );
 
   useEffect(() => {
-    if (isTitle) setQueue(EMPTY_RADIO_QUEUE);
+    if (isTitle) {
+      setQueue(EMPTY_RADIO_QUEUE);
+      setVoiceStartedId(null);
+      setKnockedCommId(null);
+    }
   }, [isTitle]);
 
   useEffect(() => {
@@ -110,18 +139,47 @@ export const RadioCommsOverlay: React.FC<RadioCommsOverlayProps> = ({
   }, [canTransmit, active, pending]);
 
   useEffect(() => {
-    if (active) controller.presentRadioComm(active.id);
+    if (active) {
+      setKnockedCommId(null);
+      controller.presentRadioComm(active.id);
+    }
   }, [controller, active]);
 
   useEffect(() => {
+    controller.setRadioCardVisible(active && canTransmit ? active.id : null);
+    return () => {
+      controller.setRadioCardVisible(null);
+    };
+  }, [controller, active, canTransmit]);
+
+  useEffect(() => {
     if (!active || !canTransmit) return undefined;
-    const timer = window.setTimeout(() => setQueue(advanceRadioQueue), RADIO_COMM_VISIBLE_MS);
+    if (voiceStartedId === active.id) return undefined;
+    const timing = getRadioBreathTiming(active.speaker);
+    const timer = window.setTimeout(() => setVoiceStartedId(active.id), timing.voiceStartMs);
     return () => window.clearTimeout(timer);
+  }, [active, canTransmit, voiceStartedId]);
+
+  useEffect(() => {
+    if (!active || !canTransmit) return undefined;
+    advanceAtMsRef.current = Date.now() + RADIO_COMM_VISIBLE_MS;
+    const timer = window.setTimeout(() => {
+      advanceTimerRef.current = null;
+      setQueue(advanceRadioQueue);
+    }, RADIO_COMM_VISIBLE_MS);
+    advanceTimerRef.current = timer;
+    return () => {
+      window.clearTimeout(timer);
+      if (advanceTimerRef.current === timer) advanceTimerRef.current = null;
+    };
   }, [active, canTransmit]);
 
   if (!active || !canTransmit) return null;
   const speaker = RADIO_SPEAKERS[active.speaker];
   const isEcho = active.speaker === 'echo';
+  const breath = getRadioBreathTiming(active.speaker);
+  const inBreathWindow = voiceStartedId !== active.id;
+  const isKnocked = knockedCommId === active.id;
 
   return (
     <div
@@ -129,13 +187,15 @@ export const RadioCommsOverlay: React.FC<RadioCommsOverlayProps> = ({
       data-testid="radio-comms-overlay"
       data-comm-id={active.id}
       data-speaker={active.speaker}
+      data-radio-phase={inBreathWindow ? 'breath' : 'voice'}
+      data-knocked={isKnocked ? 'true' : 'false'}
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed z-10 select-none"
+      className="pointer-events-none fixed z-10 select-none flex items-start gap-1.5"
       style={resolvePlacement(mobileLayout)}
     >
       <div
-        className={`radio-comm-card y2k-cut-sm relative overflow-hidden px-1.5 py-1 border bg-[#090b10]/92 ${isEcho ? 'radio-comm-echo' : ''}`}
+        className={`radio-comm-card y2k-cut-sm relative flex-1 min-w-0 overflow-hidden px-1.5 py-1 border bg-[#090b10]/92 ${isEcho ? 'radio-comm-echo' : ''}`}
         style={{ borderColor: speaker.accentColor }}
       >
         <SpeakerVisorSvg speaker={active.speaker} accent={speaker.accentColor} />
@@ -143,18 +203,67 @@ export const RadioCommsOverlay: React.FC<RadioCommsOverlayProps> = ({
           <span className="truncate" style={{ color: speaker.accentColor }}>
             {speaker.name} <span className="text-[#9b968a]">// {speaker.callsign}</span>
           </span>
-          <span className="flex items-center gap-[2px] h-[14px] shrink-0" aria-hidden="true">
-            {BAR_HEIGHTS.map((h, i) => (
+          <span className="flex items-center gap-1.5 shrink-0">
+            {isKnocked && (
               <span
-                key={i}
-                className="radio-comm-bar w-[2px]"
-                style={{ height: h, backgroundColor: speaker.accentColor, animationDelay: `${i * -130}ms` }}
-              />
-            ))}
+                data-testid="radio-knock-marks"
+                className="flex items-center gap-[3px] h-[12px]"
+                aria-label="Respondido con dos golpes"
+              >
+                <span
+                  className="radio-knock-mark w-[2px] h-[9px] bg-[#e5dfd2]"
+                  style={{ animationDelay: '0ms' }}
+                />
+                <span
+                  className="radio-knock-mark w-[2px] h-[9px] bg-[#e5dfd2]"
+                  style={{ animationDelay: `${RADIO_KNOCK_GAP_MS}ms` }}
+                />
+              </span>
+            )}
+            <span className="flex items-center gap-[2px] h-[14px]" aria-hidden="true">
+              {BAR_HEIGHTS.map((h, i) => {
+                const barClass = inBreathWindow
+                  ? breath.breathes
+                    ? 'radio-comm-bar-inhale'
+                    : 'radio-comm-bar-flat'
+                  : 'radio-comm-bar';
+                const barStyle: React.CSSProperties = inBreathWindow
+                  ? breath.breathes
+                    ? ({
+                        height: h,
+                        backgroundColor: speaker.accentColor,
+                        animationDelay: `${breath.startMs}ms`,
+                        '--radio-inhale-ms': `${breath.durationMs}ms`,
+                      } as React.CSSProperties)
+                    : { height: h, backgroundColor: speaker.accentColor }
+                  : { height: h, backgroundColor: speaker.accentColor, animationDelay: `${i * -130}ms` };
+                return <span key={i} className={`${barClass} w-[2px]`} style={barStyle} />;
+              })}
+            </span>
           </span>
         </div>
         <p className="radio-comm-text font-mono text-[11px] leading-[13px] text-[#e5dfd2]">{active.text}</p>
       </div>
+
+      {mobileLayout.isTouchMode && (
+        <button
+          type="button"
+          tabIndex={-1}
+          disabled={isKnocked}
+          data-testid="radio-knock-touch-btn"
+          aria-label="Responder con dos golpes"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            controller.knockRadio();
+          }}
+          className={`pointer-events-auto shrink-0 y2k-cut-sm w-7 h-7 flex items-center justify-center gap-[3px] border bg-[#090b10]/92 transition-opacity ${isKnocked ? 'opacity-40' : 'opacity-95 active:scale-95'}`}
+          style={{ borderColor: speaker.accentColor }}
+        >
+          <span className="w-[2px] h-[10px]" style={{ backgroundColor: speaker.accentColor }} />
+          <span className="w-[2px] h-[10px]" style={{ backgroundColor: speaker.accentColor }} />
+        </button>
+      )}
     </div>
   );
 };

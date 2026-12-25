@@ -23,7 +23,8 @@ export type RadioTrigger =
   | 'squad_sacrifice'
   | 'squad_sacrifice_after'
   | 'fallen_echo_spawn'
-  | 'fallen_echo_kill';
+  | 'fallen_echo_kill'
+  | 'knock_reply';
 
 export interface RadioSpeakerDef {
   readonly id: RadioSpeakerId;
@@ -49,6 +50,8 @@ export interface RadioCommDef {
   readonly ally?: SquadAllyId;
   /** Only while this boss is the one on the field (Act minibosses also fire `boss_entry`). */
   readonly boss?: BossArchetypeId;
+  /** Matches only when answering this speaker with two knocks (`knock_reply`). */
+  readonly replyTo?: RadioSpeakerId;
   /** Every one of these story facts must be recorded in the save. */
   readonly requiresFacts?: readonly StoryFactId[];
   /** None of these story facts may be recorded in the save. */
@@ -132,6 +135,12 @@ export const RADIO_COMMS: readonly RadioCommDef[] = [
   { id: 'kael_act1_gate_preserved', speaker: 'kael', trigger: 'act_entry', act: 1, requiresFacts: ['act1.gate.preserved'], priority: 50, once: true, text: 'Aguantaste la puerta y trajiste a uno de los nuestros. No te pidas más por hoy.' },
   { id: 'orin_act1_gate_preserved_death', speaker: 'orin', trigger: 'hub_return_death', act: 1, requiresFacts: ['act1.gate.preserved'], priority: 70, once: true, text: 'Quien sacaste de esa puerta me señaló dónde caíste. Dice que no vayas delante.' },
   { id: 'orin_act1_boss_rehearsed', speaker: 'orin', trigger: 'boss_entry', act: 1, boss: 'iron_warden', requiresFacts: ['act1.boss.defeated'], priority: 70, once: true, text: 'Ya derribaste al Centinela. La Grieta lo está ensayando otra vez, y sabe cómo te mueves.' },
+
+  // Two-knock replies: the player answers with two dry mic taps (Ilsa and Teo stay silent)
+  { id: 'kael_knock_reply', speaker: 'kael', trigger: 'knock_reply', replyTo: 'kael', priority: 90, once: true, text: 'Dos golpes. Bien. Con eso me basta.' },
+  { id: 'mara_knock_reply', speaker: 'mara', trigger: 'knock_reply', replyTo: 'mara', priority: 90, once: true, text: 'Te oigo. Sigues aquí, entonces.' },
+  { id: 'orin_knock_reply', speaker: 'orin', trigger: 'knock_reply', replyTo: 'orin', priority: 90, once: true, text: 'Dos golpes, registrado. Es más de lo que esperaba sacarte.' },
+  { id: 'mara_echo_knock_warning', speaker: 'mara', trigger: 'knock_reply', replyTo: 'echo', requiresFacts: ['echo.answered'], priority: 95, once: true, text: 'Esos dos que volvieron no eran tuyos. No le contestes a lo que no respira.' },
 ];
 
 export const RADIO_COMMS_MAP: Readonly<Record<string, RadioCommDef>> = Object.fromEntries(

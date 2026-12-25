@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { GameController, MpNotice } from '../core/GameController';
 import {
+  answerRadioComm,
   bindRadioCommEvents,
   presentRadioComm,
   radioOnActCleared,
@@ -25,9 +26,9 @@ import { WORLD_SAVE_STORAGE_KEY } from '../core/save/worldSaveTypes';
 import type { GameEvents } from '../core/types';
 import { World } from '../core/World';
 import { HUB_NPCS } from '../data/campaignWorldLore';
-import { RADIO_COMMS, RADIO_COMMS_MAP, RADIO_SPEAKER_IDS, RADIO_SPEAKERS, type RadioTrigger } from '../data/radioCommsCatalog';
+import { RADIO_COMMS, RADIO_COMMS_MAP, RADIO_SPEAKER_IDS, RADIO_SPEAKERS, type RadioSpeakerId, type RadioTrigger } from '../data/radioCommsCatalog';
 import { AudioEngine } from '../engine/AudioEngine';
-import { buildRadioCommSteps } from '../engine/audio/sfxRadioComms';
+import { buildRadioCommSteps, getRadioBreathTiming } from '../engine/audio/sfxRadioComms';
 import { EventBus } from '../engine/EventBus';
 import { createEnemy } from '../entities/Enemy';
 import { advanceRadioQueue, EMPTY_RADIO_QUEUE, enqueueRadioComm, selectRadioComm, type RadioRunLog } from './radioComms';
@@ -40,7 +41,7 @@ const freshLog = (): RadioRunLog => ({ playedThisRun: [], lastCommId: null });
 
 function pick(
   trigger: RadioTrigger,
-  opts: { act?: number; riftPressure?: number; memory?: Partial<NarrativeMemory>; log?: RadioRunLog } = {},
+  opts: { act?: number; riftPressure?: number; memory?: Partial<NarrativeMemory>; log?: RadioRunLog; replyTo?: RadioSpeakerId | null } = {},
 ): string | null {
   return selectRadioComm({
     trigger,
@@ -48,6 +49,7 @@ function pick(
     riftPressure: opts.riftPressure ?? 0,
     memory: { ...createDefaultNarrativeMemory(), ...opts.memory },
     log: opts.log ?? freshLog(),
+    replyTo: opts.replyTo,
   })?.id ?? null;
 }
 
@@ -124,12 +126,93 @@ test('queue holds two waiting lines and drops the oldest; audio is click + 3-4 b
   for (const s of RADIO_SPEAKER_IDS) {
     const steps = buildRadioCommSteps(s);
     assert.equal(steps[0].atMs, 0);
-    assert.ok(steps.length >= 5 && steps.length <= 6, s);
+    assert.ok(steps.length >= 6 && steps.length <= 7, s);
   }
   const audio = new AudioEngine();
   const before = audio.getCurrentMixGains().music;
   audio.playRadioComm('echo');
   assert.ok(audio.getCurrentMixGains().music < before);
+});
+
+test('living speakers have a breath step between click and voice while echo does not', () => {
+  for (const s of RADIO_SPEAKER_IDS) {
+    const steps = buildRadioCommSteps(s);
+    const breathSteps = steps.filter((step) => step.kind === 'breath');
+    const firstVoice = steps.find((step) => step.kind === 'voice');
+    const timing = getRadioBreathTiming(s);
+    assert.ok(firstVoice, s);
+    assert.ok(timing.durationMs >= 300 && timing.durationMs <= 450, s);
+    if (s === 'echo') {
+      assert.equal(breathSteps.length, 0, 'echo must never breathe');
+      assert.equal(timing.breathes, false);
+      assert.equal(firstVoice.atMs, timing.voiceStartMs, 'echo keeps the same silent gap timeline');
+    } else {
+      assert.equal(breathSteps.length, 1, `${s} must have one breath step`);
+      assert.equal(timing.breathes, true);
+      assert.ok(breathSteps[0].atMs > steps[0].atMs && breathSteps[0].atMs < firstVoice.atMs, s);
+    }
+  }
+});
+
+test('knock_reply respects replyTo and required story facts', () => {
+  assert.equal(pick('knock_reply', { replyTo: 'kael' }), 'kael_knock_reply');
+  assert.equal(pick('knock_reply', { replyTo: 'mara' }), 'mara_knock_reply');
+  assert.equal(pick('knock_reply', { replyTo: 'orin' }), 'orin_knock_reply');
+  assert.equal(pick('knock_reply', { replyTo: 'ilsa' }), null);
+  assert.equal(pick('knock_reply', { replyTo: 'teo' }), null);
+  assert.equal(pick('knock_reply', { replyTo: 'echo' }), null, 'echo warning requires echo.answered');
+  assert.equal(
+    pick('knock_reply', { replyTo: 'echo', memory: { facts: ['echo.answered'] } }),
+    'mara_echo_knock_warning',
+  );
+  assert.equal(
+    pick('knock_reply', { replyTo: 'kael', memory: { seenCommsIds: ['kael_knock_reply'] } }),
+    null,
+    'knock_reply lines are once-only',
+  );
+});
+
+test('answering the same radio line twice does nothing the second time', () => {
+  resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1));
+  const bus = new EventBus<GameEvents>();
+  const world = new World(bus, 'RADIO-KNOCK');
+  const notices: MpNotice[] = [];
+  const knocks: string[] = [];
+  const ctrl = {
+    world,
+    bus,
+    audio: {
+      playRadioComm: () => undefined,
+      playRadioKnock: (mode = 'live') => knocks.push(mode),
+    },
+  } as unknown as GameController;
+  const state = {
+    noticeListeners: new Set([(n: MpNotice) => { notices.push(n); }]),
+    radio: { playedThisRun: [], lastCommId: null, echoSignalSent: false, pendingReturn: null },
+  } as unknown as ControllerState;
+
+  const drain = (): string[] => notices.splice(0).map((n) => (n.kind === 'radio' ? n.comm.id : n.kind));
+
+  // Without a card on screen, knocking does nothing.
+  assert.equal(answerRadioComm(ctrl, state), false);
+  assert.deepEqual(knocks, []);
+  assert.deepEqual(drain(), []);
+
+  presentRadioComm(ctrl, state, 'kael_act1_entry');
+  assert.equal(answerRadioComm(ctrl, state), true);
+  assert.equal(answerRadioComm(ctrl, state), false, 'second knock on same line is ignored');
+  assert.deepEqual(knocks, ['live']);
+  assert.deepEqual(drain(), ['radio_knock', 'kael_knock_reply']);
+
+  // Answering echo once triggers live knock, muffled echo return, echo.answered fact and Mara warning; second press does nothing.
+  knocks.length = 0;
+  presentRadioComm(ctrl, state, 'echo_false_kael');
+  assert.equal(answerRadioComm(ctrl, state), true);
+  assert.equal(answerRadioComm(ctrl, state), false);
+  assert.deepEqual(knocks, ['live', 'echo_return']);
+  assert.deepEqual(getNarrativeMemory().facts, ['echo.answered']);
+  assert.deepEqual(drain(), ['radio_knock', 'mara_echo_knock_warning']);
+  resetWorldSaveV2CacheForTest(null);
 });
 
 test('controller flow: launch, Echo, defeat, Hub, oath and act clear drive lines and memory', () => {

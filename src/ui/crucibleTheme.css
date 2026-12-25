@@ -208,10 +208,21 @@
   }
 }
 
-/* Radio comms: frequency bars, entrance and corrupted Echo tint */
+/* Radio comms: frequency bars, inhale swell, knock marks, entrance and corrupted Echo tint */
 @keyframes radio-comm-bar {
   0%, 100% { transform: scaleY(0.35); }
   50% { transform: scaleY(1); }
+}
+
+@keyframes radio-comm-inhale {
+  from { transform: scaleY(0.16); opacity: 0.45; }
+  to { transform: scaleY(0.88); opacity: 0.96; }
+}
+
+@keyframes radio-knock-mark-in {
+  0% { opacity: 0; transform: scaleY(0.3); }
+  45% { opacity: 1; transform: scaleY(1.15); }
+  100% { opacity: 0.92; transform: scaleY(1); }
 }
 
 @keyframes radio-comm-in {
@@ -232,6 +243,20 @@
 
 .radio-comm-bar {
   animation: radio-comm-bar 620ms ease-in-out infinite;
+}
+
+.radio-comm-bar-inhale {
+  animation: radio-comm-inhale var(--radio-inhale-ms, 380ms) ease-in both;
+}
+
+.radio-comm-bar-flat {
+  transform: scaleY(0.14);
+  opacity: 0.45;
+  animation: none;
+}
+
+.radio-knock-mark {
+  animation: radio-knock-mark-in 150ms ease-out both;
 }
 
 .radio-comm-echo {
