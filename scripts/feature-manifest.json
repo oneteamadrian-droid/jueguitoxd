@@ -175,8 +175,9 @@
     { "feature": "Fallen Echo Spectral Rim, Nameplate & Satchel Renderer", "file": "src/renderer/layers/fallenEchoLayer.ts", "symbol": "drawFallenEchoNameplate" },
     { "feature": "Co-op Guest Hydration: Reinforcement Telegraphs, Squad Ally & Fallen Echo", "file": "src/core/net/snapshotEncounterApplier.ts", "symbol": "applyNetEncounterSnapshot" },
     { "feature": "Co-op Encounter Wire Codec (Telegraphs, Squad Ally, Echo Charges)", "file": "src/engine/net/encounterNetCodec.ts", "symbol": "encodeEncounterWire" },
-    { "feature": "Shared Host/Guest Combat Presentation FX (Reinforcements, Ally & Echo Abilities)", "file": "src/core/net/combatPresentationFx.ts", "symbol": "emitCombatPresentationFx" },
-
+    { "feature": "Shared Host/Guest Combat Presentation FX (Reinforcements, Breach Decision, Ally & Echo Abilities)", "file": "src/core/net/combatPresentationFx.ts", "symbol": "emitCombatPresentationFx" },
+    { "feature": "Co-op Radio Bridge: Host Forwarding (Line on Air & Flush)", "file": "src/core/net/netFxPipeline.ts", "symbol": "forwardRadioFx" },
+    { "feature": "Co-op Radio Bridge: Guest Playback", "file": "src/core/controller/controllerRadioComms.ts", "symbol": "receiveRadioFx" },
     { "feature": "Floating Text Categories (Damage Merge, Callout Queue, Warnings First)", "file": "src/core/world/floatingTexts.ts", "symbol": "spawnFloatingText" },
     { "feature": "Floating Text Layer (Callout Lane & On-Screen Warnings)", "file": "src/renderer/layers/floatingTextLayer.ts", "symbol": "drawFloatingTexts" },
     { "feature": "Danger Hue Reserved For Threats", "file": "src/data/visualPalette.ts", "symbol": "avoidDangerHue" },

@@ -116,6 +116,9 @@ export interface LobbyPlayerInfo {
 /** Cues replayed on guests by the same code that plays them on the host (`combatPresentationFx.ts`). */
 export type CombatPresentationFxType =
   | 'reinforcement'
+  | 'reinforcement_spawn'
+  | 'breach_preserved'
+  | 'breach_sacrificed'
   | 'ally_shield'
   | 'ally_shield_block'
   | 'ally_charge'
@@ -123,7 +126,8 @@ export type CombatPresentationFxType =
   | 'echo_shield'
   | 'echo_shield_block'
   | 'echo_charge'
-  | 'echo_blast';
+  | 'echo_blast'
+  | 'echo_reward';
 
 export interface CombatPresentationFx
   extends Pick<NetFxEvent, 'archetype' | 'isElite' | 'kind' | 'radius' | 'value' | 'amount'> {
@@ -156,7 +160,9 @@ export interface NetFxEvent {
     | 'peak_moment'
     | 'chalice_dry'
     | 'channel_interrupt'
-    | 'shield_clang';
+    | 'shield_clang'
+    | 'radio'
+    | 'radio_flush';
   x?: number;
   y?: number;
   weapon?: WeaponId;
@@ -187,6 +193,8 @@ export interface NetFxEvent {
   catalystId?: CatalystId;
   color?: string;
   durationSec?: number;
+  /** `radio` only: catalog id of the line the host put on air. */
+  commId?: string;
 }
 
 /** Everything a squad member needs privately (never broadcast): stats, upgrade offers, modal ownership. */

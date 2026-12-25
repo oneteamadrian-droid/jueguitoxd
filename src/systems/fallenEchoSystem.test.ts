@@ -15,6 +15,7 @@ import {
 import type { GameEvents } from '../core/types';
 import { World } from '../core/World';
 import { createRunSessionState } from '../core/world/runStateStore';
+import { FALLEN_ECHO_NAMES } from '../data/squadAllies';
 import { EventBus } from '../engine/EventBus';
 import { captureRngStates } from '../engine/rngStreams';
 import { SeededRng } from '../engine/SeededRng';
@@ -23,7 +24,6 @@ import { drawSingleEnemy } from '../renderer/layers/enemiesLayer';
 import {
   FALLEN_ECHO_ARCHETYPES,
   FALLEN_ECHO_ILSA_PULSE,
-  FALLEN_ECHO_NAMES,
   FALLEN_ECHO_SLAG_REWARD,
   FALLEN_ECHO_TEO_SATCHEL,
   maybeSpawnFallenEcho,

@@ -56,8 +56,10 @@ export function coopAfterRunStart(ctrl: GameController, state: ControllerState):
   state.netRoomRef = null;
   state.lastSentPhase = '';
   state.lastPrivateSent.clear();
-  // The first room has already spawned: drop leftovers of the old run but keep this run's Echo arrival.
-  state.fxBuffer.splice(0, state.fxBuffer.length, ...state.fxBuffer.filter((ev) => ev.type === 'echo_spawn'));
+  // The first room has already spawned: drop leftovers of the old run but keep this run's Echo arrival and
+  // the radio flush of a defeat that relaunches within the same tick.
+  const kept = state.fxBuffer.filter((ev) => ev.type === 'echo_spawn' || ev.type === 'radio_flush');
+  state.fxBuffer.splice(0, state.fxBuffer.length, ...kept);
   for (const ri of state.remoteInputs.values()) ri.clear();
   if (!state.suppressAnnounce) {
     ctrl.net.sendRoomEvent({ kind: 'run_start', seed: ctrl.world.seed });

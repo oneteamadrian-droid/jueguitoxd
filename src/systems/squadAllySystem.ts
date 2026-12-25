@@ -9,7 +9,6 @@
  *   28 damage + 0.6s stun) at the nearest enemy.
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
-import { FRIENDLY_WARM_HEX } from '../data/visualPalette';
 import type { CampaignActId } from '../data/campaignActs';
 import {
   ILSA_SHIELD_PULSE,
@@ -249,14 +248,7 @@ export function resolveSquadBreachDecision(
     const reducedCd = SQUAD_ALLY_MAP[allyId].abilityCooldownSec * st.preserveCooldownMult;
     if (st.activeAlly.actionCooldown > reducedCd) st.activeAlly.actionCooldown = reducedCd;
     const local = world.getLocalPlayer();
-    world.spawnFloatingText(
-      local.x,
-      local.y - 42,
-      `✦ ${SQUAD_ALLY_MAP[allyId].callsign} RESISTE · -30% CD`,
-      SQUAD_ALLY_MAP[allyId].accentColor,
-      'callout',
-      1.15,
-    );
+    emitCombatPresentationFx(world, { type: 'breach_preserved', x: local.x, y: local.y, kind: allyId });
     return { ok: true, outcome, allyId };
   }
 
@@ -280,8 +272,7 @@ export function resolveSquadBreachDecision(
   }
 
   const local = world.getLocalPlayer();
-  world.spawnShockwave(local.x, local.y, 110, FRIENDLY_WARM_HEX, 0.34);
-  world.spawnFloatingText(local.x, local.y - 44, '▲ COMPUERTA CERRADA · CURA TOTAL +25% DAÑO', '#fbbf24', 'callout', 1.18);
+  emitCombatPresentationFx(world, { type: 'breach_sacrificed', x: local.x, y: local.y });
   return { ok: true, outcome, allyId };
 }
 

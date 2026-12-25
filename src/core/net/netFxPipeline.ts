@@ -2,10 +2,9 @@ import type { HazardKind, NetFxEvent } from '../types';
 import { isFloatingTextCategory } from '../floatingTextTypes';
 import type { World } from '../World';
 import { CATALYST_MAP, RUN_FANTASY_MAP } from '../../data/runFantasies';
-import { isSquadAllyId } from '../../data/squadAllies';
+import { FALLEN_ECHO_NAMES, isSquadAllyId } from '../../data/squadAllies';
 import { SYNERGY_TIER_THRESHOLDS } from '../../data/synergyBalance';
 import { avoidDangerHue, ELEMENTAL_LIGHT_HEX, FRIENDLY_WARM_HEX } from '../../data/visualPalette';
-import { FALLEN_ECHO_NAMES } from '../../systems/fallenEchoSystem';
 import { playCombatPresentationFx } from './combatPresentationFx';
 
 /** Rounds to 1 decimal (keeps the JSON small: positions do not need more precision on screen). */
@@ -19,7 +18,8 @@ const r2 = (n: number): number => Math.round(n * 100) / 100;
 // ---------------------------------------------------------------------------------------------
 
 const FX_CAPS: Record<string, number> = {
-  shot: 8, hit: 10, kill: 8, melee: 4, explosion: 5, enemy_attack: 6, 'text:callout': 8, 'text:warning': 16,
+  shot: 8, hit: 10, kill: 8, melee: 4, explosion: 5, enemy_attack: 6,
+  reinforcement_spawn: 16, 'text:callout': 8, 'text:warning': 16,
 };
 const MAX_TEXT_LENGTH = 96;
 
@@ -221,6 +221,9 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
       }
       break;
     case 'reinforcement':
+    case 'reinforcement_spawn':
+    case 'breach_preserved':
+    case 'breach_sacrificed':
     case 'ally_shield':
     case 'ally_shield_block':
     case 'ally_charge':
@@ -229,11 +232,21 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
     case 'echo_shield_block':
     case 'echo_charge':
     case 'echo_blast':
+    case 'echo_reward':
       playCombatPresentationFx(world, { ...ev, type: ev.type, x, y });
       break;
     default:
       break;
   }
+}
+
+/**
+ * Host only: forwards the line that just went on air, or a queue flush (`commId` null).
+ * Not subject to the collector's size limit: a lost flush would leave stale lines on the guests.
+ */
+export function forwardRadioFx(world: World, sink: NetFxEvent[], commId: string | null): void {
+  if (world.netRole !== 'host') return;
+  sink.push(commId === null ? { type: 'radio_flush' } : { type: 'radio', commId });
 }
 
 /** Hooks the host's bus so every gameplay event also becomes a compact FX record for the squad. */

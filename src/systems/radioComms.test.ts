@@ -178,7 +178,7 @@ test('controller flow: launch, Echo, defeat, Hub, oath and act clear drive lines
   assert.deepEqual(drain(), ['kael_act_cleared']);
   assert.equal(getNarrativeMemory().runsCompleted, 1);
 
-  // Guests stay silent: comms are not networked.
+  // Guests never select lines of their own: they only receive the host's.
   world.netRole = 'client';
   radioOnRunStart(ctrl, state);
   assert.deepEqual(drain(), []);
