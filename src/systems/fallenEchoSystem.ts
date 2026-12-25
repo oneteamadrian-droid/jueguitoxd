@@ -21,17 +21,12 @@ import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
 import { getNarrativeMemory } from '../core/save/worldSaveStore';
 import type { EnemyArchetype, EnemyEntity } from '../core/types';
 import { clampEntityToArena, resolveCircleVsRect, type World } from '../core/World';
-import { isSquadAllyId, SQUAD_ALLY_MAP, type SquadAllyId } from '../data/squadAllies';
+import { FALLEN_ECHO_NAMES, isSquadAllyId, type SquadAllyId } from '../data/squadAllies';
 import { ELEMENTAL_LIGHT_HEX } from '../data/visualPalette';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
 import { ensureSafeSpawnClearance } from './encounterDirector';
 import { resolveBlacksmithSlagDrop } from './riftPressureRuntime';
-
-export const FALLEN_ECHO_NAMES: Readonly<Record<SquadAllyId, string>> = {
-  ilsa: 'ECO DE ILSA',
-  teo: 'ECO DE TEO',
-} as const;
 
 export const FALLEN_ECHO_ARCHETYPES: Readonly<Record<SquadAllyId, EnemyArchetype>> = {
   ilsa: 'lancer',
@@ -316,14 +311,13 @@ export function onFallenEchoKilled(world: World, enemy: EnemyEntity): FallenEcho
   const next = grantCraftMaterials(world.rpgProfile, { slag_shard: slag });
   world.rpgProfile = updateCachedRpgProfile(next);
 
-  world.spawnShockwave(enemy.x, enemy.y, 110, ELEMENTAL_LIGHT_HEX.void, 0.36);
-  world.spawnParticles(enemy.x, enemy.y, SQUAD_ALLY_MAP[allyId].accentColor, 16, 240, [2.0, 4.8]);
-  world.spawnFloatingText(
-    enemy.x,
-    enemy.y - enemy.radius - 34,
-    `⚒ +${slag} ESCORIA · ${FALLEN_ECHO_NAMES[allyId]}`,
-    ELEMENTAL_LIGHT_HEX.void,
-    1.12,
-  );
+  emitCombatPresentationFx(world, {
+    type: 'echo_reward',
+    x: enemy.x,
+    y: enemy.y,
+    kind: allyId,
+    radius: enemy.radius,
+    value: slag,
+  });
   return { awarded: true, allyId, slag };
 }

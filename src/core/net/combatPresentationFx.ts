@@ -1,10 +1,10 @@
 /**
- * Shared presentation of reinforcement, squad ally & Fallen Echo cues.
+ * Shared presentation of reinforcement, breach decision, squad ally & Fallen Echo cues.
  * The host plays a cue and announces it on the bus; `netFxPipeline.ts` forwards it and guests replay it
  * through the same `playCombatPresentationFx`, so both sides always show the same thing.
  * Presentation only: never touches gameplay state (zero DOM, zero Math.random).
  */
-import { SQUAD_ALLY_MAP } from '../../data/squadAllies';
+import { FALLEN_ECHO_NAMES, isSquadAllyId, SQUAD_ALLY_MAP } from '../../data/squadAllies';
 import { ELEMENTAL_LIGHT_HEX } from '../../data/visualPalette';
 import type { CombatPresentationFx } from '../types';
 import type { World } from '../World';
@@ -38,6 +38,20 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
       );
       break;
     }
+    case 'reinforcement_spawn':
+      world.spawnShockwave(x, y, fx.isElite ? 74 : 56, fx.isElite ? '#f43f5e' : '#fbbf24', 0.32);
+      world.spawnParticles(x, y, fx.isElite ? '#f43f5e' : '#38bdf8', 10, 190, [2, 4]);
+      break;
+    case 'breach_preserved': {
+      if (!isSquadAllyId(fx.kind)) break;
+      const ally = SQUAD_ALLY_MAP[fx.kind];
+      world.spawnFloatingText(x, y - 42, `✦ ${ally.callsign} RESISTE · -30% CD`, ally.accentColor, 1.15);
+      break;
+    }
+    case 'breach_sacrificed':
+      world.spawnShockwave(x, y, 110, '#f43f5e', 0.34);
+      world.spawnFloatingText(x, y - 44, '▲ COMPUERTA CERRADA · CURA TOTAL +25% DAÑO', '#f43f5e', 1.18);
+      break;
     case 'ally_shield':
       world.spawnShockwave(x, y, radius, ILSA_COLOR, 0.28);
       world.spawnFloatingText(x, y - 22, 'ESCUDO', ILSA_COLOR, 0.88);
@@ -70,6 +84,19 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
       world.spawnShockwave(x, y, radius, TEO_COLOR, 0.32);
       world.spawnParticles(x, y, ECHO_COLOR, 12, 220, [2.0, 4.4]);
       world.addFloorDecal(x, y, 'scorch', '#09090b', 28, 0.42);
+      break;
+    // `radius` is the Echo's body radius and `value` the slag actually granted by the host.
+    case 'echo_reward':
+      if (!isSquadAllyId(fx.kind)) break;
+      world.spawnShockwave(x, y, 110, ECHO_COLOR, 0.36);
+      world.spawnParticles(x, y, SQUAD_ALLY_MAP[fx.kind].accentColor, 16, 240, [2.0, 4.8]);
+      world.spawnFloatingText(
+        x,
+        y - (fx.radius ?? 0) - 34,
+        `⚒ +${fx.value ?? 0} ESCORIA · ${FALLEN_ECHO_NAMES[fx.kind]}`,
+        ECHO_COLOR,
+        1.12,
+      );
       break;
   }
 }

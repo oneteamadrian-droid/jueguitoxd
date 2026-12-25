@@ -20,6 +20,7 @@ import { RemoteInput } from '../../engine/RemoteInput';
 import { sanitizeSquadLoadoutSnapshot } from '../rpg/squadLoadout';
 import * as coopHost from './controllerCoopHost';
 import { sendCoopClientInput } from './coopClientInput';
+import { receiveRadioFx } from './controllerRadioComms';
 import { enterCityHubInWorld } from '../hub/cityHubSimulation';
 import type { StageGraph } from '../expedition/stageGraphGenerator';
 import { pollGamepad, syncSoundtrack } from './controllerFeedback';
@@ -261,7 +262,8 @@ export function handleNetSnapshot(ctrl: GameController, state: ControllerState, 
   if (ctrl.world.netRole !== 'client' || !snap || typeof snap.tick !== 'number') return;
   state.pendingSnap = snap;
   if (Array.isArray(snap.fxEvents) && snap.fxEvents.length > 0) {
-    for (const ev of snap.fxEvents) state.pendingFx.push(ev);
+    // Radio is not tied to a room, so it must not be dropped with the pending FX on a room change.
+    for (const ev of snap.fxEvents) if (!receiveRadioFx(state, ev)) state.pendingFx.push(ev);
     if (state.pendingFx.length > 150) state.pendingFx.splice(0, state.pendingFx.length - 150);
   }
 }
