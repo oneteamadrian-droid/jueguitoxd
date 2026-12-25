@@ -226,6 +226,9 @@ export function buildNetSnapshot(
               },
             }
           : {}),
+        ...(e.echoName
+          ? { echoName: { ...e.echoName, waverRemaining: r2(e.echoName.waverRemaining), recognizeSec: r2(e.echoName.recognizeSec) } }
+          : {}),
         ...(e.activeAffix && e.activeAffixState
           ? {
               activeAffixVisual: {
@@ -357,12 +360,14 @@ export function buildNetSnapshot(
 /** Reinforcement telegraphs, squad ally and Echo charges; omitted entirely when inactive. */
 function buildNetEncounterFields(
   world: World,
-): Pick<NetWorldSnapshot, 'pendingWaveTelegraphs' | 'squadAlly' | 'fallenEchoCharges'> {
+): Pick<NetWorldSnapshot, 'pendingWaveTelegraphs' | 'squadAlly' | 'fallenEchoCharges' | 'namePlate'> {
   const waves = world.encounter.pendingWaveTelegraphs ?? [];
   const squad = world.runtime.squadAlly;
   const ally = squad?.activeAlly;
   const echoCharges = world.runtime.fallenEcho?.pendingCharges ?? [];
+  const plate = world.runtime.echoNames?.plate;
   return {
+    ...(plate ? { namePlate: { ...plate } } : {}),
     ...(waves.length > 0 ? { pendingWaveTelegraphs: waves.map((t) => ({ ...t, timer: r2(t.timer) })) } : {}),
     ...(squad
       ? {

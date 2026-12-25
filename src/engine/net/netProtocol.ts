@@ -1,6 +1,7 @@
 import type { BossVariantId, ExtendedEliteAffixId } from '../../data/rpgEncounters';
 import type { CompactWireWorldRegion } from '../../core/worldRegion/worldRegionNetSync';
 import type { CompactWireCoopBoss } from './coopBossCodec';
+import type { CompactWireEchoName } from './echoNamesNetCodec';
 import type { CompactWireEncounterFields, CompactWireFallenEcho } from './encounterNetCodec';
 import type { RunFantasyId } from '../../data/runFantasies';
 import type {
@@ -300,6 +301,7 @@ export interface CompactWireEnemy {
   bv?: BossVariantId;
   vv?: CompactWireEnemyVerbVisual;
   fe?: CompactWireFallenEcho;
+  en?: CompactWireEchoName;
 }
 
 /** [id, ownerBit(0=player,1=enemy), kind, x, y, vx, vy, radius, color, flagsBitmask?, relicTint?] */
@@ -448,6 +450,7 @@ export function quantizeInputCommand(cmd: PlayerInputCommand): PlayerInputComman
     meleePressed: cmd.meleePressed,
     abilityPressed: cmd.abilityPressed,
     ...(cmd.classSkillPressed ? { classSkillPressed: true } : {}),
+    ...(cmd.interactHeld ? { interactHeld: true } : {}),
     interactPressed: cmd.interactPressed,
   };
   if (cmd.weaponSwitchSlot === 0 || cmd.weaponSwitchSlot === 1) out.weaponSwitchSlot = cmd.weaponSwitchSlot;

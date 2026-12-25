@@ -6,6 +6,7 @@
  */
 import type { GameController } from '../GameController';
 import { getCampaignActById } from '../../data/campaignActs';
+import type { EchoNameId } from '../../data/echoNames';
 import { RADIO_COMMS_MAP, type RadioSpeakerId, type RadioTrigger } from '../../data/radioCommsCatalog';
 import type { SquadAllyId } from '../../data/squadAllies';
 import { resolveDeathCause, selectRadioComm, type RadioRunLog } from '../../systems/radioComms';
@@ -40,6 +41,7 @@ function transmit(
   act = currentAct(ctrl),
   ally: SquadAllyId | null = getActiveSquadAllyId(ctrl.world),
   replyTo?: RadioSpeakerId | null,
+  echoName?: EchoNameId,
 ): void {
   if (ctrl.world.netRole === 'client') return;
   const comm = selectRadioComm({
@@ -51,6 +53,7 @@ function transmit(
     ally,
     boss: ctrl.world.getLivingBoss()?.bossArchetype,
     replyTo,
+    echoName,
   });
   if (comm) emitNotice(state, { kind: 'radio', comm });
 }
@@ -92,9 +95,13 @@ export function bindRadioCommEvents(ctrl: GameController, state: ControllerState
   ctrl.bus.on('fallenEchoSpawned', ({ allyId }) => {
     transmit(ctrl, state, 'fallen_echo_spawn', currentAct(ctrl), allyId);
   });
-  ctrl.bus.on('enemyKilled', ({ isBoss, fallenEchoAllyId }) => {
+  ctrl.bus.on('echoNameRested', ({ nameId }) => {
+    transmit(ctrl, state, 'name_rested', currentAct(ctrl), undefined, null, nameId);
+  });
+  ctrl.bus.on('enemyKilled', ({ isBoss, fallenEchoAllyId, echoNameId }) => {
     if (isBoss) transmit(ctrl, state, 'boss_defeated');
     if (fallenEchoAllyId) transmit(ctrl, state, 'fallen_echo_kill', currentAct(ctrl), fallenEchoAllyId);
+    if (echoNameId) transmit(ctrl, state, 'name_finished');
   });
   // Emit squad_join on the first cleared room (never evicting act_entry / rift_pressure),
   // and one Echo signal per run right after the first cleared room at Rift Pressure >= 2.

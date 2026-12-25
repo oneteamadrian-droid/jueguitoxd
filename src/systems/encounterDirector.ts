@@ -26,6 +26,7 @@ import type { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
 import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
 import { getCrucibleMinElitesPerSquad } from './crucibleRuntime';
+import { maybeNameResonante } from './echoNamesSystem';
 import { swapFillerForResonante } from './resonanteSpawning';
 import { stackExtraEliteAffixes } from './riftPressureRuntime';
 import { countOverlappingT2Impacts, scheduleFairT2ImpactDelay } from './telegraphSystem';
@@ -448,6 +449,7 @@ export function spawnDirectedEncounter(
     if (isNewVerbArchetype(m.archetype)) {
       recordCodexDiscovery('enemies', m.archetype);
     }
+    maybeNameResonante(world, enemy);
     world.enemies.push(enemy);
   }
   world.encounter.initialEnemyCount = world.enemies.length;

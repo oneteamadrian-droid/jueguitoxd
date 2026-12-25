@@ -1,12 +1,13 @@
 /**
- * Shared presentation of reinforcement, breach decision, squad ally, Fallen Echo & Resonante cues.
+ * Shared presentation of reinforcement, breach decision, squad ally, Fallen Echo, Resonante & Echo Name cues.
  * The host plays a cue and announces it on the bus; `netFxPipeline.ts` forwards it and guests replay it
  * through the same `playCombatPresentationFx`, so both sides always show the same thing.
  * Presentation only: never touches gameplay state (zero DOM, zero Math.random).
  */
+import { ECHO_NAMES, isEchoNameId } from '../../data/echoNames';
 import { FALLEN_ECHO_NAMES, isSquadAllyId, SQUAD_ALLY_MAP } from '../../data/squadAllies';
 import { PORTAVOZ_REVEAL_TEXT, RESONANTE_PARAMS, RESONANTE_PHRASES } from '../../data/resonanteEntities';
-import { ELEMENTAL_LIGHT_HEX, FRIENDLY_WARM_HEX, PLAYER_THREAT_HEX } from '../../data/visualPalette';
+import { ELEMENTAL_LIGHT_HEX, FRIENDLY_WARM_HEX, HEAL_HEX, PICKUP_ROLE_HEX, PLAYER_THREAT_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
 import type { CombatPresentationFx } from '../types';
 import type { World } from '../World';
 
@@ -120,6 +121,22 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
       world.spawnParticles(x, y, PLAYER_THREAT_HEX, 12, 200, [2.0, 4.0]);
       world.spawnLocalFloatingText(x, y - 40, PORTAVOZ_REVEAL_TEXT, PLAYER_THREAT_HEX, 'warning', 1.15);
       world.bus.emit('enemyFeint', { enemyId: -1, archetype: 'resonante_portavoz', x, y });
+      break;
+    // Echo Names: `radius` is the echo's body radius and `value` the HP actually recovered.
+    case 'echo_waver':
+      world.spawnShockwave(x, y, radius + 40, UI_ROLE_HEX, 0.4);
+      break;
+    case 'echo_revive':
+      world.spawnShockwave(x, y, radius + 40, PLAYER_THREAT_HEX, 0.3);
+      break;
+    case 'echo_rested':
+      world.spawnParticles(x, y, UI_ROLE_HEX, 14, 70, [1.6, 3.2]);
+      if ((fx.value ?? 0) > 0) world.spawnLocalFloatingText(x, y - radius - 16, `+${fx.value} VIDA`, HEAL_HEX, 'reward', 1.0);
+      break;
+    case 'name_plate':
+      if (!isEchoNameId(fx.kind)) break;
+      world.spawnParticles(x, y, PICKUP_ROLE_HEX, 8, 120, [1.8, 3.2]);
+      world.spawnLocalFloatingText(x, y - 26, ECHO_NAMES[fx.kind].name, PICKUP_ROLE_HEX, 'reward', 1.05);
       break;
   }
 }

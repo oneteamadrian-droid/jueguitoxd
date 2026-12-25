@@ -152,7 +152,7 @@ export function buildHudKey(snap: HudSnapshot): string {
   const py = Math.round(snap.minimap.playerY / 16);
   const app = snap.appearance;
   const appKey = `${app.helmet}:${app.backGear}:${app.shoulderStyle}:${app.armorColor}:${app.visorColor}`;
-  const relicKey = `${snap.relics.map((r) => `${r.id}${r.stacks}`).join(',')}|${snap.tagSynergies.length}|${snap.relicBanner?.title ?? ''}|${snap.canTransmuteCommons ? 1 : 0}|${snap.nearNarrativeEvent ? 1 : 0}|${snap.riskSkulls}|${snap.secretWallFound ? 1 : 0}`;
+  const relicKey = `${snap.relics.map((r) => `${r.id}${r.stacks}`).join(',')}|${snap.tagSynergies.length}|${snap.relicBanner?.title ?? ''}|${snap.canTransmuteCommons ? 1 : 0}|${snap.nearNarrativeEvent ? 1 : 0}${snap.nearWaveringEcho ? 'w' : ''}|${snap.riskSkulls}|${snap.secretWallFound ? 1 : 0}`;
   const eqKey = snap.rpg?.equipment
     ? `${Object.entries(snap.rpg.equipment.equippedGear).map(([k, v]) => `${k}=${v ?? ''}`).join(',')}:${snap.rpg.equipment.gearInventory.length}`
     : 'noeq';

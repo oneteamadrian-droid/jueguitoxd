@@ -1,6 +1,7 @@
 import { tryConsumeRoomCombatHeal } from '../core/combat/combatCaps';
 import { clampEntityToArena, resolveCircleVsRect, type World } from '../core/World';
 import type { EnemyEntity } from '../core/types';
+import { isEchoWavering } from './echoWavering';
 
 /**
  * Updates the active stage companion pet (Hound, Arcane Owl, or Frost Slime).
@@ -21,7 +22,8 @@ export function updatePetSystem(world: World, dt: number): void {
   let nearestDist = Infinity;
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    if (e.dying) continue;
+    // Companions leave a wavering echo alone: finishing it is the player's choice.
+    if (e.dying || isEchoWavering(e)) continue;
     const d = Math.hypot(e.x - pet.x, e.y - pet.y);
     if (d < nearestDist) {
       nearestDist = d;

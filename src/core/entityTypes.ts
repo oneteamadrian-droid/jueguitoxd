@@ -4,11 +4,13 @@ import type { RelicId, RelicRarity, RelicTag, TagSynergyId } from '../data/relic
 import type { CatalystId, RunFantasyId } from '../data/runFantasies';
 import type { RewardSynergyCallout } from '../systems/synergyEvaluator';
 import type { RpgClassId } from '../data/classes';
+import type { EchoNameId } from '../data/echoNames';
 import type { RpgAttributeId, RpgFactionId } from '../data/rpgCore';
 import type { BossVariantId, ExtendedEliteAffixId } from '../data/rpgEncounters';
 import type { RolledWeaponItem } from '../data/rpgItemization';
 import type { Poolable } from '../engine/ObjectPool';
 import type { SpatialEntry } from '../engine/SpatialHashGrid';
+import type { EchoNameState } from './narrative/echoNameTypes';
 import type { BuildCombatSnapshot } from './rpg/rpgBuilds';
 import type { RpgDerivedBonuses } from './rpg/rpgCharacter';
 import type { ClassSkillModifiers } from './rpg/rpgClasses';
@@ -290,6 +292,8 @@ export interface EnemyEntity extends SpatialEntry {
   rivalFactionId?: RpgFactionId;
   fallenEchoAllyId?: SquadAllyId;
   fallenEchoState?: { cooldown: number; shieldTimer: number; shieldAngle: number };
+  /** Set on a named Resonante from its spawn and on a Fallen Echo once it wavers. */
+  echoName?: EchoNameState;
   verbState?: EnemyVerbRuntimeState;
   activeAffix?: ActiveEliteAffixId;
   activeAffixState?: ActiveAffixRuntimeState;
@@ -440,7 +444,9 @@ export interface GameEvents extends Record<string, unknown> {
     isBoss: boolean;
     isElite: boolean;
     fallenEchoAllyId?: SquadAllyId;
+    echoNameId?: EchoNameId;
   };
+  echoNameRested: { nameId: EchoNameId; x: number; y: number };
   combatPresentation: CombatPresentationFx;
   fallenEchoSpawned: { enemyId: number; allyId: SquadAllyId; name: string; x: number; y: number };
   playerDashed: { x: number; y: number; dirX: number; dirY: number };

@@ -24,6 +24,7 @@ import { damageArenaBossConstruct } from '../../systems/enemyAI/arenaBossAI';
 import { shatterChronoDomesInBlast, tryBreakArcWeaverAnchor } from '../../systems/enemyAI/voltaicCombatAI';
 import { damageRiftCrystalsInBlast } from '../../systems/corruptedSectors';
 import { onCrucibleEnemyDamaged } from '../../systems/crucibleRuntime';
+import { isEchoWavering, isEchoWaverShielded } from '../../systems/echoWavering';
 import { tryOpenSecretWallAt } from './balanceScaling';
 import { finalizeEnemyDeath } from './worldEnemyDeath';
 import { writeBestScore } from './worldPersistence';
@@ -193,6 +194,7 @@ export function damageEnemy(
   if (enemy.dying || !Number.isFinite(rawDamage) || rawDamage <= 0) {
     return { killed: false, isReflexCrit: false, finalDamage: 0 };
   }
+  if (isEchoWaverShielded(enemy)) return { killed: false, isReflexCrit: false, finalDamage: 0 };
   if (enemy.isBoss && enemy.phaseTransitionTimer > 0) {
     onBlockedByBossTransition(world, enemy);
     return { killed: false, isReflexCrit: false, finalDamage: 0 };
@@ -208,7 +210,8 @@ export function damageEnemy(
   const { finalDamage, isReflexCrit, reactionMs } = resolved;
   onCrucibleEnemyDamaged(world, world.player, enemy);
 
-  let remainingToHp = finalDamage;
+  // Any hit finishes a wavering echo, however weak.
+  let remainingToHp = isEchoWavering(enemy) ? Math.max(enemy.hp + enemy.shield, finalDamage) : finalDamage;
   if (enemy.shield > 0) {
     const absorbed = Math.min(enemy.shield, remainingToHp);
     enemy.shield -= absorbed;
@@ -302,7 +305,7 @@ export function damageEnemy(
       return { killed: false, isReflexCrit, finalDamage, reactionMs };
     }
     finalizeEnemyDeath(world, enemy, finalDamage, hitDirX, hitDirY);
-    return { killed: true, isReflexCrit, finalDamage, reactionMs };
+    return { killed: enemy.dying, isReflexCrit, finalDamage, reactionMs };
   }
 
   return { killed: false, isReflexCrit, finalDamage, reactionMs };

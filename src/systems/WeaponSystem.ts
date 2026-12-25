@@ -18,6 +18,7 @@ import {
   tickSynergyCombatRuntime,
 } from './synergyCombatHooks';
 import { applyCoopSharedNetworkOnShot } from './coopSynergyAndRescue';
+import { trackRecognizeInput } from './echoWavering';
 
 export { executeActiveAbility, executeClassActiveSkill, executeMeleeSlash };
 
@@ -49,6 +50,7 @@ export function updateWeaponSystem(
   }
 
   const snap = input.getSnapshot();
+  const interactReserved = trackRecognizeInput(world, player, Boolean(snap.interactHeld));
   const wantsFire = input.consumeFlickBuffer() || snap.primaryHeld;
   tickCombatCommitmentAndParry(world, player, wantsFire, dt);
   tickSynergyCombatRuntime(world, player, dt);
@@ -69,7 +71,7 @@ export function updateWeaponSystem(
   }
 
   // Melee Sword Attack [RMB / E / F]
-  if (input.consumeMeleeBuffer()) {
+  if (input.consumeMeleeBuffer() && !(interactReserved && snap.meleeFromInteract)) {
     if (
       !world.isNearBonusAltar() &&
       !world.isNearGashapon() &&

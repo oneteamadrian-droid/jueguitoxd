@@ -197,6 +197,14 @@
     { "feature": "Living Radio Breath Timing & Rising Noise Synthesis", "file": "src/engine/audio/sfxRadioComms.ts", "symbol": "getRadioBreathTiming" },
     { "feature": "Living Radio Two-Knock & Muffled Echo Return SFX", "file": "src/engine/audio/sfxRadioComms.ts", "symbol": "buildRadioKnockSteps" },
     { "feature": "Living Radio Two-Knock Reply & Echo Fact", "file": "src/core/controller/controllerRadioComms.ts", "symbol": "answerRadioComm" },
-    { "feature": "Radio Card Visibility Gate For Knocks", "file": "src/core/controller/controllerRadioComms.ts", "symbol": "setRadioCardVisible" }
+    { "feature": "Radio Card Visibility Gate For Knocks", "file": "src/core/controller/controllerRadioComms.ts", "symbol": "setRadioCardVisible" },
+
+    { "feature": "Echo Names: One Lost Name Plate Per Run", "file": "src/systems/echoNamesSystem.ts", "symbol": "maybeDropNamePlate" },
+    { "feature": "Echo Names: Known Unrested Name On One Resonante Per Run", "file": "src/systems/echoNamesSystem.ts", "symbol": "maybeNameResonante" },
+    { "feature": "Echo Names: 4s Wavering Instead Of Death", "file": "src/systems/echoWavering.ts", "symbol": "tryHoldEchoDeath" },
+    { "feature": "Echo Names: Finish, Recognize Or Revive", "file": "src/systems/echoWavering.ts", "symbol": "updateEchoNamesSystem" },
+    { "feature": "Echo Names: Interact Reserved For Recognition", "file": "src/systems/echoWavering.ts", "symbol": "trackRecognizeInput" },
+    { "feature": "Echo Names Co-op Wire", "file": "src/engine/net/echoNamesNetCodec.ts", "symbol": "encodeEchoNameWire" },
+    { "feature": "Echo Names Plate, Label & Recognition Ring", "file": "src/renderer/layers/echoNamesLayer.ts", "symbol": "drawEchoNamesLayer" }
   ]
 }

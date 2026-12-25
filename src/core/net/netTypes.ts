@@ -19,6 +19,7 @@ import type { BossVariantId, ExtendedEliteAffixId } from '../../data/rpgEncounte
 import type { NetEnemyVerbVisual } from '../enemyVerbTypes';
 import type { ActiveEliteAffixId, EnemyEntity, PlayerStats, PlayerSynergies, UpgradeOption } from '../entityTypes';
 import type { NetHubSnapshot } from '../hub/cityHubState';
+import type { NamePlate } from '../narrative/echoNameTypes';
 import type { NetWorldRegionSnapshot } from '../worldRegion/worldRegionTypes';
 import type { CoopBossNetPayload } from '../../engine/net/coopBossCodec';
 import type {
@@ -98,6 +99,8 @@ export interface PlayerInputCommand {
   meleePressed: boolean;
   abilityPressed: boolean;
   classSkillPressed?: boolean;
+  /** Interact is held (recognition of a wavering echo). */
+  interactHeld?: boolean;
   interactPressed: boolean;
   weaponSwitchSlot?: 0 | 1;
   cycleWeaponDelta?: 1 | -1;
@@ -131,7 +134,11 @@ export type CombatPresentationFxType =
   | 'repetidor_phrase'
   | 'repetidor_blast'
   | 'portavoz_phrase'
-  | 'portavoz_reveal';
+  | 'portavoz_reveal'
+  | 'echo_waver'
+  | 'echo_revive'
+  | 'echo_rested'
+  | 'name_plate';
 
 export interface CombatPresentationFx
   extends Pick<NetFxEvent, 'archetype' | 'isElite' | 'kind' | 'radius' | 'value' | 'amount'> {
@@ -353,6 +360,7 @@ export interface NetWorldSnapshot {
     verbVisual?: NetEnemyVerbVisual;
     fallenEchoAllyId?: SquadAllyId;
     fallenEchoState?: EnemyEntity['fallenEchoState'];
+    echoName?: EnemyEntity['echoName'];
   }>;
   projectiles: Array<{
     id: number;
@@ -446,5 +454,6 @@ export interface NetWorldSnapshot {
   pendingWaveTelegraphs?: PendingWaveSpawnTelegraph[];
   squadAlly?: NetSquadAllyState;
   fallenEchoCharges?: FallenEchoSatchelCharge[];
+  namePlate?: NamePlate;
   fxEvents: NetFxEvent[];
 }

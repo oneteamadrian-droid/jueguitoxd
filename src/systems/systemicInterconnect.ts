@@ -36,6 +36,7 @@ import {
   getWeatherVaporConductorRadiusMultiplier,
   triggerCorruptionClarityRelief,
 } from './atmosphereAndCamera';
+import { tryHoldEchoDeath } from './echoWavering';
 import { triggerVoltaicConduitPulse } from './voltaicTerrainSystem';
 
 export const STEAM_CLOUD_DURATION_SEC = 2.5 as const;
@@ -217,6 +218,8 @@ export function tryExecuteEnemyPitFall(
   delete sys.displacedByEnemyId[enemy.id];
   const actor = world.getPlayerBySlot(rec?.ownerSlot ?? ownerSlot) ?? world.getLocalPlayer();
   const safeEdge = findWalkableSectorPosition(sector, state, enemy.x, enemy.y);
+  // A named echo wavers at the edge of the pit, where the squad can still reach it.
+  if (tryHoldEchoDeath(world, enemy, safeEdge)) return { executed: false, manaRestored: 0, hitstopMs: 0, safeLootPos: null };
   const pickupsBefore = world.pickups.length;
   sys.lastPitExecutionHitstopMs = PIT_EXECUTION_HITSTOP_MS;
   sys.lastPitExecutedEnemyId = enemy.id;

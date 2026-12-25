@@ -10,6 +10,7 @@ import {
 } from '../core/world/runDoors';
 import { getBiomeForkChoices, shouldOfferBiomeForkAfterBoss } from '../core/world/runMap';
 import type { World } from '../core/World';
+import { findSafeArenaPosition } from '../core/world/worldGeometry';
 import { ENCOUNTER_CONSTANTS } from '../data/encounters';
 import { ACT_COMPLETE_TARGET_ID, EXPEDITION_STAGES_PER_ACT, formatShortActStage, STAGE_ADVANCE_TARGET_ID } from '../data/expeditionStages';
 import { deliverDoorReward } from './combatDoorRewards';
@@ -18,6 +19,7 @@ import { onRoomClearedRelics } from './relicMobilityHooks';
 import { onEquipmentRoomClear } from './rpg/equipmentCombatHooks';
 import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
 import { tickWagerAltar } from './decisionNodeRuntime';
+import { maybeDropNamePlate } from './echoNamesSystem';
 import { tickFactionWorldRuntime } from './factionWorldState';
 import { hasPendingCombatWaves, updateDynamicWaveDirector } from './waveDirector';
 
@@ -220,6 +222,10 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
 
       onRoomClearedRelics(world);
       onEquipmentRoomClear(world);
+      if (!world.room.isBossRoom) {
+        const spot = findSafeArenaPosition(world.room, world.room.width * 0.5, world.room.height * 0.5);
+        maybeDropNamePlate(world, `room:${world.room.floorNumber}:${world.room.roomNumber}`, spot.x, spot.y);
+      }
 
       // Refresh RPG build snapshots & trigger Superviviente Férreo room-clear sustain
       for (const sp of world.players) {

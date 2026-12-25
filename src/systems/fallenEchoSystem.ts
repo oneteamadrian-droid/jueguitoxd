@@ -10,6 +10,7 @@
  *   radius 76, deals 1 HP to player).
  * - On defeat: drops +6 blacksmith slag (via `resolveBlacksmithSlagDrop` + `grantCraftMaterials`)
  *   and triggers the verbatim `fallen_echo_kill` radio comm without removing the ally from `fallenAllies`.
+ * - An ally whose name already rests (`restedNames`) never spawns again, yet stays in `fallenAllies`.
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
 import { resolveWorldDifficultyContext } from '../core/difficultyCurve';
@@ -25,6 +26,7 @@ import { FALLEN_ECHO_NAMES, isSquadAllyId, type SquadAllyId } from '../data/squa
 import { ELEMENTAL_LIGHT_HEX } from '../data/visualPalette';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
+import { isEchoWavering } from './echoWavering';
 import { ensureSafeSpawnClearance } from './encounterDirector';
 import { resolveBlacksmithSlagDrop } from './riftPressureRuntime';
 
@@ -102,12 +104,12 @@ function ensureFallenEchoRunState(world: World): FallenEchoRunState {
 /** Deterministic fallen-ally selection that never touches simulation RNG streams. */
 export function selectFallenEchoAlly(
   seed: string,
-  memory: Pick<NarrativeMemory, 'fallenAllies'>,
+  memory: Pick<NarrativeMemory, 'fallenAllies'> & Partial<Pick<NarrativeMemory, 'restedNames'>>,
 ): SquadAllyId | null {
   const fallen: SquadAllyId[] = [];
   for (let i = 0; i < memory.fallenAllies.length; i++) {
     const id = memory.fallenAllies[i];
-    if (isSquadAllyId(id) && !fallen.includes(id)) fallen.push(id);
+    if (isSquadAllyId(id) && !fallen.includes(id) && !memory.restedNames?.includes(id)) fallen.push(id);
   }
   if (fallen.length === 0) return null;
   if (fallen.length === 1) return fallen[0];
@@ -232,7 +234,7 @@ export function updateFallenEchoSystem(world: World, dt: number): void {
 
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    if (e.dying || e.hp <= 0 || !e.fallenEchoAllyId) continue;
+    if (e.dying || e.hp <= 0 || !e.fallenEchoAllyId || isEchoWavering(e)) continue;
     const target = world.nearestLivingPlayer(e.x, e.y);
     if (!target) continue;
 

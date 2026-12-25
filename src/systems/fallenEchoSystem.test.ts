@@ -15,12 +15,14 @@ import {
 import type { GameEvents } from '../core/types';
 import { World } from '../core/World';
 import { createRunSessionState } from '../core/world/runStateStore';
+import { ECHO_NAME_RULES } from '../data/echoNames';
 import { FALLEN_ECHO_NAMES } from '../data/squadAllies';
 import { EventBus } from '../engine/EventBus';
 import { captureRngStates } from '../engine/rngStreams';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
 import { drawSingleEnemy } from '../renderer/layers/enemiesLayer';
+import { updateEchoNamesSystem } from './echoWavering';
 import {
   FALLEN_ECHO_ARCHETYPES,
   FALLEN_ECHO_ILSA_PULSE,
@@ -316,6 +318,11 @@ test('3) Defeating Fallen Echo awards +6 slag, keeps ally permanently in fallenA
     assert.equal(directRes.allyId, allyId);
     assert.equal(directRes.slag, FALLEN_ECHO_SLAG_REWARD);
     assert.equal((world.rpgProfile.craftMaterials?.slag_shard ?? 0) - directSlagBefore, 6);
+
+    // The first lethal hit only makes it waver; finishing it after the grace period is the actual death
+    world.damageEnemy(echo, echo.hp + 9999, 1, 0, false);
+    assert.equal(echo.dying, false);
+    updateEchoNamesSystem(world, ECHO_NAME_RULES.waverGraceSec);
 
     // End-to-end lethal damage kills Echo, awards slag, preserves fallenAllies, and fires kill comm
     const slagBeforeKill = world.rpgProfile.craftMaterials?.slag_shard ?? 0;

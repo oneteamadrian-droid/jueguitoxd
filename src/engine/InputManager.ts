@@ -17,6 +17,10 @@ export interface InputSnapshot {
   meleeBuffered: boolean;
   abilityBuffered: boolean;
   classSkillBuffered?: boolean;
+  /** Interact ([E], pad Y or the touch button) is being held. */
+  interactHeld?: boolean;
+  /** The buffered melee came from Interact, so it may be claimed by a recognition. */
+  meleeFromInteract?: boolean;
   primaryHeld: boolean;
   primaryJustPressed: boolean;
   secondaryHeld: boolean;
@@ -60,6 +64,8 @@ export class InputManager implements PlayerInputSource {
   private virtualAimAngle = -Math.PI * 0.5;
   private virtualPrimaryHeld = false;
   private virtualSecondaryHeld = false;
+  private virtualInteractHeld = false;
+  private meleeFromInteract = false;
 
   private dashBufferTimer = 0;
   private flickBufferTimer = 0;
@@ -176,8 +182,13 @@ export class InputManager implements PlayerInputSource {
     this.dashBufferTimer = 0.14;
   }
 
+  public setVirtualInteract(held: boolean): void {
+    this.virtualInteractHeld = held;
+  }
+
   public triggerVirtualMelee(): void {
     this.meleeBufferTimer = 0.16;
+    this.meleeFromInteract = false;
   }
 
   public triggerVirtualAbility(): void {
@@ -199,6 +210,7 @@ export class InputManager implements PlayerInputSource {
     this.virtualAimActive = false;
     this.virtualPrimaryHeld = false;
     this.virtualSecondaryHeld = false;
+    this.virtualInteractHeld = false;
     this.pointer.primaryHeld = false;
     this.pointer.secondaryHeld = false;
     this.dashBufferTimer = 0;
@@ -313,6 +325,8 @@ export class InputManager implements PlayerInputSource {
       meleeBuffered: this.meleeBufferTimer > 0,
       abilityBuffered: this.abilityBufferTimer > 0,
       classSkillBuffered: this.classSkillBufferTimer > 0,
+      interactHeld: this.virtualInteractHeld || this.keysHeld.has('KeyE'),
+      meleeFromInteract: this.meleeFromInteract,
       primaryHeld: this.primaryHeld || this.virtualPrimaryHeld || this.keysHeld.has('KeyJ'),
       primaryJustPressed: this.primaryJustPressed || this.flickBufferTimer > 0,
       secondaryHeld: secondaryActive,
@@ -346,6 +360,7 @@ export class InputManager implements PlayerInputSource {
       }
       if (e.code === 'KeyE' || e.code === 'KeyF') {
         this.meleeBufferTimer = 0.15;
+        this.meleeFromInteract = e.code === 'KeyE';
       }
       if (e.code === 'KeyC' || e.code === 'KeyX') {
         this.abilityBufferTimer = 0.18;
@@ -402,6 +417,7 @@ export class InputManager implements PlayerInputSource {
     } else if (e.button === 2) {
       // Right Click triggers Melee Sword Slash!
       this.meleeBufferTimer = 0.16;
+      this.meleeFromInteract = false;
       this.secondaryHeld = true;
       this.pointer.secondaryHeld = true;
     }

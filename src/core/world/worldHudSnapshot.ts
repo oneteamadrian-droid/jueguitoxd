@@ -49,6 +49,7 @@ import { buildHudCityHubSnapshot } from '../hub/cityHubState';
 import { buildStageMinimapSnapshot } from '../expedition/stageRoomBuilder';
 import { buildHudActRouteSnapshot, buildHudRpgSnapshot } from '../rpg/rpgHudBuilder';
 import { getActiveArenaBossState } from '../../systems/enemyAI/arenaBossAI';
+import { isWaveringEchoInReach } from '../../systems/echoWavering';
 import { getSquadSacrificeDamageBonusPct } from '../../systems/squadAllySystem';
 import { buildHudRunSynergySnapshot } from '../../systems/synergyEvaluator';
 import { getActiveWorldRegion } from '../../systems/worldRegionRuntime';
@@ -309,6 +310,7 @@ export function buildHudSnapshot(
     nearNpc: world.isNearNpc() && world.room.npc ? world.room.npc.kind : null,
     npcUsesLeft: world.room.npc?.usesLeft ?? 0,
     nearWeaponDrop: world.isNearWeaponDrop() && world.room.weaponDrop ? world.room.weaponDrop.weaponId : null,
+    nearWaveringEcho: isWaveringEchoInReach(world, world.getLocalPlayer()),
     gashaponMessage: world.gashaponMessage,
     score: Math.round(world.score),
     bestScore: Math.round(world.bestScore),

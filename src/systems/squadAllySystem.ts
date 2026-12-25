@@ -27,6 +27,7 @@ import { clampEntityToArena, resolveCircleVsRect, type World } from '../core/Wor
 import { getNarrativeMemory, updateNarrativeMemory } from '../core/save/worldSaveStore';
 import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
 import { SeededRng } from '../engine/SeededRng';
+import { isEchoWavering } from './echoWavering';
 import { isHeavyTelegraphedEnemyProjectile } from './synergyDeployableNetwork';
 
 export type SquadBreachDecisionOutcome = 'pending' | 'preserved' | 'sacrificed';
@@ -300,7 +301,7 @@ function findNearestLivingEnemy(world: World, x: number, y: number): EnemyEntity
   let nearestDist = Infinity;
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    if (e.dying || e.hp <= 0) continue;
+    if (e.dying || e.hp <= 0 || isEchoWavering(e)) continue;
     const d = Math.hypot(e.x - x, e.y - y);
     if (d < nearestDist) {
       nearestDist = d;
@@ -338,7 +339,7 @@ function detonateTeoSatchelCharge(world: World, charge: SquadSatchelCharge): voi
   emitCombatPresentationFx(world, { type: 'ally_blast', x: charge.targetX, y: charge.targetY, radius: charge.radius });
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    if (e.dying || e.hp <= 0) continue;
+    if (e.dying || e.hp <= 0 || isEchoWavering(e)) continue;
     const dx = e.x - charge.targetX;
     const dy = e.y - charge.targetY;
     const dist = Math.hypot(dx, dy);

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { WeaponId } from '../core/types';
 import { TouchActionCluster, TouchUtilityCluster } from './mobile/TouchActionCluster';
+import { TouchRecognizeButton } from './mobile/TouchRecognizeButton';
 import { computeMobileLayout, type MobileLayoutState } from './mobile/viewportLayout';
 
 interface TouchControlsProps {
@@ -26,6 +27,8 @@ interface TouchControlsProps {
   onPause?: () => void;
   hubInteractLabel?: string | null;
   onHubInteract?: () => void;
+  /** Present only while a wavering echo is in reach. */
+  onRecognizeHold?: (held: boolean) => void;
 }
 
 const FALLBACK_LAYOUT = computeMobileLayout({
@@ -65,6 +68,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   onPause,
   hubInteractLabel,
   onHubInteract,
+  onRecognizeHold,
 }) => {
   const movePointerId = useRef<number | null>(null);
   const aimPointerId = useRef<number | null>(null);
@@ -290,6 +294,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               [E] {hubInteractLabel}
             </button>
           )}
+          {onRecognizeHold && <TouchRecognizeButton onHold={onRecognizeHold} />}
           <div
             className="flex items-end pointer-events-none"
             style={{ gap: metrics.clusterStickGapPx }}
@@ -309,6 +314,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
       className="fixed inset-x-0 bottom-0 z-20 pointer-events-none flex flex-col select-none"
       style={{ ...containerStyle, gap: metrics.clusterStickGapPx }}
     >
+      {onRecognizeHold && <TouchRecognizeButton onHold={onRecognizeHold} />}
       {/* Portrait bottom deck top row: utility on left, 2x2 combat grid on right */}
       <div className="flex items-end justify-between gap-2 pointer-events-none">
         <TouchUtilityCluster {...utilityProps} />

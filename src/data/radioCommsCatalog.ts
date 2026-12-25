@@ -4,6 +4,7 @@
  */
 import type { BossArchetypeId, StoryFactId } from '../core/types';
 import { HUB_NPCS } from './campaignWorldLore';
+import { ECHO_NAME_LIST, type EchoNameId } from './echoNames';
 import { SQUAD_ALLY_MAP, type SquadAllyId } from './squadAllies';
 
 export const RADIO_SPEAKER_IDS = ['kael', 'orin', 'mara', 'echo', 'ilsa', 'teo'] as const;
@@ -24,7 +25,9 @@ export type RadioTrigger =
   | 'squad_sacrifice_after'
   | 'fallen_echo_spawn'
   | 'fallen_echo_kill'
-  | 'knock_reply';
+  | 'knock_reply'
+  | 'name_rested'
+  | 'name_finished';
 
 export interface RadioSpeakerDef {
   readonly id: RadioSpeakerId;
@@ -52,6 +55,8 @@ export interface RadioCommDef {
   readonly boss?: BossArchetypeId;
   /** Matches only when answering this speaker with two knocks (`knock_reply`). */
   readonly replyTo?: RadioSpeakerId;
+  /** Matches only the echo that was just recognized (`name_rested`). */
+  readonly echoName?: EchoNameId;
   /** Every one of these story facts must be recorded in the save. */
   readonly requiresFacts?: readonly StoryFactId[];
   /** None of these story facts may be recorded in the save. */
@@ -127,6 +132,12 @@ export const RADIO_COMMS: readonly RadioCommDef[] = [
   { id: 'echo_fallen_teo_spawn', speaker: 'echo', trigger: 'fallen_echo_spawn', ally: 'teo', priority: 95, text: '...entra un zapador en una taberna... esta vez sí me sé el final...' },
   { id: 'echo_fallen_ilsa_kill', speaker: 'echo', trigger: 'fallen_echo_kill', ally: 'ilsa', priority: 95, text: '...gracias... por fin hace silencio...' },
   { id: 'echo_fallen_teo_kill', speaker: 'echo', trigger: 'fallen_echo_kill', ally: 'teo', priority: 95, text: '...¿ya volvemos a casa?...' },
+
+  // Echo Names: Mara says the name and the true memory; Kael answers the first time one is finished instead
+  ...ECHO_NAME_LIST.map((n): RadioCommDef => ({
+    id: `mara_name_rested_${n.id}`, speaker: 'mara', trigger: 'name_rested', echoName: n.id, priority: 95, text: `${n.name}. ${n.recognition}`,
+  })),
+  { id: 'kael_name_finished', speaker: 'kael', trigger: 'name_finished', priority: 90, once: true, text: 'Está bien. A veces solo se puede parar.' },
 
   // Act 1 facts: reactions to what this save already did
   { id: 'kael_act1_gate_sacrificed', speaker: 'kael', trigger: 'act_entry', act: 1, requiresFacts: ['act1.gate.sacrificed'], priority: 50, once: true, text: 'Cerraste la compuerta. Conozco esa orden; no se termina de dar nunca. Avanza.' },
