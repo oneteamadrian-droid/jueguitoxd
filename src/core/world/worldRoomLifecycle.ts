@@ -228,6 +228,7 @@ export function clearTransientRoomState(world: World): void {
   world.dashGhosts = [];
   world.activeAttackTokens = 0;
   world.roomElapsedTime = 0;
+  if (world.runtime.fallenEcho) world.runtime.fallenEcho.pendingCharges = [];
   resetProcExecutionContext(world.runtime.procContext);
   world.gashaponMessage = '';
   world.gashaponMessageTimer = 0;

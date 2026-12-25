@@ -22,6 +22,7 @@ import type { FactionWorldRuntimeState } from '../../systems/factionWorldState';
 import type { ReactiveEventId } from '../../data/reactiveEvents';
 import type { CrucibleRunSavePayload } from '../crucibleEndgameTypes';
 import type { SquadAllyRunState } from '../../systems/squadAllySystem';
+import type { FallenEchoRunState } from '../../systems/fallenEchoSystem';
 
 export const RUN_SAVE_SCHEMA_VERSION = 1 as const;
 export const RUN_SAVE_STORAGE_KEY = 'jueguitoxd.runSuspend.v1';
@@ -133,4 +134,6 @@ export interface RunSuspendSaveV1 {
   crucibleEndgame?: CrucibleRunSavePayload;
   /** Optional Act 1 Squad Ally state, decision and buff (backward-compatible). */
   squadAlly?: SquadAllyRunState | null;
+  /** Optional Fallen Echo once-per-run state (backward-compatible). */
+  fallenEcho?: FallenEchoRunState | null;
 }

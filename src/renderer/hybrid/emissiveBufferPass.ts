@@ -335,6 +335,12 @@ function drawWorldLiveEmissives(
     ctx.globalAlpha = e.attackState === 'windup' ? 0.95 : 0.72;
     const eyeOff = Math.min(8, e.radius * 0.32);
     ctx.beginPath(); ctx.arc(ex + Math.cos(e.angle) * eyeOff, ey - 4 + Math.sin(e.angle) * eyeOff * 0.5, e.isBoss ? 7.5 : 3.4, 0, Math.PI * 2); ctx.fill();
+    if (e.fallenEchoAllyId) {
+      ctx.strokeStyle = ELEMENTAL_LIGHT_HEX.void;
+      ctx.lineWidth = 2.0;
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath(); ctx.arc(ex, ey, e.radius + 5, 0, Math.PI * 2); ctx.stroke();
+    }
   }
 
   drawElementalAndPeakEmissives(ctx, world, alpha, timeSec, quality);

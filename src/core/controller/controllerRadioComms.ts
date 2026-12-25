@@ -79,8 +79,12 @@ export function radioOnSquadDecision(
 }
 
 export function bindRadioCommEvents(ctrl: GameController, state: ControllerState): void {
-  ctrl.bus.on('enemyKilled', ({ isBoss }) => {
+  ctrl.bus.on('fallenEchoSpawned', ({ allyId }) => {
+    transmit(ctrl, state, 'fallen_echo_spawn', currentAct(ctrl), allyId);
+  });
+  ctrl.bus.on('enemyKilled', ({ isBoss, fallenEchoAllyId }) => {
     if (isBoss) transmit(ctrl, state, 'boss_defeated');
+    if (fallenEchoAllyId) transmit(ctrl, state, 'fallen_echo_kill', currentAct(ctrl), fallenEchoAllyId);
   });
   // Emit squad_join on the first cleared room (never evicting act_entry / rift_pressure),
   // and one Echo signal per run right after the first cleared room at Rift Pressure >= 2.

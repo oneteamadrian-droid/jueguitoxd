@@ -20,7 +20,9 @@ export type RadioTrigger =
   | 'squad_join'
   | 'squad_preserve'
   | 'squad_sacrifice'
-  | 'squad_sacrifice_after';
+  | 'squad_sacrifice_after'
+  | 'fallen_echo_spawn'
+  | 'fallen_echo_kill';
 
 export interface RadioSpeakerDef {
   readonly id: RadioSpeakerId;
@@ -109,6 +111,12 @@ export const RADIO_COMMS: readonly RadioCommDef[] = [
   { id: 'ilsa_squad_sacrifice', speaker: 'ilsa', trigger: 'squad_sacrifice', ally: 'ilsa', priority: 95, text: 'No abras. Si abres, entran. ...Cierra ya.' },
   { id: 'teo_squad_sacrifice', speaker: 'teo', trigger: 'squad_sacrifice', ally: 'teo', priority: 95, text: '¿Hola? La puerta se cerró... ¿sigues ahí?' },
   { id: 'mara_squad_sacrifice_after', speaker: 'mara', trigger: 'squad_sacrifice_after', priority: 90, text: 'Cerraste la compuerta con uno de los nuestros fuera.' },
+
+  // Fallen Echo return: corrupted Echo transmissions on spawn and defeat
+  { id: 'echo_fallen_ilsa_spawn', speaker: 'echo', trigger: 'fallen_echo_spawn', ally: 'ilsa', priority: 95, text: '...la puerta sigue cerrada... lee mi carta... por favor...' },
+  { id: 'echo_fallen_teo_spawn', speaker: 'echo', trigger: 'fallen_echo_spawn', ally: 'teo', priority: 95, text: '...entra un zapador en una taberna... esta vez sí me sé el final...' },
+  { id: 'echo_fallen_ilsa_kill', speaker: 'echo', trigger: 'fallen_echo_kill', ally: 'ilsa', priority: 95, text: '...gracias... por fin hace silencio...' },
+  { id: 'echo_fallen_teo_kill', speaker: 'echo', trigger: 'fallen_echo_kill', ally: 'teo', priority: 95, text: '...¿ya volvemos a casa?...' },
 ];
 
 export const RADIO_COMMS_MAP: Readonly<Record<string, RadioCommDef>> = Object.fromEntries(

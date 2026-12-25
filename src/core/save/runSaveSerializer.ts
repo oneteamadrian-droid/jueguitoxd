@@ -16,6 +16,7 @@ import { createDefaultDecisionWorldState } from '../../systems/decisionNodeRunti
 import { createDefaultFactionWorldState } from '../../systems/factionWorldState';
 import { captureCrucibleSavePayload, restoreCrucibleSavePayload } from '../../systems/crucibleRuntime';
 import { repositionSquadAllyAtSpawn, sanitizeSquadAllyRunState } from '../../systems/squadAllySystem';
+import { sanitizeFallenEchoRunState } from '../../systems/fallenEchoSystem';
 import { sanitizeRpgProfile } from '../rpg/rpgPersistence';
 import type { ClassSkillModifiers } from '../rpg/rpgClasses';
 import type { PlayerEntity } from '../types';
@@ -183,6 +184,7 @@ export function captureRunSuspendSave(
     ...(world.runtime.factionWorld ? { factionWorldFlags: { ...world.runtime.factionWorld } } : {}),
     ...(world.runtime.crucible ? { crucibleEndgame: captureCrucibleSavePayload(world) } : {}),
     ...(world.runtime.squadAlly ? { squadAlly: jsonClone(world.runtime.squadAlly) } : {}),
+    ...(world.runtime.fallenEcho ? { fallenEcho: jsonClone(world.runtime.fallenEcho) } : {}),
   };
   return jsonClone(save);
 }
@@ -280,6 +282,9 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   if (save.crucibleEndgame) restoreCrucibleSavePayload(world, save.crucibleEndgame);
   world.runtime.squadAlly = sanitizeSquadAllyRunState(
     save.squadAlly !== undefined ? save.squadAlly : world.runtime.squadAlly,
+  );
+  world.runtime.fallenEcho = sanitizeFallenEchoRunState(
+    save.fallenEcho !== undefined ? save.fallenEcho : world.runtime.fallenEcho,
   );
   if (save.activeRegionId && save.activeSectorId) {
     const prevWr = world.runtime.worldRegion;

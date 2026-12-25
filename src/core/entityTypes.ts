@@ -16,6 +16,7 @@ import type { ComputedEquipmentModifiers } from './rpg/rpgEquipment';
 import type { RuneDoctrineRuntimeState } from '../systems/rpg/runeAndDoctrineHooks';
 import type { UpgradeEffectDescriptor } from '../systems/upgradeDescriptors';
 import type { EnemyVerbRuntimeState, RuleEliteAffixId, TelegraphTier } from './enemyVerbTypes';
+import type { SquadAllyId } from '../data/squadAllies';
 import type { BiomeId, CharacterAppearance, EnemyArchetype, GamePhase, HazardKind, ProjectileKind, WeaponId } from './types';
 
 export type ActiveEliteAffixId = 'suppressor' | 'tether' | 'hunter' | 'overcharge_aura';
@@ -287,6 +288,8 @@ export interface EnemyEntity extends SpatialEntry {
   /** Rule-altering elite affixes (unique, max 3); every combat, render and net hook reads this list. */
   ruleAffixes?: RuleEliteAffixId[];
   rivalFactionId?: RpgFactionId;
+  fallenEchoAllyId?: SquadAllyId;
+  fallenEchoState?: { cooldown: number; shieldTimer: number; shieldAngle: number };
   verbState?: EnemyVerbRuntimeState;
   activeAffix?: ActiveEliteAffixId;
   activeAffixState?: ActiveAffixRuntimeState;
@@ -445,7 +448,9 @@ export interface GameEvents extends Record<string, unknown> {
     scoreAwarded: number;
     isBoss: boolean;
     isElite: boolean;
+    fallenEchoAllyId?: SquadAllyId;
   };
+  fallenEchoSpawned: { enemyId: number; allyId: SquadAllyId; name: string; x: number; y: number };
   playerDashed: { x: number; y: number; dirX: number; dirY: number };
   playerDamaged: { amount: number; remainingHp: number; slot?: number };
   playerDowned: { slot: number; x: number; y: number };

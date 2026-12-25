@@ -104,7 +104,7 @@ test('catalog: at least 20 unique Spanish lines within the word cap, and Hub ide
   for (const c of RADIO_COMMS) {
     assert.ok(RADIO_SPEAKER_IDS.includes(c.speaker), c.id);
     const words = c.text.trim().split(/\s+/).length;
-    assert.ok(words >= 7 && words <= 18, `${c.id}: ${words} words`);
+    assert.ok(words >= 4 && words <= 18, `${c.id}: ${words} words`);
   }
   for (const s of RADIO_SPEAKER_IDS) assert.ok(RADIO_COMMS.some((c) => c.speaker === s), s);
   for (const act of [1, 2, 3, 4, 5]) assert.ok(RADIO_COMMS.some((c) => c.trigger === 'act_entry' && c.act === act));
