@@ -12,8 +12,9 @@ import { CAMPAIGN_CROSSROADS_MAP } from '../../data/campaignWorldLore';
 import type { HudSnapshot } from '../../core/types';
 import { CampaignMapPanel } from './CampaignMapPanel';
 import { FactionContractsPanel } from './FactionContractsPanel';
+import { NameWallPanel } from './NameWallPanel';
 
-export type ActiveHubModalKind = 'none' | 'cartographer' | 'contracts' | 'crossroads';
+export type ActiveHubModalKind = 'none' | 'cartographer' | 'contracts' | 'crossroads' | 'name_wall';
 
 type HubActionResult = { ok: boolean; reason?: string } | void;
 
@@ -31,6 +32,7 @@ interface HubStationModalsProps {
   onRerollContracts: () => HubActionResult;
   onCommitCrossroads: (crossroadsId: string, optionId: string) => void;
   onOpenCodex: () => void;
+  onEtchStroke?: (progress: number) => void;
 }
 
 export const HubStationModals: React.FC<HubStationModalsProps> = ({
@@ -47,6 +49,7 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
   onRerollContracts,
   onCommitCrossroads,
   onOpenCodex,
+  onEtchStroke,
 }) => {
   if (modal === 'none') return null;
 
@@ -59,14 +62,18 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
       ? 'Mesa del Cartógrafo · Mapa de Campaña'
       : modal === 'contracts'
         ? 'Tablón de Facciones y Contratos'
-        : crossroads?.title ?? 'Encrucijada de Campaña';
+        : modal === 'name_wall'
+          ? 'Muro de Nombres'
+          : crossroads?.title ?? 'Encrucijada de Campaña';
 
   const eyebrow =
     modal === 'cartographer'
       ? 'ATLAS PERSISTENTE // 5 ACTOS · 8 TRAMOS POR EXPEDICIÓN'
       : modal === 'contracts'
         ? 'ALIANZAS Y CONTRATOS TÁCTICOS // SIN RELLENO NUMÉRICO'
-        : `CONSECUENCIA PERMANENTE // ACTO ${pendingAct?.roman ?? 'I'}`;
+        : modal === 'name_wall'
+          ? 'PIEDRA DE LA CIUDADELA // SIN OLVIDO'
+          : `CONSECUENCIA PERMANENTE // ACTO ${pendingAct?.roman ?? 'I'}`;
 
   return (
     <div
@@ -126,6 +133,8 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
               onRerollContracts={onRerollContracts}
             />
           )}
+
+          {modal === 'name_wall' && <NameWallPanel onEtchStroke={onEtchStroke} />}
 
           {modal === 'crossroads' && crossroads && (
             <div className="flex flex-col gap-3 text-left">

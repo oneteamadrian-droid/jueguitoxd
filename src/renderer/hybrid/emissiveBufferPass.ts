@@ -10,7 +10,9 @@ import type { ObstacleRect, RoomLayout } from '../../core/types';
 import { getWorldTacticalProps } from '../../core/world/tacticalRoomProps';
 import type { World } from '../../core/World';
 import { RUN_FANTASY_MAP } from '../../data/runFantasies';
-import { ELEMENTAL_LIGHT_HEX, PLAYER_SLASH_HEX, PLAYER_THREAT_HEX, type BloomQuality, type ElementalKind } from '../../data/visualPalette';
+import { ELEMENTAL_LIGHT_HEX, PLAYER_SLASH_HEX, PLAYER_THREAT_HEX, UI_ROLE_HEX, type BloomQuality, type ElementalKind } from '../../data/visualPalette';
+import { computeWaverSignalAlpha } from '../../core/narrative/echoNamesCues';
+import { isEchoWavering } from '../../systems/echoWavering';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import type { Camera } from '../../engine/Camera';
 import type { EnemyEncounterVisualSnapshot } from '../../systems/telegraphSystem';
@@ -332,8 +334,11 @@ function drawWorldLiveEmissives(
     if (e.dying) continue;
     const ex = lerp(e.prevX, e.x, alpha); const ey = lerp(e.prevY, e.y, alpha);
     const cfg = ENEMY_CONFIGS[e.archetype];
-    ctx.fillStyle = resolveResonanteGlowHex(e, timeSec) ?? (e.attackState === 'windup' ? '#ff6b6b' : e.isBoss ? '#f43f5e' : cfg?.accentColor ?? '#f97316');
-    ctx.globalAlpha = e.attackState === 'windup' ? 0.95 : 0.72;
+    const wavering = isEchoWavering(e);
+    ctx.fillStyle = wavering
+      ? UI_ROLE_HEX
+      : resolveResonanteGlowHex(e, timeSec) ?? (e.attackState === 'windup' ? '#ff6b6b' : e.isBoss ? '#f43f5e' : cfg?.accentColor ?? '#f97316');
+    ctx.globalAlpha = wavering ? computeWaverSignalAlpha(e.id, timeSec) * 0.65 : e.attackState === 'windup' ? 0.95 : 0.72;
     const eyeOff = Math.min(8, e.radius * 0.32);
     ctx.beginPath(); ctx.arc(ex + Math.cos(e.angle) * eyeOff, ey - 4 + Math.sin(e.angle) * eyeOff * 0.5, e.isBoss ? 7.5 : 3.4, 0, Math.PI * 2); ctx.fill();
     if (e.fallenEchoAllyId) {

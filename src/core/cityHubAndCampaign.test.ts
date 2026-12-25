@@ -140,11 +140,11 @@ test('City-Hub navigation, all 5 stations, RunStateMachine hub transitions, and 
   assert.equal(directWorld.room.roomNumber, 1);
   assert.equal(getCityHubState(directWorld), null);
 
-  // Entering City-Hub initializes all 5 navigable stations and proximity detection
+  // Entering City-Hub initializes all 6 navigable stations and proximity detection
   resetRpgProfileCacheForTest(createEmptyRpgProfile());
   const hub = enterCityHubInWorld(directWorld, 'HUBSEED');
-  assert.equal(CITY_HUB_STATIONS.length, 5);
-  assert.equal(hub.stations.length, 5);
+  assert.equal(CITY_HUB_STATIONS.length, 6);
+  assert.equal(hub.stations.length, 6);
 
   for (const st of CITY_HUB_STATIONS) {
     assert.equal(findNearestHubStation(st.x, st.y), st.id);

@@ -3,6 +3,9 @@
  * Blacksmith Forge, Contracts Board, Cartographer Table, Training Dummy, and Expedition Portal.
  */
 import { getCampaignActById } from '../../data/campaignActs';
+import { ECHO_NAME_LIST } from '../../data/echoNames';
+import { PICKUP_ROLE_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
+import { getNarrativeMemory } from '../../core/save/worldSaveStore';
 import type { CityHubState, HubStationDef } from '../../core/hub/cityHubState';
 import { INK } from '../layers/drawUtils';
 import { drawAnchoredShadow } from './depth25DMetrics';
@@ -171,6 +174,47 @@ export function drawHubStation25D(
     ctx.fillStyle = '#cbd5e1';
     ctx.font = 'bold 9px monospace';
     ctx.fillText(d.mode === 'boss' ? 'JEFE (CAP 14%)' : d.mode === 'armored' ? 'BLINDADO' : 'NORMAL', d.x, topY + 5);
+  } else if (st.id === 'name_wall') {
+    const memory = getNarrativeMemory();
+    // Solemn 2.5D carved stone memorial slab
+    ctx.fillStyle = '#0d1018';
+    ctx.fillRect(st.x - 44, st.y + 4, 88, 12);
+    ctx.fillStyle = '#151a24';
+    ctx.fillRect(st.x - 40, st.y - 50, 80, 56);
+    ctx.fillStyle = '#1d2433';
+    ctx.fillRect(st.x - 42, st.y - 54, 84, 7);
+    ctx.fillStyle = UI_ROLE_HEX;
+    ctx.globalAlpha = 0.48;
+    ctx.fillRect(st.x - 40, st.y - 54, 80, 1.6);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(st.x - 40, st.y - 50, 80, 56);
+    // 8 quiet stone slots reflecting the local player's own save (etched, hanging plate, or smooth stone)
+    for (let i = 0; i < ECHO_NAME_LIST.length; i++) {
+      const def = ECHO_NAME_LIST[i];
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const sx = st.x - 32 + col * 34;
+      const sy = st.y - 43 + row * 11;
+      const isRested = memory.restedNames.includes(def.id);
+      const isKnown = !isRested && (memory.knownNames.includes(def.id) || memory.fallenAllies.includes(def.id));
+      ctx.fillStyle = '#10141d';
+      ctx.fillRect(sx, sy, 30, 8);
+      if (isRested) {
+        ctx.fillStyle = UI_ROLE_HEX;
+        ctx.globalAlpha = 0.85;
+        ctx.fillRect(sx + 3, sy + 2.5, 22, 1.5);
+        ctx.globalAlpha = 0.45;
+        ctx.fillRect(sx + 3, sy + 5.2, 16, 1.1);
+        ctx.globalAlpha = 1;
+      } else if (isKnown) {
+        ctx.fillStyle = PICKUP_ROLE_HEX;
+        ctx.fillRect(sx + 8, sy + 1.5, 14, 5);
+        ctx.fillStyle = INK;
+        ctx.fillRect(sx + 10, sy + 3.5, 10, 1);
+      }
+    }
   } else {
     ctx.fillStyle = '#070a12';
     ctx.strokeStyle = act.accentColor;

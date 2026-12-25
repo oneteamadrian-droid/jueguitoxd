@@ -158,7 +158,7 @@ function restEcho(
       healed = Math.max(healed, p.hp - before);
     }
   }
-  emitCombatPresentationFx(world, { type: 'echo_rested', x: e.x, y: e.y, radius: e.radius, value: healed });
+  emitCombatPresentationFx(world, { type: 'echo_rested', x: e.x, y: e.y, radius: e.radius, value: healed, kind: nameId });
   world.bus.emit('echoNameRested', { nameId, x: e.x, y: e.y });
 }
 

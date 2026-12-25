@@ -205,6 +205,9 @@
     { "feature": "Echo Names: Finish, Recognize Or Revive", "file": "src/systems/echoWavering.ts", "symbol": "updateEchoNamesSystem" },
     { "feature": "Echo Names: Interact Reserved For Recognition", "file": "src/systems/echoWavering.ts", "symbol": "trackRecognizeInput" },
     { "feature": "Echo Names Co-op Wire", "file": "src/engine/net/echoNamesNetCodec.ts", "symbol": "encodeEchoNameWire" },
-    { "feature": "Echo Names Plate, Label & Recognition Ring", "file": "src/renderer/layers/echoNamesLayer.ts", "symbol": "drawEchoNamesLayer" }
+    { "feature": "Echo Names Plate, Label & Recognition Ring", "file": "src/renderer/layers/echoNamesLayer.ts", "symbol": "drawEchoNamesLayer" },
+    { "feature": "Echo Names Five Moments Synth (Plate, Waver, Etch, Exhale, Revive)", "file": "src/engine/audio/sfxEchoNames.ts", "symbol": "playEchoRestExhaleSfx" },
+    { "feature": "Echo Names Presentation Cues, Etching & Wavering Audio Sync", "file": "src/core/narrative/echoNamesCues.ts", "symbol": "syncEchoNamesAudioFrame" },
+    { "feature": "City-Hub Muro de Nombres Memorial Wall", "file": "src/ui/hub/NameWallPanel.tsx", "symbol": "NameWallPanel" }
   ]
 }

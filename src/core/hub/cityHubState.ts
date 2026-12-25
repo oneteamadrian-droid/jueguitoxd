@@ -10,6 +10,7 @@ import {
   type CampaignActId,
   type CampaignRouteStyleId,
 } from '../../data/campaignActs';
+import { UI_ROLE_HEX } from '../../data/visualPalette';
 import { getUnlockedHubNpcs, computeHubEvolutionTier, getCampaignState, resolveHubNpcDialogue } from '../rpg/campaignAndContracts';
 import type { EnemyEntity, ObstacleRect, RpgProfileV4Like, Vec2 } from './hubInternalTypes';
 import type { RpgProfileV4 } from '../../data/rpgCore';
@@ -20,7 +21,8 @@ export type HubStationId =
   | 'contract_board'
   | 'cartographer_table'
   | 'training_dummy'
-  | 'expedition_portal';
+  | 'expedition_portal'
+  | 'name_wall';
 
 export type TrainingDummyMode = 'normal' | 'armored' | 'boss';
 
@@ -248,6 +250,18 @@ export const CITY_HUB_STATIONS: readonly HubStationDef[] = [
     radius: 34,
     interactRadius: 108,
   },
+  {
+    id: 'name_wall',
+    name: 'Muro de Nombres',
+    shortLabel: 'MURO',
+    actionHint: 'Leer los nombres grabados',
+    glyph: '▮',
+    accentColor: UI_ROLE_HEX,
+    x: 330,
+    y: 155,
+    radius: 34,
+    interactRadius: 108,
+  },
 ];
 
 export const CITY_HUB_STATION_MAP: Readonly<Record<HubStationId, HubStationDef>> = Object.fromEntries(
@@ -268,6 +282,7 @@ const CITY_HUB_LIGHTS: readonly HubLightAnchor[] = [
   { x: 1045, y: 365, radius: 195, color: '#f43f5e', intensity: 0.36 },
   { x: 325, y: 620, radius: 185, color: '#c9973e', intensity: 0.42 },
   { x: 995, y: 620, radius: 190, color: '#2ea893', intensity: 0.42 },
+  { x: 330, y: 155, radius: 175, color: UI_ROLE_HEX, intensity: 0.28 },
   { x: 660, y: 445, radius: 240, color: '#e5dfd2', intensity: 0.16 },
 ];
 

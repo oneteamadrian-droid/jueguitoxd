@@ -169,8 +169,14 @@ export function interactHubStation(
   if (!station) return null;
 
   ctrl.audio.unlock();
-  if (station === 'blacksmith_forge' || station === 'contract_board' || station === 'cartographer_table') {
-    ctrl.audio.playPickup();
+  if (
+    station === 'blacksmith_forge' ||
+    station === 'contract_board' ||
+    station === 'cartographer_table' ||
+    station === 'name_wall'
+  ) {
+    if (station === 'name_wall') ctrl.audio.playEchoPlatePickup();
+    else ctrl.audio.playPickup();
     ctrl.input.clearAll();
     emitNotice(state, { kind: 'hub_station', station });
     return station;

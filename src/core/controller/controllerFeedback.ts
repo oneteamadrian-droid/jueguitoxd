@@ -5,6 +5,7 @@ import { hasOpenModalNav } from '../../engine/input/gamepadNavigation';
 import { globalInputDeviceTracker } from '../../engine/input/inputDeviceTracker';
 import { completeOnboardingCue } from '../../systems/diegeticOnboarding';
 import { isWaveringEchoInReach } from '../../systems/echoWavering';
+import { markEchoNameRestedThisSession, subscribeEchoNamePresentationCue } from '../narrative/echoNamesCues';
 import { hasPendingCombatWaves } from '../../systems/waveDirector';
 import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { interactWorldRegionInController } from './controllerWorldRegion';
@@ -294,6 +295,19 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
 
   ctrl.bus.on('chaliceDryFire', () => {
     ctrl.audio.playChaliceDryClick();
+  });
+
+  ctrl.bus.on('echoNameRested', ({ nameId }) => {
+    markEchoNameRestedThisSession(nameId);
+  });
+
+  subscribeEchoNamePresentationCue(ctrl.world, (fx) => {
+    ctrl.audio.atWorldX(fx.x, () => {
+      if (fx.type === 'name_plate') ctrl.audio.playEchoPlatePickup();
+      else if (fx.type === 'echo_waver') ctrl.audio.playEchoWaverOnset();
+      else if (fx.type === 'echo_rested') ctrl.audio.playEchoRest();
+      else if (fx.type === 'echo_revive') ctrl.audio.playEchoRevive();
+    });
   });
 
   ctrl.bus.on('tacticalPropTriggered', ({ action, kind, x }) => {
