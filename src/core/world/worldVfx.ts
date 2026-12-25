@@ -1,11 +1,12 @@
 import { ARENA_CONFIG } from '../config';
 import { FEEL } from '../../data/feel';
-import type { EnemyEntity, FloatingTextEntity, ParticleEntity, ProjectileEntity, ProjectileKind } from '../types';
+import type { EnemyEntity, ParticleEntity, ProjectileEntity, ProjectileKind } from '../types';
 import type { World } from '../World';
 import { decorateEnemyProjectileForCrucible } from '../../systems/crucibleRuntime';
 import { decorateProjectileForRuleAffix } from '../../systems/enemyAI/ruleEliteAffixes';
 import { createEmptyProjectile, initProjectile } from '../../entities/Projectile';
 import type { SeededRng } from '../../engine/SeededRng';
+import { updateFloatingTexts } from './floatingTexts';
 
 /**
  * Strictly cosmetic VFX PRNG isolated in `world.rngs.vfx` so variable-FPS visual updates
@@ -27,20 +28,6 @@ export function createEmptyParticle(): ParticleEntity {
     size: 3,
     color: '#38bdf8',
     drag: 0.92,
-  };
-}
-
-export function createEmptyFloatingText(): FloatingTextEntity {
-  return {
-    active: false,
-    x: 0,
-    y: 0,
-    vy: -52,
-    text: '',
-    color: '#ffffff',
-    life: 0,
-    maxLife: 0.75,
-    scale: 1,
   };
 }
 
@@ -128,8 +115,9 @@ export function spawnSlashEffect(
   radius: number,
   arc: number,
   color = '#f8fafc',
+  hostile = false,
 ): void {
-  world.slashes.push({ x, y, angle, radius, arc, life: 0.18, maxLife: 0.18, color });
+  world.slashes.push({ x, y, angle, radius, arc, life: 0.18, maxLife: 0.18, color, hostile });
 }
 
 export function spawnShockwave(
@@ -250,26 +238,6 @@ export function spawnDirectionalParticles(
   }
 }
 
-export function spawnFloatingText(
-  world: World,
-  x: number,
-  y: number,
-  text: string,
-  color: string,
-  scale = 1,
-): void {
-  const ft = world.floatingTexts.acquire();
-  if (!ft) return;
-  ft.x = x;
-  ft.y = y;
-  ft.vy = -56;
-  ft.text = text;
-  ft.color = color;
-  ft.maxLife = 0.82;
-  ft.life = ft.maxLife;
-  ft.scale = scale;
-}
-
 export function updateVisualPools(world: World, dt: number): void {
   if (world.lowManaTextCooldown > 0) {
     world.lowManaTextCooldown = Math.max(0, world.lowManaTextCooldown - dt);
@@ -314,13 +282,7 @@ export function updateVisualPools(world: World, dt: number): void {
     }
   });
 
-  world.floatingTexts.forEachActive((ft) => {
-    ft.y += ft.vy * dt;
-    ft.life -= dt;
-    if (ft.life <= 0) {
-      world.floatingTexts.release(ft);
-    }
-  });
+  updateFloatingTexts(world, dt);
 
   if (world.relicBanner) {
     world.relicBanner.life -= dt;

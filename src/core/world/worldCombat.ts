@@ -1,3 +1,4 @@
+import { FRIENDLY_WARM_HEX, PLAYER_ROCKET_HEX, PLAYER_THREAT_HEX } from '../../data/visualPalette';
 import { resolveCombatDamage } from '../combat/combatDamagePipeline';
 import { SUSTAIN_CAPS } from '../combat/combatCaps';
 import { ECONOMY_BALANCE } from '../../data/balance';
@@ -70,7 +71,7 @@ export function triggerHazard(world: World, hazard: HazardEntity): void {
     world.bus.emit('explosion', { x: hazard.x, y: hazard.y, radius: 148, kind: 'cryo' });
     world.spawnShockwave(hazard.x, hazard.y, 150, '#38bdf8', 0.38);
     world.spawnParticles(hazard.x, hazard.y, '#7dd3fc', 26, 280, [2.5, 5.5]);
-    world.spawnFloatingText(hazard.x, hazard.y - 16, 'NOVA GÉLIDA', '#38bdf8', 1.08);
+    world.spawnFloatingText(hazard.x, hazard.y - 16, 'NOVA GÉLIDA', '#38bdf8', 'callout', 1.08);
     world.addFloorDecal(hazard.x, hazard.y, 'splatter', '#0284c7', 42, 0.3);
 
     for (let i = 0; i < world.enemies.length; i++) {
@@ -100,7 +101,7 @@ export function triggerHazard(world: World, hazard: HazardEntity): void {
   world.bus.emit('explosion', { x: hazard.x, y: hazard.y, radius: 140, kind: 'poison' });
   world.spawnShockwave(hazard.x, hazard.y, 142, '#84cc16', 0.38);
   world.spawnParticles(hazard.x, hazard.y, '#a3e635', 24, 240, [2.5, 5.2]);
-  world.spawnFloatingText(hazard.x, hazard.y - 16, 'NUBE TÓXICA', '#a3e635', 1.08);
+  world.spawnFloatingText(hazard.x, hazard.y - 16, 'NUBE TÓXICA', '#a3e635', 'callout', 1.08);
   world.addFloorDecal(hazard.x, hazard.y, 'splatter', '#4d7c0f', 42, 0.34);
 
   world.statusZones.push({
@@ -124,7 +125,7 @@ export function detonateExplosion(
   kind: HazardKind | 'rocket',
   canChainHazards: boolean,
 ): void {
-  const color = kind === 'rocket' ? '#fb7185' : '#f97316';
+  const color = kind === 'rocket' ? PLAYER_ROCKET_HEX : '#f97316';
   world.bus.emit('explosion', { x, y, radius, kind });
   world.spawnShockwave(x, y, radius, color, 0.34);
   world.spawnParticles(x, y, color, FEEL.particles.explosionMain, 340, [2.8, 6.2]);
@@ -217,7 +218,7 @@ export function damageEnemy(
 
     if (enemy.shield <= 0) {
       enemy.shield = 0;
-      world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 16, '¡ESCUDO ROTO!', '#38bdf8', 1.12);
+      world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 16, '¡ESCUDO ROTO!', '#38bdf8', 'damage', 1.12);
       world.spawnShockwave(enemy.x, enemy.y, enemy.radius + 38, '#38bdf8', 0.25);
       world.spawnParticles(enemy.x, enemy.y, '#7dd3fc', FEEL.particles.shieldBreakBurst, 260, [2.2, 4.6]);
       world.bus.emit('shieldBroken', { enemyId: enemy.id, x: enemy.x, y: enemy.y });
@@ -262,19 +263,19 @@ export function damageEnemy(
 
   if (isReflexCrit) {
     const label = reactionMs ? `CRÍT ${finalDamage} · ${reactionMs}ms` : `CRÍT ${finalDamage}!`;
-    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 10, label, '#f59e0b', FEEL.particles.damagePopScaleCrit);
+    world.spawnLocalFloatingText(enemy.x, enemy.y - enemy.radius - 10, label, '#f59e0b', 'damage', FEEL.particles.damagePopScaleCrit);
     world.spawnDirectionalParticles(enemy.x, enemy.y, hitDirX, hitDirY, '#f59e0b', FEEL.particles.hitSparksCrit, 320);
   } else if (finalDamage >= 8) {
     const isHeavyHit = finalDamage >= FEEL.particles.damagePopHighThreshold;
     const dmgColor = enemy.shield > 0 ? '#7dd3fc' : isHeavyHit ? '#fef08a' : '#ffffff';
     const dmgScale = isHeavyHit ? FEEL.particles.damagePopScaleHigh : 0.96;
-    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 8, `${Math.round(finalDamage)}`, dmgColor, dmgScale);
+    world.spawnLocalFloatingText(enemy.x, enemy.y - enemy.radius - 8, `${Math.round(finalDamage)}`, dmgColor, 'damage', dmgScale, finalDamage);
     world.spawnDirectionalParticles(
       enemy.x,
       enemy.y,
       hitDirX,
       hitDirY,
-      enemy.shield > 0 ? '#38bdf8' : '#f43f5e',
+      enemy.shield > 0 ? '#38bdf8' : FRIENDLY_WARM_HEX,
       FEEL.particles.hitSparksNormal,
       230,
     );
@@ -361,7 +362,7 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
   }
 
   world.spawnParticles(world.player.x, world.player.y, '#f43f5e', 18, 270);
-  world.spawnFloatingText(world.player.x, world.player.y - 26, `-${effectiveAmount}`, '#f43f5e', 1.2);
+  world.spawnFloatingText(world.player.x, world.player.y - 26, `-${effectiveAmount}`, PLAYER_THREAT_HEX, 'damage', 1.2);
 
   if (world.player.hp <= 0) {
     world.player.downed = true;
@@ -372,7 +373,7 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
     if (world.allPlayersDown()) {
       world.defeatBeatTimer = 0.5;
     } else {
-      world.spawnFloatingText(world.player.x, world.player.y - 44, `${world.player.name} CAÍDO · ¡REANÍMALO!`, '#fbbf24', 1.05);
+      world.spawnFloatingText(world.player.x, world.player.y - 44, `${world.player.name} CAÍDO · ¡REANÍMALO!`, '#fbbf24', 'warning', 1.05);
       world.bus.emit('playerDowned', { slot: world.player.slot, x: world.player.x, y: world.player.y });
     }
   } else {

@@ -296,7 +296,7 @@ export function triggerVoltaicConduitPulse(
   world.spawnShockwave(ox, oy, VOLTAIC_CONDUIT_PULSE_RADIUS_PX, '#38bdf8', 0.34);
   world.spawnParticles(ox, oy, '#7dd3fc', 16, 230, [2.0, 4.4]);
   if (manaRefunded > 0) {
-    world.spawnFloatingText(ox, oy - 28, `⚡ PULSO DE RED +${manaRefunded} MP`, '#38bdf8', 1.08);
+    world.spawnFloatingText(ox, oy - 28, `⚡ PULSO DE RED +${manaRefunded} MP`, '#38bdf8', 'callout', 1.08);
   }
   return { pulsed: true, hits, manaRefunded, shatteredDomes };
 }
@@ -335,6 +335,7 @@ export function overloadVoltaicConduitFromEnemyT2(
       (origin.row + 0.5) * sector.tileSize - 24,
       '⚠ SOBRECARGA DE RIEL (T2)',
       '#f43f5e',
+      'warning',
       1.04,
     );
   }

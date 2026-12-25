@@ -374,5 +374,5 @@ export function awardBlacksmithCombatDrops(
   const label = dropRune
     ? `+${slag} ESCORIA · ${RUNE_MAP[dropRune].glyph} ${RUNE_MAP[dropRune].name.toUpperCase()}`
     : `+${slag} ESCORIA${essence > 0 ? ` · +${essence} ESENCIA` : ''}`;
-  world.spawnFloatingText(x, y - 48, label, dropRune ? RUNE_MAP[dropRune].accentColor : '#fb923c', 0.96);
+  world.spawnLocalFloatingText(x, y - 48, label, dropRune ? RUNE_MAP[dropRune].accentColor : '#fb923c', 'reward', 0.96);
 }

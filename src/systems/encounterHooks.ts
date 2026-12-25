@@ -50,7 +50,7 @@ export function onBlockedByBossTransition(world: World, enemy: EnemyEntity): voi
   if (enemy.shieldFlashTimer <= 0) {
     enemy.shieldFlashTimer = 0.14;
     world.spawnParticles(enemy.x, enemy.y, '#e2e8f0', 4, 150, [2, 3.6]);
-    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 14, 'INVULNERABLE', '#cbd5e1', 0.9);
+    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 14, 'INVULNERABLE', '#cbd5e1', 'damage', 0.9);
   }
 }
 
@@ -63,7 +63,7 @@ export function triggerBerserkerIfReady(world: World, enemy: EnemyEntity): void 
     enemy.attackCooldown *= 0.65;
     world.spawnShockwave(enemy.x, enemy.y, enemy.radius + 46, '#ef4444', 0.3);
     world.spawnParticles(enemy.x, enemy.y, '#ef4444', 16, 220, [2.2, 4.6]);
-    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, '▲ FURIA', '#ef4444', 1.12);
+    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, '▲ FURIA', '#fb923c', 'warning', 1.12);
   }
 }
 
@@ -87,7 +87,7 @@ export function updateEliteAffixTick(world: World, enemy: EnemyEntity, dt: numbe
         enemy.eliteTriggered = true;
         enemy.shieldFlashTimer = 0.2;
         world.spawnParticles(enemy.x, enemy.y, '#60a5fa', 10, 150, [2, 3.8]);
-        world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 16, '◈ BASTIÓN', '#60a5fa', 0.96);
+        world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 16, '◈ BASTIÓN', '#60a5fa', 'damage', 0.96);
       }
     }
   }
@@ -131,7 +131,7 @@ export function onEnemyKilledEncounter(world: World, enemy: EnemyEntity): void {
       });
     }
     world.spawnShockwave(enemy.x, enemy.y, 92, '#38bdf8', 0.34);
-    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 14, '⚡ VOLTAICO', '#38bdf8', 1.05);
+    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 14, '⚡ VOLTAICO', '#38bdf8', 'warning', 1.05);
     return;
   }
 
@@ -163,7 +163,7 @@ export function onEnemyKilledEncounter(world: World, enemy: EnemyEntity): void {
     }
     if (spawned > 0) {
       world.spawnParticles(enemy.x, enemy.y, '#a3e635', 14, 190, [2, 4]);
-      world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 14, '❖ DIVISIÓN', '#a3e635', 1.04);
+      world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 14, '❖ DIVISIÓN', '#a3e635', 'warning', 1.04);
     }
   }
 }
@@ -223,6 +223,7 @@ export function spawnAmbushSecondWave(world: World): void {
     world.room.height * 0.5 - 56,
     `${meta.icon} EMBOSCADA · OLEADA 2/2`,
     meta.accentColor,
+    'warning',
     1.22,
   );
 }

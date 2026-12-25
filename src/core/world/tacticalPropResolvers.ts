@@ -2,6 +2,7 @@
  * Combat & Tactical Resolution handlers for the 5 Tactical Room Prop families.
  * Strictly headless, deterministic via SeededRng, and compliant with combatCaps (14% boss clamp, zero free HP).
  */
+import { FRIENDLY_WARM_HEX } from '../../data/visualPalette';
 import type { World } from '../World';
 import { createEnemy } from '../../entities/Enemy';
 import { grantCraftMaterials } from '../rpg/blacksmithCrafting';
@@ -58,7 +59,7 @@ export function resolveRiskAltarActivation(world: World, prop: TacticalPropEntit
         playerCount: world.playerCount,
       }),
     );
-    world.spawnShockwave(pos.x, pos.y, 48, '#d92638', 0.28);
+    world.spawnShockwave(pos.x, pos.y, 48, FRIENDLY_WARM_HEX, 0.28);
   }
   world.room.exitGate.unlocked = false;
 
@@ -69,6 +70,7 @@ export function resolveRiskAltarActivation(world: World, prop: TacticalPropEntit
     prop.y - 44,
     `ALTAR: +${slagGain} ESCORIA · +${essenceGain} ESENCIA`,
     '#fbbf24',
+    'reward',
     1.04,
   );
   world.bus.emit('tacticalPropTriggered', {
@@ -99,7 +101,7 @@ export function resolveBarricadeShatter(
   world.spawnShockwave(prop.x + cosA * 24, prop.y + sinA * 24, 96, '#f59e0b', 0.28);
   world.spawnDirectionalParticles(prop.x, prop.y, cosA, sinA, '#cbd5e1', 18, 280, 0.72);
   world.addFloorDecal(prop.x, prop.y, 'crack', '#09090b', 28, 0.5);
-  world.spawnFloatingText(prop.x, prop.y - 32, '¡METRALLA!', '#fbbf24', 1.0);
+  world.spawnFloatingText(prop.x, prop.y - 32, '¡METRALLA!', '#fbbf24', 'callout', 1.0);
 
   const actor = world.getPlayerBySlot(attackerSlot) ?? world.player;
   world.withPlayer(actor, () => {
@@ -154,7 +156,7 @@ export function resolvePillarCollapse(world: World, prop: TacticalPropEntity, on
   world.spawnShockwave(midX, midY, 108, '#d92638', 0.36);
   world.spawnParticles(midX, midY, '#cbd5e1', 22, 260, [2.4, 5.4]);
   world.addFloorDecal(midX, midY, 'crack', '#09090b', 42, 0.58);
-  world.spawnFloatingText(midX, midY - 26, '¡APLASTAMIENTO!', '#fbbf24', 1.12);
+  world.spawnFloatingText(midX, midY - 26, '¡APLASTAMIENTO!', '#fbbf24', 'callout', 1.12);
 
   const actor = world.getPlayerBySlot(prop.triggeredBySlot) ?? world.player;
   world.withPlayer(actor, () => {
@@ -211,7 +213,7 @@ export function resolveElementalRelay(world: World, prop: TacticalPropEntity): v
         prevX = e.x;
         prevY = e.y;
       }
-      world.spawnFloatingText(prop.x, prop.y - 34, 'ARCO VOLTAICO', '#38bdf8', 1.05);
+      world.spawnFloatingText(prop.x, prop.y - 34, 'ARCO VOLTAICO', '#38bdf8', 'callout', 1.05);
     } else if (b === 'lava') {
       world.spawnShockwave(prop.x, prop.y, 158, '#f97316', 0.36);
       world.spawnParticles(prop.x, prop.y, '#f97316', 24, 260, [2.4, 5.2]);
@@ -232,7 +234,7 @@ export function resolveElementalRelay(world: World, prop: TacticalPropEntity): v
       for (const v of world.playersInCircle(prop.x, prop.y, 68)) {
         world.withPlayer(v, () => world.damagePlayer(1, 'Brasero de Magma'));
       }
-      world.spawnFloatingText(prop.x, prop.y - 34, 'ONDA ÍGNEA', '#fb923c', 1.05);
+      world.spawnFloatingText(prop.x, prop.y - 34, 'ONDA ÍGNEA', '#fb923c', 'callout', 1.05);
     } else if (b === 'ice') {
       world.spawnShockwave(prop.x, prop.y, 164, '#2ea893', 0.36);
       world.spawnParticles(prop.x, prop.y, '#bae6fd', 22, 230, [2.2, 4.8]);
@@ -252,7 +254,7 @@ export function resolveElementalRelay(world: World, prop: TacticalPropEntity): v
         }
       }
       for (const v of world.playersInCircle(prop.x, prop.y, 64)) v.freezeTimer = Math.max(v.freezeTimer, 1.4);
-      world.spawnFloatingText(prop.x, prop.y - 34, 'PRISMA CRIOGÉNICO', '#7dd3fc', 1.05);
+      world.spawnFloatingText(prop.x, prop.y - 34, 'PRISMA CRIOGÉNICO', '#7dd3fc', 'callout', 1.05);
     } else if (b === 'toxic') {
       world.spawnShockwave(prop.x, prop.y, 154, '#b8cc2e', 0.36);
       world.spawnParticles(prop.x, prop.y, '#a3e635', 22, 210, [2.2, 4.6]);
@@ -273,7 +275,7 @@ export function resolveElementalRelay(world: World, prop: TacticalPropEntity): v
         }
       }
       for (const v of world.playersInCircle(prop.x, prop.y, 64)) v.poisonTimer = Math.max(v.poisonTimer, 1.2);
-      world.spawnFloatingText(prop.x, prop.y - 34, 'CORROSIÓN SÉPTICA', '#b8cc2e', 1.05);
+      world.spawnFloatingText(prop.x, prop.y - 34, 'CORROSIÓN SÉPTICA', '#b8cc2e', 'callout', 1.05);
     } else {
       world.spawnShockwave(prop.x, prop.y, 210, '#be1847', 0.38);
       world.spawnParticles(prop.x, prop.y, '#e879f9', 22, 240, [2.2, 4.6]);
@@ -304,7 +306,7 @@ export function resolveElementalRelay(world: World, prop: TacticalPropEntity): v
           clampEntityToArena(v, world.room);
         }
       }
-      world.spawnFloatingText(prop.x, prop.y - 34, 'TRACCIÓN DE VACÍO', '#e879f9', 1.05);
+      world.spawnFloatingText(prop.x, prop.y - 34, 'TRACCIÓN DE VACÍO', '#e879f9', 'callout', 1.05);
     }
   });
   world.bus.emit('tacticalPropTriggered', {

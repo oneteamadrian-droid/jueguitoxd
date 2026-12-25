@@ -4,6 +4,7 @@
  * Delegates Peak Moment ignition/pulse, thermal vent, and MP-cycle reactions to `synergyPeakMoments.ts`.
  * Pure headless TypeScript: deterministic (SeededRng only), zero DOM, zero-alloc per 60 Hz tick.
  */
+import { HEAL_HEX } from '../data/visualPalette';
 import { tryConsumeRoomCombatHeal } from '../core/combat/combatCaps';
 import { runGuardedProc, tickProcCooldowns } from '../core/combat/procExecutionContext';
 import type { EnemyEntity, PlayerEntity, ProjectileEntity } from '../core/types';
@@ -71,7 +72,7 @@ export function tickSynergyCombatRuntime(world: World, player: PlayerEntity, dt:
     } else if (rt.mpCycleDippedLow && ratio >= SYNERGY_COMBAT_VALUES.mpCycleHighRatio) {
       rt.mpCycleDippedLow = false;
       rt.mpCycleArmed = true;
-      world.spawnFloatingText(player.x, player.y - 34, 'SOBRETENSIÓN ARCANA', '#38bdf8', 0.96);
+      world.spawnFloatingText(player.x, player.y - 34, 'SOBRETENSIÓN ARCANA', '#38bdf8', 'callout', 0.96);
       onMpCycleCompleted(world, player, rt);
     }
   }
@@ -332,7 +333,7 @@ export function onSynergyEnemyHit(
     if (!enemy.dying && enemy.hp > 0 && hpRatio <= SYNERGY_COMBAT_VALUES.critExecuteNonBossRatio) {
       if (!enemy.isBoss) {
         runGuardedProc(world.runtime.procContext, () => world.damageEnemy(enemy, enemy.hp + 99, 0, 0, false));
-        world.spawnFloatingText(enemy.x, enemy.y - 26, '¡SENTENCIA! +12 MP', '#f59e0b', 1.05);
+        world.spawnFloatingText(enemy.x, enemy.y - 26, '¡SENTENCIA! +12 MP', '#f59e0b', 'callout', 1.05);
       } else {
         enemy.fractureTimer = Math.max(enemy.fractureTimer ?? 0, 3.5);
       }
@@ -368,7 +369,7 @@ export function onSynergyEnemyKilled(world: World, player: PlayerEntity, enemy: 
     runGuardedProc(world.runtime.procContext, () => {
       world.detonateExplosion(enemy.x, enemy.y, 102, scalePassiveProcDamage(34, 14), 0, 'explosive', false);
     });
-    if (player.hp < player.maxHp) tryConsumeRoomCombatHeal(world, player, 1, '+1 HP PACTO CARMESÍ', '#e11d48');
+    if (player.hp < player.maxHp) tryConsumeRoomCombatHeal(world, player, 1, '+1 HP PACTO CARMESÍ', HEAL_HEX);
     advancePeakMomentCharge(world, player, 'blood_vampiric', 1);
   } else if (rt.tiers.blood_vampiric >= SYNERGY_TIER_THRESHOLDS[2] && (enemy.bleedTimer ?? 0) > 0) {
     advancePeakMomentCharge(world, player, 'blood_vampiric', 1);

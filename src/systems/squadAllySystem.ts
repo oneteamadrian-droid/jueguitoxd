@@ -9,6 +9,7 @@
  *   28 damage + 0.6s stun) at the nearest enemy.
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
+import { FRIENDLY_WARM_HEX } from '../data/visualPalette';
 import type { CampaignActId } from '../data/campaignActs';
 import {
   ILSA_SHIELD_PULSE,
@@ -253,6 +254,7 @@ export function resolveSquadBreachDecision(
       local.y - 42,
       `✦ ${SQUAD_ALLY_MAP[allyId].callsign} RESISTE · -30% CD`,
       SQUAD_ALLY_MAP[allyId].accentColor,
+      'callout',
       1.15,
     );
     return { ok: true, outcome, allyId };
@@ -278,8 +280,8 @@ export function resolveSquadBreachDecision(
   }
 
   const local = world.getLocalPlayer();
-  world.spawnShockwave(local.x, local.y, 110, '#f43f5e', 0.34);
-  world.spawnFloatingText(local.x, local.y - 44, '▲ COMPUERTA CERRADA · CURA TOTAL +25% DAÑO', '#f43f5e', 1.18);
+  world.spawnShockwave(local.x, local.y, 110, FRIENDLY_WARM_HEX, 0.34);
+  world.spawnFloatingText(local.x, local.y - 44, '▲ COMPUERTA CERRADA · CURA TOTAL +25% DAÑO', '#fbbf24', 'callout', 1.18);
   return { ok: true, outcome, allyId };
 }
 

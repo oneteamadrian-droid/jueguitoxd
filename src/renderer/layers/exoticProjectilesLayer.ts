@@ -1,7 +1,8 @@
 import type { ProjectileEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { WEAPON_META_MAP } from '../../core/config';
-import { INK, lerp } from './drawUtils';
+import { avoidDangerHue, FRIENDLY_WARM_HEX } from '../../data/visualPalette';
+import { INK, lerp, playerProjectileColor } from './drawUtils';
 
 /**
  * Renders exotic Soul Knight / Isaac-inspired projectiles:
@@ -11,7 +12,7 @@ import { INK, lerp } from './drawUtils';
  * - cryo_arrow: icy lance / dart
  * - acid_flask: parabolic plague jar or brass clockwork mine
  * - flame: sharp ember diamond
- * - blood_bolt: jagged crimson arterial shard
+ * - blood_bolt: jagged amber arterial shard (red is reserved for enemy fire)
  * Returns true if the projectile was drawn here.
  */
 const BOLT_EDGE = 'rgba(4, 6, 12, 0.45)';
@@ -29,7 +30,7 @@ export function drawExoticProjectile(
   if (proj.kind === 'sawblade') {
     ctx.translate(px, py);
     ctx.rotate(clock * 18);
-    ctx.fillStyle = proj.relicTint ?? '#cbd5e1';
+    ctx.fillStyle = avoidDangerHue(proj.relicTint ?? '#cbd5e1');
     ctx.strokeStyle = BOLT_EDGE;
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -44,7 +45,7 @@ export function drawExoticProjectile(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#d92638';
+    ctx.fillStyle = FRIENDLY_WARM_HEX;
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.35, 0, Math.PI * 2);
     ctx.fill();
@@ -54,7 +55,7 @@ export function drawExoticProjectile(
   if (proj.kind === 'chakram') {
     ctx.translate(px, py);
     ctx.rotate(clock * (proj.splashRadius === 1 ? 22 : 14));
-    const col = proj.relicTint ?? proj.color;
+    const col = playerProjectileColor(proj);
     if (proj.splashRadius === 1) {
       ctx.strokeStyle = '#f5f1e6';
       ctx.lineWidth = 1.6;
@@ -104,7 +105,7 @@ export function drawExoticProjectile(
   if (proj.kind === 'cryo_arrow') {
     ctx.translate(px, py);
     ctx.rotate(ang);
-    ctx.fillStyle = proj.relicTint ?? '#7dd3fc';
+    ctx.fillStyle = avoidDangerHue(proj.relicTint ?? '#7dd3fc');
     ctx.strokeStyle = BOLT_EDGE;
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -129,7 +130,7 @@ export function drawExoticProjectile(
 
     ctx.translate(px, py - arcLift);
     ctx.rotate(clock * 8);
-    ctx.fillStyle = proj.color;
+    ctx.fillStyle = playerProjectileColor(proj);
     ctx.strokeStyle = BOLT_EDGE;
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -144,7 +145,7 @@ export function drawExoticProjectile(
   if (proj.kind === 'flame') {
     ctx.translate(px, py);
     ctx.rotate(ang);
-    ctx.fillStyle = proj.relicTint ?? '#f97316';
+    ctx.fillStyle = avoidDangerHue(proj.relicTint ?? '#f97316');
     ctx.strokeStyle = BOLT_EDGE;
     ctx.lineWidth = 1.1;
     ctx.beginPath();
@@ -165,7 +166,7 @@ export function drawExoticProjectile(
   if (proj.kind === 'blood_bolt') {
     ctx.translate(px, py);
     ctx.rotate(ang);
-    ctx.fillStyle = '#e11d48';
+    ctx.fillStyle = playerProjectileColor(proj);
     ctx.strokeStyle = BOLT_EDGE;
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -176,7 +177,7 @@ export function drawExoticProjectile(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#fda4af';
+    ctx.fillStyle = '#f5f1e6';
     ctx.fillRect(-r * 0.3, -1.3, r * 1.5, 2.6);
     return true;
   }

@@ -1,3 +1,4 @@
+import { avoidDangerHue } from '../data/visualPalette';
 import { capCritChance, capCritMultiplier, PROC_AND_CADENCE_CAPS } from '../core/combat/combatCaps';
 import { invalidatePlayerStatCache } from '../core/combat/playerStatCache';
 import { tickProcCooldowns } from '../core/combat/procExecutionContext';
@@ -180,8 +181,8 @@ export function grantRelic(world: World, player: PlayerEntity, relicId: RelicId)
 
   const newlyActivated = computeActiveTagSynergies(player.relics).filter((s) => !prevSynergyIds.has(s.id));
 
-  world.spawnParticles(player.x, player.y, def.accentColor, 18, 220, [2.2, 4.8]);
-  world.spawnShockwave(player.x, player.y, 76, def.accentColor, 0.28);
+  world.spawnParticles(player.x, player.y, avoidDangerHue(def.accentColor), 18, 220, [2.2, 4.8]);
+  world.spawnShockwave(player.x, player.y, 76, avoidDangerHue(def.accentColor), 0.28);
 
   if (newlyActivated.length > 0) {
     const primarySyn = newlyActivated[newlyActivated.length - 1];
@@ -199,6 +200,7 @@ export function grantRelic(world: World, player: PlayerEntity, relicId: RelicId)
       player.y - 44,
       `¡${tierTag}: ${primarySyn.name.toUpperCase()}!`,
       primarySyn.accentColor,
+      'callout',
       1.18,
     );
   } else {
@@ -215,6 +217,7 @@ export function grantRelic(world: World, player: PlayerEntity, relicId: RelicId)
       player.y - 36,
       `${def.glyph} ${def.name.toUpperCase()}`,
       def.accentColor,
+      'callout',
       1.04,
     );
   }

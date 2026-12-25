@@ -27,6 +27,15 @@ export const VISUAL_PALETTE_BALANCE = {
 
 export const HERO_ROLE_HEX = '#f4a8f4';
 export const DANGER_ROLE_HEX = '#fff6b8';
+/** Reserved for what damages the player: heavy telegraphs, hostile hits, lost HP. */
+export const PLAYER_THREAT_HEX = '#f43f5e';
+/** The player's own rockets and blasts. */
+export const PLAYER_ROCKET_HEX = '#f59e0b';
+/** The player's own blades and slash waves. */
+export const PLAYER_SLASH_HEX = '#bae6fd';
+/** Warm friendly tone that replaces red accents on anything harmless to the player. */
+export const FRIENDLY_WARM_HEX = '#fbbf24';
+export const HEAL_HEX = '#34d399';
 export const PICKUP_ROLE_HEX = '#e8b84b';
 export const UI_ROLE_HEX = '#cfd6e0';
 
@@ -127,6 +136,32 @@ export function hexToHue(hex: string): number {
 export function hueDistanceDeg(hueA: number, hueB: number): number {
   const diff = Math.abs((((hueA - hueB) % 360) + 360) % 360);
   return diff > 180 ? 360 - diff : diff;
+}
+
+const DANGER_HUE_HALF_WIDTH_DEG = 18;
+const DANGER_MIN_SATURATION = 0.3;
+const dangerHueCache = new Map<string, boolean>();
+
+/** True for the crimson/rose/red family that players read as "this hurts me". */
+export function isDangerHue(hex: string): boolean {
+  const cached = dangerHueCache.get(hex);
+  if (cached !== undefined) return cached;
+  let result = false;
+  if (/^#[0-9a-f]{6}$/i.test(hex)) {
+    const [r, g, b] = parseHexRgb(hex);
+    const max = Math.max(r, g, b);
+    const saturation = max > 0 ? (max - Math.min(r, g, b)) / max : 0;
+    result =
+      saturation >= DANGER_MIN_SATURATION &&
+      hueDistanceDeg(hexToHue(hex), hexToHue(PLAYER_THREAT_HEX)) <= DANGER_HUE_HALF_WIDTH_DEG;
+  }
+  dangerHueCache.set(hex, result);
+  return result;
+}
+
+/** Keeps a colour unless it reads as danger, in which case it returns the friendly fallback. */
+export function avoidDangerHue(hex: string, fallback: string = FRIENDLY_WARM_HEX): string {
+  return isDangerHue(hex) ? fallback : hex;
 }
 
 function srgbToLinear(c: number): number {

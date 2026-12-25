@@ -187,6 +187,7 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
       world.room.height * 0.5 - 70,
       `${meta.icon} ${meta.name.toUpperCase()}`,
       meta.accentColor,
+      'callout',
       1.18,
     );
   } else {
@@ -195,6 +196,7 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
       world.room.height * 0.5 - 70,
       `⚔ ${plan.composition.name.toUpperCase()}`,
       '#c9973e',
+      'callout',
       1.08,
     );
   }

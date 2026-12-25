@@ -318,11 +318,12 @@ export function onFallenEchoKilled(world: World, enemy: EnemyEntity): FallenEcho
 
   world.spawnShockwave(enemy.x, enemy.y, 110, ELEMENTAL_LIGHT_HEX.void, 0.36);
   world.spawnParticles(enemy.x, enemy.y, SQUAD_ALLY_MAP[allyId].accentColor, 16, 240, [2.0, 4.8]);
-  world.spawnFloatingText(
+  world.spawnLocalFloatingText(
     enemy.x,
     enemy.y - enemy.radius - 34,
     `⚒ +${slag} ESCORIA · ${FALLEN_ECHO_NAMES[allyId]}`,
     ELEMENTAL_LIGHT_HEX.void,
+    'callout',
     1.12,
   );
   return { awarded: true, allyId, slag };

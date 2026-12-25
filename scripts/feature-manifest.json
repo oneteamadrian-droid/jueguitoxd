@@ -175,6 +175,11 @@
     { "feature": "Fallen Echo Spectral Rim, Nameplate & Satchel Renderer", "file": "src/renderer/layers/fallenEchoLayer.ts", "symbol": "drawFallenEchoNameplate" },
     { "feature": "Co-op Guest Hydration: Reinforcement Telegraphs, Squad Ally & Fallen Echo", "file": "src/core/net/snapshotEncounterApplier.ts", "symbol": "applyNetEncounterSnapshot" },
     { "feature": "Co-op Encounter Wire Codec (Telegraphs, Squad Ally, Echo Charges)", "file": "src/engine/net/encounterNetCodec.ts", "symbol": "encodeEncounterWire" },
-    { "feature": "Shared Host/Guest Combat Presentation FX (Reinforcements, Ally & Echo Abilities)", "file": "src/core/net/combatPresentationFx.ts", "symbol": "emitCombatPresentationFx" }
+    { "feature": "Shared Host/Guest Combat Presentation FX (Reinforcements, Ally & Echo Abilities)", "file": "src/core/net/combatPresentationFx.ts", "symbol": "emitCombatPresentationFx" },
+
+    { "feature": "Floating Text Categories (Damage Merge, Callout Queue, Warnings First)", "file": "src/core/world/floatingTexts.ts", "symbol": "spawnFloatingText" },
+    { "feature": "Floating Text Layer (Callout Lane & On-Screen Warnings)", "file": "src/renderer/layers/floatingTextLayer.ts", "symbol": "drawFloatingTexts" },
+    { "feature": "Danger Hue Reserved For Threats", "file": "src/data/visualPalette.ts", "symbol": "avoidDangerHue" },
+    { "feature": "Player Shot Colours (Amber Rockets, Steel Slashes)", "file": "src/renderer/layers/drawUtils.ts", "symbol": "playerProjectileColor" }
   ]
 }

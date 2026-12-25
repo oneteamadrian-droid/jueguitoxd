@@ -211,7 +211,7 @@ function runTriggerEffect(
       case 'aegis_ward': {
         player.equipmentShieldCharges = EQUIPMENT_BALANCE.maxGearShieldCharges;
         player.equipmentShieldRegenTimer = 0;
-        world.spawnFloatingText(player.x, player.y - 28, 'ESCUDO DE EQUIPO', '#2ea893', 0.95);
+        world.spawnFloatingText(player.x, player.y - 28, 'ESCUDO DE EQUIPO', '#2ea893', 'callout', 0.95);
         break;
       }
       case 'stealth_ambush': {
@@ -341,7 +341,7 @@ function tryAwardGearDrop(world: World, source: GearDropSource, x: number, y: nu
   const tpl = EQUIPMENT_TEMPLATE_MAP[dropped.templateId];
   const title = formatEquipmentInstanceTitle(dropped);
   world.spawnParticles(x, y, meta.color, 14, 210, [2.2, 4.4]);
-  world.spawnFloatingText(x, y - 34, `⛨ ${title.toUpperCase()}`, meta.color, 1.05);
+  world.spawnFloatingText(x, y - 34, `⛨ ${title.toUpperCase()}`, meta.color, 'callout', 1.05);
   world.relicBanner = {
     title: `${tpl?.glyph ?? '⛨'} EQUIPO: ${title.toUpperCase()}`,
     subtitle: `${meta.label} · Guardado en Inventario (${world.rpgProfile.gearInventory.length}/${EQUIPMENT_BALANCE.maxInventorySize})`,
@@ -372,7 +372,7 @@ export function onEquipmentPlayerDamageAbsorb(world: World, player: PlayerEntity
   player.equipmentShieldRegenTimer = +(14.0 * SUSTAIN_CAPS.regenShieldCooldownMult).toFixed(1);
   player.invulnTimer = Math.max(player.invulnTimer, 0.45);
   world.spawnShockwave(player.x, player.y, 82, '#2ea893', 0.25);
-  world.spawnFloatingText(player.x, player.y - 28, 'RESGUARDO DE CORAZA', '#2ea893', 1.0);
+  world.spawnFloatingText(player.x, player.y - 28, 'RESGUARDO DE CORAZA', '#2ea893', 'callout', 1.0);
   onRuneAndDoctrineShieldAbsorbed(world, player);
   return true;
 }

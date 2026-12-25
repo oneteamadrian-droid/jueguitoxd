@@ -221,7 +221,7 @@ export function updateActiveEliteAffixTick(
         });
         world.spawnShockwave(enemy.x, enemy.y, ACTIVE_AFFIX_CONSTANTS.suppressorRadiusPx, '#38bdf8', 0.34);
         if (swept > 0) {
-          world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 20, `◎ SUPRESIÓN (${swept})`, '#38bdf8', 0.92);
+          world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 20, `◎ SUPRESIÓN (${swept})`, '#38bdf8', 'damage', 0.92);
         }
         st.cooldown = ACTIVE_AFFIX_CONSTANTS.suppressorIntervalSec;
       }
@@ -292,7 +292,7 @@ export function updateActiveEliteAffixTick(
           });
         }
         world.spawnShockwave(enemy.x, enemy.y, 72, '#f43f5e', 0.28);
-        world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, '✦ EMBOSCADA', '#f43f5e', 0.96);
+        world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, '✦ EMBOSCADA', '#f43f5e', 'warning', 0.96);
         st.cooldown = ACTIVE_AFFIX_CONSTANTS.hunterCooldownSec;
         st.blinkTargetX = undefined;
         st.blinkTargetY = undefined;
@@ -403,10 +403,10 @@ export function checkFrontalShieldReflection(
         pierceLeft: 0,
         color: '#c084fc',
       });
-      world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 14, '◈ REFLEJO', '#c084fc', 0.86);
+      world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 14, '◈ REFLEJO', '#c084fc', 'damage', 0.86);
     }
   } else {
-    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 14, 'BLOQUEADO · FLANQUEA', '#38bdf8', 0.82);
+    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 14, 'BLOQUEADO · FLANQUEA', '#38bdf8', 'damage', 0.82);
   }
   return true;
 }
@@ -420,7 +420,7 @@ export function breakOverchargeShieldOnCounter(world: World, enemy: EnemyEntity)
   enemy.reflexWindowTimer = Math.max(enemy.reflexWindowTimer, 0.9);
   enemy.feintTimestampMs = world.roomElapsedTime * 1000;
   world.spawnShockwave(enemy.x, enemy.y, enemy.radius + 54, '#fde047', 0.3);
-  world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 20, '¡ÉGIDA ROTA!', '#fde047', 1.08);
+  world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 20, '¡ÉGIDA ROTA!', '#fde047', 'damage', 1.08);
   return true;
 }
 

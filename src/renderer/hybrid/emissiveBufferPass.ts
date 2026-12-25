@@ -10,7 +10,7 @@ import type { ObstacleRect, RoomLayout } from '../../core/types';
 import { getWorldTacticalProps } from '../../core/world/tacticalRoomProps';
 import type { World } from '../../core/World';
 import { RUN_FANTASY_MAP } from '../../data/runFantasies';
-import { ELEMENTAL_LIGHT_HEX, type BloomQuality, type ElementalKind } from '../../data/visualPalette';
+import { ELEMENTAL_LIGHT_HEX, PLAYER_SLASH_HEX, PLAYER_THREAT_HEX, type BloomQuality, type ElementalKind } from '../../data/visualPalette';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import type { Camera } from '../../engine/Camera';
 import type { EnemyEncounterVisualSnapshot } from '../../systems/telegraphSystem';
@@ -31,7 +31,7 @@ import { drawCombatPhysicsEmissiveForWorld } from '../layers/combatPhysicsDebris
 import type { CombatCameraView } from '../combatCameraChoreography';
 import { resolveEnemyElement, resolveSynergySurge } from '../layers/combatDynamicLights';
 import { drawMortarTelegraphs } from '../layers/combatFieldLayer';
-import { lerp } from '../layers/drawUtils';
+import { lerp, playerProjectileColor } from '../layers/drawUtils';
 import { drawLivingFloorEmissives } from '../layers/livingFloorSurfacesLayer';
 import { drawUnifiedTelegraphsEmissive } from '../layers/unifiedTelegraphLayer';
 
@@ -353,7 +353,7 @@ function drawWorldLiveEmissives(
   }
   for (let i = 0; i < world.slashes.length; i++) {
     const s = world.slashes[i]; const r = Math.max(0, s.life / Math.max(0.01, s.maxLife));
-    ctx.strokeStyle = '#fde68a'; ctx.lineWidth = Math.max(2.5, 5.5 * r); ctx.globalAlpha = r * 0.92;
+    ctx.strokeStyle = s.hostile ? PLAYER_THREAT_HEX : PLAYER_SLASH_HEX; ctx.lineWidth = Math.max(2.5, 5.5 * r); ctx.globalAlpha = r * 0.92;
     ctx.beginPath(); ctx.arc(s.x, s.y, s.radius * 0.9, s.angle - s.arc * 0.48, s.angle + s.arc * 0.48); ctx.stroke();
   }
   for (let i = 0; i < world.beamFlashes.length; i++) {
@@ -369,7 +369,7 @@ function drawWorldLiveEmissives(
   world.projectiles.forEachActive((proj) => {
     const px = lerp(proj.prevX, proj.x, alpha); const py = lerp(proj.prevY, proj.y, alpha);
     const isHeavy = Boolean(proj.isHeavyTelegraph || proj.damageAmount >= 2);
-    ctx.fillStyle = proj.owner === 'enemy' ? (isHeavy ? '#ff4d6d' : proj.color) : (proj.relicTint ?? proj.color);
+    ctx.fillStyle = proj.owner === 'enemy' ? (isHeavy ? '#ff4d6d' : proj.color) : playerProjectileColor(proj);
     ctx.globalAlpha = proj.owner === 'enemy' ? 0.96 : 0.88;
     ctx.beginPath(); ctx.arc(px, py, Math.max(2.6, proj.radius * (isHeavy ? 1.55 : 1.2)), 0, Math.PI * 2); ctx.fill();
   });

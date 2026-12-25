@@ -6,6 +6,7 @@ import {
   drawDiegeticCircleGroundHalo,
   isImpactLockFlashActive,
 } from './diegeticTelegraphPrimitives';
+import { PLAYER_SLASH_HEX, PLAYER_THREAT_HEX } from '../../data/visualPalette';
 import { drawContactShadow, INK } from './drawUtils';
 import { drawOrganicShockwaves, drawOrganicStatusZones } from './organicVfxLayer';
 import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
@@ -290,7 +291,7 @@ export function drawSlashes(ctx: CanvasRenderingContext2D, world: World): void {
     ctx.fill();
 
     ctx.globalAlpha = ratio * 0.46;
-    ctx.fillStyle = '#d92638';
+    ctx.fillStyle = s.hostile ? PLAYER_THREAT_HEX : PLAYER_SLASH_HEX;
     ctx.beginPath();
     ctx.arc(0, 0, s.radius, start, end);
     ctx.arc(0, 0, s.radius * 0.46, end, start, true);
@@ -305,7 +306,7 @@ export function drawSlashes(ctx: CanvasRenderingContext2D, world: World): void {
     ctx.arc(0, 0, s.radius * 0.94, start + 0.05, end - 0.05);
     ctx.stroke();
 
-    ctx.strokeStyle = '#c9973e';
+    ctx.strokeStyle = s.hostile ? '#c9973e' : '#7dd3fc';
     ctx.lineWidth = 2.4 * ratio + 1;
     ctx.beginPath();
     ctx.arc(0, 0, s.radius * 0.78, start + 0.12, end - 0.12);

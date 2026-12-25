@@ -52,7 +52,7 @@ export function checkNewArchetypeOrAffixShieldBlock(
     const facing = enemy.verbState?.shieldFacingAngle ?? enemy.angle;
     if (Math.abs(normalizeAngleDiff(impactFromAng, facing)) <= NEW_ARCHETYPE_PARAMS.aegisLancer.shieldHalfAngleRad) {
       world.spawnDirectionalParticles(proj.x, proj.y, Math.cos(impactFromAng), Math.sin(impactFromAng), '#fbbf24', 7, 210);
-      world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 16, 'CLANG · FLANQUEA', '#38bdf8', 0.84);
+      world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 16, 'CLANG · FLANQUEA', '#38bdf8', 'damage', 0.84);
       world.bus.emit('shieldClanged', { enemyId: enemy.id, x: proj.x, y: proj.y });
       return true;
     }
@@ -66,7 +66,7 @@ export function checkNewArchetypeOrAffixShieldBlock(
     const hitPlate2 = Math.abs(normalizeAngleDiff(impactFromAng, baseAngle + Math.PI)) <= plateHalf;
     if (hitPlate1 || hitPlate2) {
       world.spawnDirectionalParticles(proj.x, proj.y, Math.cos(impactFromAng), Math.sin(impactFromAng), '#fbbf24', 6, 195);
-      world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 16, '⛨ PLACA BLOQUEA', '#fbbf24', 0.82);
+      world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 16, '⛨ PLACA BLOQUEA', '#fbbf24', 'damage', 0.82);
       world.bus.emit('shieldClanged', { enemyId: enemy.id, x: proj.x, y: proj.y });
       return true;
     }
@@ -135,7 +135,7 @@ function grantMeleeParrySuccessRewards(
 
     world.spawnShockwave(impactX, impactY, 94, '#fef08a', 0.28);
     world.spawnParticles(impactX, impactY, '#fef08a', 14, 250, [2.2, 4.6]);
-    world.spawnFloatingText(player.x, player.y - 40, callout, '#fde047', 1.15);
+    world.spawnFloatingText(player.x, player.y - 40, callout, '#fde047', 'callout', 1.15);
     onMeleeDeflectRelics(world, player, 1);
     onClassSkillMeleeOrParry(world, player, 0, 1);
     onSynergyParrySuccess(world, player, rt?.meleeDmg ?? player.stats.meleeDamage);
@@ -383,14 +383,14 @@ export function detonateVolatileHuskBlast(world: World, husk: EnemyEntity): void
     if (ally.shield > 0) {
       ally.shield = 0;
       world.bus.emit('shieldBroken', { enemyId: ally.id, x: ally.x, y: ally.y });
-      world.spawnFloatingText(ally.x, ally.y - ally.radius - 16, '¡ESCUDO ROTO!', '#38bdf8', 1.05);
+      world.spawnFloatingText(ally.x, ally.y - ally.radius - 16, '¡ESCUDO ROTO!', '#38bdf8', 'damage', 1.05);
     }
     if (ally.archetype === 'aegis_lancer') {
       const avs = (ally.verbState ??= {});
       avs.shieldBrokenTimer = Math.max(avs.shieldBrokenTimer ?? 0, cfg.shieldBreakSec);
       ally.fractureTimer = Math.max(ally.fractureTimer ?? 0, cfg.shieldBreakSec);
       world.bus.emit('shieldBroken', { enemyId: ally.id, x: ally.x, y: ally.y });
-      world.spawnFloatingText(ally.x, ally.y - ally.radius - 18, '¡ESCUDO QUEBRADO!', '#fbbf24', 1.08);
+      world.spawnFloatingText(ally.x, ally.y - ally.radius - 18, '¡ESCUDO QUEBRADO!', '#fbbf24', 'damage', 1.08);
     }
 
     // Interrupt active T3 channels (e.g. Rift Siphon)
@@ -453,7 +453,7 @@ export function tickNullSentinelRings(world: World, dt: number): void {
         p.triggerHeat = Math.min(1, +((p.triggerHeat ?? 0) + cfg.heatAdd).toFixed(4));
         p.lowManaFlashTimer = Math.max(p.lowManaFlashTimer, 0.35);
         world.spawnParticles(p.x, p.y, '#22d3ee', 8, 160, [1.8, 3.6]);
-        world.spawnFloatingText(p.x, p.y - 28, `-${cfg.manaDrain} MP · +25% CALOR`, '#6366f1', 0.96);
+        world.spawnFloatingText(p.x, p.y - 28, `-${cfg.manaDrain} MP · +25% CALOR`, '#6366f1', 'damage', 0.96);
       }
     }
   }

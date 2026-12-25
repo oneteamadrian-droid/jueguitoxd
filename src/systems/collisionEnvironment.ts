@@ -375,22 +375,22 @@ export function updateEnvironmentCollisions(
       const collector = target;
       if (p.kind === 'vitality') {
         if (isOrbOrRestHealingBlocked(world)) {
-          world.spawnFloatingText(p.x, p.y - 10, 'VOTO: SIN CURA', '#fbbf24', 0.92);
+          world.spawnFloatingText(p.x, p.y - 10, 'VOTO: SIN CURA', '#fbbf24', 'reward', 0.92);
         } else {
           collector.hp = Math.min(collector.maxHp, collector.hp + p.value);
           collector.trailHp = Math.max(collector.trailHp, collector.hp);
-          world.spawnFloatingText(p.x, p.y - 10, `+${p.value} Vida`, '#10b981', 1.0);
+          world.spawnFloatingText(p.x, p.y - 10, `+${p.value} Vida`, '#10b981', 'reward', 1.0);
           world.spawnParticles(p.x, p.y, '#10b981', 8, 150);
         }
       } else if (p.kind === 'mana') {
         world.withPlayer(collector, () => world.restoreMana(p.value, false));
-        world.spawnFloatingText(p.x, p.y - 10, `+${p.value} Maná`, '#38bdf8', 0.95);
+        world.spawnFloatingText(p.x, p.y - 10, `+${p.value} Maná`, '#38bdf8', 'reward', 0.95);
         world.spawnParticles(p.x, p.y, '#38bdf8', 8, 150);
       } else {
         const gained = Math.max(1, Math.round(p.value * goldMult * getGoldMultiplierFromRelics(collector)));
         world.shards += gained;
         world.addScore(gained * 5);
-        world.spawnFloatingText(p.x, p.y - 10, `+${gained} Oro`, '#fbbf24', 0.85);
+        world.spawnFloatingText(p.x, p.y - 10, `+${gained} Oro`, '#fbbf24', 'reward', 0.85);
         world.spawnParticles(p.x, p.y, '#f59e0b', 6, 130);
         if (collector.buildSnapshot?.itemBonuses.specialRules.has('gold_restores_mana')) {
           world.withPlayer(collector, () => world.restoreMana(4, false));

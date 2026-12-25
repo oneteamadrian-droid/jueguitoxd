@@ -317,7 +317,7 @@ export function onCrucibleDeathEchoParried(world: World, player: PlayerEntity, e
   if (hasActiveCrucibleMutator(world, 'mirror_protocol')) {
     player.dashCooldownTimer = 0;
     world.withPlayer(player, () => world.restoreMana(15, true));
-    world.spawnFloatingText(player.x, player.y - 48, '◈ PROTOCOLO ESPEJO · DASH +15 MP', '#e879f9', 1.08);
+    world.spawnFloatingText(player.x, player.y - 48, '◈ PROTOCOLO ESPEJO · DASH +15 MP', '#e879f9', 'callout', 1.08);
   }
   triggerEspejoRotoVolley(world, player, echoX, echoY);
 }
@@ -334,20 +334,20 @@ export function onCrucibleEnemyKilled(world: World, player: PlayerEntity, enemy:
         angle: ang, targetX: enemy.x + Math.cos(ang) * 120, targetY: enemy.y + Math.sin(ang) * 120,
         attackKind: 'radial', attackRadius: 96, timer: 0.9, maxTimer: 0.9, lockInFired: false, parried: false,
       });
-      world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 16, '◈ ECO ESPEJO 0.9s', '#e879f9', 0.96);
+      world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 16, '◈ ECO ESPEJO 0.9s', '#e879f9', 'warning', 0.96);
     }
   }
   if (enemy.isElite && !enemy.isBoss && hasActiveCrucibleMutator(world, 'elite_vanguard')) {
     if (world.rngs.loot.chance(0.5)) {
       const inv = (world.rpgProfile.runeInventory ??= {});
       inv.rune_sigil = (inv.rune_sigil ?? 0) + 1;
-      world.spawnFloatingText(enemy.x, enemy.y - 34, '♛ VANGUARDIA: +1 RUNA', '#c084fc', 1.05);
+      world.spawnFloatingText(enemy.x, enemy.y - 34, '♛ VANGUARDIA: +1 RUNA', '#c084fc', 'callout', 1.05);
     } else {
       const unlocked = RELIC_CATALOG.filter((r) => isCrucibleRelicUnlockedInSave(r.id));
       const pool = unlocked.filter((r) => r.rarity === 'rare' || r.rarity === 'epic');
       const pick = world.rngs.loot.pick(pool.length > 0 ? pool : unlocked);
       grantRelic(world, player, pick.id);
-      world.spawnFloatingText(enemy.x, enemy.y - 34, `♛ VANGUARDIA: ${pick.name.toUpperCase()}`, '#c084fc', 1.05);
+      world.spawnFloatingText(enemy.x, enemy.y - 34, `♛ VANGUARDIA: ${pick.name.toUpperCase()}`, '#c084fc', 'callout', 1.05);
     }
   }
   resolveSelloVanguardiaKill(world, player, enemy, c);

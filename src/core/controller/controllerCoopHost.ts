@@ -258,7 +258,7 @@ export function handlePlayerDisconnected(
   const snap = capturePeerReconnectSnapshot(w, slot);
   if (snap) getHostSecurity(state).grace.holdDisconnectedPeer(slot, snap, Date.now());
   const sec = Math.max(1, Math.round(graceMs / 1000));
-  w.spawnFloatingText(p.x, p.y - 30, `${p.name} reconectando… (${sec}s)`, '#c9973e', 1.0);
+  w.spawnFloatingText(p.x, p.y - 30, `${p.name} reconectando… (${sec}s)`, '#c9973e', 'callout', 1.0);
   emitHudNow(ctrl, state);
 }
 
@@ -304,7 +304,7 @@ export function handlePlayerReconnected(ctrl: GameController, state: ControllerS
   state.lastPrivateSent.delete(slot);
   sendPrivateStateForSlot(ctrl, state, slot);
 
-  w.spawnFloatingText(p.x, p.y - 30, `${p.name} reconectado`, '#2ea893', 1.0);
+  w.spawnFloatingText(p.x, p.y - 30, `${p.name} reconectado`, '#2ea893', 'callout', 1.0);
   emitHudNow(ctrl, state);
 }
 
@@ -321,7 +321,7 @@ export function handlePlayerLeft(ctrl: GameController, state: ControllerState, s
   secState.guard.clearClient(slot);
   secState.grace.pruneExpired(Date.now());
   state.session.draftQueue = state.session.draftQueue.filter((s) => s !== slot);
-  w.spawnFloatingText(gone.x, gone.y - 30, `${gone.name} se desconectó`, '#94a3b8', 1.0);
+  w.spawnFloatingText(gone.x, gone.y - 30, `${gone.name} se desconectó`, '#94a3b8', 'callout', 1.0);
   if (ctrl.fsm.is('upgrade') && w.modalOwnerSlot === slot) abandonModal(ctrl, state);
   emitHudNow(ctrl, state);
 }

@@ -173,7 +173,7 @@ export function equipMasteredWeaponInHub(world: World, weaponId: WeaponId, stora
   }
   p.activeWeapon = weaponId;
   recordCodexDiscovery('weapons', weaponId);
-  world.spawnFloatingText(p.x, p.y - 38, `⚒ ARMERÍA: ${WEAPON_META_MAP[weaponId].name.toUpperCase()}`, '#fbbf24', 1.1);
+  world.spawnLocalFloatingText(p.x, p.y - 38, `⚒ ARMERÍA: ${WEAPON_META_MAP[weaponId].name.toUpperCase()}`, '#fbbf24', 'callout', 1.1);
   return { ok: true };
 }
 
@@ -298,7 +298,7 @@ export function activateWorldWaypoint(
   const local = world.getLocalPlayer();
   world.spawnShockwave(wp.x, wp.y, 130, '#38bdf8', 0.36);
   world.spawnParticles(wp.x, wp.y, '#fde047', 20, 220, [2.2, 4.6]);
-  world.spawnFloatingText(local.x, local.y - 44, carried > 0 ? `✦ PUNTO ACTIVO · +${carried} AU ASEGURADOS` : `✦ PUNTO: ${wp.label.toUpperCase()}`, '#38bdf8', 1.16);
+  world.spawnFloatingText(local.x, local.y - 44, carried > 0 ? `✦ PUNTO ACTIVO · +${carried} AU ASEGURADOS` : `✦ PUNTO: ${wp.label.toUpperCase()}`, '#38bdf8', 'callout', 1.16);
   return { ok: true, securedNow: carried, waypoint: wp, save };
 }
 
@@ -346,7 +346,7 @@ export function tryReclaimRecoveryEcho(
   updateCachedWorldSaveV2(next, storage);
   world.spawnShockwave(echo.x, echo.y, 115, '#fde047', 0.34);
   world.spawnParticles(echo.x, echo.y, '#38bdf8', 22, 230, [2.2, 4.8]);
-  world.spawnFloatingText(echo.x, echo.y - 36, `✦ ECO RECUPERADO: +${amount} AU`, '#fde047', 1.2);
+  world.spawnFloatingText(echo.x, echo.y - 36, `✦ ECO RECUPERADO: +${amount} AU`, '#fde047', 'callout', 1.2);
   return { reclaimed: true, shards: amount };
 }
 

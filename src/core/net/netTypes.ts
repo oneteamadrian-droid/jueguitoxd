@@ -8,6 +8,7 @@ import type { SquadAllyId } from '../../data/squadAllies';
 import type { FallenEchoSatchelCharge } from '../../systems/fallenEchoSystem';
 import type { SquadAllyEntity, SquadAllyRunState } from '../../systems/squadAllySystem';
 import type { NetPlayerSynergyState } from '../../systems/synergyEvaluator';
+import type { FloatingTextCategory } from '../floatingTextTypes';
 import type {
   RpgAbilityModId,
   RpgAttributes,
@@ -135,6 +136,7 @@ export interface NetFxEvent {
   type:
     | CombatPresentationFxType
     | 'echo_spawn'
+    | 'text'
     | 'shot'
     | 'melee'
     | 'ability'
@@ -176,6 +178,10 @@ export interface NetFxEvent {
   phase?: number;
   taunt?: string;
   isBossRoom?: boolean;
+  /** Floating text (`type: 'text'`): same category, colour and size the host shows; `amount` merges hits. */
+  text?: string;
+  scale?: number;
+  category?: FloatingTextCategory;
   fantasyId?: RunFantasyId;
   tier?: 2 | 3 | 5;
   catalystId?: CatalystId;

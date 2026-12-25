@@ -87,6 +87,7 @@ export function deliverDoorReward(world: World): void {
     height * 0.5 - 56,
     `PREMIO · ${formatDoorReward(node.doorReward, mutated, graph.stageIndex)}`,
     PICKUP_ROLE_HEX,
+    'callout',
     1.2,
   );
 }

@@ -1,6 +1,6 @@
 import type { World } from '../../core/World';
-import { FEEL } from '../../data/feel';
-import { INK, lerp } from './drawUtils';
+import { avoidDangerHue, PLAYER_ROCKET_HEX, PLAYER_SLASH_HEX, PLAYER_THREAT_HEX } from '../../data/visualPalette';
+import { INK, lerp, playerProjectileColor } from './drawUtils';
 import { drawExoticProjectile } from './exoticProjectilesLayer';
 
 /**
@@ -61,7 +61,7 @@ export function drawProjectiles(ctx: CanvasRenderingContext2D, world: World, alp
     ctx.save();
     if (proj.owner === 'enemy') {
       const isHeavy = Boolean(proj.isHeavyTelegraph || proj.damageAmount >= 2);
-      const boltColor = isHeavy ? '#f43f5e' : proj.color;
+      const boltColor = isHeavy ? PLAYER_THREAT_HEX : proj.color;
       drawSharpTrail(ctx, px, py, proj.vx, proj.vy, boltColor, proj.radius * (isHeavy ? 1.25 : 1.0), isHeavy ? 26 : 20);
 
       const ang = Math.atan2(proj.vy, proj.vx);
@@ -116,7 +116,7 @@ export function drawProjectiles(ctx: CanvasRenderingContext2D, world: World, alp
       ctx.beginPath();
       ctx.arc(-6, 0, 16, -0.98, 0.98);
       ctx.stroke();
-      ctx.strokeStyle = '#d92638';
+      ctx.strokeStyle = PLAYER_SLASH_HEX;
       ctx.lineWidth = 6.2;
       ctx.beginPath();
       ctx.arc(-6, 0, 16, -0.94, 0.94);
@@ -143,7 +143,7 @@ export function drawProjectiles(ctx: CanvasRenderingContext2D, world: World, alp
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#d92638';
+      ctx.fillStyle = PLAYER_ROCKET_HEX;
       ctx.strokeStyle = INK;
       ctx.lineWidth = 2.8;
       ctx.beginPath();
@@ -165,7 +165,7 @@ export function drawProjectiles(ctx: CanvasRenderingContext2D, world: World, alp
       ctx.rotate(ang);
 
       // Sharp faceted hex-diamond plasma spear (zero blurry neon ball)
-      ctx.fillStyle = proj.relicTint ?? '#be1847';
+      ctx.fillStyle = playerProjectileColor(proj);
       ctx.strokeStyle = INK;
       ctx.lineWidth = 2.6;
       ctx.beginPath();
@@ -182,7 +182,7 @@ export function drawProjectiles(ctx: CanvasRenderingContext2D, world: World, alp
       ctx.fillStyle = '#f5f1e6';
       ctx.fillRect(-r * 0.55, -r * 0.28, r * 1.3, r * 0.56);
     } else if (proj.kind === 'stinger') {
-      const activeColor = proj.relicTint ?? '#e879f9';
+      const activeColor = avoidDangerHue(proj.relicTint ?? '#e879f9');
       drawSharpTrail(ctx, px, py, proj.vx, proj.vy, activeColor, proj.radius * 0.95, 30);
       const ang = Math.atan2(proj.vy, proj.vx);
       const r = proj.radius;
@@ -210,7 +210,7 @@ export function drawProjectiles(ctx: CanvasRenderingContext2D, world: World, alp
       // Exotic projectile rendered by exoticProjectilesLayer
     } else {
       // Player primary bolt: razor spearhead dart + dark ink outline + bright bone core
-      const activeColor = proj.relicTint ?? proj.color;
+      const activeColor = playerProjectileColor(proj);
       drawSharpTrail(
         ctx,
         px,
@@ -299,34 +299,4 @@ export function drawParticles(ctx: CanvasRenderingContext2D, world: World): void
     }
     ctx.restore();
   });
-}
-
-/**
- * Floating damage and callout numbers with heavy #060609 comic stroke and snappy impact pop.
- */
-export function drawFloatingTexts(ctx: CanvasRenderingContext2D, world: World): void {
-  const popWindow = FEEL.particles.damagePopDurationRatio;
-  ctx.save();
-  ctx.textAlign = 'center';
-  world.floatingTexts.forEachActive((ft) => {
-    const ratio = Math.max(0, ft.life / ft.maxLife);
-    const age = 1 - ratio;
-
-    let popMult = 1;
-    if (age < popWindow) {
-      const t = age / Math.max(0.01, popWindow);
-      const peakBoost = ft.scale >= 1.15 ? 0.42 : 0.22;
-      popMult = 1 + peakBoost * (1 - t) * (1 - t);
-    }
-
-    const fontSize = Math.max(11, Math.round(14 * ft.scale * popMult));
-    ctx.globalAlpha = Math.min(1, ratio * 1.48);
-    ctx.font = `800 ${fontSize}px "JetBrains Mono", ui-monospace, monospace`;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = ft.scale >= 1.15 ? 5.2 : 4.4;
-    ctx.strokeText(ft.text, ft.x, ft.y);
-    ctx.fillStyle = ft.color;
-    ctx.fillText(ft.text, ft.x, ft.y);
-  });
-  ctx.restore();
 }

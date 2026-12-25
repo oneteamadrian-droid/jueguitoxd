@@ -1,3 +1,4 @@
+import { avoidDangerHue, HEAL_HEX, PLAYER_SLASH_HEX } from '../../data/visualPalette';
 import { tryConsumeRoomCombatHeal } from '../../core/combat/combatCaps';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
@@ -56,12 +57,13 @@ export function firePrimaryMeleeWeapon(
             : 1.05;
   const slashAngle = player.aimAngle + (step === 0 ? -0.14 : step === 1 ? 0.14 : 0);
 
-  world.spawnSlashEffect(player.x, player.y, slashAngle, range, arcHalf * 2, meta.color);
+  const swingColor = avoidDangerHue(meta.color, PLAYER_SLASH_HEX);
+  world.spawnSlashEffect(player.x, player.y, slashAngle, range, arcHalf * 2, swingColor);
   world.addFloorDecal(
     player.x + dirX * (range * 0.45),
     player.y + dirY * (range * 0.45),
     'slash',
-    meta.color,
+    swingColor,
     step === 2 ? 28 : 20,
     0.26,
   );
@@ -70,7 +72,7 @@ export function firePrimaryMeleeWeapon(
     player.y + dirY * (range * 0.55),
     dirX,
     dirY,
-    meta.color,
+    swingColor,
     step === 2 ? 12 : 7,
     240,
   );
@@ -108,7 +110,7 @@ export function firePrimaryMeleeWeapon(
       if (meta.id === 'cryo_halberd' && e.freezeTimer > 0.2) {
         e.fractureTimer = Math.max(e.fractureTimer ?? 0, 3.0);
         world.restoreMana(10, false);
-        world.spawnFloatingText(e.x, e.y - 24, '¡QUIEBRE GÉLIDO!', '#7dd3fc', 0.9);
+        world.spawnFloatingText(e.x, e.y - 24, '¡QUIEBRE GÉLIDO!', '#7dd3fc', 'callout', 0.9);
       }
       world.damageEnemy(e, finalDmg, nx * knock, ny * knock, true);
       if (step === 2 && !e.dying) {
@@ -128,7 +130,7 @@ export function firePrimaryMeleeWeapon(
         if (step === 2 && e.attackState === 'windup' && !e.isBoss) {
           e.attackState = 'recovery';
           e.attackTimer = 0.45;
-          world.spawnFloatingText(e.x, e.y - 24, '¡INTERRUMPIDO!', '#d92638', 0.92);
+          world.spawnFloatingText(e.x, e.y - 24, '¡INTERRUMPIDO!', '#22d3ee', 'damage', 0.92);
         }
       }
       // Reaper Scythe 3rd-hit Execute Harvester (<= 22% HP non-boss execute + 16 MP)
@@ -136,7 +138,7 @@ export function firePrimaryMeleeWeapon(
         if (!e.isBoss && e.hp / Math.max(1, e.maxHp) <= 0.22) {
           world.damageEnemy(e, e.hp + 99, nx * 180, ny * 180, false);
           world.restoreMana(16, true);
-          world.spawnFloatingText(e.x, e.y - 26, '¡SEGADO! +16 MP', '#f43f5e', 1.04);
+          world.spawnFloatingText(e.x, e.y - 26, '¡SEGADO! +16 MP', '#38bdf8', 'reward', 1.04);
         } else if (e.isBoss) {
           e.fractureTimer = Math.max(e.fractureTimer ?? 0, 3.0);
         }
@@ -186,7 +188,7 @@ export function firePrimaryMeleeWeapon(
       maxLife: meta.id === 'astral_lance' ? 0.62 : 0.48,
       pierceLeft: (meta.pierce ?? 2) + pierce,
       bouncesLeft: bounces,
-      color: meta.color,
+      color: PLAYER_SLASH_HEX,
     });
     decoratePlayerProjectile(player, wave, plan.overcharged);
   }
@@ -264,7 +266,7 @@ export function firePrimaryMeleeWeapon(
     player.bloodStrain += hits;
     if (player.bloodStrain >= 8) {
       player.bloodStrain = 0;
-      tryConsumeRoomCombatHeal(world, player, 1, '+1 HP SEGADORA', '#f43f5e');
+      tryConsumeRoomCombatHeal(world, player, 1, '+1 HP SEGADORA', HEAL_HEX);
     }
   }
 

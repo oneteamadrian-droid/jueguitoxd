@@ -2,6 +2,7 @@
  * Abyss Stalker [Q] Active Skill: Paso de Cuchilla.
  * Supports Shadow, Executioner, and Hematic `active_mod` / `keystone` flags.
  */
+import { HEAL_HEX, PLAYER_SLASH_HEX } from '../../../data/visualPalette';
 import { tryConsumeRoomCombatHeal } from '../../../core/combat/combatCaps';
 import { clampEntityToArena } from '../../../core/World';
 import {
@@ -75,7 +76,7 @@ export const executeAbyssStalkerSkill: ClassSkillExecutor = ({
   if (mods.flags.has('q_stalker_reset_blade') && hitMarkedOrKilled) {
     player.classSkillCooldownTimer = +(cooldown * 0.55).toFixed(2);
     player.dashCooldownTimer = 0;
-    world.spawnFloatingText(player.x, player.y - 54, '¡ECO INCESANTE!', '#38bdf8', 1.0);
+    world.spawnFloatingText(player.x, player.y - 54, '¡ECO INCESANTE!', '#38bdf8', 'callout', 1.0);
   }
 
   if (mods.flags.has('q_stalker_pierce_lance')) {
@@ -100,7 +101,7 @@ export const executeAbyssStalkerSkill: ClassSkillExecutor = ({
     mods.flags.has('q_stalker_blood_reap') &&
     bleedingHits >= 2 &&
     (player.bloodReapCdTimer ?? 0) <= 0 &&
-    tryConsumeRoomCombatHeal(world, player, 1, '+1 HP (COSECHA)', '#d92638') > 0
+    tryConsumeRoomCombatHeal(world, player, 1, '+1 HP (COSECHA)', HEAL_HEX) > 0
   ) {
     player.bloodReapCdTimer = 10.0;
   }
@@ -108,7 +109,7 @@ export const executeAbyssStalkerSkill: ClassSkillExecutor = ({
   if (mods.flags.has('keystone_echo_chain')) {
     for (const e of world.enemies) {
       if (!e.dying && (e.markTimer ?? 0) > 0 && Math.hypot(e.x - player.x, e.y - player.y) <= 260) {
-        world.spawnBeamFlash(player.x, player.y, e.x, e.y, '#d92638', 4, 0.16);
+        world.spawnBeamFlash(player.x, player.y, e.x, e.y, PLAYER_SLASH_HEX, 4, 0.16);
         world.damageEnemy(e, Math.round(dmg * 0.65), 0, 0, true);
       }
     }

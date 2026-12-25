@@ -3,6 +3,7 @@
  * Ticks class cooldowns, active sigils/zones, reflective aegis,
  * chronal orbital discs, and enemy class statuses deterministically.
  */
+import { avoidDangerHue, PLAYER_SLASH_HEX } from '../../data/visualPalette';
 import type { World } from '../../core/World';
 import type { ClassSkillZoneEntity, EnemyEntity, PlayerEntity } from '../../core/types';
 
@@ -109,7 +110,7 @@ export function updateClassSkillRuntime(world: World, dt: number): void {
       if (z.kind === 'convergence_seal' || z.kind === 'pyre_seal') {
         detonateAcolyteSigil(world, owner, z);
       } else if (z.kind === 'blade_echo') {
-        world.spawnShockwave(z.x, z.y, z.radius, '#d92638', 0.25);
+        world.spawnShockwave(z.x, z.y, z.radius, PLAYER_SLASH_HEX, 0.25);
         world.withPlayer(owner, () => {
           for (const e of world.enemies) {
             if (!e.dying && Math.hypot(e.x - z.x, e.y - z.y) <= z.radius + e.radius) {
@@ -119,7 +120,7 @@ export function updateClassSkillRuntime(world: World, dt: number): void {
         });
       } else if (z.kind === 'stasis_dome' && z.flags.includes('keystone_chronal_collapse')) {
         world.spawnShockwave(z.x, z.y, z.radius + 20, '#fde047', 0.36);
-        world.spawnFloatingText(z.x, z.y - 20, '¡COLAPSO CRONAL!', '#fde047', 1.12);
+        world.spawnFloatingText(z.x, z.y - 20, '¡COLAPSO CRONAL!', '#fde047', 'callout', 1.12);
         world.withPlayer(owner, () => {
           for (const e of world.enemies) {
             if (!e.dying && Math.hypot(e.x - z.x, e.y - z.y) <= z.radius + e.radius) {
@@ -173,8 +174,8 @@ function detonateAcolyteSigil(world: World, owner: PlayerEntity, z: ClassSkillZo
   const isFrost = z.flags.includes('q_acolyte_frost_sigil');
   const isStormTether = z.flags.includes('q_acolyte_storm_tether');
 
-  world.spawnShockwave(z.x, z.y, z.radius, z.color, 0.34);
-  world.spawnParticles(z.x, z.y, z.color, 20, 270, [2.4, 5.0]);
+  world.spawnShockwave(z.x, z.y, z.radius, avoidDangerHue(z.color), 0.34);
+  world.spawnParticles(z.x, z.y, avoidDangerHue(z.color), 20, 270, [2.4, 5.0]);
 
   let hits = 0;
   const hitList: EnemyEntity[] = [];

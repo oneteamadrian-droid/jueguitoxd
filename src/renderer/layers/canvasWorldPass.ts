@@ -45,7 +45,8 @@ import { drawArenaFloorProps } from './arenaFloorPropsLayer';
 import { drawBossBeamTelegraphs, drawBossBeamTelegraphsGround } from './bossTelegraphsLayer';
 import { drawCityHubWorld } from './cityHubLayer';
 import { drawClassPlayerOverlays, drawClassSkillZones, drawEnemyClassStatuses } from './classSkillsLayer';
-import { drawFloatingTexts, drawParticles, drawProjectiles } from './combatFeedbackLayer';
+import { drawParticles, drawProjectiles } from './combatFeedbackLayer';
+import { drawFloatingTexts } from './floatingTextLayer';
 import {
   drawCombatPhysicsAirborne,
   drawCombatPhysicsGrounded,
@@ -207,7 +208,7 @@ export function renderHubWorldPass(
   drawProjectiles(ctx, world, alpha, state.pulseClock);
   drawParticles(ctx, world);
   drawAmbientMotes(ctx, world, theme);
-  drawFloatingTexts(ctx, world);
+  drawFloatingTexts(ctx, world, state);
   ctx.restore();
   if (pointer.inside) drawReticle(ctx, world, pointer, theme);
   ctx.restore();
@@ -382,7 +383,7 @@ export function renderGameplayWorldPass(
   drawParticles(ctx, world);
   drawBiomeAmbientParticles(ctx, world.room, state.pulseClock, state.viewportWidth);
   drawAmbientMotes(ctx, world, theme);
-  drawFloatingTexts(ctx, world);
+  drawFloatingTexts(ctx, world, state);
 
   ctx.restore();
 

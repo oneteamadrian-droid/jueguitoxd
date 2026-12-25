@@ -12,6 +12,7 @@ import { ARENA_CONFIG } from '../../core/config';
 import type { MuzzleFlashEffect, ObstacleRect, RoomLayout, ShockwaveEffect } from '../../core/types';
 import type { World } from '../../core/World';
 import { hashVisual32 } from '../depth/depth25DMetrics';
+import { playerProjectileColor } from './drawUtils';
 import type { DynamicLightsSnapshot } from '../rendererContract';
 
 export const MAX_SHELLS_HIGH = 120;
@@ -266,7 +267,7 @@ export function stepCombatPhysicsDebris(
   world.projectiles.forEachActive((p) => {
     if (nextPrev < TRACKED_PROJ_CAP) {
       state.prevProjIds[nextPrev] = p.id; state.prevProjX[nextPrev] = p.x; state.prevProjY[nextPrev] = p.y;
-      state.prevProjVx[nextPrev] = p.vx; state.prevProjVy[nextPrev] = p.vy; state.prevProjColor[nextPrev] = p.relicTint ?? p.color;
+      state.prevProjVx[nextPrev] = p.vx; state.prevProjVy[nextPrev] = p.vy; state.prevProjColor[nextPrev] = p.owner === 'player' ? playerProjectileColor(p) : p.relicTint ?? p.color;
       nextPrev += 1;
     }
   });

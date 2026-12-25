@@ -258,7 +258,7 @@ function reflectEnemyProjectile(
       player.hyperReflexTimer = Math.max(player.hyperReflexTimer, 0.45);
 
       world.spawnShockwave(proj.x, proj.y, 84, '#fef08a', 0.24);
-      world.spawnFloatingText(player.x, player.y - 38, '¡PARRY PERFECTO! +28 MP', '#fde047', 1.15);
+      world.spawnFloatingText(player.x, player.y - 38, '¡PARRY PERFECTO! +28 MP', '#fde047', 'callout', 1.15);
       triggerVoltaicConduitPulse(world, player.x, player.y, 'perfect_parry', player.slot, 160);
       onMeleeDeflectRelics(world, player, 1);
       onClassSkillMeleeOrParry(world, player, 0, 1);

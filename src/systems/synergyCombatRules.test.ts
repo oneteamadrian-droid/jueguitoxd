@@ -514,6 +514,7 @@ test('Rule 5 & Deliverable (d) — <= 2 HP Canvas2D draw layering, <= 0.45 conti
     drawImage() {},
     fillText() {},
     strokeText() {},
+    measureText: (text: string) => ({ width: text.length * 8 }),
   } as unknown as CanvasRenderingContext2D;
 
   const fakeCanvas = {

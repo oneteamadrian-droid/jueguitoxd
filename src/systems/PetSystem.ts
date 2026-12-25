@@ -37,7 +37,7 @@ export function updatePetSystem(world: World, dt: number): void {
       if (player.mana < player.maxMana) {
         player.mana = Math.min(player.maxMana, player.mana + 6);
         world.spawnParticles(pet.x, pet.y, '#38bdf8', 5, 95, [2, 3.4]);
-        world.spawnFloatingText(pet.x, pet.y - 16, '+6 Maná', '#38bdf8', 0.85);
+        world.spawnFloatingText(pet.x, pet.y - 16, '+6 Maná', '#38bdf8', 'reward', 0.85);
       }
     }
   } else if (pet.kind === 'hound') {

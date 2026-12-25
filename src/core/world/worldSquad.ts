@@ -117,7 +117,7 @@ export function revivePlayer(world: World, p: PlayerEntity, hp: number): void {
   resetPlayerCombatCommitment(p, world);
   world.spawnParticles(p.x, p.y, '#34d399', 22, 230, [2.4, 4.8]);
   world.spawnShockwave(p.x, p.y, 70, '#34d399', 0.4);
-  world.spawnFloatingText(p.x, p.y - 30, '¡REANIMADO!', '#34d399', 1.15);
+  world.spawnFloatingText(p.x, p.y - 30, '¡REANIMADO!', '#34d399', 'callout', 1.15);
   world.bus.emit('playerRevived', { slot: p.slot, x: p.x, y: p.y });
 }
 

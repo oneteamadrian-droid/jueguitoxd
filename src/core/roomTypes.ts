@@ -215,6 +215,8 @@ export interface SlashEffect {
   life: number;
   maxLife: number;
   color: string;
+  /** Swung by an enemy: drawn in the danger colour instead of the player's steel. */
+  hostile: boolean;
 }
 
 export interface ShockwaveEffect {

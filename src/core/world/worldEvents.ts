@@ -84,7 +84,7 @@ export function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): 
   if (eff.evolveActiveWeapon) {
     const evolved = evolveWeaponItem(p, p.activeWeapon, world.rpgProfile);
     if (evolved) {
-      world.spawnFloatingText(p.x, p.y - 52, `¡EVOLUCIÓN: ${evolved.evolvedTitle}!`, '#fde047', 1.2);
+      world.spawnFloatingText(p.x, p.y - 52, `¡EVOLUCIÓN: ${evolved.evolvedTitle}!`, '#fde047', 'callout', 1.2);
     }
   }
   if (eff.sacrificeCommonForGold) {
@@ -143,7 +143,7 @@ export function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): 
       }),
     );
     world.room.exitGate.unlocked = false;
-    world.spawnFloatingText(world.room.width * 0.5, world.room.height * 0.35, '¡EMBOSCADA DEL MERCADER!', '#d92638', 1.2);
+    world.spawnFloatingText(world.room.width * 0.5, world.room.height * 0.35, '¡EMBOSCADA DEL MERCADER!', '#fbbf24', 'warning', 1.2);
   }
 }
 

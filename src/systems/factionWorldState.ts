@@ -248,7 +248,7 @@ export function claimDepartureBlessing(world: World): {
   }
   const label = `✦ BENDICIÓN: ${RPG_FACTION_META[fId].shortName}`;
   const local = world.getLocalPlayer();
-  world.spawnFloatingText(local.x, local.y - 44, label, RPG_FACTION_META[fId].accentColor, 1.18);
+  world.spawnFloatingText(local.x, local.y - 44, label, RPG_FACTION_META[fId].accentColor, 'callout', 1.18);
   return { ok: true, factionId: fId, label };
 }
 
@@ -273,7 +273,7 @@ export function claimSectorAFieldSupply(world: World): {
   }
   const meta = RPG_FACTION_META[summary.dominantFactionId];
   const local = world.getLocalPlayer();
-  world.spawnFloatingText(local.x, local.y - 40, `${meta.glyph} SUMINISTRO ALIADO (+50 AU)`, meta.accentColor, 1.12);
+  world.spawnFloatingText(local.x, local.y - 40, `${meta.glyph} SUMINISTRO ALIADO (+50 AU)`, meta.accentColor, 'callout', 1.12);
   return { ok: true, factionId: summary.dominantFactionId, message: `${meta.shortName}: +50 AU y recarga de MP.` };
 }
 
@@ -351,7 +351,7 @@ export function onRivalHunterKilled(world: World, enemy: EnemyEntity): boolean {
     grantRelic(world, world.getLocalPlayer(), picked.id);
   }
   grantSmuggledRelic(world, world.getLocalPlayer(), { sourceFactionId: enemy.rivalFactionId });
-  world.spawnFloatingText(enemy.x, enemy.y - 36, `★ BOTÍN RIVAL (${meta.shortName}) +75 AU`, meta.accentColor, 1.2);
+  world.spawnFloatingText(enemy.x, enemy.y - 36, `★ BOTÍN RIVAL (${meta.shortName}) +75 AU`, meta.accentColor, 'callout', 1.2);
   return true;
 }
 

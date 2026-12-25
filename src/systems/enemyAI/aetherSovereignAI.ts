@@ -47,7 +47,7 @@ export function triggerAetherSovereignShortCircuit(world: World, boss: EnemyEnti
   vc.sovereignBarriersDropped = true;
   if (world.runtime.worldRegion) setSectorPhaseGatesOpen(world, world.runtime.worldRegion.activeSectorId, true);
   world.spawnShockwave(boss.x, boss.y, 170, '#38bdf8', 0.42);
-  world.spawnFloatingText(boss.x, boss.y - boss.radius - 30, `⚡ CORTOCIRCUITO -${dmg} HP (10%) · EXPUESTA +40%`, '#38bdf8', 1.24);
+  world.spawnFloatingText(boss.x, boss.y - boss.radius - 30, `⚡ CORTOCIRCUITO -${dmg} HP (10%) · EXPUESTA +40%`, '#38bdf8', 'callout', 1.24);
   return dmg;
 }
 
@@ -64,7 +64,7 @@ export function damageAetherSovereignPhaseNode(world: World, x: number, y: numbe
     if (nd.hp <= 0) {
       nd.active = false;
       world.spawnShockwave(nd.x, nd.y, 88, '#c084fc', 0.32);
-      world.spawnFloatingText(nd.x, nd.y - 24, '✦ NODO DE FASE DESTRUIDO', '#38bdf8', 1.06);
+      world.spawnFloatingText(nd.x, nd.y - 24, '✦ NODO DE FASE DESTRUIDO', '#38bdf8', 'callout', 1.06);
     }
     break;
   }
@@ -194,6 +194,6 @@ export function onAetherSovereignParryCounter(world: World, boss: EnemyEntity, s
   }
   triggerVoltaicConduitPulse(world, boss.x, boss.y, 'boss_parry', world.localSlot, 420);
   world.spawnShockwave(boss.x, boss.y, 175, '#38bdf8', 0.38);
-  world.spawnFloatingText(boss.x, boss.y - boss.radius - 32, `⚡ CONTRAGOLPE ETÉREO · +${cfg.p3ParryPartyMana} MP GRUPO`, '#38bdf8', 1.24);
+  world.spawnFloatingText(boss.x, boss.y - boss.radius - 32, `⚡ CONTRAGOLPE ETÉREO · +${cfg.p3ParryPartyMana} MP GRUPO`, '#38bdf8', 'callout', 1.24);
   return { hitstopMs: cfg.p3ParryHitstopMs, staggerSec: cfg.p3ParryStaggerSec, partyMana: cfg.p3ParryPartyMana };
 }

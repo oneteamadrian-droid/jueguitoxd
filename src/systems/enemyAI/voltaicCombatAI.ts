@@ -118,7 +118,7 @@ function reverseArcShockOntoWeaver(
     const actor = world.getPlayerBySlot(actorSlot) ?? world.getLocalPlayer();
     world.withPlayer(actor, () => world.damageEnemy(weaver, cfg.counterSelfDamage, 0, 0, false));
     world.spawnShockwave(weaver.x, weaver.y, 110, '#38bdf8', 0.34);
-    world.spawnFloatingText(weaver.x, weaver.y - weaver.radius - 26, reasonLabel, '#38bdf8', 1.12);
+    world.spawnFloatingText(weaver.x, weaver.y - weaver.radius - 26, reasonLabel, '#38bdf8', 'callout', 1.12);
     triggerVoltaicConduitPulse(world, weaver.x, weaver.y, 'arc_counter', actorSlot, 160);
   }
   triggerVoltaicConduitPulse(world, (tether.x1 + tether.x2) * 0.5, (tether.y1 + tether.y2) * 0.5, 'arc_counter', actorSlot, 160);
@@ -185,7 +185,7 @@ export function shatterChronoStasisDome(
       });
     }
   });
-  world.spawnFloatingText(dome.x, dome.y - 30, `✦ CÚPULA ROTA · SALVA REFLEJADA (×${bolts})`, '#38bdf8', 1.14);
+  world.spawnFloatingText(dome.x, dome.y - 30, `✦ CÚPULA ROTA · SALVA REFLEJADA (×${bolts})`, '#38bdf8', 'callout', 1.14);
   return bolts;
 }
 

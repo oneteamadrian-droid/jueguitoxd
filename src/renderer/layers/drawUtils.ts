@@ -1,7 +1,17 @@
+import type { ProjectileEntity } from '../../core/types';
+import { avoidDangerHue, PLAYER_ROCKET_HEX, PLAYER_SLASH_HEX } from '../../data/visualPalette';
+
 export const INK = '#060609';
 
 export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
+}
+
+/** Colour of a player-owned shot: rockets warm, blades steel, and no relic tint may look like enemy fire. */
+export function playerProjectileColor(proj: ProjectileEntity): string {
+  if (proj.kind === 'rocket') return PLAYER_ROCKET_HEX;
+  if (proj.kind === 'slash_wave') return PLAYER_SLASH_HEX;
+  return avoidDangerHue(proj.relicTint ?? proj.color);
 }
 
 /**

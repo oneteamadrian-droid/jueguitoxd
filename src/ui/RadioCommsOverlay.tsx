@@ -13,7 +13,7 @@ import type { MobileLayoutState } from './mobile/viewportLayout';
 const BAR_HEIGHTS = [5, 11, 7, 14, 9, 13, 6, 10, 4] as const;
 
 const SpeakerVisorSvg: React.FC<{ speaker: RadioSpeakerId; accent: string }> = ({ speaker, accent }) => (
-  <svg viewBox="0 0 48 48" className="w-11 h-11 shrink-0" aria-hidden="true">
+  <svg viewBox="0 0 48 48" className="float-left w-[26px] h-[26px] mr-2" aria-hidden="true">
     <polygon points="5,2 43,2 46,5 46,43 43,46 5,46 2,43 2,5" fill="#08090c" stroke={accent} strokeWidth="1.6" />
     {speaker === 'kael' && (
       <g>
@@ -66,9 +66,11 @@ function resolvePlacement(layout: MobileLayoutState): React.CSSProperties {
   // Compact HUD: under the top strip. Tablet touch: above the move stick. Desktop: above the weapon dock.
   if (layout.isMobileCompactHud) {
     const offset = layout.orientation === 'landscape' ? 74 : 128;
-    return { left, top: `calc(max(2px, var(--safe-top)) + ${offset}px)`, width: 'min(290px, calc(100vw - 20px))' };
+    return { left, top: `calc(max(2px, var(--safe-top)) + ${offset}px)`, width: 'min(250px, calc(100vw - 20px))' };
   }
-  return { left, bottom: layout.isTouchMode ? 300 : 108, width: 'min(330px, calc(100vw - 20px))' };
+  // At <= 768px the dock itself is lifted by `.crucible-action-dock-safe`, so the card rises with it.
+  const bottom = layout.isTouchMode ? 300 : layout.width <= 768 ? 196 : 108;
+  return { left, bottom, width: 'min(280px, calc(100vw - 20px))' };
 }
 
 export interface RadioCommsOverlayProps {
@@ -133,27 +135,25 @@ export const RadioCommsOverlay: React.FC<RadioCommsOverlayProps> = ({
       style={resolvePlacement(mobileLayout)}
     >
       <div
-        className={`radio-comm-card y2k-cut-sm relative overflow-hidden flex items-start gap-2.5 p-2 border bg-[#090b10]/92 ${isEcho ? 'radio-comm-echo' : ''}`}
+        className={`radio-comm-card y2k-cut-sm relative overflow-hidden px-1.5 py-1 border bg-[#090b10]/92 ${isEcho ? 'radio-comm-echo' : ''}`}
         style={{ borderColor: speaker.accentColor }}
       >
         <SpeakerVisorSvg speaker={active.speaker} accent={speaker.accentColor} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-wider">
-            <span className="truncate" style={{ color: speaker.accentColor }}>
-              {speaker.name} <span className="text-[#9b968a]">// {speaker.callsign}</span>
-            </span>
-            <span className="flex items-center gap-[2px] h-[14px] shrink-0" aria-hidden="true">
-              {BAR_HEIGHTS.map((h, i) => (
-                <span
-                  key={i}
-                  className="radio-comm-bar w-[2px]"
-                  style={{ height: h, backgroundColor: speaker.accentColor, animationDelay: `${i * -130}ms` }}
-                />
-              ))}
-            </span>
-          </div>
-          <p className="radio-comm-text mt-1 font-mono text-[11px] leading-snug text-[#e5dfd2]">{active.text}</p>
+        <div className="flex items-center justify-between gap-2 h-[14px] font-mono text-[10px] font-bold uppercase tracking-wider">
+          <span className="truncate" style={{ color: speaker.accentColor }}>
+            {speaker.name} <span className="text-[#9b968a]">// {speaker.callsign}</span>
+          </span>
+          <span className="flex items-center gap-[2px] h-[14px] shrink-0" aria-hidden="true">
+            {BAR_HEIGHTS.map((h, i) => (
+              <span
+                key={i}
+                className="radio-comm-bar w-[2px]"
+                style={{ height: h, backgroundColor: speaker.accentColor, animationDelay: `${i * -130}ms` }}
+              />
+            ))}
+          </span>
         </div>
+        <p className="radio-comm-text font-mono text-[11px] leading-[13px] text-[#e5dfd2]">{active.text}</p>
       </div>
     </div>
   );

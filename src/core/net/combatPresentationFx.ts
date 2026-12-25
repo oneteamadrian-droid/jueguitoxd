@@ -29,25 +29,26 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
         tier: 'T2',
         lockIn: false,
       });
-      world.spawnFloatingText(
+      world.spawnLocalFloatingText(
         world.room.width * 0.5,
         world.room.height * 0.22,
         fx.kind === 'burst' ? `⚔ REFUERZOS · OLEADA ${wave}/${total}` : `⚔ OLEADA ${wave}/${total} EN CAMINO`,
-        fx.isElite ? '#f43f5e' : '#fbbf24',
+        fx.isElite ? '#fb923c' : '#fbbf24',
+        'warning',
         1.16,
       );
       break;
     }
     case 'ally_shield':
       world.spawnShockwave(x, y, radius, ILSA_COLOR, 0.28);
-      world.spawnFloatingText(x, y - 22, 'ESCUDO', ILSA_COLOR, 0.88);
+      world.spawnLocalFloatingText(x, y - 22, 'ESCUDO', ILSA_COLOR, 'callout', 0.88);
       break;
     case 'ally_shield_block':
       world.spawnParticles(x, y, ILSA_COLOR, 4, 130, [1.6, 3.0]);
       break;
     case 'ally_charge':
       world.spawnParticles(x, y, TEO_COLOR, 6, 120, [1.8, 3.2]);
-      world.spawnFloatingText(x, y - 22, 'CARGA', TEO_COLOR, 0.88);
+      world.spawnLocalFloatingText(x, y - 22, 'CARGA', TEO_COLOR, 'callout', 0.88);
       break;
     case 'ally_blast':
       world.spawnShockwave(x, y, radius, TEO_COLOR, 0.3);
@@ -57,14 +58,14 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
     // Echo casts carry the caster's body radius in `value` to place the label above its nameplate.
     case 'echo_shield':
       world.spawnShockwave(x, y, radius, ECHO_COLOR, 0.28);
-      world.spawnFloatingText(x, y - (fx.value ?? 0) - 22, 'ECO ESCUDO', ELEMENTAL_LIGHT_HEX.frost, 0.92);
+      world.spawnLocalFloatingText(x, y - (fx.value ?? 0) - 22, 'ECO ESCUDO', ELEMENTAL_LIGHT_HEX.frost, 'callout', 0.92);
       break;
     case 'echo_shield_block':
       world.spawnParticles(x, y, ECHO_COLOR, 4, 140, [1.6, 3.2]);
       break;
     case 'echo_charge':
       world.spawnParticles(x, y, TEO_COLOR, 6, 130, [1.8, 3.2]);
-      world.spawnFloatingText(x, y - (fx.value ?? 0) - 22, 'ECO CARGA', TEO_COLOR, 0.92);
+      world.spawnLocalFloatingText(x, y - (fx.value ?? 0) - 22, 'ECO CARGA', TEO_COLOR, 'warning', 0.92);
       break;
     case 'echo_blast':
       world.spawnShockwave(x, y, radius, TEO_COLOR, 0.32);

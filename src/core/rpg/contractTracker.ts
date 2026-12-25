@@ -209,7 +209,7 @@ export function bindCampaignCombatTracker(world: World): void {
       world.rpgProfile = updateCachedRpgProfile(res.profile);
       for (const cid of res.newlyCompletedIds) {
         const title = TACTICAL_CONTRACT_MAP[cid]?.title ?? 'Contrato';
-        world.spawnFloatingText(world.player.x, world.player.y - 46, `✓ CONTRATO: ${title.toUpperCase()}`, '#fbbf24', 1.12);
+        world.spawnLocalFloatingText(world.player.x, world.player.y - 46, `✓ CONTRATO: ${title.toUpperCase()}`, '#fbbf24', 'callout', 1.12);
       }
     }
   };

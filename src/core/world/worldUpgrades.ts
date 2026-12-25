@@ -282,7 +282,7 @@ export function triggerElementalReaction(
 
   world.spawnShockwave(enemy.x, enemy.y, radius, color, 0.34);
   world.spawnParticles(enemy.x, enemy.y, color, 22, 290, [2.4, 5.2]);
-  world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 22, label, color, 1.18);
+  world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 22, label, color, 'callout', 1.18);
   world.addFloorDecal(enemy.x, enemy.y, 'scorch', color, 34, 0.32);
   world.bus.emit('elementalReaction', { x: enemy.x, y: enemy.y, kind });
 

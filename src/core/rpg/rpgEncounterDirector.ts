@@ -233,7 +233,7 @@ export function onExtendedAffixHitPlayer(world: World, enemy: EnemyEntity): void
   if (enemy.rpgAffix !== 'vampiric' || enemy.dying || enemy.hp <= 0) return;
   const heal = Math.max(6, Math.round(enemy.maxHp * 0.12));
   enemy.hp = Math.min(enemy.maxHp, enemy.hp + heal);
-  world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 14, `+${heal} VAMP`, '#d92638', 0.92);
+  world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 14, `+${heal} VAMP`, '#c084fc', 'damage', 0.92);
 }
 
 /**
@@ -242,7 +242,7 @@ export function onExtendedAffixHitPlayer(world: World, enemy: EnemyEntity): void
 export function onEnemyKilledRpgAndAffix(world: World, enemy: EnemyEntity): void {
   if (enemy.rpgAffix === 'explosive') {
     world.spawnMortarTelegraph(enemy.x, enemy.y, 92, 0.72, 1, '#f97316');
-    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 14, '✹ CARGA VOLÁTIL', '#f97316', 1.0);
+    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 14, '✹ CARGA VOLÁTIL', '#f97316', 'warning', 1.0);
   } else if (enemy.rpgAffix === 'elemental') {
     const elem = BIOME_ADAPTATION_PROFILES[world.room.biomeId].hazardElement;
     const zoneKind = elem === 'frost' ? 'cryo' : elem === 'poison' ? 'poison' : 'fire';
@@ -277,11 +277,12 @@ export function onEnemyKilledRpgAndAffix(world: World, enemy: EnemyEntity): void
   const mRes = grantWeaponMasteryXp(world.rpgProfile, world.player.activeWeapon, masteryXp, 1);
   world.rpgProfile = updateCachedRpgProfile(mRes.profile);
   if (mRes.rankedUp) {
-    world.spawnFloatingText(
+    world.spawnLocalFloatingText(
       world.player.x,
       world.player.y - 54,
       `¡MAESTRÍA RANGO ${mRes.newRank}!`,
       '#c9973e',
+      'callout',
       1.15,
     );
   }
@@ -301,15 +302,16 @@ export function awardWorldRpgXp(world: World, amount: number, sourceLabel?: stri
       timer: 4.5,
     };
     world.spawnShockwave(world.player.x, world.player.y, 130, '#fde047', 0.42);
-    world.spawnFloatingText(
+    world.spawnLocalFloatingText(
       world.player.x,
       world.player.y - 46,
       `¡NIVEL ${res.newLevel}! +${res.pointsGained} PTS [TAB]`,
       '#fde047',
+      'callout',
       1.24,
     );
   } else if (sourceLabel && res.xpAdded > 0) {
-    world.spawnFloatingText(world.player.x, world.player.y - 34, `+${res.xpAdded} XP (${sourceLabel})`, '#c9973e', 0.9);
+    world.spawnLocalFloatingText(world.player.x, world.player.y - 34, `+${res.xpAdded} XP (${sourceLabel})`, '#c9973e', 'reward', 0.9);
   }
   return { levelsGained: res.levelsGained };
 }
