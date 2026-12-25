@@ -11,6 +11,7 @@ import { getGoldMultiplierFromRelics } from './RelicSystem';
 import { onGoldPickupRelics } from './relicMobilityHooks';
 import { damageRegionCoverInBlast } from './worldRegionCollision';
 import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
+import { isEchoWavering } from './echoWavering';
 import { trySpawnVaporConductorCloud, updateSystemicInterconnect } from './systemicInterconnect';
 import { damageArenaBossConstruct, isBeamBlockedBySlagPillar } from './enemyAI/arenaBossAI';
 import { tickVoltaicTerrainSystem } from './voltaicTerrainSystem';
@@ -93,7 +94,7 @@ export function updateEnvironmentCollisions(
         }
         for (let i = 0; i < world.enemies.length; i++) {
           const e = world.enemies[i];
-          if (!e.dying && !e.isBoss && Math.hypot(e.x - trap.x, e.y - trap.y) <= trap.radius) {
+          if (!e.dying && !e.isBoss && !isEchoWavering(e) && Math.hypot(e.x - trap.x, e.y - trap.y) <= trap.radius) {
             e.hp -= 18 * dt;
             if (e.hp <= 0) {
               world.damageEnemy(e, 1, 0, 0, false);
@@ -157,7 +158,7 @@ export function updateEnvironmentCollisions(
           world.withPlayer(owner, () => {
             for (let i = 0; i < world.enemies.length; i++) {
               const e = world.enemies[i];
-              if (e.dying) continue;
+              if (e.dying || isEchoWavering(e)) continue;
               if (Math.hypot(e.x - zone.x, e.y - zone.y) <= zone.radius + e.radius * 0.45) {
                 world.damageEnemy(e, burnDmg, 0, 0, false);
               }
@@ -303,7 +304,7 @@ export function updateEnvironmentCollisions(
     const nearby = world.enemyGrid.queryRadius(victim.x, victim.y, victim.radius + 54, queryBuffer);
     for (let i = 0; i < nearby.length; i++) {
       const e = nearby[i];
-      if (e.dying || isEnemyPhasedIntangible(e) || (e.isBoss && e.phaseTransitionTimer > 0) || (e.contactDamageGraceTimer ?? 0) > 0) continue;
+      if (e.dying || isEchoWavering(e) || isEnemyPhasedIntangible(e) || (e.isBoss && e.phaseTransitionTimer > 0) || (e.contactDamageGraceTimer ?? 0) > 0) continue;
       const dx = victim.x - e.x;
       const dy = victim.y - e.y;
       const minDist = victim.radius + e.radius - 3;

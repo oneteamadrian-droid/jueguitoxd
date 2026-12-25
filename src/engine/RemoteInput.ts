@@ -26,6 +26,8 @@ export class RemoteInput implements PlayerInputSource {
   private abilityBuffer = 0;
   private classSkillBuffer = 0;
   private interactLatched = false;
+  private interactHeld = false;
+  private meleeFromInteract = false;
   private weaponSwitchSlot: 0 | 1 | null = null;
   private cycleDelta: 1 | -1 | null = null;
   private highestReceivedSeq = 0;
@@ -81,7 +83,15 @@ export class RemoteInput implements PlayerInputSource {
     return this.queue.length;
   }
 
+  /** A melee press that arrives together with a fresh Interact press comes from the same [E] key. */
+  private trackInteract(cmd: PlayerInputCommand): void {
+    const held = Boolean(cmd.interactHeld);
+    if (cmd.meleePressed) this.meleeFromInteract = held && !this.interactHeld;
+    this.interactHeld = held;
+  }
+
   private absorbDroppedOneShots(cmd: PlayerInputCommand): void {
+    this.trackInteract(cmd);
     if (cmd.primaryJustPressed) this.flickBuffer = BUFFER_SECONDS;
     if (cmd.dashPressed) this.dashBuffer = BUFFER_SECONDS;
     if (cmd.meleePressed) this.meleeBuffer = BUFFER_SECONDS;
@@ -113,6 +123,7 @@ export class RemoteInput implements PlayerInputSource {
       this.pointerWorldX = cmd.aimWorldX!;
       this.pointerWorldY = cmd.aimWorldY!;
     }
+    this.trackInteract(cmd);
     this.primaryHeld = Boolean(cmd.primaryHeld);
     this.secondaryHeld = Boolean(cmd.secondaryHeld);
     if (cmd.primaryJustPressed) this.flickBuffer = BUFFER_SECONDS;
@@ -133,6 +144,7 @@ export class RemoteInput implements PlayerInputSource {
       this.moveY = 0;
       this.primaryHeld = false;
       this.secondaryHeld = false;
+      this.interactHeld = false;
     }
     if (this.dashBuffer > 0) this.dashBuffer = Math.max(0, this.dashBuffer - dt);
     if (this.flickBuffer > 0) this.flickBuffer = Math.max(0, this.flickBuffer - dt);
@@ -213,6 +225,8 @@ export class RemoteInput implements PlayerInputSource {
     this.abilityBuffer = 0;
     this.classSkillBuffer = 0;
     this.interactLatched = false;
+    this.interactHeld = false;
+    this.meleeFromInteract = false;
     this.weaponSwitchSlot = null;
     this.cycleDelta = null;
     this.queue.length = 0;
@@ -228,6 +242,8 @@ export class RemoteInput implements PlayerInputSource {
       meleeBuffered: this.meleeBuffer > 0,
       abilityBuffered: this.abilityBuffer > 0,
       classSkillBuffered: this.classSkillBuffer > 0,
+      interactHeld: this.interactHeld,
+      meleeFromInteract: this.meleeFromInteract,
       primaryHeld: this.primaryHeld,
       primaryJustPressed: this.flickBuffer > 0,
       secondaryHeld: this.secondaryHeld,

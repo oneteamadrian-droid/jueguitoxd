@@ -125,6 +125,9 @@ export function sanitizeInputCommand(raw: unknown): Record<string, unknown> | nu
   if (raw.classSkillPressed) {
     out.classSkillPressed = true;
   }
+  if (raw.interactHeld) {
+    out.interactHeld = true;
+  }
   if (raw.hasAimWorld) {
     out.hasAimWorld = true;
   }

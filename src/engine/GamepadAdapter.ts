@@ -74,6 +74,7 @@ export class GamepadAdapter {
     if (edge(1) || edge(4)) input.triggerVirtualMelee();
     if (edge(2)) input.triggerVirtualAbility();
     if (edge(3)) actions.interact();
+    if (pressed(3) || this.prev[3]) input.setVirtualInteract(pressed(3));
     if (edge(14)) actions.cycleWeapon(-1);
     if (edge(15)) actions.cycleWeapon(1);
     if (edge(8)) actions.radioKnock?.();
@@ -83,6 +84,10 @@ export class GamepadAdapter {
   }
 
   private release(input: InputManager): void {
+    if (this.prev[3]) {
+      input.setVirtualInteract(false);
+      this.prev[3] = false;
+    }
     if (!this.driving) return;
     this.driving = false;
     this.prev = [];

@@ -7,6 +7,7 @@ import { matchesStoryFacts } from '../core/narrative/storyFacts';
 import type { BossArchetypeId } from '../core/types';
 import type { World } from '../core/World';
 import { RADIO_COMMS, type RadioCommDef, type RadioSpeakerId, type RadioTrigger } from '../data/radioCommsCatalog';
+import type { EchoNameId } from '../data/echoNames';
 import type { SquadAllyId } from '../data/squadAllies';
 
 export const RADIO_COMM_VISIBLE_MS = 4500;
@@ -31,6 +32,8 @@ export interface RadioContext {
   readonly boss?: BossArchetypeId | null;
   /** Speaker the player just answered with two mic knocks (`knock_reply`). */
   readonly replyTo?: RadioSpeakerId | null;
+  /** Echo that was just recognized (`name_rested`). */
+  readonly echoName?: EchoNameId | null;
 }
 
 function isEligible(c: RadioCommDef, ctx: RadioContext): boolean {
@@ -38,6 +41,7 @@ function isEligible(c: RadioCommDef, ctx: RadioContext): boolean {
   if (c.ally !== undefined && c.ally !== ctx.ally) return false;
   if (c.boss !== undefined && c.boss !== ctx.boss) return false;
   if (c.replyTo !== undefined && c.replyTo !== ctx.replyTo) return false;
+  if (c.echoName !== undefined && c.echoName !== ctx.echoName) return false;
   if (c.once && ctx.memory.seenCommsIds.includes(c.id)) return false;
   // Cooldown: one play per run, and never the same line twice in a row across runs.
   if (ctx.log.lastCommId === c.id || ctx.log.playedThisRun.includes(c.id)) return false;

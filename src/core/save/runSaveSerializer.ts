@@ -25,6 +25,7 @@ import { findSafeArenaPosition } from '../world/worldGeometry';
 import { initAmbientMotes } from '../world/worldRoomLifecycle';
 import { resetRunSessionDraft, type RunSessionState } from '../world/runStateStore';
 import { clearRunSuspendSave } from './runSaveStorage';
+import { sanitizeEchoNamesRunState } from '../../systems/echoNamesSystem';
 import {
   RUN_SAVE_SCHEMA_VERSION,
   type RunCheckpointReason,
@@ -286,6 +287,7 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   world.runtime.fallenEcho = sanitizeFallenEchoRunState(
     save.fallenEcho !== undefined ? save.fallenEcho : world.runtime.fallenEcho,
   );
+  world.runtime.echoNames = sanitizeEchoNamesRunState(world.runtime.echoNames);
   if (save.activeRegionId && save.activeSectorId) {
     const prevWr = world.runtime.worldRegion;
     world.runtime.worldRegion = {

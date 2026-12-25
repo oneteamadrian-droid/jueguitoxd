@@ -4,6 +4,7 @@ import type { EnemyEntity, PlayerEntity, TurretPodEntity } from '../../core/type
 import type { World } from '../../core/World';
 import { SYNERGY_COMBAT_VALUES } from '../../data/synergyBalance';
 import { getTurretEffectiveOverdriveBonus } from '../coopSynergyAndRescue';
+import { isEchoWavering } from '../echoWavering';
 import {
   canSpawnRelicProjectile,
   getEffectiveFireCooldown,
@@ -376,7 +377,7 @@ export function updateExoticSummons(world: World, dt: number): void {
     let bestDist = 520;
     for (let ei = 0; ei < world.enemies.length; ei++) {
       const e = world.enemies[ei];
-      if (e.dying) continue;
+      if (e.dying || isEchoWavering(e)) continue;
       const d = Math.hypot(e.x - turret.x, e.y - turret.y);
       if (d < bestDist) {
         bestDist = d;

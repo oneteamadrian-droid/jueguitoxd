@@ -1,6 +1,7 @@
 import type { GameController } from '../GameController';
 import type { PlayerEntity, PlayerInputCommand } from '../types';
 import { WEAPON_META_MAP } from '../../data/weapons';
+import { isWaveringEchoInReach } from '../../systems/echoWavering';
 import {
   computeHeatScaledManaCost,
   getWeaponCommitmentProfile,
@@ -66,9 +67,10 @@ export function sendCoopClientInput(ctrl: GameController, state: ControllerState
     primaryJustPressed: ctrl.input.consumeFlickBuffer(),
     secondaryHeld: snap.secondaryHeld,
     dashPressed: ctrl.input.consumeDashBuffer(),
-    meleePressed: ctrl.input.consumeMeleeBuffer(),
+    meleePressed: ctrl.input.consumeMeleeBuffer() && !(snap.meleeFromInteract && isWaveringEchoInReach(w, me)),
     abilityPressed: ctrl.input.consumeAbilityBuffer(),
     classSkillPressed: ctrl.input.consumeClassSkillBuffer(),
+    interactHeld: snap.interactHeld,
     interactPressed: false,
   };
   if (state.pendingWeaponSwitch !== null) {

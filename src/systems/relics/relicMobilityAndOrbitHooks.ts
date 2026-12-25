@@ -1,5 +1,6 @@
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import { RELIC_MAP, TAG_SYNERGY_MAP } from '../../data/relics';
+import { isEchoWavering } from '../echoWavering';
 import { scalePassiveProcDamage } from '../weapons/combatCommitmentAndParry';
 import { defineRelicHooks, type RelicHooks } from './relicHookTypes';
 import {
@@ -60,7 +61,7 @@ export const ORBITAL_AEGIS_HOOKS: RelicHooks = defineRelicHooks({
       // 2. Contact damage against nearby living enemies (with per-enemy hit cooldown)
       for (let ei = 0; ei < world.enemies.length; ei++) {
         const enemy = world.enemies[ei];
-        if (enemy.dying) continue;
+        if (enemy.dying || isEchoWavering(enemy)) continue;
         if ((player.relicOrbHitTimers[enemy.id] ?? 0) > 0) continue;
         const dx = enemy.x - pos.x;
         const dy = enemy.y - pos.y;

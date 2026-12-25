@@ -1,10 +1,11 @@
 /**
- * Guest hydration for encounter state: reinforcement telegraphs, the Act 1 squad ally, Fallen Echoes,
+ * Guest hydration for encounter state: reinforcement telegraphs, the Act 1 squad ally, Fallen Echoes, Echo Names,
  * null rings and death echoes. The host is the authority, so anything missing from a snapshot is cleared.
  */
 import type { AdaptiveInterpolator } from '../../engine/net/netInterpolation';
 import { createDefaultFallenEchoRunState } from '../../systems/fallenEchoSystem';
 import { createSquadAllyEntity } from '../../systems/squadAllySystem';
+import { ensureEchoNamesRunState } from '../../systems/echoNamesSystem';
 import type { NetWorldSnapshot } from '../types';
 import type { World } from '../World';
 
@@ -19,6 +20,8 @@ export function applyNetEncounterSnapshot(
   world.encounter.pendingWaveTelegraphs = (snap.pendingWaveTelegraphs ?? []).map((t) => ({ ...t }));
   applySquadAlly(world, snap.squadAlly, interp, seen, now);
   applyFallenEcho(world, snap);
+  if (snap.namePlate) ensureEchoNamesRunState(world).plate = { ...snap.namePlate };
+  else if (world.runtime.echoNames) world.runtime.echoNames.plate = null;
 
   world.runtime.nullRings = (snap.nullRings ?? []).map((r) => ({
     id: r.id,
@@ -77,6 +80,7 @@ function applyFallenEcho(world: World, snap: NetWorldSnapshot): void {
     const enemy = world.enemies[i];
     enemy.fallenEchoAllyId = src.fallenEchoAllyId;
     enemy.fallenEchoState = src.fallenEchoState ? { ...src.fallenEchoState } : undefined;
+    enemy.echoName = src.echoName ? { ...src.echoName } : undefined;
   }
   const charges = snap.fallenEchoCharges ?? [];
   if (charges.length > 0) world.runtime.fallenEcho ??= createDefaultFallenEchoRunState();

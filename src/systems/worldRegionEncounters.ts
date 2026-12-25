@@ -33,6 +33,7 @@ import { maybeInjectRivalHunterElite } from './factionWorldState';
 import { grantRelic } from './RelicSystem';
 import { maybeSpawnRiftHeraldInZone, purifyCorruptedSector } from './corruptedSectors';
 import { getCrucibleShardMultiplier } from './crucibleRuntime';
+import { maybeDropNamePlate } from './echoNamesSystem';
 import { stackExtraEliteAffixes } from './riftPressureRuntime';
 import { getEffectiveCollisionCell } from './worldRegionCollision';
 
@@ -141,6 +142,7 @@ export function resolveRegionEncounterCleared(
   const baseDrop = clearedZone?.bossId ? 85 : 28;
   const scaledDrop = Math.round(baseDrop * getCrucibleShardMultiplier(world));
   world.pickups.push(createPickup(world.allocId(), 'shard', lead.x + 24, lead.y, 0, -40, scaledDrop));
+  if (!clearedZone?.bossId) maybeDropNamePlate(world, `${sector.id}:${clearedId}`, lead.x - 24, lead.y);
   const cSector = world.runtime.crucible?.corruptedSectors.find((s) => s.sectorId === sector.id && !s.purified);
   if (cSector && (cSector.heraldZoneId === clearedId || cSector.heraldSpawned)) {
     purifyCorruptedSector(world, sector.id);

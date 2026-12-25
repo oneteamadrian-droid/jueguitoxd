@@ -4,6 +4,7 @@ import { unlockGameplayAchievement } from '../platform/achievements';
 import { hasOpenModalNav } from '../../engine/input/gamepadNavigation';
 import { globalInputDeviceTracker } from '../../engine/input/inputDeviceTracker';
 import { completeOnboardingCue } from '../../systems/diegeticOnboarding';
+import { isWaveringEchoInReach } from '../../systems/echoWavering';
 import { hasPendingCombatWaves } from '../../systems/waveDirector';
 import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { interactWorldRegionInController } from './controllerWorldRegion';
@@ -343,7 +344,9 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
     if (code === 'Escape' || code === 'KeyP') {
       ctrl.pause();
     } else if (code === 'KeyE') {
-      if (ctrl.world.netRole === 'client') {
+      if (isWaveringEchoInReach(ctrl.world, ctrl.world.getLocalPlayer())) {
+        return; // Holding Interact here recognizes the echo (`echoWavering.ts`).
+      } else if (ctrl.world.netRole === 'client') {
         ctrl.net.sendAction({ type: 'interact' });
       } else if (ctrl.world.isNearBonusAltar()) {
         ctrl.openBonusAltar();

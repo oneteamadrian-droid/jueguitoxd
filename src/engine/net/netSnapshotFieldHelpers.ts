@@ -1,4 +1,5 @@
 import type { CharacterAppearance, NetWorldSnapshot, WeaponId } from '../../core/types';
+import { decodeEchoNameWire, encodeEchoNameWire } from './echoNamesNetCodec';
 import { decodeFallenEchoWire, encodeFallenEchoWire } from './encounterNetCodec';
 import {
   decodeEnemyTacticalWire,
@@ -183,6 +184,8 @@ export function encodeEnemyFieldWire(e: NetWorldSnapshot['enemies'][number]): Co
   encodeEnemyTacticalWire(e, out);
   const fallenEcho = encodeFallenEchoWire(e);
   if (fallenEcho) out.fe = fallenEcho;
+  const echoName = encodeEchoNameWire(e);
+  if (echoName) out.en = echoName;
   return out;
 }
 
@@ -222,6 +225,7 @@ export function decodeEnemyFieldWire(we: CompactWireEnemy): NetWorldSnapshot['en
     maxDeathTimer: we.mdt ?? 0,
     ...decodeEnemyTacticalWire(we),
     ...decodeFallenEchoWire(we.fe),
+    ...decodeEchoNameWire(we.en, we.x, we.y),
   };
 }
 

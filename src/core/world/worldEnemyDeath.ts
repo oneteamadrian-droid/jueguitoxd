@@ -11,6 +11,7 @@ import { onSynergyEnemyKilled } from '../../systems/synergyCombatHooks';
 import { onDecisionEnemyKilled } from '../../systems/decisionNodeEffects';
 import { onRivalHunterKilled } from '../../systems/factionWorldState';
 import { onFallenEchoKilled } from '../../systems/fallenEchoSystem';
+import { getEchoNameId, tryHoldEchoDeath } from '../../systems/echoWavering';
 import { onArenaBossDefeated } from '../../systems/enemyAI/arenaBossAI';
 import { onRiftPressureEnemyKilled } from '../../systems/riftPressureRuntime';
 import { onCrucibleEnemyKilled } from '../../systems/crucibleRuntime';
@@ -25,6 +26,7 @@ import { spawnBalancedEnemyGoldDrops } from './balanceScaling';
 /**
  * Finalizes an enemy's death exactly once: marks `dying`, releases attack tokens,
  * records codex/boss progress, emits death effects/explosions/hooks, and spawns drops.
+ * A named echo wavers first: the call then returns with the enemy still alive (`dying === false`).
  */
 export function finalizeEnemyDeath(
   world: World,
@@ -33,7 +35,8 @@ export function finalizeEnemyDeath(
   hitDirX: number,
   hitDirY: number,
 ): void {
-  if (enemy.dying) return;
+  if (enemy.dying || tryHoldEchoDeath(world, enemy)) return;
+  const echoNameId = getEchoNameId(enemy);
   enemy.hp = 0;
   enemy.dying = true;
   enemy.deathTimer = enemy.maxDeathTimer;
@@ -157,5 +160,6 @@ export function finalizeEnemyDeath(
     isBoss: enemy.isBoss,
     isElite: enemy.isElite,
     ...(enemy.fallenEchoAllyId ? { fallenEchoAllyId: enemy.fallenEchoAllyId } : {}),
+    ...(echoNameId ? { echoNameId } : {}),
   });
 }

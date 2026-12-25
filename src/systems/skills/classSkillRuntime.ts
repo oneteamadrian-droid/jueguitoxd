@@ -6,6 +6,7 @@
 import { avoidDangerHue, PLAYER_SLASH_HEX } from '../../data/visualPalette';
 import type { World } from '../../core/World';
 import type { ClassSkillZoneEntity, EnemyEntity, PlayerEntity } from '../../core/types';
+import { isEchoWavering } from '../echoWavering';
 
 /** Ticks class cooldowns, active sigils/zones, reflective aegis, chronal orbitals, and enemy class statuses. */
 export function updateClassSkillRuntime(world: World, dt: number): void {
@@ -65,7 +66,7 @@ export function updateClassSkillRuntime(world: World, dt: number): void {
           const ox = p.x + Math.cos(a) * 58;
           const oy = p.y + Math.sin(a) * 58;
           for (const e of world.enemies) {
-            if (!e.dying && Math.hypot(e.x - ox, e.y - oy) <= e.radius + 14) {
+            if (!e.dying && !isEchoWavering(e) && Math.hypot(e.x - ox, e.y - oy) <= e.radius + 14) {
               e.markTimer = Math.max(e.markTimer ?? 0, 2.5);
               world.withPlayer(p, () => world.damageEnemy(e, 12, 0, 0, false));
             }
@@ -86,7 +87,7 @@ export function updateClassSkillRuntime(world: World, dt: number): void {
       if (z.tickAccum >= 0.4) {
         z.tickAccum = 0;
         for (const e of world.enemies) {
-          if (e.dying) continue;
+          if (e.dying || isEchoWavering(e)) continue;
           if (Math.hypot(e.x - z.x, e.y - z.y) <= z.radius + e.radius) {
             if (z.kind === 'alchemist_cloud') {
               e.poisonTimer = Math.max(e.poisonTimer, 2.6);
@@ -136,7 +137,7 @@ export function updateClassSkillRuntime(world: World, dt: number): void {
   // 3. Enemy Class Statuses (Stun, Fracture, Burn, Bleed, Mark, Shatter CD)
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    if (e.dying) continue;
+    if (e.dying || isEchoWavering(e)) continue;
     if ((e.stunTimer ?? 0) > 0) {
       e.stunTimer = Math.max(0, (e.stunTimer ?? 0) - dt);
       if (!e.isBoss) {

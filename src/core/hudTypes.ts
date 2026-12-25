@@ -130,6 +130,8 @@ export interface HudSnapshot {
   nearNpc: RoomNpcKind | null;
   npcUsesLeft: number;
   nearWeaponDrop: WeaponId | null;
+  /** A wavering echo is within recognition reach (shows the touch hold button). */
+  nearWaveringEcho?: boolean;
   gashaponMessage: string;
   score: number;
   bestScore: number;

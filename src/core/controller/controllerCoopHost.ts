@@ -33,6 +33,7 @@ import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { castDoorVote, createDoorVoteState } from '../world/runDoors';
 import { interactWorldRegionInController } from './controllerWorldRegion';
 import { emitTacticalPing } from '../../systems/coopSynergyAndRescue';
+import { isWaveringEchoInReach } from '../../systems/echoWavering';
 import {
   capturePeerReconnectSnapshot,
   NetSecurityGuard,
@@ -149,7 +150,7 @@ function drainRemoteOneShots(ctrl: GameController, state: ControllerState, p: Pl
 function hostInteract(ctrl: GameController, state: ControllerState, slot: number): void {
   const w = ctrl.world;
   const p = w.getPlayerBySlot(slot);
-  if (!p || p.hp <= 0 || !ctrl.fsm.is('playing')) return;
+  if (!p || p.hp <= 0 || !ctrl.fsm.is('playing') || isWaveringEchoInReach(w, p)) return;
   w.withPlayer(p, () => {
     if (w.isNearBonusAltar()) ctrl.openBonusAltar();
     else if (w.isNearGashapon()) ctrl.spinGashapon();

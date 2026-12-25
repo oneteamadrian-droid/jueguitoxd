@@ -271,6 +271,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
           onPause={() => controller?.pause()}
           hubInteractLabel={isHub ? hud.hub?.nearStation?.name ?? null : null}
           onHubInteract={isHub ? () => controller?.interactHubStation() : undefined}
+          onRecognizeHold={isPlaying && hud.nearWaveringEcho ? (held) => controller?.input.setVirtualInteract(held) : undefined}
         />
       )}
 

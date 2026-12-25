@@ -46,6 +46,7 @@ import {
 } from './enemyAI/voltaicCombatAI';
 import { updatePortavozAI, updateRepetidorAI } from './enemyAI/resonantesAI';
 import { updateFallenEchoSystem } from './fallenEchoSystem';
+import { isEchoWavering, updateEchoNamesSystem } from './echoWavering';
 
 export { triggerEnemyFeint };
 
@@ -74,6 +75,7 @@ export function updateEnemyAISystem(
     tickDeathEchoPhantoms(world, dt);
     tickVoltaicCombatEntities(world, dt);
     updateFallenEchoSystem(world, dt);
+    updateEchoNamesSystem(world, dt);
     tickTelegraphLockInCues(world);
     for (let p = 0; p < world.players.length; p++) {
       updatePlayerCampingState(world.players[p], dt, world);
@@ -102,6 +104,7 @@ export function updateEnemyAISystem(
       }
       continue;
     }
+    if (isEchoWavering(e)) continue;
 
     if (!Number.isFinite(e.hp) || e.hp <= 0) {
       e.hp = 0;
