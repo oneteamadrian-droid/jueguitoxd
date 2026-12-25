@@ -3,7 +3,9 @@ import type { World } from '../../core/World';
 import { FEEL } from '../../data/feel';
 import { ELITE_AFFIX_MAP } from '../../data/encounters';
 import { isResonanteArchetype } from '../../data/resonanteEntities';
+import { computeWaverSignalAlpha, computeWaverSignalJitterX } from '../../core/narrative/echoNamesCues';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
+import { isEchoWavering } from '../../systems/echoWavering';
 import { ACTIVE_ELITE_AFFIX_MAP } from '../../systems/enemyAI/eliteActiveAffixes';
 import { getEnemySquadOrder } from '../../systems/enemyAI/squadTacticsBrain';
 import { computeEnemyVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
@@ -93,8 +95,9 @@ export function drawSingleEnemy(
     // Live active elite affix overlays (tether lines, overcharge shield cone, suppressor charge, hunter target)
     drawActiveEliteAffixOverlay(ctx, world, e, drawX, drawY, pulseClock);
 
-    // Subtle diegetic squad-tactics readability cues (cover/peek, tank escort, exit-cut pincer)
-    const sqOrder = !e.isBoss ? getEnemySquadOrder(world, e.id) : undefined;
+    // Subtle diegetic squad-tactics readability cues (hidden on a luring Portavoz so its disguise holds)
+    const luringPortavoz = e.archetype === 'resonante_portavoz' && (e.verbState?.phasedTimer ?? 0) > 0;
+    const sqOrder = !e.isBoss && !luringPortavoz ? getEnemySquadOrder(world, e.id) : undefined;
     if (sqOrder) {
       ctx.save();
       if (sqOrder.coverState === 'sheltered' || sqOrder.coverState === 'peeking') {
@@ -194,8 +197,14 @@ export function drawSingleEnemy(
                 ? '#b8cc2e'
                 : cfg.color;
 
+    const isWavering = isEchoWavering(e);
     ctx.save();
-    ctx.translate(e.recoilKick, bob);
+    if (isWavering) {
+      ctx.globalAlpha = computeWaverSignalAlpha(e.id, effClock);
+      ctx.translate(e.recoilKick + computeWaverSignalJitterX(e.id, effClock), bob);
+    } else {
+      ctx.translate(e.recoilKick, bob);
+    }
     ctx.scale(e.squashX, e.squashY);
 
     // Distinct Fractured / Exposed vulnerability outline & subtle tint

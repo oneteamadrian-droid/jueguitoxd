@@ -84,6 +84,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
       if (station === 'blacksmith_forge') onOpenBlacksmith();
       else if (station === 'contract_board') openModal('contracts');
       else if (station === 'cartographer_table') openModal('cartographer');
+      else if (station === 'name_wall') openModal('name_wall');
     });
     return unsub;
   }, [controller, onOpenBlacksmith, openModal]);
@@ -380,6 +381,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
         onRerollContracts={() => controller.rerollHubContracts()}
         onCommitCrossroads={(cid, oid) => controller.commitCrossroadsDecision(cid, oid)}
         onOpenCodex={onOpenCodex}
+        onEtchStroke={(p) => controller.audio.playEchoEtchStroke(p)}
       />
 
       {showCrucibleBoard && hud.decisions?.worldBackbone?.crucibleEndgame && (

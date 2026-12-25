@@ -28,6 +28,13 @@ import {
 } from './audio/sfxCombatEnv';
 import { playCatalystProcSfx, playChaliceDryClickSfx, playPeakMomentStingerSfx } from './audio/sfxSynergy';
 import { buildRadioCommSteps, buildRadioKnockSteps, RADIO_MUSIC_DUCK_MS, type RadioKnockMode } from './audio/sfxRadioComms';
+import {
+  playEchoEtchStrokeSfx,
+  playEchoPlatePickupSfx,
+  playEchoRestExhaleSfx,
+  playEchoReviveSnapSfx,
+  playEchoWaverOnsetSfx,
+} from './audio/sfxEchoNames';
 import { playChannelInterruptSfx, playShieldClangSfx, playUnifiedTelegraphTierSfx } from './audio/sfxTelegraphs';
 import {
   playAbilityPulseSfx,
@@ -193,5 +200,16 @@ export class AudioEngine extends AudioEngineCore {
     }
   }
   public playChaliceDryClick(): void { this.withBus('danger', 'danger_chalice', () => playChaliceDryClickSfx(this.bus)); }
+  public playEchoPlatePickup(): void { this.withBus('player', 'echo_plate', () => playEchoPlatePickupSfx(this.bus)); }
+  public playEchoWaverOnset(): void { this.withBus('player', 'echo_waver', () => playEchoWaverOnsetSfx(this.bus)); }
+  public playEchoEtchStroke(progress: number): void { this.withBus('player', 'echo_etch', () => playEchoEtchStrokeSfx(this.bus, progress)); }
+  public playEchoRest(): void {
+    this.triggerEchoRestSilence();
+    this.withBus('player', 'echo_rest', () => playEchoRestExhaleSfx(this.bus));
+  }
+  public playEchoRevive(): void {
+    this.clearEchoAudioDuck();
+    this.withBus('danger', 'echo_revive', () => playEchoReviveSnapSfx(this.bus));
+  }
   public playDefeat(): void { this.withBus('danger', 'danger_defeat', () => playDefeatSfx(this.bus)); }
 }

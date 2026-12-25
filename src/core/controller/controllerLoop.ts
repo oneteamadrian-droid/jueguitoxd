@@ -14,6 +14,7 @@ import { radioOnDefeat } from './controllerRadioComms';
 import { stepWorldRegionInController } from './controllerWorldRegion';
 import { openDecisionSquadBreach, tickDecisionModalVote } from './controllerDecisions';
 import { shouldOpenSquadBreachDecision } from '../../systems/squadAllySystem';
+import { syncEchoNamesAudioFrame } from '../narrative/echoNamesCues';
 import {
   ATMOSPHERE_CONFIG,
   ensureAtmosphereRuntime,
@@ -218,6 +219,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
   const { width: viewW, height: viewH } = ctrl.renderer.getViewportMetrics();
   ctrl.renderer.setLocalHitstopState?.(ctrl.loop.localHitstopTime, ctrl.loop.hitstopTargetId);
 
+  const echoWavering = syncEchoNamesAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   if (phase === 'playing') {
     const me = ctrl.world.getLocalPlayer();
     let activeDangerTier: 'none' | 'T2' | 'T3' =
@@ -228,9 +230,19 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
       if ((e.verbState?.channelTimer ?? 0) > 0) { activeDangerTier = 'T3'; break; }
       if (e.isHeavyTelegraph && e.attackState === 'windup') activeDangerTier = 'T2';
     }
-    ctrl.audio.updateMixState(realDt, { lowHp: me.hp > 0 && me.hp <= 2, activeDangerTier });
+    ctrl.audio.updateMixState(realDt, {
+      lowHp: me.hp > 0 && me.hp <= 2,
+      activeDangerTier,
+      echoWavering,
+      allowEchoSilence: true,
+    });
   } else {
-    ctrl.audio.updateMixState(realDt, { lowHp: false, activeDangerTier: 'none' });
+    ctrl.audio.updateMixState(realDt, {
+      lowHp: false,
+      activeDangerTier: 'none',
+      echoWavering: false,
+      allowEchoSilence: false,
+    });
   }
 
   if (phase === 'playing' || phase === 'hub') {

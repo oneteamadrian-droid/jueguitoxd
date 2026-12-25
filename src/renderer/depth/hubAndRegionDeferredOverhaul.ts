@@ -17,6 +17,7 @@ import {
   type WorldSectorIR,
 } from '../../core/worldRegion/worldRegionTypes';
 import { getCampaignActById } from '../../data/campaignActs';
+import { UI_ROLE_HEX } from '../../data/visualPalette';
 import { getRegionCoverHp } from '../../systems/worldRegionCollision';
 import { getActiveWorldRegion, isRegionGateUnlocked } from '../../systems/worldRegionRuntime';
 import { MAX_DYNAMIC_LIGHTS, type PooledDynamicLightBuffer } from '../layers/lightingLayer';
@@ -375,6 +376,8 @@ export function renderHubEmissivePass(ctx: CanvasRenderingContext2D, world: Worl
       ctx.fillStyle = '#38bdf8'; ctx.globalAlpha = 0.75; ctx.fillRect(st.x - 26, st.y - 26, 52, 18);
     } else if (st.id === 'contract_board') {
       ctx.fillStyle = '#fbbf24'; ctx.globalAlpha = 0.7; ctx.fillRect(st.x - 24, st.y - 34, 48, 22);
+    } else if (st.id === 'name_wall') {
+      ctx.fillStyle = UI_ROLE_HEX; ctx.globalAlpha = 0.36; ctx.fillRect(st.x - 36, st.y - 54, 72, 3);
     } else {
       ctx.fillStyle = hub.dummy.shield > 0 ? '#38bdf8' : '#f43f5e'; ctx.globalAlpha = 0.78;
       ctx.beginPath(); ctx.arc(st.x, st.y - 10, 12, 0, Math.PI * 2); ctx.fill();

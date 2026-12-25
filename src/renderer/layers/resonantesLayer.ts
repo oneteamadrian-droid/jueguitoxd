@@ -23,9 +23,9 @@ function isChanneling(e: EnemyEntity): boolean {
   return e.archetype === 'resonante_repetidor' && !e.dying && (e.verbState?.channelTimer ?? 0) > 0;
 }
 
-/** Short violet bursts (about a fifth of the time), out of phase between enemies. */
+/** Brief violet bursts (~11% of the time), out of phase between enemies, so Portavoz does not give itself away early. */
 function isLureGlitching(e: EnemyEntity, clock: number): boolean {
-  return Math.sin(clock * 2.7 + e.id * 1.7) + Math.sin(clock * 7.9 + e.id) > 1.05;
+  return Math.sin(clock * 2.7 + e.id * 1.7) + Math.sin(clock * 7.9 + e.id) > 1.38;
 }
 
 /** Glow of a Resonante's core, or null for every other enemy. */
@@ -60,33 +60,37 @@ function drawRepetidor(ctx: CanvasRenderingContext2D, e: EnemyEntity, fill: stri
 
   // Knuckle-dragging arms and short legs
   ctx.fillStyle = dark;
-  tracePolygon(ctx, [[r * 0.3, -r * 0.3], [r * 0.95, r * 0.35], [r * 0.9 + stride, r * 1.05], [r * 0.6 + stride, r * 1.05], [r * 0.45, r * 0.3]]);
-  tracePolygon(ctx, [[-r * 0.6, -r * 0.2], [-r * 0.98, r * 0.5], [-r * 0.8 - stride, r * 1.05], [-r * 0.5 - stride, r * 1.02], [-r * 0.4, r * 0.3]]);
+  tracePolygon(ctx, [[r * 0.34, -r * 0.32], [r * 1.06, r * 0.34], [r * 1.0 + stride, r * 1.08], [r * 0.66 + stride, r * 1.08], [r * 0.48, r * 0.3]]);
+  tracePolygon(ctx, [[-r * 0.64, -r * 0.22], [-r * 1.08, r * 0.48], [-r * 0.88 - stride, r * 1.08], [-r * 0.54 - stride, r * 1.04], [-r * 0.42, r * 0.3]]);
 
-  // Humped back curling over the chest
+  // Asymmetric acoustic hump + dorsal resonator ribs for instant silhouette distinction from afar
+  ctx.fillStyle = dark;
+  tracePolygon(ctx, [[-r * 0.72, -r * 0.84], [-r * 1.02, -r * 1.24], [-r * 0.48, -r * 1.12]]);
+  tracePolygon(ctx, [[-r * 0.18, -r * 1.02], [-r * 0.3, -r * 1.34], [r * 0.14, -r * 1.08]]);
+
   ctx.fillStyle = mid;
   tracePolygon(ctx, [
-    [-r * 0.85, r * 0.45], [-r * 0.95, -r * 0.25], [-r * 0.5, -r * 1.02], [r * 0.15, -r * 0.95],
-    [r * 0.62, -r * 0.4], [r * 0.5, r * 0.5], [-r * 0.1, r * 0.78],
+    [-r * 0.92, r * 0.45], [-r * 1.02, -r * 0.3], [-r * 0.56, -r * 1.18], [r * 0.18, -r * 1.06],
+    [r * 0.68, -r * 0.44], [r * 0.54, r * 0.54], [-r * 0.12, r * 0.82],
   ]);
 
   // Head sunk below the hump
   ctx.fillStyle = dark;
-  tracePolygon(ctx, [[r * 0.35, -r * 0.62], [r * 0.98, -r * 0.42], [r * 0.9, r * 0.02], [r * 0.42, r * 0.02]]);
+  tracePolygon(ctx, [[r * 0.38, -r * 0.62], [r * 1.04, -r * 0.4], [r * 0.94, r * 0.04], [r * 0.44, r * 0.04]]);
 
-  // Vibrating chest resonator: nested diaphragm rings
+  // Enlarged vibrating chest resonator: nested diaphragm rings readable at combat distance
   if (!isHitFlash) {
     const glow = channeling ? PLAYER_THREAT_HEX : LURE_GLITCH_HEX;
     ctx.fillStyle = INK;
-    ctx.beginPath(); ctx.arc(tremor, r * 0.12, r * 0.44, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(tremor, r * 0.12, r * 0.54, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = glow;
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = channeling ? 2.4 : 2.0;
     for (let i = 1; i <= 2; i++) {
-      ctx.beginPath(); ctx.arc(tremor * (1 - i * 0.6), r * 0.12, r * 0.19 * i + Math.abs(tremor) * 0.4, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(tremor * (1 - i * 0.55), r * 0.12, r * 0.22 * i + Math.abs(tremor) * 0.45, 0, Math.PI * 2); ctx.stroke();
     }
     ctx.fillStyle = glow;
-    ctx.beginPath(); ctx.arc(tremor, r * 0.12, r * 0.1, 0, Math.PI * 2); ctx.fill();
-    ctx.fillRect(r * 0.62, -r * 0.3, r * 0.24, 2.2);
+    ctx.beginPath(); ctx.arc(tremor, r * 0.12, channeling ? r * 0.15 : r * 0.11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(r * 0.64, -r * 0.3, r * 0.26, 2.4);
   }
   ctx.restore();
 }
@@ -99,41 +103,53 @@ function drawPortavoz(ctx: CanvasRenderingContext2D, e: EnemyEntity, fill: strin
   const sway = Math.sin(clock * 3.4 + e.id) * 1.6;
   const dark = isHitFlash ? HIT_FLASH_HEX : shadeHex(fill, -58);
   const maskFill = isHitFlash ? HIT_FLASH_HEX : shadeHex(fill, luring ? 58 : 14);
-  /** Gap between the mask halves: a hairline while luring, a jerk on each glitch, wide open once revealed. */
-  const gap = luring ? (glitching ? 2.4 : 0.6) : r * 0.2;
+  /** Closed seam while luring (reads as a whole ally visor until a brief glitch jerks it apart), wide open once revealed. */
+  const gap = luring ? (glitching ? 2.1 : 0) : r * 0.24;
 
   ctx.save();
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
 
-  // Lean coat, narrow at the waist
+  // Lean coat, narrow at the waist, flared collar once revealed
   ctx.fillStyle = dark;
   tracePolygon(ctx, [
-    [-r * 0.46, -r * 0.35], [r * 0.46, -r * 0.35], [r * 0.28, r * 0.25], [r * 0.55 + sway, r * 1.12],
-    [sway * 0.6, r * 0.9], [-r * 0.55 + sway, r * 1.12], [-r * 0.28, r * 0.25],
+    [-r * (luring ? 0.44 : 0.56), -r * 0.38], [r * (luring ? 0.44 : 0.56), -r * 0.38], [r * 0.26, r * 0.24], [r * 0.56 + sway, r * 1.18],
+    [sway * 0.6, r * 0.92], [-r * 0.56 + sway, r * 1.18], [-r * 0.26, r * 0.24],
   ]);
 
-  // One arm raised asking for help while luring; both swept back as blades once revealed
+  // One arm raised asking for help while luring; both swept back as long jagged blades once revealed
   for (const side of [-1, 1]) {
     const raised = luring && side === 1;
     tracePolygon(ctx, raised
-      ? [[r * 0.36, -r * 0.3], [r * 0.82, -r * 0.95 + sway], [r * 0.98, -r * 0.88 + sway], [r * 0.48, -r * 0.08]]
-      : [[side * r * 0.36, -r * 0.3], [side * r * (luring ? 0.62 : 1.18), r * (luring ? 0.42 : 0.28)], [side * r * 0.4, r * 0.06]]);
+      ? [[r * 0.34, -r * 0.3], [r * 0.84, -r * 0.98 + sway], [r * 1.0, -r * 0.9 + sway], [r * 0.46, -r * 0.08]]
+      : [[side * r * 0.36, -r * 0.32], [side * r * (luring ? 0.6 : 1.32), r * (luring ? 0.4 : 0.26)], [side * r * 0.4, r * 0.06]]);
   }
 
-  // Split mask
-  ctx.translate(Math.cos(lookAng) * 2, -r * 0.62 + Math.sin(lookAng) * 1.4);
-  if (!isHitFlash) {
+  // Split mask (closed seamless visor when luring without glitch; splits open on glitch or reveal)
+  ctx.translate(Math.cos(lookAng) * 2, -r * 0.64 + Math.sin(lookAng) * 1.4);
+  if (!isHitFlash && gap > 0) {
     ctx.fillStyle = glow;
-    ctx.fillRect(-gap, -r * 0.5, gap * 2, r * 0.96);
+    ctx.fillRect(-gap, -r * 0.5, gap * 2, r * 0.98);
   }
-  for (const side of [-1, 1]) {
-    const drop = glitching ? side * 1.8 : 0;
+  if (luring && !glitching) {
     ctx.fillStyle = maskFill;
-    tracePolygon(ctx, [[side * gap, -r * 0.58 + drop], [side * (gap + r * 0.42), -r * 0.34 + drop], [side * (gap + r * 0.34), r * 0.24 + drop], [side * gap, r * 0.52 + drop]]);
+    tracePolygon(ctx, [
+      [0, -r * 0.58], [r * 0.42, -r * 0.34], [r * 0.34, r * 0.24], [0, r * 0.52],
+      [-r * 0.34, r * 0.24], [-r * 0.42, -r * 0.34],
+    ]);
     if (!isHitFlash) {
       ctx.fillStyle = glow;
-      ctx.fillRect(side * (gap + r * 0.2) - r * 0.11, -r * 0.14 + drop, r * 0.22, luring ? 2.2 : 3.4);
+      ctx.fillRect(-r * 0.28, -r * 0.14, r * 0.56, 2.2);
+    }
+  } else {
+    for (const side of [-1, 1]) {
+      const drop = glitching ? side * 1.8 : 0;
+      ctx.fillStyle = maskFill;
+      tracePolygon(ctx, [[side * gap, -r * 0.58 + drop], [side * (gap + r * 0.42), -r * 0.34 + drop], [side * (gap + r * 0.34), r * 0.24 + drop], [side * gap, r * 0.52 + drop]]);
+      if (!isHitFlash) {
+        ctx.fillStyle = glow;
+        ctx.fillRect(side * (gap + r * 0.2) - r * 0.11, -r * 0.14 + drop, r * 0.22, luring ? 2.2 : 3.6);
+      }
     }
   }
   ctx.restore();
@@ -165,13 +181,16 @@ export function drawResonanteChannelRings(ctx: CanvasRenderingContext2D, world: 
     const y = lerp(e.prevY, e.y, alpha);
     ctx.save();
     ctx.strokeStyle = PLAYER_THREAT_HEX;
-    ctx.lineWidth = 1.2;
-    ctx.globalAlpha = 0.42;
+    // Crisp escalating perimeter at the true 125px blast radius: dashed early, locking solid for the final 0.3s.
+    ctx.lineWidth = 1.8 + progress * 1.4;
+    ctx.globalAlpha = 0.54 + progress * 0.4;
+    if (progress < 0.8) ctx.setLineDash([10, 6]);
     ctx.beginPath(); ctx.arc(x, y, blastRadius, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
     for (let i = 0; i < 3; i++) {
-      ctx.lineWidth = 2.4 - i * 0.6;
-      ctx.globalAlpha = (0.5 + progress * 0.45) * (1 - i * 0.28);
-      ctx.beginPath(); ctx.arc(x, y, lerp(e.radius, blastRadius, progress * (1 - i * 0.3)), 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = (2.6 + progress * 0.9) - i * 0.65;
+      ctx.globalAlpha = (0.58 + progress * 0.38) * (1 - i * 0.24);
+      ctx.beginPath(); ctx.arc(x, y, lerp(e.radius, blastRadius, progress * (1 - i * 0.28)), 0, Math.PI * 2); ctx.stroke();
     }
     ctx.restore();
   }

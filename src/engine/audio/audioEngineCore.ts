@@ -23,6 +23,12 @@ import {
 import { createWhiteNoiseBuffer, type AudioBusContext } from './audioUtils';
 import { computeTargetMusicGain, type MusicMode } from './musicProfiles';
 import { MusicSequencer } from './musicSequencer';
+import {
+  ECHO_REST_SILENCE_BED_GAIN,
+  ECHO_REST_SILENCE_SEC,
+  ECHO_WAVER_AMBIENT_DUCK_GAIN,
+  ECHO_WAVER_MUSIC_DUCK_GAIN,
+} from './sfxEchoNames';
 
 /**
  * Core audio engine lifecycle, bus routing, dynamic ducking, spatial panning scope,
@@ -53,6 +59,8 @@ export class AudioEngineCore {
   protected dangerDuckTier: 'none' | TelegraphTier = 'none';
   protected dangerDuckHoldSec = 0;
   private musicDuckRemainingMs = 0;
+  private echoWaveringActive = false;
+  private echoRestSilenceRemainingSec = 0;
   private heartbeatAccumSec = MIXER_POLICY.heartbeatIntervalSec * 0.85;
   private readonly voiceLimiter = new VoicePoolLimiter(MIXER_POLICY.maxVoicesPerGroup);
 
@@ -230,14 +238,42 @@ export class AudioEngineCore {
     this.syncBusGains();
   }
 
+  public triggerEchoRestSilence(durationSec: number = ECHO_REST_SILENCE_SEC): void {
+    this.echoRestSilenceRemainingSec = Math.max(this.echoRestSilenceRemainingSec, durationSec);
+    this.syncBusGains();
+  }
+
+  public clearEchoAudioDuck(): void {
+    if (!this.echoWaveringActive && this.echoRestSilenceRemainingSec <= 0) return;
+    this.echoWaveringActive = false;
+    this.echoRestSilenceRemainingSec = 0;
+    this.syncBusGains();
+  }
+
   /** Updates dynamic ducking, low-HP bed LPF tension, and 1.1s danger-bus heartbeat SFX. */
-  public updateMixState(dtSec: number, state: { lowHp: boolean; activeDangerTier?: 'none' | TelegraphTier }): void {
+  public updateMixState(
+    dtSec: number,
+    state: {
+      lowHp: boolean;
+      activeDangerTier?: 'none' | TelegraphTier;
+      echoWavering?: boolean;
+      allowEchoSilence?: boolean;
+    },
+  ): void {
     const dt = Number.isFinite(dtSec) && dtSec > 0 ? dtSec : 0;
     const prevLowHp = this.lowHpActive;
     const prevDanger = this.dangerDuckTier;
     const prevMusicDuck = this.musicDuckRemainingMs > 0;
+    const prevEchoWaver = this.echoWaveringActive;
+    const prevEchoSilence = this.echoRestSilenceRemainingSec > 0;
 
     this.lowHpActive = state.lowHp;
+    this.echoWaveringActive = Boolean(state.echoWavering);
+    if (state.allowEchoSilence === false) {
+      this.echoRestSilenceRemainingSec = 0;
+    } else if (this.echoRestSilenceRemainingSec > 0) {
+      this.echoRestSilenceRemainingSec = Math.max(0, this.echoRestSilenceRemainingSec - dt);
+    }
     if (state.activeDangerTier && state.activeDangerTier !== 'none') {
       this.dangerDuckTier = state.activeDangerTier;
       this.dangerDuckHoldSec = Math.max(this.dangerDuckHoldSec, 0.25);
@@ -262,7 +298,9 @@ export class AudioEngineCore {
     if (
       prevLowHp !== this.lowHpActive ||
       prevDanger !== this.dangerDuckTier ||
-      prevMusicDuck !== (this.musicDuckRemainingMs > 0)
+      prevMusicDuck !== (this.musicDuckRemainingMs > 0) ||
+      prevEchoWaver !== this.echoWaveringActive ||
+      prevEchoSilence !== (this.echoRestSilenceRemainingSec > 0)
     ) {
       this.syncBusGains();
     }
@@ -280,13 +318,29 @@ export class AudioEngineCore {
     if (!this.ctx || !this.masterGain || !this.musicGain) return;
     const now = this.ctx.currentTime;
     const mix = this.getCurrentMixGains();
+    const echoSilenced = this.echoRestSilenceRemainingSec > 0;
+    const echoMusicMult = echoSilenced
+      ? ECHO_REST_SILENCE_BED_GAIN
+      : this.echoWaveringActive
+        ? ECHO_WAVER_MUSIC_DUCK_GAIN
+        : 1;
+    const echoAmbienceMult = echoSilenced
+      ? ECHO_REST_SILENCE_BED_GAIN
+      : this.echoWaveringActive
+        ? ECHO_WAVER_AMBIENT_DUCK_GAIN
+        : 1;
+    const bedTau = echoSilenced ? 0.04 : this.echoWaveringActive ? 0.1 : 0.18;
     this.masterGain.gain.cancelScheduledValues(now);
     this.masterGain.gain.setTargetAtTime(this.muted ? 0.0001 : 0.92, now, 0.03);
     this.dangerGain?.gain.setTargetAtTime(mix.danger, now, 0.02);
     this.ambientGain?.gain.setTargetAtTime(mix.ambient, now, 0.05);
-    this.director.mixBus.ambienceBus?.gain.setTargetAtTime(mix.ambient * this.director.mixBus.sfxVolume, now, 0.05);
+    this.director.mixBus.ambienceBus?.gain.setTargetAtTime(
+      mix.ambient * this.director.mixBus.sfxVolume * echoAmbienceMult,
+      now,
+      bedTau,
+    );
     this.musicGain.gain.cancelScheduledValues(now);
-    this.musicGain.gain.setTargetAtTime(this.computeTargetMusicGain() * mix.music, now, 0.06);
+    this.musicGain.gain.setTargetAtTime(this.computeTargetMusicGain() * mix.music * echoMusicMult, now, bedTau);
     this.director.mixBus.setLowHpMixTension(this.lowHpActive);
     if (this.muted) {
       this.ambientBed.stop();
