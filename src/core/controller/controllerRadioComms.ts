@@ -1,7 +1,8 @@
 /**
  * Bridges real run events to `NarrativeMemory` and the reactive radio. Lines are chosen here and sent
  * as notices; the overlay calls back `presentRadioComm` when one goes on air, so a line that was
- * dropped from the queue is never marked as heard. Guests skip it (comms are not networked).
+ * dropped from the queue is never marked as heard. The host forwards what goes on air (and flushes) to
+ * co-op guests, who only show and play it: they never select lines nor touch their `NarrativeMemory`.
  */
 import type { GameController } from '../GameController';
 import { getCampaignActById } from '../../data/campaignActs';
@@ -10,8 +11,10 @@ import type { SquadAllyId } from '../../data/squadAllies';
 import { resolveDeathCause, selectRadioComm, type RadioRunLog } from '../../systems/radioComms';
 import { getActiveRiftPressure } from '../../systems/riftPressureRuntime';
 import { getActiveSquadAllyId } from '../../systems/squadAllySystem';
+import { forwardRadioFx } from '../net/netFxPipeline';
 import { getWorldCampaignContext } from '../rpg/campaignAndContracts';
 import { getNarrativeMemory, updateNarrativeMemory } from '../save/worldSaveStore';
+import type { NetFxEvent } from '../types';
 import { emitNotice, type ControllerState } from './controllerState';
 
 export interface RadioSessionState extends RadioRunLog {
@@ -109,6 +112,7 @@ export function radioOnDefeat(ctrl: GameController, state: ControllerState): voi
   updateNarrativeMemory({ lastDeathCause: resolveDeathCause(ctrl.world), lastDeathAct: act });
   state.radio.pendingReturn = { trigger: 'hub_return_death', act };
   emitNotice(state, { kind: 'radio_flush' });
+  forwardRadioFx(ctrl.world, state.fxBuffer, null);
 }
 
 /** Call before the Hub replaces the campaign context. */
@@ -128,13 +132,30 @@ export function radioOnOathTaken(ctrl: GameController, state: ControllerState): 
   transmit(ctrl, state, 'oath_taken');
 }
 
-/** The overlay put this line on air: play it and remember it. */
+/** Guest side: hands a host radio event to the local overlay. Returns false for any other FX. */
+export function receiveRadioFx(state: ControllerState, ev: NetFxEvent): boolean {
+  if (ev.type === 'radio_flush') {
+    emitNotice(state, { kind: 'radio_flush' });
+    return true;
+  }
+  if (ev.type !== 'radio') return false;
+  const comm = RADIO_COMMS_MAP[ev.commId ?? ''];
+  if (comm && comm.id === ev.commId) emitNotice(state, { kind: 'radio', comm });
+  return true;
+}
+
+/** The overlay put this line on air: play it and, unless it is the host's line, remember it. */
 export function presentRadioComm(ctrl: GameController, state: ControllerState, commId: string): void {
   const comm = RADIO_COMMS_MAP[commId];
   if (!comm) return;
+  if (ctrl.world.netRole === 'client') {
+    ctrl.audio.playRadioComm(comm.speaker);
+    return;
+  }
   state.radio.lastCommId = comm.id;
   if (!state.radio.playedThisRun.includes(comm.id)) state.radio.playedThisRun.push(comm.id);
   const { seenCommsIds } = getNarrativeMemory();
   if (!seenCommsIds.includes(comm.id)) updateNarrativeMemory({ seenCommsIds: [...seenCommsIds, comm.id] });
+  forwardRadioFx(ctrl.world, state.fxBuffer, comm.id);
   ctrl.audio.playRadioComm(comm.speaker);
 }

@@ -358,8 +358,7 @@ export function updateDynamicWaveDirector(
         recordCodexDiscovery('enemies', t.archetype);
       }
       world.enemies.push(enemy);
-      world.spawnShockwave(t.x, t.y, t.isElite ? 74 : 56, t.isElite ? '#f43f5e' : '#fbbf24', 0.32);
-      world.spawnParticles(t.x, t.y, t.isElite ? '#f43f5e' : '#38bdf8', 10, 190, [2, 4]);
+      emitCombatPresentationFx(world, { type: 'reinforcement_spawn', x: t.x, y: t.y, isElite: t.isElite });
       enemiesMaterialized += 1;
     }
 

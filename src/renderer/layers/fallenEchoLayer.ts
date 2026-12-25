@@ -4,10 +4,10 @@
  */
 import type { EnemyEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { FALLEN_ECHO_NAMES } from '../../data/squadAllies';
 import { ELEMENTAL_LIGHT_HEX, getPalette } from '../../data/visualPalette';
 import {
   FALLEN_ECHO_ILSA_PULSE,
-  FALLEN_ECHO_NAMES,
   type FallenEchoSatchelCharge,
 } from '../../systems/fallenEchoSystem';
 import { INK, lerp } from './drawUtils';
