@@ -1,7 +1,11 @@
 import type { HazardKind, NetFxEvent } from '../types';
 import type { World } from '../World';
 import { CATALYST_MAP, RUN_FANTASY_MAP } from '../../data/runFantasies';
+import { isSquadAllyId } from '../../data/squadAllies';
 import { SYNERGY_TIER_THRESHOLDS } from '../../data/synergyBalance';
+import { ELEMENTAL_LIGHT_HEX } from '../../data/visualPalette';
+import { FALLEN_ECHO_NAMES } from '../../systems/fallenEchoSystem';
+import { playCombatPresentationFx } from './combatPresentationFx';
 
 /** Rounds to 1 decimal (keeps the JSON small: positions do not need more precision on screen). */
 const r1 = (n: number): number => Math.round(n * 10) / 10;
@@ -196,6 +200,23 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
       world.spawnParticles(x, y, '#fbbf24', 6, 180);
       world.bus.emit('shieldClanged', { enemyId: -1, x, y });
       break;
+    case 'echo_spawn':
+      if (isSquadAllyId(ev.kind)) {
+        world.spawnShockwave(x, y, 92, ELEMENTAL_LIGHT_HEX.void, 0.36);
+        world.bus.emit('fallenEchoSpawned', { enemyId: -1, allyId: ev.kind, name: FALLEN_ECHO_NAMES[ev.kind], x, y });
+      }
+      break;
+    case 'reinforcement':
+    case 'ally_shield':
+    case 'ally_shield_block':
+    case 'ally_charge':
+    case 'ally_blast':
+    case 'echo_shield':
+    case 'echo_shield_block':
+    case 'echo_charge':
+    case 'echo_blast':
+      playCombatPresentationFx(world, { ...ev, type: ev.type, x, y });
+      break;
     default:
       break;
   }
@@ -248,6 +269,8 @@ export function bindHostFxCollector(world: World, sink: NetFxEvent[], isRecordin
     bus.on('shieldClanged', ({ x, y }) =>
       push({ type: 'shield_clang', x: r1(x), y: r1(y) }),
     ),
+    bus.on('fallenEchoSpawned', ({ allyId, x, y }) => push({ type: 'echo_spawn', kind: allyId, x: r1(x), y: r1(y) })),
+    bus.on('combatPresentation', (fx) => push({ ...fx, x: r1(fx.x), y: r1(fx.y) })),
   ];
   return () => {
     for (const off of offs) off();

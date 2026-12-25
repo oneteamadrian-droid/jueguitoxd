@@ -14,6 +14,7 @@
  */
 import { resolveWorldDifficultyContext } from '../core/difficultyCurve';
 import type { NarrativeMemory } from '../core/narrative/narrativeMemory';
+import { emitCombatPresentationFx } from '../core/net/combatPresentationFx';
 import { grantCraftMaterials } from '../core/rpg/blacksmithCrafting';
 import { updateCachedRpgProfile } from '../core/rpg/rpgPersistence';
 import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
@@ -200,16 +201,14 @@ function sweepFallenIlsaShieldPulse(world: World, echo: EnemyEntity): number {
     const px = proj.x;
     const py = proj.y;
     world.projectiles.release(proj);
-    world.spawnParticles(px, py, ELEMENTAL_LIGHT_HEX.void, 4, 140, [1.6, 3.2]);
+    emitCombatPresentationFx(world, { type: 'echo_shield_block', x: px, y: py });
     cleared += 1;
   });
   return cleared;
 }
 
 function detonateFallenEchoSatchel(world: World, charge: FallenEchoSatchelCharge): void {
-  world.spawnShockwave(charge.targetX, charge.targetY, charge.radius, SQUAD_ALLY_MAP.teo.accentColor, 0.32);
-  world.spawnParticles(charge.targetX, charge.targetY, ELEMENTAL_LIGHT_HEX.void, 12, 220, [2.0, 4.4]);
-  world.addFloorDecal(charge.targetX, charge.targetY, 'scorch', '#09090b', 28, 0.42);
+  emitCombatPresentationFx(world, { type: 'echo_blast', x: charge.targetX, y: charge.targetY, radius: charge.radius });
   const living = world.livingPlayers();
   for (let i = 0; i < living.length; i++) {
     const p = living[i];
@@ -256,8 +255,13 @@ export function updateFallenEchoSystem(world: World, dt: number): void {
         st.cooldown = FALLEN_ECHO_ILSA_PULSE.cooldownSec;
         st.shieldTimer = FALLEN_ECHO_ILSA_PULSE.durationSec;
         st.shieldAngle = angToPlayer;
-        world.spawnShockwave(e.x, e.y, FALLEN_ECHO_ILSA_PULSE.radius, ELEMENTAL_LIGHT_HEX.void, 0.28);
-        world.spawnFloatingText(e.x, e.y - e.radius - 22, 'ECO ESCUDO', ELEMENTAL_LIGHT_HEX.frost, 0.92);
+        emitCombatPresentationFx(world, {
+          type: 'echo_shield',
+          x: e.x,
+          y: e.y,
+          radius: FALLEN_ECHO_ILSA_PULSE.radius,
+          value: e.radius,
+        });
       }
       if (st.shieldTimer > 0) {
         st.shieldTimer = Math.max(0, st.shieldTimer - dt);
@@ -293,8 +297,7 @@ export function updateFallenEchoSystem(world: World, dt: number): void {
           radius: FALLEN_ECHO_TEO_SATCHEL.radius,
           damage: FALLEN_ECHO_TEO_SATCHEL.damage,
         });
-        world.spawnParticles(e.x, e.y, SQUAD_ALLY_MAP.teo.accentColor, 6, 130, [1.8, 3.2]);
-        world.spawnFloatingText(e.x, e.y - e.radius - 22, 'ECO CARGA', SQUAD_ALLY_MAP.teo.accentColor, 0.92);
+        emitCombatPresentationFx(world, { type: 'echo_charge', x: e.x, y: e.y, value: e.radius });
       }
     }
   }

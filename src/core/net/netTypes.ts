@@ -4,6 +4,9 @@ import type { EliteAffixId, RoomMutatorId } from '../../data/encounters';
 import type { EquipmentInstance, EquipmentSlot } from '../../data/equipment';
 import type { RelicId } from '../../data/relics';
 import type { CatalystId, RunFantasyId } from '../../data/runFantasies';
+import type { SquadAllyId } from '../../data/squadAllies';
+import type { FallenEchoSatchelCharge } from '../../systems/fallenEchoSystem';
+import type { SquadAllyEntity, SquadAllyRunState } from '../../systems/squadAllySystem';
 import type { NetPlayerSynergyState } from '../../systems/synergyEvaluator';
 import type {
   RpgAbilityModId,
@@ -13,7 +16,7 @@ import type {
 } from '../../data/rpgCore';
 import type { BossVariantId, ExtendedEliteAffixId } from '../../data/rpgEncounters';
 import type { NetEnemyVerbVisual } from '../enemyVerbTypes';
-import type { ActiveEliteAffixId, PlayerStats, PlayerSynergies, UpgradeOption } from '../entityTypes';
+import type { ActiveEliteAffixId, EnemyEntity, PlayerStats, PlayerSynergies, UpgradeOption } from '../entityTypes';
 import type { NetHubSnapshot } from '../hub/cityHubState';
 import type { NetWorldRegionSnapshot } from '../worldRegion/worldRegionTypes';
 import type { CoopBossNetPayload } from '../../engine/net/coopBossCodec';
@@ -22,6 +25,7 @@ import type {
   ClassSkillZoneEntity,
   MortarTelegraph,
   NetTacticalPropState,
+  PendingWaveSpawnTelegraph,
   RoomNpcEntity,
   StatusZoneEntity,
   TurretPodEntity,
@@ -108,8 +112,29 @@ export interface LobbyPlayerInfo {
   loadout?: SquadLoadoutSnapshot;
 }
 
+/** Cues replayed on guests by the same code that plays them on the host (`combatPresentationFx.ts`). */
+export type CombatPresentationFxType =
+  | 'reinforcement'
+  | 'ally_shield'
+  | 'ally_shield_block'
+  | 'ally_charge'
+  | 'ally_blast'
+  | 'echo_shield'
+  | 'echo_shield_block'
+  | 'echo_charge'
+  | 'echo_blast';
+
+export interface CombatPresentationFx
+  extends Pick<NetFxEvent, 'archetype' | 'isElite' | 'kind' | 'radius' | 'value' | 'amount'> {
+  type: CombatPresentationFxType;
+  x: number;
+  y: number;
+}
+
 export interface NetFxEvent {
   type:
+    | CombatPresentationFxType
+    | 'echo_spawn'
     | 'shot'
     | 'melee'
     | 'ability'
@@ -182,6 +207,14 @@ export interface NetActiveAffixVisual {
   linkedIds?: number[];
   blinkTargetX?: number;
   blinkTargetY?: number;
+}
+
+/** Host-authoritative squad ally state (movement velocity and prompt flags stay on the host). */
+export interface NetSquadAllyState extends Omit<SquadAllyRunState, 'activeAlly' | 'decisionPromptPending'> {
+  activeAlly: Pick<
+    SquadAllyEntity,
+    'id' | 'x' | 'y' | 'facing' | 'bobPhase' | 'actionCooldown' | 'shieldPulseTimer' | 'shieldPulseAngle'
+  > | null;
 }
 
 export interface NetWorldSnapshot {
@@ -300,6 +333,8 @@ export interface NetWorldSnapshot {
     rpgAffix?: ExtendedEliteAffixId;
     bossVariantId?: BossVariantId;
     verbVisual?: NetEnemyVerbVisual;
+    fallenEchoAllyId?: SquadAllyId;
+    fallenEchoState?: EnemyEntity['fallenEchoState'];
   }>;
   projectiles: Array<{
     id: number;
@@ -390,5 +425,8 @@ export interface NetWorldSnapshot {
     maxTimer: number;
   }>;
   coopBoss?: CoopBossNetPayload;
+  pendingWaveTelegraphs?: PendingWaveSpawnTelegraph[];
+  squadAlly?: NetSquadAllyState;
+  fallenEchoCharges?: FallenEchoSatchelCharge[];
   fxEvents: NetFxEvent[];
 }

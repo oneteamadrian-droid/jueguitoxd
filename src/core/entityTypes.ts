@@ -17,7 +17,7 @@ import type { RuneDoctrineRuntimeState } from '../systems/rpg/runeAndDoctrineHoo
 import type { UpgradeEffectDescriptor } from '../systems/upgradeDescriptors';
 import type { EnemyVerbRuntimeState, RuleEliteAffixId, TelegraphTier } from './enemyVerbTypes';
 import type { SquadAllyId } from '../data/squadAllies';
-import type { BiomeId, CharacterAppearance, EnemyArchetype, GamePhase, HazardKind, ProjectileKind, WeaponId } from './types';
+import type { BiomeId, CharacterAppearance, CombatPresentationFx, EnemyArchetype, GamePhase, HazardKind, ProjectileKind, WeaponId } from './types';
 
 export type ActiveEliteAffixId = 'suppressor' | 'tether' | 'hunter' | 'overcharge_aura';
 
@@ -450,6 +450,7 @@ export interface GameEvents extends Record<string, unknown> {
     isElite: boolean;
     fallenEchoAllyId?: SquadAllyId;
   };
+  combatPresentation: CombatPresentationFx;
   fallenEchoSpawned: { enemyId: number; allyId: SquadAllyId; name: string; x: number; y: number };
   playerDashed: { x: number; y: number; dirX: number; dirY: number };
   playerDamaged: { amount: number; remainingHp: number; slot?: number };

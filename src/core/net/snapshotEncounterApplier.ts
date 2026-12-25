@@ -1,0 +1,84 @@
+/**
+ * Guest hydration for encounter state: reinforcement telegraphs, the Act 1 squad ally, Fallen Echoes,
+ * null rings and death echoes. The host is the authority, so anything missing from a snapshot is cleared.
+ */
+import type { AdaptiveInterpolator } from '../../engine/net/netInterpolation';
+import { createDefaultFallenEchoRunState } from '../../systems/fallenEchoSystem';
+import { createSquadAllyEntity } from '../../systems/squadAllySystem';
+import type { NetWorldSnapshot } from '../types';
+import type { World } from '../World';
+
+/** Call after `world.enemies` was rebuilt from `snap.enemies` (same order) and before pruning `seen`. */
+export function applyNetEncounterSnapshot(
+  world: World,
+  snap: NetWorldSnapshot,
+  interp: AdaptiveInterpolator,
+  seen: Set<string>,
+  now: number,
+): void {
+  world.encounter.pendingWaveTelegraphs = (snap.pendingWaveTelegraphs ?? []).map((t) => ({ ...t }));
+  applySquadAlly(world, snap.squadAlly, interp, seen, now);
+  applyFallenEcho(world, snap);
+
+  world.runtime.nullRings = (snap.nullRings ?? []).map((r) => ({
+    id: r.id,
+    enemyId: -1,
+    x: r.x,
+    y: r.y,
+    radius: r.radius,
+    maxRadius: r.maxRadius,
+    speed: 0,
+    thickness: r.thickness,
+    hitSlots: [],
+  }));
+  world.runtime.deathEchoes = (snap.deathEchoes ?? []).map((d) => ({
+    ...d,
+    targetX: d.x,
+    targetY: d.y,
+    attackKind: 'radial',
+  }));
+}
+
+function applySquadAlly(
+  world: World,
+  net: NetWorldSnapshot['squadAlly'],
+  interp: AdaptiveInterpolator,
+  seen: Set<string>,
+  now: number,
+): void {
+  if (!net) {
+    world.runtime.squadAlly = null;
+    return;
+  }
+  const { activeAlly: src, pendingCharges, ...rest } = net;
+  const current = world.runtime.squadAlly?.activeAlly;
+  // Keep the same entity between snapshots so the interpolator can smooth its movement.
+  const ally = src ? (current?.id === src.id ? current : createSquadAllyEntity(src.id, src.x, src.y)) : null;
+  if (src && ally) {
+    ally.facing = src.facing;
+    ally.bobPhase = src.bobPhase;
+    ally.actionCooldown = src.actionCooldown;
+    ally.shieldPulseTimer = src.shieldPulseTimer;
+    ally.shieldPulseAngle = src.shieldPulseAngle;
+    interp.pushSample(seen, 'squadAlly', ally, src.x, src.y, now, { estimateVelocity: true });
+  }
+  world.runtime.squadAlly = {
+    ...rest,
+    activeAlly: ally,
+    pendingCharges: pendingCharges.map((c) => ({ ...c })),
+    // The breach vote is resolved by the host; guests never open it themselves.
+    decisionPromptPending: false,
+  };
+}
+
+function applyFallenEcho(world: World, snap: NetWorldSnapshot): void {
+  for (let i = 0; i < snap.enemies.length; i++) {
+    const src = snap.enemies[i];
+    const enemy = world.enemies[i];
+    enemy.fallenEchoAllyId = src.fallenEchoAllyId;
+    enemy.fallenEchoState = src.fallenEchoState ? { ...src.fallenEchoState } : undefined;
+  }
+  const charges = snap.fallenEchoCharges ?? [];
+  if (charges.length > 0) world.runtime.fallenEcho ??= createDefaultFallenEchoRunState();
+  if (world.runtime.fallenEcho) world.runtime.fallenEcho.pendingCharges = charges.map((c) => ({ ...c }));
+}

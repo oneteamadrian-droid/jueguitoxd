@@ -1,6 +1,7 @@
 import type { BossVariantId, ExtendedEliteAffixId } from '../../data/rpgEncounters';
 import type { CompactWireWorldRegion } from '../../core/worldRegion/worldRegionNetSync';
 import type { CompactWireCoopBoss } from './coopBossCodec';
+import type { CompactWireEncounterFields, CompactWireFallenEcho } from './encounterNetCodec';
 import type { RunFantasyId } from '../../data/runFantasies';
 import type {
   ActiveEliteAffixId,
@@ -298,6 +299,7 @@ export interface CompactWireEnemy {
   ra?: ExtendedEliteAffixId;
   bv?: BossVariantId;
   vv?: CompactWireEnemyVerbVisual;
+  fe?: CompactWireFallenEcho;
 }
 
 /** [id, ownerBit(0=player,1=enemy), kind, x, y, vx, vy, radius, color, flagsBitmask?, relicTint?] */
@@ -369,7 +371,7 @@ export interface CompactWireHubState {
   ev: number; // evolutionTier
 }
 
-export interface CompactWireSnapshot {
+export interface CompactWireSnapshot extends CompactWireEncounterFields {
   v: 2;
   t: number;
   rs: number;

@@ -8,6 +8,7 @@
 import { recordCodexDiscovery } from '../core/codex';
 import { resolveWorldDifficultyContext } from '../core/difficultyCurve';
 import type { EnemyArchetype, PendingWaveSpawnTelegraph, RoomMutatorId, RuleEliteAffixId } from '../core/types';
+import { emitCombatPresentationFx } from '../core/net/combatPresentationFx';
 import type { World } from '../core/World';
 import { findSafeArenaPosition } from '../core/world/worldGeometry';
 import { getCampaignActById } from '../data/campaignActs';
@@ -288,24 +289,16 @@ export function scheduleNextCombatWave(world: World): boolean {
   // Emit spatial audio cue + readable wave arrival banner
   const avgX = telegraphs.reduce((s, t) => s + t.x, 0) / telegraphs.length;
   const avgY = telegraphs.reduce((s, t) => s + t.y, 0) / telegraphs.length;
-  world.bus.emit('enemyTelegraph', {
-    enemyId: -nextWave,
-    archetype: telegraphs[0].archetype,
+  emitCombatPresentationFx(world, {
+    type: 'reinforcement',
     x: avgX,
     y: avgY,
-    isHeavy: extraElites > 0 || nextWave >= 3,
-    tier: 'T2',
-    lockIn: false,
+    archetype: telegraphs[0].archetype,
+    isElite: extraElites > 0,
+    kind: cfg.isFastBurstWave2 ? 'burst' : 'wave',
+    value: nextWave,
+    amount: total,
   });
-  world.spawnFloatingText(
-    world.room.width * 0.5,
-    world.room.height * 0.22,
-    cfg.isFastBurstWave2
-      ? `⚔ REFUERZOS · OLEADA ${nextWave}/${total}`
-      : `⚔ OLEADA ${nextWave}/${total} EN CAMINO`,
-    extraElites > 0 ? '#f43f5e' : '#fbbf24',
-    1.16,
-  );
   return true;
 }
 

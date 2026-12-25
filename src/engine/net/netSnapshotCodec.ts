@@ -1,6 +1,7 @@
 import type { NetWorldSnapshot } from '../../core/types';
 import { decodeWorldRegionWire, encodeWorldRegionWire } from '../../core/worldRegion/worldRegionNetSync';
 import { decodeCoopBossWire, encodeCoopBossWire } from './coopBossCodec';
+import { decodeEncounterWire, encodeEncounterWire } from './encounterNetCodec';
 import {
   decodeClassSkillZonesWire,
   decodeDeathEchoesWire,
@@ -142,6 +143,7 @@ export class SnapshotDeltaEncoder {
     if (wireEchoes) wire.de = wireEchoes;
     const wireCoopBoss = encodeCoopBossWire(snap.coopBoss);
     if (wireCoopBoss) wire.cx = wireCoopBoss;
+    encodeEncounterWire(snap, wire);
     if (snap.fxEvents.length > 0) wire.fx = snap.fxEvents;
     return wire;
   }
@@ -234,6 +236,7 @@ export class SnapshotDeltaDecoder {
       ...(raw.nr ? { nullRings: decodeNullRingsWire(raw.nr) } : {}),
       ...(raw.de ? { deathEchoes: decodeDeathEchoesWire(raw.de) } : {}),
       ...(raw.cx ? { coopBoss: decodeCoopBossWire(raw.cx) } : {}),
+      ...decodeEncounterWire(raw),
       fxEvents: raw.fx ?? [],
     };
   }
