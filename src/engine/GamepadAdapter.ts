@@ -10,6 +10,7 @@ export interface GamepadActions {
   interact: () => void;
   cycleWeapon: (dir: 1 | -1) => void;
   togglePause: () => void;
+  radioKnock?: () => void;
 }
 
 const DEADZONE = 0.22;
@@ -75,6 +76,7 @@ export class GamepadAdapter {
     if (edge(3)) actions.interact();
     if (edge(14)) actions.cycleWeapon(-1);
     if (edge(15)) actions.cycleWeapon(1);
+    if (edge(8)) actions.radioKnock?.();
     if (edge(9)) actions.togglePause();
     this.prev = pad.buttons.map((b) => b.pressed);
     return true;

@@ -7,7 +7,12 @@ import { getNarrativeMemory, updateNarrativeMemory } from '../save/worldSaveStor
 import type { World } from '../World';
 import type { NarrativeMemory } from './narrativeMemory';
 
-export const STORY_FACT_IDS = ['act1.gate.preserved', 'act1.gate.sacrificed', 'act1.boss.defeated'] as const;
+export const STORY_FACT_IDS = [
+  'act1.gate.preserved',
+  'act1.gate.sacrificed',
+  'act1.boss.defeated',
+  'echo.answered',
+] as const;
 export type StoryFactId = (typeof STORY_FACT_IDS)[number];
 
 /** Facts that contradict each other: recording one erases the rest of its group. */
