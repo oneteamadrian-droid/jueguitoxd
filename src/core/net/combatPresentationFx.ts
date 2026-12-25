@@ -1,0 +1,81 @@
+/**
+ * Shared presentation of reinforcement, squad ally & Fallen Echo cues.
+ * The host plays a cue and announces it on the bus; `netFxPipeline.ts` forwards it and guests replay it
+ * through the same `playCombatPresentationFx`, so both sides always show the same thing.
+ * Presentation only: never touches gameplay state (zero DOM, zero Math.random).
+ */
+import { SQUAD_ALLY_MAP } from '../../data/squadAllies';
+import { ELEMENTAL_LIGHT_HEX } from '../../data/visualPalette';
+import type { CombatPresentationFx } from '../types';
+import type { World } from '../World';
+
+const ILSA_COLOR = SQUAD_ALLY_MAP.ilsa.accentColor;
+const TEO_COLOR = SQUAD_ALLY_MAP.teo.accentColor;
+const ECHO_COLOR = ELEMENTAL_LIGHT_HEX.void;
+
+export function playCombatPresentationFx(world: World, fx: CombatPresentationFx): void {
+  const { x, y } = fx;
+  const radius = fx.radius ?? 72;
+  switch (fx.type) {
+    case 'reinforcement': {
+      const wave = fx.value ?? 2;
+      const total = fx.amount ?? wave;
+      world.bus.emit('enemyTelegraph', {
+        enemyId: -wave,
+        archetype: fx.archetype ?? 'feinter',
+        x,
+        y,
+        isHeavy: Boolean(fx.isElite) || wave >= 3,
+        tier: 'T2',
+        lockIn: false,
+      });
+      world.spawnFloatingText(
+        world.room.width * 0.5,
+        world.room.height * 0.22,
+        fx.kind === 'burst' ? `⚔ REFUERZOS · OLEADA ${wave}/${total}` : `⚔ OLEADA ${wave}/${total} EN CAMINO`,
+        fx.isElite ? '#f43f5e' : '#fbbf24',
+        1.16,
+      );
+      break;
+    }
+    case 'ally_shield':
+      world.spawnShockwave(x, y, radius, ILSA_COLOR, 0.28);
+      world.spawnFloatingText(x, y - 22, 'ESCUDO', ILSA_COLOR, 0.88);
+      break;
+    case 'ally_shield_block':
+      world.spawnParticles(x, y, ILSA_COLOR, 4, 130, [1.6, 3.0]);
+      break;
+    case 'ally_charge':
+      world.spawnParticles(x, y, TEO_COLOR, 6, 120, [1.8, 3.2]);
+      world.spawnFloatingText(x, y - 22, 'CARGA', TEO_COLOR, 0.88);
+      break;
+    case 'ally_blast':
+      world.spawnShockwave(x, y, radius, TEO_COLOR, 0.3);
+      world.spawnParticles(x, y, TEO_COLOR, 14, 220, [2.0, 4.4]);
+      world.addFloorDecal(x, y, 'scorch', '#09090b', 28, 0.42);
+      break;
+    // Echo casts carry the caster's body radius in `value` to place the label above its nameplate.
+    case 'echo_shield':
+      world.spawnShockwave(x, y, radius, ECHO_COLOR, 0.28);
+      world.spawnFloatingText(x, y - (fx.value ?? 0) - 22, 'ECO ESCUDO', ELEMENTAL_LIGHT_HEX.frost, 0.92);
+      break;
+    case 'echo_shield_block':
+      world.spawnParticles(x, y, ECHO_COLOR, 4, 140, [1.6, 3.2]);
+      break;
+    case 'echo_charge':
+      world.spawnParticles(x, y, TEO_COLOR, 6, 130, [1.8, 3.2]);
+      world.spawnFloatingText(x, y - (fx.value ?? 0) - 22, 'ECO CARGA', TEO_COLOR, 0.92);
+      break;
+    case 'echo_blast':
+      world.spawnShockwave(x, y, radius, TEO_COLOR, 0.32);
+      world.spawnParticles(x, y, ECHO_COLOR, 12, 220, [2.0, 4.4]);
+      world.addFloorDecal(x, y, 'scorch', '#09090b', 28, 0.42);
+      break;
+  }
+}
+
+/** Host/solo entry point: shows the cue locally and announces it for the co-op FX collector. */
+export function emitCombatPresentationFx(world: World, fx: CombatPresentationFx): void {
+  playCombatPresentationFx(world, fx);
+  world.bus.emit('combatPresentation', fx);
+}

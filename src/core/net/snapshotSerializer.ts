@@ -216,6 +216,16 @@ export function buildNetSnapshot(
             },
           };
         })(),
+        ...(e.fallenEchoAllyId
+          ? {
+              fallenEchoAllyId: e.fallenEchoAllyId,
+              fallenEchoState: {
+                cooldown: r2(e.fallenEchoState?.cooldown ?? 0),
+                shieldTimer: r2(e.fallenEchoState?.shieldTimer ?? 0),
+                shieldAngle: r2(e.fallenEchoState?.shieldAngle ?? 0),
+              },
+            }
+          : {}),
         ...(e.activeAffix && e.activeAffixState
           ? {
               activeAffixVisual: {
@@ -339,7 +349,58 @@ export function buildNetSnapshot(
         }
       : {}),
     ...(() => { const cb = buildCoopBossNetPayload(world); return cb ? { coopBoss: cb } : {}; })(),
+    ...buildNetEncounterFields(world),
     fxEvents: ctx.fx,
+  };
+}
+
+/** Reinforcement telegraphs, squad ally and Echo charges; omitted entirely when inactive. */
+function buildNetEncounterFields(
+  world: World,
+): Pick<NetWorldSnapshot, 'pendingWaveTelegraphs' | 'squadAlly' | 'fallenEchoCharges'> {
+  const waves = world.encounter.pendingWaveTelegraphs ?? [];
+  const squad = world.runtime.squadAlly;
+  const ally = squad?.activeAlly;
+  const echoCharges = world.runtime.fallenEcho?.pendingCharges ?? [];
+  return {
+    ...(waves.length > 0 ? { pendingWaveTelegraphs: waves.map((t) => ({ ...t, timer: r2(t.timer) })) } : {}),
+    ...(squad
+      ? {
+          squadAlly: {
+            assignedAllyId: squad.assignedAllyId,
+            activeAlly: ally
+              ? {
+                  id: ally.id,
+                  x: r1(ally.x),
+                  y: r1(ally.y),
+                  facing: r2(ally.facing),
+                  bobPhase: r2(ally.bobPhase),
+                  actionCooldown: r2(ally.actionCooldown),
+                  shieldPulseTimer: r2(ally.shieldPulseTimer),
+                  shieldPulseAngle: r2(ally.shieldPulseAngle),
+                }
+              : null,
+            pendingCharges: squad.pendingCharges.map(roundSatchelCharge),
+            decision: squad.decision,
+            preserveCooldownMult: squad.preserveCooldownMult,
+            sacrificeDamageBonusPct: squad.sacrificeDamageBonusPct,
+          },
+        }
+      : {}),
+    ...(echoCharges.length > 0 ? { fallenEchoCharges: echoCharges.map(roundSatchelCharge) } : {}),
+  };
+}
+
+function roundSatchelCharge<
+  T extends { startX: number; startY: number; targetX: number; targetY: number; fuseRemaining: number },
+>(c: T): T {
+  return {
+    ...c,
+    startX: r1(c.startX),
+    startY: r1(c.startY),
+    targetX: r1(c.targetX),
+    targetY: r1(c.targetY),
+    fuseRemaining: r2(c.fuseRemaining),
   };
 }
 

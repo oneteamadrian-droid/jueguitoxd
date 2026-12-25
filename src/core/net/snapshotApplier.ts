@@ -23,6 +23,7 @@ import {
 import type { World } from '../World';
 import { invalidatePlayerStatCache } from '../combat/playerStatCache';
 import { applyNetPlayerSynergy, ensurePlayerSynergyRuntime } from '../../systems/synergyEvaluator';
+import { applyNetEncounterSnapshot } from './snapshotEncounterApplier';
 
 /** Per-client bookkeeping used to interpolate remote entities and reconcile snapshots. */
 export class ClientMirrorState {
@@ -387,12 +388,7 @@ export function applyNetSnapshot(
   world.mortarTelegraphs = snap.mortarTelegraphs.map((m) => ({ ...m }));
   world.turrets = snap.turrets ? snap.turrets.map((t) => ({ ...t })) : [];
   world.bossBeams = snap.bossBeams ? snap.bossBeams.map((b) => ({ ...b })) : [];
-  world.runtime.nullRings = snap.nullRings
-    ? snap.nullRings.map((r) => ({ id: r.id, enemyId: -1, x: r.x, y: r.y, radius: r.radius, maxRadius: r.maxRadius, speed: 0, thickness: r.thickness, hitSlots: [] }))
-    : [];
-  world.runtime.deathEchoes = snap.deathEchoes
-    ? snap.deathEchoes.map((d) => ({ id: d.id, sourceArchetype: d.sourceArchetype, x: d.x, y: d.y, radius: d.radius, angle: d.angle, targetX: d.x, targetY: d.y, attackKind: 'radial', attackRadius: d.attackRadius, timer: d.timer, maxTimer: d.maxTimer }))
-    : [];
+  applyNetEncounterSnapshot(world, snap, interp, seen, now);
   if (snap.roomMutator !== undefined) {
     world.room.mutator = snap.roomMutator;
   }

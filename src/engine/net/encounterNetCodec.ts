@@ -1,0 +1,212 @@
+/**
+ * Compact wire codec for reinforcement telegraphs, the Act 1 squad ally and Fallen Echoes.
+ * Every field is sent in full while it exists and omitted once it ends, so an absent key always means
+ * "cleared" (no delta cache that could leave stale markers on guests).
+ */
+import type { NetWorldSnapshot, PendingWaveSpawnTelegraph } from '../../core/types';
+import type { SquadAllyId } from '../../data/squadAllies';
+import { q1, q2, type CompactWireSnapshot } from './netProtocol';
+
+type SnapEnemy = NetWorldSnapshot['enemies'][number];
+type EncounterFields = Pick<NetWorldSnapshot, 'pendingWaveTelegraphs' | 'squadAlly' | 'fallenEchoCharges'>;
+type SquadDecision = NonNullable<NetWorldSnapshot['squadAlly']>['decision'];
+
+/** [id, x, y, archetype, flags(1=elite, 2=shield), timer, maxTimer, waveIndex, ruleAffix?] */
+export type CompactWireWaveTelegraph = [
+  number,
+  number,
+  number,
+  PendingWaveSpawnTelegraph['archetype'],
+  number,
+  number,
+  number,
+  number,
+  PendingWaveSpawnTelegraph['ruleAffix']?,
+];
+
+/** [startX, startY, targetX, targetY, fuseRemaining, fuseTotal, radius, damage, stunSec] */
+type CompactWireSquadCharge = [number, number, number, number, number, number, number, number, number];
+/** [ownerEnemyId, startX, startY, targetX, targetY, fuseRemaining, fuseTotal, radius] */
+type CompactWireEchoCharge = [number, number, number, number, number, number, number, number];
+
+export interface CompactWireSquadAlly {
+  /** Assigned ally id. */
+  i?: SquadAllyId;
+  /** Active ally: [id, x, y, facing, bobPhase, actionCooldown, shieldPulseTimer, shieldPulseAngle] */
+  a?: [SquadAllyId, number, number, number, number, number, number, number];
+  c?: CompactWireSquadCharge[];
+  /** Breach decision index (absent = pending). */
+  d?: number;
+  /** Preserve cooldown multiplier (absent = 1). */
+  m?: number;
+  /** Sacrifice damage bonus (absent = 0). */
+  b?: number;
+}
+
+/** [allyId, cooldown, shieldTimer, shieldAngle] */
+export type CompactWireFallenEcho = [SquadAllyId, number, number, number];
+
+export interface CompactWireEncounterFields {
+  wt?: CompactWireWaveTelegraph[];
+  sq?: CompactWireSquadAlly;
+  ec?: CompactWireEchoCharge[];
+}
+
+const SQUAD_DECISIONS: readonly SquadDecision[] = ['pending', 'preserved', 'sacrificed'];
+
+export function encodeEncounterWire(snap: NetWorldSnapshot, wire: CompactWireSnapshot): void {
+  if (snap.pendingWaveTelegraphs && snap.pendingWaveTelegraphs.length > 0) {
+    wire.wt = snap.pendingWaveTelegraphs.map((t) => {
+      const out: CompactWireWaveTelegraph = [
+        t.id,
+        Math.round(t.x),
+        Math.round(t.y),
+        t.archetype,
+        (t.isElite ? 1 : 0) | (t.hasShield ? 2 : 0),
+        q2(t.timer),
+        q2(t.maxTimer),
+        t.waveIndex,
+      ];
+      if (t.ruleAffix) out.push(t.ruleAffix);
+      return out;
+    });
+  }
+  const sq = snap.squadAlly;
+  if (sq) {
+    const a = sq.activeAlly;
+    const decision = SQUAD_DECISIONS.indexOf(sq.decision);
+    wire.sq = {
+      ...(sq.assignedAllyId ? { i: sq.assignedAllyId } : {}),
+      ...(a
+        ? {
+            a: [
+              a.id,
+              q1(a.x),
+              q1(a.y),
+              q2(a.facing),
+              q2(a.bobPhase),
+              q2(a.actionCooldown),
+              q2(a.shieldPulseTimer),
+              q2(a.shieldPulseAngle),
+            ],
+          }
+        : {}),
+      ...(sq.pendingCharges.length > 0
+        ? {
+            c: sq.pendingCharges.map((c): CompactWireSquadCharge => [
+              q1(c.startX),
+              q1(c.startY),
+              q1(c.targetX),
+              q1(c.targetY),
+              q2(c.fuseRemaining),
+              q2(c.fuseTotal),
+              c.radius,
+              c.damage,
+              q2(c.stunSec),
+            ]),
+          }
+        : {}),
+      ...(decision > 0 ? { d: decision } : {}),
+      ...(sq.preserveCooldownMult !== 1 ? { m: q2(sq.preserveCooldownMult) } : {}),
+      ...(sq.sacrificeDamageBonusPct > 0 ? { b: q2(sq.sacrificeDamageBonusPct) } : {}),
+    };
+  }
+  if (snap.fallenEchoCharges && snap.fallenEchoCharges.length > 0) {
+    wire.ec = snap.fallenEchoCharges.map((c) => [
+      c.ownerEnemyId,
+      q1(c.startX),
+      q1(c.startY),
+      q1(c.targetX),
+      q1(c.targetY),
+      q2(c.fuseRemaining),
+      q2(c.fuseTotal),
+      c.radius,
+    ]);
+  }
+}
+
+export function decodeEncounterWire(wire: CompactWireEncounterFields): EncounterFields {
+  const { wt, sq, ec } = wire;
+  return {
+    ...(wt
+      ? {
+          pendingWaveTelegraphs: wt.map((t) => ({
+            id: t[0],
+            x: t[1],
+            y: t[2],
+            archetype: t[3],
+            isElite: (t[4] & 1) !== 0,
+            hasShield: (t[4] & 2) !== 0,
+            timer: t[5],
+            maxTimer: t[6],
+            waveIndex: t[7],
+            ...(t[8] ? { ruleAffix: t[8] } : {}),
+          })),
+        }
+      : {}),
+    ...(sq
+      ? {
+          squadAlly: {
+            assignedAllyId: sq.i ?? null,
+            activeAlly: sq.a
+              ? {
+                  id: sq.a[0],
+                  x: sq.a[1],
+                  y: sq.a[2],
+                  facing: sq.a[3],
+                  bobPhase: sq.a[4],
+                  actionCooldown: sq.a[5],
+                  shieldPulseTimer: sq.a[6],
+                  shieldPulseAngle: sq.a[7],
+                }
+              : null,
+            pendingCharges: (sq.c ?? []).map((c) => ({
+              startX: c[0],
+              startY: c[1],
+              targetX: c[2],
+              targetY: c[3],
+              fuseRemaining: c[4],
+              fuseTotal: c[5],
+              radius: c[6],
+              damage: c[7],
+              stunSec: c[8],
+            })),
+            decision: SQUAD_DECISIONS[sq.d ?? 0] ?? 'pending',
+            preserveCooldownMult: sq.m ?? 1,
+            sacrificeDamageBonusPct: sq.b ?? 0,
+          },
+        }
+      : {}),
+    ...(ec
+      ? {
+          fallenEchoCharges: ec.map((c) => ({
+            ownerEnemyId: c[0],
+            startX: c[1],
+            startY: c[2],
+            targetX: c[3],
+            targetY: c[4],
+            fuseRemaining: c[5],
+            fuseTotal: c[6],
+            radius: c[7],
+            damage: 1 as const,
+          })),
+        }
+      : {}),
+  };
+}
+
+export function encodeFallenEchoWire(e: SnapEnemy): CompactWireFallenEcho | undefined {
+  if (!e.fallenEchoAllyId) return undefined;
+  const st = e.fallenEchoState;
+  return [e.fallenEchoAllyId, q2(st?.cooldown ?? 0), q2(st?.shieldTimer ?? 0), q2(st?.shieldAngle ?? 0)];
+}
+
+export function decodeFallenEchoWire(
+  wire?: CompactWireFallenEcho,
+): Pick<SnapEnemy, 'fallenEchoAllyId' | 'fallenEchoState'> {
+  if (!wire) return {};
+  return {
+    fallenEchoAllyId: wire[0],
+    fallenEchoState: { cooldown: wire[1], shieldTimer: wire[2], shieldAngle: wire[3] },
+  };
+}

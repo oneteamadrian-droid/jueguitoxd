@@ -1,6 +1,6 @@
 /**
  * Act 1 Squad Ally Runtime System (Ilsa — Escudera, Teo — Zapador):
- * - Max 1 active combat ally per run (solo & co-op host; guests unchanged).
+ * - Max 1 active combat ally per run (simulated by solo/co-op host; guests mirror it from snapshots).
  * - Deterministic selection from run seed using a local SeededRng (never touches `world.rng` / `world.rngs`).
  * - Untargetable by enemies in this slice; fate is decided by the Stage 1-2 Breach decision.
  * - Ilsa: follows at 56px; every 6.5s in combat projects a 1.2s directional shield pulse (radius 72)
@@ -20,6 +20,7 @@ import {
   type SquadAllyId,
 } from '../data/squadAllies';
 import type { NarrativeMemory } from '../core/narrative/narrativeMemory';
+import { emitCombatPresentationFx } from '../core/net/combatPresentationFx';
 import type { EnemyEntity } from '../core/types';
 import { clampEntityToArena, resolveCircleVsRect, type World } from '../core/World';
 import { getNarrativeMemory, updateNarrativeMemory } from '../core/save/worldSaveStore';
@@ -332,17 +333,14 @@ function sweepIlsaShieldPulse(world: World, ally: SquadAllyEntity): number {
     const px = proj.x;
     const py = proj.y;
     world.projectiles.release(proj);
-    world.spawnParticles(px, py, SQUAD_ALLY_MAP.ilsa.accentColor, 4, 130, [1.6, 3.0]);
+    emitCombatPresentationFx(world, { type: 'ally_shield_block', x: px, y: py });
     cleared += 1;
   });
   return cleared;
 }
 
 function detonateTeoSatchelCharge(world: World, charge: SquadSatchelCharge): void {
-  const color = SQUAD_ALLY_MAP.teo.accentColor;
-  world.spawnShockwave(charge.targetX, charge.targetY, charge.radius, color, 0.3);
-  world.spawnParticles(charge.targetX, charge.targetY, color, 14, 220, [2.0, 4.4]);
-  world.addFloorDecal(charge.targetX, charge.targetY, 'scorch', '#09090b', 28, 0.42);
+  emitCombatPresentationFx(world, { type: 'ally_blast', x: charge.targetX, y: charge.targetY, radius: charge.radius });
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
     if (e.dying || e.hp <= 0) continue;
@@ -421,8 +419,7 @@ export function updateSquadAllySystem(world: World, dt: number): void {
         ? Math.atan2(nearest.y - ally.y, nearest.x - ally.x)
         : player.aimAngle;
       ally.facing = ally.shieldPulseAngle;
-      world.spawnShockwave(ally.x, ally.y, ILSA_SHIELD_PULSE.radius, def.accentColor, 0.28);
-      world.spawnFloatingText(ally.x, ally.y - 22, 'ESCUDO', def.accentColor, 0.88);
+      emitCombatPresentationFx(world, { type: 'ally_shield', x: ally.x, y: ally.y, radius: ILSA_SHIELD_PULSE.radius });
     }
     if (ally.shieldPulseTimer > 0) {
       ally.shieldPulseTimer = Math.max(0, ally.shieldPulseTimer - dt);
@@ -443,8 +440,7 @@ export function updateSquadAllySystem(world: World, dt: number): void {
         damage: TEO_SATCHEL_CHARGE.damage,
         stunSec: TEO_SATCHEL_CHARGE.stunSec,
       });
-      world.spawnParticles(ally.x, ally.y, def.accentColor, 6, 120, [1.8, 3.2]);
-      world.spawnFloatingText(ally.x, ally.y - 22, 'CARGA', def.accentColor, 0.88);
+      emitCombatPresentationFx(world, { type: 'ally_charge', x: ally.x, y: ally.y });
     }
   }
 }
