@@ -127,7 +127,11 @@ export type CombatPresentationFxType =
   | 'echo_shield_block'
   | 'echo_charge'
   | 'echo_blast'
-  | 'echo_reward';
+  | 'echo_reward'
+  | 'repetidor_phrase'
+  | 'repetidor_blast'
+  | 'portavoz_phrase'
+  | 'portavoz_reveal';
 
 export interface CombatPresentationFx
   extends Pick<NetFxEvent, 'archetype' | 'isElite' | 'kind' | 'radius' | 'value' | 'amount'> {

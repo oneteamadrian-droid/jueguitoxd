@@ -151,6 +151,8 @@ export const LEGACY_ATTACK_TELEGRAPH_MAP: Readonly<Record<EnemyArchetype, Legacy
   volatile_husk: { archetype: 'volatile_husk', defaultTier: 'T2', heavyTier: 'T2', shape: 'circle', defaultRangePx: 132 },
   arc_weaver: { archetype: 'arc_weaver', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 230 },
   chrono_bulwark: { archetype: 'chrono_bulwark', defaultTier: 'T3', heavyTier: 'T3', shape: 'ring', defaultRangePx: 130 },
+  resonante_repetidor: { archetype: 'resonante_repetidor', defaultTier: 'T3', heavyTier: 'T3', shape: 'ring', defaultRangePx: 125 },
+  resonante_portavoz: { archetype: 'resonante_portavoz', defaultTier: 'T1', heavyTier: 'T1', shape: 'line', defaultRangePx: 190 },
   boss: { archetype: 'boss', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 440 },
 };
 

@@ -233,6 +233,10 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
     case 'echo_charge':
     case 'echo_blast':
     case 'echo_reward':
+    case 'repetidor_phrase':
+    case 'repetidor_blast':
+    case 'portavoz_phrase':
+    case 'portavoz_reveal':
       playCombatPresentationFx(world, { ...ev, type: ev.type, x, y });
       break;
     default:

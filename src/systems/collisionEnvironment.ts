@@ -36,6 +36,8 @@ function contactLabelForEnemy(e: EnemyEntity): string {
   if (e.archetype === 'volatile_husk') return 'Disruptor';
   if (e.archetype === 'arc_weaver') return 'Tejedor de Arco';
   if (e.archetype === 'chrono_bulwark') return 'Baluarte Crono';
+  if (e.archetype === 'resonante_repetidor') return 'Repetidor';
+  if (e.archetype === 'resonante_portavoz') return 'Portavoz';
   return 'Acechador de Hoja';
 }
 

@@ -26,6 +26,7 @@ import type { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
 import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
 import { getCrucibleMinElitesPerSquad } from './crucibleRuntime';
+import { swapFillerForResonante } from './resonanteSpawning';
 import { stackExtraEliteAffixes } from './riftPressureRuntime';
 import { countOverlappingT2Impacts, scheduleFairT2ImpactDelay } from './telegraphSystem';
 
@@ -357,6 +358,10 @@ export function buildDirectedEncounterPlan(
       }
     }
   }
+
+  // 2b. Resonantes may take one filler slot (own RNG string: `world.rngs.ai` never drifts)
+  const resonanteCost = swapFillerForResonante(world, roster, composition.coreArchetypes.length, (a) => UNIT_BUDGET_COST[a] ?? 1.6);
+  spentBudget = +(spentBudget + resonanteCost).toFixed(2);
 
   // 3. Assign rule-altering elite affixes (ZERO flat HP bloat; solo Room 1 stays elite-free unless explicit/elite room)
   const minCrucibleElites = getCrucibleMinElitesPerSquad(world);

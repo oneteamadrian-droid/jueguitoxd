@@ -16,7 +16,7 @@ export const ARTICULATED_ENEMY_ARCHETYPES: ReadonlySet<EnemyArchetype> = new Set
   'feinter', 'swarmer', 'sniper', 'bulwark', 'zigzag', 'blinker', 'mortar', 'censor',
   'lancer', 'aegis_warden', 'rift_weaver', 'harrier', 'aegis_lancer', 'rift_siphon',
   'cinder_mortar', 'phase_stalker', 'null_sentinel', 'volatile_husk', 'arc_weaver',
-  'chrono_bulwark', 'boss',
+  'chrono_bulwark', 'resonante_repetidor', 'resonante_portavoz', 'boss',
 ]);
 
 export function hasArticulatedEnemyRenderer(archetype: EnemyArchetype): boolean {

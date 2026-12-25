@@ -184,6 +184,22 @@ export const ENEMY_CONFIGS: Record<EnemyArchetype, EnemyArchetypeConfig> = {
     color: NEW_ENEMY_ARCHETYPE_MAP.chrono_bulwark.color,
     accentColor: NEW_ENEMY_ARCHETYPE_MAP.chrono_bulwark.accentColor,
   },
+  resonante_repetidor: {
+    radius: NEW_ENEMY_ARCHETYPE_MAP.resonante_repetidor.radius,
+    baseHp: NEW_ENEMY_ARCHETYPE_MAP.resonante_repetidor.baseHp,
+    baseSpeed: NEW_ENEMY_ARCHETYPE_MAP.resonante_repetidor.baseSpeed,
+    scoreValue: NEW_ENEMY_ARCHETYPE_MAP.resonante_repetidor.scoreValue,
+    color: NEW_ENEMY_ARCHETYPE_MAP.resonante_repetidor.color,
+    accentColor: NEW_ENEMY_ARCHETYPE_MAP.resonante_repetidor.accentColor,
+  },
+  resonante_portavoz: {
+    radius: NEW_ENEMY_ARCHETYPE_MAP.resonante_portavoz.radius,
+    baseHp: NEW_ENEMY_ARCHETYPE_MAP.resonante_portavoz.baseHp,
+    baseSpeed: NEW_ENEMY_ARCHETYPE_MAP.resonante_portavoz.baseSpeed,
+    scoreValue: NEW_ENEMY_ARCHETYPE_MAP.resonante_portavoz.scoreValue,
+    color: NEW_ENEMY_ARCHETYPE_MAP.resonante_portavoz.color,
+    accentColor: NEW_ENEMY_ARCHETYPE_MAP.resonante_portavoz.accentColor,
+  },
   boss: {
     radius: 42,
     baseHp: 480,
@@ -352,6 +368,8 @@ export function createEnemy(
     recoilKick: 0,
     trail: [],
   };
+  // The Portavoz is already luring when it appears (`phasedTimer` is its replicated lure flag, see `resonantesAI.ts`)
+  if (archetype === 'resonante_portavoz') enemy.verbState = { phasedTimer: 1 };
   normalizeLegacyEnemyOnCreate(enemy, stageIndex, roomStepFromEntry + 1, actOrder, eliteHpMult);
   return enemy;
 }

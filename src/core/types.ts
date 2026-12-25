@@ -84,6 +84,8 @@ export type EnemyArchetype =
   | 'volatile_husk'
   | 'arc_weaver'
   | 'chrono_bulwark'
+  | 'resonante_repetidor'
+  | 'resonante_portavoz'
   | 'boss';
 
 export type WeaponRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'cursed';

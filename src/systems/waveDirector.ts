@@ -21,6 +21,7 @@ import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
 import { ENCOUNTER_COMPOSITION_MAP, ensureSafeSpawnClearance, type EncounterCompositionId } from './encounterDirector';
 import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
+import { enforceResonanteRoomCaps, swapPoolFillerForResonante } from './resonanteSpawning';
 import { applyRiftReinforcementThreshold, stackExtraEliteAffixes } from './riftPressureRuntime';
 
 export const WAVE_TELEGRAPH_DURATION_SEC = 0.9 as const;
@@ -194,7 +195,8 @@ export function shouldTriggerNextCombatWave(world: World): boolean {
   return living <= MIN_LIVING_REINFORCEMENT_TRIGGER || living / baseline <= threshold;
 }
 
-function buildWaveArchetypePool(world: World): Exclude<EnemyArchetype, 'boss'>[] {
+/** Archetype pool of the next reinforcement wave: composition, act signatures and, at most, one Resonante. */
+export function buildWaveArchetypePool(world: World): Exclude<EnemyArchetype, 'boss'>[] {
   const compId = world.route.lastEncounterType as EncounterCompositionId | undefined;
   const comp = compId ? ENCOUNTER_COMPOSITION_MAP[compId] : undefined;
   const pool: Exclude<EnemyArchetype, 'boss'>[] = [];
@@ -210,6 +212,8 @@ function buildWaveArchetypePool(world: World): Exclude<EnemyArchetype, 'boss'>[]
   if (pool.length === 0) {
     pool.push('aegis_lancer', 'phase_stalker', 'cinder_mortar', 'feinter', 'sniper', 'zigzag');
   }
+  const fillerStart = comp?.coreArchetypes.length ?? 0;
+  swapPoolFillerForResonante(world, pool, fillerStart, comp ? fillerStart + comp.fillerArchetypes.length : pool.length);
   return pool;
 }
 
@@ -281,6 +285,7 @@ export function scheduleNextCombatWave(world: World): boolean {
       maxTimer: WAVE_TELEGRAPH_DURATION_SEC,
       waveIndex: nextWave,
     });
+    enforceResonanteRoomCaps(world, pool, telegraphs);
   }
 
   world.encounter.pendingWaveTelegraphs = telegraphs;

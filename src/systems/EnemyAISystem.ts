@@ -44,6 +44,7 @@ import {
   updateArcWeaverAI,
   updateChronoBulwarkAI,
 } from './enemyAI/voltaicCombatAI';
+import { updatePortavozAI, updateRepetidorAI } from './enemyAI/resonantesAI';
 import { updateFallenEchoSystem } from './fallenEchoSystem';
 
 export { triggerEnemyFeint };
@@ -204,6 +205,10 @@ export function updateEnemyAISystem(
       updateArcWeaverAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
     } else if (e.archetype === 'chrono_bulwark') {
       updateChronoBulwarkAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
+    } else if (e.archetype === 'resonante_repetidor') {
+      updateRepetidorAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult);
+    } else if (e.archetype === 'resonante_portavoz') {
+      updatePortavozAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence);
     } else if (e.archetype === 'boss') {
       updateBossAI(world, e, player, dt, ambientOnly, angleToPlayer, chillMult);
     }

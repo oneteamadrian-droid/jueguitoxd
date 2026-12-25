@@ -1,11 +1,12 @@
 /**
- * Shared presentation of reinforcement, breach decision, squad ally & Fallen Echo cues.
+ * Shared presentation of reinforcement, breach decision, squad ally, Fallen Echo & Resonante cues.
  * The host plays a cue and announces it on the bus; `netFxPipeline.ts` forwards it and guests replay it
  * through the same `playCombatPresentationFx`, so both sides always show the same thing.
  * Presentation only: never touches gameplay state (zero DOM, zero Math.random).
  */
 import { FALLEN_ECHO_NAMES, isSquadAllyId, SQUAD_ALLY_MAP } from '../../data/squadAllies';
-import { ELEMENTAL_LIGHT_HEX, FRIENDLY_WARM_HEX } from '../../data/visualPalette';
+import { PORTAVOZ_REVEAL_TEXT, RESONANTE_PARAMS, RESONANTE_PHRASES } from '../../data/resonanteEntities';
+import { ELEMENTAL_LIGHT_HEX, FRIENDLY_WARM_HEX, PLAYER_THREAT_HEX } from '../../data/visualPalette';
 import type { CombatPresentationFx } from '../types';
 import type { World } from '../World';
 
@@ -99,6 +100,26 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
         'callout',
         1.12,
       );
+      break;
+    // Resonante phrases carry their index in `value`.
+    case 'repetidor_phrase': {
+      const phrase = RESONANTE_PHRASES.resonante_repetidor[fx.value ?? 0];
+      if (phrase) world.spawnLocalFloatingText(x, y - 40, phrase, ECHO_COLOR, 'warning', 0.96);
+      break;
+    }
+    case 'repetidor_blast':
+      world.spawnShockwave(x, y, RESONANTE_PARAMS.repetidor.blastRadiusPx, PLAYER_THREAT_HEX, 0.36);
+      world.spawnParticles(x, y, PLAYER_THREAT_HEX, 16, 240, [2.0, 4.6]);
+      break;
+    case 'portavoz_phrase': {
+      const phrase = RESONANTE_PHRASES.resonante_portavoz[fx.value ?? 0];
+      if (phrase) world.spawnLocalFloatingText(x, y - 40, phrase, ELEMENTAL_LIGHT_HEX.frost, 'warning', 0.96);
+      break;
+    }
+    case 'portavoz_reveal':
+      world.spawnParticles(x, y, PLAYER_THREAT_HEX, 12, 200, [2.0, 4.0]);
+      world.spawnLocalFloatingText(x, y - 40, PORTAVOZ_REVEAL_TEXT, PLAYER_THREAT_HEX, 'warning', 1.15);
+      world.bus.emit('enemyFeint', { enemyId: -1, archetype: 'resonante_portavoz', x, y });
       break;
   }
 }
