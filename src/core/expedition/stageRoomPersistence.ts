@@ -315,6 +315,7 @@ export function onStageRoomCleared(world: World): void {
         world.room.height * 0.42,
         `♛ MINI-JEFE ABATIDO · +${goldBonus} ORO`,
         '#fbbf24',
+        'callout',
         1.18,
       );
     }

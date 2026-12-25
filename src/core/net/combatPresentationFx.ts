@@ -5,7 +5,7 @@
  * Presentation only: never touches gameplay state (zero DOM, zero Math.random).
  */
 import { FALLEN_ECHO_NAMES, isSquadAllyId, SQUAD_ALLY_MAP } from '../../data/squadAllies';
-import { ELEMENTAL_LIGHT_HEX } from '../../data/visualPalette';
+import { ELEMENTAL_LIGHT_HEX, FRIENDLY_WARM_HEX } from '../../data/visualPalette';
 import type { CombatPresentationFx } from '../types';
 import type { World } from '../World';
 
@@ -29,11 +29,12 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
         tier: 'T2',
         lockIn: false,
       });
-      world.spawnFloatingText(
+      world.spawnLocalFloatingText(
         world.room.width * 0.5,
         world.room.height * 0.22,
         fx.kind === 'burst' ? `⚔ REFUERZOS · OLEADA ${wave}/${total}` : `⚔ OLEADA ${wave}/${total} EN CAMINO`,
-        fx.isElite ? '#f43f5e' : '#fbbf24',
+        fx.isElite ? '#fb923c' : '#fbbf24',
+        'warning',
         1.16,
       );
       break;
@@ -45,23 +46,23 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
     case 'breach_preserved': {
       if (!isSquadAllyId(fx.kind)) break;
       const ally = SQUAD_ALLY_MAP[fx.kind];
-      world.spawnFloatingText(x, y - 42, `✦ ${ally.callsign} RESISTE · -30% CD`, ally.accentColor, 1.15);
+      world.spawnLocalFloatingText(x, y - 42, `✦ ${ally.callsign} RESISTE · -30% CD`, ally.accentColor, 'callout', 1.15);
       break;
     }
     case 'breach_sacrificed':
-      world.spawnShockwave(x, y, 110, '#f43f5e', 0.34);
-      world.spawnFloatingText(x, y - 44, '▲ COMPUERTA CERRADA · CURA TOTAL +25% DAÑO', '#f43f5e', 1.18);
+      world.spawnShockwave(x, y, 110, FRIENDLY_WARM_HEX, 0.34);
+      world.spawnLocalFloatingText(x, y - 44, '▲ COMPUERTA CERRADA · CURA TOTAL +25% DAÑO', FRIENDLY_WARM_HEX, 'callout', 1.18);
       break;
     case 'ally_shield':
       world.spawnShockwave(x, y, radius, ILSA_COLOR, 0.28);
-      world.spawnFloatingText(x, y - 22, 'ESCUDO', ILSA_COLOR, 0.88);
+      world.spawnLocalFloatingText(x, y - 22, 'ESCUDO', ILSA_COLOR, 'callout', 0.88);
       break;
     case 'ally_shield_block':
       world.spawnParticles(x, y, ILSA_COLOR, 4, 130, [1.6, 3.0]);
       break;
     case 'ally_charge':
       world.spawnParticles(x, y, TEO_COLOR, 6, 120, [1.8, 3.2]);
-      world.spawnFloatingText(x, y - 22, 'CARGA', TEO_COLOR, 0.88);
+      world.spawnLocalFloatingText(x, y - 22, 'CARGA', TEO_COLOR, 'callout', 0.88);
       break;
     case 'ally_blast':
       world.spawnShockwave(x, y, radius, TEO_COLOR, 0.3);
@@ -71,14 +72,14 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
     // Echo casts carry the caster's body radius in `value` to place the label above its nameplate.
     case 'echo_shield':
       world.spawnShockwave(x, y, radius, ECHO_COLOR, 0.28);
-      world.spawnFloatingText(x, y - (fx.value ?? 0) - 22, 'ECO ESCUDO', ELEMENTAL_LIGHT_HEX.frost, 0.92);
+      world.spawnLocalFloatingText(x, y - (fx.value ?? 0) - 22, 'ECO ESCUDO', ELEMENTAL_LIGHT_HEX.frost, 'callout', 0.92);
       break;
     case 'echo_shield_block':
       world.spawnParticles(x, y, ECHO_COLOR, 4, 140, [1.6, 3.2]);
       break;
     case 'echo_charge':
       world.spawnParticles(x, y, TEO_COLOR, 6, 130, [1.8, 3.2]);
-      world.spawnFloatingText(x, y - (fx.value ?? 0) - 22, 'ECO CARGA', TEO_COLOR, 0.92);
+      world.spawnLocalFloatingText(x, y - (fx.value ?? 0) - 22, 'ECO CARGA', TEO_COLOR, 'warning', 0.92);
       break;
     case 'echo_blast':
       world.spawnShockwave(x, y, radius, TEO_COLOR, 0.32);
@@ -90,11 +91,12 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
       if (!isSquadAllyId(fx.kind)) break;
       world.spawnShockwave(x, y, 110, ECHO_COLOR, 0.36);
       world.spawnParticles(x, y, SQUAD_ALLY_MAP[fx.kind].accentColor, 16, 240, [2.0, 4.8]);
-      world.spawnFloatingText(
+      world.spawnLocalFloatingText(
         x,
         y - (fx.radius ?? 0) - 34,
         `⚒ +${fx.value ?? 0} ESCORIA · ${FALLEN_ECHO_NAMES[fx.kind]}`,
         ECHO_COLOR,
+        'callout',
         1.12,
       );
       break;

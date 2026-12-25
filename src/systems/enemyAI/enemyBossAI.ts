@@ -93,7 +93,7 @@ function enterBossPhase(
   world.spawnShockwave(e.x, e.y, 240, cfg.sigilColor, 0.52);
   world.spawnShockwave(e.x, e.y, 150, cfg.accentColor, 0.36);
   world.spawnParticles(e.x, e.y, cfg.sigilColor, 26, 290, [2.6, 5.6]);
-  world.spawnFloatingText(e.x, e.y - e.radius - 24, `FASE ${roman}`, cfg.sigilColor, 1.38);
+  world.spawnFloatingText(e.x, e.y - e.radius - 24, `FASE ${roman}`, cfg.sigilColor, 'warning', 1.38);
   triggerBossVariantPhaseHazard(world, e);
 
   world.bus.emit('bossPhaseChanged', {

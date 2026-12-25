@@ -207,7 +207,7 @@ export function tryInterruptEnemyChannel(
             ally.verbState.siphonSourceId = undefined;
           }
           world.spawnParticles(ally.x, ally.y, '#22d3ee', 8, 170, [2, 3.8]);
-          world.spawnFloatingText(ally.x, ally.y - ally.radius - 14, 'ENLACE ROTO', '#22d3ee', 0.92);
+          world.spawnFloatingText(ally.x, ally.y - ally.radius - 14, 'ENLACE ROTO', '#22d3ee', 'damage', 0.92);
           stunnedAllies += 1;
           break;
         }
@@ -233,7 +233,7 @@ export function tryInterruptEnemyChannel(
       : manaRefund > 0
         ? `¡INTERRUMPIDO! +${manaRefund} MP`
         : '¡INTERRUMPIDO!';
-  world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 22, tag, '#22d3ee', 1.12);
+  world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 22, tag, '#22d3ee', 'damage', 1.12);
   world.bus.emit('enemyChannelInterrupted', {
     enemyId: enemy.id,
     x: enemy.x,

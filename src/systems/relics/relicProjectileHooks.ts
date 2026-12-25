@@ -65,7 +65,7 @@ export const ROOM_ECHO_HOOKS: RelicHooks = defineRelicHooks({
     player.relicEchoPending = false;
     player.relicFrenzyTimer = cfg.frenzySec + (stacks - 1) * 1.2;
     if (player.slot === world.localSlot) {
-      world.spawnFloatingText(player.x, player.y - 42, '¡ECO DE SALA · FRENESÍ 4s!', '#60a5fa', 1.12);
+      world.spawnFloatingText(player.x, player.y - 42, '¡ECO DE SALA · FRENESÍ 4s!', '#60a5fa', 'callout', 1.12);
     }
   },
 });

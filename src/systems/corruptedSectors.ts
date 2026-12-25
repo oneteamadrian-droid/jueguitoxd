@@ -186,6 +186,7 @@ export function hydrateCorruptedSectorOnEntry(world: World, sector: WorldSectorI
     local.y - 52,
     `✦ SECTOR CORRUPTO · ${mutDef.glyph} ${mutDef.shortName.toUpperCase()}`,
     '#c026d3',
+    'callout',
     1.18,
   );
   return entry;
@@ -234,7 +235,7 @@ export function maybeSpawnRiftHeraldInZone(
   herald.bossName = `Heraldo de Grieta (${affixCount}× Afijo)`;
   world.enemies.push(herald);
   world.spawnShockwave(herald.x, herald.y, 150, '#c026d3', 0.4);
-  world.spawnFloatingText(herald.x, herald.y - 46, `✦ HERALDO DE GRIETA (${chosen.length} AFIJOS)`, '#e879f9', 1.24);
+  world.spawnFloatingText(herald.x, herald.y - 46, `✦ HERALDO DE GRIETA (${chosen.length} AFIJOS)`, '#e879f9', 'warning', 1.24);
   return herald;
 }
 
@@ -297,6 +298,7 @@ export function damageRiftCrystal(
     crystal.y - 34,
     interruptedCount > 0 ? '✦ CRISTAL ROTO · T3 INTERRUMPIDO + FRACTURA' : '✦ CRISTAL DE GRIETA · FRACTURA 180px',
     '#f0abfc',
+    'callout',
     1.16,
   );
   return { destroyedNow: true, fracturedCount, interruptedCount };
@@ -406,6 +408,7 @@ export function purifyCorruptedSector(
     local.y - 54,
     `✦ SECTOR PURIFICADO · +${securedBonusShards} AU · +15 ${fMeta.shortName.toUpperCase()}`,
     '#fde047',
+    'callout',
     1.26,
   );
   if (relicUnlock.unlockedNow) {
@@ -415,6 +418,7 @@ export function purifyCorruptedSector(
       local.y - 76,
       `♛ RELIQUIA DE CRISOL DESBLOQUEADA: ${mutDef.relicName.toUpperCase()}`,
       '#e879f9',
+      'callout',
       1.22,
     );
   }

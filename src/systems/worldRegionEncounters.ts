@@ -108,7 +108,7 @@ export function triggerRegionEncounterZone(
     mb.hp = mb.maxHp;
     mb.bossName = zone.miniBossName;
     world.enemies.push(mb);
-    world.spawnFloatingText(mb.x, mb.y - 44, `★ MINI-JEFE: ${zone.miniBossName.toUpperCase()}`, '#f97316', 1.28);
+    world.spawnFloatingText(mb.x, mb.y - 44, `★ MINI-JEFE: ${zone.miniBossName.toUpperCase()}`, '#f97316', 'warning', 1.28);
   }
 
   if (sector.id !== 'sector_a' && sector.id !== 'outpost_gate' && sector.id !== 'sanctum_threshold') {
@@ -120,7 +120,8 @@ export function triggerRegionEncounterZone(
     zone.x + zone.width * 0.5,
     zone.y + zone.height * 0.5 - 28,
     zone.isElite ? `★ ÉLITE: ${plan.composition.name.toUpperCase()}` : `⚔ ${plan.composition.name.toUpperCase()}`,
-    zone.isElite ? '#c084fc' : '#f43f5e',
+    zone.isElite ? '#c084fc' : '#fbbf24',
+    zone.isElite ? 'warning' : 'callout',
     1.18,
   );
 }
@@ -152,19 +153,19 @@ export function resolveRegionEncounterCleared(
     );
     const pool = targeted.length > 0 ? targeted : RELIC_CATALOG.filter((r) => r.rarity === 'rare' || r.rarity === 'epic');
     if (pool.length > 0) grantRelic(world, lead, world.rngs.loot.pick(pool).id);
-    world.spawnFloatingText(lead.x, lead.y - 52, `★ ${clearedZone.miniBossName.toUpperCase()} CAÍDO · RELIQUIA`, '#fde047', 1.24);
+    world.spawnFloatingText(lead.x, lead.y - 52, `★ ${clearedZone.miniBossName.toUpperCase()} CAÍDO · RELIQUIA`, '#fde047', 'callout', 1.24);
   } else if (clearedZone?.bossId === 'crucible_architect') {
     if (!state.unlockedShortcuts.includes('bastion_lift')) state.unlockedShortcuts.push('bastion_lift');
     recordRegionConquered(state.regionId);
     updateCachedWorldSaveV2(syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2()));
-    world.spawnFloatingText(lead.x, lead.y - 54, '♛ REGIÓN CONQUISTADA · ASCENSOR S1 ABIERTO', '#fde047', 1.3);
+    world.spawnFloatingText(lead.x, lead.y - 54, '♛ REGIÓN CONQUISTADA · ASCENSOR S1 ABIERTO', '#fde047', 'callout', 1.3);
   } else if (clearedZone?.bossId === 'aether_sovereign') {
     if (!state.unlockedShortcuts.includes('spire_elevator')) state.unlockedShortcuts.push('spire_elevator');
     recordRegionConquered(state.regionId);
     updateCachedWorldSaveV2(syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2()));
-    world.spawnFloatingText(lead.x, lead.y - 54, '♛ SAGRARIO VOLTAICO CONQUISTADO · ASCENSOR V1 ABIERTO', '#38bdf8', 1.3);
+    world.spawnFloatingText(lead.x, lead.y - 54, '♛ SAGRARIO VOLTAICO CONQUISTADO · ASCENSOR V1 ABIERTO', '#38bdf8', 'callout', 1.3);
   } else {
-    world.spawnFloatingText(lead.x, lead.y - 44, '✓ SECTOR DESPEJADO', '#34d399', 1.18);
+    world.spawnFloatingText(lead.x, lead.y - 44, '✓ SECTOR DESPEJADO', '#34d399', 'callout', 1.18);
   }
 
   world.bus.emit('roomCleared', {

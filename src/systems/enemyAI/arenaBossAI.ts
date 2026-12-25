@@ -94,7 +94,7 @@ export function spawnArenaBoss(world: World, bossId: ArenaBossId, pos?: Vec2, ro
   world.enemies.push(boss);
   world.encounter.bossTaunt = def.phaseTaunts.intro;
   world.encounter.bossTauntTimer = BOSS_TAUNT_DURATION_SEC;
-  world.spawnFloatingText(boss.x, boss.y - boss.radius - 28, `★ ${def.name}`, def.sigilColor, 1.32);
+  world.spawnFloatingText(boss.x, boss.y - boss.radius - 28, `★ ${def.name}`, def.sigilColor, 'warning', 1.32);
   return boss;
 }
 
@@ -135,7 +135,7 @@ function triggerRiftWeaverPylonOverload(world: World, boss: EnemyEntity, st: Are
   boss.hp = Math.max(1, boss.hp - backlash);
   boss.stunTimer = Math.max(boss.stunTimer ?? 0, 1.8);
   world.spawnShockwave(boss.x, boss.y, 150, '#38bdf8', 0.38);
-  world.spawnFloatingText(boss.x, boss.y - boss.radius - 28, `⚡ SOBRECARGA -${backlash} HP (12%)`, '#38bdf8', 1.24);
+  world.spawnFloatingText(boss.x, boss.y - boss.radius - 28, `⚡ SOBRECARGA -${backlash} HP (12%)`, '#38bdf8', 'callout', 1.24);
   return backlash;
 }
 
@@ -153,7 +153,7 @@ export function damageArenaBossConstruct(world: World, x: number, y: number, rad
       pl.broken = true;
       emitCoverShrapnel(world, pl.x, pl.y);
       world.spawnShockwave(pl.x, pl.y, 82, '#f97316', 0.3);
-      world.spawnFloatingText(pl.x, pl.y - 26, '✦ ESQUIRLAS DE ESCORIA (×3)', '#fbbf24', 1.0);
+      world.spawnFloatingText(pl.x, pl.y - 26, '✦ ESQUIRLAS DE ESCORIA (×3)', '#fbbf24', 'callout', 1.0);
     }
     return true;
   }
@@ -162,7 +162,7 @@ export function damageArenaBossConstruct(world: World, x: number, y: number, rad
     const py = st.conduitPylons[i];
     if (!py.active || Math.hypot(py.x - x, py.y - y) > py.radius + radius) continue;
     py.hp = Math.max(0, py.hp - damage); hitPylon = true;
-    if (py.hp <= 0) { py.active = false; py.overloaded = true; world.spawnShockwave(py.x, py.y, 84, '#38bdf8', 0.3); world.spawnFloatingText(py.x, py.y - 26, '✦ PILÓN DESTRUIDO', '#38bdf8', 1.04); }
+    if (py.hp <= 0) { py.active = false; py.overloaded = true; world.spawnShockwave(py.x, py.y, 84, '#38bdf8', 0.3); world.spawnFloatingText(py.x, py.y - 26, '✦ PILÓN DESTRUIDO', '#38bdf8', 'callout', 1.04); }
     break;
   }
   if (hitPylon && st.conduitPylons.length > 0 && st.conduitPylons.every((py) => !py.active)) {
@@ -181,7 +181,7 @@ export function onArenaBossT3Interrupted(world: World, boss: EnemyEntity): { cle
     st.bossExposedTimer = ARENA_BOSS_PARAMS.crucible.t3InterruptExposeSec;
     st.bossExposedMult = ARENA_BOSS_PARAMS.crucible.t3InterruptExposeMult;
     (boss.verbState ??= {}).exposedTimer = Math.max(boss.verbState.exposedTimer ?? 0, st.bossExposedTimer);
-    world.spawnFloatingText(boss.x, boss.y - boss.radius - 30, '✦ LLAMAS APAGADAS · EXPUESTO +40%', '#22d3ee', 1.18);
+    world.spawnFloatingText(boss.x, boss.y - boss.radius - 30, '✦ LLAMAS APAGADAS · EXPUESTO +40%', '#22d3ee', 'callout', 1.18);
     return { clearedFlamesSec: st.perimeterClearTimer, exposedSec: st.bossExposedTimer, overloadBacklashDmg: 0 };
   }
   if (st.bossId === 'aether_sovereign') {
@@ -205,7 +205,7 @@ export function onArenaBossParryCounter(world: World, boss: EnemyEntity): { hits
     if (p.hp > 0) world.withPlayer(p, () => world.restoreMana(cfg.p3ParryPartyMana, true));
   }
   world.spawnShockwave(boss.x, boss.y, 170, '#fde047', 0.36);
-  world.spawnFloatingText(boss.x, boss.y - boss.radius - 32, `✦ CONTRAGOLPE · +${cfg.p3ParryPartyMana} MP GRUPO`, '#fde047', 1.24);
+  world.spawnFloatingText(boss.x, boss.y - boss.radius - 32, `✦ CONTRAGOLPE · +${cfg.p3ParryPartyMana} MP GRUPO`, '#fde047', 'callout', 1.24);
   return { hitstopMs: cfg.p3ParryHitstopMs, staggerSec: cfg.p3ParryStaggerSec, partyMana: cfg.p3ParryPartyMana };
 }
 
@@ -269,7 +269,7 @@ function enterArenaBossPhase(world: World, boss: EnemyEntity, st: ArenaBossRunti
   const taunt = nextPhase === 2 ? def.phaseTaunts.phase2 : def.phaseTaunts.phase3;
   world.encounter.bossTaunt = taunt; world.encounter.bossTauntTimer = BOSS_TAUNT_DURATION_SEC; world.encounter.bossPhaseFlashTimer = BOSS_PHASE_FLASH_SEC;
   world.spawnShockwave(boss.x, boss.y, 240, def.sigilColor, 0.5);
-  world.spawnFloatingText(boss.x, boss.y - boss.radius - 26, `FASE ${nextPhase === 2 ? 'II' : 'III'}`, def.sigilColor, 1.38);
+  world.spawnFloatingText(boss.x, boss.y - boss.radius - 26, `FASE ${nextPhase === 2 ? 'II' : 'III'}`, def.sigilColor, 'warning', 1.38);
   world.bus.emit('bossPhaseChanged', { x: boss.x, y: boss.y, phase: nextPhase, taunt });
 }
 
@@ -383,7 +383,7 @@ function releaseArenaBossAttack(world: World, boss: EnemyEntity, player: PlayerE
     } else if (tier === 'T2' && boss.bossPhase < 3) {
       const endX = boss.x + Math.cos(boss.telegraphAngle) * 760; const endY = boss.y + Math.sin(boss.telegraphAngle) * 760;
       if (isBeamBlockedBySlagPillar(world, boss.x, boss.y, endX, endY)) {
-        world.spawnFloatingText(boss.x, boss.y - 34, '⛨ RAYO BLOQUEADO POR PILAR', '#38bdf8', 1.0);
+        world.spawnFloatingText(boss.x, boss.y - 34, '⛨ RAYO BLOQUEADO POR PILAR', '#38bdf8', 'callout', 1.0);
       } else {
         const dur = scheduleFairT2ImpactDelay(world, 0.72, boss.id);
         world.bossBeams.push({ id: world.allocId(), x1: boss.x, y1: boss.y, x2: endX, y2: endY, width: 32, timer: dur, maxTimer: dur, damage: 2, color: '#f97316', telegraphTier: 'T2', isHeavyTelegraph: true, label: 'Rayo Fundido del Crisol' });

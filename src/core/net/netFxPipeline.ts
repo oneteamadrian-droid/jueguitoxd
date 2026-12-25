@@ -1,9 +1,10 @@
 import type { HazardKind, NetFxEvent } from '../types';
+import { isFloatingTextCategory } from '../floatingTextTypes';
 import type { World } from '../World';
 import { CATALYST_MAP, RUN_FANTASY_MAP } from '../../data/runFantasies';
 import { FALLEN_ECHO_NAMES, isSquadAllyId } from '../../data/squadAllies';
 import { SYNERGY_TIER_THRESHOLDS } from '../../data/synergyBalance';
-import { ELEMENTAL_LIGHT_HEX } from '../../data/visualPalette';
+import { avoidDangerHue, ELEMENTAL_LIGHT_HEX, FRIENDLY_WARM_HEX } from '../../data/visualPalette';
 import { playCombatPresentationFx } from './combatPresentationFx';
 
 /** Rounds to 1 decimal (keeps the JSON small: positions do not need more precision on screen). */
@@ -16,16 +17,21 @@ const r2 = (n: number): number => Math.round(n * 100) / 100;
 // audio / camera / hit-stop reactions fire exactly as they do in single player.
 // ---------------------------------------------------------------------------------------------
 
-const FX_CAPS: Record<string, number> = { shot: 8, hit: 10, kill: 8, melee: 4, explosion: 5, enemy_attack: 6, reinforcement_spawn: 16 };
+const FX_CAPS: Record<string, number> = {
+  shot: 8, hit: 10, kill: 8, melee: 4, explosion: 5, enemy_attack: 6,
+  reinforcement_spawn: 16, 'text:callout': 8, 'text:warning': 16,
+};
+const MAX_TEXT_LENGTH = 96;
 
 /** Keeps a snapshot's effect list bounded so a 6-player firefight cannot bloat the packet. */
 export function capFxEvents(events: NetFxEvent[]): NetFxEvent[] {
   const counts: Record<string, number> = {};
   const out: NetFxEvent[] = [];
   for (const ev of events) {
-    const cap = FX_CAPS[ev.type] ?? 4;
-    counts[ev.type] = (counts[ev.type] ?? 0) + 1;
-    if (counts[ev.type] <= cap) out.push(ev);
+    // Each text category has its own budget, so a burst of rewards never costs a guest a warning.
+    const key = ev.type === 'text' ? `text:${ev.category}` : ev.type;
+    counts[key] = (counts[key] ?? 0) + 1;
+    if (counts[key] <= (FX_CAPS[key] ?? 4)) out.push(ev);
   }
   return out;
 }
@@ -64,12 +70,14 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
     case 'hit':
       world.spawnParticles(x, y, ev.isReflexCrit ? '#fde047' : '#e2e8f0', ev.isReflexCrit ? 9 : 4, 170);
       if ((ev.amount ?? 0) > 0) {
-        world.spawnFloatingText(
+        world.spawnLocalFloatingText(
           x,
           y - 18,
           String(Math.round(ev.amount ?? 0)),
           ev.isReflexCrit ? '#fde047' : '#f8fafc',
+          'damage',
           ev.isReflexCrit ? 1.2 : 0.9,
+          ev.isReflexCrit ? 0 : ev.amount,
         );
       }
       world.bus.emit('enemyHit', {
@@ -80,8 +88,15 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
         isReflexCrit: Boolean(ev.isReflexCrit),
       });
       break;
+    case 'text':
+      if (ev.text && isFloatingTextCategory(ev.category)) {
+        world.spawnLocalFloatingText(
+          x, y, ev.text.slice(0, MAX_TEXT_LENGTH), ev.color ?? '#f8fafc', ev.category, ev.scale ?? 1, ev.amount ?? 0,
+        );
+      }
+      break;
     case 'kill':
-      world.spawnParticles(x, y, ev.isBoss ? '#fde047' : '#f43f5e', ev.isBoss ? 40 : ev.isElite ? 22 : 12, 260, [2.2, 5]);
+      world.spawnParticles(x, y, ev.isBoss ? '#fde047' : FRIENDLY_WARM_HEX, ev.isBoss ? 40 : ev.isElite ? 22 : 12, 260, [2.2, 5]);
       world.spawnShockwave(x, y, ev.isBoss ? 160 : 60, '#f8fafc', 0.3);
       world.bus.emit('enemyKilled', {
         enemyId: -1,
@@ -161,7 +176,7 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
     case 'catalyst':
       if (ev.catalystId && CATALYST_MAP[ev.catalystId]) {
         const c = CATALYST_MAP[ev.catalystId];
-        world.spawnShockwave(x, y, 120, c.accentColor, 0.3);
+        world.spawnShockwave(x, y, 120, avoidDangerHue(c.accentColor), 0.3);
         world.bus.emit('catalystTriggered', {
           slot: ev.slot ?? 0,
           catalystId: c.id,
@@ -175,8 +190,8 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
     case 'peak_moment':
       if (ev.fantasyId && RUN_FANTASY_MAP[ev.fantasyId]) {
         const f = RUN_FANTASY_MAP[ev.fantasyId];
-        world.spawnShockwave(x, y, 195, f.accentColor, 0.44);
-        world.spawnParticles(x, y, f.accentColor, 22, 300, [2.4, 5.2]);
+        world.spawnShockwave(x, y, 195, avoidDangerHue(f.accentColor), 0.44);
+        world.spawnParticles(x, y, avoidDangerHue(f.accentColor), 22, 300, [2.4, 5.2]);
         world.bus.emit('peakMomentTriggered', {
           slot: ev.slot ?? 0,
           fantasyId: f.id,
@@ -284,7 +299,11 @@ export function bindHostFxCollector(world: World, sink: NetFxEvent[], isRecordin
     bus.on('fallenEchoSpawned', ({ allyId, x, y }) => push({ type: 'echo_spawn', kind: allyId, x: r1(x), y: r1(y) })),
     bus.on('combatPresentation', (fx) => push({ ...fx, x: r1(fx.x), y: r1(fx.y) })),
   ];
+  // Direct relay instead of a bus event: texts are often spawned inside nested bus handlers (depth-limited).
+  world.floatingTextRelay = ({ amount, ...fx }) =>
+    push({ type: 'text', ...fx, x: r1(fx.x), y: r1(fx.y), ...(amount > 0 ? { amount } : {}) });
   return () => {
+    world.floatingTextRelay = null;
     for (const off of offs) off();
   };
 }

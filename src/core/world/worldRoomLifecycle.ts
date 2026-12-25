@@ -367,6 +367,7 @@ export function loadBonusRoom(world: World): void {
     world.room.height * 0.5 - 82,
     `SANTUARIO BONUS · ${stations}`,
     '#fbbf24',
+    'callout',
     1.05,
   );
 }

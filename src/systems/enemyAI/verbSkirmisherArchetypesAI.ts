@@ -5,6 +5,7 @@
  * - `volatile_husk` (Disruptor): rushes player; proximity/death primes 0.75s T2 blast with real friendly fire
  * Pure headless TypeScript (SeededRng only, zero DOM).
  */
+import { PLAYER_THREAT_HEX } from '../../data/visualPalette';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { findSafeArenaPosition } from '../../core/world/worldGeometry';
@@ -78,7 +79,7 @@ export function updatePhaseStalkerAI(
     if (e.attackTimer <= 0) {
       const isSecondT2 = vs.comboStep === 2;
       const slashDmg: 1 | 2 = isSecondT2 ? 2 : 1;
-      world.spawnSlashEffect(e.x, e.y, e.telegraphAngle, cfg.slashRangePx, cfg.slashArcHalfRad * 2, isSecondT2 ? '#d92638' : '#f59e0b');
+      world.spawnSlashEffect(e.x, e.y, e.telegraphAngle, cfg.slashRangePx, cfg.slashArcHalfRad * 2, isSecondT2 ? PLAYER_THREAT_HEX : '#f59e0b', true);
       if (isSecondT2) {
         vs.lastT2Attack = {
           kind: 'slash',
@@ -300,7 +301,7 @@ export function primeVolatileHuskBlast(world: World, husk: EnemyEntity): boolean
   husk.isHeavyTelegraph = true;
   husk.damageAmount = 2;
   husk.contactDamageGraceTimer = dur;
-  world.spawnFloatingText(husk.x, husk.y - husk.radius - 16, '¡VOLÁTIL 0.75s!', '#d92638', 1.05);
+  world.spawnFloatingText(husk.x, husk.y - husk.radius - 16, '¡VOLÁTIL 0.75s!', '#d92638', 'warning', 1.05);
   world.bus.emit('enemyTelegraph', {
     enemyId: husk.id, archetype: 'volatile_husk', x: husk.x, y: husk.y, isHeavy: true, tier: 'T2', lockIn: false,
   });

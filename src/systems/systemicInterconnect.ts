@@ -229,7 +229,7 @@ export function tryExecuteEnemyPitFall(
     world.pickups[i].vx *= 0.2; world.pickups[i].vy *= 0.2;
   }
   world.spawnShockwave(enemy.x, enemy.y, 88, '#38bdf8', 0.3);
-  world.spawnFloatingText(safeEdge.x, safeEdge.y - 30, '✦ CAÍDA AL ABISMO +10 MP', '#38bdf8', 1.15);
+  world.spawnFloatingText(safeEdge.x, safeEdge.y - 30, '✦ CAÍDA AL ABISMO +10 MP', '#38bdf8', 'callout', 1.15);
   recordCrucibleStyleEvent(world, 'pit_kill');
   completeOnboardingCue(world, 'first_terrain_play');
   return { executed: true, manaRestored: PIT_EXECUTION_MANA_GAIN, hitstopMs: PIT_EXECUTION_HITSTOP_MS, safeLootPos: safeEdge };
@@ -375,7 +375,7 @@ export function grantSmuggledRelic(
   markPlayerSynergiesDirty(world, player.slot);
   evaluatePlayerSynergies(world, player, { recordCodex: true, announceChanges: true, force: true });
   const suffix = opts?.sourceFactionId ? ` (${RPG_FACTION_META[opts.sourceFactionId].shortName})` : '';
-  world.spawnFloatingText(player.x, player.y - 44, `✦ CONTRABANDO${suffix}: +1 ${fA.glyph} / +1 ${fB.glyph}`, '#c084fc', 1.18);
+  world.spawnFloatingText(player.x, player.y - 44, `✦ CONTRABANDO${suffix}: +1 ${fA.glyph} / +1 ${fB.glyph}`, '#c084fc', 'callout', 1.18);
   return relic;
 }
 

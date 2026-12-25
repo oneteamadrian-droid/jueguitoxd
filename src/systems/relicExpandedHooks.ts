@@ -128,7 +128,7 @@ export function transmuteThreeCommonsIntoRare(
   grantFn(world, player, reward.id);
   world.appliedUpgrades.push(`Transmutación: ${reward.name}`);
   world.spawnShockwave(player.x, player.y, 130, '#38bdf8', 0.4);
-  world.spawnFloatingText(player.x, player.y - 46, `3 COMUNES → ${reward.name.toUpperCase()}`, '#38bdf8', 1.15);
+  world.spawnFloatingText(player.x, player.y - 46, `3 COMUNES → ${reward.name.toUpperCase()}`, '#38bdf8', 'callout', 1.15);
   return reward;
 }
 

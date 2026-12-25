@@ -97,7 +97,7 @@ export function applyStingerNeedleHit(
 
   world.spawnShockwave(enemy.x, enemy.y, blastRadius, '#e879f9', 0.32);
   world.spawnParticles(enemy.x, enemy.y, '#e879f9', 18, 280, [2.2, 4.8]);
-  world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 20, '¡SUPERCOMBINACIÓN!', '#f0abfc', 1.14);
+  world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 20, '¡SUPERCOMBINACIÓN!', '#f0abfc', 'callout', 1.14);
   world.detonateExplosion(enemy.x, enemy.y, blastRadius, blastDmg, 0, 'explosive', true);
 
   if (!enemy.dying && enemy.freezeTimer > 0) {

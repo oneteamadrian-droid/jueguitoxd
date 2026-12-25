@@ -140,7 +140,7 @@ export const OVERCHARGED_PARRY_HOOKS: RelicHooks = defineRelicHooks({
     const radius = cfg.shockRadius + (stacks - 1) * 22;
     const dmg = cfg.shockDamage + (stacks - 1) * 12;
     world.spawnShockwave(player.x, player.y, radius, '#a855f7', 0.34);
-    world.spawnFloatingText(player.x, player.y - 46, '¡PARRY SOBRECARGADO!', '#c084fc', 1.08);
+    world.spawnFloatingText(player.x, player.y - 46, '¡PARRY SOBRECARGADO!', '#c084fc', 'callout', 1.08);
 
     for (let i = 0; i < world.enemies.length; i++) {
       const e = world.enemies[i];

@@ -51,6 +51,7 @@ export function executeClassActiveSkill(
     player.y - 38,
     `¡${classDef.activeSkill.name.toUpperCase()}!`,
     classDef.activeSkill.accentColor,
+    'callout',
     1.12,
   );
 

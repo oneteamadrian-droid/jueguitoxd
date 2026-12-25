@@ -3,7 +3,7 @@ import { generateRoomLayout } from './RoomGenerator';
 import { loadCharacterAppearance } from './character';
 import type {
   AestheticStyle, AmbientMote, BeamFlash, BiomeTrapEntity, BossBeamTelegraph, ChainArcEffect,
-  CharacterAppearance, ClassSkillZoneEntity, DashGhostEffect, EnemyEntity, FloatingTextEntity, FloorDecal, FloorDecalKind,
+  CharacterAppearance, ClassSkillZoneEntity, DashGhostEffect, EnemyEntity, FloatingTextCategory, FloatingTextEntity, FloatingTextFx, FloorDecal, FloorDecalKind,
   GameEvents, GamePhase, HazardEntity, HazardKind, HudSnapshot, MortarTelegraph, MultiplayerMode,
   MuzzleFlashEffect, ParticleEntity, PetEntity, PickupEntity, PlayerEntity, ProjectileEntity,
   RelicBannerNotice, ResolvedAesthetic, RoomEncounterRuntime, RoomLayout, RoomNpcKind,
@@ -56,6 +56,7 @@ import * as lifecycle from './world/worldRoomLifecycle';
 import * as spawning from './world/worldSpawning';
 import * as squad from './world/worldSquad';
 import * as upgrades from './world/worldUpgrades';
+import * as floating from './world/floatingTexts';
 import * as vfx from './world/worldVfx';
 import type { SpawnProjectileParams } from './world/worldVfx';
 
@@ -119,6 +120,8 @@ export class World {
   public readonly projectiles: ObjectPool<ProjectileEntity>;
   public readonly particles: ObjectPool<ParticleEntity>;
   public readonly floatingTexts: ObjectPool<FloatingTextEntity>;
+  /** Set by the co-op FX collector: forwards the host's floating texts to its guests. */
+  public floatingTextRelay: ((fx: FloatingTextFx) => void) | null = null;
   public readonly enemyGrid: SpatialHashGrid<EnemyEntity>;
   public readonly bus: EventBus<GameEvents>;
 
@@ -185,8 +188,9 @@ export class World {
     this.particles = new ObjectPool(ENGINE_CONFIG.particlePoolCapacity, vfx.createEmptyParticle, {
       overflowPolicy: 'drop',
     });
-    this.floatingTexts = new ObjectPool(ENGINE_CONFIG.floatingTextPoolCapacity, vfx.createEmptyFloatingText, {
+    this.floatingTexts = new ObjectPool(ENGINE_CONFIG.floatingTextPoolCapacity, floating.createEmptyFloatingText, {
       overflowPolicy: 'recycle-oldest',
+      recyclePriority: floating.getFloatingTextRecyclePriority,
     });
     this.enemyGrid = new SpatialHashGrid<EnemyEntity>(ENGINE_CONFIG.spatialCellSize);
 
@@ -332,8 +336,8 @@ export class World {
   public spawnBeamFlash(x1: number, y1: number, x2: number, y2: number, color: string, width = 5, maxLife = 0.16): void {
     vfx.spawnBeamFlash(this, x1, y1, x2, y2, color, width, maxLife);
   }
-  public spawnSlashEffect(x: number, y: number, angle: number, radius: number, arc: number, color = '#f8fafc'): void {
-    vfx.spawnSlashEffect(this, x, y, angle, radius, arc, color);
+  public spawnSlashEffect(x: number, y: number, angle: number, radius: number, arc: number, color = '#f8fafc', hostile = false): void {
+    vfx.spawnSlashEffect(this, x, y, angle, radius, arc, color, hostile);
   }
   public spawnShockwave(x: number, y: number, maxRadius: number, color: string, maxLife = 0.34): void {
     vfx.spawnShockwave(this, x, y, maxRadius, color, maxLife);
@@ -351,8 +355,14 @@ export class World {
   public spawnDirectionalParticles(x: number, y: number, dirX: number, dirY: number, color: string, count: number, speed: number, spreadRad = 0.65): void {
     vfx.spawnDirectionalParticles(this, x, y, dirX, dirY, color, count, speed, spreadRad);
   }
-  public spawnFloatingText(x: number, y: number, text: string, color: string, scale = 1): void {
-    vfx.spawnFloatingText(this, x, y, text, color, scale);
+  /** Shows a floating text here and on every guest. `mergeAmount` is the value of a mergeable non-crit hit. */
+  public spawnFloatingText(x: number, y: number, text: string, color: string, category: FloatingTextCategory, scale = 1, mergeAmount = 0): void {
+    floating.spawnFloatingText(this, x, y, text, color, category, scale, mergeAmount);
+    this.floatingTextRelay?.({ x, y, text, color, category, scale, amount: mergeAmount });
+  }
+  /** Same, never sent to guests: for cues that already travel as their own FX, and for this machine's own profile progress. */
+  public spawnLocalFloatingText(x: number, y: number, text: string, color: string, category: FloatingTextCategory, scale = 1, mergeAmount = 0): void {
+    floating.spawnFloatingText(this, x, y, text, color, category, scale, mergeAmount);
   }
   public updateVisualPools(dt: number): void { vfx.updateVisualPools(this, dt); }
 

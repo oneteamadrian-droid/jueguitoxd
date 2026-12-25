@@ -248,6 +248,7 @@ export function tryBreachSecretWall(
     inwardY - 30,
     `¡SALA SECRETA! +${RPG_XP_REWARDS.secretRoom} XP · ${WEAPON_META_MAP[weaponId].shortLabel.toUpperCase()}`,
     '#fde047',
+    'callout',
     1.22,
   );
   return true;

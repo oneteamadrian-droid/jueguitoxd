@@ -97,7 +97,7 @@ export function onRiftPressureEnemyKilled(world: World, enemy: EnemyEntity): voi
     lockInFired: false,
     parried: false,
   });
-  world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, '✸ DETONACIÓN', '#e879f9', 1.0);
+  world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, '✸ DETONACIÓN', '#e879f9', 'warning', 1.0);
 }
 
 /** Removes 25% max HP from every non-boss enemy in the blast; those kills never detonate again. */
@@ -114,7 +114,7 @@ export function applyRiftDetonationToEnemies(world: World, blast: DeathEchoPhant
       const loss = Math.max(1, Math.round(e.maxHp * RIFT_PRESSURE_RULES.detonation.enemyMaxHpFraction));
       e.hp = Math.max(0, e.hp - loss);
       e.hitFlashTimer = FEEL.hitFlash.enemySec;
-      world.spawnFloatingText(e.x, e.y - e.radius - 8, `${loss}`, '#e879f9', 0.96);
+      world.spawnFloatingText(e.x, e.y - e.radius - 8, `${loss}`, '#e879f9', 'damage', 0.96, loss);
       if (e.hp > 0) continue;
       (e.verbState ??= {}).killedByDetonation = true;
       // Matches damageEnemy: on a lethal hit a husk primes its own readable blast instead of vanishing.

@@ -160,7 +160,7 @@ export function onCoopEnemyHitSynergy(
     pushSyncArc(world, 'parry_relay', attacker.slot, parrySetup.ownerSlot, attacker.x, attacker.y, enemy.x, enemy.y, '#22d3ee', '#fde047', 0.7);
     spawnChainArc(world, ax, ay, enemy.x, enemy.y, '#fde047');
     spawnChainArc(world, attacker.x, attacker.y, enemy.x, enemy.y, '#22d3ee');
-    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 26, '✦ RELEVO DE PARADA +10 MP', '#fde047', 1.12);
+    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 26, '✦ RELEVO DE PARADA +10 MP', '#fde047', 'callout', 1.12);
     return { reaction: 'parry_relay', bonusDamage };
   }
 
@@ -186,7 +186,7 @@ export function onCoopEnemyHitSynergy(
     }
     pushSyncArc(world, 'cross_ignition', thermalSetup.ownerSlot, attacker.slot, partnerA?.x ?? attacker.x, partnerA?.y ?? attacker.y, enemy.x, enemy.y, '#f97316', '#38bdf8', 0.7);
     world.spawnShockwave(enemy.x, enemy.y, CROSS_IGNITION_ARC_RADIUS_PX, '#38bdf8', 0.3);
-    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 26, '⚡ IGNICIÓN CRUZADA -1.0s CD', '#38bdf8', 1.12);
+    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 26, '⚡ IGNICIÓN CRUZADA -1.0s CD', '#38bdf8', 'callout', 1.12);
     return { reaction: 'cross_ignition', bonusDamage: arcDamage };
   }
   return { reaction: null, bonusDamage: 0 };
@@ -250,7 +250,7 @@ export function completeTacticalRevive(world: World, target: PlayerEntity): bool
   world.revivePlayer(target, Math.min(target.maxHp, REVIVE_RISE_HP));
   target.invulnTimer = REVIVE_RISE_INVULN_SEC;
   world.withPlayer(target, () => world.restoreMana(REVIVE_RISE_MANA, true));
-  world.spawnFloatingText(target.x, target.y - 46, `¡RESCATE TÁCTICO! +${REVIVE_RISE_MANA} MP`, '#34d399', 1.12);
+  world.spawnFloatingText(target.x, target.y - 46, `¡RESCATE TÁCTICO! +${REVIVE_RISE_MANA} MP`, '#34d399', 'callout', 1.12);
   return true;
 }
 
@@ -267,7 +267,7 @@ export function applyClutchReviveShortcut(world: World, actor: PlayerEntity, sou
     ally.reviveProgress = Math.min(1, +(ally.reviveProgress + REVIVE_CLUTCH_PROGRESS_BONUS).toFixed(4));
     boosted += 1;
     pushSyncArc(world, 'parry_relay', actor.slot, ally.slot, actor.x, actor.y, ally.x, ally.y, '#34d399', '#fde047', 0.6);
-    world.spawnFloatingText(ally.x, ally.y - 38, source === 'parry' ? '✦ PARRY RESCATE +60%' : '✦ INTERRUPCIÓN RESCATE +60%', '#34d399', 1.08);
+    world.spawnFloatingText(ally.x, ally.y - 38, source === 'parry' ? '✦ PARRY RESCATE +60%' : '✦ INTERRUPCIÓN RESCATE +60%', '#34d399', 'callout', 1.08);
     if (ally.reviveProgress >= 1 && completeTacticalRevive(world, ally)) {
       unlockGameplayAchievement('ACH_CLUTCH_PARRY_REVIVE');
     }
@@ -338,7 +338,7 @@ export function updateCoopSynergyAndRescue(world: World, dt: number): void {
       d.reviveProgress = Math.min(1, d.reviveProgress + (dt / REVIVE_CHANNEL_DURATION_SEC) * (1 + 0.5 * (helpers - 1)));
     } else {
       rs.bleedoutRemainingSec = Math.max(0, +(rs.bleedoutRemainingSec - dt).toFixed(3));
-      if (rs.bleedoutRemainingSec <= 0) { rs.bledOut = true; d.reviveProgress = 0; world.spawnFloatingText(d.x, d.y - 34, `${d.name} DESANGRADO`, '#d92638', 1.02); continue; }
+      if (rs.bleedoutRemainingSec <= 0) { rs.bledOut = true; d.reviveProgress = 0; world.spawnFloatingText(d.x, d.y - 34, `${d.name} DESANGRADO`, '#fbbf24', 'warning', 1.02); continue; }
       d.reviveProgress = Math.max(0, d.reviveProgress - dt * 0.25);
     }
     if (d.reviveProgress >= 1) completeTacticalRevive(world, d);

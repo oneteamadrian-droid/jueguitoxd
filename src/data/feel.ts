@@ -192,6 +192,20 @@ export const FEEL = {
     damagePopHighThreshold: 45,
     damagePopDurationRatio: 0.24,
   },
+  floatingText: {
+    /** Non-crit hits this close in time and space add up into one rising total. */
+    mergeWindowSec: 0.15,
+    mergeRadiusPx: 26,
+    /** Callouts waiting behind the visible one; the oldest is dropped when another arrives. */
+    maxQueuedCallouts: 2,
+    /** `maxScale` keeps rewards below the smallest damage number (0.9). */
+    styles: {
+      damage: { lifeSec: 0.82, vy: -56, maxScale: 1.4 },
+      reward: { lifeSec: 0.55, vy: -44, maxScale: 0.78 },
+      callout: { lifeSec: 1.1, vy: 0, maxScale: 1.4 },
+      warning: { lifeSec: 1.2, vy: -16, maxScale: 1.4 },
+    },
+  },
   audio: {
     volumeJitterMin: 0.90,
     volumeJitterMax: 1.10,

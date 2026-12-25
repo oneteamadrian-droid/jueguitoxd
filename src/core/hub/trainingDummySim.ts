@@ -4,6 +4,7 @@
  * regenerative shield (Armored mode), and 14% Boss single-hit clamp (Boss mode)
  * with strict zero-exploit guarantees (no gold, XP, drops, inventory mutation, or contract progress).
  */
+import { FRIENDLY_WARM_HEX } from '../../data/visualPalette';
 import { computeBossClampedDamage } from '../../data/balance';
 import { SeededRng } from '../../engine/SeededRng';
 import { createEnemy } from '../../entities/Enemy';
@@ -93,8 +94,8 @@ export function cycleHubDummyMode(world: World, forcedMode?: TrainingDummyMode):
       : nextMode === 'armored'
         ? 'MANIQUÍ: BLINDADO (ESCUDO 420)'
         : 'MANIQUÍ: MODO NORMAL';
-  world.spawnFloatingText(hub.dummy.x, hub.dummy.y - 46, label, '#f43f5e', 1.08);
-  world.spawnShockwave(hub.dummy.x, hub.dummy.y, 76, '#f43f5e', 0.28);
+  world.spawnFloatingText(hub.dummy.x, hub.dummy.y - 46, label, '#fbbf24', 'callout', 1.08);
+  world.spawnShockwave(hub.dummy.x, hub.dummy.y, 76, FRIENDLY_WARM_HEX, 0.28);
   return nextMode;
 }
 
@@ -167,7 +168,7 @@ export function strikeTrainingDummy(
     d.shieldFlashTimer = 0.14;
     if (d.shield <= 0) {
       world.spawnShockwave(d.x, d.y, 64, '#38bdf8', 0.24);
-      world.spawnFloatingText(d.x, d.y - 42, 'ESCUDO ROTO (PRUEBA)', '#38bdf8', 0.96);
+      world.spawnFloatingText(d.x, d.y - 42, 'ESCUDO ROTO (PRUEBA)', '#38bdf8', 'damage', 0.96);
     }
   }
   d.hp = Math.max(200, d.hp - rem);
@@ -195,9 +196,11 @@ export function strikeTrainingDummy(
     d.y - d.radius - 10,
     label,
     clampedByBossRule ? '#c084fc' : isCrit ? '#fbbf24' : '#f8fafc',
+    'damage',
     isCrit ? 1.15 : 0.95,
+    isCrit || clampedByBossRule ? 0 : finalDamage,
   );
-  world.spawnParticles(d.x, d.y, isCrit ? '#fbbf24' : '#f43f5e', isCrit ? 10 : 6, 190, [2, 4]);
+  world.spawnParticles(d.x, d.y, isCrit ? FRIENDLY_WARM_HEX : '#f8fafc', isCrit ? 10 : 6, 190, [2, 4]);
   return { damage: finalDamage, isCrit, clampedByBossRule, triggeredProcs };
 }
 

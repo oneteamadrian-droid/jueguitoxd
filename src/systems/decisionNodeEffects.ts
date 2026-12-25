@@ -220,7 +220,7 @@ export function resolveReactiveEventChoice(
   }
 
   state.resolvedEventIds.push(eventId);
-  world.spawnFloatingText(player.x, player.y - 40, `${def.glyph} ${def.title.toUpperCase()}`, def.accentColor, 1.12);
+  world.spawnFloatingText(player.x, player.y - 40, `${def.glyph} ${def.title.toUpperCase()}`, def.accentColor, 'callout', 1.12);
   return { ok: true, summary };
 }
 
@@ -266,7 +266,7 @@ export function onDecisionParrySuccess(world: World, player: PlayerEntity): void
   player.hp = Math.min(player.maxHp, player.hp + def.parryHealHp);
   player.trailHp = Math.max(player.trailHp, player.hp);
   player.mana = Math.min(player.maxMana, player.mana + def.parryHealMp);
-  world.spawnFloatingText(player.x, player.y - 38, '⚔ VOTO: +1 HP +15 MP', def.accentColor, 1.06);
+  world.spawnFloatingText(player.x, player.y - 38, '⚔ VOTO: +1 HP +15 MP', def.accentColor, 'reward', 1.06);
 }
 
 /** `Carga Volátil` or Crucible `thermal_pressure`: Thermal vents apply Fracture (+35% radius with Carga Volátil). */

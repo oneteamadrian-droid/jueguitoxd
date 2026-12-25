@@ -193,7 +193,7 @@ export function spawnBlinkerStage3OriginDecoy(
     undefined,
     false,
   );
-  world.spawnFloatingText(originX, originY - 22, 'SEÑUELO', '#f472b6', 0.82);
+  world.spawnFloatingText(originX, originY - 22, 'SEÑUELO', '#f472b6', 'warning', 0.82);
 }
 
 /** Stage 3+: Mortar triangular triad strike (center direct strike deals 2 HP heavy with >= 1.02s delay). */
@@ -343,6 +343,7 @@ export function trySpawnMidRoomReinforcements(world: World): boolean {
     world.room.height * 0.25,
     '⚔ REFUERZOS TÁCTICOS',
     HEAVY_TELEGRAPH_PALETTE.gold,
+    'warning',
     1.16,
   );
   return true;

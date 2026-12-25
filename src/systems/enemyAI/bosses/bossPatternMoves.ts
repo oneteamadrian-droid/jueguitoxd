@@ -45,7 +45,7 @@ export function spawnSweepingSpokes(
 export function setPunishRecovery(world: World, e: EnemyEntity, seconds = 1.05): void {
   e.reflexWindowTimer = seconds;
   e.feintTimestampMs = world.roomElapsedTime * 1000;
-  world.spawnFloatingText(e.x, e.y - e.radius - 18, 'VENTANA DE CASTIGO', '#fde047', 1.1);
+  world.spawnFloatingText(e.x, e.y - e.radius - 18, 'VENTANA DE CASTIGO', '#fde047', 'callout', 1.1);
   e.attackState = 'recovery';
   e.attackTimer = seconds;
 }

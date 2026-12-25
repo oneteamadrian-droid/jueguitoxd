@@ -90,7 +90,7 @@ export function damageRegionSecretWallAtCell(
 
   if (nextHits < WORLD_REGION_SECRET_WALL_HEAVY_HITS) {
     world.spawnParticles(cx, cy, '#fde047', 8, 170, [2.0, 3.8]);
-    world.spawnFloatingText(cx, cy - 22, `GRIETA ${nextHits}/${WORLD_REGION_SECRET_WALL_HEAVY_HITS}`, '#fbbf24', 0.92);
+    world.spawnFloatingText(cx, cy - 22, `GRIETA ${nextHits}/${WORLD_REGION_SECRET_WALL_HEAVY_HITS}`, '#fbbf24', 'damage', 0.92);
     return 'cracked';
   }
 
@@ -112,11 +112,11 @@ export function damageRegionSecretWallAtCell(
   const actor = world.getLocalPlayer();
   if (sector.id === 'obsidian_bridge' || sector.id === 'resonator_causeway') {
     grantSmuggledRelic(world, actor);
-    world.spawnFloatingText(cx, cy - 36, '✦ MURO SECRETO · RELIQUIA DE CONTRABANDO', '#c084fc', 1.24);
+    world.spawnFloatingText(cx, cy - 36, '✦ MURO SECRETO · RELIQUIA DE CONTRABANDO', '#c084fc', 'callout', 1.24);
   } else {
     const rarePool = RELIC_CATALOG.filter((r) => r.rarity === 'rare' || r.rarity === 'epic');
     if (rarePool.length > 0) grantRelic(world, actor, world.rngs.loot.pick(rarePool).id);
-    world.spawnFloatingText(cx, cy - 36, '✦ MURO SECRETO · ALIJO DESCUBIERTO', '#fde047', 1.22);
+    world.spawnFloatingText(cx, cy - 36, '✦ MURO SECRETO · ALIJO DESCUBIERTO', '#fde047', 'callout', 1.22);
   }
   return 'opened';
 }

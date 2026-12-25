@@ -55,7 +55,7 @@ export function offerWeapon(
   recordCodexDiscovery('weapons', weapon);
   if (world.player.unlockedWeapons.includes(weapon)) {
     world.gold += 25;
-    world.spawnFloatingText(world.player.x, world.player.y - 38, 'ARMA DUPLICADA · +25 ORO', '#fbbf24', 0.96);
+    world.spawnFloatingText(world.player.x, world.player.y - 38, 'ARMA DUPLICADA · +25 ORO', '#fbbf24', 'reward', 0.96);
     return { equipped: false, needsSwap: false, duplicateGold: 25 };
   }
   if (world.player.unlockedWeapons.length < MAX_EQUIPPED_WEAPONS) {
@@ -64,7 +64,7 @@ export function offerWeapon(
     ensureWeaponItemAttached(world, weapon, preRolled);
     const meta = WEAPON_META_MAP[weapon];
     world.appliedUpgrades.push(`Arma: ${meta.label}`);
-    world.spawnFloatingText(world.player.x, world.player.y - 42, `EQUIPADA: ${meta.label.toUpperCase()}`, meta.color, 1.1);
+    world.spawnFloatingText(world.player.x, world.player.y - 42, `EQUIPADA: ${meta.label.toUpperCase()}`, meta.color, 'callout', 1.1);
     return { equipped: true, needsSwap: false, duplicateGold: 0 };
   }
   world.pendingWeaponOffer = weapon;
@@ -92,7 +92,7 @@ export function replaceWeaponSlot(world: World, slotIndex: 0 | 1): boolean {
   world.appliedUpgrades.push(`Cambio: ${meta.shortLabel} (por ${prevMeta.shortLabel})`);
   world.gashaponMessage = `Equipaste ${meta.label} en Ranura ${slotIndex + 1}`;
   world.gashaponMessageTimer = 2.8;
-  world.spawnFloatingText(world.player.x, world.player.y - 42, `NUEVA: ${meta.label.toUpperCase()}`, meta.color, 1.12);
+  world.spawnFloatingText(world.player.x, world.player.y - 42, `NUEVA: ${meta.label.toUpperCase()}`, meta.color, 'callout', 1.12);
   return true;
 }
 
@@ -102,7 +102,7 @@ export function declineWeaponOffer(world: World): boolean {
   world.gold += 20;
   world.gashaponMessage = 'Conservaste tus armas · +20 Oro de chatarra';
   world.gashaponMessageTimer = 2.5;
-  world.spawnFloatingText(world.player.x, world.player.y - 38, '+20 ORO CHATARRA', '#fbbf24', 0.96);
+  world.spawnFloatingText(world.player.x, world.player.y - 38, '+20 ORO CHATARRA', '#fbbf24', 'reward', 0.96);
   return true;
 }
 
@@ -144,7 +144,7 @@ export function restoreMana(world: World, amount: number, showText = false): num
   world.player.mana = Math.min(world.player.maxMana, world.player.mana + amount);
   const gained = world.player.mana - before;
   if (showText && gained >= 4) {
-    world.spawnFloatingText(world.player.x, world.player.y - 26, `+${Math.round(gained)} Maná`, '#38bdf8', 0.88);
+    world.spawnFloatingText(world.player.x, world.player.y - 26, `+${Math.round(gained)} Maná`, '#38bdf8', 'reward', 0.88);
   }
   return gained;
 }
@@ -156,7 +156,7 @@ export function spendMana(world: World, cost: number): boolean {
     world.player.lowManaFlashTimer = 0.45;
     if (world.lowManaTextCooldown <= 0) {
       world.lowManaTextCooldown = 0.9;
-      world.spawnFloatingText(world.player.x, world.player.y - 30, 'SIN MANÁ · USA ESPADA', '#38bdf8', 0.95);
+      world.spawnFloatingText(world.player.x, world.player.y - 30, 'SIN MANÁ · USA ESPADA', '#38bdf8', 'warning', 0.95);
       world.bus.emit('lowMana', { x: world.player.x, y: world.player.y });
     }
     return false;
@@ -258,7 +258,7 @@ export function spinGashapon(world: World): {
   if (world.gold < currentCost) {
     world.gashaponMessage = `Necesitas ${currentCost} Oro para girar`;
     world.gashaponMessageTimer = 2.2;
-    world.spawnFloatingText(g.x, g.y - 44, `FALTA ORO (${currentCost})`, '#f43f5e', 1.0);
+    world.spawnFloatingText(g.x, g.y - 44, `FALTA ORO (${currentCost})`, '#fbbf24', 'callout', 1.0);
     return { ok: false, label: world.gashaponMessage };
   }
 
@@ -295,7 +295,7 @@ export function spinGashapon(world: World): {
     world.gashaponMessageTimer = 3.2;
     world.spawnShockwave(g.x, g.y, 125, '#fbbf24', 0.42);
     world.spawnParticles(g.x, g.y, '#fbbf24', 28, 280, [2.4, 5.2]);
-    world.spawnFloatingText(g.x, g.y - 48, label, '#fde047', 1.18);
+    world.spawnFloatingText(g.x, g.y - 48, label, '#fde047', 'callout', 1.18);
     world.bus.emit('gashaponSpun', { outcome: 'jackpot', label });
     return { ok: true, outcome: 'jackpot', label, needsWeaponSwap };
   }
@@ -309,7 +309,7 @@ export function spinGashapon(world: World): {
     world.pickups.push(createPickup(world.allocId(), 'mana', g.x + 18, g.y + 24, 75, 95, 35));
     world.pickups.push(createPickup(world.allocId(), 'shard', g.x, g.y + 30, 0, 120, 22));
     world.spawnParticles(g.x, g.y, '#38bdf8', 18, 210);
-    world.spawnFloatingText(g.x, g.y - 46, '¡SUMINISTROS!', '#34d399', 1.08);
+    world.spawnFloatingText(g.x, g.y - 46, '¡SUMINISTROS!', '#34d399', 'callout', 1.08);
     world.bus.emit('gashaponSpun', { outcome: 'consumable', label });
     return { ok: true, outcome: 'consumable', label };
   }
@@ -323,7 +323,7 @@ export function spinGashapon(world: World): {
     world.gashaponMessage = label;
     world.gashaponMessageTimer = 2.4;
     world.spawnParticles(g.x, g.y, '#94a3b8', 12, 160);
-    world.spawnFloatingText(g.x, g.y - 46, junk.toUpperCase(), '#94a3b8', 0.96);
+    world.spawnFloatingText(g.x, g.y - 46, junk.toUpperCase(), '#94a3b8', 'callout', 0.96);
     world.bus.emit('gashaponSpun', { outcome: 'junk', label });
     return { ok: true, outcome: 'junk', label };
   }
@@ -337,7 +337,7 @@ export function spinGashapon(world: World): {
   world.gashaponMessageTimer = 3.0;
   world.addFloorDecal(g.x, g.y, 'scorch', '#09090b', 56, 0.72);
   world.detonateExplosion(g.x, g.y, 138, 90, 1, 'explosive', true);
-  world.spawnFloatingText(g.x, g.y - 48, '¡MÁQUINA EXPLOTADA!', '#f43f5e', 1.2);
+  world.spawnFloatingText(g.x, g.y - 48, '¡MÁQUINA EXPLOTADA!', '#fb923c', 'callout', 1.2);
   world.bus.emit('gashaponSpun', { outcome: 'explode', label });
   return { ok: true, outcome: 'explode', label };
 }
@@ -355,7 +355,7 @@ export function startChallengeWaves(world: World): boolean {
   world.room.exitGate.unlocked = false;
   world.spawnChallengeWave(1);
   world.spawnShockwave(obelisk.x, obelisk.y, 160, '#f43f5e', 0.4);
-  world.spawnFloatingText(obelisk.x, obelisk.y - 54, 'DESAFÍO · OLEADA 1/3', '#f43f5e', 1.22);
+  world.spawnFloatingText(obelisk.x, obelisk.y - 54, 'DESAFÍO · OLEADA 1/3', '#fbbf24', 'warning', 1.22);
   return true;
 }
 
@@ -411,7 +411,7 @@ export function completeChallengeReward(world: World): { needsWeaponSwap: boolea
   world.gashaponMessageTimer = 3.8;
   world.spawnShockwave(obelisk.x, obelisk.y, 200, '#fbbf24', 0.5);
   world.spawnParticles(obelisk.x, obelisk.y, '#fbbf24', 36, 320, [2.5, 5.5]);
-  world.spawnFloatingText(obelisk.x, obelisk.y - 54, rewardTitle, '#fde047', 1.18);
+  world.spawnFloatingText(obelisk.x, obelisk.y - 54, rewardTitle, '#fde047', 'callout', 1.18);
   world.pickups.push(createPickup(world.allocId(), 'vitality', obelisk.x - 24, obelisk.y + 24, -60, 80, 1));
   world.pickups.push(createPickup(world.allocId(), 'mana', obelisk.x + 24, obelisk.y + 24, 60, 80, 40));
   return { needsWeaponSwap };

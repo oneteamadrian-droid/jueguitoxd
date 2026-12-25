@@ -1,3 +1,4 @@
+import { avoidDangerHue, FRIENDLY_WARM_HEX, HEAL_HEX, PLAYER_SLASH_HEX } from '../../data/visualPalette';
 import { tryConsumeRoomCombatHeal } from '../../core/combat/combatCaps';
 import type { World } from '../../core/World';
 import { tryOpenSecretWallAt } from '../../core/world/balanceScaling';
@@ -40,15 +41,15 @@ export function executeActiveAbility(world: World): boolean {
   player.scaleX = player.squashX;
   player.scaleY = player.squashY;
 
-  world.spawnShockwave(player.x, player.y, radius, mod.accentColor, 0.38);
-  world.spawnShockwave(player.x, player.y, radius * 0.68, '#f43f5e', 0.28);
-  world.spawnParticles(player.x, player.y, mod.accentColor, 28, 340, [2.4, 5.2]);
+  world.spawnShockwave(player.x, player.y, radius, avoidDangerHue(mod.accentColor), 0.38);
+  world.spawnShockwave(player.x, player.y, radius * 0.68, FRIENDLY_WARM_HEX, 0.28);
+  world.spawnParticles(player.x, player.y, avoidDangerHue(mod.accentColor), 28, 340, [2.4, 5.2]);
   tryOpenSecretWallAt(world, player.x, player.y, radius, 'ability_pulse');
   damageRegionSecretWallInBlast(world, player.x, player.y, radius, 'heavy');
 
   const showCallouts = world.players.length <= 1 || player.slot === world.localSlot;
   if (showCallouts) {
-    world.spawnFloatingText(player.x, player.y - 40, `¡${mod.name.toUpperCase()}!`, mod.accentColor, 1.18);
+    world.spawnFloatingText(player.x, player.y - 40, `¡${mod.name.toUpperCase()}!`, mod.accentColor, 'callout', 1.18);
   }
 
   let converted = 0;
@@ -120,7 +121,7 @@ export function executeActiveAbility(world: World): boolean {
       player,
       1,
       showCallouts ? '+1 HP (SIFÓN)' : undefined,
-      '#d92638',
+      HEAL_HEX,
     );
   }
 
@@ -148,7 +149,7 @@ export function executeActiveAbility(world: World): boolean {
   applyPulseToTacticalProps(world, player.x, player.y, radius, player.slot);
 
   if (converted > 0 && showCallouts) {
-    world.spawnFloatingText(player.x, player.y - 60, `+${goldEarned} ORO · +${converted * 6} MANÁ`, '#fbbf24', 0.96);
+    world.spawnFloatingText(player.x, player.y - 60, `+${goldEarned} ORO · +${converted * 6} MANÁ`, '#fbbf24', 'reward', 0.96);
   }
 
   onClassSkillPulseSynergy(world, player);
@@ -213,7 +214,7 @@ export function executeMeleeSlash(world: World): boolean {
       maxLife: 0.48,
       pierceLeft: 3,
       bouncesLeft: player.synergies.ricochet,
-      color: '#f43f5e',
+      color: PLAYER_SLASH_HEX,
     });
   }
 

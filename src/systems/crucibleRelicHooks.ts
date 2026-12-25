@@ -8,6 +8,7 @@
  * 6. Estandarte Saqueado: while a Rival Hunter is alive in the sector, faction-aligned Fantasy counts +1 tier.
  * Pure headless TypeScript (SeededRng only, zero DOM, zero Math.random).
  */
+import { HEAL_HEX } from '../data/visualPalette';
 import type { CrucibleRuntimeState } from '../core/crucibleEndgameTypes';
 import type { EnemyEntity, PlayerEntity, ProjectileEntity } from '../core/types';
 import type { World } from '../core/World';
@@ -75,7 +76,7 @@ export function tryTriggerCrucibleValvulaCrisol(
       e.fractureTimer = Math.max(e.fractureTimer ?? 0, 3.0);
     }
   }
-  world.spawnFloatingText(player.x, player.y - 42, '♨ VÁLVULA DE CRISOL · FRACTURA', '#f97316', 1.12);
+  world.spawnFloatingText(player.x, player.y - 42, '♨ VÁLVULA DE CRISOL · FRACTURA', '#f97316', 'callout', 1.12);
   return true;
 }
 
@@ -91,7 +92,7 @@ export function markFirstEliteForSelloVanguardia(
   if (crucible.markedEliteIdBySector[sectorKey] !== undefined) return;
   crucible.markedEliteIdBySector[sectorKey] = enemy.id;
   enemy.markTimer = Math.max(enemy.markTimer ?? 0, 8.0);
-  world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 20, '♛ SELLO DE VANGUARDIA', '#c084fc', 1.0);
+  world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 20, '♛ SELLO DE VANGUARDIA', '#c084fc', 'callout', 1.0);
 }
 
 /** Crucible Relic 3 kill payoff: killing Marked Elite refunds [Q]/[C] CD and grants +1 draft reroll. */
@@ -107,7 +108,7 @@ export function resolveSelloVanguardiaKill(
   player.abilityCooldownTimer = 0;
   player.classSkillCooldownTimer = 0;
   crucible.extraRerollsBySlot[player.slot] = (crucible.extraRerollsBySlot[player.slot] ?? 0) + 1;
-  world.spawnFloatingText(player.x, player.y - 50, '♛ SELLO: [Q]/[C] LISTO +1 REROLL', '#c084fc', 1.15);
+  world.spawnFloatingText(player.x, player.y - 50, '♛ SELLO: [Q]/[C] LISTO +1 REROLL', '#c084fc', 'callout', 1.15);
 }
 
 /** Crucible Relic 4 — *Cáliz Hambriento*: Perfect Parry or T3 interrupt heals +1 HP (8s CD); full HP -> +20 MP. */
@@ -122,10 +123,10 @@ export function triggerCalizHambrientoSustain(
   if (player.hp < player.maxHp) {
     player.hp = Math.min(player.maxHp, player.hp + 1);
     player.trailHp = Math.max(player.trailHp, player.hp);
-    world.spawnFloatingText(player.x, player.y - 46, '🏆 CÁLIZ HAMBRIENTO +1 HP', '#e11d48', 1.08);
+    world.spawnFloatingText(player.x, player.y - 46, '🏆 CÁLIZ HAMBRIENTO +1 HP', HEAL_HEX, 'reward', 1.08);
   } else {
     player.mana = Math.min(player.maxMana, player.mana + 20);
-    world.spawnFloatingText(player.x, player.y - 46, '🏆 CÁLIZ HAMBRIENTO +20 MP', '#38bdf8', 1.08);
+    world.spawnFloatingText(player.x, player.y - 46, '🏆 CÁLIZ HAMBRIENTO +20 MP', '#38bdf8', 'reward', 1.08);
   }
   return true;
 }
@@ -163,7 +164,7 @@ export function triggerEspejoRotoVolley(world: World, player: PlayerEntity, echo
       });
     }
   });
-  world.spawnFloatingText(player.x, player.y - 58, '◈ ESPEJO ROTO ×5', '#e879f9', 1.12);
+  world.spawnFloatingText(player.x, player.y - 58, '◈ ESPEJO ROTO ×5', '#e879f9', 'callout', 1.12);
   return true;
 }
 

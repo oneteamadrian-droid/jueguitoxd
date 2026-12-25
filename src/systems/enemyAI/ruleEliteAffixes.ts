@@ -230,7 +230,7 @@ function tickGravityAnchor(world: World, enemy: EnemyEntity, state: EnemyVerbRun
   if (state.gravityPullCooldown <= 0) {
     state.gravityPullTimer = cfg.pullDurationSec;
     world.spawnShockwave(enemy.x, enemy.y, cfg.pullRadiusPx, '#a855f7', 0.36);
-    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, '◎ ANCLA GRAVITATORIA', '#a855f7', 0.94);
+    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, '◎ ANCLA GRAVITATORIA', '#a855f7', 'warning', 0.94);
   }
 }
 
@@ -293,7 +293,7 @@ export function onThermalSealDamagedByPlayer(world: World, enemy: EnemyEntity, a
 
   vs.thermalVentWindup = cfg.ventWindupSec;
   vs.thermalVentCd = cfg.ventCooldownSec;
-  world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 16, '♨ VENTEO T1', '#f97316', 0.9);
+  world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 16, '♨ VENTEO T1', '#f97316', 'warning', 0.9);
   world.bus.emit('enemyTelegraph', {
     enemyId: enemy.id,
     archetype: enemy.archetype,
@@ -336,7 +336,7 @@ export function onRuleEliteAffixKilled(world: World, enemy: EnemyEntity): void {
   });
 
   const def = RULE_ELITE_AFFIX_MAP.death_echo;
-  world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, `${def.glyph} ECO 0.9s`, def.accentColor, 1.02);
+  world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, `${def.glyph} ECO 0.9s`, def.accentColor, 'warning', 1.02);
   world.bus.emit('enemyTelegraph', {
     enemyId: -enemy.id,
     archetype: enemy.archetype,

@@ -72,7 +72,7 @@ export function skipUpgradeForGold(world: World): number {
   world.upgradeChoices = [];
   world.rerollCountInModal = 0;
   world.spawnParticles(world.player.x, world.player.y, '#fbbf24', 14, 190, [2, 4.2]);
-  world.spawnFloatingText(world.player.x, world.player.y - 36, `+${reward} ORO (SALTADO)`, '#fbbf24', 1.05);
+  world.spawnFloatingText(world.player.x, world.player.y - 36, `+${reward} ORO (SALTADO)`, '#fbbf24', 'reward', 1.05);
   return reward;
 }
 

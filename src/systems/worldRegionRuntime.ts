@@ -221,7 +221,7 @@ export function transitionWorldRegionSector(world: World, targetSectorId: string
   hydrateSectorIntoWorld(world, ctx.region, nextSector, ctx.state, targetSpawnId);
   hydrateWorldRegionFromWorldSave(world);
   const local = world.getLocalPlayer();
-  world.spawnFloatingText(local.x, local.y - 42, nextSector.name.toUpperCase(), '#38bdf8', 1.15);
+  world.spawnFloatingText(local.x, local.y - 42, nextSector.name.toUpperCase(), '#38bdf8', 'callout', 1.15);
   return true;
 }
 
@@ -328,10 +328,10 @@ export function interactWorldRegionNearby(world: World, player: PlayerEntity): W
         updateCachedWorldSaveV2(syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2()));
         world.spawnShockwave(sw.x, sw.y, 130, '#34d399', 0.42);
         world.spawnParticles(sw.x, sw.y, '#34d399', 22, 240, [2.4, 5.0]);
-        world.spawnFloatingText(sw.x, sw.y - 34, '✦ ATAJO DESBLOQUEADO', '#34d399', 1.22);
+        world.spawnFloatingText(sw.x, sw.y - 34, '✦ ATAJO DESBLOQUEADO', '#34d399', 'callout', 1.22);
         return { kind: 'shortcut_unlocked', shortcutId: sw.shortcutId, gateKey: sw.unlocksGateKey, checkpointNeeded: true };
       }
-      world.spawnFloatingText(sw.x, sw.y - 28, 'ATAJO YA ABIERTO', '#94a3b8', 0.95);
+      world.spawnFloatingText(sw.x, sw.y - 28, 'ATAJO YA ABIERTO', '#94a3b8', 'callout', 0.95);
       return { kind: 'none' };
     }
   }
@@ -347,7 +347,7 @@ export function interactWorldRegionNearby(world: World, player: PlayerEntity): W
       if (node.nodeKind === 'region_portal' && node.targetRegionId) {
         if (!isRegionUnlocked(node.targetRegionId)) {
           const entry = getRegionRegistryEntry(node.targetRegionId);
-          world.spawnFloatingText(node.x, node.y - 32, `🔒 ${entry.unlockHint}`, '#f43f5e', 1.02);
+          world.spawnFloatingText(node.x, node.y - 32, `🔒 ${entry.unlockHint}`, '#fbbf24', 'callout', 1.02);
           return { kind: 'none' };
         }
         return { kind: 'enter_region', regionId: node.targetRegionId, nodeId: node.nodeId };
@@ -365,7 +365,7 @@ export function interactWorldRegionNearby(world: World, player: PlayerEntity): W
         if (state.usedInteractableIds.includes(node.nodeId)) {
           const wp = findWaypointForAnchor(node.nodeId);
           if (wp) return { kind: 'waypoint', waypointId: wp.id, nodeId: node.nodeId };
-          world.spawnFloatingText(node.x, node.y - 28, 'SANTUARIO RECLAMADO', '#94a3b8', 0.95);
+          world.spawnFloatingText(node.x, node.y - 28, 'SANTUARIO RECLAMADO', '#94a3b8', 'callout', 0.95);
           return { kind: 'none' };
         }
         return { kind: 'decision_shrine', nodeId: node.nodeId };
@@ -375,7 +375,7 @@ export function interactWorldRegionNearby(world: World, player: PlayerEntity): W
           for (const p of world.livingPlayers()) { p.hp = p.maxHp; p.trailHp = p.maxHp; p.mana = p.maxMana; }
         }
         world.spawnParticles(node.x, node.y, '#fb923c', 16, 180, [2.0, 4.2]);
-        world.spawnFloatingText(node.x, node.y - 30, '⚒ FORJA DE CAMPAMENTO', '#fb923c', 1.08);
+        world.spawnFloatingText(node.x, node.y - 30, '⚒ FORJA DE CAMPAMENTO', '#fb923c', 'callout', 1.08);
         return { kind: 'camp_forge', nodeId: node.nodeId };
       }
     }

@@ -241,7 +241,7 @@ export function triggerAntiStaticSpatialPunishment(
       'fire',
       false,
     );
-    world.spawnFloatingText(px, py - 42, '⌖ FIJACIÓN CRÍTICA · ¡MUÉVETE!', HEAVY_TELEGRAPH_PALETTE.crimson, 1.06);
+    world.spawnFloatingText(px, py - 42, '⌖ FIJACIÓN CRÍTICA · ¡MUÉVETE!', HEAVY_TELEGRAPH_PALETTE.crimson, 'warning', 1.06);
     player.antiStaticStrikeCd = ANTI_STATIC_CONFIG.level3StrikeCooldownSec;
     return;
   }
@@ -278,7 +278,7 @@ export function triggerAntiStaticSpatialPunishment(
       });
     }
   }
-  world.spawnFloatingText(px, py - 38, '⌖ POSICIÓN FIJADA', '#fbbf24', 0.96);
+  world.spawnFloatingText(px, py - 38, '⌖ POSICIÓN FIJADA', '#fbbf24', 'warning', 0.96);
   player.antiStaticStrikeCd = ANTI_STATIC_CONFIG.level2StrikeCooldownSec;
 }
 

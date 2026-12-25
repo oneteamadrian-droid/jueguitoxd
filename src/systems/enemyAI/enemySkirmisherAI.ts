@@ -70,7 +70,7 @@ export function updateFeinterAI(
       e.evadeCooldown = 99;
       e.speed = Math.max(e.speed, e.baseSpeed * 1.24);
       world.spawnShockwave(e.x, e.y, 68, '#f43f5e', 0.28);
-      world.spawnFloatingText(e.x, e.y - e.radius - 16, '¡CACERÍA!', '#f43f5e', 1.08);
+      world.spawnFloatingText(e.x, e.y - e.radius - 16, '¡CACERÍA!', '#f43f5e', 'warning', 1.08);
       world.spawnParticles(e.x, e.y, '#f43f5e', 10, 190, [2, 4]);
     }
   }

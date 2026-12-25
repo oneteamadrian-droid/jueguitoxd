@@ -2,6 +2,7 @@
  * Peak Moment ignition, periodic aura pulses, thermal vent, and MP-cycle reaction helpers.
  * Pure headless TypeScript: deterministic (SeededRng only), zero DOM.
  */
+import { avoidDangerHue } from '../data/visualPalette';
 import { runGuardedProc, tryConsumeUnifiedProc } from '../core/combat/procExecutionContext';
 import { recordCodexDiscovery } from '../core/codex';
 import type { EnemyEntity, PlayerEntity } from '../core/types';
@@ -53,7 +54,7 @@ export function findNearestEnemy(
 export function emitCatalystProc(world: World, player: PlayerEntity, catalystId: CatalystId): void {
   const def = CATALYST_MAP[catalystId];
   recordCrucibleStyleEvent(world, 'catalyst');
-  world.spawnFloatingText(player.x, player.y - 42, `✦ ${def.name.toUpperCase()}`, def.accentColor, 1.04);
+  world.spawnFloatingText(player.x, player.y - 42, `✦ ${def.name.toUpperCase()}`, def.accentColor, 'callout', 1.04);
   world.bus.emit('catalystTriggered', {
     slot: player.slot,
     catalystId,
@@ -76,7 +77,7 @@ export function clearNearbyEnemyBullets(
     if (p.owner !== 'enemy') return;
     if (bypassHeavy && isHeavyTelegraphedEnemyProjectile(p)) return;
     if (Math.hypot(p.x - player.x, p.y - player.y) <= radius) {
-      world.spawnParticles(p.x, p.y, color, 4, 140, [1.8, 3.2]);
+      world.spawnParticles(p.x, p.y, avoidDangerHue(color), 4, 140, [1.8, 3.2]);
       world.projectiles.release(p);
       cleared += 1;
     }
@@ -119,9 +120,9 @@ export function advancePeakMomentCharge(
   }
   recordCodexDiscovery('peakMoments', fantasyId);
 
-  world.spawnShockwave(player.x, player.y, 195, def.accentColor, 0.44);
-  world.spawnParticles(player.x, player.y, def.accentColor, 26, 330, [2.6, 5.6]);
-  world.spawnFloatingText(player.x, player.y - 48, `★ ${def.peakName.toUpperCase()} ★`, def.accentColor, 1.28);
+  world.spawnShockwave(player.x, player.y, 195, avoidDangerHue(def.accentColor), 0.44);
+  world.spawnParticles(player.x, player.y, avoidDangerHue(def.accentColor), 26, 330, [2.6, 5.6]);
+  world.spawnFloatingText(player.x, player.y - 48, `★ ${def.peakName.toUpperCase()} ★`, def.accentColor, 'callout', 1.28);
   world.relicBanner = {
     title: `★ MOMENTO CUMBRE: ${def.peakName.toUpperCase()}`,
     subtitle: def.peakSummary,
@@ -195,7 +196,7 @@ export function tickActivePeakPulse(world: World, player: PlayerEntity, fantasyI
       world.triggerElementalReaction(target, 'thermal_shock');
     }
   } else if (fantasyId === 'blood_vampiric') {
-    world.spawnShockwave(player.x, player.y, 135, def.accentColor, 0.25);
+    world.spawnShockwave(player.x, player.y, 135, avoidDangerHue(def.accentColor), 0.25);
     for (let i = 0; i < world.enemies.length; i++) {
       const e = world.enemies[i];
       if (!e.dying && Math.hypot(e.x - player.x, e.y - player.y) <= 135 + e.radius) {
@@ -224,7 +225,7 @@ export function executeThermalVent(world: World, player: PlayerEntity, rt: Playe
   player.triggerHeat = 0;
   if (player.slot === world.localSlot) completeOnboardingCue(world, 'first_heat');
   world.spawnShockwave(player.x, player.y, ventRadius, '#f97316', 0.3);
-  world.spawnFloatingText(player.x, player.y - 34, 'PURGA TÉRMICA', '#f97316', 0.96);
+  world.spawnFloatingText(player.x, player.y - 34, 'PURGA TÉRMICA', '#f97316', 'callout', 0.96);
   damageRegionSecretWallInBlast(world, player.x, player.y, ventRadius, 'explosive');
   runGuardedProc(world.runtime.procContext, () => {
     for (let i = 0; i < world.enemies.length; i++) {

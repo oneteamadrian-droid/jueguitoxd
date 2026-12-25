@@ -1,3 +1,4 @@
+import { PLAYER_ROCKET_HEX } from '../../data/visualPalette';
 import { capCoreWeaponDamage, clampProjectileAmplifiedDamage } from '../../core/combat/combatCaps';
 import type { EnemyEntity, HazardEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
@@ -329,7 +330,7 @@ function fireRocketWeapon({ world, player, meta, dirX, dirY, muzzleX, muzzleY }:
       damage: Math.round(capCoreWeaponDamage(player.stats.rocketDamage, meta.damage) * plan.damageMult * (isBonus ? 0.72 : 1)),
       shotManaCost: plan.manaCost, manaRefund: 0,
       splashRadius: player.stats.rocketSplashRadius * (plan.overcharged ? 1.25 : 1),
-      selfDamage: player.stats.rocketSelfDamage, maxLife: 2.3, pierceLeft: 0, bouncesLeft: 0, color: '#f43f5e',
+      selfDamage: player.stats.rocketSelfDamage, maxLife: 2.3, pierceLeft: 0, bouncesLeft: 0, color: PLAYER_ROCKET_HEX,
     });
     decoratePlayerProjectile(player, proj, plan.overcharged);
   };
@@ -347,7 +348,7 @@ function fireRocketWeapon({ world, player, meta, dirX, dirY, muzzleX, muzzleY }:
   applyShotSquash(player, 'rocket');
   player.vx -= dirX * FEEL.knockback.rocketRecoil * plan.commit.recoilMult;
   player.vy -= dirY * FEEL.knockback.rocketRecoil * plan.commit.recoilMult;
-  world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, '#f43f5e', 30, 0.1);
+  world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, PLAYER_ROCKET_HEX, 30, 0.1);
   world.spawnDirectionalParticles(muzzleX, muzzleY, -dirX, -dirY, '#fdba74', 10, 195);
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: 'rocket' });
 }

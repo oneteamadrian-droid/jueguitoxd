@@ -1,3 +1,4 @@
+import { avoidDangerHue, FRIENDLY_WARM_HEX, PLAYER_ROCKET_HEX } from '../../data/visualPalette';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { RELIC_MAP } from '../../data/relics';
@@ -232,11 +233,11 @@ export function fireChargedWeapon(
     }
     world.damageEnemy(target, shotDmg, dirX * (isBrimstone ? 170 : 280), dirY * (isBrimstone ? 170 : 280), true);
     triggerDirectHitRelics(world, player, target, shotDmg, dirX, dirY, bounces, plan.overcharged);
-    world.spawnDirectionalParticles(target.x, target.y, dirX, dirY, meta.color, 12, 280);
+    world.spawnDirectionalParticles(target.x, target.y, dirX, dirY, avoidDangerHue(meta.color), 12, 280);
   }
   if (railSweetSpot) {
     world.restoreMana(Math.round(plan.manaCost * 0.4), true);
-    world.spawnFloatingText(player.x, player.y - 32, 'CAPACITOR ÓPTIMO +MP', '#fde047', 0.92);
+    world.spawnFloatingText(player.x, player.y - 32, 'CAPACITOR ÓPTIMO +MP', '#fde047', 'reward', 0.92);
   }
   if (isBrimstone && hitCount >= 2) {
     player.bloodStrain = Math.min(10, player.bloodStrain + hitCount);
@@ -270,8 +271,8 @@ export function fireChargedWeapon(
     // Twin helix visual ribbon around main crimson gaze
     const perpX = -dirY * 7;
     const perpY = dirX * 7;
-    world.spawnBeamFlash(muzzleX + perpX, muzzleY + perpY, endX - perpX, endY - perpY, '#fb7185', 5.5, 0.28);
-    world.spawnBeamFlash(muzzleX - perpX, muzzleY - perpY, endX + perpX, endY + perpY, '#991b1b', 5.5, 0.28);
+    world.spawnBeamFlash(muzzleX + perpX, muzzleY + perpY, endX - perpX, endY - perpY, FRIENDLY_WARM_HEX, 5.5, 0.28);
+    world.spawnBeamFlash(muzzleX - perpX, muzzleY - perpY, endX + perpX, endY + perpY, PLAYER_ROCKET_HEX, 5.5, 0.28);
   }
 
   world.shotsFired += 1;
@@ -283,9 +284,9 @@ export function fireChargedWeapon(
   player.recoilKick = 11.5 * plan.commit.recoilMult;
   player.vx -= dirX * 155 * plan.commit.recoilMult;
   player.vy -= dirY * 155 * plan.commit.recoilMult;
-  world.spawnMuzzleFlash(muzzleX, muzzleY, shotAngle, meta.color, 38, 0.12);
-  world.spawnBeamFlash(muzzleX, muzzleY, endX, endY, meta.color, fullCharge ? 13 : 7.5, 0.24);
-  world.spawnShockwave(endX, endY, fullCharge ? 54 : 32, meta.color, 0.22);
+  world.spawnMuzzleFlash(muzzleX, muzzleY, shotAngle, avoidDangerHue(meta.color), 38, 0.12);
+  world.spawnBeamFlash(muzzleX, muzzleY, endX, endY, avoidDangerHue(meta.color), fullCharge ? 13 : 7.5, 0.24);
+  world.spawnShockwave(endX, endY, fullCharge ? 54 : 32, avoidDangerHue(meta.color), 0.22);
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: shotAngle, weapon: meta.id });
 }
 
@@ -344,7 +345,7 @@ export function fireContinuousBeamTick(world: World, player: PlayerEntity, meta:
     world.damageEnemy(bestEnemy, tickDmg, dirX * 26, dirY * 26, true);
     triggerDirectHitRelics(world, player, bestEnemy, tickDmg, dirX, dirY, bounces, plan.overcharged);
     world.shotsHit += 1;
-    world.spawnParticles(endX, endY, meta.color, 3, 155, [1.8, 3.6]);
+    world.spawnParticles(endX, endY, avoidDangerHue(meta.color), 3, 155, [1.8, 3.6]);
 
     // prism_matrix refracts 2 secondary beams that Mark enemies!
     if (meta.id === 'prism_matrix') {
@@ -388,7 +389,7 @@ export function fireContinuousBeamTick(world: World, player: PlayerEntity, meta:
 
   world.shotsFired += 1;
   commitRangedShotAfterFire(player, meta.id, getEffectiveFireCooldown(player, getEffectiveWeaponBaseCooldown(player, meta.id)));
-  world.spawnBeamFlash(muzzleX, muzzleY, endX, endY, meta.color, 4.2 + player.beamHeat * 4.8, 0.095);
+  world.spawnBeamFlash(muzzleX, muzzleY, endX, endY, avoidDangerHue(meta.color), 4.2 + player.beamHeat * 4.8, 0.095);
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: shotAngle, weapon: meta.id });
 }
 
@@ -447,7 +448,7 @@ export function updateChargeAndBeamWeapons(
       const snapX = player.x + dx * 180;
       const snapY = player.y + dy * 180;
       world.detonateExplosion(snapX, snapY, 96, Math.round(getEffectiveWeaponBaseDamage(player, meta.id) * 2.4), 0, 'explosive', false);
-      world.spawnFloatingText(player.x, player.y - 34, 'PURGA LÁSER', '#f97316', 0.95);
+      world.spawnFloatingText(player.x, player.y - 34, 'PURGA LÁSER', '#f97316', 'callout', 0.95);
       player.beamHeat = 0;
     } else {
       player.beamHeat = Math.max(0, player.beamHeat - dt * 1.8);

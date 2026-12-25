@@ -44,7 +44,7 @@ function triggerPhilosopherTransmute(world: World, player: PlayerEntity, x: numb
   if (world.classRoomGoldTransmuted < MAX_REACTION_GOLD_PER_ROOM) {
     world.classRoomGoldTransmuted += 3;
     world.gold += 3;
-    world.spawnFloatingText(x, y - 28, '+3 AU (CRISOL)', '#fde047', 0.92);
+    world.spawnFloatingText(x, y - 28, '+3 AU (CRISOL)', '#fde047', 'reward', 0.92);
   }
   for (let k = 0; k < 4; k++) {
     const a = (k * Math.PI) / 2 + world.rngs.combat.range(-0.2, 0.2);
@@ -177,7 +177,7 @@ export function onClassSkillEnemyHit(
     player.classReactionCdTimer = 0.6;
     player.meleeCooldownTimer = 0;
     world.spawnShockwave(enemy.x, enemy.y, 155, '#f97316', 0.34);
-    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, '¡RUPTURA SÍSMICA!', '#fb923c', 1.12);
+    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, '¡RUPTURA SÍSMICA!', '#fb923c', 'callout', 1.12);
     for (const other of world.enemies) {
       if (other.dying || other.id === enemy.id) continue;
       if (Math.hypot(other.x - enemy.x, other.y - enemy.y) <= 155 + other.radius) {
@@ -193,7 +193,7 @@ export function onClassSkillEnemyHit(
     player.classReactionCdTimer = 0.45;
     enemy.shatterCdTimer = 1.2;
     world.spawnShockwave(enemy.x, enemy.y, 150, '#38bdf8', 0.34);
-    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, '¡ESTALLIDO GLACIAL!', '#7dd3fc', 1.14);
+    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, '¡ESTALLIDO GLACIAL!', '#7dd3fc', 'callout', 1.14);
     for (const other of world.enemies) {
       if (other.dying || other.id === enemy.id) continue;
       if (Math.hypot(other.x - enemy.x, other.y - enemy.y) <= 150 + other.radius) {
@@ -210,7 +210,7 @@ export function onClassSkillEnemyHit(
     player.classReactionCdTimer = 0.38;
     enemy.burnTimer = 0;
     world.spawnShockwave(enemy.x, enemy.y, 135, '#fb923c', 0.32);
-    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, '¡TERMOVOLTAICA!', '#fde047', 1.14);
+    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, '¡TERMOVOLTAICA!', '#fde047', 'callout', 1.14);
     for (const other of world.enemies) {
       if (other.dying || other.id === enemy.id) continue;
       if (Math.hypot(other.x - enemy.x, other.y - enemy.y) <= 135 + other.radius) {
@@ -225,7 +225,7 @@ export function onClassSkillEnemyHit(
   if (mods.flags.has('keystone_catalytic_pandemic') && enemy.poisonTimer > 0 && (enemy.fractureTimer ?? 0) > 0) {
     player.classReactionCdTimer = 0.52;
     world.spawnShockwave(enemy.x, enemy.y, 145, '#84cc16', 0.34);
-    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, '¡RUPTURA CORROSIVA!', '#a3e635', 1.12);
+    world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, '¡RUPTURA CORROSIVA!', '#a3e635', 'callout', 1.12);
     for (const other of world.enemies) {
       if (other.dying || other.id === enemy.id) continue;
       if (Math.hypot(other.x - enemy.x, other.y - enemy.y) <= 145 + other.radius) {
@@ -255,7 +255,7 @@ export function onClassSkillEnemyHit(
         color: mods.flags.has('keystone_smart_storm') ? '#c084fc' : '#22d3ee',
         width: 3.6,
       });
-      world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, mods.flags.has('keystone_smart_storm') ? '¡TORMENTA!' : '¡ÓRBITA!', '#22d3ee', 1.06);
+      world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 18, mods.flags.has('keystone_smart_storm') ? '¡TORMENTA!' : '¡ÓRBITA!', '#22d3ee', 'callout', 1.06);
       if (!enemy.dying && enemy.hp > 0) {
         world.damageEnemy(enemy, 32, 0, 0, false);
       }
@@ -306,12 +306,12 @@ export function onClassSkillPlayerDamageAbsorb(world: World, player: PlayerEntit
   player.classShieldCharges = Math.max(0, (player.classShieldCharges ?? 0) - 1);
   player.invulnTimer = Math.max(player.invulnTimer, 0.55);
   world.spawnShockwave(player.x, player.y, 92, '#fbbf24', 0.28);
-  world.spawnFloatingText(player.x, player.y - 30, '¡ESCUDO ABSORBIDO!', '#fde047', 1.05);
+  world.spawnFloatingText(player.x, player.y - 30, '¡ESCUDO ABSORBIDO!', '#fde047', 'callout', 1.05);
 
   const mods = getPlayerClassMods(world, player);
   if (mods.flags.has('keystone_retribution_wall')) {
     world.spawnShockwave(player.x, player.y, 170, '#f59e0b', 0.34);
-    world.spawnFloatingText(player.x, player.y - 48, '¡REPRESALIA SÍSMICA!', '#fbbf24', 1.12);
+    world.spawnFloatingText(player.x, player.y - 48, '¡REPRESALIA SÍSMICA!', '#fbbf24', 'callout', 1.12);
     for (const e of world.enemies) {
       if (e.dying) continue;
       if (Math.hypot(e.x - player.x, e.y - player.y) <= 170 + e.radius) {
@@ -424,7 +424,7 @@ export function onClassSkillPulseSynergy(world: World, player: PlayerEntity): vo
       if (!e.dying && (e.bleedTimer ?? 0) > 0 && Math.hypot(e.x - player.x, e.y - player.y) <= 240 + e.radius) {
         e.bleedTimer = 0;
         world.damageEnemy(e, Math.round(48 * riskScale), 0, 0, false);
-        world.spawnFloatingText(e.x, e.y - e.radius - 16, '¡JUICIO HEMÁTICO!', '#d92638', 1.1);
+        world.spawnFloatingText(e.x, e.y - e.radius - 16, '¡JUICIO HEMÁTICO!', '#fbbf24', 'callout', 1.1);
       }
     }
   }

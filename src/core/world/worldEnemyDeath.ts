@@ -1,3 +1,4 @@
+import { HEAL_HEX } from '../../data/visualPalette';
 import { FEEL } from '../../data/feel';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { createPickup } from '../../entities/Pickup';
@@ -78,6 +79,7 @@ export function finalizeEnemyDeath(
     enemy.y - enemy.radius - 16,
     enemy.isBoss ? `¡JEFE CAÍDO! +${awarded}` : `+${awarded}`,
     enemy.isBoss ? '#fde047' : '#fbbf24',
+    enemy.isBoss ? 'callout' : 'reward',
     enemy.isBoss ? 1.38 : 1.12,
   );
 
@@ -85,7 +87,7 @@ export function finalizeEnemyDeath(
     world.player.synergies.killCounter += 1;
     if (world.player.synergies.killCounter >= 5) {
       world.player.synergies.killCounter = 0;
-      tryConsumeRoomCombatHeal(world, world.player, 1, '+1 VIDA (SIFÓN)', '#f43f5e');
+      tryConsumeRoomCombatHeal(world, world.player, 1, '+1 VIDA (SIFÓN)', HEAL_HEX);
     }
   }
 
@@ -111,7 +113,7 @@ export function finalizeEnemyDeath(
   const masteryRes = recordWeaponMasteryKill(ws, world.player.activeWeapon, enemy.isBoss);
   updateCachedWorldSaveV2(ws);
   if (masteryRes.masteredNow) {
-    world.spawnFloatingText(world.player.x, world.player.y - 46, '★ MAESTRÍA DE ARMA DESBLOQUEADA', '#fde047', 1.18);
+    world.spawnLocalFloatingText(world.player.x, world.player.y - 46, '★ MAESTRÍA DE ARMA DESBLOQUEADA', '#fde047', 'callout', 1.18);
   }
 
   const dropAngle = world.rngs.loot.range(0, Math.PI * 2);

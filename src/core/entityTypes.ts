@@ -368,16 +368,7 @@ export interface ParticleEntity extends Poolable {
   drag: number;
 }
 
-export interface FloatingTextEntity extends Poolable {
-  x: number;
-  y: number;
-  vy: number;
-  text: string;
-  color: string;
-  life: number;
-  maxLife: number;
-  scale: number;
-}
+export type { FloatingTextCategory, FloatingTextEntity, FloatingTextFx } from './floatingTextTypes';
 
 export interface PickupEntity {
   id: number;

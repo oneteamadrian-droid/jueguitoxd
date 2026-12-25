@@ -85,7 +85,8 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
             obelisk.x,
             obelisk.y - 54,
             `DESAFÍO · OLEADA ${obelisk.currentWave}/${obelisk.totalWaves}`,
-            '#f43f5e',
+            '#fbbf24',
+            'warning',
             1.2,
           );
         }
@@ -112,6 +113,7 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
       world.room.height * 0.35,
       'EMBOSCADA SUPERADA · SALIDA ABIERTA',
       '#34d399',
+      'callout',
       1.14,
     );
   }
@@ -203,16 +205,17 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
         labelY,
         banner,
         world.room.isBossRoom ? '#fde047' : isStageEnd ? '#f5b942' : '#34d399',
+        'callout',
         world.room.isBossRoom ? 1.25 : 1.12,
       );
 
       if (world.room.npc && world.room.npc.usesLeft > 0) {
         const npcLabel = world.room.npc.kind === 'blacksmith' ? 'HERRERO DISPONIBLE' : 'CURANDERO DISPONIBLE';
         const npcColor = world.room.npc.kind === 'blacksmith' ? '#fb923c' : '#34d399';
-        world.spawnFloatingText(world.room.npc.x, world.room.npc.y - 46, npcLabel, npcColor, 1.0);
+        world.spawnFloatingText(world.room.npc.x, world.room.npc.y - 46, npcLabel, npcColor, 'callout', 1.0);
       }
       if (world.room.weaponDrop && !world.room.weaponDrop.collected) {
-        world.spawnFloatingText(world.room.weaponDrop.x, world.room.weaponDrop.y - 42, '¡ARMA DISPONIBLE!', '#fde047', 1.05);
+        world.spawnFloatingText(world.room.weaponDrop.x, world.room.weaponDrop.y - 42, '¡ARMA DISPONIBLE!', '#fde047', 'callout', 1.05);
       }
 
       onRoomClearedRelics(world);
@@ -230,7 +233,7 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
         ) {
           sp.hp = Math.min(sp.maxHp, sp.hp + 1);
           sp.trailHp = Math.max(sp.trailHp, sp.hp);
-          world.spawnFloatingText(sp.x, sp.y - 32, '+1 HP (FÉRREO)', '#2ea893', 1.0);
+          world.spawnFloatingText(sp.x, sp.y - 32, '+1 HP (FÉRREO)', '#2ea893', 'reward', 1.0);
         }
       }
 
@@ -250,13 +253,14 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
           world.room.height * 0.5 - 32,
           '✦ RELIQUIA DE INICIO · DEFINE TU BUILD',
           '#c084fc',
+          'callout',
           1.18,
         );
       }
 
       if (world.room.encounterSynergyName === 'Guardián del Sector') {
         world.pendingRelicDraft = true;
-        world.spawnFloatingText(world.room.width * 0.5, world.room.height * 0.5 - 32, '★ GUARDIÁN ABATIDO · RELIQUIA', '#c084fc', 1.16);
+        world.spawnFloatingText(world.room.width * 0.5, world.room.height * 0.5 - 32, '★ GUARDIÁN ABATIDO · RELIQUIA', '#c084fc', 'callout', 1.16);
       }
 
 

@@ -1,3 +1,4 @@
+import { FRIENDLY_WARM_HEX } from '../../data/visualPalette';
 import {
   computeCappedHitManaRefund,
   SUSTAIN_CAPS,
@@ -153,7 +154,7 @@ export function applyPlayerDamageAbsorbExpandedBridge(world: World, player: Play
   player.mana = Math.max(0, player.mana - 55);
   player.invulnTimer = SUSTAIN_CAPS.postHitInvulnSec;
   world.spawnShockwave(player.x, player.y, 64, '#38bdf8', 0.25);
-  world.spawnFloatingText(player.x, player.y - 28, 'ESCUDO DE ÉTER (-55 MP)', '#38bdf8', 1.02);
+  world.spawnFloatingText(player.x, player.y - 28, 'ESCUDO DE ÉTER (-55 MP)', '#38bdf8', 'callout', 1.02);
   return true;
 }
 
@@ -184,7 +185,7 @@ export function applyDashSynergyAndExpandedBridge(ctx: RelicDashContext): void {
   const expanded = getExpandedRelicStats(player);
   if (expanded.onDashShockDmg > 0 && tryConsumeRelicProc(world, player, 'expanded_dash_shock', 0.12)) {
     const r = 112;
-    world.spawnShockwave(player.x, player.y, r, '#e11d48', 0.26);
+    world.spawnShockwave(player.x, player.y, r, FRIENDLY_WARM_HEX, 0.26);
     runGuardedProc(world.runtime.procContext, () => {
       for (let i = 0; i < world.enemies.length; i++) {
         const e = world.enemies[i];

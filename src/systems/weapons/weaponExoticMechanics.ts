@@ -1,3 +1,4 @@
+import { avoidDangerHue } from '../../data/visualPalette';
 import { ARENA_CONFIG } from '../../core/config';
 import type { EnemyEntity, PlayerEntity, TurretPodEntity } from '../../core/types';
 import type { World } from '../../core/World';
@@ -95,8 +96,8 @@ function withExoticRangedShot(executor: (payload: ExoticShotPayload) => void): W
       player.vx -= shotDirX * kick * plan.commit.recoilMult;
       player.vy -= shotDirY * kick * plan.commit.recoilMult;
     }
-    world.spawnMuzzleFlash(muzzleX, muzzleY, aimAngle, meta.color, 24, 0.085);
-    world.spawnDirectionalParticles(muzzleX, muzzleY, shotDirX, shotDirY, meta.color, 6, 200);
+    world.spawnMuzzleFlash(muzzleX, muzzleY, aimAngle, avoidDangerHue(meta.color), 24, 0.085);
+    world.spawnDirectionalParticles(muzzleX, muzzleY, shotDirX, shotDirY, avoidDangerHue(meta.color), 6, 200);
     world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: aimAngle, weapon: meta.id });
   };
 }
@@ -112,7 +113,7 @@ const fireBloodSiphonWeapon = withExoticRangedShot(({ world, player, meta, aimAn
     if (player.hp > 1) {
       player.hp -= 1;
       shotDmg = Math.round(shotDmg * 1.45);
-      world.spawnFloatingText(player.x, player.y - 32, 'AGUJA ARTERIAL (-1 HP)', '#be123c', 0.95);
+      world.spawnFloatingText(player.x, player.y - 32, 'AGUJA ARTERIAL (-1 HP)', '#be123c', 'damage', 0.95);
     }
   }
   const speed = meta.projectileSpeed ?? 940;
@@ -142,10 +143,10 @@ const fireSacrificialChaliceWeapon = withExoticRangedShot(({ world, player, meta
         kind: 'fire', x: player.x, y: player.y, radius: 88, life: 3.6, maxLife: 3.6,
         dps: 22, tickAccum: 0, ownerSlot: player.slot,
       });
-      world.spawnFloatingText(player.x, player.y - 34, 'NOVA RITUAL (-1 HP)', '#e11d48', 1.0);
+      world.spawnFloatingText(player.x, player.y - 34, 'NOVA RITUAL (-1 HP)', '#e11d48', 'damage', 1.0);
     } else {
       player.chaliceDryCueTimer = 1.15;
-      world.spawnFloatingText(player.x, player.y - 36, 'CÁLIZ VACÍO (1 HP)', '#94a3b8', 0.98);
+      world.spawnFloatingText(player.x, player.y - 36, 'CÁLIZ VACÍO (1 HP)', '#94a3b8', 'warning', 0.98);
       world.spawnParticles(muzzleX, muzzleY, '#94a3b8', 6, 110, [1.8, 3.0]);
       world.bus.emit('chaliceDryFire', { slot: player.slot, x: player.x, y: player.y });
     }
@@ -181,11 +182,11 @@ const fireTurretPodWeapon = withExoticRangedShot(({ world, player, meta, aimAngl
   const turret: TurretPodEntity = {
     id: world.allocId(), ownerSlot: player.slot, weaponId: meta.id, x: tx, y: ty,
     aimAngle, life: turretLife, maxLife: turretLife,
-    fireCooldown: 0.14, fireInterval: +(0.34 / rateMult).toFixed(3), damage: dmg, color: meta.color,
+    fireCooldown: 0.14, fireInterval: +(0.34 / rateMult).toFixed(3), damage: dmg, color: avoidDangerHue(meta.color),
   };
   world.turrets.push(turret);
-  world.spawnShockwave(tx, ty, 46, meta.color, 0.25);
-  world.spawnFloatingText(tx, ty - 24, 'CENTINELA ACTIVO', meta.color, 0.88);
+  world.spawnShockwave(tx, ty, 46, avoidDangerHue(meta.color), 0.25);
+  world.spawnFloatingText(tx, ty - 24, 'CENTINELA ACTIVO', meta.color, 'callout', 0.88);
 });
 
 const fireHiveLauncherWeapon = withExoticRangedShot(({ world, player, meta, aimAngle, muzzleX, muzzleY, bounces, pierce, plan, dmg }) => {

@@ -244,7 +244,7 @@ export const abyssArchitectPatterns = createBossPatternModule<AbyssArchitectAtta
       }
       fireArchitectSpiralWave(world, boss, cfg, 10, Math.PI / 10, 260);
       world.spawnShockwave(boss.x, boss.y, 185, cfg.sigilColor, 0.42);
-      world.spawnFloatingText(boss.x, boss.y - boss.radius - 18, 'VENTANA DE CASTIGO', '#fde047', 1.12);
+      world.spawnFloatingText(boss.x, boss.y - boss.radius - 18, 'VENTANA DE CASTIGO', '#fde047', 'callout', 1.12);
       boss.reflexWindowTimer = 1.15;
       boss.feintTimestampMs = world.roomElapsedTime * 1000;
       boss.squashX = FEEL.squash.enemyFire.x;

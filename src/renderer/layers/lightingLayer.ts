@@ -3,6 +3,7 @@ import type { World } from '../../core/World';
 import { getWorldTacticalProps } from '../../core/world/tacticalRoomProps';
 import type { DynamicLight2D, DynamicLightCategory, DynamicLightsSnapshot } from '../rendererContract';
 import { getRoomCornerLightAnchors } from './arenaPropsLayer';
+import { playerProjectileColor } from './drawUtils';
 import { resolveRoomLightingMood } from './roomAtmosphere';
 import { injectWorldRegionLightsPooled } from './worldRegionLayer';
 
@@ -158,7 +159,7 @@ export function collectDynamicLightsPooled(
       proj.x,
       proj.y,
       isHeavy ? 64 : 36,
-      proj.relicTint ?? proj.color,
+      proj.owner === 'player' ? playerProjectileColor(proj) : proj.relicTint ?? proj.color,
       isHeavy ? 0.16 : 0.1,
       isHeavy ? 70 : 45,
       'heavy_projectile',

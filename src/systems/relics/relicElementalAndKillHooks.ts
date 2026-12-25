@@ -1,3 +1,4 @@
+import { FRIENDLY_WARM_HEX, HEAL_HEX } from '../../data/visualPalette';
 import { tryConsumeRoomCombatHeal } from '../../core/combat/combatCaps';
 import { runGuardedProc } from '../../core/combat/procExecutionContext';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
@@ -196,16 +197,16 @@ export const CRIMSON_FANG_HOOKS: RelicHooks = defineRelicHooks({
     if (player.relicKills < cfg.killsRequired) return;
     player.relicKills = 0;
     if (player.hp < player.maxHp) {
-      if (tryConsumeRoomCombatHeal(world, player, cfg.healAmount, '+1 HP (COLMILLO)', '#f43f5e') > 0) {
-        world.spawnParticles(player.x, player.y, '#f43f5e', 14, 190);
+      if (tryConsumeRoomCombatHeal(world, player, cfg.healAmount, '+1 HP (COLMILLO)', HEAL_HEX) > 0) {
+        world.spawnParticles(player.x, player.y, HEAL_HEX, 14, 190);
       }
       return;
     }
     if (!tryConsumeRelicProc(world, player, 'crimson_fang_wave', 0.18)) return;
     const waveDmg = scalePassiveProcDamage(cfg.fullHpDamage + (stacks - 1) * 14, 12);
     player.relicTempCritTimer = cfg.tempCritSec + (stacks - 1) * 1.5;
-    world.spawnShockwave(player.x, player.y, cfg.fullHpRadius, '#f43f5e', 0.34);
-    world.spawnFloatingText(player.x, player.y - 36, '¡ONDA CARMESÍ · +15% CRÍT!', '#fb7185', 1.08);
+    world.spawnShockwave(player.x, player.y, cfg.fullHpRadius, FRIENDLY_WARM_HEX, 0.34);
+    world.spawnFloatingText(player.x, player.y - 36, '¡ONDA CARMESÍ · +15% CRÍT!', '#fbbf24', 'callout', 1.08);
     runGuardedProc(world.runtime.procContext, () => {
       for (let i = 0; i < world.enemies.length; i++) {
         const e = world.enemies[i];

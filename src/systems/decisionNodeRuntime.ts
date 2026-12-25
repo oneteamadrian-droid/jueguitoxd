@@ -211,7 +211,7 @@ export function activateSacrificePact(
     evaluatePlayerSynergies(world, p, { recordCodex: p.slot === world.localSlot, announceChanges: true, force: true });
   }
   const local = world.getLocalPlayer();
-  world.spawnFloatingText(local.x, local.y - 42, `${def.glyph} PACTO: ${def.name.toUpperCase()}`, def.accentColor, 1.15);
+  world.spawnFloatingText(local.x, local.y - 42, `${def.glyph} PACTO: ${def.name.toUpperCase()}`, def.accentColor, 'callout', 1.15);
   return { ok: true, pact };
 }
 
@@ -335,7 +335,7 @@ export function startWagerAltarAmbush(world: World, nodeId: string): ActiveWager
   state.activeWager = wager;
   spawnDirectedEncounter(world, Math.max(2, world.room.floorNumber + 1), { extraElites: 1 });
   const local = world.getLocalPlayer();
-  world.spawnFloatingText(local.x, local.y - 44, `⚔ APUESTA ACTIVA: ${preview.title.toUpperCase()}`, '#fbbf24', 1.18);
+  world.spawnFloatingText(local.x, local.y - 44, `⚔ APUESTA ACTIVA: ${preview.title.toUpperCase()}`, '#fbbf24', 'callout', 1.18);
   return wager;
 }
 
@@ -376,6 +376,7 @@ export function tickWagerAltar(world: World, dt: number): { resolved: boolean; d
     player.y - 44,
     wager.doubleRewardEarned ? '★ APUESTA DOBLE GANADA ★' : '✓ APUESTA COMPLETADA',
     '#fde047',
+    'callout',
     1.22,
   );
   return { resolved: true, doubleReward: wager.doubleRewardEarned };
@@ -393,7 +394,7 @@ export function selectRiskPact(world: World, pactId: RiskPactId, stageOrSectorKe
   state.activeRiskPact = active;
   const def = RISK_PACT_MAP[pactId];
   const local = world.getLocalPlayer();
-  world.spawnFloatingText(local.x, local.y - 44, `${def.glyph} PACTO DE RIESGO: ${def.name.toUpperCase()}`, def.accentColor, 1.16);
+  world.spawnFloatingText(local.x, local.y - 44, `${def.glyph} PACTO DE RIESGO: ${def.name.toUpperCase()}`, def.accentColor, 'callout', 1.16);
   return active;
 }
 

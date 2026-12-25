@@ -5,6 +5,7 @@
  * mana-return caps, shared per-room combat heal budgets, and regenerative shields.
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
+import { HEAL_HEX } from '../../data/visualPalette';
 import type { EnemyEntity, PlayerEntity, ProjectileEntity } from '../types';
 import type { World } from '../World';
 
@@ -205,7 +206,7 @@ export function tryConsumeRoomCombatHeal(
   player: PlayerEntity,
   amount = 1,
   floatingLabel?: string,
-  color = '#f43f5e',
+  color: string = HEAL_HEX,
 ): number {
   if (amount <= 0 || player.hp <= 0 || player.hp >= player.maxHp) return 0;
   const budget = getRoomCombatHealBudget(world.room.floorNumber);
@@ -221,7 +222,7 @@ export function tryConsumeRoomCombatHeal(
   player.hp = Math.min(player.maxHp, player.hp + grant);
   player.trailHp = Math.max(player.trailHp, player.hp);
   if (floatingLabel) {
-    world.spawnFloatingText(player.x, player.y - 34, floatingLabel, color, 1.04);
+    world.spawnFloatingText(player.x, player.y - 34, floatingLabel, color, 'reward', 1.04);
   }
   return grant;
 }

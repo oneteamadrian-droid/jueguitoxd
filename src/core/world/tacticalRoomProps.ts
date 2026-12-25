@@ -292,7 +292,7 @@ function beginPropTelegraph(
   prop.maxTelegraphTimer = duration;
   prop.dirAngle = angle;
   prop.triggeredBySlot = slot;
-  world.spawnFloatingText(prop.x, prop.y - 34, callout, color, 1.02);
+  world.spawnFloatingText(prop.x, prop.y - 34, callout, color, 'warning', 1.02);
   world.spawnParticles(prop.x, prop.y, color, 10, 175, [2, 4.2]);
   world.bus.emit('tacticalPropTriggered', {
     propId: prop.id,

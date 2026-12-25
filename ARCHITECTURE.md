@@ -168,6 +168,7 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
 - **Módulos de red (`src/core/net/` y `src/engine/net/`)**:
   - Contratos y snapshots: `netTypes.ts`, `snapshotSerializer.ts`, `snapshotApplier.ts`, `netSnapshotCodec.ts`, `netTacticalCodec.ts`, `netFxPipeline.ts`.
   - Encuentro (telegraphs de refuerzo, aliado de escuadra y Eco Caído): `encounterNetCodec.ts` (cable), `snapshotEncounterApplier.ts` (hidratación del guest) y `combatPresentationFx.ts` (FX compartidos host/guest, reenviados por `netFxPipeline.ts`).
+  - Textos flotantes: `World.spawnFloatingText` se muestra en el host y viaja a los guests como evento `text` con su `category`; `spawnLocalFloatingText` no se reenvía (cues con FX propio y progreso del perfil local).
   - Predicción, interpolación y reconexión: `netPrediction.ts`, `netInterpolation.ts`, `netReconnect.ts`, `netProtocol.ts`, `netMessageDispatch.ts`, `netLanApi.ts`, `netTelemetry.ts`.
 - **Hub compartido y Portal**: `handleGameStarted` (`controllerCoopClient.ts`) coloca a host y clientes en `phase: 'hub'`. El host corre `runHubSquadSystems`, sincroniza `NetHubSnapshot` vía `encodeHubStateWire` / `decodeHubStateWire` y gestiona la votación del portal (`hub_portal_ready` / `hub_interact`).
 - **Servidor autoritativo y Electron**: `server.ts`, `serverMultiplayer.ts`, `serverReconnect.ts` (ventana de reconexión), `serverRelay.ts`, `serverSanitizers.ts` y `serverSecurity.ts` (CORS, límites de tasa y orígenes permitidos). Para distribución de escritorio offline/LAN en Windows, `scripts/bundle-server.mjs` y `scripts/prepare-electron.mjs` empaquetan servidor y frontend dentro de `electron/`.
@@ -216,7 +217,11 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
 5. **Sistema de Manifiesto y Registro de Assets (`src/engine/assets/`)**:
    - `assetManifestTypes.ts`, `assetManifestValidator.ts` y `assetRegistry.ts` definen y validan el manifiesto, las rutas, dimensiones y pivots. La validación y resolución de assets no deben alterar el PRNG de la simulación.
 
-6. **Regla de `public/` vs `public/assets/`**:
+6. **Legibilidad de combate**:
+   - Todo texto flotante declara `category` (`damage`, `reward`, `callout`, `warning`). `src/core/world/floatingTexts.ts` fusiona daño y gestiona la cola de callouts; `src/renderer/layers/floatingTextLayer.ts` dibuja el carril de callouts y mantiene los avisos dentro de pantalla. Lo comparten Canvas e Hybrid.
+   - `PLAYER_THREAT_HEX` (`src/data/visualPalette.ts`) se reserva para lo que daña al jugador; `avoidDangerHue` y `playerProjectileColor` apartan de ese tono recompensas, callouts y disparos propios.
+
+7. **Regla de `public/` vs `public/assets/`**:
    - `public/assets/` está habilitada para recursos reales del juego: manifiesto, spritesheets, normal maps, tilesets y mapas LDtk.
    - La raíz de `public/` mantiene protegidos los iconos y archivos PWA (`icon.svg`, `apple-touch-icon.png`, `pwa-192x192.png`, `pwa-512x512.png`, `pwa-maskable-512x512.png`). Consulta `.agents/rules/frozen-zones.md`.
 
