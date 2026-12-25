@@ -1,5 +1,6 @@
 export type { BossArchetypeId, BossPhase } from '../data/bosses';
 export type { EliteAffixId, RoomMutatorId } from '../data/encounters';
+export type { StoryFactId } from './narrative/storyFacts';
 
 export type GamePhase = 'title' | 'hub' | 'boss_intro' | 'playing' | 'paused' | 'upgrade' | 'gameover';
 

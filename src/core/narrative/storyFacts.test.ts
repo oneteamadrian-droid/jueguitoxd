@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { RADIO_COMMS, type RadioCommDef, type RadioTrigger } from '../../data/radioCommsCatalog';
+import { EventBus } from '../../engine/EventBus';
+import { selectRadioComm } from '../../systems/radioComms';
+import { createSquadAllyEntity, resolveSquadBreachDecision } from '../../systems/squadAllySystem';
+import type { RunSaveStorageLike } from '../save/runSaveTypes';
+import {
+  createDefaultWorldSaveV2,
+  getNarrativeMemory,
+  loadWorldSaveV2,
+  resetWorldSaveV2CacheForTest,
+} from '../save/worldSaveStore';
+import { WORLD_SAVE_STORAGE_KEY } from '../save/worldSaveTypes';
+import type { BossArchetypeId, GameEvents } from '../types';
+import { World } from '../World';
+import { createDefaultNarrativeMemory } from './narrativeMemory';
+import type { StoryFactId } from './storyFacts';
+
+test('a save written before the fact ledger loads with empty lists and keeps its progress', () => {
+  const m = new Map<string, string>();
+  const store: RunSaveStorageLike = {
+    getItem: (k) => m.get(k) ?? null,
+    setItem: (k, v) => { m.set(k, v); },
+    removeItem: (k) => { m.delete(k); },
+  };
+  const { facts: _f, knownNames: _k, restedNames: _r, ...oldMemory } = createDefaultNarrativeMemory();
+  store.setItem(WORLD_SAVE_STORAGE_KEY, JSON.stringify({
+    ...createDefaultWorldSaveV2(10),
+    narrativeMemory: { ...oldMemory, runsCompleted: 3, fallenAllies: ['teo'] },
+  }));
+  assert.deepEqual(loadWorldSaveV2(store).narrativeMemory, {
+    ...createDefaultNarrativeMemory(), runsCompleted: 3, fallenAllies: ['teo'],
+  });
+  resetWorldSaveV2CacheForTest(null);
+});
+
+test('requiresFacts and forbidsFacts filter radio lines, and fact lines sit between first-time and repeat ones', () => {
+  const pick = (
+    trigger: RadioTrigger,
+    facts: StoryFactId[],
+    opts: { seen?: string[]; boss?: BossArchetypeId; catalog?: readonly RadioCommDef[] } = {},
+  ): string | null => selectRadioComm({
+    trigger,
+    act: 1,
+    riftPressure: 0,
+    memory: { ...createDefaultNarrativeMemory(), facts, seenCommsIds: opts.seen ?? [] },
+    log: { playedThisRun: [], lastCommId: null },
+    boss: opts.boss,
+  }, opts.catalog ?? RADIO_COMMS)?.id ?? null;
+
+  const gated: RadioCommDef = {
+    id: 'gated', speaker: 'kael', trigger: 'act_entry', priority: 1, text: '-',
+    requiresFacts: ['act1.gate.preserved', 'act1.boss.defeated'], forbidsFacts: ['act1.gate.sacrificed'],
+  };
+  const catalog = [gated];
+  assert.equal(pick('act_entry', ['act1.gate.preserved'], { catalog }), null, 'every required fact is needed');
+  assert.equal(pick('act_entry', ['act1.gate.preserved', 'act1.boss.defeated'], { catalog }), 'gated');
+  assert.equal(pick('act_entry', ['act1.gate.preserved', 'act1.boss.defeated', 'act1.gate.sacrificed'], { catalog }), null);
+
+  const seen = ['kael_act1_entry', 'mara_first_death'];
+  assert.equal(pick('act_entry', ['act1.gate.sacrificed']), 'kael_act1_entry');
+  assert.equal(pick('act_entry', [], { seen }), 'kael_entry_repeat');
+  assert.equal(pick('act_entry', ['act1.gate.preserved'], { seen }), 'kael_act1_gate_preserved');
+  const heard = [...seen];
+  for (const id of ['kael_act1_gate_sacrificed', 'mara_act1_gate_sacrificed', 'echo_act1_gate_sacrificed', 'kael_entry_repeat']) {
+    assert.equal(pick('act_entry', ['act1.gate.sacrificed'], { seen: heard }), id);
+    heard.push(id);
+    if (id === 'echo_act1_gate_sacrificed') heard.push('mara_entry_repeat');
+  }
+  assert.equal(pick('hub_return_death', ['act1.gate.preserved'], { seen }), 'orin_act1_gate_preserved_death');
+  assert.equal(pick('boss_entry', ['act1.boss.defeated'], { boss: 'iron_warden' }), 'orin_act1_boss_rehearsed');
+  assert.equal(pick('boss_entry', ['act1.boss.defeated'], { boss: 'sigil_oracle' }), 'kael_boss_entry', 'not on the Act 1 miniboss');
+});
+
+test('the gate leaves exactly one of its two facts, the last decision wins and a guest writes nothing', () => {
+  resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1));
+  const decide = (outcome: 'preserved' | 'sacrificed', netRole?: 'client'): string[] => {
+    const world = new World(new EventBus<GameEvents>(), 'GATE-FACTS');
+    if (netRole) world.netRole = netRole;
+    world.runtime.squadAlly = {
+      assignedAllyId: 'ilsa', activeAlly: createSquadAllyEntity('ilsa', 0, 0), pendingCharges: [],
+      decision: 'pending', decisionPromptPending: true, sacrificeDamageBonusPct: 0, preserveCooldownMult: 1,
+    };
+    assert.ok(resolveSquadBreachDecision(world, outcome).ok);
+    return getNarrativeMemory().facts;
+  };
+  assert.deepEqual(decide('preserved', 'client'), []);
+  assert.deepEqual(decide('sacrificed'), ['act1.gate.sacrificed']);
+  assert.deepEqual(decide('preserved'), ['act1.gate.preserved']);
+  assert.deepEqual(decide('sacrificed'), ['act1.gate.sacrificed']);
+  resetWorldSaveV2CacheForTest(null);
+});

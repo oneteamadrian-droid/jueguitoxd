@@ -11,6 +11,7 @@ import type { SquadAllyId } from '../../data/squadAllies';
 import { resolveDeathCause, selectRadioComm, type RadioRunLog } from '../../systems/radioComms';
 import { getActiveRiftPressure } from '../../systems/riftPressureRuntime';
 import { getActiveSquadAllyId } from '../../systems/squadAllySystem';
+import { recordStoryFact } from '../narrative/storyFacts';
 import { forwardRadioFx } from '../net/netFxPipeline';
 import { getWorldCampaignContext } from '../rpg/campaignAndContracts';
 import { getNarrativeMemory, updateNarrativeMemory } from '../save/worldSaveStore';
@@ -44,6 +45,7 @@ function transmit(
     memory: getNarrativeMemory(),
     log: state.radio,
     ally,
+    boss: ctrl.world.getLivingBoss()?.bossArchetype,
   });
   if (comm) emitNotice(state, { kind: 'radio', comm });
 }
@@ -118,7 +120,9 @@ export function radioOnDefeat(ctrl: GameController, state: ControllerState): voi
 /** Call before the Hub replaces the campaign context. */
 export function radioOnActCleared(ctrl: GameController, state: ControllerState): void {
   updateNarrativeMemory({ runsCompleted: getNarrativeMemory().runsCompleted + 1 });
-  state.radio.pendingReturn = { trigger: 'act_cleared', act: currentAct(ctrl) };
+  const act = currentAct(ctrl);
+  if (act === 1) recordStoryFact(ctrl.world, 'act1.boss.defeated');
+  state.radio.pendingReturn = { trigger: 'act_cleared', act };
 }
 
 export function radioOnHubEntered(ctrl: GameController, state: ControllerState): void {

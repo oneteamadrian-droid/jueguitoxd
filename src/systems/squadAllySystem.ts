@@ -20,6 +20,7 @@ import {
   type SquadAllyId,
 } from '../data/squadAllies';
 import type { NarrativeMemory } from '../core/narrative/narrativeMemory';
+import { recordStoryFact } from '../core/narrative/storyFacts';
 import { emitCombatPresentationFx } from '../core/net/combatPresentationFx';
 import type { EnemyEntity } from '../core/types';
 import { clampEntityToArena, resolveCircleVsRect, type World } from '../core/World';
@@ -228,7 +229,7 @@ export function shouldOpenSquadBreachDecision(world: World): boolean {
   return Boolean(st && st.activeAlly && st.decision === 'pending' && st.decisionPromptPending);
 }
 
-/** Resolves "La Puerta del Bastión" (Preserve vs Sacrifice) and updates NarrativeMemory on Sacrifice. */
+/** Resolves "La Puerta del Bastión" (Preserve vs Sacrifice) and records the outcome in NarrativeMemory. */
 export function resolveSquadBreachDecision(
   world: World,
   outcome: 'preserved' | 'sacrificed',
@@ -241,6 +242,7 @@ export function resolveSquadBreachDecision(
   const allyId = st.activeAlly.id;
   st.decision = outcome;
   st.decisionPromptPending = false;
+  recordStoryFact(world, outcome === 'preserved' ? 'act1.gate.preserved' : 'act1.gate.sacrificed', storage);
 
   if (outcome === 'preserved') {
     st.preserveCooldownMult = SQUAD_BREACH_DECISION.preserveCooldownMult;

@@ -3,6 +3,8 @@
  * simulation or its RNG streams.
  */
 import type { NarrativeMemory } from '../core/narrative/narrativeMemory';
+import { matchesStoryFacts } from '../core/narrative/storyFacts';
+import type { BossArchetypeId } from '../core/types';
 import type { World } from '../core/World';
 import { RADIO_COMMS, type RadioCommDef, type RadioTrigger } from '../data/radioCommsCatalog';
 import type { SquadAllyId } from '../data/squadAllies';
@@ -25,11 +27,14 @@ export interface RadioContext {
   readonly memory: NarrativeMemory;
   readonly log: RadioRunLog;
   readonly ally?: SquadAllyId | null;
+  /** Living boss, if any. */
+  readonly boss?: BossArchetypeId | null;
 }
 
 function isEligible(c: RadioCommDef, ctx: RadioContext): boolean {
   if (c.trigger !== ctx.trigger) return false;
   if (c.ally !== undefined && c.ally !== ctx.ally) return false;
+  if (c.boss !== undefined && c.boss !== ctx.boss) return false;
   if (c.once && ctx.memory.seenCommsIds.includes(c.id)) return false;
   // Cooldown: one play per run, and never the same line twice in a row across runs.
   if (ctx.log.lastCommId === c.id || ctx.log.playedThisRun.includes(c.id)) return false;
@@ -37,7 +42,7 @@ function isEligible(c: RadioCommDef, ctx: RadioContext): boolean {
   if (c.minPressure !== undefined && ctx.riftPressure < c.minPressure) return false;
   if (c.maxPressure !== undefined && ctx.riftPressure > c.maxPressure) return false;
   if (c.requiresBossDeath && !ctx.memory.lastDeathCause?.startsWith(BOSS_DEATH_PREFIX)) return false;
-  return true;
+  return matchesStoryFacts(ctx.memory, c.requiresFacts, c.forbidsFacts);
 }
 
 /** Highest priority wins; ties prefer a line this save has never heard, then catalog order. */
