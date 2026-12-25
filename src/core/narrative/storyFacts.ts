@@ -1,0 +1,43 @@
+/**
+ * Story fact ledger: what the player did, kept in `NarrativeMemory.facts` for later content to react to.
+ * Facts are written by the solo/host simulation only; a co-op guest never writes its own save.
+ */
+import type { RunSaveStorageLike } from '../save/runSaveTypes';
+import { getNarrativeMemory, updateNarrativeMemory } from '../save/worldSaveStore';
+import type { World } from '../World';
+import type { NarrativeMemory } from './narrativeMemory';
+
+export const STORY_FACT_IDS = ['act1.gate.preserved', 'act1.gate.sacrificed', 'act1.boss.defeated'] as const;
+export type StoryFactId = (typeof STORY_FACT_IDS)[number];
+
+/** Facts that contradict each other: recording one erases the rest of its group. */
+const EXCLUSIVE_FACT_GROUPS: readonly (readonly StoryFactId[])[] = [
+  ['act1.gate.preserved', 'act1.gate.sacrificed'],
+];
+
+type FactLedger = Pick<NarrativeMemory, 'facts'>;
+
+export function hasStoryFact(memory: FactLedger, id: StoryFactId): boolean {
+  return memory.facts.includes(id);
+}
+
+/** True when every required fact is recorded and no forbidden one is. */
+export function matchesStoryFacts(
+  memory: FactLedger,
+  requires: readonly StoryFactId[] = [],
+  forbids: readonly StoryFactId[] = [],
+): boolean {
+  return requires.every((id) => hasStoryFact(memory, id)) && !forbids.some((id) => hasStoryFact(memory, id));
+}
+
+export function recordStoryFact(
+  world: Pick<World, 'netRole'>,
+  id: StoryFactId,
+  storage?: RunSaveStorageLike | null,
+): void {
+  if (world.netRole === 'client') return;
+  const memory = getNarrativeMemory(storage);
+  if (hasStoryFact(memory, id)) return;
+  const replaced: readonly string[] = EXCLUSIVE_FACT_GROUPS.find((group) => group.includes(id)) ?? [];
+  updateNarrativeMemory({ facts: [...memory.facts.filter((f) => !replaced.includes(f)), id] }, storage);
+}

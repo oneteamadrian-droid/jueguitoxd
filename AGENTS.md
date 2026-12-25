@@ -30,6 +30,7 @@ Estas pautas orientan a cualquier persona o agente que trabaje en `oneteamadrian
 - Antes de entregar cambios, ejecuta `npm run verify`. Es el comando agregado para typecheck, guardas, tests y build. No repitas por separado los mismos comandos si ya completaste `verify`, salvo que necesites diagnosticar un fallo.
 - CI ejecuta además una comprobación de arranque del servidor en producción; no confundas ese paso de CI con el contenido de `npm run verify`.
 - Trabaja en una rama dedicada y abre un PR hacia `main`. No hagas push directo ni merge automático a `main`. La revisión y el merge corresponden al mantenedor.
+- Todo contenido nuevo responde en su PR las cinco preguntas de docs/lore/CANON.md.
 - Si no puedes ejecutar una comprobación, informa qué quedó sin ejecutar; nunca marques como verificado algo que no corriste.
 
 ## 5. Tipado y determinismo

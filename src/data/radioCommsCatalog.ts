@@ -2,6 +2,7 @@
  * Reactive radio cast and Spanish transmissions. Kael and Orin reuse their `HUB_NPCS` identity;
  * Mara (field medic) and Echo (corrupted, unreliable signal) only exist on the radio.
  */
+import type { BossArchetypeId, StoryFactId } from '../core/types';
 import { HUB_NPCS } from './campaignWorldLore';
 import { SQUAD_ALLY_MAP, type SquadAllyId } from './squadAllies';
 
@@ -46,6 +47,12 @@ export interface RadioCommDef {
   readonly requiresBossDeath?: boolean;
   /** Matches only the named squad ally when specified. */
   readonly ally?: SquadAllyId;
+  /** Only while this boss is the one on the field (Act minibosses also fire `boss_entry`). */
+  readonly boss?: BossArchetypeId;
+  /** Every one of these story facts must be recorded in the save. */
+  readonly requiresFacts?: readonly StoryFactId[];
+  /** None of these story facts may be recorded in the save. */
+  readonly forbidsFacts?: readonly StoryFactId[];
   readonly text: string;
 }
 
@@ -117,6 +124,14 @@ export const RADIO_COMMS: readonly RadioCommDef[] = [
   { id: 'echo_fallen_teo_spawn', speaker: 'echo', trigger: 'fallen_echo_spawn', ally: 'teo', priority: 95, text: '...entra un zapador en una taberna... esta vez sí me sé el final...' },
   { id: 'echo_fallen_ilsa_kill', speaker: 'echo', trigger: 'fallen_echo_kill', ally: 'ilsa', priority: 95, text: '...gracias... por fin hace silencio...' },
   { id: 'echo_fallen_teo_kill', speaker: 'echo', trigger: 'fallen_echo_kill', ally: 'teo', priority: 95, text: '...¿ya volvemos a casa?...' },
+
+  // Act 1 facts: reactions to what this save already did
+  { id: 'kael_act1_gate_sacrificed', speaker: 'kael', trigger: 'act_entry', act: 1, requiresFacts: ['act1.gate.sacrificed'], priority: 50, once: true, text: 'Cerraste la compuerta. Conozco esa orden; no se termina de dar nunca. Avanza.' },
+  { id: 'mara_act1_gate_sacrificed', speaker: 'mara', trigger: 'act_entry', act: 1, requiresFacts: ['act1.gate.sacrificed'], priority: 50, once: true, text: 'Dejé preparada la camilla de al lado. Sé que nadie va a ocuparla. No he podido quitarla.' },
+  { id: 'echo_act1_gate_sacrificed', speaker: 'echo', trigger: 'act_entry', act: 1, requiresFacts: ['act1.gate.sacrificed'], priority: 50, once: true, text: '...la puerta se abrió... estoy fuera del muro... vuelve por mí... ven solo...' },
+  { id: 'kael_act1_gate_preserved', speaker: 'kael', trigger: 'act_entry', act: 1, requiresFacts: ['act1.gate.preserved'], priority: 50, once: true, text: 'Aguantaste la puerta y trajiste a uno de los nuestros. No te pidas más por hoy.' },
+  { id: 'orin_act1_gate_preserved_death', speaker: 'orin', trigger: 'hub_return_death', act: 1, requiresFacts: ['act1.gate.preserved'], priority: 70, once: true, text: 'Quien sacaste de esa puerta me señaló dónde caíste. Dice que no vayas delante.' },
+  { id: 'orin_act1_boss_rehearsed', speaker: 'orin', trigger: 'boss_entry', act: 1, boss: 'iron_warden', requiresFacts: ['act1.boss.defeated'], priority: 70, once: true, text: 'Ya derribaste al Centinela. La Grieta lo está ensayando otra vez, y sabe cómo te mueves.' },
 ];
 
 export const RADIO_COMMS_MAP: Readonly<Record<string, RadioCommDef>> = Object.fromEntries(

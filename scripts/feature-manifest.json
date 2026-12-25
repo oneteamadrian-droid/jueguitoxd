@@ -190,6 +190,9 @@
     { "feature": "Resonante Reinforcement Pool Swap", "file": "src/systems/resonanteSpawning.ts", "symbol": "swapPoolFillerForResonante" },
     { "feature": "Resonante Room Caps (2 Repetidor, 1 Portavoz)", "file": "src/systems/resonanteSpawning.ts", "symbol": "enforceResonanteRoomCaps" },
     { "feature": "Resonante Silhouettes", "file": "src/renderer/layers/resonantesLayer.ts", "symbol": "drawResonanteEnemy" },
-    { "feature": "Repetidor Channel Rings", "file": "src/renderer/layers/resonantesLayer.ts", "symbol": "drawResonanteChannelRings" }
+    { "feature": "Repetidor Channel Rings", "file": "src/renderer/layers/resonantesLayer.ts", "symbol": "drawResonanteChannelRings" },
+
+    { "feature": "Story Fact Ledger (Act 1 Gate & Boss, Host-Only Writes)", "file": "src/core/narrative/storyFacts.ts", "symbol": "recordStoryFact" },
+    { "feature": "Radio Lines Gated By Story Facts", "file": "src/core/narrative/storyFacts.ts", "symbol": "matchesStoryFacts" }
   ]
 }

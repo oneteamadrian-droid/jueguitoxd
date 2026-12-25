@@ -14,6 +14,12 @@ export interface NarrativeMemory {
   highestRiftPressureSeen: number;
   savedAllies: string[];
   fallenAllies: string[];
+  /** Story facts (`StoryFactId`); write them through `recordStoryFact`. */
+  facts: string[];
+  /** Echoes whose name the player has learned. */
+  knownNames: string[];
+  /** Echoes laid to rest. */
+  restedNames: string[];
 }
 
 export function createDefaultNarrativeMemory(): NarrativeMemory {
@@ -26,6 +32,9 @@ export function createDefaultNarrativeMemory(): NarrativeMemory {
     highestRiftPressureSeen: 0,
     savedAllies: [],
     fallenAllies: [],
+    facts: [],
+    knownNames: [],
+    restedNames: [],
   };
 }
 
@@ -49,5 +58,8 @@ export function sanitizeNarrativeMemory(raw: unknown): NarrativeMemory {
     highestRiftPressureSeen: count(r.highestRiftPressureSeen),
     savedAllies: stringList(r.savedAllies),
     fallenAllies: stringList(r.fallenAllies),
+    facts: stringList(r.facts),
+    knownNames: stringList(r.knownNames),
+    restedNames: stringList(r.restedNames),
   };
 }
