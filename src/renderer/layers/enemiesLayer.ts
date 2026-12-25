@@ -11,6 +11,12 @@ import { drawDiegeticLaserSightline } from './diegeticTelegraphPrimitives';
 import { INK, lerp } from './drawUtils';
 import { drawActiveEliteAffixOverlay } from './enemyArticulatedTactical';
 import { drawAggressiveEnemy } from './enemySilhouettesLayer';
+import {
+  drawFallenEchoCharges,
+  drawFallenEchoIlsaPulse,
+  drawFallenEchoNameplate,
+  drawFallenEchoRimOverlay,
+} from './fallenEchoLayer';
 import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
 
 export function drawSingleEnemy(
@@ -224,7 +230,10 @@ export function drawSingleEnemy(
     }
 
     drawAggressiveEnemy(ctx, e, bodyColor, world.player.x - drawX, world.player.y - drawY, effClock, isHitFlash);
+    drawFallenEchoRimOverlay(ctx, world, e, effClock, isHitFlash);
     ctx.restore();
+
+    drawFallenEchoIlsaPulse(ctx, world, e);
 
     // Embedded Stinger bone-crystal needles visibly sticking into target until Supercombine
     if (e.stingerStacks > 0) {
@@ -282,8 +291,8 @@ export function drawSingleEnemy(
 
     ctx.restore();
 
-    // Crisp brutalist enemy HP bar + Y2K Elite Affix Tag(s)
-    if (!e.isBoss && (e.hp < e.maxHp || e.isElite || affixCfg || activeAffixCfg)) {
+    // Crisp brutalist enemy HP bar + Y2K Elite Affix Tag(s) + Fallen Echo Nameplate
+    if (!e.isBoss && (e.hp < e.maxHp || e.isElite || affixCfg || activeAffixCfg || e.fallenEchoAllyId)) {
       const barW = e.radius * 2.2;
       const bx = drawX - barW * 0.5;
       const by = drawY - e.radius - 15;
@@ -294,7 +303,8 @@ export function drawSingleEnemy(
       ctx.fillStyle = berserkerRaging ? '#d92638' : e.isElite ? '#c9973e' : '#d92638';
       ctx.fillRect(bx, by, barW * Math.max(0, e.hp / e.maxHp), 4);
 
-      if (affixCfg || activeAffixCfg) {
+      const hasAffixBadges = Boolean(affixCfg || activeAffixCfg);
+      if (hasAffixBadges) {
         const parts: string[] = [];
         if (activeAffixCfg) parts.push(`${activeAffixCfg.glyph}${activeAffixCfg.shortTag}`);
         if (affixCfg) parts.push(`${affixCfg.glyph}${affixCfg.shortTag}`);
@@ -318,6 +328,8 @@ export function drawSingleEnemy(
         ctx.fillText(tag, drawX, ty + 6.5);
         ctx.restore();
       }
+
+      drawFallenEchoNameplate(ctx, world, e, drawX, by, hasAffixBadges, effClock);
     }
 }
 
@@ -327,6 +339,7 @@ export function drawEnemies(
   alpha: number,
   pulseClock: number,
 ): void {
+  drawFallenEchoCharges(ctx, world, pulseClock);
   for (let i = 0; i < world.enemies.length; i++) {
     drawSingleEnemy(ctx, world, world.enemies[i], alpha, pulseClock);
   }

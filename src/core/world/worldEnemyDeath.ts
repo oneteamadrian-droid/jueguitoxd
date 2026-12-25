@@ -9,6 +9,7 @@ import { onEquipmentEnemyKilled } from '../../systems/rpg/equipmentCombatHooks';
 import { onSynergyEnemyKilled } from '../../systems/synergyCombatHooks';
 import { onDecisionEnemyKilled } from '../../systems/decisionNodeEffects';
 import { onRivalHunterKilled } from '../../systems/factionWorldState';
+import { onFallenEchoKilled } from '../../systems/fallenEchoSystem';
 import { onArenaBossDefeated } from '../../systems/enemyAI/arenaBossAI';
 import { onRiftPressureEnemyKilled } from '../../systems/riftPressureRuntime';
 import { onCrucibleEnemyKilled } from '../../systems/crucibleRuntime';
@@ -103,6 +104,7 @@ export function finalizeEnemyDeath(
   onSynergyEnemyKilled(world, world.player, enemy, finalDamage);
   onDecisionEnemyKilled(world, enemy);
   onRivalHunterKilled(world, enemy);
+  onFallenEchoKilled(world, enemy);
   onCrucibleEnemyKilled(world, world.player, enemy);
   if (enemy.isBoss) onArenaBossDefeated(world, enemy);
   const ws = getCachedWorldSaveV2();
@@ -152,5 +154,6 @@ export function finalizeEnemyDeath(
     scoreAwarded: awarded,
     isBoss: enemy.isBoss,
     isElite: enemy.isElite,
+    ...(enemy.fallenEchoAllyId ? { fallenEchoAllyId: enemy.fallenEchoAllyId } : {}),
   });
 }

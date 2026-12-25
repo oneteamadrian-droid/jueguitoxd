@@ -26,6 +26,7 @@ import type { DiegeticOnboardingRuntime } from '../../systems/diegeticOnboarding
 import type { VoltaicTerrainRuntimeState } from '../../systems/voltaicTerrainSystem';
 import type { VoltaicCombatRuntimeState } from '../../systems/enemyAI/voltaicCombatAI';
 import type { SquadAllyRunState } from '../../systems/squadAllySystem';
+import type { FallenEchoRunState } from '../../systems/fallenEchoSystem';
 
 export interface WorldPropRuntime {
   props: TacticalPropEntity[];
@@ -89,6 +90,7 @@ export interface RunStateStore {
   voltaicTerrain: VoltaicTerrainRuntimeState | null;
   voltaicCombat: VoltaicCombatRuntimeState | null;
   squadAlly: SquadAllyRunState | null;
+  fallenEcho: FallenEchoRunState | null;
   nextEntityId: number;
   nextLogId: number;
 }
@@ -158,6 +160,7 @@ export function createRunStateStore(): RunStateStore {
     voltaicTerrain: null,
     voltaicCombat: null,
     squadAlly: null,
+    fallenEcho: null,
     nextEntityId: 1,
     nextLogId: 1,
   };
@@ -186,6 +189,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.voltaicTerrain = null;
   store.voltaicCombat = null;
   store.squadAlly = null;
+  store.fallenEcho = null;
 }
 
 export function allocDeterministicLogId(store: RunStateStore, prefix: string, seed: string): string {

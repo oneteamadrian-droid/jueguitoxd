@@ -15,6 +15,7 @@ import { SeededRng } from '../../engine/SeededRng';
 import { spawnDirectedEncounter } from '../../systems/encounterDirector';
 import { getRiskPactExtraElites } from '../../systems/decisionNodeEffects';
 import { maybeInjectRivalHunterElite } from '../../systems/factionWorldState';
+import { maybeSpawnFallenEcho } from '../../systems/fallenEchoSystem';
 import { resetEncounterRuntime } from '../../systems/encounterHooks';
 import { configureRoomWavePlan } from '../../systems/waveDirector';
 import {
@@ -166,6 +167,7 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
   if (stageIdx >= 2 && stageIdx <= 4) {
     maybeInjectRivalHunterElite(world, 'stage_2_4');
   }
+  maybeSpawnFallenEcho(world);
 
   const isStage1Room1 = Boolean(
     stageGraph

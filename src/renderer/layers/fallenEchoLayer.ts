@@ -1,0 +1,192 @@
+/**
+ * Fallen Echo visual identity helpers (used by `enemiesLayer.ts` and `ySortedWorldLayer.ts`
+ * in both `hybrid` and `canvas` backends). All color roles derive from `visualPalette.ts`.
+ */
+import type { EnemyEntity } from '../../core/types';
+import type { World } from '../../core/World';
+import { ELEMENTAL_LIGHT_HEX, getPalette } from '../../data/visualPalette';
+import {
+  FALLEN_ECHO_ILSA_PULSE,
+  FALLEN_ECHO_NAMES,
+  type FallenEchoSatchelCharge,
+} from '../../systems/fallenEchoSystem';
+import { INK, lerp } from './drawUtils';
+
+/** Draws a subtle spectral glitch rim tint (cyan/violet for Ilsa, amber/violet for Teo). */
+export function drawFallenEchoRimOverlay(
+  ctx: CanvasRenderingContext2D,
+  world: World,
+  e: EnemyEntity,
+  effClock: number,
+  isHitFlash: boolean,
+): void {
+  if (!e.fallenEchoAllyId || isHitFlash) return;
+  const palette = getPalette(world.room.biomeId);
+  const primaryTint = e.fallenEchoAllyId === 'ilsa' ? ELEMENTAL_LIGHT_HEX.frost : palette.pickup;
+  const violetTint = ELEMENTAL_LIGHT_HEX.void;
+  const glitchPhase = Math.floor(effClock * 16) + e.id * 3;
+  const jitterX = Math.sin(glitchPhase * 12.7) * 2.1;
+  const jitterY = Math.cos(glitchPhase * 7.3) * 1.1;
+
+  ctx.save();
+  ctx.globalAlpha = 0.62;
+  ctx.strokeStyle = violetTint;
+  ctx.lineWidth = 2.2;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.arc(jitterX, jitterY, e.radius + 5.5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.globalAlpha = 0.78;
+  ctx.strokeStyle = primaryTint;
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  ctx.arc(-jitterX * 0.5, 0, e.radius + 3.2, -Math.PI * 0.75, Math.PI * 0.35);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Draws Eco de Ilsa's active 1.0s directional glitch-shield pulse (radius 72). */
+export function drawFallenEchoIlsaPulse(
+  ctx: CanvasRenderingContext2D,
+  world: World,
+  e: EnemyEntity,
+): void {
+  if (e.fallenEchoAllyId !== 'ilsa') return;
+  const timer = e.fallenEchoState?.shieldTimer ?? 0;
+  if (timer <= 0) return;
+
+  const palette = getPalette(world.room.biomeId);
+  const ratio = Math.min(1, timer / FALLEN_ECHO_ILSA_PULSE.durationSec);
+  const pulseAngle = e.fallenEchoState?.shieldAngle ?? e.angle;
+
+  ctx.save();
+  ctx.globalAlpha = 0.14 + ratio * 0.14;
+  ctx.fillStyle = ELEMENTAL_LIGHT_HEX.frost;
+  ctx.beginPath();
+  ctx.arc(0, 0, FALLEN_ECHO_ILSA_PULSE.radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.globalAlpha = 0.55 + ratio * 0.35;
+  ctx.strokeStyle = ELEMENTAL_LIGHT_HEX.void;
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash([7, 4]);
+  ctx.beginPath();
+  ctx.arc(0, 0, FALLEN_ECHO_ILSA_PULSE.radius, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = palette.ui;
+  ctx.lineWidth = 4.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, FALLEN_ECHO_ILSA_PULSE.radius - 3, pulseAngle - 1.1, pulseAngle + 1.1);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Draws the crisp glitching nameplate (`ECO DE ILSA` / `ECO DE TEO`) above affix badges. */
+export function drawFallenEchoNameplate(
+  ctx: CanvasRenderingContext2D,
+  world: World,
+  e: EnemyEntity,
+  drawX: number,
+  barTopY: number,
+  hasAffixBadges: boolean,
+  effClock: number,
+): void {
+  if (!e.fallenEchoAllyId) return;
+  const palette = getPalette(world.room.biomeId);
+  const primaryTint = e.fallenEchoAllyId === 'ilsa' ? ELEMENTAL_LIGHT_HEX.frost : palette.pickup;
+  const violetTint = ELEMENTAL_LIGHT_HEX.void;
+  const label = e.bossName ?? FALLEN_ECHO_NAMES[e.fallenEchoAllyId];
+  const glitchTick = Math.sin(Math.floor(effClock * 14) * 9.3 + e.id);
+  const glitchX = glitchTick > 0.65 ? 1.6 : glitchTick < -0.75 ? -1.4 : 0;
+
+  ctx.save();
+  ctx.font = '800 9.5px "JetBrains Mono", ui-monospace, monospace';
+  const nw = ctx.measureText(label).width + 12;
+  const nh = 14;
+  const nx = drawX - nw * 0.5;
+  const ny = hasAffixBadges ? barTopY - 32 : barTopY - 17;
+
+  ctx.fillStyle = violetTint;
+  ctx.globalAlpha = 0.45;
+  ctx.fillRect(nx + glitchX + 1.5, ny + 1.5, nw, nh);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = palette.world;
+  ctx.fillRect(nx, ny, nw, nh);
+  ctx.strokeStyle = primaryTint;
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(nx, ny, nw, nh);
+  ctx.fillStyle = palette.ui;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, drawX + glitchX * 0.4, ny + nh * 0.5 + 0.5);
+  ctx.restore();
+}
+
+function drawSatchelCharge(
+  ctx: CanvasRenderingContext2D,
+  charge: FallenEchoSatchelCharge,
+  rimColor: string,
+  violetColor: string,
+  dangerColor: string,
+  clock: number,
+): void {
+  const progress = Math.max(0, Math.min(1, 1 - charge.fuseRemaining / Math.max(0.05, charge.fuseTotal)));
+  const flightT = Math.min(1, progress / 0.42);
+  const cx = lerp(charge.startX, charge.targetX, flightT);
+  const cy = lerp(charge.startY, charge.targetY, flightT);
+  const arcZ = Math.sin(flightT * Math.PI) * 28;
+  const blink = 0.45 + 0.55 * Math.sin(clock * 28);
+
+  ctx.save();
+  ctx.strokeStyle = violetColor;
+  ctx.globalAlpha = 0.3 + progress * 0.45;
+  ctx.lineWidth = 1.8;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.arc(charge.targetX, charge.targetY, charge.radius, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.globalAlpha = 0.6 + blink * 0.35;
+  ctx.strokeStyle = dangerColor;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(charge.targetX, charge.targetY, Math.max(6, charge.radius * (1 - progress)), 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.globalAlpha = 1;
+  ctx.translate(cx, cy - arcZ);
+  ctx.fillStyle = INK;
+  ctx.strokeStyle = rimColor;
+  ctx.lineWidth = 2;
+  ctx.fillRect(-5.5, -4, 11, 8);
+  ctx.strokeRect(-5.5, -4, 11, 8);
+  ctx.fillStyle = violetColor;
+  ctx.fillRect(-2, -1.5, 4, 3);
+  ctx.restore();
+}
+
+/** Renders active Eco de Teo telegraphed satchel charges in both `hybrid` and `canvas`. */
+export function drawFallenEchoCharges(
+  ctx: CanvasRenderingContext2D,
+  world: World,
+  pulseClock: number,
+): void {
+  const charges = world.runtime.fallenEcho?.pendingCharges;
+  if (!charges || charges.length === 0) return;
+  const palette = getPalette(world.room.biomeId);
+  for (let i = 0; i < charges.length; i++) {
+    drawSatchelCharge(
+      ctx,
+      charges[i],
+      palette.pickup,
+      ELEMENTAL_LIGHT_HEX.void,
+      palette.danger,
+      pulseClock,
+    );
+  }
+}

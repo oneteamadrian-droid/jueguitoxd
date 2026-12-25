@@ -24,6 +24,7 @@ import { drawSingleHazard, drawSinglePickup } from '../layers/combatFieldLayer';
 import { drawNarrativeShrine } from '../layers/doorsAndSecretsLayer';
 import { lerp } from '../layers/drawUtils';
 import { drawSingleEnemy } from '../layers/enemiesLayer';
+import { drawFallenEchoCharges } from '../layers/fallenEchoLayer';
 import { drawRoomNpc, drawWeaponDrop } from '../layers/npcStationsLayer';
 import { drawBonusAltar, drawChallengeObelisk, drawGashaponMachine } from '../layers/sanctuaryStationsLayer';
 import { drawMonumentalPillar25D } from './allBiomesMonumental25D';
@@ -268,6 +269,14 @@ export function buildRoomYSortQueue(
   }
 
   // 8. Enemies (with visual Z leap/hover & grounded contact shadows)
+  if ((world.runtime.fallenEcho?.pendingCharges.length ?? 0) > 0) {
+    queue.push({
+      footY: world.room.height * 0.5,
+      subLayer: SORT_SUBLAYER.prop,
+      stableId: 79999,
+      draw: (ctx) => drawFallenEchoCharges(ctx, world, clock),
+    });
+  }
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
     const frozen = Boolean(

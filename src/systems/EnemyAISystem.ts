@@ -44,6 +44,7 @@ import {
   updateArcWeaverAI,
   updateChronoBulwarkAI,
 } from './enemyAI/voltaicCombatAI';
+import { updateFallenEchoSystem } from './fallenEchoSystem';
 
 export { triggerEnemyFeint };
 
@@ -71,6 +72,7 @@ export function updateEnemyAISystem(
     tickNullSentinelRings(world, dt);
     tickDeathEchoPhantoms(world, dt);
     tickVoltaicCombatEntities(world, dt);
+    updateFallenEchoSystem(world, dt);
     tickTelegraphLockInCues(world);
     for (let p = 0; p < world.players.length; p++) {
       updatePlayerCampingState(world.players[p], dt, world);
