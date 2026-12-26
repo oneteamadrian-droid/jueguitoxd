@@ -208,7 +208,7 @@ export const HUB_FACTIONS: readonly HubFactionDef[] = [
     unlockActOrder: 3,
     rivalFactionId: 'abyss_scavengers',
     ideology: 'Resistencia austera: sobrevivir con 6 HP sin ceder terreno ante el eclipse.',
-    campaignAgenda: 'Evitar que el conflicto del Acto IV destruya la Ciudad-Hub y preparar el asalto al Trono.',
+    campaignAgenda: 'Evitar que el conflicto del Acto IV destruya Amarra y preparar el asalto al Trono.',
     tacticalUnlocks: [
       {
         rankTier: 1,

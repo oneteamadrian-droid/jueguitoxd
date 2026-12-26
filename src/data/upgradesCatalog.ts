@@ -50,7 +50,7 @@ export const STAGE_PERK_POOL: readonly UpgradeOption[] = [
   },
   {
     id: 'phantom-slash',
-    title: 'Filo Espectral',
+    title: 'Filo de Ruido',
     tag: 'Espada',
     summary: 'Tu corte cuerpo a cuerpo proyecta una onda perforante que recupera Maná al golpear.',
     reactionHint: 'Aumenta +20px el alcance seguro del corte (siempre disponible)',
@@ -109,7 +109,7 @@ export const CURSED_PACT_POOL: readonly UpgradeOption[] = [
     isCursed: true,
     curseCost: 1,
     summary: 'Cadencia acelerada universal y recarga veloz de tu Pulso de Ruptura.',
-    buffText: '+30% cadencia general, Filo Espectral y -35% CD Pulso',
+    buffText: '+30% cadencia general, Filo de Ruido y -35% CD Pulso',
     nerfText: 'Los enemigos se mueven +16% más rápido · +1 Maldición',
     effect: { kind: 'cursed_pact', targetId: 'pact-frenzy' },
   },

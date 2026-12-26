@@ -6,7 +6,8 @@ import {
   resolveCampaignActs,
   type CampaignActDef,
 } from '../data/campaignActs';
-import { CAMPAIGN_CROSSROADS, HUB_NPCS } from '../data/campaignWorldLore';
+import { CAMPAIGN_CROSSROADS } from '../data/campaignWorldLore';
+import { HUB_NPCS } from '../data/hubNpcs';
 import { HUB_FACTIONS, TACTICAL_CONTRACTS } from '../data/factionContracts';
 import { EventBus } from '../engine/EventBus';
 import { InputManager } from '../engine/InputManager';

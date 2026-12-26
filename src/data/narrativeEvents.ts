@@ -115,7 +115,7 @@ export const NARRATIVE_EVENTS: readonly NarrativeEventDef[] = [
     title: 'Mercader Maldito',
     eyebrow: 'EVENTO // CONTRABANDO',
     prompt:
-      'Un buhonero vendado despliega reliquias robadas de la Catedral sobre un sudario negro. Sus ojos perciben si sabes leer un trato trucado.',
+      'Un buhonero vendado despliega reliquias robadas del archivo del Cónclave sobre un sudario negro. Sus ojos perciben si sabes leer un trato trucado.',
     accentColor: '#c9973e',
     glyph: '⚖',
     choices: [
@@ -144,7 +144,7 @@ export const NARRATIVE_EVENTS: readonly NarrativeEventDef[] = [
       {
         id: 'merchant-rob',
         title: 'Asaltar el Carromato',
-        summary: 'Arrancas una reliquia Maldita de sus manos; la guardia espectral despierta.',
+        summary: 'Arrancas una reliquia Maldita de sus manos; el Ruido despierta.',
         buffText: 'Reliquia Maldita gratis + 22 AU · +10 Forja',
         nerfText: 'Emboscada hostil · -16 Carroñeros',
         glyph: '⚔',
@@ -371,10 +371,10 @@ export const NARRATIVE_EVENTS: readonly NarrativeEventDef[] = [
   },
   {
     id: 'whispering_dice_shrine',
-    title: 'Santuario del Dado Susurrante',
+    title: 'La Partida de los Carroñeros',
     eyebrow: 'EVENTO // AZAR',
     prompt:
-      'Un cubo de hueso gira suspendido sobre humo dorado. Los Carroñeros dicen que solo los afortunados salen con reliquias intactas.',
+      'Un cubo de hueso gira suspendido sobre humo dorado. Los Carroñeros dicen que hace falta suerte para salir con la reliquia entera.',
     accentColor: '#eab308',
     glyph: '✦',
     choices: [

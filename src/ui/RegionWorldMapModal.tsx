@@ -1,7 +1,7 @@
 /**
  * Interactive Multi-Region Topological World Map Modal (`[M]` / HUD button):
  * - Region I ("Las Tierras del Crisol", 9 sectors) & Region II ("El Sagrario Voltaico", 8 sectors) tabs
- * - Cross-region Waypoint fast travel (between any discovered Waypoint across Region I/II + Ciudad-Hub)
+ * - Cross-region Waypoint fast travel (between any discovered Waypoint across Region I/II + Hub)
  * - Global Recovery Echo marker + per-sector badge, Corrupted Sectors (2 in R1 + 1 in R2),
  *   metroidvania shortcuts, Incursion portals, Mini-Boss / World Boss status & Secret Walls.
  */
@@ -157,7 +157,7 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
             onClick={() => onFastTravel(HUB_WAYPOINT_ID)}
             className="y2k-cut-sm px-2.5 py-1.5 bg-[#0e202c] hover:bg-[#173042] border border-[#22d3ee] font-mono text-[11px] font-bold text-[#7dd3fc] cursor-pointer"
           >
-            ◈ Viajar a Ciudad-Hub
+            ◈ Viajar a Amarra
           </button>
         ) : undefined
       }
@@ -217,7 +217,7 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
         <div className={canFastTravel ? 'text-[#38bdf8] font-bold' : 'text-[#94a3b8]'}>
           {canFastTravel
             ? '✦ Viaje rápido inter-regional activo: haz clic en cualquier Punto descubierto'
-            : '◇ Viaje rápido disponible desde Ciudad-Hub o junto a un Punto de Viaje'}
+            : '◇ Viaje rápido disponible desde Amarra o junto a un Punto de Viaje'}
         </div>
       </div>
 

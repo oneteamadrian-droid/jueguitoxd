@@ -146,7 +146,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
           <div className="y2k-cut-sm bg-[#090b10]/90 border px-3 py-1.5 flex items-center gap-2.5" style={{ borderColor: hub.selectedActAccent }}>
             <div>
               <div className="font-mono text-[9px] font-bold uppercase text-[#c9973e]">
-                CIUDAD-HUB · NIVEL {hub.evolutionTier}/5 · {hub.unlockedNpcCount} NPCs
+                AMARRA · NIVEL {hub.evolutionTier}/5 · {hub.unlockedNpcCount} RESIDENTES
               </div>
               <div className="font-display font-bold text-sm uppercase text-[#e5dfd2] leading-tight">
                 Acto {hub.selectedActRoman}: {hub.selectedActName}

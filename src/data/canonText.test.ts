@@ -1,0 +1,75 @@
+/**
+ * Mechanical part of docs/lore/CANON.md: rules a regular expression can check without false positives.
+ * Tone, breath and facts still need a person.
+ */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { ARENA_BOSS_CATALOG } from './arenaBosses';
+import { BOSS_CATALOG } from './bosses';
+import { CAMPAIGN_ACTS } from './campaignActs';
+import { CAMPAIGN_CROSSROADS } from './campaignWorldLore';
+import { HUB_NPCS } from './hubNpcs';
+import { NARRATIVE_EVENTS } from './narrativeEvents';
+import { RADIO_COMMS } from './radioCommsCatalog';
+import { REACTIVE_EVENTS } from './reactiveEvents';
+import { ACT1_ROLL_CALL_SCENE, MARAS_TABLE_OPENING_SCENE, POST_DEATH_WAKEUP_SCENE } from './scenes';
+
+type Line = readonly [where: string, text: string];
+
+/** Every string under a catalog entry, labelled with its path. Ids and colours never match the rules below. */
+function strings(where: string, value: unknown): Line[] {
+  if (typeof value === 'string') return [[where, value]];
+  if (value === null || typeof value !== 'object') return [];
+  return Object.entries(value).flatMap(([key, child]) => strings(`${where}.${key}`, child));
+}
+
+const bossTaunts: Line[] = [...BOSS_CATALOG, ...ARENA_BOSS_CATALOG].flatMap((b) =>
+  strings(b.id, b.phaseTaunts),
+);
+const spoken: Line[] = [
+  ...RADIO_COMMS.map((c): Line => [c.id, c.text]),
+  ...HUB_NPCS.flatMap((n) => strings(n.id, n.dialogues)),
+  ...bossTaunts,
+];
+const allText: Line[] = [
+  ...spoken,
+  ...strings('hub', HUB_NPCS),
+  ...strings('scenes', [MARAS_TABLE_OPENING_SCENE, POST_DEATH_WAKEUP_SCENE, ACT1_ROLL_CALL_SCENE]),
+  ...strings('acts', CAMPAIGN_ACTS),
+  ...strings('oaths', CAMPAIGN_CROSSROADS),
+  ...strings('events', [NARRATIVE_EVENTS, REACTIVE_EVENTS]),
+];
+
+const GENDERED_ADDRESS = /bienvenid[oa]s?|(?<!\p{L})(?:sol[oa] tú|tú sol[oa]|ven(?:\.\.\.)? sol[oa])(?!\p{L})/iu;
+/** «dieciséis» and «veintiséis» end like a verb; «caos» ends like an imperative. */
+const VOSOTROS = /(?<!\p{L})(?!dieciséis|veintiséis)(?:vosotr[oa]s|vuestr[oa]s?|sois|\p{L}+[áé]is|\p{L}{3,}aos)(?!\p{L})/iu;
+const DESIGN_JARGON = /(?<!\p{L})(?:builds?|procs?|endgame|hub|tokens?)(?!\p{L})/iu;
+
+function assertNone(lines: readonly Line[], rule: RegExp): void {
+  assert.deepEqual(lines.filter(([, text]) => rule.test(text)), []);
+}
+
+test('canon rules catch the old lines and spare innocent words', () => {
+  assert.match('Bienvenido a la guerra real', GENDERED_ADDRESS);
+  assert.match('Ven... solo.', GENDERED_ADDRESS);
+  assert.doesNotMatch('Prométeme solo una cosa', GENDERED_ADDRESS);
+  assert.match('o caeréis en el Tramo IV', VOSOTROS);
+  assert.match('¡CENTINELAS, ALINEAOS!', VOSOTROS);
+  assert.doesNotMatch('Dieciséis camas en el caos', VOSOTROS);
+});
+
+test('no text assumes the gender of the player or uses vosotros', () => {
+  assertNone(allText, GENDERED_ADDRESS);
+  assertNone(allText, VOSOTROS);
+});
+
+test('characters never use design jargon and bosses never shout in capitals', () => {
+  assertNone(spoken, DESIGN_JARGON);
+  assertNone(bossTaunts, /\p{Lu}{4,}/u);
+});
+
+test('the lies of the Echo stop at act 2', () => {
+  const lies = RADIO_COMMS.filter((c) => c.speaker === 'echo' && c.trigger === 'echo_signal');
+  assert.ok(lies.length > 0);
+  for (const c of lies) assert.ok((c.act ?? c.maxAct ?? Infinity) <= 2, c.id);
+});

@@ -235,13 +235,13 @@ export const ENCOUNTER_SYNERGY_CATALOG: readonly EncounterSynergyDef[] = [
   },
   {
     id: 'swarm_censor',
-    name: 'Oleada del Incensario',
+    name: 'Oleada del Capataz',
     isSpecial: false,
     minRiskSkulls: 0,
     coreSquad: ['swarmer', 'swarmer', 'censor'],
     fillerPool: ['swarmer', 'feinter', 'mortar'],
     eliteCount: 0,
-    tacticalSummary: 'Elimina al incensario antes de que el enjambre cierre el espacio.',
+    tacticalSummary: 'Elimina al capataz antes de que el enjambre cierre el espacio.',
     rewardGoldMult: 1.06,
   },
   {

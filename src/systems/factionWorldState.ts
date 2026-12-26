@@ -112,7 +112,7 @@ export interface FactionWorldSummary {
 
 const FACTION_FAVORITE_DIALOGUE: Readonly<Record<RpgFactionId, string>> = {
   iron_forge: 'Forja Férrea: «Tus golpes honran el yunque; lleva nuestra bendición al frente.»',
-  sigil_conclave: 'Cónclave Sigilista: «Los sellos del Hub resuenan contigo; parte con nuestro favor.»',
+  sigil_conclave: 'Cónclave Sigilista: «Los sellos de Amarra resuenan contigo; parte con nuestro favor.»',
   abyss_scavengers: 'Carroñeros del Abismo: «El botín del páramo ya lleva tu marca; toma ventaja al salir.»',
 };
 

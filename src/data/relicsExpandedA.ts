@@ -86,7 +86,7 @@ const BATCH_A_ROWS: readonly CompactRelicRow[] = [
   ['slag_bomb', 'Bomba de Escoria', 'common', 'explosive', 'fire', '✹', '#c26c38', '+10% daño y +20 explosión al eliminar.', { damagePct: 0.1, onKillExplodeDmg: 20 }],
   ['crucible_ring', 'Anillo del Crisol', 'rare', 'fire', 'chain', '◎', '#fbbf24', '+12% cadencia y +1 arco al golpear.', { fireRatePct: 0.12, onHitChainTargets: 1 }],
   ['phoenix_quill', 'Pluma de Ceniza', 'epic', 'fire', 'dash', '✦', '#fb923c', '+1 Corazón máx., +14% vel. y alas de fuego.', { maxHpDelta: 1, moveSpeedPct: 0.14, visualTrait: 'wings' }],
-  ['brimstone_sigil', 'Sigilo de Azufre', 'rare', 'fire', 'glass', '🜂', '#ef4444', '+20% daño y quemadura al golpear.', { damagePct: 0.2, onHitBurnDps: 14 }],
+  ['brimstone_sigil', 'Sigilo de Escoria', 'rare', 'fire', 'glass', '🜂', '#ef4444', '+20% daño y quemadura al golpear.', { damagePct: 0.2, onHitBurnDps: 14 }],
   ['cremation_bell', 'Campana Crematoria', 'epic', 'explosive', 'vampiric', '🔔', '#dc2626', 'Bajas explotan (40 daño) y otorgan +3 Oro.', { onKillExplodeDmg: 40, onKillGoldBonus: 3 }],
 
   // ---- FROST, POISON & CHAIN (16) ----

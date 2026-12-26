@@ -25,7 +25,7 @@ import {
 import { WORLD_SAVE_STORAGE_KEY } from '../core/save/worldSaveTypes';
 import type { GameEvents } from '../core/types';
 import { World } from '../core/World';
-import { HUB_NPCS } from '../data/campaignWorldLore';
+import { HUB_NPCS } from '../data/hubNpcs';
 import { RADIO_COMMS, RADIO_COMMS_MAP, RADIO_SPEAKER_IDS, RADIO_SPEAKERS, type RadioSpeakerId, type RadioTrigger } from '../data/radioCommsCatalog';
 import { AudioEngine } from '../engine/AudioEngine';
 import { buildRadioCommSteps, getRadioBreathTiming } from '../engine/audio/sfxRadioComms';
@@ -99,6 +99,9 @@ test('selectRadioComm: priority, act, once, cooldown and Rift Pressure gates', (
 
   for (const p of [0, 1]) assert.equal(pick('echo_signal', { riftPressure: p }), null);
   for (const p of [2, 3, 4]) assert.equal(RADIO_COMMS_MAP[pick('echo_signal', { riftPressure: p }) ?? '']?.speaker, 'echo');
+  // Canon: the Echo stops lying after act 2, so its old lies never play later.
+  assert.equal(RADIO_COMMS_MAP[pick('echo_signal', { act: 2, riftPressure: 3 }) ?? '']?.speaker, 'echo');
+  for (const act of [3, 4, 5]) assert.equal(pick('echo_signal', { act, riftPressure: 4 }), null);
 });
 
 test('catalog: at least 20 unique Spanish lines within the word cap, and Hub identities are reused', () => {

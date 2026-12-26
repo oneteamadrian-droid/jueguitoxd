@@ -153,7 +153,7 @@ export function buildCardinalStageDoors(
       rewardKind: 'boss',
       nodeKind: 'boss',
       riskSkulls: 0,
-      label: isFinalStage ? 'REGRESAR AL HUB' : `ETAPA ${formatShortActStage(graph.actOrder, nextStage)}`,
+      label: isFinalStage ? 'REGRESAR A AMARRA' : `ETAPA ${formatShortActStage(graph.actOrder, nextStage)}`,
       sublabel: isFinalStage ? 'ACTO COMPLETADO' : 'PORTAL DE AVANCE',
       glyph: isFinalStage ? '★' : '❖',
       accentColor: '#fde047',

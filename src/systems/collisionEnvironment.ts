@@ -23,8 +23,8 @@ function contactLabelForEnemy(e: EnemyEntity): string {
   if (e.archetype === 'blinker') return 'Acólito de Fase';
   if (e.archetype === 'mortar') return 'Artillero de Asedio';
   if (e.archetype === 'swarmer') return 'Garrapata Ósea';
-  if (e.archetype === 'sniper') return 'Tirador Inquisidor';
-  if (e.archetype === 'censor') return 'Incensario Inquisitorial';
+  if (e.archetype === 'sniper') return 'Vigía de Torre';
+  if (e.archetype === 'censor') return 'Capataz de Línea';
   if (e.archetype === 'lancer') return 'Lancero de Hierro';
   if (e.archetype === 'aegis_warden') return 'Guardián Égida';
   if (e.archetype === 'rift_weaver') return 'Tejedor de Grietas';

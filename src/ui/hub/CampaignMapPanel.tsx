@@ -356,7 +356,7 @@ export const CampaignMapPanel: React.FC<CampaignMapPanelProps> = ({
         <div className="flex flex-col gap-2">
           {(cs?.expeditionLog.length ?? 0) === 0 ? (
             <div className="bg-[#0b0d12] border border-[#2c303a] p-4 font-mono text-xs text-[#9b968a]">
-              Sin expediciones registradas todavía. Cruza el Portal del Hub para escribir el primer capítulo.
+              Sin expediciones registradas todavía. Cruza el Portal de Amarra para escribir el primer capítulo.
             </div>
           ) : (
             cs!.expeditionLog.map((entry) => (

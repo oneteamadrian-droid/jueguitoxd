@@ -130,7 +130,7 @@ export const TAG_SYNERGIES: readonly TagSynergyDefinition[] = [
     threshold: 4,
     tier: 2,
     requirementLabel: '4× DASH',
-    shortDesc: 'Build Evasiva: alas espectrales, +15% velocidad y -15% extra al cooldown de dash.',
+    shortDesc: 'Build Evasiva: alas de Ruido, +15% velocidad y -15% extra al cooldown de dash.',
     accentColor: '#06b6d4',
     glyph: '➤',
     visualTrait: 'wings',
@@ -217,7 +217,7 @@ export const TAG_SYNERGIES: readonly TagSynergyDefinition[] = [
   },
   {
     id: 'crystal_deity',
-    name: 'Dios de Cristal',
+    name: 'Cristal Absoluto',
     requiredTags: ['crit', 'glass'],
     threshold: 6,
     tier: 3,

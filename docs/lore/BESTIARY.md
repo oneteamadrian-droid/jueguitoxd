@@ -55,10 +55,10 @@ Cada cuerpo es un puesto del muro repitiendo su instrucción.
 | Acto | Nombre | Qué es |
 |---|---|---|
 | 1 | Capataz de Brecha | El soldador que cerró la grieta del muro desde el lado malo. Nombre: **Saturnino Oca**. Recuerdo: *«Soldaste por dentro y te quedaste fuera.»* |
-| 2 | Inquisidor del Horno | El inspector que certificaba lámparas. Pide papeles antes de atacar. Nombre: **Leandro Bas**. **Propuesta** de título propio: «Certificador del Horno» |
+| 2 | Certificador del Horno | El inspector que certificaba lámparas. Pide papeles antes de atacar. Nombre: **Leandro Bas**. |
 | 3 | Centinela Refractario | Un ensayo de Montes que nunca dio la orden. Ruido |
 | 4 | Mariscal de Ceniza | **Vivo.** Goran Leal, desertor de tres ejércitos |
-| 5 | Pretoriano del Abismo | **Marga Soler**, la silla que no contesta. **Propuesta** de título propio: «La Silla Vacía» |
+| 5 | La Silla Vacía | **Marga Soler**, la silla que no contesta. |
 
 ## Jefes
 

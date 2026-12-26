@@ -263,7 +263,7 @@ export const TACTICAL_CONTRACTS: readonly TacticalContractDef[] = [
     id: 'ctr_ash_throne_assault',
     factionId: 'ash_wardens',
     title: 'Asedio al Trono del Fin',
-    briefing: 'Derrota al Jefe de cierre del Acto IV o Acto V para asegurar el futuro de la Ciudad-Hub.',
+    briefing: 'Derrota al Jefe de cierre del Acto IV o Acto V para asegurar el futuro de Amarra.',
     tacticalConstraintLabel: 'Jefe de Acto IV o V abatido',
     minActOrder: 4,
     conditionKind: 'defeat_act_boss',

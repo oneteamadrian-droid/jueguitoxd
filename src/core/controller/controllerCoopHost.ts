@@ -307,7 +307,7 @@ export function handlePlayerReconnected(ctrl: GameController, state: ControllerS
   state.lastPrivateSent.delete(slot);
   sendPrivateStateForSlot(ctrl, state, slot);
 
-  w.spawnFloatingText(p.x, p.y - 30, `${p.name} reconectado`, '#2ea893', 'callout', 1.0);
+  w.spawnFloatingText(p.x, p.y - 30, `${p.name} recupera la conexión`, '#2ea893', 'callout', 1.0);
   emitHudNow(ctrl, state);
 }
 

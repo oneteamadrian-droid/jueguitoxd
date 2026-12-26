@@ -235,7 +235,7 @@ export const ACT1_CAST: readonly CastMember[] = [
   enemy('repetidor', 'Repetidor con nombre', 'Nombre', 'resonante_repetidor', (e) => named(e, 'rosa_uran', false)),
   enemy('portavoz', 'Portavoz', 'Resonante', 'resonante_portavoz'),
   enemy('feinter', 'Acechador de Hoja', 'Ruido', 'feinter'),
-  enemy('sniper', 'Tirador Inquisidor', 'Ruido', 'sniper'),
+  enemy('sniper', 'Vigía de Torre', 'Ruido', 'sniper'),
   enemy('lancer', 'Lancero de Hierro', 'Ruido', 'lancer'),
   enemy('bulwark', 'Juggernaut Acorazado', 'Ruido', 'bulwark'),
   enemy('swarmer', 'Garrapata Ósea', 'Ruido', 'swarmer'),

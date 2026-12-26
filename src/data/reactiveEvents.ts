@@ -181,7 +181,7 @@ export const REACTIVE_EVENTS: readonly ReactiveEventDef[] = [
     title: 'Emisario en Disputa',
     glyph: '⚖',
     accentColor: '#fde047',
-    prompt: 'Enviados de las tres facciones discuten el reparto de suministros.\nTu veredicto alterará el equilibrio del Hub y las patrullas.',
+    prompt: 'Enviados de las tres facciones discuten el reparto de suministros.\nTu veredicto alterará el equilibrio de Amarra y las patrullas.',
     baseLabel: 'Mantener neutralidad',
     baseSummary: 'Sin coste → +1 uso extra en la próxima Forja.',
     unlockLabel: 'Mediar acuerdo',

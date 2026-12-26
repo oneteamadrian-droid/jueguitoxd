@@ -80,7 +80,7 @@ export const SQUAD_BREACH_DECISION = {
   preserveSummary: 'Tu aliado sigue combatiendo contigo el resto del Acto I (-30% enfriamiento de habilidad).',
   sacrificeOptionId: 'sacrifice',
   sacrificeLabel: 'Cerrar la compuerta',
-  sacrificeSummary: 'Pierdes al aliado al instante; curación completa y +25% de daño de arma durante el Acto I.',
+  sacrificeSummary: 'Pierdes a tu aliado. Antes de que cierres te lanza su botiquín y su munición: curación completa y +25% de daño de arma en el Acto I.',
   preserveCooldownMult: 0.7,
   sacrificeDamageBonusPct: 0.25,
 } as const;

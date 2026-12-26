@@ -70,7 +70,7 @@ function makeBrimstoneCrossHandler(isChoir: boolean): BossAttackHandler {
           damage: boss.isHeavyTelegraph ? 2 : 1,
           isHeavyTelegraph: boss.isHeavyTelegraph,
           color: cfg.sigilColor,
-          label: 'Cruz de Azufre Aetherial',
+          label: 'Cruz del Coro',
         });
       }
       for (let k = 0; k < 10; k++) {

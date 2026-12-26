@@ -162,9 +162,9 @@ export const EXTRA_WEAPON_LIST: readonly WeaponMeta[] = [
   {
     id: 'brimstone_eye',
     keyHint: '19',
-    label: 'Ojo de Azufre',
-    name: 'Ojo de Azufre',
-    shortLabel: 'Azufre',
+    label: 'Ojo de Escoria',
+    name: 'Ojo de Escoria',
+    shortLabel: 'Escoria',
     shortDesc: 'Mirada hemática cargable: proyecta doble hélice carmesí que quema, sangra y deja ceniza ardiente.',
     rarity: 'cursed',
     mechanic: 'charge',
@@ -183,7 +183,7 @@ export const EXTRA_WEAPON_LIST: readonly WeaponMeta[] = [
     accentColor: '#d92638',
     tagline: 'Carga doble hélice hemática (Quemadura + Sangrado) · 19 MP',
     gashaponPool: true,
-    forgeAttachment: 'Lente de Azufre',
+    forgeAttachment: 'Lente de Escoria',
   },
   {
     id: 'prism_matrix',

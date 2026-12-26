@@ -49,6 +49,7 @@ function isEligible(c: RadioCommDef, ctx: RadioContext): boolean {
   // Cooldown: one play per run, and never the same line twice in a row across runs.
   if (ctx.log.lastCommId === c.id || ctx.log.playedThisRun.includes(c.id)) return false;
   if (c.act !== undefined && c.act !== ctx.act) return false;
+  if (c.maxAct !== undefined && ctx.act > c.maxAct) return false;
   if (c.minPressure !== undefined && ctx.riftPressure < c.minPressure) return false;
   if (c.maxPressure !== undefined && ctx.riftPressure > c.maxPressure) return false;
   if (c.requiresBossDeath && !ctx.memory.lastDeathCause?.startsWith(BOSS_DEATH_PREFIX)) return false;

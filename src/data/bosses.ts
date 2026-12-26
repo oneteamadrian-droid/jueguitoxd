@@ -93,9 +93,9 @@ export const PRIMARY_BIOME_BOSSES: readonly BossArchetypeConfig[] = [
     shieldMult: 0.34,
     phaseThresholds: [0.66, 0.33],
     phaseTaunts: {
-      intro: 'Ningún intruso sobrevive al monolito.',
-      phase2: '¡ACERO AL ROJO! ¡DOBLE EMBESTIDA!',
-      phase3: '¡QUE SE QUIEBRE LA ARENA BAJO MI MARTILLO!',
+      intro: 'Aquí puerta. Que no pase nadie.',
+      phase2: 'Identifíquese. No conozco esa voz.',
+      phase3: 'Rosa Urán. ...Falta.',
     },
     phasePatterns: {
       1: ['warden_charge', 'warden_fan'],
@@ -118,9 +118,9 @@ export const PRIMARY_BIOME_BOSSES: readonly BossArchetypeConfig[] = [
     shieldMult: 0.3,
     phaseThresholds: [0.66, 0.33],
     phaseTaunts: {
-      intro: 'Tu muerte ya está grabada en el sigilo.',
-      phase2: '¡ARDE LA GEOMETRÍA! ¡HACES SIGILISTAS!',
-      phase3: '¡LAS CUATRO ESQUINAS RESPONDEN A MI VOZ!',
+      intro: 'Ya sé por dónde vas a esquivar. Perdona.',
+      phase2: 'Once páginas. En la nueve lo digo claro.',
+      phase3: 'Lo sabía. Lo sabía y me fui a cenar.',
     },
     phasePatterns: {
       1: ['oracle_corner_blink', 'oracle_cross_burst'],
@@ -133,7 +133,7 @@ export const PRIMARY_BIOME_BOSSES: readonly BossArchetypeConfig[] = [
   {
     id: 'necrotic_hive',
     name: 'MADRE NECRÓTICA',
-    title: 'Colmena Viviente de la Cripta',
+    title: 'Sala de cuarenta y una camas',
     biomeIndex: 2,
     biomeId: 'ice',
     accentColor: '#84cc16',
@@ -143,9 +143,9 @@ export const PRIMARY_BIOME_BOSSES: readonly BossArchetypeConfig[] = [
     shieldMult: 0.28,
     phaseThresholds: [0.66, 0.33],
     phaseTaunts: {
-      intro: 'La colmena despierta y reclama tu carne.',
-      phase2: '¡BROTAD, NODOS VOLÁTILES! ¡INUNDAD EL SUELO!',
-      phase3: '¡ESPORAS SIN FIN! ¡RESPIRA LA PLAGA!',
+      intro: 'Bajen la voz. Hay gente durmiendo.',
+      phase2: 'No se levante. No está en condiciones.',
+      phase3: 'Falta uno. Cuenten otra vez.',
     },
     phasePatterns: {
       1: ['hive_spore_arc', 'hive_summon_swarm'],
@@ -158,7 +158,7 @@ export const PRIMARY_BIOME_BOSSES: readonly BossArchetypeConfig[] = [
   {
     id: 'voltaic_judge',
     name: 'JUEZ VOLTAICO',
-    title: 'Tribunal de Alta Tensión',
+    title: 'Máquina de aptitud',
     biomeIndex: 3,
     biomeId: 'toxic',
     accentColor: '#22d3ee',
@@ -168,9 +168,9 @@ export const PRIMARY_BIOME_BOSSES: readonly BossArchetypeConfig[] = [
     shieldMult: 0.44,
     phaseThresholds: [0.66, 0.33],
     phaseTaunts: {
-      intro: 'Sentencia preliminar: ejecución voltaica.',
-      phase2: '¡REJILLA DE JUICIO! ¡CERO ESCAPATORIA!',
-      phase3: '¡ESCUDO PURGADO! ¡SOBRECARGA PERMANENTE!',
+      intro: 'Patrón uno: apto. Patrón dos: apto.',
+      phase2: 'Error. Un cuerpo.',
+      phase3: 'Elija el solicitante.',
     },
     phasePatterns: {
       1: ['judge_shield_pulse', 'judge_sniper_bolts'],
@@ -183,7 +183,7 @@ export const PRIMARY_BIOME_BOSSES: readonly BossArchetypeConfig[] = [
   {
     id: 'abyss_architect',
     name: 'ARQUITECTO DEL ABISMO',
-    title: 'Geómetra Supremo del Vacío',
+    title: 'El anfitrión de la mesa larga',
     biomeIndex: 4,
     biomeId: 'void',
     accentColor: '#f43f5e',
@@ -193,9 +193,9 @@ export const PRIMARY_BIOME_BOSSES: readonly BossArchetypeConfig[] = [
     shieldMult: 0.36,
     phaseThresholds: [0.66, 0.33],
     phaseTaunts: {
-      intro: 'Tu silueta es imperfecta. La rediseñaré.',
-      phase2: '¡COLAPSO GEOMÉTRICO! ¡CENTINELAS, ALINEAOS!',
-      phase3: '¡TRES COMPASES PARA BORRARTE DEL PLANO!',
+      intro: 'Con cuidado. Hay gente comiendo.',
+      phase2: 'Marga, díselo tú. ...Marga dice que te quedes.',
+      phase3: 'Discutían. Todas las noches. Lo arreglé.',
     },
     phasePatterns: {
       1: ['architect_ordered_spiral', 'architect_perimeter_mortars'],

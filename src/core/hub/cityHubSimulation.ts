@@ -104,7 +104,7 @@ function buildCityHubRoomLayout(hub: CityHubState, seed: string): RoomLayout {
     secretWall: null,
     narrativeLandmark: null,
     riskSkulls: 0,
-    encounterSynergyName: `CIUDAD-HUB · ${seed}`,
+    encounterSynergyName: `AMARRA · ${seed}`,
   };
 }
 

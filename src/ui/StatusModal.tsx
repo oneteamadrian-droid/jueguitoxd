@@ -408,7 +408,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                 isGameOver ? 'y2k-btn-primary' : 'y2k-btn-ghost border-[#2ea893]/80'
               }`}
             >
-              Volver a la Ciudad-Hub
+              Volver a Amarra
             </button>
           )}
 
@@ -424,7 +424,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
             seed={hud.seed}
             score={isGameOver ? hud.score : undefined}
             room={isGameOver ? hud.roomNumber : undefined}
-            label={isGameOver ? 'Retar a un Amigo' : 'Compartir Semilla'}
+            label={isGameOver ? 'Retar a Alguien' : 'Compartir Semilla'}
             fullWidth
           />
 

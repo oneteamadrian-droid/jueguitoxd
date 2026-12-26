@@ -13,10 +13,9 @@ import {
   CAMPAIGN_CROSSROADS_MAP,
   CROSSROADS_OPTION_MAP,
   ENDGAME_MODIFIERS,
-  HUB_NPCS,
   type HubFactionId,
-  type HubNpcDef,
 } from '../../data/campaignWorldLore';
+import { HUB_NPCS, type HubNpcDef } from '../../data/hubNpcs';
 import {
   HUB_FACTION_IDS,
   HUB_FACTIONS,

@@ -372,7 +372,7 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
     world.player.reviveProgress = 0;
     resetPlayerCombatCommitment(world.player, world);
     onCoopPlayerDowned(world, world.player);
-    world.defeatReason = `Derrotado por ${sourceLabel} en Etapa ${world.room.floorNumber} · Sala ${world.room.roomInStage}`;
+    world.defeatReason = `Caíste ante ${sourceLabel} en Etapa ${world.room.floorNumber} · Sala ${world.room.roomInStage}`;
     if (world.allPlayersDown()) {
       world.defeatBeatTimer = 0.5;
     } else {
