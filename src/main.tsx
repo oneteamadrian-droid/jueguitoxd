@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
+import { parseLineupRequest } from './debug/lineup/lineupRequest';
 import { parseRendererBackend } from './renderer/rendererContract';
 import App from './App.tsx';
 import './index.css';
@@ -72,6 +73,12 @@ function registerDeferredServiceWorker(): void {
 registerDeferredServiceWorker();
 
 async function bootstrap(): Promise<void> {
+  const lineup = parseLineupRequest(window.location.search);
+  if (lineup) {
+    const { mountAct1Lineup } = await import('./debug/lineup/act1Lineup');
+    mountAct1Lineup(document.getElementById('root')!, lineup);
+    return;
+  }
   if (typeof window !== 'undefined' && parseRendererBackend(window.location.search) === 'hybrid') {
     const mod = await import('./renderer/hybrid/HybridRenderer');
     mod.registerHybridRendererBackend();

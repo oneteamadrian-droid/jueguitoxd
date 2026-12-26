@@ -223,7 +223,10 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
    - Todo texto flotante declara `category` (`damage`, `reward`, `callout`, `warning`). `src/core/world/floatingTexts.ts` fusiona daño y gestiona la cola de callouts; `src/renderer/layers/floatingTextLayer.ts` dibuja el carril de callouts y mantiene los avisos dentro de pantalla. Lo comparten Canvas e Hybrid.
    - `PLAYER_THREAT_HEX` (`src/data/visualPalette.ts`) se reserva para lo que daña al jugador; `avoidDangerHue` y `playerProjectileColor` apartan de ese tono recompensas, callouts y disparos propios.
 
-7. **Regla de `public/` vs `public/assets/`**:
+7. **Lámina de personajes (`src/debug/lineup/`)**:
+   - `?lineup=act1` hace que `src/main.tsx` monte `mountAct1Lineup` en lugar de `App`: el elenco del Acto 1 en color y en grises, con las fábricas y funciones de dibujo del juego. Se carga bajo demanda; sin el parámetro solo se evalúa la URL. Uso y medidas en `docs/art/VISUAL_BIBLE.md`.
+
+8. **Regla de `public/` vs `public/assets/`**:
    - `public/assets/` está habilitada para recursos reales del juego: manifiesto, spritesheets, normal maps, tilesets y mapas LDtk.
    - La raíz de `public/` mantiene protegidos los iconos y archivos PWA (`icon.svg`, `apple-touch-icon.png`, `pwa-192x192.png`, `pwa-512x512.png`, `pwa-maskable-512x512.png`). Consulta `.agents/rules/frozen-zones.md`.
 
