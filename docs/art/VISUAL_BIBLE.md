@@ -38,7 +38,7 @@ Floor: L 6 (median of the room; the central landmark reaches L 33). Ink outline:
 | Eco de Teo | `drawSingleEnemy`, archetype `feinter` | 19 | 50×51 | 27 | 68 |
 | Repetidor (can carry a Name) | `drawResonanteEnemy` | 17 | 38×44 | 27 | 66 |
 | Portavoz | `drawResonanteEnemy` | 18 | 34×45 | 23 | 70 |
-| Noise: feinter | `drawArticulatedNormalEnemy` | 19 | 50×51 | 24 | 68 |
+| Noise: feinter | `drawArticulatedBody` | 19 | 50×51 | 24 | 68 |
 | Noise: sniper | same | 17 | 54×41 | 19 | 57 |
 | Noise: lancer | same | 19 | 61×46 | 19 | 49 |
 | Noise: bulwark | same | 25 | 68×54 | 28 | 54 |
@@ -151,12 +151,13 @@ Frame changes follow the existing simulation timers and never alter them.
 
 ## 8. Atlas (M4)
 
-- **Cell.** 96×96 world px with the origin at (48, 60). Heavy Noise uses 128×128 with the origin at (64, 80).
+- **Cell.** 96×96 world px with the origin at (48, 60). Heavy Noise uses 128×128 with the origin at (64, 80). What turns around the origin uses 96×96 with the origin in the centre, or 136×136 for lances. The stored picture is trimmed to the painted pixels, so a roomy cell costs no memory.
 - **Resolution.** Bake at the camera zoom times the device pixel ratio, rounded up, with a maximum of 3.
-- **Channels.** Colour; normals; emission. The contact shadow is drawn separately on the floor because it shrinks with height (`computeShadowMetrics`).
-- **Normals** follow the body shape. They replace the round domes that `roomNormalMapBake.ts` puts under every actor.
-- **Emission** holds only eyes, visors, weapon cores and the cuts of the Names: at most 8 % of the body.
-- **Memory.** One 96×96 cell at 2× takes 147 KB per channel. 26 frames in 3 channels take 11.5 MB per character and view. Bake only what the current room needs, keep normals and emission at half resolution, and stay under 64 MB in total.
+- **Channels.** Colour; normals; emission; hit flash (a white mask without the ink). Each frame is one small sheet with its four channels. The contact shadow is drawn separately on the floor because it shrinks with height (`computeShadowMetrics`).
+- **Normals** follow the body shape: the whole outline bulges, and so does each plate between ink lines. An ink line is therefore also an edge for the light. Only live actors keep the round dome.
+- **Emission** holds only eyes, visors, weapon cores and the cuts of the Names: at most 8 % of the body. It is chosen by colour: every pixel painted in a colour of the `glow` list of the body gives off light, so do not use that colour in the outline or the fill.
+- **Memory.** Everything but colour is at half resolution. A trimmed frame at 2× takes about 64 KB. Frames are baked when first needed and the least recently used ones leave at 64 MB.
+- **Facings.** A body that turns as a whole needs 8 pictures and a weapon 12: the rest of the angle is applied when drawing. Bake a turning weapon as its own part. An upright body that only moves its eyes needs 6 to 8; frames × facings above 100 per body is too much.
 - **Same entry points.** Keep `drawSinglePlayer`, `drawSingleEnemy` and `drawSquadAlly` as the way in, so the lineup shows the baked result with no change.
 - The M4 bake must not change the art: the sheet before and after must match by eye, and each mean L within 2.
 

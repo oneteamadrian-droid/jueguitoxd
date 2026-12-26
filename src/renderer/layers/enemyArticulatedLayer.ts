@@ -1,6 +1,7 @@
 import type { EnemyEntity } from '../../core/types';
+import type { BodyPart } from '../atlas/bakedBody';
 import { INK } from './drawUtils';
-import { drawElitePhysicalGear, shadeHex } from './enemyArticulatedGear';
+import { shadeHex } from './enemyArticulatedGear';
 import { drawBlinkerArticulated, drawBulwarkArticulated } from './enemyArticulatedHeavy';
 import {
   drawCensorArticulated,
@@ -28,6 +29,7 @@ function drawFeinterArticulated(
   lookAng: number,
   clock: number,
   isHitFlash: boolean,
+  part?: BodyPart,
 ): void {
   const r = e.radius;
   const sway = Math.sin(clock * 11 + e.id) * 3.8;
@@ -38,68 +40,74 @@ function drawFeinterArticulated(
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2.6;
 
-  // Oscillating tattered hooded cloak base
-  ctx.fillStyle = dark;
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.7, -r * 0.35);
-  ctx.lineTo(r * 0.7, -r * 0.35);
-  ctx.lineTo(r * 0.92 + sway * 0.4, r * 0.94);
-  ctx.lineTo(r * 0.35 + sway * 0.7, r * 0.7);
-  ctx.lineTo(sway, r * 1.02);
-  ctx.lineTo(-r * 0.38 + sway * 0.6, r * 0.72);
-  ctx.lineTo(-r * 0.92 + sway * 0.4, r * 0.94);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Layered shoulder mantle + bright lit bevel
-  ctx.fillStyle = isHitFlash ? '#ffffff' : fill;
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.85, -r * 0.25);
-  ctx.lineTo(0, -r * 0.68);
-  ctx.lineTo(r * 0.85, -r * 0.25);
-  ctx.lineTo(r * 0.65, r * 0.34);
-  ctx.lineTo(0, r * 0.5);
-  ctx.lineTo(-r * 0.65, r * 0.34);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  if (!isHitFlash) {
-    ctx.fillStyle = light;
+  if (!part || part === 'body') {
+    // Oscillating tattered hooded cloak base
+    ctx.fillStyle = dark;
     ctx.beginPath();
-    ctx.moveTo(-r * 0.74, -r * 0.24);
-    ctx.lineTo(0, -r * 0.6);
-    ctx.lineTo(r * 0.74, -r * 0.24);
-    ctx.lineTo(0, -r * 0.34);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  // Twin articulated curved assassin blades oriented toward target
-  ctx.save();
-  ctx.rotate(lookAng);
-  for (const side of [-1, 1]) {
-    ctx.save();
-    ctx.translate(bladeExtend, side * (r * 0.64));
-    ctx.rotate(side * (e.attackState === 'windup' ? -0.35 : 0.16));
-    ctx.fillStyle = isHitFlash ? '#ffffff' : '#dad5c7';
-    ctx.beginPath();
-    ctx.moveTo(-2, -2.2 * side);
-    ctx.lineTo(r * 1.08, -4.5 * side);
-    ctx.lineTo(r * 1.32, 0.8 * side);
-    ctx.lineTo(r * 0.52, 2.8 * side);
-    ctx.lineTo(-2, 2.2 * side);
+    ctx.moveTo(-r * 0.7, -r * 0.35);
+    ctx.lineTo(r * 0.7, -r * 0.35);
+    ctx.lineTo(r * 0.92 + sway * 0.4, r * 0.94);
+    ctx.lineTo(r * 0.35 + sway * 0.7, r * 0.7);
+    ctx.lineTo(sway, r * 1.02);
+    ctx.lineTo(-r * 0.38 + sway * 0.6, r * 0.72);
+    ctx.lineTo(-r * 0.92 + sway * 0.4, r * 0.94);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+
+    // Layered shoulder mantle + bright lit bevel
+    ctx.fillStyle = isHitFlash ? '#ffffff' : fill;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.85, -r * 0.25);
+    ctx.lineTo(0, -r * 0.68);
+    ctx.lineTo(r * 0.85, -r * 0.25);
+    ctx.lineTo(r * 0.65, r * 0.34);
+    ctx.lineTo(0, r * 0.5);
+    ctx.lineTo(-r * 0.65, r * 0.34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
     if (!isHitFlash) {
-      ctx.fillStyle = '#d92638';
-      ctx.fillRect(2, -1, r * 0.55, 2);
+      ctx.fillStyle = light;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.74, -r * 0.24);
+      ctx.lineTo(0, -r * 0.6);
+      ctx.lineTo(r * 0.74, -r * 0.24);
+      ctx.lineTo(0, -r * 0.34);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  if (!part || part === 'weapon') {
+    // Twin articulated curved assassin blades oriented toward target
+    ctx.save();
+    ctx.rotate(lookAng);
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(bladeExtend, side * (r * 0.64));
+      ctx.rotate(side * (e.attackState === 'windup' ? -0.35 : 0.16));
+      ctx.fillStyle = isHitFlash ? '#ffffff' : '#dad5c7';
+      ctx.beginPath();
+      ctx.moveTo(-2, -2.2 * side);
+      ctx.lineTo(r * 1.08, -4.5 * side);
+      ctx.lineTo(r * 1.32, 0.8 * side);
+      ctx.lineTo(r * 0.52, 2.8 * side);
+      ctx.lineTo(-2, 2.2 * side);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      if (!isHitFlash) {
+        ctx.fillStyle = '#d92638';
+        ctx.fillRect(2, -1, r * 0.55, 2);
+      }
+      ctx.restore();
     }
     ctx.restore();
   }
-  ctx.restore();
+
+  if (part && part !== 'head') return;
 
   // Pointed cultist cowl & dark steel slit-mask
   ctx.fillStyle = isHitFlash ? '#ffffff' : '#1b1d26';
@@ -316,7 +324,7 @@ function drawSwarmerArticulated(
     // Pulsing central cyclops optic
     const ex = Math.cos(lookAng) * 2.8;
     const ey = Math.sin(lookAng) * 2.2;
-    const eyePulse = 0.85 + Math.sin(clock * 14 + e.id) * 0.2;
+    const eyePulse = 0.85 + Math.sin(clock * 13 + e.id) * 0.2;
     ctx.fillStyle = INK;
     ctx.beginPath();
     ctx.arc(ex, ey, r * 0.42, 0, Math.PI * 2);
@@ -332,10 +340,10 @@ function drawSwarmerArticulated(
 
 
 /**
- * Unified articulated comic-ink renderer for all 9 normal enemy archetypes + Elite physical gear.
+ * Unified articulated comic-ink renderer for every normal enemy archetype, without elite gear.
  * Zero flat single-color polygons; multi-plane shading + thick #060609 ink + animated moving parts.
  */
-export function drawArticulatedNormalEnemy(
+export function drawArticulatedBody(
   ctx: CanvasRenderingContext2D,
   e: EnemyEntity,
   fill: string,
@@ -343,28 +351,26 @@ export function drawArticulatedNormalEnemy(
   toPlayerY: number,
   pulseClock: number,
   isHitFlash = false,
+  part?: BodyPart,
 ): void {
   const lookAng = Math.atan2(toPlayerY, toPlayerX);
 
-  if (drawNewVerbArchetypeSprite(ctx, e, fill, lookAng, pulseClock, isHitFlash)) {
-    drawElitePhysicalGear(ctx, e, e.radius, pulseClock, isHitFlash);
-    return;
-  }
+  if (drawNewVerbArchetypeSprite(ctx, e, fill, lookAng, pulseClock, isHitFlash, part)) return;
 
   if (e.archetype === 'feinter') {
-    drawFeinterArticulated(ctx, e, fill, lookAng, pulseClock, isHitFlash);
+    drawFeinterArticulated(ctx, e, fill, lookAng, pulseClock, isHitFlash, part);
   } else if (e.archetype === 'zigzag') {
     drawZigZagArticulated(ctx, e, fill, pulseClock, isHitFlash);
   } else if (e.archetype === 'swarmer') {
     drawSwarmerArticulated(ctx, e, fill, lookAng, pulseClock, isHitFlash);
   } else if (e.archetype === 'bulwark') {
-    drawBulwarkArticulated(ctx, e, fill, lookAng, pulseClock, isHitFlash);
+    drawBulwarkArticulated(ctx, e, fill, lookAng, pulseClock, isHitFlash, part);
   } else if (e.archetype === 'blinker') {
     drawBlinkerArticulated(ctx, e, fill, lookAng, pulseClock, isHitFlash);
   } else if (e.archetype === 'mortar') {
     drawMortarArticulated(ctx, e, fill, lookAng, pulseClock, isHitFlash);
   } else if (e.archetype === 'sniper') {
-    drawSniperArticulated(ctx, e, fill, lookAng, pulseClock, isHitFlash);
+    drawSniperArticulated(ctx, e, fill, lookAng, pulseClock, isHitFlash, part);
   } else if (e.archetype === 'censor') {
     drawCensorArticulated(ctx, e, fill, lookAng, pulseClock, isHitFlash);
   } else if (e.archetype === 'aegis_warden') {
@@ -374,8 +380,6 @@ export function drawArticulatedNormalEnemy(
   } else if (e.archetype === 'harrier') {
     drawHarrierArticulated(ctx, e, fill, pulseClock, isHitFlash);
   } else {
-    drawLancerArticulated(ctx, e, fill, lookAng, pulseClock, isHitFlash);
+    drawLancerArticulated(ctx, e, fill, lookAng, pulseClock, isHitFlash, part);
   }
-
-  drawElitePhysicalGear(ctx, e, e.radius, pulseClock, isHitFlash);
 }

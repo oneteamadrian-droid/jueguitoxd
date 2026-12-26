@@ -6,6 +6,7 @@
  * and high-luminance emissive cores (>0.65) that catch PixiJS bloom cleanly.
  */
 import type { EnemyArchetype, EnemyEntity } from '../../core/types';
+import type { BodyPart } from '../atlas/bakedBody';
 import { shadeHex } from './enemyArticulatedGear';
 
 const EDGE_DARK = 'rgba(5, 8, 14, 0.78)';
@@ -83,8 +84,8 @@ function drawAegisLancer(ctx: CanvasRenderingContext2D, e: EnemyEntity, fill: st
 function drawRiftSiphon(ctx: CanvasRenderingContext2D, e: EnemyEntity, fill: string, lookAng: number, clock: number, isHitFlash: boolean): void {
   const r = e.radius;
   const dark = isHitFlash ? '#ffffff' : shadeHex(fill, -56);
-  const hover = Math.sin(clock * 6.5 + e.id) * 2.8;
-  const sway = Math.cos(clock * 4.2 + e.id) * 2.2;
+  const hover = Math.sin(clock * 7.8 + e.id) * 2.8;
+  const sway = Math.cos(clock * 3.9 + e.id) * 2.2;
 
   ctx.strokeStyle = EDGE_DARK; ctx.lineWidth = 1.3;
   ctx.fillStyle = dark;
@@ -116,29 +117,33 @@ function drawRiftSiphon(ctx: CanvasRenderingContext2D, e: EnemyEntity, fill: str
   }
 }
 
-function drawCinderMortar(ctx: CanvasRenderingContext2D, e: EnemyEntity, fill: string, lookAng: number, clock: number, isHitFlash: boolean): void {
+function drawCinderMortar(ctx: CanvasRenderingContext2D, e: EnemyEntity, fill: string, lookAng: number, clock: number, isHitFlash: boolean, part?: BodyPart): void {
   const r = e.radius;
   const dark = isHitFlash ? '#ffffff' : shadeHex(fill, -56);
   const stride = computeStride(e, clock, 9);
   const recoil = e.attackState === 'windup' ? -3.5 : 0;
 
   ctx.strokeStyle = EDGE_DARK; ctx.lineWidth = 1.4;
-  for (const sx of [-1, 1]) {
-    for (const sy of [-1, 1]) {
-      const lift = stride * (sx * sy) * 3.2;
-      ctx.fillStyle = isHitFlash ? '#ffffff' : '#1b2230';
-      ctx.beginPath();
-      ctx.moveTo(sx * r * 0.42, sy * r * 0.36); ctx.lineTo(sx * r * 1.05, sy * r * 0.64 + lift);
-      ctx.lineTo(sx * r * 1.24, sy * r * 0.95 + lift); ctx.lineTo(sx * r * 0.88, sy * r * 0.96 + lift);
-      ctx.lineTo(sx * r * 0.34, sy * r * 0.52); ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
-  }
 
-  ctx.fillStyle = dark;
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.76, -r * 0.54); ctx.lineTo(0, -r * 0.82); ctx.lineTo(r * 0.76, -r * 0.54);
-  ctx.lineTo(r * 0.84, r * 0.46); ctx.lineTo(0, r * 0.78); ctx.lineTo(-r * 0.84, r * 0.46);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (part !== 'weapon') {
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) {
+        const lift = stride * (sx * sy) * 3.2;
+        ctx.fillStyle = isHitFlash ? '#ffffff' : '#1b2230';
+        ctx.beginPath();
+        ctx.moveTo(sx * r * 0.42, sy * r * 0.36); ctx.lineTo(sx * r * 1.05, sy * r * 0.64 + lift);
+        ctx.lineTo(sx * r * 1.24, sy * r * 0.95 + lift); ctx.lineTo(sx * r * 0.88, sy * r * 0.96 + lift);
+        ctx.lineTo(sx * r * 0.34, sy * r * 0.52); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    }
+
+    ctx.fillStyle = dark;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.76, -r * 0.54); ctx.lineTo(0, -r * 0.82); ctx.lineTo(r * 0.76, -r * 0.54);
+    ctx.lineTo(r * 0.84, r * 0.46); ctx.lineTo(0, r * 0.78); ctx.lineTo(-r * 0.84, r * 0.46);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  if (part === 'body') return;
 
   ctx.save();
   ctx.rotate(lookAng); ctx.translate(recoil, 0);
@@ -195,7 +200,7 @@ function drawNullSentinel(ctx: CanvasRenderingContext2D, e: EnemyEntity, fill: s
   const r = e.radius;
   const dark = isHitFlash ? '#ffffff' : shadeHex(fill, -54);
   const spin = clock * 2.1 + e.id;
-  const hover = Math.sin(clock * 5.2 + e.id) * 2.6;
+  const hover = Math.sin(clock * 4.2 + e.id) * 2.6;
 
   ctx.strokeStyle = EDGE_DARK; ctx.lineWidth = 1.3;
   for (let i = 0; i < 4; i++) {
@@ -220,7 +225,7 @@ function drawNullSentinel(ctx: CanvasRenderingContext2D, e: EnemyEntity, fill: s
 function drawVolatileHusk(ctx: CanvasRenderingContext2D, e: EnemyEntity, fill: string, lookAng: number, clock: number, isHitFlash: boolean): void {
   const r = e.radius;
   const primed = (e.verbState?.primedBlastTimer ?? 0) > 0;
-  const pulse = primed ? 1 + Math.sin(clock * 30) * 0.12 : 1 + Math.sin(clock * 7 + e.id) * 0.04;
+  const pulse = primed ? 1 + Math.sin(clock * 32) * 0.12 : 1 + Math.sin(clock * 8 + e.id) * 0.04;
   const stride = computeStride(e, clock, 16);
   const dark = isHitFlash ? '#ffffff' : shadeHex(fill, -52);
 
@@ -316,11 +321,12 @@ export function drawMissingArticulatedEnemy(
   lookAng: number,
   clock: number,
   isHitFlash: boolean,
+  part?: BodyPart,
 ): boolean {
   switch (e.archetype) {
     case 'aegis_lancer': drawAegisLancer(ctx, e, fill, clock, isHitFlash); return true;
     case 'rift_siphon': drawRiftSiphon(ctx, e, fill, lookAng, clock, isHitFlash); return true;
-    case 'cinder_mortar': drawCinderMortar(ctx, e, fill, lookAng, clock, isHitFlash); return true;
+    case 'cinder_mortar': drawCinderMortar(ctx, e, fill, lookAng, clock, isHitFlash, part); return true;
     case 'phase_stalker': drawPhaseStalker(ctx, e, fill, clock, isHitFlash); return true;
     case 'null_sentinel': drawNullSentinel(ctx, e, fill, lookAng, clock, isHitFlash); return true;
     case 'volatile_husk': drawVolatileHusk(ctx, e, fill, lookAng, clock, isHitFlash); return true;

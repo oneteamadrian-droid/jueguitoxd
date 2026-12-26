@@ -33,7 +33,9 @@ import {
   renderNormalBufferFrame,
 } from './roomNormalMapBake';
 
-export type HybridRuntimeFallbackReason = 'webgl_context_lost' | 'pixi_init_failed';
+import { WebGLHealth, type WebGLFailure } from './webglHealth';
+
+export type HybridRuntimeFallbackReason = WebGLFailure | 'pixi_init_failed';
 export interface HybridRendererOptions {
   readonly fallbackFactory?: (canvas: HTMLCanvasElement) => IGameRenderer;
   readonly webglRendererFactory?: () => WebGLRenderer;
@@ -89,6 +91,7 @@ export class HybridRenderer implements IGameRenderer {
   private deferredEnabled = true;
   private mounted = false;
   private webglReady = false;
+  private health = new WebGLHealth();
   private disposed = false;
   private dpr = 1;
   private initEpoch = 0;
@@ -175,7 +178,7 @@ export class HybridRenderer implements IGameRenderer {
     if (this.mounted) this.dispose();
     if (!this.options.webglRendererFactory && !isWebGLAvailable()) throw new Error('WebGL unavailable for HybridRenderer');
     this.disposed = false; this.canvas = canvas; this.mounted = true;
-    this.fallbackRenderer = null; this.fallbackReason = null; this.webglReady = false;
+    this.fallbackRenderer = null; this.fallbackReason = null; this.webglReady = false; this.health = new WebGLHealth();
     this.updateViewportMetrics();
     const offscreen = this.options.offscreenCanvasFactory ? this.options.offscreenCanvasFactory() : document.createElement('canvas');
     this.offscreenCanvas = offscreen;
@@ -193,6 +196,7 @@ export class HybridRenderer implements IGameRenderer {
       window.visualViewport?.addEventListener('resize', this.handleResize);
     }
     canvas.addEventListener?.('webglcontextlost', this.handleWebGLContextLost, false);
+    canvas.addEventListener?.('webglcontextrestored', this.handleWebGLContextRestored, false);
     this.initWebGLRenderer(canvas);
   }
   private initWebGLRenderer(canvas: HTMLCanvasElement): void {
@@ -206,9 +210,10 @@ export class HybridRenderer implements IGameRenderer {
     void Promise.resolve(init)
       .then(() => {
         if (this.disposed || this.initEpoch !== epoch || this.fallbackRenderer !== null) { this.safeDestroyWebGL(renderer); return; }
+        if (renderer.gl) this.health.watch(renderer.gl);
         this.webglReady = true; this.applyCanvasStyle(); renderer.resize(this.viewportWidth, this.viewportHeight, this.dpr);
       })
-      .catch(() => { if (!this.disposed && this.initEpoch === epoch) this.activateCanvasFallback('pixi_init_failed'); });
+      .catch((error: unknown) => { if (!this.disposed && this.initEpoch === epoch) this.activateCanvasFallback('pixi_init_failed', String(error)); });
   }
 
   private readonly handleResize = (): void => this.resize();
@@ -218,7 +223,8 @@ export class HybridRenderer implements IGameRenderer {
     if (this.orientationRafId !== null) window.cancelAnimationFrame(this.orientationRafId);
     this.orientationRafId = window.requestAnimationFrame(() => { this.orientationRafId = null; this.resize(); });
   };
-  private readonly handleWebGLContextLost = (e: Event): void => { e.preventDefault?.(); this.activateCanvasFallback('webgl_context_lost'); };
+  private readonly handleWebGLContextLost = (e: Event): void => { e.preventDefault?.(); this.health.contextLost(nowMs()); };
+  private readonly handleWebGLContextRestored = (): void => this.health.contextRestored();
 
   private resolveFallbackCanvas(source: HTMLCanvasElement): HTMLCanvasElement {
     try { if (source.getContext('2d')) return source; } catch { /* bound to lost WebGL context */ }
@@ -236,8 +242,9 @@ export class HybridRenderer implements IGameRenderer {
     return source;
   }
 
-  private activateCanvasFallback(reason: HybridRuntimeFallbackReason): boolean {
+  private activateCanvasFallback(reason: HybridRuntimeFallbackReason, detail: string): boolean {
     if (this.fallbackRenderer || !this.canvas) return this.fallbackRenderer !== null;
+    console.warn(`Hybrid renderer: ${reason} (${detail.trim()}). Using the canvas renderer.`);
     this.initEpoch += 1; this.webglReady = false; this.fallbackReason = reason;
     this.destroyTextureAndWebGL(); this.inner?.dispose(); this.inner = null; this.offscreenCanvas = null;
     try {
@@ -344,7 +351,7 @@ export class HybridRenderer implements IGameRenderer {
         biomeId: world.room.biomeId, camX: camProj.aimX, camY: camProj.aimY, timeSec: this.elapsedTimeSec,
         quality: this.bloomQuality, visible: !isHub && !world.runtime.worldRegion, localPlayerHp: me.hp,
       });
-      renderNormalBufferFrame(this.normalBuffer, world, camera, this.viewportWidth, this.viewportHeight, this.bloomQuality, alpha, isHub, camView);
+      renderNormalBufferFrame(this.normalBuffer, world, camera, this.viewportWidth, this.viewportHeight, this.bloomQuality, isHub, camView);
       renderEmissiveBufferFrame(
         this.emissiveBuffer, world, camera, inner.getEnemyVisualState?.() ?? EMPTY_ENEMY,
         this.viewportWidth, this.viewportHeight, alpha, this.elapsedTimeSec, isHub,
@@ -380,15 +387,24 @@ export class HybridRenderer implements IGameRenderer {
     });
 
     let webglMs = 0;
-    if (this.webglRenderer && this.webglReady && this.canvasSource) {
+    if (this.webglRenderer && this.webglReady && this.canvasSource && !this.health.isContextLost) {
       const glStart = nowMs();
       this.canvasSource.update();
       if (deferredActive) {
         this.normalSource?.update();
         this.emissiveSource?.update();
       }
-      this.webglRenderer.render({ container: this.stage, clear: true, clearColor: 0x05070c });
+      try {
+        this.webglRenderer.render({ container: this.stage, clear: true, clearColor: 0x05070c });
+      } catch (error) {
+        this.health.renderThrew(error);
+      }
       webglMs = nowMs() - glStart;
+    }
+    const failure = this.health.failure(nowMs());
+    if (failure && this.activateCanvasFallback(failure.reason, failure.detail)) {
+      // Same frame, other backend: the player never gets an empty one.
+      this.delegate?.render(world, camera, pointer, phase, alpha, 0);
     }
     this.recordTiming(dtSec * 1000, canvasMs, webglMs);
   }
@@ -446,6 +462,7 @@ export class HybridRenderer implements IGameRenderer {
       this.orientationRafId = null;
     }
     this.canvas?.removeEventListener?.('webglcontextlost', this.handleWebGLContextLost, false);
+    this.canvas?.removeEventListener?.('webglcontextrestored', this.handleWebGLContextRestored, false);
     this.baseSprite.filters = [];
     this.deferredLighting.dispose();
     this.parallaxAbyss.dispose();

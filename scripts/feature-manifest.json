@@ -226,6 +226,10 @@
     { "feature": "Act 1 Character Lineup Debug Sheet (?lineup=act1)", "file": "src/debug/lineup/act1Lineup.ts", "symbol": "mountAct1Lineup" },
     { "feature": "Lineup Body Size and Value Metrics", "file": "src/debug/lineup/lineupMetrics.ts", "symbol": "measureBody" },
 
-    { "feature": "Amarra Residents Catalog (Hub People, Voices and Biographies)", "file": "src/data/hubNpcs.ts", "symbol": "HUB_NPCS" }
+    { "feature": "Amarra Residents Catalog (Hub People, Voices and Biographies)", "file": "src/data/hubNpcs.ts", "symbol": "HUB_NPCS" },
+    { "feature": "Baked Actor Atlas (Colour, Shape Normals, Emission, Hit Flash)", "file": "src/renderer/atlas/actorAtlas.ts", "symbol": "drawBakedBody" },
+    { "feature": "Act 1 Enemy Bodies on the Atlas", "file": "src/renderer/atlas/enemyBodies.ts", "symbol": "drawEnemyBody" },
+    { "feature": "Hero Body and Weapon on the Atlas", "file": "src/renderer/atlas/heroBody.ts", "symbol": "drawHeroBody" },
+    { "feature": "Hybrid Renderer Fallback from Real WebGL Errors", "file": "src/renderer/hybrid/webglHealth.ts", "symbol": "WebGLHealth" }
   ]
 }

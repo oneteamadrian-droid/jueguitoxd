@@ -1,3 +1,4 @@
+import { beginActorFrame, clearActorAtlas } from './atlas/actorAtlas';
 import { AESTHETIC_THEMES, BIOME_PALETTES } from '../core/config';
 import type { GamePhase, ResolvedAesthetic } from '../core/types';
 import type { World } from '../core/World';
@@ -358,6 +359,7 @@ export class CanvasRenderer implements IGameRenderer {
       }
     }
     this.clearRoomCaches();
+    clearActorAtlas();
     disposeDramaticLightmapState(this.passState.dramaticLightmap);
     this.mounted = false;
     this.ctx = null;
@@ -422,6 +424,7 @@ export class CanvasRenderer implements IGameRenderer {
     const view = resolveCombatCameraView(ps.cameraChoreography, camera);
     ps.cameraView = view;
     const zoom = view.zoom;
+    beginActorFrame(zoom * ps.dpr);
 
     ctx.save();
     ctx.setTransform(ps.dpr, 0, 0, ps.dpr, 0, 0);

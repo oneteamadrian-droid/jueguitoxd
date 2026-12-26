@@ -3,7 +3,7 @@
  * - Room-space Normal Map is baked once per room geometry/biome (0 ms/frame after bake),
  *   encoding beveled floor reliefs for all 5 biomes plus 2.5D south-facing wall/pillar volumes.
  * - Reusable viewport-sized `normalCanvas` (`1.0x` on `'high'`, `0.5x` on `'low'`) stamps
- *   cached `32x32` radial hemisphere normal domes under hero, enemies, and large props.
+ *   cached `32x32` radial hemisphere normal domes under large props and live actors; baked actors bring their own normals (atlas).
  * STRICT: Pure deterministic visual hash (zero `Math.random()`). Every pixel keeps alpha = 255.
  */
 import { ARENA_CONFIG } from '../../core/config';
@@ -21,7 +21,7 @@ import {
   renderHubNormalPass,
   renderWorldRegionNormalPass,
 } from '../depth/hubAndRegionDeferredOverhaul';
-import { lerp } from '../layers/drawUtils';
+import { drawQueuedActorNormals } from '../atlas/actorFrameQueue';
 
 export const NORMAL_NEUTRAL_RGB = 'rgb(128, 128, 255)';
 export const NORMAL_SOUTH_FACADE_RGB = 'rgb(128, 230, 165)';
@@ -367,7 +367,7 @@ export function ensureNormalBufferSurface(
 
 /** Renders the synchronized opaque Normal Map frame (zero per-frame allocs). */
 export function renderNormalBufferFrame(
-  state: NormalBufferState, world: World, camera: Camera, viewportW: number, viewportH: number, quality: BloomQuality, alpha: number, isHub: boolean,
+  state: NormalBufferState, world: World, camera: Camera, viewportW: number, viewportH: number, quality: BloomQuality, isHub: boolean,
   cameraView?: CombatCameraView | null,
 ): void {
   const ctx = state.ctx;
@@ -419,18 +419,7 @@ export function renderNormalBufferFrame(
     if (ob) ctx.drawImage(dome, ob.x - 28, ob.y - 44, 56, 68);
     const gash = world.room.gashapon;
     if (gash && !gash.exploded) ctx.drawImage(dome, gash.x - 28, gash.y - 42, 56, 64);
-    for (let i = 0; i < world.enemies.length; i++) {
-      const e = world.enemies[i];
-      if (e.dying) continue;
-      const r = e.radius * (e.isBoss ? 1.65 : 1.5);
-      ctx.drawImage(dome, lerp(e.prevX, e.x, alpha) - r, lerp(e.prevY, e.y, alpha) - r * 1.1, r * 2, r * 2);
-    }
-    for (let i = 0; i < world.players.length; i++) {
-      const p = world.players[i];
-      if (p.hp <= 0 && !p.downed) continue;
-      const r = p.radius * 1.65;
-      ctx.drawImage(dome, lerp(p.prevX, p.x, alpha) - r, lerp(p.prevY, p.y, alpha) - r * 1.1, r * 2, r * 2);
-    }
   }
+  drawQueuedActorNormals(ctx, dome);
   ctx.restore();
 }

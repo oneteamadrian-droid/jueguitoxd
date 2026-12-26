@@ -47,7 +47,7 @@ function tracePolygon(ctx: CanvasRenderingContext2D, points: readonly (readonly 
 function drawRepetidor(ctx: CanvasRenderingContext2D, e: EnemyEntity, fill: string, lookAng: number, clock: number, isHitFlash: boolean): void {
   const r = e.radius;
   const channeling = isChanneling(e);
-  const tremor = Math.sin(clock * (channeling ? 58 : 21) + e.id) * (channeling ? 2.1 : 0.7);
+  const tremor = Math.sin(clock * (channeling ? 60 : 24) + e.id) * (channeling ? 2.1 : 0.7);
   const stride = Math.sin(clock * 6 + e.id * 1.9) * Math.min(1, Math.hypot(e.vx, e.vy) / 80) * 2.6;
   const dark = isHitFlash ? HIT_FLASH_HEX : shadeHex(fill, -62);
   const mid = isHitFlash ? HIT_FLASH_HEX : fill;

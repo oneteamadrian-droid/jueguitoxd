@@ -36,6 +36,7 @@ function drawPoly(ctx: CanvasRenderingContext2D, pts: readonly [number, number][
 }
 
 /**
+ * Every motion here is a multiple of 6.2 rad/s once its symmetry is counted, so the baked loop has no seam.
  * Shared high-detail customizable hero sprite renderer used both in-arena
  * (CanvasRenderer.drawPlayer) and in the live zoomed Hero Customizer preview.
  */
@@ -76,7 +77,7 @@ export function drawCharacterSprite(
     ctx.fillRect(9, -6, 7, 17);
     ctx.strokeRect(9, -6, 7, 17);
 
-    const flameLen = (dashing ? 11 : 5) + Math.sin(clock * 28) * 2;
+    const flameLen = (dashing ? 11 : 5) + Math.sin(clock * 31) * 2;
     ctx.fillStyle = visorGlow;
     ctx.beginPath();
     ctx.moveTo(-15, 11);
@@ -137,7 +138,7 @@ export function drawCharacterSprite(
     ctx.stroke();
   } else if (appearance.backGear === 'halo_ring') {
     // Floating rotating geometric orbital ring
-    const ringSpin = clock * 2.2;
+    const ringSpin = clock * (6.2 / 3);
     ctx.strokeStyle = INK;
     ctx.lineWidth = 4.2;
     ctx.beginPath();
@@ -279,7 +280,7 @@ export function drawCharacterSprite(
     ctx.fillStyle = visorGlow;
     ctx.fillRect(-9 + aimX * 1.6, -11 + aimY * 1.0, 18, 2.5);
     ctx.fillStyle = '#ffffff';
-    const scanX = Math.sin(clock * 5) * 4.5 + aimX * 2;
+    const scanX = Math.sin(clock * 6.2) * 4.5 + aimX * 2;
     ctx.fillRect(scanX - 2, -11.5 + aimY * 1.0, 4, 3.5);
   } else if (appearance.helmet === 'knight') {
     ctx.fillStyle = armorLight;
@@ -344,7 +345,7 @@ function drawClassInsignia(
     // Floating rotating violet/gold runic crown halo behind head
     ctx.save();
     ctx.translate(0, -14);
-    ctx.rotate(clock * 1.9);
+    ctx.rotate(clock * (6.2 / 4));
     ctx.strokeStyle = INK;
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -376,7 +377,7 @@ function drawClassInsignia(
     ctx.fillRect(11, -11, 6, 13);
     ctx.strokeRect(11, -11, 6, 13);
     ctx.fillStyle = '#4ade80';
-    const lvl = 7 + Math.sin(clock * 6) * 1.5;
+    const lvl = 7 + Math.sin(clock * 6.2) * 1.5;
     ctx.fillRect(-15.5, 1 - lvl, 3, lvl);
     ctx.fillRect(12.5, 1 - lvl, 3, lvl);
     ctx.fillStyle = '#a3e635';
@@ -388,7 +389,7 @@ function drawClassInsignia(
     // Chrono Warden: spinning cyan/brass astrolabe ring & floating clock needles
     ctx.save();
     ctx.translate(0, -4);
-    ctx.rotate(-clock * 2.1);
+    ctx.rotate(-clock * 3.1);
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3.8;
     ctx.beginPath();

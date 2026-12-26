@@ -4,7 +4,8 @@
  * damage chromatic aberration, reactive vignette, low-HP crimson-dark edge tension,
  * and subtle `lava`/`void` heat-rift shimmer with zero per-frame allocations.
  */
-import { defaultFilterVert, Filter, GlProgram, UniformGroup } from 'pixi.js';
+import { Filter, UniformGroup } from 'pixi.js';
+import { createHybridGlProgram } from './hybridGlProgram';
 import type { BiomeId } from '../../core/types';
 import type { BloomQuality } from '../../data/visualPalette';
 import { isCosmeticFeatureEnabled } from '../../systems/atmosphereAndCamera';
@@ -218,11 +219,7 @@ export function createCinematicAtmosphereFilter(
   });
 
   const filter = new Filter({
-    glProgram: GlProgram.from({
-      vertex: defaultFilterVert,
-      fragment: CINEMATIC_ATMOSPHERE_FRAG,
-      name: 'hybrid-cinematic-atmosphere',
-    }),
+    glProgram: createHybridGlProgram('hybrid-cinematic-atmosphere', CINEMATIC_ATMOSPHERE_FRAG),
     resources: { cinematicUniforms: uniforms },
     resolution: 1,
   });

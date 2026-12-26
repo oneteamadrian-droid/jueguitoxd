@@ -3,7 +3,8 @@
  * Supports up to 4 concurrent expanding rings with subtle chromatic fringe on the wave crest,
  * rate-limiting so frantic fights stay crisp, and automatic idle bypass when active count === 0.
  */
-import { defaultFilterVert, Filter, GlProgram, UniformGroup } from 'pixi.js';
+import { Filter, UniformGroup } from 'pixi.js';
+import { createHybridGlProgram } from './hybridGlProgram';
 
 export const MAX_SHOCKWAVES = 4;
 
@@ -269,11 +270,7 @@ export function createShockwaveFilter(): ShockwaveFilterHandle {
     uWaveParams: { value: paramsData, type: 'vec4<f32>', size: MAX_SHOCKWAVES },
   });
   const filter = new Filter({
-    glProgram: GlProgram.from({
-      vertex: defaultFilterVert,
-      fragment: SHOCKWAVE_FRAG,
-      name: 'hybrid-shockwave',
-    }),
+    glProgram: createHybridGlProgram('hybrid-shockwave', SHOCKWAVE_FRAG),
     resources: { shockwaveUniforms: uniforms },
     resolution: 1,
   });
