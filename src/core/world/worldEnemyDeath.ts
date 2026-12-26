@@ -10,7 +10,6 @@ import { onEquipmentEnemyKilled } from '../../systems/rpg/equipmentCombatHooks';
 import { onSynergyEnemyKilled } from '../../systems/synergyCombatHooks';
 import { onDecisionEnemyKilled } from '../../systems/decisionNodeEffects';
 import { onRivalHunterKilled } from '../../systems/factionWorldState';
-import { onFallenEchoKilled } from '../../systems/fallenEchoSystem';
 import { getEchoNameId, tryHoldEchoDeath } from '../../systems/echoWavering';
 import { onArenaBossDefeated } from '../../systems/enemyAI/arenaBossAI';
 import { onRiftPressureEnemyKilled } from '../../systems/riftPressureRuntime';
@@ -109,7 +108,6 @@ export function finalizeEnemyDeath(
   onSynergyEnemyKilled(world, world.player, enemy, finalDamage);
   onDecisionEnemyKilled(world, enemy);
   onRivalHunterKilled(world, enemy);
-  onFallenEchoKilled(world, enemy);
   onCrucibleEnemyKilled(world, world.player, enemy);
   if (enemy.isBoss) onArenaBossDefeated(world, enemy);
   const ws = getCachedWorldSaveV2();

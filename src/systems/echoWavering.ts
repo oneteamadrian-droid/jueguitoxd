@@ -12,7 +12,12 @@ import { emitCombatPresentationFx } from '../core/net/combatPresentationFx';
 import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
 import type { EnemyEntity, PlayerEntity, Vec2 } from '../core/types';
 import type { World } from '../core/World';
+import { ACT1_TEXTS, allyEchoNeedsFact } from '../data/act1Rooms';
 import { ECHO_NAME_RULES, type EchoNameId } from '../data/echoNames';
+import { isSquadAllyId } from '../data/squadAllies';
+import { getPalette } from '../data/visualPalette';
+import { hasStoryFact } from '../core/narrative/storyFacts';
+import { getNarrativeMemory } from '../core/save/worldSaveStore';
 import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
 import { ensureEchoNamesRunState, recordRestedName, updateNamePlatePickup } from './echoNamesSystem';
 import { releaseAttackToken } from './enemyAI/enemyAITactics';
@@ -162,6 +167,20 @@ function restEcho(
   world.bus.emit('echoNameRested', { nameId, x: e.x, y: e.y });
 }
 
+/**
+ * Rule 7: an echo rests only with its name and a true memory, and it may refuse. Returns the line it answers
+ * with when it refuses, or null when it lets go. Lía needs her plate; Ilsa needs her letter to have been read.
+ */
+export function resolveRestRefusal(nameId: EchoNameId, storage?: RunSaveStorageLike | null): string | null {
+  const memory = getNarrativeMemory(storage);
+  if (nameId === 'lia_estevez') return memory.knownNames.includes(nameId) ? null : ACT1_TEXTS.liaRefuses;
+  if (isSquadAllyId(nameId)) {
+    const fact = allyEchoNeedsFact(nameId);
+    return fact && !hasStoryFact(memory, fact) ? ACT1_TEXTS.ilsaRefuses : null;
+  }
+  return null;
+}
+
 /** Host/solo tick: plate pickup, then the outcome of every wavering echo. */
 export function updateEchoNamesSystem(world: World, dt: number, storage?: RunSaveStorageLike | null): void {
   if (world.netRole === 'client' || dt <= 0) return;
@@ -182,8 +201,18 @@ export function updateEchoNamesSystem(world: World, dt: number, storage?: RunSav
     // Several witnesses recognize together but never faster.
     st.recognizeSec = witnesses.length > 0 ? st.recognizeSec + dt : 0;
     if (st.recognizeSec >= ECHO_NAME_RULES.recognizeSec - TIMER_EPSILON) {
-      restEcho(world, e, st.nameId, witnesses, storage);
-      continue;
+      const refusal = resolveRestRefusal(st.nameId, storage);
+      if (!refusal) {
+        restEcho(world, e, st.nameId, witnesses, storage);
+        continue;
+      }
+      world.spawnFloatingText(e.x, e.y - e.radius - 28, refusal, getPalette(world.room.biomeId).ui, 'callout', 1.0);
+      st.recognizeSec = 0;
+      // A fallen ally that refuses gets back up, like a timeout; Lía just stays where she is.
+      if (e.fallenEchoAllyId) {
+        reviveEcho(world, e, st);
+        continue;
+      }
     }
     st.waverRemaining -= dt;
     if (st.waverRemaining <= TIMER_EPSILON) reviveEcho(world, e, st);

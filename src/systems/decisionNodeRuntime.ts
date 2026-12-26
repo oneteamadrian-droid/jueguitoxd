@@ -89,6 +89,8 @@ export interface ActiveDecisionModalState {
   eventId?: ReactiveEventId;
   incursionProfile?: IncursionProfileId;
   squadAllyId?: SquadAllyId;
+  /** Act 1 gate: both battery switches are cut, so the third exit is offered. */
+  batteriesExit?: boolean;
   ownerSlot?: number;
   vote?: CoopDecisionVoteState | null;
 }

@@ -449,6 +449,7 @@ export interface GameEvents extends Record<string, unknown> {
   echoNameRested: { nameId: EchoNameId; x: number; y: number };
   combatPresentation: CombatPresentationFx;
   fallenEchoSpawned: { enemyId: number; allyId: SquadAllyId; name: string; x: number; y: number };
+  act1RoomCue: { cue: 'act1_battery_seen' | 'act1_batteries_chosen' | 'act1_brun_call' | 'act1_brun_call_lure' };
   playerDashed: { x: number; y: number; dirX: number; dirY: number };
   playerDamaged: { amount: number; remainingHp: number; slot?: number };
   playerDowned: { slot: number; x: number; y: number };

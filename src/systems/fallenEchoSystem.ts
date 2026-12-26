@@ -1,23 +1,20 @@
 /**
  * Fallen Echo Return System (`ECO DE ILSA` / `ECO DE TEO`):
- * - When `NarrativeMemory.fallenAllies` contains `ilsa` and/or `teo`, the Rift sends a sacrificed
- *   squad ally back as a named elite (`noHpBloat: true`) at most once per run in a combat room
- *   at Stage 1-3+ or any Act 2+ combat room (solo & co-op host only).
+ * - Only allies that had already fallen when the run began come back: the run of the sacrifice never sees
+ *   its own echo. The Rift sends one back as a named elite (`noHpBloat: true`) at most once per run, in one of
+ *   the first three eligible combat rooms (Stage 1-3+ or any Act 2+ combat room), picked by the seed.
  * - Selection and spawn use local `SeededRng` streams (never consuming `world.rng` / `world.rngs`).
- * - Eco de Ilsa: every 6.5s projects a 1.0s directional glitch-shield pulse (radius 72) that
- *   destroys incoming player projectiles while advancing.
- * - Eco de Teo: every 6.5s lobs a telegraphed satchel charge toward the player (0.85s fuse,
- *   radius 76, deals 1 HP to player).
- * - On defeat: drops +6 blacksmith slag (via `resolveBlacksmithSlagDrop` + `grantCraftMaterials`)
- *   and triggers the verbatim `fallen_echo_kill` radio comm without removing the ally from `fallenAllies`.
- * - An ally whose name already rests (`restedNames`) never spawns again, yet stays in `fallenAllies`.
+ * - Eco de Ilsa: every 6.5s raises a 1.0s frontal glitch-shield arc (140 degrees, radius 72) while advancing; it
+ *   destroys player projectiles entering from the front only, so flanking shots pass.
+ * - Eco de Teo: every 6.5s lobs a satchel charge that flies 0.4s to where the player stood, then burns a 0.85s
+ *   fuse on the ground: 1 HP to players and 28 damage to Noise enemies inside radius 76.
+ * - Finishing it gives ordinary elite loot only; recognizing it is the other way out (`echoWavering.ts`).
+ * - It never leaves `fallenAllies`; an ally whose name already rests (`restedNames`) never comes back.
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
 import { resolveWorldDifficultyContext } from '../core/difficultyCurve';
 import type { NarrativeMemory } from '../core/narrative/narrativeMemory';
 import { emitCombatPresentationFx } from '../core/net/combatPresentationFx';
-import { grantCraftMaterials } from '../core/rpg/blacksmithCrafting';
-import { updateCachedRpgProfile } from '../core/rpg/rpgPersistence';
 import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
 import { getNarrativeMemory } from '../core/save/worldSaveStore';
 import type { EnemyArchetype, EnemyEntity } from '../core/types';
@@ -26,9 +23,8 @@ import { FALLEN_ECHO_NAMES, isSquadAllyId, type SquadAllyId } from '../data/squa
 import { ELEMENTAL_LIGHT_HEX } from '../data/visualPalette';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
-import { isEchoWavering } from './echoWavering';
+import { getEchoNameId, isEchoWavering } from './echoWavering';
 import { ensureSafeSpawnClearance } from './encounterDirector';
-import { resolveBlacksmithSlagDrop } from './riftPressureRuntime';
 
 export const FALLEN_ECHO_ARCHETYPES: Readonly<Record<SquadAllyId, EnemyArchetype>> = {
   ilsa: 'lancer',
@@ -40,16 +36,23 @@ export const FALLEN_ECHO_ILSA_PULSE = {
   durationSec: 1.0,
   radius: 72,
   advanceSpeed: 135,
+  /** Full width of the frontal shield, facing the nearest player. */
+  arcDeg: 140,
 } as const;
 
 export const FALLEN_ECHO_TEO_SATCHEL = {
   cooldownSec: 6.5,
+  /** Visible lob before the charge lands; the fuse only starts burning on the ground. */
+  flightSec: 0.4,
   fuseSec: 0.85,
   radius: 76,
   damage: 1 as const,
+  /** Teo always cleared rooms: his echo's charge still hurts the Noise around it. */
+  noiseDamage: 28,
 } as const;
 
-export const FALLEN_ECHO_SLAG_REWARD = 6 as const;
+/** The seed picks one of the first this-many eligible combat rooms of the run. */
+export const FALLEN_ECHO_ROOM_WINDOW = 3;
 const INITIAL_ABILITY_DELAY_SEC = 1.5;
 
 export interface FallenEchoSatchelCharge {
@@ -68,35 +71,58 @@ export interface FallenEchoRunState {
   spawnedThisRun: boolean;
   spawnedAllyId: SquadAllyId | null;
   pendingCharges: FallenEchoSatchelCharge[];
+  /** Allies already fallen when this run began; a sacrifice made during the run waits for the next one. */
+  fallenAtRunStart: SquadAllyId[];
+  /** Eligible combat rooms entered so far this run. */
+  eligibleRoomsSeen: number;
+  /** 0-based eligible room where the echo appears, picked by the seed. */
+  targetEligibleRoom: number;
 }
 
-export interface FallenEchoKillRewardResult {
-  readonly awarded: boolean;
-  readonly allyId: SquadAllyId | null;
-  readonly slag: number;
+function pickTargetEligibleRoom(seed: string): number {
+  return new SeededRng(`${seed.trim().toUpperCase()}:fallen_echo_room`).int(0, FALLEN_ECHO_ROOM_WINDOW - 1);
 }
 
-export function createDefaultFallenEchoRunState(): FallenEchoRunState {
+function toAllyIds(raw: readonly unknown[] | undefined): SquadAllyId[] {
+  const out: SquadAllyId[] = [];
+  for (const id of raw ?? []) if (isSquadAllyId(id) && !out.includes(id)) out.push(id);
+  return out;
+}
+
+export function createDefaultFallenEchoRunState(
+  seed = '',
+  fallenAtRunStart: readonly string[] = [],
+): FallenEchoRunState {
   return {
     spawnedThisRun: false,
     spawnedAllyId: null,
     pendingCharges: [],
+    fallenAtRunStart: toAllyIds(fallenAtRunStart),
+    eligibleRoomsSeen: 0,
+    targetEligibleRoom: pickTargetEligibleRoom(seed),
   };
 }
 
+/** Runs saved before the run-start snapshot existed fall back to the save's current fallen list. */
 export function sanitizeFallenEchoRunState(raw: unknown): FallenEchoRunState | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
   const r = raw as Partial<FallenEchoRunState>;
+  const target = Number(r.targetEligibleRoom);
+  const seen = Number(r.eligibleRoomsSeen);
   return {
     spawnedThisRun: Boolean(r.spawnedThisRun),
     spawnedAllyId: isSquadAllyId(r.spawnedAllyId) ? r.spawnedAllyId : null,
     pendingCharges: [],
+    fallenAtRunStart: Array.isArray(r.fallenAtRunStart) ? toAllyIds(r.fallenAtRunStart) : toAllyIds(getNarrativeMemory().fallenAllies),
+    eligibleRoomsSeen: Number.isFinite(seen) && seen >= 0 ? Math.floor(seen) : 0,
+    targetEligibleRoom: Number.isFinite(target) ? Math.max(0, Math.min(FALLEN_ECHO_ROOM_WINDOW - 1, Math.floor(target))) : 0,
   };
 }
 
-function ensureFallenEchoRunState(world: World): FallenEchoRunState {
+/** Creates the run state on the first combat room of the run, snapshotting who had already fallen. */
+function ensureFallenEchoRunState(world: World, storage?: RunSaveStorageLike | null): FallenEchoRunState {
   if (!world.runtime.fallenEcho) {
-    world.runtime.fallenEcho = createDefaultFallenEchoRunState();
+    world.runtime.fallenEcho = createDefaultFallenEchoRunState(world.seed, getNarrativeMemory(storage).fallenAllies);
   }
   return world.runtime.fallenEcho;
 }
@@ -134,12 +160,18 @@ export function maybeSpawnFallenEcho(
   world: World,
   storage?: RunSaveStorageLike | null,
 ): EnemyEntity | null {
-  if (!isFallenEchoEligibleRoom(world)) return null;
-  const state = ensureFallenEchoRunState(world);
-  if (state.spawnedThisRun) return null;
+  if (world.netRole === 'client') return null;
+  const state = ensureFallenEchoRunState(world, storage);
+  if (state.spawnedThisRun || !isFallenEchoEligibleRoom(world)) return null;
+  const roomIndex = state.eligibleRoomsSeen;
+  state.eligibleRoomsSeen += 1;
+  if (roomIndex !== state.targetEligibleRoom) return null;
 
   const memory = getNarrativeMemory(storage);
-  const allyId = selectFallenEchoAlly(world.seed, memory);
+  const allyId = selectFallenEchoAlly(world.seed, {
+    fallenAllies: state.fallenAtRunStart,
+    restedNames: memory.restedNames,
+  });
   if (!allyId) return null;
 
   const diff = resolveWorldDifficultyContext(world);
@@ -189,12 +221,21 @@ export function maybeSpawnFallenEcho(
   return echo;
 }
 
-function sweepFallenIlsaShieldPulse(world: World, echo: EnemyEntity): number {
+/** True when a point lies inside the frontal shield arc centred on `facing`. */
+export function isInsideIlsaShieldArc(echoX: number, echoY: number, facing: number, x: number, y: number): boolean {
+  const half = (FALLEN_ECHO_ILSA_PULSE.arcDeg * Math.PI) / 360;
+  let diff = Math.atan2(y - echoY, x - echoX) - facing;
+  diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+  return Math.abs(diff) <= half;
+}
+
+function sweepFallenIlsaShieldPulse(world: World, echo: EnemyEntity, facing: number): number {
   let cleared = 0;
   const r = FALLEN_ECHO_ILSA_PULSE.radius;
   world.projectiles.forEachActive((proj) => {
     if (proj.owner !== 'player' || !proj.active) return;
     if (Math.hypot(proj.x - echo.x, proj.y - echo.y) > r + proj.radius) return;
+    if (!isInsideIlsaShieldArc(echo.x, echo.y, facing, proj.x, proj.y)) return;
     const px = proj.x;
     const py = proj.y;
     world.projectiles.release(proj);
@@ -213,6 +254,13 @@ function detonateFallenEchoSatchel(world: World, charge: FallenEchoSatchelCharge
     world.withPlayer(p, () => {
       world.damagePlayer(charge.damage, 'Eco de Teo (Carga)');
     });
+  }
+  // Noise only: names, echoes that are still someone, and bosses are never caught in it.
+  for (let i = 0; i < world.enemies.length; i++) {
+    const e = world.enemies[i];
+    if (e.dying || e.hp <= 0 || e.isBoss || e.id === charge.ownerEnemyId || getEchoNameId(e)) continue;
+    if (Math.hypot(e.x - charge.targetX, e.y - charge.targetY) > charge.radius + e.radius) continue;
+    world.damageEnemy(e, FALLEN_ECHO_TEO_SATCHEL.noiseDamage, 0, 0, false);
   }
 }
 
@@ -277,7 +325,7 @@ export function updateFallenEchoSystem(world: World, dt: number): void {
           clampEntityToArena(e, world.room);
           e.angle = angToPlayer;
         }
-        sweepFallenIlsaShieldPulse(world, e);
+        sweepFallenIlsaShieldPulse(world, e, st.shieldAngle);
       }
     } else if (e.fallenEchoAllyId === 'teo') {
       if (st.cooldown <= 0) {
@@ -289,8 +337,8 @@ export function updateFallenEchoSystem(world: World, dt: number): void {
           startY: e.y,
           targetX: target.x,
           targetY: target.y,
-          fuseRemaining: FALLEN_ECHO_TEO_SATCHEL.fuseSec,
-          fuseTotal: FALLEN_ECHO_TEO_SATCHEL.fuseSec,
+          fuseRemaining: FALLEN_ECHO_TEO_SATCHEL.flightSec + FALLEN_ECHO_TEO_SATCHEL.fuseSec,
+          fuseTotal: FALLEN_ECHO_TEO_SATCHEL.flightSec + FALLEN_ECHO_TEO_SATCHEL.fuseSec,
           radius: FALLEN_ECHO_TEO_SATCHEL.radius,
           damage: FALLEN_ECHO_TEO_SATCHEL.damage,
         });
@@ -298,28 +346,4 @@ export function updateFallenEchoSystem(world: World, dt: number): void {
       }
     }
   }
-}
-
-/**
- * Awards +6 blacksmith slag (via `resolveBlacksmithSlagDrop` + `grantCraftMaterials`) on Fallen Echo defeat.
- * Never removes the ally from `NarrativeMemory.fallenAllies` (death is permanent in the cycle).
- */
-export function onFallenEchoKilled(world: World, enemy: EnemyEntity): FallenEchoKillRewardResult {
-  if (!enemy.fallenEchoAllyId || world.netRole === 'client') {
-    return { awarded: false, allyId: null, slag: 0 };
-  }
-  const allyId = enemy.fallenEchoAllyId;
-  const slag = resolveBlacksmithSlagDrop(world, FALLEN_ECHO_SLAG_REWARD);
-  const next = grantCraftMaterials(world.rpgProfile, { slag_shard: slag });
-  world.rpgProfile = updateCachedRpgProfile(next);
-
-  emitCombatPresentationFx(world, {
-    type: 'echo_reward',
-    x: enemy.x,
-    y: enemy.y,
-    kind: allyId,
-    radius: enemy.radius,
-    value: slag,
-  });
-  return { awarded: true, allyId, slag };
 }

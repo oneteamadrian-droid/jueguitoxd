@@ -58,6 +58,7 @@ import {
   resolveSquadBreachDecision,
 } from '../../systems/squadAllySystem';
 import { radioOnSquadDecision } from './controllerRadioComms';
+import { chooseAct1BatteriesExit, isAct1BatteriesExitOpen } from '../../systems/act1RoomsSystem';
 import { skipCurrentScene } from './controllerScenes';
 
 export type DecisionActionPayload =
@@ -86,7 +87,7 @@ export type DecisionActionPayload =
   | { kind: 'tactical_ping'; pingKind?: TacticalPingKind; x?: number; y?: number }
   | { kind: 'complete_onboarding'; cueId: DiegeticCueId }
   | { kind: 'reset_onboarding' }
-  | { kind: 'resolve_squad_breach'; choice: 'preserve' | 'sacrifice' }
+  | { kind: 'resolve_squad_breach'; choice: 'preserve' | 'sacrifice' | 'batteries' }
   | { kind: 'skip_scene' }
   | CrucibleDecisionAction;
 
@@ -145,12 +146,17 @@ function applySquadBreachChoice(
   ctrl: GameController,
   state: ControllerState,
   outcome: 'preserved' | 'sacrificed',
+  batteries = false,
 ): boolean {
   const ds = ensureDecisionWorldState(ctrl.world);
   const res = resolveSquadBreachDecision(ctrl.world, outcome);
   if (!res.ok || !res.allyId) return false;
   ds.activeModal = null;
-  if (outcome === 'preserved') {
+  if (batteries) {
+    chooseAct1BatteriesExit(ctrl.world);
+    ctrl.audio.playSynergyActivated();
+    notify(state, `✦ Baterías apagadas · ${SQUAD_ALLY_MAP[res.allyId].name} sigue contigo`);
+  } else if (outcome === 'preserved') {
     ctrl.audio.playSynergyActivated();
     notify(state, `✦ ${SQUAD_ALLY_MAP[res.allyId].name} aguanta la puerta (-30% CD)`);
   } else {
@@ -172,6 +178,7 @@ export function openDecisionSquadBreach(ctrl: GameController, state: ControllerS
     kind: 'squad_breach',
     nodeId: SQUAD_BREACH_DECISION.nodeId,
     squadAllyId: allyId,
+    batteriesExit: isAct1BatteriesExitOpen(ctrl.world),
     vote: null,
   };
   ctrl.input.clearAll();
@@ -280,7 +287,9 @@ export function dispatchDecisionAction(
   }
   if (action.kind === 'resolve_squad_breach') {
     const outcome = action.choice === 'sacrifice' ? 'sacrificed' : 'preserved';
-    return { ok: applySquadBreachChoice(ctrl, state, outcome) };
+    const batteries = action.choice === 'batteries' && isAct1BatteriesExitOpen(ctrl.world);
+    if (action.choice === 'batteries' && !batteries) return { ok: false };
+    return { ok: applySquadBreachChoice(ctrl, state, outcome, batteries) };
   }
   if (action.kind === 'open_shrine') {
     openDecisionShrine(ctrl, state, action.nodeId);

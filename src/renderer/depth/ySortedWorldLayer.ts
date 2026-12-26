@@ -4,6 +4,7 @@
  * sanctuary stations, NPCs, weapon pedestals, pickups, turrets, companion pet, enemies,
  * and players by footY with stable tie-breaking and localized player occlusion translucency.
  */
+import { drawAct1RoomProps } from '../layers/act1RoomsLayer';
 import type { AestheticThemeConfig, BiomePalette } from '../../core/config';
 import type { BiomeId, ObstacleRect, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
@@ -268,6 +269,14 @@ export function buildRoomYSortQueue(
     });
   }
 
+  if (world.runtime.act1Rooms?.propsRevealed) {
+    queue.push({
+      footY: world.room.height * 0.3,
+      subLayer: SORT_SUBLAYER.prop,
+      stableId: 79998,
+      draw: (ctx) => drawAct1RoomProps(ctx, world, clock),
+    });
+  }
   // 8. Enemies (with visual Z leap/hover & grounded contact shadows)
   if ((world.runtime.fallenEcho?.pendingCharges.length ?? 0) > 0) {
     queue.push({

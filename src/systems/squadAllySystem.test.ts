@@ -259,6 +259,8 @@ test('3) Breach decision, radio queue & NarrativeMemory: Preserve (-30% CD, save
 
   // Stage 1-2 exit clear triggers breach decision once
   const stage2 = beginStageExpedition(world, 'act_1_bastion', 2);
+  // Entering Stage 1-2 also brings Brun's call for help (order 6); it is not part of the breach.
+  assert.deepEqual(drainRadio().filter((id) => !id.endsWith('brun_call')), []);
   stage2.currentNodeId = stage2.exitNodeId;
   onStageRoomCleared(world);
   assert.equal(shouldOpenSquadBreachDecision(world), true);

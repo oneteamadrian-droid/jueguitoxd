@@ -5,7 +5,6 @@ import { EventBus } from '../engine/EventBus';
 import { SnapshotDeltaDecoder, SnapshotDeltaEncoder } from '../engine/net/netSnapshotCodec';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
-import { onFallenEchoKilled } from '../systems/fallenEchoSystem';
 import { createSquadAllyEntity, resolveSquadBreachDecision } from '../systems/squadAllySystem';
 import { scheduleNextCombatWave, updateDynamicWaveDirector } from '../systems/waveDirector';
 import { handleNetSnapshot } from './controller/controllerCoopClient';
@@ -179,10 +178,5 @@ test('2) reinforcement burst, breach decision and Fallen Echo slag replay on gue
   const closed = mirrors('breach_sacrificed', 1, () => assert.ok(resolveSquadBreachDecision(w, 'sacrificed').ok));
   assert.match(closed[0], /COMPUERTA CERRADA/);
 
-  // (c) Fallen Echo reward.
-  const echo = createEnemy(w.allocId(), 'lancer', { x: 400, y: 300 }, 1, new SeededRng('cues'), { isElite: true });
-  echo.fallenEchoAllyId = 'teo';
-  const slag = mirrors('echo_reward', 1, () => assert.equal(onFallenEchoKilled(w, echo).slag, 6));
-  assert.match(slag[0], /\+6 ESCORIA · ECO DE TEO/);
   resetWorldSaveV2CacheForTest(null);
 });

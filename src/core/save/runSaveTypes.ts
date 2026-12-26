@@ -23,6 +23,7 @@ import type { ReactiveEventId } from '../../data/reactiveEvents';
 import type { CrucibleRunSavePayload } from '../crucibleEndgameTypes';
 import type { SquadAllyRunState } from '../../systems/squadAllySystem';
 import type { FallenEchoRunState } from '../../systems/fallenEchoSystem';
+import type { Act1RoomsRunState } from '../../systems/act1RoomsSystem';
 
 export const RUN_SAVE_SCHEMA_VERSION = 1 as const;
 export const RUN_SAVE_STORAGE_KEY = 'jueguitoxd.runSuspend.v1';
@@ -136,4 +137,6 @@ export interface RunSuspendSaveV1 {
   squadAlly?: SquadAllyRunState | null;
   /** Optional Fallen Echo once-per-run state (backward-compatible). */
   fallenEcho?: FallenEchoRunState | null;
+  /** Optional Act 1 recorded rooms progress (backward-compatible). */
+  act1Rooms?: Act1RoomsRunState | null;
 }

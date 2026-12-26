@@ -192,7 +192,8 @@ test('2) Delta encoding clears telegraphs, charges, echoes and the ally as soon 
   // Markers become enemies, both satchels detonate and the Echo dies.
   updateDynamicWaveDirector(host, 1);
   updateSquadAllySystem(host, 1);
-  updateFallenEchoSystem(host, 1);
+  // The Echo's charge flies 0.4s before its 0.85s fuse starts burning.
+  updateFallenEchoSystem(host, 1.3);
   host.enemies = host.enemies.filter((e) => e !== echo);
   const ended = sync().wire;
   assert.equal(ended.wt, undefined);
@@ -264,7 +265,8 @@ test('3) netFxPipeline replays reinforcement, squad ally and Fallen Echo FX on g
 
   // Fallen Echo abilities.
   const ilsa = addEnemy(host, 'ilsa');
-  shoot('player', ilsa);
+  // Shot from the side facing the squad: the frontal shield only covers its front.
+  shoot('player', { x: ilsa.x - 60, y: ilsa.y });
   mirrors(['echo_shield', 'echo_shield_block'], () => updateFallenEchoSystem(host, 1 / 60));
   assert.equal(guest.shockwaves[0].maxRadius, FALLEN_ECHO_ILSA_PULSE.radius);
   host.enemies = [];
@@ -272,7 +274,7 @@ test('3) netFxPipeline replays reinforcement, squad ally and Fallen Echo FX on g
   mirrors(['echo_charge'], () => updateFallenEchoSystem(host, 1 / 60));
   host.enemies = [];
   for (const p of host.players) p.y += 400;
-  mirrors(['echo_blast'], () => updateFallenEchoSystem(host, FALLEN_ECHO_TEO_SATCHEL.fuseSec + 0.01));
+  mirrors(['echo_blast'], () => updateFallenEchoSystem(host, FALLEN_ECHO_TEO_SATCHEL.flightSec + FALLEN_ECHO_TEO_SATCHEL.fuseSec + 0.01));
 
   // An Echo in the opening room of an expedition spawns before the run-start reset of the FX buffer.
   resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(2));
@@ -280,6 +282,7 @@ test('3) netFxPipeline replays reinforcement, squad ally and Fallen Echo FX on g
   const opening = createWorld('PARITY-OPENING', 'host');
   const fxBuffer: NetFxEvent[] = [{ type: 'shield_break', x: 1, y: 1 }];
   bindHostFxCollector(opening, fxBuffer, () => true);
+  opening.runtime.fallenEcho = { ...createDefaultFallenEchoRunState(opening.seed, ['ilsa']), targetEligibleRoom: 0 };
   beginStageExpedition(opening, 'act_2_crucible', 1);
   const spawned = opening.enemies.find((e) => e.fallenEchoAllyId);
   assert.ok(spawned);
