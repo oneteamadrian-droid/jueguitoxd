@@ -15,7 +15,7 @@
 | 3 | Visual bible | Done | #102 (359e0f3) | `docs/art/VISUAL_BIBLE.md` and the `?lineup=act1` sheet |
 | 3b | Narrative bible | Done | #103 (6aa7301) | `docs/lore/BIBLE.md` and its sibling files; second Architect renamed to el Maestro de Hornada |
 | 3c | Game audit against the bible, plus `docs/ROADMAP.md` | Done | #104 (a7b976f) | Text that broke canon fixed; `src/data/canonText.test.ts` guards it; open rows stay in section 3 of `docs/lore/MECHANICS.md` |
-| 4 | Renderer fix and atlas bake | In review | #PRNUM | Default renderer visible again, automatic canvas fallback, actors on an atlas with normals from their own shape |
+| 4 | Renderer fix and atlas bake | In review | #105 | Default renderer visible again, automatic canvas fallback, actors on an atlas with normals from their own shape |
 | 5 | Act 1 character redesign | Next | | |
 | 6 | Impact table | Pending | | |
 | 7 | Synth radio voice | Pending | | |
