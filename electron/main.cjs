@@ -152,7 +152,7 @@ async function createWindow() {
     height: 840,
     minWidth: 960,
     minHeight: 620,
-    title: 'Solo un Roguelike Normal — oneteamadrian',
+    title: 'Atem: Echoes — oneteamadrian',
     backgroundColor: '#120e16',
     autoHideMenuBar: true,
     icon: fs.existsSync(iconPath) ? iconPath : undefined,

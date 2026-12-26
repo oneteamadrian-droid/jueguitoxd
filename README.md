@@ -1,6 +1,6 @@
-# jueguitoxd
+# Atem: Echoes
 
-Juego de acción roguelike con simulación determinista, progresión RPG, campaña, Ciudad-Hub y cooperativo de 1 a 4 jugadores. El nombre del paquete y del servicio todavía aparece como `solo-un-roguelike-normal` en parte de la configuración.
+Juego de acción roguelike con simulación determinista, progresión RPG, campaña, Ciudad-Hub y cooperativo de 1 a 4 jugadores. El paquete npm, el servicio de Render y el `id` de la PWA conservan el identificador técnico `solo-un-roguelike-normal` para no romper instalaciones ni despliegues.
 
 Este README es la entrada rápida al repositorio. Para reglas de trabajo y detalles técnicos, consulta la documentación enlazada abajo.
 

@@ -161,7 +161,7 @@ export async function createAppServer(options: ServerOptions = {}): Promise<AppS
           currentBindHost = targetHost;
           PORT = boundPort;
           if (options.port === undefined) {
-            console.log(`[Server] Solo un Roguelike Normal running at http://${currentBindHost}:${PORT}`);
+            console.log(`[Server] Atem: Echoes running at http://${currentBindHost}:${PORT}`);
           }
           resolve();
         };

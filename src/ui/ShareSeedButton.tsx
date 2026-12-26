@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { buildChallengeShareText, buildChallengeUrl } from '../core/challenge';
+import { GAME_TITLE } from '../data/gameIdentity';
 
 interface ShareSeedButtonProps {
   seed: string;
@@ -26,7 +27,7 @@ export const ShareSeedButton: React.FC<ShareSeedButtonProps> = ({
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
-          title: 'Solo un Roguelike Normal',
+          title: GAME_TITLE,
           text,
           url,
         });

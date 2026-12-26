@@ -32,14 +32,14 @@ jobs:
           npx electron-builder --win portable --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
-          name: SoloUnRoguelikeNormal-Windows
-          path: electron/release/SoloUnRoguelikeNormal-Windows.exe
+          name: AtemEchoes-Windows
+          path: electron/release/AtemEchoes-Windows.exe
           if-no-files-found: error
       - name: Adjuntar a la versión publicada
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: electron/release/SoloUnRoguelikeNormal-Windows.exe
+          files: electron/release/AtemEchoes-Windows.exe
 
   web:
     runs-on: ubuntu-latest
@@ -52,13 +52,13 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Comprimir la web
-        run: cd dist && zip -r ../SoloUnRoguelikeNormal-Web.zip .
+        run: cd dist && zip -r ../AtemEchoes-Web.zip .
       - uses: actions/upload-artifact@v4
         with:
-          name: SoloUnRoguelikeNormal-Web
-          path: SoloUnRoguelikeNormal-Web.zip
+          name: AtemEchoes-Web
+          path: AtemEchoes-Web.zip
       - name: Adjuntar a la versión publicada
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: SoloUnRoguelikeNormal-Web.zip
+          files: AtemEchoes-Web.zip

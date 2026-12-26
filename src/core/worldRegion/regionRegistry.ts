@@ -53,7 +53,7 @@ export const WORLD_REGION_REGISTRY: readonly WorldRegionRegistryEntry[] = [
     title: 'Las Tierras del Crisol',
     subtitle: 'Acto I · 9 Sectores · Bastión, Talleres y Corona',
     accentColor: '#fb923c',
-    bossShortLabel: 'Arquitecto',
+    bossShortLabel: 'Fundidor',
     miniBossShortLabel: 'Capataz',
     unlockHint: 'Disponible desde el inicio',
     subBiomes: [

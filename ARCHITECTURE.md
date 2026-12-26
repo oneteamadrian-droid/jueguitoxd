@@ -116,6 +116,7 @@ Definida declarativamente en `src/data/campaignActs.ts` y `src/data/campaignWorl
 | IV | `act_4_ashes` | Territorio de las Cenizas | `toxic` | Mariscal de Ceniza | `ash_seraph` (Serafín de Ceniza) | `crossroads_act_4` |
 | V | `act_5_throne` | El Trono del Fin | `void` | Pretoriano del Abismo | `abyss_architect` (Arquitecto del Abismo) | `crossroads_act_5` |
 
+- **Eventos de sala por Acto**: `getNarrativeEventsForAct` (`src/data/narrativeEvents.ts`) da a cada santuario solo los eventos propios de su Acto. El Acto 1 tiene tres; los Actos sin eventos propios y las runs directas usan los que no llevan `act`.
 - **Desbloqueo secuencial estricto**: `isCampaignActUnlocked` y `selectCampaignAct` impiden saltar a un Acto sin completar su `prerequisiteActId`.
 - **Decisiones / Juramentos**: cada cierre ofrece 2 juramentos excluyentes y persistentes (`campaignDecisions`) con consecuencias mecánicas reales (acotadas por `combatCaps.ts`), alteración de mapa, reacciones de NPCs (`HUB_NPCS`) y balance de facciones.
 - **Endgame (Post-Acto V)**: al completar `act_5_throne`, se habilitan `ENDGAME_MODIFIERS` (`mastery_iron_pressure`, `mastery_twin_affixes`, `mastery_scarce_mercy`) que añaden exigencias tácticas reales.

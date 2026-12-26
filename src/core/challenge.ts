@@ -1,3 +1,5 @@
+import { GAME_TITLE } from '../data/gameIdentity';
+
 export interface FriendChallenge {
   seed: string;
   targetScore: number | null;
@@ -44,7 +46,7 @@ export function buildChallengeUrl(
 
 export function buildChallengeShareText(seed: string, score?: number, room?: number): string {
   if (score !== undefined && score > 0 && room !== undefined && room > 0) {
-    return `¿Puedes superar mis ${Math.floor(score).toLocaleString()} pts (Sala ${room}) en Solo un Roguelike Normal (Semilla ${seed})?`;
+    return `¿Puedes superar mis ${Math.floor(score).toLocaleString()} pts (Sala ${room}) en ${GAME_TITLE} (Semilla ${seed})?`;
   }
-  return `¡Juega conmigo a Solo un Roguelike Normal en la misma mazmorra (Semilla ${seed})!`;
+  return `¡Juega conmigo a ${GAME_TITLE} en la misma mazmorra (Semilla ${seed})!`;
 }

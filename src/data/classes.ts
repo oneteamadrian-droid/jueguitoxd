@@ -193,7 +193,7 @@ export const CLASS_CATALOG: readonly RpgClassDef[] = [
     id: 'chrono_warden',
     name: 'Custodio del Nexo',
     shortName: 'CUSTODIO',
-    title: 'Arquitecto Cronal de Órbitas',
+    title: 'Relojero de Órbitas',
     glyph: '⧖',
     accentColor: '#22d3ee',
     secondaryColor: '#fde047',
@@ -361,7 +361,7 @@ export const SPEC_BRANCH_CATALOG: readonly RpgSpecBranchDef[] = [
   {
     id: 'chrono_rift',
     classId: 'chrono_warden',
-    name: 'Arquitecto de Grietas',
+    name: 'Anclador de Grietas',
     archetype: 'Invocador del Nexo',
     fantasy: 'Potencia torretas, anomalías autónomas y sinergias cooperativas.',
     glyph: '✧',

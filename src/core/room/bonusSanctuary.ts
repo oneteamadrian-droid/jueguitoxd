@@ -33,6 +33,7 @@ export function generateBonusRoomLayout(
   nextStageNumber: number,
   entryDirection: ExitDirection = 'south',
   biomeIndexOverride?: number,
+  actOrder?: number,
 ): RoomLayout {
   const width = ARENA_CONFIG.roomWidth;
   const height = ARENA_CONFIG.roomHeight;
@@ -128,6 +129,8 @@ export function generateBonusRoomLayout(
     height,
     avoidPts,
     [...wallBlocks, ...obstacles],
+    false,
+    actOrder,
   );
 
   return {
