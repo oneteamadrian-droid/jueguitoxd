@@ -248,6 +248,8 @@
     { "feature": "Act 1 Readable Letter Overlay", "file": "src/ui/Act1LetterOverlay.tsx", "symbol": "Act1LetterOverlay" },
     { "feature": "Solo WebGL Context-Loss Simulation Freeze", "file": "src/core/controller/controllerContextLoss.ts", "symbol": "isSoloFrozenByContextLoss" },
     { "feature": "Renderer Selection Precedence (Query > Preference > Hybrid Default)", "file": "src/renderer/rendererPreference.ts", "symbol": "resolvePreferredRendererBackend" },
-    { "feature": "Live Hybrid/Canvas Renderer Switch & Diagnostics", "file": "src/core/controller/controllerRenderer.ts", "symbol": "switchRendererBackend" }
+    { "feature": "Live Hybrid/Canvas Renderer Switch & Diagnostics", "file": "src/core/controller/controllerRenderer.ts", "symbol": "switchRendererBackend" },
+    { "feature": "Hybrid Adaptive Quality Controller (Auto Tiers, VSync Step-Up, Anti-Oscillation)", "file": "src/renderer/hybrid/adaptiveQualityController.ts", "symbol": "AdaptiveQualityController" },
+    { "feature": "Atmosphere Budget Guard External Tier Sync", "file": "src/systems/atmosphereWeather.ts", "symbol": "syncFrameBudgetDegradeTier" }
   ]
 }

@@ -7,7 +7,7 @@ import {
   transmuteCommonRelicsInSanctuary,
 } from '../world/worldEvents';
 import { FEEL, type HitstopScale, type ShakeScale } from '../../data/feel';
-import type { BloomQuality } from '../../data/visualPalette';
+import type { BloomQuality, GraphicsQualitySetting } from '../../data/visualPalette';
 import { generateSeedCode } from '../../engine/SeededRng';
 import { persistRunEquipmentProfile } from '../../systems/rpg/equipmentCombatHooks';
 import { clearCityHubState } from '../hub/cityHubState';
@@ -416,13 +416,13 @@ export function setBloomQuality(ctrl: GameController, state: ControllerState, qu
   emitHudNow(ctrl, state);
 }
 
-export function setGraphicsQuality(ctrl: GameController, state: ControllerState, quality: BloomQuality): void {
+export function setGraphicsQuality(ctrl: GameController, state: ControllerState, quality: GraphicsQualitySetting): void {
   ctrl.world.setGraphicsQuality(quality);
   ctrl.world.setLowQualityLighting(quality === 'off');
   if (ctrl.renderer.setGraphicsQuality) {
     ctrl.renderer.setGraphicsQuality(ctrl.world.graphicsQuality);
   } else {
-    ctrl.renderer.setBloomQuality?.(ctrl.world.graphicsQuality);
+    ctrl.renderer.setBloomQuality?.(ctrl.world.bloomQuality);
     ctrl.renderer.setLowQualityLighting?.(ctrl.world.lowQualityLighting);
   }
   emitHudNow(ctrl, state);

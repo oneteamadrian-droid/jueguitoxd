@@ -1,6 +1,6 @@
 import { migrateAestheticStyle } from '../../data/aesthetics';
 import type { HitstopScale, ShakeScale } from '../../data/feel';
-import type { BloomQuality } from '../../data/visualPalette';
+import type { BloomQuality, GraphicsQualitySetting } from '../../data/visualPalette';
 import type { AestheticStyle, PetKind } from '../types';
 
 const BEST_SCORE_KEY = 'solo_roguelike_normal_best_v1';
@@ -14,7 +14,7 @@ const MASTER_VOLUME_KEY = 'jueguitoxd.masterVolume';
 const MUSIC_VOLUME_KEY = 'jueguitoxd.musicVolume';
 const SFX_VOLUME_KEY = 'jueguitoxd.sfxVolume';
 
-export type GraphicsQuality = BloomQuality;
+export type GraphicsQuality = GraphicsQualitySetting;
 
 export const DEFAULT_AUDIO_VOLUMES = {
   masterVolume: 0.85,
@@ -230,24 +230,53 @@ export function writeSfxVolumePref(volume: number): void {
   writeVolumePref(SFX_VOLUME_KEY, volume, DEFAULT_AUDIO_VOLUMES.sfxVolume);
 }
 
-export function sanitizeGraphicsQuality(raw: unknown, isMobile = false): GraphicsQuality {
-  return sanitizeBloomQuality(raw, isMobile);
+export function sanitizeGraphicsQuality(raw: unknown, _isMobile = false): GraphicsQuality {
+  if (raw === 'auto' || raw === 'high' || raw === 'low' || raw === 'off') return raw;
+  return 'auto';
 }
 
-export function readGraphicsQualityPref(isMobileOverride?: boolean): GraphicsQuality {
+export function resolveEffectiveBloomQuality(quality: GraphicsQuality, isMobileOverride?: boolean): BloomQuality {
+  if (quality === 'high' || quality === 'low' || quality === 'off') return quality;
   const isMobile = isMobileOverride ?? isMobileViewportForDefaults();
-  if (typeof window === 'undefined') return sanitizeGraphicsQuality(null, isMobile);
+  if (typeof window !== 'undefined') {
+    try {
+      if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return 'off';
+      }
+    } catch {
+      // Ignore matchMedia errors in restricted sandboxes.
+    }
+  }
+  return isMobile ? 'low' : 'high';
+}
+
+export function readGraphicsQualityPref(_isMobileOverride?: boolean): GraphicsQuality {
+  if (typeof window === 'undefined') return 'auto';
   try {
     const raw = window.localStorage.getItem(GRAPHICS_QUALITY_KEY) ?? window.localStorage.getItem(BLOOM_QUALITY_KEY);
-    if (raw === null && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return 'off';
+    if (raw === null) {
+      if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return 'off';
+      }
+      return 'auto';
     }
-    return sanitizeGraphicsQuality(raw, isMobile);
+    return sanitizeGraphicsQuality(raw);
   } catch {
-    return sanitizeGraphicsQuality(null, isMobile);
+    return 'auto';
   }
 }
 
 export function writeGraphicsQualityPref(quality: GraphicsQuality): void {
-  writeBloomQualityPref(quality);
+  if (typeof window === 'undefined') return;
+  try {
+    const clean = sanitizeGraphicsQuality(quality);
+    window.localStorage.setItem(GRAPHICS_QUALITY_KEY, clean);
+    if (clean === 'auto') {
+      window.localStorage.removeItem(BLOOM_QUALITY_KEY);
+    } else {
+      window.localStorage.setItem(BLOOM_QUALITY_KEY, clean);
+    }
+  } catch {
+    // Ignore storage quota errors in restricted sandboxes.
+  }
 }

@@ -1,5 +1,5 @@
 /**
- * Dedicated Emissive Buffer Pass (Zero per-frame allocs, `0.5x` reusable offscreen canvas).
+ * Dedicated Emissive Buffer Pass (Zero per-frame allocs, `0.35x` reusable offscreen canvas).
  * Clears to pure black `#000000` each frame and renders ONLY true emissive light sources
  * in camera space: cached per-room emissive masks, hero visor/charge, enemy eyes/cores,
  * muzzle flashes, slashes, beam flashes, plasma projectiles, explosions, Rift Crystals,
@@ -41,7 +41,7 @@ import { drawResonanteChannelRings, resolveResonanteGlowHex } from '../layers/re
 import { drawUnifiedTelegraphsEmissive } from '../layers/unifiedTelegraphLayer';
 import { applyBufferCamera, type BufferView } from './bufferCamera';
 
-export const EMISSIVE_BUFFER_SCALE = 0.5;
+export const EMISSIVE_BUFFER_SCALE = 0.35;
 
 interface BakedRoomEmissiveEntry { readonly key: string; readonly canvas: HTMLCanvasElement; }
 const roomEmissiveCache: BakedRoomEmissiveEntry[] = [];

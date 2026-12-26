@@ -163,6 +163,20 @@ export function stepFrameBudgetGuard(guard: FrameBudgetGuardState, frameMs: numb
   return guard;
 }
 
+/** Syncs `guard.degradeTier` from a host adaptive quality controller so the two guards never fight. */
+export function syncFrameBudgetDegradeTier(
+  guard: FrameBudgetGuardState,
+  tier: number,
+  frameMs: number,
+): FrameBudgetGuardState {
+  const cleanTier = Number.isFinite(tier) ? Math.max(0, Math.min(DEGRADE_ORDER.length, Math.round(tier))) : 0;
+  guard.degradeTier = cleanTier;
+  guard.overBudgetSec = 0;
+  guard.stableSec = 0;
+  guard.lastFrameMs = Number.isFinite(frameMs) ? Math.max(0, frameMs) : 16.6;
+  return guard;
+}
+
 export function isCosmeticFeatureEnabled(degradeTier: number, feature: DegradeStepId): boolean {
   const idx = DEGRADE_ORDER.indexOf(feature);
   return idx < 0 || degradeTier <= idx;

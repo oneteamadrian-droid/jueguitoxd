@@ -1,5 +1,5 @@
 import type { HitstopScale, ShakeScale } from '../data/feel';
-import type { BloomQuality } from '../data/visualPalette';
+import type { BloomQuality, GraphicsQualitySetting } from '../data/visualPalette';
 import type { RendererSelectionResult } from '../renderer/rendererContract';
 import type { Act1LetterOverlayState } from '../systems/act1RoomsSystem';
 import type { HudWorldRegionSnapshot } from './worldRegion/worldRegionTypes';
@@ -172,7 +172,7 @@ export interface HudSnapshot {
   hitstopScale: HitstopScale;
   lowQualityLighting: boolean;
   bloomQuality: BloomQuality;
-  graphicsQuality: BloomQuality;
+  graphicsQuality: GraphicsQualitySetting;
   fixedHz: number;
   tickCount: number;
   appliedUpgrades: string[];

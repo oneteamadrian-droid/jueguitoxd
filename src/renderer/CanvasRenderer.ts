@@ -79,6 +79,7 @@ export class CanvasRenderer implements IGameRenderer {
     viewportHeight: 720,
     lowQualityLighting: false,
     deferredLightingActive: false,
+    externalDegradeTier: null,
     localHitstopSec: 0,
     hitstopTargetId: null,
     parryPulseSec: 0,
@@ -247,6 +248,10 @@ export class CanvasRenderer implements IGameRenderer {
 
   public setDeferredLightingActive(enabled: boolean): void {
     this.passState.deferredLightingActive = Boolean(enabled);
+  }
+
+  public setExternalDegradeTier(tier: number | null): void {
+    this.passState.externalDegradeTier = tier === null ? null : Math.max(0, Math.round(tier));
   }
 
   public isDeferredLightingActive(): boolean {

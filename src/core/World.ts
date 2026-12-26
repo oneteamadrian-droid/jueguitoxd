@@ -39,6 +39,8 @@ import {
   readMusicVolumePref,
   readSfxVolumePref,
   readShakeScalePref,
+  resolveEffectiveBloomQuality,
+  sanitizeBloomQuality,
   sanitizeGraphicsQuality,
   sanitizeHitstopScale,
   sanitizeShakeScale,
@@ -135,8 +137,10 @@ export class World {
   public hitstopScale: HitstopScale = readHitstopScalePref();
   /** Low-quality lighting toggle persisted in localStorage (disables additive 2D lights). */
   public lowQualityLighting: boolean = readLowQualityLightingPref();
-  /** Selective emissive bloom / graphics quality persisted in localStorage (defaults to 'low' on mobile). */
-  public bloomQuality: BloomQuality = readGraphicsQualityPref();
+  /** Persisted graphics quality preference ('auto' | 'high' | 'low' | 'off'). */
+  private graphicsQualityPref: GraphicsQuality = readGraphicsQualityPref();
+  /** Effective selective emissive bloom quality ('high' | 'low' | 'off'). */
+  public bloomQuality: BloomQuality = resolveEffectiveBloomQuality(this.graphicsQualityPref);
   /** Persisted audio volumes (`0..1`) applied to CommercialAudioMixBus without mutating mute flags. */
   public masterVolume: number = readMasterVolumePref();
   public musicVolume: number = readMusicVolumePref();
@@ -223,16 +227,19 @@ export class World {
   }
 
   public setBloomQuality(quality: BloomQuality): void {
-    this.bloomQuality = sanitizeGraphicsQuality(quality);
-    writeGraphicsQualityPref(this.bloomQuality);
+    this.bloomQuality = sanitizeBloomQuality(quality);
+    this.graphicsQualityPref = this.bloomQuality;
+    writeGraphicsQualityPref(this.graphicsQualityPref);
   }
 
   public get graphicsQuality(): GraphicsQuality {
-    return this.bloomQuality;
+    return this.graphicsQualityPref;
   }
 
   public setGraphicsQuality(quality: GraphicsQuality): void {
-    this.setBloomQuality(quality);
+    this.graphicsQualityPref = sanitizeGraphicsQuality(quality);
+    this.bloomQuality = resolveEffectiveBloomQuality(this.graphicsQualityPref);
+    writeGraphicsQualityPref(this.graphicsQualityPref);
   }
 
   public setMasterVolume(volume: number): void {
