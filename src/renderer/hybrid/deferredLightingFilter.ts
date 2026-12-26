@@ -5,6 +5,7 @@
  * proximity aura, aim-aligned spotlight cone, and up to 16 live dynamic point lights (`8` on `'low'`).
  */
 import { Filter, Texture, UniformGroup, type TextureSource } from 'pixi.js';
+import { DEFERRED_LIGHTING_FRAG, MAX_DEFERRED_LIGHTS_HIGH } from './deferredLightingShader';
 import { createHybridGlProgram } from './hybridGlProgram';
 import type { BiomeId } from '../../core/types';
 import type { World } from '../../core/World';
@@ -23,7 +24,7 @@ import { lerp } from '../layers/drawUtils';
 import { resolveRoomLightingMood, type RoomLightingMood } from '../layers/roomAtmosphere';
 import type { DynamicLightsSnapshot } from '../rendererContract';
 
-export const MAX_DEFERRED_LIGHTS_HIGH = 16;
+export { MAX_DEFERRED_LIGHTS_HIGH };
 export const MAX_DEFERRED_LIGHTS_LOW = 8;
 
 export const BIOME_DEFERRED_AMBIENT: Record<BiomeId, readonly [number, number, number]> = {
@@ -200,120 +201,6 @@ export function packDeferredLights(
   return written;
 }
 
-const DEFERRED_LIGHTING_FRAG = `
-in vec2 vTextureCoord;
-out vec4 finalColor;
-
-uniform sampler2D uTexture;
-uniform sampler2D uNormalTex;
-uniform vec4 uInputSize;
-uniform vec4 uOutputFrame;
-uniform vec2 uResolution;
-uniform vec3 uAmbientTint;
-uniform float uAmbientLift;
-uniform vec2 uHeroUv;
-uniform vec2 uHeroAimDir;
-uniform vec4 uConeSpec;
-uniform vec3 uHeroConeColor;
-uniform int uLightCount;
-uniform vec4 uLightPosRad[${MAX_DEFERRED_LIGHTS_HIGH}];
-uniform vec4 uLightColorZ[${MAX_DEFERRED_LIGHTS_HIGH}];
-uniform float uSpecularStrength;
-uniform float uSynergySurge;
-
-void main(void) {
-  vec4 albedo = texture(uTexture, vTextureCoord);
-  if (albedo.a <= 0.004) {
-    finalColor = vec4(0.0);
-    return;
-  }
-
-  vec2 maxUv = max(uOutputFrame.zw * uInputSize.zw, vec2(0.0001));
-  vec2 normUv = clamp(vTextureCoord / maxUv, 0.0, 1.0);
-  vec3 baseColor = albedo.rgb / max(albedo.a, 0.001);
-
-  vec3 rawN = texture(uNormalTex, normUv).rgb * 2.0 - 1.0;
-  vec3 N = normalize(vec3(rawN.xy, max(0.08, rawN.z)));
-  vec3 V = vec3(0.0, 0.0, 1.0);
-  float aspect = uResolution.x / max(1.0, uResolution.y);
-
-  // Subtle north-top architectural rim so shadowed bevels stay legible
-  float skyRim = max(dot(N, normalize(vec3(-0.18, -0.42, 0.89))), 0.0);
-  vec3 ambient = mix(uAmbientTint, vec3(0.72, 0.78, 0.88), clamp(uAmbientLift, 0.0, 0.9)) * (0.82 + 0.28 * skyRim);
-
-  vec3 diffuseAccum = vec3(0.0);
-  vec3 specularAccum = vec3(0.0);
-  vec3 rimAccum = vec3(0.0);
-  float fresnel = pow(1.0 - clamp(N.z, 0.0, 1.0), 2.4);
-
-  // 1. Hero proximity combat aura (keeps hero & parry ring crisp regardless of aim)
-  vec2 heroDelta = vec2((uHeroUv.x - normUv.x) * aspect, uHeroUv.y - normUv.y);
-  float heroDist = length(heroDelta);
-  float auraAtten = clamp(1.0 - heroDist / 0.24, 0.0, 1.0);
-  auraAtten = auraAtten * auraAtten;
-  if (auraAtten > 0.001) {
-    vec3 Lh = normalize(vec3(heroDelta, 0.19));
-    float ndlh = 0.35 + 0.65 * max(dot(N, Lh), 0.0);
-    vec3 Hh = normalize(Lh + V);
-    float spech = pow(max(dot(N, Hh), 0.0), 28.0) * 1.25 * uSpecularStrength;
-    diffuseAccum += vec3(0.94, 0.96, 1.0) * (ndlh * auraAtten * 0.92);
-    specularAccum += uHeroConeColor * (spech * auraAtten * 0.56);
-    rimAccum += uHeroConeColor * (fresnel * auraAtten * 0.42);
-  }
-
-  // 2. Hero aim-aligned tactical spotlight cone (per-pixel diffuse + metallic specular + Fresnel rim)
-  if (uConeSpec.w > 0.005 && heroDist < uConeSpec.x) {
-    vec2 fromHero = -heroDelta;
-    vec2 dir2 = fromHero / max(heroDist, 0.0001);
-    float coneDot = dot(dir2, normalize(uHeroAimDir));
-    float coneMask = smoothstep(uConeSpec.y, uConeSpec.z, coneDot);
-    if (coneMask > 0.001) {
-      float distAtten = clamp(1.0 - heroDist / max(0.02, uConeSpec.x), 0.0, 1.0);
-      distAtten = distAtten * (0.35 + 0.65 * distAtten);
-      vec3 Lc = normalize(vec3(heroDelta, 0.15));
-      float ndlc = max(dot(N, Lc), 0.0);
-      vec3 Hc = normalize(Lc + V);
-      float specc = pow(max(dot(N, Hc), 0.0), 28.0) * 1.25 * uSpecularStrength;
-      float w = coneMask * distAtten * uConeSpec.w;
-      diffuseAccum += uHeroConeColor * ((0.18 + 0.82 * ndlc) * w * 1.18);
-      specularAccum += uHeroConeColor * (specc * w * 0.96);
-      rimAccum += uHeroConeColor * (fresnel * w * (0.42 + 0.58 * ndlc) * 0.78);
-    }
-  }
-
-  // 3. Up to 16 dynamic point lights (shots, slashes, parries, explosions, braziers, portals, bosses)
-  for (int i = 0; i < ${MAX_DEFERRED_LIGHTS_HIGH}; i++) {
-    if (i >= uLightCount) break;
-    vec4 pr = uLightPosRad[i];
-    vec4 cz = uLightColorZ[i];
-    vec2 d = vec2((pr.x - normUv.x) * aspect, pr.y - normUv.y);
-    float dist = length(d);
-    if (dist >= pr.z) continue;
-    float atten = clamp(1.0 - dist / max(0.005, pr.z), 0.0, 1.0);
-    atten = atten * atten;
-    vec3 L = normalize(vec3(d, max(0.04, cz.w)));
-    float ndl = max(dot(N, L), 0.0);
-    vec3 H = normalize(L + V);
-    float spec = pow(max(dot(N, H), 0.0), 28.0) * 1.25 * uSpecularStrength;
-    diffuseAccum += cz.rgb * ((0.15 + 0.85 * ndl) * atten * pr.w * 1.12);
-    specularAccum += cz.rgb * (spec * atten * pr.w * 0.92);
-    rimAccum += cz.rgb * (fresnel * atten * pr.w * (0.35 + 0.65 * ndl) * 0.88);
-  }
-
-  // 4. Synergy Peak surge: bounded Fresnel rim boost + specular catch-light contrast (no-op at 0.0)
-  float surge = clamp(uSynergySurge, 0.0, 1.0);
-  rimAccum *= 1.0 + 0.35 * surge;
-  specularAccum *= 1.0 + 0.25 * surge;
-
-  float lumBase = max(baseColor.r, max(baseColor.g, baseColor.b));
-  vec3 lit = baseColor * (ambient + diffuseAccum) + specularAccum * (0.28 + 0.72 * lumBase) + rimAccum * (0.35 + 0.65 * lumBase);
-  // Soft shoulder: light armour and the pale Names keep their plates under their own lamp instead of burning to white
-  float peak = max(lit.r, max(lit.g, lit.b));
-  if (peak > 0.55) lit *= (0.55 + 0.45 * (1.0 - exp(-(peak - 0.55) / 0.9))) / peak;
-  finalColor = vec4(clamp(lit, 0.0, 2.2) * albedo.a, albedo.a);
-}
-`;
-
 export interface DeferredLightingUpdateInput {
   readonly world: World;
   readonly camera: Camera;
@@ -335,6 +222,7 @@ export interface DeferredLightingFilterHandle {
   readonly lightPosRadBuffer: Float32Array;
   readonly lightColorZBuffer: Float32Array;
   setNormalSource(source: TextureSource): void;
+  setCombatMask(source: TextureSource): void;
   update(input: DeferredLightingUpdateInput): number;
   dispose(): void;
 }
@@ -371,6 +259,7 @@ export function createDeferredLightingFilter(initialNormalSource?: TextureSource
           resources: {
             deferredUniforms: uniforms,
             uNormalTex: initialNormalSource ?? Texture.WHITE.source,
+            uCombatMask: Texture.EMPTY.source,
           },
           resolution: 1,
         })
@@ -382,6 +271,9 @@ export function createDeferredLightingFilter(initialNormalSource?: TextureSource
     lightColorZBuffer,
     setNormalSource(source: TextureSource): void {
       if (filter) filter.resources.uNormalTex = source;
+    },
+    setCombatMask(source: TextureSource): void {
+      if (filter) filter.resources.uCombatMask = source;
     },
     update(input: DeferredLightingUpdateInput): number {
       const vw = Math.max(1, input.viewportWidth);

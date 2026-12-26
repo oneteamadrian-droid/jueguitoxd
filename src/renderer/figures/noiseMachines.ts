@@ -1,6 +1,6 @@
 /** Noise of Act 1 that no longer looks like a post: hands on a wheel, a hump, a ring, a rhombus, a spindle, a pack. */
 import { FIGURE_HEX } from '../../data/visualPalette';
-import type { Figure } from '../atlas/figureBodies';
+import { FIGURE_HEAVY_CELL, type Figure } from '../atlas/figureBodies';
 import type { Pen } from './figureKit';
 import { arm, boot, farSide, leg, pouch, ragged } from './figureParts';
 import type { Motion } from './figurePose';
@@ -72,6 +72,7 @@ export const CINDER_MORTAR: Figure<null> = {
   id: 'cinder_mortar',
   height: 54,
   radius: 19,
+  cell: FIGURE_HEAVY_CELL,
   body(pen, m) {
     const s = sway(m);
     const drop = m.fall;
@@ -140,6 +141,7 @@ export const NULL_SENTINEL: Figure<null> = {
   id: 'null_sentinel',
   height: 58,
   radius: 20,
+  cell: FIGURE_HEAVY_CELL,
   body(pen, m) {
     const s = sway(m);
     const loose = m.fall;
@@ -252,6 +254,7 @@ export const RIFT_SIPHON: Figure<null> = {
   id: 'rift_siphon',
   height: 58,
   radius: 18,
+  cell: FIGURE_HEAVY_CELL,
   body(pen, m) {
     const s = sway(m);
     const snap = m.fall;

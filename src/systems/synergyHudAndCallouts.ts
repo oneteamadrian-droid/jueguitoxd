@@ -176,7 +176,7 @@ export function previewWeaponSynergyCallout(
   );
 }
 
-/** Builds the HUD snapshot block consumed by RunSynergyHudBadge and reward comparison UI. */
+/** Builds the HUD snapshot block consumed by BuildChipRow and reward comparison UI. */
 export function buildHudRunSynergySnapshot(world: World, player: PlayerEntity): HudRunSynergySnapshot {
   const rt = evaluatePlayerSynergies(world, player, { recordCodex: false });
   const ranked: HudFantasyEntry[] = [];

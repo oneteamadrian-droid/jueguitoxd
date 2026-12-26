@@ -8,6 +8,7 @@ import { ARENA_CONFIG, type BiomePalette } from '../../core/config';
 import type { BiomeId, ObstacleRect, RoomLayout } from '../../core/types';
 import type { RoomArchitectureDescriptor } from './biomeArchitectureBake';
 import { hashUnitFloat, hashVisual32 } from './depth25DMetrics';
+import { bakeFloorDecor } from './floorDecor';
 import { bakeTechRoomFloorAndAO, clearTechMaterialCache, getBrushedSteelPattern } from './techBiomeMaterialBake';
 
 export type BiomeLandmarkKind = 'reactor_grate' | 'magma_fissure_grate' | 'glacial_fracture' | 'acid_trench' | 'void_rift_inlay';
@@ -304,6 +305,28 @@ function drawBiomeBakedLandmarks(ctx: CanvasRenderingContext2D, room: RoomLayout
   }
 }
 
+/** Landmarks, rings, cracks and loose stones of the floor. */
+function drawBiomeFloorDecor(ctx: CanvasRenderingContext2D, room: RoomLayout, prof: BiomeMaterialProfile, seed: number): void {
+  const { width, height, floorDetails } = room;
+  drawBiomeBakedLandmarks(ctx, room, prof, seed);
+  if (room.isBonusRoom) {
+    ctx.strokeStyle = 'rgba(201, 151, 62, 0.42)'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(width * 0.5, height * 0.5, 102, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  for (let i = 0; i < floorDetails.length; i++) {
+    const d = floorDetails[i];
+    ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rotation);
+    if (d.variant === 'crack') {
+      ctx.strokeStyle = `rgba(${prof.aoRgb}, 0.78)`; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(-d.size * 0.5, 0); ctx.lineTo(-d.size * 0.1, -d.size * 0.2); ctx.lineTo(d.size * 0.45, d.size * 0.14); ctx.stroke();
+    } else if (d.variant === 'stone') {
+      ctx.fillStyle = prof.floorRaisedHex; ctx.fillRect(-d.size * 0.45, -d.size * 0.28, d.size * 0.9, d.size * 0.56);
+    }
+    ctx.restore();
+  }
+}
+
 /** Bakes dark commercial floor materiality, biome landmarks, and 28-30px multi-band AO for ANY biome. */
 export function bakeAllBiomesRoomFloorAndAO(
   ctx: CanvasRenderingContext2D, room: RoomLayout, desc: RoomArchitectureDescriptor, palette: BiomePalette, seed: number,
@@ -312,7 +335,7 @@ export function bakeAllBiomesRoomFloorAndAO(
 
   const prof = getBiomeMaterialProfile(room.biomeId);
   const wt = ARENA_CONFIG.wallThickness;
-  const { width, height, obstacles, wallBlocks, floorDetails } = room;
+  const { width, height, obstacles, wallBlocks } = room;
   const innerW = width - wt * 2;
   const innerH = height - wt * 2;
 
@@ -333,23 +356,7 @@ export function bakeAllBiomesRoomFloorAndAO(
     ctx.fillStyle = rg; ctx.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
   }
 
-  drawBiomeBakedLandmarks(ctx, room, prof, seed);
-  if (room.isBonusRoom) {
-    ctx.strokeStyle = 'rgba(201, 151, 62, 0.42)'; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.arc(width * 0.5, height * 0.5, 102, 0, Math.PI * 2); ctx.stroke();
-  }
-
-  for (let i = 0; i < floorDetails.length; i++) {
-    const d = floorDetails[i];
-    ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rotation);
-    if (d.variant === 'crack') {
-      ctx.strokeStyle = `rgba(${prof.aoRgb}, 0.78)`; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.moveTo(-d.size * 0.5, 0); ctx.lineTo(-d.size * 0.1, -d.size * 0.2); ctx.lineTo(d.size * 0.45, d.size * 0.14); ctx.stroke();
-    } else if (d.variant === 'stone') {
-      ctx.fillStyle = prof.floorRaisedHex; ctx.fillRect(-d.size * 0.45, -d.size * 0.28, d.size * 0.9, d.size * 0.56);
-    }
-    ctx.restore();
-  }
+  bakeFloorDecor(ctx, width, height, (decor) => drawBiomeFloorDecor(decor, room, prof, seed));
 
   // Heavy 28-30px multi-band base AO around all 4 perimeter walls, wallBlocks, and pillars
   const ao = prof.aoSpreadPx;

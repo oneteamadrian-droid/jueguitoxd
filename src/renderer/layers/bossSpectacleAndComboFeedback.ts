@@ -7,6 +7,7 @@
  *   crisp directional emissive spark bursts and rate-limited (`>= 60ms`) harmonic chime steps (`0..6`).
  * - Colors strictly sourced from `getPalette(biomeId)` (`src/data/visualPalette.ts`).
  */
+import { fitInTopStrip } from '../../data/hudLayout';
 import type { BiomeId } from '../../core/types';
 import type { World } from '../../core/World';
 import { getPalette } from '../../data/visualPalette';
@@ -415,6 +416,7 @@ export function drawBossSpectacleBanner(
   state: BossSpectacleAndComboState,
   biomeId: BiomeId,
   viewportWidth: number,
+  viewportHeight: number,
   reducedMotion: boolean,
 ): void {
   if (state.bannerRemainingSec <= 0 || !state.bannerTitle) return;
@@ -433,7 +435,7 @@ export function drawBossSpectacleBanner(
   const plateH = state.bannerSubtitle ? 54 : 38;
   const cx = viewportWidth * 0.5;
   const slideOffset = reducedMotion ? 0 : (1 - Math.min(1, elapsed / BOSS_SPECTACLE_CONFIG.bannerFadeInSec)) * -8;
-  const topY = 74 + slideOffset;
+  const topY = fitInTopStrip(74, plateH, viewportHeight) + slideOffset;
 
   ctx.save();
   ctx.globalAlpha = alpha * 0.88;

@@ -4,6 +4,7 @@
  * - Displays Sector Name, Sub-Biome, and dominant faction / threat state.
  * - Exposes read-only `SubBiomeAmbienceState` for `IGameRenderer.getSubBiomeAmbienceState?()`.
  */
+import { fitInTopStrip } from '../../data/hudLayout';
 import type { World } from '../../core/World';
 import { RPG_FACTION_META } from '../../data/rpgCore';
 import { buildFactionWorldVisualState } from '../../systems/factionWorldState';
@@ -129,12 +130,13 @@ export function drawSubBiomeFadeBanner(
   ctx: CanvasRenderingContext2D,
   ambience: SubBiomeAmbienceState | null,
   viewportWidth: number,
+  viewportHeight: number,
 ): void {
   if (!ambience || ambience.bannerAlpha <= 0.01) return;
   const w = Math.min(440, Math.max(260, viewportWidth - 40));
   const h = 64;
   const x = (viewportWidth - w) * 0.5;
-  const y = 78;
+  const y = fitInTopStrip(78, h, viewportHeight);
 
   ctx.save();
   ctx.globalAlpha = ambience.bannerAlpha;

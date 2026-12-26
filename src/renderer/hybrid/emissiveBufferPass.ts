@@ -6,17 +6,18 @@
  * portals/altars, and Pass-B crisp diegetic telegraph sightlines/reticles.
  */
 import { enemyTopPx } from '../atlas/enemyBodies';
+import { compactActorY, FOOT_RATIO } from '../atlas/compactActor';
 import { drawQueuedActorEmission, hasBakedGlow } from '../atlas/actorFrameQueue';
 import { ARENA_CONFIG } from '../../core/config';
 import type { ObstacleRect, RoomLayout } from '../../core/types';
 import { getWorldTacticalProps } from '../../core/world/tacticalRoomProps';
 import type { World } from '../../core/World';
+import { BLOOM_LIMITS } from '../../data/combatReadability';
 import { RUN_FANTASY_MAP } from '../../data/runFantasies';
 import { ELEMENTAL_LIGHT_HEX, PLAYER_SLASH_HEX, PLAYER_THREAT_HEX, UI_ROLE_HEX, type BloomQuality, type ElementalKind } from '../../data/visualPalette';
 import { computeWaverSignalAlpha } from '../../core/narrative/echoNamesCues';
 import { isEchoWavering } from '../../systems/echoWavering';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
-import type { Camera } from '../../engine/Camera';
 import type { EnemyEncounterVisualSnapshot } from '../../systems/telegraphSystem';
 import { getBiomeLandmarkRects } from '../depth/allBiomesMaterialBake';
 import {
@@ -32,13 +33,13 @@ import {
 import { drawBossBeamTelegraphs } from '../layers/bossTelegraphsLayer';
 import { drawBossSpectacleEmissivesForWorld } from '../layers/bossSpectacleAndComboFeedback';
 import { drawCombatPhysicsEmissiveForWorld } from '../layers/combatPhysicsDebrisLayer';
-import type { CombatCameraView } from '../combatCameraChoreography';
 import { resolveEnemyElement, resolveSynergySurge } from '../layers/combatDynamicLights';
 import { drawMortarTelegraphs } from '../layers/combatFieldLayer';
 import { lerp, playerProjectileColor } from '../layers/drawUtils';
 import { drawLivingFloorEmissives } from '../layers/livingFloorSurfacesLayer';
 import { drawResonanteChannelRings, resolveResonanteGlowHex } from '../layers/resonantesLayer';
 import { drawUnifiedTelegraphsEmissive } from '../layers/unifiedTelegraphLayer';
+import { applyBufferCamera, type BufferView } from './bufferCamera';
 
 export const EMISSIVE_BUFFER_SCALE = 0.5;
 
@@ -326,7 +327,7 @@ function drawWorldLiveEmissives(
     const px = lerp(p.prevX, p.x, alpha); const py = lerp(p.prevY, p.y, alpha);
     if (p.hp <= 2 || !hasBakedGlow(p)) {
       ctx.fillStyle = p.hp <= 2 ? '#fda4af' : '#67e8f9'; ctx.globalAlpha = 0.88;
-      ctx.beginPath(); ctx.arc(px + Math.cos(p.aimAngle) * 5, py - 36 + Math.sin(p.aimAngle) * 3, 3.6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(px + Math.cos(p.aimAngle) * 5, py + compactActorY(-36, p.radius * FOOT_RATIO) + Math.sin(p.aimAngle) * 3, 3.6, 0, Math.PI * 2); ctx.fill();
     }
     if (p.weaponCharge > 0.12) {
       ctx.fillStyle = '#fde047'; ctx.globalAlpha = Math.min(1, 0.4 + p.weaponCharge * 0.6);
@@ -397,32 +398,28 @@ function drawWorldLiveEmissives(
   ctx.restore();
 }
 
+export interface EmissiveFrame extends BufferView {
+  readonly world: World;
+  readonly enemyVisualState: EnemyEncounterVisualSnapshot;
+  readonly alpha: number;
+  readonly timeSec: number;
+  readonly isHub: boolean;
+  readonly quality: BloomQuality;
+  readonly drawScreenSpace?: (ctx: CanvasRenderingContext2D, scale: number) => void;
+}
+
 /** Renders the dedicated black-backed Emissive Buffer in camera space (zero per-frame allocs). */
-export function renderEmissiveBufferFrame(
-  state: EmissiveBufferState, world: World, camera: Camera, enemyVisualState: EnemyEncounterVisualSnapshot,
-  viewportW: number, viewportH: number, alpha: number, timeSec: number, isHub: boolean,
-  onScreenSpaceEmissives?: (ctx: CanvasRenderingContext2D, scale: number) => void,
-  cameraView?: CombatCameraView | null,
-  quality: BloomQuality = 'high',
-): void {
+export function renderEmissiveBufferFrame(state: EmissiveBufferState, frame: EmissiveFrame): void {
+  const { world, timeSec, isHub } = frame;
   const ctx = state.ctx;
   if (!ctx || !state.canvas) return;
-  const zoom = Math.max(0.5, cameraView ? cameraView.zoom : camera.zoom);
-  const camX = cameraView ? cameraView.aimX : camera.x;
-  const camY = cameraView ? cameraView.aimY : camera.y;
-  const shakeX = cameraView ? cameraView.shakeX : camera.shakeX;
-  const shakeY = cameraView ? cameraView.shakeY : camera.shakeY;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
   ctx.fillStyle = '#000000';
   ctx.fillRect(0, 0, state.width, state.height);
-
-  ctx.scale(EMISSIVE_BUFFER_SCALE, EMISSIVE_BUFFER_SCALE);
-  ctx.translate(viewportW * 0.5 + shakeX * zoom, viewportH * 0.5 + shakeY * zoom);
-  ctx.scale(zoom, zoom);
-  ctx.translate(-camX, -camY);
+  applyBufferCamera(ctx, EMISSIVE_BUFFER_SCALE, frame);
 
   if (isHub) {
     renderHubEmissivePass(ctx, world, timeSec);
@@ -430,12 +427,15 @@ export function renderEmissiveBufferFrame(
     renderWorldRegionEmissivePass(ctx, world, timeSec);
   } else {
     const baked = getOrBakeRoomEmissiveMask(world.room);
+    // The room glows less than the fight: its lamps and grates are only scenery
+    ctx.globalAlpha = BLOOM_LIMITS.roomEmissive;
     if (baked) ctx.drawImage(baked, 0, 0);
+    ctx.globalAlpha = 1;
     drawLivingFloorEmissives(ctx, world, timeSec);
   }
   drawCombatPhysicsEmissiveForWorld(ctx, world);
-  drawWorldLiveEmissives(ctx, world, enemyVisualState, alpha, timeSec, isHub, quality);
+  drawWorldLiveEmissives(ctx, world, frame.enemyVisualState, frame.alpha, timeSec, isHub, frame.quality);
   if (!isHub) drawBossSpectacleEmissivesForWorld(ctx, world);
   ctx.restore();
-  if (onScreenSpaceEmissives) onScreenSpaceEmissives(ctx, EMISSIVE_BUFFER_SCALE);
+  frame.drawScreenSpace?.(ctx, EMISSIVE_BUFFER_SCALE);
 }

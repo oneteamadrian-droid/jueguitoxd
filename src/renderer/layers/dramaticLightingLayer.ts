@@ -3,7 +3,8 @@
  * - Reusable low-res offscreen lightmap (`scale = 0.33`, zero per-frame canvas allocations)
  *   carved by hero proximity aura, aim-aligned tactical light cone, and dynamic room/combat lights.
  * - Deterministic trigonometric flicker (zero `Math.random()`).
- * - Restrained additive colored light-spill pass (`lighter`, capped alpha `<= 0.22`).
+ * - Restrained additive colored light spill (`lighter`, capped alpha `<= 0.22`), drawn on the floor before the actors.
+ * - Enemies are partly cut out of the darkness, so none is lost in the darkest corner.
  * - Directional cast shadows anchored to the nearest dominant light (or biome key light angle).
  */
 import { getCityHubState } from '../../core/hub/cityHubState';
@@ -14,6 +15,8 @@ import type { Camera } from '../../engine/Camera';
 import type { PointerState } from '../../engine/InputManager';
 import { isCosmeticFeatureEnabled, type AtmosphereRuntimeState } from '../../systems/atmosphereAndCamera';
 import { getActiveSectorLookup, getRegionCoverHp } from '../../systems/worldRegionCollision';
+import { ENEMY_VISIBILITY } from '../../data/combatReadability';
+import { cutEnemiesOutOfDarkness } from '../atlas/actorFrameQueue';
 import type { DynamicLight2D, DynamicLightsSnapshot } from '../rendererContract';
 import { lerp } from './drawUtils';
 import {
@@ -134,8 +137,20 @@ export interface DramaticLightingPassParams {
   readonly cameraView?: { readonly aimX: number; readonly aimY: number; readonly zoom: number; readonly shakeX: number; readonly shakeY: number } | null;
 }
 
+function resolveHeroCone({ world, pointer, alpha, isHub }: DramaticLightingPassParams): { heroX: number; heroY: number; aimAngle: number; coneActive: boolean } {
+  const me = world.getLocalPlayer();
+  const heroX = lerp(me.prevX, me.x, alpha);
+  const heroY = lerp(me.prevY, me.y, alpha);
+  return {
+    heroX,
+    heroY,
+    aimAngle: pointer.inside ? Math.atan2(pointer.worldY - heroY, pointer.worldX - heroX) : me.aimAngle,
+    coneActive: me.hp > 0 && (!isHub || pointer.inside),
+  };
+}
+
 /**
- * Renders the reusable offscreen carved darkness mask and a restrained additive colored light-spill pass.
+ * Renders the reusable offscreen carved darkness mask.
  * Strictly invoked AFTER Y-sorted world geometry and strictly BEFORE telegraphs, projectiles, and reticle.
  */
 export function drawDramaticLightingPass(
@@ -148,7 +163,7 @@ export function drawDramaticLightingPass(
   const cutout = getRadialCutoutSprite();
   if (!lctx || !lmCanvas || !cutout) return;
 
-  const { world, camera, pointer, viewportWidth, viewportHeight, dpr, pulseClock } = params;
+  const { world, camera, viewportWidth, viewportHeight, dpr, pulseClock } = params;
   const isHub = Boolean(params.isHub);
   const biomeId: BiomeId = isHub ? 'tech' : world.room.biomeId;
   const profile = BIOME_LIGHTING_PROFILES[biomeId] ?? BIOME_LIGHTING_PROFILES.tech;
@@ -166,10 +181,7 @@ export function drawDramaticLightingPass(
   const zoom = Math.max(0.5, cv ? cv.zoom : camera.zoom);
   const camX = cv ? cv.aimX : camera.x; const camY = cv ? cv.aimY : camera.y;
   const camShakeX = cv ? cv.shakeX : camera.shakeX; const camShakeY = cv ? cv.shakeY : camera.shakeY;
-  const heroX = lerp(me.prevX, me.x, params.alpha);
-  const heroY = lerp(me.prevY, me.y, params.alpha);
-  const coneActive = me.hp > 0 && (!isHub || pointer.inside);
-  const aimAngle = pointer.inside ? Math.atan2(pointer.worldY - heroY, pointer.worldX - heroX) : me.aimAngle;
+  const { heroX, heroY, aimAngle, coneActive } = resolveHeroCone(params);
   const castShadows = !params.lowQuality && isCosmeticFeatureEnabled(params.degradeTier ?? 0, 'light_aware_shadows');
   const lights = params.lightsSnapshot.lights;
 
@@ -193,6 +205,7 @@ export function drawDramaticLightingPass(
     applyDynamicLightShadowOcclusion(lctx, lights, sharedOccluderPool, profile.darknessTint, effectiveAlpha * 0.85, heroX, heroY);
     lctx.globalCompositeOperation = 'destination-out';
     drawCutoutDisc(lctx, cutout, heroX, heroY, HERO_AURA_RADIUS_PX * 0.72, 0.96);
+    cutEnemiesOutOfDarkness(lctx, cutout, ENEMY_VISIBILITY.darknessCut);
     lctx.restore();
 
     compositeLightmap(ctx, lmCanvas, dpr, viewportWidth, viewportHeight);
@@ -239,6 +252,7 @@ export function drawDramaticLightingPass(
     const isLocal = p.slot === world.localSlot;
     drawCutoutDisc(lctx, cutout, lerp(p.prevX, p.x, params.alpha), lerp(p.prevY, p.y, params.alpha), isLocal ? HERO_AURA_RADIUS_PX : 132, isLocal ? 0.98 : 0.88);
   }
+  cutEnemiesOutOfDarkness(lctx, cutout, ENEMY_VISIBILITY.darknessCut);
   if (isHub) {
     const hub = getCityHubState(world);
     if (hub) {
@@ -254,16 +268,25 @@ export function drawDramaticLightingPass(
   // 3. Composite carved darkness mask onto main canvas in screen space
   compositeLightmap(ctx, lmCanvas, dpr, viewportWidth, viewportHeight);
 
-  if (params.lowQuality) return;
+  // 4. In a fight the coloured light is already on the floor, under the actors (`drawFloorLightSpill`)
+  if (isHub) drawFloorLightSpill(ctx, params);
+}
 
-  // 4. Restrained additive colored light-spill pass (`lighter`, capped alpha <= 0.28)
+/** Restrained additive cone and coloured light pools (`lighter`, capped alpha <= 0.28). The GPU does it when deferred. */
+export function drawFloorLightSpill(ctx: CanvasRenderingContext2D, params: DramaticLightingPassParams): void {
+  if (params.lowQuality || params.deferredLightingActive) return;
+  const { world } = params;
+  const isHub = Boolean(params.isHub);
+  const biomeId: BiomeId = isHub ? 'tech' : world.room.biomeId;
+  const profile = BIOME_LIGHTING_PROFILES[biomeId] ?? BIOME_LIGHTING_PROFILES.tech;
+  const { heroX, heroY, aimAngle, coneActive } = resolveHeroCone(params);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   if (coneActive) {
     const coloredCone = getColoredConeSprite(profile.heroConeTint);
     if (coloredCone) drawOrientedCone(ctx, coloredCone, heroX, heroY, aimAngle, HERO_CONE_RANGE_PX * 0.96, isHub ? 0.05 : biomeId === 'tech' ? 0.09 : 0.105);
   }
-  drawDynamicLightSpill(ctx, lights);
+  drawDynamicLightSpill(ctx, params.lightsSnapshot.lights);
   ctx.restore();
 }
 

@@ -2,15 +2,18 @@
  * Painted characters on the actor atlas. A `Figure` says how its body and its loose parts are painted; this module
  * picks the frame from the pose, bakes it, and stacks the parts that follow the look on top of or behind the body.
  */
+import { ACTOR_VISUAL_SCALE } from '../../data/actorScale';
 import type { Pen, PenStyle } from '../figures/figureKit';
 import { Pen as FigurePen } from '../figures/figureKit';
 import { motionOf, POSE_TIMING, type FigurePose, type Motion, type PoseState } from '../figures/figurePose';
 import { drawBakedBody, warmBakedBody } from './actorAtlas';
 import type { BakedBody, BodyCell } from './bakedBody';
+import { FOOT_RATIO } from './compactActor';
 
 /** Room for a lying body, a raised weapon and a thrown arm. Trimmed after the bake, so it costs no memory. */
 export const FIGURE_CELL: BodyCell = { width: 144, height: 124, originX: 72, originY: 88 };
-export const FIGURE_HEAVY_CELL: BodyCell = { width: 168, height: 140, originX: 84, originY: 100 };
+/** For the wide ones, and for those that spill over the floor when they fall as elites. */
+export const FIGURE_HEAVY_CELL: BodyCell = { width: 180, height: 156, originX: 90, originY: 102 };
 export const PART_CELL: BodyCell = { width: 120, height: 120, originX: 60, originY: 60 };
 export const PART_LONG_CELL: BodyCell = { width: 160, height: 160, originX: 80, originY: 80 };
 
@@ -28,7 +31,7 @@ export interface FigurePart<K> {
   glow?(look: K): readonly string[];
   /** A part that moves by itself while nothing happens. */
   loop?(look: K): { readonly frames: number; readonly loopSec: number } | null;
-  /** World px from the feet of a body that looks to the right. */
+  /** Drawing px from the feet of a body that looks to the right. */
   at(m: Motion, facing: number): readonly [number, number];
   /** Drawn before the body for these looks. */
   behind(facing: number): boolean;
@@ -37,12 +40,14 @@ export interface FigurePart<K> {
 
 export interface Figure<K> {
   readonly id: string;
-  /** Top of the head above the feet, in world px, at `radius`. Bars and plates sit above it. */
+  /** Top of the head above the feet as it is drawn, at `radius`, before the shared actor scale. */
   readonly height: number;
   /** Hit radius it was drawn for. A larger entity (an elite) scales the picture. */
   readonly radius: number;
   /** Enlarges the drawing without touching its numbers. `height` already counts it. */
   readonly size?: number;
+  /** Whose side it is on, or `prop` for a piece of the room, which keeps its own size. An enemy by default. */
+  readonly kind?: 'friendly' | 'prop';
   readonly pen: PenStyle;
   readonly glow: readonly string[];
   readonly cell?: BodyCell;
@@ -73,13 +78,25 @@ export interface FigureDraw<K> {
   readonly tint?: string;
 }
 
-/** The feet of every actor, in radii below its centre: where the contact shadow is. */
-export const FOOT_RATIO = 0.9;
 const TINT_ALPHA = 0.42;
+const FULL_SIZE = { width: 1, height: 1 } as const;
+
+type Sized = Pick<Figure<never>, 'height' | 'radius' | 'kind'>;
+
+function visualScaleOf(figure: Pick<Sized, 'kind'>): { readonly width: number; readonly height: number } {
+  return figure.kind === 'prop' ? FULL_SIZE : ACTOR_VISUAL_SCALE;
+}
+
+/** World px per drawing px, across and up, for an entity of `radius`. */
+function figureScale<K>(figure: Figure<K>, radius: number): readonly [number, number] {
+  const scale = (radius / figure.radius) * (figure.size ?? 1);
+  const visual = visualScaleOf(figure);
+  return [scale * visual.width, scale * visual.height];
+}
 
 /** Distance from the centre of the entity to the top of its head. */
-export function figureTopPx(figure: { readonly height: number; readonly radius: number }, radius: number): number {
-  return (figure.height * radius) / figure.radius - radius * FOOT_RATIO;
+export function figureTopPx(figure: Sized, radius: number): number {
+  return ((figure.height * radius) / figure.radius) * visualScaleOf(figure).height - radius * FOOT_RATIO;
 }
 
 /** A part has one still picture, and those of its charge. */
@@ -103,11 +120,11 @@ function paintPicture<K>(ctx: CanvasRenderingContext2D, { draw, pose, part, back
   const { figure, look, radius, tint } = draw;
   const { loopSec } = part ? partTiming(part, pose, look) : POSE_TIMING[pose];
   const m = motionOf(pose, loopSec > 0 ? clock / loopSec : clock);
-  const scale = (radius / figure.radius) * (figure.size ?? 1);
+  const [scaleX, scaleY] = figureScale(figure, radius);
   const pen = new FigurePen(ctx, figure.pen);
   ctx.save();
   if (!part) ctx.translate(0, radius * FOOT_RATIO);
-  ctx.scale(scale, scale);
+  ctx.scale(scaleX, scaleY);
   pen.figure(() => {
     if (!part) pen.at(0, 0, 0, () => figure.body(pen, m, look, back), Math.cos(facing) < 0);
     else if (part.turns) pen.at(0, 0, facing, () => part.paint(pen, m, look, facing), false, Math.cos(facing) < -0.01 ? -1 : 1);
@@ -130,6 +147,7 @@ function describe<K>(d: FigureDraw<K>, pose: FigurePose, back: boolean, part?: F
     facings: part?.facings ?? 2,
     turnsWhole: part?.turns,
     glow: part?.glow?.(d.look) ?? d.figure.glow,
+    side: d.figure.kind === 'prop' ? undefined : d.figure.kind ?? 'enemy',
     paint: paintPicture,
   };
 }
@@ -156,15 +174,15 @@ function stackOf<K>(d: FigureDraw<K>): Layer<K>[] {
   // The hands follow the frame of the body that is on screen.
   const phase = loopSec > 0 ? clock / loopSec - Math.floor(clock / loopSec) : clock;
   const m = motionOf(state.pose, Math.floor(phase * frames) / frames);
-  const scale = (d.radius / figure.radius) * (figure.size ?? 1);
+  const [scaleX, scaleY] = figureScale(figure, d.radius);
   const pose = partPose(state.pose);
   for (const part of figure.parts) {
     const [px, py] = part.at(m, facing);
     const kick = part.turns ? d.kick ?? 0 : 0;
     const layer: Layer<K> = {
       picture: { draw: d, pose, part, back },
-      ox: (left ? -px : px) * scale - Math.cos(facing) * kick,
-      oy: d.radius * FOOT_RATIO + py * scale - Math.sin(facing) * kick,
+      ox: (left ? -px : px) * scaleX - Math.cos(facing) * kick,
+      oy: d.radius * FOOT_RATIO + py * scaleY - Math.sin(facing) * kick,
       clock,
       facing,
     };

@@ -4,6 +4,7 @@
  * STRICT RULE: Pure visual hash + pulseClock ONLY — zero simulation RNG mutations, strictly deterministic.
  */
 import { ARENA_CONFIG, type BiomePalette } from '../../core/config';
+import { FLOOR_DECOR_ALPHA } from '../../data/combatReadability';
 import type { BiomeId, RoomLayout, RoomVisualTheme } from '../../core/types';
 import type { World } from '../../core/World';
 import { resolveRoomVisualTheme } from '../../core/world/tacticalRoomProps';
@@ -248,7 +249,7 @@ export function drawBiomeAnimatedRoomDetails(
     const py = w + 110 + hashUnitFloat(seed, 210 + i) * (innerH - 220);
     const cycle = (clock * 0.35 + i * 0.37) % 1;
     const pulse = Math.sin(cycle * Math.PI);
-    ctx.globalAlpha = pulse * 0.16;
+    ctx.globalAlpha = pulse * 0.16 * FLOOR_DECOR_ALPHA;
     if (room.biomeId === 'lava') {
       ctx.fillStyle = '#f97316';
       ctx.beginPath();

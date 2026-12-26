@@ -4,6 +4,7 @@
  * sanctuary stations, NPCs, weapon pedestals, pickups, turrets, companion pet, enemies,
  * and players by footY with stable tie-breaking and localized player occlusion translucency.
  */
+import { queueCover } from '../atlas/actorFrameQueue';
 import { warmRoomFigures } from '../atlas/warmFigures';
 import { drawAct1RoomProp } from '../layers/act1RoomsLayer';
 import { areActiveAct1PropsRevealed, getActiveAct1RoomProps } from '../../systems/act1RoomsSystem';
@@ -168,7 +169,10 @@ export function buildRoomYSortQueue(
       footY: computeRectFootY(rect),
       subLayer: SORT_SUBLAYER.solid,
       stableId: 1000 + i,
-      draw: (ctx) => drawExtrudedObstacle25D(ctx, rect, room.biomeId, variant, palette, theme, occluded, clock),
+      draw: (ctx) => {
+        drawExtrudedObstacle25D(ctx, rect, room.biomeId, variant, palette, theme, occluded, clock);
+        queueCover(rect, extrudeH);
+      },
     });
   }
 

@@ -1,5 +1,10 @@
 import { defaultFilterVert, GlProgram } from 'pixi.js';
 
+/** A number of `src/data/` as a GLSL float literal: `1` alone would be an int. */
+export function glslFloat(value: number): string {
+  return Number.isInteger(value) ? value.toFixed(1) : String(value);
+}
+
 /**
  * Builds the GL program of a hybrid fragment filter.
  *

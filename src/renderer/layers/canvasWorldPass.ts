@@ -84,6 +84,8 @@ import {
 import {
   drawDirectionalCastShadows,
   drawDramaticLightingPass,
+  drawFloorLightSpill,
+  type DramaticLightingPassParams,
   type DramaticLightmapState,
 } from './dramaticLightingLayer';
 import {
@@ -323,6 +325,25 @@ export function renderGameplayWorldPass(
   drawBossBeamTelegraphsGround(ctx, world, state.pulseClock);
   drawUnifiedTelegraphsGround(ctx, world, state.enemyVisualState, state.pulseClock);
 
+  // 3c. Light cone and coloured pools on the floor: strictly BELOW the actors, so no lamp washes them out
+  const lighting: DramaticLightingPassParams = {
+    world,
+    camera,
+    pointer,
+    viewportWidth: state.viewportWidth,
+    viewportHeight: state.viewportHeight,
+    dpr: state.dpr,
+    alpha,
+    pulseClock: state.pulseClock,
+    lowQuality: state.lowQualityLighting,
+    lightsSnapshot: lightsSnap,
+    corruptionClarityTimer: atmo.corruptionClarityTimer,
+    degradeTier: atmo.budgetGuard.degradeTier,
+    deferredLightingActive: state.deferredLightingActive,
+    cameraView: state.cameraView,
+  };
+  drawFloorLightSpill(ctx, lighting);
+
   // 4. True 2.5D Y-sorted world queue
   drawYSortedWorld(
     ctx,
@@ -339,24 +360,9 @@ export function renderGameplayWorldPass(
   }
   drawCombatPhysicsAirborne(ctx, state.combatPhysicsState, world);
 
-  // 5. Dramatic carved darkness lightmap + aim-aligned tactical cone + restrained colored light spill
+  // 5. Dramatic carved darkness lightmap + aim-aligned tactical cone (the coloured light spill is already on the floor, under the actors)
   // Strictly AFTER Y-sorted world geometry and strictly BEFORE emissive telegraphs, projectiles, flashes & reticle.
-  drawDramaticLightingPass(ctx, state.dramaticLightmap, {
-    world,
-    camera,
-    pointer,
-    viewportWidth: state.viewportWidth,
-    viewportHeight: state.viewportHeight,
-    dpr: state.dpr,
-    alpha,
-    pulseClock: state.pulseClock,
-    lowQuality: state.lowQualityLighting,
-    lightsSnapshot: lightsSnap,
-    corruptionClarityTimer: atmo.corruptionClarityTimer,
-    degradeTier: atmo.budgetGuard.degradeTier,
-    deferredLightingActive: state.deferredLightingActive,
-    cameraView: state.cameraView,
-  });
+  drawDramaticLightingPass(ctx, state.dramaticLightmap, lighting);
 
   // 6. Diegetic Telegraph Pass B (Crisp Emissive Sightlines & Rims) strictly ABOVE darkness mask & <=2 HP pulse
   drawMortarTelegraphs(ctx, world);
@@ -376,7 +382,6 @@ export function renderGameplayWorldPass(
   drawSlashes(ctx, world);
   drawBeamFlashes(ctx, world);
   drawChainArcs(ctx, world, state.pulseClock);
-  drawProjectiles(ctx, world, alpha, state.pulseClock);
   drawBossSpectacleEmissives(
     ctx,
     state.bossSpectacle,
@@ -387,6 +392,8 @@ export function renderGameplayWorldPass(
   drawParticles(ctx, world);
   drawBiomeAmbientParticles(ctx, world.room, state.pulseClock, state.viewportWidth);
   drawAmbientMotes(ctx, world, theme);
+  // Projectiles go over every glow, spark and mote: nothing may hide a shot that is about to land
+  drawProjectiles(ctx, world, alpha, state.pulseClock);
   drawFloatingTexts(ctx, world, state);
 
   ctx.restore();
@@ -394,8 +401,8 @@ export function renderGameplayWorldPass(
   // Synergy rim flare renders strictly BELOW low-HP (<= 2 HP) & boss danger vignettes
   drawPeakMomentEdgeFlare(ctx, world, state.peakBurst, state.viewportWidth, state.viewportHeight, state.pulseClock);
   drawAtmosphericVignette(ctx, world, theme, state.viewportWidth, state.viewportHeight, state.pulseClock);
-  drawSubBiomeFadeBanner(ctx, state.subBiomeAmbienceState, state.viewportWidth);
-  drawBossSpectacleBanner(ctx, state.bossSpectacle, world.room.biomeId, state.viewportWidth, atmo.reduceMotion);
+  drawSubBiomeFadeBanner(ctx, state.subBiomeAmbienceState, state.viewportWidth, state.viewportHeight);
+  drawBossSpectacleBanner(ctx, state.bossSpectacle, world.room.biomeId, state.viewportWidth, state.viewportHeight, atmo.reduceMotion);
   drawDirectionalWipeAndToasts(ctx, atmo, state.viewportWidth, state.viewportHeight);
   atmo.budgetGuard.lastCosmeticMs = typeof performance !== 'undefined' ? +(performance.now() - cosmeticStartMs).toFixed(3) : 0;
   state.atmosphereSnapshot = buildAtmosphereAndCameraSnapshot(atmo, camera.zoom);

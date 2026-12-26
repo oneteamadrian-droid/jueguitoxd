@@ -5,7 +5,8 @@
  * and subtle `lava`/`void` heat-rift shimmer with zero per-frame allocations.
  */
 import { Filter, UniformGroup } from 'pixi.js';
-import { createHybridGlProgram } from './hybridGlProgram';
+import { DAMAGE_FRINGE } from '../../data/combatReadability';
+import { createHybridGlProgram, glslFloat } from './hybridGlProgram';
 import type { BiomeId } from '../../core/types';
 import type { BloomQuality } from '../../data/visualPalette';
 import { isCosmeticFeatureEnabled } from '../../systems/atmosphereAndCamera';
@@ -23,7 +24,6 @@ export const CINEMATIC_ATMOSPHERE_DEFAULTS = {
   grainLow: 0.020,
   grainOff: 0.0,
   shimmerHigh: 0.0018,
-  chromaticMaxOffset: 0.012,
   vignetteRadius: 0.52,
   vignetteStrength: 0.38,
 } as const;
@@ -86,7 +86,6 @@ uniform vec4 uInputSize;
 uniform vec4 uOutputFrame;
 uniform float uTime;
 uniform float uChromatic;
-uniform float uMaxOffset;
 uniform float uVignetteRadius;
 uniform float uVignetteStrength;
 uniform vec3 uShadowTint;
@@ -127,9 +126,11 @@ void main(void) {
   vec4 base = texture(uTexture, sampleUv);
   vec3 rgb = base.rgb;
 
-  // 2. Damage chromatic aberration
-  if (uChromatic > 0.0001) {
-    vec2 shift = (normUv - vec2(0.5)) * uChromatic * uMaxOffset * maxUv;
+  // 2. Damage colour split: only at the edges, in px, with the middle of the screen untouched (see fringeWeightAt)
+  vec2 fromCenter = normUv - vec2(0.5);
+  float fringe = uChromatic * smoothstep(${glslFloat(DAMAGE_FRINGE.cleanHalfAxis)}, 1.0, max(abs(fromCenter.x), abs(fromCenter.y)) * 2.0);
+  if (fringe > 0.0001) {
+    vec2 shift = normalize(fromCenter) * (fringe * ${glslFloat(DAMAGE_FRINGE.maxOffsetPx / 2)}) * uInputSize.zw;
     vec2 uvR = clamp(sampleUv + shift, vec2(0.0), maxUv);
     vec2 uvB = clamp(sampleUv - shift, vec2(0.0), maxUv);
     rgb = vec3(texture(uTexture, uvR).r, base.g, texture(uTexture, uvB).b);
@@ -168,7 +169,6 @@ void main(void) {
 
 export interface CinematicAtmosphereOptions {
   readonly quality: BloomQuality;
-  readonly chromaticMaxOffset?: number;
   readonly vignetteRadius?: number;
   readonly vignetteStrength?: number;
   readonly initialBiomeId?: BiomeId;
@@ -206,7 +206,6 @@ export function createCinematicAtmosphereFilter(
   const uniforms = new UniformGroup({
     uTime: { value: 0, type: 'f32' },
     uChromatic: { value: 0, type: 'f32' },
-    uMaxOffset: { value: options.chromaticMaxOffset ?? CINEMATIC_ATMOSPHERE_DEFAULTS.chromaticMaxOffset, type: 'f32' },
     uVignetteRadius: { value: options.vignetteRadius ?? CINEMATIC_ATMOSPHERE_DEFAULTS.vignetteRadius, type: 'f32' },
     uVignetteStrength: { value: options.vignetteStrength ?? CINEMATIC_ATMOSPHERE_DEFAULTS.vignetteStrength, type: 'f32' },
     uShadowTint: { value: shadowVec, type: 'vec3<f32>' },

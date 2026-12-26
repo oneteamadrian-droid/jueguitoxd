@@ -121,6 +121,8 @@ export interface GpuLivingWorldUpdateInput {
 
 export interface GpuLivingWorldLayerHandle {
   readonly container: Container;
+  /** God rays, apart from the particles: they are light, so they go under every silhouette. */
+  readonly rays: Container;
   readonly activeParticleCount: number;
   readonly activeGodRayCount: number;
   readonly lastGodRayAlpha: number;
@@ -140,7 +142,7 @@ export function createGpuLivingWorldLayer(initialWidth = 1280, initialHeight = 7
   const container = new Container(); container.label = 'hybrid_gpu_living_world';
   const rayContainer = new Container(); rayContainer.label = 'gpu_volumetric_god_rays';
   const particleContainer = new Container(); particleContainer.label = 'gpu_foreground_particles';
-  container.addChild(rayContainer, particleContainer);
+  container.addChild(particleContainer);
 
   const glowCanvas = buildRadialGlowCanvas();
   const shardCanvas = buildShardCanvas();
@@ -217,18 +219,20 @@ export function createGpuLivingWorldLayer(initialWidth = 1280, initialHeight = 7
 
   return {
     container,
+    rays: rayContainer,
     get activeParticleCount(): number { return activeParticles; },
     get activeGodRayCount(): number { return activeRays; },
     get lastGodRayAlpha(): number { return lastRayAlpha; },
     resize(width: number, height: number): void { viewW = Math.max(1, width); viewH = Math.max(1, height); },
     setVisible(visible: boolean): void {
       lastVisible = visible; container.visible = visible;
+      if (!visible) rayContainer.visible = false;
       if (!visible) { activeParticles = 0; activeRays = 0; lastRayAlpha = 0; }
     },
     update(input: GpuLivingWorldUpdateInput): void {
       const budget = input.visible ? resolveGpuParticleBudget(input.quality) : 0;
       if (budget <= 0) {
-        lastVisible = false; container.visible = false; activeParticles = 0; activeRays = 0; lastRayAlpha = 0;
+        lastVisible = false; container.visible = false; rayContainer.visible = false; activeParticles = 0; activeRays = 0; lastRayAlpha = 0;
         return;
       }
       lastVisible = true; container.visible = true; currentBiome = input.biomeId;
@@ -302,6 +306,7 @@ export function createGpuLivingWorldLayer(initialWidth = 1280, initialHeight = 7
       if (shardSource) { shardTex.destroy(false); shardSource.destroy(); }
       if (raySource) { rayTex.destroy(false); raySource.destroy(); }
       container.destroy({ children: true });
+      rayContainer.destroy({ children: true });
     },
   };
 }

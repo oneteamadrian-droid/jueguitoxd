@@ -1,6 +1,7 @@
 import { WEAPON_META_MAP, WEAPON_RARITY_META } from '../../core/config';
 import type { World } from '../../core/World';
 import { drawPedestalWeaponSprite } from '../weaponSprites';
+import { compactActorY, compactAround } from '../atlas/compactActor';
 import { drawContactShadow, INK } from './drawUtils';
 import { drawCrosshairBrackets } from './sigilArt';
 
@@ -8,6 +9,9 @@ function isPlayerCloseTo(world: World, x: number, y: number, threshold: number):
   const p = world.getLocalPlayer();
   return Math.hypot(p.x - x, p.y - y) <= threshold;
 }
+
+/** Where a room NPC and its bench touch the floor, below their centre. */
+const ROOM_NPC_FOOT_Y = 21;
 
 export function drawRoomNpc(
   ctx: CanvasRenderingContext2D,
@@ -39,12 +43,14 @@ export function drawRoomNpc(
     ctx.restore();
   }
 
-  drawContactShadow(ctx, 0, 21, 38, 12, 0.72);
+  drawContactShadow(ctx, 0, ROOM_NPC_FOOT_Y, 38, 12, 0.72);
 
   if (cleared && !exhausted && near) {
     drawCrosshairBrackets(ctx, 0, -10, 42, '#e5dfd2', 1.9);
   }
 
+  ctx.save();
+  compactAround(ctx, 0, ROOM_NPC_FOOT_Y);
   if (npc.kind === 'blacksmith') {
     ctx.fillStyle = '#241f1d';
     ctx.strokeStyle = INK;
@@ -114,6 +120,7 @@ export function drawRoomNpc(
     ctx.fillRect(15, -18 + vialBob, 8, 12);
     ctx.strokeRect(15, -18 + vialBob, 8, 12);
   }
+  ctx.restore();
 
   // Hide distracting locked station labels during active combat unless player walks right up to it
   if (cleared || closeDuringCombat) {
@@ -140,8 +147,9 @@ export function drawRoomNpc(
       ctx.fillStyle = accent;
     }
 
-    ctx.strokeText(label, 0, -54);
-    ctx.fillText(label, 0, -54);
+    const labelY = compactActorY(-44, ROOM_NPC_FOOT_Y) - 10;
+    ctx.strokeText(label, 0, labelY);
+    ctx.fillText(label, 0, labelY);
   }
 
   ctx.restore();

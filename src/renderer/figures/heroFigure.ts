@@ -88,6 +88,7 @@ function toGrip(x: number, y: number, facing: number): readonly [number, number]
 
 const HERO_BODY = {
   id: 'hero',
+  kind: 'friendly',
   height: HERO_HEIGHT,
   radius: 16,
   pen: HERO_PEN,

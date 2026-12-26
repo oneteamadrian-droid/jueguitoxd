@@ -7,6 +7,7 @@
  * - Periodic pressurized steam jets and electrical conduit spark bursts along room walls.
  */
 import { ARENA_CONFIG } from '../../core/config';
+import { FLOOR_DECOR_ALPHA } from '../../data/combatReadability';
 import type { BiomeId, ObstacleRect, RoomLayout, ShockwaveEffect } from '../../core/types';
 import type { World } from '../../core/World';
 import { getRoomArchitectureDescriptor } from '../depth/biomeArchitectureBake';
@@ -248,16 +249,17 @@ function drawCurrentChannels(
     const dx = seg.x2 - seg.x1; const dy = seg.y2 - seg.y1; const len = Math.hypot(dx, dy);
     if (len < 12) continue;
     if (!emissiveOnly) {
+      ctx.globalAlpha = FLOOR_DECOR_ALPHA;
       ctx.strokeStyle = 'rgba(5, 8, 14, 0.78)'; ctx.lineWidth = seg.width + 6;
       ctx.beginPath(); ctx.moveTo(seg.x1, seg.y1); ctx.lineTo(seg.x2, seg.y2); ctx.stroke();
     }
     const pulse = 0.55 + 0.35 * Math.sin(timeSec * 3.1 + seg.phase);
     ctx.strokeStyle = mainCol; ctx.lineWidth = emissiveOnly ? seg.width * 0.62 : seg.width * 0.52;
-    ctx.globalAlpha = (emissiveOnly ? 0.58 : 0.42) * pulse;
+    ctx.globalAlpha = (emissiveOnly ? 0.58 : 0.42) * pulse * FLOOR_DECOR_ALPHA;
     ctx.beginPath(); ctx.moveTo(seg.x1, seg.y1); ctx.lineTo(seg.x2, seg.y2); ctx.stroke();
 
     const pulseCount = Math.max(2, Math.min(6, Math.floor(len / 130)));
-    ctx.strokeStyle = hotCol; ctx.lineWidth = emissiveOnly ? 3.2 : 2.2; ctx.globalAlpha = emissiveOnly ? 0.88 : 0.72;
+    ctx.strokeStyle = hotCol; ctx.lineWidth = emissiveOnly ? 3.2 : 2.2; ctx.globalAlpha = (emissiveOnly ? 0.88 : 0.72) * FLOOR_DECOR_ALPHA;
     const ux = dx / len; const uy = dy / len;
     const speed = layout.biomeId === 'lava' ? 34 : layout.biomeId === 'toxic' ? 42 : 76;
     for (let p = 0; p < pulseCount; p++) {
@@ -267,7 +269,7 @@ function drawCurrentChannels(
       ctx.beginPath(); ctx.moveTo(seg.x1 + ux * t, seg.y1 + uy * t); ctx.lineTo(seg.x1 + ux * (t + segLen), seg.y1 + uy * (t + segLen)); ctx.stroke();
     }
     if (!emissiveOnly && (layout.biomeId === 'tech' || layout.biomeId === 'toxic')) {
-      ctx.strokeStyle = 'rgba(26, 36, 52, 0.86)'; ctx.lineWidth = 3; ctx.globalAlpha = 0.9;
+      ctx.strokeStyle = 'rgba(26, 36, 52, 0.86)'; ctx.lineWidth = 3; ctx.globalAlpha = 0.9 * FLOOR_DECOR_ALPHA;
       const nx = -uy * (seg.width * 0.65); const ny = ux * (seg.width * 0.65);
       ctx.beginPath();
       for (let d = 14; d < len - 10; d += 18) {
@@ -300,7 +302,7 @@ export function drawLivingFloorSurfaces(
     const pool = layout.pools[i];
     ctx.save();
     ctx.beginPath(); ctx.ellipse(pool.x, pool.y, pool.rx, pool.ry, pool.rotation, 0, Math.PI * 2);
-    ctx.fillStyle = poolBase; ctx.fill(); ctx.clip();
+    ctx.globalAlpha = FLOOR_DECOR_ALPHA; ctx.fillStyle = poolBase; ctx.fill(); ctx.clip();
 
     ctx.globalCompositeOperation = 'lighter';
     const maxRef = lowQuality ? 4 : 10;
@@ -312,7 +314,7 @@ export function drawLivingFloorSurfaces(
       const rx = pool.x + dx * 0.42; const ry = pool.y + dy * 0.42;
       const rip = Math.sin(ry * 0.25 + timeSec * 6) * 4.5;
       const blobR = Math.min(pool.rx * 0.9, Math.max(12, lt.radius * 0.34));
-      ctx.fillStyle = lt.color; ctx.globalAlpha = Math.min(0.42, 0.14 + lt.alpha * 0.65);
+      ctx.fillStyle = lt.color; ctx.globalAlpha = Math.min(0.42, 0.14 + lt.alpha * 0.65) * FLOOR_DECOR_ALPHA;
       ctx.beginPath(); ctx.ellipse(rx + rip, ry, blobR, blobR * 0.46, 0, 0, Math.PI * 2); ctx.fill();
       if (!lowQuality) {
         ctx.globalAlpha *= 0.62;
@@ -323,18 +325,18 @@ export function drawLivingFloorSurfaces(
     }
     if (hero.hp > 0 && Math.hypot(coneX - pool.x, coneY - pool.y) < 260) {
       const rip = Math.sin(pool.y * 0.25 + timeSec * 6) * 5;
-      ctx.fillStyle = layout.biomeId === 'lava' ? '#fde68a' : '#7dd3fc'; ctx.globalAlpha = 0.2;
+      ctx.fillStyle = layout.biomeId === 'lava' ? '#fde68a' : '#7dd3fc'; ctx.globalAlpha = 0.2 * FLOOR_DECOR_ALPHA;
       ctx.beginPath(); ctx.ellipse(pool.x + (coneX - pool.x) * 0.28 + rip, pool.y + (coneY - pool.y) * 0.28, pool.rx * 0.55, pool.ry * 0.35, 0, 0, Math.PI * 2); ctx.fill();
     }
     if (!lowQuality) {
-      ctx.fillStyle = poolRim; ctx.globalAlpha = 0.55;
+      ctx.fillStyle = poolRim; ctx.globalAlpha = 0.55 * FLOOR_DECOR_ALPHA;
       for (let sy = -pool.ry + 6; sy < pool.ry; sy += 9) {
         ctx.fillRect(pool.x - pool.rx * 0.45 + Math.sin((pool.y + sy) * 0.25 + timeSec * 6) * 7, pool.y + sy, pool.rx * 0.9, 1.2);
       }
     }
     ctx.restore();
 
-    ctx.save(); ctx.strokeStyle = poolRim; ctx.lineWidth = 1.4;
+    ctx.save(); ctx.globalAlpha = FLOOR_DECOR_ALPHA; ctx.strokeStyle = poolRim; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.ellipse(pool.x, pool.y, pool.rx, pool.ry, pool.rotation, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
   }

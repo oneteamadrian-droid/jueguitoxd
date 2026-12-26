@@ -1,7 +1,5 @@
 /**
- * Compact HUD Strip & Interactive Modals for Decision Nodes:
- * - Compact HUD strip: active Sacrifice Pacts + remaining stage/sector counter,
- *   active Risk Pact badge, live Wager Altar timer, and brief Rival Hunter alert.
+ * Interactive Modals for Decision Nodes. Their active state (pacts, wager, rival) is in `BuildChipRow.tsx`.
  * - Interactive Modal: Sacrifice Shrine + Wager Altar preview, Mid-Run Camp Forge
  *   (Templar Identidad, Modulador Táctico, Fundir Reliquia — max 2 ops), Opt-In Risk Pact,
  *   and 8 Short Reactive Events with Attribute/Fantasy unlock state & Co-op 6s vote bar.
@@ -44,74 +42,10 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
   const dispatch = (action: DecisionActionPayload) => onDecisionAction?.(action);
   const modal = decisions.activeModal;
   const crucible = decisions.worldBackbone?.crucibleEndgame;
-  const squadAlly = decisions.squadAlly;
   const breachAlly = modal?.squadAllyId ? SQUAD_ALLY_MAP[modal.squadAllyId] : null;
 
   return (
     <>
-      {/* Compact Active Pacts / Wager / Rival Alert HUD Strip + Quick Tactical Ping */}
-      <div className="pointer-events-auto flex items-center gap-1 mt-1">
-        <button
-          type="button"
-          data-testid="quick-tactical-ping-btn"
-          onClick={() => dispatch({ kind: 'tactical_ping' })}
-          className="y2k-cut-sm px-2 py-0.5 bg-[#0e1017]/90 border border-[#fde047]/60 hover:border-[#fde047] font-mono text-[10px] font-bold text-[#fde047] cursor-pointer"
-          title="Ping táctico [V]"
-        >
-          ▼ PING [V]
-        </button>
-        {crucible && (crucible.crucibleLevel > 0 || crucible.riftPressure > 0 || crucible.isDaily) && (
-          <span
-            data-testid="hud-crucible-badge"
-            className="px-2 py-0.5 bg-[#240a2c]/90 border border-[#e879f9]/80 font-mono text-[10px] font-bold text-[#f5d0fe]"
-          >
-            {crucible.isDaily ? '♛ DIARIA' : `◈ CRISOL ${crucible.crucibleLevel}`} · P{crucible.riftPressure} · {crucible.style.styleScore}
-          </span>
-        )}
-        {squadAlly && (
-          <span
-            data-testid="hud-squad-ally-badge"
-            className="px-2 py-0.5 bg-[#0e1017]/90 border font-mono text-[10px] font-bold text-[#e5dfd2]"
-            style={{ borderColor: squadAlly.decision === 'sacrificed' ? '#f43f5e' : squadAlly.accentColor }}
-          >
-            {squadAlly.decision === 'sacrificed'
-              ? `▲ COMPUERTA · +${squadAlly.sacrificeBonusPct}% DAÑO`
-              : `◆ ${squadAlly.callsign} (${squadAlly.role})${squadAlly.decision === 'preserved' ? ' · -30% CD' : ''}`}
-          </span>
-        )}
-      </div>
-      {(decisions.activePacts.length > 0 || decisions.activeRiskPact || decisions.activeWager || decisions.rivalAlertText) && (
-        <div data-testid="decision-pacts-hud" className="pointer-events-none flex flex-wrap gap-1 mt-1 max-w-[320px]">
-          {decisions.activePacts.map((p) => (
-            <span
-              key={p.pactId}
-              className="y2k-cut-sm px-2 py-0.5 bg-[#0e1017]/90 border font-mono text-[10px] font-bold text-[#e5dfd2]"
-              style={{ borderColor: p.accentColor }}
-            >
-              {p.glyph} {p.name} · {p.remainingStages}E
-            </span>
-          ))}
-          {decisions.activeRiskPact && (
-            <span
-              className="y2k-cut-sm px-2 py-0.5 bg-[#1a0f12]/90 border font-mono text-[10px] font-bold text-[#fde047]"
-              style={{ borderColor: decisions.activeRiskPact.accentColor }}
-            >
-              {decisions.activeRiskPact.glyph} {decisions.activeRiskPact.name} (×2 Rep)
-            </span>
-          )}
-          {decisions.activeWager && (
-            <span className="y2k-cut-sm px-2 py-0.5 bg-[#1b1508]/95 border border-[#fbbf24] font-mono text-[10px] font-bold text-[#fde047]">
-              ⚔ Apuesta: {Math.max(0, WAGER_ALTAR_CONFIG.timeLimitSec - decisions.activeWager.elapsedSec).toFixed(1)}s · T2:{decisions.activeWager.t2HitsTaken}
-            </span>
-          )}
-          {decisions.rivalAlertText && (
-            <span className="y2k-cut-sm px-2 py-0.5 bg-[#2a0a12]/95 border border-[#f43f5e] font-mono text-[10px] font-extrabold text-[#fda4af]">
-              ⚠ {decisions.rivalAlertText}
-            </span>
-          )}
-        </div>
-      )}
-
       {/* Decision Node Modal wrapped in unified Forged Crucible shell */}
       {modal && (
         <CruciblePanelShell

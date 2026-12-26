@@ -6,12 +6,14 @@ import {
 } from 'pixi.js';
 import { createHybridGlProgram } from './hybridGlProgram';
 import type { BiomeId } from '../../core/types';
+import { BLOOM_LIMITS } from '../../data/combatReadability';
 import type { BloomQuality } from '../../data/visualPalette';
 import {
   CINEMATIC_ATMOSPHERE_DEFAULTS,
   createCinematicAtmosphereFilter,
   type CinematicAtmosphereFilterHandle,
 } from './cinematicAtmosphereFilter';
+import { DamageFringe } from './damageFringe';
 import {
   createShockwaveFilter,
   ShockwaveRingBuffer,
@@ -36,7 +38,6 @@ export const POST_FX_DEFAULTS = {
   emissiveCoreHigh: { strength: 5, quality: 3, resolution: 1 } as PostFxBlurConfig,
   emissiveWideHigh: { strength: 22, quality: 3, resolution: 0.5 } as PostFxBlurConfig,
   emissiveCoreLow: { strength: 6, quality: 1, resolution: 0.5 } as PostFxBlurConfig,
-  chromaticMaxOffset: CINEMATIC_ATMOSPHERE_DEFAULTS.chromaticMaxOffset,
   vignetteRadius: CINEMATIC_ATMOSPHERE_DEFAULTS.vignetteRadius,
   vignetteStrength: CINEMATIC_ATMOSPHERE_DEFAULTS.vignetteStrength,
 } as const;
@@ -111,7 +112,6 @@ function destroyFilters(filters: Filter[]): void {
 export interface HybridPostFxOptions {
   readonly quality?: BloomQuality;
   readonly bloomThreshold?: number;
-  readonly chromaticMaxOffset?: number;
   readonly vignetteRadius?: number;
   readonly vignetteStrength?: number;
   readonly initialBiomeId?: BiomeId;
@@ -136,7 +136,6 @@ export interface HybridPostFxPipeline {
   readonly shockwaves: ShockwaveRingBuffer;
   setQuality(quality: BloomQuality): void;
   setBloomThreshold(threshold: number): void;
-  setChromaticIntensity(intensity01: number): void;
   triggerShockwave(normX?: number, normY?: number, intensity?: number, bypassRateLimit?: boolean): boolean;
   updateFrame(frame: HybridPostFxFrameUpdate): void;
   dispose(): void;
@@ -172,14 +171,13 @@ export function createHybridPostFx(
   const dedicatedEmissive = Boolean(options.dedicatedEmissive);
   if (bloomWideLayer) bloomWideLayer.blendMode = 'add';
 
-  const maxOffset = options.chromaticMaxOffset ?? POST_FX_DEFAULTS.chromaticMaxOffset;
   const vignetteRadius = options.vignetteRadius ?? POST_FX_DEFAULTS.vignetteRadius;
   const vignetteStrength = options.vignetteStrength ?? POST_FX_DEFAULTS.vignetteStrength;
   const shockwaves = new ShockwaveRingBuffer();
 
   let currentQuality: BloomQuality = options.quality ?? resolveDefaultBloomQuality();
   let threshold = clamp01(options.bloomThreshold ?? POST_FX_DEFAULTS.bloomThreshold);
-  let chromatic = 0;
+  const fringe = new DamageFringe();
   let brightFilter: Filter | null = null;
   let shockwaveHandle: ShockwaveFilterHandle | null = null;
   let atmosphereHandle: CinematicAtmosphereFilterHandle | null = null;
@@ -209,12 +207,11 @@ export function createHybridPostFx(
     const sw = createShockwaveFilter();
     const atmo = createCinematicAtmosphereFilter({
       quality: next,
-      chromaticMaxOffset: maxOffset,
       vignetteRadius,
       vignetteStrength,
       initialBiomeId: options.initialBiomeId,
     });
-    atmo.setChromatic(chromatic);
+    atmo.setChromatic(fringe.strength);
 
     if (dedicatedEmissive) {
       const coreCfg = next === 'low' ? POST_FX_DEFAULTS.emissiveCoreLow : POST_FX_DEFAULTS.emissiveCoreHigh;
@@ -225,7 +222,7 @@ export function createHybridPostFx(
         blendMode: 'add',
       });
       bloomLayer.visible = true;
-      bloomLayer.alpha = next === 'low' ? 0.85 : 1.0;
+      bloomLayer.alpha = next === 'low' ? BLOOM_LIMITS.coreLow : BLOOM_LIMITS.coreHigh;
       bloomLayer.filters = [coreBlur];
 
       const created: Filter[] = [coreBlur, sw.filter, atmo.filter];
@@ -239,7 +236,7 @@ export function createHybridPostFx(
             blendMode: 'add',
           });
           bloomWideLayer.visible = true;
-          bloomWideLayer.alpha = 0.62;
+          bloomWideLayer.alpha = BLOOM_LIMITS.wideHigh;
           bloomWideLayer.filters = [wideBlur];
           created.push(wideBlur);
         } else {
@@ -286,7 +283,7 @@ export function createHybridPostFx(
       return threshold;
     },
     get chromaticIntensity(): number {
-      return chromatic;
+      return fringe.strength;
     },
     shockwaves,
     setQuality(next: BloomQuality): void {
@@ -299,17 +296,13 @@ export function createHybridPostFx(
         brightFilter.resources.brightPassUniforms.uniforms.uThreshold = threshold;
       }
     },
-    setChromaticIntensity(intensity01: number): void {
-      chromatic = clamp01(intensity01);
-      atmosphereHandle?.setChromatic(chromatic);
-    },
     triggerShockwave(normX = 0.5, normY = 0.5, intensity = 1, bypassRateLimit = false): boolean {
       if (currentQuality === 'off') return false;
       return shockwaves.trigger(normX, normY, intensity, { bypassRateLimit });
     },
     updateFrame(frame: HybridPostFxFrameUpdate): void {
-      chromatic = clamp01(frame.hitFlash01);
       if (currentQuality === 'off') {
+        fringe.clear();
         if (!shockwaves.isIdle) shockwaves.clear();
         return;
       }
@@ -320,7 +313,7 @@ export function createHybridPostFx(
         timeSec: frame.timeSec,
         biomeId: frame.biomeId,
         quality: currentQuality,
-        chromatic01: chromatic,
+        chromatic01: fringe.step(frame.hitFlash01, frame.dtSec),
         lowHpRatio01: frame.lowHpRatio,
         degradeTier: frame.degradeTier,
       });

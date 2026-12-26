@@ -12,6 +12,7 @@ import type { HubFactionId } from '../../data/campaignWorldLore';
 import { getCityHubState, type CityHubState } from '../../core/hub/cityHubState';
 import type { World } from '../../core/World';
 import { getNarrativeMemory } from '../../core/save/worldSaveStore';
+import { compactActorY, compactAround } from '../atlas/compactActor';
 import { warmRoster } from '../atlas/warmFigures';
 import { drawBrun } from '../layers/act1RoomsLayer';
 import { drawSinglePlayer } from '../layers/actorsLayer';
@@ -165,6 +166,8 @@ function drawCitadelColumn25D(
 
 /** By the wall of names, out of the way of every station. */
 const BRUN_AT_HOME = { x: 420, y: 185 } as const;
+/** Where a Hub NPC touches the floor, below its centre. */
+const HUB_NPC_FOOT_Y = 13;
 
 /** Builds deterministic Y-sorted queue for City-Hub (columns, stations, trophies, NPCs, players). */
 export function buildCityHubYSortQueue(world: World, hub: CityHubState, alpha: number, clock: number): YSortableItem[] {
@@ -232,13 +235,15 @@ export function buildCityHubYSortQueue(world: World, hub: CityHubState, alpha: n
 
   hub.npcs.forEach((npc, idx) => {
     queue.push({
-      footY: npc.y + 13,
+      footY: npc.y + HUB_NPC_FOOT_Y,
       subLayer: SORT_SUBLAYER.actor,
       stableId: 400 + idx,
       draw: (ctx) => {
         const z = 3 + Math.sin(clock * 2.8 + idx * 1.3) * 2.2;
         ctx.save();
-        drawAnchoredShadow(ctx, npc.x, npc.y + 13, 14, 6, z, 0.68);
+        drawAnchoredShadow(ctx, npc.x, npc.y + HUB_NPC_FOOT_Y, 14, 6, z, 0.68);
+        ctx.save();
+        compactAround(ctx, npc.x, npc.y + HUB_NPC_FOOT_Y - z);
         ctx.fillStyle = '#181b24';
         ctx.strokeStyle = npc.accentColor;
         ctx.lineWidth = 2.2;
@@ -250,9 +255,11 @@ export function buildCityHubYSortQueue(world: World, hub: CityHubState, alpha: n
         ctx.font = 'bold 11px monospace';
         ctx.textAlign = 'center';
         ctx.fillText(npc.glyph, npc.x, npc.y + 4 - z);
+        ctx.restore();
+        ctx.textAlign = 'center';
         ctx.fillStyle = '#d6d3cb';
         ctx.font = 'bold 9px monospace';
-        ctx.fillText(npc.name.split(' ').pop() ?? npc.name, npc.x, npc.y - 18 - z);
+        ctx.fillText(npc.name.split(' ').pop() ?? npc.name, npc.x, npc.y + compactActorY(-13, HUB_NPC_FOOT_Y) - 5 - z);
         ctx.restore();
       },
     });

@@ -6,6 +6,7 @@ import {
   globalInputDeviceTracker,
   type InputDeviceKind,
 } from '../engine/input/inputDeviceTracker';
+import { BUILD_CHIPS_MAX, HUD_TOP_STRIP } from '../data/hudLayout';
 import { Minimap } from './Minimap';
 import { StageMinimap } from './StageMinimap';
 import { InteractionPrompts } from './hud/InteractionPrompts';
@@ -13,7 +14,7 @@ import { MobileCompactHud } from './hud/MobileCompactHud';
 import { PlayerVitalsPanel } from './hud/PlayerVitalsPanel';
 import { RelicBuildBar } from './hud/RelicBuildBar';
 import { RelicPickupBanner } from './hud/RelicPickupBanner';
-import { RunSynergyHudBadge } from './hud/RunSynergyHudBadge';
+import { BuildChipRow } from './hud/BuildChipRow';
 import { DecisionHudAndModal } from './hud/DecisionHudAndModal';
 import type { DecisionActionPayload } from '../core/controller/controllerDecisions';
 import { StageHeaderBar } from './hud/StageHeaderBar';
@@ -48,6 +49,8 @@ interface GameHudProps {
   onRestart: () => void;
   onDecisionAction?: (action: DecisionActionPayload) => void;
 }
+
+const TOP_STRIP_STYLE = { maxHeight: `min(${HUD_TOP_STRIP.maxPx}px, ${HUD_TOP_STRIP.maxViewportRatio * 100}vh)` };
 
 /**
  * HUD Y2K Industrial / Cyber-Oculto minimalista:
@@ -131,7 +134,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   <div className="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-2 sm:p-3.5 crucible-hud-safe-frame select-none">
     {/* Barra superior */}
     <div className="flex items-start justify-between gap-1.5 sm:gap-3">
-      {/* Arriba-Izquierda: Vida, Maná, Calor, Fantasías/Catalizadores y Pactos */}
+      {/* Arriba-Izquierda: Vida, Maná, Calor y una sola fila con el estado de la build */}
       <div className="flex flex-col gap-1.5 shrink-0">
         <PlayerVitalsPanel
           hp={hud.hp}
@@ -157,11 +160,14 @@ export const GameHud: React.FC<GameHudProps> = ({
             drawerOpen={buildDrawerOpen}
             onToggleDrawer={onToggleBuildDrawer}
             onToggleRouteMap={onToggleRouteMap}
+            onTacticalPing={onDecisionAction ? () => onDecisionAction({ kind: 'tactical_ping' }) : undefined}
           />
         </div>
-        <RunSynergyHudBadge
+        <BuildChipRow
           synergies={hud.runSynergies}
+          decisions={hud.decisions}
           hp={hud.hp}
+          max={BUILD_CHIPS_MAX.desktop}
           onOpenInspector={onToggleBuildDrawer}
         />
         <DecisionHudAndModal
@@ -173,45 +179,50 @@ export const GameHud: React.FC<GameHudProps> = ({
 
       {/* Arriba-Centro: Teatro (Jefe con muescas de fase o Sector + Presión Grieta) */}
       <div className="flex flex-col items-center gap-1.5 max-w-[138px] sm:max-w-[440px] flex-1 min-w-0">
-        <StageHeaderBar
-          boss={hud.boss}
-          roomMutator={hud.roomMutator}
-          isBonusRoom={hud.isBonusRoom}
-          challengeState={hud.challengeState}
-          challengeWave={hud.challengeWave}
-          challengeTotalWaves={hud.challengeTotalWaves}
-          floorNumber={hud.floorNumber}
-          roomInStage={hud.roomInStage}
-          roomsInCurrentStage={hud.roomsInCurrentStage}
-          isEliteRoom={hud.isEliteRoom}
-          sanctuaryStations={hud.sanctuaryStations}
-          roomCleared={hud.roomCleared}
-          exitDirection={hud.exitDirection}
-          enemiesRemaining={hud.enemiesRemaining}
-          biomeName={hud.biomeName}
-          activeAestheticLabel={hud.activeAestheticLabel}
-          riskSkulls={hud.riskSkulls}
-          secretWallFound={hud.secretWallFound}
-          stageMinimap={hud.stageMinimap}
-          bossStatus={hud.decisions?.bossStatus}
-          riftPressure={crucible?.riftPressure ?? 0}
-          corruptedSectorActive={Boolean(crucible?.activeSectorCorruption && !crucible.activeSectorCorruption.purified)}
-        />
+        {/* Los avisos viven en la franja superior: nunca llegan al héroe, que está en el centro */}
+        <div data-testid="hud-top-strip" className="w-full flex flex-col items-center gap-1.5 overflow-hidden" style={TOP_STRIP_STYLE}>
+          <StageHeaderBar
+            boss={hud.boss}
+            roomMutator={hud.roomMutator}
+            isBonusRoom={hud.isBonusRoom}
+            challengeState={hud.challengeState}
+            challengeWave={hud.challengeWave}
+            challengeTotalWaves={hud.challengeTotalWaves}
+            floorNumber={hud.floorNumber}
+            roomInStage={hud.roomInStage}
+            roomsInCurrentStage={hud.roomsInCurrentStage}
+            isEliteRoom={hud.isEliteRoom}
+            sanctuaryStations={hud.sanctuaryStations}
+            roomCleared={hud.roomCleared}
+            exitDirection={hud.exitDirection}
+            enemiesRemaining={hud.enemiesRemaining}
+            biomeName={hud.biomeName}
+            activeAestheticLabel={hud.activeAestheticLabel}
+            riskSkulls={hud.riskSkulls}
+            secretWallFound={hud.secretWallFound}
+            stageMinimap={hud.stageMinimap}
+            bossStatus={hud.decisions?.bossStatus}
+            riftPressure={crucible?.riftPressure ?? 0}
+            corruptedSectorActive={Boolean(crucible?.activeSectorCorruption && !crucible.activeSectorCorruption.purified)}
+          />
 
-        {/* Aviso compacto no bloqueante de subida de nivel RPG */}
-        {hud.rpg?.levelUpBanner && (
-          <button
-            type="button"
-            data-testid="rpg-levelup-banner"
-            onClick={(e) => {
-              e.currentTarget.blur();
-              onToggleBuildDrawer();
-            }}
-            className="pointer-events-auto y2k-cut-sm px-3 py-1 bg-[#1b170b]/95 border border-[#fde047] font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#fde047] shadow-lg cursor-pointer"
-          >
-            ▲ NIVEL {hud.rpg.levelUpBanner.level} · +{hud.rpg.levelUpBanner.pointsGained} ATR · +1 HAB [TAB]
-          </button>
-        )}
+          {/* Aviso compacto no bloqueante de subida de nivel RPG */}
+          {hud.rpg?.levelUpBanner && (
+            <button
+              type="button"
+              data-testid="rpg-levelup-banner"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onToggleBuildDrawer();
+              }}
+              className="pointer-events-auto y2k-cut-sm px-3 py-1 bg-[#1b170b]/95 border border-[#fde047] font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#fde047] shadow-lg cursor-pointer"
+            >
+              ▲ NIVEL {hud.rpg.levelUpBanner.level} · +{hud.rpg.levelUpBanner.pointsGained} ATR · +1 HAB [TAB]
+            </button>
+          )}
+
+          <RelicPickupBanner banner={hud.relicBanner} />
+        </div>
 
         {/* Votación co-op de puerta compacta */}
         {hud.actRoute?.doorVote?.active && (
@@ -235,8 +246,6 @@ export const GameHud: React.FC<GameHudProps> = ({
             ))}
           </div>
         )}
-
-        <RelicPickupBanner banner={hud.relicBanner} />
 
         <InteractionPrompts
           phase={hud.phase}
