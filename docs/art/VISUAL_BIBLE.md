@@ -29,7 +29,7 @@ Floor: L 6 (median of the room; the central landmark reaches L 33). Ink outline:
 
 | Character | Drawn by (`src/renderer/figures/`) | Hit radius | Body W×H | Mean L | p90 L |
 |---|---|---|---|---|---|
-| Hero | `heroFigure.ts`, `heroGear.ts` | 16 | 44×48 | 44 | 82 |
+| Hero | `heroFigure.ts`, `heroGear.ts` | 16 | 48×48 | 42 | 76 |
 | Ilsa | `allyFigures.ts` | 14 | 33×42 | 40 | 69 |
 | Teo | `allyFigures.ts` | 14 | 29×39 | 37 | 68 |
 | Brun | `brunFigure.ts` | none | 41×36, crates included | 35 | 62 |
@@ -63,7 +63,7 @@ Flat light, mean L of the body in `idle`, measured with the sheet.
 | Floor | ≤ 10 | p90 ≤ 20 where fights happen; landmarks may go higher |
 | Noise | 18 to 30 | p90 ≤ 60, except one light accent under 5 % of the body |
 | Living allies (Ilsa, Teo, Brun) | 34 to 42 | |
-| Hero | 42 to 50 | must hold with every armour colour; his p90 (82) is the highest of the armed bodies |
+| Hero | 42 to 50 | must hold with every armour colour; his p90 (76) is the highest of the armed bodies |
 | Names | 60 to 70 | pale and low in contrast inside: p90 − p10 ≤ 45 |
 | Threat marks | peak ≥ 90 at the moment of the hit | thin lines or small areas, never a whole body |
 
@@ -119,7 +119,7 @@ Every character that is not a boss shares one scale, `ACTOR_VISUAL_SCALE` in `sr
 
 | Character | Height now | Target height | Target width |
 |---|---|---|---|
-| Hero | 48 with crest and contour | 42 to 50 | 33 to 46 with weapon |
+| Hero | 48 with crest and contour | 42 to 50 | 40 to 50 with weapon |
 | Ilsa | 42 | 38 to 44 | 30 to 44 with shield |
 | Teo | 39 | 36 to 41, antenna included | 25 to 32 |
 | Brun | 36 with crates | 29 to 37, seated | 35 to 43 |
