@@ -8,14 +8,13 @@
 import {
   CanvasSource,
   Container,
-  defaultFilterVert,
   Filter,
-  GlProgram,
   Sprite,
   Texture,
   TilingSprite,
   UniformGroup,
 } from 'pixi.js';
+import { createHybridGlProgram } from './hybridGlProgram';
 import type { BiomeId } from '../../core/types';
 import type { BloomQuality } from '../../data/visualPalette';
 import { hashString32, hashUnitFloat } from '../depth/depth25DMetrics';
@@ -260,7 +259,7 @@ export function createParallaxAbyssLayer(initialWidth = 1280, initialHeight = 72
   const mistFilter: Filter | null =
     typeof document !== 'undefined'
       ? new Filter({
-          glProgram: GlProgram.from({ vertex: defaultFilterVert, fragment: ABYSS_MIST_FRAG, name: 'hybrid-abyss-fbm-mist' }),
+          glProgram: createHybridGlProgram('hybrid-abyss-fbm-mist', ABYSS_MIST_FRAG),
           resources: { abyssMistUniforms: mistUniforms },
           resolution: 0.5,
         })

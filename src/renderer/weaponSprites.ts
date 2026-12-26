@@ -20,6 +20,11 @@ function drawPolygon(
   ctx.stroke();
 }
 
+/** Weapons with a moving part: the others are a single picture. */
+export function isAnimatedWeapon(weaponId: WeaponId): boolean {
+  return weaponId === 'plasma' || weaponId === 'tesla_staff' || weaponId === 'sawblade';
+}
+
 /**
  * Renders distinct high-contrast comic-ink weapon silhouettes for all 32 weapons
  * in hero hands (centered at hero origin, oriented along +X aim axis).

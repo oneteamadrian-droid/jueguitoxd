@@ -4,7 +4,8 @@
  * and per-pixel Fresnel edge rim-lighting (`pow(1.0 - clamp(N.z, 0.0, 1.0), 2.4)`) driven by the hero's
  * proximity aura, aim-aligned spotlight cone, and up to 16 live dynamic point lights (`8` on `'low'`).
  */
-import { defaultFilterVert, Filter, GlProgram, Texture, UniformGroup, type TextureSource } from 'pixi.js';
+import { Filter, Texture, UniformGroup, type TextureSource } from 'pixi.js';
+import { createHybridGlProgram } from './hybridGlProgram';
 import type { BiomeId } from '../../core/types';
 import type { World } from '../../core/World';
 import type { BloomQuality } from '../../data/visualPalette';
@@ -363,11 +364,7 @@ export function createDeferredLightingFilter(initialNormalSource?: TextureSource
   const filter: Filter | null =
     typeof document !== 'undefined'
       ? new Filter({
-          glProgram: GlProgram.from({
-            vertex: defaultFilterVert,
-            fragment: DEFERRED_LIGHTING_FRAG,
-            name: 'hybrid-deferred-2d-lighting',
-          }),
+          glProgram: createHybridGlProgram('hybrid-deferred-2d-lighting', DEFERRED_LIGHTING_FRAG),
           resources: {
             deferredUniforms: uniforms,
             uNormalTex: initialNormalSource ?? Texture.WHITE.source,

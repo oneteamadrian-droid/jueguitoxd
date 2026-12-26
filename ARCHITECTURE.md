@@ -196,16 +196,17 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
 2. **Backend Hybrid predeterminado (`src/renderer/hybrid/`)**:
    - Es el backend predeterminado: `parseRendererBackend` (`src/renderer/rendererContract.ts`) devuelve `'hybrid'` cuando no hay query o se omite `?renderer=`. `?renderer=hybrid` lo selecciona explícitamente y `?renderer=pixi` se mantiene como alias legado de `hybrid` (**no reactiva ni representa el renderer Pixi antiguo**).
    - `src/main.tsx` carga y registra `src/renderer/hybrid/HybridRenderer.ts` de forma lazy en `bootstrap()` cuando `parseRendererBackend(window.location.search) === 'hybrid'`.
-   - Si el backend no está registrado, WebGL no está disponible, falla la inicialización (`pixi_init_failed`) o se pierde el contexto WebGL en ejecución (`webgl_context_lost`), la selección o `HybridRenderer` activan el fallback automático a `CanvasRenderer`.
+   - Si el backend no está registrado, WebGL no está disponible, falla la inicialización (`pixi_init_failed`), un shader no enlaza (`shader_link_failed`), el render lanza un error (`webgl_render_failed`) o el contexto WebGL no vuelve en 1,5 s (`webgl_context_lost`), la selección o `HybridRenderer` pasan a `CanvasRenderer` en el mismo frame. La decisión sale solo de errores reales de WebGL (`src/renderer/hybrid/webglHealth.ts`), nunca de adivinar el hardware.
    - Archivos en `src/renderer/hybrid/`:
      - `src/renderer/hybrid/HybridRenderer.ts`: backend `IGameRenderer` que sincroniza los canales offscreen (Albedo, Normal Map y Emissive) sobre PixiJS v8/WebGL y gestiona el fallback a Canvas.
      - `src/renderer/hybrid/deferredLightingFilter.ts`: filtro GLSL de iluminación diferida 2D per-pixel (difuso + especular Blinn-Phong, aura/cono táctico del héroe y hasta 16 luces puntuales en `high` u 8 en `low`). Las ráfagas de combate, las luces de estados elementales (máx. 4 en `high`, 2 en `low`) y el realce `uSynergySurge` de los Peak Moments provienen de `src/renderer/layers/combatDynamicLights.ts`.
-     - `src/renderer/hybrid/roomNormalMapBake.ts`: horneado cacheado por sala de normal maps en espacio tangente (relieves por bioma y volúmenes 2.5D) más domos normales dinámicos para actores y props.
+     - `src/renderer/hybrid/roomNormalMapBake.ts`: horneado cacheado por sala de normal maps en espacio tangente (relieves por bioma y volúmenes 2.5D) más domos normales para props y para los actores sin hornear.
      - `src/renderer/hybrid/emissiveBufferPass.ts`: pase offscreen a escala `0.5x` que renderiza únicamente fuentes emisivas reales (máscaras de sala, visores/ojos, disparos, proyectiles, explosiones, portales y telégrafos Pass-B).
      - `src/renderer/hybrid/parallaxAbyssLayer.ts`: fondo nativo PixiJS v8 de abismo en 3 capas con paralaje y niebla `fbm` GLSL por bioma montado detrás de la escena.
      - `src/renderer/hybrid/postFxFilters.ts`: pipeline de post-FX híbrido con bright-pass, bloom selectivo HDR de doble escala sobre el buffer emisivo y orquestación de filtros de atmósfera y ondas de choque.
      - `src/renderer/hybrid/cinematicAtmosphereFilter.ts`: filtro GLSL de pase único con gradación cromática por bioma, grano fílmico, aberración cromática por daño, viñeta reactiva, tensión de baja vida y shimmer.
      - `src/renderer/hybrid/shockwaveFilter.ts`: filtro GLSL de ondas de choque radiales y ring buffer de capacidad fija (`MAX_SHOCKWAVES = 4`) con tasa limitada y bypass automático en reposo.
+     - `src/renderer/hybrid/hybridGlProgram.ts`: crea los programas GL de los filtros en `highp`. Todo filtro nuevo pasa por aquí: con la precisión por defecto de Pixi, leer `uInputSize` en el fragmento no enlaza. En una capa con filtros, el `blendMode` va en el último filtro; el del sprite se ignora.
      - `src/renderer/hybrid/hybridContract.test.ts`: pruebas de contrato para `parseRendererBackend`, paridad de `IGameRenderer` y fallback a Canvas ante error de inicialización Pixi.
 
 3. **Backend Canvas 2D opt-out y fallback (`src/renderer/CanvasRenderer.ts`)**:
@@ -226,7 +227,13 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
 7. **Lámina de personajes (`src/debug/lineup/`)**:
    - `?lineup=act1` hace que `src/main.tsx` monte `mountAct1Lineup` en lugar de `App`: el elenco del Acto 1 en color y en grises, con las fábricas y funciones de dibujo del juego. Se carga bajo demanda; sin el parámetro solo se evalúa la URL. Uso y medidas en `docs/art/VISUAL_BIBLE.md`.
 
-8. **Regla de `public/` vs `public/assets/`**:
+8. **Atlas de actores (`src/renderer/atlas/`)**:
+   - `bakedBody.ts` define `BakedBody` (clave, celda, frames, orientaciones, colores que brillan y función `paint`; un arma que gira es una pieza aparte) y la selección de frame. `actorAtlas.ts` hornea cada frame la primera vez que hace falta (1 ms por frame de juego; mientras tanto se pinta en vivo) y lo guarda en una caché LRU de 64 MB (`sheetCache.ts`). Lo usan los dos backends; Canvas solo lee el color y el destello.
+   - `bakeChannels.ts` deriva de los píxeles las normales (distancia al contorno y a las líneas de tinta), la emisión (colores declarados en `glow`) y la máscara del destello de golpe.
+   - `actorFrameQueue.ts` guarda los actores dibujados en el frame; Hybrid los repite en los buffers de normales y emisión.
+   - `enemyBodies.ts`, `heroBody.ts` y `squadAllyLayer.ts` describen los cuerpos. Siguen en vivo: jefes, mascota, arquetipos que no están en la tabla de `enemyBodies.ts` y el Portavoz mientras finge. También barras, placas, anillos, sombras, equipo de élite y telegrafías.
+
+9. **Regla de `public/` vs `public/assets/`**:
    - `public/assets/` está habilitada para recursos reales del juego: manifiesto, spritesheets, normal maps, tilesets y mapas LDtk.
    - La raíz de `public/` mantiene protegidos los iconos y archivos PWA (`icon.svg`, `apple-touch-icon.png`, `pwa-192x192.png`, `pwa-512x512.png`, `pwa-maskable-512x512.png`). Consulta `.agents/rules/frozen-zones.md`.
 

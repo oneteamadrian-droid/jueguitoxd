@@ -5,6 +5,7 @@
  * muzzle flashes, slashes, beam flashes, plasma projectiles, explosions, Rift Crystals,
  * portals/altars, and Pass-B crisp diegetic telegraph sightlines/reticles.
  */
+import { drawQueuedActorEmission, hasBakedGlow } from '../atlas/actorFrameQueue';
 import { ARENA_CONFIG } from '../../core/config';
 import type { ObstacleRect, RoomLayout } from '../../core/types';
 import { getWorldTacticalProps } from '../../core/world/tacticalRoomProps';
@@ -315,13 +316,17 @@ function drawWorldLiveEmissives(
     }
   }
 
-  // 2. Hero visor & weapon charge glow
+  // 2. Visors, eyes and cores baked with their bodies; below, the live signals and whoever has no bake
+  ctx.globalAlpha = 0.9;
+  drawQueuedActorEmission(ctx);
   for (let i = 0; i < world.players.length; i++) {
     const p = world.players[i];
     if (p.hp <= 0) continue;
     const px = lerp(p.prevX, p.x, alpha); const py = lerp(p.prevY, p.y, alpha);
-    ctx.fillStyle = p.hp <= 2 ? '#fda4af' : '#67e8f9'; ctx.globalAlpha = 0.88;
-    ctx.beginPath(); ctx.arc(px + Math.cos(p.aimAngle) * 5, py - 7 + Math.sin(p.aimAngle) * 3, 3.6, 0, Math.PI * 2); ctx.fill();
+    if (p.hp <= 2 || !hasBakedGlow(p)) {
+      ctx.fillStyle = p.hp <= 2 ? '#fda4af' : '#67e8f9'; ctx.globalAlpha = 0.88;
+      ctx.beginPath(); ctx.arc(px + Math.cos(p.aimAngle) * 5, py - 7 + Math.sin(p.aimAngle) * 3, 3.6, 0, Math.PI * 2); ctx.fill();
+    }
     if (p.weaponCharge > 0.12) {
       ctx.fillStyle = '#fde047'; ctx.globalAlpha = Math.min(1, 0.4 + p.weaponCharge * 0.6);
       ctx.beginPath(); ctx.arc(px + Math.cos(p.aimAngle) * 18, py + Math.sin(p.aimAngle) * 18, 4 + p.weaponCharge * 7, 0, Math.PI * 2); ctx.fill();
@@ -335,12 +340,13 @@ function drawWorldLiveEmissives(
     const ex = lerp(e.prevX, e.x, alpha); const ey = lerp(e.prevY, e.y, alpha);
     const cfg = ENEMY_CONFIGS[e.archetype];
     const wavering = isEchoWavering(e);
+    const eyesBaked = hasBakedGlow(e) && !wavering && e.attackState !== 'windup';
     ctx.fillStyle = wavering
       ? UI_ROLE_HEX
       : resolveResonanteGlowHex(e, timeSec) ?? (e.attackState === 'windup' ? '#ff6b6b' : e.isBoss ? '#f43f5e' : cfg?.accentColor ?? '#f97316');
     ctx.globalAlpha = wavering ? computeWaverSignalAlpha(e.id, timeSec) * 0.65 : e.attackState === 'windup' ? 0.95 : 0.72;
     const eyeOff = Math.min(8, e.radius * 0.32);
-    ctx.beginPath(); ctx.arc(ex + Math.cos(e.angle) * eyeOff, ey - 4 + Math.sin(e.angle) * eyeOff * 0.5, e.isBoss ? 7.5 : 3.4, 0, Math.PI * 2); ctx.fill();
+    if (!eyesBaked) { ctx.beginPath(); ctx.arc(ex + Math.cos(e.angle) * eyeOff, ey - 4 + Math.sin(e.angle) * eyeOff * 0.5, e.isBoss ? 7.5 : 3.4, 0, Math.PI * 2); ctx.fill(); }
     if (e.fallenEchoAllyId) {
       ctx.strokeStyle = ELEMENTAL_LIGHT_HEX.void;
       ctx.lineWidth = 2.0;

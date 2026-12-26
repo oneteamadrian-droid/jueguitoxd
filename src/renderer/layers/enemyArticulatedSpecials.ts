@@ -1,4 +1,5 @@
 import type { EnemyEntity } from '../../core/types';
+import type { BodyPart } from '../atlas/bakedBody';
 import { INK } from './drawUtils';
 import { shadeHex } from './enemyArticulatedGear';
 
@@ -115,6 +116,7 @@ export function drawSniperArticulated(
   lookAng: number,
   clock: number,
   isHitFlash: boolean,
+  part?: BodyPart,
 ): void {
   const r = e.radius;
   const facingLeft = Math.cos(lookAng) < 0;
@@ -127,69 +129,72 @@ export function drawSniperArticulated(
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2.6;
 
-  // Asymmetric fluttering inquisitor side-cape
-  const capeSide = facingLeft ? 1 : -1;
-  ctx.fillStyle = dark;
-  ctx.beginPath();
-  ctx.moveTo(0, -r * 0.55);
-  ctx.lineTo(capeSide * (r * 1.05), -r * 0.18);
-  ctx.lineTo(capeSide * (r * 1.18) + capeSway * 0.5, r * 0.96);
-  ctx.lineTo(capeSide * (r * 0.15) + capeSway, r * 0.84);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Tall armored greatcoat torso
-  ctx.fillStyle = cloth;
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.52, -r * 0.42);
-  ctx.lineTo(r * 0.52, -r * 0.42);
-  ctx.lineTo(r * 0.64, r * 0.88);
-  ctx.lineTo(-r * 0.64, r * 0.88);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Chest cuirass plate + brass shoulder buckle
-  ctx.fillStyle = isHitFlash ? '#ffffff' : fill;
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.56, -r * 0.46);
-  ctx.lineTo(r * 0.56, -r * 0.46);
-  ctx.lineTo(r * 0.42, r * 0.25);
-  ctx.lineTo(-r * 0.42, r * 0.25);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  if (!isHitFlash) {
-    ctx.fillStyle = light;
-    ctx.fillRect(-r * 0.44, -r * 0.4, r * 0.88, 4.5);
-  }
-
-  // Tall gothic helm & glowing crimson monocular optic
-  ctx.fillStyle = isHitFlash ? '#ffffff' : '#252936';
-  ctx.beginPath();
-  ctx.moveTo(0, -r * 1.24);
-  ctx.lineTo(r * 0.52, -r * 0.72);
-  ctx.lineTo(r * 0.42, -r * 0.34);
-  ctx.lineTo(-r * 0.42, -r * 0.34);
-  ctx.lineTo(-r * 0.52, -r * 0.72);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  if (!isHitFlash) {
-    const lensX = Math.cos(lookAng) * 3.8;
-    const lensY = Math.sin(lookAng) * 2;
-    ctx.fillStyle = INK;
+  if (part !== 'weapon') {
+    // Asymmetric fluttering inquisitor side-cape
+    const capeSide = facingLeft ? 1 : -1;
+    ctx.fillStyle = dark;
     ctx.beginPath();
-    ctx.arc(lensX, -r * 0.62 + lensY, 5.4, 0, Math.PI * 2);
+    ctx.moveTo(0, -r * 0.55);
+    ctx.lineTo(capeSide * (r * 1.05), -r * 0.18);
+    ctx.lineTo(capeSide * (r * 1.18) + capeSway * 0.5, r * 0.96);
+    ctx.lineTo(capeSide * (r * 0.15) + capeSway, r * 0.84);
+    ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = windup ? '#fef08a' : '#ef4444';
+    ctx.stroke();
+
+    // Tall armored greatcoat torso
+    ctx.fillStyle = cloth;
     ctx.beginPath();
-    ctx.arc(lensX, -r * 0.62 + lensY, windup ? 3.8 : 2.8, 0, Math.PI * 2);
+    ctx.moveTo(-r * 0.52, -r * 0.42);
+    ctx.lineTo(r * 0.52, -r * 0.42);
+    ctx.lineTo(r * 0.64, r * 0.88);
+    ctx.lineTo(-r * 0.64, r * 0.88);
+    ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+
+    // Chest cuirass plate + brass shoulder buckle
+    ctx.fillStyle = isHitFlash ? '#ffffff' : fill;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.56, -r * 0.46);
+    ctx.lineTo(r * 0.56, -r * 0.46);
+    ctx.lineTo(r * 0.42, r * 0.25);
+    ctx.lineTo(-r * 0.42, r * 0.25);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!isHitFlash) {
+      ctx.fillStyle = light;
+      ctx.fillRect(-r * 0.44, -r * 0.4, r * 0.88, 4.5);
+    }
+
+    // Tall gothic helm & glowing crimson monocular optic
+    ctx.fillStyle = isHitFlash ? '#ffffff' : '#252936';
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 1.24);
+    ctx.lineTo(r * 0.52, -r * 0.72);
+    ctx.lineTo(r * 0.42, -r * 0.34);
+    ctx.lineTo(-r * 0.42, -r * 0.34);
+    ctx.lineTo(-r * 0.52, -r * 0.72);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!isHitFlash) {
+      const lensX = Math.cos(lookAng) * 3.8;
+      const lensY = Math.sin(lookAng) * 2;
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.arc(lensX, -r * 0.62 + lensY, 5.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = windup ? '#fef08a' : '#ef4444';
+      ctx.beginPath();
+      ctx.arc(lensX, -r * 0.62 + lensY, windup ? 3.8 : 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
+  if (part === 'body') return;
 
   // Long articulated inquisitor rail-rifle aimed straight at the player
   ctx.save();
@@ -308,6 +313,7 @@ export function drawLancerArticulated(
   lookAng: number,
   clock: number,
   isHitFlash: boolean,
+  part?: BodyPart,
 ): void {
   const r = e.radius;
   const stride = Math.sin(clock * 14 + e.id) * 5;
@@ -319,49 +325,52 @@ export function drawLancerArticulated(
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2.6;
 
-  // Striding armored legs
-  ctx.fillStyle = isHitFlash ? '#ffffff' : '#222633';
-  ctx.fillRect(-r * 0.46, r * 0.35 + stride * 0.6, 7, r * 0.65);
-  ctx.strokeRect(-r * 0.46, r * 0.35 + stride * 0.6, 7, r * 0.65);
-  ctx.fillRect(r * 0.46 - 7, r * 0.35 - stride * 0.6, 7, r * 0.65);
-  ctx.strokeRect(r * 0.46 - 7, r * 0.35 - stride * 0.6, 7, r * 0.65);
+  if (part !== 'weapon') {
+    // Striding armored legs
+    ctx.fillStyle = isHitFlash ? '#ffffff' : '#222633';
+    ctx.fillRect(-r * 0.46, r * 0.35 + stride * 0.6, 7, r * 0.65);
+    ctx.strokeRect(-r * 0.46, r * 0.35 + stride * 0.6, 7, r * 0.65);
+    ctx.fillRect(r * 0.46 - 7, r * 0.35 - stride * 0.6, 7, r * 0.65);
+    ctx.strokeRect(r * 0.46 - 7, r * 0.35 - stride * 0.6, 7, r * 0.65);
 
-  // Angular knight breastplate
-  ctx.fillStyle = isHitFlash ? '#ffffff' : fill;
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.72, -r * 0.48);
-  ctx.lineTo(r * 0.72, -r * 0.48);
-  ctx.lineTo(r * 0.56, r * 0.56);
-  ctx.lineTo(-r * 0.56, r * 0.56);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+    // Angular knight breastplate
+    ctx.fillStyle = isHitFlash ? '#ffffff' : fill;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.72, -r * 0.48);
+    ctx.lineTo(r * 0.72, -r * 0.48);
+    ctx.lineTo(r * 0.56, r * 0.56);
+    ctx.lineTo(-r * 0.56, r * 0.56);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
 
-  if (!isHitFlash) {
-    ctx.fillStyle = dark;
-    ctx.fillRect(-r * 0.54, r * 0.08, r * 1.08, r * 0.44);
-    ctx.fillStyle = light;
-    ctx.fillRect(-r * 0.62, -r * 0.42, r * 1.24, 4.5);
+    if (!isHitFlash) {
+      ctx.fillStyle = dark;
+      ctx.fillRect(-r * 0.54, r * 0.08, r * 1.08, r * 0.44);
+      ctx.fillStyle = light;
+      ctx.fillRect(-r * 0.62, -r * 0.42, r * 1.24, 4.5);
+    }
+
+    // Swept steel helm with crimson visor slit
+    ctx.fillStyle = isHitFlash ? '#ffffff' : '#2e3342';
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 1.18);
+    ctx.lineTo(r * 0.58, -r * 0.68);
+    ctx.lineTo(r * 0.44, -r * 0.28);
+    ctx.lineTo(-r * 0.44, -r * 0.28);
+    ctx.lineTo(-r * 0.58, -r * 0.68);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!isHitFlash) {
+      ctx.fillStyle = INK;
+      ctx.fillRect(-r * 0.38, -r * 0.64, r * 0.76, 5);
+      ctx.fillStyle = windup || active ? '#fef08a' : '#e11d48';
+      ctx.fillRect(-r * 0.28, -r * 0.62, r * 0.56, 2.5);
+    }
   }
-
-  // Swept steel helm with crimson visor slit
-  ctx.fillStyle = isHitFlash ? '#ffffff' : '#2e3342';
-  ctx.beginPath();
-  ctx.moveTo(0, -r * 1.18);
-  ctx.lineTo(r * 0.58, -r * 0.68);
-  ctx.lineTo(r * 0.44, -r * 0.28);
-  ctx.lineTo(-r * 0.44, -r * 0.28);
-  ctx.lineTo(-r * 0.58, -r * 0.68);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  if (!isHitFlash) {
-    ctx.fillStyle = INK;
-    ctx.fillRect(-r * 0.38, -r * 0.64, r * 0.76, 5);
-    ctx.fillStyle = windup || active ? '#fef08a' : '#e11d48';
-    ctx.fillRect(-r * 0.28, -r * 0.62, r * 0.56, 2.5);
-  }
+  if (part === 'body') return;
 
   // Telescoping pneumatic shock-lance oriented along lookAng
   ctx.save();

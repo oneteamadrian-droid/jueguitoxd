@@ -1,7 +1,10 @@
 import type { World } from '../../core/World';
-import { ILSA_SHIELD_PULSE, SQUAD_ALLY_MAP } from '../../data/squadAllies';
+import { ILSA_SHIELD_PULSE, SQUAD_ALLY_MAP, type SquadAllyId } from '../../data/squadAllies';
 import { ELEMENTAL_LIGHT_HEX, getPalette } from '../../data/visualPalette';
 import type { SquadAllyRunState, SquadSatchelCharge } from '../../systems/squadAllySystem';
+import { drawBakedBody } from '../atlas/actorAtlas';
+import { queueLiveActor } from '../atlas/actorFrameQueue';
+import { STANDARD_CELL, type BakedBody } from '../atlas/bakedBody';
 import { drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { INK, lerp } from './drawUtils';
 
@@ -48,6 +51,85 @@ function drawSquadSatchelCharge(
   ctx.fillStyle = dangerColor;
   ctx.fillRect(-2, -1.5, 4, 3);
   ctx.restore();
+}
+
+interface AllyPicture {
+  readonly id: SquadAllyId;
+  readonly rimColor: string;
+  readonly bodyColor: string;
+  readonly uiColor: string;
+}
+
+function paintAlly(ctx: CanvasRenderingContext2D, { id, rimColor, bodyColor, uiColor }: AllyPicture, _clock: number, facing: number): void {
+  ctx.fillStyle = bodyColor;
+  ctx.strokeStyle = rimColor;
+  ctx.lineWidth = 2.4;
+
+  if (id === 'ilsa') {
+    ctx.beginPath();
+    ctx.moveTo(0, -14);
+    ctx.lineTo(12, -8);
+    ctx.lineTo(13, 8);
+    ctx.lineTo(0, 13);
+    ctx.lineTo(-13, 8);
+    ctx.lineTo(-12, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = rimColor;
+    ctx.fillRect(-7, -6, 14, 4);
+    ctx.save();
+    ctx.rotate(facing);
+    ctx.fillStyle = bodyColor;
+    ctx.strokeStyle = rimColor;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(11, -12);
+    ctx.lineTo(18, -8);
+    ctx.lineTo(18, 8);
+    ctx.lineTo(11, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = uiColor;
+    ctx.fillRect(13, -6, 2.5, 12);
+    ctx.restore();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(-10, -12);
+    ctx.lineTo(10, -12);
+    ctx.lineTo(11, 10);
+    ctx.lineTo(-11, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = rimColor;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(7, -12);
+    ctx.lineTo(11, -21);
+    ctx.stroke();
+    ctx.fillStyle = rimColor;
+    ctx.beginPath();
+    ctx.arc(-4.5, -4, 3.2, 0, Math.PI * 2);
+    ctx.arc(4.5, -4, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = uiColor;
+    ctx.fillRect(-7, 3, 14, 3);
+  }
+}
+
+/** Allies have a single pose; only Ilsa's shield follows where she looks. */
+function describeAlly(p: AllyPicture): BakedBody<AllyPicture> {
+  return {
+    key: `ally|${p.id}|${p.rimColor}|${p.bodyColor}|${p.uiColor}`,
+    cell: STANDARD_CELL,
+    frames: 1,
+    loopSec: 1,
+    facings: p.id === 'ilsa' ? 32 : 1,
+    glow: [],
+    paint: paintAlly,
+  };
 }
 
 /** Renders the active Act 1 squad ally (Ilsa or Teo) with allied rim tint, ability VFX, and callsign tag. */
@@ -111,61 +193,11 @@ export function drawSquadAlly(
   // Distinct allied silhouette (never reads as enemy)
   ctx.save();
   ctx.translate(0, -bob);
-  ctx.fillStyle = palette.world;
-  ctx.strokeStyle = rimColor;
-  ctx.lineWidth = 2.4;
-
-  if (ally.id === 'ilsa') {
-    ctx.beginPath();
-    ctx.moveTo(0, -14);
-    ctx.lineTo(12, -8);
-    ctx.lineTo(13, 8);
-    ctx.lineTo(0, 13);
-    ctx.lineTo(-13, 8);
-    ctx.lineTo(-12, -8);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = rimColor;
-    ctx.fillRect(-7, -6, 14, 4);
-    ctx.save();
-    ctx.rotate(ally.facing);
-    ctx.fillStyle = palette.world;
-    ctx.strokeStyle = rimColor;
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(11, -12);
-    ctx.lineTo(18, -8);
-    ctx.lineTo(18, 8);
-    ctx.lineTo(11, 12);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = palette.ui;
-    ctx.fillRect(13, -6, 2.5, 12);
-    ctx.restore();
-  } else {
-    ctx.beginPath();
-    ctx.moveTo(-10, -12);
-    ctx.lineTo(10, -12);
-    ctx.lineTo(11, 10);
-    ctx.lineTo(-11, 10);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.strokeStyle = rimColor;
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.moveTo(7, -12);
-    ctx.lineTo(11, -21);
-    ctx.stroke();
-    ctx.fillStyle = rimColor;
-    ctx.beginPath();
-    ctx.arc(-4.5, -4, 3.2, 0, Math.PI * 2);
-    ctx.arc(4.5, -4, 3.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = palette.ui;
-    ctx.fillRect(-7, 3, 14, 3);
+  const picture: AllyPicture = { id: ally.id, rimColor, bodyColor: palette.world, uiColor: palette.ui };
+  const place = { x: ax, y: ay - bob, scaleX: 1, scaleY: 1, clock: 0, facing: ally.facing };
+  if (!drawBakedBody(ctx, describeAlly(picture), picture, ally, place)) {
+    paintAlly(ctx, picture, 0, ally.facing);
+    queueLiveActor(ax, ay - bob, ally.radius * 1.5);
   }
   ctx.restore();
 

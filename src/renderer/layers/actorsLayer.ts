@@ -2,7 +2,8 @@ import { PET_CONFIGS } from '../../core/config';
 import type { PetEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { getHeroVisualTraits } from '../../data/relics';
-import { drawCharacterSprite } from '../CharacterSprite';
+import { drawHeroBody } from '../atlas/heroBody';
+import { queueLiveActor } from '../atlas/actorFrameQueue';
 import { drawContactShadow, INK, lerp } from './drawUtils';
 import { computePlayerVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { drawHeroTransformBack, drawHeroTransformFront } from './heroTransformLayer';
@@ -115,6 +116,7 @@ function drawDownedHero(
   ctx.save();
   ctx.translate(x, y);
   drawContactShadow(ctx, 0, 5, p.radius * 1.24, p.radius * 0.56, 0.72);
+  queueLiveActor(x, y, p.radius * 1.65);
 
   ctx.fillStyle = '#252830';
   ctx.strokeStyle = color;
@@ -285,7 +287,8 @@ export function drawSinglePlayer(
   ctx.translate(bodyKickX, -visualZ + bodyKickY);
   ctx.scale(p.squashX, p.squashY);
   drawHeroTransformBack(ctx, p, heroTraits, pulseClock);
-  drawCharacterSprite(ctx, {
+  const place = { x: drawX + bodyKickX, y: drawY - visualZ + bodyKickY, scaleX: p.squashX, scaleY: p.squashY };
+  drawHeroBody(ctx, {
     appearance,
     aimAngle: p.aimAngle,
     activeWeapon: p.activeWeapon,
@@ -296,7 +299,7 @@ export function drawSinglePlayer(
     hyperReflex: p.hyperReflexTimer > 0,
     showWeapon: true,
     recoilKick: p.recoilKick,
-  });
+  }, p, p.radius, place);
   drawHeroTransformFront(ctx, p, heroTraits, pulseClock);
   ctx.restore();
 

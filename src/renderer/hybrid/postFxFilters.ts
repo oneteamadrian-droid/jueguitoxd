@@ -1,11 +1,10 @@
 import {
   BlurFilter,
   Container,
-  defaultFilterVert,
   Filter,
-  GlProgram,
   UniformGroup,
 } from 'pixi.js';
+import { createHybridGlProgram } from './hybridGlProgram';
 import type { BiomeId } from '../../core/types';
 import type { BloomQuality } from '../../data/visualPalette';
 import {
@@ -149,7 +148,7 @@ function createBrightPassFilter(threshold: number, intensity: number, resolution
     uIntensity: { value: intensity, type: 'f32' },
   });
   return new Filter({
-    glProgram: GlProgram.from({ vertex: defaultFilterVert, fragment: BRIGHT_PASS_FRAG, name: 'hybrid-bright-pass' }),
+    glProgram: createHybridGlProgram('hybrid-bright-pass', BRIGHT_PASS_FRAG),
     resources: { brightPassUniforms: uniforms },
     resolution,
   });
@@ -166,6 +165,8 @@ export function createHybridPostFx(
   bloomLayer: Container,
   options: HybridPostFxOptions = {},
 ): HybridPostFxPipeline {
+  // A filter paints its own output, so the additive blend has to sit on the last blur: the sprite's is ignored, and
+  // the black of the emissive buffer would cover the scene.
   bloomLayer.blendMode = 'add';
   const bloomWideLayer = options.bloomWideLayer ?? null;
   const dedicatedEmissive = Boolean(options.dedicatedEmissive);
@@ -221,6 +222,7 @@ export function createHybridPostFx(
         strength: coreCfg.strength,
         quality: coreCfg.quality,
         resolution: coreCfg.resolution,
+        blendMode: 'add',
       });
       bloomLayer.visible = true;
       bloomLayer.alpha = next === 'low' ? 0.85 : 1.0;
@@ -234,6 +236,7 @@ export function createHybridPostFx(
             strength: wideCfg.strength,
             quality: wideCfg.quality,
             resolution: wideCfg.resolution,
+            blendMode: 'add',
           });
           bloomWideLayer.visible = true;
           bloomWideLayer.alpha = 0.62;
@@ -257,6 +260,7 @@ export function createHybridPostFx(
       strength: blurCfg.strength,
       quality: blurCfg.quality,
       resolution: blurCfg.resolution,
+      blendMode: 'add',
     });
 
     brightFilter = bright;

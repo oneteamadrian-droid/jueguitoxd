@@ -8,12 +8,12 @@ import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { isEchoWavering } from '../../systems/echoWavering';
 import { ACTIVE_ELITE_AFFIX_MAP } from '../../systems/enemyAI/eliteActiveAffixes';
 import { getEnemySquadOrder } from '../../systems/enemyAI/squadTacticsBrain';
+import { drawEnemyBody } from '../atlas/enemyBodies';
 import { computeEnemyVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { drawBossTelegraphsAndSigils } from './bossTelegraphsLayer';
 import { drawDiegeticLaserSightline } from './diegeticTelegraphPrimitives';
 import { INK, lerp } from './drawUtils';
 import { drawActiveEliteAffixOverlay } from './enemyArticulatedTactical';
-import { drawAggressiveEnemy } from './enemySilhouettesLayer';
 import {
   drawFallenEchoCharges,
   drawFallenEchoIlsaPulse,
@@ -183,28 +183,23 @@ export function drawSingleEnemy(
       ctx.restore();
     }
 
-    const bodyColor = isHitFlash
-      ? '#ffffff'
-      : berserkerRaging
-        ? '#d92638'
-        : isExposed
-          ? '#38bdf8'
-          : isFractured
-            ? '#f59e0b'
-            : e.freezeTimer > 0
-              ? '#2ea893'
-              : e.poisonTimer > 0
-                ? '#b8cc2e'
-                : cfg.color;
+    const bodyColor = berserkerRaging
+      ? '#d92638'
+      : isExposed
+        ? '#38bdf8'
+        : isFractured
+          ? '#f59e0b'
+          : e.freezeTimer > 0
+            ? '#2ea893'
+            : e.poisonTimer > 0
+              ? '#b8cc2e'
+              : cfg.color;
 
     const isWavering = isEchoWavering(e);
+    const bodyX = e.recoilKick + (isWavering ? computeWaverSignalJitterX(e.id, effClock) : 0);
     ctx.save();
-    if (isWavering) {
-      ctx.globalAlpha = computeWaverSignalAlpha(e.id, effClock);
-      ctx.translate(e.recoilKick + computeWaverSignalJitterX(e.id, effClock), bob);
-    } else {
-      ctx.translate(e.recoilKick, bob);
-    }
+    if (isWavering) ctx.globalAlpha = computeWaverSignalAlpha(e.id, effClock);
+    ctx.translate(bodyX, bob);
     ctx.scale(e.squashX, e.squashY);
 
     // Distinct Fractured / Exposed vulnerability outline & subtle tint
@@ -240,7 +235,8 @@ export function drawSingleEnemy(
       ctx.restore();
     }
 
-    drawAggressiveEnemy(ctx, e, bodyColor, world.player.x - drawX, world.player.y - drawY, effClock, isHitFlash);
+    const place = { x: drawX + bodyX, y: drawY + bob, scaleX: e.squashX, scaleY: e.squashY, clock: effClock };
+    drawEnemyBody(ctx, e, bodyColor, world.player.x - drawX, world.player.y - drawY, place, isHitFlash);
     drawFallenEchoRimOverlay(ctx, world, e, effClock, isHitFlash);
     ctx.restore();
 
