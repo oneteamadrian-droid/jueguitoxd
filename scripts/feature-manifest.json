@@ -208,6 +208,11 @@
     { "feature": "Echo Names Plate, Label & Recognition Ring", "file": "src/renderer/layers/echoNamesLayer.ts", "symbol": "drawEchoNamesLayer" },
     { "feature": "Echo Names Five Moments Synth (Plate, Waver, Etch, Exhale, Revive)", "file": "src/engine/audio/sfxEchoNames.ts", "symbol": "playEchoRestExhaleSfx" },
     { "feature": "Echo Names Presentation Cues, Etching & Wavering Audio Sync", "file": "src/core/narrative/echoNamesCues.ts", "symbol": "syncEchoNamesAudioFrame" },
-    { "feature": "City-Hub Muro de Nombres Memorial Wall", "file": "src/ui/hub/NameWallPanel.tsx", "symbol": "NameWallPanel" }
+    { "feature": "City-Hub Muro de Nombres Memorial Wall", "file": "src/ui/hub/NameWallPanel.tsx", "symbol": "NameWallPanel" },
+
+    { "feature": "Scene Director Catalog (Mara's Table, Post-Death Wake-Up, Act 1 Roll Call)", "file": "src/data/scenes.ts", "symbol": "SCENES_BY_ID" },
+    { "feature": "Scene Director Headless Runtime", "file": "src/core/narrative/sceneDirector.ts", "symbol": "startScene" },
+    { "feature": "Scene Director Controller Bridge", "file": "src/core/controller/controllerScenes.ts", "symbol": "sceneOnHubEntered" },
+    { "feature": "Scene Director Overlay (Mara's Table & Live Roll Call)", "file": "src/ui/SceneOverlay.tsx", "symbol": "SceneOverlay" }
   ]
 }

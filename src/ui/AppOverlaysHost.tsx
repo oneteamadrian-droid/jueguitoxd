@@ -15,6 +15,7 @@ import type { MobileLayoutState } from './mobile/viewportLayout';
 import { MultiplayerLobby } from './MultiplayerLobby';
 import { OfflineIndicator } from './PWAInstallButton';
 import { RadioCommsOverlay } from './RadioCommsOverlay';
+import { SceneOverlay } from './SceneOverlay';
 import { BlacksmithForgeModal } from './rpg/BlacksmithForgeModal';
 import { TitleEquipmentModal } from './rpg/EquipmentPaperDollTab';
 import { NarrativeEventModal } from './rpg/NarrativeEventModal';
@@ -102,8 +103,9 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
   const lobbyOpen = !showIntro && hud?.phase === 'title' && (showLobby || inRoom);
   const showTouchControls = Boolean((isPlaying || isHub) && isTouchMode);
   const [hubModalOpen, setHubModalOpen] = useState(false);
+  const [sceneHoldsRadio, setSceneHoldsRadio] = useState(false);
   const radioCanTransmit = Boolean(
-    (isPlaying || isHub) && !showIntro && !hubModalOpen && !menuOpen && !buildDrawerVisible && !routeMapVisible &&
+    (isPlaying || isHub) && !showIntro && !sceneHoldsRadio && !hubModalOpen && !menuOpen && !buildDrawerVisible && !routeMapVisible &&
     !worldMapOverlay && !showBlacksmith && !showCustomizer && !showCodex && !hud?.decisions?.activeModal,
   );
 
@@ -244,6 +246,14 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
           canTransmit={radioCanTransmit}
           isTitle={hud?.phase === 'title'}
           mobileLayout={mobileLayout}
+        />
+      )}
+
+      {controller && (
+        <SceneOverlay
+          controller={controller}
+          mobileLayout={mobileLayout}
+          onHoldsRadioChange={setSceneHoldsRadio}
         />
       )}
 

@@ -8,6 +8,8 @@ import type { World } from '../World';
 import type { NarrativeMemory } from './narrativeMemory';
 
 export const STORY_FACT_IDS = [
+  'intro.seen',
+  'act1.rollcall.heard',
   'act1.gate.preserved',
   'act1.gate.sacrificed',
   'act1.boss.defeated',

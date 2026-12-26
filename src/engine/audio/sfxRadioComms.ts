@@ -106,6 +106,17 @@ function playRadioBreath(bus: AudioBusContext, profile: RadioBreathProfile): voi
   src.start(now, radioBreathRng.next() * Math.min(0.4, maxOffset), durationSec);
 }
 
+/** Rising breath-only step for living speakers (`null` for Echo, which never breathes). */
+export function buildRadioBreathStep(speaker: RadioSpeakerId): RadioSfxStep | null {
+  const breath = RADIO_BREATHS[speaker];
+  if (!breath) return null;
+  return {
+    atMs: 0,
+    kind: 'breath',
+    play: (bus) => playRadioBreath(bus, breath),
+  };
+}
+
 /** Opening click, living inhale (or Echo's silent gap), 3–4 voice blips and a static tail. */
 export function buildRadioCommSteps(speaker: RadioSpeakerId): RadioSfxStep[] {
   const voice = RADIO_VOICES[speaker];

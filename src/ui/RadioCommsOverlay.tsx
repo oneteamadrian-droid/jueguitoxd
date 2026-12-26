@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { GameController } from '../core/GameController';
+import { isSceneHoldingRadio } from '../core/narrative/sceneDirector';
 import { RADIO_SPEAKERS, type RadioSpeakerId } from '../data/radioCommsCatalog';
+import { isSceneRadioCommId, isStealthEchoSceneCommId, SCENE_RADIO_META_MAP } from '../data/scenes';
+import { UI_ROLE_HEX } from '../data/visualPalette';
 import { getRadioBreathTiming, RADIO_KNOCK_GAP_MS } from '../engine/audio/sfxRadioComms';
 import {
   advanceRadioQueue,
@@ -15,17 +18,27 @@ const BAR_HEIGHTS = [5, 11, 7, 14, 9, 13, 6, 10, 4] as const;
 const POST_KNOCK_MIN_LIVING_MS = 700;
 const POST_KNOCK_MIN_ECHO_MS = 1500;
 
-const SpeakerVisorSvg: React.FC<{ speaker: RadioSpeakerId; accent: string }> = ({ speaker, accent }) => (
+export const SpeakerVisorSvg: React.FC<{ speaker: RadioSpeakerId; accent: string; stealth?: boolean }> = ({
+  speaker,
+  accent,
+  stealth = false,
+}) => (
   <svg viewBox="0 0 48 48" className="float-left w-[26px] h-[26px] mr-2" aria-hidden="true">
     <polygon points="5,2 43,2 46,5 46,43 43,46 5,46 2,43 2,5" fill="#08090c" stroke={accent} strokeWidth="1.6" />
-    {speaker === 'kael' && (
+    {stealth && (
+      <g>
+        <path d="M12,38 L13,18 L24,9 L35,18 L36,38 Z" fill="#14171e" stroke={accent} strokeWidth="1.5" />
+        <path d="M15,21 h18 v4 h-18 Z" fill={accent} fillOpacity="0.55" />
+      </g>
+    )}
+    {!stealth && speaker === 'kael' && (
       <g>
         <polygon points="24,7 38,14 38,31 31,40 17,40 10,31 10,14" fill="#1d2027" stroke="#e5dfd2" strokeWidth="1.6" />
         <polygon points="13,20 35,20 33,26 15,26" fill={accent} />
         <path d="M20,32 h8 M20,35 h8" stroke="#e5dfd2" strokeWidth="1.4" />
       </g>
     )}
-    {speaker === 'orin' && (
+    {!stealth && speaker === 'orin' && (
       <g>
         <path d="M9,40 L12,15 L24,7 L36,15 L39,40 Z" fill="#11181f" stroke="#e5dfd2" strokeWidth="1.6" />
         <circle cx="18" cy="24" r="5" fill="#060609" stroke={accent} strokeWidth="2" />
@@ -33,27 +46,27 @@ const SpeakerVisorSvg: React.FC<{ speaker: RadioSpeakerId; accent: string }> = (
         <path d="M36,15 L41,6 M24,34 v5" stroke={accent} strokeWidth="1.6" />
       </g>
     )}
-    {speaker === 'mara' && (
+    {!stealth && speaker === 'mara' && (
       <g>
         <path d="M11,22 C11,4 37,4 37,22 L34,38 L14,38 Z" fill="#211820" stroke="#e5dfd2" strokeWidth="1.6" />
         <path d="M14,19 h20 v5 h-20 Z" fill={accent} />
         <path d="M24,28 v8 M20,32 h8" stroke="#e5dfd2" strokeWidth="2.4" />
       </g>
     )}
-    {speaker === 'echo' && (
+    {!stealth && speaker === 'echo' && (
       <g>
         <path d="M12,40 L10,18 L24,7 L35,15 L38,40 Z" fill="#160f1a" stroke={accent} strokeWidth="1.6" />
         <path d="M8,20 h19 v5 h-19 Z M22,27 h20 v3 h-20 Z" fill={accent} />
         <path d="M6,14 h16 M27,34 h15 M9,37 h12" stroke="#e5dfd2" strokeOpacity="0.7" strokeWidth="1.2" />
       </g>
     )}
-    {speaker === 'ilsa' && (
+    {!stealth && speaker === 'ilsa' && (
       <g>
         <polygon points="24,6 39,13 38,34 24,42 10,34 9,13" fill="#102028" stroke="#e5dfd2" strokeWidth="1.6" />
         <path d="M12,18 h24 v5 h-9 v11 h-6 v-11 h-9 Z" fill={accent} />
       </g>
     )}
-    {speaker === 'teo' && (
+    {!stealth && speaker === 'teo' && (
       <g>
         <path d="M11,39 L12,17 C12,9 36,9 36,17 L37,39 Z" fill="#221910" stroke="#e5dfd2" strokeWidth="1.6" />
         <circle cx="18" cy="23" r="4.5" fill={accent} stroke="#08090c" strokeWidth="1.4" />
@@ -64,7 +77,7 @@ const SpeakerVisorSvg: React.FC<{ speaker: RadioSpeakerId; accent: string }> = (
   </svg>
 );
 
-function resolvePlacement(layout: MobileLayoutState): React.CSSProperties {
+export function resolveRadioPlacement(layout: MobileLayoutState): React.CSSProperties {
   const left = 'max(10px, var(--safe-left))';
   // Compact HUD: under the top strip. Tablet touch: above the move stick. Desktop: above the weapon dock.
   if (layout.isMobileCompactHud) {
@@ -104,8 +117,15 @@ export const RadioCommsOverlay: React.FC<RadioCommsOverlayProps> = ({
   useEffect(
     () =>
       controller.subscribeNotice((n) => {
-        if (n.kind === 'radio') setQueue((q) => enqueueRadioComm(q, n.comm));
-        else if (n.kind === 'radio_flush') {
+        if (n.kind === 'radio') {
+          if (isSceneRadioCommId(n.comm.id)) {
+            setVoiceStartedId(null);
+            setKnockedCommId(null);
+            setQueue((q) => ({ active: n.comm, pending: q.pending }));
+          } else {
+            setQueue((q) => enqueueRadioComm(q, n.comm));
+          }
+        } else if (n.kind === 'radio_flush') {
           setQueue(EMPTY_RADIO_QUEUE);
           setVoiceStartedId(null);
           setKnockedCommId(null);
@@ -135,8 +155,10 @@ export const RadioCommsOverlay: React.FC<RadioCommsOverlayProps> = ({
   }, [isTitle]);
 
   useEffect(() => {
-    if (canTransmit && !active && pending.length > 0) setQueue(advanceRadioQueue);
-  }, [canTransmit, active, pending]);
+    if (canTransmit && !isSceneHoldingRadio(controller.world) && !active && pending.length > 0) {
+      setQueue(advanceRadioQueue);
+    }
+  }, [controller, canTransmit, active, pending]);
 
   useEffect(() => {
     if (active) {
@@ -162,11 +184,12 @@ export const RadioCommsOverlay: React.FC<RadioCommsOverlayProps> = ({
 
   useEffect(() => {
     if (!active || !canTransmit) return undefined;
-    advanceAtMsRef.current = Date.now() + RADIO_COMM_VISIBLE_MS;
+    const visibleMs = SCENE_RADIO_META_MAP[active.id]?.visibleMs ?? RADIO_COMM_VISIBLE_MS;
+    advanceAtMsRef.current = Date.now() + visibleMs;
     const timer = window.setTimeout(() => {
       advanceTimerRef.current = null;
       setQueue(advanceRadioQueue);
-    }, RADIO_COMM_VISIBLE_MS);
+    }, visibleMs);
     advanceTimerRef.current = timer;
     return () => {
       window.clearTimeout(timer);
@@ -176,7 +199,11 @@ export const RadioCommsOverlay: React.FC<RadioCommsOverlayProps> = ({
 
   if (!active || !canTransmit) return null;
   const speaker = RADIO_SPEAKERS[active.speaker];
-  const isEcho = active.speaker === 'echo';
+  const stealthEcho = isStealthEchoSceneCommId(active.id);
+  const isEcho = active.speaker === 'echo' && !stealthEcho;
+  const accentColor = stealthEcho ? UI_ROLE_HEX : speaker.accentColor;
+  const displayName = stealthEcho ? 'CANAL' : speaker.name;
+  const displayCallsign = stealthEcho ? '---' : speaker.callsign;
   const breath = getRadioBreathTiming(active.speaker);
   const inBreathWindow = voiceStartedId !== active.id;
   const isKnocked = knockedCommId === active.id;
@@ -192,16 +219,16 @@ export const RadioCommsOverlay: React.FC<RadioCommsOverlayProps> = ({
       role="status"
       aria-live="polite"
       className="pointer-events-none fixed z-10 select-none flex items-start gap-1.5"
-      style={resolvePlacement(mobileLayout)}
+      style={resolveRadioPlacement(mobileLayout)}
     >
       <div
         className={`radio-comm-card y2k-cut-sm relative flex-1 min-w-0 overflow-hidden px-1.5 py-1 border bg-[#090b10]/92 ${isEcho ? 'radio-comm-echo' : ''}`}
-        style={{ borderColor: speaker.accentColor }}
+        style={{ borderColor: accentColor }}
       >
-        <SpeakerVisorSvg speaker={active.speaker} accent={speaker.accentColor} />
+        <SpeakerVisorSvg speaker={active.speaker} accent={accentColor} stealth={stealthEcho} />
         <div className="flex items-center justify-between gap-2 h-[14px] font-mono text-[10px] font-bold uppercase tracking-wider">
-          <span className="truncate" style={{ color: speaker.accentColor }}>
-            {speaker.name} <span className="text-[#9b968a]">// {speaker.callsign}</span>
+          <span className="truncate" style={{ color: accentColor }}>
+            {displayName} <span className="text-[#9b968a]">// {displayCallsign}</span>
           </span>
           <span className="flex items-center gap-1.5 shrink-0">
             {isKnocked && (
@@ -231,12 +258,12 @@ export const RadioCommsOverlay: React.FC<RadioCommsOverlayProps> = ({
                   ? breath.breathes
                     ? ({
                         height: h,
-                        backgroundColor: speaker.accentColor,
+                        backgroundColor: accentColor,
                         animationDelay: `${breath.startMs}ms`,
                         '--radio-inhale-ms': `${breath.durationMs}ms`,
                       } as React.CSSProperties)
-                    : { height: h, backgroundColor: speaker.accentColor }
-                  : { height: h, backgroundColor: speaker.accentColor, animationDelay: `${i * -130}ms` };
+                    : { height: h, backgroundColor: accentColor }
+                  : { height: h, backgroundColor: accentColor, animationDelay: `${i * -130}ms` };
                 return <span key={i} className={`${barClass} w-[2px]`} style={barStyle} />;
               })}
             </span>
@@ -258,10 +285,10 @@ export const RadioCommsOverlay: React.FC<RadioCommsOverlayProps> = ({
             controller.knockRadio();
           }}
           className={`pointer-events-auto shrink-0 y2k-cut-sm w-7 h-7 flex items-center justify-center gap-[3px] border bg-[#090b10]/92 transition-opacity ${isKnocked ? 'opacity-40' : 'opacity-95 active:scale-95'}`}
-          style={{ borderColor: speaker.accentColor }}
+          style={{ borderColor: accentColor }}
         >
-          <span className="w-[2px] h-[10px]" style={{ backgroundColor: speaker.accentColor }} />
-          <span className="w-[2px] h-[10px]" style={{ backgroundColor: speaker.accentColor }} />
+          <span className="w-[2px] h-[10px]" style={{ backgroundColor: accentColor }} />
+          <span className="w-[2px] h-[10px]" style={{ backgroundColor: accentColor }} />
         </button>
       )}
     </div>

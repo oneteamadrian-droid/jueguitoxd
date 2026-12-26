@@ -27,7 +27,13 @@ import {
   playTelegraphSfx,
 } from './audio/sfxCombatEnv';
 import { playCatalystProcSfx, playChaliceDryClickSfx, playPeakMomentStingerSfx } from './audio/sfxSynergy';
-import { buildRadioCommSteps, buildRadioKnockSteps, RADIO_MUSIC_DUCK_MS, type RadioKnockMode } from './audio/sfxRadioComms';
+import {
+  buildRadioBreathStep,
+  buildRadioCommSteps,
+  buildRadioKnockSteps,
+  RADIO_MUSIC_DUCK_MS,
+  type RadioKnockMode,
+} from './audio/sfxRadioComms';
 import {
   playEchoEtchStrokeSfx,
   playEchoPlatePickupSfx,
@@ -182,21 +188,45 @@ export class AudioEngine extends AudioEngineCore {
     const pitch = kind === 'danger' ? 0.88 : kind === 'assist' ? 1.14 : 1.02;
     this.withBus('player', 'player_ping', () => playMpCycleSfx(this.bus), pitch);
   }
+  private readonly radioTimers = new Set<ReturnType<typeof setTimeout>>();
+
+  private scheduleRadioStep(atMs: number, play: () => void): void {
+    if (atMs === 0) {
+      play();
+      return;
+    }
+    const timer = setTimeout(() => {
+      this.radioTimers.delete(timer);
+      play();
+    }, atMs);
+    this.radioTimers.add(timer);
+  }
+
+  /** Cancels any pending scheduled radio voice/breath/knock timers (e.g. when skipping a scene). */
+  public stopRadioAudio(): void {
+    for (const timer of this.radioTimers) clearTimeout(timer);
+    this.radioTimers.clear();
+  }
+
+  /** Plays only the speaker's rising inhale without click or voice blips (Echo is silent). */
+  public playRadioBreath(speaker: RadioSpeakerId): void {
+    const step = buildRadioBreathStep(speaker);
+    if (!step) return;
+    this.triggerMusicDuck(RADIO_MUSIC_DUCK_MS);
+    this.withBus('player', 'player_radio', () => step.play(this.bus));
+  }
+
   /** Radio click, inhale (living only), voice blips and static tail for one transmission. */
   public playRadioComm(speaker: RadioSpeakerId): void {
     this.triggerMusicDuck(RADIO_MUSIC_DUCK_MS);
     for (const step of buildRadioCommSteps(speaker)) {
-      const play = (): void => this.withBus('player', 'player_radio', () => step.play(this.bus));
-      if (step.atMs === 0) play();
-      else setTimeout(play, step.atMs);
+      this.scheduleRadioStep(step.atMs, () => this.withBus('player', 'player_radio', () => step.play(this.bus)));
     }
   }
   /** Two dry mic knocks from the player, or Echo's muffled ~900 ms playback without breath. */
   public playRadioKnock(mode: RadioKnockMode = 'live'): void {
     for (const step of buildRadioKnockSteps(mode)) {
-      const play = (): void => this.withBus('player', 'player_radio', () => step.play(this.bus));
-      if (step.atMs === 0) play();
-      else setTimeout(play, step.atMs);
+      this.scheduleRadioStep(step.atMs, () => this.withBus('player', 'player_radio', () => step.play(this.bus)));
     }
   }
   public playChaliceDryClick(): void { this.withBus('danger', 'danger_chalice', () => playChaliceDryClickSfx(this.bus)); }
