@@ -89,6 +89,7 @@ export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
       eventId: modal.eventId,
       ...(modal.incursionProfile ? { incursionProfile: modal.incursionProfile } : {}),
       ...(modal.squadAllyId ? { squadAllyId: modal.squadAllyId } : {}),
+      ...(modal.batteriesExit ? { batteriesExit: true } : {}),
       wagerPreview: modal.kind === 'shrine' ? previewWagerAltar(world, modal.nodeId) : undefined,
       eventView,
       vote: modal.vote

@@ -7,7 +7,7 @@ import { HUB_NPCS } from './campaignWorldLore';
 import { ECHO_NAME_LIST, type EchoNameId } from './echoNames';
 import { SQUAD_ALLY_MAP, type SquadAllyId } from './squadAllies';
 
-export const RADIO_SPEAKER_IDS = ['kael', 'orin', 'mara', 'echo', 'ilsa', 'teo'] as const;
+export const RADIO_SPEAKER_IDS = ['kael', 'orin', 'mara', 'echo', 'ilsa', 'teo', 'brun'] as const;
 export type RadioSpeakerId = (typeof RADIO_SPEAKER_IDS)[number];
 
 export type RadioTrigger =
@@ -27,7 +27,11 @@ export type RadioTrigger =
   | 'fallen_echo_kill'
   | 'knock_reply'
   | 'name_rested'
-  | 'name_finished';
+  | 'name_finished'
+  | 'act1_battery_seen'
+  | 'act1_batteries_chosen'
+  | 'act1_brun_call'
+  | 'act1_brun_call_lure';
 
 export interface RadioSpeakerDef {
   readonly id: RadioSpeakerId;
@@ -61,6 +65,8 @@ export interface RadioCommDef {
   readonly requiresFacts?: readonly StoryFactId[];
   /** None of these story facts may be recorded in the save. */
   readonly forbidsFacts?: readonly StoryFactId[];
+  /** Shown and voiced as this speaker, but breathing like `speaker` (the Echo never breathes). */
+  readonly posesAs?: RadioSpeakerId;
   readonly text: string;
 }
 
@@ -77,6 +83,7 @@ export const RADIO_SPEAKERS: Readonly<Record<RadioSpeakerId, RadioSpeakerDef>> =
   echo: { id: 'echo', name: 'Señal Echo', callsign: 'ORIGEN ¿?', accentColor: '#e879f9' },
   ilsa: { id: 'ilsa', name: SQUAD_ALLY_MAP.ilsa.name, callsign: SQUAD_ALLY_MAP.ilsa.role.toUpperCase(), accentColor: SQUAD_ALLY_MAP.ilsa.accentColor },
   teo: { id: 'teo', name: SQUAD_ALLY_MAP.teo.name, callsign: SQUAD_ALLY_MAP.teo.role.toUpperCase(), accentColor: SQUAD_ALLY_MAP.teo.accentColor },
+  brun: { id: 'brun', name: 'Cabo Brun', callsign: 'CABO BRUN', accentColor: '#a3e635' },
 };
 
 export const RADIO_COMMS: readonly RadioCommDef[] = [
@@ -151,6 +158,15 @@ export const RADIO_COMMS: readonly RadioCommDef[] = [
   { id: 'kael_knock_reply', speaker: 'kael', trigger: 'knock_reply', replyTo: 'kael', priority: 90, once: true, text: 'Dos golpes. Bien. Con eso me basta.' },
   { id: 'mara_knock_reply', speaker: 'mara', trigger: 'knock_reply', replyTo: 'mara', priority: 90, once: true, text: 'Te oigo. Sigues aquí, entonces.' },
   { id: 'orin_knock_reply', speaker: 'orin', trigger: 'knock_reply', replyTo: 'orin', priority: 90, once: true, text: 'Dos golpes, registrado. Es más de lo que esperaba sacarte.' },
+  // Order 6 rooms: Brun's call (real, or a Portavoz with his voice and no breath), the batteries and the letter
+  { id: 'brun_call', speaker: 'brun', trigger: 'act1_brun_call', act: 1, priority: 90, text: 'Aquí el cabo Brun. Estoy en el almacén, a la izquierda de la salida. No puedo andar.' },
+  { id: 'echo_brun_call', speaker: 'echo', posesAs: 'brun', trigger: 'act1_brun_call_lure', act: 1, priority: 90, text: 'Aquí el cabo Brun. Estoy en el almacén, a la izquierda de la salida. No puedo andar.' },
+  { id: 'brun_knock_reply', speaker: 'brun', trigger: 'knock_reply', replyTo: 'brun', priority: 90, text: 'Te oigo. Date prisa.' },
+  { id: 'echo_brun_knock_reply', speaker: 'echo', posesAs: 'brun', trigger: 'knock_reply', replyTo: 'brun', priority: 90, text: 'Te oigo. Date prisa.' },
+  { id: 'mara_brun_saved', speaker: 'mara', trigger: 'hub_return_death', requiresFacts: ['act1.brun.saved'], priority: 75, once: true, text: 'Trajiste a Brun. Dice que respirabas muy fuerte.' },
+  { id: 'kael_battery_seen', speaker: 'kael', trigger: 'act1_battery_seen', act: 1, priority: 90, once: true, text: 'Esas baterías disparan a todo lo que se mueve. Córtalas y no distinguirán a nadie... ni a nosotros.' },
+  { id: 'kael_batteries_chosen', speaker: 'kael', trigger: 'act1_batteries_chosen', act: 1, priority: 95, text: 'Apagaste las baterías. Eso no estaba en ninguna orden. Bien.' },
+  { id: 'ilsa_letter_send', speaker: 'ilsa', trigger: 'squad_preserve', ally: 'ilsa', requiresFacts: ['act1.ilsa.letter.read'], priority: 90, once: true, text: 'La voy a enviar. No me mires así.' },
   { id: 'mara_echo_knock_warning', speaker: 'mara', trigger: 'knock_reply', replyTo: 'echo', requiresFacts: ['echo.answered'], priority: 95, once: true, text: 'Esos dos que volvieron no eran tuyos. No le contestes a lo que no respira.' },
 ];
 

@@ -22,17 +22,26 @@ import { captureRngStates } from '../engine/rngStreams';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
 import { drawSingleEnemy } from '../renderer/layers/enemiesLayer';
-import { updateEchoNamesSystem } from './echoWavering';
+import { recordStoryFact } from '../core/narrative/storyFacts';
+import { ensureEchoNamesRunState } from './echoNamesSystem';
+import { tryHoldEchoDeath, updateEchoNamesSystem } from './echoWavering';
 import {
+  createDefaultFallenEchoRunState,
   FALLEN_ECHO_ARCHETYPES,
   FALLEN_ECHO_ILSA_PULSE,
-  FALLEN_ECHO_SLAG_REWARD,
   FALLEN_ECHO_TEO_SATCHEL,
   maybeSpawnFallenEcho,
-  onFallenEchoKilled,
   selectFallenEchoAlly,
   updateFallenEchoSystem,
 } from './fallenEchoSystem';
+
+/** Pins the seed's room pick to the first eligible room, snapshotting the save's current fallen allies. */
+function primeFirstEligibleRoom(world: World): void {
+  world.runtime.fallenEcho = {
+    ...createDefaultFallenEchoRunState(world.seed, getNarrativeMemory().fallenAllies),
+    targetEligibleRoom: 0,
+  };
+}
 
 const memStore = (): RunSaveStorageLike => {
   const m = new Map<string, string>();
@@ -68,6 +77,7 @@ test('1) Fallen Echo spawns once per run at Stage 1-3+ or Act 2+ only when falle
 
   // Stage 1-3 -> spawns once, deterministic, noHpBloat: true, zero simulation RNG stream consumption
   const world = new World(new EventBus<GameEvents>(), 'ECHO-STAGE3');
+  primeFirstEligibleRoom(world);
   beginStageExpedition(world, 'act_1_bastion', 3);
   const echoes = world.enemies.filter((e) => Boolean(e.fallenEchoAllyId));
   assert.equal(echoes.length, 1);
@@ -97,7 +107,7 @@ test('1) Fallen Echo spawns once per run at Stage 1-3+ or Act 2+ only when falle
   // Direct call on Act 2 Stage 1 does NOT touch simulation RNG streams
   const act2World = new World(new EventBus<GameEvents>(), 'ECHO-ACT2');
   beginStageExpedition(act2World, 'act_2_crucible', 1);
-  act2World.runtime.fallenEcho = null;
+  primeFirstEligibleRoom(act2World);
   act2World.enemies = [];
   const rootBefore = act2World.rng.getState();
   const streamsBefore = captureRngStates(act2World.rngs);
@@ -186,6 +196,20 @@ test('2) Eco de Ilsa shield pulse (6.5s CD, 1.0s, r=72) destroys player projecti
     pierceLeft: 0,
     color: '#38bdf8',
   });
+  const behindPlayerProj = world.spawnProjectile({
+    owner: 'player',
+    kind: 'bolt',
+    x: ilsa.x + 45,
+    y: ilsa.y,
+    vx: -300,
+    vy: 0,
+    radius: 5,
+    damage: 20,
+    manaRefund: 0,
+    maxLife: 2,
+    pierceLeft: 0,
+    color: '#38bdf8',
+  });
   const farPlayerProj = world.spawnProjectile({
     owner: 'player',
     kind: 'bolt',
@@ -219,6 +243,7 @@ test('2) Eco de Ilsa shield pulse (6.5s CD, 1.0s, r=72) destroys player projecti
   updateFallenEchoSystem(world, 0.1);
   assert.equal(incomingPlayerProj.active, false, 'Eco de Ilsa shield pulse must destroy in-range player projectiles');
   assert.equal(farPlayerProj.active, true, 'Out-of-range player projectiles must remain intact');
+  assert.equal(behindPlayerProj.active, true, 'Shots from behind pass: the shield only covers its front');
   assert.equal(enemyProj.active, true, 'Enemy projectiles must not be destroyed by Eco de Ilsa');
   assert.ok(ilsa.x < startX, 'Eco de Ilsa must advance toward the player while shield pulse is active');
   assert.equal(ilsa.fallenEchoState.cooldown, FALLEN_ECHO_ILSA_PULSE.cooldownSec);
@@ -249,17 +274,23 @@ test('2) Eco de Ilsa shield pulse (6.5s CD, 1.0s, r=72) destroys player projecti
   assert.equal(teo.fallenEchoState.cooldown, FALLEN_ECHO_TEO_SATCHEL.cooldownSec);
   const charge = world.runtime.fallenEcho!.pendingCharges[0];
   assert.equal(charge.radius, FALLEN_ECHO_TEO_SATCHEL.radius);
-  assert.equal(charge.fuseTotal, FALLEN_ECHO_TEO_SATCHEL.fuseSec);
+  assert.equal(charge.fuseTotal, FALLEN_ECHO_TEO_SATCHEL.flightSec + FALLEN_ECHO_TEO_SATCHEL.fuseSec);
+  const noise = createEnemy(world.allocId(), 'swarmer', { x: charge.targetX + 20, y: charge.targetY }, 3, new SeededRng('NOISE'));
+  noise.maxHp = 200;
+  noise.hp = 200;
+  world.enemies.push(noise);
 
-  // Still ticking before 0.85s -> no damage yet
-  updateFallenEchoSystem(world, 0.7);
+  // Still flying or burning before 0.4s + 0.85s -> no damage yet
+  updateFallenEchoSystem(world, 1.1);
   assert.equal(world.player.hp, hpBefore);
   assert.equal(world.runtime.fallenEcho?.pendingCharges.length, 1);
 
-  // Detonates at 0.85s -> deals 1 HP to player inside radius 76
+  // Detonates once the fuse burns out on the ground -> 1 HP to the player, 28 to the Noise beside them
   updateFallenEchoSystem(world, 0.2);
   assert.equal(world.runtime.fallenEcho?.pendingCharges.length, 0);
   assert.equal(world.player.hp, hpBefore - 1);
+  assert.ok(noise.hp < 200, 'The charge also hurts the Noise inside its radius');
+  world.enemies = [teo];
 
   // Outside radius 76 -> 0 HP damage on detonation
   teo.fallenEchoState.cooldown = 0;
@@ -267,12 +298,12 @@ test('2) Eco de Ilsa shield pulse (6.5s CD, 1.0s, r=72) destroys player projecti
   const hpMid = world.player.hp;
   updateFallenEchoSystem(world, 0.05);
   world.player.x += 220;
-  updateFallenEchoSystem(world, 0.9);
+  updateFallenEchoSystem(world, 1.3);
   assert.equal(world.player.hp, hpMid);
   resetWorldSaveV2CacheForTest(null);
 });
 
-test('3) Defeating Fallen Echo awards +6 slag, keeps ally permanently in fallenAllies, and fires verbatim spawn/kill echo radio comms', () => {
+test('3) Finishing a Fallen Echo keeps the ally in fallenAllies and fires only its own verbatim spawn/kill comms', () => {
   const store = memStore();
 
   for (const [allyId, expectedSpawn, expectedKill] of [
@@ -301,6 +332,7 @@ test('3) Defeating Fallen Echo awards +6 slag, keeps ally permanently in fallenA
     } as unknown as ControllerState;
     bindRadioCommEvents(ctrl, state);
 
+    primeFirstEligibleRoom(world);
     beginStageExpedition(world, 'act_1_bastion', 3);
     const echo = world.enemies.find((e) => e.fallenEchoAllyId === allyId);
     assert.ok(echo, `Fallen Echo for ${allyId} must spawn at Stage 1-3`);
@@ -311,24 +343,14 @@ test('3) Defeating Fallen Echo awards +6 slag, keeps ally permanently in fallenA
     assert.equal(spawnNotice.comm.speaker, 'echo');
     assert.equal(spawnNotice.comm.text, expectedSpawn);
 
-    // Direct helper check: exact +6 blacksmith slag at P0
-    const directSlagBefore = world.rpgProfile.craftMaterials?.slag_shard ?? 0;
-    const directRes = onFallenEchoKilled(world, echo);
-    assert.equal(directRes.awarded, true);
-    assert.equal(directRes.allyId, allyId);
-    assert.equal(directRes.slag, FALLEN_ECHO_SLAG_REWARD);
-    assert.equal((world.rpgProfile.craftMaterials?.slag_shard ?? 0) - directSlagBefore, 6);
-
     // The first lethal hit only makes it waver; finishing it after the grace period is the actual death
     world.damageEnemy(echo, echo.hp + 9999, 1, 0, false);
     assert.equal(echo.dying, false);
     updateEchoNamesSystem(world, ECHO_NAME_RULES.waverGraceSec);
 
-    // End-to-end lethal damage kills Echo, awards slag, preserves fallenAllies, and fires kill comm
-    const slagBeforeKill = world.rpgProfile.craftMaterials?.slag_shard ?? 0;
+    // Finishing it is an ordinary death: it preserves fallenAllies and fires the echo's own kill line
     world.damageEnemy(echo, echo.hp + 9999, 1, 0, false);
     assert.equal(echo.dying, true);
-    assert.ok((world.rpgProfile.craftMaterials?.slag_shard ?? 0) - slagBeforeKill >= FALLEN_ECHO_SLAG_REWARD);
 
     // Ally remains permanently in NarrativeMemory.fallenAllies
     assert.deepEqual(getNarrativeMemory().fallenAllies, [allyId]);
@@ -339,6 +361,50 @@ test('3) Defeating Fallen Echo awards +6 slag, keeps ally permanently in fallenA
     assert.ok(killNotice && killNotice.kind === 'radio');
     assert.equal(killNotice.comm.speaker, 'echo');
     assert.equal(killNotice.comm.text, expectedKill);
+    assert.equal(notices.some((n) => n.kind === 'radio' && n.comm.trigger === 'name_finished'), false);
   }
+  resetWorldSaveV2CacheForTest(null);
+});
+
+test('4) The echo never returns in the run of the sacrifice, and Ilsa refuses to rest until her letter was read', () => {
+  resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(40));
+  const world = new World(new EventBus<GameEvents>(), 'ECHO-SAME-RUN');
+  beginStageExpedition(world, 'act_1_bastion', 1);
+  world.runtime.fallenEcho!.targetEligibleRoom = 0;
+  // Sacrificed at the Stage 1-2 gate of this very run
+  updateNarrativeMemory({ fallenAllies: ['ilsa'] });
+  beginStageExpedition(world, 'act_1_bastion', 3);
+  assert.equal(world.enemies.some((e) => Boolean(e.fallenEchoAllyId)), false);
+
+  // Next run: she comes back, wavers, and refuses without the letter
+  const next = new World(new EventBus<GameEvents>(), 'ECHO-NEXT-RUN');
+  next.enemies = [];
+  next.room.obstacles = [];
+  next.room.wallBlocks = [];
+  const ilsa = createEnemy(next.allocId(), FALLEN_ECHO_ARCHETYPES.ilsa, { x: next.player.x + 40, y: next.player.y }, 3, new SeededRng('I'), {
+    isElite: true,
+    noHpBloat: true,
+  });
+  ilsa.fallenEchoAllyId = 'ilsa';
+  next.enemies = [ilsa];
+  const hold = (sec: number) => {
+    for (let t = 0; t < sec; t += 0.1) {
+      ensureEchoNamesRunState(next).heldSlots.push(next.player.slot);
+      updateEchoNamesSystem(next, 0.1);
+    }
+  };
+  assert.equal(tryHoldEchoDeath(next, ilsa), true);
+  hold(1.3);
+  assert.ok(next.enemies.includes(ilsa), 'Without the letter she refuses and stays');
+  assert.equal(ilsa.echoName?.waverRemaining, 0, 'A refusing fallen ally gets back up');
+  assert.equal(getNarrativeMemory().restedNames.includes('ilsa'), false);
+
+  // With the letter read she lets go
+  recordStoryFact(next, 'act1.ilsa.letter.read');
+  ilsa.echoName!.wavered = false;
+  assert.equal(tryHoldEchoDeath(next, ilsa), true);
+  hold(1.3);
+  assert.equal(next.enemies.includes(ilsa), false);
+  assert.equal(getNarrativeMemory().restedNames.includes('ilsa'), true);
   resetWorldSaveV2CacheForTest(null);
 });

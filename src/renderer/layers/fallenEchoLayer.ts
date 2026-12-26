@@ -8,6 +8,7 @@ import { FALLEN_ECHO_NAMES } from '../../data/squadAllies';
 import { ELEMENTAL_LIGHT_HEX, getPalette } from '../../data/visualPalette';
 import {
   FALLEN_ECHO_ILSA_PULSE,
+  FALLEN_ECHO_TEO_SATCHEL,
   type FallenEchoSatchelCharge,
 } from '../../systems/fallenEchoSystem';
 import { INK, lerp } from './drawUtils';
@@ -47,7 +48,7 @@ export function drawFallenEchoRimOverlay(
   ctx.restore();
 }
 
-/** Draws Eco de Ilsa's active 1.0s directional glitch-shield pulse (radius 72). */
+/** Draws Eco de Ilsa's active 1.0s frontal glitch-shield arc (140 degrees, radius 72): the open back is visible. */
 export function drawFallenEchoIlsaPulse(
   ctx: CanvasRenderingContext2D,
   world: World,
@@ -61,11 +62,15 @@ export function drawFallenEchoIlsaPulse(
   const ratio = Math.min(1, timer / FALLEN_ECHO_ILSA_PULSE.durationSec);
   const pulseAngle = e.fallenEchoState?.shieldAngle ?? e.angle;
 
+  const half = (FALLEN_ECHO_ILSA_PULSE.arcDeg * Math.PI) / 360;
+  const r = FALLEN_ECHO_ILSA_PULSE.radius;
   ctx.save();
   ctx.globalAlpha = 0.14 + ratio * 0.14;
   ctx.fillStyle = ELEMENTAL_LIGHT_HEX.frost;
   ctx.beginPath();
-  ctx.arc(0, 0, FALLEN_ECHO_ILSA_PULSE.radius, 0, Math.PI * 2);
+  ctx.moveTo(0, 0);
+  ctx.arc(0, 0, r, pulseAngle - half, pulseAngle + half);
+  ctx.closePath();
   ctx.fill();
 
   ctx.globalAlpha = 0.55 + ratio * 0.35;
@@ -73,14 +78,14 @@ export function drawFallenEchoIlsaPulse(
   ctx.lineWidth = 2.4;
   ctx.setLineDash([7, 4]);
   ctx.beginPath();
-  ctx.arc(0, 0, FALLEN_ECHO_ILSA_PULSE.radius, 0, Math.PI * 2);
+  ctx.arc(0, 0, r, pulseAngle - half, pulseAngle + half);
   ctx.stroke();
   ctx.setLineDash([]);
 
   ctx.strokeStyle = palette.ui;
   ctx.lineWidth = 4.4;
   ctx.beginPath();
-  ctx.arc(0, 0, FALLEN_ECHO_ILSA_PULSE.radius - 3, pulseAngle - 1.1, pulseAngle + 1.1);
+  ctx.arc(0, 0, r - 3, pulseAngle - half * 0.8, pulseAngle + half * 0.8);
   ctx.stroke();
   ctx.restore();
 }
@@ -134,8 +139,12 @@ function drawSatchelCharge(
   dangerColor: string,
   clock: number,
 ): void {
-  const progress = Math.max(0, Math.min(1, 1 - charge.fuseRemaining / Math.max(0.05, charge.fuseTotal)));
-  const flightT = Math.min(1, progress / 0.42);
+  // The charge flies first; the warning ring only shrinks while the fuse burns on the ground.
+  const elapsed = Math.max(0, charge.fuseTotal - charge.fuseRemaining);
+  const flightSec = Math.min(FALLEN_ECHO_TEO_SATCHEL.flightSec, charge.fuseTotal);
+  const flightT = Math.min(1, elapsed / Math.max(0.05, flightSec));
+  const fuseSec = Math.max(0.05, charge.fuseTotal - flightSec);
+  const progress = Math.max(0, Math.min(1, (elapsed - flightSec) / fuseSec));
   const cx = lerp(charge.startX, charge.targetX, flightT);
   const cy = lerp(charge.startY, charge.targetY, flightT);
   const arcZ = Math.sin(flightT * Math.PI) * 28;

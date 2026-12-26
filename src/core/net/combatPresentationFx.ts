@@ -6,7 +6,7 @@
  */
 import { ECHO_NAMES, isEchoNameId } from '../../data/echoNames';
 import { notifyEchoNamePresentationCue, pushEchoNameVisualCue } from '../narrative/echoNamesCues';
-import { FALLEN_ECHO_NAMES, isSquadAllyId, SQUAD_ALLY_MAP } from '../../data/squadAllies';
+import { isSquadAllyId, SQUAD_ALLY_MAP } from '../../data/squadAllies';
 import { PORTAVOZ_REVEAL_TEXT, RESONANTE_PARAMS, RESONANTE_PHRASES } from '../../data/resonanteEntities';
 import { ELEMENTAL_LIGHT_HEX, FRIENDLY_WARM_HEX, HEAL_HEX, PICKUP_ROLE_HEX, PLAYER_THREAT_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
 import type { CombatPresentationFx } from '../types';
@@ -88,20 +88,6 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
       world.spawnShockwave(x, y, radius, TEO_COLOR, 0.32);
       world.spawnParticles(x, y, ECHO_COLOR, 12, 220, [2.0, 4.4]);
       world.addFloorDecal(x, y, 'scorch', '#09090b', 28, 0.42);
-      break;
-    // `radius` is the Echo's body radius and `value` the slag actually granted by the host.
-    case 'echo_reward':
-      if (!isSquadAllyId(fx.kind)) break;
-      world.spawnShockwave(x, y, 110, ECHO_COLOR, 0.36);
-      world.spawnParticles(x, y, SQUAD_ALLY_MAP[fx.kind].accentColor, 16, 240, [2.0, 4.8]);
-      world.spawnLocalFloatingText(
-        x,
-        y - (fx.radius ?? 0) - 34,
-        `⚒ +${fx.value ?? 0} ESCORIA · ${FALLEN_ECHO_NAMES[fx.kind]}`,
-        ECHO_COLOR,
-        'callout',
-        1.12,
-      );
       break;
     // Resonante phrases carry their index in `value`.
     case 'repetidor_phrase': {

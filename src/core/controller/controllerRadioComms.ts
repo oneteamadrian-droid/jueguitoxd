@@ -50,6 +50,7 @@ function transmit(
   ally: SquadAllyId | null = getActiveSquadAllyId(ctrl.world),
   replyTo?: RadioSpeakerId | null,
   echoName?: EchoNameId,
+  posesAs: RadioSpeakerId | null = null,
 ): void {
   if (ctrl.world.netRole === 'client') return;
   const comm = selectRadioComm({
@@ -62,6 +63,7 @@ function transmit(
     boss: ctrl.world.getLivingBoss()?.bossArchetype,
     replyTo,
     echoName,
+    posesAs,
   });
   if (comm) emitNotice(state, { kind: 'radio', comm });
 }
@@ -104,13 +106,17 @@ export function bindRadioCommEvents(ctrl: GameController, state: ControllerState
   ctrl.bus.on('fallenEchoSpawned', ({ allyId }) => {
     transmit(ctrl, state, 'fallen_echo_spawn', currentAct(ctrl), allyId);
   });
+  ctrl.bus.on('act1RoomCue', ({ cue }) => {
+    transmit(ctrl, state, cue);
+  });
   ctrl.bus.on('echoNameRested', ({ nameId }) => {
     transmit(ctrl, state, 'name_rested', currentAct(ctrl), undefined, null, nameId);
   });
   ctrl.bus.on('enemyKilled', ({ isBoss, fallenEchoAllyId, echoNameId }) => {
     if (isBoss) transmit(ctrl, state, 'boss_defeated');
+    // A Fallen Echo speaks its own last line; Kael only comments on the other names.
     if (fallenEchoAllyId) transmit(ctrl, state, 'fallen_echo_kill', currentAct(ctrl), fallenEchoAllyId);
-    if (echoNameId) transmit(ctrl, state, 'name_finished');
+    else if (echoNameId) transmit(ctrl, state, 'name_finished');
   });
   // Emit squad_join on the first cleared room (never evicting act_entry / rift_pressure),
   // and one Echo signal per run right after the first cleared room at Rift Pressure >= 2.
@@ -193,7 +199,7 @@ export function presentRadioComm(ctrl: GameController, state: ControllerState, c
   state.radio.activeCommVisible = true;
   state.radio.activeCommAnswered = false;
   if (ctrl.world.netRole === 'client' || isSceneRadioCommId(comm.id)) {
-    ctrl.audio.playRadioComm(comm.speaker);
+    ctrl.audio.playRadioComm(comm.speaker, comm.posesAs);
     return;
   }
   state.radio.lastCommId = comm.id;
@@ -201,7 +207,7 @@ export function presentRadioComm(ctrl: GameController, state: ControllerState, c
   const { seenCommsIds } = getNarrativeMemory();
   if (!seenCommsIds.includes(comm.id)) updateNarrativeMemory({ seenCommsIds: [...seenCommsIds, comm.id] });
   forwardRadioFx(ctrl.world, state.fxBuffer, comm.id);
-  ctrl.audio.playRadioComm(comm.speaker);
+  ctrl.audio.playRadioComm(comm.speaker, comm.posesAs);
 }
 
 /**
@@ -222,6 +228,7 @@ export function answerRadioComm(ctrl: GameController, state: ControllerState): b
     ctrl.audio.playRadioKnock('echo_return');
     recordStoryFact(ctrl.world, 'echo.answered');
   }
-  transmit(ctrl, state, 'knock_reply', currentAct(ctrl), getActiveSquadAllyId(ctrl.world), comm.speaker);
+  // A line that borrows someone's voice is answered as that someone; only its missing breath gives it away.
+  transmit(ctrl, state, 'knock_reply', currentAct(ctrl), getActiveSquadAllyId(ctrl.world), comm.posesAs ?? comm.speaker, undefined, comm.posesAs ?? null);
   return true;
 }

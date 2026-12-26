@@ -14,7 +14,10 @@ export const RESONANTE_NAME_IDS = [
   'vera_lund',
 ] as const;
 export type ResonanteNameId = (typeof RESONANTE_NAME_IDS)[number];
-export type EchoNameId = ResonanteNameId | SquadAllyId;
+/** Act 1 room names: they live behind a door or a decision, never on a Resonante. */
+export const ACT1_ROOM_NAME_IDS = ['lia_estevez'] as const;
+export type Act1RoomNameId = (typeof ACT1_ROOM_NAME_IDS)[number];
+export type EchoNameId = ResonanteNameId | SquadAllyId | Act1RoomNameId;
 
 export interface EchoNameDef {
   readonly id: EchoNameId;
@@ -29,8 +32,9 @@ export const ECHO_NAMES: Readonly<Record<EchoNameId, EchoNameDef>> = {
   elias_moncada: { id: 'elias_moncada', name: 'Elías Moncada', recognition: 'Llevabas una carta que nunca cerraste.' },
   sami_orta: { id: 'sami_orta', name: 'Sami Orta', recognition: 'Dormías con las botas puestas.' },
   vera_lund: { id: 'vera_lund', name: 'Vera Lund', recognition: 'Le hablabas a la radio apagada.' },
-  ilsa: { id: 'ilsa', name: SQUAD_ALLY_MAP.ilsa.name, recognition: 'Siempre contabas primero.' },
+  ilsa: { id: 'ilsa', name: SQUAD_ALLY_MAP.ilsa.name, recognition: 'Leí tu carta entera. La silla sigue en la ventana.' },
   teo: { id: 'teo', name: SQUAD_ALLY_MAP.teo.name, recognition: 'Ibas el dos y nunca esperaste tu turno.' },
+  lia_estevez: { id: 'lia_estevez', name: 'Lía Estévez', recognition: 'Esa noche te tocaba la puerta, y la abriste.' },
 };
 
 export const ECHO_NAME_LIST: readonly EchoNameDef[] = Object.values(ECHO_NAMES);

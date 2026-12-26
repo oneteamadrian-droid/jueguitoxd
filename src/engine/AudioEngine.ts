@@ -217,9 +217,9 @@ export class AudioEngine extends AudioEngineCore {
   }
 
   /** Radio click, inhale (living only), voice blips and static tail for one transmission. */
-  public playRadioComm(speaker: RadioSpeakerId): void {
+  public playRadioComm(speaker: RadioSpeakerId, voiceAs?: RadioSpeakerId): void {
     this.triggerMusicDuck(RADIO_MUSIC_DUCK_MS);
-    for (const step of buildRadioCommSteps(speaker)) {
+    for (const step of buildRadioCommSteps(speaker, voiceAs)) {
       this.scheduleRadioStep(step.atMs, () => this.withBus('player', 'player_radio', () => step.play(this.bus)));
     }
   }

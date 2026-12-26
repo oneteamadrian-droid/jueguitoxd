@@ -198,9 +198,10 @@ export const RadioCommsOverlay: React.FC<RadioCommsOverlayProps> = ({
   }, [active, canTransmit]);
 
   if (!active || !canTransmit) return null;
-  const speaker = RADIO_SPEAKERS[active.speaker];
+  // A borrowed voice shows the borrowed name: the missing breath is the only tell.
+  const speaker = RADIO_SPEAKERS[active.posesAs ?? active.speaker];
   const stealthEcho = isStealthEchoSceneCommId(active.id);
-  const isEcho = active.speaker === 'echo' && !stealthEcho;
+  const isEcho = active.speaker === 'echo' && !stealthEcho && !active.posesAs;
   const accentColor = stealthEcho ? UI_ROLE_HEX : speaker.accentColor;
   const displayName = stealthEcho ? 'CANAL' : speaker.name;
   const displayCallsign = stealthEcho ? '---' : speaker.callsign;

@@ -16,6 +16,7 @@ import { spawnDirectedEncounter } from '../../systems/encounterDirector';
 import { getRiskPactExtraElites } from '../../systems/decisionNodeEffects';
 import { maybeInjectRivalHunterElite } from '../../systems/factionWorldState';
 import { maybeSpawnFallenEcho } from '../../systems/fallenEchoSystem';
+import { getAct1BatteriesExtraElites, onAct1CombatRoomSpawned } from '../../systems/act1RoomsSystem';
 import { resetEncounterRuntime } from '../../systems/encounterHooks';
 import { configureRoomWavePlan } from '../../systems/waveDirector';
 import {
@@ -158,7 +159,7 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
 
   const mutator = world.room.mutator;
   const campaignExtraElite = actMods && spawnRng.chance(actMods.extraEliteChance) ? 1 : 0;
-  const riskExtraElite = getRiskPactExtraElites(world);
+  const riskExtraElite = getRiskPactExtraElites(world) + getAct1BatteriesExtraElites(world);
   const plan = spawnDirectedEncounter(world, roomNumber, {
     extraElites: campaignExtraElite + riskExtraElite,
     extraEnemyCount: stageDef.extraEnemyCount,
@@ -168,6 +169,7 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
     maybeInjectRivalHunterElite(world, 'stage_2_4');
   }
   maybeSpawnFallenEcho(world);
+  onAct1CombatRoomSpawned(world);
 
   const isStage1Room1 = Boolean(
     stageGraph

@@ -19,6 +19,7 @@ import { REACTIVE_EVENT_MAP } from '../../data/reactiveEvents';
 import { INCURSION_PROFILE_MAP } from '../../data/incursionProfiles';
 import { RELIC_MAP } from '../../data/relics';
 import { SQUAD_ALLY_MAP, SQUAD_BREACH_DECISION } from '../../data/squadAllies';
+import { ACT1_TEXTS } from '../../data/act1Rooms';
 import { ALL_RUN_FANTASY_IDS, RUN_FANTASY_MAP, type RunFantasyId } from '../../data/runFantasies';
 import { WEAPON_META_MAP } from '../../data/weapons';
 import { WaypointFastTravelModal } from './WorldBackboneModals';
@@ -374,6 +375,7 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
                     ✦ {SQUAD_BREACH_DECISION.preserveLabel} (Preservar a {breachAlly.name})
                   </div>
                   <div className="text-[11px] crucible-payoff-line mt-1">{SQUAD_BREACH_DECISION.preserveSummary}</div>
+                  <div className="text-[11px] crucible-cost-line mt-0.5">{ACT1_TEXTS.gateHoldCost(breachAlly.name)}</div>
                 </button>
                 <button
                   type="button"
@@ -385,7 +387,22 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
                     ▲ {SQUAD_BREACH_DECISION.sacrificeLabel} (Sacrificar a {breachAlly.name})
                   </div>
                   <div className="text-[11px] crucible-cost-line mt-1">{SQUAD_BREACH_DECISION.sacrificeSummary}</div>
+                  <div className="text-[11px] crucible-cost-line mt-0.5">{ACT1_TEXTS.gateCloseCost(breachAlly.name)}</div>
                 </button>
+                {modal.batteriesExit && (
+                  <button
+                    type="button"
+                    data-testid="squad-breach-batteries-btn"
+                    onClick={() => dispatch({ kind: 'resolve_squad_breach', choice: 'batteries' })}
+                    className="text-left p-3 bg-[#101d22] hover:bg-[#172b33] border cursor-pointer"
+                    style={{ borderColor: breachAlly.accentColor }}
+                  >
+                    <div className="font-mono text-xs font-bold" style={{ color: breachAlly.accentColor }}>
+                      ◇ {ACT1_TEXTS.gateBatteriesLabel}
+                    </div>
+                    <div className="text-[11px] crucible-cost-line mt-1">{ACT1_TEXTS.gateBatteriesCost(breachAlly.name)}</div>
+                  </button>
+                )}
               </div>
             )}
 
