@@ -1,7 +1,7 @@
 # Visual bible: Act 1 cast
 
 Rules for the characters, applied in milestones 4 (atlas bake) and 5 (redesign). Every rule can be checked on the lineup sheet.
-"Now" values were measured with that sheet at the end of M5; the sizes are those measures times the shared actor scale (section 6) and have not been measured again. Later acts follow the same targets.
+"Now" values were measured with that sheet at the end of M5; the sizes were measured again with the current shared actor scale (section 6). Later acts follow the same targets.
 
 ## 1. How to measure
 
@@ -29,28 +29,28 @@ Floor: L 6 (median of the room; the central landmark reaches L 33). Ink outline:
 
 | Character | Drawn by (`src/renderer/figures/`) | Hit radius | Body W×H | Mean L | p90 L |
 |---|---|---|---|---|---|
-| Hero | `heroFigure.ts`, `heroGear.ts` | 16 | 55×58 | 44 | 82 |
-| Ilsa | `allyFigures.ts` | 14 | 41×50 | 40 | 69 |
-| Teo | `allyFigures.ts` | 14 | 36×47 | 37 | 68 |
-| Brun | `brunFigure.ts` | none | 52×43, crates included | 35 | 62 |
-| Lía | `nameFigures.ts` | 19 | 41×56 | 64 | 79 |
-| Eco de Ilsa | `allyFigures.ts`, Name look | 19 | 43×58 | 64 | 82 |
-| Eco de Teo | `allyFigures.ts`, Name look | 19 | 43×53 | 61 | 83 |
-| Repetidor with a Name | `nameFigures.ts` | 17 | 44×55 | 64 | 81 |
-| Repetidor without a Name | `nameFigures.ts`, Noise look | 17 | 43×51 | 20 | 42 |
-| Portavoz (luring) | `nameFigures.ts` | 18 | 33×55 | 22 | 47 |
-| Noise: feinter | `noiseSoldiers.ts` | 19 | 63×45 | 23 | 47 |
-| Noise: sniper | `noiseSoldiers.ts` | 17 | 60×54 | 21 | 38 |
-| Noise: lancer | `noiseSoldiers.ts` | 19 | 68×44 | 24 | 45 |
-| Noise: bulwark | `noiseSoldiers.ts` | 25 | 73×66 | 24 | 45 |
-| Noise: swarmer | `noiseMachines.ts` | 14 | 62×37 | 19 | 37 |
-| Noise: zigzag | `noiseSoldiers.ts` | 16 | 58×42 | 24 | 47 |
-| Noise: aegis_lancer | `noiseSoldiers.ts` | 21 | 51×51 | 26 | 48 |
-| Noise: cinder_mortar | `noiseMachines.ts` | 19 | 47×41 | 23 | 44 |
-| Noise: null_sentinel | `noiseMachines.ts` | 20 | 39×49 | 22 | 45 |
-| Noise: phase_stalker | `noiseMachines.ts` | 17 | 45×46 | 22 | 45 |
-| Noise: rift_siphon | `noiseMachines.ts` | 18 | 55×46 | 23 | 42 |
-| Noise: volatile_husk | `noiseMachines.ts` | 17 | 44×41 | 21 | 40 |
+| Hero | `heroFigure.ts`, `heroGear.ts` | 16 | 44×48 | 44 | 82 |
+| Ilsa | `allyFigures.ts` | 14 | 33×42 | 40 | 69 |
+| Teo | `allyFigures.ts` | 14 | 29×39 | 37 | 68 |
+| Brun | `brunFigure.ts` | none | 41×36, crates included | 35 | 62 |
+| Lía | `nameFigures.ts` | 19 | 32×49 | 64 | 79 |
+| Eco de Ilsa | `allyFigures.ts`, Name look | 19 | 45×51 | 64 | 82 |
+| Eco de Teo | `allyFigures.ts`, Name look | 19 | 45×47 | 61 | 83 |
+| Repetidor with a Name | `nameFigures.ts` | 17 | 35×47 | 64 | 81 |
+| Repetidor without a Name | `nameFigures.ts`, Noise look | 17 | 34×44 | 20 | 42 |
+| Portavoz (luring) | `nameFigures.ts` | 18 | 26×46 | 22 | 47 |
+| Noise: feinter | `noiseSoldiers.ts` | 19 | 50×38 | 23 | 47 |
+| Noise: sniper | `noiseSoldiers.ts` | 17 | 47×47 | 21 | 38 |
+| Noise: lancer | `noiseSoldiers.ts` | 19 | 54×38 | 24 | 45 |
+| Noise: bulwark | `noiseSoldiers.ts` | 25 | 58×55 | 24 | 45 |
+| Noise: swarmer | `noiseMachines.ts` | 14 | 49×31 | 19 | 37 |
+| Noise: zigzag | `noiseSoldiers.ts` | 16 | 46×36 | 24 | 47 |
+| Noise: aegis_lancer | `noiseSoldiers.ts` | 21 | 41×43 | 26 | 48 |
+| Noise: cinder_mortar | `noiseMachines.ts` | 19 | 37×35 | 23 | 44 |
+| Noise: null_sentinel | `noiseMachines.ts` | 20 | 30×41 | 22 | 45 |
+| Noise: phase_stalker | `noiseMachines.ts` | 17 | 36×39 | 22 | 45 |
+| Noise: rift_siphon | `noiseMachines.ts` | 18 | 43×39 | 23 | 42 |
+| Noise: volatile_husk | `noiseMachines.ts` | 17 | 35×35 | 21 | 40 |
 
 The hero row uses the default look and the Iron Vanguard class. Sizes include the light contour, weapons, crest and antenna, after the shared actor scale.
 
@@ -115,18 +115,18 @@ Colour confirms the role; it never carries it alone. All values come from `src/d
 
 On screen, 50 world px are 66 px on desktop (zoom 1.32) and about 42 px on a 390 px tall phone in landscape (zoom 0.83).
 
-Every character that is not a boss shares one scale, `ACTOR_VISUAL_SCALE` in `src/data/actorScale.ts`: 0.88 wide and 0.78 tall, shrinking towards the feet. The table is in world px **after** that scale. Art is still drawn at its full numbers (divide by the scale), and `figure.size` multiplies on top. Bosses and furniture (`kind: 'prop'`) keep their own size.
+Every character that is not a boss shares one scale, `ACTOR_VISUAL_SCALE` in `src/data/actorScale.ts`: 0.7 wide and 0.66 tall, shrinking towards the feet. The table is in world px **after** that scale. Art is still drawn at its full numbers (divide by the scale), and `figure.size` multiplies on top. Bosses and furniture (`kind: 'prop'`) keep their own size.
 
 | Character | Height now | Target height | Target width |
 |---|---|---|---|
-| Hero | 58 with crest and contour | 50 to the top of the helmet | 42 to 56 with weapon |
-| Ilsa | 50 | 48 | 40 to 55 with shield |
-| Teo | 47 | 45, antenna included | 32 to 39 |
-| Brun | 43 with crates | 34, seated | 44 to 53 |
-| Names | 53 to 58 | 48 to 58 | 32 to 44 |
-| Light Noise (swarmer, volatile_husk, zigzag) | 37 to 42 | 31 to 42 | 42 to 62 |
-| Standard Noise | 41 to 54 | 39 to 54 | 39 to 68 |
-| Heavy Noise (bulwark) | 66 | 55 to 66 | 70 to 79 |
+| Hero | 48 with crest and contour | 42 to 50 | 33 to 46 with weapon |
+| Ilsa | 42 | 38 to 44 | 30 to 44 with shield |
+| Teo | 39 | 36 to 41, antenna included | 25 to 32 |
+| Brun | 36 with crates | 29 to 37, seated | 35 to 43 |
+| Names | 46 to 51 | 40 to 52 | 25 to 46 |
+| Light Noise (swarmer, volatile_husk, zigzag) | 31 to 36 | 26 to 37 | 33 to 50 |
+| Standard Noise | 35 to 47 | 33 to 48 | 30 to 55 |
+| Heavy Noise (bulwark) | 55 | 46 to 56 | 55 to 63 |
 
 - The contour adds about 3 px on each axis. M5 widened the Noise ranges because each figure needs its own proportions: the sniper and the null_sentinel are thin and tall on purpose, the lancer and the swarmer long and low.
 - **Hit radii do not change.** They are balance numbers. Bodies grow upwards from the feet.
