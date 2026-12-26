@@ -306,7 +306,7 @@ export function getActiveSynergyLabels(world: World): string[] {
   if (s.cryoRounds) out.push('Hielo');
   if (s.venomRounds) out.push('Veneno');
   if (s.chainLightning) out.push('Voltaico');
-  if (s.phantomSlash) out.push('Filo Espectral');
+  if (s.phantomSlash) out.push('Filo de Ruido');
   if (s.volatileKills) out.push('Volátil');
   if (s.bloodSiphon) out.push('Sifón');
   for (const syn of computeActiveTagSynergies(world.player.relics)) {

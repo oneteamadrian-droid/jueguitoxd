@@ -216,12 +216,12 @@ export const RUN_FANTASY_CATALOG: readonly RunFantasyDef[] = [
       {
         tier: 3,
         title: 'Cuchilla Fantasma',
-        summary: 'Al hacer Dash, tu estela dispara 2 agujas espectrales guiadas al blanco marcado.',
+        summary: 'Al hacer Dash, tu estela dispara 2 agujas de Ruido guiadas al blanco marcado.',
       },
       {
         tier: 5,
         title: 'Eclipse Cinético',
-        summary: 'MOMENTO CUMBRE: tras 3 dashes tácticos, activas 4.5s de reinicio de Dash por baja (máx. 3 cada 4s) y ráfagas espectrales.',
+        summary: 'MOMENTO CUMBRE: tras 3 dashes tácticos, activas 4.5s de reinicio de Dash por baja (máx. 3 cada 4s) y ráfagas de Ruido.',
       },
     ],
   },

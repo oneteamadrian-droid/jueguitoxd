@@ -359,8 +359,8 @@ const BASE_AND_CORE_WEAPONS: readonly WeaponMeta[] = [
   {
     id: 'reaper_scythe',
     keyHint: '15',
-    label: 'Guadaña Espectral',
-    name: 'Guadaña Espectral',
+    label: 'Guadaña de Ruido',
+    name: 'Guadaña de Ruido',
     shortLabel: 'Guadaña',
     shortDesc: 'Combo de 3 golpes con guadaña: el remate ejecuta enemigos <= 22% HP y cosecha +16 MP.',
     rarity: 'epic',

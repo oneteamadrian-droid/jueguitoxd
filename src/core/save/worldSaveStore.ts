@@ -373,7 +373,7 @@ export function extractIncursionToWorldSave(world: World, storage?: RunSaveStora
 
 export function listFastTravelDestinations(save: WorldSaveV2): Array<{ id: string; label: string; isHub: boolean; regionId?: string; sectorId?: string }> {
   const out: Array<{ id: string; label: string; isHub: boolean; regionId?: string; sectorId?: string }> = [
-    { id: HUB_WAYPOINT_ID, label: 'Ciudad-Hub (Santuario Central)', isHub: true },
+    { id: HUB_WAYPOINT_ID, label: 'Amarra (Santuario Central)', isHub: true },
   ];
   for (const wp of ALL_WORLD_WAYPOINTS) {
     if (save.discoveredWaypoints.includes(wp.id)) {

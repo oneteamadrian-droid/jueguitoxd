@@ -25,7 +25,7 @@ interface WaypointFastTravelModalProps {
 
 export const WaypointFastTravelModal: React.FC<WaypointFastTravelModalProps> = ({ backbone, onDispatch, onClose }) => {
   const rawDestinations = backbone.fastTravelDestinations ?? [
-    { id: HUB_WAYPOINT_ID, label: 'Ciudad-Hub · Santuario Central', isHub: true },
+    { id: HUB_WAYPOINT_ID, label: 'Amarra · Santuario Central', isHub: true },
     ...WORLD_WAYPOINTS.filter((w) => backbone.discoveredWaypoints.includes(w.id)).map((w) => ({
       id: w.id,
       label: w.label,
@@ -129,7 +129,7 @@ export const HubWorldBackboneBar: React.FC<HubWorldBackboneBarProps> = ({ backbo
           {/* Hub Attunement (Milestone 14) */}
           {attunementUnlocked && (
             <div className="flex flex-col gap-1">
-              <div className="text-[#38bdf8] font-bold">Sintonía del Hub (1.er borrador):</div>
+              <div className="text-[#38bdf8] font-bold">Sintonía de Amarra (1.er borrador):</div>
               <div className="flex flex-wrap gap-1">
                 {ALL_RUN_FANTASY_IDS.map((fId) => {
                   const active = backbone.hubAttunementTag === fId;

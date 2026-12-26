@@ -299,7 +299,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
               <span>{challenge ? 'Aceptar Reto y Jugar' : 'Iniciar Partida'}</span>
               {!challenge && (
                 <span className="text-[10px] font-mono font-bold tracking-[0.14em] opacity-90">
-                  CIUDAD-HUB · CAMPAÑA 5 ACTOS
+                  AMARRA · CAMPAÑA 5 ACTOS
                 </span>
               )}
             </button>

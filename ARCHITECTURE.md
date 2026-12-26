@@ -111,10 +111,10 @@ Definida declarativamente en `src/data/campaignActs.ts` y `src/data/campaignWorl
 | Orden | ID Estable | Nombre | Bioma | Guardián | Jefe de Cierre | Encrucijada |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | I | `act_1_bastion` | Bastión Quebrado | `tech` | Capataz de Brecha | `iron_warden` (Centinela de Hierro) | `crossroads_act_1` |
-| II | `act_2_crucible` | Crisol Profano | `lava` | Inquisidor del Horno | `sigil_oracle` (Oráculo Sigilista) | `crossroads_act_2` |
+| II | `act_2_crucible` | Crisol Profano | `lava` | Certificador del Horno | `sigil_oracle` (Oráculo Sigilista) | `crossroads_act_2` |
 | III | `act_3_veil` | Ciudadela del Velo | `ice` | Centinela Refractario | `glass_monarch` (Monarca de Cristal) | `crossroads_act_3` |
 | IV | `act_4_ashes` | Territorio de las Cenizas | `toxic` | Mariscal de Ceniza | `ash_seraph` (Serafín de Ceniza) | `crossroads_act_4` |
-| V | `act_5_throne` | El Trono del Fin | `void` | Pretoriano del Abismo | `abyss_architect` (Arquitecto del Abismo) | `crossroads_act_5` |
+| V | `act_5_throne` | El Trono del Fin | `void` | La Silla Vacía | `abyss_architect` (Arquitecto del Abismo) | `crossroads_act_5` |
 
 - **Eventos de sala por Acto**: `getNarrativeEventsForAct` (`src/data/narrativeEvents.ts`) da a cada santuario solo los eventos propios de su Acto. El Acto 1 tiene tres; los Actos sin eventos propios y las runs directas usan los que no llevan `act`.
 - **Desbloqueo secuencial estricto**: `isCampaignActUnlocked` y `selectCampaignAct` impiden saltar a un Acto sin completar su `prerequisiteActId`.
@@ -183,7 +183,7 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
 - **Nueva Reliquia**: añadir en `src/data/relics*.ts` y conectar sus hooks en `src/systems/relics/relicHookRegistry.ts`.
 - **Nueva Skill `[Q]` de Clase**: registrar ejecutor en `src/systems/skills/classes/classSkillRegistry.ts`.
 - **Nuevo Jefe**: añadir en `src/data/bosses*.ts` y registrar su módulo de patrones en `src/systems/enemyAI/bosses/bossPatternRegistry.ts`.
-- **Nuevo Acto / Facción / Contrato / NPC**: declarar en `CAMPAIGN_ACTS` (`src/data/campaignActs.ts`), `HUB_FACTIONS` / `TACTICAL_CONTRACTS` (`src/data/factionContracts.ts`) o `HUB_NPCS` (`src/data/campaignWorldLore.ts`).
+- **Nuevo Acto / Facción / Contrato / NPC**: declarar en `CAMPAIGN_ACTS` (`src/data/campaignActs.ts`), `HUB_FACTIONS` / `TACTICAL_CONTRACTS` (`src/data/factionContracts.ts`) o `HUB_NPCS` (`src/data/hubNpcs.ts`).
 
 ---
 

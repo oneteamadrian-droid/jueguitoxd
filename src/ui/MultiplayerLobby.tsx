@@ -340,7 +340,7 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
                               {p.slot === lobby.mySlot ? ' (tú)' : ''}
                             </span>
                             <span className={`text-[10px] font-mono font-bold uppercase ${p.isHost ? 'text-[#c9973e]' : p.ready ? 'text-[#2ea893]' : 'text-[#9b968a]'}`}>
-                              {p.isHost ? 'Anfitrión' : p.ready ? 'Listo' : 'Esperando'}
+                              {p.isHost ? 'Anfitrión' : p.ready ? 'Confirmado' : 'Esperando'}
                             </span>
                           </>
                         ) : (
@@ -373,7 +373,7 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
                     onClick={() => net.setReady(!me?.ready)}
                     data-testid="toggle-ready"
                   >
-                    {me?.ready ? '✔ Listo (toca para cancelar)' : 'Marcar como listo'}
+                    {me?.ready ? '✔ Preparación confirmada (toca para cancelar)' : 'Confirmar preparación'}
                   </button>
                 )}
                 {lobby.isHost && (

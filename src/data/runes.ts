@@ -210,7 +210,7 @@ export const RUNE_CATALOG: readonly RuneDef[] = [
     synergyHint: 'Combina con Acechador Sombra, Capucha y Astrolabio.',
   },
   {
-    id: 'rune_phantom_reap', name: 'Runa de Cosecha Espectral', tag: 'sigilo', event: 'onKill',
+    id: 'rune_phantom_reap', name: 'Runa de Cosecha de Ruido', tag: 'sigilo', event: 'onKill',
     effectKind: 'kill_phantom_veil', rarity: 'epic', weight: 12, glyph: '☠', accentColor: '#f43f5e',
     cooldownSec: 2.0, value: 10, durationSec: 1.4, allowedSlots: 'any',
     ruleSummary: 'Abatir un enemigo Marcado o Sangrando reactiva 1.4s de Emboscada y devuelve +10 MP.',

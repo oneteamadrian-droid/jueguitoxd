@@ -142,7 +142,7 @@ export const SquadHud: React.FC<{ hud: HudSnapshot; compactMobile?: boolean }> =
             <>TU TURNO DE ELEGIR // <span className="text-[#c9973e] font-bold">{hud.modalSecondsLeft}s</span></>
           ) : (
             <>
-              <span style={{ color: owner?.accentColor }}>{hud.modalOwnerName || owner?.name || 'Un compañero'}</span> está eligiendo //{' '}
+              <span style={{ color: owner?.accentColor }}>{hud.modalOwnerName || owner?.name || 'Otra persona'}</span> está eligiendo //{' '}
               <span className="text-[#c9973e] font-bold">{hud.modalSecondsLeft}s</span>
             </>
           )}
@@ -248,7 +248,7 @@ export const CoopEndModal: React.FC<CoopEndProps> = ({ hud, isHost, onRetry, onR
                 data-testid="coop-return-hub"
                 className="y2k-btn-primary min-h-[46px] font-display font-bold uppercase tracking-[0.14em] cursor-pointer"
               >
-                Volver a la Ciudad-Hub (escuadra)
+                Volver a Amarra (escuadra)
               </button>
             )}
             <button

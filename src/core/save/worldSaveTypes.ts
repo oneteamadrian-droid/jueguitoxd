@@ -63,9 +63,9 @@ export interface CodexMilestoneDef {
 /** Living Codex Milestones: variety & agency only (zero flat % damage inflation). */
 export const LIVING_CODEX_MILESTONES: readonly CodexMilestoneDef[] = [
   { id: 'camp_forge_free_reroll', threshold: 6, title: 'Tirada de Forja Gratuita', description: '1 relanzamiento gratuito por visita en la Forja de Campamento.' },
-  { id: 'hub_attunement', threshold: 14, title: 'Sintonía del Hub', description: 'Elige 1 Fantasía preferida para sesgar el primer borrador de Reliquias.' },
+  { id: 'hub_attunement', threshold: 14, title: 'Sintonía de Amarra', description: 'Elige 1 Fantasía preferida para sesgar el primer borrador de Reliquias.' },
   { id: 'shrine_free_pact_slot', threshold: 24, title: 'Ranura de Santuario sin Coste', description: '+1 ranura de Pacto de Sacrificio con 0 penalización de HP máx.' },
-  { id: 'hub_smuggled_stash', threshold: 36, title: 'Alijo de Contrabando', description: 'Desbloquea el Alijo de Contrabando (Reliquia doble Fantasía) en el Hub.' },
+  { id: 'hub_smuggled_stash', threshold: 36, title: 'Alijo de Contrabando', description: 'Desbloquea el Alijo de Contrabando (Reliquia doble Fantasía) en Amarra.' },
 ] as const;
 
 export interface WorldWaypointDef {

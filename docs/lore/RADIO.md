@@ -1,6 +1,6 @@
 # Radio y frases sueltas
 
-> **English note.** New lines only; none repeats `radioCommsCatalog.ts`. Combat lines are at most twelve words. **Al.** is breath: R breathes, S none, C copied. Conditions are story facts: `+fact` requires, `-fact` forbids. Triggers marked * do not exist yet. Ids are proposals and ready to paste. Nothing here assumes the player's gender.
+> **English note.** New lines only; none repeats `radioCommsCatalog.ts`. Combat lines are at most twelve words. **Al.** is breath: R breathes, S none, C copied; `R largo` is the long, double Sahri breath of someone alive (two slow breaths before speaking). Conditions are story facts: `+fact` requires, `-fact` forbids. Triggers marked * do not exist yet. Ids are proposals and ready to paste. Nothing here assumes the player's gender.
 
 ## Kael
 

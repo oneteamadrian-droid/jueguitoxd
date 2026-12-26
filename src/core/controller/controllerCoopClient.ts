@@ -94,7 +94,7 @@ export function handleClientReconnected(
   w.multiplayerMode = payload.mode;
   state.predictor.reset();
   state.lastInProgress = true;
-  notify(state, 'Reconectado a la partida.');
+  notify(state, 'Conexión recuperada.');
   emitHudNow(ctrl, state);
 }
 

@@ -71,8 +71,8 @@ export const RULE_ELITE_AFFIX_CATALOG: readonly RuleEliteAffixDef[] = [
     glyph: '◈',
     accentColor: '#e879f9',
     hpMultiplier: 1,
-    description: 'Al morir genera un espectro translúcido que repite su último ataque T2 tras 0.9s (parryable).',
-    counterplayHint: 'No te quedes sobre el cadáver: esquiva o haz Parry al golpe T2 del espectro.',
+    description: 'Al morir deja una copia translúcida que repite su último ataque T2 tras 0.9s (parryable).',
+    counterplayHint: 'No te quedes sobre el cadáver: esquiva o haz Parry al golpe T2 de la copia.',
   },
   {
     id: 'coordinated_vanguard',

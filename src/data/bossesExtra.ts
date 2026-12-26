@@ -61,7 +61,7 @@ export const EXTRA_BOSS_CATALOG: readonly BossArchetypeConfig[] = [
   {
     id: 'obsidian_pendulum',
     name: 'PÉNDULO DE OBSIDIANA',
-    title: 'Cronometrador de la Guillotina',
+    title: 'Máquina que mide el último aliento',
     biomeIndex: 0,
     biomeId: 'tech',
     accentColor: '#e11d48',
@@ -71,9 +71,9 @@ export const EXTRA_BOSS_CATALOG: readonly BossArchetypeConfig[] = [
     shieldMult: 0.36,
     phaseThresholds: [0.66, 0.33],
     phaseTaunts: {
-      intro: 'Cada segundo perdido te acerca a la hoja.',
-      phase2: '¡DOBLE COMPÁS! ¡TIJERAS DE OBSIDIANA!',
-      phase3: '¡MEDIANOCHE EN LA ARENA! ¡BAILA CON EL RELOJ!',
+      intro: 'Intervalo: 4 min 11 s. Incompleto.',
+      phase2: 'Intervalo: 2 min 5 s. Incompleto.',
+      phase3: 'Intervalo: 0 s. Repita la medida.',
     },
     phasePatterns: {
       1: ['pendulum_sweep_arc', 'pendulum_metronome_rings'],
@@ -96,9 +96,9 @@ export const EXTRA_BOSS_CATALOG: readonly BossArchetypeConfig[] = [
     shieldMult: 0.42,
     phaseThresholds: [0.66, 0.33],
     phaseTaunts: {
-      intro: 'Mírate en mis prismas antes de quebrarte.',
-      phase2: '¡RED DE REFRACCIÓN! ¡EL ESPEJO SE MULTIPLICA!',
-      phase3: '¡CALEIDOSCOPIO IMPERIAL! ¡ESQUIRLAS SIN REFUGIO!',
+      intro: 'Yo no habría dudado.',
+      phase2: 'Los salvé a todos. Mira.',
+      phase3: 'Nunca me tembló la mano.',
     },
     phasePatterns: {
       1: ['glass_prism_lance', 'glass_mirror_blink'],
@@ -111,7 +111,7 @@ export const EXTRA_BOSS_CATALOG: readonly BossArchetypeConfig[] = [
   {
     id: 'cinder_seraph',
     name: 'SERAFÍN DE CENIZA',
-    title: 'Inquisidor Alado de la Pira',
+    title: 'La luz del depósito de Salinar',
     biomeIndex: 1,
     biomeId: 'lava',
     accentColor: '#f97316',
@@ -121,9 +121,9 @@ export const EXTRA_BOSS_CATALOG: readonly BossArchetypeConfig[] = [
     shieldMult: 0.3,
     phaseThresholds: [0.66, 0.33],
     phaseTaunts: {
-      intro: 'Mis alas purgarán hasta tu sombra.',
-      phase2: '¡PILARES DE PIRA! ¡QUE ARDA TODO EL PISO!',
-      phase3: '¡ECLIPSE DE BRASAS! ¡CENIZA SOBRE CENIZA!',
+      intro: '¿Quién vive? No lo oigo por la lluvia.',
+      phase2: 'Escuadra en su puesto. Falta usted.',
+      phase3: '¿Por qué tardó tanto?',
     },
     phasePatterns: {
       1: ['seraph_wing_barrage', 'seraph_cinder_dive'],
@@ -136,7 +136,7 @@ export const EXTRA_BOSS_CATALOG: readonly BossArchetypeConfig[] = [
   {
     id: 'ashen_tyrant',
     name: 'TIRANO DE CENIZA',
-    title: 'Señor de las Lanzas del Tártaro',
+    title: 'Capitán del Turno de Noche',
     biomeIndex: 1,
     biomeId: 'lava',
     accentColor: '#dc2626',
@@ -146,9 +146,9 @@ export const EXTRA_BOSS_CATALOG: readonly BossArchetypeConfig[] = [
     shieldMult: 0.34,
     phaseThresholds: [0.66, 0.33],
     phaseTaunts: {
-      intro: 'Nadie abandona esta cámara con pulso.',
-      phase2: '¡HACES DEL INFRAMUNDO! ¡BARRIDO CARMESÍ!',
-      phase3: '¡MANTO DE SOMBRAS! ¡RESPONDE A MI LANZA!',
+      intro: 'De aquí no sale nadie hasta el cambio de turno.',
+      phase2: '¿Quién ha pedido permiso?',
+      phase3: 'El turno sale completo. Completo, he dicho.',
     },
     phasePatterns: {
       1: ['tyrant_spear_thrust', 'tyrant_cast_skulls'],
@@ -172,8 +172,8 @@ export const EXTRA_BOSS_CATALOG: readonly BossArchetypeConfig[] = [
     phaseThresholds: [0.66, 0.33],
     phaseTaunts: {
       intro: 'Última campanada. Que nadie falte en la puerta.',
-      phase2: '¡OTRA RONDA! ¡QUE NADIE DUERMA!',
-      phase3: '¡TODAS LAS CAMPANAS! ¡TODAS A LA VEZ!',
+      phase2: 'Vienen. Si dejo de tocar, no saben adónde.',
+      phase3: '¿Ya están? ¿Puedo parar?',
     },
     phasePatterns: {
       1: ['colossus_hammer_slam', 'colossus_lunar_needles'],
@@ -186,7 +186,7 @@ export const EXTRA_BOSS_CATALOG: readonly BossArchetypeConfig[] = [
   {
     id: 'blight_matriarch',
     name: 'MATRIARCA DEL LLANTO',
-    title: 'Coro Aetherial del Abismo',
+    title: 'Coro de la Refinería',
     biomeIndex: 3,
     biomeId: 'toxic',
     accentColor: '#a3e635',
@@ -196,9 +196,9 @@ export const EXTRA_BOSS_CATALOG: readonly BossArchetypeConfig[] = [
     shieldMult: 0.32,
     phaseThresholds: [0.66, 0.33],
     phaseTaunts: {
-      intro: 'Escucha el continuo de lágrimas y azufre.',
-      phase2: '¡CRUZ DE AZUFRE! ¡ESPIRALES DEL LLANTO!',
-      phase3: '¡DILUVIO AETHERIAL! ¡EL CORO TE CONSUME!',
+      intro: 'Más alto. No nos oyen.',
+      phase2: 'Segunda estrofa. Todas.',
+      phase3: '¿Alguien está escribiendo los nombres?',
     },
     phasePatterns: {
       1: ['matriarch_continuum_wave', 'matriarch_brood_burst'],

@@ -128,8 +128,8 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
     applyBossVariantToBoss(boss, variant);
     boss.biomeTag = world.room.biomeId;
     world.enemies.push(boss);
-    world.encounter.bossTaunt =
-      variant.id === 'standard' ? bossCfg.phaseTaunts.intro : `${variant.titleSuffix}: ${bossCfg.phaseTaunts.intro}`;
+    // The variant already shows in the boss name; the line stays in the boss's own voice.
+    world.encounter.bossTaunt = bossCfg.phaseTaunts.intro;
     world.encounter.bossTauntTimer = BOSS_TAUNT_DURATION_SEC;
 
     if (world.room.floorNumber >= 6) {

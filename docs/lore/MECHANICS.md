@@ -1,6 +1,6 @@
 # Tema y mecánica
 
-> **English note.** First table: mechanics that already exist or are planned and what they mean. Second: proposals, not approved work; each states the player benefit. Third: what the game says or does today that contradicts or dilutes the bible, checked against the code at `359e0f3`. This third table is the starting input for milestone 3c.
+> **English note.** First table: mechanics that already exist or are planned and what they mean. Second: proposals, not approved work; each states the player benefit. Third: what the game says or does today that contradicts or dilutes the bible, first checked against the code at `359e0f3`. Milestone 3c fixed the text rows; the third table keeps only what is still open.
 
 ## 1. Qué mecánica dice qué
 
@@ -37,29 +37,15 @@
 
 ## 3. Lo que hoy contradice o diluye la historia
 
+La auditoría 3c corrigió las filas que eran solo texto o condiciones. Queda abierto lo que necesita sistemas o escenas; el hito está en [`ROADMAP.md`](../ROADMAP.md).
+
 Gravedad: **A** rompe una regla o el canon; **B** diluye; **C** nombre o detalle.
 
-| G. | Dónde | Qué pasa | Dirección propuesta |
-|---|---|---|---|
-| A | `radioCommsCatalog.ts`: `echo_false_kael`, `echo_act1_gate_sacrificed` | «Ven solo» asume género masculino | «Ven sin nadie» |
-| A | `campaignWorldLore.ts`: Kael `afterAct3`; gritos de `bossesExtra.ts` y `bosses.ts` | «Bienvenido a la guerra real» asume género, y «caeréis», «brotad» o «alineaos» usan *vosotros* | «Esto ya es la guerra.» y *ustedes* en todo el juego |
-| A | `echo_left_behind` | «Soy el que dejaste atrás» asume el género de tu eco | «Soy lo que dejaste atrás» |
-| A | `echo_signal` sin límite de acto | Las mentiras del eco pueden sonar en los actos 3 a 5 | Limitar a los actos 1 y 2; usar las líneas nuevas después |
-| A | `campaignActs.ts`, Acto 5 | «El Trono que dio origen al bucle» | Regla 4: no hay bucles. «El Trono donde alguien sigue poniendo la mesa» |
-| A | `campaignActs.ts`, Acto 3 | «El tiempo se fractura»; «el enemigo está reescribiendo su memoria» | La Ciudadela recuerda mal; nadie reescribe |
-| A | Juramento del Acto 5 | «Corona de la Ciudad Libre» y «Soberano del Umbral» son premios de conquista tras cualquier final | Sustituir por los cinco finales; la Maestría puede ser «los ensayos de la Grieta» |
-| A | `scenes`/recompensa de la puerta | Sacrificar cura del todo y da +25 % de daño sin explicación | Regalo de quien se queda |
-| B | Burlas de `bosses.ts`, `bossesExtra.ts`, `arenaBosses.ts` | Casi todos gritan nombres de ataque en mayúsculas | Líneas de `ACTS.md` y `BESTIARY.md` |
-| B | `kael_boss_entry`, `kael_act_cleared` | «Solo tú», «sin escolta» aunque haya aliado o cooperativo | Condicionar por hechos o cambiar |
-| B | Biografías del Hub | Korvus presume de runas; Orin no menciona a Nera; Kael «respeta a quien supera salas» | Reescribir con `CHARACTERS.md` |
-| B | Vex figura en `abyss_scavengers` | En el canon coordina a las cinco y los Carroñeros no tienen rostro fijo | Mantener el id y mostrarla sin facción |
-| B | Eventos genéricos de los actos 2 a 5 | Altares de sangre, dado susurrante, mercader maldito: podrían ser de cualquier juego | Tres eventos grabados por acto, como en el 1 |
-| B | Regiones I y II | «Acto I» incluye la Corona del Crisol y «Acto II» es el Sagrario, sin relación con la campaña | Tratarlas como expediciones paralelas; ubicación en `BESTIARY.md` |
-| B | Kael se desbloquea en el Hub en el Acto 4 | Habla por radio desde el 1 | Correcto si se dice que está en el muro; falta decirlo |
-| B | Textos que hablan de *build*, *techo de 14 %*, *procs* en boca de personajes | Rompen la voz | Pasar los datos a la interfaz |
-| C | «Inquisidor del Horno», «Pretoriano del Abismo», «Tártaro», «Lanzas del Tártaro» | Suenan a otras obras o a mitología de la Tierra | «Certificador del Horno», «La Silla Vacía», y para Ibarra «Capitán del Turno de Noche» |
-| C | «Catedral», «guardia espectral», «espectros» | No existen en Varda | Muro, archivo, Ruido |
-| C | «Ojo de Azufre», «cruz de azufre», «dado susurrante» | Recuerdan a otro juego de salas conocido | Renombrar en la auditoría 3c |
-| C | «Ciudad-Hub» | Es un término de diseño | Amarra |
-| C | Lía y Eco de Teo comparten cuerpo con `feinter` | Un Nombre parece Ruido | Ya previsto en M5 |
-| C | `voltaic_judge`, título «Tribunal de Alta Tensión»; `necrotic_hive`, «Colmena Viviente» | No cuentan qué son | «Máquina de aptitud» y «Sala de cuarenta y una camas» |
+| G. | Dónde | Qué pasa | Dirección propuesta | Hito |
+|---|---|---|---|---|
+| A | Recompensa de la compuerta (`squadAllies.ts`) | El texto ya dice que tu aliado te lanza su botiquín y su munición, pero no se ve | Regalo de quien se queda, en escena | 8b |
+| A | Juramento del Acto 5 | Ya son «los ensayos de la Grieta», pero ocupa el lugar de los cinco finales | Los cinco finales | 14 |
+| B | `echo_signal` en los actos 3 a 5 | El eco calla: sus mentiras acaban en el 2 y sus líneas nuevas necesitan aliento copiado y hechos que no existen | Líneas de `RADIO.md` | 7 y 11a |
+| B | Jefes de acto | Dicen sus líneas, pero siempre las mismas: no leen lo que hiciste | Fases de `ACTS.md` | 8a a 13b |
+| B | Eventos genéricos de los actos 2 a 5 | Altares de sangre, mercader maldito: podrían ser de cualquier juego | Tres eventos grabados por acto, como en el 1 | 10 a 13 |
+| C | Lía y Eco de Teo comparten cuerpo con `feinter` | Un Nombre parece Ruido | Cuerpo propio | 5 |

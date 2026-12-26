@@ -27,10 +27,10 @@ export interface AchievementDef {
 }
 
 export const ACHIEVEMENT_CATALOG: readonly AchievementDef[] = [
-  { id: 'ACH_CONQUER_R1', title: 'Señor del Crisol', description: 'Conquista Las Tierras del Crisol (Región I).' },
-  { id: 'ACH_CONQUER_R2', title: 'Soberano Voltaico', description: 'Conquista El Sagrario Voltaico (Región II).' },
+  { id: 'ACH_CONQUER_R1', title: 'Corona del Crisol', description: 'Conquista Las Tierras del Crisol (Región I).' },
+  { id: 'ACH_CONQUER_R2', title: 'Aguja Voltaica', description: 'Conquista El Sagrario Voltaico (Región II).' },
   { id: 'ACH_FIRST_CATALYST', title: 'Chispa Catalítica', description: 'Activa tu primer Catalizador de sinergia cruzada.' },
-  { id: 'ACH_PURIFY_5_SECTORS', title: 'Purificador de la Grieta', description: 'Purifica 5 Sectores Corruptos.' },
+  { id: 'ACH_PURIFY_5_SECTORS', title: 'Grieta en Calma', description: 'Purifica 5 Sectores Corruptos.' },
   { id: 'ACH_CRUCIBLE_LV6', title: 'Crisol Absoluto', description: 'Completa o purifica un desafío en Crisol Nivel 6.' },
   { id: 'ACH_CLUTCH_PARRY_REVIVE', title: 'Rescate al Límite', description: 'Revive a un aliado caído con un Parry o Interrupción T3.' },
 ] as const;

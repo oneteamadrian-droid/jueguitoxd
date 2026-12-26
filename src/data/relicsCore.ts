@@ -254,7 +254,7 @@ export const CORE_RELICS: readonly RelicDefinition[] = [
   },
   {
     id: 'spectral_step',
-    name: 'Paso Espectral',
+    name: 'Paso de Grieta',
     shortDesc: 'Al hacer dash envenenas a los enemigos cercanos a tu paso y recuperas 20% de maná.',
     rarity: 'rare',
     tags: ['dash', 'poison'],

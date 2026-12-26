@@ -224,6 +224,8 @@
     { "feature": "Act 1 Recorded Room Events (Relief Chain, Switchboard, Yard Siren)", "file": "src/data/narrativeEvents.ts", "symbol": "getNarrativeEventsForAct" },
 
     { "feature": "Act 1 Character Lineup Debug Sheet (?lineup=act1)", "file": "src/debug/lineup/act1Lineup.ts", "symbol": "mountAct1Lineup" },
-    { "feature": "Lineup Body Size and Value Metrics", "file": "src/debug/lineup/lineupMetrics.ts", "symbol": "measureBody" }
+    { "feature": "Lineup Body Size and Value Metrics", "file": "src/debug/lineup/lineupMetrics.ts", "symbol": "measureBody" },
+
+    { "feature": "Amarra Residents Catalog (Hub People, Voices and Biographies)", "file": "src/data/hubNpcs.ts", "symbol": "HUB_NPCS" }
   ]
 }

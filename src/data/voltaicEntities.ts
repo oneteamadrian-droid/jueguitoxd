@@ -102,7 +102,7 @@ export const AETHER_SOVEREIGN_PARAMS = {
 export const AETHER_SOVEREIGN_BOSS_DEF: ArenaBossDef = {
   id: 'aether_sovereign',
   name: 'LA SOBERANA DEL ÉTER',
-  title: 'Jefa de Mundo · Acto II',
+  title: 'Jefa de Región · Sagrario Voltaico',
   pool: 'voltaic_act2_world_boss',
   biomeId: 'void',
   biomeIndex: 3,
@@ -118,9 +118,9 @@ export const AETHER_SOVEREIGN_BOSS_DEF: ArenaBossDef = {
   t3ChannelName: 'Pulso de Singularidad',
   t3ChannelDurationSec: 1.5,
   phaseTaunts: {
-    intro: 'El Sagrario Voltaico responde a mi pulso. Cruza las puertas de fase si puedes.',
-    phase2: '¡NODOS DE FASE DESPLEGADOS! ¡PULSO DE SINGULARIDAD EN MARCHA!',
-    phase3: '¡ATRACCIÓN ETÉREA, LANZAS EN ABANICO Y ECO DE FASE!',
+    intro: 'No duele. Anótelo.',
+    phase2: 'Están a salvo. Les pregunto cada día.',
+    phase3: 'Siéntese. El otro lado del banco está libre.',
   },
   codexSummary: 'Energiza carriles voltaicos y puertas de fase en F1, despliega un Baluarte Crono + 2 Nodos de Fase con Pulso de Singularidad (T3) en F2, y desata atracción + lanzas T2 + Eco de Muerte en F3.',
   codexCounterplay: 'Electrifica carriles o haz Parry en F1 para Fractura; interrumpe T3 o rompe ambos Nodos en F2 (10% HP + Expuesta +40% 3.0s); haz Parry en F3 para +25 MP grupal y descarga aliada de rieles.',

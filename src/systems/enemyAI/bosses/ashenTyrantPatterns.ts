@@ -76,7 +76,7 @@ export const ashenTyrantPatterns = createBossPatternModule<AshenTyrantAttack>({
     },
     release({ world, boss, player, cfg }) {
       const toPlayer = Math.atan2(player.y - boss.y, player.x - boss.x);
-      spawnSweepingSpokes(world, boss, 3, toPlayer + 0.35, 0.3, cfg.accentColor, 'Haces del Inframundo', 24, 0.95);
+      spawnSweepingSpokes(world, boss, 3, toPlayer + 0.35, 0.3, cfg.accentColor, 'Haces de Colada', 24, 0.95);
       world.bus.emit('enemyAttack', {
         enemyId: boss.id,
         archetype: 'boss',
@@ -103,7 +103,7 @@ export const ashenTyrantPatterns = createBossPatternModule<AshenTyrantAttack>({
     },
     release({ world, boss, player, cfg }) {
       const toPlayer = Math.atan2(player.y - boss.y, player.x - boss.x);
-      spawnSweepingSpokes(world, boss, 4, toPlayer + 0.35, 0.3, cfg.accentColor, 'Haces del Inframundo', 24, 0.95);
+      spawnSweepingSpokes(world, boss, 4, toPlayer + 0.35, 0.3, cfg.accentColor, 'Haces de Colada', 24, 0.95);
       for (let i = 0; i < 3; i++) {
         spawnBossMortarCapped(
           world,
