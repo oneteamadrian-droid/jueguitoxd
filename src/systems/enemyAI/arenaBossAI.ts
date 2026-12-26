@@ -1,6 +1,6 @@
 /**
  * 3-Phase Dynamic Arena Boss AI & Systemic Arena Transformations:
- * - `crucible_architect` (El Fundidor del Crisol — Sector C World Boss / Stage 3-5):
+ * - `crucible_architect` (El Maestro de Hornada — Sector C World Boss / Stage 3-5):
  *   P1 (100-65%): 4 slag pillars (block T2 molten beam; shatter -> 3 derived shards) + T1 sweeping arcs.
  *   P2 (65-30%): perimeter flames + T3 1.5s Recarga de Horno + 2 adds; T3 interrupt clears flames 4s & Exposes +40% 3s.
  *   P3 (<30%): T1->T2->T2 dash-slash + 0.9s Death Echo; Parry triggers 75ms hitstop, 3s stagger, +25 MP party-wide.
@@ -392,7 +392,7 @@ function releaseArenaBossAttack(world: World, boss: EnemyEntity, player: PlayerE
       boss.vx = Math.cos(angleToPlayer) * 420; boss.vy = Math.sin(angleToPlayer) * 420;
       if (Math.hypot(player.x - boss.x, player.y - boss.y) <= 135) {
         if (tier === 'T2' && (player.parryWindowTimer ?? 0) > 0) { onArenaBossParryCounter(world, boss); return; }
-        world.withPlayer(player, () => world.damagePlayer(tier === 'T2' ? 2 : 1, 'Fundidor del Crisol'));
+        world.withPlayer(player, () => world.damagePlayer(tier === 'T2' ? 2 : 1, 'Maestro de Hornada'));
       }
       if (st.p3ComboStep === 2) {
         world.runtime.deathEchoes.push({ id: world.allocId(), sourceArchetype: 'boss', x: boss.x, y: boss.y, radius: boss.radius, angle: angleToPlayer, targetX: player.x, targetY: player.y, attackKind: 'slash', attackRadius: 118, timer: ARENA_BOSS_PARAMS.crucible.p3DeathEchoSec, maxTimer: ARENA_BOSS_PARAMS.crucible.p3DeathEchoSec });

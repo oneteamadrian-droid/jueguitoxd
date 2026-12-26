@@ -39,8 +39,9 @@ test('The game is called Atem: Echoes everywhere the player can read its name', 
 test('Only the Act 5 boss is called Arquitecto', () => {
   const named = [...BOSS_CATALOG, ...ARENA_BOSS_CATALOG].filter((b) => /arquitecto/i.test(`${b.name} ${b.title}`));
   assert.deepEqual(named.map((b) => b.id), ['abyss_architect']);
+  assert.equal(ARENA_BOSS_CATALOG.find((b) => b.id === 'crucible_architect')?.name, 'EL MAESTRO DE HORNADA');
   for (const file of ['src/data/classes.ts', 'src/data/skillsExtra.ts', 'src/data/maps/crucibleRegion1.ldtk.json']) {
-    assert.doesNotMatch(fs.readFileSync(path.join(root, file), 'utf8'), /arquitecto/i, file);
+    assert.doesNotMatch(fs.readFileSync(path.join(root, file), 'utf8'), /arquitecto|fundidor/i, file);
   }
 });
 
