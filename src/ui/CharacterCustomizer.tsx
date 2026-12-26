@@ -10,7 +10,10 @@ import {
 } from '../core/character';
 import type { CharacterAppearance, WeaponId } from '../core/types';
 import type { RpgClassId } from '../data/classes';
-import { drawCharacterSprite } from '../renderer/CharacterSprite';
+import { composeHero } from '../renderer/atlas/heroBody';
+
+/** The figure stands taller than its hit circle: share of the requested zoom that fits it in the frame. */
+const HERO_PREVIEW_ZOOM = 0.7;
 
 interface HeroPreviewCanvasProps {
   appearance: CharacterAppearance;
@@ -44,6 +47,8 @@ export const HeroPreviewCanvas: React.FC<HeroPreviewCanvasProps> = ({
     canvas.width = Math.round(size * dpr);
     canvas.height = Math.round(size * dpr);
 
+    const sheet = document.createElement('canvas');
+    const look = { appearance, weapon, classId: classId ?? 'iron_vanguard', dashing: false } as const;
     let rafId = 0;
     const start = performance.now();
 
@@ -92,26 +97,15 @@ export const HeroPreviewCanvas: React.FC<HeroPreviewCanvasProps> = ({
       ctx.lineTo(size - pad, size - pad - b);
       ctx.stroke();
 
-      // Hard comic ink shadow + animated hero
-      ctx.translate(mid, mid + size * 0.06);
-      ctx.scale(zoom, zoom);
-
+      // The figure stands on its shadow, a little under the middle of the ring.
+      const scale = zoom * HERO_PREVIEW_ZOOM;
+      ctx.translate(mid, mid + 16 * scale);
+      ctx.scale(scale, scale);
       ctx.fillStyle = 'rgba(6, 6, 9, 0.78)';
       ctx.beginPath();
-      ctx.ellipse(0, 17, 16, 6, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 15, 21, 7, 0, 0, Math.PI * 2);
       ctx.fill();
-
-      const bob = Math.sin(clock * 3.2) * 1.4;
-      ctx.translate(0, -bob);
-
-      drawCharacterSprite(ctx, {
-        appearance,
-        aimAngle: Math.sin(clock * 1.3) * 0.35 - 0.15,
-        activeWeapon: weapon,
-        clock,
-        classId,
-        showWeapon: true,
-      });
+      composeHero(ctx, sheet, look, Math.sin(clock * 1.3) * 0.35 - 0.05, clock, scale * dpr);
 
       ctx.restore();
       rafId = window.requestAnimationFrame(frame);

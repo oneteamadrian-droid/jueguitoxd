@@ -19,7 +19,7 @@ import { EventBus } from '../engine/EventBus';
 import { SnapshotDeltaDecoder, SnapshotDeltaEncoder } from '../engine/net/netSnapshotCodec';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
-import { drawResonanteChannelRings, drawResonanteEnemy, resolveResonanteGlowHex } from '../renderer/layers/resonantesLayer';
+import { drawResonanteChannelRings, resolveResonanteGlowHex } from '../renderer/layers/resonantesLayer';
 import { updateCollisionSystem } from './CollisionSystem';
 import { updateEnemyAISystem } from './EnemyAISystem';
 import { buildDirectedEncounterPlan, spawnDirectedEncounter } from './encounterDirector';
@@ -276,9 +276,6 @@ test('3) Co-op: lure, channel, phrases, reveal and blast reach the guest identic
     const glitchShare = glows.filter((g) => g === ELEMENTAL_LIGHT_HEX.void).length / glows.length;
     assert.ok(glitchShare > 0.08 && glitchShare < 0.4, `glitch share ${glitchShare}`);
   }
-  const shapes = [rep, por].map((e) => recordDraw((ctx) => assert.equal(drawResonanteEnemy(ctx, e, '#5b6fa8', 0, 1, false), true)));
-  assert.ok(shapes[0].radii.length > 0 && shapes[1].radii.length === 0, 'resonator versus split mask');
-  assert.ok(shapes.every((s) => s.points > 12));
 
   // Blast and reveal
   clear();

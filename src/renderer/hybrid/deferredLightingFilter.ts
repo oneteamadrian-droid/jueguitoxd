@@ -307,6 +307,9 @@ void main(void) {
 
   float lumBase = max(baseColor.r, max(baseColor.g, baseColor.b));
   vec3 lit = baseColor * (ambient + diffuseAccum) + specularAccum * (0.28 + 0.72 * lumBase) + rimAccum * (0.35 + 0.65 * lumBase);
+  // Soft shoulder: light armour and the pale Names keep their plates under their own lamp instead of burning to white
+  float peak = max(lit.r, max(lit.g, lit.b));
+  if (peak > 0.55) lit *= (0.55 + 0.45 * (1.0 - exp(-(peak - 0.55) / 0.9))) / peak;
   finalColor = vec4(clamp(lit, 0.0, 2.2) * albedo.a, albedo.a);
 }
 `;

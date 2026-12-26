@@ -41,6 +41,86 @@ export const HEAL_HEX = '#34d399';
 export const PICKUP_ROLE_HEX = '#e8b84b';
 export const UI_ROLE_HEX = '#cfd6e0';
 
+/** Brun's radio colour: he is recognised by it before he is seen. */
+export const BRUN_ROLE_HEX = '#a3e635';
+
+/**
+ * Materials of the painted characters (`src/renderer/figures/`). Each one is the middle tone: the kit derives its
+ * light, its shade and its worn edge. Value bands per role are in `docs/art/VISUAL_BIBLE.md`, section 3.
+ */
+export const FIGURE_HEX = {
+  /** Inner lines of the living and of the Noise. Never the outer contour. */
+  ink: '#07080c',
+  /** Inside of an empty uniform. */
+  hollow: '#030406',
+
+  noiseRim: '#7c8795',
+  noiseSteel: '#4d5661',
+  noiseSteelPale: '#69727d',
+  noiseSteelDark: '#323943',
+  noiseRust: '#6f4f3d',
+  noiseRustDark: '#46342b',
+  noiseCoat: '#3b3f40',
+  noiseCoatOlive: '#454a3e',
+  noiseCoatBrown: '#4d443a',
+  noiseCoatBlue: '#39424f',
+  noiseBone: '#8e897d',
+  noisePaper: '#a8a08c',
+  /** The one light of the Noise: a slit or a lens, like a valve about to burn out. */
+  noiseSlit: '#ffa45c',
+
+  nameRim: '#f4f1ea',
+  nameInk: '#8f87a2',
+  nameCloth: '#b8b4bc',
+  nameClothDark: '#9f9aab',
+  nameMetal: '#b9bac4',
+  nameSkin: '#cfc8c4',
+  nameHair: '#a8a1af',
+  nameCut: '#c084fc',
+
+  allyRim: '#dfe6ec',
+  skinWarm: '#c98f6b',
+  skinPale: '#d9a988',
+  personLine: '#2a1a16',
+  hairAsh: '#6d6258',
+  hairChestnut: '#7a4a2c',
+  hairGrey: '#8b8780',
+  ilsaCoat: '#3a86a8',
+  ilsaApron: '#a39b89',
+  ilsaShield: '#5f7f90',
+  teoJacket: '#d39c3f',
+  teoPack: '#9a8358',
+  teoCloth: '#858b8c',
+  ilsaTrousers: '#626a73',
+  brunCoat: '#8aa34c',
+  brunTrousers: '#858d69',
+  bandage: '#cfc6ae',
+  bloodOld: '#5a3a34',
+  leather: '#6f543f',
+  gunmetal: '#59616c',
+  brass: '#b08d45',
+
+  heroRim: '#eef4fb',
+  heroSuit: '#67717f',
+  heroPlateLight: '#c3ccd6',
+  heroGlove: '#8a94a1',
+  heroVoid: '#0a0d13',
+
+  storeroomWall: '#262b33',
+  storeroomFrame: '#4a525c',
+  storeroomInside: '#0b0d12',
+  crateWood: '#85704b',
+} as const;
+
+/** Crest colours of the hero classes. None is in the threat family. */
+export const CLASS_CREST_HEX = {
+  iron_vanguard: '#f59e0b',
+  sigil_acolyte: '#a78bfa',
+  abyss_stalker: '#5eead4',
+  plague_alchemist: '#84cc16',
+  chrono_warden: '#22d3ee',
+} as const;
+
 export type ElementalKind = 'burn' | 'frost' | 'shock' | 'toxic' | 'void';
 
 /** Light & emissive accent color of each elemental status. */

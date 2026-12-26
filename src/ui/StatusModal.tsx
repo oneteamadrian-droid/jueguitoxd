@@ -48,6 +48,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
 }) => {
   const isGameOver = hud.phase === 'gameover';
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
   const onResumeRef = useRef(onResume);
   onResumeRef.current = onResume;
   useEffect(() => registerModalNav({
@@ -56,6 +57,11 @@ export const StatusModal: React.FC<StatusModalProps> = ({
     onClose: () => { if (!isGameOver) onResumeRef.current(); },
   }), [isGameOver]);
   const [reduceMotion, setReduceMotion] = useState<boolean>(() => getReduceMotionPreference());
+  // The panel lets the hero hit the floor first (`HERO_FALL_SEC`). It already works while it is not visible.
+  useEffect(() => {
+    if (!isGameOver || getReduceMotionPreference()) return;
+    backdropRef.current?.animate?.([{ opacity: 0 }, { opacity: 0, offset: 0.75 }, { opacity: 1 }], { duration: 1200 });
+  }, [isGameOver]);
   const [guidesReset, setGuidesReset] = useState<boolean>(false);
   const toggleReduceMotion = (): void => setReduceMotion(setReduceMotionPreference(!reduceMotion));
   const handleResetOnboarding = (): void => {
@@ -68,6 +74,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
 
   return (
     <div
+      ref={backdropRef}
       data-testid={isGameOver ? 'gameover-modal' : 'pause-modal'}
       className="fixed inset-0 z-30 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#060609]/90 y2k-scanlines"
     >

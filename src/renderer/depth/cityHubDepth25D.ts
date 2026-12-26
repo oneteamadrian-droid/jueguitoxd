@@ -11,6 +11,9 @@ import { HUB_FACTION_MAP } from '../../data/factionContracts';
 import type { HubFactionId } from '../../data/campaignWorldLore';
 import { getCityHubState, type CityHubState } from '../../core/hub/cityHubState';
 import type { World } from '../../core/World';
+import { getNarrativeMemory } from '../../core/save/worldSaveStore';
+import { warmRoster } from '../atlas/warmFigures';
+import { drawBrun } from '../layers/act1RoomsLayer';
 import { drawSinglePlayer } from '../layers/actorsLayer';
 import { lerp } from '../layers/drawUtils';
 import { drawHubStation25D } from './cityHubStations25D';
@@ -160,6 +163,9 @@ function drawCitadelColumn25D(
   drawSculptedHubColumn25D(ctx, ob, occluded, clock);
 }
 
+/** By the wall of names, out of the way of every station. */
+const BRUN_AT_HOME = { x: 420, y: 185 } as const;
+
 /** Builds deterministic Y-sorted queue for City-Hub (columns, stations, trophies, NPCs, players). */
 export function buildCityHubYSortQueue(world: World, hub: CityHubState, alpha: number, clock: number): YSortableItem[] {
   const queue: YSortableItem[] = [];
@@ -214,6 +220,15 @@ export function buildCityHubYSortQueue(world: World, hub: CityHubState, alpha: n
       },
     });
   });
+
+  if (getNarrativeMemory().facts.includes('act1.brun.saved')) {
+    queue.push({
+      footY: BRUN_AT_HOME.y + 13,
+      subLayer: SORT_SUBLAYER.actor,
+      stableId: 399,
+      draw: (ctx) => drawBrun(ctx, BRUN_AT_HOME.x, BRUN_AT_HOME.y, true, clock),
+    });
+  }
 
   hub.npcs.forEach((npc, idx) => {
     queue.push({
@@ -270,6 +285,7 @@ export function drawCityHubWorld25D(
   drawHubAtmosphereAndBanners(ctx, hub, clock);
   const queue = buildCityHubYSortQueue(world, hub, alpha, clock);
   for (let i = 0; i < queue.length; i++) queue[i].draw(ctx);
+  warmRoster();
 
   const innerW = hub.width - hub.wallThickness * 2;
   const innerH = hub.height - hub.wallThickness * 2;

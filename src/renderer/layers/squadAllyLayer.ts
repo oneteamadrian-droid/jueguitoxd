@@ -1,11 +1,12 @@
 import type { World } from '../../core/World';
-import { ILSA_SHIELD_PULSE, SQUAD_ALLY_MAP, type SquadAllyId } from '../../data/squadAllies';
+import { ILSA_SHIELD_PULSE, SQUAD_ALLY_MAP } from '../../data/squadAllies';
 import { ELEMENTAL_LIGHT_HEX, getPalette } from '../../data/visualPalette';
-import type { SquadAllyRunState, SquadSatchelCharge } from '../../systems/squadAllySystem';
-import { drawBakedBody } from '../atlas/actorAtlas';
-import { queueLiveActor } from '../atlas/actorFrameQueue';
-import { STANDARD_CELL, type BakedBody } from '../atlas/bakedBody';
+import type { SquadAllyEntity, SquadAllyRunState, SquadSatchelCharge } from '../../systems/squadAllySystem';
+import { drawFigure, figureTopPx } from '../atlas/figureBodies';
 import { drawAnchoredShadow } from '../depth/depth25DMetrics';
+import { personLook } from '../figures/allyFigures';
+import { ALLY_FIGURES } from '../figures/allyRoster';
+import type { PoseState } from '../figures/figurePose';
 import { INK, lerp } from './drawUtils';
 
 function drawSquadSatchelCharge(
@@ -53,92 +54,30 @@ function drawSquadSatchelCharge(
   ctx.restore();
 }
 
-interface AllyPicture {
-  readonly id: SquadAllyId;
-  readonly rimColor: string;
-  readonly bodyColor: string;
-  readonly uiColor: string;
-}
-
-function paintAlly(ctx: CanvasRenderingContext2D, { id, rimColor, bodyColor, uiColor }: AllyPicture, _clock: number, facing: number): void {
-  ctx.fillStyle = bodyColor;
-  ctx.strokeStyle = rimColor;
-  ctx.lineWidth = 2.4;
-
-  if (id === 'ilsa') {
-    ctx.beginPath();
-    ctx.moveTo(0, -14);
-    ctx.lineTo(12, -8);
-    ctx.lineTo(13, 8);
-    ctx.lineTo(0, 13);
-    ctx.lineTo(-13, 8);
-    ctx.lineTo(-12, -8);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = rimColor;
-    ctx.fillRect(-7, -6, 14, 4);
-    ctx.save();
-    ctx.rotate(facing);
-    ctx.fillStyle = bodyColor;
-    ctx.strokeStyle = rimColor;
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(11, -12);
-    ctx.lineTo(18, -8);
-    ctx.lineTo(18, 8);
-    ctx.lineTo(11, 12);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = uiColor;
-    ctx.fillRect(13, -6, 2.5, 12);
-    ctx.restore();
-  } else {
-    ctx.beginPath();
-    ctx.moveTo(-10, -12);
-    ctx.lineTo(10, -12);
-    ctx.lineTo(11, 10);
-    ctx.lineTo(-11, 10);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.strokeStyle = rimColor;
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.moveTo(7, -12);
-    ctx.lineTo(11, -21);
-    ctx.stroke();
-    ctx.fillStyle = rimColor;
-    ctx.beginPath();
-    ctx.arc(-4.5, -4, 3.2, 0, Math.PI * 2);
-    ctx.arc(4.5, -4, 3.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = uiColor;
-    ctx.fillRect(-7, 3, 14, 3);
+/** Pose of a living ally, read from its own timers. Nothing in the simulation can hit it, so far. */
+function resolveAllyPose(ally: SquadAllyEntity, charges: readonly SquadSatchelCharge[], clock: number): PoseState {
+  if (ally.id === 'ilsa' && ally.shieldPulseTimer > 0) {
+    return { pose: 'charge', clock: 1 - Math.min(1, ally.shieldPulseTimer / ILSA_SHIELD_PULSE.durationSec) };
   }
+  if (ally.id === 'teo') {
+    const thrown = charges.reduce((min, c) => Math.min(min, c.fuseTotal - c.fuseRemaining), Number.POSITIVE_INFINITY);
+    if (thrown < THROW_SEC) return { pose: 'charge', clock: thrown / THROW_SEC };
+    if (thrown < THROW_SEC * 1.8) return { pose: 'strike', clock: 0 };
+  }
+  return { pose: Math.hypot(ally.vx, ally.vy) > 14 ? 'move' : 'idle', clock };
 }
 
-/** Allies have a single pose; only Ilsa's shield follows where she looks. */
-function describeAlly(p: AllyPicture): BakedBody<AllyPicture> {
-  return {
-    key: `ally|${p.id}|${p.rimColor}|${p.bodyColor}|${p.uiColor}`,
-    cell: STANDARD_CELL,
-    frames: 1,
-    loopSec: 1,
-    facings: p.id === 'ilsa' ? 32 : 1,
-    glow: [],
-    paint: paintAlly,
-  };
-}
+/** The throw is drawn over the first moments of the flight. */
+const THROW_SEC = 0.16;
 
-/** Renders the active Act 1 squad ally (Ilsa or Teo) with allied rim tint, ability VFX, and callsign tag. */
+/** Draws the active squad ally with its ring, ability and call sign. `pose` forces one, for the debug lineup. */
 export function drawSquadAlly(
   ctx: CanvasRenderingContext2D,
   world: World,
   squadState: SquadAllyRunState,
   alpha: number,
   pulseClock: number,
+  pose?: PoseState,
 ): void {
   const palette = getPalette(world.room.biomeId);
   const teoRim = palette.pickup;
@@ -152,18 +91,18 @@ export function drawSquadAlly(
   const rimColor = def.rimTint === 'cyan' ? ELEMENTAL_LIGHT_HEX.frost : palette.pickup;
   const ax = lerp(ally.prevX, ally.x, alpha);
   const ay = lerp(ally.prevY, ally.y, alpha);
-  const bob = Math.abs(Math.sin(ally.bobPhase)) * 2.4;
+  const figure = ALLY_FIGURES[ally.id];
 
   ctx.save();
   ctx.translate(ax, ay);
 
   // Ground shadow + unmistakable allied rim halo ring
-  drawAnchoredShadow(ctx, 0, ally.radius * 0.92, ally.radius * 1.15, ally.radius * 0.45, bob, 0.74);
+  drawAnchoredShadow(ctx, 0, ally.radius * 0.92, ally.radius * 1.35, ally.radius * 0.5, 0, 0.74);
   ctx.strokeStyle = rimColor;
   ctx.globalAlpha = 0.78;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.ellipse(0, ally.radius * 0.9, ally.radius * 1.38, ally.radius * 0.56, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, ally.radius * 0.9, ally.radius * 1.62, ally.radius * 0.62, 0, 0, Math.PI * 2);
   ctx.stroke();
   ctx.globalAlpha = 1;
 
@@ -190,25 +129,29 @@ export function drawSquadAlly(
     ctx.restore();
   }
 
-  // Distinct allied silhouette (never reads as enemy)
-  ctx.save();
-  ctx.translate(0, -bob);
-  const picture: AllyPicture = { id: ally.id, rimColor, bodyColor: palette.world, uiColor: palette.ui };
-  const place = { x: ax, y: ay - bob, scaleX: 1, scaleY: 1, clock: 0, facing: ally.facing };
-  if (!drawBakedBody(ctx, describeAlly(picture), picture, ally, place)) {
-    paintAlly(ctx, picture, 0, ally.facing);
-    queueLiveActor(ax, ay - bob, ally.radius * 1.5);
-  }
-  ctx.restore();
+  drawFigure(ctx, {
+    figure,
+    look: personLook(ally.id, false),
+    lookKey: '',
+    actor: ally,
+    state: pose ?? resolveAllyPose(ally, squadState.pendingCharges, pulseClock),
+    facing: ally.facing,
+    radius: ally.radius,
+    x: ax,
+    y: ay,
+    scaleX: 1,
+    scaleY: 1,
+    flash: pose?.pose === 'hit' && pose.clock < 0.5 ? 1 : 0,
+  });
 
   // Crisp small callsign tag (`ILSA` / `TEO`)
   ctx.textAlign = 'center';
   ctx.font = '700 9.5px "JetBrains Mono", ui-monospace, monospace';
   ctx.lineWidth = 3.4;
   ctx.strokeStyle = INK;
-  ctx.strokeText(def.callsign, 0, -ally.radius - 13);
+  ctx.strokeText(def.callsign, 0, -figureTopPx(figure, ally.radius) - 7);
   ctx.fillStyle = rimColor;
-  ctx.fillText(def.callsign, 0, -ally.radius - 13);
+  ctx.fillText(def.callsign, 0, -figureTopPx(figure, ally.radius) - 7);
 
   ctx.restore();
 }

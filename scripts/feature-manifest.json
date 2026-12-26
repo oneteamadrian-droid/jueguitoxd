@@ -177,7 +177,7 @@
     { "feature": "Act 1 Recorded Rooms Placement per Combat Room", "file": "src/systems/act1RoomsSystem.ts", "symbol": "onAct1CombatRoomSpawned" },
     { "feature": "Act 1 Gate Third Exit (Batteries Dark, Extra Elites to Stage 1-3)", "file": "src/systems/act1RoomsSystem.ts", "symbol": "chooseAct1BatteriesExit" },
     { "feature": "Echo Rest Refusal (Rule 7: Lía needs her plate, Ilsa her letter)", "file": "src/systems/echoWavering.ts", "symbol": "resolveRestRefusal" },
-    { "feature": "Act 1 Recorded Room Props Renderer", "file": "src/renderer/layers/act1RoomsLayer.ts", "symbol": "drawAct1RoomProps" },
+    { "feature": "Act 1 Recorded Room Props Renderer", "file": "src/renderer/layers/act1RoomsLayer.ts", "symbol": "drawAct1RoomProp" },
     { "feature": "Co-op Guest Hydration: Reinforcement Telegraphs, Squad Ally & Fallen Echo", "file": "src/core/net/snapshotEncounterApplier.ts", "symbol": "applyNetEncounterSnapshot" },
     { "feature": "Co-op Encounter Wire Codec (Telegraphs, Squad Ally, Echo Charges)", "file": "src/engine/net/encounterNetCodec.ts", "symbol": "encodeEncounterWire" },
     { "feature": "Shared Host/Guest Combat Presentation FX (Reinforcements, Breach Decision, Ally & Echo Abilities)", "file": "src/core/net/combatPresentationFx.ts", "symbol": "emitCombatPresentationFx" },
@@ -194,7 +194,7 @@
     { "feature": "Resonante Initial Squad Swap", "file": "src/systems/resonanteSpawning.ts", "symbol": "swapFillerForResonante" },
     { "feature": "Resonante Reinforcement Pool Swap", "file": "src/systems/resonanteSpawning.ts", "symbol": "swapPoolFillerForResonante" },
     { "feature": "Resonante Room Caps (2 Repetidor, 1 Portavoz)", "file": "src/systems/resonanteSpawning.ts", "symbol": "enforceResonanteRoomCaps" },
-    { "feature": "Resonante Silhouettes", "file": "src/renderer/layers/resonantesLayer.ts", "symbol": "drawResonanteEnemy" },
+    { "feature": "Resonante Silhouettes", "file": "src/renderer/figures/nameFigures.ts", "symbol": "PORTAVOZ" },
     { "feature": "Repetidor Channel Rings", "file": "src/renderer/layers/resonantesLayer.ts", "symbol": "drawResonanteChannelRings" },
 
     { "feature": "Story Fact Ledger (Act 1 Gate & Boss, Host-Only Writes)", "file": "src/core/narrative/storyFacts.ts", "symbol": "recordStoryFact" },
@@ -229,6 +229,12 @@
     { "feature": "Amarra Residents Catalog (Hub People, Voices and Biographies)", "file": "src/data/hubNpcs.ts", "symbol": "HUB_NPCS" },
     { "feature": "Baked Actor Atlas (Colour, Shape Normals, Emission, Hit Flash)", "file": "src/renderer/atlas/actorAtlas.ts", "symbol": "drawBakedBody" },
     { "feature": "Act 1 Enemy Bodies on the Atlas", "file": "src/renderer/atlas/enemyBodies.ts", "symbol": "drawEnemyBody" },
+    { "feature": "Painted Figure Kit", "file": "src/renderer/figures/figureKit.ts", "symbol": "Pen" },
+    { "feature": "Character Poses", "file": "src/renderer/figures/figurePose.ts", "symbol": "resolveEnemyPose" },
+    { "feature": "Figures on the Atlas", "file": "src/renderer/atlas/figureBodies.ts", "symbol": "drawFigure" },
+    { "feature": "Figure Warming", "file": "src/renderer/atlas/warmFigures.ts", "symbol": "warmRoomFigures" },
+    { "feature": "Act 1 Noise Roster", "file": "src/renderer/figures/noiseRoster.ts", "symbol": "NOISE_FIGURES" },
+    { "feature": "Brun Body and Storeroom", "file": "src/renderer/figures/brunFigure.ts", "symbol": "BRUN" },
     { "feature": "Hero Body and Weapon on the Atlas", "file": "src/renderer/atlas/heroBody.ts", "symbol": "drawHeroBody" },
     { "feature": "Hybrid Renderer Fallback from Real WebGL Errors", "file": "src/renderer/hybrid/webglHealth.ts", "symbol": "WebGLHealth" }
   ]

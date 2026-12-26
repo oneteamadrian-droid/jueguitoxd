@@ -143,9 +143,10 @@ export function computeEnemyVisualZ(e: EnemyEntity, clock: number): number {
     const strideFreq = e.archetype === 'swarmer' ? 14 : 10.5;
     const moveRatio = Math.min(1, speed / 220);
     const hop = Math.abs(Math.sin(clock * strideFreq + e.id * 2.1)) * (4.5 + moveRatio * 6.5);
-    return hop + lungeBoost;
+    return hop * Math.min(1, speed / 40) + lungeBoost;
   }
-  return Math.abs(Math.sin(clock * 7 + e.id)) * 1.8;
+  // A step, not a breath: the Noise stands still.
+  return Math.abs(Math.sin(clock * 7 + e.id)) * 1.8 * Math.min(1, speed / 40);
 }
 
 /** Computes levitation Z for floating pickups and relics. */

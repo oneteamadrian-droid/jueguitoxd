@@ -16,11 +16,11 @@ export interface LineupReport {
   readonly bodies: Readonly<Record<string, BodyMetrics | null>>;
 }
 
-const COLUMNS = 7;
+const COLUMNS = 8;
 const CELL_W = 132;
-const CELL_H = 112;
-/** Feet sit a little below the middle so name plates fit. */
-const ORIGIN_Y = 64;
+const CELL_H = 124;
+/** Feet sit well below the middle: bodies grow upwards and plates sit over them. */
+const ORIGIN_Y = 86;
 const LABEL_SCREEN_PX = 40;
 const MEASURE_SCALE = 4;
 

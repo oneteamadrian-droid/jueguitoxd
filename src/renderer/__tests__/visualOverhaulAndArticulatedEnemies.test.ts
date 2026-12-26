@@ -5,10 +5,13 @@ import { World } from '../../core/World';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { EventBus } from '../../engine/EventBus';
 import type { EnemyEncounterVisualSnapshot } from '../../systems/telegraphSystem';
+import { createEnemy } from '../../entities/Enemy';
+import { SeededRng } from '../../engine/SeededRng';
+import { hasPaintedFigure } from '../atlas/enemyBodies';
 import { BIOME_CINEMATIC_GRADING } from '../hybrid/cinematicAtmosphereFilter';
 import { computeDiegeticGroundAlpha, MAX_TELEGRAPH_GROUND_ALPHA } from '../layers/diegeticTelegraphPrimitives';
 import { BIOME_LIGHTING_PROFILES, computeEffectiveDarknessAlpha } from '../layers/dramaticLightingLayer';
-import { hasArticulatedEnemyRenderer } from '../layers/enemyArticulatedMissing';
+import { drawArticulatedBody } from '../layers/enemyArticulatedLayer';
 import { HERO_SHADOW_UMBRA_OPACITY } from '../layers/shadowOcclusion2D';
 import { drawUnifiedTelegraphsGround, drawUnifiedTelegraphsGroundUnderlay } from '../layers/unifiedTelegraphLayer';
 
@@ -25,11 +28,19 @@ function makeNoopCtx(): CanvasRenderingContext2D {
   });
 }
 
-test('every enemy archetype in ENEMY_CONFIGS resolves to an articulated renderer', () => {
+test('every enemy archetype in ENEMY_CONFIGS has its own body, painted or live', () => {
   const archetypes = Object.keys(ENEMY_CONFIGS) as EnemyArchetype[];
   assert.ok(archetypes.length >= 20);
   for (const archetype of archetypes) {
-    assert.equal(hasArticulatedEnemyRenderer(archetype), true, `Missing articulated renderer for ${archetype}`);
+    if (archetype === 'boss' || hasPaintedFigure(archetype)) continue;
+    let fills = 0;
+    const ctx = new Proxy({} as CanvasRenderingContext2D, {
+      get: (_t, prop) => () => void (prop === 'fill' || prop === 'fillRect' ? fills++ : 0),
+      set: () => true,
+    });
+    const e = createEnemy(1, archetype, { x: 0, y: 0 }, 1, new SeededRng('BODY'));
+    drawArticulatedBody(ctx, e, '#5b6fa8', 1, 0, 0);
+    assert.ok(fills > 0, `${archetype} has no body`);
   }
 });
 

@@ -13,22 +13,14 @@ export interface BodyCell {
   readonly originY: number;
 }
 
-/** Upright bodies that grow from the feet (`docs/art/VISUAL_BIBLE.md`, section 8). */
-export const STANDARD_CELL: BodyCell = { width: 96, height: 96, originX: 48, originY: 60 };
-export const HEAVY_CELL: BodyCell = { width: 128, height: 128, originX: 64, originY: 80 };
-/** Bodies and weapons that turn around the origin. The long one is for lances. */
-export const TURNING_CELL: BodyCell = { width: 96, height: 96, originX: 48, originY: 48 };
-export const LONG_TURNING_CELL: BodyCell = { width: 136, height: 136, originX: 68, originY: 68 };
-
-/**
- * Pieces of a body baked on their own, in drawing order. A weapon that turns is one: it then needs few pictures at any
- * angle, instead of multiplying the frames of the body by 32 facings.
- */
-export type BodyPart = 'body' | 'weapon' | 'head';
-
 export interface BakedBody<T> {
   /** Every input that changes the picture, except frame and facing: two bodies with the same key share frames. */
   readonly key: string;
+  /**
+   * Bodies that can stand in for each other while a frame waits for its bake: usually the key without the pose.
+   * With a family the body never needs live painting.
+   */
+  readonly family?: string;
   readonly cell: BodyCell;
   readonly frames: number;
   readonly loopSec: number;
