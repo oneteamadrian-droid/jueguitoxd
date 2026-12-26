@@ -183,6 +183,7 @@ export function enterStageNode(
 
   clearTransientRoomState(world);
   graph.currentNodeId = node.id;
+  world.route.currentNodeId = node.id;
   node.visited = true;
 
   const visitedCount = graph.nodeOrder.filter((id) => graph.nodes[id]?.visited).length;

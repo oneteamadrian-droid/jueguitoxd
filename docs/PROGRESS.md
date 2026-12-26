@@ -21,6 +21,7 @@ Paused on 2026-12-26 at the owner's request, after milestone 5. Nothing is in pr
 | 3c | Game audit against the bible, plus `docs/ROADMAP.md` | Done | #104 (a7b976f) | Text that broke canon fixed; `src/data/canonText.test.ts` guards it; open rows stay in section 3 of `docs/lore/MECHANICS.md` |
 | 4 | Renderer fix and atlas bake | Done | #105 (50879d6) | Default renderer visible again, automatic canvas fallback, actors on an atlas with normals from their own shape |
 | 5 | Act 1 character redesign | Done | #106 | Painted figures with their own poses and falls for the whole Act 1 cast; Brun has a body in his storeroom and in Amarra |
+| 5b | Act 1 rooms persistence, context-loss freeze & renderer switch | In PR | `fix/act1-rooms-context-and-renderer-switch` | Per-room Act 1 props & save migration, 7 s letter card + 2.8 s Lía callout, solo WebGL context-loss pause, new-run cache clear, hybrid default + live switch & diagnostics |
 | 6 | Impact table | Next | | |
 | 7 | Synth radio voice | Pending | | |
 | 8 | Act 1 close | Pending | | |

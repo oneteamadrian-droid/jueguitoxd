@@ -124,6 +124,7 @@ export function launchExpeditionFromHub(
   clearSoloRunSuspendSave(ctrl, state);
 
   const launched = launchExpeditionFromCityHub(ctrl.world, actIdOverride, undefined, incursionProfile);
+  ctrl.renderer.clearRoomCaches();
   checkpointRoomEntry(ctrl, state);
   ctrl.world.modalOwnerSlot = ctrl.world.localSlot;
   snapCameraToLocal(ctrl);

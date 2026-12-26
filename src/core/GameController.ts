@@ -41,6 +41,7 @@ import * as hubActions from './controller/controllerHubActions';
 import * as loopDriver from './controller/controllerLoop';
 import * as modals from './controller/controllerModals';
 import * as radio from './controller/controllerRadioComms';
+import * as rendererActions from './controller/controllerRenderer';
 import * as saveActions from './controller/controllerSaveActions';
 import * as worldRegionActions from './controller/controllerWorldRegion';
 import { dispatchDecisionAction, type DecisionActionPayload } from './controller/controllerDecisions';
@@ -76,8 +77,8 @@ export class GameController {
   public readonly input: InputManager;
   public readonly audio: AudioEngine;
   public readonly loop: GameLoop;
-  public readonly renderer: IGameRenderer;
-  public readonly rendererSelection: RendererSelectionResult;
+  public renderer: IGameRenderer;
+  public rendererSelection: RendererSelectionResult;
   public readonly net: MultiplayerClient;
 
   private readonly state: ControllerState;
@@ -124,6 +125,7 @@ export class GameController {
       },
       this.rendererSelection,
     );
+    rendererActions.bindRendererRuntimeListeners(this, this.state);
 
     this.camera.snapTo(this.world.room.width * 0.5, this.world.room.height * 0.5);
 
@@ -310,6 +312,10 @@ export class GameController {
   public setLowQualityLighting(enabled: boolean): void { actions.setLowQualityLighting(this, this.state, enabled); }
   public setBloomQuality(quality: BloomQuality): void { actions.setBloomQuality(this, this.state, quality); }
   public setGraphicsQuality(quality: BloomQuality): void { actions.setGraphicsQuality(this, this.state, quality); }
+  public getRendererDiagnostics(): RendererSelectionResult { return rendererActions.getLiveRendererDiagnostics(this, this.state); }
+  public setRendererBackend(backend: RendererBackendId): Promise<RendererSelectionResult> {
+    return rendererActions.switchRendererBackend(this, this.state, backend);
+  }
 
   public allocateRpgAttribute(attr: RpgAttributeId): boolean {
     return actions.allocateRpgAttribute(this, this.state, attr);

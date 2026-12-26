@@ -248,6 +248,14 @@ export interface IGameRenderer {
   triggerShockwave?(normX?: number, normY?: number, intensity?: number): void;
   /** Optional zero-allocation EMA frame timing telemetry snapshot (ms). */
   getFrameTimingSnapshot?(): FrameTimingSnapshot;
+  /** True while WebGL context is lost and neither restored nor replaced by the first canvas fallback frame. */
+  isContextLost?(): boolean;
+  /** Optional listener invoked when context loss begins (`true`) or clears on recovery/fallback (`false`). */
+  setContextLossListener?(listener: ((lost: boolean) => void) | null): void;
+  /** Optional listener invoked when the renderer falls back to canvas at runtime. */
+  setFallbackListener?(listener: ((selection: RendererSelectionResult) => void) | null): void;
+  /** Optional live runtime diagnostics reflecting active backend and any fallback cause. */
+  getRuntimeDiagnostics?(): RendererSelectionResult;
   clearRoomCaches(): void;
   dispose(): void;
 }
@@ -257,12 +265,16 @@ export type RendererFactory = (canvas: HTMLCanvasElement) => IGameRenderer;
 export type RendererFallbackReason =
   | 'hybrid_backend_not_registered'
   | 'webgl_unavailable'
-  | 'pixi_init_failed';
+  | 'pixi_init_failed'
+  | 'webgl_context_lost'
+  | 'shader_link_failed'
+  | 'webgl_render_failed';
 
 export interface RendererSelectionResult {
   readonly requested: RendererBackendId;
   readonly active: RendererBackendId;
   readonly fallbackReason: RendererFallbackReason | null;
+  readonly fallbackDetail?: string | null;
 }
 
 export interface RendererBackendOptions {
@@ -332,7 +344,14 @@ export function isWebGLAvailable(): boolean {
   try {
     const probe = document.createElement('canvas');
     if (typeof probe.getContext !== 'function') return false;
-    return Boolean(probe.getContext('webgl2') || probe.getContext('webgl'));
+    const gl = probe.getContext('webgl2') || probe.getContext('webgl');
+    if (!gl) return false;
+    try {
+      (gl as WebGLRenderingContext).getExtension?.('WEBGL_lose_context')?.loseContext();
+    } catch {
+      /* ignore extension teardown issues */
+    }
+    return true;
   } catch {
     return false;
   }
@@ -385,7 +404,9 @@ export function createGameRenderer(
         const renderer = factory(canvas);
         renderer.mount(canvas);
         return { renderer, selection };
-      } catch {
+      } catch (error: unknown) {
+        const detail = error instanceof Error ? error.message : String(error);
+        console.warn(`[renderer] Hybrid fallback to canvas: pixi_init_failed (${detail})`);
         const fallbackRenderer = canvasFactory(canvas);
         fallbackRenderer.mount(canvas);
         return {
@@ -394,12 +415,16 @@ export function createGameRenderer(
             requested: selection.requested,
             active: 'canvas',
             fallbackReason: 'pixi_init_failed',
+            ...(detail ? { fallbackDetail: detail } : {}),
           },
         };
       }
     }
   }
 
+  if (selection.fallbackReason) {
+    console.warn(`[renderer] Hybrid fallback to canvas: ${selection.fallbackReason}`);
+  }
   const renderer = canvasFactory(canvas);
   renderer.mount(canvas);
   return { renderer, selection };

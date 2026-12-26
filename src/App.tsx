@@ -6,7 +6,7 @@ import { emptyProfile, type Profile } from './core/profile';
 import { getCachedWorldSaveV2, syncWorldSaveFromLiveWorld, updateCachedWorldSaveV2 } from './core/save/worldSaveStore';
 import type { HudSnapshot, RoomNpcKind } from './core/types';
 import { closeTopModalNav } from './engine/input/gamepadNavigation';
-import { parseRendererBackend } from './renderer/rendererContract';
+import { resolvePreferredRendererBackend } from './renderer/rendererPreference';
 import { AppOverlaysHost } from './ui/AppOverlaysHost';
 import type { InspectorMainTab } from './ui/BuildInspectorDrawer';
 import { useMobileViewport } from './ui/mobile/useMobileViewport';
@@ -145,7 +145,7 @@ export default function App() {
     const forcedNpc: RoomNpcKind | undefined =
       npcParam === 'blacksmith' || npcParam === 'healer' ? npcParam : undefined;
     const startWithTwoWeapons = params.get('weapons') === '2';
-    const rendererBackend = parseRendererBackend(window.location.search);
+    const rendererBackend = resolvePreferredRendererBackend({ search: window.location.search }).backend;
 
     const controller = new GameController(canvas, seedParam, { rendererBackend, rendererSearch: window.location.search });
     controllerRef.current = controller;

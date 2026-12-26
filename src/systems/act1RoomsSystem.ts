@@ -7,8 +7,8 @@
  *   real or a Portavoz with his voice and no breath (`radioCommsCatalog`). The storeroom heals or ambushes.
  * - Batteries: two switches (Stage 1-1 rooms 1-3 and Stage 1-2 rooms 1-2) open the third exit of the gate.
  * - Ilsa's letter: with Ilsa in the squad, the first cleared combat room of Stage 1-2 drops it.
- * Props are used by standing next to them once the room is clear, so input and co-op need nothing new.
- * Solo only for now: in co-op the stages play as before. Every roll uses its own `SeededRng` string.
+ * Props are keyed per room (`${stage}:${nodeId}`), placed safely via `findSafeArenaPosition`, and survive revisits
+ * and suspend-saves. Solo only for now: in co-op the stages play as before. Every roll uses its own `SeededRng`.
  */
 import { resolveWorldDifficultyContext } from '../core/difficultyCurve';
 import { recordStoryFact } from '../core/narrative/storyFacts';
@@ -16,132 +16,157 @@ import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
 import { getNarrativeMemory } from '../core/save/worldSaveStore';
 import type { EnemyEntity } from '../core/types';
 import type { World } from '../core/World';
+import { findSafeArenaPosition } from '../core/world/worldGeometry';
 import { ACT1_ROOM_RULES, ACT1_TEXTS, type Act1PropKind } from '../data/act1Rooms';
 import { ECHO_NAME_RULES } from '../data/echoNames';
+import { isPeacefulStageNodeKind } from '../data/expeditionStages';
 import { getPalette } from '../data/visualPalette';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
 import { createPickup } from '../entities/Pickup';
+import {
+  createAct1RoomsRunState,
+  sanitizeAct1RoomsRunState,
+  serializeAct1RoomsRunState,
+  type Act1LetterOverlayState,
+  type Act1Prop,
+  type Act1RoomBounds,
+  type Act1RoomState,
+  type Act1RoomsRunState,
+} from './act1RoomsPersistence';
 import { ensureEchoNamesRunState } from './echoNamesSystem';
 import { getActiveSquadAllyId } from './squadAllySystem';
 
+export {
+  createAct1RoomsRunState,
+  sanitizeAct1RoomsRunState,
+  serializeAct1RoomsRunState,
+  type Act1LetterOverlayState,
+  type Act1Prop,
+  type Act1RoomBounds,
+  type Act1RoomState,
+  type Act1RoomsRunState,
+};
+
 const LIA_NAME_ID = 'lia_estevez' as const;
-
-export interface Act1Prop {
-  kind: Act1PropKind;
-  x: number;
-  y: number;
-  /** Seconds someone has stood at it without stepping away. */
-  hold: number;
-  done: boolean;
-}
-
-export interface Act1RoomsRunState {
-  /** Combat rooms entered per Act 1 stage this run (`'1'`, `'2'`). */
-  combatRoomsByStage: Record<string, number>;
-  liaRoom: number;
-  batteryRoomStage1: number;
-  batteryRoomStage2: number;
-  brunIsReal: boolean;
-  switchesCut: number;
-  batteriesChosen: boolean;
-  brunCalled: boolean;
-  letterDropped: boolean;
-  /** Props of the current room, revealed once it is clear (never saved). */
-  props: Act1Prop[];
-  propsRevealed: boolean;
-  liaVoiceTimer: number;
-  liaVoicesLeft: number;
-  liaEnemyId: number | null;
-  liaRoomNumber: number;
-}
+/** Minimum readability window for Lía's spoken callout (>= 2.5 s, fits inside the 4 s repeat interval). */
+export const LIA_VOICE_VISIBLE_SEC = 2.8;
 
 function rngFor(world: World, key: string): SeededRng {
   return new SeededRng(`${world.seed.trim().toUpperCase()}:act1_rooms:${key}`);
 }
 
-export function createAct1RoomsRunState(seed: string): Act1RoomsRunState {
-  const rng = (key: string) => new SeededRng(`${seed.trim().toUpperCase()}:act1_rooms:${key}`);
-  const liaChoices = ACT1_ROOM_RULES.liaRoomChoices;
-  return {
-    combatRoomsByStage: {},
-    liaRoom: liaChoices[rng('lia').int(0, liaChoices.length - 1)],
-    batteryRoomStage1: rng('battery1').int(1, ACT1_ROOM_RULES.batteryStage1Rooms),
-    batteryRoomStage2: rng('battery2').int(1, ACT1_ROOM_RULES.batteryStage2Rooms),
-    brunIsReal: rng('brun').chance(0.5),
-    switchesCut: 0,
-    batteriesChosen: false,
-    brunCalled: false,
-    letterDropped: false,
-    props: [],
-    propsRevealed: false,
-    liaVoiceTimer: 0,
-    liaVoicesLeft: 0,
-    liaEnemyId: null,
-    liaRoomNumber: -1,
-  };
-}
-
-/** Saved runs keep their picks and progress; the current room's props are rebuilt on the next room. */
-export function sanitizeAct1RoomsRunState(raw: unknown, seed: string): Act1RoomsRunState | null {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
-  const r = raw as Partial<Act1RoomsRunState>;
-  const base = createAct1RoomsRunState(seed);
-  const counts: Record<string, number> = {};
-  if (r.combatRoomsByStage && typeof r.combatRoomsByStage === 'object') {
-    for (const [k, v] of Object.entries(r.combatRoomsByStage)) if (Number.isFinite(v)) counts[k] = Math.max(0, Math.floor(v));
-  }
-  return {
-    ...base,
-    combatRoomsByStage: counts,
-    switchesCut: Math.max(0, Math.min(ACT1_ROOM_RULES.switchesNeeded, Math.floor(Number(r.switchesCut) || 0))),
-    batteriesChosen: Boolean(r.batteriesChosen),
-    brunCalled: Boolean(r.brunCalled),
-    letterDropped: Boolean(r.letterDropped),
-  };
+/** Stable room identity unique across stages (`${stage}:${nodeId}`). */
+export function getAct1RoomKey(world: World): string | null {
+  const graph = world.runtime.stageGraph;
+  const nodeId = graph?.currentNodeId || world.route.currentNodeId || world.room.routeNodeId || '';
+  if (!nodeId) return null;
+  const stage = graph?.stageIndex ?? resolveWorldDifficultyContext(world).stageIndex;
+  return `${stage}:${nodeId}`;
 }
 
 function isAct1RoomsActive(world: World): boolean {
   if (world.netRole !== 'solo' || world.players.length > 1) return false;
   if (world.room.isBossRoom || world.room.isBonusRoom) return false;
   if (world.runtime.cityHub || world.runtime.campaignCtx?.isHubMode) return false;
-  return world.runtime.stageGraph?.actId === 'act_1_bastion';
+  const graph = world.runtime.stageGraph;
+  if (graph?.actId !== 'act_1_bastion') return false;
+  const node = graph.nodes[graph.currentNodeId];
+  if (node && isPeacefulStageNodeKind(node.kind)) return false;
+  return true;
+}
+
+function isRenderableAct1Room(world: World): boolean {
+  if (world.room.isBossRoom || world.room.isBonusRoom) return false;
+  if (world.runtime.cityHub || world.runtime.campaignCtx?.isHubMode) return false;
+  const graph = world.runtime.stageGraph;
+  if (graph) {
+    if (graph.actId !== 'act_1_bastion') return false;
+    const node = graph.nodes[graph.currentNodeId];
+    if (node && isPeacefulStageNodeKind(node.kind)) return false;
+  }
+  return true;
+}
+
+function getActiveRoomEntry(world: World, strictAct1 = true): Act1RoomState | null {
+  const st = world.runtime.act1Rooms;
+  if (!st) return null;
+  if (strictAct1 ? !isAct1RoomsActive(world) : !isRenderableAct1Room(world)) return null;
+  const key = getAct1RoomKey(world);
+  if (!key) return null;
+  return st.rooms[key] ?? null;
+}
+
+export function getActiveAct1RoomProps(world: World): readonly Act1Prop[] {
+  return getActiveRoomEntry(world, false)?.props ?? [];
+}
+
+export function areActiveAct1PropsRevealed(world: World): boolean {
+  return Boolean(getActiveRoomEntry(world, false)?.revealed);
+}
+
+export function getActiveAct1LetterState(world: World): Act1LetterOverlayState | null {
+  const sec = world.runtime.act1Rooms?.activeLetterSec ?? 0;
+  if (sec <= 0) return null;
+  return {
+    lines: ACT1_TEXTS.ilsaLetter,
+    remainingSec: sec,
+    durationSec: ACT1_ROOM_RULES.letterReadSec,
+  };
 }
 
 function ensureState(world: World): Act1RoomsRunState {
   return (world.runtime.act1Rooms ??= createAct1RoomsRunState(world.seed));
 }
 
+function placeSafeProp(world: World, kind: Act1PropKind, targetX: number, targetY: number, radius: number): Act1Prop {
+  const pos = findSafeArenaPosition(world.room, targetX, targetY, radius, world.room.playerSpawn);
+  return { kind, x: pos.x, y: pos.y, hold: 0, done: false };
+}
+
 /** Called once per freshly spawned combat room: decides which props this room holds. */
 export function onAct1CombatRoomSpawned(world: World, storage?: RunSaveStorageLike | null): void {
-  if (world.runtime.act1Rooms) {
-    world.runtime.act1Rooms.props = [];
-    world.runtime.act1Rooms.propsRevealed = false;
-  }
   if (!isAct1RoomsActive(world)) return;
+  const roomKey = getAct1RoomKey(world);
+  if (!roomKey) return;
   const st = ensureState(world);
-  const stage = resolveWorldDifficultyContext(world).stageIndex;
+  if (st.countedRoomKeys.includes(roomKey)) return;
+
+  st.countedRoomKeys.push(roomKey);
+  const stage = world.runtime.stageGraph?.stageIndex ?? resolveWorldDifficultyContext(world).stageIndex;
   const ordinal = (st.combatRoomsByStage[String(stage)] ?? 0) + 1;
   st.combatRoomsByStage[String(stage)] = ordinal;
   const memory = getNarrativeMemory(storage);
   const { width: w, height: h } = world.room;
   const facts = memory.facts;
+  const props: Act1Prop[] = [];
 
   if (stage === 1 && ordinal === st.liaRoom && !facts.includes('act1.lia.rested') && !facts.includes('act1.lia.finished')) {
-    st.props.push({ kind: 'lia_door', x: w * 0.86, y: h * 0.3, hold: 0, done: false });
+    props.push(placeSafeProp(world, 'lia_door', w * 0.86, h * 0.3, 28));
   }
-  const batteryHere = (stage === 1 && ordinal === st.batteryRoomStage1) || (stage === 2 && ordinal === st.batteryRoomStage2);
-  if (batteryHere && st.switchesCut < ACT1_ROOM_RULES.switchesNeeded) {
-    st.props.push({ kind: 'battery_switch', x: w * 0.5, y: h * 0.16, hold: 0, done: false });
+  const scheduledBattery = (stage === 1 && ordinal === st.batteryRoomStage1) || (stage === 2 && ordinal === st.batteryRoomStage2);
+  const retryBattery = st.legacyBatteryRetry && (stage === 1 || stage === 2);
+  if ((scheduledBattery || retryBattery) && st.switchesCut < ACT1_ROOM_RULES.switchesNeeded) {
+    if (!scheduledBattery) st.legacyBatteryRetry = false;
+    props.push(placeSafeProp(world, 'battery_switch', w * 0.5, h * 0.16, 24));
   }
-  if (stage === 2 && ordinal === 1 && !st.brunCalled && !facts.includes('act1.brun.saved') && !facts.includes('act1.brun.lure')) {
+  const scheduledBrun = stage === 2 && ordinal === 1 && !st.brunCalled;
+  const retryBrun = st.legacyBrunRetry && stage >= 2;
+  if ((scheduledBrun || retryBrun) && !facts.includes('act1.brun.saved') && !facts.includes('act1.brun.lure')) {
     st.brunCalled = true;
-    st.props.push({ kind: 'storeroom', x: w * 0.12, y: h * 0.5, hold: 0, done: false });
+    st.legacyBrunRetry = false;
+    props.push(placeSafeProp(world, 'storeroom', w * 0.12, h * 0.5, 28));
     world.bus.emit('act1RoomCue', { cue: st.brunIsReal ? 'act1_brun_call' : 'act1_brun_call_lure' });
   }
-  if (stage === 2 && !st.letterDropped && getActiveSquadAllyId(world) === 'ilsa' && !facts.includes('act1.ilsa.letter.read')) {
+  const wantsLetter = (!st.letterDropped || st.legacyLetterRetry) && stage >= 2;
+  if (wantsLetter && getActiveSquadAllyId(world) === 'ilsa' && !facts.includes('act1.ilsa.letter.read')) {
     st.letterDropped = true;
-    st.props.push({ kind: 'ilsa_letter', x: w * 0.42, y: h * 0.62, hold: 0, done: false });
+    st.legacyLetterRetry = false;
+    props.push(placeSafeProp(world, 'ilsa_letter', w * 0.42, h * 0.62, 20));
+  }
+
+  if (props.length > 0) {
+    st.rooms[roomKey] = { props, revealed: false };
   }
 }
 
@@ -177,27 +202,29 @@ function roomIsQuiet(world: World): boolean {
 
 function spawnLia(world: World, x: number, y: number): void {
   const st = ensureState(world);
-  const lia = createEnemy(world.allocId(), 'feinter', { x, y }, Math.max(1, world.room.floorNumber), rngFor(world, 'lia_body'));
+  const pos = findSafeArenaPosition(world.room, x, y, 22, world.room.playerSpawn);
+  const lia = createEnemy(world.allocId(), 'feinter', pos, Math.max(1, world.room.floorNumber), rngFor(world, 'lia_body'));
   lia.hp = 1;
   lia.echoName = {
     nameId: LIA_NAME_ID,
     waverRemaining: ECHO_NAME_RULES.waverSec - ECHO_NAME_RULES.waverGraceSec - 0.05,
     recognizeSec: 0,
     wavered: true,
-    anchorX: x,
-    anchorY: y,
+    anchorX: pos.x,
+    anchorY: pos.y,
   };
   world.enemies.push(lia);
   st.liaEnemyId = lia.id;
-  st.liaRoomNumber = world.room.roomNumber;
+  st.liaRoomKey = getAct1RoomKey(world);
 }
 
 /** Lía never times out while she wavers; she leaves only by resting or by a blow. */
 function tickLia(world: World, storage?: RunSaveStorageLike | null): void {
   const st = world.runtime.act1Rooms;
   if (!st || st.liaEnemyId === null) return;
-  if (st.liaRoomNumber !== world.room.roomNumber) {
+  if (st.liaRoomKey !== getAct1RoomKey(world)) {
     st.liaEnemyId = null;
+    st.liaRoomKey = null;
     return;
   }
   const lia = world.enemies.find((e) => e.id === st.liaEnemyId);
@@ -207,13 +234,15 @@ function tickLia(world: World, storage?: RunSaveStorageLike | null): void {
     return;
   }
   st.liaEnemyId = null;
+  st.liaRoomKey = null;
   const rested = getNarrativeMemory(storage).restedNames.includes(LIA_NAME_ID);
   recordStoryFact(world, rested ? 'act1.lia.rested' : 'act1.lia.finished', storage);
 }
 
-function revealProps(world: World, st: Act1RoomsRunState): void {
-  st.propsRevealed = true;
-  for (const p of st.props) {
+function revealProps(world: World, st: Act1RoomsRunState, roomEntry: Act1RoomState): void {
+  roomEntry.revealed = true;
+  for (const p of roomEntry.props) {
+    if (p.done) continue;
     if (p.kind === 'lia_door') {
       st.liaVoiceTimer = 0;
       st.liaVoicesLeft = ACT1_ROOM_RULES.liaVoiceRepeats;
@@ -226,7 +255,8 @@ function placeLiaPlate(world: World, door: Act1Prop, storage?: RunSaveStorageLik
   if (getNarrativeMemory(storage).knownNames.includes(LIA_NAME_ID)) return;
   const names = ensureEchoNamesRunState(world);
   if (names.plate) return;
-  names.plate = { nameId: LIA_NAME_ID, x: world.room.width * 0.55, y: door.y + 60 };
+  const pos = findSafeArenaPosition(world.room, world.room.width * 0.55, door.y + 60, 22, world.room.playerSpawn);
+  names.plate = { nameId: LIA_NAME_ID, x: pos.x, y: pos.y };
 }
 
 function useProp(world: World, st: Act1RoomsRunState, p: Act1Prop, storage?: RunSaveStorageLike | null): void {
@@ -240,19 +270,20 @@ function useProp(world: World, st: Act1RoomsRunState, p: Act1Prop, storage?: Run
     world.spawnFloatingText(p.x, p.y - 30, `${ACT1_TEXTS.batteryCut} ${st.switchesCut}/${ACT1_ROOM_RULES.switchesNeeded}`, ui, 'callout', 1.05);
   } else if (p.kind === 'ilsa_letter') {
     recordStoryFact(world, 'act1.ilsa.letter.read', storage);
-    ACT1_TEXTS.ilsaLetter.forEach((line, i) => {
-      world.spawnFloatingText(world.room.width * 0.5, world.room.height * 0.36 + i * 22, line, ui, 'callout', 0.95);
-    });
+    st.activeLetterSec = ACT1_ROOM_RULES.letterReadSec;
   } else if (st.brunIsReal) {
     recordStoryFact(world, 'act1.brun.saved', storage);
-    world.pickups.push(createPickup(world.allocId(), 'vitality', p.x + 40, p.y, 0, 0, 1));
+    const pos = findSafeArenaPosition(world.room, p.x + 40, p.y, 18, world.room.playerSpawn);
+    world.pickups.push(createPickup(world.allocId(), 'vitality', pos.x, pos.y, 0, 0, 1));
   } else {
     recordStoryFact(world, 'act1.brun.lure', storage);
     const rng = rngFor(world, 'lure');
     const floor = Math.max(1, world.room.floorNumber);
-    world.enemies.push(createEnemy(world.allocId(), 'resonante_portavoz', { x: p.x + 30, y: p.y }, floor, rng));
+    const leadPos = findSafeArenaPosition(world.room, p.x + 30, p.y, 22, world.room.playerSpawn);
+    world.enemies.push(createEnemy(world.allocId(), 'resonante_portavoz', leadPos, floor, rng));
     for (let i = 0; i < ACT1_ROOM_RULES.lureExtraEnemies; i++) {
-      world.enemies.push(createEnemy(world.allocId(), 'swarmer', { x: p.x + 70, y: p.y - 50 + i * 100 }, floor, rng));
+      const addPos = findSafeArenaPosition(world.room, p.x + 70, p.y - 50 + i * 100, 20, leadPos);
+      world.enemies.push(createEnemy(world.allocId(), 'swarmer', addPos, floor, rng));
     }
   }
 }
@@ -264,15 +295,19 @@ function holdSecFor(kind: Act1PropKind): number {
   return 0;
 }
 
-/** Solo tick: reveals the room's props once it is clear, then lets the squad use them by standing close. */
+/** Solo tick: advances letter timer, reveals active room's props once clear, and lets the player interact. */
 export function updateAct1RoomsSystem(world: World, dt: number, storage?: RunSaveStorageLike | null): void {
   const st = world.runtime.act1Rooms;
   if (!st || dt <= 0 || world.netRole !== 'solo') return;
+  if (st.activeLetterSec > 0) {
+    st.activeLetterSec = Math.max(0, st.activeLetterSec - dt);
+  }
   tickLia(world, storage);
-  if (st.props.length === 0 || !world.room.exitGate.unlocked) return;
-  if (!st.propsRevealed) revealProps(world, st);
+  const roomEntry = getActiveRoomEntry(world, true);
+  if (!roomEntry || roomEntry.props.length === 0 || !world.room.exitGate.unlocked) return;
+  if (!roomEntry.revealed) revealProps(world, st, roomEntry);
 
-  for (const p of st.props) {
+  for (const p of roomEntry.props) {
     if (p.done) continue;
     if (p.kind === 'lia_door') {
       placeLiaPlate(world, p, storage);
@@ -281,7 +316,16 @@ export function updateAct1RoomsSystem(world: World, dt: number, storage?: RunSav
         if (st.liaVoiceTimer <= 0) {
           st.liaVoiceTimer = ACT1_ROOM_RULES.liaVoiceIntervalSec;
           st.liaVoicesLeft -= 1;
-          world.spawnFloatingText(p.x, p.y - 34, `${ACT1_TEXTS.liaSpeakerLabel}: ${ACT1_TEXTS.liaVoice}`, getPalette(world.room.biomeId).ui, 'callout', 1.0);
+          world.spawnFloatingText(
+            p.x,
+            p.y - 34,
+            `${ACT1_TEXTS.liaSpeakerLabel}: ${ACT1_TEXTS.liaVoice}`,
+            getPalette(world.room.biomeId).ui,
+            'callout',
+            1.0,
+            0,
+            LIA_VOICE_VISIBLE_SEC,
+          );
         }
       }
     }

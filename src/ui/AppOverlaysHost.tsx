@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import type { FriendChallenge } from '../core/challenge';
+import { CONTEXT_LOSS_NOTICE_TEXT } from '../core/controller/controllerContextLoss';
 import type { GameController } from '../core/GameController';
 import type { Profile } from '../core/profile';
 import type { HudSnapshot } from '../core/types';
+import { Act1LetterOverlay } from './Act1LetterOverlay';
 import { BossIntroOverlay } from './BossIntroOverlay';
 import { BuildInspectorDrawer, type InspectorMainTab } from './BuildInspectorDrawer';
 import { CharacterCustomizer } from './CharacterCustomizer';
@@ -240,6 +242,10 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
         <SquadHud hud={hud} compactMobile={mobileLayout.isMobileCompactHud} />
       )}
 
+      {hud?.phase === 'playing' && hud.act1Letter && (
+        <Act1LetterOverlay letter={hud.act1Letter} mobileLayout={mobileLayout} />
+      )}
+
       {controller && (
         <RadioCommsOverlay
           controller={controller}
@@ -366,6 +372,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
           onSetLowQualityLighting={(low) => controller?.setLowQualityLighting(low)}
           onSetBloomQuality={(quality) => controller?.setBloomQuality(quality)}
           onSetGraphicsQuality={(quality) => controller?.setGraphicsQuality(quality)}
+          onSetRendererBackend={(backend) => { void controller?.setRendererBackend(backend); }}
           onSetMasterVolume={(volume) => controller?.setMasterVolume(volume)}
           onSetMusicVolume={(volume) => controller?.setMusicVolume(volume)}
           onSetSfxVolume={(volume) => controller?.setSfxVolume(volume)}
@@ -382,6 +389,19 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
       )}
 
       {showCodex && <CodexModal onClose={() => onSetShowCodex(false)} />}
+
+      {hud?.contextLost && (
+        <div
+          data-testid="webgl-context-loss-notice"
+          role="status"
+          aria-live="assertive"
+          className="pointer-events-none fixed inset-x-0 top-1/2 -translate-y-1/2 z-50 flex justify-center px-4 select-none"
+        >
+          <div className="y2k-cut-sm border border-[#c9973e] bg-[#090b10]/95 px-5 py-2.5 font-mono text-sm font-bold tracking-wider text-[#e5dfd2] shadow-2xl">
+            {CONTEXT_LOSS_NOTICE_TEXT}
+          </div>
+        </div>
+      )}
 
       <Toast text={toast} />
       <OfflineIndicator />

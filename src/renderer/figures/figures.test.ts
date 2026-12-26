@@ -8,7 +8,7 @@ import { PLAYER_THREAT_HEX } from '../../data/visualPalette';
 import { ACT1_CAST, createLineupStage } from '../../debug/lineup/act1Cast';
 import { LINEUP_POSES } from '../../debug/lineup/lineupRequest';
 import { createPlayer } from '../../entities/Player';
-import { createAct1RoomsRunState } from '../../systems/act1RoomsSystem';
+import { createAct1RoomsRunState, getAct1RoomKey } from '../../systems/act1RoomsSystem';
 import { HERO_FALL_SEC, resolveHeroPose } from '../atlas/heroBody';
 import { drawAct1RoomProp } from '../layers/act1RoomsLayer';
 import { lightnessOf, withLightness } from './figureColor';
@@ -86,11 +86,12 @@ test('a pose follows the simulation timers and a warning is never hidden', () =>
 test('the closed storeroom looks the same whoever calls, and Brun is only behind a real voice', () => {
   const door = (brunIsReal: boolean, done: boolean): string => {
     const world = new World(new EventBus<GameEvents>(), 'STOREROOM');
+    world.route.currentNodeId = 'r0';
+    const key = getAct1RoomKey(world)!;
     world.runtime.act1Rooms = {
       ...createAct1RoomsRunState('STOREROOM'),
       brunIsReal,
-      propsRevealed: true,
-      props: [{ kind: 'storeroom', x: 200, y: 200, hold: 0, done }],
+      rooms: { [key]: { revealed: true, props: [{ kind: 'storeroom', x: 200, y: 200, hold: 0, done }] } },
     };
     return record((ctx) => drawAct1RoomProp(ctx, world, 0, 0)).ops;
   };
