@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 1 | (earlier milestone) | Done | not recorded here | Finished before this file existed |
 | 2 | Identity and Act 1 recorded events | Done | #101 | Title, single Architect, recorded room events |
-| 3 | Visual bible | In review | PR_LINK | `docs/art/VISUAL_BIBLE.md` and the `?lineup=act1` sheet |
+| 3 | Visual bible | In review | #102 | `docs/art/VISUAL_BIBLE.md` and the `?lineup=act1` sheet |
 | 4 | Atlas bake | Pending | | |
 | 5 | Act 1 character redesign | Pending | | |
 | 6 | Impact table | Pending | | |
