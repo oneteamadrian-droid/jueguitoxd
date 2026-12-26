@@ -1,7 +1,7 @@
 # Visual bible: Act 1 cast
 
 Rules for the characters, applied in milestones 4 (atlas bake) and 5 (redesign). Every rule can be checked on the lineup sheet.
-"Now" figures were measured with that sheet at the end of M5. Later acts follow the same targets.
+"Now" values were measured with that sheet at the end of M5; the sizes are those measures times the shared actor scale (section 6) and have not been measured again. Later acts follow the same targets.
 
 ## 1. How to measure
 
@@ -29,30 +29,30 @@ Floor: L 6 (median of the room; the central landmark reaches L 33). Ink outline:
 
 | Character | Drawn by (`src/renderer/figures/`) | Hit radius | Body W×H | Mean L | p90 L |
 |---|---|---|---|---|---|
-| Hero | `heroFigure.ts`, `heroGear.ts` | 16 | 63×74 | 44 | 82 |
-| Ilsa | `allyFigures.ts` | 14 | 47×64 | 40 | 69 |
-| Teo | `allyFigures.ts` | 14 | 41×60 | 37 | 68 |
-| Brun | `brunFigure.ts` | none | 59×55, crates included | 35 | 62 |
-| Lía | `nameFigures.ts` | 19 | 47×72 | 64 | 79 |
-| Eco de Ilsa | `allyFigures.ts`, Name look | 19 | 49×74 | 64 | 82 |
-| Eco de Teo | `allyFigures.ts`, Name look | 19 | 49×68 | 61 | 83 |
-| Repetidor with a Name | `nameFigures.ts` | 17 | 50×71 | 64 | 81 |
-| Repetidor without a Name | `nameFigures.ts`, Noise look | 17 | 49×65 | 20 | 42 |
-| Portavoz (luring) | `nameFigures.ts` | 18 | 37×70 | 22 | 47 |
-| Noise: feinter | `noiseSoldiers.ts` | 19 | 72×58 | 23 | 47 |
-| Noise: sniper | `noiseSoldiers.ts` | 17 | 68×69 | 21 | 38 |
-| Noise: lancer | `noiseSoldiers.ts` | 19 | 77×57 | 24 | 45 |
-| Noise: bulwark | `noiseSoldiers.ts` | 25 | 83×84 | 24 | 45 |
-| Noise: swarmer | `noiseMachines.ts` | 14 | 70×48 | 19 | 37 |
-| Noise: zigzag | `noiseSoldiers.ts` | 16 | 66×54 | 24 | 47 |
-| Noise: aegis_lancer | `noiseSoldiers.ts` | 21 | 58×65 | 26 | 48 |
-| Noise: cinder_mortar | `noiseMachines.ts` | 19 | 53×53 | 23 | 44 |
-| Noise: null_sentinel | `noiseMachines.ts` | 20 | 44×63 | 22 | 45 |
-| Noise: phase_stalker | `noiseMachines.ts` | 17 | 51×59 | 22 | 45 |
-| Noise: rift_siphon | `noiseMachines.ts` | 18 | 62×59 | 23 | 42 |
-| Noise: volatile_husk | `noiseMachines.ts` | 17 | 50×53 | 21 | 40 |
+| Hero | `heroFigure.ts`, `heroGear.ts` | 16 | 55×58 | 44 | 82 |
+| Ilsa | `allyFigures.ts` | 14 | 41×50 | 40 | 69 |
+| Teo | `allyFigures.ts` | 14 | 36×47 | 37 | 68 |
+| Brun | `brunFigure.ts` | none | 52×43, crates included | 35 | 62 |
+| Lía | `nameFigures.ts` | 19 | 41×56 | 64 | 79 |
+| Eco de Ilsa | `allyFigures.ts`, Name look | 19 | 43×58 | 64 | 82 |
+| Eco de Teo | `allyFigures.ts`, Name look | 19 | 43×53 | 61 | 83 |
+| Repetidor with a Name | `nameFigures.ts` | 17 | 44×55 | 64 | 81 |
+| Repetidor without a Name | `nameFigures.ts`, Noise look | 17 | 43×51 | 20 | 42 |
+| Portavoz (luring) | `nameFigures.ts` | 18 | 33×55 | 22 | 47 |
+| Noise: feinter | `noiseSoldiers.ts` | 19 | 63×45 | 23 | 47 |
+| Noise: sniper | `noiseSoldiers.ts` | 17 | 60×54 | 21 | 38 |
+| Noise: lancer | `noiseSoldiers.ts` | 19 | 68×44 | 24 | 45 |
+| Noise: bulwark | `noiseSoldiers.ts` | 25 | 73×66 | 24 | 45 |
+| Noise: swarmer | `noiseMachines.ts` | 14 | 62×37 | 19 | 37 |
+| Noise: zigzag | `noiseSoldiers.ts` | 16 | 58×42 | 24 | 47 |
+| Noise: aegis_lancer | `noiseSoldiers.ts` | 21 | 51×51 | 26 | 48 |
+| Noise: cinder_mortar | `noiseMachines.ts` | 19 | 47×41 | 23 | 44 |
+| Noise: null_sentinel | `noiseMachines.ts` | 20 | 39×49 | 22 | 45 |
+| Noise: phase_stalker | `noiseMachines.ts` | 17 | 45×46 | 22 | 45 |
+| Noise: rift_siphon | `noiseMachines.ts` | 18 | 55×46 | 23 | 42 |
+| Noise: volatile_husk | `noiseMachines.ts` | 17 | 44×41 | 21 | 40 |
 
-The hero row uses the default look and the Iron Vanguard class. Sizes include the light contour, weapons, crest and antenna.
+The hero row uses the default look and the Iron Vanguard class. Sizes include the light contour, weapons, crest and antenna, after the shared actor scale.
 
 ## 3. Value
 
@@ -70,8 +70,9 @@ Flat light, mean L of the body in `idle`, measured with the sheet.
 - The means count ink. A body built from plates, straps and joints has far more inner ink than the flat icons these bands were first written for (allies 38 to 46, hero 50 to 58, Names 64 to 74). Lifting the fills to reach them washed the materials out and burned the hero to white under the hybrid lamp, so M5 moved the bands down and kept their order.
 - Noise and allies keep 8 L or more between them, and so do hero and Names. Hero and allies touch: contour, crest and shape separate them.
 - **Hero.** Armour colours run from L 17 to L 66. `withLightness` lifts the big plates to L 72 whatever the player picks; the second row of plates and the cloth keep the picked colour. The light contour is fixed.
-- **Hybrid light.** The deferred filter has a soft shoulder above 0.55, so light bodies keep their plates next to a lamp.
-- **Outline.** The outer contour is a rim of at least 1.5 world px, 25 L or more above the floor. Ink stays for inner lines.
+- **Hybrid light.** The deferred filter has a soft shoulder above 0.55, so light bodies keep their plates next to a lamp. A combat mask tells it who is who: the hero and the squad have a ceiling of light, enemies have a floor and a thin contour, and glow is taken away over bodies and threats. The numbers are in `src/data/combatReadability.ts`.
+- **Floor decoration.** Grates, cables, stains and pools are drawn at `FLOOR_DECOR_ALPHA` (0.55). Obstacles, pickups, hazards and things the player can use are not.
+- **Outline.** The outer contour is a rim of at least 1.5 drawing px (about 1.2 world px after the shared scale), 25 L or more above the floor. Ink stays for inner lines.
 - **Threat.** `PLAYER_THREAT_HEX` is only L 56. In greyscale the warning needs its light edge: `DANGER_ROLE_HEX`, L 96.
 - **Hit flash.** White for 60 ms (`FEEL.hitFlash.enemySolidWhiteSec`) is the only time a body may leave its band.
 
@@ -114,21 +115,23 @@ Colour confirms the role; it never carries it alone. All values come from `src/d
 
 On screen, 50 world px are 66 px on desktop (zoom 1.32) and about 42 px on a 390 px tall phone in landscape (zoom 0.83).
 
+Every character that is not a boss shares one scale, `ACTOR_VISUAL_SCALE` in `src/data/actorScale.ts`: 0.88 wide and 0.78 tall, shrinking towards the feet. The table is in world px **after** that scale. Art is still drawn at its full numbers (divide by the scale), and `figure.size` multiplies on top. Bosses and furniture (`kind: 'prop'`) keep their own size.
+
 | Character | Height now | Target height | Target width |
 |---|---|---|---|
-| Hero | 74 with crest and contour | 64 to the top of the helmet | 48 to 64 with weapon |
-| Ilsa | 64 | 62 | 46 to 62 with shield |
-| Teo | 60 | 58, antenna included | 36 to 44 |
-| Brun | 55 with crates | 44, seated | 50 to 60 |
-| Names | 68 to 74 | 62 to 74 | 36 to 50 |
-| Light Noise (swarmer, volatile_husk, zigzag) | 48 to 54 | 40 to 54 | 48 to 70 |
-| Standard Noise | 53 to 69 | 50 to 69 | 44 to 77 |
-| Heavy Noise (bulwark) | 84 | 70 to 84 | 80 to 90 |
+| Hero | 58 with crest and contour | 50 to the top of the helmet | 42 to 56 with weapon |
+| Ilsa | 50 | 48 | 40 to 55 with shield |
+| Teo | 47 | 45, antenna included | 32 to 39 |
+| Brun | 43 with crates | 34, seated | 44 to 53 |
+| Names | 53 to 58 | 48 to 58 | 32 to 44 |
+| Light Noise (swarmer, volatile_husk, zigzag) | 37 to 42 | 31 to 42 | 42 to 62 |
+| Standard Noise | 41 to 54 | 39 to 54 | 39 to 68 |
+| Heavy Noise (bulwark) | 66 | 55 to 66 | 70 to 79 |
 
 - The contour adds about 3 px on each axis. M5 widened the Noise ranges because each figure needs its own proportions: the sniper and the null_sentinel are thin and tall on purpose, the lancer and the swarmer long and low.
 - **Hit radii do not change.** They are balance numbers. Bodies grow upwards from the feet.
 - The feet stay at `y + radius × 0.9`, where the contact shadow is drawn now.
-- Bars and plates sit above the head: `enemyTopPx` and `figureTopPx` read the `height` of the figure.
+- Bars and plates sit above the head: `enemyTopPx` and `figureTopPx` read the `height` of the figure and apply the shared scale.
 
 ## 7. Animation
 

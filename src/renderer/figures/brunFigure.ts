@@ -76,7 +76,7 @@ function paintBrun(pen: Pen, m: Motion, { home }: BrunLook): void {
   });
 }
 
-export const BRUN: Figure<BrunLook> = { id: 'brun', height: 45, radius: 14, pen: LIVING_PEN, glow: [], body: paintBrun };
+export const BRUN: Figure<BrunLook> = { id: 'brun', kind: 'friendly', height: 45, radius: 14, pen: LIVING_PEN, glow: [], body: paintBrun };
 
 export interface StoreroomLook {
   /** The same door whoever is behind it: closed, it says nothing. */
@@ -88,6 +88,7 @@ const FRAME = material(FIGURE_HEX.storeroomFrame, 'rust', 0.9);
 
 export const STOREROOM: Figure<StoreroomLook> = {
   id: 'storeroom',
+  kind: 'prop',
   height: 78,
   radius: 14,
   pen: { rim: FIGURE_HEX.storeroomFrame, ink: FIGURE_HEX.ink, rimWidth: 1 },

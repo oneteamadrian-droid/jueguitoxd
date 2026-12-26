@@ -1,6 +1,6 @@
 import type { PlayerEntity } from '../../core/types';
 import type { HeroVisualProfile } from '../../data/relics';
-import { FOOT_RATIO } from '../atlas/figureBodies';
+import { compactAround, FOOT_RATIO } from '../atlas/compactActor';
 import { HERO_GRIP_Y, HERO_HEAD_Y, HERO_SHOULDER_Y } from '../figures/heroFigure';
 import { INK } from './drawUtils';
 
@@ -43,6 +43,7 @@ export function drawHeroTransformBack(
     ctx.save();
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.4;
+    compactAround(ctx, 0, feet);
     for (const side of [-1, 1]) {
       ctx.save();
       ctx.translate(side * 8, feet + HERO_SHOULDER_Y + 3);
@@ -66,6 +67,7 @@ export function drawHeroTransformBack(
   // 3. Rotating broken runic halo behind helmet
   if (traits.halo) {
     ctx.save();
+    compactAround(ctx, 0, feet);
     ctx.translate(0, feet + HERO_HEAD_Y);
     ctx.rotate(clock * 1.4);
     for (let q = 0; q < 4; q++) {
@@ -102,6 +104,7 @@ export function drawHeroTransformFront(
     ctx.fillStyle = traits.accentColor;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.2;
+    compactAround(ctx, 0, feet);
     ctx.translate(1.5, feet + HERO_HEAD_Y + 9);
     for (const side of [-1, 1]) {
       ctx.beginPath();
@@ -120,6 +123,7 @@ export function drawHeroTransformFront(
     const facingLeft = Math.cos(p.aimAngle) < 0;
     const pulse = 0.75 + 0.25 * Math.sin(clock * 12);
     ctx.save();
+    compactAround(ctx, 0, feet);
     ctx.translate(0, feet + HERO_GRIP_Y);
     ctx.rotate(p.aimAngle);
     if (facingLeft) ctx.scale(1, -1);

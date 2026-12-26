@@ -2,6 +2,7 @@
  * Pure pixel work of the actor bake: from the painted body to its normal, emission and hit-flash channels.
  * Works on raw RGBA buffers, so it runs without a DOM.
  */
+import type { ActorSide } from './bakedBody';
 
 /** Below this luma a pixel is an ink line: it separates plates and stays dark in the hit flash. */
 const INK_LUMA = 20;
@@ -10,6 +11,8 @@ const GLOW_COLOR_DISTANCE = 30;
 const BODY_BEVEL_PX = 9;
 const PLATE_BEVEL_PX = 3.5;
 const MAX_SLOPE = 1.7;
+/** Eyes and visors count half in the silhouette, so part of their own bloom gets through. */
+const GLOW_IN_SILHOUETTE = 0.5;
 
 export interface PixelBox {
   readonly x: number;
@@ -78,6 +81,17 @@ export interface BodyChannels {
   readonly emission: Uint8ClampedArray;
   /** White wherever the body is not ink: drawn over the colour as the hit flash. */
   readonly flash: Uint8ClampedArray;
+}
+
+/** Flat shape of a body for the combat mask: enemies in green, the squad in blue. */
+export function buildSilhouette({ normal, emission }: Pick<BodyChannels, 'normal' | 'emission'>, side: ActorSide): Uint8ClampedArray {
+  const mask = new Uint8ClampedArray(normal.length);
+  const channel = side === 'enemy' ? 1 : 2;
+  for (let o = 0; o < mask.length; o += 4) {
+    mask[o + channel] = 255;
+    mask[o + 3] = normal[o + 3] * (emission[o + 3] > 0 ? GLOW_IN_SILHOUETTE : 1);
+  }
+  return mask;
 }
 
 /** Builds the half-resolution channels of one painted box. `scale` is the bake resolution in px per world px. */

@@ -10,6 +10,7 @@ const NAME_GLOW = [FIGURE_HEX.nameCut];
 function ilsaFigure(id: string, radius: number, echo: boolean): Figure<PersonLook> {
   return {
     id,
+    kind: echo ? undefined : 'friendly',
     height: 64,
     size: 0.9,
     radius,
@@ -36,6 +37,7 @@ function ilsaFigure(id: string, radius: number, echo: boolean): Figure<PersonLoo
 function teoFigure(id: string, radius: number, echo: boolean): Figure<PersonLook> {
   return {
     id,
+    kind: echo ? undefined : 'friendly',
     height: 60,
     size: 0.9,
     radius,

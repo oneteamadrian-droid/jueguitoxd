@@ -11,6 +11,7 @@ interface RelicBuildBarProps {
   drawerOpen: boolean;
   onToggleDrawer: () => void;
   onToggleRouteMap?: () => void;
+  onTacticalPing?: () => void;
 }
 
 /**
@@ -27,6 +28,7 @@ export const RelicBuildBar: React.FC<RelicBuildBarProps> = React.memo(({
   drawerOpen,
   onToggleDrawer,
   onToggleRouteMap,
+  onTacticalPing,
 }) => {
   const totalRelicStacks = relics.reduce((sum, r) => sum + r.stacks, 0);
   const totalSynergies = tagSynergies.length + activeSynergiesCount;
@@ -86,6 +88,22 @@ export const RelicBuildBar: React.FC<RelicBuildBarProps> = React.memo(({
         >
           <span className="text-[#c9973e]">[M]</span>
           <span>RUTA</span>
+        </button>
+      )}
+
+      {onTacticalPing && (
+        <button
+          type="button"
+          data-testid="quick-tactical-ping-btn"
+          onClick={(e) => {
+            e.currentTarget.blur();
+            onTacticalPing();
+          }}
+          title="Ping táctico [V]"
+          className="pointer-events-auto y2k-cut-sm inline-flex items-center gap-1 px-2 py-1 bg-[#0e1015]/92 border border-[#4a4e59] hover:border-[#c9973e] text-[#dad5c7] hover:text-[#fde047] font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer"
+        >
+          <span className="text-[#c9973e]">[V]</span>
+          <span>PING</span>
         </button>
       )}
     </div>

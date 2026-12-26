@@ -2,7 +2,8 @@ import React from 'react';
 import type { ExitDirection, HudSnapshot } from '../../core/types';
 import type { MobileLayoutState } from '../mobile/viewportLayout';
 import { InteractionPrompts } from './InteractionPrompts';
-import { RunSynergyHudBadge } from './RunSynergyHudBadge';
+import { BUILD_CHIPS_MAX } from '../../data/hudLayout';
+import { BuildChipRow } from './BuildChipRow';
 import { StageMinimap } from '../StageMinimap';
 import { resolveBossPhaseNotches } from '../../systems/crucibleHudLogic';
 
@@ -261,9 +262,11 @@ export const MobileCompactHud: React.FC<MobileCompactHudProps> = React.memo(({
 
       {/* Compact corner stage minimap & active Run Fantasy / Catalyst badge on mobile */}
       <div className="w-full flex items-start justify-between gap-1 mt-1">
-        <RunSynergyHudBadge
+        <BuildChipRow
           synergies={hud.runSynergies}
+          decisions={hud.decisions}
           hp={hud.hp}
+          max={BUILD_CHIPS_MAX.mobile}
           onOpenInspector={onToggleBuildDrawer}
         />
         {hud.stageMinimap && !boss && (

@@ -13,6 +13,9 @@ export interface BodyCell {
   readonly originY: number;
 }
 
+/** Whose silhouette it is in the combat mask. */
+export type ActorSide = 'friendly' | 'enemy';
+
 export interface BakedBody<T> {
   /** Every input that changes the picture, except frame and facing: two bodies with the same key share frames. */
   readonly key: string;
@@ -30,6 +33,8 @@ export interface BakedBody<T> {
   readonly turnsWhole?: boolean;
   /** Colours that give off light: pixels painted in them go to the emission channel. */
   readonly glow: readonly string[];
+  /** Without a side the body is scenery and stays out of the combat mask. */
+  readonly side?: ActorSide;
   paint(ctx: CanvasRenderingContext2D, subject: T, clockSec: number, facingRad: number): void;
 }
 

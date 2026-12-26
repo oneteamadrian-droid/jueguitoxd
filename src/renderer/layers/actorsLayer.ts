@@ -2,6 +2,7 @@ import { PET_CONFIGS } from '../../core/config';
 import type { PetEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { getHeroVisualTraits } from '../../data/relics';
+import { compactAround } from '../atlas/compactActor';
 import { figureTopPx } from '../atlas/figureBodies';
 import { drawHeroBody, resolveHeroPose } from '../atlas/heroBody';
 import type { PoseState } from '../figures/figurePose';
@@ -11,6 +12,9 @@ import { drawContactShadow, INK, lerp } from './drawUtils';
 import { computePlayerVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { drawHeroTransformBack, drawHeroTransformFront } from './heroTransformLayer';
 import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
+
+/** Where the shadow of a pet touches the floor, below its centre. */
+const PET_FOOT_Y = 10;
 
 export function drawPet(ctx: CanvasRenderingContext2D, pet: PetEntity, alpha: number): void {
   const px = lerp(pet.prevX, pet.x, alpha);
@@ -22,9 +26,10 @@ export function drawPet(ctx: CanvasRenderingContext2D, pet: PetEntity, alpha: nu
   ctx.translate(px, py);
 
   const shadowScale = 1 - bob * 0.04;
-  drawContactShadow(ctx, 0, 10, 11.5 * shadowScale, 4.6 * shadowScale, 0.7);
+  drawContactShadow(ctx, 0, PET_FOOT_Y, 11.5 * shadowScale, 4.6 * shadowScale, 0.7);
 
   ctx.translate(0, -bob);
+  compactAround(ctx, 0, PET_FOOT_Y);
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3;
 

@@ -5,6 +5,7 @@
  * - Pre-baked cached tint/vignette per sub-biome family (`bastion`, `foundry`, `crown`) cross-faded over 0.6s.
  * - Zero-alloc weather particles (<= 0.35 opacity), furnace heat shimmer, water lightning flash, 260ms N/S/E/W wipe.
  */
+import { fitInTopStrip } from '../../data/hudLayout';
 import type { World } from '../../core/World';
 import { REGION_CELL, TERRAIN_SURFACE_CODE } from '../../core/worldRegion/worldRegionTypes';
 import {
@@ -285,7 +286,7 @@ export function drawDirectionalWipeAndToasts(ctx: CanvasRenderingContext2D, atmo
   if (toastText && toastTimer > 0) {
     const isBoss = Boolean(atmo.bossRevealToast);
     const w = Math.min(360, Math.max(210, toastText.length * 10 + 48));
-    const h = 30; const x = (viewW - w) * 0.5; const y = isBoss ? 42 : 44;
+    const h = 30; const x = (viewW - w) * 0.5; const y = fitInTopStrip(isBoss ? 42 : 44, h, viewH);
     ctx.globalAlpha = Math.min(1, toastTimer / 0.35);
     ctx.fillStyle = 'rgba(7, 9, 15, 0.84)'; ctx.fillRect(x, y, w, h);
     ctx.strokeStyle = isBoss ? '#f59e0b' : '#38bdf8'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);

@@ -3,6 +3,7 @@
  * for the archetypes of later acts that still have no figure.
  */
 import type { EnemyArchetype, EnemyEntity } from '../../core/types';
+import { ACTOR_VISUAL_SCALE } from '../../data/actorScale';
 import { ECHO_NAME_LIST, type EchoNameId } from '../../data/echoNames';
 import { FEEL } from '../../data/feel';
 import { HIT_FLASH_HEX } from '../../data/visualPalette';
@@ -16,7 +17,8 @@ import { drawElitePhysicalGear } from '../layers/enemyArticulatedGear';
 import { drawAggressiveEnemy } from '../layers/enemySilhouettesLayer';
 import { isLureGlitching, isLuring } from '../layers/resonantesLayer';
 import type { BodyPlacement } from './actorAtlas';
-import { queueLiveActor } from './actorFrameQueue';
+import { queueLiveActor, type LiveVolume } from './actorFrameQueue';
+import { compactActorY, compactAround, FOOT_RATIO } from './compactActor';
 import { drawFigure, figureTopPx, type Figure, type FigureDraw } from './figureBodies';
 
 type FigurePlace = Omit<BodyPlacement, 'facing' | 'flash' | 'clock'>;
@@ -64,7 +66,8 @@ export function hasPaintedFigure(archetype: EnemyArchetype): boolean {
 /** World px from the centre of an enemy to the top of its head: bars and plates go above it. */
 export function enemyTopPx(e: EnemyEntity): number {
   const figure = resolveEnemyFigure(e, 0);
-  return figure ? figureTopPx(figure, e.radius) : e.radius;
+  if (figure) return figureTopPx(figure, e.radius);
+  return e.isBoss ? e.radius : -compactActorY(-e.radius, e.radius * FOOT_RATIO);
 }
 
 /** Heading of the shield for those whose shield is a rule, and the hero for everyone else. */
@@ -72,6 +75,14 @@ function resolveLook(e: EnemyEntity, toPlayerX: number, toPlayerY: number): numb
   if (e.archetype === 'aegis_lancer' && e.verbState?.shieldFacingAngle !== undefined) return e.verbState.shieldFacingAngle;
   if (e.attackState === 'windup' || e.attackState === 'active') return e.telegraphAngle;
   return Math.atan2(toPlayerY, toPlayerX);
+}
+
+/** Round volume of a body painted live, in world px around its centre. */
+export function liveVolume(e: EnemyEntity): LiveVolume {
+  const half = e.radius * (e.isBoss ? 1.65 : 1.5);
+  if (e.isBoss) return { halfWidth: half, top: half * -1.1, bottom: half * 0.9 };
+  const footY = e.radius * FOOT_RATIO;
+  return { halfWidth: half * ACTOR_VISUAL_SCALE.width, top: compactActorY(half * -1.1, footY), bottom: compactActorY(half * 0.9, footY) };
 }
 
 /**
@@ -96,13 +107,22 @@ export function drawEnemyBody(
     // An echo is somebody: it wears no trophies.
     if (e.fallenEchoAllyId || pose.pose === 'fall') return;
     ctx.save();
-    ctx.translate(0, e.radius * 1.02 - figureTopPx(figure, e.radius));
+    // The gear is drawn around a round body: its top goes where the head is.
+    ctx.translate(0, -figureTopPx(figure, e.radius));
+    ctx.scale(ACTOR_VISUAL_SCALE.width, ACTOR_VISUAL_SCALE.height);
+    ctx.translate(0, e.radius * 1.02);
     drawElitePhysicalGear(ctx, e, e.radius, place.clock, isHitFlash);
     ctx.restore();
     return;
   }
-  drawAggressiveEnemy(ctx, e, isHitFlash ? HIT_FLASH_HEX : fill, toPlayerX, toPlayerY, place.clock, isHitFlash);
-  queueLiveActor(place.x, place.y, e.radius * (e.isBoss ? 1.65 : 1.5));
+  const paint = (target: CanvasRenderingContext2D): void => {
+    target.save();
+    if (!e.isBoss) compactAround(target, 0, e.radius * FOOT_RATIO);
+    drawAggressiveEnemy(target, e, isHitFlash ? HIT_FLASH_HEX : fill, toPlayerX, toPlayerY, place.clock, isHitFlash);
+    target.restore();
+  };
+  paint(ctx);
+  queueLiveActor(place, liveVolume(e), paint);
 }
 
 /** A Name that rests: stands still and leaves from the feet up. `name` is the full name the cue carries. */

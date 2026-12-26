@@ -1,13 +1,13 @@
 /**
  * Actor atlas: paints each frame of a body once and then only copies it.
  *
- * One sheet per baked frame holds four channels: colour at full resolution on the left; normals, emission and hit
- * flash at half resolution on the right. Sheets are baked the first time they are needed, a few per frame, and the
+ * One sheet per baked frame holds five channels: colour at full resolution on the left; normals, emission, hit flash
+ * and silhouette at half resolution on the right. Sheets are baked the first time they are needed, a few per frame, and the
  * least recently used ones leave when the memory cap is reached. While a frame waits for its turn the caller paints
  * the body live, so nobody ever disappears.
  */
-import { facingAngle, resolveBakeScale, selectFacing, selectFrame, type BakedBody } from './bakedBody';
-import { buildBodyChannels, findPaintedBox } from './bakeChannels';
+import { facingAngle, resolveBakeScale, selectFacing, selectFrame, type ActorSide, type BakedBody } from './bakedBody';
+import { buildBodyChannels, buildSilhouette, findPaintedBox } from './bakeChannels';
 import { clearActorQueue, isSheetQueued, queueBakedActor } from './actorFrameQueue';
 import { SheetCache } from './sheetCache';
 
@@ -27,6 +27,7 @@ export interface ActorSheet {
   readonly worldWidth: number;
   readonly worldHeight: number;
   readonly glows: boolean;
+  readonly side: ActorSide | null;
 }
 
 export interface BodyPlacement {
@@ -112,6 +113,7 @@ function bakeSheet<T>(body: BakedBody<T>, subject: T, clock: number, facing: num
   blitHalf(image, channels.normal, channels.width, channels.height, box.width, 0);
   blitHalf(image, channels.emission, channels.width, channels.height, box.width, channels.height);
   blitHalf(image, channels.flash, channels.width, channels.height, box.width + channels.width, 0);
+  if (body.side) blitHalf(image, buildSilhouette(channels, body.side), channels.width, channels.height, box.width + channels.width, channels.height);
   ctx.putImageData(image, 0, 0);
   bakeCount += 1;
   return {
@@ -123,17 +125,21 @@ function bakeSheet<T>(body: BakedBody<T>, subject: T, clock: number, facing: num
     worldWidth: box.width / bakeScale,
     worldHeight: box.height / bakeScale,
     glows: channels.emission.some((value) => value > 0),
+    side: body.side ?? null,
   };
 }
 
+export type SheetChannel = 'normal' | 'emission' | 'flash' | 'silhouette';
+
 /** Copies one half-resolution channel to the body box around (x, y), under the current transform. */
 export function drawSheetChannel(
-  ctx: CanvasRenderingContext2D, sheet: ActorSheet, channel: 'normal' | 'emission' | 'flash', x = 0, y = 0, scaleX = 1, scaleY = 1,
+  ctx: CanvasRenderingContext2D, sheet: ActorSheet, channel: SheetChannel, x = 0, y = 0, scaleX = 1, scaleY = 1,
 ): void {
   const w = sheet.width / 2;
   const h = sheet.height / 2;
-  const sx = channel === 'flash' ? sheet.width + w : sheet.width;
-  ctx.drawImage(sheet.canvas, sx, channel === 'emission' ? h : 0, w, h, x + sheet.left * scaleX, y + sheet.top * scaleY, sheet.worldWidth * scaleX, sheet.worldHeight * scaleY);
+  const sx = channel === 'flash' || channel === 'silhouette' ? sheet.width + w : sheet.width;
+  const sy = channel === 'emission' || channel === 'silhouette' ? h : 0;
+  ctx.drawImage(sheet.canvas, sx, sy, w, h, x + sheet.left * scaleX, y + sheet.top * scaleY, sheet.worldWidth * scaleX, sheet.worldHeight * scaleY);
 }
 
 function bakeInto<T>(key: string, body: BakedBody<T>, subject: T, frame: number, facingIndex: number): ActorSheet | null {
@@ -194,6 +200,7 @@ export function drawBakedBody<T>(
   }
   const turn = body.turnsWhole ? place.facing - facing : 0;
   const flash = place.flash ?? 0;
+  const opacity = ctx.globalAlpha;
   const isolated = turn !== 0 || flash > 0;
   if (isolated) ctx.save();
   if (turn !== 0) ctx.rotate(turn);
@@ -203,6 +210,6 @@ export function drawBakedBody<T>(
     drawSheetChannel(ctx, sheet, 'flash');
   }
   if (isolated) ctx.restore();
-  queueBakedActor(actor, sheet, place, turn);
+  queueBakedActor(actor, sheet, place, turn, opacity);
   return true;
 }

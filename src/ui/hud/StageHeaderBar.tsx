@@ -184,7 +184,7 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
   }
 
   return (
-    <div className="flex flex-col items-center gap-1.5">
+    <div className="flex flex-col items-center gap-1.5 max-w-full">
       <div className="y2k-frame px-3 sm:px-4 py-1.5 text-center">
         <div className="flex items-center justify-center gap-1.5 font-mono-tabular font-bold text-[11px] sm:text-xs tracking-[0.14em] uppercase text-[#e5dfd2] whitespace-nowrap">
           {isBonusRoom ? (
@@ -256,19 +256,14 @@ export const StageHeaderBar: React.FC<StageHeaderBarProps> = React.memo(({
       {roomMutator && roomMutator.showBanner && (
         <div
           data-testid="room-mutator-banner"
-          className="y2k-cut-sm px-3.5 py-1.5 bg-[#0a0b0e]/96 border text-center"
+          className="y2k-cut-sm max-w-full px-3 py-1 bg-[#0a0b0e]/96 border text-[10px] font-mono text-[#dad5c7] truncate"
           style={{ borderColor: roomMutator.accentColor }}
         >
-          <div
-            className="text-[10px] font-mono font-bold uppercase tracking-[0.18em]"
-            style={{ color: roomMutator.accentColor }}
-          >
+          <span className="font-bold uppercase tracking-[0.12em]" style={{ color: roomMutator.accentColor }}>
             {roomMutator.icon} {roomMutator.name}
-          </div>
-          <div className="text-[10px] font-mono text-[#dad5c7] mt-0.5">
-            {roomMutator.shortDesc}
-            {roomMutator.rewardLabel ? ` // Recompensa: ${roomMutator.rewardLabel}` : ''}
-          </div>
+          </span>{' '}
+          {roomMutator.shortDesc}
+          {roomMutator.rewardLabel ? ` // Recompensa: ${roomMutator.rewardLabel}` : ''}
         </div>
       )}
     </div>

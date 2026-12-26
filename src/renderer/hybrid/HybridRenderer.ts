@@ -27,24 +27,11 @@ import {
   resolveHybridFallbackCanvas,
 } from './hybridFallbackHelper';
 import { createDeferredLightingFilter, type DeferredLightingFilterHandle } from './deferredLightingFilter';
-import {
-  clearRoomEmissiveBakeCache,
-  createEmissiveBufferState,
-  disposeEmissiveBufferState,
-  ensureEmissiveBufferSurface,
-  renderEmissiveBufferFrame,
-} from './emissiveBufferPass';
+import { createGlowGuardFilter } from './glowGuardFilter';
 import { createGpuLivingWorldLayer, type GpuLivingWorldLayerHandle } from './gpuLivingWorldLayer';
+import { HybridChannels } from './hybridChannels';
 import { createParallaxAbyssLayer, type ParallaxAbyssLayerHandle } from './parallaxAbyssLayer';
 import { createHybridPostFx, resolveDefaultBloomQuality, type HybridPostFxPipeline } from './postFxFilters';
-import {
-  clearRoomNormalMapBakeCache,
-  createNormalBufferState,
-  disposeNormalBufferState,
-  ensureNormalBufferSurface,
-  renderNormalBufferFrame,
-} from './roomNormalMapBake';
-
 import { WebGLHealth, type WebGLFailure } from './webglHealth';
 
 export type HybridRuntimeFallbackReason = WebGLFailure | 'pixi_init_failed';
@@ -58,8 +45,8 @@ export interface HybridRendererOptions {
 
 /**
  * Hybrid WebGL 2D Deferred Lighting backend:
- * Synchronizes 3 zero-alloc channels (Albedo with transparent outer void, 100% opaque Normal Map,
- * and dedicated Emissive Buffer) composited over a 3-layer GPU Parallax Abyss with per-pixel
+ * Synchronizes the scene (Albedo with transparent outer void) and the channels of `hybridChannels.ts` (Normal Map,
+ * Emissive Buffer and combat mask) composited over a 3-layer GPU Parallax Abyss with per-pixel
  * diffuse + metallic Blinn-Phong shading, dual-scale HDR bloom, shockwaves, and ACES filmic grading.
  */
 export class HybridRenderer implements IGameRenderer {
@@ -73,18 +60,21 @@ export class HybridRenderer implements IGameRenderer {
   private readonly baseSprite = new Sprite();
   private readonly bloomCoreSprite = new Sprite();
   private readonly bloomWideSprite = new Sprite();
+  /** God rays and both blooms: light that never covers a silhouette or a threat. */
+  private readonly glow = new Container();
+  private readonly glowGuard = createGlowGuardFilter();
   private readonly deferredLighting: DeferredLightingFilterHandle;
   private readonly postFx: HybridPostFxPipeline;
-  private readonly normalBuffer = createNormalBufferState();
-  private readonly emissiveBuffer = createEmissiveBufferState();
+  private readonly channels = new HybridChannels({
+    setNormalSource: (source) => this.deferredLighting.setNormalSource(source),
+    setEmissiveTexture: (texture) => { this.bloomCoreSprite.texture = texture; this.bloomWideSprite.texture = texture; },
+    setCombatMask: (source) => { this.deferredLighting.setCombatMask(source); this.glowGuard.setCombatMask(source); },
+  });
   private canvas: HTMLCanvasElement | null = null;
   private replacementCanvas: HTMLCanvasElement | null = null;
   private offscreenCanvas: HTMLCanvasElement | null = null;
   private canvasSource: CanvasSource | null = null;
   private screenTexture: Texture | null = null;
-  private normalSource: CanvasSource | null = null;
-  private emissiveSource: CanvasSource | null = null;
-  private emissiveTexture: Texture | null = null;
   private inner: IGameRenderer | null = null;
   private webglRenderer: WebGLRenderer | null = null;
   private fallbackRenderer: IGameRenderer | null = null;
@@ -117,7 +107,8 @@ export class HybridRenderer implements IGameRenderer {
     this.parallaxAbyss = createParallaxAbyssLayer(this.viewportWidth, this.viewportHeight);
     this.livingWorld = createGpuLivingWorldLayer(this.viewportWidth, this.viewportHeight);
     this.deferredLighting = createDeferredLightingFilter();
-    this.stage.addChild(this.parallaxAbyss.container, this.baseSprite, this.livingWorld.container, this.bloomCoreSprite, this.bloomWideSprite);
+    this.glow.addChild(this.livingWorld.rays, this.bloomCoreSprite, this.bloomWideSprite);
+    this.stage.addChild(this.parallaxAbyss.container, this.baseSprite, this.glow, this.livingWorld.container);
     this.postFx = createHybridPostFx(this.stage, this.bloomCoreSprite, {
       quality: this.bloomQuality,
       bloomThreshold: options.bloomThreshold,
@@ -166,36 +157,12 @@ export class HybridRenderer implements IGameRenderer {
     const active = this.isDeferredLightingActive();
     this.inner?.setDeferredLightingActive?.(active);
     this.baseSprite.filters = active && this.deferredLighting.filter ? [this.deferredLighting.filter] : [];
+    this.glow.filters = active && this.glowGuard.filter ? [this.glowGuard.filter] : [];
     if (!active) {
       this.parallaxAbyss.update({
         biomeId: 'tech', camX: 0, camY: 0, timeSec: this.elapsedTimeSec, quality: 'off', visible: false,
       });
       this.livingWorld.setVisible(false);
-    }
-  }
-
-  private syncAuxiliaryChannels(): void {
-    const normResized = ensureNormalBufferSurface(this.normalBuffer, this.viewportWidth, this.viewportHeight, this.bloomQuality);
-    if (this.normalBuffer.canvas) {
-      if (!this.normalSource) {
-        this.normalSource = new CanvasSource({
-          resource: this.normalBuffer.canvas, resolution: 1, autoDensity: false, alphaMode: 'no-premultiply-alpha',
-        });
-        this.deferredLighting.setNormalSource(this.normalSource);
-      } else if (normResized) {
-        this.normalSource.resize(this.normalBuffer.width, this.normalBuffer.height, 1);
-      }
-    }
-    const emResized = ensureEmissiveBufferSurface(this.emissiveBuffer, this.viewportWidth, this.viewportHeight);
-    if (this.emissiveBuffer.canvas) {
-      if (!this.emissiveSource) {
-        this.emissiveSource = new CanvasSource({ resource: this.emissiveBuffer.canvas, resolution: 1, autoDensity: false });
-        this.emissiveTexture = new Texture({ source: this.emissiveSource });
-        this.bloomCoreSprite.texture = this.emissiveTexture;
-        this.bloomWideSprite.texture = this.emissiveTexture;
-      } else if (emResized) {
-        this.emissiveSource.resize(this.emissiveBuffer.width, this.emissiveBuffer.height, 1);
-      }
     }
   }
 
@@ -215,7 +182,7 @@ export class HybridRenderer implements IGameRenderer {
     this.canvasSource = new CanvasSource({ resource: offscreen, resolution: this.dpr, autoDensity: false });
     this.screenTexture = new Texture({ source: this.canvasSource });
     this.baseSprite.texture = this.screenTexture;
-    this.syncAuxiliaryChannels();
+    this.channels.sync(this.viewportWidth, this.viewportHeight, this.bloomQuality);
     this.syncDeferredMode();
     this.syncStageGeometry(); this.applyCanvasStyle();
     if (typeof window !== 'undefined') {
@@ -299,6 +266,7 @@ export class HybridRenderer implements IGameRenderer {
     this.bloomCoreSprite.width = this.viewportWidth; this.bloomCoreSprite.height = this.viewportHeight;
     this.bloomWideSprite.width = this.viewportWidth; this.bloomWideSprite.height = this.viewportHeight;
     this.stage.filterArea = new Rectangle(0, 0, this.viewportWidth, this.viewportHeight);
+    this.glow.filterArea = this.stage.filterArea;
   }
   private applyCanvasStyle(): void {
     if (this.canvas?.style) { this.canvas.style.width = `${this.viewportWidth}px`; this.canvas.style.height = `${this.viewportHeight}px`; }
@@ -312,11 +280,7 @@ export class HybridRenderer implements IGameRenderer {
     this.bloomWideSprite.texture = Texture.EMPTY;
     this.screenTexture?.destroy(false); this.screenTexture = null;
     this.canvasSource?.destroy(); this.canvasSource = null;
-    this.normalSource?.destroy(); this.normalSource = null;
-    this.emissiveTexture?.destroy(false); this.emissiveTexture = null;
-    this.emissiveSource?.destroy(); this.emissiveSource = null;
-    disposeNormalBufferState(this.normalBuffer);
-    disposeEmissiveBufferState(this.emissiveBuffer);
+    this.channels.release();
     if (this.webglRenderer) { this.safeDestroyWebGL(this.webglRenderer); this.webglRenderer = null; }
   }
   public resize(width?: number, height?: number): void {
@@ -327,7 +291,7 @@ export class HybridRenderer implements IGameRenderer {
     this.applyCanvasStyle();
     this.inner?.resize(this.viewportWidth, this.viewportHeight);
     this.canvasSource?.resize(this.viewportWidth, this.viewportHeight, this.dpr);
-    this.syncAuxiliaryChannels();
+    this.channels.sync(this.viewportWidth, this.viewportHeight, this.bloomQuality);
     this.syncStageGeometry();
     if (this.webglRenderer && this.webglReady) this.webglRenderer.resize(this.viewportWidth, this.viewportHeight, this.dpr);
   }
@@ -361,12 +325,11 @@ export class HybridRenderer implements IGameRenderer {
         biomeId: world.room.biomeId, camX: camProj.aimX, camY: camProj.aimY, timeSec: this.elapsedTimeSec,
         quality: this.bloomQuality, visible: !isHub && !world.runtime.worldRegion, localPlayerHp: me.hp,
       });
-      renderNormalBufferFrame(this.normalBuffer, world, camera, this.viewportWidth, this.viewportHeight, this.bloomQuality, isHub, camView);
-      renderEmissiveBufferFrame(
-        this.emissiveBuffer, world, camera, inner.getEnemyVisualState?.() ?? HYBRID_EMPTY_ENEMY,
-        this.viewportWidth, this.viewportHeight, alpha, this.elapsedTimeSec, isHub,
-        this.livingWorld.drawEmissiveSparks, camView, this.bloomQuality,
-      );
+      this.channels.paint({
+        world, camera, cameraView: camView, viewportWidth: this.viewportWidth, viewportHeight: this.viewportHeight,
+        enemyVisualState: inner.getEnemyVisualState?.() ?? HYBRID_EMPTY_ENEMY, alpha, timeSec: this.elapsedTimeSec, isHub,
+        quality: this.bloomQuality, drawScreenSpace: this.livingWorld.drawEmissiveSparks,
+      });
     }
     const canvasMs = hybridNowMs() - canvasStart;
 
@@ -400,10 +363,7 @@ export class HybridRenderer implements IGameRenderer {
     if (this.webglRenderer && this.webglReady && this.canvasSource && !this.health.isContextLost) {
       const glStart = hybridNowMs();
       this.canvasSource.update();
-      if (deferredActive) {
-        this.normalSource?.update();
-        this.emissiveSource?.update();
-      }
+      if (deferredActive) this.channels.upload();
       try {
         this.webglRenderer.render({ container: this.stage, clear: true, clearColor: 0x05070c });
       } catch (error) {
@@ -442,7 +402,7 @@ export class HybridRenderer implements IGameRenderer {
   public setLowQualityLighting(enabled: boolean) { this.delegate?.setLowQualityLighting?.(enabled); }
   public setBloomQuality(quality: BloomQuality) {
     this.bloomQuality = quality; this.postFx.setQuality(quality);
-    if (this.mounted && !this.fallbackRenderer) this.syncAuxiliaryChannels();
+    if (this.mounted && !this.fallbackRenderer) this.channels.sync(this.viewportWidth, this.viewportHeight, this.bloomQuality);
     this.syncDeferredMode(); this.fallbackRenderer?.setBloomQuality?.(quality);
   }
   public setGraphicsQuality(quality: BloomQuality) { this.setBloomQuality(quality); this.setLowQualityLighting(quality === 'off'); }
@@ -459,8 +419,7 @@ export class HybridRenderer implements IGameRenderer {
   public getFrameTimingSnapshot(): FrameTimingSnapshot { return this.frameTimer.getSnapshot(); }
   public setLocalHitstopState(remainingSec: number, targetEntityId: number | null) { this.delegate?.setLocalHitstopState?.(remainingSec, targetEntityId); }
   public clearRoomCaches() {
-    clearRoomNormalMapBakeCache();
-    clearRoomEmissiveBakeCache();
+    this.channels.clearRoomCaches();
     this.delegate?.clearRoomCaches();
   }
 
@@ -476,7 +435,9 @@ export class HybridRenderer implements IGameRenderer {
     this.canvas?.removeEventListener?.('webglcontextlost', this.handleWebGLContextLost, false);
     this.canvas?.removeEventListener?.('webglcontextrestored', this.handleWebGLContextRestored, false);
     this.baseSprite.filters = [];
+    this.glow.filters = [];
     this.deferredLighting.dispose();
+    this.glowGuard.dispose();
     this.parallaxAbyss.dispose();
     this.livingWorld.dispose();
     this.postFx.dispose(); this.destroyTextureAndWebGL();

@@ -1,5 +1,6 @@
 import { ARENA_CONFIG, type BiomePalette } from '../../core/config';
 import type { World } from '../../core/World';
+import { FLOOR_DECOR_ALPHA } from '../../data/combatReadability';
 import { hashDeterministic } from './arenaPropsLayer';
 import { drawRitualSigil } from './sigilArt';
 
@@ -52,14 +53,15 @@ export function drawArenaFloorProps(
     if (blocked) continue;
 
     ctx.save();
+    ctx.globalAlpha = FLOOR_DECOR_ALPHA;
     // Recessed abyss pit
     ctx.fillStyle = '#040407';
     ctx.fillRect(gx, gy, grateW, grateH);
     // Faint abyssal under-glow from deep shaft below
     ctx.fillStyle = palette.accent;
-    ctx.globalAlpha = 0.12 + pulse * 0.08;
+    ctx.globalAlpha = (0.12 + pulse * 0.08) * FLOOR_DECOR_ALPHA;
     ctx.fillRect(gx + 5, gy + 5, grateW - 10, grateH - 10);
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = FLOOR_DECOR_ALPHA;
     // Heavy cast-iron grate bars
     ctx.fillStyle = '#1f232c';
     for (let bx = gx + 9; bx < gx + grateW - 6; bx += 11) {

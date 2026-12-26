@@ -88,6 +88,7 @@ export const SNIPER: Figure<null> = {
   id: 'sniper',
   height: 60,
   radius: 17,
+  cell: FIGURE_HEAVY_CELL,
   body(pen, m) {
     const s = sway(m);
     const down = m.crouch * 1.4 - m.bob;

@@ -8,6 +8,7 @@ import { ARENA_CONFIG, type BiomePalette } from '../../core/config';
 import type { ObstacleRect, RoomLayout } from '../../core/types';
 import type { RoomArchitectureDescriptor } from './biomeArchitectureBake';
 import { hashUnitFloat, hashVisual32 } from './depth25DMetrics';
+import { bakeFloorDecor } from './floorDecor';
 
 let cachedSteelCanvas: HTMLCanvasElement | null = null;
 const steelPatternCache = new WeakMap<CanvasRenderingContext2D, CanvasPattern | null>();
@@ -267,51 +268,15 @@ function drawSoftRectAO(
   }
 }
 
-/**
- * Bakes the entire Act I (`tech`) floor: brushed steel deck plates, low-frequency tonal mottling,
- * recessed glowing reactor grates, hazard chevrons, floor power conduits, and true soft AO gradients.
- */
-export function bakeTechRoomFloorAndAO(
-  ctx: CanvasRenderingContext2D,
-  room: RoomLayout,
-  desc: RoomArchitectureDescriptor,
-  _palette: BiomePalette,
-  seed: number,
-): void {
-  const { width, height, obstacles, wallBlocks, exitGate } = room;
+/** Bay frame, cable bundles, oil, reactor grates and worn hazard paint of the deck. */
+function drawTechFloorDecor(ctx: CanvasRenderingContext2D, room: RoomLayout, desc: RoomArchitectureDescriptor, seed: number): void {
+  const { width, height, obstacles, exitGate } = room;
   const wt = ARENA_CONFIG.wallThickness;
   const innerW = width - wt * 2;
   const innerH = height - wt * 2;
   const useAmber = desc.theme === 'tech_maintenance_bay' || desc.theme === 'tech_outskirts_gate';
   const glowHex = useAmber ? '#f59e0b' : '#0ea5e9';
   const glowRgb = useAmber ? '245, 158, 11' : '14, 165, 233';
-
-  // 1. Brushed dark-steel base pattern (#0b0f17)
-  ctx.fillStyle = '#0b0f17';
-  ctx.fillRect(wt, wt, innerW, innerH);
-  const steelPattern = getBrushedSteelPattern(ctx);
-  if (steelPattern) {
-    ctx.fillStyle = steelPattern;
-    ctx.fillRect(wt, wt, innerW, innerH);
-  }
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(wt, wt, innerW, innerH);
-  ctx.clip();
-
-  // 2. Low-frequency tonal mottling to break tile repetition across the room
-  for (let i = 0; i < 9; i++) {
-    const mx = wt + hashUnitFloat(seed, 300 + i * 7) * innerW;
-    const my = wt + hashUnitFloat(seed, 340 + i * 11) * innerH;
-    const mr = 140 + hashUnitFloat(seed, 380 + i * 13) * 180;
-    const isCoolLift = i % 3 === 0;
-    const rg = ctx.createRadialGradient(mx, my, 12, mx, my, mr);
-    rg.addColorStop(0, isCoolLift ? 'rgba(64, 98, 136, 0.085)' : 'rgba(3, 6, 12, 0.34)');
-    rg.addColorStop(1, 'rgba(3, 6, 12, 0)');
-    ctx.fillStyle = rg;
-    ctx.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
-  }
 
   // Subtle recessed architectural bay frame inset from perimeter walls
   ctx.strokeStyle = 'rgba(4, 7, 13, 0.65)';
@@ -381,6 +346,52 @@ export function bakeTechRoomFloorAndAO(
     const stripX = exitGate.direction === 'west' ? exitGate.x + exitGate.width + 6 : exitGate.x - 16;
     drawHazardChevronStrip(ctx, stripX, exitGate.y - 10, 10, exitGate.height + 20, 0.24);
   }
+}
+
+/**
+ * Bakes the entire Act I (`tech`) floor: brushed steel deck plates, low-frequency tonal mottling,
+ * recessed glowing reactor grates, hazard chevrons, floor power conduits, and true soft AO gradients.
+ */
+export function bakeTechRoomFloorAndAO(
+  ctx: CanvasRenderingContext2D,
+  room: RoomLayout,
+  desc: RoomArchitectureDescriptor,
+  _palette: BiomePalette,
+  seed: number,
+): void {
+  const { width, height, obstacles, wallBlocks } = room;
+  const wt = ARENA_CONFIG.wallThickness;
+  const innerW = width - wt * 2;
+  const innerH = height - wt * 2;
+
+  // 1. Brushed dark-steel base pattern (#0b0f17)
+  ctx.fillStyle = '#0b0f17';
+  ctx.fillRect(wt, wt, innerW, innerH);
+  const steelPattern = getBrushedSteelPattern(ctx);
+  if (steelPattern) {
+    ctx.fillStyle = steelPattern;
+    ctx.fillRect(wt, wt, innerW, innerH);
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(wt, wt, innerW, innerH);
+  ctx.clip();
+
+  // 2. Low-frequency tonal mottling to break tile repetition across the room
+  for (let i = 0; i < 9; i++) {
+    const mx = wt + hashUnitFloat(seed, 300 + i * 7) * innerW;
+    const my = wt + hashUnitFloat(seed, 340 + i * 11) * innerH;
+    const mr = 140 + hashUnitFloat(seed, 380 + i * 13) * 180;
+    const isCoolLift = i % 3 === 0;
+    const rg = ctx.createRadialGradient(mx, my, 12, mx, my, mr);
+    rg.addColorStop(0, isCoolLift ? 'rgba(64, 98, 136, 0.085)' : 'rgba(3, 6, 12, 0.34)');
+    rg.addColorStop(1, 'rgba(3, 6, 12, 0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
+  }
+
+  bakeFloorDecor(ctx, width, height, (decor) => drawTechFloorDecor(decor, room, desc, seed));
 
   // 5. True soft Ambient Occlusion (AO) anchoring perimeter walls, wallBlocks, and pillars
   const northAO = ctx.createLinearGradient(0, wt, 0, wt + 44);
