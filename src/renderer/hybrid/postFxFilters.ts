@@ -184,6 +184,9 @@ export function createHybridPostFx(
   let activeFilters: Filter[] = [];
 
   const applyQuality = (next: BloomQuality): void => {
+    bloomLayer.filters = [];
+    if (bloomWideLayer) bloomWideLayer.filters = [];
+    rootContainer.filters = [];
     destroyFilters(activeFilters);
     activeFilters = [];
     brightFilter = null;
@@ -195,12 +198,7 @@ export function createHybridPostFx(
     if (!blurCfg || typeof document === 'undefined') {
       shockwaves.clear();
       bloomLayer.visible = false;
-      bloomLayer.filters = [];
-      if (bloomWideLayer) {
-        bloomWideLayer.visible = false;
-        bloomWideLayer.filters = [];
-      }
-      rootContainer.filters = [];
+      if (bloomWideLayer) bloomWideLayer.visible = false;
       return;
     }
 
@@ -308,29 +306,31 @@ export function createHybridPostFx(
       }
       shockwaves.step(frame.dtSec);
       shockwaveHandle?.sync(shockwaves, frame.aspectRatio);
+      const chromatic01 = currentQuality === 'high' ? fringe.step(frame.hitFlash01, frame.dtSec) : 0;
+      if (currentQuality !== 'high') fringe.clear();
       atmosphereHandle?.update({
         dtSec: frame.dtSec,
         timeSec: frame.timeSec,
         biomeId: frame.biomeId,
         quality: currentQuality,
-        chromatic01: fringe.step(frame.hitFlash01, frame.dtSec),
+        chromatic01,
         lowHpRatio01: frame.lowHpRatio,
         degradeTier: frame.degradeTier,
       });
     },
     dispose(): void {
       shockwaves.clear();
-      destroyFilters(activeFilters);
-      activeFilters = [];
-      brightFilter = null;
-      shockwaveHandle = null;
-      atmosphereHandle = null;
       bloomLayer.filters = [];
       if (bloomWideLayer) {
         bloomWideLayer.visible = false;
         bloomWideLayer.filters = [];
       }
       rootContainer.filters = [];
+      destroyFilters(activeFilters);
+      activeFilters = [];
+      brightFilter = null;
+      shockwaveHandle = null;
+      atmosphereHandle = null;
     },
   };
 }

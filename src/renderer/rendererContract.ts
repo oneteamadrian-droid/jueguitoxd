@@ -2,7 +2,7 @@ import type { GamePhase } from '../core/types';
 import type { World } from '../core/World';
 import type { WorldRegionVisualState } from '../core/worldRegion/worldRegionTypes';
 import type { CatalystId, RunFantasyId } from '../data/runFantasies';
-import type { BloomQuality } from '../data/visualPalette';
+import type { BloomQuality, GraphicsQualitySetting } from '../data/visualPalette';
 import { RENDER_LAYER_ORDER, SYNERGY_VFX_POLICY } from '../data/synergyBalance';
 import type { Camera } from '../engine/Camera';
 import type { PointerState } from '../engine/InputManager';
@@ -224,8 +224,10 @@ export interface IGameRenderer {
   setLowQualityLighting?(enabled: boolean): void;
   /** Optional quality level for selective emissive bloom ('high' | 'low' | 'off'). */
   setBloomQuality?(quality: BloomQuality): void;
-  /** Optional unified graphics quality preset ('high' | 'low' | 'off'). */
-  setGraphicsQuality?(quality: BloomQuality): void;
+  /** Optional unified graphics quality preset ('auto' | 'high' | 'low' | 'off'). */
+  setGraphicsQuality?(quality: GraphicsQualitySetting): void;
+  /** Optional external degrade tier override fed by a host adaptive controller (null = internal guard). */
+  setExternalDegradeTier?(tier: number | null): void;
   /** Optional toggle indicating GPU deferred lighting owns room-wide shading & transparent outer void. */
   setDeferredLightingActive?(enabled: boolean): void;
   /** Optional accessor for whether deferred GPU lighting mode is currently active. */

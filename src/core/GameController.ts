@@ -19,7 +19,7 @@ import type { MultiplayerLobbyState } from '../engine/MultiplayerClient';
 import type { IncursionProfileId } from '../data/incursionProfiles';
 import type { CampaignActId, CampaignRouteStyleId } from '../data/campaignActs';
 import type { HitstopScale, ShakeScale } from '../data/feel';
-import type { BloomQuality } from '../data/visualPalette';
+import type { BloomQuality, GraphicsQualitySetting } from '../data/visualPalette';
 import type { RpgClassId } from '../data/classes';
 import type { EquipmentRarity, EquipmentSlot } from '../data/equipment';
 import type { RpgAbilityModId, RpgAttributeId } from '../data/rpgCore';
@@ -117,7 +117,11 @@ export class GameController {
       this.rendererSelection = created.selection;
     }
     this.renderer.setLowQualityLighting?.(this.world.lowQualityLighting);
-    this.renderer.setBloomQuality?.(this.world.bloomQuality);
+    if (this.renderer.setGraphicsQuality) {
+      this.renderer.setGraphicsQuality(this.world.graphicsQuality);
+    } else {
+      this.renderer.setBloomQuality?.(this.world.bloomQuality);
+    }
     this.state = createControllerState(
       canvas,
       () => {
@@ -311,7 +315,7 @@ export class GameController {
   public setHitstopScale(scale: HitstopScale): void { actions.setHitstopScale(this, this.state, scale); }
   public setLowQualityLighting(enabled: boolean): void { actions.setLowQualityLighting(this, this.state, enabled); }
   public setBloomQuality(quality: BloomQuality): void { actions.setBloomQuality(this, this.state, quality); }
-  public setGraphicsQuality(quality: BloomQuality): void { actions.setGraphicsQuality(this, this.state, quality); }
+  public setGraphicsQuality(quality: GraphicsQualitySetting): void { actions.setGraphicsQuality(this, this.state, quality); }
   public getRendererDiagnostics(): RendererSelectionResult { return rendererActions.getLiveRendererDiagnostics(this, this.state); }
   public setRendererBackend(backend: RendererBackendId): Promise<RendererSelectionResult> {
     return rendererActions.switchRendererBackend(this, this.state, backend);

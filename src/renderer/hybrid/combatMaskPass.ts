@@ -13,7 +13,7 @@ import { drawResonanteChannelRings } from '../layers/resonantesLayer';
 import { drawUnifiedTelegraphsEmissive } from '../layers/unifiedTelegraphLayer';
 import { applyBufferCamera, type BufferView } from './bufferCamera';
 
-export const COMBAT_MASK_SCALE = 0.5;
+export const COMBAT_MASK_SCALE = 0.35;
 
 // Channels of a data texture, not colours of the game.
 const THREAT_CHANNEL = 'rgb(255, 0, 0)';

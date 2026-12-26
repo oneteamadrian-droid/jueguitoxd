@@ -123,7 +123,11 @@ export async function switchRendererBackend(
   state.contextLost = false;
 
   ctrl.renderer.setLowQualityLighting?.(ctrl.world.lowQualityLighting);
-  ctrl.renderer.setBloomQuality?.(ctrl.world.bloomQuality);
+  if (ctrl.renderer.setGraphicsQuality) {
+    ctrl.renderer.setGraphicsQuality(ctrl.world.graphicsQuality);
+  } else {
+    ctrl.renderer.setBloomQuality?.(ctrl.world.bloomQuality);
+  }
   bindRendererRuntimeListeners(ctrl, state);
   ctrl.renderer.clearRoomCaches();
   snapCameraToLocal(ctrl);

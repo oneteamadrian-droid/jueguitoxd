@@ -2,7 +2,7 @@
  * Baked & Dynamic Tangent-Space Normal Map Channel (Zero per-frame allocs, 100% opaque alpha = 1.0).
  * - Room-space Normal Map is baked once per room geometry/biome (0 ms/frame after bake),
  *   encoding beveled floor reliefs for all 5 biomes plus 2.5D south-facing wall/pillar volumes.
- * - Reusable viewport-sized `normalCanvas` (`1.0x` on `'high'`, `0.5x` on `'low'`) stamps
+ * - Reusable viewport-sized `normalCanvas` (`0.5x` on `'high'` and `'low'`, disabled on `'off'`) stamps
  *   cached `32x32` radial hemisphere normal domes under large props and live actors; baked actors bring their own normals (atlas).
  * STRICT: Pure deterministic visual hash (zero `Math.random()`). Every pixel keeps alpha = 255.
  */
@@ -342,7 +342,7 @@ export function rasterizeBiomeNormalSampleRGBA(biomeId: BiomeId, size = 32): Uin
 
 export interface NormalBufferState { canvas: HTMLCanvasElement | null; ctx: CanvasRenderingContext2D | null; width: number; height: number; scale: number; }
 export function createNormalBufferState(): NormalBufferState { return { canvas: null, ctx: null, width: 0, height: 0, scale: 1 }; }
-export function resolveNormalBufferScale(quality: BloomQuality): number { return quality === 'low' ? 0.5 : 1.0; }
+export function resolveNormalBufferScale(_quality: BloomQuality): number { return 0.5; }
 export function disposeNormalBufferState(state: NormalBufferState): void { state.canvas = null; state.ctx = null; state.width = 0; state.height = 0; }
 
 export function ensureNormalBufferSurface(

@@ -64,11 +64,11 @@ test('worldPersistence round-trips clamped volumes, graphics quality, and mute-s
   };
   try {
     assert.deepEqual([readMasterVolumePref(), readMusicVolumePref(), readSfxVolumePref()], [DEFAULT_AUDIO_VOLUMES.masterVolume, DEFAULT_AUDIO_VOLUMES.musicVolume, DEFAULT_AUDIO_VOLUMES.sfxVolume]);
-    assert.equal(readGraphicsQualityPref(false), 'high');
+    assert.equal(readGraphicsQualityPref(false), 'auto');
     writeMasterVolumePref(1.8); writeMusicVolumePref(-0.4); writeSfxVolumePref(0.45); writeGraphicsQualityPref('low');
     assert.deepEqual([readMasterVolumePref(), readMusicVolumePref(), readSfxVolumePref(), readGraphicsQualityPref(false)], [1, 0, 0.45, 'low']);
     assert.equal(sanitizeVolume('bad', 0.75), 0.75);
-    assert.equal(sanitizeGraphicsQuality('invalid', false), 'high');
+    assert.equal(sanitizeGraphicsQuality('invalid', false), 'auto');
     const audio = new AudioEngine();
     audio.setMasterVolume(0.6); audio.setMusicVolume(0.4); audio.setSfxVolume(0.8);
     audio.toggleMute(); audio.toggleMusicMute();

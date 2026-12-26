@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { HudSnapshot } from '../core/types';
 import { HITSTOP_SCALE_OPTIONS, SHAKE_SCALE_OPTIONS, type HitstopScale, type ShakeScale } from '../data/feel';
-import { BLOOM_QUALITY_OPTIONS, type BloomQuality } from '../data/visualPalette';
+import { GRAPHICS_QUALITY_OPTIONS, type BloomQuality, type GraphicsQualitySetting } from '../data/visualPalette';
 import type { RendererBackendId } from '../renderer/rendererContract';
 import { registerModalNav } from '../engine/input/gamepadNavigation';
 import { getReduceMotionPreference, setReduceMotionPreference } from '../systems/atmosphereAndCamera';
@@ -22,7 +22,7 @@ interface StatusModalProps {
   onSetHitstopScale?: (scale: HitstopScale) => void;
   onSetLowQualityLighting?: (enabled: boolean) => void;
   onSetBloomQuality?: (quality: BloomQuality) => void;
-  onSetGraphicsQuality?: (quality: BloomQuality) => void;
+  onSetGraphicsQuality?: (quality: GraphicsQualitySetting) => void;
   onSetRendererBackend?: (backend: RendererBackendId) => void;
   onSetMasterVolume?: (volume: number) => void;
   onSetMusicVolume?: (volume: number) => void;
@@ -299,28 +299,32 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="y2k-label text-[9px] text-[#9b968a]">CALIDAD GRÁFICA</span>
                   <span className="text-[10px] font-mono font-bold text-[#c9973e] uppercase">
-                    {(hud.graphicsQuality ?? hud.bloomQuality).toUpperCase()}
+                    {(hud.graphicsQuality ?? hud.bloomQuality) === 'auto'
+                      ? 'AUTOMÁTICO'
+                      : (hud.graphicsQuality ?? hud.bloomQuality).toUpperCase()}
                   </span>
                 </div>
-                <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Calidad Gráfica">
-                  {BLOOM_QUALITY_OPTIONS.map((opt) => {
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="group" aria-label="Calidad Gráfica">
+                  {GRAPHICS_QUALITY_OPTIONS.map((opt) => {
                     const currentQuality = hud.graphicsQuality ?? hud.bloomQuality;
                     const active = currentQuality === opt.value;
-                    const displayLabel = opt.value === 'high' ? 'High' : opt.value === 'low' ? 'Low' : 'Off';
                     return (
                       <button
                         key={opt.value}
                         type="button"
                         data-testid={`graphics-quality-${opt.value}`}
                         aria-pressed={active}
-                        onClick={() => (onSetGraphicsQuality ?? onSetBloomQuality)?.(opt.value)}
+                        onClick={() => {
+                          if (onSetGraphicsQuality) onSetGraphicsQuality(opt.value);
+                          else if (opt.value !== 'auto') onSetBloomQuality?.(opt.value);
+                        }}
                         className={`y2k-cut-sm min-h-[30px] font-mono text-[11px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
                           active
                             ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]'
                             : 'bg-[#12141a] hover:bg-[#1b1e26] border-[#3a3e47] text-[#9b968a] hover:text-[#e5dfd2]'
                         }`}
                       >
-                        {displayLabel}
+                        {opt.label}
                       </button>
                     );
                   })}

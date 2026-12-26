@@ -48,8 +48,9 @@ export class HybridChannels {
 
   constructor(private readonly users: HybridChannelUsers) {}
 
-  /** Creates the surfaces the first time and follows the size of the viewport. */
+  /** Creates the surfaces the first time and follows the size of the viewport. Skips allocation on `'off'`. */
   public sync(viewportWidth: number, viewportHeight: number, quality: BloomQuality): void {
+    if (quality === 'off') return;
     const normalResized = ensureNormalBufferSurface(this.normal, viewportWidth, viewportHeight, quality);
     if (this.normal.canvas && !this.normalSource) {
       this.normalSource = createDataSource(this.normal.canvas);
@@ -90,8 +91,11 @@ export class HybridChannels {
     clearRoomEmissiveBakeCache();
   }
 
-  /** Lets go of every surface. `sync` can create them again. */
+  /** Rebinds filters to safe fallback sources before destroying any TextureSource. `sync` can create them again. */
   public release(): void {
+    this.users.setNormalSource(Texture.WHITE.source);
+    this.users.setEmissiveTexture(Texture.EMPTY);
+    this.users.setCombatMask(Texture.EMPTY.source);
     this.normalSource?.destroy();
     this.emissiveTexture?.destroy(false);
     this.emissiveSource?.destroy();

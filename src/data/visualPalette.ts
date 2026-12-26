@@ -15,9 +15,18 @@ export const ALL_BIOME_IDS: readonly BiomeId[] = ['tech', 'lava', 'ice', 'toxic'
 
 export type BloomQuality = 'high' | 'low' | 'off';
 
+export type GraphicsQualitySetting = 'auto' | BloomQuality;
+
 export const BLOOM_QUALITY_OPTIONS: ReadonlyArray<{ value: BloomQuality; label: string }> = [
   { value: 'high', label: 'Alta' },
   { value: 'low', label: 'Baja' },
+  { value: 'off', label: 'Off' },
+];
+
+export const GRAPHICS_QUALITY_OPTIONS: ReadonlyArray<{ value: GraphicsQualitySetting; label: string }> = [
+  { value: 'auto', label: 'Automático' },
+  { value: 'high', label: 'High' },
+  { value: 'low', label: 'Low' },
   { value: 'off', label: 'Off' },
 ];
 

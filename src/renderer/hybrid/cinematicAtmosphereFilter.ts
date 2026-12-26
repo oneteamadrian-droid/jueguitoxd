@@ -21,7 +21,7 @@ export interface BiomeCinematicGrade {
 export const CINEMATIC_ATMOSPHERE_DEFAULTS = {
   crossfadeSec: 0.6,
   grainHigh: 0.042,
-  grainLow: 0.020,
+  grainLow: 0.0,
   grainOff: 0.0,
   shimmerHigh: 0.0018,
   vignetteRadius: 0.52,

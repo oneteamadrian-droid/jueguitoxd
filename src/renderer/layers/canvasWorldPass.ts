@@ -13,6 +13,7 @@ import {
   buildAtmosphereAndCameraSnapshot,
   stepAtmosphereRuntime,
   stepFrameBudgetGuard,
+  syncFrameBudgetDegradeTier,
   type AtmosphereAndCameraSnapshot,
 } from '../../systems/atmosphereAndCamera';
 import { hasActiveCrucibleMutator } from '../../systems/crucibleRuntime';
@@ -141,6 +142,7 @@ export interface CanvasWorldPassMutableState {
   viewportHeight: number;
   lowQualityLighting: boolean;
   deferredLightingActive: boolean;
+  externalDegradeTier: number | null;
   localHitstopSec: number;
   hitstopTargetId: number | null;
   parryPulseSec: number;
@@ -280,7 +282,11 @@ export function renderGameplayWorldPass(
     viewHeight: viewBounds.bottom - viewBounds.top,
     thermalPullActive: (localHero.triggerHeat ?? 0) >= 0.7 || hasActiveCrucibleMutator(world, 'thermal_pressure'),
   });
-  stepFrameBudgetGuard(atmo.budgetGuard, realDt * 1000, realDt);
+  if (state.externalDegradeTier !== null) {
+    syncFrameBudgetDegradeTier(atmo.budgetGuard, state.externalDegradeTier, realDt * 1000);
+  } else {
+    stepFrameBudgetGuard(atmo.budgetGuard, realDt * 1000, realDt);
+  }
 
   if (!state.lowQualityLighting) drawBiomeVolumetricLightShafts(ctx, world, state.pulseClock);
   drawSceneLighting(ctx, world, palette, state.pulseClock, {
