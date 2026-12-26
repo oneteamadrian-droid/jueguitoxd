@@ -1,6 +1,6 @@
 import { BIOME_PALETTES } from '../../data/biomes';
 import { getBossForBiomeId, pickBossForStage, type BossArchetypeConfig } from '../../data/bosses';
-import { NARRATIVE_EVENTS, type NarrativeEventId } from '../../data/narrativeEvents';
+import { getNarrativeEventsForAct, type NarrativeEventId } from '../../data/narrativeEvents';
 import type { RpgFactionId } from '../../data/rpgCore';
 import { SeededRng } from '../../engine/SeededRng';
 import { ARENA_CONFIG } from '../config';
@@ -386,10 +386,11 @@ export function rollNarrativeLandmark(
   avoidPoints: readonly { x: number; y: number }[],
   solids: readonly ObstacleRect[],
   forceSpawn = false,
+  actOrder?: number,
 ): NarrativeLandmark | null {
   const rng = new SeededRng(`${runSeed}:narrative:${stageNumber}:${forceSpawn ? 'ev' : 'sanc'}`);
   if (!forceSpawn && !rng.chance(0.75)) return null;
-  const eventId: NarrativeEventId = rng.pick(NARRATIVE_EVENTS).id;
+  const eventId: NarrativeEventId = rng.pick(getNarrativeEventsForAct(actOrder)).id;
   const candidates = [
     { x: width * 0.5, y: height * 0.27 },
     { x: width * 0.5, y: height * 0.73 },

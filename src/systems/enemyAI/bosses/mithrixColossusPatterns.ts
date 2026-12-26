@@ -60,7 +60,7 @@ function makePizzaWallsHandler(withVortex: boolean): BossAttackHandler {
     },
     release({ world, boss, player, cfg }) {
       const toPlayer = Math.atan2(player.y - boss.y, player.x - boss.x);
-      // Iconic RoR2 Mithrix sweeping rotational walls with clear wide safe wedges
+      // Sweeping rotational walls with clear wide safe wedges
       const dir = world.rngs.ai.chance(0.5) ? 1 : -1;
       spawnSweepingSpokes(
         world,
@@ -69,7 +69,7 @@ function makePizzaWallsHandler(withVortex: boolean): BossAttackHandler {
         toPlayer + Math.PI * 0.25,
         0.34 * dir,
         cfg.sigilColor,
-        'Muro Lunar Giratorio',
+        'Muro de Campanadas',
         28,
         1.05,
       );

@@ -6,7 +6,7 @@
  *   3. `cinder_seraph` (Serafín de Ceniza — aerial dive fire corridors & shrinking pyre halos)
  * - 3 Reference-Inspired Designs:
  *   4. `ashen_tyrant` (Tirano de Ceniza — inspired by Hades: spear lunges, cast skulls & radial hellfire lasers)
- *   5. `mithrix_colossus` (Coloso Lunar — inspired by Risk of Rain 2: hammer leap slams & rotating pizza-cutter walls)
+ *   5. `mithrix_colossus` (El Campanero Hueco — hammer leap slams & rotating toll walls; the id stays because saved codices hold it)
  *   6. `blight_matriarch` (Matriarca del Llanto — inspired by Binding of Isaac & Grim Dawn: continuum bullet curtains & brimstone crosses)
  */
 import type { BossArchetypeConfig } from './bosses';
@@ -160,8 +160,8 @@ export const EXTRA_BOSS_CATALOG: readonly BossArchetypeConfig[] = [
   },
   {
     id: 'mithrix_colossus',
-    name: 'COLOSO LUNAR',
-    title: 'Martillo del Diseño Quebrado',
+    name: 'EL CAMPANERO HUECO',
+    title: 'Martillo de la Última Ronda',
     biomeIndex: 4,
     biomeId: 'void',
     accentColor: '#93c5fd',
@@ -171,9 +171,9 @@ export const EXTRA_BOSS_CATALOG: readonly BossArchetypeConfig[] = [
     shieldMult: 0.4,
     phaseThresholds: [0.66, 0.33],
     phaseTaunts: {
-      intro: 'Velocidad, masa y acero lunar. Demuestra tu valía.',
-      phase2: '¡MUROS DE ROTACIÓN LUNAR! ¡NO TE DETENGAS!',
-      phase3: '¡VÓRTICE DEL DISEÑO! ¡MARTILLO EN CADENA!',
+      intro: 'Última campanada. Que nadie falte en la puerta.',
+      phase2: '¡OTRA RONDA! ¡QUE NADIE DUERMA!',
+      phase3: '¡TODAS LAS CAMPANAS! ¡TODAS A LA VEZ!',
     },
     phasePatterns: {
       1: ['colossus_hammer_slam', 'colossus_lunar_needles'],

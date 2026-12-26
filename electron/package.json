@@ -1,7 +1,7 @@
 {
   "name": "solo-un-roguelike-normal-desktop",
   "version": "1.0.0",
-  "description": "Solo un Roguelike Normal — Windows desktop build (includes LAN host server)",
+  "description": "Atem: Echoes — Windows desktop build (includes LAN host server)",
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
@@ -13,7 +13,7 @@
   },
   "build": {
     "appId": "com.oneteamadrian.jueguitoxd",
-    "productName": "Solo un Roguelike Normal",
+    "productName": "Atem Echoes",
     "directories": {
       "output": "release"
     },
@@ -35,7 +35,7 @@
       "icon": "dist/pwa-512x512.png"
     },
     "portable": {
-      "artifactName": "SoloUnRoguelikeNormal-Windows.exe"
+      "artifactName": "AtemEchoes-Windows.exe"
     }
   }
 }

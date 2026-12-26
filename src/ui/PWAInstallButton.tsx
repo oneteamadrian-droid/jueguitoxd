@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { GAME_TITLE } from '../data/gameIdentity';
 import { useOnlineStatus, usePWAInstall } from './usePWAInstall';
 
 export const PWAInstallButton: React.FC = () => {
@@ -51,7 +52,7 @@ export const PWAInstallButton: React.FC = () => {
                 <br />
                 2. Baja y elige <strong className="text-[#e5dfd2]">Añadir a pantalla de inicio</strong>.
                 <br />
-                3. Juega <strong className="text-[#c9973e]">Solo un Roguelike Normal</strong> a pantalla completa incluso sin internet.
+                3. Juega <strong className="text-[#c9973e]">{GAME_TITLE}</strong> a pantalla completa incluso sin internet.
               </p>
               <button
                 type="button"

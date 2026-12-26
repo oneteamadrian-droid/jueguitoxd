@@ -15,8 +15,8 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: 'solo-un-roguelike-normal',
-          name: 'Solo un Roguelike Normal',
-          short_name: 'Roguelike Normal',
+          name: 'Atem: Echoes',
+          short_name: 'Atem: Echoes',
           description: 'Roguelike procedural en español por oneteamadrian con mascotas, espada cuerpo a cuerpo, maná, pactos malditos y jefes cada 3 etapas.',
           theme_color: '#141117',
           background_color: '#141117',

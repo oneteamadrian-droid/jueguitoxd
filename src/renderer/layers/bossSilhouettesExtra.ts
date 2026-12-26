@@ -1,6 +1,6 @@
 /**
  * High-contrast brutalist comic-ink silhouettes for the 6 additional bosses:
- * Obsidian Pendulum, Glass Sovereign, Cinder Seraph, Ashen Tyrant, Mithrix Colossus, Blight Matriarch.
+ * Obsidian Pendulum, Glass Sovereign, Cinder Seraph, Ashen Tyrant, Hollow Bell-Ringer, Blight Matriarch.
  */
 import type { EnemyEntity } from '../../core/types';
 import type { BossArchetypeId } from '../../data/bosses';
@@ -156,7 +156,7 @@ export function drawExtraBossSilhouette(
   }
 
   if (id === 'mithrix_colossus') {
-    // RoR2-inspired tall horned lunar sentinel with heavy floating hammer crest
+    // Hollow Bell-Ringer: tall horned sentinel with a heavy floating hammer crest
     ctx.fillStyle = isHitFlash ? '#ffffff' : '#1e293b';
     ctx.beginPath();
     ctx.moveTo(0, -r * 1.32);
@@ -168,7 +168,7 @@ export function drawExtraBossSilhouette(
     ctx.fill();
     ctx.stroke();
 
-    // Lunar shoulder crescent blades
+    // Shoulder crescent blades
     ctx.fillStyle = isHitFlash ? '#ffffff' : accent;
     for (const side of [-1, 1]) {
       ctx.fillRect(side * r * 0.72 - 7, -r * 0.52, 14, r * 0.9);

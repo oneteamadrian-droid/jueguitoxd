@@ -319,7 +319,7 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     flags: ['keystone_perpetual_orbit'],
   },
 
-  // Rama 3: Arquitecto de Grietas
+  // Rama 3: Anclador de Grietas
   {
     id: 'cr_rift_anchors',
     classId: 'chrono_warden',

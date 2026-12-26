@@ -1,5 +1,6 @@
 /**
- * 8 Grimdark Narrative Sanctuary/Route Events (`?` rooms) with:
+ * 8 Narrative Sanctuary/Route Events (`?` rooms). Act 1 only shows the three recorded at the Bastion
+ * (docs/lore/CANON.md); they keep their original ids because saved codices hold them. Each event has:
  * - Concise 2-3 line grimdark prose
  * - At least one real RPG Attribute Check option ([FUE/DES/INT/VIG/SUE >= N]) per event
  * - Real 3-Faction Reputation consequences (raising one can lower another)
@@ -54,6 +55,8 @@ export interface NarrativeChoiceDef {
 
 export interface NarrativeEventDef {
   readonly id: NarrativeEventId;
+  /** Campaign act this event belongs to. Events without it never appear in an act that has its own. */
+  readonly act?: number;
   readonly title: string;
   readonly eyebrow: string;
   readonly prompt: string;
@@ -152,17 +155,18 @@ export const NARRATIVE_EVENTS: readonly NarrativeEventDef[] = [
   },
   {
     id: 'chained_prisoner',
-    title: 'Prisionero Encadenado',
-    eyebrow: 'EVENTO // CRIPTA',
+    act: 1,
+    title: 'La Cadena del Relevo',
+    eyebrow: 'BASTIÓN // COMPUERTA',
     prompt:
-      'Un centinela de la Forja yace encadenado a un pilar rúnico con grilletes templados. Susurra secretos de temple si logras quebrantar el hierro.',
+      'Un soldado está encadenado a la palanca de la compuerta. Respira. Se ató para no salir corriendo; la llave la lleva el relevo, y el relevo no llega.',
     accentColor: '#2ea893',
     glyph: '⛓',
     choices: [
       {
         id: 'prisoner-snap-chains',
-        title: 'Quebrar Grilletes a Fuerza Bruta',
-        summary: 'Arrancas los eslabones sin gastar oro ni explosivos; te entrega su sello de forja.',
+        title: 'Romper la Cadena',
+        summary: 'Haces saltar los eslabones. Se frota las muñecas y te da lo que guardaba para el relevo.',
         buffText: 'Reliquia Rara + +1 HP + +18 AU · +16 Forja',
         nerfText: '-8 Carroñeros',
         attributeCheck: { attr: 'strength', min: 3 },
@@ -172,8 +176,8 @@ export const NARRATIVE_EVENTS: readonly NarrativeEventDef[] = [
       },
       {
         id: 'prisoner-siphon',
-        title: 'Drenar su Sigilo',
-        summary: 'Extraes la energía residual de sus cadenas para sobrecargar tu arsenal.',
+        title: 'Llevarte la Corriente de la Palanca',
+        summary: 'Pasas a tu arma la carga que sostiene la compuerta. Ahora la sostiene el soldado, a pulso.',
         buffText: '+35 Maná máx. + mejora arma activa · +12 Cónclave',
         nerfText: '+1 Maldición · -12 Forja',
         glyph: '⚡',
@@ -182,8 +186,8 @@ export const NARRATIVE_EVENTS: readonly NarrativeEventDef[] = [
       },
       {
         id: 'prisoner-leave',
-        title: 'Recoger Suministros y Seguir',
-        summary: 'Tomas las monedas caídas junto al pilar y suturas heridas leves.',
+        title: 'Tomar lo que te Señala',
+        summary: 'Con la barbilla te indica un botiquín y unas monedas. Desde la palanca no los alcanza.',
         buffText: '+16 AU y +1 Corazón restaurado',
         nerfText: 'Sin reliquia ni afinidad mayor',
         glyph: '◇',
@@ -237,17 +241,18 @@ export const NARRATIVE_EVENTS: readonly NarrativeEventDef[] = [
   },
   {
     id: 'sigil_reliquary',
-    title: 'Relicario del Cónclave',
-    eyebrow: 'EVENTO // ARCANO',
+    act: 1,
+    title: 'La Centralita',
+    eyebrow: 'BASTIÓN // CENTRALITA',
     prompt:
-      'Tres anillos de latón giran sobre un relicario sellado con cifrado octogonal. Un error disparará su defensa, pero descifrarlo abre el archivo arcano.',
+      'Una centralita sigue pasando llamadas. Una voz pide relevo para la puerta, espera la respuesta y vuelve a pedirlo. Entre una vez y otra no se oye respirar a nadie.',
     accentColor: '#a855f7',
-    glyph: '❖',
+    glyph: '☎',
     choices: [
       {
         id: 'reliquary-decrypt',
-        title: 'Descifrar el Sigilo Octogonal',
-        summary: 'Alineas los anillos con cálculo arcano perfecto y abres la cámara interior.',
+        title: 'Seguir la Línea sin Contestar',
+        summary: 'Entre cien cables encuentras el suyo. Termina en un armario sellado del Cónclave, y sabes abrirlo.',
         buffText: 'Reliquia Épica + +25 Maná máx. · +18 Cónclave',
         nerfText: '-8 Carroñeros',
         attributeCheck: { attr: 'intellect', min: 4 },
@@ -257,8 +262,8 @@ export const NARRATIVE_EVENTS: readonly NarrativeEventDef[] = [
       },
       {
         id: 'reliquary-channel',
-        title: 'Drenar Condensador',
-        summary: 'Absorbes la carga superficial sin abrir el sello principal.',
+        title: 'Escuchar hasta el Final',
+        summary: 'No contestas. La voz termina la frase, la línea se calma y puedes sentarte un momento.',
         buffText: '+20 Maná máx. + +1 Corazón · +8 Cónclave',
         nerfText: 'Sin reliquia',
         glyph: '◈',
@@ -267,8 +272,8 @@ export const NARRATIVE_EVENTS: readonly NarrativeEventDef[] = [
       },
       {
         id: 'reliquary-smash',
-        title: 'Reventar el Relicario',
-        summary: 'Fracturas la carcasa por chatarra rúnica a riesgo de activar la alarma.',
+        title: 'Contestar con Dos Golpes',
+        summary: 'La voz te dicta dónde está el armario de guardia. Al colgar, la línea sigue abierta.',
         buffText: '+34 AU + Reliquia Rara · +10 Forja',
         nerfText: '+1 Maldición · -14 Cónclave',
         glyph: '✹',
@@ -279,17 +284,18 @@ export const NARRATIVE_EVENTS: readonly NarrativeEventDef[] = [
   },
   {
     id: 'abyss_smuggler_cache',
-    title: 'Alijo de Contrabandistas',
-    eyebrow: 'EVENTO // TRAMPA',
+    act: 1,
+    title: 'La Sirena del Patio',
+    eyebrow: 'BASTIÓN // PATIO DE MUNICIÓN',
     prompt:
-      'Bajo una rejilla oxidada brilla un cofre de los Carroñeros rodeado de cables tensores. Un pulso firme puede desarmar el mecanismo sin detonarlo.',
+      'La Grieta grabó la alarma del patio de munición y la repite sin nadie dentro. Bajo la sirena queda una caja precintada, con la trampa de la guarnición todavía puesta.',
     accentColor: '#38bdf8',
     glyph: '⚡',
     choices: [
       {
         id: 'cache-disarm',
-        title: 'Desarmar Trampa con Precisión',
-        summary: 'Cortas el disparador en décimas de segundo y aseguras el cargamento intacto.',
+        title: 'Cortar el Cable entre Dos Toques',
+        summary: 'La sirena calla un segundo en cada vuelta. En ese segundo cortas el cable y la caja se abre entera.',
         buffText: '+36 AU + +10% cadencia + Reliquia Rara · +16 Carroñeros',
         nerfText: '-8 Forja',
         attributeCheck: { attr: 'dexterity', min: 4 },
@@ -299,8 +305,8 @@ export const NARRATIVE_EVENTS: readonly NarrativeEventDef[] = [
       },
       {
         id: 'cache-force',
-        title: 'Forzar la Tapa a Distancia',
-        summary: 'Activas la trampa con metralla: rescatas parte del botín a costa de heridas.',
+        title: 'Volar la Tapa',
+        summary: 'La trampa estalla contigo cerca. Recoges lo que no ha ardido.',
         buffText: '+28 AU · +6 Carroñeros',
         nerfText: '-1 Corazón actual',
         minHp: 2,
@@ -310,8 +316,8 @@ export const NARRATIVE_EVENTS: readonly NarrativeEventDef[] = [
       },
       {
         id: 'cache-report',
-        title: 'Requisar para la Forja',
-        summary: 'Sellas el contrabando y extraes un módulo de munición limpia.',
+        title: 'Devolver la Caja a la Forja',
+        summary: 'El precinto es suyo. Marcas el sitio para que la recojan y te quedas una pieza para tu arma.',
         buffText: '+1 Nivel arma activa · +12 Forja',
         nerfText: '-12 Carroñeros',
         glyph: '⚒',
@@ -417,3 +423,9 @@ export const NARRATIVE_EVENT_MAP: Readonly<Record<NarrativeEventId, NarrativeEve
   iron_oath_monolith: NARRATIVE_EVENTS[6],
   whispering_dice_shrine: NARRATIVE_EVENTS[7],
 };
+
+/** Events that may appear in a campaign act: its own ones if it has any, otherwise the ones tied to no act. */
+export function getNarrativeEventsForAct(actOrder?: number): readonly NarrativeEventDef[] {
+  const own = NARRATIVE_EVENTS.filter((ev) => ev.act !== undefined && ev.act === actOrder);
+  return own.length > 0 ? own : NARRATIVE_EVENTS.filter((ev) => ev.act === undefined);
+}

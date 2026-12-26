@@ -5,6 +5,7 @@ import { dailyKey, formatPlayTime, type Profile } from '../core/profile';
 import type { CharacterAppearance, HudRpgSnapshot } from '../core/types';
 import { CLASS_MAP, DEFAULT_RPG_CLASS_ID, type RpgClassId } from '../data/classes';
 import { EQUIPMENT_RARITY_META, EQUIPMENT_SLOTS, EQUIPMENT_TEMPLATE_MAP } from '../data/equipment';
+import { GAME_TITLE } from '../data/gameIdentity';
 import { RPG_ATTRIBUTE_IDS, RPG_ATTRIBUTE_META, type RpgAttributeId } from '../data/rpgCore';
 import { HeroPreviewCanvas } from './CharacterCustomizer';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -133,7 +134,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
                 textShadow: '3px 3px 0 #060609',
               }}
             >
-              SOLO UN ROGUELIKE NORMAL
+              {GAME_TITLE}
             </h1>
 
             <div className="mt-2 flex items-center gap-2 landscape-short-hide">

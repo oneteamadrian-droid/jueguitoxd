@@ -1,6 +1,6 @@
 /**
  * 2 Golden-Standard 3-Phase Dynamic Arena Bosses:
- * 1. `crucible_architect` (El Arquitecto del Crisol — World Boss in Sector C / Stage 3-5 pool)
+ * 1. `crucible_architect` (El Fundidor del Crisol — World Boss in Sector C / Stage 3-5 pool)
  * 2. `rift_weaver` (La Tejedora de Mareas — Incursion / Expedition Boss)
  *
  * Both obey PR #49's < 350ms max-2 T2 fairness cap, emit unified T1/T2/T3 telegraphs,
@@ -83,7 +83,7 @@ export const ARENA_BOSS_PARAMS = {
 export const ARENA_BOSS_CATALOG: readonly ArenaBossDef[] = [
   {
     id: 'crucible_architect',
-    name: 'EL ARQUITECTO DEL CRISOL',
+    name: 'EL FUNDIDOR DEL CRISOL',
     title: 'Jefe de Mundo · Sector C',
     pool: 'sector_c_world_boss',
     biomeId: 'lava',

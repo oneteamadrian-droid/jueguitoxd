@@ -218,6 +218,9 @@
     { "feature": "Scene Director Catalog (Mara's Table, Post-Death Wake-Up, Act 1 Roll Call)", "file": "src/data/scenes.ts", "symbol": "SCENES_BY_ID" },
     { "feature": "Scene Director Headless Runtime", "file": "src/core/narrative/sceneDirector.ts", "symbol": "startScene" },
     { "feature": "Scene Director Controller Bridge", "file": "src/core/controller/controllerScenes.ts", "symbol": "sceneOnHubEntered" },
-    { "feature": "Scene Director Overlay (Mara's Table & Live Roll Call)", "file": "src/ui/SceneOverlay.tsx", "symbol": "SceneOverlay" }
+    { "feature": "Scene Director Overlay (Mara's Table & Live Roll Call)", "file": "src/ui/SceneOverlay.tsx", "symbol": "SceneOverlay" },
+
+    { "feature": "Game Title (Atem: Echoes)", "file": "src/data/gameIdentity.ts", "symbol": "GAME_TITLE" },
+    { "feature": "Act 1 Recorded Room Events (Relief Chain, Switchboard, Yard Siren)", "file": "src/data/narrativeEvents.ts", "symbol": "getNarrativeEventsForAct" }
   ]
 }
