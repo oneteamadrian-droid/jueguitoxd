@@ -2,8 +2,11 @@ import { PET_CONFIGS } from '../../core/config';
 import type { PetEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { getHeroVisualTraits } from '../../data/relics';
-import { drawHeroBody } from '../atlas/heroBody';
-import { queueLiveActor } from '../atlas/actorFrameQueue';
+import { figureTopPx } from '../atlas/figureBodies';
+import { drawHeroBody, resolveHeroPose } from '../atlas/heroBody';
+import type { PoseState } from '../figures/figurePose';
+import { heroFigure } from '../figures/heroFigure';
+import type { HeroLook } from '../figures/heroGear';
 import { drawContactShadow, INK, lerp } from './drawUtils';
 import { computePlayerVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { drawHeroTransformBack, drawHeroTransformFront } from './heroTransformLayer';
@@ -70,8 +73,8 @@ export function drawPet(ctx: CanvasRenderingContext2D, pet: PetEntity, alpha: nu
 }
 
 /** Name + mini health bar floating above a squad member. */
-function drawNameTag(ctx: CanvasRenderingContext2D, p: PlayerEntity, color: string, isLocal: boolean): void {
-  const y = -p.radius - 30;
+function drawNameTag(ctx: CanvasRenderingContext2D, p: PlayerEntity, color: string, isLocal: boolean, topPx: number): void {
+  const y = -topPx - 13;
   ctx.save();
   ctx.textAlign = 'center';
   ctx.font = '700 10.5px "JetBrains Mono", ui-monospace, monospace';
@@ -103,7 +106,18 @@ function drawNameTag(ctx: CanvasRenderingContext2D, p: PlayerEntity, color: stri
   ctx.restore();
 }
 
-/** A fallen hero lies on the floor with a sigil revive ring. */
+/** A fallen hero lies on the floor where the last blow left it. */
+function drawFallenHero(ctx: CanvasRenderingContext2D, p: PlayerEntity, look: HeroLook, x: number, y: number, state: PoseState): void {
+  ctx.save();
+  ctx.translate(x, y);
+  drawContactShadow(ctx, 2, p.radius * 0.9, p.radius * 1.9, p.radius * 0.6, 0.72);
+  // The aim is still alive in the menus: a body on the floor does not turn with it.
+  const facing = Math.cos(p.aimAngle) < 0 ? Math.PI : 0;
+  drawHeroBody(ctx, look, { actor: p, state, facing, radius: p.radius, x, y, scaleX: 1, scaleY: 1 }, false);
+  ctx.restore();
+}
+
+/** Revive ring and call sign of a squad member that is down. */
 function drawDownedHero(
   ctx: CanvasRenderingContext2D,
   p: PlayerEntity,
@@ -115,17 +129,6 @@ function drawDownedHero(
   const pulse = 0.5 + 0.5 * Math.sin(pulseClock * 5);
   ctx.save();
   ctx.translate(x, y);
-  drawContactShadow(ctx, 0, 5, p.radius * 1.24, p.radius * 0.56, 0.72);
-  queueLiveActor(x, y, p.radius * 1.65);
-
-  ctx.fillStyle = '#252830';
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, p.radius * 0.95, p.radius * 0.6, 0.15, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
   ctx.strokeStyle = `rgba(201, 151, 62, ${(0.28 + pulse * 0.34).toFixed(3)})`;
   ctx.lineWidth = 1.6;
   ctx.setLineDash([5, 5]);
@@ -155,6 +158,7 @@ function drawDownedHero(
   ctx.restore();
 }
 
+/** `pose` forces one, for the debug lineup. */
 export function drawSinglePlayer(
   ctx: CanvasRenderingContext2D,
   world: World,
@@ -162,13 +166,22 @@ export function drawSinglePlayer(
   alpha: number,
   squad: boolean,
   pulseClock: number,
+  pose?: PoseState,
 ): void {
   const isLocal = p.slot === world.localSlot;
   const appearance = isLocal ? world.appearance : p.appearance;
   const drawX = lerp(p.prevX, p.x, alpha);
   const drawY = lerp(p.prevY, p.y, alpha);
 
+  const look: HeroLook = {
+    appearance,
+    classId: p.classId ?? world.rpgProfile.selectedClassId,
+    weapon: p.activeWeapon,
+    dashing: p.dashTimer > 0,
+  };
+
   if (p.hp <= 0) {
+    drawFallenHero(ctx, p, look, drawX, drawY, pose ?? resolveHeroPose(p, pulseClock));
     if (squad) drawDownedHero(ctx, p, appearance.visorColor, drawX, drawY, pulseClock);
     return;
   }
@@ -287,44 +300,21 @@ export function drawSinglePlayer(
   ctx.translate(bodyKickX, -visualZ + bodyKickY);
   ctx.scale(p.squashX, p.squashY);
   drawHeroTransformBack(ctx, p, heroTraits, pulseClock);
-  const place = { x: drawX + bodyKickX, y: drawY - visualZ + bodyKickY, scaleX: p.squashX, scaleY: p.squashY };
-  drawHeroBody(ctx, {
-    appearance,
-    aimAngle: p.aimAngle,
-    activeWeapon: p.activeWeapon,
-    clock: pulseClock,
-    classId: p.classId ?? world.rpgProfile.selectedClassId,
-    hitFlash: p.hitFlashTimer > 0,
-    dashing: p.dashTimer > 0,
-    hyperReflex: p.hyperReflexTimer > 0,
-    showWeapon: true,
-    recoilKick: p.recoilKick,
-  }, p, p.radius, place);
+  const place = {
+    actor: p,
+    state: pose ?? resolveHeroPose(p, pulseClock),
+    facing: p.aimAngle,
+    radius: p.radius,
+    x: drawX + bodyKickX,
+    y: drawY - visualZ + bodyKickY,
+    scaleX: p.squashX,
+    scaleY: p.squashY,
+    kick: Math.max(-4, Math.min(12, p.recoilKick)),
+  };
+  drawHeroBody(ctx, look, place, p.hitFlashTimer > 0);
   drawHeroTransformFront(ctx, p, heroTraits, pulseClock);
   ctx.restore();
 
-  if (squad) drawNameTag(ctx, p, appearance.visorColor, isLocal);
+  if (squad) drawNameTag(ctx, p, appearance.visorColor, isLocal, figureTopPx(heroFigure(look), p.radius));
   ctx.restore();
-}
-
-/**
- * Customizable high-detail tactical hero sprite driven by world.appearance.
- */
-export function drawPlayer(
-  ctx: CanvasRenderingContext2D,
-  world: World,
-  alpha: number,
-  pulseClock: number,
-): void {
-  const squad = world.players.length > 1;
-  let me: PlayerEntity | null = null;
-  for (let i = 0; i < world.players.length; i++) {
-    const p = world.players[i];
-    if (p.slot === world.localSlot) {
-      if (me === null) me = p;
-    } else {
-      drawSinglePlayer(ctx, world, p, alpha, squad, pulseClock);
-    }
-  }
-  drawSinglePlayer(ctx, world, me ?? world.player, alpha, squad, pulseClock);
 }

@@ -1,80 +1,49 @@
-/** The hero as two atlas bodies: the armoured body, and the held weapon turning on top of it. */
-import type { WeaponId } from '../../core/types';
-import { WEAPON_META_MAP } from '../../data/weapons';
-import { drawCharacterSprite, type CharacterRenderParams } from '../CharacterSprite';
-import { drawHeldWeaponSprite, isAnimatedWeapon } from '../weaponSprites';
-import { drawBakedBody, type BodyPlacement } from './actorAtlas';
-import { queueLiveActor } from './actorFrameQueue';
-import { STANDARD_CELL, TURNING_CELL, type BakedBody } from './bakedBody';
+/** The hero on the actor atlas: which pose the player is in and how the menu previews the same figure. */
+import type { PlayerEntity } from '../../core/types';
+import { heroFigure, heroLookKey } from '../figures/heroFigure';
+import type { HeroLook } from '../figures/heroGear';
+import { HURT_HP_RATIO, walkPose, type PoseState } from '../figures/figurePose';
+import { composeFigure, drawFigure, type FigureDraw } from './figureBodies';
 
-/** Every motion of `CharacterSprite` is a multiple of this one (rad/s), so the loop has no seam. */
-const HERO_LOOP_RAD = 6.2;
-const WEAPON_LOOP_RAD = 14;
 /** White over the body on a hit: strong, but the visor still reads. */
 const HERO_FLASH = 0.9;
+/** World px of one step cycle. */
+const STEP_CYCLE_PX = 116;
+const STEP_CYCLE_SEC = 0.5;
+export const HERO_FALL_SEC = 0.7;
 
-const PLAIN = { hitFlash: false, showWeapon: false, recoilKick: 0 } as const;
+/** When each hero was first seen at 0 HP. Only the picture needs it, so the simulation does not store it. */
+const fallenAt = new WeakMap<PlayerEntity, number>();
 
-function describeHero(p: CharacterRenderParams): BakedBody<CharacterRenderParams> {
-  const a = p.appearance;
-  const state = `${p.dashing ? 'd' : ''}${p.hyperReflex ? 'h' : ''}`;
-  return {
-    key: `hero|${a.helmet}|${a.backGear}|${a.shoulderStyle}|${a.armorColor}|${a.visorColor}|${p.classId ?? ''}|${state}`,
-    cell: STANDARD_CELL,
-    frames: 12,
-    loopSec: (Math.PI * 2) / HERO_LOOP_RAD,
-    facings: 8,
-    glow: p.dashing || a.armorColor === a.visorColor ? [] : [a.visorColor],
-    paint: (ctx, params, clock, aimAngle) => drawCharacterSprite(ctx, { ...params, ...PLAIN, clock, aimAngle }),
-  };
+/** What the body of the hero is doing, from its own timers. */
+export function resolveHeroPose(p: PlayerEntity, clock: number): PoseState {
+  if (p.hp <= 0) {
+    let since = fallenAt.get(p);
+    if (since === undefined || since > clock) fallenAt.set(p, since = clock);
+    return { pose: 'fall', clock: Math.min(0.999, (clock - since) / HERO_FALL_SEC) };
+  }
+  fallenAt.delete(p);
+  if (p.dashTimer > 0) return { pose: 'strike', clock: 0 };
+  if (p.hitFlashTimer > 0) return { pose: 'hit', clock: 0.2 };
+  if (p.weaponCharging) return { pose: 'charge', clock: Math.min(0.999, p.weaponCharge ?? 0) };
+  const moving = Math.hypot(p.vx, p.vy) > 22;
+  const pose = walkPose(moving, p.hp <= p.maxHp * HURT_HP_RATIO);
+  return { pose, clock: moving ? (p.walkDistance / STEP_CYCLE_PX) * STEP_CYCLE_SEC : clock };
 }
 
-interface WeaponPicture {
-  readonly weapon: WeaponId;
-  readonly visorGlow: string;
-}
+type HeroPlace = Pick<FigureDraw<HeroLook>, 'actor' | 'state' | 'facing' | 'radius' | 'x' | 'y' | 'scaleX' | 'scaleY' | 'kick'>;
 
-function describeWeapon({ weapon, visorGlow }: WeaponPicture): BakedBody<WeaponPicture> {
-  return {
-    key: `weapon|${weapon}|${visorGlow}`,
-    cell: TURNING_CELL,
-    frames: isAnimatedWeapon(weapon) ? 8 : 1,
-    loopSec: (Math.PI * 2) / WEAPON_LOOP_RAD,
-    facings: 12,
-    turnsWhole: true,
-    glow: [WEAPON_META_MAP[weapon]?.color ?? visorGlow],
-    paint: (ctx, picture, clock, aimAngle) => {
-      ctx.rotate(aimAngle);
-      drawHeldWeaponSprite(ctx, picture.weapon, picture.visorGlow, clock, 0);
-    },
-  };
+function describe(look: HeroLook, place: HeroPlace, hit: boolean): FigureDraw<HeroLook> {
+  return { ...place, figure: heroFigure(look), look, lookKey: heroLookKey(look, place.state.pose === 'fall'), flash: hit ? HERO_FLASH : 0 };
 }
 
 /** Draws the hero at the origin of `ctx`, which is already squashed. `actor` is the player entity. */
-export function drawHeroBody(
-  ctx: CanvasRenderingContext2D, params: CharacterRenderParams, actor: object, radius: number,
-  place: Omit<BodyPlacement, 'facing' | 'flash' | 'clock'>,
-): void {
-  const { clock, aimAngle, hitFlash } = params;
-  const baked = drawBakedBody(ctx, describeHero(params), params, actor, { ...place, clock, facing: aimAngle, flash: hitFlash ? HERO_FLASH : 0 });
-  if (!baked) {
-    drawCharacterSprite(ctx, params);
-    queueLiveActor(place.x, place.y, radius * 1.65);
-    return;
-  }
-  const kick = Math.max(-4, Math.min(12, params.recoilKick ?? 0));
-  const kickX = -Math.cos(aimAngle) * kick;
-  const kickY = -Math.sin(aimAngle) * kick;
-  const picture: WeaponPicture = { weapon: params.activeWeapon, visorGlow: params.hyperReflex ? '#e5dfd2' : params.appearance.visorColor };
-  ctx.save();
-  ctx.translate(kickX, kickY);
-  const at = { ...place, x: place.x + kickX * place.scaleX, y: place.y + kickY * place.scaleY, clock, facing: aimAngle };
-  const weaponBaked = drawBakedBody(ctx, describeWeapon(picture), picture, actor, at);
-  ctx.restore();
-  if (!weaponBaked) {
-    ctx.save();
-    ctx.rotate(aimAngle);
-    drawHeldWeaponSprite(ctx, params.activeWeapon, picture.visorGlow, clock, params.recoilKick);
-    ctx.restore();
-  }
+export function drawHeroBody(ctx: CanvasRenderingContext2D, look: HeroLook, place: HeroPlace, hit: boolean): void {
+  drawFigure(ctx, describe(look, place, hit));
+}
+
+/** The same hero for a menu: painted on `sheet`, without the atlas. */
+export function composeHero(ctx: CanvasRenderingContext2D, sheet: HTMLCanvasElement, look: HeroLook, facing: number, clock: number, pixelsPerPx: number): void {
+  const place: HeroPlace = { actor: look, state: { pose: 'idle', clock }, facing, radius: 16, x: 0, y: 0, scaleX: 1, scaleY: 1 };
+  composeFigure(ctx, sheet, describe(look, place, false), pixelsPerPx);
 }

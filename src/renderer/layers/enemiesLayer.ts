@@ -1,5 +1,6 @@
 import type { EnemyEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { ELEMENTAL_LIGHT_HEX, FIGURE_HEX } from '../../data/visualPalette';
 import { FEEL } from '../../data/feel';
 import { ELITE_AFFIX_MAP } from '../../data/encounters';
 import { isResonanteArchetype } from '../../data/resonanteEntities';
@@ -8,7 +9,7 @@ import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { isEchoWavering } from '../../systems/echoWavering';
 import { ACTIVE_ELITE_AFFIX_MAP } from '../../systems/enemyAI/eliteActiveAffixes';
 import { getEnemySquadOrder } from '../../systems/enemyAI/squadTacticsBrain';
-import { drawEnemyBody } from '../atlas/enemyBodies';
+import { drawEnemyBody, drawFallingEnemy, enemyTopPx, resolveEnemyFigure } from '../atlas/enemyBodies';
 import { computeEnemyVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { drawBossTelegraphsAndSigils } from './bossTelegraphsLayer';
 import { drawDiegeticLaserSightline } from './diegeticTelegraphPrimitives';
@@ -37,6 +38,7 @@ export function drawSingleEnemy(
   const drawY = lerp(e.prevY, e.y, effAlpha);
 
   if (e.dying) {
+    if (drawFallingEnemy(ctx, e, drawX, drawY, world.player.x - drawX, world.player.y - drawY)) return;
     const ratio = Math.max(0, e.deathTimer / e.maxDeathTimer);
     ctx.save();
     ctx.globalAlpha = ratio;
@@ -131,11 +133,12 @@ export function drawSingleEnemy(
       ctx.restore();
     }
 
+    const painted = resolveEnemyFigure(e, effClock) !== null;
     // Sharp comic motion afterimages for dashers
     for (let t = 0; t < e.trail.length; t++) {
       const tp = e.trail[t];
       const ratio = (t + 1) / e.trail.length;
-      ctx.fillStyle = cfg.color;
+      ctx.fillStyle = painted ? FIGURE_HEX.noiseSteel : cfg.color;
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.4;
       ctx.globalAlpha = ratio * 0.24;
@@ -169,8 +172,8 @@ export function drawSingleEnemy(
       ctx,
       0,
       e.radius * 0.9,
-      e.radius * (e.isBoss ? 1.08 : 1.02),
-      e.radius * (e.isBoss ? 0.44 : 0.4),
+      e.radius * (e.isBoss ? 1.08 : painted ? 1.3 : 1.02),
+      e.radius * (e.isBoss ? 0.44 : painted ? 0.46 : 0.4),
       visualZ,
       e.isBoss ? 0.8 : 0.72,
     );
@@ -183,8 +186,10 @@ export function drawSingleEnemy(
       ctx.restore();
     }
 
+    drawFallenEchoRimOverlay(ctx, world, e, effClock, isHitFlash);
+
     const bodyColor = berserkerRaging
-      ? '#d92638'
+      ? painted ? ELEMENTAL_LIGHT_HEX.burn : '#d92638'
       : isExposed
         ? '#38bdf8'
         : isFractured
@@ -220,7 +225,7 @@ export function drawSingleEnemy(
     }
 
     // Solid white 60ms impact flash ring + crisp tail diamond
-    if (isHitFlash || isHitFlashTail) {
+    if (!painted && (isHitFlash || isHitFlashTail)) {
       ctx.save();
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = isHitFlash ? 3.0 : 1.8;
@@ -237,7 +242,6 @@ export function drawSingleEnemy(
 
     const place = { x: drawX + bodyX, y: drawY + bob, scaleX: e.squashX, scaleY: e.squashY, clock: effClock };
     drawEnemyBody(ctx, e, bodyColor, world.player.x - drawX, world.player.y - drawY, place, isHitFlash);
-    drawFallenEchoRimOverlay(ctx, world, e, effClock, isHitFlash);
     ctx.restore();
 
     drawFallenEchoIlsaPulse(ctx, world, e);
@@ -302,7 +306,7 @@ export function drawSingleEnemy(
     if (!e.isBoss && (e.hp < e.maxHp || e.isElite || affixCfg || activeAffixCfg || e.fallenEchoAllyId)) {
       const barW = e.radius * 2.2;
       const bx = drawX - barW * 0.5;
-      const by = drawY - e.radius - 15;
+      const by = drawY - enemyTopPx(e) - (painted ? 10 : 15);
       ctx.fillStyle = INK;
       ctx.fillRect(bx - 1.5, by - 1.5, barW + 3, 7);
       ctx.fillStyle = '#1b1d24';

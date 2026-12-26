@@ -1,13 +1,14 @@
 import type { PlayerEntity } from '../../core/types';
 import type { HeroVisualProfile } from '../../data/relics';
+import { FOOT_RATIO } from '../atlas/figureBodies';
+import { HERO_GRIP_Y, HERO_HEAD_Y, HERO_SHOULDER_Y } from '../figures/heroFigure';
 import { INK } from './drawUtils';
 
 /**
- * Draws Relics 2.0 visible hero transformations BEHIND CharacterSprite:
+ * Draws Relics 2.0 visible hero transformations behind the hero:
  * - Trail ribbon when moving (elemental / void / blood)
  * - Articulated gothic wings (feathered/mechanical blades behind shoulders)
  * - Rotating broken runic halo behind helmet
- * Keeps CharacterSprite.ts strictly under 500 lines without editing it!
  */
 export function drawHeroTransformBack(
   ctx: CanvasRenderingContext2D,
@@ -15,6 +16,7 @@ export function drawHeroTransformBack(
   traits: HeroVisualProfile,
   clock: number,
 ): void {
+  const feet = p.radius * FOOT_RATIO;
   // 1. Kinetic relic ribbon trail behind moving hero
   if (traits.trail) {
     const speed = Math.hypot(p.vx, p.vy);
@@ -43,7 +45,7 @@ export function drawHeroTransformBack(
     ctx.lineWidth = 2.4;
     for (const side of [-1, 1]) {
       ctx.save();
-      ctx.translate(side * 8, -4);
+      ctx.translate(side * 8, feet + HERO_SHOULDER_Y + 3);
       ctx.rotate(side * (0.28 + flap));
       ctx.fillStyle = traits.accentColor;
       ctx.beginPath();
@@ -64,7 +66,7 @@ export function drawHeroTransformBack(
   // 3. Rotating broken runic halo behind helmet
   if (traits.halo) {
     ctx.save();
-    ctx.translate(0, -18);
+    ctx.translate(0, feet + HERO_HEAD_Y);
     ctx.rotate(clock * 1.4);
     for (let q = 0; q < 4; q++) {
       const a0 = q * Math.PI * 0.5 + 0.25;
@@ -72,7 +74,7 @@ export function drawHeroTransformBack(
       ctx.strokeStyle = INK;
       ctx.lineWidth = 4.2;
       ctx.beginPath();
-      ctx.arc(0, 0, 14, a0, a1);
+      ctx.arc(0, 0, 18, a0, a1);
       ctx.stroke();
       ctx.strokeStyle = traits.accentColor;
       ctx.lineWidth = 2;
@@ -83,7 +85,7 @@ export function drawHeroTransformBack(
 }
 
 /**
- * Draws Relics 2.0 visible hero transformations IN FRONT OF CharacterSprite:
+ * Draws Relics 2.0 visible hero transformations in front of the hero:
  * - Curved obsidian/crimson demonic horns on the helmet
  * - Held barbed crystalline Aguijoneador Óseo (`stinger`) carbine when active
  */
@@ -93,12 +95,14 @@ export function drawHeroTransformFront(
   traits: HeroVisualProfile,
   clock: number,
 ): void {
+  const feet = p.radius * FOOT_RATIO;
   // 1. Curved grimdark horns atop helmet
   if (traits.horns) {
     ctx.save();
     ctx.fillStyle = traits.accentColor;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.2;
+    ctx.translate(1.5, feet + HERO_HEAD_Y + 9);
     for (const side of [-1, 1]) {
       ctx.beginPath();
       ctx.moveTo(side * 5, -16);
@@ -116,10 +120,11 @@ export function drawHeroTransformFront(
     const facingLeft = Math.cos(p.aimAngle) < 0;
     const pulse = 0.75 + 0.25 * Math.sin(clock * 12);
     ctx.save();
+    ctx.translate(0, feet + HERO_GRIP_Y);
     ctx.rotate(p.aimAngle);
     if (facingLeft) ctx.scale(1, -1);
     const kick = -p.recoilKick * 0.7;
-    ctx.translate(8 + kick, 4);
+    ctx.translate(8 + kick, 0);
 
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.4;

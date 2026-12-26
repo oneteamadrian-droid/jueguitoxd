@@ -16,7 +16,7 @@ From prototype to finished game, ordered by player impact: if work stops after a
 |---|---|---|---|
 | `sceneDirector`, `storyFacts`, `radioComms`, `echoNamesSystem`, `fallenEchoSystem`, `act1RoomsSystem`, `NameWallPanel` | Keep; build on them | They are the story | New facts only add |
 | `riftPressureRules`, resonantes | Keep | Answering has a price (rule 3) | None |
-| `enemyArticulated*`, `squadAllyLayer`, `CharacterSprite` | Rewrite in 5 | Flat, alike; Names share Noise bodies | None |
+| `enemyArticulated*` | Rewrite with each act | Only the archetypes of Acts 2 to 5 remain | None |
 | Domes in `roomNormalMapBake` | Replace in 4 | Every actor is lit as the same ball | None |
 | `RADIO_VOICES` beeps | Replace in 7 | No character, no copied breath | None |
 | `feel.ts` and per-weapon hit code | Merge into one table in 6 | Impact differs by code path, not by weapon | None |

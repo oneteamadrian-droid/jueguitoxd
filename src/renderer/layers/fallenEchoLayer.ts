@@ -13,7 +13,7 @@ import {
 } from '../../systems/fallenEchoSystem';
 import { INK, lerp } from './drawUtils';
 
-/** Draws a subtle spectral glitch rim tint (cyan/violet for Ilsa, amber/violet for Teo). */
+/** Draws a wavering double ring under the feet (cyan/violet for Ilsa, amber/violet for Teo). */
 export function drawFallenEchoRimOverlay(
   ctx: CanvasRenderingContext2D,
   world: World,
@@ -29,21 +29,21 @@ export function drawFallenEchoRimOverlay(
   const jitterX = Math.sin(glitchPhase * 12.7) * 2.1;
   const jitterY = Math.cos(glitchPhase * 7.3) * 1.1;
 
+  // On the floor: over the body it would cover the face, and the cut in the figure already says what it is.
+  const footY = e.radius * 0.9;
   ctx.save();
   ctx.globalAlpha = 0.62;
   ctx.strokeStyle = violetTint;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2;
   ctx.setLineDash([6, 4]);
   ctx.beginPath();
-  ctx.arc(jitterX, jitterY, e.radius + 5.5, 0, Math.PI * 2);
+  ctx.ellipse(jitterX, footY + jitterY, e.radius * 1.55, e.radius * 0.62, 0, 0, Math.PI * 2);
   ctx.stroke();
   ctx.setLineDash([]);
-
   ctx.globalAlpha = 0.78;
   ctx.strokeStyle = primaryTint;
-  ctx.lineWidth = 2.0;
   ctx.beginPath();
-  ctx.arc(-jitterX * 0.5, 0, e.radius + 3.2, -Math.PI * 0.75, Math.PI * 0.35);
+  ctx.ellipse(-jitterX * 0.5, footY, e.radius * 1.36, e.radius * 0.52, 0, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
 }

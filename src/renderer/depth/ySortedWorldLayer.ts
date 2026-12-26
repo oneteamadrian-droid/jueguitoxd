@@ -4,7 +4,8 @@
  * sanctuary stations, NPCs, weapon pedestals, pickups, turrets, companion pet, enemies,
  * and players by footY with stable tie-breaking and localized player occlusion translucency.
  */
-import { drawAct1RoomProps } from '../layers/act1RoomsLayer';
+import { warmRoomFigures } from '../atlas/warmFigures';
+import { drawAct1RoomProp } from '../layers/act1RoomsLayer';
 import type { AestheticThemeConfig, BiomePalette } from '../../core/config';
 import type { BiomeId, ObstacleRect, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
@@ -269,12 +270,15 @@ export function buildRoomYSortQueue(
     });
   }
 
-  if (world.runtime.act1Rooms?.propsRevealed) {
-    queue.push({
-      footY: world.room.height * 0.3,
-      subLayer: SORT_SUBLAYER.prop,
-      stableId: 79998,
-      draw: (ctx) => drawAct1RoomProps(ctx, world, clock),
+  const act1Rooms = world.runtime.act1Rooms;
+  if (act1Rooms?.propsRevealed) {
+    act1Rooms.props.forEach((prop, i) => {
+      queue.push({
+        footY: prop.y + 13,
+        subLayer: SORT_SUBLAYER.prop,
+        stableId: 79990 + i,
+        draw: (ctx) => drawAct1RoomProp(ctx, world, i, clock),
+      });
     });
   }
   // 8. Enemies (with visual Z leap/hover & grounded contact shadows)
@@ -337,4 +341,5 @@ export function drawYSortedWorld(
   for (let i = 0; i < occludedPlayers.length; i++) {
     drawOccludedHeroOutline(ctx, occludedPlayers[i], alpha);
   }
+  warmRoomFigures(world);
 }

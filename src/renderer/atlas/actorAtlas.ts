@@ -14,6 +14,7 @@ import { SheetCache } from './sheetCache';
 export const ACTOR_ATLAS_CAP_BYTES = 64 * 1024 * 1024;
 /** One bake is always allowed; the next ones only while this time lasts, so a slow phone bakes one per frame. */
 const BAKE_BUDGET_MS = 1;
+const WARM_SHARE = 0.6;
 
 export interface ActorSheet {
   readonly canvas: HTMLCanvasElement;
@@ -48,6 +49,8 @@ let bakeScale = 2;
 let bakeMsLeft = Number.POSITIVE_INFINITY;
 let bakeCount = 0;
 let clippedKeys = 0;
+/** Last sheet shown by each family, with and without its facing, to cover for a frame that waits for its bake. */
+const standIns = new Map<string, { readonly key: string; readonly facing: number }>();
 let work: CanvasRenderingContext2D | null = null;
 
 /** Starts a rendered frame: fixes the bake resolution, refills the bake budget and empties the actor queue. */
@@ -60,6 +63,7 @@ export function beginActorFrame(pixelsPerWorldPx: number): void {
 export function clearActorAtlas(): void {
   clearActorQueue();
   sheets.clear();
+  standIns.clear();
 }
 
 /** `clipped` counts frames that touched the edge of their cell: that body needs a larger one. */
@@ -132,6 +136,33 @@ export function drawSheetChannel(
   ctx.drawImage(sheet.canvas, sx, channel === 'emission' ? h : 0, w, h, x + sheet.left * scaleX, y + sheet.top * scaleY, sheet.worldWidth * scaleX, sheet.worldHeight * scaleY);
 }
 
+function bakeInto<T>(key: string, body: BakedBody<T>, subject: T, frame: number, facingIndex: number): ActorSheet | null {
+  const startMs = performance.now();
+  const sheet = bakeSheet(body, subject, (frame * body.loopSec) / body.frames, facingAngle(facingIndex, body.facings));
+  bakeMsLeft -= performance.now() - startMs;
+  if (!sheet) return null;
+  sheets.set(key, sheet, sheet.canvas.width * sheet.canvas.height * 4);
+  if (body.family !== undefined) {
+    const entry = { key, facing: facingAngle(facingIndex, body.facings) };
+    standIns.set(`${body.family}|${facingIndex}`, entry);
+    standIns.set(body.family, entry);
+  }
+  return sheet;
+}
+
+/** Only a frame that has baked nothing has time to get ahead, and only while it pushes nobody out of the cache. */
+export function canWarmActors(): boolean {
+  return bakeMsLeft === BAKE_BUDGET_MS && sheets.bytes < ACTOR_ATLAS_CAP_BYTES * WARM_SHARE;
+}
+
+/** Bakes one frame ahead of time. Returns false when it was already there. */
+export function warmBakedBody<T>(body: BakedBody<T>, subject: T, clock: number, facing: number): boolean {
+  const frame = selectFrame(clock, body.loopSec, body.frames);
+  const facingIndex = selectFacing(facing, body.facings);
+  const key = `${body.key}|${frame}|${facingIndex}|${bakeScale}`;
+  return sheets.get(key) === undefined && bakeInto(key, body, subject, frame, facingIndex) !== null;
+}
+
 /**
  * Draws a body from the atlas at the origin of `ctx` and leaves it ready for the normal and emission passes.
  * `actor` is the entity it belongs to. Returns false when the caller has to paint the body live this time.
@@ -141,17 +172,25 @@ export function drawBakedBody<T>(
 ): boolean {
   const frame = selectFrame(place.clock, body.loopSec, body.frames);
   const facingIndex = selectFacing(place.facing, body.facings);
-  const facing = facingAngle(facingIndex, body.facings);
+  let facing = facingAngle(facingIndex, body.facings);
   const key = `${body.key}|${frame}|${facingIndex}|${bakeScale}`;
+  const standInKey = body.family === undefined ? undefined : `${body.family}|${facingIndex}`;
   let sheet = sheets.get(key);
+  // Out of time: the last picture of the same character holds for one more frame.
+  if (!sheet && bakeMsLeft <= 0) {
+    if (standInKey === undefined) return false;
+    for (const name of [standInKey, body.family ?? '']) {
+      const other = standIns.get(name);
+      sheet = other && sheets.get(other.key);
+      if (!sheet || !other) continue;
+      facing = other.facing;
+      break;
+    }
+  } else if (sheet && standInKey !== undefined) standIns.set(standInKey, { key, facing });
   if (!sheet) {
-    if (bakeMsLeft <= 0) return false;
-    const startMs = performance.now();
-    const baked = bakeSheet(body, subject, (frame * body.loopSec) / body.frames, facing);
-    bakeMsLeft -= performance.now() - startMs;
+    const baked = bakeInto(key, body, subject, frame, facingIndex);
     if (!baked) return false;
     sheet = baked;
-    sheets.set(key, sheet, sheet.canvas.width * sheet.canvas.height * 4);
   }
   const turn = body.turnsWhole ? place.facing - facing : 0;
   const flash = place.flash ?? 0;

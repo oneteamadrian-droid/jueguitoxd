@@ -22,6 +22,7 @@ import {
   type VisualRolePalette,
 } from '../../data/visualPalette';
 import { isEchoWavering } from '../../systems/echoWavering';
+import { drawRestingName, enemyTopPx } from '../atlas/enemyBodies';
 import { INK, lerp } from './drawUtils';
 
 const ARC_START = -Math.PI * 0.5;
@@ -151,12 +152,13 @@ function drawVisualCue(ctx: CanvasRenderingContext2D, cue: EchoNameVisualCue, pa
       ctx.stroke();
     }
   } else if (cue.kind === 'rested_name') {
+    drawRestingName(ctx, cue, cue.name, cue.x, cue.y, t);
     // Holds quietly, then fades away with a gentle upward drift (zero impact, zero flash).
     const fadeIn = Math.min(1, t / 0.12);
     const fadeOut = t < 0.48 ? 1 : Math.max(0, 1 - (t - 0.48) / 0.52);
     const driftY = t < 0.48 ? 0 : ((t - 0.48) / 0.52) * 12;
     ctx.globalAlpha = fadeIn * fadeOut * 0.94;
-    drawLabel(ctx, cue.name, cue.x, cue.y - driftY, palette.ui, 'center', ETCH_FONT);
+    drawLabel(ctx, cue.name, cue.x, cue.y - 62 - driftY, palette.ui, 'center', ETCH_FONT);
   } else if (cue.kind === 'revive_snap') {
     const fade = Math.max(0, 1 - t);
     ctx.globalAlpha = fade * 0.9;
@@ -187,7 +189,7 @@ export function drawEchoNamesLayer(ctx: CanvasRenderingContext2D, world: World, 
     const luring = (e.verbState?.phasedTimer ?? 0) > 0;
     const wavering = isEchoWavering(e);
     if (!e.fallenEchoAllyId && !luring) {
-      drawLabel(ctx, ECHO_NAMES[st.nameId].name, x, y - e.radius - 40, palette.ui);
+      drawLabel(ctx, ECHO_NAMES[st.nameId].name, x, y - enemyTopPx(e) - 22, palette.ui);
     }
     if (wavering) {
       drawWaverSignalSlices(ctx, x, y, e.radius, e.id, pulseClock, palette);

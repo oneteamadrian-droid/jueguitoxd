@@ -228,10 +228,11 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
    - `?lineup=act1` hace que `src/main.tsx` monte `mountAct1Lineup` en lugar de `App`: el elenco del Acto 1 en color y en grises, con las fábricas y funciones de dibujo del juego. Se carga bajo demanda; sin el parámetro solo se evalúa la URL. Uso y medidas en `docs/art/VISUAL_BIBLE.md`.
 
 8. **Atlas de actores (`src/renderer/atlas/`)**:
-   - `bakedBody.ts` define `BakedBody` (clave, celda, frames, orientaciones, colores que brillan y función `paint`; un arma que gira es una pieza aparte) y la selección de frame. `actorAtlas.ts` hornea cada frame la primera vez que hace falta (1 ms por frame de juego; mientras tanto se pinta en vivo) y lo guarda en una caché LRU de 64 MB (`sheetCache.ts`). Lo usan los dos backends; Canvas solo lee el color y el destello.
+   - `bakedBody.ts` define `BakedBody` (clave, celda, frames, orientaciones, colores que brillan y función `paint`; un arma que gira es una pieza aparte) y la selección de frame. `actorAtlas.ts` hornea cada frame la primera vez que hace falta (1 ms por frame de juego; mientras tanto se enseña la última imagen del mismo personaje) y lo guarda en una caché LRU de 64 MB (`sheetCache.ts`). Lo usan los dos backends; Canvas solo lee el color y el destello.
    - `bakeChannels.ts` deriva de los píxeles las normales (distancia al contorno y a las líneas de tinta), la emisión (colores declarados en `glow`) y la máscara del destello de golpe.
    - `actorFrameQueue.ts` guarda los actores dibujados en el frame; Hybrid los repite en los buffers de normales y emisión.
-   - `enemyBodies.ts`, `heroBody.ts` y `squadAllyLayer.ts` describen los cuerpos. Siguen en vivo: jefes, mascota, arquetipos que no están en la tabla de `enemyBodies.ts` y el Portavoz mientras finge. También barras, placas, anillos, sombras, equipo de élite y telegrafías.
+   - `figureBodies.ts` apila las capas de una figura (cuerpo y piezas que siguen la mirada) y elige el frame según la pose; `enemyBodies.ts`, `heroBody.ts` y `squadAllyLayer.ts` eligen la figura; `warmFigures.ts` hornea por adelantado en frames tranquilos.
+   - `src/renderer/figures/` contiene el arte: `figureKit.ts` (materiales y trazos), `figureParts.ts`, `figurePose.ts` (poses a partir de los temporizadores de la simulación, solo lectura), `noiseKit.ts` y un archivo por grupo del elenco. Siguen en vivo: jefes, mascota y los arquetipos de actos posteriores, además de barras, placas, anillos, sombras, equipo de élite y telegrafías.
 
 9. **Regla de `public/` vs `public/assets/`**:
    - `public/assets/` está habilitada para recursos reales del juego: manifiesto, spritesheets, normal maps, tilesets y mapas LDtk.

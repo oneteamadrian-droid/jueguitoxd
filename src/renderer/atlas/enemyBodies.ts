@@ -1,130 +1,134 @@
 /**
- * Which enemies come from the atlas and how their animation loops. Everything else (bosses and the archetypes
- * missing from the table) is painted live by the same art functions.
+ * Picks the picture of an enemy: a painted figure on the atlas for the cast of Act 1, and the live art for bosses and
+ * for the archetypes of later acts that still have no figure.
  */
 import type { EnemyArchetype, EnemyEntity } from '../../core/types';
-import { ELEMENTAL_LIGHT_HEX, HIT_FLASH_HEX, PLAYER_THREAT_HEX } from '../../data/visualPalette';
+import { ECHO_NAME_LIST, type EchoNameId } from '../../data/echoNames';
+import { FEEL } from '../../data/feel';
+import { HIT_FLASH_HEX } from '../../data/visualPalette';
+import { ENEMY_CONFIGS } from '../../entities/Enemy';
+import { personLook } from '../figures/allyFigures';
+import { ECHO_FIGURES } from '../figures/allyRoster';
+import { resolveEnemyPose, type PoseState } from '../figures/figurePose';
+import { LIA_FIGURE, PORTAVOZ, REPETIDOR_NAME, REPETIDOR_NOISE } from '../figures/nameFigures';
+import { NOISE_FIGURES, STALKER_FIGURE } from '../figures/noiseRoster';
 import { drawElitePhysicalGear } from '../layers/enemyArticulatedGear';
-import { drawArticulatedBody } from '../layers/enemyArticulatedLayer';
 import { drawAggressiveEnemy } from '../layers/enemySilhouettesLayer';
-import { drawBakedBody, type BodyPlacement } from './actorAtlas';
+import { isLureGlitching, isLuring } from '../layers/resonantesLayer';
+import type { BodyPlacement } from './actorAtlas';
 import { queueLiveActor } from './actorFrameQueue';
-import { HEAVY_CELL, LONG_TURNING_CELL, STANDARD_CELL, TURNING_CELL, type BakedBody, type BodyCell, type BodyPart } from './bakedBody';
+import { drawFigure, figureTopPx, type Figure, type FigureDraw } from './figureBodies';
 
-interface EnemyPartRow {
-  /** Undefined when the whole enemy is a single picture. */
-  readonly part?: BodyPart;
-  readonly cell: BodyCell;
-  readonly frames: number;
-  readonly facings: number;
-  readonly turnsWhole?: boolean;
+type FigurePlace = Omit<BodyPlacement, 'facing' | 'flash' | 'clock'>;
+
+/** A figure with its look, ready to draw. The closure keeps the type of the look with its figure. */
+interface EnemyFigure {
+  readonly height: number;
+  readonly radius: number;
+  draw(ctx: CanvasRenderingContext2D, rest: Omit<FigureDraw<never>, 'figure' | 'look' | 'lookKey'>): void;
 }
 
-interface EnemyBodyRow {
-  /** Angular speed (rad/s) of the slowest motion in the art: one turn of it is one loop. */
-  readonly loopRad: number;
-  /** The step gets longer with speed. */
-  readonly gait?: boolean;
-  readonly glow: readonly string[];
-  readonly parts: readonly EnemyPartRow[];
+function wear<K>(figure: Figure<K>, look: K, lookKey = ''): EnemyFigure {
+  return { height: figure.height, radius: figure.radius, draw: (ctx, rest) => drawFigure(ctx, { ...rest, figure, look, lookKey }) };
 }
 
-const upright = (frames: number, facings: number, part?: BodyPart, cell = STANDARD_CELL): EnemyPartRow => ({ part, cell, frames, facings });
-const turning = (frames: number, facings: number, part?: BodyPart, cell = TURNING_CELL): EnemyPartRow => ({ part, cell, frames, facings, turnsWhole: true });
-const WEAPON = turning(1, 12, 'weapon');
-
-const RESONANTE_GLOW = [PLAYER_THREAT_HEX, ELEMENTAL_LIGHT_HEX.void];
-
-const ENEMY_BODIES: Partial<Record<EnemyArchetype, EnemyBodyRow>> = {
-  feinter: { loopRad: 11, glow: ['#ef4444'], parts: [upright(8, 1, 'body'), WEAPON, upright(1, 12, 'head')] },
-  zigzag: { loopRad: 24, glow: ['#34d399'], parts: [turning(8, 8)] },
-  swarmer: { loopRad: 13, glow: ['#ef4444'], parts: [upright(12, 8)] },
-  bulwark: { loopRad: 7.5, glow: ['#ea580c', '#fde047'], parts: [upright(12, 1, 'body', HEAVY_CELL), WEAPON] },
-  sniper: { loopRad: 8, glow: ['#ef4444', '#fef08a', '#fde047'], parts: [upright(8, 8, 'body'), WEAPON] },
-  lancer: { loopRad: 14, glow: ['#e11d48', '#fef08a'], parts: [upright(8, 1, 'body'), turning(1, 12, 'weapon', LONG_TURNING_CELL)] },
-  aegis_lancer: { loopRad: 12, gait: true, glow: ['#7dd3fc', '#fde047'], parts: [turning(8, 8)] },
-  rift_siphon: { loopRad: 3.9, glow: ['#38bdf8', '#e879f9'], parts: [upright(16, 6)] },
-  cinder_mortar: { loopRad: 9, gait: true, glow: ['#fb923c', '#fde047'], parts: [upright(8, 1, 'body'), WEAPON] },
-  phase_stalker: { loopRad: 6, gait: true, glow: ['#38bdf8', '#f43f5e'], parts: [turning(12, 8)] },
-  null_sentinel: { loopRad: 4.2, glow: ['#38bdf8', '#22d3ee'], parts: [upright(16, 6)] },
-  volatile_husk: { loopRad: 8, gait: true, glow: ['#f59e0b', '#ef4444', '#fef08a'], parts: [upright(8, 8)] },
-  resonante_repetidor: { loopRad: 6, gait: true, glow: RESONANTE_GLOW, parts: [upright(14, 2)] },
-  resonante_portavoz: { loopRad: 3.4, glow: RESONANTE_GLOW, parts: [upright(14, 8)] },
-};
-
-/** Speed (world px/s) at which the art reaches its longest step. */
-const FULL_GAIT_SPEED = 160;
-
-interface EnemyPicture {
-  readonly enemy: EnemyEntity;
-  readonly fill: string;
-  readonly speed: number;
-  readonly part?: BodyPart;
+function nameFigure(id: EchoNameId): EnemyFigure {
+  if (id === 'ilsa' || id === 'teo') return wear(ECHO_FIGURES[id], personLook(id, true));
+  return id === 'lia_estevez' ? wear(LIA_FIGURE, null) : wear(REPETIDOR_NAME, { name: id }, id);
 }
 
-/** The enemy as the bake sees it: no identity, and movement and look snapped to the frame. */
-function paintEnemy(ctx: CanvasRenderingContext2D, { enemy, fill, speed, part }: EnemyPicture, clock: number, facing: number): void {
-  const posed: EnemyEntity = {
-    ...enemy,
-    id: 0,
-    angle: facing,
-    vx: speed,
-    vy: 0,
-    verbState: enemy.verbState && { ...enemy.verbState, shieldFacingAngle: facing },
-  };
-  drawArticulatedBody(ctx, posed, fill, Math.cos(facing), Math.sin(facing), clock, false, part);
+/** Figure of an enemy, or null while its archetype is painted live. */
+export function resolveEnemyFigure(e: EnemyEntity, clock: number): EnemyFigure | null {
+  if (e.isBoss) return null;
+  if (e.fallenEchoAllyId) return wear(ECHO_FIGURES[e.fallenEchoAllyId], personLook(e.fallenEchoAllyId, true));
+  const name = e.echoName?.nameId ?? null;
+  if (e.archetype === 'resonante_repetidor') return name ? wear(REPETIDOR_NAME, { name }, name) : wear(REPETIDOR_NOISE, { name });
+  if (e.archetype === 'resonante_portavoz') {
+    const mode = !isLuring(e) ? 'open' : isLureGlitching(e, clock) ? 'slip' : 'lure';
+    return wear(PORTAVOZ, { mode }, mode);
+  }
+  if (name) return nameFigure(name);
+  if (e.archetype === 'phase_stalker') {
+    const faded = (e.verbState?.phasedTimer ?? 0) > 0;
+    return wear(STALKER_FIGURE, { faded }, faded ? 'faded' : '');
+  }
+  const noise = NOISE_FIGURES[e.archetype];
+  return noise ? wear(noise, null) : null;
 }
 
-function describeEnemyPart(row: EnemyBodyRow, piece: EnemyPartRow, stateKey: string, fill: string): BakedBody<EnemyPicture> {
-  return {
-    key: `${stateKey}|${piece.part ?? ''}`,
-    cell: piece.cell,
-    frames: piece.frames,
-    loopSec: (Math.PI * 2) / row.loopRad,
-    facings: piece.facings,
-    turnsWhole: piece.turnsWhole,
-    glow: row.glow.includes(fill) ? row.glow.filter((color) => color !== fill) : row.glow,
-    paint: paintEnemy,
-  };
+/** Archetypes with a painted figure: the rest still use the live art of `enemyArticulatedLayer.ts`. */
+export function hasPaintedFigure(archetype: EnemyArchetype): boolean {
+  return archetype === 'phase_stalker' || archetype.startsWith('resonante_') || NOISE_FIGURES[archetype] !== undefined;
 }
 
-function resolveStateKey(e: EnemyEntity, fill: string, speed: number): string {
-  const verb = e.verbState;
-  const flags = `${e.feintFlash > 0.25 ? 'f' : ''}${(verb?.phasedTimer ?? 0) > 0 ? 'p' : ''}${(verb?.primedBlastTimer ?? 0) > 0 ? 'b' : ''}${(verb?.channelTimer ?? 0) > 0 ? 'c' : ''}`;
-  return `${e.archetype}|${e.radius}|${fill}|${e.attackState}|${flags}|${speed}`;
+/** World px from the centre of an enemy to the top of its head: bars and plates go above it. */
+export function enemyTopPx(e: EnemyEntity): number {
+  const figure = resolveEnemyFigure(e, 0);
+  return figure ? figureTopPx(figure, e.radius) : e.radius;
 }
 
-/** The luring Portavoz glitches at irregular times, which no loop can hold. */
-function isBakeable(e: EnemyEntity): boolean {
-  return !(e.archetype === 'resonante_portavoz' && (e.verbState?.phasedTimer ?? 0) > 0);
+/** Heading of the shield for those whose shield is a rule, and the hero for everyone else. */
+function resolveLook(e: EnemyEntity, toPlayerX: number, toPlayerY: number): number {
+  if (e.archetype === 'aegis_lancer' && e.verbState?.shieldFacingAngle !== undefined) return e.verbState.shieldFacingAngle;
+  if (e.attackState === 'windup' || e.attackState === 'active') return e.telegraphAngle;
+  return Math.atan2(toPlayerY, toPlayerX);
 }
 
 /**
- * Draws the body of a living enemy at the origin of `ctx`, already squashed and moved there.
- * `fill` is its colour without the hit flash.
+ * Draws the body of an enemy at the origin of `ctx`, already squashed and moved there. `fill` is the colour of its
+ * state (frozen, poisoned...) or that of its archetype when it has none.
  */
 export function drawEnemyBody(
   ctx: CanvasRenderingContext2D, e: EnemyEntity, fill: string, toPlayerX: number, toPlayerY: number,
-  place: Omit<BodyPlacement, 'facing' | 'flash'>, isHitFlash: boolean,
+  place: FigurePlace & { readonly clock: number }, isHitFlash: boolean, pose: PoseState = resolveEnemyPose(e, place.clock),
 ): void {
-  const row = ENEMY_BODIES[e.archetype];
-  if (row && isBakeable(e)) {
-    const speed = row.gait ? Math.round(Math.min(1, Math.hypot(e.vx, e.vy) / FULL_GAIT_SPEED) * 2) * 0.5 * FULL_GAIT_SPEED : 0;
-    const look = Math.atan2(toPlayerY, toPlayerX);
-    const heading = (e.archetype === 'aegis_lancer' ? e.verbState?.shieldFacingAngle : undefined) ?? e.angle;
-    // The same body in a pack is one bake: the offset only keeps the pack out of step.
-    const clock = place.clock + e.id * 0.37;
-    const stateKey = resolveStateKey(e, fill, speed);
-    for (const piece of row.parts) {
-      const facing = piece.turnsWhole && !piece.part ? heading : look;
-      const picture: EnemyPicture = { enemy: e, fill, speed, part: piece.part };
-      const at = { ...place, clock, facing, flash: isHitFlash ? 1 : 0 };
-      if (drawBakedBody(ctx, describeEnemyPart(row, piece, stateKey, fill), picture, e, at)) continue;
-      drawArticulatedBody(ctx, e, isHitFlash ? HIT_FLASH_HEX : fill, toPlayerX, toPlayerY, clock, isHitFlash, piece.part);
-    }
+  const figure = resolveEnemyFigure(e, place.clock);
+  if (figure) {
+    figure.draw(ctx, {
+      ...place,
+      actor: e,
+      state: pose,
+      facing: resolveLook(e, toPlayerX, toPlayerY),
+      radius: e.radius,
+      flash: isHitFlash ? 1 : 0,
+      tint: fill === ENEMY_CONFIGS[e.archetype].color ? undefined : fill,
+    });
+    // An echo is somebody: it wears no trophies.
+    if (e.fallenEchoAllyId || pose.pose === 'fall') return;
+    ctx.save();
+    ctx.translate(0, e.radius * 1.02 - figureTopPx(figure, e.radius));
     drawElitePhysicalGear(ctx, e, e.radius, place.clock, isHitFlash);
+    ctx.restore();
     return;
   }
   drawAggressiveEnemy(ctx, e, isHitFlash ? HIT_FLASH_HEX : fill, toPlayerX, toPlayerY, place.clock, isHitFlash);
   queueLiveActor(place.x, place.y, e.radius * (e.isBoss ? 1.65 : 1.5));
+}
+
+/** A Name that rests: stands still and leaves from the feet up. `name` is the full name the cue carries. */
+export function drawRestingName(ctx: CanvasRenderingContext2D, cue: object, name: string, x: number, y: number, t: number): void {
+  const id = ECHO_NAME_LIST.find((n) => n.name === name)?.id;
+  if (!id) return;
+  const figure = nameFigure(id);
+  ctx.save();
+  ctx.translate(x, y);
+  figure.draw(ctx, { actor: cue, state: { pose: 'rest', clock: t }, facing: 0, radius: figure.radius, x, y, scaleX: 1, scaleY: 1, flash: 0 });
+  ctx.restore();
+}
+
+/** Last part of a fall, when the body goes. Names fade through all of it. */
+const FADE_FROM = 0.55;
+
+export function drawFallingEnemy(ctx: CanvasRenderingContext2D, e: EnemyEntity, x: number, y: number, toPlayerX: number, toPlayerY: number): boolean {
+  if (!resolveEnemyFigure(e, 0)) return false;
+  const state = resolveEnemyPose(e, 0);
+  const somebody = Boolean(e.fallenEchoAllyId || e.echoName);
+  const from = somebody ? 0.25 : FADE_FROM;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.globalAlpha = Math.max(0, Math.min(1, (1 - state.clock) / (1 - from)));
+  const place = { x, y, scaleX: 1, scaleY: 1, clock: 0 };
+  drawEnemyBody(ctx, e, ENEMY_CONFIGS[e.archetype].color, toPlayerX, toPlayerY, place, state.clock * e.maxDeathTimer < FEEL.hitFlash.enemySolidWhiteSec, state);
+  ctx.restore();
+  return true;
 }

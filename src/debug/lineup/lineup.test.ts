@@ -34,8 +34,6 @@ test('every Act 1 member goes through the real draw code in every pose', () => {
     for (const pose of LINEUP_POSES) {
       ops = 0;
       member.draw(ctx, stage, pose, 0.6);
-      // A solo hero at 0 HP is not drawn at all today; M5 adds the fall and drops this exception.
-      if (member.id === 'hero' && pose === 'fall') continue;
       assert.ok(ops > 0, `${member.id}/${pose} drew nothing`);
     }
   }

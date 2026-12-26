@@ -5,6 +5,7 @@
  * muzzle flashes, slashes, beam flashes, plasma projectiles, explosions, Rift Crystals,
  * portals/altars, and Pass-B crisp diegetic telegraph sightlines/reticles.
  */
+import { enemyTopPx } from '../atlas/enemyBodies';
 import { drawQueuedActorEmission, hasBakedGlow } from '../atlas/actorFrameQueue';
 import { ARENA_CONFIG } from '../../core/config';
 import type { ObstacleRect, RoomLayout } from '../../core/types';
@@ -325,7 +326,7 @@ function drawWorldLiveEmissives(
     const px = lerp(p.prevX, p.x, alpha); const py = lerp(p.prevY, p.y, alpha);
     if (p.hp <= 2 || !hasBakedGlow(p)) {
       ctx.fillStyle = p.hp <= 2 ? '#fda4af' : '#67e8f9'; ctx.globalAlpha = 0.88;
-      ctx.beginPath(); ctx.arc(px + Math.cos(p.aimAngle) * 5, py - 7 + Math.sin(p.aimAngle) * 3, 3.6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(px + Math.cos(p.aimAngle) * 5, py - 36 + Math.sin(p.aimAngle) * 3, 3.6, 0, Math.PI * 2); ctx.fill();
     }
     if (p.weaponCharge > 0.12) {
       ctx.fillStyle = '#fde047'; ctx.globalAlpha = Math.min(1, 0.4 + p.weaponCharge * 0.6);
@@ -346,12 +347,12 @@ function drawWorldLiveEmissives(
       : resolveResonanteGlowHex(e, timeSec) ?? (e.attackState === 'windup' ? '#ff6b6b' : e.isBoss ? '#f43f5e' : cfg?.accentColor ?? '#f97316');
     ctx.globalAlpha = wavering ? computeWaverSignalAlpha(e.id, timeSec) * 0.65 : e.attackState === 'windup' ? 0.95 : 0.72;
     const eyeOff = Math.min(8, e.radius * 0.32);
-    if (!eyesBaked) { ctx.beginPath(); ctx.arc(ex + Math.cos(e.angle) * eyeOff, ey - 4 + Math.sin(e.angle) * eyeOff * 0.5, e.isBoss ? 7.5 : 3.4, 0, Math.PI * 2); ctx.fill(); }
+    if (!eyesBaked) { ctx.beginPath(); ctx.arc(ex + Math.cos(e.angle) * eyeOff, ey - 4 - (enemyTopPx(e) - e.radius) * 0.8 + Math.sin(e.angle) * eyeOff * 0.5, e.isBoss ? 7.5 : 3.4, 0, Math.PI * 2); ctx.fill(); }
     if (e.fallenEchoAllyId) {
       ctx.strokeStyle = ELEMENTAL_LIGHT_HEX.void;
       ctx.lineWidth = 2.0;
       ctx.globalAlpha = 0.65;
-      ctx.beginPath(); ctx.arc(ex, ey, e.radius + 5, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(ex, ey + e.radius * 0.9, e.radius * 1.5, e.radius * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
     }
   }
 
