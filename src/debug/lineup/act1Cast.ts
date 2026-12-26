@@ -1,0 +1,249 @@
+/**
+ * Act 1 cast for the debug lineup. Every member is a real entity built by the game's own factories and painted by the
+ * game's own layer functions, so the sheet changes by itself when the art does. Nothing here draws a character.
+ */
+import { EventBus } from '../../engine/EventBus';
+import { SeededRng } from '../../engine/SeededRng';
+import { PLAYER_SLOT_PRESETS } from '../../core/config';
+import type { EnemyArchetype, EnemyEntity, GameEvents } from '../../core/types';
+import { World } from '../../core/World';
+import { ECHO_NAME_RULES, type EchoNameId } from '../../data/echoNames';
+import { FEEL } from '../../data/feel';
+import { RESONANTE_PARAMS } from '../../data/resonanteEntities';
+import { FALLEN_ECHO_NAMES, ILSA_SHIELD_PULSE, TEO_SATCHEL_CHARGE, type SquadAllyId } from '../../data/squadAllies';
+import { createEnemy, ENEMY_CONFIGS } from '../../entities/Enemy';
+import { createPlayer } from '../../entities/Player';
+import { drawAct1RoomProps } from '../../renderer/layers/act1RoomsLayer';
+import { drawSinglePlayer } from '../../renderer/layers/actorsLayer';
+import { drawEchoNamesLayer } from '../../renderer/layers/echoNamesLayer';
+import { drawSingleEnemy } from '../../renderer/layers/enemiesLayer';
+import { drawWeaponChargeIndicator } from '../../renderer/layers/exoticProjectilesLayer';
+import { drawResonanteChannelRings } from '../../renderer/layers/resonantesLayer';
+import { drawSquadAlly } from '../../renderer/layers/squadAllyLayer';
+import { createAct1RoomsRunState } from '../../systems/act1RoomsSystem';
+import { FALLEN_ECHO_ARCHETYPES } from '../../systems/fallenEchoSystem';
+import { createSquadAllyEntity } from '../../systems/squadAllySystem';
+import type { LineupPose } from './lineupRequest';
+
+export type CastKind = 'Protagonista' | 'Vivo' | 'Ruido' | 'Nombre' | 'Resonante';
+
+export interface CastMember {
+  readonly id: string;
+  readonly label: string;
+  readonly kind: CastKind;
+  /** World px above the origin where an always-on HP bar starts: the body is measured below it. */
+  readonly bodyTopPx?: number;
+  /** `bare` drops elite auras and wavering signals, so only the body gets measured. */
+  draw(ctx: CanvasRenderingContext2D, stage: LineupStage, pose: LineupPose, clock: number, bare?: boolean): void;
+}
+
+export interface LineupStage {
+  readonly world: World;
+  /** Every member stands on this same spot, so they all share one floor. */
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Where everyone looks: slightly down and to the right. */
+const FACING_RAD = 0.35;
+const LOOK_DISTANCE_PX = 200;
+
+/** Empty Bastion room with the default hero, independent of what the player has saved. */
+export function createLineupStage(): LineupStage {
+  const world = new World(new EventBus<GameEvents>(), 'LINEUP');
+  world.enemies.length = 0;
+  world.room.obstacles = [];
+  world.room.wallBlocks = [];
+  const preset = PLAYER_SLOT_PRESETS[0];
+  world.appearance = {
+    helmet: preset.helmet,
+    backGear: preset.backGear,
+    shoulderStyle: preset.shoulderStyle,
+    armorColor: preset.armorColor,
+    visorColor: preset.visorColor,
+  };
+  // Plain slabs: the room centre holds a bright landmark that is not typical floor.
+  return { world, x: world.room.width * 0.3, y: world.room.height * 0.6 };
+}
+
+const HERO: CastMember = {
+  id: 'hero',
+  label: 'Protagonista',
+  kind: 'Protagonista',
+  draw(ctx, { world, x, y }, pose, clock) {
+    const p = createPlayer({ x, y }, { slot: world.localSlot });
+    p.classId = 'iron_vanguard';
+    p.invulnTimer = 0;
+    p.aimAngle = FACING_RAD;
+    if (pose === 'move') {
+      p.vx = p.stats.moveSpeed;
+      p.walkDistance = p.vx * clock;
+    } else if (pose === 'charge') {
+      p.weaponCharging = true;
+      p.weaponCharge = 0.6;
+    } else if (pose === 'hit') p.hitFlashTimer = FEEL.hitFlash.playerSec;
+    else if (pose === 'hurt') p.hp = 1;
+    else if (pose === 'fall') p.hp = 0;
+    world.enemies.length = 0;
+    world.players = [p];
+    world.player = p;
+    drawSinglePlayer(ctx, world, p, 1, false, clock);
+    drawWeaponChargeIndicator(ctx, world, 1);
+  },
+};
+
+/** Allies cannot be hit or fall in the game, so those poses look like idle until someone draws them. */
+function ally(id: SquadAllyId, label: string): CastMember {
+  return {
+    id,
+    label,
+    kind: 'Vivo',
+    draw(ctx, { world, x, y }, pose, clock) {
+      const entity = createSquadAllyEntity(id, x, y);
+      entity.facing = FACING_RAD;
+      if (pose === 'move') entity.bobPhase = clock * 6.8;
+      const charging = pose === 'charge';
+      if (charging && id === 'ilsa') {
+        entity.shieldPulseTimer = ILSA_SHIELD_PULSE.durationSec * 0.6;
+        entity.shieldPulseAngle = FACING_RAD;
+      }
+      const satchel = {
+        x: x + 24,
+        y,
+        startX: x,
+        startY: y,
+        targetX: x + 40,
+        targetY: y + 10,
+        fuseRemaining: TEO_SATCHEL_CHARGE.fuseSec * 0.4,
+        fuseTotal: TEO_SATCHEL_CHARGE.fuseSec,
+        radius: TEO_SATCHEL_CHARGE.radius,
+        damage: 0,
+        stunSec: 0,
+      };
+      drawSquadAlly(
+        ctx,
+        world,
+        {
+          assignedAllyId: id,
+          activeAlly: entity,
+          pendingCharges: charging && id === 'teo' ? [satchel] : [],
+          decision: 'pending',
+          decisionPromptPending: false,
+          sacrificeDamageBonusPct: 0,
+          preserveCooldownMult: 1,
+        },
+        1,
+        clock,
+      );
+    },
+  };
+}
+
+/** Brun has a voice and a storeroom, but no body in the game yet: the sheet shows exactly that. */
+const BRUN: CastMember = {
+  id: 'brun',
+  label: 'Brun (sin cuerpo: almacén)',
+  kind: 'Vivo',
+  draw(ctx, { world, x, y }, _pose, clock) {
+    const rooms = createAct1RoomsRunState('LINEUP');
+    rooms.props = [{ kind: 'storeroom', x, y, hold: 0, done: false }];
+    rooms.propsRevealed = true;
+    world.runtime.act1Rooms = rooms;
+    drawAct1RoomProps(ctx, world, clock);
+  },
+};
+
+function applyEnemyPose(e: EnemyEntity, pose: LineupPose): void {
+  if (pose === 'move') e.vx = ENEMY_CONFIGS[e.archetype].baseSpeed;
+  else if (pose === 'charge') {
+    e.attackState = 'windup';
+    e.telegraphAngle = FACING_RAD;
+    e.attackTimer = e.telegraphDuration * 0.4;
+    if (e.archetype === 'resonante_repetidor') {
+      e.verbState = { ...e.verbState, channelTimer: RESONANTE_PARAMS.repetidor.channelSec * 0.4 };
+    } else if (e.archetype === 'resonante_portavoz') e.verbState = { ...e.verbState, phasedTimer: 0 };
+  } else if (pose === 'hit') e.hitFlashTimer = FEEL.hitFlash.enemySec;
+  else if (pose === 'hurt') e.hp = e.maxHp * 0.35;
+  else if (pose === 'fall') {
+    e.dying = true;
+    e.deathTimer = e.maxDeathTimer * 0.6;
+  }
+}
+
+function enemy(
+  id: string,
+  label: string,
+  kind: CastKind,
+  archetype: EnemyArchetype,
+  setup?: (e: EnemyEntity) => void,
+  bodyTopPx?: number,
+): CastMember {
+  return {
+    id,
+    label,
+    kind,
+    bodyTopPx,
+    draw(ctx, { world, x, y }, pose, clock, bare = false) {
+      const e = createEnemy(1, archetype, { x, y }, 1, new SeededRng(`LINEUP:${id}`));
+      e.angle = FACING_RAD;
+      setup?.(e);
+      if (bare) {
+        e.isElite = false;
+        e.echoName = undefined;
+      }
+      applyEnemyPose(e, pose);
+      world.enemies.length = 0;
+      world.enemies.push(e);
+      world.player.x = x + Math.cos(FACING_RAD) * LOOK_DISTANCE_PX;
+      world.player.y = y + Math.sin(FACING_RAD) * LOOK_DISTANCE_PX;
+      drawSingleEnemy(ctx, world, e, 1, clock);
+      drawResonanteChannelRings(ctx, world, 1);
+      drawEchoNamesLayer(ctx, world, 1, clock);
+    },
+  };
+}
+
+function named(e: EnemyEntity, nameId: EchoNameId, wavering: boolean): void {
+  e.echoName = {
+    nameId,
+    waverRemaining: wavering ? ECHO_NAME_RULES.waverSec - ECHO_NAME_RULES.waverGraceSec : 0,
+    recognizeSec: 0,
+    wavered: wavering,
+    anchorX: e.x,
+    anchorY: e.y,
+  };
+}
+
+function fallenEcho(allyId: SquadAllyId, label: string): CastMember {
+  const archetype = FALLEN_ECHO_ARCHETYPES[allyId];
+  return enemy(`echo_${allyId}`, label, 'Nombre', archetype, (e) => {
+    e.isElite = true;
+    e.bossName = FALLEN_ECHO_NAMES[allyId];
+    e.fallenEchoAllyId = allyId;
+    e.fallenEchoState = { cooldown: 1, shieldTimer: 0, shieldAngle: 0 };
+  }, ENEMY_CONFIGS[archetype].radius + 9);
+}
+
+export const ACT1_CAST: readonly CastMember[] = [
+  HERO,
+  ally('ilsa', 'Ilsa'),
+  ally('teo', 'Teo'),
+  BRUN,
+  enemy('lia', 'Lía (vacila)', 'Nombre', 'feinter', (e) => named(e, 'lia_estevez', true)),
+  fallenEcho('ilsa', 'Eco de Ilsa'),
+  fallenEcho('teo', 'Eco de Teo'),
+  enemy('repetidor', 'Repetidor con nombre', 'Nombre', 'resonante_repetidor', (e) => named(e, 'rosa_uran', false)),
+  enemy('portavoz', 'Portavoz', 'Resonante', 'resonante_portavoz'),
+  enemy('feinter', 'Acechador de Hoja', 'Ruido', 'feinter'),
+  enemy('sniper', 'Tirador Inquisidor', 'Ruido', 'sniper'),
+  enemy('lancer', 'Lancero de Hierro', 'Ruido', 'lancer'),
+  enemy('bulwark', 'Juggernaut Acorazado', 'Ruido', 'bulwark'),
+  enemy('swarmer', 'Garrapata Ósea', 'Ruido', 'swarmer'),
+  enemy('zigzag', 'Sabueso Cibernético', 'Ruido', 'zigzag'),
+  enemy('aegis_lancer', 'Baluarte', 'Ruido', 'aegis_lancer'),
+  enemy('cinder_mortar', 'Artillero', 'Ruido', 'cinder_mortar'),
+  enemy('null_sentinel', 'Supresor', 'Ruido', 'null_sentinel'),
+  enemy('phase_stalker', 'Cazador', 'Ruido', 'phase_stalker'),
+  enemy('rift_siphon', 'Canalizador', 'Ruido', 'rift_siphon'),
+  enemy('volatile_husk', 'Disruptor', 'Ruido', 'volatile_husk'),
+];

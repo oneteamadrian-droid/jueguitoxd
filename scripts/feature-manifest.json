@@ -221,6 +221,9 @@
     { "feature": "Scene Director Overlay (Mara's Table & Live Roll Call)", "file": "src/ui/SceneOverlay.tsx", "symbol": "SceneOverlay" },
 
     { "feature": "Game Title (Atem: Echoes)", "file": "src/data/gameIdentity.ts", "symbol": "GAME_TITLE" },
-    { "feature": "Act 1 Recorded Room Events (Relief Chain, Switchboard, Yard Siren)", "file": "src/data/narrativeEvents.ts", "symbol": "getNarrativeEventsForAct" }
+    { "feature": "Act 1 Recorded Room Events (Relief Chain, Switchboard, Yard Siren)", "file": "src/data/narrativeEvents.ts", "symbol": "getNarrativeEventsForAct" },
+
+    { "feature": "Act 1 Character Lineup Debug Sheet (?lineup=act1)", "file": "src/debug/lineup/act1Lineup.ts", "symbol": "mountAct1Lineup" },
+    { "feature": "Lineup Body Size and Value Metrics", "file": "src/debug/lineup/lineupMetrics.ts", "symbol": "measureBody" }
   ]
 }

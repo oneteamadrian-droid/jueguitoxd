@@ -43,6 +43,7 @@ CI ejecuta además un smoke test del servidor de producción contra `/api/health
 
 - [Contrato de ingeniería para personas y agentes](AGENTS.md)
 - [Arquitectura y fronteras del sistema](ARCHITECTURE.md)
+- [Biblia visual del Acto 1](docs/art/VISUAL_BIBLE.md) y [progreso del plan](docs/PROGRESS.md)
 - [Registro de auditoría de integraciones y código ambiguo](docs/integration-ledger.md)
 - [Zonas protegidas de recursos PWA](.agents/rules/frozen-zones.md)
 - [Skill de auditoría previa a PR](.agents/skills/audit-pr/SKILL.md)
