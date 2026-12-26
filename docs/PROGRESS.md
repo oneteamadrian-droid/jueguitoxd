@@ -2,9 +2,13 @@
 
 ## Resume here
 
-1. Check that the PR of milestone 5 is merged. If it is open, finish it first.
-2. Next: milestone 6 in [ROADMAP.md](ROADMAP.md), the impact table.
-3. Working rule: pause when the 5-hour usage reaches about 66 %, after finishing the open PR. Do not start a new milestone past that point.
+Paused on 2026-12-26 at the owner's request, after milestone 5. Nothing is in progress.
+
+1. Read the owner's playtest answers first, if there are any (list at the end of [ROADMAP.md](ROADMAP.md)). They can change the order.
+2. Next: milestone 6 in [ROADMAP.md](ROADMAP.md), the impact table. Then 7 (radio voices) and 8 (Act 1 close).
+3. The visual bible bands for hero, allies and Names were moved in milestone 5 to fit the art (hero 42-50, was 50-58; allies 34-42, was 38-46; Names 60-70, was 64-74).
+4. Weakest figures, if the art gets another pass: phase_stalker, cinder_mortar, Lía while she wavers, and the hero under his own lamp in hybrid (very pale).
+5. Working rule: read the 5-hour usage before each milestone and agree a stopping point with the owner.
 
 ## Milestones
 
@@ -16,7 +20,7 @@
 | 3b | Narrative bible | Done | #103 (6aa7301) | `docs/lore/BIBLE.md` and its sibling files; second Architect renamed to el Maestro de Hornada |
 | 3c | Game audit against the bible, plus `docs/ROADMAP.md` | Done | #104 (a7b976f) | Text that broke canon fixed; `src/data/canonText.test.ts` guards it; open rows stay in section 3 of `docs/lore/MECHANICS.md` |
 | 4 | Renderer fix and atlas bake | Done | #105 (50879d6) | Default renderer visible again, automatic canvas fallback, actors on an atlas with normals from their own shape |
-| 5 | Act 1 character redesign | In review | #106 | Painted figures with their own poses and falls for the whole Act 1 cast; Brun has a body in his storeroom and in Amarra |
+| 5 | Act 1 character redesign | Done | #106 | Painted figures with their own poses and falls for the whole Act 1 cast; Brun has a body in his storeroom and in Amarra |
 | 6 | Impact table | Next | | |
 | 7 | Synth radio voice | Pending | | |
 | 8 | Act 1 close | Pending | | |
