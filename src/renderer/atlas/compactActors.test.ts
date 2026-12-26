@@ -149,8 +149,8 @@ const HELD: Figure<null> = {
   parts: [{ id: 'held', facings: 1, at: () => [20, -30], behind: () => false, paint: (pen) => pen.ctx.fillRect(-1, -1, 2, 2) }],
 };
 
-test('every actor that is not a boss shares one scale: 0.88 wide and 0.78 tall', () => {
-  assert.deepEqual(ACTOR_VISUAL_SCALE, { width: 0.88, height: 0.78 });
+test('every actor that is not a boss shares one scale: 0.7 wide and 0.66 tall', () => {
+  assert.deepEqual(ACTOR_VISUAL_SCALE, { width: 0.7, height: 0.66 });
 });
 
 test('a figure shrinks towards its feet, and its size and radius still multiply', () => {
@@ -158,8 +158,8 @@ test('a figure shrinks towards its feet, and its size and radius still multiply'
     const box = boundsOf((ctx) => drawFigure(ctx, place({ ...POST, size }, null, radius)), 'canvas');
     const drawn = (radius / POST.radius) * size;
     close(box.bottom, radius * FOOT_RATIO, 'feet');
-    close(box.bottom - box.top, 60 * drawn * 0.78, 'height');
-    close(box.right - box.left, 20 * drawn * 0.88, 'width');
+    close(box.bottom - box.top, 60 * drawn * 0.66, 'height');
+    close(box.right - box.left, 20 * drawn * 0.7, 'width');
   }
   const prop = boundsOf((ctx) => drawFigure(ctx, place({ ...POST, kind: 'prop' }, null)), 'canvas');
   close(prop.bottom - prop.top, 60, 'a prop keeps its height');
@@ -167,8 +167,8 @@ test('a figure shrinks towards its feet, and its size and radius still multiply'
 
 test('parts, bars and plates follow the new height', () => {
   const held = boundsOf((ctx) => drawFigure(ctx, place(HELD, null)), 'canvas');
-  close((held.left + held.right) / 2, 20 * 0.88, 'part across');
-  close((held.top + held.bottom) / 2, 15 * FOOT_RATIO - 30 * 0.78, 'part up');
+  close((held.left + held.right) / 2, 20 * 0.7, 'part across');
+  close((held.top + held.bottom) / 2, 15 * FOOT_RATIO - 30 * 0.66, 'part up');
   const body = boundsOf((ctx) => drawFigure(ctx, place(POST, null, 24)), 'canvas');
   close(figureTopPx(POST, 24), -body.top, 'top of the head');
 });

@@ -150,7 +150,7 @@ export function drawBiomeVolumetricLightShafts(
   ctx.rect(w, w, innerW, innerH);
   ctx.clip();
 
-  const shaftCount = room.shape === 'gallery' ? 4 : 3;
+  const shaftCount = room.shape === 'gallery' ? 3 : 2;
   const step = innerW / (shaftCount + 0.6);
   const skew = innerH * desc.skylightAngle;
 
@@ -163,7 +163,7 @@ export function drawBiomeVolumetricLightShafts(
     grad.addColorStop(0.75, profile.shaftColor);
     grad.addColorStop(1, 'rgba(0,0,0,0)');
 
-    ctx.globalAlpha = shimmer * threatDamp;
+    ctx.globalAlpha = shimmer * threatDamp * 0.45;
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.moveTo(bx, w);
