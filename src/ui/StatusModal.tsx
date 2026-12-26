@@ -2,9 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { HudSnapshot } from '../core/types';
 import { HITSTOP_SCALE_OPTIONS, SHAKE_SCALE_OPTIONS, type HitstopScale, type ShakeScale } from '../data/feel';
 import { BLOOM_QUALITY_OPTIONS, type BloomQuality } from '../data/visualPalette';
+import type { RendererBackendId } from '../renderer/rendererContract';
 import { registerModalNav } from '../engine/input/gamepadNavigation';
 import { getReduceMotionPreference, setReduceMotionPreference } from '../systems/atmosphereAndCamera';
 import { resetOnboardingProgress } from '../systems/diegeticOnboarding';
+import { RendererSettingsControl } from './RendererSettingsControl';
 import { ShareSeedButton } from './ShareSeedButton';
 
 interface StatusModalProps {
@@ -21,6 +23,7 @@ interface StatusModalProps {
   onSetLowQualityLighting?: (enabled: boolean) => void;
   onSetBloomQuality?: (quality: BloomQuality) => void;
   onSetGraphicsQuality?: (quality: BloomQuality) => void;
+  onSetRendererBackend?: (backend: RendererBackendId) => void;
   onSetMasterVolume?: (volume: number) => void;
   onSetMusicVolume?: (volume: number) => void;
   onSetSfxVolume?: (volume: number) => void;
@@ -41,6 +44,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   onSetLowQualityLighting,
   onSetBloomQuality,
   onSetGraphicsQuality,
+  onSetRendererBackend,
   onSetMasterVolume,
   onSetMusicVolume,
   onSetSfxVolume,
@@ -322,6 +326,13 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                   })}
                 </div>
               </div>
+            )}
+
+            {onSetRendererBackend && (
+              <RendererSettingsControl
+                diagnostics={hud.rendererDiagnostics}
+                onSelectBackend={onSetRendererBackend}
+              />
             )}
 
             <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#23262f]">

@@ -356,13 +356,31 @@ export class World {
     vfx.spawnDirectionalParticles(this, x, y, dirX, dirY, color, count, speed, spreadRad);
   }
   /** Shows a floating text here and on every guest. `mergeAmount` is the value of a mergeable non-crit hit. */
-  public spawnFloatingText(x: number, y: number, text: string, color: string, category: FloatingTextCategory, scale = 1, mergeAmount = 0): void {
-    floating.spawnFloatingText(this, x, y, text, color, category, scale, mergeAmount);
+  public spawnFloatingText(
+    x: number,
+    y: number,
+    text: string,
+    color: string,
+    category: FloatingTextCategory,
+    scale = 1,
+    mergeAmount = 0,
+    lifeSec?: number,
+  ): void {
+    floating.spawnFloatingText(this, x, y, text, color, category, scale, mergeAmount, lifeSec);
     this.floatingTextRelay?.({ x, y, text, color, category, scale, amount: mergeAmount });
   }
   /** Same, never sent to guests: for cues that already travel as their own FX, and for this machine's own profile progress. */
-  public spawnLocalFloatingText(x: number, y: number, text: string, color: string, category: FloatingTextCategory, scale = 1, mergeAmount = 0): void {
-    floating.spawnFloatingText(this, x, y, text, color, category, scale, mergeAmount);
+  public spawnLocalFloatingText(
+    x: number,
+    y: number,
+    text: string,
+    color: string,
+    category: FloatingTextCategory,
+    scale = 1,
+    mergeAmount = 0,
+    lifeSec?: number,
+  ): void {
+    floating.spawnFloatingText(this, x, y, text, color, category, scale, mergeAmount, lifeSec);
   }
   public updateVisualPools(dt: number): void { vfx.updateVisualPools(this, dt); }
 

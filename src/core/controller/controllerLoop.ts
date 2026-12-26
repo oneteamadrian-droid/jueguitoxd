@@ -5,6 +5,7 @@ import { updateProgressionSystem } from '../../systems/ProgressionSystem';
 import { getWorldCampaignContext } from '../rpg/campaignAndContracts';
 import { clientFixedUpdate } from './controllerCoopClient';
 import { coopHostAfterTick, runHubSquadSystems, runSquadSystems } from './controllerCoopHost';
+import { isSoloFrozenByContextLoss, syncContextLossState } from './controllerContextLoss';
 import { enterBossIntro, pollGamepad, syncSoundtrack } from './controllerFeedback';
 import { syncAdaptiveAudioScene } from './controllerAtmosphereBridge';
 import { syncLiveBossSpawnSpectacle } from './controllerSpectacleBridge';
@@ -35,6 +36,8 @@ import {
 export { buildHudKey, emitHudNow };
 
 export function fixedUpdate(ctrl: GameController, state: ControllerState, fixedDt: number): void {
+  syncContextLossState(ctrl, state);
+  if (isSoloFrozenByContextLoss(ctrl, state)) return;
   if (ctrl.world.netRole === 'client') {
     clientFixedUpdate(ctrl, state, fixedDt);
     return;
@@ -222,6 +225,8 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
 }
 
 export function visualUpdate(ctrl: GameController, state: ControllerState, realDt: number): void {
+  syncContextLossState(ctrl, state);
+  if (isSoloFrozenByContextLoss(ctrl, state)) return;
   const phase = ctrl.fsm.phase;
   const { width: viewW, height: viewH } = ctrl.renderer.getViewportMetrics();
   ctrl.renderer.setLocalHitstopState?.(ctrl.loop.localHitstopTime, ctrl.loop.hitstopTargetId);

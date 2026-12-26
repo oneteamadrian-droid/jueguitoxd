@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { parseLineupRequest } from './debug/lineup/lineupRequest';
-import { parseRendererBackend } from './renderer/rendererContract';
+import { resolvePreferredRendererBackend } from './renderer/rendererPreference';
 import App from './App.tsx';
 import './index.css';
 
@@ -79,7 +79,7 @@ async function bootstrap(): Promise<void> {
     mountAct1Lineup(document.getElementById('root')!, lineup);
     return;
   }
-  if (typeof window !== 'undefined' && parseRendererBackend(window.location.search) === 'hybrid') {
+  if (typeof window !== 'undefined' && resolvePreferredRendererBackend({ search: window.location.search }).backend === 'hybrid') {
     const mod = await import('./renderer/hybrid/HybridRenderer');
     mod.registerHybridRendererBackend();
   }

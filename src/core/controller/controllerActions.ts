@@ -18,6 +18,7 @@ import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import { enterUpgradePhase } from './controllerModals';
 import { radioOnRunStart } from './controllerRadioComms';
+import { getLiveRendererDiagnostics } from './controllerRenderer';
 import { checkpointCalmRoom, clearSoloRunSuspendSave } from './controllerSaveActions';
 import {
   blurActiveElement,
@@ -60,6 +61,8 @@ export function getSnapshot(ctrl: GameController, state: ControllerState): HudSn
       };
     }
   }
+  hud.contextLost = state.contextLost;
+  hud.rendererDiagnostics = getLiveRendererDiagnostics(ctrl, state);
   return hud;
 }
 
@@ -139,6 +142,7 @@ export function startNewRun(
     forcedNpc,
     startWithTwoWeapons,
   );
+  ctrl.renderer.clearRoomCaches();
   ctrl.world.modalOwnerSlot = ctrl.world.localSlot;
   snapCameraToLocal(ctrl);
   if (ctrl.world.netRole === 'host') coopAfterRunStart(ctrl, state);

@@ -1,5 +1,7 @@
 import type { HitstopScale, ShakeScale } from '../data/feel';
 import type { BloomQuality } from '../data/visualPalette';
+import type { RendererSelectionResult } from '../renderer/rendererContract';
+import type { Act1LetterOverlayState } from '../systems/act1RoomsSystem';
 import type { HudWorldRegionSnapshot } from './worldRegion/worldRegionTypes';
 export type { HudWorldRegionSnapshot };
 import type { HudCityHubSnapshot } from './hub/cityHubState';
@@ -198,4 +200,10 @@ export interface HudSnapshot {
   decisions?: HudDecisionSnapshot;
   netTelemetry?: HudNetTelemetry;
   netReconnect?: HudNetReconnect;
+  /** Non-blocking Act 1 letter reading state (Ilsa's letter, paused when game is paused). */
+  act1Letter?: Act1LetterOverlayState | null;
+  /** True while WebGL context is lost and recovering / switching to canvas fallback. */
+  contextLost?: boolean;
+  /** Live renderer backend & fallback diagnostics for settings/debug inspection. */
+  rendererDiagnostics?: RendererSelectionResult;
 }

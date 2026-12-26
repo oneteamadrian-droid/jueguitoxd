@@ -17,7 +17,7 @@ import { createDefaultFactionWorldState } from '../../systems/factionWorldState'
 import { captureCrucibleSavePayload, restoreCrucibleSavePayload } from '../../systems/crucibleRuntime';
 import { repositionSquadAllyAtSpawn, sanitizeSquadAllyRunState } from '../../systems/squadAllySystem';
 import { sanitizeFallenEchoRunState } from '../../systems/fallenEchoSystem';
-import { sanitizeAct1RoomsRunState } from '../../systems/act1RoomsSystem';
+import { sanitizeAct1RoomsRunState, serializeAct1RoomsRunState } from '../../systems/act1RoomsSystem';
 import { sanitizeRpgProfile } from '../rpg/rpgPersistence';
 import type { ClassSkillModifiers } from '../rpg/rpgClasses';
 import type { PlayerEntity } from '../types';
@@ -187,7 +187,7 @@ export function captureRunSuspendSave(
     ...(world.runtime.crucible ? { crucibleEndgame: captureCrucibleSavePayload(world) } : {}),
     ...(world.runtime.squadAlly ? { squadAlly: jsonClone(world.runtime.squadAlly) } : {}),
     ...(world.runtime.fallenEcho ? { fallenEcho: jsonClone(world.runtime.fallenEcho) } : {}),
-    ...(world.runtime.act1Rooms ? { act1Rooms: jsonClone({ ...world.runtime.act1Rooms, props: [] }) } : {}),
+    ...(world.runtime.act1Rooms ? { act1Rooms: jsonClone(serializeAct1RoomsRunState(world.runtime.act1Rooms)) } : {}),
   };
   return jsonClone(save);
 }
@@ -290,9 +290,16 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
     save.fallenEcho !== undefined ? save.fallenEcho : world.runtime.fallenEcho,
   );
   world.runtime.echoNames = sanitizeEchoNamesRunState(world.runtime.echoNames);
+  const activeStage = data.runtime.stageGraph?.stageIndex ?? data.room.floorNumber;
+  const activeNodeId = data.route.currentNodeId || data.runtime.stageGraph?.currentNodeId || data.room.routeNodeId || '';
   world.runtime.act1Rooms = sanitizeAct1RoomsRunState(
     save.act1Rooms !== undefined ? save.act1Rooms : world.runtime.act1Rooms,
     world.seed,
+    {
+      width: data.room.width,
+      height: data.room.height,
+      activeRoomKey: activeNodeId ? `${activeStage}:${activeNodeId}` : null,
+    },
   );
   if (save.activeRegionId && save.activeSectorId) {
     const prevWr = world.runtime.worldRegion;

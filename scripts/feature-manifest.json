@@ -236,6 +236,10 @@
     { "feature": "Act 1 Noise Roster", "file": "src/renderer/figures/noiseRoster.ts", "symbol": "NOISE_FIGURES" },
     { "feature": "Brun Body and Storeroom", "file": "src/renderer/figures/brunFigure.ts", "symbol": "BRUN" },
     { "feature": "Hero Body and Weapon on the Atlas", "file": "src/renderer/atlas/heroBody.ts", "symbol": "drawHeroBody" },
-    { "feature": "Hybrid Renderer Fallback from Real WebGL Errors", "file": "src/renderer/hybrid/webglHealth.ts", "symbol": "WebGLHealth" }
+    { "feature": "Hybrid Renderer Fallback from Real WebGL Errors", "file": "src/renderer/hybrid/webglHealth.ts", "symbol": "WebGLHealth" },
+    { "feature": "Act 1 Readable Letter Overlay", "file": "src/ui/Act1LetterOverlay.tsx", "symbol": "Act1LetterOverlay" },
+    { "feature": "Solo WebGL Context-Loss Simulation Freeze", "file": "src/core/controller/controllerContextLoss.ts", "symbol": "isSoloFrozenByContextLoss" },
+    { "feature": "Renderer Selection Precedence (Query > Preference > Hybrid Default)", "file": "src/renderer/rendererPreference.ts", "symbol": "resolvePreferredRendererBackend" },
+    { "feature": "Live Hybrid/Canvas Renderer Switch & Diagnostics", "file": "src/core/controller/controllerRenderer.ts", "symbol": "switchRendererBackend" }
   ]
 }

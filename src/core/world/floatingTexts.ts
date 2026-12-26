@@ -98,6 +98,7 @@ export function spawnFloatingText(
   category: FloatingTextCategory,
   scale = 1,
   mergeAmount = 0,
+  lifeSec?: number,
 ): void {
   const amount = category === 'damage' ? Math.max(0, mergeAmount) : 0;
   if (amount > 0 && mergeIntoRecentHit(world, x, y, amount, color, scale)) return;
@@ -112,7 +113,7 @@ export function spawnFloatingText(
   ft.text = text;
   // Rewards and callouts never hurt anyone, whatever accent colour their relic or faction carries.
   ft.color = category === 'reward' || category === 'callout' ? avoidDangerHue(color) : color;
-  ft.maxLife = style.lifeSec;
+  ft.maxLife = typeof lifeSec === 'number' && Number.isFinite(lifeSec) && lifeSec > 0 ? lifeSec : style.lifeSec;
   ft.life = ft.maxLife;
   ft.scale = Math.min(scale, style.maxScale);
   ft.category = category;

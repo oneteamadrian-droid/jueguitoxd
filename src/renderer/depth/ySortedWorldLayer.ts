@@ -6,6 +6,7 @@
  */
 import { warmRoomFigures } from '../atlas/warmFigures';
 import { drawAct1RoomProp } from '../layers/act1RoomsLayer';
+import { areActiveAct1PropsRevealed, getActiveAct1RoomProps } from '../../systems/act1RoomsSystem';
 import type { AestheticThemeConfig, BiomePalette } from '../../core/config';
 import type { BiomeId, ObstacleRect, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
@@ -270,9 +271,8 @@ export function buildRoomYSortQueue(
     });
   }
 
-  const act1Rooms = world.runtime.act1Rooms;
-  if (act1Rooms?.propsRevealed) {
-    act1Rooms.props.forEach((prop, i) => {
+  if (areActiveAct1PropsRevealed(world)) {
+    getActiveAct1RoomProps(world).forEach((prop, i) => {
       queue.push({
         footY: prop.y + 13,
         subLayer: SORT_SUBLAYER.prop,

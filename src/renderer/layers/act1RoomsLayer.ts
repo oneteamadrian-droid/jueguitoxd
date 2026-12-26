@@ -5,7 +5,7 @@
 import type { World } from '../../core/World';
 import { ACT1_ROOM_RULES, ACT1_TEXTS } from '../../data/act1Rooms';
 import { getPalette } from '../../data/visualPalette';
-import type { Act1Prop } from '../../systems/act1RoomsSystem';
+import { getActiveAct1RoomProps, type Act1Prop } from '../../systems/act1RoomsSystem';
 import { figureTopPx, drawFigure } from '../atlas/figureBodies';
 import { drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { BRUN, STOREROOM } from '../figures/brunFigure';
@@ -114,6 +114,6 @@ function drawProp(ctx: CanvasRenderingContext2D, world: World, p: Act1Prop, cloc
 
 /** One revealed prop of the current room. */
 export function drawAct1RoomProp(ctx: CanvasRenderingContext2D, world: World, index: number, clock: number): void {
-  const prop = world.runtime.act1Rooms?.props[index];
+  const prop = getActiveAct1RoomProps(world)[index];
   if (prop) drawProp(ctx, world, prop, clock);
 }
