@@ -1,7 +1,7 @@
 /**
  * Native PixiJS v8 Foreground GPU Living-World Atmosphere (`gpuLivingWorldLayer.ts`).
  * Mounted above `baseSprite` in `HybridRenderer` (zero per-frame allocs, zero `Math.random()`):
- * - `1.06x` camera parallax biome-specific airborne particles (`160` `'high'`, `48` `'low'`, `0` `'off'`).
+ * - `1.06x` camera parallax biome-specific airborne particles (`56` `'high'`, `24` `'low'`, `0` `'off'`).
  * - `1.03x` parallax volumetric diagonal god-rays (`'high'` only) with deterministic breathing intensity.
  * - Auto-attenuates foreground haze (`* 0.45`) at `<= 2 HP` so diegetic telegraphs stay razor-sharp.
  * - Exposes a zero-alloc emissive hook so hot sparks/embers/spores bloom via `emissiveBufferPass`.
@@ -11,12 +11,12 @@ import type { BiomeId } from '../../core/types';
 import type { BloomQuality } from '../../data/visualPalette';
 import { hashString32, hashUnitFloat } from '../depth/depth25DMetrics';
 
-export const MAX_GPU_PARTICLES_HIGH = 160;
-export const MAX_GPU_PARTICLES_LOW = 48;
+export const MAX_GPU_PARTICLES_HIGH = 56;
+export const MAX_GPU_PARTICLES_LOW = 24;
 export const GPU_PARTICLE_PARALLAX = 1.06;
 export const GPU_GOD_RAY_PARALLAX = 1.03;
 export const LOW_HP_HAZE_MULTIPLIER = 0.45;
-const GOD_RAY_COUNT = 4;
+const GOD_RAY_COUNT = 2;
 
 export interface BiomeLivingWorldProfile {
   readonly biomeId: BiomeId;
@@ -251,7 +251,7 @@ export function createGpuLivingWorldLayer(initialWidth = 1280, initialHeight = 7
           const sp = raySprites[i];
           const sx = wrapMod(rayAnchorFrac[i] * spanW - input.camX * GPU_GOD_RAY_PARALLAX * 0.35, spanW) - 160;
           const sy = -viewH * 0.14 - wrapMod(input.camY * GPU_GOD_RAY_PARALLAX * 0.08, 48);
-          const alpha = (0.14 + 0.1 * (0.5 + 0.5 * Math.sin(t * 0.85 + rayPhase[i]))) * hpAtten;
+          const alpha = (0.045 + 0.03 * (0.5 + 0.5 * Math.sin(t * 0.85 + rayPhase[i]))) * hpAtten;
           sp.visible = true; sp.position.set(sx, sy);
           sp.width = Math.max(96, viewW * 0.11) * rayWidthScale[i]; sp.height = rayH; sp.alpha = alpha;
           avgAlpha += alpha;
@@ -278,7 +278,7 @@ export function createGpuLivingWorldLayer(initialWidth = 1280, initialHeight = 7
         const sy = wrapMod(pBaseY[i] * wrapH + t * vy + swayY - camPxY, wrapH) - pad;
         const scale = profile.scaleMin + pScale[i] * (profile.scaleMax - profile.scaleMin);
         const flicker = 0.55 + 0.45 * Math.sin(t * (isWeld ? 9.5 : 2.8) + ph * 2.1);
-        const alpha = (pIsHot[i] ? 0.56 : 0.34) * flicker * (pIsHot[i] ? (0.65 + 0.35 * hpAtten) : hpAtten);
+        const alpha = (pIsHot[i] ? 0.42 : 0.2) * flicker * (pIsHot[i] ? (0.65 + 0.35 * hpAtten) : hpAtten);
 
         sp.position.set(sx, sy); sp.scale.set(scale); sp.alpha = alpha;
         sp.rotation = pIsShard[i]
