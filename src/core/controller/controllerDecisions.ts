@@ -58,6 +58,7 @@ import {
   resolveSquadBreachDecision,
 } from '../../systems/squadAllySystem';
 import { radioOnSquadDecision } from './controllerRadioComms';
+import { skipCurrentScene } from './controllerScenes';
 
 export type DecisionActionPayload =
   | { kind: 'close_modal' }
@@ -86,6 +87,7 @@ export type DecisionActionPayload =
   | { kind: 'complete_onboarding'; cueId: DiegeticCueId }
   | { kind: 'reset_onboarding' }
   | { kind: 'resolve_squad_breach'; choice: 'preserve' | 'sacrifice' }
+  | { kind: 'skip_scene' }
   | CrucibleDecisionAction;
 
 function finalizeModalChoice(ctrl: GameController, state: ControllerState, optionId: string): void {
@@ -272,6 +274,9 @@ export function dispatchDecisionAction(
     blurActiveElement();
     emitHudNow(ctrl, state);
     return { ok: true };
+  }
+  if (action.kind === 'skip_scene') {
+    return { ok: skipCurrentScene(ctrl) };
   }
   if (action.kind === 'resolve_squad_breach') {
     const outcome = action.choice === 'sacrifice' ? 'sacrificed' : 'preserved';

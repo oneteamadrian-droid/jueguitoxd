@@ -7,17 +7,25 @@
 import type { GameController } from '../GameController';
 import { getCampaignActById } from '../../data/campaignActs';
 import type { EchoNameId } from '../../data/echoNames';
-import { RADIO_COMMS_MAP, type RadioSpeakerId, type RadioTrigger } from '../../data/radioCommsCatalog';
+import { RADIO_COMMS_MAP, type RadioCommDef, type RadioSpeakerId, type RadioTrigger } from '../../data/radioCommsCatalog';
+import { isSceneRadioCommId, SCENE_RADIO_COMMS_MAP } from '../../data/scenes';
 import type { SquadAllyId } from '../../data/squadAllies';
 import { resolveDeathCause, selectRadioComm, type RadioRunLog } from '../../systems/radioComms';
 import { getActiveRiftPressure } from '../../systems/riftPressureRuntime';
 import { getActiveSquadAllyId } from '../../systems/squadAllySystem';
+import { abortActiveScene, handleSceneKnock } from '../narrative/sceneDirector';
 import { recordStoryFact } from '../narrative/storyFacts';
 import { forwardRadioFx } from '../net/netFxPipeline';
 import { getWorldCampaignContext } from '../rpg/campaignAndContracts';
 import { getNarrativeMemory, updateNarrativeMemory } from '../save/worldSaveStore';
 import type { NetFxEvent } from '../types';
+import { bindSceneEvents } from './controllerScenes';
 import { emitNotice, type ControllerState } from './controllerState';
+
+function resolveRadioComm(commId: string): RadioCommDef | undefined {
+  const comm = RADIO_COMMS_MAP[commId] ?? SCENE_RADIO_COMMS_MAP[commId];
+  return comm && comm.id === commId ? comm : undefined;
+}
 
 export interface RadioSessionState extends RadioRunLog {
   echoSignalSent: boolean;
@@ -92,6 +100,7 @@ export function radioOnSquadDecision(
 }
 
 export function bindRadioCommEvents(ctrl: GameController, state: ControllerState): void {
+  bindSceneEvents(ctrl);
   ctrl.bus.on('fallenEchoSpawned', ({ allyId }) => {
     transmit(ctrl, state, 'fallen_echo_spawn', currentAct(ctrl), allyId);
   });
@@ -122,6 +131,7 @@ export function bindRadioCommEvents(ctrl: GameController, state: ControllerState
 /** Records the defeat and silences lines about a run that is already over. */
 export function radioOnDefeat(ctrl: GameController, state: ControllerState): void {
   if (ctrl.world.netRole === 'client') return;
+  abortActiveScene(ctrl.world);
   const act = currentAct(ctrl);
   updateNarrativeMemory({ lastDeathCause: resolveDeathCause(ctrl.world), lastDeathAct: act });
   state.radio.pendingReturn = { trigger: 'hub_return_death', act };
@@ -161,8 +171,8 @@ export function receiveRadioFx(state: ControllerState, ev: NetFxEvent): boolean 
     return true;
   }
   if (ev.type !== 'radio') return false;
-  const comm = RADIO_COMMS_MAP[ev.commId ?? ''];
-  if (comm && comm.id === ev.commId) emitNotice(state, { kind: 'radio', comm });
+  const comm = resolveRadioComm(ev.commId ?? '');
+  if (comm) emitNotice(state, { kind: 'radio', comm });
   return true;
 }
 
@@ -177,12 +187,12 @@ export function setRadioCardVisible(state: ControllerState, commId: string | nul
 
 /** The overlay put this line on air: play it and, unless it is the host's line, remember it. */
 export function presentRadioComm(ctrl: GameController, state: ControllerState, commId: string): void {
-  const comm = RADIO_COMMS_MAP[commId];
+  const comm = resolveRadioComm(commId);
   if (!comm) return;
   state.radio.activeCommId = comm.id;
   state.radio.activeCommVisible = true;
   state.radio.activeCommAnswered = false;
-  if (ctrl.world.netRole === 'client') {
+  if (ctrl.world.netRole === 'client' || isSceneRadioCommId(comm.id)) {
     ctrl.audio.playRadioComm(comm.speaker);
     return;
   }
@@ -199,14 +209,15 @@ export function presentRadioComm(ctrl: GameController, state: ControllerState, c
  * Co-op guests play the local sound and card marks only: no facts, no replies, no network traffic.
  */
 export function answerRadioComm(ctrl: GameController, state: ControllerState): boolean {
+  if (handleSceneKnock(ctrl.world)) return true;
   const commId = state.radio.activeCommId;
   if (!commId || !state.radio.activeCommVisible || state.radio.activeCommAnswered) return false;
-  const comm = RADIO_COMMS_MAP[commId];
+  const comm = resolveRadioComm(commId);
   if (!comm) return false;
   state.radio.activeCommAnswered = true;
   ctrl.audio.playRadioKnock('live');
   emitNotice(state, { kind: 'radio_knock', commId: comm.id });
-  if (ctrl.world.netRole === 'client') return true;
+  if (ctrl.world.netRole === 'client' || isSceneRadioCommId(comm.id)) return true;
   if (comm.speaker === 'echo') {
     ctrl.audio.playRadioKnock('echo_return');
     recordStoryFact(ctrl.world, 'echo.answered');

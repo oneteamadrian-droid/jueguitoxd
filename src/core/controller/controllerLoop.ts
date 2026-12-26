@@ -11,6 +11,7 @@ import { syncLiveBossSpawnSpectacle } from './controllerSpectacleBridge';
 import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controllerModals';
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import { radioOnDefeat } from './controllerRadioComms';
+import { isBlockingSceneActive, tickSceneForPhase } from './controllerScenes';
 import { stepWorldRegionInController } from './controllerWorldRegion';
 import { openDecisionSquadBreach, tickDecisionModalVote } from './controllerDecisions';
 import { shouldOpenSquadBreachDecision } from '../../systems/squadAllySystem';
@@ -57,6 +58,11 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
   if (phase === 'hub') {
     pollGamepad(ctrl, state);
     ctrl.input.tickBuffers(fixedDt);
+    if (isBlockingSceneActive(ctrl.world)) {
+      tickSceneForPhase(ctrl, fixedDt);
+      ctrl.input.endFixedStep();
+      return;
+    }
     const hubOutcome = runHubSquadSystems(ctrl, state, fixedDt);
     if (hubOutcome.launchExpedition) {
       ctrl.launchExpeditionFromHub(hubOutcome.actId);
@@ -85,6 +91,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
   }
 
   pollGamepad(ctrl, state);
+  tickSceneForPhase(ctrl, fixedDt);
   state.session.runSeconds += fixedDt;
   tickDecisionModalVote(ctrl, state, fixedDt);
   ctrl.input.tickBuffers(fixedDt);
@@ -245,7 +252,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
     });
   }
 
-  if (phase === 'playing' || phase === 'hub') {
+  if ((phase === 'playing' || phase === 'hub') && !isBlockingSceneActive(ctrl.world)) {
     const atmo = ensureAtmosphereRuntime(ctrl.world);
     const maxCap = viewW <= 820 ? ATMOSPHERE_CONFIG.weatherPoolCapMobile : ATMOSPHERE_CONFIG.weatherPoolCapPc;
     ctrl.audio.updateAmbientAtmosphere({

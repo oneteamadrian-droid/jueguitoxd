@@ -9,6 +9,7 @@ import { markEchoNameRestedThisSession, subscribeEchoNamePresentationCue } from 
 import { hasPendingCombatWaves } from '../../systems/waveDirector';
 import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { interactWorldRegionInController } from './controllerWorldRegion';
+import { isBlockingSceneActive, isSceneActive, skipCurrentScene } from './controllerScenes';
 import { emitHudNow, type ControllerState } from './controllerState';
 import {
   emitAlignedWorldShockwave,
@@ -37,10 +38,11 @@ export { enterBossIntro, syncSoundtrack };
 
 export function pollGamepad(ctrl: GameController, state: ControllerState): void {
   if (hasOpenModalNav()) return;
+  const blockingScene = isBlockingSceneActive(ctrl.world);
   const connected = state.gamepad.poll(ctrl.input, {
-    interact: () => handleShortcut(ctrl, state, 'KeyE'),
-    cycleWeapon: (dir) => ctrl.cycleWeapon(dir),
-    togglePause: () => ctrl.pause(),
+    interact: () => { if (!blockingScene) handleShortcut(ctrl, state, 'KeyE'); },
+    cycleWeapon: (dir) => { if (!blockingScene) ctrl.cycleWeapon(dir); },
+    togglePause: () => { if (isSceneActive(ctrl.world)) skipCurrentScene(ctrl); else ctrl.pause(); },
     radioKnock: () => ctrl.knockRadio(),
   });
   if (connected && state.gamepad.isDriving) {
@@ -342,6 +344,14 @@ function switchWeaponSlotShortcut(ctrl: GameController, state: ControllerState, 
 export function handleShortcut(ctrl: GameController, state: ControllerState, code: string): void {
   const phase = ctrl.fsm.phase;
   if (phase === 'title') { if (code === 'Enter' || code === 'Space') ctrl.enterCityHub(undefined, true); return; }
+  if (isSceneActive(ctrl.world)) {
+    if (code === 'Escape') { skipCurrentScene(ctrl); return; }
+    if (isBlockingSceneActive(ctrl.world)) {
+      if (code === 'KeyT') ctrl.knockRadio();
+      else if (code === 'KeyN') ctrl.toggleMute();
+      return;
+    }
+  }
   if (phase === 'hub') {
     if (code === 'KeyE') ctrl.interactHubStation();
     else if (code === 'Digit1') switchWeaponSlotShortcut(ctrl, state, 0);

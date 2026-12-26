@@ -35,6 +35,7 @@ import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveAc
 import { extractIncursionToWorldSave } from '../save/worldSaveStore';
 import { recordSquadAllyActCleared } from '../../systems/squadAllySystem';
 import { radioOnActCleared, radioOnHubEntered, radioOnOathTaken, radioOnRunStart } from './controllerRadioComms';
+import { sceneOnExpeditionStart, sceneOnHubEntered } from './controllerScenes';
 import {
   blurActiveElement,
   emitHudNow,
@@ -72,6 +73,7 @@ export function enterCityHub(
   }
   blurActiveElement();
   emitHudNow(ctrl, state);
+  sceneOnHubEntered(ctrl, state);
   radioOnHubEntered(ctrl, state);
 }
 
@@ -138,6 +140,7 @@ export function launchExpeditionFromHub(
   notify(state, incDef ? `❖ INCURSIÓN: ${incDef.name.toUpperCase()}` : `❖ ACTO ${act.roman}: ${act.name.toUpperCase()}`);
   blurActiveElement();
   emitHudNow(ctrl, state);
+  sceneOnExpeditionStart(ctrl, state);
   radioOnRunStart(ctrl, state);
 }
 
