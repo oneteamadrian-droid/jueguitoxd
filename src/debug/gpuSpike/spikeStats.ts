@@ -28,14 +28,37 @@ export function summarize(samples: readonly Sample[]): Summary {
   };
 }
 
-export type Verdict = 'migrar' | 'no_migrar' | 'dudoso';
+export type Verdict = 'migrar' | 'no_migrar' | 'dudoso' | 'no_fiable';
 
 /** Below the first saving a migration does not pay for its risk; from the second on it buys room for new effects. */
 export const SAVING_MS = { notWorth: 1.5, worth: 3 } as const;
+/** Share of rounds that have to agree on who is faster. */
+const AGREEMENT = 0.8;
+/** The normal fight draws less than the loaded one: if it takes longer than this, the clock of the GPU was moving. */
+const MAX_INVERSION = 1.1;
 
-/** Compares the same picture drawn on canvas and with sprites, in the loaded fight. */
-export function decide(canvas: Pick<Summary, 'total' | 'p95'>, gpu: Pick<Summary, 'total' | 'p95'>): Verdict {
-  const saving = canvas.total - gpu.total;
-  if (!(saving >= SAVING_MS.notWorth)) return 'no_migrar';
-  return saving >= SAVING_MS.worth && gpu.p95 < canvas.p95 ? 'migrar' : 'dudoso';
+export interface Saving { readonly median: number; readonly low: number; readonly high: number; readonly agreement: number }
+
+/** `canvas[i]` and `gpu[i]` are the medians of the same round, taken one right after the other. */
+export function pairedSaving(canvas: readonly number[], gpu: readonly number[]): Saving {
+  const savings = canvas.map((ms, i) => ms - gpu[i]);
+  const median = percentile(savings, 0.5);
+  return {
+    median,
+    low: percentile(savings, 0.1),
+    high: percentile(savings, 0.9),
+    agreement: savings.filter((ms) => Math.sign(ms) === Math.sign(median)).length / Math.max(1, savings.length),
+  };
+}
+
+/** True when the lighter fight did not take clearly longer than the loaded one on any path. */
+export function loadsMakeSense(normal: readonly number[], loaded: readonly number[]): boolean {
+  return normal.every((ms, i) => ms <= loaded[i] * MAX_INVERSION);
+}
+
+export function decide(saving: Saving, consistent: boolean): Verdict {
+  if (!consistent || !Number.isFinite(saving.median)) return 'no_fiable';
+  if (saving.median < SAVING_MS.notWorth) return 'no_migrar';
+  if (saving.agreement < AGREEMENT) return 'no_fiable';
+  return saving.median >= SAVING_MS.worth ? 'migrar' : 'dudoso';
 }

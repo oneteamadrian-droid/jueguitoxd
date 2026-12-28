@@ -26,7 +26,8 @@ export interface SpikeWorld {
 export interface SpikePath {
   readonly canvas: HTMLCanvasElement;
   readonly gl: WebGL2RenderingContext;
-  render(frame: number): void;
+  /** `effects` off leaves the bare world: no lighting, bloom or colour filters. */
+  render(frame: number, effects?: boolean): void;
   dispose(): void;
 }
 
@@ -64,7 +65,7 @@ export async function createSpikePath(
   return {
     canvas,
     gl: renderer.gl,
-    render(frame) {
+    render(frame, effects = true) {
       scene.pose(frame);
       const timeSec = frame * FRAME_SEC;
       const { biomeId } = scene.world.room;
@@ -78,7 +79,19 @@ export async function createSpikePath(
       });
       abyss.update(common);
       postFx.updateFrame({ dtSec: FRAME_SEC, timeSec, biomeId, hitFlash01: 0, lowHpRatio: 0, degradeTier: 0, aspectRatio: width / height });
+      if (effects) {
+        renderer.render({ container: stage });
+        return;
+      }
+      const stageFilters = [...(stage.filters ?? [])];
+      const viewFilters = [...(world.view.filters ?? [])];
+      stage.filters = [];
+      world.view.filters = [];
+      glow.visible = false;
       renderer.render({ container: stage });
+      stage.filters = stageFilters;
+      world.view.filters = viewFilters;
+      glow.visible = true;
     },
     dispose() { renderer.destroy({ removeView: true }); },
   };
