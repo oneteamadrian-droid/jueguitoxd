@@ -17,6 +17,19 @@ export interface TruceHold {
   unarmed: boolean;
   /** 1 is fully visible. */
   fade: number;
+  /** His place in the ring while both armies fight together (`systems/truceTogether.ts`). */
+  post?: { x: number; y: number };
+  /** Seconds of target left before he shoots again. */
+  shotTimer?: number;
+  /** His last shot, for the eye only: whatever it did is already done. */
+  shot?: { toX: number; toY: number; timer: number };
+}
+
+/** A Levantado squeezing a held soldier: where he is, and the seconds since the last squeeze. Local to the solo run. */
+export interface TruceGrab {
+  x: number;
+  y: number;
+  sec: number;
 }
 
 /** Somebody of ours who gets up as themselves (`systems/reyesState.ts`). Local to the solo run: never sent. */
@@ -27,6 +40,7 @@ export interface EnemyFactionState extends FactionMember {
   risenFromCorpseId?: number;
   risenAs?: RisenPerson;
   truceHold?: TruceHold;
+  truceGrab?: TruceGrab;
 }
 
 /** A body that beats. Its id is that of the enemy that died. */

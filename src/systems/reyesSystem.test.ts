@@ -6,7 +6,6 @@ import type { ControllerState } from '../core/controller/controllerState';
 import { beginStageExpedition, enterStageNode } from '../core/expedition/stageRoomPersistence';
 import { createDefaultNarrativeMemory } from '../core/narrative/narrativeMemory';
 import { recordStoryFact } from '../core/narrative/storyFacts';
-import { computeBuildCombatSnapshot } from '../core/rpg/rpgBuilds';
 import { applyRunSuspendSave, captureRunSuspendSave } from '../core/save/runSaveSerializer';
 import type { RunSuspendSaveV1 } from '../core/save/runSaveTypes';
 import { createDefaultWorldSaveV2, getNarrativeMemory, resetWorldSaveV2CacheForTest } from '../core/save/worldSaveStore';
@@ -73,7 +72,7 @@ function run(world: World, seconds: number, each?: () => void): void {
   }
 }
 
-function runUntil(world: World, done: () => boolean, limitSec = 40): void {
+function runUntil(world: World, done: () => boolean, limitSec = 90): void {
   for (let i = 0; i < limitSec / DT; i++) {
     if (done()) return;
     tick(world);
@@ -409,8 +408,6 @@ test('10. Saves: none and broken ones play without her, a door after the fact to
   const load = (data: RunSuspendSaveV1): World => {
     const world = new World(new EventBus<GameEvents>(), 'LOADED');
     applyRunSuspendSave(world, structuredClone(data));
-    // The build snapshot holds a Set, which a save does not keep: picking up gold before it is recomputed would throw.
-    world.player.buildSnapshot = computeBuildCombatSnapshot(world.player, world.rpgProfile);
     return world;
   };
   const atDoor = save(exitRoom('SAVED'));

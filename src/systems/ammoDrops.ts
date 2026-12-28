@@ -1,8 +1,9 @@
 /**
- * Ammunition left behind by enemies and crates. Every roll uses `world.rngs.loot`, and only calibres that
- * somebody carries are dropped, so a squad with energy weapons consumes no extra rolls.
+ * Ammunition left behind by enemies and crates, and what a soldier of the truce throws. Every roll uses
+ * `world.rngs.loot`, and only calibres that somebody carries are dropped, so a squad with energy weapons consumes no
+ * extra rolls.
  */
-import type { EnemyEntity, HazardEntity, PlayerEntity, WeaponId } from '../core/types';
+import type { EnemyEntity, HazardEntity, PlayerEntity, Vec2, WeaponId } from '../core/types';
 import type { World } from '../core/World';
 import { AMMO_RULES, AMMO_TABLE, getWeaponCalibre } from '../data/ammoTable';
 import { getWeaponImpact, type AmmoKind } from '../data/weaponImpactTable';
@@ -81,4 +82,15 @@ export function dropCrateAmmo(world: World, crate: HazardEntity): void {
   if (!world.rngs.loot.chance(AMMO_RULES.crateDropChance)) return;
   const calibre = pickCarriedCalibre(world, squad);
   if (calibre) spawnAmmoPickup(world, calibre, crate.x, crate.y, AMMO_TABLE[calibre].crateDrop);
+}
+
+const TOSSED_MANA = 25;
+
+/** Somebody throws `player` what they need most. It rolls nothing and does not use up their guaranteed drop. */
+export function tossAmmo(world: World, from: Vec2, player: PlayerEntity, speed: number): void {
+  const calibre = findStarvedCalibre(world, player) ?? listCarriedCalibres(player)[0];
+  const kind = calibre ? AMMO_TABLE[calibre].pickupKind : 'mana';
+  const amount = calibre ? AMMO_TABLE[calibre].crateDrop : TOSSED_MANA;
+  const angle = Math.atan2(player.y - from.y, player.x - from.x);
+  world.pickups.push(createPickup(world.allocId(), kind, from.x, from.y, Math.cos(angle) * speed, Math.sin(angle) * speed, amount));
 }

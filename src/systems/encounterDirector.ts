@@ -236,7 +236,7 @@ export function ensureSafeSpawnClearance(
   room: RoomLayout,
   candidatePos: Vec2,
   activePlayers: readonly Pick<PlayerEntity, 'x' | 'y'>[],
-  minClearancePx = TELEGRAPH_FAIRNESS.minSpawnClearancePx,
+  minClearancePx: number = TELEGRAPH_FAIRNESS.minSpawnClearancePx,
 ): Vec2 {
   const anchors: Array<Pick<PlayerEntity, 'x' | 'y'>> =
     activePlayers.length > 0 ? [...activePlayers] : [room.playerSpawn];

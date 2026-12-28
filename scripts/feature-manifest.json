@@ -293,6 +293,8 @@
     { "feature": "Truce of One Minute: Booked Exit Room of Stage 1-1", "file": "src/systems/truceSystem.ts", "symbol": "reserveTruceRoom" },
     { "feature": "Truce of One Minute: Hits on Held Soldiers", "file": "src/systems/truceState.ts", "symbol": "absorbTruceHit" },
     { "feature": "Truce of One Minute: Arms over the Finished Body", "file": "src/renderer/layers/truceLayer.ts", "symbol": "drawTruceGesture" },
+    { "feature": "Truce of One Minute: Both Armies against the Levantados", "file": "src/systems/truceTogether.ts", "symbol": "tickTogether" },
+    { "feature": "Truce of One Minute: Levantados Hunt and Embrace the Tide", "file": "src/systems/truceTogether.ts", "symbol": "huntTruceSoldier" },
     { "feature": "Sergeant Reyes: Walks, Shoots, Falls and Gets Up", "file": "src/systems/reyesSystem.ts", "symbol": "updateReyesSystem" },
     { "feature": "Sergeant Reyes: Silence until She Rises", "file": "src/systems/reyesState.ts", "symbol": "isSceneSilent" },
     { "feature": "Sergeant Reyes: Drawn Alive, Fallen and Put Down", "file": "src/renderer/layers/reyesLayer.ts", "symbol": "drawReyes" }

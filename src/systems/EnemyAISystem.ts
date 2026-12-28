@@ -52,6 +52,7 @@ import { isEchoWavering, updateEchoNamesSystem } from './echoWavering';
 import { isTruceHeld } from './truceState';
 import { stepTruceActor, updateTruceSystem } from './truceSystem';
 import { updateReyesSystem } from './reyesSystem';
+import { huntTruceSoldier } from './truceTogether';
 
 export { triggerEnemyFeint };
 
@@ -181,7 +182,9 @@ export function updateEnemyAISystem(
     const eliteCadence = (e.isElite ? 0.78 : 1.0) * berserkerCadence * tetherCadence * mutatorCadenceMult * stageCadenceMult;
 
     const order = getEnemySquadOrder(world, e.id);
-    if (e.archetype === 'feinter') {
+    if (huntTruceSoldier(world, e, player, dt, chillMult)) {
+      // A Levantado of the truce is after a soldier, not after the squad.
+    } else if (e.archetype === 'feinter') {
       updateFeinterAI(world, e, player, pointer, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
     } else if (e.archetype === 'zigzag') {
       updateZigZagAI(world, e, player, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, order);

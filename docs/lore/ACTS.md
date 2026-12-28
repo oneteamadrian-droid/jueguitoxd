@@ -37,7 +37,7 @@ Un muro de nueve kilómetros con una sola puerta que importa. Bajo él, casamata
 | Orden | Sala | Qué ocurre | Escribe |
 |---|---|---|---|
 | 0 | La mesa de Mara | Apertura ya en el juego | `intro.seen`† |
-| 1-1, salida | La tregua de un minuto | El primer soldado que cae se levanta como Teru; Ithe lo abraza y los fusiles callan. Reyes cae a tu izquierda y se levanta la primera de los nuestros | `act1.truce.teru_shot`† / `act1.truce.watched`† / `act1.truce.broken`†, y siempre `act1.reyes.fallen`† |
+| 1-1, salida | La tregua de un minuto | El primer soldado que cae se levanta como Teru; Ithe lo abraza y los fusiles callan. Reyes cae a tu izquierda y se levanta la primera de los nuestros. Si disparas a Teru o no haces nada, la Marea pelea contigo durante un minuto contra lo que sale del barro y después se va | `act1.truce.teru_shot`† / `act1.truce.watched`† / `act1.truce.broken`†, y siempre `act1.reyes.fallen`† |
 | 1 | Pase de lista | «Cuatro.» «...Somos tres.» Ya en el juego | `act1.rollcall.heard`† |
 | 2 | La mujer de la puerta | Lía repite su frase. Buscas su placa | `act1.lia.rested`† / `act1.lia.finished`† |
 | 3 | Interruptores | Dos, en tramos distintos | `act1.gate.batteries`† al decidir |

@@ -1,7 +1,8 @@
 /**
- * The truce of one minute, part 1 (`docs/design/HISTORIA.md`). In the exit room of Stage 1-1 the first soldier to die,
- * Teru, always stands up again. Every rifle goes quiet and Ithe drops his to embrace him. The player keeps control all
- * along: shooting Teru, doing nothing or shooting the Tide each leave one fact.
+ * The truce of one minute (`docs/design/HISTORIA.md`). In the exit room of Stage 1-1 the first soldier to die, Teru,
+ * always stands up again. Every rifle goes quiet and Ithe drops his to embrace him. The player keeps control all along:
+ * shooting Teru, doing nothing or shooting the Tide each leave one fact. The first two open the minute both armies fight
+ * together, which lives in `truceTogether.ts`.
  *
  * Solo only. Held soldiers carry `truceHold` and move only in `stepTruceActor`. Damage has no source, so a hit counts
  * as the player's only when they attacked a moment before. Rolls come from their own seeded stream.
@@ -14,15 +15,13 @@ import { getNarrativeMemory } from '../core/save/worldSaveStore';
 import type { EnemyEntity, Vec2 } from '../core/types';
 import type { World } from '../core/World';
 import { finalizeEnemyDeath } from '../core/world/worldEnemyDeath';
-import { clampEntityToArena, resolveCircleVsRect } from '../core/world/worldGeometry';
+import { clampEntityToArena } from '../core/world/worldGeometry';
 import { TRUCE_FACT_IDS, TRUCE_RULES as RULES, TRUCE_TEXTS } from '../data/truce';
-import { getPalette } from '../data/visualPalette';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
-import { tryLeaveBeatingCorpse } from './corpseRising';
 import { clearAfflictions, standDown } from './echoWavering';
-import { releaseAttackToken } from './enemyAI/enemyAITactics';
 import { ensureSafeSpawnClearance } from './encounterDirector';
+import { collideWithRoom, dieQuietly, lookAt, moveTowards, reached, release, releaseAll, say } from './truceActors';
 import {
   activeTruce,
   contactSpot,
@@ -37,10 +36,8 @@ import {
   type TruceOutcome,
   type TruceRunState,
 } from './truceState';
+import { stepTogetherActor, tickTogether } from './truceTogether';
 import { WAVE_TELEGRAPH_DURATION_SEC } from './waveDirector';
-
-/** `clock` has reached `at`, forgiving the rounding of many small steps. */
-const reached = (clock: number, at: number): boolean => clock >= at - TRUCE_EPSILON;
 
 // ---------------------------------------------------------------- the room
 
@@ -145,27 +142,7 @@ function hold(world: World, e: EnemyEntity, at: Vec2, teru = false): void {
   e.truceHold = { faceX: at.x, faceY: at.y, gesture: teru ? 'neck' : 'none', unarmed: teru, fade: 1 };
 }
 
-function release(e: EnemyEntity): void {
-  delete e.truceHold;
-  e.attackCooldown = Math.max(e.attackCooldown, RULES.releaseCooldownSec);
-}
-
-function releaseAll(world: World, t: TruceRunState): void {
-  for (const e of world.enemies) if (isTruceHeld(e)) release(e);
-  t.phase = 'done';
-}
-
-function lookAt(e: EnemyEntity, at: Vec2): void {
-  if (!e.truceHold) return;
-  e.truceHold.faceX = at.x;
-  e.truceHold.faceY = at.y;
-}
-
 // ---------------------------------------------------------------- the scene
-
-function say(world: World, over: Vec2, text: string, seconds: number): void {
-  world.spawnFloatingText(over.x, over.y - RULES.textOffsetY, text, getPalette(world.room.biomeId).ui, 'voice', 1.0, 0, seconds);
-}
 
 function tickBody(world: World, t: TruceRunState): void {
   const teru = world.enemies.find((e) => !e.dying && e.risenFromCorpseId === t.teruBodyId);
@@ -181,6 +158,9 @@ function tickBody(world: World, t: TruceRunState): void {
     announceReinforcements(world);
   }
 }
+
+/** Damage has no source: a hit is the player's when they attacked a moment before. */
+const isPlayerAttacking = (t: TruceRunState): boolean => t.attackAgeSec <= RULES.attackMemorySec + TRUCE_EPSILON;
 
 const isAnybodyComing = (world: World): boolean => (world.encounter.pendingWaveTelegraphs?.length ?? 0) > 0;
 
@@ -246,7 +226,7 @@ function tickScene(world: World, t: TruceRunState, dt: number, hit: TruceRunStat
   }
   if (!reached(t.clock, RULES.decideFromSec)) return;
 
-  if (hit && t.attackAgeSec <= RULES.attackMemorySec + TRUCE_EPSILON) {
+  if (hit && isPlayerAttacking(t)) {
     decide(world, t, hit === 'teru' ? 'teru_shot' : 'broken', teru, ithe, storage);
     return;
   }
@@ -273,7 +253,8 @@ function decide(
     return;
   }
   const embraced = t.phase === 'embrace';
-  t.phase = 'aftermath';
+  // Without a soldier to stand beside the player there is no minute: whoever is left just goes.
+  t.phase = world.enemies.some((e) => isTruceHeld(e) && e.faction === 'marea' && e.id !== ithe.id) ? 'together' : 'aftermath';
   t.clock = 0;
   t.contactClock = null;
   if (outcome === 'teru_shot') {
@@ -283,14 +264,8 @@ function decide(
     if (embraced) kneel(t, ithe);
     return;
   }
-  // Ithe dies without a sound: no score, no loot and no kill hooks.
-  delete ithe.truceHold;
   if (teru.truceHold) teru.truceHold.gesture = 'none';
-  tryLeaveBeatingCorpse(world, ithe);
-  releaseAttackToken(world, ithe);
-  ithe.hp = 0;
-  ithe.dying = true;
-  ithe.deathTimer = ithe.maxDeathTimer;
+  dieQuietly(world, ithe);
 }
 
 function kneel(t: TruceRunState, ithe: EnemyEntity): void {
@@ -298,12 +273,8 @@ function kneel(t: TruceRunState, ithe: EnemyEntity): void {
   if (ithe.truceHold) ithe.truceHold.gesture = 'kneel';
 }
 
-function tickAftermath(world: World, t: TruceRunState, dt: number, hit: TruceRunState['pendingHit']): void {
-  t.clock += dt;
-  if (hit && t.attackAgeSec <= RULES.attackMemorySec + TRUCE_EPSILON) {
-    releaseAll(world, t);
-    return;
-  }
+/** After the decision Teru is an ordinary Levantado again, and Ithe kneels wherever his run ends. */
+function settlePair(world: World, t: TruceRunState): void {
   const teru = findLiving(world, t.teruEnemyId);
   if (teru && reached(t.clock, RULES.teruReleaseSec)) {
     release(teru);
@@ -311,6 +282,15 @@ function tickAftermath(world: World, t: TruceRunState, dt: number, hit: TruceRun
   }
   const ithe = findLiving(world, t.itheEnemyId);
   if (ithe && t.contactClock === null && hasArrived(t, ithe)) kneel(t, ithe);
+}
+
+function tickAftermath(world: World, t: TruceRunState, dt: number, hit: TruceRunState['pendingHit']): void {
+  t.clock += dt;
+  if (hit && isPlayerAttacking(t)) {
+    releaseAll(world, t);
+    return;
+  }
+  settlePair(world, t);
   if (!world.enemies.some(isTruceHeld)) t.phase = 'done';
 }
 
@@ -326,6 +306,10 @@ export function updateTruceSystem(world: World, dt: number, storage?: RunSaveSto
     if (isTruceDecided(storage)) t.phase = 'done';
   } else if (t.phase === 'beating') {
     tickBody(world, t);
+  } else if (t.phase === 'together') {
+    t.clock += dt;
+    settlePair(world, t);
+    tickTogether(world, t, dt, hit !== null && isPlayerAttacking(t));
   } else if (t.phase === 'aftermath') {
     tickAftermath(world, t, dt, hit);
   } else {
@@ -334,23 +318,6 @@ export function updateTruceSystem(world: World, dt: number, storage?: RunSaveSto
 }
 
 // ---------------------------------------------------------------- movement of held soldiers
-
-function moveTowards(e: EnemyEntity, to: Vec2, speed: number, dt: number): void {
-  const left = distance(e, to);
-  if (left < TRUCE_EPSILON) return;
-  const step = Math.min(left, speed * dt);
-  const ux = (to.x - e.x) / left;
-  const uy = (to.y - e.y) / left;
-  e.vx = ux * speed;
-  e.vy = uy * speed;
-  e.x = step === left ? to.x : e.x + ux * step;
-  e.y = step === left ? to.y : e.y + uy * step;
-}
-
-function collideWithRoom(world: World, e: EnemyEntity): void {
-  for (const rect of world.room.wallBlocks) resolveCircleVsRect(e, rect);
-  for (const rect of world.room.obstacles) resolveCircleVsRect(e, rect);
-}
 
 /** Goes around what it can at first and through anything after that: he always gets there. */
 function runToTeru(world: World, t: TruceRunState, ithe: EnemyEntity, hold: { faceX: number; faceY: number }, dt: number): void {
@@ -377,6 +344,10 @@ export function stepTruceActor(world: World, e: EnemyEntity, dt: number): void {
   }
   if (e.id === t.itheEnemyId && t.weapon && t.contactClock === null) {
     runToTeru(world, t, e, held, dt);
+    return;
+  }
+  if (t.phase === 'together') {
+    stepTogetherActor(world, t, e, dt);
     return;
   }
   const walked = t.clock - truceWithdrawStart(t, e);
