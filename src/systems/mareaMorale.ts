@@ -19,10 +19,9 @@ import {
 } from '../data/mareaRanks';
 import { FIGURE_HEX } from '../data/visualPalette';
 import { SeededRng } from '../engine/SeededRng';
-import { getScreenTextOwner } from './screenClarity';
+import { clearAfflictions } from './echoWavering';
 import { isTruceHeld } from './truceState';
 import type { SquadOrder } from './enemyAI/squadTacticsBrain';
-import { consumeMudoPunishKill } from './mareaMudoPunish';
 
 export { findMudoPunishVictim, mudoPunishTargetFor, stepMudoPunishment } from './mareaMudoPunish';
 
@@ -160,8 +159,7 @@ function breakMareaUnison(world: World, state: MareaMoraleRunState): void {
 /** Called from `finalizeEnemyDeath` before drops/events settle. */
 export function onMareaEnemyKilled(world: World, enemy: EnemyEntity): void {
   if (world.netRole === 'client') return;
-  const killedByMudo = consumeMudoPunishKill(enemy);
-  if (enemy.mareaMorale?.phase === 'surrendered' && !killedByMudo) {
+  if (enemy.mareaMorale?.phase === 'surrendered') {
     // Silent conduct fact: zero HUD banner, zero toast, zero moral bar.
     recordStoryFact(world, 'marea.surrender.shot');
   }
@@ -178,6 +176,7 @@ function triggerSurrender(world: World, e: EnemyEntity): void {
   morale.phase = 'surrendered';
   morale.hesitationTimer = 0;
   clearEnemyAttackCommit(world, e);
+  clearAfflictions(e);
   e.vx = 0;
   e.vy = 0;
 }
@@ -297,7 +296,7 @@ export function applyDefensiveOrilleroSpacing(
   order.coverState = 'seeking';
 }
 
-/** Emits Anudado ancestor callout (8s room cooldown, screen text free) or arms Mudo 0.35s silent telegraph. */
+/** Emits Anudado ancestor callout (8s room cooldown) or arms Mudo 0.35s silent telegraph. */
 export function onMareaEnemyActionTransition(
   world: World,
   e: EnemyEntity,
@@ -308,7 +307,7 @@ export function onMareaEnemyActionTransition(
 
   if (e.mareaRank === 'anudado' && enteredWindup) {
     const st = ensureRoomMoraleState(world);
-    if (!st || st.anudadoCalloutCooldown > 0 || getScreenTextOwner() !== null) return;
+    if (!st || st.anudadoCalloutCooldown > 0) return;
     const idx = (hashString(world.seed) + world.room.roomNumber + st.calloutIndex) % ANUDADO_CALLOUTS.length;
     const line = ANUDADO_CALLOUTS[idx];
     world.spawnFloatingText(e.x, e.y - e.radius - 18, line, FIGURE_HEX.sahriFreckle, 'voice', 1.05);

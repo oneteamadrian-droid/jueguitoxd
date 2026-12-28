@@ -124,6 +124,12 @@ test('catalog: at least 20 unique Spanish lines within the word cap, and Hub ide
     const words = c.text.trim().split(/\s+/).length;
     assert.ok(words >= 4 && words <= 18, `${c.id}: ${words} words`);
   }
+  for (const id of ['kael_act1_stalk_entry', 'kael_act1_duel_entry', 'kael_act1_duel_pair_entry'] as const) {
+    const line = RADIO_COMMS_MAP[id];
+    assert.ok(line, id);
+    const words = line.text.trim().split(/\s+/).length;
+    assert.ok(words <= 12, `${id} must be <= 12 words, got ${words}`);
+  }
   for (const s of RADIO_SPEAKER_IDS) assert.ok(RADIO_COMMS.some((c) => c.speaker === s), s);
   for (const act of [1, 2, 3, 4, 5]) assert.ok(RADIO_COMMS.some((c) => c.trigger === 'act_entry' && c.act === act));
   assert.equal(RADIO_SPEAKERS.kael.name, HUB_NPCS.find((n) => n.id === 'npc_kael')?.name);

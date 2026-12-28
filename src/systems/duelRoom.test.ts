@@ -11,19 +11,21 @@ import { World } from '../core/World';
 import { createRunSessionState } from '../core/world/runStateStore';
 import { finalizeEnemyDeath } from '../core/world/worldEnemyDeath';
 import { BIOME_PALETTES } from '../data/biomes';
-import { DUEL_RULES } from '../data/duelRoom';
+import { DUEL_LINES, DUEL_RULES } from '../data/duelRoom';
 import type { ExpeditionStageIndex } from '../data/expeditionStages';
 import { EventBus } from '../engine/EventBus';
 import type { PointerState } from '../engine/InputManager';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
 import { buildRoomYSortQueue } from '../renderer/depth/ySortedWorldLayer';
+import { updateCollisionSystem } from './CollisionSystem';
 import { updateDuelSystem } from './duelRoom';
 import { isDuelRoom, isDuelWaiting } from './duelState';
-import { checkNewArchetypeOrAffixShieldBlock } from './enemyAI/verbCounterplayHooks';
+import { checkNewArchetypeOrAffixShieldBlock, detonateVolatileHuskBlast } from './enemyAI/verbCounterplayHooks';
 import { updateEnemyAISystem } from './EnemyAISystem';
 import { updatePetSystem } from './PetSystem';
 import { updateProgressionSystem } from './ProgressionSystem';
+import { claimScreenText, resetScreenClarityForTest } from './screenClarity';
 import { createSquadAllyEntity, updateSquadAllySystem } from './squadAllySystem';
 import { createSquadAllyWound } from './squadAllyTypes';
 import { collectEnemyEncounterVisualState } from './telegraphVisualCollector';
@@ -683,5 +685,90 @@ test('10) Co-op clears duel state in one tick, and a Rift-risen Anudado inherits
     updateDuelSystem(world, DT);
     assert.equal(risen.shieldDropped, true);
     assert.equal(risen.duel, undefined);
+  }
+});
+
+test('11) Duel edge cases: one-shot partner wakes survivor, waiting is touch-harmless during grace, VolatileHusk guards dropped shield & surrendered foes, voice line is client-lane independent', () => {
+  // A1: one-shot killing Mudo while waiting wakes Anudado immediately (no 9s wait) and drops his shield
+  {
+    const { world } = openDuelRoom('DUEL-ONESHOT-M', 5);
+    const [anu, mudo] = world.enemies;
+    world.player.x = 100;
+    world.player.y = 100;
+    assert.equal(anu.duel?.phase, 'waiting');
+    assert.equal(mudo.duel?.phase, 'waiting');
+
+    finalizeEnemyDeath(world, mudo, 99999, 1, 0);
+    tick(world);
+    assert.equal(anu.duel?.phase, 'dropping', 'Anudado wakes immediately and drops shield when partner is one-shot');
+    assert.equal(anu.shieldDropped, true);
+  }
+
+  // A2: one-shot killing Anudado while waiting wakes Mudo immediately
+  {
+    const { world } = openDuelRoom('DUEL-ONESHOT-A', 5);
+    const [anu, mudo] = world.enemies;
+    world.player.x = 100;
+    world.player.y = 100;
+    finalizeEnemyDeath(world, anu, 99999, 1, 0);
+    tick(world);
+    assert.equal(mudo.duel?.phase, 'fighting', 'Mudo wakes immediately when Anudado is one-shot');
+  }
+
+  // B: waiting duelist is touch-harmless during startGraceSec
+  {
+    const { world } = openDuelRoom('DUEL-TOUCH-GRACE', 3);
+    const [anu] = world.enemies;
+    world.player.hp = 10;
+    world.player.maxHp = 10;
+    world.player.invulnTimer = 0;
+    world.player.x = anu.x;
+    world.player.y = anu.y;
+    anu.duel!.clock = 0.2;
+    assert.equal(anu.duel?.phase, 'waiting');
+    updateCollisionSystem(world, DT);
+    assert.equal(world.player.hp, 10, 'waiting duelist must not deal contact damage during startGraceSec');
+  }
+
+  // C: VolatileHusk blast does not re-break a dropped shield or hurt surrendered allies
+  {
+    const { world } = openDuelRoom('DUEL-HUSK-GUARD', 3);
+    const [anu] = world.enemies;
+    anu.shieldDropped = true;
+    anu.shield = 0;
+    const surrendered = createEnemy(world.allocId(), 'feinter', { x: anu.x + 30, y: anu.y }, 3, new SeededRng('sur'), { noHpBloat: true });
+    surrendered.mareaRank = 'orillero';
+    surrendered.mareaMorale = { phase: 'surrendered', hesitationTimer: 0 };
+    const husk = createEnemy(world.allocId(), 'volatile_husk', { x: anu.x + 15, y: anu.y }, 3, new SeededRng('husk'), { noHpBloat: true });
+    world.enemies.push(surrendered, husk);
+
+    let shieldBrokenEvents = 0;
+    world.bus.on('shieldBroken', () => { shieldBrokenEvents += 1; });
+    world.floatingTexts.clear();
+    const surHp = surrendered.hp;
+
+    detonateVolatileHuskBlast(world, husk);
+    assert.equal(shieldBrokenEvents, 0, 'shieldDropped Anudado must not emit shieldBroken again');
+    assert.equal(surrendered.hp, surHp, 'surrendered ally must not take VolatileHusk blast damage');
+    let brokeText = false;
+    world.floatingTexts.forEachActive((ft) => { if (ft.text.includes('ESCUDO')) brokeText = true; });
+    assert.equal(brokeText, false, 'shieldDropped Anudado must not spawn shield-break callout');
+  }
+
+  // D: duel shield-drop voice line emits deterministically even when client text owner is claimed
+  resetScreenClarityForTest();
+  try {
+    const { world } = openDuelRoom('DUEL-VOICE-DET', 3);
+    const [anu] = world.enemies;
+    anu.duel!.phase = 'fighting';
+    anu.hp = Math.floor(anu.maxHp * 0.4);
+    world.floatingTexts.clear();
+    claimScreenText('radio', true);
+    tick(world);
+    const voices: string[] = [];
+    world.floatingTexts.forEachActive((ft) => { if (ft.category === 'voice') voices.push(ft.text); });
+    assert.deepEqual(voices, [DUEL_LINES.drop]);
+  } finally {
+    resetScreenClarityForTest();
   }
 });

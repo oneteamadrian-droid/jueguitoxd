@@ -54,22 +54,24 @@ export function assignRoomLight(
   }
 
   const truceNodeId = world.runtime.truce?.nodeId;
-  const candidates: string[] = [];
+  const criticalCandidates: string[] = [];
+  const optionalCandidates: string[] = [];
   for (const id of graph.nodeOrder) {
     const n = graph.nodes[id];
     if (!n) continue;
     if (
       n.kind === 'combat' &&
-      n.isCriticalPath &&
       !n.isStageExit &&
       n.id !== graph.startNodeId &&
       n.id !== truceNodeId &&
       n.encounterKind === undefined &&
       !isExcludedMutator(n.mutator)
     ) {
-      candidates.push(n.id);
+      if (n.isCriticalPath) criticalCandidates.push(n.id);
+      else optionalCandidates.push(n.id);
     }
   }
+  const candidates = criticalCandidates.length > 0 ? criticalCandidates : optionalCandidates;
 
   const cambiaNodeId =
     candidates.length > 0

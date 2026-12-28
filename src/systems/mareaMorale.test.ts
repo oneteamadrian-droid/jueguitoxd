@@ -29,6 +29,8 @@ import type { EnemyArchetype, EnemyEntity, GameEvents } from '../core/types';
 import { World } from '../core/World';
 import { ANUDADO_CALLOUTS, assignMareaRanksDeterministic, MAREA_MORALE_RULES } from '../data/mareaRanks';
 import { createEnemy } from '../entities/Enemy';
+import { applyChainLightning } from './collisionImpactHelper';
+import { updateCollisionSystem } from './CollisionSystem';
 import { isRoomPacified } from './corpseRising';
 import { updateEnemyAISystem } from './EnemyAISystem';
 import { resolveEnemyTarget } from './enemyAI/enemyAITactics';
@@ -41,7 +43,15 @@ import {
   isMareaUnisonActive,
   updateMareaMoraleSystem,
 } from './mareaMorale';
+import { updatePetSystem } from './PetSystem';
+import { ORBITAL_AEGIS_HOOKS } from './relics/relicMobilityAndOrbitHooks';
+import { createReyesRunState } from './reyesState';
+import { updateReyesSystem } from './reyesSystem';
 import { claimScreenText, resetScreenClarityForTest } from './screenClarity';
+import { updateClassSkillRuntime } from './skills/classSkillRuntime';
+import { createSquadAllyEntity, updateSquadAllySystem } from './squadAllySystem';
+import { createSquadAllyWound } from './squadAllyTypes';
+import { updateExoticSummons } from './weapons/weaponExoticMechanics';
 
 beforeEach(() => resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1)));
 afterEach(() => resetWorldSaveV2CacheForTest(null));
@@ -227,7 +237,7 @@ test('3) Shooting a surrendered Orillero silently records marea.surrender.shot (
   assert.equal(world.runtime.risingCorpses.length, 1, 'actually killing a surrendered Orillero in a Rift room leaves a beating corpse');
 });
 
-test('4) Anudado never surrenders and emits verbatim ancestor callout (8s CD, screenClarity gated); Mudo holds breath and punishes Orillero within 220px', () => {
+test('4) Anudado never surrenders and emits verbatim ancestor callout (8s CD, deterministic); Mudo holds breath and punishes Orillero within 220px', () => {
   resetScreenClarityForTest();
   try {
     const world = makeWorld('MAREA-VET', 4);
@@ -247,25 +257,18 @@ test('4) Anudado never surrenders and emits verbatim ancestor callout (8s CD, sc
     assert.equal(isEnemySurrendered(anudado), false);
     assert.equal(isEnemySurrendered(mudo), false);
 
-    // Anudado callout suppressed while screen text owner is busy
+    // Anudado emits its voice callout deterministically in simulation even if client text lane is claimed
+    // (client display gating lives in floatingTextLayer.ts, not simulation).
     claimScreenText('radio', true);
     anudado.attackState = 'idle';
     anudado.attackCooldown = 0;
     world.roomElapsedTime = 2;
     updateEnemyAISystem(world, idlePointer, 0.05);
-    const voicesBusy: string[] = [];
-    world.floatingTexts.forEachActive((ft) => { if (ft.category === 'voice') voicesBusy.push(ft.text); });
-    assert.equal(voicesBusy.length, 0, 'callout suppressed when screen text is claimed');
-
-    // Free screen text -> Anudado emits one of the 4 verbatim ancestor callouts on starting windup
-    claimScreenText('radio', false);
-    anudado.attackState = 'idle';
-    anudado.attackCooldown = 0;
-    updateEnemyAISystem(world, idlePointer, 0.05);
     const voices: string[] = [];
     world.floatingTexts.forEachActive((ft) => { if (ft.category === 'voice') voices.push(ft.text); });
     assert.equal(voices.length, 1);
     assert.ok(ANUDADO_CALLOUTS.includes(voices[0]), `unexpected callout: ${voices[0]}`);
+    claimScreenText('radio', false);
 
     // 8s room-wide cooldown prevents immediate repeat
     world.floatingTexts.clear();
@@ -431,4 +434,247 @@ test('6) Pre-PR save resumes cleanly without rank/surrender fields; co-op v1.4 s
   assert.equal(gMudo?.mareaRank, 'mudo');
   assert.ok((gMudo?.mareaMorale?.mudoSilenceTimer ?? 0) > 0);
   assert.equal(isMareaUnisonActive(guest), true);
+});
+
+test('7) Passive/autonomous systems and DoTs never kill a surrendered Orillero; direct player fire still kills and records marea.surrender.shot', () => {
+  const world = makeWorld('MAREA-PASSIVE', 2);
+  world.room.obstacles = [];
+  world.room.wallBlocks = [];
+  const victim = addFoe(world, 'feinter', 420, 360, {
+    mareaRank: 'orillero',
+    mareaMorale: { phase: 'steady', hesitationTimer: 0 },
+  });
+  victim.hp = 20;
+  victim.burnTimer = 4;
+  victim.bleedTimer = 4;
+  victim.poisonTimer = 4;
+
+  // Surrendering clears active afflictions immediately
+  updateMareaMoraleSystem(world, 0.5);
+  assert.equal(isEnemySurrendered(victim), true);
+  assert.equal(victim.burnTimer, 0);
+  assert.equal(victim.bleedTimer, 0);
+  assert.equal(victim.poisonTimer, 0);
+
+  // Even if DoTs were somehow present, neither classSkillRuntime nor EnemyAISystem ticks them on surrendered foes
+  victim.burnTimer = 3;
+  victim.bleedTimer = 3;
+  victim.poisonTimer = 3;
+  const hpBefore = victim.hp;
+  for (let i = 0; i < 20; i++) {
+    updateClassSkillRuntime(world, 0.1);
+    updateEnemyAISystem(world, idlePointer, 0.1);
+  }
+  assert.equal(victim.hp, hpBefore, 'DoTs must not damage surrendered Orillero');
+
+  // Pet (hound adjacent + owl), Reyes, squad ally Teo, turret, orbital aegis, class orbital discs,
+  // alchemist cloud, player fire zone, homing stinger, and chain lightning all ignore surrendered Orillero
+  world.syncStagePet(2);
+  assert.ok(world.pet);
+  Object.assign(world.pet, { kind: 'hound', x: victim.x + 8, y: victim.y, actionCooldown: 0 });
+  updatePetSystem(world, 0.05);
+  assert.equal(victim.hp, hpBefore, 'Pet must ignore surrendered Orillero');
+  world.pet = null;
+
+  world.runtime.reyes = createReyesRunState(victim.x - 100, victim.y);
+  world.runtime.reyes.shotTimer = 0;
+  victim.hp = 60;
+  updateReyesSystem(world, 0.05);
+  assert.equal(victim.hp, 60, 'Reyes must ignore surrendered Orillero');
+  world.runtime.reyes = null;
+
+  const teo = createSquadAllyEntity('teo', victim.x - 40, victim.y);
+  teo.actionCooldown = 0;
+  world.runtime.squadAlly = {
+    assignedAllyId: 'teo',
+    activeAlly: teo,
+    wound: createSquadAllyWound(),
+    pendingCharges: [{ startX: victim.x, startY: victim.y, targetX: victim.x, targetY: victim.y, fuseRemaining: 0.01, fuseTotal: 0.7, radius: 80, damage: 40, stunSec: 0.5 }],
+    decision: 'pending',
+    decisionPromptPending: false,
+    sacrificeDamageBonusPct: 0,
+    preserveCooldownMult: 1,
+  };
+  updateSquadAllySystem(world, 0.05);
+  assert.equal(world.runtime.squadAlly.pendingCharges.length, 0, 'pre-existing satchel detonated');
+  assert.equal(victim.hp, 60, 'Teo must not target or blast surrendered Orillero');
+  world.runtime.squadAlly = null;
+
+  world.turrets.push({
+    id: world.allocId(),
+    weaponId: 'turret_pod',
+    x: victim.x - 80,
+    y: victim.y,
+    aimAngle: 0,
+    fireCooldown: 0,
+    fireInterval: 0.4,
+    life: 5,
+    maxLife: 5,
+    damage: 25,
+    color: '#38bdf8',
+    ownerSlot: world.player.slot,
+  });
+  updateExoticSummons(world, 0.05);
+  let activeProj = 0;
+  world.projectiles.forEachActive(() => { activeProj += 1; });
+  assert.equal(activeProj, 0, 'Turret must not fire at surrendered Orillero');
+  world.turrets = [];
+
+  world.player.x = victim.x - 56;
+  world.player.y = victim.y;
+  world.player.relicOrbAngle = 0;
+  ORBITAL_AEGIS_HOOKS.onTick?.({ world, player: world.player, dt: 0.01 }, 1);
+  assert.equal(victim.hp, 60, 'Orbital Aegis must ignore surrendered Orillero');
+
+  world.player.classOrbitalTimer = 4;
+  world.classSkillZones.push({
+    id: world.allocId(),
+    kind: 'alchemist_cloud',
+    x: victim.x,
+    y: victim.y,
+    radius: 80,
+    timer: 3,
+    maxTimer: 3,
+    damage: 25,
+    color: '#84cc16',
+    secondaryColor: '#4d7c0f',
+    ownerSlot: world.player.slot,
+    flags: [],
+    tickAccum: 0.39,
+  });
+  for (let i = 0; i < 10; i++) updateClassSkillRuntime(world, 0.05);
+  assert.equal(victim.hp, 60, 'Class orbital discs and clouds must ignore surrendered Orillero');
+  world.classSkillZones = [];
+  world.player.classOrbitalTimer = 0;
+
+  world.statusZones.push({
+    id: world.allocId(),
+    kind: 'fire',
+    x: victim.x,
+    y: victim.y,
+    radius: 80,
+    life: 3,
+    maxLife: 3,
+    dps: 60,
+    tickAccum: 0.34,
+    ownerSlot: world.player.slot,
+  });
+  updateCollisionSystem(world, 0.05);
+  assert.equal(victim.hp, 60, 'Player fire zone must ignore surrendered Orillero');
+  world.statusZones = [];
+
+  // Chain lightning from another active enemy does not arc to surrendered Orillero
+  const hostile = addFoe(world, 'feinter', victim.x + 80, victim.y, { mareaRank: 'anudado' });
+  const chainProj = world.spawnProjectile({
+    owner: 'player',
+    kind: 'bolt',
+    x: hostile.x,
+    y: hostile.y,
+    vx: 600,
+    vy: 0,
+    radius: 4,
+    damage: 30,
+    manaRefund: 0,
+    maxLife: 1,
+    pierceLeft: 0,
+    chainLeft: 2,
+    color: '#c084fc',
+  });
+  applyChainLightning(world, hostile, chainProj);
+  world.projectiles.release(chainProj);
+  assert.equal(victim.hp, 60, 'Chain lightning must ignore surrendered Orillero');
+  assert.equal(hasStoryFact(getNarrativeMemory(), 'marea.surrender.shot'), false);
+
+  // Direct intentional player fire still hits, kills, and records marea.surrender.shot
+  victim.hp = 10;
+  world.spawnProjectile({
+    owner: 'player',
+    kind: 'bolt',
+    x: victim.x - 16,
+    y: victim.y,
+    vx: 900,
+    vy: 0,
+    radius: 6,
+    damage: 40,
+    manaRefund: 0,
+    maxLife: 1,
+    pierceLeft: 0,
+    color: '#ffffff',
+  });
+  updateCollisionSystem(world, 0.05);
+  assert.equal(victim.dying, true, 'Direct player shot kills surrendered Orillero');
+  assert.equal(hasStoryFact(getNarrativeMemory(), 'marea.surrender.shot'), true);
+});
+
+test('8) Mudo punish windup aborts cleanly if victim disappears; Mudo punish kill grants zero player rewards/procs and leaves no ghost', () => {
+  // Part A: losing victim mid-windup resets attack commit cleanly
+  const wAbort = makeWorld('MAREA-MUDO-ABORT', 2);
+  const mudoA = addFoe(wAbort, 'lancer', 500, 360, {
+    mareaRank: 'mudo',
+    mareaMorale: { phase: 'steady', hesitationTimer: 0 },
+  });
+  const victimA = addFoe(wAbort, 'feinter', 540, 360, {
+    mareaRank: 'orillero',
+    mareaMorale: { phase: 'surrendered', hesitationTimer: 0 },
+  });
+  mudoA.attackCooldown = 0;
+  updateEnemyAISystem(wAbort, idlePointer, 0.05);
+  assert.equal(mudoA.attackState, 'windup');
+  assert.equal(mudoA.mareaMorale?.punishTargetId, victimA.id);
+
+  // Victim dies before Mudo finishes windup -> commit state and punishTargetId clear cleanly
+  victimA.dying = true;
+  victimA.hp = 0;
+  wAbort.enemies = [mudoA];
+  updateEnemyAISystem(wAbort, idlePointer, 0.05);
+  assert.equal(mudoA.attackState, 'idle');
+  assert.equal(mudoA.attackTimer, 0);
+  assert.equal(mudoA.mareaMorale?.punishTargetId, undefined);
+  assert.equal(mudoA.hasAttackToken, false);
+  assert.equal(wAbort.activeAttackTokens, 0);
+
+  // Part B: Mudo punish kill grants zero player score/pickups/mastery/bloodSiphon/volatileKills/enemyKilled,
+  // never records marea.surrender.shot, and leaves no ghost entity blocking room clear
+  const wKill = makeWorld('MAREA-MUDO-KILL', 2);
+  wKill.score = 0;
+  wKill.pickups = [];
+  wKill.player.synergies.volatileKills = true;
+  wKill.player.synergies.bloodSiphon = true;
+  wKill.player.synergies.killCounter = 0;
+  let enemyKilledEvents = 0;
+  wKill.bus.on('enemyKilled', () => { enemyKilledEvents += 1; });
+
+  const mudoB = addFoe(wKill, 'lancer', 500, 360, {
+    mareaRank: 'mudo',
+    mareaMorale: { phase: 'steady', hesitationTimer: 0 },
+  });
+  const victimB = addFoe(wKill, 'feinter', 530, 360, {
+    mareaRank: 'orillero',
+    mareaMorale: { phase: 'surrendered', hesitationTimer: 0 },
+  });
+  const bystander = addFoe(wKill, 'aegis_lancer', 560, 360, {
+    mareaRank: 'anudado',
+    mareaMorale: { phase: 'steady', hesitationTimer: 0 },
+  });
+  const bystanderHp = bystander.hp;
+  victimB.hp = 10;
+  mudoB.attackCooldown = 0;
+
+  for (let i = 0; i < 30 && !victimB.dying; i++) {
+    updateEnemyAISystem(wKill, idlePointer, 0.04);
+  }
+  assert.equal(victimB.dying, true, 'Mudo killed surrendered victim');
+  assert.equal(wKill.score, 0, 'Mudo punish kill awards zero score');
+  assert.equal(wKill.pickups.length, 0, 'Mudo punish kill spawns zero loot/ammo/gold');
+  assert.equal(wKill.player.synergies.killCounter, 0, 'Mudo punish kill triggers zero bloodSiphon');
+  assert.equal(bystander.hp, bystanderHp, 'Mudo punish kill triggers zero volatileKills blast');
+  assert.equal(enemyKilledEvents, 0, 'Mudo punish kill emits no player enemyKilled event');
+  assert.equal(hasStoryFact(getNarrativeMemory(), 'marea.surrender.shot'), false);
+
+  // Victim dissolves cleanly without leaving a ghost blocking room clear
+  wKill.enemies = wKill.enemies.filter((e) => e.id === victimB.id);
+  for (let i = 0; i < 30; i++) updateEnemyAISystem(wKill, idlePointer, 0.05);
+  assert.equal(wKill.enemies.length, 0, 'killed victim is spliced out after dissolve');
+  assert.equal(wKill.livingEnemyCount(), 0);
+  assert.equal(isRoomPacified(wKill), true);
 });

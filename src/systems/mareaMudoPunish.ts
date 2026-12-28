@@ -5,23 +5,36 @@
  */
 import type { EnemyEntity, PlayerEntity } from '../core/types';
 import type { World } from '../core/World';
-import { finalizeEnemyDeath } from '../core/world/worldEnemyDeath';
 import { MAREA_MORALE_RULES as RULES } from '../data/mareaRanks';
 import { FIGURE_HEX } from '../data/visualPalette';
+import { ENEMY_CONFIGS } from '../entities/Enemy';
 import { createPlayer } from '../entities/Player';
+import { tryLeaveBeatingCorpse } from './corpseRising';
+import { clearAfflictions } from './echoWavering';
 import { computeObstacleAwareSteerAngle, getRoomSolids } from './enemyAI/squadTacticsBrain';
+import { clearEnemyAttackCommit } from './mareaMorale';
 import { isTruceHeld } from './truceState';
 
 const TIMER_EPSILON = 1e-6;
 
-/** Enemies killed by a Mudo's punishment lunge never record the player's `marea.surrender.shot` conduct fact. */
-const mudoPunishedKills = new WeakSet<EnemyEntity>();
-
 /** Decoy PlayerEntity per surrendered victim so `resolveEnemyTarget` can return a PlayerEntity for Mudo AI. */
 const punishDecoys = new WeakMap<EnemyEntity, PlayerEntity>();
 
-export function consumeMudoPunishKill(enemy: EnemyEntity): boolean {
-  return mudoPunishedKills.delete(enemy);
+/** Non-player death for a Mudo-punished Orillero: zero score, loot, mastery, procs, or player blame. */
+function resolveMudoPunishKill(world: World, victim: EnemyEntity, dirX: number, dirY: number): void {
+  if (victim.dying) return;
+  clearAfflictions(victim);
+  clearEnemyAttackCommit(world, victim);
+  victim.lastHitDirX = dirX;
+  victim.lastHitDirY = dirY;
+  victim.hp = 0;
+  victim.dying = true;
+  victim.deathTimer = victim.maxDeathTimer;
+  tryLeaveBeatingCorpse(world, victim);
+  const cfg = ENEMY_CONFIGS[victim.archetype];
+  world.addFloorDecal(victim.x, victim.y, 'splatter', cfg.color, victim.radius * 1.18, 0.38);
+  world.spawnParticles(victim.x, victim.y, cfg.color, 8, 220, [2.2, 4.8]);
+  world.spawnDirectionalParticles(victim.x, victim.y, dirX, dirY, FIGURE_HEX.sahriFreckle, 6, 220, 0.7);
 }
 
 /** Closest living surrendered Orillero within 220px of a Mudo, or null. */
@@ -71,7 +84,12 @@ export function mudoPunishTargetFor(world: World, enemy: EnemyEntity): PlayerEnt
 export function stepMudoPunishment(world: World, e: EnemyEntity, dt: number, chillMult: number): boolean {
   const victim = findMudoPunishVictim(world, e);
   if (!victim) {
-    if (e.mareaMorale?.punishTargetId !== undefined) delete e.mareaMorale.punishTargetId;
+    const morale = e.mareaMorale;
+    if (morale?.punishTargetId !== undefined) {
+      delete morale.punishTargetId;
+      morale.mudoSilenceTimer = 0;
+      clearEnemyAttackCommit(world, e);
+    }
     return false;
   }
   const morale = (e.mareaMorale ??= { phase: 'steady', hesitationTimer: 0 });
@@ -108,12 +126,8 @@ export function stepMudoPunishment(world: World, e: EnemyEntity, dt: number, chi
       victim.vy += (dy / dist) * 160;
       world.spawnDirectionalParticles(victim.x, victim.y, dx / dist, dy / dist, FIGURE_HEX.sahriFreckle, 8, 200, 0.7);
       if (victim.hp <= 0) {
-        mudoPunishedKills.add(victim);
-        try {
-          finalizeEnemyDeath(world, victim, dmg, dx / dist, dy / dist);
-        } finally {
-          mudoPunishedKills.delete(victim);
-        }
+        resolveMudoPunishKill(world, victim, dx / dist, dy / dist);
+        e.attackCooldown = Math.max(e.attackCooldown, RULES.mudoPunishCooldownSec);
       }
       e.attackState = 'recovery';
       e.attackTimer = RULES.mudoPunishRecoverySec;

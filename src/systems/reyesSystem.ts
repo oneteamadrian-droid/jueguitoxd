@@ -15,6 +15,7 @@ import { clampEntityToArena } from '../core/world/worldGeometry';
 import { FEEL } from '../data/feel';
 import { REYES_FACT_ID, REYES_RULES as RULES, REYES_TEXTS } from '../data/reyes';
 import { ENEMY_CONFIGS } from '../entities/Enemy';
+import { isEnemyAutoTargetable } from './enemyTargetability';
 import { getRoomSolids } from './enemyAI/squadTacticsBrain';
 import { hasClearLineOfSight } from './enemyAI/tacticalGeometry';
 import { createReyesRunState, findReyesBody, findRisenReyes, type ReyesRunState } from './reyesState';
@@ -59,9 +60,9 @@ export function placeReyes(world: World): void {
 
 // ---------------------------------------------------------------- with you
 
-/** Only plain soldiers, and never one she could finish. */
+/** Only plain soldiers, and never one she could finish or one left to the player's choice. */
 function isReyesTarget(e: EnemyEntity): boolean {
-  return isLivingTide(e) && !isTruceHeld(e) && !e.echoName && e.shield <= 0 && e.hp > RULES.shotMinTargetHp;
+  return isLivingTide(e) && isEnemyAutoTargetable(e) && !isTruceHeld(e) && !e.echoName && e.shield <= 0 && e.hp > RULES.shotMinTargetHp;
 }
 
 function findTarget(world: World, r: ReyesRunState): EnemyEntity | null {

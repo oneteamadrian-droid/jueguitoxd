@@ -16,6 +16,8 @@ import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
 import { cutCorpsesInBlast } from './corpseRising';
 import { isEchoWavering } from './echoWavering';
 import { hitSquadAlly, hitSquadAllyInCircle, hitSquadAllyOnLine, hittableSquadAlly } from './squadAllyWounds';
+import { isWaitingDuelist } from '../data/duelRoom';
+import { isEnemyPassiveDamageTarget } from './enemyTargetability';
 import { isTruceHeld } from './truceState';
 import { isEnemySurrendered } from './mareaMorale';
 import { trySpawnVaporConductorCloud, updateSystemicInterconnect } from './systemicInterconnect';
@@ -50,7 +52,7 @@ function contactLabelForEnemy(e: EnemyEntity): string {
 
 /** Bodies that touch without hurting: fading, intangible, or just arrived. */
 function isTouchHarmless(e: EnemyEntity): boolean {
-  return e.dying || isEchoWavering(e) || isTruceHeld(e) || isEnemySurrendered(e) || isEnemyPhasedIntangible(e) || (e.isBoss && e.phaseTransitionTimer > 0) || (e.contactDamageGraceTimer ?? 0) > 0;
+  return e.dying || isEchoWavering(e) || isTruceHeld(e) || isEnemySurrendered(e) || isWaitingDuelist(e) || isEnemyPhasedIntangible(e) || (e.isBoss && e.phaseTransitionTimer > 0) || (e.contactDamageGraceTimer ?? 0) > 0;
 }
 
 /** A body that runs into the squad ally. In the middle of a charge it costs double. */
@@ -134,7 +136,7 @@ export function updateEnvironmentCollisions(
       }
       for (let i = 0; i < world.enemies.length; i++) {
         const e = world.enemies[i];
-        if (!e.dying && Math.hypot(e.x - trap.x, e.y - trap.y) <= trap.radius) {
+        if (isEnemyPassiveDamageTarget(e) && !isEchoWavering(e) && !isTruceHeld(e) && Math.hypot(e.x - trap.x, e.y - trap.y) <= trap.radius) {
           e.poisonTimer = Math.max(e.poisonTimer, 1.5);
         }
       }
@@ -179,7 +181,7 @@ export function updateEnvironmentCollisions(
           world.withPlayer(owner, () => {
             for (let i = 0; i < world.enemies.length; i++) {
               const e = world.enemies[i];
-              if (e.dying || isEchoWavering(e)) continue;
+              if (!isEnemyPassiveDamageTarget(e) || isEchoWavering(e) || isTruceHeld(e)) continue;
               if (Math.hypot(e.x - zone.x, e.y - zone.y) <= zone.radius + e.radius * 0.45) {
                 world.damageEnemy(e, burnDmg, 0, 0, false);
               }
@@ -192,7 +194,7 @@ export function updateEnvironmentCollisions(
 
     for (let i = 0; i < world.enemies.length; i++) {
       const e = world.enemies[i];
-      if (e.dying) continue;
+      if (!isEnemyPassiveDamageTarget(e) || isEchoWavering(e) || isTruceHeld(e)) continue;
       if (Math.hypot(e.x - zone.x, e.y - zone.y) <= zone.radius + e.radius * 0.4) {
         if (zone.kind === 'cryo') {
           e.freezeTimer = Math.max(e.freezeTimer, 1.4);

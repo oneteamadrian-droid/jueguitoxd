@@ -24,6 +24,7 @@ import { hitSquadAllyInCircle } from '../squadAllyWounds';
 import { markEnemyDisplaced } from '../systemicInterconnect';
 import { damageRegionSecretWallInBlast } from '../worldRegionCollision';
 import { cutCorpsesInBlast } from '../corpseRising';
+import { isEnemySurrendered } from '../mareaMorale';
 import { PARRY_CONFIG } from '../weapons/combatCommitmentAndParry';
 import { normalizeAngleDiff } from '../weapons/weaponBallistics';
 import { capWeaponCooldown } from '../weapons/weaponStats';
@@ -376,7 +377,7 @@ export function detonateVolatileHuskBlast(world: World, husk: EnemyEntity): void
   // 1. Friendly fire on all OTHER living enemies: damage + shield shatter + channel interrupt
   for (let i = 0; i < world.enemies.length; i++) {
     const ally = world.enemies[i];
-    if (ally.id === husk.id || ally.dying || ally.hp <= 0) continue;
+    if (ally.id === husk.id || ally.dying || ally.hp <= 0 || isEnemySurrendered(ally)) continue;
     const dx = ally.x - x;
     const dy = ally.y - y;
     const dist = Math.hypot(dx, dy);
@@ -388,7 +389,7 @@ export function detonateVolatileHuskBlast(world: World, husk: EnemyEntity): void
       world.bus.emit('shieldBroken', { enemyId: ally.id, x: ally.x, y: ally.y });
       world.spawnFloatingText(ally.x, ally.y - ally.radius - 16, '¡ESCUDO ROTO!', '#38bdf8', 'damage', 1.05);
     }
-    if (ally.archetype === 'aegis_lancer') {
+    if (ally.archetype === 'aegis_lancer' && !ally.shieldDropped) {
       const avs = (ally.verbState ??= {});
       avs.shieldBrokenTimer = Math.max(avs.shieldBrokenTimer ?? 0, cfg.shieldBreakSec);
       ally.fractureTimer = Math.max(ally.fractureTimer ?? 0, cfg.shieldBreakSec);

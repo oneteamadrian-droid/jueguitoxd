@@ -28,6 +28,8 @@ import { drawEnemyClassStatuses } from '../renderer/layers/classSkillsLayer';
 import { collectRoomLightSources } from '../renderer/layers/lightingLayer';
 import { computeOffscreenIndicators } from '../renderer/layers/offscreenIndicatorsLayer';
 import { resolveRoomLightingMood } from '../renderer/layers/roomAtmosphere';
+import { applyChainLightning } from './collisionImpactHelper';
+import { updateCollisionSystem } from './CollisionSystem';
 import { updateEnemyAISystem } from './EnemyAISystem';
 import { updatePetSystem } from './PetSystem';
 import { updateProgressionSystem } from './ProgressionSystem';
@@ -35,6 +37,7 @@ import { createSquadAllyEntity, updateSquadAllySystem } from './squadAllySystem'
 import { createSquadAllyWound } from './squadAllyTypes';
 import { isInHeroLight, updateStalkSystem } from './stalkRoom';
 import { isStalkHunt, isStalkRoom } from './stalkState';
+import { updateExoticSummons } from './weapons/weaponExoticMechanics';
 
 beforeEach(() => resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1)));
 afterEach(() => resetWorldSaveV2CacheForTest(null));
@@ -561,4 +564,85 @@ test('11) The hunt ends with the last stalker, the way out opens and the room st
   coop.netRole = 'host';
   updateStalkSystem(coop, DT);
   assert.equal(e.lurk, undefined);
+});
+
+test('12) Homing stingers, chain lightning, and turrets ignore hidden stalkers until revealed', () => {
+  const world = makeDarkWorld('STALK-PASSIVE');
+  const stalker = addStalker(world, 600, 600);
+  stalker.lurk.shown = 0;
+  assert.equal(isHiddenInDark(stalker), true);
+
+  // Stinger homing must not steer toward a hidden stalker
+  const needle = world.spawnProjectile({
+    owner: 'player',
+    kind: 'stinger',
+    x: 460,
+    y: 520,
+    vx: 800,
+    vy: 0,
+    radius: 4,
+    damage: 20,
+    manaRefund: 0,
+    maxLife: 1,
+    pierceLeft: 0,
+    color: '#f43f5e',
+  });
+  updateCollisionSystem(world, 0.05);
+  assert.equal(needle.vy, 0, 'stinger must not home toward hidden stalker');
+  world.projectiles.release(needle);
+
+  // Chain lightning from a visible enemy must not jump to a hidden stalker
+  const visible = addFoe(world, 'feinter', 680, 600);
+  const hpBefore = stalker.hp;
+  const chainProj = world.spawnProjectile({
+    owner: 'player',
+    kind: 'bolt',
+    x: visible.x,
+    y: visible.y,
+    vx: 600,
+    vy: 0,
+    radius: 4,
+    damage: 30,
+    manaRefund: 0,
+    maxLife: 1,
+    pierceLeft: 0,
+    chainLeft: 2,
+    color: '#c084fc',
+  });
+  applyChainLightning(world, visible, chainProj);
+  assert.equal(stalker.hp, hpBefore, 'chain lightning must not jump to hidden stalker');
+
+  // Turret must not fire when only a hidden stalker is in range
+  world.enemies = [stalker];
+  world.turrets.push({
+    id: world.allocId(),
+    weaponId: 'turret_pod',
+    x: 680,
+    y: 600,
+    aimAngle: 0,
+    fireCooldown: 0,
+    fireInterval: 0.5,
+    life: 5,
+    maxLife: 5,
+    damage: 25,
+    color: '#38bdf8',
+    ownerSlot: world.player.slot,
+  });
+  updateExoticSummons(world, 0.05);
+  let shots = 0;
+  world.projectiles.forEachActive((p) => { if (p.id !== chainProj.id) shots += 1; });
+  assert.equal(shots, 0, 'turret must not fire at hidden stalker');
+
+  // Once revealed, turret acquires and fires, and chain lightning jumps
+  stalker.lurk.shown = 1;
+  assert.equal(isHiddenInDark(stalker), false);
+  updateExoticSummons(world, 0.05);
+  shots = 0;
+  world.projectiles.forEachActive((p) => { if (p.id !== chainProj.id) shots += 1; });
+  assert.ok(shots > 0, 'turret fires once stalker is revealed');
+
+  world.enemies = [visible, stalker];
+  applyChainLightning(world, visible, chainProj);
+  world.projectiles.release(chainProj);
+  assert.ok(stalker.hp < hpBefore, 'chain lightning hits once stalker is revealed');
 });

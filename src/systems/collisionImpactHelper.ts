@@ -24,7 +24,7 @@ import { tryHitRiftCrystalWithProjectile } from './corruptedSectors';
 import { onCruciblePrismaAstilladoBounce } from './crucibleRuntime';
 import { tryBreakArcWeaverAnchor } from './enemyAI/voltaicCombatAI';
 import { isTruceComrade } from './truceState';
-import { isEnemySurrendered } from './mareaMorale';
+import { isEnemyAutoTargetable, isEnemyPassiveDamageTarget } from './enemyTargetability';
 
 export function segmentIntersectsCircle(
   x1: number,
@@ -78,7 +78,7 @@ export function applyChainLightning(world: World, originEnemy: EnemyEntity, proj
     let bestDist = 220;
     for (let i = 0; i < world.enemies.length; i++) {
       const e = world.enemies[i];
-      if (e.dying || isEnemySurrendered(e) || visited.has(e.id)) continue;
+      if (!isEnemyAutoTargetable(e) || visited.has(e.id)) continue;
       const d = Math.hypot(e.x - currentX, e.y - currentY);
       if (d < bestDist) {
         bestDist = d;
@@ -245,9 +245,11 @@ export function resolvePlayerProjectileEnemyHits(
   proj: ProjectileEntity,
   candidates: readonly EnemyEntity[],
 ): void {
+  const isPetShot = proj.kind === 'pet_bolt' || proj.kind === 'pet_frost';
   for (let c = 0; c < candidates.length; c++) {
     const enemy = candidates[c];
     if (enemy.dying || proj.hitIds.includes(enemy.id) || isEnemyPhasedIntangible(enemy)) continue;
+    if (isPetShot && !isEnemyPassiveDamageTarget(enemy)) continue;
     if (
       !segmentIntersectsCircle(
         proj.prevX,

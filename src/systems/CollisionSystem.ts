@@ -20,7 +20,7 @@ import {
   tryAbsorbEnemyProjectileWithGuardDome,
 } from './synergyDeployableNetwork';
 import { getChronoDomeProjectileSpeedMult } from './enemyAI/voltaicCombatAI';
-import { isEnemySurrendered } from './mareaMorale';
+import { isEnemyAutoTargetable } from './enemyTargetability';
 
 export { segmentIntersectsCircle };
 
@@ -61,7 +61,7 @@ export function updateCollisionSystem(world: World, dt: number): void {
       let bestDist = 250;
       for (let i = 0; i < world.enemies.length; i++) {
         const cand = world.enemies[i];
-        if (cand.dying || isEnemySurrendered(cand) || proj.hitIds.includes(cand.id)) continue;
+        if (!isEnemyAutoTargetable(cand) || proj.hitIds.includes(cand.id)) continue;
         const d = Math.hypot(cand.x - proj.x, cand.y - proj.y);
         if (d < bestDist) {
           bestDist = d;
