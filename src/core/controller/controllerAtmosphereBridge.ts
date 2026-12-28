@@ -3,6 +3,7 @@ import { FEEL } from '../../data/feel';
 import { isRoomPacified } from '../../systems/corpseRising';
 import { isSceneSilent } from '../../systems/reyesState';
 import type { World } from '../World';
+import { isTruceScored } from '../narrative/truceCues';
 import { triggerTactileHaptic, type HapticEventPresetId } from '../../engine/input/hapticsFeedback';
 import {
   ensureAtmosphereRuntime,
@@ -40,6 +41,11 @@ export function syncSoundtrack(ctrl: GameController): void {
     // No music over the truce nor over what it leaves: it stops dry, and the next state starts it again.
     if (isSceneSilent(ctrl.world)) {
       ctrl.audio.stopAllMusic();
+      return;
+    }
+    // The minute and the goodbye bring their own: `syncTruceAudioFrame` plays it.
+    if (isTruceScored(ctrl.world)) {
+      ctrl.audio.setMusicState('scene', biome, false);
       return;
     }
     const boss = ctrl.world.getLivingBoss();
@@ -142,13 +148,21 @@ export function triggerPeakMomentAtmospherePulse(ctrl: GameController): void {
   trauma(ctrl, FEEL.shake.trauma.bossPhase * 0.85);
 }
 
-const truceSilence = new WeakMap<World, boolean>();
+type SceneSound = 'silent' | 'scene' | 'open';
+
+/** What the scene asked of the soundtrack in the last frame of each world. Absent means `open`. */
+const sceneSoundByWorld = new WeakMap<World, SceneSound>();
+
+function readSceneSound(world: World): SceneSound {
+  if (isSceneSilent(world)) return 'silent';
+  return isTruceScored(world) ? 'scene' : 'open';
+}
 
 /** Syncs adaptive 3-layer music, stereo biome ambience, listener panning, and Foley drain. */
 export function syncAdaptiveAudioScene(ctrl: GameController, realDt: number): void {
-  const silent = isSceneSilent(ctrl.world);
-  if (silent !== (truceSilence.get(ctrl.world) ?? false)) {
-    truceSilence.set(ctrl.world, silent);
+  const sound = readSceneSound(ctrl.world);
+  if (sound !== (sceneSoundByWorld.get(ctrl.world) ?? 'open')) {
+    sceneSoundByWorld.set(ctrl.world, sound);
     syncSoundtrack(ctrl);
   }
   const phase = ctrl.fsm.phase;

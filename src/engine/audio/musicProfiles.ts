@@ -1,6 +1,7 @@
 import type { BiomeId } from '../../core/types';
 
-export type MusicMode = 'title' | 'explore' | 'combat' | 'boss' | 'paused';
+/** In `scene` the sequencer keeps quiet: a written scene plays its own music from its cues. */
+export type MusicMode = 'title' | 'explore' | 'combat' | 'boss' | 'paused' | 'scene';
 
 export interface BiomeMusicProfile {
   scale: number[];

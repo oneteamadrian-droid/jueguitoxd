@@ -19,6 +19,7 @@ import { shouldOpenSquadBreachDecision } from '../../systems/squadAllySystem';
 import { settleSquadAllyBandage } from '../../systems/squadAllyWounds';
 import { syncCorpseAudioFrame } from '../narrative/corpseCues';
 import { syncEchoNamesAudioFrame } from '../narrative/echoNamesCues';
+import { syncTruceAudioFrame } from '../narrative/truceCues';
 import {
   ATMOSPHERE_CONFIG,
   ensureAtmosphereRuntime,
@@ -275,6 +276,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
     ctrl.audio.stopAmbientAtmosphere();
   }
   syncAdaptiveAudioScene(ctrl, realDt);
+  syncTruceAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
 
   if (phase === 'title') {
     ctrl.world.updateVisualPools(realDt);

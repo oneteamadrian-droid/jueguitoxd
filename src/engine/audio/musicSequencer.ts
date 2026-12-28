@@ -91,6 +91,7 @@ export class MusicSequencer {
 
   private triggerStep(): void {
     if (this.bus.muted || this.bus.musicMuted || !this.bus.ctx || this.bus.ctx.state !== 'running') return;
+    if (this.musicMode === 'scene') return;
     const step = this.step % 32;
     const barStep = step % 16;
     this.step += 1;

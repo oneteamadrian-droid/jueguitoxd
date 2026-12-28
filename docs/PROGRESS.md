@@ -2,12 +2,14 @@
 
 ## Retomar aquí
 
-- **Hecho:** entregas 1 a 4 (la 2b, parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado) y, de la entrega 5, la parte 1 (la tregua, #128), la 2a (Amparo Reyes, #129), la 2b (el minuto juntos, #130), la 2c (el cuaderno de Reyes, #131) y la **parte 3a, Yhara** (este PR):
-  - Cuando Teru se levanta, su hermana Yhara entra por el muro más lejano, dice «Alto.» y se arrodilla ante él.
-  - Si disparas a Teru o no haces nada, pelea a tu lado durante el minuto y se despide ella, con una frase distinta en cada caso. Si rompes la tregua, ordena «Fuego.» y se va. Dispararle a ella mientras los fusiles callan también la rompe.
-  - Las partidas guardadas antes cargan: si estaban a mitad de la escena, la terminan sin ella y se despide un soldado, como hasta ahora.
-- **Sigue:** la **parte 3b** — sonido y música propios de la escena: los sahri que respiran al unísono, la percusión seca del minuto y el tema de Yhara. La entrega 5 sigue abierta. Queda completar el cierre de 2b del renderer tras medir en la Radeon 780M.
+- **Hecho:** entregas 1 a 4 (la 2b, parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado) y, de la entrega 5, la parte 1 (la tregua, #128), la 2a (Amparo Reyes, #129), la 2b (el minuto juntos, #130), la 2c (el cuaderno de Reyes, #131), la 3a (Yhara, #132) y la **parte 3b, el sonido de la tregua** (este PR):
+  - Cuando callan los fusiles se oye a los sahri respirar todos a la vez, cada uno desde su lado.
+  - En el minuto ya no suena la música de combate: suenan tambores secos al ritmo de esa respiración, más densos con cada oleada.
+  - Yhara tiene un tema de cinco notas. Suena bajo los tambores y a solas cuando se despide: entero si disparaste a Teru, sin la última nota si no hiciste nada. Si rompes la tregua, todo calla y vuelve el combate.
+  - Las partidas guardadas antes de que Yhara existiera oyen la escena sin su tema.
+- **Sigue:** la **parte 3c**, la última de la entrega 5 — cambiar los pitidos de `RADIO_VOICES` por voces con carácter, sin respiración copiada (`docs/ROADMAP.md`, «Qué se conserva»). La entrega 5 sigue abierta. Queda completar el cierre de 2b del renderer tras medir en la Radeon 780M.
 - **Sin comprobar jugando:**
+  - El sonido de la tregua: si la respiración se oye por encima de la lluvia y se entiende que es suya, si los tambores se distinguen de los golpes de los cuerpos, si el tema se reconoce y si se nota la nota que falta.
   - Yhara: si se reconoce que es quien manda, si se ve que se arrodilla, si su capa se distingue de los soldados y si da tiempo a leer las dos frases nuevas. En salas con muchos obstáculos el rodeo no le cabe en los 5 s y se arrodilla lejos de Teru: ver si se nota.
   - El cuaderno: si se ve en la columna, si una hoja por expedición se hace lento y si se entiende el lápiz rojo.
   - El minuto: si se entiende que la Marea pelea contigo, si da pena cuando un Levantado abraza a uno, si sorprende que se vayan, si los disparos del anillo se distinguen de los enemigos y si 60 s se hacen largos o fáciles.

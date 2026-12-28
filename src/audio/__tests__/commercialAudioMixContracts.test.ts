@@ -21,6 +21,7 @@ import {
 } from '../combatFoleyAndSpatial';
 import { AudioEngine } from '../../engine/AudioEngine';
 import type { AudioBusContext } from '../../engine/audio/audioUtils';
+import { computeTargetMusicGain } from '../../engine/audio/musicProfiles';
 
 test('computeStereoPan clamps to [-0.85, 0.85] and handles zero/NaN viewports', () => {
   assert.equal(computeStereoPan(1000, 0, 100), 0.85);
@@ -110,4 +111,16 @@ test('impact duck envelopes, Foley rate limiting, and headless audio no-ops', ()
   drainFoleyCues(() => {});
   enqueueFoleyCue('casing', 12, 0);
   assert.ok(drainFoleyCues(() => {}) >= 1);
+});
+
+test('a written scene keeps the full music volume, obeys the mute and is a no-op without an audio context', () => {
+  assert.equal(computeTargetMusicGain('scene', false, false), 0.8);
+  assert.equal(computeTargetMusicGain('scene', false, true), 0.0001);
+
+  const engine = new AudioEngine();
+  engine.playSahriBreath(10, 0, 0);
+  engine.playSahriBreath(-10, 1, 3);
+  engine.playTruceDrum('low');
+  engine.playTruceDrum('stick');
+  engine.playYharaNote(220, 1.4, 0.08);
 });
