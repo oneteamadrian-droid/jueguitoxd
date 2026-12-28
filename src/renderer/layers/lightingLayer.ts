@@ -236,8 +236,8 @@ export function collectDynamicLightsPooled(
   injectWorldRegionLightsPooled(world, pulseClock, pool, cameraX, cameraY, writePooledLight);
   injectCorpseLightsPooled(world, pool, writePooledLight);
   const riftPulse = readRiftEntryPulse(world, pulseClock);
-  if (areRoomLampsOut(room) && room.lampPanel) {
-    writePooledLight(pool, room.lampPanel.x, room.lampPanel.y, 70, ACT1_LAMP_AMBER_HEX, 0.12, 30, 'station');
+  if (areRoomLampsOut(room)) {
+    if (room.lampPanel) writePooledLight(pool, room.lampPanel.x, room.lampPanel.y, 70, ACT1_LAMP_AMBER_HEX, 0.12, 30, 'station');
     return pool.count;
   }
   const anchors = getRoomCornerLightAnchors(room);

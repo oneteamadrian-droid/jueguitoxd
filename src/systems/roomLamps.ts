@@ -24,7 +24,7 @@ import { isTruceHeld } from './truceState';
 const TIMER_EPSILON = 1e-6;
 
 function isValidLightKind(value: unknown): value is RoomLightKind {
-  return value === 'clara' || value === 'penumbra' || value === 'cambia';
+  return value === 'clara' || value === 'penumbra' || value === 'cambia' || value === 'oscura';
 }
 
 function isValidLampState(value: unknown): value is LampState {
@@ -64,6 +64,7 @@ export function assignRoomLight(
       !n.isStageExit &&
       n.id !== graph.startNodeId &&
       n.id !== truceNodeId &&
+      n.encounterKind !== 'acecho' &&
       !isExcludedMutator(n.mutator)
     ) {
       candidates.push(n.id);
@@ -80,6 +81,8 @@ export function assignRoomLight(
     kind = 'clara';
   } else if (node.id === truceNodeId) {
     kind = 'clara';
+  } else if (node.encounterKind === 'acecho') {
+    kind = 'oscura';
   } else if (node.id === cambiaNodeId) {
     kind = 'cambia';
   } else if (node.kind === 'elite') {

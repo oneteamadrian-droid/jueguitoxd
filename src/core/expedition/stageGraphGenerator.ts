@@ -49,6 +49,8 @@ export interface StageGraphNode {
   /** Reward promised on this node's door; only non-start combat/elite nodes have one. */
   doorReward?: CombatDoorReward;
   doorRewardClaimed?: boolean;
+  /** Fixed encounter booked for this node (`systems/stalkRoom.ts`). Absent in older saves. */
+  encounterKind?: 'acecho';
   visited: boolean;
   cleared: boolean;
 }

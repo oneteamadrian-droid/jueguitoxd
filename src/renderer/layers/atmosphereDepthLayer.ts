@@ -6,6 +6,7 @@
  * - Zero-alloc weather particles (<= 0.35 opacity), furnace heat shimmer, water lightning flash, 260ms N/S/E/W wipe.
  */
 import { fitInTopStrip } from '../../data/hudLayout';
+import { isHiddenInDark } from '../../data/stalkRoom';
 import type { World } from '../../core/World';
 import { REGION_CELL, TERRAIN_SURFACE_CODE } from '../../core/worldRegion/worldRegionTypes';
 import {
@@ -91,7 +92,7 @@ export function drawGroundedContactShadows(
   }
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    if (e.dying) continue;
+    if (e.dying || isHiddenInDark(e)) continue;
     const ex = lerp(e.prevX, e.x, alpha); const ey = lerp(e.prevY, e.y, alpha);
     drawContactEllipse(ctx, ex, ey + e.radius * 0.72, e.radius * (e.isBoss ? 1.18 : 0.96), computeLightAwareShadowOffset(ex, ey, lights, useLight), e.isBoss ? 0.52 : 0.42);
   }
@@ -165,7 +166,7 @@ export function drawOccludedActorSilhouettes(ctx: CanvasRenderingContext2D, worl
   }
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    if (e.dying) continue;
+    if (e.dying || isHiddenInDark(e)) continue;
     const ex = lerp(e.prevX, e.x, alpha); const ey = lerp(e.prevY, e.y, alpha);
     if (!isOccluded(ex, ey, e.radius)) continue;
     ctx.strokeStyle = e.isBoss ? 'rgba(251, 191, 36, 0.75)' : 'rgba(248, 113, 113, 0.65)';

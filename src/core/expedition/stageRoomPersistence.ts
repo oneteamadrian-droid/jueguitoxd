@@ -25,6 +25,7 @@ import {
 } from '../../systems/squadAllySystem';
 import { reviveSquadAllyOnRoomClear } from '../../systems/squadAllyWounds';
 import { joinReyes, placeReyes } from '../../systems/reyesSystem';
+import { reserveStalkRoom } from '../../systems/stalkRoom';
 import { reserveTruceRoom } from '../../systems/truceSystem';
 import { hasPendingCombatWaves } from '../../systems/waveDirector';
 import { ARENA_CONFIG } from '../config';
@@ -268,6 +269,7 @@ export function beginStageExpedition(
   const resolvedBiomeIndex = biomeIndexOverride ?? incursionBiome ?? act.biomeIndex;
   const graph = generateStageGraph(world.seed, act.id, stageIndex, resolvedBiomeIndex);
   reserveTruceRoom(world, graph);
+  reserveStalkRoom(world, graph);
   world.runtime.reyes = null;
   world.runtime.yhara = null;
   world.runtime.stageGraph = graph;

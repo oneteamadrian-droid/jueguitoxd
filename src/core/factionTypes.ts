@@ -1,6 +1,7 @@
 /** Sides of the war as data of each actor, and the bodies that are about to change side. */
 import type { EnemyArchetype } from './types';
 import type { MareaMoraleState, MareaRank } from '../data/mareaRanks';
+import type { LurkState } from '../data/stalkRoom';
 
 /** Pact: players and allies. Tide: living enemies. Levantados: risen bodies, Resonantes and echoes. */
 export type ActorFaction = 'pacto' | 'marea' | 'levantado';
@@ -46,6 +47,8 @@ export interface EnemyFactionState extends FactionMember {
   mareaRank?: MareaRank;
   /** Morale, hesitation, surrender, and Mudo telegraph runtime state (`systems/mareaMorale.ts`). */
   mareaMorale?: MareaMoraleState;
+  /** Stalker of the dark room (`systems/stalkRoom.ts`). Local to the solo run: never sent. */
+  lurk?: LurkState;
 }
 
 /** A body that beats. Its id is that of the enemy that died. */

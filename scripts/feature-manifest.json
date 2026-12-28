@@ -318,6 +318,10 @@
     { "feature": "Act 1 Room Lamp Panel Countdown, Flicker and Relight", "file": "src/systems/roomLamps.ts", "symbol": "updateRoomLampsSystem" },
     { "feature": "Act 1 Marea Soldier Lamp Cutter AI", "file": "src/systems/roomLamps.ts", "symbol": "stepLampCutter" },
     { "feature": "Act 1 Wall Lamp Panel Renderer", "file": "src/renderer/layers/lampPanelLayer.ts", "symbol": "drawLampPanel" },
-    { "feature": "Act 1 Lamp Panel Audio Cues", "file": "src/core/narrative/lampCues.ts", "symbol": "syncLampAudioFrame" }
+    { "feature": "Act 1 Lamp Panel Audio Cues", "file": "src/core/narrative/lampCues.ts", "symbol": "syncLampAudioFrame" },
+    { "feature": "Act 1 Stalk Room Reservation and Spawn", "file": "src/systems/stalkRoom.ts", "symbol": "reserveStalkRoom" },
+    { "feature": "Act 1 Stalker Prowl, Hush and Strike", "file": "src/systems/stalkRoom.ts", "symbol": "updateStalkSystem" },
+    { "feature": "Act 1 Stalker Hidden Outside the Light", "file": "src/data/stalkRoom.ts", "symbol": "isHiddenInDark" },
+    { "feature": "Act 1 Stalk Room Audio Cues", "file": "src/core/narrative/stalkCues.ts", "symbol": "syncStalkAudioFrame" }
   ]
 }

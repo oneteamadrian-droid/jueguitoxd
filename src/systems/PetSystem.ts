@@ -1,6 +1,7 @@
 import { tryConsumeRoomCombatHeal } from '../core/combat/combatCaps';
 import { clampEntityToArena, resolveCircleVsRect, type World } from '../core/World';
 import type { EnemyEntity } from '../core/types';
+import { isHiddenInDark } from '../data/stalkRoom';
 import { isEchoWavering } from './echoWavering';
 import { isTruceHeld } from './truceState';
 
@@ -24,7 +25,8 @@ export function updatePetSystem(world: World, dt: number): void {
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
     // Companions leave a wavering echo and a held soldier alone: what happens to them is the player's choice.
-    if (e.dying || isEchoWavering(e) || isTruceHeld(e)) continue;
+    // Nor do they see in the dark.
+    if (e.dying || isEchoWavering(e) || isTruceHeld(e) || isHiddenInDark(e)) continue;
     const d = Math.hypot(e.x - pet.x, e.y - pet.y);
     if (d < nearestDist) {
       nearestDist = d;

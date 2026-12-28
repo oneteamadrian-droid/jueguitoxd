@@ -3,6 +3,7 @@ import type { World } from '../../core/World';
 import { ELEMENTAL_LIGHT_HEX, FIGURE_HEX } from '../../data/visualPalette';
 import { FEEL } from '../../data/feel';
 import { ELITE_AFFIX_MAP } from '../../data/encounters';
+import { isHiddenInDark } from '../../data/stalkRoom';
 import { computeWaverSignalAlpha, computeWaverSignalJitterX } from '../../core/narrative/echoNamesCues';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { evaluateRiftDoubleBeat } from '../../systems/activeReload';
@@ -139,6 +140,7 @@ export function drawSingleEnemy(
     ctx.save();
     if (isWavering) ctx.globalAlpha = computeWaverSignalAlpha(e.id, effClock);
     if (e.truceHold) ctx.globalAlpha = e.truceHold.fade;
+    if (e.lurk && !e.dying) ctx.globalAlpha = e.lurk.shown;
     ctx.translate(bodyX, bob);
     // The chest of a Levantado swells in two knocks: nobody is breathing in there.
     const swell = isLevantado(e) ? 1 + evaluateRiftDoubleBeat(effClock + e.id * 0.37) * 0.09 : 1;
@@ -246,7 +248,7 @@ export function drawSingleEnemy(
     ctx.restore();
 
     // Crisp brutalist enemy HP bar + Y2K Elite Affix Tag(s) + Fallen Echo Nameplate
-    if (!e.isBoss && !isTruceHeld(e) && !isEnemySurrendered(e) && (e.hp < e.maxHp || e.isElite || affixCfg || activeAffixCfg || e.fallenEchoAllyId)) {
+    if (!e.isBoss && !isTruceHeld(e) && !isEnemySurrendered(e) && (!e.lurk || e.lurk.shown >= 1) && (e.hp < e.maxHp || e.isElite || affixCfg || activeAffixCfg || e.fallenEchoAllyId)) {
       const barW = e.radius * 2.2;
       const bx = drawX - barW * 0.5;
       const by = drawY - enemyTopPx(e) - (painted ? 10 : 15);
@@ -296,6 +298,7 @@ export function drawEnemies(
 ): void {
   drawFallenEchoCharges(ctx, world, pulseClock);
   for (let i = 0; i < world.enemies.length; i++) {
+    if (isHiddenInDark(world.enemies[i])) continue;
     drawSingleEnemy(ctx, world, world.enemies[i], alpha, pulseClock);
   }
 }
