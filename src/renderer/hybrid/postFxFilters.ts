@@ -28,7 +28,7 @@ export interface PostFxBlurConfig {
   readonly resolution: number;
 }
 
-/** Shared post-FX tuning; blur presets mirror `src/renderer/visualStyle/bloomPipeline.ts`. */
+/** Shared post-FX tuning for hybrid bloom & atmosphere passes. */
 export const POST_FX_DEFAULTS = {
   bloomThreshold: 0.62,
   bloomIntensityHigh: 0.85,
@@ -97,7 +97,7 @@ export function resolveDefaultBloomQuality(env?: {
   return 'high';
 }
 
-/** Returns the blur preset matching `bloomPipeline.ts`, or `null` when bloom is `'off'`. */
+/** Returns the blur preset for the active bloom quality, or `null` when bloom is `'off'`. */
 export function resolvePostFxBlurConfig(quality: BloomQuality): PostFxBlurConfig | null {
   if (quality === 'off') return null;
   return quality === 'low' ? POST_FX_DEFAULTS.blurLow : POST_FX_DEFAULTS.blurHigh;

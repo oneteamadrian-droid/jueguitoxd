@@ -51,7 +51,7 @@ export function rollExtendedEliteAffix(
 
 /**
  * Rolls only special high-risk RPG encounter events (`optional_guardian` / `double_elite_duel`)
- * so standard room composition stays exclusively owned by `tacticalEncounterDirector.ts`.
+ * so standard room composition stays exclusively owned by `src/systems/encounterDirector.ts`.
  */
 export function selectSpecialEncounterEvent(
   rng: { pick<T>(items: readonly T[]): T; chance(p: number): boolean },

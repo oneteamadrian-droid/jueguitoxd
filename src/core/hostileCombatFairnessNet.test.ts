@@ -10,11 +10,6 @@ import {
 import { applyNetSnapshot, ClientMirrorState } from './net/snapshotApplier';
 import { buildNetSnapshot } from './net/snapshotSerializer';
 import { selectSpecialEncounterEvent } from './rpg/rpgEncounterDirector';
-import {
-  composeTacticalSquad,
-  selectTacticalEncounterCategory,
-  TACTICAL_ENCOUNTER_BLUEPRINTS,
-} from './rpg/tacticalEncounterDirector';
 import type { GameEvents, SquadSeat } from './types';
 import { World } from './World';
 import { BOSS_BALANCE, getBossHpStageMultiplier, getStageEnemyHpMultiplier } from '../data/balance';
@@ -324,13 +319,10 @@ test('Condition 2: Anti-cheap-death rules (overcharge 0.44s windup & 1-HP single
   assert.equal(world.player.hp, 2);
 });
 
-test('Condition 3: tacticalEncounterDirector and rpgEncounterDirector never overlap or leave dead selectors in worldSpawning', () => {
-  // Normal room 1: tactical blueprint sets encounterSynergyName directly (special RPG event never fires on Room 1)
+test('Condition 3: encounterDirector and rpgEncounterDirector never overlap or leave dead selectors in worldSpawning', () => {
+  // Normal room 1: encounterDirector sets encounterSynergyName directly (special RPG event never fires on Room 1)
   const w1 = makeWorld('DIRSEP01', 1);
-  const validEncounterLabels = new Set([
-    ...TACTICAL_ENCOUNTER_BLUEPRINTS.map((b) => b.label),
-    ...ENCOUNTER_COMPOSITIONS.map((c) => c.name),
-  ]);
+  const validEncounterLabels = new Set(ENCOUNTER_COMPOSITIONS.map((c) => c.name));
   assert.ok(w1.encounter.encounterType && validEncounterLabels.has(w1.encounter.encounterType));
   assert.equal(w1.room.encounterSynergyName, w1.encounter.encounterType);
 
@@ -341,10 +333,4 @@ test('Condition 3: tacticalEncounterDirector and rpgEncounterDirector never over
     specialHit = selectSpecialEncounterEvent(rng, 8, 3, true);
   }
   assert.ok(specialHit !== null && specialHit.isSpecial === true);
-
-  // Passing specialEvent.coreSquad into composeTacticalSquad honors unlocked core archetypes without bypassing limits
-  const bp = selectTacticalEncounterCategory(new SeededRng('BP02'), 3);
-  const squad = composeTacticalSquad(new SeededRng('SQ02'), 3, 12, 'tech', 7, bp, specialHit.coreSquad);
-  assert.equal(squad.length, 7);
-  assert.ok(squad.includes(specialHit.coreSquad[0] as Exclude<typeof specialHit.coreSquad[number], 'boss'>));
 });

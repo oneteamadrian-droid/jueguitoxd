@@ -16,12 +16,6 @@ import {
   SUSTAIN_CAPS,
   tryConsumeRoomCombatHeal,
 } from './combat/combatCaps';
-import {
-  assignGeometryAwareSpawns,
-  composeTacticalSquad,
-  getStageUnlockedArchetypes,
-  selectTacticalEncounterCategory,
-} from './rpg/tacticalEncounterDirector';
 import type { GameEvents, SquadSeat } from './types';
 import { World } from './World';
 import { applyPlayerDamageSoftCap, BOSS_BALANCE } from '../data/balance';
@@ -423,38 +417,7 @@ test('Anti-static 3-level pressure defeats <130px circular micro-strafing, fires
   assert.equal(world.mortarTelegraphs.length, 2, 'Level 3 anti-static must fire twin scissor punishment');
 });
 
-test('New enemy archetypes (aegis_warden, rift_weaver, harrier) and Tactical Encounter Director roles/anti-repeat/geometry', () => {
-  // Progressive unlocks: Stage 1 Room 1 has 5 core archetypes; Stage 1 Room 2 adds lancer/blinker/bulwark;
-  // Stage 1 Rooms 3-4 unlock aegis_warden, rift_weaver, harrier; Stage 2+ unlocks full 12-archetype roster
-  const s1r1Pool = getStageUnlockedArchetypes(1, 1);
-  const s1r2Pool = getStageUnlockedArchetypes(1, 2);
-  const s1r3Pool = getStageUnlockedArchetypes(1, 3);
-  const s2Pool = getStageUnlockedArchetypes(2, 6);
-  const s3Pool = getStageUnlockedArchetypes(3, 11);
-  assert.equal(s1r1Pool.includes('aegis_warden'), false);
-  assert.equal(s1r2Pool.includes('lancer') && s1r2Pool.includes('blinker'), true);
-  assert.equal(s1r3Pool.includes('aegis_warden') && s1r3Pool.includes('rift_weaver') && s1r3Pool.includes('harrier'), true);
-  assert.equal(s2Pool.includes('mortar') && s2Pool.includes('harrier'), true);
-  assert.equal(s3Pool.length, 12);
-
-  // Director never repeats consecutive encounter categories across 10 rooms
-  const rng = new SeededRng('DIR01');
-  let prev: string | undefined;
-  for (let r = 0; r < 10; r++) {
-    const bp = selectTacticalEncounterCategory(rng, 3, prev);
-    assert.notEqual(bp.id, prev, 'Consecutive rooms must not repeat the same encounter category');
-    prev = bp.id;
-    const squad = composeTacticalSquad(rng, 3, 11 + r, 'tech', 7, bp);
-    assert.equal(squad.length, 7);
-    const mortarCount = squad.filter((a) => a === 'mortar').length;
-    assert.ok(mortarCount <= 2, 'Director fairness limits must cap mortars per room');
-  }
-
-  // Geometry-aware spawns place artillery farther from playerSpawn than skirmishers/anchors
-  const wGeom = makeWorld('GEOM01', 11);
-  const spawns = assignGeometryAwareSpawns(wGeom.room, ['sniper', 'mortar', 'aegis_warden', 'harrier']);
-  assert.equal(spawns.length, 4);
-
+test('New enemy archetypes (aegis_warden, rift_weaver, harrier) simulate deterministically', () => {
   // Determinism & finite simulation of all 3 new archetypes
   const runNewArchSim = (seed: string) => {
     const w = makeWorld(seed, 11);

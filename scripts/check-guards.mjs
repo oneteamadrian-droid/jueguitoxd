@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { findSimUiBoundaryViolations } from './simUiBoundaryGuard.mjs';
 
 const rootDir = path.resolve(import.meta.dirname, '..');
 const srcDir = path.join(rootDir, 'src');
@@ -45,6 +46,7 @@ const lineLimitViolations = [];
 const redZoneFiles = [];
 const tsSilencerViolations = [];
 const mathRandomViolations = [];
+const simUiBoundaryViolations = [];
 const prodFileContents = new Map();
 
 let scannedCount = 0;
@@ -70,6 +72,7 @@ for (const fullPath of files) {
 
   const isDeterministicDir = DETERMINISTIC_PREFIXES.some((prefix) => relPath.startsWith(prefix));
   const checkTsSilencers = TS_EXTS.has(ext);
+  simUiBoundaryViolations.push(...findSimUiBoundaryViolations(relPath, content));
 
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
@@ -132,6 +135,7 @@ const hasErrors =
   lineLimitViolations.length > 0 ||
   tsSilencerViolations.length > 0 ||
   mathRandomViolations.length > 0 ||
+  simUiBoundaryViolations.length > 0 ||
   manifestViolations.length > 0;
 
 if (lineLimitViolations.length > 0) {
@@ -155,6 +159,13 @@ if (mathRandomViolations.length > 0) {
   }
 }
 
+if (simUiBoundaryViolations.length > 0) {
+  console.error('\n[check-guards] Forbidden client-only HUD/UI state imports in src/systems/ simulation modules:');
+  for (const v of simUiBoundaryViolations) {
+    console.error(`  - ${v}`);
+  }
+}
+
 if (manifestViolations.length > 0) {
   console.error('\n[check-guards] Feature manifest violations (missing export or zero production callers):');
   for (const v of manifestViolations) {
@@ -168,7 +179,7 @@ if (hasErrors) {
 }
 
 console.log(
-  `[check-guards] OK (${scannedCount} source files scanned in src/: 0 files > ${MAX_PROD_LINES}L, 0 TS silencers, 0 Math.random violations, ${manifestCount}/${manifestCount} manifest features live).`,
+  `[check-guards] OK (${scannedCount} source files scanned in src/: 0 files > ${MAX_PROD_LINES}L, 0 TS silencers, 0 Math.random violations, 0 sim-UI boundary violations, ${manifestCount}/${manifestCount} manifest features live).`,
 );
 if (redZoneFiles.length > 0) {
   console.log(

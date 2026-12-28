@@ -48,4 +48,4 @@ Gravedad: **A** rompe una regla o el canon; **B** diluye; **C** nombre o detalle
 | B | `echo_signal` en los actos 3 a 5 | El eco calla: sus mentiras acaban en el 2 y sus líneas nuevas necesitan aliento copiado y hechos que no existen | Líneas de `RADIO.md` | 7 y 11a |
 | B | Jefes de acto | Dicen sus líneas, pero siempre las mismas: no leen lo que hiciste | Fases de `ACTS.md` | 8a a 13b |
 | B | Eventos genéricos de los actos 2 a 5 | Altares de sangre, mercader maldito: podrían ser de cualquier juego | Tres eventos grabados por acto, como en el 1 | 10 a 13 |
-| C | Lía y Eco de Teo comparten cuerpo con `feinter` | Un Nombre parece Ruido | Cuerpo propio | 5 |
+| C (resuelto) | Lía y Eco de Teo (`enemyBodies.ts`) | Ya tienen figuras pintadas propias (`LIA_FIGURE` en `nameFigures.ts` y `ECHO_FIGURES.teo` en `allyRoster.ts`); dejaron de compartir cuerpo con `feinter` | Cerrado | 5 |

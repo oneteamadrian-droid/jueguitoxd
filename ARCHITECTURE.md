@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — jueguitoxd
 
-Mapa técnico del proyecto. Verificado contra `main` en `f432226` y consolidación C1. El código, los tests y la configuración activos prevalecen sobre este documento; vuelve a comprobarlos antes de tomar decisiones de implementación.
+Mapa técnico del proyecto. Verificado contra `main` en `44d4900` y consolidación C2. El código, los tests y la configuración activos prevalecen sobre este documento; vuelve a comprobarlos antes de tomar decisiones de implementación.
 
 ## A. Arquitectura General y Fronteras de Capas
 
@@ -15,31 +15,40 @@ src/data/*         → Catálogos estáticos puros (solo importan tipos de src/c
                      doctrines, weapons*, relics*, bosses*, encounters, classes, skills*, balance, biomes, equipment
    ▲
 src/core/*         → Simulación determinista headless (SeededRng / RngStreamRegistry, cero DOM)
+   ├── Tipos base: types.ts, entityTypes.ts (+ enemyEntityTypes.ts, gameEventTypes.ts, floatingTextTypes.ts),
+   │               roomTypes.ts (+ roomEffectsTypes.ts), factionTypes.ts, enemyVerbTypes.ts
    ├── GameController.ts → controller/{GameControllerBase, controllerBootstrap, controllerActions,
-   │                                   controllerHubActions, controllerRpgActions, controllerLoop,
-   │                                   controllerFeedback, controllerModals, controllerCoopHost,
-   │                                   controllerCoopClient, coopClientInput, controllerState,
-   │                                   controllerRenderer, controllerSaveActions, controllerRadioComms, ...}.ts
+   │                                   controllerRoomInteractions, controllerPreferences, controllerHubActions,
+   │                                   controllerRpgActions, controllerLoop, controllerFeedback, controllerModals,
+   │                                   controllerCoopHost, controllerCoopClient, coopClientInput, controllerState,
+   │                                   controllerRenderer, controllerContextLoss, controllerSaveActions,
+   │                                   controllerRadioComms, controllerScenes, controllerSpectacleBridge, ...}.ts
    ├── RunStateMachine.ts (title | hub | boss_intro | playing | paused | upgrade | gameover)
    ├── World.ts + world/{runStateStore, balanceScaling, worldSquad, worldCombat, worldEnemyDeath,
    │                     worldSpawning, worldRoomLifecycle, worldInteractions, worldHudSnapshot,
-   │                     tacticalRoomProps, tacticalPropResolvers, ...}.ts
+   │                     worldHudSnapshotSections, riftRoom, floatingTexts, tacticalRoomProps,
+   │                     tacticalPropResolvers, ...}.ts
    │   └── RunStateStore (world.runtime): estado vivo JSON-serializable (campaignCtx, cityHub,
-   │       tacticalProps, squadBrain, parryRuntime, procContext, standaloneClock)
+   │       tacticalProps, squadBrain, parryRuntime, procContext, standaloneClock, risingCorpses,
+   │       squadAlly, truce, reyes, yhara, mareaMorale, stalkRoom, duelRoom, storyRooms)
    ├── combat/{combatCaps, combatDamagePipeline, playerStatCache, procExecutionContext}.ts
    │   ├── Pipeline de daño en 4 capas (Base → Aditiva [PlayerStatCache] → Multiplicativa/Skills → Crítico + Caps)
    │   └── ProcExecutionContext (presupuesto unificado por tick, límite de re-entrancia e ICDs por slot)
    ├── hub/{cityHubState, cityHubSimulation, trainingDummySim, cityHubSnapshot, hubInternalTypes}.ts
+   ├── narrative/{storyFacts, narrativeMemory, sceneDirector, reyesNotebook, echoNameTypes,
+   │              echoNamesCues, corpseCues, truceCues, lampCues, stalkCues, storyRoomCues}.ts
+   ├── worldRegion/{regionRegistry, ldtkLoader, ldtkEntityParser, worldRegionTypes, worldRegionNetSync}.ts
    ├── rpg/{campaignAndContracts, campaignMapGenerator, campaignSanitizer, contractTracker,
    │        blacksmithCrafting, buildSynergyMatrix, rpgPersistence, rpgCharacter, rpgClasses,
-   │        rpgEquipment, rpgBuilds, rpgHudBuilder, tacticalEncounterDirector, rpgEncounterDirector,
+   │        rpgEquipment, rpgBuilds, rpgHudBuilder, rpgEncounterDirector,
    │        rpgItemization, squadLoadout}.ts
-   └── net/{netTypes, snapshotSerializer, snapshotApplier, netFxPipeline}.ts
+   └── net/{netTypes, snapshotSerializer, snapshotApplier, snapshotEncounterApplier, netFxPipeline,
+            combatPresentationFx, ammoNetSync, mareaRankNetCodec}.ts
    ▲
-src/systems/*      → Sistemas a 60 Hz y registros modulares exhaustivos
+src/systems/*      → Sistemas a 60 Hz y registros modulares exhaustivos (sin importar estado cliente UI/HUD)
    ├── Weapons: WeaponSystem.ts + weapons/{weaponDispatchRegistry, weaponCoreHandlers, weaponExoticMechanics,
    │            weaponChargeAndBeam, weaponPrimaryMelee, weaponFiring, weaponBallistics,
-   │            combatCommitmentAndParry, weaponStats, ...}.ts
+   │            shotResources, combatCommitmentAndParry, weaponStats, ...}.ts
    ├── Relics:  RelicSystem.ts + relics/{relicHookRegistry, relicHookTypes, relicPrimitives,
    │            relicElementalAndKillHooks, relicMobilityAndOrbitHooks, relicProjectileHooks,
    │            relicExpandedBridge, relicDraft}.ts
@@ -48,15 +57,21 @@ src/systems/*      → Sistemas a 60 Hz y registros modulares exhaustivos
    │                              abyssStalkerSkill, plagueAlchemistSkill, chronoWardenSkill, classSkillShared}.ts
    ├── Bosses & AI: EnemyAISystem.ts + enemyAI/{stageEscalation, eliteActiveAffixes, antiStaticPressure,
    │                squadTacticsBrain, bossPatterns, bosses/bossPatternRegistry, bosses/*Patterns}.ts
+   ├── Entregas 4–6: corpseRising, squadAllySystem, squadAllyWounds, truceSystem, truceState,
+   │                 truceTogether, truceActors, reyesSystem, reyesState, yharaSystem, yharaState,
+   │                 mareaMorale, mareaMudoPunish, roomLamps, stalkRoom, duelRoom, duelState,
+   │                 storyRoomSystem, storyRoomPlacement, storyRoomPersistence, screenClarity (solo cliente)
    └── Core/RPG: MovementSystem, CollisionSystem, PetSystem, ProgressionSystem,
                  rpg/{equipmentCombatHooks, runeAndDoctrineHooks, runeEffectExecutor}.ts
    ▲
 src/engine/*       → Infraestructura determinista/headless (GameLoop, SeededRng, rngStreams [RngStreamRegistry],
                      EventBus, Camera, InputManager, RemoteInput, MultiplayerClient, SpatialHashGrid, ObjectPool,
                      net/{netProtocol, netSnapshotCodec, netTacticalCodec, netPrediction, netInterpolation,
-                          netReconnect, netMessageDispatch, netLanApi, netTelemetry}.ts,
+                          netReconnect, netMessageDispatch, netLanApi, netTelemetry, encounterNetCodec,
+                          echoNamesNetCodec, corpseNetCodec}.ts,
                      assets/{assetManifestTypes, assetManifestValidator, assetRegistry}.ts,
-                     audio/{audioEngineCore, audioMixer, ambientBiomeBed, musicSequencer, musicProfiles, sfx*}.ts)
+                     audio/{audioEngineCore, audioMixer, ambientBiomeBed, musicSequencer, musicProfiles,
+                            radioVoiceProfiles, sfxRadioComms, sfxMareaBreath, sfxTruce, sfxNotebook, sfx*}.ts)
    ▲
 src/audio/*        → Presentación sonora comercial Web Audio API (no-op seguro en headless, nunca muta simulación)
                      {audioMixBus, ambienceProfiles, biomeAmbienceEngine, adaptiveMusicLayers,
@@ -66,13 +81,18 @@ src/audio/*        → Presentación sonora comercial Web Audio API (no-op segur
 src/renderer/*     → Capa de presentación desacoplada vía contrato IGameRenderer (rendererContract.ts)
                      ├── hybrid/ (backend predeterminado: Canvas offscreen + iluminación diferida 2D, abismo GPU y post-FX PixiJS v8)
                      │   {HybridRenderer, hybridFramePipeline, hybridFallbackHelper, adaptiveQualityController,
-                     │    deferredLightingFilter, roomNormalMapBake, emissiveBufferPass, parallaxAbyssLayer,
-                     │    postFxFilters, cinematicAtmosphereFilter, shockwaveFilter, hybridContract.test}.ts
-                     ├── CanvasRenderer.ts (Canvas 2D directo; opt-out con ?renderer=canvas y fallback automático sin WebGL)
+                     │    hybridChannels, combatMaskPass, worldSwitch, deferredLightingFilter, roomNormalMapBake,
+                     │    emissiveBufferPass, parallaxAbyssLayer, postFxFilters, cinematicAtmosphereFilter,
+                     │    shockwaveFilter, glowGuardFilter, damageFringe, hybridContract.test}.ts
+                     ├── gpu/ (dibujo GPU de combate en pruebas vía ?renderer=gpu dentro de HybridRenderer)
+                     │   {gpuWorld, gpuPen, gpuBatch, gpuTextures, penPath, penShapes, penColor}.ts
+                     ├── CanvasRenderer.ts (+ canvasRendererPassState.ts; opt-out con ?renderer=canvas y fallback automático sin WebGL)
                      ├── pixi/pixiColorAndTextureUtils.ts (utilidades retenidas; no es un backend)
-                     ├── Selector ?renderer=canvas|hybrid (default: hybrid; ?renderer=canvas opt-out; ?renderer=pixi alias legado de hybrid)
+                     ├── Selector ?renderer=canvas|hybrid|gpu (default: hybrid; ?renderer=canvas opt-out; ?renderer=gpu combate en GPU; ?renderer=pixi alias legado de hybrid)
                      ├── depth/{depth25DMetrics, biomeArchitectureBake, cityHubDepth25D, ySortedWorldLayer, ...}.ts
-                     └── layers/{cityHubLayer, actorsLayer, arenaFloorLayer, enemiesLayer, lightingLayer, ...}.ts
+                     └── layers/{cityHubLayer, actorsLayer, arenaFloorLayer, enemiesLayer, lightingLayer,
+                                 dynamicLightPool, mareaRankLayer, lampPanelLayer, duelShieldLayer,
+                                 storyRoomLayer, reyesLayer, yharaLayer, truceLayer, ...}.ts
    ▲
 src/ui/*           → React HUD, Modales, Lobby, LAN/Reconexión y Móvil (jamás mutan simulación; pasan por GameController)
                      ├── ui/hub/{HubOverlayHud, HubStationModals, LockerPanel, ReyesNotebookPanel, CampaignMapPanel, SeedDeskPanel, FactionContractsPanel}.tsx
@@ -107,6 +127,7 @@ server*.ts / electron/* → Servidor autoritativo HTTP/WS + LAN offline + empaqu
 9. **Pantalla limpia**: `systems/screenClarity.ts` guarda, solo en el cliente, cuánto se ve (`clean` por defecto, `full` en Ajustes) y quién tiene la única línea de texto del combate (`claimScreenText`, con prioridad escena, carta, radio, burla, acción, objetivo, guía y aviso). En `clean`, `GameHud` monta `ui/hud/CleanHud.tsx`; vida, MP y parry se leen junto al héroe (`heroGaugeLayer.ts`) y la tecla O dice el objetivo. Cada ataque tiene una sola marca, que decide `telegraphVisualCollector.ts` y pinta `unifiedTelegraphLayer.ts`: ningún otro layer dibuja avisos de ataque.
 10. **Cuerpos que se levantan**: `data/levantados.ts` (reglas y arquetipos humanoides), `core/factionTypes.ts` (bandos `pacto`/`marea`/`levantado`), `core/world/riftRoom.ts` (única función que dice si hay Grieta en la sala; también la usa la recarga) y `systems/corpseRising.ts`. En una sala con Grieta, `finalizeEnemyDeath` deja un cuerpo en `world.runtime.risingCorpses`; a los 4,11 s sale un Levantado, que es un enemigo con `risenFromCorpseId`. Para saber si la sala está en calma se usa `isRoomPacified`, no `livingEnemyCount() === 0`. Toda explosión nueva llama a `cutCorpsesInBlast`. Un Levantado muere sin `enemyKilled`, botín ni recompensa. Los invitados solo leen los cuerpos que envía el anfitrión.
 11. **La tregua**: `data/truce.ts` (tiempos, textos y hechos), `systems/truceState.ts` (estado y consultas puras), `systems/truceSystem.ts` (escena hasta la decisión y retirada), `systems/truceTogether.ts` (el minuto) y `systems/truceActors.ts` (lo que comparten: andar, hablar, soltar y morir sin ruido), solo en solitario y en la sala de salida de la etapa 1-1. El estado vive en `world.runtime.truce` y se guarda con la partida. Un enemigo con `truceHold` no usa la IA normal: solo lo mueve `stepTruceActor`. El daño pasa por `absorbTruceHit`; toda fuente nueva de daño automático o de puntería automática debe respetar `isTruceHeld`. En la fase `together` los soldados sujetos (`isTruceFighter`) forman un anillo y disparan directo a la vida de los Levantados, sin ganchos ni puntuación; `huntTruceSoldier`, en el bucle de enemigos, sustituye la IA del Levantado que va a por uno de ellos, y `isTruceComrade` dice a quién atraviesan las balas del jugador. Los cuerpos del minuto son `risingCorpses` corrientes. **Amparo Reyes** va aparte y depende de la tregua, nunca al revés: `data/reyes.ts` (números y textos), `systems/reyesState.ts` (estado `world.runtime.reyes`, saneado y consultas), `systems/reyesSystem.ts` (camina, dispara, cae y se levanta) y `renderer/layers/reyesLayer.ts`. No es un `SquadAllyId` y no viaja por la red. `risenAs: 'reyes'`, en un cuerpo o en un Levantado, dice que es alguien conocido: conserva su figura, no se puede cortar mientras late y no cuenta para el tope de cuerpos. El silencio de la escena se pregunta con `isSceneSilent`, no con `isTruceSilent`. **Yhara Dal** (`data/yhara.ts`, `systems/yharaState.ts`, `systems/yharaSystem.ts`, `renderer/layers/yharaLayer.ts`) vive en `world.runtime.yhara` desde que Teru se levanta hasta que se va; también depende de la tregua, nunca al revés, y no es un `EnemyEntity`. No hay gancho de daño para ella: un ataque contra ella se lee de la puntería del jugador en el tick en que ataca y se escribe en `pendingHit`. `part` solo hace hablar a un soldado anónimo cuando ella no está, como en las partidas guardadas antes. **El sonido de la escena** sale de `core/narrative/truceCues.ts` (cuándo) y `data/truceScore.ts` (qué): la respiración de la Marea, los tambores del minuto y el tema de Yhara. Lleva su propio reloj con tiempo real, porque el de la simulación se entrecorta con cada hitstop, y solo lee el estado. Mientras suena, `MusicMode` vale `'scene'` y el secuenciador calla: la música la ponen las señales.
+12. **Rangos de la Marea y siete tipos de sala del Acto 1 (Entrega 6)**: `data/mareaRanks.ts`, `systems/mareaMorale.ts`, `systems/mareaMudoPunish.ts`, `engine/audio/sfxMareaBreath.ts`, `core/net/mareaRankNetCodec.ts` y `renderer/layers/mareaRankLayer.ts` modelan la jerarquía viva de la Marea (`orillero`, `acompasador`, `anudado`, `mudo`), respiración al unísono, duda/rendición al caer quien marca el ritmo y castigo silencioso del Mudo. Las variantes de sala se orquestan con `systems/roomLamps.ts` + `core/narrative/lampCues.ts` + `renderer/layers/lampPanelLayer.ts` (luz por sala y lámparas cortables/reencendibles), `systems/stalkRoom.ts` + `core/narrative/stalkCues.ts` (acecho a oscuras), `systems/duelRoom.ts` + `systems/duelState.ts` + `renderer/layers/duelShieldLayer.ts` (duelos con Anudado que suelta su escudo a mitad), y `data/act1StoryRooms.ts` + `systems/storyRoomPlacement.ts` + `systems/storyRoomSystem.ts` + `systems/storyRoomPersistence.ts` + `renderer/layers/storyRoomLayer.ts` + `core/narrative/storyRoomCues.ts` (salas `historia` sin enemigos: ensayo de Teo, puesto cerrado por dentro y Orillero herido). Los módulos de simulación bajo `src/systems/` nunca leen `screenClarity.ts` ni estado de UI cliente.
 
 ---
 
@@ -175,11 +196,11 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
 
 ## G. Cooperativo (1–4 Jugadores), Red y Servidor LAN/Electron
 
-- **Capacidad canónica**: `MAX_PLAYERS = 4` (`src/core/config.ts`).
+- **Capacidad canónica y protocolo**: `MAX_PLAYERS = 4` (`src/core/config.ts`); protocolo de red vigente `1.4` (`NET_PROTOCOL_VERSION` en `src/engine/net/netProtocol.ts` y `PROTOCOL_VERSION` en `serverMultiplayer.ts`).
 - **Paridad host-guest y loadouts por asiento**: `src/core/rpg/squadLoadout.ts` y `src/core/controller/coopClientInput.ts` garantizan loadouts RPG independientes por slot, cursor remoto, paridad de combate y sincronización táctica.
 - **Módulos de red (`src/core/net/` y `src/engine/net/`)**:
   - Contratos y snapshots: `netTypes.ts`, `snapshotSerializer.ts`, `snapshotApplier.ts`, `netSnapshotCodec.ts`, `netTacticalCodec.ts`, `netFxPipeline.ts`.
-  - Encuentro (telegraphs de refuerzo, aliado de escuadra, Eco Caído, Nombres y cuerpos que laten): `encounterNetCodec.ts`, `echoNamesNetCodec.ts` y `corpseNetCodec.ts` (cable), `snapshotEncounterApplier.ts` (hidratación del guest) y `combatPresentationFx.ts` (FX compartidos host/guest, reenviados por `netFxPipeline.ts`).
+  - Encuentro (telegraphs de refuerzo, aliado de escuadra, Eco Caído, Nombres, cuerpos que laten, munición y rangos/moral de la Marea): `encounterNetCodec.ts`, `echoNamesNetCodec.ts`, `corpseNetCodec.ts`, `mareaRankNetCodec.ts` y `ammoNetSync.ts` (cable), `snapshotEncounterApplier.ts` (hidratación del guest) y `combatPresentationFx.ts` (FX compartidos host/guest, reenviados por `netFxPipeline.ts`).
   - Textos flotantes: `World.spawnFloatingText` se muestra en el host y viaja a los guests como evento `text` con su `category`; `spawnLocalFloatingText` no se reenvía (cues con FX propio y progreso del perfil local).
   - Predicción, interpolación y reconexión: `netPrediction.ts`, `netInterpolation.ts`, `netReconnect.ts`, `netProtocol.ts`, `netMessageDispatch.ts`, `netLanApi.ts`, `netTelemetry.ts`.
 - **Hub compartido y Portal**: `handleGameStarted` (`controllerCoopClient.ts`) coloca a host y clientes en `phase: 'hub'`. El host corre `runHubSquadSystems`, sincroniza `NetHubSnapshot` vía `encodeHubStateWire` / `decodeHubStateWire` y gestiona la votación del portal (`hub_portal_ready` / `hub_interact`).
@@ -204,20 +225,20 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
    - `GameController`, `controllerState.ts`, `controllerLoop.ts`, `controllerActions.ts` y `App.tsx` trabajan contra el contrato y la factory `createGameRenderer(...)`, no contra una implementación concreta.
 
 2. **Backend Hybrid predeterminado (`src/renderer/hybrid/`)**:
-   - Es el backend predeterminado: `parseRendererBackend` (`src/renderer/rendererContract.ts`) devuelve `'hybrid'` cuando no hay query o se omite `?renderer=`. `?renderer=hybrid` lo selecciona explícitamente y `?renderer=pixi` se mantiene como alias legado de `hybrid` (**no reactiva ni representa el renderer Pixi antiguo**).
+   - Es el backend predeterminado: `parseRendererBackend` (`src/renderer/rendererContract.ts`) devuelve `'hybrid'` cuando no hay query o se omite `?renderer=`. El selector admite `?renderer=canvas|hybrid|gpu`: `?renderer=hybrid` lo selecciona explícitamente, `?renderer=gpu` activa `GpuWorld` dentro de `HybridRenderer` para dibujar el combate en GPU en pruebas, `?renderer=canvas` es el opt-out 2D y `?renderer=pixi` se mantiene como alias legado de `hybrid` (**no reactiva ni representa el renderer Pixi antiguo**).
    - `src/main.tsx` carga y registra `src/renderer/hybrid/HybridRenderer.ts` de forma lazy en `bootstrap()` cuando el backend elegido no es `'canvas'`.
    - Si el backend no está registrado, WebGL no está disponible, falla la inicialización (`pixi_init_failed`), un shader no enlaza (`shader_link_failed`), el render lanza un error (`webgl_render_failed`) o el contexto WebGL no vuelve en 1,5 s (`webgl_context_lost`), la selección o `HybridRenderer` pasan a `CanvasRenderer` en el mismo frame. La decisión sale solo de errores reales de WebGL (`src/renderer/hybrid/webglHealth.ts`), nunca de adivinar el hardware.
    - Archivos en `src/renderer/hybrid/`:
      - `src/renderer/hybrid/HybridRenderer.ts`: backend `IGameRenderer` que coordina ciclo de vida, inicialización WebGL, calidad adaptativa, listeners y fallback a Canvas.
      - `src/renderer/hybrid/hybridFramePipeline.ts`: grafo de escena PixiJS v8 (abismo, sprite base, brillos protegidos, mundo vivo, iluminación diferida, post-FX) y ejecución por frame extraída de `HybridRenderer.ts`.
      - `src/renderer/hybrid/hybridFallbackHelper.ts`: superficie de fallback a Canvas, diagnóstico de runtime, snapshots vacíos, listeners de ciclo de vida, desmontaje ordenado de recursos y temporizador EMA por frame.
-     - `src/renderer/hybrid/hybridChannels.ts`: dueño de los buffers offscreen (normales, emisión y máscara de combate): los dimensiona, pinta y sube a la GPU. `bufferCamera.ts` les da a todos la misma cámara.
-     - `src/renderer/hybrid/combatMaskPass.ts`: máscara de combate a `0.5x`: rojo, proyectiles y telégrafos hostiles; verde, enemigos; azul, héroe y escuadra. Repite la cola de actores en el orden de la escena, así que la cobertura tapa a quien está detrás.
+     - `src/renderer/hybrid/hybridChannels.ts`: dueño de los buffers offscreen (normales a `0.5x`, emisión a `0.35x` y máscara de combate a `0.35x`): los dimensiona, pinta y sube a la GPU. `bufferCamera.ts` les da a todos la misma cámara.
+     - `src/renderer/hybrid/combatMaskPass.ts`: máscara de combate a `0.35x` (`COMBAT_MASK_SCALE = 0.35`): rojo, proyectiles y telégrafos hostiles; verde, enemigos; azul, héroe y escuadra. Repite la cola de actores en el orden de la escena, así que la cobertura tapa a quien está detrás.
      - `src/renderer/hybrid/glowGuardFilter.ts`: último filtro del contenedor de brillos (rayos y los dos blooms). Quita el brillo sobre cuerpos y amenazas; las partículas van aparte, por encima.
      - `src/renderer/hybrid/damageFringe.ts`: pulso de separación de color al recibir daño, solo en los bordes de la pantalla.
      - `src/renderer/hybrid/deferredLightingFilter.ts` (shader en `deferredLightingShader.ts`): filtro GLSL de iluminación diferida 2D per-pixel (difuso + especular Blinn-Phong, aura/cono táctico del héroe y hasta 16 luces puntuales en `high` u 8 en `low`). Las ráfagas de combate, las luces de estados elementales (máx. 4 en `high`, 2 en `low`) y el realce `uSynergySurge` de los Peak Moments provienen de `src/renderer/layers/combatDynamicLights.ts`.
-     - `src/renderer/hybrid/roomNormalMapBake.ts`: horneado cacheado por sala de normal maps en espacio tangente (relieves por bioma y volúmenes 2.5D) más domos normales para props y para los actores sin hornear.
-     - `src/renderer/hybrid/emissiveBufferPass.ts`: pase offscreen a escala `0.5x` que renderiza únicamente fuentes emisivas reales (máscaras de sala, visores/ojos, disparos, proyectiles, explosiones, portales y telégrafos Pass-B). La sala emite a menos fuerza que el combate.
+     - `src/renderer/hybrid/roomNormalMapBake.ts`: horneado cacheado por sala de normal maps en espacio tangente (`0.5x` en `high` y `low`, desactivado en `off`) más domos normales para props y para los actores sin hornear.
+     - `src/renderer/hybrid/emissiveBufferPass.ts`: pase offscreen a escala `0.35x` (`EMISSIVE_BUFFER_SCALE = 0.35`) que renderiza únicamente fuentes emisivas reales (máscaras de sala, visores/ojos, disparos, proyectiles, explosiones, portales y telégrafos Pass-B). La sala emite a menos fuerza que el combate.
      - `src/renderer/hybrid/parallaxAbyssLayer.ts`: fondo nativo PixiJS v8 de abismo en 3 capas con paralaje y niebla `fbm` GLSL por bioma montado detrás de la escena.
      - `src/renderer/hybrid/postFxFilters.ts`: pipeline de post-FX híbrido con bright-pass, bloom selectivo HDR de doble escala sobre el buffer emisivo y orquestación de filtros de atmósfera y ondas de choque.
      - `src/renderer/hybrid/cinematicAtmosphereFilter.ts`: filtro GLSL de pase único con gradación cromática por bioma, grano fílmico, aberración cromática por daño (solo en los bordes), viñeta reactiva, tensión de baja vida y shimmer.
@@ -243,7 +264,7 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
    - `assetManifestTypes.ts`, `assetManifestValidator.ts` y `assetRegistry.ts` definen y validan el manifiesto, las rutas, dimensiones y pivots. La validación y resolución de assets no deben alterar el PRNG de la simulación.
 
 6. **Legibilidad de combate**:
-   - Todo texto flotante declara `category` (`damage`, `reward`, `callout`, `warning`). `src/core/world/floatingTexts.ts` fusiona daño y gestiona la cola de callouts; `src/renderer/layers/floatingTextLayer.ts` dibuja el carril de callouts y mantiene los avisos dentro de pantalla. Lo comparten Canvas e Hybrid.
+   - Todo texto flotante declara `category` (`damage`, `reward`, `callout`, `warning`, `voice`). `src/core/world/floatingTexts.ts` fusiona daño y gestiona la cola de callouts; `src/renderer/layers/floatingTextLayer.ts` dibuja el carril de callouts, mantiene los avisos dentro de pantalla y en HUD limpio deja pasar únicamente `'voice'` durante el combate (cuando el canal de texto de pantalla está libre). Lo comparten Canvas e Hybrid.
    - `PLAYER_THREAT_HEX` (`src/data/visualPalette.ts`) se reserva para lo que daña al jugador; `avoidDangerHue` y `playerProjectileColor` apartan de ese tono recompensas, callouts y disparos propios.
 
 7. **Lámina de personajes (`src/debug/lineup/`)**:
@@ -269,6 +290,6 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
 - **Límite automático**: los archivos de producción en `src/` deben permanecer en `<= 500` líneas. A partir de 470 líneas, la guarda informa una zona de atención; revisa cohesión y modularidad sin imponer crecimiento neto cero.
 - **Determinismo estricto**: cero `Math.random(` en `src/core/`, `src/systems/`, `src/entities/` y `src/engine/`; solo `SeededRng` / `RngStreamRegistry`.
 - **Tipado estricto**: `"strict": true` en `tsconfig.json` y cero `as any`, `@ts-ignore` o `@ts-expect-error` en `src/`.
-- **Guardas de arquitectura**: `scripts/check-guards.mjs` verifica el límite de líneas, la ausencia de silencios de TypeScript, el determinismo y que las entradas del `feature-manifest` tengan export y llamadores de producción.
+- **Guardas de arquitectura**: `scripts/check-guards.mjs` verifica el límite de líneas, la ausencia de silencios de TypeScript, el determinismo, la frontera sim-UI (`scripts/simUiBoundaryGuard.mjs`: impide que los módulos de simulación bajo `src/systems/` importen `getScreenTextOwner` o estado cliente de HUD/UI) y que las entradas del `feature-manifest` tengan export y llamadores de producción.
 - **Pipeline local**: `npm run verify` ejecuta `typecheck`, `check:guards`, `npm test` (descubrimiento de `src/**/*.test.ts` vía `scripts/run-tests.mjs`) y `npm run build`.
 - **CI adicional**: `.github/workflows/ci.yml` comprueba también que el servidor de producción arranque y responda en `/api/health`.
