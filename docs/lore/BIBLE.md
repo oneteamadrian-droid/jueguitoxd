@@ -12,6 +12,8 @@
 > | [`CODEX.md`](CODEX.md) | In-world documents and where each is found |
 > | [`MECHANICS.md`](MECHANICS.md) | Theme to mechanic table, proposals, and what the game contradicts today |
 >
+> **Newer direction:** [`docs/design/HISTORIA.md`](../design/HISTORIA.md) and [`RUTAS.md`](../design/RUTAS.md) win over every file in this folder: the Marea fights from Act 1, the dead rise (Levantados), Tres has a new past, and allies die only in written scenes. Each delivery migrates the parts it touches.
+>
 > Nothing here is implemented just because it is written. Anything marked **Propuesta** needs its own milestone. Breath marks used in every script: **[R]** breathes, **[S]** no breath, **[C]** the same copied breath every time. Characters address groups as *ustedes*. Text about the player never assumes gender.
 
 ## 1. El corazón

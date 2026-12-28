@@ -2,12 +2,14 @@
 
 Estas pautas orientan a cualquier persona o agente que trabaje en `oneteamadrian-droid/jueguitoxd`. Distinguen las invariantes técnicas de las preferencias de trabajo: las primeras se cumplen; las segundas se aplican con criterio y sin fragmentar artificialmente el proyecto.
 
+**Forma de trabajo y dirección del juego:** [`.agents/skills/atem-echoes/SKILL.md`](.agents/skills/atem-echoes/SKILL.md). Léela antes de empezar. Este archivo contiene solo las reglas técnicas.
+
 ## 1. Fuente de verdad y alcance
 
 - El código, las pruebas, las configuraciones y el CI de la rama objetivo son la fuente de verdad sobre el comportamiento actual. La documentación describe ese estado, pero no lo reemplaza.
 - Antes de trabajar, comprueba la rama, el estado del árbol, el commit base y los cambios existentes. No sobrescribas trabajo ajeno ni asumas que un handoff o una auditoría histórica siguen vigentes.
 - Mantén el cambio dentro del alcance solicitado. Una tarea documental no autoriza cambios en lógica de juego, servidor, empaquetado o despliegue.
-- Si una decisión afecta identidad, reglas de juego, balance o producto y no está definida en el código o en una instrucción explícita, documenta la incertidumbre; no la conviertas en una decisión unilateral.
+- Quien dirige con la skill decide diseño, balance y arquitectura, y anota la decisión. Solo se consulta al dueño lo que contradiga `docs/design/DECISIONES.md`, borre partidas, cueste dinero o no se pueda deshacer. Un agente que ejecuta una orden cerrada no la rediseña: si encuentra un hueco, lo informa.
 
 ## 2. Fronteras de arquitectura
 
@@ -25,12 +27,14 @@ Estas pautas orientan a cualquier persona o agente que trabaje en `oneteamadrian
 
 ## 4. Calidad, pruebas y Pull Requests
 
-- Each PR delivers a change the player notices or removes a concrete bug or technical limit. Rewrites and replacing whole systems are allowed; delete the replaced code. Large changes use playable milestones and a known rollback point.
+- Cada PR entrega algo que el jugador nota o elimina un fallo o límite concreto. Se permiten reescrituras y sustituir sistemas enteros. Los cambios grandes avanzan por partes jugables y con un punto claro al que volver.
 - Añade o ajusta pruebas cuando cambies comportamiento de simulación, combate, red, persistencia, seguridad, renderizado o flujos críticos de UI. Prueba invariantes observables, no cuotas artificiales de líneas o número de tests.
-- Antes de entregar cambios, ejecuta `npm run verify`. Es el comando agregado para typecheck, guardas, tests y build. No repitas por separado los mismos comandos si ya completaste `verify`, salvo que necesites diagnosticar un fallo.
-- CI ejecuta además una comprobación de arranque del servidor en producción; no confundas ese paso de CI con el contenido de `npm run verify`.
-- Trabaja en una rama dedicada y abre un PR hacia `main`. No hagas push directo ni merge automático a `main`. La revisión y el merge corresponden al mantenedor.
-- Todo contenido nuevo responde en su PR las cinco preguntas de docs/lore/CANON.md. Para escribir texto de juego, parte de docs/lore/BIBLE.md, que indica qué archivo leer.
+- Antes de entregar, ejecuta `npm run typecheck`, `npm run check:guards` y las pruebas de lo tocado con `npx tsx --test <archivos>`. La suite completa, el build y el arranque del servidor los ejecuta el CI del PR: no los repitas en local.
+- Ejecuta `npm run verify` completo en local solo si cambian guardados, red o el núcleo de la simulación, o si el CI no está disponible.
+- Sin capturas ni navegador por rutina: el dueño prueba el juego. Si falla una comprobación, repite solo esa.
+- Trabaja en una rama dedicada y abre un PR hacia `main`; el dueño lo autorizó de forma permanente. No hagas push directo ni merge a `main`: la revisión y el merge son suyos.
+- Un PR abierto por zona del juego. Borra en el mismo PR lo que sustituyes.
+- Todo contenido nuevo responde en su PR las cinco preguntas de docs/lore/CANON.md. Para escribir texto de juego, parte de docs/design/HISTORIA.md y docs/lore/BIBLE.md, que indica qué otro archivo leer.
 - Si no puedes ejecutar una comprobación, informa qué quedó sin ejecutar; nunca marques como verificado algo que no corriste.
 
 ## 5. Tipado y determinismo
@@ -45,7 +49,7 @@ Estas pautas orientan a cualquier persona o agente que trabaje en `oneteamadrian
 
 - Usa npm y `package-lock.json` como gestor y lockfile canónicos.
 - El entorno del proyecto requiere Node.js `>= 22.18`.
-- New dependencies, libraries or an engine change are allowed when the task spec lists them (that is the owner's approval) with license, bundle impact and rollback. An engine or renderer migration needs a measured spike first.
+- Se permiten dependencias nuevas si resuelven algo que el código actual no hace bien. El PR indica licencia, peso en el bundle y cómo volver atrás. Cambiar de motor o de renderer exige antes una prueba medida.
 - No introduzcas lockfiles alternativos ni cambies versiones sin una razón verificable.
 
 ## 7. Higiene, secretos y zonas protegidas

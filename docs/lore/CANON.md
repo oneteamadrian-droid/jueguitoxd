@@ -1,7 +1,8 @@
 # ATEM: Echoes — canon corto
 
-Este archivo manda. El desarrollo completo está en [BIBLE.md](BIBLE.md), que indica qué
-archivo leer para actos, personajes, bestiario, radio, códice y mecánicas.
+Este archivo resume el canon. La historia vigente está en [HISTORIA](../design/HISTORIA.md) y
+[RUTAS](../design/RUTAS.md); si algo de `docs/lore/` las contradice, mandan ellas y se corrige aquí.
+[BIBLE.md](BIBLE.md) indica qué archivo leer para el detalle.
 
 La Grieta no quiere matar: no sabe olvidar. ¿Amar a alguien es retenerlo o dejarlo ir?
 
@@ -16,10 +17,16 @@ Reglas:
 6. Nadie vuelve. El protagonista es la única excepción y tiene precio.
 7. Un eco descansa si lo reconocen (nombre y un recuerdo verdadero). Puede negarse.
 
-Ruido = enemigos comunes sin nadie dentro. Vivos = soldados con motivos.
-Nombres = ecos que aún son alguien: se pueden rematar o reconocer.
+Ruido = máquinas y reflejos sin nadie dentro. Vivos = soldados con motivos.
+Marea del Retorno = los sahri, otra especie: enemigo vivo desde el Acto 1. Respiran al unísono.
+Levantado = una grabación dentro de un cadáver, de cualquier ejército. Repite lo último que hacía.
+Nombres = ecos que aún son alguien, con cuerpo o sin él: se pueden rematar o reconocer.
 
-El protagonista no habla y el texto no asume su género. Al caer se reconstruye en la
+Origen de los Levantados: la Grieta grabó la operación con la que Mara trajo de vuelta al
+protagonista y la repite en cada cadáver cercano, mal. Se revela en el Acto 3. No hay contagio.
+
+El protagonista es «Tres», por su sitio en el pase de lista; el nombre lo pone quien juega.
+No habla y el texto no asume su género. Un aliado solo muere en escenas escritas. Al caer se reconstruye en la
 mesa de Mara; el mundo no retrocede. El eco de radio miente en los actos 1 y 2.
 La risa es de los personajes, nunca del narrador.
 
