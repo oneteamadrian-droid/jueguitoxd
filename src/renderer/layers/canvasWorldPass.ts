@@ -48,6 +48,7 @@ import { drawClassPlayerOverlays, drawClassSkillZones, drawEnemyClassStatuses } 
 import { drawParticles, drawProjectiles } from './combatFeedbackLayer';
 import { drawFloatingTexts } from './floatingTextLayer';
 import { getAmmoReadout } from '../../systems/ammo';
+import { isRoomPacified } from '../../systems/corpseRising';
 import { drawHeroGauge, type HeroGaugeState, stepHeroGauge } from './heroGaugeLayer';
 import { getHudMode, getScreenTextOwner } from '../../systems/screenClarity';
 import {
@@ -406,7 +407,7 @@ export function renderGameplayWorldPass(
   drawPeakMomentEdgeFlare(ctx, world, state.peakBurst, state.viewportWidth, state.viewportHeight, state.pulseClock);
   drawAtmosphericVignette(ctx, world, theme, state.viewportWidth, state.viewportHeight, state.pulseClock);
   // The clean HUD keeps the name of a new place for when nobody is fighting or talking, and drops the other banners
-  const lineIsFree = !cleanHud || (world.livingEnemyCount() === 0 && getScreenTextOwner() === null);
+  const lineIsFree = !cleanHud || (isRoomPacified(world) && getScreenTextOwner() === null);
   if (lineIsFree) drawSubBiomeFadeBanner(ctx, state.subBiomeAmbienceState, state.viewportWidth, state.viewportHeight);
   if (!cleanHud) drawBossSpectacleBanner(ctx, state.bossSpectacle, world.room.biomeId, state.viewportWidth, state.viewportHeight, atmo.reduceMotion);
   drawDirectionalWipeAndToasts(ctx, atmo, state.viewportWidth, state.viewportHeight, !cleanHud);

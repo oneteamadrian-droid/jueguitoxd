@@ -13,6 +13,7 @@ import { getGoldMultiplierFromRelics } from './RelicSystem';
 import { onGoldPickupRelics } from './relicMobilityHooks';
 import { damageRegionCoverInBlast } from './worldRegionCollision';
 import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
+import { cutCorpsesInBlast } from './corpseRising';
 import { isEchoWavering } from './echoWavering';
 import { trySpawnVaporConductorCloud, updateSystemicInterconnect } from './systemicInterconnect';
 import { damageArenaBossConstruct, isBeamBlockedBySlagPillar } from './enemyAI/arenaBossAI';
@@ -205,6 +206,7 @@ export function updateEnvironmentCollisions(
       world.addFloorDecal(mortar.x, mortar.y, 'scorch', '#09090b', mortar.radius * 0.45, 0.48);
       tryOpenSecretWallAt(world, mortar.x, mortar.y, mortar.radius, 'mortar');
       damageRegionCoverInBlast(world, mortar.x, mortar.y, mortar.radius, true);
+      cutCorpsesInBlast(world, mortar.x, mortar.y, mortar.radius);
 
       if (mortar.spawnZoneKind && world.statusZones.length < 16) {
         const emberLife = mortar.emberDurationSec ?? ANTI_STATIC_CONFIG.hostileZoneDurationSec;

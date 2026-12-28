@@ -19,6 +19,7 @@ import { computeBuildCombatSnapshot } from '../rpg/rpgBuilds';
 import { computeRpgDerivedBonuses } from '../rpg/rpgCharacter';
 import { awardWorldRpgXp } from '../rpg/rpgEncounterDirector';
 import { rollWeaponItemInstance } from '../rpg/rpgItemization';
+import { isRoomPacified } from '../../systems/corpseRising';
 import { findSafeArenaPosition } from './worldGeometry';
 
 function ensureWeaponItemAttached(world: World, weapon: WeaponId, preRolled?: RolledWeaponItem): void {
@@ -189,20 +190,20 @@ export function isNearChallengeObelisk(world: World): boolean {
 export function isNearNpc(world: World): boolean {
   const npc = world.room.npc;
   if (!npc || npc.usesLeft <= 0) return false;
-  if (world.livingEnemyCount() > 0) return false;
+  if (!isRoomPacified(world)) return false;
   return Math.hypot(world.player.x - npc.x, world.player.y - npc.y) <= npc.radius + world.player.radius + 54;
 }
 
 export function isNearWeaponDrop(world: World): boolean {
   const drop = world.room.weaponDrop;
   if (!drop || drop.collected) return false;
-  if (world.livingEnemyCount() > 0) return false;
+  if (!isRoomPacified(world)) return false;
   return Math.hypot(world.player.x - drop.x, world.player.y - drop.y) <= drop.radius + world.player.radius + 48;
 }
 
 export function openNpcOffers(world: World): boolean {
   const npc = world.room.npc;
-  if (!npc || npc.usesLeft <= 0 || world.livingEnemyCount() > 0) return false;
+  if (!npc || npc.usesLeft <= 0 || !isRoomPacified(world)) return false;
   world.rerollCountInModal = 0;
   world.bossWeaponOffer = null;
   const rpgBonuses = computeRpgDerivedBonuses(world.rpgProfile);
@@ -232,7 +233,7 @@ export function openNpcOffers(world: World): boolean {
 
 export function interactWithWeaponDrop(world: World): { needsSwap: boolean; equippedWeapon: WeaponId | null } {
   const drop = world.room.weaponDrop;
-  if (!drop || drop.collected || world.livingEnemyCount() > 0) {
+  if (!drop || drop.collected || !isRoomPacified(world)) {
     return { needsSwap: false, equippedWeapon: null };
   }
   drop.collected = true;

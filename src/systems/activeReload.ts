@@ -12,6 +12,7 @@
  */
 import type { PlayerEntity, WeaponId } from '../core/types';
 import type { World } from '../core/World';
+import { isRiftPresentInRoom } from '../core/world/riftRoom';
 import { AMMO_RULES, getWeaponCalibre } from '../data/ammoTable';
 import { getWeaponImpact } from '../data/weaponImpactTable';
 import { getAmmoReadout, refillMagazine } from './ammo';
@@ -67,21 +68,13 @@ export function getActiveReloadState(world: World, slot: number, weaponId?: Weap
   return st;
 }
 
-/** True when the current room carries active Rift presence (double-beat sync for active reload). */
-export function isRiftPresentInRoom(world: World): boolean {
-  if ((world.runtime.crucible?.riftPressure ?? 0) > 0) return true;
-  if (world.room.mutator === 'cursed_bounty' || world.room.biomeId === 'void') return true;
-  for (let i = 0; i < world.enemies.length; i++) {
-    const e = world.enemies[i];
-    if (e.echoName || e.fallenEchoAllyId) return true;
-  }
-  return false;
-}
+/** Where the first of the two knocks peaks inside its cycle. */
+export const RIFT_BEAT_PEAK_PHASE = 0.54;
 
 /** Computes a double-beat pulse envelope (0..1) mimicking two sharp knocks (`dos golpes`). */
 export function evaluateRiftDoubleBeat(phase01: number): number {
   const p = ((phase01 % 1) + 1) % 1;
-  const b1 = Math.exp(-Math.pow((p - 0.54) / 0.045, 2));
+  const b1 = Math.exp(-Math.pow((p - RIFT_BEAT_PEAK_PHASE) / 0.045, 2));
   const b2 = Math.exp(-Math.pow((p - 0.67) / 0.045, 2));
   return Math.min(1, b1 + b2 * 0.92);
 }

@@ -4,6 +4,7 @@
  * Replaces the 6 scattered gameplay WeakMaps (`campaignCtx`, `tacticalProps`, `cityHub`,
  * `squadBrain`, `parryRuntime`, `standaloneClock`) with plain serializable records.
  */
+import type { RisingCorpse } from '../factionTypes';
 import type { DeathEchoPhantom, ExpandingNullRing, ObstacleRect, RoomEncounterRuntime } from '../types';
 import type { CityHubState } from '../hub/cityHubState';
 import type { WorldCampaignRunContext } from '../rpg/campaignAndContracts';
@@ -80,6 +81,10 @@ export interface RunStateStore {
   synergyBySlot: Record<number, PlayerSynergyRuntime>;
   nullRings: ExpandingNullRing[];
   deathEchoes: DeathEchoPhantom[];
+  /** Bodies beating in this room (`corpseRising.ts`). */
+  risingCorpses: RisingCorpse[];
+  /** Kael already warned about the Rift in this run. */
+  riftWarningSent: boolean;
   stageGraph: StageGraph | null;
   roomStatesByNodeId: Record<string, PersistedStageRoomState>;
   worldRegion: WorldRegionRuntimeState | null;
@@ -155,6 +160,8 @@ export function createRunStateStore(): RunStateStore {
     synergyBySlot: {},
     nullRings: [],
     deathEchoes: [],
+    risingCorpses: [],
+    riftWarningSent: false,
     stageGraph: null,
     roomStatesByNodeId: {},
     worldRegion: null,
@@ -189,6 +196,8 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.synergyBySlot = {};
   store.nullRings = [];
   store.deathEchoes = [];
+  store.risingCorpses = [];
+  store.riftWarningSent = false;
   store.stageGraph = null;
   store.roomStatesByNodeId = {};
   store.worldRegion = null;

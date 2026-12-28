@@ -338,7 +338,7 @@ export function buildHudSnapshot(
     roomMutator,
     boss,
     bossIntroTimer: world.bossIntroTimer,
-    enemiesRemaining: world.livingEnemyCount() + (world.encounter.pendingWaveTelegraphs?.length ?? 0),
+    enemiesRemaining: world.livingEnemyCount() + world.runtime.risingCorpses.length + (world.encounter.pendingWaveTelegraphs?.length ?? 0),
     roomCleared: world.room.exitGate.unlocked,
     accuracyPct,
     avgReactionMs,

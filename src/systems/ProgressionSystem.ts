@@ -18,6 +18,7 @@ import { spawnAmbushSecondWave } from './encounterHooks';
 import { onRoomClearedRelics } from './relicMobilityHooks';
 import { onEquipmentRoomClear } from './rpg/equipmentCombatHooks';
 import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
+import { isRoomPacified } from './corpseRising';
 import { tickWagerAltar } from './decisionNodeRuntime';
 import { maybeDropNamePlate } from './echoNamesSystem';
 import { tickFactionWorldRuntime } from './factionWorldState';
@@ -76,7 +77,7 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
   // Handle optional 3-Wave Challenge inside the Bonus Sanctuary
   const obelisk = world.room.challengeObelisk;
   if (world.room.isBonusRoom && obelisk && obelisk.state === 'active') {
-    if (world.livingEnemyCount() === 0) {
+    if (isRoomPacified(world)) {
       if (obelisk.currentWave < obelisk.totalWaves) {
         obelisk.waveDelayTimer += dt;
         if (obelisk.waveDelayTimer >= 0.85) {
@@ -107,7 +108,7 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
     world.room.isBonusRoom &&
     (!obelisk || obelisk.state !== 'active') &&
     !world.room.exitGate.unlocked &&
-    world.livingEnemyCount() === 0
+    isRoomPacified(world)
   ) {
     world.room.exitGate.unlocked = true;
     world.spawnFloatingText(
@@ -127,7 +128,7 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
     world.room.mutator === 'ambush_waves' &&
     world.encounter.ambushWave < world.encounter.ambushTotalWaves;
 
-  if (ambushPending && !world.room.exitGate.unlocked && world.livingEnemyCount() === 0) {
+  if (ambushPending && !world.room.exitGate.unlocked && isRoomPacified(world)) {
     world.encounter.ambushDelayTimer += dt;
     if (world.encounter.ambushDelayTimer >= ENCOUNTER_CONSTANTS.ambushWaveDelaySec) {
       world.encounter.ambushDelayTimer = 0;
@@ -147,7 +148,7 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
     !world.room.isBonusRoom &&
     !world.room.exitGate.unlocked &&
     !hasPendingCombatWaves(world) &&
-    world.livingEnemyCount() === 0
+    isRoomPacified(world)
   ) {
     world.room.exitGate.unlocked = true;
     if (!world.roomClearAnnounced) {

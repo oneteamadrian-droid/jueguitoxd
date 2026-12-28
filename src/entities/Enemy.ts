@@ -11,6 +11,7 @@ import { getBossConfig } from '../data/bosses';
 import { ENCOUNTER_CONSTANTS } from '../data/encounters';
 import { EXPEDITION_STAGES_PER_ACT } from '../data/expeditionStages';
 import { NEW_ENEMY_ARCHETYPE_MAP } from '../data/enemyArchetypesNew';
+import { isResonanteArchetype } from '../data/resonanteEntities';
 import type { SeededRng } from '../engine/SeededRng';
 import { normalizeLegacyEnemyOnCreate } from '../systems/enemyAI/legacyRosterOverhaul';
 
@@ -296,6 +297,7 @@ export function createEnemy(
   const enemy: EnemyEntity = {
     id,
     archetype,
+    faction: isResonanteArchetype(archetype) ? 'levantado' : 'marea',
     isElite,
     eliteAffix,
     ruleAffixes,

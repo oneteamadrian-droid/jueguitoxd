@@ -3,6 +3,7 @@ import type { World } from '../../core/World';
 import { getVfxRng } from '../../core/world/worldVfx';
 import { ANTI_CAMPING_BALANCE, getStageEnemyProjSpeedMultiplier } from '../../data/balance';
 import { FEEL } from '../../data/feel';
+import { getTacticFlags } from '../../data/levantados';
 import type { PointerState } from '../../engine/InputManager';
 import { getAntiStaticCadenceMult } from './antiStaticPressure';
 import {
@@ -65,7 +66,7 @@ export function updateFeinterAI(
     }
     const timeScale = livingCount <= 1 ? FEINTER_SOLO_TIME_SCALE : 1;
     e.feinterEnrageTimer = (e.feinterEnrageTimer ?? 0) + dt * timeScale;
-    if (!e.feinterEnraged && e.feinterEnrageTimer >= FEINTER_ENRAGE_TIME_SEC) {
+    if (!e.feinterEnraged && getTacticFlags(e).flank && e.feinterEnrageTimer >= FEINTER_ENRAGE_TIME_SEC) {
       e.feinterEnraged = true;
       e.evadeCooldown = 99;
       e.speed = Math.max(e.speed, e.baseSpeed * 1.24);
@@ -222,7 +223,7 @@ export function updateZigZagAI(
         order?.pillarSplitSide ?? 0,
       );
     }
-    const flankArc = distToPlayer > 165 ? 0.68 + campPressure * 0.28 : 0.36 + campPressure * 0.22;
+    const flankArc = !getTacticFlags(e).flank ? 0 : distToPlayer > 165 ? 0.68 + campPressure * 0.28 : 0.36 + campPressure * 0.22;
     const targetAngle = ambientOnly
       ? e.angle + e.zigzagSign * 1.15
       : baseSteer + e.zigzagSign * flankArc;

@@ -36,6 +36,7 @@ import { getCachedWorldSaveV2, hasCodexMilestone } from '../core/save/worldSaveS
 import { spawnDirectedEncounter } from './encounterDirector';
 import { grantRelic } from './RelicSystem';
 import { evaluatePlayerSynergies, markPlayerSynergiesDirty } from './synergyEvaluator';
+import { isRoomPacified } from './corpseRising';
 import { ensureSystemicState } from './systemicInterconnect';
 import { isCrucibleBloodEconomyActive } from './crucibleRuntime';
 
@@ -350,7 +351,7 @@ export function tickWagerAltar(world: World, dt: number): { resolved: boolean; d
   const wager = world.runtime.decisions?.activeWager;
   if (!wager || !wager.active) return { resolved: false, doubleReward: false };
   wager.elapsedSec = +(wager.elapsedSec + dt).toFixed(3);
-  if (world.livingEnemyCount() > 0) return { resolved: false, doubleReward: false };
+  if (!isRoomPacified(world)) return { resolved: false, doubleReward: false };
 
   wager.active = false;
   wager.resolved = true;

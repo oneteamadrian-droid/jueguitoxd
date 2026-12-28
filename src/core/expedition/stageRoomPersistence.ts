@@ -29,6 +29,7 @@ import { oppositeDirection } from '../RoomGenerator';
 import type { ExitDirection, HazardKind, PickupKind, RoomLayout } from '../types';
 import type { World } from '../World';
 import type { TacticalPropEntity } from '../world/tacticalRoomProps';
+import { isRoomPacified } from '../../systems/corpseRising';
 import { findSafeArenaPosition } from '../world/worldGeometry';
 import { clearTransientRoomState, initAmbientMotes } from '../world/worldRoomLifecycle';
 import { generateStageGraph, type StageGraph, type StageGraphNode } from './stageGraphGenerator';
@@ -137,7 +138,7 @@ export function saveCurrentStageRoomState(world: World): void {
   const node = graph.nodes[graph.currentNodeId];
   if (!node) return;
   const cleared = Boolean(
-    node.cleared || (world.room.exitGate.unlocked && !hasPendingCombatWaves(world) && world.livingEnemyCount() === 0),
+    node.cleared || (world.room.exitGate.unlocked && !hasPendingCombatWaves(world) && isRoomPacified(world)),
   );
   if (cleared) node.cleared = true;
 

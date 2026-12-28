@@ -6,6 +6,7 @@ import { getWeaponImpact } from '../../data/weaponImpactTable';
 import type { DynamicLight2D, DynamicLightCategory, DynamicLightsSnapshot } from '../rendererContract';
 import { getRoomCornerLightAnchors } from './arenaPropsLayer';
 import { playerProjectileColor } from './drawUtils';
+import { injectCorpseLightsPooled, readRiftEntryPulse } from './riftLightCues';
 import { resolveRoomLightingMood } from './roomAtmosphere';
 import { injectWorldRegionLightsPooled } from './worldRegionLayer';
 
@@ -232,10 +233,12 @@ export function collectDynamicLightsPooled(
     }
   }
   injectWorldRegionLightsPooled(world, pulseClock, pool, cameraX, cameraY, writePooledLight);
+  injectCorpseLightsPooled(world, pool, writePooledLight);
+  const riftPulse = readRiftEntryPulse(world, pulseClock);
   const anchors = getRoomCornerLightAnchors(room);
   for (let i = 0; i < anchors.length; i++) {
     const a = anchors[i];
-    const flicker = Math.sin(pulseClock * 8.5 + i * 1.9) * 0.025;
+    const flicker = Math.sin(pulseClock * 8.5 + i * 1.9) * 0.025 + riftPulse;
     writePooledLight(pool, a.x, a.y, (mood === 'bright_atrium' ? 210 : 185) + Math.sin(pulseClock * 6 + i) * 8, a.kind === 'brazier' ? '#f97316' : palette.accent, Math.max(0.08, (mood === 'bright_atrium' ? 0.16 : 0.21) + flicker), 25, 'brazier');
   }
   if (mood === 'bright_atrium') {

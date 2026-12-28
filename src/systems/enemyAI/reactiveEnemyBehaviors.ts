@@ -12,6 +12,7 @@ import type { EnemyEntity, PlayerEntity, Vec2 } from '../../core/types';
 import type { World } from '../../core/World';
 import { findSafeArenaPosition } from '../../core/world/worldGeometry';
 import { FEEL } from '../../data/feel';
+import { getTacticFlags } from '../../data/levantados';
 import {
   computeObstacleAwareSteerAngle,
   getRoomSolids,
@@ -124,6 +125,7 @@ export function tryReactiveEvasiveManeuver(
 ): ReactiveDodgeResult | null {
   if (
     enemy.dying ||
+    !getTacticFlags(enemy).dodge ||
     enemy.evadeCooldown > 0 ||
     enemy.feinterEnraged ||
     (enemy.stunTimer ?? 0) > 0 ||
@@ -279,6 +281,11 @@ export function computeZeroDeadtimeStrafeVelocity(
 ): Vec2 {
   const solids = getRoomSolids(world);
   const moveSpeed = enemy.baseSpeed * speedScale * chillMult;
+
+  if (!getTacticFlags(enemy).cover) {
+    const ahead = computeObstacleAwareSteerAngle(solids, enemy.x, enemy.y, player.x, player.y, enemy.radius, 0);
+    return { x: Math.cos(ahead) * moveSpeed, y: Math.sin(ahead) * moveSpeed };
+  }
 
   if (order && (order.coverState === 'seeking' || order.coverState === 'sheltered' || order.coverState === 'peeking')) {
     const goalX = order.coverState === 'peeking' ? order.peekX : order.desiredX;

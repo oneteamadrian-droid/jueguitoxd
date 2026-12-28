@@ -97,7 +97,7 @@ export interface RemoteClientAction {
 
 const SERVER_URL_KEY = 'jueguitoxd.serverUrl';
 /** Must match PROTOCOL_VERSION in serverMultiplayer.ts. */
-export const NET_PROTOCOL_VERSION = '1.1';
+export const NET_PROTOCOL_VERSION = '1.2';
 
 export interface ServerEndpoints {
   /** e.g. http://192.168.1.20:3000 (no trailing slash) */
@@ -306,6 +306,8 @@ export interface CompactWireEnemy {
   vv?: CompactWireEnemyVerbVisual;
   fe?: CompactWireFallenEcho;
   en?: CompactWireEchoName;
+  /** Levantado: id of the body it got up from. */
+  lv?: number;
 }
 
 /** [id, ownerBit(0=player,1=enemy), kind, x, y, vx, vy, radius, color, flagsBitmask?, relicTint?] */

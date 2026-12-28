@@ -2,6 +2,7 @@ import type { FloatingTextEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { FEEL } from '../../data/feel';
 import { getPalette } from '../../data/visualPalette';
+import { isRoomPacified } from '../../systems/corpseRising';
 import { areDamageNumbersVisible, getHudMode, getScreenTextOwner } from '../../systems/screenClarity';
 import { INK } from './drawUtils';
 
@@ -103,7 +104,7 @@ function drawVoice(ctx: CanvasRenderingContext2D, ft: FloatingTextEntity): void 
  * subtitle or prompt holds the line. Once the room is quiet, rewards and the current callout come back.
  */
 function drawCleanFloatingTexts(ctx: CanvasRenderingContext2D, world: World): void {
-  const fighting = world.livingEnemyCount() > 0;
+  const fighting = !isRoomPacified(world);
   const numbers = areDamageNumbersVisible();
   const lineIsFree = getScreenTextOwner() === null;
   let line: FloatingTextEntity | null = null;

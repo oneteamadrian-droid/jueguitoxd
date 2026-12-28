@@ -6,8 +6,9 @@ import type { EnemyArchetype, EnemyEntity } from '../../core/types';
 import { ACTOR_VISUAL_SCALE } from '../../data/actorScale';
 import { ECHO_NAME_LIST, type EchoNameId } from '../../data/echoNames';
 import { FEEL } from '../../data/feel';
-import { HIT_FLASH_HEX } from '../../data/visualPalette';
+import { FIGURE_HEX, HIT_FLASH_HEX } from '../../data/visualPalette';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
+import { isLevantado } from '../../systems/corpseRising';
 import { personLook } from '../figures/allyFigures';
 import { ECHO_FIGURES } from '../figures/allyRoster';
 import { resolveEnemyPose, type PoseState } from '../figures/figurePose';
@@ -77,6 +78,13 @@ function resolveLook(e: EnemyEntity, toPlayerX: number, toPlayerY: number): numb
   return Math.atan2(toPlayerY, toPlayerX);
 }
 
+const LEVANTADO_SLUMP = 0.16;
+
+/** Colour of an enemy with no state on it: that of its archetype, or the grey of a body that got up. */
+export function restingFill(e: EnemyEntity): string {
+  return isLevantado(e) ? FIGURE_HEX.noiseRim : ENEMY_CONFIGS[e.archetype].color;
+}
+
 /** Round volume of a body painted live, in world px around its centre. */
 export function liveVolume(e: EnemyEntity): LiveVolume {
   const half = e.radius * (e.isBoss ? 1.65 : 1.5);
@@ -103,6 +111,7 @@ export function drawEnemyBody(
       radius: e.radius,
       flash: isHitFlash ? 1 : 0,
       tint: fill === ENEMY_CONFIGS[e.archetype].color ? undefined : fill,
+      slump: isLevantado(e) ? LEVANTADO_SLUMP : undefined,
     });
     // An echo is somebody: it wears no trophies.
     if (e.fallenEchoAllyId || pose.pose === 'fall') return;
@@ -118,6 +127,7 @@ export function drawEnemyBody(
   const paint = (target: CanvasRenderingContext2D): void => {
     target.save();
     if (!e.isBoss) compactAround(target, 0, e.radius * FOOT_RATIO);
+    if (isLevantado(e)) target.transform(1, LEVANTADO_SLUMP, LEVANTADO_SLUMP * -0.5, 1, 0, 0);
     drawAggressiveEnemy(target, e, isHitFlash ? HIT_FLASH_HEX : fill, toPlayerX, toPlayerY, place.clock, isHitFlash);
     target.restore();
   };
@@ -148,7 +158,7 @@ export function drawFallingEnemy(ctx: CanvasRenderingContext2D, e: EnemyEntity, 
   ctx.translate(x, y);
   ctx.globalAlpha = Math.max(0, Math.min(1, (1 - state.clock) / (1 - from)));
   const place = { x, y, scaleX: 1, scaleY: 1, clock: 0 };
-  drawEnemyBody(ctx, e, ENEMY_CONFIGS[e.archetype].color, toPlayerX, toPlayerY, place, state.clock * e.maxDeathTimer < FEEL.hitFlash.enemySolidWhiteSec, state);
+  drawEnemyBody(ctx, e, restingFill(e), toPlayerX, toPlayerY, place, state.clock * e.maxDeathTimer < FEEL.hitFlash.enemySolidWhiteSec, state);
   ctx.restore();
   return true;
 }

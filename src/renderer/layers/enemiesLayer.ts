@@ -5,10 +5,12 @@ import { FEEL } from '../../data/feel';
 import { ELITE_AFFIX_MAP } from '../../data/encounters';
 import { computeWaverSignalAlpha, computeWaverSignalJitterX } from '../../core/narrative/echoNamesCues';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
+import { evaluateRiftDoubleBeat } from '../../systems/activeReload';
+import { isLevantado } from '../../systems/corpseRising';
 import { isEchoWavering } from '../../systems/echoWavering';
 import { ACTIVE_ELITE_AFFIX_MAP } from '../../systems/enemyAI/eliteActiveAffixes';
 import { getHudMode } from '../../systems/screenClarity';
-import { drawEnemyBody, drawFallingEnemy, enemyTopPx, resolveEnemyFigure } from '../atlas/enemyBodies';
+import { drawEnemyBody, drawFallingEnemy, enemyTopPx, resolveEnemyFigure, restingFill } from '../atlas/enemyBodies';
 import { computeEnemyVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { drawBossPhaseDome } from './bossTelegraphsLayer';
 import { INK, lerp } from './drawUtils';
@@ -125,14 +127,17 @@ export function drawSingleEnemy(
             ? '#2ea893'
             : e.poisonTimer > 0
               ? '#b8cc2e'
-              : cfg.color;
+              : restingFill(e);
 
     const isWavering = isEchoWavering(e);
     const bodyX = e.recoilKick + (isWavering ? computeWaverSignalJitterX(e.id, effClock) : 0);
     ctx.save();
     if (isWavering) ctx.globalAlpha = computeWaverSignalAlpha(e.id, effClock);
     ctx.translate(bodyX, bob);
-    ctx.scale(e.squashX, e.squashY);
+    // The chest of a Levantado swells in two knocks: nobody is breathing in there.
+    const swell = isLevantado(e) ? 1 + evaluateRiftDoubleBeat(effClock + e.id * 0.37) * 0.09 : 1;
+    const scaleX = e.squashX * swell;
+    ctx.scale(scaleX, e.squashY);
 
     // Distinct Fractured / Exposed vulnerability outline & subtle tint
     if (!isHitFlash && (isFractured || isExposed)) {
@@ -167,7 +172,7 @@ export function drawSingleEnemy(
       ctx.restore();
     }
 
-    const place = { x: drawX + bodyX, y: drawY + bob, scaleX: e.squashX, scaleY: e.squashY, clock: effClock };
+    const place = { x: drawX + bodyX, y: drawY + bob, scaleX, scaleY: e.squashY, clock: effClock };
     drawEnemyBody(ctx, e, bodyColor, world.player.x - drawX, world.player.y - drawY, place, isHitFlash);
     ctx.restore();
 

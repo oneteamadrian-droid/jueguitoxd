@@ -3,6 +3,7 @@ import { tryConsumeRoomCombatHeal } from '../../core/combat/combatCaps';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import type { WeaponMeta } from '../../data/weapons';
+import { cutCorpsesInMeleeArc, isLevantado } from '../corpseRising';
 import { breakOverchargeShieldOnCounter } from '../enemyAI/eliteActiveAffixes';
 import { checkChannelInterruptOnHit } from '../enemyAI/verbCounterplayHooks';
 import { markEnemyDisplaced } from '../systemicInterconnect';
@@ -135,8 +136,10 @@ export function firePrimaryMeleeWeapon(
       if (meta.id === 'reaper_scythe' && step === 2 && !e.dying && e.hp > 0) {
         if (!e.isBoss && e.hp / Math.max(1, e.maxHp) <= 0.22) {
           world.damageEnemy(e, e.hp + 99, nx * 180, ny * 180, false);
-          world.restoreMana(16, true);
-          world.spawnFloatingText(e.x, e.y - 26, '¡SEGADO! +16 MP', '#38bdf8', 'reward', 1.04);
+          if (!isLevantado(e)) {
+            world.restoreMana(16, true);
+            world.spawnFloatingText(e.x, e.y - 26, '¡SEGADO! +16 MP', '#38bdf8', 'reward', 1.04);
+          }
         } else if (e.isBoss) {
           e.fractureTimer = Math.max(e.fractureTimer ?? 0, 3.0);
         }
@@ -147,6 +150,7 @@ export function firePrimaryMeleeWeapon(
       triggerDirectHitRelics(world, player, e, finalDmg, dirX, dirY, bounces, plan.overcharged);
     }
   }
+  cutCorpsesInMeleeArc(world, player, range, arcHalf, 14);
 
   for (let i = 0; i < world.hazards.length; i++) {
     const h = world.hazards[i];

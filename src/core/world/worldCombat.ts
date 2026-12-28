@@ -26,6 +26,7 @@ import { damageArenaBossConstruct } from '../../systems/enemyAI/arenaBossAI';
 import { shatterChronoDomesInBlast, tryBreakArcWeaverAnchor } from '../../systems/enemyAI/voltaicCombatAI';
 import { damageRiftCrystalsInBlast } from '../../systems/corruptedSectors';
 import { onCrucibleEnemyDamaged } from '../../systems/crucibleRuntime';
+import { cutCorpsesInBlast } from '../../systems/corpseRising';
 import { isEchoWavering, isEchoWaverShielded } from '../../systems/echoWavering';
 import { tryOpenSecretWallAt } from './balanceScaling';
 import { finalizeEnemyDeath } from './worldEnemyDeath';
@@ -159,6 +160,7 @@ export function detonateExplosion(
     }
   }
   void enemiesHit;
+  cutCorpsesInBlast(world, x, y, radius);
 
   if (playerSelfDamage > 0 && world.player.hp > 0) {
     const pdx = world.player.x - x;

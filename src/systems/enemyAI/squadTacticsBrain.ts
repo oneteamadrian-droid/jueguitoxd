@@ -11,6 +11,7 @@
 import { ARENA_CONFIG } from '../../core/config';
 import type { EnemyEntity, ObstacleRect, PlayerEntity, RoomLayout } from '../../core/types';
 import type { World } from '../../core/World';
+import { getTacticFlags } from '../../data/levantados';
 import { findSafeArenaPosition } from '../../core/world/worldGeometry';
 import type { PlayerHabitMemory, SquadBrainState } from '../../core/world/runStateStore';
 import {
@@ -220,6 +221,17 @@ function updatePlayerHabitMemory(
   return mem;
 }
 
+/** Order of a Levantado: straight at the player, with no cover, no pincer and no exit to cut. */
+function buildDirectOrder(e: EnemyEntity, player: PlayerEntity, solids: readonly ObstacleRect[]): SquadOrder {
+  return {
+    enemyId: e.id, targetSlot: player.slot, task: 'press_hunt', pincerSlotIndex: 0,
+    pincerAngle: Math.atan2(e.y - player.y, e.x - player.x), desiredX: player.x, desiredY: player.y,
+    coverObstacleIndex: -1, coverState: 'none', peekX: player.x, peekY: player.y, escortAllyId: -1,
+    hasLineOfSight: hasClearLineOfSight(solids, e.x, e.y, player.x, player.y, 4),
+    flushVectorX: 0, flushVectorY: 0, pillarSplitSide: 0, cutExitActive: false,
+  };
+}
+
 function findFlushHazardNearPlayer(world: World, player: PlayerEntity): { x: number; y: number } | null {
   let bestX = 0;
   let bestY = 0;
@@ -296,7 +308,8 @@ function evaluateSquadOrders(world: World, cache: SquadBrainState, dtHabit: numb
     const flankers: EnemyEntity[] = [];
     for (let i = 0; i < squad.length; i++) {
       const e = squad[i];
-      if (isProtectorUnit(e)) protectors.push(e);
+      if (!getTacticFlags(e).flank) cache.orders[e.id] = buildDirectOrder(e, player, solids);
+      else if (isProtectorUnit(e)) protectors.push(e);
       else if (isArtilleryUnit(e)) artillery.push(e);
       else flankers.push(e);
     }

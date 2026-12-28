@@ -1,5 +1,6 @@
 import type { GameController } from '../GameController';
 import { FEEL } from '../../data/feel';
+import { isRoomPacified } from '../../systems/corpseRising';
 import { triggerTactileHaptic, type HapticEventPresetId } from '../../engine/input/hapticsFeedback';
 import {
   ensureAtmosphereRuntime,
@@ -37,7 +38,7 @@ export function syncSoundtrack(ctrl: GameController): void {
     const boss = ctrl.world.getLivingBoss();
     if (ctrl.world.room.isBossRoom && boss) {
       ctrl.audio.setMusicState('boss', biome, boss.bossPhase);
-    } else if (ctrl.world.livingEnemyCount() > 0) {
+    } else if (!isRoomPacified(ctrl.world)) {
       ctrl.audio.setMusicState('combat', biome, false);
     } else {
       ctrl.audio.setMusicState('explore', biome, false);

@@ -5,6 +5,7 @@
 import { HEAL_HEX, PLAYER_SLASH_HEX } from '../../../data/visualPalette';
 import { tryConsumeRoomCombatHeal } from '../../../core/combat/combatCaps';
 import { clampEntityToArena } from '../../../core/World';
+import { isLevantado } from '../../corpseRising';
 import {
   clampClassSkillTarget,
   emitClassAbilityUsed,
@@ -54,7 +55,7 @@ export const executeAbyssStalkerSkill: ClassSkillExecutor = ({
       e.bleedTimer = Math.max(e.bleedTimer ?? 0, 4.2);
       e.markTimer = Math.max(e.markTimer ?? 0, 4.5);
       const res = world.damageEnemy(e, dmg, 0, 0, true);
-      if (wasMarked || res.killed) hitMarkedOrKilled = true;
+      if (wasMarked || (res.killed && !isLevantado(e))) hitMarkedOrKilled = true;
     }
   }
 

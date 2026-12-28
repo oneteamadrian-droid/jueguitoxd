@@ -276,6 +276,14 @@
     { "feature": "Ammunition Drops With Guaranteed Rescue", "file": "src/systems/ammoDrops.ts", "symbol": "dropEnemyAmmo" },
     { "feature": "Ammunition Left by Crates", "file": "src/systems/ammoDrops.ts", "symbol": "dropCrateAmmo" },
     { "feature": "Ammunition Pickup Shapes per Calibre", "file": "src/renderer/layers/ammoPickupArt.ts", "symbol": "drawAmmoPickup" },
-    { "feature": "Ammunition and Reload Shared by the Co-op Host", "file": "src/core/net/ammoNetSync.ts", "symbol": "applyNetPlayerAmmo" }
+    { "feature": "Ammunition and Reload Shared by the Co-op Host", "file": "src/core/net/ammoNetSync.ts", "symbol": "applyNetPlayerAmmo" },
+    { "feature": "Single Rift Room Predicate", "file": "src/core/world/riftRoom.ts", "symbol": "isRiftPresentInRoom" },
+    { "feature": "Bodies That Beat and Get Up at 4.11 s", "file": "src/systems/corpseRising.ts", "symbol": "updateCorpseRisingSystem" },
+    { "feature": "Bodies Cut by Blades and Blasts", "file": "src/systems/corpseRising.ts", "symbol": "cutCorpsesInBlast" },
+    { "feature": "Room Clear Waits for Bodies and Levantados", "file": "src/systems/corpseRising.ts", "symbol": "isRoomPacified" },
+    { "feature": "Beating Bodies in the Co-op Snapshot", "file": "src/engine/net/corpseNetCodec.ts", "symbol": "encodeCorpsesWire" },
+    { "feature": "Beating Bodies Drawn as Floor Remains", "file": "src/renderer/layers/combatRemainsLayer.ts", "symbol": "syncBeatingBodies" },
+    { "feature": "Rift Room Lamps Beat Twice on Entry", "file": "src/renderer/layers/riftLightCues.ts", "symbol": "readRiftEntryPulse" },
+    { "feature": "Knocks of Bodies and Levantados", "file": "src/core/narrative/corpseCues.ts", "symbol": "syncCorpseAudioFrame" }
   ]
 }

@@ -9,6 +9,7 @@ import { onEnemyKilledRelics } from '../../systems/relicCombatHooks';
 import { onClassSkillEnemyKilled } from '../../systems/skills/skillCombatHooks';
 import { onEquipmentEnemyKilled } from '../../systems/rpg/equipmentCombatHooks';
 import { onSynergyEnemyKilled } from '../../systems/synergyCombatHooks';
+import { isLevantado, settleLevantadoDeath, tryLeaveBeatingCorpse } from '../../systems/corpseRising';
 import { onDecisionEnemyKilled } from '../../systems/decisionNodeEffects';
 import { onRivalHunterKilled } from '../../systems/factionWorldState';
 import { getEchoNameId, tryHoldEchoDeath } from '../../systems/echoWavering';
@@ -27,6 +28,7 @@ import { spawnBalancedEnemyGoldDrops } from './balanceScaling';
  * Finalizes an enemy's death exactly once: marks `dying`, releases attack tokens,
  * records codex/boss progress, emits death effects/explosions/hooks, and spawns drops.
  * A named echo wavers first: the call then returns with the enemy still alive (`dying === false`).
+ * A Levantado was already killed once: it settles on the floor and grants nothing.
  */
 export function finalizeEnemyDeath(
   world: World,
@@ -44,6 +46,12 @@ export function finalizeEnemyDeath(
     enemy.hasAttackToken = false;
     world.activeAttackTokens = Math.max(0, world.activeAttackTokens - 1);
   }
+  if (isLevantado(enemy)) {
+    settleLevantadoDeath(world, enemy);
+    return;
+  }
+  // Before the kill hooks: a blast set off by this death also cuts the body.
+  tryLeaveBeatingCorpse(world, enemy);
   if (enemy.isBoss) {
     world.route.bossesDefeated += 1;
     if (enemy.bossArchetype) recordCodexDiscovery('bosses', enemy.bossArchetype);

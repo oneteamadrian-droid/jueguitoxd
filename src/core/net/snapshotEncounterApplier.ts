@@ -1,9 +1,10 @@
 /**
  * Guest hydration for encounter state: reinforcement telegraphs, the Act 1 squad ally, Fallen Echoes, Echo Names,
- * null rings and death echoes. The host is the authority, so anything missing from a snapshot is cleared.
+ * bodies about to rise, null rings and death echoes. The host is the authority, so anything missing from a snapshot is cleared.
  */
 import type { AdaptiveInterpolator } from '../../engine/net/netInterpolation';
 import { createDefaultFallenEchoRunState } from '../../systems/fallenEchoSystem';
+import { resolveEnemyFaction } from '../../systems/corpseRising';
 import { createSquadAllyEntity } from '../../systems/squadAllySystem';
 import { ensureEchoNamesRunState } from '../../systems/echoNamesSystem';
 import type { NetWorldSnapshot } from '../types';
@@ -22,6 +23,9 @@ export function applyNetEncounterSnapshot(
   applyFallenEcho(world, snap);
   if (snap.namePlate) ensureEchoNamesRunState(world).plate = { ...snap.namePlate };
   else if (world.runtime.echoNames) world.runtime.echoNames.plate = null;
+
+  // Rising is the host's: a guest never uses the health or the speed of a body.
+  world.runtime.risingCorpses = (snap.risingCorpses ?? []).map((c) => ({ ...c, maxHp: 0, baseSpeed: 0 }));
 
   world.runtime.nullRings = (snap.nullRings ?? []).map((r) => ({
     id: r.id,
@@ -81,6 +85,8 @@ function applyFallenEcho(world: World, snap: NetWorldSnapshot): void {
     enemy.fallenEchoAllyId = src.fallenEchoAllyId;
     enemy.fallenEchoState = src.fallenEchoState ? { ...src.fallenEchoState } : undefined;
     enemy.echoName = src.echoName ? { ...src.echoName } : undefined;
+    enemy.risenFromCorpseId = src.risenFromCorpseId;
+    enemy.faction = resolveEnemyFaction(enemy);
   }
   const charges = snap.fallenEchoCharges ?? [];
   if (charges.length > 0) world.runtime.fallenEcho ??= createDefaultFallenEchoRunState();

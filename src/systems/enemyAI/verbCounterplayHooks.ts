@@ -22,6 +22,7 @@ import { onSynergyParrySuccess } from '../synergyCombatHooks';
 import { isEnemyChannelingT3, tryInterruptEnemyChannel } from '../telegraphSystem';
 import { markEnemyDisplaced } from '../systemicInterconnect';
 import { damageRegionSecretWallInBlast } from '../worldRegionCollision';
+import { cutCorpsesInBlast } from '../corpseRising';
 import { PARRY_CONFIG } from '../weapons/combatCommitmentAndParry';
 import { normalizeAngleDiff } from '../weapons/weaponBallistics';
 import { capWeaponCooldown } from '../weapons/weaponStats';
@@ -405,6 +406,7 @@ export function detonateVolatileHuskBlast(world: World, husk: EnemyEntity): void
     world.damageEnemy(ally, dmg, nx * 240, ny * 240, false);
     if (!ally.dying) markEnemyDisplaced(world, ally, 'volatile_husk', world.player.slot);
   }
+  cutCorpsesInBlast(world, x, y, radius);
 
   // 2. T2 2-HP threat against players in radius
   for (const victim of world.playersInCircle(x, y, radius + 10)) {

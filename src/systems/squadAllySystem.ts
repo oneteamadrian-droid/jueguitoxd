@@ -25,14 +25,16 @@ import { emitCombatPresentationFx } from '../core/net/combatPresentationFx';
 import type { EnemyEntity } from '../core/types';
 import { clampEntityToArena, resolveCircleVsRect, type World } from '../core/World';
 import { getNarrativeMemory, updateNarrativeMemory } from '../core/save/worldSaveStore';
+import type { FactionMember } from '../core/factionTypes';
 import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
 import { SeededRng } from '../engine/SeededRng';
+import { cutCorpsesInBlast } from './corpseRising';
 import { isEchoWavering } from './echoWavering';
 import { isHeavyTelegraphedEnemyProjectile } from './synergyDeployableNetwork';
 
 export type SquadBreachDecisionOutcome = 'pending' | 'preserved' | 'sacrificed';
 
-export interface SquadAllyEntity {
+export interface SquadAllyEntity extends FactionMember {
   id: SquadAllyId;
   x: number;
   y: number;
@@ -93,6 +95,7 @@ export function createSquadAllyEntity(id: SquadAllyId, x: number, y: number): Sq
   const def = SQUAD_ALLY_MAP[id];
   return {
     id,
+    faction: 'pacto',
     x,
     y,
     prevX: x,
@@ -122,6 +125,7 @@ export function sanitizeSquadAllyRunState(raw: unknown): SquadAllyRunState | nul
     const y = typeof rawAlly.y === 'number' && Number.isFinite(rawAlly.y) ? rawAlly.y : 0;
     activeAlly = {
       id: rawAlly.id,
+      faction: 'pacto',
       x,
       y,
       prevX: x,
@@ -337,6 +341,7 @@ function sweepIlsaShieldPulse(world: World, ally: SquadAllyEntity): number {
 
 function detonateTeoSatchelCharge(world: World, charge: SquadSatchelCharge): void {
   emitCombatPresentationFx(world, { type: 'ally_blast', x: charge.targetX, y: charge.targetY, radius: charge.radius });
+  cutCorpsesInBlast(world, charge.targetX, charge.targetY, charge.radius);
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
     if (e.dying || e.hp <= 0 || isEchoWavering(e)) continue;
