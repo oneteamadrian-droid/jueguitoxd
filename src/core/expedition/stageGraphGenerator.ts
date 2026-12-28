@@ -4,6 +4,7 @@
  * Uses an isolated map RNG (`${seed}:act:${actId}:stage:${stageIndex}:graph`) — never consumes combat/loot RNG.
  */
 import type { BossArchetypeId, ExitDirection, RoomNpcKind } from '../types';
+import type { Act1StoryRoomId } from '../../data/act1StoryRooms';
 import { getCampaignActById, type CampaignActId } from '../../data/campaignActs';
 import {
   getExpeditionStageDef,
@@ -51,6 +52,8 @@ export interface StageGraphNode {
   doorRewardClaimed?: boolean;
   /** Fixed encounter booked for this node (`systems/stalkRoom.ts`, `systems/duelRoom.ts`). Absent in older saves. */
   encounterKind?: 'acecho' | 'duelo';
+  /** Act 1 story room booked for a `historia` node (`systems/storyRoomSystem.ts`). Absent in older saves. */
+  storyRoomId?: Act1StoryRoomId;
   visited: boolean;
   cleared: boolean;
 }
@@ -289,7 +292,8 @@ export function validateStageGraph(graph: StageGraph): StageGraphValidation {
   const nodeCount = allNodes.length;
   const act = getCampaignActById(graph.actId);
 
-  if (nodeCount < 6 || nodeCount > 8) errors.push(`Expected 6-8 nodes, got ${nodeCount}`);
+  const maxAllowedNodes = allNodes.some((n) => n.kind === 'historia') ? 9 : 8;
+  if (nodeCount < 6 || nodeCount > maxAllowedNodes) errors.push(`Expected 6-${maxAllowedNodes} nodes, got ${nodeCount}`);
   const start = graph.nodes[graph.startNodeId];
   const exit = graph.nodes[graph.exitNodeId];
   if (!start || start.kind !== 'start') errors.push('Missing valid start node');

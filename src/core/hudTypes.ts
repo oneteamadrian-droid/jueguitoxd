@@ -137,6 +137,8 @@ export interface HudSnapshot {
   nearWeaponDrop: WeaponId | null;
   /** A wavering echo is within recognition reach (shows the touch hold button). */
   nearWaveringEcho?: boolean;
+  /** Short diegetic `[E]` label when standing beside an Act 1 story room interactable. */
+  nearStoryPrompt?: string | null;
   gashaponMessage: string;
   score: number;
   bestScore: number;

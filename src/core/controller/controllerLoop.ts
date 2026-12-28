@@ -20,6 +20,7 @@ import { settleSquadAllyBandage } from '../../systems/squadAllyWounds';
 import { syncCorpseAudioFrame } from '../narrative/corpseCues';
 import { syncLampAudioFrame } from '../narrative/lampCues';
 import { syncStalkAudioFrame } from '../narrative/stalkCues';
+import { syncStoryRoomAudioFrame } from '../narrative/storyRoomCues';
 import { syncEchoNamesAudioFrame } from '../narrative/echoNamesCues';
 import { syncTruceAudioFrame } from '../narrative/truceCues';
 import { syncMareaBreathAudioFrame } from '../../engine/audio/sfxMareaBreath';
@@ -241,6 +242,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
   syncCorpseAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   syncLampAudioFrame(ctrl.world, ctrl.audio, phase === 'playing');
   syncStalkAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
+  syncStoryRoomAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   const echoWavering = syncEchoNamesAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   if (phase === 'playing') {
     const me = ctrl.world.getLocalPlayer();

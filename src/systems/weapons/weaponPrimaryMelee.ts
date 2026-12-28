@@ -17,6 +17,7 @@ import { decoratePlayerProjectile, prepareShotWithRelics } from '../relicCombatH
 import { MP_ECONOMY_CONFIG, openStrictParryWindow } from './combatCommitmentAndParry';
 import { damageRegionSecretWallInBlast } from '../worldRegionCollision';
 import { normalizeAngleDiff } from './weaponBallistics';
+import { tryHitStoryRoomTargetWithArc } from '../storyRoomSystem';
 import { triggerDirectHitRelics } from './weaponChargeAndBeam';
 import { getEffectiveWeaponBaseCooldown, getEffectiveWeaponBaseDamage, setWeaponCooldown } from './weaponStats';
 
@@ -83,6 +84,7 @@ export function firePrimaryMeleeWeapon(
 
   let hits = 0;
   let firstHitEnemy: EnemyEntity | null = null;
+  tryHitStoryRoomTargetWithArc(world, player.x, player.y, player.aimAngle, range, arcHalf);
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
     if (e.dying) continue;

@@ -24,6 +24,7 @@ import type { CrucibleRunSavePayload } from '../crucibleEndgameTypes';
 import type { SquadAllyRunState } from '../../systems/squadAllyTypes';
 import type { FallenEchoRunState } from '../../systems/fallenEchoSystem';
 import type { Act1RoomsRunState } from '../../systems/act1RoomsSystem';
+import type { StoryRoomsRunState } from '../../systems/storyRoomPersistence';
 
 export const RUN_SAVE_SCHEMA_VERSION = 1 as const;
 export const RUN_SAVE_STORAGE_KEY = 'jueguitoxd.runSuspend.v1';
@@ -139,4 +140,6 @@ export interface RunSuspendSaveV1 {
   fallenEcho?: FallenEchoRunState | null;
   /** Optional Act 1 recorded rooms progress (backward-compatible). */
   act1Rooms?: Act1RoomsRunState | null;
+  /** Optional Act 1 story rooms progress (backward-compatible). */
+  storyRooms?: StoryRoomsRunState | null;
 }

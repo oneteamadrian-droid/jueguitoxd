@@ -27,6 +27,7 @@ import { reviveSquadAllyOnRoomClear } from '../../systems/squadAllyWounds';
 import { joinReyes, placeReyes } from '../../systems/reyesSystem';
 import { reserveDuelRooms } from '../../systems/duelRoom';
 import { reserveStalkRoom } from '../../systems/stalkRoom';
+import { onStoryRoomEntered, reserveStoryRoom } from '../../systems/storyRoomSystem';
 import { reserveTruceRoom } from '../../systems/truceSystem';
 import { hasPendingCombatWaves } from '../../systems/waveDirector';
 import { ARENA_CONFIG } from '../config';
@@ -224,8 +225,14 @@ export function enterStageNode(
     layout.roomInStage = Math.max(1, visitedCount);
     layout.roomsInCurrentStage = graph.nodeOrder.length;
     world.room = layout;
-    world.spawnRoomHazards();
-    world.spawnRoomTraps();
+    if (node.kind === 'historia') {
+      world.hazards = [];
+      world.biomeTraps = [];
+      world.runtime.tacticalProps.props = [];
+    } else {
+      world.spawnRoomHazards();
+      world.spawnRoomTraps();
+    }
     initAmbientMotes(world);
     if (isPeacefulStageNodeKind(node.kind)) {
       world.enemies = [];
@@ -253,6 +260,7 @@ export function enterStageNode(
   world.syncStagePet(graph.stageIndex);
   if (isStageStart && world.pet) world.pet.healUsedThisStage = false;
   placeSquadSafelyAtEntry(world);
+  if (node.kind === 'historia') onStoryRoomEntered(world);
   applyDecisionRoomEntryEffects(world);
   if (!isStageStart && !world.room.exitGate.unlocked) activatePendingRoomEcho(world);
   return true;
@@ -272,6 +280,7 @@ export function beginStageExpedition(
   reserveTruceRoom(world, graph);
   reserveStalkRoom(world, graph);
   reserveDuelRooms(world, graph);
+  reserveStoryRoom(world, graph);
   world.runtime.reyes = null;
   world.runtime.yhara = null;
   world.runtime.stageGraph = graph;

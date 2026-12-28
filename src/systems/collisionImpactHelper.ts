@@ -25,6 +25,7 @@ import { onCruciblePrismaAstilladoBounce } from './crucibleRuntime';
 import { tryBreakArcWeaverAnchor } from './enemyAI/voltaicCombatAI';
 import { isTruceComrade } from './truceState';
 import { isEnemyAutoTargetable, isEnemyPassiveDamageTarget } from './enemyTargetability';
+import { tryHitStoryRoomTargetWithSegment } from './storyRoomSystem';
 
 export function segmentIntersectsCircle(
   x1: number,
@@ -119,6 +120,11 @@ export function resolveProjectileEnvironmentImpact(
   if (resolveWorldRegionProjectileCollision(world, proj)) return true;
 
   if (proj.owner === 'player') {
+    const isDirectPlayerShot = proj.kind !== 'pet_bolt' && proj.kind !== 'pet_frost' && !proj.derived;
+    if (isDirectPlayerShot && tryHitStoryRoomTargetWithSegment(world, proj.prevX, proj.prevY, proj.x, proj.y, proj.radius)) {
+      if (proj.pierceLeft > 0) proj.pierceLeft -= 1;
+      else { world.projectiles.release(proj); return true; }
+    }
     if (tryBreakArcWeaverAnchor(world, proj.x, proj.y, proj.radius, proj.ownerSlot)) {
       if (proj.pierceLeft > 0) proj.pierceLeft -= 1;
       else { world.projectiles.release(proj); return true; }

@@ -107,6 +107,10 @@ export function bindRadioCommEvents(ctrl: GameController, state: ControllerState
     transmit(ctrl, state, 'fallen_echo_spawn', currentAct(ctrl), allyId);
   });
   ctrl.bus.on('act1RoomCue', ({ cue }) => {
+    if (cue === 'act1_story_radio_off') {
+      silenceRadio(ctrl, state);
+      return;
+    }
     transmit(ctrl, state, cue);
   });
   // In the clean HUD a voice in the room only shows while the radio is quiet: the shout has to be read.
