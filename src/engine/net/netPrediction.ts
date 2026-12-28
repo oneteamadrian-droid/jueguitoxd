@@ -7,6 +7,7 @@ import {
 import type { PlayerEntity, PlayerInputCommand } from '../../core/types';
 import { getEffectiveDashCooldown } from '../../systems/RelicSystem';
 import { getExpandedRelicStats, hasAnchorRule } from '../../systems/relicExpandedHooks';
+import { stepMovementInertia } from '../../systems/movementFeel';
 
 const DASH_DURATION = 0.14;
 const MAX_PENDING_INPUTS = 128;
@@ -100,9 +101,9 @@ export function simulatePredictedStep(
     const relicSpeedMult = 1 + getExpandedRelicStats(player).moveSpeedPct + rpgMove;
     const targetVx = input.moveX * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor * commitFactor;
     const targetVy = input.moveY * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor * commitFactor;
-    const accel = 1 - Math.exp(-18 * dt);
-    player.vx += (targetVx - player.vx) * accel;
-    player.vy += (targetVy - player.vy) * accel;
+    const step = stepMovementInertia(player.vx, player.vy, targetVx, targetVy, dt);
+    player.vx = step.vx;
+    player.vy = step.vy;
   }
 
   player.x += player.vx * dt;

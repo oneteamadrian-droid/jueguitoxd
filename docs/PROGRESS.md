@@ -2,14 +2,15 @@
 
 ## Retomar aquí
 
-- **Hecho:** entrega 1 de [ROADMAP.md](ROADMAP.md), la pantalla limpia. HUD casi vacío por defecto (el completo queda en Ajustes), una sola marca por ataque, voces como subtítulos, título en la mesa de Mara y Taquilla en el Hub con clase, equipo y aspecto.
-- **Entrega 2, hecha:** medido en la Radeon 780M del dueño. En el combate cargado, sala y personajes bajan de 14,8 a 7,7 ms por fotograma. Se pasa el dibujo a la gráfica: [DIBUJO_GPU.md](design/DIBUJO_GPU.md).
-- **Entrega 2b, primer PR:** `?renderer=gpu` dibuja en la gráfica el combate completo, jefes y telegrafías incluidos. El juego sigue abriendo el híbrido. De paso, el híbrido ya no se descoloca al cambiar el tamaño de la ventana.
-- **Entrega 2b, segundo PR (en curso):** `?medir=sala` compara `hybrid` frente a `?renderer=gpu` en la misma semilla (`404`, sala 4), en combate normal (10 enemigos) y cargado (35), con botón «Copiar resultado» y veredicto frente a los 16,6 ms en p95. Se borra el prototipo viejo del spike; `hybrid` sigue siendo el predeterminado.
-- **Sigue:** medir en la Radeon 780M del dueño y, según el resultado, recortar lo que sobre o pasar al tercer PR (Hub, regiones y cambio de predeterminado).
-- **Sin comprobar jugando:** nadie ha visto aún el título, la Taquilla ni el HUD limpio en pantalla, tampoco en móvil. Falta una partida cooperativa con las marcas nuevas.
+- **Hecho:** entrega 1 (pantalla limpia), entrega 2 (medida GPU en [DIBUJO_GPU.md](design/DIBUJO_GPU.md)), entrega 2b parcial (`?renderer=gpu` en combate y `?medir=sala` comparando `hybrid` frente a GPU; `hybrid` sigue siendo el predeterminado), y **entrega 3 («Todo pesa»)**:
+  - Tabla única de impacto para las 32 armas (`weaponImpactTable.ts`): fogonazo blanco cálido que ilumina la sala, retroceso direccional en cuerpo y cámara, golpe de congelación reservado a escopeta, cuerpo a cuerpo, parry y remates, y familias Balística (Ligera/Pesada/Explosiva) frente a Energía y Filo.
+  - Restos en el suelo con tope fijo y desgaste de cobertura (`combatRemainsLayer.ts` + `combatPhysicsDebrisLayer.ts`): casquillos/astillas que caen en ~0,5 s, sangre oscura con anillo fijo, siluetas caídas planas, equipo soltado y desconchones en muros y pilares, más ajuste de «Reducir sangre» en Ajustes.
+  - Movimiento con peso (`movementFeel.ts`) y recarga con decisión `[R]` (`activeReload.ts`): frenada con inercia, aterrizaje de dash y barra diegética sobre Tres que acorta/refuerza en el punto justo, alarga al fallar y sincroniza el latido en dos golpes en zonas con Grieta.
+  - Cámara por momento (`cameraMood.ts`: exploración, terror, escuadra, horda y punto de quiebre, congelada durante ataques que haya que esquivar) y paleta del Acto 1 en hormigón mojado azul grisáceo con ámbar de lámpara como único color fuerte. Todo dibuja por las capas existentes (`hybrid` y `?renderer=gpu`).
+- **Sigue:** consolidación C1 (unificar duplicados, borrar código muerto, cerrar avisos del dueño y ajustar documentos) y completar el cierre de 2b tras medir en la Radeon 780M.
+- **Sin comprobar jugando:** el dueño aún no ha probado en partida real la pantalla limpia, el peso del disparo/recarga `[R]`, la paleta ámbar del Acto 1 ni `?renderer=gpu` en la Radeon 780M. Falta una partida cooperativa con las marcas nuevas.
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 2 de 3 entregas.
+- **Contador de consolidación:** 3 de 3 entregas (toca C1).
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 

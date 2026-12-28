@@ -5,6 +5,7 @@ import type { World } from '../../core/World';
 import { STINGER_WEAPON_BALANCE } from '../../data/balance';
 import { FEEL } from '../../data/feel';
 import { RELIC_MAP } from '../../data/relics';
+import { getWeaponImpact } from '../../data/weaponImpactTable';
 import {
   canSpawnRelicProjectile,
   getEffectiveFireCooldown,
@@ -26,13 +27,13 @@ import {
 
 export type CoreWeaponId = 'flick' | 'shotgun' | 'sniper' | 'plasma' | 'rocket' | 'stinger';
 
-function applyShotSquash(player: PlayerEntity, weapon: keyof typeof FEEL.squash.playerShot): void {
-  const s = FEEL.squash.playerShot[weapon];
-  player.squashX = s.x;
-  player.squashY = s.y;
-  player.scaleX = s.x;
-  player.scaleY = s.y;
-  player.recoilKick = s.recoil;
+function applyShotSquash(player: PlayerEntity, weapon: CoreWeaponId): void {
+  const s = getWeaponImpact(weapon);
+  player.squashX = s.squashX;
+  player.squashY = s.squashY;
+  player.scaleX = s.squashX;
+  player.scaleY = s.squashY;
+  player.recoilKick = s.recoilKick;
 }
 
 function tryBeginCoreShot(
@@ -103,7 +104,8 @@ function fireFlickWeapon({ world, player, meta, dirX, dirY, muzzleX, muzzleY, bo
   setWeaponCooldown(player, 'flick', cd);
   commitRangedShotAfterFire(player, 'flick', cd);
   applyShotSquash(player, 'flick');
-  world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, plan.overcharged ? '#fbbf24' : '#38bdf8', plan.overcharged ? 28 : 20, 0.075);
+  const impact = getWeaponImpact('flick');
+  world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, plan.overcharged ? '#fbbf24' : impact.flashColor, plan.overcharged ? impact.flashRadius + 8 : impact.flashRadius, impact.flashLifeSec, 'flick');
   world.spawnDirectionalParticles(muzzleX, muzzleY, dirX, dirY, plan.overcharged ? '#fde047' : '#bae6fd', 5, 195);
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: 'flick' });
 }
@@ -134,9 +136,10 @@ function fireShotgunWeapon({ world, player, meta, dirX, dirY, muzzleX, muzzleY, 
   setWeaponCooldown(player, 'shotgun', cd);
   commitRangedShotAfterFire(player, 'shotgun', cd);
   applyShotSquash(player, 'shotgun');
-  player.vx -= dirX * FEEL.knockback.shotgunRecoil * plan.commit.recoilMult;
-  player.vy -= dirY * FEEL.knockback.shotgunRecoil * plan.commit.recoilMult;
-  world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, plan.overcharged ? '#fbbf24' : '#fb923c', 34, 0.1);
+  const impact = getWeaponImpact('shotgun');
+  player.vx -= dirX * impact.bodyPushSpeed * plan.commit.recoilMult;
+  player.vy -= dirY * impact.bodyPushSpeed * plan.commit.recoilMult;
+  world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, plan.overcharged ? '#fbbf24' : impact.flashColor, impact.flashRadius, impact.flashLifeSec, 'shotgun');
   // Close-range breach shock: fractures enemy shields/armor directly in front of the muzzle
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
@@ -182,7 +185,8 @@ function firePlasmaWeapon({ world, player, meta, dirX, dirY, muzzleX, muzzleY, b
   setWeaponCooldown(player, 'plasma', cd);
   commitRangedShotAfterFire(player, 'plasma', cd);
   applyShotSquash(player, 'plasma');
-  world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, plan.overcharged ? '#fbbf24' : '#c084fc', 26, 0.09);
+  const impact = getWeaponImpact('plasma');
+  world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, plan.overcharged ? '#fbbf24' : impact.flashColor, impact.flashRadius, impact.flashLifeSec, 'plasma');
   world.spawnDirectionalParticles(muzzleX, muzzleY, dirX, dirY, '#d8b4fe', 8, 225);
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: 'plasma' });
 }
@@ -307,10 +311,11 @@ function fireSniperWeapon({ world, player, meta, snap, dirX, dirY, muzzleX, muzz
   setWeaponCooldown(player, 'sniper', cd);
   commitRangedShotAfterFire(player, 'sniper', cd);
   applyShotSquash(player, 'sniper');
-  player.vx -= dirX * FEEL.knockback.sniperRecoil * plan.commit.recoilMult;
-  player.vy -= dirY * FEEL.knockback.sniperRecoil * plan.commit.recoilMult;
+  const impact = getWeaponImpact('sniper');
+  player.vx -= dirX * impact.bodyPushSpeed * plan.commit.recoilMult;
+  player.vy -= dirY * impact.bodyPushSpeed * plan.commit.recoilMult;
 
-  world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, '#fbbf24', 36, 0.11);
+  world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, impact.flashColor, impact.flashRadius, impact.flashLifeSec, 'sniper');
   world.spawnBeamFlash(muzzleX, muzzleY, endX, endY, '#fbbf24', plan.overcharged ? 9.5 : 6.5, 0.2);
   world.spawnParticles(endX, endY, '#fef08a', 12, 230, [2, 4.4]);
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: 'sniper' });
@@ -346,9 +351,10 @@ function fireRocketWeapon({ world, player, meta, dirX, dirY, muzzleX, muzzleY }:
   setWeaponCooldown(player, 'rocket', cd);
   commitRangedShotAfterFire(player, 'rocket', cd);
   applyShotSquash(player, 'rocket');
-  player.vx -= dirX * FEEL.knockback.rocketRecoil * plan.commit.recoilMult;
-  player.vy -= dirY * FEEL.knockback.rocketRecoil * plan.commit.recoilMult;
-  world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, PLAYER_ROCKET_HEX, 30, 0.1);
+  const impact = getWeaponImpact('rocket');
+  player.vx -= dirX * impact.bodyPushSpeed * plan.commit.recoilMult;
+  player.vy -= dirY * impact.bodyPushSpeed * plan.commit.recoilMult;
+  world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, impact.flashColor, impact.flashRadius, impact.flashLifeSec, 'rocket');
   world.spawnDirectionalParticles(muzzleX, muzzleY, -dirX, -dirY, '#fdba74', 10, 195);
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: 'rocket' });
 }
@@ -386,7 +392,8 @@ function fireStingerWeapon({ world, player, meta, dirX, dirY, muzzleX, muzzleY, 
   setWeaponCooldown(player, 'stinger', cd);
   commitRangedShotAfterFire(player, 'stinger', cd);
   applyShotSquash(player, 'stinger');
-  world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, plan.overcharged ? '#fbbf24' : '#e879f9', 22, 0.07);
+  const impact = getWeaponImpact('stinger');
+  world.spawnMuzzleFlash(muzzleX, muzzleY, player.aimAngle, plan.overcharged ? '#fbbf24' : impact.flashColor, impact.flashRadius, impact.flashLifeSec, 'stinger');
   world.spawnDirectionalParticles(muzzleX, muzzleY, dirX, dirY, '#f5d0fe', 6, 210);
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: player.aimAngle, weapon: 'stinger' });
 }

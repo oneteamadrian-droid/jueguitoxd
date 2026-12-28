@@ -10,6 +10,7 @@
  *   clamped to `1.0..1.06`, decaying smoothly over `0.28s`, disabled under `reducedMotion`.
  */
 import type { WeaponId } from '../core/types';
+import { getCombatRecoilPx } from '../data/weaponImpactTable';
 import type { Camera } from '../engine/Camera';
 
 export const CAMERA_CHOREOGRAPHY_CONFIG = {
@@ -52,6 +53,9 @@ export interface CombatCameraChoreographyState {
   zoomPeakBoost: number;
   zoomTimerSec: number;
   zoomScale: number;
+  moodZoomMult: number;
+  focusOffsetX: number;
+  focusOffsetY: number;
   readonly resolvedView: CombatCameraView;
 }
 
@@ -60,6 +64,10 @@ export interface CombatCameraStepInput {
   readonly aimDirX: number;
   readonly aimDirY: number;
   readonly aimWeight?: number;
+  readonly lookAheadRateOverride?: number;
+  readonly moodZoomMult?: number;
+  readonly focusOffsetX?: number;
+  readonly focusOffsetY?: number;
   readonly isHub: boolean;
   readonly reducedMotion: boolean;
   readonly shakeScale?: number;
@@ -80,6 +88,9 @@ export function createCombatCameraChoreographyState(): CombatCameraChoreographyS
     zoomPeakBoost: 0,
     zoomTimerSec: 0,
     zoomScale: CAMERA_CHOREOGRAPHY_CONFIG.minZoomScale,
+    moodZoomMult: 1.0,
+    focusOffsetX: 0,
+    focusOffsetY: 0,
     resolvedView: {
       aimX: 0,
       aimY: 0,
@@ -104,44 +115,16 @@ export function resetCombatCameraChoreography(state: CombatCameraChoreographySta
   state.zoomPeakBoost = 0;
   state.zoomTimerSec = 0;
   state.zoomScale = CAMERA_CHOREOGRAPHY_CONFIG.minZoomScale;
+  state.moodZoomMult = 1.0;
+  state.focusOffsetX = 0;
+  state.focusOffsetY = 0;
 }
 
-/** Resolves tactile directional recoil strength (4-12px) for weapons, melee, and parries. */
+/** Resolves tactile directional recoil strength (4-12px) from the unified weapon impact table. */
 export function resolveWeaponRecoilStrengthPx(
   source: WeaponId | 'melee' | 'hammer' | 'parry',
 ): number {
-  switch (source) {
-    case 'sniper':
-    case 'railgun':
-    case 'rocket':
-    case 'brimstone_eye':
-    case 'singularity':
-      return 11.5;
-    case 'furnace_hammer':
-    case 'hammer':
-      return 10.0;
-    case 'shotgun':
-    case 'hive_launcher':
-    case 'clockwork_bomb':
-      return 9.0;
-    case 'parry':
-      return 8.5;
-    case 'melee':
-    case 'rust_cleaver':
-    case 'voltaic_katana':
-    case 'cryo_halberd':
-    case 'reaper_scythe':
-      return 6.0;
-    case 'flick':
-    case 'plasma':
-    case 'stinger':
-    case 'flamethrower':
-    case 'beam_laser':
-    case 'prism_matrix':
-      return 4.5;
-    default:
-      return 6.5;
-  }
+  return getCombatRecoilPx(source);
 }
 
 /**
@@ -247,9 +230,18 @@ export function stepCombatCameraChoreography(
       targetLookY = (input.aimDirY / aimLen) * dist;
     }
   }
-  const lookBlend = 1 - Math.exp(-dt * CAMERA_CHOREOGRAPHY_CONFIG.lookAheadDampRate);
+  const lookRate = clampFinite(
+    input.lookAheadRateOverride ?? CAMERA_CHOREOGRAPHY_CONFIG.lookAheadDampRate,
+    2.0,
+    18.0,
+    CAMERA_CHOREOGRAPHY_CONFIG.lookAheadDampRate,
+  );
+  const lookBlend = 1 - Math.exp(-dt * lookRate);
   state.lookAheadX += (targetLookX - state.lookAheadX) * lookBlend;
   state.lookAheadY += (targetLookY - state.lookAheadY) * lookBlend;
+  state.moodZoomMult = input.isHub ? 1.0 : clampFinite(input.moodZoomMult ?? 1.0, 0.88, 1.12, 1.0);
+  state.focusOffsetX = input.isHub ? 0 : clampFinite(input.focusOffsetX ?? 0, -140, 140, 0);
+  state.focusOffsetY = input.isHub ? 0 : clampFinite(input.focusOffsetY ?? 0, -140, 140, 0);
   const lookMag = Math.hypot(state.lookAheadX, state.lookAheadY);
   if (lookMag > CAMERA_CHOREOGRAPHY_CONFIG.hardMaxLookAheadPx) {
     const ratio = CAMERA_CHOREOGRAPHY_CONFIG.hardMaxLookAheadPx / lookMag;
@@ -302,9 +294,9 @@ export function resolveCombatCameraView(
 ): CombatCameraView {
   const baseZoom = Math.max(0.5, Number.isFinite(camera.zoom) ? camera.zoom : 1);
   const view = state.resolvedView;
-  view.aimX = (Number.isFinite(camera.x) ? camera.x : 0) + state.lookAheadX;
-  view.aimY = (Number.isFinite(camera.y) ? camera.y : 0) + state.lookAheadY;
-  view.zoom = Math.max(0.5, baseZoom * state.zoomScale);
+  view.aimX = (Number.isFinite(camera.x) ? camera.x : 0) + state.lookAheadX + state.focusOffsetX;
+  view.aimY = (Number.isFinite(camera.y) ? camera.y : 0) + state.lookAheadY + state.focusOffsetY;
+  view.zoom = Math.max(0.5, baseZoom * state.zoomScale * state.moodZoomMult);
   view.shakeX = (Number.isFinite(camera.shakeX) ? camera.shakeX : 0) + state.recoilX;
   view.shakeY = (Number.isFinite(camera.shakeY) ? camera.shakeY : 0) + state.recoilY;
   view.lookAheadX = state.lookAheadX;

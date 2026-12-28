@@ -28,6 +28,8 @@ import type { VoltaicCombatRuntimeState } from '../../systems/enemyAI/voltaicCom
 import type { SquadAllyRunState } from '../../systems/squadAllySystem';
 import type { FallenEchoRunState } from '../../systems/fallenEchoSystem';
 import type { Act1RoomsRunState } from '../../systems/act1RoomsSystem';
+import type { ActiveReloadState } from '../../systems/activeReload';
+import type { MovementFeelRuntime } from '../../systems/movementFeel';
 import type { EchoNamesRunState } from '../narrative/echoNameTypes';
 
 export interface WorldPropRuntime {
@@ -95,6 +97,8 @@ export interface RunStateStore {
   fallenEcho: FallenEchoRunState | null;
   echoNames: EchoNamesRunState | null;
   act1Rooms: Act1RoomsRunState | null;
+  movementFeelBySlot: Record<number, MovementFeelRuntime>;
+  activeReloadBySlot: Record<number, ActiveReloadState>;
   nextEntityId: number;
   nextLogId: number;
 }
@@ -167,6 +171,8 @@ export function createRunStateStore(): RunStateStore {
     fallenEcho: null,
     echoNames: null,
     act1Rooms: null,
+    movementFeelBySlot: {},
+    activeReloadBySlot: {},
     nextEntityId: 1,
     nextLogId: 1,
   };
@@ -198,6 +204,8 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.fallenEcho = null;
   store.echoNames = null;
   store.act1Rooms = null;
+  store.movementFeelBySlot = {};
+  store.activeReloadBySlot = {};
 }
 
 export function allocDeterministicLogId(store: RunStateStore, prefix: string, seed: string): string {

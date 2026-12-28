@@ -7,6 +7,7 @@ import type { PointerState } from '../engine/InputManager';
 import { clearRoomArchitectureBakeCache } from './depth/biomeArchitectureBake';
 import { clearCityHubBakeCache } from './depth/cityHubDepth25D';
 import { getReduceMotionPreference } from '../systems/atmosphereAndCamera';
+import { createCameraMoodState, resetCameraMoodState, stepCameraMood, type CameraMoodState } from '../systems/cameraMood';
 import {
   applyCombatCameraRecoil,
   createCombatCameraChoreographyState,
@@ -302,6 +303,7 @@ export class CanvasRenderer implements IGameRenderer {
   }
 
   private lastShakeScale = 1;
+  private readonly cameraMood: CameraMoodState = createCameraMoodState();
 
   public setLocalHitstopState(remainingSec: number, targetEntityId: number | null): void {
     this.passState.localHitstopSec = Math.max(0, remainingSec);
@@ -357,6 +359,7 @@ export class CanvasRenderer implements IGameRenderer {
     clearLivingFloorRoomCache();
     resetCombatPhysicsDebrisState(this.passState.combatPhysicsState);
     resetCombatCameraChoreography(this.passState.cameraChoreography);
+    resetCameraMoodState(this.cameraMood);
     resetBossSpectacleState(this.passState.bossSpectacle);
   }
 
@@ -425,11 +428,16 @@ export class CanvasRenderer implements IGameRenderer {
         aimWeight = 0.72;
       }
     }
+    const mood = stepCameraMood(this.cameraMood, world, realDt, isHub || phase !== 'playing', reducedMotion);
     stepCombatCameraChoreography(ps.cameraChoreography, {
       dtSec: realDt,
       aimDirX,
       aimDirY,
-      aimWeight,
+      aimWeight: aimWeight * mood.lookAheadWeight,
+      lookAheadRateOverride: mood.lookAheadRate,
+      moodZoomMult: mood.zoomMult,
+      focusOffsetX: mood.focusOffsetX,
+      focusOffsetY: mood.focusOffsetY,
       isHub: isHub || phase !== 'playing',
       reducedMotion,
       shakeScale: world.shakeScale,

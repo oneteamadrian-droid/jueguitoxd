@@ -11,7 +11,18 @@ import { enqueueFoleyCue } from '../../audio/combatFoleyAndSpatial';
 import { ARENA_CONFIG } from '../../core/config';
 import type { MuzzleFlashEffect, ObstacleRect, RoomLayout, ShockwaveEffect } from '../../core/types';
 import type { World } from '../../core/World';
+import { AMMO_HEAVY_HEX, AMMO_LIGHT_HEX, FIGURE_HEX } from '../../data/visualPalette';
+import { getWeaponImpact, type CasingKind, type WallChipKind } from '../../data/weaponImpactTable';
 import { hashVisual32 } from '../depth/depth25DMetrics';
+import {
+  createCombatRemainsState,
+  drawCombatRemainsGrounded,
+  resetCombatRemainsState,
+  stampBloodSpray,
+  stampCoverWearChip,
+  stampFallenEnemyRemains,
+  type CombatRemainsState,
+} from './combatRemainsLayer';
 import { playerProjectileColor } from './drawUtils';
 import type { DynamicLightsSnapshot } from '../rendererContract';
 
@@ -22,8 +33,8 @@ export const MAX_DEBRIS_LOW = 24;
 export const MAX_SMOKE_HIGH = 48;
 export const MAX_SMOKE_LOW = 16;
 export const MAX_WALL_SPARKS = 64;
-export const SHELL_RESTITUTION = 0.48;
-const GRAVITY_Z = 520;
+export const SHELL_RESTITUTION = 0.42;
+const GRAVITY_Z = 760;
 const SEEN_REF_CAP = 28;
 const TRACKED_PROJ_CAP = 96;
 
@@ -49,6 +60,7 @@ export interface CombatPhysicsDebrisState {
   activeShells: number; activeDebris: number; activeSmoke: number; activeSparks: number;
   readonly shells: ShellEntry[]; readonly debris: DebrisEntry[];
   readonly smoke: SmokeEntry[]; readonly sparks: WallSparkEntry[];
+  readonly remains: CombatRemainsState;
   readonly seenMuzzles: (MuzzleFlashEffect | null)[]; seenMuzzleCursor: number;
   readonly seenShockwaves: (ShockwaveEffect | null)[]; seenShockwaveCursor: number;
   readonly seenDeadIds: Int32Array; seenDeadCursor: number;
@@ -86,6 +98,7 @@ export function createCombatPhysicsDebrisState(): CombatPhysicsDebrisState {
     roomKey: '', rngStep: 1, shellCursor: 0, debrisCursor: 0, smokeCursor: 0, sparkCursor: 0,
     activeShells: 0, activeDebris: 0, activeSmoke: 0, activeSparks: 0,
     shells, debris, smoke, sparks,
+    remains: createCombatRemainsState(),
     seenMuzzles: new Array<MuzzleFlashEffect | null>(SEEN_REF_CAP).fill(null), seenMuzzleCursor: 0,
     seenShockwaves: new Array<ShockwaveEffect | null>(SEEN_REF_CAP).fill(null), seenShockwaveCursor: 0,
     seenDeadIds: new Int32Array(32), seenDeadCursor: 0, prevProjCount: 0,
@@ -104,26 +117,30 @@ export function resetCombatPhysicsDebrisState(state: CombatPhysicsDebrisState, n
   for (let i = 0; i < state.debris.length; i++) state.debris[i].active = false;
   for (let i = 0; i < state.smoke.length; i++) state.smoke[i].active = false;
   for (let i = 0; i < state.sparks.length; i++) state.sparks[i].active = false;
+  resetCombatRemainsState(state.remains);
   state.seenMuzzles.fill(null); state.seenMuzzleCursor = 0;
   state.seenShockwaves.fill(null); state.seenShockwaveCursor = 0;
   state.seenDeadIds.fill(0); state.seenDeadCursor = 0; state.prevProjCount = 0;
 }
 
 export function spawnShellCasing(
-  state: CombatPhysicsDebrisState, x: number, y: number, aimAngle: number, color: string, lowQuality: boolean,
+  state: CombatPhysicsDebrisState, x: number, y: number, aimAngle: number, color: string, lowQuality: boolean, kind?: CasingKind,
 ): void {
   const cap = lowQuality ? MAX_SHELLS_LOW : MAX_SHELLS_HIGH;
   const s = state.shells[state.shellCursor % cap];
   state.shellCursor = (state.shellCursor + 1) % cap;
   const side = nextDetFloat(state, 11) < 0.85 ? 1 : -1;
   const ejectAng = aimAngle + side * (Math.PI * 0.52 + (nextDetFloat(state, 13) - 0.5) * 0.48);
-  const spd = 62 + nextDetFloat(state, 17) * 76;
-  const isEnergy = color === '#38bdf8' || color === '#22d3ee' || color === '#a855f7' || color === '#c084fc';
+  const spd = 68 + nextDetFloat(state, 17) * 74;
+  const isEnergy = kind === 'cell' || (!kind && (color === '#38bdf8' || color === '#22d3ee' || color === '#a855f7' || color === '#c084fc'));
   s.active = true; s.settled = false; s.x = x; s.y = y;
   s.vx = Math.cos(ejectAng) * spd; s.vy = Math.sin(ejectAng) * spd;
-  s.z = 10 + nextDetFloat(state, 19) * 5; s.vz = 76 + nextDetFloat(state, 23) * 58;
+  s.z = 9 + nextDetFloat(state, 19) * 5; s.vz = 72 + nextDetFloat(state, 23) * 46;
   s.rot = ejectAng; s.vrot = (nextDetFloat(state, 29) - 0.5) * 26; s.bounces = 0;
-  s.len = isEnergy ? 4.4 : 5.4; s.wid = isEnergy ? 2.4 : 2.1; s.color = isEnergy ? color : '#eab308';
+  if (kind === 'brass_shell') { s.len = 6.0; s.wid = 2.8; s.color = AMMO_HEAVY_HEX; }
+  else if (kind === 'brass_heavy') { s.len = 6.4; s.wid = 2.4; s.color = FIGURE_HEX.brass; }
+  else if (isEnergy) { s.len = 4.2; s.wid = 2.2; s.color = color; }
+  else { s.len = 4.8; s.wid = 2.0; s.color = AMMO_LIGHT_HEX; }
   s.glintPhase = nextDetFloat(state, 31) * Math.PI * 2;
 }
 
@@ -222,8 +239,11 @@ export function stepCombatPhysicsDebris(
     if (!seen) {
       state.seenMuzzles[state.seenMuzzleCursor] = mf;
       state.seenMuzzleCursor = (state.seenMuzzleCursor + 1) % SEEN_REF_CAP;
-      for (let s = 0; s < (mf.radius >= 26 ? 2 : 1); s++) spawnShellCasing(state, mf.x, mf.y, mf.angle, mf.color, lowQuality);
-      if (mf.radius >= 24) spawnSmokePlumes(state, mf.x, mf.y, 1, mf.color, lowQuality);
+      const impact = getWeaponImpact(mf.weaponId ?? world.getLocalPlayer().activeWeapon);
+      for (let s = 0; s < impact.casingCount; s++) {
+        spawnShellCasing(state, mf.x, mf.y, mf.angle, mf.color, lowQuality, impact.casingKind);
+      }
+      if (impact.smokeCount > 0) spawnSmokePlumes(state, mf.x, mf.y, impact.smokeCount, mf.color, lowQuality);
     }
   }
   for (let i = 0; i < world.shockwaves.length; i++) {
@@ -239,13 +259,19 @@ export function stepCombatPhysicsDebris(
   }
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    if (!e.dying) continue;
+    if (!e.dying) {
+      if (e.hitFlashTimer > 0.072 && e.lastHitDirX !== undefined && e.lastHitDirY !== undefined) {
+        stampBloodSpray(state.remains, e.x, e.y, e.lastHitDirX, e.lastHitDirY, 1, e.radius * 0.9, lowQuality);
+      }
+      continue;
+    }
     let seen = false;
     for (let j = 0; j < state.seenDeadIds.length; j++) if (state.seenDeadIds[j] === e.id) { seen = true; break; }
     if (!seen) {
       state.seenDeadIds[state.seenDeadCursor] = e.id;
       state.seenDeadCursor = (state.seenDeadCursor + 1) % state.seenDeadIds.length;
-      spawnDebrisBurst(state, e.x, e.y, e.isBoss ? 14 : 6, '#1c1917', e.isBoss ? '#f43f5e' : '#94a3b8', lowQuality);
+      stampFallenEnemyRemains(state.remains, e, e.lastHitDirX ?? 1, e.lastHitDirY ?? 0, lowQuality);
+      spawnDebrisBurst(state, e.x, e.y, e.isBoss ? 14 : 6, FIGURE_HEX.noiseSteelDark, e.isBoss ? '#f43f5e' : FIGURE_HEX.noiseRim, lowQuality);
       spawnSmokePlumes(state, e.x, e.y, e.isBoss ? 5 : 2, '#fb923c', lowQuality);
     }
   }
@@ -258,6 +284,9 @@ export function stepCombatPhysicsDebris(
     if (!alive) {
       const normal = findWallNormalIfNear(world.room, state.prevProjX[i], state.prevProjY[i], state.prevProjVx[i], state.prevProjVy[i]);
       if (normal) {
+        const chipKind: WallChipKind = getWeaponImpact(world.getLocalPlayer().activeWeapon).wallChipKind;
+        stampCoverWearChip(state.remains, state.prevProjX[i], state.prevProjY[i], normal[0], normal[1], chipKind, lowQuality);
+        spawnDebrisBurst(state, state.prevProjX[i], state.prevProjY[i], 3, chipKind === 'splinter' ? FIGURE_HEX.crateWood : FIGURE_HEX.noiseSteel, FIGURE_HEX.noiseRim, lowQuality);
         spawnWallImpactSparks(state, state.prevProjX[i], state.prevProjY[i], normal[0], normal[1], state.prevProjColor[i], lowQuality);
         enqueueFoleyCue('wall_hit', state.prevProjX[i], 0);
       }
@@ -352,6 +381,7 @@ export function stepCombatPhysicsDebris(
 export function drawCombatPhysicsGrounded(
   ctx: CanvasRenderingContext2D, state: CombatPhysicsDebrisState, world: World, lightsSnap: DynamicLightsSnapshot, timeSec: number,
 ): void {
+  drawCombatRemainsGrounded(ctx, state.remains, lightsSnap.lowQuality);
   const hero = world.getLocalPlayer();
   const aimCos = Math.cos(hero.aimAngle); const aimSin = Math.sin(hero.aimAngle);
   ctx.save();

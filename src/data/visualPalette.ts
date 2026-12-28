@@ -44,6 +44,20 @@ export const PLAYER_ROCKET_HEX = '#f59e0b';
 export const PLAYER_SLASH_HEX = '#bae6fd';
 /** Solid flash of any body that has just been hit. */
 export const HIT_FLASH_HEX = '#ffffff';
+/** One-frame warm-white muzzle flash that briefly illuminates the concrete room. */
+export const MUZZLE_WARM_WHITE_HEX = '#fff7e6';
+/** Act 1 (Bastión) lone strong colour: warm industrial lamp amber against wet slate concrete. */
+export const ACT1_LAMP_AMBER_HEX = '#e09f3e';
+export const ACT1_LAMP_HOT_HEX = '#fae4b4';
+/** Dark coagulated blood tones: never bright crimson, so they never compete with threats or Act accents. */
+export const BLOOD_DARK_HEX = '#2d1115';
+export const BLOOD_MID_HEX = '#43171d';
+export const BLOOD_DEEP_HEX = '#1b090c';
+/** Resource family & ammo caliber tones (all outside the threat hue). */
+export const AMMO_LIGHT_HEX = '#c9a66b';
+export const AMMO_HEAVY_HEX = '#d98a45';
+export const AMMO_EXPLOSIVE_HEX = '#c46a3e';
+export const AMMO_ENERGY_HEX = '#8fb8c9';
 /** Warm friendly tone that replaces red accents on anything harmless to the player. */
 export const FRIENDLY_WARM_HEX = '#fbbf24';
 export const HEAL_HEX = '#34d399';

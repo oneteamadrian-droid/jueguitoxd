@@ -17,6 +17,7 @@ export interface InputSnapshot {
   meleeBuffered: boolean;
   abilityBuffered: boolean;
   classSkillBuffered?: boolean;
+  reloadBuffered?: boolean;
   /** Interact ([E], pad Y or the touch button) is being held. */
   interactHeld?: boolean;
   /** The buffered melee came from Interact, so it may be claimed by a recognition. */
@@ -41,6 +42,7 @@ export interface PlayerInputSource {
   consumeMeleeBuffer(): boolean;
   consumeAbilityBuffer(): boolean;
   consumeClassSkillBuffer?(): boolean;
+  consumeReloadBuffer?(): boolean;
   getSnapshot(): InputSnapshot;
 }
 
@@ -72,6 +74,7 @@ export class InputManager implements PlayerInputSource {
   private meleeBufferTimer = 0;
   private abilityBufferTimer = 0;
   private classSkillBufferTimer = 0;
+  private reloadBufferTimer = 0;
 
   private canvas: HTMLCanvasElement | null = null;
   private canvasRect: DOMRect | null = null;
@@ -218,6 +221,7 @@ export class InputManager implements PlayerInputSource {
     this.meleeBufferTimer = 0;
     this.abilityBufferTimer = 0;
     this.classSkillBufferTimer = 0;
+    this.reloadBufferTimer = 0;
   }
 
   public updateWorldPointer(
@@ -251,6 +255,7 @@ export class InputManager implements PlayerInputSource {
     if (this.meleeBufferTimer > 0) this.meleeBufferTimer = Math.max(0, this.meleeBufferTimer - dt);
     if (this.abilityBufferTimer > 0) this.abilityBufferTimer = Math.max(0, this.abilityBufferTimer - dt);
     if (this.classSkillBufferTimer > 0) this.classSkillBufferTimer = Math.max(0, this.classSkillBufferTimer - dt);
+    if (this.reloadBufferTimer > 0) this.reloadBufferTimer = Math.max(0, this.reloadBufferTimer - dt);
   }
 
   public consumeDashBuffer(): boolean {
@@ -293,6 +298,14 @@ export class InputManager implements PlayerInputSource {
     return false;
   }
 
+  public consumeReloadBuffer(): boolean {
+    if (this.reloadBufferTimer > 0) {
+      this.reloadBufferTimer = 0;
+      return true;
+    }
+    return false;
+  }
+
   public getSnapshot(): InputSnapshot {
     let moveX = 0;
     let moveY = 0;
@@ -325,6 +338,7 @@ export class InputManager implements PlayerInputSource {
       meleeBuffered: this.meleeBufferTimer > 0,
       abilityBuffered: this.abilityBufferTimer > 0,
       classSkillBuffered: this.classSkillBufferTimer > 0,
+      reloadBuffered: this.reloadBufferTimer > 0,
       interactHeld: this.virtualInteractHeld || this.keysHeld.has('KeyE'),
       meleeFromInteract: this.meleeFromInteract,
       primaryHeld: this.primaryHeld || this.virtualPrimaryHeld || this.keysHeld.has('KeyJ'),
@@ -367,6 +381,9 @@ export class InputManager implements PlayerInputSource {
       }
       if (e.code === 'KeyQ') {
         this.classSkillBufferTimer = 0.18;
+      }
+      if (e.code === 'KeyR') {
+        this.reloadBufferTimer = 0.16;
       }
       if (this.onKeyShortcut) {
         this.onKeyShortcut(e.code);

@@ -262,6 +262,14 @@
     { "feature": "Title Screen: Mara's Table", "file": "src/ui/title/MaraTableScene.tsx", "symbol": "MaraTableScene" },
     { "feature": "Title Menu: Four Options From the Save", "file": "src/ui/title/titleMenu.ts", "symbol": "resolveTitleMenu" },
     { "feature": "Hub Locker (Class, Gear and Looks)", "file": "src/ui/hub/LockerPanel.tsx", "symbol": "LockerPanel" },
-    { "feature": "Seed, Daily Challenge and Sharing at the Map Table", "file": "src/ui/hub/SeedDeskPanel.tsx", "symbol": "SeedDeskPanel" }
+    { "feature": "Seed, Daily Challenge and Sharing at the Map Table", "file": "src/ui/hub/SeedDeskPanel.tsx", "symbol": "SeedDeskPanel" },
+
+    { "feature": "Unified 32-Weapon Impact Table (Flash, Recoil, Hitstop Gate, Ammo Family)", "file": "src/data/weaponImpactTable.ts", "symbol": "getWeaponImpact" },
+    { "feature": "Selective Hitstop Gate (Shotgun, Melee, Parry and Finishers)", "file": "src/data/weaponImpactTable.ts", "symbol": "resolveWeaponImpactHitstopSec" },
+    { "feature": "Fixed-Cap Blood Ring Buffer, Grounded Fallen Remains and Cover Wear", "file": "src/renderer/layers/combatRemainsLayer.ts", "symbol": "drawCombatRemainsGrounded" },
+    { "feature": "Reduced Violence Client Preference", "file": "src/systems/screenClarity.ts", "symbol": "getReducedViolencePreference" },
+    { "feature": "Weighty Movement Inertia and Dash Settle Feedback", "file": "src/systems/movementFeel.ts", "symbol": "stepMovementInertia" },
+    { "feature": "Active Reload / Tactical Vent With Rift Double-Beat Sync ([R])", "file": "src/systems/activeReload.ts", "symbol": "triggerActiveReloadPress" },
+    { "feature": "Moment-Aware Camera Moods (Exploration, Terror, Squad, Horde, Breaking Point)", "file": "src/systems/cameraMood.ts", "symbol": "stepCameraMood" }
   ]
 }

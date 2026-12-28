@@ -3,6 +3,7 @@ import { resolveCombatDamage } from '../combat/combatDamagePipeline';
 import { SUSTAIN_CAPS } from '../combat/combatCaps';
 import { ECONOMY_BALANCE } from '../../data/balance';
 import { FEEL } from '../../data/feel';
+import { getWeaponImpact } from '../../data/weaponImpactTable';
 import type { EnemyEntity, HazardEntity, HazardKind } from '../types';
 import type { World } from '../World';
 import { createPickup } from '../../entities/Pickup';
@@ -237,9 +238,15 @@ export function damageEnemy(
   }
 
   const hitSquash = isReflexCrit ? FEEL.squash.enemyCritHit : FEEL.squash.enemyHit;
+  const impact = getWeaponImpact(world.player.activeWeapon);
+  const hitDirMag = Math.hypot(knockX, knockY);
+  const yieldDirX = hitDirMag > 0.1 ? knockX / hitDirMag : Math.cos(world.player.aimAngle);
+  const yieldDirY = hitDirMag > 0.1 ? knockY / hitDirMag : Math.sin(world.player.aimAngle);
+  enemy.lastHitDirX = yieldDirX;
+  enemy.lastHitDirY = yieldDirY;
   enemy.squashX = hitSquash.x;
   enemy.squashY = hitSquash.y;
-  enemy.recoilKick = hitSquash.recoil * (knockX < 0 ? -1 : 1);
+  enemy.recoilKick = (isReflexCrit ? impact.enemyYieldPx * 1.25 : impact.enemyYieldPx) * (yieldDirX < 0 ? -1 : 1);
 
   const knockResist = enemy.isBoss
     ? FEEL.knockback.resistBoss

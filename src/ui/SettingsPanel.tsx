@@ -6,9 +6,11 @@ import { GRAPHICS_QUALITY_OPTIONS } from '../data/visualPalette';
 import { getReduceMotionPreference, setReduceMotionPreference } from '../systems/atmosphereAndCamera';
 import {
   getDamageNumbersPreference,
+  getReducedViolencePreference,
   type HudMode,
   setDamageNumbersPreference,
   setHudMode,
+  setReducedViolencePreference,
   subscribeScreenClarity,
 } from '../systems/screenClarity';
 import { useHudMode } from './hud/useScreenClarity';
@@ -85,6 +87,7 @@ const PercentSlider: React.FC<PercentSliderProps> = ({ testId, label, value, onC
 export const SettingsPanel: React.FC<{ hud: HudSnapshot; controller: GameController }> = ({ hud, controller }) => {
   const hudMode = useHudMode();
   const damageNumbers = useSyncExternalStore(subscribeScreenClarity, getDamageNumbersPreference, getDamageNumbersPreference);
+  const reducedViolence = useSyncExternalStore(subscribeScreenClarity, getReducedViolencePreference, getReducedViolencePreference);
   const [reduceMotion, setReduceMotion] = useState<boolean>(() => getReduceMotionPreference());
   const [guidesReset, setGuidesReset] = useState(false);
 
@@ -145,6 +148,15 @@ export const SettingsPanel: React.FC<{ hud: HudSnapshot; controller: GameControl
 
       <SettingRow label="Reducir movimiento">
         <OptionButton testId="reduce-motion-toggle" label={reduceMotion ? 'Sí' : 'No'} active={reduceMotion} onClick={() => setReduceMotion(setReduceMotionPreference(!reduceMotion))} />
+      </SettingRow>
+
+      <SettingRow label="Reducir sangre" hint="Sustituye sangre y restos por polvo y chispas">
+        <OptionButton
+          testId="reduced-violence-toggle"
+          label={reducedViolence ? 'Sí' : 'No'}
+          active={reducedViolence}
+          onClick={() => setReducedViolencePreference(!reducedViolence)}
+        />
       </SettingRow>
 
       <div className="pt-2 border-t border-[#23262f] space-y-1.5">

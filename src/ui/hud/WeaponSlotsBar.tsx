@@ -2,6 +2,7 @@ import React from 'react';
 import { MAX_EQUIPPED_WEAPONS, WEAPON_META_MAP, WEAPON_RARITY_META } from '../../core/config';
 import type { WeaponId } from '../../core/types';
 import { RUN_FANTASY_MAP, type RunFantasyId } from '../../data/runFantasies';
+import { getWeaponResourceBadge } from '../../data/weaponImpactTable';
 import { resolveInputGlyph, type InputGlyphMode } from '../../systems/diegeticOnboarding';
 
 export interface WeaponSlotsBarProps {
@@ -123,6 +124,7 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
           const active = activeWeapon === w.id;
           const forgeLevel = weaponLevels[w.id] ?? 0;
           const rarity = WEAPON_RARITY_META[w.rarity];
+          const resourceBadge = getWeaponResourceBadge(w.id);
           const chargeRatio = active ? Math.max(0, Math.min(1, weaponChargePct)) : 0;
 
           return (
@@ -159,9 +161,9 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
               </span>
               <span
                 className="font-mono text-[8px] font-bold uppercase px-1 py-px border hidden md:inline"
-                style={{ color: rarity.color, borderColor: `${rarity.color}55` }}
+                style={{ color: resourceBadge.color, borderColor: `${resourceBadge.color}66` }}
               >
-                {rarity.label.slice(0, 3)}
+                {resourceBadge.label}
               </span>
               <span className="font-mono-tabular text-[9px] text-[#8d887d] hidden sm:inline">
                 {w.manaCost}MP

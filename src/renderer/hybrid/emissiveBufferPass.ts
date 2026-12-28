@@ -14,7 +14,7 @@ import { getWorldTacticalProps } from '../../core/world/tacticalRoomProps';
 import type { World } from '../../core/World';
 import { BLOOM_LIMITS } from '../../data/combatReadability';
 import { RUN_FANTASY_MAP } from '../../data/runFantasies';
-import { ELEMENTAL_LIGHT_HEX, PLAYER_SLASH_HEX, PLAYER_THREAT_HEX, UI_ROLE_HEX, type BloomQuality, type ElementalKind } from '../../data/visualPalette';
+import { ACT1_LAMP_AMBER_HEX, ACT1_LAMP_HOT_HEX, ELEMENTAL_LIGHT_HEX, PLAYER_SLASH_HEX, PLAYER_THREAT_HEX, UI_ROLE_HEX, type BloomQuality, type ElementalKind } from '../../data/visualPalette';
 import { computeWaverSignalAlpha } from '../../core/narrative/echoNamesCues';
 import { isEchoWavering } from '../../systems/echoWavering';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
@@ -68,9 +68,8 @@ function bakeRoomEmissiveToContext(ctx: CanvasRenderingContext2D, room: RoomLayo
   ctx.clearRect(0, 0, width, height);
 
   if (room.biomeId === 'tech') {
-    const useAmber = desc.theme === 'tech_maintenance_bay' || desc.theme === 'tech_outskirts_gate';
-    const mainCol = useAmber ? '#fb923c' : '#38bdf8';
-    const hotCol = useAmber ? '#fef08a' : '#e0f2fe';
+    const mainCol = ACT1_LAMP_AMBER_HEX;
+    const hotCol = ACT1_LAMP_HOT_HEX;
     const grates = [
       { x: Math.round(width * 0.5 - 128), y: Math.round(height * 0.5 - 46), w: 256, h: 92 },
       { x: wt + 108, y: wt + 102, w: 148, h: 64 },

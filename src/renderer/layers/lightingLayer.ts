@@ -1,6 +1,8 @@
 import { ARENA_CONFIG, type AestheticThemeConfig, type BiomePalette } from '../../core/config';
 import type { World } from '../../core/World';
 import { getWorldTacticalProps } from '../../core/world/tacticalRoomProps';
+import { MUZZLE_WARM_WHITE_HEX } from '../../data/visualPalette';
+import { getWeaponImpact } from '../../data/weaponImpactTable';
 import type { DynamicLight2D, DynamicLightCategory, DynamicLightsSnapshot } from '../rendererContract';
 import { getRoomCornerLightAnchors } from './arenaPropsLayer';
 import { playerProjectileColor } from './drawUtils';
@@ -111,7 +113,10 @@ export function collectDynamicLightsPooled(
   for (let i = 0; i < world.muzzleFlashes.length && i < 4; i++) {
     const mf = world.muzzleFlashes[i];
     const ratio = Math.max(0, mf.life / Math.max(0.01, mf.maxLife));
-    writePooledLight(pool, mf.x, mf.y, mf.radius * 3.6, mf.color, 0.25 * ratio, 88, 'flash');
+    const impact = mf.weaponId ? getWeaponImpact(mf.weaponId) : null;
+    const rad = impact ? impact.flashLightRadius : mf.radius * 3.8;
+    const intensity = impact ? impact.flashLightIntensity : 0.28;
+    writePooledLight(pool, mf.x, mf.y, rad, ratio > 0.55 ? MUZZLE_WARM_WHITE_HEX : mf.color, intensity * ratio, 88, 'flash');
   }
 
   // 3. Peak Moment local player radiance (Priority 85)

@@ -6,9 +6,11 @@ export type HudMode = 'clean' | 'full';
 
 export const HUD_MODE_STORAGE_KEY = 'solo_roguelike_hud_mode_v1';
 export const DAMAGE_NUMBERS_STORAGE_KEY = 'solo_roguelike_damage_numbers_v1';
+export const REDUCED_VIOLENCE_STORAGE_KEY = 'solo_roguelike_reduced_violence_v1';
 
 let hudMode: HudMode | null = null;
 let damageNumbers: boolean | null = null;
+let reducedViolence: boolean | null = null;
 const listeners = new Set<() => void>();
 
 function readPref(key: string): string | null {
@@ -58,6 +60,18 @@ export function setDamageNumbersPreference(enabled: boolean): void {
   notify();
 }
 
+/** Softens blood stains and body remains without removing hit feedback or threat signals. */
+export function getReducedViolencePreference(): boolean {
+  reducedViolence ??= readPref(REDUCED_VIOLENCE_STORAGE_KEY) === '1';
+  return reducedViolence;
+}
+
+export function setReducedViolencePreference(enabled: boolean): void {
+  reducedViolence = enabled;
+  writePref(REDUCED_VIOLENCE_STORAGE_KEY, enabled ? '1' : '0');
+  notify();
+}
+
 export function subscribeScreenClarity(listener: () => void): () => void {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
@@ -97,5 +111,6 @@ export function getGlanceCount(): number {
 export function resetScreenClarityForTest(): void {
   hudMode = null;
   damageNumbers = null;
+  reducedViolence = null;
   claims.clear();
 }

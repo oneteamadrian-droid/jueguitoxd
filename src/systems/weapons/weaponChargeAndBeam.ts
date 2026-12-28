@@ -2,6 +2,7 @@ import { avoidDangerHue, FRIENDLY_WARM_HEX, PLAYER_ROCKET_HEX } from '../../data
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { RELIC_MAP } from '../../data/relics';
+import { getWeaponImpact } from '../../data/weaponImpactTable';
 import type { WeaponMeta } from '../../data/weapons';
 import type { InputSnapshot } from '../../engine/InputManager';
 import {
@@ -171,14 +172,15 @@ export function fireChargedWeapon(
     if (plan.extraParallel && canSpawnRelicProjectile(world)) {
       spawnArrow(0.08, true);
     }
+    const impact = getWeaponImpact(meta.id);
     world.shotsFired += 1;
     const cd = getEffectiveFireCooldown(player, getEffectiveWeaponBaseCooldown(player, meta.id));
     setWeaponCooldown(player, meta.id, cd);
     commitRangedShotAfterFire(player, meta.id, cd);
-    player.squashX = 0.84;
-    player.squashY = 1.16;
-    player.recoilKick = (fullCharge ? 7.5 : 4.2) * plan.commit.recoilMult;
-    world.spawnMuzzleFlash(muzzleX, muzzleY, shotAngle, '#7dd3fc', fullCharge ? 30 : 20, 0.09);
+    player.squashX = impact.squashX;
+    player.squashY = impact.squashY;
+    player.recoilKick = (fullCharge ? impact.recoilKick : impact.recoilKick * 0.56) * plan.commit.recoilMult;
+    world.spawnMuzzleFlash(muzzleX, muzzleY, shotAngle, impact.flashColor, fullCharge ? impact.flashRadius : impact.flashRadius * 0.72, impact.flashLifeSec, meta.id);
     world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: shotAngle, weapon: meta.id });
     return;
   }
@@ -275,16 +277,17 @@ export function fireChargedWeapon(
     world.spawnBeamFlash(muzzleX - perpX, muzzleY - perpY, endX + perpX, endY + perpY, PLAYER_ROCKET_HEX, 5.5, 0.28);
   }
 
+  const impact = getWeaponImpact(meta.id);
   world.shotsFired += 1;
   const cd = getEffectiveFireCooldown(player, getEffectiveWeaponBaseCooldown(player, meta.id));
   setWeaponCooldown(player, meta.id, cd);
   commitRangedShotAfterFire(player, meta.id, cd);
-  player.squashX = 0.74;
-  player.squashY = 1.28;
-  player.recoilKick = 11.5 * plan.commit.recoilMult;
-  player.vx -= dirX * 155 * plan.commit.recoilMult;
-  player.vy -= dirY * 155 * plan.commit.recoilMult;
-  world.spawnMuzzleFlash(muzzleX, muzzleY, shotAngle, avoidDangerHue(meta.color), 38, 0.12);
+  player.squashX = impact.squashX;
+  player.squashY = impact.squashY;
+  player.recoilKick = impact.recoilKick * plan.commit.recoilMult;
+  player.vx -= dirX * impact.bodyPushSpeed * plan.commit.recoilMult;
+  player.vy -= dirY * impact.bodyPushSpeed * plan.commit.recoilMult;
+  world.spawnMuzzleFlash(muzzleX, muzzleY, shotAngle, impact.flashColor, impact.flashRadius, impact.flashLifeSec, meta.id);
   world.spawnBeamFlash(muzzleX, muzzleY, endX, endY, avoidDangerHue(meta.color), fullCharge ? 13 : 7.5, 0.24);
   world.spawnShockwave(endX, endY, fullCharge ? 54 : 32, avoidDangerHue(meta.color), 0.22);
   world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: shotAngle, weapon: meta.id });

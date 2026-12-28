@@ -316,6 +316,8 @@ export interface EnemyEntity extends SpatialEntry {
   squashX: number;
   squashY: number;
   recoilKick: number;
+  lastHitDirX?: number;
+  lastHitDirY?: number;
   trail: EnemyTrailPoint[];
 }
 

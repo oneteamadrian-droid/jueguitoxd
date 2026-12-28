@@ -1,6 +1,7 @@
 import { requestGlance } from '../../systems/screenClarity';
 import type { GameController } from '../GameController';
 import { FEEL } from '../../data/feel';
+import { getWeaponImpact, resolveWeaponImpactHitstopSec } from '../../data/weaponImpactTable';
 import { unlockGameplayAchievement } from '../platform/achievements';
 import { hasOpenModalNav } from '../../engine/input/gamepadNavigation';
 import { globalInputDeviceTracker } from '../../engine/input/inputDeviceTracker';
@@ -69,30 +70,9 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
       else if (weapon === 'flick') ctrl.audio.playFlickShot();
       else ctrl.audio.playExoticWeaponShot(weapon);
     });
-    if (weapon === 'sniper') {
-      trauma(ctrl, FEEL.shake.trauma.shotSniper);
-      kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.sniper);
-    } else if (weapon === 'rocket') {
-      trauma(ctrl, FEEL.shake.trauma.shotRocket);
-      kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.rocket);
-    } else if (weapon === 'shotgun') {
-      trauma(ctrl, FEEL.shake.trauma.shotShotgun);
-      kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.shotgun);
-    } else if (weapon === 'plasma') {
-      trauma(ctrl, FEEL.shake.trauma.shotPlasma);
-      kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.plasma);
-    } else if (weapon === 'stinger') {
-      trauma(ctrl, FEEL.shake.trauma.shotStinger);
-      kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.stinger);
-    } else if (weapon === 'flick') {
-      trauma(ctrl, FEEL.shake.trauma.shotFlick);
-      kickCamera(ctrl, rx, ry, FEEL.shake.kickForce.flick);
-    } else {
-      const isRail = weapon === 'railgun';
-      const isHeavy = isRail || weapon === 'brimstone_eye' || weapon === 'singularity';
-      trauma(ctrl, isHeavy ? FEEL.shake.trauma.shotSniper : FEEL.shake.trauma.shotPlasma * 0.7);
-      kickCamera(ctrl, rx, ry, isRail ? FEEL.shake.kickForce.railgun : isHeavy ? FEEL.shake.kickForce.sniper : FEEL.shake.kickForce.plasma);
-    }
+    const impact = getWeaponImpact(weapon);
+    trauma(ctrl, impact.cameraTrauma);
+    kickCamera(ctrl, rx, ry, impact.cameraKickForce);
   });
 
   ctrl.bus.on('meleeSwung', ({ hits, deflected, angle, x, y }) => {
@@ -215,10 +195,12 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
 
   ctrl.bus.on('enemyHit', ({ enemyId, isReflexCrit, damage, x }) => {
     ctrl.audio.atWorldX(x, () => ctrl.audio.playHit(ctrl.world.combo, isReflexCrit));
+    const activeWeapon = ctrl.world.getLocalPlayer().activeWeapon;
     if (isReflexCrit) {
       const isCritExec = damage >= FEEL.particles.damagePopHighThreshold;
       triggerCombatHaptic(ctrl, 'crit_or_shatter');
-      hitstop(ctrl, isCritExec ? FEEL.hitstop.critExecute : FEEL.hitstop.crit, enemyId);
+      const stopSec = resolveWeaponImpactHitstopSec(activeWeapon, isCritExec ? 'crit_execute' : 'crit');
+      if (stopSec > 0) hitstop(ctrl, stopSec, enemyId);
       trauma(ctrl, FEEL.shake.trauma.hitCrit);
     } else {
       trauma(ctrl, FEEL.shake.trauma.hitNormal);
@@ -231,7 +213,13 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     triggerEnemyKilledSpectacle(ctrl, { isBoss, isElite, x, y });
     const isPit = ctrl.world.runtime.systemic?.lastPitExecutedEnemyId === enemyId;
     const arenaBossMs = isBoss ? (ctrl.world.runtime.arenaBoss?.lastDefeatHitstopMs ?? 0) : 0;
-    hitstop(ctrl, isPit ? 0.055 : arenaBossMs > 0 ? arenaBossMs / 1000 : isBoss ? FEEL.hitstop.killBoss : isElite ? FEEL.hitstop.killElite : FEEL.hitstop.kill, isPit ? enemyId : undefined);
+    const activeWeapon = ctrl.world.getLocalPlayer().activeWeapon;
+    const killStopSec = isPit
+      ? 0.055
+      : arenaBossMs > 0
+        ? arenaBossMs / 1000
+        : resolveWeaponImpactHitstopSec(activeWeapon, isBoss ? 'boss_kill' : isElite ? 'elite_kill' : 'kill');
+    if (killStopSec > 0) hitstop(ctrl, killStopSec, isPit ? enemyId : undefined);
     trauma(ctrl, isBoss ? FEEL.shake.trauma.killBoss : isElite ? FEEL.shake.trauma.killElite : FEEL.shake.trauma.killNormal);
     if (isBoss) {
       triggerBossKillAtmospherePulse(ctrl);
