@@ -9,6 +9,7 @@
   - Con el aliado retirado, la Puerta del Bastión no pregunta y la etapa sigue.
   - Trampas de la sala, barriles, zonas de fuego o veneno y explosiones propias no les hacen daño.
   - Protocolo de red 1.3: anfitrión e invitados necesitan la misma versión.
+- **Pruebas:** `src/core/world/riftRoom.test.ts` fija en qué salas hay Grieta y en cuáles nunca; el juego no cambia.
 - **Sigue:** **entrega 5** — la tregua de un minuto (y completar el cierre de 2b tras medir en la Radeon 780M).
 - **Sin comprobar jugando:** los aliados heridos (si se ve a tiempo que han caído, si 8 s dan margen, si el anillo y la venda se distinguen, si 6 de aguante es poco o mucho), los cuerpos que laten (si se ven y se oyen a tiempo, si 4,11 s da margen para llegar, si el gris y el hombro caído distinguen a un Levantado, las lámparas al entrar), la pantalla limpia, el peso del disparo y la recarga `[R]`, si la munición alcanza en una sala larga, la paleta ámbar del Acto 1 y `?renderer=gpu` en la Radeon 780M. Falta una partida cooperativa real con las marcas nuevas, la recarga del invitado, los cuerpos y los aliados heridos.
 - **Avisos del dueño sin resolver:** ninguno.
