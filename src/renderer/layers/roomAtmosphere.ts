@@ -1,5 +1,6 @@
 import { ARENA_CONFIG, type AestheticThemeConfig, type BiomePalette } from '../../core/config';
 import type { RoomLayout } from '../../core/types';
+import { areRoomLampsOut } from '../../data/roomLight';
 import { drawGothicArchFloorMark, drawRitualSigil } from './sigilArt';
 
 export type RoomLightingMood = 'bright_atrium' | 'balanced' | 'dramatic';
@@ -11,6 +12,11 @@ export type RoomLightingMood = 'bright_atrium' | 'balanced' | 'dramatic';
  * and deep chiaroscuro drama reserved for Bosses, Void Cathedrals, and cursed ambushes.
  */
 export function resolveRoomLightingMood(room: RoomLayout): RoomLightingMood {
+  if (!room.isBossRoom && !room.isBonusRoom && room.lightKind) {
+    if (room.lightKind === 'penumbra') return 'balanced';
+    if (room.lightKind === 'clara') return 'bright_atrium';
+    return areRoomLampsOut(room) ? 'dramatic' : 'bright_atrium';
+  }
   if (
     room.isBossRoom ||
     room.biomeId === 'void' ||

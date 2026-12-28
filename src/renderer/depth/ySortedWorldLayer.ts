@@ -7,6 +7,8 @@
 import { queueCover } from '../atlas/actorFrameQueue';
 import { warmRoomFigures } from '../atlas/warmFigures';
 import { drawAct1RoomProp } from '../layers/act1RoomsLayer';
+import { drawLampPanel } from '../layers/lampPanelLayer';
+import { areRoomLampsOut } from '../../data/roomLight';
 import { areActiveAct1PropsRevealed, getActiveAct1RoomProps } from '../../systems/act1RoomsSystem';
 import type { AestheticThemeConfig, BiomePalette } from '../../core/config';
 import type { BiomeId, ObstacleRect, PlayerEntity } from '../../core/types';
@@ -78,6 +80,7 @@ function drawCornerFixture25D(
   anchor: CornerLightAnchor,
   palette: BiomePalette,
   clock: number,
+  lit: boolean,
 ): void {
   const flicker = Math.sin(clock * 11 + anchor.x * 0.05) * 2.2;
   ctx.save();
@@ -95,30 +98,32 @@ function drawCornerFixture25D(
   ctx.fill();
   ctx.stroke();
 
-  if (anchor.kind === 'brazier') {
-    ctx.fillStyle = '#ea580c';
-    ctx.beginPath();
-    ctx.moveTo(-6, -9);
-    ctx.lineTo(0, -22 + flicker * 0.5);
-    ctx.lineTo(6, -9);
-    ctx.lineTo(0, -5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(-2.4, -14, 4.8, 5);
-  } else {
-    ctx.fillStyle = palette.accent;
-    ctx.beginPath();
-    ctx.moveTo(0, -22 - flicker * 0.35);
-    ctx.lineTo(5.5, -11);
-    ctx.lineTo(0, -5);
-    ctx.lineTo(-5.5, -11);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#f5f1e6';
-    ctx.fillRect(-1.8, -15, 3.6, 4.5);
+  if (lit) {
+    if (anchor.kind === 'brazier') {
+      ctx.fillStyle = '#ea580c';
+      ctx.beginPath();
+      ctx.moveTo(-6, -9);
+      ctx.lineTo(0, -22 + flicker * 0.5);
+      ctx.lineTo(6, -9);
+      ctx.lineTo(0, -5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(-2.4, -14, 4.8, 5);
+    } else {
+      ctx.fillStyle = palette.accent;
+      ctx.beginPath();
+      ctx.moveTo(0, -22 - flicker * 0.35);
+      ctx.lineTo(5.5, -11);
+      ctx.lineTo(0, -5);
+      ctx.lineTo(-5.5, -11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f5f1e6';
+      ctx.fillRect(-1.8, -15, 3.6, 4.5);
+    }
   }
   ctx.restore();
 }
@@ -203,6 +208,7 @@ export function buildRoomYSortQueue(
   }
 
   // 3. Corner braziers & beacons
+  const lampsLit = !areRoomLampsOut(room);
   const anchors = getRoomCornerLightAnchors(room);
   for (let i = 0; i < anchors.length; i++) {
     const anchor = anchors[i];
@@ -210,7 +216,7 @@ export function buildRoomYSortQueue(
       footY: anchor.y + 8,
       subLayer: SORT_SUBLAYER.prop,
       stableId: 3000 + i,
-      draw: (ctx) => drawCornerFixture25D(ctx, anchor, palette, clock),
+      draw: (ctx) => drawCornerFixture25D(ctx, anchor, palette, clock, lampsLit),
     });
   }
 
@@ -300,6 +306,15 @@ export function buildRoomYSortQueue(
     });
   }
 
+  if (room.lampPanel) {
+    const panel = room.lampPanel;
+    queue.push({
+      footY: panel.y + 13,
+      subLayer: SORT_SUBLAYER.prop,
+      stableId: 79980,
+      draw: (ctx) => drawLampPanel(ctx, world, clock),
+    });
+  }
   if (areActiveAct1PropsRevealed(world)) {
     getActiveAct1RoomProps(world).forEach((prop, i) => {
       queue.push({

@@ -60,6 +60,7 @@ import {
   stepSurrenderedOrHesitatingMarea,
   updateMareaMoraleSystem,
 } from './mareaMorale';
+import { stepLampCutter, updateRoomLampsSystem } from './roomLamps';
 
 export { triggerEnemyFeint };
 
@@ -94,6 +95,7 @@ export function updateEnemyAISystem(
     updateReyesSystem(world, dt);
     updateYharaSystem(world, dt);
     updateMareaMoraleSystem(world, dt);
+    updateRoomLampsSystem(world, dt);
     updateAct1RoomsSystem(world, dt);
     tickTelegraphLockInCues(world);
     for (let p = 0; p < world.players.length; p++) {
@@ -196,8 +198,12 @@ export function updateEnemyAISystem(
 
     const order = getEnemySquadOrder(world, e.id);
     const prevAttackState = e.attackState;
-    if (huntTruceSoldier(world, e, player, dt, chillMult) || stepMudoPunishment(world, e, dt, chillMult)) {
-      // A Levantado of the truce hunts a soldier, or a Mudo punishes a nearby surrendering Orillero.
+    if (
+      huntTruceSoldier(world, e, player, dt, chillMult) ||
+      stepMudoPunishment(world, e, dt, chillMult) ||
+      stepLampCutter(world, e, dt, chillMult)
+    ) {
+      // A Levantado of the truce hunts a soldier, a Mudo punishes a surrendering Orillero, or a Marea cutter pulls the lamp panel.
     } else if (e.archetype === 'feinter') {
       updateFeinterAI(world, e, player, pointer, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
     } else if (e.archetype === 'zigzag') {

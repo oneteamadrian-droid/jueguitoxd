@@ -42,6 +42,7 @@ export type RadioTrigger =
   | 'act1_reyes_intro'
   | 'act1_reyes_down'
   | 'act1_reyes_knocks'
+  | 'act1_lamps_out'
   | 'rift_room_entry';
 
 export interface RadioSpeakerDef {
@@ -195,6 +196,7 @@ export const RADIO_COMMS: readonly RadioCommDef[] = [
   { id: 'mara_brun_saved', speaker: 'mara', trigger: 'hub_return_death', requiresFacts: ['act1.brun.saved'], priority: 75, once: true, text: 'Trajiste a Brun. Dice que respirabas muy fuerte.' },
   { id: 'kael_battery_seen', speaker: 'kael', trigger: 'act1_battery_seen', act: 1, priority: 90, once: true, text: 'Esas baterías disparan a todo lo que se mueve. Córtelas y no distinguirán a nadie... ni a nosotros.' },
   { id: 'kael_batteries_chosen', speaker: 'kael', trigger: 'act1_batteries_chosen', act: 1, priority: 95, text: 'Apagó las baterías. Eso no estaba en ninguna orden. Bien.' },
+  { id: 'kael_act1_lamps_out', speaker: 'kael', trigger: 'act1_lamps_out', act: 1, priority: 75, text: 'Han apagado las lámparas. Arrímese al cuadro si las quiere de vuelta.' },
   { id: 'ilsa_letter_send', speaker: 'ilsa', trigger: 'squad_preserve', ally: 'ilsa', requiresFacts: ['act1.ilsa.letter.read'], priority: 90, once: true, text: 'La voy a enviar. No me mires así.' },
   { id: 'mara_echo_knock_warning', speaker: 'mara', trigger: 'knock_reply', replyTo: 'echo', requiresFacts: ['echo.answered'], priority: 95, once: true, text: 'Esos dos que volvieron no eran tuyos. No le contestes a lo que no respira.' },
 

@@ -1,5 +1,6 @@
 import type { RoomMutatorId } from '../data/encounters';
 import type { NarrativeEventId } from '../data/narrativeEvents';
+import type { LampPanelState, RoomLightKind } from '../data/roomLight';
 import type { RolledWeaponItem } from '../data/rpgItemization';
 import type { HostileOrigin } from '../systems/squadAllyTypes';
 import type { PhysicalRouteDoor } from './world/runDoors';
@@ -426,6 +427,8 @@ export interface RoomLayout {
   routeDoors?: PhysicalRouteDoor[];
   routeNodeId?: string;
   encounterSynergyName?: string;
+  lightKind?: RoomLightKind;
+  lampPanel?: LampPanelState | null;
   exitGate: ExitGate;
 }
 

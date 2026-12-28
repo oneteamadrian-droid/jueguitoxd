@@ -313,6 +313,11 @@
     { "feature": "Living Marea Morale, Hesitation, Surrender and Mudo Punishment", "file": "src/systems/mareaMorale.ts", "symbol": "updateMareaMoraleSystem" },
     { "feature": "Living Marea Unison and Broken Combat Breathing Audio", "file": "src/engine/audio/sfxMareaBreath.ts", "symbol": "syncMareaBreathAudioFrame" },
     { "feature": "Living Marea Ranks and Surrender Co-op Net Codec", "file": "src/core/net/mareaRankNetCodec.ts", "symbol": "encodeMareaRankWire" },
-    { "feature": "Living Marea Diegetic Rank and Surrender Markers", "file": "src/renderer/layers/mareaRankLayer.ts", "symbol": "drawMareaRankOverlay" }
+    { "feature": "Living Marea Diegetic Rank and Surrender Markers", "file": "src/renderer/layers/mareaRankLayer.ts", "symbol": "drawMareaRankOverlay" },
+    { "feature": "Act 1 Per-Room Lighting Assignment and Panel Placement", "file": "src/systems/roomLamps.ts", "symbol": "assignRoomLight" },
+    { "feature": "Act 1 Room Lamp Panel Countdown, Flicker and Relight", "file": "src/systems/roomLamps.ts", "symbol": "updateRoomLampsSystem" },
+    { "feature": "Act 1 Marea Soldier Lamp Cutter AI", "file": "src/systems/roomLamps.ts", "symbol": "stepLampCutter" },
+    { "feature": "Act 1 Wall Lamp Panel Renderer", "file": "src/renderer/layers/lampPanelLayer.ts", "symbol": "drawLampPanel" },
+    { "feature": "Act 1 Lamp Panel Audio Cues", "file": "src/core/narrative/lampCues.ts", "symbol": "syncLampAudioFrame" }
   ]
 }
