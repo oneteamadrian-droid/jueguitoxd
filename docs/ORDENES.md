@@ -4,22 +4,25 @@ Se lee solo quien escribe órdenes para otro agente. Quien ejecuta una orden cer
 
 ## Quién hace qué
 
-La cuota de Claude y la de Antigravity son el recurso escaso. Se reparte por riesgo, no por tamaño.
+La cuota de Claude y la de Antigravity son el recurso escaso. **Antigravity (agy) ejecuta por defecto, casi todo.** Claude Code solo ejecuta lo más exigente. Decide el riesgo técnico, no el tema ni el tamaño: que sea una escena clave o el primer ejemplo de algo no la pasa a Claude, porque el diseño, los textos, los tiempos y los números los cierra quien escribe la orden.
 
-| Lo hace Claude | Se despacha a Antigravity |
+| Lo ejecuta Antigravity | Lo ejecuta Claude Code |
 | --- | --- |
-| Simulación, IA, bandos, cuerpos, guardados, red, render, rendimiento | Contenido que sigue un patrón ya hecho: más salas, armas, líneas, variantes |
-| El primer ejemplo de cada cosa, el que fija el listón | Interfaz con diseño y textos cerrados |
-| Diseño, guion y escenas clave | Sonidos y arte generados con especificación cerrada |
-| Fallos cuya causa no se conoce | Limpiezas mecánicas en muchos archivos |
+| Escenas de historia, personajes y diálogos | Formato o versión del guardado y conversión de partidas viejas |
+| Arte, sonido, música, interfaz y Hub | Protocolo de red, predicción, servidor y lo que sincroniza el cooperativo |
+| Enemigos, armas y salas sobre sistemas que ya existen | Núcleo del render: motores, shaders, buffers y orden del frame |
+| Figuras, capas y condiciones sobre qué se pinta | Rendimiento cuando hay que medir o razonar la causa |
+| Un campo guardado opcional, igual que otro que ya existe | Reglas de las que depende todo combate: bandos, daño, colisiones, orden del tick, determinismo |
+| Pruebas, documentos y limpiezas | Fallos cuya causa no se conoce |
 
-**Cada orden dice quién, modelo y esfuerzo.** Quien dirige evalúa la tarea y entrega el bloque listo para pegar en VS Code:
+La exigencia tiene que ser la mayor parte del trabajo. Unas pocas líneas en un archivo delicado no pasan la entrega entera a Claude: se escriben exactas en la orden o van aparte, en una orden pequeña.
 
-- **Antigravity (agy):** lo que ya está bien definido.
-- **Claude Code, Sonnet 5.6, esfuerzo medio:** lo demás, por defecto.
-- **Claude Code, Opus 5.6, esfuerzo alto:** render, cooperativo, guardados, o tras dos intentos fallidos.
+**Cada orden dice quién, modelo y esfuerzo:**
 
-**En el relevo no se rebaja nada:** Claude Code va con Opus en esfuerzo alto y agy en esfuerzo alto. Una orden de Claude nunca pasa a agy ni a un modelo menor; si falta cuota, se espera.
+- **Antigravity (agy):** Gemini Neon, esfuerzo alto.
+- **Claude Code:** Opus 5.6, esfuerzo alto. La orden dice por qué no va a agy.
+
+**Escribir no es ejecutar.** En el relevo, Opus 5.6 escribe todas las órdenes y comprueba lo que entregó agy antes de escribir la siguiente. Las órdenes de agy van todavía más cerradas: cada paso nombra el archivo, la función y el código que se imita, y los casos límite ya están decididos. No se recorta un diseño para que agy pueda hacerlo. Si agy falla dos veces, la orden pasa a Claude Code; una orden de Claude nunca baja a agy ni a un modelo menor.
 
 - Despacha solo si escribir la orden cuesta bastante menos que hacerlo.
 - Nunca dos agentes a la vez sobre los mismos archivos.
