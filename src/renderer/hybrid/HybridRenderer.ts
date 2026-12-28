@@ -1,11 +1,9 @@
-import { CanvasSource, Container, Rectangle, Sprite, Texture, WebGLRenderer } from 'pixi.js';
-import { FEEL } from '../../data/feel';
+import { CanvasSource, Texture, WebGLRenderer } from 'pixi.js';
 import type { BloomQuality, GraphicsQualitySetting } from '../../data/visualPalette';
 import type { GamePhase } from '../../core/types';
 import type { World } from '../../core/World';
 import type { Camera } from '../../engine/Camera';
 import type { PointerState } from '../../engine/InputManager';
-import { worldToScreenWithCamera } from '../../systems/atmosphereAndCamera';
 import { CanvasRenderer } from '../CanvasRenderer';
 import { GpuWorld, type NativeWorld } from '../gpu/gpuWorld';
 import {
@@ -30,21 +28,15 @@ import {
   logHybridFallbackWarning,
   mountHybridCanvasFallback,
   resolveHybridViewportMetrics,
-  teardownHybridStageResources,
 } from './hybridFallbackHelper';
 import {
   AdaptiveQualityController,
   bloomQualityToAdaptiveTier,
   type AdaptiveQualitySnapshot,
 } from './adaptiveQualityController';
-import { createDeferredLightingFilter, type DeferredLightingFilterHandle } from './deferredLightingFilter';
-import { createGlowGuardFilter } from './glowGuardFilter';
-import { createGpuLivingWorldLayer, type GpuLivingWorldLayerHandle } from './gpuLivingWorldLayer';
-import { HybridChannels, type HybridChannelUsers } from './hybridChannels';
-import { createParallaxAbyssLayer, type ParallaxAbyssLayerHandle } from './parallaxAbyssLayer';
-import { createHybridPostFx, resolveDefaultBloomQuality, type HybridPostFxPipeline } from './postFxFilters';
+import { HybridFramePipeline } from './hybridFramePipeline';
+import { resolveDefaultBloomQuality } from './postFxFilters';
 import { WebGLHealth, type WebGLFailure } from './webglHealth';
-import { WorldSwitch } from './worldSwitch';
 
 export type HybridRuntimeFallbackReason = WebGLFailure | 'pixi_init_failed';
 export interface HybridRendererOptions {
@@ -68,24 +60,7 @@ export class HybridRenderer implements IGameRenderer {
   public viewportWidth = 1280;
   public viewportHeight = 720;
   private readonly options: HybridRendererOptions;
-  private readonly stage = new Container();
-  private readonly parallaxAbyss: ParallaxAbyssLayerHandle;
-  private readonly livingWorld: GpuLivingWorldLayerHandle;
-  private readonly baseSprite = new Sprite();
-  private readonly bloomCoreSprite = new Sprite();
-  private readonly bloomWideSprite = new Sprite();
-  /** God rays and both blooms: light that never covers a silhouette or a threat. */
-  private readonly glow = new Container();
-  private readonly glowGuard = createGlowGuardFilter();
-  private readonly deferredLighting: DeferredLightingFilterHandle;
-  private readonly postFx: HybridPostFxPipeline;
-  private readonly channelUsers: HybridChannelUsers = {
-    setNormalSource: (source) => this.deferredLighting.setNormalSource(source),
-    setEmissiveTexture: (texture) => { this.bloomCoreSprite.texture = texture; this.bloomWideSprite.texture = texture; },
-    setCombatMask: (source) => { this.deferredLighting.setCombatMask(source); this.glowGuard.setCombatMask(source); },
-  };
-  private readonly channels = new HybridChannels(this.channelUsers);
-  private readonly worlds: WorldSwitch;
+  private readonly pipeline: HybridFramePipeline;
   private canvas: HTMLCanvasElement | null = null;
   private replacementCanvas: HTMLCanvasElement | null = null;
   private offscreenCanvas: HTMLCanvasElement | null = null;
@@ -114,8 +89,6 @@ export class HybridRenderer implements IGameRenderer {
   private unbindLifecycle: (() => void) | null = null;
   private elapsedTimeSec = 0;
   private lastRenderNowMs: number | null = null;
-  private lastHeroNormX = 0.5;
-  private lastHeroNormY = 0.5;
   private lastResizedW = 0;
   private lastResizedH = 0;
   private lastResizedDpr = 0;
@@ -124,24 +97,18 @@ export class HybridRenderer implements IGameRenderer {
   constructor(canvas?: HTMLCanvasElement, options: HybridRendererOptions = {}) {
     this.options = options;
     this.backend = options.nativeWorldFactory ? 'gpu' : 'hybrid';
-    this.worlds = new WorldSwitch(this.baseSprite, this.channels, this.channelUsers, options.nativeWorldFactory);
     const defaultBloom = resolveDefaultBloomQuality();
     this.adaptive = new AdaptiveQualityController(
       defaultBloom === 'off' ? 'off' : 'auto',
       bloomQualityToAdaptiveTier(defaultBloom),
     );
     this.bloomQuality = this.adaptive.effectiveQuality;
-    this.stage.label = 'hybrid_root_stage';
-    this.parallaxAbyss = createParallaxAbyssLayer(this.viewportWidth, this.viewportHeight);
-    this.livingWorld = createGpuLivingWorldLayer(this.viewportWidth, this.viewportHeight);
-    this.deferredLighting = createDeferredLightingFilter();
-    this.glow.addChild(this.livingWorld.rays, this.bloomCoreSprite, this.bloomWideSprite);
-    this.stage.addChild(this.parallaxAbyss.container, this.baseSprite, this.glow, this.livingWorld.container);
-    this.postFx = createHybridPostFx(this.stage, this.bloomCoreSprite, {
-      quality: this.bloomQuality,
+    this.pipeline = new HybridFramePipeline({
+      viewportWidth: this.viewportWidth,
+      viewportHeight: this.viewportHeight,
+      bloomQuality: this.bloomQuality,
       bloomThreshold: options.bloomThreshold,
-      bloomWideLayer: this.bloomWideSprite,
-      dedicatedEmissive: true,
+      nativeWorldFactory: options.nativeWorldFactory,
     });
     this.syncDeferredMode();
     if (canvas) this.mount(canvas);
@@ -184,14 +151,7 @@ export class HybridRenderer implements IGameRenderer {
   private syncDeferredMode(): void {
     const active = this.isDeferredLightingActive();
     this.inner?.setDeferredLightingActive?.(active);
-    this.worlds.setLighting(active && this.deferredLighting.filter ? [this.deferredLighting.filter] : []);
-    this.glow.filters = active && this.glowGuard.filter ? [this.glowGuard.filter] : [];
-    if (!active) {
-      this.parallaxAbyss.update({
-        biomeId: 'tech', camX: 0, camY: 0, timeSec: this.elapsedTimeSec, quality: 'off', visible: false,
-      });
-      this.livingWorld.setVisible(false);
-    }
+    this.pipeline.syncDeferredMode(active, this.elapsedTimeSec);
   }
 
   public mount(canvas: HTMLCanvasElement): void {
@@ -211,11 +171,11 @@ export class HybridRenderer implements IGameRenderer {
     inner.setLowQualityLighting?.(this.userLowQualityLighting || this.bloomQuality === 'off');
     this.canvasSource = new CanvasSource({ resource: offscreen, resolution: this.dpr, autoDensity: false });
     this.screenTexture = new Texture({ source: this.canvasSource, dynamic: true });
-    this.baseSprite.texture = this.screenTexture;
-    this.channels.sync(this.viewportWidth, this.viewportHeight, this.bloomQuality);
-    this.worlds.mount(this.stage);
+    this.pipeline.setBaseTexture(this.screenTexture);
+    this.pipeline.mount(this.viewportWidth, this.viewportHeight, this.bloomQuality);
     this.syncDeferredMode();
-    this.syncStageGeometry(); this.applyCanvasStyle();
+    this.pipeline.syncGeometry(this.viewportWidth, this.viewportHeight, this.dpr);
+    this.applyCanvasStyle();
     this.unbindLifecycle = bindHybridLifecycleListeners(canvas, {
       onResize: this.handleResize, onOrientation: this.handleOrientationChange,
       onContextLost: this.handleWebGLContextLost, onContextRestored: this.handleWebGLContextRestored,
@@ -277,15 +237,6 @@ export class HybridRenderer implements IGameRenderer {
     const m = resolveHybridViewportMetrics(this.canvas, this.viewportWidth, this.viewportHeight, width, height);
     this.viewportWidth = m.width; this.viewportHeight = m.height; this.dpr = m.dpr;
   }
-  private syncStageGeometry(): void {
-    this.parallaxAbyss.resize(this.viewportWidth, this.viewportHeight);
-    this.livingWorld.resize(this.viewportWidth, this.viewportHeight);
-    this.worlds.resize(this.viewportWidth, this.viewportHeight, this.dpr);
-    this.bloomCoreSprite.width = this.viewportWidth; this.bloomCoreSprite.height = this.viewportHeight;
-    this.bloomWideSprite.width = this.viewportWidth; this.bloomWideSprite.height = this.viewportHeight;
-    this.stage.filterArea = new Rectangle(0, 0, this.viewportWidth, this.viewportHeight);
-    this.glow.filterArea = this.stage.filterArea;
-  }
   private applyCanvasStyle(): void {
     if (this.canvas?.style) { this.canvas.style.width = `${this.viewportWidth}px`; this.canvas.style.height = `${this.viewportHeight}px`; }
   }
@@ -293,13 +244,7 @@ export class HybridRenderer implements IGameRenderer {
     try { renderer.destroy({ removeView: false }); } catch { /* context already lost */ }
   }
   private destroyTextureAndWebGL(): void {
-    this.worlds.release();
-    teardownHybridStageResources({
-      baseSprite: this.baseSprite, glow: this.glow, bloomCoreSprite: this.bloomCoreSprite,
-      bloomWideSprite: this.bloomWideSprite, stage: this.stage, deferredLighting: this.deferredLighting,
-      glowGuard: this.glowGuard, screenTexture: this.screenTexture, canvasSource: this.canvasSource,
-      channels: this.channels, webglRenderer: this.webglRenderer,
-    });
+    this.pipeline.releaseStageResources(this.screenTexture, this.canvasSource, this.webglRenderer);
     this.screenTexture = null; this.canvasSource = null; this.webglRenderer = null;
   }
   public resize(width?: number, height?: number): void {
@@ -310,8 +255,8 @@ export class HybridRenderer implements IGameRenderer {
     this.applyCanvasStyle();
     this.inner?.resize(this.viewportWidth, this.viewportHeight);
     this.canvasSource?.resize(this.viewportWidth, this.viewportHeight, this.dpr);
-    this.channels.sync(this.viewportWidth, this.viewportHeight, this.bloomQuality);
-    this.syncStageGeometry();
+    this.pipeline.syncChannels(this.viewportWidth, this.viewportHeight, this.bloomQuality);
+    this.pipeline.syncGeometry(this.viewportWidth, this.viewportHeight, this.dpr);
     if (this.webglRenderer && this.webglReady) this.webglRenderer.resize(this.viewportWidth, this.viewportHeight, this.dpr);
   }
   public render(world: World, camera: Camera, pointer: PointerState, phase: GamePhase, alpha: number, realDt: number): void {
@@ -338,66 +283,13 @@ export class HybridRenderer implements IGameRenderer {
     const deferredActive = this.isDeferredLightingActive();
     inner.setDeferredLightingActive?.(deferredActive);
 
-    const me = world.getLocalPlayer();
-    const isHub = phase === 'hub';
-    const native = this.worlds.show(deferredActive && this.webglReady && !isHub && !world.runtime.worldRegion);
-    const canvasStart = hybridNowMs();
-    inner.setSurface?.(native?.begin() ?? null);
-    inner.render(world, camera, pointer, phase, alpha, realDt);
-    const camView = inner.getEffectiveCameraView?.() ?? null;
-    const camProj = camView ?? camera.getAimProjection();
-    if (deferredActive) {
-      this.livingWorld.update({
-        biomeId: world.room.biomeId, camX: camProj.aimX, camY: camProj.aimY, timeSec: this.elapsedTimeSec,
-        quality: this.bloomQuality, visible: !isHub && !world.runtime.worldRegion, localPlayerHp: me.hp,
-      });
-      (native ?? this.channels).paint({
-        world, camera, cameraView: camView, viewportWidth: this.viewportWidth, viewportHeight: this.viewportHeight,
-        enemyVisualState: inner.getEnemyVisualState?.() ?? HYBRID_EMPTY_ENEMY, alpha, timeSec: this.elapsedTimeSec, isHub,
-        quality: this.bloomQuality, drawScreenSpace: this.livingWorld.drawEmissiveSparks,
-      });
-    }
-    const canvasMs = hybridNowMs() - canvasStart;
-
-    const screenHero = worldToScreenWithCamera(me.x, me.y, this.viewportWidth, this.viewportHeight, camProj);
-    this.lastHeroNormX = Math.max(0.05, Math.min(0.95, screenHero.x / Math.max(1, this.viewportWidth)));
-    this.lastHeroNormY = Math.max(0.05, Math.min(0.95, screenHero.y / Math.max(1, this.viewportHeight)));
-    const hitFlash01 = me.hitFlashTimer > 0 ? Math.min(1, me.hitFlashTimer / FEEL.hitFlash.playerSec) : 0;
-    const lowHpRatio = me.hp > 0 && me.hp <= 2 ? (me.hp === 1 ? 1 : 0.6) : 0;
-    const degradeTier = this.adaptive.degradeTier;
-
-    if (deferredActive) {
-      this.deferredLighting.update({
-        world, camera, pointer,
-        lightsSnapshot: inner.getDynamicLightsSnapshot?.() ?? HYBRID_EMPTY_LIGHTS,
-        viewportWidth: this.viewportWidth, viewportHeight: this.viewportHeight,
-        quality: this.bloomQuality, alpha, timeSec: this.elapsedTimeSec, isHub,
-        parryPulseSec: inner.getCameraFeedbackState?.().parryPulseSec ?? 0,
-        cameraProjection: camProj,
-      });
-      this.parallaxAbyss.update({
-        biomeId: world.room.biomeId, camX: camProj.aimX, camY: camProj.aimY, timeSec: this.elapsedTimeSec,
-        quality: this.bloomQuality, visible: !isHub && !world.runtime.worldRegion,
-      });
-    }
-    this.postFx.updateFrame({
-      dtSec, timeSec: this.elapsedTimeSec, biomeId: world.room.biomeId,
-      hitFlash01, lowHpRatio, degradeTier, aspectRatio: this.viewportWidth / Math.max(1, this.viewportHeight),
+    const { canvasMs, webglMs, renderedWebGL } = this.pipeline.renderFrame({
+      world, camera, pointer, phase, alpha, realDt, dtSec, elapsedTimeSec: this.elapsedTimeSec,
+      viewportWidth: this.viewportWidth, viewportHeight: this.viewportHeight,
+      bloomQuality: this.bloomQuality, degradeTier: this.adaptive.degradeTier,
+      deferredActive, webglReady: this.webglReady, inner,
+      webglRenderer: this.webglRenderer, canvasSource: this.canvasSource, health: this.health,
     });
-
-    let webglMs = 0;
-    let renderedWebGL = false;
-    if (this.webglRenderer && this.webglReady && this.canvasSource && !this.health.isContextLost) {
-      const glStart = hybridNowMs();
-      try {
-        this.worlds.prepare(this.webglRenderer, this.canvasSource, deferredActive);
-        this.webglRenderer.render({ container: this.stage, clear: true, clearColor: 0x05070c });
-        renderedWebGL = true;
-      } catch (error) {
-        this.health.renderThrew(error);
-      }
-      webglMs = hybridNowMs() - glStart;
-    }
     const failure = this.health.failure(hybridNowMs());
     if (failure && this.activateCanvasFallback(failure.reason, failure.detail)) {
       // Same frame, other backend: the player never gets an empty one.
@@ -432,8 +324,11 @@ export class HybridRenderer implements IGameRenderer {
   private applyEffectiveQuality(): void {
     const quality = this.adaptive.effectiveQuality;
     this.bloomQuality = quality;
-    this.postFx.setQuality(quality);
-    if (this.mounted && !this.fallbackRenderer) { this.channels.sync(this.viewportWidth, this.viewportHeight, quality); this.syncStageGeometry(); }
+    this.pipeline.setQuality(quality);
+    if (this.mounted && !this.fallbackRenderer) {
+      this.pipeline.syncChannels(this.viewportWidth, this.viewportHeight, quality);
+      this.pipeline.syncGeometry(this.viewportWidth, this.viewportHeight, this.dpr);
+    }
     this.syncDeferredMode();
     const lowLit = this.userLowQualityLighting || quality === 'off';
     this.inner?.setExternalDegradeTier?.(this.adaptive.degradeTier);
@@ -455,7 +350,7 @@ export class HybridRenderer implements IGameRenderer {
     this.applyEffectiveQuality();
   }
   public getAdaptiveQualitySnapshot(): AdaptiveQualitySnapshot { return this.adaptive.getSnapshot(); }
-  public notifyParryPulse(durationSec?: number) { this.delegate?.notifyParryPulse?.(durationSec); this.triggerShockwave(this.lastHeroNormX, this.lastHeroNormY, 0.95); }
+  public notifyParryPulse(durationSec?: number) { this.delegate?.notifyParryPulse?.(durationSec); if (this.bloomQuality !== 'off' && !this.fallbackRenderer) this.pipeline.triggerHeroShockwave(0.95); }
   public notifyCameraRecoil(dx: number, dy: number, px: number) { this.delegate?.notifyCameraRecoil?.(dx, dy, px); }
   public notifyCameraMicroZoom(r: Parameters<NonNullable<IGameRenderer['notifyCameraMicroZoom']>>[0]) { this.delegate?.notifyCameraMicroZoom?.(r); }
   public getEffectiveCameraView() { return this.delegate?.getEffectiveCameraView?.() ?? null; }
@@ -463,13 +358,13 @@ export class HybridRenderer implements IGameRenderer {
   public notifyCombatChainBurst(e: Parameters<NonNullable<IGameRenderer['notifyCombatChainBurst']>>[0]) { return this.delegate?.notifyCombatChainBurst?.(e) ?? null; }
   public triggerShockwave(normX = 0.5, normY = 0.5, intensity = 1): void {
     if (this.bloomQuality === 'off' || this.fallbackRenderer) return;
-    this.postFx.triggerShockwave(normX, normY, intensity);
+    this.pipeline.triggerShockwave(normX, normY, intensity);
   }
   public getFrameTimingSnapshot(): FrameTimingSnapshot { return this.frameTimer.getSnapshot(); }
   public setLocalHitstopState(remainingSec: number, targetEntityId: number | null) { this.delegate?.setLocalHitstopState?.(remainingSec, targetEntityId); }
   public clearRoomCaches() {
     this.adaptive.resetRun();
-    this.channels.clearRoomCaches();
+    this.pipeline.clearRoomCaches();
     this.delegate?.clearRoomCaches();
   }
 
@@ -479,8 +374,7 @@ export class HybridRenderer implements IGameRenderer {
     if (typeof window !== 'undefined' && this.orientationRafId !== null) window.cancelAnimationFrame(this.orientationRafId);
     this.orientationRafId = null;
     this.destroyTextureAndWebGL();
-    this.deferredLighting.dispose(); this.glowGuard.dispose();
-    this.parallaxAbyss.dispose(); this.livingWorld.dispose(); this.postFx.dispose();
+    this.pipeline.dispose();
     this.inner?.dispose(); this.inner = null; this.fallbackRenderer?.dispose(); this.fallbackRenderer = null;
     if (this.replacementCanvas) {
       this.replacementCanvas.remove(); if (this.canvas?.style) this.canvas.style.opacity = ''; this.replacementCanvas = null;

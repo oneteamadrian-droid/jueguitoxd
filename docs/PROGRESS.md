@@ -2,16 +2,15 @@
 
 ## Retomar aquí
 
-- **Hecho:** entrega 1 (pantalla limpia), entrega 2 (medida GPU en [DIBUJO_GPU.md](design/DIBUJO_GPU.md)), entrega 2b parcial (`?renderer=gpu` en combate y `?medir=sala` comparando `hybrid` frente a GPU; `hybrid` sigue siendo el predeterminado), y **entrega 3 («Todo pesa»)**:
-  - Tabla única de impacto para las 32 armas (`weaponImpactTable.ts`): fogonazo blanco cálido que ilumina la sala, retroceso direccional en cuerpo y cámara, golpe de congelación reservado a escopeta, cuerpo a cuerpo, parry y remates, y familias Balística (Ligera/Pesada/Explosiva) frente a Energía y Filo.
-  - Restos en el suelo con tope fijo y desgaste de cobertura (`combatRemainsLayer.ts` + `combatPhysicsDebrisLayer.ts`): casquillos/astillas que caen en ~0,5 s, sangre oscura con anillo fijo, siluetas caídas planas, equipo soltado y desconchones en muros y pilares, más ajuste de «Reducir sangre» en Ajustes.
-  - Movimiento con peso (`movementFeel.ts`) y recarga con decisión `[R]` (`activeReload.ts`): frenada con inercia, aterrizaje de dash y barra diegética sobre Tres que acorta/refuerza en el punto justo, alarga al fallar y sincroniza el latido en dos golpes en zonas con Grieta.
-  - Cámara por momento (`cameraMood.ts`: exploración, terror, escuadra, horda y punto de quiebre, congelada durante ataques que haya que esquivar) y paleta del Acto 1 en hormigón mojado azul grisáceo con ámbar de lámpara como único color fuerte. Todo dibuja por las capas existentes (`hybrid` y `?renderer=gpu`).
-  - Munición contada (`ammoTable.ts`, `ammo.ts`, `ammoDrops.ts`, `shotResources.ts`): las armas balísticas gastan una bala por disparo y ningún MP, recargan de una reserva por calibre y se quedan secas; las de energía siguen con MP y calor. Enemigos y cajas sueltan solo los calibres que llevas, con rescate si te quedas a menos de un cargador. En cooperativo la cuenta la lleva el anfitrión (`ammoNetSync.ts`, protocolo 1.1). Los dos primeros golpes cuerpo a cuerpo no cuestan MP. Las partidas guardadas antes del #118 vuelven a cargar.
-- **Sigue:** consolidación C1 (unificar duplicados, borrar código muerto, cerrar avisos del dueño y ajustar documentos) y completar el cierre de 2b tras medir en la Radeon 780M.
+- **Hecho:** entrega 1 (pantalla limpia, #113), entrega 2 (medida GPU en [DIBUJO_GPU.md](design/DIBUJO_GPU.md)), entrega 2b parcial (`?renderer=gpu` en combate y `?medir=sala` comparando `hybrid` frente a GPU; `hybrid` sigue siendo el predeterminado), entrega 3 («Todo pesa» + munición contada en armas balísticas, #118 y #119) y **consolidación C1**:
+  - `FEEL.hitstop` unificado como fuente única de todas las duraciones de hitstop (`weaponImpactTable.ts`, `PARRY_CONFIG`, ejecuciones en foso y jefes de arena; resuelta la discrepancia de parry manteniendo `0,075 s` de `FEEL.hitstop.perfectParry`).
+  - Purga de entradas muertas en `FEEL` y `WeaponImpactProfile` (`lookaheadFactor`, `maxOffsetPx`, `hitstop.parry`, recoils no leídos de `squash`/`knockback`, `bloodBurstCount`, `wallChipCount`).
+  - División cohesiva sin ciclos de `HybridRenderer.ts` (`hybridFramePipeline.ts`) y `GameController.ts` (`controllerBootstrap.ts`, `GameControllerBase.ts`), todos por debajo de 420 líneas y con idéntico comportamiento.
+  - Revisión de `activeReload.ts`, `ammo.ts`, `shotResources.ts` y `weaponImpactTable.ts` (sin lógica duplicada real) y sincronización de `ROADMAP.md`, `ARCHITECTURE.md` y `PROGRESS.md`.
+- **Sigue:** **entrega 4 («Los muertos se levantan»)** — bandos en cada actor, cuerpos que permanecen en el suelo, Levantados en zonas con la Grieta y aliados heridos o retirados (y completar el cierre de 2b tras medir en la Radeon 780M).
 - **Sin comprobar jugando:** el dueño aún no ha probado en partida real la pantalla limpia, el peso del disparo/recarga `[R]`, si la munición alcanza en una sala larga, la paleta ámbar del Acto 1 ni `?renderer=gpu` en la Radeon 780M. Falta una partida cooperativa con las marcas nuevas y con la recarga del invitado.
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 3 de 3 entregas (toca C1).
+- **Contador de consolidación:** 0 de 3 entregas.
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 

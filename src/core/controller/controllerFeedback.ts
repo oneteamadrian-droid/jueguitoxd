@@ -215,7 +215,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     const arenaBossMs = isBoss ? (ctrl.world.runtime.arenaBoss?.lastDefeatHitstopMs ?? 0) : 0;
     const activeWeapon = ctrl.world.getLocalPlayer().activeWeapon;
     const killStopSec = isPit
-      ? 0.055
+      ? FEEL.hitstop.pitExecution
       : arenaBossMs > 0
         ? arenaBossMs / 1000
         : resolveWeaponImpactHitstopSec(activeWeapon, isBoss ? 'boss_kill' : isElite ? 'elite_kill' : 'kill');

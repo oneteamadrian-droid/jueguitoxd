@@ -14,6 +14,7 @@ import type { EnemyEntity, PlayerEntity, ProjectileEntity, Vec2 } from '../core/
 import type { World } from '../core/World';
 import { REGION_CELL, TERRAIN_SURFACE_CODE } from '../core/worldRegion/worldRegionTypes';
 import { RPG_FACTION_IDS, RPG_FACTION_META, type RpgFactionId } from '../data/rpgCore';
+import { FEEL } from '../data/feel';
 import { CATALYST_CATALOG, resolveRelicFantasyTags, RUN_FANTASY_MAP, type RunFantasyId } from '../data/runFantasies';
 import type { RelicDefinition } from '../data/relics';
 import { WEAPON_META_MAP } from '../data/weapons';
@@ -43,7 +44,7 @@ export const STEAM_CLOUD_DURATION_SEC = 2.5 as const;
 export const STEAM_CLOUD_RADIUS_PX = 110 as const;
 export const STEAM_CLOUD_OPACITY = 0.36 as const;
 export const PIT_EXECUTION_MANA_GAIN = 10 as const;
-export const PIT_EXECUTION_HITSTOP_MS = 55 as const;
+export const PIT_EXECUTION_HITSTOP_MS = Math.round(FEEL.hitstop.pitExecution * 1000);
 export const ALLIED_FACTION_DRAFT_WEIGHT_BONUS = 0.25 as const;
 export const T3_INTERRUPT_COOLDOWN_TRIM_SEC = 1.5 as const;
 

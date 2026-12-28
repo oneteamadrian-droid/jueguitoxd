@@ -214,7 +214,7 @@ test('Player and Enemy elastic squashX/squashY recover smoothly to 1 without alt
   player.recoilKick = getWeaponImpact('sniper').recoilKick;
   enemy.squashX = FEEL.squash.enemyCritHit.x;
   enemy.squashY = FEEL.squash.enemyCritHit.y;
-  enemy.recoilKick = FEEL.squash.enemyCritHit.recoil;
+  enemy.recoilKick = getWeaponImpact('sniper').enemyYieldPx;
 
   // Step visual pools only for 0.6s -> elastic recovery returns cleanly to (1, 1, 0)
   for (let i = 0; i < 36; i++) {

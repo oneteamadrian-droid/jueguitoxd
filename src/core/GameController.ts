@@ -1,42 +1,26 @@
 import { ENGINE_CONFIG } from './config';
-import { RunStateMachine } from './RunStateMachine';
-import type {
-  CharacterAppearance,
-  GameEvents,
-  HudSnapshot,
-  RoomNpcKind,
-  WeaponId,
-} from './types';
+import type { CharacterAppearance, HudSnapshot, RoomNpcKind, WeaponId } from './types';
 import { bindHostFxCollector } from './netSnapshot';
-import { World } from './World';
-import { AudioEngine } from '../engine/AudioEngine';
-import { Camera } from '../engine/Camera';
-import { EventBus } from '../engine/EventBus';
 import { GameLoop } from '../engine/GameLoop';
-import { InputManager } from '../engine/InputManager';
-import { MultiplayerClient } from '../engine/MultiplayerClient';
-import type { MultiplayerLobbyState } from '../engine/MultiplayerClient';
+import type { MultiplayerClient, MultiplayerLobbyState } from '../engine/MultiplayerClient';
 import type { IncursionProfileId } from '../data/incursionProfiles';
 import type { CampaignActId, CampaignRouteStyleId } from '../data/campaignActs';
 import type { HitstopScale, ShakeScale } from '../data/feel';
 import type { BloomQuality, GraphicsQualitySetting } from '../data/visualPalette';
-import type { RpgClassId } from '../data/classes';
-import type { EquipmentRarity, EquipmentSlot } from '../data/equipment';
-import type { RpgAbilityModId, RpgAttributeId } from '../data/rpgCore';
-import type { RuneId } from '../data/runes';
-import type { RadioCommDef } from '../data/radioCommsCatalog';
 import type { HubStationId, TrainingDummyMode } from './hub/cityHubState';
 import { bindCampaignCombatTracker } from './rpg/campaignAndContracts';
 import type { Profile } from './profile';
-import {
-  createGameRenderer,
-  type IGameRenderer,
-  type RendererBackendId,
-  type RendererSelectionResult,
-} from '../renderer/rendererContract';
+import type { RendererBackendId, RendererSelectionResult } from '../renderer/rendererContract';
 import * as actions from './controller/controllerActions';
+import {
+  attachControllerCanvasInput,
+  type GameControllerRendererOptions,
+  type HudSubscriber,
+  type MpNotice,
+} from './controller/controllerBootstrap';
 import * as coopClient from './controller/controllerCoopClient';
 import * as feedback from './controller/controllerFeedback';
+import { GameControllerBase } from './controller/GameControllerBase';
 import * as hubActions from './controller/controllerHubActions';
 import * as loopDriver from './controller/controllerLoop';
 import * as modals from './controller/controllerModals';
@@ -45,90 +29,26 @@ import * as rendererActions from './controller/controllerRenderer';
 import * as saveActions from './controller/controllerSaveActions';
 import * as worldRegionActions from './controller/controllerWorldRegion';
 import { dispatchDecisionAction, type DecisionActionPayload } from './controller/controllerDecisions';
-import { createControllerState, emitHudNow, type ControllerState } from './controller/controllerState';
+import { emitHudNow } from './controller/controllerState';
 import type { RunSavePreview } from './save/runSaveTypes';
 
-export type HudSubscriber = (snapshot: HudSnapshot) => void;
-
-export type MpNotice =
-  | { kind: 'toast'; text: string }
-  | { kind: 'menu' }
-  | { kind: 'radio'; comm: RadioCommDef }
-  | { kind: 'radio_knock'; commId: string }
-  | { kind: 'radio_flush' }
-  | { kind: 'hub_station'; station: HubStationId };
-
-export interface GameControllerRendererOptions {
-  readonly rendererBackend?: RendererBackendId;
-  readonly rendererSearch?: string;
-  readonly renderer?: IGameRenderer;
-}
+export type { GameControllerRendererOptions, HudSubscriber, MpNotice };
 
 /**
  * Orchestrates the fixed-timestep GameLoop, World, Systems, Boss Intro presentation,
  * Multi-Aesthetic switcher, Sanctuary Gashapon/Challenge/Altar interactions,
  * EventBus, AudioEngine, Camera, InputManager, and IGameRenderer presentation backend.
  */
-export class GameController {
-  public readonly bus: EventBus<GameEvents>;
-  public readonly fsm: RunStateMachine;
-  public readonly world: World;
-  public readonly camera: Camera;
-  public readonly input: InputManager;
-  public readonly audio: AudioEngine;
+export class GameController extends GameControllerBase {
   public readonly loop: GameLoop;
-  public renderer: IGameRenderer;
-  public rendererSelection: RendererSelectionResult;
   public readonly net: MultiplayerClient;
-
-  private readonly state: ControllerState;
 
   constructor(
     canvas: HTMLCanvasElement,
     initialSeed?: string,
     rendererOptions?: GameControllerRendererOptions,
   ) {
-    this.bus = new EventBus<GameEvents>(3);
-    this.fsm = new RunStateMachine(this.bus, 'title');
-    this.world = new World(this.bus, initialSeed);
-    this.camera = new Camera();
-    this.camera.setShakeScale(this.world.shakeScale);
-    this.input = new InputManager();
-    this.audio = new AudioEngine();
-    this.audio.setMasterVolume(this.world.masterVolume);
-    this.audio.setMusicVolume(this.world.musicVolume);
-    this.audio.setSfxVolume(this.world.sfxVolume);
-    if (rendererOptions?.renderer) {
-      this.renderer = rendererOptions.renderer;
-      this.renderer.mount(canvas);
-      this.rendererSelection = {
-        requested: this.renderer.backend,
-        active: this.renderer.backend,
-        fallbackReason: null,
-      };
-    } else {
-      const created = createGameRenderer(canvas, {
-        preferredBackend: rendererOptions?.rendererBackend,
-        search:
-          rendererOptions?.rendererSearch ??
-          (typeof window !== 'undefined' ? window.location.search : undefined),
-      });
-      this.renderer = created.renderer;
-      this.rendererSelection = created.selection;
-    }
-    this.renderer.setLowQualityLighting?.(this.world.lowQualityLighting);
-    if (this.renderer.setGraphicsQuality) {
-      this.renderer.setGraphicsQuality(this.world.graphicsQuality);
-    } else {
-      this.renderer.setBloomQuality?.(this.world.bloomQuality);
-    }
-    this.state = createControllerState(
-      canvas,
-      () => {
-        this.audio.unlock();
-      },
-      this.rendererSelection,
-    );
+    super(canvas, initialSeed, rendererOptions);
     rendererActions.bindRendererRuntimeListeners(this, this.state);
 
     this.camera.snapTo(this.world.room.width * 0.5, this.world.room.height * 0.5);
@@ -155,19 +75,18 @@ export class GameController {
     );
     this.loop.setHitstopScale(this.world.hitstopScale);
 
-    this.input.attach(
+    attachControllerCanvasInput(
       canvas,
-      (code) => {
-        this.audio.unlock();
-        feedback.handleShortcut(this, this.state, code);
-      },
+      this.input,
+      this.audio,
+      this.state,
+      (code) => feedback.handleShortcut(this, this.state, code),
       (dir) => {
         if (this.fsm.is('playing') || this.fsm.is('hub')) {
           this.cycleWeapon(dir);
         }
       },
     );
-    canvas.addEventListener('pointerdown', this.state.handleFirstUserGesture, { passive: true });
     this.loop.start();
     emitHudNow(this, this.state);
   }
@@ -321,62 +240,6 @@ export class GameController {
     return rendererActions.switchRendererBackend(this, this.state, backend);
   }
 
-  public allocateRpgAttribute(attr: RpgAttributeId): boolean {
-    return actions.allocateRpgAttribute(this, this.state, attr);
-  }
-
-  public selectRpgAbilityMod(modId: RpgAbilityModId): boolean {
-    return actions.selectRpgAbilityMod(this, this.state, modId);
-  }
-
-  public selectRpgClass(classId: RpgClassId): boolean {
-    return actions.selectRpgClassAction(this, this.state, classId);
-  }
-
-  public allocateRpgSkill(nodeId: string): boolean {
-    return actions.allocateRpgSkillAction(this, this.state, nodeId);
-  }
-
-  public resetRpgClassSkills(): boolean {
-    return actions.resetRpgClassSkillsAction(this, this.state);
-  }
-
-  public equipRpgGear(uid: string, targetSlot?: EquipmentSlot): boolean {
-    return actions.equipRpgGearAction(this, this.state, uid, targetSlot);
-  }
-
-  public unequipRpgGear(slot: EquipmentSlot): boolean {
-    return actions.unequipRpgGearAction(this, this.state, slot);
-  }
-
-  public dismantleRpgGear(uid: string): { ok: boolean; reason?: string } {
-    return actions.dismantleRpgGearAction(this, this.state, uid);
-  }
-
-  public dismantleRpgGearByRarity(maxRarity: EquipmentRarity): { ok: boolean; dismantledCount: number; reason?: string } {
-    return actions.dismantleRpgGearByRarityAction(this, this.state, maxRarity);
-  }
-
-  public upgradeRpgGear(uid: string): { ok: boolean; reason?: string } {
-    return actions.upgradeRpgGearAction(this, this.state, uid);
-  }
-
-  public socketRpgRune(uid: string, runeId: RuneId, socketIndex?: number): { ok: boolean; reason?: string } {
-    return actions.socketRpgRuneAction(this, this.state, uid, runeId, socketIndex);
-  }
-
-  public unsocketRpgRune(uid: string, socketIndex: number): { ok: boolean; reason?: string } {
-    return actions.unsocketRpgRuneAction(this, this.state, uid, socketIndex);
-  }
-
-  public toggleRpgGearLock(uid: string): boolean {
-    return actions.toggleRpgGearLockAction(this, this.state, uid);
-  }
-
-  public voteRouteDoor(doorId: string): void {
-    actions.voteRouteDoor(this, this.state, doorId);
-  }
-
   public destroy(): void {
     actions.destroy(this, this.state);
   }
@@ -434,6 +297,7 @@ export class GameController {
   public launchExpeditionFromHub(actIdOverride?: CampaignActId, incursionProfile?: IncursionProfileId | null): void {
     hubActions.launchExpeditionFromHub(this, this.state, actIdOverride, incursionProfile);
   }
+
   public enterWorldRegion(regionId?: string, sectorId?: string, spawnId?: string): void {
     worldRegionActions.enterWorldRegionInController(this, this.state, regionId, sectorId, spawnId);
   }
