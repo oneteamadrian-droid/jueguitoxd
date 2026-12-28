@@ -26,7 +26,7 @@ import {
 import { hasPendingCombatWaves } from '../../systems/waveDirector';
 import { ARENA_CONFIG } from '../config';
 import { oppositeDirection } from '../RoomGenerator';
-import type { ExitDirection, HazardKind, RoomLayout } from '../types';
+import type { ExitDirection, HazardKind, PickupKind, RoomLayout } from '../types';
 import type { World } from '../World';
 import type { TacticalPropEntity } from '../world/tacticalRoomProps';
 import { findSafeArenaPosition } from '../world/worldGeometry';
@@ -43,7 +43,7 @@ export { buildSafeDoorEntrySpawn, buildStageMinimapSnapshot };
 
 export interface PersistedStagePickup {
   id: number;
-  kind: 'vitality' | 'shard' | 'mana';
+  kind: PickupKind;
   x: number;
   y: number;
   radius: number;

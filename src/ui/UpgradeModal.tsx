@@ -1,6 +1,7 @@
 import React from 'react';
 import { WEAPON_META_MAP } from '../core/config';
 import type { UpgradeModalMode, UpgradeOption, WeaponId } from '../core/types';
+import { describeShotCost } from '../data/ammoTable';
 import {
   previewWeaponSynergyCallout,
   type HudRunSynergySnapshot,
@@ -94,7 +95,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
               )}
             </div>
             <div className="text-right shrink-0 font-mono-tabular">
-              <div className="text-xs font-bold text-[#e5dfd2]">{incomingMeta.manaCost} MP</div>
+              <div className="text-xs font-bold text-[#e5dfd2]">{describeShotCost(incomingMeta.id)}</div>
               <div className="text-[10px] text-[#9b968a] uppercase tracking-wider">COSTE TIRO</div>
             </div>
           </div>

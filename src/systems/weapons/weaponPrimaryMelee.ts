@@ -28,14 +28,12 @@ export function firePrimaryMeleeWeapon(
   bounces: number,
   pierce: number,
 ): void {
-  const plan = prepareShotWithRelics(world, player, meta.manaCost);
-  if (plan.manaCost > 0 && !world.spendMana(plan.manaCost)) {
-    player.relicShots = Math.max(0, player.relicShots - 1);
-    return;
-  }
-
-  const step = player.meleeComboStep;
-  player.meleeComboStep = ((step + 1) % 3) as 0 | 1 | 2;
+  // Only the third hit costs MP. Without enough of it, the swing still lands as a normal hit.
+  const comboStep = player.meleeComboStep;
+  const plan = prepareShotWithRelics(world, player, comboStep === 2 ? meta.manaCost : 0);
+  const canFinish = plan.manaCost <= 0 || world.spendMana(plan.manaCost);
+  const step = comboStep === 2 && !canFinish ? 1 : comboStep;
+  player.meleeComboStep = ((comboStep + 1) % 3) as 0 | 1 | 2;
   player.meleeComboResetTimer = 1.15;
 
   const baseDmg = getEffectiveWeaponBaseDamage(player, meta.id);

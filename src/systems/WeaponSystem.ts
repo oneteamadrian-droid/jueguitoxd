@@ -19,7 +19,8 @@ import {
 } from './synergyCombatHooks';
 import { applyCoopSharedNetworkOnShot } from './coopSynergyAndRescue';
 import { trackRecognizeInput } from './echoWavering';
-import { onRangedShotTrackReload, tickActiveReload, triggerActiveReloadPress } from './activeReload';
+import { consumeEmpoweredRound, tickActiveReload, triggerActiveReloadPress } from './activeReload';
+import { tickPlayerAmmo } from './ammo';
 import { ACT1_LAMP_AMBER_HEX, MUZZLE_WARM_WHITE_HEX } from '../data/visualPalette';
 
 export { executeActiveAbility, executeClassActiveSkill, executeMeleeSlash };
@@ -32,6 +33,7 @@ export function updateWeaponSystem(
 ): void {
   const player = world.player;
   tickWeaponCooldowns(player, dt);
+  tickPlayerAmmo(world, player, dt);
   if (player.meleeComboResetTimer > 0) {
     player.meleeComboResetTimer = Math.max(0, player.meleeComboResetTimer - dt);
     if (player.meleeComboResetTimer <= 0) player.meleeComboStep = 0;
@@ -107,8 +109,7 @@ export function updateWeaponSystem(
     handlePrimaryWeaponFire(world, snap);
   }
   if (world.shotsFired > shotsBefore) {
-    const { wasEmpowered } = onRangedShotTrackReload(world, player);
-    if (wasEmpowered) {
+    if (consumeEmpoweredRound(world, player)) {
       const lastFlash = world.muzzleFlashes[world.muzzleFlashes.length - 1];
       if (lastFlash) {
         lastFlash.color = ACT1_LAMP_AMBER_HEX;

@@ -40,6 +40,7 @@ export const OVERLOAD_BATTERY_HOOKS: RelicHooks = defineRelicHooks({
       const stackMult = 1 + (stacks - 1) * 0.16;
       plan.overcharged = true;
       plan.manaCost = 0;
+      plan.free = true;
       plan.damageMult = cfg.damageMult * stackMult;
       plan.radiusMult = cfg.radiusMult;
     }

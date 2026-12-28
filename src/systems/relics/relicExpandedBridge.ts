@@ -40,6 +40,7 @@ export function applyPrepareShotExpandedBridge(ctx: RelicPrepareShotContext): vo
   if (!plan.overcharged) {
     const bloodCastFree =
       hasAnchorRule(player, 'blood_cast') && player.maxMana > 0 && player.mana / player.maxMana < 0.25;
+    plan.free = bloodCastFree;
     plan.manaCost = bloodCastFree ? 0 : Math.max(0, Math.round(baseManaCost * expanded.manaCostMult));
   }
 }

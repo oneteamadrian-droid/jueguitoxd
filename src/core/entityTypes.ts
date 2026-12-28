@@ -19,7 +19,7 @@ import type { RuneDoctrineRuntimeState } from '../systems/rpg/runeAndDoctrineHoo
 import type { UpgradeEffectDescriptor } from '../systems/upgradeDescriptors';
 import type { EnemyVerbRuntimeState, RuleEliteAffixId, TelegraphTier } from './enemyVerbTypes';
 import type { SquadAllyId } from '../data/squadAllies';
-import type { BiomeId, CharacterAppearance, CombatPresentationFx, EnemyArchetype, GamePhase, HazardKind, ProjectileKind, WeaponId } from './types';
+import type { BiomeId, CharacterAppearance, CombatPresentationFx, EnemyArchetype, GamePhase, HazardKind, PickupKind, ProjectileKind, WeaponId } from './types';
 
 export type ActiveEliteAffixId = 'suppressor' | 'tether' | 'hunter' | 'overcharge_aura';
 
@@ -378,7 +378,7 @@ export type { FloatingTextCategory, FloatingTextEntity, FloatingTextFx } from '.
 
 export interface PickupEntity {
   id: number;
-  kind: 'vitality' | 'shard' | 'mana';
+  kind: PickupKind;
   x: number;
   y: number;
   vx: number;
@@ -456,7 +456,7 @@ export interface GameEvents extends Record<string, unknown> {
   playerDamaged: { amount: number; remainingHp: number; slot?: number };
   playerDowned: { slot: number; x: number; y: number };
   playerRevived: { slot: number; x: number; y: number };
-  pickupCollected: { kind: 'vitality' | 'shard' | 'mana'; value: number; x: number; y: number };
+  pickupCollected: { kind: PickupKind; value: number; x: number; y: number };
   roomCleared: { roomNumber: number; floorNumber: number; isBossRoom: boolean };
   relicAcquired: { relicId: RelicId; name: string; rarity: RelicRarity; stacks: number; slot: number };
   synergyActivated: { synergyId: TagSynergyId; name: string; slot: number };
@@ -464,6 +464,7 @@ export interface GameEvents extends Record<string, unknown> {
   catalystTriggered: { slot: number; catalystId: CatalystId; name: string; color: string; x: number; y: number };
   peakMomentTriggered: { slot: number; fantasyId: RunFantasyId; name: string; color: string; x: number; y: number; durationSec: number };
   chaliceDryFire: { slot: number; x: number; y: number };
+  ammoDryFire: { slot: number; x: number; y: number };
   tacticalPropTriggered: { propId: number; kind: string; action: string; x: number; y: number; biomeId: BiomeId };
   phaseChanged: { from: GamePhase; to: GamePhase };
 }

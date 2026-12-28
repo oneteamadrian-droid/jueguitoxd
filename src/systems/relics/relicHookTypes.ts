@@ -5,6 +5,8 @@ import type { RelicDefinition, RelicId } from '../../data/relics';
 export interface ShotRelicPlan {
   overcharged: boolean;
   manaCost: number;
+  /** The shot costs nothing at all because of a relic (not a mere MP discount). */
+  free: boolean;
   extraParallel: boolean;
   damageMult: number;
   radiusMult: number;

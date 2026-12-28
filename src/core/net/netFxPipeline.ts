@@ -1,6 +1,7 @@
-import type { HazardKind, NetFxEvent } from '../types';
+import type { HazardKind, NetFxEvent, PickupKind } from '../types';
 import { isFloatingTextCategory } from '../floatingTextTypes';
 import type { World } from '../World';
+import { AMMO_TABLE, getPickupCalibre } from '../../data/ammoTable';
 import { CATALYST_MAP, RUN_FANTASY_MAP } from '../../data/runFantasies';
 import { FALLEN_ECHO_NAMES, isSquadAllyId } from '../../data/squadAllies';
 import { SYNERGY_TIER_THRESHOLDS } from '../../data/synergyBalance';
@@ -16,6 +17,12 @@ const r2 = (n: number): number => Math.round(n * 100) / 100;
 // Effects: host -> clients as tiny events, replayed on the client's own bus so the existing
 // audio / camera / hit-stop reactions fire exactly as they do in single player.
 // ---------------------------------------------------------------------------------------------
+
+function getPickupFxColor(kind: PickupKind): string {
+  const calibre = getPickupCalibre(kind);
+  if (calibre) return AMMO_TABLE[calibre].color;
+  return kind === 'mana' ? '#38bdf8' : kind === 'vitality' ? '#10b981' : '#f59e0b';
+}
 
 const FX_CAPS: Record<string, number> = {
   shot: 8, hit: 10, kill: 8, melee: 4, explosion: 5, enemy_attack: 6,
@@ -116,15 +123,17 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
       world.spawnParticles(x, y, '#f43f5e', 14, 250);
       world.bus.emit('playerDamaged', { amount: ev.amount ?? 1, remainingHp: ev.value ?? 0, slot: ev.slot });
       break;
-    case 'pickup':
-      world.spawnParticles(x, y, ev.kind === 'mana' ? '#38bdf8' : ev.kind === 'vitality' ? '#10b981' : '#f59e0b', 7, 140);
+    case 'pickup': {
+      const kind = (ev.kind as PickupKind | undefined) ?? 'shard';
+      world.spawnParticles(x, y, getPickupFxColor(kind), 7, 140);
       world.bus.emit('pickupCollected', {
-        kind: (ev.kind as 'shard' | 'vitality' | 'mana') ?? 'shard',
+        kind,
         value: ev.value ?? 1,
         x,
         y,
       });
       break;
+    }
     case 'clear':
       world.bus.emit('roomCleared', {
         roomNumber: world.room.roomNumber,
@@ -202,6 +211,9 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
           durationSec: ev.durationSec ?? f.peakDurationSec,
         });
       }
+      break;
+    case 'ammo_dry':
+      world.bus.emit('ammoDryFire', { slot: ev.slot ?? 0, x, y });
       break;
     case 'chalice_dry':
       world.bus.emit('chaliceDryFire', { slot: ev.slot ?? 0, x, y });
@@ -293,6 +305,9 @@ export function bindHostFxCollector(world: World, sink: NetFxEvent[], isRecordin
     ),
     bus.on('peakMomentTriggered', ({ slot, fantasyId, x, y, durationSec }) =>
       push({ type: 'peak_moment', slot, fantasyId, x: r1(x), y: r1(y), durationSec: r2(durationSec) }),
+    ),
+    bus.on('ammoDryFire', ({ slot, x, y }) =>
+      push({ type: 'ammo_dry', slot, x: r1(x), y: r1(y) }),
     ),
     bus.on('chaliceDryFire', ({ slot, x, y }) =>
       push({ type: 'chalice_dry', slot, x: r1(x), y: r1(y) }),

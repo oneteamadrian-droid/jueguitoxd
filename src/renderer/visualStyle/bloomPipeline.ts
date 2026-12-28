@@ -1,6 +1,7 @@
 import { BlurFilter, ColorMatrixFilter, Container, Graphics, type Filter } from 'pixi.js';
 import type { World } from '../../core/World';
 import { getWorldTacticalProps } from '../../core/world/tacticalRoomProps';
+import { AMMO_TABLE, getPickupCalibre } from '../../data/ammoTable';
 import { getPalette, type BloomQuality } from '../../data/visualPalette';
 import { lerp } from '../layers/drawUtils';
 import { parseColorHex } from '../pixi/pixiColorAndTextureUtils';
@@ -154,6 +155,12 @@ export function drawSelectiveEmissiveBloom(g: Graphics, world: World, alpha: num
   // 4. Pickups
   for (let i = 0; i < world.pickups.length; i += 1) {
     const pk = world.pickups[i];
+    const calibre = getPickupCalibre(pk.kind);
+    if (calibre) {
+      // A small pool of its own colour: the gold diamond would hide which calibre it is.
+      g.circle(pk.x, pk.y, 7).fill({ color: parseColorHex(AMMO_TABLE[calibre].color, pickupHex), alpha: 0.28 });
+      continue;
+    }
     g.poly([pk.x, pk.y - 10, pk.x + 9, pk.y, pk.x, pk.y + 10, pk.x - 9, pk.y])
       .fill({ color: pickupHex, alpha: 0.45 });
   }

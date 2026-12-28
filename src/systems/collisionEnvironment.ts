@@ -5,6 +5,8 @@ import { updateTacticalRoomProps } from '../core/world/tacticalRoomProps';
 import { getVfxRng } from '../core/world/worldVfx';
 import { onExtendedAffixHitPlayer } from '../core/rpg/rpgEncounterDirector';
 import { FEEL } from '../data/feel';
+import { AMMO_TABLE, getPickupCalibre } from '../data/ammoTable';
+import { addReserveAmmo, hasReserveRoom } from './ammo';
 import { ANTI_STATIC_CONFIG } from './enemyAI/antiStaticPressure';
 import { isEnemyPhasedIntangible, tryParryEnemyStrike } from './enemyAI/verbCounterplayHooks';
 import { getGoldMultiplierFromRelics } from './RelicSystem';
@@ -326,7 +328,9 @@ export function updateEnvironmentCollisions(
   const goldMult = world.getCoop().goldMult;
   for (let i = world.pickups.length - 1; i >= 0; i--) {
     const p = world.pickups[i];
-    p.life -= dt;
+    const calibre = getPickupCalibre(p.kind);
+    // Ammunition nobody has room for waits on the floor instead of fading.
+    if (!calibre || world.players.some((cand) => cand.hp > 0 && hasReserveRoom(world, cand, calibre))) p.life -= dt;
     p.bobPhase += dt * 4.5;
     if (p.life <= 0) {
       world.pickups.splice(i, 1);
@@ -340,6 +344,7 @@ export function updateEnvironmentCollisions(
       const cand = world.players[k];
       if (cand.hp <= 0) continue;
       if (p.kind === 'vitality' && world.players.length > 1 && cand.hp >= cand.maxHp) continue;
+      if (calibre && !hasReserveRoom(world, cand, calibre)) continue;
       const d = Math.hypot(cand.x - p.x, cand.y - p.y);
       if (d < bestD) {
         bestD = d;
@@ -389,6 +394,10 @@ export function updateEnvironmentCollisions(
         world.withPlayer(collector, () => world.restoreMana(p.value, false));
         world.spawnFloatingText(p.x, p.y - 10, `+${p.value} Maná`, '#38bdf8', 'reward', 0.95);
         world.spawnParticles(p.x, p.y, '#38bdf8', 8, 150);
+      } else if (calibre) {
+        const kept = addReserveAmmo(world, collector, calibre, p.value);
+        world.spawnFloatingText(p.x, p.y - 10, `+${kept} ${AMMO_TABLE[calibre].label}`, AMMO_TABLE[calibre].color, 'reward', 0.95);
+        world.spawnParticles(p.x, p.y, AMMO_TABLE[calibre].color, 6, 130);
       } else {
         const gained = Math.max(1, Math.round(p.value * goldMult * getGoldMultiplierFromRelics(collector)));
         world.shards += gained;

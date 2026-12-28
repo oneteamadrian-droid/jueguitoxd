@@ -160,6 +160,7 @@ export function dispatchPrepareShotRelics(
   const plan: ShotRelicPlan = {
     overcharged: false,
     manaCost: baseManaCost,
+    free: false,
     extraParallel: false,
     damageMult: 1,
     radiusMult: 1,

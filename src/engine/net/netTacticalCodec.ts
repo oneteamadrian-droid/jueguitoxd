@@ -43,6 +43,8 @@ export function encodePlayerTacticalWire(p: SnapPlayer, out: CompactWirePlayer):
   if (p.manaSpendPauseSec && p.manaSpendPauseSec > 0) out.mp = q2(p.manaSpendPauseSec);
   if (p.lowManaFlashTimer && p.lowManaFlashTimer > 0) out.lm = q2(p.lowManaFlashTimer);
   if (p.commitmentSlowTimer && p.commitmentSlowTimer > 0) out.cm = q2(p.commitmentSlowTimer);
+  if (p.ammo) out.am = p.ammo;
+  if (p.reload) out.rl = p.reload;
   if (p.peakFantasyId && (p.peakRemainingSec ?? 0) > 0) {
     out.pkf = p.peakFantasyId;
     out.pkr = q2(p.peakRemainingSec ?? 0);
@@ -65,6 +67,8 @@ export function decodePlayerTacticalWire(
   | 'peakFantasyId'
   | 'peakRemainingSec'
   | 'peakDurationSec'
+  | 'ammo'
+  | 'reload'
 > {
   return {
     ...(wp.pr !== undefined ? { pressureLevel: wp.pr } : {}),
@@ -78,6 +82,8 @@ export function decodePlayerTacticalWire(
     ...(wp.pkf !== undefined ? { peakFantasyId: wp.pkf } : {}),
     ...(wp.pkr !== undefined ? { peakRemainingSec: wp.pkr } : {}),
     ...(wp.pkd !== undefined ? { peakDurationSec: wp.pkd } : {}),
+    ...(wp.am ? { ammo: wp.am } : {}),
+    ...(wp.rl ? { reload: wp.rl } : {}),
   };
 }
 

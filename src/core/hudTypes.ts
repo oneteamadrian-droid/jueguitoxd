@@ -7,6 +7,7 @@ export type { HudWorldRegionSnapshot };
 import type { HudCityHubSnapshot } from './hub/cityHubState';
 import type { StageMinimapEdge, StageMinimapNode, StageMinimapSnapshot } from '../data/expeditionStages';
 export type { StageMinimapEdge, StageMinimapNode, StageMinimapSnapshot };
+import type { AmmoReadout } from '../systems/ammo';
 import type { HudRunSynergySnapshot } from '../systems/synergyEvaluator';
 import type { UpgradeOption } from './entityTypes';
 import type {
@@ -94,6 +95,8 @@ export interface HudSnapshot {
   unlockedWeapons: WeaponId[];
   activeWeapon: WeaponId;
   weaponLevels: Record<WeaponId, number>;
+  /** Magazine and reserve of the carried weapons that use ammunition. */
+  weaponAmmo: Partial<Record<WeaponId, AmmoReadout>>;
   weaponCooldownPct: number;
   weaponChargePct?: number;
   activeSynergies: string[];

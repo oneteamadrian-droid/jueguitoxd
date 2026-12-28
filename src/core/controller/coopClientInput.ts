@@ -1,6 +1,9 @@
 import type { GameController } from '../GameController';
 import type { PlayerEntity, PlayerInputCommand } from '../types';
+import type { World } from '../World';
 import { WEAPON_META_MAP } from '../../data/weapons';
+import { getActiveReloadState } from '../../systems/activeReload';
+import { getAmmoReadout } from '../../systems/ammo';
 import { isWaveringEchoInReach } from '../../systems/echoWavering';
 import {
   computeHeatScaledManaCost,
@@ -10,6 +13,7 @@ import { getEffectiveWeaponBaseCooldown, getWeaponCooldown } from '../../systems
 import type { ControllerState } from './controllerState';
 
 function evaluateLocalShotFxGate(
+  world: World,
   me: PlayerEntity,
   cmd: PlayerInputCommand,
 ): { allowed: boolean; interval: number; recoverySlowSec: number } {
@@ -22,7 +26,10 @@ function evaluateLocalShotFxGate(
   if (!wantsFire) return { allowed: false, interval: 0, recoverySlowSec: 0 };
   if (getWeaponCooldown(me, me.activeWeapon) > 0) return { allowed: false, interval: 0, recoverySlowSec: 0 };
 
-  if (meta.manaCost > 0) {
+  if (getActiveReloadState(world, me.slot, me.activeWeapon).active) return { allowed: false, interval: 0, recoverySlowSec: 0 };
+  const ammo = getAmmoReadout(world, me, me.activeWeapon);
+  if (ammo && ammo.rounds <= 0) return { allowed: false, interval: 0, recoverySlowSec: 0 };
+  if (!ammo && meta.manaCost > 0) {
     const heatCost = computeHeatScaledManaCost(me, me.activeWeapon, meta.manaCost);
     const effectiveCost = Math.max(1, Math.round(heatCost * Math.max(0.4, me.stats.manaCostMultiplier)));
     if (me.mana < effectiveCost) return { allowed: false, interval: 0, recoverySlowSec: 0 };
@@ -70,6 +77,7 @@ export function sendCoopClientInput(ctrl: GameController, state: ControllerState
     meleePressed: ctrl.input.consumeMeleeBuffer() && !(snap.meleeFromInteract && isWaveringEchoInReach(w, me)),
     abilityPressed: ctrl.input.consumeAbilityBuffer(),
     classSkillPressed: ctrl.input.consumeClassSkillBuffer(),
+    reloadPressed: ctrl.input.consumeReloadBuffer(),
     interactHeld: snap.interactHeld,
     interactPressed: false,
   };
@@ -91,7 +99,7 @@ export function sendCoopClientInput(ctrl: GameController, state: ControllerState
     w.bus.emit('playerDashed', { x: me.x, y: me.y, dirX: me.dashDirX, dirY: me.dashDirY });
   }
 
-  const shotGate = evaluateLocalShotFxGate(me, cmd);
+  const shotGate = evaluateLocalShotFxGate(w, me, cmd);
   if (shotGate.allowed && state.predictor.tryTriggerLocalShotFx(state.clientClock, shotGate.interval)) {
     if (shotGate.recoverySlowSec > 0) {
       me.commitmentSlowTimer = Math.max(me.commitmentSlowTimer ?? 0, shotGate.recoverySlowSec);

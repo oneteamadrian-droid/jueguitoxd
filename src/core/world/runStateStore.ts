@@ -29,6 +29,7 @@ import type { SquadAllyRunState } from '../../systems/squadAllySystem';
 import type { FallenEchoRunState } from '../../systems/fallenEchoSystem';
 import type { Act1RoomsRunState } from '../../systems/act1RoomsSystem';
 import type { ActiveReloadState } from '../../systems/activeReload';
+import type { PlayerAmmoState } from '../../systems/ammo';
 import type { MovementFeelRuntime } from '../../systems/movementFeel';
 import type { EchoNamesRunState } from '../narrative/echoNameTypes';
 
@@ -99,6 +100,7 @@ export interface RunStateStore {
   act1Rooms: Act1RoomsRunState | null;
   movementFeelBySlot: Record<number, MovementFeelRuntime>;
   activeReloadBySlot: Record<number, ActiveReloadState>;
+  ammoBySlot: Record<number, PlayerAmmoState>;
   nextEntityId: number;
   nextLogId: number;
 }
@@ -173,6 +175,7 @@ export function createRunStateStore(): RunStateStore {
     act1Rooms: null,
     movementFeelBySlot: {},
     activeReloadBySlot: {},
+    ammoBySlot: {},
     nextEntityId: 1,
     nextLogId: 1,
   };
@@ -206,6 +209,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.act1Rooms = null;
   store.movementFeelBySlot = {};
   store.activeReloadBySlot = {};
+  store.ammoBySlot = {};
 }
 
 export function allocDeterministicLogId(store: RunStateStore, prefix: string, seed: string): string {

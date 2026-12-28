@@ -47,6 +47,7 @@ import { drawCityHubWorld } from './cityHubLayer';
 import { drawClassPlayerOverlays, drawClassSkillZones, drawEnemyClassStatuses } from './classSkillsLayer';
 import { drawParticles, drawProjectiles } from './combatFeedbackLayer';
 import { drawFloatingTexts } from './floatingTextLayer';
+import { getAmmoReadout } from '../../systems/ammo';
 import { drawHeroGauge, type HeroGaugeState, stepHeroGauge } from './heroGaugeLayer';
 import { getHudMode, getScreenTextOwner } from '../../systems/screenClarity';
 import {
@@ -395,7 +396,7 @@ export function renderGameplayWorldPass(
   // Projectiles go over every glow, spark and mote: nothing may hide a shot that is about to land
   drawProjectiles(ctx, world, alpha, state.pulseClock);
   const cleanHud = getHudMode() === 'clean';
-  stepHeroGauge(state.heroGauge, localHero, realDt);
+  stepHeroGauge(state.heroGauge, localHero, realDt, getAmmoReadout(world, localHero, localHero.activeWeapon));
   if (phase === 'playing') drawHeroGauge(ctx, world, state.heroGauge, alpha, cleanHud);
   drawFloatingTexts(ctx, world, state);
 

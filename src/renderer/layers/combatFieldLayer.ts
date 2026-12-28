@@ -2,6 +2,8 @@ import type { HazardEntity, PickupEntity, PlayerEntity } from '../../core/types'
 import type { World } from '../../core/World';
 import { computePickupVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { PLAYER_SLASH_HEX, PLAYER_THREAT_HEX } from '../../data/visualPalette';
+import { getPickupCalibre } from '../../data/ammoTable';
+import { drawAmmoPickup } from './ammoPickupArt';
 import { drawContactShadow, INK } from './drawUtils';
 import { drawOrganicShockwaves, drawOrganicStatusZones } from './organicVfxLayer';
 import { drawCrosshairBrackets } from './sigilArt';
@@ -146,7 +148,10 @@ export function drawSinglePickup(ctx: CanvasRenderingContext2D, p: PickupEntity)
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2.6;
 
-  if (p.kind === 'vitality') {
+  const calibre = getPickupCalibre(p.kind);
+  if (calibre) {
+    drawAmmoPickup(ctx, calibre);
+  } else if (p.kind === 'vitality') {
     ctx.fillStyle = '#d92638';
     ctx.beginPath();
     ctx.moveTo(0, 8);

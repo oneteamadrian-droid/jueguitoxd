@@ -12,6 +12,7 @@ import { BASE_PLAYER_STATS } from '../../core/config';
 import type { PlayerEntity, ProjectileEntity, WeaponCommitmentFamily, WeaponId } from '../../core/types';
 import type { World } from '../../core/World';
 import type { ParryWindowRuntime } from '../../core/world/runStateStore';
+import { getWeaponImpact } from '../../data/weaponImpactTable';
 import { WEAPON_META_MAP } from '../../data/weapons';
 import { onMeleeDeflectRelics } from '../relicMobilityHooks';
 import { onClassSkillMeleeOrParry } from '../skills/skillCombatHooks';
@@ -99,11 +100,15 @@ export function recordPlayerManaSpent(player: PlayerEntity): void {
   player.manaSpendPauseSec = 0;
 }
 
-/** Computes effective MP cost including progressive sustained-fire trigger heat (up to +65%). */
+/** Extra cost and spread from a hot trigger belong to energy weapons only. */
+function suffersTriggerHeat(weaponId: WeaponId): boolean {
+  return getWeaponImpact(weaponId).family === 'energy';
+}
+
+/** Computes effective MP cost including progressive sustained-fire trigger heat (up to +65%, energy only). */
 export function computeHeatScaledManaCost(player: PlayerEntity, weaponId: WeaponId, baseManaCost: number): number {
   if (baseManaCost <= 0) return 0;
-  const profile = getWeaponCommitmentProfile(weaponId);
-  if (profile.family === 'melee') return baseManaCost;
+  if (!suffersTriggerHeat(weaponId)) return baseManaCost;
   const heat = Math.max(0, Math.min(1, player.triggerHeat ?? 0));
   const mult = 1 + heat * MP_ECONOMY_CONFIG.maxHeatManaPenaltyRatio;
   return Math.max(1, Math.round(baseManaCost * mult));
@@ -119,8 +124,8 @@ export interface CommittedShotModifiers {
 
 /**
  * Evaluates weapon commitment before firing a ranged shot:
- * - Applies sustained-fire MP surcharge (up to +65% at 1.4s continuous fire)
- * - Applies mild deterministic spread bloom on overheated rapid weapons
+ * - Applies sustained-fire MP surcharge to energy weapons (up to +65% at 1.4s continuous fire)
+ * - Applies mild deterministic spread bloom on overheated rapid energy weapons
  * - Grants disciplined burst sweet-spot bonus on precision/heavy weapons when cool
  */
 export function evaluateRangedShotCommitment(
@@ -139,7 +144,7 @@ export function evaluateRangedShotCommitment(
       : computeHeatScaledManaCost(player, weaponId, baseManaCost);
 
   let aimAngle = player.aimAngle;
-  if (profile.maxSpreadRad > 0 && heat > 0.25) {
+  if (profile.maxSpreadRad > 0 && heat > 0.25 && suffersTriggerHeat(weaponId)) {
     const heatRatio = (heat - 0.25) / 0.75;
     const maxJitter = profile.maxSpreadRad * heatRatio;
     aimAngle += world.rngs.combat.range(-maxJitter, maxJitter);
