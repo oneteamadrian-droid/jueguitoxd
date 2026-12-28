@@ -41,6 +41,8 @@ CI ejecuta además un smoke test del servidor de producción contra `/api/health
 
 ## Arquitectura y reglas del proyecto
 
+- [Forma de trabajo y dirección del juego (skill)](.agents/skills/atem-echoes/SKILL.md)
+- [Diseño vigente: decisiones, visión, historia, rutas, jugabilidad y sensación](docs/design/)
 - [Contrato de ingeniería para personas y agentes](AGENTS.md)
 - [Arquitectura y fronteras del sistema](ARCHITECTURE.md)
 - [Biblia visual del Acto 1](docs/art/VISUAL_BIBLE.md) y [progreso del plan](docs/PROGRESS.md)
@@ -52,7 +54,7 @@ CI ejecuta además un smoke test del servidor de producción contra `/api/health
 
 1. Lee `AGENTS.md` y comprueba el estado de la rama antes de editar.
 2. Trabaja en una rama dedicada y mantén el cambio enfocado.
-3. Ejecuta `npm run verify` antes de entregar.
+3. Ejecuta las comprobaciones locales de `AGENTS.md`; el CI ejecuta el resto.
 4. Abre un Pull Request hacia `main`; no hagas push directo ni merge automático a `main`.
 
 El código, los tests, `package.json`, los manifiestos y CI son la fuente de verdad cuando una descripción documental no coincide con el comportamiento implementado.

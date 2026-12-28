@@ -37,7 +37,7 @@
 
 ## 3. Lo que hoy contradice o diluye la historia
 
-La auditoría 3c corrigió las filas que eran solo texto o condiciones. Queda abierto lo que necesita sistemas o escenas; el hito está en [`ROADMAP.md`](../ROADMAP.md).
+La auditoría 3c corrigió las filas que eran solo texto o condiciones. Queda abierto lo que necesita sistemas o escenas. La columna «Hito» usa la numeración anterior a diciembre de 2026; el orden vigente está en [`ROADMAP.md`](../ROADMAP.md).
 
 Gravedad: **A** rompe una regla o el canon; **B** diluye; **C** nombre o detalle.
 
