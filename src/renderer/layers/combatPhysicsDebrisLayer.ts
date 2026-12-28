@@ -17,10 +17,12 @@ import { hashVisual32 } from '../depth/depth25DMetrics';
 import {
   createCombatRemainsState,
   drawCombatRemainsGrounded,
+  isBodyBeating,
   resetCombatRemainsState,
   stampBloodSpray,
   stampCoverWearChip,
   stampFallenEnemyRemains,
+  syncBeatingBodies,
   type CombatRemainsState,
 } from './combatRemainsLayer';
 import { playerProjectileColor } from './drawUtils';
@@ -257,6 +259,7 @@ export function stepCombatPhysicsDebris(
       spawnSmokePlumes(state, sw.x, sw.y, sw.maxRadius >= 110 ? 5 : 3, sw.color, lowQuality);
     }
   }
+  syncBeatingBodies(state.remains, world, lowQuality);
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
     if (!e.dying) {
@@ -270,7 +273,7 @@ export function stepCombatPhysicsDebris(
     if (!seen) {
       state.seenDeadIds[state.seenDeadCursor] = e.id;
       state.seenDeadCursor = (state.seenDeadCursor + 1) % state.seenDeadIds.length;
-      stampFallenEnemyRemains(state.remains, e, e.lastHitDirX ?? 1, e.lastHitDirY ?? 0, lowQuality);
+      if (!isBodyBeating(state.remains, e.id)) stampFallenEnemyRemains(state.remains, e, e.lastHitDirX ?? 1, e.lastHitDirY ?? 0, lowQuality);
       spawnDebrisBurst(state, e.x, e.y, e.isBoss ? 14 : 6, FIGURE_HEX.noiseSteelDark, e.isBoss ? '#f43f5e' : FIGURE_HEX.noiseRim, lowQuality);
       spawnSmokePlumes(state, e.x, e.y, e.isBoss ? 5 : 2, '#fb923c', lowQuality);
     }

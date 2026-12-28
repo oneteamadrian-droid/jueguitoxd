@@ -16,6 +16,7 @@ import {
   RIFT_PRESSURE_RULES,
 } from '../data/riftPressureRules';
 import { SeededRng } from '../engine/SeededRng';
+import { cutCorpsesInBlast } from './corpseRising';
 import { ensureCrucibleState } from './crucibleRuntime';
 import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
 import { primeVolatileHuskBlast } from './enemyAI/verbSkirmisherArchetypesAI';
@@ -124,6 +125,7 @@ export function applyRiftDetonationToEnemies(world: World, blast: DeathEchoPhant
       }
       finalizeEnemyDeath(world, e, loss, dx || 1, dy);
     }
+    cutCorpsesInBlast(world, blast.x, blast.y, blast.attackRadius);
   } finally {
     if (!nested) resolvingDetonation.delete(world);
   }

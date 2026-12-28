@@ -10,6 +10,7 @@ import type { BossVariantId, ExtendedEliteAffixId } from '../data/rpgEncounters'
 import type { RolledWeaponItem } from '../data/rpgItemization';
 import type { Poolable } from '../engine/ObjectPool';
 import type { SpatialEntry } from '../engine/SpatialHashGrid';
+import type { EnemyFactionState, FactionMember } from './factionTypes';
 import type { EchoNameState } from './narrative/echoNameTypes';
 import type { BuildCombatSnapshot } from './rpg/rpgBuilds';
 import type { RpgDerivedBonuses } from './rpg/rpgCharacter';
@@ -95,7 +96,7 @@ export interface PlayerStats {
   exoticCooldownMult?: number;
 }
 
-export interface PlayerEntity {
+export interface PlayerEntity extends FactionMember {
   slot: number;
   name: string;
   appearance: CharacterAppearance;
@@ -216,7 +217,7 @@ export interface EnemyTrailPoint {
   r: number;
 }
 
-export interface EnemyEntity extends SpatialEntry {
+export interface EnemyEntity extends SpatialEntry, EnemyFactionState {
   id: number;
   archetype: EnemyArchetype;
   isElite: boolean;
@@ -452,6 +453,7 @@ export interface GameEvents extends Record<string, unknown> {
   combatPresentation: CombatPresentationFx;
   fallenEchoSpawned: { enemyId: number; allyId: SquadAllyId; name: string; x: number; y: number };
   act1RoomCue: { cue: 'act1_battery_seen' | 'act1_batteries_chosen' | 'act1_brun_call' | 'act1_brun_call_lure' };
+  riftRoomEntered: { roomNumber: number };
   playerDashed: { x: number; y: number; dirX: number; dirY: number };
   playerDamaged: { amount: number; remainingHp: number; slot?: number };
   playerDowned: { slot: number; x: number; y: number };

@@ -23,6 +23,7 @@ import { FALLEN_ECHO_NAMES, isSquadAllyId, type SquadAllyId } from '../data/squa
 import { ELEMENTAL_LIGHT_HEX } from '../data/visualPalette';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
+import { cutCorpsesInBlast } from './corpseRising';
 import { getEchoNameId, isEchoWavering } from './echoWavering';
 import { ensureSafeSpawnClearance } from './encounterDirector';
 
@@ -199,6 +200,7 @@ export function maybeSpawnFallenEcho(
       roomStepFromEntry: diff.roomStepFromEntry,
     },
   );
+  echo.faction = 'levantado';
   echo.fallenEchoAllyId = allyId;
   echo.fallenEchoState = {
     cooldown: INITIAL_ABILITY_DELAY_SEC,
@@ -247,6 +249,7 @@ function sweepFallenIlsaShieldPulse(world: World, echo: EnemyEntity, facing: num
 
 function detonateFallenEchoSatchel(world: World, charge: FallenEchoSatchelCharge): void {
   emitCombatPresentationFx(world, { type: 'echo_blast', x: charge.targetX, y: charge.targetY, radius: charge.radius });
+  cutCorpsesInBlast(world, charge.targetX, charge.targetY, charge.radius);
   const living = world.livingPlayers();
   for (let i = 0; i < living.length; i++) {
     const p = living[i];

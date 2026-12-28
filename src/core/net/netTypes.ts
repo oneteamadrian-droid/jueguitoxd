@@ -21,6 +21,7 @@ import type { ActiveEliteAffixId, EnemyEntity, PlayerStats, PlayerSynergies, Upg
 import type { NetHubSnapshot } from '../hub/cityHubState';
 import type { NetPlayerAmmo, NetPlayerReload } from './ammoNetSync';
 import type { NamePlate } from '../narrative/echoNameTypes';
+import type { NetRisingCorpse } from '../factionTypes';
 import type { NetWorldRegionSnapshot } from '../worldRegion/worldRegionTypes';
 import type { CoopBossNetPayload } from '../../engine/net/coopBossCodec';
 import type {
@@ -140,7 +141,10 @@ export type CombatPresentationFxType =
   | 'echo_waver'
   | 'echo_revive'
   | 'echo_rested'
-  | 'name_plate';
+  | 'name_plate'
+  | 'corpse_cut'
+  | 'levantado_rise'
+  | 'levantado_fall';
 
 export interface CombatPresentationFx
   extends Pick<NetFxEvent, 'archetype' | 'isElite' | 'kind' | 'radius' | 'value' | 'amount'> {
@@ -366,6 +370,7 @@ export interface NetWorldSnapshot {
     fallenEchoAllyId?: SquadAllyId;
     fallenEchoState?: EnemyEntity['fallenEchoState'];
     echoName?: EnemyEntity['echoName'];
+    risenFromCorpseId?: number;
   }>;
   projectiles: Array<{
     id: number;
@@ -460,5 +465,6 @@ export interface NetWorldSnapshot {
   squadAlly?: NetSquadAllyState;
   fallenEchoCharges?: FallenEchoSatchelCharge[];
   namePlate?: NamePlate;
+  risingCorpses?: NetRisingCorpse[];
   fxEvents: NetFxEvent[];
 }

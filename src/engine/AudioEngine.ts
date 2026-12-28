@@ -43,6 +43,7 @@ import {
   playEchoReviveSnapSfx,
   playEchoWaverOnsetSfx,
 } from './audio/sfxEchoNames';
+import { playCorpseCutSfx, playCorpseKnockSfx, playLevantadoKnockSfx, SECOND_KNOCK_MS } from './audio/sfxCorpses';
 import { playChannelInterruptSfx, playShieldClangSfx, playUnifiedTelegraphTierSfx } from './audio/sfxTelegraphs';
 import {
   playAbilityPulseSfx,
@@ -235,6 +236,18 @@ export class AudioEngine extends AudioEngineCore {
   }
   public playAmmoDryClick(): void { this.withBus('player', 'ammo_dry', () => playAmmoDryClickSfx(this.bus)); }
   public playChaliceDryClick(): void { this.withBus('danger', 'danger_chalice', () => playChaliceDryClickSfx(this.bus)); }
+  public playCorpseKnock(worldX: number): void {
+    this.knockTwice(worldX, () => this.withBus('ambient', 'corpse_knock', () => playCorpseKnockSfx(this.bus)));
+  }
+  public playCorpseCut(): void { this.withBus('player', 'corpse_cut', () => playCorpseCutSfx(this.bus)); }
+  public playLevantadoKnock(worldX: number): void {
+    this.knockTwice(worldX, () => this.withBus('ambient', 'levantado_knock', () => playLevantadoKnockSfx(this.bus)));
+  }
+  /** The second knock sets its bus and its side again: by then the first call has given them back. */
+  private knockTwice(worldX: number, knock: () => void): void {
+    this.atWorldX(worldX, knock);
+    setTimeout(() => this.atWorldX(worldX, knock), SECOND_KNOCK_MS);
+  }
   public playEchoPlatePickup(): void { this.withBus('player', 'echo_plate', () => playEchoPlatePickupSfx(this.bus)); }
   public playEchoWaverOnset(): void { this.withBus('player', 'echo_waver', () => playEchoWaverOnsetSfx(this.bus)); }
   public playEchoEtchStroke(progress: number): void { this.withBus('player', 'echo_etch', () => playEchoEtchStrokeSfx(this.bus, progress)); }

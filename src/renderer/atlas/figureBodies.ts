@@ -76,6 +76,8 @@ export interface FigureDraw<K> {
   readonly kick?: number;
   /** Colour of a state such as frozen, over the whole body. */
   readonly tint?: string;
+  /** Badly mounted body: how much one side hangs lower than the other. */
+  readonly slump?: number;
 }
 
 const TINT_ALPHA = 0.42;
@@ -117,13 +119,14 @@ interface Picture<K> {
 }
 
 function paintPicture<K>(ctx: CanvasRenderingContext2D, { draw, pose, part, back }: Picture<K>, clock: number, facing: number): void {
-  const { figure, look, radius, tint } = draw;
+  const { figure, look, radius, tint, slump } = draw;
   const { loopSec } = part ? partTiming(part, pose, look) : POSE_TIMING[pose];
   const m = motionOf(pose, loopSec > 0 ? clock / loopSec : clock);
   const [scaleX, scaleY] = figureScale(figure, radius);
   const pen = new FigurePen(ctx, figure.pen);
   ctx.save();
   if (!part) ctx.translate(0, radius * FOOT_RATIO);
+  if (slump) ctx.transform(1, slump, slump * -0.5, 1, 0, 0);
   ctx.scale(scaleX, scaleY);
   pen.figure(() => {
     if (!part) pen.at(0, 0, 0, () => figure.body(pen, m, look, back), Math.cos(facing) < 0);
@@ -139,7 +142,7 @@ function describe<K>(d: FigureDraw<K>, pose: FigurePose, back: boolean, part?: F
   const { frames, loopSec } = part ? partTiming(part, pose, d.look) : POSE_TIMING[pose];
   const family = `${d.figure.id}|${d.lookKey}|${d.radius}|${back ? 'b' : ''}|${part ? `${part.id}|${part.key?.(d.look) ?? ''}` : ''}`;
   return {
-    key: `${family}|${pose}|${d.tint ?? ''}`,
+    key: `${family}|${pose}|${d.tint ?? ''}|${d.slump ?? ''}`,
     family,
     cell: part ? part.cell ?? PART_CELL : d.figure.cell ?? FIGURE_CELL,
     frames,

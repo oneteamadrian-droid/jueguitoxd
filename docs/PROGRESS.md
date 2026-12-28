@@ -2,15 +2,16 @@
 
 ## Retomar aquí
 
-- **Hecho:** entrega 1 (pantalla limpia, #113), entrega 2 (medida GPU en [DIBUJO_GPU.md](design/DIBUJO_GPU.md)), entrega 2b parcial (`?renderer=gpu` en combate y `?medir=sala` comparando `hybrid` frente a GPU; `hybrid` sigue siendo el predeterminado), entrega 3 («Todo pesa» + munición contada en armas balísticas, #118 y #119) y **consolidación C1**:
-  - `FEEL.hitstop` unificado como fuente única de todas las duraciones de hitstop (`weaponImpactTable.ts`, `PARRY_CONFIG`, ejecuciones en foso y jefes de arena; resuelta la discrepancia de parry manteniendo `0,075 s` de `FEEL.hitstop.perfectParry`).
-  - Purga de entradas muertas en `FEEL` y `WeaponImpactProfile` (`lookaheadFactor`, `maxOffsetPx`, `hitstop.parry`, recoils no leídos de `squash`/`knockback`, `bloodBurstCount`, `wallChipCount`).
-  - División cohesiva sin ciclos de `HybridRenderer.ts` (`hybridFramePipeline.ts`) y `GameController.ts` (`controllerBootstrap.ts`, `GameControllerBase.ts`), todos por debajo de 420 líneas y con idéntico comportamiento.
-  - Revisión de `activeReload.ts`, `ammo.ts`, `shotResources.ts` y `weaponImpactTable.ts` (sin lógica duplicada real) y sincronización de `ROADMAP.md`, `ARCHITECTURE.md` y `PROGRESS.md`.
-- **Sigue:** **entrega 4 («Los muertos se levantan»)** — bandos en cada actor, cuerpos que permanecen en el suelo, Levantados en zonas con la Grieta y aliados heridos o retirados (y completar el cierre de 2b tras medir en la Radeon 780M).
-- **Sin comprobar jugando:** el dueño aún no ha probado en partida real la pantalla limpia, el peso del disparo/recarga `[R]`, si la munición alcanza en una sala larga, la paleta ámbar del Acto 1 ni `?renderer=gpu` en la Radeon 780M. Falta una partida cooperativa con las marcas nuevas y con la recarga del invitado.
+- **Hecho:** entregas 1 (#113), 2 y 2b parcial (`?renderer=gpu`; `hybrid` sigue siendo el predeterminado), 3 (#118 y #119), consolidación C1 (#120) y **entrega 4, parte 1: los cuerpos se levantan**:
+  - Cada actor tiene bando (`pacto`, `marea`, `levantado`). Todavía no cambia a quién ataca nadie.
+  - En las salas con Grieta (4, 7, 10, 13… y las que ya contaban), el cuerpo de un humanoide late dos veces por segundo y se levanta a los 4,11 s. Se corta con cuerpo a cuerpo o explosión; las balas no sirven. Máximo 6 a la vez.
+  - El golpe o la explosión que mata también corta, así que ese cuerpo no llega a latir.
+  - El Levantado tiene el 60 % de la vida y el 75 % de la velocidad, no se cubre, no flanquea, no esquiva y no da nada al morir. La sala no se abre mientras quede un cuerpo latiendo o un Levantado en pie.
+  - Protocolo de red 1.2: anfitrión e invitados necesitan la misma versión.
+- **Sigue:** **entrega 4, parte 2** — aliados heridos o retirados (y completar el cierre de 2b tras medir en la Radeon 780M).
+- **Sin comprobar jugando:** los cuerpos que laten (si se ven y se oyen a tiempo, si 4,11 s da margen para llegar, si el gris y el hombro caído distinguen a un Levantado, las lámparas al entrar), la pantalla limpia, el peso del disparo y la recarga `[R]`, si la munición alcanza en una sala larga, la paleta ámbar del Acto 1 y `?renderer=gpu` en la Radeon 780M. Falta una partida cooperativa real con las marcas nuevas, la recarga del invitado y los cuerpos.
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 0 de 3 entregas.
+- **Contador de consolidación:** 1 de 3 entregas.
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 

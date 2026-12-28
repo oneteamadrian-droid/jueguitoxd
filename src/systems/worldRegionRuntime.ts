@@ -35,6 +35,7 @@ import { buildFactionWorldVisualState, tickFactionWorldRuntime } from './faction
 import { hydrateCorruptedSectorOnEntry, tickCorruptedSectorRuntime } from './corruptedSectors';
 import { applyShatteredHorizonCoverReduction, tickCrucibleRuntime } from './crucibleRuntime';
 import { resetPlayerCombatCommitment } from './weapons/combatCommitmentAndParry';
+import { isRoomPacified } from './corpseRising';
 import { findWalkableSectorPosition } from './worldRegionCollision';
 import { resolveRegionEncounterCleared, triggerRegionEncounterZone } from './worldRegionEncounters';
 import { inferSectorGateEdge, type CardinalEdge } from './atmosphereAndCamera';
@@ -253,7 +254,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   let encounterClearedZoneId: string | null = null;
   let checkpointNeeded = false;
 
-  if (state.activeEncounterZoneId && world.livingEnemyCount() === 0) {
+  if (state.activeEncounterZoneId && isRoomPacified(world)) {
     encounterClearedZoneId = resolveRegionEncounterCleared(world, sector, state, alive);
     checkpointNeeded = true;
   }

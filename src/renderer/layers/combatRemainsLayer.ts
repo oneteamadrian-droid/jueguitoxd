@@ -4,19 +4,26 @@
  *   sprayed directionally along impact/kill vectors, never competing with threat red or Act accents.
  * - Grounded fallen body outlines & dropped gear pieces (`MAX_FALLEN_IMPRINTS = 40`) so defeated
  *   enemies stay on the floor at near-zero per-frame cost (drawn once per frame in grounded pass).
+ * - Beating bodies (`runtime.risingCorpses`): the same silhouette with a chest that swells in two knocks. When one is
+ *   cut it becomes a normal fallen imprint; when it gets up it leaves the floor.
  * - Progressive cover & wall wear marks (`MAX_COVER_CHIPS = 96`) recording chips, hairline cracks,
  *   and scorch scuffs directly where shots strike concrete cover.
  * - Honors `getReducedViolencePreference()` (swaps blood for dry concrete dust/oil scuffs).
  * - Strictly GpuPen-compatible primitives (works identically in hybrid, ?renderer=gpu, and canvas).
  */
+import type { RisingCorpse } from '../../core/factionTypes';
 import type { EnemyEntity } from '../../core/types';
+import type { World } from '../../core/World';
+import { CORPSE_RULES } from '../../data/levantados';
 import {
   BLOOD_DARK_HEX,
   BLOOD_DEEP_HEX,
   BLOOD_MID_HEX,
+  ELEMENTAL_LIGHT_HEX,
   FIGURE_HEX,
 } from '../../data/visualPalette';
 import type { WallChipKind } from '../../data/weaponImpactTable';
+import { evaluateRiftDoubleBeat } from '../../systems/activeReload';
 import { getReducedViolencePreference } from '../../systems/screenClarity';
 import { hashVisual32 } from '../depth/depth25DMetrics';
 
@@ -76,6 +83,8 @@ export interface CombatRemainsState {
   readonly blood: BloodStainEntry[];
   readonly fallen: FallenImprintEntry[];
   readonly chips: CoverChipEntry[];
+  /** Bodies that were beating in the last frame. */
+  beating: readonly RisingCorpse[];
 }
 
 function nextDet(state: CombatRemainsState, salt: number): number {
@@ -102,6 +111,7 @@ export function createCombatRemainsState(): CombatRemainsState {
     chips: Array.from({ length: MAX_COVER_CHIPS_HIGH }, () => ({
       active: false, x: 0, y: 0, nx: 1, ny: 0, size: 6, kind: 'dust', angle: 0,
     })),
+    beating: [],
   };
 }
 
@@ -112,6 +122,7 @@ export function resetCombatRemainsState(state: CombatRemainsState): void {
   state.activeBlood = 0;
   state.activeFallen = 0;
   state.activeChips = 0;
+  state.beating = [];
   for (let i = 0; i < state.blood.length; i++) state.blood[i].active = false;
   for (let i = 0; i < state.fallen.length; i++) state.fallen[i].active = false;
   for (let i = 0; i < state.chips.length; i++) state.chips[i].active = false;
@@ -156,10 +167,15 @@ export function stampBloodSpray(
   state.activeBlood = Math.min(cap, state.activeBlood + n);
 }
 
+type FallenBody = Pick<EnemyEntity, 'x' | 'y' | 'angle' | 'radius' | 'isElite' | 'isBoss'>;
+
+/** How far along the blow a body ends up, in radii. */
+const FALL_OFFSET = 0.38;
+
 /** Stamps a grounded fallen silhouette + dropped weapon piece on enemy death (ring buffer). */
 export function stampFallenEnemyRemains(
   state: CombatRemainsState,
-  enemy: EnemyEntity,
+  enemy: FallenBody,
   dirX: number,
   dirY: number,
   lowQuality: boolean,
@@ -174,10 +190,10 @@ export function stampFallenEnemyRemains(
   const side = nextDet(state, 53) < 0.5 ? 1 : -1;
 
   f.active = true;
-  f.x = enemy.x + ux * (enemy.radius * 0.38);
-  f.y = enemy.y + uy * (enemy.radius * 0.38);
+  f.x = enemy.x + ux * (enemy.radius * FALL_OFFSET);
+  f.y = enemy.y + uy * (enemy.radius * FALL_OFFSET);
   f.angle = fallAngle;
-  f.radius = Math.max(10, Math.min(28, enemy.radius * 0.82));
+  f.radius = fallenRadius(enemy.radius);
   f.gearDx = ux * (f.radius + 7) - uy * side * 9;
   f.gearDy = uy * (f.radius + 7) + ux * side * 9;
   f.gearAngle = fallAngle + side * (0.45 + nextDet(state, 59) * 0.8);
@@ -195,6 +211,66 @@ export function stampFallenEnemyRemains(
     enemy.isBoss ? 36 : enemy.radius * 1.45,
     lowQuality,
   );
+}
+
+function fallenRadius(radius: number): number {
+  return Math.max(10, Math.min(28, radius * 0.82));
+}
+
+export function isBodyBeating(state: CombatRemainsState, enemyId: number): boolean {
+  return state.beating.some((c) => c.id === enemyId);
+}
+
+/** Follows the beating bodies. One that is gone and did not get up was cut: it stays as ordinary remains. */
+export function syncBeatingBodies(state: CombatRemainsState, world: World, lowQuality: boolean): void {
+  const now = world.runtime.risingCorpses;
+  for (const c of state.beating) {
+    if (now.some((n) => n.id === c.id) || world.enemies.some((e) => e.risenFromCorpseId === c.id)) continue;
+    stampFallenEnemyRemains(state, { ...c, isBoss: false }, Math.cos(c.angle), Math.sin(c.angle), lowQuality);
+  }
+  state.beating = now.length > 0 ? now.slice() : [];
+}
+
+/** The body, its chest swelling with each pair of knocks, and a seam that opens as the 4.11 s run out. */
+function drawBeatingBody(ctx: CanvasRenderingContext2D, c: RisingCorpse, reduced: boolean): void {
+  const r = fallenRadius(c.radius);
+  const beat = evaluateRiftDoubleBeat(c.elapsed / CORPSE_RULES.beatSec);
+  const progress = Math.min(1, c.elapsed / CORPSE_RULES.riseSec);
+  const swell = 1 + beat * 0.34;
+  ctx.save();
+  ctx.translate(c.x + Math.cos(c.angle) * c.radius * FALL_OFFSET, c.y + Math.sin(c.angle) * c.radius * FALL_OFFSET);
+  ctx.rotate(c.angle);
+
+  ctx.globalAlpha = reduced ? 0.5 : 0.78;
+  ctx.fillStyle = FIGURE_HEX.hollow;
+  ctx.beginPath();
+  ctx.ellipse(0, 1.5, r * 1.2, r * 0.6 * swell, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.globalAlpha = 0.86;
+  ctx.fillStyle = FIGURE_HEX.noiseCoat;
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.4, 0, r * 0.62, r * 0.36, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = FIGURE_HEX.noiseSteel;
+  ctx.beginPath();
+  ctx.ellipse(r * 0.08, 0, r * 0.44 * swell, r * 0.42 * swell, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = FIGURE_HEX.noiseSteelDark;
+  ctx.beginPath();
+  ctx.arc(r * 0.68, -1, r * 0.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = ELEMENTAL_LIGHT_HEX.void;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 1.4 + beat * 1.6;
+  ctx.globalAlpha = 0.3 + progress * 0.3 + beat * 0.4;
+  const seam = r * (0.16 + progress * 0.3);
+  ctx.beginPath();
+  ctx.moveTo(r * 0.08 - seam, 0);
+  ctx.lineTo(r * 0.08 + seam, 0);
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** Records a progressive concrete/glass/scorch chip where a shot hit a wall or cover block. */
@@ -297,6 +373,8 @@ export function drawCombatRemainsGrounded(
       ctx.restore();
     }
   }
+
+  for (const c of state.beating) drawBeatingBody(ctx, c, reduced);
 
   // 3. Progressive cover & wall wear marks (chips, cracks, glass shards, scorch)
   if (state.activeChips > 0) {

@@ -10,6 +10,7 @@ import type { BiomeId } from '../../core/types';
 import type { World } from '../../core/World';
 import { findNearRouteDoor, type PhysicalRouteDoor } from '../../core/world/runDoors';
 import { NARRATIVE_EVENT_MAP } from '../../data/narrativeEvents';
+import { isRoomPacified } from '../../systems/corpseRising';
 import { drawMonumentalRouteDoorFrame25D } from '../depth/allBiomesMonumental25D';
 import { drawExitGate } from './arenaWallsLayer';
 import { COMBAT_DOOR_MEDALLION_RADIUS, drawCombatDoorSign } from './combatDoorSign';
@@ -294,7 +295,7 @@ export function drawNarrativeShrine(
   ctx.fillStyle = color;
   ctx.fillText(lm.used ? '✓' : '?', 0, 1);
 
-  if (!lm.used && world.livingEnemyCount() === 0) {
+  if (!lm.used && isRoomPacified(world)) {
     const p = world.getLocalPlayer();
     const near = Math.hypot(p.x - lm.x, p.y - lm.y) <= lm.radius + p.radius + 64;
     ctx.font = 'bold 10px monospace';

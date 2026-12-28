@@ -27,6 +27,7 @@ import { findSafeArenaPosition } from '../world/worldGeometry';
 import { initAmbientMotes } from '../world/worldRoomLifecycle';
 import { resetRunSessionDraft, type RunSessionState } from '../world/runStateStore';
 import { clearRunSuspendSave } from './runSaveStorage';
+import { isRoomPacified, resolveEnemyFaction, sanitizeRisingCorpses } from '../../systems/corpseRising';
 import { sanitizeEchoNamesRunState } from '../../systems/echoNamesSystem';
 import {
   RUN_SAVE_SCHEMA_VERSION,
@@ -66,7 +67,7 @@ export function serializePlayerState(player: PlayerEntity): SerializedPlayerStat
 
 export function deserializePlayerState(data: SerializedPlayerState): PlayerEntity {
   const { classSkillMods, ...rest } = jsonClone(data);
-  const player: PlayerEntity = { ...rest };
+  const player: PlayerEntity = { ...rest, faction: 'pacto' };
   if (classSkillMods) {
     const { flags, ...mods } = classSkillMods;
     const restored: ClassSkillModifiers = { ...mods, flags: new Set<string>(flags) };
@@ -76,7 +77,7 @@ export function deserializePlayerState(data: SerializedPlayerState): PlayerEntit
 }
 
 function isCurrentRoomHostile(world: World): boolean {
-  return !world.room.exitGate.unlocked && world.livingEnemyCount() > 0;
+  return !world.room.exitGate.unlocked && !isRoomPacified(world);
 }
 
 export function buildRunSavePreview(world: World, session: RunSessionState): RunSavePreview | null {
@@ -267,6 +268,8 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   if (!world.runtime.movementFeelBySlot) world.runtime.movementFeelBySlot = {};
   if (!world.runtime.activeReloadBySlot) world.runtime.activeReloadBySlot = {};
   world.runtime.ammoBySlot = sanitizeAmmoBySlot(world.runtime.ammoBySlot);
+  world.runtime.risingCorpses = sanitizeRisingCorpses(world.runtime.risingCorpses);
+  world.runtime.riftWarningSent = world.runtime.riftWarningSent === true;
   if (!world.runtime.decisions) world.runtime.decisions = createDefaultDecisionWorldState();
   if (!world.runtime.factionWorld) world.runtime.factionWorld = createDefaultFactionWorldState();
   if (save.activePacts) world.runtime.decisions.activePacts = jsonClone(save.activePacts);
@@ -327,6 +330,8 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
     rehydrateWorldRegionRoomFromSave(world);
   }
   world.enemies = data.enemies;
+  // Runs saved before the three sides have no `faction` on anybody.
+  for (const e of world.enemies) e.faction = resolveEnemyFaction(e);
   world.pickups = data.pickups;
   world.hazards = data.hazards;
   world.biomeTraps = data.biomeTraps;

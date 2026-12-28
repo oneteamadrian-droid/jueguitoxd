@@ -6,10 +6,11 @@
 import type { NetWorldSnapshot, PendingWaveSpawnTelegraph } from '../../core/types';
 import type { SquadAllyId } from '../../data/squadAllies';
 import { decodeNamePlateWire, encodeNamePlateWire, type CompactWireNamePlate } from './echoNamesNetCodec';
+import { decodeCorpsesWire, encodeCorpsesWire, type CompactWireCorpse } from './corpseNetCodec';
 import { q1, q2, type CompactWireSnapshot } from './netProtocol';
 
 type SnapEnemy = NetWorldSnapshot['enemies'][number];
-type EncounterFields = Pick<NetWorldSnapshot, 'pendingWaveTelegraphs' | 'squadAlly' | 'fallenEchoCharges' | 'namePlate'>;
+type EncounterFields = Pick<NetWorldSnapshot, 'pendingWaveTelegraphs' | 'squadAlly' | 'fallenEchoCharges' | 'namePlate' | 'risingCorpses'>;
 type SquadDecision = NonNullable<NetWorldSnapshot['squadAlly']>['decision'];
 
 /** [id, x, y, archetype, flags(1=elite, 2=shield), timer, maxTimer, waveIndex, ruleAffix?] */
@@ -52,6 +53,7 @@ export interface CompactWireEncounterFields {
   sq?: CompactWireSquadAlly;
   ec?: CompactWireEchoCharge[];
   np?: CompactWireNamePlate;
+  rc?: CompactWireCorpse[];
 }
 
 const SQUAD_DECISIONS: readonly SquadDecision[] = ['pending', 'preserved', 'sacrificed'];
@@ -59,6 +61,8 @@ const SQUAD_DECISIONS: readonly SquadDecision[] = ['pending', 'preserved', 'sacr
 export function encodeEncounterWire(snap: NetWorldSnapshot, wire: CompactWireSnapshot): void {
   const plate = encodeNamePlateWire(snap.namePlate);
   if (plate) wire.np = plate;
+  const corpses = encodeCorpsesWire(snap.risingCorpses);
+  if (corpses) wire.rc = corpses;
   if (snap.pendingWaveTelegraphs && snap.pendingWaveTelegraphs.length > 0) {
     wire.wt = snap.pendingWaveTelegraphs.map((t) => {
       const out: CompactWireWaveTelegraph = [
@@ -133,6 +137,7 @@ export function decodeEncounterWire(wire: CompactWireEncounterFields): Encounter
   const { wt, sq, ec } = wire;
   return {
     ...decodeNamePlateWire(wire.np),
+    ...decodeCorpsesWire(wire.rc),
     ...(wt
       ? {
           pendingWaveTelegraphs: wt.map((t) => ({

@@ -3,6 +3,7 @@ import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import { clampEntityToArena, resolveCircleVsCircle, resolveCircleVsRect, type World } from '../../core/World';
 import { resolveWorldRegionActorCollision } from '../worldRegionCollision';
 import { ANTI_CAMPING_BALANCE, getStageEnemyProjSpeedMultiplier } from '../../data/balance';
+import { getTacticFlags } from '../../data/levantados';
 import type { PointerState } from '../../engine/InputManager';
 import type { SeededRng } from '../../engine/SeededRng';
 import {
@@ -119,6 +120,11 @@ export function triggerEnemyFeint(
   pointer: PointerState,
   reason: 'random' | 'evade',
 ): void {
+  if (!getTacticFlags(enemy).dodge) {
+    enemy.speed = enemy.baseSpeed;
+    enemy.maneuverTimer = 1;
+    return;
+  }
   const aiRng = world.rngs.ai;
   const roll = aiRng.next();
   enemy.feintFlash = 1.0;

@@ -23,6 +23,7 @@ export function createPlayer(spawn: Vec2, options: CreatePlayerOptions = {}): Pl
       };
   return {
     slot,
+    faction: 'pacto',
     name: options.name ?? preset.name,
     appearance,
     downed: false,

@@ -24,6 +24,7 @@ import {
   saveRunSuspendSave,
 } from '../save/runSaveStorage';
 import type { RunSavePreview, RunSaveStorageLike } from '../save/runSaveTypes';
+import { isRoomPacified } from '../../systems/corpseRising';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import {
   blurActiveElement,
@@ -34,7 +35,7 @@ import {
 } from './controllerState';
 
 function isRoomHostile(ctrl: GameController): boolean {
-  return !ctrl.world.room.exitGate.unlocked && ctrl.world.livingEnemyCount() > 0;
+  return !ctrl.world.room.exitGate.unlocked && !isRoomPacified(ctrl.world);
 }
 
 /** Subscribes EventBus hooks for automatic room-clear checkpointing and gameover cleanup. */

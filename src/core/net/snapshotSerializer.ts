@@ -228,6 +228,7 @@ export function buildNetSnapshot(
               },
             }
           : {}),
+        ...(e.risenFromCorpseId !== undefined ? { risenFromCorpseId: e.risenFromCorpseId } : {}),
         ...(e.echoName
           ? { echoName: { ...e.echoName, waverRemaining: r2(e.echoName.waverRemaining), recognizeSec: r2(e.echoName.recognizeSec) } }
           : {}),
@@ -362,13 +363,21 @@ export function buildNetSnapshot(
 /** Reinforcement telegraphs, squad ally and Echo charges; omitted entirely when inactive. */
 function buildNetEncounterFields(
   world: World,
-): Pick<NetWorldSnapshot, 'pendingWaveTelegraphs' | 'squadAlly' | 'fallenEchoCharges' | 'namePlate'> {
+): Pick<NetWorldSnapshot, 'pendingWaveTelegraphs' | 'squadAlly' | 'fallenEchoCharges' | 'namePlate' | 'risingCorpses'> {
   const waves = world.encounter.pendingWaveTelegraphs ?? [];
   const squad = world.runtime.squadAlly;
   const ally = squad?.activeAlly;
   const echoCharges = world.runtime.fallenEcho?.pendingCharges ?? [];
   const plate = world.runtime.echoNames?.plate;
+  const corpses = world.runtime.risingCorpses;
   return {
+    ...(corpses.length > 0
+      ? {
+          risingCorpses: corpses.map(({ id, archetype, x, y, angle, radius, isElite, elapsed }) => (
+            { id, archetype, x: r1(x), y: r1(y), angle: r2(angle), radius: r1(radius), isElite, elapsed: r2(elapsed) }
+          )),
+        }
+      : {}),
     ...(plate ? { namePlate: { ...plate } } : {}),
     ...(waves.length > 0 ? { pendingWaveTelegraphs: waves.map((t) => ({ ...t, timer: r2(t.timer) })) } : {}),
     ...(squad

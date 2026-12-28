@@ -34,6 +34,7 @@ import {
   type Act1RoomState,
   type Act1RoomsRunState,
 } from './act1RoomsPersistence';
+import { hasBeatingCorpses } from './corpseRising';
 import { ensureEchoNamesRunState } from './echoNamesSystem';
 import { getActiveSquadAllyId } from './squadAllySystem';
 
@@ -197,7 +198,7 @@ function isLia(world: World, e: EnemyEntity): boolean {
 }
 
 function roomIsQuiet(world: World): boolean {
-  return world.enemies.every((e) => e.dying || isLia(world, e));
+  return !hasBeatingCorpses(world) && world.enemies.every((e) => e.dying || isLia(world, e));
 }
 
 function spawnLia(world: World, x: number, y: number): void {
@@ -205,6 +206,7 @@ function spawnLia(world: World, x: number, y: number): void {
   const pos = findSafeArenaPosition(world.room, x, y, 22, world.room.playerSpawn);
   const lia = createEnemy(world.allocId(), 'feinter', pos, Math.max(1, world.room.floorNumber), rngFor(world, 'lia_body'));
   lia.hp = 1;
+  lia.faction = 'levantado';
   lia.echoName = {
     nameId: LIA_NAME_ID,
     waverRemaining: ECHO_NAME_RULES.waverSec - ECHO_NAME_RULES.waverGraceSec - 0.05,

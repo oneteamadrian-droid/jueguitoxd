@@ -11,6 +11,7 @@ import { adjustFactionReputation, syncRpgBonusesToPlayer } from '../rpg/rpgChara
 import { awardWorldRpgXp } from '../rpg/rpgEncounterDirector';
 import { evolveWeaponItem } from '../rpg/rpgItemization';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
+import { isRoomPacified } from '../../systems/corpseRising';
 import type { UpgradeOption } from '../types';
 import type { World } from '../World';
 import { getBiomeForkChoices } from './runMap';
@@ -150,13 +151,13 @@ export function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): 
 export function isNearNarrativeLandmark(world: World): boolean {
   const lm = world.room.narrativeLandmark;
   if (!lm || lm.used) return false;
-  if (world.livingEnemyCount() > 0) return false;
+  if (!isRoomPacified(world)) return false;
   return Math.hypot(world.player.x - lm.x, world.player.y - lm.y) <= lm.radius + world.player.radius + 54;
 }
 
 export function openNarrativeLandmarkModal(world: World): boolean {
   const lm = world.room.narrativeLandmark;
-  if (!lm || lm.used || world.livingEnemyCount() > 0) return false;
+  if (!lm || lm.used || !isRoomPacified(world)) return false;
   const ev = NARRATIVE_EVENT_MAP[lm.eventId];
   recordCodexDiscovery('events', ev.id);
   world.route.activeEventId = ev.id;

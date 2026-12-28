@@ -7,6 +7,7 @@ import { damageArenaBossConstruct } from '../enemyAI/arenaBossAI';
 import { damageRegionSecretWallInBlast } from '../worldRegionCollision';
 import { FEEL } from '../../data/feel';
 import { ABILITY_MOD_MAP } from '../../data/rpgMasteries';
+import { cutCorpsesInMeleeArc } from '../corpseRising';
 import { breakOverchargeShieldOnCounter } from '../enemyAI/eliteActiveAffixes';
 import { getRelicCount, spawnChainArc, spawnStatusZoneCapped } from '../RelicSystem';
 import { getExpandedRelicStats } from '../relicExpandedHooks';
@@ -241,6 +242,7 @@ export function executeMeleeSlash(world: World): boolean {
       }
     }
   }
+  cutCorpsesInMeleeArc(world, player, range, arcHalf + 0.14, 12);
 
   for (let i = 0; i < world.hazards.length; i++) {
     const h = world.hazards[i];

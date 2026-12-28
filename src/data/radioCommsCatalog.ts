@@ -31,7 +31,8 @@ export type RadioTrigger =
   | 'act1_battery_seen'
   | 'act1_batteries_chosen'
   | 'act1_brun_call'
-  | 'act1_brun_call_lure';
+  | 'act1_brun_call_lure'
+  | 'rift_room_entry';
 
 export interface RadioSpeakerDef {
   readonly id: RadioSpeakerId;
@@ -103,6 +104,9 @@ export const RADIO_COMMS: readonly RadioCommDef[] = [
   { id: 'orin_pressure_2', speaker: 'orin', trigger: 'rift_pressure', minPressure: 2, maxPressure: 2, priority: 70, once: true, text: 'Presión dos. Los élites llegan con marcas nuevas, y alguien emite auxilio desde una sala vacía.' },
   { id: 'mara_pressure_3', speaker: 'mara', trigger: 'rift_pressure', minPressure: 3, maxPressure: 3, priority: 80, once: true, text: 'Presión tres. Los cuerpos estallan después de morir. No te arrodilles junto a nadie, aunque te llame.' },
   { id: 'kael_pressure_4', speaker: 'kael', trigger: 'rift_pressure', minPressure: 4, priority: 90, once: true, text: 'Presión cuatro. Sus refuerzos llegan antes que nuestros muertos se enfríen. Si cae, nadie bajará a buscarle.' },
+
+  // First Rift room of a run
+  { id: 'kael_rift_room_entry', speaker: 'kael', trigger: 'rift_room_entry', priority: 70, text: 'Aquí la lluvia suena al revés.' },
 
   // Echo: false distress calls. Nothing it says is true, so none may play after act 2.
   { id: 'echo_false_kael', speaker: 'echo', trigger: 'echo_signal', maxAct: 2, minPressure: 2, priority: 80, once: true, text: 'Aquí... aquí Kael... me dieron, sala siguiente, sin enemigos. Ven sin nadie. Sin nadie. Ven... sin nadie.' },

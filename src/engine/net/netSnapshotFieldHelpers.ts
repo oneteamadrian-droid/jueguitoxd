@@ -187,6 +187,7 @@ export function encodeEnemyFieldWire(e: NetWorldSnapshot['enemies'][number]): Co
   if (fallenEcho) out.fe = fallenEcho;
   const echoName = encodeEchoNameWire(e);
   if (echoName) out.en = echoName;
+  if (e.risenFromCorpseId !== undefined) out.lv = e.risenFromCorpseId;
   return out;
 }
 
@@ -227,6 +228,7 @@ export function decodeEnemyFieldWire(we: CompactWireEnemy): NetWorldSnapshot['en
     ...decodeEnemyTacticalWire(we),
     ...decodeFallenEchoWire(we.fe),
     ...decodeEchoNameWire(we.en, we.x, we.y),
+    ...(we.lv !== undefined ? { risenFromCorpseId: we.lv } : {}),
   };
 }
 

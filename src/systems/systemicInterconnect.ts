@@ -37,6 +37,7 @@ import {
   getWeatherVaporConductorRadiusMultiplier,
   triggerCorruptionClarityRelief,
 } from './atmosphereAndCamera';
+import { isLevantado, removeBeatingCorpse } from './corpseRising';
 import { tryHoldEchoDeath } from './echoWavering';
 import { triggerVoltaicConduitPulse } from './voltaicTerrainSystem';
 
@@ -221,13 +222,16 @@ export function tryExecuteEnemyPitFall(
   const safeEdge = findWalkableSectorPosition(sector, state, enemy.x, enemy.y);
   // A named echo wavers at the edge of the pit, where the squad can still reach it.
   if (tryHoldEchoDeath(world, enemy, safeEdge)) return { executed: false, manaRestored: 0, hitstopMs: 0, safeLootPos: null };
+  const twiceDead = isLevantado(enemy);
   const pickupsBefore = world.pickups.length;
   sys.lastPitExecutionHitstopMs = PIT_EXECUTION_HITSTOP_MS;
   sys.lastPitExecutedEnemyId = enemy.id;
   world.withPlayer(actor, () => {
     finalizeEnemyDeath(world, enemy, Math.max(enemy.hp, 999), 0, 1);
-    world.restoreMana(PIT_EXECUTION_MANA_GAIN, true);
+    if (!twiceDead) world.restoreMana(PIT_EXECUTION_MANA_GAIN, true);
   });
+  removeBeatingCorpse(world, enemy.id);
+  if (twiceDead) return { executed: true, manaRestored: 0, hitstopMs: PIT_EXECUTION_HITSTOP_MS, safeLootPos: null };
   for (let i = pickupsBefore; i < world.pickups.length; i++) {
     world.pickups[i].x = safeEdge.x; world.pickups[i].y = safeEdge.y;
     world.pickups[i].vx *= 0.2; world.pickups[i].vy *= 0.2;

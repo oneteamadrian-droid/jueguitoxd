@@ -8,7 +8,7 @@ import { ECHO_NAMES, isEchoNameId } from '../../data/echoNames';
 import { notifyEchoNamePresentationCue, pushEchoNameVisualCue } from '../narrative/echoNamesCues';
 import { isSquadAllyId, SQUAD_ALLY_MAP } from '../../data/squadAllies';
 import { PORTAVOZ_REVEAL_TEXT, RESONANTE_PARAMS, RESONANTE_PHRASES } from '../../data/resonanteEntities';
-import { ELEMENTAL_LIGHT_HEX, FRIENDLY_WARM_HEX, HEAL_HEX, PICKUP_ROLE_HEX, PLAYER_THREAT_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
+import { ELEMENTAL_LIGHT_HEX, FIGURE_HEX, FRIENDLY_WARM_HEX, HEAL_HEX, PICKUP_ROLE_HEX, PLAYER_THREAT_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
 import type { CombatPresentationFx } from '../types';
 import type { World } from '../World';
 
@@ -146,6 +146,21 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
         elapsed: 0,
         duration: 1.15,
       });
+      notifyEchoNamePresentationCue(world, fx);
+      break;
+    // Bodies: `radius` is that of the body. No number and no word: what happened is on the floor.
+    case 'corpse_cut':
+      world.spawnParticles(x, y, FIGURE_HEX.noiseBone, 8, 150, [1.4, 3.0]);
+      notifyEchoNamePresentationCue(world, fx);
+      break;
+    case 'levantado_rise':
+      world.spawnShockwave(x, y, radius + 26, ECHO_COLOR, 0.3);
+      world.spawnParticles(x, y, FIGURE_HEX.noiseRim, 8, 90, [1.4, 2.8]);
+      notifyEchoNamePresentationCue(world, fx);
+      break;
+    case 'levantado_fall':
+      world.spawnParticles(x, y, FIGURE_HEX.noiseRim, 12, 190, [1.8, 3.8]);
+      world.addFloorDecal(x, y, 'splatter', FIGURE_HEX.noiseSteelDark, radius * 1.18, 0.38);
       notifyEchoNamePresentationCue(world, fx);
       break;
   }

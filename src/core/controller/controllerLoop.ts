@@ -16,6 +16,7 @@ import { isBlockingSceneActive, tickSceneForPhase } from './controllerScenes';
 import { stepWorldRegionInController } from './controllerWorldRegion';
 import { openDecisionSquadBreach, tickDecisionModalVote } from './controllerDecisions';
 import { shouldOpenSquadBreachDecision } from '../../systems/squadAllySystem';
+import { syncCorpseAudioFrame } from '../narrative/corpseCues';
 import { syncEchoNamesAudioFrame } from '../narrative/echoNamesCues';
 import {
   ATMOSPHERE_CONFIG,
@@ -231,6 +232,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
   const { width: viewW, height: viewH } = ctrl.renderer.getViewportMetrics();
   ctrl.renderer.setLocalHitstopState?.(ctrl.loop.localHitstopTime, ctrl.loop.hitstopTargetId);
 
+  syncCorpseAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   const echoWavering = syncEchoNamesAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   if (phase === 'playing') {
     const me = ctrl.world.getLocalPlayer();

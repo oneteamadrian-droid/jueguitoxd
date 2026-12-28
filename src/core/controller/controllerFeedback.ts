@@ -12,6 +12,7 @@ import { hasPendingCombatWaves } from '../../systems/waveDirector';
 import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { interactWorldRegionInController } from './controllerWorldRegion';
 import { isBlockingSceneActive, isSceneActive, skipCurrentScene } from './controllerScenes';
+import { isRoomPacified } from '../../systems/corpseRising';
 import { emitHudNow, type ControllerState } from './controllerState';
 import {
   emitAlignedWorldShockwave,
@@ -223,7 +224,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     trauma(ctrl, isBoss ? FEEL.shake.trauma.killBoss : isElite ? FEEL.shake.trauma.killElite : FEEL.shake.trauma.killNormal);
     if (isBoss) {
       triggerBossKillAtmospherePulse(ctrl);
-    } else if (!ctrl.world.room.isBonusRoom && !hasPendingCombatWaves(ctrl.world) && ctrl.world.livingEnemyCount() === 0) {
+    } else if (!ctrl.world.room.isBonusRoom && !hasPendingCombatWaves(ctrl.world) && isRoomPacified(ctrl.world)) {
       slowMo(ctrl, FEEL.slowMo.roomClearScale, FEEL.slowMo.roomClearDurationSec);
     }
   });
@@ -302,7 +303,15 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
       else if (fx.type === 'echo_waver') ctrl.audio.playEchoWaverOnset();
       else if (fx.type === 'echo_rested') ctrl.audio.playEchoRest();
       else if (fx.type === 'echo_revive') ctrl.audio.playEchoRevive();
+      else if (fx.type === 'levantado_rise') ctrl.audio.playLevantadoKnock(fx.x);
+      else if (fx.type === 'corpse_cut' || fx.type === 'levantado_fall') ctrl.audio.playCorpseCut();
     });
+    // The second death weighs like the first, even though it pays nothing.
+    if (fx.type === 'levantado_fall') {
+      const stopSec = resolveWeaponImpactHitstopSec(ctrl.world.getLocalPlayer().activeWeapon, 'kill');
+      if (stopSec > 0) hitstop(ctrl, stopSec);
+      trauma(ctrl, FEEL.shake.trauma.killNormal);
+    }
   });
 
   ctrl.bus.on('tacticalPropTriggered', ({ action, kind, x }) => {
