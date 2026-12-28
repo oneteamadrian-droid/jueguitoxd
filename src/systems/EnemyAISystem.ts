@@ -49,6 +49,8 @@ import { updateCorpseRisingSystem } from './corpseRising';
 import { updateFallenEchoSystem } from './fallenEchoSystem';
 import { updateAct1RoomsSystem } from './act1RoomsSystem';
 import { isEchoWavering, updateEchoNamesSystem } from './echoWavering';
+import { isTruceHeld } from './truceState';
+import { stepTruceActor, updateTruceSystem } from './truceSystem';
 
 export { triggerEnemyFeint };
 
@@ -79,6 +81,7 @@ export function updateEnemyAISystem(
     updateFallenEchoSystem(world, dt);
     updateEchoNamesSystem(world, dt);
     updateCorpseRisingSystem(world, dt);
+    updateTruceSystem(world, dt);
     updateAct1RoomsSystem(world, dt);
     tickTelegraphLockInCues(world);
     for (let p = 0; p < world.players.length; p++) {
@@ -109,6 +112,10 @@ export function updateEnemyAISystem(
       continue;
     }
     if (isEchoWavering(e)) continue;
+    if (isTruceHeld(e)) {
+      stepTruceActor(world, e, dt);
+      continue;
+    }
 
     if (!Number.isFinite(e.hp) || e.hp <= 0) {
       e.hp = 0;

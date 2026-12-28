@@ -35,6 +35,7 @@ export type RadioTrigger =
   | 'act1_batteries_chosen'
   | 'act1_brun_call'
   | 'act1_brun_call_lure'
+  | 'act1_truce_rise'
   | 'rift_room_entry';
 
 export interface RadioSpeakerDef {
@@ -187,6 +188,14 @@ export const RADIO_COMMS: readonly RadioCommDef[] = [
   { id: 'kael_batteries_chosen', speaker: 'kael', trigger: 'act1_batteries_chosen', act: 1, priority: 95, text: 'Apagó las baterías. Eso no estaba en ninguna orden. Bien.' },
   { id: 'ilsa_letter_send', speaker: 'ilsa', trigger: 'squad_preserve', ally: 'ilsa', requiresFacts: ['act1.ilsa.letter.read'], priority: 90, once: true, text: 'La voy a enviar. No me mires así.' },
   { id: 'mara_echo_knock_warning', speaker: 'mara', trigger: 'knock_reply', replyTo: 'echo', requiresFacts: ['echo.answered'], priority: 95, once: true, text: 'Esos dos que volvieron no eran tuyos. No le contestes a lo que no respira.' },
+
+  // The truce of Stage 1-1: whoever is there when the dead man is embraced, and what the camp says of each way out
+  { id: 'teo_truce_rise', speaker: 'teo', trigger: 'act1_truce_rise', act: 1, ally: 'teo', priority: 95, text: 'Está vivo. Está... Ese tenía la cabeza abierta.' },
+  { id: 'ilsa_truce_rise', speaker: 'ilsa', trigger: 'act1_truce_rise', act: 1, ally: 'ilsa', priority: 95, text: 'Respira. No. Eso no es respirar.' },
+  { id: 'kael_truce_rise', speaker: 'kael', trigger: 'act1_truce_rise', act: 1, priority: 80, text: 'Han callado todos los fusiles. Dígame qué está viendo.' },
+  { id: 'kael_truce_teru_shot', speaker: 'kael', trigger: 'hub_return_death', requiresFacts: ['act1.truce.teru_shot'], priority: 74, once: true, text: 'El parte dice que disparó a uno que ya estaba muerto. No sé dónde archivarlo.' },
+  { id: 'mara_truce_watched', speaker: 'mara', trigger: 'hub_return_death', requiresFacts: ['act1.truce.watched'], priority: 74, once: true, text: 'Me han contado lo del abrazo. No se lo digas a nadie que tenga a quien esperar.' },
+  { id: 'kael_truce_broken', speaker: 'kael', trigger: 'hub_return_death', requiresFacts: ['act1.truce.broken'], priority: 74, once: true, text: 'La trinchera es nuestra. Nadie ha pedido que lo celebremos.' },
 ];
 
 export const RADIO_COMMS_MAP: Readonly<Record<string, RadioCommDef>> = Object.fromEntries(

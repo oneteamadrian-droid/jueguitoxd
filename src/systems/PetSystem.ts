@@ -2,6 +2,7 @@ import { tryConsumeRoomCombatHeal } from '../core/combat/combatCaps';
 import { clampEntityToArena, resolveCircleVsRect, type World } from '../core/World';
 import type { EnemyEntity } from '../core/types';
 import { isEchoWavering } from './echoWavering';
+import { isTruceHeld } from './truceState';
 
 /**
  * Updates the active stage companion pet (Hound, Arcane Owl, or Frost Slime).
@@ -22,8 +23,8 @@ export function updatePetSystem(world: World, dt: number): void {
   let nearestDist = Infinity;
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    // Companions leave a wavering echo alone: finishing it is the player's choice.
-    if (e.dying || isEchoWavering(e)) continue;
+    // Companions leave a wavering echo and a held soldier alone: what happens to them is the player's choice.
+    if (e.dying || isEchoWavering(e) || isTruceHeld(e)) continue;
     const d = Math.hypot(e.x - pet.x, e.y - pet.y);
     if (d < nearestDist) {
       nearestDist = d;

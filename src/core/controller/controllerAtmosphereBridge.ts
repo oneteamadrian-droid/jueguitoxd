@@ -1,6 +1,8 @@
 import type { GameController } from '../GameController';
 import { FEEL } from '../../data/feel';
 import { isRoomPacified } from '../../systems/corpseRising';
+import { isTruceSilent } from '../../systems/truceState';
+import type { World } from '../World';
 import { triggerTactileHaptic, type HapticEventPresetId } from '../../engine/input/hapticsFeedback';
 import {
   ensureAtmosphereRuntime,
@@ -35,6 +37,11 @@ export function syncSoundtrack(ctrl: GameController): void {
     return;
   }
   if (ctrl.fsm.is('playing')) {
+    // No music over the truce: it stops dry, and the next state starts it again.
+    if (isTruceSilent(ctrl.world)) {
+      ctrl.audio.stopAllMusic();
+      return;
+    }
     const boss = ctrl.world.getLivingBoss();
     if (ctrl.world.room.isBossRoom && boss) {
       ctrl.audio.setMusicState('boss', biome, boss.bossPhase);
@@ -135,8 +142,15 @@ export function triggerPeakMomentAtmospherePulse(ctrl: GameController): void {
   trauma(ctrl, FEEL.shake.trauma.bossPhase * 0.85);
 }
 
+const truceSilence = new WeakMap<World, boolean>();
+
 /** Syncs adaptive 3-layer music, stereo biome ambience, listener panning, and Foley drain. */
 export function syncAdaptiveAudioScene(ctrl: GameController, realDt: number): void {
+  const silent = isTruceSilent(ctrl.world);
+  if (silent !== (truceSilence.get(ctrl.world) ?? false)) {
+    truceSilence.set(ctrl.world, silent);
+    syncSoundtrack(ctrl);
+  }
   const phase = ctrl.fsm.phase;
   const active = phase === 'playing' || phase === 'hub' || phase === 'boss_intro' || phase === 'upgrade';
   const viewW = ctrl.renderer.getViewportMetrics().width;

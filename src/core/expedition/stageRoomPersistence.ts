@@ -24,6 +24,7 @@ import {
   recruitAct1SquadAlly,
 } from '../../systems/squadAllySystem';
 import { reviveSquadAllyOnRoomClear } from '../../systems/squadAllyWounds';
+import { reserveTruceRoom } from '../../systems/truceSystem';
 import { hasPendingCombatWaves } from '../../systems/waveDirector';
 import { ARENA_CONFIG } from '../config';
 import { oppositeDirection } from '../RoomGenerator';
@@ -262,6 +263,7 @@ export function beginStageExpedition(
   const incursionBiome = incursionId ? INCURSION_PROFILE_MAP[incursionId]?.biomeIndex : undefined;
   const resolvedBiomeIndex = biomeIndexOverride ?? incursionBiome ?? act.biomeIndex;
   const graph = generateStageGraph(world.seed, act.id, stageIndex, resolvedBiomeIndex);
+  reserveTruceRoom(world, graph);
   world.runtime.stageGraph = graph;
   world.runtime.roomStatesByNodeId = {};
   world.route.biomeOverrideIndex = resolvedBiomeIndex;

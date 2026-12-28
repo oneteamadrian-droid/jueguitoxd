@@ -38,6 +38,7 @@ import {
   type SquadSatchelCharge,
 } from './squadAllyTypes';
 import { refillSquadAllyForRoom } from './squadAllyWounds';
+import { isTruceHeld } from './truceState';
 import { isHeavyTelegraphedEnemyProjectile } from './synergyDeployableNetwork';
 
 export interface SquadBreachDecisionResult {
@@ -287,7 +288,7 @@ function findNearestLivingEnemy(world: World, x: number, y: number): EnemyEntity
   let nearestDist = Infinity;
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    if (e.dying || e.hp <= 0 || isEchoWavering(e)) continue;
+    if (e.dying || e.hp <= 0 || isEchoWavering(e) || isTruceHeld(e)) continue;
     const d = Math.hypot(e.x - x, e.y - y);
     if (d < nearestDist) {
       nearestDist = d;
@@ -326,7 +327,7 @@ function detonateTeoSatchelCharge(world: World, charge: SquadSatchelCharge): voi
   cutCorpsesInBlast(world, charge.targetX, charge.targetY, charge.radius);
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    if (e.dying || e.hp <= 0 || isEchoWavering(e)) continue;
+    if (e.dying || e.hp <= 0 || isEchoWavering(e) || isTruceHeld(e)) continue;
     const dx = e.x - charge.targetX;
     const dy = e.y - charge.targetY;
     const dist = Math.hypot(dx, dy);

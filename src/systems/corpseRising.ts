@@ -12,6 +12,7 @@ import { CORPSE_RULES, isHumanoidArchetype } from '../data/levantados';
 import { isResonanteArchetype } from '../data/resonanteEntities';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy, ENEMY_CONFIGS } from '../entities/Enemy';
+import { isTruceBody, layTruceBody, mayLeaveTruceBody } from './truceState';
 import { normalizeAngleDiff } from './weapons/weaponBallistics';
 
 /** Absorbs the rounding left after adding many frame steps to a timer. */
@@ -44,7 +45,7 @@ function canLeaveBeatingCorpse(e: EnemyEntity): boolean {
 export function tryLeaveBeatingCorpse(world: World, e: EnemyEntity): boolean {
   const corpses = world.runtime.risingCorpses;
   if (world.netRole === 'client' || corpses.length >= CORPSE_RULES.maxBeating) return false;
-  if (!canLeaveBeatingCorpse(e) || !isRiftPresentInRoom(world)) return false;
+  if (!canLeaveBeatingCorpse(e) || !isRiftPresentInRoom(world) || !mayLeaveTruceBody(world)) return false;
   corpses.push({
     id: e.id,
     archetype: e.archetype,
@@ -57,13 +58,14 @@ export function tryLeaveBeatingCorpse(world: World, e: EnemyEntity): boolean {
     maxHp: e.maxHp,
     baseSpeed: e.baseSpeed,
   });
+  layTruceBody(world, e.id);
   return true;
 }
 
 function cutCorpses(world: World, isTouched: (corpse: RisingCorpse) => boolean): number {
   const corpses = world.runtime.risingCorpses;
   if (world.netRole === 'client' || corpses.length === 0) return 0;
-  const cut = corpses.filter(isTouched);
+  const cut = corpses.filter((c) => !isTruceBody(world, c.id) && isTouched(c));
   if (cut.length === 0) return 0;
   world.runtime.risingCorpses = corpses.filter((c) => !cut.includes(c));
   for (const c of cut) emitCombatPresentationFx(world, { type: 'corpse_cut', x: c.x, y: c.y, radius: c.radius });

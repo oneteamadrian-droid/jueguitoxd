@@ -30,6 +30,8 @@ import { lerp } from '../layers/drawUtils';
 import { drawSingleEnemy } from '../layers/enemiesLayer';
 import { drawFallenEchoCharges } from '../layers/fallenEchoLayer';
 import { drawRoomNpc, drawWeaponDrop } from '../layers/npcStationsLayer';
+import { drawTruceDroppedWeapon } from '../layers/truceLayer';
+import { getTruceDroppedWeapon } from '../../systems/truceState';
 import { drawBonusAltar, drawChallengeObelisk, drawGashaponMachine } from '../layers/sanctuaryStationsLayer';
 import { drawMonumentalPillar25D } from './allBiomesMonumental25D';
 import {
@@ -283,6 +285,15 @@ export function buildRoomYSortQueue(
         stableId: 79990 + i,
         draw: (ctx) => drawAct1RoomProp(ctx, world, i, clock),
       });
+    });
+  }
+  const droppedWeapon = getTruceDroppedWeapon(world);
+  if (droppedWeapon) {
+    queue.push({
+      footY: droppedWeapon.y,
+      subLayer: SORT_SUBLAYER.prop,
+      stableId: 79998,
+      draw: (ctx) => drawTruceDroppedWeapon(ctx, world),
     });
   }
   // 8. Enemies (with visual Z leap/hover & grounded contact shadows)

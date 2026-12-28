@@ -59,7 +59,7 @@ export function trackRecognizeInput(world: World, player: PlayerEntity, interact
   return true;
 }
 
-function clearAfflictions(e: EnemyEntity): void {
+export function clearAfflictions(e: EnemyEntity): void {
   e.poisonTimer = 0;
   e.poisonTickAccum = 0;
   e.burnTimer = 0;
@@ -79,8 +79,8 @@ function pinInPlace(e: EnemyEntity, st: EchoNameState): void {
   e.vy = 0;
 }
 
-/** Cancels every attack in progress, so nothing the echo started can still hurt the squad. */
-function standDown(world: World, e: EnemyEntity): void {
+/** Cancels every attack in progress, so nothing this enemy started can still hurt the squad. */
+export function standDown(world: World, e: EnemyEntity): void {
   releaseAttackToken(world, e);
   e.attackState = 'idle';
   e.attackTimer = 0;

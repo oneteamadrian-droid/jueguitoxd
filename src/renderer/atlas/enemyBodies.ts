@@ -9,6 +9,7 @@ import { FEEL } from '../../data/feel';
 import { FIGURE_HEX, HIT_FLASH_HEX } from '../../data/visualPalette';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { isLevantado } from '../../systems/corpseRising';
+import { isTruceHeld } from '../../systems/truceState';
 import { personLook } from '../figures/allyFigures';
 import { ECHO_FIGURES } from '../figures/allyRoster';
 import { resolveEnemyPose, type PoseState } from '../figures/figurePose';
@@ -73,9 +74,16 @@ export function enemyTopPx(e: EnemyEntity): number {
 
 /** Heading of the shield for those whose shield is a rule, and the hero for everyone else. */
 function resolveLook(e: EnemyEntity, toPlayerX: number, toPlayerY: number): number {
+  if (e.truceHold && isTruceHeld(e)) return Math.atan2(e.truceHold.faceY - e.y, e.truceHold.faceX - e.x);
   if (e.archetype === 'aegis_lancer' && e.verbState?.shieldFacingAngle !== undefined) return e.verbState.shieldFacingAngle;
   if (e.attackState === 'windup' || e.attackState === 'active') return e.telegraphAngle;
   return Math.atan2(toPlayerY, toPlayerX);
+}
+
+/** Who kneels in the truce is bent over, whatever else happens to him. */
+function poseOf(e: EnemyEntity, clock: number): PoseState {
+  if (isTruceHeld(e) && e.truceHold?.gesture === 'kneel') return { pose: 'hurt', clock: clock + e.id * 0.37 };
+  return resolveEnemyPose(e, clock);
 }
 
 const LEVANTADO_SLUMP = 0.16;
@@ -99,7 +107,7 @@ export function liveVolume(e: EnemyEntity): LiveVolume {
  */
 export function drawEnemyBody(
   ctx: CanvasRenderingContext2D, e: EnemyEntity, fill: string, toPlayerX: number, toPlayerY: number,
-  place: FigurePlace & { readonly clock: number }, isHitFlash: boolean, pose: PoseState = resolveEnemyPose(e, place.clock),
+  place: FigurePlace & { readonly clock: number }, isHitFlash: boolean, pose: PoseState = poseOf(e, place.clock),
 ): void {
   const figure = resolveEnemyFigure(e, place.clock);
   if (figure) {
@@ -112,6 +120,7 @@ export function drawEnemyBody(
       flash: isHitFlash ? 1 : 0,
       tint: fill === ENEMY_CONFIGS[e.archetype].color ? undefined : fill,
       slump: isLevantado(e) ? LEVANTADO_SLUMP : undefined,
+      bare: e.truceHold?.unarmed,
     });
     // An echo is somebody: it wears no trophies.
     if (e.fallenEchoAllyId || pose.pose === 'fall') return;

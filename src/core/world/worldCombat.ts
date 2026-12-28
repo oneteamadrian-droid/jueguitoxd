@@ -28,6 +28,7 @@ import { damageRiftCrystalsInBlast } from '../../systems/corruptedSectors';
 import { onCrucibleEnemyDamaged } from '../../systems/crucibleRuntime';
 import { cutCorpsesInBlast } from '../../systems/corpseRising';
 import { isEchoWavering, isEchoWaverShielded } from '../../systems/echoWavering';
+import { absorbTruceHit } from '../../systems/truceState';
 import { interruptSquadCover } from '../../systems/squadAllyWounds';
 import { tryOpenSecretWallAt } from './balanceScaling';
 import { finalizeEnemyDeath } from './worldEnemyDeath';
@@ -201,6 +202,7 @@ export function damageEnemy(
     return { killed: false, isReflexCrit: false, finalDamage: 0 };
   }
   if (isEchoWaverShielded(enemy)) return { killed: false, isReflexCrit: false, finalDamage: 0 };
+  if (absorbTruceHit(world, enemy)) return { killed: false, isReflexCrit: false, finalDamage: 0 };
   if (enemy.isBoss && enemy.phaseTransitionTimer > 0) {
     onBlockedByBossTransition(world, enemy);
     return { killed: false, isReflexCrit: false, finalDamage: 0 };

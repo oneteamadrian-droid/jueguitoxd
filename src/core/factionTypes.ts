@@ -8,9 +8,21 @@ export interface FactionMember {
   faction: ActorFaction;
 }
 
+/** What a soldier does while the truce holds him (`systems/truceState.ts`). Local to the solo run: never sent. */
+export interface TruceHold {
+  /** Point of the room he looks at. */
+  faceX: number;
+  faceY: number;
+  gesture: 'none' | 'neck' | 'embrace' | 'kneel';
+  unarmed: boolean;
+  /** 1 is fully visible. */
+  fade: number;
+}
+
 export interface EnemyFactionState extends FactionMember {
   /** Set only on a Levantado: id of the body it got up from. */
   risenFromCorpseId?: number;
+  truceHold?: TruceHold;
 }
 
 /** A body that beats. Its id is that of the enemy that died. */
