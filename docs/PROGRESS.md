@@ -3,10 +3,10 @@
 ## Retomar aquí
 
 - **Hecho:** entregas 1 a 5 cerradas (la 2b parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado) y entrega 6, partes 1 (#135) y 2a (#136).
-  - **Entrega 6, parte 2b, primera mitad** (este PR): en solitario, las etapas 1-2 y 1-4 tienen una sala sin más luz que la del héroe, con uno o dos Cazadores que rondan sin verse; se les oye andar y respirar, callan 1,1 s y atacan.
-  - Sin música hasta limpiarla; sigue a oscuras después, se guarda y se reanuda, y escuchar quieto no se castiga. Las tiras ámbar se apagan también en las salas con las lámparas cortadas.
-- **Sigue:** **entrega 6, parte 2b, segunda mitad**: duelos de 1 a 3 enemigos muy peligrosos y no repetir el mismo tipo de encuentro dos veces seguidas; luego salas de historia y la sala que pasa de oscura a clara. Queda cerrar 2b del renderer tras medir en la Radeon 780M.
+  - **Entrega 6, parte 2b**: sala a oscuras con acecho (#137) y duelos (este PR). En solitario, etapas 1-2 a 1-5, un Anudado (o un Anudado y un Mudo) espera a plena luz y sin música; a media vida suelta el escudo, que se queda en el suelo, y encadena dos cargas. El camino principal no repite el mismo tipo de encuentro dos veces seguidas.
+- **Sigue:** **entrega 6**: salas de historia y la sala que pasa de oscura a clara. Fuera de los duelos quedan el de tres enemigos, la horda mediana y la alternancia en la etapa 1-1 y en las ramas opcionales. Queda cerrar 2b del renderer tras medir en la Radeon 780M.
 - **Sin comprobar jugando:**
+  - Duelos: si la espera quieta invita a acercarse, si se nota que suelta el escudo, si la vida del Anudado (×2,8 solo, ×2 en pareja) se hace larga y si la segunda carga se puede parar.
   - Sala a oscuras con acecho: si se entiende en `hybrid`, `?renderer=gpu` y `?renderer=canvas`, si se oyen los pasos y la respiración, y si 1,1 s de silencio bastan para esquivar.
   - Luz por sala y lámparas que se apagan: si la sala a oscuras queda bastante oscura y los enemigos se leen bien en `hybrid`, `?renderer=gpu` y `?renderer=canvas`.
   - Rangos y moral de la Marea: si el unísono cada 3,6 s se distingue del combate, si se oye el corte de 0,35 s del Mudo y el desacompasado al morir el Acompasador, si los marcadores diegéticos (banderín, nudos de sal, máscara oscura y rendición arrodillada) se leen en `hybrid`, `?renderer=gpu` y `?renderer=canvas`, y si el castigo del Mudo sorprende sin ser injusto.

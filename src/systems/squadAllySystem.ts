@@ -19,6 +19,7 @@ import {
   TEO_SATCHEL_CHARGE,
   type SquadAllyId,
 } from '../data/squadAllies';
+import { isWaitingDuelist } from '../data/duelRoom';
 import { isHiddenInDark } from '../data/stalkRoom';
 import type { NarrativeMemory } from '../core/narrative/narrativeMemory';
 import { recordStoryFact } from '../core/narrative/storyFacts';
@@ -290,7 +291,7 @@ function findNearestLivingEnemy(world: World, x: number, y: number): EnemyEntity
   let nearestDist = Infinity;
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    if (e.dying || e.hp <= 0 || isEchoWavering(e) || isTruceHeld(e) || isEnemySurrendered(e) || isHiddenInDark(e)) continue;
+    if (e.dying || e.hp <= 0 || isEchoWavering(e) || isTruceHeld(e) || isEnemySurrendered(e) || isHiddenInDark(e) || isWaitingDuelist(e)) continue;
     const d = Math.hypot(e.x - x, e.y - y);
     if (d < nearestDist) {
       nearestDist = d;

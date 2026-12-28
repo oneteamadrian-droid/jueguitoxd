@@ -452,7 +452,7 @@ export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   echoNameRested: { nameId: EchoNameId; x: number; y: number };
   combatPresentation: CombatPresentationFx;
   fallenEchoSpawned: { enemyId: number; allyId: SquadAllyId; name: string; x: number; y: number };
-  act1RoomCue: { cue: 'act1_battery_seen' | 'act1_batteries_chosen' | 'act1_brun_call' | 'act1_brun_call_lure' | 'act1_truce_rise' | 'act1_truce_together' | 'act1_reyes_lesson' | 'act1_reyes_warning' | 'act1_reyes_intro' | 'act1_reyes_down' | 'act1_reyes_knocks' | 'act1_lamps_out' | 'act1_stalk_entry' };
+  act1RoomCue: { cue: 'act1_battery_seen' | 'act1_batteries_chosen' | 'act1_brun_call' | 'act1_brun_call_lure' | 'act1_truce_rise' | 'act1_truce_together' | 'act1_reyes_lesson' | 'act1_reyes_warning' | 'act1_reyes_intro' | 'act1_reyes_down' | 'act1_reyes_knocks' | 'act1_lamps_out' | 'act1_stalk_entry' | 'act1_duel_entry' | 'act1_duel_pair_entry' };
   riftRoomEntered: { roomNumber: number };
   playerDashed: { x: number; y: number; dirX: number; dirY: number };
   playerDamaged: { amount: number; remainingHp: number; slot?: number };

@@ -2,6 +2,7 @@ import type { GameController } from '../GameController';
 import { FEEL } from '../../data/feel';
 import { isRoomPacified } from '../../systems/corpseRising';
 import { isSceneSilent } from '../../systems/reyesState';
+import { isDuelWaiting } from '../../systems/duelState';
 import { isStalkHunt } from '../../systems/stalkState';
 import type { World } from '../World';
 import { isTruceScored } from '../narrative/truceCues';
@@ -41,7 +42,7 @@ export function syncSoundtrack(ctrl: GameController): void {
   if (ctrl.fsm.is('playing')) {
     // No music over the truce nor over what it leaves, nor while somebody walks in the dark room.
     // It stops dry, and the next state starts it again.
-    if (isSceneSilent(ctrl.world) || isStalkHunt(ctrl.world)) {
+    if (isSceneSilent(ctrl.world) || isStalkHunt(ctrl.world) || isDuelWaiting(ctrl.world)) {
       ctrl.audio.stopAllMusic();
       return;
     }
@@ -156,7 +157,7 @@ type SceneSound = 'silent' | 'scene' | 'open';
 const sceneSoundByWorld = new WeakMap<World, SceneSound>();
 
 function readSceneSound(world: World): SceneSound {
-  if (isSceneSilent(world) || isStalkHunt(world)) return 'silent';
+  if (isSceneSilent(world) || isStalkHunt(world) || isDuelWaiting(world)) return 'silent';
   return isTruceScored(world) ? 'scene' : 'open';
 }
 

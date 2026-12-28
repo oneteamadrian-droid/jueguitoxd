@@ -35,6 +35,7 @@ import { clearRunSuspendSave } from './runSaveStorage';
 import { isRoomPacified, resolveEnemyFaction, sanitizeRisingCorpses } from '../../systems/corpseRising';
 import { sanitizeMareaMoraleOnResume } from '../../systems/mareaMorale';
 import { sanitizeRoomLamps } from '../../systems/roomLamps';
+import { sanitizeDuelists } from '../../systems/duelRoom';
 import { sanitizeStalkers } from '../../systems/stalkRoom';
 import { sanitizeEchoNamesRunState } from '../../systems/echoNamesSystem';
 import {
@@ -344,6 +345,7 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   sanitizeMareaMoraleOnResume(world);
   sanitizeRoomLamps(world.room, world.enemies);
   sanitizeStalkers(world);
+  sanitizeDuelists(world);
   world.runtime.truce = sanitizeTruceRunState(world.runtime.truce, world.enemies);
   world.runtime.reyes = sanitizeReyesRunState(world.runtime.reyes, {
     enemies: world.enemies,

@@ -24,6 +24,7 @@ import {
 } from './squadTacticsBrain';
 import { squadAllyTargetFor } from '../squadAllyWounds';
 import { mudoPunishTargetFor } from '../mareaMorale';
+import { isDuelWaiting } from '../duelState';
 import { isStalkHunt } from '../stalkState';
 import { isTruceScene } from '../truceState';
 
@@ -42,7 +43,7 @@ export function updatePlayerCampingState(player: PlayerEntity, dt: number, world
   if (world) {
     world.runtime.standaloneClock[player.slot] = (world.runtime.standaloneClock[player.slot] ?? 0) + dt;
     // Standing still to watch the truce is an answer to it: no shell punishes it.
-    const listening = isStalkHunt(world);
+    const listening = isStalkHunt(world) || isDuelWaiting(world);
     updateAntiStaticForPlayer(world, player, dt, !isTruceScene(world) && !listening);
     // Standing still is how the hero hears a stalker: no pressure builds up, so the shield keeps recovering.
     if (listening) resetAntiStaticState(player);

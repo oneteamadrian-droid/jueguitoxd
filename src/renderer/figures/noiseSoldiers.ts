@@ -376,42 +376,44 @@ export const ZIGZAG: Figure<null> = {
   },
 };
 
+function aegisBody(pen: Pen, m: Motion, hasDoor: boolean): void {
+  const s = sway(m);
+  const back = m.fall;
+  const down = m.crouch - m.bob + back * 11;
+  if (back < 0.5) {
+    leg(pen, m, 1, NOISE.dark, NOISE.rustDark, { hipX: -7, hipY: -19 + down, footX: -13, width: 10, reach: 6, bootSize: 1.3 });
+    leg(pen, m, 0, NOISE.dark, NOISE.rustDark, { hipX: 5, hipY: -19 + down, footX: 7, width: 11, reach: 6, bootSize: 1.35, knee: NOISE.rust });
+  }
+  pen.at(-2, -18 + down, m.lean - back * 0.5, () => {
+    // Hinges and the piece of wall that came with the door.
+    if (m.hurt === 0) pen.shape(NOISE.bone, [-27, -29, -14, -33, -9, -20, -13, -5, -25, -9, -22, -18], { round: 1 });
+    pen.line(FIGURE_HEX.ink, 0.9, [-24, -19, -11, -21], 0.6);
+    pen.line(FIGURE_HEX.ink, 0.9, [-18, -31, -16, -20, -19, -8], 0.6);
+    pen.shape(NOISE.brown, [-14, -24, -5, -29, 9, -28, 15, -21, 13, 3, -12, 4], { round: 4 });
+    pen.occlude(0, 3, 15, 6, 0.65);
+    pen.strap(FIGURE_HEX.noiseRustDark, 3, [-12, -2, 13, -3]);
+    pen.shape(NOISE.steel, [-18, -20, -13, -29, -4, -28, -6, -18, -14, -14], { round: 3 });
+    hollow(pen, [-6, -33, 9, -33, 7, -24, -4, -24]);
+    // Flat helmet, like the head of a bolt.
+    pen.at(1 + m.wind * 2, -30 - m.breath * 0, 0, () => {
+      pen.shape(NOISE.steel, [-9, 0, -9.6, -7.4, -4, -9.6, 8, -9.4, 12, -6, 12, 0.6, 2, 2], { round: 1.6 });
+      pen.shape(NOISE.rust, [-11, -6, -4, -11, 9, -11, 14, -5.4, 2, -3.8], { round: 1 });
+      slit(pen, m, 4.6, -1.4, 9.6, 1.5);
+    });
+    tape(pen, -13, -12, 18, 3 + s);
+  });
+  stutter(pen, m, 54, 6);
+  // The door slams flat on whoever is under it.
+  if (hasDoor && back > 0) pen.at(5 + back * 4, -1, back * 0.1, () => doorLeaf(pen, m, 1.2, 1 - back * 0.66));
+}
+
 /** First one out when the gate opened: a door with legs. */
 export const AEGIS_LANCER: Figure<null> = {
   ...base,
   id: 'aegis_lancer',
   height: 56,
   radius: 21,
-  body(pen, m) {
-    const s = sway(m);
-    const back = m.fall;
-    const down = m.crouch - m.bob + back * 11;
-    if (back < 0.5) {
-      leg(pen, m, 1, NOISE.dark, NOISE.rustDark, { hipX: -7, hipY: -19 + down, footX: -13, width: 10, reach: 6, bootSize: 1.3 });
-      leg(pen, m, 0, NOISE.dark, NOISE.rustDark, { hipX: 5, hipY: -19 + down, footX: 7, width: 11, reach: 6, bootSize: 1.35, knee: NOISE.rust });
-    }
-    pen.at(-2, -18 + down, m.lean - back * 0.5, () => {
-      // Hinges and the piece of wall that came with the door.
-      if (m.hurt === 0) pen.shape(NOISE.bone, [-27, -29, -14, -33, -9, -20, -13, -5, -25, -9, -22, -18], { round: 1 });
-      pen.line(FIGURE_HEX.ink, 0.9, [-24, -19, -11, -21], 0.6);
-      pen.line(FIGURE_HEX.ink, 0.9, [-18, -31, -16, -20, -19, -8], 0.6);
-      pen.shape(NOISE.brown, [-14, -24, -5, -29, 9, -28, 15, -21, 13, 3, -12, 4], { round: 4 });
-      pen.occlude(0, 3, 15, 6, 0.65);
-      pen.strap(FIGURE_HEX.noiseRustDark, 3, [-12, -2, 13, -3]);
-      pen.shape(NOISE.steel, [-18, -20, -13, -29, -4, -28, -6, -18, -14, -14], { round: 3 });
-      hollow(pen, [-6, -33, 9, -33, 7, -24, -4, -24]);
-      // Flat helmet, like the head of a bolt.
-      pen.at(1 + m.wind * 2, -30 - m.breath * 0, 0, () => {
-        pen.shape(NOISE.steel, [-9, 0, -9.6, -7.4, -4, -9.6, 8, -9.4, 12, -6, 12, 0.6, 2, 2], { round: 1.6 });
-        pen.shape(NOISE.rust, [-11, -6, -4, -11, 9, -11, 14, -5.4, 2, -3.8], { round: 1 });
-        slit(pen, m, 4.6, -1.4, 9.6, 1.5);
-      });
-      tape(pen, -13, -12, 18, 3 + s);
-    });
-    stutter(pen, m, 54, 6);
-    // The door slams flat on whoever is under it.
-    if (back > 0) pen.at(5 + back * 4, -1, back * 0.1, () => doorLeaf(pen, m, 1.2, 1 - back * 0.66));
-  },
+  body: (pen, m) => aegisBody(pen, m, true),
   parts: [{
     id: 'door',
     facings: 8,
@@ -422,6 +424,15 @@ export const AEGIS_LANCER: Figure<null> = {
     behind: (facing) => Math.sin(facing) < -0.3,
     paint: (pen, m, _look, facing) => doorLeaf(pen, m, facing, 1),
   }],
+};
+
+/** Same Baluarte after letting go of his door for good. */
+export const AEGIS_LANCER_BARE: Figure<null> = {
+  ...base,
+  id: 'aegis_lancer_bare',
+  height: 56,
+  radius: 21,
+  body: (pen, m) => aegisBody(pen, m, false),
 };
 
 function doorLeaf(pen: Pen, m: Motion, facing: number, tall: number): void {

@@ -64,7 +64,7 @@ export function assignRoomLight(
       !n.isStageExit &&
       n.id !== graph.startNodeId &&
       n.id !== truceNodeId &&
-      n.encounterKind !== 'acecho' &&
+      n.encounterKind === undefined &&
       !isExcludedMutator(n.mutator)
     ) {
       candidates.push(n.id);
@@ -83,6 +83,8 @@ export function assignRoomLight(
     kind = 'clara';
   } else if (node.encounterKind === 'acecho') {
     kind = 'oscura';
+  } else if (node.encounterKind === 'duelo') {
+    kind = 'clara';
   } else if (node.id === cambiaNodeId) {
     kind = 'cambia';
   } else if (node.kind === 'elite') {

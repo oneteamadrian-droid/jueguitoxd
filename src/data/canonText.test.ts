@@ -16,6 +16,7 @@ import { REYES_NOTEBOOK_PAGES } from './reyesNotebook';
 import { ACT1_ROLL_CALL_SCENE, MARAS_TABLE_OPENING_SCENE, POST_DEATH_WAKEUP_SCENE } from './scenes';
 import { YHARA_TEXTS } from './yhara';
 import { ANUDADO_CALLOUTS } from './mareaRanks';
+import { DUEL_LINES } from './duelRoom';
 
 type Line = readonly [where: string, text: string];
 
@@ -34,6 +35,7 @@ const spoken: Line[] = [
   ...HUB_NPCS.flatMap((n) => strings(n.id, n.dialogues)),
   ...bossTaunts,
   ...ANUDADO_CALLOUTS.map((line, i): Line => [`anudado.${i}`, line]),
+  ...strings('duelo', DUEL_LINES),
 ];
 const allText: Line[] = [
   ...spoken,
