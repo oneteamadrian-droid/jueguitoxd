@@ -46,6 +46,7 @@ import {
 } from './audio/sfxEchoNames';
 import { playPageTurnSfx, playPencilStrokeSfx } from './audio/sfxNotebook';
 import { playCorpseCutSfx, playCorpseKnockSfx, playLevantadoKnockSfx, SECOND_KNOCK_MS } from './audio/sfxCorpses';
+import { playLampLeverSfx, playLampsDieSfx, playLampsReturnSfx } from './audio/sfxLamps';
 import { playSahriBreathSfx, playTruceDrumSfx, playYharaNoteSfx } from './audio/sfxTruce';
 import { playMareaCombatBreathSfx, type MareaBreathMode } from './audio/sfxMareaBreath';
 import { playChannelInterruptSfx, playShieldClangSfx, playUnifiedTelegraphTierSfx } from './audio/sfxTelegraphs';
@@ -245,6 +246,11 @@ export class AudioEngine extends AudioEngineCore {
     this.knockTwice(worldX, () => this.withBus('ambient', 'corpse_knock', () => playCorpseKnockSfx(this.bus)));
   }
   public playCorpseCut(): void { this.withBus('player', 'corpse_cut', () => playCorpseCutSfx(this.bus)); }
+  public playLampLever(worldX: number): void {
+    this.atWorldX(worldX, () => this.withBus('ambient', 'lamp_lever', () => playLampLeverSfx(this.bus)));
+  }
+  public playLampsDie(): void { this.withBus('ambient', 'lamps_die', () => playLampsDieSfx(this.bus)); }
+  public playLampsReturn(): void { this.withBus('ambient', 'lamps_return', () => playLampsReturnSfx(this.bus)); }
   public playLevantadoKnock(worldX: number): void {
     this.knockTwice(worldX, () => this.withBus('ambient', 'levantado_knock', () => playLevantadoKnockSfx(this.bus)));
   }

@@ -33,6 +33,7 @@ import type { ExitDirection, HazardKind, PickupKind, RoomLayout } from '../types
 import type { World } from '../World';
 import type { TacticalPropEntity } from '../world/tacticalRoomProps';
 import { isRoomPacified } from '../../systems/corpseRising';
+import { sanitizeRoomLamps } from '../../systems/roomLamps';
 import { findSafeArenaPosition } from '../world/worldGeometry';
 import { clearTransientRoomState, initAmbientMotes } from '../world/worldRoomLifecycle';
 import { generateStageGraph, type StageGraph, type StageGraphNode } from './stageGraphGenerator';
@@ -201,6 +202,7 @@ export function enterStageNode(
     restored.exitGate.unlocked = saved.cleared;
     restored.roomInStage = Math.max(1, visitedCount);
     restored.roomsInCurrentStage = graph.nodeOrder.length;
+    sanitizeRoomLamps(restored, []);
     world.room = restored;
     world.roomClearAnnounced = saved.cleared || saved.roomClearAnnounced;
     world.pickups = saved.pickups.map((p) => {

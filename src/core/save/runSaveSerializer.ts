@@ -34,6 +34,7 @@ import { resetRunSessionDraft, type RunSessionState } from '../world/runStateSto
 import { clearRunSuspendSave } from './runSaveStorage';
 import { isRoomPacified, resolveEnemyFaction, sanitizeRisingCorpses } from '../../systems/corpseRising';
 import { sanitizeMareaMoraleOnResume } from '../../systems/mareaMorale';
+import { sanitizeRoomLamps } from '../../systems/roomLamps';
 import { sanitizeEchoNamesRunState } from '../../systems/echoNamesSystem';
 import {
   RUN_SAVE_SCHEMA_VERSION,
@@ -340,6 +341,7 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   // Runs saved before the three sides have no `faction` on anybody.
   for (const e of world.enemies) e.faction = resolveEnemyFaction(e);
   sanitizeMareaMoraleOnResume(world);
+  sanitizeRoomLamps(world.room, world.enemies);
   world.runtime.truce = sanitizeTruceRunState(world.runtime.truce, world.enemies);
   world.runtime.reyes = sanitizeReyesRunState(world.runtime.reyes, {
     enemies: world.enemies,

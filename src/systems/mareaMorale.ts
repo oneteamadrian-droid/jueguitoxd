@@ -130,7 +130,7 @@ export function assignReinforcementMareaRank(world: World, enemy: EnemyEntity): 
   st.initialLivingCount += 1;
 }
 
-function clearEnemyAttackCommit(world: World, e: EnemyEntity): void {
+export function clearEnemyAttackCommit(world: World, e: EnemyEntity): void {
   if (e.hasAttackToken) {
     e.hasAttackToken = false;
     world.activeAttackTokens = Math.max(0, world.activeAttackTokens - 1);

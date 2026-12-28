@@ -1,7 +1,8 @@
 import { ARENA_CONFIG, type AestheticThemeConfig, type BiomePalette } from '../../core/config';
 import type { World } from '../../core/World';
 import { getWorldTacticalProps } from '../../core/world/tacticalRoomProps';
-import { MUZZLE_WARM_WHITE_HEX } from '../../data/visualPalette';
+import { areRoomLampsOut, LAMP_RULES } from '../../data/roomLight';
+import { ACT1_LAMP_AMBER_HEX, MUZZLE_WARM_WHITE_HEX } from '../../data/visualPalette';
 import { getWeaponImpact } from '../../data/weaponImpactTable';
 import type { DynamicLight2D, DynamicLightCategory, DynamicLightsSnapshot } from '../rendererContract';
 import { getRoomCornerLightAnchors } from './arenaPropsLayer';
@@ -235,6 +236,10 @@ export function collectDynamicLightsPooled(
   injectWorldRegionLightsPooled(world, pulseClock, pool, cameraX, cameraY, writePooledLight);
   injectCorpseLightsPooled(world, pool, writePooledLight);
   const riftPulse = readRiftEntryPulse(world, pulseClock);
+  if (areRoomLampsOut(room) && room.lampPanel) {
+    writePooledLight(pool, room.lampPanel.x, room.lampPanel.y, 70, ACT1_LAMP_AMBER_HEX, 0.12, 30, 'station');
+    return pool.count;
+  }
   const anchors = getRoomCornerLightAnchors(room);
   for (let i = 0; i < anchors.length; i++) {
     const a = anchors[i];
@@ -362,6 +367,10 @@ export function drawSceneLighting(
   ctx.fillRect(wall, room.height - wall - band, innerW, band);
   ctx.fillRect(wall, wall + band, band, Math.max(0, innerH - band * 2));
   ctx.fillRect(room.width - wall - band, wall + band, band, Math.max(0, innerH - band * 2));
+  if (areRoomLampsOut(room)) {
+    ctx.fillStyle = `rgba(${rgb}, ${LAMP_RULES.floorDarkAlpha.toFixed(2)})`;
+    ctx.fillRect(wall, wall, innerW, innerH);
+  }
   ctx.restore();
 
   // Low-quality mode cleanly disables additive 2D lights for rock-solid FPS

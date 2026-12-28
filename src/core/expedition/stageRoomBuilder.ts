@@ -19,6 +19,7 @@ import { ROOM_MUTATOR_MAP } from '../../data/encounters';
 import { rollWeightedWeaponDrop } from '../../data/weapons';
 import { SeededRng } from '../../engine/SeededRng';
 import { getDoorWeaponRarityShift } from '../../systems/combatDoorRewards';
+import { assignRoomLight } from '../../systems/roomLamps';
 import { ARENA_CONFIG } from '../config';
 import { generateBonusRoomLayout, generateRoomLayout, oppositeDirection } from '../RoomGenerator';
 import { buildDoorExclusionZone, buildExitGate, rectsOverlap } from '../room/roomGeometry';
@@ -272,6 +273,7 @@ export function generateFreshStageNodeLayout(
     );
   }
   buildCardinalStageDoors(graph, node, layout);
+  assignRoomLight(world, graph, node, layout);
   return layout;
 }
 
