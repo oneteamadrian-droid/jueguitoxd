@@ -1,65 +1,101 @@
 /**
- * `?medir=sala`: draws the same room in three ways and times them on this machine. A is the whole game of today, B the
- * part of it that the spike can also draw with sprites, C those sprites and D the same sprites without any filter. No run starts and nothing is saved.
+ * `?medir=sala`: compares the default `hybrid` renderer against `?renderer=gpu` on the same seed and rooms
+ * (normal 10-enemy and loaded 35-enemy fights). No run starts and nothing is saved.
  */
 import { WebGLRenderer } from 'pixi.js';
+import { GpuWorld } from '../../renderer/gpu/gpuWorld';
 import { HybridRenderer } from '../../renderer/hybrid/HybridRenderer';
-import type { DynamicLightsSnapshot } from '../../renderer/rendererContract';
-import { createCanvasWorld } from './canvasPath';
 import { countGl, type GlCount } from './glCounter';
-import { createGpuWorld } from './gpuPath';
-import { createSpikePath, type SpikePath, type Viewport } from './spikePipeline';
-import { createSpikeScene, FRAME_SEC, SCENE_LOADS, type SceneLoad } from './spikeScene';
-import { decide, loadsMakeSense, pairedSaving, summarize, type Sample, type Saving, type Summary, type Verdict } from './spikeStats';
+import { createSpikeScene, FRAME_SEC, MEASURE_ROOM, SCENE_LOADS, type SceneLoad } from './spikeScene';
+import {
+  decide,
+  FRAME_BUDGET_MS,
+  loadsMakeSense,
+  pairedSaving,
+  summarize,
+  type Sample,
+  type Saving,
+  type Summary,
+  type Verdict,
+} from './spikeStats';
 
-const PATHS = ['A', 'B', 'C'] as const;
+const PATHS = ['hybrid', 'gpu'] as const;
 type PathId = (typeof PATHS)[number];
-type Paths = Readonly<Record<PathId, SpikePath>>;
-const RUNS = ['A', 'B', 'C', 'D'] as const;
-type RunId = (typeof RUNS)[number];
 
-const LABELS: Readonly<Record<RunId, string>> = {
-  A: 'A · Juego de hoy, completo',
-  B: 'B · Sala y personajes, como hoy',
-  C: 'C · Sala y personajes, en la gráfica',
-  D: 'D · Como C, sin luces ni efectos',
+interface Viewport { readonly width: number; readonly height: number; readonly dpr: number }
+
+interface MeasurePath {
+  readonly canvas: HTMLCanvasElement;
+  readonly gl: WebGL2RenderingContext;
+  render(frame: number): void;
+  dispose(): void;
+}
+
+type Paths = Readonly<Record<PathId, MeasurePath>>;
+
+const LABELS: Readonly<Record<PathId, string>> = {
+  hybrid: 'hybrid · Juego de hoy',
+  gpu: 'gpu · Dibujo en la gráfica',
 };
-/** Short blocks, one path right after another: the clock of an integrated GPU moves too much between long ones. */
+
+/** Short alternating blocks: the clock of an integrated GPU moves too much between long ones. */
 const ROUNDS = 12;
 const FIRST_WARMUP_FRAMES = 150;
 const WARMUP_FRAMES = 4;
 const MEASURED_FRAMES = 16;
-/** Several frames in a row keep the GPU busy, so it does not lower its clock while it waits for the screen. */
+/** Several frames in a row keep the GPU busy, so it does not lower its clock while waiting for the screen. */
 const FRAMES_PER_TURN = 4;
 
 const VERDICTS: Readonly<Record<Verdict, string>> = {
-  migrar: 'Compensa pasar el dibujo a la gráfica.',
-  no_migrar: 'No compensa: se queda como está.',
-  no_fiable: 'NO VALE: las vueltas no coinciden entre sí. Pásale el resultado a Claude igualmente.',
-  dudoso: 'Hay mejora, pero pequeña. Lo decide Claude con estos números.',
+  cumple: `CUMPLE: gpu baja de ${FRAME_BUDGET_MS.toFixed(1)} ms en p95 en el combate cargado y mejora a hybrid.`,
+  ajustar: `MEJORA, PERO FALTA: gpu ahorra frente a hybrid, pero el combate cargado sigue por encima de ${FRAME_BUDGET_MS.toFixed(1)} ms en p95.`,
+  dudoso: `DUDOSO: gpu cabe en ${FRAME_BUDGET_MS.toFixed(1)} ms en p95, pero la ventaja sobre hybrid es pequeña.`,
+  no_migrar: 'NO COMPENSA: gpu no mejora lo suficiente a hybrid.',
+  no_fiable: 'NO VALE: las vueltas no coinciden entre sí o la sala normal tardó más que la cargada. Repítela y pásale el resultado.',
 };
 
 const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
 
-async function createGamePath(canvas: HTMLCanvasElement, load: SceneLoad, { width, height }: Viewport): Promise<SpikePath & { lights(): DynamicLightsSnapshot }> {
+async function createRendererPath(
+  canvas: HTMLCanvasElement,
+  id: PathId,
+  load: SceneLoad,
+  { width, height }: Viewport,
+): Promise<MeasurePath> {
   const scene = createSpikeScene(load, width, height);
   const webgl = new WebGLRenderer();
-  const game = new HybridRenderer(canvas, { webglRendererFactory: () => webgl });
+  const game = new HybridRenderer(canvas, {
+    webglRendererFactory: () => webgl,
+    ...(id === 'gpu' ? { nativeWorldFactory: () => new GpuWorld() } : {}),
+  });
   game.setBloomQuality('high');
+  game.resize(width, height);
   while (!game.isWebGLReady) {
-    if (game.isFallbackActive) throw new Error('WebGL no está disponible en este navegador');
+    if (game.isFallbackActive) {
+      game.dispose();
+      canvas.remove();
+      throw new Error(`WebGL no está disponible para ${id}`);
+    }
     await nextFrame();
+  }
+  const { gl } = webgl;
+  if (!gl) {
+    game.dispose();
+    canvas.remove();
+    throw new Error(`No hay contexto WebGL2 para ${id}`);
   }
   return {
     canvas,
-    gl: webgl.gl,
-    lights: () => structuredClone(game.getDynamicLightsSnapshot()),
+    gl,
     render(frame) {
       scene.pose(frame);
       game.render(scene.world, scene.camera, scene.pointer, 'playing', 1, FRAME_SEC);
-      if (game.isFallbackActive) throw new Error('El juego ha cambiado a dibujo sin gráfica durante la medida');
+      if (game.isFallbackActive) throw new Error(`El modo ${id} pasó a canvas sin gráfica durante la medida`);
     },
-    dispose() { game.dispose(); canvas.remove(); },
+    dispose() {
+      game.dispose();
+      canvas.remove();
+    },
   };
 }
 
@@ -71,34 +107,40 @@ async function createPaths(host: HTMLElement, load: SceneLoad, viewport: Viewpor
     host.append(canvas);
     return canvas;
   };
-  const A = await createGamePath(addCanvas(), load, viewport);
-  for (let frame = 0; frame < 3; frame++) A.render(frame);
-  const lights = A.lights();
-  const sceneB = createSpikeScene(load, width, height);
-  const B = await createSpikePath(addCanvas(), sceneB, viewport, lights, () => createCanvasWorld(viewport));
-  const sceneC = createSpikeScene(load, width, height);
-  const C = await createSpikePath(addCanvas(), sceneC, viewport, lights, () => createGpuWorld(sceneC, viewport));
-  return { A, B, C };
+  const hybrid = await createRendererPath(addCanvas(), 'hybrid', load, viewport);
+  try {
+    const gpu = await createRendererPath(addCanvas(), 'gpu', load, viewport);
+    return { hybrid, gpu };
+  } catch (error) {
+    hybrid.dispose();
+    throw error;
+  }
 }
 
-/** `readPixels` waits for everything sent before, the paint of the canvases included. */
-function timeFrame(path: SpikePath, count: GlCount, effects: boolean, frame: number, pixel: Uint8Array): Sample {
+/** `readPixels` waits for everything sent before, canvas uploads and GPU draws included. */
+function timeFrame(path: MeasurePath, count: GlCount, frame: number, pixel: Uint8Array): Sample {
   count.draws = count.uploadBytes = 0;
   const start = performance.now();
-  path.render(frame, effects);
+  path.render(frame);
   const sent = performance.now();
   path.gl.readPixels(0, 0, 1, 1, path.gl.RGBA, path.gl.UNSIGNED_BYTE, pixel);
   return { cpuMs: sent - start, totalMs: performance.now() - start, ...count };
 }
 
-async function runPath(path: SpikePath, count: GlCount, effects: boolean, warmup: number, measured: number): Promise<Sample[]> {
+async function runPath(
+  path: MeasurePath,
+  count: GlCount,
+  startFrame: number,
+  warmup: number,
+  measured: number,
+): Promise<Sample[]> {
   const pixel = new Uint8Array(4);
   const samples: Sample[] = [];
   path.canvas.style.visibility = 'visible';
-  for (let frame = 0; frame < warmup + measured; frame++) {
-    if (frame % FRAMES_PER_TURN === 0) await nextFrame();
-    const sample = timeFrame(path, count, effects, frame, pixel);
-    if (frame >= warmup) samples.push(sample);
+  for (let i = 0; i < warmup + measured; i++) {
+    if (i % FRAMES_PER_TURN === 0) await nextFrame();
+    const sample = timeFrame(path, count, startFrame + i, pixel);
+    if (i >= warmup) samples.push(sample);
   }
   path.canvas.style.visibility = 'hidden';
   return samples;
@@ -109,58 +151,63 @@ function gpuName(gl: WebGL2RenderingContext): string {
   return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
 }
 
-type Results = Readonly<Record<RunId, Summary>>;
+type Results = Readonly<Record<PathId, Summary>>;
 interface LoadReport { readonly load: SceneLoad; readonly results: Results; readonly saving: Saving; readonly gpu: string }
 
 async function measureLoad(host: HTMLElement, load: SceneLoad, viewport: Viewport, say: (text: string) => void): Promise<LoadReport> {
   const paths = await createPaths(host, load, viewport);
-  const counts = { A: countGl(paths.A.gl), B: countGl(paths.B.gl), C: countGl(paths.C.gl) };
-  const samples: Record<RunId, Sample[]> = { A: [], B: [], C: [], D: [] };
-  const rounds: Record<RunId, number[]> = { A: [], B: [], C: [], D: [] };
-  for (const id of PATHS) {
-    say(`${load.label}: preparando ${id}`);
-    await runPath(paths[id], counts[id], true, FIRST_WARMUP_FRAMES, 0);
-  }
-  for (let round = 0; round < ROUNDS; round++) {
-    say(`${load.label}: vuelta ${round + 1} de ${ROUNDS}`);
-    for (let turn = 0; turn < RUNS.length; turn++) {
-      // Forwards and backwards by turns, so nobody always goes after the same neighbour
-      const step = round % 2 === 0 ? turn : RUNS.length - 1 - turn;
-      const id = RUNS[(step + (round >> 1)) % RUNS.length];
-      const source = id === 'D' ? 'C' : id;
-      const block = await runPath(paths[source], counts[source], id !== 'D', WARMUP_FRAMES, MEASURED_FRAMES);
-      samples[id].push(...block);
-      rounds[id].push(summarize(block).total);
+  try {
+    const counts = { hybrid: countGl(paths.hybrid.gl), gpu: countGl(paths.gpu.gl) };
+    const samples: Record<PathId, Sample[]> = { hybrid: [], gpu: [] };
+    const rounds: Record<PathId, number[]> = { hybrid: [], gpu: [] };
+    for (const id of PATHS) {
+      say(`${load.label} (${load.enemies} enemigos): preparando ${id}`);
+      await runPath(paths[id], counts[id], 0, FIRST_WARMUP_FRAMES, 0);
     }
+    for (let round = 0; round < ROUNDS; round++) {
+      say(`${load.label} (${load.enemies} enemigos): vuelta ${round + 1} de ${ROUNDS}`);
+      // Alternate who goes first so neither backend always follows the other
+      const order: readonly PathId[] = round % 2 === 0 ? ['hybrid', 'gpu'] : ['gpu', 'hybrid'];
+      const baseFrame = round * MEASURED_FRAMES;
+      for (const id of order) {
+        const block = await runPath(paths[id], counts[id], baseFrame, WARMUP_FRAMES, MEASURED_FRAMES);
+        samples[id].push(...block);
+        rounds[id].push(summarize(block).total);
+      }
+    }
+    const gpu = gpuName(paths.gpu.gl);
+    const results = { hybrid: summarize(samples.hybrid), gpu: summarize(samples.gpu) };
+    return { load, results, saving: pairedSaving(rounds.hybrid, rounds.gpu), gpu };
+  } finally {
+    for (const id of PATHS) paths[id].dispose();
   }
-  const gpu = gpuName(paths.C.gl);
-  for (const id of PATHS) paths[id].dispose();
-  const results = { A: summarize(samples.A), B: summarize(samples.B), C: summarize(samples.C), D: summarize(samples.D) };
-  return { load, results, saving: pairedSaving(rounds.B, rounds.C), gpu };
 }
 
 function report(viewport: Viewport, normal: LoadReport, loaded: LoadReport, interrupted: boolean): string {
   const ms = (value: number): string => value.toFixed(1).padStart(6);
   const { gpu } = loaded;
   const lines = [
-    'Atem: Echoes · medida del dibujo (2)',
+    'Atem: Echoes · medida hybrid vs gpu',
+    `Sala: ${MEASURE_ROOM.number} · semilla ${MEASURE_ROOM.seed} · calidad alta`,
     `Gráfica: ${gpu}`,
     `Pantalla: ${viewport.width}x${viewport.height} a ${viewport.dpr}x`,
     `Navegador: ${navigator.userAgent}`,
   ];
   for (const { load, results, saving } of [normal, loaded]) {
-    lines.push('', `${load.label} (ms por fotograma)`, `${''.padEnd(38)} guion  total    p95  dibujos  MB subidos`);
-    for (const id of RUNS) {
+    lines.push('', `${load.label} · ${load.enemies} enemigos (ms por fotograma)`, `${''.padEnd(30)} guion  total    p95  dibujos  MB subidos`);
+    for (const id of PATHS) {
       const { cpu, total, p95, draws, uploadMb } = results[id];
-      lines.push(`${LABELS[id].padEnd(38)}${ms(cpu)} ${ms(total)} ${ms(p95)}${String(draws).padStart(9)}${uploadMb.toFixed(2).padStart(12)}`);
+      lines.push(`${LABELS[id].padEnd(30)}${ms(cpu)} ${ms(total)} ${ms(p95)}${String(draws).padStart(9)}${uploadMb.toFixed(2).padStart(12)}`);
     }
-    lines.push(`Ahorro de C sobre B: ${saving.median.toFixed(1)} ms (de ${saving.low.toFixed(1)} a ${saving.high.toFixed(1)}; coincide el ${Math.round(saving.agreement * 100)} % de las vueltas)`);
+    lines.push(
+      `Ahorro de gpu sobre hybrid: ${saving.median.toFixed(1)} ms (de ${saving.low.toFixed(1)} a ${saving.high.toFixed(1)}; coincide el ${Math.round(saving.agreement * 100)} % de las vueltas)`,
+    );
   }
-  const totals = ({ results }: LoadReport): number[] => RUNS.map((id) => results[id].total);
+  const totals = ({ results }: LoadReport): number[] => PATHS.map((id) => results[id].total);
   lines.push('');
   if (/swiftshader|llvmpipe|basic render/i.test(gpu)) lines.push('NO VALE: el navegador no está usando la gráfica.');
   else if (interrupted) lines.push('NO VALE: la ventana cambió o quedó tapada durante la medida. Repítela.');
-  else lines.push(VERDICTS[decide(loaded.saving, loadsMakeSense(totals(normal), totals(loaded)))]);
+  else lines.push(VERDICTS[decide(loaded.saving, loaded.results.gpu.p95, loadsMakeSense(totals(normal), totals(loaded)))]);
   return lines.join('\n');
 }
 
@@ -171,25 +218,37 @@ export function mountGpuSpike(root: HTMLElement): void {
   panel.style.cssText = 'position:fixed;left:16px;top:16px;max-width:calc(100vw - 32px);padding:14px;background:#0e1015;color:#e5dfd2;font:13px ui-monospace,monospace';
   const text = document.createElement('pre');
   text.style.cssText = 'margin:0 0 12px;white-space:pre-wrap;user-select:text';
-  text.textContent = 'Medida del dibujo. Tarda alrededor de un minuto.\nNo cambies de ventana ni de tamaño mientras mide.';
+  text.textContent = `Medida de ?renderer=gpu frente a hybrid (sala ${MEASURE_ROOM.number}, semilla ${MEASURE_ROOM.seed}).\nCombate cargado (35 enemigos) y normal (10 enemigos). Tarda menos de un minuto.\nNo cambies de ventana ni de tamaño mientras mide.`;
+  const actions = document.createElement('div');
+  actions.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
   const button = document.createElement('button');
   button.textContent = 'Empezar';
-  button.style.cssText = 'padding:8px 16px;background:#e5dfd2;color:#0e1015;font:inherit;cursor:pointer';
-  panel.append(text, button);
+  button.style.cssText = 'padding:8px 16px;background:#e5dfd2;color:#0e1015;font:inherit;cursor:pointer;border:0';
+  const retryButton = document.createElement('button');
+  retryButton.textContent = 'Repetir';
+  retryButton.style.cssText = 'padding:8px 16px;background:#232833;color:#e5dfd2;font:inherit;cursor:pointer;border:0';
+  retryButton.hidden = true;
+  actions.append(button, retryButton);
+  panel.append(text, actions);
   root.replaceChildren(host, panel);
   (window as unknown as { __gpuSpike?: unknown }).__gpuSpike = { createPaths, host, SCENE_LOADS };
 
   const measure = async (): Promise<void> => {
     button.hidden = true;
+    retryButton.hidden = true;
     let interrupted = false;
     const interrupt = (): void => { interrupted = true; };
     document.addEventListener('visibilitychange', interrupt);
     window.addEventListener('resize', interrupt);
-    const viewport = { width: window.innerWidth, height: window.innerHeight, dpr: Math.max(1, Math.min(window.devicePixelRatio || 1, 2)) };
+    const viewport = {
+      width: host.clientWidth || window.innerWidth,
+      height: host.clientHeight || window.innerHeight,
+      dpr: Math.max(1, Math.min(window.devicePixelRatio || 1, 2)),
+    };
     try {
       const say = (now: string): void => { text.textContent = now; };
       const [normalLoad, loadedLoad] = SCENE_LOADS;
-      // The loaded fight goes first: the last run started with a cold GPU and that spoiled the light one
+      // The loaded fight goes first: a cold GPU spoils the light fight
       const loaded = await measureLoad(host, loadedLoad, viewport, say);
       const normal = await measureLoad(host, normalLoad, viewport, say);
       text.textContent = report(viewport, normal, loaded, interrupted);
@@ -197,9 +256,13 @@ export function mountGpuSpike(root: HTMLElement): void {
       button.onclick = () => {
         void navigator.clipboard.writeText(text.textContent ?? '').then(
           () => { button.textContent = 'Copiado'; },
-          () => { button.textContent = 'Selecciona el texto y copia con Ctrl+C'; },
+          () => {
+            window.getSelection()?.selectAllChildren(text);
+            button.textContent = 'Selecciona el texto y copia con Ctrl+C';
+          },
         );
       };
+      retryButton.hidden = false;
     } catch (error) {
       text.textContent = `La medida ha fallado: ${String(error)}`;
       button.textContent = 'Recargar';
@@ -211,4 +274,5 @@ export function mountGpuSpike(root: HTMLElement): void {
     }
   };
   button.onclick = () => void measure();
+  retryButton.onclick = () => void measure();
 }

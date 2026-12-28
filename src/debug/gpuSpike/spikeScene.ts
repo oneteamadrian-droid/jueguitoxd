@@ -28,7 +28,7 @@ export const SCENE_LOADS: readonly SceneLoad[] = [
 ];
 
 /** The room that costs the most in the notes of `docs/PROGRESS.md`. */
-const ROOM = { seed: '404', number: 4 } as const;
+export const MEASURE_ROOM = { seed: '404', number: 4 } as const;
 const DECAL_KINDS = ['splatter', 'scorch', 'slash', 'crack'] as const;
 export const FRAME_SEC = 1 / 60;
 const TAU = Math.PI * 2;
@@ -47,8 +47,8 @@ export interface SpikeScene {
 }
 
 export function createSpikeScene(load: SceneLoad, viewportWidth: number, viewportHeight: number): SpikeScene {
-  const world = new World(new EventBus<GameEvents>(), ROOM.seed);
-  world.resetRun(ROOM.seed, false, ROOM.number);
+  const world = new World(new EventBus<GameEvents>(), MEASURE_ROOM.seed);
+  world.resetRun(MEASURE_ROOM.seed, false, MEASURE_ROOM.number);
   const rng = new SeededRng('MEDIR:SCENE');
   const { room } = world;
   const cx = room.width * 0.5;

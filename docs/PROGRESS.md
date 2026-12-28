@@ -5,7 +5,8 @@
 - **Hecho:** entrega 1 de [ROADMAP.md](ROADMAP.md), la pantalla limpia. HUD casi vacío por defecto (el completo queda en Ajustes), una sola marca por ataque, voces como subtítulos, título en la mesa de Mara y Taquilla en el Hub con clase, equipo y aspecto.
 - **Entrega 2, hecha:** medido en la Radeon 780M del dueño. En el combate cargado, sala y personajes bajan de 14,8 a 7,7 ms por fotograma. Se pasa el dibujo a la gráfica: [DIBUJO_GPU.md](design/DIBUJO_GPU.md).
 - **Entrega 2b, primer PR:** `?renderer=gpu` dibuja en la gráfica el combate completo, jefes y telegrafías incluidos. El juego sigue abriendo el híbrido. De paso, el híbrido ya no se descoloca al cambiar el tamaño de la ventana.
-- **Sigue:** entrega 2b, segundo PR: añadir ese modo a `?medir=sala`, medirlo en el equipo del dueño y ajustar. Aún no se sabe cuánto gana en una gráfica real.
+- **Entrega 2b, segundo PR (en curso):** `?medir=sala` compara `hybrid` frente a `?renderer=gpu` en la misma semilla (`404`, sala 4), en combate normal (10 enemigos) y cargado (35), con botón «Copiar resultado» y veredicto frente a los 16,6 ms en p95. Se borra el prototipo viejo del spike; `hybrid` sigue siendo el predeterminado.
+- **Sigue:** medir en la Radeon 780M del dueño y, según el resultado, recortar lo que sobre o pasar al tercer PR (Hub, regiones y cambio de predeterminado).
 - **Sin comprobar jugando:** nadie ha visto aún el título, la Taquilla ni el HUD limpio en pantalla, tampoco en móvil. Falta una partida cooperativa con las marcas nuevas.
 - **Avisos del dueño sin resolver:** ninguno.
 - **Contador de consolidación:** 2 de 3 entregas.

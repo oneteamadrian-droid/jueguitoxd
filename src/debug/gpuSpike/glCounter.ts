@@ -3,10 +3,17 @@ export interface GlCount { draws: number; uploadBytes: number }
 
 export function countGl(gl: WebGL2RenderingContext): GlCount {
   const count: GlCount = { draws: 0, uploadBytes: 0 };
-  const drawElements = gl.drawElements.bind(gl);
-  gl.drawElements = (...args): void => { count.draws += 1; drawElements(...args); };
-  const drawArrays = gl.drawArrays.bind(gl);
-  gl.drawArrays = (...args): void => { count.draws += 1; drawArrays(...args); };
+  for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'] as const) {
+    const fn = gl[name];
+    if (typeof fn !== 'function') continue;
+    const draw = fn.bind(gl) as (...args: unknown[]) => void;
+    Object.assign(gl, {
+      [name]: (...args: unknown[]): void => {
+        count.draws += 1;
+        draw(...args);
+      },
+    });
+  }
   for (const name of ['texImage2D', 'texSubImage2D'] as const) {
     const upload = gl[name].bind(gl) as (...args: unknown[]) => void;
     const counted = (...args: unknown[]): void => {
