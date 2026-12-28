@@ -162,7 +162,18 @@ test('2) Brun\'s call is fixed by the seed; the false one has his voice and no b
   assert.equal(lure.posesAs, 'brun');
   assert.equal(getRadioBreathTiming(real.speaker).breathes, true);
   assert.equal(getRadioBreathTiming(lure.speaker).breathes, false);
-  assert.equal(buildRadioCommSteps(lure.speaker, lure.posesAs).some((s) => s.kind === 'breath'), false);
+  const lureSteps = buildRadioCommSteps(lure.speaker, lure.posesAs);
+  const realSteps = buildRadioCommSteps(real.speaker);
+  assert.equal(lureSteps.some((s) => s.kind === 'breath'), false);
+  assert.deepEqual(
+    lureSteps.filter((s) => s.kind === 'voice').map((s) => s.voice),
+    realSteps.filter((s) => s.kind === 'voice').map((s) => s.voice),
+    'Portavoz mimicking Brun uses 100% of Brun voice parameters (zero echo bleed)',
+  );
+  assert.deepEqual(
+    lureSteps.find((s) => s.kind === 'tail')?.tail,
+    realSteps.find((s) => s.kind === 'tail')?.tail,
+  );
 
   const world = new World(new EventBus<GameEvents>(), 'BRUN-KNOCK');
   beginStageExpedition(world, 'act_1_bastion', 2);

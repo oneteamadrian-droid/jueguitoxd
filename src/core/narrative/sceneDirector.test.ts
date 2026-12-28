@@ -127,13 +127,14 @@ test('2) Act 1 Roll Call is skipped if Ilsa or Teo is in fallenAllies', () => {
 
 test('3) Skipping an active scene cleanly restores playable state, persists fact, and unblocks radio', () => {
   resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1));
-  const { world, fsm, ctrl, state, notices, musicStates } = createHarness('SCENE-SKIP');
+  const { world, fsm, ctrl, state, notices, audioLog, musicStates } = createHarness('SCENE-SKIP');
 
   // Skip Mara's Table opening: clears blocking state, restores Hub music, persists intro.seen, unblocks radio.
   assert.equal(sceneOnHubEntered(ctrl, state), true);
   assert.equal(isBlockingSceneActive(world), true);
   assert.equal(isSceneHoldingRadio(world), true);
   assert.equal(skipCurrentScene(ctrl), true);
+  assert.ok(audioLog.includes('stop_radio'), 'skipping a scene stops active/scheduled radio audio');
   assert.equal(isSceneActive(world), false);
   assert.equal(isBlockingSceneActive(world), false);
   assert.equal(isSceneHoldingRadio(world), false);
