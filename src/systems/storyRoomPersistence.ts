@@ -30,16 +30,21 @@ export interface StoryRoomInstanceState {
   entrySpoken: boolean;
   /** Room A: Teo knocked on or note taken. */
   primaryDone: boolean;
+  /** Second interaction completed (Room A joke told, Room B bar lifted, Room C listened). */
+  secondDone: boolean;
+  /** Room A: Teo offered to tell the full joke after the post-startle pause. */
+  secondOffered: boolean;
   /** Room B: fallen Pact soldier's eyes closed / plate taken. */
   bodyDone: boolean;
   /** Room B: buzzing radio state (`static` -> `playing` -> `off`). */
   radioState: StoryRoomRadioState;
   /** Room C: live outcome (`alive` -> `shared_water` | `shot`). */
   sahriOutcome: WoundedSahriOutcome;
-  /** Transient visual animation timers (cleared to 0 on serialize). */
+  /** Transient visual/dialogue timers (cleared to 0 on serialize). */
   startleTimer: number;
   kneelTimer: number;
   bowTimer: number;
+  secondOfferTimer: number;
   /** Monotonic knock counter observed by `storyRoomCues.ts` (Room A knock, Room C two soft floor taps). */
   knockSeq: number;
 }
@@ -110,12 +115,15 @@ function sanitizeRoomInstance(
     teoPresent: r.teoPresent !== false,
     entrySpoken: Boolean(r.entrySpoken),
     primaryDone: Boolean(r.primaryDone),
+    secondDone: Boolean(r.secondDone),
+    secondOffered: Boolean(r.secondOffered),
     bodyDone: Boolean(r.bodyDone),
     radioState: isValidRadioState(r.radioState) ? r.radioState : 'static',
     sahriOutcome: isValidSahriOutcome(r.sahriOutcome) ? r.sahriOutcome : 'alive',
     startleTimer: 0,
     kneelTimer: 0,
     bowTimer: 0,
+    secondOfferTimer: 0,
     knockSeq,
   };
 }
@@ -162,6 +170,7 @@ export function serializeStoryRoomsRunState(st: StoryRoomsRunState): StoryRoomsR
       startleTimer: 0,
       kneelTimer: 0,
       bowTimer: 0,
+      secondOfferTimer: 0,
     };
   }
   return {
