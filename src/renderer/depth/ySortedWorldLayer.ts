@@ -30,6 +30,7 @@ import { lerp } from '../layers/drawUtils';
 import { drawSingleEnemy } from '../layers/enemiesLayer';
 import { drawFallenEchoCharges } from '../layers/fallenEchoLayer';
 import { drawRoomNpc, drawWeaponDrop } from '../layers/npcStationsLayer';
+import { drawReyes, isReyesDrawn } from '../layers/reyesLayer';
 import { drawTruceDroppedWeapon } from '../layers/truceLayer';
 import { getTruceDroppedWeapon } from '../../systems/truceState';
 import { drawBonusAltar, drawChallengeObelisk, drawGashaponMachine } from '../layers/sanctuaryStationsLayer';
@@ -274,6 +275,16 @@ export function buildRoomYSortQueue(
       subLayer: SORT_SUBLAYER.actor,
       stableId: 7002,
       draw: (ctx) => drawSquadAlly(ctx, world, squadAlly, alpha, clock),
+    });
+  }
+
+  const reyes = world.runtime.reyes;
+  if (reyes && isReyesDrawn(world)) {
+    queue.push({
+      footY: computeActorFootY(lerp(reyes.prevY, reyes.y, alpha), reyes.radius),
+      subLayer: reyes.phase === 'with_you' ? SORT_SUBLAYER.actor : SORT_SUBLAYER.prop,
+      stableId: 7003,
+      draw: (ctx) => drawReyes(ctx, world, alpha, clock),
     });
   }
 

@@ -119,6 +119,29 @@ function drawBandage(ctx: CanvasRenderingContext2D, topPx: number, footPx: numbe
   ctx.restore();
 }
 
+/** Ground shadow and the ring that says whose side they are on. */
+export function drawAllyGround(ctx: CanvasRenderingContext2D, radius: number, color: string): void {
+  drawAnchoredShadow(ctx, 0, radius * 0.92, radius * 1.35, radius * 0.5, 0, 0.74);
+  ctx.strokeStyle = color;
+  ctx.globalAlpha = 0.78;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, radius * 0.9, radius * 1.62, radius * 0.62, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+/** Small name over the head (`ILSA`, `TEO`, `REYES`). */
+export function drawAllyCallsign(ctx: CanvasRenderingContext2D, callsign: string, topPx: number, color: string): void {
+  ctx.textAlign = 'center';
+  ctx.font = '700 9.5px "JetBrains Mono", ui-monospace, monospace';
+  ctx.lineWidth = 3.4;
+  ctx.strokeStyle = INK;
+  ctx.strokeText(callsign, 0, -topPx - 7);
+  ctx.fillStyle = color;
+  ctx.fillText(callsign, 0, -topPx - 7);
+}
+
 /** The throw is drawn over the first moments of the flight. */
 const THROW_SEC = 0.16;
 
@@ -151,15 +174,7 @@ export function drawSquadAlly(
   ctx.save();
   ctx.translate(ax, ay);
 
-  // Ground shadow + unmistakable allied rim halo ring
-  drawAnchoredShadow(ctx, 0, ally.radius * 0.92, ally.radius * 1.35, ally.radius * 0.5, 0, 0.74);
-  ctx.strokeStyle = rimColor;
-  ctx.globalAlpha = 0.78;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.ellipse(0, ally.radius * 0.9, ally.radius * 1.62, ally.radius * 0.62, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.globalAlpha = 1;
+  drawAllyGround(ctx, ally.radius, rimColor);
 
   // Ilsa active directional shield pulse (radius 72)
   if (ally.id === 'ilsa' && ally.shieldPulseTimer > 0) {
@@ -202,14 +217,6 @@ export function drawSquadAlly(
   if (wound.bandaged) drawBandage(ctx, topPx, ally.radius * FOOT_RATIO, ally.facing, kneeling);
   if (kneeling) drawCoverRing(ctx, Math.min(1, wound.coverProgress / SQUAD_ALLY_WOUND_RULES.coverSec), palette.ui);
 
-  // Crisp small callsign tag (`ILSA` / `TEO`)
-  ctx.textAlign = 'center';
-  ctx.font = '700 9.5px "JetBrains Mono", ui-monospace, monospace';
-  ctx.lineWidth = 3.4;
-  ctx.strokeStyle = INK;
-  ctx.strokeText(def.callsign, 0, -topPx - 7);
-  ctx.fillStyle = rimColor;
-  ctx.fillText(def.callsign, 0, -topPx - 7);
-
+  drawAllyCallsign(ctx, def.callsign, topPx, rimColor);
   ctx.restore();
 }

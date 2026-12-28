@@ -74,9 +74,11 @@ export interface SquadAllyRunState {
 
 export type SquadAllyWoundCue = 'wounded' | 'retired' | 'return';
 
-/** Bus events of the ally, part of `GameEvents`. */
+/** Bus events of the ally and of Reyes, part of `GameEvents`. */
 export interface SquadAllyEvents {
   squadAllyWound: { allyId: SquadAllyId; cue: SquadAllyWoundCue };
+  reyesShot: { x: number };
+  reyesFell: { x: number };
 }
 
 /** Attacks of a boss never cost an ally anything, so whatever a boss throws says so. */

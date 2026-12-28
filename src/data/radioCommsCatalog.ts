@@ -7,7 +7,7 @@ import { HUB_NPCS } from './hubNpcs';
 import { ECHO_NAME_LIST, type EchoNameId } from './echoNames';
 import { SQUAD_ALLY_MAP, type SquadAllyId } from './squadAllies';
 
-export const RADIO_SPEAKER_IDS = ['kael', 'orin', 'mara', 'echo', 'ilsa', 'teo', 'brun'] as const;
+export const RADIO_SPEAKER_IDS = ['kael', 'orin', 'mara', 'echo', 'ilsa', 'teo', 'brun', 'reyes'] as const;
 export type RadioSpeakerId = (typeof RADIO_SPEAKER_IDS)[number];
 
 export type RadioTrigger =
@@ -36,6 +36,11 @@ export type RadioTrigger =
   | 'act1_brun_call'
   | 'act1_brun_call_lure'
   | 'act1_truce_rise'
+  | 'act1_reyes_lesson'
+  | 'act1_reyes_warning'
+  | 'act1_reyes_intro'
+  | 'act1_reyes_down'
+  | 'act1_reyes_knocks'
   | 'rift_room_entry';
 
 export interface RadioSpeakerDef {
@@ -76,6 +81,8 @@ export interface RadioCommDef {
   readonly forbidsFacts?: readonly StoryFactId[];
   /** Shown and voiced as this speaker, but breathing like `speaker` (the Echo never breathes). */
   readonly posesAs?: RadioSpeakerId;
+  /** How long it stays on screen. Lines without it last `RADIO_COMM_VISIBLE_MS`. */
+  readonly visibleMs?: number;
   readonly text: string;
 }
 
@@ -93,6 +100,7 @@ export const RADIO_SPEAKERS: Readonly<Record<RadioSpeakerId, RadioSpeakerDef>> =
   ilsa: { id: 'ilsa', name: SQUAD_ALLY_MAP.ilsa.name, callsign: SQUAD_ALLY_MAP.ilsa.role.toUpperCase(), accentColor: SQUAD_ALLY_MAP.ilsa.accentColor },
   teo: { id: 'teo', name: SQUAD_ALLY_MAP.teo.name, callsign: SQUAD_ALLY_MAP.teo.role.toUpperCase(), accentColor: SQUAD_ALLY_MAP.teo.accentColor },
   brun: { id: 'brun', name: 'Cabo Brun', callsign: 'CABO BRUN', accentColor: '#a3e635' },
+  reyes: { id: 'reyes', name: 'Sargento Reyes', callsign: 'REYES', accentColor: '#b7c08a' },
 };
 
 export const RADIO_COMMS: readonly RadioCommDef[] = [
@@ -190,12 +198,24 @@ export const RADIO_COMMS: readonly RadioCommDef[] = [
   { id: 'mara_echo_knock_warning', speaker: 'mara', trigger: 'knock_reply', replyTo: 'echo', requiresFacts: ['echo.answered'], priority: 95, once: true, text: 'Esos dos que volvieron no eran tuyos. No le contestes a lo que no respira.' },
 
   // The truce of Stage 1-1: whoever is there when the dead man is embraced, and what the camp says of each way out
-  { id: 'teo_truce_rise', speaker: 'teo', trigger: 'act1_truce_rise', act: 1, ally: 'teo', priority: 95, text: 'Está vivo. Está... Ese tenía la cabeza abierta.' },
-  { id: 'ilsa_truce_rise', speaker: 'ilsa', trigger: 'act1_truce_rise', act: 1, ally: 'ilsa', priority: 95, text: 'Respira. No. Eso no es respirar.' },
-  { id: 'kael_truce_rise', speaker: 'kael', trigger: 'act1_truce_rise', act: 1, priority: 80, text: 'Han callado todos los fusiles. Dígame qué está viendo.' },
+  { id: 'teo_truce_rise', speaker: 'teo', trigger: 'act1_truce_rise', act: 1, ally: 'teo', priority: 95, visibleMs: 2800, text: 'Está vivo. Está... Ese tenía la cabeza abierta.' },
+  { id: 'ilsa_truce_rise', speaker: 'ilsa', trigger: 'act1_truce_rise', act: 1, ally: 'ilsa', priority: 95, visibleMs: 2800, text: 'Respira. No. Eso no es respirar.' },
+  { id: 'kael_truce_rise', speaker: 'kael', trigger: 'act1_truce_rise', act: 1, priority: 80, visibleMs: 2800, text: 'Han callado todos los fusiles. Dígame qué está viendo.' },
   { id: 'kael_truce_teru_shot', speaker: 'kael', trigger: 'hub_return_death', requiresFacts: ['act1.truce.teru_shot'], priority: 74, once: true, text: 'El parte dice que disparó a uno que ya estaba muerto. No sé dónde archivarlo.' },
   { id: 'mara_truce_watched', speaker: 'mara', trigger: 'hub_return_death', requiresFacts: ['act1.truce.watched'], priority: 74, once: true, text: 'Me han contado lo del abrazo. No se lo digas a nadie que tenga a quien esperar.' },
   { id: 'kael_truce_broken', speaker: 'kael', trigger: 'hub_return_death', requiresFacts: ['act1.truce.broken'], priority: 74, once: true, text: 'La trinchera es nuestra. Nadie ha pedido que lo celebremos.' },
+
+  // Sergeant Reyes: what she teaches alive, what is said when she falls, when her body knocks and at the camp
+  { id: 'reyes_lesson', speaker: 'reyes', trigger: 'act1_reyes_lesson', act: 1, priority: 90, repeats: true, text: 'Respira. Apunta. Otra vez.' },
+  { id: 'reyes_warning', speaker: 'reyes', trigger: 'act1_reyes_warning', act: 1, priority: 90, text: 'Eso se ve venir. Mira el suelo antes que a ellos.' },
+  { id: 'reyes_intro', speaker: 'reyes', trigger: 'act1_reyes_intro', act: 1, priority: 90, text: 'Corrijo los partes de todos. El tuyo traía tres faltas y ninguna queja.' },
+  { id: 'kael_reyes_down_ilsa', speaker: 'kael', trigger: 'act1_reyes_down', act: 1, ally: 'ilsa', priority: 95, visibleMs: 2000, text: 'No hay médico. Mantengan la línea.' },
+  { id: 'kael_reyes_down_teo', speaker: 'kael', trigger: 'act1_reyes_down', act: 1, ally: 'teo', priority: 95, visibleMs: 2000, text: 'No hay médico. Mantengan la línea.' },
+  { id: 'kael_reyes_down_alone', speaker: 'kael', trigger: 'act1_reyes_down', act: 1, priority: 80, visibleMs: 2000, text: 'Reyes no contesta. Siga disparando.' },
+  { id: 'ilsa_reyes_knocks', speaker: 'ilsa', trigger: 'act1_reyes_knocks', act: 1, ally: 'ilsa', priority: 95, visibleMs: 3200, text: 'No mires. Tres. No mires.' },
+  { id: 'teo_reyes_knocks', speaker: 'teo', trigger: 'act1_reyes_knocks', act: 1, ally: 'teo', priority: 95, visibleMs: 3200, text: 'Eso ha sonado aquí. En nuestra trinchera.' },
+  { id: 'kael_reyes_knocks', speaker: 'kael', trigger: 'act1_reyes_knocks', act: 1, priority: 80, visibleMs: 3200, text: 'Oigo dos golpes en su trinchera. Dígame que es usted.' },
+  { id: 'kael_reyes_fallen', speaker: 'kael', trigger: 'hub_return_death', requiresFacts: ['act1.reyes.fallen'], priority: 78, once: true, text: 'El parte de Reyes lo he escrito yo. Tiene faltas. Ella las habría visto.' },
 ];
 
 export const RADIO_COMMS_MAP: Readonly<Record<string, RadioCommDef>> = Object.fromEntries(

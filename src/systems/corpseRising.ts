@@ -12,6 +12,7 @@ import { CORPSE_RULES, isHumanoidArchetype } from '../data/levantados';
 import { isResonanteArchetype } from '../data/resonanteEntities';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy, ENEMY_CONFIGS } from '../entities/Enemy';
+import { isReyesDown } from './reyesState';
 import { isTruceBody, layTruceBody, mayLeaveTruceBody } from './truceState';
 import { normalizeAngleDiff } from './weapons/weaponBallistics';
 
@@ -32,9 +33,9 @@ export function hasBeatingCorpses(world: World): boolean {
   return world.runtime.risingCorpses.length > 0;
 }
 
-/** Nobody left to fight and nobody about to stand up. A Levantado counts as a living enemy. */
+/** Nobody left to fight and nobody about to stand up, Reyes included. A Levantado counts as a living enemy. */
 export function isRoomPacified(world: World): boolean {
-  return !hasBeatingCorpses(world) && world.livingEnemyCount() === 0;
+  return !hasBeatingCorpses(world) && world.livingEnemyCount() === 0 && !isReyesDown(world);
 }
 
 function canLeaveBeatingCorpse(e: EnemyEntity): boolean {
@@ -65,7 +66,7 @@ export function tryLeaveBeatingCorpse(world: World, e: EnemyEntity): boolean {
 function cutCorpses(world: World, isTouched: (corpse: RisingCorpse) => boolean): number {
   const corpses = world.runtime.risingCorpses;
   if (world.netRole === 'client' || corpses.length === 0) return 0;
-  const cut = corpses.filter((c) => !isTruceBody(world, c.id) && isTouched(c));
+  const cut = corpses.filter((c) => !c.risenAs && !isTruceBody(world, c.id) && isTouched(c));
   if (cut.length === 0) return 0;
   world.runtime.risingCorpses = corpses.filter((c) => !cut.includes(c));
   for (const c of cut) emitCombatPresentationFx(world, { type: 'corpse_cut', x: c.x, y: c.y, radius: c.radius });
@@ -104,6 +105,7 @@ function raiseLevantado(world: World, corpse: RisingCorpse): EnemyEntity {
   });
   e.faction = 'levantado';
   e.risenFromCorpseId = corpse.id;
+  if (corpse.risenAs) e.risenAs = corpse.risenAs;
   e.radius = corpse.radius;
   e.baseRadius = corpse.radius;
   e.maxHp = Math.max(1, Math.round(corpse.maxHp * CORPSE_RULES.risenHpFraction));
@@ -153,14 +155,16 @@ export function sanitizeRisingCorpses(raw: unknown): RisingCorpse[] {
   const out: RisingCorpse[] = [];
   for (const entry of raw as unknown[]) {
     if (typeof entry !== 'object' || entry === null) continue;
-    const { id, archetype, x, y, angle, radius, isElite, elapsed, maxHp, baseSpeed } = entry as Partial<RisingCorpse>;
+    const { id, archetype, x, y, angle, radius, isElite, elapsed, maxHp, baseSpeed, risenAs } = entry as Partial<RisingCorpse>;
     if (!archetype || !(archetype in ENEMY_CONFIGS) || !isHumanoidArchetype(archetype)) continue;
     if (!finite(id) || !finite(x) || !finite(y) || !finite(angle) || !finite(elapsed)) continue;
     if (!finite(radius) || radius <= 0 || !finite(maxHp) || maxHp <= 0 || !finite(baseSpeed) || baseSpeed <= 0) continue;
-    if (out.some((c) => c.id === id) || out.length >= CORPSE_RULES.maxBeating) continue;
+    const isSomebody = risenAs === 'reyes';
+    if (out.some((c) => c.id === id) || (!isSomebody && out.length >= CORPSE_RULES.maxBeating)) continue;
     out.push({
       id, archetype, x, y, angle, radius, isElite: isElite === true,
       elapsed: Math.max(0, Math.min(CORPSE_RULES.riseSec, elapsed)), maxHp, baseSpeed,
+      ...(isSomebody ? { risenAs } : {}),
     });
   }
   return out;

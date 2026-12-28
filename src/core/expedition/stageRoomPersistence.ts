@@ -24,6 +24,7 @@ import {
   recruitAct1SquadAlly,
 } from '../../systems/squadAllySystem';
 import { reviveSquadAllyOnRoomClear } from '../../systems/squadAllyWounds';
+import { joinReyes, placeReyes } from '../../systems/reyesSystem';
 import { reserveTruceRoom } from '../../systems/truceSystem';
 import { hasPendingCombatWaves } from '../../systems/waveDirector';
 import { ARENA_CONFIG } from '../config';
@@ -123,6 +124,7 @@ function placeSquadSafelyAtEntry(world: World): void {
     world.pet.vy = 0;
   }
   enterRoomWithSquadAlly(world);
+  placeReyes(world);
 }
 
 export function getActiveStageGraph(world: World): StageGraph | null {
@@ -264,12 +266,14 @@ export function beginStageExpedition(
   const resolvedBiomeIndex = biomeIndexOverride ?? incursionBiome ?? act.biomeIndex;
   const graph = generateStageGraph(world.seed, act.id, stageIndex, resolvedBiomeIndex);
   reserveTruceRoom(world, graph);
+  world.runtime.reyes = null;
   world.runtime.stageGraph = graph;
   world.runtime.roomStatesByNodeId = {};
   world.route.biomeOverrideIndex = resolvedBiomeIndex;
   world.route.visitedNodeIds = [];
   enterStageNode(world, graph.startNodeId, 'south', true);
   recruitAct1SquadAlly(world, act.id, stageIndex);
+  joinReyes(world);
   return graph;
 }
 

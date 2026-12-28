@@ -114,7 +114,7 @@ export const RadioCommsOverlay: React.FC<RadioCommsOverlayProps> = ({
 
   useEffect(() => {
     if (!active || !canTransmit) return undefined;
-    const visibleMs = SCENE_RADIO_META_MAP[active.id]?.visibleMs ?? RADIO_COMM_VISIBLE_MS;
+    const visibleMs = SCENE_RADIO_META_MAP[active.id]?.visibleMs ?? active.visibleMs ?? RADIO_COMM_VISIBLE_MS;
     advanceAtMsRef.current = Date.now() + visibleMs;
     const timer = window.setTimeout(() => {
       advanceTimerRef.current = null;

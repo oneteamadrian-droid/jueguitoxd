@@ -175,6 +175,17 @@ test('knock_reply respects replyTo and required story facts', () => {
   );
 });
 
+test('the camp speaks of Reyes only once she has fallen, and a line may say how long it lasts', () => {
+  const seenCommsIds = ['mara_first_death'];
+  assert.notEqual(pick('hub_return_death', { memory: { seenCommsIds } }), 'kael_reyes_fallen');
+  assert.equal(pick('hub_return_death', { memory: { seenCommsIds, facts: ['act1.reyes.fallen', 'act1.truce.watched'] } }), 'kael_reyes_fallen');
+  assert.notEqual(pick('hub_return_death', { memory: { seenCommsIds: [...seenCommsIds, 'kael_reyes_fallen'], facts: ['act1.reyes.fallen'] } }), 'kael_reyes_fallen');
+
+  assert.equal(RADIO_COMMS_MAP.kael_act1_entry.visibleMs, undefined);
+  for (const c of RADIO_COMMS) assert.ok(c.visibleMs === undefined || (c.visibleMs >= 2000 && c.visibleMs < 4500), c.id);
+  for (const id of ['teo_truce_rise', 'ilsa_truce_rise', 'kael_truce_rise']) assert.equal(RADIO_COMMS_MAP[id].visibleMs, 2800);
+});
+
 test('answering the same radio line twice does nothing the second time', () => {
   resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1));
   const bus = new EventBus<GameEvents>();

@@ -322,6 +322,18 @@ Sargento de escolta del Séptimo de Exploración. 36 años en el Año 2. Perdió
 
 El Séptimo de Exploración: Marga Soler, Tadeo Lind, Bruna Alcázar, Iker Montal, Olga Brandt, Saúl Peral, Nico Dávalos, Emilia Coto, Jacobo Ruán, Lena Frías, Matías Orozco, Petra Vidal, Andrés Leiva, Sofía Tello.
 
+## Amparo Reyes, la sargento
+
+Era maestra. 51 años. Abrigo hasta la rodilla, gorra de campaña, moño bajo, un cuaderno al cinto y un lápiz rojo en la oreja con el que corrige las faltas de los partes de todos. Camina a tu izquierda desde el primer minuto y enseña sin que parezca una lección.
+
+**Voz.** Tutea. Frases cortas, de dictado.
+
+- «Respira. Apunta. Otra vez.»
+- «Eso se ve venir. Mira el suelo antes que a ellos.»
+- «Corrijo los partes de todos. El tuyo traía tres faltas y ninguna queja.»
+
+Cae en la tregua y nadie puede evitarlo. No hay médico. A los 4,11 s de empezar a latir se levanta repitiendo su lección, que es lo que la Grieta grabó de ella, y hay que tumbarla para que la sala se abra. Su parte lo escribe Kael. Queda en `act1.reyes.fallen`.
+
 ## Los de línea
 
-Soldados con nombre propio que pelean peor que tú: evacuados que se alistan, reclutas, invitados de cooperativo. Cada uno tiene nombre, oficio anterior y una sola manía. Acaban en el Muro. Ejemplos para el generador: Félix Arce, afinador, tararea al recargar; Dora Pinto, cartera, pide direcciones aunque sepa el camino; Gil Santana, pastelero, huele las paredes; Amparo Reyes, maestra, corrige partes; Osvaldo Trillo, guía de montaña en un sitio sin montañas.
+Soldados con nombre propio que pelean peor que tú: evacuados que se alistan, reclutas, invitados de cooperativo. Cada uno tiene nombre, oficio anterior y una sola manía. Acaban en el Muro. Ejemplos para el generador: Félix Arce, afinador, tararea al recargar; Dora Pinto, cartera, pide direcciones aunque sepa el camino; Gil Santana, pastelero, huele las paredes; Osvaldo Trillo, guía de montaña en un sitio sin montañas.

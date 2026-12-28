@@ -24,7 +24,13 @@ import { updateWeaponSystem } from './WeaponSystem';
 const DT = 1 / 60;
 const FACTS = Object.values(TRUCE_FACT_IDS);
 
-beforeEach(() => resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1)));
+/** A new profile in which Reyes already fell: these tests prove the truce without her (`reyesSystem.test.ts` has both). */
+function freshSave(): void {
+  resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1));
+  recordStoryFact({ netRole: 'solo' }, 'act1.reyes.fallen');
+}
+
+beforeEach(freshSave);
 afterEach(() => resetWorldSaveV2CacheForTest(null));
 
 function begin(seed: string, prepare?: (world: World) => void): World {
@@ -175,7 +181,7 @@ test('3. Every rifle is quiet from 1.5 s on, whoever stands still is not punishe
     return truce(world).phase === 'aftermath';
   });
 
-  resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1));
+  freshSave();
   const other = exitRoom('CONTROL');
   toCeasefire(other);
   const input = new InputManager();
@@ -266,7 +272,7 @@ test('5a. Shooting Teru: he falls for good, Ithe kneels and leaves alive', () =>
 
 test('5b. Doing nothing: Ithe dies without a sound, his body beats and he stands up unless he is cut', () => {
   for (const cut of [false, true]) {
-    resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1));
+    freshSave();
     const world = exitRoom('WATCH');
     toCeasefire(world);
     let kills = 0;
@@ -294,7 +300,7 @@ test('5b. Doing nothing: Ithe dies without a sound, his body beats and he stands
 
 test('5c. Shooting the Tide: everybody fights again, and the kills pay as always', () => {
   for (const target of ['soldier', 'ithe'] as const) {
-    resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1));
+    freshSave();
     const world = exitRoom('BREAK');
     toCeasefire(world);
     toClock(world, 3.25);
@@ -379,7 +385,7 @@ test('8. Early damage still counts for the rest, and with nobody left the scene 
 
 test('9. Same seed and same inputs, same scene', () => {
   const play = (): string => {
-    resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1));
+    freshSave();
     const world = exitRoom('TWICE');
     toCeasefire(world);
     toEmbrace(world);

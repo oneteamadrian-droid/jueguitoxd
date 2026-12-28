@@ -1,7 +1,7 @@
 import type { GameController } from '../GameController';
 import { FEEL } from '../../data/feel';
 import { isRoomPacified } from '../../systems/corpseRising';
-import { isTruceSilent } from '../../systems/truceState';
+import { isSceneSilent } from '../../systems/reyesState';
 import type { World } from '../World';
 import { triggerTactileHaptic, type HapticEventPresetId } from '../../engine/input/hapticsFeedback';
 import {
@@ -37,8 +37,8 @@ export function syncSoundtrack(ctrl: GameController): void {
     return;
   }
   if (ctrl.fsm.is('playing')) {
-    // No music over the truce: it stops dry, and the next state starts it again.
-    if (isTruceSilent(ctrl.world)) {
+    // No music over the truce nor over what it leaves: it stops dry, and the next state starts it again.
+    if (isSceneSilent(ctrl.world)) {
       ctrl.audio.stopAllMusic();
       return;
     }
@@ -146,7 +146,7 @@ const truceSilence = new WeakMap<World, boolean>();
 
 /** Syncs adaptive 3-layer music, stereo biome ambience, listener panning, and Foley drain. */
 export function syncAdaptiveAudioScene(ctrl: GameController, realDt: number): void {
-  const silent = isTruceSilent(ctrl.world);
+  const silent = isSceneSilent(ctrl.world);
   if (silent !== (truceSilence.get(ctrl.world) ?? false)) {
     truceSilence.set(ctrl.world, silent);
     syncSoundtrack(ctrl);

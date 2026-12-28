@@ -22,7 +22,7 @@ import {
 import type { NarrativeMemory } from '../core/narrative/narrativeMemory';
 import { recordStoryFact } from '../core/narrative/storyFacts';
 import { emitCombatPresentationFx } from '../core/net/combatPresentationFx';
-import type { EnemyEntity } from '../core/types';
+import type { EnemyEntity, Vec2 } from '../core/types';
 import { clampEntityToArena, resolveCircleVsRect, type World } from '../core/World';
 import { getNarrativeMemory, updateNarrativeMemory } from '../core/save/worldSaveStore';
 import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
@@ -352,6 +352,38 @@ function tickSatchelCharges(world: World, charges: SquadSatchelCharge[], dt: num
   }
 }
 
+/** Walks to its place beside somebody: soft start, soft stop and never through a wall. */
+export function followAnchor(
+  world: World,
+  body: Pick<SquadAllyEntity, 'x' | 'y' | 'vx' | 'vy' | 'radius' | 'facing'>,
+  anchor: Vec2,
+  dt: number,
+): void {
+  const dx = anchor.x - body.x;
+  const dy = anchor.y - body.y;
+  const dist = Math.hypot(dx, dy);
+
+  if (dist > 10) {
+    const speed = Math.min(340, dist * 5.6);
+    body.vx += ((dx / dist) * speed - body.vx) * Math.min(1, dt * 8.5);
+    body.vy += ((dy / dist) * speed - body.vy) * Math.min(1, dt * 8.5);
+    body.facing = Math.atan2(dy, dx);
+  } else {
+    body.vx *= 0.85;
+    body.vy *= 0.85;
+  }
+
+  body.x += body.vx * dt;
+  body.y += body.vy * dt;
+  for (let i = 0; i < world.room.wallBlocks.length; i++) {
+    resolveCircleVsRect(body, world.room.wallBlocks[i]);
+  }
+  for (let i = 0; i < world.room.obstacles.length; i++) {
+    resolveCircleVsRect(body, world.room.obstacles[i]);
+  }
+  clampEntityToArena(body, world.room);
+}
+
 /** Ticks the active Act 1 squad ally movement, Ilsa shield pulse, and Teo satchel charges. */
 export function updateSquadAllySystem(world: World, dt: number): void {
   const st = world.runtime.squadAlly;
@@ -369,31 +401,10 @@ export function updateSquadAllySystem(world: World, dt: number): void {
 
   // Follow beside the lead player opposite the companion pet orbit
   const orbitAngle = player.aimAngle - Math.PI * 0.72;
-  const anchorX = player.x + Math.cos(orbitAngle) * def.followOffsetPx;
-  const anchorY = player.y + Math.sin(orbitAngle) * def.followOffsetPx;
-  const dx = anchorX - ally.x;
-  const dy = anchorY - ally.y;
-  const dist = Math.hypot(dx, dy);
-
-  if (dist > 10) {
-    const speed = Math.min(340, dist * 5.6);
-    ally.vx += ((dx / dist) * speed - ally.vx) * Math.min(1, dt * 8.5);
-    ally.vy += ((dy / dist) * speed - ally.vy) * Math.min(1, dt * 8.5);
-    ally.facing = Math.atan2(dy, dx);
-  } else {
-    ally.vx *= 0.85;
-    ally.vy *= 0.85;
-  }
-
-  ally.x += ally.vx * dt;
-  ally.y += ally.vy * dt;
-  for (let i = 0; i < world.room.wallBlocks.length; i++) {
-    resolveCircleVsRect(ally, world.room.wallBlocks[i]);
-  }
-  for (let i = 0; i < world.room.obstacles.length; i++) {
-    resolveCircleVsRect(ally, world.room.obstacles[i]);
-  }
-  clampEntityToArena(ally, world.room);
+  followAnchor(world, ally, {
+    x: player.x + Math.cos(orbitAngle) * def.followOffsetPx,
+    y: player.y + Math.sin(orbitAngle) * def.followOffsetPx,
+  }, dt);
 
   const nearest = findNearestLivingEnemy(world, ally.x, ally.y);
   const inCombat = !world.room.isBonusRoom && (nearest !== null || hasActiveEnemyProjectile(world));

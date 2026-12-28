@@ -15,6 +15,7 @@ import { ECHO_FIGURES } from '../figures/allyRoster';
 import { resolveEnemyPose, type PoseState } from '../figures/figurePose';
 import { LIA_FIGURE, PORTAVOZ, REPETIDOR_NAME, REPETIDOR_NOISE } from '../figures/nameFigures';
 import { NOISE_FIGURES, STALKER_FIGURE } from '../figures/noiseRoster';
+import { RISEN_REYES_FIGURE } from '../figures/reyesFigure';
 import { drawElitePhysicalGear } from '../layers/enemyArticulatedGear';
 import { drawAggressiveEnemy } from '../layers/enemySilhouettesLayer';
 import { isLureGlitching, isLuring } from '../layers/resonantesLayer';
@@ -44,6 +45,7 @@ function nameFigure(id: EchoNameId): EnemyFigure {
 /** Figure of an enemy, or null while its archetype is painted live. */
 export function resolveEnemyFigure(e: EnemyEntity, clock: number): EnemyFigure | null {
   if (e.isBoss) return null;
+  if (e.risenAs === 'reyes') return wear(RISEN_REYES_FIGURE, null);
   if (e.fallenEchoAllyId) return wear(ECHO_FIGURES[e.fallenEchoAllyId], personLook(e.fallenEchoAllyId, true));
   const name = e.echoName?.nameId ?? null;
   if (e.archetype === 'resonante_repetidor') return name ? wear(REPETIDOR_NAME, { name }, name) : wear(REPETIDOR_NOISE, { name });
@@ -87,10 +89,12 @@ function poseOf(e: EnemyEntity, clock: number): PoseState {
 }
 
 const LEVANTADO_SLUMP = 0.16;
+/** What a body that got up looks like, for whoever paints it once it is down again. */
+export const LEVANTADO_LOOK = { tint: FIGURE_HEX.noiseRim, slump: LEVANTADO_SLUMP } as const;
 
 /** Colour of an enemy with no state on it: that of its archetype, or the grey of a body that got up. */
 export function restingFill(e: EnemyEntity): string {
-  return isLevantado(e) ? FIGURE_HEX.noiseRim : ENEMY_CONFIGS[e.archetype].color;
+  return isLevantado(e) ? LEVANTADO_LOOK.tint : ENEMY_CONFIGS[e.archetype].color;
 }
 
 /** Round volume of a body painted live, in world px around its centre. */
@@ -165,7 +169,8 @@ export function drawFallingEnemy(ctx: CanvasRenderingContext2D, e: EnemyEntity, 
   const from = somebody ? 0.25 : FADE_FROM;
   ctx.save();
   ctx.translate(x, y);
-  ctx.globalAlpha = Math.max(0, Math.min(1, (1 - state.clock) / (1 - from)));
+  // Reyes does not go: her body stays where it falls (`reyesLayer.ts`).
+  ctx.globalAlpha = e.risenAs ? 1 : Math.max(0, Math.min(1, (1 - state.clock) / (1 - from)));
   const place = { x, y, scaleX: 1, scaleY: 1, clock: 0 };
   drawEnemyBody(ctx, e, restingFill(e), toPlayerX, toPlayerY, place, state.clock * e.maxDeathTimer < FEEL.hitFlash.enemySolidWhiteSec, state);
   ctx.restore();

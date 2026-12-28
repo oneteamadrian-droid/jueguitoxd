@@ -44,6 +44,7 @@ const RADIO_VOICES: Readonly<Record<RadioSpeakerId, RadioVoice>> = {
   ilsa: { wave: 'triangle', blipSec: 0.11, gapMs: 160, pitches: [311, 294, 330] },
   teo: { wave: 'square', blipSec: 0.085, gapMs: 135, pitches: [466, 523, 440, 494] },
   brun: { wave: 'triangle', blipSec: 0.12, gapMs: 180, pitches: [175, 165, 185, 156] },
+  reyes: { wave: 'triangle', blipSec: 0.115, gapMs: 170, pitches: [262, 247, 277] },
 };
 
 /** Subtle speaker-specific inhales (300–450 ms). Echo never breathes (null). */
@@ -55,6 +56,7 @@ const RADIO_BREATHS: Readonly<Record<RadioSpeakerId, RadioBreathProfile | null>>
   orin: { durationMs: 450, freqStartHz: 680, freqEndHz: 960, q: 1.1, peakVolume: 0.032 },
   // Brun is wounded: a long, ragged inhale. The Portavoz copies his voice, never this.
   brun: { durationMs: 440, freqStartHz: 760, freqEndHz: 1080, q: 1.3, peakVolume: 0.034 },
+  reyes: { durationMs: 340, freqStartHz: 900, freqEndHz: 1240, q: 1.6, peakVolume: 0.027 },
   echo: null,
 };
 
