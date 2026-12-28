@@ -15,7 +15,7 @@ Audita la rama actual contra main y entrega resultados reales. No presupongas qu
 4. **Reglas del diff.** Revisa que el cambio no introduzca `as any`, `@ts-ignore`, `@ts-expect-error` ni `Math.random()` en las rutas prohibidas. check:guards inspecciona el conjunto de src/; usa la inspección del diff para explicar cualquier hallazgo y su ubicación.
 5. **Zonas y dependencias.** Confirma que no se modificaron archivos protegidos de la raíz de public/ sin autorización explícita. Revisa package.json, package-lock.json y electron/package.json: una dependencia nueva debe indicar motivo, licencia, peso y cómo volver atrás; un lockfile actualizado por una modificación autorizada no es una infracción.
 6. **Auditoría de alcanzabilidad cuando corresponda.** Si el cambio elimina módulos o exports aparentemente sin uso, ejecuta `node scripts/audit-reachability.mjs --strict` y revisa también imports, llamadas dinámicas, manifiestos y tests. Este script es una heurística: su salida no autoriza por sí sola una eliminación.
-7. **Calidad.** Contesta las preguntas de la sección 6 de [atem-echoes](../atem-echoes/SKILL.md): qué nota el jugador, qué se quitó, qué quedó duplicado y si cargan las partidas anteriores.
+7. **Calidad.** Contesta las preguntas de «Puertas de calidad» en [atem-echoes](../atem-echoes/SKILL.md): qué nota el jugador, qué se quitó, qué quedó duplicado y si cargan las partidas anteriores.
 8. **Entrega.** En seis líneas o menos: resultado, qué se corrigió y qué quedó sin comprobar.
 
 ## Límites de la skill

@@ -1,6 +1,10 @@
-# Despachar una orden
+# Órdenes y reparto
 
-Se lee solo al escribir una orden para otro agente. El resto está en [SKILL.md](SKILL.md).
+Se lee solo quien escribe órdenes para otro agente. Quien ejecuta una orden cerrada no lee este archivo ni la skill `atem-echoes`: le basta `AGENTS.md` y los archivos que la orden nombre.
+
+## Quién hace qué
+
+La cuota de Claude y la de Antigravity son el recurso escaso. Se reparte por riesgo, no por tamaño.
 
 | Lo hace Claude | Se despacha a Antigravity |
 | --- | --- |
@@ -20,14 +24,15 @@ Se lee solo al escribir una orden para otro agente. El resto está en [SKILL.md]
 - Despacha solo si escribir la orden cuesta bastante menos que hacerlo.
 - Nunca dos agentes a la vez sobre los mismos archivos.
 - Quien dirige no audita los PR despachados por defecto, para ahorrar cuota: el CI los comprueba y el dueño los juega y avisa. Si pide una revisión, se lee el diff, no el resumen del agente.
+- Quien ejecuta una orden cerrada la cumple entera y no la rediseña; si el código contradice la orden, para e informa.
 
-### Plantilla de orden
+## Plantilla de orden
 
 Se escribe en inglés, con los textos de juego en español listos para copiar. Va en un solo bloque, una orden cada vez y nunca un lote. No puede faltar ningún apartado: si uno no aplica, se escribe `none`. El commit, las rutas y lo que dice CONTEXT se comprueban leyendo el código antes de enviarla. Una entrega grande se parte en varias órdenes.
 
 ```text
 EXECUTOR: <Claude Code | agy> · MODEL: <model> · EFFORT: <high>
-Use the atem-echoes skill (.agents/skills/atem-echoes/SKILL.md). Design is closed: if the code contradicts this order, stop and report instead of redesigning.
+Follow AGENTS.md and the files named below only (do not load the atem-echoes skill). Design is closed: if the code contradicts this order, stop and report instead of redesigning.
 
 BRANCH: <type/name> from origin/main at <exact commit>. If origin/main moved and touches these files, stop and report.
 
