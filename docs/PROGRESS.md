@@ -2,13 +2,13 @@
 
 ## Retomar aquí
 
-- **Hecho:** entregas 1 a 4 (la 2b, parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado) y, de la entrega 5, la parte 1 (la tregua, #128), la 2a (Amparo Reyes, #129), la 2b (el minuto juntos, #130), la 2c (el cuaderno de Reyes, #131), la 3a (Yhara, #132) y la **parte 3b, el sonido de la tregua** (este PR):
-  - Cuando callan los fusiles se oye a los sahri respirar todos a la vez, cada uno desde su lado.
-  - En el minuto ya no suena la música de combate: suenan tambores secos al ritmo de esa respiración, más densos con cada oleada.
-  - Yhara tiene un tema de cinco notas. Suena bajo los tambores y a solas cuando se despide: entero si disparaste a Teru, sin la última nota si no hiciste nada. Si rompes la tregua, todo calla y vuelve el combate.
-  - Las partidas guardadas antes de que Yhara existiera oyen la escena sin su tema.
-- **Sigue:** la **parte 3c**, la última de la entrega 5 — cambiar los pitidos de `RADIO_VOICES` por voces con carácter, sin respiración copiada (`docs/ROADMAP.md`, «Qué se conserva»). La entrega 5 sigue abierta. Queda completar el cierre de 2b del renderer tras medir en la Radeon 780M.
+- **Hecho:** entregas 1 a 5 (la 2b, parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado). La **entrega 5 queda cerrada** tras la tregua (#128), Reyes (#129), el minuto juntos (#130), el cuaderno (#131), Yhara (#132), el sonido de la tregua (#133) y la **parte 3c, las voces de radio con carácter** (este PR):
+  - Los pitidos de `RADIO_VOICES` desaparecen y los 8 interlocutores de radio (`kael`, `mara`, `ilsa`, `teo`, `orin`, `brun`, `reyes`, `echo`) usan síntesis procedural de radio militar (doble formante en paralelo, contorno tonal, cadencia propia, saturación suave y paso de banda `350–2800 Hz`, con chasquido de micro al abrir y cerrar).
+  - Los 7 vivos conservan su inhalación y el Eco mantiene su hueco en silencio (sin respiración copiada aún); cuando el Eco imita una voz (`posesAs`), toma el 100 % del perfil imitado y solo lo delata la ausencia de aire.
+  - `stopRadioAudio()` cancela los temporizadores pendientes y corta al instante las voces activas de radio.
+- **Sigue:** la **entrega 6** («Los soldados enemigos son alguien»: rangos de la Marea, respiración al unísono, duda y rendición, siete tipos de sala). Queda completar el cierre de 2b del renderer tras medir en la Radeon 780M.
 - **Sin comprobar jugando:**
+  - Las voces de radio: si los 8 personajes se distinguen a ciegas, si el Eco suena hueco y monótono, si al imitar a Brun solo delata la falta de aliento y si el volumen respeta los avisos de peligro en combate.
   - El sonido de la tregua: si la respiración se oye por encima de la lluvia y se entiende que es suya, si los tambores se distinguen de los golpes de los cuerpos, si el tema se reconoce y si se nota la nota que falta.
   - Yhara: si se reconoce que es quien manda, si se ve que se arrodilla, si su capa se distingue de los soldados y si da tiempo a leer las dos frases nuevas. En salas con muchos obstáculos el rodeo no le cabe en los 5 s y se arrodilla lejos de Teru: ver si se nota.
   - El cuaderno: si se ve en la columna, si una hoja por expedición se hace lento y si se entiende el lápiz rojo.
@@ -20,7 +20,7 @@
   - La pantalla limpia, el peso del disparo y la recarga `[R]`, la munición en una sala larga, la paleta ámbar del Acto 1 y `?renderer=gpu` en la Radeon 780M.
   - Una partida cooperativa real con las marcas nuevas, la recarga del invitado, los cuerpos y los aliados heridos.
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 1 de 3 entregas; la 5 no cuenta hasta cerrarse.
+- **Contador de consolidación:** 2 de 3 entregas (tras C1: entregas 4 y 5 cerradas; sigue la entrega 6 antes de C2).
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 

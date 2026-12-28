@@ -28,7 +28,19 @@ import { World } from '../core/World';
 import { HUB_NPCS } from '../data/hubNpcs';
 import { RADIO_COMMS, RADIO_COMMS_MAP, RADIO_SPEAKER_IDS, RADIO_SPEAKERS, type RadioSpeakerId, type RadioTrigger } from '../data/radioCommsCatalog';
 import { AudioEngine } from '../engine/AudioEngine';
-import { buildRadioCommSteps, getRadioBreathTiming } from '../engine/audio/sfxRadioComms';
+import type { AudioBusContext } from '../engine/audio/audioUtils';
+import {
+  RADIO_BANDPASS_HIGH_HZ,
+  RADIO_BANDPASS_LOW_HZ,
+  RADIO_VOICE_PROFILES,
+} from '../engine/audio/radioVoiceProfiles';
+import {
+  buildRadioBreathStep,
+  buildRadioCommSteps,
+  getRadioBreathTiming,
+  RADIO_MUSIC_DUCK_MS,
+} from '../engine/audio/sfxRadioComms';
+import { SCENES_BY_ID } from '../data/scenes';
 import { EventBus } from '../engine/EventBus';
 import { createEnemy } from '../entities/Enemy';
 import { advanceRadioQueue, EMPTY_RADIO_QUEUE, enqueueRadioComm, selectRadioComm, type RadioRunLog } from './radioComms';
@@ -135,6 +147,7 @@ test('queue holds two waiting lines and drops the oldest; audio is click + 3-4 b
   const before = audio.getCurrentMixGains().music;
   audio.playRadioComm('echo');
   assert.ok(audio.getCurrentMixGains().music < before);
+  audio.stopRadioAudio();
 });
 
 test('living speakers have a breath step between click and voice while echo does not', () => {
@@ -300,4 +313,261 @@ test('controller flow: launch, Echo, defeat, Hub, oath and act clear drive lines
   radioOnRunStart(ctrl, state);
   assert.deepEqual(drain(), []);
   resetWorldSaveV2CacheForTest(null);
+});
+
+test('all 8 radio speakers have valid, mutually distinct voice profiles and deterministic step output', () => {
+  const formantKeys = new Set<string>();
+  const cadenceKeys = new Set<string>();
+  for (const s of RADIO_SPEAKER_IDS) {
+    const profile = RADIO_VOICE_PROFILES[s];
+    assert.ok(profile, s);
+    assert.equal(profile.id, s);
+    assert.ok(profile.formantQ >= 3.5 && profile.formantQ <= 6, `${s} formantQ=${profile.formantQ}`);
+    assert.ok(profile.squelchClickMs >= 12 && profile.squelchClickMs <= 22, `${s} squelchClickMs=${profile.squelchClickMs}`);
+    formantKeys.add(`${profile.formantsHz[0]}/${profile.formantsHz[1]}`);
+    cadenceKeys.add(profile.syllables.map((sy) => `${sy.offsetMs}:${sy.durationMs}`).join(','));
+
+    const a = buildRadioCommSteps(s);
+    const b = buildRadioCommSteps(s);
+    assert.deepEqual(
+      a.map(({ play: _p, ...rest }) => rest),
+      b.map(({ play: _p, ...rest }) => rest),
+      `${s} buildRadioCommSteps must be pure & deterministic`,
+    );
+
+    const voiceSteps = a.filter((st) => st.kind === 'voice');
+    assert.ok(voiceSteps.length >= 3, s);
+    const [minF0, maxF0] = profile.f0RangeHz;
+    for (const vs of voiceSteps) {
+      assert.ok(vs.voice, s);
+      assert.ok(vs.voice.f0StartHz >= minF0 && vs.voice.f0StartHz <= maxF0, `${s} f0Start out of range`);
+      assert.ok(vs.voice.f0EndHz >= minF0 && vs.voice.f0EndHz <= maxF0, `${s} f0End out of range`);
+      if (s === 'echo') {
+        assert.ok(vs.voice.flutterHz > 0 && vs.voice.flutterDepthHz > 0, 'echo must have subtle tape flutter');
+      } else {
+        assert.equal(vs.voice.flutterHz, 0, `${s} living voice must not have echo flutter`);
+        assert.equal(vs.voice.flutterDepthHz, 0, `${s} living voice must not have echo flutter`);
+      }
+    }
+    assert.equal(buildRadioBreathStep(s) !== null, s !== 'echo', s);
+  }
+  assert.equal(formantKeys.size, RADIO_SPEAKER_IDS.length, 'all 8 speakers must have distinct formant pairs');
+  assert.equal(cadenceKeys.size, RADIO_SPEAKER_IDS.length, 'all 8 speakers must have distinct cadences');
+
+  // Echo is flat monotone with rigid uniform spacing.
+  const echoSyls = RADIO_VOICE_PROFILES.echo.syllables;
+  const echoPitches = echoSyls.flatMap((sy) => [sy.f0StartHz, sy.f0EndHz]);
+  assert.ok(Math.max(...echoPitches) - Math.min(...echoPitches) <= 1.5, 'echo must stay flat monotone');
+  const echoGaps = echoSyls.slice(1).map((sy, i) => sy.offsetMs - echoSyls[i].offsetMs);
+  assert.ok(echoGaps.every((g) => g === echoGaps[0]), 'echo must use rigid uniform spacing');
+});
+
+test('posesAs / voiceAs uses 100% of target voice profile (zero echo bleed) while keeping real speaker breath rule', () => {
+  for (const target of RADIO_SPEAKER_IDS.filter((id) => id !== 'echo')) {
+    const mimic = buildRadioCommSteps('echo', target);
+    const real = buildRadioCommSteps(target);
+    assert.equal(mimic.some((s) => s.kind === 'breath'), false, `echo posing as ${target} must never breathe`);
+    assert.equal(real.some((s) => s.kind === 'breath'), true, `${target} must breathe`);
+
+    assert.deepEqual(mimic.find((s) => s.kind === 'click')?.squelch, real.find((s) => s.kind === 'click')?.squelch);
+    assert.deepEqual(mimic.find((s) => s.kind === 'tail')?.tail, real.find((s) => s.kind === 'tail')?.tail);
+
+    const mimicVoice = mimic.filter((s) => s.kind === 'voice');
+    const realVoice = real.filter((s) => s.kind === 'voice');
+    assert.deepEqual(mimicVoice.map((s) => s.voice), realVoice.map((s) => s.voice));
+    const mimicStart = getRadioBreathTiming('echo').voiceStartMs;
+    const realStart = getRadioBreathTiming(target).voiceStartMs;
+    assert.deepEqual(
+      mimicVoice.map((s) => s.atMs - mimicStart),
+      realVoice.map((s) => s.atMs - realStart),
+      `echo posing as ${target} must copy exact relative cadence`,
+    );
+    for (const step of mimicVoice) {
+      assert.equal(step.voice?.flutterHz, 0);
+      assert.equal(step.voice?.flutterDepthHz, 0);
+    }
+  }
+});
+
+test('synthesized phrase durations stay inside RADIO_MUSIC_DUCK_MS and all scene line budgets', () => {
+  const phraseEndMs = (speaker: RadioSpeakerId, voiceAs?: RadioSpeakerId): number =>
+    Math.max(...buildRadioCommSteps(speaker, voiceAs).map((s) => s.atMs + s.durationMs));
+
+  for (const s of RADIO_SPEAKER_IDS) {
+    const end = phraseEndMs(s);
+    assert.ok(end <= RADIO_MUSIC_DUCK_MS, `${s} phrase ${end}ms exceeds RADIO_MUSIC_DUCK_MS=${RADIO_MUSIC_DUCK_MS}`);
+  }
+  assert.ok(phraseEndMs('echo', 'brun') <= RADIO_MUSIC_DUCK_MS);
+
+  for (const scene of Object.values(SCENES_BY_ID)) {
+    for (const step of scene.steps) {
+      if (step.kind === 'line' || step.kind === 'random_line') {
+        const end = phraseEndMs(step.speaker);
+        assert.ok(
+          end <= step.durationMs,
+          `scene ${scene.id} step ${step.id} (${step.speaker}) phrase ${end}ms overlaps ${step.durationMs}ms slot`,
+        );
+      }
+    }
+  }
+});
+
+test('procedural voice graph stays click-free (no 0 exp ramps), band-limited after soft-clip, and stopRadioAudio cleans up', () => {
+  interface FakeNode {
+    kind: string;
+    type?: string;
+    value?: number;
+    connections: unknown[];
+    disconnected: boolean;
+    stopped: boolean;
+    started: boolean;
+    curve?: Float32Array | null;
+    oversample?: string;
+    expRampValues: number[];
+    connect: (dest: unknown) => void;
+    disconnect: () => void;
+    start?: () => void;
+    stop?: () => void;
+    onended?: (() => void) | null;
+  }
+
+  const created: FakeNode[] = [];
+  const makeParam = (owner: FakeNode) => ({
+    value: 0,
+    setValueAtTime: () => undefined,
+    linearRampToValueAtTime: () => undefined,
+    exponentialRampToValueAtTime: (v: number) => { owner.expRampValues.push(v); },
+    cancelScheduledValues: () => undefined,
+  });
+  const makeNode = (kind: string): FakeNode => {
+    const node: FakeNode = {
+      kind,
+      connections: [],
+      disconnected: false,
+      stopped: false,
+      started: false,
+      expRampValues: [],
+      connect(dest) { this.connections.push(dest); },
+      disconnect() { this.disconnected = true; },
+    };
+    created.push(node);
+    return node;
+  };
+
+  const fakeCtx = {
+    state: 'running',
+    currentTime: 1.0,
+    createOscillator: () => {
+      const n = makeNode('osc');
+      return Object.assign(n, {
+        type: 'sine',
+        frequency: makeParam(n),
+        start: () => { n.started = true; },
+        stop: () => { n.stopped = true; },
+      });
+    },
+    createBiquadFilter: () => {
+      const n = makeNode('biquad');
+      return Object.assign(n, { type: 'lowpass', frequency: makeParam(n), Q: makeParam(n) });
+    },
+    createGain: () => {
+      const n = makeNode('gain');
+      return Object.assign(n, { gain: makeParam(n) });
+    },
+    createBufferSource: () => {
+      const n = makeNode('bufferSource');
+      return Object.assign(n, {
+        buffer: null,
+        start: () => { n.started = true; },
+        stop: () => { n.stopped = true; },
+      });
+    },
+    createWaveShaper: () => {
+      const n = makeNode('waveShaper');
+      return Object.assign(n, { curve: null, oversample: 'none' });
+    },
+  } as unknown as AudioContext;
+
+  const sfxDest = makeNode('dest') as unknown as AudioNode;
+  const fakeBuffer = { duration: 1.2 } as AudioBuffer;
+  const registeredStops: Array<() => void> = [];
+  const bus: AudioBusContext = {
+    ctx: fakeCtx,
+    sfxGain: sfxDest,
+    musicGain: null,
+    delaySend: null,
+    noiseBuffer: fakeBuffer,
+    muted: false,
+    musicMuted: false,
+    registerVoice: (_dur, stopFn) => { registeredStops.push(stopFn); },
+  };
+
+  // Run all steps for all 8 speakers + echo-as-brun and verify WebAudio graph invariants.
+  for (const [speaker, voiceAs] of [...RADIO_SPEAKER_IDS.map((s) => [s, undefined] as const), ['echo', 'brun'] as const]) {
+    const startIdx = created.length;
+    const steps = buildRadioCommSteps(speaker, voiceAs);
+    for (const step of steps) step.play(bus);
+    const slice = created.slice(startIdx);
+    const expValues = slice.flatMap((n) => n.expRampValues);
+    assert.ok(expValues.length > 0 && expValues.every((v) => v > 0), `${speaker}/${voiceAs} must never pass <= 0 to exponentialRampToValueAtTime`);
+    const shapers = slice.filter((n) => n.kind === 'waveShaper');
+    assert.ok(shapers.length >= 3, `${speaker} must route syllables through WaveShaper soft-clip`);
+    for (const shaper of shapers) {
+      assert.ok(shaper.curve && shaper.curve.length >= 64);
+      const hp = shaper.connections[0] as FakeNode | undefined;
+      const lp = hp?.connections[0] as FakeNode | undefined;
+      assert.equal(hp?.type, 'highpass', 'highpass must follow WaveShaper');
+      assert.equal(lp?.type, 'lowpass', 'lowpass must follow highpass after WaveShaper');
+    }
+    const oscTypes = slice.filter((n) => n.kind === 'osc').map((n) => n.type);
+    assert.ok(oscTypes.includes('sawtooth') && oscTypes.includes('triangle'), 'syllables must blend sawtooth and triangle');
+    const hasFlutterLfo = oscTypes.includes('sine');
+    assert.equal(hasFlutterLfo, speaker === 'echo' && !voiceAs, `only raw echo gets flutter LFO (${speaker}/${voiceAs})`);
+    assert.ok(RADIO_BANDPASS_LOW_HZ === 350 && RADIO_BANDPASS_HIGH_HZ === 2800);
+  }
+
+  // Triggering registered stop callbacks stops all sources and disconnects all radio nodes without touching the bus destination.
+  assert.ok(registeredStops.length > 0);
+  for (const stop of registeredStops) stop();
+  for (const node of created) {
+    if (node.kind === 'dest') {
+      assert.equal(node.disconnected, false);
+      continue;
+    }
+    if (node.kind === 'osc' || node.kind === 'bufferSource') assert.equal(node.stopped, true);
+    assert.equal(node.disconnected, true);
+  }
+
+  // AudioEngine.stopRadioAudio() cancels pending timers and stops active radio voices; headless calls never throw.
+  const engine = new AudioEngine();
+  let stoppedVoices = 0;
+  const internals = engine as unknown as {
+    ctx: AudioContext | null;
+    playerGain: AudioNode | null;
+    noiseBuffer: AudioBuffer | null;
+    radioTimers: Set<ReturnType<typeof setTimeout>>;
+    voiceLimiter: { acquire: (g: string, now: number, dur: number, stop: () => void) => void; activeCount: (g: string, now: number) => number };
+  };
+  internals.ctx = fakeCtx;
+  internals.playerGain = sfxDest;
+  internals.noiseBuffer = fakeBuffer;
+  engine.playRadioComm('echo', 'brun');
+  assert.ok(internals.radioTimers.size > 0, 'future steps scheduled as timers');
+  assert.ok(internals.voiceLimiter.activeCount('player_radio', fakeCtx.currentTime * 1000) >= 1, 'opening squelch registered in player_radio');
+  internals.voiceLimiter.acquire('player_radio', fakeCtx.currentTime * 1000, 500, () => { stoppedVoices += 1; });
+  engine.stopRadioAudio();
+  assert.equal(internals.radioTimers.size, 0, 'stopRadioAudio cancels all scheduled radio timers');
+  assert.equal(internals.voiceLimiter.activeCount('player_radio', fakeCtx.currentTime * 1000), 0, 'stopRadioAudio clears active radio voices');
+  assert.equal(stoppedVoices, 1, 'stopRadioAudio invokes stop callback on active radio voices');
+
+  // Headless no-AudioContext safety.
+  const headless = new AudioEngine();
+  for (const s of RADIO_SPEAKER_IDS) {
+    headless.playRadioBreath(s);
+    headless.playRadioComm(s);
+  }
+  headless.playRadioComm('echo', 'brun');
+  headless.playRadioKnock('live');
+  headless.playRadioKnock('echo_return');
+  headless.stopRadioAudio();
 });

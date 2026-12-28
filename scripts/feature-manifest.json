@@ -159,7 +159,8 @@
     { "feature": "Radio Triggers & Narrative Memory Bridge", "file": "src/core/controller/controllerRadioComms.ts", "symbol": "bindRadioCommEvents" },
     { "feature": "Persistent Narrative Memory (WorldSaveV2)", "file": "src/core/save/worldSaveStore.ts", "symbol": "updateNarrativeMemory" },
     { "feature": "Non-Blocking Radio Comms Overlay", "file": "src/ui/RadioCommsOverlay.tsx", "symbol": "RadioCommsOverlay" },
-    { "feature": "Radio Click, Voice Blips & Static SFX", "file": "src/engine/audio/sfxRadioComms.ts", "symbol": "buildRadioCommSteps" },
+    { "feature": "Procedural Military-Radio Speaker Voice Profiles (All 8 Speakers)", "file": "src/engine/audio/radioVoiceProfiles.ts", "symbol": "RADIO_VOICE_PROFILES" },
+    { "feature": "Radio Mic Squelch, Formant Voices & Static Tail SFX", "file": "src/engine/audio/sfxRadioComms.ts", "symbol": "buildRadioCommSteps" },
 
     { "feature": "Act 1 Squad Allies Catalog (Ilsa & Teo)", "file": "src/data/squadAllies.ts", "symbol": "SQUAD_ALLY_MAP" },
     { "feature": "Act 1 Squad Ally Recruitment", "file": "src/systems/squadAllySystem.ts", "symbol": "recruitAct1SquadAlly" },

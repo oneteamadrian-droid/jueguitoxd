@@ -34,7 +34,7 @@ function createSeat(seed: string, role: 'host' | 'client') {
   const ctrl = {
     world,
     bus,
-    audio: { playRadioComm: (speaker: string) => spoken.push(speaker) },
+    audio: { playRadioComm: (speaker: string, voiceAs?: string) => spoken.push(voiceAs ? `${speaker}->${voiceAs}` : speaker) },
     net: { sendRoomEvent: () => undefined },
   } as unknown as GameController;
   const state = {
@@ -120,6 +120,11 @@ test('1) host radio lines and flushes reach the guest overlay and audio without 
   assert.deepEqual(guest.heard, ['radio_flush']);
   assert.deepEqual(guest.spoken, ['kael']);
   assert.deepEqual(getNarrativeMemory(), untouched);
+
+  // Co-op guests preserve posesAs/voiceAs on mimicked lines (e.g. Echo posing as Brun) with zero protocol change.
+  presentRadioComm(host.ctrl, host.state, 'echo_brun_call');
+  assert.deepEqual(send(), [{ type: 'radio', commId: 'echo_brun_call' }]);
+  assert.equal(guest.spoken.at(-1), 'echo->brun');
 
   // Solo play records nothing for the network.
   host.world.netRole = 'solo';

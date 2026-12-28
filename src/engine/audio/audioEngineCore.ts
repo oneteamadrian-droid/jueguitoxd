@@ -225,6 +225,10 @@ export class AudioEngineCore {
     return computeDeterministicPitchFactor(++this.shotVariationIdx, MIXER_POLICY.playerPitchVariance);
   }
 
+  protected stopVoiceGroup(group: string): void {
+    this.voiceLimiter.stopGroup(group);
+  }
+
   public getCurrentMixGains(): MixerBusGains {
     return evaluateMixerBusGains({
       lowHp: this.lowHpActive,

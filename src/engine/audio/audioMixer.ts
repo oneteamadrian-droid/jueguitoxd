@@ -143,6 +143,23 @@ export class VoicePoolLimiter {
     return count;
   }
 
+  /** Immediately stops and clears every active voice registered in `group`. */
+  public stopGroup(group: string): number {
+    const list = this.groups.get(group);
+    if (!list || list.length === 0) return 0;
+    let stopped = 0;
+    for (const voice of list) {
+      stopped += 1;
+      try {
+        voice.stop?.();
+      } catch {
+        // Ignore already-stopped AudioScheduledSourceNode errors.
+      }
+    }
+    this.groups.delete(group);
+    return stopped;
+  }
+
   public clear(): void {
     this.groups.clear();
   }

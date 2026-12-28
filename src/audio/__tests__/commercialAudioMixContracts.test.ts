@@ -22,6 +22,8 @@ import {
 import { AudioEngine } from '../../engine/AudioEngine';
 import type { AudioBusContext } from '../../engine/audio/audioUtils';
 import { computeTargetMusicGain } from '../../engine/audio/musicProfiles';
+import { RADIO_VOICE_PROFILES } from '../../engine/audio/radioVoiceProfiles';
+import { RADIO_SPEAKER_IDS } from '../../data/radioCommsCatalog';
 
 test('computeStereoPan clamps to [-0.85, 0.85] and handles zero/NaN viewports', () => {
   assert.equal(computeStereoPan(1000, 0, 100), 0.85);
@@ -123,4 +125,15 @@ test('a written scene keeps the full music volume, obeys the mute and is a no-op
   engine.playTruceDrum('low');
   engine.playTruceDrum('stick');
   engine.playYharaNote(220, 1.4, 0.08);
+
+  // Radio voices and squelches stay balanced below combat danger SFX and remain headless no-op safe.
+  for (const speaker of RADIO_SPEAKER_IDS) {
+    const p = RADIO_VOICE_PROFILES[speaker];
+    assert.ok(p.voiceGain > 0 && p.voiceGain < 0.08, `${speaker} voiceGain must stay below combat danger SFX`);
+    assert.ok(p.squelchGain > 0 && p.squelchGain < 0.06, `${speaker} squelchGain must stay below combat danger SFX`);
+    engine.playRadioBreath(speaker);
+    engine.playRadioComm(speaker);
+  }
+  engine.playRadioComm('echo', 'brun');
+  engine.stopRadioAudio();
 });

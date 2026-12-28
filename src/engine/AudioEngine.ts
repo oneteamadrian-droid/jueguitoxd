@@ -210,10 +210,11 @@ export class AudioEngine extends AudioEngineCore {
     this.radioTimers.add(timer);
   }
 
-  /** Cancels any pending scheduled radio voice/breath/knock timers (e.g. when skipping a scene). */
+  /** Cancels pending scheduled radio timers and immediately silences active radio voices. */
   public stopRadioAudio(): void {
     for (const timer of this.radioTimers) clearTimeout(timer);
     this.radioTimers.clear();
+    this.stopVoiceGroup('player_radio');
   }
 
   /** Plays only the speaker's rising inhale without click or voice blips (Echo is silent). */

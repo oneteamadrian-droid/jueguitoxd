@@ -12,7 +12,7 @@ Orden de construcción. El diseño está en [docs/design](design/); el estado, e
 | 3 | **Todo pesa** | Tabla única de impacto; retroceso, entorno que se rompe y restos en el suelo; movimiento con peso; munición y MP; recarga con decisión; cámara y color del Acto 1 | Hecha (#118, #119): dos armas se distinguen sin sonido, munición contada en armas balísticas y tabla única de impacto |
 | C1 | Menos fallos | Consolidación: duplicados, código muerto, avisos del dueño, documentos | Hecha (#120): `FEEL.hitstop` como fuente única, entradas muertas borradas, `HybridRenderer` y `GameController` divididos (`< 420` líneas) y documentos al día |
 | 4 | **Los muertos se levantan** | Bandos en cada actor; cuerpos que se quedan; Levantados en zonas con la Grieta; aliados heridos y retirados | Hecha (#121, #122): un cuerpo sin cortar se levanta y uno cortado no; un aliado herido se cubre o se retira |
-| 5 | **La tregua de un minuto** | La escena completa, con Reyes, Teru e Ithe, guion, arte, música y sus tres salidas | Se juega de principio a fin y cada salida deja su hecho |
+| 5 | **La tregua de un minuto** | La escena completa, con Reyes, Teru e Ithe, guion, arte, música, voces de radio y sus tres salidas | Hecha (#128–#133 y voces de radio): se juega de principio a fin, cada salida deja su hecho y las ocho voces de radio tienen carácter propio |
 | 6 | **Los soldados enemigos son alguien** | Rangos de la Marea, respiración al unísono, duda y rendición; siete tipos de sala | Una escuadra se descompone al caer quien marca el ritmo |
 | C2 | Menos fallos | Consolidación | Igual que C1 |
 | 7 | **El Acto 1 es un lugar y una historia** | Esqueleto fijo, tramos variables, frente, refugios; ranuras de campaña; Centinela; regreso a la mesa | El Acto 1 se completa y su final cambia según lo hecho |
@@ -31,7 +31,7 @@ La mejora y el equipamiento se quedan como están por decisión del dueño: la f
 | `sceneDirector`, `storyFacts`, `radioComms`, `echoNamesSystem`, `fallenEchoSystem`, `act1RoomsSystem`, `NameWallPanel` | Keep; build on them | They are the story | New facts only add |
 | `riftPressureRules`, resonantes | Keep | Answering has a price (rule 3) | None |
 | `enemyArticulated*` | Rewrite with each act | Only the archetypes of Acts 2 to 5 remain | None |
-| `RADIO_VOICES` beeps | Replace in 5 | No character, no copied breath | None |
+| `RADIO_VOICES` beeps | Done in 5 | Replaced by procedural formant voices for all 8 speakers in `radioVoiceProfiles.ts` / `sfxRadioComms.ts`; copied breath deferred to Act 3 | None |
 | `feel.ts` and per-weapon hit code | Done in 3 & C1 | Unified in `weaponImpactTable.ts` + single-source `FEEL.hitstop` | None |
 | `relicSynergies`, `runFantasies` with catalysts, `doctrines`, runes, Crucible relics | Keep; show them only in pause and in the Hub | The owner considers this system well designed | None |
 | `narrativeEvents` without an act | Delete as Acts 2 to 5 get theirs (8 to 11) | Could be from any game | Medium: codex holds ids. Reuse them, as Act 1 did |
