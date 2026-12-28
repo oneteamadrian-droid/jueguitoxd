@@ -122,7 +122,7 @@ function buildRadialNormalDome(size: number, strength: number): HTMLCanvasElemen
   return c;
 }
 
-function getEntityDomeSprite(): HTMLCanvasElement | null {
+export function getEntityDomeSprite(): HTMLCanvasElement | null {
   if (!cachedDomeSprite) cachedDomeSprite = buildRadialNormalDome(32, 0.88);
   return cachedDomeSprite;
 }

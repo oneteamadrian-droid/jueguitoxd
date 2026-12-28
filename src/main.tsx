@@ -79,6 +79,11 @@ async function bootstrap(): Promise<void> {
     mountAct1Lineup(document.getElementById('root')!, lineup);
     return;
   }
+  if (new URLSearchParams(window.location.search).get('medir') === 'sala') {
+    const { mountGpuSpike } = await import('./debug/gpuSpike/spikePage');
+    mountGpuSpike(document.getElementById('root')!);
+    return;
+  }
   if (typeof window !== 'undefined' && resolvePreferredRendererBackend({ search: window.location.search }).backend === 'hybrid') {
     const mod = await import('./renderer/hybrid/HybridRenderer');
     mod.registerHybridRendererBackend();
