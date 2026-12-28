@@ -334,6 +334,23 @@ Era maestra. 51 años. Abrigo hasta la rodilla, gorra de campaña, moño bajo, u
 
 Cae en la tregua y nadie puede evitarlo. No hay médico. A los 4,11 s de empezar a latir se levanta repitiendo su lección, que es lo que la Grieta grabó de ella, y hay que tumbarla para que la sala se abra. Su parte lo escribe Kael. Queda en `act1.reyes.fallen`. Su cuaderno cuelga en Amarra y suelta una hoja por salida; tras la última, Tres coge el lápiz rojo y corrige las cuatro tildes del parte de Kael, y queda en `act1.reyes.report.corrected`.
 
+## Yhara Dal, la comandante
+
+Manda la Marea. Hija de Orrem Dal y hermana mayor de Teru. Es sahri: rostro alargado, piel gris con pecas de sal. Es la rival de toda la campaña y tiene razón en parte: el Pacto quema a sus muertos para encender lámparas. No frena y aprende de cada encuentro.
+
+**Voz.** Habla bajo y nunca repite una orden. No usa el futuro.
+
+- «Alto.»
+- «Te he visto. Cada cual a su orilla.»
+- «Cada cual a su orilla.»
+- «Fuego.»
+
+En la tregua ve levantarse a su hermano. Ordena el alto el fuego con una palabra y es la única que se arrodilla. Lo que hace después depende de ti:
+
+- **Disparas a Teru** (`act1.truce.teru_shot`). Te ve hacerlo. Pelea a tu lado contra los Levantados y se despide con «Te he visto. Cada cual a su orilla.».
+- **No haces nada** (`act1.truce.watched`). Pelea a tu lado y se despide con «Cada cual a su orilla.».
+- **Disparas a la Marea** (`act1.truce.broken`). Ordena «Fuego.» y se va.
+
 ## Los de línea
 
 Soldados con nombre propio que pelean peor que tú: evacuados que se alistan, reclutas, invitados de cooperativo. Cada uno tiene nombre, oficio anterior y una sola manía. Acaban en el Muro. Ejemplos para el generador: Félix Arce, afinador, tararea al recargar; Dora Pinto, cartera, pide direcciones aunque sepa el camino; Gil Santana, pastelero, huele las paredes; Osvaldo Trillo, guía de montaña en un sitio sin montañas.

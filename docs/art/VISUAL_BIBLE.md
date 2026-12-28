@@ -63,6 +63,7 @@ Flat light, mean L of the body in `idle`, measured with the sheet.
 | Floor | ≤ 10 | p90 ≤ 20 where fights happen; landmarks may go higher |
 | Noise | 18 to 30 | p90 ≤ 60, except one light accent under 5 % of the body |
 | Living allies (Ilsa, Teo, Brun) | 34 to 42 | |
+| Living Sahri (Yhara) | 52 to 58 | a target, not yet measured with the sheet |
 | Hero | 42 to 50 | must hold with every armour colour; his p90 (76) is the highest of the armed bodies |
 | Names | 60 to 70 | pale and low in contrast inside: p90 − p10 ≤ 45 |
 | Threat marks | peak ≥ 90 at the moment of the hit | thin lines or small areas, never a whole body |
@@ -86,6 +87,7 @@ Test: fill the body with one flat grey at real zoom. Its role must still be clea
 | Ilsa | Wide block | Shield as tall as she is, on the facing side | A blade |
 | Teo | Narrow and tilted, heavy pack | Antenna and satchel | A shield |
 | Brun | Low and broken: seated or leaning, one arm on the wound | The only human who is not standing | A raised weapon |
+| Yhara | Tall bell: a cape from the shoulders to the shin, bare head | Blue cord with seven knots round the forearm; the only one who kneels | Runes or spikes |
 | Noise | Spikes and wedges, wider than tall, leaning at its target | No face: one slit or one lens | A human head and neck |
 | Names | Human figure, upright, arms down | A gap or offset slice in the body, and a visible face | Spikes |
 | Portavoz | Copies a human figure | Mask that splits | Meeting the Names band while it lures: the trick must be learnable |
@@ -123,6 +125,7 @@ Every character that is not a boss shares one scale, `ACTOR_VISUAL_SCALE` in `sr
 | Ilsa | 42 | 38 to 44 | 30 to 44 with shield |
 | Teo | 39 | 36 to 41, antenna included | 25 to 32 |
 | Brun | 36 with crates | 29 to 37, seated | 35 to 43 |
+| Yhara | not yet measured with the sheet | 42 to 47 | 24 to 32 |
 | Names | 46 to 51 | 40 to 52 | 25 to 46 |
 | Light Noise (swarmer, volatile_husk, zigzag) | 31 to 36 | 26 to 37 | 33 to 50 |
 | Standard Noise | 35 to 47 | 33 to 48 | 30 to 55 |

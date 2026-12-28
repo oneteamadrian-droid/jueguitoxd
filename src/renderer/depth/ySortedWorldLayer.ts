@@ -31,8 +31,10 @@ import { drawSingleEnemy } from '../layers/enemiesLayer';
 import { drawFallenEchoCharges } from '../layers/fallenEchoLayer';
 import { drawRoomNpc, drawWeaponDrop } from '../layers/npcStationsLayer';
 import { drawReyes, isReyesDrawn } from '../layers/reyesLayer';
+import { drawYhara } from '../layers/yharaLayer';
 import { drawTruceDroppedWeapon, drawTruceShots, truceShotsFootY } from '../layers/truceLayer';
 import { getTruceDroppedWeapon } from '../../systems/truceState';
+import { isYharaDrawn } from '../../systems/yharaState';
 import { drawBonusAltar, drawChallengeObelisk, drawGashaponMachine } from '../layers/sanctuaryStationsLayer';
 import { drawMonumentalPillar25D } from './allBiomesMonumental25D';
 import {
@@ -285,6 +287,16 @@ export function buildRoomYSortQueue(
       subLayer: reyes.phase === 'with_you' ? SORT_SUBLAYER.actor : SORT_SUBLAYER.prop,
       stableId: 7003,
       draw: (ctx) => drawReyes(ctx, world, alpha, clock),
+    });
+  }
+
+  const { yhara } = world.runtime;
+  if (yhara && isYharaDrawn(world)) {
+    queue.push({
+      footY: computeActorFootY(lerp(yhara.prevY, yhara.y, alpha), yhara.radius),
+      subLayer: SORT_SUBLAYER.actor,
+      stableId: 7004,
+      draw: (ctx) => drawYhara(ctx, world, alpha, clock),
     });
   }
 

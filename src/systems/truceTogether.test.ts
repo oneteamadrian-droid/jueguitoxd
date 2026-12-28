@@ -12,6 +12,7 @@ import { createRunSessionState } from '../core/world/runStateStore';
 import { AMMO_TABLE } from '../data/ammoTable';
 import { CORPSE_RULES } from '../data/levantados';
 import { TRUCE_FACT_IDS, TRUCE_TEXTS, TRUCE_TOGETHER as RULES } from '../data/truce';
+import { YHARA_TEXTS } from '../data/yhara';
 import { EventBus } from '../engine/EventBus';
 import { InputManager } from '../engine/InputManager';
 import { SeededRng } from '../engine/SeededRng';
@@ -99,10 +100,11 @@ function decided(seed: string, outcome: Outcome = 'teru_shot', prepare?: (world:
 
 const toClock = (world: World, clock: number): void => runUntil(world, () => truce(world).phase !== 'together' || truce(world).clock >= clock - 1e-6);
 
-/** Nothing gets up on its own: what stands in the room is what the test puts there. */
+/** Nothing gets up on its own: what stands in the room is what the test puts there. Yhara has her own tests. */
 function calm(world: World): void {
   toClock(world, 2.5);
   truce(world).nextWave = RULES.waves.length;
+  world.runtime.yhara = null;
   world.room.obstacles = [];
   world.room.wallBlocks = [];
   world.runtime.squadBrain.solidsKey = '';
@@ -500,7 +502,7 @@ test('10. One gift, two voices and one line on the radio, each of them once', ()
     ammo.rounds.sniper = 0;
     ammo.pityCooldownSec = 0;
   });
-  assert.deepEqual(armed.voices, [TRUCE_TEXTS.behind, TRUCE_TEXTS.farewell]);
+  assert.deepEqual(armed.voices, [TRUCE_TEXTS.behind, YHARA_TEXTS.farewell.teru_shot]);
   assert.deepEqual(armed.cues, ['act1_truce_together']);
   assert.deepEqual(armed.gifts.map((p) => [p.kind, p.value]), [['ammo_heavy', AMMO_TABLE.heavy.crateDrop]]);
   assert.equal(getPlayerAmmo(armed.world, armed.world.player).pityCooldownSec, 0);

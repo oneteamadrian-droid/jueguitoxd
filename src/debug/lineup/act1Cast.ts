@@ -21,11 +21,13 @@ import { drawSingleEnemy } from '../../renderer/layers/enemiesLayer';
 import { drawWeaponChargeIndicator } from '../../renderer/layers/exoticProjectilesLayer';
 import { drawStandingReyes } from '../../renderer/layers/reyesLayer';
 import { drawSquadAlly } from '../../renderer/layers/squadAllyLayer';
+import { drawStandingYhara } from '../../renderer/layers/yharaLayer';
 import type { PoseState } from '../../renderer/figures/figurePose';
 import { FALLEN_ECHO_ARCHETYPES } from '../../systems/fallenEchoSystem';
 import { createReyesRunState } from '../../systems/reyesState';
 import { createSquadAllyEntity } from '../../systems/squadAllySystem';
 import { createSquadAllyWound } from '../../systems/squadAllyTypes';
+import { createYharaRunState } from '../../systems/yharaState';
 import type { LineupPose } from './lineupRequest';
 
 export type CastKind = 'Protagonista' | 'Vivo' | 'Ruido' | 'Nombre' | 'Resonante';
@@ -161,6 +163,18 @@ const REYES: CastMember = {
   },
 };
 
+/** On her feet and with the carbine in her hands, as in the minute. */
+const YHARA: CastMember = {
+  id: 'yhara',
+  label: 'Yhara',
+  kind: 'Vivo',
+  draw(ctx, { x, y }, pose, clock) {
+    const entity = createYharaRunState(x, y);
+    Object.assign(entity, { phase: 'beside', fade: 1, facing: FACING_RAD });
+    drawStandingYhara(ctx, entity, 1, clock, lineupPose(pose, clock));
+  },
+};
+
 const BRUN: CastMember = {
   id: 'brun',
   label: 'Brun',
@@ -249,6 +263,7 @@ export const ACT1_CAST: readonly CastMember[] = [
   ally('ilsa', 'Ilsa'),
   ally('teo', 'Teo'),
   REYES,
+  YHARA,
   BRUN,
   enemy('lia', 'Lía (vacila)', 'Nombre', 'feinter', (e) => named(e, 'lia_estevez', true)),
   fallenEcho('ilsa', 'Eco de Ilsa'),

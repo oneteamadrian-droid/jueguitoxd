@@ -15,6 +15,7 @@ import { heroFigure } from '../figures/heroFigure';
 import type { HeroLook } from '../figures/heroGear';
 import { LIA_FIGURE, PORTAVOZ, REPETIDOR_NAME, REPETIDOR_NOISE } from '../figures/nameFigures';
 import { NOISE_FIGURES, STALKER_FIGURE } from '../figures/noiseRoster';
+import { YHARA_FIGURE } from '../figures/yharaFigure';
 import { facingAngle } from './bakedBody';
 import { compactActorY, FOOT_RATIO } from './compactActor';
 import { drawEnemyBody, enemyTopPx, liveVolume } from './enemyBodies';
@@ -260,6 +261,7 @@ test('no picture of any figure reaches the edge of its bake cell, so nothing is 
   all(ALLY_FIGURES.teo, personLook('teo', false));
   all(ECHO_FIGURES.ilsa, personLook('ilsa', true));
   all(ECHO_FIGURES.teo, personLook('teo', true));
+  for (const [kneeling, armed] of [[false, false], [false, true], [true, false]] as const) all(YHARA_FIGURE, { kneeling, armed });
   all(LIA_FIGURE, null);
   all(REPETIDOR_NAME, { name: 'lia_estevez' });
   all(REPETIDOR_NOISE, { name: null });
