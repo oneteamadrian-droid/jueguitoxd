@@ -308,6 +308,11 @@
     { "feature": "Notebook of Reyes: Sheets and Red Pencil", "file": "src/ui/hub/ReyesNotebookPanel.tsx", "symbol": "ReyesNotebookPanel" },
     { "feature": "Notebook of Reyes: Hanging in the Hub", "file": "src/renderer/depth/reyesNotebook25D.ts", "symbol": "drawReyesNotebook25D" },
     { "feature": "Notebook of Reyes: Page Turn", "file": "src/engine/audio/sfxNotebook.ts", "symbol": "playPageTurnSfx" },
-    { "feature": "Notebook of Reyes: Pencil Stroke", "file": "src/engine/audio/sfxNotebook.ts", "symbol": "playPencilStrokeSfx" }
+    { "feature": "Notebook of Reyes: Pencil Stroke", "file": "src/engine/audio/sfxNotebook.ts", "symbol": "playPencilStrokeSfx" },
+    { "feature": "Living Marea Squad Ranks (Orillero, Acompasador, Anudado, Mudo)", "file": "src/data/mareaRanks.ts", "symbol": "assignMareaRanksDeterministic" },
+    { "feature": "Living Marea Morale, Hesitation, Surrender and Mudo Punishment", "file": "src/systems/mareaMorale.ts", "symbol": "updateMareaMoraleSystem" },
+    { "feature": "Living Marea Unison and Broken Combat Breathing Audio", "file": "src/engine/audio/sfxMareaBreath.ts", "symbol": "syncMareaBreathAudioFrame" },
+    { "feature": "Living Marea Ranks and Surrender Co-op Net Codec", "file": "src/core/net/mareaRankNetCodec.ts", "symbol": "encodeMareaRankWire" },
+    { "feature": "Living Marea Diegetic Rank and Surrender Markers", "file": "src/renderer/layers/mareaRankLayer.ts", "symbol": "drawMareaRankOverlay" }
   ]
 }

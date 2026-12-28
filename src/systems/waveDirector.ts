@@ -22,6 +22,7 @@ import { createEnemy } from '../entities/Enemy';
 import { ENCOUNTER_COMPOSITION_MAP, ensureSafeSpawnClearance, type EncounterCompositionId } from './encounterDirector';
 import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
 import { maybeNameResonante } from './echoNamesSystem';
+import { assignReinforcementMareaRank } from './mareaMorale';
 import { enforceResonanteRoomCaps, swapPoolFillerForResonante } from './resonanteSpawning';
 import { applyRiftReinforcementThreshold, stackExtraEliteAffixes } from './riftPressureRuntime';
 
@@ -364,6 +365,7 @@ export function updateDynamicWaveDirector(
         recordCodexDiscovery('enemies', t.archetype);
       }
       maybeNameResonante(world, enemy);
+      assignReinforcementMareaRank(world, enemy);
       world.enemies.push(enemy);
       emitCombatPresentationFx(world, { type: 'reinforcement_spawn', x: t.x, y: t.y, isElite: t.isElite });
       enemiesMaterialized += 1;

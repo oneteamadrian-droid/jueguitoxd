@@ -12,7 +12,7 @@ import { syncLiveBossSpawnSpectacle } from './controllerSpectacleBridge';
 import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controllerModals';
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import { radioOnDefeat } from './controllerRadioComms';
-import { isBlockingSceneActive, tickSceneForPhase } from './controllerScenes';
+import { isBlockingSceneActive, isSceneActive, tickSceneForPhase } from './controllerScenes';
 import { stepWorldRegionInController } from './controllerWorldRegion';
 import { openDecisionSquadBreach, tickDecisionModalVote } from './controllerDecisions';
 import { shouldOpenSquadBreachDecision } from '../../systems/squadAllySystem';
@@ -20,6 +20,7 @@ import { settleSquadAllyBandage } from '../../systems/squadAllyWounds';
 import { syncCorpseAudioFrame } from '../narrative/corpseCues';
 import { syncEchoNamesAudioFrame } from '../narrative/echoNamesCues';
 import { syncTruceAudioFrame } from '../narrative/truceCues';
+import { syncMareaBreathAudioFrame } from '../../engine/audio/sfxMareaBreath';
 import {
   ATMOSPHERE_CONFIG,
   ensureAtmosphereRuntime,
@@ -277,6 +278,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
   }
   syncAdaptiveAudioScene(ctrl, realDt);
   syncTruceAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
+  syncMareaBreathAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing' && !isSceneActive(ctrl.world));
 
   if (phase === 'title') {
     ctrl.world.updateVisualPools(realDt);

@@ -23,6 +23,7 @@ import {
   unregisterActiveTokenTask,
 } from './squadTacticsBrain';
 import { squadAllyTargetFor } from '../squadAllyWounds';
+import { mudoPunishTargetFor } from '../mareaMorale';
 import { isTruceScene } from '../truceState';
 
 export function resetCampingTracker(player: PlayerEntity, world?: World): void {
@@ -203,7 +204,12 @@ export function getRoomPactSpeedStat(world: World): number {
  * down it falls back to the acting one.
  */
 export function resolveEnemyTarget(world: World, enemy: EnemyEntity): PlayerEntity {
-  return squadAllyTargetFor(world, enemy) ?? world.nearestLivingPlayer(enemy.x, enemy.y) ?? world.player;
+  return (
+    mudoPunishTargetFor(world, enemy) ??
+    squadAllyTargetFor(world, enemy) ??
+    world.nearestLivingPlayer(enemy.x, enemy.y) ??
+    world.player
+  );
 }
 
 /**

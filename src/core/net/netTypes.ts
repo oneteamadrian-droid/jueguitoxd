@@ -22,6 +22,7 @@ import type { NetHubSnapshot } from '../hub/cityHubState';
 import type { NetPlayerAmmo, NetPlayerReload } from './ammoNetSync';
 import type { NamePlate } from '../narrative/echoNameTypes';
 import type { NetRisingCorpse } from '../factionTypes';
+import type { NetMareaRankState } from './mareaRankNetCodec';
 import type { NetWorldRegionSnapshot } from '../worldRegion/worldRegionTypes';
 import type { CoopBossNetPayload } from '../../engine/net/coopBossCodec';
 import type {
@@ -373,6 +374,7 @@ export interface NetWorldSnapshot {
     fallenEchoState?: EnemyEntity['fallenEchoState'];
     echoName?: EnemyEntity['echoName'];
     risenFromCorpseId?: number;
+    marea?: NetMareaRankState;
   }>;
   projectiles: Array<{
     id: number;

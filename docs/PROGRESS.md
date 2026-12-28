@@ -2,25 +2,17 @@
 
 ## Retomar aquí
 
-- **Hecho:** entregas 1 a 5 (la 2b, parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado). La **entrega 5 queda cerrada** tras la tregua (#128), Reyes (#129), el minuto juntos (#130), el cuaderno (#131), Yhara (#132), el sonido de la tregua (#133) y la **parte 3c, las voces de radio con carácter** (este PR):
-  - Los pitidos de `RADIO_VOICES` desaparecen y los 8 interlocutores de radio (`kael`, `mara`, `ilsa`, `teo`, `orin`, `brun`, `reyes`, `echo`) usan síntesis procedural de radio militar (doble formante en paralelo, contorno tonal, cadencia propia, saturación suave y paso de banda `350–2800 Hz`, con chasquido de micro al abrir y cerrar).
-  - Los 7 vivos conservan su inhalación y el Eco mantiene su hueco en silencio (sin respiración copiada aún); cuando el Eco imita una voz (`posesAs`), toma el 100 % del perfil imitado y solo lo delata la ausencia de aire.
-  - `stopRadioAudio()` cancela los temporizadores pendientes y corta al instante las voces activas de radio.
-- **Sigue:** la **entrega 6** («Los soldados enemigos son alguien»: rangos de la Marea, respiración al unísono, duda y rendición, siete tipos de sala). Queda completar el cierre de 2b del renderer tras medir en la Radeon 780M.
+- **Hecho:** entregas 1 a 5 cerradas (la 2b parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado) y **entrega 6, parte 1** (este PR: rangos de la Marea, respiración al unísono, duda/rendición y castigo del Mudo):
+  - Las escuadras vivas de humanoides `'marea'` (`>= 2`) reciben rangos deterministas (`acompasador`, `anudado` desde sala 3, `mudo` desde sala 4 o sala élite, y `orillero` al resto); jefes, máquinas, Resonantes, Levantados, Nombres y tregua quedan excluidos.
+  - Con un Acompasador vivo, la escuadra respira al unísono cada 3,6 s (reutilizando la síntesis sahri de `sfxTruce.ts`) y repliega a los Orilleros al caer >= 50 %; al morir el Acompasador, el unísono se rompe, los Orilleros dudan 0,6 s y se rinden con <= 35 % de vida o <= 2 hostiles sin bloquear la salida ni dejar cadáver que late salvo que mueran.
+  - Disparar a un Orillero rendido registra en silencio `marea.surrender.shot` sin aviso ni barra moral; los Anudados nunca se rinden y gritan a sus muertos al cargar (1 cada 8 s si el texto está libre); los Mudos contienen el aliento 0,35 s antes de embestir y castigan a Orilleros rendidos a <= 220 px.
+  - Guardados anteriores cargan sin campos de rango/rendición, cooperativo replica rangos/rendición/silencio en protocolo `1.4`, y los marcadores diegéticos funcionan en `hybrid`, `?renderer=gpu` y `?renderer=canvas` sin barras de HUD.
+- **Sigue:** **entrega 6, parte 2** (siete tipos de sala y variedad de encuentros). Queda cerrar 2b del renderer tras medir en la Radeon 780M.
 - **Sin comprobar jugando:**
-  - Las voces de radio: si los 8 personajes se distinguen a ciegas, si el Eco suena hueco y monótono, si al imitar a Brun solo delata la falta de aliento y si el volumen respeta los avisos de peligro en combate.
-  - El sonido de la tregua: si la respiración se oye por encima de la lluvia y se entiende que es suya, si los tambores se distinguen de los golpes de los cuerpos, si el tema se reconoce y si se nota la nota que falta.
-  - Yhara: si se reconoce que es quien manda, si se ve que se arrodilla, si su capa se distingue de los soldados y si da tiempo a leer las dos frases nuevas. En salas con muchos obstáculos el rodeo no le cabe en los 5 s y se arrodilla lejos de Teru: ver si se nota.
-  - El cuaderno: si se ve en la columna, si una hoja por expedición se hace lento y si se entiende el lápiz rojo.
-  - El minuto: si se entiende que la Marea pelea contigo, si da pena cuando un Levantado abraza a uno, si sorprende que se vayan, si los disparos del anillo se distinguen de los enemigos y si 60 s se hacen largos o fáciles.
-  - Reyes: si se le coge cariño en las primeras salas, si su silueta se distingue de Ilsa y Teo, si se entiende que cae a la izquierda, si el grito se ve antes que la radio y si cuesta dispararle al levantarse.
-  - La tregua: si se entiende que los fusiles callan, quién es Ithe y que se puede disparar a Teru, no hacer nada o disparar a la Marea; si el silencio y el abrazo se ven y se oyen bien, y si los tiempos se hacen largos.
-  - Los aliados heridos: si se ve a tiempo que han caído, si 8 s dan margen, si el anillo y la venda se distinguen y si 6 de aguante es poco o mucho.
-  - Los cuerpos que laten: si se ven y se oyen a tiempo, si 4,11 s dan margen, si se distingue a un Levantado y las lámparas al entrar.
-  - La pantalla limpia, el peso del disparo y la recarga `[R]`, la munición en una sala larga, la paleta ámbar del Acto 1 y `?renderer=gpu` en la Radeon 780M.
-  - Una partida cooperativa real con las marcas nuevas, la recarga del invitado, los cuerpos y los aliados heridos.
+  - Rangos y moral de la Marea: si el unísono cada 3,6 s se distingue del combate, si se oye el corte de 0,35 s del Mudo y el desacompasado al morir el Acompasador, si los marcadores diegéticos (banderín, nudos de sal, máscara oscura y rendición arrodillada) se leen en `hybrid`, `?renderer=gpu` y `?renderer=canvas`, y si el castigo del Mudo sorprende sin ser injusto.
+  - Las voces de radio, el sonido de la tregua, Yhara, el cuaderno de Reyes, el minuto juntos, Reyes, la tregua, los aliados heridos, los cuerpos que laten, la pantalla limpia, la munición, la paleta ámbar del Acto 1, `?renderer=gpu` en la Radeon 780M y una partida cooperativa real (protocolo `1.4`).
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 2 de 3 entregas (tras C1: entregas 4 y 5 cerradas; sigue la entrega 6 antes de C2).
+- **Contador de consolidación:** 2 de 3 entregas (tras C1: entregas 4 y 5 cerradas; sigue la entrega 6 abierta antes de C2).
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 

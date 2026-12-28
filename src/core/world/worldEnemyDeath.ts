@@ -10,6 +10,7 @@ import { onClassSkillEnemyKilled } from '../../systems/skills/skillCombatHooks';
 import { onEquipmentEnemyKilled } from '../../systems/rpg/equipmentCombatHooks';
 import { onSynergyEnemyKilled } from '../../systems/synergyCombatHooks';
 import { isLevantado, settleLevantadoDeath, tryLeaveBeatingCorpse } from '../../systems/corpseRising';
+import { onMareaEnemyKilled } from '../../systems/mareaMorale';
 import { onDecisionEnemyKilled } from '../../systems/decisionNodeEffects';
 import { onRivalHunterKilled } from '../../systems/factionWorldState';
 import { getEchoNameId, tryHoldEchoDeath } from '../../systems/echoWavering';
@@ -50,6 +51,8 @@ export function finalizeEnemyDeath(
     settleLevantadoDeath(world, enemy);
     return;
   }
+  const wasSurrendered = enemy.mareaMorale?.phase === 'surrendered';
+  onMareaEnemyKilled(world, enemy);
   // Before the kill hooks: a blast set off by this death also cuts the body.
   tryLeaveBeatingCorpse(world, enemy);
   if (enemy.isBoss) {
@@ -85,14 +88,16 @@ export function finalizeEnemyDeath(
   if (enemy.isBoss) {
     world.spawnShockwave(enemy.x, enemy.y, 230, '#fde047', 0.55);
   }
-  world.spawnFloatingText(
-    enemy.x,
-    enemy.y - enemy.radius - 16,
-    enemy.isBoss ? `¡JEFE CAÍDO! +${awarded}` : `+${awarded}`,
-    enemy.isBoss ? '#fde047' : '#fbbf24',
-    enemy.isBoss ? 'callout' : 'reward',
-    enemy.isBoss ? 1.38 : 1.12,
-  );
+  if (!wasSurrendered) {
+    world.spawnFloatingText(
+      enemy.x,
+      enemy.y - enemy.radius - 16,
+      enemy.isBoss ? `¡JEFE CAÍDO! +${awarded}` : `+${awarded}`,
+      enemy.isBoss ? '#fde047' : '#fbbf24',
+      enemy.isBoss ? 'callout' : 'reward',
+      enemy.isBoss ? 1.38 : 1.12,
+    );
+  }
 
   if (world.player.synergies.bloodSiphon) {
     world.player.synergies.killCounter += 1;

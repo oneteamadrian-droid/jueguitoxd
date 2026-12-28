@@ -26,6 +26,7 @@ import {
 } from '../rpg/rpgEncounterDirector';
 import { initWorldTacticalProps } from './tacticalRoomProps';
 import { applyShatteredHorizonCoverReduction } from '../../systems/crucibleRuntime';
+import { assignRoomMareaRanks } from '../../systems/mareaMorale';
 
 export function spawnRoomHazards(world: World): void {
   world.hazards = world.room.hazardSpawns.map((h) => ({
@@ -176,6 +177,7 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
   }
   maybeSpawnFallenEcho(world);
   onAct1CombatRoomSpawned(world);
+  assignRoomMareaRanks(world);
 
   const isStage1Room1 = Boolean(
     stageGraph

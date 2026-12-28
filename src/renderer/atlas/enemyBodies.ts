@@ -9,6 +9,7 @@ import { FEEL } from '../../data/feel';
 import { FIGURE_HEX, HIT_FLASH_HEX } from '../../data/visualPalette';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { isLevantado } from '../../systems/corpseRising';
+import { isEnemySurrendered } from '../../systems/mareaMorale';
 import { isTruceHeld } from '../../systems/truceState';
 import { personLook } from '../figures/allyFigures';
 import { ECHO_FIGURES } from '../figures/allyRoster';
@@ -85,7 +86,9 @@ function resolveLook(e: EnemyEntity, toPlayerX: number, toPlayerY: number): numb
 
 /** Who kneels in the truce is bent over, whatever else happens to him, and who has just fired beside the player shows it. */
 function poseOf(e: EnemyEntity, clock: number): PoseState {
-  if (isTruceHeld(e) && e.truceHold?.gesture === 'kneel') return { pose: 'hurt', clock: clock + e.id * 0.37 };
+  if ((isTruceHeld(e) && e.truceHold?.gesture === 'kneel') || isEnemySurrendered(e)) {
+    return { pose: 'hurt', clock: clock + e.id * 0.37 };
+  }
   if (isTruceHeld(e) && e.truceHold?.shot) return { pose: 'strike', clock: 0 };
   return resolveEnemyPose(e, clock);
 }
@@ -126,7 +129,7 @@ export function drawEnemyBody(
       flash: isHitFlash ? 1 : 0,
       tint: fill === ENEMY_CONFIGS[e.archetype].color ? undefined : fill,
       slump: isLevantado(e) ? LEVANTADO_SLUMP : undefined,
-      bare: e.truceHold?.unarmed,
+      bare: e.truceHold?.unarmed || isEnemySurrendered(e),
     });
     // An echo is somebody: it wears no trophies.
     if (e.fallenEchoAllyId || pose.pose === 'fall') return;

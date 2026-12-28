@@ -1,5 +1,6 @@
 import type { CharacterAppearance, NetWorldSnapshot, PickupKind, WeaponId } from '../../core/types';
 import { decodeEchoNameWire, encodeEchoNameWire } from './echoNamesNetCodec';
+import { decodeMareaRankWire, encodeMareaRankWire } from '../../core/net/mareaRankNetCodec';
 import { decodeFallenEchoWire, encodeFallenEchoWire } from './encounterNetCodec';
 import {
   decodeEnemyTacticalWire,
@@ -188,6 +189,8 @@ export function encodeEnemyFieldWire(e: NetWorldSnapshot['enemies'][number]): Co
   const echoName = encodeEchoNameWire(e);
   if (echoName) out.en = echoName;
   if (e.risenFromCorpseId !== undefined) out.lv = e.risenFromCorpseId;
+  const marea = encodeMareaRankWire(e.marea);
+  if (marea) out.mr = marea;
   return out;
 }
 
@@ -229,6 +232,7 @@ export function decodeEnemyFieldWire(we: CompactWireEnemy): NetWorldSnapshot['en
     ...decodeFallenEchoWire(we.fe),
     ...decodeEchoNameWire(we.en, we.x, we.y),
     ...(we.lv !== undefined ? { risenFromCorpseId: we.lv } : {}),
+    ...decodeMareaRankWire(we.mr),
   };
 }
 

@@ -5,6 +5,7 @@
  * `squadBrain`, `parryRuntime`, `standaloneClock`) with plain serializable records.
  */
 import type { RisingCorpse } from '../factionTypes';
+import type { MareaMoraleRunState } from '../../data/mareaRanks';
 import type { DeathEchoPhantom, ExpandingNullRing, ObstacleRect, RoomEncounterRuntime } from '../types';
 import type { CityHubState } from '../hub/cityHubState';
 import type { WorldCampaignRunContext } from '../rpg/campaignAndContracts';
@@ -112,6 +113,8 @@ export interface RunStateStore {
   reyes: ReyesRunState | null;
   /** Yhara Dal, from the moment Teru stands up until she leaves. Null otherwise and in runs saved before she existed. */
   yhara: YharaRunState | null;
+  /** Living Marea squad unison, hesitation, surrender, and Anudado callout state for the current room. */
+  mareaMorale: MareaMoraleRunState | null;
   movementFeelBySlot: Record<number, MovementFeelRuntime>;
   activeReloadBySlot: Record<number, ActiveReloadState>;
   ammoBySlot: Record<number, PlayerAmmoState>;
@@ -192,6 +195,7 @@ export function createRunStateStore(): RunStateStore {
     truce: null,
     reyes: null,
     yhara: null,
+    mareaMorale: null,
     movementFeelBySlot: {},
     activeReloadBySlot: {},
     ammoBySlot: {},
@@ -231,6 +235,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.truce = null;
   store.reyes = null;
   store.yhara = null;
+  store.mareaMorale = null;
   store.movementFeelBySlot = {};
   store.activeReloadBySlot = {};
   store.ammoBySlot = {};

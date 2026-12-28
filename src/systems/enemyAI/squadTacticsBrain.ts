@@ -20,6 +20,7 @@ import {
   segmentIntersectsRect,
 } from './tacticalGeometry';
 import { squadAllyTargetFor } from '../squadAllyWounds';
+import { applyDefensiveOrilleroSpacing, isEnemySurrendered } from '../mareaMorale';
 import {
   computeRelentlessHuntPoint,
   HUNT_PATTERN_CONSTANTS,
@@ -262,7 +263,9 @@ function evaluateSquadOrders(world: World, cache: SquadBrainState, dtHabit: numb
   const solids = getCachedSolids(world.room, cache);
   const livingPlayers = world.players.filter((p) => p.hp > 0).sort((a, b) => a.slot - b.slot);
   const targets = livingPlayers.length > 0 ? livingPlayers : [world.player];
-  const livingEnemies = world.enemies.filter((e) => !e.dying && !e.isBoss && e.hp > 0).sort((a, b) => a.id - b.id);
+  const livingEnemies = world.enemies
+    .filter((e) => !e.dying && !e.isBoss && e.hp > 0 && !isEnemySurrendered(e))
+    .sort((a, b) => a.id - b.id);
 
   cache.orders = {};
   if (livingEnemies.length === 0) return;
@@ -342,6 +345,7 @@ function evaluateSquadOrders(world: World, cache: SquadBrainState, dtHabit: numb
         escortAllyId: -1, hasLineOfSight: hasLOS, flushVectorX: flushX, flushVectorY: flushY,
         pillarSplitSide: pillarAbuse ? (i % 2 === 0 ? 1 : -1) : 0, cutExitActive: flushActive,
       };
+      applyDefensiveOrilleroSpacing(world, e, player, cache.orders[e.id], solids);
     }
 
     // 2. Protectors: interpose between player and living artillery allies (screening their firing/peek lane)
@@ -411,6 +415,7 @@ function evaluateSquadOrders(world: World, cache: SquadBrainState, dtHabit: numb
         hasLineOfSight: hasClearLineOfSight(solids, e.x, e.y, player.x, player.y, 4),
         flushVectorX: flushX, flushVectorY: flushY, pillarSplitSide: splitSide, cutExitActive: isExitCutter,
       };
+      applyDefensiveOrilleroSpacing(world, e, player, cache.orders[e.id], solids);
     }
   }
 }

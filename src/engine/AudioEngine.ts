@@ -47,6 +47,7 @@ import {
 import { playPageTurnSfx, playPencilStrokeSfx } from './audio/sfxNotebook';
 import { playCorpseCutSfx, playCorpseKnockSfx, playLevantadoKnockSfx, SECOND_KNOCK_MS } from './audio/sfxCorpses';
 import { playSahriBreathSfx, playTruceDrumSfx, playYharaNoteSfx } from './audio/sfxTruce';
+import { playMareaCombatBreathSfx, type MareaBreathMode } from './audio/sfxMareaBreath';
 import { playChannelInterruptSfx, playShieldClangSfx, playUnifiedTelegraphTierSfx } from './audio/sfxTelegraphs';
 import {
   playAbilityPulseSfx,
@@ -255,6 +256,14 @@ export class AudioEngine extends AudioEngineCore {
   /** Too long for the shared panners of `atWorldX`: the shots of the ring would drag it from side to side. */
   public playSahriBreath(worldX: number, note: 0 | 1, voice: number): void {
     this.withBus('ambient', 'sahri_breath', () => playSahriBreathSfx(this.bus, note, voice, this.director.panForWorldX(worldX)));
+  }
+  public playMareaBreath(worldX: number, note: 0 | 1, voice: number, mode: MareaBreathMode, isMudo = false): void {
+    this.withBus('ambient', isMudo ? 'marea_breath_mudo' : 'marea_breath', () =>
+      playMareaCombatBreathSfx(this.bus, note, voice, this.director.panForWorldX(worldX), mode),
+    );
+  }
+  public cutMudoBreath(): void {
+    this.stopVoiceGroup('marea_breath_mudo');
   }
   public playTruceDrum(kind: TruceDrum): void { playTruceDrumSfx(this.bus, kind); }
   public playYharaNote(hz: number, sec: number, volume: number): void { playYharaNoteSfx(this.bus, hz, sec, volume); }

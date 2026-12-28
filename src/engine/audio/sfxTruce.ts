@@ -27,11 +27,18 @@ const BREATH_NOTES: readonly [BreathNote, BreathNote] = [
 ];
 
 /** One note of the breath: 0 goes in and 1 comes out. It keeps its own panner, so no shot can move it. */
-export function playSahriBreathSfx(bus: AudioBusContext, note: 0 | 1, voice: number, pan: number): void {
+export function playSahriBreathSfx(
+  bus: AudioBusContext,
+  note: 0 | 1,
+  voice: number,
+  pan: number,
+  gainScale = 1,
+): void {
   const { ctx, sfxGain, noiseBuffer, muted, registerVoice } = bus;
   if (muted || !ctx || !sfxGain || !noiseBuffer || ctx.state !== 'running') return;
   const { sec, fromHz, toHz, peakAt } = BREATH_NOTES[note];
-  const pitch = VOICE_PITCH[voice] ?? 1;
+  const pitch = VOICE_PITCH[voice % VOICE_PITCH.length] ?? 1;
+  const peak = Math.max(SILENCE * 2, (voice === 0 ? LEAD_PEAK : CHOIR_PEAK) * Math.max(0.05, gainScale));
   const now = ctx.currentTime;
   const end = now + sec;
 
@@ -48,7 +55,7 @@ export function playSahriBreathSfx(bus: AudioBusContext, note: 0 | 1, voice: num
 
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(SILENCE, now);
-  gain.gain.exponentialRampToValueAtTime(voice === 0 ? LEAD_PEAK : CHOIR_PEAK, now + sec * peakAt);
+  gain.gain.exponentialRampToValueAtTime(peak, now + sec * peakAt);
   gain.gain.exponentialRampToValueAtTime(SILENCE, end);
 
   const nodes: AudioNode[] = [src, filter, gain];

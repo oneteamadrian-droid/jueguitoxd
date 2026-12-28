@@ -9,6 +9,7 @@ import { evaluateRiftDoubleBeat } from '../../systems/activeReload';
 import { isLevantado } from '../../systems/corpseRising';
 import { isEchoWavering } from '../../systems/echoWavering';
 import { getTruceEmbraceSec, isTruceHeld } from '../../systems/truceState';
+import { isEnemySurrendered } from '../../systems/mareaMorale';
 import { ACTIVE_ELITE_AFFIX_MAP } from '../../systems/enemyAI/eliteActiveAffixes';
 import { getHudMode } from '../../systems/screenClarity';
 import { drawEnemyBody, drawFallingEnemy, enemyTopPx, resolveEnemyFigure, restingFill } from '../atlas/enemyBodies';
@@ -24,6 +25,7 @@ import {
   drawFallenEchoRimOverlay,
 } from './fallenEchoLayer';
 import { bendForTruce, drawTruceGesture } from './truceLayer';
+import { bendForSurrender, drawMareaRankOverlay } from './mareaRankLayer';
 
 export function drawSingleEnemy(
   ctx: CanvasRenderingContext2D,
@@ -177,10 +179,12 @@ export function drawSingleEnemy(
     }
 
     const footPx = e.radius * FOOT_RATIO;
-    const bent = bendForTruce(ctx, e, footPx);
+    const bent = bendForTruce(ctx, e, footPx) * bendForSurrender(ctx, e, footPx);
     const place = { x: drawX + bodyX, y: drawY + bob + footPx * (1 - bent) * e.squashY, scaleX, scaleY: e.squashY * bent, clock: effClock };
+    const topPx = enemyTopPx(e);
     drawEnemyBody(ctx, e, bodyColor, world.player.x - drawX, world.player.y - drawY, place, isHitFlash);
-    drawTruceGesture(ctx, e, enemyTopPx(e), footPx, getTruceEmbraceSec(world));
+    drawTruceGesture(ctx, e, topPx, footPx, getTruceEmbraceSec(world));
+    drawMareaRankOverlay(ctx, e, topPx, footPx, effClock, isHitFlash);
     ctx.restore();
 
     drawFallenEchoIlsaPulse(ctx, world, e);
@@ -242,7 +246,7 @@ export function drawSingleEnemy(
     ctx.restore();
 
     // Crisp brutalist enemy HP bar + Y2K Elite Affix Tag(s) + Fallen Echo Nameplate
-    if (!e.isBoss && !isTruceHeld(e) && (e.hp < e.maxHp || e.isElite || affixCfg || activeAffixCfg || e.fallenEchoAllyId)) {
+    if (!e.isBoss && !isTruceHeld(e) && !isEnemySurrendered(e) && (e.hp < e.maxHp || e.isElite || affixCfg || activeAffixCfg || e.fallenEchoAllyId)) {
       const barW = e.radius * 2.2;
       const bx = drawX - barW * 0.5;
       const by = drawY - enemyTopPx(e) - (painted ? 10 : 15);
