@@ -23,6 +23,9 @@ export type RadioTrigger =
   | 'squad_preserve'
   | 'squad_sacrifice'
   | 'squad_sacrifice_after'
+  | 'squad_wounded'
+  | 'squad_retired'
+  | 'squad_return'
   | 'fallen_echo_spawn'
   | 'fallen_echo_kill'
   | 'knock_reply'
@@ -49,6 +52,8 @@ export interface RadioCommDef {
   readonly priority: number;
   /** Heard at most once per save (`NarrativeMemory.seenCommsIds`). */
   readonly once?: boolean;
+  /** Says something the squad has to know every time it happens, so it skips the one-play-per-run rule. */
+  readonly repeats?: boolean;
   readonly act?: number;
   /** Last act where the line may play. The Echo only lies in acts 1 and 2 (docs/lore/CANON.md). */
   readonly maxAct?: number;
@@ -139,6 +144,14 @@ export const RADIO_COMMS: readonly RadioCommDef[] = [
   { id: 'ilsa_squad_sacrifice', speaker: 'ilsa', trigger: 'squad_sacrifice', ally: 'ilsa', priority: 95, text: 'No abras. Si abres, entran. ...Cierra ya.' },
   { id: 'teo_squad_sacrifice', speaker: 'teo', trigger: 'squad_sacrifice', ally: 'teo', priority: 95, text: '¿Hola? La puerta se cerró... ¿sigues ahí?' },
   { id: 'mara_squad_sacrifice_after', speaker: 'mara', trigger: 'squad_sacrifice_after', priority: 90, text: 'Cerraste la compuerta con uno de los nuestros fuera.' },
+
+  // Act 1 Squad Allies: on the floor, leaving for this run, and back in the next one with a bandage
+  { id: 'ilsa_squad_wounded', speaker: 'ilsa', trigger: 'squad_wounded', ally: 'ilsa', priority: 90, repeats: true, text: 'Estoy en el suelo. Cúbreme.' },
+  { id: 'teo_squad_wounded', speaker: 'teo', trigger: 'squad_wounded', ally: 'teo', priority: 90, repeats: true, text: 'Me han dado. No me dejes aquí.' },
+  { id: 'ilsa_squad_retired', speaker: 'ilsa', trigger: 'squad_retired', ally: 'ilsa', priority: 90, repeats: true, text: 'No llego. Sigue sin mí.' },
+  { id: 'teo_squad_retired', speaker: 'teo', trigger: 'squad_retired', ally: 'teo', priority: 90, repeats: true, text: 'Me aparto antes de estorbar.' },
+  { id: 'ilsa_squad_return', speaker: 'ilsa', trigger: 'squad_return', ally: 'ilsa', priority: 90, repeats: true, text: 'Ya cosí la herida. No preguntes.' },
+  { id: 'teo_squad_return', speaker: 'teo', trigger: 'squad_return', ally: 'teo', priority: 90, repeats: true, text: 'La venda aprieta. Mejor así.' },
 
   // Fallen Echo return: corrupted Echo transmissions on spawn and defeat
   { id: 'echo_fallen_ilsa_spawn', speaker: 'echo', trigger: 'fallen_echo_spawn', ally: 'ilsa', priority: 95, text: '...la puerta sigue cerrada... lee mi carta... por favor...' },

@@ -29,6 +29,7 @@ import {
   getRoomSolids,
   type SquadOrder,
 } from './squadTacticsBrain';
+import { hitSquadAllyInCircle } from '../squadAllyWounds';
 import { dispatchRelentlessEnemyPattern } from './relentlessHuntPatterns';
 import {
   armHeavyEnemyTelegraph,
@@ -79,6 +80,7 @@ export function updateAegisWardenAI(
       for (const victim of world.playersInCircle(e.x, e.y, slamRadius)) {
         world.withPlayer(victim, () => world.damagePlayer(slamDmg, 'Golpe Sísmico del Guardián'));
       }
+      hitSquadAllyInCircle(world, e.x, e.y, slamRadius, { source: 'enemy', heavy: true });
       dispatchRelentlessEnemyPattern(world, e, player, e.telegraphAngle, projSpeedMult, true, Math.floor(world.roomElapsedTime * 2));
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'aegis_warden', x: e.x, y: e.y, variant: 'slam' });
       clearHeavyEnemyFlags(e);

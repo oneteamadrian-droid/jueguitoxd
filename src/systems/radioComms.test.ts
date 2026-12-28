@@ -65,7 +65,7 @@ test('NarrativeMemory: pre-existing saves load with defaults, corrupt fields are
   updateNarrativeMemory({ oathsTakenCount: 3, runsCompleted: 1, highestRiftPressureSeen: 4 }, store);
   assert.deepEqual(loadWorldSaveV2(store).narrativeMemory, {
     seenCommsIds: ['mara_first_death'], lastDeathCause: 'boss:iron_warden', lastDeathAct: 2,
-    runsCompleted: 1, oathsTakenCount: 3, highestRiftPressureSeen: 4, savedAllies: [], fallenAllies: [],
+    runsCompleted: 1, oathsTakenCount: 3, highestRiftPressureSeen: 4, savedAllies: [], fallenAllies: [], bandagedAllies: [],
     facts: [], knownNames: [], restedNames: [],
   });
   assert.equal(loadWorldSaveV2(store).securedShards, 77);

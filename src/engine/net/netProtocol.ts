@@ -97,7 +97,7 @@ export interface RemoteClientAction {
 
 const SERVER_URL_KEY = 'jueguitoxd.serverUrl';
 /** Must match PROTOCOL_VERSION in serverMultiplayer.ts. */
-export const NET_PROTOCOL_VERSION = '1.2';
+export const NET_PROTOCOL_VERSION = '1.3';
 
 export interface ServerEndpoints {
   /** e.g. http://192.168.1.20:3000 (no trailing slash) */

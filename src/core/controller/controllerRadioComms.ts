@@ -109,6 +109,7 @@ export function bindRadioCommEvents(ctrl: GameController, state: ControllerState
   ctrl.bus.on('act1RoomCue', ({ cue }) => {
     transmit(ctrl, state, cue);
   });
+  ctrl.bus.on('squadAllyWound', ({ allyId, cue }) => transmit(ctrl, state, `squad_${cue}`, currentAct(ctrl), allyId));
   ctrl.bus.on('riftRoomEntered', () => transmit(ctrl, state, 'rift_room_entry'));
   ctrl.bus.on('echoNameRested', ({ nameId }) => {
     transmit(ctrl, state, 'name_rested', currentAct(ctrl), undefined, null, nameId);

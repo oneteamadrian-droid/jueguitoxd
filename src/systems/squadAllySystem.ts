@@ -2,7 +2,7 @@
  * Act 1 Squad Ally Runtime System (Ilsa — Escudera, Teo — Zapador):
  * - Max 1 active combat ally per run (simulated by solo/co-op host; guests mirror it from snapshots).
  * - Deterministic selection from run seed using a local SeededRng (never touches `world.rng` / `world.rngs`).
- * - Untargetable by enemies in this slice; fate is decided by the Stage 1-2 Breach decision.
+ * - Enemies can hurt it (`squadAllyWounds.ts`), but only the Stage 1-2 Breach decision can take it away for good.
  * - Ilsa: follows at 56px; every 6.5s in combat projects a 1.2s directional shield pulse (radius 72)
  *   destroying only non-heavy enemy projectiles (`!isHeavyTelegraphedEnemyProjectile`).
  * - Teo: follows at 64px; every 7.0s in combat lobs a timed satchel charge (0.7s fuse, radius 76,
@@ -25,52 +25,20 @@ import { emitCombatPresentationFx } from '../core/net/combatPresentationFx';
 import type { EnemyEntity } from '../core/types';
 import { clampEntityToArena, resolveCircleVsRect, type World } from '../core/World';
 import { getNarrativeMemory, updateNarrativeMemory } from '../core/save/worldSaveStore';
-import type { FactionMember } from '../core/factionTypes';
 import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
 import { SeededRng } from '../engine/SeededRng';
 import { cutCorpsesInBlast } from './corpseRising';
 import { isEchoWavering } from './echoWavering';
+import {
+  createSquadAllyWound,
+  sanitizeSquadAllyWound,
+  type SquadAllyEntity,
+  type SquadAllyRunState,
+  type SquadBreachDecisionOutcome,
+  type SquadSatchelCharge,
+} from './squadAllyTypes';
+import { refillSquadAllyForRoom } from './squadAllyWounds';
 import { isHeavyTelegraphedEnemyProjectile } from './synergyDeployableNetwork';
-
-export type SquadBreachDecisionOutcome = 'pending' | 'preserved' | 'sacrificed';
-
-export interface SquadAllyEntity extends FactionMember {
-  id: SquadAllyId;
-  x: number;
-  y: number;
-  prevX: number;
-  prevY: number;
-  vx: number;
-  vy: number;
-  radius: number;
-  facing: number;
-  bobPhase: number;
-  actionCooldown: number;
-  shieldPulseTimer: number;
-  shieldPulseAngle: number;
-}
-
-export interface SquadSatchelCharge {
-  startX: number;
-  startY: number;
-  targetX: number;
-  targetY: number;
-  fuseRemaining: number;
-  fuseTotal: number;
-  radius: number;
-  damage: number;
-  stunSec: number;
-}
-
-export interface SquadAllyRunState {
-  assignedAllyId: SquadAllyId | null;
-  activeAlly: SquadAllyEntity | null;
-  pendingCharges: SquadSatchelCharge[];
-  decision: SquadBreachDecisionOutcome;
-  decisionPromptPending: boolean;
-  sacrificeDamageBonusPct: number;
-  preserveCooldownMult: number;
-}
 
 export interface SquadBreachDecisionResult {
   readonly ok: boolean;
@@ -117,9 +85,10 @@ export function sanitizeSquadAllyRunState(raw: unknown): SquadAllyRunState | nul
   const assignedAllyId = isSquadAllyId(r.assignedAllyId) ? r.assignedAllyId : null;
   const decision: SquadBreachDecisionOutcome =
     r.decision === 'preserved' || r.decision === 'sacrificed' ? r.decision : 'pending';
+  const wound = sanitizeSquadAllyWound(r.wound);
   const rawAlly = r.activeAlly;
   let activeAlly: SquadAllyEntity | null = null;
-  if (rawAlly && typeof rawAlly === 'object' && isSquadAllyId(rawAlly.id) && decision !== 'sacrificed') {
+  if (rawAlly && typeof rawAlly === 'object' && isSquadAllyId(rawAlly.id) && decision !== 'sacrificed' && wound.state !== 'retired') {
     const def = SQUAD_ALLY_MAP[rawAlly.id];
     const x = typeof rawAlly.x === 'number' && Number.isFinite(rawAlly.x) ? rawAlly.x : 0;
     const y = typeof rawAlly.y === 'number' && Number.isFinite(rawAlly.y) ? rawAlly.y : 0;
@@ -146,6 +115,7 @@ export function sanitizeSquadAllyRunState(raw: unknown): SquadAllyRunState | nul
   return {
     assignedAllyId,
     activeAlly,
+    wound,
     pendingCharges: [],
     decision,
     decisionPromptPending: Boolean(r.decisionPromptPending) && decision === 'pending' && activeAlly !== null,
@@ -176,6 +146,7 @@ export function recruitAct1SquadAlly(
   const state: SquadAllyRunState = {
     assignedAllyId: chosenId,
     activeAlly: chosenId ? createSquadAllyEntity(chosenId, spawnX, spawnY) : null,
+    wound: createSquadAllyWound(chosenId !== null && memory.bandagedAllies.includes(chosenId)),
     pendingCharges: [],
     decision: 'pending',
     decisionPromptPending: false,
@@ -206,6 +177,12 @@ export function repositionSquadAllyAtSpawn(world: World): void {
   ally.shieldPulseTimer = 0;
 }
 
+/** Entering a room, as opposed to resuming a save in the middle of one: only this gives aguante back. */
+export function enterRoomWithSquadAlly(world: World): void {
+  repositionSquadAllyAtSpawn(world);
+  refillSquadAllyForRoom(world);
+}
+
 export function getActiveSquadAllyId(world: World): SquadAllyId | null {
   return world.runtime.squadAlly?.activeAlly?.id ?? null;
 }
@@ -216,11 +193,14 @@ export function getSquadSacrificeDamageBonusPct(world: World): number {
   return st.sacrificeDamageBonusPct;
 }
 
-/** Marks the Stage 1-2 breach decision pending once when Act 1 stageIndex 2 exit is cleared. */
+/**
+ * Marks the Stage 1-2 breach decision pending once when Act 1 stageIndex 2 exit is cleared.
+ * Nobody can be asked to hold the door from the floor, nor after leaving: then the squad just goes through.
+ */
 export function markSquadBreachOnStageRoomCleared(world: World): boolean {
   const graph = world.runtime.stageGraph;
   const st = world.runtime.squadAlly;
-  if (!graph || !st || !st.activeAlly) return false;
+  if (!graph || !st || !st.activeAlly || st.wound.state !== 'active') return false;
   if (st.decision !== 'pending' || st.decisionPromptPending) return false;
   if (graph.actId !== 'act_1_bastion' || graph.stageIndex !== 2) return false;
   const node = graph.nodes[graph.currentNodeId];
@@ -231,7 +211,7 @@ export function markSquadBreachOnStageRoomCleared(world: World): boolean {
 
 export function shouldOpenSquadBreachDecision(world: World): boolean {
   const st = world.runtime.squadAlly;
-  return Boolean(st && st.activeAlly && st.decision === 'pending' && st.decisionPromptPending);
+  return Boolean(st?.activeAlly && st.wound.state === 'active' && st.decision === 'pending' && st.decisionPromptPending);
 }
 
 /** Resolves "La Puerta del Bastión" (Preserve vs Sacrifice) and records the outcome in NarrativeMemory. */
@@ -241,7 +221,8 @@ export function resolveSquadBreachDecision(
   storage?: RunSaveStorageLike | null,
 ): SquadBreachDecisionResult {
   const st = world.runtime.squadAlly;
-  if (!st || st.decision !== 'pending' || !st.activeAlly) {
+  if (!st || st.decision !== 'pending' || !st.activeAlly || st.wound.state !== 'active') {
+    if (st) st.decisionPromptPending = false;
     return { ok: false, outcome, allyId: st?.assignedAllyId ?? null };
   }
   const allyId = st.activeAlly.id;
@@ -275,7 +256,8 @@ export function resolveSquadBreachDecision(
 
   const mem = getNarrativeMemory(storage);
   if (!mem.fallenAllies.includes(allyId)) {
-    updateNarrativeMemory({ fallenAllies: [...mem.fallenAllies, allyId] }, storage);
+    const bandagedAllies = mem.bandagedAllies.filter((id) => id !== allyId);
+    updateNarrativeMemory({ fallenAllies: [...mem.fallenAllies, allyId], bandagedAllies }, storage);
   }
 
   const local = world.getLocalPlayer();
@@ -357,6 +339,18 @@ function detonateTeoSatchelCharge(world: World, charge: SquadSatchelCharge): voi
   }
 }
 
+/** A satchel already in the air goes off even if the room was just cleared or its owner is on the floor. */
+function tickSatchelCharges(world: World, charges: SquadSatchelCharge[], dt: number): void {
+  for (let i = charges.length - 1; i >= 0; i--) {
+    const ch = charges[i];
+    ch.fuseRemaining -= dt;
+    if (ch.fuseRemaining <= 0) {
+      charges.splice(i, 1);
+      detonateTeoSatchelCharge(world, ch);
+    }
+  }
+}
+
 /** Ticks the active Act 1 squad ally movement, Ilsa shield pulse, and Teo satchel charges. */
 export function updateSquadAllySystem(world: World, dt: number): void {
   const st = world.runtime.squadAlly;
@@ -367,6 +361,8 @@ export function updateSquadAllySystem(world: World, dt: number): void {
   const def = SQUAD_ALLY_MAP[ally.id];
   ally.prevX = ally.x;
   ally.prevY = ally.y;
+  tickSatchelCharges(world, st.pendingCharges, dt);
+  if (st.wound.state !== 'active') return;
   ally.bobPhase += dt * 6.8;
   if (ally.actionCooldown > 0) ally.actionCooldown = Math.max(0, ally.actionCooldown - dt);
 
@@ -397,16 +393,6 @@ export function updateSquadAllySystem(world: World, dt: number): void {
     resolveCircleVsRect(ally, world.room.obstacles[i]);
   }
   clampEntityToArena(ally, world.room);
-
-  // Tick Teo's lobbed satchel charges even if the room just cleared mid-fuse
-  for (let i = st.pendingCharges.length - 1; i >= 0; i--) {
-    const ch = st.pendingCharges[i];
-    ch.fuseRemaining -= dt;
-    if (ch.fuseRemaining <= 0) {
-      st.pendingCharges.splice(i, 1);
-      detonateTeoSatchelCharge(world, ch);
-    }
-  }
 
   const nearest = findNearestLivingEnemy(world, ally.x, ally.y);
   const inCombat = !world.room.isBonusRoom && (nearest !== null || hasActiveEnemyProjectile(world));

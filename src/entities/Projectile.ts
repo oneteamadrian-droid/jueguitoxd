@@ -70,6 +70,7 @@ export function initProjectile(
     relicTint?: string | null;
     chainLeft?: number;
     color: string;
+    fromBoss?: boolean;
   },
 ): ProjectileEntity {
   proj.active = true;
@@ -108,6 +109,7 @@ export function initProjectile(
   proj.color = params.color;
   proj.parryReflected = false;
   proj.cinderShell = undefined;
+  proj.fromBoss = params.fromBoss ?? false;
   return proj;
 }
 

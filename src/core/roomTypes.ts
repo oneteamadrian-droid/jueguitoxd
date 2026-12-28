@@ -1,6 +1,7 @@
 import type { RoomMutatorId } from '../data/encounters';
 import type { NarrativeEventId } from '../data/narrativeEvents';
 import type { RolledWeaponItem } from '../data/rpgItemization';
+import type { HostileOrigin } from '../systems/squadAllyTypes';
 import type { PhysicalRouteDoor } from './world/runDoors';
 import type {
   BiomeId,
@@ -101,7 +102,7 @@ export interface RelicBannerNotice {
   maxLife: number;
 }
 
-export interface MortarTelegraph {
+export interface MortarTelegraph extends HostileOrigin {
   id: number;
   x: number;
   y: number;
@@ -119,7 +120,7 @@ export interface MortarTelegraph {
   lockInFired?: boolean;
 }
 
-export interface BossBeamTelegraph {
+export interface BossBeamTelegraph extends HostileOrigin {
   id: number;
   x1: number;
   y1: number;

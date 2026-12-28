@@ -14,6 +14,7 @@ import { emitCombatPresentationFx } from '../../core/net/combatPresentationFx';
 import type { EnemyEntity, PlayerEntity, ResonanteRuntimeState } from '../../core/types';
 import type { World } from '../../core/World';
 import { RESONANTE_PARAMS, RESONANTE_PHRASES, type ResonanteArchetypeId } from '../../data/resonanteEntities';
+import { hitSquadAllyInCircle } from '../squadAllyWounds';
 import { armUnifiedEnemyTelegraph, isEnemyChannelingT3, tryInterruptEnemyChannel } from '../telegraphSystem';
 import { getAntiStaticCadenceMult } from './antiStaticPressure';
 import { randRange, releaseAttackToken, tryAcquireAttackToken } from './enemyAITactics';
@@ -122,6 +123,7 @@ function detonateSonicBlast(world: World, e: EnemyEntity): void {
   for (const victim of world.playersInCircle(e.x, e.y, cfg.blastRadiusPx)) {
     world.withPlayer(victim, () => world.damagePlayer(cfg.blastDamage, 'Estallido del Repetidor'));
   }
+  hitSquadAllyInCircle(world, e.x, e.y, cfg.blastRadiusPx, { source: 'enemy', blast: true });
 }
 
 /** Repetidor (`resonante_repetidor`): mid-range T3 channel that ends in a sonic blast unless it takes 28 damage. */
@@ -141,7 +143,8 @@ export function updateRepetidorAI(
   if ((vs.exposedTimer ?? 0) > 0) vs.exposedTimer = Math.max(0, (vs.exposedTimer ?? 0) - dt);
 
   const damage = consumeDamageTaken(e, rt);
-  if (rt.channeling) resolveChannelDamage(world, e, rt, player, damage);
+  // The enemy may be after the squad ally: the refund is still for a player.
+  if (rt.channeling) resolveChannelDamage(world, e, rt, world.nearestLivingPlayer(e.x, e.y) ?? player, damage);
 
   if ((e.stunTimer ?? 0) > 0) {
     if (rt.channeling) stopChannel(world, e, rt);

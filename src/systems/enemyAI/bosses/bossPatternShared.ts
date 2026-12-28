@@ -154,6 +154,7 @@ export function spawnBossOrb(
     maxLife,
     pierceLeft: 0,
     color,
+    fromBoss: true,
   });
 }
 
@@ -174,6 +175,7 @@ export function spawnBossBeam(
     damage: heavy ? 2 : params.damage,
     color: heavy ? HEAVY_TELEGRAPH_PALETTE.crimson : params.color,
     isHeavyTelegraph: heavy,
+    fromBoss: true,
   });
 }
 
@@ -201,6 +203,7 @@ export function spawnBossMortarCapped(
     color: heavy ? HEAVY_TELEGRAPH_PALETTE.crimson : color,
     spawnZoneKind,
     isHeavyTelegraph: heavy,
+    fromBoss: true,
   });
 }
 

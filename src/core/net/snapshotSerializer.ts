@@ -396,6 +396,14 @@ function buildNetEncounterFields(
                   shieldPulseAngle: r2(ally.shieldPulseAngle),
                 }
               : null,
+            wound: {
+              state: squad.wound.state,
+              aguante: squad.wound.aguante,
+              invulnTimer: r2(squad.wound.invulnTimer),
+              retireTimer: r2(squad.wound.retireTimer),
+              coverProgress: r2(squad.wound.coverProgress),
+              bandaged: squad.wound.bandaged,
+            },
             pendingCharges: squad.pendingCharges.map(roundSatchelCharge),
             decision: squad.decision,
             preserveCooldownMult: squad.preserveCooldownMult,

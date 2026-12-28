@@ -44,6 +44,20 @@ export function bindRunSaveEvents(ctrl: GameController, state: ControllerState):
   ctrl.bus.on('roomCleared', () => {
     checkpointCalmRoom(ctrl, state);
   });
+  ctrl.bus.on('squadAllyWound', ({ cue }) => {
+    if (cue !== 'wounded') keepSquadAllyInCheckpoint(ctrl, state);
+  });
+}
+
+/**
+ * Leaving in the middle of a fight resumes it from the door, but an ally that already left does not come back with
+ * it, nor repeats its line: the checkpoint of the door takes the ally as it is now.
+ */
+function keepSquadAllyInCheckpoint(ctrl: GameController, state: ControllerState): void {
+  const checkpoint = state.roomEntryCheckpoint;
+  if (!checkpoint || !isRunSaveEligible(ctrl.world)) return;
+  state.roomEntryCheckpoint = { ...checkpoint, squadAlly: structuredClone(ctrl.world.runtime.squadAlly) };
+  saveRunSuspendSave(state.roomEntryCheckpoint);
 }
 
 /** Captures and persists the exact room-entry checkpoint (used for anti-cheat resume if closed mid-combat). */

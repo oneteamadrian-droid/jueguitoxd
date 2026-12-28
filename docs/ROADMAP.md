@@ -11,7 +11,7 @@ Orden de construcción. El diseño está en [docs/design](design/); el estado, e
 | 2b | **El combate cargado va fluido** | El mundo se dibuja en la gráfica, en unos tres PR | El combate cargado completo baja de 16,6 ms en p95 en la gráfica del dueño, sin perder ninguna señal de peligro |
 | 3 | **Todo pesa** | Tabla única de impacto; retroceso, entorno que se rompe y restos en el suelo; movimiento con peso; munición y MP; recarga con decisión; cámara y color del Acto 1 | Hecha (#118, #119): dos armas se distinguen sin sonido, munición contada en armas balísticas y tabla única de impacto |
 | C1 | Menos fallos | Consolidación: duplicados, código muerto, avisos del dueño, documentos | Hecha: `FEEL.hitstop` como fuente única, entradas muertas borradas, `HybridRenderer` y `GameController` divididos (`< 420` líneas) y documentos al día |
-| 4 | **Los muertos se levantan** | Bandos en cada actor; cuerpos que se quedan; Levantados en zonas con la Grieta; aliados heridos y retirados | Un cuerpo sin cortar se levanta, y uno cortado no |
+| 4 | **Los muertos se levantan** | Bandos en cada actor; cuerpos que se quedan; Levantados en zonas con la Grieta; aliados heridos y retirados | Hecha (#121 y el PR de aliados heridos): un cuerpo sin cortar se levanta y uno cortado no; un aliado herido se cubre o se retira |
 | 5 | **La tregua de un minuto** | La escena completa, con Reyes, Teru e Ithe, guion, arte, música y sus tres salidas | Se juega de principio a fin y cada salida deja su hecho |
 | 6 | **Los soldados enemigos son alguien** | Rangos de la Marea, respiración al unísono, duda y rendición; siete tipos de sala | Una escuadra se descompone al caer quien marca el ritmo |
 | C2 | Menos fallos | Consolidación | Igual que C1 |

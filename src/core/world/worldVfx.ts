@@ -58,6 +58,7 @@ export interface SpawnProjectileParams {
   relicTint?: string | null;
   chainLeft?: number;
   color: string;
+  fromBoss?: boolean;
 }
 
 export function spawnProjectile(world: World, params: SpawnProjectileParams): ProjectileEntity {
@@ -167,6 +168,7 @@ export function spawnMortarTelegraph(
   color = '#f97316',
   spawnZoneKind?: 'cryo' | 'poison' | 'fire',
   isHeavyTelegraph?: boolean,
+  fromBoss?: boolean,
 ): void {
   world.mortarTelegraphs.push({
     id: world.allocId(),
@@ -179,6 +181,7 @@ export function spawnMortarTelegraph(
     color,
     spawnZoneKind,
     isHeavyTelegraph: isHeavyTelegraph ?? damage >= 2,
+    ...(fromBoss ? { fromBoss } : {}),
   });
 }
 

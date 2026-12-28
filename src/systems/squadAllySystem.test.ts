@@ -46,6 +46,7 @@ import {
   shouldOpenSquadBreachDecision,
   updateSquadAllySystem,
 } from './squadAllySystem';
+import { createSquadAllyWound } from './squadAllyTypes';
 
 const memStore = (): RunSaveStorageLike => {
   const m = new Map<string, string>();
@@ -141,6 +142,7 @@ test('2) squadAllySystem: deterministic Ilsa shield pulse (non-heavy only) & Teo
   world.runtime.squadAlly = {
     assignedAllyId: 'ilsa',
     activeAlly: ilsa,
+    wound: createSquadAllyWound(),
     pendingCharges: [],
     decision: 'pending',
     decisionPromptPending: false,
@@ -198,6 +200,7 @@ test('2) squadAllySystem: deterministic Ilsa shield pulse (non-heavy only) & Teo
   world.runtime.squadAlly = {
     assignedAllyId: 'teo',
     activeAlly: teo,
+    wound: createSquadAllyWound(),
     pendingCharges: [],
     decision: 'pending',
     decisionPromptPending: false,

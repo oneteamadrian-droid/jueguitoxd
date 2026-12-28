@@ -9,6 +9,7 @@
 import type { EnemyEntity, PlayerEntity, ProjectileEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { AETHER_SOVEREIGN_PARAMS, VOLTAIC_ARCHETYPE_PARAMS } from '../../data/voltaicEntities';
+import { hitSquadAllyOnLine } from '../squadAllyWounds';
 import { armUnifiedEnemyTelegraph, scheduleFairT2ImpactDelay, tryInterruptEnemyChannel } from '../telegraphSystem';
 import { overloadVoltaicConduitFromEnemyT2, triggerVoltaicConduitPulse } from '../voltaicTerrainSystem';
 import type { SquadOrder } from './squadTacticsBrain';
@@ -262,6 +263,7 @@ export function tickVoltaicCombatEntities(world: World, dt: number): void {
           world.withPlayer(p, () => world.damagePlayer(2, 'Látigo del Tejedor de Arco'));
         }
       }
+      hitSquadAllyOnLine(world, t, awCfg.whipHitWidthPx, { source: 'enemy', heavy: true });
       overloadVoltaicConduitFromEnemyT2(world, (t.x1 + t.x2) * 0.5, (t.y1 + t.y2) * 0.5, t.enemyId);
       vc.arcTethers.splice(i, 1);
     }

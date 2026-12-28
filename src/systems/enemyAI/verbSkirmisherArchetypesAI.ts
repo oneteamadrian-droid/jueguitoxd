@@ -11,6 +11,7 @@ import type { World } from '../../core/World';
 import { findSafeArenaPosition } from '../../core/world/worldGeometry';
 import { NEW_ARCHETYPE_PARAMS } from '../../data/enemyArchetypesNew';
 import { FEEL } from '../../data/feel';
+import { hitSquadAlly, hittableSquadAlly } from '../squadAllyWounds';
 import { armUnifiedEnemyTelegraph, scheduleFairT2ImpactDelay } from '../telegraphSystem';
 import { normalizeAngleDiff } from '../weapons/weaponBallistics';
 import { getAntiStaticCadenceMult } from './antiStaticPressure';
@@ -90,18 +91,16 @@ export function updatePhaseStalkerAI(
         };
       }
 
+      const inSlash = (body: { readonly x: number; readonly y: number; readonly radius: number }): boolean => {
+        const d = Math.hypot(body.x - e.x, body.y - e.y);
+        if (d > cfg.slashRangePx + body.radius) return false;
+        const ang = Math.atan2(body.y - e.y, body.x - e.x);
+        return d <= body.radius + e.radius + 14 || Math.abs(normalizeAngleDiff(ang, e.telegraphAngle)) <= cfg.slashArcHalfRad;
+      };
       let parried = false;
       for (let pi = 0; pi < world.players.length; pi++) {
         const victim = world.players[pi];
-        if (victim.hp <= 0) continue;
-        const dx = victim.x - e.x;
-        const dy = victim.y - e.y;
-        const d = Math.hypot(dx, dy);
-        if (d > cfg.slashRangePx + victim.radius) continue;
-        const ang = Math.atan2(dy, dx);
-        if (d > victim.radius + e.radius + 14 && Math.abs(normalizeAngleDiff(ang, e.telegraphAngle)) > cfg.slashArcHalfRad) {
-          continue;
-        }
+        if (victim.hp <= 0 || !inSlash(victim)) continue;
         if (isSecondT2 && tryParryEnemyStrike(world, victim, e, 'phase_stalker_t2', e.x, e.y)) {
           parried = true;
           break;
@@ -109,6 +108,8 @@ export function updatePhaseStalkerAI(
         world.withPlayer(victim, () => world.damagePlayer(slashDmg, isSecondT2 ? 'Tajo Pesado del Cazador' : 'Tajo del Cazador'));
       }
       if (parried) return;
+      const ally = hittableSquadAlly(world);
+      if (ally && inSlash(ally)) hitSquadAlly(world, { source: 'enemy', heavy: isSecondT2 });
 
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'phase_stalker', x: e.x, y: e.y, variant: isSecondT2 ? 'slash_t2' : 'slash_t1' });
       if (!isSecondT2) {

@@ -160,11 +160,15 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
   3. **Multiplicativa**: multiplicadores de itemización y `computeClassSkillDamageMultiplier` evaluados antes del techo de daño.
   4. **Crítico y Caps**: soft-cap único `applyPlayerDamageSoftCap` (`<= 4.2x`), techo de crítico (`<= 3.25x`), límite de jefe (`clampIncomingBossDamage`, ~14% por golpe + DPS rodante) y mitigación por afijos.
 - **`ProcExecutionContext` (`src/core/combat/procExecutionContext.ts`)**: contexto por mundo en `world.runtime.procContext` que unifica el presupuesto de procs por tick, el techo de re-entrancia (`depth <= 1`) y los cooldowns internos (`icdsBySlot`) entre reliquias, equipo, runas y doctrinas.
-- **`RunStateStore` (`src/core/world/runStateStore.ts`)**: consolida el estado transitorio de simulación en `world.runtime` (plano y JSON-serializable: `risingCorpses`, `campaignCtx`, `cityHub`, `tacticalProps`, `squadBrain`, `parryRuntime`, `procContext`, `standaloneClock`).
+- **`RunStateStore` (`src/core/world/runStateStore.ts`)**: consolida el estado transitorio de simulación en `world.runtime` (plano y JSON-serializable: `risingCorpses`, `squadAlly`, `campaignCtx`, `cityHub`, `tacticalProps`, `squadBrain`, `parryRuntime`, `procContext`, `standaloneClock`).
 - **`RpgProfileV4` (`src/data/rpgCore.ts`)**:
   - **Persistentes entre expediciones**: `campaignState`, `activeContracts`, `factionRanks`, `hubUnlocks`, `campaignDecisions`, `equippedGear`, `gearInventory`, `craftMaterials`, `runeInventory`, `unlockedForgeRecipes`, `level`, `attributes`, `factions`, `masteries`, `unlockedSkills`.
   - **Exclusivos de una run**: `world.enemies`, `world.pickups`, `world.shards`, `world.curses`, `world.route`, `world.appliedUpgrades`, `player.relics`, `world.runtime`.
   - **Saneamiento estricto**: `sanitizeCampaignProfileExtensions` (invocado desde `migrateProfileV3ToV4` y `sanitizeRpgProfile` en `rpgPersistence.ts`) sanea JSON corrupto, `NaN`, contratos duplicados o excedentes (`> 2`), Actos inválidos y reputaciones fuera de `[-100, 100]`.
+- **Aliado del Acto 1 (Ilsa o Teo)**: `squadAllySystem.ts` lo recluta, lo mueve y resuelve la Puerta del Bastión; `squadAllyWounds.ts` lleva todo lo que le hace el enemigo (aguante, caída, cobertura, retirada y venda) y sus números están en `SQUAD_ALLY_WOUND_RULES` (`src/data/squadAllies.ts`).
+  - **Ataque nuevo de un enemigo**: después de golpear a los jugadores, llama a `hitSquadAlly`, `hitSquadAllyInCircle` o `hitSquadAllyOnLine`. Solo `squadAllyHitCost` decide cuánto cuesta.
+  - **Ataque nuevo de un jefe**: marca con `fromBoss` sus proyectiles, morteros y rayos. Un jefe no apunta a los aliados ni les hace daño.
+  - **Entre partidas**: `NarrativeMemory.bandagedAllies` guarda quién se retiró herido. En combate nadie entra en `fallenAllies`.
 
 ---
 

@@ -26,6 +26,7 @@ import { createEnemy } from '../entities/Enemy';
 import { cutCorpsesInBlast } from './corpseRising';
 import { getEchoNameId, isEchoWavering } from './echoWavering';
 import { ensureSafeSpawnClearance } from './encounterDirector';
+import { hitSquadAllyInCircle, squadAllyTargetFor } from './squadAllyWounds';
 
 export const FALLEN_ECHO_ARCHETYPES: Readonly<Record<SquadAllyId, EnemyArchetype>> = {
   ilsa: 'lancer',
@@ -258,6 +259,8 @@ function detonateFallenEchoSatchel(world: World, charge: FallenEchoSatchelCharge
       world.damagePlayer(charge.damage, 'Eco de Teo (Carga)');
     });
   }
+  const ally = world.runtime.squadAlly?.activeAlly;
+  if (ally) hitSquadAllyInCircle(world, charge.targetX, charge.targetY, charge.radius + ally.radius, { source: 'enemy', blast: true });
   // Noise only: names, echoes that are still someone, and bosses are never caught in it.
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
@@ -286,7 +289,7 @@ export function updateFallenEchoSystem(world: World, dt: number): void {
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
     if (e.dying || e.hp <= 0 || !e.fallenEchoAllyId || isEchoWavering(e)) continue;
-    const target = world.nearestLivingPlayer(e.x, e.y);
+    const target = squadAllyTargetFor(world, e) ?? world.nearestLivingPlayer(e.x, e.y);
     if (!target) continue;
 
     const st = (e.fallenEchoState ??= {

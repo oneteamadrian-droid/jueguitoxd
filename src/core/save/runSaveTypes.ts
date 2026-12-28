@@ -21,7 +21,7 @@ import type { ActiveRiskPactState, ActiveSacrificePact } from '../../systems/dec
 import type { FactionWorldRuntimeState } from '../../systems/factionWorldState';
 import type { ReactiveEventId } from '../../data/reactiveEvents';
 import type { CrucibleRunSavePayload } from '../crucibleEndgameTypes';
-import type { SquadAllyRunState } from '../../systems/squadAllySystem';
+import type { SquadAllyRunState } from '../../systems/squadAllyTypes';
 import type { FallenEchoRunState } from '../../systems/fallenEchoSystem';
 import type { Act1RoomsRunState } from '../../systems/act1RoomsSystem';
 

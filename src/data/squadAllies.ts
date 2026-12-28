@@ -72,6 +72,22 @@ export const TEO_SATCHEL_CHARGE = {
   stunSec: 0.6,
 } as const;
 
+/** How much an ally takes, and how long there is to get to it once it falls. */
+export const SQUAD_ALLY_WOUND_RULES = {
+  maxAguante: 6,
+  reviveAguante: 3,
+  hitInvulnSec: 0.8,
+  /** An enemy goes for the ally only below this share of its distance to the nearest player. */
+  targetDistanceRatio: 0.7,
+  retireSec: 8,
+  coverSec: 2.5,
+  coverRadiusPx: 90,
+  /** How long a hit stops the one who covers. */
+  coverHitPauseSec: 0.5,
+  /** The radio opens the run first: a line said earlier would push the briefing out of the queue. */
+  returnLineDelaySec: 1,
+} as const;
+
 export const SQUAD_BREACH_DECISION = {
   nodeId: 'act1_bastion_gate_breach',
   title: 'La Puerta del Bastión',

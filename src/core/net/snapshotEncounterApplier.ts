@@ -6,6 +6,7 @@ import type { AdaptiveInterpolator } from '../../engine/net/netInterpolation';
 import { createDefaultFallenEchoRunState } from '../../systems/fallenEchoSystem';
 import { resolveEnemyFaction } from '../../systems/corpseRising';
 import { createSquadAllyEntity } from '../../systems/squadAllySystem';
+import { createSquadAllyWound } from '../../systems/squadAllyTypes';
 import { ensureEchoNamesRunState } from '../../systems/echoNamesSystem';
 import type { NetWorldSnapshot } from '../types';
 import type { World } from '../World';
@@ -72,6 +73,8 @@ function applySquadAlly(
   world.runtime.squadAlly = {
     ...rest,
     activeAlly: ally,
+    // Who is blocked and which line is pending stay with the host.
+    wound: { ...createSquadAllyWound(), ...net.wound, returnLinePending: false },
     pendingCharges: pendingCharges.map((c) => ({ ...c })),
     // The breach vote is resolved by the host; guests never open it themselves.
     decisionPromptPending: false,

@@ -14,6 +14,8 @@ export interface NarrativeMemory {
   highestRiftPressureSeen: number;
   savedAllies: string[];
   fallenAllies: string[];
+  /** Allies that retired hurt. Each one keeps the bandage until it finishes a run without retiring again. */
+  bandagedAllies: string[];
   /** Story facts (`StoryFactId`); write them through `recordStoryFact`. */
   facts: string[];
   /** Echoes whose name the player has learned. */
@@ -32,6 +34,7 @@ export function createDefaultNarrativeMemory(): NarrativeMemory {
     highestRiftPressureSeen: 0,
     savedAllies: [],
     fallenAllies: [],
+    bandagedAllies: [],
     facts: [],
     knownNames: [],
     restedNames: [],
@@ -58,6 +61,7 @@ export function sanitizeNarrativeMemory(raw: unknown): NarrativeMemory {
     highestRiftPressureSeen: count(r.highestRiftPressureSeen),
     savedAllies: stringList(r.savedAllies),
     fallenAllies: stringList(r.fallenAllies),
+    bandagedAllies: stringList(r.bandagedAllies),
     facts: stringList(r.facts),
     knownNames: stringList(r.knownNames),
     restedNames: stringList(r.restedNames),

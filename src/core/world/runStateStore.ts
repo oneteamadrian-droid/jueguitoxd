@@ -26,7 +26,7 @@ import type { AtmosphereRuntimeState } from '../../systems/atmosphereAndCamera';
 import type { DiegeticOnboardingRuntime } from '../../systems/diegeticOnboarding';
 import type { VoltaicTerrainRuntimeState } from '../../systems/voltaicTerrainSystem';
 import type { VoltaicCombatRuntimeState } from '../../systems/enemyAI/voltaicCombatAI';
-import type { SquadAllyRunState } from '../../systems/squadAllySystem';
+import type { SquadAllyRunState } from '../../systems/squadAllyTypes';
 import type { FallenEchoRunState } from '../../systems/fallenEchoSystem';
 import type { Act1RoomsRunState } from '../../systems/act1RoomsSystem';
 import type { ActiveReloadState } from '../../systems/activeReload';

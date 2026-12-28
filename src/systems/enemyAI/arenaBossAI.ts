@@ -386,7 +386,7 @@ function releaseArenaBossAttack(world: World, boss: EnemyEntity, player: PlayerE
         world.spawnFloatingText(boss.x, boss.y - 34, '⛨ RAYO BLOQUEADO POR PILAR', '#38bdf8', 'callout', 1.0);
       } else {
         const dur = scheduleFairT2ImpactDelay(world, 0.72, boss.id);
-        world.bossBeams.push({ id: world.allocId(), x1: boss.x, y1: boss.y, x2: endX, y2: endY, width: 32, timer: dur, maxTimer: dur, damage: 2, color: '#f97316', telegraphTier: 'T2', isHeavyTelegraph: true, label: 'Rayo Fundido del Crisol' });
+        world.bossBeams.push({ id: world.allocId(), x1: boss.x, y1: boss.y, x2: endX, y2: endY, width: 32, timer: dur, maxTimer: dur, damage: 2, color: '#f97316', telegraphTier: 'T2', isHeavyTelegraph: true, label: 'Rayo Fundido del Crisol', fromBoss: true });
       }
     } else if (boss.bossPhase === 3) {
       boss.vx = Math.cos(angleToPlayer) * 420; boss.vy = Math.sin(angleToPlayer) * 420;
@@ -401,7 +401,7 @@ function releaseArenaBossAttack(world: World, boss: EnemyEntity, player: PlayerE
     } else {
       for (let k = -2; k <= 2; k++) {
         const ang = boss.telegraphAngle + k * 0.22;
-        world.spawnProjectile({ owner: 'enemy', kind: 'bolt', x: boss.x, y: boss.y, vx: Math.cos(ang) * 430, vy: Math.sin(ang) * 430, radius: 7, damage: 1, damageAmount: 1, maxLife: 1.6, pierceLeft: 0, color: '#f97316' });
+        world.spawnProjectile({ owner: 'enemy', kind: 'bolt', x: boss.x, y: boss.y, vx: Math.cos(ang) * 430, vy: Math.sin(ang) * 430, radius: 7, damage: 1, damageAmount: 1, maxLife: 1.6, pierceLeft: 0, color: '#f97316', fromBoss: true });
       }
     }
   } else if (tier === 'T3') {
@@ -410,12 +410,12 @@ function releaseArenaBossAttack(world: World, boss: EnemyEntity, player: PlayerE
     for (let k = 0; k < 2; k++) {
       const ang = boss.telegraphAngle + k * 0.42;
       const fairDur = scheduleFairT2ImpactDelay(world, 0.72 + k * 0.36, boss.id);
-      world.bossBeams.push({ id: world.allocId(), x1: boss.x, y1: boss.y, x2: boss.x + Math.cos(ang) * 680, y2: boss.y + Math.sin(ang) * 680, width: 26, timer: fairDur, maxTimer: fairDur, damage: 2, color: '#38bdf8', telegraphTier: 'T2', isHeavyTelegraph: true, label: 'Lanza Radial de Marea' });
+      world.bossBeams.push({ id: world.allocId(), x1: boss.x, y1: boss.y, x2: boss.x + Math.cos(ang) * 680, y2: boss.y + Math.sin(ang) * 680, width: 26, timer: fairDur, maxTimer: fairDur, damage: 2, color: '#38bdf8', telegraphTier: 'T2', isHeavyTelegraph: true, label: 'Lanza Radial de Marea', fromBoss: true });
     }
   } else {
     for (let k = -1; k <= 1; k++) {
       const ang = boss.telegraphAngle + k * 0.26;
-      world.spawnProjectile({ owner: 'enemy', kind: 'bolt', x: boss.x, y: boss.y, vx: Math.cos(ang) * 420, vy: Math.sin(ang) * 420, radius: 7, damage: 1, damageAmount: 1, bouncesLeft: 1, maxLife: 2.0, pierceLeft: 0, color: '#38bdf8' });
+      world.spawnProjectile({ owner: 'enemy', kind: 'bolt', x: boss.x, y: boss.y, vx: Math.cos(ang) * 420, vy: Math.sin(ang) * 420, radius: 7, damage: 1, damageAmount: 1, bouncesLeft: 1, maxLife: 2.0, pierceLeft: 0, color: '#38bdf8', fromBoss: true });
     }
     const nCfg = NEW_ARCHETYPE_PARAMS.nullSentinel;
     world.runtime.nullRings.push({ id: world.allocId(), enemyId: boss.id, x: boss.x, y: boss.y, radius: boss.radius + 10, maxRadius: nCfg.ringMaxRadiusPx, speed: nCfg.ringSpeedPxPerSec, thickness: nCfg.ringThicknessPx, hitSlots: [] });

@@ -6,7 +6,7 @@ import type { RelicId } from '../../data/relics';
 import type { CatalystId, RunFantasyId } from '../../data/runFantasies';
 import type { SquadAllyId } from '../../data/squadAllies';
 import type { FallenEchoSatchelCharge } from '../../systems/fallenEchoSystem';
-import type { SquadAllyEntity, SquadAllyRunState } from '../../systems/squadAllySystem';
+import type { NetSquadAllyWound, SquadAllyEntity, SquadAllyRunState } from '../../systems/squadAllyTypes';
 import type { NetPlayerSynergyState } from '../../systems/synergyEvaluator';
 import type { FloatingTextCategory } from '../floatingTextTypes';
 import type {
@@ -130,6 +130,7 @@ export type CombatPresentationFxType =
   | 'ally_shield_block'
   | 'ally_charge'
   | 'ally_blast'
+  | 'ally_hit' | 'ally_wounded' | 'ally_revived' | 'ally_retired'
   | 'echo_shield'
   | 'echo_shield_block'
   | 'echo_charge'
@@ -242,7 +243,8 @@ export interface NetActiveAffixVisual {
 }
 
 /** Host-authoritative squad ally state (movement velocity and prompt flags stay on the host). */
-export interface NetSquadAllyState extends Omit<SquadAllyRunState, 'activeAlly' | 'decisionPromptPending'> {
+export interface NetSquadAllyState extends Omit<SquadAllyRunState, 'activeAlly' | 'decisionPromptPending' | 'wound'> {
+  wound: NetSquadAllyWound;
   activeAlly: Pick<
     SquadAllyEntity,
     'id' | 'x' | 'y' | 'facing' | 'bobPhase' | 'actionCooldown' | 'shieldPulseTimer' | 'shieldPulseAngle'
