@@ -1,0 +1,434 @@
+import assert from 'node:assert/strict';
+import test, { afterEach, beforeEach } from 'node:test';
+import { PROTOCOL_VERSION } from '../../serverMultiplayer';
+import { beginStageExpedition } from '../core/expedition/stageRoomPersistence';
+import { EventBus } from '../engine/EventBus';
+import type { PointerState } from '../engine/InputManager';
+import { NET_PROTOCOL_VERSION } from '../engine/net/netProtocol';
+import { SnapshotDeltaDecoder, SnapshotDeltaEncoder } from '../engine/net/netSnapshotCodec';
+import { SeededRng } from '../engine/SeededRng';
+import {
+  deterministicBreathJitter,
+  MAREA_BREATH_RULES,
+  playMareaCombatBreathSfx,
+  resetMareaBreathScheduler,
+  syncMareaBreathAudioFrame,
+  type MareaBreathAudioTarget,
+  type MareaBreathMode,
+} from '../engine/audio/sfxMareaBreath';
+import type { AudioBusContext } from '../engine/audio/audioUtils';
+import { hasStoryFact } from '../core/narrative/storyFacts';
+import { applyNetSnapshot, ClientMirrorState } from '../core/net/snapshotApplier';
+import { buildNetSnapshot } from '../core/net/snapshotSerializer';
+import { decodeMareaRankWire, encodeMareaRankWire } from '../core/net/mareaRankNetCodec';
+import { applyRunSuspendSave, captureRunSuspendSave } from '../core/save/runSaveSerializer';
+import { createDefaultWorldSaveV2, getNarrativeMemory, resetWorldSaveV2CacheForTest } from '../core/save/worldSaveStore';
+import { createRunSessionState } from '../core/world/runStateStore';
+import { finalizeEnemyDeath } from '../core/world/worldEnemyDeath';
+import type { EnemyArchetype, EnemyEntity, GameEvents } from '../core/types';
+import { World } from '../core/World';
+import { ANUDADO_CALLOUTS, assignMareaRanksDeterministic, MAREA_MORALE_RULES } from '../data/mareaRanks';
+import { createEnemy } from '../entities/Enemy';
+import { isRoomPacified } from './corpseRising';
+import { updateEnemyAISystem } from './EnemyAISystem';
+import { resolveEnemyTarget } from './enemyAI/enemyAITactics';
+import { forceUpdateSquadTacticsBrain, getEnemySquadOrder } from './enemyAI/squadTacticsBrain';
+import {
+  assignRoomMareaRanks,
+  isEnemyHesitating,
+  isEnemySurrendered,
+  isMareaDefensiveOrderActive,
+  isMareaUnisonActive,
+  updateMareaMoraleSystem,
+} from './mareaMorale';
+import { claimScreenText, resetScreenClarityForTest } from './screenClarity';
+
+beforeEach(() => resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1)));
+afterEach(() => resetWorldSaveV2CacheForTest(null));
+
+const idlePointer: PointerState = {
+  screenX: 0,
+  screenY: 0,
+  worldX: 500,
+  worldY: 360,
+  inside: false,
+  primaryHeld: false,
+  secondaryHeld: false,
+};
+
+function makeWorld(seed: string, roomNumber = 1): World {
+  const world = new World(new EventBus<GameEvents>(), seed);
+  world.resetRun(seed, false, roomNumber);
+  world.enemies = [];
+  world.runtime.risingCorpses = [];
+  world.runtime.mareaMorale = null;
+  world.room.roomNumber = roomNumber;
+  world.room.isBossRoom = false;
+  world.room.isBonusRoom = false;
+  world.room.isEliteRoom = false;
+  world.player.x = 220;
+  world.player.y = 360;
+  return world;
+}
+
+function addFoe(
+  world: World,
+  archetype: EnemyArchetype,
+  x: number,
+  y: number,
+  patch: Partial<EnemyEntity> = {},
+): EnemyEntity {
+  const e = createEnemy(world.allocId(), archetype, { x, y }, 1, new SeededRng(`${world.seed}:foe:${x}:${y}`), {
+    noHpBloat: true,
+  });
+  Object.assign(e, patch);
+  world.enemies.push(e);
+  return e;
+}
+
+test('1) Deterministic rank assignment per seed excludes bosses, machines, Resonantes, Levantados, and Truce actors', () => {
+  const buildSquad = (seed: string, roomNumber: number, elite = false) => {
+    const w = makeWorld(seed, roomNumber);
+    w.room.isEliteRoom = elite;
+    addFoe(w, 'censor', 500, 260);
+    addFoe(w, 'aegis_lancer', 560, 260);
+    addFoe(w, 'phase_stalker', 620, 260);
+    addFoe(w, 'feinter', 680, 260);
+    addFoe(w, 'sniper', 740, 260);
+    // Excluded actors:
+    const boss = addFoe(w, 'boss', 400, 200, { isBoss: true });
+    const machine = addFoe(w, 'swarmer', 440, 200);
+    const resonante = addFoe(w, 'resonante_repetidor', 480, 200, { faction: 'levantado' });
+    const levantado = addFoe(w, 'feinter', 520, 200, { faction: 'levantado', risenFromCorpseId: 77 });
+    const truceActor = addFoe(w, 'feinter', 560, 200, {
+      truceHold: { faceX: 200, faceY: 200, gesture: 'none', unarmed: false, fade: 1 },
+    });
+    const fallenEcho = addFoe(w, 'feinter', 600, 200, { faction: 'levantado', fallenEchoAllyId: 'ilsa' });
+    assignRoomMareaRanks(w);
+    return { w, excluded: [boss, machine, resonante, levantado, truceActor, fallenEcho] };
+  };
+
+  const a = buildSquad('MAREA-SEED-1', 4);
+  const b = buildSquad('MAREA-SEED-1', 4);
+  assert.deepEqual(
+    a.w.enemies.map((e) => e.mareaRank),
+    b.w.enemies.map((e) => e.mareaRank),
+    'same seed must assign identical ranks',
+  );
+  for (const ex of a.excluded) {
+    assert.equal(ex.mareaRank, undefined, `${ex.archetype} must never receive a Marea rank`);
+  }
+
+  const ranks = a.w.enemies.map((e) => e.mareaRank).filter(Boolean);
+  assert.equal(ranks.filter((r) => r === 'acompasador').length, 1);
+  assert.equal(ranks.filter((r) => r === 'anudado').length, 1);
+  assert.equal(ranks.filter((r) => r === 'mudo').length, 1);
+  assert.equal(ranks.filter((r) => r === 'orillero').length, 2);
+
+  // Room 1 non-elite: only Acompasador + Orilleros (no Anudado, no Mudo)
+  const r1 = buildSquad('MAREA-R1', 1, false);
+  const r1Ranks = r1.w.enemies.map((e) => e.mareaRank).filter(Boolean);
+  assert.equal(r1Ranks.filter((r) => r === 'acompasador').length, 1);
+  assert.equal(r1Ranks.filter((r) => r === 'anudado').length, 0);
+  assert.equal(r1Ranks.filter((r) => r === 'mudo').length, 0);
+  assert.equal(r1Ranks.filter((r) => r === 'orillero').length, 4);
+
+  // Room 2 elite: Acompasador + Mudo + Orilleros (no Anudado since room < 3)
+  const r2Elite = buildSquad('MAREA-R2E', 2, true);
+  const r2Ranks = r2Elite.w.enemies.map((e) => e.mareaRank).filter(Boolean);
+  assert.equal(r2Ranks.filter((r) => r === 'acompasador').length, 1);
+  assert.equal(r2Ranks.filter((r) => r === 'anudado').length, 0);
+  assert.equal(r2Ranks.filter((r) => r === 'mudo').length, 1);
+
+  // < 2 eligible soldiers: no ranks assigned
+  const solo = makeWorld('MAREA-SOLO', 4);
+  const lone = addFoe(solo, 'feinter', 500, 300);
+  assert.equal(assignMareaRanksDeterministic(solo.enemies, new SeededRng('solo'), { roomNumber: 4, isEliteEncounter: false }), 0);
+  assert.equal(lone.mareaRank, undefined);
+});
+
+test('2) Acompasador holds defensive order at >=50% losses; its death triggers 0.6s hesitation then Orillero surrender without blocking room clear', () => {
+  const world = makeWorld('MAREA-MORALE', 2);
+  const acomp = addFoe(world, 'censor', 540, 360, { mareaRank: 'acompasador', mareaMorale: { phase: 'steady', hesitationTimer: 0 } });
+  const o1 = addFoe(world, 'feinter', 400, 360, { mareaRank: 'orillero', mareaMorale: { phase: 'steady', hesitationTimer: 0 } });
+  const o2 = addFoe(world, 'feinter', 460, 420, { mareaRank: 'orillero', mareaMorale: { phase: 'steady', hesitationTimer: 0 } });
+  const o3 = addFoe(world, 'feinter', 500, 300, { mareaRank: 'orillero', mareaMorale: { phase: 'steady', hesitationTimer: 0 } });
+
+  updateMareaMoraleSystem(world, 0.05);
+  assert.equal(isMareaUnisonActive(world), true);
+  assert.equal(isMareaDefensiveOrderActive(world), false);
+
+  // Kill 2 of 4 living Marea (50% losses) while Acompasador lives -> defensive spacing order activates
+  finalizeEnemyDeath(world, o2, 999, 1, 0);
+  finalizeEnemyDeath(world, o3, 999, 1, 0);
+  updateMareaMoraleSystem(world, 0.05);
+  assert.equal(isMareaUnisonActive(world), true);
+  assert.equal(isMareaDefensiveOrderActive(world), true);
+  forceUpdateSquadTacticsBrain(world);
+  const order = getEnemySquadOrder(world, o1.id);
+  assert.ok(order && order.coverState === 'seeking', 'surviving Orillero shifts to defensive cover/retreat spacing');
+  assert.ok(Math.hypot(order.desiredX - world.player.x, order.desiredY - world.player.y) >= 240);
+
+  // Kill Acompasador -> unison breaks immediately and surviving Orillero hesitates for 0.6s
+  o1.attackState = 'windup';
+  o1.hasAttackToken = true;
+  world.activeAttackTokens = 1;
+  finalizeEnemyDeath(world, acomp, 999, 1, 0);
+  assert.equal(isMareaUnisonActive(world), false);
+  assert.equal(isEnemyHesitating(o1), true);
+  assert.equal(o1.attackState, 'idle');
+  assert.equal(o1.hasAttackToken, false);
+  assert.ok(Math.abs((o1.mareaMorale?.hesitationTimer ?? 0) - MAREA_MORALE_RULES.hesitationSec) < 1e-6);
+
+  // During 0.6s hesitation, Orillero does not surrender yet
+  updateMareaMoraleSystem(world, 0.3);
+  assert.equal(isEnemyHesitating(o1), true);
+  assert.equal(isEnemySurrendered(o1), false);
+
+  // After hesitation ends and next 0.5s check ticks, isolated Orillero (<=2 hostiles) surrenders
+  updateMareaMoraleSystem(world, 0.35);
+  assert.equal(isEnemyHesitating(o1), false);
+  updateMareaMoraleSystem(world, 0.5);
+  assert.equal(isEnemySurrendered(o1), true);
+
+  // Surrendered Orillero does not attack, does not block room clear, and does not count as living enemy
+  assert.equal(world.livingEnemyCount(), 0);
+  assert.equal(isRoomPacified(world), true);
+
+  // Also verify HP <= 35% surrender even with > 2 hostiles remaining once unison is broken
+  const wHp = makeWorld('MAREA-HP', 2);
+  const low = addFoe(wHp, 'feinter', 480, 360, { mareaRank: 'orillero', mareaMorale: { phase: 'steady', hesitationTimer: 0 } });
+  addFoe(wHp, 'feinter', 540, 360, { mareaRank: 'orillero', mareaMorale: { phase: 'steady', hesitationTimer: 0 } });
+  addFoe(wHp, 'feinter', 600, 360, { mareaRank: 'orillero', mareaMorale: { phase: 'steady', hesitationTimer: 0 } });
+  low.hp = Math.floor(low.maxHp * 0.35);
+  updateMareaMoraleSystem(wHp, 0.5);
+  assert.equal(isEnemySurrendered(low), true, 'Orillero at <=35% HP surrenders without unison even with 3 hostiles');
+});
+
+test('3) Shooting a surrendered Orillero silently records marea.surrender.shot (zero HUD notice) and leaves a Rift corpse only if killed', () => {
+  // Room 4 is a Rift room
+  const world = makeWorld('MAREA-FACT', 4);
+  const surrendered = addFoe(world, 'feinter', 500, 360, {
+    mareaRank: 'orillero',
+    mareaMorale: { phase: 'surrendered', hesitationTimer: 0 },
+  });
+
+  assert.equal(hasStoryFact(getNarrativeMemory(), 'marea.surrender.shot'), false);
+  assert.equal(world.runtime.risingCorpses.length, 0, 'living surrendered Orillero leaves no beating corpse');
+  assert.equal(isRoomPacified(world), true);
+
+  world.floatingTexts.clear();
+  finalizeEnemyDeath(world, surrendered, 999, 1, 0);
+
+  assert.equal(hasStoryFact(getNarrativeMemory(), 'marea.surrender.shot'), true);
+  let activeTexts = 0;
+  world.floatingTexts.forEachActive(() => { activeTexts += 1; });
+  assert.equal(activeTexts, 0, 'executing a surrendered Orillero emits zero HUD/floating moral text');
+  assert.equal(world.runtime.risingCorpses.length, 1, 'actually killing a surrendered Orillero in a Rift room leaves a beating corpse');
+});
+
+test('4) Anudado never surrenders and emits verbatim ancestor callout (8s CD, screenClarity gated); Mudo holds breath and punishes Orillero within 220px', () => {
+  resetScreenClarityForTest();
+  try {
+    const world = makeWorld('MAREA-VET', 4);
+    const anudado = addFoe(world, 'aegis_lancer', 420, 360, {
+      mareaRank: 'anudado',
+      mareaMorale: { phase: 'steady', hesitationTimer: 0 },
+    });
+    const mudo = addFoe(world, 'lancer', 520, 360, {
+      mareaRank: 'mudo',
+      mareaMorale: { phase: 'steady', hesitationTimer: 0 },
+    });
+    anudado.hp = 1;
+    mudo.hp = 1;
+
+    // Neither Anudado nor Mudo ever hesitates or surrenders, even at 1 HP with no Acompasador
+    updateMareaMoraleSystem(world, 1.0);
+    assert.equal(isEnemySurrendered(anudado), false);
+    assert.equal(isEnemySurrendered(mudo), false);
+
+    // Anudado callout suppressed while screen text owner is busy
+    claimScreenText('radio', true);
+    anudado.attackState = 'idle';
+    anudado.attackCooldown = 0;
+    world.roomElapsedTime = 2;
+    updateEnemyAISystem(world, idlePointer, 0.05);
+    const voicesBusy: string[] = [];
+    world.floatingTexts.forEachActive((ft) => { if (ft.category === 'voice') voicesBusy.push(ft.text); });
+    assert.equal(voicesBusy.length, 0, 'callout suppressed when screen text is claimed');
+
+    // Free screen text -> Anudado emits one of the 4 verbatim ancestor callouts on starting windup
+    claimScreenText('radio', false);
+    anudado.attackState = 'idle';
+    anudado.attackCooldown = 0;
+    updateEnemyAISystem(world, idlePointer, 0.05);
+    const voices: string[] = [];
+    world.floatingTexts.forEachActive((ft) => { if (ft.category === 'voice') voices.push(ft.text); });
+    assert.equal(voices.length, 1);
+    assert.ok(ANUDADO_CALLOUTS.includes(voices[0]), `unexpected callout: ${voices[0]}`);
+
+    // 8s room-wide cooldown prevents immediate repeat
+    world.floatingTexts.clear();
+    anudado.attackState = 'idle';
+    anudado.attackCooldown = 0;
+    updateEnemyAISystem(world, idlePointer, 0.05);
+    let repeatVoices = 0;
+    world.floatingTexts.forEachActive((ft) => { if (ft.category === 'voice') repeatVoices += 1; });
+    assert.equal(repeatVoices, 0, 'Anudado callout obeys 8s room cooldown');
+
+    // Mudo target priority: surrendered Orillero > 220px is ignored; <= 220px is prioritized over player
+    const farOrillero = addFoe(world, 'feinter', mudo.x + 260, mudo.y, {
+      mareaRank: 'orillero',
+      mareaMorale: { phase: 'surrendered', hesitationTimer: 0 },
+    });
+    assert.equal(resolveEnemyTarget(world, mudo).slot, world.player.slot, 'beyond 220px Mudo still targets player');
+
+    farOrillero.x = mudo.x + 90;
+    farOrillero.y = mudo.y;
+    const punishTarget = resolveEnemyTarget(world, mudo);
+    assert.equal(punishTarget.slot, -1, 'within 220px Mudo targets surrendered Orillero');
+    assert.equal(punishTarget.x, farOrillero.x);
+
+    // Step Mudo punishment -> 0.35s silence telegraph -> lunge kills Orillero WITHOUT recording player conduct fact
+    mudo.attackState = 'idle';
+    mudo.attackCooldown = 0;
+    farOrillero.hp = 10;
+    updateEnemyAISystem(world, idlePointer, 0.05);
+    assert.ok((mudo.mareaMorale?.mudoSilenceTimer ?? 0) > 0, 'Mudo arms 0.35s silence telegraph before lunge');
+    for (let i = 0; i < 40 && !farOrillero.dying; i++) {
+      updateEnemyAISystem(world, idlePointer, 0.04);
+    }
+    assert.equal(farOrillero.dying, true, 'Mudo punishes and kills nearby surrendered Orillero');
+    assert.equal(hasStoryFact(getNarrativeMemory(), 'marea.surrender.shot'), false, 'Mudo punishment kill does not blame player');
+  } finally {
+    resetScreenClarityForTest();
+  }
+});
+
+test('5) Audio breath cue runs unison vs broken rhythm, cuts for Mudo silence, and is headless no-op safe', () => {
+  // Headless no-op safety of direct DSP helper
+  const emptyBus: AudioBusContext = {
+    ctx: null,
+    sfxGain: null,
+    musicGain: null,
+    delaySend: null,
+    noiseBuffer: null,
+    muted: false,
+    musicMuted: false,
+    pitchScale: 1,
+  };
+  assert.doesNotThrow(() => playMareaCombatBreathSfx(emptyBus, 0, 0, 0, 'unison'));
+  assert.doesNotThrow(() => playMareaCombatBreathSfx(emptyBus, 1, 1, 0.3, 'broken'));
+
+  const world = makeWorld('MAREA-AUDIO', 2);
+  const acomp = addFoe(world, 'censor', 480, 360, { mareaRank: 'acompasador', mareaMorale: { phase: 'steady', hesitationTimer: 0 } });
+  const o1 = addFoe(world, 'feinter', 540, 360, { mareaRank: 'orillero', mareaMorale: { phase: 'steady', hesitationTimer: 0 } });
+  const mudo = addFoe(world, 'lancer', 600, 360, { mareaRank: 'mudo', mareaMorale: { phase: 'steady', hesitationTimer: 0 } });
+  updateMareaMoraleSystem(world, 0.05);
+
+  const plays: Array<{ x: number; note: 0 | 1; mode: MareaBreathMode; isMudo?: boolean }> = [];
+  let cuts = 0;
+  const target: MareaBreathAudioTarget = {
+    playMareaBreath: (x, note, _voice, mode, isMudo) => { plays.push({ x, note, mode, isMudo }); },
+    cutMudoBreath: () => { cuts += 1; },
+  };
+
+  resetMareaBreathScheduler(world);
+  // First unison inhale + exhale within 3.6s cycle
+  syncMareaBreathAudioFrame(world, target, 0.1, true);
+  assert.ok(plays.length >= 2 && plays.every((p) => p.mode === 'unison' && p.note === 0));
+  syncMareaBreathAudioFrame(world, target, MAREA_BREATH_RULES.exhaleOffsetSec, true);
+  assert.ok(plays.some((p) => p.mode === 'unison' && p.note === 1));
+
+  // Mudo silence cuts breath cleanly
+  mudo.mareaMorale!.mudoSilenceTimer = MAREA_MORALE_RULES.mudoSilenceSec;
+  syncMareaBreathAudioFrame(world, target, 0.05, true);
+  assert.equal(cuts, 1);
+
+  // Breaking unison switches Orilleros to staggered broken mode
+  plays.length = 0;
+  finalizeEnemyDeath(world, acomp, 999, 1, 0);
+  assert.equal(isMareaUnisonActive(world), false);
+  for (let i = 0; i < 20; i++) {
+    syncMareaBreathAudioFrame(world, target, 0.1, true);
+  }
+  assert.ok(plays.some((p) => p.mode === 'broken'), 'broken unison plays staggered lower-volume breaths');
+  assert.ok(Math.abs(deterministicBreathJitter(o1.id, 0)) <= MAREA_BREATH_RULES.brokenJitterMaxSec);
+
+  // Boss room mutes combat Marea breath
+  plays.length = 0;
+  world.room.isBossRoom = true;
+  syncMareaBreathAudioFrame(world, target, 0.2, true);
+  assert.equal(plays.length, 0);
+});
+
+test('6) Pre-PR save resumes cleanly without rank/surrender fields; co-op v1.4 snapshot/protocol round-trip replicates rank and surrender', () => {
+  assert.equal(NET_PROTOCOL_VERSION, '1.4');
+  assert.equal(PROTOCOL_VERSION, NET_PROTOCOL_VERSION);
+
+  // Save/resume: pre-PR save lacking mareaRank/mareaMorale/runtime.mareaMorale
+  const solo = makeWorld('MAREA-SAVE', 4);
+  beginStageExpedition(solo, 'act_1', 1);
+  solo.enemies = [];
+  solo.room.roomNumber = 4;
+  const ranked = addFoe(solo, 'feinter', 500, 360, {
+    mareaRank: 'orillero',
+    mareaMorale: { phase: 'surrendered', hesitationTimer: 0 },
+  });
+  const session = createRunSessionState();
+  const captured = captureRunSuspendSave(solo, session, 'room_entry', 1000);
+  assert.ok(captured, 'solo run save should capture');
+
+  // Post-PR save preserves rank and surrendered state
+  const resumedPost = new World(new EventBus<GameEvents>(), 'MAREA-SAVE');
+  applyRunSuspendSave(resumedPost, captured);
+  assert.equal(resumedPost.enemies[0]?.mareaRank, 'orillero');
+  assert.equal(isEnemySurrendered(resumedPost.enemies[0]!), true);
+
+  // Simulate pre-PR save by stripping new fields
+  const prePr = JSON.parse(JSON.stringify(captured)) as typeof captured;
+  delete (prePr.world.enemies[0] as Partial<EnemyEntity>).mareaRank;
+  delete (prePr.world.enemies[0] as Partial<EnemyEntity>).mareaMorale;
+  delete (prePr.world.runtime as Partial<typeof prePr.world.runtime>).mareaMorale;
+
+  const resumedPre = new World(new EventBus<GameEvents>(), 'MAREA-SAVE');
+  applyRunSuspendSave(resumedPre, prePr);
+  assert.equal(resumedPre.enemies[0]?.mareaRank, undefined);
+  assert.equal(isEnemySurrendered(resumedPre.enemies[0]!), false);
+  assert.equal(resumedPre.runtime.mareaMorale, null);
+
+  // Codec direct round-trip
+  const wire = encodeMareaRankWire({ rank: 'mudo', mudoSilence: true });
+  assert.deepEqual(decodeMareaRankWire(wire), { marea: { rank: 'mudo', mudoSilence: true } });
+
+  // Full co-op host -> wire -> guest round-trip
+  const host = makeWorld('MAREA-COOP', 4);
+  host.netRole = 'host';
+  const hAcomp = addFoe(host, 'censor', 440, 320, { mareaRank: 'acompasador', mareaMorale: { phase: 'steady', hesitationTimer: 0 } });
+  const hOril = addFoe(host, 'feinter', 500, 320, { mareaRank: 'orillero', mareaMorale: { phase: 'surrendered', hesitationTimer: 0 } });
+  const hMudo = addFoe(host, 'lancer', 560, 320, { mareaRank: 'mudo', mareaMorale: { phase: 'steady', hesitationTimer: 0, mudoSilenceTimer: 0.35 } });
+  void ranked;
+
+  const guest = new World(new EventBus<GameEvents>(), 'MAREA-COOP');
+  guest.localSlot = 1;
+  guest.netRole = 'client';
+  guest.resetRun('MAREA-COOP', false);
+  guest.enterClientMirror();
+
+  const encoder = new SnapshotDeltaEncoder();
+  const decoder = new SnapshotDeltaDecoder();
+  const mirror = new ClientMirrorState();
+  const snap = buildNetSnapshot(host, { tick: 10, phase: 'playing', roomSerial: 1, modalSecondsLeft: 0, fx: [] });
+  const decoded = decoder.decode(JSON.parse(JSON.stringify(encoder.encode(snap))));
+  applyNetSnapshot(guest, decoded, mirror, 1000);
+
+  const gAcomp = guest.enemies.find((e) => e.id === hAcomp.id);
+  const gOril = guest.enemies.find((e) => e.id === hOril.id);
+  const gMudo = guest.enemies.find((e) => e.id === hMudo.id);
+  assert.equal(gAcomp?.mareaRank, 'acompasador');
+  assert.equal(gOril?.mareaRank, 'orillero');
+  assert.equal(isEnemySurrendered(gOril!), true);
+  assert.equal(gMudo?.mareaRank, 'mudo');
+  assert.ok((gMudo?.mareaMorale?.mudoSilenceTimer ?? 0) > 0);
+  assert.equal(isMareaUnisonActive(guest), true);
+});

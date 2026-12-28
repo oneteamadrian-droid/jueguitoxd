@@ -14,6 +14,7 @@ import {
 } from '../types';
 import type { World } from '../World';
 import { buildNetPlayerAmmo } from './ammoNetSync';
+import { buildNetEnemyMarea } from './mareaRankNetCodec';
 
 /** Rounds to 1 decimal (keeps the JSON small: positions do not need more precision on screen). */
 const r1 = (n: number): number => Math.round(n * 10) / 10;
@@ -229,6 +230,7 @@ export function buildNetSnapshot(
             }
           : {}),
         ...(e.risenFromCorpseId !== undefined ? { risenFromCorpseId: e.risenFromCorpseId } : {}),
+        ...buildNetEnemyMarea(e),
         ...(e.echoName
           ? { echoName: { ...e.echoName, waverRemaining: r2(e.echoName.waverRemaining), recognizeSec: r2(e.echoName.recognizeSec) } }
           : {}),

@@ -1,5 +1,6 @@
 /** Sides of the war as data of each actor, and the bodies that are about to change side. */
 import type { EnemyArchetype } from './types';
+import type { MareaMoraleState, MareaRank } from '../data/mareaRanks';
 
 /** Pact: players and allies. Tide: living enemies. Levantados: risen bodies, Resonantes and echoes. */
 export type ActorFaction = 'pacto' | 'marea' | 'levantado';
@@ -41,6 +42,10 @@ export interface EnemyFactionState extends FactionMember {
   risenAs?: RisenPerson;
   truceHold?: TruceHold;
   truceGrab?: TruceGrab;
+  /** Living humanoid Marea rank (`data/mareaRanks.ts`). Absent on bosses, machines, Levantados, and pre-PR saves. */
+  mareaRank?: MareaRank;
+  /** Morale, hesitation, surrender, and Mudo telegraph runtime state (`systems/mareaMorale.ts`). */
+  mareaMorale?: MareaMoraleState;
 }
 
 /** A body that beats. Its id is that of the enemy that died. */

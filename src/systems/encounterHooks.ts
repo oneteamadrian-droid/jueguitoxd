@@ -10,6 +10,7 @@ import { onEnemyKilledRpgAndAffix, updateExtendedEliteAffixTick } from '../core/
 import { ensureSafeSpawnClearance } from './encounterDirector';
 import { assignActiveEliteAffix, rollActiveEliteAffix, rollStage3PairedClassicAffix } from './enemyAI/eliteActiveAffixes';
 import { stackExtraEliteAffixes } from './riftPressureRuntime';
+import { assignReinforcementMareaRank } from './mareaMorale';
 import { evaluateBossPhaseTransition } from './enemyAI/enemyBossAI';
 
 export function resetEncounterRuntime(world: World, mutator: RoomMutatorId): void {
@@ -214,6 +215,7 @@ export function spawnAmbushSecondWave(world: World): void {
     });
     if (activeAffix) assignActiveEliteAffix(spawned, activeAffix);
     stackExtraEliteAffixes(world, spawned);
+    assignReinforcementMareaRank(world, spawned);
     world.enemies.push(spawned);
     world.spawnShockwave(pos.x, pos.y, 54, '#f59e0b', 0.28);
   }

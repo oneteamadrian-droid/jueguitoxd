@@ -10,6 +10,7 @@ import { createSquadAllyWound } from '../../systems/squadAllyTypes';
 import { ensureEchoNamesRunState } from '../../systems/echoNamesSystem';
 import type { NetWorldSnapshot } from '../types';
 import type { World } from '../World';
+import { applyNetEnemyMarea } from './mareaRankNetCodec';
 
 /** Call after `world.enemies` was rebuilt from `snap.enemies` (same order) and before pruning `seen`. */
 export function applyNetEncounterSnapshot(
@@ -90,6 +91,7 @@ function applyFallenEcho(world: World, snap: NetWorldSnapshot): void {
     enemy.echoName = src.echoName ? { ...src.echoName } : undefined;
     enemy.risenFromCorpseId = src.risenFromCorpseId;
     enemy.faction = resolveEnemyFaction(enemy);
+    applyNetEnemyMarea(enemy, src.marea);
   }
   const charges = snap.fallenEchoCharges ?? [];
   if (charges.length > 0) world.runtime.fallenEcho ??= createDefaultFallenEchoRunState();

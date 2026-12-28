@@ -54,6 +54,12 @@ import { stepTruceActor, updateTruceSystem } from './truceSystem';
 import { updateReyesSystem } from './reyesSystem';
 import { updateYharaSystem } from './yharaSystem';
 import { huntTruceSoldier } from './truceTogether';
+import {
+  onMareaEnemyActionTransition,
+  stepMudoPunishment,
+  stepSurrenderedOrHesitatingMarea,
+  updateMareaMoraleSystem,
+} from './mareaMorale';
 
 export { triggerEnemyFeint };
 
@@ -87,6 +93,7 @@ export function updateEnemyAISystem(
     updateTruceSystem(world, dt);
     updateReyesSystem(world, dt);
     updateYharaSystem(world, dt);
+    updateMareaMoraleSystem(world, dt);
     updateAct1RoomsSystem(world, dt);
     tickTelegraphLockInCues(world);
     for (let p = 0; p < world.players.length; p++) {
@@ -119,6 +126,10 @@ export function updateEnemyAISystem(
     if (isEchoWavering(e)) continue;
     if (isTruceHeld(e)) {
       stepTruceActor(world, e, dt);
+      continue;
+    }
+    if (stepSurrenderedOrHesitatingMarea(e, dt)) {
+      integrateAndResolveEnemyMotion(world, e, dt);
       continue;
     }
 
@@ -184,8 +195,9 @@ export function updateEnemyAISystem(
     const eliteCadence = (e.isElite ? 0.78 : 1.0) * berserkerCadence * tetherCadence * mutatorCadenceMult * stageCadenceMult;
 
     const order = getEnemySquadOrder(world, e.id);
-    if (huntTruceSoldier(world, e, player, dt, chillMult)) {
-      // A Levantado of the truce is after a soldier, not after the squad.
+    const prevAttackState = e.attackState;
+    if (huntTruceSoldier(world, e, player, dt, chillMult) || stepMudoPunishment(world, e, dt, chillMult)) {
+      // A Levantado of the truce hunts a soldier, or a Mudo punishes a nearby surrendering Orillero.
     } else if (e.archetype === 'feinter') {
       updateFeinterAI(world, e, player, pointer, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
     } else if (e.archetype === 'zigzag') {
@@ -234,6 +246,7 @@ export function updateEnemyAISystem(
       updateBossAI(world, e, player, dt, ambientOnly, angleToPlayer, chillMult);
     }
 
+    onMareaEnemyActionTransition(world, e, prevAttackState);
     enforceLegacyEnemyTickOverhaul(world, e);
     integrateAndResolveEnemyMotion(world, e, dt);
   }

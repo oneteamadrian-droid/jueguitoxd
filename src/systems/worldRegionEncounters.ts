@@ -36,6 +36,7 @@ import { getCrucibleShardMultiplier } from './crucibleRuntime';
 import { maybeDropNamePlate } from './echoNamesSystem';
 import { stackExtraEliteAffixes } from './riftPressureRuntime';
 import { getEffectiveCollisionCell } from './worldRegionCollision';
+import { assignRoomMareaRanks } from './mareaMorale';
 
 function collectWalkableZoneSpawns(sector: WorldSectorIR, state: WorldRegionRuntimeState, zone: EncounterZoneEntityIR): Vec2[] {
   const ts = sector.tileSize;
@@ -116,6 +117,7 @@ export function triggerRegionEncounterZone(
     maybeInjectRivalHunterElite(world, sector.biomeIndex >= 1 ? 'sector_c' : 'sector_b');
   }
   maybeSpawnRiftHeraldInZone(world, sector, zone);
+  assignRoomMareaRanks(world, { isEliteEncounter: zone.isElite });
 }
 
 export function resolveRegionEncounterCleared(

@@ -27,6 +27,7 @@ import { shatterChronoDomesInBlast, tryBreakArcWeaverAnchor } from '../../system
 import { damageRiftCrystalsInBlast } from '../../systems/corruptedSectors';
 import { onCrucibleEnemyDamaged } from '../../systems/crucibleRuntime';
 import { cutCorpsesInBlast } from '../../systems/corpseRising';
+import { isEnemySurrendered } from '../../systems/mareaMorale';
 import { isEchoWavering, isEchoWaverShielded } from '../../systems/echoWavering';
 import { absorbTruceHit } from '../../systems/truceState';
 import { interruptSquadCover } from '../../systems/squadAllyWounds';
@@ -414,7 +415,8 @@ export function addScore(world: World, points: number): void {
 export function livingEnemyCount(world: World): number {
   let count = 0;
   for (let i = 0; i < world.enemies.length; i++) {
-    if (!world.enemies[i].dying) count += 1;
+    const e = world.enemies[i];
+    if (!e.dying && !isEnemySurrendered(e)) count += 1;
   }
   return count;
 }

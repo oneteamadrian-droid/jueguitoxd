@@ -2,6 +2,7 @@ import type { BossVariantId, ExtendedEliteAffixId } from '../../data/rpgEncounte
 import type { CompactWireWorldRegion } from '../../core/worldRegion/worldRegionNetSync';
 import type { CompactWireCoopBoss } from './coopBossCodec';
 import type { CompactWireEchoName } from './echoNamesNetCodec';
+import type { CompactWireMareaRank } from '../../core/net/mareaRankNetCodec';
 import type { CompactWireEncounterFields, CompactWireFallenEcho } from './encounterNetCodec';
 import type { RunFantasyId } from '../../data/runFantasies';
 import type {
@@ -97,7 +98,7 @@ export interface RemoteClientAction {
 
 const SERVER_URL_KEY = 'jueguitoxd.serverUrl';
 /** Must match PROTOCOL_VERSION in serverMultiplayer.ts. */
-export const NET_PROTOCOL_VERSION = '1.3';
+export const NET_PROTOCOL_VERSION = '1.4';
 
 export interface ServerEndpoints {
   /** e.g. http://192.168.1.20:3000 (no trailing slash) */
@@ -308,6 +309,8 @@ export interface CompactWireEnemy {
   en?: CompactWireEchoName;
   /** Levantado: id of the body it got up from. */
   lv?: number;
+  /** Living Marea rank & surrender/silence flags (`core/net/mareaRankNetCodec.ts`). */
+  mr?: CompactWireMareaRank;
 }
 
 /** [id, ownerBit(0=player,1=enemy), kind, x, y, vx, vy, radius, color, flagsBitmask?, relicTint?] */

@@ -15,6 +15,7 @@ import { REACTIVE_EVENTS } from './reactiveEvents';
 import { REYES_NOTEBOOK_PAGES } from './reyesNotebook';
 import { ACT1_ROLL_CALL_SCENE, MARAS_TABLE_OPENING_SCENE, POST_DEATH_WAKEUP_SCENE } from './scenes';
 import { YHARA_TEXTS } from './yhara';
+import { ANUDADO_CALLOUTS } from './mareaRanks';
 
 type Line = readonly [where: string, text: string];
 
@@ -32,6 +33,7 @@ const spoken: Line[] = [
   ...RADIO_COMMS.map((c): Line => [c.id, c.text]),
   ...HUB_NPCS.flatMap((n) => strings(n.id, n.dialogues)),
   ...bossTaunts,
+  ...ANUDADO_CALLOUTS.map((line, i): Line => [`anudado.${i}`, line]),
 ];
 const allText: Line[] = [
   ...spoken,

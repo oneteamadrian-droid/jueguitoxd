@@ -24,6 +24,7 @@ import { tryHitRiftCrystalWithProjectile } from './corruptedSectors';
 import { onCruciblePrismaAstilladoBounce } from './crucibleRuntime';
 import { tryBreakArcWeaverAnchor } from './enemyAI/voltaicCombatAI';
 import { isTruceComrade } from './truceState';
+import { isEnemySurrendered } from './mareaMorale';
 
 export function segmentIntersectsCircle(
   x1: number,
@@ -77,7 +78,7 @@ export function applyChainLightning(world: World, originEnemy: EnemyEntity, proj
     let bestDist = 220;
     for (let i = 0; i < world.enemies.length; i++) {
       const e = world.enemies[i];
-      if (e.dying || visited.has(e.id)) continue;
+      if (e.dying || isEnemySurrendered(e) || visited.has(e.id)) continue;
       const d = Math.hypot(e.x - currentX, e.y - currentY);
       if (d < bestDist) {
         bestDist = d;
