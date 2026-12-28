@@ -353,8 +353,8 @@ export class World {
     vfx.spawnMuzzleFlash(this, x, y, angle, color, radius, maxLife, weaponId);
   }
   public spawnDashGhost(x: number, y: number, aimAngle: number, color: string): void { vfx.spawnDashGhost(this, x, y, aimAngle, color); }
-  public spawnMortarTelegraph(x: number, y: number, radius: number, duration: number, damage = 1, color = '#f97316', spawnZoneKind?: 'cryo' | 'poison' | 'fire', isHeavyTelegraph?: boolean): void {
-    vfx.spawnMortarTelegraph(this, x, y, radius, duration, damage, color, spawnZoneKind, isHeavyTelegraph);
+  public spawnMortarTelegraph(x: number, y: number, radius: number, duration: number, damage = 1, color = '#f97316', spawnZoneKind?: 'cryo' | 'poison' | 'fire', isHeavyTelegraph?: boolean, fromBoss?: boolean): void {
+    vfx.spawnMortarTelegraph(this, x, y, radius, duration, damage, color, spawnZoneKind, isHeavyTelegraph, fromBoss);
   }
   public spawnParticles(x: number, y: number, color: string, count: number, speed: number, sizeRange: [number, number] = [2.2, 4.8]): void {
     vfx.spawnParticles(this, x, y, color, count, speed, sizeRange);

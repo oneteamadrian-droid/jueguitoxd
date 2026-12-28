@@ -13,6 +13,7 @@ import {
   updateFallenEchoSystem,
 } from '../systems/fallenEchoSystem';
 import { createSquadAllyEntity, resolveSquadBreachDecision, updateSquadAllySystem } from '../systems/squadAllySystem';
+import { createSquadAllyWound } from '../systems/squadAllyTypes';
 import { collectEnemyEncounterVisualState } from '../systems/telegraphVisualCollector';
 import { scheduleNextCombatWave, updateDynamicWaveDirector } from '../systems/waveDirector';
 import { coopAfterRunStart } from './controller/controllerCoopHost';
@@ -75,6 +76,7 @@ function setAlly(world: World, id: SquadAllyId): void {
   world.runtime.squadAlly = {
     assignedAllyId: id,
     activeAlly: { ...createSquadAllyEntity(id, world.player.x + 40, world.player.y), actionCooldown: 0 },
+    wound: createSquadAllyWound(),
     pendingCharges: [],
     decision: 'pending',
     decisionPromptPending: false,

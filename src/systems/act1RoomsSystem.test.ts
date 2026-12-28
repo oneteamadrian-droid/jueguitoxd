@@ -34,6 +34,7 @@ import {
 import { ensureEchoNamesRunState } from './echoNamesSystem';
 import { updateEchoNamesSystem } from './echoWavering';
 import { createSquadAllyEntity, resolveSquadBreachDecision } from './squadAllySystem';
+import { createSquadAllyWound } from './squadAllyTypes';
 
 /** An Act 1 room that is already clear, holding only the given props in the active room key. */
 function clearedRoom(seed: string, props: Act1Prop['kind'][]): World {
@@ -195,6 +196,7 @@ test('3) Two cut switches open the third exit, which excludes holding and closin
   world.runtime.squadAlly = {
     assignedAllyId: 'teo',
     activeAlly: createSquadAllyEntity('teo', world.player.x + 40, world.player.y),
+    wound: createSquadAllyWound(),
     pendingCharges: [],
     decision: 'pending',
     decisionPromptPending: true,
@@ -361,6 +363,7 @@ test('5) Save/resume round trip preserves all 4 prop kinds (used & unused), vali
   wLegacy.runtime.squadAlly = {
     assignedAllyId: 'ilsa',
     activeAlly: createSquadAllyEntity('ilsa', wLegacy.player.x + 30, wLegacy.player.y),
+    wound: createSquadAllyWound(),
     pendingCharges: [],
     decision: 'pending',
     decisionPromptPending: false,
@@ -391,6 +394,7 @@ test('6) Multi-seed placement check: all Act 1 props spawn deterministically, ou
         w1.runtime.squadAlly = {
           assignedAllyId: 'ilsa',
           activeAlly: createSquadAllyEntity('ilsa', w1.player.x + 30, w1.player.y),
+          wound: createSquadAllyWound(),
           pendingCharges: [],
           decision: 'pending',
           decisionPromptPending: false,
@@ -413,6 +417,7 @@ test('6) Multi-seed placement check: all Act 1 props spawn deterministically, ou
         w2.runtime.squadAlly = {
           assignedAllyId: 'ilsa',
           activeAlly: createSquadAllyEntity('ilsa', w2.player.x + 30, w2.player.y),
+          wound: createSquadAllyWound(),
           pendingCharges: [],
           decision: 'pending',
           decisionPromptPending: false,

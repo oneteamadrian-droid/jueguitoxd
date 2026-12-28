@@ -32,7 +32,7 @@ import { decorateRoomWithRouteAndSecrets, initActGraphForStage, resolveDoorTrans
 import { transitionStageRoomByDoor } from '../expedition/stageRoomPersistence';
 import { petKindForStage } from './worldPersistence';
 import { resetEncounterReviveCaps } from '../../systems/coopSynergyAndRescue';
-import { repositionSquadAllyAtSpawn } from '../../systems/squadAllySystem';
+import { enterRoomWithSquadAlly } from '../../systems/squadAllySystem';
 import { getVfxRng } from './worldVfx';
 
 const MAX_FLOOR_DECALS = FEEL.particles.maxFloorDecals;
@@ -325,7 +325,7 @@ function placePlayerAtSpawn(world: World): void {
     world.pet.vx = 0;
     world.pet.vy = 0;
   }
-  repositionSquadAllyAtSpawn(world);
+  enterRoomWithSquadAlly(world);
 }
 
 export function getSanctuaryStationLabels(world: World): string[] {

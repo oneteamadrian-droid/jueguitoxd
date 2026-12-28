@@ -133,7 +133,7 @@ export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
     activeModal: modalView,
     squadAlly: (() => {
       const sa = world.runtime.squadAlly;
-      if (!sa || !sa.assignedAllyId) return null;
+      if (!sa || !sa.assignedAllyId || sa.wound.state === 'retired') return null;
       const def = SQUAD_ALLY_MAP[sa.assignedAllyId];
       return {
         id: def.id,

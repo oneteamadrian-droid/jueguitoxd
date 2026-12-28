@@ -6,6 +6,7 @@ import { SnapshotDeltaDecoder, SnapshotDeltaEncoder } from '../engine/net/netSna
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
 import { createSquadAllyEntity, resolveSquadBreachDecision } from '../systems/squadAllySystem';
+import { createSquadAllyWound } from '../systems/squadAllyTypes';
 import { scheduleNextCombatWave, updateDynamicWaveDirector } from '../systems/waveDirector';
 import { handleNetSnapshot } from './controller/controllerCoopClient';
 import { coopAfterRunStart } from './controller/controllerCoopHost';
@@ -148,6 +149,7 @@ test('2) reinforcement burst, breach decision and Fallen Echo slag replay on gue
     host.world.runtime.squadAlly = {
       assignedAllyId: id,
       activeAlly: createSquadAllyEntity(id, 300, 300),
+      wound: createSquadAllyWound(),
       pendingCharges: [],
       decision: 'pending',
       decisionPromptPending: true,

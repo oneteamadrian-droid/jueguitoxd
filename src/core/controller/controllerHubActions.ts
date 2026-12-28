@@ -34,6 +34,7 @@ import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import { extractIncursionToWorldSave } from '../save/worldSaveStore';
 import { recordSquadAllyActCleared } from '../../systems/squadAllySystem';
+import { settleSquadAllyBandage } from '../../systems/squadAllyWounds';
 import { radioOnActCleared, radioOnHubEntered, radioOnOathTaken, radioOnRunStart } from './controllerRadioComms';
 import { sceneOnExpeditionStart, sceneOnHubEntered } from './controllerScenes';
 import {
@@ -99,6 +100,7 @@ export function returnToCityHub(ctrl: GameController, state: ControllerState): v
     if (ctx.actClearedBannerSent) {
       extractIncursionToWorldSave(ctrl.world);
       recordSquadAllyActCleared(ctrl.world, act.order);
+      settleSquadAllyBandage(ctrl.world);
       radioOnActCleared(ctrl, state);
     }
   }

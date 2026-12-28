@@ -2,16 +2,17 @@
 
 ## Retomar aquí
 
-- **Hecho:** entregas 1 (#113), 2 y 2b parcial (`?renderer=gpu`; `hybrid` sigue siendo el predeterminado), 3 (#118 y #119), consolidación C1 (#120) y **entrega 4, parte 1: los cuerpos se levantan**:
-  - Cada actor tiene bando (`pacto`, `marea`, `levantado`). Todavía no cambia a quién ataca nadie.
-  - En las salas con Grieta (4, 7, 10, 13… y las que ya contaban), el cuerpo de un humanoide late dos veces por segundo y se levanta a los 4,11 s. Se corta con cuerpo a cuerpo o explosión; las balas no sirven. Máximo 6 a la vez.
-  - El golpe o la explosión que mata también corta, así que ese cuerpo no llega a latir.
-  - El Levantado tiene el 60 % de la vida y el 75 % de la velocidad, no se cubre, no flanquea, no esquiva y no da nada al morir. La sala no se abre mientras quede un cuerpo latiendo o un Levantado en pie.
-  - Protocolo de red 1.2: anfitrión e invitados necesitan la misma versión.
-- **Sigue:** **entrega 4, parte 2** — aliados heridos o retirados (y completar el cierre de 2b tras medir en la Radeon 780M).
-- **Sin comprobar jugando:** los cuerpos que laten (si se ven y se oyen a tiempo, si 4,11 s da margen para llegar, si el gris y el hombro caído distinguen a un Levantado, las lámparas al entrar), la pantalla limpia, el peso del disparo y la recarga `[R]`, si la munición alcanza en una sala larga, la paleta ámbar del Acto 1 y `?renderer=gpu` en la Radeon 780M. Falta una partida cooperativa real con las marcas nuevas, la recarga del invitado y los cuerpos.
+- **Hecho:** entregas 1 (#113), 2 y 2b parcial (`?renderer=gpu`; `hybrid` sigue siendo el predeterminado), 3 (#118 y #119), consolidación C1 (#120) y **entrega 4 completa**: los cuerpos se levantan (#121) y **los aliados caen heridos**:
+  - Los enemigos y los Levantados van a por Ilsa o Teo cuando están a menos de 0,7 veces la distancia al jugador más cercano. Los jefes no les apuntan ni les hacen daño.
+  - Cada aliado tiene 6 de aguante por sala: 2 por golpe pesado o explosión, 1 por el resto. A cero se arrodilla y hay 8 s para cubrirlo: 2,5 s a menos de 90 px lo levantan con 3. Si nadie llega, se retira hasta la partida siguiente.
+  - Vuelve con una venda, que se quita al terminar una partida (derrota o Acto completado) sin retirarse. Abandonar a medias no cuenta. En combate nadie muere.
+  - Con el aliado retirado, la Puerta del Bastión no pregunta y la etapa sigue.
+  - Trampas de la sala, barriles, zonas de fuego o veneno y explosiones propias no les hacen daño.
+  - Protocolo de red 1.3: anfitrión e invitados necesitan la misma versión.
+- **Sigue:** **entrega 5** — la tregua de un minuto (y completar el cierre de 2b tras medir en la Radeon 780M).
+- **Sin comprobar jugando:** los aliados heridos (si se ve a tiempo que han caído, si 8 s dan margen, si el anillo y la venda se distinguen, si 6 de aguante es poco o mucho), los cuerpos que laten (si se ven y se oyen a tiempo, si 4,11 s da margen para llegar, si el gris y el hombro caído distinguen a un Levantado, las lámparas al entrar), la pantalla limpia, el peso del disparo y la recarga `[R]`, si la munición alcanza en una sala larga, la paleta ámbar del Acto 1 y `?renderer=gpu` en la Radeon 780M. Falta una partida cooperativa real con las marcas nuevas, la recarga del invitado, los cuerpos y los aliados heridos.
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 1 de 3 entregas.
+- **Contador de consolidación:** 1 de 3 entregas (la 4 se cierra con este PR).
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 
@@ -41,7 +42,6 @@ Lo que sigue ya no usa esta numeración: ver las entregas de [ROADMAP.md](ROADMA
 - **The full-screen filters of the hybrid backend run at resolution 1**, so on a high-density screen the picture is softer than in canvas. Changing it costs GPU time: measure on a phone first.
 - **Baking costs time while a room warms up.** Worst warm-up frame about 10 to 13 ms of script in software GL, similar to before M5. Measure on a phone.
 - **The fall of a solo hero is dim.** The room loses his lamp on defeat, and the panel waits about 0.9 s for him.
-- **Nothing hurts an ally yet.** Their hit, hurt and fall poses exist, but only the lineup shows them.
 - **Acts 2 to 5 still use the old live art** (`enemyArticulated*`): blinker, mortar, censor, aegis_warden, rift_weaver, harrier, arc_weaver, chrono_bulwark and the bosses.
 
 ## Facts for the next acts: how to add a painted figure

@@ -23,6 +23,7 @@ import { drawSquadAlly } from '../../renderer/layers/squadAllyLayer';
 import type { PoseState } from '../../renderer/figures/figurePose';
 import { FALLEN_ECHO_ARCHETYPES } from '../../systems/fallenEchoSystem';
 import { createSquadAllyEntity } from '../../systems/squadAllySystem';
+import { createSquadAllyWound } from '../../systems/squadAllyTypes';
 import type { LineupPose } from './lineupRequest';
 
 export type CastKind = 'Protagonista' | 'Vivo' | 'Ruido' | 'Nombre' | 'Resonante';
@@ -98,7 +99,7 @@ function lineupPose(pose: LineupPose, clock: number): PoseState {
   return { pose, clock: pose === 'fall' || pose === 'charge' ? 0.7 : clock };
 }
 
-/** Nothing in the simulation hits an ally, so the sheet asks for those poses by name. */
+/** The sheet has no fight to hurt them in, so it asks for those poses by name. */
 function ally(id: SquadAllyId, label: string): CastMember {
   return {
     id,
@@ -132,6 +133,7 @@ function ally(id: SquadAllyId, label: string): CastMember {
         {
           assignedAllyId: id,
           activeAlly: entity,
+          wound: createSquadAllyWound(),
           pendingCharges: charging && id === 'teo' ? [satchel] : [],
           decision: 'pending',
           decisionPromptPending: false,

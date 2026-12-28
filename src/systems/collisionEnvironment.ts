@@ -15,6 +15,7 @@ import { damageRegionCoverInBlast } from './worldRegionCollision';
 import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
 import { cutCorpsesInBlast } from './corpseRising';
 import { isEchoWavering } from './echoWavering';
+import { hitSquadAlly, hitSquadAllyInCircle, hitSquadAllyOnLine, hittableSquadAlly } from './squadAllyWounds';
 import { trySpawnVaporConductorCloud, updateSystemicInterconnect } from './systemicInterconnect';
 import { damageArenaBossConstruct, isBeamBlockedBySlagPillar } from './enemyAI/arenaBossAI';
 import { tickVoltaicTerrainSystem } from './voltaicTerrainSystem';
@@ -43,6 +44,21 @@ function contactLabelForEnemy(e: EnemyEntity): string {
   if (e.archetype === 'resonante_repetidor') return 'Repetidor';
   if (e.archetype === 'resonante_portavoz') return 'Portavoz';
   return 'Acechador de Hoja';
+}
+
+/** Bodies that touch without hurting: fading, intangible, or just arrived. */
+function isTouchHarmless(e: EnemyEntity): boolean {
+  return e.dying || isEchoWavering(e) || isEnemyPhasedIntangible(e) || (e.isBoss && e.phaseTransitionTimer > 0) || (e.contactDamageGraceTimer ?? 0) > 0;
+}
+
+/** A body that runs into the squad ally. In the middle of a charge it costs double. */
+function touchSquadAlly(world: World, queryBuffer: EnemyEntity[]): void {
+  const ally = hittableSquadAlly(world);
+  if (!ally) return;
+  for (const e of world.enemyGrid.queryRadius(ally.x, ally.y, ally.radius + 54, queryBuffer)) {
+    if (isTouchHarmless(e) || Math.hypot(ally.x - e.x, ally.y - e.y) > ally.radius + e.radius - 3) continue;
+    if (hitSquadAlly(world, { source: e.isBoss ? 'boss' : 'enemy', heavy: e.attackState === 'active' })) return;
+  }
 }
 
 /**
@@ -229,6 +245,7 @@ export function updateEnvironmentCollisions(
       for (const victim of world.playersInCircle(mortar.x, mortar.y, mortar.radius + 16 * 0.4)) {
         world.withPlayer(victim, () => world.damagePlayer(mortar.damage, 'Impacto de Mortero'));
       }
+      hitSquadAllyInCircle(world, mortar.x, mortar.y, mortar.radius + 16 * 0.4, { source: mortar.fromBoss ? 'boss' : 'enemy', blast: true });
       for (let hIdx = 0; hIdx < world.hazards.length; hIdx++) {
         const h = world.hazards[hIdx];
         if (!h.detonated && Math.hypot(h.x - mortar.x, h.y - mortar.y) <= mortar.radius + h.radius) {
@@ -278,6 +295,7 @@ export function updateEnvironmentCollisions(
           }
         }
       }
+      hitSquadAllyOnLine(world, beam, beam.width * 0.45, { source: beam.fromBoss ? 'boss' : 'enemy', heavy: true });
       if (beam.spawnZoneKind && world.statusZones.length < 16) {
         world.statusZones.push({
           id: world.allocId(),
@@ -308,7 +326,7 @@ export function updateEnvironmentCollisions(
     const nearby = world.enemyGrid.queryRadius(victim.x, victim.y, victim.radius + 54, queryBuffer);
     for (let i = 0; i < nearby.length; i++) {
       const e = nearby[i];
-      if (e.dying || isEchoWavering(e) || isEnemyPhasedIntangible(e) || (e.isBoss && e.phaseTransitionTimer > 0) || (e.contactDamageGraceTimer ?? 0) > 0) continue;
+      if (isTouchHarmless(e)) continue;
       const dx = victim.x - e.x;
       const dy = victim.y - e.y;
       const minDist = victim.radius + e.radius - 3;
@@ -326,6 +344,8 @@ export function updateEnvironmentCollisions(
       }
     }
   }
+
+  touchSquadAlly(world, queryBuffer);
 
   const goldMult = world.getCoop().goldMult;
   for (let i = world.pickups.length - 1; i >= 0; i--) {

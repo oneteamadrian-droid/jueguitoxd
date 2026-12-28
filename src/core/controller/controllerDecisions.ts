@@ -150,8 +150,9 @@ function applySquadBreachChoice(
 ): boolean {
   const ds = ensureDecisionWorldState(ctrl.world);
   const res = resolveSquadBreachDecision(ctrl.world, outcome);
+  // Closed even when nobody is left to choose: a window that cannot be answered would lock the squad in.
+  if (ds.activeModal?.kind === 'squad_breach') ds.activeModal = null;
   if (!res.ok || !res.allyId) return false;
-  ds.activeModal = null;
   if (batteries) {
     chooseAct1BatteriesExit(ctrl.world);
     ctrl.audio.playSynergyActivated();

@@ -19,10 +19,11 @@ import { onEquipmentRoomEnter } from '../../systems/rpg/equipmentCombatHooks';
 import { applyDecisionRoomEntryEffects } from '../../systems/decisionNodeEffects';
 import { decayDecisionsOnStageOrSectorAdvance } from '../../systems/decisionNodeRuntime';
 import {
+  enterRoomWithSquadAlly,
   markSquadBreachOnStageRoomCleared,
   recruitAct1SquadAlly,
-  repositionSquadAllyAtSpawn,
 } from '../../systems/squadAllySystem';
+import { reviveSquadAllyOnRoomClear } from '../../systems/squadAllyWounds';
 import { hasPendingCombatWaves } from '../../systems/waveDirector';
 import { ARENA_CONFIG } from '../config';
 import { oppositeDirection } from '../RoomGenerator';
@@ -120,7 +121,7 @@ function placeSquadSafelyAtEntry(world: World): void {
     world.pet.vx = 0;
     world.pet.vy = 0;
   }
-  repositionSquadAllyAtSpawn(world);
+  enterRoomWithSquadAlly(world);
 }
 
 export function getActiveStageGraph(world: World): StageGraph | null {
@@ -301,6 +302,8 @@ export function transitionStageRoomByDoor(
 }
 
 export function onStageRoomCleared(world: World): void {
+  // First of all: whatever the cleared room decides next has to find the ally on its feet.
+  reviveSquadAllyOnRoomClear(world);
   const graph = world.runtime.stageGraph;
   if (!graph) return;
   const node = graph.nodes[graph.currentNodeId];

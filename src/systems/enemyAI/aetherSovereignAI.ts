@@ -151,7 +151,7 @@ export function releaseAetherSovereignAttack(world: World, boss: EnemyEntity, pl
     for (let i = 0; i < laneCols.length; i++) {
       const lx = (laneCols[i] + 0.5) * 64;
       const dur = scheduleFairT2ImpactDelay(world, 0.72 + i * 0.36, boss.id);
-      world.bossBeams.push({ id: world.allocId(), x1: lx, y1: 320, x2: lx, y2: 1120, width: 28, timer: dur, maxTimer: dur, damage: 2, color: '#38bdf8', telegraphTier: 'T2', isHeavyTelegraph: true, label: 'Barrido Voltaico' });
+      world.bossBeams.push({ id: world.allocId(), x1: lx, y1: 320, x2: lx, y2: 1120, width: 28, timer: dur, maxTimer: dur, damage: 2, color: '#38bdf8', telegraphTier: 'T2', isHeavyTelegraph: true, label: 'Barrido Voltaico', fromBoss: true });
       overloadVoltaicConduitFromEnemyT2(world, lx, 640, boss.id);
     }
   } else if (boss.bossPhase === 2 && tier === 'T3') {
@@ -160,7 +160,7 @@ export function releaseAetherSovereignAttack(world: World, boss: EnemyEntity, pl
     for (let k = 0; k < 2; k++) {
       const ang = boss.telegraphAngle + (k === 0 ? -0.24 : 0.24);
       const dur = scheduleFairT2ImpactDelay(world, 0.72 + k * 0.36, boss.id);
-      world.bossBeams.push({ id: world.allocId(), x1: boss.x, y1: boss.y, x2: boss.x + Math.cos(ang) * 700, y2: boss.y + Math.sin(ang) * 700, width: 26, timer: dur, maxTimer: dur, damage: 2, color: '#c084fc', telegraphTier: 'T2', isHeavyTelegraph: true, label: 'Lanza Etérea' });
+      world.bossBeams.push({ id: world.allocId(), x1: boss.x, y1: boss.y, x2: boss.x + Math.cos(ang) * 700, y2: boss.y + Math.sin(ang) * 700, width: 26, timer: dur, maxTimer: dur, damage: 2, color: '#c084fc', telegraphTier: 'T2', isHeavyTelegraph: true, label: 'Lanza Etérea', fromBoss: true });
     }
     boss.vx = Math.cos(angleToPlayer) * 380;
     boss.vy = Math.sin(angleToPlayer) * 380;
@@ -172,7 +172,7 @@ export function releaseAetherSovereignAttack(world: World, boss: EnemyEntity, pl
   } else {
     for (let k = -1; k <= 1; k++) {
       const ang = boss.telegraphAngle + k * 0.25;
-      world.spawnProjectile({ owner: 'enemy', kind: 'bolt', x: boss.x, y: boss.y, vx: Math.cos(ang) * 440, vy: Math.sin(ang) * 440, radius: 7, damage: 1, damageAmount: 1, bouncesLeft: 1, maxLife: 1.9, pierceLeft: 0, color: '#38bdf8' });
+      world.spawnProjectile({ owner: 'enemy', kind: 'bolt', x: boss.x, y: boss.y, vx: Math.cos(ang) * 440, vy: Math.sin(ang) * 440, radius: 7, damage: 1, damageAmount: 1, bouncesLeft: 1, maxLife: 1.9, pierceLeft: 0, color: '#38bdf8', fromBoss: true });
     }
   }
 }

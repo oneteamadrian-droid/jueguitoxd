@@ -4,7 +4,8 @@
  * "cleared" (no delta cache that could leave stale markers on guests).
  */
 import type { NetWorldSnapshot, PendingWaveSpawnTelegraph } from '../../core/types';
-import type { SquadAllyId } from '../../data/squadAllies';
+import { SQUAD_ALLY_WOUND_RULES, type SquadAllyId } from '../../data/squadAllies';
+import type { NetSquadAllyWound } from '../../systems/squadAllyTypes';
 import { decodeNamePlateWire, encodeNamePlateWire, type CompactWireNamePlate } from './echoNamesNetCodec';
 import { decodeCorpsesWire, encodeCorpsesWire, type CompactWireCorpse } from './corpseNetCodec';
 import { q1, q2, type CompactWireSnapshot } from './netProtocol';
@@ -36,6 +37,8 @@ export interface CompactWireSquadAlly {
   i?: SquadAllyId;
   /** Active ally: [id, x, y, facing, bobPhase, actionCooldown, shieldPulseTimer, shieldPulseAngle] */
   a?: [SquadAllyId, number, number, number, number, number, number, number];
+  /** Wound: [condition index, aguante, invulnTimer, retireTimer, coverProgress, bandaged (1)]. Absent = standing and whole. */
+  w?: [number, number, number, number, number, number];
   c?: CompactWireSquadCharge[];
   /** Breach decision index (absent = pending). */
   d?: number;
@@ -54,6 +57,24 @@ export interface CompactWireEncounterFields {
   ec?: CompactWireEchoCharge[];
   np?: CompactWireNamePlate;
   rc?: CompactWireCorpse[];
+}
+
+const SQUAD_CONDITIONS: readonly NetSquadAllyWound['state'][] = ['active', 'wounded', 'retired'];
+
+function encodeWound(w: NetSquadAllyWound): CompactWireSquadAlly['w'] {
+  if (w.state === 'active' && w.aguante === SQUAD_ALLY_WOUND_RULES.maxAguante && w.invulnTimer <= 0 && !w.bandaged) return undefined;
+  return [SQUAD_CONDITIONS.indexOf(w.state), w.aguante, q2(w.invulnTimer), q2(w.retireTimer), q2(w.coverProgress), w.bandaged ? 1 : 0];
+}
+
+function decodeWound(w: CompactWireSquadAlly['w']): NetSquadAllyWound {
+  return {
+    state: SQUAD_CONDITIONS[w?.[0] ?? 0] ?? 'active',
+    aguante: w?.[1] ?? SQUAD_ALLY_WOUND_RULES.maxAguante,
+    invulnTimer: w?.[2] ?? 0,
+    retireTimer: w?.[3] ?? SQUAD_ALLY_WOUND_RULES.retireSec,
+    coverProgress: w?.[4] ?? 0,
+    bandaged: w?.[5] === 1,
+  };
 }
 
 const SQUAD_DECISIONS: readonly SquadDecision[] = ['pending', 'preserved', 'sacrificed'];
@@ -83,6 +104,7 @@ export function encodeEncounterWire(snap: NetWorldSnapshot, wire: CompactWireSna
   if (sq) {
     const a = sq.activeAlly;
     const decision = SQUAD_DECISIONS.indexOf(sq.decision);
+    const wound = encodeWound(sq.wound);
     wire.sq = {
       ...(sq.assignedAllyId ? { i: sq.assignedAllyId } : {}),
       ...(a
@@ -99,6 +121,7 @@ export function encodeEncounterWire(snap: NetWorldSnapshot, wire: CompactWireSna
             ],
           }
         : {}),
+      ...(wound ? { w: wound } : {}),
       ...(sq.pendingCharges.length > 0
         ? {
             c: sq.pendingCharges.map((c): CompactWireSquadCharge => [
@@ -170,6 +193,7 @@ export function decodeEncounterWire(wire: CompactWireEncounterFields): Encounter
                   shieldPulseAngle: sq.a[7],
                 }
               : null,
+            wound: decodeWound(sq.w),
             pendingCharges: (sq.c ?? []).map((c) => ({
               startX: c[0],
               startY: c[1],

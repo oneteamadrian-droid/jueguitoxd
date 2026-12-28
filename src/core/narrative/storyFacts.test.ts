@@ -4,6 +4,7 @@ import { RADIO_COMMS, type RadioCommDef, type RadioTrigger } from '../../data/ra
 import { EventBus } from '../../engine/EventBus';
 import { selectRadioComm } from '../../systems/radioComms';
 import { createSquadAllyEntity, resolveSquadBreachDecision } from '../../systems/squadAllySystem';
+import { createSquadAllyWound } from '../../systems/squadAllyTypes';
 import type { RunSaveStorageLike } from '../save/runSaveTypes';
 import {
   createDefaultWorldSaveV2,
@@ -79,7 +80,7 @@ test('the gate leaves exactly one of its two facts, the last decision wins and a
     const world = new World(new EventBus<GameEvents>(), 'GATE-FACTS');
     if (netRole) world.netRole = netRole;
     world.runtime.squadAlly = {
-      assignedAllyId: 'ilsa', activeAlly: createSquadAllyEntity('ilsa', 0, 0), pendingCharges: [],
+      assignedAllyId: 'ilsa', activeAlly: createSquadAllyEntity('ilsa', 0, 0), wound: createSquadAllyWound(), pendingCharges: [],
       decision: 'pending', decisionPromptPending: true, sacrificeDamageBonusPct: 0, preserveCooldownMult: 1,
     };
     assert.ok(resolveSquadBreachDecision(world, outcome).ok);

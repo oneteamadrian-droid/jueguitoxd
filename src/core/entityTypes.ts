@@ -19,7 +19,7 @@ import type { ComputedEquipmentModifiers } from './rpg/rpgEquipment';
 import type { RuneDoctrineRuntimeState } from '../systems/rpg/runeAndDoctrineHooks';
 import type { UpgradeEffectDescriptor } from '../systems/upgradeDescriptors';
 import type { EnemyVerbRuntimeState, RuleEliteAffixId, TelegraphTier } from './enemyVerbTypes';
-import type { SquadAllyId } from '../data/squadAllies';
+import type { HostileOrigin, SquadAllyEvents, SquadAllyId } from '../systems/squadAllyTypes';
 import type { BiomeId, CharacterAppearance, CombatPresentationFx, EnemyArchetype, GamePhase, HazardKind, PickupKind, ProjectileKind, WeaponId } from './types';
 
 export type ActiveEliteAffixId = 'suppressor' | 'tether' | 'hunter' | 'overcharge_aura';
@@ -322,7 +322,7 @@ export interface EnemyEntity extends SpatialEntry, EnemyFactionState {
   trail: EnemyTrailPoint[];
 }
 
-export interface ProjectileEntity extends Poolable {
+export interface ProjectileEntity extends Poolable, HostileOrigin {
   id: number;
   owner: 'player' | 'enemy';
   ownerSlot: number;
@@ -421,7 +421,7 @@ export interface UpgradeOption {
   effect: UpgradeEffectDescriptor;
 }
 
-export interface GameEvents extends Record<string, unknown> {
+export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   shotFired: { x: number; y: number; angle: number; weapon: WeaponId };
   meleeSwung: { x: number; y: number; angle: number; hits: number; deflected: number };
   abilityUsed: { x: number; y: number; converted: number };

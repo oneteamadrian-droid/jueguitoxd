@@ -16,6 +16,7 @@ import { isBlockingSceneActive, tickSceneForPhase } from './controllerScenes';
 import { stepWorldRegionInController } from './controllerWorldRegion';
 import { openDecisionSquadBreach, tickDecisionModalVote } from './controllerDecisions';
 import { shouldOpenSquadBreachDecision } from '../../systems/squadAllySystem';
+import { settleSquadAllyBandage } from '../../systems/squadAllyWounds';
 import { syncCorpseAudioFrame } from '../narrative/corpseCues';
 import { syncEchoNamesAudioFrame } from '../narrative/echoNamesCues';
 import {
@@ -151,6 +152,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
     ctrl.audio.setMusicState('paused', ctrl.world.room.biomeId, false);
     ctrl.audio.playDefeat();
     ctrl.fsm.transition('gameover');
+    settleSquadAllyBandage(ctrl.world);
     handleIncursionDeath();
     clearSoloRunSuspendSave(ctrl, state);
     recordFinishedRun(ctrl, state);

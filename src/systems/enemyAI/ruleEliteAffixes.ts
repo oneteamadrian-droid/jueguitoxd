@@ -22,6 +22,7 @@ import type { World } from '../../core/World';
 import { RULE_ELITE_AFFIX_MAP, RULE_ELITE_AFFIX_PARAMS } from '../../data/eliteAffixes';
 import { MAX_RULE_AFFIXES_PER_ELITE, RIFT_PRESSURE_RULES } from '../../data/riftPressureRules';
 import { spawnStatusZoneCapped } from '../RelicSystem';
+import { hitSquadAllyInCircle } from '../squadAllyWounds';
 import { scheduleFairT2ImpactDelay } from '../telegraphSystem';
 import { tryParryEnemyStrike } from './verbCounterplayHooks';
 import { onArenaBossParryCounter } from './arenaBossAI';
@@ -191,6 +192,7 @@ function tickGravityAnchor(world: World, enemy: EnemyEntity, state: EnemyVerbRun
         }
         world.withPlayer(victim, () => world.damagePlayer(2, 'Tajo Gravitatorio'));
       }
+      hitSquadAllyInCircle(world, enemy.x, enemy.y, cfg.slashRadiusPx + 8, { source: 'enemy', heavy: true });
       state.gravityPullCooldown = cfg.intervalSec;
     }
   }
@@ -262,6 +264,7 @@ function tickThermalSeal(world: World, enemy: EnemyEntity, state: EnemyVerbRunti
       for (const victim of world.playersInCircle(enemy.x, enemy.y, cfg.ventRadiusPx)) {
         world.withPlayer(victim, () => world.damagePlayer(1, 'Venteo Térmico'));
       }
+      hitSquadAllyInCircle(world, enemy.x, enemy.y, cfg.ventRadiusPx, { source: 'enemy' });
     }
   }
 }
@@ -400,6 +403,11 @@ export function tickDeathEchoPhantoms(world: World, dt: number): void {
             : world.damagePlayer(2, 'Eco de Muerte'),
         );
       }
+      hitSquadAllyInCircle(world, echo.x, echo.y, echo.attackRadius + (isDetonation ? 0 : 6), {
+        source: echo.sourceArchetype === 'boss' ? 'boss' : 'enemy',
+        heavy: true,
+        blast: isDetonation,
+      });
       echoes.splice(i, 1);
       if (isDetonation) applyRiftDetonationToEnemies(world, echo);
     }

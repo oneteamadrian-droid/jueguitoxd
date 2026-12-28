@@ -1,12 +1,13 @@
 import type { World } from '../../core/World';
-import { ILSA_SHIELD_PULSE, SQUAD_ALLY_MAP } from '../../data/squadAllies';
-import { ELEMENTAL_LIGHT_HEX, getPalette } from '../../data/visualPalette';
-import type { SquadAllyEntity, SquadAllyRunState, SquadSatchelCharge } from '../../systems/squadAllySystem';
+import { ILSA_SHIELD_PULSE, SQUAD_ALLY_MAP, SQUAD_ALLY_WOUND_RULES } from '../../data/squadAllies';
+import { ELEMENTAL_LIGHT_HEX, FIGURE_HEX, getPalette, HEAL_HEX } from '../../data/visualPalette';
+import type { SquadAllyEntity, SquadAllyRunState, SquadAllyWound, SquadSatchelCharge } from '../../systems/squadAllyTypes';
+import { FOOT_RATIO } from '../atlas/compactActor';
 import { drawFigure, figureTopPx } from '../atlas/figureBodies';
 import { drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { personLook } from '../figures/allyFigures';
 import { ALLY_FIGURES } from '../figures/allyRoster';
-import type { PoseState } from '../figures/figurePose';
+import { walkPose, type PoseState } from '../figures/figurePose';
 import { INK, lerp } from './drawUtils';
 
 function drawSquadSatchelCharge(
@@ -54,8 +55,17 @@ function drawSquadSatchelCharge(
   ctx.restore();
 }
 
-/** Pose of a living ally, read from its own timers. Nothing in the simulation can hit it, so far. */
-function resolveAllyPose(ally: SquadAllyEntity, charges: readonly SquadSatchelCharge[], clock: number): PoseState {
+/** The fall both of them already have, held where the knees are on the floor. No picture of its own. */
+const KNEEL: PoseState = { pose: 'fall', clock: 0.4 };
+const HIT_SEC = 0.16;
+/** From this aguante down it walks bent: the only warning before it falls. */
+const HURT_AGUANTE = 2;
+
+/** Pose of an ally, read from its own timers. */
+function resolveAllyPose(ally: SquadAllyEntity, wound: SquadAllyWound, charges: readonly SquadSatchelCharge[], clock: number): PoseState {
+  if (wound.state === 'wounded') return KNEEL;
+  const sinceHit = SQUAD_ALLY_WOUND_RULES.hitInvulnSec - wound.invulnTimer;
+  if (wound.invulnTimer > 0 && sinceHit < HIT_SEC) return { pose: 'hit', clock: sinceHit / HIT_SEC };
   if (ally.id === 'ilsa' && ally.shieldPulseTimer > 0) {
     return { pose: 'charge', clock: 1 - Math.min(1, ally.shieldPulseTimer / ILSA_SHIELD_PULSE.durationSec) };
   }
@@ -64,7 +74,49 @@ function resolveAllyPose(ally: SquadAllyEntity, charges: readonly SquadSatchelCh
     if (thrown < THROW_SEC) return { pose: 'charge', clock: thrown / THROW_SEC };
     if (thrown < THROW_SEC * 1.8) return { pose: 'strike', clock: 0 };
   }
-  return { pose: Math.hypot(ally.vx, ally.vy) > 14 ? 'move' : 'idle', clock };
+  return { pose: walkPose(Math.hypot(ally.vx, ally.vy) > 14, wound.aguante <= HURT_AGUANTE), clock };
+}
+
+const COVER_RING_PX = 24;
+
+/** Thin ring around whoever is on the floor: it closes while somebody covers. */
+function drawCoverRing(ctx: CanvasRenderingContext2D, progress: number, trackColor: string): void {
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = trackColor;
+  ctx.globalAlpha = 0.34;
+  ctx.beginPath();
+  ctx.arc(0, 0, COVER_RING_PX, 0, Math.PI * 2);
+  ctx.stroke();
+  if (progress > 0) {
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = HEAL_HEX;
+    ctx.globalAlpha = 0.95;
+    ctx.beginPath();
+    ctx.arc(0, 0, COVER_RING_PX, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Two turns of cloth on the arm, over the finished body: the figure and its bakes know nothing about it. */
+function drawBandage(ctx: CanvasRenderingContext2D, topPx: number, footPx: number, facing: number, kneeling: boolean): void {
+  const side = Math.cos(facing) < 0 ? -1 : 1;
+  const height = topPx + footPx;
+  ctx.save();
+  ctx.translate(-side * height * 0.2, footPx - height * (kneeling ? 0.4 : 0.58));
+  ctx.rotate(side * 0.3);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = INK;
+  ctx.fillStyle = FIGURE_HEX.bandage;
+  for (const y of [-2.6, 0.4]) {
+    ctx.beginPath();
+    ctx.rect(-3.6, y, 7.2, 2.6);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.fillStyle = FIGURE_HEX.bloodOld;
+  ctx.fillRect(-1, -1, 2.2, 1.8);
+  ctx.restore();
 }
 
 /** The throw is drawn over the first moments of the flight. */
@@ -92,6 +144,9 @@ export function drawSquadAlly(
   const ax = lerp(ally.prevX, ally.x, alpha);
   const ay = lerp(ally.prevY, ally.y, alpha);
   const figure = ALLY_FIGURES[ally.id];
+  const { wound } = squadState;
+  const kneeling = wound.state === 'wounded';
+  const state = pose ?? resolveAllyPose(ally, wound, squadState.pendingCharges, pulseClock);
 
   ctx.save();
   ctx.translate(ax, ay);
@@ -134,24 +189,27 @@ export function drawSquadAlly(
     look: personLook(ally.id, false),
     lookKey: '',
     actor: ally,
-    state: pose ?? resolveAllyPose(ally, squadState.pendingCharges, pulseClock),
+    state,
     facing: ally.facing,
     radius: ally.radius,
     x: ax,
     y: ay,
     scaleX: 1,
     scaleY: 1,
-    flash: pose?.pose === 'hit' && pose.clock < 0.5 ? 1 : 0,
+    flash: state.pose === 'hit' && state.clock < 0.5 ? 1 : 0,
   });
+  const topPx = figureTopPx(figure, ally.radius);
+  if (wound.bandaged) drawBandage(ctx, topPx, ally.radius * FOOT_RATIO, ally.facing, kneeling);
+  if (kneeling) drawCoverRing(ctx, Math.min(1, wound.coverProgress / SQUAD_ALLY_WOUND_RULES.coverSec), palette.ui);
 
   // Crisp small callsign tag (`ILSA` / `TEO`)
   ctx.textAlign = 'center';
   ctx.font = '700 9.5px "JetBrains Mono", ui-monospace, monospace';
   ctx.lineWidth = 3.4;
   ctx.strokeStyle = INK;
-  ctx.strokeText(def.callsign, 0, -figureTopPx(figure, ally.radius) - 7);
+  ctx.strokeText(def.callsign, 0, -topPx - 7);
   ctx.fillStyle = rimColor;
-  ctx.fillText(def.callsign, 0, -figureTopPx(figure, ally.radius) - 7);
+  ctx.fillText(def.callsign, 0, -topPx - 7);
 
   ctx.restore();
 }

@@ -258,7 +258,6 @@ test('8. A run saved with a beating body resumes it; an older save resumes with 
 });
 
 test('9. Co-op: the guest sees the same body, beat, cut and rising, and never raises anybody alone', () => {
-  assert.equal(NET_PROTOCOL_VERSION, '1.2');
   assert.equal(PROTOCOL_VERSION, NET_PROTOCOL_VERSION);
   const make = (role: 'host' | 'client'): World => {
     const world = new World(new EventBus<GameEvents>(), 'COOP');

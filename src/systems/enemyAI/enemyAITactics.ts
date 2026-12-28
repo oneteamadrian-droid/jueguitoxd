@@ -22,6 +22,7 @@ import {
   type TacticalTokenTask,
   unregisterActiveTokenTask,
 } from './squadTacticsBrain';
+import { squadAllyTargetFor } from '../squadAllyWounds';
 
 export function resetCampingTracker(player: PlayerEntity, world?: World): void {
   player.standaloneClockSec = 0;
@@ -196,10 +197,11 @@ export function getRoomPactSpeedStat(world: World): number {
 }
 
 /**
- * Every enemy hunts the closest living squad member (falls back to the acting player when all are down).
+ * Every enemy hunts the closest living player, or the squad ally when that one is clearly closer. With every player
+ * down it falls back to the acting one.
  */
 export function resolveEnemyTarget(world: World, enemy: EnemyEntity): PlayerEntity {
-  return world.nearestLivingPlayer(enemy.x, enemy.y) ?? world.player;
+  return squadAllyTargetFor(world, enemy) ?? world.nearestLivingPlayer(enemy.x, enemy.y) ?? world.player;
 }
 
 /**

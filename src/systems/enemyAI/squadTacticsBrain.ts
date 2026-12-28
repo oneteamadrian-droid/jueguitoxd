@@ -19,6 +19,7 @@ import {
   hasClearLineOfSight,
   segmentIntersectsRect,
 } from './tacticalGeometry';
+import { squadAllyTargetFor } from '../squadAllyWounds';
 import {
   computeRelentlessHuntPoint,
   HUNT_PATTERN_CONSTANTS,
@@ -221,7 +222,7 @@ function updatePlayerHabitMemory(
   return mem;
 }
 
-/** Order of a Levantado: straight at the player, with no cover, no pincer and no exit to cut. */
+/** Order of a Levantado, and of whoever goes for the squad ally: straight at the target, with no cover, pincer or exit to cut. */
 function buildDirectOrder(e: EnemyEntity, player: PlayerEntity, solids: readonly ObstacleRect[]): SquadOrder {
   return {
     enemyId: e.id, targetSlot: player.slot, task: 'press_hunt', pincerSlotIndex: 0,
@@ -270,6 +271,11 @@ function evaluateSquadOrders(world: World, cache: SquadBrainState, dtHabit: numb
   for (let i = 0; i < targets.length; i++) groups.set(targets[i].slot, []);
   for (let i = 0; i < livingEnemies.length; i++) {
     const e = livingEnemies[i];
+    const allyTarget = squadAllyTargetFor(world, e);
+    if (allyTarget) {
+      cache.orders[e.id] = buildDirectOrder(e, allyTarget, solids);
+      continue;
+    }
     let bestTarget = targets[0];
     let bestDistSq = Infinity;
     for (let p = 0; p < targets.length; p++) {

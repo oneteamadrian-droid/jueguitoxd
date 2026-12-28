@@ -171,10 +171,13 @@ export function triggerBossVariantPhaseHazard(world: World, boss: EnemyEntity): 
         1.05,
         1,
         '#c084fc',
+        undefined,
+        false,
+        true,
       );
     }
   } else if (variant.phaseArenaHazard === 'voltaic_cross') {
-    world.spawnMortarTelegraph(boss.x, boss.y, 125, 0.95, 1, '#38bdf8');
+    world.spawnMortarTelegraph(boss.x, boss.y, 125, 0.95, 1, '#38bdf8', undefined, false, true);
   }
 }
 

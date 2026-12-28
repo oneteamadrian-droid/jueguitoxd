@@ -20,6 +20,7 @@ import { spawnStatusZoneCapped } from '../RelicSystem';
 import { onClassSkillMeleeOrParry } from '../skills/skillCombatHooks';
 import { onSynergyParrySuccess } from '../synergyCombatHooks';
 import { isEnemyChannelingT3, tryInterruptEnemyChannel } from '../telegraphSystem';
+import { hitSquadAllyInCircle } from '../squadAllyWounds';
 import { markEnemyDisplaced } from '../systemicInterconnect';
 import { damageRegionSecretWallInBlast } from '../worldRegionCollision';
 import { cutCorpsesInBlast } from '../corpseRising';
@@ -412,6 +413,7 @@ export function detonateVolatileHuskBlast(world: World, husk: EnemyEntity): void
   for (const victim of world.playersInCircle(x, y, radius + 10)) {
     world.withPlayer(victim, () => world.damagePlayer(2, 'Explosión del Disruptor'));
   }
+  hitSquadAllyInCircle(world, x, y, radius + 10, { source: 'enemy', blast: true });
 
   // 3. Finalize Volatile Husk death cleanly
   if (husk.verbState) {

@@ -240,6 +240,10 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
     case 'ally_shield_block':
     case 'ally_charge':
     case 'ally_blast':
+    case 'ally_hit':
+    case 'ally_wounded':
+    case 'ally_revived':
+    case 'ally_retired':
     case 'echo_shield':
     case 'echo_shield_block':
     case 'echo_charge':

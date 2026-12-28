@@ -72,6 +72,20 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
       world.spawnParticles(x, y, TEO_COLOR, 14, 220, [2.0, 4.4]);
       world.addFloorDecal(x, y, 'scorch', '#09090b', 28, 0.42);
       break;
+    // Hurt, on its knees, up again and gone. No number and no word: the body and the radio already say it.
+    case 'ally_hit':
+      world.spawnParticles(x, y, FIGURE_HEX.bloodOld, 7, 150, [1.6, 3.2]);
+      break;
+    case 'ally_wounded':
+      world.spawnParticles(x, y, FIGURE_HEX.bloodOld, 14, 120, [1.8, 3.8]);
+      world.addFloorDecal(x, y + radius * 0.8, 'splatter', FIGURE_HEX.bloodOld, radius * 1.1, 0.4);
+      break;
+    case 'ally_revived':
+      world.spawnShockwave(x, y, radius + 24, HEAL_HEX, 0.3);
+      break;
+    case 'ally_retired':
+      world.spawnParticles(x, y, FIGURE_HEX.bandage, 10, 60, [1.4, 2.8]);
+      break;
     // Echo casts carry the caster's body radius in `value` to place the label above its nameplate.
     case 'echo_shield':
       world.spawnShockwave(x, y, radius, ECHO_COLOR, 0.28);

@@ -28,6 +28,7 @@ import { damageRiftCrystalsInBlast } from '../../systems/corruptedSectors';
 import { onCrucibleEnemyDamaged } from '../../systems/crucibleRuntime';
 import { cutCorpsesInBlast } from '../../systems/corpseRising';
 import { isEchoWavering, isEchoWaverShielded } from '../../systems/echoWavering';
+import { interruptSquadCover } from '../../systems/squadAllyWounds';
 import { tryOpenSecretWallAt } from './balanceScaling';
 import { finalizeEnemyDeath } from './worldEnemyDeath';
 import { writeBestScore } from './worldPersistence';
@@ -362,6 +363,7 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
   if (effectiveAmount > 1 && gearMit > 0) effectiveAmount = Math.max(1, Math.round(effectiveAmount * (1 - gearMit)));
   world.player.hp = Math.max(0, world.player.hp - effectiveAmount);
   world.player.invulnTimer = SUSTAIN_CAPS.postHitInvulnSec;
+  interruptSquadCover(world, world.player.slot);
   world.player.hitFlashTimer = FEEL.hitFlash.playerSec;
   world.player.squashX = FEEL.squash.playerDamage.x;
   world.player.squashY = FEEL.squash.playerDamage.y;

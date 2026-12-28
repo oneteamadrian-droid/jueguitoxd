@@ -47,7 +47,7 @@ function isEligible(c: RadioCommDef, ctx: RadioContext): boolean {
   if (c.trigger === 'knock_reply' && (c.posesAs ?? null) !== (ctx.posesAs ?? null)) return false;
   if (c.once && ctx.memory.seenCommsIds.includes(c.id)) return false;
   // Cooldown: one play per run, and never the same line twice in a row across runs.
-  if (ctx.log.lastCommId === c.id || ctx.log.playedThisRun.includes(c.id)) return false;
+  if (!c.repeats && (ctx.log.lastCommId === c.id || ctx.log.playedThisRun.includes(c.id))) return false;
   if (c.act !== undefined && c.act !== ctx.act) return false;
   if (c.maxAct !== undefined && ctx.act > c.maxAct) return false;
   if (c.minPressure !== undefined && ctx.riftPressure < c.minPressure) return false;
