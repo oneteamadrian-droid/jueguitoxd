@@ -15,7 +15,7 @@ export interface LiveVolume {
 type Place = Pick<BodyPlacement, 'x' | 'y' | 'scaleX' | 'scaleY'>;
 type LivePaint = (ctx: CanvasRenderingContext2D) => void;
 
-interface BakedEntry extends Place {
+export interface BakedEntry extends Place {
   readonly kind: 'baked';
   readonly sheet: ActorSheet;
   readonly turn: number;
@@ -30,7 +30,7 @@ export interface LiveEntry extends Place {
 }
 
 /** Something solid that was drawn over the actors behind it. */
-interface CoverEntry {
+export interface CoverEntry {
   readonly kind: 'cover';
   readonly box: ObstacleRect;
 }
@@ -43,6 +43,11 @@ export function clearActorQueue(): void {
   queue.length = 0;
   glowing.clear();
   recording = true;
+}
+
+/** What was drawn so far this frame, in order. Only for reading. */
+export function readActorQueue(): readonly (BakedEntry | LiveEntry | CoverEntry)[] {
+  return queue;
 }
 
 export function queueBakedActor(actor: object, sheet: ActorSheet, place: BodyPlacement, turn: number, opacity: number): void {

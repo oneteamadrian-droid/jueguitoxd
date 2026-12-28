@@ -155,7 +155,7 @@ function bakeRoomEmissiveToContext(ctx: CanvasRenderingContext2D, room: RoomLayo
   }
 }
 
-function getOrBakeRoomEmissiveMask(room: RoomLayout): HTMLCanvasElement | null {
+export function getOrBakeRoomEmissiveMask(room: RoomLayout): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
   const desc = getRoomArchitectureDescriptor(room);
   const key = `em:${room.roomNumber}:${room.biomeId}:${desc.theme}:${room.shape}:${room.width}x${room.height}:${room.wallBlocks.length}:${room.obstacles.length}`;
