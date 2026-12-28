@@ -9,6 +9,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import type { GameController } from '../../core/GameController';
 import type { HudSnapshot } from '../../core/types';
 import type { HubStationId } from '../../core/hub/cityHubState';
+import { countLoosePages, getOpeningPage } from '../../core/narrative/reyesNotebook';
+import { getNarrativeMemory } from '../../core/save/worldSaveStore';
 import { TACTICAL_CONTRACT_MAP } from '../../data/factionContracts';
 import { CRUCIBLE_REGION_1_ID, REGION_2_CODEX_UNLOCK_THRESHOLD, VOLTAIC_SANCTUM_2_ID } from '../../core/save/worldSaveTypes';
 import type { RunSavePreview } from '../../core/save/runSaveTypes';
@@ -46,6 +48,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
 }) => {
   const [showAppearance, setShowAppearance] = useState(false);
   const [modal, setModal] = useState<ActiveHubModalKind>('none');
+  const [notebookPage, setNotebookPage] = useState(0);
   const [showCrucibleBoard, setShowCrucibleBoard] = useState(false);
   const [savedRun, setSavedRun] = useState<RunSavePreview | null>(() => controller.getSuspendSavePreview());
   const hub = hud.hub;
@@ -66,9 +69,20 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
   const openModal = useCallback(
     (next: ActiveHubModalKind) => {
       restoreGameplayFocus();
+      if (next === 'notebook') setNotebookPage(getOpeningPage(getNarrativeMemory()));
       setModal(next);
     },
     [restoreGameplayFocus],
+  );
+
+  const turnNotebookTo = useCallback(
+    (page: number) => {
+      const target = Math.max(0, Math.min(countLoosePages(getNarrativeMemory()) - 1, page));
+      if (target === notebookPage) return;
+      setNotebookPage(target);
+      controller.audio.playPageTurn();
+    },
+    [controller, notebookPage],
   );
 
   const closeModal = useCallback(() => {
@@ -91,6 +105,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
       else if (station === 'cartographer_table') openModal('cartographer');
       else if (station === 'name_wall') openModal('name_wall');
       else if (station === 'locker') openModal('locker');
+      else if (station === 'reyes_notebook') openModal('notebook');
     });
     return unsub;
   }, [controller, onOpenBlacksmith, openModal]);
@@ -122,12 +137,17 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
         else openModal('contracts');
       } else if (modal !== 'none' && blockedWhileModalOpen.has(e.code)) {
         if (e.code === 'Space') e.preventDefault();
+        // Not on repeat: whoever walks up to it holding a key does not skip pages.
+        if (modal === 'notebook' && !e.repeat) {
+          if (e.code === 'ArrowLeft' || e.code === 'KeyA') turnNotebookTo(notebookPage - 1);
+          else if (e.code === 'ArrowRight' || e.code === 'KeyD') turnNotebookTo(notebookPage + 1);
+        }
         e.stopImmediatePropagation();
       }
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [modal, showAppearance, closeModal, openModal]);
+  }, [modal, showAppearance, closeModal, openModal, notebookPage, turnNotebookTo]);
 
   if (!hub) return null;
 
@@ -392,6 +412,8 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
         onCommitCrossroads={(cid, oid) => controller.commitCrossroadsDecision(cid, oid)}
         onOpenCodex={onOpenCodex}
         onEtchStroke={(p) => controller.audio.playEchoEtchStroke(p)}
+        notebookPage={notebookPage}
+        onTurnNotebook={turnNotebookTo}
       />
 
       {showAppearance && modal === 'locker' && (

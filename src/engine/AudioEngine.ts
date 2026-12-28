@@ -43,6 +43,7 @@ import {
   playEchoReviveSnapSfx,
   playEchoWaverOnsetSfx,
 } from './audio/sfxEchoNames';
+import { playPageTurnSfx, playPencilStrokeSfx } from './audio/sfxNotebook';
 import { playCorpseCutSfx, playCorpseKnockSfx, playLevantadoKnockSfx, SECOND_KNOCK_MS } from './audio/sfxCorpses';
 import { playChannelInterruptSfx, playShieldClangSfx, playUnifiedTelegraphTierSfx } from './audio/sfxTelegraphs';
 import {
@@ -251,6 +252,8 @@ export class AudioEngine extends AudioEngineCore {
   public playEchoPlatePickup(): void { this.withBus('player', 'echo_plate', () => playEchoPlatePickupSfx(this.bus)); }
   public playEchoWaverOnset(): void { this.withBus('player', 'echo_waver', () => playEchoWaverOnsetSfx(this.bus)); }
   public playEchoEtchStroke(progress: number): void { this.withBus('player', 'echo_etch', () => playEchoEtchStrokeSfx(this.bus, progress)); }
+  public playPageTurn(): void { this.withBus('player', 'page_turn', () => playPageTurnSfx(this.bus)); }
+  public playPencilStroke(): void { this.withBus('player', 'pencil_stroke', () => playPencilStrokeSfx(this.bus)); }
   public playEchoRest(): void {
     this.triggerEchoRestSilence();
     this.withBus('player', 'echo_rest', () => playEchoRestExhaleSfx(this.bus));

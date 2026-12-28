@@ -12,6 +12,7 @@ import { HUB_NPCS } from './hubNpcs';
 import { NARRATIVE_EVENTS } from './narrativeEvents';
 import { RADIO_COMMS } from './radioCommsCatalog';
 import { REACTIVE_EVENTS } from './reactiveEvents';
+import { REYES_NOTEBOOK_PAGES } from './reyesNotebook';
 import { ACT1_ROLL_CALL_SCENE, MARAS_TABLE_OPENING_SCENE, POST_DEATH_WAKEUP_SCENE } from './scenes';
 
 type Line = readonly [where: string, text: string];
@@ -38,6 +39,7 @@ const allText: Line[] = [
   ...strings('acts', CAMPAIGN_ACTS),
   ...strings('oaths', CAMPAIGN_CROSSROADS),
   ...strings('events', [NARRATIVE_EVENTS, REACTIVE_EVENTS]),
+  ...strings('reyes_notebook', REYES_NOTEBOOK_PAGES),
 ];
 
 const GENDERED_ADDRESS = /bienvenid[oa]s?|(?<!\p{L})(?:sol[oa] tú|tú sol[oa]|ven(?:\.\.\.)? sol[oa])(?!\p{L})/iu;

@@ -306,6 +306,9 @@ export class GameController extends GameControllerBase {
     return hubActions.interactHubStation(this, this.state, explicitStation);
   }
 
+  public readReyesNotebookPage(index: number): void { hubActions.readReyesNotebookPageAction(this, index); }
+  public correctReyesReport(): boolean { return hubActions.correctReyesReportAction(this); }
+
   public cycleTrainingDummyMode(mode?: TrainingDummyMode): TrainingDummyMode {
     return hubActions.cycleTrainingDummyModeAction(this, this.state, mode);
   }

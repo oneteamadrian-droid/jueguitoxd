@@ -220,6 +220,7 @@ export const RADIO_COMMS: readonly RadioCommDef[] = [
   { id: 'teo_reyes_knocks', speaker: 'teo', trigger: 'act1_reyes_knocks', act: 1, ally: 'teo', priority: 95, visibleMs: 3200, text: 'Eso ha sonado aquí. En nuestra trinchera.' },
   { id: 'kael_reyes_knocks', speaker: 'kael', trigger: 'act1_reyes_knocks', act: 1, priority: 80, visibleMs: 3200, text: 'Oigo dos golpes en su trinchera. Dígame que es usted.' },
   { id: 'kael_reyes_fallen', speaker: 'kael', trigger: 'hub_return_death', requiresFacts: ['act1.reyes.fallen'], priority: 78, once: true, text: 'El parte de Reyes lo he escrito yo. Tiene faltas. Ella las habría visto.' },
+  { id: 'kael_reyes_corrected', speaker: 'kael', trigger: 'hub_return_death', requiresFacts: ['act1.reyes.report.corrected'], priority: 77, once: true, text: 'Alguien ha corregido mi parte de Reyes. Cuatro tildes. Queda archivado así.' },
 ];
 
 export const RADIO_COMMS_MAP: Readonly<Record<string, RadioCommDef>> = Object.fromEntries(

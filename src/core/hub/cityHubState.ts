@@ -10,6 +10,7 @@ import {
   type CampaignActId,
   type CampaignRouteStyleId,
 } from '../../data/campaignActs';
+import { RADIO_SPEAKERS } from '../../data/radioCommsCatalog';
 import { LOCKER_ACCENT_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
 import { getUnlockedHubNpcs, computeHubEvolutionTier, getCampaignState, resolveHubNpcDialogue } from '../rpg/campaignAndContracts';
 import type { EnemyEntity, ObstacleRect, RpgProfileV4Like, Vec2 } from './hubInternalTypes';
@@ -23,7 +24,8 @@ export type HubStationId =
   | 'training_dummy'
   | 'expedition_portal'
   | 'name_wall'
-  | 'locker';
+  | 'locker'
+  | 'reyes_notebook';
 
 export type TrainingDummyMode = 'normal' | 'armored' | 'boss';
 
@@ -166,6 +168,8 @@ export interface CityHubState {
   readonly wallThickness: number;
   readonly spawnPoint: Vec2;
   readonly stations: readonly HubStationDef[];
+  /** Only while it hangs there, for whoever can read it. Out of `stations`: those have a floor mark and a solid body. */
+  notebook: HubStationDef | null;
   readonly obstacles: readonly ObstacleRect[];
   readonly lights: readonly HubLightAnchor[];
   clock: number;
@@ -277,8 +281,22 @@ export const CITY_HUB_STATIONS: readonly HubStationDef[] = [
   },
 ];
 
+/** The notebook of Sergeant Reyes, against the south face of the north-west column, which is already solid. */
+export const REYES_NOTEBOOK_STATION: HubStationDef = {
+  id: 'reyes_notebook',
+  name: 'Cuaderno de Reyes',
+  shortLabel: 'CUADERNO',
+  actionHint: 'Leer',
+  glyph: '▤',
+  accentColor: RADIO_SPEAKERS.reyes.accentColor,
+  x: 482,
+  y: 299,
+  radius: 0,
+  interactRadius: 66,
+};
+
 export const CITY_HUB_STATION_MAP: Readonly<Record<HubStationId, HubStationDef>> = Object.fromEntries(
-  CITY_HUB_STATIONS.map((s) => [s.id, s]),
+  [...CITY_HUB_STATIONS, REYES_NOTEBOOK_STATION].map((s) => [s.id, s]),
 ) as Record<HubStationId, HubStationDef>;
 
 const CITY_HUB_OBSTACLES: readonly ObstacleRect[] = [
@@ -369,6 +387,7 @@ export function createCityHubState(profile: RpgProfileV4): CityHubState {
     wallThickness: CITY_HUB_DIMS.wallThickness,
     spawnPoint: { x: CITY_HUB_DIMS.spawnX, y: CITY_HUB_DIMS.spawnY },
     stations: CITY_HUB_STATIONS,
+    notebook: null,
     obstacles: CITY_HUB_OBSTACLES,
     lights: CITY_HUB_LIGHTS,
     clock: 0,

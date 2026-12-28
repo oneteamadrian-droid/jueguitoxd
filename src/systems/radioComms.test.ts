@@ -66,7 +66,7 @@ test('NarrativeMemory: pre-existing saves load with defaults, corrupt fields are
   assert.deepEqual(loadWorldSaveV2(store).narrativeMemory, {
     seenCommsIds: ['mara_first_death'], lastDeathCause: 'boss:iron_warden', lastDeathAct: 2,
     runsCompleted: 1, oathsTakenCount: 3, highestRiftPressureSeen: 4, savedAllies: [], fallenAllies: [], bandagedAllies: [],
-    facts: [], knownNames: [], restedNames: [],
+    facts: [], knownNames: [], restedNames: [], notebookOutings: 0, notebookPagesRead: 0,
   });
   assert.equal(loadWorldSaveV2(store).securedShards, 77);
 
@@ -184,6 +184,15 @@ test('the camp speaks of Reyes only once she has fallen, and a line may say how 
   assert.equal(RADIO_COMMS_MAP.kael_act1_entry.visibleMs, undefined);
   for (const c of RADIO_COMMS) assert.ok(c.visibleMs === undefined || (c.visibleMs >= 2000 && c.visibleMs < 4500), c.id);
   for (const id of ['teo_truce_rise', 'ilsa_truce_rise', 'kael_truce_rise']) assert.equal(RADIO_COMMS_MAP[id].visibleMs, 2800);
+});
+
+test('Kael mentions the corrected report once, after his line about writing it', () => {
+  const facts = ['act1.reyes.fallen', 'act1.reyes.report.corrected'];
+  const heard = ['mara_first_death', 'kael_reyes_fallen'];
+  assert.notEqual(pick('hub_return_death', { memory: { seenCommsIds: heard, facts: ['act1.reyes.fallen'] } }), 'kael_reyes_corrected');
+  assert.equal(pick('hub_return_death', { memory: { seenCommsIds: ['mara_first_death'], facts } }), 'kael_reyes_fallen');
+  assert.equal(pick('hub_return_death', { memory: { seenCommsIds: heard, facts } }), 'kael_reyes_corrected');
+  assert.notEqual(pick('hub_return_death', { memory: { seenCommsIds: [...heard, 'kael_reyes_corrected'], facts } }), 'kael_reyes_corrected');
 });
 
 test('the minute both armies fight together has one line for Ilsa, one for Teo and one for whoever is alone', () => {

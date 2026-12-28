@@ -263,6 +263,7 @@ export function drawDramaticLightingPass(
         const st = hub.stations[i];
         drawCutoutDisc(lctx, cutout, st.x, st.y, 165 * (1 + Math.sin(pulseClock * 2.8 + i * 1.4) * 0.04), 0.76);
       }
+      if (hub.notebook) drawCutoutDisc(lctx, cutout, hub.notebook.x, hub.notebook.y, 96, 0.7);
     }
   }
   lctx.restore();

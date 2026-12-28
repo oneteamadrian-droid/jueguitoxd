@@ -22,6 +22,10 @@ export interface NarrativeMemory {
   knownNames: string[];
   /** Echoes laid to rest. */
   restedNames: string[];
+  /** Expeditions started since Sergeant Reyes fell. */
+  notebookOutings: number;
+  /** How many pages of her notebook, from the first, have been read. */
+  notebookPagesRead: number;
 }
 
 export function createDefaultNarrativeMemory(): NarrativeMemory {
@@ -38,6 +42,8 @@ export function createDefaultNarrativeMemory(): NarrativeMemory {
     facts: [],
     knownNames: [],
     restedNames: [],
+    notebookOutings: 0,
+    notebookPagesRead: 0,
   };
 }
 
@@ -65,5 +71,7 @@ export function sanitizeNarrativeMemory(raw: unknown): NarrativeMemory {
     facts: stringList(r.facts),
     knownNames: stringList(r.knownNames),
     restedNames: stringList(r.restedNames),
+    notebookOutings: count(r.notebookOutings),
+    notebookPagesRead: count(r.notebookPagesRead),
   };
 }

@@ -11,6 +11,7 @@ import { HUB_FACTION_MAP } from '../../data/factionContracts';
 import type { HubFactionId } from '../../data/campaignWorldLore';
 import { getCityHubState, type CityHubState } from '../../core/hub/cityHubState';
 import type { World } from '../../core/World';
+import { hasUnreadPage } from '../../core/narrative/reyesNotebook';
 import { getNarrativeMemory } from '../../core/save/worldSaveStore';
 import { compactActorY, compactAround } from '../atlas/compactActor';
 import { warmRoster } from '../atlas/warmFigures';
@@ -34,6 +35,7 @@ import {
   clearHubRegionDeferredCaches,
   drawSculptedHubColumn25D,
 } from './hubAndRegionDeferredOverhaul';
+import { drawReyesNotebook25D } from './reyesNotebook25D';
 
 let cachedHubKey = '';
 let cachedHubCanvas: HTMLCanvasElement | null = null;
@@ -230,6 +232,18 @@ export function buildCityHubYSortQueue(world: World, hub: CityHubState, alpha: n
       subLayer: SORT_SUBLAYER.actor,
       stableId: 399,
       draw: (ctx) => drawBrun(ctx, BRUN_AT_HOME.x, BRUN_AT_HOME.y, true, clock),
+    });
+  }
+
+  const notebook = hub.notebook;
+  if (notebook) {
+    const unread = hasUnreadPage(getNarrativeMemory());
+    queue.push({
+      // It hangs from the column whose foot is its own `y`: just after it.
+      footY: notebook.y + 0.5,
+      subLayer: SORT_SUBLAYER.solid,
+      stableId: 398,
+      draw: (ctx) => drawReyesNotebook25D(ctx, notebook, unread, localNear === notebook.id),
     });
   }
 

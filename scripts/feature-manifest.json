@@ -297,6 +297,11 @@
     { "feature": "Truce of One Minute: Levantados Hunt and Embrace the Tide", "file": "src/systems/truceTogether.ts", "symbol": "huntTruceSoldier" },
     { "feature": "Sergeant Reyes: Walks, Shoots, Falls and Gets Up", "file": "src/systems/reyesSystem.ts", "symbol": "updateReyesSystem" },
     { "feature": "Sergeant Reyes: Silence until She Rises", "file": "src/systems/reyesState.ts", "symbol": "isSceneSilent" },
-    { "feature": "Sergeant Reyes: Drawn Alive, Fallen and Put Down", "file": "src/renderer/layers/reyesLayer.ts", "symbol": "drawReyes" }
+    { "feature": "Sergeant Reyes: Drawn Alive, Fallen and Put Down", "file": "src/renderer/layers/reyesLayer.ts", "symbol": "drawReyes" },
+    { "feature": "Notebook of Reyes: Pages That Come Loose", "file": "src/core/narrative/reyesNotebook.ts", "symbol": "countLoosePages" },
+    { "feature": "Notebook of Reyes: Sheets and Red Pencil", "file": "src/ui/hub/ReyesNotebookPanel.tsx", "symbol": "ReyesNotebookPanel" },
+    { "feature": "Notebook of Reyes: Hanging in the Hub", "file": "src/renderer/depth/reyesNotebook25D.ts", "symbol": "drawReyesNotebook25D" },
+    { "feature": "Notebook of Reyes: Page Turn", "file": "src/engine/audio/sfxNotebook.ts", "symbol": "playPageTurnSfx" },
+    { "feature": "Notebook of Reyes: Pencil Stroke", "file": "src/engine/audio/sfxNotebook.ts", "symbol": "playPencilStrokeSfx" }
   ]
 }
