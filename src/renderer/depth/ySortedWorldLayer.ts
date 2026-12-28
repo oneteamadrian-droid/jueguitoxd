@@ -9,6 +9,7 @@ import { warmRoomFigures } from '../atlas/warmFigures';
 import { drawAct1RoomProp } from '../layers/act1RoomsLayer';
 import { drawLampPanel } from '../layers/lampPanelLayer';
 import { areRoomLampsOut } from '../../data/roomLight';
+import { isHiddenInDark } from '../../data/stalkRoom';
 import { areActiveAct1PropsRevealed, getActiveAct1RoomProps } from '../../systems/act1RoomsSystem';
 import type { AestheticThemeConfig, BiomePalette } from '../../core/config';
 import type { BiomeId, ObstacleRect, PlayerEntity } from '../../core/types';
@@ -349,6 +350,7 @@ export function buildRoomYSortQueue(
   }
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
+    if (isHiddenInDark(e)) continue;
     const frozen = Boolean(
       localHitstop?.active && (localHitstop.targetEntityId === null || localHitstop.targetEntityId === e.id),
     );

@@ -37,6 +37,7 @@ import {
   getExpandedRelicStats,
   hasAnchorRule,
 } from '../../systems/relicExpandedHooks';
+import { isHiddenInDark } from '../../data/stalkRoom';
 import { WEAPON_META_MAP } from '../../data/weapons';
 import { buildHudWeaponAmmo } from '../../systems/ammo';
 import { getPendingDoorRewardLabel } from '../../systems/combatDoorRewards';
@@ -405,7 +406,7 @@ export function buildHudSnapshot(
         downed: p.hp <= 0,
       })),
       enemies: world.enemies
-        .filter((e) => !e.dying)
+        .filter((e) => !e.dying && !isHiddenInDark(e))
         .map((e) => ({
           x: Math.round(e.x),
           y: Math.round(e.y),

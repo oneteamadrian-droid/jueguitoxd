@@ -16,6 +16,7 @@ import type { PointerState } from '../../engine/InputManager';
 import { isCosmeticFeatureEnabled, type AtmosphereRuntimeState } from '../../systems/atmosphereAndCamera';
 import { getActiveSectorLookup, getRegionCoverHp } from '../../systems/worldRegionCollision';
 import { ENEMY_VISIBILITY } from '../../data/combatReadability';
+import { isHiddenInDark } from '../../data/stalkRoom';
 import { cutEnemiesOutOfDarkness } from '../atlas/actorFrameQueue';
 import { markLiveCanvas } from '../liveCanvas';
 import type { DynamicLight2D, DynamicLightsSnapshot } from '../rendererContract';
@@ -360,7 +361,7 @@ export function drawDirectionalCastShadows(
 
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    if (e.dying) continue;
+    if (e.dying || isHiddenInDark(e)) continue;
     const ex = lerp(e.prevX, e.x, alpha); const ey = lerp(e.prevY, e.y, alpha);
     computeDominantCastVector(ex, ey, lights, keyAngle, false);
     ctx.fillStyle = e.isBoss ? 'rgba(2, 4, 9, 0.30)' : 'rgba(2, 4, 9, 0.22)';

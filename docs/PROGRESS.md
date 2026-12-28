@@ -2,13 +2,13 @@
 
 ## Retomar aquí
 
-- **Hecho:** entregas 1 a 5 cerradas (la 2b parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado), entrega 6, parte 1 cerrada (#135) y **entrega 6, parte 2a** (este PR: luz por sala y lámparas que se apagan en Acto 1 en solitario):
-  - En Acto 1 en solitario, la sala de inicio es clara, las élites quedan en penumbra, el resto alterna clara/penumbra por distancia al inicio y como máximo una sala de combate de la ruta crítica por etapa lleva cuadro eléctrico (`cambia`).
-  - A los 6 s de combate, un soldado ocioso de la Marea corre al cuadro y tira 1,2 s de la palanca; las lámparas parpadean en dos ventanas fijas, se apagan con línea de Kael y la sala queda a oscuras manteniendo visibles enemigos, disparos, telégrafos, puertas y la luz del héroe. Pararlo cuenta un intento (máximo 3, 5 s de espera) y quedarse 1,5 s junto al cuadro vuelve a encender la sala para siempre (`marea.lamps.relit`).
-  - El estado del cuadro persiste al salir/volver y al guardar/reanudar; guardados anteriores cargan sin campos nuevos, y cooperativo, Actos 2 a 5, jefes, santuarios, tiendas, tesoros y Hub quedan sin cambios.
-- **Sigue:** **entrega 6, parte 2b** (salas oscuras con acecho o duelo de 1 a 3 enemigos y no repetir el mismo tipo de encuentro dos veces seguidas); luego salas de historia y la sala que pasa de oscura a clara. Queda cerrar 2b del renderer tras medir en la Radeon 780M.
+- **Hecho:** entregas 1 a 5 cerradas (la 2b parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado) y entrega 6, partes 1 (#135) y 2a (#136).
+  - **Entrega 6, parte 2b, primera mitad** (este PR): en solitario, las etapas 1-2 y 1-4 tienen una sala sin más luz que la del héroe, con uno o dos Cazadores que rondan sin verse; se les oye andar y respirar, callan 1,1 s y atacan.
+  - Sin música hasta limpiarla; sigue a oscuras después, se guarda y se reanuda, y escuchar quieto no se castiga. Las tiras ámbar se apagan también en las salas con las lámparas cortadas.
+- **Sigue:** **entrega 6, parte 2b, segunda mitad**: duelos de 1 a 3 enemigos muy peligrosos y no repetir el mismo tipo de encuentro dos veces seguidas; luego salas de historia y la sala que pasa de oscura a clara. Queda cerrar 2b del renderer tras medir en la Radeon 780M.
 - **Sin comprobar jugando:**
-  - Luz por sala y lámparas que se apagan: si la sala a oscuras queda bastante oscura y los enemigos se leen bien en `hybrid`, `?renderer=gpu` y `?renderer=canvas`, y si las tiras ámbar de suelo y pared que siguen encendidas en `hybrid` distraen.
+  - Sala a oscuras con acecho: si se entiende en `hybrid`, `?renderer=gpu` y `?renderer=canvas`, si se oyen los pasos y la respiración, y si 1,1 s de silencio bastan para esquivar.
+  - Luz por sala y lámparas que se apagan: si la sala a oscuras queda bastante oscura y los enemigos se leen bien en `hybrid`, `?renderer=gpu` y `?renderer=canvas`.
   - Rangos y moral de la Marea: si el unísono cada 3,6 s se distingue del combate, si se oye el corte de 0,35 s del Mudo y el desacompasado al morir el Acompasador, si los marcadores diegéticos (banderín, nudos de sal, máscara oscura y rendición arrodillada) se leen en `hybrid`, `?renderer=gpu` y `?renderer=canvas`, y si el castigo del Mudo sorprende sin ser injusto.
   - Las voces de radio, el sonido de la tregua, Yhara, el cuaderno de Reyes, el minuto juntos, Reyes, la tregua, los aliados heridos, los cuerpos que laten, la pantalla limpia, la munición, la paleta ámbar del Acto 1, `?renderer=gpu` en la Radeon 780M y una partida cooperativa real (protocolo `1.4`).
 - **Avisos del dueño sin resolver:** ninguno.

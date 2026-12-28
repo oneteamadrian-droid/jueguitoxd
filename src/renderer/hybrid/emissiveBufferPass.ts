@@ -13,7 +13,9 @@ import type { ObstacleRect, RoomLayout } from '../../core/types';
 import { getWorldTacticalProps } from '../../core/world/tacticalRoomProps';
 import type { World } from '../../core/World';
 import { BLOOM_LIMITS } from '../../data/combatReadability';
+import { areRoomLampsOut } from '../../data/roomLight';
 import { RUN_FANTASY_MAP } from '../../data/runFantasies';
+import { isHiddenInDark } from '../../data/stalkRoom';
 import { ACT1_LAMP_AMBER_HEX, ACT1_LAMP_HOT_HEX, ELEMENTAL_LIGHT_HEX, PLAYER_SLASH_HEX, PLAYER_THREAT_HEX, UI_ROLE_HEX, type BloomQuality, type ElementalKind } from '../../data/visualPalette';
 import { computeWaverSignalAlpha } from '../../core/narrative/echoNamesCues';
 import { isEchoWavering } from '../../systems/echoWavering';
@@ -335,7 +337,7 @@ function drawWorldLiveEmissives(
   // 3. Enemy emissive eyes / cores
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    if (e.dying) continue;
+    if (e.dying || isHiddenInDark(e)) continue;
     const ex = lerp(e.prevX, e.x, alpha); const ey = lerp(e.prevY, e.y, alpha);
     const cfg = ENEMY_CONFIGS[e.archetype];
     const wavering = isEchoWavering(e);
@@ -420,7 +422,8 @@ export function renderEmissiveBufferFrame(state: Pick<EmissiveBufferState, 'ctx'
   } else if (world.runtime.worldRegion) {
     renderWorldRegionEmissivePass(ctx, world, timeSec);
   } else {
-    const baked = getOrBakeRoomEmissiveMask(world.room);
+    // With the lamps out nothing of the room itself glows
+    const baked = areRoomLampsOut(world.room) ? null : getOrBakeRoomEmissiveMask(world.room);
     // The room glows less than the fight: its lamps and grates are only scenery
     ctx.globalAlpha = BLOOM_LIMITS.roomEmissive;
     if (baked) ctx.drawImage(baked, 0, 0);

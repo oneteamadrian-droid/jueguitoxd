@@ -5,6 +5,7 @@
  * enemy class status markers (Fracture, Mark, Burn, Bleed, Stun).
  */
 import type { World } from '../../core/World';
+import { isHiddenInDark } from '../../data/stalkRoom';
 import { INK, lerp } from './drawUtils';
 
 /** Draws active class skill zones (sigils, echoes, clouds, stasis domes) on the arena floor. */
@@ -256,7 +257,7 @@ export function drawEnemyClassStatuses(
 ): void {
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    if (e.dying) continue;
+    if (e.dying || isHiddenInDark(e)) continue;
     const hasStatus =
       (e.fractureTimer ?? 0) > 0 ||
       (e.markTimer ?? 0) > 0 ||

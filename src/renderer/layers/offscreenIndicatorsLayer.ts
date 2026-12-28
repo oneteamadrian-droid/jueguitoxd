@@ -1,4 +1,5 @@
 import type { World } from '../../core/World';
+import { isHiddenInDark } from '../../data/stalkRoom';
 import type { Camera } from '../../engine/Camera';
 import { getHudMode } from '../../systems/screenClarity';
 import { INK } from './drawUtils';
@@ -93,7 +94,7 @@ export function computeOffscreenIndicators(
 
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    if (e.dying) continue;
+    if (e.dying || isHiddenInDark(e)) continue;
     const proj = projectToScreenEdge(e.x, e.y, camera, viewportWidth, viewportHeight, padding);
     if (!proj) continue;
 

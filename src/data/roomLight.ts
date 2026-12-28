@@ -3,7 +3,7 @@
  * Pure data and deterministic helpers (no imports from core, systems or renderer).
  */
 
-export type RoomLightKind = 'clara' | 'penumbra' | 'cambia';
+export type RoomLightKind = 'clara' | 'penumbra' | 'cambia' | 'oscura';
 
 export type LampState = 'on' | 'failing' | 'off' | 'relit';
 
@@ -56,10 +56,11 @@ export function createLampPanel(x: number, y: number): LampPanelState {
 }
 
 /**
- * True while the room's lamps are dark: throughout `off`, and during two fixed blink windows
+ * True while the room's lamps are dark: always in an `oscura` room, throughout `off`, and during two fixed blink windows
  * in `failing` ([0, 0.25) and [0.9, 1.15), fixed for photosensitivity — never add more).
  */
-export function areRoomLampsOut(room: { lampPanel?: LampPanelState | null }): boolean {
+export function areRoomLampsOut(room: { lightKind?: RoomLightKind; lampPanel?: LampPanelState | null }): boolean {
+  if (room.lightKind === 'oscura') return true;
   const panel = room.lampPanel;
   if (!panel) return false;
   if (panel.state === 'off') return true;

@@ -35,6 +35,7 @@ import { clearRunSuspendSave } from './runSaveStorage';
 import { isRoomPacified, resolveEnemyFaction, sanitizeRisingCorpses } from '../../systems/corpseRising';
 import { sanitizeMareaMoraleOnResume } from '../../systems/mareaMorale';
 import { sanitizeRoomLamps } from '../../systems/roomLamps';
+import { sanitizeStalkers } from '../../systems/stalkRoom';
 import { sanitizeEchoNamesRunState } from '../../systems/echoNamesSystem';
 import {
   RUN_SAVE_SCHEMA_VERSION,
@@ -342,6 +343,7 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   for (const e of world.enemies) e.faction = resolveEnemyFaction(e);
   sanitizeMareaMoraleOnResume(world);
   sanitizeRoomLamps(world.room, world.enemies);
+  sanitizeStalkers(world);
   world.runtime.truce = sanitizeTruceRunState(world.runtime.truce, world.enemies);
   world.runtime.reyes = sanitizeReyesRunState(world.runtime.reyes, {
     enemies: world.enemies,
