@@ -15,6 +15,7 @@ import {
   toggleHubPortalReady,
 } from '../hub/cityHubSimulation';
 import { getCityHubState, type HubStationId, type TrainingDummyMode } from '../hub/cityHubState';
+import { correctReport, noteNotebookOuting, readNotebookPage } from '../narrative/reyesNotebook';
 import {
   abandonContract,
   acceptContract,
@@ -117,6 +118,7 @@ export function launchExpeditionFromHub(
   incursionProfile?: IncursionProfileId | null,
 ): void {
   if (ctrl.world.netRole === 'client') return;
+  noteNotebookOuting(ctrl.world);
   ctrl.audio.unlock();
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
@@ -172,7 +174,7 @@ export function interactHubStation(
   if (!ctrl.fsm.is('hub')) return null;
   const hub = getCityHubState(ctrl.world);
   const station = explicitStation ?? hub?.nearStationBySlot[ctrl.world.localSlot] ?? null;
-  if (!station) return null;
+  if (!station || (station === 'reyes_notebook' && !hub?.notebook)) return null;
 
   ctrl.audio.unlock();
   if (
@@ -180,9 +182,11 @@ export function interactHubStation(
     station === 'contract_board' ||
     station === 'cartographer_table' ||
     station === 'name_wall' ||
-    station === 'locker'
+    station === 'locker' ||
+    station === 'reyes_notebook'
   ) {
     if (station === 'name_wall') ctrl.audio.playEchoPlatePickup();
+    else if (station === 'reyes_notebook') ctrl.audio.playPageTurn();
     else ctrl.audio.playPickup();
     ctrl.input.clearAll();
     emitNotice(state, { kind: 'hub_station', station });
@@ -213,6 +217,15 @@ export function interactHubStation(
     return station;
   }
   return null;
+}
+
+export function readReyesNotebookPageAction(ctrl: GameController, index: number): void {
+  readNotebookPage(ctrl.world, index);
+}
+
+/** The player corrects the report Kael wrote about Reyes. True only the time it happens. */
+export function correctReyesReportAction(ctrl: GameController): boolean {
+  return correctReport(ctrl.world);
 }
 
 export function cycleTrainingDummyModeAction(

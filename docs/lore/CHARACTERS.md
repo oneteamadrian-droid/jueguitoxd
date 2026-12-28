@@ -332,7 +332,7 @@ Era maestra. 51 años. Abrigo hasta la rodilla, gorra de campaña, moño bajo, u
 - «Eso se ve venir. Mira el suelo antes que a ellos.»
 - «Corrijo los partes de todos. El tuyo traía tres faltas y ninguna queja.»
 
-Cae en la tregua y nadie puede evitarlo. No hay médico. A los 4,11 s de empezar a latir se levanta repitiendo su lección, que es lo que la Grieta grabó de ella, y hay que tumbarla para que la sala se abra. Su parte lo escribe Kael. Queda en `act1.reyes.fallen`.
+Cae en la tregua y nadie puede evitarlo. No hay médico. A los 4,11 s de empezar a latir se levanta repitiendo su lección, que es lo que la Grieta grabó de ella, y hay que tumbarla para que la sala se abra. Su parte lo escribe Kael. Queda en `act1.reyes.fallen`. Su cuaderno cuelga en Amarra y suelta una hoja por salida; tras la última, Tres coge el lápiz rojo y corrige las cuatro tildes del parte de Kael, y queda en `act1.reyes.report.corrected`.
 
 ## Los de línea
 

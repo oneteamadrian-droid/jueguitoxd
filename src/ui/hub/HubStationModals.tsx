@@ -11,13 +11,15 @@ import { getCampaignActById, type CampaignActId, type CampaignRouteStyleId } fro
 import { CAMPAIGN_CROSSROADS_MAP } from '../../data/campaignWorldLore';
 import type { GameController } from '../../core/GameController';
 import type { HudSnapshot } from '../../core/types';
+import { REYES_NOTEBOOK_TEXTS } from '../../data/reyesNotebook';
 import { CampaignMapPanel } from './CampaignMapPanel';
 import { FactionContractsPanel } from './FactionContractsPanel';
 import { LockerPanel } from './LockerPanel';
 import { NameWallPanel } from './NameWallPanel';
+import { ReyesNotebookPanel } from './ReyesNotebookPanel';
 import { SeedDeskPanel } from './SeedDeskPanel';
 
-export type ActiveHubModalKind = 'none' | 'cartographer' | 'contracts' | 'crossroads' | 'name_wall' | 'locker';
+export type ActiveHubModalKind = 'none' | 'cartographer' | 'contracts' | 'crossroads' | 'name_wall' | 'locker' | 'notebook';
 
 type HubActionResult = { ok: boolean; reason?: string } | void;
 
@@ -40,6 +42,8 @@ interface HubStationModalsProps {
   onCommitCrossroads: (crossroadsId: string, optionId: string) => void;
   onOpenCodex: () => void;
   onEtchStroke?: (progress: number) => void;
+  notebookPage: number;
+  onTurnNotebook: (page: number) => void;
 }
 
 export const HubStationModals: React.FC<HubStationModalsProps> = ({
@@ -61,6 +65,8 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
   onCommitCrossroads,
   onOpenCodex,
   onEtchStroke,
+  notebookPage,
+  onTurnNotebook,
 }) => {
   if (modal === 'none') return null;
 
@@ -77,7 +83,9 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
           ? 'Muro de Nombres'
           : modal === 'locker'
             ? 'Taquilla'
-            : crossroads?.title ?? 'Encrucijada de Campaña';
+            : modal === 'notebook'
+              ? REYES_NOTEBOOK_TEXTS.title
+              : crossroads?.title ?? 'Encrucijada de Campaña';
 
   const eyebrow =
     modal === 'cartographer'
@@ -88,7 +96,9 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
           ? 'PIEDRA DE LA CIUDADELA // SIN OLVIDO'
           : modal === 'locker'
             ? 'QUIÉN SALE, Y CON QUÉ'
-            : `CONSECUENCIA PERMANENTE // ACTO ${pendingAct?.roman ?? 'I'}`;
+            : modal === 'notebook'
+              ? REYES_NOTEBOOK_TEXTS.eyebrow
+              : `CONSECUENCIA PERMANENTE // ACTO ${pendingAct?.roman ?? 'I'}`;
 
   return (
     <div
@@ -104,7 +114,7 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
         }}
         className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start"
       >
-        <div className="y2k-frame y2k-frame-reticle w-full max-w-5xl p-4 sm:p-5 my-auto shrink-0 border-[#c9973e]">
+        <div className={`y2k-frame y2k-frame-reticle w-full ${modal === 'notebook' ? 'max-w-2xl' : 'max-w-5xl'} p-4 sm:p-5 my-auto shrink-0 border-[#c9973e]`}>
           <div className="flex items-start justify-between gap-3 mb-3">
             <div className="min-w-0">
               <div className="y2k-label text-[10px] font-bold text-[#c9973e] truncate">{eyebrow}</div>
@@ -156,6 +166,16 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
           )}
 
           {modal === 'name_wall' && <NameWallPanel onEtchStroke={onEtchStroke} />}
+
+          {modal === 'notebook' && (
+            <ReyesNotebookPanel
+              page={notebookPage}
+              onTurnTo={onTurnNotebook}
+              onReadPage={(index) => controller.readReyesNotebookPage(index)}
+              onCorrect={() => controller.correctReyesReport()}
+              onPencilStroke={() => controller.audio.playPencilStroke()}
+            />
+          )}
 
           {modal === 'crossroads' && crossroads && (
             <div className="flex flex-col gap-3 text-left">

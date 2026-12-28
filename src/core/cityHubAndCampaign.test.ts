@@ -29,6 +29,7 @@ import {
 } from './hub/cityHubSimulation';
 import { CITY_HUB_STATIONS, buildHudCityHubSnapshot, getCityHubState, syncCityHubFromProfile } from './hub/cityHubState';
 import { handleShortcut } from './controller/controllerFeedback';
+import { interactHubStation } from './controller/controllerHubActions';
 import { selectRpgClassAction } from './controller/controllerRpgActions';
 import type { ControllerState } from './controller/controllerState';
 import type { GameController } from './GameController';
@@ -52,6 +53,7 @@ import {
   selectCampaignAct,
   validateCampaignActMap,
 } from './rpg/campaignAndContracts';
+import { createDefaultWorldSaveV2, resetWorldSaveV2CacheForTest, updateNarrativeMemory } from './save/worldSaveStore';
 import { cloneRpgProfile, createEmptyRpgProfile } from './rpg/rpgCharacter';
 import { resetRpgProfileCacheForTest, sanitizeRpgProfile, updateCachedRpgProfile } from './rpg/rpgPersistence';
 
@@ -156,6 +158,58 @@ test('City-Hub navigation, every station, RunStateMachine hub transitions, and d
     const inputs = new Map([[0, new InputManager()]]);
     updateCityHubSimulation(directWorld, inputs, 1 / 60);
     assert.equal(hub.nearStationBySlot[0], st.id);
+  }
+});
+
+test('The notebook of Reyes hangs from its column only after her fall, for solo and host, and moves no station', () => {
+  resetRpgProfileCacheForTest(createEmptyRpgProfile());
+  const bus = new EventBus<GameEvents>(3);
+  const world = new World(bus, 'NOTEBOOK');
+  const inputs = new Map([[0, new InputManager()]]);
+  const column = { x: 465, y: 265, w: 34, h: 34 };
+  const nearAt = (x: number, y: number): string | null => {
+    world.player.x = x;
+    world.player.y = y;
+    updateCityHubSimulation(world, inputs, 1 / 60);
+    return getCityHubState(world)!.nearStationBySlot[0];
+  };
+  const heard: string[] = [];
+  const notices: unknown[] = [];
+  const ctrl = {
+    fsm: new RunStateMachine(bus, 'hub'),
+    world,
+    input: new InputManager(),
+    audio: { unlock: () => undefined, playPageTurn: () => heard.push('page'), playPickup: () => heard.push('pickup') },
+  } as unknown as GameController;
+  const state = { noticeListeners: new Set([(n: unknown) => notices.push(n)]) } as unknown as ControllerState;
+
+  resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1));
+  try {
+    const empty = enterCityHubInWorld(world, 'NOTEBOOK');
+    assert.equal(empty.notebook, null);
+    assert.equal(empty.stations.length, 7);
+    for (let x = column.x - 60; x <= column.x + column.w + 60; x += 20) {
+      for (let y = column.y - 60; y <= column.y + column.h + 60; y += 20) assert.notEqual(nearAt(x, y), 'reyes_notebook');
+    }
+    assert.equal(interactHubStation(ctrl, state, 'reyes_notebook'), null);
+    assert.deepEqual([heard, notices], [[], []]);
+
+    updateNarrativeMemory({ facts: ['act1.reyes.fallen'] });
+    const hub = enterCityHubInWorld(world, 'NOTEBOOK');
+    assert.equal(hub.notebook?.id, 'reyes_notebook');
+    assert.equal(hub.stations.length, 7);
+    for (const st of CITY_HUB_STATIONS) assert.equal(nearAt(st.x, st.y), st.id);
+    assert.equal(nearAt(column.x + column.w / 2, column.y + column.h + world.player.radius + 2), 'reyes_notebook');
+    const prompt = buildHudCityHubSnapshot(world)?.nearStation;
+    assert.equal(prompt?.name, 'Cuaderno de Reyes');
+    assert.equal(prompt?.actionHint, 'Leer');
+    assert.equal(interactHubStation(ctrl, state), 'reyes_notebook');
+    assert.deepEqual([heard, notices], [['page'], [{ kind: 'hub_station', station: 'reyes_notebook' }]]);
+
+    world.netRole = 'client';
+    assert.equal(enterCityHubInWorld(world, 'NOTEBOOK').notebook, null);
+  } finally {
+    resetWorldSaveV2CacheForTest(null);
   }
 });
 

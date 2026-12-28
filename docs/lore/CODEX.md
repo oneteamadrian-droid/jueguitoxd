@@ -185,3 +185,45 @@ A LOS HÉROES DE LOS DIQUES. LISTA EN REVISIÓN. *A navaja, muy abajo:* Yo me ac
 
 **58. `codex_wall_first`** · *Muro de Nombres*
 Normas del Muro. Se graba el nombre entero. Se graba algo cierto. No se graba el grado. Si no cabe, se hace más muro.
+
+## Cuaderno de Reyes (Hub)
+
+Cuelga de la columna noroeste de Amarra desde `act1.reyes.fallen`. Las faltas son queridas: ~~tachado~~ es lo que escribió cada uno y **negrita**, la corrección en rojo de Reyes. Lo que va en *cursiva* también es letra de Reyes. Los tres nombres de la hoja 6 solo están en el papel.
+
+Cuándo se suelta cada una: las hojas 1 y 2, en la primera visita; la 3, la 4, la 5 y la 6, una por cada expedición empezada después de su caída.
+
+**1. `cover`** · *Cuaderno de Amparo Reyes*
+*Si lo encuentras, devuélvelo. Si lo abres, trae lápiz.*
+*Un parte dice quién, dónde y a qué hora. El miedo va en otra hoja.*
+
+**2. `kael_report`** · *Hoja suelta, letra de Kael. Sin corregir* (corregida: *Hoja suelta, letra de Kael*). Está sin tachar hasta que la corrige quien juega, tras leer las seis.
+Sargento Amparo Reyes. ~~Cayo~~ **Cayó** en la trinchera a las 18:40.
+No ~~habia~~ **había** ~~medico~~ **médico**.
+Enseñaba a leer.
+Dejo el ~~lapiz~~ **lápiz** con el cuaderno.
+
+**3. `teo_report`** · *Parte de Teo*
+Puestas tres cargas en la trinchera del Dique.
+Dos ~~an~~ **han** funcionado. La tercera, ~~haya~~ **allá** ella.
+Entra una taberna en un zapador y pide dos vasos.
+*Es al revés, Teo. Y no es un parte.*
+
+**4. `ilsa_report`** · *Parte de Ilsa*
+Turno de cuatro a ocho. Sin novedad.
+El escudo pesa ~~mas~~ **más** que ayer.
+~~Hecho~~ **Echo** de menos el pan caliente.
+*Sin hache, Ilsa. Lo demás díselo a tu hija, no a mí.*
+
+**5. `week_faults`** · *Faltas de la semana*
+*Teo: once.*
+*Ilsa: dos.*
+*El comandante: ninguna. Me preocupa.*
+*Tres: tres. Ya es puntería.*
+
+**6. `first_report`** · *Tu primer parte*
+Salimos seis a por agua. ~~Bolvimos~~ **Volvimos** tres.
+El agua ~~esta~~ **está** repartida.
+No hay ~~nobedad~~ **novedad**.
+*¿No hay? ¿Quiénes faltan?*
+Faltan Aurelio Bosch, Carmina Ledo y Simón Prat.
+*Mejor. Repítelo.*

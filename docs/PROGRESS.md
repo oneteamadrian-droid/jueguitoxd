@@ -2,15 +2,14 @@
 
 ## Retomar aquí
 
-- **Hecho:** entregas 1 a 4 (la 2b, parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado) y, de la entrega 5, la parte 1 (la tregua, #128), la 2a (Amparo Reyes, #129) y la **parte 2b, el minuto juntos** (este PR):
-  - Si disparas a Teru o no haces nada, los soldados de la Marea forman un anillo contigo y disparan a los Levantados que salen del barro en cuatro oleadas (4, 16, 28 y 40 s). Si rompes la tregua, no hay minuto y todo sigue como antes.
-  - Un Levantado va a por el soldado que tenga más cerca, lo abraza y lo mata; ese cuerpo también late y se puede cortar. Uno de ellos te lanza munición una vez.
-  - Tus balas y cohetes los atraviesan. Solo el fuego seguido y apuntado a ellos devuelve la guerra, y el hecho guardado no cambia.
-  - Acaba a los 60 s, o antes si no queda nadie que pelee o nada que tumbar. Los que siguen vivos se van; lo que quede en pie es tuyo. La puerta espera al final.
-  - Las partidas guardadas antes cargan: en la puerta se juega entera y en la retirada termina como antes.
-  - Arreglado: al reanudar una partida, esquivar o recoger oro ya no lanza un error.
-- **Sigue:** **el cuaderno de Reyes en el Hub** y después la **parte 3** — Yhara, arte y música propios. La entrega 5 sigue abierta. Queda completar el cierre de 2b del renderer tras medir en la Radeon 780M.
+- **Hecho:** entregas 1 a 4 (la 2b, parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado) y, de la entrega 5, la parte 1 (la tregua, #128), la 2a (Amparo Reyes, #129), la 2b (el minuto juntos, #130) y la **parte 2c, el cuaderno de Reyes** (este PR):
+  - Cuando Reyes ha caído, su cuaderno cuelga en el Hub bajo la llama de la columna noroeste, y [E] lo abre. Solo en solitario o como anfitrión.
+  - Hay dos hojas sueltas el primer día y una más por cada expedición empezada después, hasta seis. Mientras queda una sin leer, asoma una esquina de papel.
+  - La sexta es tu primer parte. Después se puede coger el lápiz rojo y corregir las cuatro tildes del parte de Kael; queda para siempre (`act1.reyes.report.corrected`) y Kael lo comenta por radio al volver de una muerte.
+  - Las partidas guardadas antes cargan: si Reyes ya había caído, el cuaderno se abre con las dos primeras hojas.
+- **Sigue:** la **parte 3** — Yhara, arte y música propios. La entrega 5 sigue abierta. Queda completar el cierre de 2b del renderer tras medir en la Radeon 780M.
 - **Sin comprobar jugando:**
+  - El cuaderno: si se ve en la columna, si una hoja por expedición se hace lento y si se entiende el lápiz rojo.
   - El minuto: si se entiende que la Marea pelea contigo, si da pena cuando un Levantado abraza a uno, si sorprende que se vayan, si los disparos del anillo se distinguen de los enemigos y si 60 s se hacen largos o fáciles.
   - Reyes: si se le coge cariño en las primeras salas, si su silueta se distingue de Ilsa y Teo, si se entiende que cae a la izquierda, si el grito se ve antes que la radio y si cuesta dispararle al levantarse.
   - La tregua: si se entiende que los fusiles callan, quién es Ithe y que se puede disparar a Teru, no hacer nada o disparar a la Marea; si el silencio y el abrazo se ven y se oyen bien, y si los tiempos se hacen largos.

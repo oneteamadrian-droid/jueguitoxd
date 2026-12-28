@@ -13,6 +13,7 @@ import {
 import { INCURSION_PROFILE_MAP, type IncursionProfileId } from '../../data/incursionProfiles';
 import type { PlayerInputSource } from '../../engine/InputManager';
 import { keepHubReserveStocked } from '../../systems/ammo';
+import { hasReyesFallen } from '../../systems/reyesSystem';
 import { updateMovementSystem } from '../../systems/MovementSystem';
 import { updateWeaponSystem } from '../../systems/WeaponSystem';
 import { applyEquipmentStartingLoadout } from '../../systems/rpg/equipmentCombatHooks';
@@ -38,9 +39,11 @@ import {
   clearCityHubState,
   createCityHubState,
   getCityHubState,
+  REYES_NOTEBOOK_STATION,
   setCityHubState,
   syncCityHubFromProfile,
   type CityHubState,
+  type HubStationDef,
   type HubStationId,
 } from './cityHubState';
 import {
@@ -120,6 +123,7 @@ export function enterCityHubInWorld(world: World, seed?: string): CityHubState {
   clearTransientRoomState(world);
 
   const hub = setCityHubState(world, createCityHubState(world.rpgProfile));
+  if (world.netRole !== 'client' && hasReyesFallen()) hub.notebook = REYES_NOTEBOOK_STATION;
   world.room = buildCityHubRoomLayout(hub, world.seed);
   world.enemies = [];
   world.hazards = [];
@@ -174,10 +178,10 @@ export function toggleHubPortalReady(world: World, slot: number): { launched: bo
   return { launched: false, readyCount: hub.portal.readySlots.length };
 }
 
-export function findNearestHubStation(x: number, y: number): HubStationId | null {
+export function findNearestHubStation(x: number, y: number, notebook?: HubStationDef | null): HubStationId | null {
   let bestId: HubStationId | null = null;
   let bestDist = Infinity;
-  for (const st of CITY_HUB_STATIONS) {
+  for (const st of notebook ? [...CITY_HUB_STATIONS, notebook] : CITY_HUB_STATIONS) {
     const dist = Math.hypot(x - st.x, y - st.y);
     if (dist <= st.interactRadius && dist < bestDist) {
       bestDist = dist;
@@ -261,7 +265,7 @@ export function updateCityHubSimulation(
       }
     }
     clampPlayerInHub(p, hub);
-    hub.nearStationBySlot[p.slot] = findNearestHubStation(p.x, p.y);
+    hub.nearStationBySlot[p.slot] = findNearestHubStation(p.x, p.y, hub.notebook);
   }
 
   const d = hub.dummy;
