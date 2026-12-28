@@ -14,28 +14,19 @@ import type { World } from '../core/World';
 import { clampEntityToArena } from '../core/world/worldGeometry';
 import { FEEL } from '../data/feel';
 import { REYES_FACT_ID, REYES_RULES as RULES, REYES_TEXTS } from '../data/reyes';
-import { TRUCE_RULES } from '../data/truce';
-import { getPalette } from '../data/visualPalette';
 import { ENEMY_CONFIGS } from '../entities/Enemy';
 import { getRoomSolids } from './enemyAI/squadTacticsBrain';
 import { hasClearLineOfSight } from './enemyAI/tacticalGeometry';
 import { createReyesRunState, findReyesBody, findRisenReyes, type ReyesRunState } from './reyesState';
 import { followAnchor, getActiveSquadAllyId } from './squadAllySystem';
+import { reached, say } from './truceActors';
 import { activeTruce, distance, farthestWall, getTruceEmbraceSec, isTruceHeld, TRUCE_EPSILON } from './truceState';
 import { hasPendingCombatWaves } from './waveDirector';
-
-/** `clock` has reached `at`, forgiving the rounding of many small steps. */
-const reached = (clock: number, at: number): boolean => clock >= at - TRUCE_EPSILON;
 
 const isLivingTide = (e: EnemyEntity): boolean => !e.dying && !e.isBoss && e.faction === 'marea';
 
 function cue(world: World, id: GameEvents['act1RoomCue']['cue']): void {
   world.bus.emit('act1RoomCue', { cue: id });
-}
-
-/** A voice in the room, exactly as those of the truce. */
-function say(world: World, over: Vec2, text: string, seconds: number): void {
-  world.spawnFloatingText(over.x, over.y - TRUCE_RULES.textOffsetY, text, getPalette(world.room.biomeId).ui, 'voice', 1.0, 0, seconds);
 }
 
 // ---------------------------------------------------------------- when she is there

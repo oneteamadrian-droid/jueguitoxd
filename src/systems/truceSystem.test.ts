@@ -101,8 +101,17 @@ function clearRoom(world: World): void {
   runUntil(world, () => {
     for (const e of [...world.enemies]) if (!e.dying && !isTruceHeld(e)) hurt(world, e);
     return world.room.exitGate.unlocked;
-  }, 40);
+  }, 90);
   assert.ok(isRoomPacified(world));
+}
+
+/** The minute both armies fight together, with the player putting down whatever gets up. */
+function playMinute(world: World): void {
+  assert.equal(truce(world).phase, 'together');
+  runUntil(world, () => {
+    for (const e of [...world.enemies]) if (!e.dying && !isTruceHeld(e)) hurt(world, e);
+    return truce(world).phase === 'aftermath';
+  }, 61);
 }
 
 test('1. The exit room of Stage 1-1 is booked in a solo run without facts, and nowhere else', () => {
@@ -178,7 +187,7 @@ test('3. Every rifle is quiet from 1.5 s on, whoever stands still is not punishe
   runUntil(world, () => {
     for (const e of soldiers(world)) assert.ok(e.attackState === 'idle' && !e.hasAttackToken);
     assert.equal(world.mortarTelegraphs.length + world.bossBeams.length, 0);
-    return truce(world).phase === 'aftermath';
+    return truce(world).phase === 'together';
   });
 
   freshSave();
@@ -240,7 +249,6 @@ test('5a. Shooting Teru: he falls for good, Ithe kneels and leaves alive', () =>
   toEmbrace(world);
   const friend = ithe(world);
   const dead = teru(world);
-  const pickups = world.pickups.length;
   let kills = 0;
   world.bus.on('enemyKilled', () => { kills += 1; });
   // During the embrace they are one shape.
@@ -252,8 +260,10 @@ test('5a. Shooting Teru: he falls for good, Ithe kneels and leaves alive', () =>
   // The rest of the burst is not a second decision.
   shoot(world, friend);
   tick(world);
-  assert.equal(truce(world).phase, 'aftermath');
+  assert.equal(truce(world).phase, 'together');
   assert.equal(isTruceSilent(world), false);
+  playMinute(world);
+  const pickups = world.pickups.length;
 
   let last: EnemyEntity[] = [];
   runUntil(world, () => {
@@ -282,7 +292,7 @@ test('5b. Doing nothing: Ithe dies without a sound, his body beats and he stands
     const friend = ithe(world);
     const dead = teru(world);
     const { score } = world;
-    runUntil(world, () => truce(world).phase === 'aftermath');
+    runUntil(world, () => truce(world).phase === 'together');
     assert.ok(friend.dying);
     assert.deepEqual(recorded(), ['act1.truce.watched']);
     assert.ok(start >= TRUCE_RULES.decideFromSec);
@@ -350,6 +360,8 @@ test('7. Shooting somebody who is leaving brings the fight back and keeps the fa
   toCeasefire(world);
   toEmbrace(world);
   shoot(world, teru(world));
+  tick(world);
+  playMinute(world);
   run(world, 1.5);
   const leaving = soldiers(world).find((e) => e.id !== truce(world).itheEnemyId)!;
   assert.ok(Math.hypot(leaving.vx, leaving.vy) > 100);

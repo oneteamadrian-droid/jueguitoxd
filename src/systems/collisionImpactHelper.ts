@@ -23,6 +23,7 @@ import { resolveWorldRegionProjectileCollision } from './worldRegionCollision';
 import { tryHitRiftCrystalWithProjectile } from './corruptedSectors';
 import { onCruciblePrismaAstilladoBounce } from './crucibleRuntime';
 import { tryBreakArcWeaverAnchor } from './enemyAI/voltaicCombatAI';
+import { isTruceComrade } from './truceState';
 
 export function segmentIntersectsCircle(
   x1: number,
@@ -260,8 +261,16 @@ export function resolvePlayerProjectileEnemyHits(
       continue;
     }
 
+    // It goes through whoever fights beside the player: the hit is only written down.
+    if (isTruceComrade(world, enemy)) {
+      proj.hitIds.push(enemy.id);
+      world.damageEnemy(enemy, proj.damage, 0, 0, false);
+      continue;
+    }
+
+    const isFirstHit = proj.hitIds.every((id) => world.enemies.some((e) => e.id === id && isTruceComrade(world, e)));
     proj.hitIds.push(enemy.id);
-    if (proj.hitIds.length === 1 && proj.kind !== 'pet_bolt' && proj.kind !== 'pet_frost' && !proj.isSplitChild) {
+    if (isFirstHit && proj.kind !== 'pet_bolt' && proj.kind !== 'pet_frost' && !proj.isSplitChild) {
       world.shotsHit += 1;
     }
 

@@ -36,6 +36,7 @@ export type RadioTrigger =
   | 'act1_brun_call'
   | 'act1_brun_call_lure'
   | 'act1_truce_rise'
+  | 'act1_truce_together'
   | 'act1_reyes_lesson'
   | 'act1_reyes_warning'
   | 'act1_reyes_intro'
@@ -201,6 +202,9 @@ export const RADIO_COMMS: readonly RadioCommDef[] = [
   { id: 'teo_truce_rise', speaker: 'teo', trigger: 'act1_truce_rise', act: 1, ally: 'teo', priority: 95, visibleMs: 2800, text: 'Está vivo. Está... Ese tenía la cabeza abierta.' },
   { id: 'ilsa_truce_rise', speaker: 'ilsa', trigger: 'act1_truce_rise', act: 1, ally: 'ilsa', priority: 95, visibleMs: 2800, text: 'Respira. No. Eso no es respirar.' },
   { id: 'kael_truce_rise', speaker: 'kael', trigger: 'act1_truce_rise', act: 1, priority: 80, visibleMs: 2800, text: 'Han callado todos los fusiles. Dígame qué está viendo.' },
+  { id: 'ilsa_truce_together', speaker: 'ilsa', trigger: 'act1_truce_together', act: 1, ally: 'ilsa', priority: 95, visibleMs: 2800, text: 'Espalda con espalda. Ya los odiaré mañana.' },
+  { id: 'teo_truce_together', speaker: 'teo', trigger: 'act1_truce_together', act: 1, ally: 'teo', priority: 95, visibleMs: 2800, text: 'Nos cubren. La Marea nos está cubriendo. ¿Quién se lo cuenta a Kael?' },
+  { id: 'kael_truce_together', speaker: 'kael', trigger: 'act1_truce_together', act: 1, priority: 80, visibleMs: 2800, text: 'Cuento más fusiles que soldados nuestros. No voy a preguntar de quién son.' },
   { id: 'kael_truce_teru_shot', speaker: 'kael', trigger: 'hub_return_death', requiresFacts: ['act1.truce.teru_shot'], priority: 74, once: true, text: 'El parte dice que disparó a uno que ya estaba muerto. No sé dónde archivarlo.' },
   { id: 'mara_truce_watched', speaker: 'mara', trigger: 'hub_return_death', requiresFacts: ['act1.truce.watched'], priority: 74, once: true, text: 'Me han contado lo del abrazo. No se lo digas a nadie que tenga a quien esperar.' },
   { id: 'kael_truce_broken', speaker: 'kael', trigger: 'hub_return_death', requiresFacts: ['act1.truce.broken'], priority: 74, once: true, text: 'La trinchera es nuestra. Nadie ha pedido que lo celebremos.' },

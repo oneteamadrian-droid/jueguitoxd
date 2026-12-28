@@ -17,6 +17,7 @@ import { walkPose, type PoseState } from '../figures/figurePose';
 import { REYES_FIGURE } from '../figures/reyesFigure';
 import { lerp } from './drawUtils';
 import { drawAllyCallsign, drawAllyGround } from './squadAllyLayer';
+import { drawShotLine } from './truceLayer';
 
 const COLOR = RADIO_SPEAKERS.reyes.accentColor;
 /** Last frame of the fall: the body already down. */
@@ -56,18 +57,8 @@ function drawFallenReyes(ctx: CanvasRenderingContext2D, world: World, r: ReyesRu
 }
 
 function drawTracer(ctx: CanvasRenderingContext2D, world: World, t: ReyesTracer): void {
-  const dist = Math.hypot(t.toX - t.fromX, t.toY - t.fromY) || 1;
-  const muzzle = Math.min(1, DRAW.muzzlePx / dist);
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineWidth = DRAW.tracerPx;
-  ctx.globalAlpha = 0.85;
-  ctx.strokeStyle = t.hostile ? getPalette(world.room.biomeId).danger : COLOR;
-  ctx.beginPath();
-  ctx.moveTo(lerp(t.fromX, t.toX, muzzle), lerp(t.fromY, t.toY, muzzle) - DRAW.chestY);
-  ctx.lineTo(t.toX, t.toY - DRAW.chestY);
-  ctx.stroke();
-  ctx.restore();
+  const color = t.hostile ? getPalette(world.room.biomeId).danger : COLOR;
+  drawShotLine(ctx, { x: t.fromX, y: t.fromY }, { x: t.toX, y: t.toY }, color);
 }
 
 /** Somebody or something of hers is in this room for this layer to paint. */

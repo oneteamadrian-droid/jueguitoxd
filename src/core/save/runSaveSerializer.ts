@@ -11,6 +11,7 @@ import { restoreRngStates, captureRngStates } from '../../engine/rngStreams';
 import { rehydrateWorldRegionRoomFromSave } from '../../systems/worldRegionRuntime';
 import { getCodexSnapshot, recordCodexDiscovery } from '../codex';
 import { invalidatePlayerStatCache } from '../combat/playerStatCache';
+import { computeBuildCombatSnapshot } from '../rpg/rpgBuilds';
 import { evaluatePlayerSynergies } from '../../systems/synergyEvaluator';
 import { createDefaultDecisionWorldState } from '../../systems/decisionNodeRuntime';
 import { createDefaultFactionWorldState } from '../../systems/factionWorldState';
@@ -396,6 +397,8 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
     }
   }
   invalidatePlayerStatCache(player, 'all');
+  // JSON does not keep its `specialRules` Set: dashing or picking up gold would throw.
+  player.buildSnapshot = computeBuildCombatSnapshot(player, world.rpgProfile);
   evaluatePlayerSynergies(world, player, { recordCodex: true, force: true });
   placePlayerForResume(world, isCurrentRoomHostile(world));
 

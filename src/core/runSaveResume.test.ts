@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventBus } from '../engine/EventBus';
+import { InputManager } from '../engine/InputManager';
+import { createPickup } from '../entities/Pickup';
+import { updateCollisionSystem } from '../systems/CollisionSystem';
+import { updateMovementSystem } from '../systems/MovementSystem';
 import { onStageRoomCleared } from './expedition/stageRoomPersistence';
 import { launchExpeditionFromCityHub } from './hub/cityHubSimulation';
 import { createEmptyRpgProfile } from './rpg/rpgCharacter';
@@ -75,4 +79,28 @@ test('(c) Auto-clears suspend-save on gameover and blocks co-op saves', () => {
   assert.equal(loadRunSuspendSave(store), null);
   w.netRole = 'host';
   assert.equal(captureRunSuspendSave(w, createRunSessionState(), 'room_entry'), null);
+});
+
+test('(d) After resuming, dashing and picking up gold work: the build keeps its special rules as a Set', () => {
+  resetRpgProfileCacheForTest(createEmptyRpgProfile());
+  const store = createMemStorage();
+  const w1 = new World(new EventBus<GameEvents>(3), 'SAVE_BUILD_01');
+  launchExpeditionFromCityHub(w1, 'act_1_bastion', 'SAVE_BUILD_01');
+  w1.enemies = [];
+  const snap = captureRunSuspendSave(w1, createRunSessionState(), 'room_entry');
+  assert.ok(snap && saveRunSuspendSave(snap, store));
+  const w2 = new World(new EventBus<GameEvents>(3), 'OTHER_SEED');
+  applyRunSuspendSave(w2, loadRunSuspendSave(store)!);
+  assert.ok(w2.player.buildSnapshot?.itemBonuses.specialRules instanceof Set);
+
+  const input = new InputManager();
+  input.setVirtualMove(1, 0);
+  input.triggerVirtualDash();
+  updateMovementSystem(w2, input, 1 / 60);
+  assert.ok(w2.player.dashTimer > 0, 'he dashes');
+  const { shards } = w2;
+  w2.pickups = [createPickup(w2.allocId(), 'shard', w2.player.x, w2.player.y, 0, 0, 5)];
+  updateCollisionSystem(w2, 1 / 60);
+  assert.equal(w2.pickups.length, 0);
+  assert.ok(w2.shards > shards, 'and picks up the gold');
 });

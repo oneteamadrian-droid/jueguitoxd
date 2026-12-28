@@ -74,17 +74,19 @@ export function enemyTopPx(e: EnemyEntity): number {
   return e.isBoss ? e.radius : -compactActorY(-e.radius, e.radius * FOOT_RATIO);
 }
 
-/** Heading of the shield for those whose shield is a rule, and the hero for everyone else. */
+/** Whoever the truce has them look at, the heading of the shield for those whose shield is a rule, and the hero for everyone else. */
 function resolveLook(e: EnemyEntity, toPlayerX: number, toPlayerY: number): number {
   if (e.truceHold && isTruceHeld(e)) return Math.atan2(e.truceHold.faceY - e.y, e.truceHold.faceX - e.x);
+  if (e.truceGrab) return Math.atan2(e.truceGrab.y - e.y, e.truceGrab.x - e.x);
   if (e.archetype === 'aegis_lancer' && e.verbState?.shieldFacingAngle !== undefined) return e.verbState.shieldFacingAngle;
   if (e.attackState === 'windup' || e.attackState === 'active') return e.telegraphAngle;
   return Math.atan2(toPlayerY, toPlayerX);
 }
 
-/** Who kneels in the truce is bent over, whatever else happens to him. */
+/** Who kneels in the truce is bent over, whatever else happens to him, and who has just fired beside the player shows it. */
 function poseOf(e: EnemyEntity, clock: number): PoseState {
   if (isTruceHeld(e) && e.truceHold?.gesture === 'kneel') return { pose: 'hurt', clock: clock + e.id * 0.37 };
+  if (isTruceHeld(e) && e.truceHold?.shot) return { pose: 'strike', clock: 0 };
   return resolveEnemyPose(e, clock);
 }
 

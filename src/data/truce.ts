@@ -59,6 +59,63 @@ export const TRUCE_RULES = {
   textOffsetY: 34,
 } as const;
 
+interface TogetherWave {
+  /** Second of the minute at which its bodies begin to beat. */
+  readonly atSec: number;
+  readonly bodies: readonly Soldier[];
+}
+
+/** The minute both armies fight the same thing (`systems/truceTogether.ts`). Seconds since the decision. */
+export const TRUCE_TOGETHER = {
+  lengthSec: 60,
+
+  // The ring of soldiers
+  formFromSec: 1.0,
+  ringRadiusPx: 120,
+  walkSpeed: 120,
+  shotEverySec: 1.8,
+  /** Nobody shoots in step with the one beside him. */
+  shotStaggerSec: 0.45,
+  shotDamage: 6,
+  shotRangePx: 460,
+  shotTracerSec: 0.07,
+
+  // The Levantados that embrace them
+  /** A soldier is hunted when he is this much closer than whoever they were after. */
+  huntRatio: 0.7,
+  grabReachPx: 4,
+  grabEverySec: 1.2,
+  grabDamage: 24,
+
+  // The bodies that come out of the mud
+  waves: [
+    { atSec: 4.0, bodies: ['lancer', 'feinter'] },
+    { atSec: 16.0, bodies: ['lancer', 'sniper', 'feinter'] },
+    { atSec: 28.0, bodies: ['feinter', 'lancer', 'feinter'] },
+    { atSec: 40.0, bodies: ['lancer', 'sniper', 'feinter', 'lancer'] },
+  ] as readonly TogetherWave[],
+  /** Living Levantados plus beating bodies. */
+  maxRisenAtOnce: 8,
+  bodyMinRadiusPx: 260,
+  bodyMaxRadiusPx: 340,
+  bodyClearancePx: 140,
+
+  // Voices and the gift
+  behindAtSec: 7.5,
+  behindVisibleSec: 1.8,
+  radioAtSec: 10.0,
+  tossAtSec: 22.0,
+  tossSpeed: 160,
+  farewellVisibleSec: 1.8,
+
+  // Fire of the player on them
+  strikeLimit: 4,
+  strikeForgetSec: 2.0,
+  /** A hit with a Levantado or a body this near, or this close to the aim, was not meant for them. */
+  strayNearPx: 90,
+  strayConeRad: 0.35,
+} as const;
+
 /** Shapes over the finished body. Fractions are of its height, measured from the feet and towards its front. */
 export const TRUCE_DRAW = {
   shoulder: [0.16, 0.6],
@@ -83,4 +140,6 @@ export const TRUCE_DRAW = {
 export const TRUCE_TEXTS = {
   name: 'VOZ SAHRI: ¿Teru?',
   warning: 'VOZ SAHRI: ¡Ithe, no!',
+  behind: 'VOZ SAHRI: ¡Detrás de ti!',
+  farewell: 'VOZ SAHRI: Cada cual a su orilla.',
 } as const;

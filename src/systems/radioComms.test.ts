@@ -186,6 +186,16 @@ test('the camp speaks of Reyes only once she has fallen, and a line may say how 
   for (const id of ['teo_truce_rise', 'ilsa_truce_rise', 'kael_truce_rise']) assert.equal(RADIO_COMMS_MAP[id].visibleMs, 2800);
 });
 
+test('the minute both armies fight together has one line for Ilsa, one for Teo and one for whoever is alone', () => {
+  const line = (ally: 'ilsa' | 'teo' | null): string | undefined => selectRadioComm({
+    trigger: 'act1_truce_together', act: 1, riftPressure: 0, memory: createDefaultNarrativeMemory(), log: freshLog(), ally,
+  })?.text;
+  assert.equal(line('ilsa'), 'Espalda con espalda. Ya los odiaré mañana.');
+  assert.equal(line('teo'), 'Nos cubren. La Marea nos está cubriendo. ¿Quién se lo cuenta a Kael?');
+  assert.equal(line(null), 'Cuento más fusiles que soldados nuestros. No voy a preguntar de quién son.');
+  for (const id of ['ilsa_truce_together', 'teo_truce_together', 'kael_truce_together']) assert.equal(RADIO_COMMS_MAP[id].visibleMs, 2800);
+});
+
 test('answering the same radio line twice does nothing the second time', () => {
   resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1));
   const bus = new EventBus<GameEvents>();

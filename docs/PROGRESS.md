@@ -2,20 +2,22 @@
 
 ## Retomar aquí
 
-- **Hecho:** entregas 1 a 4 (la 2b, parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado) y, de la entrega 5, la parte 1 (la tregua de un minuto, #128) y la **parte 2a, Amparo Reyes** (este PR):
-  - En solitario y con la tregua sin decidir, Reyes camina a la izquierda del jugador por toda la etapa 1-1, dispara a la Marea sin matar a nadie y dice «Respira. Apunta. Otra vez.».
-  - En la sala de salida cae al morir el primer soldado (o a los 7 s), piden un médico y Kael contesta que no hay. Su cuerpo late, no se puede cortar y se levanta con su figura y su frase. La sala no se abre hasta tumbarla.
-  - Queda `act1.reyes.fallen` una sola vez: no vuelve a aparecer y Kael habla de ella en el campamento. Las tres salidas de la tregua siguen igual.
-  - En cooperativo no aparece. Protocolo de red 1.3, sin cambios.
-- **Sigue:** **entrega 5, parte 2b** — los dos ejércitos contra los Levantados durante un minuto. Después, el cuaderno de Reyes en el Hub, y luego la **parte 3** — Yhara, arte y música propios. La entrega 5 sigue abierta. Queda completar el cierre de 2b del renderer tras medir en la Radeon 780M.
+- **Hecho:** entregas 1 a 4 (la 2b, parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado) y, de la entrega 5, la parte 1 (la tregua, #128), la 2a (Amparo Reyes, #129) y la **parte 2b, el minuto juntos** (este PR):
+  - Si disparas a Teru o no haces nada, los soldados de la Marea forman un anillo contigo y disparan a los Levantados que salen del barro en cuatro oleadas (4, 16, 28 y 40 s). Si rompes la tregua, no hay minuto y todo sigue como antes.
+  - Un Levantado va a por el soldado que tenga más cerca, lo abraza y lo mata; ese cuerpo también late y se puede cortar. Uno de ellos te lanza munición una vez.
+  - Tus balas y cohetes los atraviesan. Solo el fuego seguido y apuntado a ellos devuelve la guerra, y el hecho guardado no cambia.
+  - Acaba a los 60 s, o antes si no queda nadie que pelee o nada que tumbar. Los que siguen vivos se van; lo que quede en pie es tuyo. La puerta espera al final.
+  - Las partidas guardadas antes cargan: en la puerta se juega entera y en la retirada termina como antes.
+  - Arreglado: al reanudar una partida, esquivar o recoger oro ya no lanza un error.
+- **Sigue:** **el cuaderno de Reyes en el Hub** y después la **parte 3** — Yhara, arte y música propios. La entrega 5 sigue abierta. Queda completar el cierre de 2b del renderer tras medir en la Radeon 780M.
 - **Sin comprobar jugando:**
+  - El minuto: si se entiende que la Marea pelea contigo, si da pena cuando un Levantado abraza a uno, si sorprende que se vayan, si los disparos del anillo se distinguen de los enemigos y si 60 s se hacen largos o fáciles.
   - Reyes: si se le coge cariño en las primeras salas, si su silueta se distingue de Ilsa y Teo, si se entiende que cae a la izquierda, si el grito se ve antes que la radio y si cuesta dispararle al levantarse.
   - La tregua: si se entiende que los fusiles callan, quién es Ithe y que se puede disparar a Teru, no hacer nada o disparar a la Marea; si el silencio y el abrazo se ven y se oyen bien, y si los tiempos se hacen largos.
   - Los aliados heridos: si se ve a tiempo que han caído, si 8 s dan margen, si el anillo y la venda se distinguen y si 6 de aguante es poco o mucho.
   - Los cuerpos que laten: si se ven y se oyen a tiempo, si 4,11 s dan margen, si se distingue a un Levantado y las lámparas al entrar.
   - La pantalla limpia, el peso del disparo y la recarga `[R]`, la munición en una sala larga, la paleta ámbar del Acto 1 y `?renderer=gpu` en la Radeon 780M.
   - Una partida cooperativa real con las marcas nuevas, la recarga del invitado, los cuerpos y los aliados heridos.
-- **Fallo anterior a este PR, sin arreglar:** al reanudar una partida guardada, `player.buildSnapshot.itemBonuses.specialRules` vuelve como objeto vacío y no como `Set`; recoger oro antes de que se recalcule lanza un error en `collisionEnvironment.ts`. Lo encontró una prueba de Reyes.
 - **Avisos del dueño sin resolver:** ninguno.
 - **Contador de consolidación:** 1 de 3 entregas; la 5 no cuenta hasta cerrarse.
 
