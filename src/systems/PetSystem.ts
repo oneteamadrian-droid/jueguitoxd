@@ -1,9 +1,8 @@
 import { tryConsumeRoomCombatHeal } from '../core/combat/combatCaps';
 import { clampEntityToArena, resolveCircleVsRect, type World } from '../core/World';
 import type { EnemyEntity } from '../core/types';
-import { isWaitingDuelist } from '../data/duelRoom';
-import { isHiddenInDark } from '../data/stalkRoom';
 import { isEchoWavering } from './echoWavering';
+import { isEnemyAutoTargetable } from './enemyTargetability';
 import { isTruceHeld } from './truceState';
 
 /**
@@ -25,9 +24,8 @@ export function updatePetSystem(world: World, dt: number): void {
   let nearestDist = Infinity;
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    // Companions leave a wavering echo and a held soldier alone: what happens to them is the player's choice.
-    // Nor do they see in the dark.
-    if (e.dying || isEchoWavering(e) || isTruceHeld(e) || isHiddenInDark(e) || isWaitingDuelist(e)) continue;
+    // Companions leave a wavering echo, a held/surrendered soldier, a hidden stalker, and a waiting duelist alone.
+    if (!isEnemyAutoTargetable(e) || isEchoWavering(e) || isTruceHeld(e)) continue;
     const d = Math.hypot(e.x - pet.x, e.y - pet.y);
     if (d < nearestDist) {
       nearestDist = d;

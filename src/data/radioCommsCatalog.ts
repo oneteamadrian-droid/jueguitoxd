@@ -200,9 +200,9 @@ export const RADIO_COMMS: readonly RadioCommDef[] = [
   { id: 'kael_battery_seen', speaker: 'kael', trigger: 'act1_battery_seen', act: 1, priority: 90, once: true, text: 'Esas baterías disparan a todo lo que se mueve. Córtelas y no distinguirán a nadie... ni a nosotros.' },
   { id: 'kael_batteries_chosen', speaker: 'kael', trigger: 'act1_batteries_chosen', act: 1, priority: 95, text: 'Apagó las baterías. Eso no estaba en ninguna orden. Bien.' },
   { id: 'kael_act1_lamps_out', speaker: 'kael', trigger: 'act1_lamps_out', act: 1, priority: 75, text: 'Han apagado las lámparas. Arrímese al cuadro si las quiere de vuelta.' },
-  { id: 'kael_act1_stalk_entry', speaker: 'kael', trigger: 'act1_stalk_entry', act: 1, priority: 75, text: 'No queda luz ahí dentro y hay alguien. Si deja de oírlo respirar, muévase.' },
-  { id: 'kael_act1_duel_entry', speaker: 'kael', trigger: 'act1_duel_entry', act: 1, priority: 75, text: 'Uno solo, y no se esconde. Ese no se rinde: deje que cargue y párelo.' },
-  { id: 'kael_act1_duel_pair_entry', speaker: 'kael', trigger: 'act1_duel_pair_entry', act: 1, priority: 75, text: 'Dos, y no se esconden. Uno ataca mientras el otro mira: no dé la espalda al que mira.' },
+  { id: 'kael_act1_stalk_entry', speaker: 'kael', trigger: 'act1_stalk_entry', act: 1, priority: 75, text: 'A oscuras. Escucha los pasos; si callan, muévete.' },
+  { id: 'kael_act1_duel_entry', speaker: 'kael', trigger: 'act1_duel_entry', act: 1, priority: 75, text: 'Un Anudado te espera en el centro. No va a retroceder.' },
+  { id: 'kael_act1_duel_pair_entry', speaker: 'kael', trigger: 'act1_duel_pair_entry', act: 1, priority: 75, text: 'Dos en el centro. El escudo aguanta; el Mudo busca tu espalda.' },
   { id: 'ilsa_letter_send', speaker: 'ilsa', trigger: 'squad_preserve', ally: 'ilsa', requiresFacts: ['act1.ilsa.letter.read'], priority: 90, once: true, text: 'La voy a enviar. No me mires así.' },
   { id: 'mara_echo_knock_warning', speaker: 'mara', trigger: 'knock_reply', replyTo: 'echo', requiresFacts: ['echo.answered'], priority: 95, once: true, text: 'Esos dos que volvieron no eran tuyos. No le contestes a lo que no respira.' },
 

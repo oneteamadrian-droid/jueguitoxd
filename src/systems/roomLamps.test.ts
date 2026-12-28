@@ -96,6 +96,19 @@ test('1) Assignment over 20 seeds and stages 1-5 of Act 1 is deterministic and r
       let cambiaCount = 0;
       const kindsA: Array<string | undefined> = [];
       const kindsB: Array<string | undefined> = [];
+      const hasEligibleCritical = graphA.nodeOrder.some((id) => {
+        const n = graphA.nodes[id];
+        return (
+          n.kind === 'combat' &&
+          n.isCriticalPath &&
+          !n.isStageExit &&
+          n.id !== graphA.startNodeId &&
+          n.id !== worldA.runtime.truce?.nodeId &&
+          n.encounterKind === undefined &&
+          n.mutator !== 'ambush_waves' &&
+          n.mutator !== 'cursed_bounty'
+        );
+      });
 
       for (const id of graphA.nodeOrder) {
         const nodeA = graphA.nodes[id];
@@ -119,7 +132,7 @@ test('1) Assignment over 20 seeds and stages 1-5 of Act 1 is deterministic and r
           if (layoutA.lightKind === 'cambia') {
             cambiaCount += 1;
             sawCambia += 1;
-            assert.equal(nodeA.isCriticalPath, true);
+            if (hasEligibleCritical) assert.equal(nodeA.isCriticalPath, true);
             assert.equal(nodeA.isStageExit, false);
             assert.notEqual(nodeA.id, graphA.startNodeId);
             assert.notEqual(nodeA.id, worldA.runtime.truce?.nodeId);
@@ -527,4 +540,79 @@ test('assignRoomLight does not mutate existing graph or world RNG streams', () =
   for (let i = 0; i < 6; i++) {
     assert.equal(world.rng.next(), mirror.next());
   }
+});
+
+test('11) Integrated beginStageExpedition across 100 seeds (A-0..A-99): cambia falls back to optional combat rooms in stages 1-2 and 1-4 without overlapping acecho/duel', () => {
+  const stages: readonly ExpeditionStageIndex[] = [1, 2, 3, 4, 5];
+  const spawnsByStage: Record<ExpeditionStageIndex, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+
+  for (const stage of stages) {
+    for (let s = 0; s < 100; s++) {
+      const seed = `A-${s}`;
+      const world = makeWorld(seed);
+      const graph = beginStageExpedition(world, 'act_1_bastion', stage);
+      const truceNodeId = world.runtime.truce?.nodeId;
+      const isExcluded = (m: string | undefined) => m === 'ambush_waves' || m === 'cursed_bounty';
+
+      const eligibleCrit = graph.nodeOrder.filter((id) => {
+        const n = graph.nodes[id];
+        return (
+          n.kind === 'combat' &&
+          n.isCriticalPath &&
+          !n.isStageExit &&
+          n.id !== graph.startNodeId &&
+          n.id !== truceNodeId &&
+          n.encounterKind === undefined &&
+          !isExcluded(n.mutator)
+        );
+      });
+      const eligibleOpt = graph.nodeOrder.filter((id) => {
+        const n = graph.nodes[id];
+        return (
+          n.kind === 'combat' &&
+          !n.isCriticalPath &&
+          !n.isStageExit &&
+          n.id !== graph.startNodeId &&
+          n.id !== truceNodeId &&
+          n.encounterKind === undefined &&
+          !isExcluded(n.mutator)
+        );
+      });
+
+      let cambiaNodes = 0;
+      for (const id of graph.nodeOrder) {
+        const node = graph.nodes[id];
+        const layout = generateFreshStageNodeLayout(world, graph, node, 'south');
+        if (node.encounterKind === 'acecho') {
+          assert.equal(layout.lightKind, 'oscura');
+          assert.equal(layout.lampPanel, undefined);
+        }
+        if (node.encounterKind === 'duelo') {
+          assert.equal(layout.lightKind, 'clara');
+          assert.equal(layout.lampPanel, undefined);
+        }
+        if (layout.lightKind === 'cambia') {
+          cambiaNodes += 1;
+          assert.equal(node.kind, 'combat');
+          assert.equal(node.isStageExit, false);
+          assert.equal(node.encounterKind, undefined);
+          assert.notEqual(node.id, graph.startNodeId);
+          assert.notEqual(node.id, truceNodeId);
+          assert.ok(layout.lampPanel);
+          if (eligibleCrit.length > 0) {
+            assert.equal(node.isCriticalPath, true, `${seed} s${stage} must prefer critical path when eligible`);
+          } else {
+            assert.equal(node.isCriticalPath, false, `${seed} s${stage} must fall back to optional branch`);
+          }
+        }
+      }
+
+      const expected = eligibleCrit.length > 0 || eligibleOpt.length > 0 ? 1 : 0;
+      assert.equal(cambiaNodes, expected, `${seed} stage 1-${stage} cambia count`);
+      spawnsByStage[stage] += cambiaNodes;
+    }
+  }
+
+  assert.ok(spawnsByStage[2] > 0, `stage 1-2 must spawn cambia via optional combat fallback, got ${spawnsByStage[2]}`);
+  assert.ok(spawnsByStage[4] >= 20, `stage 1-4 must spawn cambia reliably via optional fallback, got ${spawnsByStage[4]}`);
 });

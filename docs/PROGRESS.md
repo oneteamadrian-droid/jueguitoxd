@@ -2,9 +2,9 @@
 
 ## Retomar aquí
 
-- **Hecho:** entregas 1 a 5 cerradas (la 2b parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado) y entrega 6, partes 1 (#135) y 2a (#136).
-  - **Entrega 6, parte 2b**: sala a oscuras con acecho (#137) y duelos (este PR). En solitario, etapas 1-2 a 1-5, un Anudado (o un Anudado y un Mudo) espera a plena luz y sin música; a media vida suelta el escudo, que se queda en el suelo, y encadena dos cargas. El camino principal no repite el mismo tipo de encuentro dos veces seguidas.
-- **Sigue:** **entrega 6**: salas de historia y la sala que pasa de oscura a clara. Fuera de los duelos quedan el de tres enemigos, la horda mediana y la alternancia en la etapa 1-1 y en las ramas opcionales. Queda cerrar 2b del renderer tras medir en la Radeon 780M.
+- **Hecho:** entregas 1 a 5 cerradas (la 2b parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado) y entrega 6, partes 1 (#135), 2a (#136), 2b (#137, #139) y pulido de simulación de entrega 6 (este PR).
+  - **Pulido de simulación (entrega 6)**: predicado compartido de auto-objetivo/daño pasivo (`enemyTargetability.ts`) para proteger Orilleros rendidos, acechadores ocultos y duelistas en espera sin bloquear fuego directo del jugador; castigo del Mudo limpio sin recompensas/procs del jugador ni windups huérfanos; respaldo opcional de salas `cambia` cuando el camino principal está lleno; desacoplado de `getScreenTextOwner` en simulación; bordes de duelo/contacto/`VolatileHusk` cerrados y líneas de radio de Kael ≤ 12 palabras.
+- **Sigue:** **entrega 6**: salas de historia y la sala que pasa de oscura a clara (plus pulido visual/audio de entrega 6 en PR 2). Fuera de los duelos quedan el de tres enemigos, la horda mediana y la alternancia en la etapa 1-1 y en las ramas opcionales. Queda cerrar 2b del renderer tras medir en la Radeon 780M.
 - **Sin comprobar jugando:**
   - Duelos: si la espera quieta invita a acercarse, si se nota que suelta el escudo, si la vida del Anudado (×2,8 solo, ×2 en pareja) se hace larga y si la segunda carga se puede parar.
   - Sala a oscuras con acecho: si se entiende en `hybrid`, `?renderer=gpu` y `?renderer=canvas`, si se oyen los pasos y la respiración, y si 1,1 s de silencio bastan para esquivar.

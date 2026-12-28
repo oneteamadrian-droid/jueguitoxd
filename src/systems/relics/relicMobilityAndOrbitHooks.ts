@@ -1,6 +1,7 @@
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import { RELIC_MAP, TAG_SYNERGY_MAP } from '../../data/relics';
 import { isEchoWavering } from '../echoWavering';
+import { isEnemyAutoTargetable, isEnemyPassiveDamageTarget } from '../enemyTargetability';
 import { scalePassiveProcDamage } from '../weapons/combatCommitmentAndParry';
 import { defineRelicHooks, type RelicHooks } from './relicHookTypes';
 import {
@@ -61,7 +62,7 @@ export const ORBITAL_AEGIS_HOOKS: RelicHooks = defineRelicHooks({
       // 2. Contact damage against nearby living enemies (with per-enemy hit cooldown)
       for (let ei = 0; ei < world.enemies.length; ei++) {
         const enemy = world.enemies[ei];
-        if (enemy.dying || isEchoWavering(enemy)) continue;
+        if (!isEnemyPassiveDamageTarget(enemy) || isEchoWavering(enemy)) continue;
         if ((player.relicOrbHitTimers[enemy.id] ?? 0) > 0) continue;
         const dx = enemy.x - pos.x;
         const dy = enemy.y - pos.y;
@@ -120,7 +121,7 @@ export const SPECTRAL_STEP_HOOKS: RelicHooks = defineRelicHooks({
     world.spawnShockwave(player.x, player.y, radius, '#a3e635', 0.24);
     for (let i = 0; i < world.enemies.length; i++) {
       const e = world.enemies[i];
-      if (e.dying) continue;
+      if (!isEnemyAutoTargetable(e) || isEchoWavering(e)) continue;
       if (Math.hypot(e.x - player.x, e.y - player.y) <= radius + e.radius) {
         e.poisonTimer = Math.max(e.poisonTimer, cfg.poisonSec);
         world.damageEnemy(e, dmg, 0, 0, false);
@@ -145,7 +146,7 @@ export const OVERCHARGED_PARRY_HOOKS: RelicHooks = defineRelicHooks({
 
     for (let i = 0; i < world.enemies.length; i++) {
       const e = world.enemies[i];
-      if (e.dying) continue;
+      if (!isEnemyAutoTargetable(e) || isEchoWavering(e)) continue;
       const dx = e.x - player.x;
       const dy = e.y - player.y;
       const dist = Math.hypot(dx, dy);
@@ -170,7 +171,7 @@ export const MIDAS_SPARK_HOOKS: RelicHooks = defineRelicHooks({
     let bestDist = cfg.sparkRange;
     for (let i = 0; i < world.enemies.length; i++) {
       const e = world.enemies[i];
-      if (e.dying) continue;
+      if (!isEnemyAutoTargetable(e) || isEchoWavering(e)) continue;
       const d = Math.hypot(e.x - originX, e.y - originY);
       if (d < bestDist) {
         bestDist = d;

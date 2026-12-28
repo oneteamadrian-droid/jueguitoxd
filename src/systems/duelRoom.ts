@@ -25,7 +25,6 @@ import { createEnemy } from '../entities/Enemy';
 import { isDuelRoom } from './duelState';
 import { ensureSafeSpawnClearance } from './encounterDirector';
 import { clearEnemyAttackCommit } from './mareaMorale';
-import { getScreenTextOwner } from './screenClarity';
 
 const TIMER_EPSILON = 1e-6;
 
@@ -132,9 +131,7 @@ function dropShield(world: World, e: LivingDuelist): void {
   world.room.droppedShield = { x: safe.x, y: safe.y, angle, ownerId: e.id };
   world.bus.emit('shieldClanged', { enemyId: e.id, x: safe.x, y: safe.y });
 
-  if (getScreenTextOwner() === null) {
-    world.spawnFloatingText(e.x, e.y - e.radius - 18, DUEL_LINES.drop, FIGURE_HEX.sahriFreckle, 'voice', 1.05);
-  }
+  world.spawnFloatingText(e.x, e.y - e.radius - 18, DUEL_LINES.drop, FIGURE_HEX.sahriFreckle, 'voice', 1.05);
   if (world.runtime.mareaMorale?.roomNumber === world.room.roomNumber) {
     world.runtime.mareaMorale.anudadoCalloutCooldown = MAREA_MORALE_RULES.anudadoCalloutCooldownSec;
   }
@@ -183,6 +180,7 @@ export function updateDuelSystem(world: World, dt: number): void {
       if (
         e.hp < d.lastHp ||
         d.provoked ||
+        (d.hadPartner && duelists.length < 2) ||
         d.clock >= RULES.startTimeoutSec - TIMER_EPSILON ||
         (d.clock >= RULES.startGraceSec - TIMER_EPSILON && dist <= RULES.startDistPx)
       ) {

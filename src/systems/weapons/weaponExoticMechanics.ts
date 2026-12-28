@@ -6,6 +6,7 @@ import { SYNERGY_COMBAT_VALUES } from '../../data/synergyBalance';
 import { getWeaponImpact } from '../../data/weaponImpactTable';
 import { getTurretEffectiveOverdriveBonus } from '../coopSynergyAndRescue';
 import { isEchoWavering } from '../echoWavering';
+import { isEnemyAutoTargetable } from '../enemyTargetability';
 import {
   canSpawnRelicProjectile,
   getEffectiveFireCooldown,
@@ -358,7 +359,7 @@ export function updateExoticSummons(world: World, dt: number): void {
     let bestDist = 520;
     for (let ei = 0; ei < world.enemies.length; ei++) {
       const e = world.enemies[ei];
-      if (e.dying || isEchoWavering(e)) continue;
+      if (!isEnemyAutoTargetable(e) || isEchoWavering(e)) continue;
       const d = Math.hypot(e.x - turret.x, e.y - turret.y);
       if (d < bestDist) {
         bestDist = d;
