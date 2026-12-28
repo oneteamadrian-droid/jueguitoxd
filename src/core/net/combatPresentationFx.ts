@@ -92,7 +92,7 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
     // Resonante phrases carry their index in `value`.
     case 'repetidor_phrase': {
       const phrase = RESONANTE_PHRASES.resonante_repetidor[fx.value ?? 0];
-      if (phrase) world.spawnLocalFloatingText(x, y - 40, phrase, ECHO_COLOR, 'warning', 0.96);
+      if (phrase) world.spawnLocalFloatingText(x, y - 40, phrase, ECHO_COLOR, 'voice', 0.96);
       break;
     }
     case 'repetidor_blast':
@@ -101,12 +101,12 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
       break;
     case 'portavoz_phrase': {
       const phrase = RESONANTE_PHRASES.resonante_portavoz[fx.value ?? 0];
-      if (phrase) world.spawnLocalFloatingText(x, y - 40, phrase, ELEMENTAL_LIGHT_HEX.frost, 'warning', 0.96);
+      if (phrase) world.spawnLocalFloatingText(x, y - 40, phrase, ELEMENTAL_LIGHT_HEX.frost, 'voice', 0.96);
       break;
     }
     case 'portavoz_reveal':
       world.spawnParticles(x, y, PLAYER_THREAT_HEX, 12, 200, [2.0, 4.0]);
-      world.spawnLocalFloatingText(x, y - 40, PORTAVOZ_REVEAL_TEXT, PLAYER_THREAT_HEX, 'warning', 1.15);
+      world.spawnLocalFloatingText(x, y - 40, PORTAVOZ_REVEAL_TEXT, PLAYER_THREAT_HEX, 'voice', 1.15);
       world.bus.emit('enemyFeint', { enemyId: -1, archetype: 'resonante_portavoz', x, y });
       break;
     // Echo Names: `radius` is the echo's body radius, `value` the HP recovered, and `kind` the EchoNameId.

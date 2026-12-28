@@ -5,10 +5,11 @@
  */
 import type { BiomePalette } from '../../core/config';
 import type { TacticalPropEntity } from '../../core/world/tacticalRoomProps';
+import { PLAYER_THREAT_HEX } from '../../data/visualPalette';
 import {
-  drawDiegeticCircleEmissiveRim,
-  drawDiegeticLineEmissiveSightline,
-  drawDiegeticLineGroundHalo,
+  type DangerShape,
+  drawDangerFloor,
+  drawDangerOutline,
 } from '../layers/diegeticTelegraphPrimitives';
 import { computeRubbleFallZ, DEPTH_25D, drawAnchoredShadow } from './depth25DMetrics';
 import { drawTechPropMaterialOverlay } from './techArchitecture25D';
@@ -66,8 +67,9 @@ function drawCollapsiblePillar(
     const progress = 1 - Math.max(0, prop.telegraphTimer / Math.max(0.05, prop.maxTelegraphTimer));
     const endX = x + Math.cos(prop.dirAngle) * 148;
     const endY = y + Math.sin(prop.dirAngle) * 148;
-    drawDiegeticLineGroundHalo(ctx, x, y, endX, endY, 64, progress, '#e11d48', true);
-    drawDiegeticLineEmissiveSightline(ctx, x, y, endX, endY, 64, progress, '#f43f5e', '#fbbf24', true, progress > 0.84, false);
+    const lane: DangerShape = { kind: 'line', x1: x, y1: y, x2: endX, y2: endY, width: 64 };
+    drawDangerFloor(ctx, lane, progress, PLAYER_THREAT_HEX, true);
+    drawDangerOutline(ctx, lane, progress, PLAYER_THREAT_HEX, true, progress > 0.84);
   }
 
   const extrudeH = DEPTH_25D.pillarExtrudeH;
@@ -144,7 +146,9 @@ function drawElementalRelay(
   if (prop.state === 'telegraph') {
     const p = 1 - Math.max(0, prop.telegraphTimer / Math.max(0.05, prop.maxTelegraphTimer));
     const r = biomeId === 'void' ? 210 : 158;
-    drawDiegeticCircleEmissiveRim(ctx, x, y, r, p, '#f43f5e', color, true, p > 0.84, false);
+    const area: DangerShape = { kind: 'circle', x, y, radius: r };
+    drawDangerFloor(ctx, area, p, PLAYER_THREAT_HEX, true);
+    drawDangerOutline(ctx, area, p, PLAYER_THREAT_HEX, true, p > 0.84);
   }
 
   drawAnchoredShadow(ctx, x, y + radius * 0.6, radius * 1.15, radius * 0.5, 0, 0.65);
@@ -222,8 +226,9 @@ function drawConduitSwitch(
     const p = 1 - Math.max(0, prop.telegraphTimer / Math.max(0.05, prop.maxTelegraphTimer));
     const endX = x + Math.cos(prop.dirAngle) * 330;
     const endY = y + Math.sin(prop.dirAngle) * 330;
-    drawDiegeticLineGroundHalo(ctx, x, y, endX, endY, 18, p, '#e11d48', true);
-    drawDiegeticLineEmissiveSightline(ctx, x, y, endX, endY, 18, p, '#f43f5e', '#fbbf24', true, p > 0.84, false);
+    const lane: DangerShape = { kind: 'line', x1: x, y1: y, x2: endX, y2: endY, width: 18 };
+    drawDangerFloor(ctx, lane, p, PLAYER_THREAT_HEX, true);
+    drawDangerOutline(ctx, lane, p, PLAYER_THREAT_HEX, true, p > 0.84);
   }
 
   drawAnchoredShadow(ctx, x, y + 12, 22, 9, 0, 0.64);

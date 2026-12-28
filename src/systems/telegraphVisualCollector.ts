@@ -5,6 +5,7 @@
  * Pure headless TypeScript (zero DOM, zero RNG mutations).
  */
 import type {
+  EnemyEntity,
   PrismaticReflectionPreview,
   RuleEliteAffixId,
   TelegraphShape,
@@ -13,7 +14,11 @@ import type {
 import type { World } from '../core/World';
 import { RULE_ELITE_AFFIX_MAP, RULE_ELITE_AFFIX_PARAMS } from '../data/eliteAffixes';
 import { NEW_ARCHETYPE_PARAMS } from '../data/enemyArchetypesNew';
+import { RESONANTE_PARAMS } from '../data/resonanteEntities';
 import {
+  BODY_MARK_MARGIN_PX,
+  BOSS_LANE_TELEGRAPHS,
+  BOSS_SEISMIC_RADIUS_PX,
   classifyEnemyAttackTelegraphTier,
   isDomeBreakerThreat,
   LEGACY_ATTACK_TELEGRAPH_MAP,
@@ -43,6 +48,8 @@ export interface UnifiedTelegraphVisual {
   readonly interruptible: boolean;
   /** Replaces the tier's primary colour (the tier still decides shape, timing and accent). */
   readonly color?: string;
+  /** Where someone is about to appear. It does not hurt, so it never wears the threat colour. */
+  readonly arrival?: boolean;
   readonly reflectionPreview?: PrismaticReflectionPreview;
 }
 
@@ -107,6 +114,56 @@ export interface EnemyEncounterVisualSnapshot {
   readonly channels: readonly EnemyChannelProgressVisual[];
   readonly tethers: readonly EnemyTetherLinkVisual[];
   readonly eliteAffixes: readonly EnemyEliteAffixVisual[];
+}
+
+const SHOT_LANE_PX = 10;
+const HEAVY_SHOT_LANE_PX = 18;
+/** The heavy slam reaches its listed range; the light one falls short of it. */
+const AEGIS_WARDEN_LIGHT_SLAM_PX = 112;
+
+type TelegraphFootprint = Pick<UnifiedTelegraphVisual, 'shape' | 'x' | 'y' | 'radius'> &
+  Partial<Pick<UnifiedTelegraphVisual, 'targetX' | 'targetY' | 'width' | 'coneHalfAngle'>>;
+
+function laneFrom(e: EnemyEntity, rangePx: number, width: number): TelegraphFootprint {
+  return {
+    shape: 'line', x: e.x, y: e.y, radius: rangePx, width,
+    targetX: e.x + Math.cos(e.telegraphAngle) * rangePx,
+    targetY: e.y + Math.sin(e.telegraphAngle) * rangePx,
+  };
+}
+
+function bossFootprint(e: EnemyEntity): TelegraphFootprint {
+  const kind = e.bossTelegraphKind ?? 'ring';
+  if (kind === 'blink' || kind === 'seismic') {
+    return {
+      shape: 'circle', x: e.blinkTargetX, y: e.blinkTargetY,
+      radius: kind === 'seismic' ? BOSS_SEISMIC_RADIUS_PX : e.radius + BODY_MARK_MARGIN_PX,
+    };
+  }
+  const lane = BOSS_LANE_TELEGRAPHS[kind];
+  if (lane) return laneFrom(e, lane.rangePx, lane.widthPx);
+  return { shape: 'circle', x: e.x, y: e.y, radius: e.radius + BODY_MARK_MARGIN_PX };
+}
+
+/** The area that a wind-up threatens, or null when the pose or what it spawns already shows it. */
+function windupFootprint(e: EnemyEntity, tier: TelegraphTier): TelegraphFootprint | null {
+  if (e.isBoss) return bossFootprint(e);
+  const desc = LEGACY_ATTACK_TELEGRAPH_MAP[e.archetype];
+  const heavy = tier === 'T2';
+  if (desc.tell === 'spawned' || (desc.tell === 'body' && !heavy)) return null;
+  if (e.archetype === 'blinker') {
+    return { shape: 'circle', x: e.blinkTargetX, y: e.blinkTargetY, radius: e.radius + BODY_MARK_MARGIN_PX };
+  }
+  if (desc.shape === 'line') {
+    const width = desc.lane === 'body' ? e.radius * 2 : heavy ? HEAVY_SHOT_LANE_PX : SHOT_LANE_PX;
+    return laneFrom(e, desc.defaultRangePx, width);
+  }
+  const radius = e.archetype === 'aegis_warden' && !heavy ? AEGIS_WARDEN_LIGHT_SLAM_PX : desc.defaultRangePx;
+  return {
+    shape: desc.shape, x: e.x, y: e.y, radius,
+    ...(desc.shape === 'arc' ? { coneHalfAngle: NEW_ARCHETYPE_PARAMS.phaseStalker.slashArcHalfRad } : {}),
+    ...(desc.shape === 'cone' ? { coneHalfAngle: 0.48 } : {}),
+  };
 }
 
 /** Collects the complete structured visual state of enemy telegraphs, shields, channels, tethers & affixes. */
@@ -190,26 +247,25 @@ export function collectEnemyEncounterVisualState(world: World): EnemyEncounterVi
         remainingSec: +rem.toFixed(2), durationSec: +dur.toFixed(2),
         progress: +progress.toFixed(3), interruptible: true,
       });
+      // The Repetidor's channel ends in a blast, so its mark is that blast; every other channel only asks to be cut.
+      const blasts = e.archetype === 'resonante_repetidor';
       telegraphs.push({
-        id: e.id * 10 + 3, enemyId: e.id, tier: 'T3', shape: 'ring',
-        x: e.x, y: e.y, angle: e.angle, radius: e.radius + 26,
+        id: e.id * 10 + 3, enemyId: e.id, tier: 'T3', shape: blasts ? 'circle' : 'ring',
+        x: e.x, y: e.y, angle: e.angle, radius: blasts ? RESONANTE_PARAMS.repetidor.blastRadiusPx : e.radius + 26,
         remainingSec: +rem.toFixed(2), durationSec: +dur.toFixed(2),
         progress: +progress.toFixed(3), lockInActive: false, interruptible: true,
+        ...(blasts ? { color: PLAYER_THREAT_HEX } : {}),
       });
-    } else if (e.attackState === 'windup' && e.attackTimer > 0) {
+    } else if (e.attackState === 'windup' && e.attackTimer > 0 && !((vs?.primedBlastTimer ?? 0) > 0)) {
       const tier = classifyEnemyAttackTelegraphTier(e.archetype, {
         explicitTier: e.telegraphTier, isHeavy: e.isHeavyTelegraph, damageAmount: e.damageAmount,
       });
-      const desc = LEGACY_ATTACK_TELEGRAPH_MAP[e.archetype];
+      const footprint = windupFootprint(e, tier);
       const dur = Math.max(0.01, e.telegraphDuration);
       const progress = Math.max(0, Math.min(1, 1 - e.attackTimer / dur));
-      telegraphs.push({
-        id: e.id * 10 + 1, enemyId: e.id, tier, shape: desc.shape,
-        x: e.x, y: e.y,
-        targetX: e.x + Math.cos(e.telegraphAngle) * desc.defaultRangePx,
-        targetY: e.y + Math.sin(e.telegraphAngle) * desc.defaultRangePx,
-        angle: e.telegraphAngle, radius: desc.defaultRangePx,
-        coneHalfAngle: desc.shape === 'arc' ? NEW_ARCHETYPE_PARAMS.phaseStalker.slashArcHalfRad : 0.48,
+      if (footprint) telegraphs.push({
+        ...footprint,
+        id: e.id * 10 + 1, enemyId: e.id, tier, angle: e.telegraphAngle,
         remainingSec: +e.attackTimer.toFixed(2), durationSec: +dur.toFixed(2),
         progress: +progress.toFixed(3), lockInActive: tier === 'T2' && e.attackTimer <= lead,
         interruptible: tier === 'T3', reflectionPreview: vs?.reflectionPreview,
@@ -245,6 +301,18 @@ export function collectEnemyEncounterVisualState(world: World): EnemyEncounterVi
         x: e.x, y: e.y, angle: 0, radius: RULE_ELITE_AFFIX_PARAMS.thermalSeal.ventRadiusPx,
         remainingSec: +vs.thermalVentWindup.toFixed(2), durationSec: dur,
         progress: +Math.max(0, Math.min(1, 1 - vs.thermalVentWindup / dur)).toFixed(3),
+        lockInActive: false, interruptible: false,
+      });
+    }
+
+    const blink = e.activeAffix === 'hunter' ? e.activeAffixState : undefined;
+    if (blink && blink.activeWindow > 0 && blink.blinkTargetX !== undefined && blink.blinkTargetY !== undefined) {
+      const dur = ACTIVE_AFFIX_CONSTANTS.hunterWindupSec;
+      telegraphs.push({
+        id: e.id * 10 + 7, enemyId: e.id, tier: 'T1', shape: 'circle',
+        x: blink.blinkTargetX, y: blink.blinkTargetY, angle: 0, radius: e.radius + BODY_MARK_MARGIN_PX,
+        remainingSec: +blink.activeWindow.toFixed(2), durationSec: dur,
+        progress: +Math.max(0, Math.min(1, 1 - blink.activeWindow / dur)).toFixed(3),
         lockInActive: false, interruptible: false,
       });
     }
@@ -313,8 +381,8 @@ export function collectEnemyEncounterVisualState(world: World): EnemyEncounterVi
     const echo = echoes[i];
     if (echo.parried) continue;
     telegraphs.push({
-      id: -echo.id, enemyId: -echo.id, tier: 'T2', shape: echo.attackKind === 'charge' ? 'line' : 'circle',
-      x: echo.x, y: echo.y, targetX: echo.targetX, targetY: echo.targetY,
+      id: -echo.id, enemyId: -echo.id, tier: 'T2', shape: 'circle',
+      x: echo.x, y: echo.y,
       angle: echo.angle, radius: echo.attackRadius,
       remainingSec: +Math.max(0, echo.timer).toFixed(2), durationSec: +echo.maxTimer.toFixed(2),
       progress: +Math.max(0, Math.min(1, 1 - echo.timer / Math.max(0.01, echo.maxTimer))).toFixed(3),
@@ -332,6 +400,7 @@ export function collectEnemyEncounterVisualState(world: World): EnemyEncounterVi
       id: -10000 - sp.id,
       enemyId: -sp.id,
       tier,
+      arrival: true,
       shape: 'circle',
       x: sp.x,
       y: sp.y,

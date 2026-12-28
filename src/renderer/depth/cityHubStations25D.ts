@@ -4,7 +4,7 @@
  */
 import { getCampaignActById } from '../../data/campaignActs';
 import { ECHO_NAME_LIST } from '../../data/echoNames';
-import { PICKUP_ROLE_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
+import { PICKUP_ROLE_HEX, LOCKER_ACCENT_HEX, LOCKER_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
 import { getNarrativeMemory } from '../../core/save/worldSaveStore';
 import type { CityHubState, HubStationDef } from '../../core/hub/cityHubState';
 import { INK } from '../layers/drawUtils';
@@ -215,6 +215,38 @@ export function drawHubStation25D(
         ctx.fillRect(sx + 10, sy + 3.5, 10, 1);
       }
     }
+  } else if (st.id === 'locker') {
+    // Three steel doors. The middle one stays open, with a jacket inside.
+    ctx.fillStyle = LOCKER_HEX.vent;
+    ctx.fillRect(st.x - 42, st.y + 4, 84, 11);
+    ctx.fillStyle = LOCKER_HEX.body;
+    ctx.fillRect(st.x - 40, st.y - 56, 80, 62);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(st.x - 40, st.y - 56, 80, 62);
+    for (const dx of [-37, 13]) {
+      ctx.fillStyle = LOCKER_HEX.door;
+      ctx.fillRect(st.x + dx, st.y - 52, 24, 55);
+      ctx.fillStyle = LOCKER_HEX.vent;
+      for (let i = 0; i < 3; i++) ctx.fillRect(st.x + dx + 6, st.y - 47 + i * 4, 12, 1.6);
+      ctx.fillStyle = LOCKER_ACCENT_HEX;
+      ctx.fillRect(st.x + dx + 18, st.y - 24, 2.4, 8);
+    }
+    ctx.fillStyle = LOCKER_HEX.shelf;
+    ctx.fillRect(st.x - 11, st.y - 52, 22, 55);
+    ctx.fillStyle = LOCKER_HEX.cloth;
+    ctx.beginPath();
+    ctx.moveTo(st.x - 8, st.y - 38);
+    ctx.lineTo(st.x, st.y - 43);
+    ctx.lineTo(st.x + 8, st.y - 38);
+    ctx.lineTo(st.x + 6, st.y - 12);
+    ctx.lineTo(st.x - 6, st.y - 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = LOCKER_ACCENT_HEX;
+    ctx.globalAlpha = 0.5;
+    ctx.fillRect(st.x - 40, st.y - 57, 80, 1.6);
+    ctx.globalAlpha = 1;
   } else {
     ctx.fillStyle = '#070a12';
     ctx.strokeStyle = act.accentColor;

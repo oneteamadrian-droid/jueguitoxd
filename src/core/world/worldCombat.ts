@@ -376,7 +376,7 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
     if (world.allPlayersDown()) {
       world.defeatBeatTimer = 0.5;
     } else {
-      world.spawnFloatingText(world.player.x, world.player.y - 44, `${world.player.name} CAÍDO · ¡REANÍMALO!`, '#fbbf24', 'warning', 1.05);
+      world.spawnFloatingText(world.player.x, world.player.y - 44, `${world.player.name} CAÍDO · ¡REANÍMALO!`, '#fbbf24', 'voice', 1.05);
       world.bus.emit('playerDowned', { slot: world.player.slot, x: world.player.x, y: world.player.y });
     }
   } else {

@@ -25,6 +25,7 @@ import { drawSingleEnemy } from '../renderer/layers/enemiesLayer';
 import { recordStoryFact } from '../core/narrative/storyFacts';
 import { ensureEchoNamesRunState } from './echoNamesSystem';
 import { tryHoldEchoDeath, updateEchoNamesSystem } from './echoWavering';
+import { resetScreenClarityForTest, setHudMode } from './screenClarity';
 import {
   createDefaultFallenEchoRunState,
   FALLEN_ECHO_ARCHETYPES,
@@ -161,7 +162,9 @@ test('1) Fallen Echo spawns once per run at Stage 1-3+ or Act 2+ only when falle
     textAlign: 'center',
     textBaseline: 'middle',
   } as unknown as CanvasRenderingContext2D;
+  setHudMode('full'); // The clean screen keeps the name and leaves the badges out.
   drawSingleEnemy(mockCtx, world, echo, 1, 2.5);
+  resetScreenClarityForTest();
   const nameplate = drawnTexts.find((d) => d.text === 'ECO DE ILSA');
   const affixBadge = drawnTexts.find((d) => d.text !== 'ECO DE ILSA');
   assert.ok(nameplate, 'Nameplate ECO DE ILSA must be drawn');

@@ -1,7 +1,8 @@
 import React from 'react';
 import type { ExitDirection, HudSnapshot } from '../../core/types';
 import type { MobileLayoutState } from '../mobile/viewportLayout';
-import { InteractionPrompts } from './InteractionPrompts';
+import { CoopDoorVoteBar } from './CoopDoorVoteBar';
+import { type InteractionPromptActions, InteractionPrompts } from './InteractionPrompts';
 import { BUILD_CHIPS_MAX } from '../../data/hudLayout';
 import { BuildChipRow } from './BuildChipRow';
 import { StageMinimap } from '../StageMinimap';
@@ -20,13 +21,7 @@ export interface MobileCompactHudProps {
   showTouchControls: boolean;
   onToggleBuildDrawer: () => void;
   onVoteDoor: (doorId: string) => void;
-  onOpenAltar: () => void;
-  onSpinGashapon: () => void;
-  onStartChallenge: () => void;
-  onOpenNpc: () => void;
-  onInteractWeaponDrop: () => void;
-  onOpenNarrativeEvent: () => void;
-  onTransmuteCommons: () => void;
+  actions: InteractionPromptActions;
   onToggleMute: () => void;
   onPause: () => void;
 }
@@ -49,13 +44,7 @@ export const MobileCompactHud: React.FC<MobileCompactHudProps> = React.memo(({
   showTouchControls,
   onToggleBuildDrawer,
   onVoteDoor,
-  onOpenAltar,
-  onSpinGashapon,
-  onStartChallenge,
-  onOpenNpc,
-  onInteractWeaponDrop,
-  onOpenNarrativeEvent,
-  onTransmuteCommons,
+  actions,
   onToggleMute,
   onPause,
 }) => {
@@ -292,27 +281,7 @@ export const MobileCompactHud: React.FC<MobileCompactHudProps> = React.memo(({
           </button>
         )}
 
-        {hud.actRoute?.doorVote?.active && (
-          <div
-            data-testid="coop-door-vote-bar"
-            className="pointer-events-auto y2k-cut-sm px-2 py-1 bg-[#0e1017]/88 border border-[#fde047] flex flex-wrap items-center justify-center gap-1 font-mono text-[9px]"
-          >
-            <span className="font-bold text-[#fde047]">
-              VOTO ({hud.actRoute.doorVote.timeLeftSec.toFixed(0)}s):
-            </span>
-            {hud.actRoute.doorVote.options.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => onVoteDoor(opt.id)}
-                className="px-1.5 py-0.5 bg-[#171a24] border font-bold text-[#e5dfd2] cursor-pointer"
-                style={{ borderColor: opt.accentColor }}
-              >
-                {opt.glyph} {opt.votes}
-              </button>
-            ))}
-          </div>
-        )}
+        <CoopDoorVoteBar hud={hud} onVoteDoor={onVoteDoor} />
 
         {hud.relicBanner && (
           <div
@@ -324,30 +293,7 @@ export const MobileCompactHud: React.FC<MobileCompactHudProps> = React.memo(({
           </div>
         )}
 
-        <InteractionPrompts
-          phase={hud.phase}
-          gold={hud.gold}
-          nearGashapon={hud.nearGashapon}
-          gashaponUsesLeft={hud.gashaponUsesLeft}
-          gashaponCost={hud.gashaponCost}
-          nearBonusAltar={hud.nearBonusAltar}
-          nearChallengeObelisk={hud.nearChallengeObelisk}
-          nearNpc={hud.nearNpc}
-          npcUsesLeft={hud.npcUsesLeft}
-          nearWeaponDrop={hud.nearWeaponDrop}
-          unlockedWeaponsCount={hud.unlockedWeapons.length}
-          nearNarrativeEvent={hud.nearNarrativeEvent}
-          narrativeEventTitle={hud.narrativeEventTitle}
-          canTransmuteCommons={hud.canTransmuteCommons}
-          gashaponMessage={hud.gashaponMessage}
-          onSpinGashapon={onSpinGashapon}
-          onOpenAltar={onOpenAltar}
-          onStartChallenge={onStartChallenge}
-          onOpenNpc={onOpenNpc}
-          onInteractWeaponDrop={onInteractWeaponDrop}
-          onOpenNarrativeEvent={onOpenNarrativeEvent}
-          onTransmuteCommons={onTransmuteCommons}
-        />
+        <InteractionPrompts hud={hud} actions={actions} variant="boxed" />
       </div>
     </div>
   );

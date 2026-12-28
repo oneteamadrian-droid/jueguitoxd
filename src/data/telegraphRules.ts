@@ -1,15 +1,16 @@
 /**
  * Unified 3-Tier Telegraph System specification & legacy attack classification:
- * - T1 (Standard 1-HP threat): Thin dashed amber-red line/cone, 380-500ms wind-up, rising crisp tick SFX.
- * - T2 (Heavy / Dome-breaker 2-HP threat): Double crimson border + diagonal inner hatching + converging reticle,
- *   650-900ms wind-up, low pulse + metallic lock-in SFX 150ms before impact; bypasses passive domes and maps
- *   to ObjectPool priority 3.
- * - T3 (Interruptible Channel): Contracting cyan-purple ring around caster with pulse icon, 1100-1600ms cast,
- *   rising harmonic hum SFX; interrupted by heavy hit, melee finisher, or Fracture (1.5s stun + 12 MP refund).
+ * - T1 (Standard 1-HP threat): threat colour, thin outline, 380-500ms wind-up, rising crisp tick SFX.
+ * - T2 (Heavy / Dome-breaker 2-HP threat): same colour and shape, thicker outline, 650-900ms wind-up, low pulse
+ *   + metallic lock-in SFX 150ms before impact; bypasses passive domes and maps to ObjectPool priority 3.
+ * - T3 (Interruptible Channel): one cyan ring that closes on the caster, 1100-1600ms cast, rising harmonic hum
+ *   SFX; interrupted by heavy hit, melee finisher, or Fracture (1.5s stun + 12 MP refund).
+ * Every danger gets one mark in the world, and what is drawn is the area that hurts.
  * Pure static data + deterministic classifiers (zero DOM, zero simulation imports).
  */
 import type { TelegraphShape, TelegraphTier } from '../core/enemyVerbTypes';
 import type { EnemyArchetype } from '../core/types';
+import { PLAYER_THREAT_HEX } from './visualPalette';
 
 export type TelegraphSfxKind = 't1_tick' | 't2_heavy_lock' | 't3_channel_hum';
 
@@ -17,9 +18,6 @@ export interface TelegraphTierSpec {
   readonly tier: TelegraphTier;
   readonly label: string;
   readonly primaryColor: string;
-  readonly secondaryColor: string;
-  readonly borderStyle: 'thin_dashed' | 'double_hatched' | 'contracting_ring';
-  readonly dashPattern: readonly number[];
   readonly windupMinMs: number;
   readonly windupMaxMs: number;
   readonly windupMinSec: number;
@@ -40,10 +38,7 @@ export const TELEGRAPH_TIERS: Readonly<Record<TelegraphTier, TelegraphTierSpec>>
   T1: {
     tier: 'T1',
     label: 'Amenaza Estándar (1 HP)',
-    primaryColor: '#f59e0b',
-    secondaryColor: '#fb7185',
-    borderStyle: 'thin_dashed',
-    dashPattern: [9, 6],
+    primaryColor: PLAYER_THREAT_HEX,
     windupMinMs: 380,
     windupMaxMs: 500,
     windupMinSec: 0.38,
@@ -62,10 +57,7 @@ export const TELEGRAPH_TIERS: Readonly<Record<TelegraphTier, TelegraphTierSpec>>
   T2: {
     tier: 'T2',
     label: 'Impacto Pesado / Rompe-Cúpula (2 HP)',
-    primaryColor: '#d92638',
-    secondaryColor: '#fbbf24',
-    borderStyle: 'double_hatched',
-    dashPattern: [],
+    primaryColor: PLAYER_THREAT_HEX,
     windupMinMs: 650,
     windupMaxMs: 900,
     windupMinSec: 0.65,
@@ -85,9 +77,6 @@ export const TELEGRAPH_TIERS: Readonly<Record<TelegraphTier, TelegraphTierSpec>>
     tier: 'T3',
     label: 'Canalización Interrumpible',
     primaryColor: '#22d3ee',
-    secondaryColor: '#a855f7',
-    borderStyle: 'contracting_ring',
-    dashPattern: [6, 4],
     windupMinMs: 1100,
     windupMaxMs: 1600,
     windupMinSec: 1.1,
@@ -124,6 +113,13 @@ export interface LegacyAttackTelegraphDescriptor {
   readonly heavyTier: TelegraphTier;
   readonly shape: TelegraphShape;
   readonly defaultRangePx: number;
+  /**
+   * Who shows the wind-up. `floor`: the area is marked. `body`: a light hit that the pose alone tells, marked only
+   * when heavy. `spawned`: what it leaves behind (shell, beam, ring) carries the mark, so the caster shows none.
+   */
+  readonly tell: 'floor' | 'body' | 'spawned';
+  /** Width of a line: the caster's own body when it charges, or the shot. */
+  readonly lane?: 'body' | 'shot';
 }
 
 /**
@@ -131,30 +127,39 @@ export interface LegacyAttackTelegraphDescriptor {
  * without rewriting legacy enemy AI loops.
  */
 export const LEGACY_ATTACK_TELEGRAPH_MAP: Readonly<Record<EnemyArchetype, LegacyAttackTelegraphDescriptor>> = {
-  feinter: { archetype: 'feinter', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 240 },
-  swarmer: { archetype: 'swarmer', defaultTier: 'T1', heavyTier: 'T1', shape: 'line', defaultRangePx: 140 },
-  sniper: { archetype: 'sniper', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 620 },
-  bulwark: { archetype: 'bulwark', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 280 },
-  zigzag: { archetype: 'zigzag', defaultTier: 'T1', heavyTier: 'T1', shape: 'line', defaultRangePx: 220 },
-  blinker: { archetype: 'blinker', defaultTier: 'T1', heavyTier: 'T2', shape: 'circle', defaultRangePx: 180 },
-  mortar: { archetype: 'mortar', defaultTier: 'T1', heavyTier: 'T2', shape: 'circle', defaultRangePx: 68 },
-  censor: { archetype: 'censor', defaultTier: 'T1', heavyTier: 'T2', shape: 'cone', defaultRangePx: 220 },
-  lancer: { archetype: 'lancer', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 320 },
-  aegis_warden: { archetype: 'aegis_warden', defaultTier: 'T1', heavyTier: 'T2', shape: 'circle', defaultRangePx: 132 },
-  rift_weaver: { archetype: 'rift_weaver', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 260 },
-  harrier: { archetype: 'harrier', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 260 },
-  aegis_lancer: { archetype: 'aegis_lancer', defaultTier: 'T2', heavyTier: 'T2', shape: 'line', defaultRangePx: 340 },
-  rift_siphon: { archetype: 'rift_siphon', defaultTier: 'T3', heavyTier: 'T3', shape: 'ring', defaultRangePx: 54 },
-  cinder_mortar: { archetype: 'cinder_mortar', defaultTier: 'T2', heavyTier: 'T2', shape: 'circle', defaultRangePx: 74 },
-  phase_stalker: { archetype: 'phase_stalker', defaultTier: 'T1', heavyTier: 'T2', shape: 'arc', defaultRangePx: 108 },
-  null_sentinel: { archetype: 'null_sentinel', defaultTier: 'T1', heavyTier: 'T1', shape: 'ring', defaultRangePx: 240 },
-  volatile_husk: { archetype: 'volatile_husk', defaultTier: 'T2', heavyTier: 'T2', shape: 'circle', defaultRangePx: 132 },
-  arc_weaver: { archetype: 'arc_weaver', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 230 },
-  chrono_bulwark: { archetype: 'chrono_bulwark', defaultTier: 'T3', heavyTier: 'T3', shape: 'ring', defaultRangePx: 130 },
-  resonante_repetidor: { archetype: 'resonante_repetidor', defaultTier: 'T3', heavyTier: 'T3', shape: 'ring', defaultRangePx: 125 },
-  resonante_portavoz: { archetype: 'resonante_portavoz', defaultTier: 'T1', heavyTier: 'T1', shape: 'line', defaultRangePx: 190 },
-  boss: { archetype: 'boss', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 440 },
+  feinter: { archetype: 'feinter', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 240, tell: 'body', lane: 'shot' },
+  swarmer: { archetype: 'swarmer', defaultTier: 'T1', heavyTier: 'T1', shape: 'line', defaultRangePx: 140, tell: 'body', lane: 'body' },
+  sniper: { archetype: 'sniper', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 620, tell: 'floor', lane: 'shot' },
+  bulwark: { archetype: 'bulwark', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 280, tell: 'floor', lane: 'body' },
+  zigzag: { archetype: 'zigzag', defaultTier: 'T1', heavyTier: 'T1', shape: 'line', defaultRangePx: 220, tell: 'body', lane: 'shot' },
+  blinker: { archetype: 'blinker', defaultTier: 'T1', heavyTier: 'T2', shape: 'circle', defaultRangePx: 180, tell: 'floor' },
+  mortar: { archetype: 'mortar', defaultTier: 'T1', heavyTier: 'T2', shape: 'circle', defaultRangePx: 68, tell: 'spawned' },
+  censor: { archetype: 'censor', defaultTier: 'T1', heavyTier: 'T2', shape: 'cone', defaultRangePx: 220, tell: 'floor' },
+  lancer: { archetype: 'lancer', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 320, tell: 'floor', lane: 'body' },
+  aegis_warden: { archetype: 'aegis_warden', defaultTier: 'T1', heavyTier: 'T2', shape: 'circle', defaultRangePx: 132, tell: 'floor' },
+  rift_weaver: { archetype: 'rift_weaver', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 260, tell: 'spawned' },
+  harrier: { archetype: 'harrier', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 260, tell: 'body', lane: 'shot' },
+  aegis_lancer: { archetype: 'aegis_lancer', defaultTier: 'T2', heavyTier: 'T2', shape: 'line', defaultRangePx: 340, tell: 'floor', lane: 'body' },
+  rift_siphon: { archetype: 'rift_siphon', defaultTier: 'T3', heavyTier: 'T3', shape: 'ring', defaultRangePx: 54, tell: 'floor' },
+  cinder_mortar: { archetype: 'cinder_mortar', defaultTier: 'T2', heavyTier: 'T2', shape: 'circle', defaultRangePx: 74, tell: 'spawned' },
+  phase_stalker: { archetype: 'phase_stalker', defaultTier: 'T1', heavyTier: 'T2', shape: 'arc', defaultRangePx: 108, tell: 'floor' },
+  null_sentinel: { archetype: 'null_sentinel', defaultTier: 'T1', heavyTier: 'T1', shape: 'ring', defaultRangePx: 240, tell: 'spawned' },
+  volatile_husk: { archetype: 'volatile_husk', defaultTier: 'T2', heavyTier: 'T2', shape: 'circle', defaultRangePx: 132, tell: 'floor' },
+  arc_weaver: { archetype: 'arc_weaver', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 230, tell: 'floor', lane: 'shot' },
+  chrono_bulwark: { archetype: 'chrono_bulwark', defaultTier: 'T3', heavyTier: 'T3', shape: 'ring', defaultRangePx: 130, tell: 'floor' },
+  resonante_repetidor: { archetype: 'resonante_repetidor', defaultTier: 'T3', heavyTier: 'T3', shape: 'circle', defaultRangePx: 125, tell: 'floor' },
+  resonante_portavoz: { archetype: 'resonante_portavoz', defaultTier: 'T1', heavyTier: 'T1', shape: 'line', defaultRangePx: 190, tell: 'floor', lane: 'body' },
+  boss: { archetype: 'boss', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 440, tell: 'floor', lane: 'body' },
 };
+
+/** Range of the boss moves whose wind-up already shows where they land; the rest mark only the body. */
+export const BOSS_LANE_TELEGRAPHS: Readonly<Record<string, { rangePx: number; widthPx: number }>> = {
+  charge: { rangePx: 440, widthPx: 56 },
+  sniper: { rangePx: 680, widthPx: 14 },
+};
+export const BOSS_SEISMIC_RADIUS_PX = 78;
+/** Room around a body for the marks that follow it. */
+export const BODY_MARK_MARGIN_PX = 14;
 
 /** Clamps a wind-up duration (seconds) into the canonical tier window. */
 export function clampTelegraphWindupSec(tier: TelegraphTier, requestedSec: number): number {

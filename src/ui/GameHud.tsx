@@ -9,7 +9,9 @@ import {
 import { BUILD_CHIPS_MAX, HUD_TOP_STRIP } from '../data/hudLayout';
 import { Minimap } from './Minimap';
 import { StageMinimap } from './StageMinimap';
-import { InteractionPrompts } from './hud/InteractionPrompts';
+import { CleanHud, isHudInCombat } from './hud/CleanHud';
+import { CoopDoorVoteBar } from './hud/CoopDoorVoteBar';
+import { type InteractionPromptActions, InteractionPrompts } from './hud/InteractionPrompts';
 import { MobileCompactHud } from './hud/MobileCompactHud';
 import { PlayerVitalsPanel } from './hud/PlayerVitalsPanel';
 import { RelicBuildBar } from './hud/RelicBuildBar';
@@ -20,6 +22,7 @@ import type { DecisionActionPayload } from '../core/controller/controllerDecisio
 import { StageHeaderBar } from './hud/StageHeaderBar';
 import { TelemetryAndControls } from './hud/TelemetryAndControls';
 import { WeaponSlotsBar } from './hud/WeaponSlotsBar';
+import { useHudMode } from './hud/useScreenClarity';
 import { DiegeticCueOverlay } from './DiegeticCueOverlay';
 import { computeHudChromeOpacity } from '../systems/crucibleHudLogic';
 import type { MobileLayoutState } from './mobile/viewportLayout';
@@ -27,7 +30,7 @@ import type { MobileLayoutState } from './mobile/viewportLayout';
 interface GameHudProps {
   hud: HudSnapshot;
   showTouchControls: boolean;
-  mobileLayout?: MobileLayoutState;
+  mobileLayout: MobileLayoutState;
   buildDrawerOpen: boolean;
   onToggleBuildDrawer: () => void;
   onToggleRouteMap: () => void;
@@ -36,24 +39,17 @@ interface GameHudProps {
   onMelee: () => void;
   onAbility: () => void;
   onClassSkill: () => void;
-  onOpenAltar: () => void;
-  onSpinGashapon: () => void;
-  onStartChallenge: () => void;
-  onOpenNpc: () => void;
-  onInteractWeaponDrop: () => void;
-  onOpenNarrativeEvent: () => void;
-  onTransmuteCommons: () => void;
+  promptActions: InteractionPromptActions;
   onToggleMute: () => void;
   onToggleMusicMute: () => void;
   onPause: () => void;
-  onRestart: () => void;
   onDecisionAction?: (action: DecisionActionPayload) => void;
 }
 
 const TOP_STRIP_STYLE = { maxHeight: `min(${HUD_TOP_STRIP.maxPx}px, ${HUD_TOP_STRIP.maxViewportRatio * 100}vh)` };
 
 /**
- * HUD Y2K Industrial / Cyber-Oculto minimalista:
+ * Por defecto, `CleanHud`: casi nada en pantalla. El HUD completo es un ajuste para quien quiera todos los datos:
  * - Móvil/táctil: franja superior ultracompacta de una sola fila (MobileCompactHud).
  * - Escritorio: HP //, MP //, DSH //, Mascota, [TAB]/[M], Barra de Jefe/Sector, Telemetría, Minimapa y Ranuras de Arma.
  */
@@ -69,13 +65,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   onMelee,
   onAbility,
   onClassSkill,
-  onOpenAltar,
-  onSpinGashapon,
-  onStartChallenge,
-  onOpenNpc,
-  onInteractWeaponDrop,
-  onOpenNarrativeEvent,
-  onTransmuteCommons,
+  promptActions,
   onToggleMute,
   onToggleMusicMute,
   onPause,
@@ -92,7 +82,20 @@ export const GameHud: React.FC<GameHudProps> = ({
   }, []);
   const inputMode = showTouchControls ? 'touch' : deviceKindToGlyphMode(trackedDevice);
 
-  if (mobileLayout?.isMobileCompactHud) {
+  const hudMode = useHudMode();
+
+  if (hudMode === 'clean') {
+    return (
+      <>
+        <CleanHud hud={hud} mobileLayout={mobileLayout} inputMode={inputMode} actions={promptActions} onVoteDoor={onVoteDoor} />
+        {hud.decisions?.activeModal && (
+          <DecisionHudAndModal decisions={hud.decisions} activeWeapon={hud.activeWeapon} onDecisionAction={onDecisionAction} />
+        )}
+      </>
+    );
+  }
+
+  if (mobileLayout.isMobileCompactHud) {
     return (
       <>
         <MobileCompactHud
@@ -101,13 +104,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           showTouchControls={showTouchControls}
           onToggleBuildDrawer={onToggleBuildDrawer}
           onVoteDoor={onVoteDoor}
-          onOpenAltar={onOpenAltar}
-          onSpinGashapon={onSpinGashapon}
-          onStartChallenge={onStartChallenge}
-          onOpenNpc={onOpenNpc}
-          onInteractWeaponDrop={onInteractWeaponDrop}
-          onOpenNarrativeEvent={onOpenNarrativeEvent}
-          onTransmuteCommons={onTransmuteCommons}
+          actions={promptActions}
           onToggleMute={onToggleMute}
           onPause={onPause}
         />
@@ -124,8 +121,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   }
 
   const bossActive = Boolean(hud.boss);
-  const inCombat =
-    hud.phase === 'playing' && !hud.isBonusRoom && !hud.roomCleared && (hud.enemiesRemaining > 0 || bossActive);
+  const inCombat = isHudInCombat(hud);
   const chromeOpacity = computeHudChromeOpacity(inCombat, bossActive);
   const backbone = hud.decisions?.worldBackbone;
   const crucible = backbone?.crucibleEndgame;
@@ -224,53 +220,8 @@ export const GameHud: React.FC<GameHudProps> = ({
           <RelicPickupBanner banner={hud.relicBanner} />
         </div>
 
-        {/* Votación co-op de puerta compacta */}
-        {hud.actRoute?.doorVote?.active && (
-          <div
-            data-testid="coop-door-vote-bar"
-            className="pointer-events-auto y2k-cut-sm px-2.5 py-1.5 bg-[#0e1017]/95 border border-[#fde047] flex flex-wrap items-center justify-center gap-1.5 font-mono text-[10px]"
-          >
-            <span className="font-bold text-[#fde047]">
-              VOTO PUERTA ({hud.actRoute.doorVote.timeLeftSec.toFixed(1)}s):
-            </span>
-            {hud.actRoute.doorVote.options.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => onVoteDoor(opt.id)}
-                className="px-1.5 py-0.5 bg-[#171a24] hover:bg-[#232838] border font-bold text-[#e5dfd2] cursor-pointer"
-                style={{ borderColor: opt.accentColor }}
-              >
-                {opt.glyph} {opt.votes}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <InteractionPrompts
-          phase={hud.phase}
-          gold={hud.gold}
-          nearGashapon={hud.nearGashapon}
-          gashaponUsesLeft={hud.gashaponUsesLeft}
-          gashaponCost={hud.gashaponCost}
-          nearBonusAltar={hud.nearBonusAltar}
-          nearChallengeObelisk={hud.nearChallengeObelisk}
-          nearNpc={hud.nearNpc}
-          npcUsesLeft={hud.npcUsesLeft}
-          nearWeaponDrop={hud.nearWeaponDrop}
-          unlockedWeaponsCount={hud.unlockedWeapons.length}
-          nearNarrativeEvent={hud.nearNarrativeEvent}
-          narrativeEventTitle={hud.narrativeEventTitle}
-          canTransmuteCommons={hud.canTransmuteCommons}
-          gashaponMessage={hud.gashaponMessage}
-          onSpinGashapon={onSpinGashapon}
-          onOpenAltar={onOpenAltar}
-          onStartChallenge={onStartChallenge}
-          onOpenNpc={onOpenNpc}
-          onInteractWeaponDrop={onInteractWeaponDrop}
-          onOpenNarrativeEvent={onOpenNarrativeEvent}
-          onTransmuteCommons={onTransmuteCommons}
-        />
+        <CoopDoorVoteBar hud={hud} onVoteDoor={onVoteDoor} />
+        <InteractionPrompts hud={hud} actions={promptActions} variant="boxed" />
       </div>
 
       {/* Arriba-Derecha: Economía, Eco, Controles y Minimapa */}

@@ -43,11 +43,12 @@ import type {
 } from '../rendererContract';
 import { drawBiomeTraps, drawFloorDecals } from './arenaFloorLayer';
 import { drawArenaFloorProps } from './arenaFloorPropsLayer';
-import { drawBossBeamTelegraphs, drawBossBeamTelegraphsGround } from './bossTelegraphsLayer';
 import { drawCityHubWorld } from './cityHubLayer';
 import { drawClassPlayerOverlays, drawClassSkillZones, drawEnemyClassStatuses } from './classSkillsLayer';
 import { drawParticles, drawProjectiles } from './combatFeedbackLayer';
 import { drawFloatingTexts } from './floatingTextLayer';
+import { drawHeroGauge, type HeroGaugeState, stepHeroGauge } from './heroGaugeLayer';
+import { getHudMode, getScreenTextOwner } from '../../systems/screenClarity';
 import {
   drawCombatPhysicsAirborne,
   drawCombatPhysicsGrounded,
@@ -63,8 +64,6 @@ import {
 } from './bossSpectacleAndComboFeedback';
 import {
   drawBeamFlashes,
-  drawMortarTelegraphs,
-  drawMortarTelegraphsGround,
   drawShockwaves,
   drawSlashes,
   drawStatusZones,
@@ -117,7 +116,6 @@ import {
   type SystemicWorldVisualState,
 } from './systemicWorldLayer';
 import { drawEchoNamesLayer } from './echoNamesLayer';
-import { drawResonanteChannelRings } from './resonantesLayer';
 import {
   drawUnifiedEnemyOverlays,
   drawUnifiedTelegraphsEmissive,
@@ -153,6 +151,7 @@ export interface CanvasWorldPassMutableState {
   combatPhysicsState: CombatPhysicsDebrisState;
   cameraChoreography: CombatCameraChoreographyState;
   bossSpectacle: BossSpectacleAndComboState;
+  heroGauge: HeroGaugeState;
   cameraView: CombatCameraView | null;
   activeDeployableLinks: DeployableNetworkLinkState[];
   enemyVisualState: EnemyEncounterVisualSnapshot;
@@ -327,9 +326,7 @@ export function renderGameplayWorldPass(
 
   // 3b. Diegetic Telegraph Pass A (Ground Halo — alpha <= 0.14) strictly BELOW Y-sorted hero & enemies
   state.enemyVisualState = collectEnemyEncounterVisualState(world);
-  drawMortarTelegraphsGround(ctx, world);
-  drawBossBeamTelegraphsGround(ctx, world, state.pulseClock);
-  drawUnifiedTelegraphsGround(ctx, world, state.enemyVisualState, state.pulseClock);
+  drawUnifiedTelegraphsGround(ctx, world, state.enemyVisualState);
 
   // 3c. Light cone and coloured pools on the floor: strictly BELOW the actors, so no lamp washes them out
   const lighting: DramaticLightingPassParams = {
@@ -371,10 +368,7 @@ export function renderGameplayWorldPass(
   drawDramaticLightingPass(ctx, state.dramaticLightmap, lighting);
 
   // 6. Diegetic Telegraph Pass B (Crisp Emissive Sightlines & Rims) strictly ABOVE darkness mask & <=2 HP pulse
-  drawMortarTelegraphs(ctx, world);
-  drawBossBeamTelegraphs(ctx, world, state.pulseClock);
-  drawUnifiedTelegraphsEmissive(ctx, world, state.enemyVisualState, state.pulseClock);
-  drawResonanteChannelRings(ctx, world, alpha);
+  drawUnifiedTelegraphsEmissive(ctx, world, state.enemyVisualState);
   drawEchoNamesLayer(ctx, world, alpha, state.pulseClock);
 
   // 7. High-contrast combat overlays & two-pass projectiles (enemy projectiles strictly on top)
@@ -400,6 +394,9 @@ export function renderGameplayWorldPass(
   drawAmbientMotes(ctx, world, theme);
   // Projectiles go over every glow, spark and mote: nothing may hide a shot that is about to land
   drawProjectiles(ctx, world, alpha, state.pulseClock);
+  const cleanHud = getHudMode() === 'clean';
+  stepHeroGauge(state.heroGauge, localHero, realDt);
+  if (phase === 'playing') drawHeroGauge(ctx, world, state.heroGauge, alpha, cleanHud);
   drawFloatingTexts(ctx, world, state);
 
   ctx.restore();
@@ -407,9 +404,11 @@ export function renderGameplayWorldPass(
   // Synergy rim flare renders strictly BELOW low-HP (<= 2 HP) & boss danger vignettes
   drawPeakMomentEdgeFlare(ctx, world, state.peakBurst, state.viewportWidth, state.viewportHeight, state.pulseClock);
   drawAtmosphericVignette(ctx, world, theme, state.viewportWidth, state.viewportHeight, state.pulseClock);
-  drawSubBiomeFadeBanner(ctx, state.subBiomeAmbienceState, state.viewportWidth, state.viewportHeight);
-  drawBossSpectacleBanner(ctx, state.bossSpectacle, world.room.biomeId, state.viewportWidth, state.viewportHeight, atmo.reduceMotion);
-  drawDirectionalWipeAndToasts(ctx, atmo, state.viewportWidth, state.viewportHeight);
+  // The clean HUD keeps the name of a new place for when nobody is fighting or talking, and drops the other banners
+  const lineIsFree = !cleanHud || (world.livingEnemyCount() === 0 && getScreenTextOwner() === null);
+  if (lineIsFree) drawSubBiomeFadeBanner(ctx, state.subBiomeAmbienceState, state.viewportWidth, state.viewportHeight);
+  if (!cleanHud) drawBossSpectacleBanner(ctx, state.bossSpectacle, world.room.biomeId, state.viewportWidth, state.viewportHeight, atmo.reduceMotion);
+  drawDirectionalWipeAndToasts(ctx, atmo, state.viewportWidth, state.viewportHeight, !cleanHud);
   atmo.budgetGuard.lastCosmeticMs = typeof performance !== 'undefined' ? +(performance.now() - cosmeticStartMs).toFixed(3) : 0;
   state.atmosphereSnapshot = buildAtmosphereAndCameraSnapshot(atmo, camera.zoom);
 

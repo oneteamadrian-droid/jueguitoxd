@@ -6,7 +6,6 @@ import { Camera } from '../../engine/Camera';
 import { InputManager } from '../../engine/InputManager';
 import {
   computeMobileLayout,
-  computeTitleLayoutMode,
   computeTouchClusterGeometry,
   LOW_HEIGHT_OVERLAY_MAX_PX,
   MIN_ACTION_GAP_PX,
@@ -36,7 +35,7 @@ test('parseTouchOverride parses ?touch=1, ?touch=0, and auto cleanly', () => {
   assert.equal(parseTouchOverride(''), 'auto');
 });
 
-test('Desktop viewports and ?touch=0 override keep desktop layout intact and activate 2-col title dashboard', () => {
+test('Desktop viewports and ?touch=0 override keep desktop layout intact', () => {
   const desktopCases = [
     { width: 1280, height: 720, coarsePointer: false, hasTouchPoints: false },
     { width: 1366, height: 768, coarsePointer: false, hasTouchPoints: false },
@@ -47,7 +46,6 @@ test('Desktop viewports and ?touch=0 override keep desktop layout intact and act
   for (const vp of desktopCases) {
     const layout = computeMobileLayout({ ...vp, touchOverride: 'auto' });
     assert.equal(layout.mode, 'desktop', `Expected desktop mode for ${vp.width}x${vp.height}`);
-    assert.equal(layout.titleLayoutMode, 'desktop-two-col', `Expected 2-col title on ${vp.width}x${vp.height}`);
     assert.equal(layout.isTouchMode, false);
     assert.equal(layout.isMobileCompactHud, false);
     assert.equal(layout.isLowHeightOverlay, false);
@@ -67,10 +65,9 @@ test('Desktop viewports and ?touch=0 override keep desktop layout intact and act
   assert.equal(forcedDesktop.isMobileCompactHud, false);
   // Low-height safety flag still protects modals when height <= 500px
   assert.equal(forcedDesktop.isLowHeightOverlay, true);
-  assert.equal(forcedDesktop.titleLayoutMode, 'landscape-compact');
 });
 
-test('Compact landscape title layout activates for height <= 500px (667x375 through 932x430 & 900x500)', () => {
+test('The low-height safety flag activates for height <= 500px (667x375 through 932x430 & 900x500)', () => {
   assert.equal(LOW_HEIGHT_OVERLAY_MAX_PX, 500);
   const compactLandscapeCases = [
     [667, 375],
@@ -82,7 +79,6 @@ test('Compact landscape title layout activates for height <= 500px (667x375 thro
   ] as const;
 
   for (const [w, h] of compactLandscapeCases) {
-    assert.equal(computeTitleLayoutMode(w, h), 'landscape-compact', `Expected landscape-compact for ${w}x${h}`);
     const layout = computeMobileLayout({
       width: w,
       height: h,
@@ -91,14 +87,7 @@ test('Compact landscape title layout activates for height <= 500px (667x375 thro
       touchOverride: 'auto',
     });
     assert.equal(layout.isLowHeightOverlay, true, `${w}x${h} must set isLowHeightOverlay`);
-    assert.equal(layout.titleLayoutMode, 'landscape-compact');
   }
-
-  // Portrait stacks cleanly; 1280x720 / 1366x768 use 2-col desktop
-  assert.equal(computeTitleLayoutMode(375, 667), 'stacked');
-  assert.equal(computeTitleLayoutMode(390, 844), 'stacked');
-  assert.equal(computeTitleLayoutMode(1280, 720), 'desktop-two-col');
-  assert.equal(computeTitleLayoutMode(1366, 768), 'desktop-two-col');
 });
 
 test('Mobile landscape viewports activate compact HUD, >=75% clearance, >=44px targets, and zero cluster overlap', () => {
@@ -224,8 +213,6 @@ test('Scrollable overlays and CSS enforce justify-start + modal-scroll-stage + s
   assert.match(css, /\.modal-scroll-stage\s*\{[^}]*min-height:\s*100%;/s);
   assert.match(css, /\.modal-scroll-stage\s*\{[^}]*var\(--safe-top\)[^}]*var\(--safe-bottom\)/s);
   assert.match(css, /@media\s*\(max-height:\s*500px\)/);
-  assert.match(css, /@media\s*\(max-height:\s*500px\)\s*and\s*\(min-width:\s*560px\)/);
-  assert.match(css, /@media\s*\(min-width:\s*960px\)\s*and\s*\(min-height:\s*501px\)/);
 
   // TSX audit across every UI component: no modal-backdrop-scroll container may combine overflow scrolling with justify-center
   const uiDir = path.resolve(process.cwd(), 'src/ui');

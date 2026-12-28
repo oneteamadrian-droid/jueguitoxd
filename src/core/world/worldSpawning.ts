@@ -160,7 +160,7 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
   const mutator = world.room.mutator;
   const campaignExtraElite = actMods && spawnRng.chance(actMods.extraEliteChance) ? 1 : 0;
   const riskExtraElite = getRiskPactExtraElites(world) + getAct1BatteriesExtraElites(world);
-  const plan = spawnDirectedEncounter(world, roomNumber, {
+  spawnDirectedEncounter(world, roomNumber, {
     extraElites: campaignExtraElite + riskExtraElite,
     extraEnemyCount: stageDef.extraEnemyCount,
   });
@@ -191,15 +191,6 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
       meta.accentColor,
       'callout',
       1.18,
-    );
-  } else {
-    world.spawnFloatingText(
-      world.room.width * 0.5,
-      world.room.height * 0.5 - 70,
-      `⚔ ${plan.composition.name.toUpperCase()}`,
-      '#c9973e',
-      'callout',
-      1.08,
     );
   }
   void ARENA_CONFIG;

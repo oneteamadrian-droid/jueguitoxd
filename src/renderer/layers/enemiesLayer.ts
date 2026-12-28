@@ -3,16 +3,14 @@ import type { World } from '../../core/World';
 import { ELEMENTAL_LIGHT_HEX, FIGURE_HEX } from '../../data/visualPalette';
 import { FEEL } from '../../data/feel';
 import { ELITE_AFFIX_MAP } from '../../data/encounters';
-import { isResonanteArchetype } from '../../data/resonanteEntities';
 import { computeWaverSignalAlpha, computeWaverSignalJitterX } from '../../core/narrative/echoNamesCues';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { isEchoWavering } from '../../systems/echoWavering';
 import { ACTIVE_ELITE_AFFIX_MAP } from '../../systems/enemyAI/eliteActiveAffixes';
-import { getEnemySquadOrder } from '../../systems/enemyAI/squadTacticsBrain';
+import { getHudMode } from '../../systems/screenClarity';
 import { drawEnemyBody, drawFallingEnemy, enemyTopPx, resolveEnemyFigure } from '../atlas/enemyBodies';
 import { computeEnemyVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
-import { drawBossTelegraphsAndSigils } from './bossTelegraphsLayer';
-import { drawDiegeticLaserSightline } from './diegeticTelegraphPrimitives';
+import { drawBossPhaseDome } from './bossTelegraphsLayer';
 import { INK, lerp } from './drawUtils';
 import { drawActiveEliteAffixOverlay } from './enemyArticulatedTactical';
 import {
@@ -21,7 +19,6 @@ import {
   drawFallenEchoNameplate,
   drawFallenEchoRimOverlay,
 } from './fallenEchoLayer';
-import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
 
 export function drawSingleEnemy(
   ctx: CanvasRenderingContext2D,
@@ -54,84 +51,10 @@ export function drawSingleEnemy(
     return;
   }
 
-    // Sleek diegetic windup sightlines & lock reticles (zero thick hazard stripes)
-    if (e.isBoss) {
-      drawBossTelegraphsAndSigils(ctx, e, drawX, drawY, pulseClock);
-    } else if (e.attackState === 'windup' && !isResonanteArchetype(e.archetype)) {
-      // Resonantes: channel rings and the 190px lunge lane come from `resonantesLayer` and the unified telegraphs
-      const progress = 1 - Math.max(0, e.attackTimer / Math.max(0.01, e.telegraphDuration));
-      const lockFlash = e.attackTimer <= 0.16;
-      ctx.save();
-      if (e.archetype === 'blinker') {
-        const rLock = e.radius + 9 * (1 - progress);
-        ctx.strokeStyle = lockFlash ? '#fff6b8' : '#ff6b6b';
-        ctx.lineWidth = 1.4;
-        ctx.globalAlpha = 0.78;
-        ctx.beginPath();
-        ctx.arc(e.blinkTargetX, e.blinkTargetY, rLock, 0, Math.PI * 2);
-        ctx.stroke();
-      } else {
-        const heavy = Boolean(e.isHeavyTelegraph);
-        const lineLen = e.archetype === 'sniper' ? 620 : e.archetype === 'lancer' ? 320 : e.archetype === 'aegis_warden' ? 132 : 220;
-        if (e.archetype === 'aegis_warden') {
-          ctx.strokeStyle = lockFlash ? '#fff6b8' : '#ff6b6b';
-          ctx.globalAlpha = lockFlash ? 0.92 : 0.58 + progress * 0.3;
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.arc(drawX, drawY, lineLen, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.strokeStyle = '#fff6b8';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.arc(drawX, drawY, Math.max(8, lineLen * (1 - progress)), 0, Math.PI * 2);
-          ctx.stroke();
-        } else {
-          const tx = drawX + Math.cos(e.telegraphAngle) * lineLen;
-          const ty = drawY + Math.sin(e.telegraphAngle) * lineLen;
-          drawDiegeticLaserSightline(ctx, drawX, drawY, tx, ty, progress, heavy, lockFlash, heavy ? 16 : 0);
-        }
-      }
-      ctx.restore();
-    }
+    if (e.isBoss) drawBossPhaseDome(ctx, e, drawX, drawY, pulseClock);
 
     // Live active elite affix overlays (tether lines, overcharge shield cone, suppressor charge, hunter target)
     drawActiveEliteAffixOverlay(ctx, world, e, drawX, drawY, pulseClock);
-
-    // Subtle diegetic squad-tactics readability cues (hidden on a luring Portavoz so its disguise holds)
-    const luringPortavoz = e.archetype === 'resonante_portavoz' && (e.verbState?.phasedTimer ?? 0) > 0;
-    const sqOrder = !e.isBoss && !luringPortavoz ? getEnemySquadOrder(world, e.id) : undefined;
-    if (sqOrder) {
-      ctx.save();
-      if (sqOrder.coverState === 'sheltered' || sqOrder.coverState === 'peeking') {
-        const coverCol = sqOrder.coverState === 'peeking' ? '#fbbf24' : '#38bdf8';
-        ctx.globalAlpha = 0.65;
-        ctx.strokeStyle = coverCol;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.arc(drawX, drawY, e.radius + 6, e.angle - 0.7, e.angle + 0.7);
-        ctx.stroke();
-      } else if (sqOrder.cutExitActive) {
-        ctx.globalAlpha = 0.48;
-        ctx.strokeStyle = '#fb7185';
-        ctx.lineWidth = 1.6;
-        const tipX = drawX + Math.cos(e.angle) * (e.radius + 10);
-        const tipY = drawY + Math.sin(e.angle) * (e.radius + 10);
-        ctx.beginPath();
-        ctx.moveTo(tipX - Math.cos(e.angle - 0.55) * 6, tipY - Math.sin(e.angle - 0.55) * 6);
-        ctx.lineTo(tipX, tipY);
-        ctx.lineTo(tipX - Math.cos(e.angle + 0.55) * 6, tipY - Math.sin(e.angle + 0.55) * 6);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    // Reflex Crit counter target brackets
-    if (e.reflexWindowTimer > 0) {
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, e.reflexWindowTimer * 2.4);
-      drawCrosshairBrackets(ctx, drawX, drawY, e.radius + 11, '#c9973e', 2.4);
-      ctx.restore();
-    }
 
     const painted = resolveEnemyFigure(e, effClock) !== null;
     // Sharp comic motion afterimages for dashers
@@ -181,8 +104,12 @@ export function drawSingleEnemy(
     if (e.isElite || affixCfg) {
       const auraColor = berserkerRaging ? '#d92638' : (affixCfg?.accentColor ?? '#c9973e');
       ctx.save();
-      ctx.globalAlpha = berserkerRaging ? 0.92 : 0.72;
-      drawRitualSigil(ctx, 0, 2, e.radius + (berserkerRaging ? 12 : 9), pulseClock * (berserkerRaging ? 2.4 : 0.9), auraColor, 1);
+      ctx.globalAlpha = berserkerRaging ? 0.85 : 0.5;
+      ctx.strokeStyle = auraColor;
+      ctx.lineWidth = berserkerRaging ? 2 : 1.4;
+      ctx.beginPath();
+      ctx.ellipse(0, e.radius * 0.9, e.radius * 1.4, e.radius * 0.56, 0, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
     }
 
@@ -314,7 +241,8 @@ export function drawSingleEnemy(
       ctx.fillStyle = berserkerRaging ? '#d92638' : e.isElite ? '#c9973e' : '#d92638';
       ctx.fillRect(bx, by, barW * Math.max(0, e.hp / e.maxHp), 4);
 
-      const hasAffixBadges = Boolean(affixCfg || activeAffixCfg);
+      // Written badges belong to the full HUD; the ring at its feet already says that it is an elite
+      const hasAffixBadges = getHudMode() === 'full' && Boolean(affixCfg || activeAffixCfg);
       if (hasAffixBadges) {
         const parts: string[] = [];
         if (activeAffixCfg) parts.push(`${activeAffixCfg.glyph}${activeAffixCfg.shortTag}`);

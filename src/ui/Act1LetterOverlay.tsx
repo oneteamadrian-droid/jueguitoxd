@@ -1,14 +1,10 @@
 import React from 'react';
 import { PICKUP_ROLE_HEX, UI_ROLE_HEX } from '../data/visualPalette';
 import type { Act1LetterOverlayState } from '../systems/act1RoomsSystem';
+import { useScreenText } from './hud/useScreenClarity';
 import type { MobileLayoutState } from './mobile/viewportLayout';
 
-/**
- * Places Ilsa's letter panel clear of `RadioCommsOverlay` and safe areas on every viewport:
- * - Desktop / tablet: upper-center below the stage header (radio lives at bottom-left).
- * - Compact mobile landscape: top-right opposite the top-left radio card.
- * - Compact mobile portrait: mid-upper center well below the top-left radio card.
- */
+/** Upper centre, below any top strip. The radio waits while the letter is open, so they never share the screen. */
 export function resolveAct1LetterPlacement(layout: MobileLayoutState): React.CSSProperties {
   if (layout.isMobileCompactHud) {
     if (layout.orientation === 'landscape') {
@@ -40,6 +36,7 @@ export interface Act1LetterOverlayProps {
 
 /** Non-blocking, high-contrast card displaying all three lines of Ilsa's letter verbatim. */
 export const Act1LetterOverlay: React.FC<Act1LetterOverlayProps> = ({ letter, mobileLayout }) => {
+  useScreenText('letter', Boolean(letter && letter.remainingSec > 0));
   if (!letter || letter.remainingSec <= 0) return null;
   const pct = Math.max(0, Math.min(100, Math.round((letter.remainingSec / Math.max(0.1, letter.durationSec)) * 100)));
 

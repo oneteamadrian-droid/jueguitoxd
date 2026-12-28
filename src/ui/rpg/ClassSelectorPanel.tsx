@@ -16,7 +16,7 @@ interface ClassSelectorPanelProps {
 }
 
 /**
- * Compact Y2K-RPG 5-Class selector embedded in TitleOverlay:
+ * Compact Y2K-RPG 5-Class selector, in the Hub locker and the co-op lobby:
  * surfaces emblem, starting weapon, passive, [Q] active skill, and 3 specialization branches.
  */
 export const ClassSelectorPanel: React.FC<ClassSelectorPanelProps> = ({
@@ -32,7 +32,7 @@ export const ClassSelectorPanel: React.FC<ClassSelectorPanelProps> = ({
   return (
     <div
       data-testid="class-selector-panel"
-      className="w-full y2k-frame y2k-frame-reticle p-2.5 text-left title-card-compact"
+      className="w-full y2k-frame y2k-frame-reticle p-2.5 text-left"
     >
       <div className="flex items-center justify-between gap-2 mb-1.5">
         <span className="y2k-label text-[9px] font-bold text-[#c9973e] truncate">
@@ -51,6 +51,8 @@ export const ClassSelectorPanel: React.FC<ClassSelectorPanelProps> = ({
             <button
               key={cls.id}
               type="button"
+              disabled={!onSelectClass}
+              aria-pressed={active}
               data-testid={`select-class-${cls.id}`}
               onClick={() => onSelectClass?.(cls.id)}
               style={{ borderColor: active ? cls.accentColor : '#2c303a' }}

@@ -6,8 +6,10 @@ import type { Poolable } from '../engine/ObjectPool';
  * - `reward`: something gained (gold, XP, mana, HP, materials).
  * - `callout`: a named event (synergy, contract, pact, loot, faction); one at a time in a fixed lane.
  * - `warning`: something that is about to threaten the squad; always shown at once.
+ * - `voice`: words that someone in the room says, or a companion that needs help. The only text the clean HUD
+ *   keeps during a fight.
  */
-export const FLOATING_TEXT_CATEGORIES = ['damage', 'reward', 'callout', 'warning'] as const;
+export const FLOATING_TEXT_CATEGORIES = ['damage', 'reward', 'callout', 'warning', 'voice'] as const;
 export type FloatingTextCategory = (typeof FLOATING_TEXT_CATEGORIES)[number];
 
 export function isFloatingTextCategory(value: unknown): value is FloatingTextCategory {

@@ -337,15 +337,6 @@ export function trySpawnMidRoomReinforcements(world: World): boolean {
     world.spawnShockwave(safePt.x, safePt.y, 64, HEAVY_TELEGRAPH_PALETTE.gold, 0.34);
     world.spawnParticles(safePt.x, safePt.y, HEAVY_TELEGRAPH_PALETTE.crimson, 12, 200, [2, 4.2]);
   }
-
-  world.spawnFloatingText(
-    world.room.width * 0.5,
-    world.room.height * 0.25,
-    '⚔ REFUERZOS TÁCTICOS',
-    HEAVY_TELEGRAPH_PALETTE.gold,
-    'warning',
-    1.16,
-  );
   return true;
 }
 

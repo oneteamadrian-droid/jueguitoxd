@@ -1,3 +1,4 @@
+import { requestGlance } from '../../systems/screenClarity';
 import type { GameController } from '../GameController';
 import { FEEL } from '../../data/feel';
 import { unlockGameplayAchievement } from '../platform/achievements';
@@ -343,7 +344,7 @@ function switchWeaponSlotShortcut(ctrl: GameController, state: ControllerState, 
 
 export function handleShortcut(ctrl: GameController, state: ControllerState, code: string): void {
   const phase = ctrl.fsm.phase;
-  if (phase === 'title') { if (code === 'Enter' || code === 'Space') ctrl.enterCityHub(undefined, true); return; }
+  if (phase === 'title') return; // `TitleOverlay` owns its keys.
   if (isSceneActive(ctrl.world)) {
     if (code === 'Escape') { skipCurrentScene(ctrl); return; }
     if (isBlockingSceneActive(ctrl.world)) {
@@ -399,6 +400,8 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
       ctrl.handleDecisionAction({ kind: 'tactical_ping' });
     } else if (code === 'KeyT') {
       ctrl.knockRadio();
+    } else if (code === 'KeyO') {
+      requestGlance();
     }
     return;
   }

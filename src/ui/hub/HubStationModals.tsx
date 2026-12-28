@@ -9,18 +9,25 @@
 import React from 'react';
 import { getCampaignActById, type CampaignActId, type CampaignRouteStyleId } from '../../data/campaignActs';
 import { CAMPAIGN_CROSSROADS_MAP } from '../../data/campaignWorldLore';
+import type { GameController } from '../../core/GameController';
 import type { HudSnapshot } from '../../core/types';
 import { CampaignMapPanel } from './CampaignMapPanel';
 import { FactionContractsPanel } from './FactionContractsPanel';
+import { LockerPanel } from './LockerPanel';
 import { NameWallPanel } from './NameWallPanel';
+import { SeedDeskPanel } from './SeedDeskPanel';
 
-export type ActiveHubModalKind = 'none' | 'cartographer' | 'contracts' | 'crossroads' | 'name_wall';
+export type ActiveHubModalKind = 'none' | 'cartographer' | 'contracts' | 'crossroads' | 'name_wall' | 'locker';
 
 type HubActionResult = { ok: boolean; reason?: string } | void;
 
 interface HubStationModalsProps {
   modal: ActiveHubModalKind;
   hud: HudSnapshot;
+  controller: GameController;
+  dailyBest: number;
+  onOpenAppearance: () => void;
+  onOpenBlacksmith: () => void;
   onClose: () => void;
   onSelectAct: (actId: CampaignActId) => void;
   onSelectRouteStyle: (style: CampaignRouteStyleId) => void;
@@ -38,6 +45,10 @@ interface HubStationModalsProps {
 export const HubStationModals: React.FC<HubStationModalsProps> = ({
   modal,
   hud,
+  controller,
+  dailyBest,
+  onOpenAppearance,
+  onOpenBlacksmith,
   onClose,
   onSelectAct,
   onSelectRouteStyle,
@@ -64,7 +75,9 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
         ? 'Tablón de Facciones y Contratos'
         : modal === 'name_wall'
           ? 'Muro de Nombres'
-          : crossroads?.title ?? 'Encrucijada de Campaña';
+          : modal === 'locker'
+            ? 'Taquilla'
+            : crossroads?.title ?? 'Encrucijada de Campaña';
 
   const eyebrow =
     modal === 'cartographer'
@@ -73,7 +86,9 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
         ? 'ALIANZAS Y CONTRATOS TÁCTICOS // SIN RELLENO NUMÉRICO'
         : modal === 'name_wall'
           ? 'PIEDRA DE LA CIUDADELA // SIN OLVIDO'
-          : `CONSECUENCIA PERMANENTE // ACTO ${pendingAct?.roman ?? 'I'}`;
+          : modal === 'locker'
+            ? 'QUIÉN SALE, Y CON QUÉ'
+            : `CONSECUENCIA PERMANENTE // ACTO ${pendingAct?.roman ?? 'I'}`;
 
   return (
     <div
@@ -107,6 +122,10 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
             </button>
           </div>
 
+          {modal === 'locker' && (
+            <LockerPanel hud={hud} controller={controller} onOpenAppearance={onOpenAppearance} onOpenBlacksmith={onOpenBlacksmith} />
+          )}
+
           {modal === 'cartographer' && (
             <CampaignMapPanel
               hud={hud}
@@ -123,6 +142,8 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
               }}
             />
           )}
+
+          {modal === 'cartographer' && !hud.isRemoteClient && <SeedDeskPanel hud={hud} controller={controller} dailyBest={dailyBest} />}
 
           {modal === 'contracts' && (
             <FactionContractsPanel

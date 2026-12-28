@@ -2,6 +2,8 @@ import { PET_CONFIGS } from '../../core/config';
 import type { PetEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { getHeroVisualTraits } from '../../data/relics';
+import { PLAYER_THREAT_HEX } from '../../data/visualPalette';
+import { ANTI_STATIC_CONFIG } from '../../systems/enemyAI/antiStaticPressure';
 import { compactAround } from '../atlas/compactActor';
 import { figureTopPx } from '../atlas/figureBodies';
 import { drawHeroBody, resolveHeroPose } from '../atlas/heroBody';
@@ -11,7 +13,7 @@ import type { HeroLook } from '../figures/heroGear';
 import { drawContactShadow, INK, lerp } from './drawUtils';
 import { computePlayerVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { drawHeroTransformBack, drawHeroTransformFront } from './heroTransformLayer';
-import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
+import { drawRitualSigil } from './sigilArt';
 
 /** Where the shadow of a pet touches the floor, below its centre. */
 const PET_FOOT_Y = 10;
@@ -201,7 +203,7 @@ export function drawSinglePlayer(
   // Grounded 2.5D contact shadow shrinking smoothly with visual Z (dash hop / stride)
   drawAnchoredShadow(ctx, 0, p.radius * 0.96, p.radius * 1.18, p.radius * 0.46, visualZ, 0.78);
 
-  // Squad ring or solo crisp tactical anchor brackets
+  // Squad ring: alone, the hero needs no marker
   if (squad) {
     ctx.strokeStyle = appearance.visorColor;
     ctx.globalAlpha = (invulnBlink ? 0.55 : 1) * (isLocal ? 0.9 : 0.62);
@@ -210,35 +212,23 @@ export function drawSinglePlayer(
     ctx.ellipse(0, p.radius * 0.94, p.radius * 1.35, p.radius * 0.56, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.globalAlpha = invulnBlink ? 0.55 : 1;
-  } else {
-    ctx.save();
-    ctx.globalAlpha = (invulnBlink ? 0.55 : 1) * 0.34;
-    drawCrosshairBrackets(ctx, 0, 2, p.radius + 7, '#e5dfd2', 1.3);
-    ctx.restore();
   }
 
-  // Diegetic closing anti-static reticle under player's feet as pressureLevel rises
+  // Standing still draws fire: one ring closes on the hero until the strike shows its own mark
   const lockOn = p.lockOnProgress ?? p.pressureLevel ?? 0;
-  if (lockOn >= 0.2) {
-    const isDanger = lockOn >= 0.75;
-    const retColor = isDanger ? '#d92638' : '#fbbf24';
-    const closingR = p.radius + 30 - Math.min(1, lockOn) * 18;
+  if (lockOn >= ANTI_STATIC_CONFIG.level1Threshold && lockOn < ANTI_STATIC_CONFIG.level2Threshold) {
     ctx.save();
-    ctx.globalAlpha = Math.min(0.95, 0.35 + lockOn * 0.6);
-    drawCrosshairBrackets(ctx, 0, 4, closingR, retColor, isDanger ? 2.4 : 1.8);
-    if (lockOn >= 0.45) {
-      ctx.strokeStyle = isDanger ? '#fbbf24' : '#d92638';
-      ctx.lineWidth = isDanger ? 2.0 : 1.4;
-      ctx.beginPath();
-      ctx.arc(0, 4, closingR + 4, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * Math.min(1, lockOn));
-      ctx.stroke();
-    }
+    ctx.globalAlpha = 0.2 + lockOn * 0.6;
+    ctx.strokeStyle = PLAYER_THREAT_HEX;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, 4, p.radius + 32 - lockOn * 22, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
   }
 
-  // Diegetic Strict Parry indicator beside player (active 0.16s window / 0.78s miss CD / ready pip)
+  // Parry window: the arc is there exactly while it works. Its cooldown is in `heroGaugeLayer`
   const parryWin = p.parryWindowTimer ?? 0;
-  const parryCd = p.parryCooldown ?? 0;
   const heat = p.triggerHeat ?? 0;
   if (parryWin > 0) {
     ctx.save();
@@ -248,33 +238,10 @@ export function drawSinglePlayer(
     ctx.arc(0, 0, p.radius + 11, p.aimAngle - 0.95, p.aimAngle + 0.95);
     ctx.stroke();
     ctx.restore();
-  } else if (parryCd > 0) {
-    const ratio = Math.max(0, Math.min(1, 1 - parryCd / 0.78));
-    ctx.save();
-    ctx.strokeStyle = 'rgba(217, 38, 56, 0.75)';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.arc(p.radius + 12, -p.radius + 4, 5.5, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ratio);
-    ctx.stroke();
-    ctx.restore();
-  } else if (world.livingEnemyCount() > 0) {
-    ctx.save();
-    ctx.fillStyle = '#fde047';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(p.radius + 12, -p.radius - 1);
-    ctx.lineTo(p.radius + 16, -p.radius + 4);
-    ctx.lineTo(p.radius + 12, -p.radius + 9);
-    ctx.lineTo(p.radius + 8, -p.radius + 4);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
   }
   if (heat > 0.3) {
     ctx.save();
-    ctx.strokeStyle = heat > 0.75 ? '#f43f5e' : '#fb923c';
+    ctx.strokeStyle = '#fb923c';
     ctx.lineWidth = 2.0;
     ctx.globalAlpha = Math.min(0.85, 0.3 + heat * 0.55);
     ctx.beginPath();

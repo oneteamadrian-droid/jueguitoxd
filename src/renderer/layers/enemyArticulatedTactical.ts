@@ -259,8 +259,6 @@ export function drawActiveEliteAffixOverlay(
     ctx.beginPath();
     ctx.arc(drawX, drawY, e.radius + 14 + p * 54, 0, Math.PI * 2);
     ctx.stroke();
-  } else if (e.activeAffix === 'hunter' && st.activeWindow > 0 && st.blinkTargetX !== undefined && st.blinkTargetY !== undefined) {
-    drawRitualSigil(ctx, st.blinkTargetX, st.blinkTargetY, e.radius + 10, pulseClock * 3.5, '#f43f5e', 1);
   }
   ctx.restore();
 }

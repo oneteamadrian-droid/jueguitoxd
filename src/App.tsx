@@ -26,9 +26,7 @@ export default function App() {
   const mobileLayout = useMobileViewport();
   const isTouchMode = mobileLayout.isTouchMode;
   const [showIntro, setShowIntro] = useState<boolean>(() => shouldShowIntroInitially());
-  const [showCustomizer, setShowCustomizer] = useState<boolean>(false);
   const [showCodex, setShowCodex] = useState<boolean>(false);
-  const [showTitleEquipment, setShowTitleEquipment] = useState<boolean>(false);
   const [showBlacksmith, setShowBlacksmith] = useState<boolean>(false);
   const [showLobby, setShowLobby] = useState<boolean>(false);
   const [showBuildDrawer, setShowBuildDrawer] = useState<boolean>(false);
@@ -40,13 +38,6 @@ export default function App() {
   const [coopMenu, setCoopMenu] = useState<boolean>(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
-
-  const closeTitleOverlays = useCallback(() => {
-    setShowCustomizer(false);
-    setShowCodex(false);
-    setShowTitleEquipment(false);
-    setShowBlacksmith(false);
-  }, []);
 
   const handleFinishIntro = useCallback(() => {
     setShowIntro(false);
@@ -72,7 +63,6 @@ export default function App() {
 
   useEffect(() => {
     const phase = hud?.phase;
-    if (phase !== 'title') setShowTitleEquipment(false);
     if (phase !== 'playing' && phase !== 'paused' && phase !== 'hub') {
       setShowBuildDrawer(false);
       setShowRouteMap(false);
@@ -86,16 +76,12 @@ export default function App() {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
       const phase = hud?.phase;
-      const canInspect = (phase === 'playing' || phase === 'paused' || phase === 'hub') && !showCustomizer && !showCodex;
+      const canInspect = (phase === 'playing' || phase === 'paused' || phase === 'hub') && !showCodex;
 
       if (e.code === 'Escape' && showBlacksmith) {
         e.preventDefault();
         e.stopImmediatePropagation();
         setShowBlacksmith(false);
-      } else if (e.code === 'Escape' && showTitleEquipment && phase === 'title') {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        setShowTitleEquipment(false);
       } else if (e.code === 'Tab' && canInspect) {
         e.preventDefault();
         setShowRouteMap(false);
@@ -127,7 +113,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [hud?.phase, hud?.worldRegion, showBuildDrawer, showRouteMap, showWorldMap, showCustomizer, showCodex, showTitleEquipment, showBlacksmith]);
+  }, [hud?.phase, hud?.worldRegion, showBuildDrawer, showRouteMap, showWorldMap, showCodex, showBlacksmith]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -197,13 +183,13 @@ export default function App() {
   const isPlaying = hud?.phase === 'playing';
   const isHub = hud?.phase === 'hub';
   const buildDrawerVisible = Boolean(
-    showBuildDrawer && hud && (hud.phase === 'playing' || hud.phase === 'paused' || isHub) && !showCustomizer && !showCodex,
+    showBuildDrawer && hud && (hud.phase === 'playing' || hud.phase === 'paused' || isHub) && !showCodex,
   );
   const routeMapVisible = Boolean(
-    showRouteMap && hud?.actRoute && !hud?.worldRegion && (hud.phase === 'playing' || hud.phase === 'paused') && !showCustomizer && !showCodex,
+    showRouteMap && hud?.actRoute && !hud?.worldRegion && (hud.phase === 'playing' || hud.phase === 'paused') && !showCodex,
   );
   const worldMapVisible = Boolean(
-    showWorldMap && hud && (hud.phase === 'playing' || hud.phase === 'paused' || isHub) && !showCustomizer && !showCodex,
+    showWorldMap && hud && (hud.phase === 'playing' || hud.phase === 'paused' || isHub) && !showCodex,
   );
 
   const handleToggleBuildDrawer = useCallback(() => {
@@ -236,9 +222,7 @@ export default function App() {
         mobileLayout={mobileLayout}
         isTouchMode={isTouchMode}
         showIntro={showIntro}
-        showCustomizer={showCustomizer}
         showCodex={showCodex}
-        showTitleEquipment={showTitleEquipment}
         showBlacksmith={showBlacksmith}
         showLobby={showLobby}
         inRoom={inRoom}
@@ -260,11 +244,7 @@ export default function App() {
           ) : null
         }
         onFinishIntro={handleFinishIntro}
-        onCloseTitleOverlays={closeTitleOverlays}
-        onClearChallenge={() => setChallenge(null)}
-        onSetShowCustomizer={setShowCustomizer}
         onSetShowCodex={setShowCodex}
-        onSetShowTitleEquipment={setShowTitleEquipment}
         onSetShowBlacksmith={setShowBlacksmith}
         onSetShowLobby={setShowLobby}
         onSetShowBuildDrawer={setShowBuildDrawer}

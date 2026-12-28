@@ -1,7 +1,7 @@
 /**
  * GameController Hub & Multi-Act Campaign Actions:
  * Handles entering/returning to the City-Hub, launching Act expeditions from the Portal,
- * interacting with the 5 physical Hub stations, Training Dummy mode switching,
+ * interacting with the physical Hub stations, Training Dummy mode switching,
  * Campaign Act/Route selection, Faction Contracts, Crossroads Decisions, and Endgame Modifiers.
  */
 import { getCampaignActById, type CampaignActId, type CampaignRouteStyleId } from '../../data/campaignActs';
@@ -177,7 +177,8 @@ export function interactHubStation(
     station === 'blacksmith_forge' ||
     station === 'contract_board' ||
     station === 'cartographer_table' ||
-    station === 'name_wall'
+    station === 'name_wall' ||
+    station === 'locker'
   ) {
     if (station === 'name_wall') ctrl.audio.playEchoPlatePickup();
     else ctrl.audio.playPickup();

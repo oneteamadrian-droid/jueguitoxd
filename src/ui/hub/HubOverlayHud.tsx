@@ -2,7 +2,7 @@
  * Lightweight City-Hub HUD & Station Modal Orchestrator (offloading App.tsx):
  * - Top Citadel bar: selected Act, Hub Evolution Tier, active contracts & quick drawer/modal triggers
  * - Live Training Dummy DPS / Doctrines / Runes telemetry pill
- * - Contextual [E] / touch interaction button for all 5 physical Hub stations
+ * - Contextual [E] / touch interaction button for every physical Hub station
  * - Hosts HubStationModals (Cartographer Map, Factions/Contracts Board, Crossroads Decisions).
  */
 import React, { useCallback, useEffect, useState } from 'react';
@@ -12,6 +12,7 @@ import type { HubStationId } from '../../core/hub/cityHubState';
 import { TACTICAL_CONTRACT_MAP } from '../../data/factionContracts';
 import { CRUCIBLE_REGION_1_ID, REGION_2_CODEX_UNLOCK_THRESHOLD, VOLTAIC_SANCTUM_2_ID } from '../../core/save/worldSaveTypes';
 import type { RunSavePreview } from '../../core/save/runSaveTypes';
+import { CharacterCustomizer } from '../CharacterCustomizer';
 import { ResumeRunBanner } from '../ResumeRunBanner';
 import { HubWorldBackboneBar } from '../hud/WorldBackboneModals';
 import { CrucibleSeedBoardModal } from '../CrucibleSeedBoardModal';
@@ -21,6 +22,7 @@ interface HubOverlayHudProps {
   hud: HudSnapshot;
   controller: GameController;
   isTouchMode: boolean;
+  dailyBest: number;
   onOpenBlacksmith: () => void;
   onOpenBuildDrawer: () => void;
   onOpenCodex: () => void;
@@ -34,6 +36,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
   hud,
   controller,
   isTouchMode,
+  dailyBest,
   onOpenBlacksmith,
   onOpenBuildDrawer,
   onOpenCodex,
@@ -41,12 +44,13 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
   onReturnToTitle,
   onModalOpenChange,
 }) => {
+  const [showAppearance, setShowAppearance] = useState(false);
   const [modal, setModal] = useState<ActiveHubModalKind>('none');
   const [showCrucibleBoard, setShowCrucibleBoard] = useState(false);
   const [savedRun, setSavedRun] = useState<RunSavePreview | null>(() => controller.getSuspendSavePreview());
   const hub = hud.hub;
 
-  const anyModalOpen = modal !== 'none' || showCrucibleBoard;
+  const anyModalOpen = modal !== 'none' || showCrucibleBoard; // The appearance editor opens over the locker.
   useEffect(() => {
     onModalOpenChange?.(anyModalOpen);
     return () => onModalOpenChange?.(false);
@@ -68,13 +72,14 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
   );
 
   const closeModal = useCallback(() => {
+    setShowAppearance(false);
     setModal('none');
     restoreGameplayFocus();
   }, [restoreGameplayFocus]);
 
   useEffect(() => {
-    if (hud.phase !== 'hub') setModal('none');
-  }, [hud.phase]);
+    if (hud.phase !== 'hub') closeModal();
+  }, [hud.phase, closeModal]);
 
   // Listen to physical [E] station triggers emitted from GameController
   useEffect(() => {
@@ -85,6 +90,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
       else if (station === 'contract_board') openModal('contracts');
       else if (station === 'cartographer_table') openModal('cartographer');
       else if (station === 'name_wall') openModal('name_wall');
+      else if (station === 'locker') openModal('locker');
     });
     return unsub;
   }, [controller, onOpenBlacksmith, openModal]);
@@ -102,7 +108,8 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
       if (e.code === 'Escape' && modal !== 'none') {
         e.preventDefault();
         e.stopImmediatePropagation();
-        closeModal();
+        if (showAppearance) setShowAppearance(false);
+        else closeModal();
       } else if (e.code === 'KeyM') {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -120,7 +127,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [modal, closeModal, openModal]);
+  }, [modal, showAppearance, closeModal, openModal]);
 
   if (!hub) return null;
 
@@ -185,7 +192,6 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
 
           {savedRun && hud.multiplayerMode === 'solo' && (
             <ResumeRunBanner
-              compact
               preview={savedRun}
               onResume={() => controller.resumeSuspendedRun()}
               onDiscard={() => {
@@ -370,6 +376,10 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
       <HubStationModals
         modal={modal}
         hud={hud}
+        controller={controller}
+        dailyBest={dailyBest}
+        onOpenAppearance={() => setShowAppearance(true)}
+        onOpenBlacksmith={() => { closeModal(); onOpenBlacksmith(); }}
         onClose={closeModal}
         onSelectAct={(actId) => controller.selectCampaignAct(actId)}
         onSelectRouteStyle={(style) => controller.selectCampaignRouteStyle(style)}
@@ -383,6 +393,14 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
         onOpenCodex={onOpenCodex}
         onEtchStroke={(p) => controller.audio.playEchoEtchStroke(p)}
       />
+
+      {showAppearance && modal === 'locker' && (
+        <CharacterCustomizer
+          appearance={hud.appearance}
+          onChange={(next) => controller.setCharacterAppearance(next)}
+          onClose={() => setShowAppearance(false)}
+        />
+      )}
 
       {showCrucibleBoard && hud.decisions?.worldBackbone?.crucibleEndgame && (
         <CrucibleSeedBoardModal

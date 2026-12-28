@@ -265,7 +265,7 @@ export function drawSubBiomeColorGrading(ctx: CanvasRenderingContext2D, atmo: At
 }
 
 /** 260ms organic directional sector wipe (N/S/E/W) + one-line sector & boss reveal toasts. */
-export function drawDirectionalWipeAndToasts(ctx: CanvasRenderingContext2D, atmo: AtmosphereRuntimeState, viewW: number, viewH: number): void {
+export function drawDirectionalWipeAndToasts(ctx: CanvasRenderingContext2D, atmo: AtmosphereRuntimeState, viewW: number, viewH: number, showToasts: boolean): void {
   ctx.save();
   if (atmo.wipeRemainingSec > 0 && !atmo.reduceMotion) {
     const progress = 1 - atmo.wipeRemainingSec / ATMOSPHERE_CONFIG.sectorWipeDurationSec;
@@ -283,7 +283,7 @@ export function drawDirectionalWipeAndToasts(ctx: CanvasRenderingContext2D, atmo
   }
   const toastText = atmo.bossRevealToast ?? atmo.wipeToast;
   const toastTimer = atmo.bossRevealToast ? atmo.bossRevealToastTimer : atmo.wipeToastTimer;
-  if (toastText && toastTimer > 0) {
+  if (showToasts && toastText && toastTimer > 0) {
     const isBoss = Boolean(atmo.bossRevealToast);
     const w = Math.min(360, Math.max(210, toastText.length * 10 + 48));
     const h = 30; const x = (viewW - w) * 0.5; const y = fitInTopStrip(isBoss ? 42 : 44, h, viewH);
