@@ -7,7 +7,8 @@ Orden de construcción. El diseño está en [docs/design](design/); el estado, e
 | # | Qué notará quien juega | Contenido | Terminada cuando |
 |---|---|---|---|
 | 1 | **La pantalla deja de ser un popurrí** | HUD casi vacío con opción completa; una sola señal por peligro en el mundo; menú en la mesa de Mara; clase, equipo y personalización en el Hub | En combate no hay más de un texto a la vez, ni contadores de build, ni dos marcas para el mismo ataque |
-| 2 | Nada, y es a propósito | Prueba medida de dibujar el mundo en GPU con PixiJS, en una sala | Hay números de antes y después en la gráfica del dueño y una decisión escrita |
+| 2 | Nada, y es a propósito | Prueba medida de dibujar el mundo en GPU con PixiJS, en una sala | Hecha: [decisión y números](design/DIBUJO_GPU.md) |
+| 2b | **El combate cargado va fluido** | El mundo se dibuja en la gráfica, en unos tres PR | El combate cargado completo baja de 16,6 ms en p95 en la gráfica del dueño, sin perder ninguna señal de peligro |
 | 3 | **Todo pesa** | Tabla única de impacto; retroceso, entorno que se rompe y restos en el suelo; movimiento con peso; munición y MP; recarga con decisión; cámara y color del Acto 1 | Dos armas se distinguen sin sonido, y no quedan ajustes de impacto sueltos |
 | C1 | Menos fallos | Consolidación: duplicados, código muerto, avisos del dueño, documentos | No queda ningún aviso abierto de las entregas 1 a 3 |
 | 4 | **Los muertos se levantan** | Bandos en cada actor; cuerpos que se quedan; Levantados en zonas con la Grieta; aliados heridos y retirados | Un cuerpo sin cortar se levanta, y uno cortado no |
@@ -19,7 +20,7 @@ Orden de construcción. El diseño está en [docs/design](design/); el estado, e
 | 12 | **Cinco finales y epílogo** | `RUTAS.md` | Una prueba recorre todas las rutas y ninguna se queda sin final |
 | 13 | Pulido | Dificultad, accesibilidad, táctil, cooperativo | Sin bajar de 60 FPS en la sala más cargada |
 
-El orden cambia si el dueño encuentra algo jugando. La entrega 2 es una rama de prueba que no se fusiona, así que puede ir en paralelo.
+El orden cambia si el dueño encuentra algo jugando. La 2b va antes que la 3 para no hacer dos veces los restos y el impacto.
 
 ## Qué se conserva de lo que ya hay
 

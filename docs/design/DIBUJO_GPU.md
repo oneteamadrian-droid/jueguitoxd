@@ -1,0 +1,43 @@
+# Dibujo del mundo en la gráfica
+
+**Decisión (28 dic 2026): adelante.** El mundo deja de pintarse en un canvas que se sube entero en cada fotograma y pasa a sprites de PixiJS. Va antes que la entrega 3, porque los restos y el impacto se harían dos veces.
+
+## La medida
+
+Sala 4 de la semilla `404`, calidad alta, Radeon 780M en Windows (Opera, Direct3D 11), ventana de 1422×712 a 1,3125x, unos 1866×934 píxeles reales. Milisegundos por fotograma, mediana, hasta que la gráfica termina. El presupuesto para 60 FPS es 16,6.
+
+| Qué se dibuja | Normal (10 enemigos) | p95 | Cargado (35 enemigos) | p95 | MB subidos por fotograma |
+|---|---|---|---|---|---|
+| A. Juego de hoy, completo | 15,7 | 16,8 | **21,7** | 22,8 | 8,57 |
+| B. Sala, personajes, disparos y partículas, como hoy | 10,0 | 10,9 | 14,8 | 16,0 | 8,57 |
+| C. Lo mismo que B, con sprites | 5,4 | 7,0 | **7,7** | 8,4 | 0,00 |
+| D. Como C, sin luces ni efectos | 2,8 | 3,6 | 3,8 | 4,3 | 0,00 |
+
+- **Ahorro de C sobre B:** 4,6 ms en el combate normal y 7,3 ms en el cargado (de 6,9 a 7,6). Coincide el 100 % de las 12 vueltas. La regla, fijada antes de medir, pedía 3 ms en el cargado.
+- **Luces y efectos (C − D):** 3,9 ms en el cargado. Caben en el presupuesto y no son el problema principal.
+- **Lo que la prueba no dibuja (A − B):** 6,9 ms en el cargado. Hay que pasarlo también para quitar la subida del canvas. Si costara lo mismo que hoy, el total quedaría en unos 14,4 ms; es una estimación, no una medida.
+
+Hubo una primera medida que se descartó: con bloques largos, la gráfica cambiaba de velocidad y el combate normal salía más lento que el cargado.
+
+**Límites.** No cubre móvil, otras gráficas, el Hub, jefes ni cooperativo. No había telegrafías activas. En B y C el decorado animado estaba quieto. Cada fotograma espera a la gráfica, así que sirve para comparar caminos, no para predecir los FPS exactos.
+
+**Repetirla:** rama `spike/dibujo-en-gpu`, `npm run dev` y `http://localhost:3000/?medir=sala`. La rama no se fusiona.
+
+## Qué cambia
+
+| Pieza | Qué pasa con ella |
+|---|---|
+| `HybridRenderer.ts` | Deja de tener un `CanvasRenderer` dentro y de subir su canvas |
+| `hybridChannels.ts`, `combatMaskPass.ts`, `emissiveBufferPass.ts` y el pintado por fotograma de `roomNormalMapBake.ts` | Se sustituyen por texturas que dibuja la propia gráfica. Los horneados por sala se quedan |
+| `layers/canvasWorldPass.ts` y las capas que llama (unas 60 funciones) | Se pasan a sprites, formas o texturas horneadas una vez; lo que no se note, se borra |
+| Atlas de actores, figuras, horneado de salas, luces, brillo, abismo y ondas | Se conservan |
+| `CanvasRenderer.ts` | Queda como salida de emergencia sin WebGL, sin novedades desde ahora |
+| Simulación, guardados, red y cooperativo | No se tocan |
+
+## Cómo se hace: unos tres PR
+
+1. **Base.** Backend nuevo con `?renderer=gpu`: suelo, marcas, decorado, personajes, sombras, disparos, partículas y los tres canales. El juego sigue abriendo el de hoy.
+2. **El resto del combate.** Telegrafías, impactos, armas, habilidades, jefes, clima, suelo vivo, textos y medidores.
+3. **Hub y regiones, y cambio.** Pasa a ser el predeterminado y se borra lo sustituido.
+
+El cambio se hace cuando el combate cargado completo baje de 16,6 ms en p95 en la gráfica del dueño, sin perder ninguna señal de peligro. Si no se logra, el juego se queda con el dibujo de hoy: hasta el tercer PR no se borra nada.
