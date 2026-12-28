@@ -239,6 +239,8 @@
     { "feature": "Hybrid Renderer Fallback from Real WebGL Errors", "file": "src/renderer/hybrid/webglHealth.ts", "symbol": "WebGLHealth" },
     { "feature": "Shared Actor Scale for Live Art", "file": "src/renderer/atlas/compactActor.ts", "symbol": "compactAround" },
     { "feature": "Combat Mask (Threats, Enemies, Squad)", "file": "src/renderer/hybrid/combatMaskPass.ts", "symbol": "renderCombatMaskFrame" },
+    { "feature": "Fight Drawn by the GPU (?renderer=gpu, on Trial)", "file": "src/renderer/gpu/gpuWorld.ts", "symbol": "GpuWorld" },
+    { "feature": "Canvas or GPU World Switch", "file": "src/renderer/hybrid/worldSwitch.ts", "symbol": "WorldSwitch" },
     { "feature": "Glow Guard over Threats and Silhouettes", "file": "src/renderer/hybrid/glowGuardFilter.ts", "symbol": "createGlowGuardFilter" },
     { "feature": "Edge-Only Damage Colour Fringe", "file": "src/renderer/hybrid/damageFringe.ts", "symbol": "DamageFringe" },
     { "feature": "Enemies Cut out of the Darkness", "file": "src/renderer/atlas/actorFrameQueue.ts", "symbol": "cutEnemiesOutOfDarkness" },

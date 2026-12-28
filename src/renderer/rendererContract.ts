@@ -149,8 +149,11 @@ export interface DynamicLightsSnapshot {
   readonly lights: readonly DynamicLight2D[];
 }
 
-/** Supported presentation backends selectable via `?renderer=canvas|hybrid` (`?renderer=pixi` aliases to `'hybrid'`). */
-export type RendererBackendId = 'canvas' | 'hybrid';
+/**
+ * Supported presentation backends selectable via `?renderer=canvas|hybrid|gpu` (`?renderer=pixi` aliases to `'hybrid'`).
+ * `'gpu'` is the hybrid one with the fight drawn by the GPU. It is on trial: only the URL turns it on.
+ */
+export type RendererBackendId = 'canvas' | 'hybrid' | 'gpu';
 
 /** Snapshot of the active renderer viewport dimensions and device pixel ratio. */
 export interface RendererViewportMetrics {
@@ -262,6 +265,12 @@ export interface IGameRenderer {
   dispose(): void;
 }
 
+/** A renderer that another one hosts. It can paint on a surface that is not its canvas. */
+export interface HostedRenderer extends IGameRenderer {
+  /** Takes the next frames instead of the own canvas. Null goes back to it. */
+  setSurface?(surface: CanvasRenderingContext2D | null): void;
+}
+
 export type RendererFactory = (canvas: HTMLCanvasElement) => IGameRenderer;
 
 export type RendererFallbackReason =
@@ -314,7 +323,7 @@ export function hasRendererBackend(backend: RendererBackendId): boolean {
 }
 
 /**
- * Deterministically parses `?renderer=canvas|hybrid` from a URL query string.
+ * Deterministically parses `?renderer=canvas|hybrid|gpu` from a URL query string.
  * Missing/empty query strings or omitted `?renderer=` default to `'hybrid'`.
  * Legacy `?renderer=pixi` aliases to `'hybrid'`.
  * Explicit `?renderer=canvas` or invalid/empty `?renderer=` values fall back safely to `'canvas'`.
@@ -327,6 +336,7 @@ export function parseRendererBackend(search?: string | null): RendererBackendId 
     const params = new URLSearchParams(normalized);
     if (!params.has('renderer')) return 'hybrid';
     const raw = params.get('renderer')?.trim().toLowerCase();
+    if (raw === 'gpu') return 'gpu';
     if (raw === 'hybrid' || raw === 'pixi') return 'hybrid';
     return 'canvas';
   } catch {
@@ -399,8 +409,8 @@ export function createGameRenderer(
   const selection = resolveRendererSelection(options);
   const canvasFactory = options?.canvasFactory ?? registeredBackends.get('canvas') ?? defaultCanvasFactory;
 
-  if (selection.active === 'hybrid') {
-    const factory = registeredBackends.get('hybrid');
+  if (selection.active !== 'canvas') {
+    const factory = registeredBackends.get(selection.active);
     if (factory) {
       try {
         const renderer = factory(canvas);

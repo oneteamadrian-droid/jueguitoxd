@@ -17,6 +17,7 @@ import { isCosmeticFeatureEnabled, type AtmosphereRuntimeState } from '../../sys
 import { getActiveSectorLookup, getRegionCoverHp } from '../../systems/worldRegionCollision';
 import { ENEMY_VISIBILITY } from '../../data/combatReadability';
 import { cutEnemiesOutOfDarkness } from '../atlas/actorFrameQueue';
+import { markLiveCanvas } from '../liveCanvas';
 import type { DynamicLight2D, DynamicLightsSnapshot } from '../rendererContract';
 import { lerp } from './drawUtils';
 import {
@@ -95,6 +96,7 @@ function ensureLightmapSurface(state: DramaticLightmapState, viewW: number, view
   if (!state.canvas) {
     const c = document.createElement('canvas');
     c.width = targetW; c.height = targetH;
+    markLiveCanvas(c);
     state.canvas = c; state.ctx = c.getContext('2d');
     state.width = targetW; state.height = targetH;
     return state.ctx;

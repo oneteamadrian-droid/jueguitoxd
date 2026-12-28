@@ -69,16 +69,23 @@ La cuota de Claude y la de Antigravity son el recurso escaso. Se reparte por rie
 | Diseño, guion y escenas clave | Sonidos y arte generados con especificación cerrada |
 | Fallos cuya causa no se conoce | Limpiezas mecánicas en muchos archivos |
 
+**Cada orden dice quién, modelo y esfuerzo.** Quien dirige evalúa la tarea y entrega el bloque listo para pegar en VS Code:
+
+- **Antigravity (agy):** lo que ya está bien definido.
+- **Claude Code, Sonnet 5.6, esfuerzo medio:** lo demás, por defecto.
+- **Claude Code, Opus 5.6, esfuerzo alto:** render, cooperativo, guardados, o tras dos intentos fallidos.
+
 - Despacha solo si escribir la orden cuesta bastante menos que hacerlo.
 - Nunca dos agentes a la vez sobre los mismos archivos.
-- Lo despachado se revisa leyendo el diff, no el resumen del agente.
+- Quien dirige no audita los PR despachados por defecto, para ahorrar cuota: el dueño los juega y avisa. Si pide una revisión, se lee el diff, no el resumen del agente.
 - Si quien lee esto es Antigravity con una orden en la mano, ejecuta esa orden completa y no rediseñes.
 
-### Plantilla de orden para Antigravity
+### Plantilla de orden
 
 Se escribe en inglés, con los textos de juego en español listos para copiar. Va en un solo bloque para pegar.
 
 ```text
+EXECUTOR: <agy | Claude Code> · MODEL: <model> · EFFORT: <low | medium | high>
 Use the atem-echoes skill.
 BRANCH: <type/name> from origin/main at <commit>. If main moved and touches these files, stop and report.
 GOAL: <what the player notices, one sentence>

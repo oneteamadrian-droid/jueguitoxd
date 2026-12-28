@@ -70,6 +70,7 @@ export class CanvasRenderer implements IGameRenderer {
 
   private canvas: HTMLCanvasElement | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
+  private surface: CanvasRenderingContext2D | null = null;
   private mounted = false;
   private orientationRafId: number | null = null;
   private recentSynergyEvents: SynergyVisualEvent[] = [];
@@ -256,6 +257,10 @@ export class CanvasRenderer implements IGameRenderer {
     this.passState.externalDegradeTier = tier === null ? null : Math.max(0, Math.round(tier));
   }
 
+  public setSurface(surface: CanvasRenderingContext2D | null): void {
+    this.surface = surface;
+  }
+
   public isDeferredLightingActive(): boolean {
     return this.passState.deferredLightingActive;
   }
@@ -369,6 +374,7 @@ export class CanvasRenderer implements IGameRenderer {
     clearActorAtlas();
     disposeDramaticLightmapState(this.passState.dramaticLightmap);
     this.mounted = false;
+    this.surface = null;
     this.ctx = null;
     this.canvas = null;
   }
@@ -385,7 +391,7 @@ export class CanvasRenderer implements IGameRenderer {
     alpha: number,
     realDt: number,
   ): void {
-    const ctx = this.ctx;
+    const ctx = this.surface ?? this.ctx;
     if (!ctx) return;
     const ps = this.passState;
     ps.pulseClock += realDt;

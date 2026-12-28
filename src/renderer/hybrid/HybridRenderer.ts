@@ -7,11 +7,14 @@ import type { Camera } from '../../engine/Camera';
 import type { PointerState } from '../../engine/InputManager';
 import { worldToScreenWithCamera } from '../../systems/atmosphereAndCamera';
 import { CanvasRenderer } from '../CanvasRenderer';
+import { GpuWorld, type NativeWorld } from '../gpu/gpuWorld';
 import {
   isWebGLAvailable,
   registerRendererBackend,
   type FrameTimingSnapshot,
+  type HostedRenderer,
   type IGameRenderer,
+  type RendererBackendId,
   type RendererSelectionResult,
 } from '../rendererContract';
 import {
@@ -37,18 +40,21 @@ import {
 import { createDeferredLightingFilter, type DeferredLightingFilterHandle } from './deferredLightingFilter';
 import { createGlowGuardFilter } from './glowGuardFilter';
 import { createGpuLivingWorldLayer, type GpuLivingWorldLayerHandle } from './gpuLivingWorldLayer';
-import { HybridChannels } from './hybridChannels';
+import { HybridChannels, type HybridChannelUsers } from './hybridChannels';
 import { createParallaxAbyssLayer, type ParallaxAbyssLayerHandle } from './parallaxAbyssLayer';
 import { createHybridPostFx, resolveDefaultBloomQuality, type HybridPostFxPipeline } from './postFxFilters';
 import { WebGLHealth, type WebGLFailure } from './webglHealth';
+import { WorldSwitch } from './worldSwitch';
 
 export type HybridRuntimeFallbackReason = WebGLFailure | 'pixi_init_failed';
 export interface HybridRendererOptions {
   readonly fallbackFactory?: (canvas: HTMLCanvasElement) => IGameRenderer;
   readonly webglRendererFactory?: () => WebGLRenderer;
   readonly offscreenCanvasFactory?: () => HTMLCanvasElement;
-  readonly innerFactory?: (canvas: HTMLCanvasElement) => IGameRenderer;
+  readonly innerFactory?: (canvas: HTMLCanvasElement) => HostedRenderer;
   readonly bloomThreshold?: number;
+  /** Draws the fight with it instead of uploading a canvas. That is the `'gpu'` backend. */
+  readonly nativeWorldFactory?: () => NativeWorld;
 }
 
 /**
@@ -58,7 +64,7 @@ export interface HybridRendererOptions {
  * diffuse + metallic Blinn-Phong shading, dual-scale HDR bloom, shockwaves, and ACES filmic grading.
  */
 export class HybridRenderer implements IGameRenderer {
-  public readonly backend = 'hybrid' as const;
+  public readonly backend: RendererBackendId;
   public viewportWidth = 1280;
   public viewportHeight = 720;
   private readonly options: HybridRendererOptions;
@@ -73,17 +79,19 @@ export class HybridRenderer implements IGameRenderer {
   private readonly glowGuard = createGlowGuardFilter();
   private readonly deferredLighting: DeferredLightingFilterHandle;
   private readonly postFx: HybridPostFxPipeline;
-  private readonly channels = new HybridChannels({
+  private readonly channelUsers: HybridChannelUsers = {
     setNormalSource: (source) => this.deferredLighting.setNormalSource(source),
     setEmissiveTexture: (texture) => { this.bloomCoreSprite.texture = texture; this.bloomWideSprite.texture = texture; },
     setCombatMask: (source) => { this.deferredLighting.setCombatMask(source); this.glowGuard.setCombatMask(source); },
-  });
+  };
+  private readonly channels = new HybridChannels(this.channelUsers);
+  private readonly worlds: WorldSwitch;
   private canvas: HTMLCanvasElement | null = null;
   private replacementCanvas: HTMLCanvasElement | null = null;
   private offscreenCanvas: HTMLCanvasElement | null = null;
   private canvasSource: CanvasSource | null = null;
   private screenTexture: Texture | null = null;
-  private inner: IGameRenderer | null = null;
+  private inner: HostedRenderer | null = null;
   private webglRenderer: WebGLRenderer | null = null;
   private fallbackRenderer: IGameRenderer | null = null;
   private fallbackReason: HybridRuntimeFallbackReason | null = null;
@@ -115,6 +123,8 @@ export class HybridRenderer implements IGameRenderer {
 
   constructor(canvas?: HTMLCanvasElement, options: HybridRendererOptions = {}) {
     this.options = options;
+    this.backend = options.nativeWorldFactory ? 'gpu' : 'hybrid';
+    this.worlds = new WorldSwitch(this.baseSprite, this.channels, this.channelUsers, options.nativeWorldFactory);
     const defaultBloom = resolveDefaultBloomQuality();
     this.adaptive = new AdaptiveQualityController(
       defaultBloom === 'off' ? 'off' : 'auto',
@@ -144,7 +154,7 @@ export class HybridRenderer implements IGameRenderer {
     return this.health.isContextLost && !(this.fallbackRenderer !== null && this.fallbackFirstFrameRendered);
   }
   public getRuntimeDiagnostics(): RendererSelectionResult {
-    return buildHybridRuntimeDiagnostics(this.fallbackRenderer !== null, this.fallbackReason, this.fallbackDetail);
+    return buildHybridRuntimeDiagnostics(this.fallbackRenderer !== null, this.fallbackReason, this.fallbackDetail, this.backend);
   }
   public setContextLossListener(listener: ((lost: boolean) => void) | null): void {
     this.contextLossListener = listener;
@@ -174,7 +184,7 @@ export class HybridRenderer implements IGameRenderer {
   private syncDeferredMode(): void {
     const active = this.isDeferredLightingActive();
     this.inner?.setDeferredLightingActive?.(active);
-    this.baseSprite.filters = active && this.deferredLighting.filter ? [this.deferredLighting.filter] : [];
+    this.worlds.setLighting(active && this.deferredLighting.filter ? [this.deferredLighting.filter] : []);
     this.glow.filters = active && this.glowGuard.filter ? [this.glowGuard.filter] : [];
     if (!active) {
       this.parallaxAbyss.update({
@@ -200,9 +210,10 @@ export class HybridRenderer implements IGameRenderer {
     inner.setExternalDegradeTier?.(this.adaptive.degradeTier);
     inner.setLowQualityLighting?.(this.userLowQualityLighting || this.bloomQuality === 'off');
     this.canvasSource = new CanvasSource({ resource: offscreen, resolution: this.dpr, autoDensity: false });
-    this.screenTexture = new Texture({ source: this.canvasSource });
+    this.screenTexture = new Texture({ source: this.canvasSource, dynamic: true });
     this.baseSprite.texture = this.screenTexture;
     this.channels.sync(this.viewportWidth, this.viewportHeight, this.bloomQuality);
+    this.worlds.mount(this.stage);
     this.syncDeferredMode();
     this.syncStageGeometry(); this.applyCanvasStyle();
     this.unbindLifecycle = bindHybridLifecycleListeners(canvas, {
@@ -269,7 +280,7 @@ export class HybridRenderer implements IGameRenderer {
   private syncStageGeometry(): void {
     this.parallaxAbyss.resize(this.viewportWidth, this.viewportHeight);
     this.livingWorld.resize(this.viewportWidth, this.viewportHeight);
-    this.baseSprite.width = this.viewportWidth; this.baseSprite.height = this.viewportHeight;
+    this.worlds.resize(this.viewportWidth, this.viewportHeight, this.dpr);
     this.bloomCoreSprite.width = this.viewportWidth; this.bloomCoreSprite.height = this.viewportHeight;
     this.bloomWideSprite.width = this.viewportWidth; this.bloomWideSprite.height = this.viewportHeight;
     this.stage.filterArea = new Rectangle(0, 0, this.viewportWidth, this.viewportHeight);
@@ -282,6 +293,7 @@ export class HybridRenderer implements IGameRenderer {
     try { renderer.destroy({ removeView: false }); } catch { /* context already lost */ }
   }
   private destroyTextureAndWebGL(): void {
+    this.worlds.release();
     teardownHybridStageResources({
       baseSprite: this.baseSprite, glow: this.glow, bloomCoreSprite: this.bloomCoreSprite,
       bloomWideSprite: this.bloomWideSprite, stage: this.stage, deferredLighting: this.deferredLighting,
@@ -328,7 +340,9 @@ export class HybridRenderer implements IGameRenderer {
 
     const me = world.getLocalPlayer();
     const isHub = phase === 'hub';
+    const native = this.worlds.show(deferredActive && this.webglReady && !isHub && !world.runtime.worldRegion);
     const canvasStart = hybridNowMs();
+    inner.setSurface?.(native?.begin() ?? null);
     inner.render(world, camera, pointer, phase, alpha, realDt);
     const camView = inner.getEffectiveCameraView?.() ?? null;
     const camProj = camView ?? camera.getAimProjection();
@@ -337,7 +351,7 @@ export class HybridRenderer implements IGameRenderer {
         biomeId: world.room.biomeId, camX: camProj.aimX, camY: camProj.aimY, timeSec: this.elapsedTimeSec,
         quality: this.bloomQuality, visible: !isHub && !world.runtime.worldRegion, localPlayerHp: me.hp,
       });
-      this.channels.paint({
+      (native ?? this.channels).paint({
         world, camera, cameraView: camView, viewportWidth: this.viewportWidth, viewportHeight: this.viewportHeight,
         enemyVisualState: inner.getEnemyVisualState?.() ?? HYBRID_EMPTY_ENEMY, alpha, timeSec: this.elapsedTimeSec, isHub,
         quality: this.bloomQuality, drawScreenSpace: this.livingWorld.drawEmissiveSparks,
@@ -375,9 +389,8 @@ export class HybridRenderer implements IGameRenderer {
     let renderedWebGL = false;
     if (this.webglRenderer && this.webglReady && this.canvasSource && !this.health.isContextLost) {
       const glStart = hybridNowMs();
-      this.canvasSource.update();
-      if (deferredActive) this.channels.upload();
       try {
+        this.worlds.prepare(this.webglRenderer, this.canvasSource, deferredActive);
         this.webglRenderer.render({ container: this.stage, clear: true, clearColor: 0x05070c });
         renderedWebGL = true;
       } catch (error) {
@@ -420,7 +433,7 @@ export class HybridRenderer implements IGameRenderer {
     const quality = this.adaptive.effectiveQuality;
     this.bloomQuality = quality;
     this.postFx.setQuality(quality);
-    if (this.mounted && !this.fallbackRenderer) this.channels.sync(this.viewportWidth, this.viewportHeight, quality);
+    if (this.mounted && !this.fallbackRenderer) { this.channels.sync(this.viewportWidth, this.viewportHeight, quality); this.syncStageGeometry(); }
     this.syncDeferredMode();
     const lowLit = this.userLowQualityLighting || quality === 'off';
     this.inner?.setExternalDegradeTier?.(this.adaptive.degradeTier);
@@ -479,6 +492,9 @@ export class HybridRenderer implements IGameRenderer {
   }
 }
 
-/** Registers the Hybrid backend (`CanvasRenderer` offscreen + PixiJS v8 deferred lighting & post-FX) under `'hybrid'`. */
-export function registerHybridRendererBackend(): void { registerRendererBackend('hybrid', (canvas) => new HybridRenderer(canvas)); }
+/** Registers the backend under `'hybrid'`, and under `'gpu'` with the fight drawn by the GPU. */
+export function registerHybridRendererBackend(): void {
+  registerRendererBackend('hybrid', (canvas) => new HybridRenderer(canvas));
+  registerRendererBackend('gpu', (canvas) => new HybridRenderer(canvas, { nativeWorldFactory: () => new GpuWorld() }));
+}
 registerHybridRendererBackend();

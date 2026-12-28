@@ -196,7 +196,7 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
 
 2. **Backend Hybrid predeterminado (`src/renderer/hybrid/`)**:
    - Es el backend predeterminado: `parseRendererBackend` (`src/renderer/rendererContract.ts`) devuelve `'hybrid'` cuando no hay query o se omite `?renderer=`. `?renderer=hybrid` lo selecciona explícitamente y `?renderer=pixi` se mantiene como alias legado de `hybrid` (**no reactiva ni representa el renderer Pixi antiguo**).
-   - `src/main.tsx` carga y registra `src/renderer/hybrid/HybridRenderer.ts` de forma lazy en `bootstrap()` cuando `parseRendererBackend(window.location.search) === 'hybrid'`.
+   - `src/main.tsx` carga y registra `src/renderer/hybrid/HybridRenderer.ts` de forma lazy en `bootstrap()` cuando el backend elegido no es `'canvas'`.
    - Si el backend no está registrado, WebGL no está disponible, falla la inicialización (`pixi_init_failed`), un shader no enlaza (`shader_link_failed`), el render lanza un error (`webgl_render_failed`) o el contexto WebGL no vuelve en 1,5 s (`webgl_context_lost`), la selección o `HybridRenderer` pasan a `CanvasRenderer` en el mismo frame. La decisión sale solo de errores reales de WebGL (`src/renderer/hybrid/webglHealth.ts`), nunca de adivinar el hardware.
    - Archivos en `src/renderer/hybrid/`:
      - `src/renderer/hybrid/HybridRenderer.ts`: backend `IGameRenderer` que sincroniza los canales offscreen (Albedo, Normal Map y Emissive) sobre PixiJS v8/WebGL y gestiona el fallback a Canvas.
@@ -213,6 +213,12 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
      - `src/renderer/hybrid/shockwaveFilter.ts`: filtro GLSL de ondas de choque radiales y ring buffer de capacidad fija (`MAX_SHOCKWAVES = 4`) con tasa limitada y bypass automático en reposo.
      - `src/renderer/hybrid/hybridGlProgram.ts`: crea los programas GL de los filtros en `highp`. Todo filtro nuevo pasa por aquí: con la precisión por defecto de Pixi, leer `uInputSize` en el fragmento no enlaza. En una capa con filtros, el `blendMode` va en el último filtro; el del sprite se ignora.
      - `src/renderer/hybrid/hybridContract.test.ts`: pruebas de contrato para `parseRendererBackend`, paridad de `IGameRenderer` y fallback a Canvas ante error de inicialización Pixi.
+
+   - **Combate dibujado por la gráfica, en pruebas (`?renderer=gpu`, `src/renderer/gpu/`)**: es el mismo `HybridRenderer` con un `GpuWorld`. Solo lo activa la URL y nunca se guarda como preferencia. En combate no se sube ningún canvas de escena; el Hub, las regiones y la calidad `'off'` siguen por el canvas. `src/renderer/hybrid/worldSwitch.ts` elige en cada frame.
+     - `gpuPen.ts`: hace de `CanvasRenderingContext2D` y convierte lo que pintan las capas en triángulos. **Las capas son las mismas en los dos modos: lo nuevo se escribe una sola vez.** No admite `clip('evenodd')`, trayectos con agujeros, sombras de canvas ni `destination-*`; eso va en un horneado con canvas propio. `gpuPen.test.ts` falla si una capa usa algo que falta.
+     - `gpuBatch.ts`: junta los triángulos en pocas llamadas, con 8 texturas por llamada. `penPath.ts`, `penShapes.ts` y `penColor.ts` son la geometría y el color.
+     - `gpuTextures.ts`: cada canvas horneado, degradado y texto sube una vez. Un canvas que se repinta en cada frame se marca con `markLiveCanvas` (`src/renderer/liveCanvas.ts`); sin la marca se queda en su primera imagen.
+     - `gpuWorld.ts`: escena y canales de normales, emisión y máscara en texturas de la gráfica.
 
 3. **Backend Canvas 2D opt-out y fallback (`src/renderer/CanvasRenderer.ts`)**:
    - `?renderer=canvas` es el opt-out explícito (cualquier valor inválido o vacío de `?renderer=` también selecciona `'canvas'`).

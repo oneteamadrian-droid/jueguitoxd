@@ -60,7 +60,8 @@ export class HybridChannels {
     const emissiveResized = ensureEmissiveBufferSurface(this.emissive, viewportWidth, viewportHeight);
     if (this.emissive.canvas && !this.emissiveSource) {
       this.emissiveSource = new CanvasSource({ resource: this.emissive.canvas, resolution: 1, autoDensity: false });
-      this.emissiveTexture = new Texture({ source: this.emissiveSource });
+      // Without `dynamic`, a sprite keeps the size that the texture had when it was assigned
+      this.emissiveTexture = new Texture({ source: this.emissiveSource, dynamic: true });
       this.users.setEmissiveTexture(this.emissiveTexture);
     } else if (emissiveResized) this.emissiveSource?.resize(this.emissive.width, this.emissive.height, 1);
 
@@ -70,6 +71,13 @@ export class HybridChannels {
       this.maskSource = createDataSource(canvas);
       this.users.setCombatMask(this.maskSource);
     } else if (canvas && maskResized) this.maskSource?.resize(canvas.width, canvas.height, 1);
+  }
+
+  /** Gives the filters these textures again after another world used them. */
+  public rebind(): void {
+    if (this.normalSource) this.users.setNormalSource(this.normalSource);
+    if (this.emissiveTexture) this.users.setEmissiveTexture(this.emissiveTexture);
+    if (this.maskSource) this.users.setCombatMask(this.maskSource);
   }
 
   /** Paints the three canvases. The scene has to be drawn already: they repeat its actors. */
