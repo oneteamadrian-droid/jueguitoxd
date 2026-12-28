@@ -109,6 +109,8 @@ export function bindRadioCommEvents(ctrl: GameController, state: ControllerState
   ctrl.bus.on('act1RoomCue', ({ cue }) => {
     transmit(ctrl, state, cue);
   });
+  // In the clean HUD a voice in the room only shows while the radio is quiet: the shout has to be read.
+  ctrl.bus.on('reyesFell', () => silenceRadio(ctrl, state));
   ctrl.bus.on('squadAllyWound', ({ allyId, cue }) => transmit(ctrl, state, `squad_${cue}`, currentAct(ctrl), allyId));
   ctrl.bus.on('riftRoomEntered', () => transmit(ctrl, state, 'rift_room_entry'));
   ctrl.bus.on('echoNameRested', ({ nameId }) => {
@@ -136,6 +138,15 @@ export function bindRadioCommEvents(ctrl: GameController, state: ControllerState
   });
 }
 
+/** Cuts the line on air and drops the ones that wait. */
+function silenceRadio(ctrl: GameController, state: ControllerState): void {
+  state.radio.activeCommId = null;
+  state.radio.activeCommVisible = false;
+  state.radio.activeCommAnswered = false;
+  emitNotice(state, { kind: 'radio_flush' });
+  forwardRadioFx(ctrl.world, state.fxBuffer, null);
+}
+
 /** Records the defeat and silences lines about a run that is already over. */
 export function radioOnDefeat(ctrl: GameController, state: ControllerState): void {
   if (ctrl.world.netRole === 'client') return;
@@ -143,11 +154,7 @@ export function radioOnDefeat(ctrl: GameController, state: ControllerState): voi
   const act = currentAct(ctrl);
   updateNarrativeMemory({ lastDeathCause: resolveDeathCause(ctrl.world), lastDeathAct: act });
   state.radio.pendingReturn = { trigger: 'hub_return_death', act };
-  state.radio.activeCommId = null;
-  state.radio.activeCommVisible = false;
-  state.radio.activeCommAnswered = false;
-  emitNotice(state, { kind: 'radio_flush' });
-  forwardRadioFx(ctrl.world, state.fxBuffer, null);
+  silenceRadio(ctrl, state);
 }
 
 /** Call before the Hub replaces the campaign context. */

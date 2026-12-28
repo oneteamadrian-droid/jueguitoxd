@@ -23,6 +23,7 @@ export const STORY_FACT_IDS = [
   'act1.truce.teru_shot',
   'act1.truce.watched',
   'act1.truce.broken',
+  'act1.reyes.fallen',
 ] as const;
 export type StoryFactId = (typeof STORY_FACT_IDS)[number];
 

@@ -257,6 +257,21 @@ test('8. A run saved with a beating body resumes it; an older save resumes with 
   assert.deepEqual(sanitizeRisingCorpses([null, { ...good, x: Number.NaN }, { ...good, archetype: 'boss' }, good, good]), [good]);
 });
 
+test('8b. A body that is somebody keeps it in the save, past the cap and when it gets up; an ordinary one has nobody', () => {
+  const world = arena('SOMEBODY');
+  for (let i = 0; i < CORPSE_RULES.maxBeating; i++) kill(world, foe(world, 'lancer', 200 + i * 40));
+  assert.ok(corpses(world).every((c) => !('risenAs' in c)));
+  corpses(world).push({ ...corpses(world)[0], id: world.allocId(), risenAs: 'reyes' });
+  assert.deepEqual(sanitizeRisingCorpses(JSON.parse(JSON.stringify(corpses(world)))), corpses(world));
+  const [plain] = sanitizeRisingCorpses([{ ...corpses(world)[0], risenAs: 'kael' }]);
+  assert.equal('risenAs' in plain, false, 'nobody else can be written there');
+
+  world.enemies = [];
+  runCorpses(world, 4.2);
+  assert.deepEqual(world.enemies.map((e) => e.risenAs), [...Array<undefined>(CORPSE_RULES.maxBeating).fill(undefined), 'reyes']);
+  assert.ok(world.enemies.every(isLevantado));
+});
+
 test('9. Co-op: the guest sees the same body, beat, cut and rising, and never raises anybody alone', () => {
   assert.equal(PROTOCOL_VERSION, NET_PROTOCOL_VERSION);
   const make = (role: 'host' | 'client'): World => {

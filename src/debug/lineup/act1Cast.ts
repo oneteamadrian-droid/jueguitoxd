@@ -19,9 +19,11 @@ import { drawSinglePlayer } from '../../renderer/layers/actorsLayer';
 import { drawEchoNamesLayer } from '../../renderer/layers/echoNamesLayer';
 import { drawSingleEnemy } from '../../renderer/layers/enemiesLayer';
 import { drawWeaponChargeIndicator } from '../../renderer/layers/exoticProjectilesLayer';
+import { drawStandingReyes } from '../../renderer/layers/reyesLayer';
 import { drawSquadAlly } from '../../renderer/layers/squadAllyLayer';
 import type { PoseState } from '../../renderer/figures/figurePose';
 import { FALLEN_ECHO_ARCHETYPES } from '../../systems/fallenEchoSystem';
+import { createReyesRunState } from '../../systems/reyesState';
 import { createSquadAllyEntity } from '../../systems/squadAllySystem';
 import { createSquadAllyWound } from '../../systems/squadAllyTypes';
 import type { LineupPose } from './lineupRequest';
@@ -148,6 +150,17 @@ function ally(id: SquadAllyId, label: string): CastMember {
   };
 }
 
+const REYES: CastMember = {
+  id: 'reyes',
+  label: 'Reyes',
+  kind: 'Vivo',
+  draw(ctx, { x, y }, pose, clock) {
+    const entity = createReyesRunState(x, y);
+    entity.facing = FACING_RAD;
+    drawStandingReyes(ctx, entity, 1, clock, lineupPose(pose, clock));
+  },
+};
+
 const BRUN: CastMember = {
   id: 'brun',
   label: 'Brun',
@@ -235,6 +248,7 @@ export const ACT1_CAST: readonly CastMember[] = [
   HERO,
   ally('ilsa', 'Ilsa'),
   ally('teo', 'Teo'),
+  REYES,
   BRUN,
   enemy('lia', 'Lía (vacila)', 'Nombre', 'feinter', (e) => named(e, 'lia_estevez', true)),
   fallenEcho('ilsa', 'Eco de Ilsa'),

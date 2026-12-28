@@ -19,9 +19,13 @@ export interface TruceHold {
   fade: number;
 }
 
+/** Somebody of ours who gets up as themselves (`systems/reyesState.ts`). Local to the solo run: never sent. */
+export type RisenPerson = 'reyes';
+
 export interface EnemyFactionState extends FactionMember {
   /** Set only on a Levantado: id of the body it got up from. */
   risenFromCorpseId?: number;
+  risenAs?: RisenPerson;
   truceHold?: TruceHold;
 }
 
@@ -39,7 +43,9 @@ export interface RisingCorpse {
   elapsed: number;
   maxHp: number;
   baseSpeed: number;
+  /** Whose body it is: it cannot be cut and keeps their figure. Absent on every ordinary soldier. */
+  risenAs?: RisenPerson;
 }
 
 /** What a co-op guest needs to show it. The host keeps the rest. */
-export type NetRisingCorpse = Omit<RisingCorpse, 'maxHp' | 'baseSpeed'>;
+export type NetRisingCorpse = Omit<RisingCorpse, 'maxHp' | 'baseSpeed' | 'risenAs'>;

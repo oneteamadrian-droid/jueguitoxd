@@ -30,6 +30,7 @@ import type { SquadAllyRunState } from '../../systems/squadAllyTypes';
 import type { FallenEchoRunState } from '../../systems/fallenEchoSystem';
 import type { Act1RoomsRunState } from '../../systems/act1RoomsSystem';
 import type { TruceRunState } from '../../systems/truceState';
+import type { ReyesRunState } from '../../systems/reyesState';
 import type { ActiveReloadState } from '../../systems/activeReload';
 import type { PlayerAmmoState } from '../../systems/ammo';
 import type { MovementFeelRuntime } from '../../systems/movementFeel';
@@ -106,6 +107,8 @@ export interface RunStateStore {
   act1Rooms: Act1RoomsRunState | null;
   /** The truce of Stage 1-1. Null in co-op, in incursions, once decided and in runs saved before it existed. */
   truce: TruceRunState | null;
+  /** Sergeant Reyes. Null wherever the truce is, once she has fallen for good and in runs saved before she existed. */
+  reyes: ReyesRunState | null;
   movementFeelBySlot: Record<number, MovementFeelRuntime>;
   activeReloadBySlot: Record<number, ActiveReloadState>;
   ammoBySlot: Record<number, PlayerAmmoState>;
@@ -184,6 +187,7 @@ export function createRunStateStore(): RunStateStore {
     echoNames: null,
     act1Rooms: null,
     truce: null,
+    reyes: null,
     movementFeelBySlot: {},
     activeReloadBySlot: {},
     ammoBySlot: {},
@@ -221,6 +225,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.echoNames = null;
   store.act1Rooms = null;
   store.truce = null;
+  store.reyes = null;
   store.movementFeelBySlot = {};
   store.activeReloadBySlot = {};
   store.ammoBySlot = {};

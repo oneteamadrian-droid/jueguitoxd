@@ -51,6 +51,7 @@ import { updateAct1RoomsSystem } from './act1RoomsSystem';
 import { isEchoWavering, updateEchoNamesSystem } from './echoWavering';
 import { isTruceHeld } from './truceState';
 import { stepTruceActor, updateTruceSystem } from './truceSystem';
+import { updateReyesSystem } from './reyesSystem';
 
 export { triggerEnemyFeint };
 
@@ -82,6 +83,7 @@ export function updateEnemyAISystem(
     updateEchoNamesSystem(world, dt);
     updateCorpseRisingSystem(world, dt);
     updateTruceSystem(world, dt);
+    updateReyesSystem(world, dt);
     updateAct1RoomsSystem(world, dt);
     tickTelegraphLockInCues(world);
     for (let p = 0; p < world.players.length; p++) {

@@ -374,7 +374,8 @@ export function drawCombatRemainsGrounded(
     }
   }
 
-  for (const c of state.beating) drawBeatingBody(ctx, c, reduced);
+  // Reyes has her own body (`reyesLayer.ts`).
+  for (const c of state.beating) if (!c.risenAs) drawBeatingBody(ctx, c, reduced);
 
   // 3. Progressive cover & wall wear marks (chips, cracks, glass shards, scorch)
   if (state.activeChips > 0) {

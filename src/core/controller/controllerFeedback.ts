@@ -76,6 +76,9 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     kickCamera(ctrl, rx, ry, impact.cameraKickForce);
   });
 
+  ctrl.bus.on('reyesShot', ({ x }) => ctrl.audio.atWorldX(x, () => ctrl.audio.playFlickShot()));
+  ctrl.bus.on('reyesFell', ({ x }) => ctrl.audio.atWorldX(x, () => ctrl.audio.playSniperShot()));
+
   ctrl.bus.on('meleeSwung', ({ hits, deflected, angle, x, y }) => {
     ctrl.audio.atWorldX(x, () => ctrl.audio.playMeleeSlash(hits, deflected));
     const me = ctrl.world.getLocalPlayer();

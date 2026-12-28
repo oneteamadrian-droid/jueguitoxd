@@ -20,6 +20,8 @@ import { getPlayerAmmo, sanitizeAmmoBySlot } from '../../systems/ammo';
 import { sanitizeFallenEchoRunState } from '../../systems/fallenEchoSystem';
 import { sanitizeAct1RoomsRunState, serializeAct1RoomsRunState } from '../../systems/act1RoomsSystem';
 import { sanitizeTruceRunState } from '../../systems/truceState';
+import { sanitizeReyesRunState } from '../../systems/reyesState';
+import { hasReyesFallen, placeReyes } from '../../systems/reyesSystem';
 import { sanitizeRpgProfile } from '../rpg/rpgPersistence';
 import type { ClassSkillModifiers } from '../rpg/rpgClasses';
 import type { PlayerEntity } from '../types';
@@ -242,6 +244,7 @@ function placePlayerForResume(world: World, hostile: boolean): void {
     world.pet.prevX = world.pet.x;
     world.pet.prevY = world.pet.y;
   }
+  if (hostile) placeReyes(world);
   if (world.runtime.squadAlly?.activeAlly) {
     if (hostile) {
       repositionSquadAllyAtSpawn(world);
@@ -334,6 +337,12 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   // Runs saved before the three sides have no `faction` on anybody.
   for (const e of world.enemies) e.faction = resolveEnemyFaction(e);
   world.runtime.truce = sanitizeTruceRunState(world.runtime.truce, world.enemies);
+  world.runtime.reyes = sanitizeReyesRunState(world.runtime.reyes, {
+    enemies: world.enemies,
+    corpses: world.runtime.risingCorpses,
+    truce: world.runtime.truce,
+    hasFallen: hasReyesFallen(),
+  });
   world.pickups = data.pickups;
   world.hazards = data.hazards;
   world.biomeTraps = data.biomeTraps;
