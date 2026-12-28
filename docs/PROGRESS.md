@@ -2,18 +2,18 @@
 
 ## Retomar aquí
 
-- **Hecho:** entregas 1 (#113), 2 y 2b parcial (`?renderer=gpu`; `hybrid` sigue siendo el predeterminado), 3 (#118 y #119), consolidación C1 (#120) y **entrega 4 completa**: los cuerpos se levantan (#121) y **los aliados caen heridos**:
+- **Hecho:** entregas 1 (#113), 2 (#114 y #115), 2b parcial (#116 y #117: `?renderer=gpu`; `hybrid` sigue siendo el predeterminado), 3 (#118 y #119), consolidación C1 (#120) y **entrega 4 completa**: los cuerpos se levantan (#121) y **los aliados caen heridos** (#122):
   - Los enemigos y los Levantados van a por Ilsa o Teo cuando están a menos de 0,7 veces la distancia al jugador más cercano. Los jefes no les apuntan ni les hacen daño.
   - Cada aliado tiene 6 de aguante por sala: 2 por golpe pesado o explosión, 1 por el resto. A cero se arrodilla y hay 8 s para cubrirlo: 2,5 s a menos de 90 px lo levantan con 3. Si nadie llega, se retira hasta la partida siguiente.
   - Vuelve con una venda, que se quita al terminar una partida (derrota o Acto completado) sin retirarse. Abandonar a medias no cuenta. En combate nadie muere.
   - Con el aliado retirado, la Puerta del Bastión no pregunta y la etapa sigue.
   - Trampas de la sala, barriles, zonas de fuego o veneno y explosiones propias no les hacen daño.
   - Protocolo de red 1.3: anfitrión e invitados necesitan la misma versión.
-- **Pruebas:** `src/core/world/riftRoom.test.ts` fija en qué salas hay Grieta y en cuáles nunca; el juego no cambia.
+- **Pruebas:** `src/core/world/riftRoom.test.ts` fija en qué salas hay Grieta y en cuáles nunca (#125); el juego no cambia.
 - **Sigue:** **entrega 5** — la tregua de un minuto (y completar el cierre de 2b tras medir en la Radeon 780M).
 - **Sin comprobar jugando:** los aliados heridos (si se ve a tiempo que han caído, si 8 s dan margen, si el anillo y la venda se distinguen, si 6 de aguante es poco o mucho), los cuerpos que laten (si se ven y se oyen a tiempo, si 4,11 s da margen para llegar, si el gris y el hombro caído distinguen a un Levantado, las lámparas al entrar), la pantalla limpia, el peso del disparo y la recarga `[R]`, si la munición alcanza en una sala larga, la paleta ámbar del Acto 1 y `?renderer=gpu` en la Radeon 780M. Falta una partida cooperativa real con las marcas nuevas, la recarga del invitado, los cuerpos y los aliados heridos.
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 1 de 3 entregas (la 4 se cierra con este PR).
+- **Contador de consolidación:** 1 de 3 entregas (la 4, cerrada con #121 y #122).
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 
