@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { GameController, MpNotice } from '../core/GameController';
+import { returnToTitle } from '../core/controller/controllerActions';
 import {
   answerRadioComm,
   bindRadioCommEvents,
@@ -10,6 +11,8 @@ import {
   radioOnHubEntered,
   radioOnOathTaken,
   radioOnRunStart,
+  receiveRadioFx,
+  teardownRunRadio,
 } from '../core/controller/controllerRadioComms';
 import type { ControllerState } from '../core/controller/controllerState';
 import { createDefaultNarrativeMemory, type NarrativeMemory } from '../core/narrative/narrativeMemory';
@@ -566,6 +569,23 @@ test('procedural voice graph stays click-free (no 0 exp ramps), band-limited aft
   assert.equal(internals.voiceLimiter.activeCount('player_radio', fakeCtx.currentTime * 1000), 0, 'stopRadioAudio clears active radio voices');
   assert.equal(stoppedVoices, 1, 'stopRadioAudio invokes stop callback on active radio voices');
 
+  // Rapid back-to-back playRadioComm calls stopRadioAudio() first, canceling prior timers & active voices.
+  engine.playRadioComm('kael');
+  const firstTimers = new Set(internals.radioTimers);
+  assert.ok(firstTimers.size > 0, 'first transmission schedules future syllable timers');
+  stoppedVoices = 0;
+  internals.voiceLimiter.acquire('player_radio', fakeCtx.currentTime * 1000, 500, () => { stoppedVoices += 1; });
+  engine.playRadioComm('echo', 'brun');
+  const expectedSecondDelayed = buildRadioCommSteps('echo', 'brun').filter((s) => s.atMs > 0).length;
+  assert.equal(stoppedVoices, 1, 'second playRadioComm stops active radio voices from prior line');
+  assert.equal(internals.radioTimers.size, expectedSecondDelayed, 'only second transmission timers remain scheduled');
+  for (const oldTimer of firstTimers) {
+    assert.equal(internals.radioTimers.has(oldTimer), false, 'prior transmission timer was cancelled');
+  }
+  engine.stopRadioAudio();
+  assert.equal(internals.radioTimers.size, 0, 'stopRadioAudio cancels all scheduled radio timers');
+  assert.equal(internals.voiceLimiter.activeCount('player_radio', fakeCtx.currentTime * 1000), 0, 'stopRadioAudio clears active radio voices');
+
   // Headless no-AudioContext safety.
   const headless = new AudioEngine();
   for (const s of RADIO_SPEAKER_IDS) {
@@ -576,4 +596,44 @@ test('procedural voice graph stays click-free (no 0 exp ramps), band-limited aft
   headless.playRadioKnock('live');
   headless.playRadioKnock('echo_return');
   headless.stopRadioAudio();
+});
+
+test('teardownRunRadio, returnToTitle, and guest radio_flush cancel active radio audio cleanly', () => {
+  const world = new World(new EventBus<GameEvents>(), 'RADIO-TEARDOWN');
+  const notices: string[] = [];
+  let radioStops = 0;
+  const state = {
+    noticeListeners: new Set([(n: MpNotice) => { if (n.kind === 'radio_flush') notices.push(n.kind); }]),
+    fxBuffer: [],
+    radio: { playedThisRun: [], echoSignalSent: false, pendingReturn: null, activeCommId: 'kael_1', activeCommVisible: true, activeCommAnswered: false },
+    pausedFromPhase: 'playing',
+    subscribers: new Set(),
+  } as unknown as ControllerState;
+  const ctrl = {
+    world,
+    audio: {
+      stopRadioAudio: () => { radioStops += 1; },
+      setMusicState: () => undefined,
+      isMuted: false,
+      isMusicMuted: false,
+    },
+    input: { clearAll: () => undefined },
+    loop: { resetAccumulator: () => undefined, tickCount: 0 },
+    renderer: { clearRoomCaches: () => undefined, getViewportMetrics: () => ({ width: 1280, height: 720, dpr: 1 }) },
+    camera: { snapTo: () => undefined },
+    fsm: { phase: 'playing', forceSet: () => undefined, is: () => false },
+    getSnapshot: () => world.buildHudSnapshot('title', false, 0, false),
+  } as unknown as GameController;
+
+  teardownRunRadio(ctrl, state);
+  assert.equal(radioStops, 1, 'teardownRunRadio stops radio audio');
+  assert.deepEqual(notices, ['radio_flush']);
+  assert.equal(state.radio.activeCommId, null);
+
+  returnToTitle(ctrl, state);
+  assert.equal(radioStops, 2, 'returnToTitle stops radio audio when returning to title menu');
+  assert.equal(notices.length, 2);
+
+  assert.equal(receiveRadioFx(state, { type: 'radio_flush' }, ctrl.audio), true);
+  assert.equal(radioStops, 3, 'co-op guest radio_flush stops local radio audio');
 });

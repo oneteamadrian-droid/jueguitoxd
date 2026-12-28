@@ -201,7 +201,7 @@ export function drawAnchoredShadow(
 ): void {
   const m = computeShadowMetrics(baseRx, baseRy, z, baseAlpha);
   ctx.save();
-  ctx.globalAlpha = m.alpha;
+  ctx.globalAlpha *= m.alpha;
   ctx.fillStyle = '#05060a';
   ctx.beginPath();
   ctx.ellipse(groundX + m.offsetX, groundY + m.offsetY, m.rx, m.ry, 0, 0, Math.PI * 2);

@@ -1,8 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { beginStageExpedition } from '../../core/expedition/stageRoomPersistence';
+import type { GameEvents } from '../../core/types';
+import { World } from '../../core/World';
+import { EventBus } from '../../engine/EventBus';
+import { SeededRng } from '../../engine/SeededRng';
+import { createEnemy } from '../../entities/Enemy';
+import { beginActorFrame, clearActorAtlas, getActorAtlasStats, type ActorSheet } from './actorAtlas';
+import { clearActorQueue, drawQueuedActorEmission, queueBakedActor } from './actorFrameQueue';
 import { facingAngle, resolveBakeScale, selectFacing, selectFrame } from './bakedBody';
 import { buildBodyChannels, findPaintedBox } from './bakeChannels';
+import { resolveEnemyFigure } from './enemyBodies';
 import { SheetCache } from './sheetCache';
+import { warmRoomFigures } from './warmFigures';
 
 test('the cache stays under its cap and drops what was used longest ago', () => {
   const released: string[] = [];
@@ -61,4 +71,131 @@ test('normals lean outwards from the body, glow colours reach emission and ink s
 
 test('nothing painted means nothing to keep', () => {
   assert.equal(findPaintedBox(new Uint8ClampedArray(16), 2, 2), null);
+});
+
+test('drawQueuedActorEmission multiplies caller alpha by entry.opacity and skips zero-opacity entries', () => {
+  clearActorQueue();
+  const sheet: ActorSheet = {
+    canvas: {} as HTMLCanvasElement,
+    width: 40,
+    height: 40,
+    left: -20,
+    top: -20,
+    worldWidth: 20,
+    worldHeight: 20,
+    glows: true,
+    side: 'enemy',
+  };
+  const place = { x: 100, y: 120, scaleX: 1, scaleY: 1, clock: 0, facing: 0 };
+  queueBakedActor({ id: 1 }, sheet, place, 0, 0.4);
+  queueBakedActor({ id: 2 }, sheet, place, 0, 0);
+
+  const drawnAlphas: number[] = [];
+  const ctx = {
+    globalAlpha: 0.9,
+    drawImage: () => { drawnAlphas.push(ctx.globalAlpha); },
+    save: () => undefined,
+    restore: () => undefined,
+    translate: () => undefined,
+    scale: () => undefined,
+    rotate: () => undefined,
+  } as unknown as CanvasRenderingContext2D;
+
+  drawQueuedActorEmission(ctx);
+  assert.equal(drawnAlphas.length, 1, 'zero-opacity glowing actor is skipped');
+  assert.ok(Math.abs(drawnAlphas[0] - 0.36) < 1e-6, `expected 0.9 * 0.4 = 0.36, got ${drawnAlphas[0]}`);
+  assert.ok(Math.abs(ctx.globalAlpha - 0.9) < 1e-6, 'restores caller globalAlpha');
+  clearActorQueue();
+});
+
+test('warmRoomFigures pre-warms AEGIS_LANCER_BARE in duel rooms so shield drop triggers zero mid-combat bakes', () => {
+  const prevDoc = (globalThis as { document?: unknown }).document;
+  const makeStubCanvas = (): HTMLCanvasElement => {
+    const canvas = { width: 64, height: 64 } as HTMLCanvasElement;
+    const gradient = { addColorStop: () => undefined };
+    const ctx = new Proxy(
+      {
+        canvas,
+        globalAlpha: 1,
+        getImageData: (_x: number, _y: number, w: number, h: number) => {
+          const data = new Uint8ClampedArray(w * h * 4);
+          const x0 = Math.max(2, Math.floor(w * 0.25));
+          const x1 = Math.min(w - 2, Math.ceil(w * 0.75));
+          const y0 = Math.max(2, Math.floor(h * 0.25));
+          const y1 = Math.min(h - 2, Math.ceil(h * 0.75));
+          for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
+              const i = (y * w + x) * 4;
+              data[i] = 140; data[i + 1] = 130; data[i + 2] = 120; data[i + 3] = 255;
+            }
+          }
+          return { data, width: w, height: h };
+        },
+        createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }),
+        createLinearGradient: () => gradient,
+        createRadialGradient: () => gradient,
+        getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
+      } as Record<string, unknown>,
+      {
+        get: (target, prop) => (prop in target ? target[String(prop)] : () => undefined),
+        set: (target, prop, value) => { target[String(prop)] = value; return true; },
+      },
+    );
+    (canvas as unknown as { getContext: () => unknown }).getContext = () => ctx;
+    return canvas;
+  };
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: { createElement: () => makeStubCanvas() },
+  });
+
+  try {
+    clearActorAtlas();
+    const world = new World(new EventBus<GameEvents>(), 'DUEL-WARM-BARE');
+    const graph = beginStageExpedition(world, 'act_1_bastion', 2);
+    graph.nodes[graph.currentNodeId].encounterKind = 'duelo';
+    world.enemies = [];
+    world.room.isBossRoom = false;
+    world.room.isBonusRoom = false;
+    const aegis = createEnemy(world.allocId(), 'aegis_lancer', { x: 500, y: 360 }, 2, new SeededRng('duel-aegis'), { noHpBloat: true });
+    world.enemies.push(aegis);
+
+    let prevBakes = -1;
+    for (let frame = 0; frame < 120; frame++) {
+      beginActorFrame(2);
+      warmRoomFigures(world);
+      const now = getActorAtlasStats().bakes;
+      if (now === prevBakes) break;
+      prevBakes = now;
+    }
+    const bakesAfterWarm = getActorAtlasStats().bakes;
+    assert.ok(bakesAfterWarm > 0, 'duel room warmed actor sheets');
+
+    // Dropping the shield mid-duel must reuse the pre-warmed AEGIS_LANCER_BARE sheets with 0 new bakes
+    aegis.shieldDropped = true;
+    const bareFigure = resolveEnemyFigure(aegis, 0);
+    assert.ok(bareFigure !== null);
+    const drawCtx = makeStubCanvas().getContext('2d')!;
+    for (const pose of ['move', 'charge', 'strike', 'idle'] as const) {
+      for (const facing of [0.3, Math.PI - 0.3]) {
+        beginActorFrame(2);
+        bareFigure!.draw(drawCtx, {
+          actor: aegis,
+          state: { pose, clock: 0.01 },
+          facing,
+          radius: aegis.radius,
+          x: aegis.x,
+          y: aegis.y,
+          scaleX: 1,
+          scaleY: 1,
+          flash: 0,
+        });
+      }
+    }
+    assert.equal(getActorAtlasStats().bakes, bakesAfterWarm, 'AEGIS_LANCER_BARE draws trigger zero synchronous mid-duel bakes');
+  } finally {
+    clearActorAtlas();
+    if (prevDoc === undefined) delete (globalThis as { document?: unknown }).document;
+    else Object.defineProperty(globalThis, 'document', { configurable: true, value: prevDoc });
+  }
 });

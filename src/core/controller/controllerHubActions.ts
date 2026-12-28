@@ -36,7 +36,7 @@ import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveAc
 import { extractIncursionToWorldSave } from '../save/worldSaveStore';
 import { recordSquadAllyActCleared } from '../../systems/squadAllySystem';
 import { settleSquadAllyBandage } from '../../systems/squadAllyWounds';
-import { radioOnActCleared, radioOnHubEntered, radioOnOathTaken, radioOnRunStart } from './controllerRadioComms';
+import { radioOnActCleared, radioOnHubEntered, radioOnOathTaken, radioOnRunStart, teardownRunRadio } from './controllerRadioComms';
 import { sceneOnExpeditionStart, sceneOnHubEntered } from './controllerScenes';
 import {
   blurActiveElement,
@@ -56,6 +56,7 @@ export function enterCityHub(
 ): void {
   if (ctrl.world.netRole === 'client') return;
   if (fromUserGesture) ctrl.audio.unlock();
+  teardownRunRadio(ctrl, state);
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
   resetRunSessionDraft(state.session);

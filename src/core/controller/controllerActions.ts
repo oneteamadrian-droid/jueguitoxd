@@ -17,7 +17,7 @@ import { launchExpeditionFromHub } from './controllerHubActions';
 import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import { enterUpgradePhase } from './controllerModals';
-import { radioOnRunStart } from './controllerRadioComms';
+import { radioOnRunStart, teardownRunRadio } from './controllerRadioComms';
 import { getLiveRendererDiagnostics } from './controllerRenderer';
 import { checkpointCalmRoom, clearSoloRunSuspendSave } from './controllerSaveActions';
 import {
@@ -367,6 +367,7 @@ export function resume(ctrl: GameController, state: ControllerState): void {
 
 export function returnToTitle(ctrl: GameController, state: ControllerState): void {
   state.pausedFromPhase = 'playing';
+  teardownRunRadio(ctrl, state);
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
   clearCityHubState(ctrl.world);
@@ -464,6 +465,7 @@ export {
 } from './controllerRpgActions';
 
 export function destroy(ctrl: GameController, state: ControllerState): void {
+  ctrl.audio.stopRadioAudio?.();
   ctrl.audio.stopAllMusic();
   state.canvas.removeEventListener('pointerdown', state.handleFirstUserGesture);
   ctrl.loop.stop();

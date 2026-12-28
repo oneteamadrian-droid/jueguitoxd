@@ -5,6 +5,7 @@
  */
 import { ARENA_CONFIG, type BiomePalette } from '../../core/config';
 import { FLOOR_DECOR_ALPHA } from '../../data/combatReadability';
+import { areRoomLampsOut } from '../../data/roomLight';
 import type { BiomeId, RoomLayout, RoomVisualTheme } from '../../core/types';
 import type { World } from '../../core/World';
 import { resolveRoomVisualTheme } from '../../core/world/tacticalRoomProps';
@@ -137,6 +138,7 @@ export function drawBiomeVolumetricLightShafts(
   clock: number,
 ): void {
   const room = world.room;
+  if (areRoomLampsOut(room)) return;
   const w = ARENA_CONFIG.wallThickness;
   const innerW = room.width - w * 2;
   const innerH = room.height - w * 2;

@@ -65,6 +65,7 @@ export function drawSingleEnemy(
     drawActiveEliteAffixOverlay(ctx, world, e, drawX, drawY, pulseClock);
 
     const painted = resolveEnemyFigure(e, effClock) !== null;
+    const lurkAlpha = e.lurk ? e.lurk.shown : 1;
     // Sharp comic motion afterimages for dashers
     for (let t = 0; t < e.trail.length; t++) {
       const tp = e.trail[t];
@@ -72,7 +73,7 @@ export function drawSingleEnemy(
       ctx.fillStyle = painted ? FIGURE_HEX.noiseSteel : cfg.color;
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.4;
-      ctx.globalAlpha = ratio * 0.24;
+      ctx.globalAlpha = ratio * 0.24 * lurkAlpha;
       ctx.beginPath();
       ctx.moveTo(tp.x, tp.y - tp.r * 0.8);
       ctx.lineTo(tp.x + tp.r * 0.8, tp.y);
@@ -99,6 +100,8 @@ export function drawSingleEnemy(
     ctx.translate(drawX, drawY);
 
     // Grounded 2.5D contact shadow scaling dynamically with visual Z (leap / hover / phase lift)
+    ctx.save();
+    ctx.globalAlpha = lurkAlpha;
     drawAnchoredShadow(
       ctx,
       0,
@@ -108,11 +111,12 @@ export function drawSingleEnemy(
       visualZ,
       e.isBoss ? 0.8 : 0.72,
     );
+    ctx.restore();
 
     if (e.isElite || affixCfg) {
       const auraColor = berserkerRaging ? '#d92638' : (affixCfg?.accentColor ?? '#c9973e');
       ctx.save();
-      ctx.globalAlpha = berserkerRaging ? 0.85 : 0.5;
+      ctx.globalAlpha = (berserkerRaging ? 0.85 : 0.5) * lurkAlpha;
       ctx.strokeStyle = auraColor;
       ctx.lineWidth = berserkerRaging ? 2 : 1.4;
       ctx.beginPath();
@@ -196,7 +200,7 @@ export function drawSingleEnemy(
       const count = Math.min(6, e.stingerStacks);
       const glow = 0.75 + 0.25 * Math.sin(pulseClock * 18);
       ctx.save();
-      ctx.globalAlpha = glow;
+      ctx.globalAlpha = glow * lurkAlpha;
       for (let s = 0; s < count; s++) {
         const sa = -0.8 + s * 0.45 + (e.id % 3) * 0.25;
         ctx.save();

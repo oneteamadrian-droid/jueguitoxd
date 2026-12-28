@@ -88,10 +88,19 @@ function replaySheet(ctx: CanvasRenderingContext2D, entry: BakedEntry, channel: 
 }
 
 export function drawQueuedActorNormals(ctx: CanvasRenderingContext2D, dome: HTMLCanvasElement | null): void {
+  const baseAlpha = ctx.globalAlpha;
   for (const entry of queue) {
-    if (entry.kind === 'baked') replaySheet(ctx, entry, 'normal');
-    else if (entry.kind === 'live' && dome) drawVolume(ctx, dome, entry);
+    if (entry.kind === 'baked') {
+      const alpha = baseAlpha * entry.opacity;
+      if (alpha <= 0) continue;
+      ctx.globalAlpha = alpha;
+      replaySheet(ctx, entry, 'normal');
+    } else if (entry.kind === 'live' && dome) {
+      ctx.globalAlpha = baseAlpha;
+      drawVolume(ctx, dome, entry);
+    }
   }
+  ctx.globalAlpha = baseAlpha;
 }
 
 /** Stretches a round sprite over the volume of a live body. */
@@ -100,7 +109,15 @@ function drawVolume(ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement, { 
 }
 
 export function drawQueuedActorEmission(ctx: CanvasRenderingContext2D): void {
-  for (const entry of queue) if (entry.kind === 'baked' && entry.sheet.glows) replaySheet(ctx, entry, 'emission');
+  const baseAlpha = ctx.globalAlpha;
+  for (const entry of queue) {
+    if (entry.kind !== 'baked' || !entry.sheet.glows) continue;
+    const alpha = baseAlpha * entry.opacity;
+    if (alpha <= 0) continue;
+    ctx.globalAlpha = alpha;
+    replaySheet(ctx, entry, 'emission');
+  }
+  ctx.globalAlpha = baseAlpha;
 }
 
 /**

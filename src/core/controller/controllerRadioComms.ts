@@ -143,8 +143,15 @@ function silenceRadio(ctrl: GameController, state: ControllerState): void {
   state.radio.activeCommId = null;
   state.radio.activeCommVisible = false;
   state.radio.activeCommAnswered = false;
+  ctrl.audio.stopRadioAudio?.();
   emitNotice(state, { kind: 'radio_flush' });
   forwardRadioFx(ctrl.world, state.fxBuffer, null);
+}
+
+/** Aborts any active scene and silences queued/playing radio audio when exiting or aborting a run. */
+export function teardownRunRadio(ctrl: GameController, state: ControllerState): void {
+  abortActiveScene(ctrl.world);
+  silenceRadio(ctrl, state);
 }
 
 /** Records the defeat and silences lines about a run that is already over. */
@@ -177,11 +184,16 @@ export function radioOnOathTaken(ctrl: GameController, state: ControllerState): 
 }
 
 /** Guest side: hands a host radio event to the local overlay. Returns false for any other FX. */
-export function receiveRadioFx(state: ControllerState, ev: NetFxEvent): boolean {
+export function receiveRadioFx(
+  state: ControllerState,
+  ev: NetFxEvent,
+  audio?: { stopRadioAudio?: () => void },
+): boolean {
   if (ev.type === 'radio_flush') {
     state.radio.activeCommId = null;
     state.radio.activeCommVisible = false;
     state.radio.activeCommAnswered = false;
+    audio?.stopRadioAudio?.();
     emitNotice(state, { kind: 'radio_flush' });
     return true;
   }

@@ -5,12 +5,14 @@
  * - While >= 2 active living Marea fight with unisonActive, plays a subtle spatialized unison cycle every 3.6s.
  * - When unison breaks, staggers individual Orillero breaths unevenly (±0.4s deterministic jitter) at lower volume.
  * - Mudo holds its breath (cuts breath cleanly for 0.35s) before lunging.
- * - Muted during Truce, Boss fights, and Scene playback. Headless no-op safe.
+ * - Muted during Truce, Boss fights, Scene playback, Stalk hunts, and Duel waiting. Headless no-op safe.
  */
 import type { EnemyEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { isDuelWaiting } from '../../systems/duelState';
 import { isEnemySurrendered, isMareaUnisonActive } from '../../systems/mareaMorale';
 import { isSceneSilent } from '../../systems/reyesState';
+import { isStalkHunt } from '../../systems/stalkState';
 import { activeTruce, isTruceHeld } from '../../systems/truceState';
 import type { AudioBusContext } from './audioUtils';
 import { playSahriBreathSfx } from './sfxTruce';
@@ -77,6 +79,7 @@ function isBreathMutedByContext(world: World): boolean {
   if (world.allPlayersDown()) return true;
   if (world.room.isBossRoom || world.getLivingBoss() !== null) return true;
   if (isSceneSilent(world)) return true;
+  if (isStalkHunt(world) || isDuelWaiting(world)) return true;
   const truce = activeTruce(world);
   if (truce && truce.phase !== 'reserved' && truce.phase !== 'done') return true;
   return false;
