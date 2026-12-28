@@ -117,6 +117,8 @@ export interface GpuLivingWorldUpdateInput {
   readonly quality: BloomQuality;
   readonly visible: boolean;
   readonly localPlayerHp: number;
+  /** True when room lamps are out: suppresses volumetric god-rays while keeping airborne particles. */
+  readonly lampsOut?: boolean;
 }
 
 export interface GpuLivingWorldLayerHandle {
@@ -242,7 +244,7 @@ export function createGpuLivingWorldLayer(initialWidth = 1280, initialHeight = 7
       const hpAtten = computeForegroundHazeAttenuation(input.localPlayerHp);
       const t = input.timeSec;
 
-      const showRays = input.quality === 'high';
+      const showRays = input.quality === 'high' && !input.lampsOut;
       rayContainer.visible = showRays;
       activeRays = showRays ? GOD_RAY_COUNT : 0;
       if (showRays) {
@@ -258,6 +260,7 @@ export function createGpuLivingWorldLayer(initialWidth = 1280, initialHeight = 7
         }
         lastRayAlpha = avgAlpha / GOD_RAY_COUNT;
       } else {
+        for (let i = 0; i < GOD_RAY_COUNT; i++) raySprites[i].visible = false;
         lastRayAlpha = 0;
       }
 

@@ -5,6 +5,7 @@
  */
 import { Container, Rectangle, Sprite, type CanvasSource, type Texture, type WebGLRenderer } from 'pixi.js';
 import { FEEL } from '../../data/feel';
+import { areRoomLampsOut } from '../../data/roomLight';
 import type { BloomQuality } from '../../data/visualPalette';
 import type { GamePhase } from '../../core/types';
 import type { World } from '../../core/World';
@@ -177,6 +178,7 @@ export class HybridFramePipeline {
       this.livingWorld.update({
         biomeId: world.room.biomeId, camX: camProj.aimX, camY: camProj.aimY, timeSec: elapsedTimeSec,
         quality: bloomQuality, visible: !isHub && !world.runtime.worldRegion, localPlayerHp: me.hp,
+        lampsOut: areRoomLampsOut(world.room),
       });
       (native ?? this.channels).paint({
         world, camera, cameraView: camView, viewportWidth, viewportHeight,

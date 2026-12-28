@@ -94,7 +94,8 @@ export function drawGroundedContactShadows(
     const e = world.enemies[i];
     if (e.dying || isHiddenInDark(e)) continue;
     const ex = lerp(e.prevX, e.x, alpha); const ey = lerp(e.prevY, e.y, alpha);
-    drawContactEllipse(ctx, ex, ey + e.radius * 0.72, e.radius * (e.isBoss ? 1.18 : 0.96), computeLightAwareShadowOffset(ex, ey, lights, useLight), e.isBoss ? 0.52 : 0.42);
+    const lurkAlpha = e.lurk ? e.lurk.shown : 1;
+    drawContactEllipse(ctx, ex, ey + e.radius * 0.72, e.radius * (e.isBoss ? 1.18 : 0.96), computeLightAwareShadowOffset(ex, ey, lights, useLight), (e.isBoss ? 0.52 : 0.42) * lurkAlpha);
   }
   for (let i = 0; i < world.players.length; i++) {
     const p = world.players[i];
@@ -169,6 +170,7 @@ export function drawOccludedActorSilhouettes(ctx: CanvasRenderingContext2D, worl
     if (e.dying || isHiddenInDark(e)) continue;
     const ex = lerp(e.prevX, e.x, alpha); const ey = lerp(e.prevY, e.y, alpha);
     if (!isOccluded(ex, ey, e.radius)) continue;
+    ctx.globalAlpha = e.lurk ? e.lurk.shown : 1;
     ctx.strokeStyle = e.isBoss ? 'rgba(251, 191, 36, 0.75)' : 'rgba(248, 113, 113, 0.65)';
     ctx.beginPath(); ctx.arc(ex, ey, e.radius + 2, 0, Math.PI * 2); ctx.stroke();
   }

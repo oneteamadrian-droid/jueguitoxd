@@ -263,7 +263,7 @@ export function handleNetSnapshot(ctrl: GameController, state: ControllerState, 
   state.pendingSnap = snap;
   if (Array.isArray(snap.fxEvents) && snap.fxEvents.length > 0) {
     // Radio is not tied to a room, so it must not be dropped with the pending FX on a room change.
-    for (const ev of snap.fxEvents) if (!receiveRadioFx(state, ev)) state.pendingFx.push(ev);
+    for (const ev of snap.fxEvents) if (!receiveRadioFx(state, ev, ctrl.audio)) state.pendingFx.push(ev);
     if (state.pendingFx.length > 150) state.pendingFx.splice(0, state.pendingFx.length - 150);
   }
 }

@@ -243,13 +243,14 @@ function drawElementalAura(ctx: CanvasRenderingContext2D, kind: ElementalKind, x
 function drawElementalAndPeakEmissives(ctx: CanvasRenderingContext2D, world: World, alpha: number, timeSec: number, quality: BloomQuality): void {
   if (quality === 'off') return;
   const maxAuras = quality === 'low' ? MAX_ELEMENTAL_AURAS_LOW : MAX_ELEMENTAL_AURAS_HIGH;
-  ctx.globalAlpha = world.getLocalPlayer().hp <= 2 ? 0.45 : 0.8;
+  const baseAuraAlpha = world.getLocalPlayer().hp <= 2 ? 0.45 : 0.8;
   ctx.lineWidth = 2.2;
   for (let i = 0, drawn = 0; i < world.enemies.length && drawn < maxAuras; i++) {
     const e = world.enemies[i];
-    const kind = e.dying ? null : resolveEnemyElement(e);
+    const kind = e.dying || isHiddenInDark(e) ? null : resolveEnemyElement(e);
     if (!kind) continue;
     drawn += 1;
+    ctx.globalAlpha = baseAuraAlpha * (e.lurk ? e.lurk.shown : 1);
     ctx.fillStyle = ELEMENTAL_LIGHT_HEX[kind];
     ctx.strokeStyle = ELEMENTAL_LIGHT_HEX[kind];
     drawElementalAura(ctx, kind, lerp(e.prevX, e.x, alpha), lerp(e.prevY, e.y, alpha), e.radius, e.id, timeSec);
@@ -345,7 +346,8 @@ function drawWorldLiveEmissives(
     ctx.fillStyle = wavering
       ? UI_ROLE_HEX
       : resolveResonanteGlowHex(e, timeSec) ?? (e.attackState === 'windup' ? '#ff6b6b' : e.isBoss ? '#f43f5e' : cfg?.accentColor ?? '#f97316');
-    ctx.globalAlpha = wavering ? computeWaverSignalAlpha(e.id, timeSec) * 0.65 : e.attackState === 'windup' ? 0.95 : 0.72;
+    const lurkAlpha = e.lurk ? e.lurk.shown : 1;
+    ctx.globalAlpha = (wavering ? computeWaverSignalAlpha(e.id, timeSec) * 0.65 : e.attackState === 'windup' ? 0.95 : 0.72) * lurkAlpha;
     const eyeOff = Math.min(8, e.radius * 0.32);
     if (!eyesBaked) { ctx.beginPath(); ctx.arc(ex + Math.cos(e.angle) * eyeOff, ey - 4 - (enemyTopPx(e) - e.radius) * 0.8 + Math.sin(e.angle) * eyeOff * 0.5, e.isBoss ? 7.5 : 3.4, 0, Math.PI * 2); ctx.fill(); }
     if (e.fallenEchoAllyId) {

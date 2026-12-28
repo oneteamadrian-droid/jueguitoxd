@@ -28,11 +28,15 @@ import { finalizeEnemyDeath } from '../core/world/worldEnemyDeath';
 import type { EnemyArchetype, EnemyEntity, GameEvents } from '../core/types';
 import { World } from '../core/World';
 import { ANUDADO_CALLOUTS, assignMareaRanksDeterministic, MAREA_MORALE_RULES } from '../data/mareaRanks';
+import { createDuelState } from '../data/duelRoom';
+import { createLurkState } from '../data/stalkRoom';
 import { createEnemy } from '../entities/Enemy';
 import { applyChainLightning } from './collisionImpactHelper';
 import { updateCollisionSystem } from './CollisionSystem';
 import { isRoomPacified } from './corpseRising';
+import { isDuelWaiting } from './duelState';
 import { updateEnemyAISystem } from './EnemyAISystem';
+import { isStalkHunt } from './stalkState';
 import { resolveEnemyTarget } from './enemyAI/enemyAITactics';
 import { forceUpdateSquadTacticsBrain, getEnemySquadOrder } from './enemyAI/squadTacticsBrain';
 import {
@@ -363,6 +367,69 @@ test('5) Audio breath cue runs unison vs broken rhythm, cuts for Mudo silence, a
   world.room.isBossRoom = true;
   syncMareaBreathAudioFrame(world, target, 0.2, true);
   assert.equal(plays.length, 0);
+
+  // Stalk hunt (oscura + living lurk stalker) mutes combat Marea breath and never cuts stalker breath
+  const stalkWorld = makeWorld('MAREA-STALK-MUTE', 2);
+  stalkWorld.room.lightKind = 'oscura';
+  const s1 = addFoe(stalkWorld, 'phase_stalker', 500, 360, {
+    mareaRank: 'mudo',
+    mareaMorale: { phase: 'steady', hesitationTimer: 0, mudoSilenceTimer: MAREA_MORALE_RULES.mudoSilenceSec },
+    lurk: createLurkState(80, 1),
+  });
+  const s2 = addFoe(stalkWorld, 'phase_stalker', 620, 360, {
+    mareaRank: 'mudo',
+    mareaMorale: { phase: 'steady', hesitationTimer: 0 },
+    lurk: createLurkState(80, -1),
+  });
+  assert.equal(isStalkHunt(stalkWorld), true);
+  assert.ok(s1.hp > 0 && s2.hp > 0);
+  plays.length = 0;
+  cuts = 0;
+  resetMareaBreathScheduler(stalkWorld);
+  syncMareaBreathAudioFrame(stalkWorld, target, 0.1, true);
+  syncMareaBreathAudioFrame(stalkWorld, target, MAREA_BREATH_RULES.exhaleOffsetSec, true);
+  assert.equal(plays.length, 0, 'sfxMareaBreath stays silent during isStalkHunt');
+  assert.equal(cuts, 0, 'sfxMareaBreath never fires cutMudoBreath during isStalkHunt');
+
+  // Waiting duel room mutes combat Marea breath until the duel actually starts
+  const duelWorld = makeWorld('MAREA-DUEL-MUTE', 2);
+  const graph = beginStageExpedition(duelWorld, 'act_1_bastion', 4);
+  graph.nodes[graph.currentNodeId].encounterKind = 'duelo';
+  duelWorld.enemies = [];
+  duelWorld.room.isBossRoom = false;
+  duelWorld.room.isBonusRoom = false;
+  const d1 = addFoe(duelWorld, 'aegis_lancer', 520, 360, {
+    mareaRank: 'acompasador',
+    mareaMorale: { phase: 'steady', hesitationTimer: 0 },
+    duel: createDuelState(100, true),
+  });
+  const d2 = addFoe(duelWorld, 'phase_stalker', 620, 360, {
+    mareaRank: 'mudo',
+    mareaMorale: { phase: 'steady', hesitationTimer: 0, mudoSilenceTimer: MAREA_MORALE_RULES.mudoSilenceSec },
+    duel: createDuelState(80, true),
+  });
+  const d3 = addFoe(duelWorld, 'feinter', 580, 380, {
+    mareaRank: 'orillero',
+    mareaMorale: { phase: 'steady', hesitationTimer: 0 },
+    duel: createDuelState(60, true),
+  });
+  updateMareaMoraleSystem(duelWorld, 0.05);
+  assert.equal(isDuelWaiting(duelWorld), true);
+  plays.length = 0;
+  cuts = 0;
+  resetMareaBreathScheduler(duelWorld);
+  syncMareaBreathAudioFrame(duelWorld, target, 0.1, true);
+  assert.equal(plays.length, 0, 'sfxMareaBreath stays silent while isDuelWaiting');
+  assert.equal(cuts, 0, 'sfxMareaBreath never cuts breath while isDuelWaiting');
+
+  // Once the duel shifts to fighting, combat Marea breath resumes normally
+  d1.duel!.phase = 'fighting';
+  d2.duel!.phase = 'fighting';
+  d3.duel!.phase = 'fighting';
+  assert.equal(isDuelWaiting(duelWorld), false);
+  syncMareaBreathAudioFrame(duelWorld, target, 0.1, true);
+  assert.ok(plays.length >= 2, 'sfxMareaBreath resumes once duel leaves waiting phase');
+  assert.equal(cuts, 1, 'Mudo silence cut resumes once duel leaves waiting phase');
 });
 
 test('6) Pre-PR save resumes cleanly without rank/surrender fields; co-op v1.4 snapshot/protocol round-trip replicates rank and surrender', () => {

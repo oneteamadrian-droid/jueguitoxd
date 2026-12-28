@@ -364,7 +364,8 @@ export function drawDirectionalCastShadows(
     if (e.dying || isHiddenInDark(e)) continue;
     const ex = lerp(e.prevX, e.x, alpha); const ey = lerp(e.prevY, e.y, alpha);
     computeDominantCastVector(ex, ey, lights, keyAngle, false);
-    ctx.fillStyle = e.isBoss ? 'rgba(2, 4, 9, 0.30)' : 'rgba(2, 4, 9, 0.22)';
+    const castAlpha = (e.isBoss ? 0.30 : 0.22) * (e.lurk ? e.lurk.shown : 1);
+    ctx.fillStyle = `rgba(2, 4, 9, ${castAlpha.toFixed(3)})`;
     ctx.beginPath();
     ctx.ellipse(ex + shadowScratch.ox, ey + e.radius * 0.72 + shadowScratch.oy * 0.6, e.radius * shadowScratch.scaleX, Math.max(4, e.radius * shadowScratch.scaleY), shadowScratch.angle * 0.35, 0, Math.PI * 2);
     ctx.fill();
