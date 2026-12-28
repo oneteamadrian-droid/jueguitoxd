@@ -2,7 +2,7 @@
 
 Estas pautas orientan a cualquier persona o agente que trabaje en `oneteamadrian-droid/jueguitoxd`. Distinguen las invariantes técnicas de las preferencias de trabajo: las primeras se cumplen; las segundas se aplican con criterio y sin fragmentar artificialmente el proyecto.
 
-**Forma de trabajo y dirección del juego:** [`.agents/skills/atem-echoes/SKILL.md`](.agents/skills/atem-echoes/SKILL.md). Léela antes de empezar. Este archivo contiene solo las reglas técnicas.
+**Dirección del juego y redacción de órdenes:** [`.agents/skills/atem-echoes/SKILL.md`](.agents/skills/atem-echoes/SKILL.md). Léela solo al dirigir, diseñar o escribir órdenes; una orden cerrada solo necesita este archivo y los que nombre. Este archivo contiene solo las reglas técnicas.
 
 ## 1. Fuente de verdad y alcance
 
@@ -10,6 +10,7 @@ Estas pautas orientan a cualquier persona o agente que trabaje en `oneteamadrian
 - Antes de trabajar, comprueba la rama, el estado del árbol, el commit base y los cambios existentes. No sobrescribas trabajo ajeno ni asumas que un handoff o una auditoría histórica siguen vigentes.
 - Mantén el cambio dentro del alcance solicitado. Una tarea documental no autoriza cambios en lógica de juego, servidor, empaquetado o despliegue.
 - Quien dirige con la skill decide diseño, balance y arquitectura, y anota la decisión. Solo se consulta al dueño lo que contradiga `docs/design/DECISIONES.md`, borre partidas, cueste dinero o no se pueda deshacer. Un agente que ejecuta una orden cerrada no la rediseña: si encuentra un hueco, lo informa.
+- Busca antes de abrir un archivo y lee solo el tramo que necesites. De `ARCHITECTURE.md` y `scripts/feature-manifest.json`, lee únicamente las secciones o entradas que toque la tarea.
 
 ## 2. Fronteras de arquitectura
 
@@ -29,7 +30,7 @@ Estas pautas orientan a cualquier persona o agente que trabaje en `oneteamadrian
 
 - Cada PR entrega algo que el jugador nota o elimina un fallo o límite concreto. Se permiten reescrituras y sustituir sistemas enteros. Los cambios grandes avanzan por partes jugables y con un punto claro al que volver.
 - Añade o ajusta pruebas cuando cambies comportamiento de simulación, combate, red, persistencia, seguridad, renderizado o flujos críticos de UI. Prueba invariantes observables, no cuotas artificiales de líneas o número de tests.
-- Antes de entregar, ejecuta `npm run typecheck`, `npm run check:guards` y las pruebas de lo tocado con `npx tsx --test <archivos>`. La suite completa, el build y el arranque del servidor los ejecuta el CI del PR: no los repitas en local.
+- Antes de entregar, ejecuta `npm run typecheck`, `npm run check:guards` y las pruebas de lo tocado con `npx tsx --test <archivos>`. Muestra solo la salida de las pruebas que fallen y el resumen final. La suite completa, el build y el arranque del servidor los ejecuta el CI del PR: no los repitas en local.
 - Ejecuta `npm run verify` completo en local solo si cambian guardados, red o el núcleo de la simulación, o si el CI no está disponible.
 - Sin capturas ni navegador por rutina: el dueño prueba el juego. Si falla una comprobación, repite solo esa.
 - Trabaja en una rama dedicada y abre un PR hacia `main`; el dueño lo autorizó de forma permanente. Ningún agente hace push directo ni merge a `main`. El relevo fusiona sus propios PR, solo con el CI en verde; los demás los fusiona el dueño. Si te lanzó el relevo, deja los cambios sin commit: él sube la rama y abre el PR.
