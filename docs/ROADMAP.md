@@ -13,7 +13,7 @@ Orden de construcción. El diseño está en [docs/design](design/); el estado, e
 | C1 | Menos fallos | Consolidación: duplicados, código muerto, avisos del dueño, documentos | Hecha (#120): `FEEL.hitstop` como fuente única, entradas muertas borradas, `HybridRenderer` y `GameController` divididos (`< 420` líneas) y documentos al día |
 | 4 | **Los muertos se levantan** | Bandos en cada actor; cuerpos que se quedan; Levantados en zonas con la Grieta; aliados heridos y retirados | Hecha (#121, #122): un cuerpo sin cortar se levanta y uno cortado no; un aliado herido se cubre o se retira |
 | 5 | **La tregua de un minuto** | La escena completa, con Reyes, Teru e Ithe, guion, arte, música, voces de radio y sus tres salidas | Hecha (#128–#133 y voces de radio): se juega de principio a fin, cada salida deja su hecho y las ocho voces de radio tienen carácter propio |
-| 6 | **Los soldados enemigos son alguien** | Rangos de la Marea, respiración al unísono, duda y rendición; siete tipos de sala | Una escuadra se descompone al caer quien marca el ritmo |
+| 6 | **Los soldados enemigos son alguien** | Rangos de la Marea, respiración al unísono, duda y rendición; siete tipos de sala | Hecha (#135–#141 y salas de historia): una escuadra se descompone al caer quien marca el ritmo, y el Acto 1 alterna combates, luz variable, acecho, duelos y tres salas de historia sin enemigos |
 | C2 | Menos fallos | Consolidación | Igual que C1 |
 | 7 | **El Acto 1 es un lugar y una historia** | Esqueleto fijo, tramos variables, frente, refugios; ranuras de campaña; Centinela; regreso a la mesa | El Acto 1 se completa y su final cambia según lo hecho |
 | 8 a 11 | **Actos 2 a 5** | Un acto por bloque, con sus rutas | Cada acto iguala o supera al 1 |

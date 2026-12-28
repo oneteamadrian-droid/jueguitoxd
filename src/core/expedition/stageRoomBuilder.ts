@@ -112,13 +112,16 @@ export function buildCardinalStageDoors(
     if (!target) continue;
     const gate = buildExitGate(dir, layout.width, layout.height, wall);
     const meta = STAGE_NODE_META[target.kind];
-    const sublabel = target.cleared
-      ? 'DESPEJADA · VOLVER'
-      : target.visited
-        ? 'EXPLORADA'
-        : meta.riskSkulls > 0
-          ? `${meta.label.toUpperCase()} · ${'☠'.repeat(meta.riskSkulls)}`
-          : `${meta.label.toUpperCase()} · SEGURA`;
+    const isStory = target.kind === 'historia';
+    const sublabel = isStory
+      ? (target.visited ? 'EXPLORADA' : 'PASO')
+      : target.cleared
+        ? 'DESPEJADA · VOLVER'
+        : target.visited
+          ? 'EXPLORADA'
+          : meta.riskSkulls > 0
+            ? `${meta.label.toUpperCase()} · ${'☠'.repeat(meta.riskSkulls)}`
+            : `${meta.label.toUpperCase()} · SEGURA`;
     doors.push({
       id: `stage-door-${dir}-${target.id}`,
       targetNodeId: target.id,
@@ -130,7 +133,7 @@ export function buildCardinalStageDoors(
       rewardKind: nodeRewardKind(target),
       nodeKind: nodeActKind(target),
       riskSkulls: target.cleared ? 0 : meta.riskSkulls,
-      label: target.cleared ? `${meta.label} ✓` : meta.label,
+      label: isStory ? meta.label : target.cleared ? `${meta.label} ✓` : meta.label,
       sublabel,
       glyph: meta.glyph,
       accentColor: target.cleared ? '#2ea893' : meta.color,
@@ -209,6 +212,16 @@ export function generateFreshStageNodeLayout(
     if (!layout.npc) {
       layout.npc = { kind: npcKind, x: Math.round(layout.width * 0.5), y: Math.round(layout.height * 0.45), radius: 30, usesLeft: 3 };
     }
+  } else if (node.kind === 'historia') {
+    layout = generateRoomLayout(seedTag, 1, entryDir, undefined, graph.biomeIndex, 'octagonal');
+    layout.isEliteRoom = false;
+    layout.isBossRoom = false;
+    layout.mutator = 'none';
+    layout.riskSkulls = 0;
+    layout.hazardSpawns = [];
+    layout.biomeTrapSpawns = [];
+    layout.obstacles = [];
+    layout.lightKind = 'penumbra';
   } else if (node.kind === 'treasure') {
     layout = generateRoomLayout(seedTag, 2, entryDir, undefined, graph.biomeIndex, 'octagonal');
     layout.isEliteRoom = false;

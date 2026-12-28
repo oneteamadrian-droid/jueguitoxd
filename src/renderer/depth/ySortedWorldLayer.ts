@@ -7,6 +7,8 @@
 import { queueCover } from '../atlas/actorFrameQueue';
 import { warmRoomFigures } from '../atlas/warmFigures';
 import { drawAct1RoomProp } from '../layers/act1RoomsLayer';
+import { appendStoryRoomYSortItems } from '../layers/storyRoomLayer';
+import { isSquadAllyOccupiedByStoryRoom } from '../../systems/storyRoomSystem';
 import { drawDroppedShield } from '../layers/duelShieldLayer';
 import { drawLampPanel } from '../layers/lampPanelLayer';
 import { areRoomLampsOut } from '../../data/roomLight';
@@ -277,7 +279,7 @@ export function buildRoomYSortQueue(
     });
   }
   const squadAlly = world.runtime.squadAlly;
-  if (squadAlly && (squadAlly.activeAlly || squadAlly.pendingCharges.length > 0)) {
+  if (squadAlly && (squadAlly.activeAlly || squadAlly.pendingCharges.length > 0) && !isSquadAllyOccupiedByStoryRoom(world)) {
     const ally = squadAlly.activeAlly;
     const ay = ally ? lerp(ally.prevY, ally.y, alpha) : world.player.y;
     queue.push({
@@ -336,6 +338,7 @@ export function buildRoomYSortQueue(
       });
     });
   }
+  appendStoryRoomYSortItems(queue, world, clock);
   const droppedWeapon = getTruceDroppedWeapon(world);
   if (droppedWeapon) {
     queue.push({

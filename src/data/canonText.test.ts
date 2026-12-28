@@ -17,6 +17,7 @@ import { ACT1_ROLL_CALL_SCENE, MARAS_TABLE_OPENING_SCENE, POST_DEATH_WAKEUP_SCEN
 import { YHARA_TEXTS } from './yhara';
 import { ANUDADO_CALLOUTS } from './mareaRanks';
 import { DUEL_LINES } from './duelRoom';
+import { ACT1_STORY_PROMPTS, ACT1_STORY_TEXTS } from './act1StoryRooms';
 
 type Line = readonly [where: string, text: string];
 
@@ -36,9 +37,11 @@ const spoken: Line[] = [
   ...bossTaunts,
   ...ANUDADO_CALLOUTS.map((line, i): Line => [`anudado.${i}`, line]),
   ...strings('duelo', DUEL_LINES),
+  ...strings('story_rooms', ACT1_STORY_TEXTS),
 ];
 const allText: Line[] = [
   ...spoken,
+  ...strings('story_prompts', ACT1_STORY_PROMPTS),
   ...strings('hub', HUB_NPCS),
   ...strings('scenes', [MARAS_TABLE_OPENING_SCENE, POST_DEATH_WAKEUP_SCENE, ACT1_ROLL_CALL_SCENE]),
   ...strings('acts', CAMPAIGN_ACTS),

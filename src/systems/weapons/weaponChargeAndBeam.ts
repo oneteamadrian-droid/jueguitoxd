@@ -20,6 +20,7 @@ import { getZoneDeployableNetworkPierceBonus } from '../synergyDeployableNetwork
 import { commitRangedShotAfterFire, scalePassiveProcDamage } from './combatCommitmentAndParry';
 import { beginCommittedShot, ensureRoundReady } from './shotResources';
 import { raycastRoomSolids } from './weaponBallistics';
+import { tryHitStoryRoomTargetWithSegment } from '../storyRoomSystem';
 import {
   getEffectiveWeaponBaseCooldown,
   getEffectiveWeaponBaseDamage,
@@ -207,6 +208,7 @@ export function fireChargedWeapon(
   hitEnemies.sort((a, b) => a.t - b.t);
 
   const maxTargets = Math.max(2, (meta.pierce ?? 6) + pierce);
+  tryHitStoryRoomTargetWithSegment(world, muzzleX, muzzleY, muzzleX + dirX * wallDist, muzzleY + dirY * wallDist, 10);
   let hitCount = 0;
   for (let k = 0; k < Math.min(maxTargets, hitEnemies.length); k++) {
     const target = hitEnemies[k].enemy;
@@ -331,6 +333,10 @@ export function fireContinuousBeamTick(world: World, player: PlayerEntity, meta:
     endX = bestEnemy.x;
     endY = bestEnemy.y;
     world.damageEnemy(bestEnemy, tickDmg, dirX * 26, dirY * 26, true);
+  } else {
+    tryHitStoryRoomTargetWithSegment(world, muzzleX, muzzleY, endX, endY, 9);
+  }
+  if (bestEnemy) {
     triggerDirectHitRelics(world, player, bestEnemy, tickDmg, dirX, dirY, bounces, plan.overcharged);
     world.shotsHit += 1;
     world.spawnParticles(endX, endY, avoidDangerHue(meta.color), 3, 155, [1.8, 3.6]);

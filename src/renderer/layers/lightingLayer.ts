@@ -8,6 +8,7 @@ import type { DynamicLight2D, DynamicLightCategory, DynamicLightsSnapshot } from
 import { getRoomCornerLightAnchors } from './arenaPropsLayer';
 import { playerProjectileColor } from './drawUtils';
 import { injectCorpseLightsPooled, readRiftEntryPulse } from './riftLightCues';
+import { injectStoryRoomLightsPooled } from './storyRoomLayer';
 import { resolveRoomLightingMood } from './roomAtmosphere';
 import { injectWorldRegionLightsPooled } from './worldRegionLayer';
 
@@ -235,6 +236,7 @@ export function collectDynamicLightsPooled(
   }
   injectWorldRegionLightsPooled(world, pulseClock, pool, cameraX, cameraY, writePooledLight);
   injectCorpseLightsPooled(world, pool, writePooledLight);
+  injectStoryRoomLightsPooled(world, pulseClock, pool, writePooledLight);
   const riftPulse = readRiftEntryPulse(world, pulseClock);
   if (areRoomLampsOut(room)) {
     if (room.lampPanel) writePooledLight(pool, room.lampPanel.x, room.lampPanel.y, 70, ACT1_LAMP_AMBER_HEX, 0.12, 30, 'station');

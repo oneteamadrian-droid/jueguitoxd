@@ -325,6 +325,12 @@
     { "feature": "Act 1 Stalk Room Audio Cues", "file": "src/core/narrative/stalkCues.ts", "symbol": "syncStalkAudioFrame" },
     { "feature": "Act 1 Duel Rooms and Alternating Encounters", "file": "src/systems/duelRoom.ts", "symbol": "reserveDuelRooms" },
     { "feature": "Act 1 Duelist Wait, Shield Drop and Chained Charge", "file": "src/systems/duelRoom.ts", "symbol": "updateDuelSystem" },
-    { "feature": "Act 1 Dropped Shield Renderer", "file": "src/renderer/layers/duelShieldLayer.ts", "symbol": "drawDroppedShield" }
+    { "feature": "Act 1 Dropped Shield Renderer", "file": "src/renderer/layers/duelShieldLayer.ts", "symbol": "drawDroppedShield" },
+    { "feature": "Act 1 Story Rooms Catalog (Teo Rehearsal, Barred Post, Wounded Sahri)", "file": "src/data/act1StoryRooms.ts", "symbol": "ACT1_STORY_ROOMS" },
+    { "feature": "Act 1 Story Room Reservation and Safe Anchor Placement", "file": "src/systems/storyRoomPlacement.ts", "symbol": "reserveStoryRoom" },
+    { "feature": "Act 1 Story Room Interactions and Direct-Hit Handling", "file": "src/systems/storyRoomSystem.ts", "symbol": "interactWithStoryRoom" },
+    { "feature": "Act 1 Story Rooms Suspend-Save Serialization and Sanitization", "file": "src/systems/storyRoomPersistence.ts", "symbol": "sanitizeStoryRoomsRunState" },
+    { "feature": "Act 1 Story Rooms Figures, Props and Warm Lighting Renderer", "file": "src/renderer/layers/storyRoomLayer.ts", "symbol": "appendStoryRoomYSortItems" },
+    { "feature": "Act 1 Story Rooms Ambient Audio and Soft Knocks", "file": "src/core/narrative/storyRoomCues.ts", "symbol": "syncStoryRoomAudioFrame" }
   ]
 }

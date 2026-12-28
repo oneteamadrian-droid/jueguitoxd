@@ -10,6 +10,7 @@ export interface InteractionPromptActions {
   onInteractWeaponDrop: () => void;
   onOpenNarrativeEvent: () => void;
   onTransmuteCommons: () => void;
+  onInteractStoryRoom?: () => void;
 }
 
 interface InteractionPrompt {
@@ -37,6 +38,10 @@ function listInteractionPrompts(hud: HudSnapshot, actions: InteractionPromptActi
   add(hud.nearChallengeObelisk, { testId: 'start-challenge-button', keyLabel: 'E', accent: '#d92638', label: 'Aceptar el desafío: tres oleadas', run: actions.onStartChallenge });
   add(hud.canTransmuteCommons, { testId: 'transmute-commons-button', keyLabel: 'F', accent: '#38bdf8', label: 'Fundir tres comunes en una rara', run: actions.onTransmuteCommons });
   add(hud.nearNarrativeEvent, { testId: 'open-narrative-event-button', keyLabel: 'E', accent: '#a855f7', label: hud.narrativeEventTitle ?? 'Acercarse', run: actions.onOpenNarrativeEvent });
+  add(Boolean(hud.nearStoryPrompt), {
+    testId: 'story-room-interact-button', keyLabel: 'E', accent: '#c9973e',
+    label: hud.nearStoryPrompt ?? '', run: () => actions.onInteractStoryRoom?.(),
+  });
   add(hud.nearNpc !== null, {
     testId: 'open-npc-button', keyLabel: 'E', run: actions.onOpenNpc,
     accent: hud.nearNpc === 'blacksmith' ? '#c26c38' : '#2ea893',
@@ -53,7 +58,7 @@ function listInteractionPrompts(hud: HudSnapshot, actions: InteractionPromptActi
 export function hasInteractionPrompt(hud: HudSnapshot): boolean {
   return hud.phase === 'playing' && (
     hud.nearGashapon || hud.nearBonusAltar || hud.nearChallengeObelisk || hud.canTransmuteCommons ||
-    hud.nearNarrativeEvent || hud.nearNpc !== null || hud.nearWeaponDrop !== null || Boolean(hud.gashaponMessage)
+    hud.nearNarrativeEvent || Boolean(hud.nearStoryPrompt) || hud.nearNpc !== null || hud.nearWeaponDrop !== null || Boolean(hud.gashaponMessage)
   );
 }
 

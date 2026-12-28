@@ -20,6 +20,7 @@ import { repositionSquadAllyAtSpawn, sanitizeSquadAllyRunState } from '../../sys
 import { getPlayerAmmo, sanitizeAmmoBySlot } from '../../systems/ammo';
 import { sanitizeFallenEchoRunState } from '../../systems/fallenEchoSystem';
 import { sanitizeAct1RoomsRunState, serializeAct1RoomsRunState } from '../../systems/act1RoomsSystem';
+import { sanitizeStoryRoomsRunState, serializeStoryRoomsRunState } from '../../systems/storyRoomPersistence';
 import { sanitizeTruceRunState } from '../../systems/truceState';
 import { sanitizeReyesRunState } from '../../systems/reyesState';
 import { hasReyesFallen, placeReyes } from '../../systems/reyesSystem';
@@ -199,6 +200,7 @@ export function captureRunSuspendSave(
     ...(world.runtime.squadAlly ? { squadAlly: jsonClone(world.runtime.squadAlly) } : {}),
     ...(world.runtime.fallenEcho ? { fallenEcho: jsonClone(world.runtime.fallenEcho) } : {}),
     ...(world.runtime.act1Rooms ? { act1Rooms: jsonClone(serializeAct1RoomsRunState(world.runtime.act1Rooms)) } : {}),
+    ...(world.runtime.storyRooms ? { storyRooms: jsonClone(serializeStoryRoomsRunState(world.runtime.storyRooms)) } : {}),
   };
   return jsonClone(save);
 }
@@ -313,6 +315,14 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   world.runtime.act1Rooms = sanitizeAct1RoomsRunState(
     save.act1Rooms !== undefined ? save.act1Rooms : world.runtime.act1Rooms,
     world.seed,
+    {
+      width: data.room.width,
+      height: data.room.height,
+      activeRoomKey: activeNodeId ? `${activeStage}:${activeNodeId}` : null,
+    },
+  );
+  world.runtime.storyRooms = sanitizeStoryRoomsRunState(
+    save.storyRooms !== undefined ? save.storyRooms : world.runtime.storyRooms,
     {
       width: data.room.width,
       height: data.room.height,

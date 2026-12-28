@@ -46,6 +46,9 @@ export type RadioTrigger =
   | 'act1_stalk_entry'
   | 'act1_duel_entry'
   | 'act1_duel_pair_entry'
+  | 'act1_story_teo_note'
+  | 'act1_story_barred_radio'
+  | 'act1_story_shared_water'
   | 'rift_room_entry';
 
 export interface RadioSpeakerDef {
@@ -229,6 +232,12 @@ export const RADIO_COMMS: readonly RadioCommDef[] = [
   { id: 'kael_reyes_knocks', speaker: 'kael', trigger: 'act1_reyes_knocks', act: 1, priority: 80, visibleMs: 3200, text: 'Oigo dos golpes en su trinchera. Dígame que es usted.' },
   { id: 'kael_reyes_fallen', speaker: 'kael', trigger: 'hub_return_death', requiresFacts: ['act1.reyes.fallen'], priority: 78, once: true, text: 'El parte de Reyes lo he escrito yo. Tiene faltas. Ella las habría visto.' },
   { id: 'kael_reyes_corrected', speaker: 'kael', trigger: 'hub_return_death', requiresFacts: ['act1.reyes.report.corrected'], priority: 77, once: true, text: 'Alguien ha corregido mi parte de Reyes. Cuatro tildes. Queda archivado así.' },
+
+  // Act 1 story rooms: missing-Teo note fallback, barred post Echo recording, and wounded sahri water sharing
+  { id: 'ilsa_story_teo_note', speaker: 'ilsa', trigger: 'act1_story_teo_note', act: 1, priority: 95, repeats: true, text: 'Es letra de Teo. Guárdala antes de que se moje.' },
+  { id: 'echo_story_barred_radio', speaker: 'echo', trigger: 'act1_story_barred_radio', act: 1, priority: 95, repeats: true, text: 'Cierren por dentro. El relevo ya llegó.' },
+  { id: 'ilsa_story_shared_water', speaker: 'ilsa', trigger: 'act1_story_shared_water', act: 1, ally: 'ilsa', priority: 95, repeats: true, text: 'No te voy a preguntar por qué.' },
+  { id: 'teo_story_shared_water', speaker: 'teo', trigger: 'act1_story_shared_water', act: 1, ally: 'teo', priority: 95, repeats: true, text: 'Ojalá se acuerde de tu cara.' },
 ];
 
 export const RADIO_COMMS_MAP: Readonly<Record<string, RadioCommDef>> = Object.fromEntries(

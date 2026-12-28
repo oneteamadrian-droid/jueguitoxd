@@ -2,17 +2,15 @@
 
 ## Retomar aquí
 
-- **Hecho:** entregas 1 a 5 cerradas (la 2b parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado) y entrega 6, partes 1 (#135), 2a (#136), 2b (#137, #139), pulido de simulación (#140) y pulido visual/audio de entrega 6 (este PR).
-  - **Pulido visual/audio (entrega 6)**: `sfxMareaBreath` silenciado durante acecho (`isStalkHunt`) y espera de duelo (`isDuelWaiting`) sin cortar la respiración del acechador; `AudioEngine.playRadioComm` cancela temporizadores previos con `stopRadioAudio()` y el abandono/vuelta al menú o Hub desmonta la radio limpiamente; haces volumétricos 2D y god-rays GPU suprimidos cuando `areRoomLampsOut` es verdadero en `hybrid`, `?renderer=gpu` y `?renderer=canvas`; desvanecido continuo de ojos emisivos y sombras proyectadas/de contacto del acechador por `entry.opacity` / `e.lurk.shown`; precalentamiento de `AEGIS_LANCER_BARE` en `warmRoomFigures` para evitar bakes síncronos a mitad del duelo.
-- **Sigue:** **entrega 6**: salas de historia y la sala que pasa de oscura a clara. Fuera de los duelos quedan el de tres enemigos, la horda mediana y la alternancia en la etapa 1-1 y en las ramas opcionales. Queda cerrar 2b del renderer tras medir en la Radeon 780M.
+- **Hecho:** entregas 1 a 6 cerradas (la 2b parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado).
+  - **Entrega 6 cerrada (salas de historia del Acto 1):** reservadas como nodos `historia` sin enemigos y con puertas abiertas desde la entrada (1 sala de historia por etapa del Acto 1 sin solapar inicio, jefe, refugios, `acecho`, `duelo`, `horda_media` ni `cambia`, sin repetir en una misma partida y sin revelar `"Historia"` en el minimapa limpio). Añadidas tres escenas jugables diegéticas con `[E]`, hechos de conducta silenciosos y sin cajas de texto ni avisos morales: ensayo de Teo (`teo_rehearsal`, con recarga ligera balística y variante de nota de Ilsa si falta Teo), puesto cerrado por dentro (`barred_post`, cuerpo del Pacto sin premio y radio de Echo sin aliento que se apaga al segundo `[E]`) y Orillero herido (`wounded_sahri`, compartir agua con reacción de aliado o silencio + dos golpes suaves, remate intencional silencioso sin botín/puntuación o pasar de largo, inmune a sistemas pasivos/automáticos). Persistencia y migración de guardados anteriores incluidas; protocolo cooperativo sin cambios (`1.4`).
+- **Sigue:** **Consolidación C2** (limpieza de duplicados, código muerto, tamaños en zona roja y avisos sin funciones nuevas). Tras C2, entrega 7 (Acto 1 completo) y cerrar 2b del renderer tras medir en la Radeon 780M.
 - **Sin comprobar jugando:**
-  - Duelos: si la espera quieta invita a acercarse, si se nota que suelta el escudo, si la vida del Anudado (×2,8 solo, ×2 en pareja) se hace larga y si la segunda carga se puede parar.
-  - Sala a oscuras con acecho: si se entiende en `hybrid`, `?renderer=gpu` y `?renderer=canvas`, si se oyen los pasos y la respiración, y si 1,1 s de silencio bastan para esquivar.
-  - Luz por sala y lámparas que se apagan: si la sala a oscuras queda bastante oscura y los enemigos se leen bien en `hybrid`, `?renderer=gpu` y `?renderer=canvas`.
-  - Rangos y moral de la Marea: si el unísono cada 3,6 s se distingue del combate, si se oye el corte de 0,35 s del Mudo y el desacompasado al morir el Acompasador, si los marcadores diegéticos (banderín, nudos de sal, máscara oscura y rendición arrodillada) se leen en `hybrid`, `?renderer=gpu` y `?renderer=canvas`, y si el castigo del Mudo sorprende sin ser injusto.
-  - Las voces de radio, el sonido de la tregua, Yhara, el cuaderno de Reyes, el minuto juntos, Reyes, la tregua, los aliados heridos, los cuerpos que laten, la pantalla limpia, la munición, la paleta ámbar del Acto 1, `?renderer=gpu` en la Radeon 780M y una partida cooperativa real (protocolo `1.4`).
+  - Salas de historia del Acto 1: ritmo al cruzarlas, lectura de Teo/nota, puesto cerrado y sahri herido en `hybrid`, `?renderer=gpu` y `?renderer=canvas`, y la sensación de la radio de Echo sin aliento al apagarla.
+  - Duelos, acecho a oscuras, luz por sala/lámparas cortables y rangos/moral de la Marea en `hybrid`, `?renderer=gpu` y `?renderer=canvas`.
+  - Las voces de radio, la tregua, Yhara, Reyes, los aliados heridos, los cuerpos que laten, la pantalla limpia, la munición, `?renderer=gpu` en la Radeon 780M y una partida cooperativa real (protocolo `1.4`).
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 2 de 3 entregas (tras C1: entregas 4 y 5 cerradas; sigue la entrega 6 abierta antes de C2).
+- **Contador de consolidación:** 3 de 3 entregas (tras C1: entregas 4, 5 y 6 cerradas; sigue **Consolidación C2** antes de abrir la entrega 7).
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 

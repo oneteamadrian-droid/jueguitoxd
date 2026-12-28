@@ -10,6 +10,7 @@ import { isWaveringEchoInReach } from '../../systems/echoWavering';
 import { markEchoNameRestedThisSession, subscribeEchoNamePresentationCue } from '../narrative/echoNamesCues';
 import { hasPendingCombatWaves } from '../../systems/waveDirector';
 import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
+import { interactWithStoryRoom } from '../../systems/storyRoomSystem';
 import { interactWorldRegionInController } from './controllerWorldRegion';
 import { isBlockingSceneActive, isSceneActive, skipCurrentScene } from './controllerScenes';
 import { isRoomPacified } from '../../systems/corpseRising';
@@ -389,6 +390,8 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
       } else if (ctrl.world.isNearWeaponDrop()) {
         ctrl.interactWeaponDrop();
       } else if (interactWithNearbyTacticalProp(ctrl.world)) {
+        emitHudNow(ctrl, state);
+      } else if (interactWithStoryRoom(ctrl.world)) {
         emitHudNow(ctrl, state);
       } else if (interactWorldRegionInController(ctrl, state)) {
         return;

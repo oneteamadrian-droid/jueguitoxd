@@ -30,6 +30,7 @@ import * as saveActions from './controller/controllerSaveActions';
 import * as worldRegionActions from './controller/controllerWorldRegion';
 import { dispatchDecisionAction, type DecisionActionPayload } from './controller/controllerDecisions';
 import { emitHudNow } from './controller/controllerState';
+import { interactWithStoryRoom } from '../systems/storyRoomSystem';
 import type { RunSavePreview } from './save/runSaveTypes';
 
 export type { GameControllerRendererOptions, HudSubscriber, MpNotice };
@@ -195,6 +196,10 @@ export class GameController extends GameControllerBase {
 
   public openNarrativeEvent(): void {
     actions.openNarrativeEvent(this, this.state);
+  }
+
+  public interactStoryRoom(): void {
+    if (interactWithStoryRoom(this.world)) emitHudNow(this, this.state);
   }
 
   public transmuteCommonRelics(): void {

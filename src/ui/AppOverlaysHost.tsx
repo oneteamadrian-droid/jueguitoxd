@@ -158,6 +158,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
             onInteractWeaponDrop: () => controller?.interactWeaponDrop(),
             onOpenNarrativeEvent: () => controller?.openNarrativeEvent(),
             onTransmuteCommons: () => controller?.transmuteCommonRelics(),
+            onInteractStoryRoom: () => controller?.interactStoryRoom(),
           }}
           onToggleMute={() => controller?.toggleMute()}
           onToggleMusicMute={() => controller?.toggleMusicMute()}

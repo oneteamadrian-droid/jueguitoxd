@@ -4,6 +4,7 @@ import type { EnemyEntity, HazardEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { STINGER_WEAPON_BALANCE } from '../../data/balance';
 import { FEEL } from '../../data/feel';
+import { tryHitStoryRoomTargetWithSegment } from '../storyRoomSystem';
 import { RELIC_MAP } from '../../data/relics';
 import { getWeaponImpact } from '../../data/weaponImpactTable';
 import {
@@ -245,6 +246,7 @@ function fireSniperWeapon({ world, player, meta, snap, dirX, dirY, muzzleX, muzz
     hitAnything = true;
     world.damageHazard(directHazard, shotDmg);
   } else {
+    tryHitStoryRoomTargetWithSegment(world, muzzleX, muzzleY, muzzleX + dirX * wallDist, muzzleY + dirY * wallDist, 7);
     const hitEnemies: Array<{ enemy: EnemyEntity; t: number }> = [];
     for (let i = 0; i < world.enemies.length; i++) {
       const e = world.enemies[i];

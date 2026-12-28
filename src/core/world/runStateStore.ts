@@ -30,6 +30,7 @@ import type { VoltaicCombatRuntimeState } from '../../systems/enemyAI/voltaicCom
 import type { SquadAllyRunState } from '../../systems/squadAllyTypes';
 import type { FallenEchoRunState } from '../../systems/fallenEchoSystem';
 import type { Act1RoomsRunState } from '../../systems/act1RoomsSystem';
+import type { StoryRoomsRunState } from '../../systems/storyRoomPersistence';
 import type { TruceRunState } from '../../systems/truceState';
 import type { ReyesRunState } from '../../systems/reyesState';
 import type { YharaRunState } from '../../systems/yharaState';
@@ -107,6 +108,8 @@ export interface RunStateStore {
   fallenEcho: FallenEchoRunState | null;
   echoNames: EchoNamesRunState | null;
   act1Rooms: Act1RoomsRunState | null;
+  /** Act 1 solo story rooms (`storyRoomSystem.ts`). Null outside Act 1 solo and in pre-PR saves. */
+  storyRooms: StoryRoomsRunState | null;
   /** The truce of Stage 1-1. Null in co-op, in incursions, once decided and in runs saved before it existed. */
   truce: TruceRunState | null;
   /** Sergeant Reyes. Null wherever the truce is, once she has fallen for good and in runs saved before she existed. */
@@ -192,6 +195,7 @@ export function createRunStateStore(): RunStateStore {
     fallenEcho: null,
     echoNames: null,
     act1Rooms: null,
+    storyRooms: null,
     truce: null,
     reyes: null,
     yhara: null,
@@ -232,6 +236,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.fallenEcho = null;
   store.echoNames = null;
   store.act1Rooms = null;
+  store.storyRooms = null;
   store.truce = null;
   store.reyes = null;
   store.yhara = null;

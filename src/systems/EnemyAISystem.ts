@@ -63,6 +63,7 @@ import {
 import { stepLampCutter, updateRoomLampsSystem } from './roomLamps';
 import { stepStalker, updateStalkSystem } from './stalkRoom';
 import { stepDuelist, updateDuelSystem } from './duelRoom';
+import { updateStoryRoomSystem } from './storyRoomSystem';
 
 export { triggerEnemyFeint };
 
@@ -101,6 +102,7 @@ export function updateEnemyAISystem(
     updateStalkSystem(world, dt);
     updateDuelSystem(world, dt);
     updateAct1RoomsSystem(world, dt);
+    updateStoryRoomSystem(world, dt);
     tickTelegraphLockInCues(world);
     for (let p = 0; p < world.players.length; p++) {
       updatePlayerCampingState(world.players[p], dt, world);

@@ -17,6 +17,7 @@ export type StageNodeKind =
   | 'treasure'
   | 'shop'
   | 'sanctuary'
+  | 'historia'
   | 'miniboss'
   | 'boss';
 
@@ -98,6 +99,15 @@ export const STAGE_NODE_META: Readonly<Record<StageNodeKind, StageNodeMeta>> = {
     glyph: '✦',
     color: '#2ea893',
     shape: 'triangle',
+    riskSkulls: 0,
+  },
+  historia: {
+    kind: 'historia',
+    label: 'Paso',
+    shortLabel: 'PAS',
+    glyph: '·',
+    color: '#c8bca6',
+    shape: 'square',
     riskSkulls: 0,
   },
   miniboss: {
@@ -210,7 +220,7 @@ export function formatShortActStage(actOrder: number, stageIndex: ExpeditionStag
 }
 
 export function isPeacefulStageNodeKind(kind: StageNodeKind): boolean {
-  return kind === 'treasure' || kind === 'shop' || kind === 'sanctuary';
+  return kind === 'treasure' || kind === 'shop' || kind === 'sanctuary' || kind === 'historia';
 }
 
 export function isUsefulOptionalKind(kind: StageNodeKind): boolean {
