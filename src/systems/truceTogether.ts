@@ -113,7 +113,8 @@ function tickMoments(world: World, t: TruceRunState, fighters: readonly EnemyEnt
 
 /** The minute is over: the ones who are left go back to their side, and what is still up belongs to the player. */
 function part(world: World, t: TruceRunState, fighters: readonly EnemyEntity[]): void {
-  const last = nearestTo(world.player, fighters);
+  // When Yhara is there the last word is hers (`yharaSystem.ts`).
+  const last = world.runtime.yhara ? undefined : nearestTo(world.player, fighters);
   if (last) say(world, last, TRUCE_TEXTS.farewell, RULES.farewellVisibleSec);
   for (const e of world.enemies) {
     delete e.truceGrab;
@@ -153,22 +154,28 @@ function isFairTarget(t: TruceRunState, e: EnemyEntity): boolean {
   return e.risenFromCorpseId !== t.teruBodyId && e.risenFromCorpseId !== t.itheEnemyId;
 }
 
-function findTarget(world: World, t: TruceRunState, soldier: EnemyEntity): EnemyEntity | undefined {
+/** Whom one of the Tide shoots from `from`. Yhara chooses the same way. */
+export function findTruceTarget(world: World, t: TruceRunState, from: Vec2): EnemyEntity | undefined {
   const solids = getRoomSolids(world);
-  return nearestTo(soldier, world.enemies.filter((e) =>
-    isFairTarget(t, e) && distance(e, soldier) <= RULES.shotRangePx && hasClearLineOfSight(solids, soldier.x, soldier.y, e.x, e.y)));
+  return nearestTo(from, world.enemies.filter((e) =>
+    isFairTarget(t, e) && distance(e, from) <= RULES.shotRangePx && hasClearLineOfSight(solids, from.x, from.y, e.x, e.y)));
+}
+
+/** A shot of the Tide that has already found its target. */
+export function hitTruceTarget(world: World, from: Vec2, target: EnemyEntity, damage: number): void {
+  world.bus.emit('truceShot', { x: from.x });
+  // Straight to the health, not through `damageEnemy`: nothing they do counts for the player.
+  target.hp -= damage;
+  target.hitFlashTimer = FEEL.hitFlash.enemySec;
+  if (target.hp > 0) return;
+  const far = distance(from, target) || 1;
+  finalizeEnemyDeath(world, target, damage, (target.x - from.x) / far, (target.y - from.y) / far);
 }
 
 function shoot(world: World, soldier: EnemyEntity, target: EnemyEntity): void {
   if (!soldier.truceHold) return;
   soldier.truceHold.shot = { toX: target.x, toY: target.y, timer: RULES.shotTracerSec };
-  world.bus.emit('truceShot', { x: soldier.x });
-  // Straight to the health, not through `damageEnemy`: nothing they do counts for the player.
-  target.hp -= RULES.shotDamage;
-  target.hitFlashTimer = FEEL.hitFlash.enemySec;
-  if (target.hp > 0) return;
-  const far = distance(soldier, target) || 1;
-  finalizeEnemyDeath(world, target, RULES.shotDamage, (target.x - soldier.x) / far, (target.y - soldier.y) / far);
+  hitTruceTarget(world, soldier, target, RULES.shotDamage);
 }
 
 /** Whoever squeezes him keeps the place where he stands. */
@@ -205,7 +212,7 @@ export function stepTogetherActor(world: World, t: TruceRunState, e: EnemyEntity
     if (held.shot.timer <= TRUCE_EPSILON) delete held.shot;
   }
   if (!isGrabbed(world, e)) walkToPost(world, e, held, dt);
-  const target = findTarget(world, t, e);
+  const target = findTruceTarget(world, t, e);
   lookAt(e, target ?? { x: e.x * 2 - t.rally.x, y: e.y * 2 - t.rally.y });
   if (!target) return;
   // It only runs with somebody to shoot, so the ring never fires as one.

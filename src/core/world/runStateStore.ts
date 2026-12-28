@@ -31,6 +31,7 @@ import type { FallenEchoRunState } from '../../systems/fallenEchoSystem';
 import type { Act1RoomsRunState } from '../../systems/act1RoomsSystem';
 import type { TruceRunState } from '../../systems/truceState';
 import type { ReyesRunState } from '../../systems/reyesState';
+import type { YharaRunState } from '../../systems/yharaState';
 import type { ActiveReloadState } from '../../systems/activeReload';
 import type { PlayerAmmoState } from '../../systems/ammo';
 import type { MovementFeelRuntime } from '../../systems/movementFeel';
@@ -109,6 +110,8 @@ export interface RunStateStore {
   truce: TruceRunState | null;
   /** Sergeant Reyes. Null wherever the truce is, once she has fallen for good and in runs saved before she existed. */
   reyes: ReyesRunState | null;
+  /** Yhara Dal, from the moment Teru stands up until she leaves. Null otherwise and in runs saved before she existed. */
+  yhara: YharaRunState | null;
   movementFeelBySlot: Record<number, MovementFeelRuntime>;
   activeReloadBySlot: Record<number, ActiveReloadState>;
   ammoBySlot: Record<number, PlayerAmmoState>;
@@ -188,6 +191,7 @@ export function createRunStateStore(): RunStateStore {
     act1Rooms: null,
     truce: null,
     reyes: null,
+    yhara: null,
     movementFeelBySlot: {},
     activeReloadBySlot: {},
     ammoBySlot: {},
@@ -226,6 +230,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.act1Rooms = null;
   store.truce = null;
   store.reyes = null;
+  store.yhara = null;
   store.movementFeelBySlot = {};
   store.activeReloadBySlot = {};
   store.ammoBySlot = {};

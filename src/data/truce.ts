@@ -22,8 +22,8 @@ export const TRUCE_RULES = {
   // Seconds since Teru stands up
   holdStepSec: 0.3,
   holdAllSec: 1.5,
-  nameAtSec: 0.9,
-  nameVisibleSec: 1.6,
+  nameAtSec: 1.1,
+  nameVisibleSec: 1.4,
   focusFromSec: 0.9,
   /** Ithe drops his weapon and runs; from here on nobody who stands down can be hurt. */
   runAtSec: 2.5,

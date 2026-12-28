@@ -2,13 +2,13 @@
 
 ## Retomar aquí
 
-- **Hecho:** entregas 1 a 4 (la 2b, parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado) y, de la entrega 5, la parte 1 (la tregua, #128), la 2a (Amparo Reyes, #129), la 2b (el minuto juntos, #130) y la **parte 2c, el cuaderno de Reyes** (este PR):
-  - Cuando Reyes ha caído, su cuaderno cuelga en el Hub bajo la llama de la columna noroeste, y [E] lo abre. Solo en solitario o como anfitrión.
-  - Hay dos hojas sueltas el primer día y una más por cada expedición empezada después, hasta seis. Mientras queda una sin leer, asoma una esquina de papel.
-  - La sexta es tu primer parte. Después se puede coger el lápiz rojo y corregir las cuatro tildes del parte de Kael; queda para siempre (`act1.reyes.report.corrected`) y Kael lo comenta por radio al volver de una muerte.
-  - Las partidas guardadas antes cargan: si Reyes ya había caído, el cuaderno se abre con las dos primeras hojas.
-- **Sigue:** la **parte 3** — Yhara, arte y música propios. La entrega 5 sigue abierta. Queda completar el cierre de 2b del renderer tras medir en la Radeon 780M.
+- **Hecho:** entregas 1 a 4 (la 2b, parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado) y, de la entrega 5, la parte 1 (la tregua, #128), la 2a (Amparo Reyes, #129), la 2b (el minuto juntos, #130), la 2c (el cuaderno de Reyes, #131) y la **parte 3a, Yhara** (este PR):
+  - Cuando Teru se levanta, su hermana Yhara entra por el muro más lejano, dice «Alto.» y se arrodilla ante él.
+  - Si disparas a Teru o no haces nada, pelea a tu lado durante el minuto y se despide ella, con una frase distinta en cada caso. Si rompes la tregua, ordena «Fuego.» y se va. Dispararle a ella mientras los fusiles callan también la rompe.
+  - Las partidas guardadas antes cargan: si estaban a mitad de la escena, la terminan sin ella y se despide un soldado, como hasta ahora.
+- **Sigue:** la **parte 3b** — sonido y música propios de la escena: los sahri que respiran al unísono, la percusión seca del minuto y el tema de Yhara. La entrega 5 sigue abierta. Queda completar el cierre de 2b del renderer tras medir en la Radeon 780M.
 - **Sin comprobar jugando:**
+  - Yhara: si se reconoce que es quien manda, si se ve que se arrodilla, si su capa se distingue de los soldados y si da tiempo a leer las dos frases nuevas. En salas con muchos obstáculos el rodeo no le cabe en los 5 s y se arrodilla lejos de Teru: ver si se nota.
   - El cuaderno: si se ve en la columna, si una hoja por expedición se hace lento y si se entiende el lápiz rojo.
   - El minuto: si se entiende que la Marea pelea contigo, si da pena cuando un Levantado abraza a uno, si sorprende que se vayan, si los disparos del anillo se distinguen de los enemigos y si 60 s se hacen largos o fáciles.
   - Reyes: si se le coge cariño en las primeras salas, si su silueta se distingue de Ilsa y Teo, si se entiende que cae a la izquierda, si el grito se ve antes que la radio y si cuesta dispararle al levantarse.

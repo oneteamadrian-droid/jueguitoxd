@@ -23,6 +23,7 @@ import { sanitizeAct1RoomsRunState, serializeAct1RoomsRunState } from '../../sys
 import { sanitizeTruceRunState } from '../../systems/truceState';
 import { sanitizeReyesRunState } from '../../systems/reyesState';
 import { hasReyesFallen, placeReyes } from '../../systems/reyesSystem';
+import { sanitizeYharaRunState } from '../../systems/yharaState';
 import { sanitizeRpgProfile } from '../rpg/rpgPersistence';
 import type { ClassSkillModifiers } from '../rpg/rpgClasses';
 import type { PlayerEntity } from '../types';
@@ -344,6 +345,7 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
     truce: world.runtime.truce,
     hasFallen: hasReyesFallen(),
   });
+  world.runtime.yhara = sanitizeYharaRunState(world.runtime.yhara, world.runtime.truce);
   world.pickups = data.pickups;
   world.hazards = data.hazards;
   world.biomeTraps = data.biomeTraps;

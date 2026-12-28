@@ -34,7 +34,7 @@ export function moveTowards(e: EnemyEntity, to: Vec2, speed: number, dt: number)
   e.y = step === left ? to.y : e.y + uy * step;
 }
 
-export function collideWithRoom(world: World, e: EnemyEntity): void {
+export function collideWithRoom(world: World, e: Vec2 & { radius: number }): void {
   for (const rect of world.room.wallBlocks) resolveCircleVsRect(e, rect);
   for (const rect of world.room.obstacles) resolveCircleVsRect(e, rect);
 }

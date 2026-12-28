@@ -267,6 +267,7 @@ export function beginStageExpedition(
   const graph = generateStageGraph(world.seed, act.id, stageIndex, resolvedBiomeIndex);
   reserveTruceRoom(world, graph);
   world.runtime.reyes = null;
+  world.runtime.yhara = null;
   world.runtime.stageGraph = graph;
   world.runtime.roomStatesByNodeId = {};
   world.route.biomeOverrideIndex = resolvedBiomeIndex;

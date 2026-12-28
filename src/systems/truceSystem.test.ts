@@ -10,6 +10,7 @@ import type { EnemyEntity, GameEvents } from '../core/types';
 import { World } from '../core/World';
 import { createRunSessionState } from '../core/world/runStateStore';
 import { TRUCE_FACT_IDS, TRUCE_RULES, TRUCE_TEXTS } from '../data/truce';
+import { YHARA_TEXTS } from '../data/yhara';
 import { EventBus } from '../engine/EventBus';
 import { InputManager } from '../engine/InputManager';
 import { resolveCameraMoodTarget } from './cameraMood';
@@ -236,7 +237,7 @@ test('4. Ithe calls him, drops his weapon and gets there by 6.5 s, also with a w
     assert.ok(Math.abs(Math.hypot(from.x - to.x, from.y - to.y) - TRUCE_RULES.contactGapPx) < 1e-3);
     assert.ok(from.x < to.x && from.y > to.y);
     assert.ok(from.truceHold!.unarmed && truce(world).weapon !== null);
-    assert.deepEqual(texts, [TRUCE_TEXTS.name, TRUCE_TEXTS.warning]);
+    assert.deepEqual(texts, [YHARA_TEXTS.halt, TRUCE_TEXTS.name, TRUCE_TEXTS.warning]);
     assert.equal(resolveCameraMoodTarget(world).id, 'breaking_point');
     run(world, 2.5);
     assert.equal(cues, 1);
