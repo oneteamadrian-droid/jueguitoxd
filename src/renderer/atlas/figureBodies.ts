@@ -78,6 +78,8 @@ export interface FigureDraw<K> {
   readonly tint?: string;
   /** Badly mounted body: how much one side hangs lower than the other. */
   readonly slump?: number;
+  /** Nothing in the hands: only the body is drawn, without its loose parts. */
+  readonly bare?: boolean;
 }
 
 const TINT_ALPHA = 0.42;
@@ -173,7 +175,7 @@ function stackOf<K>(d: FigureDraw<K>): Layer<K>[] {
   const back = Boolean(figure.hasBack) && Math.sin(facing) < -0.42;
   const layers: Layer<K>[] = [{ picture: { draw: d, pose: state.pose, back }, ox: 0, oy: 0, clock, facing: left ? Math.PI : 0 }];
   // On the floor nobody holds anything: the body paints what it dropped.
-  if (state.pose === 'fall' || !figure.parts) return layers;
+  if (state.pose === 'fall' || d.bare || !figure.parts) return layers;
   // The hands follow the frame of the body that is on screen.
   const phase = loopSec > 0 ? clock / loopSec - Math.floor(clock / loopSec) : clock;
   const m = motionOf(state.pose, Math.floor(phase * frames) / frames);

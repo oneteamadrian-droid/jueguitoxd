@@ -19,6 +19,7 @@ import { repositionSquadAllyAtSpawn, sanitizeSquadAllyRunState } from '../../sys
 import { getPlayerAmmo, sanitizeAmmoBySlot } from '../../systems/ammo';
 import { sanitizeFallenEchoRunState } from '../../systems/fallenEchoSystem';
 import { sanitizeAct1RoomsRunState, serializeAct1RoomsRunState } from '../../systems/act1RoomsSystem';
+import { sanitizeTruceRunState } from '../../systems/truceState';
 import { sanitizeRpgProfile } from '../rpg/rpgPersistence';
 import type { ClassSkillModifiers } from '../rpg/rpgClasses';
 import type { PlayerEntity } from '../types';
@@ -332,6 +333,7 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   world.enemies = data.enemies;
   // Runs saved before the three sides have no `faction` on anybody.
   for (const e of world.enemies) e.faction = resolveEnemyFaction(e);
+  world.runtime.truce = sanitizeTruceRunState(world.runtime.truce, world.enemies);
   world.pickups = data.pickups;
   world.hazards = data.hazards;
   world.biomeTraps = data.biomeTraps;

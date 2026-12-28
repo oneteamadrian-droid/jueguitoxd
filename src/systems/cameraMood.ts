@@ -4,14 +4,16 @@
  * - Terror: closer and slower look-ahead (reveals what you hear gradually).
  * - Squad: medium, steady framing.
  * - Horde: wider framing so large waves read clearly.
- * - Breaking point: leans gently toward the wavering person/echo rather than the player.
+ * - Breaking point: leans gently toward the wavering person/echo, or the truce, rather than the player.
  *
  * Iron rule: mood transitions are always gradual and NEVER advance while a dodgeable
  * attack is active (enemy windup, mortar/beam telegraph, or close incoming projectile).
  * Pure headless TypeScript (zero DOM, strictly deterministic).
  */
+import type { Vec2 } from '../core/types';
 import type { World } from '../core/World';
 import { isEchoWavering } from './echoWavering';
+import { getTruceFocus } from './truceState';
 import { resolveRoomLightingMood } from '../renderer/layers/roomAtmosphere';
 
 export type CameraMoodId = 'exploration' | 'terror' | 'squad' | 'horde' | 'breaking_point';
@@ -86,23 +88,29 @@ export function isDodgeableAttackActive(world: World): boolean {
   return closeThreat;
 }
 
+function breakingPointAt(at: Vec2): CameraMoodTarget {
+  return {
+    id: 'breaking_point',
+    zoomMult: 1.06,
+    lookAheadWeight: 0.25,
+    lookAheadRate: 4.5,
+    focusX: at.x,
+    focusY: at.y,
+    focusPull: 0.34,
+  };
+}
+
 /** Resolves the intended camera moment from live encounter state without mutating simulation. */
 export function resolveCameraMoodTarget(world: World): CameraMoodTarget {
   // 1. Breaking point: a wavering named Echo holds the room's attention
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
     if (!e.dying && isEchoWavering(e)) {
-      return {
-        id: 'breaking_point',
-        zoomMult: 1.06,
-        lookAheadWeight: 0.25,
-        lookAheadRate: 4.5,
-        focusX: e.x,
-        focusY: e.y,
-        focusPull: 0.34,
-      };
+      return breakingPointAt(e);
     }
   }
+  const truceFocus = getTruceFocus(world);
+  if (truceFocus) return breakingPointAt(truceFocus);
 
   let living = 0;
   let hasBoss = false;

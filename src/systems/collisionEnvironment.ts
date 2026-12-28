@@ -16,6 +16,7 @@ import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
 import { cutCorpsesInBlast } from './corpseRising';
 import { isEchoWavering } from './echoWavering';
 import { hitSquadAlly, hitSquadAllyInCircle, hitSquadAllyOnLine, hittableSquadAlly } from './squadAllyWounds';
+import { isTruceHeld } from './truceState';
 import { trySpawnVaporConductorCloud, updateSystemicInterconnect } from './systemicInterconnect';
 import { damageArenaBossConstruct, isBeamBlockedBySlagPillar } from './enemyAI/arenaBossAI';
 import { tickVoltaicTerrainSystem } from './voltaicTerrainSystem';
@@ -48,7 +49,7 @@ function contactLabelForEnemy(e: EnemyEntity): string {
 
 /** Bodies that touch without hurting: fading, intangible, or just arrived. */
 function isTouchHarmless(e: EnemyEntity): boolean {
-  return e.dying || isEchoWavering(e) || isEnemyPhasedIntangible(e) || (e.isBoss && e.phaseTransitionTimer > 0) || (e.contactDamageGraceTimer ?? 0) > 0;
+  return e.dying || isEchoWavering(e) || isTruceHeld(e) || isEnemyPhasedIntangible(e) || (e.isBoss && e.phaseTransitionTimer > 0) || (e.contactDamageGraceTimer ?? 0) > 0;
 }
 
 /** A body that runs into the squad ally. In the middle of a charge it costs double. */
@@ -113,7 +114,7 @@ export function updateEnvironmentCollisions(
         }
         for (let i = 0; i < world.enemies.length; i++) {
           const e = world.enemies[i];
-          if (!e.dying && !e.isBoss && !isEchoWavering(e) && Math.hypot(e.x - trap.x, e.y - trap.y) <= trap.radius) {
+          if (!e.dying && !e.isBoss && !isEchoWavering(e) && !isTruceHeld(e) && Math.hypot(e.x - trap.x, e.y - trap.y) <= trap.radius) {
             e.hp -= 18 * dt;
             if (e.hp <= 0) {
               world.damageEnemy(e, 1, 0, 0, false);

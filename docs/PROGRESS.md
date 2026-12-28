@@ -2,18 +2,19 @@
 
 ## Retomar aquí
 
-- **Hecho:** entregas 1 (#113), 2 (#114 y #115), 2b parcial (#116 y #117: `?renderer=gpu`; `hybrid` sigue siendo el predeterminado), 3 (#118 y #119), consolidación C1 (#120) y **entrega 4 completa**: los cuerpos se levantan (#121) y **los aliados caen heridos** (#122):
-  - Los enemigos y los Levantados van a por Ilsa o Teo cuando están a menos de 0,7 veces la distancia al jugador más cercano. Los jefes no les apuntan ni les hacen daño.
-  - Cada aliado tiene 6 de aguante por sala: 2 por golpe pesado o explosión, 1 por el resto. A cero se arrodilla y hay 8 s para cubrirlo: 2,5 s a menos de 90 px lo levantan con 3. Si nadie llega, se retira hasta la partida siguiente.
-  - Vuelve con una venda, que se quita al terminar una partida (derrota o Acto completado) sin retirarse. Abandonar a medias no cuenta. En combate nadie muere.
-  - Con el aliado retirado, la Puerta del Bastión no pregunta y la etapa sigue.
-  - Trampas de la sala, barriles, zonas de fuego o veneno y explosiones propias no les hacen daño.
-  - Protocolo de red 1.3: anfitrión e invitados necesitan la misma versión.
-- **Pruebas:** `src/core/world/riftRoom.test.ts` fija en qué salas hay Grieta y en cuáles nunca (#125); el juego no cambia.
-- **Sigue:** **entrega 5** — la tregua de un minuto (y completar el cierre de 2b tras medir en la Radeon 780M).
-- **Sin comprobar jugando:** los aliados heridos (si se ve a tiempo que han caído, si 8 s dan margen, si el anillo y la venda se distinguen, si 6 de aguante es poco o mucho), los cuerpos que laten (si se ven y se oyen a tiempo, si 4,11 s da margen para llegar, si el gris y el hombro caído distinguen a un Levantado, las lámparas al entrar), la pantalla limpia, el peso del disparo y la recarga `[R]`, si la munición alcanza en una sala larga, la paleta ámbar del Acto 1 y `?renderer=gpu` en la Radeon 780M. Falta una partida cooperativa real con las marcas nuevas, la recarga del invitado, los cuerpos y los aliados heridos.
+- **Hecho:** entregas 1 a 4 (la 2b, parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado) y **parte 1 de la entrega 5, la tregua de un minuto** (este PR):
+  - En la sala de salida de la etapa 1-1, en solitario, el primer soldado que cae se levanta como Teru. Los fusiles callan e Ithe suelta el arma y corre a abrazarlo.
+  - Nada anuncia que se decide: disparar a Teru, no hacer nada o disparar a la Marea dejan un solo hecho en la partida (`act1.truce.teru_shot`, `act1.truce.watched` o `act1.truce.broken`). Con el hecho escrito, la tregua no se repite.
+  - En cooperativo la sala sigue igual. Protocolo de red 1.3, sin cambios.
+- **Sigue:** **entrega 5, parte 2** — Amparo Reyes como compañera, su caída y su levantamiento, y los dos ejércitos contra los Levantados durante un minuto, con «¡Reyes! ¡Médico!», «No hay médico. Mantengan la línea.» y «No mires. Tres. No mires.». Después, **parte 3** — Yhara, arte y música propios. Queda completar el cierre de 2b tras medir en la Radeon 780M.
+- **Sin comprobar jugando:**
+  - La tregua: si se entiende que los fusiles callan, quién es Ithe y que se puede disparar a Teru, no hacer nada o disparar a la Marea; si el silencio y el abrazo se ven y se oyen bien, y si los tiempos se hacen largos.
+  - Los aliados heridos: si se ve a tiempo que han caído, si 8 s dan margen, si el anillo y la venda se distinguen y si 6 de aguante es poco o mucho.
+  - Los cuerpos que laten: si se ven y se oyen a tiempo, si 4,11 s dan margen, si se distingue a un Levantado y las lámparas al entrar.
+  - La pantalla limpia, el peso del disparo y la recarga `[R]`, la munición en una sala larga, la paleta ámbar del Acto 1 y `?renderer=gpu` en la Radeon 780M.
+  - Una partida cooperativa real con las marcas nuevas, la recarga del invitado, los cuerpos y los aliados heridos.
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 1 de 3 entregas (la 4, cerrada con #121 y #122).
+- **Contador de consolidación:** 1 de 3 entregas; la 5 no cuenta hasta cerrarse.
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 

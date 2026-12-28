@@ -23,6 +23,7 @@ import {
   unregisterActiveTokenTask,
 } from './squadTacticsBrain';
 import { squadAllyTargetFor } from '../squadAllyWounds';
+import { isTruceScene } from '../truceState';
 
 export function resetCampingTracker(player: PlayerEntity, world?: World): void {
   player.standaloneClockSec = 0;
@@ -38,7 +39,8 @@ export function resetCampingTracker(player: PlayerEntity, world?: World): void {
 export function updatePlayerCampingState(player: PlayerEntity, dt: number, world?: World): void {
   if (world) {
     world.runtime.standaloneClock[player.slot] = (world.runtime.standaloneClock[player.slot] ?? 0) + dt;
-    updateAntiStaticForPlayer(world, player, dt, true);
+    // Standing still to watch the truce is an answer to it: no shell punishes it.
+    updateAntiStaticForPlayer(world, player, dt, !isTruceScene(world));
     return;
   }
   const nextT = (player.standaloneClockSec ?? 0) + dt;

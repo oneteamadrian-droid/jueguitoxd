@@ -8,9 +8,11 @@ import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { evaluateRiftDoubleBeat } from '../../systems/activeReload';
 import { isLevantado } from '../../systems/corpseRising';
 import { isEchoWavering } from '../../systems/echoWavering';
+import { getTruceEmbraceSec, isTruceHeld } from '../../systems/truceState';
 import { ACTIVE_ELITE_AFFIX_MAP } from '../../systems/enemyAI/eliteActiveAffixes';
 import { getHudMode } from '../../systems/screenClarity';
 import { drawEnemyBody, drawFallingEnemy, enemyTopPx, resolveEnemyFigure, restingFill } from '../atlas/enemyBodies';
+import { FOOT_RATIO } from '../atlas/compactActor';
 import { computeEnemyVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { drawBossPhaseDome } from './bossTelegraphsLayer';
 import { INK, lerp } from './drawUtils';
@@ -21,6 +23,7 @@ import {
   drawFallenEchoNameplate,
   drawFallenEchoRimOverlay,
 } from './fallenEchoLayer';
+import { bendForTruce, drawTruceGesture } from './truceLayer';
 
 export function drawSingleEnemy(
   ctx: CanvasRenderingContext2D,
@@ -133,6 +136,7 @@ export function drawSingleEnemy(
     const bodyX = e.recoilKick + (isWavering ? computeWaverSignalJitterX(e.id, effClock) : 0);
     ctx.save();
     if (isWavering) ctx.globalAlpha = computeWaverSignalAlpha(e.id, effClock);
+    if (e.truceHold) ctx.globalAlpha = e.truceHold.fade;
     ctx.translate(bodyX, bob);
     // The chest of a Levantado swells in two knocks: nobody is breathing in there.
     const swell = isLevantado(e) ? 1 + evaluateRiftDoubleBeat(effClock + e.id * 0.37) * 0.09 : 1;
@@ -172,8 +176,11 @@ export function drawSingleEnemy(
       ctx.restore();
     }
 
-    const place = { x: drawX + bodyX, y: drawY + bob, scaleX, scaleY: e.squashY, clock: effClock };
+    const footPx = e.radius * FOOT_RATIO;
+    const bent = bendForTruce(ctx, e, footPx);
+    const place = { x: drawX + bodyX, y: drawY + bob + footPx * (1 - bent) * e.squashY, scaleX, scaleY: e.squashY * bent, clock: effClock };
     drawEnemyBody(ctx, e, bodyColor, world.player.x - drawX, world.player.y - drawY, place, isHitFlash);
+    drawTruceGesture(ctx, e, enemyTopPx(e), footPx, getTruceEmbraceSec(world));
     ctx.restore();
 
     drawFallenEchoIlsaPulse(ctx, world, e);
@@ -235,7 +242,7 @@ export function drawSingleEnemy(
     ctx.restore();
 
     // Crisp brutalist enemy HP bar + Y2K Elite Affix Tag(s) + Fallen Echo Nameplate
-    if (!e.isBoss && (e.hp < e.maxHp || e.isElite || affixCfg || activeAffixCfg || e.fallenEchoAllyId)) {
+    if (!e.isBoss && !isTruceHeld(e) && (e.hp < e.maxHp || e.isElite || affixCfg || activeAffixCfg || e.fallenEchoAllyId)) {
       const barW = e.radius * 2.2;
       const bx = drawX - barW * 0.5;
       const by = drawY - enemyTopPx(e) - (painted ? 10 : 15);

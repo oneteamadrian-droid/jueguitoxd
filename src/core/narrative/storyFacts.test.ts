@@ -16,7 +16,7 @@ import { WORLD_SAVE_STORAGE_KEY } from '../save/worldSaveTypes';
 import type { BossArchetypeId, GameEvents } from '../types';
 import { World } from '../World';
 import { createDefaultNarrativeMemory } from './narrativeMemory';
-import type { StoryFactId } from './storyFacts';
+import { recordStoryFact, type StoryFactId } from './storyFacts';
 
 test('a save written before the fact ledger loads with empty lists and keeps its progress', () => {
   const m = new Map<string, string>();
@@ -90,5 +90,16 @@ test('the gate leaves exactly one of its two facts, the last decision wins and a
   assert.deepEqual(decide('sacrificed'), ['act1.gate.sacrificed']);
   assert.deepEqual(decide('preserved'), ['act1.gate.preserved']);
   assert.deepEqual(decide('sacrificed'), ['act1.gate.sacrificed']);
+  resetWorldSaveV2CacheForTest(null);
+});
+
+test('the truce of Stage 1-1 leaves one fact at a time and does not touch the other groups', () => {
+  resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1));
+  const world = { netRole: 'solo' } as const;
+  recordStoryFact(world, 'act1.brun.saved');
+  for (const id of ['act1.truce.teru_shot', 'act1.truce.watched', 'act1.truce.broken'] as const) {
+    recordStoryFact(world, id);
+    assert.deepEqual(getNarrativeMemory().facts, ['act1.brun.saved', id]);
+  }
   resetWorldSaveV2CacheForTest(null);
 });

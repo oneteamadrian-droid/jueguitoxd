@@ -29,6 +29,7 @@ import type { VoltaicCombatRuntimeState } from '../../systems/enemyAI/voltaicCom
 import type { SquadAllyRunState } from '../../systems/squadAllyTypes';
 import type { FallenEchoRunState } from '../../systems/fallenEchoSystem';
 import type { Act1RoomsRunState } from '../../systems/act1RoomsSystem';
+import type { TruceRunState } from '../../systems/truceState';
 import type { ActiveReloadState } from '../../systems/activeReload';
 import type { PlayerAmmoState } from '../../systems/ammo';
 import type { MovementFeelRuntime } from '../../systems/movementFeel';
@@ -103,6 +104,8 @@ export interface RunStateStore {
   fallenEcho: FallenEchoRunState | null;
   echoNames: EchoNamesRunState | null;
   act1Rooms: Act1RoomsRunState | null;
+  /** The truce of Stage 1-1. Null in co-op, in incursions, once decided and in runs saved before it existed. */
+  truce: TruceRunState | null;
   movementFeelBySlot: Record<number, MovementFeelRuntime>;
   activeReloadBySlot: Record<number, ActiveReloadState>;
   ammoBySlot: Record<number, PlayerAmmoState>;
@@ -180,6 +183,7 @@ export function createRunStateStore(): RunStateStore {
     fallenEcho: null,
     echoNames: null,
     act1Rooms: null,
+    truce: null,
     movementFeelBySlot: {},
     activeReloadBySlot: {},
     ammoBySlot: {},
@@ -216,6 +220,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.fallenEcho = null;
   store.echoNames = null;
   store.act1Rooms = null;
+  store.truce = null;
   store.movementFeelBySlot = {};
   store.activeReloadBySlot = {};
   store.ammoBySlot = {};

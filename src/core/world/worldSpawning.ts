@@ -17,6 +17,7 @@ import { getRiskPactExtraElites } from '../../systems/decisionNodeEffects';
 import { maybeInjectRivalHunterElite } from '../../systems/factionWorldState';
 import { maybeSpawnFallenEcho } from '../../systems/fallenEchoSystem';
 import { getAct1BatteriesExtraElites, onAct1CombatRoomSpawned } from '../../systems/act1RoomsSystem';
+import { spawnTruceSquad } from '../../systems/truceSystem';
 import { resetEncounterRuntime } from '../../systems/encounterHooks';
 import { configureRoomWavePlan } from '../../systems/waveDirector';
 import {
@@ -154,6 +155,11 @@ export function spawnRoomEnemies(world: World, roomNumber: number, ambientTitleM
         }),
       );
     }
+    return;
+  }
+
+  if (spawnTruceSquad(world)) {
+    onAct1CombatRoomSpawned(world);
     return;
   }
 
