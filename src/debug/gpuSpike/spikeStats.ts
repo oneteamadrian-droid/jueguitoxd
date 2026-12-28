@@ -1,4 +1,4 @@
-/** Numbers of the GPU spike: summary of a path and the rule, fixed before measuring, that turns them into a decision. */
+/** Numbers of `?medir=sala`: summary per backend and the rule from `DIBUJO_GPU.md` for switching to `?renderer=gpu`. */
 export interface Sample {
   /** Script time of the frame. */
   readonly cpuMs: number;
@@ -8,7 +8,13 @@ export interface Sample {
   readonly uploadBytes: number;
 }
 
-export interface Summary { readonly cpu: number; readonly total: number; readonly p95: number; readonly draws: number; readonly uploadMb: number }
+export interface Summary {
+  readonly cpu: number;
+  readonly total: number;
+  readonly p95: number;
+  readonly draws: number;
+  readonly uploadMb: number;
+}
 
 function percentile(values: readonly number[], share: number): number {
   if (values.length === 0) return Number.NaN;
@@ -28,20 +34,27 @@ export function summarize(samples: readonly Sample[]): Summary {
   };
 }
 
-export type Verdict = 'migrar' | 'no_migrar' | 'dudoso' | 'no_fiable';
+export type Verdict = 'cumple' | 'ajustar' | 'dudoso' | 'no_migrar' | 'no_fiable';
 
-/** Below the first saving a migration does not pay for its risk; from the second on it buys room for new effects. */
+/** 60 FPS target from `docs/design/DIBUJO_GPU.md`: loaded combat p95 must stay at or below this on the Radeon 780M. */
+export const FRAME_BUDGET_MS = 16.6;
+/** Below this saving the switch does not clearly beat `hybrid`. */
 export const SAVING_MS = { notWorth: 1.5, worth: 3 } as const;
 /** Share of rounds that have to agree on who is faster. */
 const AGREEMENT = 0.8;
 /** The normal fight draws less than the loaded one: if it takes longer than this, the clock of the GPU was moving. */
 const MAX_INVERSION = 1.1;
 
-export interface Saving { readonly median: number; readonly low: number; readonly high: number; readonly agreement: number }
+export interface Saving {
+  readonly median: number;
+  readonly low: number;
+  readonly high: number;
+  readonly agreement: number;
+}
 
-/** `canvas[i]` and `gpu[i]` are the medians of the same round, taken one right after the other. */
-export function pairedSaving(canvas: readonly number[], gpu: readonly number[]): Saving {
-  const savings = canvas.map((ms, i) => ms - gpu[i]);
+/** `hybrid[i]` and `gpu[i]` are the medians of the same round, taken one right after the other. */
+export function pairedSaving(hybrid: readonly number[], gpu: readonly number[]): Saving {
+  const savings = hybrid.map((ms, i) => ms - gpu[i]);
   const median = percentile(savings, 0.5);
   return {
     median,
@@ -51,14 +64,15 @@ export function pairedSaving(canvas: readonly number[], gpu: readonly number[]):
   };
 }
 
-/** True when the lighter fight did not take clearly longer than the loaded one on any path. */
+/** True when the lighter fight did not take clearly longer than the loaded one on any backend. */
 export function loadsMakeSense(normal: readonly number[], loaded: readonly number[]): boolean {
-  return normal.every((ms, i) => ms <= loaded[i] * MAX_INVERSION);
+  return normal.length > 0 && normal.length === loaded.length && normal.every((ms, i) => ms <= loaded[i] * MAX_INVERSION);
 }
 
-export function decide(saving: Saving, consistent: boolean): Verdict {
-  if (!consistent || !Number.isFinite(saving.median)) return 'no_fiable';
-  if (saving.median < SAVING_MS.notWorth) return 'no_migrar';
+export function decide(saving: Saving, loadedGpuP95: number, consistent: boolean): Verdict {
+  if (!consistent || !Number.isFinite(saving.median) || !Number.isFinite(loadedGpuP95)) return 'no_fiable';
   if (saving.agreement < AGREEMENT) return 'no_fiable';
-  return saving.median >= SAVING_MS.worth ? 'migrar' : 'dudoso';
+  if (saving.median <= 0) return 'no_migrar';
+  if (loadedGpuP95 <= FRAME_BUDGET_MS) return saving.median >= SAVING_MS.notWorth ? 'cumple' : 'dudoso';
+  return saving.median >= SAVING_MS.notWorth ? 'ajustar' : 'no_migrar';
 }
