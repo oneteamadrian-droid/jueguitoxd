@@ -1,25 +1,10 @@
 import React from 'react';
 import { MAX_EQUIPPED_WEAPONS, WEAPON_META_MAP } from '../../core/config';
-import type { GamePhase, RoomNpcKind, WeaponId } from '../../core/types';
+import type { HudSnapshot } from '../../core/types';
 
-export interface InteractionPromptsProps {
-  phase: GamePhase;
-  gold: number;
-  nearGashapon: boolean;
-  gashaponUsesLeft: number;
-  gashaponCost: number;
-  nearBonusAltar: boolean;
-  nearChallengeObelisk: boolean;
-  nearNpc: RoomNpcKind | null;
-  npcUsesLeft: number;
-  nearWeaponDrop: WeaponId | null;
-  unlockedWeaponsCount: number;
-  nearNarrativeEvent: boolean;
-  narrativeEventTitle: string | null;
-  canTransmuteCommons: boolean;
-  gashaponMessage: string;
-  onSpinGashapon: () => void;
+export interface InteractionPromptActions {
   onOpenAltar: () => void;
+  onSpinGashapon: () => void;
   onStartChallenge: () => void;
   onOpenNpc: () => void;
   onInteractWeaponDrop: () => void;
@@ -27,156 +12,90 @@ export interface InteractionPromptsProps {
   onTransmuteCommons: () => void;
 }
 
-export const InteractionPrompts: React.FC<InteractionPromptsProps> = React.memo(({
-  phase,
-  gold,
-  nearGashapon,
-  gashaponUsesLeft,
-  gashaponCost,
-  nearBonusAltar,
-  nearChallengeObelisk,
-  nearNpc,
-  npcUsesLeft,
-  nearWeaponDrop,
-  unlockedWeaponsCount,
-  nearNarrativeEvent,
-  narrativeEventTitle,
-  canTransmuteCommons,
-  gashaponMessage,
-  onSpinGashapon,
-  onOpenAltar,
-  onStartChallenge,
-  onOpenNpc,
-  onInteractWeaponDrop,
-  onOpenNarrativeEvent,
-  onTransmuteCommons,
-}) => (
-  <>
-    {/* Acciones interactivas del Santuario Bonus */}
-    {phase === 'playing' && nearGashapon && (
-      <button
-        type="button"
-        data-testid="spin-gashapon-button"
-        disabled={gashaponUsesLeft <= 0 || gold < gashaponCost}
-        onClick={(e) => {
-          e.currentTarget.blur();
-          onSpinGashapon();
-        }}
-        className={`pointer-events-auto y2k-cut-sm min-h-[44px] px-4 py-2 border font-mono font-bold uppercase tracking-[0.12em] text-xs transition-colors ${
-          gashaponUsesLeft > 0 && gold >= gashaponCost
-            ? 'bg-[#211b10] hover:bg-[#c9973e] hover:text-[#060609] border-[#c9973e] text-[#e5dfd2] cursor-pointer'
-            : 'bg-[#101116] border-[#3a3e47] text-[#6d6a63] cursor-not-allowed'
-        }`}
-      >
-        {gashaponUsesLeft <= 0
-          ? 'Gashapon Agotado'
-          : `[E] Girar Gashapon (${gashaponCost} Oro) · ${gashaponUsesLeft} rest.`}
-      </button>
-    )}
+interface InteractionPrompt {
+  testId: string;
+  keyLabel: string;
+  label: string;
+  accent: string;
+  disabled?: boolean;
+  run: () => void;
+}
 
-    {phase === 'playing' && nearBonusAltar && (
-      <button
-        type="button"
-        data-testid="open-altar-button"
-        onClick={(e) => {
-          e.currentTarget.blur();
-          onOpenAltar();
-        }}
-        className="pointer-events-auto y2k-btn-primary min-h-[44px] px-4 py-2 font-mono font-bold uppercase tracking-[0.12em] text-xs cursor-pointer"
-      >
-        [E] Abrir Altar de Sacrificio
-      </button>
-    )}
+/** What can be done from where the hero stands, the closest matter first. */
+function listInteractionPrompts(hud: HudSnapshot, actions: InteractionPromptActions): InteractionPrompt[] {
+  if (hud.phase !== 'playing') return [];
+  const prompts: InteractionPrompt[] = [];
+  const add = (when: boolean, prompt: InteractionPrompt): void => { if (when) prompts.push(prompt); };
+  const spent = hud.gashaponUsesLeft <= 0;
 
-    {phase === 'playing' && nearChallengeObelisk && (
-      <button
-        type="button"
-        data-testid="start-challenge-button"
-        onClick={(e) => {
-          e.currentTarget.blur();
-          onStartChallenge();
-        }}
-        className="pointer-events-auto y2k-cut-sm min-h-[44px] px-4 py-2 bg-[#231015] hover:bg-[#9e1b29] border border-[#d92638] text-[#e5dfd2] font-mono font-bold uppercase tracking-[0.12em] text-xs cursor-pointer transition-colors"
-      >
-        [E] Desafío de 3 Oleadas (+Oro y Reliquia)
-      </button>
-    )}
+  add(hud.nearGashapon, {
+    testId: 'spin-gashapon-button', keyLabel: 'E', accent: '#c9973e',
+    label: spent ? 'La máquina está vacía' : `Probar suerte: ${hud.gashaponCost} de oro`,
+    disabled: spent || hud.gold < hud.gashaponCost, run: actions.onSpinGashapon,
+  });
+  add(hud.nearBonusAltar, { testId: 'open-altar-button', keyLabel: 'E', accent: '#c9973e', label: 'Acercarse al altar', run: actions.onOpenAltar });
+  add(hud.nearChallengeObelisk, { testId: 'start-challenge-button', keyLabel: 'E', accent: '#d92638', label: 'Aceptar el desafío: tres oleadas', run: actions.onStartChallenge });
+  add(hud.canTransmuteCommons, { testId: 'transmute-commons-button', keyLabel: 'F', accent: '#38bdf8', label: 'Fundir tres comunes en una rara', run: actions.onTransmuteCommons });
+  add(hud.nearNarrativeEvent, { testId: 'open-narrative-event-button', keyLabel: 'E', accent: '#a855f7', label: hud.narrativeEventTitle ?? 'Acercarse', run: actions.onOpenNarrativeEvent });
+  add(hud.nearNpc !== null, {
+    testId: 'open-npc-button', keyLabel: 'E', run: actions.onOpenNpc,
+    accent: hud.nearNpc === 'blacksmith' ? '#c26c38' : '#2ea893',
+    label: hud.nearNpc === 'blacksmith' ? `Herrero: mejorar un arma (${hud.npcUsesLeft})` : `Curandero: vida y cura (${hud.npcUsesLeft})`,
+  });
+  if (hud.nearWeaponDrop) {
+    const { label } = WEAPON_META_MAP[hud.nearWeaponDrop];
+    const full = hud.unlockedWeapons.length >= MAX_EQUIPPED_WEAPONS;
+    prompts.push({ testId: 'pickup-weapon-button', keyLabel: 'E', accent: '#e5dfd2', label: full ? `Cambiar por ${label}` : `Tomar ${label}`, run: actions.onInteractWeaponDrop });
+  }
+  return prompts;
+}
 
-    {/* Transmutación de 3 Reliquias Comunes -> 1 Rara en el Santuario */}
-    {phase === 'playing' && canTransmuteCommons && (
-      <button
-        type="button"
-        data-testid="transmute-commons-button"
-        onClick={(e) => {
-          e.currentTarget.blur();
-          onTransmuteCommons();
-        }}
-        className="pointer-events-auto y2k-cut-sm min-h-[44px] px-4 py-2 bg-[#0c1a24] hover:bg-[#38bdf8] hover:text-[#060609] border border-[#38bdf8] text-[#e5dfd2] font-mono font-bold uppercase tracking-[0.12em] text-xs cursor-pointer transition-colors"
-      >
-        [F] Transmutar 3 Comunes → 1 Rara
-      </button>
-    )}
+export function hasInteractionPrompt(hud: HudSnapshot): boolean {
+  return hud.phase === 'playing' && (
+    hud.nearGashapon || hud.nearBonusAltar || hud.nearChallengeObelisk || hud.canTransmuteCommons ||
+    hud.nearNarrativeEvent || hud.nearNpc !== null || hud.nearWeaponDrop !== null || Boolean(hud.gashaponMessage)
+  );
+}
 
-    {/* Acción contextual de Evento Narrativo */}
-    {phase === 'playing' && nearNarrativeEvent && (
-      <button
-        type="button"
-        data-testid="open-narrative-event-button"
-        onClick={(e) => {
-          e.currentTarget.blur();
-          onOpenNarrativeEvent();
-        }}
-        className="pointer-events-auto y2k-cut-sm min-h-[44px] px-4 py-2 bg-[#1c1226] hover:bg-[#a855f7] hover:text-[#060609] border border-[#a855f7] text-[#e5dfd2] font-mono font-bold uppercase tracking-[0.12em] text-xs cursor-pointer transition-colors"
-      >
-        [E] Evento: {narrativeEventTitle ?? 'Encuentro Oscuro'}
-      </button>
-    )}
+export interface InteractionPromptsProps {
+  hud: HudSnapshot;
+  actions: InteractionPromptActions;
+  /** `boxed` lists them all under the top strip; `plain` writes only the first one, without a box. */
+  variant: 'boxed' | 'plain';
+}
 
-    {/* Acción contextual de Herrero o Curandero */}
-    {phase === 'playing' && nearNpc && (
-      <button
-        type="button"
-        data-testid="open-npc-button"
-        onClick={(e) => {
-          e.currentTarget.blur();
-          onOpenNpc();
-        }}
-        className={`pointer-events-auto y2k-cut-sm min-h-[44px] px-4 py-2 border font-mono font-bold uppercase tracking-[0.12em] text-xs cursor-pointer transition-colors ${
-          nearNpc === 'blacksmith'
-            ? 'bg-[#221610] hover:bg-[#c26c38] hover:text-[#060609] border-[#c26c38] text-[#e5dfd2]'
-            : 'bg-[#0e1e1c] hover:bg-[#2ea893] hover:text-[#060609] border-[#2ea893] text-[#e5dfd2]'
-        }`}
-      >
-        {nearNpc === 'blacksmith'
-          ? `[E] Herrero: Mejorar Arma (${npcUsesLeft} usos)`
-          : `[E] Curandero: Vida y Cura (${npcUsesLeft} usos)`}
-      </button>
-    )}
-
-    {/* Acción contextual de Pedestal de Arma */}
-    {phase === 'playing' && nearWeaponDrop && (
-      <button
-        type="button"
-        data-testid="pickup-weapon-button"
-        onClick={(e) => {
-          e.currentTarget.blur();
-          onInteractWeaponDrop();
-        }}
-        className="pointer-events-auto y2k-cut-sm min-h-[44px] px-4 py-2 bg-[#16181f] hover:bg-[#e5dfd2] hover:text-[#060609] border border-[#e5dfd2] text-[#e5dfd2] font-mono font-bold uppercase tracking-[0.12em] text-xs cursor-pointer transition-colors"
-      >
-        {unlockedWeaponsCount >= MAX_EQUIPPED_WEAPONS
-          ? `[E] Intercambiar por ${WEAPON_META_MAP[nearWeaponDrop].label}`
-          : `[E] Equipar ${WEAPON_META_MAP[nearWeaponDrop].label}`}
-      </button>
-    )}
-
-    {gashaponMessage && (
-      <div
-        data-testid="sanctuary-toast"
-        className="y2k-cut-sm bg-[#0c0d11]/96 border border-[#c9973e] px-3 py-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-[#e5dfd2] text-center"
-      >
-        {gashaponMessage}
-      </div>
-    )}
-  </>
-));
+/** The key is drawn, the action is in words, and a tap or a click does the same as the key. */
+export const InteractionPrompts: React.FC<InteractionPromptsProps> = ({ hud, actions, variant }) => {
+  const plain = variant === 'plain';
+  const prompts = listInteractionPrompts(hud, actions);
+  const shown = plain ? prompts.slice(0, 1) : prompts;
+  const showMessage = Boolean(hud.gashaponMessage) && (!plain || shown.length === 0);
+  return (
+    <>
+      {shown.map((prompt) => (
+        <button
+          key={prompt.testId}
+          type="button"
+          data-testid={prompt.testId}
+          disabled={prompt.disabled}
+          onClick={(e) => {
+            e.currentTarget.blur();
+            prompt.run();
+          }}
+          className={`pointer-events-auto min-h-[44px] px-4 py-1.5 text-sm text-[#e5dfd2] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+            plain ? 'subtitle-line bg-transparent' : 'y2k-cut-sm border bg-[#101218]/94 hover:bg-[#1b1e26] transition-colors'
+          }`}
+          style={plain ? undefined : { borderColor: prompt.accent }}
+        >
+          <kbd className="font-mono text-xs font-bold px-1.5 py-0.5 mr-2 border rounded-sm" style={{ borderColor: prompt.accent }}>{prompt.keyLabel}</kbd>
+          {prompt.label}
+        </button>
+      ))}
+      {showMessage && (
+        <div data-testid="sanctuary-toast" className={`px-3 py-1.5 text-sm text-center text-[#e5dfd2] ${plain ? 'subtitle-line' : 'y2k-cut-sm bg-[#0c0d11]/96 border border-[#c9973e]'}`}>
+          {hud.gashaponMessage}
+        </div>
+      )}
+    </>
+  );
+};

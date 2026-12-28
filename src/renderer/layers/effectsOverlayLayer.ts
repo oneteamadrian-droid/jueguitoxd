@@ -2,7 +2,6 @@ import type { AestheticThemeConfig, BiomePalette } from '../../core/config';
 import type { World } from '../../core/World';
 import type { PointerState } from '../../engine/InputManager';
 import { INK } from './drawUtils';
-import { drawCrosshairBrackets } from './sigilArt';
 
 function drawLightPool(
   ctx: CanvasRenderingContext2D,
@@ -276,8 +275,7 @@ export function drawVignette(
 }
 
 /**
- * Tactical-Sigilist Y2K reticle: crisp angular corner brackets, broken geometric ring
- * cased in #060609 ink, weapon-reactive spread ticks, and a sharp bone-white center pip.
+ * Reticle: four ticks in the colour of the weapon, open as wide as it spreads, and a bone-white centre.
  */
 export function drawReticle(
   ctx: CanvasRenderingContext2D,
@@ -305,21 +303,6 @@ export function drawReticle(
   ctx.save();
   ctx.translate(x, y);
 
-  // Subtle broken sigil ring (4 quadrants with crisp gaps) cased in heavy ink
-  for (let q = 0; q < 4; q++) {
-    const start = q * Math.PI * 0.5 + 0.24;
-    const end = (q + 1) * Math.PI * 0.5 - 0.24;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.72, start, end);
-    ctx.stroke();
-
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.25;
-    ctx.stroke();
-  }
-
   // Fine cardinal rangefinder ticks
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3.4;
@@ -334,13 +317,9 @@ export function drawReticle(
   ctx.lineTo(0, r + 5);
   ctx.stroke();
 
-  ctx.strokeStyle = '#e5dfd2';
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.6;
   ctx.stroke();
-
-  // Sharp Y2K angular corner brackets
-  drawCrosshairBrackets(ctx, 0, 0, r + 1, INK, 3.2);
-  drawCrosshairBrackets(ctx, 0, 0, r + 1, color, 1.5);
 
   // Crisp bone-white center pip
   ctx.fillStyle = INK;

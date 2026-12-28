@@ -34,7 +34,7 @@ import {
 import { HybridRenderer } from '../renderer/hybrid/HybridRenderer';
 import { CONTEXT_RESTORE_GRACE_MS } from '../renderer/hybrid/webglHealth';
 import { resolveAct1LetterPlacement } from '../ui/Act1LetterOverlay';
-import { resolveRadioPlacement } from '../ui/RadioCommsOverlay';
+import { resolveSubtitlePlacement } from '../ui/hud/Subtitle';
 import { computeMobileLayout } from '../ui/mobile/viewportLayout';
 import type { WebGLRenderer } from 'pixi.js';
 
@@ -373,16 +373,14 @@ test('5) Renderer selection precedence: default is hybrid, query overrides prefe
   }
 });
 
-test('6) Act 1 letter overlay placement stays separated from radio overlay across desktop and mobile layouts', () => {
+test('6) Subtitles sit low on desktop, opposite the letter, and leave the thumbs free on phones', () => {
   const desktop = computeMobileLayout({ width: 1280, height: 720, coarsePointer: false, hasTouchPoints: false, touchOverride: 'auto' });
-  const dRadio = resolveRadioPlacement(desktop);
-  const dLetter = resolveAct1LetterPlacement(desktop);
-  assert.ok(dRadio.bottom !== undefined && dLetter.top !== undefined, 'Desktop radio is bottom-left while letter is top-center');
+  assert.ok(resolveSubtitlePlacement(desktop, 'clean').bottom !== undefined && resolveAct1LetterPlacement(desktop).top !== undefined);
+  assert.notEqual(resolveSubtitlePlacement(desktop, 'clean').bottom, resolveSubtitlePlacement(desktop, 'full').bottom, 'the full HUD keeps its dock clear');
 
-  const mobileLand = computeMobileLayout({ width: 844, height: 390, coarsePointer: true, hasTouchPoints: true, touchOverride: 'auto' });
-  const mlRadio = resolveRadioPlacement(mobileLand);
-  const mlLetter = resolveAct1LetterPlacement(mobileLand);
-  assert.ok(mlRadio.left !== undefined && mlLetter.right !== undefined, 'Mobile landscape radio is left while letter is right');
+  const phone = computeMobileLayout({ width: 844, height: 390, coarsePointer: true, hasTouchPoints: true, touchOverride: 'auto' });
+  const line = resolveSubtitlePlacement(phone, 'clean');
+  assert.ok(line.top !== undefined && line.bottom === undefined);
 });
 
 test('7) Live switchRendererBackend toggles canvas <-> hybrid cleanly without stale fallback latch', async () => {

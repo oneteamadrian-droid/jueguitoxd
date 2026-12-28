@@ -49,6 +49,9 @@ export const FRIENDLY_WARM_HEX = '#fbbf24';
 export const HEAL_HEX = '#34d399';
 export const PICKUP_ROLE_HEX = '#e8b84b';
 export const UI_ROLE_HEX = '#cfd6e0';
+/** Tres's locker in the Hub: painted steel, away from danger and pickup hues. */
+export const LOCKER_ACCENT_HEX = '#8fb3a8';
+export const LOCKER_HEX = { body: '#1c2624', door: '#26332f', vent: '#0e1413', shelf: '#0a0d0d', cloth: '#5a4a35' } as const;
 
 /** Brun's radio colour: he is recognised by it before he is seen. */
 export const BRUN_ROLE_HEX = '#a3e635';

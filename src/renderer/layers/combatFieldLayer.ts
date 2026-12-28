@@ -1,15 +1,10 @@
 import type { HazardEntity, PickupEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { computePickupVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
-import {
-  drawDiegeticCircleEmissiveRim,
-  drawDiegeticCircleGroundHalo,
-  isImpactLockFlashActive,
-} from './diegeticTelegraphPrimitives';
 import { PLAYER_SLASH_HEX, PLAYER_THREAT_HEX } from '../../data/visualPalette';
 import { drawContactShadow, INK } from './drawUtils';
 import { drawOrganicShockwaves, drawOrganicStatusZones } from './organicVfxLayer';
-import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
+import { drawCrosshairBrackets } from './sigilArt';
 
 export function drawStatusZones(
   ctx: CanvasRenderingContext2D,
@@ -17,50 +12,6 @@ export function drawStatusZones(
   pulseClock = 0,
 ): void {
   drawOrganicStatusZones(ctx, world, pulseClock);
-}
-
-/** Pass A (Ground Halo): Ultra-subtle mortar floor tint rendered BEFORE Y-sorted actors. */
-export function drawMortarTelegraphsGround(ctx: CanvasRenderingContext2D, world: World): void {
-  const count = world.mortarTelegraphs.length;
-  for (let i = 0; i < count; i++) {
-    const m = world.mortarTelegraphs[i];
-    const progress = 1 - Math.max(0, m.timer / Math.max(0.01, m.maxTimer));
-    const heavyMortar = Boolean(m.isHeavyTelegraph || m.damage >= 2);
-    drawDiegeticCircleGroundHalo(
-      ctx,
-      m.x,
-      m.y,
-      m.radius,
-      progress,
-      heavyMortar ? '#e11d48' : m.color,
-      heavyMortar,
-      count,
-    );
-  }
-}
-
-/** Pass B (Emissive Rim): Crisp mortar perimeter + 4 reticle ticks + converging ring AFTER dramaticLightingLayer. */
-export function drawMortarTelegraphs(ctx: CanvasRenderingContext2D, world: World): void {
-  const occultArena = world.room.biomeId === 'void' || world.room.isBossRoom;
-
-  for (let i = 0; i < world.mortarTelegraphs.length; i++) {
-    const m = world.mortarTelegraphs[i];
-    const progress = 1 - Math.max(0, m.timer / Math.max(0.01, m.maxTimer));
-    const heavyMortar = Boolean(m.isHeavyTelegraph || m.damage >= 2);
-    const lockFlash = isImpactLockFlashActive(m.timer, false, progress);
-    const rimColor = heavyMortar ? '#f43f5e' : m.color;
-    const accentColor = heavyMortar ? '#fbbf24' : '#e5dfd2';
-
-    drawDiegeticCircleEmissiveRim(ctx, m.x, m.y, m.radius, progress, rimColor, accentColor, heavyMortar, lockFlash, false);
-
-    if (occultArena) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.28 + progress * 0.28;
-      drawRitualSigil(ctx, m.x, m.y, Math.max(8, m.radius * (1 - progress * 0.85)), progress * 1.4, accentColor, 1);
-      ctx.restore();
-    }
-  }
 }
 
 const PROP_SHADE_EDGE = 'rgba(6, 8, 14, 0.55)';

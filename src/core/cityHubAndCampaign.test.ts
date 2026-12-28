@@ -6,6 +6,7 @@ import {
   resolveCampaignActs,
   type CampaignActDef,
 } from '../data/campaignActs';
+import { CLASS_CATALOG, CLASS_MAP } from '../data/classes';
 import { CAMPAIGN_CROSSROADS } from '../data/campaignWorldLore';
 import { HUB_NPCS } from '../data/hubNpcs';
 import { HUB_FACTIONS, TACTICAL_CONTRACTS } from '../data/factionContracts';
@@ -28,6 +29,7 @@ import {
 } from './hub/cityHubSimulation';
 import { CITY_HUB_STATIONS, buildHudCityHubSnapshot, getCityHubState, syncCityHubFromProfile } from './hub/cityHubState';
 import { handleShortcut } from './controller/controllerFeedback';
+import { selectRpgClassAction } from './controller/controllerRpgActions';
 import type { ControllerState } from './controller/controllerState';
 import type { GameController } from './GameController';
 import { grantCraftMaterials, grantRuneToInventory, socketRuneIntoGear, upgradeGearItem } from './rpg/blacksmithCrafting';
@@ -128,7 +130,7 @@ test('Campaign 8-phase Expedition Map is deterministic, valid across all 5 Acts,
   assert.equal(commitCrossroadsDecision(dec.profile, 'crossroads_act_1', 'oath_iron_tithe').ok, false);
 });
 
-test('City-Hub navigation, all 5 stations, RunStateMachine hub transitions, and direct-run retrocompatibility', () => {
+test('City-Hub navigation, every station, RunStateMachine hub transitions, and direct-run retrocompatibility', () => {
   const bus = new EventBus<GameEvents>(3);
   const fsm = new RunStateMachine(bus, 'title');
   assert.equal(fsm.transition('hub'), true);
@@ -141,11 +143,11 @@ test('City-Hub navigation, all 5 stations, RunStateMachine hub transitions, and 
   assert.equal(directWorld.room.roomNumber, 1);
   assert.equal(getCityHubState(directWorld), null);
 
-  // Entering City-Hub initializes all 6 navigable stations and proximity detection
+  // Entering City-Hub initializes all 7 navigable stations and proximity detection
   resetRpgProfileCacheForTest(createEmptyRpgProfile());
   const hub = enterCityHubInWorld(directWorld, 'HUBSEED');
-  assert.equal(CITY_HUB_STATIONS.length, 6);
-  assert.equal(hub.stations.length, 6);
+  assert.equal(CITY_HUB_STATIONS.length, 7);
+  assert.equal(hub.stations.length, 7);
 
   for (const st of CITY_HUB_STATIONS) {
     assert.equal(findNearestHubStation(st.x, st.y), st.id);
@@ -497,4 +499,24 @@ test('KeyR shortcut never restarts active runs in playing/hub/paused/co-op, pres
   mockWorld.netRole = 'solo';
   handleShortcut(mockCtrl, mockState, 'KeyR');
   assert.equal(startNewRunCalls, 1, 'KeyR should allow quick retry on solo gameover');
+});
+
+test('The locker changes the class inside the Hub: weapon and health follow, and a squad keeps the class it came with', () => {
+  const bus = new EventBus<GameEvents>(3);
+  const world = new World(bus, 'LOCKER1');
+  resetRpgProfileCacheForTest(createEmptyRpgProfile());
+  enterCityHubInWorld(world, 'LOCKER1');
+  const ctrl = { fsm: new RunStateMachine(bus, 'hub'), world, getSnapshot: () => world.buildHudSnapshot('hub', false, 0), audio: { playWeaponSwitch: () => undefined } } as unknown as GameController;
+  const state = { subscribers: new Set() } as unknown as ControllerState;
+  const before = world.rpgProfile.selectedClassId;
+  const target = CLASS_CATALOG.find((c) => c.id !== before && c.startingWeapon !== CLASS_MAP[before!].startingWeapon)!;
+
+  assert.equal(selectRpgClassAction(ctrl, state, target.id), true);
+  assert.equal(world.rpgProfile.selectedClassId, target.id);
+  assert.equal(world.player.activeWeapon, target.startingWeapon);
+  assert.equal(world.player.hp, world.player.maxHp);
+
+  world.netRole = 'host';
+  assert.equal(selectRpgClassAction(ctrl, state, before!), false);
+  assert.equal(world.rpgProfile.selectedClassId, target.id);
 });

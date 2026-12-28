@@ -30,14 +30,12 @@ import {
   renderHubEmissivePass,
   renderWorldRegionEmissivePass,
 } from '../depth/hubAndRegionDeferredOverhaul';
-import { drawBossBeamTelegraphs } from '../layers/bossTelegraphsLayer';
 import { drawBossSpectacleEmissivesForWorld } from '../layers/bossSpectacleAndComboFeedback';
 import { drawCombatPhysicsEmissiveForWorld } from '../layers/combatPhysicsDebrisLayer';
 import { resolveEnemyElement, resolveSynergySurge } from '../layers/combatDynamicLights';
-import { drawMortarTelegraphs } from '../layers/combatFieldLayer';
 import { lerp, playerProjectileColor } from '../layers/drawUtils';
 import { drawLivingFloorEmissives } from '../layers/livingFloorSurfacesLayer';
-import { drawResonanteChannelRings, resolveResonanteGlowHex } from '../layers/resonantesLayer';
+import { resolveResonanteGlowHex } from '../layers/resonantesLayer';
 import { drawUnifiedTelegraphsEmissive } from '../layers/unifiedTelegraphLayer';
 import { applyBufferCamera, type BufferView } from './bufferCamera';
 
@@ -388,12 +386,9 @@ function drawWorldLiveEmissives(
     ctx.beginPath(); ctx.arc(px, py, Math.max(2.6, proj.radius * (isHeavy ? 1.55 : 1.2)), 0, Math.PI * 2); ctx.fill();
   });
 
-  // 5. Pass-B crisp diegetic telegraph sightlines & reticles
+  // 5. Pass-B danger outlines
   if (!isHub) {
-    drawMortarTelegraphs(ctx, world);
-    drawBossBeamTelegraphs(ctx, world, timeSec);
-    drawUnifiedTelegraphsEmissive(ctx, world, enemyVisualState, timeSec);
-    drawResonanteChannelRings(ctx, world, alpha);
+    drawUnifiedTelegraphsEmissive(ctx, world, enemyVisualState);
   }
   ctx.restore();
 }

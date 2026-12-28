@@ -12,13 +12,13 @@ import {
   PICKUP_ROLE_HEX,
   UI_ROLE_HEX,
 } from '../data/visualPalette';
-import { getRadioBreathTiming, RADIO_KNOCK_GAP_MS } from '../engine/audio/sfxRadioComms';
+import { getRadioBreathTiming } from '../engine/audio/sfxRadioComms';
+import { resolveSubtitlePlacement, SubtitleLine } from './hud/Subtitle';
+import { useHudMode, useScreenText } from './hud/useScreenClarity';
 import type { MobileLayoutState } from './mobile/viewportLayout';
-import { resolveRadioPlacement, SpeakerVisorSvg } from './RadioCommsOverlay';
 
 const HOLD_SKIP_MS = 550;
 const HOLD_TICK_MS = 32;
-const BAR_HEIGHTS = [5, 11, 7, 14, 9, 13, 6, 10, 4] as const;
 
 export interface SceneOverlayProps {
   controller: GameController;
@@ -29,7 +29,7 @@ export interface SceneOverlayProps {
 /**
  * Renders active Scene Director beats identically across `hybrid` and `?renderer=canvas`:
  * - Full-screen Mara's Table opening & Post-Death Wake-Up (visualPalette.ts colors)
- * - Live in-combat Act 1 Roll Call card (non-blocking, stealth Echo without glitch/breath)
+ * - Live in-combat Act 1 Roll Call as a subtitle (non-blocking, stealth Echo without glitch/breath)
  */
 export const SceneOverlay: React.FC<SceneOverlayProps> = ({
   controller,
@@ -88,6 +88,9 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
     return () => window.clearTimeout(timer);
   }, [currentLine?.id, currentLine?.speaker]);
 
+  const hudMode = useHudMode();
+  useScreenText('scene', scene.active && (scene.mode === 'fullscreen' || Boolean(currentLine) || scene.awaitingKnock));
+
   if (!scene.active) return null;
 
   const palette = getPalette('tech');
@@ -98,7 +101,6 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
   if (scene.mode === 'fullscreen') {
     const light = Math.max(0, Math.min(1, scene.lightLevel));
     const speaker = currentLine ? RADIO_SPEAKERS[currentLine.speaker] : RADIO_SPEAKERS.mara;
-    const breath = getRadioBreathTiming(speaker.id);
     const inBreathWindow = Boolean(currentLine && voiceStartedLineId !== currentLine.id);
 
     return (
@@ -157,67 +159,18 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
         </svg>
 
         {/* Dialogue plate */}
-        <div className="relative z-10 w-full max-w-[560px] min-h-[118px] flex flex-col items-center justify-end gap-3 text-center">
+        <div className="relative z-10 w-full max-w-[720px] min-h-[118px] flex flex-col items-center justify-end gap-3 text-center">
           {currentLine && (
-            <div
-              key={currentLine.id}
-              data-testid="scene-dialogue-card"
-              className="radio-comm-card y2k-cut-sm w-full px-4 py-3 border"
-              style={{
-                backgroundColor: `${palette.world}eb`,
-                borderColor: `${PICKUP_ROLE_HEX}88`,
-              }}
-            >
-              <div className="flex items-center justify-between gap-2 mb-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em]">
-                <span style={{ color: speaker.accentColor }}>
-                  {speaker.name} <span style={{ color: `${palette.ui}99` }}>// {speaker.callsign}</span>
-                </span>
-                <span className="flex items-center gap-2">
-                  {scene.knocked && (
-                    <span
-                      data-testid="scene-knock-marks"
-                      className="flex items-center gap-[3px] h-[12px]"
-                      aria-label="Respondido con dos golpes"
-                    >
-                      <span
-                        className="radio-knock-mark w-[2px] h-[9px]"
-                        style={{ backgroundColor: palette.ui, animationDelay: '0ms' }}
-                      />
-                      <span
-                        className="radio-knock-mark w-[2px] h-[9px]"
-                        style={{ backgroundColor: palette.ui, animationDelay: `${RADIO_KNOCK_GAP_MS}ms` }}
-                      />
-                    </span>
-                  )}
-                  <span className="flex items-center gap-[2px] h-[14px]" aria-hidden="true">
-                    {BAR_HEIGHTS.map((h, i) => {
-                      const barClass = inBreathWindow
-                        ? breath.breathes
-                          ? 'radio-comm-bar-inhale'
-                          : 'radio-comm-bar-flat'
-                        : 'radio-comm-bar';
-                      const barStyle: React.CSSProperties = inBreathWindow
-                        ? breath.breathes
-                          ? ({
-                              height: h,
-                              backgroundColor: speaker.accentColor,
-                              animationDelay: `${breath.startMs}ms`,
-                              '--radio-inhale-ms': `${breath.durationMs}ms`,
-                            } as React.CSSProperties)
-                          : { height: h, backgroundColor: speaker.accentColor }
-                        : { height: h, backgroundColor: speaker.accentColor, animationDelay: `${i * -130}ms` };
-                      return <span key={i} className={`${barClass} w-[2px]`} style={barStyle} />;
-                    })}
-                  </span>
-                </span>
-              </div>
-              <p
-                data-testid="scene-dialogue-text"
-                className="font-mono text-sm sm:text-[15px] leading-relaxed text-left"
-                style={{ color: UI_ROLE_HEX }}
-              >
-                {currentLine.text}
-              </p>
+            <div key={currentLine.id} data-testid="scene-dialogue-card" className="w-full">
+              <SubtitleLine
+                name={speaker.name}
+                color={speaker.accentColor}
+                text={currentLine.text}
+                speaker={speaker.id}
+                inBreath={inBreathWindow}
+                knockMarksTestId={scene.knocked ? 'scene-knock-marks' : null}
+                textTestId="scene-dialogue-text"
+              />
             </div>
           )}
 
@@ -278,7 +231,7 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
         data-testid="scene-rollcall-silence"
         data-scene-id={scene.sceneId ?? ''}
         className="pointer-events-none fixed z-10 select-none"
-        style={resolveRadioPlacement(mobileLayout)}
+        style={resolveSubtitlePlacement(mobileLayout, hudMode)}
       >
         {mobileLayout.isTouchMode && (
           <button
@@ -308,8 +261,6 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
   const speaker = line ? RADIO_SPEAKERS[line.speaker] : RADIO_SPEAKERS.kael;
   const accentColor = stealthEcho ? UI_ROLE_HEX : speaker.accentColor;
   const displayName = stealthEcho ? 'CANAL' : speaker.name;
-  const displayCallsign = stealthEcho ? '---' : speaker.callsign;
-  const breath = getRadioBreathTiming(speaker.id);
   const inBreathWindow = Boolean(line && voiceStartedLineId !== line.id);
 
   return (
@@ -323,64 +274,21 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
       data-knocked={scene.knocked ? 'true' : 'false'}
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed z-10 select-none flex flex-col gap-1"
-      style={resolveRadioPlacement(mobileLayout)}
+      className="pointer-events-none fixed z-10 select-none flex flex-col items-center gap-2"
+      style={resolveSubtitlePlacement(mobileLayout, hudMode)}
     >
-      <div className="flex items-start gap-1.5">
+      <div className="flex items-center justify-center gap-2">
         {line && (
-          <div
+          <SubtitleLine
             key={line.id}
-            className="radio-comm-card y2k-cut-sm relative flex-1 min-w-0 overflow-hidden px-1.5 py-1 border bg-[#090b10]/92"
-            style={{ borderColor: accentColor }}
-          >
-            <SpeakerVisorSvg speaker={line.speaker} accent={accentColor} stealth={stealthEcho} />
-            <div className="flex items-center justify-between gap-2 h-[14px] font-mono text-[10px] font-bold uppercase tracking-wider">
-              <span className="truncate" style={{ color: accentColor }}>
-                {displayName} <span style={{ color: `${palette.ui}88` }}>// {displayCallsign}</span>
-              </span>
-              <span className="flex items-center gap-1.5 shrink-0">
-                {scene.knocked && (
-                  <span
-                    data-testid="scene-knock-marks"
-                    className="flex items-center gap-[3px] h-[12px]"
-                    aria-label="Respondido con dos golpes"
-                  >
-                    <span
-                      className="radio-knock-mark w-[2px] h-[9px]"
-                      style={{ backgroundColor: palette.ui, animationDelay: '0ms' }}
-                    />
-                    <span
-                      className="radio-knock-mark w-[2px] h-[9px]"
-                      style={{ backgroundColor: palette.ui, animationDelay: `${RADIO_KNOCK_GAP_MS}ms` }}
-                    />
-                  </span>
-                )}
-                <span className="flex items-center gap-[2px] h-[14px]" aria-hidden="true">
-                  {BAR_HEIGHTS.map((h, i) => {
-                    const barClass = inBreathWindow
-                      ? breath.breathes
-                        ? 'radio-comm-bar-inhale'
-                        : 'radio-comm-bar-flat'
-                      : 'radio-comm-bar';
-                    const barStyle: React.CSSProperties = inBreathWindow
-                      ? breath.breathes
-                        ? ({
-                            height: h,
-                            backgroundColor: accentColor,
-                            animationDelay: `${breath.startMs}ms`,
-                            '--radio-inhale-ms': `${breath.durationMs}ms`,
-                          } as React.CSSProperties)
-                        : { height: h, backgroundColor: accentColor }
-                      : { height: h, backgroundColor: accentColor, animationDelay: `${i * -130}ms` };
-                    return <span key={i} className={`${barClass} w-[2px]`} style={barStyle} />;
-                  })}
-                </span>
-              </span>
-            </div>
-            <p data-testid="scene-dialogue-text" className="radio-comm-text font-mono text-[11px] leading-[13px]" style={{ color: UI_ROLE_HEX }}>
-              {line.text}
-            </p>
-          </div>
+            name={displayName}
+            color={accentColor}
+            text={line.text}
+            speaker={line.speaker}
+            inBreath={inBreathWindow}
+            knockMarksTestId={scene.knocked ? 'scene-knock-marks' : null}
+            textTestId="scene-dialogue-text"
+          />
         )}
 
         {scene.awaitingKnock && (
@@ -419,7 +327,7 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
           onPointerUp={cancelHoldSkip}
           onPointerCancel={cancelHoldSkip}
           onPointerLeave={cancelHoldSkip}
-          className="pointer-events-auto self-start y2k-cut-sm px-2 py-0.5 border bg-[#090b10]/88 font-mono text-[9px] uppercase tracking-wider"
+          className="pointer-events-auto y2k-cut-sm px-2 py-0.5 border bg-[#090b10]/88 font-mono text-[9px] uppercase tracking-wider"
           style={{ borderColor: `${palette.ui}55`, color: `${palette.ui}bb` }}
         >
           Mantén para omitir {skipHoldProgress > 0 ? `${Math.round(skipHoldProgress * 100)}%` : ''}

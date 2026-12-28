@@ -19,7 +19,7 @@ import { EventBus } from '../engine/EventBus';
 import { SnapshotDeltaDecoder, SnapshotDeltaEncoder } from '../engine/net/netSnapshotCodec';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
-import { drawResonanteChannelRings, resolveResonanteGlowHex } from '../renderer/layers/resonantesLayer';
+import { resolveResonanteGlowHex } from '../renderer/layers/resonantesLayer';
 import { updateCollisionSystem } from './CollisionSystem';
 import { updateEnemyAISystem } from './EnemyAISystem';
 import { buildDirectedEncounterPlan, spawnDirectedEncounter } from './encounterDirector';
@@ -78,23 +78,6 @@ function texts(world: World): Array<{ text: string; category: string }> {
   return out;
 }
 
-/** Records every stroke/fill colour and arc radius a draw call uses. */
-function recordDraw(draw: (ctx: CanvasRenderingContext2D) => void): { colors: Set<string>; radii: number[]; points: number } {
-  const log = { colors: new Set<string>(), radii: [] as number[], points: 0 };
-  const ctx = new Proxy({}, {
-    get: (_t, prop) => (...args: number[]) => {
-      if (prop === 'arc') log.radii.push(args[2]);
-      if (prop === 'lineTo') log.points += 1;
-    },
-    set: (_t, prop, value) => {
-      if (prop === 'fillStyle' || prop === 'strokeStyle') log.colors.add(String(value));
-      return true;
-    },
-  }) as unknown as CanvasRenderingContext2D;
-  draw(ctx);
-  return log;
-}
-
 test('1) Repetidor: full 1.6s T3 channel, 125px / 1 HP blast, and one single interrupt through the shared T3 path', () => {
   const cfg = RESONANTE_PARAMS.repetidor;
   const world = makeWorld('REP-1');
@@ -106,7 +89,7 @@ test('1) Repetidor: full 1.6s T3 channel, 125px / 1 HP blast, and one single int
   assert.equal(isEnemyChannelingT3(e), true);
   assert.equal(e.telegraphTier, 'T3');
   assert.equal(e.verbState?.channelDuration, 1.6, 'the tier window must not clamp the channel');
-  assert.ok(texts(world).some((t) => RESONANTE_PHRASES.resonante_repetidor.includes(t.text) && t.category === 'warning'));
+  assert.ok(texts(world).some((t) => RESONANTE_PHRASES.resonante_repetidor.includes(t.text) && t.category === 'voice'));
 
   // Uninterrupted: 1.6s later it hits whoever is inside 125px, once, for 1 HP
   e.x = world.player.x + cfg.blastRadiusPx - 1;
@@ -174,7 +157,7 @@ test('2) Portavoz: persistent, damageable lure until < 135px or hurt; then a loc
   assert.equal(luring(e), true, 'the lure never expires by itself');
   assert.equal(e.attackState, 'idle');
   assert.ok(e.x - world.player.x >= cfg.revealRangePx, 'it never reveals itself by walking in');
-  assert.ok(texts(world).every((t) => t.category === 'warning'));
+  assert.ok(texts(world).every((t) => t.category === 'voice'));
 
   // Proximity reveals it and locks the lunge angle
   world.floatingTexts.clear();
@@ -182,7 +165,7 @@ test('2) Portavoz: persistent, damageable lure until < 135px or hurt; then a loc
   step(world);
   assert.equal(luring(e), false);
   assert.equal(feints, 1);
-  assert.ok(texts(world).some((t) => t.text === PORTAVOZ_REVEAL_TEXT && t.category === 'warning'));
+  assert.ok(texts(world).some((t) => t.text === PORTAVOZ_REVEAL_TEXT && t.category === 'voice'));
   assert.deepEqual([e.telegraphTier, e.telegraphDuration, e.damageAmount], ['T1', 0.5, 1]);
   const telegraph = collectEnemyEncounterVisualState(world).telegraphs.find((t) => t.enemyId === e.id);
   assert.deepEqual([telegraph?.tier, telegraph?.radius, telegraph?.color], ['T1', cfg.lungeDistancePx, PLAYER_THREAT_HEX]);
@@ -264,12 +247,10 @@ test('3) Co-op: lure, channel, phrases, reveal and blast reach the guest identic
   assert.ok(Math.abs((mirrored(rep).verbState?.channelTimer ?? 0) - rep.verbState!.channelTimer!) < 0.02);
   assert.equal(mirrored(rep).verbState?.channelDuration, 1.6);
 
-  // Same tells on both sides: threat rings inside the real radius, cyan/violet flicker, crimson once revealed
+  // Same tells on both sides: one mark on the real blast area, cyan/violet flicker, crimson once revealed
   for (const world of [host, guest]) {
-    const rings = recordDraw((ctx) => drawResonanteChannelRings(ctx, world, 1));
-    assert.deepEqual([...rings.colors], [PLAYER_THREAT_HEX]);
-    assert.equal(rings.radii.length, 4);
-    assert.equal(Math.max(...rings.radii), 125);
+    const marks = collectEnemyEncounterVisualState(world).telegraphs.filter((t) => t.enemyId === rep.id);
+    assert.deepEqual(marks.map((t) => [t.shape, t.radius, t.color]), [['circle', 125, PLAYER_THREAT_HEX]]);
     const p = world.enemies.find((x) => x.id === por.id)!;
     const glows = Array.from({ length: 400 }, (_, i) => resolveResonanteGlowHex(p, i * 0.05));
     assert.deepEqual(new Set(glows), new Set([ELEMENTAL_LIGHT_HEX.frost, ELEMENTAL_LIGHT_HEX.void]));

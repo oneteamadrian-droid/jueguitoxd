@@ -2,6 +2,7 @@ import type { FloatingTextEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { FEEL } from '../../data/feel';
 import { getPalette } from '../../data/visualPalette';
+import { areDamageNumbersVisible, getHudMode, getScreenTextOwner } from '../../systems/screenClarity';
 import { INK } from './drawUtils';
 
 export interface FloatingTextView {
@@ -83,12 +84,54 @@ function drawPlate(
   ctx.fillText(ft.text, cx, baseline, maxWidth);
 }
 
+const VOICE_FONT_PX = 14;
+
+/** Words said in the room: plain, over whoever says them, without a plate. */
+function drawVoice(ctx: CanvasRenderingContext2D, ft: FloatingTextEntity): void {
+  const ratio = Math.max(0, ft.life / ft.maxLife);
+  ctx.globalAlpha = Math.min(1, ratio * 3.2);
+  ctx.font = fontOf(VOICE_FONT_PX);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4;
+  ctx.strokeText(ft.text, ft.x, ft.y);
+  ctx.fillStyle = ft.color;
+  ctx.fillText(ft.text, ft.x, ft.y);
+}
+
+/**
+ * The clean HUD. In a fight there is one line of text at most: the newest voice in the room, and only while no
+ * subtitle or prompt holds the line. Once the room is quiet, rewards and the current callout come back.
+ */
+function drawCleanFloatingTexts(ctx: CanvasRenderingContext2D, world: World): void {
+  const fighting = world.livingEnemyCount() > 0;
+  const numbers = areDamageNumbersVisible();
+  const lineIsFree = getScreenTextOwner() === null;
+  let line: FloatingTextEntity | null = null;
+  ctx.save();
+  ctx.textAlign = 'center';
+  world.floatingTexts.forEachActive((ft) => {
+    if (ft.category === 'damage') {
+      if (numbers && /\d/.test(ft.text)) drawWorldText(ctx, ft);
+    } else if (ft.category === 'reward') {
+      if (!fighting) drawWorldText(ctx, ft);
+    } else if (lineIsFree && !ft.queued && (ft.category === 'voice' || (!fighting && ft.category === 'callout'))) {
+      if (!line || ft.life > line.life) line = ft;
+    }
+  });
+  if (line) drawVoice(ctx, line);
+  ctx.restore();
+}
+
 /**
  * Floating texts by category, drawn back to front: rewards, damage, the callout lane, then warnings.
  * Must be called inside the camera transform; the lane and the warnings are laid out in screen
  * space, so a warning raised off-screen is pulled to the nearest visible edge.
  */
 export function drawFloatingTexts(ctx: CanvasRenderingContext2D, world: World, view: FloatingTextView): void {
+  if (getHudMode() === 'clean') {
+    drawCleanFloatingTexts(ctx, world);
+    return;
+  }
   let callout: FloatingTextEntity | null = null;
   const warnings: FloatingTextEntity[] = [];
 
@@ -99,7 +142,7 @@ export function drawFloatingTexts(ctx: CanvasRenderingContext2D, world: World, v
   });
   world.floatingTexts.forEachActive((ft) => {
     if (ft.category === 'damage') drawWorldText(ctx, ft);
-    else if (ft.category === 'warning') warnings.push(ft);
+    else if (ft.category === 'warning' || ft.category === 'voice') warnings.push(ft);
     else if (ft.category === 'callout' && !ft.queued) callout = ft;
   });
 

@@ -1,12 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import type { HudSnapshot } from '../core/types';
-import { HITSTOP_SCALE_OPTIONS, SHAKE_SCALE_OPTIONS, type HitstopScale, type ShakeScale } from '../data/feel';
-import { GRAPHICS_QUALITY_OPTIONS, type BloomQuality, type GraphicsQualitySetting } from '../data/visualPalette';
-import type { RendererBackendId } from '../renderer/rendererContract';
 import { registerModalNav } from '../engine/input/gamepadNavigation';
-import { getReduceMotionPreference, setReduceMotionPreference } from '../systems/atmosphereAndCamera';
-import { resetOnboardingProgress } from '../systems/diegeticOnboarding';
-import { RendererSettingsControl } from './RendererSettingsControl';
+import { getReduceMotionPreference } from '../systems/atmosphereAndCamera';
 import { ShareSeedButton } from './ShareSeedButton';
 
 interface StatusModalProps {
@@ -16,18 +11,9 @@ interface StatusModalProps {
   onRestart: () => void;
   onReturnToHub?: () => void;
   onReturnToTitle: () => void;
-  onOpenCustomizer: () => void;
   onOpenCodex: () => void;
-  onSetShakeScale: (scale: ShakeScale) => void;
-  onSetHitstopScale?: (scale: HitstopScale) => void;
-  onSetLowQualityLighting?: (enabled: boolean) => void;
-  onSetBloomQuality?: (quality: BloomQuality) => void;
-  onSetGraphicsQuality?: (quality: GraphicsQualitySetting) => void;
-  onSetRendererBackend?: (backend: RendererBackendId) => void;
-  onSetMasterVolume?: (volume: number) => void;
-  onSetMusicVolume?: (volume: number) => void;
-  onSetSfxVolume?: (volume: number) => void;
-  onResetOnboarding?: () => void;
+  /** The shared settings panel, shown while paused. */
+  settings: React.ReactNode;
 }
 
 export const StatusModal: React.FC<StatusModalProps> = ({
@@ -37,18 +23,8 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   onRestart,
   onReturnToHub,
   onReturnToTitle,
-  onOpenCustomizer,
   onOpenCodex,
-  onSetShakeScale,
-  onSetHitstopScale,
-  onSetLowQualityLighting,
-  onSetBloomQuality,
-  onSetGraphicsQuality,
-  onSetRendererBackend,
-  onSetMasterVolume,
-  onSetMusicVolume,
-  onSetSfxVolume,
-  onResetOnboarding,
+  settings,
 }) => {
   const isGameOver = hud.phase === 'gameover';
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -60,19 +36,11 @@ export const StatusModal: React.FC<StatusModalProps> = ({
     getContainer: () => cardRef.current,
     onClose: () => { if (!isGameOver) onResumeRef.current(); },
   }), [isGameOver]);
-  const [reduceMotion, setReduceMotion] = useState<boolean>(() => getReduceMotionPreference());
   // The panel lets the hero hit the floor first (`HERO_FALL_SEC`). It already works while it is not visible.
   useEffect(() => {
     if (!isGameOver || getReduceMotionPreference()) return;
     backdropRef.current?.animate?.([{ opacity: 0 }, { opacity: 0, offset: 0.75 }, { opacity: 1 }], { duration: 1200 });
   }, [isGameOver]);
-  const [guidesReset, setGuidesReset] = useState<boolean>(false);
-  const toggleReduceMotion = (): void => setReduceMotion(setReduceMotionPreference(!reduceMotion));
-  const handleResetOnboarding = (): void => {
-    if (onResetOnboarding) onResetOnboarding();
-    else resetOnboardingProgress();
-    setGuidesReset(true);
-  };
   const canSaveAndExit = !isGameOver && hud.multiplayerMode === 'solo' && Boolean(hud.stageMinimap) && Boolean(onSaveAndExit);
   const roomHasLivingEnemies = hud.enemiesRemaining > 0 && !hud.roomCleared;
 
@@ -149,230 +117,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
           </div>
         )}
 
-        {!isGameOver && (
-          <div className="mb-4 bg-[#08090c] border border-[#3a3e47] p-2.5 space-y-2.5">
-            {(onSetMasterVolume || onSetMusicVolume || onSetSfxVolume) && (
-              <div className="space-y-1.5 pb-1.5 border-b border-[#23262f]">
-                <div className="y2k-label text-[9px] text-[#c9973e]">AUDIO // MEZCLA COMERCIAL</div>
-                {onSetMasterVolume && (
-                  <label className="block">
-                    <div className="flex items-center justify-between text-[9px] font-mono mb-0.5">
-                      <span className="text-[#9b968a]">MASTER</span>
-                      <span className="font-bold text-[#e5dfd2]">{Math.round((hud.masterVolume ?? 0.85) * 100)}%</span>
-                    </div>
-                    <input
-                      type="range" min={0} max={100} step={5} aria-label="Volumen Master"
-                      data-testid="master-volume-slider"
-                      value={Math.round((hud.masterVolume ?? 0.85) * 100)}
-                      onChange={(e) => onSetMasterVolume(Number(e.target.value) / 100)}
-                      className="w-full accent-[#c9973e] cursor-pointer"
-                    />
-                  </label>
-                )}
-                {onSetMusicVolume && (
-                  <label className="block">
-                    <div className="flex items-center justify-between text-[9px] font-mono mb-0.5">
-                      <span className="text-[#9b968a]">MÚSICA</span>
-                      <span className="font-bold text-[#e5dfd2]">{Math.round((hud.musicVolume ?? 0.75) * 100)}%</span>
-                    </div>
-                    <input
-                      type="range" min={0} max={100} step={5} aria-label="Volumen de Música"
-                      data-testid="music-volume-slider"
-                      value={Math.round((hud.musicVolume ?? 0.75) * 100)}
-                      onChange={(e) => onSetMusicVolume(Number(e.target.value) / 100)}
-                      className="w-full accent-[#c9973e] cursor-pointer"
-                    />
-                  </label>
-                )}
-                {onSetSfxVolume && (
-                  <label className="block">
-                    <div className="flex items-center justify-between text-[9px] font-mono mb-0.5">
-                      <span className="text-[#9b968a]">SFX / COMBATE</span>
-                      <span className="font-bold text-[#e5dfd2]">{Math.round((hud.sfxVolume ?? 0.9) * 100)}%</span>
-                    </div>
-                    <input
-                      type="range" min={0} max={100} step={5} aria-label="Volumen de Efectos SFX"
-                      data-testid="sfx-volume-slider"
-                      value={Math.round((hud.sfxVolume ?? 0.9) * 100)}
-                      onChange={(e) => onSetSfxVolume(Number(e.target.value) / 100)}
-                      className="w-full accent-[#c9973e] cursor-pointer"
-                    />
-                  </label>
-                )}
-              </div>
-            )}
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="y2k-label text-[9px] text-[#9b968a]">CÁMARA, SACUDIDA Y HÁPTICA</span>
-                <span className="text-[10px] font-mono font-bold text-[#c9973e]">
-                  {Math.round(hud.shakeScale * 100)}%
-                </span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={5}
-                aria-label="Intensidad de sacudida de pantalla"
-                data-testid="shake-scale-slider"
-                value={Math.round(hud.shakeScale * 100)}
-                onChange={(e) => onSetShakeScale(Number(e.target.value) / 100)}
-                className="w-full accent-[#c9973e] mb-1.5 cursor-pointer"
-              />
-              <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Sacudida de Pantalla">
-                {SHAKE_SCALE_OPTIONS.map((opt) => {
-                  const active = Math.abs(hud.shakeScale - opt.value) < 0.001;
-                  return (
-                    <button
-                      key={opt.label}
-                      type="button"
-                      data-testid={`shake-scale-${opt.label.toLowerCase()}`}
-                      aria-pressed={active}
-                      onClick={() => onSetShakeScale(opt.value)}
-                      className={`y2k-cut-sm min-h-[30px] font-mono text-[11px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]'
-                          : 'bg-[#12141a] hover:bg-[#1b1e26] border-[#3a3e47] text-[#9b968a] hover:text-[#e5dfd2]'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {onSetHitstopScale && (
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="y2k-label text-[9px] text-[#9b968a]">HIT STOP (IMPACTO)</span>
-                  <span className="text-[10px] font-mono font-bold text-[#c9973e]">
-                    {Math.round(hud.hitstopScale * 100)}%
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Intensidad de Hit Stop">
-                  {HITSTOP_SCALE_OPTIONS.map((opt) => {
-                    const active = hud.hitstopScale === opt.value;
-                    return (
-                      <button
-                        key={opt.label}
-                        type="button"
-                        data-testid={`hitstop-scale-${opt.label.replace('%', '')}`}
-                        aria-pressed={active}
-                        onClick={() => onSetHitstopScale(opt.value)}
-                        className={`y2k-cut-sm min-h-[30px] font-mono text-[11px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]'
-                            : 'bg-[#12141a] hover:bg-[#1b1e26] border-[#3a3e47] text-[#9b968a] hover:text-[#e5dfd2]'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {onSetLowQualityLighting && (
-              <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#23262f]">
-                <span className="y2k-label text-[9px] text-[#9b968a]">ILUMINACIÓN 2D</span>
-                <button
-                  type="button"
-                  data-testid="low-quality-lighting-toggle"
-                  aria-pressed={!hud.lowQualityLighting}
-                  onClick={() => onSetLowQualityLighting(!hud.lowQualityLighting)}
-                  className={`y2k-cut-sm px-3 min-h-[30px] font-mono text-[11px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
-                    !hud.lowQualityLighting
-                      ? 'bg-[#102623] border-[#2ea893] text-[#34d399]'
-                      : 'bg-[#12141a] border-[#3a3e47] text-[#9b968a]'
-                  }`}
-                >
-                  {hud.lowQualityLighting ? 'BAJA (OFF)' : 'ALTA (ON)'}
-                </button>
-              </div>
-            )}
-
-            {(onSetGraphicsQuality || onSetBloomQuality) && (
-              <div className="pt-1 border-t border-[#23262f]">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="y2k-label text-[9px] text-[#9b968a]">CALIDAD GRÁFICA</span>
-                  <span className="text-[10px] font-mono font-bold text-[#c9973e] uppercase">
-                    {(hud.graphicsQuality ?? hud.bloomQuality) === 'auto'
-                      ? 'AUTOMÁTICO'
-                      : (hud.graphicsQuality ?? hud.bloomQuality).toUpperCase()}
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="group" aria-label="Calidad Gráfica">
-                  {GRAPHICS_QUALITY_OPTIONS.map((opt) => {
-                    const currentQuality = hud.graphicsQuality ?? hud.bloomQuality;
-                    const active = currentQuality === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        data-testid={`graphics-quality-${opt.value}`}
-                        aria-pressed={active}
-                        onClick={() => {
-                          if (onSetGraphicsQuality) onSetGraphicsQuality(opt.value);
-                          else if (opt.value !== 'auto') onSetBloomQuality?.(opt.value);
-                        }}
-                        className={`y2k-cut-sm min-h-[30px] font-mono text-[11px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]'
-                            : 'bg-[#12141a] hover:bg-[#1b1e26] border-[#3a3e47] text-[#9b968a] hover:text-[#e5dfd2]'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {onSetRendererBackend && (
-              <RendererSettingsControl
-                diagnostics={hud.rendererDiagnostics}
-                onSelectBackend={onSetRendererBackend}
-              />
-            )}
-
-            <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#23262f]">
-              <span className="y2k-label text-[9px] text-[#9b968a]">REDUCIR MOVIMIENTO</span>
-              <button
-                type="button"
-                data-testid="reduce-motion-toggle"
-                aria-pressed={reduceMotion}
-                onClick={toggleReduceMotion}
-                className={`y2k-cut-sm px-3 min-h-[30px] font-mono text-[11px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
-                  reduceMotion
-                    ? 'bg-[#211b10] border-[#c9973e] text-[#fde047]'
-                    : 'bg-[#12141a] border-[#3a3e47] text-[#9b968a]'
-                }`}
-              >
-                {reduceMotion ? 'ACTIVO (ON)' : 'NORMAL (OFF)'}
-              </button>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#23262f]">
-              <span className="y2k-label text-[9px] text-[#9b968a]">GUÍAS DIEGÉTICAS</span>
-              <button
-                type="button"
-                data-testid="reset-onboarding-button"
-                onClick={handleResetOnboarding}
-                className={`y2k-cut-sm px-3 min-h-[30px] font-mono text-[11px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
-                  guidesReset
-                    ? 'bg-[#102623] border-[#2ea893] text-[#34d399]'
-                    : 'bg-[#12141a] hover:bg-[#1b1e26] border-[#c89b54]/70 text-[#e5dfd2]'
-                }`}
-              >
-                {guidesReset ? '✓ REINICIADAS' : 'REINICIAR'}
-              </button>
-            </div>
-          </div>
-        )}
+        {!isGameOver && <div className="mb-4">{settings}</div>}
 
         <div className="flex flex-col gap-2">
           {!isGameOver && (
@@ -400,16 +145,6 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                   Se reanudará al inicio de esta sala
                 </span>
               )}
-            </button>
-          )}
-
-          {!isGameOver && (
-            <button
-              type="button"
-              onClick={onOpenCustomizer}
-              className="y2k-btn-ghost w-full min-h-[44px] border-[#c9973e]/75 font-mono text-xs font-bold uppercase tracking-[0.14em] cursor-pointer"
-            >
-              Personalizar Personaje
             </button>
           )}
 

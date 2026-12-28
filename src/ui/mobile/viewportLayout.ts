@@ -1,7 +1,6 @@
 export type ViewportMode = 'desktop' | 'mobile-landscape' | 'mobile-portrait';
 export type ViewportOrientation = 'landscape' | 'portrait';
 export type TouchOverride = 'auto' | 'force-on' | 'force-off';
-export type TitleLayoutMode = 'landscape-compact' | 'desktop-two-col' | 'stacked';
 
 export interface ViewportSignals {
   readonly width: number;
@@ -32,7 +31,6 @@ export interface MobileLayoutState {
   readonly orientation: ViewportOrientation;
   readonly isTouchMode: boolean;
   readonly mode: ViewportMode;
-  readonly titleLayoutMode: TitleLayoutMode;
   readonly isMobileCompactHud: boolean;
   readonly isLowHeightOverlay: boolean;
   readonly hudTopBarHeightPx: number;
@@ -88,19 +86,6 @@ export function parseTouchOverride(search: string): TouchOverride {
   if (raw === '1') return 'force-on';
   if (raw === '0') return 'force-off';
   return 'auto';
-}
-
-/**
- * Classifies the title screen layout matching the CSS media queries in `mobileLayout.css`.
- */
-export function computeTitleLayoutMode(width: number, height: number): TitleLayoutMode {
-  if (height <= LOW_HEIGHT_OVERLAY_MAX_PX && width >= 560) {
-    return 'landscape-compact';
-  }
-  if (width >= 960 && height > LOW_HEIGHT_OVERLAY_MAX_PX) {
-    return 'desktop-two-col';
-  }
-  return 'stacked';
 }
 
 /**
@@ -329,7 +314,6 @@ export function computeMobileLayout(signals: ViewportSignals): MobileLayoutState
   const height = Math.max(240, Math.round(signals.height));
   const orientation: ViewportOrientation = width > height ? 'landscape' : 'portrait';
   const isLowHeightOverlay = height <= LOW_HEIGHT_OVERLAY_MAX_PX;
-  const titleLayoutMode = computeTitleLayoutMode(width, height);
 
   let isTouchMode = false;
   if (signals.touchOverride === 'force-on') {
@@ -369,7 +353,6 @@ export function computeMobileLayout(signals: ViewportSignals): MobileLayoutState
     orientation,
     isTouchMode,
     mode,
-    titleLayoutMode,
     isMobileCompactHud,
     isLowHeightOverlay,
     hudTopBarHeightPx,

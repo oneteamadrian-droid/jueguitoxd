@@ -1,118 +1,42 @@
 /**
- * Unified 3-Tier Accessible Diegetic Telegraph & Enemy Clarity Layer (Canvas 2D):
- * Two-pass rendering:
- * - Pass A (`drawUnifiedTelegraphsGround`, BEFORE Y-sorted actors): ultra-subtle danger floor
- *   halos (alpha <= 0.14), elite aura perimeters, and Phase Stalker / Prismatic Link floor cues.
- * - Pass B (`drawUnifiedTelegraphsEmissive`, AFTER dramaticLightingLayer): crisp additive thin
- *   (1.0-1.8px) laser sightlines, converging lock-on rings, T3 channel rings, and final 0.16s
- *   impact-lock flashes — zero diagonal hatching, zero thick yellow/black hazard borders.
+ * The one mark of every danger (Canvas 2D). The collector says what area hurts and when; this layer draws it.
+ * - `drawUnifiedTelegraphsGround`: floor pass, BEFORE the Y-sorted actors.
+ * - `drawUnifiedTelegraphsEmissive`: outline pass, AFTER dramaticLightingLayer.
+ * - `drawUnifiedEnemyOverlays`: shields, tethers and echoes on top of the bodies.
+ * An attack that needs a mark goes through the collector. Never draw a second one from another layer.
  */
 import type { World } from '../../core/World';
 import { TELEGRAPH_TIERS } from '../../data/telegraphRules';
+import { ELEMENTAL_LIGHT_HEX, PLAYER_THREAT_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
+import { getHudMode } from '../../systems/screenClarity';
 import type { EnemyEncounterVisualSnapshot, UnifiedTelegraphVisual } from '../../systems/telegraphSystem';
 import {
-  drawDiegeticCircleEmissiveRim,
-  drawDiegeticCircleGroundHalo,
-  drawDiegeticConeEmissiveRim,
-  drawDiegeticConeGroundHalo,
-  drawDiegeticLineEmissiveSightline,
-  drawDiegeticLineGroundHalo,
-  drawDiegeticT3ChannelEmissive,
+  type DangerShape,
+  drawClosingRing,
+  drawDangerFloor,
+  drawDangerOutline,
   isImpactLockFlashActive,
 } from './diegeticTelegraphPrimitives';
-import { INK } from './drawUtils';
-import { drawCrosshairBrackets } from './sigilArt';
 
-function drawTelegraphGroundHalo(ctx: CanvasRenderingContext2D, t: UnifiedTelegraphVisual, overlapCount = 1): void {
-  const spec = TELEGRAPH_TIERS[t.tier];
-  const primary = t.color ?? spec.primaryColor;
-  const progress = Math.max(0, Math.min(1, t.progress));
+const DEFAULT_CONE_HALF_RAD = 1;
+const DEFAULT_LANE_PX = 10;
 
-  if (t.tier === 'T3') {
-    drawDiegeticCircleGroundHalo(ctx, t.x, t.y, t.radius * 0.92, progress, primary, false, overlapCount);
-    return;
+function toDangerShape(t: UnifiedTelegraphVisual): DangerShape {
+  if (t.shape === 'circle' || t.shape === 'ring') return { kind: 'circle', x: t.x, y: t.y, radius: t.radius };
+  if (t.shape === 'arc' || t.shape === 'cone') {
+    return { kind: 'cone', x: t.x, y: t.y, radius: t.radius, angle: t.angle, halfAngle: t.coneHalfAngle ?? DEFAULT_CONE_HALF_RAD };
   }
-
-  const heavy = t.tier === 'T2';
-  if (t.shape === 'circle') {
-    drawDiegeticCircleGroundHalo(ctx, t.x, t.y, t.radius, progress, primary, heavy, overlapCount);
-  } else if (t.shape === 'arc') {
-    const half = t.coneHalfAngle ?? (heavy ? 1.1 : 1.0);
-    drawDiegeticConeGroundHalo(
-      ctx,
-      t.x,
-      t.y,
-      t.radius,
-      t.angle - half,
-      t.angle + half,
-      progress,
-      primary,
-      heavy,
-      overlapCount,
-    );
-  } else {
-    const tx = t.targetX ?? t.x + Math.cos(t.angle) * t.radius;
-    const ty = t.targetY ?? t.y + Math.sin(t.angle) * t.radius;
-    const bandW = t.width ?? (heavy ? 24 : 12);
-    drawDiegeticLineGroundHalo(ctx, t.x, t.y, tx, ty, bandW, progress, primary, heavy, overlapCount);
-  }
+  return {
+    kind: 'line', x1: t.x, y1: t.y,
+    x2: t.targetX ?? t.x + Math.cos(t.angle) * t.radius,
+    y2: t.targetY ?? t.y + Math.sin(t.angle) * t.radius,
+    width: t.width ?? DEFAULT_LANE_PX,
+  };
 }
 
-function drawTelegraphEmissiveCue(
-  ctx: CanvasRenderingContext2D,
-  t: UnifiedTelegraphVisual,
-  pulseClock: number,
-): void {
-  const spec = TELEGRAPH_TIERS[t.tier];
-  const primary = t.color ?? spec.primaryColor;
-  const progress = Math.max(0, Math.min(1, t.progress));
-
-  if (t.tier === 'T3') {
-    drawDiegeticT3ChannelEmissive(ctx, t.x, t.y, t.radius, progress, primary, spec.secondaryColor, pulseClock);
-    return;
-  }
-
-  const heavy = t.tier === 'T2';
-  const lockFlash = isImpactLockFlashActive(t.remainingSec, t.lockInActive, progress);
-  const accent = heavy ? '#fbbf24' : spec.secondaryColor;
-
-  if (t.shape === 'circle') {
-    drawDiegeticCircleEmissiveRim(ctx, t.x, t.y, t.radius, progress, primary, accent, heavy, lockFlash, !heavy);
-  } else if (t.shape === 'arc') {
-    const half = t.coneHalfAngle ?? (heavy ? 1.1 : 1.0);
-    drawDiegeticConeEmissiveRim(
-      ctx,
-      t.x,
-      t.y,
-      t.radius,
-      t.angle - half,
-      t.angle + half,
-      progress,
-      primary,
-      accent,
-      heavy,
-      lockFlash,
-      !heavy,
-    );
-  } else {
-    const tx = t.targetX ?? t.x + Math.cos(t.angle) * t.radius;
-    const ty = t.targetY ?? t.y + Math.sin(t.angle) * t.radius;
-    const bandW = t.width ?? (heavy ? 24 : 8);
-    drawDiegeticLineEmissiveSightline(
-      ctx,
-      t.x,
-      t.y,
-      tx,
-      ty,
-      bandW,
-      progress,
-      primary,
-      accent,
-      heavy,
-      lockFlash,
-      !heavy,
-    );
-  }
+/** Marks an area that will hurt. Channels to interrupt and arrivals are only a ring. */
+function threatensArea(t: UnifiedTelegraphVisual): boolean {
+  return !t.arrival && !(t.tier === 'T3' && t.shape === 'ring');
 }
 
 /** Pass A helper: draws only the overlap-damped ground halos (alpha <= 0.14). */
@@ -120,9 +44,11 @@ export function drawUnifiedTelegraphsGroundUnderlay(
   ctx: CanvasRenderingContext2D,
   snapshot: EnemyEncounterVisualSnapshot,
 ): void {
-  const count = snapshot.telegraphs.length;
-  for (let i = 0; i < count; i++) {
-    drawTelegraphGroundHalo(ctx, snapshot.telegraphs[i], count);
+  let count = 0;
+  for (const t of snapshot.telegraphs) if (threatensArea(t)) count += 1;
+  for (const t of snapshot.telegraphs) {
+    if (!threatensArea(t)) continue;
+    drawDangerFloor(ctx, toDangerShape(t), t.progress, t.color ?? TELEGRAPH_TIERS[t.tier].primaryColor, t.tier === 'T2', count);
   }
 }
 
@@ -131,7 +57,6 @@ export function drawUnifiedTelegraphsGround(
   ctx: CanvasRenderingContext2D,
   world: World,
   snapshot: EnemyEncounterVisualSnapshot,
-  _pulseClock: number,
 ): void {
   // 1. Coordinated Vanguard 180px command aura & Gravity Anchor 220px pull zone
   for (let i = 0; i < snapshot.eliteAffixes.length; i++) {
@@ -155,19 +80,15 @@ export function drawUnifiedTelegraphsGround(
     const trail = e.verbState?.phaseTrail;
     if (e.dying || !trail || trail.length < 2) continue;
     ctx.save();
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 1.4;
-    ctx.setLineDash([6, 5]);
-    ctx.globalAlpha = 0.58;
+    ctx.strokeStyle = PLAYER_THREAT_HEX;
+    ctx.lineWidth = 1.2;
+    ctx.globalAlpha = 0.42;
     ctx.beginPath();
     ctx.moveTo(trail[0].x, trail[0].y);
     for (let k = 1; k < trail.length; k++) {
       ctx.lineTo(trail[k].x, trail[k].y);
     }
     ctx.stroke();
-    ctx.setLineDash([]);
-    const end = trail[trail.length - 1];
-    drawCrosshairBrackets(ctx, end.x, end.y, e.radius + 7, '#e11d48', 1.4);
     ctx.restore();
   }
 
@@ -186,16 +107,10 @@ export function drawUnifiedTelegraphsGround(
     ctx.lineTo(rp.bx, rp.by);
     ctx.lineTo(rp.x2, rp.y2);
     ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#fde047';
-    ctx.globalAlpha = 0.75;
-    ctx.beginPath();
-    ctx.arc(rp.bx, rp.by, 3.2, 0, Math.PI * 2);
-    ctx.fill();
     ctx.restore();
   }
 
-  // 4. Unified T1 / T2 / T3 Ground Danger Halos (alpha <= 0.14)
+  // 4. Threatened floor
   drawUnifiedTelegraphsGroundUnderlay(ctx, snapshot);
 }
 
@@ -204,50 +119,26 @@ export function drawUnifiedTelegraphsEmissive(
   ctx: CanvasRenderingContext2D,
   world: World,
   snapshot: EnemyEncounterVisualSnapshot,
-  pulseClock: number,
 ): void {
-  for (let i = 0; i < snapshot.telegraphs.length; i++) {
-    drawTelegraphEmissiveCue(ctx, snapshot.telegraphs[i], pulseClock);
+  for (const t of snapshot.telegraphs) {
+    const color = t.color ?? TELEGRAPH_TIERS[t.tier].primaryColor;
+    if (t.arrival) drawClosingRing(ctx, t.x, t.y, t.radius, t.progress, UI_ROLE_HEX, 1);
+    else if (!threatensArea(t)) drawClosingRing(ctx, t.x, t.y, t.radius, t.progress, color, 2);
+    else {
+      const locked = isImpactLockFlashActive(t.remainingSec, t.lockInActive, t.progress);
+      drawDangerOutline(ctx, toDangerShape(t), t.progress, color, t.tier === 'T2', locked);
+    }
   }
 
-  // Incoming multi-wave reinforcement spawn reticles (0.9s ground + emissive cue in hybrid & Canvas2D)
-  const pendingWaves = world.encounter.pendingWaveTelegraphs ?? [];
-  for (let i = 0; i < pendingWaves.length; i++) {
-    const sp = pendingWaves[i];
-    const progress = Math.max(0, Math.min(1, 1 - sp.timer / Math.max(0.01, sp.maxTimer)));
-    const outerR = (sp.isElite ? 36 : 28) * (1.28 - progress * 0.42);
-    const col = sp.isElite ? '#f43f5e' : '#fbbf24';
+  // Null Sentinel rings drain mana and heat the gun, but take no health: they never wear the threat colour
+  for (const r of world.runtime.nullRings) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = 0.55 + progress * 0.4;
-    drawCrosshairBrackets(ctx, sp.x, sp.y, Math.max(12, outerR), col, sp.isElite ? 1.8 : 1.4);
-    ctx.strokeStyle = sp.isElite ? '#fde047' : '#38bdf8';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(sp.x, sp.y, Math.max(4, (sp.isElite ? 20 : 14) * (1 - progress * 0.65)), 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // Null Sentinel expanding dash-throughable energy rings (crisp emissive double hairline)
-  const rings = world.runtime.nullRings;
-  for (let i = 0; i < rings.length; i++) {
-    const r = rings[i];
-    const fade = Math.max(0.28, 1 - r.radius / Math.max(1, r.maxRadius));
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = fade * 0.85;
-    ctx.strokeStyle = '#6366f1';
-    ctx.lineWidth = 1.8;
-    ctx.setLineDash([10, 5]);
+    ctx.globalAlpha = Math.max(0.35, 1 - r.radius / Math.max(1, r.maxRadius));
+    ctx.strokeStyle = ELEMENTAL_LIGHT_HEX.void;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = '#22d3ee';
-    ctx.lineWidth = 1.1;
-    ctx.setLineDash([]);
-    ctx.beginPath();
-    ctx.arc(r.x, r.y, Math.max(4, r.radius - 2.5), 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
@@ -348,7 +239,8 @@ export function drawUnifiedEnemyOverlays(
     ctx.restore();
   }
 
-  // 4. Crisp Rule-Affix Elite Badges & Exposed (+50%) Markers
+  // 4. Rule-affix badges are written notes: they belong to the full HUD
+  if (getHudMode() === 'clean') return;
   for (let i = 0; i < snapshot.eliteAffixes.length; i++) {
     const af = snapshot.eliteAffixes[i];
     const tag = `${af.glyph} ${af.shortTag}`;
@@ -366,20 +258,6 @@ export function drawUnifiedEnemyOverlays(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(tag, af.x, ty + 6.8);
-    ctx.restore();
-  }
-
-  for (let i = 0; i < world.enemies.length; i++) {
-    const e = world.enemies[i];
-    if (e.dying || (e.verbState?.exposedTimer ?? 0) <= 0) continue;
-    ctx.save();
-    ctx.font = '800 9px "JetBrains Mono", ui-monospace, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#fde047';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.6;
-    ctx.strokeText('+50% EXPUESTO', e.x, e.y - e.radius - 24);
-    ctx.fillText('+50% EXPUESTO', e.x, e.y - e.radius - 24);
     ctx.restore();
   }
 }

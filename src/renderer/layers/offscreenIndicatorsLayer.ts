@@ -1,5 +1,6 @@
 import type { World } from '../../core/World';
 import type { Camera } from '../../engine/Camera';
+import { getHudMode } from '../../systems/screenClarity';
 import { INK } from './drawUtils';
 
 export interface OffscreenIndicator {
@@ -155,7 +156,12 @@ export function drawOffscreenIndicators(
   viewportHeight: number,
   pulseClock: number,
 ): void {
-  const indicators = computeOffscreenIndicators(world, camera, viewportWidth, viewportHeight);
+  // The clean HUD points only at a shot that is coming, the boss, the way out, and the last one still hiding
+  const clean = getHudMode() === 'clean';
+  const lastOneHiding = world.livingEnemyCount() === 1;
+  const indicators = computeOffscreenIndicators(world, camera, viewportWidth, viewportHeight).filter(
+    (ind) => !clean || ind.urgent || ind.kind === 'boss' || ind.kind === 'exit' || lastOneHiding,
+  );
   if (indicators.length === 0) return;
 
   ctx.save();
@@ -202,6 +208,7 @@ export function drawOffscreenIndicators(
     ctx.restore();
 
     // Subtle compact micro-tag for Exit portal or Urgent sniper/mortar telegraph
+    if (clean) continue;
     if (ind.kind === 'exit') {
       ctx.font = '700 9px "JetBrains Mono", ui-monospace, monospace';
       ctx.textAlign = 'center';

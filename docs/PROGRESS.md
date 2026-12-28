@@ -2,11 +2,11 @@
 
 ## Retomar aquí
 
-- **Hecho:** dirección nueva del juego decidida (27 dic 2026) y escrita en [docs/design](design/). Forma de trabajo en la skill `atem-echoes`.
-- **Sigue:** entrega 1 de [ROADMAP.md](ROADMAP.md), la pantalla limpia. Nada de ella está empezado.
-- **Punto de partida observado** (sala 4, nivel 1): el HUD ocupa siete zonas. Al ocultarlo siguen en el mundo corchetes, rombos, círculos y líneas de apuntado de tres colores, además del rótulo «Presión de recursos» sobre el personaje.
+- **Hecho:** entrega 1 de [ROADMAP.md](ROADMAP.md), la pantalla limpia. HUD casi vacío por defecto (el completo queda en Ajustes), una sola marca por ataque, voces como subtítulos, título en la mesa de Mara y Taquilla en el Hub con clase, equipo y aspecto.
+- **Sigue:** entrega 2, la prueba medida de dibujar una sala en GPU con PixiJS. Es una rama de prueba y no se fusiona.
+- **Sin comprobar jugando:** nadie ha visto aún el título, la Taquilla ni el HUD limpio en pantalla, tampoco en móvil. Falta una partida cooperativa con las marcas nuevas.
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 0 de 3 entregas.
+- **Contador de consolidación:** 1 de 3 entregas.
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 
@@ -26,6 +26,7 @@ Al cerrar un PR se reescribe esta sección, no se amplía.
 | 5d | Hybrid GPU upload reduction & adaptive quality | Done | #109 | Normals at 0.5×, emissive & combat mask at 0.35× (`20.74 -> 12.40 MB/frame`, `-40.2%` at 1920×1080 High, DPR 1, verified on AMD Radeon 780M hardware GPU with 0 WebGL errors & 0 per-frame allocs); "Automático" default quality with 3-tier adaptive controller (vsync-safe step-up, 20 s oscillation lock, unified with `atmosphereWeather` `degradeTier`); clean filter/texture teardown eliminating all 3 Pixi bound-texture warnings on canvas fallback |
 | 5e | Smaller actors | Done | #110 | Shared actor scale 0.88 × 0.78 → 0.7 × 0.66 after the owner still found the cast too big; hit radii and balance unchanged; protagonist redesign proposals waiting on the owner |
 | 5f | New hero body | Done | #111 | Compact line soldier replaces the old hero (big helmet, heavy boots and gauntlet, no thin limbs); same saved ids for helmets, back gear, shoulders and colours; armoury menu, sets and perk slots come next |
+| E1 | Clean screen | In review | #113 | Near-empty combat HUD with a full setting, one mark per attack, subtitles for every voice, Mara's table as the title, class, gear and looks in the Hub locker |
 
 Lo que sigue ya no usa esta numeración: ver las entregas de [ROADMAP.md](ROADMAP.md).
 

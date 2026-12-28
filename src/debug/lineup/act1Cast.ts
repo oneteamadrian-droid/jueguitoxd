@@ -19,7 +19,6 @@ import { drawSinglePlayer } from '../../renderer/layers/actorsLayer';
 import { drawEchoNamesLayer } from '../../renderer/layers/echoNamesLayer';
 import { drawSingleEnemy } from '../../renderer/layers/enemiesLayer';
 import { drawWeaponChargeIndicator } from '../../renderer/layers/exoticProjectilesLayer';
-import { drawResonanteChannelRings } from '../../renderer/layers/resonantesLayer';
 import { drawSquadAlly } from '../../renderer/layers/squadAllyLayer';
 import type { PoseState } from '../../renderer/figures/figurePose';
 import { FALLEN_ECHO_ARCHETYPES } from '../../systems/fallenEchoSystem';
@@ -204,7 +203,6 @@ function enemy(
       world.player.x = x + Math.cos(FACING_RAD) * LOOK_DISTANCE_PX;
       world.player.y = y + Math.sin(FACING_RAD) * LOOK_DISTANCE_PX;
       drawSingleEnemy(ctx, world, e, 1, clock);
-      drawResonanteChannelRings(ctx, world, 1);
       drawEchoNamesLayer(ctx, world, 1, clock);
     },
   };

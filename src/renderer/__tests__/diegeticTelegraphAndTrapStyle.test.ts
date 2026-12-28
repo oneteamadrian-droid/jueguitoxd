@@ -35,8 +35,8 @@ test('Diegetic telegraph ground fill alpha stays <= 0.16 and split pass handles 
 
   const world = new World(new EventBus<GameEvents>(4), 'DIEGETIC-TEST');
   const emptySnap: EnemyEncounterVisualSnapshot = { telegraphs: [], directionalShields: [], tethers: [], eliteAffixes: [], channels: [] };
-  drawUnifiedTelegraphsGround(ctx, world, emptySnap, 0.5);
-  drawUnifiedTelegraphsEmissive(ctx, world, emptySnap, 0.5);
+  drawUnifiedTelegraphsGround(ctx, world, emptySnap);
+  drawUnifiedTelegraphsEmissive(ctx, world, emptySnap);
 
   const overlappingSnap: EnemyEncounterVisualSnapshot = {
     ...emptySnap,
@@ -47,8 +47,8 @@ test('Diegetic telegraph ground fill alpha stays <= 0.16 and split pass handles 
       { id: 4, enemyId: 4, tier: 'T3', shape: 'circle', x: 210, y: 190, radius: 52, angle: 0, progress: 0.4, remainingSec: 0.6, durationSec: 1.0, lockInActive: false, interruptible: true },
     ],
   };
-  drawUnifiedTelegraphsGround(ctx, world, overlappingSnap, 1.2);
+  drawUnifiedTelegraphsGround(ctx, world, overlappingSnap);
   assert.ok(recordedAlphas.length >= 4);
   for (const a of recordedAlphas) assert.ok(a <= 0.16, `Ground fill alpha ${a} exceeded 0.16 cap`);
-  drawUnifiedTelegraphsEmissive(ctx, world, overlappingSnap, 1.2);
+  drawUnifiedTelegraphsEmissive(ctx, world, overlappingSnap);
 });

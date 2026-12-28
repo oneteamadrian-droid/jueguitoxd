@@ -9,7 +9,7 @@ import { createEnemy } from '../../entities/Enemy';
 import { SeededRng } from '../../engine/SeededRng';
 import { hasPaintedFigure } from '../atlas/enemyBodies';
 import { BIOME_CINEMATIC_GRADING } from '../hybrid/cinematicAtmosphereFilter';
-import { computeDiegeticGroundAlpha, MAX_TELEGRAPH_GROUND_ALPHA } from '../layers/diegeticTelegraphPrimitives';
+import { computeDiegeticGroundFillAlpha, DIEGETIC_TELEGRAPH_LIMITS } from '../layers/diegeticTelegraphPrimitives';
 import { BIOME_LIGHTING_PROFILES, computeEffectiveDarknessAlpha } from '../layers/dramaticLightingLayer';
 import { drawArticulatedBody } from '../layers/enemyArticulatedLayer';
 import { HERO_SHADOW_UMBRA_OPACITY } from '../layers/shadowOcclusion2D';
@@ -48,8 +48,8 @@ test('diegetic telegraph ground alpha stays <= 0.14 across progress/overlaps and
   for (const heavy of [false, true]) {
     for (const overlap of [1, 2, 4, 6]) {
       for (const progress of [0, 0.25, 0.5, 0.85, 1]) {
-        const a = computeDiegeticGroundAlpha(progress, heavy, overlap);
-        assert.ok(a > 0 && a <= MAX_TELEGRAPH_GROUND_ALPHA && a <= 0.15, `Unexpected alpha ${a}`);
+        const a = computeDiegeticGroundFillAlpha(progress, heavy, overlap);
+        assert.ok(a > 0 && a <= DIEGETIC_TELEGRAPH_LIMITS.maxGroundFillAlpha && a <= 0.15, `Unexpected alpha ${a}`);
       }
     }
   }
@@ -70,9 +70,9 @@ test('diegetic telegraph ground alpha stays <= 0.14 across progress/overlaps and
   };
   assert.doesNotThrow(() => {
     drawUnifiedTelegraphsGroundUnderlay(ctx, emptySnap);
-    drawUnifiedTelegraphsGround(ctx, world, emptySnap, 1.0);
+    drawUnifiedTelegraphsGround(ctx, world, emptySnap);
     drawUnifiedTelegraphsGroundUnderlay(ctx, busySnap);
-    drawUnifiedTelegraphsGround(ctx, world, busySnap, 1.5);
+    drawUnifiedTelegraphsGround(ctx, world, busySnap);
   });
 });
 

@@ -4,7 +4,7 @@ import { COOP_SCALING, MAX_PLAYERS, PLAYER_SLOT_COLORS } from '../core/config';
 import { extractSquadLoadoutSnapshot } from '../core/rpg/squadLoadout';
 import { setPlatformRichPresence } from '../core/platform/platformBridge';
 import { registerModalNav } from '../engine/input/gamepadNavigation';
-import type { CharacterAppearance, RoomSummary } from '../core/types';
+import type { CharacterAppearance, HudRpgSnapshot, RoomSummary } from '../core/types';
 import {
   loadSavedServerAddress,
   parseServerAddress,
@@ -13,6 +13,7 @@ import {
   type MultiplayerLobbyState,
 } from '../engine/MultiplayerClient';
 import type { ServerConnectionUiStatus } from './LanServerPanel';
+import { ClassSelectorPanel } from './rpg/ClassSelectorPanel';
 import { LobbyCrucibleControls, LobbyCrucibleSeedStrip } from './LobbyCrucibleControls';
 
 const NAME_KEY = 'jueguitoxd.playerName';
@@ -21,6 +22,7 @@ interface MultiplayerLobbyProps {
   controller: GameController;
   appearance: CharacterAppearance;
   seed: string;
+  rpg?: HudRpgSnapshot;
   onClose: () => void;
 }
 
@@ -32,7 +34,7 @@ function loadName(): string {
   }
 }
 
-export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, appearance, seed, onClose }) => {
+export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, appearance, seed, rpg, onClose }) => {
   const net = controller.net;
   const [lobby, setLobby] = useState<MultiplayerLobbyState>(net.getState());
   const [name, setName] = useState<string>(() => loadName());
@@ -256,6 +258,13 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
             {lobby.error && (
               <div role="alert" className="mb-3 border border-[#d92638] bg-[#210b10] text-[#e5dfd2] text-xs font-mono px-3 py-2">
                 {lobby.error}
+              </div>
+            )}
+
+            {/* The class travels with the join message, so it is chosen before entering a room */}
+            {!inRoom && (
+              <div className="mb-3">
+                <ClassSelectorPanel rpg={rpg} onSelectClass={(classId) => controller.selectRpgClass(classId)} />
               </div>
             )}
 

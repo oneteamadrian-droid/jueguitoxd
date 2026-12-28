@@ -5,7 +5,6 @@ import type { RunSavePreview } from '../core/save/runSaveTypes';
 
 export interface ResumeRunBannerProps {
   preview: RunSavePreview;
-  compact?: boolean;
   onResume: () => void;
   onDiscard?: () => void;
 }
@@ -23,7 +22,6 @@ function formatRunDuration(seconds: number): string {
 
 export const ResumeRunBanner: React.FC<ResumeRunBannerProps> = ({
   preview,
-  compact = false,
   onResume,
   onDiscard,
 }) => {
@@ -35,9 +33,7 @@ export const ResumeRunBanner: React.FC<ResumeRunBannerProps> = ({
   return (
     <div
       data-testid="resume-run-banner"
-      className={`y2k-cut-sm w-full border border-[#2ea893] bg-[#0b1917]/95 text-left ${
-        compact ? 'px-2.5 py-2' : 'px-3 py-2.5'
-      }`}
+      className="y2k-cut-sm w-full border border-[#2ea893] bg-[#0b1917]/95 text-left px-2.5 py-2"
     >
       <div className="flex items-center justify-between gap-2 mb-1">
         <span className="y2k-label text-[9px] font-bold text-[#34d399]">
@@ -65,9 +61,7 @@ export const ResumeRunBanner: React.FC<ResumeRunBannerProps> = ({
         type="button"
         data-testid="resume-run-button"
         onClick={onResume}
-        className={`y2k-btn-primary w-full font-display font-bold uppercase tracking-[0.14em] cursor-pointer ${
-          compact ? 'min-h-[38px] text-xs px-2.5' : 'min-h-[46px] text-base px-3'
-        }`}
+        className="y2k-btn-primary w-full font-display font-bold uppercase tracking-[0.14em] cursor-pointer min-h-[44px] text-xs px-2.5"
       >
         ▶ Reanudar Expedición
       </button>

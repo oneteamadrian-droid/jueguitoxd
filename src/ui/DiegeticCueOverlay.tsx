@@ -10,6 +10,8 @@ import {
 export interface DiegeticCueOverlayProps {
   cue: HudOnboardingCueSnapshot | null | undefined;
   inputMode: InputGlyphMode;
+  /** Set by the clean HUD: written in the line of the subtitles, without a pill. */
+  plainStyle?: React.CSSProperties;
 }
 
 const ACCENT_CLASSES: Record<HudOnboardingCueSnapshot['accent'], { border: string; badge: string; text: string }> = {
@@ -39,12 +41,20 @@ const ACCENT_CLASSES: Record<HudOnboardingCueSnapshot['accent'], { border: strin
  * Non-blocking diegetic micro-cue floating cleanly above the Action Dock.
  * Zero modal backdrop, zero input blocking, live PC / Gamepad / Touch glyph.
  */
-export const DiegeticCueOverlay: React.FC<DiegeticCueOverlayProps> = React.memo(({ cue, inputMode }) => {
+export const DiegeticCueOverlay: React.FC<DiegeticCueOverlayProps> = React.memo(({ cue, inputMode, plainStyle }) => {
   if (!cue) return null;
   const def = DIEGETIC_ONBOARDING_CUE_MAP[cue.id];
   const palette = ACCENT_CLASSES[cue.accent];
   const liveText = def ? formatCueTextForInput(def, inputMode) : cue.text;
   const showLeadingGlyph = cue.glyphToken === 'HEAVY';
+
+  if (plainStyle) {
+    return (
+      <div data-testid="diegetic-cue-overlay" data-cue-id={cue.id} role="status" aria-live="polite" className="fixed" style={plainStyle}>
+        <p className={`subtitle-line m-0 text-center text-[15px] sm:text-[17px] ${palette.text}`}>{liveText}</p>
+      </div>
+    );
+  }
 
   return (
     <div

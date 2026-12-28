@@ -70,14 +70,18 @@ export function selectRpgClassAction(
   state: ControllerState,
   classId: RpgClassId,
 ): boolean {
+  // In a squad the host already knows the class each player came with.
+  if (ctrl.fsm.is('hub') && ctrl.world.netRole !== 'solo') return false;
   const next = selectRpgClass(ctrl.world.rpgProfile, classId);
   ctrl.world.rpgProfile = updateCachedRpgProfile(next);
-  if (ctrl.fsm.is('title')) {
+  if (ctrl.fsm.is('title') || ctrl.fsm.is('hub')) {
     for (const p of ctrl.world.players) {
       applyClassStartingLoadout(p, next);
       applyEquipmentStartingLoadout(p, next);
       syncRpgBonusesToPlayer(p, next);
       p.buildSnapshot = computeBuildCombatSnapshot(p, next);
+      p.hp = p.trailHp = p.maxHp;
+      p.mana = p.maxMana;
       clearSlotProcCooldowns(ctrl.world.runtime.procContext, p.slot);
     }
   }

@@ -11,9 +11,10 @@ const RECYCLE_PRIORITY: Readonly<Record<FloatingTextCategory, number>> = {
   damage: 1,
   callout: 2,
   warning: 3,
+  voice: 4,
 };
 
-/** When the pool is saturated, rewards are recycled first and warnings last. */
+/** When the pool is saturated, rewards are recycled first and voices last. */
 export function getFloatingTextRecyclePriority(ft: FloatingTextEntity): number {
   return RECYCLE_PRIORITY[ft.category];
 }

@@ -2,15 +2,16 @@ import React, { useState } from 'react';
 import type { FriendChallenge } from '../core/challenge';
 import { CONTEXT_LOSS_NOTICE_TEXT } from '../core/controller/controllerContextLoss';
 import type { GameController } from '../core/GameController';
-import type { Profile } from '../core/profile';
+import { dailyKey, type Profile } from '../core/profile';
 import type { HudSnapshot } from '../core/types';
 import { Act1LetterOverlay } from './Act1LetterOverlay';
 import { BossIntroOverlay } from './BossIntroOverlay';
 import { BuildInspectorDrawer, type InspectorMainTab } from './BuildInspectorDrawer';
-import { CharacterCustomizer } from './CharacterCustomizer';
 import { CodexModal } from './CodexModal';
 import { CoopEndModal, CoopMenu, SquadHud, Toast } from './CoopOverlays';
 import { GameHud } from './GameHud';
+import { isHudInCombat } from './hud/CleanHud';
+import { useHudMode, useScreenText } from './hud/useScreenClarity';
 import { HubOverlayHud } from './hub/HubOverlayHud';
 import { IntroSplash } from './IntroSplash';
 import type { MobileLayoutState } from './mobile/viewportLayout';
@@ -19,9 +20,9 @@ import { OfflineIndicator } from './PWAInstallButton';
 import { RadioCommsOverlay } from './RadioCommsOverlay';
 import { SceneOverlay } from './SceneOverlay';
 import { BlacksmithForgeModal } from './rpg/BlacksmithForgeModal';
-import { TitleEquipmentModal } from './rpg/EquipmentPaperDollTab';
 import { NarrativeEventModal } from './rpg/NarrativeEventModal';
 import { RunRouteMapModal } from './rpg/RunRouteMapModal';
+import { SettingsPanel } from './SettingsPanel';
 import { StatusModal } from './StatusModal';
 import { TitleOverlay } from './TitleOverlay';
 import { TouchControls } from './TouchControls';
@@ -35,9 +36,7 @@ export interface AppOverlaysHostProps {
   mobileLayout: MobileLayoutState;
   isTouchMode: boolean;
   showIntro: boolean;
-  showCustomizer: boolean;
   showCodex: boolean;
-  showTitleEquipment: boolean;
   showBlacksmith: boolean;
   showLobby: boolean;
   inRoom: boolean;
@@ -48,11 +47,7 @@ export interface AppOverlaysHostProps {
   routeMapVisible: boolean;
   worldMapOverlay?: React.ReactNode;
   onFinishIntro: () => void;
-  onCloseTitleOverlays: () => void;
-  onClearChallenge: () => void;
-  onSetShowCustomizer: (v: boolean) => void;
   onSetShowCodex: (v: boolean) => void;
-  onSetShowTitleEquipment: (v: boolean) => void;
   onSetShowBlacksmith: (v: boolean) => void;
   onSetShowLobby: (v: boolean) => void;
   onSetShowBuildDrawer: (v: boolean) => void;
@@ -70,9 +65,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
   mobileLayout,
   isTouchMode,
   showIntro,
-  showCustomizer,
   showCodex,
-  showTitleEquipment,
   showBlacksmith,
   showLobby,
   inRoom,
@@ -83,11 +76,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
   routeMapVisible,
   worldMapOverlay,
   onFinishIntro,
-  onCloseTitleOverlays,
-  onClearChallenge,
-  onSetShowCustomizer,
   onSetShowCodex,
-  onSetShowTitleEquipment,
   onSetShowBlacksmith,
   onSetShowLobby,
   onSetShowBuildDrawer,
@@ -108,46 +97,24 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
   const [sceneHoldsRadio, setSceneHoldsRadio] = useState(false);
   const radioCanTransmit = Boolean(
     (isPlaying || isHub) && !showIntro && !sceneHoldsRadio && !hubModalOpen && !menuOpen && !buildDrawerVisible && !routeMapVisible &&
-    !worldMapOverlay && !showBlacksmith && !showCustomizer && !showCodex && !hud?.decisions?.activeModal,
+    !worldMapOverlay && !showBlacksmith && !showCodex && !hud?.decisions?.activeModal && !hud?.act1Letter,
   );
+  const hudMode = useHudMode();
+  // In a clean fight a notice waits for the line like everybody else.
+  const cleanFight = hudMode === 'clean' && hud !== null && isHudInCombat(hud);
+  const noticeHasLine = useScreenText('notice', cleanFight && toast !== null);
 
   return (
     <>
       {showIntro && <IntroSplash onFinish={onFinishIntro} />}
 
-      {!showIntro && hud?.phase === 'title' && !lobbyOpen && (
+      {!showIntro && controller && hud?.phase === 'title' && !lobbyOpen && (
         <TitleOverlay
-          seed={hud.seed}
-          bestScore={hud.bestScore}
+          hud={hud}
+          controller={controller}
           challenge={challenge}
-          appearance={hud.appearance}
-          rpg={hud.rpg}
-          isTouchDevice={isTouchMode}
-          onStart={(seed) => { onCloseTitleOverlays(); controller?.enterCityHub(seed); }}
-          onResumeRun={() => { onCloseTitleOverlays(); controller?.resumeSuspendedRun(); }}
-          onDiscardSave={() => controller?.discardSuspendedRun()}
-          onRerollSeed={() => { onClearChallenge(); return controller?.rerollSeed() ?? hud.seed; }}
-          onSeedChange={(seed) => controller?.setSeed(seed)}
-          onOpenCustomizer={() => onSetShowCustomizer(true)}
-          onOpenCodex={() => onSetShowCodex(true)}
+          runsPlayed={profile.runs}
           onOpenMultiplayer={() => onSetShowLobby(true)}
-          onStartDaily={() => { onCloseTitleOverlays(); onClearChallenge(); controller?.startDailyChallenge(); }}
-          onAllocateAttribute={(attr) => controller?.allocateRpgAttribute(attr)}
-          onSelectClass={(classId) => controller?.selectRpgClass(classId)}
-          onOpenEquipment={() => onSetShowTitleEquipment(true)}
-          onOpenBlacksmith={() => onSetShowBlacksmith(true)}
-          profile={profile}
-          dailySeedCode={controller?.getDailySeed() ?? ''}
-        />
-      )}
-
-      {!showIntro && hud?.phase === 'title' && showTitleEquipment && hud.rpg?.equipment && (
-        <TitleEquipmentModal
-          equipment={hud.rpg.equipment}
-          onEquipGear={(uid, slot) => controller?.equipRpgGear(uid, slot)}
-          onUnequipGear={(slot) => controller?.unequipRpgGear(slot)}
-          onOpenBlacksmith={() => { onSetShowTitleEquipment(false); onSetShowBlacksmith(true); }}
-          onClose={() => onSetShowTitleEquipment(false)}
         />
       )}
 
@@ -156,6 +123,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
           controller={controller}
           appearance={hud.appearance}
           seed={hud.seed}
+          rpg={hud.rpg}
           onClose={() => onSetShowLobby(false)}
         />
       )}
@@ -182,17 +150,18 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
           onMelee={() => controller?.triggerMelee()}
           onAbility={() => controller?.triggerAbility()}
           onClassSkill={() => controller?.triggerClassSkill()}
-          onOpenAltar={() => controller?.openBonusAltar()}
-          onSpinGashapon={() => controller?.spinGashapon()}
-          onStartChallenge={() => controller?.startChallengeWaves()}
-          onOpenNpc={() => controller?.openRoomNpc()}
-          onInteractWeaponDrop={() => controller?.interactWeaponDrop()}
-          onOpenNarrativeEvent={() => controller?.openNarrativeEvent()}
-          onTransmuteCommons={() => controller?.transmuteCommonRelics()}
+          promptActions={{
+            onOpenAltar: () => controller?.openBonusAltar(),
+            onSpinGashapon: () => controller?.spinGashapon(),
+            onStartChallenge: () => controller?.startChallengeWaves(),
+            onOpenNpc: () => controller?.openRoomNpc(),
+            onInteractWeaponDrop: () => controller?.interactWeaponDrop(),
+            onOpenNarrativeEvent: () => controller?.openNarrativeEvent(),
+            onTransmuteCommons: () => controller?.transmuteCommonRelics(),
+          }}
           onToggleMute={() => controller?.toggleMute()}
           onToggleMusicMute={() => controller?.toggleMusicMute()}
           onPause={() => controller?.pause()}
-          onRestart={() => controller?.retryExpedition()}
           onDecisionAction={(action) => controller?.handleDecisionAction(action)}
         />
       )}
@@ -229,6 +198,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
           hud={hud}
           controller={controller}
           isTouchMode={isTouchMode}
+          dailyBest={profile.daily[dailyKey()] ?? 0}
           onOpenBlacksmith={() => onSetShowBlacksmith(true)}
           onOpenBuildDrawer={onToggleBuildDrawer}
           onOpenCodex={() => onSetShowCodex(true)}
@@ -238,7 +208,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
         />
       )}
 
-      {hud && (hud.phase === 'playing' || hud.phase === 'upgrade' || isHub) && (
+      {hud && (hud.phase === 'playing' || hud.phase === 'upgrade' || isHub) && !cleanFight && (
         <SquadHud hud={hud} compactMobile={mobileLayout.isMobileCompactHud} />
       )}
 
@@ -357,7 +327,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
         />
       )}
 
-      {hud && !isSquadRun && (hud.phase === 'paused' || hud.phase === 'gameover') && !showCustomizer && !showCodex && (
+      {hud && !isSquadRun && (hud.phase === 'paused' || hud.phase === 'gameover') && !showCodex && (
         <StatusModal
           hud={hud}
           onResume={() => controller?.resume()}
@@ -365,26 +335,8 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
           onRestart={() => controller?.retryExpedition()}
           onReturnToHub={() => controller?.returnToCityHub()}
           onReturnToTitle={() => controller?.returnToTitle()}
-          onOpenCustomizer={() => onSetShowCustomizer(true)}
           onOpenCodex={() => onSetShowCodex(true)}
-          onSetShakeScale={(scale) => controller?.setShakeScale(scale)}
-          onSetHitstopScale={(scale) => controller?.setHitstopScale(scale)}
-          onSetLowQualityLighting={(low) => controller?.setLowQualityLighting(low)}
-          onSetBloomQuality={(quality) => controller?.setBloomQuality(quality)}
-          onSetGraphicsQuality={(quality) => controller?.setGraphicsQuality(quality)}
-          onSetRendererBackend={(backend) => { void controller?.setRendererBackend(backend); }}
-          onSetMasterVolume={(volume) => controller?.setMasterVolume(volume)}
-          onSetMusicVolume={(volume) => controller?.setMusicVolume(volume)}
-          onSetSfxVolume={(volume) => controller?.setSfxVolume(volume)}
-          onResetOnboarding={() => controller?.handleDecisionAction({ kind: 'reset_onboarding' })}
-        />
-      )}
-
-      {hud && showCustomizer && (
-        <CharacterCustomizer
-          appearance={hud.appearance}
-          onChange={(next) => controller?.setCharacterAppearance(next)}
-          onClose={() => onSetShowCustomizer(false)}
+          settings={controller && <SettingsPanel hud={hud} controller={controller} />}
         />
       )}
 
@@ -403,7 +355,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
         </div>
       )}
 
-      <Toast text={toast} />
+      <Toast text={cleanFight && !noticeHasLine ? null : toast} />
       <OfflineIndicator />
     </>
   );

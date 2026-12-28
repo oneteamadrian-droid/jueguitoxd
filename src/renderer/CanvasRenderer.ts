@@ -33,6 +33,7 @@ import {
 } from './layers/canvasWorldPass';
 import { createCombatPhysicsDebrisState, resetCombatPhysicsDebrisState } from './layers/combatPhysicsDebrisLayer';
 import { createEmptyCoopAndBossVisualState, type CoopAndBossVisualState } from './layers/coopAndBossLayer';
+import { createHeroGaugeState } from './layers/heroGaugeLayer';
 import { buildDynamicLightsSnapshot, createDynamicLightPool } from './layers/lightingLayer';
 import { clearLivingFloorRoomCache, createLivingFloorSurfacesState } from './layers/livingFloorSurfacesLayer';
 import { createDramaticLightmapState, disposeDramaticLightmapState } from './layers/dramaticLightingLayer';
@@ -90,6 +91,7 @@ export class CanvasRenderer implements IGameRenderer {
     combatPhysicsState: createCombatPhysicsDebrisState(),
     cameraChoreography: createCombatCameraChoreographyState(),
     bossSpectacle: createBossSpectacleState(),
+    heroGauge: createHeroGaugeState(),
     cameraView: null,
     activeDeployableLinks: [],
     enemyVisualState: {

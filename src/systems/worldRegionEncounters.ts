@@ -77,7 +77,7 @@ export function triggerRegionEncounterZone(
 
   const compId = world.rngs.ai.pick(zone.squadPool);
   const maxUnits = Math.max(4, Math.min(10, Math.round(zone.budget / 2.2) + (world.playerCount - 1) * 2));
-  const plan = spawnDirectedEncounter(world, Math.max(2, sector.biomeIndex + 2), {
+  spawnDirectedEncounter(world, Math.max(2, sector.biomeIndex + 2), {
     compositionId: compId,
     extraElites: (zone.isElite ? 1 : 0) + getRiskPactExtraElites(world),
   });
@@ -116,15 +116,6 @@ export function triggerRegionEncounterZone(
     maybeInjectRivalHunterElite(world, sector.biomeIndex >= 1 ? 'sector_c' : 'sector_b');
   }
   maybeSpawnRiftHeraldInZone(world, sector, zone);
-
-  world.spawnFloatingText(
-    zone.x + zone.width * 0.5,
-    zone.y + zone.height * 0.5 - 28,
-    zone.isElite ? `★ ÉLITE: ${plan.composition.name.toUpperCase()}` : `⚔ ${plan.composition.name.toUpperCase()}`,
-    zone.isElite ? '#c084fc' : '#fbbf24',
-    zone.isElite ? 'warning' : 'callout',
-    1.18,
-  );
 }
 
 export function resolveRegionEncounterCleared(

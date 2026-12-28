@@ -6,10 +6,7 @@
 import type { World } from '../../core/World';
 import type { EnemyEncounterVisualSnapshot } from '../../systems/telegraphSystem';
 import { drawQueuedSilhouettes, type LiveEntry } from '../atlas/actorFrameQueue';
-import { drawBossBeamTelegraphs } from '../layers/bossTelegraphsLayer';
-import { drawMortarTelegraphs } from '../layers/combatFieldLayer';
 import { lerp } from '../layers/drawUtils';
-import { drawResonanteChannelRings } from '../layers/resonantesLayer';
 import { drawUnifiedTelegraphsEmissive } from '../layers/unifiedTelegraphLayer';
 import { applyBufferCamera, type BufferView } from './bufferCamera';
 
@@ -68,11 +65,8 @@ export interface CombatMaskFrame extends BufferView {
 }
 
 /** Everything that is about to hurt the hero, in the shapes the scene already shows. */
-export function drawThreatShapes(ctx: CanvasRenderingContext2D, { world, enemyVisualState, alpha, timeSec }: CombatMaskFrame): void {
-  drawMortarTelegraphs(ctx, world);
-  drawBossBeamTelegraphs(ctx, world, timeSec);
-  drawUnifiedTelegraphsEmissive(ctx, world, enemyVisualState, timeSec);
-  drawResonanteChannelRings(ctx, world, alpha);
+export function drawThreatShapes(ctx: CanvasRenderingContext2D, { world, enemyVisualState, alpha }: CombatMaskFrame): void {
+  drawUnifiedTelegraphsEmissive(ctx, world, enemyVisualState);
   ctx.fillStyle = THREAT_CHANNEL;
   ctx.strokeStyle = THREAT_CHANNEL;
   for (const s of world.slashes) {

@@ -204,6 +204,7 @@ export const FEEL = {
       reward: { lifeSec: 0.55, vy: -44, maxScale: 0.78 },
       callout: { lifeSec: 1.1, vy: 0, maxScale: 1.4 },
       warning: { lifeSec: 1.2, vy: -16, maxScale: 1.4 },
+      voice: { lifeSec: 1.8, vy: -8, maxScale: 1.15 },
     },
   },
   audio: {

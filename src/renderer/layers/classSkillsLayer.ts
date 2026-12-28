@@ -273,14 +273,11 @@ export function drawEnemyClassStatuses(
 
     if ((e.markTimer ?? 0) > 0) {
       ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 1.8;
-      const r = e.radius + 7;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(0, -r);
-      ctx.lineTo(r, 0);
-      ctx.lineTo(0, r);
-      ctx.lineTo(-r, 0);
-      ctx.closePath();
+      ctx.moveTo(-5, -e.radius - 14);
+      ctx.lineTo(0, -e.radius - 9);
+      ctx.lineTo(5, -e.radius - 14);
       ctx.stroke();
     }
 

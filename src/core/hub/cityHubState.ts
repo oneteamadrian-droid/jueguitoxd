@@ -1,5 +1,5 @@
 /**
- * Deterministic City-Hub Geometry, 5 Navigable Stations, Training Dummy Telemetry,
+ * Deterministic City-Hub Geometry, Navigable Stations, Training Dummy Telemetry,
  * Co-op Portal Ready State, Hub Visual Evolution, and `world.runtime.cityHub` storage
  * (keeps World.ts compact and fully JSON-serializable).
  * Pure headless TypeScript (zero DOM, zero Math.random).
@@ -10,7 +10,7 @@ import {
   type CampaignActId,
   type CampaignRouteStyleId,
 } from '../../data/campaignActs';
-import { UI_ROLE_HEX } from '../../data/visualPalette';
+import { LOCKER_ACCENT_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
 import { getUnlockedHubNpcs, computeHubEvolutionTier, getCampaignState, resolveHubNpcDialogue } from '../rpg/campaignAndContracts';
 import type { EnemyEntity, ObstacleRect, RpgProfileV4Like, Vec2 } from './hubInternalTypes';
 import type { RpgProfileV4 } from '../../data/rpgCore';
@@ -22,7 +22,8 @@ export type HubStationId =
   | 'cartographer_table'
   | 'training_dummy'
   | 'expedition_portal'
-  | 'name_wall';
+  | 'name_wall'
+  | 'locker';
 
 export type TrainingDummyMode = 'normal' | 'armored' | 'boss';
 
@@ -262,6 +263,18 @@ export const CITY_HUB_STATIONS: readonly HubStationDef[] = [
     radius: 34,
     interactRadius: 108,
   },
+  {
+    id: 'locker',
+    name: 'Taquilla',
+    shortLabel: 'TAQUILLA',
+    actionHint: 'Clase, equipo y aspecto',
+    glyph: '▯',
+    accentColor: LOCKER_ACCENT_HEX,
+    x: 990,
+    y: 155,
+    radius: 34,
+    interactRadius: 108,
+  },
 ];
 
 export const CITY_HUB_STATION_MAP: Readonly<Record<HubStationId, HubStationDef>> = Object.fromEntries(
@@ -283,6 +296,7 @@ const CITY_HUB_LIGHTS: readonly HubLightAnchor[] = [
   { x: 325, y: 620, radius: 185, color: '#c9973e', intensity: 0.42 },
   { x: 995, y: 620, radius: 190, color: '#2ea893', intensity: 0.42 },
   { x: 330, y: 155, radius: 175, color: UI_ROLE_HEX, intensity: 0.28 },
+  { x: 990, y: 155, radius: 175, color: LOCKER_ACCENT_HEX, intensity: 0.28 },
   { x: 660, y: 445, radius: 240, color: '#e5dfd2', intensity: 0.16 },
 ];
 
