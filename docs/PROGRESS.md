@@ -2,15 +2,14 @@
 
 ## Retomar aquí
 
-- **Hecho:** entregas 1 a 6 cerradas (la 2b parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado).
-  - **Entrega 6 cerrada (salas de historia del Acto 1):** reservadas como nodos `historia` sin enemigos y con puertas abiertas desde la entrada (1 sala de historia por etapa del Acto 1 sin solapar inicio, jefe, refugios, `acecho`, `duelo`, `horda_media` ni `cambia`, sin repetir en una misma partida y sin revelar `"Historia"` en el minimapa limpio). Añadidas tres escenas jugables diegéticas con `[E]`, hechos de conducta silenciosos y sin cajas de texto ni avisos morales: ensayo de Teo (`teo_rehearsal`, con recarga ligera balística y variante de nota de Ilsa si falta Teo), puesto cerrado por dentro (`barred_post`, cuerpo del Pacto sin premio y radio de Echo sin aliento que se apaga al segundo `[E]`) y Orillero herido (`wounded_sahri`, compartir agua con reacción de aliado o silencio + dos golpes suaves, remate intencional silencioso sin botín/puntuación o pasar de largo, inmune a sistemas pasivos/automáticos). Persistencia y migración de guardados anteriores incluidas; protocolo cooperativo sin cambios (`1.4`).
-- **Sigue:** **Consolidación C2** (limpieza de duplicados, código muerto, tamaños en zona roja y avisos sin funciones nuevas). Tras C2, entrega 7 (Acto 1 completo) y cerrar 2b del renderer tras medir en la Radeon 780M.
+- **Hecho:** entregas 1 a 6 cerradas (la 2b parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado) y **Consolidación C2 cerrada** (sin cambios de comportamiento, balance, guardados ni protocolo `1.4`): purgados 4 archivos de producción huérfanos verificados (`biomeArchitectureMotifs.ts`, `bloomPipeline.ts`, `blueprintGrid.ts`, `tacticalEncounterDirector.ts` y sus referencias muertas de test), divididos los 6 cuellos de botella principales en zona roja (`lightingLayer.ts`, `controllerActions.ts`, `worldHudSnapshot.ts`, `entityTypes.ts`, `roomTypes.ts` y `CanvasRenderer.ts`, todos `< 420` L), graduada la guarda estática permanente de frontera sim-UI en `scripts/check-guards.mjs` y sincronizados `ARCHITECTURE.md`, `docs/lore/MECHANICS.md`, `docs/ROADMAP.md` y `docs/integration-ledger.md`.
+- **Sigue:** **Entrega 7 (Acto 1 completo: esqueleto fijo, tramos variables, frente, refugios, ranuras de campaña, Centinela y regreso a la mesa)** y cerrar **2b** del renderer tras medir `?renderer=gpu` en la Radeon 780M.
 - **Sin comprobar jugando:**
   - Salas de historia del Acto 1: ritmo al cruzarlas, lectura de Teo/nota, puesto cerrado y sahri herido en `hybrid`, `?renderer=gpu` y `?renderer=canvas`, y la sensación de la radio de Echo sin aliento al apagarla.
   - Duelos, acecho a oscuras, luz por sala/lámparas cortables y rangos/moral de la Marea en `hybrid`, `?renderer=gpu` y `?renderer=canvas`.
   - Las voces de radio, la tregua, Yhara, Reyes, los aliados heridos, los cuerpos que laten, la pantalla limpia, la munición, `?renderer=gpu` en la Radeon 780M y una partida cooperativa real (protocolo `1.4`).
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 3 de 3 entregas (tras C1: entregas 4, 5 y 6 cerradas; sigue **Consolidación C2** antes de abrir la entrega 7).
+- **Contador de consolidación:** 0 de 3 entregas (tras C2; la próxima consolidación toca tras cerrar las entregas 7, 8 y 9).
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 

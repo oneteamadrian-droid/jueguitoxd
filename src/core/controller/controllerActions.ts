@@ -1,13 +1,6 @@
 import type { GameController, HudSubscriber } from '../GameController';
 import { dailySeed, type Profile } from '../profile';
-import type { CharacterAppearance, HudSnapshot, RoomNpcKind, WeaponId } from '../types';
-import {
-  isNearNarrativeLandmark,
-  openNarrativeLandmarkModal,
-  transmuteCommonRelicsInSanctuary,
-} from '../world/worldEvents';
-import { FEEL, type HitstopScale, type ShakeScale } from '../../data/feel';
-import type { BloomQuality, GraphicsQualitySetting } from '../../data/visualPalette';
+import type { CharacterAppearance, HudSnapshot, RoomNpcKind } from '../types';
 import { generateSeedCode } from '../../engine/SeededRng';
 import { persistRunEquipmentProfile } from '../../systems/rpg/equipmentCombatHooks';
 import { clearCityHubState } from '../hub/cityHubState';
@@ -16,10 +9,9 @@ import { getWorldCampaignContext, setWorldHubMode } from '../rpg/campaignAndCont
 import { launchExpeditionFromHub } from './controllerHubActions';
 import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
-import { enterUpgradePhase } from './controllerModals';
 import { radioOnRunStart, teardownRunRadio } from './controllerRadioComms';
 import { getLiveRendererDiagnostics } from './controllerRenderer';
-import { checkpointCalmRoom, clearSoloRunSuspendSave } from './controllerSaveActions';
+import { clearSoloRunSuspendSave } from './controllerSaveActions';
 import {
   blurActiveElement,
   emitHudNow,
@@ -169,154 +161,6 @@ export function skipBossIntro(ctrl: GameController, state: ControllerState): voi
   emitHudNow(ctrl, state);
 }
 
-export function switchWeapon(ctrl: GameController, state: ControllerState, weapon: WeaponId): void {
-  if (!ctrl.fsm.is('playing') && !ctrl.fsm.is('hub')) return;
-  if (ctrl.world.netRole === 'client') {
-    const idx = ctrl.world.getLocalPlayer().unlockedWeapons.indexOf(weapon);
-    if (idx === 0 || idx === 1) state.pendingWeaponSwitch = idx;
-    return;
-  }
-  if (ctrl.world.switchWeapon(weapon)) {
-    ctrl.audio.playWeaponSwitch();
-    emitHudNow(ctrl, state);
-  }
-}
-
-export function cycleWeapon(ctrl: GameController, state: ControllerState, dir: 1 | -1): void {
-  if (!ctrl.fsm.is('playing') && !ctrl.fsm.is('hub')) return;
-  if (ctrl.world.netRole === 'client') {
-    state.pendingWeaponCycle = dir;
-    return;
-  }
-  if (ctrl.world.player.unlockedWeapons.length <= 1) return;
-  ctrl.world.cycleWeapon(dir);
-  ctrl.audio.playWeaponSwitch();
-  emitHudNow(ctrl, state);
-}
-
-export function triggerMelee(ctrl: GameController): void {
-  if (!ctrl.fsm.is('playing') && !ctrl.fsm.is('hub')) return;
-  ctrl.audio.unlock();
-  ctrl.input.triggerVirtualMelee();
-}
-
-export function triggerAbility(ctrl: GameController): void {
-  if (!ctrl.fsm.is('playing') && !ctrl.fsm.is('hub')) return;
-  ctrl.audio.unlock();
-  ctrl.input.triggerVirtualAbility();
-}
-
-export function triggerClassSkill(ctrl: GameController): void {
-  if (!ctrl.fsm.is('playing') && !ctrl.fsm.is('hub')) return;
-  ctrl.audio.unlock();
-  ctrl.input.triggerVirtualClassSkill();
-}
-
-function forwardInteractIfClient(ctrl: GameController): boolean {
-  if (ctrl.world.netRole !== 'client') return false;
-  ctrl.net.sendAction({ type: 'interact' });
-  return true;
-}
-
-export function spinGashapon(ctrl: GameController, state: ControllerState): void {
-  if (!ctrl.fsm.is('playing')) return;
-  if (forwardInteractIfClient(ctrl)) return;
-  if (!ctrl.world.isNearGashapon()) return;
-  ctrl.audio.unlock();
-  const res = ctrl.world.spinGashapon();
-  if (res.needsWeaponSwap) {
-    ctrl.input.clearAll();
-    enterUpgradePhase(ctrl, state);
-  } else if (res.ok) {
-    checkpointCalmRoom(ctrl, state);
-  }
-  blurActiveElement();
-  emitHudNow(ctrl, state);
-}
-
-export function startChallengeWaves(ctrl: GameController, state: ControllerState): void {
-  if (!ctrl.fsm.is('playing')) return;
-  if (forwardInteractIfClient(ctrl)) return;
-  if (!ctrl.world.isNearChallengeObelisk()) return;
-  ctrl.audio.unlock();
-  if (ctrl.world.startChallengeWaves()) {
-    ctrl.audio.playBossIntroStinger();
-    ctrl.audio.setMusicState('combat', ctrl.world.room.biomeId, false);
-    ctrl.camera.addTrauma(FEEL.shake.trauma.challengeStart);
-    blurActiveElement();
-    emitHudNow(ctrl, state);
-  }
-}
-
-export function openBonusAltar(ctrl: GameController, state: ControllerState): void {
-  if (!ctrl.fsm.is('playing')) return;
-  if (forwardInteractIfClient(ctrl)) return;
-  if (!ctrl.world.isNearBonusAltar()) return;
-  ctrl.audio.unlock();
-  ctrl.audio.playPickup();
-  ctrl.world.rollCursedPacts();
-  ctrl.input.clearAll();
-  enterUpgradePhase(ctrl, state);
-  emitHudNow(ctrl, state);
-}
-
-export function openRoomNpc(ctrl: GameController, state: ControllerState): void {
-  if (!ctrl.fsm.is('playing')) return;
-  if (forwardInteractIfClient(ctrl)) return;
-  if (!ctrl.world.isNearNpc()) return;
-  ctrl.audio.unlock();
-  if (ctrl.world.openNpcOffers()) {
-    ctrl.audio.playPickup();
-    ctrl.input.clearAll();
-    enterUpgradePhase(ctrl, state);
-    blurActiveElement();
-    emitHudNow(ctrl, state);
-  }
-}
-
-export function interactWeaponDrop(ctrl: GameController, state: ControllerState): void {
-  if (!ctrl.fsm.is('playing')) return;
-  if (forwardInteractIfClient(ctrl)) return;
-  if (!ctrl.world.isNearWeaponDrop()) return;
-  ctrl.audio.unlock();
-  const res = ctrl.world.interactWithWeaponDrop();
-  ctrl.audio.playPickup();
-  if (res.needsSwap) {
-    ctrl.input.clearAll();
-    enterUpgradePhase(ctrl, state);
-  } else if (res.equippedWeapon) {
-    checkpointCalmRoom(ctrl, state);
-  }
-  blurActiveElement();
-  emitHudNow(ctrl, state);
-}
-
-export function openNarrativeEvent(ctrl: GameController, state: ControllerState): void {
-  if (!ctrl.fsm.is('playing')) return;
-  if (forwardInteractIfClient(ctrl)) return;
-  if (!isNearNarrativeLandmark(ctrl.world)) return;
-  ctrl.audio.unlock();
-  if (openNarrativeLandmarkModal(ctrl.world)) {
-    ctrl.audio.playPickup();
-    ctrl.input.clearAll();
-    enterUpgradePhase(ctrl, state);
-    blurActiveElement();
-    emitHudNow(ctrl, state);
-  }
-}
-
-export function transmuteCommonRelics(ctrl: GameController, state: ControllerState): void {
-  if (!ctrl.fsm.is('playing')) return;
-  if (ctrl.world.netRole === 'client') return;
-  ctrl.audio.unlock();
-  if (transmuteCommonRelicsInSanctuary(ctrl.world)) {
-    ctrl.audio.playRelicPickup(true);
-    checkpointCalmRoom(ctrl, state);
-    blurActiveElement();
-    emitHudNow(ctrl, state);
-  }
-}
-
 export function rerollSeed(ctrl: GameController): string {
   const next = generateSeedCode();
   ctrl.setSeed(next);
@@ -381,71 +225,33 @@ export function returnToTitle(ctrl: GameController, state: ControllerState): voi
   emitHudNow(ctrl, state);
 }
 
-export function toggleMute(ctrl: GameController, state: ControllerState): void {
-  ctrl.audio.unlock();
-  ctrl.audio.toggleMute();
-  emitHudNow(ctrl, state);
-}
+export {
+  cycleWeapon,
+  interactWeaponDrop,
+  openBonusAltar,
+  openNarrativeEvent,
+  openRoomNpc,
+  spinGashapon,
+  startChallengeWaves,
+  switchWeapon,
+  transmuteCommonRelics,
+  triggerAbility,
+  triggerClassSkill,
+  triggerMelee,
+} from './controllerRoomInteractions';
 
-export function toggleMusicMute(ctrl: GameController, state: ControllerState): void {
-  ctrl.audio.unlock();
-  ctrl.audio.toggleMusicMute();
-  emitHudNow(ctrl, state);
-}
-
-export function setShakeScale(ctrl: GameController, state: ControllerState, scale: ShakeScale): void {
-  ctrl.world.setShakeScale(scale);
-  ctrl.camera.setShakeScale(ctrl.world.shakeScale);
-  emitHudNow(ctrl, state);
-}
-
-export function setHitstopScale(ctrl: GameController, state: ControllerState, scale: HitstopScale): void {
-  ctrl.world.setHitstopScale(scale);
-  ctrl.loop.setHitstopScale(ctrl.world.hitstopScale);
-  emitHudNow(ctrl, state);
-}
-
-export function setLowQualityLighting(ctrl: GameController, state: ControllerState, enabled: boolean): void {
-  ctrl.world.setLowQualityLighting(enabled);
-  ctrl.renderer.setLowQualityLighting?.(ctrl.world.lowQualityLighting);
-  emitHudNow(ctrl, state);
-}
-
-export function setBloomQuality(ctrl: GameController, state: ControllerState, quality: BloomQuality): void {
-  ctrl.world.setBloomQuality(quality);
-  ctrl.renderer.setBloomQuality?.(ctrl.world.bloomQuality);
-  emitHudNow(ctrl, state);
-}
-
-export function setGraphicsQuality(ctrl: GameController, state: ControllerState, quality: GraphicsQualitySetting): void {
-  ctrl.world.setGraphicsQuality(quality);
-  ctrl.world.setLowQualityLighting(quality === 'off');
-  if (ctrl.renderer.setGraphicsQuality) {
-    ctrl.renderer.setGraphicsQuality(ctrl.world.graphicsQuality);
-  } else {
-    ctrl.renderer.setBloomQuality?.(ctrl.world.bloomQuality);
-    ctrl.renderer.setLowQualityLighting?.(ctrl.world.lowQualityLighting);
-  }
-  emitHudNow(ctrl, state);
-}
-
-export function setMasterVolume(ctrl: GameController, state: ControllerState, volume: number): void {
-  ctrl.world.setMasterVolume(volume);
-  ctrl.audio.setMasterVolume(ctrl.world.masterVolume);
-  emitHudNow(ctrl, state);
-}
-
-export function setMusicVolume(ctrl: GameController, state: ControllerState, volume: number): void {
-  ctrl.world.setMusicVolume(volume);
-  ctrl.audio.setMusicVolume(ctrl.world.musicVolume);
-  emitHudNow(ctrl, state);
-}
-
-export function setSfxVolume(ctrl: GameController, state: ControllerState, volume: number): void {
-  ctrl.world.setSfxVolume(volume);
-  ctrl.audio.setSfxVolume(ctrl.world.sfxVolume);
-  emitHudNow(ctrl, state);
-}
+export {
+  setBloomQuality,
+  setGraphicsQuality,
+  setHitstopScale,
+  setLowQualityLighting,
+  setMasterVolume,
+  setMusicVolume,
+  setSfxVolume,
+  setShakeScale,
+  toggleMusicMute,
+  toggleMute,
+} from './controllerPreferences';
 
 export {
   allocateRpgAttribute,

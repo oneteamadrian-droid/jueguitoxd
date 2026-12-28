@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { findSimUiBoundaryViolations } from '../../scripts/simUiBoundaryGuard.mjs';
 import type { EnemyArchetype, EnemyEntity, GameEvents } from '../core/types';
 import { World } from '../core/World';
 import { LEGACY_ATTACK_TELEGRAPH_MAP } from '../data/telegraphRules';
@@ -167,4 +168,56 @@ test('the hero gauge wakes when something is spent or lost, not when mana refill
   player.parryCooldown = 0;
   stepHeroGauge(g, player, 0.016);
   assert.equal(g.parryReadySec, HERO_GAUGE.readyHoldSec);
+});
+
+test('sim-UI boundary guard catches client HUD/UI imports in src/systems/ without false positives', () => {
+  // Forbidden patterns inside simulation modules under src/systems/
+  assert.ok(
+    findSimUiBoundaryViolations(
+      'src/systems/duelRoom.ts',
+      "import { getScreenTextOwner } from './screenClarity';\n",
+    ).length > 0,
+  );
+  assert.ok(
+    findSimUiBoundaryViolations(
+      'src/systems/enemyAI/example.ts',
+      "import { getHudMode } from '../screenClarity';\n",
+    ).length > 0,
+  );
+  assert.ok(
+    findSimUiBoundaryViolations(
+      'src/systems/mareaMorale.ts',
+      "import { useScreenClarity } from '../ui/hud/useScreenClarity';\n",
+    ).length > 0,
+  );
+
+  // Allowed: screenClarity.ts itself, *.test.ts files, non-systems layers, and comments
+  assert.deepEqual(
+    findSimUiBoundaryViolations(
+      'src/systems/screenClarity.ts',
+      'export function getScreenTextOwner() { return null; }\n',
+    ),
+    [],
+  );
+  assert.deepEqual(
+    findSimUiBoundaryViolations(
+      'src/systems/mareaMorale.test.ts',
+      "import { claimScreenText, getScreenTextOwner } from './screenClarity';\n",
+    ),
+    [],
+  );
+  assert.deepEqual(
+    findSimUiBoundaryViolations(
+      'src/renderer/layers/floatingTextLayer.ts',
+      "import { getScreenTextOwner } from '../../systems/screenClarity';\n",
+    ),
+    [],
+  );
+  assert.deepEqual(
+    findSimUiBoundaryViolations(
+      'src/systems/mareaMorale.ts',
+      '// Simulation never calls getScreenTextOwner or reads screenClarity.\nexport const ok = true;\n',
+    ),
+    [],
+  );
 });

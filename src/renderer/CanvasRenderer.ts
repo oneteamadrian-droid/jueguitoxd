@@ -9,8 +9,12 @@ import { clearCityHubBakeCache } from './depth/cityHubDepth25D';
 import { getReduceMotionPreference } from '../systems/atmosphereAndCamera';
 import { createCameraMoodState, resetCameraMoodState, stepCameraMood, type CameraMoodState } from '../systems/cameraMood';
 import {
+  createInitialCanvasWorldPassState,
+  measureCanvasViewport,
+  resolveRenderAimDirection,
+} from './canvasRendererPassState';
+import {
   applyCombatCameraRecoil,
-  createCombatCameraChoreographyState,
   resetCombatCameraChoreography,
   resolveCombatCameraView,
   stepCombatCameraChoreography,
@@ -19,7 +23,6 @@ import {
   type CombatCameraZoomReason,
 } from './combatCameraChoreography';
 import {
-  createBossSpectacleState,
   recordCombatChainBurst,
   resetBossSpectacleState,
   triggerBossSpectacle,
@@ -32,13 +35,12 @@ import {
   renderHubWorldPass,
   type CanvasWorldPassMutableState,
 } from './layers/canvasWorldPass';
-import { createCombatPhysicsDebrisState, resetCombatPhysicsDebrisState } from './layers/combatPhysicsDebrisLayer';
-import { createEmptyCoopAndBossVisualState, type CoopAndBossVisualState } from './layers/coopAndBossLayer';
-import { createHeroGaugeState } from './layers/heroGaugeLayer';
-import { buildDynamicLightsSnapshot, createDynamicLightPool } from './layers/lightingLayer';
-import { clearLivingFloorRoomCache, createLivingFloorSurfacesState } from './layers/livingFloorSurfacesLayer';
-import { createDramaticLightmapState, disposeDramaticLightmapState } from './layers/dramaticLightingLayer';
-import { createSubBiomeBannerTracker, type SubBiomeAmbienceState } from './layers/subBiomeBanner';
+import { resetCombatPhysicsDebrisState } from './layers/combatPhysicsDebrisLayer';
+import type { CoopAndBossVisualState } from './layers/coopAndBossLayer';
+import { disposeDramaticLightmapState } from './layers/dramaticLightingLayer';
+import { buildDynamicLightsSnapshot } from './layers/lightingLayer';
+import { clearLivingFloorRoomCache } from './layers/livingFloorSurfacesLayer';
+import type { SubBiomeAmbienceState } from './layers/subBiomeBanner';
 import type { SystemicWorldVisualState } from './layers/systemicWorldLayer';
 import type {
   AtmosphereAndCameraSnapshot,
@@ -75,48 +77,9 @@ export class CanvasRenderer implements IGameRenderer {
   private mounted = false;
   private orientationRafId: number | null = null;
   private recentSynergyEvents: SynergyVisualEvent[] = [];
-  private readonly passState: CanvasWorldPassMutableState = {
-    pulseClock: 0,
-    dpr: 1,
-    viewportWidth: 1280,
-    viewportHeight: 720,
-    lowQualityLighting: false,
-    deferredLightingActive: false,
-    externalDegradeTier: null,
-    localHitstopSec: 0,
-    hitstopTargetId: null,
-    parryPulseSec: 0,
-    peakBurst: null,
-    dynamicLightPool: createDynamicLightPool(),
-    dramaticLightmap: createDramaticLightmapState(),
-    livingFloorState: createLivingFloorSurfacesState(),
-    combatPhysicsState: createCombatPhysicsDebrisState(),
-    cameraChoreography: createCombatCameraChoreographyState(),
-    bossSpectacle: createBossSpectacleState(),
-    heroGauge: createHeroGaugeState(),
-    cameraView: null,
-    activeDeployableLinks: [],
-    enemyVisualState: {
-      telegraphs: [],
-      directionalShields: [],
-      channels: [],
-      tethers: [],
-      eliteAffixes: [],
-    },
-    worldRegionVisualState: null,
-    factionWorldVisualState: null,
-    coopAndBossVisualState: createEmptyCoopAndBossVisualState(),
-    systemicWorldVisualState: { steamClouds: [], recoveryEcho: null, waypoints: [] },
-    subBiomeTracker: createSubBiomeBannerTracker(),
-    subBiomeAmbienceState: null,
-    crucibleEndgameVisualState: null,
-    atmosphereSnapshot: null,
-    voltaicTerrainVisualState: null,
-    lastCameraFeedback: {
-      shakeX: 0, shakeY: 0, kickX: 0, kickY: 0, trauma: 0,
-      localHitstopSec: 0, hitstopTargetId: null, parryPulseSec: 0, lowHpPulse: 0,
-    },
-  };
+  private readonly passState: CanvasWorldPassMutableState = createInitialCanvasWorldPassState();
+  private lastShakeScale = 1;
+  private readonly cameraMood: CameraMoodState = createCameraMoodState();
 
   constructor(canvas?: HTMLCanvasElement) {
     if (canvas) this.mount(canvas);
@@ -302,9 +265,6 @@ export class CanvasRenderer implements IGameRenderer {
     return recordCombatChainBurst(this.passState.bossSpectacle, input);
   }
 
-  private lastShakeScale = 1;
-  private readonly cameraMood: CameraMoodState = createCameraMoodState();
-
   public setLocalHitstopState(remainingSec: number, targetEntityId: number | null): void {
     this.passState.localHitstopSec = Math.max(0, remainingSec);
     this.passState.hitstopTargetId = this.passState.localHitstopSec > 0 ? targetEntityId : null;
@@ -312,42 +272,19 @@ export class CanvasRenderer implements IGameRenderer {
 
   public resize(width?: number, height?: number): void {
     if (!this.canvas) return;
-    const hasWindow = typeof window !== 'undefined';
-    const nextDpr = hasWindow ? Math.max(1, Math.min(window.devicePixelRatio || 1, 2)) : 1;
-    let nextWidth: number;
-    let nextHeight: number;
-    if (
-      typeof width === 'number' &&
-      Number.isFinite(width) &&
-      width > 0 &&
-      typeof height === 'number' &&
-      Number.isFinite(height) &&
-      height > 0
-    ) {
-      nextWidth = Math.max(1, Math.round(width));
-      nextHeight = Math.max(1, Math.round(height));
-    } else {
-      const parent = this.canvas.parentElement;
-      const vv = hasWindow ? window.visualViewport : null;
-      const fallbackW = hasWindow ? window.innerWidth : this.viewportWidth;
-      const fallbackH = hasWindow ? window.innerHeight : this.viewportHeight;
-      const measuredW = parent?.clientWidth || (vv ? Math.round(vv.width) : fallbackW);
-      const measuredH = parent?.clientHeight || (vv ? Math.round(vv.height) : fallbackH);
-      nextWidth = Math.max(1, Math.round(measuredW || fallbackW));
-      nextHeight = Math.max(1, Math.round(measuredH || fallbackH));
-    }
-    this.passState.dpr = nextDpr;
-    this.viewportWidth = nextWidth;
-    this.viewportHeight = nextHeight;
-    this.passState.viewportWidth = nextWidth;
-    this.passState.viewportHeight = nextHeight;
-    const targetWidth = Math.max(1, Math.round(nextWidth * nextDpr));
-    const targetHeight = Math.max(1, Math.round(nextHeight * nextDpr));
+    const measured = measureCanvasViewport(this.canvas, this.viewportWidth, this.viewportHeight, width, height);
+    this.passState.dpr = measured.dpr;
+    this.viewportWidth = measured.width;
+    this.viewportHeight = measured.height;
+    this.passState.viewportWidth = measured.width;
+    this.passState.viewportHeight = measured.height;
+    const targetWidth = Math.max(1, Math.round(measured.width * measured.dpr));
+    const targetHeight = Math.max(1, Math.round(measured.height * measured.dpr));
     if (this.canvas.width !== targetWidth) this.canvas.width = targetWidth;
     if (this.canvas.height !== targetHeight) this.canvas.height = targetHeight;
     if (this.canvas.style) {
-      const cssW = `${nextWidth}px`;
-      const cssH = `${nextHeight}px`;
+      const cssW = `${measured.width}px`;
+      const cssH = `${measured.height}px`;
       if (this.canvas.style.width !== cssW) this.canvas.style.width = cssW;
       if (this.canvas.style.height !== cssH) this.canvas.style.height = cssH;
     }
@@ -409,25 +346,7 @@ export class CanvasRenderer implements IGameRenderer {
 
     const me = world.getLocalPlayer();
     const isHub = phase === 'hub';
-    let aimDirX = 0;
-    let aimDirY = 0;
-    let aimWeight = 0;
-    if (!isHub && phase === 'playing' && me.hp > 0) {
-      if (pointer.inside) {
-        const dx = pointer.worldX - me.x;
-        const dy = pointer.worldY - me.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 6) {
-          aimDirX = dx / dist;
-          aimDirY = dy / dist;
-          aimWeight = Math.min(1, dist / 150);
-        }
-      } else {
-        aimDirX = Math.cos(me.aimAngle);
-        aimDirY = Math.sin(me.aimAngle);
-        aimWeight = 0.72;
-      }
-    }
+    const { aimDirX, aimDirY, aimWeight } = resolveRenderAimDirection(me, pointer, phase, isHub);
     const mood = stepCameraMood(this.cameraMood, world, realDt, isHub || phase !== 'playing', reducedMotion);
     stepCombatCameraChoreography(ps.cameraChoreography, {
       dtSec: realDt,

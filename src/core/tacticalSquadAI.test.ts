@@ -11,7 +11,6 @@ import {
   SUSTAIN_CAPS,
 } from './combat/combatCaps';
 import { BASE_PLAYER_STATS } from './config';
-import { getStageUnlockedArchetypes } from './rpg/tacticalEncounterDirector';
 import type { GameEvents, SquadSeat } from './types';
 import { World } from './World';
 import {
@@ -331,7 +330,7 @@ test('Reactive enemy intelligence from Stage 1 Room 1: deterministic dodge CD >=
   assert.ok(Math.hypot(strafeVel.x, strafeVel.y) > sniper.baseSpeed * 0.45, 'Ranged enemy must actively strafe during cooldown');
 });
 
-test('Stage 1 lethal tempo (+15% move speed, +20% proj speed), early Stage 1 specialist unlocks, and agile telegraphs', () => {
+test('Stage 1 lethal tempo (+15% move speed, +20% proj speed) and agile telegraphs', () => {
   // +15% movement speed & +20% enemy projectile speed from Stage 1 Room 1 (bounded by readable upper caps)
   const rng = new SeededRng('TEMPO01');
   const r1Swarmer = createEnemy(1, 'swarmer', { x: 500, y: 500 }, 1, rng);
@@ -341,14 +340,6 @@ test('Stage 1 lethal tempo (+15% move speed, +20% proj speed), early Stage 1 spe
   );
   assert.equal(getStageEnemyProjSpeedMultiplier(1), 1.2);
   assert.ok(getStageEnemyProjSpeedMultiplier(10) <= 1.48);
-
-  // Stage 1 Room 1-4 progressive unlocks
-  const r1 = getStageUnlockedArchetypes(1, 1);
-  const r2 = getStageUnlockedArchetypes(1, 2);
-  const r3 = getStageUnlockedArchetypes(1, 3);
-  assert.ok(r1.includes('feinter') && r1.includes('zigzag') && r1.includes('swarmer') && r1.includes('sniper') && r1.includes('censor'));
-  assert.ok(r2.includes('lancer') && r2.includes('blinker'));
-  assert.ok(r3.includes('aegis_warden') && r3.includes('rift_weaver') && r3.includes('harrier'));
 
   // Agile yet fair telegraph floors preserved
   assert.equal(HEAVY_TELEGRAPH_FLOORS.directWindupSec, 0.64);
