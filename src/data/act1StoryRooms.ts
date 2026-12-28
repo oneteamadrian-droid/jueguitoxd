@@ -1,8 +1,8 @@
 /**
  * Act 1 playable, enemy-free story rooms ("Salas de historia"):
  * - `teo_rehearsal` (Ternura — stages 1-1..1-2)
- * - `barred_post` (Tensión silenciosa — stages 1-2..1-4)
- * - `wounded_sahri` (Humanidad del enemigo — stages 1-3..1-5)
+ * - `barred_post` (Tensión silenciosa — stages 1-3..1-4)
+ * - `wounded_sahri` (Humanidad del enemigo — stage 1-5)
  * Pure static data (imports only types from `core/types` and sibling `data/` modules; zero DOM/simulation).
  */
 import type { StoryFactId } from '../core/types';
@@ -26,11 +26,11 @@ export const ACT1_STORY_ROOMS: Readonly<Record<Act1StoryRoomId, Act1StoryRoomDef
   },
   barred_post: {
     id: 'barred_post',
-    eligibleStages: [2, 3, 4],
+    eligibleStages: [3, 4],
   },
   wounded_sahri: {
     id: 'wounded_sahri',
-    eligibleStages: [3, 4, 5],
+    eligibleStages: [5],
   },
 };
 

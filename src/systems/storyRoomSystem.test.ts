@@ -151,17 +151,33 @@ test('1) 100-seed (A-0..A-99) Act 1 stage check: cadence, zero overlap, zero rep
       assert.ok(minimap.nodes.some((n) => n.id === story.id && n.kind === 'historia'));
     }
 
-    // Full 5-stage Act 1 run: all 3 unique story rooms appear with zero repeats.
-    const runWorld = makeSoloWorld(seed);
-    let g: StageGraph | null = beginStageExpedition(runWorld, 'act_1_bastion', 1);
-    const bookedIds: Act1StoryRoomId[] = [];
-    for (let stIdx = 1; stIdx <= 5 && g; stIdx++) {
-      const sid = findStoryNodeId(g);
-      if (sid && g.nodes[sid].storyRoomId) bookedIds.push(g.nodes[sid].storyRoomId!);
-      g = stIdx < 5 ? advanceToNextExpeditionStage(runWorld) : null;
+    // Full 5-stage Act 1 run (entering every booked room): books exactly 1 in stages 1, 3, 5 and none in 2, 4.
+    const enteredWorld = makeSoloWorld(seed);
+    let eg: StageGraph | null = beginStageExpedition(enteredWorld, 'act_1_bastion', 1);
+    const enteredStages: number[] = [];
+    const enteredIds: Act1StoryRoomId[] = [];
+    for (let stIdx = 1; stIdx <= 5 && eg; stIdx++) {
+      const sid = findStoryNodeId(eg);
+      if (sid && eg.nodes[sid].storyRoomId) {
+        enteredStages.push(stIdx);
+        enteredIds.push(eg.nodes[sid].storyRoomId!);
+        enterStageNode(enteredWorld, sid, 'south');
+      }
+      eg = stIdx < 5 ? advanceToNextExpeditionStage(enteredWorld) : null;
     }
-    assert.equal(bookedIds.length, ACT1_STORY_ROOM_IDS.length, `${seed} full run books all 3 unique rooms`);
-    assert.equal(new Set(bookedIds).size, ACT1_STORY_ROOM_IDS.length, `${seed} must never repeat a story room`);
+    assert.deepEqual(enteredStages, [1, 3, 5], `${seed} entered run must book stages 1, 3, 5 only`);
+    assert.deepEqual(enteredIds, [...ACT1_STORY_ROOM_IDS], `${seed} entered run books all 3 unique rooms in order`);
+
+    // Full 5-stage Act 1 run (never entering any story room): still books 1 in every stage 1..5.
+    const skippedWorld = makeSoloWorld(seed);
+    let sg: StageGraph | null = beginStageExpedition(skippedWorld, 'act_1_bastion', 1);
+    const skippedStages: number[] = [];
+    for (let stIdx = 1; stIdx <= 5 && sg; stIdx++) {
+      const sid = findStoryNodeId(sg);
+      if (sid && sg.nodes[sid].storyRoomId) skippedStages.push(stIdx);
+      sg = stIdx < 5 ? advanceToNextExpeditionStage(skippedWorld) : null;
+    }
+    assert.deepEqual(skippedStages, [1, 2, 3, 4, 5], `${seed} skipped run must book a room in every stage 1..5`);
   }
 
   // Solo-only guard: co-op, non-Act-1, and incursions never book story rooms.

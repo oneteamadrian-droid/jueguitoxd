@@ -62,6 +62,8 @@ export interface RadioCommDef {
   readonly id: string;
   readonly speaker: RadioSpeakerId;
   readonly trigger: RadioTrigger;
+  /** Secondary trigger that can also select this line (e.g. `act_cleared` alongside `hub_return_death`). */
+  readonly alsoTrigger?: RadioTrigger;
   /** Highest eligible priority wins. */
   readonly priority: number;
   /** Heard at most once per save (`NarrativeMemory.seenCommsIds`). */
@@ -216,9 +218,9 @@ export const RADIO_COMMS: readonly RadioCommDef[] = [
   { id: 'ilsa_truce_together', speaker: 'ilsa', trigger: 'act1_truce_together', act: 1, ally: 'ilsa', priority: 95, visibleMs: 2800, text: 'Espalda con espalda. Ya los odiaré mañana.' },
   { id: 'teo_truce_together', speaker: 'teo', trigger: 'act1_truce_together', act: 1, ally: 'teo', priority: 95, visibleMs: 2800, text: 'Nos cubren. La Marea nos está cubriendo. ¿Quién se lo cuenta a Kael?' },
   { id: 'kael_truce_together', speaker: 'kael', trigger: 'act1_truce_together', act: 1, priority: 80, visibleMs: 2800, text: 'Cuento más fusiles que soldados nuestros. No voy a preguntar de quién son.' },
-  { id: 'kael_truce_teru_shot', speaker: 'kael', trigger: 'hub_return_death', requiresFacts: ['act1.truce.teru_shot'], priority: 74, once: true, text: 'El parte dice que disparó a uno que ya estaba muerto. No sé dónde archivarlo.' },
-  { id: 'mara_truce_watched', speaker: 'mara', trigger: 'hub_return_death', requiresFacts: ['act1.truce.watched'], priority: 74, once: true, text: 'Me han contado lo del abrazo. No se lo digas a nadie que tenga a quien esperar.' },
-  { id: 'kael_truce_broken', speaker: 'kael', trigger: 'hub_return_death', requiresFacts: ['act1.truce.broken'], priority: 74, once: true, text: 'La trinchera es nuestra. Nadie ha pedido que lo celebremos.' },
+  { id: 'kael_truce_teru_shot', speaker: 'kael', trigger: 'hub_return_death', alsoTrigger: 'act_cleared', requiresFacts: ['act1.truce.teru_shot'], priority: 74, once: true, text: 'El parte dice que disparó a uno que ya estaba muerto. No sé dónde archivarlo.' },
+  { id: 'mara_truce_watched', speaker: 'mara', trigger: 'hub_return_death', alsoTrigger: 'act_cleared', requiresFacts: ['act1.truce.watched'], priority: 74, once: true, text: 'Me han contado lo del abrazo. No se lo digas a nadie que tenga a quien esperar.' },
+  { id: 'kael_truce_broken', speaker: 'kael', trigger: 'hub_return_death', alsoTrigger: 'act_cleared', requiresFacts: ['act1.truce.broken'], priority: 74, once: true, text: 'La trinchera es nuestra. Nadie ha pedido que lo celebremos.' },
 
   // Sergeant Reyes: what she teaches alive, what is said when she falls, when her body knocks and at the camp
   { id: 'reyes_lesson', speaker: 'reyes', trigger: 'act1_reyes_lesson', act: 1, priority: 90, repeats: true, text: 'Respira. Apunta. Otra vez.' },
@@ -230,8 +232,17 @@ export const RADIO_COMMS: readonly RadioCommDef[] = [
   { id: 'ilsa_reyes_knocks', speaker: 'ilsa', trigger: 'act1_reyes_knocks', act: 1, ally: 'ilsa', priority: 95, visibleMs: 3200, text: 'No mires. Tres. No mires.' },
   { id: 'teo_reyes_knocks', speaker: 'teo', trigger: 'act1_reyes_knocks', act: 1, ally: 'teo', priority: 95, visibleMs: 3200, text: 'Eso ha sonado aquí. En nuestra trinchera.' },
   { id: 'kael_reyes_knocks', speaker: 'kael', trigger: 'act1_reyes_knocks', act: 1, priority: 80, visibleMs: 3200, text: 'Oigo dos golpes en su trinchera. Dígame que es usted.' },
-  { id: 'kael_reyes_fallen', speaker: 'kael', trigger: 'hub_return_death', requiresFacts: ['act1.reyes.fallen'], priority: 78, once: true, text: 'El parte de Reyes lo he escrito yo. Tiene faltas. Ella las habría visto.' },
-  { id: 'kael_reyes_corrected', speaker: 'kael', trigger: 'hub_return_death', requiresFacts: ['act1.reyes.report.corrected'], priority: 77, once: true, text: 'Alguien ha corregido mi parte de Reyes. Cuatro tildes. Queda archivado así.' },
+  { id: 'kael_reyes_fallen', speaker: 'kael', trigger: 'hub_return_death', alsoTrigger: 'act_cleared', requiresFacts: ['act1.reyes.fallen'], priority: 78, once: true, text: 'El parte de Reyes lo he escrito yo. Tiene faltas. Ella las habría visto.' },
+  { id: 'kael_reyes_corrected', speaker: 'kael', trigger: 'hub_return_death', alsoTrigger: 'act_cleared', requiresFacts: ['act1.reyes.report.corrected'], priority: 77, once: true, text: 'Alguien ha corregido mi parte de Reyes. Cuatro tildes. Queda archivado así.' },
+
+  // Act 1 story rooms and Marea conduct: Kael reacts back at the camp on death or victory
+  { id: 'kael_story_shared_water', speaker: 'kael', trigger: 'hub_return_death', alsoTrigger: 'act_cleared', requiresFacts: ['story.act1.shared_water'], priority: 66, once: true, text: 'Han visto a un sahri herido con la cantimplora llena. No pregunto quién.' },
+  { id: 'kael_story_shot_wounded', speaker: 'kael', trigger: 'hub_return_death', alsoTrigger: 'act_cleared', requiresFacts: ['story.act1.shot_wounded_sahri'], priority: 67, once: true, text: 'Había un herido en el camino. Ya no lo está. No lo he archivado.' },
+  { id: 'kael_story_closed_eyes', speaker: 'kael', trigger: 'hub_return_death', alsoTrigger: 'act_cleared', requiresFacts: ['story.act1.closed_eyes'], priority: 62, once: true, text: 'Alguien le cerró los ojos al del puesto. He apuntado su nombre.' },
+  { id: 'kael_story_teo_joke', speaker: 'kael', trigger: 'hub_return_death', alsoTrigger: 'act_cleared', requiresFacts: ['story.act1.teo_joke_heard'], priority: 60, once: true, text: 'Teo dice que alguien escucha detrás de las puertas. No quiero detalles.' },
+  { id: 'kael_story_teo_note', speaker: 'kael', trigger: 'hub_return_death', alsoTrigger: 'act_cleared', requiresFacts: ['story.act1.teo_note_kept'], priority: 61, once: true, text: 'Esa nota de Teo guárdela usted. Aquí no hay cajón para eso.' },
+  { id: 'kael_surrender_shot', speaker: 'kael', trigger: 'hub_return_death', alsoTrigger: 'act_cleared', requiresFacts: ['marea.surrender.shot'], priority: 69, once: true, text: 'El parte habla de un rendido muerto. Lo firmo yo, porque alguien debe.' },
+  { id: 'kael_lamps_relit', speaker: 'kael', trigger: 'hub_return_death', alsoTrigger: 'act_cleared', requiresFacts: ['marea.lamps.relit'], priority: 59, once: true, text: 'Las lámparas del corredor vuelven a estar encendidas. Alguien se tomó la molestia.' },
 
   // Act 1 story rooms: missing-Teo note fallback, barred post Echo recording, and wounded sahri water sharing
   { id: 'ilsa_story_teo_note', speaker: 'ilsa', trigger: 'act1_story_teo_note', act: 1, priority: 95, repeats: true, text: 'Es letra de Teo. Guárdala antes de que se moje.' },

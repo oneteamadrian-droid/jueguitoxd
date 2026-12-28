@@ -217,6 +217,48 @@ test('Kael mentions the corrected report once, after his line about writing it',
   assert.notEqual(pick('hub_return_death', { memory: { seenCommsIds: [...heard, 'kael_reyes_corrected'], facts } }), 'kael_reyes_corrected');
 });
 
+test('Act 1 story room, Marea, truce and Reyes facts select on both hub_return_death and act_cleared', () => {
+  const afterFirstDeath = ['mara_first_death'];
+  const pairs: ReadonlyArray<readonly [fact: string, expectedId: string]> = [
+    ['story.act1.shared_water', 'kael_story_shared_water'],
+    ['story.act1.shot_wounded_sahri', 'kael_story_shot_wounded'],
+    ['story.act1.closed_eyes', 'kael_story_closed_eyes'],
+    ['story.act1.teo_joke_heard', 'kael_story_teo_joke'],
+    ['story.act1.teo_note_kept', 'kael_story_teo_note'],
+    ['marea.surrender.shot', 'kael_surrender_shot'],
+    ['marea.lamps.relit', 'kael_lamps_relit'],
+    ['act1.truce.teru_shot', 'kael_truce_teru_shot'],
+    ['act1.truce.watched', 'mara_truce_watched'],
+    ['act1.truce.broken', 'kael_truce_broken'],
+    ['act1.reyes.fallen', 'kael_reyes_fallen'],
+    ['act1.reyes.report.corrected', 'kael_reyes_corrected'],
+  ];
+
+  for (const [fact, expectedId] of pairs) {
+    assert.equal(
+      pick('hub_return_death', { memory: { seenCommsIds: afterFirstDeath, facts: [fact] } }),
+      expectedId,
+      `${fact} must select ${expectedId} on hub_return_death`,
+    );
+    assert.equal(
+      pick('act_cleared', { memory: { facts: [fact] } }),
+      expectedId,
+      `${fact} must select ${expectedId} on act_cleared`,
+    );
+    // once: true prevents repeating on either trigger after being heard once
+    assert.notEqual(
+      pick('act_cleared', { memory: { seenCommsIds: [expectedId], facts: [fact] } }),
+      expectedId,
+      `${expectedId} must not repeat on act_cleared once heard`,
+    );
+    assert.notEqual(
+      pick('hub_return_death', { memory: { seenCommsIds: [...afterFirstDeath, expectedId], facts: [fact] } }),
+      expectedId,
+      `${expectedId} must not repeat on hub_return_death once heard`,
+    );
+  }
+});
+
 test('the minute both armies fight together has one line for Ilsa, one for Teo and one for whoever is alone', () => {
   const line = (ally: 'ilsa' | 'teo' | null): string | undefined => selectRadioComm({
     trigger: 'act1_truce_together', act: 1, riftPressure: 0, memory: createDefaultNarrativeMemory(), log: freshLog(), ally,
