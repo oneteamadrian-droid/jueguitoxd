@@ -4,7 +4,7 @@
  * - Sustained-fire trigger heat (up to +65% MP cost after 1.4s, cools in ~0.55s, mild auto-spread bloom)
  * - 3 real MP recovery pillars: tactical pause/cover (>0.85s), risky melee hits (+14 MP), Perfect Parry (+28 MP)
  * - Strict 0.16s parry window on melee swing with 0.78s miss cooldown, 1.75x reflected crit bolt,
- *   0.065s hitstop, -0.45s dash CD, and chain-parry cooldown reset on success
+ *   0.075s hitstop (FEEL.hitstop.perfectParry), -0.45s dash CD, and chain-parry cooldown reset on success
  * - Passive non-parry proc damage scale (0.65x) to stop automatic room-clearing builds
  * Pure headless TypeScript (SeededRng only, zero DOM).
  */
@@ -12,6 +12,7 @@ import { BASE_PLAYER_STATS } from '../../core/config';
 import type { PlayerEntity, ProjectileEntity, WeaponCommitmentFamily, WeaponId } from '../../core/types';
 import type { World } from '../../core/World';
 import type { ParryWindowRuntime } from '../../core/world/runStateStore';
+import { FEEL } from '../../data/feel';
 import { getWeaponImpact } from '../../data/weaponImpactTable';
 import { WEAPON_META_MAP } from '../../data/weapons';
 import { onMeleeDeflectRelics } from '../relicMobilityHooks';
@@ -42,7 +43,7 @@ export const PARRY_CONFIG = {
   perfectManaGain: 28,
   perfectDashCdCutSec: 0.45,
   chainMeleeCdCapSec: 0.14,
-  hitstopSec: 0.065,
+  hitstopSec: FEEL.hitstop.perfectParry,
 } as const;
 
 export const MP_ECONOMY_CONFIG = {

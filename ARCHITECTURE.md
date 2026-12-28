@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — jueguitoxd
 
-Mapa técnico del proyecto. Verificado contra `main` en `a564a94` (PR #72). El código, los tests y la configuración activos prevalecen sobre este documento; vuelve a comprobarlos antes de tomar decisiones de implementación.
+Mapa técnico del proyecto. Verificado contra `main` en `f432226` y consolidación C1. El código, los tests y la configuración activos prevalecen sobre este documento; vuelve a comprobarlos antes de tomar decisiones de implementación.
 
 ## A. Arquitectura General y Fronteras de Capas
 
@@ -15,9 +15,11 @@ src/data/*         → Catálogos estáticos puros (solo importan tipos de src/c
                      doctrines, weapons*, relics*, bosses*, encounters, classes, skills*, balance, biomes, equipment
    ▲
 src/core/*         → Simulación determinista headless (SeededRng / RngStreamRegistry, cero DOM)
-   ├── GameController.ts → controller/{controllerActions, controllerHubActions, controllerRpgActions,
-   │                                   controllerLoop, controllerFeedback, controllerModals,
-   │                                   controllerCoopHost, controllerCoopClient, coopClientInput, controllerState}.ts
+   ├── GameController.ts → controller/{GameControllerBase, controllerBootstrap, controllerActions,
+   │                                   controllerHubActions, controllerRpgActions, controllerLoop,
+   │                                   controllerFeedback, controllerModals, controllerCoopHost,
+   │                                   controllerCoopClient, coopClientInput, controllerState,
+   │                                   controllerRenderer, controllerSaveActions, controllerRadioComms, ...}.ts
    ├── RunStateMachine.ts (title | hub | boss_intro | playing | paused | upgrade | gameover)
    ├── World.ts + world/{runStateStore, balanceScaling, worldSquad, worldCombat, worldEnemyDeath,
    │                     worldSpawning, worldRoomLifecycle, worldInteractions, worldHudSnapshot,
@@ -63,8 +65,9 @@ src/audio/*        → Presentación sonora comercial Web Audio API (no-op segur
    ▲
 src/renderer/*     → Capa de presentación desacoplada vía contrato IGameRenderer (rendererContract.ts)
                      ├── hybrid/ (backend predeterminado: Canvas offscreen + iluminación diferida 2D, abismo GPU y post-FX PixiJS v8)
-                     │   {HybridRenderer, deferredLightingFilter, roomNormalMapBake, emissiveBufferPass,
-                     │    parallaxAbyssLayer, postFxFilters, cinematicAtmosphereFilter, shockwaveFilter, hybridContract.test}.ts
+                     │   {HybridRenderer, hybridFramePipeline, hybridFallbackHelper, adaptiveQualityController,
+                     │    deferredLightingFilter, roomNormalMapBake, emissiveBufferPass, parallaxAbyssLayer,
+                     │    postFxFilters, cinematicAtmosphereFilter, shockwaveFilter, hybridContract.test}.ts
                      ├── CanvasRenderer.ts (Canvas 2D directo; opt-out con ?renderer=canvas y fallback automático sin WebGL)
                      ├── pixi/pixiColorAndTextureUtils.ts (utilidades retenidas; no es un backend)
                      ├── Selector ?renderer=canvas|hybrid (default: hybrid; ?renderer=canvas opt-out; ?renderer=pixi alias legado de hybrid)
@@ -199,7 +202,9 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
    - `src/main.tsx` carga y registra `src/renderer/hybrid/HybridRenderer.ts` de forma lazy en `bootstrap()` cuando el backend elegido no es `'canvas'`.
    - Si el backend no está registrado, WebGL no está disponible, falla la inicialización (`pixi_init_failed`), un shader no enlaza (`shader_link_failed`), el render lanza un error (`webgl_render_failed`) o el contexto WebGL no vuelve en 1,5 s (`webgl_context_lost`), la selección o `HybridRenderer` pasan a `CanvasRenderer` en el mismo frame. La decisión sale solo de errores reales de WebGL (`src/renderer/hybrid/webglHealth.ts`), nunca de adivinar el hardware.
    - Archivos en `src/renderer/hybrid/`:
-     - `src/renderer/hybrid/HybridRenderer.ts`: backend `IGameRenderer` que sincroniza los canales offscreen (Albedo, Normal Map y Emissive) sobre PixiJS v8/WebGL y gestiona el fallback a Canvas.
+     - `src/renderer/hybrid/HybridRenderer.ts`: backend `IGameRenderer` que coordina ciclo de vida, inicialización WebGL, calidad adaptativa, listeners y fallback a Canvas.
+     - `src/renderer/hybrid/hybridFramePipeline.ts`: grafo de escena PixiJS v8 (abismo, sprite base, brillos protegidos, mundo vivo, iluminación diferida, post-FX) y ejecución por frame extraída de `HybridRenderer.ts`.
+     - `src/renderer/hybrid/hybridFallbackHelper.ts`: superficie de fallback a Canvas, diagnóstico de runtime, snapshots vacíos, listeners de ciclo de vida, desmontaje ordenado de recursos y temporizador EMA por frame.
      - `src/renderer/hybrid/hybridChannels.ts`: dueño de los buffers offscreen (normales, emisión y máscara de combate): los dimensiona, pinta y sube a la GPU. `bufferCamera.ts` les da a todos la misma cámara.
      - `src/renderer/hybrid/combatMaskPass.ts`: máscara de combate a `0.5x`: rojo, proyectiles y telégrafos hostiles; verde, enemigos; azul, héroe y escuadra. Repite la cola de actores en el orden de la escena, así que la cobertura tapa a quien está detrás.
      - `src/renderer/hybrid/glowGuardFilter.ts`: último filtro del contenedor de brillos (rayos y los dos blooms). Quita el brillo sobre cuerpos y amenazas; las partículas van aparte, por encima.

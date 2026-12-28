@@ -9,6 +9,7 @@
  * Pure static data (zero DOM, zero simulation imports).
  */
 import type { BiomeId } from '../core/types';
+import { FEEL } from './feel';
 import type { RpgFactionId } from './rpgCore';
 import type { RunFantasyId } from './runFantasies';
 import { AETHER_SOVEREIGN_BOSS_DEF, AETHER_SOVEREIGN_PARAMS } from './voltaicEntities';
@@ -30,7 +31,7 @@ export interface ArenaBossDef {
   readonly radius: number;
   /** Exact 3-phase thresholds: P1 (100-65%), P2 (65-30%), P3 (<30%). */
   readonly phaseThresholds: readonly [0.65, 0.30];
-  readonly defeatHitstopMs: 110;
+  readonly defeatHitstopMs: number;
   readonly smuggledPair: readonly [RunFantasyId, RunFantasyId];
   readonly sourceFactionId: RpgFactionId;
   readonly t3ChannelName: string;
@@ -45,7 +46,7 @@ export interface ArenaBossDef {
 }
 
 export const ARENA_BOSS_PARAMS = {
-  defeatHitstopMs: 110,
+  defeatHitstopMs: Math.round(FEEL.hitstop.killBoss * 1000),
   crucible: {
     slagPillarCount: 4,
     slagPillarHp: 90,
@@ -58,7 +59,7 @@ export const ARENA_BOSS_PARAMS = {
     t3InterruptExposeSec: 3.0,
     t3InterruptExposeMult: 1.4,
     p3DeathEchoSec: 0.9,
-    p3ParryHitstopMs: 75,
+    p3ParryHitstopMs: Math.round(FEEL.hitstop.perfectParry * 1000),
     p3ParryStaggerSec: 3.0,
     p3ParryPartyMana: 25,
   },
@@ -94,7 +95,7 @@ export const ARENA_BOSS_CATALOG: readonly ArenaBossDef[] = [
     baseSpeed: 146,
     radius: 42,
     phaseThresholds: [0.65, 0.30],
-    defeatHitstopMs: 110,
+    defeatHitstopMs: Math.round(FEEL.hitstop.killBoss * 1000),
     smuggledPair: ['overheat_vent', 'parry_riposte'],
     sourceFactionId: 'iron_forge',
     t3ChannelName: 'Recarga de Horno',
@@ -120,7 +121,7 @@ export const ARENA_BOSS_CATALOG: readonly ArenaBossDef[] = [
     baseSpeed: 156,
     radius: 40,
     phaseThresholds: [0.65, 0.30],
-    defeatHitstopMs: 110,
+    defeatHitstopMs: Math.round(FEEL.hitstop.killBoss * 1000),
     smuggledPair: ['status_conduit', 'mp_cycle'],
     sourceFactionId: 'sigil_conclave',
     t3ChannelName: 'Colapso de Red',

@@ -6,7 +6,6 @@ import { clearSlotProcCooldowns } from '../combat/procExecutionContext';
 import { getHubServiceCostMultiplier } from '../../systems/factionWorldState';
 import { applyEquipmentStartingLoadout } from '../../systems/rpg/equipmentCombatHooks';
 import { evaluatePlayerSynergies, markPlayerSynergiesDirty } from '../../systems/synergyEvaluator';
-import type { GameController } from '../GameController';
 import {
   dismantleGearByRarity,
   dismantleGearItem,
@@ -31,10 +30,10 @@ import {
 import { equipGear, unequipGear } from '../rpg/rpgEquipment';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
 import { castDoorVote, createDoorVoteState } from '../world/runDoors';
-import { emitHudNow, type ControllerState } from './controllerState';
+import { emitHudNow, type ControllerRpgHost, type ControllerState } from './controllerState';
 
 export function allocateRpgAttribute(
-  ctrl: GameController,
+  ctrl: ControllerRpgHost,
   state: ControllerState,
   attr: RpgAttributeId,
 ): boolean {
@@ -51,7 +50,7 @@ export function allocateRpgAttribute(
 }
 
 export function selectRpgAbilityMod(
-  ctrl: GameController,
+  ctrl: ControllerRpgHost,
   state: ControllerState,
   modId: RpgAbilityModId,
 ): boolean {
@@ -66,7 +65,7 @@ export function selectRpgAbilityMod(
 }
 
 export function selectRpgClassAction(
-  ctrl: GameController,
+  ctrl: ControllerRpgHost,
   state: ControllerState,
   classId: RpgClassId,
 ): boolean {
@@ -91,7 +90,7 @@ export function selectRpgClassAction(
 }
 
 export function allocateRpgSkillAction(
-  ctrl: GameController,
+  ctrl: ControllerRpgHost,
   state: ControllerState,
   nodeId: string,
 ): boolean {
@@ -110,7 +109,7 @@ export function allocateRpgSkillAction(
 }
 
 export function resetRpgClassSkillsAction(
-  ctrl: GameController,
+  ctrl: ControllerRpgHost,
   state: ControllerState,
 ): boolean {
   const { profile, refundedPoints } = resetClassSkills(ctrl.world.rpgProfile);
@@ -129,7 +128,7 @@ export function resetRpgClassSkillsAction(
   return true;
 }
 
-function syncUpdatedEquipmentToPlayers(ctrl: GameController): void {
+function syncUpdatedEquipmentToPlayers(ctrl: ControllerRpgHost): void {
   const canSwapLoadout = ctrl.fsm.is('title') || ctrl.fsm.is('hub');
   for (const p of ctrl.world.players) {
     if (canSwapLoadout) {
@@ -145,7 +144,7 @@ function syncUpdatedEquipmentToPlayers(ctrl: GameController): void {
 }
 
 export function equipRpgGearAction(
-  ctrl: GameController,
+  ctrl: ControllerRpgHost,
   state: ControllerState,
   uid: string,
   targetSlot?: EquipmentSlot,
@@ -160,7 +159,7 @@ export function equipRpgGearAction(
 }
 
 export function unequipRpgGearAction(
-  ctrl: GameController,
+  ctrl: ControllerRpgHost,
   state: ControllerState,
   slot: EquipmentSlot,
 ): boolean {
@@ -174,7 +173,7 @@ export function unequipRpgGearAction(
 }
 
 export function dismantleRpgGearAction(
-  ctrl: GameController,
+  ctrl: ControllerRpgHost,
   state: ControllerState,
   uid: string,
 ): { ok: boolean; reason?: string } {
@@ -188,7 +187,7 @@ export function dismantleRpgGearAction(
 }
 
 export function dismantleRpgGearByRarityAction(
-  ctrl: GameController,
+  ctrl: ControllerRpgHost,
   state: ControllerState,
   maxRarity: EquipmentRarity,
 ): { ok: boolean; dismantledCount: number; reason?: string } {
@@ -201,14 +200,14 @@ export function dismantleRpgGearByRarityAction(
   return { ok: true, dismantledCount: res.dismantledCount };
 }
 
-function resolveHubBlacksmithDiscount(ctrl: GameController): number {
+function resolveHubBlacksmithDiscount(ctrl: ControllerRpgHost): number {
   const base = computeRpgDerivedBonuses(ctrl.world.rpgProfile).blacksmithDiscountPct;
   const allyDiscount = +(1 - getHubServiceCostMultiplier(ctrl.world.rpgProfile, 'iron_forge')).toFixed(2);
   return allyDiscount > 0 ? Math.max(base, allyDiscount) : base;
 }
 
 export function upgradeRpgGearAction(
-  ctrl: GameController,
+  ctrl: ControllerRpgHost,
   state: ControllerState,
   uid: string,
 ): { ok: boolean; reason?: string } {
@@ -223,7 +222,7 @@ export function upgradeRpgGearAction(
 }
 
 export function socketRpgRuneAction(
-  ctrl: GameController,
+  ctrl: ControllerRpgHost,
   state: ControllerState,
   uid: string,
   runeId: RuneId,
@@ -239,7 +238,7 @@ export function socketRpgRuneAction(
 }
 
 export function unsocketRpgRuneAction(
-  ctrl: GameController,
+  ctrl: ControllerRpgHost,
   state: ControllerState,
   uid: string,
   socketIndex: number,
@@ -255,7 +254,7 @@ export function unsocketRpgRuneAction(
 }
 
 export function toggleRpgGearLockAction(
-  ctrl: GameController,
+  ctrl: ControllerRpgHost,
   state: ControllerState,
   uid: string,
 ): boolean {
@@ -266,7 +265,7 @@ export function toggleRpgGearLockAction(
   return true;
 }
 
-export function voteRouteDoor(ctrl: GameController, state: ControllerState, doorId: string): void {
+export function voteRouteDoor(ctrl: ControllerRpgHost, state: ControllerState, doorId: string): void {
   if (!ctrl.world.room.exitGate.unlocked) return;
   if (ctrl.world.netRole === 'client') {
     ctrl.net.sendAction({ type: 'vote_door', doorId });

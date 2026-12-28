@@ -3,11 +3,16 @@ import test from 'node:test';
 import { BASE_PLAYER_STATS, BIOME_PALETTES } from '../core/config';
 import type { GameEvents } from '../core/types';
 import { World } from '../core/World';
+import { ARENA_BOSS_CATALOG, ARENA_BOSS_PARAMS } from '../data/arenaBosses';
+import { FEEL } from '../data/feel';
 import { ACT1_LAMP_AMBER_HEX, isDangerHue } from '../data/visualPalette';
+import { AETHER_SOVEREIGN_BOSS_DEF, AETHER_SOVEREIGN_PARAMS } from '../data/voltaicEntities';
 import { ALL_WEAPON_IDS } from '../data/weapons';
 import {
   getCombatRecoilPx,
   getWeaponImpact,
+  MELEE_IMPACT_PROFILE,
+  PARRY_IMPACT_PROFILE,
   resolveWeaponImpactHitstopSec,
   WEAPON_IMPACT_TABLE,
 } from '../data/weaponImpactTable';
@@ -43,6 +48,8 @@ import {
   resetScreenClarityForTest,
   setReducedViolencePreference,
 } from './screenClarity';
+import { PIT_EXECUTION_HITSTOP_MS } from './systemicInterconnect';
+import { PARRY_CONFIG } from './weapons/combatCommitmentAndParry';
 
 function createTestWorld(seed = 'PESA_TEST'): World {
   const world = new World(new EventBus<GameEvents>(4), seed);
@@ -219,4 +226,34 @@ test('5. Fixed-cap combat remains, reduced-violence toggle, and Act 1 lamp-amber
   assert.equal(act1.id, 'tech');
   assert.equal(act1.accent, ACT1_LAMP_AMBER_HEX);
   assert.equal(isDangerHue(act1.accent), false, 'Act 1 accent must not compete with threat hue');
+});
+
+test('6. FEEL.hitstop is the single source of truth for weaponImpactTable, PARRY_CONFIG, pit execution, and arena bosses', () => {
+  const canonicalHitstopValues = new Set<number>(Object.values(FEEL.hitstop));
+  for (const id of ALL_WEAPON_IDS) {
+    const p = getWeaponImpact(id);
+    assert.ok(canonicalHitstopValues.has(p.hitstopSec), `${id}.hitstopSec (${p.hitstopSec}) must come from FEEL.hitstop`);
+  }
+
+  // Exact derivation checks (zero drift across weapon impact table, parry config, pit execution, and boss catalogs)
+  assert.equal(PARRY_CONFIG.hitstopSec, FEEL.hitstop.perfectParry);
+  assert.equal(PARRY_IMPACT_PROFILE.hitstopSec, FEEL.hitstop.perfectParry);
+  assert.equal(MELEE_IMPACT_PROFILE.hitstopSec, FEEL.hitstop.meleeFinisher);
+  assert.equal(resolveWeaponImpactHitstopSec('flick', 'parry'), FEEL.hitstop.perfectParry);
+  assert.equal(resolveWeaponImpactHitstopSec('flick', 'boss_kill'), FEEL.hitstop.killBoss);
+  assert.equal(resolveWeaponImpactHitstopSec('flick', 'elite_kill'), FEEL.hitstop.killElite);
+  assert.equal(resolveWeaponImpactHitstopSec('flick', 'crit_execute'), FEEL.hitstop.critExecute);
+  assert.equal(resolveWeaponImpactHitstopSec('flick', 'melee_finisher'), FEEL.hitstop.meleeFinisher);
+  assert.equal(resolveWeaponImpactHitstopSec('shotgun', 'kill'), FEEL.hitstop.shotgun);
+  assert.equal(resolveWeaponImpactHitstopSec('railgun', 'kill'), FEEL.hitstop.heavyFinisher);
+  assert.equal(resolveWeaponImpactHitstopSec('rocket', 'kill'), FEEL.hitstop.rocketFinisher);
+  assert.equal(resolveWeaponImpactHitstopSec('furnace_hammer', 'melee_finisher'), FEEL.hitstop.furnaceHammer);
+  assert.equal(PIT_EXECUTION_HITSTOP_MS, Math.round(FEEL.hitstop.pitExecution * 1000));
+  assert.equal(ARENA_BOSS_PARAMS.defeatHitstopMs, Math.round(FEEL.hitstop.killBoss * 1000));
+  assert.equal(ARENA_BOSS_PARAMS.crucible.p3ParryHitstopMs, Math.round(FEEL.hitstop.perfectParry * 1000));
+  assert.equal(AETHER_SOVEREIGN_PARAMS.p3ParryHitstopMs, Math.round(FEEL.hitstop.perfectParry * 1000));
+  assert.equal(AETHER_SOVEREIGN_BOSS_DEF.defeatHitstopMs, Math.round(FEEL.hitstop.killBoss * 1000));
+  for (const boss of ARENA_BOSS_CATALOG) {
+    assert.equal(boss.defeatHitstopMs, Math.round(FEEL.hitstop.killBoss * 1000));
+  }
 });

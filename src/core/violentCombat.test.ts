@@ -146,7 +146,8 @@ test('Pillar 1: Ranged shots grant 0 MP, continuous fire builds trigger heat (+6
 test('Pillar 2: Strict 0.16s Parry reflects at 1.75x with guaranteed crit + +28 MP + -0.45s dash + chain reset, while missing applies 0.78s CD', () => {
   assert.equal(PARRY_CONFIG.windowSec, 0.16);
   assert.equal(PARRY_CONFIG.missCooldownSec, 0.78);
-  assert.equal(FEEL.hitstop.parry, 0.065);
+  assert.equal(PARRY_CONFIG.hitstopSec, FEEL.hitstop.perfectParry);
+  assert.equal(FEEL.hitstop.perfectParry, 0.075);
 
   const world = makeArena('PARRY01', 1);
   const input = new InputManager();

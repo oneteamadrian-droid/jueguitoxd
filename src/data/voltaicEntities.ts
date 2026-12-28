@@ -7,6 +7,7 @@
  */
 import type { NewEnemyArchetypeDef } from './enemyArchetypesNew';
 import type { ArenaBossDef } from './arenaBosses';
+import { FEEL } from './feel';
 
 export type VoltaicArchetypeId = 'arc_weaver' | 'chrono_bulwark';
 
@@ -94,7 +95,7 @@ export const AETHER_SOVEREIGN_PARAMS = {
   p3PullSpeedPx: 185,
   p3FanLanceWindupSec: 0.72,
   p3DeathEchoSec: 0.9,
-  p3ParryHitstopMs: 75,
+  p3ParryHitstopMs: Math.round(FEEL.hitstop.perfectParry * 1000),
   p3ParryStaggerSec: 2.8,
   p3ParryPartyMana: 25,
 } as const;
@@ -112,7 +113,7 @@ export const AETHER_SOVEREIGN_BOSS_DEF: ArenaBossDef = {
   baseSpeed: 154,
   radius: 42,
   phaseThresholds: [0.65, 0.30],
-  defeatHitstopMs: 110,
+  defeatHitstopMs: Math.round(FEEL.hitstop.killBoss * 1000),
   smuggledPair: ['status_conduit', 'ricochet_artillery'],
   sourceFactionId: 'sigil_conclave',
   t3ChannelName: 'Pulso de Singularidad',
