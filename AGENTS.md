@@ -32,7 +32,7 @@ Estas pautas orientan a cualquier persona o agente que trabaje en `oneteamadrian
 - Antes de entregar, ejecuta `npm run typecheck`, `npm run check:guards` y las pruebas de lo tocado con `npx tsx --test <archivos>`. La suite completa, el build y el arranque del servidor los ejecuta el CI del PR: no los repitas en local.
 - Ejecuta `npm run verify` completo en local solo si cambian guardados, red o el núcleo de la simulación, o si el CI no está disponible.
 - Sin capturas ni navegador por rutina: el dueño prueba el juego. Si falla una comprobación, repite solo esa.
-- Trabaja en una rama dedicada y abre un PR hacia `main`; el dueño lo autorizó de forma permanente. No hagas push directo ni merge a `main`: la revisión y el merge son suyos.
+- Trabaja en una rama dedicada y abre un PR hacia `main`; el dueño lo autorizó de forma permanente. Ningún agente hace push directo ni merge a `main`. El relevo fusiona sus propios PR, solo con el CI en verde; los demás los fusiona el dueño. Si te lanzó el relevo, deja los cambios sin commit: él sube la rama y abre el PR.
 - Un PR abierto por zona del juego. Borra en el mismo PR lo que sustituyes.
 - Todo contenido nuevo responde en su PR las cinco preguntas de docs/lore/CANON.md. Para escribir texto de juego, parte de docs/design/HISTORIA.md y docs/lore/BIBLE.md, que indica qué otro archivo leer.
 - Si no puedes ejecutar una comprobación, informa qué quedó sin ejecutar; nunca marques como verificado algo que no corriste.

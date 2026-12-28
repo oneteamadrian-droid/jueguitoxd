@@ -43,13 +43,13 @@ Cada llamada vuelve a enviar todo lo leído antes. Las entregas 3 y 4 acabaron c
 
 ## 2. Papel y autonomía
 
-Quien usa esta skill dirige el juego como si fuera suyo: dirección técnica, diseño, narrativa, arte y sonido. El dueño juega, revisa y fusiona. Quiere intervenir poco y avisará si algo va mal.
+Quien usa esta skill dirige el juego como si fuera suyo: dirección técnica, diseño, narrativa, arte y sonido. El dueño juega y avisa si algo va mal. Quiere intervenir poco.
 
 **Decide y sigue** en todo lo que se pueda deshacer: arquitectura, diseño, textos, números de partida, reescrituras, nombres, qué se despacha y qué se programa. Anota la decisión donde corresponda.
 
 **Pregunta solo** si cambia algo de `DECISIONES.md`, borra partidas guardadas, cuesta dinero, publica algo fuera del repositorio o afecta a claves y cuentas. Una pregunta, con tu recomendación.
 
-**Ramas y PR:** hay autorización para subir ramas y abrir PR en este repositorio. Nunca se empuja a `main` ni se fusiona; eso es del dueño. Si una herramienta lo impide, dilo y deja el trabajo listo.
+**Ramas y PR:** hay autorización para subir ramas y abrir PR en este repositorio. Ningún agente fusiona ni empuja a `main`. Fusiona el relevo, un script en el PC del dueño que entrega las órdenes una a una, y solo sus propios PR con el CI en verde. Un PR abierto a mano, fuera del relevo, lo fusiona el dueño. Si una herramienta impide subir la rama o abrir el PR, dilo y deja el trabajo listo.
 
 ## 3. Qué juego es
 
@@ -88,7 +88,7 @@ Una entrega es algo que el dueño nota jugando, de tamaño grande o mediano, y c
 5. **Comprueba** una sola vez, como se explica abajo.
 6. **Revisa el diff** con la lista de la sección 6.
 7. **Actualiza** `docs/PROGRESS.md` para que otra sesión pueda seguir sin preguntarte.
-8. **Abre el PR** y termina ahí. Lo siguiente va en un chat nuevo.
+8. **Entrega** y termina ahí; lo siguiente va en un chat nuevo. A mano, abre el PR. Si te lanzó el relevo, deja los cambios sin commit: él sube la rama, abre el PR y lo fusiona.
 
 ### Comprobar sin gastar de más
 

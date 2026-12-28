@@ -94,9 +94,15 @@ Nada se borra sin aprobación. Las reliquias, runas y recetas guardan ids en las
 | Cuota | Optimizada: sin capturas de pantalla, sin pruebas repetidas ni pasos redundantes |
 | Pruebas | El dueño juega, revisa y avisa solo si hay problemas |
 | Tamaño de entrega | Grande o mediana, con ritmo fluido |
-| Ramas y PR | Autorizado subir ramas y abrir PR en este repositorio; solo el dueño fusiona |
+| Ramas y PR | Autorizado subir ramas y abrir PR en este repositorio; quién fusiona cambió el 27 de diciembre de 2026 (abajo) |
 | Cooperativo | Sigue funcionando; sin novedades hasta cerrar el Acto 1 |
 | Voces | Sonidos de licencia libre y lo que Claude o agy puedan generar |
 | Referencias | Con pinzas: se toma el porqué, se mejora y se profundiza. Los «30 segundos de diversión» se descartan como modelo |
 | Lo que más le frustra | Que tras varios PR baje la calidad y cada chat trabaje distinto |
 | Zonas intocables | Ninguna por diseño; el criterio es de quien dirige |
+
+## Decisión del 27 de diciembre de 2026: el relevo
+
+| Tema | Decisión del dueño |
+| --- | --- |
+| Quién fusiona | El relevo fusiona sus PR cuando el CI está en verde. Los agentes nunca fusionan ni empujan a `main` |
