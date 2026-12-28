@@ -147,7 +147,7 @@ function silenceRadio(ctrl: GameController, state: ControllerState): void {
   state.radio.activeCommId = null;
   state.radio.activeCommVisible = false;
   state.radio.activeCommAnswered = false;
-  ctrl.audio.stopRadioAudio?.();
+  ctrl.audio?.stopRadioAudio?.();
   emitNotice(state, { kind: 'radio_flush' });
   forwardRadioFx(ctrl.world, state.fxBuffer, null);
 }
