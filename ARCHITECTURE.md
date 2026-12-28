@@ -180,7 +180,7 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
 
 ## H. Extensibilidad (Registros Modulares Sin Reescribir el Motor)
 
-- **Nueva Arma**: registrar definición en `src/data/weapons*.ts` y su manejador en `src/systems/weapons/weaponDispatchRegistry.ts`.
+- **Nueva Arma**: registrar definición en `src/data/weapons*.ts` y su manejador en `src/systems/weapons/weaponDispatchRegistry.ts`. El manejador paga el disparo con `beginCommittedShot` (`shotResources.ts`), que decide entre bala y MP según `getWeaponCalibre` (`src/data/ammoTable.ts`).
 - **Nueva Reliquia**: añadir en `src/data/relics*.ts` y conectar sus hooks en `src/systems/relics/relicHookRegistry.ts`.
 - **Nueva Skill `[Q]` de Clase**: registrar ejecutor en `src/systems/skills/classes/classSkillRegistry.ts`.
 - **Nuevo Jefe**: añadir en `src/data/bosses*.ts` y registrar su módulo de patrones en `src/systems/enemyAI/bosses/bossPatternRegistry.ts`.

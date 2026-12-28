@@ -5,6 +5,7 @@ import { getBossConfig } from '../data/bosses';
 import { CAMPAIGN_ACTS } from '../data/campaignActs';
 import { getExpeditionStageDef } from '../data/expeditionStages';
 import { TELEGRAPH_FAIRNESS } from '../data/telegraphRules';
+import { getWeaponImpact } from '../data/weaponImpactTable';
 import {
   resolveReducedWeaponMpCost,
   WEAPON_LIST,
@@ -316,7 +317,7 @@ test('3. Weapon MP costs reflect exact -20% reduction (min 1 for non-zero, 0 pre
     }
   }
 
-  // Live firing MP deduction matches WEAPON_META_MAP[id].manaCost 100% (at cool heat = 0)
+  // Live MP deduction: energy pays its full cost, ballistics pay with a round, and the first melee hit is free
   const testWeapons: WeaponId[] = ['flick', 'shotgun', 'sniper', 'rocket', 'sawblade', 'voltaic_katana', 'blood_siphon', 'rust_cleaver'];
   for (const weaponId of testWeapons) {
     const world = new World(new EventBus<GameEvents>(4), `MP_${weaponId}`);
@@ -333,10 +334,7 @@ test('3. Weapon MP costs reflect exact -20% reduction (min 1 for non-zero, 0 pre
     const input = new OneShotInput();
     updateWeaponSystem(world, input, 1 / 60);
     const spent = 200 - world.player.mana;
-    assert.equal(
-      spent,
-      WEAPON_META_MAP[weaponId].manaCost,
-      `${weaponId}: live MP deduction (${spent}) must exactly match HUD/meta manaCost (${WEAPON_META_MAP[weaponId].manaCost})`,
-    );
+    const expectedMp = getWeaponImpact(weaponId).family === 'energy' ? WEAPON_META_MAP[weaponId].manaCost : 0;
+    assert.equal(spent, expectedMp, `${weaponId}: live MP deduction (${spent}) must be ${expectedMp}`);
   }
 });

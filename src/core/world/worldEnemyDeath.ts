@@ -2,6 +2,7 @@ import { HEAL_HEX } from '../../data/visualPalette';
 import { FEEL } from '../../data/feel';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { createPickup } from '../../entities/Pickup';
+import { dropEnemyAmmo } from '../../systems/ammoDrops';
 import { onEnemyKilledEncounter } from '../../systems/encounterHooks';
 import { onRuleEliteAffixKilled } from '../../systems/enemyAI/ruleEliteAffixes';
 import { onEnemyKilledRelics } from '../../systems/relicCombatHooks';
@@ -148,6 +149,7 @@ export function finalizeEnemyDeath(
       ),
     );
   }
+  dropEnemyAmmo(world, enemy);
 
   world.bus.emit('enemyKilled', {
     enemyId: enemy.id,

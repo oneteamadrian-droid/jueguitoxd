@@ -6,11 +6,15 @@
  * - Mistiming jams the cycle (`+0.45s` extension).
  * - In Rift-touched zones, the sweet spot locks to the double-beat pulse (`dos golpes`) of the
  *   nearest fallen/echo presence (`docs/design/SENSACION.md`).
- * - Pure deterministic simulation helper (zero DOM, deterministic timing, zero save changes).
+ * - A finished cycle moves counted rounds from the reserve into a ballistic magazine (`ammo.ts`).
+ *   Energy weapons have no magazine: their cycle only vents heat.
+ * - Pure deterministic simulation helper (zero DOM, deterministic timing).
  */
 import type { PlayerEntity, WeaponId } from '../core/types';
 import type { World } from '../core/World';
+import { AMMO_RULES, getWeaponCalibre } from '../data/ammoTable';
 import { getWeaponImpact } from '../data/weaponImpactTable';
+import { getAmmoReadout, refillMagazine } from './ammo';
 import { MP_ECONOMY_CONFIG } from './weapons/combatCommitmentAndParry';
 import { setWeaponCooldown } from './weapons/weaponStats';
 
@@ -24,7 +28,6 @@ export const ACTIVE_RELOAD_CONFIG = {
 
 export interface ActiveReloadState {
   weaponId: WeaponId;
-  chamberSpent: number;
   active: boolean;
   progress: number;
   durationSec: number;
@@ -41,7 +44,6 @@ export interface ActiveReloadState {
 export function createActiveReloadState(weaponId: WeaponId = 'flick'): ActiveReloadState {
   return {
     weaponId,
-    chamberSpent: 0,
     active: false,
     progress: 0,
     durationSec: 1.1,
@@ -84,25 +86,39 @@ export function evaluateRiftDoubleBeat(phase01: number): number {
   return Math.min(1, b1 + b2 * 0.92);
 }
 
-/** Records a completed ranged shot for chamber tracking & consumes an empowered round if armed. */
-export function onRangedShotTrackReload(world: World, player: PlayerEntity): { wasEmpowered: boolean } {
+/** Swapping weapons drops the cycle in progress and any armed rounds. It never refills a magazine. */
+function syncReloadWeapon(st: ActiveReloadState, player: PlayerEntity): void {
+  if (st.weaponId === player.activeWeapon) return;
+  st.weaponId = player.activeWeapon;
+  st.active = false;
+  st.progress = 0;
+  st.jammed = false;
+  st.empoweredRounds = 0;
+}
+
+/** Damage multiplier of the next shot: rounds armed by a perfect reload hit harder. */
+export function getEmpoweredDamageMult(world: World, player: PlayerEntity): number {
   const st = getActiveReloadState(world, player.slot, player.activeWeapon);
-  if (st.weaponId !== player.activeWeapon) {
-    st.weaponId = player.activeWeapon;
-    st.chamberSpent = 0;
-    st.active = false;
-    st.jammed = false;
-    st.empoweredRounds = 0;
+  return st.weaponId === player.activeWeapon && st.empoweredRounds > 0 ? AMMO_RULES.empoweredDamageMult : 1;
+}
+
+/** Uses up one empowered round after a completed ranged shot. Returns whether there was one. */
+export function consumeEmpoweredRound(world: World, player: PlayerEntity): boolean {
+  const st = getActiveReloadState(world, player.slot, player.activeWeapon);
+  syncReloadWeapon(st, player);
+  if (st.empoweredRounds <= 0) return false;
+  st.empoweredRounds -= 1;
+  return true;
+}
+
+/** A magazine reloads when it lacks rounds and the reserve has some; an energy weapon vents heat or low MP. */
+function canStartCycle(world: World, player: PlayerEntity): boolean {
+  if (getWeaponCalibre(player.activeWeapon)) {
+    const ammo = getAmmoReadout(world, player, player.activeWeapon);
+    return ammo !== null && ammo.rounds < ammo.magSize && ammo.reserve > 0;
   }
-  const impact = getWeaponImpact(player.activeWeapon);
-  if (impact.magSize > 0) {
-    st.chamberSpent = Math.min(impact.magSize, st.chamberSpent + 1);
-  }
-  if (st.empoweredRounds > 0) {
-    st.empoweredRounds -= 1;
-    return { wasEmpowered: true };
-  }
-  return { wasEmpowered: false };
+  if (getWeaponImpact(player.activeWeapon).family !== 'energy') return false;
+  return (player.triggerHeat ?? 0) > 0.05 || player.mana < player.maxMana * 0.98;
 }
 
 export type ActiveReloadActionOutcome = 'ignored' | 'started' | 'perfect' | 'jammed';
@@ -118,13 +134,7 @@ export function triggerActiveReloadPress(world: World, player: PlayerEntity): Ac
   if (impact.family === 'melee' || impact.reloadSec <= 0) return 'ignored';
 
   const st = getActiveReloadState(world, player.slot, player.activeWeapon);
-  if (st.weaponId !== player.activeWeapon) {
-    st.weaponId = player.activeWeapon;
-    st.chamberSpent = 0;
-    st.active = false;
-    st.jammed = false;
-    st.empoweredRounds = 0;
-  }
+  syncReloadWeapon(st, player);
 
   // Resolve timing decision on second press
   if (st.active) {
@@ -135,8 +145,9 @@ export function triggerActiveReloadPress(world: World, player: PlayerEntity): Ac
       st.active = false;
       st.progress = 0;
       st.jammed = false;
-      st.chamberSpent = 0;
-      st.empoweredRounds = Math.min(3, Math.max(2, Math.ceil(impact.magSize * 0.35)));
+      refillMagazine(world, player, player.activeWeapon);
+      const loaded = getAmmoReadout(world, player, player.activeWeapon)?.rounds ?? impact.magSize;
+      st.empoweredRounds = Math.min(3, loaded, Math.max(2, Math.ceil(impact.magSize * 0.35)));
       st.feedbackKind = 'perfect';
       st.feedbackTimer = ACTIVE_RELOAD_CONFIG.feedbackHoldSec;
       player.triggerHeat = 0;
@@ -151,11 +162,7 @@ export function triggerActiveReloadPress(world: World, player: PlayerEntity): Ac
     return 'jammed';
   }
 
-  const needsReload =
-    st.chamberSpent > 0 ||
-    (player.triggerHeat ?? 0) > 0.05 ||
-    player.mana < player.maxMana * 0.98;
-  if (!needsReload) return 'ignored';
+  if (!canStartCycle(world, player)) return 'ignored';
 
   const riftSynced = isRiftPresentInRoom(world);
   st.active = true;
@@ -167,6 +174,9 @@ export function triggerActiveReloadPress(world: World, player: PlayerEntity): Ac
   st.sweetEnd = riftSynced ? 0.51 + ACTIVE_RELOAD_CONFIG.riftSweetWidth : impact.sweetSpotEnd;
   st.feedbackKind = 'none';
   st.feedbackTimer = 0;
+  // A half-drawn charge does not survive the hands leaving the trigger.
+  player.weaponCharging = false;
+  player.weaponCharge = 0;
   return 'started';
 }
 
@@ -175,14 +185,7 @@ export function tickActiveReload(world: World, player: PlayerEntity, dt: number)
   const st = getActiveReloadState(world, player.slot, player.activeWeapon);
   const safeDt = Math.max(0, dt);
 
-  if (st.weaponId !== player.activeWeapon) {
-    st.weaponId = player.activeWeapon;
-    st.chamberSpent = 0;
-    st.active = false;
-    st.progress = 0;
-    st.jammed = false;
-    st.empoweredRounds = 0;
-  }
+  syncReloadWeapon(st, player);
 
   if (st.feedbackTimer > 0) {
     st.feedbackTimer = Math.max(0, st.feedbackTimer - safeDt);
@@ -198,7 +201,7 @@ export function tickActiveReload(world: World, player: PlayerEntity, dt: number)
     st.active = false;
     st.progress = 0;
     st.jammed = false;
-    st.chamberSpent = 0;
+    refillMagazine(world, player, player.activeWeapon);
     player.triggerHeat = Math.max(0, +((player.triggerHeat ?? 0) - 0.55).toFixed(4));
   }
   return st;

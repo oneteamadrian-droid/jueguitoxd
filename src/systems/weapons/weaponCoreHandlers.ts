@@ -11,12 +11,9 @@ import {
   getEffectiveFireCooldown,
   getRelicCount,
 } from '../RelicSystem';
-import { decoratePlayerProjectile, prepareShotWithRelics, type ShotRelicPlan } from '../relicCombatHooks';
-import {
-  commitRangedShotAfterFire,
-  evaluateRangedShotCommitment,
-  type CommittedShotModifiers,
-} from './combatCommitmentAndParry';
+import { decoratePlayerProjectile } from '../relicCombatHooks';
+import { commitRangedShotAfterFire } from './combatCommitmentAndParry';
+import { beginCommittedShot, type CommittedShotPlan } from './shotResources';
 import { raycastRoomSolids } from './weaponBallistics';
 import {
   computeWeaponTagResonanceBonus,
@@ -41,15 +38,10 @@ function tryBeginCoreShot(
   player: PlayerEntity,
   weaponId: CoreWeaponId,
   baseManaCost: number,
-): (ShotRelicPlan & { commit: CommittedShotModifiers }) | null {
-  const commit = evaluateRangedShotCommitment(world, player, weaponId, baseManaCost);
-  const plan = prepareShotWithRelics(world, player, commit.manaCost);
-  if (plan.manaCost > 0 && !world.spendMana(plan.manaCost)) {
-    player.relicShots = Math.max(0, player.relicShots - 1);
-    return null;
-  }
-  plan.damageMult *= commit.damageMult * computeWeaponTagResonanceBonus(player, weaponId);
-  return { ...plan, commit };
+): CommittedShotPlan | null {
+  const plan = beginCommittedShot(world, player, weaponId, baseManaCost);
+  if (plan) plan.damageMult *= computeWeaponTagResonanceBonus(player, weaponId);
+  return plan;
 }
 
 function applySniperSynergies(world: World, player: PlayerEntity, target: EnemyEntity): void {

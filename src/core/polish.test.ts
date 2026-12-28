@@ -5,6 +5,7 @@ import type { GameEvents } from './types';
 import { World } from './World';
 import { sanitizeShakeScale } from './world/worldPersistence';
 import { FEEL, SHAKE_SCALE_OPTIONS } from '../data/feel';
+import { getWeaponImpact } from '../data/weaponImpactTable';
 import { Camera } from '../engine/Camera';
 import { EventBus } from '../engine/EventBus';
 import { GameLoop } from '../engine/GameLoop';
@@ -210,7 +211,7 @@ test('Player and Enemy elastic squashX/squashY recover smoothly to 1 without alt
 
   player.squashX = FEEL.squash.playerDash.x;
   player.squashY = FEEL.squash.playerDash.y;
-  player.recoilKick = FEEL.squash.playerShot.sniper.recoil;
+  player.recoilKick = getWeaponImpact('sniper').recoilKick;
   enemy.squashX = FEEL.squash.enemyCritHit.x;
   enemy.squashY = FEEL.squash.enemyCritHit.y;
   enemy.recoilKick = FEEL.squash.enemyCritHit.recoil;

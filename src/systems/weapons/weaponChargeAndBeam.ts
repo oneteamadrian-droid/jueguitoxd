@@ -15,13 +15,10 @@ import {
   spawnStatusZoneCapped,
   tryConsumeRelicProc,
 } from '../RelicSystem';
-import { decoratePlayerProjectile, prepareShotWithRelics } from '../relicCombatHooks';
+import { decoratePlayerProjectile } from '../relicCombatHooks';
 import { getZoneDeployableNetworkPierceBonus } from '../synergyDeployableNetwork';
-import {
-  commitRangedShotAfterFire,
-  evaluateRangedShotCommitment,
-  scalePassiveProcDamage,
-} from './combatCommitmentAndParry';
+import { commitRangedShotAfterFire, scalePassiveProcDamage } from './combatCommitmentAndParry';
+import { beginCommittedShot, ensureRoundReady } from './shotResources';
 import { raycastRoomSolids } from './weaponBallistics';
 import {
   getEffectiveWeaponBaseCooldown,
@@ -111,24 +108,13 @@ export function triggerDirectHitRelics(
   }
 }
 
-function beginRelicShot(world: World, player: PlayerEntity, weaponId: WeaponMeta['id'], baseManaCost: number) {
-  const commit = evaluateRangedShotCommitment(world, player, weaponId, baseManaCost);
-  const plan = prepareShotWithRelics(world, player, commit.manaCost);
-  if (plan.manaCost > 0 && !world.spendMana(plan.manaCost)) {
-    player.relicShots = Math.max(0, player.relicShots - 1);
-    return null;
-  }
-  plan.damageMult *= commit.damageMult;
-  return { ...plan, commit };
-}
-
 export function fireChargedWeapon(
   world: World,
   player: PlayerEntity,
   meta: WeaponMeta,
   chargeLevel: number,
 ): void {
-  const plan = beginRelicShot(world, player, meta.id, meta.manaCost);
+  const plan = beginCommittedShot(world, player, meta.id, meta.manaCost);
   if (!plan) return;
 
   const shotAngle = plan.commit.aimAngle;
@@ -238,8 +224,7 @@ export function fireChargedWeapon(
     world.spawnDirectionalParticles(target.x, target.y, dirX, dirY, avoidDangerHue(meta.color), 12, 280);
   }
   if (railSweetSpot) {
-    world.restoreMana(Math.round(plan.manaCost * 0.4), true);
-    world.spawnFloatingText(player.x, player.y - 32, 'CAPACITOR ÓPTIMO +MP', '#fde047', 'reward', 0.92);
+    world.spawnFloatingText(player.x, player.y - 32, 'CAPACITOR ÓPTIMO', '#fde047', 'reward', 0.92);
   }
   if (isBrimstone && hitCount >= 2) {
     player.bloodStrain = Math.min(10, player.bloodStrain + hitCount);
@@ -294,7 +279,7 @@ export function fireChargedWeapon(
 }
 
 export function fireContinuousBeamTick(world: World, player: PlayerEntity, meta: WeaponMeta): void {
-  const plan = beginRelicShot(world, player, meta.id, meta.manaCost);
+  const plan = beginCommittedShot(world, player, meta.id, meta.manaCost);
   if (!plan) {
     player.beamHeat = Math.max(0, player.beamHeat - 0.2);
     return;
@@ -418,6 +403,11 @@ export function updateChargeAndBeamWeapons(
 
   if (meta.mechanic === 'charge') {
     if (getWeaponCooldown(player, meta.id) > 0) {
+      player.weaponCharging = false;
+      player.weaponCharge = 0;
+      return true;
+    }
+    if ((snap.primaryHeld || wantsFire) && !ensureRoundReady(world, player, meta.id)) {
       player.weaponCharging = false;
       player.weaponCharge = 0;
       return true;

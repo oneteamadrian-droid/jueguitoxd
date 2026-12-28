@@ -7,6 +7,7 @@ import { getWeaponImpact } from '../../data/weaponImpactTable';
 import type { EnemyEntity, HazardEntity, HazardKind } from '../types';
 import type { World } from '../World';
 import { createPickup } from '../../entities/Pickup';
+import { dropCrateAmmo } from '../../systems/ammoDrops';
 import { getRelicDamageTakenBonus } from '../../systems/RelicSystem';
 import { onBlockedByBossTransition, onEnemyDamagedEncounter } from '../../systems/encounterHooks';
 import { onThermalSealDamagedByPlayer } from '../../systems/enemyAI/ruleEliteAffixes';
@@ -61,6 +62,7 @@ export function triggerHazard(world: World, hazard: HazardEntity): void {
     } else if (world.player.hp < world.player.maxHp && world.rngs.loot.chance(SUSTAIN_CAPS.crateVitalityDropChance)) {
       world.pickups.push(createPickup(world.allocId(), 'vitality', hazard.x, hazard.y, 0, 75, 1));
     }
+    dropCrateAmmo(world, hazard);
     return;
   }
 

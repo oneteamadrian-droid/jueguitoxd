@@ -270,6 +270,12 @@
     { "feature": "Reduced Violence Client Preference", "file": "src/systems/screenClarity.ts", "symbol": "getReducedViolencePreference" },
     { "feature": "Weighty Movement Inertia and Dash Settle Feedback", "file": "src/systems/movementFeel.ts", "symbol": "stepMovementInertia" },
     { "feature": "Active Reload / Tactical Vent With Rift Double-Beat Sync ([R])", "file": "src/systems/activeReload.ts", "symbol": "triggerActiveReloadPress" },
-    { "feature": "Moment-Aware Camera Moods (Exploration, Terror, Squad, Horde, Breaking Point)", "file": "src/systems/cameraMood.ts", "symbol": "stepCameraMood" }
+    { "feature": "Moment-Aware Camera Moods (Exploration, Terror, Squad, Horde, Breaking Point)", "file": "src/systems/cameraMood.ts", "symbol": "stepCameraMood" },
+    { "feature": "Counted Ammunition (Magazine and Reserve per Player)", "file": "src/systems/ammo.ts", "symbol": "getPlayerAmmo" },
+    { "feature": "One Payment Point for Ranged Shots (Round, MP or Free)", "file": "src/systems/weapons/shotResources.ts", "symbol": "beginCommittedShot" },
+    { "feature": "Ammunition Drops With Guaranteed Rescue", "file": "src/systems/ammoDrops.ts", "symbol": "dropEnemyAmmo" },
+    { "feature": "Ammunition Left by Crates", "file": "src/systems/ammoDrops.ts", "symbol": "dropCrateAmmo" },
+    { "feature": "Ammunition Pickup Shapes per Calibre", "file": "src/renderer/layers/ammoPickupArt.ts", "symbol": "drawAmmoPickup" },
+    { "feature": "Ammunition and Reload Shared by the Co-op Host", "file": "src/core/net/ammoNetSync.ts", "symbol": "applyNetPlayerAmmo" }
   ]
 }

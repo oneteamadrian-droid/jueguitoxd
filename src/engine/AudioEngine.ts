@@ -1,4 +1,5 @@
-import type { EnemyArchetype, HazardKind, TelegraphTier, WeaponId } from '../core/types';
+import type { EnemyArchetype, HazardKind, PickupKind, TelegraphTier, WeaponId } from '../core/types';
+import { getPickupCalibre } from '../data/ammoTable';
 import type { RadioSpeakerId } from '../data/radioCommsCatalog';
 import {
   playComboChainChimeSfx,
@@ -26,6 +27,7 @@ import {
   playSynergyActivatedSfx,
   playTelegraphSfx,
 } from './audio/sfxCombatEnv';
+import { playAmmoDryClickSfx, playAmmoPickupSfx } from './audio/sfxAmmo';
 import { playCatalystProcSfx, playChaliceDryClickSfx, playPeakMomentStingerSfx } from './audio/sfxSynergy';
 import {
   buildRadioBreathStep,
@@ -172,9 +174,11 @@ export class AudioEngine extends AudioEngineCore {
   public playKill(isBoss = false, archetype: EnemyArchetype = 'feinter', isElite = false): void { this.withBus('player', 'player_kill', () => playKillSfx(this.bus, isBoss, archetype, isElite)); }
   public playDash(): void { this.withBus('player', 'player_dash', () => playDashSfx(this.bus), this.nextPlayerPitch()); }
   public playPlayerHurt(): void { this.withBus('danger', 'danger_hurt', () => playPlayerHurtSfx(this.bus)); }
-  public playPickup(kind: 'vitality' | 'shard' | 'mana' = 'shard'): void {
+  public playPickup(kind: PickupKind = 'shard'): void {
     if (kind === 'mana') { this.playMpCycle(); return; }
-    this.withBus('ambient', 'ambient_pickup', () => playPickupSfx(this.bus, kind));
+    const calibre = getPickupCalibre(kind);
+    if (calibre) { this.withBus('player', 'ammo_pickup', () => playAmmoPickupSfx(this.bus, calibre)); return; }
+    this.withBus('ambient', 'ambient_pickup', () => playPickupSfx(this.bus, kind === 'vitality' ? 'vitality' : 'shard'));
   }
   public playRoomClear(): void { this.withBus('player', 'player_clear', () => playRoomClearSfx(this.bus)); }
   public playRelicPickup(isRareOrHigher = false): void { this.withBus('player', 'player_relic', () => playRelicPickupSfx(this.bus, isRareOrHigher)); }
@@ -229,6 +233,7 @@ export class AudioEngine extends AudioEngineCore {
       this.scheduleRadioStep(step.atMs, () => this.withBus('player', 'player_radio', () => step.play(this.bus)));
     }
   }
+  public playAmmoDryClick(): void { this.withBus('player', 'ammo_dry', () => playAmmoDryClickSfx(this.bus)); }
   public playChaliceDryClick(): void { this.withBus('danger', 'danger_chalice', () => playChaliceDryClickSfx(this.bus)); }
   public playEchoPlatePickup(): void { this.withBus('player', 'echo_plate', () => playEchoPlatePickupSfx(this.bus)); }
   public playEchoWaverOnset(): void { this.withBus('player', 'echo_waver', () => playEchoWaverOnsetSfx(this.bus)); }

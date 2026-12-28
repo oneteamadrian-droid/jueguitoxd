@@ -19,6 +19,7 @@ import type { BossVariantId, ExtendedEliteAffixId } from '../../data/rpgEncounte
 import type { NetEnemyVerbVisual } from '../enemyVerbTypes';
 import type { ActiveEliteAffixId, EnemyEntity, PlayerStats, PlayerSynergies, UpgradeOption } from '../entityTypes';
 import type { NetHubSnapshot } from '../hub/cityHubState';
+import type { NetPlayerAmmo, NetPlayerReload } from './ammoNetSync';
 import type { NamePlate } from '../narrative/echoNameTypes';
 import type { NetWorldRegionSnapshot } from '../worldRegion/worldRegionTypes';
 import type { CoopBossNetPayload } from '../../engine/net/coopBossCodec';
@@ -40,6 +41,7 @@ import type {
   GamePhase,
   HazardKind,
   PetKind,
+  PickupKind,
   ProjectileKind,
   UpgradeModalMode,
   WeaponId,
@@ -99,6 +101,7 @@ export interface PlayerInputCommand {
   meleePressed: boolean;
   abilityPressed: boolean;
   classSkillPressed?: boolean;
+  reloadPressed?: boolean;
   /** Interact is held (recognition of a wavering echo). */
   interactHeld?: boolean;
   interactPressed: boolean;
@@ -169,6 +172,7 @@ export interface NetFxEvent {
     | 'catalyst'
     | 'peak_moment'
     | 'chalice_dry'
+    | 'ammo_dry'
     | 'channel_interrupt'
     | 'shield_clang'
     | 'radio'
@@ -315,6 +319,8 @@ export interface NetWorldSnapshot {
     peakFantasyId?: RunFantasyId;
     peakRemainingSec?: number;
     peakDurationSec?: number;
+    ammo?: NetPlayerAmmo;
+    reload?: NetPlayerReload;
   }>;
   enemies: Array<{
     id: number;
@@ -388,7 +394,7 @@ export interface NetWorldSnapshot {
   }>;
   pickups: Array<{
     id: number;
-    kind: 'vitality' | 'shard' | 'mana';
+    kind: PickupKind;
     x: number;
     y: number;
     radius: number;

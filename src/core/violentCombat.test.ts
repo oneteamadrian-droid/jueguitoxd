@@ -34,6 +34,7 @@ import { executeMeleeSlash, updateWeaponSystem } from '../systems/WeaponSystem';
 import {
   computeHeatScaledManaCost,
   getWeaponCommitmentProfile,
+  evaluateRangedShotCommitment,
   MP_ECONOMY_CONFIG,
   PARRY_CONFIG,
   PASSIVE_PROC_DAMAGE_SCALE,
@@ -377,13 +378,17 @@ test('Combat pipeline 4-layers, PlayerStatCache O(1), sniper 1.85x, exotic heat 
   wExo.player.activeWeapon = 'gauss_repeater'; wExo.player.unlockedWeapons = ['gauss_repeater'];
   wExo.player.aimAngle = 0; wExo.player.mana = 400;
   let spreadObserved = false;
+  let energySpreadObserved = false;
   for (let i = 0; i < 6; i++) {
     wExo.player.triggerHeat = 1.0; setWeaponCooldown(wExo.player, 'gauss_repeater', 0);
     const exoIn = new InputManager(); exoIn.setVirtualAim(1, 0, true);
     updateWeaponSystem(wExo, exoIn, DT);
+    wExo.player.triggerHeat = 1.0;
+    if (Math.abs(evaluateRangedShotCommitment(wExo, wExo.player, 'flamethrower', 4).aimAngle) > 1e-4) energySpreadObserved = true;
   }
   wExo.projectiles.forEachActive((p) => { if (Math.abs(Math.atan2(p.vy, p.vx)) > 1e-4) spreadObserved = true; });
-  assert.equal(spreadObserved, true, 'Overheated exotic weapon must honor commit.aimAngle heat dispersion');
+  assert.equal(energySpreadObserved, true, 'An overheated energy weapon loses accuracy');
+  assert.equal(spreadObserved, false, 'Trigger heat never bends a ballistic shot');
 
   // (d) ProcExecutionContext enforces depth + unified budget with zero state shared across Worlds
   const wA = makeArena('PROC_ISO_A', 1), wB = makeArena('PROC_ISO_B', 1);

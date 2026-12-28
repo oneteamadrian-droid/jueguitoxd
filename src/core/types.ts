@@ -143,6 +143,8 @@ export type RoomShape = 'l_wing' | 't_hall' | 'cross' | 'gallery' | 'octagonal' 
 
 export type ExitDirection = 'north' | 'south' | 'east' | 'west';
 
+export type PickupKind = 'vitality' | 'shard' | 'mana' | 'ammo_light' | 'ammo_heavy' | 'ammo_explosive';
+
 export type HazardKind = 'explosive' | 'cryo' | 'poison' | 'crate';
 
 export type BiomeTrapKind = 'spikes' | 'lava_vent' | 'ice_patch' | 'acid_pool' | 'void_rift';

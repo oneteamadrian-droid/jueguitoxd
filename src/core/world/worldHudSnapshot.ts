@@ -38,6 +38,7 @@ import {
   hasAnchorRule,
 } from '../../systems/relicExpandedHooks';
 import { WEAPON_META_MAP } from '../../data/weapons';
+import { buildHudWeaponAmmo } from '../../systems/ammo';
 import { getPendingDoorRewardLabel } from '../../systems/combatDoorRewards';
 import { buildHudDecisionSnapshot } from '../../systems/decisionHudSnapshot';
 import {
@@ -270,6 +271,7 @@ export function buildHudSnapshot(
     unlockedWeapons: [...world.player.unlockedWeapons],
     activeWeapon: world.player.activeWeapon,
     weaponLevels: { ...world.player.weaponLevels },
+    weaponAmmo: buildHudWeaponAmmo(world, world.player),
     weaponCooldownPct,
     weaponChargePct,
     activeSynergies: world.getActiveSynergyLabels(),

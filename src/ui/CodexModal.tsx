@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { getCodexSnapshot } from '../core/codex';
 import { getCachedRpgProfile } from '../core/rpg/rpgPersistence';
+import { describeShotCost } from '../data/ammoTable';
 import { BESTIARY_TACTICAL_INTEL } from '../data/campaignWorldLore';
 import { WEAPON_LIST, WEAPON_RARITY_META } from '../data/weapons';
 import { BOSS_CATALOG } from '../data/bosses';
@@ -189,7 +190,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
                   <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase mb-1">
                     <span style={{ color: rarity.color }}>{rarity.label}</span>
                     <span className="text-[#8d887d]">
-                      {w.manaCost} MP · {w.tags.map((t) => RELIC_TAG_LABELS[t]).join('/')}
+                      {describeShotCost(w.id)} · {w.tags.map((t) => RELIC_TAG_LABELS[t]).join('/')}
                     </span>
                   </div>
                   <div className="font-display font-bold text-base uppercase text-[#e5dfd2]">

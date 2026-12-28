@@ -97,7 +97,7 @@ export interface RemoteClientAction {
 
 const SERVER_URL_KEY = 'jueguitoxd.serverUrl';
 /** Must match PROTOCOL_VERSION in serverMultiplayer.ts. */
-export const NET_PROTOCOL_VERSION = '1.0';
+export const NET_PROTOCOL_VERSION = '1.1';
 
 export interface ServerEndpoints {
   /** e.g. http://192.168.1.20:3000 (no trailing slash) */
@@ -175,12 +175,14 @@ export function createEmptyLobbyState(): MultiplayerLobbyState {
 export const q1 = (n: number): number => Math.round(n * 10) / 10;
 export const q2 = (n: number): number => Math.round(n * 100) / 100;
 
+type NetPlayerSnapshot = NetWorldSnapshot['players'][number];
+
 export interface CompactPlayerMeta {
   n: string;
   ap: CharacterAppearance;
   uw: WeaponId[];
   wl: Record<WeaponId, number>;
-  cl?: NetWorldSnapshot['players'][number]['classId'];
+  cl?: NetPlayerSnapshot['classId'];
 }
 
 export interface CompactWirePlayer {
@@ -227,6 +229,8 @@ export interface CompactWirePlayer {
   pkf?: RunFantasyId;
   pkr?: number;
   pkd?: number;
+  am?: NetPlayerSnapshot['ammo'];
+  rl?: NetPlayerSnapshot['reload'];
   m?: CompactPlayerMeta;
 }
 
@@ -334,7 +338,8 @@ export type CompactWireClassSkillZone = [
 /** [id, kind, x, y, radius, hp, maxHp, hitFlash] */
 export type CompactWireHazard = [number, HazardKind, number, number, number, number, number, number];
 /** [id, kindIdx(0=vitality,1=shard,2=mana), x, y, radius, value] */
-export type CompactWirePickup = [number, 0 | 1 | 2, number, number, number, number];
+/** [id, index in PICKUP_KINDS, x, y, radius, value] */
+export type CompactWirePickup = [number, number, number, number, number, number];
 
 export interface CompactRoomMeta {
   sd: string;
@@ -450,6 +455,7 @@ export function quantizeInputCommand(cmd: PlayerInputCommand): PlayerInputComman
     meleePressed: cmd.meleePressed,
     abilityPressed: cmd.abilityPressed,
     ...(cmd.classSkillPressed ? { classSkillPressed: true } : {}),
+    ...(cmd.reloadPressed ? { reloadPressed: true } : {}),
     ...(cmd.interactHeld ? { interactHeld: true } : {}),
     interactPressed: cmd.interactPressed,
   };

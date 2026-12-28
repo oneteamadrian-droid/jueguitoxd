@@ -15,6 +15,7 @@ import {
 } from '../../data/visualPalette';
 import { getWeaponImpact } from '../../data/weaponImpactTable';
 import { evaluateRiftDoubleBeat, getActiveReloadState, type ActiveReloadState } from '../../systems/activeReload';
+import { getAmmoReadout, type AmmoReadout } from '../../systems/ammo';
 import { getMovementFeelRuntime } from '../../systems/movementFeel';
 import { getGlanceCount } from '../../systems/screenClarity';
 import { INK, lerp } from './drawUtils';
@@ -27,6 +28,8 @@ export const HERO_GAUGE = {
   criticalHp: 2,
   lowManaRatio: 0.25,
   manaSegments: 8,
+  /** One segment per round up to here; bigger magazines share them out. */
+  maxRoundSegments: 10,
   halfSweepRad: 0.85,
   gapRad: 0.05,
   offsetPx: 17,
@@ -34,6 +37,8 @@ export const HERO_GAUGE = {
 
 export interface HeroGaugeState {
   mana: number;
+  rounds: number;
+  reserve: number;
   hp: number;
   weapon: string;
   glances: number;
@@ -47,20 +52,26 @@ export interface HeroGaugeState {
 
 export function createHeroGaugeState(): HeroGaugeState {
   return {
-    mana: -1, hp: -1, weapon: '', glances: getGlanceCount(), manaSec: 0, healthSec: 0,
+    mana: -1, rounds: -1, reserve: -1, hp: -1, weapon: '', glances: getGlanceCount(), manaSec: 0, healthSec: 0,
     parryWaiting: false, pulseWaiting: false, parryReadySec: 0, pulseReadySec: 0,
   };
 }
 
-/** Wakes each gauge on the change that makes it worth a look. Mana that refills on its own is not one. */
-export function stepHeroGauge(state: HeroGaugeState, p: PlayerEntity, dt: number): void {
+/**
+ * Wakes each gauge on the change that makes it worth a look. Mana that refills on its own is not one.
+ * `ammo` is the readout of the weapon in hand; without it, the right arc counts MP.
+ */
+export function stepHeroGauge(state: HeroGaugeState, p: PlayerEntity, dt: number, ammo: AmmoReadout | null = null): void {
   const first = state.mana < 0;
   state.manaSec = Math.max(0, state.manaSec - dt);
   state.healthSec = Math.max(0, state.healthSec - dt);
   state.parryReadySec = Math.max(0, state.parryReadySec - dt);
   state.pulseReadySec = Math.max(0, state.pulseReadySec - dt);
 
-  if (!first && (p.mana < state.mana || p.activeWeapon !== state.weapon || p.lowManaFlashTimer > 0)) {
+  const spentOrLoaded = ammo
+    ? ammo.rounds !== state.rounds || ammo.reserve !== state.reserve
+    : p.mana < state.mana || p.lowManaFlashTimer > 0;
+  if (!first && (spentOrLoaded || p.activeWeapon !== state.weapon)) {
     state.manaSec = HERO_GAUGE.manaHoldSec;
   }
   if ((!first && p.hp !== state.hp) || p.hp <= HERO_GAUGE.criticalHp) state.healthSec = HERO_GAUGE.healthHoldSec;
@@ -77,6 +88,8 @@ export function stepHeroGauge(state: HeroGaugeState, p: PlayerEntity, dt: number
   state.parryWaiting = parryWaiting;
   state.pulseWaiting = pulseWaiting;
   state.mana = p.mana;
+  state.rounds = ammo?.rounds ?? -1;
+  state.reserve = ammo?.reserve ?? -1;
   state.hp = p.hp;
   state.weapon = p.activeWeapon;
 }
@@ -179,21 +192,17 @@ export function drawHeroGauge(ctx: CanvasRenderingContext2D, world: World, state
   ctx.lineCap = 'butt';
 
   if (arcs && (state.manaSec > 0 || reload.empoweredRounds > 0 || reload.active)) {
-    const ratio = Math.max(0, Math.min(1, p.mana / Math.max(1, p.maxMana)));
+    const ammo = getAmmoReadout(world, p, p.activeWeapon);
+    const ratio = Math.max(0, Math.min(1, ammo ? ammo.rounds / ammo.magSize : p.mana / Math.max(1, p.maxMana)));
     const wakeAlpha = reload.active || reload.empoweredRounds > 0 ? 0.92 : Math.min(1, state.manaSec / HERO_GAUGE.fadeSec);
     ctx.globalAlpha = wakeAlpha;
-    const segments = impact.family === 'ballistic' && impact.magSize > 0
-      ? Math.min(10, Math.max(3, impact.magSize))
-      : HERO_GAUGE.manaSegments;
-    const filled = impact.family === 'ballistic' && impact.magSize > 0
-      ? Math.max(0, segments * (1 - reload.chamberSpent / impact.magSize))
-      : ratio * segments;
+    const segments = ammo ? Math.min(HERO_GAUGE.maxRoundSegments, ammo.magSize) : HERO_GAUGE.manaSegments;
     const color = reload.empoweredRounds > 0
       ? ACT1_LAMP_HOT_HEX
       : ratio <= HERO_GAUGE.lowManaRatio
         ? FRIENDLY_WARM_HEX
         : impact.ammoColor;
-    drawSegmentedArc(ctx, radius, 1, segments, filled, color);
+    drawSegmentedArc(ctx, radius, 1, segments, ratio * segments, color);
   }
   if (arcs && state.healthSec > 0) {
     ctx.globalAlpha = Math.min(1, state.healthSec / HERO_GAUGE.fadeSec);

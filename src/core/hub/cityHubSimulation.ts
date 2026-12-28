@@ -12,6 +12,7 @@ import {
 } from '../../data/campaignActs';
 import { INCURSION_PROFILE_MAP, type IncursionProfileId } from '../../data/incursionProfiles';
 import type { PlayerInputSource } from '../../engine/InputManager';
+import { keepHubReserveStocked } from '../../systems/ammo';
 import { updateMovementSystem } from '../../systems/MovementSystem';
 import { updateWeaponSystem } from '../../systems/WeaponSystem';
 import { applyEquipmentStartingLoadout } from '../../systems/rpg/equipmentCombatHooks';
@@ -242,6 +243,7 @@ export function updateCityHubSimulation(
         world.withPlayer(p, () => {
           updateMovementSystem(world, inp, dt);
           updateWeaponSystem(world, inp, dt, () => undefined);
+          keepHubReserveStocked(world, p);
         });
       } finally {
         p.stats.moveSpeed = savedSpeed;

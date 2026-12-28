@@ -1,4 +1,4 @@
-import type { CharacterAppearance, NetWorldSnapshot, WeaponId } from '../../core/types';
+import type { CharacterAppearance, NetWorldSnapshot, PickupKind, WeaponId } from '../../core/types';
 import { decodeEchoNameWire, encodeEchoNameWire } from './echoNamesNetCodec';
 import { decodeFallenEchoWire, encodeFallenEchoWire } from './encounterNetCodec';
 import {
@@ -18,7 +18,8 @@ import {
 } from './netProtocol';
 
 export const ATTACK_STATES = ['idle', 'windup', 'active', 'recovery'] as const;
-export const PICKUP_KINDS = ['vitality', 'shard', 'mana'] as const;
+/** Travels as an index: new kinds go at the end. */
+export const PICKUP_KINDS: readonly PickupKind[] = ['vitality', 'shard', 'mana', 'ammo_light', 'ammo_heavy', 'ammo_explosive'];
 
 export const FALLBACK_APPEARANCE: CharacterAppearance = {
   helmet: 'spartan',
@@ -258,7 +259,7 @@ export function decodeHazardsWire(raw: readonly CompactWireHazard[]): NetWorldSn
 export function encodePickupsWire(pickups: NetWorldSnapshot['pickups']): CompactWirePickup[] {
   return pickups.map((p) => {
     const idx = PICKUP_KINDS.indexOf(p.kind);
-    return [p.id, (idx >= 0 ? idx : 1) as 0 | 1 | 2, q1(p.x), q1(p.y), p.radius, p.value];
+    return [p.id, idx >= 0 ? idx : 1, q1(p.x), q1(p.y), p.radius, p.value];
   });
 }
 

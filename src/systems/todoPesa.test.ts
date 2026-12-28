@@ -24,12 +24,13 @@ import {
 } from '../renderer/layers/combatRemainsLayer';
 import {
   ACTIVE_RELOAD_CONFIG,
+  consumeEmpoweredRound,
   evaluateRiftDoubleBeat,
   getActiveReloadState,
-  onRangedShotTrackReload,
   tickActiveReload,
   triggerActiveReloadPress,
 } from './activeReload';
+import { spendRound } from './ammo';
 import {
   createCameraMoodState,
   isDodgeableAttackActive,
@@ -112,7 +113,7 @@ test('3. Active reload shortens & empowers on sweet spot, jams on miss, and sync
   const world = createTestWorld('RELOAD_TEST');
   world.player.activeWeapon = 'shotgun';
   world.player.triggerHeat = 0.72;
-  onRangedShotTrackReload(world, world.player);
+  spendRound(world, world.player, 'shotgun');
 
   // Start active reload
   assert.equal(triggerActiveReloadPress(world, world.player), 'started');
@@ -129,10 +130,10 @@ test('3. Active reload shortens & empowers on sweet spot, jams on miss, and sync
   assert.ok(st.empoweredRounds >= 2, 'Perfect reload must arm empowered rounds');
 
   // Consume an empowered round on next shot
-  assert.equal(onRangedShotTrackReload(world, world.player).wasEmpowered, true);
+  assert.equal(consumeEmpoweredRound(world, world.player), true);
 
   // Miss timing -> jam extends duration
-  onRangedShotTrackReload(world, world.player);
+  spendRound(world, world.player, 'shotgun');
   assert.equal(triggerActiveReloadPress(world, world.player), 'started');
   const durBefore = st.durationSec;
   tickActiveReload(world, world.player, 0.1);
@@ -144,7 +145,7 @@ test('3. Active reload shortens & empowers on sweet spot, jams on miss, and sync
   const riftWorld = createTestWorld('RELOAD_RIFT');
   riftWorld.room.mutator = 'cursed_bounty';
   riftWorld.player.activeWeapon = 'shotgun';
-  onRangedShotTrackReload(riftWorld, riftWorld.player);
+  spendRound(riftWorld, riftWorld.player, 'shotgun');
   assert.equal(triggerActiveReloadPress(riftWorld, riftWorld.player), 'started');
   assert.equal(getActiveReloadState(riftWorld, riftWorld.player.slot).riftSynced, true);
   assert.ok(evaluateRiftDoubleBeat(0.54) > 0.9 && evaluateRiftDoubleBeat(0.67) > 0.85);

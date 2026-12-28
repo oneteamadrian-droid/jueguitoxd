@@ -23,6 +23,7 @@ import {
 import type { World } from '../World';
 import { invalidatePlayerStatCache } from '../combat/playerStatCache';
 import { applyNetPlayerSynergy, ensurePlayerSynergyRuntime } from '../../systems/synergyEvaluator';
+import { applyNetPlayerAmmo } from './ammoNetSync';
 import { applyNetEncounterSnapshot } from './snapshotEncounterApplier';
 
 /** Per-client bookkeeping used to interpolate remote entities and reconcile snapshots. */
@@ -179,6 +180,7 @@ export function applyNetSnapshot(
     if (!isPredictedLocal) {
       p.commitmentSlowTimer = sp.commitmentSlowTimer ?? 0;
     }
+    applyNetPlayerAmmo(world, p, sp.ammo, sp.reload);
     const synRt = ensurePlayerSynergyRuntime(world, sp.slot);
     if (sp.peakFantasyId && (sp.peakRemainingSec ?? 0) > 0) {
       synRt.activePeak = {

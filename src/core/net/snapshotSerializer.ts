@@ -13,6 +13,7 @@ import {
   type WeaponId,
 } from '../types';
 import type { World } from '../World';
+import { buildNetPlayerAmmo } from './ammoNetSync';
 
 /** Rounds to 1 decimal (keeps the JSON small: positions do not need more precision on screen). */
 const r1 = (n: number): number => Math.round(n * 10) / 10;
@@ -134,6 +135,7 @@ export function buildNetSnapshot(
         ...((p.triggerHeat ?? 0) > 0 ? { triggerHeat: r2(p.triggerHeat ?? 0) } : {}),
         ...((p.manaSpendPauseSec ?? 0) > 0 ? { manaSpendPauseSec: r2(p.manaSpendPauseSec ?? 0) } : {}),
         ...(p.lowManaFlashTimer > 0 ? { lowManaFlashTimer: r2(p.lowManaFlashTimer) } : {}),
+        ...buildNetPlayerAmmo(world, p),
         ...((p.commitmentSlowTimer ?? 0) > 0 ? { commitmentSlowTimer: r2(p.commitmentSlowTimer ?? 0) } : {}),
         ...(() => {
           const pk = world.runtime.synergyBySlot?.[p.slot]?.activePeak;

@@ -253,14 +253,12 @@ export function playKillSfx(
 
 export function playPickupSfx(
   bus: AudioBusContext,
-  kind: 'vitality' | 'shard' | 'mana' = 'shard',
+  kind: 'vitality' | 'shard' = 'shard',
 ): void {
   const jitter = jitterPitch(FEEL.audio.pitchJitterTight);
   if (kind === 'vitality') {
     playTone(bus, 440, 0.1, 'sine', jitterVolume(0.085), 659.25, true);
     setTimeout(() => playTone(bus, 659.25, 0.14, 'triangle', jitterVolume(0.085), 880, true), 55);
-  } else if (kind === 'mana') {
-    playTone(bus, 740 * jitter, 0.11, 'sine', jitterVolume(0.075), 1240 * jitter, true);
   } else {
     // Crisp metallic gold clink
     playTone(bus, 1180 * jitter, 0.065, 'triangle', jitterVolume(0.065), 1580 * jitter);

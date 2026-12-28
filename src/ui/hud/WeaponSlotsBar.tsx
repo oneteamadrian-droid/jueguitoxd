@@ -9,6 +9,7 @@ export interface WeaponSlotsBarProps {
   unlockedWeapons: WeaponId[];
   activeWeapon: WeaponId;
   weaponLevels: Record<WeaponId, number>;
+  weaponAmmo?: Partial<Record<WeaponId, { readonly rounds: number; readonly reserve: number }>>;
   weaponChargePct?: number;
   dashReadyPct?: number;
   meleeReadyPct: number;
@@ -36,6 +37,7 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
   unlockedWeapons,
   activeWeapon,
   weaponLevels,
+  weaponAmmo,
   weaponChargePct = 0,
   dashReadyPct = 1,
   meleeReadyPct,
@@ -124,6 +126,7 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
           const active = activeWeapon === w.id;
           const forgeLevel = weaponLevels[w.id] ?? 0;
           const rarity = WEAPON_RARITY_META[w.rarity];
+          const ammo = weaponAmmo?.[w.id];
           const resourceBadge = getWeaponResourceBadge(w.id);
           const chargeRatio = active ? Math.max(0, Math.min(1, weaponChargePct)) : 0;
 
@@ -166,7 +169,7 @@ export const WeaponSlotsBar: React.FC<WeaponSlotsBarProps> = React.memo(({
                 {resourceBadge.label}
               </span>
               <span className="font-mono-tabular text-[9px] text-[#8d887d] hidden sm:inline">
-                {w.manaCost}MP
+                {ammo ? `${ammo.rounds} / ${ammo.reserve}` : `${w.manaCost}MP`}
               </span>
               {chargeRatio > 0.02 && (
                 <span

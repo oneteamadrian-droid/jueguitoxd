@@ -15,13 +15,10 @@ import {
   spawnChainArc,
   spawnStatusZoneCapped,
 } from '../RelicSystem';
-import { decoratePlayerProjectile, prepareShotWithRelics, type ShotRelicPlan } from '../relicCombatHooks';
+import { decoratePlayerProjectile } from '../relicCombatHooks';
 import { getVaporConductorChainBonus } from '../systemicInterconnect';
-import {
-  commitRangedShotAfterFire,
-  evaluateRangedShotCommitment,
-  type CommittedShotModifiers,
-} from './combatCommitmentAndParry';
+import { commitRangedShotAfterFire } from './combatCommitmentAndParry';
+import { beginCommittedShot, type CommittedShotPlan } from './shotResources';
 import {
   getEffectiveWeaponBaseCooldown,
   getEffectiveWeaponBaseDamage,
@@ -47,24 +44,7 @@ export type ExoticStandardWeaponId =
   | 'tesla_staff'
   | 'gauss_repeater';
 
-type CommittedExoticPlan = ShotRelicPlan & { commit: CommittedShotModifiers };
-type ExoticShotPayload = WeaponFireContext & { plan: CommittedExoticPlan; dmg: number; aimAngle: number };
-
-function tryBeginExoticShot(
-  world: World,
-  player: PlayerEntity,
-  weaponId: ExoticStandardWeaponId,
-  baseManaCost: number,
-): CommittedExoticPlan | null {
-  const commit = evaluateRangedShotCommitment(world, player, weaponId, baseManaCost);
-  const plan = prepareShotWithRelics(world, player, commit.manaCost);
-  if (plan.manaCost > 0 && !world.spendMana(plan.manaCost)) {
-    player.relicShots = Math.max(0, player.relicShots - 1);
-    return null;
-  }
-  plan.damageMult *= commit.damageMult;
-  return { ...plan, commit };
-}
+type ExoticShotPayload = WeaponFireContext & { plan: CommittedShotPlan; dmg: number; aimAngle: number };
 
 function applyRecoilSquash(player: PlayerEntity, sx: number, sy: number, recoil: number): void {
   player.squashX = sx;
@@ -77,7 +57,7 @@ function applyRecoilSquash(player: PlayerEntity, sx: number, sy: number, recoil:
 function withExoticRangedShot(executor: (payload: ExoticShotPayload) => void): WeaponFireHandler {
   return (ctx: WeaponFireContext): void => {
     const { world, player, meta, muzzleX, muzzleY } = ctx;
-    const plan = tryBeginExoticShot(world, player, meta.id as ExoticStandardWeaponId, meta.manaCost);
+    const plan = beginCommittedShot(world, player, meta.id, meta.manaCost);
     if (!plan) return;
 
     const aimAngle = plan.commit.aimAngle;

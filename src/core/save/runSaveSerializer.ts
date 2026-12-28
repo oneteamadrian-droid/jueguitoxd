@@ -16,6 +16,7 @@ import { createDefaultDecisionWorldState } from '../../systems/decisionNodeRunti
 import { createDefaultFactionWorldState } from '../../systems/factionWorldState';
 import { captureCrucibleSavePayload, restoreCrucibleSavePayload } from '../../systems/crucibleRuntime';
 import { repositionSquadAllyAtSpawn, sanitizeSquadAllyRunState } from '../../systems/squadAllySystem';
+import { getPlayerAmmo, sanitizeAmmoBySlot } from '../../systems/ammo';
 import { sanitizeFallenEchoRunState } from '../../systems/fallenEchoSystem';
 import { sanitizeAct1RoomsRunState, serializeAct1RoomsRunState } from '../../systems/act1RoomsSystem';
 import { sanitizeRpgProfile } from '../rpg/rpgPersistence';
@@ -262,6 +263,10 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
 
   world.runtime = data.runtime;
   if (!world.runtime.synergyBySlot) world.runtime.synergyBySlot = {};
+  // Runs saved before #118 have neither of these, and runs saved before counted ammo have no `ammoBySlot`.
+  if (!world.runtime.movementFeelBySlot) world.runtime.movementFeelBySlot = {};
+  if (!world.runtime.activeReloadBySlot) world.runtime.activeReloadBySlot = {};
+  world.runtime.ammoBySlot = sanitizeAmmoBySlot(world.runtime.ammoBySlot);
   if (!world.runtime.decisions) world.runtime.decisions = createDefaultDecisionWorldState();
   if (!world.runtime.factionWorld) world.runtime.factionWorld = createDefaultFactionWorldState();
   if (save.activePacts) world.runtime.decisions.activePacts = jsonClone(save.activePacts);
@@ -358,6 +363,7 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   world.player = player;
   world.localSlot = player.slot;
   world.modalOwnerSlot = player.slot;
+  getPlayerAmmo(world, player);
   initAmbientMotes(world);
 
   world.rng.setState(save.rngStates.root);

@@ -284,6 +284,10 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     triggerPeakMomentAtmospherePulse(ctrl);
   });
 
+  ctrl.bus.on('ammoDryFire', ({ x }) => {
+    ctrl.audio.atWorldX(x, () => ctrl.audio.playAmmoDryClick());
+  });
+
   ctrl.bus.on('chaliceDryFire', () => {
     ctrl.audio.playChaliceDryClick();
   });
