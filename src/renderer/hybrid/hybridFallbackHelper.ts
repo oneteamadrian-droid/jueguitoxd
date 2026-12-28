@@ -5,7 +5,7 @@
 import { Texture, type Container, type Sprite, type TextureSource, type WebGLRenderer } from 'pixi.js';
 import type { BloomQuality } from '../../data/visualPalette';
 import { createEmptyCoopAndBossVisualState } from '../layers/coopAndBossLayer';
-import type { FrameTimingSnapshot, IGameRenderer, RendererFallbackReason, RendererSelectionResult } from '../rendererContract';
+import type { FrameTimingSnapshot, IGameRenderer, RendererBackendId, RendererFallbackReason, RendererSelectionResult } from '../rendererContract';
 
 export const HYBRID_EMPTY_ENEMY = { telegraphs: [], directionalShields: [], channels: [], tethers: [], eliteAffixes: [] };
 export const HYBRID_EMPTY_CAM = { shakeX: 0, shakeY: 0, kickX: 0, kickY: 0, trauma: 0, localHitstopSec: 0, hitstopTargetId: null, parryPulseSec: 0, lowHpPulse: 0 };
@@ -92,12 +92,13 @@ export function buildHybridRuntimeDiagnostics(
   isFallbackActive: boolean,
   reason: RendererFallbackReason | null,
   detail: string | null,
+  backend: RendererBackendId = 'hybrid',
 ): RendererSelectionResult {
   if (!isFallbackActive) {
-    return { requested: 'hybrid', active: 'hybrid', fallbackReason: null };
+    return { requested: backend, active: backend, fallbackReason: null };
   }
   return {
-    requested: 'hybrid',
+    requested: backend,
     active: 'canvas',
     fallbackReason: reason,
     ...(detail ? { fallbackDetail: detail } : {}),

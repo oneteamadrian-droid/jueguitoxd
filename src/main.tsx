@@ -84,7 +84,7 @@ async function bootstrap(): Promise<void> {
     mountGpuSpike(document.getElementById('root')!);
     return;
   }
-  if (typeof window !== 'undefined' && resolvePreferredRendererBackend({ search: window.location.search }).backend === 'hybrid') {
+  if (typeof window !== 'undefined' && resolvePreferredRendererBackend({ search: window.location.search }).backend !== 'canvas') {
     const mod = await import('./renderer/hybrid/HybridRenderer');
     mod.registerHybridRendererBackend();
   }

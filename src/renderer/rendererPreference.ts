@@ -1,6 +1,6 @@
 /**
  * Renderer backend preference & selection precedence:
- * 1. Explicit URL query (`?renderer=canvas|hybrid|pixi`) always wins.
+ * 1. Explicit URL query (`?renderer=canvas|hybrid|gpu|pixi`) always wins. `gpu` is on trial and is never stored.
  * 2. Explicit user toggle persisted in localStorage (`jueguitoxd.rendererPreference`).
  * 3. Default is `'hybrid'`.
  * Automatic fallback to canvas is strictly runtime-only and is NEVER persisted as a latch.
@@ -31,7 +31,7 @@ function getDefaultStorage(): RendererStorageLike | null {
   return null;
 }
 
-/** Returns `'hybrid'` or `'canvas'` only when `?renderer=` is explicitly present in `search`; otherwise `null`. */
+/** Returns a backend only when `?renderer=` is explicitly present in `search`; otherwise `null`. */
 export function parseExplicitRendererQuery(search?: string | null): RendererBackendId | null {
   if (!search || typeof search !== 'string') return null;
   try {
@@ -40,6 +40,7 @@ export function parseExplicitRendererQuery(search?: string | null): RendererBack
     const params = new URLSearchParams(normalized);
     if (!params.has('renderer')) return null;
     const raw = params.get('renderer')?.trim().toLowerCase();
+    if (raw === 'gpu') return 'gpu';
     if (raw === 'hybrid' || raw === 'pixi') return 'hybrid';
     return 'canvas';
   } catch {

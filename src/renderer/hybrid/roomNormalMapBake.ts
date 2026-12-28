@@ -367,11 +367,11 @@ export function ensureNormalBufferSurface(
 
 /** Renders the synchronized opaque Normal Map frame (zero per-frame allocs). */
 export function renderNormalBufferFrame(
-  state: NormalBufferState, world: World, camera: Camera, viewportW: number, viewportH: number, quality: BloomQuality, isHub: boolean,
+  state: Pick<NormalBufferState, 'ctx' | 'width' | 'height'>, world: World, camera: Camera, viewportW: number, viewportH: number, quality: BloomQuality, isHub: boolean,
   cameraView?: CombatCameraView | null,
 ): void {
   const ctx = state.ctx;
-  if (!ctx || !state.canvas) return;
+  if (!ctx) return;
   const scale = resolveNormalBufferScale(quality);
   const zoom = Math.max(0.5, cameraView ? cameraView.zoom : camera.zoom);
   const camX = cameraView ? cameraView.aimX : camera.x;

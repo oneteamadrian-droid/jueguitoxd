@@ -24,7 +24,7 @@ export const RendererSettingsControl: React.FC<RendererSettingsControlProps> = (
       <div className="flex items-center justify-between mb-1.5">
         <span className="y2k-label text-[9px] text-[#9b968a]">MOTOR GRÁFICO</span>
         <span data-testid="renderer-active-badge" className="text-[10px] font-mono font-bold text-[#c9973e] uppercase">
-          {active === 'hybrid' ? 'HYBRID' : 'CANVAS'}
+          {active === 'gpu' ? 'GPU (PRUEBA)' : active === 'hybrid' ? 'HYBRID' : 'CANVAS'}
         </span>
       </div>
       <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Motor Gráfico">

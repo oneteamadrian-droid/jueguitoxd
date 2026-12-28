@@ -404,10 +404,10 @@ export interface EmissiveFrame extends BufferView {
 }
 
 /** Renders the dedicated black-backed Emissive Buffer in camera space (zero per-frame allocs). */
-export function renderEmissiveBufferFrame(state: EmissiveBufferState, frame: EmissiveFrame): void {
+export function renderEmissiveBufferFrame(state: Pick<EmissiveBufferState, 'ctx' | 'width' | 'height'>, frame: EmissiveFrame): void {
   const { world, timeSec, isHub } = frame;
   const ctx = state.ctx;
-  if (!ctx || !state.canvas) return;
+  if (!ctx) return;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = 'source-over';
