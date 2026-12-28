@@ -4,6 +4,7 @@
  * Colors come exclusively from `visualPalette.ts` (`getPalette`, `FIGURE_HEX`, `ACT1_LAMP_AMBER_HEX`, `ELEMENTAL_LIGHT_HEX`).
  */
 import type { World } from '../../core/World';
+import { ACT1_STORY_RULES } from '../../data/act1StoryRooms';
 import {
   ACT1_LAMP_AMBER_HEX,
   ELEMENTAL_LIGHT_HEX,
@@ -13,6 +14,8 @@ import {
 import {
   findNearbyStoryInteractTarget,
   getActiveStoryRoomInstance,
+  resolveBarredDoorAnchor,
+  type BarredDoorAnchor,
   type StoryRoomInstanceState,
 } from '../../systems/storyRoomSystem';
 import { drawFigure } from '../atlas/figureBodies';
@@ -79,7 +82,7 @@ function drawSupplyCrate(ctx: CanvasRenderingContext2D, x: number, y: number, ha
   ctx.restore();
 }
 
-function drawGuardLamp(ctx: CanvasRenderingContext2D, x: number, y: number, clock: number): void {
+function drawGuardLamp(ctx: CanvasRenderingContext2D, x: number, y: number, clock: number, brightened: boolean): void {
   ctx.save();
   ctx.translate(x, y);
   drawAnchoredShadow(ctx, 0, 8, 12, 5, 0, 0.55);
@@ -90,10 +93,101 @@ function drawGuardLamp(ctx: CanvasRenderingContext2D, x: number, y: number, cloc
   ctx.strokeRect(-4, -22, 8, 28);
   const pulse = 0.85 + 0.15 * Math.sin(clock * 4.2);
   ctx.fillStyle = ACT1_LAMP_AMBER_HEX;
-  ctx.globalAlpha = pulse;
+  if (brightened) {
+    ctx.globalAlpha = 0.34 * pulse;
+    ctx.beginPath();
+    ctx.arc(0, -22, 10.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = brightened ? Math.min(1, pulse + 0.12) : pulse;
   ctx.beginPath();
-  ctx.arc(0, -22, 6, 0, Math.PI * 2);
+  ctx.arc(0, -22, brightened ? 6.8 : 6, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
+}
+
+function drawBarredDoor(
+  ctx: CanvasRenderingContext2D,
+  anchor: BarredDoorAnchor,
+  unbarred: boolean,
+  clock: number,
+): void {
+  const rot =
+    anchor.wall === 'north'
+      ? 0
+      : anchor.wall === 'east'
+        ? Math.PI * 0.5
+        : anchor.wall === 'south'
+          ? Math.PI
+          : -Math.PI * 0.5;
+  ctx.save();
+  ctx.translate(anchor.x, anchor.y);
+  ctx.rotate(rot);
+
+  // Cold light seeping inward once the wooden/metal bar has been lifted.
+  if (unbarred) {
+    const shimmer = 0.22 + 0.04 * Math.sin(clock * 2.4);
+    ctx.fillStyle = ELEMENTAL_LIGHT_HEX.void;
+    ctx.globalAlpha = shimmer;
+    ctx.beginPath();
+    ctx.moveTo(-18, -10);
+    ctx.lineTo(18, -10);
+    ctx.lineTo(30, 28);
+    ctx.lineTo(-30, 28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  // Compact barricaded timber & iron door panel (visually distinct from route exit gates).
+  drawAnchoredShadow(ctx, 0, -4, 28, 7, 0, 0.62);
+  ctx.fillStyle = FIGURE_HEX.crateWood;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
+  ctx.fillRect(-24, -26, 48, 20);
+  ctx.strokeRect(-24, -26, 48, 20);
+
+  // Vertical iron straps and wall brackets.
+  ctx.fillStyle = FIGURE_HEX.gunmetal;
+  ctx.fillRect(-17, -26, 4, 20);
+  ctx.fillRect(13, -26, 4, 20);
+  ctx.fillRect(-28, -19, 5, 7);
+  ctx.fillRect(23, -19, 5, 7);
+  ctx.strokeRect(-28, -19, 5, 7);
+  ctx.strokeRect(23, -19, 5, 7);
+
+  if (unbarred) {
+    // Narrow cold-lit vertical seam where the door cracked open after lifting the bar.
+    ctx.fillStyle = ELEMENTAL_LIGHT_HEX.void;
+    ctx.globalAlpha = 0.85;
+    ctx.fillRect(-2, -25, 4, 18);
+    ctx.globalAlpha = 1;
+
+    // Dropped bar resting diagonally on the floor in front of the door.
+    ctx.save();
+    ctx.translate(4, 16);
+    ctx.rotate(0.24);
+    drawAnchoredShadow(ctx, 0, 4, 28, 4.5, 0, 0.55);
+    ctx.fillStyle = FIGURE_HEX.gunmetal;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(-26, -3, 52, 6);
+    ctx.strokeRect(-26, -3, 52, 6);
+    ctx.fillStyle = FIGURE_HEX.noiseSteelPale;
+    ctx.fillRect(-22, -1.5, 4, 3);
+    ctx.fillRect(18, -1.5, 4, 3);
+    ctx.restore();
+  } else {
+    // Heavy bar seated horizontally across both brackets.
+    ctx.fillStyle = FIGURE_HEX.gunmetal;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(-27, -18, 54, 6);
+    ctx.strokeRect(-27, -18, 54, 6);
+    ctx.fillStyle = FIGURE_HEX.noiseSteelPale;
+    ctx.fillRect(-23, -16.5, 4, 3);
+    ctx.fillRect(19, -16.5, 4, 3);
+  }
   ctx.restore();
 }
 
@@ -213,7 +307,10 @@ function drawWoundedSahriScene(ctx: CanvasRenderingContext2D, inst: StoryRoomIns
       : inst.bowTimer > 0
         ? { pose: 'fall', clock: 0.56 }
         : { pose: 'fall', clock: 0.4 };
-  const breathY = inst.sahriOutcome === 'shot' ? 0 : Math.sin(clock * 1.85) * 0.9;
+  const breathCycle = inst.secondDone
+    ? ACT1_STORY_RULES.sahriSlowBreathCycleSec
+    : ACT1_STORY_RULES.sahriBreathCycleSec;
+  const breathY = inst.sahriOutcome === 'shot' ? 0 : Math.sin(clock * ((Math.PI * 2) / breathCycle)) * 0.9;
   ctx.save();
   ctx.translate(inst.x, inst.y + breathY);
   drawAnchoredShadow(ctx, 0, 12, 20, 7, 0, 0.68);
@@ -246,7 +343,7 @@ export function appendStoryRoomYSortItems(queue: YSortableItem[], world: World, 
       footY: inst.secondaryY + 10,
       subLayer: SORT_SUBLAYER.prop,
       stableId: 79960,
-      draw: (ctx) => drawGuardLamp(ctx, inst.secondaryX, inst.secondaryY, clock),
+      draw: (ctx) => drawGuardLamp(ctx, inst.secondaryX, inst.secondaryY, clock, inst.secondDone),
     });
     queue.push({
       footY: inst.decorY + 10,
@@ -284,6 +381,13 @@ export function appendStoryRoomYSortItems(queue: YSortableItem[], world: World, 
       });
     }
   } else if (inst.roomId === 'barred_post') {
+    const door = resolveBarredDoorAnchor(world.room);
+    queue.push({
+      footY: door.y + 8,
+      subLayer: SORT_SUBLAYER.prop,
+      stableId: 79967,
+      draw: (ctx) => drawBarredDoor(ctx, door, inst.secondDone, clock),
+    });
     queue.push({
       footY: inst.decorY + 10,
       subLayer: SORT_SUBLAYER.prop,
@@ -331,7 +435,8 @@ export function injectStoryRoomLightsPooled(
   const inst = getActiveStoryRoomInstance(world);
   if (!inst) return;
   if (inst.roomId === 'teo_rehearsal') {
-    const glow = 0.24 + Math.sin(pulseClock * 3.2) * 0.02;
+    const baseGlow = inst.secondDone ? ACT1_STORY_RULES.teoLampWarmAlpha : ACT1_STORY_RULES.teoLampBaseAlpha;
+    const glow = baseGlow + Math.sin(pulseClock * 3.2) * 0.02;
     write(pool, inst.secondaryX, inst.secondaryY - 12, 220, ACT1_LAMP_AMBER_HEX, glow, 36, 'station');
     return;
   }
@@ -340,6 +445,19 @@ export function injectStoryRoomLightsPooled(
     if (inst.radioState !== 'off') {
       const col = inst.radioState === 'playing' ? ELEMENTAL_LIGHT_HEX.void : ACT1_LAMP_AMBER_HEX;
       write(pool, inst.secondaryX, inst.secondaryY - 8, 68, col, 0.12, 33, 'station');
+    }
+    if (inst.secondDone) {
+      const door = resolveBarredDoorAnchor(world.room);
+      write(
+        pool,
+        door.x,
+        door.y,
+        ACT1_STORY_RULES.barredDoorColdLightRadius,
+        ELEMENTAL_LIGHT_HEX.void,
+        0.24,
+        35,
+        'station',
+      );
     }
     return;
   }

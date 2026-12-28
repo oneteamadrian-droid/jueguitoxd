@@ -55,9 +55,20 @@ export const ACT1_STORY_RULES = {
   bowSec: 1.8,
   /** Startle animation window when Teo turns around in Room A. */
   startleSec: 0.75,
-  /** Slow, out-of-unison breathing cadence for the wounded sahri in Room C. */
+  /** Pause after Teo's startled reaction before offering the full joke (avoids overlapping voice lines). */
+  teoOfferDelaySec: 2.4,
+  /** Guard lamp pooled glow alpha before and after Teo tells the full joke. */
+  teoLampBaseAlpha: 0.24,
+  teoLampWarmAlpha: 0.34,
+  /** Inset distance from inner wall face for the barred door prop in Room B. */
+  barredDoorInsetPx: 56,
+  /** Cold light radius entering through the unbarred door in Room B. */
+  barredDoorColdLightRadius: 160,
+  /** Slow, out-of-unison breathing cadence for the wounded sahri in Room C (slows after listening). */
   sahriBreathCycleSec: 3.4,
   sahriExhaleAtSec: 1.5,
+  sahriSlowBreathCycleSec: 5.0,
+  sahriSlowExhaleAtSec: 2.2,
   /** Subtle ambient static crackle cadence for the buzzing radio in Room B. */
   radioStaticIntervalSec: 2.3,
 } as const;
@@ -66,10 +77,14 @@ export const ACT1_STORY_RULES = {
 export const ACT1_STORY_TEXTS = {
   teoRehearsalEntry: 'A ver... «¿Cuántos del Pacto hacen falta para...» No, así no.',
   teoRehearsalStartled: '¡Eh! No se entra sin avisar. Olvida lo que has oído.',
+  teoRehearsalOffer: '¿Te lo cuento? Si te hace gracia, aunque sea por dentro, dos golpes.',
+  teoRehearsalJoke: '¿Cuántos del Pacto hacen falta para abrir una lata? Uno la abre y Kael redacta el parte en tres copias.',
   ilsaTeoNoteRadio: 'Es letra de Teo. Guárdala antes de que se moje.',
   echoBarredRadio: 'Cierren por dentro. El relevo ya llegó.',
+  kaelBarredDoorRadio: 'En el parte no consta ningún relevo para ese puesto. Ninguno.',
   ilsaSharedWaterRadio: 'No te voy a preguntar por qué.',
   teoSharedWaterRadio: 'Ojalá se acuerde de tu cara.',
+  sahriListenLine: 'No me lleven a la lámpara.',
 } as const;
 
 /** Short diegetic `[E]` labels shown only while standing beside an active story room interactable. */
@@ -79,7 +94,9 @@ export const ACT1_STORY_PROMPTS = {
   closeEyes: 'Cerrar los ojos',
   playBarredRadio: 'Escuchar la radio',
   stopBarredRadio: 'Apagar la radio',
+  liftBar: 'Levantar la tranca',
   shareWater: 'Compartir agua',
+  listenSahri: 'Escuchar',
 } as const;
 
 export function isAct1StoryRoomId(value: unknown): value is Act1StoryRoomId {

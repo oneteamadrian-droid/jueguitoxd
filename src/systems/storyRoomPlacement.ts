@@ -2,14 +2,22 @@
  * Act 1 story room stage reservation (`reserveStoryRoom`) and safe per-room anchor placement.
  * Solo only; deterministic via isolated stage RNG (zero DOM, zero Math.random).
  */
+import { ARENA_CONFIG } from '../core/config';
 import { resolveWorldDifficultyContext } from '../core/difficultyCurve';
-import type { CardinalDir, StageGraph, StageGraphNode } from '../core/expedition/stageGraphGenerator';
+import {
+  validateStageGraph,
+  type CardinalDir,
+  type StageGraph,
+  type StageGraphNode,
+} from '../core/expedition/stageGraphGenerator';
 import { oppositeDirection } from '../core/room/roomGeometry';
 import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
 import { getNarrativeMemory } from '../core/save/worldSaveStore';
+import type { ExitDirection, RoomLayout } from '../core/types';
 import type { World } from '../core/World';
 import { findSafeArenaPosition } from '../core/world/worldGeometry';
 import {
+  ACT1_STORY_RULES,
   getEligibleAct1StoryRooms,
   type Act1StoryRoomId,
 } from '../data/act1StoryRooms';
@@ -97,10 +105,35 @@ function findFreeAttachmentSlots(
   return out;
 }
 
+const BARRED_DOOR_WALL_ORDER: readonly ExitDirection[] = ['north', 'west', 'east', 'south'];
+const BARRED_DOOR_NORTH_OFFSET_PX = 160;
+
+export interface BarredDoorAnchor {
+  readonly wall: ExitDirection;
+  readonly x: number;
+  readonly y: number;
+}
+
 /**
- * Books 1 unseen eligible Act 1 story room (`kind: 'historia'`) on a free adjacent 5x5 cell
- * branching off the critical path (`dist 1..2` preferred so cadence stays <= 3 combat rooms).
- * Never replaces start, boss, miniboss, safe/refuge, acecho, duelo, horda_media, cambia, or truce.
+ * Picks the first wall among `north, west, east, south` without a route door, centred `56 px` inside;
+ * if all four walls have route doors, places cleanly offset on north without overlapping the door.
+ */
+export function resolveBarredDoorAnchor(room: RoomLayout): BarredDoorAnchor {
+  const wall = ARENA_CONFIG.wallThickness;
+  const inset = ACT1_STORY_RULES.barredDoorInsetPx;
+  const used = new Set((room.routeDoors ?? []).map((d) => d.direction));
+  const free = BARRED_DOOR_WALL_ORDER.find((d) => !used.has(d));
+  if (free === 'north') return { wall: 'north', x: room.width * 0.5, y: wall + inset };
+  if (free === 'west') return { wall: 'west', x: wall + inset, y: room.height * 0.5 };
+  if (free === 'east') return { wall: 'east', x: room.width - wall - inset, y: room.height * 0.5 };
+  if (free === 'south') return { wall: 'south', x: room.width * 0.5, y: room.height - wall - inset };
+  return { wall: 'north', x: room.width * 0.5 - BARRED_DOOR_NORTH_OFFSET_PX, y: wall + inset };
+}
+
+/**
+ * Books 1 unseen eligible Act 1 story room (`kind: 'historia'`), preferring an eligible critical-path
+ * combat node (highest `distanceFromStart` first) whenever `validateStageGraph` stays valid, and
+ * falling back to a free adjacent 5x5 branch cell when no critical-path candidate keeps the graph valid.
  */
 export function reserveStoryRoom(world: World, graph: StageGraph): StageGraphNode | null {
   if (graph.actId !== 'act_1_bastion') return null;
@@ -113,9 +146,45 @@ export function reserveStoryRoom(world: World, graph: StageGraph): StageGraphNod
   const rng = new SeededRng(`${graph.seed}:act:${graph.actId}:s${graph.stageIndex}:story_room`);
   const storyRoomId: Act1StoryRoomId = rng.pick(eligible);
 
+  const truceNodeId = world.runtime.truce?.nodeId;
+  const allNodes = graph.nodeOrder.map((id) => graph.nodes[id]).filter((n): n is StageGraphNode => Boolean(n));
+
+  const criticalCandidates = allNodes
+    .filter(
+      (n) =>
+        n.isCriticalPath &&
+        n.kind === 'combat' &&
+        n.id !== graph.startNodeId &&
+        !n.isStageExit &&
+        n.encounterKind === undefined &&
+        n.id !== truceNodeId,
+    )
+    .sort((a, b) => b.distanceFromStart - a.distanceFromStart);
+
+  for (const candidate of criticalCandidates) {
+    const prevKind = candidate.kind;
+    const prevStoryRoomId = candidate.storyRoomId;
+    const hadDoorReward = 'doorReward' in candidate;
+    const prevDoorReward = candidate.doorReward;
+    const hadMutator = 'mutator' in candidate;
+    const prevMutator = candidate.mutator;
+
+    candidate.kind = 'historia';
+    candidate.storyRoomId = storyRoomId;
+    delete candidate.doorReward;
+    delete candidate.mutator;
+
+    if (validateStageGraph(graph).ok) return candidate;
+
+    candidate.kind = prevKind;
+    if (prevStoryRoomId !== undefined) candidate.storyRoomId = prevStoryRoomId;
+    else delete candidate.storyRoomId;
+    if (hadDoorReward) candidate.doorReward = prevDoorReward;
+    if (hadMutator) candidate.mutator = prevMutator;
+  }
+
   const exitNode = graph.nodes[graph.exitNodeId];
   const maxParentDist = exitNode ? exitNode.distanceFromStart - 1 : 2;
-  const allNodes = graph.nodeOrder.map((id) => graph.nodes[id]).filter((n): n is StageGraphNode => Boolean(n));
 
   const tier1 = allNodes.filter(
     (n) =>
@@ -184,12 +253,15 @@ export function buildFreshStoryRoomInstance(
       teoPresent: !isTeoRetiredOrSacrificed(world, storage),
       entrySpoken: false,
       primaryDone: false,
+      secondDone: false,
+      secondOffered: false,
       bodyDone: false,
       radioState: 'off',
       sahriOutcome: 'alive',
       startleTimer: 0,
       kneelTimer: 0,
       bowTimer: 0,
+      secondOfferTimer: 0,
       knockSeq: 0,
     };
   }
@@ -210,12 +282,15 @@ export function buildFreshStoryRoomInstance(
       teoPresent: false,
       entrySpoken: true,
       primaryDone: false,
+      secondDone: false,
+      secondOffered: false,
       bodyDone: false,
       radioState: 'static',
       sahriOutcome: 'alive',
       startleTimer: 0,
       kneelTimer: 0,
       bowTimer: 0,
+      secondOfferTimer: 0,
       knockSeq: 0,
     };
   }
@@ -235,12 +310,15 @@ export function buildFreshStoryRoomInstance(
     teoPresent: false,
     entrySpoken: true,
     primaryDone: false,
+    secondDone: false,
+    secondOffered: false,
     bodyDone: false,
     radioState: 'off',
     sahriOutcome: 'alive',
     startleTimer: 0,
     kneelTimer: 0,
     bowTimer: 0,
+    secondOfferTimer: 0,
     knockSeq: 0,
   };
 }

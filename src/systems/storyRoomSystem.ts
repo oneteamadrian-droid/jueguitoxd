@@ -5,7 +5,7 @@
  */
 import { recordStoryFact } from '../core/narrative/storyFacts';
 import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
-import type { WeaponId } from '../core/types';
+import type { FloatingTextEntity, WeaponId } from '../core/types';
 import type { World } from '../core/World';
 import {
   ACT1_STORY_FACT_IDS,
@@ -34,6 +34,8 @@ import {
   isSoloAct1StoryContext,
   isSquadAllyOccupiedByStoryRoom,
   reserveStoryRoom,
+  resolveBarredDoorAnchor,
+  type BarredDoorAnchor,
 } from './storyRoomPlacement';
 import { normalizeAngleDiff } from './weapons/weaponBallistics';
 
@@ -44,14 +46,23 @@ export {
   isInActiveStoryRoom,
   isSquadAllyOccupiedByStoryRoom,
   reserveStoryRoom,
+  resolveBarredDoorAnchor,
   sanitizeStoryRoomsRunState,
   serializeStoryRoomsRunState,
+  type BarredDoorAnchor,
   type StoryRoomBounds,
   type StoryRoomInstanceState,
   type StoryRoomsRunState,
 };
 
+const TIMER_EPSILON = 1e-6;
+
 function speakInRoom(world: World, x: number, y: number, text: string): void {
+  const priorVoices: FloatingTextEntity[] = [];
+  world.floatingTexts.forEachActive((ft) => {
+    if (ft.category === 'voice') priorVoices.push(ft);
+  });
+  for (const ft of priorVoices) world.floatingTexts.release(ft);
   world.spawnFloatingText(
     x,
     y - 44,
@@ -89,7 +100,7 @@ export function onStoryRoomEntered(world: World, storage?: RunSaveStorageLike | 
   return inst;
 }
 
-/** Solo simulation tick for transient story room animations (startle, kneel, head bow). */
+/** Solo simulation tick for transient story room animations and Teo's delayed joke offer. */
 export function updateStoryRoomSystem(world: World, dt: number): void {
   if (dt <= 0 || !isSoloAct1StoryContext(world)) return;
   const inst = getActiveStoryRoomInstance(world);
@@ -97,14 +108,33 @@ export function updateStoryRoomSystem(world: World, dt: number): void {
   if (inst.startleTimer > 0) inst.startleTimer = Math.max(0, inst.startleTimer - dt);
   if (inst.kneelTimer > 0) inst.kneelTimer = Math.max(0, inst.kneelTimer - dt);
   if (inst.bowTimer > 0) inst.bowTimer = Math.max(0, inst.bowTimer - dt);
+  if (
+    inst.roomId === 'teo_rehearsal' &&
+    inst.teoPresent &&
+    inst.primaryDone &&
+    !inst.secondDone &&
+    !inst.secondOffered
+  ) {
+    if (inst.secondOfferTimer > 0) {
+      inst.secondOfferTimer = Math.max(0, inst.secondOfferTimer - dt);
+    }
+    if (inst.secondOfferTimer <= TIMER_EPSILON) {
+      inst.secondOfferTimer = 0;
+      inst.secondOffered = true;
+      speakInRoom(world, inst.x, inst.y, ACT1_STORY_TEXTS.teoRehearsalOffer);
+    }
+  }
 }
 
 type StoryInteractTarget =
   | { readonly kind: 'teo_knock'; readonly x: number; readonly y: number; readonly label: string }
+  | { readonly kind: 'teo_joke'; readonly x: number; readonly y: number; readonly label: string }
   | { readonly kind: 'teo_note'; readonly x: number; readonly y: number; readonly label: string }
   | { readonly kind: 'barred_body'; readonly x: number; readonly y: number; readonly label: string }
   | { readonly kind: 'barred_radio'; readonly x: number; readonly y: number; readonly label: string }
-  | { readonly kind: 'sahri_water'; readonly x: number; readonly y: number; readonly label: string };
+  | { readonly kind: 'barred_door'; readonly x: number; readonly y: number; readonly label: string }
+  | { readonly kind: 'sahri_water'; readonly x: number; readonly y: number; readonly label: string }
+  | { readonly kind: 'sahri_listen'; readonly x: number; readonly y: number; readonly label: string };
 
 export function findNearbyStoryInteractTarget(world: World): StoryInteractTarget | null {
   const inst = getActiveStoryRoomInstance(world);
@@ -114,11 +144,15 @@ export function findNearbyStoryInteractTarget(world: World): StoryInteractTarget
   const reach = ACT1_STORY_RULES.interactReachPx;
   const candidates: StoryInteractTarget[] = [];
 
-  if (inst.roomId === 'teo_rehearsal' && !inst.primaryDone) {
-    if (inst.teoPresent) {
-      candidates.push({ kind: 'teo_knock', x: inst.x, y: inst.y, label: ACT1_STORY_PROMPTS.knockTeo });
-    } else {
-      candidates.push({ kind: 'teo_note', x: inst.decorX, y: inst.decorY, label: ACT1_STORY_PROMPTS.takeTeoNote });
+  if (inst.roomId === 'teo_rehearsal') {
+    if (!inst.primaryDone) {
+      if (inst.teoPresent) {
+        candidates.push({ kind: 'teo_knock', x: inst.x, y: inst.y, label: ACT1_STORY_PROMPTS.knockTeo });
+      } else {
+        candidates.push({ kind: 'teo_note', x: inst.decorX, y: inst.decorY, label: ACT1_STORY_PROMPTS.takeTeoNote });
+      }
+    } else if (inst.teoPresent && inst.secondOffered && !inst.secondDone) {
+      candidates.push({ kind: 'teo_joke', x: inst.x, y: inst.y, label: ACT1_STORY_PROMPTS.knockTeo });
     }
   } else if (inst.roomId === 'barred_post') {
     if (!inst.bodyDone) {
@@ -128,9 +162,16 @@ export function findNearbyStoryInteractTarget(world: World): StoryInteractTarget
       candidates.push({ kind: 'barred_radio', x: inst.secondaryX, y: inst.secondaryY, label: ACT1_STORY_PROMPTS.playBarredRadio });
     } else if (inst.radioState === 'playing') {
       candidates.push({ kind: 'barred_radio', x: inst.secondaryX, y: inst.secondaryY, label: ACT1_STORY_PROMPTS.stopBarredRadio });
+    } else if (!inst.secondDone) {
+      const door = resolveBarredDoorAnchor(world.room);
+      candidates.push({ kind: 'barred_door', x: door.x, y: door.y, label: ACT1_STORY_PROMPTS.liftBar });
     }
-  } else if (inst.roomId === 'wounded_sahri' && inst.sahriOutcome === 'alive') {
-    candidates.push({ kind: 'sahri_water', x: inst.x, y: inst.y, label: ACT1_STORY_PROMPTS.shareWater });
+  } else if (inst.roomId === 'wounded_sahri') {
+    if (inst.sahriOutcome === 'alive') {
+      candidates.push({ kind: 'sahri_water', x: inst.x, y: inst.y, label: ACT1_STORY_PROMPTS.shareWater });
+    } else if (inst.sahriOutcome === 'shared_water' && !inst.secondDone) {
+      candidates.push({ kind: 'sahri_listen', x: inst.x, y: inst.y, label: ACT1_STORY_PROMPTS.listenSahri });
+    }
   }
 
   let best: StoryInteractTarget | null = null;
@@ -174,11 +215,20 @@ export function interactWithStoryRoom(world: World, storage?: RunSaveStorageLike
   if (target.kind === 'teo_knock') {
     inst.primaryDone = true;
     inst.startleTimer = ACT1_STORY_RULES.startleSec;
+    inst.secondOfferTimer = ACT1_STORY_RULES.teoOfferDelaySec;
     inst.knockSeq += 1;
     inst.facing = Math.atan2(world.player.y - inst.y, world.player.x - inst.x);
     speakInRoom(world, inst.x, inst.y, ACT1_STORY_TEXTS.teoRehearsalStartled);
     grantLightBallisticMagazine(world);
     recordStoryFact(world, ACT1_STORY_FACT_IDS.teoJokeHeard, storage);
+    return true;
+  }
+
+  if (target.kind === 'teo_joke') {
+    inst.secondDone = true;
+    inst.knockSeq += 1;
+    inst.facing = Math.atan2(world.player.y - inst.y, world.player.x - inst.x);
+    speakInRoom(world, inst.x, inst.y, ACT1_STORY_TEXTS.teoRehearsalJoke);
     return true;
   }
 
@@ -210,12 +260,25 @@ export function interactWithStoryRoom(world: World, storage?: RunSaveStorageLike
     return false;
   }
 
+  if (target.kind === 'barred_door') {
+    inst.secondDone = true;
+    inst.knockSeq += 1;
+    world.bus.emit('act1RoomCue', { cue: 'act1_story_barred_door' });
+    return true;
+  }
+
   if (target.kind === 'sahri_water') {
     inst.sahriOutcome = 'shared_water';
     inst.bowTimer = ACT1_STORY_RULES.bowSec;
     inst.knockSeq += 1;
     recordStoryFact(world, ACT1_STORY_FACT_IDS.sharedWater, storage);
     world.bus.emit('act1RoomCue', { cue: 'act1_story_shared_water' });
+    return true;
+  }
+
+  if (target.kind === 'sahri_listen') {
+    inst.secondDone = true;
+    speakInRoom(world, inst.x, inst.y, ACT1_STORY_TEXTS.sahriListenLine);
     return true;
   }
 
@@ -268,7 +331,7 @@ export function tryHitStoryRoomTargetWithSegment(
   storage?: RunSaveStorageLike | null,
 ): boolean {
   const inst = getActiveStoryRoomInstance(world);
-  if (!inst || inst.roomId !== 'wounded_sahri' || inst.sahriOutcome !== 'alive') return false;
+  if (!inst || inst.roomId !== 'wounded_sahri' || inst.sahriOutcome === 'shot') return false;
   if (!segmentHitsCircle(x1, y1, x2, y2, inst.x, inst.y, ACT1_STORY_RULES.sahriHitRadiusPx + radius)) {
     return false;
   }
@@ -286,7 +349,7 @@ export function tryHitStoryRoomTargetWithArc(
   storage?: RunSaveStorageLike | null,
 ): boolean {
   const inst = getActiveStoryRoomInstance(world);
-  if (!inst || inst.roomId !== 'wounded_sahri' || inst.sahriOutcome !== 'alive') return false;
+  if (!inst || inst.roomId !== 'wounded_sahri' || inst.sahriOutcome === 'shot') return false;
   const dx = inst.x - originX;
   const dy = inst.y - originY;
   const dist = Math.hypot(dx, dy);

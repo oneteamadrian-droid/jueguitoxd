@@ -2,10 +2,10 @@
 
 ## Retomar aquí
 
-- **Hecho:** entregas 1 a 6 cerradas (la 2b parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado), **Consolidación C2 cerrada** y ajuste de salas de historia y huella de radio del Acto 1 (una sala no visitada ya no se pierde, las tres se reparten en fases 1, 3 y 5 al entrar, y los hechos de salas de historia, Marea, tregua y Reyes tienen respuesta en radio tanto al morir como al ganar el acto).
+- **Hecho:** entregas 1 a 6 cerradas (la 2b parcial: `?renderer=gpu` existe y `hybrid` sigue siendo el predeterminado), **Consolidación C2 cerrada** y **salas de historia del Acto 1 en ruta crítica con segunda interacción** (se colocan en la ruta crítica siempre que el grafo siga siendo válido —100 % en etapa 1, ~62–63 % en etapas 3 y 5, resto en ramal— y cada sala gana una segunda interacción con cambio visible o sonoro persistente: chiste completo de Teo que aviva su lámpara, tranca de la puerta en el puesto cerrado con luz fría, dos golpes fuera y parte de Kael, y «Escuchar» al sahri herido con respiración a 5 s).
 - **Sigue:** **Entrega 7 (Acto 1 completo: esqueleto fijo, tramos variables, frente, refugios, ranuras de campaña, Centinela y regreso a la mesa)** y cerrar **2b** del renderer tras medir `?renderer=gpu` en la Radeon 780M.
 - **Sin comprobar jugando:**
-  - Salas de historia del Acto 1 (reparto en 1/3/5 y reaparición si se omiten), ritmo al cruzarlas, lectura de Teo/nota, puesto cerrado, sahri herido, radio de Echo sin aliento al apagarla y líneas de Kael/Mara al volver al campamento tras morir o ganar el acto.
+  - Salas de historia del Acto 1 en ruta crítica y sus segundas interacciones (chiste de Teo y lámpara más viva tras la pausa de 2,4 s, puerta atrancada y luz fría al levantar la tranca con golpes fuera y radio de Kael, «Escuchar» al sahri herido y respiración ralentizada a 5 s) en `hybrid`, `?renderer=gpu` y `?renderer=canvas`.
   - Duelos, acecho a oscuras, luz por sala/lámparas cortables y rangos/moral de la Marea en `hybrid`, `?renderer=gpu` y `?renderer=canvas`.
   - Las voces de radio, la tregua, Yhara, Reyes, los aliados heridos, los cuerpos que laten, la pantalla limpia, la munición, `?renderer=gpu` en la Radeon 780M y una partida cooperativa real (protocolo `1.4`).
 - **Avisos del dueño sin resolver:** ninguno.

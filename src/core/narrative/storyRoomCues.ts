@@ -7,7 +7,7 @@
  * Presentation-only: reads state, never mutates simulation.
  */
 import { ACT1_STORY_RULES } from '../../data/act1StoryRooms';
-import { getActiveStoryRoomInstance } from '../../systems/storyRoomSystem';
+import { getActiveStoryRoomInstance, resolveBarredDoorAnchor } from '../../systems/storyRoomSystem';
 import type { RoomLayout } from '../types';
 import type { World } from '../World';
 
@@ -58,6 +58,9 @@ export function syncStoryRoomAudioFrame(
     rt.knockSeq = inst.knockSeq;
     if (inst.roomId === 'teo_rehearsal') {
       audio.playRadioKnock?.('live');
+    } else if (inst.roomId === 'barred_post') {
+      const door = resolveBarredDoorAnchor(world.room);
+      audio.playCorpseKnock?.(door.x);
     } else if (inst.roomId === 'wounded_sahri') {
       audio.playCorpseKnock?.(inst.x);
     }
@@ -74,17 +77,26 @@ export function syncStoryRoomAudioFrame(
   }
 
   if (inst.roomId === 'wounded_sahri' && inst.sahriOutcome !== 'shot') {
+    const cycleSec = inst.secondDone
+      ? ACT1_STORY_RULES.sahriSlowBreathCycleSec
+      : ACT1_STORY_RULES.sahriBreathCycleSec;
+    const exhaleAtSec = inst.secondDone
+      ? ACT1_STORY_RULES.sahriSlowExhaleAtSec
+      : ACT1_STORY_RULES.sahriExhaleAtSec;
     rt.breathClock += dt;
-    if (rt.breathClock >= ACT1_STORY_RULES.sahriBreathCycleSec - TIMER_EPSILON) {
-      rt.breathClock = Math.max(0, rt.breathClock - ACT1_STORY_RULES.sahriBreathCycleSec);
+    if (rt.breathClock >= cycleSec - TIMER_EPSILON) {
+      rt.breathClock = Math.max(0, rt.breathClock - cycleSec);
       rt.breathPlayed = 0;
     }
     if (rt.breathPlayed === 0) {
       rt.breathPlayed = 1;
       audio.playMareaBreath?.(inst.x, 0, 0, 'broken', false);
-    } else if (rt.breathPlayed === 1 && rt.breathClock >= ACT1_STORY_RULES.sahriExhaleAtSec - TIMER_EPSILON) {
+    } else if (rt.breathPlayed === 1 && rt.breathClock >= exhaleAtSec - TIMER_EPSILON) {
       rt.breathPlayed = 2;
       audio.playMareaBreath?.(inst.x, 1, 0, 'broken', false);
     }
+  } else if (inst.roomId === 'wounded_sahri') {
+    rt.breathClock = 0;
+    rt.breathPlayed = 0;
   }
 }

@@ -48,6 +48,7 @@ export type RadioTrigger =
   | 'act1_duel_pair_entry'
   | 'act1_story_teo_note'
   | 'act1_story_barred_radio'
+  | 'act1_story_barred_door'
   | 'act1_story_shared_water'
   | 'rift_room_entry';
 
@@ -247,6 +248,7 @@ export const RADIO_COMMS: readonly RadioCommDef[] = [
   // Act 1 story rooms: missing-Teo note fallback, barred post Echo recording, and wounded sahri water sharing
   { id: 'ilsa_story_teo_note', speaker: 'ilsa', trigger: 'act1_story_teo_note', act: 1, priority: 95, repeats: true, text: 'Es letra de Teo. Guárdala antes de que se moje.' },
   { id: 'echo_story_barred_radio', speaker: 'echo', trigger: 'act1_story_barred_radio', act: 1, priority: 95, repeats: true, text: 'Cierren por dentro. El relevo ya llegó.' },
+  { id: 'kael_story_barred_door', speaker: 'kael', trigger: 'act1_story_barred_door', act: 1, priority: 95, repeats: true, text: 'En el parte no consta ningún relevo para ese puesto. Ninguno.' },
   { id: 'ilsa_story_shared_water', speaker: 'ilsa', trigger: 'act1_story_shared_water', act: 1, ally: 'ilsa', priority: 95, repeats: true, text: 'No te voy a preguntar por qué.' },
   { id: 'teo_story_shared_water', speaker: 'teo', trigger: 'act1_story_shared_water', act: 1, ally: 'teo', priority: 95, repeats: true, text: 'Ojalá se acuerde de tu cara.' },
 ];
