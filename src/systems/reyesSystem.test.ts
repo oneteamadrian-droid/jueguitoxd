@@ -384,7 +384,12 @@ test('9. Who is beside you decides who shouts and who speaks, and the shout sile
       assignedAllyId: id, activeAlly: createSquadAllyEntity(id, world.player.x + 40, world.player.y),
     });
     const notices: string[] = [];
-    const ctrl = { world, bus: world.bus } as unknown as GameController;
+    let radioAudioStops = 0;
+    const ctrl = {
+      world,
+      bus: world.bus,
+      audio: { stopRadioAudio: () => { radioAudioStops++; } },
+    } as unknown as GameController;
     const state = {
       noticeListeners: new Set([(n: MpNotice) => { notices.push(n.kind); }]),
       radio: { playedThisRun: [], lastCommId: null, echoSignalSent: false, pendingReturn: null, activeCommId: 'kael_rift_room_entry', activeCommVisible: true },
@@ -395,6 +400,7 @@ test('9. Who is beside you decides who shouts and who speaks, and the shout sile
     run(world, 0.5, seen.look);
     assert.deepEqual(seen.voices, id === null ? [] : [REYES_TEXTS.medic[id]]);
     assert.ok(notices.includes('radio_flush'));
+    assert.equal(radioAudioStops, 1);
     assert.equal(state.radio.activeCommId, null);
     run(world, 1.6);
     assert.equal(seen.cues.includes('act1_reyes_down'), false, 'the shout goes first');
