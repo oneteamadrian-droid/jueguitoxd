@@ -46,7 +46,7 @@ Las demás armas a distancia se reparten al revisar una por una. Las de cuerpo a
 | **Horda media** | 12 a 20, en oleadas cortas | De vez en cuando | Moverse y cortar cuerpos |
 | **Marea** | 30 o más | Una o dos por acto, escrita | Resistir, no limpiar |
 
-Dos encuentros seguidos nunca son del mismo tipo. Las hordas grandes dependen de la prueba de render en GPU: hoy una sala cuesta de 14 a 31 ms de dibujo a 1080p alto, y a 60 FPS solo hay 16,6.
+Dos encuentros seguidos nunca son del mismo tipo. Las hordas grandes esperan a que el mundo se dibuje en la GPU: hoy un combate con 35 enemigos cuesta 21,7 ms por fotograma, y a 60 FPS solo hay 16,6 ([medida](DIBUJO_GPU.md)).
 
 ## Los cuerpos
 

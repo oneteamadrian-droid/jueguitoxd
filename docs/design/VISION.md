@@ -111,11 +111,11 @@ Una escena solo existe si [cambia algo en el juego](https://www.gamedeveloper.co
 | Decisión | Motivo |
 | --- | --- |
 | Conservar TypeScript y la simulación determinista | Es la base más sólida: corre sin pantalla y tiene pruebas |
-| Prueba medida para dibujar el mundo en la GPU con PixiJS | El dibujo 2D de una sala cuesta de 14 a 31 ms a 1080p alto según el registro del repo, y 60 FPS dejan 16,6 ms por frame |
+| Dibujar el mundo en la GPU con PixiJS | Medido y decidido: [DIBUJO_GPU.md](DIBUJO_GPU.md) |
 | Bandos como dato de cada actor | Hoy los enemigos solo buscan al jugador vivo más cercano |
 | Cuerpos persistentes en la sala | Los necesita la regla central |
 | Conservar mejora y equipamiento | El dueño los da por bien diseñados; se simplifica cuándo se muestran |
-| Motor nuevo | No por ahora: solo si la prueba de GPU fracasa |
+| Motor nuevo | No: la prueba de GPU salió bien |
 
 ## Forma de trabajo y orden
 

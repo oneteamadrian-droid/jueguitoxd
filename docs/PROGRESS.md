@@ -3,10 +3,11 @@
 ## Retomar aquí
 
 - **Hecho:** entrega 1 de [ROADMAP.md](ROADMAP.md), la pantalla limpia. HUD casi vacío por defecto (el completo queda en Ajustes), una sola marca por ataque, voces como subtítulos, título en la mesa de Mara y Taquilla en el Hub con clase, equipo y aspecto.
-- **Sigue:** entrega 2, la prueba medida de dibujar una sala en GPU con PixiJS. Es una rama de prueba y no se fusiona.
+- **Entrega 2, hecha:** medido en la Radeon 780M del dueño. En el combate cargado, sala y personajes bajan de 14,8 a 7,7 ms por fotograma. Se pasa el dibujo a la gráfica: [DIBUJO_GPU.md](design/DIBUJO_GPU.md).
+- **Sigue:** entrega 2b, primer PR: el backend `?renderer=gpu` con suelo, decorado, personajes, disparos y los tres canales. La rama `spike/dibujo-en-gpu` tiene un prototipo del que partir y no se fusiona.
 - **Sin comprobar jugando:** nadie ha visto aún el título, la Taquilla ni el HUD limpio en pantalla, tampoco en móvil. Falta una partida cooperativa con las marcas nuevas.
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 1 de 3 entregas.
+- **Contador de consolidación:** 2 de 3 entregas.
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 
