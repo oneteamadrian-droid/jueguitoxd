@@ -1,6 +1,7 @@
 import type { EnemyArchetype, HazardKind, PickupKind, TelegraphTier, WeaponId } from '../core/types';
 import { getPickupCalibre } from '../data/ammoTable';
 import type { RadioSpeakerId } from '../data/radioCommsCatalog';
+import type { TruceDrum } from '../data/truceScore';
 import {
   playComboChainChimeSfx,
   playHeavyParryRingSfx,
@@ -45,6 +46,7 @@ import {
 } from './audio/sfxEchoNames';
 import { playPageTurnSfx, playPencilStrokeSfx } from './audio/sfxNotebook';
 import { playCorpseCutSfx, playCorpseKnockSfx, playLevantadoKnockSfx, SECOND_KNOCK_MS } from './audio/sfxCorpses';
+import { playSahriBreathSfx, playTruceDrumSfx, playYharaNoteSfx } from './audio/sfxTruce';
 import { playChannelInterruptSfx, playShieldClangSfx, playUnifiedTelegraphTierSfx } from './audio/sfxTelegraphs';
 import {
   playAbilityPulseSfx,
@@ -249,6 +251,12 @@ export class AudioEngine extends AudioEngineCore {
     this.atWorldX(worldX, knock);
     setTimeout(() => this.atWorldX(worldX, knock), SECOND_KNOCK_MS);
   }
+  /** Too long for the shared panners of `atWorldX`: the shots of the ring would drag it from side to side. */
+  public playSahriBreath(worldX: number, note: 0 | 1, voice: number): void {
+    this.withBus('ambient', 'sahri_breath', () => playSahriBreathSfx(this.bus, note, voice, this.director.panForWorldX(worldX)));
+  }
+  public playTruceDrum(kind: TruceDrum): void { playTruceDrumSfx(this.bus, kind); }
+  public playYharaNote(hz: number, sec: number, volume: number): void { playYharaNoteSfx(this.bus, hz, sec, volume); }
   public playEchoPlatePickup(): void { this.withBus('player', 'echo_plate', () => playEchoPlatePickupSfx(this.bus)); }
   public playEchoWaverOnset(): void { this.withBus('player', 'echo_waver', () => playEchoWaverOnsetSfx(this.bus)); }
   public playEchoEtchStroke(progress: number): void { this.withBus('player', 'echo_etch', () => playEchoEtchStrokeSfx(this.bus, progress)); }
