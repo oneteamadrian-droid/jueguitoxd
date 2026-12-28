@@ -157,7 +157,6 @@ export function reserveStoryRoom(world: World, graph: StageGraph): StageGraphNod
   parent.neighbors[slot.dir] = node.id;
   graph.nodes[node.id] = node;
   graph.nodeOrder.push(node.id);
-  st.seenRoomIds.push(storyRoomId);
   return node;
 }
 

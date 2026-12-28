@@ -39,7 +39,7 @@ export interface RadioContext {
 }
 
 function isEligible(c: RadioCommDef, ctx: RadioContext): boolean {
-  if (c.trigger !== ctx.trigger) return false;
+  if (c.trigger !== ctx.trigger && c.alsoTrigger !== ctx.trigger) return false;
   if (c.ally !== undefined && c.ally !== ctx.ally) return false;
   if (c.boss !== undefined && c.boss !== ctx.boss) return false;
   if (c.replyTo !== undefined && c.replyTo !== ctx.replyTo) return false;
