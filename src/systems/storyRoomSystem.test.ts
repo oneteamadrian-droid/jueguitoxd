@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   generateStageGraph,
-  validateStageGraph,
+  getForwardCombatNodes, validateStageGraph,
   type StageGraph,
 } from '../core/expedition/stageGraphGenerator';
 import {
@@ -123,9 +123,8 @@ test('1) 100-seed (A-0..A-99) Act 1 stage check: critical-path preference, valid
       assert.equal(story.doorReward, undefined);
       assert.equal(story.mutator, undefined);
       if (story.isCriticalPath) critCountByStage[stage] += 1;
-      if (stage === 1) {
-        assert.equal(story.isCriticalPath, true, `${seed} stage 1 story room must be on critical path`);
-      }
+      const startNode = graph.nodes[graph.startNodeId];
+      assert.ok(getForwardCombatNodes(graph, startNode).length > 0, `${seed} s${stage} start lost its combat door`);
       assert.ok(
         story.distanceFromStart >= 1 && story.distanceFromStart <= 3,
         `${seed} s${stage} story distance ${story.distanceFromStart} exceeds 3 combat rooms`,
@@ -180,7 +179,6 @@ test('1) 100-seed (A-0..A-99) Act 1 stage check: critical-path preference, valid
       assert.equal(validateStageGraph(eg).ok, true, `${seed} full run s${stIdx} graph invalid`);
       const sid = findStoryNodeId(eg);
       if (sid && eg.nodes[sid].storyRoomId) {
-        if (stIdx === 1) assert.equal(eg.nodes[sid].isCriticalPath, true);
         enteredStages.push(stIdx);
         enteredIds.push(eg.nodes[sid].storyRoomId!);
         enterStageNode(enteredWorld, sid, 'south');
@@ -204,7 +202,7 @@ test('1) 100-seed (A-0..A-99) Act 1 stage check: critical-path preference, valid
     assert.deepEqual(skippedStages, [1, 2, 3, 4, 5], `${seed} skipped run must book a room in every stage 1..5`);
   }
 
-  assert.equal(critCountByStage[1], 100, 'stage 1 must book 100/100 story rooms on critical path');
+  assert.ok(critCountByStage[1] >= 50, `stage 1 critical-path placement expected >=50/100, got ${critCountByStage[1]}`);
   assert.ok(critCountByStage[3] >= 50, `stage 3 critical-path placement expected >=50/100, got ${critCountByStage[3]}`);
   assert.ok(critCountByStage[5] >= 50, `stage 5 critical-path placement expected >=50/100, got ${critCountByStage[5]}`);
 

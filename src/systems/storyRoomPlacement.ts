@@ -5,6 +5,7 @@
 import { ARENA_CONFIG } from '../core/config';
 import { resolveWorldDifficultyContext } from '../core/difficultyCurve';
 import {
+  getForwardCombatNodes,
   validateStageGraph,
   type CardinalDir,
   type StageGraph,
@@ -174,7 +175,9 @@ export function reserveStoryRoom(world: World, graph: StageGraph): StageGraphNod
     delete candidate.doorReward;
     delete candidate.mutator;
 
-    if (validateStageGraph(graph).ok) return candidate;
+    // The start room must keep at least one combat door with its reward promise.
+    const start = graph.nodes[graph.startNodeId];
+    if (validateStageGraph(graph).ok && getForwardCombatNodes(graph, start).length > 0) return candidate;
 
     candidate.kind = prevKind;
     if (prevStoryRoomId !== undefined) candidate.storyRoomId = prevStoryRoomId;

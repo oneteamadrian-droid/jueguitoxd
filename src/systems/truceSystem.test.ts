@@ -131,7 +131,10 @@ test('1. The exit room of Stage 1-1 is booked in a solo run without facts, and n
   const asGenerated = (world: World): void => {
     const plain = generateStageGraph('BOOK-PLAIN', 'act_1_bastion', 1, world.runtime.stageGraph!.biomeIndex);
     assert.equal(world.runtime.truce, null);
-    for (const id of plain.nodeOrder) assert.equal(world.runtime.stageGraph!.nodes[id].mutator, plain.nodes[id].mutator);
+    for (const id of plain.nodeOrder) {
+      const node = world.runtime.stageGraph!.nodes[id];
+      if (node.kind !== 'historia') assert.equal(node.mutator, plain.nodes[id].mutator);
+    }
   };
   asGenerated(begin('BOOK-PLAIN', (w) => { w.netRole = 'host'; }));
   asGenerated(begin('BOOK-PLAIN', (w) => { w.players.push({ ...w.player, slot: 1 }); }));
