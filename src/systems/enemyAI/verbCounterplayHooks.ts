@@ -50,12 +50,13 @@ export function checkNewArchetypeOrAffixShieldBlock(
   const impactFromAng = Math.atan2(proj.prevY - enemy.y, proj.prevX - enemy.x);
 
   // 1. Aegis Lancer 140° frontal directional shield (active unless shattered or stunned)
-  if (enemy.archetype === 'aegis_lancer' && (enemy.verbState?.shieldBrokenTimer ?? 0) <= 0 && (enemy.stunTimer ?? 0) <= 0) {
+  if (enemy.archetype === 'aegis_lancer' && !enemy.shieldDropped && (enemy.verbState?.shieldBrokenTimer ?? 0) <= 0 && (enemy.stunTimer ?? 0) <= 0) {
     const facing = enemy.verbState?.shieldFacingAngle ?? enemy.angle;
     if (Math.abs(normalizeAngleDiff(impactFromAng, facing)) <= NEW_ARCHETYPE_PARAMS.aegisLancer.shieldHalfAngleRad) {
       world.spawnDirectionalParticles(proj.x, proj.y, Math.cos(impactFromAng), Math.sin(impactFromAng), '#fbbf24', 7, 210);
       world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 16, 'CLANG · FLANQUEA', '#38bdf8', 'damage', 0.84);
       world.bus.emit('shieldClanged', { enemyId: enemy.id, x: proj.x, y: proj.y });
+      if (enemy.duel) enemy.duel.provoked = true;
       return true;
     }
   }
@@ -173,7 +174,7 @@ export function tryParryEnemyStrike(
     enemy.vy *= -0.35;
     releaseAttackToken(world, enemy);
     world.bus.emit('shieldBroken', { enemyId: enemy.id, x: enemy.x, y: enemy.y });
-    grantMeleeParrySuccessRewards(world, player, impactX, impactY, false, '¡ESCUDO QUEBRADO + FRACTURA!');
+    grantMeleeParrySuccessRewards(world, player, impactX, impactY, false, enemy.shieldDropped ? '¡PARADO + FRACTURA!' : '¡ESCUDO QUEBRADO + FRACTURA!');
     return true;
   }
 

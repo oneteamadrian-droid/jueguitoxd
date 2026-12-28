@@ -7,6 +7,7 @@
 import { queueCover } from '../atlas/actorFrameQueue';
 import { warmRoomFigures } from '../atlas/warmFigures';
 import { drawAct1RoomProp } from '../layers/act1RoomsLayer';
+import { drawDroppedShield } from '../layers/duelShieldLayer';
 import { drawLampPanel } from '../layers/lampPanelLayer';
 import { areRoomLampsOut } from '../../data/roomLight';
 import { isHiddenInDark } from '../../data/stalkRoom';
@@ -314,6 +315,15 @@ export function buildRoomYSortQueue(
       subLayer: SORT_SUBLAYER.prop,
       stableId: 79980,
       draw: (ctx) => drawLampPanel(ctx, world, clock),
+    });
+  }
+  if (room.droppedShield) {
+    const shield = room.droppedShield;
+    queue.push({
+      footY: shield.y - 10,
+      subLayer: SORT_SUBLAYER.prop,
+      stableId: 79981,
+      draw: (ctx) => drawDroppedShield(ctx, shield),
     });
   }
   if (areActiveAct1PropsRevealed(world)) {

@@ -1,5 +1,6 @@
 /** Sides of the war as data of each actor, and the bodies that are about to change side. */
 import type { EnemyArchetype } from './types';
+import type { DuelState } from '../data/duelRoom';
 import type { MareaMoraleState, MareaRank } from '../data/mareaRanks';
 import type { LurkState } from '../data/stalkRoom';
 
@@ -49,6 +50,10 @@ export interface EnemyFactionState extends FactionMember {
   mareaMorale?: MareaMoraleState;
   /** Stalker of the dark room (`systems/stalkRoom.ts`). Local to the solo run: never sent. */
   lurk?: LurkState;
+  /** Duelist of the bright room (`systems/duelRoom.ts`). Local to the solo run: never sent. */
+  duel?: DuelState;
+  /** He let go of his shield for good. Local to the solo run: never sent. */
+  shieldDropped?: true;
 }
 
 /** A body that beats. Its id is that of the enemy that died. */

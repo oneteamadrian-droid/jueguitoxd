@@ -16,6 +16,7 @@ import { ECHO_FIGURES } from '../figures/allyRoster';
 import { resolveEnemyPose, type PoseState } from '../figures/figurePose';
 import { LIA_FIGURE, PORTAVOZ, REPETIDOR_NAME, REPETIDOR_NOISE } from '../figures/nameFigures';
 import { NOISE_FIGURES, STALKER_FIGURE } from '../figures/noiseRoster';
+import { AEGIS_LANCER_BARE } from '../figures/noiseSoldiers';
 import { RISEN_REYES_FIGURE } from '../figures/reyesFigure';
 import { drawElitePhysicalGear } from '../layers/enemyArticulatedGear';
 import { drawAggressiveEnemy } from '../layers/enemySilhouettesLayer';
@@ -59,6 +60,7 @@ export function resolveEnemyFigure(e: EnemyEntity, clock: number): EnemyFigure |
     const faded = (e.verbState?.phasedTimer ?? 0) > 0;
     return wear(STALKER_FIGURE, { faded }, faded ? 'faded' : '');
   }
+  if (e.archetype === 'aegis_lancer' && e.shieldDropped) return wear(AEGIS_LANCER_BARE, null);
   const noise = NOISE_FIGURES[e.archetype];
   return noise ? wear(noise, null) : null;
 }

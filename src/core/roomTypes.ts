@@ -1,3 +1,4 @@
+import type { DroppedShield } from '../data/duelRoom';
 import type { RoomMutatorId } from '../data/encounters';
 import type { NarrativeEventId } from '../data/narrativeEvents';
 import type { LampPanelState, RoomLightKind } from '../data/roomLight';
@@ -429,6 +430,7 @@ export interface RoomLayout {
   encounterSynergyName?: string;
   lightKind?: RoomLightKind;
   lampPanel?: LampPanelState | null;
+  droppedShield?: DroppedShield;
   exitGate: ExitGate;
 }
 

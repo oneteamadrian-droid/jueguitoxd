@@ -181,7 +181,7 @@ export function collectEnemyEncounterVisualState(world: World): EnemyEncounterVi
     const vs = e.verbState;
 
     // 1. Directional & orbiting shields
-    if (e.archetype === 'aegis_lancer') {
+    if (e.archetype === 'aegis_lancer' && !e.shieldDropped) {
       const brokenRem = Math.max(0, vs?.shieldBrokenTimer ?? 0);
       directionalShields.push({
         enemyId: e.id,

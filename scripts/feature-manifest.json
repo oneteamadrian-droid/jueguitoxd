@@ -322,6 +322,9 @@
     { "feature": "Act 1 Stalk Room Reservation and Spawn", "file": "src/systems/stalkRoom.ts", "symbol": "reserveStalkRoom" },
     { "feature": "Act 1 Stalker Prowl, Hush and Strike", "file": "src/systems/stalkRoom.ts", "symbol": "updateStalkSystem" },
     { "feature": "Act 1 Stalker Hidden Outside the Light", "file": "src/data/stalkRoom.ts", "symbol": "isHiddenInDark" },
-    { "feature": "Act 1 Stalk Room Audio Cues", "file": "src/core/narrative/stalkCues.ts", "symbol": "syncStalkAudioFrame" }
+    { "feature": "Act 1 Stalk Room Audio Cues", "file": "src/core/narrative/stalkCues.ts", "symbol": "syncStalkAudioFrame" },
+    { "feature": "Act 1 Duel Rooms and Alternating Encounters", "file": "src/systems/duelRoom.ts", "symbol": "reserveDuelRooms" },
+    { "feature": "Act 1 Duelist Wait, Shield Drop and Chained Charge", "file": "src/systems/duelRoom.ts", "symbol": "updateDuelSystem" },
+    { "feature": "Act 1 Dropped Shield Renderer", "file": "src/renderer/layers/duelShieldLayer.ts", "symbol": "drawDroppedShield" }
   ]
 }
