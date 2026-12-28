@@ -12,13 +12,22 @@ Repositorio: `oneteamadrian-droid/jueguitoxd`. Si no lo tienes delante, estos ar
 ## 1. Arranque
 
 1. `git fetch origin` y mira en qué commit está `origin/main` y qué PR hay abiertos. El código manda sobre cualquier resumen, incluida la memoria del chat.
-2. Lee `docs/PROGRESS.md`, sección «Retomar aquí». Dice qué está hecho y qué sigue.
+2. Lee solo «Retomar aquí»: `sed -n '/^## Retomar/,/^## Historial/p' docs/PROGRESS.md`. Dice qué está hecho y qué sigue.
 3. Lee solo lo que tu tarea necesita, con la tabla de abajo.
 4. Empieza. No vuelvas a entrevistar al dueño ni le pidas confirmar lo ya decidido en `docs/design/DECISIONES.md`.
 
 Si el dueño trae un fallo encontrado jugando, eso va primero. Si es de un PR aún abierto, se arregla en esa misma rama; si ya está fusionado, en una rama nueva desde `main`.
 
-Lo natural es una entrega por chat. Al cerrar el PR, el siguiente chat arranca por estos mismos pasos y no necesita que nadie le cuente nada.
+Una entrega mediana cabe en un chat. Una grande se parte en dos sobre la misma rama: primero la simulación con sus pruebas, después lo que se ve y se oye. Al acabar cada parte: commit, «Retomar aquí» al día y chat nuevo, que arranca por estos mismos pasos.
+
+### Leer sin llenar el contexto
+
+Cada llamada vuelve a enviar todo lo leído antes. Las entregas 3 y 4 acabaron cerca de 380 000 tokens por volcar archivos enteros.
+
+- Localiza con `grep -n` y lee solo ese tramo con `sed -n`. Un archivo entero, solo si lo vas a reescribir o tiene menos de 150 líneas.
+- Como mucho unas 300 líneas por comando. Acota las búsquedas: `| cut -c1-200 | head -40`.
+- `ARCHITECTURE.md` y `docs/lore/`: `grep -n '^## '` y solo la sección que toque.
+- No releas lo que ya está en el chat. De las pruebas, muestra los fallos y el resumen.
 
 | Vas a tocar | Lee antes |
 | --- | --- |
@@ -62,42 +71,11 @@ Cuando dudes entre dos opciones, elige la que cumpla más de estas:
 
 La cuota de Claude y la de Antigravity son el recurso escaso. Se reparte por riesgo, no por tamaño.
 
-| Lo hace Claude | Se despacha a Antigravity |
-| --- | --- |
-| Simulación, IA, bandos, cuerpos, guardados, red, render, rendimiento | Contenido que sigue un patrón ya hecho: más salas, armas, líneas, variantes |
-| El primer ejemplo de cada cosa, el que fija el listón | Interfaz con diseño y textos cerrados |
-| Diseño, guion y escenas clave | Sonidos y arte generados con especificación cerrada |
-| Fallos cuya causa no se conoce | Limpiezas mecánicas en muchos archivos |
-
-**Cada orden dice quién, modelo y esfuerzo.** Quien dirige evalúa la tarea y entrega el bloque listo para pegar en VS Code:
-
-- **Antigravity (agy):** lo que ya está bien definido.
-- **Claude Code, Sonnet 5.6, esfuerzo medio:** lo demás, por defecto.
-- **Claude Code, Opus 5.6, esfuerzo alto:** render, cooperativo, guardados, o tras dos intentos fallidos.
-
-- Despacha solo si escribir la orden cuesta bastante menos que hacerlo.
-- Nunca dos agentes a la vez sobre los mismos archivos.
-- Quien dirige no audita los PR despachados por defecto, para ahorrar cuota: el dueño los juega y avisa. Si pide una revisión, se lee el diff, no el resumen del agente.
+- **Claude:** simulación, IA, guardados, red, render, rendimiento, guion clave, fallos sin causa conocida y el primer ejemplo de cada cosa.
+- **Antigravity:** contenido que sigue un patrón ya hecho, interfaz con diseño cerrado, sonidos y arte especificados, limpiezas mecánicas.
 - Si quien lee esto es Antigravity con una orden en la mano, ejecuta esa orden completa y no rediseñes.
 
-### Plantilla de orden
-
-Se escribe en inglés, con los textos de juego en español listos para copiar. Va en un solo bloque para pegar.
-
-```text
-EXECUTOR: <agy | Claude Code> · MODEL: <model> · EFFORT: <low | medium | high>
-Use the atem-echoes skill.
-BRANCH: <type/name> from origin/main at <commit>. If main moved and touches these files, stop and report.
-GOAL: <what the player notices, one sentence>
-READ FIRST: <2-4 exact files>
-PATTERN TO FOLLOW: <existing file and function>
-DO: <numbered, closed steps; exact paths, ids and Spanish texts>
-DO NOT TOUCH: <files, systems, saved ids>
-DELETE: <what this replaces>
-DONE WHEN: <observable facts, 3-5>
-CHECKS: npm run typecheck, npm run check:guards, npx tsx --test <affected tests>. No screenshots, no browser.
-DELIVER: update docs/PROGRESS.md, open a PR, do not merge. Report in 6 lines or fewer, including what you could not check.
-```
+Solo si vas a escribir una orden, lee [despacho.md](despacho.md): reparto completo, modelo y esfuerzo, y plantilla.
 
 ## 5. Ciclo de una entrega
 
@@ -110,17 +88,15 @@ Una entrega es algo que el dueño nota jugando, de tamaño grande o mediano, y c
 5. **Comprueba** una sola vez, como se explica abajo.
 6. **Revisa el diff** con la lista de la sección 6.
 7. **Actualiza** `docs/PROGRESS.md` para que otra sesión pueda seguir sin preguntarte.
-8. **Abre el PR** y sigue con lo siguiente si no depende de él.
+8. **Abre el PR** y termina ahí. Lo siguiente va en un chat nuevo.
 
 ### Comprobar sin gastar de más
 
 El CI del PR ya ejecuta tipos, guardas, todas las pruebas, compilación y arranque del servidor. Repetirlo en local quema cuota sin dar información nueva.
 
-- En local: `npm run typecheck`, `npm run check:guards` y las pruebas de lo tocado con `npx tsx --test <archivos>`.
-- `npm run verify` completo en local solo si se tocan guardados, red o el núcleo de la simulación, o si el CI no está disponible.
+- Qué se ejecuta en local y cuándo toca `npm run verify`: sección 4 de `AGENTS.md`.
 - Escribe pruebas para reglas que se puedan romper en silencio: determinismo, guardados, hechos de la historia, red. No para números de ajuste ni para subir la cuenta.
-- Sin capturas ni navegador por rutina. El dueño prueba. Una captura se justifica solo si un fallo visual no se entiende leyendo el código.
-- Si falla algo, repite solo lo que falló.
+- Una captura se justifica solo si un fallo visual no se entiende leyendo el código.
 - Di siempre qué no comprobaste. «Sin probar jugando» es una frase normal; afirmar algo no comprobado, no.
 
 ## 6. Que la calidad no baje PR tras PR
