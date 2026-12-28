@@ -19,6 +19,8 @@ import {
 } from './synergyCombatHooks';
 import { applyCoopSharedNetworkOnShot } from './coopSynergyAndRescue';
 import { trackRecognizeInput } from './echoWavering';
+import { onRangedShotTrackReload, tickActiveReload, triggerActiveReloadPress } from './activeReload';
+import { ACT1_LAMP_AMBER_HEX, MUZZLE_WARM_WHITE_HEX } from '../data/visualPalette';
 
 export { executeActiveAbility, executeClassActiveSkill, executeMeleeSlash };
 
@@ -54,6 +56,18 @@ export function updateWeaponSystem(
   const wantsFire = input.consumeFlickBuffer() || snap.primaryHeld;
   tickCombatCommitmentAndParry(world, player, wantsFire, dt);
   tickSynergyCombatRuntime(world, player, dt);
+  const reloadState = tickActiveReload(world, player, dt);
+
+  // Active Reload / Tactical Vent [R]
+  if (input.consumeReloadBuffer?.()) {
+    const outcome = triggerActiveReloadPress(world, player);
+    if (outcome === 'perfect') {
+      world.spawnParticles(player.x, player.y, ACT1_LAMP_AMBER_HEX, 8, 175, [2.0, 3.6]);
+      world.spawnShockwave(player.x, player.y, 44, MUZZLE_WARM_WHITE_HEX, 0.16);
+    } else if (outcome === 'jammed') {
+      world.spawnParticles(player.x, player.y, '#94a3b8', 5, 110, [1.6, 2.8]);
+    }
+  }
 
   // Active Skill [C]
   if (input.consumeAbilityBuffer()) {
@@ -89,10 +103,18 @@ export function updateWeaponSystem(
 
   const shotsBefore = world.shotsFired;
   const minProjId = world.runtime.nextEntityId;
-  if (!updateChargeAndBeamWeapons(world, activeMeta, snap, wantsFire, dt) && wantsFire) {
+  if (!reloadState.active && !updateChargeAndBeamWeapons(world, activeMeta, snap, wantsFire, dt) && wantsFire) {
     handlePrimaryWeaponFire(world, snap);
   }
   if (world.shotsFired > shotsBefore) {
+    const { wasEmpowered } = onRangedShotTrackReload(world, player);
+    if (wasEmpowered) {
+      const lastFlash = world.muzzleFlashes[world.muzzleFlashes.length - 1];
+      if (lastFlash) {
+        lastFlash.color = ACT1_LAMP_AMBER_HEX;
+        lastFlash.radius = Math.max(lastFlash.radius, 30);
+      }
+    }
     onEquipmentShotFired(world, player);
     onSynergyShotFired(world, player);
     applyCoopSharedNetworkOnShot(world, player, minProjId);

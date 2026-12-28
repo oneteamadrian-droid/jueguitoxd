@@ -30,10 +30,10 @@ export const CINEMATIC_ATMOSPHERE_DEFAULTS = {
 
 export const BIOME_CINEMATIC_GRADING: Record<BiomeId, BiomeCinematicGrade> = {
   tech: {
-    shadowTint: [0.02, 0.047, 0.094],
-    highlightTint: [1.03, 1.01, 0.98],
-    contrast: 1.22,
-    saturation: 0.94,
+    shadowTint: [0.025, 0.052, 0.092],
+    highlightTint: [1.05, 1.0, 0.91],
+    contrast: 1.21,
+    saturation: 0.88,
   },
   lava: {
     shadowTint: [0.11, 0.03, 0.02],

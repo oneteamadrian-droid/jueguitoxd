@@ -145,13 +145,13 @@ export function drawArchitecturalFloorMotifs(
   ctx.globalAlpha = 0.56;
 
   if (room.biomeId === 'tech') {
-    // Sober industrial clean-bay markings: perimeter safety frame, stencil ticks & service aisle
-    ctx.strokeStyle = 'rgba(204, 214, 224, 0.14)';
+    // Wet slate concrete clean-bay markings + lone warm lamp-amber accent
+    ctx.strokeStyle = 'rgba(176, 196, 214, 0.14)';
     ctx.lineWidth = 1.6;
     ctx.strokeRect(wall + 24, wall + 24, innerW - 48, innerH - 48);
 
-    // Painted bay lane dashes along primary axis
-    ctx.strokeStyle = 'rgba(194, 108, 56, 0.24)';
+    // Painted bay lane dashes in muted amber
+    ctx.strokeStyle = 'rgba(224, 159, 62, 0.22)';
     ctx.lineWidth = 3;
     ctx.setLineDash([28, 18]);
     ctx.beginPath();
@@ -160,8 +160,8 @@ export function drawArchitecturalFloorMotifs(
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Corner industrial caution stripes
-    ctx.strokeStyle = 'rgba(201, 151, 62, 0.26)';
+    // Corner lamp-amber caution stripes
+    ctx.strokeStyle = 'rgba(224, 159, 62, 0.26)';
     ctx.lineWidth = 4;
     for (let k = 0; k < 4; k++) {
       const off = k * 18;

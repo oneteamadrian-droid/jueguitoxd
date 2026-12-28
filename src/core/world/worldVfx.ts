@@ -139,8 +139,9 @@ export function spawnMuzzleFlash(
   color: string,
   radius = 22,
   maxLife = 0.085,
+  weaponId?: import('../types').WeaponId,
 ): void {
-  world.muzzleFlashes.push({ x, y, angle, radius, life: maxLife, maxLife, color });
+  world.muzzleFlashes.push({ x, y, angle, radius, life: maxLife, maxLife, color, weaponId });
 }
 
 export function spawnDashGhost(

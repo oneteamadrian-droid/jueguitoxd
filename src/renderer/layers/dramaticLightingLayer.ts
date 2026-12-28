@@ -48,7 +48,7 @@ export interface BiomeLightingProfile {
 }
 
 export const BIOME_LIGHTING_PROFILES: Record<BiomeId, BiomeLightingProfile> = {
-  tech: { biomeId: 'tech', darknessTint: '#03060d', baseDarkness: { dramatic: 0.80, balanced: 0.72, bright_atrium: 0.52 }, heroConeTint: '#7dd3fc', rimFeel: 'Cold dark-industrial tactical beam', keyLightAngleRad: -Math.PI * 0.68 },
+  tech: { biomeId: 'tech', darknessTint: '#060b12', baseDarkness: { dramatic: 0.80, balanced: 0.72, bright_atrium: 0.52 }, heroConeTint: '#f5dfb3', rimFeel: 'Wet slate concrete + warm lamp amber cone', keyLightAngleRad: -Math.PI * 0.68 },
   lava: { biomeId: 'lava', darknessTint: '#140504', baseDarkness: { dramatic: 0.70, balanced: 0.58, bright_atrium: 0.42 }, heroConeTint: '#ffd4a3', rimFeel: 'Deep volcanic char + ember glow', keyLightAngleRad: -Math.PI * 0.58 },
   ice: { biomeId: 'ice', darknessTint: '#040d18', baseDarkness: { dramatic: 0.64, balanced: 0.52, bright_atrium: 0.37 }, heroConeTint: '#d6f3ff', rimFeel: 'Crisp glacial blue shadow', keyLightAngleRad: -Math.PI * 0.72 },
   toxic: { biomeId: 'toxic', darknessTint: '#050f07', baseDarkness: { dramatic: 0.70, balanced: 0.58, bright_atrium: 0.42 }, heroConeTint: '#d2f5b0', rimFeel: 'Heavy corroded gloom', keyLightAngleRad: -Math.PI * 0.62 },

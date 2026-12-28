@@ -6,7 +6,16 @@
  */
 import type { PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
-import { FRIENDLY_WARM_HEX, PLAYER_THREAT_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
+import {
+  ACT1_LAMP_AMBER_HEX,
+  ACT1_LAMP_HOT_HEX,
+  FRIENDLY_WARM_HEX,
+  PLAYER_THREAT_HEX,
+  UI_ROLE_HEX,
+} from '../../data/visualPalette';
+import { getWeaponImpact } from '../../data/weaponImpactTable';
+import { evaluateRiftDoubleBeat, getActiveReloadState, type ActiveReloadState } from '../../systems/activeReload';
+import { getMovementFeelRuntime } from '../../systems/movementFeel';
 import { getGlanceCount } from '../../systems/screenClarity';
 import { INK, lerp } from './drawUtils';
 
@@ -116,27 +125,96 @@ function drawReadyDot(ctx: CanvasRenderingContext2D, x: number, y: number, sec: 
   ctx.fill();
 }
 
-/** `arcs` is off when the full HUD already shows the numbers: then only the ready dots are drawn. */
+function drawActiveReloadBar(ctx: CanvasRenderingContext2D, y: number, st: ActiveReloadState): void {
+  if (!st.active && st.feedbackTimer <= 0) return;
+  const barW = 40;
+  const barH = 5;
+  const left = -barW * 0.5;
+  const alpha = st.active ? 0.96 : Math.min(1, st.feedbackTimer / 0.25);
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  // Dark ink frame
+  ctx.fillStyle = INK;
+  ctx.fillRect(left - 1.5, y - 1.5, barW + 3, barH + 3);
+
+  if (st.active) {
+    ctx.fillStyle = '#1d242d';
+    ctx.fillRect(left, y, barW, barH);
+
+    // Sweet spot zone (pulses in double-beat when Rift-synced)
+    const sx = left + st.sweetStart * barW;
+    const sw = Math.max(4, (st.sweetEnd - st.sweetStart) * barW);
+    const beat = st.riftSynced ? evaluateRiftDoubleBeat(st.riftPulsePhase) : 0;
+    ctx.fillStyle = st.jammed
+      ? '#4b5563'
+      : st.riftSynced
+        ? beat > 0.35 ? ACT1_LAMP_HOT_HEX : '#c084fc'
+        : ACT1_LAMP_AMBER_HEX;
+    ctx.fillRect(sx, y, sw, barH);
+
+    // Moving cursor pin
+    const px = left + Math.max(0, Math.min(1, st.progress)) * barW;
+    ctx.fillStyle = st.jammed ? PLAYER_THREAT_HEX : '#ffffff';
+    ctx.fillRect(px - 1.2, y - 2, 2.4, barH + 4);
+  } else {
+    // Crisp post-decision confirmation flash (Perfect = warm amber, Jam = threat red)
+    ctx.fillStyle = st.feedbackKind === 'perfect' ? ACT1_LAMP_HOT_HEX : PLAYER_THREAT_HEX;
+    ctx.fillRect(left, y, barW, barH);
+  }
+  ctx.restore();
+}
+
+/** `arcs` is off when the full HUD already shows the numbers: then only the ready dots & active reload bar are drawn. */
 export function drawHeroGauge(ctx: CanvasRenderingContext2D, world: World, state: HeroGaugeState, alpha: number, arcs: boolean): void {
   const p = world.getLocalPlayer();
   if (p.hp <= 0) return;
   const radius = p.radius + HERO_GAUGE.offsetPx;
+  const impact = getWeaponImpact(p.activeWeapon);
+  const reload = getActiveReloadState(world, p.slot, p.activeWeapon);
+  const moveFeel = getMovementFeelRuntime(world, p.slot);
+
   ctx.save();
   ctx.translate(lerp(p.prevX, p.x, alpha), lerp(p.prevY, p.y, alpha));
   ctx.lineCap = 'butt';
 
-  if (arcs && state.manaSec > 0) {
+  if (arcs && (state.manaSec > 0 || reload.empoweredRounds > 0 || reload.active)) {
     const ratio = Math.max(0, Math.min(1, p.mana / Math.max(1, p.maxMana)));
-    ctx.globalAlpha = Math.min(1, state.manaSec / HERO_GAUGE.fadeSec);
-    const color = ratio <= HERO_GAUGE.lowManaRatio ? FRIENDLY_WARM_HEX : UI_ROLE_HEX;
-    drawSegmentedArc(ctx, radius, 1, HERO_GAUGE.manaSegments, ratio * HERO_GAUGE.manaSegments, color);
+    const wakeAlpha = reload.active || reload.empoweredRounds > 0 ? 0.92 : Math.min(1, state.manaSec / HERO_GAUGE.fadeSec);
+    ctx.globalAlpha = wakeAlpha;
+    const segments = impact.family === 'ballistic' && impact.magSize > 0
+      ? Math.min(10, Math.max(3, impact.magSize))
+      : HERO_GAUGE.manaSegments;
+    const filled = impact.family === 'ballistic' && impact.magSize > 0
+      ? Math.max(0, segments * (1 - reload.chamberSpent / impact.magSize))
+      : ratio * segments;
+    const color = reload.empoweredRounds > 0
+      ? ACT1_LAMP_HOT_HEX
+      : ratio <= HERO_GAUGE.lowManaRatio
+        ? FRIENDLY_WARM_HEX
+        : impact.ammoColor;
+    drawSegmentedArc(ctx, radius, 1, segments, filled, color);
   }
   if (arcs && state.healthSec > 0) {
     ctx.globalAlpha = Math.min(1, state.healthSec / HERO_GAUGE.fadeSec);
     const color = p.hp <= HERO_GAUGE.criticalHp ? PLAYER_THREAT_HEX : UI_ROLE_HEX;
     drawSegmentedArc(ctx, radius, -1, Math.max(1, Math.round(p.maxHp)), p.hp, color);
   }
+
+  // Diegetic active reload timing bar right above Tres
+  drawActiveReloadBar(ctx, -radius - 10, reload);
+
   drawReadyDot(ctx, -5, radius + 4, state.parryReadySec, FRIENDLY_WARM_HEX);
   drawReadyDot(ctx, 5, radius + 4, state.pulseReadySec, UI_ROLE_HEX);
+
+  // Subtle dash exertion pips (visible when chaining dashes)
+  if (moveFeel.dashChain >= 2) {
+    ctx.globalAlpha = 0.78;
+    for (let i = 0; i < moveFeel.dashChain; i++) {
+      const dx = (i - (moveFeel.dashChain - 1) * 0.5) * 6;
+      ctx.fillStyle = moveFeel.dashChain >= 3 ? PLAYER_THREAT_HEX : ACT1_LAMP_AMBER_HEX;
+      ctx.fillRect(dx - 1.5, radius + 9, 3, 2);
+    }
+  }
   ctx.restore();
 }

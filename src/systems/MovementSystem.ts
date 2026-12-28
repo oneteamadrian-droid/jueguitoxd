@@ -12,6 +12,7 @@ import { onEquipmentPlayerDash, tickPlayerEquipmentTimers } from './rpg/equipmen
 import { onSynergyDash } from './synergyCombatHooks';
 import { resolveWorldRegionActorCollision } from './worldRegionCollision';
 import { canPlayerCrawlWhileDowned, REVIVE_CRAWL_SPEED_MULT } from './coopSynergyAndRescue';
+import { recordDashLaunchFeel, stepMovementInertia, stepPlayerWeightFeedback } from './movementFeel';
 
 const DASH_DURATION = 0.14;
 
@@ -105,6 +106,7 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
     player.dashTimer = DASH_DURATION;
     player.dashCooldownTimer = getEffectiveDashCooldown(player);
     player.rpgPostDashCritTimer = 1.25;
+    recordDashLaunchFeel(world, player);
 
     const dashMana = player.buildSnapshot?.itemBonuses.dashReloadMana ?? 0;
     if (dashMana > 0) world.restoreMana(dashMana, false);
@@ -143,6 +145,7 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
     input.consumeDashBuffer();
   }
 
+  let brakingSkid = false;
   if (player.dashTimer > 0) {
     player.dashTimer = Math.max(0, player.dashTimer - dt);
     const dashSpeedMult = player.buildSnapshot?.dashSpeedMult ?? 1;
@@ -160,9 +163,10 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
     const relicSpeedMult = 1 + getExpandedRelicStats(player).moveSpeedPct + rpgMove;
     const targetVx = snap.moveX * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor * commitFactor;
     const targetVy = snap.moveY * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor * commitFactor;
-    const accel = 1 - Math.exp(-18 * dt);
-    player.vx += (targetVx - player.vx) * accel;
-    player.vy += (targetVy - player.vy) * accel;
+    const step = stepMovementInertia(player.vx, player.vy, targetVx, targetVy, dt);
+    player.vx = step.vx;
+    player.vy = step.vy;
+    brakingSkid = step.brakingSkid;
   }
 
   player.x += player.vx * dt;
@@ -175,9 +179,7 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
 
   const movedDist = Math.hypot(player.x - player.prevX, player.y - player.prevY);
   player.walkDistance += movedDist;
-  if (movedDist > 2.4 && player.dashTimer <= 0 && vfxRng.chance(0.16)) {
-    world.spawnParticles(player.x, player.y + player.radius * 0.72, '#94a3b8', 1, 34, [1.6, 2.8]);
-  }
+  stepPlayerWeightFeedback(world, player, movedDist, brakingSkid, dt);
 
   // Non-square perimeter wall blocks, interior pillars, intact hazard barrels, and arena bounds
   for (let i = 0; i < world.room.wallBlocks.length; i++) {

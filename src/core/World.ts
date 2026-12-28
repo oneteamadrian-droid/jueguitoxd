@@ -349,8 +349,8 @@ export class World {
   public spawnShockwave(x: number, y: number, maxRadius: number, color: string, maxLife = 0.34): void {
     vfx.spawnShockwave(this, x, y, maxRadius, color, maxLife);
   }
-  public spawnMuzzleFlash(x: number, y: number, angle: number, color: string, radius = 22, maxLife = 0.085): void {
-    vfx.spawnMuzzleFlash(this, x, y, angle, color, radius, maxLife);
+  public spawnMuzzleFlash(x: number, y: number, angle: number, color: string, radius = 22, maxLife = 0.085, weaponId?: WeaponId): void {
+    vfx.spawnMuzzleFlash(this, x, y, angle, color, radius, maxLife, weaponId);
   }
   public spawnDashGhost(x: number, y: number, aimAngle: number, color: string): void { vfx.spawnDashGhost(this, x, y, aimAngle, color); }
   public spawnMortarTelegraph(x: number, y: number, radius: number, duration: number, damage = 1, color = '#f97316', spawnZoneKind?: 'cryo' | 'poison' | 'fire', isHeavyTelegraph?: boolean): void {

@@ -237,6 +237,7 @@ export interface MuzzleFlashEffect {
   life: number;
   maxLife: number;
   color: string;
+  weaponId?: WeaponId;
 }
 
 export interface DashGhostEffect {

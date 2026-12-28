@@ -3,6 +3,7 @@ import { ARENA_CONFIG } from '../../core/config';
 import type { EnemyEntity, PlayerEntity, TurretPodEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { SYNERGY_COMBAT_VALUES } from '../../data/synergyBalance';
+import { getWeaponImpact } from '../../data/weaponImpactTable';
 import { getTurretEffectiveOverdriveBonus } from '../coopSynergyAndRescue';
 import { isEchoWavering } from '../echoWavering';
 import {
@@ -88,16 +89,16 @@ function withExoticRangedShot(executor: (payload: ExoticShotPayload) => void): W
 
     executor({ ...ctx, dirX: shotDirX, dirY: shotDirY, aimAngle, plan, dmg });
 
+    const impact = getWeaponImpact(meta.id);
     world.shotsFired += 1;
     setWeaponCooldown(player, meta.id, cd);
     commitRangedShotAfterFire(player, meta.id, cd);
-    applyRecoilSquash(player, 0.88, 1.12, +(5.2 * plan.commit.recoilMult).toFixed(2));
-    if (plan.commit.profile.family === 'heavy' || plan.commit.profile.family === 'precision') {
-      const kick = plan.commit.profile.family === 'heavy' ? 85 : 55;
-      player.vx -= shotDirX * kick * plan.commit.recoilMult;
-      player.vy -= shotDirY * kick * plan.commit.recoilMult;
+    applyRecoilSquash(player, impact.squashX, impact.squashY, +(impact.recoilKick * plan.commit.recoilMult).toFixed(2));
+    if (impact.bodyPushSpeed > 0) {
+      player.vx -= shotDirX * impact.bodyPushSpeed * plan.commit.recoilMult;
+      player.vy -= shotDirY * impact.bodyPushSpeed * plan.commit.recoilMult;
     }
-    world.spawnMuzzleFlash(muzzleX, muzzleY, aimAngle, avoidDangerHue(meta.color), 24, 0.085);
+    world.spawnMuzzleFlash(muzzleX, muzzleY, aimAngle, impact.flashColor, impact.flashRadius, impact.flashLifeSec, meta.id);
     world.spawnDirectionalParticles(muzzleX, muzzleY, shotDirX, shotDirY, avoidDangerHue(meta.color), 6, 200);
     world.bus.emit('shotFired', { x: muzzleX, y: muzzleY, angle: aimAngle, weapon: meta.id });
   };
