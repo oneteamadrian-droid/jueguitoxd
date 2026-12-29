@@ -16,6 +16,13 @@ import {
   updateBossPatternActive,
 } from './bossPatterns';
 import { evaluateArenaBossPhaseTransition, isArenaBossEntity, updateArenaBossAI } from './arenaBossAI';
+import { isCentinelaInDefeatThreshold } from '../act1MontesSystem';
+import {
+  initCentinelaPhase2,
+  initCentinelaPhase3,
+  onCentinelaPhase1Start,
+  updateCentinelaNarrativeAI,
+} from './bosses/centinelaNarrativeAI';
 
 function clearHostileProjectilesNearBoss(world: World, e: EnemyEntity, radius: number): void {
   const rSq = radius * radius;
@@ -95,6 +102,10 @@ function enterBossPhase(
   world.spawnParticles(e.x, e.y, cfg.sigilColor, 26, 290, [2.6, 5.6]);
   world.spawnFloatingText(e.x, e.y - e.radius - 24, `FASE ${roman}`, cfg.sigilColor, 'warning', 1.38);
   triggerBossVariantPhaseHazard(world, e);
+  if (cfg.id === 'iron_warden') {
+    if (nextPhase === 2) initCentinelaPhase2(world, e);
+    else if (nextPhase === 3) initCentinelaPhase3(world, e);
+  }
 
   world.bus.emit('bossPhaseChanged', {
     x: e.x,
@@ -168,6 +179,18 @@ export function updateBossAI(
 
   if (evaluateBossPhaseTransition(world, e)) {
     return;
+  }
+
+  if (cfg.id === 'iron_warden') {
+    if (isCentinelaInDefeatThreshold(world, e)) {
+      e.vx = 0;
+      e.vy = 0;
+      return;
+    }
+    if (!ambientOnly) {
+      if (e.bossPhase === 1) onCentinelaPhase1Start(world, e);
+      if (updateCentinelaNarrativeAI(world, e, player, dt)) return;
+    }
   }
 
   if (e.attackState === 'windup') {

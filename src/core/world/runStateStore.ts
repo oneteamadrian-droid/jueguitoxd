@@ -41,6 +41,8 @@ import type { PlayerMedkitState } from '../../systems/medkitSystem';
 import type { MovementFeelRuntime } from '../../systems/movementFeel';
 import type { SomaticFearRuntime } from '../../systems/somaticFearSystem';
 import type { EchoNamesRunState } from '../narrative/echoNameTypes';
+import type { Act1MontesRuntimeState } from '../../systems/act1MontesSystem';
+import type { CentinelaNarrativeState } from '../../systems/enemyAI/bosses/centinelaNarrativeAI';
 
 export interface WorldPropRuntime {
   props: TacticalPropEntity[];
@@ -113,6 +115,10 @@ export interface RunStateStore {
   fallenEcho: FallenEchoRunState | null;
   echoNames: EchoNamesRunState | null;
   act1Rooms: Act1RoomsRunState | null;
+  /** Act 1 Antesala ORDEN 9, Centinela dual climax ending, and Military Silence state. */
+  act1Montes: Act1MontesRuntimeState | null;
+  /** Reactive 3-phase Centinela de Hierro narrative combat state. */
+  centinelaNarrative: CentinelaNarrativeState | null;
   /** Act 1 solo story rooms (`storyRoomSystem.ts`). Null outside Act 1 solo and in pre-PR saves. */
   storyRooms: StoryRoomsRunState | null;
   /** The truce of Stage 1-1. Null in co-op, in incursions, once decided and in runs saved before it existed. */
@@ -205,6 +211,8 @@ export function createRunStateStore(): RunStateStore {
     fallenEcho: null,
     echoNames: null,
     act1Rooms: null,
+    act1Montes: null,
+    centinelaNarrative: null,
     storyRooms: null,
     truce: null,
     reyes: null,
@@ -251,6 +259,8 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.fallenEcho = null;
   store.echoNames = null;
   store.act1Rooms = null;
+  store.act1Montes = null;
+  store.centinelaNarrative = null;
   store.storyRooms = null;
   store.truce = null;
   store.reyes = null;

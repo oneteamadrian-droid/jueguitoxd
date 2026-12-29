@@ -22,6 +22,11 @@ import type { Act1StoryRoomId } from '../data/act1StoryRooms';
 import { createLampPanel, LAMP_RULES } from '../data/roomLight';
 import { createAct1RoomsRunState } from './act1RoomsSystem';
 import {
+  ANTESALA_SECTOR_ID,
+  enterAntesalaMonolito,
+  leaveAntesalaMonolito,
+} from './act1MontesSystem';
+import {
   createEncounterPacingState,
   planNextBastionSectorBeat,
   type PacingBeatDecision,
@@ -293,6 +298,11 @@ export function hydrateBastionSectorIntoWorld(
 
   if (activateStoryRoom) {
     onStoryRoomEntered(world);
+  }
+  if (sector.id === ANTESALA_SECTOR_ID) {
+    enterAntesalaMonolito(world);
+  } else {
+    leaveAntesalaMonolito(world);
   }
   placeReyes(world);
   return decision;

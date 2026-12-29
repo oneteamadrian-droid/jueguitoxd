@@ -28,6 +28,7 @@ import { WEAPON_META_MAP } from '../data/weapons';
 import { createEnemy } from '../entities/Enemy';
 import { createPickup } from '../entities/Pickup';
 import { onAct1CombatRoomSpawned } from './act1RoomsSystem';
+import { shouldSuppressNoiseSpawns } from './act1MontesSystem';
 import { alignAct1RoomsSlotForBastionSector } from './bastionStoryBridge';
 import { maybeSpawnRiftHeraldInZone, purifyCorruptedSector } from './corruptedSectors';
 import { getCrucibleShardMultiplier } from './crucibleRuntime';
@@ -163,6 +164,12 @@ export function triggerRegionEncounterZone(
     world.room.isBossRoom = true;
     const bossPos = { x: zone.x + zone.width * 0.5, y: zone.y + zone.height * 0.45 };
     spawnArenaBoss(world, bossId, bossPos, Math.max(10, sector.biomeIndex + 3));
+    return;
+  }
+
+  if (shouldSuppressNoiseSpawns(world)) {
+    state.activeEncounterZoneId = null;
+    world.room.exitGate.unlocked = true;
     return;
   }
 

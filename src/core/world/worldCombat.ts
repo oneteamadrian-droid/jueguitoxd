@@ -29,6 +29,7 @@ import { onCrucibleEnemyDamaged } from '../../systems/crucibleRuntime';
 import { cutCorpsesInBlast } from '../../systems/corpseRising';
 import { isEnemySurrendered } from '../../systems/mareaMorale';
 import { isEchoWavering, isEchoWaverShielded } from '../../systems/echoWavering';
+import { isCentinelaThresholdGraceActive } from '../../systems/act1MontesSystem';
 import { absorbTruceHit } from '../../systems/truceState';
 import { cancelMedkitChannel } from '../../systems/medkitSystem';
 import { interruptSquadCover } from '../../systems/squadAllyWounds';
@@ -204,6 +205,7 @@ export function damageEnemy(
     return { killed: false, isReflexCrit: false, finalDamage: 0 };
   }
   if (isEchoWaverShielded(enemy)) return { killed: false, isReflexCrit: false, finalDamage: 0 };
+  if (isCentinelaThresholdGraceActive(world, enemy)) return { killed: false, isReflexCrit: false, finalDamage: 0 };
   if (absorbTruceHit(world, enemy)) return { killed: false, isReflexCrit: false, finalDamage: 0 };
   if (enemy.isBoss && enemy.phaseTransitionTimer > 0) {
     onBlockedByBossTransition(world, enemy);
