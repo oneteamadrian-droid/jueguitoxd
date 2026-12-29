@@ -21,6 +21,7 @@ import {
   acceptContract,
   claimCompletedContract,
   commitCrossroadsDecision,
+  ensureCampaignProfile,
   getWorldCampaignContext,
   recordExpeditionLogEntry,
   rerollContractBoard,
@@ -28,6 +29,8 @@ import {
   selectCampaignRouteStyle,
   toggleEndgameModifier,
 } from '../rpg/campaignAndContracts';
+import { BASTION_REGION_ID, setBastionActiveRegionOverride } from '../worldRegion/bastionAct1Loader';
+import { enterBastionCampaignFromHub } from './controllerWorldRegion';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
 import { allocDeterministicLogId, resetRunSessionCounters, resetRunSessionDraft } from '../world/runStateStore';
 import { coopAfterRunStart } from './controllerCoopHost';
@@ -61,6 +64,7 @@ export function enterCityHub(
   ctrl.loop.resetAccumulator();
   resetRunSessionDraft(state.session);
   state.pausedFromPhase = 'hub';
+  setBastionActiveRegionOverride(null);
 
   enterCityHubInWorld(ctrl.world, seed);
   ctrl.world.modalOwnerSlot = ctrl.world.localSlot;
@@ -120,6 +124,26 @@ export function launchExpeditionFromHub(
 ): void {
   if (ctrl.world.netRole === 'client') return;
   noteNotebookOuting(ctrl.world);
+  const hub = getCityHubState(ctrl.world);
+  const profile = ensureCampaignProfile(ctrl.world.rpgProfile);
+  const prevCtx = getWorldCampaignContext(ctrl.world);
+  const resolvedActId =
+    actIdOverride ??
+    hub?.selectedActId ??
+    (prevCtx.inCampaignExpedition ? prevCtx.actId : profile.campaignState!.selectedActId);
+  const resolvedRouteStyle =
+    hub?.selectedRouteStyle ??
+    (prevCtx.inCampaignExpedition
+      ? prevCtx.routeStyle
+      : (profile.campaignState!.selectedRouteStyle as CampaignRouteStyleId));
+  const resolvedAct = getCampaignActById(resolvedActId);
+
+  if (resolvedAct.worldRegionId === BASTION_REGION_ID && !incursionProfile) {
+    enterBastionCampaignFromHub(ctrl, state, resolvedAct.id, resolvedRouteStyle);
+    return;
+  }
+
+  setBastionActiveRegionOverride(null);
   ctrl.audio.unlock();
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
@@ -158,7 +182,11 @@ export function launchExpeditionFromHub(
 export function retryExpedition(ctrl: GameController, state: ControllerState): void {
   if (ctrl.world.netRole === 'client') return;
   const ctx = getWorldCampaignContext(ctrl.world);
-  if (ctx.inCampaignExpedition || Boolean(ctrl.world.runtime.stageGraph)) {
+  if (
+    ctx.inCampaignExpedition ||
+    Boolean(ctrl.world.runtime.stageGraph) ||
+    ctrl.world.runtime.worldRegion?.regionId === BASTION_REGION_ID
+  ) {
     const incursionProfile = ctrl.world.runtime.activeIncursionProfile ?? null;
     launchExpeditionFromHub(ctrl, state, ctx.actId, incursionProfile);
     return;

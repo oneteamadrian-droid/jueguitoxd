@@ -7,6 +7,7 @@
 import outskirtsLdtkJson from '../../data/maps/outskirtsRegion.ldtk.json';
 import crucibleRegion1LdtkJson from '../../data/maps/crucibleRegion1.ldtk.json';
 import voltaicSanctum2LdtkJson from '../../data/maps/voltaicSanctum2.ldtk.json';
+import bastionAct1LdtkJson from '../../data/maps/bastionAct1.ldtk.json';
 import type { BiomeId } from '../types';
 import {
   getLdtkField,
@@ -32,6 +33,7 @@ import {
 export const PILOT_REGION_ID = 'outskirts_region' as const;
 export const CRUCIBLE_REGION_1_ID = 'crucible_region_1' as const;
 export const VOLTAIC_SANCTUM_2_ID = 'voltaic_sanctum_2' as const;
+export const BASTION_REGION_ID = 'bastionAct1' as const;
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -255,6 +257,26 @@ export function parseLdtkWorldRegion(
 let cachedPilotRegion: WorldRegionIR | null = null;
 let cachedCrucibleRegion1: WorldRegionIR | null = null;
 let cachedVoltaicSanctum2: WorldRegionIR | null = null;
+let cachedBastionAct1: WorldRegionIR | null = null;
+let activeBastionRegionOverride: WorldRegionIR | null = null;
+
+/** Returns the canonical immutable `WorldRegionIR` for Act 1 ("Bastión Quebrado", 10 sectors). */
+export function getBastionAct1Region(): WorldRegionIR {
+  if (!cachedBastionAct1) {
+    cachedBastionAct1 = parseLdtkWorldRegion(bastionAct1LdtkJson, {
+      regionId: BASTION_REGION_ID,
+      title: 'Bastión Quebrado',
+      entrySectorId: 'bastion_r1_casamata_sur',
+      entrySpawnId: 'hub_entry',
+    });
+  }
+  return cachedBastionAct1;
+}
+
+/** Installs or clears a seeded run-time variation override for Act 1 Bastión variable stretches. */
+export function setBastionActiveRegionOverride(region: WorldRegionIR | null): void {
+  activeBastionRegionOverride = region;
+}
 
 /** Returns the cached immutable `WorldRegionIR` for Region 1 ("Las Tierras del Crisol", 9 sectors). */
 export function getCrucibleRegion1(): WorldRegionIR {
@@ -296,6 +318,7 @@ export function getPilotWorldRegion(): WorldRegionIR {
 }
 
 export function getWorldRegionById(regionId: string): WorldRegionIR | null {
+  if (regionId === BASTION_REGION_ID) return activeBastionRegionOverride ?? getBastionAct1Region();
   if (regionId === CRUCIBLE_REGION_1_ID) return getCrucibleRegion1();
   if (regionId === VOLTAIC_SANCTUM_2_ID) return getVoltaicSanctumRegion2();
   if (regionId === PILOT_REGION_ID) return getPilotWorldRegion();
