@@ -92,6 +92,10 @@ export interface ActiveDecisionModalState {
   squadAllyId?: SquadAllyId;
   /** Act 1 gate: both battery switches are cut, so the third exit is offered. */
   batteriesExit?: boolean;
+  /** Co-op guest read-only mirror of a host-authoritative narrative decision (e.g. La Compuerta). */
+  readOnlyForGuest?: boolean;
+  /** Live Kael radio line replicated during the Compuerta standoff. */
+  kaelLine?: string;
   ownerSlot?: number;
   vote?: CoopDecisionVoteState | null;
 }

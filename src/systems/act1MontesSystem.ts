@@ -67,9 +67,10 @@ function isAct1CentinelaContext(world: World): boolean {
   );
 }
 
-/** Entering `bastion_b4_antesala_monolito`: silences music/radio and places the concrete Order 9 plaque. */
+/** Entering `bastion_b4_antesala_monolito`: silences music/radio and places the concrete Order 9 plaque (host/solo only). */
 export function enterAntesalaMonolito(world: World, storage?: RunSaveStorageLike | null): Act1MontesRuntimeState {
   const st = ensureAct1MontesState(world);
+  if (world.netRole === 'client') return st;
   const pos = findSafeArenaPosition(world.room, world.room.width * 0.5, world.room.height * 0.2, 24, world.room.playerSpawn);
   st.antechamberHushActive = true;
   st.plaque = {

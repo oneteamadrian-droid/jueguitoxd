@@ -84,6 +84,8 @@ export interface HudDecisionSnapshot {
     incursionProfile?: IncursionProfileId;
     squadAllyId?: SquadAllyId;
     batteriesExit?: boolean;
+    readOnlyForGuest?: boolean;
+    kaelLine?: string;
     wagerPreview?: WagerRewardPreview;
     eventView?: { unlockAvailable: boolean; unlockLabel: string };
     vote: { timerSec: number; castCount: number } | null;

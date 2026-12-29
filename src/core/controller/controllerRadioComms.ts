@@ -180,6 +180,7 @@ export function radioOnDefeat(ctrl: GameController, state: ControllerState): voi
 
 /** Call before the Hub replaces the campaign context. */
 export function radioOnActCleared(ctrl: GameController, state: ControllerState): void {
+  if (ctrl.world.netRole === 'client') return;
   updateNarrativeMemory({ runsCompleted: getNarrativeMemory().runsCompleted + 1 });
   const act = currentAct(ctrl);
   if (act === 1) recordStoryFact(ctrl.world, 'act1.boss.defeated');
@@ -194,6 +195,7 @@ export function radioOnHubEntered(ctrl: GameController, state: ControllerState):
 }
 
 export function radioOnOathTaken(ctrl: GameController, state: ControllerState): void {
+  if (ctrl.world.netRole === 'client') return;
   updateNarrativeMemory({ oathsTakenCount: getNarrativeMemory().oathsTakenCount + 1 });
   transmit(ctrl, state, 'oath_taken');
 }

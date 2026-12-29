@@ -15,6 +15,8 @@ import {
 import type { World } from '../World';
 import { buildNetPlayerAmmo } from './ammoNetSync';
 import { buildNetEnemyMarea } from './mareaRankNetCodec';
+import { buildNetNarrativeSnapshot } from './narrativeNetSync';
+import type { SceneSnapshot } from '../narrative/sceneDirector';
 
 /** Rounds to 1 decimal (keeps the JSON small: positions do not need more precision on screen). */
 const r1 = (n: number): number => Math.round(n * 10) / 10;
@@ -34,6 +36,7 @@ export function buildNetSnapshot(
     modalSecondsLeft: number;
     fx: NetFxEvent[];
     ackSeqBySlot?: ReadonlyMap<number, number>;
+    activeScene?: SceneSnapshot | null;
   },
 ): NetWorldSnapshot {
   const room = world.room;
@@ -358,6 +361,7 @@ export function buildNetSnapshot(
       : {}),
     ...(() => { const cb = buildCoopBossNetPayload(world); return cb ? { coopBoss: cb } : {}; })(),
     ...buildNetEncounterFields(world),
+    ...(() => { const nv = buildNetNarrativeSnapshot(world, ctx.activeScene); return nv ? { narrative: nv } : {}; })(),
     fxEvents: ctx.fx,
   };
 }

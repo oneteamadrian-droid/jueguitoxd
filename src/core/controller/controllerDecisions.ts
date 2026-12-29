@@ -146,6 +146,7 @@ function finalizeModalChoice(ctrl: GameController, state: ControllerState, optio
 }
 
 function applySquadBreachChoice(ctrl: GameController, state: ControllerState, choice: GateChoiceId): boolean {
+  if (ctrl.world.netRole === 'client') return false;
   const ds = ensureDecisionWorldState(ctrl.world);
   const res = resolveAct1GateChoice(ctrl.world, choice);
   // Closed even when nobody is left to choose: a window that cannot be answered would lock the squad in.
@@ -163,6 +164,7 @@ function applySquadBreachChoice(ctrl: GameController, state: ControllerState, ch
 }
 
 export function openDecisionSquadBreach(ctrl: GameController, state: ControllerState): boolean {
+  if (ctrl.world.netRole === 'client') return false;
   const allyId = getActiveSquadAllyId(ctrl.world);
   if (!allyId) return false;
   beginAct1GateStandoff(ctrl.world);
@@ -277,9 +279,11 @@ export function dispatchDecisionAction(
     return { ok: true };
   }
   if (action.kind === 'skip_scene') {
+    if (ctrl.world.netRole === 'client') return { ok: false };
     return { ok: skipCurrentScene(ctrl) };
   }
   if (action.kind === 'resolve_squad_breach') {
+    if (ctrl.world.netRole === 'client') return { ok: false };
     const choice: GateChoiceId = action.choice === 'sacrifice' ? 'sacrificed' : action.choice === 'batteries' ? 'batteries' : 'preserved';
     if (choice === 'batteries' && !isAct1BatteriesExitOpen(ctrl.world)) return { ok: false };
     return { ok: applySquadBreachChoice(ctrl, state, choice) };

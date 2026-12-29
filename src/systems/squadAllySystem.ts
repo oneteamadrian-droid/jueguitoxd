@@ -227,6 +227,9 @@ export function resolveSquadBreachDecision(
   outcome: 'preserved' | 'sacrificed',
   storage?: RunSaveStorageLike | null,
 ): SquadBreachDecisionResult {
+  if (world.netRole === 'client') {
+    return { ok: false, outcome, allyId: null };
+  }
   const st = world.runtime.squadAlly;
   if (!st || st.decision !== 'pending' || !st.activeAlly || st.wound.state !== 'active') {
     if (st) st.decisionPromptPending = false;

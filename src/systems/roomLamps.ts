@@ -43,8 +43,7 @@ export function assignRoomLight(
   layout: RoomLayout,
 ): void {
   if (
-    world.netRole !== 'solo' ||
-    world.players.length !== 1 ||
+    world.netRole === 'client' ||
     Boolean(world.runtime.activeIncursionProfile) ||
     graph.actId !== 'act_1_bastion' ||
     (node.kind !== 'start' && node.kind !== 'combat' && node.kind !== 'elite') ||
@@ -113,7 +112,7 @@ export function assignRoomLight(
 function getActiveLampPanel(world: World): LampPanelState | null {
   const panel = world.room.lampPanel;
   if (!panel) return null;
-  if (world.netRole !== 'solo' || world.players.length !== 1) return null;
+  if (world.netRole === 'client') return null;
   if (world.room.isBossRoom || world.room.isBonusRoom) return null;
   if (isSceneSilent(world)) return null;
   return panel;

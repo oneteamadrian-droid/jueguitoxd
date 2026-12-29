@@ -56,8 +56,7 @@ const STORY_ROOM_BY_SECTOR_ID: Readonly<Record<string, Act1StoryRoomId>> = {
 
 function isSoloBastionStoryEligible(world: World): boolean {
   return (
-    world.netRole === 'solo' &&
-    world.players.length === 1 &&
+    world.netRole !== 'client' &&
     !world.runtime.activeIncursionProfile &&
     !world.runtime.cityHub &&
     !world.runtime.campaignCtx?.isHubMode

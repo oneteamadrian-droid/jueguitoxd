@@ -141,8 +141,7 @@ test('1. The exit room of Stage 1-1 is booked in a solo run without facts, and n
       assert.equal(node.mutator, plain.nodes[id].mutator);
     }
   };
-  asGenerated(begin('BOOK-PLAIN', (w) => { w.netRole = 'host'; }));
-  asGenerated(begin('BOOK-PLAIN', (w) => { w.players.push({ ...w.player, slot: 1 }); }));
+  asGenerated(begin('BOOK-PLAIN', (w) => { w.netRole = 'client'; }));
   asGenerated(begin('BOOK-PLAIN', (w) => { w.runtime.activeIncursionProfile = 'incursion_arena_1' as never; }));
   for (const fact of FACTS) {
     recordStoryFact({ netRole: 'solo' }, fact);

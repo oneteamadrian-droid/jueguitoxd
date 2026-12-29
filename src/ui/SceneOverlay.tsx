@@ -54,7 +54,11 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
     setSkipHoldProgress(0);
   }, []);
 
+  const isGuest = controller.world.netRole === 'client';
+  const canSkip = scene.skippable && !isGuest;
+
   const startHoldSkip = useCallback(() => {
+    if (!canSkip) return;
     cancelHoldSkip();
     holdStartRef.current = Date.now();
     holdTimerRef.current = window.setInterval(() => {
@@ -65,7 +69,7 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
         controller.handleDecisionAction({ kind: 'skip_scene' });
       }
     }, HOLD_TICK_MS);
-  }, [cancelHoldSkip, controller]);
+  }, [canSkip, cancelHoldSkip, controller]);
 
   useEffect(() => subscribeSceneState(controller.world, setScene), [controller]);
 
@@ -159,7 +163,7 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
             </div>
           )}
 
-          {scene.awaitingKnock && (
+          {scene.awaitingKnock && !isGuest && (
             <button
               type="button"
               data-testid="scene-knock-btn"
@@ -186,22 +190,24 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
           )}
         </div>
 
-        {/* Clean skippable cue (always present on cinematic scenes) */}
+        {/* Clean skippable cue (host/solo skips; guests watch as squad) */}
         <div
           data-testid="scene-skip-hint"
           className="pointer-events-none fixed bottom-4 right-5 flex flex-col items-end gap-1 font-mono text-[10px] uppercase tracking-[0.16em]"
           style={{ color: `${palette.ui}99` }}
         >
-          <span>[ESC] / [START] / MANTÉN PARA OMITIR</span>
-          <div className="w-28 h-[2px] overflow-hidden" style={{ backgroundColor: `${palette.ui}26` }}>
-            <div
-              className="h-full"
-              style={{
-                width: `${Math.round(skipHoldProgress * 100)}%`,
-                backgroundColor: ACT1_LAMP_AMBER_HEX,
-              }}
-            />
-          </div>
+          <span>{canSkip ? '[ESC] / [START] / MANTÉN PARA OMITIR' : 'EL MANDO DECIDE...'}</span>
+          {canSkip && (
+            <div className="w-28 h-[2px] overflow-hidden" style={{ backgroundColor: `${palette.ui}26` }}>
+              <div
+                className="h-full"
+                style={{
+                  width: `${Math.round(skipHoldProgress * 100)}%`,
+                  backgroundColor: ACT1_LAMP_AMBER_HEX,
+                }}
+              />
+            </div>
+          )}
         </div>
       </div>
     );
@@ -218,7 +224,7 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
         className="pointer-events-none fixed z-10 select-none"
         style={resolveSubtitlePlacement(mobileLayout, hudMode)}
       >
-        {mobileLayout.isTouchMode && (
+        {mobileLayout.isTouchMode && canSkip && (
           <button
             type="button"
             tabIndex={-1}
@@ -292,7 +298,7 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
               knockMarksTestId={scene.knocked ? 'scene-knock-marks' : null}
               textTestId="scene-dialogue-text"
             />
-            {scene.awaitingKnock && (
+            {scene.awaitingKnock && !isGuest && (
               <button
                 type="button"
                 tabIndex={-1}
@@ -316,7 +322,7 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
           </div>
         )}
 
-        {!line && scene.awaitingKnock && (
+        {!line && scene.awaitingKnock && !isGuest && (
           <button
             type="button"
             tabIndex={-1}
@@ -338,7 +344,7 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
           </button>
         )}
 
-        {(mobileLayout.isTouchMode || isFramingMode) && (
+        {canSkip && (mobileLayout.isTouchMode || isFramingMode) && (
           <button
             type="button"
             tabIndex={-1}

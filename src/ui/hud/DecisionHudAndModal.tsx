@@ -95,9 +95,9 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
 
             <div className="flex flex-col gap-1.5 text-sm leading-snug">
               <p className="m-0 font-mono text-xs" style={{ color: ACT1_LAMP_AMBER_HEX }}>
-                {GATE_SCENE_TEXTS.kaelSpeaker} [R]: «{GATE_SCENE_TEXTS.kaelOrderBeat1}»
+                {GATE_SCENE_TEXTS.kaelSpeaker} [R]: «{modal.readOnlyForGuest ? (modal.kaelLine || GATE_SCENE_TEXTS.kaelOrderBeat1) : GATE_SCENE_TEXTS.kaelOrderBeat1}»
               </p>
-              {kaelBeat2Visible && (
+              {!modal.readOnlyForGuest && kaelBeat2Visible && (
                 <p className="m-0 font-mono text-xs font-semibold" style={{ color: UI_ROLE_HEX }}>
                   {GATE_SCENE_TEXTS.kaelSpeaker} [R]: «{GATE_SCENE_TEXTS.kaelOrderBeat2}»
                 </p>
@@ -107,63 +107,77 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
               </p>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <button
-                type="button"
-                data-testid="squad-breach-sacrifice-btn"
-                onClick={() => dispatch({ kind: 'resolve_squad_breach', choice: 'sacrifice' })}
-                className="text-left px-3 py-2.5 border cursor-pointer transition-opacity hover:opacity-100 opacity-95"
+            {modal.readOnlyForGuest ? (
+              <div
+                data-testid="squad-breach-guest-wait"
+                className="px-3 py-2.5 border font-mono text-xs uppercase tracking-[0.14em] text-center"
                 style={{
                   backgroundColor: `${palette.world}e6`,
-                  borderColor: `${PLAYER_THREAT_HEX}99`,
+                  borderColor: `${ACT1_LAMP_AMBER_HEX}88`,
+                  color: ACT1_LAMP_AMBER_HEX,
                 }}
               >
-                <div className="font-mono text-xs font-semibold" style={{ color: UI_ROLE_HEX }}>
-                  {GATE_SCENE_TEXTS.closeLabel}
-                </div>
-                <div className="text-[11px] opacity-80 mt-0.5">
-                  {GATE_SCENE_TEXTS.closeDesc(breachAlly.name)}
-                </div>
-              </button>
-
-              <button
-                type="button"
-                data-testid="squad-breach-preserve-btn"
-                onClick={() => dispatch({ kind: 'resolve_squad_breach', choice: 'preserve' })}
-                className="text-left px-3 py-2.5 border cursor-pointer transition-opacity hover:opacity-100 opacity-95"
-                style={{
-                  backgroundColor: `${palette.world}e6`,
-                  borderColor: `${breachAlly.accentColor}99`,
-                }}
-              >
-                <div className="font-mono text-xs font-semibold" style={{ color: breachAlly.accentColor }}>
-                  {GATE_SCENE_TEXTS.holdLabel}
-                </div>
-                <div className="text-[11px] opacity-80 mt-0.5">
-                  {GATE_SCENE_TEXTS.holdDesc(breachAlly.name)}
-                </div>
-              </button>
-
-              {modal.batteriesExit && (
+                El mando decide...
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
                 <button
                   type="button"
-                  data-testid="squad-breach-batteries-btn"
-                  onClick={() => dispatch({ kind: 'resolve_squad_breach', choice: 'batteries' })}
+                  data-testid="squad-breach-sacrifice-btn"
+                  onClick={() => dispatch({ kind: 'resolve_squad_breach', choice: 'sacrifice' })}
                   className="text-left px-3 py-2.5 border cursor-pointer transition-opacity hover:opacity-100 opacity-95"
                   style={{
                     backgroundColor: `${palette.world}e6`,
-                    borderColor: `${ACT1_LAMP_AMBER_HEX}cc`,
+                    borderColor: `${PLAYER_THREAT_HEX}99`,
                   }}
                 >
-                  <div className="font-mono text-xs font-semibold" style={{ color: ACT1_LAMP_AMBER_HEX }}>
-                    {GATE_SCENE_TEXTS.batteriesLabel}
+                  <div className="font-mono text-xs font-semibold" style={{ color: UI_ROLE_HEX }}>
+                    {GATE_SCENE_TEXTS.closeLabel}
                   </div>
                   <div className="text-[11px] opacity-80 mt-0.5">
-                    {GATE_SCENE_TEXTS.batteriesDesc(breachAlly.name)}
+                    {GATE_SCENE_TEXTS.closeDesc(breachAlly.name)}
                   </div>
                 </button>
-              )}
-            </div>
+
+                <button
+                  type="button"
+                  data-testid="squad-breach-preserve-btn"
+                  onClick={() => dispatch({ kind: 'resolve_squad_breach', choice: 'preserve' })}
+                  className="text-left px-3 py-2.5 border cursor-pointer transition-opacity hover:opacity-100 opacity-95"
+                  style={{
+                    backgroundColor: `${palette.world}e6`,
+                    borderColor: `${breachAlly.accentColor}99`,
+                  }}
+                >
+                  <div className="font-mono text-xs font-semibold" style={{ color: breachAlly.accentColor }}>
+                    {GATE_SCENE_TEXTS.holdLabel}
+                  </div>
+                  <div className="text-[11px] opacity-80 mt-0.5">
+                    {GATE_SCENE_TEXTS.holdDesc(breachAlly.name)}
+                  </div>
+                </button>
+
+                {modal.batteriesExit && (
+                  <button
+                    type="button"
+                    data-testid="squad-breach-batteries-btn"
+                    onClick={() => dispatch({ kind: 'resolve_squad_breach', choice: 'batteries' })}
+                    className="text-left px-3 py-2.5 border cursor-pointer transition-opacity hover:opacity-100 opacity-95"
+                    style={{
+                      backgroundColor: `${palette.world}e6`,
+                      borderColor: `${ACT1_LAMP_AMBER_HEX}cc`,
+                    }}
+                  >
+                    <div className="font-mono text-xs font-semibold" style={{ color: ACT1_LAMP_AMBER_HEX }}>
+                      {GATE_SCENE_TEXTS.batteriesLabel}
+                    </div>
+                    <div className="text-[11px] opacity-80 mt-0.5">
+                      {GATE_SCENE_TEXTS.batteriesDesc(breachAlly.name)}
+                    </div>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

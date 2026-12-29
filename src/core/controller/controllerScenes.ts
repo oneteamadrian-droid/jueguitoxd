@@ -109,7 +109,7 @@ export function bindSceneEvents(ctrl: GameController): void {
  */
 export function sceneOnHubEntered(ctrl: GameController, state: ControllerState): boolean {
   abortActiveScene(ctrl.world);
-  if (ctrl.world.netRole !== 'solo') return false;
+  if (ctrl.world.netRole === 'client') return false;
 
   const isDeathReturn = state.radio.pendingReturn?.trigger === 'hub_return_death';
   if (isDeathReturn) {
@@ -140,8 +140,9 @@ export function sceneOnExpeditionStart(ctrl: GameController, state: ControllerSt
   return startScene(ctrl.world, 'act1_roll_call', buildSceneEffects(ctrl, state));
 }
 
-/** Advances the active scene only when the game is in the matching live phase. */
+/** Advances the active scene only when the game is in the matching live phase (host/solo only). */
 export function tickSceneForPhase(ctrl: GameController, dtSec: number): void {
+  if (ctrl.world.netRole === 'client') return;
   const snap = getSceneSnapshot(ctrl.world);
   if (!snap.active) return;
   if (snap.mode === 'fullscreen' && !ctrl.fsm.is('hub')) return;
@@ -150,7 +151,8 @@ export function tickSceneForPhase(ctrl: GameController, dtSec: number): void {
   stepActiveScene(ctrl.world, dtSec);
 }
 
-/** Skips any active scene, persisting its completion fact and unblocking radio cleanly. */
+/** Skips any active scene, persisting its completion fact and unblocking radio cleanly (host/solo only). */
 export function skipCurrentScene(ctrl: GameController): boolean {
+  if (ctrl.world.netRole === 'client') return false;
   return skipActiveScene(ctrl.world);
 }

@@ -120,7 +120,7 @@ function makeMockBastionRegion(): WorldRegionIR {
   };
 }
 
-function setupBastionWorld(seed: string, sectorId: string, coop = false): {
+function setupBastionWorld(seed: string, sectorId: string, netRole: 'solo' | 'host' | 'client' = 'solo'): {
   world: World;
   region: WorldRegionIR;
   state: WorldRegionRuntimeState;
@@ -128,8 +128,8 @@ function setupBastionWorld(seed: string, sectorId: string, coop = false): {
   resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1));
   const world = new World(new EventBus<GameEvents>(), seed);
   world.resetRun(seed, false, 1);
-  if (coop) {
-    world.netRole = 'host';
+  if (netRole !== 'solo') {
+    world.netRole = netRole;
     world.squadRoster = [
       { slot: 0, name: 'P1', appearance: world.appearance },
       { slot: 1, name: 'P2', appearance: world.appearance },
@@ -264,7 +264,7 @@ test('3. Solo Bastión hooks Truce, Reyes, act1Rooms (Lía + Batteries + Brun), 
   assert.ok(world.enemies.some((e) => e.duel !== undefined), 'duelist cast spawned in duelo sector');
 });
 
-test('4. Cut lamp persists in siegeScars across revisit; Co-op keeps Act 1 story systems gated off', () => {
+test('4. Cut lamp persists in siegeScars across revisit; Co-op host runs Act 1 story systems while client stays read-only', () => {
   // Cut lamp persistence ("Memoria del Barro").
   const { world } = setupBastionWorld('LAMP-SCAR-1', 'bastion_b2_patio_municion');
   world.room.lightKind = 'cambia';
@@ -277,11 +277,17 @@ test('4. Cut lamp persists in siegeScars across revisit; Co-op keeps Act 1 story
   const saved = syncWorldSaveFromLiveWorld(world, createDefaultWorldSaveV2(20), 20);
   assert.ok(saved.siegeScars?.bastion_b2_patio_municion?.cutLamps.includes('lamp_panel:bastion_b2_patio_municion'));
 
-  // Co-op gating: solo-only Act 1 story systems stay off.
-  const coop = setupBastionWorld('COOP-BASTION-1', 'bastion_b1_puerta_dique', true);
-  assert.equal(coop.world.runtime.stageGraph, null);
-  assert.equal(coop.world.runtime.truce, null);
-  assert.equal(coop.world.runtime.reyes, null);
-  assert.equal(isStalkRoom(coop.world), false);
-  assert.equal(isDuelRoom(coop.world), false);
+  // Co-op host (2 players) runs Act 1 story systems authoritatively.
+  const coopHost = setupBastionWorld('COOP-BASTION-HOST', 'bastion_b1_puerta_dique', 'host');
+  assert.ok(coopHost.world.runtime.stageGraph, 'host projects Bastión stage graph');
+  assert.equal(coopHost.world.runtime.truce?.nodeId, 'bastion_b1_puerta_dique');
+  assert.ok(coopHost.world.runtime.reyes, 'Reyes joins co-op host');
+
+  // Co-op client keeps local Act 1 story simulation gated off (mirrors host snapshots instead).
+  const coopClient = setupBastionWorld('COOP-BASTION-CLIENT', 'bastion_b1_puerta_dique', 'client');
+  assert.equal(coopClient.world.runtime.stageGraph, null);
+  assert.equal(coopClient.world.runtime.truce, null);
+  assert.equal(coopClient.world.runtime.reyes, null);
+  assert.equal(isStalkRoom(coopClient.world), false);
+  assert.equal(isDuelRoom(coopClient.world), false);
 });

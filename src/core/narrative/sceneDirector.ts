@@ -139,12 +139,12 @@ function getRuntime(world: World): WorldSceneRuntime {
   return rt;
 }
 
-/** Opening (Mara's Table) plays once in solo only, never if `intro.seen` is set or any run was completed. */
+/** Opening (Mara's Table) plays once in solo or co-op host, never for clients or if `intro.seen` / runsCompleted > 0. */
 export function shouldPlayOpeningScene(
   netRole: World['netRole'],
   memory: Pick<NarrativeMemory, 'facts' | 'runsCompleted'>,
 ): boolean {
-  if (netRole !== 'solo') return false;
+  if (netRole === 'client') return false;
   if (memory.runsCompleted > 0) return false;
   return !hasStoryFact(memory, 'intro.seen');
 }
@@ -199,9 +199,19 @@ function publish(rt: WorldSceneRuntime): void {
 }
 
 export function getSceneSnapshot(world: World): SceneSnapshot { return getRuntime(world).snapshot; }
+export function getActiveSceneStepIndex(world: World): number { return getRuntime(world).active?.stepIndex ?? 0; }
 export function isSceneActive(world: World): boolean { return getRuntime(world).active !== null; }
 export function isBlockingSceneActive(world: World): boolean { return Boolean(getRuntime(world).active?.def.blocksGameplay); }
 export function isSceneHoldingRadio(world: World): boolean { return Boolean(getRuntime(world).active?.def.holdsRadio); }
+
+/** Co-op guest hydration: mirrors the host's active scene without activating local simulation or saving facts. */
+export function applyReplicatedSceneSnapshot(world: World, snap: SceneSnapshot | null): void {
+  const rt = getRuntime(world);
+  if (rt.active) rt.active = null;
+  const next = snap ?? IDLE_SCENE_SNAPSHOT;
+  rt.snapshot = next;
+  for (const listener of rt.listeners) listener(rt.snapshot);
+}
 
 export function subscribeSceneState(world: World, listener: (snap: SceneSnapshot) => void): () => void {
   const rt = getRuntime(world);
@@ -288,9 +298,9 @@ function finishScene(
   return true;
 }
 
-/** Starts an arbitrary scene definition (catalog or dynamically staged) on `world`. */
+/** Starts an arbitrary scene definition (catalog or dynamically staged) on `world` (solo or host only). */
 export function startCustomScene(world: World, def: SceneDef, effects: SceneHostEffects): boolean {
-  if (def.soloOnly && world.netRole !== 'solo') return false;
+  if (world.netRole === 'client') return false;
   const rt = getRuntime(world);
   if (rt.active) rt.active = null;
   const stage = createInitialSceneStage(def);
@@ -348,6 +358,7 @@ export function stepActiveScene(
   dtSec: number,
   storage?: RunSaveStorageLike | null,
 ): void {
+  if (world.netRole === 'client') return;
   const rt = getRuntime(world);
   const active = rt.active;
   if (!active) return;
@@ -419,6 +430,7 @@ export function stepActiveScene(
  * Returns `true` when the active scene claims the knock (so normal radio knock logic does NOT run).
  */
 export function handleSceneKnock(world: World): boolean {
+  if (world.netRole === 'client') return false;
   const rt = getRuntime(world);
   const active = rt.active;
   if (!active) return false;
@@ -435,8 +447,9 @@ export function handleSceneKnock(world: World): boolean {
   return active.def.holdsRadio;
 }
 
-/** Skips the currently active scene, persisting its completion fact and unblocking radio. */
+/** Skips the currently active scene, persisting its completion fact and unblocking radio (host/solo only). */
 export function skipActiveScene(world: World, storage?: RunSaveStorageLike | null): boolean {
+  if (world.netRole === 'client') return false;
   const rt = getRuntime(world);
   return finishScene(world, rt, true, true, storage);
 }

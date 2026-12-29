@@ -195,17 +195,17 @@ test('3) Legacy saves, co-op gating unchanged, and Reyes leaves after Tregua fac
   assert.equal(isAllyInAct1Squad(restored, 'ilsa'), true);
   assert.equal(isAllyInAct1Squad(restored, 'teo'), true);
 
-  // Co-op host does not spawn solo-only Act 1 story rooms or Ilsa letter
-  const coop = new World(new EventBus<GameEvents>(), 'COOP-UNCHANGED');
-  coop.netRole = 'host';
-  const coopStage1 = beginStageExpedition(coop, 'act_1_bastion', 1);
+  // Co-op client does not locally spawn Act 1 story rooms or Ilsa letter (host is authoritative)
+  const coopClient = new World(new EventBus<GameEvents>(), 'COOP-CLIENT-UNCHANGED');
+  coopClient.netRole = 'client';
+  const coopStage1 = beginStageExpedition(coopClient, 'act_1_bastion', 1);
   assert.equal(
     coopStage1.nodeOrder.some((id) => coopStage1.nodes[id].storyRoomId === 'teo_rehearsal'),
     false,
   );
-  beginStageExpedition(coop, 'act_1_bastion', 2);
-  onAct1CombatRoomSpawned(coop);
-  assert.equal(getActiveAct1RoomProps(coop).length, 0);
+  beginStageExpedition(coopClient, 'act_1_bastion', 2);
+  onAct1CombatRoomSpawned(coopClient);
+  assert.equal(getActiveAct1RoomProps(coopClient).length, 0);
 
   // Once Reyes has fallen in the Tregua, she no longer joins Act 1 Stage 1
   updateNarrativeMemory({ facts: ['act1.reyes.fallen'] });

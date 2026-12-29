@@ -206,10 +206,10 @@ test('1) 100-seed (A-0..A-99) Act 1 stage check: critical-path preference, valid
   assert.ok(critCountByStage[3] >= 50, `stage 3 critical-path placement expected >=50/100, got ${critCountByStage[3]}`);
   assert.ok(critCountByStage[5] >= 50, `stage 5 critical-path placement expected >=50/100, got ${critCountByStage[5]}`);
 
-  // Solo-only guard: co-op, non-Act-1, and incursions never book story rooms.
-  const coop = makeSoloWorld('A-0');
-  coop.netRole = 'host';
-  assert.equal(findStoryNodeId(beginStageExpedition(coop, 'act_1_bastion', 1)), null);
+  // Host-authoritative guard: co-op clients, non-Act-1, and incursions never book local story rooms.
+  const coopClient = makeSoloWorld('A-0');
+  coopClient.netRole = 'client';
+  assert.equal(findStoryNodeId(beginStageExpedition(coopClient, 'act_1_bastion', 1)), null);
   const act2 = makeSoloWorld('A-0');
   assert.equal(findStoryNodeId(beginStageExpedition(act2, 'act_2_crucible', 1)), null);
   const inc = makeSoloWorld('A-0');

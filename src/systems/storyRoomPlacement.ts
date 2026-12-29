@@ -54,7 +54,7 @@ export function getStoryRoomKey(world: World): string | null {
 }
 
 export function isSoloAct1StoryContext(world: World): boolean {
-  if (world.netRole !== 'solo' || world.players.length !== 1) return false;
+  if (world.netRole === 'client') return false;
   if (world.runtime.activeIncursionProfile) return false;
   if (world.runtime.cityHub || world.runtime.campaignCtx?.isHubMode) return false;
   const graph = world.runtime.stageGraph;
@@ -144,7 +144,7 @@ export function resolveBarredDoorAnchor(room: RoomLayout): BarredDoorAnchor {
  */
 export function reserveStoryRoom(world: World, graph: StageGraph): StageGraphNode | null {
   if (graph.actId !== 'act_1_bastion') return null;
-  if (world.netRole !== 'solo' || world.players.length !== 1 || world.runtime.activeIncursionProfile) return null;
+  if (world.netRole === 'client' || world.runtime.activeIncursionProfile) return null;
 
   const st = ensureStoryRoomsState(world);
   const eligible = getEligibleAct1StoryRooms(graph.stageIndex).filter((id) => !st.seenRoomIds.includes(id));

@@ -50,7 +50,7 @@ export function reserveTruceRoom(world: World, graph: StageGraph, storage?: RunS
   world.runtime.truce = null;
   const exit = graph.nodes[graph.exitNodeId];
   if (graph.actId !== 'act_1_bastion' || graph.stageIndex !== 1 || exit?.kind !== 'combat') return;
-  if (world.netRole !== 'solo' || world.players.length !== 1 || world.runtime.activeIncursionProfile) return;
+  if (world.netRole === 'client' || world.runtime.activeIncursionProfile) return;
   if (isTruceDecided(storage)) return;
   world.runtime.truce = createTruceRunState(graph.exitNodeId);
   exit.mutator = 'none';
@@ -344,8 +344,9 @@ function tickAftermath(world: World, t: TruceRunState, dt: number, hit: TruceRun
   if (!world.enemies.some(isTruceHeld)) t.phase = 'done';
 }
 
-/** Solo tick, right after the bodies: whoever stood up this very tick is already held when the AI runs. */
+/** Host/solo tick, right after the bodies: whoever stood up this very tick is already held when the AI runs. */
 export function updateTruceSystem(world: World, dt: number, storage?: RunSaveStorageLike | null): void {
+  if (world.netRole === 'client') return;
   const t = activeTruce(world);
   if (!t || dt <= 0 || t.phase === 'reserved' || t.phase === 'done') return;
   trackPlayerAttacks(world, t, dt);

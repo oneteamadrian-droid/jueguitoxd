@@ -37,10 +37,10 @@ export function hasReyesFallen(storage?: RunSaveStorageLike | null): boolean {
   return hasStoryFact(getNarrativeMemory(storage), REYES_FACT_ID);
 }
 
-/** Start of a stage, once its first room is on. The booked truce already means solo, Stage 1-1 and no incursion. */
+/** Start of a stage, once its first room is on. The booked truce already means host/solo, Stage 1-1 and no incursion. */
 export function joinReyes(world: World, storage?: RunSaveStorageLike | null): void {
   world.runtime.reyes = null;
-  if (!world.runtime.truce || hasReyesFallen(storage)) return;
+  if (world.netRole === 'client' || !world.runtime.truce || hasReyesFallen(storage)) return;
   world.runtime.reyes = createReyesRunState(world.player.x, world.player.y);
   placeReyes(world);
 }
@@ -221,13 +221,13 @@ function tickRisen(world: World, r: ReyesRunState, dt: number): void {
   say(world, risen, REYES_TEXTS.repeat, RULES.repeatVisibleSec);
 }
 
-/** Solo tick, right after the truce, so she always sees what has just been decided there. */
+/** Host/solo tick, right after the truce, so she always sees what has just been decided there. */
 export function updateReyesSystem(world: World, dt: number, storage?: RunSaveStorageLike | null): void {
   const r = world.runtime.reyes;
   if (!r) return;
   r.prevX = r.x;
   r.prevY = r.y;
-  if (dt <= 0 || world.netRole !== 'solo' || world.players.length !== 1 || world.allPlayersDown()) return;
+  if (dt <= 0 || world.netRole === 'client' || world.allPlayersDown()) return;
   if (r.tracer) {
     r.tracer.timer -= dt;
     if (r.tracer.timer <= 0) r.tracer = null;

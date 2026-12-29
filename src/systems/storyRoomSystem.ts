@@ -206,8 +206,9 @@ function grantLightBallisticMagazine(world: World): boolean {
   return false;
 }
 
-/** Handles `[E]` interaction inside an Act 1 story room. Returns true when an interaction ran. */
+/** Handles `[E]` interaction inside an Act 1 story room (host/solo only). Returns true when an interaction ran. */
 export function interactWithStoryRoom(world: World, storage?: RunSaveStorageLike | null): boolean {
+  if (world.netRole === 'client') return false;
   const inst = getActiveStoryRoomInstance(world);
   const target = findNearbyStoryInteractTarget(world);
   if (!inst || !target) return false;

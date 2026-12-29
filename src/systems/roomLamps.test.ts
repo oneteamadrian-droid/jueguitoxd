@@ -168,8 +168,7 @@ test('2) No fields are assigned for host, multi-player, non-Act-1, or active inc
     }
   };
 
-  checkUnassigned((w) => { w.netRole = 'host'; });
-  checkUnassigned((w) => { w.players.push(createPlayer({ x: 240, y: 360 })); });
+  checkUnassigned((w) => { w.netRole = 'client'; });
   checkUnassigned(() => {}, 'act_2_crucible');
   checkUnassigned((w) => { w.runtime.activeIncursionProfile = 'tide_pit'; });
 });

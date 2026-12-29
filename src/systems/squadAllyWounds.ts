@@ -141,6 +141,7 @@ function standUp(world: World, st: SquadAllyRunState): void {
 }
 
 function retire(world: World, st: SquadAllyRunState, ally: SquadAllyEntity): void {
+  if (world.netRole === 'client') return;
   Object.assign(st.wound, { state: 'retired', aguante: 0, invulnTimer: 0, retireTimer: 0, coverProgress: 0, coverBlockedBySlot: {} });
   st.activeAlly = null;
   st.decisionPromptPending = false;

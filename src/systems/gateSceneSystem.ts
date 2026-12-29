@@ -65,7 +65,7 @@ export interface GateResolutionResult {
   readonly ok: boolean;
   readonly choice: GateChoiceId;
   readonly allyId: SquadAllyId | null;
-  readonly reason?: 'no_active_ally' | 'batteries_locked';
+  readonly reason?: 'no_active_ally' | 'batteries_locked' | 'client_readonly';
   readonly giftTossedBeforeSeal: boolean;
   readonly medkitsAdded: number;
   readonly ammoAdded: number;
@@ -140,8 +140,9 @@ export function buildGateOrderSceneDef(world: World, allyId: SquadAllyId): Scene
   };
 }
 
-/** Stages the live Compuerta standoff at the bulkhead with the active companion in place. */
+/** Stages the live Compuerta standoff at the bulkhead with the active companion in place (host/solo only). */
 export function beginAct1GateStandoff(world: World, storage?: RunSaveStorageLike | null): GateSceneState | null {
+  if (world.netRole === 'client') return null;
   const allyId = getActiveSquadAllyId(world);
   const st = world.runtime.squadAlly;
   if (!allyId || !st?.activeAlly || st.wound.state !== 'active' || st.decision !== 'pending') return null;
@@ -171,8 +172,9 @@ export function beginAct1GateStandoff(world: World, storage?: RunSaveStorageLike
   return state;
 }
 
-/** Advances Kael's two-beat standoff timing deterministically. */
+/** Advances Kael's two-beat standoff timing deterministically (host/solo only). */
 export function stepAct1GateStandoff(world: World, dtSec: number): GateSceneState | null {
+  if (world.netRole === 'client') return gateStateByWorld.get(world) ?? null;
   const state = gateStateByWorld.get(world);
   if (!state || !Number.isFinite(dtSec) || dtSec <= 0) return state ?? null;
   if (state.phase === 'awaiting_choice' || state.phase === 'bulkhead_sealed' || state.phase === 'resolved') return state;
@@ -196,6 +198,11 @@ export function getGateSceneState(world: World): GateSceneState | null { return 
 export function isAct1GateStandoffActive(world: World): boolean {
   const s = gateStateByWorld.get(world);
   return Boolean(s && s.choiceMade === null && s.phase !== 'idle');
+}
+/** Guest mirror: stores read-only Compuerta standoff state replicated from the host without writing facts. */
+export function applyReplicatedGateStandoff(world: World, state: GateSceneState | null): void {
+  if (!state) gateStateByWorld.delete(world);
+  else gateStateByWorld.set(world, state);
 }
 export function resetGateSceneForTest(world: World): void { gateStateByWorld.delete(world); }
 
@@ -250,6 +257,9 @@ export function resolveAct1GateChoice(
   choice: GateChoiceId,
   storage?: RunSaveStorageLike | null,
 ): GateResolutionResult {
+  if (world.netRole === 'client') {
+    return buildResult({ ok: false, choice, allyId: null, reason: 'client_readonly' });
+  }
   const st = world.runtime.squadAlly;
   const allyId = getActiveSquadAllyId(world);
   if (!st || !allyId || !st.activeAlly || st.wound.state !== 'active' || st.decision !== 'pending') {
@@ -267,7 +277,7 @@ export function resolveAct1GateChoice(
   if (choice === 'sacrificed') {
     const gift = tossCompanionGiftsBeforeSeal(world, state, allyId, allyOrigin);
     const giftBeforeSeal = state.tossedGifts.every((g) => g.tossedBeforeSeal);
-    if (world.netRole !== 'client') updateNarrativeMemory({ act1GateSacrificedAllyId: allyId }, storage);
+    updateNarrativeMemory({ act1GateSacrificedAllyId: allyId }, storage);
     state.bulkheadSealed = true;
     state.phase = 'bulkhead_sealed';
     state.choiceMade = 'sacrificed';
@@ -291,7 +301,7 @@ export function resolveAct1GateChoice(
   }
 
   resolveSquadBreachDecision(world, 'preserved', storage);
-  if (world.netRole !== 'client') updateNarrativeMemory({ act1GateSacrificedAllyId: null }, storage);
+  updateNarrativeMemory({ act1GateSacrificedAllyId: null }, storage);
   state.bulkheadSealed = false;
   state.phase = 'resolved';
   state.choiceMade = choice;

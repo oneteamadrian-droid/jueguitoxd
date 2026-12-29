@@ -83,7 +83,7 @@ test('the gate leaves exactly one of its two facts, the last decision wins and a
       assignedAllyId: 'ilsa', activeAlly: createSquadAllyEntity('ilsa', 0, 0), wound: createSquadAllyWound(), pendingCharges: [],
       decision: 'pending', decisionPromptPending: true, sacrificeDamageBonusPct: 0, preserveCooldownMult: 1,
     };
-    assert.ok(resolveSquadBreachDecision(world, outcome).ok);
+    assert.equal(resolveSquadBreachDecision(world, outcome).ok, netRole !== 'client');
     return getNarrativeMemory().facts;
   };
   assert.deepEqual(decide('preserved', 'client'), []);

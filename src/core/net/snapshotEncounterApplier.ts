@@ -11,6 +11,7 @@ import { ensureEchoNamesRunState } from '../../systems/echoNamesSystem';
 import type { NetWorldSnapshot } from '../types';
 import type { World } from '../World';
 import { applyNetEnemyMarea } from './mareaRankNetCodec';
+import { applyNetNarrativeSnapshot } from './narrativeNetSync';
 
 /** Call after `world.enemies` was rebuilt from `snap.enemies` (same order) and before pruning `seen`. */
 export function applyNetEncounterSnapshot(
@@ -23,6 +24,7 @@ export function applyNetEncounterSnapshot(
   world.encounter.pendingWaveTelegraphs = (snap.pendingWaveTelegraphs ?? []).map((t) => ({ ...t }));
   applySquadAlly(world, snap.squadAlly, interp, seen, now);
   applyFallenEcho(world, snap);
+  applyNetNarrativeSnapshot(world, snap.narrative);
   if (snap.namePlate) ensureEchoNamesRunState(world).plate = { ...snap.namePlate };
   else if (world.runtime.echoNames) world.runtime.echoNames.plate = null;
 
