@@ -1,7 +1,26 @@
-import type { EnemyArchetype, HazardKind, PickupKind, TelegraphTier, WeaponId } from '../core/types';
+import type { BiomeId, EnemyArchetype, HazardKind, PickupKind, TelegraphTier, WeaponId } from '../core/types';
 import { getPickupCalibre } from '../data/ammoTable';
 import type { RadioSpeakerId } from '../data/radioCommsCatalog';
 import type { TruceDrum } from '../data/truceScore';
+import {
+  AudioStateDirector,
+  isAudioMusicState,
+  type AudioActId,
+  type AudioDirectorSnapshot,
+  type AudioMusicState,
+  type CombatEchoEventKind,
+  type DeathRadioEchoClip,
+  type TerrorWithdrawalStage,
+} from '../audio/audioStateDirector';
+import {
+  createConcreteImpulseBuffer,
+  playAmarraBell as playAmarraBellSynth,
+  playBreathCue as playBreathCueSynth,
+  playMedkitChannelCue as playMedkitChannelCueSynth,
+  playMuffledDeathRadioEcho,
+  playReversedRainPulse as playReversedRainPulseSynth,
+  type BreathCueKind,
+} from '../audio/bastionAudioSynth';
 import {
   playComboChainChimeSfx,
   playHeavyParryRingSfx,
@@ -68,7 +87,7 @@ import {
   playWeaponSwitchSfx,
 } from './audio/sfxWeapons';
 
-export type { MusicMode };
+export type { MusicMode, AudioMusicState, AudioActId, BreathCueKind, CombatEchoEventKind, DeathRadioEchoClip };
 
 /**
  * Rich procedural Web Audio engine:
@@ -292,4 +311,129 @@ export class AudioEngine extends AudioEngineCore {
     this.withBus('danger', 'echo_revive', () => playEchoReviveSnapSfx(this.bus));
   }
   public playDefeat(): void { this.withBus('danger', 'danger_defeat', () => playDefeatSfx(this.bus)); }
+
+  private readonly stateDirector = new AudioStateDirector();
+  private concreteWetInput: GainNode | null = null;
+  private concreteWetCtx: AudioContext | null = null;
+
+  private nowMs(explicitMs?: number): number {
+    if (explicitMs !== undefined && Number.isFinite(explicitMs)) return explicitMs;
+    return typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now();
+  }
+
+  private getConcreteWetSend(): AudioNode | null {
+    const ctx = this.ctx;
+    const sfxBus = this.director.mixBus.sfxBus;
+    if (!ctx || !sfxBus || typeof ctx.createConvolver !== 'function') return null;
+    if (this.concreteWetCtx === ctx && this.concreteWetInput) return this.concreteWetInput;
+    const impulse = createConcreteImpulseBuffer(ctx);
+    if (!impulse) return null;
+    try {
+      const wetIn = ctx.createGain();
+      wetIn.gain.value = 0.28;
+      const convolver = ctx.createConvolver();
+      convolver.buffer = impulse;
+      wetIn.connect(convolver);
+      convolver.connect(sfxBus);
+      this.concreteWetCtx = ctx;
+      this.concreteWetInput = wetIn;
+      return wetIn;
+    } catch { return null; }
+  }
+
+  private playBastionCue(
+    busId: Exclude<AudioBusId, 'music'>,
+    group: string,
+    fn: (ctx: AudioContext, dest: AudioNode, now: number) => boolean,
+  ): boolean {
+    if (this.isMuted || !this.ctx) return false;
+    let played = false;
+    this.withBus(busId, group, () => {
+      if (this.ctx && this.bus.sfxGain) played = fn(this.ctx, this.bus.sfxGain, this.ctx.currentTime);
+    });
+    return played;
+  }
+
+  /** Sets a canonical 6-state reactive music state or a legacy sequencer `MusicMode`. */
+  public setMusicState(state: AudioMusicState, actId?: AudioActId | string): void;
+  public setMusicState(mode: MusicMode, biome: BiomeId, bossIntensity?: boolean | 1 | 2 | 3): void;
+  public setMusicState(
+    stateOrMode: AudioMusicState | MusicMode,
+    actOrBiome?: AudioActId | BiomeId | string,
+    bossIntensity: boolean | 1 | 2 | 3 = false,
+  ): void {
+    if (isAudioMusicState(stateOrMode)) {
+      const snap = this.stateDirector.setState(stateOrMode, actOrBiome);
+      this.director.music.applyDirectorSnapshot(snap);
+      if (snap.hardCut) {
+        if (this.ctx && this.bus.musicGain) {
+          const now = this.ctx.currentTime;
+          try {
+            this.bus.musicGain.gain.cancelScheduledValues(now);
+            this.bus.musicGain.gain.setValueAtTime(0, now);
+          } catch { /* ignore closing contexts */ }
+        }
+        this.director.ambience.suspend();
+      } else {
+        this.syncBusGains();
+      }
+      return;
+    }
+    this.director.music.clearDirectorOverride();
+    super.setMusicState(stateOrMode, actOrBiome as BiomeId, bossIntensity);
+  }
+
+  public getMusicDirectorState(): AudioDirectorSnapshot { return this.stateDirector.getSnapshot(); }
+  public getRemainingActSilences(actId: AudioActId | string): number { return this.stateDirector.getRemainingActSilences(actId); }
+  public resetActSilenceBudget(actId?: AudioActId | string): void { this.stateDirector.resetActSilenceBudget(actId); }
+  public advanceTerrorWithdrawal(dtSec: number): AudioDirectorSnapshot {
+    const snap = this.stateDirector.advanceTerrorWithdrawal(dtSec);
+    if (snap.state === 'terror') this.director.music.applyDirectorSnapshot(snap);
+    return snap;
+  }
+  public setTerrorWithdrawalStage(stage: TerrorWithdrawalStage): AudioDirectorSnapshot {
+    const snap = this.stateDirector.setTerrorStage(stage);
+    if (snap.state === 'terror') this.director.music.applyDirectorSnapshot(snap);
+    return snap;
+  }
+  public setSahriBreathCadence(bpm: number): number {
+    const snap = this.stateDirector.setSahriBreathCadence(bpm);
+    if (this.director.music.musicState !== null) this.director.music.applyDirectorSnapshot(snap);
+    return snap.sahriBpm;
+  }
+  public triggerActSilence(actId: AudioActId | string, reason: string): boolean {
+    if (!this.stateDirector.tryConsumeActSilence(actId, reason)) return false;
+    this.director.music.applyDirectorSnapshot(this.stateDirector.getSnapshot());
+    return true;
+  }
+  public playAmarraBell(): boolean {
+    return this.playBastionCue('ambient', 'amarra_bell', (ctx, dest, now) => {
+      const ok = playAmarraBellSynth(ctx, dest, now);
+      const wet = ok ? this.getConcreteWetSend() : null;
+      if (wet) playAmarraBellSynth(ctx, wet, now + 0.008);
+      return ok;
+    });
+  }
+  public playReversedRainPulse(intensity = 0.7): boolean {
+    return this.playBastionCue('ambient', 'reversed_rain_pulse', (ctx, dest, now) => playReversedRainPulseSynth(ctx, dest, now, intensity));
+  }
+  public playBreathCue(kind: BreathCueKind): boolean {
+    const busId: Exclude<AudioBusId, 'music'> = kind === 'sahri_double' ? 'ambient' : 'player';
+    return this.playBastionCue(busId, `breath_${kind}`, (ctx, dest, now) => playBreathCueSynth(ctx, dest, now, kind));
+  }
+  public recordCombatEchoEvent(kind: CombatEchoEventKind, intensity = 0.7, nowMs?: number): void {
+    this.stateDirector.recordCombatEchoEvent(kind, this.nowMs(nowMs), intensity);
+  }
+  public captureDeathRadioEcho(nowMs?: number): DeathRadioEchoClip {
+    return this.stateDirector.captureDeathRadioEcho(this.nowMs(nowMs));
+  }
+  public playDeathRadioEcho(): boolean {
+    const clip = this.stateDirector.consumeDeathRadioEcho();
+    if (!clip) return false;
+    this.triggerMusicDuck(Math.max(1200, clip.durationMs + 400));
+    return this.playBastionCue('player', 'player_radio', (ctx, dest, now) => playMuffledDeathRadioEcho(ctx, dest, now, clip));
+  }
+  public playMedkitChannelCue(): boolean {
+    return this.playBastionCue('player', 'medkit_channel', playMedkitChannelCueSynth);
+  }
 }

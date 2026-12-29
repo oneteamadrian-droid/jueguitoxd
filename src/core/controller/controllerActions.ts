@@ -241,7 +241,9 @@ export {
 } from './controllerRoomInteractions';
 
 export {
+  getDifficultyMode,
   setBloomQuality,
+  setDifficultyMode,
   setGraphicsQuality,
   setHitstopScale,
   setLowQualityLighting,

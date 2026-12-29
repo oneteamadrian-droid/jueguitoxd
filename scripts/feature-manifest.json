@@ -343,6 +343,28 @@
     { "feature": "RPG Profile Cache Invalidation", "file": "src/core/rpg/rpgPersistence.ts", "symbol": "invalidateRpgProfileCache" },
     { "feature": "WorldSaveV2 Cache Invalidation", "file": "src/core/save/worldSaveStore.ts", "symbol": "invalidateWorldSaveV2Cache" },
     { "feature": "Controller Real New Campaign Action", "file": "src/core/controller/controllerSaveActions.ts", "symbol": "startNewCampaign" },
-    { "feature": "Controller Campaign Slot Switch", "file": "src/core/controller/controllerSaveActions.ts", "symbol": "selectCampaignSlot" }
+    { "feature": "Controller Campaign Slot Switch", "file": "src/core/controller/controllerSaveActions.ts", "symbol": "selectCampaignSlot" },
+
+    { "feature": "6-State Reactive Audio Director & 2-Silence Budget", "file": "src/audio/audioStateDirector.ts", "symbol": "AudioStateDirector" },
+    { "feature": "6-State Audio Music State Guard", "file": "src/audio/audioStateDirector.ts", "symbol": "isAudioMusicState" },
+    { "feature": "Bastion Concrete/Iron Convolution Impulse", "file": "src/audio/bastionAudioSynth.ts", "symbol": "createConcreteImpulseBuffer" },
+    { "feature": "Amarra 7-Year Iron Bell Synth", "file": "src/audio/bastionAudioSynth.ts", "symbol": "playAmarraBell" },
+    { "feature": "Rift Reversed Rain Pulse Synth", "file": "src/audio/bastionAudioSynth.ts", "symbol": "playReversedRainPulse" },
+    { "feature": "Human & Sahri Double-Cadence Breath Synth", "file": "src/audio/bastionAudioSynth.ts", "symbol": "playBreathCue" },
+    { "feature": "Memoria del Barro Muffled Death-Radio Echo Synth", "file": "src/audio/bastionAudioSynth.ts", "symbol": "playMuffledDeathRadioEcho" },
+    { "feature": "Manual Medkit Cloth/Clasp Channel Cue Synth", "file": "src/audio/bastionAudioSynth.ts", "symbol": "playMedkitChannelCue" },
+    { "feature": "Living Sahri Marea Rank Painted Figures", "file": "src/renderer/figures/mareaSoldiers.ts", "symbol": "MAREA_SOLDIER_FIGURES" },
+    { "feature": "El Centinela de Hierro Act 1 Boss Painted Figure", "file": "src/renderer/figures/centinelaBody.ts", "symbol": "CENTINELA_FIGURE" },
+    { "feature": "Levantado Uniform-Preserving Wrongness Overlay", "file": "src/renderer/figures/levantadoOverlay.ts", "symbol": "wrapLevantadoFigure" },
+    { "feature": "Rising Corpse Neck-Pulse Gesture & Named Double-Beat Ring", "file": "src/renderer/layers/corpseRisingLayer.ts", "symbol": "drawRisingCorpse" },
+    { "feature": "Fallen Reyes & Named Rising Corpse Pulse Overlay", "file": "src/renderer/layers/corpseRisingLayer.ts", "symbol": "drawNamedCorpsePulseOverlay" },
+    { "feature": "Levantado Last-Action Loop & Copied Habit Pursuit", "file": "src/systems/levantadoBehavior.ts", "symbol": "stepLevantadoBehavior" },
+    { "feature": "Levantado Rotating Copied Player Habit Commit", "file": "src/systems/levantadoBehavior.ts", "symbol": "commitCopiedHabitOnPlayerDeath" },
+    { "feature": "Reyes / Name 4.11s Heavy Hold Cut", "file": "src/systems/corpseRising.ts", "symbol": "stepHeavyCorpseCutHold" },
+    { "feature": "Manual Slow Medkit Channeling", "file": "src/systems/medkitSystem.ts", "symbol": "stepMedkitChannel" },
+    { "feature": "Manual Medkit Refuge & Compuerta Refill", "file": "src/systems/medkitSystem.ts", "symbol": "refillPlayerMedkits" },
+    { "feature": "Parry & Finisher Aggressive Vitality Trickle", "file": "src/systems/weapons/combatCommitmentAndParry.ts", "symbol": "grantAggressiveVitalityTrickle" },
+    { "feature": "Tres Scripted Somatic Fear System", "file": "src/systems/somaticFearSystem.ts", "symbol": "triggerSomaticFearBeat" },
+    { "feature": "Three Canonical Difficulty Modes Catalog", "file": "src/data/difficultyModes.ts", "symbol": "DIFFICULTY_MODE_LIST" }
   ]
 }

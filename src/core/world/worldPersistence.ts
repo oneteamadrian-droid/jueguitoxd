@@ -1,4 +1,9 @@
 import { migrateAestheticStyle } from '../../data/aesthetics';
+import {
+  DEFAULT_DIFFICULTY_MODE,
+  sanitizeDifficultyMode,
+  type DifficultyModeId,
+} from '../../data/difficultyModes';
 import type { HitstopScale, ShakeScale } from '../../data/feel';
 import type { BloomQuality, GraphicsQualitySetting } from '../../data/visualPalette';
 import type { AestheticStyle, PetKind } from '../types';
@@ -13,6 +18,7 @@ const GRAPHICS_QUALITY_KEY = 'jueguitoxd.graphicsQuality';
 const MASTER_VOLUME_KEY = 'jueguitoxd.masterVolume';
 const MUSIC_VOLUME_KEY = 'jueguitoxd.musicVolume';
 const SFX_VOLUME_KEY = 'jueguitoxd.sfxVolume';
+const DIFFICULTY_MODE_KEY = 'jueguitoxd.difficultyMode';
 
 export type GraphicsQuality = GraphicsQualitySetting;
 
@@ -228,6 +234,24 @@ export function readSfxVolumePref(): number {
 
 export function writeSfxVolumePref(volume: number): void {
   writeVolumePref(SFX_VOLUME_KEY, volume, DEFAULT_AUDIO_VOLUMES.sfxVolume);
+}
+
+export function readDifficultyModePref(): DifficultyModeId {
+  if (typeof window === 'undefined') return DEFAULT_DIFFICULTY_MODE;
+  try {
+    return sanitizeDifficultyMode(window.localStorage.getItem(DIFFICULTY_MODE_KEY));
+  } catch {
+    return DEFAULT_DIFFICULTY_MODE;
+  }
+}
+
+export function writeDifficultyModePref(mode: DifficultyModeId): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(DIFFICULTY_MODE_KEY, sanitizeDifficultyMode(mode));
+  } catch {
+    // Ignore storage quota errors in restricted sandboxes.
+  }
 }
 
 export function sanitizeGraphicsQuality(raw: unknown, _isMobile = false): GraphicsQuality {

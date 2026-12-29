@@ -14,7 +14,7 @@ import {
   spawnStatusZoneCapped,
 } from '../RelicSystem';
 import { decoratePlayerProjectile, prepareShotWithRelics } from '../relicCombatHooks';
-import { MP_ECONOMY_CONFIG, openStrictParryWindow } from './combatCommitmentAndParry';
+import { grantAggressiveVitalityTrickle, MP_ECONOMY_CONFIG, openStrictParryWindow } from './combatCommitmentAndParry';
 import { damageRegionSecretWallInBlast } from '../worldRegionCollision';
 import { normalizeAngleDiff } from './weaponBallistics';
 import { tryHitStoryRoomTargetWithArc } from '../storyRoomSystem';
@@ -277,6 +277,9 @@ export function firePrimaryMeleeWeapon(
   if (hits > 0) {
     world.shotsHit += 1;
     world.restoreMana(hits * MP_ECONOMY_CONFIG.meleeHitManaGain, true);
+    if (step === 2) {
+      grantAggressiveVitalityTrickle(world, player, 'finisher');
+    }
   }
 
   world.shotsFired += 1;

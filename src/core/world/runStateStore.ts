@@ -36,7 +36,10 @@ import type { ReyesRunState } from '../../systems/reyesState';
 import type { YharaRunState } from '../../systems/yharaState';
 import type { ActiveReloadState } from '../../systems/activeReload';
 import type { PlayerAmmoState } from '../../systems/ammo';
+import type { CombatHabitTracker } from '../../systems/levantadoBehavior';
+import type { PlayerMedkitState } from '../../systems/medkitSystem';
 import type { MovementFeelRuntime } from '../../systems/movementFeel';
+import type { SomaticFearRuntime } from '../../systems/somaticFearSystem';
 import type { EchoNamesRunState } from '../narrative/echoNameTypes';
 
 export interface WorldPropRuntime {
@@ -121,6 +124,10 @@ export interface RunStateStore {
   movementFeelBySlot: Record<number, MovementFeelRuntime>;
   activeReloadBySlot: Record<number, ActiveReloadState>;
   ammoBySlot: Record<number, PlayerAmmoState>;
+  medkitBySlot: Record<number, PlayerMedkitState>;
+  trickleHealsBySlot: Record<number, number>;
+  somaticFear: SomaticFearRuntime | null;
+  combatHabitTracker: CombatHabitTracker | null;
   nextEntityId: number;
   nextLogId: number;
 }
@@ -203,6 +210,10 @@ export function createRunStateStore(): RunStateStore {
     movementFeelBySlot: {},
     activeReloadBySlot: {},
     ammoBySlot: {},
+    medkitBySlot: {},
+    trickleHealsBySlot: {},
+    somaticFear: null,
+    combatHabitTracker: null,
     nextEntityId: 1,
     nextLogId: 1,
   };
@@ -244,6 +255,10 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.movementFeelBySlot = {};
   store.activeReloadBySlot = {};
   store.ammoBySlot = {};
+  store.medkitBySlot = {};
+  store.trickleHealsBySlot = {};
+  store.somaticFear = null;
+  store.combatHabitTracker = null;
 }
 
 export function allocDeterministicLogId(store: RunStateStore, prefix: string, seed: string): string {

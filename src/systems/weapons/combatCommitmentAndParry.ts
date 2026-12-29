@@ -12,7 +12,9 @@ import { BASE_PLAYER_STATS } from '../../core/config';
 import type { PlayerEntity, ProjectileEntity, WeaponCommitmentFamily, WeaponId } from '../../core/types';
 import type { World } from '../../core/World';
 import type { ParryWindowRuntime } from '../../core/world/runStateStore';
+import { getDifficultyModeDef } from '../../data/difficultyModes';
 import { FEEL } from '../../data/feel';
+import { HEAL_HEX } from '../../data/visualPalette';
 import { getWeaponImpact } from '../../data/weaponImpactTable';
 import { WEAPON_META_MAP } from '../../data/weapons';
 import { onMeleeDeflectRelics } from '../relicMobilityHooks';
@@ -22,7 +24,7 @@ import {
   onSynergyParrySuccess,
   shouldSkipHeatPenalty,
 } from '../synergyCombatHooks';
-import { getDecisionHeatBuildMult, getDecisionHeatCoolMult } from '../decisionNodeEffects';
+import { getDecisionHeatBuildMult, getDecisionHeatCoolMult, isOrbOrRestHealingBlocked } from '../decisionNodeEffects';
 import { shouldBlockPassiveHeatCooling } from '../crucibleRuntime';
 import {
   reflectCinderMortarShell,
@@ -57,6 +59,43 @@ export const MP_ECONOMY_CONFIG = {
   heatCoolSec: 0.55,
   maxHeatManaPenaltyRatio: 0.65,
 } as const;
+
+export const AGGRESSIVE_VITALITY_TRICKLE = {
+  parryHeal: 1,
+  finisherHeal: 1,
+  maxPerRoom: 2,
+} as const;
+
+/**
+ * Rewards bold aggression (Parry or Finisher/`remate`) with a small capped vitality trickle (+1 HP pip)
+ * alongside scarce manual medkits. Respects room cap and healing-block oaths.
+ */
+export function grantAggressiveVitalityTrickle(
+  world: World,
+  player: PlayerEntity,
+  source: 'parry' | 'finisher',
+): number {
+  if (player.hp <= 0 || player.hp >= player.maxHp || isOrbOrRestHealingBlocked(world)) return 0;
+  if (!world.runtime.trickleHealsBySlot) world.runtime.trickleHealsBySlot = {};
+  const used = world.runtime.trickleHealsBySlot[player.slot] ?? 0;
+  const remaining = Math.max(0, AGGRESSIVE_VITALITY_TRICKLE.maxPerRoom - used);
+  if (remaining <= 0) return 0;
+  const rawGrant = source === 'parry' ? AGGRESSIVE_VITALITY_TRICKLE.parryHeal : AGGRESSIVE_VITALITY_TRICKLE.finisherHeal;
+  const grant = Math.min(rawGrant, remaining, player.maxHp - player.hp);
+  if (grant <= 0) return 0;
+  world.runtime.trickleHealsBySlot[player.slot] = used + grant;
+  player.hp = Math.min(player.maxHp, player.hp + grant);
+  player.trailHp = Math.max(player.trailHp, player.hp);
+  world.spawnFloatingText(
+    player.x,
+    player.y - 46,
+    source === 'parry' ? '+1 VIDA · DESVÍO' : '+1 VIDA · REMATE',
+    HEAL_HEX,
+    'reward',
+    0.96,
+  );
+  return grant;
+}
 
 /** Passive non-parry automatic proc damage multiplier (~-35% damage) so builds cannot autoclear rooms. */
 export const PASSIVE_PROC_DAMAGE_SCALE = 0.65;
@@ -257,6 +296,7 @@ function reflectEnemyProjectile(
   if (rt.reflectedInWindow === 1) {
     world.withPlayer(player, () => {
       world.restoreMana(PARRY_CONFIG.perfectManaGain, true);
+      grantAggressiveVitalityTrickle(world, player, 'parry');
       player.parryCooldown = 0;
       player.dashCooldownTimer = Math.max(0, player.dashCooldownTimer - PARRY_CONFIG.perfectDashCdCutSec);
       player.meleeCooldownTimer = Math.min(player.meleeCooldownTimer, PARRY_CONFIG.chainMeleeCdCapSec);
@@ -324,7 +364,8 @@ export function openStrictParryWindow(
     meleeDmg,
   };
   world.runtime.parryRuntime[player.slot] = rt;
-  player.parryWindowTimer = PARRY_CONFIG.windowSec;
+  const parryMult = getDifficultyModeDef(world.difficultyMode).parryWindowMult;
+  player.parryWindowTimer = +(PARRY_CONFIG.windowSec * parryMult).toFixed(4);
 
   let deflectedNow = tryParryIncomingMortarTelegraphs(world, player, range);
   if (deflectedNow > 0) {

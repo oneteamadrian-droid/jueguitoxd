@@ -17,6 +17,7 @@ import { walkPose, type PoseState } from '../figures/figurePose';
 import { REYES_FIGURE } from '../figures/reyesFigure';
 import { lerp } from './drawUtils';
 import { drawAllyCallsign, drawAllyGround } from './squadAllyLayer';
+import { drawNamedCorpsePulseOverlay } from './corpseRisingLayer';
 import { drawShotLine } from './truceLayer';
 
 const COLOR = RADIO_SPEAKERS.reyes.accentColor;
@@ -54,6 +55,9 @@ function drawFallenReyes(ctx: CanvasRenderingContext2D, world: World, r: ReyesRu
     x: r.x, y: r.y + lift, scaleX, scaleY, flash: 0, ...(r.phase === 'cut' ? LEVANTADO_LOOK : {}),
   });
   ctx.restore();
+  if (body) {
+    drawNamedCorpsePulseOverlay(ctx, r.x, r.y, r.radius, body.elapsed, r.facing, true);
+  }
 }
 
 function drawTracer(ctx: CanvasRenderingContext2D, world: World, t: ReyesTracer): void {

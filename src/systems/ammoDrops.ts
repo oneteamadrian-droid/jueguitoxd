@@ -6,6 +6,7 @@
 import type { EnemyEntity, HazardEntity, PlayerEntity, Vec2, WeaponId } from '../core/types';
 import type { World } from '../core/World';
 import { AMMO_RULES, AMMO_TABLE, getWeaponCalibre } from '../data/ammoTable';
+import { getDifficultyModeDef } from '../data/difficultyModes';
 import { getWeaponImpact, type AmmoKind } from '../data/weaponImpactTable';
 import { createPickup } from '../entities/Pickup';
 import { getPlayerAmmo } from './ammo';
@@ -66,14 +67,19 @@ function spawnAmmoPickup(world: World, calibre: AmmoKind, x: number, y: number, 
 
 export function dropEnemyAmmo(world: World, enemy: EnemyEntity): void {
   const squad = listLivingFromKiller(world);
+  const diff = getDifficultyModeDef(world.difficultyMode);
   let calibre = claimPityCalibre(world, squad);
   if (!calibre) {
     if (!squad.some((p) => listCarriedCalibres(p).length > 0)) return;
-    const chance = enemy.isBoss || enemy.isElite ? AMMO_RULES.eliteDropChance : AMMO_RULES.enemyDropChance;
+    const baseChance = enemy.isBoss || enemy.isElite ? AMMO_RULES.eliteDropChance : AMMO_RULES.enemyDropChance;
+    const chance = Math.min(1, baseChance * diff.ammoDropChanceMult);
     if (!world.rngs.loot.chance(chance)) return;
     calibre = pickCarriedCalibre(world, squad);
   }
-  if (calibre) spawnAmmoPickup(world, calibre, enemy.x, enemy.y, AMMO_TABLE[calibre].enemyDrop);
+  if (calibre) {
+    const amount = Math.max(1, Math.round(AMMO_TABLE[calibre].enemyDrop * diff.ammoDropAmountMult));
+    spawnAmmoPickup(world, calibre, enemy.x, enemy.y, amount);
+  }
 }
 
 export function dropCrateAmmo(world: World, crate: HazardEntity): void {

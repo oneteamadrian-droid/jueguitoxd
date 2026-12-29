@@ -2,12 +2,12 @@
 
 ## Retomar aquí
 
-- **Hecho:** PR 1 de Fase 1 («El Acto que no se Olvida»): decisión 25–40+ h en `DECISIONES.md`, 3 ranuras de campaña con migración sin pérdida a Ranura 1 y «Nueva campaña» real, Guardián canónico del Acto 1 1-3 (`Capataz de Brecha`), arreglo del aborto silencioso de la Tregua, caché estática de tiles LDtk en `worldRegion` y `GpuWorld` (`?renderer=gpu`) habilitado en Hub y regiones (manteniendo `hybrid` como predeterminado hasta medir < 16,6 ms en la Radeon 780M).
-- **Sigue:** PR 2 de Fase 1 (identidad visual Sahri/Levantados/Centinela, botiquín lento + goteo parry/remate, 3.er dash con aguante, miedo somático, 3 dificultades y audio reactivo de 6 estados).
+- **Hecho:** **PR 1 (#150)** y **PR 2 de Fase 1 («El Acto que no se Olvida»)**: 3 ranuras de campaña + «Nueva campaña» real, `Capataz de Brecha` y arreglo de la Tregua, caché `worldRegion` + `GpuWorld` en Hub y regiones; figuras pintadas de los 4 rangos sahri vivos (`mareaSoldiers.ts`), `El Centinela de Hierro` (`centinelaBody.ts`) y superposición + gesto al cuello de Levantados (`levantadoOverlay.ts`, `corpseRisingLayer.ts`); botiquín manual lento (`KeyH`), goteo por parry/remate, 3.er dash expuesto, hábitos copiados de Levantados, miedo somático de Tres, 3 dificultades (`Relevo`, `Asedio`, `Sin relevo`) y director de audio reactivo de 6 estados con límite de 2 silencios y eco de radio «Memoria del Barro».
+- **Sigue:** **PR 3 de Fase 1 (*El Bastión Quebrado Conectado*)** — esqueleto fijo y tramos variables del Acto 1, frente, refugios, puertas persistentes y conexión con la Compuerta del Centinela.
 - **Sin comprobar jugando:**
-  - PR 1 de Fase 1: 3 ranuras de campaña y «Nueva campaña» real en la mesa de Mara, `Capataz de Brecha` en Acto 1 etapa 1-3, llegada de exploradores en la Tregua al limpiar rápido, y caché de `worldRegion` + `?renderer=gpu` en Hub y regiones sobre la Radeon 780M (< 16,6 ms).
-  - Salas de historia del Acto 1 en ruta crítica y sus segundas interacciones, duelos, acecho a oscuras, luz por sala/lámparas cortables y rangos/moral de la Marea en `hybrid`, `?renderer=gpu` y `?renderer=canvas`.
-  - Las voces de radio, la tregua, Yhara, Reyes, los aliados heridos, los cuerpos que laten, la pantalla limpia, la munición y una partida cooperativa real (protocolo `1.4`).
+  - PR 2 de Fase 1: figuras de los 4 rangos de la Marea viva, `El Centinela de Hierro` y gesto al cuello en todos los cadáveres que laten; botiquín manual (`KeyH`), goteo parry/remate, 3.er dash con aguante, miedo somático, cambio entre `Relevo`/`Asedio`/`Sin relevo` y audio de 6 estados + eco de radio tras morir.
+  - PR 1 de Fase 1 (#150): 3 ranuras de campaña y «Nueva campaña» real en la mesa de Mara, `Capataz de Brecha` en Acto 1 1-3, llegada de exploradores en la Tregua al limpiar rápido, y caché de `worldRegion` + `?renderer=gpu` en Hub y regiones sobre la Radeon 780M (< 16,6 ms).
+  - Salas de historia del Acto 1 en ruta crítica y segundas interacciones, duelos, acecho a oscuras, luz por sala/lámparas cortables, voces de radio, Yhara, Reyes, aliados heridos y partida cooperativa real (protocolo `1.4`).
 - **Avisos del dueño sin resolver:** ninguno.
 - **Contador de consolidación:** 0 de 3 entregas (tras C2; la próxima consolidación toca tras cerrar las entregas 7, 8 y 9).
 

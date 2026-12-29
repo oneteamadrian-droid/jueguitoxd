@@ -1,7 +1,9 @@
+import type { DifficultyModeId } from '../data/difficultyModes';
 import type { HitstopScale, ShakeScale } from '../data/feel';
 import type { BloomQuality, GraphicsQualitySetting } from '../data/visualPalette';
 import type { RendererSelectionResult } from '../renderer/rendererContract';
 import type { Act1LetterOverlayState } from '../systems/act1RoomsSystem';
+import type { SomaticFearSignals } from '../systems/somaticFearSystem';
 import type { HudWorldRegionSnapshot } from './worldRegion/worldRegionTypes';
 export type { HudWorldRegionSnapshot };
 import type { HudCityHubSnapshot } from './hub/cityHubState';
@@ -178,6 +180,12 @@ export interface HudSnapshot {
   lowQualityLighting: boolean;
   bloomQuality: BloomQuality;
   graphicsQuality: GraphicsQualitySetting;
+  /** Canonical campaign difficulty mode (`relevo` | `asedio` | `sin_relevo`). */
+  difficultyMode?: DifficultyModeId;
+  /** Manual slow medkit status for local player. */
+  medkits?: { charges: number; maxCharges: number; channeling: boolean; channelPct: number };
+  /** Tres somatic fear presentation cues (read-only; never reduces combat aim). */
+  somaticFear?: SomaticFearSignals;
   fixedHz: number;
   tickCount: number;
   appliedUpgrades: string[];

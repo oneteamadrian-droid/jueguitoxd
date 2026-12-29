@@ -19,8 +19,16 @@ export const MOVEMENT_FEEL = {
   skidDustSpeedPx: 145,
   /** Brief tactile settle after a dash finishes (visual squash + skid dust). */
   dashLandSec: 0.09,
-  /** Consecutive dashes inside this window build visual exertion (0..3). */
+  /** Consecutive dashes inside this window build exertion (0..3). */
   dashChainWindowSec: 2.6,
+  /** 3rd consecutive dash extends cooldown to punish dash-spam while 1st and 2nd stay snappy. */
+  thirdDashCooldownMult: 1.55,
+  /** Brief exposed recovery window after the 3rd consecutive dash. */
+  thirdDashExposedSec: 0.55,
+  /** Brief movement drag while recovering from 3rd-dash exposure. */
+  thirdDashRecoverySpeedMult: 0.76,
+  /** Stamina/MP fatigue cost paid on the 3rd consecutive dash (never blocks the dash). */
+  thirdDashFatigueMana: 10,
   /** Walk distance (px) between subtle grounded footstep dust puffs. */
   stepDustStridePx: 68,
 } as const;
@@ -29,6 +37,10 @@ export interface MovementFeelRuntime {
   dashChain: number;
   dashChainDecaySec: number;
   dashLandTimer: number;
+  /** Remaining exposed recovery seconds after a 3rd consecutive dash. */
+  dashExposedTimer: number;
+  /** Readable exposed-recovery flag for `heroGaugeLayer.ts` and HUD. */
+  dashExposed: boolean;
   wasDashing: boolean;
   stepDustAccum: number;
   skidDustCooldown: number;
@@ -40,6 +52,8 @@ export function createMovementFeelRuntime(): MovementFeelRuntime {
     dashChain: 0,
     dashChainDecaySec: 0,
     dashLandTimer: 0,
+    dashExposedTimer: 0,
+    dashExposed: false,
     wasDashing: false,
     stepDustAccum: 0,
     skidDustCooldown: 0,
@@ -100,15 +114,20 @@ export function stepMovementInertia(
   return { vx: nextVx, vy: nextVy, brakingSkid };
 }
 
-/** Records dash launch exertion for tactile chain pacing (1 -> 2 -> 3 exposed feel). */
-export function recordDashLaunchFeel(world: World, player: PlayerEntity): void {
+/** Records dash launch exertion for tactile chain pacing (1 & 2 snappy -> 3rd exposed recovery). */
+export function recordDashLaunchFeel(world: World, player: PlayerEntity): MovementFeelRuntime {
   const rt = getMovementFeelRuntime(world, player.slot);
   rt.dashChain = Math.min(3, rt.dashChain + 1);
   rt.dashChainDecaySec = MOVEMENT_FEEL.dashChainWindowSec;
   rt.wasDashing = true;
+  if (rt.dashChain >= 3) {
+    rt.dashExposedTimer = MOVEMENT_FEEL.thirdDashExposedSec;
+    rt.dashExposed = true;
+  }
+  return rt;
 }
 
-/** Advances tactile landing settle, boot-skid dust, and exertion decay (zero balance mutation). */
+/** Advances tactile landing settle, boot-skid dust, 3rd-dash exposure recovery, and exertion decay. */
 export function stepPlayerWeightFeedback(
   world: World,
   player: PlayerEntity,
@@ -119,6 +138,10 @@ export function stepPlayerWeightFeedback(
   const rt = getMovementFeelRuntime(world, player.slot);
   if (rt.skidDustCooldown > 0) rt.skidDustCooldown = Math.max(0, rt.skidDustCooldown - dt);
   if (rt.dashLandTimer > 0) rt.dashLandTimer = Math.max(0, rt.dashLandTimer - dt);
+  if (player.dashTimer <= 0 && rt.dashExposedTimer > 0) {
+    rt.dashExposedTimer = Math.max(0, rt.dashExposedTimer - dt);
+  }
+  rt.dashExposed = rt.dashExposedTimer > 0;
   if (rt.dashChainDecaySec > 0) {
     rt.dashChainDecaySec = Math.max(0, rt.dashChainDecaySec - dt);
     if (rt.dashChainDecaySec <= 0) rt.dashChain = 0;

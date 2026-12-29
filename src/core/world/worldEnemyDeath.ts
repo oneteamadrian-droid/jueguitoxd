@@ -10,6 +10,7 @@ import { onClassSkillEnemyKilled } from '../../systems/skills/skillCombatHooks';
 import { onEquipmentEnemyKilled } from '../../systems/rpg/equipmentCombatHooks';
 import { onSynergyEnemyKilled } from '../../systems/synergyCombatHooks';
 import { isLevantado, settleLevantadoDeath, tryLeaveBeatingCorpse } from '../../systems/corpseRising';
+import { recordEnemyLastActionOnDeath } from '../../systems/levantadoBehavior';
 import { onMareaEnemyKilled } from '../../systems/mareaMorale';
 import { onDecisionEnemyKilled } from '../../systems/decisionNodeEffects';
 import { onRivalHunterKilled } from '../../systems/factionWorldState';
@@ -17,7 +18,7 @@ import { getEchoNameId, tryHoldEchoDeath } from '../../systems/echoWavering';
 import { onArenaBossDefeated } from '../../systems/enemyAI/arenaBossAI';
 import { onRiftPressureEnemyKilled } from '../../systems/riftPressureRuntime';
 import { onCrucibleEnemyKilled } from '../../systems/crucibleRuntime';
-import { resolveEnemyVitalityDrop, tryConsumeRoomCombatHeal } from '../combat/combatCaps';
+import { tryConsumeRoomCombatHeal } from '../combat/combatCaps';
 import { runGuardedProc } from '../combat/procExecutionContext';
 import { recordCodexDiscovery } from '../codex';
 import { getCachedWorldSaveV2, recordWeaponMasteryKill, updateCachedWorldSaveV2 } from '../save/worldSaveStore';
@@ -53,6 +54,7 @@ export function finalizeEnemyDeath(
   }
   const wasSurrendered = enemy.mareaMorale?.phase === 'surrendered';
   onMareaEnemyKilled(world, enemy);
+  recordEnemyLastActionOnDeath(world, enemy);
   // Before the kill hooks: a blast set off by this death also cuts the body.
   tryLeaveBeatingCorpse(world, enemy);
   if (enemy.isBoss) {
@@ -134,21 +136,8 @@ export function finalizeEnemyDeath(
   const dropAngle = world.rngs.loot.range(0, Math.PI * 2);
   spawnBalancedEnemyGoldDrops(world, enemy, dropAngle);
 
-  const vitalityDropVal = resolveEnemyVitalityDrop(world, enemy);
-  if (vitalityDropVal > 0) {
-    world.pickups.push(
-      createPickup(
-        world.allocId(),
-        'vitality',
-        enemy.x,
-        enemy.y,
-        -Math.cos(dropAngle) * 95,
-        -Math.sin(dropAngle) * 95,
-        vitalityDropVal,
-      ),
-    );
-  }
-
+  // Hybrid-aggressive combat weight: enemy deaths drop 0 instant HP orbs;
+  // vitality comes from scarce manual medkits, parries, and finishers.
   if (enemy.isBoss || enemy.isElite || (world.player.mana < world.player.maxMana * 0.75 && world.rngs.loot.chance(0.3))) {
     world.pickups.push(
       createPickup(

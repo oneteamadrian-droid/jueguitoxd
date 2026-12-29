@@ -30,6 +30,7 @@ import { cutCorpsesInBlast } from '../../systems/corpseRising';
 import { isEnemySurrendered } from '../../systems/mareaMorale';
 import { isEchoWavering, isEchoWaverShielded } from '../../systems/echoWavering';
 import { absorbTruceHit } from '../../systems/truceState';
+import { cancelMedkitChannel } from '../../systems/medkitSystem';
 import { interruptSquadCover } from '../../systems/squadAllyWounds';
 import { tryOpenSecretWallAt } from './balanceScaling';
 import { finalizeEnemyDeath } from './worldEnemyDeath';
@@ -366,6 +367,9 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
   if (effectiveAmount > 1 && gearMit > 0) effectiveAmount = Math.max(1, Math.round(effectiveAmount * (1 - gearMit)));
   world.player.hp = Math.max(0, world.player.hp - effectiveAmount);
   world.player.invulnTimer = SUSTAIN_CAPS.postHitInvulnSec;
+  if (isHeavyIncoming || effectiveAmount >= 2) {
+    cancelMedkitChannel(world, world.player, 'heavy_hit');
+  }
   interruptSquadCover(world, world.player.slot);
   world.player.hitFlashTimer = FEEL.hitFlash.playerSec;
   world.player.squashX = FEEL.squash.playerDamage.x;

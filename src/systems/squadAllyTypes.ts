@@ -46,6 +46,8 @@ export interface SquadAllyEntity extends FactionMember {
   actionCooldown: number;
   shieldPulseTimer: number;
   shieldPulseAngle: number;
+  /** True while shielding/suppressing nearby threats as Tres channels a manual medkit. */
+  coverStanceActive?: boolean;
 }
 
 export interface SquadSatchelCharge {

@@ -12,7 +12,14 @@ import { onEquipmentPlayerDash, tickPlayerEquipmentTimers } from './rpg/equipmen
 import { onSynergyDash } from './synergyCombatHooks';
 import { resolveWorldRegionActorCollision } from './worldRegionCollision';
 import { canPlayerCrawlWhileDowned, REVIVE_CRAWL_SPEED_MULT } from './coopSynergyAndRescue';
-import { recordDashLaunchFeel, stepMovementInertia, stepPlayerWeightFeedback } from './movementFeel';
+import { cancelMedkitChannel, getMedkitMoveSpeedMultiplier } from './medkitSystem';
+import {
+  getMovementFeelRuntime,
+  MOVEMENT_FEEL,
+  recordDashLaunchFeel,
+  stepMovementInertia,
+  stepPlayerWeightFeedback,
+} from './movementFeel';
 
 const DASH_DURATION = 0.14;
 
@@ -104,9 +111,17 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
     player.dashDirX = hasMove ? snap.moveX : Math.cos(player.aimAngle);
     player.dashDirY = hasMove ? snap.moveY : Math.sin(player.aimAngle);
     player.dashTimer = DASH_DURATION;
-    player.dashCooldownTimer = getEffectiveDashCooldown(player);
+    const baseDashCd = getEffectiveDashCooldown(player);
+    const feelRt = recordDashLaunchFeel(world, player);
+    const isThirdDashExposed = feelRt.dashChain >= 3;
+    player.dashCooldownTimer = isThirdDashExposed
+      ? +(baseDashCd * MOVEMENT_FEEL.thirdDashCooldownMult).toFixed(3)
+      : baseDashCd;
+    if (isThirdDashExposed && player.mana > 0) {
+      player.mana = Math.max(0, player.mana - MOVEMENT_FEEL.thirdDashFatigueMana);
+    }
+    cancelMedkitChannel(world, player, 'dash');
     player.rpgPostDashCritTimer = 1.25;
-    recordDashLaunchFeel(world, player);
 
     const dashMana = player.buildSnapshot?.itemBonuses.dashReloadMana ?? 0;
     if (dashMana > 0) world.restoreMana(dashMana, false);
@@ -159,10 +174,15 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
     const trackFactor = player.trackingActive ? 0.84 : 1.0;
     const chillFactor = player.freezeTimer > 0 ? 0.65 : 1.0;
     const commitFactor = (player.commitmentSlowTimer ?? 0) > 0 ? 0.8 : 1.0;
+    const medkitFactor = getMedkitMoveSpeedMultiplier(world, player.slot);
+    const exposedFactor = getMovementFeelRuntime(world, player.slot).dashExposed
+      ? MOVEMENT_FEEL.thirdDashRecoverySpeedMult
+      : 1.0;
     const rpgMove = player.buildSnapshot?.moveSpeedPct ?? player.rpgBonuses?.moveSpeedPct ?? 0;
     const relicSpeedMult = 1 + getExpandedRelicStats(player).moveSpeedPct + rpgMove;
-    const targetVx = snap.moveX * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor * commitFactor;
-    const targetVy = snap.moveY * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor * commitFactor;
+    const speedMult = relicSpeedMult * trackFactor * chillFactor * commitFactor * medkitFactor * exposedFactor;
+    const targetVx = snap.moveX * player.stats.moveSpeed * speedMult;
+    const targetVy = snap.moveY * player.stats.moveSpeed * speedMult;
     const step = stepMovementInertia(player.vx, player.vy, targetVx, targetVy, dt);
     player.vx = step.vx;
     player.vy = step.vy;

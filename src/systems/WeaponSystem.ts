@@ -19,7 +19,9 @@ import {
   tickSynergyCombatRuntime,
 } from './synergyCombatHooks';
 import { applyCoopSharedNetworkOnShot } from './coopSynergyAndRescue';
+import { stepHeavyCorpseCutHold } from './corpseRising';
 import { trackRecognizeInput } from './echoWavering';
+import { stepMedkitChannel } from './medkitSystem';
 import { consumeEmpoweredRound, tickActiveReload, triggerActiveReloadPress } from './activeReload';
 import { tickPlayerAmmo } from './ammo';
 import { ACT1_LAMP_AMBER_HEX, MUZZLE_WARM_WHITE_HEX } from '../data/visualPalette';
@@ -56,8 +58,19 @@ export function updateWeaponSystem(
 
   const snap = input.getSnapshot();
   const interactReserved = trackRecognizeInput(world, player, Boolean(snap.interactHeld));
+  const heavyCut = stepHeavyCorpseCutHold(world, player, Boolean(snap.interactHeld || snap.secondaryHeld), dt);
   const wantsFire = input.consumeFlickBuffer() || snap.primaryHeld;
-  tickCombatCommitmentAndParry(world, player, wantsFire, dt);
+  const abilityPressed = input.consumeAbilityBuffer();
+  const classSkillPressed = Boolean(input.consumeClassSkillBuffer?.());
+  const meleePressed = input.consumeMeleeBuffer();
+  const medkitStep = stepMedkitChannel(
+    world,
+    player,
+    Boolean(snap.medkitHeld),
+    wantsFire || abilityPressed || classSkillPressed || (meleePressed && !interactReserved),
+    dt,
+  );
+  tickCombatCommitmentAndParry(world, player, wantsFire && !medkitStep.state.channeling, dt);
   tickSynergyCombatRuntime(world, player, dt);
   const reloadState = tickActiveReload(world, player, dt);
 
@@ -73,14 +86,14 @@ export function updateWeaponSystem(
   }
 
   // Active Skill [C]
-  if (input.consumeAbilityBuffer()) {
+  if (abilityPressed) {
     const abBefore = player.abilityCooldownTimer;
     executeActiveAbility(world);
     if (player.abilityCooldownTimer > abBefore) onSynergyAbilityOrSkillUsed(world, player);
   }
 
   // Class Active Skill [Q]
-  if (input.consumeClassSkillBuffer?.()) {
+  if (classSkillPressed) {
     const ptr = input.getSnapshot().pointer;
     const csBefore = player.classSkillCooldownTimer ?? 0;
     executeClassActiveSkill(world, ptr.inside ? ptr.worldX : undefined, ptr.inside ? ptr.worldY : undefined);
@@ -88,7 +101,7 @@ export function updateWeaponSystem(
   }
 
   // Melee Sword Attack [RMB / E / F]
-  if (input.consumeMeleeBuffer() && !(interactReserved && snap.meleeFromInteract)) {
+  if (meleePressed && !(interactReserved && snap.meleeFromInteract) && !(heavyCut.targetId !== null && snap.meleeFromInteract)) {
     if (
       !world.isNearBonusAltar() &&
       !world.isNearGashapon() &&
@@ -107,7 +120,12 @@ export function updateWeaponSystem(
 
   const shotsBefore = world.shotsFired;
   const minProjId = world.runtime.nextEntityId;
-  if (!reloadState.active && !updateChargeAndBeamWeapons(world, activeMeta, snap, wantsFire, dt) && wantsFire) {
+  if (
+    !medkitStep.state.channeling &&
+    !reloadState.active &&
+    !updateChargeAndBeamWeapons(world, activeMeta, snap, wantsFire, dt) &&
+    wantsFire
+  ) {
     handlePrimaryWeaponFire(world, snap);
   }
   if (world.shotsFired > shotsBefore) {

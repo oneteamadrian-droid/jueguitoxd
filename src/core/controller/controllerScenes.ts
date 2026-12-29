@@ -68,7 +68,9 @@ export function sceneOnHubEntered(ctrl: GameController, state: ControllerState):
   const isDeathReturn = state.radio.pendingReturn?.trigger === 'hub_return_death';
   if (isDeathReturn) {
     ctrl.audio.setMusicState('paused', ctrl.world.room.biomeId, false);
-    return startScene(ctrl.world, 'post_death_wakeup', buildSceneEffects(ctrl, state));
+    const started = startScene(ctrl.world, 'post_death_wakeup', buildSceneEffects(ctrl, state));
+    if (started) ctrl.audio.playDeathRadioEcho?.();
+    return started;
   }
 
   if (shouldPlayOpeningScene(ctrl.world.netRole, getNarrativeMemory())) {

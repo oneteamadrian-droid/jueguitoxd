@@ -11,6 +11,7 @@ import {
   type AudioBusContext,
 } from '../engine/audio/audioUtils';
 import type { BiomeMusicProfile } from '../engine/audio/musicProfiles';
+import type { AudioDirectorSnapshot, AudioMusicState } from './audioStateDirector';
 
 export type AdaptiveMusicTier = 'exploration' | 'combat' | 'climax';
 
@@ -63,17 +64,23 @@ function makeLayerBus(baseBus: AudioBusContext, getGain: () => GainNode | null):
 export class AdaptiveMusicLayers {
   private ctx: AudioContext | null = null;
   private activeTier: AdaptiveMusicTier = 'exploration';
+  private directorSnapshot: AudioDirectorSnapshot | null = null;
   private readonly gains: Record<AdaptiveMusicTier, GainNode | null> = {
     exploration: null,
     combat: null,
     climax: null,
   };
+  private refugeGain: GainNode | null = null;
   private readonly fadeEndSec: Record<AdaptiveMusicTier, number> = {
     exploration: 0,
     combat: 0,
     climax: 0,
   };
+  private refugeFadeEndSec = 0;
+  private lastSquadPulseSec = -1;
+  private squadPulseIndex = 0;
   private readonly layerBuses: Record<AdaptiveMusicTier, AudioBusContext>;
+  private readonly refugeBus: AudioBusContext;
 
   constructor(baseBus: AudioBusContext) {
     this.layerBuses = {
@@ -81,10 +88,19 @@ export class AdaptiveMusicLayers {
       combat: makeLayerBus(baseBus, () => this.gains.combat),
       climax: makeLayerBus(baseBus, () => this.gains.climax),
     };
+    this.refugeBus = makeLayerBus(baseBus, () => this.refugeGain);
   }
 
   public get tier(): AdaptiveMusicTier {
     return this.activeTier;
+  }
+
+  public get musicState(): AudioMusicState | null {
+    return this.directorSnapshot?.state ?? null;
+  }
+
+  public get currentDirectorSnapshot(): AudioDirectorSnapshot | null {
+    return this.directorSnapshot;
   }
 
   public attach(ctx: AudioContext, musicGain: GainNode): void {
@@ -92,7 +108,8 @@ export class AdaptiveMusicLayers {
     this.dispose();
     this.ctx = ctx;
 
-    const initialTargets = ADAPTIVE_LAYER_TARGETS[this.activeTier];
+    const snap = this.directorSnapshot;
+    const initialTargets = snap ? snap.layers : ADAPTIVE_LAYER_TARGETS[this.activeTier];
     for (let i = 0; i < TIERS.length; i++) {
       const id = TIERS[i];
       const g = ctx.createGain();
@@ -101,36 +118,104 @@ export class AdaptiveMusicLayers {
       this.gains[id] = g;
       this.fadeEndSec[id] = 0;
     }
+
+    const rg = ctx.createGain();
+    rg.gain.value = snap ? snap.layers.refuge : 0;
+    rg.connect(musicGain);
+    this.refugeGain = rg;
+    this.refugeFadeEndSec = 0;
   }
 
   public setTier(next: AdaptiveMusicTier): void {
     if (this.activeTier === next) return;
     this.activeTier = next;
+    if (this.directorSnapshot !== null) return;
+    this.rampGains(ADAPTIVE_LAYER_TARGETS[next], 0, ADAPTIVE_MUSIC_FADE_SEC, false);
+  }
+
+  /** Applies a 6-state director snapshot (handles Sahri squad BPM, terror withdrawal, refuge motifs, and loss hard-cut). */
+  public applyDirectorSnapshot(snapshot: AudioDirectorSnapshot): void {
+    this.directorSnapshot = snapshot;
+    this.activeTier =
+      snapshot.state === 'horde'
+        ? 'climax'
+        : snapshot.state === 'squad'
+          ? 'combat'
+          : 'exploration';
+    if (snapshot.state !== 'squad') {
+      this.lastSquadPulseSec = -1;
+      this.squadPulseIndex = 0;
+    }
+    this.rampGains(snapshot.layers, snapshot.layers.refuge, snapshot.fadeSec, snapshot.hardCut);
+  }
+
+  /** Returns gain control to legacy 3-tier `setTier` transitions. */
+  public clearDirectorOverride(): void {
+    this.directorSnapshot = null;
+    this.lastSquadPulseSec = -1;
+    this.squadPulseIndex = 0;
+    this.rampGains(ADAPTIVE_LAYER_TARGETS[this.activeTier], 0, ADAPTIVE_MUSIC_FADE_SEC, false);
+  }
+
+  private rampGains(
+    targets: Readonly<Record<AdaptiveMusicTier, number>>,
+    refugeTarget: number,
+    fadeSec: number,
+    hardCut: boolean,
+  ): void {
     const ctx = this.ctx;
     if (!ctx) return;
 
     const now = ctx.currentTime;
-    const targets = ADAPTIVE_LAYER_TARGETS[next];
+    const dur = hardCut ? 0 : Math.max(0.02, fadeSec);
     for (let i = 0; i < TIERS.length; i++) {
       const id = TIERS[i];
       const node = this.gains[id];
       if (!node) continue;
-      const g = node.gain;
-      try {
-        g.cancelScheduledValues(now);
-        g.setValueAtTime(g.value, now);
-        g.linearRampToValueAtTime(targets[id], now + ADAPTIVE_MUSIC_FADE_SEC);
-      } catch {
-        // Ignore automation edge errors on closing contexts.
+      this.applyGainRamp(node.gain, targets[id], now, dur, hardCut);
+      this.fadeEndSec[id] = hardCut ? 0 : now + dur;
+    }
+    if (this.refugeGain) {
+      this.applyGainRamp(this.refugeGain.gain, refugeTarget, now, dur, hardCut);
+      this.refugeFadeEndSec = hardCut ? 0 : now + dur;
+    }
+  }
+
+  private applyGainRamp(
+    param: AudioParam,
+    target: number,
+    now: number,
+    dur: number,
+    hardCut: boolean,
+  ): void {
+    try {
+      param.cancelScheduledValues(now);
+      if (hardCut) {
+        param.setValueAtTime(target, now);
+      } else {
+        param.setValueAtTime(param.value, now);
+        param.linearRampToValueAtTime(target, now + dur);
       }
-      this.fadeEndSec[id] = now + ADAPTIVE_MUSIC_FADE_SEC;
+    } catch {
+      // Ignore automation edge errors on closing contexts.
     }
   }
 
   public isLayerAudible(layer: AdaptiveMusicTier): boolean {
-    if (ADAPTIVE_LAYER_TARGETS[this.activeTier][layer] > 0.001) return true;
+    if (this.directorSnapshot?.hardCut || this.directorSnapshot?.silenceActive) return false;
+    const target = this.directorSnapshot
+      ? this.directorSnapshot.layers[layer]
+      : ADAPTIVE_LAYER_TARGETS[this.activeTier][layer];
+    if (target > 0.001) return true;
     const ctx = this.ctx;
     return Boolean(ctx && ctx.currentTime < this.fadeEndSec[layer]);
+  }
+
+  public isRefugeAudible(): boolean {
+    if (this.directorSnapshot?.hardCut || this.directorSnapshot?.silenceActive) return false;
+    if ((this.directorSnapshot?.layers.refuge ?? 0) > 0.001) return true;
+    const ctx = this.ctx;
+    return Boolean(ctx && ctx.currentTime < this.refugeFadeEndSec);
   }
 
   public scheduleStep(
@@ -139,28 +224,45 @@ export class AdaptiveMusicLayers {
     bossLevel: 0 | 1 | 2 | 3,
   ): void {
     if (!this.ctx || !this.gains.exploration) return;
+    const snap = this.directorSnapshot;
+    if (snap && (snap.hardCut || snap.state === 'loss' || snap.silenceActive)) return;
+
     const s = step % 32;
     const barStep = s % 16;
     const scale = profile.scale;
     const root = scale[0];
 
+    if (snap && this.isRefugeAudible()) {
+      this.scheduleRefugeMotifStep(s, barStep, snap);
+    }
+
+    if (snap && snap.state === 'squad') {
+      this.scheduleSquadDryPercussion(snap);
+      if (this.isLayerAudible('exploration') && (s === 0 || s === 16)) {
+        playMusicPad(this.layerBuses.exploration, root, 1.8, 0.028, 420);
+      }
+      return;
+    }
+
+    const isTerror = snap?.state === 'terror';
     if (this.isLayerAudible('exploration')) {
       const bus = this.layerBuses.exploration;
+      const cutoffScale = isTerror ? 0.58 : 1;
       // Sanctuary / Room Cleared: brooding biome pad + sparse hypnotic bass + atmospheric pulse
       if (s === 0 || s === 16) {
         const chordShift = s === 16 ? 2 : 0;
         const [p0, p1] = profile.padIndices;
-        playMusicPad(bus, scale[(p0 + chordShift) % scale.length], 2.1, 0.045, 580);
-        playMusicPad(bus, scale[(p1 + chordShift) % scale.length], 2.1, 0.032, 740);
+        playMusicPad(bus, scale[(p0 + chordShift) % scale.length], 2.1, 0.045, 580 * cutoffScale);
+        playMusicPad(bus, scale[(p1 + chordShift) % scale.length], 2.1, 0.032, 740 * cutoffScale);
       }
       if (barStep === 0 || barStep === 8) {
-        playMusicTone(bus, root * 0.5, 0.4, 'sine', 0.04, root * 0.48, 200, false);
+        playMusicTone(bus, root * 0.5, 0.4, 'sine', 0.04, root * 0.48, 200 * cutoffScale, false);
       }
-      if (barStep % 4 === 0) {
+      if (!isTerror && barStep % 4 === 0) {
         const bassIdx = profile.bassPattern[barStep] % scale.length;
         playMusicTone(bus, scale[bassIdx] * 0.5, 0.24, 'triangle', 0.05, undefined, 360, false);
       }
-      if (barStep === 2 || barStep === 10 || barStep === 14) {
+      if (!isTerror && (barStep === 2 || barStep === 10 || barStep === 14)) {
         const note = scale[profile.arpPattern[barStep] % scale.length] * 2;
         playMusicTone(bus, note, 0.28, 'sine', 0.022, undefined, 1900, true);
       }
@@ -218,8 +320,9 @@ export class AdaptiveMusicLayers {
 
     if (this.isLayerAudible('climax')) {
       const bus = this.layerBuses.climax;
-      const p2 = bossLevel >= 2;
-      const p3 = bossLevel >= 3;
+      const effectiveBoss = snap?.state === 'horde' ? Math.max(bossLevel, 2) : bossLevel;
+      const p2 = effectiveBoss >= 2;
+      const p3 = effectiveBoss >= 3;
       // Upper tense arpeggio
       if (barStep % 2 === 0 || p2) {
         const mult = barStep % 4 === 0 ? 3 : 2;
@@ -249,6 +352,53 @@ export class AdaptiveMusicLayers {
     }
   }
 
+  /** Dry percussion locked to the Sahri squad breathing BPM (`squad` state). */
+  private scheduleSquadDryPercussion(snap: AudioDirectorSnapshot): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const pulseSec = (60 / Math.max(44, snap.sahriBpm)) * 0.5;
+    const now = ctx.currentTime;
+    if (this.lastSquadPulseSec >= 0 && now - this.lastSquadPulseSec < pulseSec * 0.85) return;
+    this.lastSquadPulseSec = now;
+
+    const bus = this.layerBuses.combat;
+    const phase = this.squadPulseIndex % 4;
+    this.squadPulseIndex += 1;
+
+    if (phase === 0) {
+      // Heavy dry skin thud on first breath beat
+      playMusicTone(bus, 108, 0.085, 'sine', 0.12, 42, 260, false);
+    } else if (phase === 1) {
+      // Paired double-breath dry rim tick
+      playMusicNoise(bus, 0.032, 0.048, 2200, false);
+      playMusicTone(bus, 310, 0.035, 'triangle', 0.04, 140, 900, false);
+    } else if (phase === 2) {
+      // Muted marching tom
+      playMusicTone(bus, 146, 0.07, 'triangle', 0.072, 74, 420, false);
+    } else {
+      // Crisp stick click closing the cadence
+      playMusicNoise(bus, 0.022, 0.036, 3600, false);
+    }
+  }
+
+  /** Warm, safe act-specific refuge chord motif (`refuge` state). */
+  private scheduleRefugeMotifStep(s: number, barStep: number, snap: AudioDirectorSnapshot): void {
+    const motif = snap.refugeMotif;
+    const bus = this.refugeBus;
+    const [n0, n1, n2, n3] = motif.chordHz;
+    if (s === 0) {
+      playMusicPad(bus, n0, 2.5, 0.048, motif.filterHz);
+      playMusicPad(bus, n1, 2.5, 0.036, motif.filterHz * 1.1);
+    } else if (s === 16) {
+      playMusicPad(bus, n1, 2.5, 0.042, motif.filterHz);
+      playMusicPad(bus, n2, 2.5, 0.034, motif.filterHz * 1.15);
+    }
+    if (barStep === 0 || barStep === 6 || barStep === 12) {
+      const pick = barStep === 0 ? n0 : barStep === 6 ? n2 : n3;
+      playMusicTone(bus, pick * 2, 0.42, 'sine', 0.022, undefined, motif.filterHz * 1.6, true);
+    }
+  }
+
   public dispose(): void {
     for (let i = 0; i < TIERS.length; i++) {
       const id = TIERS[i];
@@ -256,6 +406,11 @@ export class AdaptiveMusicLayers {
       this.gains[id] = null;
       this.fadeEndSec[id] = 0;
     }
+    try { this.refugeGain?.disconnect(); } catch { /* ignore */ }
+    this.refugeGain = null;
+    this.refugeFadeEndSec = 0;
+    this.lastSquadPulseSec = -1;
+    this.squadPulseIndex = 0;
     this.ctx = null;
   }
 }

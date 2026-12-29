@@ -1,4 +1,5 @@
 import type { GameController } from '../GameController';
+import type { DifficultyModeId } from '../../data/difficultyModes';
 import type { HitstopScale, ShakeScale } from '../../data/feel';
 import type { BloomQuality, GraphicsQualitySetting } from '../../data/visualPalette';
 import { emitHudNow, type ControllerState } from './controllerState';
@@ -66,5 +67,14 @@ export function setMusicVolume(ctrl: GameController, state: ControllerState, vol
 export function setSfxVolume(ctrl: GameController, state: ControllerState, volume: number): void {
   ctrl.world.setSfxVolume(volume);
   ctrl.audio.setSfxVolume(ctrl.world.sfxVolume);
+  emitHudNow(ctrl, state);
+}
+
+export function getDifficultyMode(ctrl: GameController): DifficultyModeId {
+  return ctrl.world.getDifficultyMode();
+}
+
+export function setDifficultyMode(ctrl: GameController, state: ControllerState, mode: DifficultyModeId): void {
+  ctrl.world.setDifficultyMode(mode);
   emitHudNow(ctrl, state);
 }

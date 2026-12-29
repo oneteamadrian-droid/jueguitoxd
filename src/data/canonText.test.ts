@@ -17,6 +17,7 @@ import { ACT1_ROLL_CALL_SCENE, MARAS_TABLE_OPENING_SCENE, POST_DEATH_WAKEUP_SCEN
 import { YHARA_TEXTS } from './yhara';
 import { ANUDADO_CALLOUTS } from './mareaRanks';
 import { DUEL_LINES } from './duelRoom';
+import { DIFFICULTY_MODE_LIST } from './difficultyModes';
 import { ACT1_STORY_PROMPTS, ACT1_STORY_TEXTS } from './act1StoryRooms';
 
 type Line = readonly [where: string, text: string];
@@ -49,6 +50,7 @@ const allText: Line[] = [
   ...strings('events', [NARRATIVE_EVENTS, REACTIVE_EVENTS]),
   ...strings('reyes_notebook', REYES_NOTEBOOK_PAGES),
   ...strings('yhara', YHARA_TEXTS),
+  ...strings('difficulty_modes', DIFFICULTY_MODE_LIST),
 ];
 
 const GENDERED_ADDRESS = /bienvenid[oa]s?|(?<!\p{L})(?:sol[oa] tú|tú sol[oa]|ven(?:\.\.\.)? sol[oa])(?!\p{L})/iu;

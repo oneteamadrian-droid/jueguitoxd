@@ -5,6 +5,7 @@ import { GameLoop } from '../engine/GameLoop';
 import type { MultiplayerClient, MultiplayerLobbyState } from '../engine/MultiplayerClient';
 import type { IncursionProfileId } from '../data/incursionProfiles';
 import type { CampaignActId, CampaignRouteStyleId } from '../data/campaignActs';
+import type { DifficultyModeId } from '../data/difficultyModes';
 import type { HitstopScale, ShakeScale } from '../data/feel';
 import type { BloomQuality, GraphicsQualitySetting } from '../data/visualPalette';
 import type { HubStationId, TrainingDummyMode } from './hub/cityHubState';
@@ -19,6 +20,7 @@ import {
   type MpNotice,
 } from './controller/controllerBootstrap';
 import * as coopClient from './controller/controllerCoopClient';
+import { bindReactiveCombatAudioEvents } from './controller/controllerAtmosphereBridge';
 import * as feedback from './controller/controllerFeedback';
 import { GameControllerBase } from './controller/GameControllerBase';
 import * as hubActions from './controller/controllerHubActions';
@@ -56,6 +58,7 @@ export class GameController extends GameControllerBase {
     this.camera.snapTo(this.world.room.width * 0.5, this.world.room.height * 0.5);
 
     feedback.bindAudioAndJuiceEvents(this, this.state);
+    bindReactiveCombatAudioEvents(this);
     radio.bindRadioCommEvents(this, this.state);
     saveActions.bindRunSaveEvents(this, this.state);
     saveActions.syncControllerProfileFromRpg(this, this.state);
@@ -241,6 +244,8 @@ export class GameController extends GameControllerBase {
   public setMasterVolume(volume: number): void { actions.setMasterVolume(this, this.state, volume); }
   public setMusicVolume(volume: number): void { actions.setMusicVolume(this, this.state, volume); }
   public setSfxVolume(volume: number): void { actions.setSfxVolume(this, this.state, volume); }
+  public getDifficultyMode(): DifficultyModeId { return actions.getDifficultyMode(this); }
+  public setDifficultyMode(mode: DifficultyModeId): void { actions.setDifficultyMode(this, this.state, mode); }
   public setShakeScale(scale: ShakeScale): void { actions.setShakeScale(this, this.state, scale); }
   public setHitstopScale(scale: HitstopScale): void { actions.setHitstopScale(this, this.state, scale); }
   public setLowQualityLighting(enabled: boolean): void { actions.setLowQualityLighting(this, this.state, enabled); }
