@@ -23,6 +23,15 @@ import { createDefaultNarrativeMemory, type NarrativeMemory } from '../narrative
 import { clearRunSuspendSave } from './runSaveStorage';
 import type { RunSaveStorageLike } from './runSaveTypes';
 import {
+  ensureLegacySlotMigration,
+  getActiveCampaignSlotId,
+  isSlottedStorage,
+  registerSlotCacheInvalidator,
+  resolveSlotKey,
+  SLOT_MIGRATION_FLAG_KEY,
+  type CampaignSlotId,
+} from './campaignSlots';
+import {
   ALL_WORLD_WAYPOINTS,
   createDefaultWorldSaveV2,
   HUB_WAYPOINT_ID,
@@ -62,11 +71,28 @@ const resolveStorage = (storage?: RunSaveStorageLike | null): RunSaveStorageLike
 
 let cachedWorldSave: WorldSaveV2 | null = null;
 
+function resolveWorldSaveTarget(
+  storage: RunSaveStorageLike | null | undefined,
+  store: RunSaveStorageLike,
+): { slotted: boolean; slotId: CampaignSlotId; key: string } {
+  const slotted = isSlottedStorage(storage, store);
+  if (slotted) {
+    ensureLegacySlotMigration(store);
+    const slotId = getActiveCampaignSlotId(store);
+    return { slotted: true, slotId, key: resolveSlotKey(WORLD_SAVE_STORAGE_KEY, slotId) };
+  }
+  return { slotted: false, slotId: 'slot-1', key: WORLD_SAVE_STORAGE_KEY };
+}
+
 export function clearWorldSaveV2(storage?: RunSaveStorageLike | null): void {
   const store = resolveStorage(storage);
   if (storage === undefined) cachedWorldSave = null;
   if (!store) return;
-  try { store.removeItem(WORLD_SAVE_STORAGE_KEY); } catch { /* ignore */ }
+  const target = resolveWorldSaveTarget(storage, store);
+  try {
+    store.removeItem(target.key);
+    if (target.slotted && target.slotId === 'slot-1') store.removeItem(WORLD_SAVE_STORAGE_KEY);
+  } catch { /* ignore */ }
 }
 
 export function saveWorldSaveV2(save: WorldSaveV2, storage?: RunSaveStorageLike | null): boolean {
@@ -75,14 +101,19 @@ export function saveWorldSaveV2(save: WorldSaveV2, storage?: RunSaveStorageLike 
   if (storage === undefined) cachedWorldSave = valid;
   const store = resolveStorage(storage);
   if (!store) return true;
-  try { store.setItem(WORLD_SAVE_STORAGE_KEY, JSON.stringify(valid)); return true; } catch { return false; }
+  const target = resolveWorldSaveTarget(storage, store);
+  try { store.setItem(target.key, JSON.stringify(valid)); return true; } catch { return false; }
 }
 
 export function loadWorldSaveV2(storage?: RunSaveStorageLike | null): WorldSaveV2 {
   const store = resolveStorage(storage);
   if (!store) return createDefaultWorldSaveV2();
   try {
-    const raw = store.getItem(WORLD_SAVE_STORAGE_KEY);
+    const target = resolveWorldSaveTarget(storage, store);
+    let raw = store.getItem(target.key);
+    if (raw === null && target.slotted && target.slotId === 'slot-1' && store.getItem(SLOT_MIGRATION_FLAG_KEY) !== '1') {
+      raw = store.getItem(WORLD_SAVE_STORAGE_KEY);
+    }
     return raw ? (validateWorldSaveV2(JSON.parse(raw)) ?? createDefaultWorldSaveV2()) : createDefaultWorldSaveV2();
   } catch { return createDefaultWorldSaveV2(); }
 }
@@ -111,6 +142,12 @@ export function updateNarrativeMemory(patch: Partial<NarrativeMemory>, storage?:
   updateCachedWorldSaveV2({ ...getCachedWorldSaveV2(storage), savedAt: Date.now(), narrativeMemory }, storage);
   return narrativeMemory;
 }
+
+export function invalidateWorldSaveV2Cache(): void {
+  cachedWorldSave = null;
+}
+
+registerSlotCacheInvalidator(invalidateWorldSaveV2Cache);
 
 export function resetWorldSaveV2CacheForTest(next?: WorldSaveV2 | null): void {
   cachedWorldSave = next ? (validateWorldSaveV2(next) ?? createDefaultWorldSaveV2()) : null;

@@ -40,6 +40,7 @@ import type { CoopAndBossVisualState } from './layers/coopAndBossLayer';
 import { disposeDramaticLightmapState } from './layers/dramaticLightingLayer';
 import { buildDynamicLightsSnapshot } from './layers/lightingLayer';
 import { clearLivingFloorRoomCache } from './layers/livingFloorSurfacesLayer';
+import { clearWorldRegionTileCache } from './layers/worldRegionTileCache';
 import type { SubBiomeAmbienceState } from './layers/subBiomeBanner';
 import type { SystemicWorldVisualState } from './layers/systemicWorldLayer';
 import type {
@@ -294,6 +295,7 @@ export class CanvasRenderer implements IGameRenderer {
     clearRoomArchitectureBakeCache();
     clearCityHubBakeCache();
     clearLivingFloorRoomCache();
+    clearWorldRegionTileCache();
     resetCombatPhysicsDebrisState(this.passState.combatPhysicsState);
     resetCombatCameraChoreography(this.passState.cameraChoreography);
     resetCameraMoodState(this.cameraMood);

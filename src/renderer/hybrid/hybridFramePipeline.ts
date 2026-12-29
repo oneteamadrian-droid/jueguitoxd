@@ -168,7 +168,7 @@ export class HybridFramePipeline {
     } = params;
     const me = world.getLocalPlayer();
     const isHub = phase === 'hub';
-    const native = this.worlds.show(deferredActive && webglReady && !isHub && !world.runtime.worldRegion);
+    const native = this.worlds.show(deferredActive && webglReady);
     const canvasStart = hybridNowMs();
     inner.setSurface?.(native?.begin() ?? null);
     inner.render(world, camera, pointer, phase, alpha, realDt);

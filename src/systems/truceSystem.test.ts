@@ -382,7 +382,7 @@ test('7. Shooting somebody who is leaving brings the fight back and keeps the fa
   clearRoom(world);
 });
 
-test('8. Early damage still counts for the rest, and with nobody left the scene waits for another run', () => {
+test('8. Early damage still counts for the rest, and fast-clearing all living Marea before Teru rises still triggers ceasefire via scout arrival', () => {
   const world = exitRoom('ALONE');
   toCeasefire(world);
   toClock(world, 1.0);
@@ -392,16 +392,33 @@ test('8. Early damage still counts for the rest, and with nobody left the scene 
   assert.equal(world.runtime.risingCorpses.length, 0);
   assert.equal(absorbTruceHit(world, ithe(world)), true);
 
-  const empty = exitRoom('EMPTY');
-  hurt(empty, soldiers(empty)[0]);
-  runUntil(empty, () => {
-    for (const e of soldiers(empty)) hurt(empty, e);
-    return truce(empty).phase !== 'beating';
+  // Fast-clear regression: kill every living Marea soldier (including wave-2 reinforcements) before Teru finishes rising.
+  freshSave();
+  const fastClear = exitRoom('FAST-CLEAR-TRUCE');
+  hurt(fastClear, soldiers(fastClear)[0]);
+  runUntil(fastClear, () => {
+    for (const e of soldiers(fastClear)) hurt(fastClear, e);
+    return truce(fastClear).phase !== 'beating';
   });
-  assert.equal(truce(empty).phase, 'done');
-  assert.ok(!empty.enemies.some(isTruceHeld));
-  assert.deepEqual(recorded(), []);
-  clearRoom(empty);
+
+  // Must NEVER silently abort to 'done'; Teru stays held in neck-gesture wait state while 2 trench-edge scouts telegraph in.
+  assert.equal(truce(fastClear).phase, 'ceasefire');
+  assert.ok(teru(fastClear));
+  assert.equal(teru(fastClear).truceHold?.gesture, 'neck');
+  assert.equal(truce(fastClear).itheEnemyId, null);
+  assert.equal(fastClear.encounter.pendingWaveTelegraphs?.length, 2);
+
+  // Scouts materialize, Ithe is bound immediately and held, and the full scene plays through to a canonical outcome.
+  runUntil(fastClear, () => truce(fastClear).itheEnemyId !== null, 3);
+  assert.equal(truce(fastClear).phase, 'ceasefire');
+  assert.ok(isTruceHeld(ithe(fastClear)));
+  assert.ok(soldiers(fastClear).length >= 2);
+  toEmbrace(fastClear);
+  shoot(fastClear, teru(fastClear));
+  tick(fastClear);
+  assert.deepEqual(recorded(), ['act1.truce.teru_shot']);
+  playMinute(fastClear);
+  clearRoom(fastClear);
 });
 
 test('9. Same seed and same inputs, same scene', () => {

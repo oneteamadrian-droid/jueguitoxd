@@ -8,16 +8,18 @@
  */
 import type { BiomePalette } from '../../core/config';
 import type { World } from '../../core/World';
-import {
-  REGION_CELL,
-  TERRAIN_SURFACE_BY_CODE,
-  type WorldRegionVisualState,
-} from '../../core/worldRegion/worldRegionTypes';
-import { getRegionCoverHp, getRegionSecretWallHits } from '../../systems/worldRegionCollision';
+import type { WorldRegionVisualState } from '../../core/worldRegion/worldRegionTypes';
 import { getActiveWorldRegion, isRegionGateUnlocked } from '../../systems/worldRegionRuntime';
-import { drawWorldRegionContactAO, drawWorldRegionDarkTile } from '../depth/hubAndRegionDeferredOverhaul';
 import type { DynamicLightCategory } from '../rendererContract';
 import type { PooledDynamicLightBuffer } from './lightingLayer';
+import {
+  clearWorldRegionTileCache,
+  drawWorldRegionStaticTilesDirect,
+  drawWorldRegionSurfaceShimmer,
+  getOrBakeWorldRegionSector,
+} from './worldRegionTileCache';
+
+export { clearWorldRegionTileCache };
 
 // Pre-allocated scratch buffers for zero-allocation camera-proximity light sorting
 const MAX_REGION_LIGHT_SCRATCH = 64;
@@ -157,24 +159,17 @@ export function drawWorldRegionSector(
 ): boolean {
   const active = getActiveWorldRegion(world);
   if (!active) return false;
-  const { sector, state } = active;
-  const ts = sector.tileSize;
+  const { region, sector, state } = active;
   const local = world.getLocalPlayer();
 
-  // 1. Dark-commercial 64x64 LDtk Terrain & sculpted 2.5D Collision cells (`1..7`) + grounded contact AO
-  for (let row = 0; row < sector.rows; row++) {
-    for (let col = 0; col < sector.cols; col++) {
-      const idx = row * sector.cols + col;
-      const x = col * ts;
-      const y = row * ts;
-      const surf = TERRAIN_SURFACE_BY_CODE[sector.terrainSurfaceGrid[idx]] ?? 'stone';
-      const rawCell = sector.collisionGrid[idx];
-      const coverHp = rawCell === REGION_CELL.COVER ? getRegionCoverHp(sector, state, col, row) : 0;
-      const secretHits = rawCell === REGION_CELL.SECRET_WALL ? getRegionSecretWallHits(sector, state, col, row) : 0;
-      drawWorldRegionDarkTile(ctx, col, row, x, y, ts, surf, rawCell, coverHp, secretHits, palette, pulseClock);
-    }
+  // 1. Cached static terrain + 2.5D collision + grounded contact AO (1 drawImage/frame) + live surface shimmer
+  const baked = getOrBakeWorldRegionSector(region.regionId, sector, state, palette);
+  if (baked) {
+    ctx.drawImage(baked.canvas, 0, 0);
+    drawWorldRegionSurfaceShimmer(ctx, baked, sector, pulseClock);
+  } else {
+    drawWorldRegionStaticTilesDirect(ctx, sector, state, palette, pulseClock);
   }
-  drawWorldRegionContactAO(ctx, sector, state);
 
   // 2. EncounterZone boundary highlight when active
   for (let i = 0; i < sector.encounterZones.length; i++) {

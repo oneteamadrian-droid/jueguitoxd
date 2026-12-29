@@ -6,6 +6,7 @@ import type { BossArchetypeId, BossAttackKind } from '../../../data/bosses';
 import { abyssArchitectPatterns, type AbyssArchitectAttack } from './abyssArchitectPatterns';
 import { ashenTyrantPatterns, type AshenTyrantAttack } from './ashenTyrantPatterns';
 import { blightMatriarchPatterns, type BlightMatriarchAttack } from './blightMatriarchPatterns';
+import { breachForemanPatterns, type BreachForemanAttack } from './breachForemanPatterns';
 import type {
   BossActiveContext,
   BossPatternModule,
@@ -34,7 +35,8 @@ type CoveredBossAttacks =
   | CinderSeraphAttack
   | AshenTyrantAttack
   | MithrixColossusAttack
-  | BlightMatriarchAttack;
+  | BlightMatriarchAttack
+  | BreachForemanAttack;
 
 // Compile-time exhaustiveness guard: fails tsc if any BossAttackKind is not covered by a module.
 type AssertAllBossAttacksCovered = Exclude<BossAttackKind, CoveredBossAttacks> extends never ? true : never;
@@ -54,4 +56,5 @@ export const BOSS_PATTERN_REGISTRY: Readonly<Record<BossArchetypeId, BossPattern
     ashen_tyrant: ashenTyrantPatterns,
     mithrix_colossus: mithrixColossusPatterns,
     blight_matriarch: blightMatriarchPatterns,
+    breach_foreman: breachForemanPatterns,
   });

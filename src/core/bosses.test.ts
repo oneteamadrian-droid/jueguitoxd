@@ -51,9 +51,9 @@ function createArenaWorld(seed: string, roomNumber = 15): { world: World; input:
   return { world, input: new InputManager() };
 }
 
-test('Boss catalog defines 5 primary biome bosses + 6 Phase 4.5 bosses (11 total) with [0.66, 0.33] thresholds and taunts', () => {
+test('Boss catalog defines 5 primary biome bosses + 7 extra bosses (12 total) with [0.66, 0.33] thresholds and taunts', () => {
   assert.equal(PRIMARY_BIOME_BOSSES.length, 5);
-  assert.equal(BOSS_CATALOG.length, 11);
+  assert.equal(BOSS_CATALOG.length, 12);
   assert.equal(BIOME_PALETTES.length, 5);
 
   const expectedIds: BossArchetypeId[] = [

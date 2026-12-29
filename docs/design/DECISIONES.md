@@ -106,3 +106,17 @@ Nada se borra sin aprobación. Las reliquias, runas y recetas guardan ids en las
 | Tema | Decisión del dueño |
 | --- | --- |
 | Quién fusiona | El relevo fusiona sus PR cuando el CI está en verde. Los agentes nunca fusionan ni empujan a `main` |
+
+## Decisión del 29 de diciembre de 2026: Mega-hito 25–40+ h y Acto 1
+
+| Tema | Decisión del dueño |
+| --- | --- |
+| Duración y rejugabilidad | ~14–16 h una vuelta densa + 25–40+ h reales entre las 3 rutas divergentes (La Línea, La Orilla, El Umbral), 5 finales, 18+ Nombres, arcos de Amarra y Ensayos de la Grieta |
+| Estructura del Acto 1 | Un solo Bastión Quebrado conectado (4 hitos LDtk + 2 refugios + atajos + tramos variables + frente vivo); botones paralelos del Hub retirados y absorbidos en campaña y Ensayos |
+| Escuadra del Acto 1 | Escuadra completa del Acto 1 (Reyes + Ilsa + Teo); Reyes cae en la Tregua, el jugador elige quién sale de cada refugio y quién queda en la Compuerta |
+| Limpieza tonal del Acto 1 | Fuera Gashapon, Juramento genérico del Acto 1 y barra arcade del Hub; 100 % de reliquias, armas, runas y sinergias conservadas en talleres diegéticos |
+| Cuatro mecánicas de inmersión | Aprobadas: Memoria del Barro (radio + marcas del asedio), Oído en la Puerta, corte con latido 4,11 s en Reyes/Nombres y memoria silenciosa de armas |
+| Combate híbrido-agresivo | Botiquín manual lento y expuesto (aliado cubre) como cura principal + goteo mínimo de vida en remates/parry + aguante y exposición en el 3.er dash + miedo somático de Tres + 3 niveles de dificultad |
+| Audio reactivo | Audio reactivo completo de 6 estados + tope de 2 silencios por acto en WebAudio avanzado |
+| Hoja de ruta y cooperativo | Cooperativo narrativo del Acto 1 inmediatamente tras cerrar Fase 1 (PR 6); encadenar Fase 1 (PR 1–5) y Fases 2–6 (Actos 2–5, 3 Rutas, 5 Finales, Ensayos) en PRs apilados sin pausa |
+

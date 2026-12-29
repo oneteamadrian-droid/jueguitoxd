@@ -28,6 +28,14 @@ import {
   sanitizeUnlockedForgeRecipes,
 } from './blacksmithCrafting';
 import { sanitizeCampaignProfileExtensions } from './campaignMapGenerator';
+import {
+  ensureLegacySlotMigration,
+  getActiveCampaignSlotId,
+  isSlottedStorage,
+  registerSlotCacheInvalidator,
+  resolveSlotKey,
+  SLOT_MIGRATION_FLAG_KEY,
+} from '../save/campaignSlots';
 
 export const RPG_PROFILE_STORAGE_KEY_V4 = 'jueguitoxd.rpg.profile.v4';
 export const RPG_PROFILE_STORAGE_KEY_V3 = 'jueguitoxd.rpg.profile.v3';
@@ -228,33 +236,49 @@ export function sanitizeRpgProfile(raw: unknown): RpgProfileV4 {
 
 /**
  * Loads `RpgProfileV4` from storage (default: browser `localStorage`).
- * Automatically migrates v3 -> v4, v2 -> v3 -> v4, or v1 -> v2 -> v3 -> v4 cleanly without data loss.
+ * Routes through the active campaign slot when slotted persistence is enabled,
+ * and automatically migrates v3 -> v4, v2 -> v3 -> v4, or v1 -> v2 -> v3 -> v4 cleanly without data loss.
  */
 export function loadRpgProfile(storage?: StorageLike | null): RpgProfileV4 {
   const store = storage === undefined ? getBrowserStorage() : storage;
   if (!store) return createEmptyRpgProfile();
   try {
-    const rawV4 = store.getItem(RPG_PROFILE_STORAGE_KEY_V4);
+    const slotted = isSlottedStorage(storage, store);
+    if (slotted) ensureLegacySlotMigration(store);
+    const slotId = slotted ? getActiveCampaignSlotId(store) : 'slot-1';
+    const v4Key = slotted ? resolveSlotKey(RPG_PROFILE_STORAGE_KEY_V4, slotId) : RPG_PROFILE_STORAGE_KEY_V4;
+    const allowLegacyDirect = !slotted || (slotId === 'slot-1' && store.getItem(SLOT_MIGRATION_FLAG_KEY) !== '1');
+
+    const rawV4 = store.getItem(v4Key) ?? (slotted && allowLegacyDirect ? store.getItem(RPG_PROFILE_STORAGE_KEY_V4) : null);
     if (rawV4) {
       return sanitizeRpgProfile(JSON.parse(rawV4));
     }
-    const rawV3 = store.getItem(RPG_PROFILE_STORAGE_KEY_V3);
-    if (rawV3) {
-      const migrated = migrateProfileV3ToV4(JSON.parse(rawV3));
-      try { store.setItem(RPG_PROFILE_STORAGE_KEY_V4, JSON.stringify(migrated)); } catch { /* ignore */ }
-      return migrated;
-    }
-    const rawV2 = store.getItem(RPG_PROFILE_STORAGE_KEY_V2);
-    if (rawV2) {
-      const migrated = migrateProfileV3ToV4(migrateProfileV2ToV3(JSON.parse(rawV2)));
-      try { store.setItem(RPG_PROFILE_STORAGE_KEY_V4, JSON.stringify(migrated)); } catch { /* ignore */ }
-      return migrated;
-    }
-    const rawV1 = store.getItem(LEGACY_PROFILE_STORAGE_KEY_V1);
-    if (rawV1) {
-      const migrated = migrateProfileV3ToV4(migrateProfileV2ToV3(migrateProfileV1ToV2(JSON.parse(rawV1))));
-      try { store.setItem(RPG_PROFILE_STORAGE_KEY_V4, JSON.stringify(migrated)); } catch { /* ignore */ }
-      return migrated;
+
+    if (!slotted || slotId === 'slot-1') {
+      const rawV3 =
+        (slotted ? store.getItem(resolveSlotKey(RPG_PROFILE_STORAGE_KEY_V3, 'slot-1')) : null) ??
+        (allowLegacyDirect ? store.getItem(RPG_PROFILE_STORAGE_KEY_V3) : null);
+      if (rawV3) {
+        const migrated = migrateProfileV3ToV4(JSON.parse(rawV3));
+        try { store.setItem(v4Key, JSON.stringify(migrated)); } catch { /* ignore */ }
+        return migrated;
+      }
+      const rawV2 =
+        (slotted ? store.getItem(resolveSlotKey(RPG_PROFILE_STORAGE_KEY_V2, 'slot-1')) : null) ??
+        (allowLegacyDirect ? store.getItem(RPG_PROFILE_STORAGE_KEY_V2) : null);
+      if (rawV2) {
+        const migrated = migrateProfileV3ToV4(migrateProfileV2ToV3(JSON.parse(rawV2)));
+        try { store.setItem(v4Key, JSON.stringify(migrated)); } catch { /* ignore */ }
+        return migrated;
+      }
+      const rawV1 =
+        (slotted ? store.getItem(resolveSlotKey(LEGACY_PROFILE_STORAGE_KEY_V1, 'slot-1')) : null) ??
+        (allowLegacyDirect ? store.getItem(LEGACY_PROFILE_STORAGE_KEY_V1) : null);
+      if (rawV1) {
+        const migrated = migrateProfileV3ToV4(migrateProfileV2ToV3(migrateProfileV1ToV2(JSON.parse(rawV1))));
+        try { store.setItem(v4Key, JSON.stringify(migrated)); } catch { /* ignore */ }
+        return migrated;
+      }
     }
     return createEmptyRpgProfile();
   } catch {
@@ -265,8 +289,13 @@ export function loadRpgProfile(storage?: StorageLike | null): RpgProfileV4 {
 export function saveRpgProfile(profile: RpgProfileV4, storage?: StorageLike | null): void {
   const store = storage === undefined ? getBrowserStorage() : storage;
   if (!store) return;
+  const slotted = isSlottedStorage(storage, store);
+  if (slotted) ensureLegacySlotMigration(store);
+  const key = slotted
+    ? resolveSlotKey(RPG_PROFILE_STORAGE_KEY_V4, getActiveCampaignSlotId(store))
+    : RPG_PROFILE_STORAGE_KEY_V4;
   try {
-    store.setItem(RPG_PROFILE_STORAGE_KEY_V4, JSON.stringify(profile));
+    store.setItem(key, JSON.stringify(profile));
   } catch {
     /* quota or privacy restriction */
   }
@@ -301,6 +330,12 @@ export function updateCachedRpgProfile(next: RpgProfileV4): RpgProfileV4 {
   saveRpgProfile(cachedRpgProfile);
   return cloneRpgProfile(cachedRpgProfile);
 }
+
+export function invalidateRpgProfileCache(): void {
+  cachedRpgProfile = null;
+}
+
+registerSlotCacheInvalidator(invalidateRpgProfileCache);
 
 export function resetRpgProfileCacheForTest(seedProfile?: RpgProfileV4): void {
   cachedRpgProfile = seedProfile ? sanitizeRpgProfile(seedProfile) : createEmptyRpgProfile();
