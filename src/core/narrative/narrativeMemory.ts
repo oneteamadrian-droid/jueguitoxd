@@ -2,6 +2,29 @@
  * Lightweight cross-run memory stored inside `WorldSaveV2.narrativeMemory`.
  * Saves written before this field existed load with the defaults below.
  */
+import type { WeaponId } from '../types';
+
+export interface WeaponMemoryEntry {
+  landmarks: string[];
+  witnessed: string[];
+}
+
+export type WeaponMemoryMap = Partial<Record<WeaponId, WeaponMemoryEntry>>;
+
+const WEAPON_ID_REGISTRY: Readonly<Record<WeaponId, true>> = {
+  flick: true, sniper: true, rocket: true, shotgun: true, plasma: true, stinger: true,
+  sawblade: true, flamethrower: true, cryo_bow: true, acid_lobber: true, chakram: true,
+  tesla_staff: true, beam_laser: true, railgun: true, reaper_scythe: true, singularity: true,
+  turret_pod: true, blood_siphon: true, brimstone_eye: true, prism_matrix: true, hive_launcher: true,
+  clockwork_bomb: true, void_harvester: true, gauss_repeater: true, sacrificial_chalice: true,
+  rust_cleaver: true, voltaic_katana: true, furnace_hammer: true, cryo_halberd: true,
+  plague_claws: true, astral_lance: true, abyssal_whip: true,
+};
+
+export function isKnownWeaponId(raw: string): raw is WeaponId {
+  return Object.prototype.hasOwnProperty.call(WEAPON_ID_REGISTRY, raw);
+}
+
 export type CopiedPlayerHabit =
   | 'flank_left'
   | 'flank_right'
@@ -53,6 +76,8 @@ export interface NarrativeMemory {
   notebookPagesRead: number;
   /** Single rotating dominant combat habit copied by Levantados on death (replaces prior, never accumulates). */
   copiedHabit?: CopiedPlayerHabit | null;
+  /** Silent per-weapon history (landmarks passed & key Act moments witnessed while equipped). Optional for legacy saves. */
+  weaponMemory?: WeaponMemoryMap;
 }
 
 export function createDefaultNarrativeMemory(): NarrativeMemory {
@@ -82,9 +107,26 @@ const stringList = (v: unknown): string[] =>
     ? [...new Set(v.filter((id): id is string => typeof id === 'string' && id.trim().length > 0))]
     : [];
 
+function sanitizeWeaponMemory(raw: unknown): WeaponMemoryMap | undefined {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return undefined;
+  const clean: WeaponMemoryMap = {};
+  let countEntries = 0;
+  for (const [key, val] of Object.entries(raw)) {
+    if (!isKnownWeaponId(key) || typeof val !== 'object' || val === null || Array.isArray(val)) continue;
+    const entry = val as Partial<Record<keyof WeaponMemoryEntry, unknown>>;
+    const landmarks = stringList(entry.landmarks);
+    const witnessed = stringList(entry.witnessed);
+    if (landmarks.length === 0 && witnessed.length === 0) continue;
+    clean[key] = { landmarks, witnessed };
+    countEntries += 1;
+  }
+  return countEntries > 0 ? clean : undefined;
+}
+
 export function sanitizeNarrativeMemory(raw: unknown): NarrativeMemory {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return createDefaultNarrativeMemory();
   const r = raw as Partial<Record<keyof NarrativeMemory, unknown>>;
+  const weaponMemory = sanitizeWeaponMemory(r.weaponMemory);
   return {
     seenCommsIds: stringList(r.seenCommsIds),
     lastDeathCause: typeof r.lastDeathCause === 'string' && r.lastDeathCause.length > 0 ? r.lastDeathCause : null,
@@ -101,5 +143,6 @@ export function sanitizeNarrativeMemory(raw: unknown): NarrativeMemory {
     notebookOutings: count(r.notebookOutings),
     notebookPagesRead: count(r.notebookPagesRead),
     ...(isCopiedPlayerHabit(r.copiedHabit) ? { copiedHabit: r.copiedHabit } : {}),
+    ...(weaponMemory ? { weaponMemory } : {}),
   };
 }

@@ -21,6 +21,7 @@ import {
 } from './controller/controllerBootstrap';
 import * as coopClient from './controller/controllerCoopClient';
 import { bindReactiveCombatAudioEvents } from './controller/controllerAtmosphereBridge';
+import { bindWeaponMemoryEvents } from './controller/controllerWeaponMemoryBridge';
 import * as feedback from './controller/controllerFeedback';
 import { GameControllerBase } from './controller/GameControllerBase';
 import * as hubActions from './controller/controllerHubActions';
@@ -59,6 +60,7 @@ export class GameController extends GameControllerBase {
 
     feedback.bindAudioAndJuiceEvents(this, this.state);
     bindReactiveCombatAudioEvents(this);
+    bindWeaponMemoryEvents(this);
     radio.bindRadioCommEvents(this, this.state);
     saveActions.bindRunSaveEvents(this, this.state);
     saveActions.syncControllerProfileFromRpg(this, this.state);

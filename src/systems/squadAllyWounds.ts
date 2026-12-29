@@ -12,7 +12,8 @@ import type { CombatPresentationFxType, EnemyEntity, PlayerEntity } from '../cor
 import type { World } from '../core/World';
 import { SQUAD_ALLY_WOUND_RULES as RULES } from '../data/squadAllies';
 import { createPlayer } from '../entities/Player';
-import type { SquadAllyEntity, SquadAllyRunState } from './squadAllyTypes';
+import type { SquadAllyEntity, SquadAllyId, SquadAllyRunState, SquadAllyWound } from './squadAllyTypes';
+import { createSquadAllyWound } from './squadAllyTypes';
 
 const TIMER_EPSILON = 1e-6;
 
@@ -206,6 +207,55 @@ export function refillSquadAllyForRoom(world: World): void {
   if (world.netRole === 'client' || !st?.activeAlly) return;
   if (st.wound.state === 'wounded') standUp(world, st);
   else if (st.wound.state === 'active') Object.assign(st.wound, { aguante: RULES.maxAguante, invulnTimer: 0 });
+}
+
+/** Returns the wound state for either the point ally or the non-point (overwatch) ally. */
+export function getSquadAllyWound(world: World, allyId: SquadAllyId): SquadAllyWound | null {
+  const st = world.runtime.squadAlly;
+  if (!st) return null;
+  if (st.assignedAllyId === allyId) return st.wound;
+  if (st.overwatchAllyId === allyId) return st.overwatchWound ?? null;
+  return null;
+}
+
+/** True when `allyId` has retired for this run, whether walking point or holding overwatch. */
+export function isSquadAllyRetired(world: World, allyId: SquadAllyId): boolean {
+  return getSquadAllyWound(world, allyId)?.state === 'retired';
+}
+
+/**
+ * Retires either the active point ally or the non-point overwatch ally for the rest of the run
+ * and schedules their bandage for the next run. Never kills an ally.
+ */
+export function retireSquadAlly(
+  world: World,
+  allyId: SquadAllyId,
+  storage?: RunSaveStorageLike | null,
+): boolean {
+  const st = world.runtime.squadAlly;
+  if (world.netRole === 'client' || !st) return false;
+  if (st.assignedAllyId === allyId) {
+    if (st.wound.state === 'retired') return false;
+    const ally = st.activeAlly;
+    Object.assign(st.wound, { state: 'retired', aguante: 0, invulnTimer: 0, retireTimer: 0, coverProgress: 0, coverBlockedBySlot: {} });
+    st.activeAlly = null;
+    st.decisionPromptPending = false;
+    const { bandagedAllies } = getNarrativeMemory(storage);
+    if (!bandagedAllies.includes(allyId)) updateNarrativeMemory({ bandagedAllies: [...bandagedAllies, allyId] }, storage);
+    if (ally) present(world, 'ally_retired', ally);
+    world.bus.emit('squadAllyWound', { allyId, cue: 'retired' });
+    return true;
+  }
+  if (st.overwatchAllyId === allyId) {
+    const wound = (st.overwatchWound ??= createSquadAllyWound(getNarrativeMemory(storage).bandagedAllies.includes(allyId)));
+    if (wound.state === 'retired') return false;
+    Object.assign(wound, { state: 'retired', aguante: 0, invulnTimer: 0, retireTimer: 0, coverProgress: 0, coverBlockedBySlot: {} });
+    const { bandagedAllies } = getNarrativeMemory(storage);
+    if (!bandagedAllies.includes(allyId)) updateNarrativeMemory({ bandagedAllies: [...bandagedAllies, allyId] }, storage);
+    world.bus.emit('squadAllyWound', { allyId, cue: 'retired' });
+    return true;
+  }
+  return false;
 }
 
 /**

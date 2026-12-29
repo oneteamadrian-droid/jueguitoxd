@@ -87,8 +87,14 @@ function isTeoRetiredOrSacrificed(world: World, storage?: RunSaveStorageLike | n
   const memory = getNarrativeMemory(storage);
   if (memory.fallenAllies.includes('teo')) return true;
   const squad = world.runtime.squadAlly;
-  if (!squad || squad.assignedAllyId !== 'teo') return false;
-  return squad.decision === 'sacrificed' || squad.wound.state === 'retired';
+  if (!squad) return false;
+  if (squad.assignedAllyId === 'teo') {
+    return squad.decision === 'sacrificed' || squad.wound.state === 'retired';
+  }
+  if (squad.overwatchAllyId === 'teo') {
+    return squad.overwatchWound?.state === 'retired';
+  }
+  return false;
 }
 
 function findFreeAttachmentSlots(

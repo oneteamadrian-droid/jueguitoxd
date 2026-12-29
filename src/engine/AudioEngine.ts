@@ -16,10 +16,12 @@ import {
   createConcreteImpulseBuffer,
   playAmarraBell as playAmarraBellSynth,
   playBreathCue as playBreathCueSynth,
+  playDoorAmbienceCue as playDoorAmbienceCueSynth,
   playMedkitChannelCue as playMedkitChannelCueSynth,
   playMuffledDeathRadioEcho,
   playReversedRainPulse as playReversedRainPulseSynth,
   type BreathCueKind,
+  type DoorAmbienceCueKind,
 } from '../audio/bastionAudioSynth';
 import {
   playComboChainChimeSfx,
@@ -87,7 +89,7 @@ import {
   playWeaponSwitchSfx,
 } from './audio/sfxWeapons';
 
-export type { MusicMode, AudioMusicState, AudioActId, BreathCueKind, CombatEchoEventKind, DeathRadioEchoClip };
+export type { MusicMode, AudioMusicState, AudioActId, BreathCueKind, DoorAmbienceCueKind, CombatEchoEventKind, DeathRadioEchoClip };
 
 /**
  * Rich procedural Web Audio engine:
@@ -435,5 +437,8 @@ export class AudioEngine extends AudioEngineCore {
   }
   public playMedkitChannelCue(): boolean {
     return this.playBastionCue('player', 'medkit_channel', playMedkitChannelCueSynth);
+  }
+  public playDoorAmbienceCue(kind: DoorAmbienceCueKind): boolean {
+    return this.playBastionCue('ambient', `door_${kind}`, (ctx, dest, now) => playDoorAmbienceCueSynth(ctx, dest, now, kind));
   }
 }
