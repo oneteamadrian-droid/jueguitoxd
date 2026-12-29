@@ -13,11 +13,16 @@ import { getCityHubState, type CityHubState } from '../../core/hub/cityHubState'
 import type { World } from '../../core/World';
 import { hasUnreadPage } from '../../core/narrative/reyesNotebook';
 import { getNarrativeMemory } from '../../core/save/worldSaveStore';
-import { compactActorY, compactAround } from '../atlas/compactActor';
 import { warmRoster } from '../atlas/warmFigures';
+import { drawHubResidentFigure } from '../figures/hubResidents';
 import { drawBrun } from '../layers/act1RoomsLayer';
 import { drawSinglePlayer } from '../layers/actorsLayer';
 import { lerp } from '../layers/drawUtils';
+import {
+  deriveAmarraVisualPropsFromMemory,
+  drawAmarraLivingProps,
+  type AmarraVisualProps,
+} from './amarraPropsLayer';
 import { drawHubStation25D } from './cityHubStations25D';
 import {
   computeActorFootY,
@@ -172,11 +177,19 @@ const BRUN_AT_HOME = { x: 420, y: 185 } as const;
 const HUB_NPC_FOOT_Y = 13;
 
 /** Builds deterministic Y-sorted queue for City-Hub (columns, stations, trophies, NPCs, players). */
-export function buildCityHubYSortQueue(world: World, hub: CityHubState, alpha: number, clock: number): YSortableItem[] {
+export function buildCityHubYSortQueue(
+  world: World,
+  hub: CityHubState,
+  alpha: number,
+  clock: number,
+  livingProps?: AmarraVisualProps,
+): YSortableItem[] {
   const queue: YSortableItem[] = [];
   const localNear = hub.nearStationBySlot[world.localSlot] ?? null;
+  const localPlayer = world.players[world.localSlot] ?? world.players[0] ?? null;
   const activeContracts = world.rpgProfile.activeContracts ?? [];
   const claimable = activeContracts.filter((c) => c.completed && !c.claimed).length;
+  const visualProps = livingProps ?? deriveAmarraVisualPropsFromMemory(getNarrativeMemory(), localPlayer);
 
   hub.obstacles.forEach((ob, idx) => {
     const occ = isAnyPlayerBehindBox(world, ob, DEPTH_25D.hubColumnExtrudeH);
@@ -226,7 +239,7 @@ export function buildCityHubYSortQueue(world: World, hub: CityHubState, alpha: n
     });
   });
 
-  if (getNarrativeMemory().facts.includes('act1.brun.saved')) {
+  if (visualProps.brunState === 'desk' || getNarrativeMemory().facts.includes('act1.brun.saved')) {
     queue.push({
       footY: BRUN_AT_HOME.y + 13,
       subLayer: SORT_SUBLAYER.actor,
@@ -248,33 +261,23 @@ export function buildCityHubYSortQueue(world: World, hub: CityHubState, alpha: n
   }
 
   hub.npcs.forEach((npc, idx) => {
+    const nearNpc =
+      localNear === npc.stationId ||
+      (localPlayer !== null && Math.hypot(localPlayer.x - npc.x, localPlayer.y - npc.y) <= 78);
+    const lookX = nearNpc && localPlayer ? localPlayer.x : hub.spawnPoint.x;
+    const facing = lookX >= npc.x ? 0 : Math.PI;
     queue.push({
       footY: npc.y + HUB_NPC_FOOT_Y,
       subLayer: SORT_SUBLAYER.actor,
       stableId: 400 + idx,
       draw: (ctx) => {
-        const z = 3 + Math.sin(clock * 2.8 + idx * 1.3) * 2.2;
-        ctx.save();
-        drawAnchoredShadow(ctx, npc.x, npc.y + HUB_NPC_FOOT_Y, 14, 6, z, 0.68);
-        ctx.save();
-        compactAround(ctx, npc.x, npc.y + HUB_NPC_FOOT_Y - z);
-        ctx.fillStyle = '#181b24';
-        ctx.strokeStyle = npc.accentColor;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(npc.x, npc.y - z, 13, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = npc.accentColor;
-        ctx.font = 'bold 11px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(npc.glyph, npc.x, npc.y + 4 - z);
-        ctx.restore();
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#d6d3cb';
-        ctx.font = 'bold 9px monospace';
-        ctx.fillText(npc.name.split(' ').pop() ?? npc.name, npc.x, npc.y + compactActorY(-13, HUB_NPC_FOOT_Y) - 5 - z);
-        ctx.restore();
+        drawHubResidentFigure(ctx, npc.id, npc.x, npc.y, clock + idx * 0.41, {
+          facing,
+          near: nearNpc,
+          accentColor: npc.accentColor,
+          label: npc.name.split(' ').pop() ?? npc.name,
+          withSuitcases: npc.id === 'npc_seren' ? visualProps.serenArrivedWithSuitcases !== false : undefined,
+        });
       },
     });
   });
@@ -293,18 +296,22 @@ export function buildCityHubYSortQueue(world: World, hub: CityHubState, alpha: n
   return sortYQueue(queue);
 }
 
-/** Full 2.5D City-Hub render pass (baked citadel, lighting/shafts, Y-sorted actors/stations, motes). */
+/** Full 2.5D City-Hub render pass (baked citadel, living Amarra props, lighting/shafts, Y-sorted actors/stations, motes). */
 export function drawCityHubWorld25D(
   ctx: CanvasRenderingContext2D,
   world: World,
   alpha: number,
   clock: number,
+  livingProps?: AmarraVisualProps,
 ): void {
   const hub = getCityHubState(world);
   if (!hub) return;
+  const localPlayer = world.players[world.localSlot] ?? world.players[0] ?? null;
+  const visualProps = livingProps ?? deriveAmarraVisualPropsFromMemory(getNarrativeMemory(), localPlayer);
   drawBakedCitadelBase(ctx, hub);
   drawHubAtmosphereAndBanners(ctx, hub, clock);
-  const queue = buildCityHubYSortQueue(world, hub, alpha, clock);
+  drawAmarraLivingProps(ctx, visualProps, clock);
+  const queue = buildCityHubYSortQueue(world, hub, alpha, clock, visualProps);
   for (let i = 0; i < queue.length; i++) queue[i].draw(ctx);
   warmRoster();
 
