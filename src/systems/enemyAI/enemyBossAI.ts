@@ -23,6 +23,12 @@ import {
   onCentinelaPhase1Start,
   updateCentinelaNarrativeAI,
 } from './bosses/centinelaNarrativeAI';
+import {
+  isOlmedoInDefeatThreshold,
+  onOlmedoPhase1Start,
+  onOlmedoPhaseChange,
+  updateOlmedoNarrativeAI,
+} from './bosses/olmedoNarrativeAI';
 
 function clearHostileProjectilesNearBoss(world: World, e: EnemyEntity, radius: number): void {
   const rSq = radius * radius;
@@ -105,6 +111,8 @@ function enterBossPhase(
   if (cfg.id === 'iron_warden') {
     if (nextPhase === 2) initCentinelaPhase2(world, e);
     else if (nextPhase === 3) initCentinelaPhase3(world, e);
+  } else if (cfg.id === 'sigil_oracle') {
+    onOlmedoPhaseChange(world, e, nextPhase);
   }
 
   world.bus.emit('bossPhaseChanged', {
@@ -190,6 +198,16 @@ export function updateBossAI(
     if (!ambientOnly) {
       if (e.bossPhase === 1) onCentinelaPhase1Start(world, e);
       if (updateCentinelaNarrativeAI(world, e, player, dt)) return;
+    }
+  } else if (cfg.id === 'sigil_oracle') {
+    if (isOlmedoInDefeatThreshold(world, e)) {
+      e.vx = 0;
+      e.vy = 0;
+      return;
+    }
+    if (!ambientOnly) {
+      if (e.bossPhase === 1) onOlmedoPhase1Start(world, e);
+      if (updateOlmedoNarrativeAI(world, e, player, dt)) return;
     }
   }
 

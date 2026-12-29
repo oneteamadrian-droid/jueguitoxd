@@ -74,6 +74,10 @@ export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   wallLampsExtinguishWave: { x: number; y: number; wallLengthKm: number; lampCount: number };
   centinelaVoiceLine: { speaker: 'montes' | 'kael' | 'lia' | 'ilsa' | 'teo' | 'brun'; breath: 'R' | 'S'; text: string; phase: 1 | 2 | 3 | 'ending'; pauseSec?: number; factId?: string };
   act1MilitarySilenceChanged: { active: boolean; source: 'antechamber' | 'relieved' | 'finished' | 'amarra_return' };
+  act2StoryBeat: { beat: string; lineCount: number; factId?: string };
+  olmedoVoiceLine: { speaker: 'olmedo' | 'orin' | 'farewell_voice'; breath: 'R' | 'S'; text: string; phase: 1 | 2 | 3 | 'habit_broken' | 'ending' | 'farewell'; pauseSec?: number };
+  olmedoHabitBroken: { bossId: number; predicted: 'left' | 'right' | 'towards' | 'away'; actual: 'left' | 'right' | 'towards' | 'away'; punishSec: number; x: number; y: number };
+  olmedoRadioFarewell: { lineId: string; text: string; addressedToPlayer: false; remainingSec: number };
   riftRoomEntered: { roomNumber: number };
   playerDashed: { x: number; y: number; dirX: number; dirY: number };
   playerDamaged: { amount: number; remainingHp: number; slot?: number };

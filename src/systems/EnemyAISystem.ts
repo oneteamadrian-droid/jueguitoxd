@@ -52,6 +52,8 @@ import { tickSomaticFearSystem } from './somaticFearSystem';
 import { updateFallenEchoSystem } from './fallenEchoSystem';
 import { updateAct1RoomsSystem } from './act1RoomsSystem';
 import { updateAct1MontesSystem } from './act1MontesSystem';
+import { updateAct2StorySystem } from './act2StorySystem';
+import { updateOlmedoDefeatAndAftermath } from './enemyAI/bosses/olmedoNarrativeAI';
 import { isEchoWavering, updateEchoNamesSystem } from './echoWavering';
 import { isTruceHeld } from './truceState';
 import { stepTruceActor, updateTruceSystem } from './truceSystem';
@@ -108,6 +110,8 @@ export function updateEnemyAISystem(
     updateDuelSystem(world, dt);
     updateAct1RoomsSystem(world, dt);
     updateAct1MontesSystem(world, dt);
+    updateAct2StorySystem(world, dt);
+    updateOlmedoDefeatAndAftermath(world, dt);
     updateStoryRoomSystem(world, dt);
     tickSomaticFearSystem(world, dt);
     tickTelegraphLockInCues(world);

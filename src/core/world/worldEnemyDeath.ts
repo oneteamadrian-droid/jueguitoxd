@@ -17,6 +17,7 @@ import { onRivalHunterKilled } from '../../systems/factionWorldState';
 import { getEchoNameId, tryHoldEchoDeath } from '../../systems/echoWavering';
 import { tryHoldCentinelaDefeatThreshold } from '../../systems/act1MontesSystem';
 import { cleanupCentinelaArenaWalls } from '../../systems/enemyAI/bosses/centinelaNarrativeAI';
+import { tryHoldOlmedoDefeatThreshold } from '../../systems/enemyAI/bosses/olmedoNarrativeAI';
 import { onArenaBossDefeated } from '../../systems/enemyAI/arenaBossAI';
 import { onRiftPressureEnemyKilled } from '../../systems/riftPressureRuntime';
 import { onCrucibleEnemyKilled } from '../../systems/crucibleRuntime';
@@ -43,6 +44,7 @@ export function finalizeEnemyDeath(
 ): void {
   if (enemy.dying || tryHoldEchoDeath(world, enemy)) return;
   if (tryHoldCentinelaDefeatThreshold(world, enemy)) return;
+  if (tryHoldOlmedoDefeatThreshold(world, enemy)) return;
   if (enemy.isBoss && enemy.bossArchetype === 'iron_warden' && world.runtime.centinelaNarrative) {
     cleanupCentinelaArenaWalls(world, world.runtime.centinelaNarrative);
   }

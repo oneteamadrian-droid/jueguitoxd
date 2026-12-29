@@ -103,3 +103,38 @@ test('the truce of Stage 1-1 leaves one fact at a time and does not touch the ot
   }
   resetWorldSaveV2CacheForTest(null);
 });
+
+test('Act 2 canonical facts enforce mutual exclusion across forge, Rian, and Olmedo groups without disturbing independent facts', () => {
+  resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1));
+  const world = { netRole: 'solo' } as const;
+  recordStoryFact(world, 'act2.nadir.joined');
+  recordStoryFact(world, 'act2.yield.found');
+  recordStoryFact(world, 'act2.joke.found');
+  recordStoryFact(world, 'act2.echo.fed');
+
+  for (const id of ['act2.forge.burning', 'act2.forge.doused', 'act2.forge.rekindled'] as const) {
+    recordStoryFact(world, id);
+    const forgeFacts = getNarrativeMemory().facts.filter((f) => f.startsWith('act2.forge.'));
+    assert.deepEqual(forgeFacts, [id]);
+  }
+  for (const id of ['act2.rian.rested', 'act2.rian.finished'] as const) {
+    recordStoryFact(world, id);
+    const rianFacts = getNarrativeMemory().facts.filter((f) => f.startsWith('act2.rian.'));
+    assert.deepEqual(rianFacts, [id]);
+  }
+  for (const id of ['act2.olmedo.rested', 'act2.olmedo.finished'] as const) {
+    recordStoryFact(world, id);
+    const olmedoFacts = getNarrativeMemory().facts.filter((f) => f.startsWith('act2.olmedo.'));
+    assert.deepEqual(olmedoFacts, [id]);
+  }
+  assert.deepEqual(getNarrativeMemory().facts, [
+    'act2.nadir.joined',
+    'act2.yield.found',
+    'act2.joke.found',
+    'act2.echo.fed',
+    'act2.forge.rekindled',
+    'act2.rian.finished',
+    'act2.olmedo.finished',
+  ]);
+  resetWorldSaveV2CacheForTest(null);
+});

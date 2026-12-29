@@ -22,6 +22,7 @@ import { applyCoopSharedNetworkOnShot } from './coopSynergyAndRescue';
 import { stepHeavyCorpseCutHold } from './corpseRising';
 import { trackRecognizeInput } from './echoWavering';
 import { trackCentinelaReliefInput } from './act1MontesSystem';
+import { trackOlmedoRecognizeInput } from './enemyAI/bosses/olmedoNarrativeAI';
 import { stepMedkitChannel } from './medkitSystem';
 import { consumeEmpoweredRound, tickActiveReload, triggerActiveReloadPress } from './activeReload';
 import { tickPlayerAmmo } from './ammo';
@@ -60,7 +61,8 @@ export function updateWeaponSystem(
   const snap = input.getSnapshot();
   const interactReserved =
     trackRecognizeInput(world, player, Boolean(snap.interactHeld)) ||
-    trackCentinelaReliefInput(world, player, Boolean(snap.interactHeld));
+    trackCentinelaReliefInput(world, player, Boolean(snap.interactHeld)) ||
+    trackOlmedoRecognizeInput(world, player, Boolean(snap.interactHeld));
   const heavyCut = stepHeavyCorpseCutHold(world, player, Boolean(snap.interactHeld || snap.secondaryHeld), dt);
   const wantsFire = input.consumeFlickBuffer() || snap.primaryHeld;
   const abilityPressed = input.consumeAbilityBuffer();

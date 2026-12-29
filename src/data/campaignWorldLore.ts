@@ -110,6 +110,7 @@ export const CAMPAIGN_CROSSROADS: readonly CampaignCrossroadsDef[] = [
   {
     id: 'crossroads_act_2',
     actId: 'act_2_crucible',
+    retired: true,
     title: 'Veredicto del Crisol Profano',
     prompt: 'El Oráculo dejó intacto el sello de las runas ígneas. ¿Lo canalizas con el Cónclave o lo entregas a los Cartógrafos?',
     options: [

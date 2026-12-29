@@ -44,6 +44,7 @@ import type { EchoNamesRunState } from '../narrative/echoNameTypes';
 import type { Act1MontesRuntimeState } from '../../systems/act1MontesSystem';
 import type { Act2DescentRuntimeState } from '../../systems/act2DescentSystem';
 import type { CentinelaNarrativeState } from '../../systems/enemyAI/bosses/centinelaNarrativeAI';
+import type { Act2StoryRuntimeState, OlmedoNarrativeState } from '../../data/act2Scenes';
 
 export interface WorldPropRuntime {
   props: TacticalPropEntity[];
@@ -122,6 +123,10 @@ export interface RunStateStore {
   act2Descent: Act2DescentRuntimeState | null;
   /** Reactive 3-phase Centinela de Hierro narrative combat state. */
   centinelaNarrative: CentinelaNarrativeState | null;
+  /** Act 2 Crisol Profano story progression state (Nadir, Korvus, Galería Nueve, Fire Decision). */
+  act2Story: Act2StoryRuntimeState | null;
+  /** Reactive 3-phase Berta Olmedo (Oráculo Sigilista) narrative combat & aftermath state. */
+  olmedoNarrative: OlmedoNarrativeState | null;
   /** Act 1 solo story rooms (`storyRoomSystem.ts`). Null outside Act 1 solo and in pre-PR saves. */
   storyRooms: StoryRoomsRunState | null;
   /** The truce of Stage 1-1. Null in co-op, in incursions, once decided and in runs saved before it existed. */
@@ -217,6 +222,8 @@ export function createRunStateStore(): RunStateStore {
     act1Montes: null,
     act2Descent: null,
     centinelaNarrative: null,
+    act2Story: null,
+    olmedoNarrative: null,
     storyRooms: null,
     truce: null,
     reyes: null,
@@ -266,6 +273,8 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.act1Montes = null;
   store.act2Descent = null;
   store.centinelaNarrative = null;
+  store.act2Story = null;
+  store.olmedoNarrative = null;
   store.storyRooms = null;
   store.truce = null;
   store.reyes = null;
