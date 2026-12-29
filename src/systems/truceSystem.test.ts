@@ -133,7 +133,12 @@ test('1. The exit room of Stage 1-1 is booked in a solo run without facts, and n
     assert.equal(world.runtime.truce, null);
     for (const id of plain.nodeOrder) {
       const node = world.runtime.stageGraph!.nodes[id];
-      if (node.kind !== 'historia') assert.equal(node.mutator, plain.nodes[id].mutator);
+      if (node.kind === 'historia') {
+        assert.ok(node.storyRoomId);
+        assert.equal(node.mutator, undefined);
+        continue;
+      }
+      assert.equal(node.mutator, plain.nodes[id].mutator);
     }
   };
   asGenerated(begin('BOOK-PLAIN', (w) => { w.netRole = 'host'; }));
