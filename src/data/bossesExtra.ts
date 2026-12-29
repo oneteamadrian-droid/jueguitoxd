@@ -1,13 +1,14 @@
 /**
- * 6 Additional High-Difficulty Multi-Phase Bosses (bringing total boss roster to 11):
- * - 3 Original Designs:
+ * 7 Additional High-Difficulty Multi-Phase Bosses (bringing total boss roster to 12):
+ * - 4 Original Designs:
  *   1. `obsidian_pendulum` (Péndulo de Obsidiana — sweeping guillotine beams & metronome rings)
  *   2. `glass_sovereign` (Soberano de Vidrio — mirror refraction web & splitting prism lances)
  *   3. `cinder_seraph` (Serafín de Ceniza — aerial dive fire corridors & shrinking pyre halos)
+ *   4. `breach_foreman` (Capataz de Brecha — Act 1 Bastión gate-siege guardian: battering charges, piston slams & slag volleys)
  * - 3 Reference-Inspired Designs:
- *   4. `ashen_tyrant` (Tirano de Ceniza — inspired by Hades: spear lunges, cast skulls & radial hellfire lasers)
- *   5. `mithrix_colossus` (El Campanero Hueco — hammer leap slams & rotating toll walls; the id stays because saved codices hold it)
- *   6. `blight_matriarch` (Matriarca del Llanto — inspired by Binding of Isaac & Grim Dawn: continuum bullet curtains & brimstone crosses)
+ *   5. `ashen_tyrant` (Tirano de Ceniza — inspired by Hades: spear lunges, cast skulls & radial hellfire lasers)
+ *   6. `mithrix_colossus` (El Campanero Hueco — hammer leap slams & rotating toll walls; the id stays because saved codices hold it)
+ *   7. `blight_matriarch` (Matriarca del Llanto — inspired by Binding of Isaac & Grim Dawn: continuum bullet curtains & brimstone crosses)
  */
 import type { BossArchetypeConfig } from './bosses';
 
@@ -17,7 +18,8 @@ export type ExtraBossArchetypeId =
   | 'cinder_seraph'
   | 'ashen_tyrant'
   | 'mithrix_colossus'
-  | 'blight_matriarch';
+  | 'blight_matriarch'
+  | 'breach_foreman';
 
 export type ExtraBossAttackKind =
   | 'pendulum_sweep_arc'
@@ -55,7 +57,13 @@ export type ExtraBossAttackKind =
   | 'matriarch_brimstone_cross'
   | 'matriarch_spiral_tears'
   | 'matriarch_aether_deluge'
-  | 'matriarch_abyssal_choir';
+  | 'matriarch_abyssal_choir'
+  | 'breach_ram_charge'
+  | 'breach_slag_volley'
+  | 'breach_piston_slam'
+  | 'breach_shrapnel_barrage'
+  | 'breach_gate_sweep'
+  | 'breach_seismic_breach';
 
 export const EXTRA_BOSS_CATALOG: readonly BossArchetypeConfig[] = [
   {
@@ -207,5 +215,30 @@ export const EXTRA_BOSS_CATALOG: readonly BossArchetypeConfig[] = [
     },
     phaseSpeedMult: { 1: 1.0, 2: 1.14, 3: 1.3 },
     phaseCooldownMult: { 1: 0.95, 2: 0.82, 3: 0.7 },
+  },
+  {
+    id: 'breach_foreman',
+    name: 'CAPATAZ DE BRECHA',
+    title: 'Custodio de Compuerta Blindado',
+    biomeIndex: 0,
+    biomeId: 'tech',
+    accentColor: '#f59e0b',
+    sigilColor: '#38bdf8',
+    baseHpMult: 1.04,
+    baseSpeed: 146,
+    shieldMult: 0.38,
+    phaseThresholds: [0.66, 0.33],
+    phaseTaunts: {
+      intro: 'Compuerta sellada. Sin orden de relevo no pasa nadie.',
+      phase2: 'Los pistones siguen aguantando. Vuelva a su línea.',
+      phase3: 'Siete años en la brecha. Cierre el paso.',
+    },
+    phasePatterns: {
+      1: ['breach_ram_charge', 'breach_slag_volley'],
+      2: ['breach_piston_slam', 'breach_shrapnel_barrage'],
+      3: ['breach_gate_sweep', 'breach_seismic_breach'],
+    },
+    phaseSpeedMult: { 1: 1.0, 2: 1.15, 3: 1.3 },
+    phaseCooldownMult: { 1: 0.98, 2: 0.84, 3: 0.72 },
   },
 ];

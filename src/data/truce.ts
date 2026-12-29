@@ -15,6 +15,10 @@ export const TRUCE_FACT_IDS = {
 export const TRUCE_RULES = {
   squad: ['feinter', 'lancer', 'sniper', 'feinter', 'lancer', 'sniper'] as readonly Soldier[],
   reinforcements: ['lancer', 'sniper', 'feinter'] as readonly Soldier[],
+  /** Two Marea scouts arriving from the trench edge if the player cleared every soldier before Teru rises. */
+  scouts: ['lancer', 'feinter'] as readonly Soldier[],
+  reinforceTelegraphSec: 0.9,
+  scoutSpreadPx: 44,
   spawnJitterPx: 48,
   /** Age of the first body when the second group is announced, so somebody is alive to see him rise. */
   reinforceAtBodySec: 3.1,

@@ -227,16 +227,40 @@ export function isUsefulOptionalKind(kind: StageNodeKind): boolean {
   return kind === 'treasure' || kind === 'shop' || kind === 'sanctuary';
 }
 
+/** Canonical Stage X-3 miniboss overrides tied directly to an Act's lore guardian. */
+export const CANONICAL_ACT_MINIBOSS_IDS: Readonly<Partial<Record<string, BossArchetypeId>>> = {
+  act_1_bastion: 'breach_foreman',
+};
+
+/** Act-closing story bosses excluded from Stage X-3 miniboss rolls so later Acts are never spoiled early. */
+const CAMPAIGN_STORY_BOSS_IDS: ReadonlySet<BossArchetypeId> = new Set<BossArchetypeId>([
+  'iron_warden',
+  'sigil_oracle',
+  'glass_sovereign',
+  'cinder_seraph',
+  'abyss_architect',
+]);
+
 /**
- * Deterministically picks a Stage X-3 Mini-boss from the 11-boss catalog (`BOSS_CATALOG` /
- * `BOSS_PATTERN_REGISTRY`), strictly excluding the Act's main Boss archetype.
+ * Deterministically picks a Stage X-3 Mini-boss from `BOSS_CATALOG` / `BOSS_PATTERN_REGISTRY`:
+ * - Acts with a canonical guardian (`CANONICAL_ACT_MINIBOSS_IDS`, e.g. Act 1 -> `breach_foreman`) always use it.
+ * - Other Acts roll from non-story bosses, strictly excluding `actBossId` and all campaign Act closing bosses.
  */
 export function selectStageMinibossId(
   seed: string,
   actId: string,
   actBossId: BossArchetypeId,
 ): BossArchetypeId {
-  const pool = BOSS_CATALOG.map((b) => b.id).filter((id) => id !== actBossId);
+  const canonical = CANONICAL_ACT_MINIBOSS_IDS[actId];
+  if (canonical && canonical !== actBossId) return canonical;
+
+  const nonStoryPool = BOSS_CATALOG.map((b) => b.id).filter(
+    (id) => id !== actBossId && !CAMPAIGN_STORY_BOSS_IDS.has(id),
+  );
+  const pool =
+    nonStoryPool.length > 0
+      ? nonStoryPool
+      : BOSS_CATALOG.map((b) => b.id).filter((id) => id !== actBossId);
   if (pool.length === 0) return actBossId;
   let hash = 2166136261;
   const key = `${seed}:act:${actId}:stage:3:miniboss`;

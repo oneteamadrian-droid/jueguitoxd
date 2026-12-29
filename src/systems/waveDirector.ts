@@ -25,6 +25,7 @@ import { maybeNameResonante } from './echoNamesSystem';
 import { assignReinforcementMareaRank } from './mareaMorale';
 import { enforceResonanteRoomCaps, swapPoolFillerForResonante } from './resonanteSpawning';
 import { applyRiftReinforcementThreshold, stackExtraEliteAffixes } from './riftPressureRuntime';
+import { onTruceReinforcementSpawned } from './truceSystem';
 
 export const WAVE_TELEGRAPH_DURATION_SEC = 0.9 as const;
 export const DEFAULT_REINFORCEMENT_THRESHOLD_PCT = 0.35 as const;
@@ -367,6 +368,7 @@ export function updateDynamicWaveDirector(
       maybeNameResonante(world, enemy);
       assignReinforcementMareaRank(world, enemy);
       world.enemies.push(enemy);
+      onTruceReinforcementSpawned(world, enemy);
       emitCombatPresentationFx(world, { type: 'reinforcement_spawn', x: t.x, y: t.y, isElite: t.isElite });
       enemiesMaterialized += 1;
     }

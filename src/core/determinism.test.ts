@@ -217,7 +217,7 @@ test('cosmetic visual updates and audio jitter never alter simulation SeededRng 
   assert.deepEqual(baseRun, extraFxRun, 'extra visualUpdate ticks and audio jitter must never mutate simulation state');
 });
 
-test('BOSS_PATTERN_REGISTRY is frozen, covers all 11 bosses, and dispatches every phase pattern cleanly', () => {
+test('BOSS_PATTERN_REGISTRY is frozen, covers all 12 bosses, and dispatches every phase pattern cleanly', () => {
   assert.equal(Object.isFrozen(BOSS_PATTERN_REGISTRY), true);
   assert.equal(Object.keys(BOSS_PATTERN_REGISTRY).length, BOSS_CATALOG.length);
   const world = new World(new EventBus<GameEvents>(4), 'BOSS-REG-LOOKUP');

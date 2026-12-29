@@ -15,7 +15,7 @@ import { getNarrativeMemory } from '../core/save/worldSaveStore';
 import type { EnemyEntity, Vec2 } from '../core/types';
 import type { World } from '../core/World';
 import { finalizeEnemyDeath } from '../core/world/worldEnemyDeath';
-import { clampEntityToArena } from '../core/world/worldGeometry';
+import { clampEntityToArena, findSafeArenaPosition } from '../core/world/worldGeometry';
 import { TRUCE_FACT_IDS, TRUCE_RULES as RULES, TRUCE_TEXTS } from '../data/truce';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
@@ -37,7 +37,6 @@ import {
   type TruceRunState,
 } from './truceState';
 import { stepTogetherActor, tickTogether } from './truceTogether';
-import { WAVE_TELEGRAPH_DURATION_SEC } from './waveDirector';
 
 // ---------------------------------------------------------------- the room
 
@@ -109,13 +108,43 @@ function announceReinforcements(world: World): void {
       y: Math.round(at.y),
       archetype,
       isElite: false,
-      timer: WAVE_TELEGRAPH_DURATION_SEC,
-      maxTimer: WAVE_TELEGRAPH_DURATION_SEC,
+      timer: RULES.reinforceTelegraphSec,
+      maxTimer: RULES.reinforceTelegraphSec,
       waveIndex: 2,
     };
   });
   world.encounter.totalWaves = 2;
   world.encounter.pendingWaveIndex = 2;
+}
+
+/** Two Marea scouts arrive from the trench edge so Ithe is always there to recognize Teru. */
+function announceScoutArrival(world: World, teru: Vec2): void {
+  const nextWave = Math.max(world.encounter.totalWaves ?? 1, world.encounter.wavesSpawned ?? 1) + 1;
+  const rng = new SeededRng(`${world.seed}:truce_scouts:${world.room.roomNumber}:${nextWave}`);
+  const edge = farthestWall(world);
+  const living = world.livingPlayers();
+  const anchors: readonly Vec2[] = [...(living.length > 0 ? living : [world.room.playerSpawn]), teru];
+  const isHorizontalWall = edge.y === 0 || edge.y === world.room.height;
+  world.encounter.pendingWaveTelegraphs = RULES.scouts.map((archetype, i) => {
+    const sign = i === 0 ? -1 : 1;
+    const offset = sign * RULES.scoutSpreadPx + rng.range(-12, 12);
+    const rawX = isHorizontalWall ? edge.x + offset : edge.x;
+    const rawY = isHorizontalWall ? edge.y : edge.y + offset;
+    const inside = findSafeArenaPosition(world.room, rawX, rawY, 24);
+    const at = ensureSafeSpawnClearance(world.room, inside, anchors);
+    return {
+      id: world.allocId(),
+      x: Math.round(at.x),
+      y: Math.round(at.y),
+      archetype,
+      isElite: false,
+      timer: RULES.reinforceTelegraphSec,
+      maxTimer: RULES.reinforceTelegraphSec,
+      waveIndex: nextWave,
+    };
+  });
+  world.encounter.totalWaves = nextWave;
+  world.encounter.pendingWaveIndex = nextWave;
 }
 
 // ---------------------------------------------------------------- who is held
@@ -166,15 +195,28 @@ const isAnybodyComing = (world: World): boolean => (world.encounter.pendingWaveT
 
 function beginCeasefire(world: World, t: TruceRunState, teru: EnemyEntity): void {
   if (tideByDistance(world, teru).length === 0 && !isAnybodyComing(world)) {
-    // Nobody left to recognize him: he is one more, and the scene waits for another run.
-    t.phase = 'done';
-    return;
+    announceScoutArrival(world, teru);
   }
   t.phase = 'ceasefire';
   t.clock = 0;
   t.teruEnemyId = teru.id;
   hold(world, teru, world.player, true);
   chooseIthe(world, t, teru);
+}
+
+/** Immediately binds arriving Marea scouts to an active ceasefire so they cannot be killed before witnessing Teru. */
+export function onTruceReinforcementSpawned(world: World, e: EnemyEntity): void {
+  const t = activeTruce(world);
+  if (!t || t.phase !== 'ceasefire' || e.dying || e.isBoss || e.faction !== 'marea') return;
+  const teru = findLiving(world, t.teruEnemyId);
+  if (!teru) return;
+  if (t.itheEnemyId === null) {
+    t.itheEnemyId = e.id;
+    hold(world, e, teru);
+    lookAt(teru, e);
+  } else if (!isTruceHeld(e)) {
+    hold(world, e, teru);
+  }
 }
 
 function chooseIthe(world: World, t: TruceRunState, teru: EnemyEntity): EnemyEntity | undefined {
@@ -201,15 +243,23 @@ function startRun(world: World, t: TruceRunState, ithe: EnemyEntity): void {
 }
 
 function tickScene(world: World, t: TruceRunState, dt: number, hit: TruceRunState['pendingHit'], storage?: RunSaveStorageLike | null): void {
-  const before = t.clock;
-  t.clock += dt;
   const teru = findLiving(world, t.teruEnemyId);
-  const ithe = findLiving(world, t.itheEnemyId) ?? (teru && t.itheEnemyId === null ? chooseIthe(world, t, teru) : undefined);
-  if (!teru || !ithe) {
-    // Without both of them there is no scene, and nobody may stay held.
-    if (!teru || t.itheEnemyId !== null || !isAnybodyComing(world)) releaseAll(world, t);
+  if (!teru) {
+    releaseAll(world, t);
     return;
   }
+  const ithe = findLiving(world, t.itheEnemyId) ?? (t.itheEnemyId === null ? chooseIthe(world, t, teru) : undefined);
+  if (!ithe) {
+    // Once Ithe was chosen, losing him ends the scene; while scouts are still arriving, hold Teru in his wait state.
+    if (t.itheEnemyId !== null) {
+      releaseAll(world, t);
+      return;
+    }
+    if (!isAnybodyComing(world)) announceScoutArrival(world, teru);
+    return;
+  }
+  const before = t.clock;
+  t.clock += dt;
   lookAt(ithe, teru);
   lookAt(teru, ithe);
   holdTheRest(world, t, teru, before);
