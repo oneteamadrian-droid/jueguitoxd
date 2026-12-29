@@ -3,6 +3,7 @@ import test from 'node:test';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createDefaultWorldSaveV2, resetWorldSaveV2CacheForTest } from '../../core/save/worldSaveStore';
+import { AMARRA_CIVILIAN_WALL_NAMES, MONTES_WALL_PENCIL_ENTRY } from '../../data/amarraScenes';
 import { ECHO_NAME_LIST, ECHO_NAMES } from '../../data/echoNames';
 import { NameWallPanel, resetNameWallSessionForTest } from './NameWallPanel';
 
@@ -61,5 +62,29 @@ test('2) A save with no names opens name_wall without errors', () => {
     assert.equal(visibleText, '', 'an empty save shows only quiet smooth stone with zero counters or text');
   } finally {
     resetWorldSaveV2CacheForTest(null);
+  }
+});
+
+test('3) Montes pencil «relevo» note and 3 civilian names appear on matching Act 1 facts', () => {
+  resetNameWallSessionForTest();
+  const html = renderToStaticMarkup(
+    React.createElement(NameWallPanel, {
+      memory: {
+        knownNames: [],
+        restedNames: [],
+        fallenAllies: [],
+        facts: ['act1.montes.relieved', 'act1.gate.preserved'],
+      },
+    }),
+  );
+
+  assert.match(html, /data-testid="name-wall-slot-elvira_montes"[^>]*data-wall-state="relieved"/);
+  assert.ok(html.includes(MONTES_WALL_PENCIL_ENTRY.name));
+  assert.match(html, /data-testid="name-wall-montes-pencil"[^>]*>relevo</);
+
+  assert.equal(AMARRA_CIVILIAN_WALL_NAMES.length, 3);
+  for (const civ of AMARRA_CIVILIAN_WALL_NAMES) {
+    assert.match(html, new RegExp(`data-testid="name-wall-slot-civilian-${civ.id}"[^>]*data-wall-state="civilian"`));
+    assert.ok(html.includes(civ.name));
   }
 });

@@ -3,6 +3,7 @@
  * Saves written before this field existed load with the defaults below.
  */
 import type { WeaponId } from '../types';
+import { isCampaignRouteId, type CampaignRouteId } from './campaignRoutes';
 
 export interface WeaponMemoryEntry {
   landmarks: string[];
@@ -80,6 +81,12 @@ export interface NarrativeMemory {
   weaponMemory?: WeaponMemoryMap;
   /** Ally left behind at the Act 1 Compuerta bulkhead (`ilsa` | `teo`), if Cerrar was chosen. Optional for legacy saves. */
   act1GateSacrificedAllyId?: 'ilsa' | 'teo' | null;
+  /** Chosen campaign route (`la_linea` | `la_orilla` | `el_umbral`) when departing toward Act 2. Optional for legacy saves. */
+  activeRouteId?: CampaignRouteId | null;
+  /** True once Amarra's iron bell has rung on the first return after the Centinela. Optional for legacy saves. */
+  amarraBellRung?: boolean;
+  /** Internal one-time flag for Bed 7 ("La cama que nadie asignó") — NEVER writes a StoryFactId. Optional for legacy saves. */
+  amarraBed7Seen?: boolean;
 }
 
 export function createDefaultNarrativeMemory(): NarrativeMemory {
@@ -135,6 +142,13 @@ export function sanitizeNarrativeMemory(raw: unknown): NarrativeMemory {
       : r.act1GateSacrificedAllyId === null
         ? null
         : undefined;
+  const activeRouteId = isCampaignRouteId(r.activeRouteId)
+    ? r.activeRouteId
+    : r.activeRouteId === null
+      ? null
+      : undefined;
+  const amarraBellRung = typeof r.amarraBellRung === 'boolean' ? r.amarraBellRung : undefined;
+  const amarraBed7Seen = typeof r.amarraBed7Seen === 'boolean' ? r.amarraBed7Seen : undefined;
   return {
     seenCommsIds: stringList(r.seenCommsIds),
     lastDeathCause: typeof r.lastDeathCause === 'string' && r.lastDeathCause.length > 0 ? r.lastDeathCause : null,
@@ -153,5 +167,8 @@ export function sanitizeNarrativeMemory(raw: unknown): NarrativeMemory {
     ...(isCopiedPlayerHabit(r.copiedHabit) ? { copiedHabit: r.copiedHabit } : {}),
     ...(weaponMemory ? { weaponMemory } : {}),
     ...(act1GateSacrificedAllyId !== undefined ? { act1GateSacrificedAllyId } : {}),
+    ...(activeRouteId !== undefined ? { activeRouteId } : {}),
+    ...(amarraBellRung !== undefined ? { amarraBellRung } : {}),
+    ...(amarraBed7Seen !== undefined ? { amarraBed7Seen } : {}),
   };
 }

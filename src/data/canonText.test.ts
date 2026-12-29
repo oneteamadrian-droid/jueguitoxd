@@ -8,7 +8,7 @@ import { ARENA_BOSS_CATALOG } from './arenaBosses';
 import { BOSS_CATALOG } from './bosses';
 import { CAMPAIGN_ACTS } from './campaignActs';
 import { CAMPAIGN_CROSSROADS } from './campaignWorldLore';
-import { HUB_NPCS } from './hubNpcs';
+import { HUB_NPCS, HUB_RESIDENTS } from './hubNpcs';
 import { NARRATIVE_EVENTS } from './narrativeEvents';
 import { RADIO_COMMS } from './radioCommsCatalog';
 import { REACTIVE_EVENTS } from './reactiveEvents';
@@ -21,6 +21,8 @@ import { DIFFICULTY_MODE_LIST } from './difficultyModes';
 import { ACT1_FOOTLOCKER_STATIC_TEXTS } from './act1Footlocker';
 import { ACT1_STORY_PROMPTS, ACT1_STORY_TEXTS } from './act1StoryRooms';
 import { ACT1_MONTES_SPOKEN_LINES, CENTINELA_SPOKEN_LINES } from './act1CentinelaData';
+import { AMARRA_SCENES_ALL_TEXTS, AMARRA_SCENES_SPOKEN_LINES } from './amarraScenes';
+import { CAMPAIGN_ROUTE_TEXTS } from '../core/narrative/campaignRoutes';
 
 type Line = readonly [where: string, text: string];
 
@@ -39,6 +41,9 @@ const bossTaunts: Line[] = [
 const spoken: Line[] = [
   ...RADIO_COMMS.map((c): Line => [c.id, c.text]),
   ...HUB_NPCS.flatMap((n) => strings(n.id, n.dialogues)),
+  ...HUB_RESIDENTS.flatMap((r) => [...strings(`${r.id}.default`, r.defaultLine), ...strings(`${r.id}.reactive`, r.reactiveLines)]),
+  ...AMARRA_SCENES_SPOKEN_LINES.map((line, i): Line => [`amarra_scenes.${i}`, line]),
+  ...CAMPAIGN_ROUTE_TEXTS.map((line, i): Line => [`campaign_routes.${i}`, line]),
   ...bossTaunts,
   ...ANUDADO_CALLOUTS.map((line, i): Line => [`anudado.${i}`, line]),
   ...strings('duelo', DUEL_LINES),
@@ -48,6 +53,8 @@ const allText: Line[] = [
   ...spoken,
   ...strings('story_prompts', ACT1_STORY_PROMPTS),
   ...strings('hub', HUB_NPCS),
+  ...strings('hub_residents', HUB_RESIDENTS),
+  ...strings('amarra_scenes_all', AMARRA_SCENES_ALL_TEXTS),
   ...strings('scenes', [MARAS_TABLE_OPENING_SCENE, POST_DEATH_WAKEUP_SCENE, ACT1_ROLL_CALL_SCENE]),
   ...strings('acts', CAMPAIGN_ACTS),
   ...strings('oaths', CAMPAIGN_CROSSROADS),
