@@ -167,6 +167,7 @@ export function radioOnDefeat(ctrl: GameController, state: ControllerState): voi
   const act = currentAct(ctrl);
   updateNarrativeMemory({ lastDeathCause: resolveDeathCause(ctrl.world), lastDeathAct: act });
   commitCopiedHabitOnPlayerDeath(ctrl.world);
+  ctrl.audio?.captureDeathRadioEcho?.();
   state.radio.pendingReturn = { trigger: 'hub_return_death', act };
   silenceRadio(ctrl, state);
 }

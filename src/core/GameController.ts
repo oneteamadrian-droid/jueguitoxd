@@ -20,6 +20,7 @@ import {
   type MpNotice,
 } from './controller/controllerBootstrap';
 import * as coopClient from './controller/controllerCoopClient';
+import { bindReactiveCombatAudioEvents } from './controller/controllerAtmosphereBridge';
 import * as feedback from './controller/controllerFeedback';
 import { GameControllerBase } from './controller/GameControllerBase';
 import * as hubActions from './controller/controllerHubActions';
@@ -57,6 +58,7 @@ export class GameController extends GameControllerBase {
     this.camera.snapTo(this.world.room.width * 0.5, this.world.room.height * 0.5);
 
     feedback.bindAudioAndJuiceEvents(this, this.state);
+    bindReactiveCombatAudioEvents(this);
     radio.bindRadioCommEvents(this, this.state);
     saveActions.bindRunSaveEvents(this, this.state);
     saveActions.syncControllerProfileFromRpg(this, this.state);

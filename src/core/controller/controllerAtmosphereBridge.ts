@@ -186,3 +186,27 @@ export function syncAdaptiveAudioScene(ctrl: GameController, realDt: number): vo
     listenerWorldWidth: viewW / zoom,
   });
 }
+
+/** Wires PR 2 reactive combat audio cues (manual medkit, somatic fear breath, and Memoria del Barro echo feed). */
+export function bindReactiveCombatAudioEvents(ctrl: GameController): void {
+  ctrl.bus.on('medkitStarted', ({ x }) => {
+    ctrl.audio.atWorldX(x, () => ctrl.audio.playMedkitChannelCue());
+  });
+  ctrl.bus.on('medkitCompleted', ({ x }) => {
+    ctrl.audio.atWorldX(x, () => ctrl.audio.playPickup('vitality'));
+  });
+  ctrl.bus.on('somaticFearBeat', ({ state }) => {
+    ctrl.audio.playBreathCue(state === 'fear' ? 'human_fear' : 'human_calm');
+  });
+  ctrl.bus.on('shotFired', () => {
+    ctrl.audio.recordCombatEchoEvent('shot', 0.7);
+  });
+  ctrl.bus.on('enemyHit', ({ isReflexCrit }) => {
+    ctrl.audio.recordCombatEchoEvent('impact', isReflexCrit ? 1 : 0.65);
+  });
+  ctrl.bus.on('playerDamaged', ({ slot }) => {
+    if (slot === undefined || slot === ctrl.world.localSlot) {
+      ctrl.audio.recordCombatEchoEvent('impact', 0.9);
+    }
+  });
+}

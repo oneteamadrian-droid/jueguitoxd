@@ -113,13 +113,8 @@ export function refillPlayerMedkits(
   const before = st.charges;
   st.charges = Math.min(st.maxCharges, st.charges + Math.floor(amount));
   const added = st.charges - before;
-  if (added > 0) {
-    const label =
-      source === 'compuerta_gift'
-        ? `+${added} BOTIQUÍN · COMPUERTA`
-        : source === 'refuge'
-          ? `+${added} BOTIQUÍN · REFUGIO`
-          : `+${added} BOTIQUÍN`;
+  if (added > 0 && source !== 'compuerta_gift') {
+    const label = source === 'refuge' ? `+${added} BOTIQUÍN · REFUGIO` : `+${added} BOTIQUÍN`;
     world.spawnFloatingText(player.x, player.y - 36, label, HEAL_HEX, 'reward', 1.0);
   }
   return added;
