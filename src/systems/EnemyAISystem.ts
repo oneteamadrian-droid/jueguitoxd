@@ -53,7 +53,9 @@ import { updateFallenEchoSystem } from './fallenEchoSystem';
 import { updateAct1RoomsSystem } from './act1RoomsSystem';
 import { updateAct1MontesSystem } from './act1MontesSystem';
 import { updateAct2StorySystem } from './act2StorySystem';
+import { updateAct3StorySystem } from './act3StorySystem';
 import { updateOlmedoDefeatAndAftermath } from './enemyAI/bosses/olmedoNarrativeAI';
+import { updateSovereignAftermath } from './enemyAI/bosses/sovereignNarrativeAI';
 import { isEchoWavering, updateEchoNamesSystem } from './echoWavering';
 import { isTruceHeld } from './truceState';
 import { stepTruceActor, updateTruceSystem } from './truceSystem';
@@ -112,6 +114,8 @@ export function updateEnemyAISystem(
     updateAct1MontesSystem(world, dt);
     updateAct2StorySystem(world, dt);
     updateOlmedoDefeatAndAftermath(world, dt);
+    updateAct3StorySystem(world, dt);
+    updateSovereignAftermath(world, dt);
     updateStoryRoomSystem(world, dt);
     tickSomaticFearSystem(world, dt);
     tickTelegraphLockInCues(world);

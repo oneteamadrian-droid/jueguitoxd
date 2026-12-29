@@ -147,6 +147,7 @@ export const CAMPAIGN_CROSSROADS: readonly CampaignCrossroadsDef[] = [
   {
     id: 'crossroads_act_3',
     actId: 'act_3_veil',
+    retired: true,
     title: 'Fractura de la Ciudadela del Velo',
     prompt: 'Los espejos del Monarca muestran la verdad del cerco. ¿Sellas el prisma para contener el Velo o lo rompes para abrir paso hacia las Cenizas?',
     options: [

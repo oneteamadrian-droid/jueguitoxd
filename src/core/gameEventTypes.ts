@@ -78,6 +78,12 @@ export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   olmedoVoiceLine: { speaker: 'olmedo' | 'orin' | 'farewell_voice'; breath: 'R' | 'S'; text: string; phase: 1 | 2 | 3 | 'habit_broken' | 'ending' | 'farewell'; pauseSec?: number };
   olmedoHabitBroken: { bossId: number; predicted: 'left' | 'right' | 'towards' | 'away'; actual: 'left' | 'right' | 'towards' | 'away'; punishSec: number; x: number; y: number };
   olmedoRadioFarewell: { lineId: string; text: string; addressedToPlayer: false; remainingSec: number };
+  act3StoryBeat: { beat: string; lineCount: number; factId?: string };
+  sovereignVoiceLine: { speaker: 'sovereign' | 'echo' | 'mara'; breath: 'C' | 'R'; text: string; phase: 1 | 2 | 3 | 'routine_block' | 'routine_broken' | 'blank_plate' | 'defeat'; pauseSec?: number };
+  sovereignRoutineBlocked: { bossId: number; weaponId: WeaponId; direction: 'left' | 'right' | 'towards' | 'away'; x: number; y: number };
+  sovereignRoutineBroken: { bossId: number; reason: 'weapon_switch' | 'angle_break' | 'dash_break'; shatterSec: number; x: number; y: number };
+  sovereignBlankPlate: { bossId: number; echoLine: string; x: number; y: number };
+  sovereignDefeated: { bossId: number; maraLine: string; emptyRoomTableAndTwoChairs: true };
   riftRoomEntered: { roomNumber: number };
   playerDashed: { x: number; y: number; dirX: number; dirY: number };
   playerDamaged: { amount: number; remainingHp: number; slot?: number };

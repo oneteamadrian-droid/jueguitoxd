@@ -138,3 +138,32 @@ test('Act 2 canonical facts enforce mutual exclusion across forge, Rian, and Olm
   ]);
   resetWorldSaveV2CacheForTest(null);
 });
+
+test('Act 3 canonical facts enforce mutual exclusion across Nera and Seren groups without disturbing independent facts', () => {
+  resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1));
+  const world = { netRole: 'solo' } as const;
+  recordStoryFact(world, 'act3.anhel.joined');
+  recordStoryFact(world, 'act3.echo.revealed');
+  recordStoryFact(world, 'act3.mara.confessed');
+  recordStoryFact(world, 'act3.veyra.parley');
+
+  for (const id of ['act3.nera.delivered', 'act3.nera.rested', 'act3.nera.severed'] as const) {
+    recordStoryFact(world, id);
+    const neraFacts = getNarrativeMemory().facts.filter((f) => f.startsWith('act3.nera.'));
+    assert.deepEqual(neraFacts, [id]);
+  }
+  for (const id of ['act3.seren.told', 'act3.seren.shielded'] as const) {
+    recordStoryFact(world, id);
+    const serenFacts = getNarrativeMemory().facts.filter((f) => f.startsWith('act3.seren.'));
+    assert.deepEqual(serenFacts, [id]);
+  }
+  assert.deepEqual(getNarrativeMemory().facts, [
+    'act3.anhel.joined',
+    'act3.echo.revealed',
+    'act3.mara.confessed',
+    'act3.veyra.parley',
+    'act3.nera.severed',
+    'act3.seren.shielded',
+  ]);
+  resetWorldSaveV2CacheForTest(null);
+});

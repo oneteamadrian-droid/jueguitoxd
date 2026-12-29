@@ -129,17 +129,19 @@ test('Campaign 8-phase Expedition Map is deterministic, valid across all 5 Acts,
     assert.equal(check.hasAlternativeRoutes, true);
   }
 
-  // Committing Crossroads Act III (Shatter Veil) mutates map deterministically to add a Secret Route
+  // Committing Crossroads Act IV & Act V mutates map deterministically (and Act V Abyssal Sovereign unlocks Secret Route)
   const mapBefore = generateCampaignActMap('ATLAS99', 'act_1_bastion', baseProfile);
   assert.equal(mapBefore.hasSecretRoute, false);
-  const dec = commitCrossroadsDecision(baseProfile, 'crossroads_act_3', 'oath_shatter_veil');
-  assert.equal(dec.ok, true);
-  const mapAfter = generateCampaignActMap('ATLAS99', 'act_1_bastion', dec.profile);
+  const dec4 = commitCrossroadsDecision(baseProfile, 'crossroads_act_4', 'oath_eclipse_harvest');
+  assert.equal(dec4.ok, true);
+  // Cannot re-seal the same crossroads decision
+  assert.equal(commitCrossroadsDecision(dec4.profile, 'crossroads_act_4', 'oath_ashen_truce').ok, false);
+  const dec5 = commitCrossroadsDecision(dec4.profile, 'crossroads_act_5', 'oath_abyssal_sovereign');
+  assert.equal(dec5.ok, true);
+  const mapAfter = generateCampaignActMap('ATLAS99', 'act_1_bastion', dec5.profile);
   assert.equal(mapAfter.hasSecretRoute, true);
   assert.equal(validateCampaignActMap(mapAfter).ok, true);
-  assert.ok(mapAfter.activeDecisionEffects.length >= 1);
-  // Cannot re-seal the same crossroads decision
-  assert.equal(commitCrossroadsDecision(dec.profile, 'crossroads_act_3', 'oath_wardens_vigil').ok, false);
+  assert.ok(mapAfter.activeDecisionEffects.length >= 2);
 });
 
 test('City-Hub navigation, every station, RunStateMachine hub transitions, and direct-run retrocompatibility', () => {

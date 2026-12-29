@@ -10,6 +10,7 @@ import {
   spawnBossOrb,
   type BossAttackHandler,
 } from './bossPatternShared';
+import { mirrorPlayerHabitOnPattern } from './sovereignNarrativeAI';
 
 export type GlassSovereignAttack = Extract<BossAttackKind, `glass_${string}`>;
 
@@ -57,6 +58,7 @@ function makePrismRayHandler(
           cfg.sigilColor,
         );
       }
+      mirrorPlayerHabitOnPattern(world, boss, player, cfg);
       world.bus.emit('enemyAttack', {
         enemyId: boss.id,
         archetype: 'boss',
@@ -76,7 +78,7 @@ function makeShardSpiralHandler(isCrown: boolean): BossAttackHandler {
       boss.bossTelegraphKind = 'finale';
       boss.telegraphDuration = 0.52;
     },
-    release({ world, boss, cfg }) {
+    release({ world, boss, player, cfg }) {
       boss.attackState = 'active';
       boss.attackTimer = 0.68;
       boss.bossSubStep = 2;
@@ -95,6 +97,7 @@ function makeShardSpiralHandler(isCrown: boolean): BossAttackHandler {
           k % 2 === 0 ? cfg.accentColor : cfg.sigilColor,
         );
       }
+      mirrorPlayerHabitOnPattern(world, boss, player, cfg);
       world.bus.emit('enemyAttack', { enemyId: boss.id, archetype: 'boss', x: boss.x, y: boss.y, variant: 'spiral' });
     },
     updateActive({ world, boss, cfg }) {
@@ -113,6 +116,7 @@ export const glassSovereignPatterns = createBossPatternModule<GlassSovereignAtta
     },
     release({ world, boss, player, cfg }) {
       releaseFlankBlink(world, boss, player, cfg, 'cryo');
+      mirrorPlayerHabitOnPattern(world, boss, player, cfg);
     },
   },
   glass_shard_tempest: makeShardSpiralHandler(false),

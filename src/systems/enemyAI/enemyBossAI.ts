@@ -29,6 +29,11 @@ import {
   onOlmedoPhaseChange,
   updateOlmedoNarrativeAI,
 } from './bosses/olmedoNarrativeAI';
+import {
+  onSovereignPhase1Start,
+  onSovereignPhaseChange,
+  updateSovereignNarrativeAI,
+} from './bosses/sovereignNarrativeAI';
 
 function clearHostileProjectilesNearBoss(world: World, e: EnemyEntity, radius: number): void {
   const rSq = radius * radius;
@@ -113,6 +118,8 @@ function enterBossPhase(
     else if (nextPhase === 3) initCentinelaPhase3(world, e);
   } else if (cfg.id === 'sigil_oracle') {
     onOlmedoPhaseChange(world, e, nextPhase);
+  } else if (cfg.id === 'glass_sovereign') {
+    onSovereignPhaseChange(world, e, nextPhase);
   }
 
   world.bus.emit('bossPhaseChanged', {
@@ -208,6 +215,11 @@ export function updateBossAI(
     if (!ambientOnly) {
       if (e.bossPhase === 1) onOlmedoPhase1Start(world, e);
       if (updateOlmedoNarrativeAI(world, e, player, dt)) return;
+    }
+  } else if (cfg.id === 'glass_sovereign') {
+    if (!ambientOnly) {
+      if (e.bossPhase === 1) onSovereignPhase1Start(world, e);
+      if (updateSovereignNarrativeAI(world, e, player, dt)) return;
     }
   }
 

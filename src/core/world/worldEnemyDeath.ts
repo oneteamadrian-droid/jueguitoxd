@@ -18,6 +18,7 @@ import { getEchoNameId, tryHoldEchoDeath } from '../../systems/echoWavering';
 import { tryHoldCentinelaDefeatThreshold } from '../../systems/act1MontesSystem';
 import { cleanupCentinelaArenaWalls } from '../../systems/enemyAI/bosses/centinelaNarrativeAI';
 import { tryHoldOlmedoDefeatThreshold } from '../../systems/enemyAI/bosses/olmedoNarrativeAI';
+import { onSovereignDefeated } from '../../systems/enemyAI/bosses/sovereignNarrativeAI';
 import { onArenaBossDefeated } from '../../systems/enemyAI/arenaBossAI';
 import { onRiftPressureEnemyKilled } from '../../systems/riftPressureRuntime';
 import { onCrucibleEnemyKilled } from '../../systems/crucibleRuntime';
@@ -47,6 +48,9 @@ export function finalizeEnemyDeath(
   if (tryHoldOlmedoDefeatThreshold(world, enemy)) return;
   if (enemy.isBoss && enemy.bossArchetype === 'iron_warden' && world.runtime.centinelaNarrative) {
     cleanupCentinelaArenaWalls(world, world.runtime.centinelaNarrative);
+  }
+  if (enemy.isBoss && enemy.bossArchetype === 'glass_sovereign') {
+    onSovereignDefeated(world, enemy);
   }
   const echoNameId = getEchoNameId(enemy);
   enemy.hp = 0;
