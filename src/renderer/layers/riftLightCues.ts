@@ -4,7 +4,7 @@
  */
 import type { World } from '../../core/World';
 import type { RoomLayout } from '../../core/types';
-import { isRiftPresentInRoom } from '../../core/world/riftRoom';
+import { getRiftPreWarningState } from '../../core/world/riftRoom';
 import { CORPSE_RULES } from '../../data/levantados';
 import { ELEMENTAL_LIGHT_HEX } from '../../data/visualPalette';
 import { evaluateRiftDoubleBeat } from '../../systems/activeReload';
@@ -32,8 +32,9 @@ export function readRiftEntryPulse(world: World, clock: number): number {
     return 0;
   }
   const t = clock - entered - ENTRY_DELAY_SEC;
-  if (t < 0 || t > ENTRY_BEATS_SEC || !isRiftPresentInRoom(world)) return 0;
-  return evaluateRiftDoubleBeat(Math.min(0.999, t / ENTRY_BEATS_SEC)) * ENTRY_ALPHA;
+  const warning = getRiftPreWarningState(world);
+  if (t < 0 || t > ENTRY_BEATS_SEC || !warning.lampDoubleBeat) return 0;
+  return evaluateRiftDoubleBeat(Math.min(0.999, t / ENTRY_BEATS_SEC)) * ENTRY_ALPHA * warning.intensity;
 }
 
 export function injectCorpseLightsPooled(world: World, pool: PooledDynamicLightBuffer, write: WriteLight): void {

@@ -37,7 +37,18 @@ import { applyShatteredHorizonCoverReduction, tickCrucibleRuntime } from './cruc
 import { resetPlayerCombatCommitment } from './weapons/combatCommitmentAndParry';
 import { isRoomPacified } from './corpseRising';
 import { findWalkableSectorPosition } from './worldRegionCollision';
-import { resolveRegionEncounterCleared, triggerRegionEncounterZone } from './worldRegionEncounters';
+import {
+  hasPendingRegionEncounterWaves,
+  resolveRegionEncounterCleared,
+  tickWorldRegionEncounterWaves,
+  triggerRegionEncounterZone,
+} from './worldRegionEncounters';
+import {
+  hydrateBastionSectorIntoWorld,
+  initBastionRegionSession,
+  tickBastionSectorRuntime,
+} from './bastionStoryBridge';
+import { BASTION_REGION_ID } from './frontStateSystem';
 import { inferSectorGateEdge, type CardinalEdge } from './atmosphereAndCamera';
 import { resetSectorVoltaicTransientState } from './voltaicTerrainSystem';
 
@@ -171,6 +182,7 @@ function hydrateSectorIntoWorld(
   resetSectorVoltaicTransientState(world);
   hydrateCorruptedSectorOnEntry(world, sector);
   applyShatteredHorizonCoverReduction(world);
+  hydrateBastionSectorIntoWorld(world, region, sector, state);
 }
 
 /** Enters a semi-open LDtk WorldRegion from the City-Hub (or fresh run). */
@@ -209,6 +221,7 @@ export function enterWorldRegion(
   };
   world.runtime.worldRegion = state;
   hydrateWorldRegionFromWorldSave(world);
+  initBastionRegionSession(world, region, state);
   hydrateSectorIntoWorld(world, region, targetSector, state, resolvedSpawn);
   return state;
 }
@@ -218,6 +231,9 @@ export function transitionWorldRegionSector(world: World, targetSectorId: string
   const ctx = getActiveWorldRegion(world);
   const nextSector = ctx?.region.sectorById[targetSectorId];
   if (!ctx || !nextSector) return false;
+  if (ctx.state.regionId === BASTION_REGION_ID) {
+    updateCachedWorldSaveV2(syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2()));
+  }
   if (ctx.state.activeSectorId !== targetSectorId) decayDecisionsOnStageOrSectorAdvance(world);
   hydrateSectorIntoWorld(world, ctx.region, nextSector, ctx.state, targetSpawnId);
   hydrateWorldRegionFromWorldSave(world);
@@ -250,11 +266,13 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   tickWagerAltar(world, dt);
   tickCrucibleRuntime(world, dt);
   tickCorruptedSectorRuntime(world, dt);
+  tickBastionSectorRuntime(world, sector, state);
+  tickWorldRegionEncounterWaves(world, sector, state, dt);
   let encounterTriggeredZoneId: string | null = null;
   let encounterClearedZoneId: string | null = null;
   let checkpointNeeded = false;
 
-  if (state.activeEncounterZoneId && isRoomPacified(world)) {
+  if (state.activeEncounterZoneId && !hasPendingRegionEncounterWaves(state) && isRoomPacified(world)) {
     encounterClearedZoneId = resolveRegionEncounterCleared(world, sector, state, alive);
     checkpointNeeded = true;
   }
