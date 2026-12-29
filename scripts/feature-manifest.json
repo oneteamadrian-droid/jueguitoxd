@@ -427,6 +427,23 @@
     { "feature": "coopAct1NarrativeSnapshotApply", "file": "src/core/net/narrativeNetSync.ts", "symbol": "applyNetNarrativeSnapshot" },
     { "feature": "coopAct1NarrativeWireCodec", "file": "src/core/net/narrativeNetSync.ts", "symbol": "encodeNarrativeWire" },
     { "feature": "coopAct1SceneGuestMirror", "file": "src/core/narrative/sceneDirector.ts", "symbol": "applyReplicatedSceneSnapshot" },
-    { "feature": "coopAct1GateGuestMirror", "file": "src/systems/gateSceneSystem.ts", "symbol": "applyReplicatedGateStandoff" }
+    { "feature": "coopAct1GateGuestMirror", "file": "src/systems/gateSceneSystem.ts", "symbol": "applyReplicatedGateStandoff" },
+
+    { "feature": "Act 2 Crisol Profano 3-Route Opening Resolver", "file": "src/core/worldRegion/act2CrucibleLoader.ts", "symbol": "resolveAct2RouteOpening" },
+    { "feature": "Act 2 Crisol Profano Campaign Region Entry", "file": "src/core/controller/controllerWorldRegion.ts", "symbol": "enterAct2CrucibleCampaignFromHub" },
+    { "feature": "Act 2 El Descenso 4-Floor Exhaustion Gauntlet", "file": "src/systems/act2DescentSystem.ts", "symbol": "startAct2Descent" },
+    { "feature": "Act 2 El Descenso Per-Tick Flicker & Exhaustion Step", "file": "src/systems/act2DescentSystem.ts", "symbol": "stepAct2Descent" },
+    { "feature": "Act 2 El Descenso Zero-Timer Exit Room Stand-Up", "file": "src/systems/act2DescentSystem.ts", "symbol": "standUpFromAct2DescentExit" },
+    { "feature": "Somatic Fear Sustained Exhaustion Helper", "file": "src/systems/somaticFearSystem.ts", "symbol": "sustainSomaticExhaustion" },
+    { "feature": "Act 2 canonical scenes & Olmedo scripts", "file": "src/data/act2Scenes.ts", "symbol": "ACT2_FIRE_DECISION_OPTIONS" },
+    { "feature": "Act 2 story state machine & beats", "file": "src/systems/act2StorySystem.ts", "symbol": "updateAct2StorySystem" },
+    { "feature": "Act 2 Olmedo 3-paper tracker", "file": "src/systems/act2StorySystem.ts", "symbol": "hasCollectedAllOlmedoPapers" },
+    { "feature": "Berta Olmedo reactive predictive AI", "file": "src/systems/enemyAI/bosses/olmedoNarrativeAI.ts", "symbol": "updateOlmedoNarrativeAI" },
+    { "feature": "Berta Olmedo predictive sigil targeting", "file": "src/systems/enemyAI/bosses/olmedoNarrativeAI.ts", "symbol": "predictPlayerDodgeTarget" },
+    { "feature": "Berta Olmedo defeat threshold & radio farewell", "file": "src/systems/enemyAI/bosses/olmedoNarrativeAI.ts", "symbol": "tryHoldOlmedoDefeatThreshold" },
+    { "feature": "Berta Olmedo (Oráculo Sigilista) Act 2 Boss Painted Figure", "file": "src/renderer/figures/act2CastBodies.ts", "symbol": "SIGIL_ORACLE_FIGURE" },
+    { "feature": "El Maestro de Hornada (Crucible Architect) Act 2 Boss Painted Figure", "file": "src/renderer/figures/act2CastBodies.ts", "symbol": "CRUCIBLE_ARCHITECT_FIGURE" },
+    { "feature": "Act 2 Foundry Enemy Painted Figures (Mortar, Blinker, Censor)", "file": "src/renderer/figures/act2CastBodies.ts", "symbol": "ACT2_FOUNDRY_FIGURES" },
+    { "feature": "Nadir Act 2 Grounded Spotter Painted Figure", "file": "src/renderer/figures/act2CastBodies.ts", "symbol": "NADIR_FIGURE" }
   ]
 }

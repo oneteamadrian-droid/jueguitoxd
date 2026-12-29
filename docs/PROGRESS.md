@@ -2,15 +2,15 @@
 
 ## Retomar aquí
 
-- **Hecho:** **Fase 1 (PR 1–PR 5: #150–#154)** y **Fase 1.5 — PR 6 (Cooperativo narrativo Acto 1 + Consolidación C3)** completas:
-  - **PR 6 (Co-op narrativo Acto 1 + C3):** sincronización autoritativa de host a invitados (`narrativeNetSync.ts`, `encounterNetCodec.ts`) para escenas activas, lámparas/acecho/duelo, Tregua (actores retenidos, Reyes/Yhara), La Compuerta en vivo (vista de solo lectura «El mando decide...» en invitados) y Antesala ORDEN 9 / Centinela / silencio militar sin que los invitados escriban nunca `NarrativeMemory` ni `StoryFactId`; limpieza C3 de los 18 duplicados muertos confirmados en `docs/integration-ledger.md` (+ eliminación del módulo huérfano `surfaceCache.ts`) y sincronización de `ARCHITECTURE.md` con rutas verificadas en disco.
-  - **Fase 1 (#150–#154):** 3 ranuras de campaña, `Capataz de Brecha`, Tregua sin aborto silencioso, caché `worldRegion` + `GpuWorld` en Hub/regiones; figuras pintadas sahri/Centinela/Levantados, botiquín lento + 3.er dash + miedo somático + 3 dificultades + audio 6 estados; Bastión Quebrado LDtk conectado con frente dinámico, escuadra completa y Oído en la Puerta; La Compuerta en vivo, ORDEN 9, Centinela reactivo 3 fases + Relevo/Remate + silencio militar; Amarra viva con los 12 residentes pintados, Cama 7 y semillas de 3 Rutas.
-- **Sigue:** **Fase 2 — PR 7 (Acto 2: Crisol Profano, 3 aperturas de ruta, Galería Nueve, El Descenso, decisión del fuego y Berta Olmedo)**.
+- **Hecho:** **Fase 1 (PR 1–PR 5: #150–#154)**, **Fase 1.5 — PR 6 (#155, co-op narrativo Acto 1 + C3)** y **Fase 2 — PR 7 (Acto 2: Crisol Profano)** completas:
+  - **PR 7 (Acto 2: Crisol Profano):** región conectada `crucibleRegion1` integrada en campaña con las **3 aperturas de ruta** (`La Línea` / `La Orilla` / `El Umbral`), **El Descenso** (4 pisos de agotamiento somático con sala de salida sin cronómetro), 11 hechos del Acto 2 (`act2.*`), Nadir, confesión de Korvus, coro de **Galería Nueve** (3 variantes), **Decisión del Fuego** (arder / apagar / reencender con los 3 papeles de Olmedo, retirando `crossroads_act_2`), **Berta Olmedo** reactiva de 3 fases con runas predictivas por hábito + reconocimiento/remate + despedida de radio de 60 s, y 6 figuras pintadas del Acto 2 (`sigil_oracle`, `crucible_architect`, `nadir`, `mortar`, `blinker`, `censor`, `clipped = 0`).
+  - **Fase 1 + 1.5 (#150–#155):** 3 ranuras de campaña, Bastión Quebrado LDtk conectado con frente dinámico, combate visceral + 6 estados de audio, La Compuerta + Centinela 3 fases + silencio militar, Amarra viva + 12 residentes pintados + Cama 7 + 3 Rutas, sincronización narrativa co-op del Acto 1 y Consolidación C3.
+- **Sigue:** **Fase 3 — PR 8 (Acto 3: Ciudadela del Velo — `voltaicSanctum2`, salas que te recuerdan mal, Anhel, Los Nueve Minutos, confesión de Mara, Nera y Soberano de Vidrio)**.
 - **Sin comprobar jugando:**
-  - Fase 1 completa (PR 1–PR 5) en solitario y partida cooperativa real (protocolo `1.4`) con escenas del Acto 1, Tregua, La Compuerta y Centinela sincronizados de host a invitados (PR 6).
-  - Medición de `?renderer=gpu` en Hub, regiones y combate sobre la Radeon 780M (< 16,6 ms).
+  - PR 7 (Acto 2: Crisol Profano): las 3 aperturas de ruta desde Amarra, El Descenso de 4 pisos, Nadir, Galería Nueve, Decisión del Fuego, Berta Olmedo reactiva de 3 fases y figuras pintadas del elenco del Acto 2.
+  - Fase 1 y 1.5 (#150–#155) en solitario y cooperativo (protocolo `1.4`), más medición de `?renderer=gpu` en la Radeon 780M (< 16,6 ms).
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 0 de 3 entregas (tras Consolidación C3 cerrada en PR 6).
+- **Contador de consolidación:** 1 de 3 entregas (tras Consolidación C3 en PR 6; próxima C4 tras cerrar PR 7, PR 8 y PR 9).
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 
