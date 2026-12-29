@@ -285,6 +285,7 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   if (!world.runtime.trickleHealsBySlot) world.runtime.trickleHealsBySlot = {};
   if (world.runtime.somaticFear === undefined) world.runtime.somaticFear = null;
   if (world.runtime.act2Descent === undefined) world.runtime.act2Descent = null;
+  if (world.runtime.act3NineMinutes === undefined) world.runtime.act3NineMinutes = null;
   if (world.runtime.combatHabitTracker === undefined) world.runtime.combatHabitTracker = null;
   world.runtime.risingCorpses = sanitizeRisingCorpses(world.runtime.risingCorpses);
   world.runtime.riftWarningSent = world.runtime.riftWarningSent === true;
@@ -351,6 +352,8 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
       gateTransition: null,
       ...(prevWr?.act2RouteId ? { act2RouteId: prevWr.act2RouteId } : {}),
       ...(prevWr?.act2OpeningTitle ? { act2OpeningTitle: prevWr.act2OpeningTitle } : {}),
+      ...(prevWr?.act3RouteId ? { act3RouteId: prevWr.act3RouteId } : {}),
+      ...(prevWr?.act3ConfidantId ? { act3ConfidantId: prevWr.act3ConfidantId } : {}),
     };
   }
   world.room = data.room;

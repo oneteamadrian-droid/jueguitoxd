@@ -19,6 +19,12 @@ import {
   isAct2CrucibleRegionId,
   resolveAct2RouteOpening,
 } from '../worldRegion/act2CrucibleLoader';
+import {
+  ACT3_CITADEL_ACT_ID,
+  ACT3_CITADEL_REGION_ID,
+  isAct3CitadelRegionId,
+  resolveAct3RouteConfidant,
+} from '../worldRegion/act3CitadelLoader';
 import { CRUCIBLE_REGION_1_ID, getWorldRegionById } from '../worldRegion/ldtkLoader';
 import { preloadRegion } from '../worldRegion/regionRegistry';
 import { clearCityHubState } from '../hub/cityHubState';
@@ -28,6 +34,11 @@ import {
   startAct2Descent,
   stepAct2Descent,
 } from '../../systems/act2DescentSystem';
+import {
+  startAct3NineMinutes,
+  stepAct3NineMinutes,
+  triggerHundredBodiesBeat,
+} from '../../systems/act3NineMinutesSystem';
 import { setPlatformRichPresence } from '../platform/platformBridge';
 import { validateHostAuthority } from '../../engine/net/netSecurityGuard';
 import { applyBastionRefugeEntry } from '../../systems/bastionRefugeSystem';
@@ -123,6 +134,37 @@ export function enterAct2CrucibleCampaignFromHub(
   sceneOnExpeditionStart(ctrl, state);
 }
 
+/**
+ * Launches Act 3 ("Ciudadela del Velo") directly into the connected 8-sector `voltaicSanctum2` territory
+ * with route confidant framing (`la_linea` -> Kael, `la_orilla` -> Yhara, `el_umbral` -> Mara).
+ */
+export function enterAct3CitadelCampaignFromHub(
+  ctrl: GameController,
+  state: ControllerState,
+  actId: CampaignActId,
+  routeStyle: CampaignRouteStyleId,
+): void {
+  if (!validateHostAuthority(ctrl.world.netRole, 'sector_gate_transition').allowed) return;
+  const act = getCampaignActById(actId);
+  const confidant = resolveAct3RouteConfidant(getNarrativeMemory());
+  clearCityHubState(ctrl.world);
+  beginWorldCampaignExpedition(ctrl.world, act.id, routeStyle);
+  ctrl.world.route.biomeOverrideIndex = act.biomeIndex;
+  ctrl.world.resetRun(ctrl.world.seed, false, act.startingStage, false, undefined, false);
+  ctrl.world.route.biomeOverrideIndex = act.biomeIndex;
+  ctrl.world.runtime.activeIncursionProfile = null;
+  setBastionActiveRegionOverride(null);
+  enterWorldRegionInController(ctrl, state, ACT3_CITADEL_REGION_ID, confidant.entrySectorId, confidant.entrySpawnId);
+  if (ctrl.world.runtime.worldRegion) {
+    ctrl.world.runtime.worldRegion.act3RouteId = confidant.routeId;
+    ctrl.world.runtime.worldRegion.act3ConfidantId = confidant.confidantId;
+    checkpointRoomEntry(ctrl, state);
+  }
+  notify(state, `❖ ACTO III · ${act.name.toUpperCase()} — ${confidant.confidantName}`);
+  emitHudNow(ctrl, state);
+  sceneOnExpeditionStart(ctrl, state);
+}
+
 /** Enters a semi-open LDtk region directly from the City-Hub (Solo or Co-op Host). */
 export function enterWorldRegionInController(
   ctrl: GameController,
@@ -181,6 +223,7 @@ export function stepWorldRegionInController(
 ): boolean {
   if (!ctrl.world.runtime.worldRegion) return false;
   const descent = stepAct2Descent(ctrl.world, dt);
+  stepAct3NineMinutes(ctrl.world, dt);
   if (descent && descent.musicMuted && !descent.radioAvailable) {
     ctrl.audio.stopRadioAudio?.();
   }
@@ -267,11 +310,33 @@ export function interactWorldRegionInController(
       emitHudNow(ctrl, state);
       return true;
     }
+    if (
+      res.nodeId === 'vs2_v6_clockwork_portal' &&
+      isAct3CitadelRegionId(wr?.regionId) &&
+      getWorldCampaignContext(ctrl.world).actId === ACT3_CITADEL_ACT_ID
+    ) {
+      triggerHundredBodiesBeat(ctrl.world);
+      notify(state, '◈ EL GESTO · CIEN CUERPOS AL UNÍSONO');
+      emitHudNow(ctrl, state);
+      return true;
+    }
     ctrl.audio.playPickup();
     openDecisionRiskPact(ctrl, state, res.nodeId, res.incursionProfile);
     return true;
   }
   if (res.kind === 'reactive_event') {
+    const wr = ctrl.world.runtime.worldRegion;
+    if (
+      res.nodeId === 'vs2_v3_event' &&
+      isAct3CitadelRegionId(wr?.regionId) &&
+      getWorldCampaignContext(ctrl.world).actId === ACT3_CITADEL_ACT_ID &&
+      (!ctrl.world.runtime.act3NineMinutes || ctrl.world.runtime.act3NineMinutes.phase === 'inactive')
+    ) {
+      startAct3NineMinutes(ctrl.world);
+      notify(state, '❖ LOS NUEVE MINUTOS · CLAUSTRO DEL SILENCIO');
+      emitHudNow(ctrl, state);
+      return true;
+    }
     ctrl.audio.playPickup();
     openDecisionReactiveEvent(ctrl, state, res.nodeId);
     return true;

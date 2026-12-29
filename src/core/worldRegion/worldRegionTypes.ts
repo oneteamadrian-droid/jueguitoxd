@@ -223,6 +223,9 @@ export interface WorldRegionRuntimeState {
   /** Optional Act 2 Crisol Profano active campaign route & opening title (backward-compatible). */
   act2RouteId?: CampaignRouteId;
   act2OpeningTitle?: string;
+  /** Optional Act 3 Ciudadela del Velo active campaign route & confidant framing (backward-compatible). */
+  act3RouteId?: CampaignRouteId;
+  act3ConfidantId?: 'kael' | 'yhara' | 'mara';
 }
 
 export interface HudWorldRegionSnapshot {

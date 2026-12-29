@@ -346,6 +346,7 @@ export const CAMPAIGN_ACTS: readonly CampaignActDef[] = [
     factionConflict: 'El Cónclave intenta sellar la Ciudadela mientras los Cartógrafos exigen cartografiar la brecha.',
     worldUnlocksOnClear: ['hub_tier_3', 'faction_ash_wardens', 'act_4_unlocked', 'trophy_glass_monarch'],
     crossroadsId: 'crossroads_act_3',
+    worldRegionId: 'voltaicSanctum2',
     hostile: {
       enemyHpMult: 1.26,
       bonusAttackTokens: 2,

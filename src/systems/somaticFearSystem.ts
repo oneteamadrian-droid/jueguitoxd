@@ -16,7 +16,8 @@ export type SomaticFearBeatKind =
   | 'fake_ilsa_radio'
   | 'bed_7'
   | 'monolith_antechamber'
-  | 'descent_exhaustion';
+  | 'descent_exhaustion'
+  | 'hundred_bodies_gesture';
 
 export interface SomaticFearRuntime {
   state: SomaticFearState;
@@ -56,6 +57,7 @@ const BEAT_PRESETS: Readonly<Record<SomaticFearBeatKind, BeatPreset>> = {
   bed_7: { initialState: 'fear', defaultDurationSec: 3.6, exhaustedTailSec: 1.6, tremorPeak01: 0.82, offbeatMs: 82 },
   monolith_antechamber: { initialState: 'alert', defaultDurationSec: 3.0, exhaustedTailSec: 0.9, tremorPeak01: 0.48, offbeatMs: 46 },
   descent_exhaustion: { initialState: 'fear', defaultDurationSec: 0, exhaustedTailSec: 3.0, tremorPeak01: 0.9, offbeatMs: 68 },
+  hundred_bodies_gesture: { initialState: 'fear', defaultDurationSec: 4.5, exhaustedTailSec: 1.8, tremorPeak01: 0.96, offbeatMs: 96 },
 };
 
 export const SOMATIC_FEAR_CONFIG = {

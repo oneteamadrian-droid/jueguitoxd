@@ -93,6 +93,8 @@ export interface NarrativeMemory {
   amarraBellRung?: boolean;
   /** Internal one-time flag for Bed 7 ("La cama que nadie asignó") — NEVER writes a StoryFactId. Optional for legacy saves. */
   amarraBed7Seen?: boolean;
+  /** True when Teo stayed and watched Osvaldo Trillo's breath fail in Act 3 Los Nueve Minutos (silent on jokes until Act 5). Optional for legacy saves. */
+  teoSilentUntilAct5?: boolean;
 }
 
 export function createDefaultNarrativeMemory(): NarrativeMemory {
@@ -155,6 +157,7 @@ export function sanitizeNarrativeMemory(raw: unknown): NarrativeMemory {
       : undefined;
   const amarraBellRung = typeof r.amarraBellRung === 'boolean' ? r.amarraBellRung : undefined;
   const amarraBed7Seen = typeof r.amarraBed7Seen === 'boolean' ? r.amarraBed7Seen : undefined;
+  const teoSilentUntilAct5 = typeof r.teoSilentUntilAct5 === 'boolean' ? r.teoSilentUntilAct5 : undefined;
   return {
     seenCommsIds: stringList(r.seenCommsIds),
     lastDeathCause: typeof r.lastDeathCause === 'string' && r.lastDeathCause.length > 0 ? r.lastDeathCause : null,
@@ -176,5 +179,6 @@ export function sanitizeNarrativeMemory(raw: unknown): NarrativeMemory {
     ...(activeRouteId !== undefined ? { activeRouteId } : {}),
     ...(amarraBellRung !== undefined ? { amarraBellRung } : {}),
     ...(amarraBed7Seen !== undefined ? { amarraBed7Seen } : {}),
+    ...(teoSilentUntilAct5 !== undefined ? { teoSilentUntilAct5 } : {}),
   };
 }
