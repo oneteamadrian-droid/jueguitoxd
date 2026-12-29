@@ -65,7 +65,14 @@ export function spinGashapon(ctrl: GameController, state: ControllerState): void
   if (!ctrl.world.isNearGashapon()) return;
   ctrl.audio.unlock();
   const res = ctrl.world.spinGashapon();
-  if (res.needsWeaponSwap) {
+  if (res.footlocker && res.ok) {
+    ctrl.audio.playPickup();
+  }
+  if (res.openedDraft) {
+    state.session.draftIsMidRun = true;
+    ctrl.input.clearAll();
+    enterUpgradePhase(ctrl, state);
+  } else if (res.needsWeaponSwap) {
     ctrl.input.clearAll();
     enterUpgradePhase(ctrl, state);
   } else if (res.ok) {

@@ -334,7 +334,7 @@ export class World {
   public isNearWeaponDrop(): boolean { return interactions.isNearWeaponDrop(this); }
   public openNpcOffers(): boolean { return interactions.openNpcOffers(this); }
   public interactWithWeaponDrop(): { needsSwap: boolean; equippedWeapon: WeaponId | null } { return interactions.interactWithWeaponDrop(this); }
-  public spinGashapon(): { ok: boolean; outcome?: 'jackpot' | 'consumable' | 'junk' | 'explode'; label: string; needsWeaponSwap?: boolean } {
+  public spinGashapon(): ReturnType<typeof interactions.spinGashapon> {
     return interactions.spinGashapon(this);
   }
   public startChallengeWaves(): boolean { return interactions.startChallengeWaves(this); }

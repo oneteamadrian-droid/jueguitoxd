@@ -14,6 +14,7 @@ import type {
   RoomNpcKind,
 } from '../types';
 import type { World } from '../World';
+import { ACT1_FOOTLOCKER_TEXTS } from '../../data/act1Footlocker';
 import { createInitialEconomyState, ECONOMY_BALANCE } from '../../data/balance';
 import { migrateAestheticStyle } from '../../data/aesthetics';
 import { FEEL } from '../../data/feel';
@@ -26,6 +27,7 @@ import { resetPlayerCombatCommitment } from '../../systems/weapons/combatCommitm
 import { activatePendingRoomEcho } from '../../systems/relicMobilityHooks';
 import { onEquipmentRoomEnter } from '../../systems/rpg/equipmentCombatHooks';
 import { getCachedRpgProfile } from '../rpg/rpgPersistence';
+import { isAct1SupplyFootlocker } from './act1SupplyFootlocker';
 import { createInitialWorldRoute } from './runMap';
 import { resetTransientRunStore } from './runStateStore';
 import { decorateRoomWithRouteAndSecrets, initActGraphForStage, resolveDoorTransition } from './routeRoomSetup';
@@ -335,7 +337,9 @@ function placePlayerAtSpawn(world: World): void {
 
 export function getSanctuaryStationLabels(world: World): string[] {
   const labels: string[] = [];
-  if (world.room.gashapon) labels.push('Gashapon');
+  if (world.room.gashapon) {
+    labels.push(isAct1SupplyFootlocker(world) ? ACT1_FOOTLOCKER_TEXTS.stationLabel : 'Gashapon');
+  }
   if (world.room.bonusAltar) labels.push('Altar');
   if (world.room.challengeObelisk) labels.push('Obelisco');
   if (world.room.narrativeLandmark && !world.room.narrativeLandmark.used) labels.push('Evento');

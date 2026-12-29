@@ -27,6 +27,7 @@ import { getPlayerMedkitState } from '../../systems/medkitSystem';
 import { getSomaticFearSignals } from '../../systems/somaticFearSystem';
 import { getStoryRoomInteractPrompt } from '../../systems/storyRoomSystem';
 import { buildHudRunSynergySnapshot } from '../../systems/synergyEvaluator';
+import { isAct1SupplyFootlocker } from './act1SupplyFootlocker';
 import { isNearNarrativeLandmark } from './worldEvents';
 import {
   buildBossHudInfo,
@@ -152,6 +153,7 @@ export function buildHudSnapshot(
       : null,
     nearBonusAltar: world.isNearBonusAltar(),
     nearGashapon: world.isNearGashapon(),
+    act1Footlocker: isAct1SupplyFootlocker(world),
     gashaponCost: world.room.gashapon?.cost ?? 45,
     gashaponUsesLeft: world.room.gashapon?.usesLeft ?? 0,
     nearChallengeObelisk: world.isNearChallengeObelisk(),
