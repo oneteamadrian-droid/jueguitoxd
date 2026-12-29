@@ -110,21 +110,6 @@ export function clearHeavyEnemyFlags(enemy: EnemyEntity): void {
   enemy.isHeavyTelegraph = false;
 }
 
-/** Active from Stage 1 Room 1: Detects incoming player ranged projectiles threatening an enemy. */
-export function hasIncomingProjectileNearEnemy(world: World, enemy: EnemyEntity, detectRadius = 135): boolean {
-  let threatened = false;
-  world.projectiles.forEachActive((proj) => {
-    if (threatened || proj.owner !== 'player' || proj.kind === 'slash_wave' || proj.kind === 'singularity_orb') return;
-    const dx = enemy.x - proj.x;
-    const dy = enemy.y - proj.y;
-    const distSq = dx * dx + dy * dy;
-    if (distSq > detectRadius * detectRadius || distSq < 4) return;
-    const dot = dx * proj.vx + dy * proj.vy;
-    if (dot > 0) threatened = true;
-  });
-  return threatened;
-}
-
 /** Active from Stage 1 Room 1: Swarmer short predictive closing leap when within <= 165px of target player. */
 export function trySwarmerStage2Leap(
   world: World,

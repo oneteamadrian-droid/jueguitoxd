@@ -128,16 +128,6 @@ export function drawSingleHazard(
   ctx.restore();
 }
 
-export function drawHazards(
-  ctx: CanvasRenderingContext2D,
-  world: World,
-  pulseClock: number,
-): void {
-  for (let i = 0; i < world.hazards.length; i++) {
-    drawSingleHazard(ctx, world.hazards[i], pulseClock);
-  }
-}
-
 export function drawSinglePickup(ctx: CanvasRenderingContext2D, p: PickupEntity): void {
   const z = computePickupVisualZ(p.bobPhase);
 
@@ -185,12 +175,6 @@ export function drawSinglePickup(ctx: CanvasRenderingContext2D, p: PickupEntity)
     ctx.stroke();
   }
   ctx.restore();
-}
-
-export function drawPickups(ctx: CanvasRenderingContext2D, world: World): void {
-  for (let i = 0; i < world.pickups.length; i++) {
-    drawSinglePickup(ctx, world.pickups[i]);
-  }
 }
 
 /** Element-aware organic shockwaves (poison vapor puffs, frost bursts, blast waves, Pulse [C]). */

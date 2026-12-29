@@ -79,11 +79,6 @@ export function offerWeapon(
   return { equipped: false, needsSwap: true, duplicateGold: 0 };
 }
 
-export function unlockWeapon(world: World, weapon: WeaponId): boolean {
-  const res = world.offerWeapon(weapon);
-  return res.equipped;
-}
-
 export function replaceWeaponSlot(world: World, slotIndex: 0 | 1): boolean {
   const incoming = world.pendingWeaponOffer;
   if (!incoming || slotIndex < 0 || slotIndex >= world.player.unlockedWeapons.length) return false;

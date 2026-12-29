@@ -299,7 +299,3 @@ export function loadRunSuspendSave(storage?: RunSaveStorageLike | null): RunSusp
 export function loadRunSuspendPreview(storage?: RunSaveStorageLike | null): RunSavePreview | null {
   return loadRunSuspendSave(storage)?.preview ?? null;
 }
-
-export function hasRunSuspendSave(storage?: RunSaveStorageLike | null): boolean {
-  return loadRunSuspendSave(storage) !== null;
-}

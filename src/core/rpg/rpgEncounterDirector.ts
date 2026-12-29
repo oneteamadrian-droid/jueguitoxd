@@ -69,23 +69,6 @@ export function selectSpecialEncounterEvent(
   return null;
 }
 
-/**
- * Selects an intentional encounter synergy composition (delegates special events to
- * `selectSpecialEncounterEvent`; retained for catalog & RPG contract tests).
- */
-export function selectEncounterSynergy(
-  rng: { pick<T>(items: readonly T[]): T; chance(p: number): boolean },
-  roomNumber: number,
-  riskSkulls: 0 | 1 | 2 | 3,
-  isEliteRoom: boolean,
-): EncounterSynergyDef | null {
-  const special = selectSpecialEncounterEvent(rng, roomNumber, riskSkulls, isEliteRoom);
-  if (special) return special;
-  if (roomNumber <= 1) return null;
-  const standard = ENCOUNTER_SYNERGY_CATALOG.filter((s) => !s.isSpecial && s.minRiskSkulls <= riskSkulls);
-  return standard.length > 0 ? rng.pick(standard) : null;
-}
-
 /** Applies biome adaptation stats and an extended elite affix onto an enemy safely. */
 export function applyBiomeAndExtendedAffix(
   enemy: EnemyEntity,

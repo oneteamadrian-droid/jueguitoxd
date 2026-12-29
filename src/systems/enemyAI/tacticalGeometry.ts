@@ -2,19 +2,9 @@
  * Pure Room-Geometry Tactical Helpers (Headless, Zero Allocations on Fast Paths).
  * - Exact slab segment-vs-AABB intersection & line-of-sight checks against room obstacles/wallBlocks
  * - Obstacle-aware tangent steering (routes smoothly around pillars/walls without clipping or A* overhead)
- * - Cover & peek corner evaluation behind solid obstacles with guaranteed LOS on peek edges
  */
-import { ARENA_CONFIG } from '../../core/config';
 import { pointInsideObstacles } from '../../core/room/roomGeometry';
-import type { EnemyEntity, ObstacleRect, PlayerEntity, RoomLayout } from '../../core/types';
-
-export interface CoverEvaluation {
-  obstacleIndex: number;
-  shelterX: number;
-  shelterY: number;
-  peekX: number;
-  peekY: number;
-}
+import type { ObstacleRect } from '../../core/types';
 
 /** Exact branch-light slab test for segment (x1,y1)->(x2,y2) vs expanded AABB. */
 export function segmentIntersectsRect(
@@ -143,76 +133,4 @@ export function computeObstacleAwareSteerAngle(
     }
   }
   return Math.atan2(bestY - y, bestX - x);
-}
-
-/** Finds the best solid obstacle offering shelter behind LOS plus a valid clear-LOS peek corner. */
-export function evaluateCoverForArtillery(
-  room: RoomLayout,
-  solids: readonly ObstacleRect[],
-  enemy: EnemyEntity,
-  player: PlayerEntity,
-): CoverEvaluation | null {
-  let bestIdx = -1;
-  let bestScore = Infinity;
-  let bestShelterX = enemy.x;
-  let bestShelterY = enemy.y;
-  let bestPeekX = enemy.x;
-  let bestPeekY = enemy.y;
-
-  const wall = ARENA_CONFIG.wallThickness + enemy.radius + 10;
-  const inBounds = (x: number, y: number): boolean =>
-    x >= wall && x <= room.width - wall && y >= wall && y <= room.height - wall;
-
-  for (let i = 0; i < solids.length; i++) {
-    const ob = solids[i];
-    const cx = ob.x + ob.w * 0.5;
-    const cy = ob.y + ob.h * 0.5;
-    const distToEnemy = Math.hypot(cx - enemy.x, cy - enemy.y);
-    const distToPlayer = Math.hypot(cx - player.x, cy - player.y);
-    if (distToEnemy > 430 || distToPlayer < 135 || distToPlayer > 620) continue;
-
-    const awayAng = Math.atan2(cy - player.y, cx - player.x);
-    const coverDist = Math.hypot(ob.w, ob.h) * 0.5 + enemy.radius + 18;
-    const sx = cx + Math.cos(awayAng) * coverDist;
-    const sy = cy + Math.sin(awayAng) * coverDist;
-    if (!inBounds(sx, sy) || pointInsideObstacles(sx, sy, enemy.radius + 4, solids)) continue;
-    if (hasClearLineOfSight(solids, sx, sy, player.x, player.y, 2)) continue;
-
-    const perp = awayAng + Math.PI * 0.5;
-    const lateral = Math.max(ob.w, ob.h) * 0.5 + enemy.radius + 22;
-    let chosenPeekX = sx;
-    let chosenPeekY = sy;
-    let foundPeek = false;
-    let peekBestDist = Infinity;
-
-    for (const side of [-1, 1] as const) {
-      const px = cx + Math.cos(perp) * lateral * side + Math.cos(awayAng) * (enemy.radius + 10);
-      const py = cy + Math.sin(perp) * lateral * side + Math.sin(awayAng) * (enemy.radius + 10);
-      if (!inBounds(px, py) || pointInsideObstacles(px, py, enemy.radius + 3, solids)) continue;
-      if (hasClearLineOfSight(solids, px, py, player.x, player.y, 3)) {
-        const dPeek = Math.hypot(px - enemy.x, py - enemy.y);
-        if (dPeek < peekBestDist) {
-          peekBestDist = dPeek;
-          chosenPeekX = px;
-          chosenPeekY = py;
-          foundPeek = true;
-        }
-      }
-    }
-    if (!foundPeek) continue;
-
-    const score = distToEnemy + Math.abs(distToPlayer - 340) * 0.45;
-    if (score < bestScore) {
-      bestScore = score;
-      bestIdx = i;
-      bestShelterX = sx;
-      bestShelterY = sy;
-      bestPeekX = chosenPeekX;
-      bestPeekY = chosenPeekY;
-    }
-  }
-
-  return bestIdx >= 0
-    ? { obstacleIndex: bestIdx, shelterX: bestShelterX, shelterY: bestShelterY, peekX: bestPeekX, peekY: bestPeekY }
-    : null;
 }

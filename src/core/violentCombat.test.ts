@@ -346,7 +346,7 @@ test('Combat pipeline 4-layers, PlayerStatCache O(1), sniper 1.85x, exotic heat 
   wKill.damageEnemy(wKill.enemies[0], 50, 10, 0, false);
   assert.equal(explosions, 1, 'onKillExplodeDmg must fire once without duplicate or recursive explosion chains');
 
-  // (b) applyClassSkillDamageModifiers is evaluated before the 4.2x soft cap & PlayerStatCache stays O(1)
+  // (b) computeClassSkillDamageMultiplier is evaluated before the 4.2x soft cap & PlayerStatCache stays O(1)
   const wCap = makeArena('CAP_42X_CLASS', 1);
   for (const r of ['glass_cannon', 'glass_cannon', 'curse_obsidian_shackles', 'curse_blind_fury', 'hellfire_crown'] as const) grantRelic(wCap, wCap.player, r);
   getCachedExpandedRelicStats(wCap.player);

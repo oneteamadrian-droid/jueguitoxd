@@ -169,12 +169,6 @@ export function getStageEnemyCadenceMultiplier(stageNumber: number): number {
   );
 }
 
-/** Stage tactical squad density bonus (extra enemies per room on deeper stages). */
-export function getStageExtraEnemyCount(stageNumber: number): number {
-  const s = Math.max(1, Number.isFinite(stageNumber) ? Math.floor(stageNumber) : 1);
-  return Math.min(STAGE_SCALING.maxStageExtraEnemies, Math.floor((s - 1) * STAGE_SCALING.extraEnemiesPerStage));
-}
-
 /**
  * Smooth soft cap for extreme player damage multipliers.
  * Preserves linear scaling up to 2.5x, then applies monotonic logarithmic diminishing returns.
