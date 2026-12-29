@@ -331,6 +331,18 @@
     { "feature": "Act 1 Story Room Interactions and Direct-Hit Handling", "file": "src/systems/storyRoomSystem.ts", "symbol": "interactWithStoryRoom" },
     { "feature": "Act 1 Story Rooms Suspend-Save Serialization and Sanitization", "file": "src/systems/storyRoomPersistence.ts", "symbol": "sanitizeStoryRoomsRunState" },
     { "feature": "Act 1 Story Rooms Figures, Props and Warm Lighting Renderer", "file": "src/renderer/layers/storyRoomLayer.ts", "symbol": "appendStoryRoomYSortItems" },
-    { "feature": "Act 1 Story Rooms Ambient Audio and Soft Knocks", "file": "src/core/narrative/storyRoomCues.ts", "symbol": "syncStoryRoomAudioFrame" }
+    { "feature": "Act 1 Story Rooms Ambient Audio and Soft Knocks", "file": "src/core/narrative/storyRoomCues.ts", "symbol": "syncStoryRoomAudioFrame" },
+
+    { "feature": "WorldRegion Static Terrain and Collision Tile Cache", "file": "src/renderer/layers/worldRegionTileCache.ts", "symbol": "getOrBakeWorldRegionSector" },
+    { "feature": "Act 1 Bastion Stage 1-3 Guardian Patterns (Capataz de Brecha)", "file": "src/systems/enemyAI/bosses/breachForemanPatterns.ts", "symbol": "breachForemanPatterns" },
+    { "feature": "Canonical Act Stage X-3 Miniboss Selector", "file": "src/data/expeditionStages.ts", "symbol": "selectStageMinibossId" },
+    { "feature": "Truce Ceasefire Scout Arrival Immediate Binding", "file": "src/systems/truceSystem.ts", "symbol": "onTruceReinforcementSpawned" },
+    { "feature": "Campaign Slots List & Summaries", "file": "src/core/save/campaignSlots.ts", "symbol": "listCampaignSlotSummaries" },
+    { "feature": "Campaign Slot Legacy Lossless Migration", "file": "src/core/save/campaignSlots.ts", "symbol": "ensureLegacySlotMigration" },
+    { "feature": "Campaign Slot Real New Campaign Reset", "file": "src/core/save/campaignSlots.ts", "symbol": "startNewCampaignInSlot" },
+    { "feature": "RPG Profile Cache Invalidation", "file": "src/core/rpg/rpgPersistence.ts", "symbol": "invalidateRpgProfileCache" },
+    { "feature": "WorldSaveV2 Cache Invalidation", "file": "src/core/save/worldSaveStore.ts", "symbol": "invalidateWorldSaveV2Cache" },
+    { "feature": "Controller Real New Campaign Action", "file": "src/core/controller/controllerSaveActions.ts", "symbol": "startNewCampaign" },
+    { "feature": "Controller Campaign Slot Switch", "file": "src/core/controller/controllerSaveActions.ts", "symbol": "selectCampaignSlot" }
   ]
 }
