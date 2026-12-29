@@ -1,6 +1,6 @@
 /**
  * Which of the two worlds is on screen: the canvas that is uploaded in every frame, or the one that the GPU draws. The
- * second only exists in the `'gpu'` backend and only in a fight; the Hub, the regions and quality `'off'` stay on canvas.
+ * second exists in the `'gpu'` backend across combat rooms, City Hub, and WorldRegion sectors; quality `'off'` stays on canvas.
  */
 import type { CanvasSource, Container, Filter, Sprite, WebGLRenderer } from 'pixi.js';
 import { Rectangle } from 'pixi.js';
