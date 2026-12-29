@@ -1,6 +1,7 @@
 import type { GameController, MpNotice } from '../GameController';
 import {
   applyNetFx,
+  applyNetNarrativeSnapshot,
   applyNetSnapshot,
   applyPrivateState,
   ClientMirrorState,
@@ -139,6 +140,7 @@ export function resetToSoloState(ctrl: GameController, state: ControllerState): 
   state.netRoomRef = null;
   state.session.modalSecondsLeft = 0;
   state.lastInProgress = false;
+  applyNetNarrativeSnapshot(w, undefined);
 }
 
 /** Leaves the squad run and the room, returning to the title screen as a solo player. */
@@ -391,9 +393,14 @@ export function clientFixedUpdate(ctrl: GameController, state: ControllerState, 
     state.pendingFx = [];
     if (snap.roomSerial === state.mirror.lastRoomSerial) {
       try {
+        const prevModal = w.runtime.decisions?.activeModal;
+        const prevGateKey = prevModal?.kind === 'squad_breach' ? `${prevModal.squadAllyId ?? ''}|${prevModal.kaelLine ?? ''}` : '';
         applyNetSnapshot(w, snap, state.mirror, state.clientClock, state.predictor);
+        const nextModal = w.runtime.decisions?.activeModal;
+        const nextGateKey = nextModal?.kind === 'squad_breach' ? `${nextModal.squadAllyId ?? ''}|${nextModal.kaelLine ?? ''}` : '';
         state.session.modalSecondsLeft = snap.modalSecondsLeft;
         clientSetPhase(ctrl, state, snap.phase);
+        if (nextGateKey !== prevGateKey) emitHudNow(ctrl, state);
         const localSlot = w.localSlot;
         for (const ev of fx) {
           if (ev.slot === localSlot) {

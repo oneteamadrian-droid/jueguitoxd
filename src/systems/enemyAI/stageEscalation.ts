@@ -10,6 +10,7 @@ import type { EnemyArchetype, EnemyEntity, PlayerEntity } from '../../core/types
 import type { World } from '../../core/World';
 import { findSafeArenaPosition } from '../../core/world/worldGeometry';
 import type { BossAttackKind } from '../../data/bosses';
+import { getDifficultyModeDef } from '../../data/difficultyModes';
 import { ENCOUNTER_CONSTANTS } from '../../data/encounters';
 import { SeededRng } from '../../engine/SeededRng';
 import { createEnemy } from '../../entities/Enemy';
@@ -58,7 +59,8 @@ export function getDynamicAttackTokenCap(world: World): number {
   const actTokenBonus = campaignCtx.inCampaignExpedition
     ? computeCampaignActCombatModifiers(campaignCtx.actId, world.rpgProfile).bonusAttackTokens
     : 0;
-  return stageBase + coopBonus + antiStaticBonus + actTokenBonus + getRiftPressureTokenBonus(world);
+  const diffDelta = getDifficultyModeDef(world.difficultyMode).attackTokenDelta;
+  return Math.max(2, stageBase + coopBonus + antiStaticBonus + actTokenBonus + getRiftPressureTokenBonus(world) + diffDelta);
 }
 
 /** Ticks global anti-chain heavy-attack stagger cooldown once per AI frame. */
@@ -85,9 +87,12 @@ export function armHeavyEnemyTelegraph(
   requestedDuration: number,
 ): number {
   const floor = kind === 'aoe' ? HEAVY_TELEGRAPH_FLOORS.aoeImpactSec : HEAVY_TELEGRAPH_FLOORS.directWindupSec;
+  const teleMult = getDifficultyModeDef(world.difficultyMode).enemyTelegraphMult;
+  const scaledRequested = +(requestedDuration * teleMult).toFixed(3);
+  const scaledFloor = +(floor * Math.min(1, teleMult)).toFixed(3);
   const finalDuration = enemy.isBoss
-    ? Math.max(floor, requestedDuration)
-    : scheduleFairT2ImpactDelay(world, Math.max(floor, requestedDuration), enemy.id);
+    ? Math.max(scaledFloor, scaledRequested)
+    : scheduleFairT2ImpactDelay(world, Math.max(scaledFloor, scaledRequested), enemy.id);
   enemy.damageAmount = 2;
   enemy.isHeavyTelegraph = true;
   enemy.telegraphTier = 'T2';
@@ -103,21 +108,6 @@ export function armHeavyEnemyTelegraph(
 export function clearHeavyEnemyFlags(enemy: EnemyEntity): void {
   enemy.damageAmount = 1;
   enemy.isHeavyTelegraph = false;
-}
-
-/** Active from Stage 1 Room 1: Detects incoming player ranged projectiles threatening an enemy. */
-export function hasIncomingProjectileNearEnemy(world: World, enemy: EnemyEntity, detectRadius = 135): boolean {
-  let threatened = false;
-  world.projectiles.forEachActive((proj) => {
-    if (threatened || proj.owner !== 'player' || proj.kind === 'slash_wave' || proj.kind === 'singularity_orb') return;
-    const dx = enemy.x - proj.x;
-    const dy = enemy.y - proj.y;
-    const distSq = dx * dx + dy * dy;
-    if (distSq > detectRadius * detectRadius || distSq < 4) return;
-    const dot = dx * proj.vx + dy * proj.vy;
-    if (dot > 0) threatened = true;
-  });
-  return threatened;
 }
 
 /** Active from Stage 1 Room 1: Swarmer short predictive closing leap when within <= 165px of target player. */

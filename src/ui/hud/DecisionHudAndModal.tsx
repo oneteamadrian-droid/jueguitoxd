@@ -4,22 +4,28 @@
  *   (Templar Identidad, Modulador Táctico, Fundir Reliquia — max 2 ops), Opt-In Risk Pact,
  *   and 8 Short Reactive Events with Attribute/Fantasy unlock state & Co-op 6s vote bar.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { HudDecisionSnapshot, WeaponId } from '../../core/types';
 import type { DecisionActionPayload } from '../../core/controller/controllerDecisions';
 import {
   RISK_PACTS,
   SACRIFICE_PACTS,
   TACTICAL_MODULATORS,
-  WAGER_ALTAR_CONFIG,
 } from '../../data/decisionNodes';
 import { REACTIVE_EVENT_MAP } from '../../data/reactiveEvents';
 import { INCURSION_PROFILE_MAP } from '../../data/incursionProfiles';
 import { RELIC_MAP } from '../../data/relics';
-import { SQUAD_ALLY_MAP, SQUAD_BREACH_DECISION } from '../../data/squadAllies';
-import { ACT1_TEXTS } from '../../data/act1Rooms';
+import { SQUAD_ALLY_MAP } from '../../data/squadAllies';
 import { ALL_RUN_FANTASY_IDS, RUN_FANTASY_MAP, type RunFantasyId } from '../../data/runFantasies';
 import { WEAPON_META_MAP } from '../../data/weapons';
+import {
+  ACT1_LAMP_AMBER_HEX,
+  FIGURE_HEX,
+  getPalette,
+  PLAYER_THREAT_HEX,
+  UI_ROLE_HEX,
+} from '../../data/visualPalette';
+import { GATE_SCENE_TEXTS, GATE_SCENE_TIMING } from '../../systems/gateSceneSystem';
 import { WaypointFastTravelModal } from './WorldBackboneModals';
 import { CrucibleSeedBoardModal } from '../CrucibleSeedBoardModal';
 import { CruciblePanelShell } from '../CruciblePanelShell';
@@ -37,21 +43,151 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
 }) => {
   const [selectedTag, setSelectedTag] = useState<RunFantasyId>('overheat_vent');
   const [showCrucibleBoard, setShowCrucibleBoard] = useState(false);
+  const [kaelBeat2Visible, setKaelBeat2Visible] = useState(false);
+  const modal = decisions?.activeModal ?? null;
+  const isCompuertaModal = modal?.kind === 'squad_breach';
+
+  useEffect(() => {
+    if (!isCompuertaModal) {
+      setKaelBeat2Visible(false);
+      return undefined;
+    }
+    setKaelBeat2Visible(false);
+    const delayMs = Math.round((GATE_SCENE_TIMING.kaelBeat1Sec + GATE_SCENE_TIMING.kaelPauseSec) * 1000);
+    const timer = window.setTimeout(() => setKaelBeat2Visible(true), delayMs);
+    return () => window.clearTimeout(timer);
+  }, [isCompuertaModal, modal?.nodeId]);
+
   if (!decisions) return null;
 
   const dispatch = (action: DecisionActionPayload) => onDecisionAction?.(action);
-  const modal = decisions.activeModal;
   const crucible = decisions.worldBackbone?.crucibleEndgame;
   const breachAlly = modal?.squadAllyId ? SQUAD_ALLY_MAP[modal.squadAllyId] : null;
+  const palette = getPalette('tech');
 
   return (
     <>
-      {/* Decision Node Modal wrapped in unified Forged Crucible shell */}
-      {modal && (
+      {/* Live-staged Act 1 Compuerta standoff (free of cold RPG % modifier cards) */}
+      {isCompuertaModal && breachAlly && (
+        <div
+          data-testid="decision-modal-squad_breach"
+          role="dialog"
+          aria-modal="true"
+          aria-label={GATE_SCENE_TEXTS.title}
+          className="fixed inset-0 z-30 flex items-center justify-center px-4 pointer-events-none select-none"
+        >
+          <div
+            className="pointer-events-auto w-full max-w-[640px] border p-4 sm:p-5 flex flex-col gap-3 shadow-2xl"
+            style={{
+              backgroundColor: `${FIGURE_HEX.hollow}f2`,
+              borderColor: `${ACT1_LAMP_AMBER_HEX}88`,
+              color: UI_ROLE_HEX,
+            }}
+          >
+            <div className="flex items-center justify-between border-b pb-2" style={{ borderColor: `${palette.ui}24` }}>
+              <span className="font-mono text-[10px] uppercase tracking-[0.2em]" style={{ color: ACT1_LAMP_AMBER_HEX }}>
+                {GATE_SCENE_TEXTS.eyebrow}
+              </span>
+              <span className="font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: breachAlly.accentColor }}>
+                {breachAlly.name} · {breachAlly.role}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-1.5 text-sm leading-snug">
+              <p className="m-0 font-mono text-xs" style={{ color: ACT1_LAMP_AMBER_HEX }}>
+                {GATE_SCENE_TEXTS.kaelSpeaker} [R]: «{modal.readOnlyForGuest ? (modal.kaelLine || GATE_SCENE_TEXTS.kaelOrderBeat1) : GATE_SCENE_TEXTS.kaelOrderBeat1}»
+              </p>
+              {!modal.readOnlyForGuest && kaelBeat2Visible && (
+                <p className="m-0 font-mono text-xs font-semibold" style={{ color: UI_ROLE_HEX }}>
+                  {GATE_SCENE_TEXTS.kaelSpeaker} [R]: «{GATE_SCENE_TEXTS.kaelOrderBeat2}»
+                </p>
+              )}
+              <p className="m-0 text-xs opacity-85">
+                {GATE_SCENE_TEXTS.standoffContext(breachAlly.name, breachAlly.role)}
+              </p>
+            </div>
+
+            {modal.readOnlyForGuest ? (
+              <div
+                data-testid="squad-breach-guest-wait"
+                className="px-3 py-2.5 border font-mono text-xs uppercase tracking-[0.14em] text-center"
+                style={{
+                  backgroundColor: `${palette.world}e6`,
+                  borderColor: `${ACT1_LAMP_AMBER_HEX}88`,
+                  color: ACT1_LAMP_AMBER_HEX,
+                }}
+              >
+                El mando decide...
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  data-testid="squad-breach-sacrifice-btn"
+                  onClick={() => dispatch({ kind: 'resolve_squad_breach', choice: 'sacrifice' })}
+                  className="text-left px-3 py-2.5 border cursor-pointer transition-opacity hover:opacity-100 opacity-95"
+                  style={{
+                    backgroundColor: `${palette.world}e6`,
+                    borderColor: `${PLAYER_THREAT_HEX}99`,
+                  }}
+                >
+                  <div className="font-mono text-xs font-semibold" style={{ color: UI_ROLE_HEX }}>
+                    {GATE_SCENE_TEXTS.closeLabel}
+                  </div>
+                  <div className="text-[11px] opacity-80 mt-0.5">
+                    {GATE_SCENE_TEXTS.closeDesc(breachAlly.name)}
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="squad-breach-preserve-btn"
+                  onClick={() => dispatch({ kind: 'resolve_squad_breach', choice: 'preserve' })}
+                  className="text-left px-3 py-2.5 border cursor-pointer transition-opacity hover:opacity-100 opacity-95"
+                  style={{
+                    backgroundColor: `${palette.world}e6`,
+                    borderColor: `${breachAlly.accentColor}99`,
+                  }}
+                >
+                  <div className="font-mono text-xs font-semibold" style={{ color: breachAlly.accentColor }}>
+                    {GATE_SCENE_TEXTS.holdLabel}
+                  </div>
+                  <div className="text-[11px] opacity-80 mt-0.5">
+                    {GATE_SCENE_TEXTS.holdDesc(breachAlly.name)}
+                  </div>
+                </button>
+
+                {modal.batteriesExit && (
+                  <button
+                    type="button"
+                    data-testid="squad-breach-batteries-btn"
+                    onClick={() => dispatch({ kind: 'resolve_squad_breach', choice: 'batteries' })}
+                    className="text-left px-3 py-2.5 border cursor-pointer transition-opacity hover:opacity-100 opacity-95"
+                    style={{
+                      backgroundColor: `${palette.world}e6`,
+                      borderColor: `${ACT1_LAMP_AMBER_HEX}cc`,
+                    }}
+                  >
+                    <div className="font-mono text-xs font-semibold" style={{ color: ACT1_LAMP_AMBER_HEX }}>
+                      {GATE_SCENE_TEXTS.batteriesLabel}
+                    </div>
+                    <div className="text-[11px] opacity-80 mt-0.5">
+                      {GATE_SCENE_TEXTS.batteriesDesc(breachAlly.name)}
+                    </div>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Decision Node Modal wrapped in unified Forged Crucible shell (non-Compuerta decisions) */}
+      {modal && !isCompuertaModal && (
         <CruciblePanelShell
           testId={`decision-modal-${modal.kind}`}
           accent={
-            modal.kind === 'shrine' || modal.kind === 'risk_pact' || modal.kind === 'squad_breach'
+            modal.kind === 'shrine' || modal.kind === 'risk_pact'
               ? 'crimson'
               : modal.kind === 'waypoint'
                 ? 'cyan'
@@ -66,9 +202,7 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
                   ? 'PACTO DE RIESGO // 0% INFLACIÓN DE HP'
                   : modal.kind === 'waypoint'
                     ? 'RED DE VIAJE RÁPIDO // WORLDSAVEV2'
-                    : modal.kind === 'squad_breach'
-                      ? 'ACTO I · DECISIÓN DE ESCUADRA'
-                      : 'EVENTO REACTIVO // DECISIÓN DE BUILD'
+                    : 'EVENTO REACTIVO // DECISIÓN DE BUILD'
           }
           title={
             <>
@@ -76,7 +210,6 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
               {modal.kind === 'camp_forge' && `⚒ Forja de Campamento (${decisions.forgeUsesRemaining} usos)`}
               {modal.kind === 'risk_pact' && (modal.incursionProfile ? `❖ Incursión: ${INCURSION_PROFILE_MAP[modal.incursionProfile].name}` : '⚔ Pacto de Riesgo Opcional')}
               {modal.kind === 'waypoint' && '✦ Punto de Viaje Rápido'}
-              {modal.kind === 'squad_breach' && `▲ ${SQUAD_BREACH_DECISION.title}`}
               {modal.kind === 'reactive_event' && modal.eventId && `${REACTIVE_EVENT_MAP[modal.eventId].glyph} ${REACTIVE_EVENT_MAP[modal.eventId].title}`}
             </>
           }
@@ -286,58 +419,6 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
             {/* Waypoint Fast-Travel Selector */}
             {modal.kind === 'waypoint' && decisions.worldBackbone && (
               <WaypointFastTravelModal backbone={decisions.worldBackbone} onDispatch={dispatch} />
-            )}
-
-            {/* Act 1 Stage 1-2 Squad Breach Decision ("La Puerta del Bastión") */}
-            {modal.kind === 'squad_breach' && breachAlly && (
-              <div className="flex flex-col gap-2.5">
-                <p className="text-xs text-[#d6d3cb] font-mono leading-relaxed">
-                  La brecha del Bastión cede tras despejar la etapa 1-2.{' '}
-                  <span className="font-bold" style={{ color: breachAlly.accentColor }}>
-                    {breachAlly.name} ({breachAlly.role})
-                  </span>{' '}
-                  queda en el umbral mientras los refuerzos presionan la compuerta.
-                </p>
-                <button
-                  type="button"
-                  data-testid="squad-breach-preserve-btn"
-                  onClick={() => dispatch({ kind: 'resolve_squad_breach', choice: 'preserve' })}
-                  className="text-left p-3 bg-[#101d22] hover:bg-[#172b33] border cursor-pointer"
-                  style={{ borderColor: breachAlly.accentColor }}
-                >
-                  <div className="font-mono text-xs font-bold" style={{ color: breachAlly.accentColor }}>
-                    ✦ {SQUAD_BREACH_DECISION.preserveLabel} (Preservar a {breachAlly.name})
-                  </div>
-                  <div className="text-[11px] crucible-payoff-line mt-1">{SQUAD_BREACH_DECISION.preserveSummary}</div>
-                  <div className="text-[11px] crucible-cost-line mt-0.5">{ACT1_TEXTS.gateHoldCost(breachAlly.name)}</div>
-                </button>
-                <button
-                  type="button"
-                  data-testid="squad-breach-sacrifice-btn"
-                  onClick={() => dispatch({ kind: 'resolve_squad_breach', choice: 'sacrifice' })}
-                  className="text-left p-3 bg-[#240d14] hover:bg-[#36131d] border border-[#f43f5e] cursor-pointer"
-                >
-                  <div className="font-mono text-xs font-bold text-[#fda4af]">
-                    ▲ {SQUAD_BREACH_DECISION.sacrificeLabel} (Sacrificar a {breachAlly.name})
-                  </div>
-                  <div className="text-[11px] crucible-cost-line mt-1">{SQUAD_BREACH_DECISION.sacrificeSummary}</div>
-                  <div className="text-[11px] crucible-cost-line mt-0.5">{ACT1_TEXTS.gateCloseCost(breachAlly.name)}</div>
-                </button>
-                {modal.batteriesExit && (
-                  <button
-                    type="button"
-                    data-testid="squad-breach-batteries-btn"
-                    onClick={() => dispatch({ kind: 'resolve_squad_breach', choice: 'batteries' })}
-                    className="text-left p-3 bg-[#101d22] hover:bg-[#172b33] border cursor-pointer"
-                    style={{ borderColor: breachAlly.accentColor }}
-                  >
-                    <div className="font-mono text-xs font-bold" style={{ color: breachAlly.accentColor }}>
-                      ◇ {ACT1_TEXTS.gateBatteriesLabel}
-                    </div>
-                    <div className="text-[11px] crucible-cost-line mt-1">{ACT1_TEXTS.gateBatteriesCost(breachAlly.name)}</div>
-                  </button>
-                )}
-              </div>
             )}
 
             {/* 8 Short Reactive Events */}

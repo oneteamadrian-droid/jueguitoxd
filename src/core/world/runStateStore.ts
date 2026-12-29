@@ -36,8 +36,15 @@ import type { ReyesRunState } from '../../systems/reyesState';
 import type { YharaRunState } from '../../systems/yharaState';
 import type { ActiveReloadState } from '../../systems/activeReload';
 import type { PlayerAmmoState } from '../../systems/ammo';
+import type { CombatHabitTracker } from '../../systems/levantadoBehavior';
+import type { PlayerMedkitState } from '../../systems/medkitSystem';
 import type { MovementFeelRuntime } from '../../systems/movementFeel';
+import type { SomaticFearRuntime } from '../../systems/somaticFearSystem';
 import type { EchoNamesRunState } from '../narrative/echoNameTypes';
+import type { Act1MontesRuntimeState } from '../../systems/act1MontesSystem';
+import type { Act2DescentRuntimeState } from '../../systems/act2DescentSystem';
+import type { CentinelaNarrativeState } from '../../systems/enemyAI/bosses/centinelaNarrativeAI';
+import type { Act2StoryRuntimeState, OlmedoNarrativeState } from '../../data/act2Scenes';
 
 export interface WorldPropRuntime {
   props: TacticalPropEntity[];
@@ -90,6 +97,8 @@ export interface RunStateStore {
   risingCorpses: RisingCorpse[];
   /** Kael already warned about the Rift in this run. */
   riftWarningSent: boolean;
+  /** Pre-warning flag for Rift presence (reversed rain, lamp double-beat, hushed radio). */
+  riftPreWarning: boolean;
   stageGraph: StageGraph | null;
   roomStatesByNodeId: Record<string, PersistedStageRoomState>;
   worldRegion: WorldRegionRuntimeState | null;
@@ -108,6 +117,16 @@ export interface RunStateStore {
   fallenEcho: FallenEchoRunState | null;
   echoNames: EchoNamesRunState | null;
   act1Rooms: Act1RoomsRunState | null;
+  /** Act 1 Antesala ORDEN 9, Centinela dual climax ending, and Military Silence state. */
+  act1Montes: Act1MontesRuntimeState | null;
+  /** Act 2 "El Descenso" 4-floor exhaustion gauntlet & exit room state. */
+  act2Descent: Act2DescentRuntimeState | null;
+  /** Reactive 3-phase Centinela de Hierro narrative combat state. */
+  centinelaNarrative: CentinelaNarrativeState | null;
+  /** Act 2 Crisol Profano story progression state (Nadir, Korvus, Galería Nueve, Fire Decision). */
+  act2Story: Act2StoryRuntimeState | null;
+  /** Reactive 3-phase Berta Olmedo (Oráculo Sigilista) narrative combat & aftermath state. */
+  olmedoNarrative: OlmedoNarrativeState | null;
   /** Act 1 solo story rooms (`storyRoomSystem.ts`). Null outside Act 1 solo and in pre-PR saves. */
   storyRooms: StoryRoomsRunState | null;
   /** The truce of Stage 1-1. Null in co-op, in incursions, once decided and in runs saved before it existed. */
@@ -121,6 +140,10 @@ export interface RunStateStore {
   movementFeelBySlot: Record<number, MovementFeelRuntime>;
   activeReloadBySlot: Record<number, ActiveReloadState>;
   ammoBySlot: Record<number, PlayerAmmoState>;
+  medkitBySlot: Record<number, PlayerMedkitState>;
+  trickleHealsBySlot: Record<number, number>;
+  somaticFear: SomaticFearRuntime | null;
+  combatHabitTracker: CombatHabitTracker | null;
   nextEntityId: number;
   nextLogId: number;
 }
@@ -177,6 +200,7 @@ export function createRunStateStore(): RunStateStore {
     deathEchoes: [],
     risingCorpses: [],
     riftWarningSent: false,
+    riftPreWarning: false,
     stageGraph: null,
     roomStatesByNodeId: {},
     worldRegion: null,
@@ -195,6 +219,11 @@ export function createRunStateStore(): RunStateStore {
     fallenEcho: null,
     echoNames: null,
     act1Rooms: null,
+    act1Montes: null,
+    act2Descent: null,
+    centinelaNarrative: null,
+    act2Story: null,
+    olmedoNarrative: null,
     storyRooms: null,
     truce: null,
     reyes: null,
@@ -203,6 +232,10 @@ export function createRunStateStore(): RunStateStore {
     movementFeelBySlot: {},
     activeReloadBySlot: {},
     ammoBySlot: {},
+    medkitBySlot: {},
+    trickleHealsBySlot: {},
+    somaticFear: null,
+    combatHabitTracker: null,
     nextEntityId: 1,
     nextLogId: 1,
   };
@@ -218,6 +251,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.deathEchoes = [];
   store.risingCorpses = [];
   store.riftWarningSent = false;
+  store.riftPreWarning = false;
   store.stageGraph = null;
   store.roomStatesByNodeId = {};
   store.worldRegion = null;
@@ -236,6 +270,11 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.fallenEcho = null;
   store.echoNames = null;
   store.act1Rooms = null;
+  store.act1Montes = null;
+  store.act2Descent = null;
+  store.centinelaNarrative = null;
+  store.act2Story = null;
+  store.olmedoNarrative = null;
   store.storyRooms = null;
   store.truce = null;
   store.reyes = null;
@@ -244,6 +283,10 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.movementFeelBySlot = {};
   store.activeReloadBySlot = {};
   store.ammoBySlot = {};
+  store.medkitBySlot = {};
+  store.trickleHealsBySlot = {};
+  store.somaticFear = null;
+  store.combatHabitTracker = null;
 }
 
 export function allocDeterministicLogId(store: RunStateStore, prefix: string, seed: string): string {

@@ -13,7 +13,7 @@ import { breakOverchargeShieldOnCounter } from '../enemyAI/eliteActiveAffixes';
 import { getRelicCount, spawnChainArc, spawnStatusZoneCapped } from '../RelicSystem';
 import { getExpandedRelicStats } from '../relicExpandedHooks';
 import { onClassSkillMeleeOrParry, onClassSkillPulseSynergy } from '../skills/skillCombatHooks';
-import { MP_ECONOMY_CONFIG, openStrictParryWindow } from './combatCommitmentAndParry';
+import { grantAggressiveVitalityTrickle, MP_ECONOMY_CONFIG, openStrictParryWindow } from './combatCommitmentAndParry';
 import { normalizeAngleDiff } from './weaponBallistics';
 
 /**
@@ -221,6 +221,7 @@ export function executeMeleeSlash(world: World): boolean {
   }
 
   let hits = 0;
+  let finishers = 0;
 
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
@@ -235,7 +236,8 @@ export function executeMeleeSlash(world: World): boolean {
         const nx = dist > 0.1 ? dx / dist : dirX;
         const ny = dist > 0.1 ? dy / dist : dirY;
         breakOverchargeShieldOnCounter(world, e);
-        world.damageEnemy(e, meleeDmg, nx * FEEL.knockback.melee * knockMult, ny * FEEL.knockback.melee * knockMult, true);
+        const dmgRes = world.damageEnemy(e, meleeDmg, nx * FEEL.knockback.melee * knockMult, ny * FEEL.knockback.melee * knockMult, true);
+        if (dmgRes.killed) finishers += 1;
         if (player.synergies.cryoRounds || getRelicCount(player, 'brittle_frost') > 0) {
           e.freezeTimer = Math.max(e.freezeTimer, 2.2);
         }
@@ -268,6 +270,9 @@ export function executeMeleeSlash(world: World): boolean {
   if (hits > 0) {
     world.restoreMana(hits * MP_ECONOMY_CONFIG.meleeHitManaGain, true);
     onClassSkillMeleeOrParry(world, player, hits, 0);
+    if (finishers > 0) {
+      grantAggressiveVitalityTrickle(world, player, 'finisher');
+    }
   }
 
   world.bus.emit('meleeSwung', {

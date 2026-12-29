@@ -26,8 +26,11 @@ import {
 } from '../save/campaignSlots';
 import {
   getCachedWorldSaveV2,
+  getNarrativeMemory,
   invalidateWorldSaveV2Cache,
 } from '../save/worldSaveStore';
+import { BASTION_REGION_ID, setBastionActiveRegionOverride } from '../worldRegion/bastionAct1Loader';
+import { resolveBastionRegionForRun } from '../../systems/bastionVariableStretches';
 import {
   applyRunSuspendSave,
   bindRunSaveAutoClear,
@@ -194,6 +197,12 @@ export function resumeSuspendedRun(
   ctrl.loop.resetAccumulator();
   state.pausedFromPhase = 'playing';
   clearCityHubState(ctrl.world);
+  if (save.activeRegionId === BASTION_REGION_ID) {
+    const frontStep = getNarrativeMemory(storage).runsCompleted;
+    setBastionActiveRegionOverride(resolveBastionRegionForRun(save.seed, frontStep));
+  } else {
+    setBastionActiveRegionOverride(null);
+  }
 
   applyRunSuspendSave(ctrl.world, save, state.session);
   ctrl.world.rpgProfile = updateCachedRpgProfile(ctrl.world.rpgProfile);

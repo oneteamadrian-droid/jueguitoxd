@@ -12,7 +12,14 @@ import {
   resetNameWallSessionForTest,
 } from '../../core/narrative/echoNamesCues';
 import type { NarrativeMemory } from '../../core/narrative/narrativeMemory';
+import { hasStoryFact } from '../../core/narrative/storyFacts';
 import { getNarrativeMemory } from '../../core/save/worldSaveStore';
+import {
+  AMARRA_CIVILIAN_WALL_NAMES,
+  MONTES_WALL_PENCIL_ENTRY,
+  type NameWallCivilianEntry,
+  type NameWallMontesNote,
+} from '../../data/amarraScenes';
 import { ECHO_NAME_LIST, type EchoNameDef, type EchoNameId } from '../../data/echoNames';
 import { PICKUP_ROLE_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
 
@@ -25,12 +32,18 @@ export interface NameWallEntry {
   readonly state: NameWallEntryState;
 }
 
-export type NameWallMemorySlice = Pick<NarrativeMemory, 'knownNames' | 'restedNames' | 'fallenAllies'>;
+export type NameWallMemorySlice = Pick<NarrativeMemory, 'knownNames' | 'restedNames' | 'fallenAllies'> &
+  Partial<Pick<NarrativeMemory, 'facts'>>;
+
+export interface NameWallExtras {
+  readonly montesRelievedNote: NameWallMontesNote | null;
+  readonly civilianNames: readonly NameWallCivilianEntry[];
+}
 
 const ETCH_DURATION_MS = 1400;
 const ETCH_TICK_MS = 45;
 
-/** Resolves all 8 wall slots into rested / known-unetched / unknown smooth stone. */
+/** Resolves all wall slots into rested / known-unetched / unknown smooth stone. */
 export function resolveNameWallEntries(memory: NameWallMemorySlice): NameWallEntry[] {
   const rested = new Set(memory.restedNames ?? []);
   const known = new Set([...(memory.knownNames ?? []), ...(memory.fallenAllies ?? [])]);
@@ -39,6 +52,18 @@ export function resolveNameWallEntries(memory: NameWallMemorySlice): NameWallEnt
     if (known.has(def.id)) return { def, state: 'known' };
     return { def, state: 'unknown' };
   });
+}
+
+/** Resolves Act 1 post-Centinela Muro additions: Montes «relevo» pencil note & 3 civilian names on gate hold. */
+export function resolveNameWallExtras(memory: NameWallMemorySlice): NameWallExtras {
+  const factLedger = { facts: memory.facts ?? [] };
+  const montesRelievedNote = hasStoryFact(factLedger, 'act1.montes.relieved')
+    ? MONTES_WALL_PENCIL_ENTRY
+    : null;
+  const civilianNames = hasStoryFact(factLedger, 'act1.gate.preserved')
+    ? AMARRA_CIVILIAN_WALL_NAMES
+    : [];
+  return { montesRelievedNote, civilianNames };
 }
 
 interface NameWallPanelProps {
@@ -51,6 +76,7 @@ interface NameWallPanelProps {
 export const NameWallPanel: React.FC<NameWallPanelProps> = ({ memory, onEtchStroke }) => {
   const resolvedMemory = memory ?? getNarrativeMemory();
   const entries = useMemo(() => resolveNameWallEntries(resolvedMemory), [resolvedMemory]);
+  const extras = useMemo(() => resolveNameWallExtras(resolvedMemory), [resolvedMemory]);
   const [etchingIds] = useState<readonly EchoNameId[]>(() => consumeNewlyRestedForWall(resolvedMemory.restedNames ?? []));
   const [etchProgress, setEtchProgress] = useState<number>(() => (etchingIds.length > 0 ? 0 : 1));
   const lastStrokeCountRef = useRef(0);
@@ -156,6 +182,52 @@ export const NameWallPanel: React.FC<NameWallPanelProps> = ({ memory, onEtchStro
             />
           );
         })}
+
+        {extras.montesRelievedNote && (
+          <div
+            data-testid="name-wall-slot-elvira_montes"
+            data-wall-state="relieved"
+            className="min-h-[82px] bg-[#0b0e14] border px-4 py-3 flex flex-col justify-center gap-1"
+            style={{ borderColor: 'rgba(207, 214, 224, 0.36)' }}
+          >
+            <div
+              className="font-display font-bold text-base tracking-[0.08em] uppercase leading-tight"
+              style={{ color: UI_ROLE_HEX }}
+            >
+              {extras.montesRelievedNote.name}
+            </div>
+            <div
+              data-testid="name-wall-montes-pencil"
+              className="font-mono text-xs italic tracking-[0.14em]"
+              style={{ color: '#9ca3af' }}
+            >
+              {extras.montesRelievedNote.pencilNote}
+            </div>
+          </div>
+        )}
+
+        {extras.civilianNames.map((civ) => (
+          <div
+            key={civ.id}
+            data-testid={`name-wall-slot-civilian-${civ.id}`}
+            data-wall-state="civilian"
+            className="min-h-[82px] bg-[#0b0e14] border px-4 py-3 flex flex-col justify-center gap-1.5"
+            style={{ borderColor: 'rgba(207, 214, 224, 0.24)' }}
+          >
+            <div
+              className="font-display font-bold text-base tracking-[0.08em] uppercase leading-tight"
+              style={{ color: UI_ROLE_HEX }}
+            >
+              {civ.name}
+            </div>
+            <div
+              className="font-mono text-xs italic leading-snug"
+              style={{ color: '#a8b0bc' }}
+            >
+              {civ.detail}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

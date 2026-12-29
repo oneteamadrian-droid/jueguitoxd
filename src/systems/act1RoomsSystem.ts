@@ -36,7 +36,7 @@ import {
 } from './act1RoomsPersistence';
 import { hasBeatingCorpses } from './corpseRising';
 import { ensureEchoNamesRunState } from './echoNamesSystem';
-import { getActiveSquadAllyId } from './squadAllySystem';
+import { isAllyInAct1Squad } from './squadRosterSystem';
 
 export {
   createAct1RoomsRunState,
@@ -67,7 +67,7 @@ export function getAct1RoomKey(world: World): string | null {
 }
 
 function isAct1RoomsActive(world: World): boolean {
-  if (world.netRole !== 'solo' || world.players.length > 1) return false;
+  if (world.netRole === 'client') return false;
   if (world.room.isBossRoom || world.room.isBonusRoom) return false;
   if (world.runtime.cityHub || world.runtime.campaignCtx?.isHubMode) return false;
   const graph = world.runtime.stageGraph;
@@ -160,7 +160,7 @@ export function onAct1CombatRoomSpawned(world: World, storage?: RunSaveStorageLi
     world.bus.emit('act1RoomCue', { cue: st.brunIsReal ? 'act1_brun_call' : 'act1_brun_call_lure' });
   }
   const wantsLetter = (!st.letterDropped || st.legacyLetterRetry) && stage >= 2;
-  if (wantsLetter && getActiveSquadAllyId(world) === 'ilsa' && !facts.includes('act1.ilsa.letter.read')) {
+  if (wantsLetter && isAllyInAct1Squad(world, 'ilsa', storage) && !facts.includes('act1.ilsa.letter.read')) {
     st.letterDropped = true;
     st.legacyLetterRetry = false;
     props.push(placeSafeProp(world, 'ilsa_letter', w * 0.42, h * 0.62, 20));
@@ -297,10 +297,10 @@ function holdSecFor(kind: Act1PropKind): number {
   return 0;
 }
 
-/** Solo tick: advances letter timer, reveals active room's props once clear, and lets the player interact. */
+/** Host/solo tick: advances letter timer, reveals active room's props once clear, and lets the squad interact. */
 export function updateAct1RoomsSystem(world: World, dt: number, storage?: RunSaveStorageLike | null): void {
   const st = world.runtime.act1Rooms;
-  if (!st || dt <= 0 || world.netRole !== 'solo') return;
+  if (!st || dt <= 0 || world.netRole === 'client') return;
   if (st.activeLetterSec > 0) {
     st.activeLetterSec = Math.max(0, st.activeLetterSec - dt);
   }

@@ -8,10 +8,18 @@ import { SQUAD_ALLY_WOUND_RULES, type SquadAllyId } from '../../data/squadAllies
 import type { NetSquadAllyWound } from '../../systems/squadAllyTypes';
 import { decodeNamePlateWire, encodeNamePlateWire, type CompactWireNamePlate } from './echoNamesNetCodec';
 import { decodeCorpsesWire, encodeCorpsesWire, type CompactWireCorpse } from './corpseNetCodec';
+import {
+  decodeNarrativeWire,
+  encodeNarrativeWire,
+  type CompactWireNarrativeSnapshot,
+} from '../../core/net/narrativeNetSync';
 import { q1, q2, type CompactWireSnapshot } from './netProtocol';
 
 type SnapEnemy = NetWorldSnapshot['enemies'][number];
-type EncounterFields = Pick<NetWorldSnapshot, 'pendingWaveTelegraphs' | 'squadAlly' | 'fallenEchoCharges' | 'namePlate' | 'risingCorpses'>;
+type EncounterFields = Pick<
+  NetWorldSnapshot,
+  'pendingWaveTelegraphs' | 'squadAlly' | 'fallenEchoCharges' | 'namePlate' | 'risingCorpses' | 'narrative'
+>;
 type SquadDecision = NonNullable<NetWorldSnapshot['squadAlly']>['decision'];
 
 /** [id, x, y, archetype, flags(1=elite, 2=shield), timer, maxTimer, waveIndex, ruleAffix?] */
@@ -57,6 +65,7 @@ export interface CompactWireEncounterFields {
   ec?: CompactWireEchoCharge[];
   np?: CompactWireNamePlate;
   rc?: CompactWireCorpse[];
+  nv?: CompactWireNarrativeSnapshot;
 }
 
 const SQUAD_CONDITIONS: readonly NetSquadAllyWound['state'][] = ['active', 'wounded', 'retired'];
@@ -84,6 +93,8 @@ export function encodeEncounterWire(snap: NetWorldSnapshot, wire: CompactWireSna
   if (plate) wire.np = plate;
   const corpses = encodeCorpsesWire(snap.risingCorpses);
   if (corpses) wire.rc = corpses;
+  const narrative = encodeNarrativeWire(snap.narrative);
+  if (narrative) wire.nv = narrative;
   if (snap.pendingWaveTelegraphs && snap.pendingWaveTelegraphs.length > 0) {
     wire.wt = snap.pendingWaveTelegraphs.map((t) => {
       const out: CompactWireWaveTelegraph = [
@@ -161,6 +172,7 @@ export function decodeEncounterWire(wire: CompactWireEncounterFields): Encounter
   return {
     ...decodeNamePlateWire(wire.np),
     ...decodeCorpsesWire(wire.rc),
+    ...decodeNarrativeWire(wire.nv),
     ...(wt
       ? {
           pendingWaveTelegraphs: wt.map((t) => ({

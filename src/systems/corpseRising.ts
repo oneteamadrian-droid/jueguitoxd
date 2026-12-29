@@ -12,16 +12,45 @@ import { CORPSE_RULES, isHumanoidArchetype } from '../data/levantados';
 import { isResonanteArchetype } from '../data/resonanteEntities';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy, ENEMY_CONFIGS } from '../entities/Enemy';
+import {
+  initLevantadoLoopState,
+  isLevantadoLastAction,
+  recordEnemyLastActionOnDeath,
+} from './levantadoBehavior';
 import { isReyesDown } from './reyesState';
+import { triggerSomaticFearBeat } from './somaticFearSystem';
 import { isTruceBody, layTruceBody, mayLeaveTruceBody } from './truceState';
+import { shouldSuppressNoiseSpawns } from './act1MontesSystem';
 import { normalizeAngleDiff } from './weapons/weaponBallistics';
 
 /** Absorbs the rounding left after adding many frame steps to a timer. */
 const TIMER_EPSILON = 1e-6;
 const RISE_ATTACK_DELAY_SEC = 0.6;
 
+/** Hold duration required to cut a rising Name or Reyes, synced to the 4.11 s heartbeat pulse. */
+export const HEAVY_CORPSE_CUT_HOLD_SEC = 0.75;
+export const HEAVY_CORPSE_CUT_RANGE_PX = 96;
+
+export interface HeavyCorpseCutStatus {
+  readonly targetId: number | null;
+  readonly progress01: number;
+  readonly heartbeatSynced: boolean;
+  readonly cutCompleted: boolean;
+}
+
 export function isLevantado(e: EnemyEntity): boolean {
   return e.risenFromCorpseId !== undefined;
+}
+
+/** True when a rising body is Reyes or a rising Name and requires a held cut instead of an instant slash. */
+export function isHeavyCutCorpse(c: Pick<RisingCorpse, 'risenAs' | 'namedEchoId'>): boolean {
+  return Boolean(c.risenAs || c.namedEchoId);
+}
+
+/** Computes the 0..1 phase of the neck-pulse gesture within the 0.5 s double-beat cadence. */
+export function computeNeckPulsePhase(elapsedSec: number): number {
+  const safe = Number.isFinite(elapsedSec) ? Math.max(0, elapsedSec) : 0;
+  return +((safe % CORPSE_RULES.beatSec) / CORPSE_RULES.beatSec).toFixed(4);
 }
 
 /** Side of an enemy from what it is, for guests and for runs saved before sides existed. */
@@ -45,8 +74,9 @@ function canLeaveBeatingCorpse(e: EnemyEntity): boolean {
 /** Called once per death. Past the cap, or outside a Rift room, the body is only remains on the floor. */
 export function tryLeaveBeatingCorpse(world: World, e: EnemyEntity): boolean {
   const corpses = world.runtime.risingCorpses;
-  if (world.netRole === 'client' || corpses.length >= CORPSE_RULES.maxBeating) return false;
+  if (world.netRole === 'client' || corpses.length >= CORPSE_RULES.maxBeating || shouldSuppressNoiseSpawns(world)) return false;
   if (!canLeaveBeatingCorpse(e) || !isRiftPresentInRoom(world) || !mayLeaveTruceBody(world)) return false;
+  const lastAction = recordEnemyLastActionOnDeath(world, e);
   corpses.push({
     id: e.id,
     archetype: e.archetype,
@@ -58,6 +88,9 @@ export function tryLeaveBeatingCorpse(world: World, e: EnemyEntity): boolean {
     elapsed: 0,
     maxHp: e.maxHp,
     baseSpeed: e.baseSpeed,
+    lastAction,
+    neckPulseActive: true,
+    neckPulsePhase: 0,
   });
   layTruceBody(world, e.id);
   return true;
@@ -66,7 +99,7 @@ export function tryLeaveBeatingCorpse(world: World, e: EnemyEntity): boolean {
 function cutCorpses(world: World, isTouched: (corpse: RisingCorpse) => boolean): number {
   const corpses = world.runtime.risingCorpses;
   if (world.netRole === 'client' || corpses.length === 0) return 0;
-  const cut = corpses.filter((c) => !c.risenAs && !isTruceBody(world, c.id) && isTouched(c));
+  const cut = corpses.filter((c) => !isHeavyCutCorpse(c) && !isTruceBody(world, c.id) && isTouched(c));
   if (cut.length === 0) return 0;
   world.runtime.risingCorpses = corpses.filter((c) => !cut.includes(c));
   for (const c of cut) emitCombatPresentationFx(world, { type: 'corpse_cut', x: c.x, y: c.y, radius: c.radius });
@@ -74,8 +107,8 @@ function cutCorpses(world: World, isTouched: (corpse: RisingCorpse) => boolean):
 }
 
 /**
- * Cuts every body inside a swing, with the same reach test the swing uses on enemies. Call it after the swing has
- * dealt its damage: the blade that kills also cuts.
+ * Cuts every ordinary nameless body inside a swing, with the same reach test the swing uses on enemies.
+ * Rising Names and Reyes cannot be cut with a single tap; they use `stepHeavyCorpseCutHold`.
  */
 export function cutCorpsesInMeleeArc(world: World, player: PlayerEntity, range: number, arcHalf: number, nearPx: number): number {
   return cutCorpses(world, (c) => {
@@ -87,9 +120,74 @@ export function cutCorpsesInMeleeArc(world: World, player: PlayerEntity, range: 
   });
 }
 
-/** Cuts every body an explosive blast touches, whoever set it off. */
+/** Cuts every ordinary nameless body an explosive blast touches, whoever set it off. */
 export function cutCorpsesInBlast(world: World, x: number, y: number, radius: number): number {
   return cutCorpses(world, (c) => Math.hypot(c.x - x, c.y - y) <= radius + c.radius);
+}
+
+/**
+ * Reyes / Name 4.11 s Cut Weight:
+ * Cutting a rising Name or Reyes requires holding the cut action briefly (~0.75 s) synced to the
+ * 4.11 s heartbeat pulse, and triggers Tres's somatic fear beat.
+ */
+export function stepHeavyCorpseCutHold(
+  world: World,
+  player: PlayerEntity,
+  holdingCut: boolean,
+  dt: number,
+): HeavyCorpseCutStatus {
+  const corpses = world.runtime.risingCorpses;
+  if (world.netRole === 'client' || corpses.length === 0 || player.hp <= 0) {
+    return { targetId: null, progress01: 0, heartbeatSynced: false, cutCompleted: false };
+  }
+
+  let target: RisingCorpse | null = null;
+  let bestDist = HEAVY_CORPSE_CUT_RANGE_PX;
+  for (let i = 0; i < corpses.length; i++) {
+    const c = corpses[i];
+    if (!isHeavyCutCorpse(c) || isTruceBody(world, c.id)) continue;
+    const d = Math.hypot(c.x - player.x, c.y - player.y);
+    if (d <= bestDist + c.radius) {
+      bestDist = d;
+      target = c;
+    }
+  }
+
+  if (!target || !holdingCut) {
+    for (let i = 0; i < corpses.length; i++) {
+      if (isHeavyCutCorpse(corpses[i]) && (corpses[i].cutHoldSec ?? 0) > 0) {
+        corpses[i].cutHoldSec = Math.max(0, (corpses[i].cutHoldSec ?? 0) - Math.max(0, dt) * 2);
+      }
+    }
+    return {
+      targetId: target?.id ?? null,
+      progress01: target ? Math.min(1, (target.cutHoldSec ?? 0) / HEAVY_CORPSE_CUT_HOLD_SEC) : 0,
+      heartbeatSynced: false,
+      cutCompleted: false,
+    };
+  }
+
+  const prevHold = target.cutHoldSec ?? 0;
+  if (prevHold <= TIMER_EPSILON) {
+    triggerSomaticFearBeat(world, 'cut_name_or_reyes', 2.4);
+  }
+  const beatPhase = computeNeckPulsePhase(target.elapsed);
+  const heartbeatSynced = beatPhase <= 0.45 || beatPhase >= 0.85;
+  const nextHold = prevHold + Math.max(0, dt);
+  target.cutHoldSec = nextHold;
+
+  if (nextHold >= HEAVY_CORPSE_CUT_HOLD_SEC - TIMER_EPSILON) {
+    world.runtime.risingCorpses = corpses.filter((c) => c.id !== target.id);
+    emitCombatPresentationFx(world, { type: 'corpse_cut', x: target.x, y: target.y, radius: target.radius });
+    return { targetId: target.id, progress01: 1, heartbeatSynced, cutCompleted: true };
+  }
+
+  return {
+    targetId: target.id,
+    progress01: Math.min(1, nextHold / HEAVY_CORPSE_CUT_HOLD_SEC),
+    heartbeatSynced,
+    cutCompleted: false,
+  };
 }
 
 /** The body fell where nobody can reach it. */
@@ -113,6 +211,7 @@ function raiseLevantado(world: World, corpse: RisingCorpse): EnemyEntity {
   e.baseSpeed = corpse.baseSpeed * CORPSE_RULES.risenSpeedFraction;
   e.speed = e.baseSpeed;
   e.attackCooldown = Math.max(e.attackCooldown, RISE_ATTACK_DELAY_SEC);
+  initLevantadoLoopState(world, e, corpse.lastAction ?? 'hold_line');
   world.enemies.push(e);
   emitCombatPresentationFx(world, { type: 'levantado_rise', x: e.x, y: e.y, radius: e.radius });
   return e;
@@ -135,6 +234,8 @@ export function updateCorpseRisingSystem(world: World, dt: number): void {
       c.y = falling.y;
     }
     c.elapsed += dt;
+    c.neckPulseActive = true;
+    c.neckPulsePhase = computeNeckPulsePhase(c.elapsed);
     if (c.elapsed >= CORPSE_RULES.riseSec - TIMER_EPSILON) risen.push(c);
   }
   if (risen.length === 0) return;
@@ -155,16 +256,25 @@ export function sanitizeRisingCorpses(raw: unknown): RisingCorpse[] {
   const out: RisingCorpse[] = [];
   for (const entry of raw as unknown[]) {
     if (typeof entry !== 'object' || entry === null) continue;
-    const { id, archetype, x, y, angle, radius, isElite, elapsed, maxHp, baseSpeed, risenAs } = entry as Partial<RisingCorpse>;
+    const {
+      id, archetype, x, y, angle, radius, isElite, elapsed, maxHp, baseSpeed,
+      risenAs, namedEchoId, lastAction, neckPulseActive, neckPulsePhase, cutHoldSec,
+    } = entry as Partial<RisingCorpse>;
     if (!archetype || !(archetype in ENEMY_CONFIGS) || !isHumanoidArchetype(archetype)) continue;
     if (!finite(id) || !finite(x) || !finite(y) || !finite(angle) || !finite(elapsed)) continue;
     if (!finite(radius) || radius <= 0 || !finite(maxHp) || maxHp <= 0 || !finite(baseSpeed) || baseSpeed <= 0) continue;
     const isSomebody = risenAs === 'reyes';
     if (out.some((c) => c.id === id) || (!isSomebody && out.length >= CORPSE_RULES.maxBeating)) continue;
+    const safeElapsed = Math.max(0, Math.min(CORPSE_RULES.riseSec, elapsed));
     out.push({
       id, archetype, x, y, angle, radius, isElite: isElite === true,
-      elapsed: Math.max(0, Math.min(CORPSE_RULES.riseSec, elapsed)), maxHp, baseSpeed,
+      elapsed: safeElapsed, maxHp, baseSpeed,
       ...(isSomebody ? { risenAs } : {}),
+      ...(typeof namedEchoId === 'string' && namedEchoId.length > 0 ? { namedEchoId } : {}),
+      ...(isLevantadoLastAction(lastAction) ? { lastAction } : {}),
+      ...(neckPulseActive !== undefined ? { neckPulseActive: true } : {}),
+      ...(finite(neckPulsePhase) ? { neckPulsePhase: computeNeckPulsePhase(safeElapsed) } : {}),
+      ...(finite(cutHoldSec) && cutHoldSec > 0 ? { cutHoldSec: Math.min(HEAVY_CORPSE_CUT_HOLD_SEC, cutHoldSec) } : {}),
     });
   }
   return out;

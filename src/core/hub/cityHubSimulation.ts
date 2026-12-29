@@ -27,11 +27,13 @@ import {
 import { syncRpgBonusesToPlayer } from '../rpg/rpgCharacter';
 import { applyClassStartingLoadout } from '../rpg/rpgClasses';
 import { getCachedRpgProfile } from '../rpg/rpgPersistence';
+import { getNarrativeMemory } from '../save/worldSaveStore';
 import type { PlayerEntity, RoomLayout } from '../types';
 import type { World } from '../World';
 import { resolveCircleVsRect } from '../world/worldGeometry';
 import { clearTransientRoomState, initAmbientMotes } from '../world/worldRoomLifecycle';
 import { beginStageExpedition } from '../expedition/stageRoomPersistence';
+import { evaluateAmarraLivingSpots, getAmarraLivingHooks } from './amarraLivingStations';
 import {
   CITY_HUB_DIMS,
   CITY_HUB_STATION_MAP,
@@ -124,6 +126,12 @@ export function enterCityHubInWorld(world: World, seed?: string): CityHubState {
 
   const hub = setCityHubState(world, createCityHubState(world.rpgProfile));
   if (world.netRole !== 'client' && hasReyesFallen()) hub.notebook = REYES_NOTEBOOK_STATION;
+  if (world.netRole !== 'client') getAmarraLivingHooks().onEnterAmarra?.(world);
+  const living = evaluateAmarraLivingSpots(getNarrativeMemory(), world.netRole !== 'client');
+  hub.livingStations = living.livingStations;
+  hub.bed7Active = living.bed7Active;
+  hub.brunState = living.brunState;
+  hub.activeRouteId = living.activeRouteId;
   world.room = buildCityHubRoomLayout(hub, world.seed);
   world.enemies = [];
   world.hazards = [];
@@ -178,10 +186,18 @@ export function toggleHubPortalReady(world: World, slot: number): { launched: bo
   return { launched: false, readyCount: hub.portal.readySlots.length };
 }
 
-export function findNearestHubStation(x: number, y: number, notebook?: HubStationDef | null): HubStationId | null {
+export function findNearestHubStation(
+  x: number,
+  y: number,
+  notebook?: HubStationDef | null,
+  livingStations?: readonly HubStationDef[],
+): HubStationId | null {
   let bestId: HubStationId | null = null;
   let bestDist = Infinity;
-  for (const st of notebook ? [...CITY_HUB_STATIONS, notebook] : CITY_HUB_STATIONS) {
+  const candidates: HubStationDef[] = [...CITY_HUB_STATIONS];
+  if (notebook) candidates.push(notebook);
+  if (livingStations && livingStations.length > 0) candidates.push(...livingStations);
+  for (const st of candidates) {
     const dist = Math.hypot(x - st.x, y - st.y);
     if (dist <= st.interactRadius && dist < bestDist) {
       bestDist = dist;
@@ -265,7 +281,7 @@ export function updateCityHubSimulation(
       }
     }
     clampPlayerInHub(p, hub);
-    hub.nearStationBySlot[p.slot] = findNearestHubStation(p.x, p.y, hub.notebook);
+    hub.nearStationBySlot[p.slot] = findNearestHubStation(p.x, p.y, hub.notebook, hub.livingStations);
   }
 
   const d = hub.dummy;

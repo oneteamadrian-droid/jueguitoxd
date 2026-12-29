@@ -100,16 +100,6 @@ export function computeClassSkillDamageMultiplier(
   return Math.min(1.75, +mult.toFixed(4));
 }
 
-export function applyClassSkillDamageModifiers(
-  world: World,
-  player: PlayerEntity,
-  enemy: EnemyEntity,
-  damage: number,
-  isCrit: boolean,
-): number {
-  return Math.max(1, Math.round(damage * computeClassSkillDamageMultiplier(world, player, enemy, isCrit)));
-}
-
 /**
  * Fires after an enemy takes damage: applies class passives, status reactions, and Tier-3 keystones
  * with strict internal cooldowns to prevent infinite chains.

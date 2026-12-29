@@ -196,14 +196,14 @@ function tickLeaving(world: World, y: YharaRunState, dt: number): void {
 
 // ---------------------------------------------------------------- the tick
 
-/** Solo tick, right after Reyes and the truce, so she always sees what has just been decided there. */
+/** Host/solo tick, right after Reyes and the truce, so she always sees what has just been decided there. */
 export function updateYharaSystem(world: World, dt: number): void {
   const y = world.runtime.yhara;
   if (y) {
     y.prevX = y.x;
     y.prevY = y.y;
   }
-  if (dt <= 0 || world.netRole !== 'solo' || world.players.length !== 1 || world.allPlayersDown()) return;
+  if (dt <= 0 || world.netRole === 'client' || world.allPlayersDown()) return;
   const t = activeTruce(world);
   if (!t || t.phase === 'reserved' || t.phase === 'war' || t.phase === 'beating') {
     world.runtime.yhara = null;

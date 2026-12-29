@@ -50,7 +50,7 @@ import {
   onExtendedAffixHitPlayer,
   resolveBossVariant,
   rollExtendedEliteAffix,
-  selectEncounterSynergy,
+  selectSpecialEncounterEvent,
   triggerBossVariantPhaseHazard,
   updateExtendedEliteAffixTick,
 } from './rpg/rpgEncounterDirector';
@@ -467,7 +467,7 @@ test('Block 9 — 7 extended elite affixes, incompatibilities, biome synergies, 
   assert.ok(world.mortarTelegraphs.length > mortarsBefore, 'Explosive elite spawns telegraphed death blast');
 
   // Special synergies & Boss Variants
-  const syn = selectEncounterSynergy(new SeededRng('SYN_GUARD'), 6, 3, true);
+  const syn = selectSpecialEncounterEvent(new SeededRng('SYN_GUARD'), 6, 3, true);
   assert.ok(syn !== null);
   const corrupted = resolveBossVariant(3, 2, 3, false);
   const ascended = resolveBossVariant(4, 0, 3, true);

@@ -127,8 +127,7 @@ test('1. She joins only a solo Stage 1-1 with the truce booked and without her f
   assert.equal(reyes(world).phase, 'with_you');
   assert.deepEqual([reyes(world).x - world.player.x, reyes(world).y - world.player.y], [-58, 6]);
 
-  assert.equal(begin('JOIN', (w) => { w.netRole = 'host'; }).runtime.reyes, null);
-  assert.equal(begin('JOIN', (w) => { w.players.push({ ...w.player, slot: 1 }); }).runtime.reyes, null);
+  assert.equal(begin('JOIN', (w) => { w.netRole = 'client'; }).runtime.reyes, null);
   assert.equal(begin('JOIN', (w) => { w.runtime.activeIncursionProfile = 'incursion_arena_1' as never; }).runtime.reyes, null);
   assert.equal(begin('JOIN', undefined, 2).runtime.reyes, null);
   beginStageExpedition(world, 'act_1_bastion', 2);

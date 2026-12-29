@@ -10,12 +10,14 @@ import {
   ACT1_LAMP_AMBER_HEX,
   ACT1_LAMP_HOT_HEX,
   FRIENDLY_WARM_HEX,
+  HEAL_HEX,
   PLAYER_THREAT_HEX,
   UI_ROLE_HEX,
 } from '../../data/visualPalette';
 import { getWeaponImpact } from '../../data/weaponImpactTable';
 import { evaluateRiftDoubleBeat, getActiveReloadState, type ActiveReloadState } from '../../systems/activeReload';
 import { getAmmoReadout, type AmmoReadout } from '../../systems/ammo';
+import { getPlayerMedkitState } from '../../systems/medkitSystem';
 import { getMovementFeelRuntime } from '../../systems/movementFeel';
 import { getGlanceCount } from '../../systems/screenClarity';
 import { INK, lerp } from './drawUtils';
@@ -216,14 +218,28 @@ export function drawHeroGauge(ctx: CanvasRenderingContext2D, world: World, state
   drawReadyDot(ctx, -5, radius + 4, state.parryReadySec, FRIENDLY_WARM_HEX);
   drawReadyDot(ctx, 5, radius + 4, state.pulseReadySec, UI_ROLE_HEX);
 
-  // Subtle dash exertion pips (visible when chaining dashes)
-  if (moveFeel.dashChain >= 2) {
-    ctx.globalAlpha = 0.78;
-    for (let i = 0; i < moveFeel.dashChain; i++) {
-      const dx = (i - (moveFeel.dashChain - 1) * 0.5) * 6;
-      ctx.fillStyle = moveFeel.dashChain >= 3 ? PLAYER_THREAT_HEX : ACT1_LAMP_AMBER_HEX;
-      ctx.fillRect(dx - 1.5, radius + 9, 3, 2);
+  // Subtle dash exertion pips + 3rd-dash exposed recovery indicator
+  if (moveFeel.dashChain >= 2 || moveFeel.dashExposed) {
+    ctx.globalAlpha = moveFeel.dashExposed ? 0.92 : 0.78;
+    const pipCount = Math.max(moveFeel.dashChain, moveFeel.dashExposed ? 3 : 0);
+    for (let i = 0; i < pipCount; i++) {
+      const dx = (i - (pipCount - 1) * 0.5) * 6;
+      ctx.fillStyle = moveFeel.dashExposed || moveFeel.dashChain >= 3 ? PLAYER_THREAT_HEX : ACT1_LAMP_AMBER_HEX;
+      ctx.fillRect(dx - 1.5, radius + 9, 3, moveFeel.dashExposed ? 3 : 2);
     }
+  }
+
+  // Diegetic slow medkit channel progress bar right below Tres while channeling
+  const medkit = getPlayerMedkitState(world, p);
+  if (medkit.channeling) {
+    const barW = 36;
+    const barH = 4;
+    const ratio = Math.max(0, Math.min(1, medkit.channelElapsedSec / Math.max(0.1, medkit.channelDurationSec)));
+    ctx.globalAlpha = 0.95;
+    ctx.fillStyle = INK;
+    ctx.fillRect(-barW * 0.5 - 1, radius + 14, barW + 2, barH + 2);
+    ctx.fillStyle = HEAL_HEX;
+    ctx.fillRect(-barW * 0.5, radius + 15, barW * ratio, barH);
   }
   ctx.restore();
 }

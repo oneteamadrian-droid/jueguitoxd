@@ -3,7 +3,6 @@ import type { World } from '../../core/World';
 import { ELEMENTAL_LIGHT_HEX, FIGURE_HEX } from '../../data/visualPalette';
 import { FEEL } from '../../data/feel';
 import { ELITE_AFFIX_MAP } from '../../data/encounters';
-import { isHiddenInDark } from '../../data/stalkRoom';
 import { computeWaverSignalAlpha, computeWaverSignalJitterX } from '../../core/narrative/echoNamesCues';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { evaluateRiftDoubleBeat } from '../../systems/activeReload';
@@ -20,7 +19,6 @@ import { drawBossPhaseDome } from './bossTelegraphsLayer';
 import { INK, lerp } from './drawUtils';
 import { drawActiveEliteAffixOverlay } from './enemyArticulatedTactical';
 import {
-  drawFallenEchoCharges,
   drawFallenEchoIlsaPulse,
   drawFallenEchoNameplate,
   drawFallenEchoRimOverlay,
@@ -292,17 +290,4 @@ export function drawSingleEnemy(
 
       drawFallenEchoNameplate(ctx, world, e, drawX, by, hasAffixBadges, effClock);
     }
-}
-
-export function drawEnemies(
-  ctx: CanvasRenderingContext2D,
-  world: World,
-  alpha: number,
-  pulseClock: number,
-): void {
-  drawFallenEchoCharges(ctx, world, pulseClock);
-  for (let i = 0; i < world.enemies.length; i++) {
-    if (isHiddenInDark(world.enemies[i])) continue;
-    drawSingleEnemy(ctx, world, world.enemies[i], alpha, pulseClock);
-  }
 }

@@ -46,6 +46,8 @@ export interface SquadAllyEntity extends FactionMember {
   actionCooldown: number;
   shieldPulseTimer: number;
   shieldPulseAngle: number;
+  /** True while shielding/suppressing nearby threats as Tres channels a manual medkit. */
+  coverStanceActive?: boolean;
 }
 
 export interface SquadSatchelCharge {
@@ -65,6 +67,10 @@ export interface SquadAllyRunState {
   /** Null once sacrificed or retired. */
   activeAlly: SquadAllyEntity | null;
   wound: SquadAllyWound;
+  /** Surviving Act 1 squadmate holding the refuge/overwatch while `assignedAllyId` walks point. */
+  overwatchAllyId?: SquadAllyId | null;
+  /** Independent wound/retire/bandage state for the non-point (overwatch) ally. */
+  overwatchWound?: SquadAllyWound;
   pendingCharges: SquadSatchelCharge[];
   decision: SquadBreachDecisionOutcome;
   decisionPromptPending: boolean;

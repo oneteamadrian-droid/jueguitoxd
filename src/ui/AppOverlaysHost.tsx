@@ -203,7 +203,6 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
           onOpenBlacksmith={() => onSetShowBlacksmith(true)}
           onOpenBuildDrawer={onToggleBuildDrawer}
           onOpenCodex={() => onSetShowCodex(true)}
-          onOpenWorldMap={onToggleMap}
           onReturnToTitle={() => controller.returnToTitle()}
           onModalOpenChange={setHubModalOpen}
         />

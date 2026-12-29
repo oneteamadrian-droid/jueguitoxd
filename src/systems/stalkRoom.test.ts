@@ -145,7 +145,7 @@ test('1) Stages 2 and 4 of Act 1 book exactly one dark room, always the same one
       }
     }
     assert.deepEqual(markedIds(expedition(seed, 2, undefined, 'act_2_crucible').graph), []);
-    assert.deepEqual(markedIds(expedition(seed, 2, (w) => { w.netRole = 'host'; }).graph), []);
+    assert.deepEqual(markedIds(expedition(seed, 2, (w) => { w.netRole = 'client'; }).graph), []);
     assert.deepEqual(markedIds(expedition(seed, 2, (w) => { w.runtime.activeIncursionProfile = 'tide_pit'; }).graph), []);
   }
 });
@@ -558,10 +558,10 @@ test('11) The hunt ends with the last stalker, the way out opens and the room st
   assert.equal(world.room.exitGate.unlocked, true);
   assert.equal(areRoomLampsOut(world.room), true);
 
-  // A run that turns into co-op keeps no enemy that nobody can see
+  // A co-op client never keeps local hidden lurk simulation state
   const coop = makeDarkWorld('STALK-COOP');
   const e: EnemyEntity = addStalker(coop, 470, 600);
-  coop.netRole = 'host';
+  coop.netRole = 'client';
   updateStalkSystem(coop, DT);
   assert.equal(e.lurk, undefined);
 });

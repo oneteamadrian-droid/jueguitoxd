@@ -5,13 +5,55 @@
 import type { StoryFactId } from '../core/types';
 import type { RadioCommDef, RadioSpeakerId } from './radioCommsCatalog';
 
-export type SceneId = 'maras_table_opening' | 'post_death_wakeup' | 'act1_roll_call';
+export type SceneId =
+  | 'maras_table_opening'
+  | 'post_death_wakeup'
+  | 'act1_roll_call'
+  | 'act1_compuerta_order'
+  | 'amarra_bed7';
 
 /**
  * - `fullscreen`: overlays the viewport (e.g. Mara's Table in darkness / wake-up) and pauses Hub input.
  * - `radio_live`: runs live in-combat inside the radio overlay slot without pausing gameplay.
+ * - `playable`: full player control (default live-staged scene).
+ * - `framing`: Encuadre (<= 20 s), partial player control with camera/actor/lamp staging.
+ * - `cinematic`: Cinemática (<= 90 s), full framing, ALWAYS skippable.
  */
-export type ScenePresentationMode = 'fullscreen' | 'radio_live';
+export type SceneStageMode = 'playable' | 'framing' | 'cinematic';
+export type ScenePresentationMode = 'fullscreen' | 'radio_live' | SceneStageMode;
+
+export interface SceneCameraCue {
+  readonly targetX?: number;
+  readonly targetY?: number;
+  readonly zoom?: number;
+  readonly lerpSec?: number;
+}
+
+export interface SceneActorCue {
+  readonly id: string;
+  readonly x?: number;
+  readonly y?: number;
+  readonly facing?: number;
+  readonly gesture?: string;
+}
+
+export type SceneLampCue = 'keep' | 'dim' | 'out' | 'extinguish_wave';
+
+export type SceneAudioCue =
+  | 'exploration'
+  | 'squad'
+  | 'horde'
+  | 'terror'
+  | 'refuge'
+  | 'loss'
+  | 'silence';
+
+export interface SceneStepStageCues {
+  readonly camera?: SceneCameraCue;
+  readonly actors?: readonly SceneActorCue[];
+  readonly lamps?: SceneLampCue;
+  readonly audioState?: SceneAudioCue;
+}
 
 export interface SceneLinePayload {
   readonly id: string;
@@ -29,19 +71,19 @@ export interface SceneLineVariant {
 }
 
 export type SceneStep =
-  | {
+  | (SceneStepStageCues & {
       readonly kind: 'breath';
       readonly speaker: RadioSpeakerId;
       readonly delayMs?: number;
       readonly durationMs: number;
       readonly lightTarget?: number;
-    }
-  | {
+    })
+  | (SceneStepStageCues & {
       readonly kind: 'silence';
       readonly durationMs: number;
       readonly lightTarget?: number;
-    }
-  | {
+    })
+  | (SceneStepStageCues & {
       readonly kind: 'line';
       readonly id: string;
       readonly speaker: RadioSpeakerId;
@@ -50,14 +92,14 @@ export type SceneStep =
       readonly lightTarget?: number;
       readonly replicateRadio?: boolean;
       readonly stealthEcho?: boolean;
-    }
-  | {
+    })
+  | (SceneStepStageCues & {
       readonly kind: 'knock_cue';
       readonly mode: 'live' | 'echo_return';
       readonly durationMs: number;
       readonly lightTarget?: number;
-    }
-  | {
+    })
+  | (SceneStepStageCues & {
       readonly kind: 'knock_wait';
       readonly id: string;
       readonly promptLabel: string;
@@ -67,24 +109,27 @@ export type SceneStep =
       readonly timeoutMs: number;
       readonly postKnockHoldMs: number;
       readonly lightTarget?: number;
-    }
-  | {
+    })
+  | (SceneStepStageCues & {
       readonly kind: 'random_line';
       readonly id: string;
       readonly speaker: RadioSpeakerId;
       readonly pool: readonly SceneLineVariant[];
       readonly durationMs: number;
       readonly lightTarget?: number;
-    };
+    });
 
-export interface SceneDef {
+export interface SceneDef extends SceneStepStageCues {
   readonly id: SceneId;
   readonly mode: ScenePresentationMode;
+  readonly stageMode?: SceneStageMode;
   readonly soloOnly: boolean;
   readonly blocksGameplay: boolean;
   readonly holdsRadio: boolean;
-  /** Story fact persisted on both completion and skip. */
+  /** Story facts persisted on both completion and skip (all three aliases honored). */
   readonly completionFact?: StoryFactId;
+  readonly factOnComplete?: StoryFactId;
+  readonly storyFact?: StoryFactId;
   readonly steps: readonly SceneStep[];
 }
 
@@ -249,10 +294,64 @@ export const ACT1_ROLL_CALL_SCENE: SceneDef = {
   ],
 };
 
+export const ACT1_COMPUERTA_ORDER_SCENE: SceneDef = {
+  id: 'act1_compuerta_order',
+  mode: 'framing',
+  stageMode: 'framing',
+  soloOnly: false,
+  blocksGameplay: false,
+  holdsRadio: true,
+  lamps: 'dim',
+  audioState: 'terror',
+  steps: [
+    {
+      kind: 'line',
+      id: 'scene_compuerta_order_1',
+      speaker: 'kael',
+      text: 'Cierre la compuerta. Es una orden.',
+      durationMs: 2400,
+      lamps: 'dim',
+      audioState: 'terror',
+    },
+    {
+      kind: 'silence',
+      durationMs: 2000,
+      audioState: 'silence',
+    },
+    {
+      kind: 'line',
+      id: 'scene_compuerta_order_2',
+      speaker: 'kael',
+      text: 'Es una orden mía.',
+      durationMs: 2400,
+      lamps: 'keep',
+    },
+  ],
+};
+
+export const AMARRA_BED7_SCENE: SceneDef = {
+  id: 'amarra_bed7',
+  mode: 'fullscreen',
+  stageMode: 'framing',
+  soloOnly: true,
+  blocksGameplay: true,
+  holdsRadio: true,
+  lamps: 'dim',
+  audioState: 'terror',
+  steps: [
+    { kind: 'line', id: 'amarra_bed7_examine', speaker: 'mara', text: 'Está tibia.', durationMs: 2200, lightTarget: 0.45, lamps: 'dim' },
+    { kind: 'silence', durationMs: 1200, lightTarget: 0.25, audioState: 'terror' },
+    { kind: 'line', id: 'amarra_bed7_echo', speaker: 'echo', text: 'Llegaste tarde.', durationMs: 2400, stealthEcho: true, lightTarget: 0.35 },
+    { kind: 'line', id: 'amarra_bed7_mara', speaker: 'mara', text: 'Error de intendencia. Duerme en otra.', durationMs: 3200, lightTarget: 0.85 },
+  ],
+};
+
 export const SCENES_BY_ID: Readonly<Record<SceneId, SceneDef>> = {
   maras_table_opening: MARAS_TABLE_OPENING_SCENE,
   post_death_wakeup: POST_DEATH_WAKEUP_SCENE,
   act1_roll_call: ACT1_ROLL_CALL_SCENE,
+  act1_compuerta_order: ACT1_COMPUERTA_ORDER_SCENE,
+  amarra_bed7: AMARRA_BED7_SCENE,
 };
 
 /**

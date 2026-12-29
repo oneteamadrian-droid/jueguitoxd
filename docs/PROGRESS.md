@@ -2,14 +2,15 @@
 
 ## Retomar aquí
 
-- **Hecho:** PR 1 de Fase 1 («El Acto que no se Olvida»): decisión 25–40+ h en `DECISIONES.md`, 3 ranuras de campaña con migración sin pérdida a Ranura 1 y «Nueva campaña» real, Guardián canónico del Acto 1 1-3 (`Capataz de Brecha`), arreglo del aborto silencioso de la Tregua, caché estática de tiles LDtk en `worldRegion` y `GpuWorld` (`?renderer=gpu`) habilitado en Hub y regiones (manteniendo `hybrid` como predeterminado hasta medir < 16,6 ms en la Radeon 780M).
-- **Sigue:** PR 2 de Fase 1 (identidad visual Sahri/Levantados/Centinela, botiquín lento + goteo parry/remate, 3.er dash con aguante, miedo somático, 3 dificultades y audio reactivo de 6 estados).
+- **Hecho:** **Fase 1 (PR 1–PR 5: #150–#154)**, **Fase 1.5 — PR 6 (#155, co-op narrativo Acto 1 + C3)** y **Fase 2 — PR 7 (Acto 2: Crisol Profano)** completas:
+  - **PR 7 (Acto 2: Crisol Profano):** región conectada `crucibleRegion1` integrada en campaña con las **3 aperturas de ruta** (`La Línea` / `La Orilla` / `El Umbral`), **El Descenso** (4 pisos de agotamiento somático con sala de salida sin cronómetro), 11 hechos del Acto 2 (`act2.*`), Nadir, confesión de Korvus, coro de **Galería Nueve** (3 variantes), **Decisión del Fuego** (arder / apagar / reencender con los 3 papeles de Olmedo, retirando `crossroads_act_2`), **Berta Olmedo** reactiva de 3 fases con runas predictivas por hábito + reconocimiento/remate + despedida de radio de 60 s, y 6 figuras pintadas del Acto 2 (`sigil_oracle`, `crucible_architect`, `nadir`, `mortar`, `blinker`, `censor`, `clipped = 0`).
+  - **Fase 1 + 1.5 (#150–#155):** 3 ranuras de campaña, Bastión Quebrado LDtk conectado con frente dinámico, combate visceral + 6 estados de audio, La Compuerta + Centinela 3 fases + silencio militar, Amarra viva + 12 residentes pintados + Cama 7 + 3 Rutas, sincronización narrativa co-op del Acto 1 y Consolidación C3.
+- **Sigue:** **Fase 3 — PR 8 (Acto 3: Ciudadela del Velo — `voltaicSanctum2`, salas que te recuerdan mal, Anhel, Los Nueve Minutos, confesión de Mara, Nera y Soberano de Vidrio)**.
 - **Sin comprobar jugando:**
-  - PR 1 de Fase 1: 3 ranuras de campaña y «Nueva campaña» real en la mesa de Mara, `Capataz de Brecha` en Acto 1 etapa 1-3, llegada de exploradores en la Tregua al limpiar rápido, y caché de `worldRegion` + `?renderer=gpu` en Hub y regiones sobre la Radeon 780M (< 16,6 ms).
-  - Salas de historia del Acto 1 en ruta crítica y sus segundas interacciones, duelos, acecho a oscuras, luz por sala/lámparas cortables y rangos/moral de la Marea en `hybrid`, `?renderer=gpu` y `?renderer=canvas`.
-  - Las voces de radio, la tregua, Yhara, Reyes, los aliados heridos, los cuerpos que laten, la pantalla limpia, la munición y una partida cooperativa real (protocolo `1.4`).
+  - PR 7 (Acto 2: Crisol Profano): las 3 aperturas de ruta desde Amarra, El Descenso de 4 pisos, Nadir, Galería Nueve, Decisión del Fuego, Berta Olmedo reactiva de 3 fases y figuras pintadas del elenco del Acto 2.
+  - Fase 1 y 1.5 (#150–#155) en solitario y cooperativo (protocolo `1.4`), más medición de `?renderer=gpu` en la Radeon 780M (< 16,6 ms).
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 0 de 3 entregas (tras C2; la próxima consolidación toca tras cerrar las entregas 7, 8 y 9).
+- **Contador de consolidación:** 1 de 3 entregas (tras Consolidación C3 en PR 6; próxima C4 tras cerrar PR 7, PR 8 y PR 9).
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 

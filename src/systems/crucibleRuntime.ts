@@ -37,8 +37,7 @@ import {
   type CrucibleMutatorId,
   type CrucibleRelicId,
 } from '../data/crucibleMutators';
-import { RELIC_CATALOG, type RelicTag } from '../data/relics';
-import { resolveRelicFantasyTags } from '../data/runFantasies';
+import { RELIC_CATALOG } from '../data/relics';
 import { REGION_CELL } from '../core/worldRegion/worldRegionTypes';
 import { getActiveWorldRegion } from './worldRegionRuntime';
 import { grantRelic } from './RelicSystem';
@@ -404,6 +403,3 @@ export function restoreCrucibleSavePayload(world: World, payload?: CrucibleRunSa
     coverTrimmedKeys: [],
   };
 }
-
-export const resolveCatalystWeightBonusForRelic = (world: World, relicId: string, tags: readonly [RelicTag, RelicTag]): number =>
-  resolveRelicFantasyTags(relicId, tags).length >= 2 ? getCrucibleCatalystDraftWeightMultiplier(world) : 1.0;

@@ -126,7 +126,7 @@ test('1) Booking across 40 seeds alternates critical-path types, lights duels cl
     const seed = `DUEL-BOOK-${s}`;
     assert.deepEqual(duelIds(expedition(seed, 1).graph), [], 'stage 1 has no duels');
     assert.deepEqual(duelIds(expedition(seed, 2, undefined, 'act_2_crucible').graph), [], 'act 2 has no duels');
-    assert.deepEqual(duelIds(expedition(seed, 2, (w) => { w.netRole = 'host'; }).graph), [], 'co-op has no duels');
+    assert.deepEqual(duelIds(expedition(seed, 2, (w) => { w.netRole = 'client'; }).graph), [], 'co-op client has no local duels');
     assert.deepEqual(
       duelIds(expedition(seed, 2, (w) => { w.runtime.activeIncursionProfile = 'tide_pit'; }).graph),
       [],
@@ -658,7 +658,7 @@ test('10) Co-op clears duel state in one tick, and a Rift-risen Anudado inherits
     tick(world);
     assert.ok(anu.duel && anu.shieldDropped && world.room.droppedShield);
 
-    world.netRole = 'host';
+    world.netRole = 'client';
     updateDuelSystem(world, DT);
     assert.equal(anu.duel, undefined);
     assert.equal(anu.shieldDropped, undefined);

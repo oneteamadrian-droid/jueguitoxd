@@ -1,11 +1,27 @@
 /** Sides of the war as data of each actor, and the bodies that are about to change side. */
+import type { EchoNameId } from '../data/echoNames';
 import type { EnemyArchetype } from './types';
 import type { DuelState } from '../data/duelRoom';
 import type { MareaMoraleState, MareaRank } from '../data/mareaRanks';
 import type { LurkState } from '../data/stalkRoom';
+import type { CopiedPlayerHabit } from './narrative/narrativeMemory';
 
 /** Pact: players and allies. Tide: living enemies. Levantados: risen bodies, Resonantes and echoes. */
 export type ActorFaction = 'pacto' | 'marea' | 'levantado';
+
+/** Last living action recorded when a soldier falls; looped in place after rising until interrupted. */
+export type LevantadoLastAction = 'cover_door' | 'reload' | 'drag_wounded' | 'hold_line';
+
+export interface LevantadoLoopState {
+  lastAction: LevantadoLastAction;
+  interrupted: boolean;
+  loopPhaseSec: number;
+  anchorX: number;
+  anchorY: number;
+  /** Single rotating copied player habit this Levantado counters once interrupted. */
+  counterHabit: CopiedPlayerHabit | null;
+  lastObservedHp: number;
+}
 
 export interface FactionMember {
   faction: ActorFaction;
@@ -42,6 +58,10 @@ export interface EnemyFactionState extends FactionMember {
   /** Set only on a Levantado: id of the body it got up from. */
   risenFromCorpseId?: number;
   risenAs?: RisenPerson;
+  /** Last action captured at death for Levantado behavior (`systems/levantadoBehavior.ts`). */
+  lastAction?: LevantadoLastAction;
+  /** Live loop & interruption state for a risen Levantado (`systems/levantadoBehavior.ts`). */
+  levantadoLoop?: LevantadoLoopState;
   truceHold?: TruceHold;
   truceGrab?: TruceGrab;
   /** Living humanoid Marea rank (`data/mareaRanks.ts`). Absent on bosses, machines, Levantados, and pre-PR saves. */
@@ -70,9 +90,19 @@ export interface RisingCorpse {
   elapsed: number;
   maxHp: number;
   baseSpeed: number;
-  /** Whose body it is: it cannot be cut and keeps their figure. Absent on every ordinary soldier. */
+  /** Whose body it is: requires heavy hold cut and keeps their figure. Absent on every ordinary soldier. */
   risenAs?: RisenPerson;
+  /** Optional named echo rising body: also requires heavy hold cut (~0.75 s). */
+  namedEchoId?: EchoNameId;
+  /** Last living action to loop when this corpse rises as a Levantado. */
+  lastAction?: LevantadoLastAction;
+  /** Neck-pulse gesture exposed by every rising corpse during the 4.11 s rise window. */
+  neckPulseActive?: boolean;
+  /** 0..1 phase within the 0.5 s heartbeat beat for neck-pulse rendering/audio. */
+  neckPulsePhase?: number;
+  /** Accumulated hold-cut seconds on Reyes or a rising Name (0..0.75 s). */
+  cutHoldSec?: number;
 }
 
 /** What a co-op guest needs to show it. The host keeps the rest. */
-export type NetRisingCorpse = Omit<RisingCorpse, 'maxHp' | 'baseSpeed' | 'risenAs'>;
+export type NetRisingCorpse = Omit<RisingCorpse, 'maxHp' | 'baseSpeed' | 'risenAs' | 'namedEchoId' | 'lastAction' | 'cutHoldSec'>;

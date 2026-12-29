@@ -18,6 +18,7 @@ import { createDefaultFactionWorldState } from '../../systems/factionWorldState'
 import { captureCrucibleSavePayload, restoreCrucibleSavePayload } from '../../systems/crucibleRuntime';
 import { repositionSquadAllyAtSpawn, sanitizeSquadAllyRunState } from '../../systems/squadAllySystem';
 import { getPlayerAmmo, sanitizeAmmoBySlot } from '../../systems/ammo';
+import { sanitizeMedkitBySlot } from '../../systems/medkitSystem';
 import { sanitizeFallenEchoRunState } from '../../systems/fallenEchoSystem';
 import { sanitizeAct1RoomsRunState, serializeAct1RoomsRunState } from '../../systems/act1RoomsSystem';
 import { sanitizeStoryRoomsRunState, serializeStoryRoomsRunState } from '../../systems/storyRoomPersistence';
@@ -95,8 +96,8 @@ export function buildRunSavePreview(world: World, session: RunSessionState): Run
   const wr = world.runtime.worldRegion;
   if (!graph && !wr) return null;
   return {
-    actId: graph ? graph.actId : DEFAULT_CAMPAIGN_ACT_ID,
-    stageIndex: graph ? graph.stageIndex : 1,
+    actId: graph ? graph.actId : (world.runtime.campaignCtx?.actId ?? DEFAULT_CAMPAIGN_ACT_ID),
+    stageIndex: graph ? graph.stageIndex : (world.runtime.campaignCtx?.inCampaignExpedition ? 2 : 1),
     roomNodeId: graph ? graph.currentNodeId : wr!.activeSectorId,
     classId: world.player.classId ?? world.rpgProfile.selectedClassId ?? null,
     level: Math.max(1, Math.floor(world.rpgProfile.level || 1)),
@@ -280,6 +281,11 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   if (!world.runtime.movementFeelBySlot) world.runtime.movementFeelBySlot = {};
   if (!world.runtime.activeReloadBySlot) world.runtime.activeReloadBySlot = {};
   world.runtime.ammoBySlot = sanitizeAmmoBySlot(world.runtime.ammoBySlot);
+  world.runtime.medkitBySlot = sanitizeMedkitBySlot(world.runtime.medkitBySlot);
+  if (!world.runtime.trickleHealsBySlot) world.runtime.trickleHealsBySlot = {};
+  if (world.runtime.somaticFear === undefined) world.runtime.somaticFear = null;
+  if (world.runtime.act2Descent === undefined) world.runtime.act2Descent = null;
+  if (world.runtime.combatHabitTracker === undefined) world.runtime.combatHabitTracker = null;
   world.runtime.risingCorpses = sanitizeRisingCorpses(world.runtime.risingCorpses);
   world.runtime.riftWarningSent = world.runtime.riftWarningSent === true;
   if (!world.runtime.decisions) world.runtime.decisions = createDefaultDecisionWorldState();
@@ -343,6 +349,8 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
       unlockedShortcuts: save.unlockedShortcuts ? [...save.unlockedShortcuts] : (prevWr?.unlockedShortcuts ?? []),
       usedInteractableIds: prevWr?.usedInteractableIds ?? [],
       gateTransition: null,
+      ...(prevWr?.act2RouteId ? { act2RouteId: prevWr.act2RouteId } : {}),
+      ...(prevWr?.act2OpeningTitle ? { act2OpeningTitle: prevWr.act2OpeningTitle } : {}),
     };
   }
   world.room = data.room;

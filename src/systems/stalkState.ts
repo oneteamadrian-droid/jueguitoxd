@@ -2,11 +2,10 @@
 import type { World } from '../core/World';
 import { isRoomPacified } from './corpseRising';
 
-/** The room without lamps, solo only. */
+/** The room without lamps (host/solo authoritative; clients receive mirrored darkness). */
 export function isStalkRoom(world: World): boolean {
   return (
-    world.netRole === 'solo' &&
-    world.players.length === 1 &&
+    world.netRole !== 'client' &&
     world.room.lightKind === 'oscura' &&
     !world.room.isBossRoom &&
     !world.room.isBonusRoom

@@ -20,6 +20,11 @@ import { computeRpgDerivedBonuses } from '../rpg/rpgCharacter';
 import { awardWorldRpgXp } from '../rpg/rpgEncounterDirector';
 import { rollWeaponItemInstance } from '../rpg/rpgItemization';
 import { isRoomPacified } from '../../systems/corpseRising';
+import {
+  isAct1SupplyFootlocker,
+  openAct1SupplyFootlocker,
+  type SanctuaryDispenserResult,
+} from './act1SupplyFootlocker';
 import { findSafeArenaPosition } from './worldGeometry';
 
 function ensureWeaponItemAttached(world: World, weapon: WeaponId, preRolled?: RolledWeaponItem): void {
@@ -72,11 +77,6 @@ export function offerWeapon(
   world.upgradeMode = 'weapon_swap';
   world.upgradeChoices = [];
   return { equipped: false, needsSwap: true, duplicateGold: 0 };
-}
-
-export function unlockWeapon(world: World, weapon: WeaponId): boolean {
-  const res = world.offerWeapon(weapon);
-  return res.equipped;
 }
 
 export function replaceWeaponSlot(world: World, slotIndex: 0 | 1): boolean {
@@ -245,12 +245,10 @@ export function interactWithWeaponDrop(world: World): { needsSwap: boolean; equi
 /**
  * Soul Knight / Isaac-inspired Gashapon Gambling Machine with progressive per-spin inflation.
  */
-export function spinGashapon(world: World): {
-  ok: boolean;
-  outcome?: 'jackpot' | 'consumable' | 'junk' | 'explode';
-  label: string;
-  needsWeaponSwap?: boolean;
-} {
+export function spinGashapon(world: World): SanctuaryDispenserResult {
+  if (isAct1SupplyFootlocker(world)) {
+    return openAct1SupplyFootlocker(world);
+  }
   const g = world.room.gashapon;
   if (!g || g.exploded || g.usesLeft <= 0) {
     return { ok: false, label: 'Máquina fuera de servicio' };

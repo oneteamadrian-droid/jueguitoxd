@@ -29,7 +29,10 @@ import { onCrucibleEnemyDamaged } from '../../systems/crucibleRuntime';
 import { cutCorpsesInBlast } from '../../systems/corpseRising';
 import { isEnemySurrendered } from '../../systems/mareaMorale';
 import { isEchoWavering, isEchoWaverShielded } from '../../systems/echoWavering';
+import { isCentinelaThresholdGraceActive } from '../../systems/act1MontesSystem';
+import { isOlmedoThresholdGraceActive } from '../../systems/enemyAI/bosses/olmedoNarrativeAI';
 import { absorbTruceHit } from '../../systems/truceState';
+import { cancelMedkitChannel } from '../../systems/medkitSystem';
 import { interruptSquadCover } from '../../systems/squadAllyWounds';
 import { tryOpenSecretWallAt } from './balanceScaling';
 import { finalizeEnemyDeath } from './worldEnemyDeath';
@@ -203,6 +206,8 @@ export function damageEnemy(
     return { killed: false, isReflexCrit: false, finalDamage: 0 };
   }
   if (isEchoWaverShielded(enemy)) return { killed: false, isReflexCrit: false, finalDamage: 0 };
+  if (isCentinelaThresholdGraceActive(world, enemy)) return { killed: false, isReflexCrit: false, finalDamage: 0 };
+  if (isOlmedoThresholdGraceActive(world, enemy)) return { killed: false, isReflexCrit: false, finalDamage: 0 };
   if (absorbTruceHit(world, enemy)) return { killed: false, isReflexCrit: false, finalDamage: 0 };
   if (enemy.isBoss && enemy.phaseTransitionTimer > 0) {
     onBlockedByBossTransition(world, enemy);
@@ -366,6 +371,9 @@ export function damagePlayer(world: World, amount: number, sourceLabel: string):
   if (effectiveAmount > 1 && gearMit > 0) effectiveAmount = Math.max(1, Math.round(effectiveAmount * (1 - gearMit)));
   world.player.hp = Math.max(0, world.player.hp - effectiveAmount);
   world.player.invulnTimer = SUSTAIN_CAPS.postHitInvulnSec;
+  if (isHeavyIncoming || effectiveAmount >= 2) {
+    cancelMedkitChannel(world, world.player, 'heavy_hit');
+  }
   interruptSquadCover(world, world.player.slot);
   world.player.hitFlashTimer = FEEL.hitFlash.playerSec;
   world.player.squashX = FEEL.squash.playerDamage.x;

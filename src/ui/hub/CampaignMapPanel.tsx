@@ -330,7 +330,7 @@ export const CampaignMapPanel: React.FC<CampaignMapPanelProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {Object.keys(decisions).length === 0 ? (
             <div className="col-span-full bg-[#0b0d12] border border-[#2c303a] p-4 font-mono text-xs text-[#9b968a]">
-              Aún no has sellado ningún Juramento de Campaña. Derrota al Jefe de cierre del Acto I para desbloquear tu primera Encrucijada persistente.
+              Aún no has sellado ningún Juramento de Campaña. Derrota al Jefe de cierre del Acto II para desbloquear tu primera Encrucijada persistente.
             </div>
           ) : (
             Object.entries(decisions).map(([crossId, optionId]) => {

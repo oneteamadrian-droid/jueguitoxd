@@ -20,6 +20,7 @@ import type { NetEnemyVerbVisual } from '../enemyVerbTypes';
 import type { ActiveEliteAffixId, EnemyEntity, PlayerStats, PlayerSynergies, UpgradeOption } from '../entityTypes';
 import type { NetHubSnapshot } from '../hub/cityHubState';
 import type { NetPlayerAmmo, NetPlayerReload } from './ammoNetSync';
+import type { NetNarrativeSnapshot } from './narrativeNetSync';
 import type { NamePlate } from '../narrative/echoNameTypes';
 import type { NetRisingCorpse } from '../factionTypes';
 import type { NetMareaRankState } from './mareaRankNetCodec';
@@ -106,6 +107,8 @@ export interface PlayerInputCommand {
   reloadPressed?: boolean;
   /** Interact is held (recognition of a wavering echo). */
   interactHeld?: boolean;
+  /** Manual medkit key is held ([H]). */
+  medkitHeld?: boolean;
   interactPressed: boolean;
   weaponSwitchSlot?: 0 | 1;
   cycleWeaponDelta?: 1 | -1;
@@ -470,5 +473,6 @@ export interface NetWorldSnapshot {
   fallenEchoCharges?: FallenEchoSatchelCharge[];
   namePlate?: NamePlate;
   risingCorpses?: NetRisingCorpse[];
+  narrative?: NetNarrativeSnapshot;
   fxEvents: NetFxEvent[];
 }

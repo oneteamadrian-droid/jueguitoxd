@@ -10,9 +10,13 @@ import type { EchoNameId } from '../../data/echoNames';
 import { RADIO_COMMS_MAP, type RadioCommDef, type RadioSpeakerId, type RadioTrigger } from '../../data/radioCommsCatalog';
 import { isSceneRadioCommId, SCENE_RADIO_COMMS_MAP } from '../../data/scenes';
 import type { SquadAllyId } from '../../data/squadAllies';
+import { commitCopiedHabitOnPlayerDeath } from '../../systems/levantadoBehavior';
 import { resolveDeathCause, selectRadioComm, type RadioRunLog } from '../../systems/radioComms';
 import { getActiveRiftPressure } from '../../systems/riftPressureRuntime';
+import { triggerSomaticFearBeat } from '../../systems/somaticFearSystem';
 import { getActiveSquadAllyId } from '../../systems/squadAllySystem';
+import { clearMilitarySilence, isRadioSuppressedByMontes } from '../../systems/act1MontesSystem';
+import { onCentinelaTwoTapReply } from '../../systems/enemyAI/bosses/centinelaNarrativeAI';
 import { abortActiveScene, handleSceneKnock } from '../narrative/sceneDirector';
 import { recordStoryFact } from '../narrative/storyFacts';
 import { forwardRadioFx } from '../net/netFxPipeline';
@@ -53,6 +57,9 @@ function transmit(
   posesAs: RadioSpeakerId | null = null,
 ): void {
   if (ctrl.world.netRole === 'client') return;
+  if (trigger !== 'hub_return_death' && trigger !== 'act_cleared' && isRadioSuppressedByMontes(ctrl.world)) {
+    return;
+  }
   const comm = selectRadioComm({
     trigger,
     act,
@@ -107,10 +114,11 @@ export function bindRadioCommEvents(ctrl: GameController, state: ControllerState
     transmit(ctrl, state, 'fallen_echo_spawn', currentAct(ctrl), allyId);
   });
   ctrl.bus.on('act1RoomCue', ({ cue }) => {
-    if (cue === 'act1_story_radio_off') {
+    if (cue === 'act1_story_radio_off' || cue === 'act1_antesala_hush' || cue === 'act1_military_silence') {
       silenceRadio(ctrl, state);
       return;
     }
+    if (cue === 'act1_order9_read') return;
     transmit(ctrl, state, cue);
   });
   // In the clean HUD a voice in the room only shows while the radio is quiet: the shout has to be read.
@@ -164,12 +172,15 @@ export function radioOnDefeat(ctrl: GameController, state: ControllerState): voi
   abortActiveScene(ctrl.world);
   const act = currentAct(ctrl);
   updateNarrativeMemory({ lastDeathCause: resolveDeathCause(ctrl.world), lastDeathAct: act });
+  commitCopiedHabitOnPlayerDeath(ctrl.world);
+  ctrl.audio?.captureDeathRadioEcho?.();
   state.radio.pendingReturn = { trigger: 'hub_return_death', act };
   silenceRadio(ctrl, state);
 }
 
 /** Call before the Hub replaces the campaign context. */
 export function radioOnActCleared(ctrl: GameController, state: ControllerState): void {
+  if (ctrl.world.netRole === 'client') return;
   updateNarrativeMemory({ runsCompleted: getNarrativeMemory().runsCompleted + 1 });
   const act = currentAct(ctrl);
   if (act === 1) recordStoryFact(ctrl.world, 'act1.boss.defeated');
@@ -177,12 +188,14 @@ export function radioOnActCleared(ctrl: GameController, state: ControllerState):
 }
 
 export function radioOnHubEntered(ctrl: GameController, state: ControllerState): void {
+  clearMilitarySilence(ctrl.world);
   const ret = state.radio.pendingReturn;
   state.radio.pendingReturn = null;
   if (ret) transmit(ctrl, state, ret.trigger, ret.act);
 }
 
 export function radioOnOathTaken(ctrl: GameController, state: ControllerState): void {
+  if (ctrl.world.netRole === 'client') return;
   updateNarrativeMemory({ oathsTakenCount: getNarrativeMemory().oathsTakenCount + 1 });
   transmit(ctrl, state, 'oath_taken');
 }
@@ -223,6 +236,9 @@ export function presentRadioComm(ctrl: GameController, state: ControllerState, c
   state.radio.activeCommId = comm.id;
   state.radio.activeCommVisible = true;
   state.radio.activeCommAnswered = false;
+  if (comm.speaker === 'echo' && comm.posesAs) {
+    triggerSomaticFearBeat(ctrl.world, 'fake_ilsa_radio', 3.2);
+  }
   if (ctrl.world.netRole === 'client' || isSceneRadioCommId(comm.id)) {
     ctrl.audio.playRadioComm(comm.speaker, comm.posesAs);
     return;
@@ -241,6 +257,10 @@ export function presentRadioComm(ctrl: GameController, state: ControllerState, c
  */
 export function answerRadioComm(ctrl: GameController, state: ControllerState): boolean {
   if (handleSceneKnock(ctrl.world)) return true;
+  if (onCentinelaTwoTapReply(ctrl.world)) {
+    ctrl.audio.playRadioKnock('live');
+    return true;
+  }
   const commId = state.radio.activeCommId;
   if (!commId || !state.radio.activeCommVisible || state.radio.activeCommAnswered) return false;
   const comm = resolveRadioComm(commId);

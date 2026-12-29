@@ -17,6 +17,12 @@ import { validateHostAuthority } from '../../engine/net/netSecurityGuard';
 import { resetEncounterReviveCaps } from '../../systems/coopSynergyAndRescue';
 import { applyRiftPressureOnExpeditionComplete } from '../../systems/corruptedSectors';
 import { getCrucibleShardMultiplier, persistDailyBestScore } from '../../systems/crucibleRuntime';
+import { BASTION_REGION_ID } from '../../systems/frontStateSystem';
+import {
+  applyBastionDeathWakeToSave,
+  hydrateBastionAndScarsFromSave,
+  syncBastionAndScarsIntoSave,
+} from './bastionSaveSync';
 import type { PlayerEntity, WeaponId } from '../types';
 import type { World } from '../World';
 import { createDefaultNarrativeMemory, type NarrativeMemory } from '../narrative/narrativeMemory';
@@ -44,6 +50,7 @@ import {
   WEAPON_MASTERY_KILLS_REQUIRED,
   WORLD_SAVE_STORAGE_KEY,
   WORLD_WAYPOINT_MAP,
+  type Act1FrontSaveState,
   type CodexMilestoneDef,
   type CodexMilestoneId,
   type RecoveryEchoState,
@@ -236,6 +243,7 @@ export function syncWorldSaveFromLiveWorld(world: World, save: WorldSaveV2, nowM
     for (const key of wr.unlockedShortcuts) shortcuts.add(key);
     for (const sec of wr.discoveredSecrets ?? []) secrets.add(sec);
   }
+  const bastionPatch = syncBastionAndScarsIntoSave(world, save);
   const rep = { ...save.factionReputation };
   for (const fId of RPG_FACTION_IDS) {
     const liveRep = world.rpgProfile.factions?.[fId];
@@ -248,6 +256,7 @@ export function syncWorldSaveFromLiveWorld(world: World, save: WorldSaveV2, nowM
     discoveredSectors: [...sectors],
     discoveredSecrets: [...secrets],
     factionReputation: rep,
+    ...bastionPatch,
   };
   return {
     ...nextBase,
@@ -268,6 +277,7 @@ export function hydrateWorldRegionFromWorldSave(world: World, storage?: RunSaveS
     for (const secretId of save.discoveredSecrets) {
       if (!wr.discoveredSecrets.includes(secretId)) wr.discoveredSecrets.push(secretId);
     }
+    hydrateBastionAndScarsFromSave(world, save);
     const mappedSector = mapLegacySectorId(wr.activeSectorId);
     if (!save.discoveredSectors.includes(mappedSector)) {
       save.discoveredSectors.push(mappedSector);
@@ -339,6 +349,17 @@ export function activateWorldWaypoint(
   return { ok: true, securedNow: carried, waypoint: wp, save };
 }
 
+/** Death-wake hook for Act 1 Bastión: records death marker & advances `act1Front` by exactly 1 step. */
+export function advanceFrontOnPlayerDeathWake(
+  world: World,
+  storage?: RunSaveStorageLike | null,
+  nowMs = Date.now(),
+): { front: Act1FrontSaveState; save: WorldSaveV2 } {
+  const baseSave = syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2(storage), nowMs);
+  const next = applyBastionDeathWakeToSave(world, baseSave);
+  return { front: next.front, save: updateCachedWorldSaveV2({ ...next.save, savedAt: Math.max(0, Math.floor(nowMs)) }, storage) };
+}
+
 /** Semi-Open World Death: keeps `WorldSaveV2`, drops 50% unsecured Recovery Echo (overwriting prior), respawns at Waypoint/Hub. */
 export function handleSemiOpenWorldDeath(
   world: World,
@@ -348,6 +369,7 @@ export function handleSemiOpenWorldDeath(
   const wr = world.runtime.worldRegion;
   const local = world.getLocalPlayer();
   let save = syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2(storage), nowMs);
+  if (wr?.regionId === BASTION_REGION_ID) save = applyBastionDeathWakeToSave(world, save).save;
   const echoShards = Math.floor(Math.max(0, Math.floor(world.shards)) * 0.5);
   const recoveryEcho: RecoveryEchoState | undefined =
     wr && echoShards > 0

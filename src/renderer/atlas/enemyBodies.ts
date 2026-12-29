@@ -2,18 +2,39 @@
  * Picks the picture of an enemy: a painted figure on the atlas for the cast of Act 1, and the live art for bosses and
  * for the archetypes of later acts that still have no figure.
  */
-import type { EnemyArchetype, EnemyEntity } from '../../core/types';
+import type { BossArchetypeId, EnemyArchetype, EnemyEntity } from '../../core/types';
 import { ACTOR_VISUAL_SCALE } from '../../data/actorScale';
+import { ARENA_BOSS_MAP, type ArenaBossId } from '../../data/arenaBosses';
 import { ECHO_NAME_LIST, type EchoNameId } from '../../data/echoNames';
 import { FEEL } from '../../data/feel';
+import { isHumanoidArchetype } from '../../data/levantados';
 import { FIGURE_HEX, HIT_FLASH_HEX } from '../../data/visualPalette';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { isLevantado } from '../../systems/corpseRising';
 import { isEnemySurrendered } from '../../systems/mareaMorale';
 import { isTruceHeld } from '../../systems/truceState';
+import {
+  ACT2_FOUNDRY_FIGURES,
+  act2EnemyLookKey,
+  CRUCIBLE_ARCHITECT_FIGURE,
+  crucibleArchitectLookKey,
+  isAct2FoundryArchetype,
+  SIGIL_ORACLE_FIGURE,
+  sigilOracleLookKey,
+  type Act2BossLook,
+  type Act2EnemyLook,
+} from '../figures/act2CastBodies';
 import { personLook } from '../figures/allyFigures';
 import { ECHO_FIGURES } from '../figures/allyRoster';
+import { CENTINELA_FIGURE, centinelaLookKey, type CentinelaLook } from '../figures/centinelaBody';
 import { resolveEnemyPose, type PoseState } from '../figures/figurePose';
+import { levantadoLookKey, wrapLevantadoFigure, type LevantadoGesture } from '../figures/levantadoOverlay';
+import {
+  inferMareaRankFromArchetype,
+  MAREA_SOLDIER_FIGURES,
+  mareaLookKey,
+  type MareaSoldierLook,
+} from '../figures/mareaSoldiers';
 import { LIA_FIGURE, PORTAVOZ, REPETIDOR_NAME, REPETIDOR_NOISE } from '../figures/nameFigures';
 import { NOISE_FIGURES, STALKER_FIGURE } from '../figures/noiseRoster';
 import { AEGIS_LANCER_BARE } from '../figures/noiseSoldiers';
@@ -29,25 +50,66 @@ import { drawFigure, figureTopPx, type Figure, type FigureDraw } from './figureB
 type FigurePlace = Omit<BodyPlacement, 'facing' | 'flash' | 'clock'>;
 
 /** A figure with its look, ready to draw. The closure keeps the type of the look with its figure. */
-interface EnemyFigure {
+export interface EnemyFigure {
+  readonly id: string;
+  readonly lookKey: string;
   readonly height: number;
   readonly radius: number;
   draw(ctx: CanvasRenderingContext2D, rest: Omit<FigureDraw<never>, 'figure' | 'look' | 'lookKey'>): void;
 }
 
 function wear<K>(figure: Figure<K>, look: K, lookKey = ''): EnemyFigure {
-  return { height: figure.height, radius: figure.radius, draw: (ctx, rest) => drawFigure(ctx, { ...rest, figure, look, lookKey }) };
+  return {
+    id: figure.id,
+    lookKey,
+    height: figure.height,
+    radius: figure.radius,
+    draw: (ctx, rest) => drawFigure(ctx, { ...rest, figure, look, lookKey }),
+  };
 }
+
+function isCrucibleArchitectBoss(e: EnemyEntity): boolean {
+  return (
+    e.bossName === ARENA_BOSS_MAP.crucible_architect.name ||
+    e.bossName === 'crucible_architect' ||
+    String(e.bossArchetype ?? '') === 'crucible_architect'
+  );
+}
+
+const BOSS_FIGURES: Partial<Record<BossArchetypeId, (e: EnemyEntity) => EnemyFigure>> = {
+  iron_warden: (e) => {
+    const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
+    const look: CentinelaLook = { phase };
+    return wear(CENTINELA_FIGURE, look, centinelaLookKey(look));
+  },
+  sigil_oracle: (e) => {
+    const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
+    const look: Act2BossLook = { phase };
+    return wear(SIGIL_ORACLE_FIGURE, look, sigilOracleLookKey(look));
+  },
+};
 
 function nameFigure(id: EchoNameId): EnemyFigure {
   if (id === 'ilsa' || id === 'teo') return wear(ECHO_FIGURES[id], personLook(id, true));
   return id === 'lia_estevez' ? wear(LIA_FIGURE, null) : wear(REPETIDOR_NAME, { name: id }, id);
 }
 
-/** Figure of an enemy, or null while its archetype is painted live. */
+/** Figure of an enemy, or null while its archetype or boss is painted live. */
 export function resolveEnemyFigure(e: EnemyEntity, clock: number): EnemyFigure | null {
-  if (e.isBoss) return null;
-  if (e.risenAs === 'reyes') return wear(RISEN_REYES_FIGURE, null);
+  if (e.isBoss) {
+    if (isCrucibleArchitectBoss(e)) {
+      const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
+      const look: Act2BossLook = { phase };
+      return wear(CRUCIBLE_ARCHITECT_FIGURE, look, crucibleArchitectLookKey(look));
+    }
+    const paintedBoss = e.bossArchetype ? BOSS_FIGURES[e.bossArchetype] : undefined;
+    return paintedBoss ? paintedBoss(e) : null;
+  }
+  const gesture: LevantadoGesture = e.truceHold?.gesture === 'neck' ? 'neck_pulse' : 'none';
+  if (e.risenAs === 'reyes') {
+    const risenReyes = wrapLevantadoFigure(RISEN_REYES_FIGURE, 'pacto');
+    return wear(risenReyes, { base: null, originFaction: 'pacto', gesture }, levantadoLookKey('pacto', 'reyes', gesture));
+  }
   if (e.fallenEchoAllyId) return wear(ECHO_FIGURES[e.fallenEchoAllyId], personLook(e.fallenEchoAllyId, true));
   const name = e.echoName?.nameId ?? null;
   if (e.archetype === 'resonante_repetidor') return name ? wear(REPETIDOR_NAME, { name }, name) : wear(REPETIDOR_NOISE, { name });
@@ -56,18 +118,75 @@ export function resolveEnemyFigure(e: EnemyEntity, clock: number): EnemyFigure |
     return wear(PORTAVOZ, { mode }, mode);
   }
   if (name) return nameFigure(name);
+
+  if (isLevantado(e) || e.faction === 'levantado') {
+    if (e.mareaRank !== undefined || isHumanoidArchetype(e.archetype)) {
+      const rank = e.mareaRank ?? inferMareaRankFromArchetype(e.archetype);
+      const baseLook: MareaSoldierLook = { rank, shieldDropped: Boolean(e.shieldDropped) };
+      const baseFigure = MAREA_SOLDIER_FIGURES[rank];
+      const wrapped = wrapLevantadoFigure(baseFigure, 'marea');
+      return wear(
+        wrapped,
+        { base: baseLook, originFaction: 'marea', gesture },
+        levantadoLookKey('marea', mareaLookKey(baseLook), gesture),
+      );
+    }
+    const noiseBase = NOISE_FIGURES[e.archetype];
+    if (noiseBase) {
+      const wrapped = wrapLevantadoFigure(noiseBase, 'pacto');
+      return wear(
+        wrapped,
+        { base: null, originFaction: 'pacto', gesture },
+        levantadoLookKey('pacto', noiseBase.id, gesture),
+      );
+    }
+    return null;
+  }
+
+  if (
+    e.faction === 'marea' &&
+    (e.mareaRank !== undefined || (e.truceHold !== undefined && isHumanoidArchetype(e.archetype)))
+  ) {
+    const rank = e.mareaRank ?? inferMareaRankFromArchetype(e.archetype);
+    const look: MareaSoldierLook = {
+      rank,
+      shieldDropped: Boolean(e.shieldDropped),
+      holdingBreath: rank === 'mudo' && (e.mareaMorale?.mudoSilenceTimer ?? 0) > 0,
+      surrendered: isEnemySurrendered(e),
+    };
+    return wear(MAREA_SOLDIER_FIGURES[rank], look, mareaLookKey(look));
+  }
+
   if (e.archetype === 'phase_stalker') {
     const faded = (e.verbState?.phasedTimer ?? 0) > 0;
     return wear(STALKER_FIGURE, { faded }, faded ? 'faded' : '');
   }
   if (e.archetype === 'aegis_lancer' && e.shieldDropped) return wear(AEGIS_LANCER_BARE, null);
   const noise = NOISE_FIGURES[e.archetype];
-  return noise ? wear(noise, null) : null;
+  if (noise) return wear(noise, null);
+  if (isAct2FoundryArchetype(e.archetype)) {
+    const heated = e.attackState === 'windup' || e.attackState === 'active' || (e.verbState?.phasedTimer ?? 0) > 0;
+    const look: Act2EnemyLook = { archetype: e.archetype, heated };
+    return wear(ACT2_FOUNDRY_FIGURES[e.archetype], look, act2EnemyLookKey(look));
+  }
+  return null;
+}
+
+/** True when a boss archetype or arena boss has a painted atlas figure instead of live silhouette art. */
+export function hasPaintedBossFigure(bossId: BossArchetypeId | ArenaBossId | undefined): boolean {
+  if (bossId === undefined) return false;
+  if (bossId === 'crucible_architect') return true;
+  return bossId in BOSS_FIGURES;
 }
 
 /** Archetypes with a painted figure: the rest still use the live art of `enemyArticulatedLayer.ts`. */
 export function hasPaintedFigure(archetype: EnemyArchetype): boolean {
-  return archetype === 'phase_stalker' || archetype.startsWith('resonante_') || NOISE_FIGURES[archetype] !== undefined;
+  return (
+    archetype === 'phase_stalker' ||
+    archetype.startsWith('resonante_') ||
+    NOISE_FIGURES[archetype] !== undefined ||
+    isAct2FoundryArchetype(archetype)
+  );
 }
 
 /** World px from the centre of an enemy to the top of its head: bars and plates go above it. */
@@ -129,12 +248,11 @@ export function drawEnemyBody(
       facing: resolveLook(e, toPlayerX, toPlayerY),
       radius: e.radius,
       flash: isHitFlash ? 1 : 0,
-      tint: fill === ENEMY_CONFIGS[e.archetype].color ? undefined : fill,
-      slump: isLevantado(e) ? LEVANTADO_SLUMP : undefined,
+      tint: fill === restingFill(e) ? undefined : fill,
       bare: e.truceHold?.unarmed || isEnemySurrendered(e),
     });
-    // An echo is somebody: it wears no trophies.
-    if (e.fallenEchoAllyId || pose.pose === 'fall') return;
+    // Bosses and echoes wear no elite trophies.
+    if (e.isBoss || e.fallenEchoAllyId || pose.pose === 'fall') return;
     ctx.save();
     // The gear is drawn around a round body: its top goes where the head is.
     ctx.translate(0, -figureTopPx(figure, e.radius));

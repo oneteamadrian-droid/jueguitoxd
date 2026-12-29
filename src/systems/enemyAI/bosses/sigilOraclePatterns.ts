@@ -9,6 +9,11 @@ import {
   spawnBossOrb,
   type BossAttackHandler,
 } from './bossPatternShared';
+import {
+  onOlmedoAttackCue,
+  placeOlmedoPredictiveSigilRune,
+  predictPlayerDodgeTarget,
+} from './olmedoNarrativeAI';
 
 export type SigilOracleAttack = Extract<BossAttackKind, `oracle_${string}`>;
 
@@ -66,6 +71,8 @@ function makeCornerBlinkHandler(explosive: boolean): BossAttackHandler {
       boss.prevX = boss.x;
       boss.prevY = boss.y;
       world.spawnShockwave(boss.x, boss.y, 110, cfg.sigilColor, 0.3);
+      placeOlmedoPredictiveSigilRune(world, boss, player, cfg);
+      onOlmedoAttackCue(world, boss);
       const toPlayer = Math.atan2(player.y - boss.y, player.x - boss.x);
       for (let k = 0; k < 4; k++) {
         const a = toPlayer + (k * Math.PI) / 2;
@@ -95,7 +102,7 @@ export const sigilOraclePatterns = createBossPatternModule<SigilOracleAttack>({
       boss.bossTelegraphKind = 'sigil_cross';
       boss.telegraphDuration = 0.54;
     },
-    release({ world, boss, cfg }) {
+    release({ world, boss, player, cfg }) {
       const diag = boss.bossPatternIndex % 2 === 1 ? Math.PI * 0.25 : 0;
       for (let arm = 0; arm < 4; arm++) {
         const a = diag + (arm * Math.PI) / 2;
@@ -112,6 +119,8 @@ export const sigilOraclePatterns = createBossPatternModule<SigilOracleAttack>({
           );
         }
       }
+      placeOlmedoPredictiveSigilRune(world, boss, player, cfg);
+      onOlmedoAttackCue(world, boss);
       world.bus.emit('enemyAttack', { enemyId: boss.id, archetype: 'boss', x: boss.x, y: boss.y, variant: 'cross' });
       boss.attackState = 'recovery';
       boss.attackTimer = 0.54;
@@ -122,7 +131,7 @@ export const sigilOraclePatterns = createBossPatternModule<SigilOracleAttack>({
       boss.bossTelegraphKind = 'sigil_cross';
       boss.telegraphDuration = 0.54;
     },
-    release({ world, boss, cfg }) {
+    release({ world, boss, player, cfg }) {
       const diagonal = world.rngs.ai.chance(0.5);
       const base = diagonal ? Math.PI * 0.25 : 0;
       const sweep = (world.rngs.ai.chance(0.5) ? 1 : -1) * 0.22;
@@ -145,6 +154,8 @@ export const sigilOraclePatterns = createBossPatternModule<SigilOracleAttack>({
           label: 'Haz Sigilista del Oráculo',
         });
       }
+      placeOlmedoPredictiveSigilRune(world, boss, player, cfg);
+      onOlmedoAttackCue(world, boss);
       world.spawnShockwave(boss.x, boss.y, 125, cfg.sigilColor, 0.34);
       world.bus.emit('enemyAttack', {
         enemyId: boss.id,
@@ -163,19 +174,22 @@ export const sigilOraclePatterns = createBossPatternModule<SigilOracleAttack>({
       boss.telegraphDuration = 0.56;
     },
     release({ world, boss, player, cfg }) {
-      const count = 5;
+      const predicted = predictPlayerDodgeTarget(world, boss, player);
+      spawnBossMortarCapped(world, predicted.x, predicted.y, 64, 1.05, cfg.sigilColor);
+      const count = 4;
       const base = world.rngs.ai.range(0, Math.PI * 2);
       for (let i = 0; i < count; i++) {
         const a = base + (i * Math.PI * 2) / count;
         spawnBossMortarCapped(
           world,
-          player.x + Math.cos(a) * 140,
-          player.y + Math.sin(a) * 140,
-          60,
+          predicted.x + Math.cos(a) * 130,
+          predicted.y + Math.sin(a) * 130,
+          58,
           1.15,
           cfg.accentColor,
         );
       }
+      onOlmedoAttackCue(world, boss);
       world.bus.emit('enemyAttack', {
         enemyId: boss.id,
         archetype: 'boss',
@@ -192,11 +206,13 @@ export const sigilOraclePatterns = createBossPatternModule<SigilOracleAttack>({
       boss.bossTelegraphKind = 'sigil_cross';
       boss.telegraphDuration = 0.54;
     },
-    release({ world, boss, cfg }) {
+    release({ world, boss, player, cfg }) {
       boss.attackState = 'active';
       boss.attackTimer = 0.72;
       boss.bossSubStep = 2;
       fireOracleCrossWave(world, boss, cfg, 0);
+      placeOlmedoPredictiveSigilRune(world, boss, player, cfg);
+      onOlmedoAttackCue(world, boss);
       const len = 760;
       for (let i = 0; i < 2; i++) {
         const a = Math.PI * 0.25 + i * Math.PI * 0.5;

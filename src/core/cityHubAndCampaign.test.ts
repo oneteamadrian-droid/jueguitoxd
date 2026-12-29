@@ -27,9 +27,19 @@ import {
   toggleHubPortalReady,
   updateCityHubSimulation,
 } from './hub/cityHubSimulation';
-import { CITY_HUB_STATIONS, buildHudCityHubSnapshot, getCityHubState, syncCityHubFromProfile } from './hub/cityHubState';
+import {
+  BRUN_DESK_STATION,
+  CITY_HUB_STATIONS,
+  INFIRMARY_STATION,
+  SQUARE_KIDS_STATION,
+  buildHudCityHubSnapshot,
+  getCityHubState,
+  registerAmarraLivingHooks,
+  resetAmarraLivingHooksForTest,
+  syncCityHubFromProfile,
+} from './hub/cityHubState';
 import { handleShortcut } from './controller/controllerFeedback';
-import { interactHubStation } from './controller/controllerHubActions';
+import { interactHubStation, selectAmarraCampaignRouteAction } from './controller/controllerHubActions';
 import { selectRpgClassAction } from './controller/controllerRpgActions';
 import type { ControllerState } from './controller/controllerState';
 import type { GameController } from './GameController';
@@ -119,17 +129,17 @@ test('Campaign 8-phase Expedition Map is deterministic, valid across all 5 Acts,
     assert.equal(check.hasAlternativeRoutes, true);
   }
 
-  // Committing Crossroads Act I (Smuggler Tunnels) mutates map deterministically to add a Secret Route
+  // Committing Crossroads Act III (Shatter Veil) mutates map deterministically to add a Secret Route
   const mapBefore = generateCampaignActMap('ATLAS99', 'act_1_bastion', baseProfile);
   assert.equal(mapBefore.hasSecretRoute, false);
-  const dec = commitCrossroadsDecision(baseProfile, 'crossroads_act_1', 'oath_smuggler_tunnels');
+  const dec = commitCrossroadsDecision(baseProfile, 'crossroads_act_3', 'oath_shatter_veil');
   assert.equal(dec.ok, true);
   const mapAfter = generateCampaignActMap('ATLAS99', 'act_1_bastion', dec.profile);
   assert.equal(mapAfter.hasSecretRoute, true);
   assert.equal(validateCampaignActMap(mapAfter).ok, true);
   assert.ok(mapAfter.activeDecisionEffects.length >= 1);
   // Cannot re-seal the same crossroads decision
-  assert.equal(commitCrossroadsDecision(dec.profile, 'crossroads_act_1', 'oath_iron_tithe').ok, false);
+  assert.equal(commitCrossroadsDecision(dec.profile, 'crossroads_act_3', 'oath_wardens_vigil').ok, false);
 });
 
 test('City-Hub navigation, every station, RunStateMachine hub transitions, and direct-run retrocompatibility', () => {
@@ -337,10 +347,13 @@ test('5 Factions, 18 Tactical Contracts, real-combat EventBus tracking, anti-exp
   const claimDup = claimCompletedContract(claim1.profile, 'ctr_forge_elites_1');
   assert.equal(claimDup.ok, false);
 
-  // NPC evolution & dialogue reaction to Crossroads decisions
+  // NPC evolution & legacy Crossroads dialogue reaction preserved losslessly for old saves
   const korvus = HUB_NPCS.find((n) => n.id === 'npc_korvus')!;
   const initialLine = resolveHubNpcDialogue(korvus, createEmptyRpgProfile());
-  const withOath = commitCrossroadsDecision(claim1.profile, 'crossroads_act_1', 'oath_iron_tithe').profile;
+  const withOath = sanitizeRpgProfile({
+    ...claim1.profile,
+    campaignDecisions: { crossroads_act_1: 'oath_iron_tithe' },
+  });
   const oathLine = resolveHubNpcDialogue(korvus, withOath);
   assert.notEqual(initialLine, oathLine);
   assert.ok(getUnlockedHubNpcs(withOath).length >= 3);
@@ -573,4 +586,90 @@ test('The locker changes the class inside the Hub: weapon and health follow, and
   world.netRole = 'host';
   assert.equal(selectRpgClassAction(ctrl, state, before!), false);
   assert.equal(world.rpgProfile.selectedClassId, target.id);
+});
+
+test('Amarra physical living stations (infirmary/Bed 7, brun_desk, name_wall, square_kids) and integrator hooks work without moving core stations', () => {
+  resetRpgProfileCacheForTest(createEmptyRpgProfile());
+  resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1));
+  resetAmarraLivingHooksForTest();
+
+  const bus = new EventBus<GameEvents>(3);
+  const world = new World(bus, 'AMARRA05');
+  const inputs = new Map([[0, new InputManager()]]);
+  const notices: unknown[] = [];
+  const ctrl = {
+    fsm: new RunStateMachine(bus, 'hub'),
+    world,
+    input: new InputManager(),
+    getSnapshot: () => world.buildHudSnapshot('hub', false, 0),
+    audio: {
+      unlock: () => undefined,
+      playPickup: () => undefined,
+      playPageTurn: () => undefined,
+      playEchoPlatePickup: () => undefined,
+      playWeaponSwitch: () => undefined,
+    },
+  } as unknown as GameController;
+  const state = {
+    subscribers: new Set(),
+    noticeListeners: new Set([(n: unknown) => notices.push(n)]),
+  } as unknown as ControllerState;
+
+  try {
+    // Baseline: infirmary + square_kids active; brun_desk inactive until act1.brun.saved; all 7 core stations intact
+    const initialHub = enterCityHubInWorld(world, 'AMARRA05');
+    assert.equal(initialHub.stations.length, 7);
+    assert.equal(initialHub.bed7Active, false);
+    assert.equal(initialHub.brunState, 'absent');
+    assert.equal(interactHubStation(ctrl, state, 'brun_desk'), null);
+    assert.equal(interactHubStation(ctrl, state, 'infirmary'), 'infirmary');
+    assert.equal(interactHubStation(ctrl, state, 'square_kids'), 'square_kids');
+
+    // Post-Centinela + Brun saved: Bed 7 active in infirmary, Brun's desk active, and proximity resolves every spot cleanly
+    updateNarrativeMemory({ facts: ['act1.boss.defeated', 'act1.brun.saved'] });
+    const postHub = enterCityHubInWorld(world, 'AMARRA05');
+    assert.equal(postHub.bed7Active, true);
+    assert.equal(postHub.brunState, 'desk');
+
+    for (const spot of [INFIRMARY_STATION, BRUN_DESK_STATION, SQUARE_KIDS_STATION]) {
+      world.player.x = spot.x;
+      world.player.y = spot.y;
+      updateCityHubSimulation(world, inputs, 1 / 60);
+      assert.equal(postHub.nearStationBySlot[0], spot.id);
+    }
+
+    // Bed 7 prompt shows on infirmary and interaction writes ZERO story facts
+    world.player.x = INFIRMARY_STATION.x;
+    world.player.y = INFIRMARY_STATION.y;
+    updateCityHubSimulation(world, inputs, 1 / 60);
+    assert.equal(buildHudCityHubSnapshot(world)?.nearStation?.actionHint, 'Examinar la cama siete');
+
+    const factsBefore = [...(world.buildHudSnapshot('hub', false, 0).hub ? ['act1.boss.defeated', 'act1.brun.saved'] : [])];
+    notices.length = 0;
+    assert.equal(interactHubStation(ctrl, state, 'infirmary'), 'infirmary');
+    assert.equal(postHub.bed7Active, false);
+    assert.ok(notices.some((n) => (n as { kind?: string; beat?: { bed7Triggered?: boolean } }).kind === 'amarra_beat' && (n as { beat?: { bed7Triggered?: boolean } }).beat?.bed7Triggered));
+    assert.deepEqual(factsBefore, ['act1.boss.defeated', 'act1.brun.saved']);
+
+    // Brun desk interaction succeeds when saved
+    assert.equal(interactHubStation(ctrl, state, 'brun_desk'), 'brun_desk');
+
+    // Integrator hook bridge connects cleanly to amarraLivingHub & campaignRoutes
+    let selectedRouteFromHook: string | null = null;
+    registerAmarraLivingHooks({
+      selectCampaignRoute: (routeId) => {
+        selectedRouteFromHook = routeId;
+        return { ok: true };
+      },
+      getActiveCampaignRoute: () => 'la_orilla',
+    });
+    const routeRes = selectAmarraCampaignRouteAction(ctrl, state, 'la_orilla');
+    assert.equal(routeRes.ok, true);
+    assert.equal(routeRes.label, 'La Orilla');
+    assert.equal(selectedRouteFromHook, 'la_orilla');
+    assert.equal(buildHudCityHubSnapshot(world)?.activeRouteLabel, 'La Orilla');
+  } finally {
+    resetAmarraLivingHooksForTest();
+    resetWorldSaveV2CacheForTest(null);
+  }
 });

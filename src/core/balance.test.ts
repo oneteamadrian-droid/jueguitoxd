@@ -21,11 +21,11 @@ import { collectRoomLightSources } from '../renderer/layers/lightingLayer';
 import { updateCollisionSystem } from '../systems/CollisionSystem';
 import { updateEnemyAISystem } from '../systems/EnemyAISystem';
 import {
-  computeLeadAimAngle,
   getPlayerCampingPressure,
   resetCampingTracker,
   updatePlayerCampingState,
 } from '../systems/enemyAI/enemyAITactics';
+import { computeAdaptiveLeadAngle } from '../systems/enemyAI/reactiveEnemyBehaviors';
 import { updateMovementSystem } from '../systems/MovementSystem';
 import { grantRelic } from '../systems/RelicSystem';
 import { prepareShotWithRelics } from '../systems/relicCombatHooks';
@@ -189,7 +189,7 @@ test('Anti-camping AI pressure escalates when stationary >1.4s, and new censor/l
   player.vx = 280;
   player.vy = 0;
   const rawAngle = Math.atan2(player.y - 200, player.x - 200);
-  const leadAngle = computeLeadAimAngle(200, 200, player, 400, pressureStill);
+  const leadAngle = computeAdaptiveLeadAngle(200, 200, player, 400, pressureStill);
   assert.notEqual(leadAngle, rawAngle, 'Predictive lead aim must adjust angle for moving targets under pressure');
 
   // Moving >=160px genuinely relieves anti-static pressure

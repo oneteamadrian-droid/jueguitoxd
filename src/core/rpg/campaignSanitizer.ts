@@ -13,9 +13,12 @@ import {
   CAMPAIGN_CROSSROADS_MAP,
   CROSSROADS_OPTION_MAP,
   ENDGAME_MODIFIERS,
+  isRetiredCrossroadsActId,
   type HubFactionId,
 } from '../../data/campaignWorldLore';
 import { HUB_NPCS, type HubNpcDef } from '../../data/hubNpcs';
+import type { NarrativeMemory } from '../narrative/narrativeMemory';
+import { matchesStoryFacts } from '../narrative/storyFacts';
 import {
   HUB_FACTION_IDS,
   HUB_FACTIONS,
@@ -131,7 +134,9 @@ export function sanitizeCampaignProfileExtensions(
   const rawRoute = typeof csRaw.selectedRouteStyle === 'string' ? csRaw.selectedRouteStyle : 'balanced_vanguard';
   const selectedRouteStyle = VALID_ROUTE_STYLES.has(rawRoute) ? rawRoute : 'balanced_vanguard';
   const pendingCross =
-    typeof csRaw.pendingCrossroadsActId === 'string' && validActIds.has(csRaw.pendingCrossroadsActId)
+    typeof csRaw.pendingCrossroadsActId === 'string' &&
+    validActIds.has(csRaw.pendingCrossroadsActId) &&
+    !isRetiredCrossroadsActId(csRaw.pendingCrossroadsActId)
       ? csRaw.pendingCrossroadsActId
       : null;
 
@@ -232,7 +237,32 @@ export function sanitizeCampaignProfileExtensions(
   return { campaignState, activeContracts, factionRanks, hubUnlocks, campaignDecisions };
 }
 
-export function resolveHubNpcDialogue(npc: HubNpcDef, profile: RpgProfileV4): string {
+export type HubDialogueMemorySlice = Pick<
+  NarrativeMemory,
+  'facts' | 'fallenAllies' | 'act1GateSacrificedAllyId'
+>;
+
+export function resolveHubNpcDialogue(
+  npc: HubNpcDef,
+  profile: RpgProfileV4,
+  memory?: HubDialogueMemorySlice,
+): string {
+  if (memory && npc.dialogues.reactiveLines && npc.dialogues.reactiveLines.length > 0) {
+    let bestPriority = -Infinity;
+    let bestText: string | null = null;
+    for (const line of npc.dialogues.reactiveLines) {
+      if (!matchesStoryFacts(memory, line.requiresFacts, line.forbidsFacts)) continue;
+      const isLost = (allyId: 'ilsa' | 'teo'): boolean =>
+        memory.fallenAllies.includes(allyId) || memory.act1GateSacrificedAllyId === allyId;
+      if (line.requiresAllyAlive && isLost(line.requiresAllyAlive)) continue;
+      if (line.requiresAllyLost && !isLost(line.requiresAllyLost)) continue;
+      if (line.priority > bestPriority) {
+        bestPriority = line.priority;
+        bestText = line.text;
+      }
+    }
+    if (bestText) return bestText;
+  }
   const decisions = profile.campaignDecisions ?? {};
   if (npc.dialogues.reactionByDecision) {
     for (const chosenId of Object.values(decisions)) {

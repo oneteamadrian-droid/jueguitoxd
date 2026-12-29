@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — jueguitoxd
 
-Mapa técnico del proyecto. Verificado contra `main` en `44d4900` y consolidación C2. El código, los tests y la configuración activos prevalecen sobre este documento; vuelve a comprobarlos antes de tomar decisiones de implementación.
+Mapa técnico del proyecto. Verificado contra la rama de consolidación C3 (`feat/p15-pr6-coop-act1-and-c3`, Fase 1 + C3). El código, los tests y la configuración activos prevalecen sobre este documento; vuelve a comprobarlos antes de tomar decisiones de implementación.
 
 ## A. Arquitectura General y Fronteras de Capas
 
@@ -12,7 +12,8 @@ Mapa técnico del proyecto. Verificado contra `main` en `44d4900` y consolidaci�
 ```text
 src/data/*         → Catálogos estáticos puros (solo importan tipos de src/core/types.ts u otros src/data/*)
                      campaignActs, campaignWorldLore, factionCatalog, factionContracts, rpgCore, runes,
-                     doctrines, weapons*, relics*, bosses*, encounters, classes, skills*, balance, biomes, equipment
+                     doctrines, weapons*, relics*, bosses*, encounters, classes, skills*, balance, biomes,
+                     equipment, difficultyModes, maps/bastionAct1.ldtk.json
    ▲
 src/core/*         → Simulación determinista headless (SeededRng / RngStreamRegistry, cero DOM)
    ├── Tipos base: types.ts, entityTypes.ts (+ enemyEntityTypes.ts, gameEventTypes.ts, floatingTextTypes.ts),
@@ -31,13 +32,16 @@ src/core/*         → Simulación determinista headless (SeededRng / RngStreamR
    │   └── RunStateStore (world.runtime): estado vivo JSON-serializable (campaignCtx, cityHub,
    │       tacticalProps, squadBrain, parryRuntime, procContext, standaloneClock, risingCorpses,
    │       squadAlly, truce, reyes, yhara, mareaMorale, stalkRoom, duelRoom, storyRooms)
+   ├── save/{campaignSlots, worldSaveStore, worldSaveTypes, runSaveStorage, runSaveTypes}.ts
+   │   └── 3 ranuras de campaña (`slot-1`..`slot-3`) envolviendo `RpgProfileV4`, `WorldSaveV2` y `RunSuspendSaveV1`
    ├── combat/{combatCaps, combatDamagePipeline, playerStatCache, procExecutionContext}.ts
    │   ├── Pipeline de daño en 4 capas (Base → Aditiva [PlayerStatCache] → Multiplicativa/Skills → Crítico + Caps)
    │   └── ProcExecutionContext (presupuesto unificado por tick, límite de re-entrancia e ICDs por slot)
    ├── hub/{cityHubState, cityHubSimulation, trainingDummySim, cityHubSnapshot, hubInternalTypes}.ts
-   ├── narrative/{storyFacts, narrativeMemory, sceneDirector, reyesNotebook, echoNameTypes,
+   ├── narrative/{storyFacts, narrativeMemory, campaignRoutes, sceneDirector, reyesNotebook, echoNameTypes,
    │              echoNamesCues, corpseCues, truceCues, lampCues, stalkCues, storyRoomCues}.ts
-   ├── worldRegion/{regionRegistry, ldtkLoader, ldtkEntityParser, worldRegionTypes, worldRegionNetSync}.ts
+   ├── worldRegion/{regionRegistry, ldtkLoader, ldtkEntityParser, bastionAct1Loader, worldRegionTypes,
+   │                worldRegionNetSync}.ts
    ├── rpg/{campaignAndContracts, campaignMapGenerator, campaignSanitizer, contractTracker,
    │        blacksmithCrafting, buildSynergyMatrix, rpgPersistence, rpgCharacter, rpgClasses,
    │        rpgEquipment, rpgBuilds, rpgHudBuilder, rpgEncounterDirector,
@@ -56,11 +60,15 @@ src/systems/*      → Sistemas a 60 Hz y registros modulares exhaustivos (sin i
    │            + skills/classes/{classSkillRegistry, ironVanguardSkill, sigilAcolyteSkill,
    │                              abyssStalkerSkill, plagueAlchemistSkill, chronoWardenSkill, classSkillShared}.ts
    ├── Bosses & AI: EnemyAISystem.ts + enemyAI/{stageEscalation, eliteActiveAffixes, antiStaticPressure,
-   │                squadTacticsBrain, bossPatterns, bosses/bossPatternRegistry, bosses/*Patterns}.ts
-   ├── Entregas 4–6: corpseRising, squadAllySystem, squadAllyWounds, truceSystem, truceState,
-   │                 truceTogether, truceActors, reyesSystem, reyesState, yharaSystem, yharaState,
-   │                 mareaMorale, mareaMudoPunish, roomLamps, stalkRoom, duelRoom, duelState,
-   │                 storyRoomSystem, storyRoomPlacement, storyRoomPersistence, screenClarity (solo cliente)
+   │                squadTacticsBrain, bossPatterns, bosses/bossPatternRegistry, bosses/centinelaNarrativeAI,
+   │                bosses/*Patterns}.ts
+   ├── Acto 1, Bastión y Amarra: corpseRising, levantadoBehavior, medkitSystem, somaticFearSystem,
+   │                bastionVariableStretches, frontStateSystem, encounterPacingDirector, bastionStoryBridge,
+   │                doorListenSystem, gateSceneSystem, act1MontesSystem, amarraLivingHub,
+   │                squadAllySystem, squadAllyWounds, truceSystem, truceState, truceTogether, truceActors,
+   │                reyesSystem, reyesState, yharaSystem, yharaState, mareaMorale, mareaMudoPunish,
+   │                roomLamps, stalkRoom, duelRoom, duelState, storyRoomSystem, storyRoomPlacement,
+   │                storyRoomPersistence, screenClarity (solo cliente)
    └── Core/RPG: MovementSystem, CollisionSystem, PetSystem, ProgressionSystem,
                  rpg/{equipmentCombatHooks, runeAndDoctrineHooks, runeEffectExecutor}.ts
    ▲
@@ -75,7 +83,7 @@ src/engine/*       → Infraestructura determinista/headless (GameLoop, SeededRn
    ▲
 src/audio/*        → Presentación sonora comercial Web Audio API (no-op seguro en headless, nunca muta simulación)
                      {audioMixBus, ambienceProfiles, biomeAmbienceEngine, adaptiveMusicLayers,
-                      combatFoleyAndSpatial, commercialAudioDirector}.ts
+                      combatFoleyAndSpatial, commercialAudioDirector, audioStateDirector, bastionAudioSynth}.ts
                      Grafo: sfxBus sin filtrar ni duck; musicBus + ambienceBus → duck de impacto → LPF baja vida → limitador maestro
    ▲
 src/renderer/*     → Capa de presentación desacoplada vía contrato IGameRenderer (rendererContract.ts)
@@ -84,18 +92,21 @@ src/renderer/*     → Capa de presentación desacoplada vía contrato IGameRend
                      │    hybridChannels, combatMaskPass, worldSwitch, deferredLightingFilter, roomNormalMapBake,
                      │    emissiveBufferPass, parallaxAbyssLayer, postFxFilters, cinematicAtmosphereFilter,
                      │    shockwaveFilter, glowGuardFilter, damageFringe, hybridContract.test}.ts
-                     ├── gpu/ (dibujo GPU de combate en pruebas vía ?renderer=gpu dentro de HybridRenderer)
+                     ├── gpu/ (dibujo GPU vía ?renderer=gpu dentro de HybridRenderer para combate, Hub y WorldRegion)
                      │   {gpuWorld, gpuPen, gpuBatch, gpuTextures, penPath, penShapes, penColor}.ts
                      ├── CanvasRenderer.ts (+ canvasRendererPassState.ts; opt-out con ?renderer=canvas y fallback automático sin WebGL)
                      ├── pixi/pixiColorAndTextureUtils.ts (utilidades retenidas; no es un backend)
-                     ├── Selector ?renderer=canvas|hybrid|gpu (default: hybrid; ?renderer=canvas opt-out; ?renderer=gpu combate en GPU; ?renderer=pixi alias legado de hybrid)
-                     ├── depth/{depth25DMetrics, biomeArchitectureBake, cityHubDepth25D, ySortedWorldLayer, ...}.ts
+                     ├── Selector ?renderer=canvas|hybrid|gpu (default: hybrid pendiente de medición p95 en Radeon 780M; ?renderer=canvas opt-out; ?renderer=gpu habilita GpuWorld en combate/Hub/regiones; ?renderer=pixi alias legado de hybrid)
+                     ├── depth/{depth25DMetrics, biomeArchitectureBake, cityHubDepth25D, amarraPropsLayer,
+                     │          ySortedWorldLayer, ...}.ts
+                     ├── figures/{figureKit, figureParts, figurePose, hubResidents, ...}.ts
                      └── layers/{cityHubLayer, actorsLayer, arenaFloorLayer, enemiesLayer, lightingLayer,
-                                 dynamicLightPool, mareaRankLayer, lampPanelLayer, duelShieldLayer,
-                                 storyRoomLayer, reyesLayer, yharaLayer, truceLayer, ...}.ts
+                                 dynamicLightPool, worldRegionTileCache, mareaRankLayer, lampPanelLayer,
+                                 duelShieldLayer, storyRoomLayer, reyesLayer, yharaLayer, truceLayer, ...}.ts
    ▲
 src/ui/*           → React HUD, Modales, Lobby, LAN/Reconexión y Móvil (jamás mutan simulación; pasan por GameController)
-                     ├── ui/hub/{HubOverlayHud, HubStationModals, LockerPanel, ReyesNotebookPanel, CampaignMapPanel, SeedDeskPanel, FactionContractsPanel}.tsx
+                     ├── ui/hub/{HubOverlayHud, HubCampDrawer, HubStationModals, LockerPanel,
+                     │           ReyesNotebookPanel, CampaignMapPanel, SeedDeskPanel, FactionContractsPanel}.tsx
                      ├── ui/rpg/{BlacksmithForgeModal, BlacksmithForgePanels, BuildSynergyPanel, ...}.tsx
                      ├── ui/{MultiplayerLobby, LanServerPanel, ReconnectBanner, CoopOverlays, ...}.tsx
                      └── ui/mobile/{mobileLayout.css, viewportLayout.ts, useMobileViewport.ts, TouchActionCluster.tsx}
@@ -128,6 +139,9 @@ server*.ts / electron/* → Servidor autoritativo HTTP/WS + LAN offline + empaqu
 10. **Cuerpos que se levantan**: `data/levantados.ts` (reglas y arquetipos humanoides), `core/factionTypes.ts` (bandos `pacto`/`marea`/`levantado`), `core/world/riftRoom.ts` (única función que dice si hay Grieta en la sala; también la usa la recarga) y `systems/corpseRising.ts`. En una sala con Grieta, `finalizeEnemyDeath` deja un cuerpo en `world.runtime.risingCorpses`; a los 4,11 s sale un Levantado, que es un enemigo con `risenFromCorpseId`. Para saber si la sala está en calma se usa `isRoomPacified`, no `livingEnemyCount() === 0`. Toda explosión nueva llama a `cutCorpsesInBlast`. Un Levantado muere sin `enemyKilled`, botín ni recompensa. Los invitados solo leen los cuerpos que envía el anfitrión.
 11. **La tregua**: `data/truce.ts` (tiempos, textos y hechos), `systems/truceState.ts` (estado y consultas puras), `systems/truceSystem.ts` (escena hasta la decisión y retirada), `systems/truceTogether.ts` (el minuto) y `systems/truceActors.ts` (lo que comparten: andar, hablar, soltar y morir sin ruido), solo en solitario y en la sala de salida de la etapa 1-1. El estado vive en `world.runtime.truce` y se guarda con la partida. Un enemigo con `truceHold` no usa la IA normal: solo lo mueve `stepTruceActor`. El daño pasa por `absorbTruceHit`; toda fuente nueva de daño automático o de puntería automática debe respetar `isTruceHeld`. En la fase `together` los soldados sujetos (`isTruceFighter`) forman un anillo y disparan directo a la vida de los Levantados, sin ganchos ni puntuación; `huntTruceSoldier`, en el bucle de enemigos, sustituye la IA del Levantado que va a por uno de ellos, y `isTruceComrade` dice a quién atraviesan las balas del jugador. Los cuerpos del minuto son `risingCorpses` corrientes. **Amparo Reyes** va aparte y depende de la tregua, nunca al revés: `data/reyes.ts` (números y textos), `systems/reyesState.ts` (estado `world.runtime.reyes`, saneado y consultas), `systems/reyesSystem.ts` (camina, dispara, cae y se levanta) y `renderer/layers/reyesLayer.ts`. No es un `SquadAllyId` y no viaja por la red. `risenAs: 'reyes'`, en un cuerpo o en un Levantado, dice que es alguien conocido: conserva su figura, no se puede cortar mientras late y no cuenta para el tope de cuerpos. El silencio de la escena se pregunta con `isSceneSilent`, no con `isTruceSilent`. **Yhara Dal** (`data/yhara.ts`, `systems/yharaState.ts`, `systems/yharaSystem.ts`, `renderer/layers/yharaLayer.ts`) vive en `world.runtime.yhara` desde que Teru se levanta hasta que se va; también depende de la tregua, nunca al revés, y no es un `EnemyEntity`. No hay gancho de daño para ella: un ataque contra ella se lee de la puntería del jugador en el tick en que ataca y se escribe en `pendingHit`. `part` solo hace hablar a un soldado anónimo cuando ella no está, como en las partidas guardadas antes. **El sonido de la escena** sale de `core/narrative/truceCues.ts` (cuándo) y `data/truceScore.ts` (qué): la respiración de la Marea, los tambores del minuto y el tema de Yhara. Lleva su propio reloj con tiempo real, porque el de la simulación se entrecorta con cada hitstop, y solo lee el estado. Mientras suena, `MusicMode` vale `'scene'` y el secuenciador calla: la música la ponen las señales.
 12. **Rangos de la Marea y siete tipos de sala del Acto 1 (Entrega 6)**: `data/mareaRanks.ts`, `systems/mareaMorale.ts`, `systems/mareaMudoPunish.ts`, `engine/audio/sfxMareaBreath.ts`, `core/net/mareaRankNetCodec.ts` y `renderer/layers/mareaRankLayer.ts` modelan la jerarquía viva de la Marea (`orillero`, `acompasador`, `anudado`, `mudo`), respiración al unísono, duda/rendición al caer quien marca el ritmo y castigo silencioso del Mudo. Las variantes de sala se orquestan con `systems/roomLamps.ts` + `core/narrative/lampCues.ts` + `renderer/layers/lampPanelLayer.ts` (luz por sala y lámparas cortables/reencendibles), `systems/stalkRoom.ts` + `core/narrative/stalkCues.ts` (acecho a oscuras), `systems/duelRoom.ts` + `systems/duelState.ts` + `renderer/layers/duelShieldLayer.ts` (duelos con Anudado que suelta su escudo a mitad), y `data/act1StoryRooms.ts` + `systems/storyRoomPlacement.ts` + `systems/storyRoomSystem.ts` + `systems/storyRoomPersistence.ts` + `renderer/layers/storyRoomLayer.ts` + `core/narrative/storyRoomCues.ts` (salas `historia` sin enemigos: ensayo de Teo, puesto cerrado por dentro y Orillero herido). Los módulos de simulación bajo `src/systems/` nunca leen `screenClarity.ts` ni estado de UI cliente.
+13. **Bastión Conectado del Acto 1 (`WorldRegionIR` / LDtk)**: `src/data/maps/bastionAct1.ldtk.json` y `src/core/worldRegion/bastionAct1Loader.ts` modelan el Bastión Quebrado en 10 sectores conectados (4 hitos, 2 refugios cálidos sin encuentros y 3 tramos variables con atajos permanentes). `src/systems/bastionVariableStretches.ts` reconfigura los tramos entre incursiones, `src/systems/frontStateSystem.ts` sigue el estado vivo del frente, `src/systems/encounterPacingDirector.ts` modula el ritmo de encuentros, `src/systems/bastionStoryBridge.ts` enlaza los hitos narrativos del Acto 1 sobre la región y `src/systems/doorListenSystem.ts` permite escuchar tras compuertas antes de abrir.
+14. **Combate visceral y audio reactivo de 6 estados**: `src/systems/medkitSystem.ts` (cura manual lenta), `src/systems/levantadoBehavior.ts` (cadencia y comportamiento propio de los Levantados), `src/systems/somaticFearSystem.ts` (pulsos somáticos de miedo/tensión) y `src/data/difficultyModes.ts` ajustan el tacto del combate sin inflar HP. En audio, `src/audio/audioStateDirector.ts` gestiona la máquina de 6 estados (`exploration`, `squad`, `horde`, `terror`, `refuge`, `loss`), el presupuesto estricto de 2 silencios por acto y el buffer rodante de 2 s de *Memoria del Barro*; `src/audio/bastionAudioSynth.ts` sintetiza de forma determinista el impulso de hormigón, la campana de Amarra, el pulso invertido de Grieta, respiraciones y la radio de cabecera.
+15. **Clímax del Acto 1 y Amarra Viva**: `src/systems/gateSceneSystem.ts`, `src/systems/act1MontesSystem.ts` y `src/systems/enemyAI/bosses/centinelaNarrativeAI.ts` resuelven la compuerta final, el arco de Montes y la IA narrativa del Centinela de Hierro. Tras derrotar al Centinela, `src/systems/amarraLivingHub.ts` coordina el estado vivo de Amarra (campana de hierro de un solo toque, la secuencia de Cama 7 `bedCount: 7 -> 6` sin escribir en `narrativeMemory.facts` y líneas reactivas) y `src/core/narrative/campaignRoutes.ts` abre las tres rutas hacia el Acto 2 (`la_linea`, `la_orilla`, `el_umbral`). La presentación diegética de Amarra vive en `src/renderer/figures/hubResidents.ts`, `src/renderer/depth/amarraPropsLayer.ts` y `src/ui/hub/HubCampDrawer.tsx`.
 
 ---
 
@@ -183,7 +197,8 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
   4. **Crítico y Caps**: soft-cap único `applyPlayerDamageSoftCap` (`<= 4.2x`), techo de crítico (`<= 3.25x`), límite de jefe (`clampIncomingBossDamage`, ~14% por golpe + DPS rodante) y mitigación por afijos.
 - **`ProcExecutionContext` (`src/core/combat/procExecutionContext.ts`)**: contexto por mundo en `world.runtime.procContext` que unifica el presupuesto de procs por tick, el techo de re-entrancia (`depth <= 1`) y los cooldowns internos (`icdsBySlot`) entre reliquias, equipo, runas y doctrinas.
 - **`RunStateStore` (`src/core/world/runStateStore.ts`)**: consolida el estado transitorio de simulación en `world.runtime` (plano y JSON-serializable: `risingCorpses`, `squadAlly`, `campaignCtx`, `cityHub`, `tacticalProps`, `squadBrain`, `parryRuntime`, `procContext`, `standaloneClock`).
-- **`RpgProfileV4` (`src/data/rpgCore.ts`)**:
+- **`RpgProfileV4` (`src/data/rpgCore.ts`) y 3 Ranuras de Campaña (`src/core/save/campaignSlots.ts`)**:
+  - **Ranuras (`slot-1` | `slot-2` | `slot-3`)**: `campaignSlots.ts` encapsula por ranura `RpgProfileV4`, `WorldSaveV2` (`src/core/save/worldSaveStore.ts`) y `RunSuspendSaveV1` (`src/core/save/runSaveStorage.ts`), con migración idempotente sin pérdida desde los guardados singleton heredados hacia `slot-1`; las preferencias de usuario permanecen globales fuera de ranura.
   - **Persistentes entre expediciones**: `campaignState`, `activeContracts`, `factionRanks`, `hubUnlocks`, `campaignDecisions`, `equippedGear`, `gearInventory`, `craftMaterials`, `runeInventory`, `unlockedForgeRecipes`, `level`, `attributes`, `factions`, `masteries`, `unlockedSkills`.
   - **Exclusivos de una run**: `world.enemies`, `world.pickups`, `world.shards`, `world.curses`, `world.route`, `world.appliedUpgrades`, `player.relics`, `world.runtime`.
   - **Saneamiento estricto**: `sanitizeCampaignProfileExtensions` (invocado desde `migrateProfileV3ToV4` y `sanitizeRpgProfile` en `rpgPersistence.ts`) sanea JSON corrupto, `NaN`, contratos duplicados o excedentes (`> 2`), Actos inválidos y reputaciones fuera de `[-100, 100]`.
@@ -225,7 +240,7 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
    - `GameController`, `controllerState.ts`, `controllerLoop.ts`, `controllerActions.ts` y `App.tsx` trabajan contra el contrato y la factory `createGameRenderer(...)`, no contra una implementación concreta.
 
 2. **Backend Hybrid predeterminado (`src/renderer/hybrid/`)**:
-   - Es el backend predeterminado: `parseRendererBackend` (`src/renderer/rendererContract.ts`) devuelve `'hybrid'` cuando no hay query o se omite `?renderer=`. El selector admite `?renderer=canvas|hybrid|gpu`: `?renderer=hybrid` lo selecciona explícitamente, `?renderer=gpu` activa `GpuWorld` dentro de `HybridRenderer` para dibujar el combate en GPU en pruebas, `?renderer=canvas` es el opt-out 2D y `?renderer=pixi` se mantiene como alias legado de `hybrid` (**no reactiva ni representa el renderer Pixi antiguo**).
+   - Es el backend predeterminado (`'hybrid'` permanece por defecto pendiente de medición p95 en Radeon 780M): `parseRendererBackend` (`src/renderer/rendererContract.ts`) devuelve `'hybrid'` cuando no hay query o se omite `?renderer=`. El selector admite `?renderer=canvas|hybrid|gpu`: `?renderer=hybrid` lo selecciona explícitamente, `?renderer=gpu` activa `GpuWorld` dentro de `HybridRenderer` para combate, Ciudad-Hub y regiones `WorldRegion`, `?renderer=canvas` es el opt-out 2D y `?renderer=pixi` se mantiene como alias legado de `hybrid` (**no reactiva ni representa el renderer Pixi antiguo**).
    - `src/main.tsx` carga y registra `src/renderer/hybrid/HybridRenderer.ts` de forma lazy en `bootstrap()` cuando el backend elegido no es `'canvas'`.
    - Si el backend no está registrado, WebGL no está disponible, falla la inicialización (`pixi_init_failed`), un shader no enlaza (`shader_link_failed`), el render lanza un error (`webgl_render_failed`) o el contexto WebGL no vuelve en 1,5 s (`webgl_context_lost`), la selección o `HybridRenderer` pasan a `CanvasRenderer` en el mismo frame. La decisión sale solo de errores reales de WebGL (`src/renderer/hybrid/webglHealth.ts`), nunca de adivinar el hardware.
    - Archivos en `src/renderer/hybrid/`:
@@ -246,11 +261,12 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
      - `src/renderer/hybrid/hybridGlProgram.ts`: crea los programas GL de los filtros en `highp`. Todo filtro nuevo pasa por aquí: con la precisión por defecto de Pixi, leer `uInputSize` en el fragmento no enlaza. En una capa con filtros, el `blendMode` va en el último filtro; el del sprite se ignora.
      - `src/renderer/hybrid/hybridContract.test.ts`: pruebas de contrato para `parseRendererBackend`, paridad de `IGameRenderer` y fallback a Canvas ante error de inicialización Pixi.
 
-   - **Combate dibujado por la gráfica, en pruebas (`?renderer=gpu`, `src/renderer/gpu/`)**: es el mismo `HybridRenderer` con un `GpuWorld`. Solo lo activa la URL y nunca se guarda como preferencia. En combate no se sube ningún canvas de escena; el Hub, las regiones y la calidad `'off'` siguen por el canvas. `src/renderer/hybrid/worldSwitch.ts` elige en cada frame.
+   - **Dibujo nativo GPU (`?renderer=gpu`, `src/renderer/gpu/`)**: es el mismo `HybridRenderer` con un `GpuWorld` habilitado para salas de combate, Ciudad-Hub y sectores `WorldRegion` (calidad `'off'` sigue por canvas; `'hybrid'` se mantiene como predeterminado pendiente de medición p95 en Radeon 780M). `src/renderer/hybrid/worldSwitch.ts` elige en cada frame entre la vista GPU y el canvas subido.
      - `gpuPen.ts`: hace de `CanvasRenderingContext2D` y convierte lo que pintan las capas en triángulos. **Las capas son las mismas en los dos modos: lo nuevo se escribe una sola vez.** No admite `clip('evenodd')`, trayectos con agujeros, sombras de canvas ni `destination-*`; eso va en un horneado con canvas propio. `gpuPen.test.ts` falla si una capa usa algo que falta.
      - `gpuBatch.ts`: junta los triángulos en pocas llamadas, con 8 texturas por llamada. `penPath.ts`, `penShapes.ts` y `penColor.ts` son la geometría y el color.
      - `gpuTextures.ts`: cada canvas horneado, degradado y texto sube una vez. Un canvas que se repinta en cada frame se marca con `markLiveCanvas` (`src/renderer/liveCanvas.ts`); sin la marca se queda en su primera imagen.
      - `gpuWorld.ts`: escena y canales de normales, emisión y máscara en texturas de la gráfica.
+   - **Caché estática de tiles `WorldRegion` (`src/renderer/layers/worldRegionTileCache.ts`)**: hornea las celdas estáticas y el AO de contacto de cada sector LDtk en un canvas offscreen una sola vez por clave determinista (`computeWorldRegionCacheKey`), pre-indexa celdas de brasas/agua somera para animar solo esos tiles por frame y crea un canvas nuevo al invalidar para que `GpuTextures` suba la textura actualizada sin rastros obsoletos.
 
 3. **Backend Canvas 2D opt-out y fallback (`src/renderer/CanvasRenderer.ts`)**:
    - `?renderer=canvas` es el opt-out explícito (cualquier valor inválido o vacío de `?renderer=` también selecciona `'canvas'`).

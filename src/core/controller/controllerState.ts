@@ -1,6 +1,6 @@
 import type { RadioCommDef } from '../../data/radioCommsCatalog';
 import type { GameController } from '../GameController';
-import type { HubStationId } from '../hub/cityHubState';
+import type { HubStationId, AmarraStationInteractionResult } from '../hub/cityHubState';
 import type { RunStateMachine } from '../RunStateMachine';
 import type { World } from '../World';
 import type { AudioEngine } from '../../engine/AudioEngine';
@@ -14,7 +14,8 @@ export type MpNotice =
   | { kind: 'radio'; comm: RadioCommDef }
   | { kind: 'radio_knock'; commId: string }
   | { kind: 'radio_flush' }
-  | { kind: 'hub_station'; station: HubStationId };
+  | { kind: 'hub_station'; station: HubStationId }
+  | { kind: 'amarra_beat'; beat: AmarraStationInteractionResult };
 import { ClientMirrorState } from '../netSnapshot';
 import { applyRun, dailyKey, dailySeed, loadProfile, saveProfile, type Profile } from '../profile';
 import type { HudSnapshot, NetFxEvent, NetWorldSnapshot, RoomLayout } from '../types';
@@ -184,7 +185,7 @@ export function buildHudKey(snap: HudSnapshot): string {
     ? `${Math.round(snap.netTelemetry.rttMs / 2)}:${Math.round(snap.netTelemetry.jitterMs / 2)}:${snap.netTelemetry.quality}:${snap.netReconnect ? `${snap.netReconnect.attempt}:${snap.netReconnect.remainingSec}` : 'ok'}`
     : 'solo';
   const hubKey = snap.hub
-    ? `${snap.hub.selectedActId}:${snap.hub.selectedRouteStyle}:${snap.hub.nearStation?.id ?? 'none'}:${snap.hub.dummy.mode}:${snap.hub.dummy.dps}:${snap.hub.dummy.lastHit}:${snap.hub.dummy.shield}:${snap.hub.dummy.activeStatuses.join(',')}:${snap.hub.portal.readySlots.join(',')}:${snap.hub.portal.countdownSec}:${snap.hub.activeContractsCount}:${snap.hub.claimableContractsCount}:${snap.hub.pendingCrossroadsActId ?? 'none'}`
+    ? `${snap.hub.selectedActId}:${snap.hub.selectedRouteStyle}:${snap.hub.nearStation?.id ?? 'none'}:${snap.hub.dummy.mode}:${snap.hub.dummy.dps}:${snap.hub.dummy.lastHit}:${snap.hub.dummy.shield}:${snap.hub.dummy.activeStatuses.join(',')}:${snap.hub.portal.readySlots.join(',')}:${snap.hub.portal.countdownSec}:${snap.hub.activeContractsCount}:${snap.hub.claimableContractsCount}:${snap.hub.pendingCrossroadsActId ?? 'none'}:${snap.hub.bed7Active ? 1 : 0}:${snap.hub.brunState}:${snap.hub.activeRouteId ?? 'none'}:${snap.hub.hasReyesNotebook ? 1 : 0}`
     : 'nohub';
   const stageKey = snap.stageMinimap
     ? `${snap.stageMinimap.actId}:${snap.stageMinimap.stageIndex}:${snap.stageMinimap.currentNodeId}:${snap.stageMinimap.clearedCount}:${snap.stageMinimap.stageExitUnlocked ? 1 : 0}`
@@ -196,7 +197,10 @@ export function buildHudKey(snap: HudSnapshot): string {
   const renKey = snap.rendererDiagnostics
     ? `${snap.rendererDiagnostics.requested}:${snap.rendererDiagnostics.active}:${snap.rendererDiagnostics.fallbackReason ?? 'ok'}`
     : 'nr';
-  return `${snap.phase}|${snap.upgradeMode}|${snap.pendingWeaponOffer ?? 'none'}|${snap.aestheticMode}|${snap.activeAesthetic}|${appKey}|${snap.hp}|${Math.ceil(snap.trailHp)}|${snap.mana}|${snap.lowManaFlash}|${Math.round(snap.dashReadyPct * 20)}|${Math.round(snap.meleeReadyPct * 12)}|${Math.round(snap.abilityReadyPct * 12)}|${snap.hyperReflexActive}|${snap.activeWeapon}|${snap.unlockedWeapons.join(',')}|${Object.values(snap.weaponLevels).join(',')}|${Object.values(snap.weaponAmmo).map((a) => `${a.rounds}/${a.reserve}`).join(',')}|${Math.round(snap.weaponCooldownPct * 12)}|${Math.round((snap.weaponChargePct ?? 0) * 20)}|${snap.activeSynergies.length}|${relicKey}|${rpgKey}|${routeKey}|${hubKey}|${stageKey}|${decKey}|${snap.playerFrozen}|${snap.playerPoisoned}|${snap.nearBonusAltar}|${snap.nearGashapon}|${snap.gashaponUsesLeft}|${snap.nearChallengeObelisk}|${snap.challengeState}:${snap.challengeWave}|${snap.nearNpc ?? 'none'}:${snap.npcUsesLeft}|${snap.nearWeaponDrop ?? 'none'}|${snap.gashaponMessage}|${snap.pet?.kind ?? 'none'}|${snap.score}|${snap.gold}|${snap.curses}|${snap.rerollCost}|${snap.combo.toFixed(1)}|${snap.roomNumber}|${snap.isBonusRoom}|${snap.enemiesRemaining}|${snap.roomCleared}|${snap.trackingLocked}|${snap.avgReactionMs}|${snap.muted}|${snap.musicMuted}|${snap.masterVolume}|${snap.musicVolume}|${snap.sfxVolume}|${snap.shakeScale}|${snap.hitstopScale}|${snap.lowQualityLighting ? 1 : 0}|${snap.bloomQuality}|${snap.graphicsQuality}|${bossKey}|${mutatorKey}|${px},${py}|${snap.minimap.hazards.length}|${snap.modalOwnerSlot}:${snap.modalSecondsLeft}|${snap.squad.map((m) => `${m.hp}${m.downed ? 'd' : ''}${Math.round(m.reviveProgress * 8)}`).join(',')}|${netKey}|${act1Key}|${snap.contextLost ? 1 : 0}|${renKey}`;
+  const medKey = snap.medkits
+    ? `${snap.medkits.charges}/${snap.medkits.maxCharges}:${snap.medkits.channeling ? Math.round(snap.medkits.channelPct * 12) : 0}`
+    : 'nm';
+  return `${snap.phase}|${snap.upgradeMode}|${snap.pendingWeaponOffer ?? 'none'}|${snap.aestheticMode}|${snap.activeAesthetic}|${appKey}|${snap.hp}|${Math.ceil(snap.trailHp)}|${snap.mana}|${snap.lowManaFlash}|${Math.round(snap.dashReadyPct * 20)}|${Math.round(snap.meleeReadyPct * 12)}|${Math.round(snap.abilityReadyPct * 12)}|${snap.hyperReflexActive}|${snap.activeWeapon}|${snap.unlockedWeapons.join(',')}|${Object.values(snap.weaponLevels).join(',')}|${Object.values(snap.weaponAmmo).map((a) => `${a.rounds}/${a.reserve}`).join(',')}|${Math.round(snap.weaponCooldownPct * 12)}|${Math.round((snap.weaponChargePct ?? 0) * 20)}|${snap.activeSynergies.length}|${relicKey}|${rpgKey}|${routeKey}|${hubKey}|${stageKey}|${decKey}|${snap.playerFrozen}|${snap.playerPoisoned}|${snap.nearBonusAltar}|${snap.nearGashapon}|${snap.gashaponUsesLeft}|${snap.nearChallengeObelisk}|${snap.challengeState}:${snap.challengeWave}|${snap.nearNpc ?? 'none'}:${snap.npcUsesLeft}|${snap.nearWeaponDrop ?? 'none'}|${snap.gashaponMessage}|${snap.pet?.kind ?? 'none'}|${snap.score}|${snap.gold}|${snap.curses}|${snap.rerollCost}|${snap.combo.toFixed(1)}|${snap.roomNumber}|${snap.isBonusRoom}|${snap.enemiesRemaining}|${snap.roomCleared}|${snap.trackingLocked}|${snap.avgReactionMs}|${snap.muted}|${snap.musicMuted}|${snap.masterVolume}|${snap.musicVolume}|${snap.sfxVolume}|${snap.shakeScale}|${snap.hitstopScale}|${snap.lowQualityLighting ? 1 : 0}|${snap.bloomQuality}|${snap.graphicsQuality}|${snap.difficultyMode ?? 'asedio'}|${medKey}|${snap.somaticFear?.state ?? 'calm'}|${bossKey}|${mutatorKey}|${px},${py}|${snap.minimap.hazards.length}|${snap.modalOwnerSlot}:${snap.modalSecondsLeft}|${snap.squad.map((m) => `${m.hp}${m.downed ? 'd' : ''}${Math.round(m.reviveProgress * 8)}`).join(',')}|${netKey}|${act1Key}|${snap.contextLost ? 1 : 0}|${renKey}`;
 }
 
 export interface ControllerSnapshotHost {

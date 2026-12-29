@@ -35,7 +35,7 @@ function isRiftNode(graph: StageGraph, nodeId: string): boolean {
 /** Books one combat room of the critical path. Its door keeps the reward and announces nothing new. */
 export function reserveStalkRoom(world: World, graph: StageGraph): void {
   if (graph.actId !== 'act_1_bastion' || !RULES.stages.some((s) => s === graph.stageIndex)) return;
-  if (world.netRole !== 'solo' || world.players.length !== 1 || world.runtime.activeIncursionProfile) return;
+  if (world.netRole === 'client' || world.runtime.activeIncursionProfile) return;
   const candidates = graph.nodeOrder.filter((id) => {
     const n = graph.nodes[id];
     return n !== undefined && n.kind === 'combat' && n.isCriticalPath && !n.isStageExit && id !== graph.startNodeId;
@@ -94,16 +94,30 @@ export function spawnStalkers(world: World): boolean {
 
 // ---------------------------------------------------------------- seeing him
 
-/** Inside the cone of the hero's lamp. Walls are ignored. */
+/** Inside the cone of any living hero's lamp. Walls are ignored. */
 export function isInHeroLight(world: World, e: Vec2): boolean {
-  const hero = world.player;
-  const dx = e.x - hero.x;
-  const dy = e.y - hero.y;
-  if (Math.hypot(dx, dy) > RULES.coneRangePx) return false;
-  return Math.abs(normalizeAngleDiff(Math.atan2(dy, dx), hero.aimAngle)) <= RULES.coneHalfRad;
+  const living = world.livingPlayers();
+  const heroes = living.length > 0 ? living : [world.player];
+  for (let i = 0; i < heroes.length; i++) {
+    const hero = heroes[i];
+    const dx = e.x - hero.x;
+    const dy = e.y - hero.y;
+    if (Math.hypot(dx, dy) > RULES.coneRangePx) continue;
+    if (Math.abs(normalizeAngleDiff(Math.atan2(dy, dx), hero.aimAngle)) <= RULES.coneHalfRad) return true;
+  }
+  return false;
 }
 
-const distanceToHero = (world: World, e: Vec2): number => Math.hypot(e.x - world.player.x, e.y - world.player.y);
+function distanceToHero(world: World, e: Vec2): number {
+  const living = world.livingPlayers();
+  const heroes = living.length > 0 ? living : [world.player];
+  let best = Infinity;
+  for (let i = 0; i < heroes.length; i++) {
+    const d = Math.hypot(e.x - heroes[i].x, e.y - heroes[i].y);
+    if (d < best) best = d;
+  }
+  return best;
+}
 
 function isSeen(world: World, e: EnemyEntity, lurk: LurkState): boolean {
   if (lurk.phase === 'strike' || e.attackState !== 'idle' || (e.verbState?.phasedTimer ?? 0) > 0) return true;

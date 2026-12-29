@@ -20,6 +20,8 @@ export interface InputSnapshot {
   reloadBuffered?: boolean;
   /** Interact ([E], pad Y or the touch button) is being held. */
   interactHeld?: boolean;
+  /** Manual medkit key ([H] or virtual touch button) is being held. */
+  medkitHeld?: boolean;
   /** The buffered melee came from Interact, so it may be claimed by a recognition. */
   meleeFromInteract?: boolean;
   primaryHeld: boolean;
@@ -67,6 +69,7 @@ export class InputManager implements PlayerInputSource {
   private virtualPrimaryHeld = false;
   private virtualSecondaryHeld = false;
   private virtualInteractHeld = false;
+  private virtualMedkitHeld = false;
   private meleeFromInteract = false;
 
   private dashBufferTimer = 0;
@@ -189,6 +192,10 @@ export class InputManager implements PlayerInputSource {
     this.virtualInteractHeld = held;
   }
 
+  public setVirtualMedkit(held: boolean): void {
+    this.virtualMedkitHeld = held;
+  }
+
   public triggerVirtualMelee(): void {
     this.meleeBufferTimer = 0.16;
     this.meleeFromInteract = false;
@@ -214,6 +221,7 @@ export class InputManager implements PlayerInputSource {
     this.virtualPrimaryHeld = false;
     this.virtualSecondaryHeld = false;
     this.virtualInteractHeld = false;
+    this.virtualMedkitHeld = false;
     this.pointer.primaryHeld = false;
     this.pointer.secondaryHeld = false;
     this.dashBufferTimer = 0;
@@ -340,6 +348,7 @@ export class InputManager implements PlayerInputSource {
       classSkillBuffered: this.classSkillBufferTimer > 0,
       reloadBuffered: this.reloadBufferTimer > 0,
       interactHeld: this.virtualInteractHeld || this.keysHeld.has('KeyE'),
+      medkitHeld: this.virtualMedkitHeld || this.keysHeld.has('KeyH'),
       meleeFromInteract: this.meleeFromInteract,
       primaryHeld: this.primaryHeld || this.virtualPrimaryHeld || this.keysHeld.has('KeyJ'),
       primaryJustPressed: this.primaryJustPressed || this.flickBufferTimer > 0,

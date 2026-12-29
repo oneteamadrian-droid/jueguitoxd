@@ -14,13 +14,30 @@ import {
   launchExpeditionFromCityHub,
   toggleHubPortalReady,
 } from '../hub/cityHubSimulation';
+import {
+  AMARRA_ROUTE_LABELS,
+  evaluateAmarraLivingSpots,
+  getAmarraLivingHooks,
+  resolveAmarraStationInteraction,
+  type AmarraLivingStationId,
+  type AmarraRouteId,
+  type AmarraStationInteractionResult,
+} from '../hub/amarraLivingStations';
 import { getCityHubState, type HubStationId, type TrainingDummyMode } from '../hub/cityHubState';
-import { correctReport, noteNotebookOuting, readNotebookPage } from '../narrative/reyesNotebook';
+import {
+  correctReport,
+  countLoosePages,
+  getOpeningPage,
+  noteNotebookOuting,
+  readNotebookPage,
+} from '../narrative/reyesNotebook';
+import { getNarrativeMemory } from '../save/worldSaveStore';
 import {
   abandonContract,
   acceptContract,
   claimCompletedContract,
   commitCrossroadsDecision,
+  ensureCampaignProfile,
   getWorldCampaignContext,
   recordExpeditionLogEntry,
   rerollContractBoard,
@@ -28,6 +45,9 @@ import {
   selectCampaignRouteStyle,
   toggleEndgameModifier,
 } from '../rpg/campaignAndContracts';
+import { BASTION_REGION_ID, setBastionActiveRegionOverride } from '../worldRegion/bastionAct1Loader';
+import { ACT2_CRUCIBLE_WORLD_REGION_ID, isAct2CrucibleRegionId } from '../worldRegion/act2CrucibleLoader';
+import { enterAct2CrucibleCampaignFromHub, enterBastionCampaignFromHub } from './controllerWorldRegion';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
 import { allocDeterministicLogId, resetRunSessionCounters, resetRunSessionDraft } from '../world/runStateStore';
 import { coopAfterRunStart } from './controllerCoopHost';
@@ -37,6 +57,7 @@ import { extractIncursionToWorldSave } from '../save/worldSaveStore';
 import { recordSquadAllyActCleared } from '../../systems/squadAllySystem';
 import { settleSquadAllyBandage } from '../../systems/squadAllyWounds';
 import { radioOnActCleared, radioOnHubEntered, radioOnOathTaken, radioOnRunStart, teardownRunRadio } from './controllerRadioComms';
+import { ensureAmarraLivingHooksRegistered, launchBed7SceneIfTriggered, onControllerEnterAmarra } from './controllerAmarraBridge';
 import { sceneOnExpeditionStart, sceneOnHubEntered } from './controllerScenes';
 import {
   blurActiveElement,
@@ -61,12 +82,15 @@ export function enterCityHub(
   ctrl.loop.resetAccumulator();
   resetRunSessionDraft(state.session);
   state.pausedFromPhase = 'hub';
+  setBastionActiveRegionOverride(null);
+  ensureAmarraLivingHooksRegistered();
 
   enterCityHubInWorld(ctrl.world, seed);
   ctrl.world.modalOwnerSlot = ctrl.world.localSlot;
   snapCameraToLocal(ctrl);
   ctrl.fsm.forceSet('hub');
   ctrl.audio.setMusicState('explore', ctrl.world.room.biomeId, false);
+  onControllerEnterAmarra(ctrl);
 
   if (ctrl.world.netRole === 'host' && !state.suppressAnnounce) {
     state.netRoomRef = null;
@@ -120,6 +144,28 @@ export function launchExpeditionFromHub(
 ): void {
   if (ctrl.world.netRole === 'client') return;
   noteNotebookOuting(ctrl.world);
+  const hub = getCityHubState(ctrl.world);
+  const profile = ensureCampaignProfile(ctrl.world.rpgProfile);
+  const prevCtx = getWorldCampaignContext(ctrl.world);
+  const resolvedActId =
+    actIdOverride ??
+    hub?.selectedActId ??
+    (prevCtx.inCampaignExpedition ? prevCtx.actId : profile.campaignState!.selectedActId);
+  const resolvedRouteStyle =
+    hub?.selectedRouteStyle ??
+    (prevCtx.inCampaignExpedition
+      ? prevCtx.routeStyle
+      : (profile.campaignState!.selectedRouteStyle as CampaignRouteStyleId));
+  const resolvedAct = getCampaignActById(resolvedActId);
+
+  if (!incursionProfile && resolvedAct.worldRegionId === BASTION_REGION_ID) {
+    enterBastionCampaignFromHub(ctrl, state, resolvedAct.id, resolvedRouteStyle); return;
+  }
+  if (!incursionProfile && resolvedAct.worldRegionId === ACT2_CRUCIBLE_WORLD_REGION_ID) {
+    enterAct2CrucibleCampaignFromHub(ctrl, state, resolvedAct.id, resolvedRouteStyle); return;
+  }
+
+  setBastionActiveRegionOverride(null);
   ctrl.audio.unlock();
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
@@ -158,7 +204,8 @@ export function launchExpeditionFromHub(
 export function retryExpedition(ctrl: GameController, state: ControllerState): void {
   if (ctrl.world.netRole === 'client') return;
   const ctx = getWorldCampaignContext(ctrl.world);
-  if (ctx.inCampaignExpedition || Boolean(ctrl.world.runtime.stageGraph)) {
+  const wrId = ctrl.world.runtime.worldRegion?.regionId;
+  if (ctx.inCampaignExpedition || Boolean(ctrl.world.runtime.stageGraph) || wrId === BASTION_REGION_ID || isAct2CrucibleRegionId(wrId)) {
     const incursionProfile = ctrl.world.runtime.activeIncursionProfile ?? null;
     launchExpeditionFromHub(ctrl, state, ctx.actId, incursionProfile);
     return;
@@ -192,6 +239,10 @@ export function interactHubStation(
     ctrl.input.clearAll();
     emitNotice(state, { kind: 'hub_station', station });
     return station;
+  }
+  if (station === 'infirmary' || station === 'brun_desk' || station === 'square_kids') {
+    const res = interactAmarraLivingStationAction(ctrl, state, station);
+    return res ? station : null;
   }
   if (station === 'training_dummy') {
     if (ctrl.world.netRole === 'client') {
@@ -227,6 +278,69 @@ export function readReyesNotebookPageAction(ctrl: GameController, index: number)
 /** The player corrects the report Kael wrote about Reyes. True only the time it happens. */
 export function correctReyesReportAction(ctrl: GameController): boolean {
   return correctReport(ctrl.world);
+}
+
+export function getReyesNotebookOpeningPageAction(): number {
+  return getOpeningPage(getNarrativeMemory());
+}
+
+export function getReyesNotebookPageCountAction(): number {
+  return countLoosePages(getNarrativeMemory());
+}
+
+/** Interacts with a grounded living Amarra station (`infirmary`, `brun_desk`, `square_kids`). */
+export function interactAmarraLivingStationAction(
+  ctrl: GameController,
+  state: ControllerState,
+  stationId: AmarraLivingStationId,
+): AmarraStationInteractionResult | null {
+  if (!ctrl.fsm.is('hub')) return null;
+  const hub = getCityHubState(ctrl.world);
+  if (!hub || !hub.livingStations.some((s) => s.id === stationId)) return null;
+
+  ctrl.audio.unlock();
+  ensureAmarraLivingHooksRegistered();
+  const memory = getNarrativeMemory();
+  const result = resolveAmarraStationInteraction(stationId, ctrl.world, memory, hub.bed7Active, hub.brunState);
+  if (!result) return null;
+
+  const refreshed = evaluateAmarraLivingSpots(getNarrativeMemory(), ctrl.world.netRole !== 'client');
+  hub.livingStations = refreshed.livingStations;
+  hub.bed7Active = refreshed.bed7Active;
+  hub.brunState = refreshed.brunState;
+  hub.activeRouteId = refreshed.activeRouteId;
+
+  if (stationId === 'brun_desk') ctrl.audio.playPageTurn();
+  else if (stationId === 'square_kids') ctrl.audio.playPickup();
+  else if (result.bed7Triggered) {
+    ctrl.audio.playEchoPlatePickup();
+    launchBed7SceneIfTriggered(ctrl, state, result);
+  } else ctrl.audio.playPickup();
+
+  ctrl.input.clearAll();
+  emitNotice(state, { kind: 'hub_station', station: stationId });
+  emitNotice(state, { kind: 'amarra_beat', beat: result });
+  if (result.toast) notify(state, result.toast);
+  emitHudNow(ctrl, state);
+  return result;
+}
+
+/** Selects one of the three campaign routes (`la_linea`, `la_orilla`, `el_umbral`) via the Amarra route hook. */
+export function selectAmarraCampaignRouteAction(
+  ctrl: GameController,
+  state: ControllerState,
+  routeId: AmarraRouteId,
+): { ok: boolean; label?: string; reason?: string } {
+  ensureAmarraLivingHooksRegistered();
+  const hook = getAmarraLivingHooks().selectCampaignRoute;
+  const hookRes = hook ? hook(routeId) : { ok: true };
+  if (!hookRes.ok) return hookRes;
+
+  const hub = getCityHubState(ctrl.world);
+  if (hub) hub.activeRouteId = routeId;
+  ctrl.audio.playWeaponSwitch();
+  emitHudNow(ctrl, state);
+  return { ok: true, label: AMARRA_ROUTE_LABELS[routeId] };
 }
 
 export function cycleTrainingDummyModeAction(

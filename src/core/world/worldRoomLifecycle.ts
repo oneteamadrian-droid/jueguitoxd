@@ -14,6 +14,7 @@ import type {
   RoomNpcKind,
 } from '../types';
 import type { World } from '../World';
+import { ACT1_FOOTLOCKER_TEXTS } from '../../data/act1Footlocker';
 import { createInitialEconomyState, ECONOMY_BALANCE } from '../../data/balance';
 import { migrateAestheticStyle } from '../../data/aesthetics';
 import { FEEL } from '../../data/feel';
@@ -26,12 +27,14 @@ import { resetPlayerCombatCommitment } from '../../systems/weapons/combatCommitm
 import { activatePendingRoomEcho } from '../../systems/relicMobilityHooks';
 import { onEquipmentRoomEnter } from '../../systems/rpg/equipmentCombatHooks';
 import { getCachedRpgProfile } from '../rpg/rpgPersistence';
+import { isAct1SupplyFootlocker } from './act1SupplyFootlocker';
 import { createInitialWorldRoute } from './runMap';
 import { resetTransientRunStore } from './runStateStore';
 import { decorateRoomWithRouteAndSecrets, initActGraphForStage, resolveDoorTransition } from './routeRoomSetup';
 import { transitionStageRoomByDoor } from '../expedition/stageRoomPersistence';
 import { petKindForStage } from './worldPersistence';
 import { resetEncounterReviveCaps } from '../../systems/coopSynergyAndRescue';
+import { refillPlayerMedkits, resetMedkitsForRun } from '../../systems/medkitSystem';
 import { enterRoomWithSquadAlly } from '../../systems/squadAllySystem';
 import { getVfxRng } from './worldVfx';
 
@@ -131,6 +134,7 @@ export function resetRun(
     world.pendingNextRoomNumber = safeRoom + 1;
     world.room = generateBonusRoomLayout(world.seed, safeRoom, nextStage, 'south');
     world.initPlayers();
+    resetMedkitsForRun(world);
     if (startWithTwoWeapons) {
       for (const p of world.players) p.unlockedWeapons = ['flick', 'shotgun'];
     }
@@ -147,6 +151,7 @@ export function resetRun(
   world.room = generateRoomLayout(world.seed, safeRoom, 'south', forcedNpc);
   world.pendingNextRoomNumber = safeRoom + 1;
   world.initPlayers();
+  resetMedkitsForRun(world);
   if (startWithTwoWeapons) {
     for (const p of world.players) p.unlockedWeapons = ['flick', 'shotgun'];
   }
@@ -230,6 +235,7 @@ export function clearTransientRoomState(world: World): void {
   world.roomElapsedTime = 0;
   world.runtime.risingCorpses = [];
   world.runtime.mareaMorale = null;
+  world.runtime.trickleHealsBySlot = {};
   if (world.runtime.fallenEcho) world.runtime.fallenEcho.pendingCharges = [];
   if (world.runtime.echoNames) world.runtime.echoNames.plate = null;
   resetProcExecutionContext(world.runtime.procContext);
@@ -331,7 +337,9 @@ function placePlayerAtSpawn(world: World): void {
 
 export function getSanctuaryStationLabels(world: World): string[] {
   const labels: string[] = [];
-  if (world.room.gashapon) labels.push('Gashapon');
+  if (world.room.gashapon) {
+    labels.push(isAct1SupplyFootlocker(world) ? ACT1_FOOTLOCKER_TEXTS.stationLabel : 'Gashapon');
+  }
   if (world.room.bonusAltar) labels.push('Altar');
   if (world.room.challengeObelisk) labels.push('Obelisco');
   if (world.room.narrativeLandmark && !world.room.narrativeLandmark.used) labels.push('Evento');
@@ -363,6 +371,7 @@ export function loadBonusRoom(world: World): void {
   placePlayerAtSpawn(world);
   for (const sp of world.players) {
     world.withPlayer(sp, () => world.restoreMana(Math.round(sp.maxMana * 0.45)));
+    refillPlayerMedkits(world, sp, 1, 'refuge');
   }
   const stations = world.getSanctuaryStationLabels().join(' · ').toUpperCase();
   world.spawnFloatingText(

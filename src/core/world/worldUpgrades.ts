@@ -145,10 +145,6 @@ export function skipUpgradeForGold(world: World): number {
   return skipRelicDraftForGold(world);
 }
 
-export function rollUpgradeChoices(world: World): UpgradeOption[] {
-  return world.rollStagePerks(world.room.isBossRoom);
-}
-
 export function applyUpgradeById(world: World, upgradeId: string): boolean {
   const found = world.upgradeChoices.find((u) => u.id === upgradeId);
   if (!found) return false;

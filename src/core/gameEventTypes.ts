@@ -70,7 +70,14 @@ export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   echoNameRested: { nameId: EchoNameId; x: number; y: number };
   combatPresentation: CombatPresentationFx;
   fallenEchoSpawned: { enemyId: number; allyId: SquadAllyId; name: string; x: number; y: number };
-  act1RoomCue: { cue: 'act1_battery_seen' | 'act1_batteries_chosen' | 'act1_brun_call' | 'act1_brun_call_lure' | 'act1_truce_rise' | 'act1_truce_together' | 'act1_reyes_lesson' | 'act1_reyes_warning' | 'act1_reyes_intro' | 'act1_reyes_down' | 'act1_reyes_knocks' | 'act1_lamps_out' | 'act1_stalk_entry' | 'act1_duel_entry' | 'act1_duel_pair_entry' | 'act1_story_teo_note' | 'act1_story_barred_radio' | 'act1_story_radio_off' | 'act1_story_barred_door' | 'act1_story_shared_water' };
+  act1RoomCue: { cue: 'act1_battery_seen' | 'act1_batteries_chosen' | 'act1_brun_call' | 'act1_brun_call_lure' | 'act1_truce_rise' | 'act1_truce_together' | 'act1_reyes_lesson' | 'act1_reyes_warning' | 'act1_reyes_intro' | 'act1_reyes_down' | 'act1_reyes_knocks' | 'act1_lamps_out' | 'act1_stalk_entry' | 'act1_duel_entry' | 'act1_duel_pair_entry' | 'act1_story_teo_note' | 'act1_story_barred_radio' | 'act1_story_radio_off' | 'act1_story_barred_door' | 'act1_story_shared_water' | 'act1_antesala_hush' | 'act1_order9_read' | 'act1_military_silence' };
+  wallLampsExtinguishWave: { x: number; y: number; wallLengthKm: number; lampCount: number };
+  centinelaVoiceLine: { speaker: 'montes' | 'kael' | 'lia' | 'ilsa' | 'teo' | 'brun'; breath: 'R' | 'S'; text: string; phase: 1 | 2 | 3 | 'ending'; pauseSec?: number; factId?: string };
+  act1MilitarySilenceChanged: { active: boolean; source: 'antechamber' | 'relieved' | 'finished' | 'amarra_return' };
+  act2StoryBeat: { beat: string; lineCount: number; factId?: string };
+  olmedoVoiceLine: { speaker: 'olmedo' | 'orin' | 'farewell_voice'; breath: 'R' | 'S'; text: string; phase: 1 | 2 | 3 | 'habit_broken' | 'ending' | 'farewell'; pauseSec?: number };
+  olmedoHabitBroken: { bossId: number; predicted: 'left' | 'right' | 'towards' | 'away'; actual: 'left' | 'right' | 'towards' | 'away'; punishSec: number; x: number; y: number };
+  olmedoRadioFarewell: { lineId: string; text: string; addressedToPlayer: false; remainingSec: number };
   riftRoomEntered: { roomNumber: number };
   playerDashed: { x: number; y: number; dirX: number; dirY: number };
   playerDamaged: { amount: number; remainingHp: number; slot?: number };
@@ -85,6 +92,10 @@ export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   peakMomentTriggered: { slot: number; fantasyId: RunFantasyId; name: string; color: string; x: number; y: number; durationSec: number };
   chaliceDryFire: { slot: number; x: number; y: number };
   ammoDryFire: { slot: number; x: number; y: number };
+  medkitStarted: { slot: number; x: number; y: number };
+  medkitCompleted: { slot: number; x: number; y: number; healed: number; chargesLeft: number };
+  medkitCanceled: { slot: number; x: number; y: number; reason: string };
+  somaticFearBeat: { kind: string; state: string; durationSec: number; twoTapOffbeatMs: number };
   tacticalPropTriggered: { propId: number; kind: string; action: string; x: number; y: number; biomeId: BiomeId };
   phaseChanged: { from: GamePhase; to: GamePhase };
 }

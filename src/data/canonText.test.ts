@@ -8,7 +8,7 @@ import { ARENA_BOSS_CATALOG } from './arenaBosses';
 import { BOSS_CATALOG } from './bosses';
 import { CAMPAIGN_ACTS } from './campaignActs';
 import { CAMPAIGN_CROSSROADS } from './campaignWorldLore';
-import { HUB_NPCS } from './hubNpcs';
+import { HUB_NPCS, HUB_RESIDENTS } from './hubNpcs';
 import { NARRATIVE_EVENTS } from './narrativeEvents';
 import { RADIO_COMMS } from './radioCommsCatalog';
 import { REACTIVE_EVENTS } from './reactiveEvents';
@@ -17,7 +17,13 @@ import { ACT1_ROLL_CALL_SCENE, MARAS_TABLE_OPENING_SCENE, POST_DEATH_WAKEUP_SCEN
 import { YHARA_TEXTS } from './yhara';
 import { ANUDADO_CALLOUTS } from './mareaRanks';
 import { DUEL_LINES } from './duelRoom';
+import { DIFFICULTY_MODE_LIST } from './difficultyModes';
+import { ACT1_FOOTLOCKER_STATIC_TEXTS } from './act1Footlocker';
 import { ACT1_STORY_PROMPTS, ACT1_STORY_TEXTS } from './act1StoryRooms';
+import { ACT1_MONTES_SPOKEN_LINES, CENTINELA_SPOKEN_LINES } from './act1CentinelaData';
+import { AMARRA_SCENES_ALL_TEXTS, AMARRA_SCENES_SPOKEN_LINES } from './amarraScenes';
+import { ACT2_SCENES_ALL_TEXTS, ACT2_SCENES_SPOKEN_LINES, OLMEDO_BOSS_SPOKEN_LINES } from './act2Scenes';
+import { CAMPAIGN_ROUTE_TEXTS } from '../core/narrative/campaignRoutes';
 
 type Line = readonly [where: string, text: string];
 
@@ -28,12 +34,19 @@ function strings(where: string, value: unknown): Line[] {
   return Object.entries(value).flatMap(([key, child]) => strings(`${where}.${key}`, child));
 }
 
-const bossTaunts: Line[] = [...BOSS_CATALOG, ...ARENA_BOSS_CATALOG].flatMap((b) =>
-  strings(b.id, b.phaseTaunts),
-);
+const bossTaunts: Line[] = [
+  ...[...BOSS_CATALOG, ...ARENA_BOSS_CATALOG].flatMap((b) => strings(b.id, b.phaseTaunts)),
+  ...CENTINELA_SPOKEN_LINES.map((line, i): Line => [`centinela_narrative.${i}`, line]),
+  ...ACT1_MONTES_SPOKEN_LINES.map((line, i): Line => [`montes_ending.${i}`, line]),
+  ...OLMEDO_BOSS_SPOKEN_LINES.map((line, i): Line => [`olmedo_narrative.${i}`, line]),
+];
 const spoken: Line[] = [
   ...RADIO_COMMS.map((c): Line => [c.id, c.text]),
   ...HUB_NPCS.flatMap((n) => strings(n.id, n.dialogues)),
+  ...HUB_RESIDENTS.flatMap((r) => [...strings(`${r.id}.default`, r.defaultLine), ...strings(`${r.id}.reactive`, r.reactiveLines)]),
+  ...AMARRA_SCENES_SPOKEN_LINES.map((line, i): Line => [`amarra_scenes.${i}`, line]),
+  ...ACT2_SCENES_SPOKEN_LINES.map((line, i): Line => [`act2_scenes.${i}`, line]),
+  ...CAMPAIGN_ROUTE_TEXTS.map((line, i): Line => [`campaign_routes.${i}`, line]),
   ...bossTaunts,
   ...ANUDADO_CALLOUTS.map((line, i): Line => [`anudado.${i}`, line]),
   ...strings('duelo', DUEL_LINES),
@@ -43,12 +56,17 @@ const allText: Line[] = [
   ...spoken,
   ...strings('story_prompts', ACT1_STORY_PROMPTS),
   ...strings('hub', HUB_NPCS),
+  ...strings('hub_residents', HUB_RESIDENTS),
+  ...strings('amarra_scenes_all', AMARRA_SCENES_ALL_TEXTS),
+  ...strings('act2_scenes_all', ACT2_SCENES_ALL_TEXTS),
   ...strings('scenes', [MARAS_TABLE_OPENING_SCENE, POST_DEATH_WAKEUP_SCENE, ACT1_ROLL_CALL_SCENE]),
   ...strings('acts', CAMPAIGN_ACTS),
   ...strings('oaths', CAMPAIGN_CROSSROADS),
   ...strings('events', [NARRATIVE_EVENTS, REACTIVE_EVENTS]),
   ...strings('reyes_notebook', REYES_NOTEBOOK_PAGES),
   ...strings('yhara', YHARA_TEXTS),
+  ...strings('difficulty_modes', DIFFICULTY_MODE_LIST),
+  ...strings('act1_footlocker', ACT1_FOOTLOCKER_STATIC_TEXTS),
 ];
 
 const GENDERED_ADDRESS = /bienvenid[oa]s?|(?<!\p{L})(?:sol[oa] tú|tú sol[oa]|ven(?:\.\.\.)? sol[oa])(?!\p{L})/iu;

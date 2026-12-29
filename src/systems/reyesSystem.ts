@@ -19,6 +19,7 @@ import { isEnemyAutoTargetable } from './enemyTargetability';
 import { getRoomSolids } from './enemyAI/squadTacticsBrain';
 import { hasClearLineOfSight } from './enemyAI/tacticalGeometry';
 import { createReyesRunState, findReyesBody, findRisenReyes, type ReyesRunState } from './reyesState';
+import { triggerSomaticFearBeat } from './somaticFearSystem';
 import { followAnchor, getActiveSquadAllyId } from './squadAllySystem';
 import { reached, say } from './truceActors';
 import { activeTruce, distance, farthestWall, getTruceEmbraceSec, isTruceHeld, TRUCE_EPSILON } from './truceState';
@@ -36,10 +37,10 @@ export function hasReyesFallen(storage?: RunSaveStorageLike | null): boolean {
   return hasStoryFact(getNarrativeMemory(storage), REYES_FACT_ID);
 }
 
-/** Start of a stage, once its first room is on. The booked truce already means solo, Stage 1-1 and no incursion. */
+/** Start of a stage, once its first room is on. The booked truce already means host/solo, Stage 1-1 and no incursion. */
 export function joinReyes(world: World, storage?: RunSaveStorageLike | null): void {
   world.runtime.reyes = null;
-  if (!world.runtime.truce || hasReyesFallen(storage)) return;
+  if (world.netRole === 'client' || !world.runtime.truce || hasReyesFallen(storage)) return;
   world.runtime.reyes = createReyesRunState(world.player.x, world.player.y);
   placeReyes(world);
 }
@@ -178,7 +179,11 @@ function startBeating(world: World, r: ReyesRunState, storage?: RunSaveStorageLi
     maxHp: RULES.bodyMaxHp,
     baseSpeed: ENEMY_CONFIGS.sniper.baseSpeed,
     risenAs: 'reyes',
+    lastAction: 'hold_line',
+    neckPulseActive: true,
+    neckPulsePhase: 0,
   });
+  triggerSomaticFearBeat(world, 'reyes_rising', 4.11);
 }
 
 function follow(world: World, r: ReyesRunState, e: EnemyEntity): void {
@@ -200,6 +205,7 @@ function tickBeating(world: World, r: ReyesRunState): void {
   if (!risen) return;
   r.risenSec = 0;
   risen.attackCooldown = Math.max(risen.attackCooldown, RULES.risenAttackDelaySec);
+  triggerSomaticFearBeat(world, 'reyes_rising', 2.8);
 }
 
 function tickRisen(world: World, r: ReyesRunState, dt: number): void {
@@ -215,13 +221,13 @@ function tickRisen(world: World, r: ReyesRunState, dt: number): void {
   say(world, risen, REYES_TEXTS.repeat, RULES.repeatVisibleSec);
 }
 
-/** Solo tick, right after the truce, so she always sees what has just been decided there. */
+/** Host/solo tick, right after the truce, so she always sees what has just been decided there. */
 export function updateReyesSystem(world: World, dt: number, storage?: RunSaveStorageLike | null): void {
   const r = world.runtime.reyes;
   if (!r) return;
   r.prevX = r.x;
   r.prevY = r.y;
-  if (dt <= 0 || world.netRole !== 'solo' || world.players.length !== 1 || world.allPlayersDown()) return;
+  if (dt <= 0 || world.netRole === 'client' || world.allPlayersDown()) return;
   if (r.tracer) {
     r.tracer.timer -= dt;
     if (r.tracer.timer <= 0) r.tracer = null;

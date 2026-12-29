@@ -2,13 +2,12 @@ import { ARENA_CONFIG } from '../../core/config';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import { clampEntityToArena, resolveCircleVsCircle, resolveCircleVsRect, type World } from '../../core/World';
 import { resolveWorldRegionActorCollision } from '../worldRegionCollision';
-import { ANTI_CAMPING_BALANCE, getStageEnemyProjSpeedMultiplier } from '../../data/balance';
+import { getStageEnemyProjSpeedMultiplier } from '../../data/balance';
 import { getTacticFlags } from '../../data/levantados';
 import type { PointerState } from '../../engine/InputManager';
 import type { SeededRng } from '../../engine/SeededRng';
 import {
   ANTI_STATIC_CONFIG,
-  getAntiStaticLeadSec,
   resetAntiStaticState,
   updateAntiStaticForPlayer,
 } from './antiStaticPressure';
@@ -88,31 +87,6 @@ export function updatePlayerCampingState(player: PlayerEntity, dt: number, world
 /** Returns 0 -> 1 anti-static pressure derived from real sliding-window displacement. */
 export function getPlayerCampingPressure(player: PlayerEntity): number {
   return Math.max(0, Math.min(1, player.pressureLevel ?? 0));
-}
-
-/**
- * Computes predictive aim angle toward a moving or static player.
- * Scales lead time up to 0.48s at anti-static Level 1+ so static/predictable targets get punished cleanly.
- */
-export function computeLeadAimAngle(
-  ex: number,
-  ey: number,
-  player: PlayerEntity,
-  projSpeed: number,
-  campPressure: number,
-): number {
-  const dx = player.x - ex;
-  const dy = player.y - ey;
-  const dist = Math.hypot(dx, dy) || 1;
-  const baseAngle = Math.atan2(dy, dx);
-  const maxLead = Math.max(ANTI_CAMPING_BALANCE.maxLeadSec, getAntiStaticLeadSec(player));
-  const leadWeight = 0.48 + Math.max(0, Math.min(1, campPressure)) * 0.52;
-  const rawLead = Math.min(maxLead, dist / Math.max(180, projSpeed)) * leadWeight;
-  const tx = player.x + player.vx * rawLead;
-  const ty = player.y + player.vy * rawLead;
-  const leadAngle = Math.atan2(ty - ey, tx - ex);
-  const diff = Math.atan2(Math.sin(leadAngle - baseAngle), Math.cos(leadAngle - baseAngle));
-  return baseAngle + Math.max(-0.52, Math.min(0.52, diff));
 }
 
 export function randRange(rng: SeededRng, min: number, max: number): number {

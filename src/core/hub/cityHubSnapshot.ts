@@ -2,8 +2,10 @@
  * Network & HUD Snapshot Builders for the City-Hub.
  */
 import { getCampaignActById, type CampaignRouteStyleId } from '../../data/campaignActs';
+import { isRetiredCrossroadsActId } from '../../data/campaignWorldLore';
 import type { World } from '../World';
 import {
+  AMARRA_ROUTE_LABELS,
   CITY_HUB_STATION_MAP,
   createCityHubState,
   getCityHubState,
@@ -61,6 +63,11 @@ export function buildHudCityHubSnapshot(world: World): HudCityHubSnapshot | unde
 
   const activeContracts = world.rpgProfile.activeContracts ?? [];
   const claimable = activeContracts.filter((c) => c.completed && !c.claimed).length;
+  const rawPendingCrossroads = world.rpgProfile.campaignState?.pendingCrossroadsActId ?? null;
+  const pendingCrossroadsActId =
+    rawPendingCrossroads && !isRetiredCrossroadsActId(rawPendingCrossroads)
+      ? rawPendingCrossroads
+      : null;
 
   return {
     width: hub.width,
@@ -78,7 +85,9 @@ export function buildHudCityHubSnapshot(world: World): HudCityHubSnapshot | unde
           actionHint:
             nearDef.id === 'expedition_portal'
               ? `Cruzar hacia Acto ${act.roman}: ${act.name}`
-              : nearDef.actionHint,
+              : nearDef.id === 'infirmary' && hub.bed7Active
+                ? 'Examinar la cama siete'
+                : nearDef.actionHint,
           glyph: nearDef.glyph,
           accentColor: nearDef.id === 'expedition_portal' ? act.accentColor : nearDef.accentColor,
         }
@@ -107,6 +116,12 @@ export function buildHudCityHubSnapshot(world: World): HudCityHubSnapshot | unde
     unlockedNpcCount: hub.npcs.length,
     activeContractsCount: activeContracts.length,
     claimableContractsCount: claimable,
-    pendingCrossroadsActId: world.rpgProfile.campaignState?.pendingCrossroadsActId ?? null,
+    pendingCrossroadsActId,
+    hasReyesNotebook: hub.notebook !== null,
+    bed7Active: hub.bed7Active,
+    brunState: hub.brunState,
+    activeRouteId: hub.activeRouteId,
+    activeRouteLabel: hub.activeRouteId ? AMARRA_ROUTE_LABELS[hub.activeRouteId] : null,
+    expeditionsLogged: world.rpgProfile.campaignState?.expeditionLog?.length ?? 0,
   };
 }

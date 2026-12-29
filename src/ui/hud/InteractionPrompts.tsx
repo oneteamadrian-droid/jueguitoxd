@@ -1,6 +1,7 @@
 import React from 'react';
 import { MAX_EQUIPPED_WEAPONS, WEAPON_META_MAP } from '../../core/config';
 import type { HudSnapshot } from '../../core/types';
+import { ACT1_FOOTLOCKER_TEXTS } from '../../data/act1Footlocker';
 
 export interface InteractionPromptActions {
   onOpenAltar: () => void;
@@ -28,10 +29,13 @@ function listInteractionPrompts(hud: HudSnapshot, actions: InteractionPromptActi
   const prompts: InteractionPrompt[] = [];
   const add = (when: boolean, prompt: InteractionPrompt): void => { if (when) prompts.push(prompt); };
   const spent = hud.gashaponUsesLeft <= 0;
+  const footlocker = Boolean(hud.act1Footlocker);
 
   add(hud.nearGashapon, {
-    testId: 'spin-gashapon-button', keyLabel: 'E', accent: '#c9973e',
-    label: spent ? 'La máquina está vacía' : `Probar suerte: ${hud.gashaponCost} de oro`,
+    testId: footlocker ? 'open-supply-footlocker-button' : 'spin-gashapon-button', keyLabel: 'E', accent: '#c9973e',
+    label: footlocker
+      ? (spent ? ACT1_FOOTLOCKER_TEXTS.promptEmpty : ACT1_FOOTLOCKER_TEXTS.promptOpen(hud.gashaponCost))
+      : (spent ? 'La máquina está vacía' : `Probar suerte: ${hud.gashaponCost} de oro`),
     disabled: spent || hud.gold < hud.gashaponCost, run: actions.onSpinGashapon,
   });
   add(hud.nearBonusAltar, { testId: 'open-altar-button', keyLabel: 'E', accent: '#c9973e', label: 'Acercarse al altar', run: actions.onOpenAltar });

@@ -1,11 +1,13 @@
 /**
- * WorldRegion EncounterZone Trigger & Clear Resolution Helper:
- * - Spawns World Boss (`crucible_architect`), World Mini-Boss (*Capataz de Escoria* dual-affix),
- *   Director compositions, Aqueduct `rift_siphon`+`cinder_mortar` pairs, and Rival Hunter Elites.
- * - Handles zone-clear rewards: targeted Relics, `bastion_lift` shortcut unlock, and `conqueredRegions[]`.
+ * WorldRegion EncounterZone Trigger, Rolling-Wave Director & Clear Resolution Helper:
+ * - Spawns World Bosses, World Mini-Bosses, Director compositions, Aqueduct pairs, and Rival Hunter Elites.
+ * - Lifts the legacy 10-enemy hard cap using `MAX_SIMULTANEOUS_REGION_ENEMIES` + rolling waves
+ *   (`horda_media` 12–20, `marea` 30+ scripted once at the Bastión surge).
+ * - In Act 1 Bastión: front ownership drives who spawns behind doors (`frontStateSystem.ts`) and hooks
+ *   solo Act 1 casts (`truceSystem`, `stalkRoom`, `duelRoom`, `act1RoomsSystem`, `squadAllySystem`).
  * Pure headless TypeScript (SeededRng only, zero DOM).
  */
-import type { PlayerEntity, Vec2 } from '../core/types';
+import type { EnemyArchetype, PlayerEntity, Vec2 } from '../core/types';
 import type { World } from '../core/World';
 import {
   getCachedWorldSaveV2,
@@ -25,18 +27,38 @@ import { resolveRelicFantasyTags } from '../data/runFantasies';
 import { WEAPON_META_MAP } from '../data/weapons';
 import { createEnemy } from '../entities/Enemy';
 import { createPickup } from '../entities/Pickup';
+import { onAct1CombatRoomSpawned } from './act1RoomsSystem';
+import { shouldSuppressNoiseSpawns } from './act1MontesSystem';
+import { alignAct1RoomsSlotForBastionSector } from './bastionStoryBridge';
+import { maybeSpawnRiftHeraldInZone, purifyCorruptedSector } from './corruptedSectors';
+import { getCrucibleShardMultiplier } from './crucibleRuntime';
 import { getRiskPactExtraElites } from './decisionNodeEffects';
-import { spawnDirectedEncounter } from './encounterDirector';
+import { spawnDuelists } from './duelRoom';
+import { maybeDropNamePlate } from './echoNamesSystem';
+import { ENCOUNTER_COMPOSITION_MAP, spawnDirectedEncounter, type EncounterCompositionId } from './encounterDirector';
+import {
+  buildEncounterWavePlan,
+  MAX_SIMULTANEOUS_REGION_ENEMIES,
+  type BastionEncounterKind,
+} from './encounterPacingDirector';
 import { spawnArenaBoss } from './enemyAI/arenaBossAI';
 import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
 import { maybeInjectRivalHunterElite } from './factionWorldState';
-import { grantRelic } from './RelicSystem';
-import { maybeSpawnRiftHeraldInZone, purifyCorruptedSector } from './corruptedSectors';
-import { getCrucibleShardMultiplier } from './crucibleRuntime';
-import { maybeDropNamePlate } from './echoNamesSystem';
-import { stackExtraEliteAffixes } from './riftPressureRuntime';
-import { getEffectiveCollisionCell } from './worldRegionCollision';
+import {
+  BASTION_REGION_ID,
+  getActiveBastionSectorOwner,
+  getBastionSectorFrontDef,
+  getSectorSpawnProfileForOwner,
+} from './frontStateSystem';
 import { assignRoomMareaRanks } from './mareaMorale';
+import { grantRelic } from './RelicSystem';
+import { stackExtraEliteAffixes } from './riftPressureRuntime';
+import { markSquadBreachOnStageRoomCleared } from './squadAllySystem';
+import { spawnStalkers } from './stalkRoom';
+import { spawnTruceSquad } from './truceSystem';
+import { getEffectiveCollisionCell } from './worldRegionCollision';
+
+const ROLLING_WAVE_COOLDOWN_SEC = 1.6;
 
 function collectWalkableZoneSpawns(sector: WorldSectorIR, state: WorldRegionRuntimeState, zone: EncounterZoneEntityIR): Vec2[] {
   const ts = sector.tileSize;
@@ -56,6 +78,73 @@ function collectWalkableZoneSpawns(sector: WorldSectorIR, state: WorldRegionRunt
   return pts;
 }
 
+function spawnAdditionalUnits(
+  world: World,
+  sector: WorldSectorIR,
+  compId: EncounterCompositionId,
+  count: number,
+  isElite: boolean,
+): void {
+  if (count <= 0) return;
+  const comp = ENCOUNTER_COMPOSITION_MAP[compId];
+  const pool: readonly Exclude<EnemyArchetype, 'boss'>[] = comp
+    ? [...comp.coreArchetypes, ...comp.fillerArchetypes]
+    : ['aegis_lancer', 'phase_stalker', 'feinter', 'sniper', 'cinder_mortar'];
+  const spawns = world.room.enemySpawns;
+  const stage = Math.max(2, sector.biomeIndex + 2);
+  for (let i = 0; i < count; i++) {
+    const pt =
+      spawns.length > 0
+        ? spawns[(world.enemies.length + i) % spawns.length]
+        : { x: sector.widthPx * 0.5, y: sector.heightPx * 0.45 };
+    const arch = world.rngs.ai.pick(pool);
+    const e = createEnemy(world.allocId(), arch, pt, stage, world.rngs.ai, {
+      isElite: isElite && i === 0,
+      noHpBloat: true,
+      playerCount: world.playerCount,
+    });
+    if (isElite && i === 0) stackExtraEliteAffixes(world, e);
+    world.enemies.push(e);
+  }
+}
+
+export function hasPendingRegionEncounterWaves(state: WorldRegionRuntimeState): boolean {
+  return Boolean(state.activeEncounterWaves && state.activeEncounterWaves.remainingWaveSizes.length > 0);
+}
+
+/** Spawns queued rolling waves (`horda_media` / `marea`) while respecting `MAX_SIMULTANEOUS_REGION_ENEMIES`. */
+export function tickWorldRegionEncounterWaves(
+  world: World,
+  sector: WorldSectorIR,
+  state: WorldRegionRuntimeState,
+  dt: number,
+): number {
+  const waves = state.activeEncounterWaves;
+  if (!waves || waves.remainingWaveSizes.length === 0) return 0;
+  waves.spawnCooldownSec = Math.max(0, waves.spawnCooldownSec - Math.max(0, dt));
+  const living = world.livingEnemyCount();
+  if (living > waves.reinforcementThreshold && living > 0) return 0;
+  if (waves.spawnCooldownSec > 0 && living > 0) return 0;
+
+  const headroom = Math.max(0, MAX_SIMULTANEOUS_REGION_ENEMIES - living);
+  if (headroom <= 0) return 0;
+  const nextWanted = waves.remainingWaveSizes[0];
+  const spawnNow = Math.min(nextWanted, headroom);
+  if (spawnNow < nextWanted) {
+    waves.remainingWaveSizes[0] = nextWanted - spawnNow;
+  } else {
+    waves.remainingWaveSizes.shift();
+  }
+  waves.spawnCooldownSec = ROLLING_WAVE_COOLDOWN_SEC;
+
+  spawnAdditionalUnits(world, sector, waves.compositionId, spawnNow, waves.isElite);
+  assignRoomMareaRanks(world, { isEliteEncounter: waves.isElite });
+  if (waves.remainingWaveSizes.length === 0) {
+    state.activeEncounterWaves = null;
+  }
+  return spawnNow;
+}
+
 export function triggerRegionEncounterZone(
   world: World,
   sector: WorldSectorIR,
@@ -64,8 +153,10 @@ export function triggerRegionEncounterZone(
 ): void {
   state.triggeredZoneIds.push(zone.zoneId);
   state.activeEncounterZoneId = zone.zoneId;
+  state.activeEncounterWaves = null;
   world.room.enemySpawns = collectWalkableZoneSpawns(sector, state, zone);
   world.room.isEliteRoom = zone.isElite;
+  world.room.exitGate.unlocked = false;
 
   const bossId =
     zone.bossId ?? (sector.id === 'sector_c' && zone.isElite ? pickArenaBossForContext('sector_c', world.seed).id : undefined);
@@ -76,13 +167,70 @@ export function triggerRegionEncounterZone(
     return;
   }
 
-  const compId = world.rngs.ai.pick(zone.squadPool);
-  const maxUnits = Math.max(4, Math.min(10, Math.round(zone.budget / 2.2) + (world.playerCount - 1) * 2));
+  if (shouldSuppressNoiseSpawns(world)) {
+    state.activeEncounterZoneId = null;
+    world.room.exitGate.unlocked = true;
+    return;
+  }
+
+  const isBastion = state.regionId === BASTION_REGION_ID;
+  if (isBastion) {
+    alignAct1RoomsSlotForBastionSector(world, sector.id);
+    if (spawnTruceSquad(world) || spawnStalkers(world) || spawnDuelists(world)) {
+      onAct1CombatRoomSpawned(world);
+      return;
+    }
+  }
+
+  const owner = isBastion ? getActiveBastionSectorOwner(world) : null;
+  const ownerProfile = owner ? getSectorSpawnProfileForOwner(owner) : null;
+  const squadPool = ownerProfile && ownerProfile.squadPool.length > 0 ? ownerProfile.squadPool : zone.squadPool;
+  const compId = world.rngs.ai.pick(squadPool);
+
+  // Lift the legacy 10-enemy hard cap: use Bastión pacing kind or zone budget with rolling wave cap.
+  const bastionKind: BastionEncounterKind | null = isBastion
+    ? (state.activeSectorEncounterKind ?? (getBastionSectorFrontDef(sector.id)?.isSurgeSector ? 'marea' : 'escuadra'))
+    : null;
+  const baseBudgetUnits = Math.max(
+    4,
+    Math.round((zone.budget / 2.2) * (ownerProfile?.unitCountMultiplier ?? 1) + (world.playerCount - 1) * 2),
+  );
+  const desiredTotal =
+    bastionKind === 'marea'
+      ? Math.max(30, baseBudgetUnits)
+      : bastionKind === 'horda_media'
+        ? Math.max(12, Math.min(20, Math.max(14, baseBudgetUnits)))
+        : bastionKind === 'acecho'
+          ? Math.min(2, Math.max(1, baseBudgetUnits))
+          : bastionKind === 'duelo'
+            ? Math.min(3, Math.max(1, baseBudgetUnits))
+            : bastionKind === 'escuadra'
+              ? Math.max(5, Math.min(9, baseBudgetUnits))
+              : baseBudgetUnits;
+
+  const wavePlan = buildEncounterWavePlan(bastionKind ?? 'escuadra', desiredTotal, MAX_SIMULTANEOUS_REGION_ENEMIES);
+  const firstWaveSize = wavePlan.waveSizes[0] ?? Math.min(desiredTotal, MAX_SIMULTANEOUS_REGION_ENEMIES);
+
   spawnDirectedEncounter(world, Math.max(2, sector.biomeIndex + 2), {
     compositionId: compId,
-    extraElites: (zone.isElite ? 1 : 0) + getRiskPactExtraElites(world),
+    extraElites: (zone.isElite ? 1 : 0) + (ownerProfile?.extraElites ?? 0) + getRiskPactExtraElites(world),
   });
-  if (world.enemies.length > maxUnits) world.enemies.length = maxUnits;
+  if (world.enemies.length > firstWaveSize) {
+    world.enemies.length = firstWaveSize;
+  } else if (world.enemies.length < firstWaveSize) {
+    spawnAdditionalUnits(world, sector, compId, firstWaveSize - world.enemies.length, zone.isElite);
+  }
+  if (wavePlan.waveSizes.length > 1) {
+    state.activeEncounterWaves = {
+      kind: wavePlan.kind,
+      remainingWaveSizes: wavePlan.waveSizes.slice(1),
+      compositionId: compId,
+      ...(owner ? { owner } : {}),
+      isElite: zone.isElite,
+      reinforcementThreshold: wavePlan.reinforcementThreshold,
+      spawnCooldownSec: ROLLING_WAVE_COOLDOWN_SEC,
+    };
+  }
 
   if (sector.id === 'sunken_aqueduct') {
     const pos = world.room.enemySpawns[0] ?? { x: zone.x + zone.width * 0.5, y: zone.y + zone.height * 0.5 };
@@ -113,11 +261,12 @@ export function triggerRegionEncounterZone(
     world.spawnFloatingText(mb.x, mb.y - 44, `★ MINI-JEFE: ${zone.miniBossName.toUpperCase()}`, '#f97316', 'warning', 1.28);
   }
 
-  if (sector.id !== 'sector_a' && sector.id !== 'outpost_gate' && sector.id !== 'sanctum_threshold') {
+  if (!isBastion && sector.id !== 'sector_a' && sector.id !== 'outpost_gate' && sector.id !== 'sanctum_threshold') {
     maybeInjectRivalHunterElite(world, sector.biomeIndex >= 1 ? 'sector_c' : 'sector_b');
   }
   maybeSpawnRiftHeraldInZone(world, sector, zone);
   assignRoomMareaRanks(world, { isEliteEncounter: zone.isElite });
+  if (isBastion) onAct1CombatRoomSpawned(world);
 }
 
 export function resolveRegionEncounterCleared(
@@ -129,7 +278,12 @@ export function resolveRegionEncounterCleared(
   const clearedId = state.activeEncounterZoneId!;
   const clearedZone = sector.encounterZones.find((z) => z.zoneId === clearedId);
   state.activeEncounterZoneId = null;
+  state.activeEncounterWaves = null;
+  world.room.exitGate.unlocked = true;
   if (!state.clearedZoneIds.includes(clearedId)) state.clearedZoneIds.push(clearedId);
+  if (state.regionId === BASTION_REGION_ID) {
+    markSquadBreachOnStageRoomCleared(world);
+  }
   world.addScore(clearedZone?.bossId ? 1600 : clearedZone?.miniBossName ? 900 : 450);
   const lead = alive[0] ?? world.player;
   const baseDrop = clearedZone?.bossId ? 85 : 28;

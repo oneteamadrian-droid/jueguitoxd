@@ -35,7 +35,7 @@ type LivingDuelist = EnemyEntity & { duel: DuelState };
 /** Books duel rooms along the critical path so no two consecutive rooms share the same encounter type. */
 export function reserveDuelRooms(world: World, graph: StageGraph): void {
   if (graph.actId !== 'act_1_bastion' || !RULES.stages.some((s) => s === graph.stageIndex)) return;
-  if (world.netRole !== 'solo' || world.players.length !== 1 || world.runtime.activeIncursionProfile) return;
+  if (world.netRole === 'client' || world.runtime.activeIncursionProfile) return;
   const path = graph.nodeOrder.map((id) => graph.nodes[id]).filter((n) => n?.isCriticalPath);
   let prev: 'escuadra' | 'acecho' | 'duelo' = 'escuadra'; // the start room is a squad
   for (let i = 1; i < path.length - 1; i++) {
@@ -163,7 +163,7 @@ export function updateDuelSystem(world: World, dt: number): void {
     }
   }
 
-  if (world.player.hp <= 0) return;
+  if (world.allPlayersDown()) return;
 
   const duelists = world.enemies.filter(
     (e): e is LivingDuelist => e.duel !== undefined && !e.dying && e.hp > 0,

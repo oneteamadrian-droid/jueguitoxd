@@ -6,6 +6,7 @@ import { persistRunEquipmentProfile } from '../../systems/rpg/equipmentCombatHoo
 import { clearCityHubState } from '../hub/cityHubState';
 import { resetRunSessionCounters, resetRunSessionDraft } from '../world/runStateStore';
 import { getWorldCampaignContext, setWorldHubMode } from '../rpg/campaignAndContracts';
+import { BASTION_REGION_ID } from '../worldRegion/bastionAct1Loader';
 import { launchExpeditionFromHub } from './controllerHubActions';
 import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
@@ -108,7 +109,7 @@ export function startNewRun(
   const ctx = getWorldCampaignContext(ctrl.world);
   if (
     seed === undefined && startingRoom === 1 && !startInBonusRoom && forcedNpc === undefined && !startWithTwoWeapons &&
-    (ctx.inCampaignExpedition || Boolean(ctrl.world.runtime.stageGraph))
+    (ctx.inCampaignExpedition || Boolean(ctrl.world.runtime.stageGraph) || ctrl.world.runtime.worldRegion?.regionId === BASTION_REGION_ID)
   ) {
     launchExpeditionFromHub(ctrl, state, ctx.actId, ctrl.world.runtime.activeIncursionProfile ?? null);
     return;
@@ -241,7 +242,9 @@ export {
 } from './controllerRoomInteractions';
 
 export {
+  getDifficultyMode,
   setBloomQuality,
+  setDifficultyMode,
   setGraphicsQuality,
   setHitstopScale,
   setLowQualityLighting,

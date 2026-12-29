@@ -5,4 +5,11 @@ export {
   applyNetSnapshot,
   applyPrivateState,
 } from './net/snapshotApplier';
+export {
+  buildNetNarrativeSnapshot,
+  applyNetNarrativeSnapshot,
+  getSyncedNarrativeState,
+  type NetActiveSceneSnapshot,
+  type NetNarrativeSnapshot,
+} from './net/narrativeNetSync';
 export { capFxEvents, applyNetFx, bindHostFxCollector } from './net/netFxPipeline';

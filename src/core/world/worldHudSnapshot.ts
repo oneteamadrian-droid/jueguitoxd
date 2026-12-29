@@ -23,8 +23,11 @@ import { buildStageMinimapSnapshot } from '../expedition/stageRoomBuilder';
 import { buildHudActRouteSnapshot, buildHudRpgSnapshot } from '../rpg/rpgHudBuilder';
 import { isWaveringEchoInReach } from '../../systems/echoWavering';
 import { getActiveAct1LetterState } from '../../systems/act1RoomsSystem';
+import { getPlayerMedkitState } from '../../systems/medkitSystem';
+import { getSomaticFearSignals } from '../../systems/somaticFearSystem';
 import { getStoryRoomInteractPrompt } from '../../systems/storyRoomSystem';
 import { buildHudRunSynergySnapshot } from '../../systems/synergyEvaluator';
+import { isAct1SupplyFootlocker } from './act1SupplyFootlocker';
 import { isNearNarrativeLandmark } from './worldEvents';
 import {
   buildBossHudInfo,
@@ -150,6 +153,7 @@ export function buildHudSnapshot(
       : null,
     nearBonusAltar: world.isNearBonusAltar(),
     nearGashapon: world.isNearGashapon(),
+    act1Footlocker: isAct1SupplyFootlocker(world),
     gashaponCost: world.room.gashapon?.cost ?? 45,
     gashaponUsesLeft: world.room.gashapon?.usesLeft ?? 0,
     nearChallengeObelisk: world.isNearChallengeObelisk(),
@@ -202,6 +206,17 @@ export function buildHudSnapshot(
     lowQualityLighting: world.lowQualityLighting,
     bloomQuality: world.bloomQuality,
     graphicsQuality: world.graphicsQuality,
+    difficultyMode: world.difficultyMode,
+    medkits: (() => {
+      const m = getPlayerMedkitState(world, world.player);
+      return {
+        charges: m.charges,
+        maxCharges: m.maxCharges,
+        channeling: m.channeling,
+        channelPct: m.channeling ? Math.min(1, m.channelElapsedSec / Math.max(0.1, m.channelDurationSec)) : 0,
+      };
+    })(),
+    somaticFear: getSomaticFearSignals(world),
     fixedHz: ENGINE_CONFIG.fixedHz,
     tickCount,
     appliedUpgrades: [...world.appliedUpgrades],
