@@ -204,14 +204,13 @@ test('enemyBodies routes Act 2 bosses & foundry enemies to act2CastBodies with d
   for (const look of nadirLooks) allLookKeys.add(nadirLookKey(look));
   assert.equal(allLookKeys.size, 3 + 3 + 6 + 4, 'all 16 Act 2 figure lookKeys must be strictly distinct');
 
-  // Unpainted Act 3-5 bosses remain null cleanly
-  const unpaintedBosses: readonly BossArchetypeId[] = ['necrotic_hive', 'voltaic_judge', 'abyss_architect'];
+  // Unpainted Act 4-5 bosses remain null cleanly
+  const unpaintedBosses: readonly BossArchetypeId[] = ['necrotic_hive', 'voltaic_judge', 'cinder_seraph', 'abyss_architect'];
   for (const bossArchetype of unpaintedBosses) {
     assert.equal(hasPaintedBossFigure(bossArchetype), false);
     assert.equal(resolveEnemyFigure(makeEnemy('boss', { isBoss: true, bossArchetype }), 0), null);
   }
   assert.equal(hasPaintedBossFigure('rift_weaver'), false);
-  assert.equal(hasPaintedBossFigure('aether_sovereign'), false);
 });
 
 test('all 6 Act 2 figures carry zero glow in fills, zero threat hues, grounded Nadir shadow, and 6 distinct poses', () => {

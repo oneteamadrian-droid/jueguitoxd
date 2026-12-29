@@ -24,6 +24,17 @@ import {
   type Act2BossLook,
   type Act2EnemyLook,
 } from '../figures/act2CastBodies';
+import {
+  ACT3_CITADEL_FIGURES,
+  act3EnemyLookKey,
+  AETHER_SOVEREIGN_FIGURE,
+  aetherSovereignLookKey,
+  GLASS_SOVEREIGN_FIGURE,
+  glassSovereignLookKey,
+  isAct3CitadelArchetype,
+  type Act3BossLook,
+  type Act3EnemyLook,
+} from '../figures/act3CastBodies';
 import { personLook } from '../figures/allyFigures';
 import { ECHO_FIGURES } from '../figures/allyRoster';
 import { CENTINELA_FIGURE, centinelaLookKey, type CentinelaLook } from '../figures/centinelaBody';
@@ -76,6 +87,14 @@ function isCrucibleArchitectBoss(e: EnemyEntity): boolean {
   );
 }
 
+function isAetherSovereignBoss(e: EnemyEntity): boolean {
+  return (
+    e.bossName === ARENA_BOSS_MAP.aether_sovereign.name ||
+    e.bossName === 'aether_sovereign' ||
+    String(e.bossArchetype ?? '') === 'aether_sovereign'
+  );
+}
+
 const BOSS_FIGURES: Partial<Record<BossArchetypeId, (e: EnemyEntity) => EnemyFigure>> = {
   iron_warden: (e) => {
     const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
@@ -86,6 +105,11 @@ const BOSS_FIGURES: Partial<Record<BossArchetypeId, (e: EnemyEntity) => EnemyFig
     const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
     const look: Act2BossLook = { phase };
     return wear(SIGIL_ORACLE_FIGURE, look, sigilOracleLookKey(look));
+  },
+  glass_sovereign: (e) => {
+    const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
+    const look: Act3BossLook = { phase };
+    return wear(GLASS_SOVEREIGN_FIGURE, look, glassSovereignLookKey(look));
   },
 };
 
@@ -101,6 +125,11 @@ export function resolveEnemyFigure(e: EnemyEntity, clock: number): EnemyFigure |
       const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
       const look: Act2BossLook = { phase };
       return wear(CRUCIBLE_ARCHITECT_FIGURE, look, crucibleArchitectLookKey(look));
+    }
+    if (isAetherSovereignBoss(e)) {
+      const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
+      const look: Act3BossLook = { phase };
+      return wear(AETHER_SOVEREIGN_FIGURE, look, aetherSovereignLookKey(look));
     }
     const paintedBoss = e.bossArchetype ? BOSS_FIGURES[e.bossArchetype] : undefined;
     return paintedBoss ? paintedBoss(e) : null;
@@ -169,13 +198,21 @@ export function resolveEnemyFigure(e: EnemyEntity, clock: number): EnemyFigure |
     const look: Act2EnemyLook = { archetype: e.archetype, heated };
     return wear(ACT2_FOUNDRY_FIGURES[e.archetype], look, act2EnemyLookKey(look));
   }
+  if (isAct3CitadelArchetype(e.archetype)) {
+    const charged =
+      e.attackState === 'windup' ||
+      e.attackState === 'active' ||
+      (e.verbState?.channelTimer ?? 0) > 0;
+    const look: Act3EnemyLook = { archetype: e.archetype, charged };
+    return wear(ACT3_CITADEL_FIGURES[e.archetype], look, act3EnemyLookKey(look));
+  }
   return null;
 }
 
 /** True when a boss archetype or arena boss has a painted atlas figure instead of live silhouette art. */
 export function hasPaintedBossFigure(bossId: BossArchetypeId | ArenaBossId | undefined): boolean {
   if (bossId === undefined) return false;
-  if (bossId === 'crucible_architect') return true;
+  if (bossId === 'crucible_architect' || bossId === 'aether_sovereign') return true;
   return bossId in BOSS_FIGURES;
 }
 
@@ -185,7 +222,8 @@ export function hasPaintedFigure(archetype: EnemyArchetype): boolean {
     archetype === 'phase_stalker' ||
     archetype.startsWith('resonante_') ||
     NOISE_FIGURES[archetype] !== undefined ||
-    isAct2FoundryArchetype(archetype)
+    isAct2FoundryArchetype(archetype) ||
+    isAct3CitadelArchetype(archetype)
   );
 }
 
