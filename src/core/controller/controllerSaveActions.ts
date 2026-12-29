@@ -6,10 +6,28 @@
  * Never writes or loads saves while in co-op (host, guest, or multi-seat squad).
  */
 import type { GameController } from '../GameController';
+import { DEFAULT_CAMPAIGN_ACT_ID } from '../../data/campaignActs';
 import { persistRunEquipmentProfile } from '../../systems/rpg/equipmentCombatHooks';
 import { saveCurrentStageRoomState } from '../expedition/stageRoomPersistence';
-import { clearCityHubState } from '../hub/cityHubState';
-import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
+import { clearCityHubState, getCityHubState } from '../hub/cityHubState';
+import {
+  getCachedRpgProfile,
+  invalidateRpgProfileCache,
+  loadRpgProfile,
+  updateCachedRpgProfile,
+} from '../rpg/rpgPersistence';
+import {
+  getActiveCampaignSlotId,
+  listCampaignSlotSummaries,
+  setActiveCampaignSlotId,
+  startNewCampaignInSlot,
+  type CampaignSlotId,
+  type CampaignSlotSummary,
+} from '../save/campaignSlots';
+import {
+  getCachedWorldSaveV2,
+  invalidateWorldSaveV2Cache,
+} from '../save/worldSaveStore';
 import {
   applyRunSuspendSave,
   bindRunSaveAutoClear,
@@ -195,4 +213,94 @@ export function resumeSuspendedRun(
   blurActiveElement();
   emitHudNow(ctrl, state);
   return true;
+}
+
+/** Syncs legacy v1 telemetry view (`state.profile`) from the active slot's `RpgProfileV4`. */
+export function syncControllerProfileFromRpg(ctrl: GameController, state: ControllerState): void {
+  const rpg = ctrl.world.rpgProfile;
+  state.profile = {
+    runs: rpg.runs,
+    coopRuns: rpg.coopRuns,
+    bestStage: rpg.bestStage,
+    bestRoom: rpg.bestRoom,
+    kills: rpg.kills,
+    playSeconds: rpg.playSeconds,
+    daily: { ...rpg.daily },
+  };
+  for (const listener of state.profileListeners) {
+    listener(state.profile);
+  }
+}
+
+export function listCampaignSlots(storage?: RunSaveStorageLike | null): CampaignSlotSummary[] {
+  return listCampaignSlotSummaries(storage);
+}
+
+export function getActiveCampaignSlot(storage?: RunSaveStorageLike | null): CampaignSlotId {
+  return getActiveCampaignSlotId(storage);
+}
+
+/**
+ * Switches the active campaign slot, invalidates module save caches, reloads the slot's
+ * RPG profile / WorldSaveV2 / suspend state, and emits a fresh HUD snapshot.
+ */
+export function selectCampaignSlot(
+  ctrl: GameController,
+  state: ControllerState,
+  slotId: CampaignSlotId,
+  storage?: RunSaveStorageLike | null,
+): CampaignSlotId {
+  if (ctrl.world.netRole === 'client') return getActiveCampaignSlotId(storage);
+  const active = setActiveCampaignSlotId(slotId, storage);
+  invalidateRpgProfileCache();
+  invalidateWorldSaveV2Cache();
+
+  ctrl.world.rpgProfile = storage === undefined ? getCachedRpgProfile() : loadRpgProfile(storage);
+  getCachedWorldSaveV2(storage);
+  state.roomEntryCheckpoint = null;
+  state.radio.pendingReturn = null;
+
+  const hub = getCityHubState(ctrl.world);
+  if (hub) {
+    hub.selectedActId = ctrl.world.rpgProfile.campaignState?.selectedActId ?? DEFAULT_CAMPAIGN_ACT_ID;
+  }
+
+  syncControllerProfileFromRpg(ctrl, state);
+  emitHudNow(ctrl, state);
+  return active;
+}
+
+/**
+ * Resets all 3 persistent stores for the target campaign slot (fresh `RpgProfileV4`,
+ * fresh `WorldSaveV2` + empty `NarrativeMemory`, cleared `RunSuspendSaveV1`), invalidates caches,
+ * updates controller/world state, selects Act 1, rerolls seed if none given, and enters Amarra cleanly.
+ */
+export function startNewCampaign(
+  ctrl: GameController,
+  state: ControllerState,
+  slotId?: CampaignSlotId,
+  seed?: string,
+  storage?: RunSaveStorageLike | null,
+): CampaignSlotId {
+  if (ctrl.world.netRole === 'client') return getActiveCampaignSlotId(storage);
+  const summaries = listCampaignSlotSummaries(storage);
+  const targetSlot =
+    slotId ??
+    summaries.find((entry) => !entry.occupied)?.slotId ??
+    getActiveCampaignSlotId(storage);
+
+  const started = startNewCampaignInSlot(targetSlot, storage);
+  invalidateRpgProfileCache();
+  invalidateWorldSaveV2Cache();
+
+  ctrl.world.rpgProfile = storage === undefined ? getCachedRpgProfile() : started.rpgProfile;
+  getCachedWorldSaveV2(storage);
+  state.roomEntryCheckpoint = null;
+  state.radio.pendingReturn = null;
+
+  syncControllerProfileFromRpg(ctrl, state);
+  ctrl.selectCampaignAct(DEFAULT_CAMPAIGN_ACT_ID);
+  const nextSeed = seed && seed.trim().length > 0 ? seed.trim().toUpperCase().slice(0, 12) : ctrl.rerollSeed();
+  ctrl.enterCityHub(nextSeed, true);
+  return started.slotId;
 }

@@ -1,4 +1,5 @@
 import type { FriendChallenge } from '../../core/challenge';
+import type { CampaignSlotId, CampaignSlotSummary } from '../../core/save/campaignSlots';
 import type { RunSavePreview } from '../../core/save/runSaveTypes';
 import type { HudRpgSnapshot } from '../../core/types';
 import { DEFAULT_CAMPAIGN_ACT_ID, getCampaignActById, type CampaignActId } from '../../data/campaignActs';
@@ -25,14 +26,52 @@ export interface TitleMenuInput {
   rpg: HudRpgSnapshot | undefined;
   runsPlayed: number;
   challenge: FriendChallenge | null;
+  activeSlot?: CampaignSlotSummary | null;
+}
+
+export interface FormattedCampaignSlotRow {
+  readonly label: string;
+  readonly detail: string;
+}
+
+/** Picks the first empty campaign slot for a fresh start, falling back to the active slot if all 3 are occupied. */
+export function pickDefaultNewCampaignSlot(
+  slots: readonly CampaignSlotSummary[],
+  activeSlotId: CampaignSlotId,
+): CampaignSlotId {
+  return slots.find((slot) => !slot.occupied)?.slotId ?? activeSlotId;
+}
+
+/** Formats a campaign slot row in Mara's sparse table voice (zero design jargon, zero assumed gender). */
+export function formatCampaignSlotRow(summary: CampaignSlotSummary, index: number): FormattedCampaignSlotRow {
+  const label = `Ranura ${index + 1}`;
+  if (!summary.occupied) {
+    return { label, detail: 'Vacía' };
+  }
+  const actOrder = getCampaignActById(summary.actId).order;
+  const parts = [`Acto ${actOrder}`, `Nivel ${summary.level}`];
+  if (summary.restedNames > 0) {
+    parts.push(`${summary.restedNames} ${summary.restedNames === 1 ? 'nombre' : 'nombres'}`);
+  }
+  if (summary.hasSuspendedRun) {
+    parts.push('En curso');
+  }
+  return { label, detail: parts.join(' · ') };
 }
 
 /** Four options, always the same four. What changes is which one is waiting for the player. */
-export function resolveTitleMenu({ savedRun, rpg, runsPlayed, challenge }: TitleMenuInput): TitleMenuState {
+export function resolveTitleMenu({ savedRun, rpg, runsPlayed, challenge, activeSlot }: TitleMenuInput): TitleMenuState {
   const campaign = rpg?.campaignState;
   const hasProgress =
-    savedRun !== null || runsPlayed > 0 || (rpg?.level ?? 1) > 1 || (campaign?.completedActIds.length ?? 0) > 0 || (campaign?.expeditionLog.length ?? 0) > 0;
-  const actId = getCampaignActById(savedRun?.actId ?? campaign?.selectedActId ?? DEFAULT_CAMPAIGN_ACT_ID).id;
+    savedRun !== null ||
+    Boolean(activeSlot?.occupied) ||
+    runsPlayed > 0 ||
+    (rpg?.level ?? 1) > 1 ||
+    (campaign?.completedActIds.length ?? 0) > 0 ||
+    (campaign?.expeditionLog.length ?? 0) > 0;
+  const actId = getCampaignActById(
+    savedRun?.actId ?? activeSlot?.actId ?? campaign?.selectedActId ?? DEFAULT_CAMPAIGN_ACT_ID,
+  ).id;
   const target = challenge?.targetScore ? ` Supera ${challenge.targetScore.toLocaleString('es')} puntos.` : '';
   return {
     actId,
@@ -48,7 +87,7 @@ export function resolveTitleMenu({ savedRun, rpg, runsPlayed, challenge }: Title
         label: 'Nueva campaña',
         detail: challenge
           ? `Te esperan en la semilla ${challenge.seed}.${target}`
-          : hasProgress ? 'Desde el Acto 1. Conservas lo que llevas' : 'Acto 1 · Empieza aquí',
+          : hasProgress ? 'Empieza desde cero en el Acto 1' : 'Acto 1 · Empieza aquí',
         disabled: false,
       },
       { id: 'coop', label: 'Cooperativo', detail: 'Hasta cuatro, en casa o por internet', disabled: false },

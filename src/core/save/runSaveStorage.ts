@@ -14,6 +14,14 @@ import {
   type RunSaveStorageLike,
   type RunSuspendSaveV1,
 } from './runSaveTypes';
+import {
+  ensureLegacySlotMigration,
+  getActiveCampaignSlotId,
+  isSlottedStorage,
+  resolveSlotKey,
+  SLOT_MIGRATION_FLAG_KEY,
+  type CampaignSlotId,
+} from './campaignSlots';
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -210,12 +218,29 @@ export function validateRunSuspendSave(raw: unknown): RunSuspendSaveV1 | null {
   return raw as unknown as RunSuspendSaveV1;
 }
 
+function resolveRunSaveTarget(
+  storage: RunSaveStorageLike | null | undefined,
+  store: RunSaveStorageLike,
+): { slotted: boolean; slotId: CampaignSlotId; key: string } {
+  const slotted = isSlottedStorage(storage, store);
+  if (slotted) {
+    ensureLegacySlotMigration(store);
+    const slotId = getActiveCampaignSlotId(store);
+    return { slotted: true, slotId, key: resolveSlotKey(RUN_SAVE_STORAGE_KEY, slotId) };
+  }
+  return { slotted: false, slotId: 'slot-1', key: RUN_SAVE_STORAGE_KEY };
+}
+
 /** Removes any persisted solo suspend-save cleanly (ignores storage restrictions). */
 export function clearRunSuspendSave(storage?: RunSaveStorageLike | null): void {
   const store = resolveStorage(storage);
   if (!store) return;
+  const target = resolveRunSaveTarget(storage, store);
   try {
-    store.removeItem(RUN_SAVE_STORAGE_KEY);
+    store.removeItem(target.key);
+    if (target.slotted && target.slotId === 'slot-1') {
+      store.removeItem(RUN_SAVE_STORAGE_KEY);
+    }
   } catch {
     /* storage unavailable */
   }
@@ -229,8 +254,9 @@ export function saveRunSuspendSave(
   const store = resolveStorage(storage);
   if (!store) return false;
   if (!validateRunSuspendSave(save)) return false;
+  const target = resolveRunSaveTarget(storage, store);
   try {
-    store.setItem(RUN_SAVE_STORAGE_KEY, JSON.stringify(save));
+    store.setItem(target.key, JSON.stringify(save));
     return true;
   } catch {
     return false;
@@ -246,7 +272,11 @@ export function loadRunSuspendSave(storage?: RunSaveStorageLike | null): RunSusp
   if (!store) return null;
   let raw: string | null = null;
   try {
-    raw = store.getItem(RUN_SAVE_STORAGE_KEY);
+    const target = resolveRunSaveTarget(storage, store);
+    raw = store.getItem(target.key);
+    if (raw === null && target.slotted && target.slotId === 'slot-1' && store.getItem(SLOT_MIGRATION_FLAG_KEY) !== '1') {
+      raw = store.getItem(RUN_SAVE_STORAGE_KEY);
+    }
   } catch {
     return null;
   }
@@ -255,12 +285,12 @@ export function loadRunSuspendSave(storage?: RunSaveStorageLike | null): RunSusp
     const parsed: unknown = JSON.parse(raw);
     const validated = validateRunSuspendSave(parsed);
     if (!validated) {
-      clearRunSuspendSave(store);
+      clearRunSuspendSave(storage);
       return null;
     }
     return validated;
   } catch {
-    clearRunSuspendSave(store);
+    clearRunSuspendSave(storage);
     return null;
   }
 }

@@ -31,6 +31,7 @@ import * as worldRegionActions from './controller/controllerWorldRegion';
 import { dispatchDecisionAction, type DecisionActionPayload } from './controller/controllerDecisions';
 import { emitHudNow } from './controller/controllerState';
 import { interactWithStoryRoom } from '../systems/storyRoomSystem';
+import type { CampaignSlotId, CampaignSlotSummary } from './save/campaignSlots';
 import type { RunSavePreview } from './save/runSaveTypes';
 
 export type { GameControllerRendererOptions, HudSubscriber, MpNotice };
@@ -57,6 +58,7 @@ export class GameController extends GameControllerBase {
     feedback.bindAudioAndJuiceEvents(this, this.state);
     radio.bindRadioCommEvents(this, this.state);
     saveActions.bindRunSaveEvents(this, this.state);
+    saveActions.syncControllerProfileFromRpg(this, this.state);
     bindCampaignCombatTracker(this.world);
     bindHostFxCollector(this.world, this.state.fxBuffer, () => this.world.netRole === 'host');
 
@@ -229,6 +231,10 @@ export class GameController extends GameControllerBase {
   public resumeSuspendedRun(): boolean { return saveActions.resumeSuspendedRun(this, this.state); }
   public saveAndExitRun(destination: 'title' | 'hub' = 'title'): boolean { return saveActions.saveAndExitRun(this, this.state, destination); }
   public discardSuspendedRun(): void { saveActions.clearSoloRunSuspendSave(this, this.state); }
+  public listCampaignSlots(): CampaignSlotSummary[] { return saveActions.listCampaignSlots(); }
+  public getActiveCampaignSlot(): CampaignSlotId { return saveActions.getActiveCampaignSlot(); }
+  public selectCampaignSlot(slotId: CampaignSlotId): CampaignSlotId { return saveActions.selectCampaignSlot(this, this.state, slotId); }
+  public startNewCampaign(slotId?: CampaignSlotId, seed?: string): CampaignSlotId { return saveActions.startNewCampaign(this, this.state, slotId, seed); }
 
   public toggleMute(): void { actions.toggleMute(this, this.state); }
   public toggleMusicMute(): void { actions.toggleMusicMute(this, this.state); }
