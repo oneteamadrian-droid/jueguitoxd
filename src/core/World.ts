@@ -17,6 +17,7 @@ import { createRngStreams, type RngStreamRegistry } from '../engine/rngStreams';
 import { generateSeedCode, SeededRng } from '../engine/SeededRng';
 import { SpatialHashGrid } from '../engine/SpatialHashGrid';
 import { createInitialEconomyState, ECONOMY_BALANCE, type RunEconomyState } from '../data/balance';
+import { sanitizeDifficultyMode, type DifficultyModeId } from '../data/difficultyModes';
 import type { HitstopScale, ShakeScale } from '../data/feel';
 import type { BloomQuality } from '../data/visualPalette';
 import type { RpgProfile } from '../data/rpgCore';
@@ -31,6 +32,7 @@ import {
   DEFAULT_AUDIO_VOLUMES,
   readAestheticStylePref,
   readBestScore,
+  readDifficultyModePref,
   readGraphicsQualityPref,
   readHapticsPref,
   readHitstopScalePref,
@@ -45,6 +47,7 @@ import {
   sanitizeHitstopScale,
   sanitizeShakeScale,
   sanitizeVolume,
+  writeDifficultyModePref,
   writeGraphicsQualityPref,
   writeHitstopScalePref,
   writeLowQualityLightingPref,
@@ -54,6 +57,7 @@ import {
   writeShakeScalePref,
   type GraphicsQuality,
 } from './world/worldPersistence';
+import { syncMedkitCapsToDifficulty } from '../systems/medkitSystem';
 import * as lifecycle from './world/worldRoomLifecycle';
 import * as spawning from './world/worldSpawning';
 import * as squad from './world/worldSquad';
@@ -145,6 +149,8 @@ export class World {
   public masterVolume: number = readMasterVolumePref();
   public musicVolume: number = readMusicVolumePref();
   public sfxVolume: number = readSfxVolumePref();
+  /** Persisted canonical difficulty mode (`relevo` | `asedio` | `sin_relevo`). */
+  public difficultyMode: DifficultyModeId = readDifficultyModePref();
   /** Gold / Oro currency (mirrored as shards for backwards compatibility) */
   public shards: number = ECONOMY_BALANCE.startingGold;
   public curses = 0;
@@ -255,6 +261,16 @@ export class World {
   public setSfxVolume(volume: number): void {
     this.sfxVolume = sanitizeVolume(volume, DEFAULT_AUDIO_VOLUMES.sfxVolume);
     writeSfxVolumePref(this.sfxVolume);
+  }
+
+  public getDifficultyMode(): DifficultyModeId {
+    return this.difficultyMode;
+  }
+
+  public setDifficultyMode(mode: DifficultyModeId): void {
+    this.difficultyMode = sanitizeDifficultyMode(mode);
+    writeDifficultyModePref(this.difficultyMode);
+    syncMedkitCapsToDifficulty(this);
   }
 
   public allocId(): number {

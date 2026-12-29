@@ -106,6 +106,8 @@ export interface PlayerInputCommand {
   reloadPressed?: boolean;
   /** Interact is held (recognition of a wavering echo). */
   interactHeld?: boolean;
+  /** Manual medkit key is held ([H]). */
+  medkitHeld?: boolean;
   interactPressed: boolean;
   weaponSwitchSlot?: 0 | 1;
   cycleWeaponDelta?: 1 | -1;

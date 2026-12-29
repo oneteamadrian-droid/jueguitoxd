@@ -2,6 +2,31 @@
  * Lightweight cross-run memory stored inside `WorldSaveV2.narrativeMemory`.
  * Saves written before this field existed load with the defaults below.
  */
+export type CopiedPlayerHabit =
+  | 'flank_left'
+  | 'flank_right'
+  | 'dash_close'
+  | 'long_kite'
+  | 'melee_rush';
+
+export const COPIED_PLAYER_HABITS: readonly CopiedPlayerHabit[] = [
+  'flank_left',
+  'flank_right',
+  'dash_close',
+  'long_kite',
+  'melee_rush',
+];
+
+export function isCopiedPlayerHabit(raw: unknown): raw is CopiedPlayerHabit {
+  return (
+    raw === 'flank_left' ||
+    raw === 'flank_right' ||
+    raw === 'dash_close' ||
+    raw === 'long_kite' ||
+    raw === 'melee_rush'
+  );
+}
+
 export interface NarrativeMemory {
   seenCommsIds: string[];
   /** `boss:<id>`, an enemy archetype id, or `hazard`. */
@@ -26,6 +51,8 @@ export interface NarrativeMemory {
   notebookOutings: number;
   /** How many pages of her notebook, from the first, have been read. */
   notebookPagesRead: number;
+  /** Single rotating dominant combat habit copied by Levantados on death (replaces prior, never accumulates). */
+  copiedHabit?: CopiedPlayerHabit | null;
 }
 
 export function createDefaultNarrativeMemory(): NarrativeMemory {
@@ -73,5 +100,6 @@ export function sanitizeNarrativeMemory(raw: unknown): NarrativeMemory {
     restedNames: stringList(r.restedNames),
     notebookOutings: count(r.notebookOutings),
     notebookPagesRead: count(r.notebookPagesRead),
+    ...(isCopiedPlayerHabit(r.copiedHabit) ? { copiedHabit: r.copiedHabit } : {}),
   };
 }

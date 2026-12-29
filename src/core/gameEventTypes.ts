@@ -85,6 +85,10 @@ export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   peakMomentTriggered: { slot: number; fantasyId: RunFantasyId; name: string; color: string; x: number; y: number; durationSec: number };
   chaliceDryFire: { slot: number; x: number; y: number };
   ammoDryFire: { slot: number; x: number; y: number };
+  medkitStarted: { slot: number; x: number; y: number };
+  medkitCompleted: { slot: number; x: number; y: number; healed: number; chargesLeft: number };
+  medkitCanceled: { slot: number; x: number; y: number; reason: string };
+  somaticFearBeat: { kind: string; state: string; durationSec: number; twoTapOffbeatMs: number };
   tacticalPropTriggered: { propId: number; kind: string; action: string; x: number; y: number; biomeId: BiomeId };
   phaseChanged: { from: GamePhase; to: GamePhase };
 }

@@ -10,8 +10,10 @@ import type { EchoNameId } from '../../data/echoNames';
 import { RADIO_COMMS_MAP, type RadioCommDef, type RadioSpeakerId, type RadioTrigger } from '../../data/radioCommsCatalog';
 import { isSceneRadioCommId, SCENE_RADIO_COMMS_MAP } from '../../data/scenes';
 import type { SquadAllyId } from '../../data/squadAllies';
+import { commitCopiedHabitOnPlayerDeath } from '../../systems/levantadoBehavior';
 import { resolveDeathCause, selectRadioComm, type RadioRunLog } from '../../systems/radioComms';
 import { getActiveRiftPressure } from '../../systems/riftPressureRuntime';
+import { triggerSomaticFearBeat } from '../../systems/somaticFearSystem';
 import { getActiveSquadAllyId } from '../../systems/squadAllySystem';
 import { abortActiveScene, handleSceneKnock } from '../narrative/sceneDirector';
 import { recordStoryFact } from '../narrative/storyFacts';
@@ -164,6 +166,7 @@ export function radioOnDefeat(ctrl: GameController, state: ControllerState): voi
   abortActiveScene(ctrl.world);
   const act = currentAct(ctrl);
   updateNarrativeMemory({ lastDeathCause: resolveDeathCause(ctrl.world), lastDeathAct: act });
+  commitCopiedHabitOnPlayerDeath(ctrl.world);
   state.radio.pendingReturn = { trigger: 'hub_return_death', act };
   silenceRadio(ctrl, state);
 }
@@ -223,6 +226,9 @@ export function presentRadioComm(ctrl: GameController, state: ControllerState, c
   state.radio.activeCommId = comm.id;
   state.radio.activeCommVisible = true;
   state.radio.activeCommAnswered = false;
+  if (comm.speaker === 'echo' && comm.posesAs) {
+    triggerSomaticFearBeat(ctrl.world, 'fake_ilsa_radio', 3.2);
+  }
   if (ctrl.world.netRole === 'client' || isSceneRadioCommId(comm.id)) {
     ctrl.audio.playRadioComm(comm.speaker, comm.posesAs);
     return;

@@ -28,6 +28,7 @@ export class RemoteInput implements PlayerInputSource {
   private reloadBuffer = 0;
   private interactLatched = false;
   private interactHeld = false;
+  private medkitHeld = false;
   private meleeFromInteract = false;
   private weaponSwitchSlot: 0 | 1 | null = null;
   private cycleDelta: 1 | -1 | null = null;
@@ -126,6 +127,7 @@ export class RemoteInput implements PlayerInputSource {
       this.pointerWorldY = cmd.aimWorldY!;
     }
     this.trackInteract(cmd);
+    this.medkitHeld = Boolean(cmd.medkitHeld);
     this.primaryHeld = Boolean(cmd.primaryHeld);
     this.secondaryHeld = Boolean(cmd.secondaryHeld);
     if (cmd.primaryJustPressed) this.flickBuffer = BUFFER_SECONDS;
@@ -148,6 +150,7 @@ export class RemoteInput implements PlayerInputSource {
       this.primaryHeld = false;
       this.secondaryHeld = false;
       this.interactHeld = false;
+      this.medkitHeld = false;
     }
     if (this.dashBuffer > 0) this.dashBuffer = Math.max(0, this.dashBuffer - dt);
     if (this.flickBuffer > 0) this.flickBuffer = Math.max(0, this.flickBuffer - dt);
@@ -239,6 +242,7 @@ export class RemoteInput implements PlayerInputSource {
     this.reloadBuffer = 0;
     this.interactLatched = false;
     this.interactHeld = false;
+    this.medkitHeld = false;
     this.meleeFromInteract = false;
     this.weaponSwitchSlot = null;
     this.cycleDelta = null;
@@ -256,6 +260,7 @@ export class RemoteInput implements PlayerInputSource {
       abilityBuffered: this.abilityBuffer > 0,
       classSkillBuffered: this.classSkillBuffer > 0,
       interactHeld: this.interactHeld,
+      medkitHeld: this.medkitHeld,
       meleeFromInteract: this.meleeFromInteract,
       primaryHeld: this.primaryHeld,
       primaryJustPressed: this.flickBuffer > 0,

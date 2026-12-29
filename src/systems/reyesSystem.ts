@@ -19,6 +19,7 @@ import { isEnemyAutoTargetable } from './enemyTargetability';
 import { getRoomSolids } from './enemyAI/squadTacticsBrain';
 import { hasClearLineOfSight } from './enemyAI/tacticalGeometry';
 import { createReyesRunState, findReyesBody, findRisenReyes, type ReyesRunState } from './reyesState';
+import { triggerSomaticFearBeat } from './somaticFearSystem';
 import { followAnchor, getActiveSquadAllyId } from './squadAllySystem';
 import { reached, say } from './truceActors';
 import { activeTruce, distance, farthestWall, getTruceEmbraceSec, isTruceHeld, TRUCE_EPSILON } from './truceState';
@@ -178,7 +179,11 @@ function startBeating(world: World, r: ReyesRunState, storage?: RunSaveStorageLi
     maxHp: RULES.bodyMaxHp,
     baseSpeed: ENEMY_CONFIGS.sniper.baseSpeed,
     risenAs: 'reyes',
+    lastAction: 'hold_line',
+    neckPulseActive: true,
+    neckPulsePhase: 0,
   });
+  triggerSomaticFearBeat(world, 'reyes_rising', 4.11);
 }
 
 function follow(world: World, r: ReyesRunState, e: EnemyEntity): void {
@@ -200,6 +205,7 @@ function tickBeating(world: World, r: ReyesRunState): void {
   if (!risen) return;
   r.risenSec = 0;
   risen.attackCooldown = Math.max(risen.attackCooldown, RULES.risenAttackDelaySec);
+  triggerSomaticFearBeat(world, 'reyes_rising', 2.8);
 }
 
 function tickRisen(world: World, r: ReyesRunState, dt: number): void {

@@ -1,6 +1,7 @@
 import React, { useState, useSyncExternalStore } from 'react';
 import type { GameController } from '../core/GameController';
 import type { HudSnapshot } from '../core/types';
+import { DIFFICULTY_MODE_LIST, getDifficultyModeDef } from '../data/difficultyModes';
 import { HITSTOP_SCALE_OPTIONS, SHAKE_SCALE_OPTIONS } from '../data/feel';
 import { GRAPHICS_QUALITY_OPTIONS } from '../data/visualPalette';
 import { getReduceMotionPreference, setReduceMotionPreference } from '../systems/atmosphereAndCamera';
@@ -90,10 +91,29 @@ export const SettingsPanel: React.FC<{ hud: HudSnapshot; controller: GameControl
   const reducedViolence = useSyncExternalStore(subscribeScreenClarity, getReducedViolencePreference, getReducedViolencePreference);
   const [reduceMotion, setReduceMotion] = useState<boolean>(() => getReduceMotionPreference());
   const [guidesReset, setGuidesReset] = useState(false);
+  const activeDifficulty = getDifficultyModeDef(hud.difficultyMode ?? controller.getDifficultyMode());
 
   return (
     <div data-testid="settings-panel" className="bg-[#08090c] border border-[#3a3e47] p-3 space-y-2.5 text-left">
-      <div className="flex items-center justify-between gap-3">
+      <div className="space-y-1.5">
+        <span className="text-xs text-[#c7c2b6]">
+          Dificultad
+          <span className="block text-[11px] text-[#9b968a]">{activeDifficulty.shortDesc}</span>
+        </span>
+        <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Dificultad">
+          {DIFFICULTY_MODE_LIST.map((opt) => (
+            <OptionButton
+              key={opt.id}
+              testId={`difficulty-mode-${opt.id}`}
+              label={opt.label}
+              active={activeDifficulty.id === opt.id}
+              onClick={() => controller.setDifficultyMode(opt.id)}
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-3 pt-2 border-t border-[#23262f]">
         <span className="text-xs text-[#c7c2b6]">
           Pantalla de combate
           <span className="block text-[11px] text-[#9b968a]">Tecla O: ver qué queda por hacer</span>

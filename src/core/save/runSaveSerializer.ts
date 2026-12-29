@@ -18,6 +18,7 @@ import { createDefaultFactionWorldState } from '../../systems/factionWorldState'
 import { captureCrucibleSavePayload, restoreCrucibleSavePayload } from '../../systems/crucibleRuntime';
 import { repositionSquadAllyAtSpawn, sanitizeSquadAllyRunState } from '../../systems/squadAllySystem';
 import { getPlayerAmmo, sanitizeAmmoBySlot } from '../../systems/ammo';
+import { sanitizeMedkitBySlot } from '../../systems/medkitSystem';
 import { sanitizeFallenEchoRunState } from '../../systems/fallenEchoSystem';
 import { sanitizeAct1RoomsRunState, serializeAct1RoomsRunState } from '../../systems/act1RoomsSystem';
 import { sanitizeStoryRoomsRunState, serializeStoryRoomsRunState } from '../../systems/storyRoomPersistence';
@@ -280,6 +281,10 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   if (!world.runtime.movementFeelBySlot) world.runtime.movementFeelBySlot = {};
   if (!world.runtime.activeReloadBySlot) world.runtime.activeReloadBySlot = {};
   world.runtime.ammoBySlot = sanitizeAmmoBySlot(world.runtime.ammoBySlot);
+  world.runtime.medkitBySlot = sanitizeMedkitBySlot(world.runtime.medkitBySlot);
+  if (!world.runtime.trickleHealsBySlot) world.runtime.trickleHealsBySlot = {};
+  if (world.runtime.somaticFear === undefined) world.runtime.somaticFear = null;
+  if (world.runtime.combatHabitTracker === undefined) world.runtime.combatHabitTracker = null;
   world.runtime.risingCorpses = sanitizeRisingCorpses(world.runtime.risingCorpses);
   world.runtime.riftWarningSent = world.runtime.riftWarningSent === true;
   if (!world.runtime.decisions) world.runtime.decisions = createDefaultDecisionWorldState();

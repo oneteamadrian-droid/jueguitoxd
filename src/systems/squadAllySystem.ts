@@ -29,6 +29,7 @@ import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
 import { SeededRng } from '../engine/SeededRng';
 import { cutCorpsesInBlast } from './corpseRising';
 import { isEchoWavering } from './echoWavering';
+import { isPlayerChannelingMedkit, refillPlayerMedkits } from './medkitSystem';
 import {
   createSquadAllyWound,
   sanitizeSquadAllyWound,
@@ -231,6 +232,9 @@ export function resolveSquadBreachDecision(
   st.decision = outcome;
   st.decisionPromptPending = false;
   recordStoryFact(world, outcome === 'preserved' ? 'act1.gate.preserved' : 'act1.gate.sacrificed', storage);
+  for (let i = 0; i < world.players.length; i++) {
+    if (world.players[i].hp > 0) refillPlayerMedkits(world, world.players[i], 1, 'compuerta_gift');
+  }
 
   if (outcome === 'preserved') {
     st.preserveCooldownMult = SQUAD_BREACH_DECISION.preserveCooldownMult;
@@ -400,19 +404,39 @@ export function updateSquadAllySystem(world: World, dt: number): void {
   ally.bobPhase += dt * 6.8;
   if (ally.actionCooldown > 0) ally.actionCooldown = Math.max(0, ally.actionCooldown - dt);
 
-  // Follow beside the lead player opposite the companion pet orbit
-  const orbitAngle = player.aimAngle - Math.PI * 0.72;
-  followAnchor(world, ally, {
-    x: player.x + Math.cos(orbitAngle) * def.followOffsetPx,
-    y: player.y + Math.sin(orbitAngle) * def.followOffsetPx,
-  }, dt);
-
   const nearest = findNearestLivingEnemy(world, ally.x, ally.y);
+  const coveringMedkit = isPlayerChannelingMedkit(world, player.slot);
+  ally.coverStanceActive = coveringMedkit;
+  if (coveringMedkit) {
+    // Shift into a protective cover stance right between Tres and the nearest threat
+    const coverAngle = nearest
+      ? Math.atan2(nearest.y - player.y, nearest.x - player.x)
+      : player.aimAngle;
+    followAnchor(world, ally, {
+      x: player.x + Math.cos(coverAngle) * 38,
+      y: player.y + Math.sin(coverAngle) * 38,
+    }, dt);
+    ally.facing = coverAngle;
+  } else {
+    // Follow beside the lead player opposite the companion pet orbit
+    const orbitAngle = player.aimAngle - Math.PI * 0.72;
+    followAnchor(world, ally, {
+      x: player.x + Math.cos(orbitAngle) * def.followOffsetPx,
+      y: player.y + Math.sin(orbitAngle) * def.followOffsetPx,
+    }, dt);
+  }
+
   const inCombat = !world.room.isBonusRoom && (nearest !== null || hasActiveEnemyProjectile(world));
   const cdMult = st.decision === 'preserved' ? st.preserveCooldownMult : 1;
 
   if (ally.id === 'ilsa') {
-    if (inCombat && ally.actionCooldown <= 0) {
+    if (coveringMedkit && (inCombat || ally.shieldPulseTimer <= 0)) {
+      ally.shieldPulseTimer = Math.max(ally.shieldPulseTimer, 0.35);
+      ally.shieldPulseAngle = nearest
+        ? Math.atan2(nearest.y - ally.y, nearest.x - ally.x)
+        : player.aimAngle;
+      ally.facing = ally.shieldPulseAngle;
+    } else if (inCombat && ally.actionCooldown <= 0) {
       ally.actionCooldown = ILSA_SHIELD_PULSE.cooldownSec * cdMult;
       ally.shieldPulseTimer = ILSA_SHIELD_PULSE.durationSec;
       ally.shieldPulseAngle = nearest
@@ -426,6 +450,9 @@ export function updateSquadAllySystem(world: World, dt: number): void {
       sweepIlsaShieldPulse(world, ally);
     }
   } else if (ally.id === 'teo') {
+    if (coveringMedkit && ally.actionCooldown > 0) {
+      ally.actionCooldown = Math.max(0, ally.actionCooldown - dt);
+    }
     if (inCombat && nearest && ally.actionCooldown <= 0) {
       ally.actionCooldown = TEO_SATCHEL_CHARGE.cooldownSec * cdMult;
       ally.facing = Math.atan2(nearest.y - ally.y, nearest.x - ally.x);

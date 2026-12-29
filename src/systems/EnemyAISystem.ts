@@ -1,6 +1,7 @@
 import type { World } from '../core/World';
 import { getVfxRng } from '../core/world/worldVfx';
 import { BOSS_BALANCE, getStageEnemyCadenceMultiplier } from '../data/balance';
+import { getDifficultyModeDef } from '../data/difficultyModes';
 import { ENCOUNTER_CONSTANTS } from '../data/encounters';
 import type { PointerState } from '../engine/InputManager';
 import {
@@ -46,6 +47,8 @@ import {
 } from './enemyAI/voltaicCombatAI';
 import { updatePortavozAI, updateRepetidorAI } from './enemyAI/resonantesAI';
 import { updateCorpseRisingSystem } from './corpseRising';
+import { recordPlayerCombatHabitSample, stepLevantadoBehavior } from './levantadoBehavior';
+import { tickSomaticFearSystem } from './somaticFearSystem';
 import { updateFallenEchoSystem } from './fallenEchoSystem';
 import { updateAct1RoomsSystem } from './act1RoomsSystem';
 import { isEchoWavering, updateEchoNamesSystem } from './echoWavering';
@@ -82,6 +85,7 @@ export function updateEnemyAISystem(
   const pactStat = getRoomPactSpeedStat(world);
   const mutatorSpeedMult = getRoomEnemySpeedMultiplier(world);
   const mutatorCadenceMult = getRoomEnemyCadenceMultiplier(world);
+  const difficultyCadenceMult = getDifficultyModeDef(world.difficultyMode).enemyCadenceMult;
   const stageCadenceMult = getStageEnemyCadenceMultiplier(world.room.floorNumber);
   const vfxRng = getVfxRng(world);
 
@@ -103,9 +107,11 @@ export function updateEnemyAISystem(
     updateDuelSystem(world, dt);
     updateAct1RoomsSystem(world, dt);
     updateStoryRoomSystem(world, dt);
+    tickSomaticFearSystem(world, dt);
     tickTelegraphLockInCues(world);
     for (let p = 0; p < world.players.length; p++) {
       updatePlayerCampingState(world.players[p], dt, world);
+      recordPlayerCombatHabitSample(world, world.players[p], dt);
     }
     if ((world.encounter.totalWaves ?? 1) <= 1) {
       trySpawnMidRoomReinforcements(world);
@@ -200,7 +206,8 @@ export function updateEnemyAISystem(
     const angleToPlayer = Math.atan2(dyToPlayer, dxToPlayer);
     const berserkerCadence = e.eliteAffix === 'berserker' && e.eliteTriggered ? ENCOUNTER_CONSTANTS.berserkerCadenceMult : 1.0;
     const tetherCadence = getTetherCadenceMultiplier(e) * getEnemyVerbCadenceMultiplier(e);
-    const eliteCadence = (e.isElite ? 0.78 : 1.0) * berserkerCadence * tetherCadence * mutatorCadenceMult * stageCadenceMult;
+    const eliteCadence =
+      (e.isElite ? 0.78 : 1.0) * berserkerCadence * tetherCadence * mutatorCadenceMult * stageCadenceMult * difficultyCadenceMult;
 
     const order = getEnemySquadOrder(world, e.id);
     const prevAttackState = e.attackState;
@@ -209,7 +216,8 @@ export function updateEnemyAISystem(
       stepMudoPunishment(world, e, dt, chillMult) ||
       stepLampCutter(world, e, dt, chillMult) ||
       stepStalker(world, e, dt, chillMult) ||
-      stepDuelist(world, e)
+      stepDuelist(world, e) ||
+      stepLevantadoBehavior(world, e, player, dt, chillMult)
     ) {
       // A Levantado of the truce hunts a soldier, a Mudo punishes a surrendering Orillero, a Marea cutter pulls the
       // lamp panel, a stalker prowls, or a duelist waits or drops his shield.
