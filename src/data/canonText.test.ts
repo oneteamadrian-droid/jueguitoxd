@@ -20,6 +20,7 @@ import { DUEL_LINES } from './duelRoom';
 import { DIFFICULTY_MODE_LIST } from './difficultyModes';
 import { ACT1_FOOTLOCKER_STATIC_TEXTS } from './act1Footlocker';
 import { ACT1_STORY_PROMPTS, ACT1_STORY_TEXTS } from './act1StoryRooms';
+import { ACT1_MONTES_SPOKEN_LINES, CENTINELA_SPOKEN_LINES } from './act1CentinelaData';
 
 type Line = readonly [where: string, text: string];
 
@@ -30,9 +31,11 @@ function strings(where: string, value: unknown): Line[] {
   return Object.entries(value).flatMap(([key, child]) => strings(`${where}.${key}`, child));
 }
 
-const bossTaunts: Line[] = [...BOSS_CATALOG, ...ARENA_BOSS_CATALOG].flatMap((b) =>
-  strings(b.id, b.phaseTaunts),
-);
+const bossTaunts: Line[] = [
+  ...[...BOSS_CATALOG, ...ARENA_BOSS_CATALOG].flatMap((b) => strings(b.id, b.phaseTaunts)),
+  ...CENTINELA_SPOKEN_LINES.map((line, i): Line => [`centinela_narrative.${i}`, line]),
+  ...ACT1_MONTES_SPOKEN_LINES.map((line, i): Line => [`montes_ending.${i}`, line]),
+];
 const spoken: Line[] = [
   ...RADIO_COMMS.map((c): Line => [c.id, c.text]),
   ...HUB_NPCS.flatMap((n) => strings(n.id, n.dialogues)),

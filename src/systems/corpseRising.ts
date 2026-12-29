@@ -20,6 +20,7 @@ import {
 import { isReyesDown } from './reyesState';
 import { triggerSomaticFearBeat } from './somaticFearSystem';
 import { isTruceBody, layTruceBody, mayLeaveTruceBody } from './truceState';
+import { shouldSuppressNoiseSpawns } from './act1MontesSystem';
 import { normalizeAngleDiff } from './weapons/weaponBallistics';
 
 /** Absorbs the rounding left after adding many frame steps to a timer. */
@@ -73,7 +74,7 @@ function canLeaveBeatingCorpse(e: EnemyEntity): boolean {
 /** Called once per death. Past the cap, or outside a Rift room, the body is only remains on the floor. */
 export function tryLeaveBeatingCorpse(world: World, e: EnemyEntity): boolean {
   const corpses = world.runtime.risingCorpses;
-  if (world.netRole === 'client' || corpses.length >= CORPSE_RULES.maxBeating) return false;
+  if (world.netRole === 'client' || corpses.length >= CORPSE_RULES.maxBeating || shouldSuppressNoiseSpawns(world)) return false;
   if (!canLeaveBeatingCorpse(e) || !isRiftPresentInRoom(world) || !mayLeaveTruceBody(world)) return false;
   const lastAction = recordEnemyLastActionOnDeath(world, e);
   corpses.push({

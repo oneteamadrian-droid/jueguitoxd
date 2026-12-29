@@ -8,7 +8,7 @@
  */
 import React from 'react';
 import { getCampaignActById, type CampaignActId, type CampaignRouteStyleId } from '../../data/campaignActs';
-import { CAMPAIGN_CROSSROADS_MAP } from '../../data/campaignWorldLore';
+import { CAMPAIGN_CROSSROADS_MAP, isRetiredCrossroadsActId } from '../../data/campaignWorldLore';
 import type { GameController } from '../../core/GameController';
 import type { HudSnapshot } from '../../core/types';
 import { REYES_NOTEBOOK_TEXTS } from '../../data/reyesNotebook';
@@ -70,9 +70,11 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
 }) => {
   if (modal === 'none') return null;
 
-  const pendingActId = hud.hub?.pendingCrossroadsActId ?? hud.rpg?.campaignState?.pendingCrossroadsActId;
+  const rawPendingActId = hud.hub?.pendingCrossroadsActId ?? hud.rpg?.campaignState?.pendingCrossroadsActId;
+  const pendingActId = rawPendingActId && !isRetiredCrossroadsActId(rawPendingActId) ? rawPendingActId : null;
   const pendingAct = pendingActId ? getCampaignActById(pendingActId) : null;
-  const crossroads = pendingAct ? CAMPAIGN_CROSSROADS_MAP[pendingAct.crossroadsId] : null;
+  const rawCrossroads = pendingAct ? CAMPAIGN_CROSSROADS_MAP[pendingAct.crossroadsId] : null;
+  const crossroads = rawCrossroads && !rawCrossroads.retired ? rawCrossroads : null;
 
   const title =
     modal === 'cartographer'

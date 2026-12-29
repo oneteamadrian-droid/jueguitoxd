@@ -1,4 +1,5 @@
-import type { EnemyEntity } from '../../../core/types';
+import { ARENA_CONFIG } from '../../../core/config';
+import type { EnemyEntity, PlayerEntity } from '../../../core/types';
 import type { World } from '../../../core/World';
 import type { BossArchetypeConfig, BossAttackKind } from '../../../data/bosses';
 import { FEEL } from '../../../data/feel';
@@ -10,8 +11,32 @@ import {
   type BossAttackHandler,
   type BossReleaseContext,
 } from './bossPatternShared';
+import {
+  advanceCentinelaRollCall,
+  isCentinelaCrossfireDisabled,
+  onCentinelaPhase1Attack,
+} from './centinelaNarrativeAI';
 
 export type IronWardenAttack = Extract<BossAttackKind, `warden_${string}`>;
+
+/** Perimeter battery crossfire turrets — disabled in Phase 2 when `act1.gate.batteries` is active. */
+export function fireCentinelaCrossfireTurrets(
+  world: World,
+  boss: EnemyEntity,
+  player: PlayerEntity,
+  cfg: BossArchetypeConfig,
+): boolean {
+  if (isCentinelaCrossfireDisabled(world)) return false;
+  const margin = ARENA_CONFIG.wallThickness + 24;
+  const leftX = margin;
+  const rightX = Math.max(margin + 64, world.room.width - margin);
+  const turretY = Math.max(margin, Math.min(world.room.height - margin, boss.y));
+  const leftAngle = Math.atan2(player.y - turretY, player.x - leftX);
+  const rightAngle = Math.atan2(player.y - turretY, player.x - rightX);
+  spawnBossOrb(world, leftX, turretY, leftAngle, 310, 6, 2.6, cfg.sigilColor);
+  spawnBossOrb(world, rightX, turretY, rightAngle, 310, 6, 2.6, cfg.sigilColor);
+  return true;
+}
 
 function fireSeismicWave(world: World, e: EnemyEntity, cfg: BossArchetypeConfig, step: number): void {
   const count = 8 + step * 2;
@@ -59,6 +84,11 @@ function makeChargeHandler(
       boss.squashY = FEEL.squash.enemyLunge.y;
       boss.reflexWindowTimer = 0.55;
       boss.feintTimestampMs = world.roomElapsedTime * 1000;
+      if (boss.bossPhase === 1) {
+        onCentinelaPhase1Attack(world, boss);
+      } else if (boss.bossPhase === 3) {
+        advanceCentinelaRollCall(world, boss);
+      }
       world.bus.emit('enemyAttack', { enemyId: boss.id, archetype: 'boss', x: boss.x, y: boss.y, variant: 'charge' });
     },
     updateActive({ world, boss, player, cfg }: BossActiveContext) {
@@ -108,7 +138,7 @@ export const ironWardenPatterns = createBossPatternModule<IronWardenAttack>({
       boss.bossTelegraphKind = 'ring';
       boss.telegraphDuration = 0.56;
     },
-    release({ world, boss, cfg }) {
+    release({ world, boss, player, cfg }) {
       // 2 paired 3-shot volleys with a clear central dodge corridor
       for (const offset of [-0.52, -0.34, -0.16, 0.16, 0.34, 0.52]) {
         const a = boss.telegraphAngle + offset;
@@ -123,6 +153,8 @@ export const ironWardenPatterns = createBossPatternModule<IronWardenAttack>({
           cfg.accentColor,
         );
       }
+      if (boss.bossPhase === 1) onCentinelaPhase1Attack(world, boss);
+      fireCentinelaCrossfireTurrets(world, boss, player, cfg);
       world.spawnParticles(boss.x, boss.y, cfg.accentColor, 14, 210);
       world.bus.emit('enemyAttack', { enemyId: boss.id, archetype: 'boss', x: boss.x, y: boss.y, variant: 'volley' });
       boss.attackState = 'recovery';
@@ -134,7 +166,7 @@ export const ironWardenPatterns = createBossPatternModule<IronWardenAttack>({
       boss.bossTelegraphKind = 'ring';
       boss.telegraphDuration = 0.56;
     },
-    release({ world, boss, cfg }) {
+    release({ world, boss, player, cfg }) {
       boss.attackState = 'active';
       boss.attackTimer = 0.48;
       boss.bossSubStep = 1;
@@ -152,6 +184,7 @@ export const ironWardenPatterns = createBossPatternModule<IronWardenAttack>({
           cfg.accentColor,
         );
       }
+      fireCentinelaCrossfireTurrets(world, boss, player, cfg);
       world.bus.emit('enemyAttack', { enemyId: boss.id, archetype: 'boss', x: boss.x, y: boss.y, variant: 'spiral' });
     },
     updateActive({ world, boss, cfg }) {
@@ -196,6 +229,7 @@ export const ironWardenPatterns = createBossPatternModule<IronWardenAttack>({
       boss.attackTimer = 0.66;
       boss.bossSubStep = 2; // 2 more staggered concentric shockwaves to go after wave 0
       fireSeismicWave(world, boss, cfg, 0);
+      if (boss.bossPhase === 3) advanceCentinelaRollCall(world, boss);
       world.bus.emit('enemyAttack', { enemyId: boss.id, archetype: 'boss', x: boss.x, y: boss.y, variant: 'slam' });
     },
     updateActive({ world, boss, cfg }) {

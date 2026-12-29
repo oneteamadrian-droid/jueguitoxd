@@ -119,17 +119,17 @@ test('Campaign 8-phase Expedition Map is deterministic, valid across all 5 Acts,
     assert.equal(check.hasAlternativeRoutes, true);
   }
 
-  // Committing Crossroads Act I (Smuggler Tunnels) mutates map deterministically to add a Secret Route
+  // Committing Crossroads Act III (Shatter Veil) mutates map deterministically to add a Secret Route
   const mapBefore = generateCampaignActMap('ATLAS99', 'act_1_bastion', baseProfile);
   assert.equal(mapBefore.hasSecretRoute, false);
-  const dec = commitCrossroadsDecision(baseProfile, 'crossroads_act_1', 'oath_smuggler_tunnels');
+  const dec = commitCrossroadsDecision(baseProfile, 'crossroads_act_3', 'oath_shatter_veil');
   assert.equal(dec.ok, true);
   const mapAfter = generateCampaignActMap('ATLAS99', 'act_1_bastion', dec.profile);
   assert.equal(mapAfter.hasSecretRoute, true);
   assert.equal(validateCampaignActMap(mapAfter).ok, true);
   assert.ok(mapAfter.activeDecisionEffects.length >= 1);
   // Cannot re-seal the same crossroads decision
-  assert.equal(commitCrossroadsDecision(dec.profile, 'crossroads_act_1', 'oath_iron_tithe').ok, false);
+  assert.equal(commitCrossroadsDecision(dec.profile, 'crossroads_act_3', 'oath_wardens_vigil').ok, false);
 });
 
 test('City-Hub navigation, every station, RunStateMachine hub transitions, and direct-run retrocompatibility', () => {
@@ -337,10 +337,13 @@ test('5 Factions, 18 Tactical Contracts, real-combat EventBus tracking, anti-exp
   const claimDup = claimCompletedContract(claim1.profile, 'ctr_forge_elites_1');
   assert.equal(claimDup.ok, false);
 
-  // NPC evolution & dialogue reaction to Crossroads decisions
+  // NPC evolution & legacy Crossroads dialogue reaction preserved losslessly for old saves
   const korvus = HUB_NPCS.find((n) => n.id === 'npc_korvus')!;
   const initialLine = resolveHubNpcDialogue(korvus, createEmptyRpgProfile());
-  const withOath = commitCrossroadsDecision(claim1.profile, 'crossroads_act_1', 'oath_iron_tithe').profile;
+  const withOath = sanitizeRpgProfile({
+    ...claim1.profile,
+    campaignDecisions: { crossroads_act_1: 'oath_iron_tithe' },
+  });
   const oathLine = resolveHubNpcDialogue(korvus, withOath);
   assert.notEqual(initialLine, oathLine);
   assert.ok(getUnlockedHubNpcs(withOath).length >= 3);

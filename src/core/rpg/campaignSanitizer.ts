@@ -13,6 +13,7 @@ import {
   CAMPAIGN_CROSSROADS_MAP,
   CROSSROADS_OPTION_MAP,
   ENDGAME_MODIFIERS,
+  isRetiredCrossroadsActId,
   type HubFactionId,
 } from '../../data/campaignWorldLore';
 import { HUB_NPCS, type HubNpcDef } from '../../data/hubNpcs';
@@ -131,7 +132,9 @@ export function sanitizeCampaignProfileExtensions(
   const rawRoute = typeof csRaw.selectedRouteStyle === 'string' ? csRaw.selectedRouteStyle : 'balanced_vanguard';
   const selectedRouteStyle = VALID_ROUTE_STYLES.has(rawRoute) ? rawRoute : 'balanced_vanguard';
   const pendingCross =
-    typeof csRaw.pendingCrossroadsActId === 'string' && validActIds.has(csRaw.pendingCrossroadsActId)
+    typeof csRaw.pendingCrossroadsActId === 'string' &&
+    validActIds.has(csRaw.pendingCrossroadsActId) &&
+    !isRetiredCrossroadsActId(csRaw.pendingCrossroadsActId)
       ? csRaw.pendingCrossroadsActId
       : null;
 

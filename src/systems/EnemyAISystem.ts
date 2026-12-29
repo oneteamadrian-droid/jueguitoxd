@@ -51,6 +51,7 @@ import { recordPlayerCombatHabitSample, stepLevantadoBehavior } from './levantad
 import { tickSomaticFearSystem } from './somaticFearSystem';
 import { updateFallenEchoSystem } from './fallenEchoSystem';
 import { updateAct1RoomsSystem } from './act1RoomsSystem';
+import { updateAct1MontesSystem } from './act1MontesSystem';
 import { isEchoWavering, updateEchoNamesSystem } from './echoWavering';
 import { isTruceHeld } from './truceState';
 import { stepTruceActor, updateTruceSystem } from './truceSystem';
@@ -106,6 +107,7 @@ export function updateEnemyAISystem(
     updateStalkSystem(world, dt);
     updateDuelSystem(world, dt);
     updateAct1RoomsSystem(world, dt);
+    updateAct1MontesSystem(world, dt);
     updateStoryRoomSystem(world, dt);
     tickSomaticFearSystem(world, dt);
     tickTelegraphLockInCues(world);

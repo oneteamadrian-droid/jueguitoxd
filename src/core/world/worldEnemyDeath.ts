@@ -15,6 +15,8 @@ import { onMareaEnemyKilled } from '../../systems/mareaMorale';
 import { onDecisionEnemyKilled } from '../../systems/decisionNodeEffects';
 import { onRivalHunterKilled } from '../../systems/factionWorldState';
 import { getEchoNameId, tryHoldEchoDeath } from '../../systems/echoWavering';
+import { tryHoldCentinelaDefeatThreshold } from '../../systems/act1MontesSystem';
+import { cleanupCentinelaArenaWalls } from '../../systems/enemyAI/bosses/centinelaNarrativeAI';
 import { onArenaBossDefeated } from '../../systems/enemyAI/arenaBossAI';
 import { onRiftPressureEnemyKilled } from '../../systems/riftPressureRuntime';
 import { onCrucibleEnemyKilled } from '../../systems/crucibleRuntime';
@@ -40,6 +42,10 @@ export function finalizeEnemyDeath(
   hitDirY: number,
 ): void {
   if (enemy.dying || tryHoldEchoDeath(world, enemy)) return;
+  if (tryHoldCentinelaDefeatThreshold(world, enemy)) return;
+  if (enemy.isBoss && enemy.bossArchetype === 'iron_warden' && world.runtime.centinelaNarrative) {
+    cleanupCentinelaArenaWalls(world, world.runtime.centinelaNarrative);
+  }
   const echoNameId = getEchoNameId(enemy);
   enemy.hp = 0;
   enemy.dying = true;

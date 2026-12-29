@@ -11,6 +11,7 @@ import type { HudSnapshot } from '../../core/types';
 import type { HubStationId } from '../../core/hub/cityHubState';
 import { countLoosePages, getOpeningPage } from '../../core/narrative/reyesNotebook';
 import { getNarrativeMemory } from '../../core/save/worldSaveStore';
+import { isRetiredCrossroadsActId } from '../../data/campaignWorldLore';
 import { TACTICAL_CONTRACT_MAP } from '../../data/factionContracts';
 import type { RunSavePreview } from '../../core/save/runSaveTypes';
 import { CharacterCustomizer } from '../CharacterCustomizer';
@@ -176,7 +177,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
                 Acto {hub.selectedActRoman}: {hub.selectedActName}
               </div>
             </div>
-            {hub.pendingCrossroadsActId && (
+            {hub.pendingCrossroadsActId && !isRetiredCrossroadsActId(hub.pendingCrossroadsActId) && (
               <button
                 type="button"
                 data-testid="open-crossroads-banner-button"

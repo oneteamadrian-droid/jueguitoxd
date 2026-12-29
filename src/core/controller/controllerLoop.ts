@@ -12,9 +12,10 @@ import { syncLiveBossSpawnSpectacle } from './controllerSpectacleBridge';
 import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controllerModals';
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import { radioOnDefeat } from './controllerRadioComms';
-import { isBlockingSceneActive, isSceneActive, tickSceneForPhase } from './controllerScenes';
+import { getActiveSceneCameraFrame, isBlockingSceneActive, isSceneActive, tickSceneForPhase } from './controllerScenes';
 import { stepBastionDoorListen, stepWorldRegionInController } from './controllerWorldRegion';
 import { openDecisionSquadBreach, tickDecisionModalVote } from './controllerDecisions';
+import { stepAct1GateStandoff } from '../../systems/gateSceneSystem';
 import { shouldOpenSquadBreachDecision } from '../../systems/squadAllySystem';
 import { settleSquadAllyBandage } from '../../systems/squadAllyWounds';
 import { syncCorpseAudioFrame } from '../narrative/corpseCues';
@@ -102,6 +103,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
 
   pollGamepad(ctrl, state);
   tickSceneForPhase(ctrl, fixedDt);
+  stepAct1GateStandoff(ctrl.world, fixedDt);
   state.session.runSeconds += fixedDt;
   tickDecisionModalVote(ctrl, state, fixedDt);
   ctrl.input.tickBuffers(fixedDt);
@@ -330,9 +332,20 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
         : 0;
     const punchOffset = phase === 'playing' ? evaluateElasticPunchOffset(atmo, realDt) : 0;
     const doorLean = phase === 'playing' ? stepBastionDoorListen(ctrl, realDt) : { x: 0, y: 0 };
+    const sceneCam = getActiveSceneCameraFrame(ctrl.world, camTarget.x, camTarget.y, ctrl.camera.zoom);
+    const camTargetX = sceneCam
+      ? camTarget.x + (sceneCam.targetX - camTarget.x) * sceneCam.weight
+      : camTarget.x + doorLean.x;
+    const camTargetY = sceneCam
+      ? camTarget.y + (sceneCam.targetY - camTarget.y) * sceneCam.weight
+      : camTarget.y + doorLean.y;
+    if (sceneCam && sceneCam.weight > 0) {
+      const targetZoom = ctrl.camera.zoom + (sceneCam.zoom - ctrl.camera.zoom) * Math.min(1, realDt * 4);
+      ctrl.camera.setZoom(targetZoom);
+    }
     const camOut = ctrl.camera.updateCinematic({
-      targetX: camTarget.x + doorLean.x,
-      targetY: camTarget.y + doorLean.y,
+      targetX: camTargetX,
+      targetY: camTargetY,
       bossX: framingBoss?.x ?? null,
       bossY: framingBoss?.y ?? null,
       bossBlendWeight: phase === 'playing' ? atmo.bossBlend : 0,
