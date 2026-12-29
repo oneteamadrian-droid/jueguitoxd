@@ -421,6 +421,12 @@
     { "feature": "Amarra Physical Living Stations Evaluator", "file": "src/core/hub/amarraLivingStations.ts", "symbol": "evaluateAmarraLivingSpots" },
     { "feature": "Quiet Amarra Camp Drawer", "file": "src/ui/hub/HubCampDrawer.tsx", "symbol": "HubCampDrawer" },
     { "feature": "Grounded Painted Amarra Hub Resident Figures", "file": "src/renderer/figures/hubResidents.ts", "symbol": "drawHubResidentFigure" },
-    { "feature": "Living Amarra Physical Storytelling Props Layer", "file": "src/renderer/depth/amarraPropsLayer.ts", "symbol": "drawAmarraLivingProps" }
+    { "feature": "Living Amarra Physical Storytelling Props Layer", "file": "src/renderer/depth/amarraPropsLayer.ts", "symbol": "drawAmarraLivingProps" },
+
+    { "feature": "coopAct1NarrativeSnapshotBuild", "file": "src/core/net/narrativeNetSync.ts", "symbol": "buildNetNarrativeSnapshot" },
+    { "feature": "coopAct1NarrativeSnapshotApply", "file": "src/core/net/narrativeNetSync.ts", "symbol": "applyNetNarrativeSnapshot" },
+    { "feature": "coopAct1NarrativeWireCodec", "file": "src/core/net/narrativeNetSync.ts", "symbol": "encodeNarrativeWire" },
+    { "feature": "coopAct1SceneGuestMirror", "file": "src/core/narrative/sceneDirector.ts", "symbol": "applyReplicatedSceneSnapshot" },
+    { "feature": "coopAct1GateGuestMirror", "file": "src/systems/gateSceneSystem.ts", "symbol": "applyReplicatedGateStandoff" }
   ]
 }

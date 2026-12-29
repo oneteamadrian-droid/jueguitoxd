@@ -2,18 +2,15 @@
 
 ## Retomar aquí
 
-- **Hecho:** **Fase 1 («El Acto que no se Olvida», PR 1–PR 5) completa**:
-  - **PR 1 (#150):** decisión 25–40+ h, 3 ranuras de campaña con migración sin pérdida y «Nueva campaña» real, `Capataz de Brecha`, arreglo del aborto silencioso de la Tregua, caché `worldRegion` y `GpuWorld` en Hub/regiones.
-  - **PR 2 (#151):** figuras pintadas sahri/Centinela/Levantados, botiquín manual lento + goteo parry/remate, 3.er dash expuesto, hábitos de Levantados, miedo somático, 3 dificultades y audio reactivo de 6 estados + eco de radio «Memoria del Barro».
-  - **PR 3 (#152):** Bastión Quebrado LDtk conectado (10 sectores, 2 refugios, 4 atajos, 3 tramos variables), frente dinámico + cicatrices + Grieta, 5 tamaños de encuentro, escuadra completa (Reyes+Ilsa+Teo), Oído en la Puerta, memoria de arma en taquilla y limpieza tonal del Acto 1 (`Arcón de campaña`).
-  - **PR 4 (#153):** retirada del juramento genérico del Acto 1, Scene Director mejorado + `ScenePortrait`, «La Compuerta» en vivo, Antesala **ORDEN 9**, Centinela reactivo de 3 fases + pase de lista + `[T]`, doble cierre (Relevarla / Rematarla) y silencio militar.
-  - **PR 5 (Amarra viva, personajes pintados, la Cama 7 y semillas de las 3 Rutas):** los 12 residentes pintados sobre el suelo sin medallones de emoji (`hubResidents.ts`), props vivos de Amarra post-Centinela (`amarraPropsLayer.ts`, campana única de 7 años, barrio encendido/sin tocar, mesa/caja de Brun, casco de los críos, lápiz «relevo» de Montes y 3 nombres civiles en el Muro), **la Cama 7** («La cama que nadie asignó», 0 hechos de historia), cajón discreto de campamento (`HubCampDrawer.tsx` + `Tab`), estaciones físicas y semillas de las 3 Rutas hacia Acto II (`La Línea`, `La Orilla`, `El Umbral`).
-- **Sigue:** **Fase 1.5 (PR 6: sincronización narrativa cooperativo Acto 1 + Consolidación C3)** y **Fases 2–6 (PR 7–PR 12: Actos 2–5, 3 Rutas, 5 Finales, Ensayos de la Grieta)**.
+- **Hecho:** **Fase 1 (PR 1–PR 5: #150–#154)** y **Fase 1.5 — PR 6 (Cooperativo narrativo Acto 1 + Consolidación C3)** completas:
+  - **PR 6 (Co-op narrativo Acto 1 + C3):** sincronización autoritativa de host a invitados (`narrativeNetSync.ts`, `encounterNetCodec.ts`) para escenas activas, lámparas/acecho/duelo, Tregua (actores retenidos, Reyes/Yhara), La Compuerta en vivo (vista de solo lectura «El mando decide...» en invitados) y Antesala ORDEN 9 / Centinela / silencio militar sin que los invitados escriban nunca `NarrativeMemory` ni `StoryFactId`; limpieza C3 de los 18 duplicados muertos confirmados en `docs/integration-ledger.md` (+ eliminación del módulo huérfano `surfaceCache.ts`) y sincronización de `ARCHITECTURE.md` con rutas verificadas en disco.
+  - **Fase 1 (#150–#154):** 3 ranuras de campaña, `Capataz de Brecha`, Tregua sin aborto silencioso, caché `worldRegion` + `GpuWorld` en Hub/regiones; figuras pintadas sahri/Centinela/Levantados, botiquín lento + 3.er dash + miedo somático + 3 dificultades + audio 6 estados; Bastión Quebrado LDtk conectado con frente dinámico, escuadra completa y Oído en la Puerta; La Compuerta en vivo, ORDEN 9, Centinela reactivo 3 fases + Relevo/Remate + silencio militar; Amarra viva con los 12 residentes pintados, Cama 7 y semillas de 3 Rutas.
+- **Sigue:** **Fase 2 — PR 7 (Acto 2: Crisol Profano, 3 aperturas de ruta, Galería Nueve, El Descenso, decisión del fuego y Berta Olmedo)**.
 - **Sin comprobar jugando:**
-  - Fase 1 completa (PR 1–PR 5) de principio a fin en solitario: mesa de Mara con 3 ranuras, Bastión conectado con frente/refugios/Oído en la Puerta, figuras sahri/Centinela/Levantados, botiquín/3.er dash/audio 6 estados, La Compuerta, Antesala ORDEN 9, Centinela 3 fases + Relevo/Remate + silencio militar, y regreso a Amarra viva (campana única, residentes pintados, Cama 7 y selector de 3 Rutas).
-  - Medición de `?renderer=gpu` en Hub, regiones y combate sobre la Radeon 780M (< 16,6 ms), y partida cooperativa real (protocolo `1.4`).
+  - Fase 1 completa (PR 1–PR 5) en solitario y partida cooperativa real (protocolo `1.4`) con escenas del Acto 1, Tregua, La Compuerta y Centinela sincronizados de host a invitados (PR 6).
+  - Medición de `?renderer=gpu` en Hub, regiones y combate sobre la Radeon 780M (< 16,6 ms).
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 0 de 3 entregas (la Consolidación C3 llega en Fase 1.5 / PR 6).
+- **Contador de consolidación:** 0 de 3 entregas (tras Consolidación C3 cerrada en PR 6).
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 
