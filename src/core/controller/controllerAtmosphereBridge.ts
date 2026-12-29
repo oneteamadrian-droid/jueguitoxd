@@ -5,6 +5,7 @@ import { isSceneSilent } from '../../systems/reyesState';
 import { isDuelWaiting } from '../../systems/duelState';
 import { isStalkHunt } from '../../systems/stalkState';
 import type { World } from '../World';
+import { getRiftPreWarningState } from '../world/riftRoom';
 import { isTruceScored } from '../narrative/truceCues';
 import { triggerTactileHaptic, type HapticEventPresetId } from '../../engine/input/hapticsFeedback';
 import {
@@ -197,6 +198,10 @@ export function bindReactiveCombatAudioEvents(ctrl: GameController): void {
   });
   ctrl.bus.on('somaticFearBeat', ({ state }) => {
     ctrl.audio.playBreathCue(state === 'fear' ? 'human_fear' : 'human_calm');
+  });
+  ctrl.bus.on('riftRoomEntered', () => {
+    const preWarning = getRiftPreWarningState(ctrl.world);
+    if (preWarning.reversedRain) ctrl.audio.playReversedRainPulse(preWarning.intensity);
   });
   ctrl.bus.on('shotFired', () => {
     ctrl.audio.recordCombatEchoEvent('shot', 0.7);

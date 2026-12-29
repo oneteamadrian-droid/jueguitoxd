@@ -36,6 +36,8 @@ export const LockerPanel: React.FC<LockerPanelProps> = ({ hud, controller, onOpe
   const [tab, setTab] = useState<LockerTab>('hero');
   const solo = hud.multiplayerMode === 'solo';
   const equipment = hud.rpg?.equipment;
+  const previewWeapon = resolvePreviewWeapon(hud);
+  const weaponMemoryLines = controller.describeWeaponMemory(previewWeapon);
 
   return (
     <div data-testid="locker-panel" className="flex flex-col gap-3 text-left">
@@ -63,12 +65,19 @@ export const LockerPanel: React.FC<LockerPanelProps> = ({ hud, controller, onOpe
               appearance={hud.appearance}
               size={132}
               zoom={1.9}
-              weapon={resolvePreviewWeapon(hud)}
+              weapon={previewWeapon}
               classId={hud.rpg?.selectedClassId ?? DEFAULT_RPG_CLASS_ID}
               className="shrink-0"
             />
             <div className="flex-1 flex flex-col gap-2 md:text-center">
               <span className="text-sm text-[#e5dfd2]">{summarizeAppearance(hud.appearance)}</span>
+              {weaponMemoryLines.length > 0 && (
+                <div data-testid="locker-weapon-memory" className="text-xs italic text-[#b7b0a2] leading-snug space-y-0.5">
+                  {weaponMemoryLines.map((line) => (
+                    <p key={line} className="m-0">{line}</p>
+                  ))}
+                </div>
+              )}
               {solo && (
                 <button type="button" data-testid="open-customizer-button" onClick={onOpenAppearance} className="y2k-btn-ghost min-h-[44px] px-3 border-[#c9973e]/75 text-sm font-bold cursor-pointer">
                   Cambiar aspecto

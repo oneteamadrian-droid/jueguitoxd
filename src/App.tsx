@@ -46,7 +46,7 @@ export default function App() {
 
   const handleToggleMap = useCallback(() => {
     setShowBuildDrawer(false);
-    if (hud?.worldRegion || hud?.phase === 'hub') {
+    if (hud?.worldRegion) {
       setShowRouteMap(false);
       setShowWorldMap((open) => {
         if (!open) controllerRef.current?.handleDecisionAction({ kind: 'complete_onboarding', cueId: 'first_map_waypoint' });
@@ -59,7 +59,7 @@ export default function App() {
         return !open;
       });
     }
-  }, [hud?.worldRegion, hud?.phase]);
+  }, [hud?.worldRegion]);
 
   useEffect(() => {
     const phase = hud?.phase;
@@ -189,7 +189,7 @@ export default function App() {
     showRouteMap && hud?.actRoute && !hud?.worldRegion && (hud.phase === 'playing' || hud.phase === 'paused') && !showCodex,
   );
   const worldMapVisible = Boolean(
-    showWorldMap && hud && (hud.phase === 'playing' || hud.phase === 'paused' || isHub) && !showCodex,
+    showWorldMap && hud && (hud.phase === 'playing' || hud.phase === 'paused') && !showCodex,
   );
 
   const handleToggleBuildDrawer = useCallback(() => {

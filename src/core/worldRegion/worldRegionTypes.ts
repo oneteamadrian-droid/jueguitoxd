@@ -6,7 +6,9 @@
 import type { BiomeId, RuleEliteAffixId } from '../types';
 import type { ArenaBossId } from '../../data/arenaBosses';
 import type { IncursionProfileId } from '../../data/incursionProfiles';
+import type { Act1FrontSaveState, FrontOwner } from '../save/bastionSaveTypes';
 import type { EncounterCompositionId } from '../../systems/encounterDirector';
+import type { BastionEncounterKind, EncounterPacingState } from '../../systems/encounterPacingDirector';
 
 export const WORLD_REGION_TILE_SIZE = 64 as const;
 export const WORLD_REGION_COVER_MAX_HP = 2 as const;
@@ -200,6 +202,24 @@ export interface WorldRegionRuntimeState {
   unlockedShortcuts: string[];
   usedInteractableIds: string[];
   gateTransition: SectorGateTransitionState | null;
+  /** Optional Act 1 Bastión live front state (synced with `WorldSaveV2.act1Front`). */
+  bastionFront?: Act1FrontSaveState;
+  /** Optional Act 1 Bastión encounter pacing director state. */
+  bastionPacing?: EncounterPacingState;
+  /** Optional queued rolling encounter waves for large region fights (`horda_media` / `marea`). */
+  activeEncounterWaves?: {
+    kind: BastionEncounterKind;
+    remainingWaveSizes: number[];
+    compositionId: EncounterCompositionId;
+    owner?: FrontOwner;
+    isElite: boolean;
+    reinforcementThreshold: number;
+    spawnCooldownSec: number;
+  } | null;
+  /** Encounter kind resolved for the active Bastión sector (used by pacing & door cues). */
+  activeSectorEncounterKind?: BastionEncounterKind | null;
+  /** Deterministic ground decal seeds active in this sector ("Memoria del Barro"). */
+  activeSectorDecalSeeds?: number[];
 }
 
 export interface HudWorldRegionSnapshot {

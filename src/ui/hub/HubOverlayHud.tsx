@@ -12,7 +12,6 @@ import type { HubStationId } from '../../core/hub/cityHubState';
 import { countLoosePages, getOpeningPage } from '../../core/narrative/reyesNotebook';
 import { getNarrativeMemory } from '../../core/save/worldSaveStore';
 import { TACTICAL_CONTRACT_MAP } from '../../data/factionContracts';
-import { CRUCIBLE_REGION_1_ID, REGION_2_CODEX_UNLOCK_THRESHOLD, VOLTAIC_SANCTUM_2_ID } from '../../core/save/worldSaveTypes';
 import type { RunSavePreview } from '../../core/save/runSaveTypes';
 import { CharacterCustomizer } from '../CharacterCustomizer';
 import { ResumeRunBanner } from '../ResumeRunBanner';
@@ -28,7 +27,6 @@ interface HubOverlayHudProps {
   onOpenBlacksmith: () => void;
   onOpenBuildDrawer: () => void;
   onOpenCodex: () => void;
-  onOpenWorldMap?: () => void;
   onReturnToTitle: () => void;
   /** Lets the host hold radio transmissions while a Hub modal is open. */
   onModalOpenChange?: (open: boolean) => void;
@@ -42,7 +40,6 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
   onOpenBlacksmith,
   onOpenBuildDrawer,
   onOpenCodex,
-  onOpenWorldMap,
   onReturnToTitle,
   onModalOpenChange,
 }) => {
@@ -251,38 +248,6 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
               className="y2k-cut-sm min-h-[44px] px-2.5 py-1 bg-[#22170a]/95 border border-[#fde047] text-[#fde047] font-mono text-[11px] font-bold uppercase cursor-pointer"
             >
               ✦ Bendición
-            </button>
-          )}
-          {!hud.isRemoteClient && (
-            <button
-              type="button"
-              data-testid="hub-enter-outskirts-button"
-              onClick={() => controller.enterWorldRegion()}
-              className="y2k-cut-sm min-h-[44px] px-2.5 py-1 bg-[#141a29]/90 border border-[#38bdf8]/85 text-[#7dd3fc] font-mono text-[11px] font-bold uppercase cursor-pointer"
-            >
-              ⛰ Crisol R1
-            </button>
-          )}
-          {!hud.isRemoteClient &&
-            (hud.decisions?.worldBackbone?.conqueredRegions.includes(CRUCIBLE_REGION_1_ID) ||
-              (hud.decisions?.worldBackbone?.codexCount ?? 0) >= REGION_2_CODEX_UNLOCK_THRESHOLD) && (
-              <button
-                type="button"
-                data-testid="hub-enter-voltaic-r2-button"
-                onClick={() => controller.enterWorldRegion(VOLTAIC_SANCTUM_2_ID)}
-                className="y2k-cut-sm min-h-[44px] px-2.5 py-1 bg-[#11192f]/95 border border-[#c084fc]/85 text-[#e9d5ff] font-mono text-[11px] font-bold uppercase cursor-pointer"
-              >
-                ⚡ Sagrario R2
-              </button>
-            )}
-          {onOpenWorldMap && (
-            <button
-              type="button"
-              data-testid="hub-open-world-map-button"
-              onClick={onOpenWorldMap}
-              className="y2k-cut-sm min-h-[44px] px-2.5 py-1 bg-[#121625]/90 border border-[#fb923c]/85 text-[#fdba74] font-mono text-[11px] font-bold uppercase cursor-pointer"
-            >
-              🗺 Mapa R1
             </button>
           )}
           {hud.decisions?.worldBackbone?.crucibleEndgame && (

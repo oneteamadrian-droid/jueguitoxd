@@ -13,7 +13,7 @@ import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controller
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import { radioOnDefeat } from './controllerRadioComms';
 import { isBlockingSceneActive, isSceneActive, tickSceneForPhase } from './controllerScenes';
-import { stepWorldRegionInController } from './controllerWorldRegion';
+import { stepBastionDoorListen, stepWorldRegionInController } from './controllerWorldRegion';
 import { openDecisionSquadBreach, tickDecisionModalVote } from './controllerDecisions';
 import { shouldOpenSquadBreachDecision } from '../../systems/squadAllySystem';
 import { settleSquadAllyBandage } from '../../systems/squadAllyWounds';
@@ -329,9 +329,10 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
         ? Math.sin((1 - atmo.bossRevealTimer / ATMOSPHERE_CONFIG.bossRevealDurationSec) * Math.PI)
         : 0;
     const punchOffset = phase === 'playing' ? evaluateElasticPunchOffset(atmo, realDt) : 0;
+    const doorLean = phase === 'playing' ? stepBastionDoorListen(ctrl, realDt) : { x: 0, y: 0 };
     const camOut = ctrl.camera.updateCinematic({
-      targetX: camTarget.x,
-      targetY: camTarget.y,
+      targetX: camTarget.x + doorLean.x,
+      targetY: camTarget.y + doorLean.y,
       bossX: framingBoss?.x ?? null,
       bossY: framingBoss?.y ?? null,
       bossBlendWeight: phase === 'playing' ? atmo.bossBlend : 0,

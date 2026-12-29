@@ -10,6 +10,33 @@ import { WEAPON_META_MAP } from '../../data/weapons';
 import type { HudCrucibleEndgameSnapshot } from '../crucibleEndgameTypes';
 import type { WeaponId } from '../types';
 import { createDefaultNarrativeMemory, sanitizeNarrativeMemory, type NarrativeMemory } from '../narrative/narrativeMemory';
+import {
+  createEmptySectorSiegeScars,
+  FRONT_OWNERS,
+  isFrontOwner,
+  mergeSectorSiegeScars,
+  sanitizeAct1FrontSave,
+  sanitizeSectorSiegeScars,
+  sanitizeSiegeScarsMap,
+  type Act1FrontSaveState,
+  type FrontOwner,
+  type SectorSiegeScars,
+  type SiegeScarDeathMarker,
+} from './bastionSaveTypes';
+
+export {
+  createEmptySectorSiegeScars,
+  FRONT_OWNERS,
+  isFrontOwner,
+  mergeSectorSiegeScars,
+  sanitizeAct1FrontSave,
+  sanitizeSectorSiegeScars,
+  sanitizeSiegeScarsMap,
+  type Act1FrontSaveState,
+  type FrontOwner,
+  type SectorSiegeScars,
+  type SiegeScarDeathMarker,
+};
 
 export const WORLD_SAVE_SCHEMA_VERSION = 2 as const;
 export const WORLD_SAVE_STORAGE_KEY = 'jueguitoxd.worldProfile.v2' as const;
@@ -137,6 +164,10 @@ export interface WorldSaveV2 {
   unlockedAchievements?: string[];
   /** Optional cross-run narrative memory for the reactive radio (backward-compatible). */
   narrativeMemory?: NarrativeMemory;
+  /** Optional Act 1 Bastión dynamic front ownership & step counter (backward-compatible). */
+  act1Front?: Act1FrontSaveState;
+  /** Optional per-sector "Memoria del Barro" siege scars (backward-compatible). */
+  siegeScars?: Record<string, SectorSiegeScars>;
 }
 
 export interface HudWorldBackboneSnapshot {
@@ -210,6 +241,7 @@ export function createDefaultWorldSaveV2(nowMs = 0): WorldSaveV2 {
     onboardingDone: [],
     unlockedAchievements: [],
     narrativeMemory: createDefaultNarrativeMemory(),
+    siegeScars: {},
   };
 }
 
@@ -281,6 +313,8 @@ export function validateWorldSaveV2(raw: unknown): WorldSaveV2 | null {
       }
     }
   }
+  const act1Front = sanitizeAct1FrontSave(raw.act1Front);
+  const siegeScars = sanitizeSiegeScarsMap(raw.siegeScars);
   return {
     schemaVersion: WORLD_SAVE_SCHEMA_VERSION,
     savedAt: isFiniteNum(raw.savedAt) ? Math.max(0, Math.floor(raw.savedAt)) : 0,
@@ -306,5 +340,7 @@ export function validateWorldSaveV2(raw: unknown): WorldSaveV2 | null {
     onboardingDone: uniqueStrings(raw.onboardingDone),
     unlockedAchievements: uniqueStrings(raw.unlockedAchievements),
     narrativeMemory: sanitizeNarrativeMemory(raw.narrativeMemory),
+    ...(act1Front ? { act1Front } : {}),
+    siegeScars,
   };
 }

@@ -39,6 +39,8 @@ import {
   type SquadSatchelCharge,
 } from './squadAllyTypes';
 import { refillSquadAllyForRoom } from './squadAllyWounds';
+import { buildInitialOverwatchState, sanitizeOverwatchState } from './squadRosterSystem';
+export { chooseActiveSquadAlly, getAct1SquadRoster, getOverwatchSquadAllyId, isAllyInAct1Squad, type Act1SquadRosterSnapshot, type SquadPointChoiceResult } from './squadRosterSystem';
 import { isEnemyAutoTargetable, isEnemyPassiveDamageTarget } from './enemyTargetability';
 import { isTruceHeld } from './truceState';
 import { isHeavyTelegraphedEnemyProjectile } from './synergyDeployableNetwork';
@@ -119,6 +121,7 @@ export function sanitizeSquadAllyRunState(raw: unknown): SquadAllyRunState | nul
     assignedAllyId,
     activeAlly,
     wound,
+    ...sanitizeOverwatchState(r, assignedAllyId),
     pendingCharges: [],
     decision,
     decisionPromptPending: Boolean(r.decisionPromptPending) && decision === 'pending' && activeAlly !== null,
@@ -150,6 +153,7 @@ export function recruitAct1SquadAlly(
     assignedAllyId: chosenId,
     activeAlly: chosenId ? createSquadAllyEntity(chosenId, spawnX, spawnY) : null,
     wound: createSquadAllyWound(chosenId !== null && memory.bandagedAllies.includes(chosenId)),
+    ...buildInitialOverwatchState(chosenId, memory),
     pendingCharges: [],
     decision: 'pending',
     decisionPromptPending: false,

@@ -18,6 +18,7 @@ import { YHARA_TEXTS } from './yhara';
 import { ANUDADO_CALLOUTS } from './mareaRanks';
 import { DUEL_LINES } from './duelRoom';
 import { DIFFICULTY_MODE_LIST } from './difficultyModes';
+import { ACT1_FOOTLOCKER_STATIC_TEXTS } from './act1Footlocker';
 import { ACT1_STORY_PROMPTS, ACT1_STORY_TEXTS } from './act1StoryRooms';
 
 type Line = readonly [where: string, text: string];
@@ -51,6 +52,7 @@ const allText: Line[] = [
   ...strings('reyes_notebook', REYES_NOTEBOOK_PAGES),
   ...strings('yhara', YHARA_TEXTS),
   ...strings('difficulty_modes', DIFFICULTY_MODE_LIST),
+  ...strings('act1_footlocker', ACT1_FOOTLOCKER_STATIC_TEXTS),
 ];
 
 const GENDERED_ADDRESS = /bienvenid[oa]s?|(?<!\p{L})(?:sol[oa] tú|tú sol[oa]|ven(?:\.\.\.)? sol[oa])(?!\p{L})/iu;

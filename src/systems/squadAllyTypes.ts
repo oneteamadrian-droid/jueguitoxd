@@ -67,6 +67,10 @@ export interface SquadAllyRunState {
   /** Null once sacrificed or retired. */
   activeAlly: SquadAllyEntity | null;
   wound: SquadAllyWound;
+  /** Surviving Act 1 squadmate holding the refuge/overwatch while `assignedAllyId` walks point. */
+  overwatchAllyId?: SquadAllyId | null;
+  /** Independent wound/retire/bandage state for the non-point (overwatch) ally. */
+  overwatchWound?: SquadAllyWound;
   pendingCharges: SquadSatchelCharge[];
   decision: SquadBreachDecisionOutcome;
   decisionPromptPending: boolean;

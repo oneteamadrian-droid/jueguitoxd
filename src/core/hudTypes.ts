@@ -127,6 +127,8 @@ export interface HudSnapshot {
   pet: PetHudInfo | null;
   nearBonusAltar: boolean;
   nearGashapon: boolean;
+  /** True when the sanctuary dispenser is Act 1's diegetic locked supply footlocker. */
+  act1Footlocker?: boolean;
   gashaponCost: number;
   gashaponUsesLeft: number;
   nearChallengeObelisk: boolean;

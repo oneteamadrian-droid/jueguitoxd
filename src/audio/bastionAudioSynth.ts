@@ -335,3 +335,29 @@ export function playMedkitChannelCue(ctx: AudioContext | null, dest: AudioNode |
   scheduleTone(ctx, dest, start + 0.29, 0.07, 'sine', 152, 74, 0.044);
   return true;
 }
+
+export type DoorAmbienceCueKind = 'dry_dead_air' | 'warm_hum' | 'lamp_double_beat';
+
+/** Subtle diegetic "Oído en la Puerta" cues synthesized behind a sealed bulkhead. */
+export function playDoorAmbienceCue(
+  ctx: AudioContext | null,
+  dest: AudioNode | null,
+  now: number,
+  kind: DoorAmbienceCueKind,
+): boolean {
+  if (!ctx || !dest || ctx.state !== 'running') return false;
+  const start = Number.isFinite(now) ? now : ctx.currentTime;
+  if (kind === 'dry_dead_air') {
+    connectNoiseBurst(ctx, dest, start, 0.55, 0.18, 0.018, 'highpass', 1850, 0.9);
+    return true;
+  }
+  if (kind === 'warm_hum') {
+    scheduleTone(ctx, dest, start, 0.65, 'sine', 100, 100, 0.032);
+    scheduleTone(ctx, dest, start + 0.03, 0.58, 'triangle', 200, 198, 0.014);
+    return true;
+  }
+  // lamp_double_beat: two quiet sodium ballast flickers paired with reversed rain behind a Rift bulkhead
+  scheduleTone(ctx, dest, start, 0.055, 'sawtooth', 120, 112, 0.026);
+  scheduleTone(ctx, dest, start + 0.24, 0.055, 'sawtooth', 118, 108, 0.024);
+  return true;
+}

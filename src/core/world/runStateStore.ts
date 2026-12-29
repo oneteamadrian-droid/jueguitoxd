@@ -93,6 +93,8 @@ export interface RunStateStore {
   risingCorpses: RisingCorpse[];
   /** Kael already warned about the Rift in this run. */
   riftWarningSent: boolean;
+  /** Pre-warning flag for Rift presence (reversed rain, lamp double-beat, hushed radio). */
+  riftPreWarning: boolean;
   stageGraph: StageGraph | null;
   roomStatesByNodeId: Record<string, PersistedStageRoomState>;
   worldRegion: WorldRegionRuntimeState | null;
@@ -184,6 +186,7 @@ export function createRunStateStore(): RunStateStore {
     deathEchoes: [],
     risingCorpses: [],
     riftWarningSent: false,
+    riftPreWarning: false,
     stageGraph: null,
     roomStatesByNodeId: {},
     worldRegion: null,
@@ -229,6 +232,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.deathEchoes = [];
   store.risingCorpses = [];
   store.riftWarningSent = false;
+  store.riftPreWarning = false;
   store.stageGraph = null;
   store.roomStatesByNodeId = {};
   store.worldRegion = null;

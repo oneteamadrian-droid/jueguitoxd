@@ -21,6 +21,7 @@ import {
 } from './controller/controllerBootstrap';
 import * as coopClient from './controller/controllerCoopClient';
 import { bindReactiveCombatAudioEvents } from './controller/controllerAtmosphereBridge';
+import { bindWeaponMemoryEvents } from './controller/controllerWeaponMemoryBridge';
 import * as feedback from './controller/controllerFeedback';
 import { GameControllerBase } from './controller/GameControllerBase';
 import * as hubActions from './controller/controllerHubActions';
@@ -33,6 +34,9 @@ import * as worldRegionActions from './controller/controllerWorldRegion';
 import { dispatchDecisionAction, type DecisionActionPayload } from './controller/controllerDecisions';
 import { emitHudNow } from './controller/controllerState';
 import { interactWithStoryRoom } from '../systems/storyRoomSystem';
+import { chooseActiveSquadAlly, type SquadPointChoiceResult } from '../systems/squadRosterSystem';
+import { describeWeaponMemory } from '../systems/weaponMemorySystem';
+import type { SquadAllyId } from '../data/squadAllies';
 import type { CampaignSlotId, CampaignSlotSummary } from './save/campaignSlots';
 import type { RunSavePreview } from './save/runSaveTypes';
 
@@ -59,6 +63,7 @@ export class GameController extends GameControllerBase {
 
     feedback.bindAudioAndJuiceEvents(this, this.state);
     bindReactiveCombatAudioEvents(this);
+    bindWeaponMemoryEvents(this);
     radio.bindRadioCommEvents(this, this.state);
     saveActions.bindRunSaveEvents(this, this.state);
     saveActions.syncControllerProfileFromRpg(this, this.state);
@@ -367,5 +372,15 @@ export class GameController extends GameControllerBase {
 
   public handleDecisionAction(action: DecisionActionPayload): { ok: boolean; message?: string } {
     return dispatchDecisionAction(this, this.state, action);
+  }
+
+  public chooseActiveSquadAlly(allyId: SquadAllyId): SquadPointChoiceResult {
+    const res = chooseActiveSquadAlly(this.world, allyId);
+    if (res.ok) emitHudNow(this, this.state);
+    return res;
+  }
+
+  public describeWeaponMemory(weaponId: WeaponId): readonly string[] {
+    return describeWeaponMemory(weaponId);
   }
 }

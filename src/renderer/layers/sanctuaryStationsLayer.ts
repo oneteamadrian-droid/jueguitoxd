@@ -1,4 +1,7 @@
 import type { World } from '../../core/World';
+import { isAct1SupplyFootlocker } from '../../core/world/act1SupplyFootlocker';
+import { ACT1_FOOTLOCKER_TEXTS } from '../../data/act1Footlocker';
+import { ACT1_LAMP_AMBER_HEX, FIGURE_HEX, LOCKER_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
 import { drawContactShadow, INK } from './drawUtils';
 import { drawCrosshairBrackets, drawRitualSigil } from './sigilArt';
 
@@ -13,6 +16,71 @@ const GASHAPON_CAPSULES = [
   { x: 7, y: -26, c: '#2ea893' },
 ] as const;
 
+function drawAct1SupplyFootlocker(
+  ctx: CanvasRenderingContext2D,
+  world: World,
+  pulseClock: number,
+): void {
+  const g = world.room.gashapon;
+  if (!g) return;
+  const shakeX = g.shakeTimer > 0 ? Math.sin(pulseClock * 55) * 3 : 0;
+  const near = world.isNearGashapon();
+  const empty = g.exploded || g.usesLeft <= 0;
+
+  ctx.save();
+  ctx.translate(g.x + shakeX, g.y);
+
+  drawContactShadow(ctx, 0, 20, 36, 12, 0.72);
+
+  if (near && !empty) {
+    drawCrosshairBrackets(ctx, 0, -4, 40, ACT1_LAMP_AMBER_HEX, 1.5);
+  }
+
+  // Heavy military steel supply footlocker body
+  ctx.fillStyle = LOCKER_HEX.body;
+  ctx.fillRect(-28, -14, 56, 32);
+  ctx.fillStyle = LOCKER_HEX.shelf;
+  ctx.fillRect(-28, 10, 56, 8);
+  ctx.fillStyle = STATION_SPEC;
+  ctx.fillRect(-27, -13, 54, 1.5);
+  ctx.strokeStyle = STATION_EDGE;
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(-28, -14, 56, 32);
+
+  // Lid & horizontal reinforcement straps
+  ctx.fillStyle = LOCKER_HEX.door;
+  ctx.fillRect(-29, -24, 58, 12);
+  ctx.strokeRect(-29, -24, 58, 12);
+  ctx.fillStyle = FIGURE_HEX.noiseSteelDark;
+  ctx.fillRect(-22, -24, 6, 42);
+  ctx.fillRect(16, -24, 6, 42);
+
+  // Lock clasp & field seal
+  ctx.fillStyle = empty ? FIGURE_HEX.noiseSteel : ACT1_LAMP_AMBER_HEX;
+  ctx.fillRect(-6, -15, 12, 11);
+  ctx.strokeRect(-6, -15, 12, 11);
+  ctx.fillStyle = FIGURE_HEX.ink;
+  ctx.fillRect(-2, -11, 4, 4);
+
+  const inActiveChallenge = world.room.challengeObelisk?.state === 'active';
+  if (!inActiveChallenge || near) {
+    ctx.font = '700 11px "JetBrains Mono", ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4;
+    ctx.fillStyle = empty ? FIGURE_HEX.noiseRim : near ? UI_ROLE_HEX : ACT1_LAMP_AMBER_HEX;
+    const label = empty
+      ? ACT1_FOOTLOCKER_TEXTS.canvasEmpty
+      : near
+        ? `[E] ${ACT1_FOOTLOCKER_TEXTS.canvasTag} · ${g.cost} AU (${g.usesLeft})`
+        : `${ACT1_FOOTLOCKER_TEXTS.canvasTag} · ${g.cost} AU`;
+    ctx.strokeText(label, 0, -36);
+    ctx.fillText(label, 0, -36);
+  }
+
+  ctx.restore();
+}
+
 export function drawGashaponMachine(
   ctx: CanvasRenderingContext2D,
   world: World,
@@ -20,6 +88,10 @@ export function drawGashaponMachine(
 ): void {
   const g = world.room.gashapon;
   if (!g) return;
+  if (isAct1SupplyFootlocker(world)) {
+    drawAct1SupplyFootlocker(ctx, world, pulseClock);
+    return;
+  }
   const shakeX = g.shakeTimer > 0 ? Math.sin(pulseClock * 65) * 4 : 0;
   const near = world.isNearGashapon();
 

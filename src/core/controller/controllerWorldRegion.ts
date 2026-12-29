@@ -5,10 +5,29 @@
  * - [E] interactions (ShortcutSwitch, expedition_portal, shrine, camp_forge, npc_hub).
  */
 import type { GameController } from '../GameController';
+import type { Vec2 } from '../types';
+import type { World } from '../World';
+import { getCampaignActById, type CampaignActId, type CampaignRouteStyleId } from '../../data/campaignActs';
+import {
+  BASTION_REGION_ID,
+  isBastionRefugeSector,
+  setBastionActiveRegionOverride,
+} from '../worldRegion/bastionAct1Loader';
 import { CRUCIBLE_REGION_1_ID, getWorldRegionById } from '../worldRegion/ldtkLoader';
 import { preloadRegion } from '../worldRegion/regionRegistry';
+import { clearCityHubState } from '../hub/cityHubState';
+import { beginWorldCampaignExpedition } from '../rpg/campaignAndContracts';
 import { setPlatformRichPresence } from '../platform/platformBridge';
 import { validateHostAuthority } from '../../engine/net/netSecurityGuard';
+import { applyBastionRefugeEntry } from '../../systems/bastionRefugeSystem';
+import { resolveBastionRegionForRun } from '../../systems/bastionVariableStretches';
+import {
+  createDoorListenRuntimeState,
+  stepDoorListenSystem,
+  type DoorListenRuntimeState,
+  type DoorListenSource,
+} from '../../systems/doorListenSystem';
+import { getBastionSectorFrontDef, getBastionSectorOwner } from '../../systems/frontStateSystem';
 import {
   enterWorldRegion,
   interactWorldRegionNearby,
@@ -27,8 +46,9 @@ import {
   openDecisionShrine,
   openDecisionWaypoint,
 } from './controllerDecisions';
-import { activateWorldWaypoint } from '../save/worldSaveStore';
+import { activateWorldWaypoint, getNarrativeMemory } from '../save/worldSaveStore';
 import { radioOnRunStart } from './controllerRadioComms';
+import { sceneOnExpeditionStart } from './controllerScenes';
 import {
   blurActiveElement,
   emitHudNow,
@@ -36,6 +56,30 @@ import {
   snapCameraToLocal,
   type ControllerState,
 } from './controllerState';
+
+/**
+ * Launches Act 1 ("Bastión Quebrado") directly into the connected LDtk region instead of the
+ * legacy 5x5 stage grid, applying deterministic run-seeded corridor stretches.
+ */
+export function enterBastionCampaignFromHub(
+  ctrl: GameController,
+  state: ControllerState,
+  actId: CampaignActId,
+  routeStyle: CampaignRouteStyleId,
+): void {
+  if (!validateHostAuthority(ctrl.world.netRole, 'sector_gate_transition').allowed) return;
+  const act = getCampaignActById(actId);
+  clearCityHubState(ctrl.world);
+  beginWorldCampaignExpedition(ctrl.world, act.id, routeStyle);
+  ctrl.world.route.biomeOverrideIndex = act.biomeIndex;
+  ctrl.world.resetRun(ctrl.world.seed, false, 1, false, undefined, false);
+  ctrl.world.route.biomeOverrideIndex = act.biomeIndex;
+  ctrl.world.runtime.activeIncursionProfile = null;
+  const frontStep = getNarrativeMemory().runsCompleted;
+  setBastionActiveRegionOverride(resolveBastionRegionForRun(ctrl.world.seed, frontStep));
+  enterWorldRegionInController(ctrl, state, BASTION_REGION_ID);
+  sceneOnExpeditionStart(ctrl, state);
+}
 
 /** Enters a semi-open LDtk region directly from the City-Hub (Solo or Co-op Host). */
 export function enterWorldRegionInController(
@@ -59,6 +103,10 @@ export function enterWorldRegionInController(
   const wrState = enterWorldRegion(ctrl.world, regionId, sectorId, spawnId);
   const region = getWorldRegionById(wrState.regionId);
   const sector = region?.sectorById[wrState.activeSectorId];
+  if (wrState.regionId === BASTION_REGION_ID && isBastionRefugeSector(wrState.activeSectorId)) {
+    const refuge = applyBastionRefugeEntry(ctrl.world, wrState.activeSectorId, { session: state.session });
+    if (refuge.autosavedRun) state.roomEntryCheckpoint = null;
+  }
   checkpointRoomEntry(ctrl, state);
   ctrl.world.modalOwnerSlot = ctrl.world.localSlot;
   ctrl.renderer.clearRoomCaches();
@@ -66,7 +114,7 @@ export function enterWorldRegionInController(
   if (ctrl.world.netRole === 'host') coopAfterRunStart(ctrl, state);
 
   ctrl.fsm.forceSet('playing');
-  preloadRegion(wrState.regionId);
+  if (wrState.regionId !== BASTION_REGION_ID) preloadRegion(wrState.regionId);
   setPlatformRichPresence({
     regionId: wrState.regionId,
     sectorId: wrState.activeSectorId,
@@ -106,6 +154,16 @@ export function stepWorldRegionInController(
     snapCameraToLocal(ctrl);
     ctrl.input.clearAll();
     ctrl.loop.resetAccumulator();
+    const activeRegionId = ctrl.world.runtime.worldRegion?.regionId;
+    if (activeRegionId === BASTION_REGION_ID && isBastionRefugeSector(res.transitionedToSectorId)) {
+      const refuge = applyBastionRefugeEntry(ctrl.world, res.transitionedToSectorId, { session: state.session });
+      notify(
+        state,
+        refuge.ammoHint
+          ? `✦ ${nextSector?.name ?? 'Refugio'} · Guardado automático · ${refuge.ammoHint}`
+          : `✦ ${nextSector?.name ?? 'Refugio'} · Guardado automático`,
+      );
+    }
     checkpointRoomEntry(ctrl, state);
     syncSoundtrack(ctrl);
     emitHudNow(ctrl, state);
@@ -136,7 +194,9 @@ export function interactWorldRegionInController(
   if (res.kind === 'shortcut_unlocked') {
     ctrl.audio.playSynergyActivated();
     checkpointCalmRoom(ctrl, state);
-    notify(state, '✦ Atajo permanente abierto · Portón Oeste desbloqueado');
+    const wr = ctrl.world.runtime.worldRegion;
+    const swDef = wr ? getWorldRegionById(wr.regionId)?.sectorById[wr.activeSectorId]?.switches.find((s) => s.shortcutId === res.shortcutId) : null;
+    notify(state, swDef ? `✦ Atajo permanente abierto · ${swDef.label}` : '✦ Atajo permanente abierto · Portón Oeste desbloqueado');
     emitHudNow(ctrl, state);
     return true;
   }
@@ -192,4 +252,56 @@ export function interactWorldRegionInController(
     return true;
   }
   return false;
+}
+
+const doorListenByWorld = new WeakMap<World, DoorListenRuntimeState>();
+
+function ensureDoorListenState(world: World): DoorListenRuntimeState {
+  let state = doorListenByWorld.get(world);
+  if (!state) {
+    state = createDoorListenRuntimeState();
+    doorListenByWorld.set(world, state);
+  }
+  return state;
+}
+
+/**
+ * Steps "Oído en la Puerta" for the active Bastión sector: emits subtle diegetic audio cues
+ * and returns the gentle camera lean toward the nearest sealed bulkhead (zero minimap spoilers).
+ */
+export function stepBastionDoorListen(ctrl: GameController, dt: number): Readonly<Vec2> {
+  const listen = ensureDoorListenState(ctrl.world);
+  const wr = ctrl.world.runtime.worldRegion;
+  if (!ctrl.fsm.is('playing') || !wr || wr.regionId !== BASTION_REGION_ID) {
+    stepDoorListenSystem(listen, { x: 0, y: 0 }, [], dt, null);
+    return listen.cameraLean;
+  }
+  const sector = getWorldRegionById(wr.regionId)?.sectorById[wr.activeSectorId];
+  if (!sector || sector.gates.length === 0) {
+    stepDoorListenSystem(listen, { x: 0, y: 0 }, [], dt, null);
+    return listen.cameraLean;
+  }
+  const doors: DoorListenSource[] = sector.gates.map((gate) => {
+    const targetDef = getBastionSectorFrontDef(gate.targetSectorId);
+    const targetOwner = getBastionSectorOwner(wr.bastionFront, gate.targetSectorId);
+    const sectorKind =
+      targetDef?.role === 'refuge'
+        ? 'refuge'
+        : targetDef?.isBossSector
+          ? 'boss'
+          : targetDef?.isQuietSlot
+            ? 'historia'
+            : 'combat';
+    return {
+      id: `${sector.id}->${gate.targetSectorId}:${gate.id}`,
+      sectorKind,
+      owner: targetOwner,
+      x: gate.x + gate.width * 0.5,
+      y: gate.y + gate.height * 0.5,
+      sealed: true,
+    };
+  });
+  const me = ctrl.world.getLocalPlayer();
+  stepDoorListenSystem(listen, { x: me.x, y: me.y }, doors, dt, ctrl.audio);
+  return listen.cameraLean;
 }

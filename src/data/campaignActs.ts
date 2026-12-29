@@ -83,6 +83,7 @@ export interface CampaignActDef {
   readonly factionConflict: string;
   readonly worldUnlocksOnClear: readonly string[];
   readonly crossroadsId: string;
+  readonly worldRegionId?: string;
   readonly hostile: CampaignActHostileProfile;
   readonly mapCoords: { readonly x: number; readonly y: number }; // 0..100 normalized global map coords
 }
@@ -263,6 +264,7 @@ export const CAMPAIGN_ACTS: readonly CampaignActDef[] = [
     factionConflict: 'La Forja Férrea exige recuperar los hornos del Bastión antes que los Carroñeros los desguacen.',
     worldUnlocksOnClear: ['hub_tier_1', 'npc_orin_map_expansion', 'act_2_unlocked', 'trophy_iron_warden'],
     crossroadsId: 'crossroads_act_1',
+    worldRegionId: 'bastionAct1',
     hostile: {
       enemyHpMult: 1.04,
       bonusAttackTokens: 1,

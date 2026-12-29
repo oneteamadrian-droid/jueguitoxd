@@ -36,7 +36,7 @@ import {
 } from './act1RoomsPersistence';
 import { hasBeatingCorpses } from './corpseRising';
 import { ensureEchoNamesRunState } from './echoNamesSystem';
-import { getActiveSquadAllyId } from './squadAllySystem';
+import { isAllyInAct1Squad } from './squadRosterSystem';
 
 export {
   createAct1RoomsRunState,
@@ -160,7 +160,7 @@ export function onAct1CombatRoomSpawned(world: World, storage?: RunSaveStorageLi
     world.bus.emit('act1RoomCue', { cue: st.brunIsReal ? 'act1_brun_call' : 'act1_brun_call_lure' });
   }
   const wantsLetter = (!st.letterDropped || st.legacyLetterRetry) && stage >= 2;
-  if (wantsLetter && getActiveSquadAllyId(world) === 'ilsa' && !facts.includes('act1.ilsa.letter.read')) {
+  if (wantsLetter && isAllyInAct1Squad(world, 'ilsa', storage) && !facts.includes('act1.ilsa.letter.read')) {
     st.letterDropped = true;
     st.legacyLetterRetry = false;
     props.push(placeSafeProp(world, 'ilsa_letter', w * 0.42, h * 0.62, 20));
