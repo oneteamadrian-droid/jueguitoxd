@@ -82,7 +82,7 @@ export default function App() {
         e.preventDefault();
         e.stopImmediatePropagation();
         setShowBlacksmith(false);
-      } else if (e.code === 'Tab' && canInspect) {
+      } else if (e.code === 'Tab' && canInspect && phase !== 'hub') {
         e.preventDefault();
         setShowRouteMap(false);
         setShowWorldMap(false);

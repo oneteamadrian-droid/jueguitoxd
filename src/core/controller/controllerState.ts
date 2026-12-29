@@ -1,6 +1,6 @@
 import type { RadioCommDef } from '../../data/radioCommsCatalog';
 import type { GameController } from '../GameController';
-import type { HubStationId } from '../hub/cityHubState';
+import type { HubStationId, AmarraStationInteractionResult } from '../hub/cityHubState';
 import type { RunStateMachine } from '../RunStateMachine';
 import type { World } from '../World';
 import type { AudioEngine } from '../../engine/AudioEngine';
@@ -14,7 +14,8 @@ export type MpNotice =
   | { kind: 'radio'; comm: RadioCommDef }
   | { kind: 'radio_knock'; commId: string }
   | { kind: 'radio_flush' }
-  | { kind: 'hub_station'; station: HubStationId };
+  | { kind: 'hub_station'; station: HubStationId }
+  | { kind: 'amarra_beat'; beat: AmarraStationInteractionResult };
 import { ClientMirrorState } from '../netSnapshot';
 import { applyRun, dailyKey, dailySeed, loadProfile, saveProfile, type Profile } from '../profile';
 import type { HudSnapshot, NetFxEvent, NetWorldSnapshot, RoomLayout } from '../types';
@@ -184,7 +185,7 @@ export function buildHudKey(snap: HudSnapshot): string {
     ? `${Math.round(snap.netTelemetry.rttMs / 2)}:${Math.round(snap.netTelemetry.jitterMs / 2)}:${snap.netTelemetry.quality}:${snap.netReconnect ? `${snap.netReconnect.attempt}:${snap.netReconnect.remainingSec}` : 'ok'}`
     : 'solo';
   const hubKey = snap.hub
-    ? `${snap.hub.selectedActId}:${snap.hub.selectedRouteStyle}:${snap.hub.nearStation?.id ?? 'none'}:${snap.hub.dummy.mode}:${snap.hub.dummy.dps}:${snap.hub.dummy.lastHit}:${snap.hub.dummy.shield}:${snap.hub.dummy.activeStatuses.join(',')}:${snap.hub.portal.readySlots.join(',')}:${snap.hub.portal.countdownSec}:${snap.hub.activeContractsCount}:${snap.hub.claimableContractsCount}:${snap.hub.pendingCrossroadsActId ?? 'none'}`
+    ? `${snap.hub.selectedActId}:${snap.hub.selectedRouteStyle}:${snap.hub.nearStation?.id ?? 'none'}:${snap.hub.dummy.mode}:${snap.hub.dummy.dps}:${snap.hub.dummy.lastHit}:${snap.hub.dummy.shield}:${snap.hub.dummy.activeStatuses.join(',')}:${snap.hub.portal.readySlots.join(',')}:${snap.hub.portal.countdownSec}:${snap.hub.activeContractsCount}:${snap.hub.claimableContractsCount}:${snap.hub.pendingCrossroadsActId ?? 'none'}:${snap.hub.bed7Active ? 1 : 0}:${snap.hub.brunState}:${snap.hub.activeRouteId ?? 'none'}:${snap.hub.hasReyesNotebook ? 1 : 0}`
     : 'nohub';
   const stageKey = snap.stageMinimap
     ? `${snap.stageMinimap.actId}:${snap.stageMinimap.stageIndex}:${snap.stageMinimap.currentNodeId}:${snap.stageMinimap.clearedCount}:${snap.stageMinimap.stageExitUnlocked ? 1 : 0}`

@@ -8,7 +8,13 @@ import type { CampaignActId, CampaignRouteStyleId } from '../data/campaignActs';
 import type { DifficultyModeId } from '../data/difficultyModes';
 import type { HitstopScale, ShakeScale } from '../data/feel';
 import type { BloomQuality, GraphicsQualitySetting } from '../data/visualPalette';
-import type { HubStationId, TrainingDummyMode } from './hub/cityHubState';
+import type {
+  AmarraLivingStationId,
+  AmarraRouteId,
+  AmarraStationInteractionResult,
+  HubStationId,
+  TrainingDummyMode,
+} from './hub/cityHubState';
 import { bindCampaignCombatTracker } from './rpg/campaignAndContracts';
 import type { Profile } from './profile';
 import type { RendererBackendId, RendererSelectionResult } from '../renderer/rendererContract';
@@ -327,6 +333,16 @@ export class GameController extends GameControllerBase {
     return hubActions.interactHubStation(this, this.state, explicitStation);
   }
 
+  public interactAmarraStation(stationId: AmarraLivingStationId): AmarraStationInteractionResult | null {
+    return hubActions.interactAmarraLivingStationAction(this, this.state, stationId);
+  }
+
+  public selectAmarraCampaignRoute(routeId: AmarraRouteId): { ok: boolean; label?: string; reason?: string } {
+    return hubActions.selectAmarraCampaignRouteAction(this, this.state, routeId);
+  }
+
+  public getReyesNotebookOpeningPage(): number { return hubActions.getReyesNotebookOpeningPageAction(); }
+  public getReyesNotebookPageCount(): number { return hubActions.getReyesNotebookPageCountAction(); }
   public readReyesNotebookPage(index: number): void { hubActions.readReyesNotebookPageAction(this, index); }
   public correctReyesReport(): boolean { return hubActions.correctReyesReportAction(this); }
 

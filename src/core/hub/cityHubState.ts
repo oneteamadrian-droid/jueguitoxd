@@ -16,16 +16,15 @@ import { getUnlockedHubNpcs, computeHubEvolutionTier, getCampaignState, resolveH
 import type { EnemyEntity, ObstacleRect, RpgProfileV4Like, Vec2 } from './hubInternalTypes';
 import type { RpgProfileV4 } from '../../data/rpgCore';
 import type { World } from '../World';
+import { AMARRA_LIVING_STATIONS, INFIRMARY_STATION, SQUARE_KIDS_STATION, type AmarraBrunDeskMode, type AmarraRouteId } from './amarraLivingStations';
+
+export { AMARRA_LIVING_STATIONS, AMARRA_ROUTE_LABELS, BRUN_DESK_STATION, INFIRMARY_STATION, SQUARE_KIDS_STATION, getAmarraLivingHooks, registerAmarraLivingHooks, resetAmarraLivingHooksForTest } from './amarraLivingStations';
+export type { AmarraBrunDeskMode, AmarraLivingBridgeState, AmarraLivingHubHooks, AmarraLivingStationId, AmarraRouteId, AmarraStationInteractionResult } from './amarraLivingStations';
 
 export type HubStationId =
-  | 'blacksmith_forge'
-  | 'contract_board'
-  | 'cartographer_table'
-  | 'training_dummy'
-  | 'expedition_portal'
-  | 'name_wall'
-  | 'locker'
-  | 'reyes_notebook';
+  | 'blacksmith_forge' | 'contract_board' | 'cartographer_table' | 'training_dummy'
+  | 'expedition_portal' | 'name_wall' | 'locker' | 'reyes_notebook'
+  | 'infirmary' | 'brun_desk' | 'square_kids';
 
 export type TrainingDummyMode = 'normal' | 'armored' | 'boss';
 
@@ -160,6 +159,12 @@ export interface HudCityHubSnapshot {
   activeContractsCount: number;
   claimableContractsCount: number;
   pendingCrossroadsActId: string | null;
+  hasReyesNotebook: boolean;
+  bed7Active: boolean;
+  brunState: AmarraBrunDeskMode;
+  activeRouteId: AmarraRouteId | null;
+  activeRouteLabel: string | null;
+  expeditionsLogged: number;
 }
 
 export interface CityHubState {
@@ -170,6 +175,11 @@ export interface CityHubState {
   readonly stations: readonly HubStationDef[];
   /** Only while it hangs there, for whoever can read it. Out of `stations`: those have a floor mark and a solid body. */
   notebook: HubStationDef | null;
+  /** Grounded living Amarra spots (infirmary, Brun's desk when saved, kids square). Kept out of solid pedestal `stations`. */
+  livingStations: HubStationDef[];
+  bed7Active: boolean;
+  brunState: AmarraBrunDeskMode;
+  activeRouteId: AmarraRouteId | null;
   readonly obstacles: readonly ObstacleRect[];
   readonly lights: readonly HubLightAnchor[];
   clock: number;
@@ -236,7 +246,7 @@ export const CITY_HUB_STATIONS: readonly HubStationDef[] = [
     name: 'Tablón de Contratos',
     shortLabel: 'CONTRATOS',
     actionHint: 'Facciones y contratos tácticos',
-    glyph: '📜',
+    glyph: '▤',
     accentColor: '#c9973e',
     x: 325,
     y: 620,
@@ -248,7 +258,7 @@ export const CITY_HUB_STATIONS: readonly HubStationDef[] = [
     name: 'Mesa del Cartógrafo',
     shortLabel: 'MAPA',
     actionHint: 'Mapa de Campaña (5 Actos) y Rutas',
-    glyph: '🧭',
+    glyph: '◇',
     accentColor: '#2ea893',
     x: 995,
     y: 620,
@@ -296,7 +306,7 @@ export const REYES_NOTEBOOK_STATION: HubStationDef = {
 };
 
 export const CITY_HUB_STATION_MAP: Readonly<Record<HubStationId, HubStationDef>> = Object.fromEntries(
-  [...CITY_HUB_STATIONS, REYES_NOTEBOOK_STATION].map((s) => [s.id, s]),
+  [...CITY_HUB_STATIONS, REYES_NOTEBOOK_STATION, ...AMARRA_LIVING_STATIONS].map((s) => [s.id, s]),
 ) as Record<HubStationId, HubStationDef>;
 
 const CITY_HUB_OBSTACLES: readonly ObstacleRect[] = [
@@ -388,6 +398,10 @@ export function createCityHubState(profile: RpgProfileV4): CityHubState {
     spawnPoint: { x: CITY_HUB_DIMS.spawnX, y: CITY_HUB_DIMS.spawnY },
     stations: CITY_HUB_STATIONS,
     notebook: null,
+    livingStations: [INFIRMARY_STATION, SQUARE_KIDS_STATION],
+    bed7Active: false,
+    brunState: 'absent',
+    activeRouteId: null,
     obstacles: CITY_HUB_OBSTACLES,
     lights: CITY_HUB_LIGHTS,
     clock: 0,

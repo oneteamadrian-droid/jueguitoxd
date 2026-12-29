@@ -95,7 +95,7 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
       : modal === 'contracts'
         ? 'ALIANZAS Y CONTRATOS TÁCTICOS // SIN RELLENO NUMÉRICO'
         : modal === 'name_wall'
-          ? 'PIEDRA DE LA CIUDADELA // SIN OLVIDO'
+          ? 'PIEDRA DE AMARRA // SIN OLVIDO'
           : modal === 'locker'
             ? 'QUIÉN SALE, Y CON QUÉ'
             : modal === 'notebook'
@@ -108,7 +108,7 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-40 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#060609]/92 y2k-scanlines"
+      className="fixed inset-0 z-40 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#07090d]/92"
     >
       <div
         onClick={(e) => {
@@ -116,7 +116,7 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
         }}
         className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start"
       >
-        <div className={`y2k-frame y2k-frame-reticle w-full ${modal === 'notebook' ? 'max-w-2xl' : 'max-w-5xl'} p-4 sm:p-5 my-auto shrink-0 border-[#c9973e]`}>
+        <div className={`w-full ${modal === 'notebook' ? 'max-w-2xl' : 'max-w-5xl'} bg-[#101318] border border-[#3a414f] border-t-2 border-t-[#e09f3e] p-4 sm:p-5 my-auto shrink-0`}>
           <div className="flex items-start justify-between gap-3 mb-3">
             <div className="min-w-0">
               <div className="y2k-label text-[10px] font-bold text-[#c9973e] truncate">{eyebrow}</div>

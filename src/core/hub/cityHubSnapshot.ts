@@ -5,6 +5,7 @@ import { getCampaignActById, type CampaignRouteStyleId } from '../../data/campai
 import { isRetiredCrossroadsActId } from '../../data/campaignWorldLore';
 import type { World } from '../World';
 import {
+  AMARRA_ROUTE_LABELS,
   CITY_HUB_STATION_MAP,
   createCityHubState,
   getCityHubState,
@@ -84,7 +85,9 @@ export function buildHudCityHubSnapshot(world: World): HudCityHubSnapshot | unde
           actionHint:
             nearDef.id === 'expedition_portal'
               ? `Cruzar hacia Acto ${act.roman}: ${act.name}`
-              : nearDef.actionHint,
+              : nearDef.id === 'infirmary' && hub.bed7Active
+                ? 'Examinar la cama siete'
+                : nearDef.actionHint,
           glyph: nearDef.glyph,
           accentColor: nearDef.id === 'expedition_portal' ? act.accentColor : nearDef.accentColor,
         }
@@ -114,5 +117,11 @@ export function buildHudCityHubSnapshot(world: World): HudCityHubSnapshot | unde
     activeContractsCount: activeContracts.length,
     claimableContractsCount: claimable,
     pendingCrossroadsActId,
+    hasReyesNotebook: hub.notebook !== null,
+    bed7Active: hub.bed7Active,
+    brunState: hub.brunState,
+    activeRouteId: hub.activeRouteId,
+    activeRouteLabel: hub.activeRouteId ? AMARRA_ROUTE_LABELS[hub.activeRouteId] : null,
+    expeditionsLogged: world.rpgProfile.campaignState?.expeditionLog?.length ?? 0,
   };
 }

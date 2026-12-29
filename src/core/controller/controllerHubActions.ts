@@ -14,8 +14,24 @@ import {
   launchExpeditionFromCityHub,
   toggleHubPortalReady,
 } from '../hub/cityHubSimulation';
+import {
+  AMARRA_ROUTE_LABELS,
+  evaluateAmarraLivingSpots,
+  getAmarraLivingHooks,
+  resolveAmarraStationInteraction,
+  type AmarraLivingStationId,
+  type AmarraRouteId,
+  type AmarraStationInteractionResult,
+} from '../hub/amarraLivingStations';
 import { getCityHubState, type HubStationId, type TrainingDummyMode } from '../hub/cityHubState';
-import { correctReport, noteNotebookOuting, readNotebookPage } from '../narrative/reyesNotebook';
+import {
+  correctReport,
+  countLoosePages,
+  getOpeningPage,
+  noteNotebookOuting,
+  readNotebookPage,
+} from '../narrative/reyesNotebook';
+import { getNarrativeMemory } from '../save/worldSaveStore';
 import {
   abandonContract,
   acceptContract,
@@ -221,6 +237,10 @@ export function interactHubStation(
     emitNotice(state, { kind: 'hub_station', station });
     return station;
   }
+  if (station === 'infirmary' || station === 'brun_desk' || station === 'square_kids') {
+    const res = interactAmarraLivingStationAction(ctrl, state, station);
+    return res ? station : null;
+  }
   if (station === 'training_dummy') {
     if (ctrl.world.netRole === 'client') {
       ctrl.net.sendAction({ type: 'hub_interact' });
@@ -255,6 +275,65 @@ export function readReyesNotebookPageAction(ctrl: GameController, index: number)
 /** The player corrects the report Kael wrote about Reyes. True only the time it happens. */
 export function correctReyesReportAction(ctrl: GameController): boolean {
   return correctReport(ctrl.world);
+}
+
+export function getReyesNotebookOpeningPageAction(): number {
+  return getOpeningPage(getNarrativeMemory());
+}
+
+export function getReyesNotebookPageCountAction(): number {
+  return countLoosePages(getNarrativeMemory());
+}
+
+/** Interacts with a grounded living Amarra station (`infirmary`, `brun_desk`, `square_kids`). */
+export function interactAmarraLivingStationAction(
+  ctrl: GameController,
+  state: ControllerState,
+  stationId: AmarraLivingStationId,
+): AmarraStationInteractionResult | null {
+  if (!ctrl.fsm.is('hub')) return null;
+  const hub = getCityHubState(ctrl.world);
+  if (!hub || !hub.livingStations.some((s) => s.id === stationId)) return null;
+
+  ctrl.audio.unlock();
+  const memory = getNarrativeMemory();
+  const result = resolveAmarraStationInteraction(stationId, ctrl.world, memory, hub.bed7Active, hub.brunState);
+  if (!result) return null;
+
+  const refreshed = evaluateAmarraLivingSpots(getNarrativeMemory(), ctrl.world.netRole !== 'client');
+  hub.livingStations = refreshed.livingStations;
+  hub.bed7Active = refreshed.bed7Active;
+  hub.brunState = refreshed.brunState;
+  hub.activeRouteId = refreshed.activeRouteId;
+
+  if (stationId === 'brun_desk') ctrl.audio.playPageTurn();
+  else if (stationId === 'square_kids') ctrl.audio.playPickup();
+  else if (result.bed7Triggered) ctrl.audio.playEchoPlatePickup();
+  else ctrl.audio.playPickup();
+
+  ctrl.input.clearAll();
+  emitNotice(state, { kind: 'hub_station', station: stationId });
+  emitNotice(state, { kind: 'amarra_beat', beat: result });
+  if (result.toast) notify(state, result.toast);
+  emitHudNow(ctrl, state);
+  return result;
+}
+
+/** Selects one of the three campaign routes (`la_linea`, `la_orilla`, `el_umbral`) via the Amarra route hook. */
+export function selectAmarraCampaignRouteAction(
+  ctrl: GameController,
+  state: ControllerState,
+  routeId: AmarraRouteId,
+): { ok: boolean; label?: string; reason?: string } {
+  const hook = getAmarraLivingHooks().selectCampaignRoute;
+  const hookRes = hook ? hook(routeId) : { ok: true };
+  if (!hookRes.ok) return hookRes;
+
+  const hub = getCityHubState(ctrl.world);
+  if (hub) hub.activeRouteId = routeId;
+  ctrl.audio.playWeaponSwitch();
+  emitHudNow(ctrl, state);
+  return { ok: true, label: AMARRA_ROUTE_LABELS[routeId] };
 }
 
 export function cycleTrainingDummyModeAction(
