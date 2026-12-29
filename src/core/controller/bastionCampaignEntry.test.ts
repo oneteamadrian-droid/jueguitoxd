@@ -89,11 +89,11 @@ test('Act 1 enters connected Bastión region; Acts 2-5 and incursions stay on th
     enterCityHubInWorld(world, 'ACT1_ENTRY');
     const { ctrl, state } = makeMockController(world, 'hub');
 
-    // Act 1 -> Bastión connected LDtk region
+    // Act 1 -> Bastión connected LDtk region (with lightweight Bastión story-bridge projection, not legacy 5x5 stage grid)
     launchExpeditionFromHub(ctrl, state, 'act_1_bastion');
     assert.equal(world.runtime.worldRegion?.regionId, BASTION_REGION_ID);
     assert.equal(world.runtime.worldRegion?.activeSectorId, BASTION_ENTRY_SECTOR_ID);
-    assert.equal(world.runtime.stageGraph, null);
+    assert.equal(world.runtime.stageGraph?.currentNodeId, BASTION_ENTRY_SECTOR_ID);
     assert.equal(world.enemies.length, 0);
     assert.equal(world.runtime.campaignCtx?.inCampaignExpedition, true);
     assert.equal(world.runtime.campaignCtx?.actId, 'act_1_bastion');

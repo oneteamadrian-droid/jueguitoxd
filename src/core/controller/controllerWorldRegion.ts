@@ -5,6 +5,8 @@
  * - [E] interactions (ShortcutSwitch, expedition_portal, shrine, camp_forge, npc_hub).
  */
 import type { GameController } from '../GameController';
+import type { Vec2 } from '../types';
+import type { World } from '../World';
 import { getCampaignActById, type CampaignActId, type CampaignRouteStyleId } from '../../data/campaignActs';
 import {
   BASTION_REGION_ID,
@@ -19,6 +21,13 @@ import { setPlatformRichPresence } from '../platform/platformBridge';
 import { validateHostAuthority } from '../../engine/net/netSecurityGuard';
 import { applyBastionRefugeEntry } from '../../systems/bastionRefugeSystem';
 import { resolveBastionRegionForRun } from '../../systems/bastionVariableStretches';
+import {
+  createDoorListenRuntimeState,
+  stepDoorListenSystem,
+  type DoorListenRuntimeState,
+  type DoorListenSource,
+} from '../../systems/doorListenSystem';
+import { getBastionSectorFrontDef, getBastionSectorOwner } from '../../systems/frontStateSystem';
 import {
   enterWorldRegion,
   interactWorldRegionNearby,
@@ -243,4 +252,56 @@ export function interactWorldRegionInController(
     return true;
   }
   return false;
+}
+
+const doorListenByWorld = new WeakMap<World, DoorListenRuntimeState>();
+
+function ensureDoorListenState(world: World): DoorListenRuntimeState {
+  let state = doorListenByWorld.get(world);
+  if (!state) {
+    state = createDoorListenRuntimeState();
+    doorListenByWorld.set(world, state);
+  }
+  return state;
+}
+
+/**
+ * Steps "Oído en la Puerta" for the active Bastión sector: emits subtle diegetic audio cues
+ * and returns the gentle camera lean toward the nearest sealed bulkhead (zero minimap spoilers).
+ */
+export function stepBastionDoorListen(ctrl: GameController, dt: number): Readonly<Vec2> {
+  const listen = ensureDoorListenState(ctrl.world);
+  const wr = ctrl.world.runtime.worldRegion;
+  if (!ctrl.fsm.is('playing') || !wr || wr.regionId !== BASTION_REGION_ID) {
+    stepDoorListenSystem(listen, { x: 0, y: 0 }, [], dt, null);
+    return listen.cameraLean;
+  }
+  const sector = getWorldRegionById(wr.regionId)?.sectorById[wr.activeSectorId];
+  if (!sector || sector.gates.length === 0) {
+    stepDoorListenSystem(listen, { x: 0, y: 0 }, [], dt, null);
+    return listen.cameraLean;
+  }
+  const doors: DoorListenSource[] = sector.gates.map((gate) => {
+    const targetDef = getBastionSectorFrontDef(gate.targetSectorId);
+    const targetOwner = getBastionSectorOwner(wr.bastionFront, gate.targetSectorId);
+    const sectorKind =
+      targetDef?.role === 'refuge'
+        ? 'refuge'
+        : targetDef?.isBossSector
+          ? 'boss'
+          : targetDef?.isQuietSlot
+            ? 'historia'
+            : 'combat';
+    return {
+      id: `${sector.id}->${gate.targetSectorId}:${gate.id}`,
+      sectorKind,
+      owner: targetOwner,
+      x: gate.x + gate.width * 0.5,
+      y: gate.y + gate.height * 0.5,
+      sealed: true,
+    };
+  });
+  const me = ctrl.world.getLocalPlayer();
+  stepDoorListenSystem(listen, { x: me.x, y: me.y }, doors, dt, ctrl.audio);
+  return listen.cameraLean;
 }

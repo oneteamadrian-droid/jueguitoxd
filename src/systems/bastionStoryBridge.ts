@@ -39,6 +39,7 @@ import {
 import { joinReyes, placeReyes } from './reyesSystem';
 import { onStoryRoomEntered } from './storyRoomSystem';
 import { reserveTruceRoom } from './truceSystem';
+import { recordWeaponLandmark } from './weaponMemorySystem';
 
 const BASTION_TRUCE_SECTOR_ID = 'bastion_b1_puerta_dique' as const;
 
@@ -191,6 +192,9 @@ export function hydrateBastionSectorIntoWorld(
 
   const def = getBastionSectorFrontDef(sector.id);
   const role = def?.role ?? (sector.encounterZones.length === 0 ? 'refuge' : 'stretch');
+  if (role === 'landmark') {
+    recordWeaponLandmark(world, sector.id);
+  }
   const isRefuge = role === 'refuge' || isBastionRefugeSector(sector.id);
   const isBoss = Boolean(def?.isBossSector || sector.encounterZones.some((z) => Boolean(z.bossId)));
   const owner = getBastionSectorOwner(state.bastionFront, sector.id);

@@ -34,6 +34,9 @@ import * as worldRegionActions from './controller/controllerWorldRegion';
 import { dispatchDecisionAction, type DecisionActionPayload } from './controller/controllerDecisions';
 import { emitHudNow } from './controller/controllerState';
 import { interactWithStoryRoom } from '../systems/storyRoomSystem';
+import { chooseActiveSquadAlly, type SquadPointChoiceResult } from '../systems/squadRosterSystem';
+import { describeWeaponMemory } from '../systems/weaponMemorySystem';
+import type { SquadAllyId } from '../data/squadAllies';
 import type { CampaignSlotId, CampaignSlotSummary } from './save/campaignSlots';
 import type { RunSavePreview } from './save/runSaveTypes';
 
@@ -369,5 +372,15 @@ export class GameController extends GameControllerBase {
 
   public handleDecisionAction(action: DecisionActionPayload): { ok: boolean; message?: string } {
     return dispatchDecisionAction(this, this.state, action);
+  }
+
+  public chooseActiveSquadAlly(allyId: SquadAllyId): SquadPointChoiceResult {
+    const res = chooseActiveSquadAlly(this.world, allyId);
+    if (res.ok) emitHudNow(this, this.state);
+    return res;
+  }
+
+  public describeWeaponMemory(weaponId: WeaponId): readonly string[] {
+    return describeWeaponMemory(weaponId);
   }
 }
