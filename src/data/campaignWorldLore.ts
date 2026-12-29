@@ -43,6 +43,8 @@ export interface CampaignCrossroadsDef {
   readonly title: string;
   readonly prompt: string;
   readonly options: readonly [CrossroadsOptionDef, CrossroadsOptionDef];
+  /** Retired generic crossroads kept in catalog only for lossless legacy save compatibility. */
+  readonly retired?: boolean;
 }
 
 export interface EndgameModifierDef {
@@ -69,6 +71,7 @@ export const CAMPAIGN_CROSSROADS: readonly CampaignCrossroadsDef[] = [
   {
     id: 'crossroads_act_1',
     actId: 'act_1_bastion',
+    retired: true,
     title: 'Juramento del Bastión Quebrado',
     prompt: 'Los hornos del Monolito vuelven a responder. ¿Entregas los núcleos al acero de la Forja o al contrabando clandestino del Abismo?',
     options: [
@@ -255,6 +258,14 @@ export const CAMPAIGN_CROSSROADS_MAP: Readonly<Record<string, CampaignCrossroads
 export const CROSSROADS_OPTION_MAP: Readonly<Record<string, CrossroadsOptionDef>> = Object.fromEntries(
   CAMPAIGN_CROSSROADS.flatMap((c) => c.options.map((o) => [o.id, o])),
 );
+
+export const RETIRED_CROSSROADS_ACT_IDS: ReadonlySet<CampaignActId> = new Set(
+  CAMPAIGN_CROSSROADS.filter((c) => c.retired).map((c) => c.actId),
+);
+
+export function isRetiredCrossroadsActId(actId: string | null | undefined): boolean {
+  return typeof actId === 'string' && RETIRED_CROSSROADS_ACT_IDS.has(actId);
+}
 
 export const ENDGAME_MODIFIERS: readonly EndgameModifierDef[] = [
   {

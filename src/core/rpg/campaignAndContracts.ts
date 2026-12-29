@@ -267,7 +267,8 @@ export function recordCampaignActCompletion(
     cs.selectedActId = act.id;
   }
 
-  const crossroadsQueued = Boolean(CAMPAIGN_CROSSROADS_MAP[act.crossroadsId] && !next.campaignDecisions?.[act.crossroadsId]);
+  const cross = CAMPAIGN_CROSSROADS_MAP[act.crossroadsId];
+  const crossroadsQueued = Boolean(cross && !cross.retired && !next.campaignDecisions?.[act.crossroadsId]);
   if (crossroadsQueued) cs.pendingCrossroadsActId = act.id;
   return { profile: next, unlockedNextActId, crossroadsQueued };
 }
@@ -279,6 +280,7 @@ export function commitCrossroadsDecision(
 ): { ok: boolean; profile: RpgProfileV4; reason?: string } {
   const cross = CAMPAIGN_CROSSROADS_MAP[crossroadsId];
   if (!cross) return { ok: false, profile, reason: 'Encrucijada desconocida.' };
+  if (cross.retired) return { ok: false, profile, reason: 'Esta encrucijada genérica ya no se sella en este Acto.' };
   const option = cross.options.find((o) => o.id === optionId);
   if (!option) return { ok: false, profile, reason: 'Juramento inválido.' };
 

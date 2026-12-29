@@ -2,6 +2,7 @@
  * Network & HUD Snapshot Builders for the City-Hub.
  */
 import { getCampaignActById, type CampaignRouteStyleId } from '../../data/campaignActs';
+import { isRetiredCrossroadsActId } from '../../data/campaignWorldLore';
 import type { World } from '../World';
 import {
   CITY_HUB_STATION_MAP,
@@ -61,6 +62,11 @@ export function buildHudCityHubSnapshot(world: World): HudCityHubSnapshot | unde
 
   const activeContracts = world.rpgProfile.activeContracts ?? [];
   const claimable = activeContracts.filter((c) => c.completed && !c.claimed).length;
+  const rawPendingCrossroads = world.rpgProfile.campaignState?.pendingCrossroadsActId ?? null;
+  const pendingCrossroadsActId =
+    rawPendingCrossroads && !isRetiredCrossroadsActId(rawPendingCrossroads)
+      ? rawPendingCrossroads
+      : null;
 
   return {
     width: hub.width,
@@ -107,6 +113,6 @@ export function buildHudCityHubSnapshot(world: World): HudCityHubSnapshot | unde
     unlockedNpcCount: hub.npcs.length,
     activeContractsCount: activeContracts.length,
     claimableContractsCount: claimable,
-    pendingCrossroadsActId: world.rpgProfile.campaignState?.pendingCrossroadsActId ?? null,
+    pendingCrossroadsActId,
   };
 }

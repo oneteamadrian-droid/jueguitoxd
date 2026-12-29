@@ -12,7 +12,7 @@ import {
   type CampaignNodeKind,
   type CampaignRouteStyleId,
 } from '../../data/campaignActs';
-import { CROSSROADS_OPTION_MAP } from '../../data/campaignWorldLore';
+import { CROSSROADS_OPTION_MAP, isRetiredCrossroadsActId } from '../../data/campaignWorldLore';
 import type { RpgProfileV4 } from '../../data/rpgCore';
 import { SeededRng } from '../../engine/SeededRng';
 
@@ -119,7 +119,9 @@ export function generateCampaignActMap(
             : act.order >= 4 ? 2 : 1;
     const rewardHint =
       kind === 'boss'
-        ? 'Desbloquea siguiente Acto + Encrucijada'
+        ? isRetiredCrossroadsActId(act.id)
+          ? 'Desbloquea siguiente Acto'
+          : 'Desbloquea siguiente Acto + Encrucijada'
         : kind === 'guardian'
           ? 'Reliquia Mayor + Esencia Rúnica'
           : kind === 'secret'
