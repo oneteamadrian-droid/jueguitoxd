@@ -67,7 +67,7 @@ function buildSceneEffects(ctrl: GameController, state: ControllerState): SceneH
     applyLampCue: (cue) => applySceneLampAudio(ctrl, cue),
     applyAudioState: (cue, sceneId) => applySceneAudioCue(ctrl, cue, sceneId),
     onSceneFinished: (sceneId: SceneId) => {
-      if (sceneId === 'maras_table_opening' || sceneId === 'post_death_wakeup') {
+      if (sceneId === 'maras_table_opening' || sceneId === 'post_death_wakeup' || sceneId === 'amarra_bed7') {
         if (ctrl.fsm.is('hub')) {
           ctrl.audio.setMusicState?.('explore', ctrl.world.room.biomeId, false);
         }

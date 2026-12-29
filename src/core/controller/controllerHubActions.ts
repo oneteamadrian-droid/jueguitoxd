@@ -56,6 +56,7 @@ import { extractIncursionToWorldSave } from '../save/worldSaveStore';
 import { recordSquadAllyActCleared } from '../../systems/squadAllySystem';
 import { settleSquadAllyBandage } from '../../systems/squadAllyWounds';
 import { radioOnActCleared, radioOnHubEntered, radioOnOathTaken, radioOnRunStart, teardownRunRadio } from './controllerRadioComms';
+import { ensureAmarraLivingHooksRegistered, launchBed7SceneIfTriggered, onControllerEnterAmarra } from './controllerAmarraBridge';
 import { sceneOnExpeditionStart, sceneOnHubEntered } from './controllerScenes';
 import {
   blurActiveElement,
@@ -81,12 +82,14 @@ export function enterCityHub(
   resetRunSessionDraft(state.session);
   state.pausedFromPhase = 'hub';
   setBastionActiveRegionOverride(null);
+  ensureAmarraLivingHooksRegistered();
 
   enterCityHubInWorld(ctrl.world, seed);
   ctrl.world.modalOwnerSlot = ctrl.world.localSlot;
   snapCameraToLocal(ctrl);
   ctrl.fsm.forceSet('hub');
   ctrl.audio.setMusicState('explore', ctrl.world.room.biomeId, false);
+  onControllerEnterAmarra(ctrl);
 
   if (ctrl.world.netRole === 'host' && !state.suppressAnnounce) {
     state.netRoomRef = null;
@@ -296,6 +299,7 @@ export function interactAmarraLivingStationAction(
   if (!hub || !hub.livingStations.some((s) => s.id === stationId)) return null;
 
   ctrl.audio.unlock();
+  ensureAmarraLivingHooksRegistered();
   const memory = getNarrativeMemory();
   const result = resolveAmarraStationInteraction(stationId, ctrl.world, memory, hub.bed7Active, hub.brunState);
   if (!result) return null;
@@ -308,8 +312,10 @@ export function interactAmarraLivingStationAction(
 
   if (stationId === 'brun_desk') ctrl.audio.playPageTurn();
   else if (stationId === 'square_kids') ctrl.audio.playPickup();
-  else if (result.bed7Triggered) ctrl.audio.playEchoPlatePickup();
-  else ctrl.audio.playPickup();
+  else if (result.bed7Triggered) {
+    ctrl.audio.playEchoPlatePickup();
+    launchBed7SceneIfTriggered(ctrl, state, result);
+  } else ctrl.audio.playPickup();
 
   ctrl.input.clearAll();
   emitNotice(state, { kind: 'hub_station', station: stationId });
@@ -325,6 +331,7 @@ export function selectAmarraCampaignRouteAction(
   state: ControllerState,
   routeId: AmarraRouteId,
 ): { ok: boolean; label?: string; reason?: string } {
+  ensureAmarraLivingHooksRegistered();
   const hook = getAmarraLivingHooks().selectCampaignRoute;
   const hookRes = hook ? hook(routeId) : { ok: true };
   if (!hookRes.ok) return hookRes;

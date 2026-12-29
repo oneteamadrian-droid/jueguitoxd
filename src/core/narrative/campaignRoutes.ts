@@ -8,11 +8,15 @@
  */
 import type { RunSaveStorageLike } from '../save/runSaveTypes';
 import { updateNarrativeMemory } from '../save/worldSaveStore';
-import type { NarrativeMemory } from './narrativeMemory';
+import {
+  CAMPAIGN_ROUTE_IDS,
+  isCampaignRouteId,
+  type CampaignRouteId,
+  type NarrativeMemory,
+} from './narrativeMemory';
 import { hasStoryFact, type StoryFactId } from './storyFacts';
 
-export const CAMPAIGN_ROUTE_IDS = ['la_linea', 'la_orilla', 'el_umbral'] as const;
-export type CampaignRouteId = (typeof CAMPAIGN_ROUTE_IDS)[number];
+export { CAMPAIGN_ROUTE_IDS, isCampaignRouteId, type CampaignRouteId };
 
 export type CampaignRouteGuideId = 'kael' | 'yhara' | 'mara';
 export type CampaignRouteStance = 'open' | 'cautious' | 'strained';
@@ -98,10 +102,6 @@ export const CAMPAIGN_ROUTE_TEXTS: readonly string[] = CAMPAIGN_ROUTE_IDS.flatMa
     ...(m.strainedDepartureLine ? [m.strainedDepartureLine] : []),
   ];
 });
-
-export function isCampaignRouteId(raw: unknown): raw is CampaignRouteId {
-  return raw === 'la_linea' || raw === 'la_orilla' || raw === 'el_umbral';
-}
 
 export function getActiveCampaignRoute(
   memory: Pick<NarrativeMemory, 'activeRouteId'>,

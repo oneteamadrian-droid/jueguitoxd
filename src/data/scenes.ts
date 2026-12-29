@@ -9,7 +9,8 @@ export type SceneId =
   | 'maras_table_opening'
   | 'post_death_wakeup'
   | 'act1_roll_call'
-  | 'act1_compuerta_order';
+  | 'act1_compuerta_order'
+  | 'amarra_bed7';
 
 /**
  * - `fullscreen`: overlays the viewport (e.g. Mara's Table in darkness / wake-up) and pauses Hub input.
@@ -328,11 +329,29 @@ export const ACT1_COMPUERTA_ORDER_SCENE: SceneDef = {
   ],
 };
 
+export const AMARRA_BED7_SCENE: SceneDef = {
+  id: 'amarra_bed7',
+  mode: 'fullscreen',
+  stageMode: 'framing',
+  soloOnly: true,
+  blocksGameplay: true,
+  holdsRadio: true,
+  lamps: 'dim',
+  audioState: 'terror',
+  steps: [
+    { kind: 'line', id: 'amarra_bed7_examine', speaker: 'mara', text: 'Está tibia.', durationMs: 2200, lightTarget: 0.45, lamps: 'dim' },
+    { kind: 'silence', durationMs: 1200, lightTarget: 0.25, audioState: 'terror' },
+    { kind: 'line', id: 'amarra_bed7_echo', speaker: 'echo', text: 'Llegaste tarde.', durationMs: 2400, stealthEcho: true, lightTarget: 0.35 },
+    { kind: 'line', id: 'amarra_bed7_mara', speaker: 'mara', text: 'Error de intendencia. Duerme en otra.', durationMs: 3200, lightTarget: 0.85 },
+  ],
+};
+
 export const SCENES_BY_ID: Readonly<Record<SceneId, SceneDef>> = {
   maras_table_opening: MARAS_TABLE_OPENING_SCENE,
   post_death_wakeup: POST_DEATH_WAKEUP_SCENE,
   act1_roll_call: ACT1_ROLL_CALL_SCENE,
   act1_compuerta_order: ACT1_COMPUERTA_ORDER_SCENE,
+  amarra_bed7: AMARRA_BED7_SCENE,
 };
 
 /**

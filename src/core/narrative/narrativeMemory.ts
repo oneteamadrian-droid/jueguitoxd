@@ -3,7 +3,13 @@
  * Saves written before this field existed load with the defaults below.
  */
 import type { WeaponId } from '../types';
-import { isCampaignRouteId, type CampaignRouteId } from './campaignRoutes';
+
+export const CAMPAIGN_ROUTE_IDS = ['la_linea', 'la_orilla', 'el_umbral'] as const;
+export type CampaignRouteId = (typeof CAMPAIGN_ROUTE_IDS)[number];
+
+export function isCampaignRouteId(raw: unknown): raw is CampaignRouteId {
+  return raw === 'la_linea' || raw === 'la_orilla' || raw === 'el_umbral';
+}
 
 export interface WeaponMemoryEntry {
   landmarks: string[];

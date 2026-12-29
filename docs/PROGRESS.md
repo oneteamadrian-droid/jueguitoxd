@@ -2,14 +2,18 @@
 
 ## Retomar aquí
 
-- **Hecho:** **PR 1 (#150)**, **PR 2 (#151)**, **PR 3 (#152)** y **PR 4 de Fase 1 (*La Compuerta escenificada, Orden 9, Centinela reactivo de 3 fases, Relevo/Remate y silencio militar*)**: retirada sin pérdida del juramento genérico del Acto 1 (`crossroads_act_1`); Scene Director mejorado con señales de cámara/actores/lámparas/audio e invariante «saltar siempre graba hechos»; retrato pintado atmosférico en `SceneOverlay` (`ScenePortrait.tsx`); «La Compuerta» escenificada en vivo (`gateSceneSystem.ts`) con los dos tiempos de Kael, regalo visible al suelo al cerrar y tres salidas sin tarjetas de `%`; Antesala con placa de la **ORDEN 9** (`act1.montes.known`), **Centinela de Hierro** reactivo de 3 fases (7 ramas de memoria, pase de lista acortado por Nombres descansados y respuesta `[T]` de dos toques), doble cierre (**Relevarla** con apagón de lámparas a lo largo del muro o **Rematarla**) y silencio militar hasta regresar a Amarra.
-- **Sigue:** **PR 5 de Fase 1 (*Amarra viva, personajes pintados, la Cama 7 y semillas de las 3 Rutas*)**.
+- **Hecho:** **Fase 1 («El Acto que no se Olvida», PR 1–PR 5) completa**:
+  - **PR 1 (#150):** decisión 25–40+ h, 3 ranuras de campaña con migración sin pérdida y «Nueva campaña» real, `Capataz de Brecha`, arreglo del aborto silencioso de la Tregua, caché `worldRegion` y `GpuWorld` en Hub/regiones.
+  - **PR 2 (#151):** figuras pintadas sahri/Centinela/Levantados, botiquín manual lento + goteo parry/remate, 3.er dash expuesto, hábitos de Levantados, miedo somático, 3 dificultades y audio reactivo de 6 estados + eco de radio «Memoria del Barro».
+  - **PR 3 (#152):** Bastión Quebrado LDtk conectado (10 sectores, 2 refugios, 4 atajos, 3 tramos variables), frente dinámico + cicatrices + Grieta, 5 tamaños de encuentro, escuadra completa (Reyes+Ilsa+Teo), Oído en la Puerta, memoria de arma en taquilla y limpieza tonal del Acto 1 (`Arcón de campaña`).
+  - **PR 4 (#153):** retirada del juramento genérico del Acto 1, Scene Director mejorado + `ScenePortrait`, «La Compuerta» en vivo, Antesala **ORDEN 9**, Centinela reactivo de 3 fases + pase de lista + `[T]`, doble cierre (Relevarla / Rematarla) y silencio militar.
+  - **PR 5 (Amarra viva, personajes pintados, la Cama 7 y semillas de las 3 Rutas):** los 12 residentes pintados sobre el suelo sin medallones de emoji (`hubResidents.ts`), props vivos de Amarra post-Centinela (`amarraPropsLayer.ts`, campana única de 7 años, barrio encendido/sin tocar, mesa/caja de Brun, casco de los críos, lápiz «relevo» de Montes y 3 nombres civiles en el Muro), **la Cama 7** («La cama que nadie asignó», 0 hechos de historia), cajón discreto de campamento (`HubCampDrawer.tsx` + `Tab`), estaciones físicas y semillas de las 3 Rutas hacia Acto II (`La Línea`, `La Orilla`, `El Umbral`).
+- **Sigue:** **Fase 1.5 (PR 6: sincronización narrativa cooperativo Acto 1 + Consolidación C3)** y **Fases 2–6 (PR 7–PR 12: Actos 2–5, 3 Rutas, 5 Finales, Ensayos de la Grieta)**.
 - **Sin comprobar jugando:**
-  - PR 4 de Fase 1: «La Compuerta» en vivo (Cerrar con entrega al suelo, Aguantar, Apagar baterías), Antesala con la placa ORDEN 9, las 3 fases reactivas del Centinela (ramas de Lía/Ilsa/Teo/Brun/baterías, pase de lista acortado y respuesta `[T]`), Relevarla vs Rematarla, apagón de lámparas y silencio militar hasta Amarra sin juramento genérico del Acto 1.
-  - PR 3 (#152), PR 2 (#151) y PR 1 (#150): recorrido completo del Bastión conectado (refugios, atajos, frente dinámico, Oído en la Puerta, memoria de arma, Arcón de campaña), figuras pintadas sahri/Centinela/Levantados, botiquín lento + 3.er dash + miedo somático + 3 dificultades + audio 6 estados, 3 ranuras de campaña y `?renderer=gpu` en la Radeon 780M (< 16,6 ms).
-  - Partida cooperativa real (protocolo `1.4`), salas de historia del Acto 1, duelos, acecho a oscuras, Yhara, Reyes y aliados heridos.
+  - Fase 1 completa (PR 1–PR 5) de principio a fin en solitario: mesa de Mara con 3 ranuras, Bastión conectado con frente/refugios/Oído en la Puerta, figuras sahri/Centinela/Levantados, botiquín/3.er dash/audio 6 estados, La Compuerta, Antesala ORDEN 9, Centinela 3 fases + Relevo/Remate + silencio militar, y regreso a Amarra viva (campana única, residentes pintados, Cama 7 y selector de 3 Rutas).
+  - Medición de `?renderer=gpu` en Hub, regiones y combate sobre la Radeon 780M (< 16,6 ms), y partida cooperativa real (protocolo `1.4`).
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 0 de 3 entregas (tras C2; la próxima consolidación toca tras cerrar las entregas 7, 8 y 9).
+- **Contador de consolidación:** 0 de 3 entregas (la Consolidación C3 llega en Fase 1.5 / PR 6).
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 

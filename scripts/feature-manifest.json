@@ -406,6 +406,21 @@
     { "feature": "Act 1 Centinela Dual Climax Ending & Threshold", "file": "src/systems/act1MontesSystem.ts", "symbol": "tryHoldCentinelaDefeatThreshold" },
     { "feature": "Act 1 Post-Centinela Military Silence", "file": "src/systems/act1MontesSystem.ts", "symbol": "isRadioSuppressedByMontes" },
     { "feature": "Act 1 Centinela 3-Phase Narrative Combat AI", "file": "src/systems/enemyAI/bosses/centinelaNarrativeAI.ts", "symbol": "updateCentinelaNarrativeAI" },
-    { "feature": "Act 1 Centinela Phase 3 Roll Call & Two-Tap Reply", "file": "src/systems/enemyAI/bosses/centinelaNarrativeAI.ts", "symbol": "onCentinelaTwoTapReply" }
+    { "feature": "Act 1 Centinela Phase 3 Roll Call & Two-Tap Reply", "file": "src/systems/enemyAI/bosses/centinelaNarrativeAI.ts", "symbol": "onCentinelaTwoTapReply" },
+
+    { "feature": "Act 1 to Act 2 three-route seeds", "file": "src/core/narrative/campaignRoutes.ts", "symbol": "evaluateAct1RouteSeeds" },
+    { "feature": "Act 2 campaign route selection", "file": "src/core/narrative/campaignRoutes.ts", "symbol": "selectCampaignRoute" },
+    { "feature": "Bed 7 La cama que nadie asigno scene catalog", "file": "src/data/amarraScenes.ts", "symbol": "BED7_SCENE_DEFAULT" },
+    { "feature": "Post-Centinela Living Amarra vignettes catalog", "file": "src/data/amarraScenes.ts", "symbol": "AMARRA_POST_CENTINELA_VIGNETTES" },
+    { "feature": "Name Wall Montes relevo pencil note", "file": "src/data/amarraScenes.ts", "symbol": "MONTES_WALL_PENCIL_ENTRY" },
+    { "feature": "Name Wall civilian evacuee names", "file": "src/data/amarraScenes.ts", "symbol": "AMARRA_CIVILIAN_WALL_NAMES" },
+    { "feature": "Amarra residents reactive dialogue catalog", "file": "src/data/hubNpcs.ts", "symbol": "HUB_RESIDENT_MAP" },
+    { "feature": "Post-Centinela Living Amarra state evaluator", "file": "src/systems/amarraLivingHub.ts", "symbol": "evaluateAmarraLivingState" },
+    { "feature": "Amarra one-time iron bell entry hook", "file": "src/systems/amarraLivingHub.ts", "symbol": "onEnterAmarraAfterExpedition" },
+    { "feature": "Bed 7 one-time interaction (0 story facts)", "file": "src/systems/amarraLivingHub.ts", "symbol": "interactWithAmarraBed7" },
+    { "feature": "Amarra Physical Living Stations Evaluator", "file": "src/core/hub/amarraLivingStations.ts", "symbol": "evaluateAmarraLivingSpots" },
+    { "feature": "Quiet Amarra Camp Drawer", "file": "src/ui/hub/HubCampDrawer.tsx", "symbol": "HubCampDrawer" },
+    { "feature": "Grounded Painted Amarra Hub Resident Figures", "file": "src/renderer/figures/hubResidents.ts", "symbol": "drawHubResidentFigure" },
+    { "feature": "Living Amarra Physical Storytelling Props Layer", "file": "src/renderer/depth/amarraPropsLayer.ts", "symbol": "drawAmarraLivingProps" }
   ]
 }

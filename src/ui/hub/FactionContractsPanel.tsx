@@ -17,6 +17,7 @@ import {
   resolveHubNpcDialogue,
 } from '../../core/rpg/campaignAndContracts';
 import { createEmptyRpgProfile } from '../../core/rpg/rpgCharacter';
+import { getNarrativeMemory } from '../../core/save/worldSaveStore';
 import type { HudSnapshot } from '../../core/types';
 import type { RpgProfileV4 } from '../../data/rpgCore';
 
@@ -355,7 +356,7 @@ export const FactionContractsPanel: React.FC<FactionContractsPanelProps> = ({
                 <span className="font-mono text-[10px] text-[#9b968a] uppercase">{npc.roleTitle}</span>
               </div>
               <p className="text-xs italic text-[#e5dfd2] border-l-2 pl-2" style={{ borderColor: npc.accentColor }}>
-                “{resolveHubNpcDialogue(npc, profileView)}”
+                “{resolveHubNpcDialogue(npc, profileView, getNarrativeMemory())}”
               </p>
               <p className="text-[11px] text-[#9b968a]">{npc.biography}</p>
               <div className="text-[10px] font-mono text-[#2ea893] pt-1">

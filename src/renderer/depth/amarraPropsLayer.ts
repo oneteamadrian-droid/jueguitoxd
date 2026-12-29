@@ -6,6 +6,7 @@
  * Strictly palette-driven (`src/data/visualPalette.ts`, zero hardcoded hex) and GpuPen-safe.
  */
 import type { NarrativeMemory } from '../../core/narrative/narrativeMemory';
+import { evaluateAmarraLivingState } from '../../systems/amarraLivingHub';
 import {
   ACT1_LAMP_AMBER_HEX,
   ACT1_LAMP_HOT_HEX,
@@ -69,28 +70,29 @@ function seg(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, 
   ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
 }
 
-/** Safe fallback derivation from NarrativeMemory so Amarra props render cleanly before & after PR 5 wiring. */
+/** Single-source-of-truth derivation from `evaluateAmarraLivingState(memory)` for Amarra props. */
 export function deriveAmarraVisualPropsFromMemory(
   memory: NarrativeMemory,
   player?: { readonly x: number; readonly y: number } | null,
 ): AmarraVisualProps {
-  const has = (id: string): boolean => memory.facts.includes(id);
-  const postCentinela = has('act1.boss.defeated');
-  const sacrificed = has('act1.gate.sacrificed');
-  const sacrificedId = memory.act1GateSacrificedAllyId ?? null;
-  const ilsaLost = sacrificed && sacrificedId !== 'teo';
-  const brunState: AmarraBrunState = has('act1.brun.saved') ? 'desk' : has('act1.brun.lure') ? 'sealed_crate' : 'absent';
-  const quarterState: AmarraQuarterState = has('act1.gate.preserved')
-    ? 'untouched_laundry'
-    : sacrificed || has('act1.gate.batteries') ? 'lit_laundry' : 'default';
-  const ilsaSquareState: AmarraIlsaSquareState = !postCentinela
-    ? 'absent' : ilsaLost ? 'mila_asking' : has('act1.letter.read') ? 'postman_letter' : 'present';
+  const living = evaluateAmarraLivingState(memory);
   return {
-    postCentinela, bellShouldRingNow: postCentinela, bedCount: postCentinela ? 7 : 6,
-    bed7HasAllyTag: sacrificed, bed7SacrificedAllyId: sacrificedId, quarterState, brunState, ilsaSquareState,
-    candelaGreets: !has('act1.gate.preserved'), reyesNotebookVisible: has('act1.reyes.fallen'),
-    serenArrivedWithSuitcases: postCentinela, kidsHelmetJoyActive: true, ilsaCheats: !ilsaLost,
-    playerX: player?.x, playerY: player?.y,
+    postCentinela: living.postCentinela,
+    bellShouldRingNow: living.bellShouldRingNow,
+    bellRung: living.bellRung,
+    bedCount: living.bedCount,
+    bed7HasAllyTag: living.bed7HasAllyTag,
+    bed7SacrificedAllyId: living.bed7SacrificedAllyId,
+    quarterState: living.quarterState,
+    brunState: living.brunState,
+    ilsaSquareState: living.ilsaSquareState,
+    candelaGreets: living.candelaGreets,
+    reyesNotebookVisible: living.reyesNotebookVisible,
+    serenArrivedWithSuitcases: living.serenArrivedWithSuitcases,
+    kidsHelmetJoyActive: living.kidsHelmetJoyActive,
+    ilsaCheats: living.ilsaCheats,
+    playerX: player?.x,
+    playerY: player?.y,
   };
 }
 
