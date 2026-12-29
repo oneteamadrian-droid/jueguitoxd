@@ -392,6 +392,20 @@
     { "feature": "Act 1 Rift Pre-Warning State", "file": "src/core/world/riftRoom.ts", "symbol": "getRiftPreWarningState" },
     { "feature": "Act 1 Encounter Pacing Director", "file": "src/systems/encounterPacingDirector.ts", "symbol": "planNextBastionSectorBeat" },
     { "feature": "WorldRegion Rolling Wave Spawner", "file": "src/systems/worldRegionEncounters.ts", "symbol": "tickWorldRegionEncounterWaves" },
-    { "feature": "Act 1 Bastión Story Bridge", "file": "src/systems/bastionStoryBridge.ts", "symbol": "hydrateBastionSectorIntoWorld" }
+    { "feature": "Act 1 Bastión Story Bridge", "file": "src/systems/bastionStoryBridge.ts", "symbol": "hydrateBastionSectorIntoWorld" },
+
+    { "feature": "Act 1 Retired Generic Crossroads Oath Guard", "file": "src/data/campaignWorldLore.ts", "symbol": "isRetiredCrossroadsActId" },
+    { "feature": "Scene Director Stage Cues (Camera/Actors/Lamps/Audio)", "file": "src/core/narrative/sceneStageCues.ts", "symbol": "applyStageCues" },
+    { "feature": "Scene Director Active Camera Framing Override", "file": "src/core/narrative/sceneDirector.ts", "symbol": "getActiveSceneCameraFrame" },
+    { "feature": "Controller Staged Scene Launcher", "file": "src/core/controller/controllerScenes.ts", "symbol": "startControllerScene" },
+    { "feature": "Painted-Cast Atmospheric Scene Portrait", "file": "src/ui/scene/ScenePortrait.tsx", "symbol": "ScenePortrait" },
+    { "feature": "Act 1 Live Staged La Compuerta Standoff", "file": "src/systems/gateSceneSystem.ts", "symbol": "beginAct1GateStandoff" },
+    { "feature": "Act 1 Live Staged La Compuerta Resolution & Companion Gift", "file": "src/systems/gateSceneSystem.ts", "symbol": "resolveAct1GateChoice" },
+    { "feature": "Act 1 Live Staged La Compuerta Timing Tick", "file": "src/systems/gateSceneSystem.ts", "symbol": "stepAct1GateStandoff" },
+    { "feature": "Act 1 Antesala ORDEN 9 & Montes Hush", "file": "src/systems/act1MontesSystem.ts", "symbol": "enterAntesalaMonolito" },
+    { "feature": "Act 1 Centinela Dual Climax Ending & Threshold", "file": "src/systems/act1MontesSystem.ts", "symbol": "tryHoldCentinelaDefeatThreshold" },
+    { "feature": "Act 1 Post-Centinela Military Silence", "file": "src/systems/act1MontesSystem.ts", "symbol": "isRadioSuppressedByMontes" },
+    { "feature": "Act 1 Centinela 3-Phase Narrative Combat AI", "file": "src/systems/enemyAI/bosses/centinelaNarrativeAI.ts", "symbol": "updateCentinelaNarrativeAI" },
+    { "feature": "Act 1 Centinela Phase 3 Roll Call & Two-Tap Reply", "file": "src/systems/enemyAI/bosses/centinelaNarrativeAI.ts", "symbol": "onCentinelaTwoTapReply" }
   ]
 }

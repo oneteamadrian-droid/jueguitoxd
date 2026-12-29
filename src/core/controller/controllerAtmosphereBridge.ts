@@ -1,10 +1,12 @@
 import type { GameController } from '../GameController';
 import { FEEL } from '../../data/feel';
 import { isRoomPacified } from '../../systems/corpseRising';
+import { isAntechamberHushActive, isMilitarySilenceActive } from '../../systems/act1MontesSystem';
 import { isSceneSilent } from '../../systems/reyesState';
 import { isDuelWaiting } from '../../systems/duelState';
 import { isStalkHunt } from '../../systems/stalkState';
 import type { World } from '../World';
+import { applySceneLampCueToWorld } from '../narrative/sceneStageCues';
 import { getRiftPreWarningState } from '../world/riftRoom';
 import { isTruceScored } from '../narrative/truceCues';
 import { triggerTactileHaptic, type HapticEventPresetId } from '../../engine/input/hapticsFeedback';
@@ -43,7 +45,13 @@ export function syncSoundtrack(ctrl: GameController): void {
   if (ctrl.fsm.is('playing')) {
     // No music over the truce nor over what it leaves, nor while somebody walks in the dark room.
     // It stops dry, and the next state starts it again.
-    if (isSceneSilent(ctrl.world) || isStalkHunt(ctrl.world) || isDuelWaiting(ctrl.world)) {
+    if (
+      isSceneSilent(ctrl.world) ||
+      isStalkHunt(ctrl.world) ||
+      isDuelWaiting(ctrl.world) ||
+      isAntechamberHushActive(ctrl.world) ||
+      isMilitarySilenceActive(ctrl.world)
+    ) {
       ctrl.audio.stopAllMusic();
       return;
     }
@@ -158,7 +166,15 @@ type SceneSound = 'silent' | 'scene' | 'open';
 const sceneSoundByWorld = new WeakMap<World, SceneSound>();
 
 function readSceneSound(world: World): SceneSound {
-  if (isSceneSilent(world) || isStalkHunt(world) || isDuelWaiting(world)) return 'silent';
+  if (
+    isSceneSilent(world) ||
+    isStalkHunt(world) ||
+    isDuelWaiting(world) ||
+    isAntechamberHushActive(world) ||
+    isMilitarySilenceActive(world)
+  ) {
+    return 'silent';
+  }
   return isTruceScored(world) ? 'scene' : 'open';
 }
 
@@ -202,6 +218,22 @@ export function bindReactiveCombatAudioEvents(ctrl: GameController): void {
   ctrl.bus.on('riftRoomEntered', () => {
     const preWarning = getRiftPreWarningState(ctrl.world);
     if (preWarning.reversedRain) ctrl.audio.playReversedRainPulse(preWarning.intensity);
+  });
+  ctrl.bus.on('act1MilitarySilenceChanged', ({ active, source }) => {
+    if (active) {
+      const usedCap = ctrl.audio.triggerActSilence('act_1_bastion', source);
+      if (!usedCap) ctrl.audio.setMusicState('loss', 'act_1_bastion');
+      ctrl.audio.stopAllMusic();
+    } else {
+      syncSoundtrack(ctrl);
+    }
+  });
+  ctrl.bus.on('act1RoomCue', ({ cue }) => {
+    if (cue === 'act1_antesala_hush') ctrl.audio.stopAllMusic();
+  });
+  ctrl.bus.on('wallLampsExtinguishWave', ({ x }) => {
+    applySceneLampCueToWorld(ctrl.world, 'extinguish_wave');
+    ctrl.audio.atWorldX(x, () => ctrl.audio.playLampsDie?.());
   });
   ctrl.bus.on('shotFired', () => {
     ctrl.audio.recordCombatEchoEvent('shot', 0.7);

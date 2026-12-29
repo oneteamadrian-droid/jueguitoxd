@@ -76,7 +76,7 @@ function resolveMemory(memoryOverride?: CentinelaMemoryInput, storage?: RunSaveS
     restedNames: memoryOverride.restedNames ?? base.restedNames,
     fallenAllies: memoryOverride.fallenAllies ?? base.fallenAllies,
     savedAllies: memoryOverride.savedAllies ?? base.savedAllies,
-    act1GateSacrificedAllyId: memoryOverride.act1GateSacrificedAllyId,
+    act1GateSacrificedAllyId: memoryOverride.act1GateSacrificedAllyId ?? base.act1GateSacrificedAllyId,
     activeAllyId: memoryOverride.activeAllyId,
   };
 }
