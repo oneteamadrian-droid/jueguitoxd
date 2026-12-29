@@ -7,17 +7,34 @@ import type { RadioSpeakerId } from '../../data/radioCommsCatalog';
 import {
   POST_DEATH_WAKEUP_VARIANTS,
   SCENES_BY_ID,
+  type SceneActorCue,
+  type SceneAudioCue,
+  type SceneCameraCue,
   type SceneDef,
   type SceneId,
+  type SceneLampCue,
   type SceneLinePayload,
   type SceneLineVariant,
   type ScenePresentationMode,
+  type SceneStageMode,
   type SceneStep,
 } from '../../data/scenes';
 import { SeededRng } from '../../engine/SeededRng';
 import type { RunSaveStorageLike } from '../save/runSaveTypes';
 import type { World } from '../World';
 import type { NarrativeMemory } from './narrativeMemory';
+import {
+  applyStageCues,
+  buildStageSnapshotSlice,
+  collectSceneCompletionFacts,
+  createInitialSceneStage,
+  IDLE_STAGE_SLICE,
+  resolveActiveCameraFrame,
+  stepStageRuntime,
+  type AppliedStageCueDiff,
+  type SceneCameraFrameState,
+  type SceneStageRuntime,
+} from './sceneStageCues';
 import { hasStoryFact, recordStoryFact } from './storyFacts';
 
 export interface SceneActiveLine {
@@ -31,6 +48,8 @@ export interface SceneSnapshot {
   readonly active: boolean;
   readonly sceneId: SceneId | null;
   readonly mode: ScenePresentationMode | null;
+  readonly stageMode: SceneStageMode | null;
+  readonly skippable: boolean;
   readonly blocksGameplay: boolean;
   readonly holdsRadio: boolean;
   /** 0 = pure black screen, 1 = table light fully faded in. */
@@ -40,6 +59,11 @@ export interface SceneSnapshot {
   readonly knockPromptLabel: string | null;
   readonly knocked: boolean;
   readonly inSilence: boolean;
+  readonly cameraCue: SceneCameraCue | null;
+  readonly actorCues: readonly SceneActorCue[];
+  readonly lampCue: SceneLampCue;
+  readonly lampWaveProgress: number;
+  readonly audioState: SceneAudioCue | null;
 }
 
 export const IDLE_SCENE_SNAPSHOT: SceneSnapshot = {
@@ -54,6 +78,7 @@ export const IDLE_SCENE_SNAPSHOT: SceneSnapshot = {
   knockPromptLabel: null,
   knocked: false,
   inSilence: false,
+  ...IDLE_STAGE_SLICE,
 };
 
 export interface SceneHostEffects {
@@ -63,12 +88,17 @@ export interface SceneHostEffects {
   stopRadioAudio?(): void;
   replicateRadioLine?(commId: string): void;
   flushReplicatedRadio?(): void;
+  applyCameraCue?(cue: SceneCameraCue): void;
+  applyActorCues?(actors: readonly SceneActorCue[]): void;
+  applyLampCue?(cue: SceneLampCue): void;
+  applyAudioState?(state: SceneAudioCue, sceneId: SceneId): void;
   onSceneFinished?(sceneId: SceneId, skipped: boolean): void;
 }
 
 interface ActiveSceneState {
   readonly def: SceneDef;
   readonly effects: SceneHostEffects;
+  readonly stage: SceneStageRuntime;
   stepIndex: number;
   stepElapsedMs: number;
   stepStarted: boolean;
@@ -159,6 +189,7 @@ function buildSnapshot(active: ActiveSceneState | null): SceneSnapshot {
     knockPromptLabel: awaitingKnock && step?.kind === 'knock_wait' ? step.promptLabel : null,
     knocked: active.knocked,
     inSilence: Boolean(step && step.kind === 'silence'),
+    ...buildStageSnapshotSlice(active.stage),
   };
 }
 
@@ -167,42 +198,29 @@ function publish(rt: WorldSceneRuntime): void {
   for (const listener of rt.listeners) listener(rt.snapshot);
 }
 
-export function getSceneSnapshot(world: World): SceneSnapshot {
-  return getRuntime(world).snapshot;
-}
-
-export function isSceneActive(world: World): boolean {
-  return getRuntime(world).active !== null;
-}
-
-export function isBlockingSceneActive(world: World): boolean {
-  return Boolean(getRuntime(world).active?.def.blocksGameplay);
-}
-
-export function isSceneHoldingRadio(world: World): boolean {
-  return Boolean(getRuntime(world).active?.def.holdsRadio);
-}
+export function getSceneSnapshot(world: World): SceneSnapshot { return getRuntime(world).snapshot; }
+export function isSceneActive(world: World): boolean { return getRuntime(world).active !== null; }
+export function isBlockingSceneActive(world: World): boolean { return Boolean(getRuntime(world).active?.def.blocksGameplay); }
+export function isSceneHoldingRadio(world: World): boolean { return Boolean(getRuntime(world).active?.def.holdsRadio); }
 
 export function subscribeSceneState(world: World, listener: (snap: SceneSnapshot) => void): () => void {
   const rt = getRuntime(world);
   rt.listeners.add(listener);
   listener(rt.snapshot);
-  return () => {
-    rt.listeners.delete(listener);
-  };
+  return () => { rt.listeners.delete(listener); };
 }
 
 function emitLine(active: ActiveSceneState, line: SceneLinePayload): void {
-  active.currentLine = {
-    id: line.id,
-    speaker: line.speaker,
-    text: line.text,
-    stealthEcho: Boolean(line.stealthEcho),
-  };
+  active.currentLine = { id: line.id, speaker: line.speaker, text: line.text, stealthEcho: Boolean(line.stealthEcho) };
   active.effects.playVoice(line.speaker);
-  if (line.replicateRadio) {
-    active.effects.replicateRadioLine?.(line.id);
-  }
+  if (line.replicateRadio) active.effects.replicateRadioLine?.(line.id);
+}
+
+function dispatchStageDiff(active: ActiveSceneState, diff: AppliedStageCueDiff): void {
+  if (diff.camera) active.effects.applyCameraCue?.(diff.camera);
+  if (diff.actors) active.effects.applyActorCues?.(diff.actors);
+  if (diff.lamps) active.effects.applyLampCue?.(diff.lamps);
+  if (diff.audioState) active.effects.applyAudioState?.(diff.audioState, active.def.id);
 }
 
 function enterStep(world: World, rt: WorldSceneRuntime, active: ActiveSceneState, index: number): void {
@@ -218,6 +236,7 @@ function enterStep(world: World, rt: WorldSceneRuntime, active: ActiveSceneState
 
   active.lightFrom = active.lightLevel;
   active.lightTarget = step.lightTarget ?? active.lightLevel;
+  dispatchStageDiff(active, applyStageCues(world, active.stage, step));
 
   if (step.kind === 'breath') {
     active.currentLine = null;
@@ -228,31 +247,18 @@ function enterStep(world: World, rt: WorldSceneRuntime, active: ActiveSceneState
   } else if (step.kind === 'silence') {
     active.currentLine = null;
   } else if (step.kind === 'line') {
-    emitLine(active, {
-      id: step.id,
-      speaker: step.speaker,
-      text: step.text,
-      replicateRadio: step.replicateRadio,
-      stealthEcho: step.stealthEcho,
-    });
+    emitLine(active, { id: step.id, speaker: step.speaker, text: step.text, replicateRadio: step.replicateRadio, stealthEcho: step.stealthEcho });
   } else if (step.kind === 'knock_cue') {
     active.currentLine = null;
     active.effects.playKnock(step.mode);
   } else if (step.kind === 'knock_wait') {
-    if (step.openingLine) {
-      emitLine(active, step.openingLine);
-    }
+    if (step.openingLine) emitLine(active, step.openingLine);
   } else if (step.kind === 'random_line') {
     rt.wakeupCount += 1;
     const picked = pickPostDeathWakeupVariant(rt.rng, rt.lastWakeupLineId, step.pool);
     rt.lastWakeupLineId = picked.id;
-    emitLine(active, {
-      id: `${step.id}_${picked.id}_${rt.wakeupCount}`,
-      speaker: step.speaker,
-      text: picked.text,
-    });
+    emitLine(active, { id: `${step.id}_${picked.id}_${rt.wakeupCount}`, speaker: step.speaker, text: picked.text });
   }
-  void world;
 }
 
 function finishScene(
@@ -265,12 +271,15 @@ function finishScene(
   const active = rt.active;
   if (!active) return false;
   rt.active = null;
-  if (persistFact && active.def.completionFact) {
-    recordStoryFact(world, active.def.completionFact, storage);
+  if (persistFact) {
+    const facts = collectSceneCompletionFacts(active.def);
+    for (let i = 0; i < facts.length; i++) {
+      recordStoryFact(world, facts[i], storage);
+    }
   }
   if (skipped) {
     active.effects.stopRadioAudio?.();
-    if (active.def.mode === 'radio_live') {
+    if (active.def.mode === 'radio_live' || active.def.mode === 'playable' || active.def.mode === 'framing') {
       active.effects.flushReplicatedRadio?.();
     }
   }
@@ -279,18 +288,16 @@ function finishScene(
   return true;
 }
 
-/** Starts a data-driven scene on `world`, replacing any previously active scene cleanly. */
-export function startScene(world: World, sceneId: SceneId, effects: SceneHostEffects): boolean {
-  const def = SCENES_BY_ID[sceneId];
-  if (!def) return false;
+/** Starts an arbitrary scene definition (catalog or dynamically staged) on `world`. */
+export function startCustomScene(world: World, def: SceneDef, effects: SceneHostEffects): boolean {
   if (def.soloOnly && world.netRole !== 'solo') return false;
   const rt = getRuntime(world);
-  if (rt.active) {
-    rt.active = null;
-  }
+  if (rt.active) rt.active = null;
+  const stage = createInitialSceneStage(def);
   const active: ActiveSceneState = {
     def,
     effects,
+    stage,
     stepIndex: 0,
     stepElapsedMs: 0,
     stepStarted: false,
@@ -304,9 +311,35 @@ export function startScene(world: World, sceneId: SceneId, effects: SceneHostEff
     currentLine: null,
   };
   rt.active = active;
+  // Apply scene-root stage cues that are not already overridden on step 0.
+  const firstStep = def.steps[0];
+  dispatchStageDiff(active, applyStageCues(world, stage, {
+    camera: firstStep?.camera ? undefined : def.camera,
+    actors: firstStep?.actors ? undefined : def.actors,
+    lamps: firstStep?.lamps ? undefined : def.lamps,
+    audioState: firstStep?.audioState ? undefined : def.audioState,
+  }));
   enterStep(world, rt, active, 0);
   publish(rt);
   return true;
+}
+
+/** Starts a catalog scene by `SceneId` on `world`, replacing any previously active scene cleanly. */
+export function startScene(world: World, sceneId: SceneId, effects: SceneHostEffects): boolean {
+  const def = SCENES_BY_ID[sceneId];
+  if (!def) return false;
+  return startCustomScene(world, def, effects);
+}
+
+/** Returns the active scene's blended camera framing override, or null when no camera cue is active. */
+export function getActiveSceneCameraFrame(
+  world: World,
+  fallbackX: number,
+  fallbackY: number,
+  fallbackZoom: number,
+): SceneCameraFrameState | null {
+  const active = getRuntime(world).active;
+  return resolveActiveCameraFrame(active?.stage ?? null, fallbackX, fallbackY, fallbackZoom);
 }
 
 /** Advances the active scene deterministically by `dtSec` seconds. */
@@ -328,7 +361,7 @@ export function stepActiveScene(
   }
 
   active.stepElapsedMs += dtMs;
-  let dirty = false;
+  let dirty = stepStageRuntime(active.stage, dtSec);
 
   // Interpolate table light smoothly over the current step duration (when transitioning).
   if (active.lightFrom !== active.lightTarget) {

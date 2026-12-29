@@ -78,6 +78,8 @@ export interface NarrativeMemory {
   copiedHabit?: CopiedPlayerHabit | null;
   /** Silent per-weapon history (landmarks passed & key Act moments witnessed while equipped). Optional for legacy saves. */
   weaponMemory?: WeaponMemoryMap;
+  /** Ally left behind at the Act 1 Compuerta bulkhead (`ilsa` | `teo`), if Cerrar was chosen. Optional for legacy saves. */
+  act1GateSacrificedAllyId?: 'ilsa' | 'teo' | null;
 }
 
 export function createDefaultNarrativeMemory(): NarrativeMemory {
@@ -127,6 +129,12 @@ export function sanitizeNarrativeMemory(raw: unknown): NarrativeMemory {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return createDefaultNarrativeMemory();
   const r = raw as Partial<Record<keyof NarrativeMemory, unknown>>;
   const weaponMemory = sanitizeWeaponMemory(r.weaponMemory);
+  const act1GateSacrificedAllyId =
+    r.act1GateSacrificedAllyId === 'ilsa' || r.act1GateSacrificedAllyId === 'teo'
+      ? r.act1GateSacrificedAllyId
+      : r.act1GateSacrificedAllyId === null
+        ? null
+        : undefined;
   return {
     seenCommsIds: stringList(r.seenCommsIds),
     lastDeathCause: typeof r.lastDeathCause === 'string' && r.lastDeathCause.length > 0 ? r.lastDeathCause : null,
@@ -144,5 +152,6 @@ export function sanitizeNarrativeMemory(raw: unknown): NarrativeMemory {
     notebookPagesRead: count(r.notebookPagesRead),
     ...(isCopiedPlayerHabit(r.copiedHabit) ? { copiedHabit: r.copiedHabit } : {}),
     ...(weaponMemory ? { weaponMemory } : {}),
+    ...(act1GateSacrificedAllyId !== undefined ? { act1GateSacrificedAllyId } : {}),
   };
 }

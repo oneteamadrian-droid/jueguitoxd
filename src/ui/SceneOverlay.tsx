@@ -7,6 +7,8 @@ import {
 } from '../core/narrative/sceneDirector';
 import { RADIO_SPEAKERS } from '../data/radioCommsCatalog';
 import {
+  ACT1_LAMP_AMBER_HEX,
+  FIGURE_HEX,
   FRIENDLY_WARM_HEX,
   getPalette,
   PICKUP_ROLE_HEX,
@@ -16,6 +18,7 @@ import { getRadioBreathTiming } from '../engine/audio/sfxRadioComms';
 import { resolveSubtitlePlacement, SubtitleLine } from './hud/Subtitle';
 import { useHudMode, useScreenText } from './hud/useScreenClarity';
 import type { MobileLayoutState } from './mobile/viewportLayout';
+import { ScenePortrait } from './scene/ScenePortrait';
 
 const HOLD_SKIP_MS = 550;
 const HOLD_TICK_MS = 32;
@@ -28,8 +31,9 @@ export interface SceneOverlayProps {
 
 /**
  * Renders active Scene Director beats identically across `hybrid` and `?renderer=canvas`:
- * - Full-screen Mara's Table opening & Post-Death Wake-Up (visualPalette.ts colors)
- * - Live in-combat Act 1 Roll Call as a subtitle (non-blocking, stealth Echo without glitch/breath)
+ * - `fullscreen` / `cinematic`: dark concrete + sodium-amber painted-cast portrait stage, always skippable
+ * - `framing` (Encuadre): subtle letterbox vignette + painted portrait card, partial control, one line at a time
+ * - `radio_live` / `playable`: non-blocking live subtitle in the shared voice slot
  */
 export const SceneOverlay: React.FC<SceneOverlayProps> = ({
   controller,
@@ -89,16 +93,18 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
   }, [currentLine?.id, currentLine?.speaker]);
 
   const hudMode = useHudMode();
-  useScreenText('scene', scene.active && (scene.mode === 'fullscreen' || Boolean(currentLine) || scene.awaitingKnock));
+  const isFullscreenMode = scene.mode === 'fullscreen' || scene.mode === 'cinematic';
+  const isFramingMode = scene.mode === 'framing';
+  useScreenText('scene', scene.active && (isFullscreenMode || isFramingMode || Boolean(currentLine) || scene.awaitingKnock));
 
   if (!scene.active) return null;
 
   const palette = getPalette('tech');
 
   // ---------------------------------------------------------------------------
-  // Full-screen Mara's Table opening & Post-Death Wake-Up
+  // Full-screen / Cinematic mode (Mara's Table opening, Post-Death Wake-Up, Act closures)
   // ---------------------------------------------------------------------------
-  if (scene.mode === 'fullscreen') {
+  if (isFullscreenMode) {
     const light = Math.max(0, Math.min(1, scene.lightLevel));
     const speaker = currentLine ? RADIO_SPEAKERS[currentLine.speaker] : RADIO_SPEAKERS.mara;
     const inBreathWindow = Boolean(currentLine && voiceStartedLineId !== currentLine.id);
@@ -107,58 +113,37 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
       <div
         data-testid="scene-fullscreen-overlay"
         data-scene-id={scene.sceneId ?? ''}
+        data-stage-mode={scene.stageMode ?? 'cinematic'}
         data-light-level={light.toFixed(2)}
         data-awaiting-knock={scene.awaitingKnock ? 'true' : 'false'}
         data-knocked={scene.knocked ? 'true' : 'false'}
         role="dialog"
         aria-modal="true"
-        aria-label="Mesa de Mara"
+        aria-label="Escena narrativa"
         onPointerDown={() => startHoldSkip()}
         onPointerUp={cancelHoldSkip}
         onPointerCancel={cancelHoldSkip}
         onPointerLeave={cancelHoldSkip}
         className="fixed inset-0 z-40 select-none overflow-hidden flex flex-col items-center justify-end pb-14 sm:pb-20 px-6"
-        style={{ backgroundColor: '#000000' }}
+        style={{ backgroundColor: FIGURE_HEX.hollow }}
       >
-        {/* Overhead lamp cone & Mara's surgical table silhouette (strictly visualPalette.ts colors) */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
             opacity: light,
-            background: `radial-gradient(ellipse 56% 42% at 50% 42%, ${FRIENDLY_WARM_HEX}29 0%, ${palette.world}cc 52%, transparent 82%)`,
+            background: `radial-gradient(ellipse 56% 42% at 50% 42%, ${FRIENDLY_WARM_HEX}26 0%, ${palette.world}cc 54%, transparent 84%)`,
           }}
         />
-        <svg
-          viewBox="0 0 640 320"
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[54%] w-[min(620px,90vw)] h-auto"
-          style={{ opacity: light }}
-        >
-          <defs>
-            <linearGradient id="mara-table-beam" x1="0.5" y1="0" x2="0.5" y2="1">
-              <stop offset="0%" stopColor={FRIENDLY_WARM_HEX} stopOpacity="0.34" />
-              <stop offset="100%" stopColor={PICKUP_ROLE_HEX} stopOpacity="0.0" />
-            </linearGradient>
-          </defs>
-          <polygon points="278,12 362,12 520,235 120,235" fill="url(#mara-table-beam)" />
-          <rect x="272" y="6" width="96" height="8" fill={palette.construct} fillOpacity="0.7" />
-          <line x1="282" y1="14" x2="358" y2="14" stroke={FRIENDLY_WARM_HEX} strokeWidth="2.5" />
-          {/* Brutalist surgical table slab */}
-          <polygon
-            points="126,208 514,208 548,258 92,258"
-            fill={palette.world}
-            stroke={palette.construct}
-            strokeWidth="1.6"
-            strokeOpacity="0.65"
-          />
-          <line x1="126" y1="208" x2="514" y2="208" stroke={PICKUP_ROLE_HEX} strokeWidth="1.2" strokeOpacity="0.7" />
-          <line x1="154" y1="258" x2="154" y2="306" stroke={palette.ui} strokeWidth="3" strokeOpacity="0.35" />
-          <line x1="486" y1="258" x2="486" y2="306" stroke={palette.ui} strokeWidth="3" strokeOpacity="0.35" />
-          <rect x="218" y="218" width="204" height="22" fill="none" stroke={palette.ui} strokeOpacity="0.22" strokeWidth="1" />
-        </svg>
+        <ScenePortrait
+          speaker={speaker.id}
+          lightLevel={light}
+          variant="fullscreen"
+          stealthEcho={Boolean(currentLine?.stealthEcho)}
+          accentColor={speaker.accentColor}
+        />
 
-        {/* Dialogue plate */}
+        {/* Strictly ONE text line at a time */}
         <div className="relative z-10 w-full max-w-[720px] min-h-[118px] flex flex-col items-center justify-end gap-3 text-center">
           {currentLine && (
             <div key={currentLine.id} data-testid="scene-dialogue-card" className="w-full">
@@ -201,7 +186,7 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
           )}
         </div>
 
-        {/* Skip hint + touch-hold bar */}
+        {/* Clean skippable cue (always present on cinematic scenes) */}
         <div
           data-testid="scene-skip-hint"
           className="pointer-events-none fixed bottom-4 right-5 flex flex-col items-end gap-1 font-mono text-[10px] uppercase tracking-[0.16em]"
@@ -213,7 +198,7 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
               className="h-full"
               style={{
                 width: `${Math.round(skipHoldProgress * 100)}%`,
-                backgroundColor: PICKUP_ROLE_HEX,
+                backgroundColor: ACT1_LAMP_AMBER_HEX,
               }}
             />
           </div>
@@ -223,9 +208,9 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
   }
 
   // ---------------------------------------------------------------------------
-  // Live in-combat Act 1 Roll Call (`radio_live`, non-blocking, NO pause)
+  // Framing (Encuadre) & Live Playable / Radio scenes (non-blocking, one text line at a time)
   // ---------------------------------------------------------------------------
-  if (scene.inSilence && !scene.awaitingKnock) {
+  if (scene.inSilence && !scene.awaitingKnock && !isFramingMode) {
     return (
       <div
         data-testid="scene-rollcall-silence"
@@ -246,8 +231,8 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
             onPointerUp={cancelHoldSkip}
             onPointerCancel={cancelHoldSkip}
             onPointerLeave={cancelHoldSkip}
-            className="pointer-events-auto y2k-cut-sm px-2 py-0.5 border bg-[#090b10]/88 font-mono text-[9px] uppercase tracking-wider"
-            style={{ borderColor: `${palette.ui}55`, color: `${palette.ui}bb` }}
+            className="pointer-events-auto y2k-cut-sm px-2 py-0.5 border font-mono text-[9px] uppercase tracking-wider"
+            style={{ backgroundColor: `${FIGURE_HEX.hollow}e0`, borderColor: `${palette.ui}55`, color: `${palette.ui}bb` }}
           >
             Mantén para omitir {skipHoldProgress > 0 ? `${Math.round(skipHoldProgress * 100)}%` : ''}
           </button>
@@ -264,34 +249,74 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
   const inBreathWindow = Boolean(line && voiceStartedLineId !== line.id);
 
   return (
-    <div
-      data-testid="scene-live-overlay"
-      data-scene-id={scene.sceneId ?? ''}
-      data-line-id={line?.id ?? ''}
-      data-speaker={line?.speaker ?? ''}
-      data-stealth-echo={stealthEcho ? 'true' : 'false'}
-      data-awaiting-knock={scene.awaitingKnock ? 'true' : 'false'}
-      data-knocked={scene.knocked ? 'true' : 'false'}
-      role="status"
-      aria-live="polite"
-      className="pointer-events-none fixed z-10 select-none flex flex-col items-center gap-2"
-      style={resolveSubtitlePlacement(mobileLayout, hudMode)}
-    >
-      <div className="flex items-center justify-center gap-2">
+    <>
+      {isFramingMode && (
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-10">
+          <div className="absolute inset-x-0 top-0 h-8 sm:h-10" style={{ backgroundColor: `${FIGURE_HEX.hollow}d9` }} />
+          <div className="absolute inset-x-0 bottom-0 h-8 sm:h-10" style={{ backgroundColor: `${FIGURE_HEX.hollow}d9` }} />
+        </div>
+      )}
+
+      <div
+        data-testid={isFramingMode ? 'scene-framing-overlay' : 'scene-live-overlay'}
+        data-scene-id={scene.sceneId ?? ''}
+        data-stage-mode={scene.stageMode ?? 'playable'}
+        data-line-id={line?.id ?? ''}
+        data-speaker={line?.speaker ?? ''}
+        data-stealth-echo={stealthEcho ? 'true' : 'false'}
+        data-awaiting-knock={scene.awaitingKnock ? 'true' : 'false'}
+        data-knocked={scene.knocked ? 'true' : 'false'}
+        role="status"
+        aria-live="polite"
+        className="pointer-events-none fixed z-20 select-none flex flex-col items-center gap-2"
+        style={resolveSubtitlePlacement(mobileLayout, hudMode)}
+      >
         {line && (
-          <SubtitleLine
-            key={line.id}
-            name={displayName}
-            color={accentColor}
-            text={line.text}
-            speaker={line.speaker}
-            inBreath={inBreathWindow}
-            knockMarksTestId={scene.knocked ? 'scene-knock-marks' : null}
-            textTestId="scene-dialogue-text"
-          />
+          <div className="flex items-center justify-center gap-3">
+            {isFramingMode && (
+              <ScenePortrait
+                speaker={speaker.id}
+                lightLevel={0.95}
+                variant="framing"
+                stealthEcho={stealthEcho}
+                accentColor={accentColor}
+              />
+            )}
+            <SubtitleLine
+              key={line.id}
+              name={displayName}
+              color={accentColor}
+              text={line.text}
+              speaker={line.speaker}
+              inBreath={inBreathWindow}
+              knockMarksTestId={scene.knocked ? 'scene-knock-marks' : null}
+              textTestId="scene-dialogue-text"
+            />
+            {scene.awaitingKnock && (
+              <button
+                type="button"
+                tabIndex={-1}
+                data-testid="scene-knock-btn"
+                aria-label="Responder con dos golpes"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  controller.knockRadio();
+                }}
+                className="pointer-events-auto shrink-0 y2k-cut-sm h-7 px-2 flex items-center justify-center gap-1.5 border font-mono text-[10px] uppercase tracking-wider cursor-pointer active:scale-95"
+                style={{ backgroundColor: `${FIGURE_HEX.hollow}eb`, borderColor: PICKUP_ROLE_HEX, color: UI_ROLE_HEX }}
+              >
+                <span className="flex items-center gap-[2px]" aria-hidden="true">
+                  <span className="w-[2px] h-[9px]" style={{ backgroundColor: PICKUP_ROLE_HEX }} />
+                  <span className="w-[2px] h-[9px]" style={{ backgroundColor: PICKUP_ROLE_HEX }} />
+                </span>
+                <span>[T]</span>
+              </button>
+            )}
+          </div>
         )}
 
-        {scene.awaitingKnock && (
+        {!line && scene.awaitingKnock && (
           <button
             type="button"
             tabIndex={-1}
@@ -302,8 +327,8 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
               e.stopPropagation();
               controller.knockRadio();
             }}
-            className="pointer-events-auto shrink-0 y2k-cut-sm h-7 px-2 flex items-center justify-center gap-1.5 border bg-[#090b10]/92 font-mono text-[10px] uppercase tracking-wider cursor-pointer active:scale-95"
-            style={{ borderColor: PICKUP_ROLE_HEX, color: UI_ROLE_HEX }}
+            className="pointer-events-auto shrink-0 y2k-cut-sm h-7 px-2 flex items-center justify-center gap-1.5 border font-mono text-[10px] uppercase tracking-wider cursor-pointer active:scale-95"
+            style={{ backgroundColor: `${FIGURE_HEX.hollow}eb`, borderColor: PICKUP_ROLE_HEX, color: UI_ROLE_HEX }}
           >
             <span className="flex items-center gap-[2px]" aria-hidden="true">
               <span className="w-[2px] h-[9px]" style={{ backgroundColor: PICKUP_ROLE_HEX }} />
@@ -312,27 +337,27 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
             <span>[T]</span>
           </button>
         )}
-      </div>
 
-      {mobileLayout.isTouchMode && (
-        <button
-          type="button"
-          tabIndex={-1}
-          data-testid="scene-touch-skip-btn"
-          onPointerDown={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            startHoldSkip();
-          }}
-          onPointerUp={cancelHoldSkip}
-          onPointerCancel={cancelHoldSkip}
-          onPointerLeave={cancelHoldSkip}
-          className="pointer-events-auto y2k-cut-sm px-2 py-0.5 border bg-[#090b10]/88 font-mono text-[9px] uppercase tracking-wider"
-          style={{ borderColor: `${palette.ui}55`, color: `${palette.ui}bb` }}
-        >
-          Mantén para omitir {skipHoldProgress > 0 ? `${Math.round(skipHoldProgress * 100)}%` : ''}
-        </button>
-      )}
-    </div>
+        {(mobileLayout.isTouchMode || isFramingMode) && (
+          <button
+            type="button"
+            tabIndex={-1}
+            data-testid="scene-touch-skip-btn"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              startHoldSkip();
+            }}
+            onPointerUp={cancelHoldSkip}
+            onPointerCancel={cancelHoldSkip}
+            onPointerLeave={cancelHoldSkip}
+            className="pointer-events-auto y2k-cut-sm px-2 py-0.5 border font-mono text-[9px] uppercase tracking-wider"
+            style={{ backgroundColor: `${FIGURE_HEX.hollow}e0`, borderColor: `${palette.ui}55`, color: `${palette.ui}bb` }}
+          >
+            {isFramingMode && !mobileLayout.isTouchMode ? '[ESC] Omitir' : `Mantén para omitir ${skipHoldProgress > 0 ? `${Math.round(skipHoldProgress * 100)}%` : ''}`}
+          </button>
+        )}
+      </div>
+    </>
   );
 };

@@ -5,16 +5,18 @@
  * - Act 1 Roll Call live in-combat on first Act 1 expedition (no pause, co-op host replicates via radio FX)
  */
 import { getCampaignActById } from '../../data/campaignActs';
-import type { SceneId } from '../../data/scenes';
+import type { SceneAudioCue, SceneCameraCue, SceneDef, SceneId, SceneLampCue } from '../../data/scenes';
 import type { GameController } from '../GameController';
 import {
   abortActiveScene,
+  getActiveSceneCameraFrame,
   getSceneSnapshot,
   isBlockingSceneActive,
   isSceneActive,
   shouldPlayAct1RollCall,
   shouldPlayOpeningScene,
   skipActiveScene,
+  startCustomScene,
   startScene,
   stepActiveScene,
   type SceneHostEffects,
@@ -24,7 +26,34 @@ import { getWorldCampaignContext } from '../rpg/campaignAndContracts';
 import { getNarrativeMemory } from '../save/worldSaveStore';
 import { blurActiveElement, emitHudNow, type ControllerState } from './controllerState';
 
-export { abortActiveScene, isBlockingSceneActive, isSceneActive };
+export { abortActiveScene, getActiveSceneCameraFrame, isBlockingSceneActive, isSceneActive };
+
+function resolveCurrentActId(ctrl: GameController): string {
+  const ctx = getWorldCampaignContext(ctrl.world);
+  return ctx.actId || 'act_1_bastion';
+}
+
+function applySceneAudioCue(ctrl: GameController, cue: SceneAudioCue, sceneId: SceneId): void {
+  const actId = resolveCurrentActId(ctrl);
+  if (cue === 'silence') {
+    ctrl.audio.triggerActSilence?.(actId, `scene:${sceneId}`);
+    return;
+  }
+  ctrl.audio.setMusicState?.(cue, actId);
+}
+
+function applySceneLampAudio(ctrl: GameController, cue: SceneLampCue): void {
+  if (cue === 'out' || cue === 'extinguish_wave') {
+    ctrl.audio.playLampsDie?.();
+  }
+}
+
+function applySceneCameraHint(ctrl: GameController, cue: SceneCameraCue): void {
+  if (typeof cue.zoom === 'number' && Number.isFinite(cue.zoom) && ctrl.camera?.setZoom) {
+    // Immediate subtle target zoom cue when lerpSec is 0; gradual blends run in visualUpdate.
+    if ((cue.lerpSec ?? 0.6) <= 0.01) ctrl.camera.setZoom(cue.zoom);
+  }
+}
 
 function buildSceneEffects(ctrl: GameController, state: ControllerState): SceneHostEffects {
   return {
@@ -34,6 +63,9 @@ function buildSceneEffects(ctrl: GameController, state: ControllerState): SceneH
     stopRadioAudio: () => ctrl.audio.stopRadioAudio?.(),
     replicateRadioLine: (commId) => forwardRadioFx(ctrl.world, state.fxBuffer, commId),
     flushReplicatedRadio: () => forwardRadioFx(ctrl.world, state.fxBuffer, null),
+    applyCameraCue: (cue) => applySceneCameraHint(ctrl, cue),
+    applyLampCue: (cue) => applySceneLampAudio(ctrl, cue),
+    applyAudioState: (cue, sceneId) => applySceneAudioCue(ctrl, cue, sceneId),
     onSceneFinished: (sceneId: SceneId) => {
       if (sceneId === 'maras_table_opening' || sceneId === 'post_death_wakeup') {
         if (ctrl.fsm.is('hub')) {
@@ -43,9 +75,23 @@ function buildSceneEffects(ctrl: GameController, state: ControllerState): SceneH
         ctrl.loop.resetAccumulator();
         blurActiveElement();
         emitHudNow(ctrl, state);
+      } else if (sceneId === 'act1_compuerta_order' && ctrl.fsm.is('playing')) {
+        ctrl.audio.setMusicState?.('exploration', resolveCurrentActId(ctrl));
       }
     },
   };
+}
+
+/** Starts any catalog or dynamically constructed scene with full controller audio/camera/lamp hooks. */
+export function startControllerScene(
+  ctrl: GameController,
+  state: ControllerState,
+  sceneOrId: SceneId | SceneDef,
+): boolean {
+  const effects = buildSceneEffects(ctrl, state);
+  return typeof sceneOrId === 'string'
+    ? startScene(ctrl.world, sceneOrId, effects)
+    : startCustomScene(ctrl.world, sceneOrId, effects);
 }
 
 /** Subscribes to phase transitions so leaving to Title cleanly aborts any active scene. */
@@ -99,7 +145,8 @@ export function tickSceneForPhase(ctrl: GameController, dtSec: number): void {
   const snap = getSceneSnapshot(ctrl.world);
   if (!snap.active) return;
   if (snap.mode === 'fullscreen' && !ctrl.fsm.is('hub')) return;
-  if (snap.mode === 'radio_live' && !ctrl.fsm.is('playing')) return;
+  if ((snap.mode === 'radio_live' || snap.mode === 'playable' || snap.mode === 'framing') && !ctrl.fsm.is('playing')) return;
+  if (snap.mode === 'cinematic' && !ctrl.fsm.is('hub') && !ctrl.fsm.is('playing')) return;
   stepActiveScene(ctrl.world, dtSec);
 }
 
