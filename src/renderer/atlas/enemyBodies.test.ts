@@ -185,8 +185,10 @@ test('all four living Marea ranks resolve to painted mareaSoldiers figures with 
   assert.ok(truceFig !== null && truceFig.id.startsWith('marea_'));
 });
 
-test('iron_warden resolves to centinelaBody while unpainted Act 2-5 bosses return null cleanly', () => {
+test('iron_warden, sigil_oracle, and crucible_architect resolve to painted figures while unpainted Act 3-5 bosses return null cleanly', () => {
   assert.equal(hasPaintedBossFigure('iron_warden'), true);
+  assert.equal(hasPaintedBossFigure('sigil_oracle'), true);
+  assert.equal(hasPaintedBossFigure('crucible_architect'), true);
   const phaseKeys = new Set<string>();
   for (const phase of [1, 2, 3] as const) {
     const boss = makeEnemy('boss', { isBoss: true, bossArchetype: 'iron_warden', bossPhase: phase });
@@ -198,7 +200,7 @@ test('iron_warden resolves to centinelaBody while unpainted Act 2-5 bosses retur
   }
   assert.equal(phaseKeys.size, 3);
 
-  const unpaintedBosses: readonly BossArchetypeId[] = ['sigil_oracle', 'necrotic_hive', 'voltaic_judge', 'abyss_architect'];
+  const unpaintedBosses: readonly BossArchetypeId[] = ['necrotic_hive', 'voltaic_judge', 'abyss_architect'];
   for (const bossArchetype of unpaintedBosses) {
     assert.equal(hasPaintedBossFigure(bossArchetype), false);
     const boss = makeEnemy('boss', { isBoss: true, bossArchetype });

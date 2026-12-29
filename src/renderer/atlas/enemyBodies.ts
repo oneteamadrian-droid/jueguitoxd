@@ -4,6 +4,7 @@
  */
 import type { BossArchetypeId, EnemyArchetype, EnemyEntity } from '../../core/types';
 import { ACTOR_VISUAL_SCALE } from '../../data/actorScale';
+import { ARENA_BOSS_MAP, type ArenaBossId } from '../../data/arenaBosses';
 import { ECHO_NAME_LIST, type EchoNameId } from '../../data/echoNames';
 import { FEEL } from '../../data/feel';
 import { isHumanoidArchetype } from '../../data/levantados';
@@ -12,6 +13,17 @@ import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { isLevantado } from '../../systems/corpseRising';
 import { isEnemySurrendered } from '../../systems/mareaMorale';
 import { isTruceHeld } from '../../systems/truceState';
+import {
+  ACT2_FOUNDRY_FIGURES,
+  act2EnemyLookKey,
+  CRUCIBLE_ARCHITECT_FIGURE,
+  crucibleArchitectLookKey,
+  isAct2FoundryArchetype,
+  SIGIL_ORACLE_FIGURE,
+  sigilOracleLookKey,
+  type Act2BossLook,
+  type Act2EnemyLook,
+} from '../figures/act2CastBodies';
 import { personLook } from '../figures/allyFigures';
 import { ECHO_FIGURES } from '../figures/allyRoster';
 import { CENTINELA_FIGURE, centinelaLookKey, type CentinelaLook } from '../figures/centinelaBody';
@@ -56,11 +68,24 @@ function wear<K>(figure: Figure<K>, look: K, lookKey = ''): EnemyFigure {
   };
 }
 
+function isCrucibleArchitectBoss(e: EnemyEntity): boolean {
+  return (
+    e.bossName === ARENA_BOSS_MAP.crucible_architect.name ||
+    e.bossName === 'crucible_architect' ||
+    String(e.bossArchetype ?? '') === 'crucible_architect'
+  );
+}
+
 const BOSS_FIGURES: Partial<Record<BossArchetypeId, (e: EnemyEntity) => EnemyFigure>> = {
   iron_warden: (e) => {
     const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
     const look: CentinelaLook = { phase };
     return wear(CENTINELA_FIGURE, look, centinelaLookKey(look));
+  },
+  sigil_oracle: (e) => {
+    const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
+    const look: Act2BossLook = { phase };
+    return wear(SIGIL_ORACLE_FIGURE, look, sigilOracleLookKey(look));
   },
 };
 
@@ -72,6 +97,11 @@ function nameFigure(id: EchoNameId): EnemyFigure {
 /** Figure of an enemy, or null while its archetype or boss is painted live. */
 export function resolveEnemyFigure(e: EnemyEntity, clock: number): EnemyFigure | null {
   if (e.isBoss) {
+    if (isCrucibleArchitectBoss(e)) {
+      const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
+      const look: Act2BossLook = { phase };
+      return wear(CRUCIBLE_ARCHITECT_FIGURE, look, crucibleArchitectLookKey(look));
+    }
     const paintedBoss = e.bossArchetype ? BOSS_FIGURES[e.bossArchetype] : undefined;
     return paintedBoss ? paintedBoss(e) : null;
   }
@@ -133,17 +163,30 @@ export function resolveEnemyFigure(e: EnemyEntity, clock: number): EnemyFigure |
   }
   if (e.archetype === 'aegis_lancer' && e.shieldDropped) return wear(AEGIS_LANCER_BARE, null);
   const noise = NOISE_FIGURES[e.archetype];
-  return noise ? wear(noise, null) : null;
+  if (noise) return wear(noise, null);
+  if (isAct2FoundryArchetype(e.archetype)) {
+    const heated = e.attackState === 'windup' || e.attackState === 'active' || (e.verbState?.phasedTimer ?? 0) > 0;
+    const look: Act2EnemyLook = { archetype: e.archetype, heated };
+    return wear(ACT2_FOUNDRY_FIGURES[e.archetype], look, act2EnemyLookKey(look));
+  }
+  return null;
 }
 
-/** True when a boss archetype has a painted atlas figure instead of live silhouette art. */
-export function hasPaintedBossFigure(bossId: BossArchetypeId | undefined): boolean {
-  return bossId !== undefined && BOSS_FIGURES[bossId] !== undefined;
+/** True when a boss archetype or arena boss has a painted atlas figure instead of live silhouette art. */
+export function hasPaintedBossFigure(bossId: BossArchetypeId | ArenaBossId | undefined): boolean {
+  if (bossId === undefined) return false;
+  if (bossId === 'crucible_architect') return true;
+  return bossId in BOSS_FIGURES;
 }
 
 /** Archetypes with a painted figure: the rest still use the live art of `enemyArticulatedLayer.ts`. */
 export function hasPaintedFigure(archetype: EnemyArchetype): boolean {
-  return archetype === 'phase_stalker' || archetype.startsWith('resonante_') || NOISE_FIGURES[archetype] !== undefined;
+  return (
+    archetype === 'phase_stalker' ||
+    archetype.startsWith('resonante_') ||
+    NOISE_FIGURES[archetype] !== undefined ||
+    isAct2FoundryArchetype(archetype)
+  );
 }
 
 /** World px from the centre of an enemy to the top of its head: bars and plates go above it. */
