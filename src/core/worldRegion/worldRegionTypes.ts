@@ -3,7 +3,7 @@
  * serializable live runtime state, co-op snapshot payload, and IGameRenderer visual snapshot contract.
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
-import type { BiomeId, RuleEliteAffixId } from '../types';
+import type { BiomeId, CampaignRouteId, RuleEliteAffixId } from '../types';
 import type { ArenaBossId } from '../../data/arenaBosses';
 import type { IncursionProfileId } from '../../data/incursionProfiles';
 import type { Act1FrontSaveState, FrontOwner } from '../save/bastionSaveTypes';
@@ -220,6 +220,9 @@ export interface WorldRegionRuntimeState {
   activeSectorEncounterKind?: BastionEncounterKind | null;
   /** Deterministic ground decal seeds active in this sector ("Memoria del Barro"). */
   activeSectorDecalSeeds?: number[];
+  /** Optional Act 2 Crisol Profano active campaign route & opening title (backward-compatible). */
+  act2RouteId?: CampaignRouteId;
+  act2OpeningTitle?: string;
 }
 
 export interface HudWorldRegionSnapshot {

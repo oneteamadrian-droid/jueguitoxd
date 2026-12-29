@@ -20,6 +20,11 @@ import {
   BASTION_REGION_ID,
   setBastionActiveRegionOverride,
 } from '../worldRegion/bastionAct1Loader';
+import {
+  ACT2_CRUCIBLE_ENTRY_SECTOR_ID,
+  ACT2_CRUCIBLE_REGION_ID,
+} from '../worldRegion/act2CrucibleLoader';
+import { selectCampaignRoute } from '../narrative/campaignRoutes';
 import { launchExpeditionFromHub } from './controllerHubActions';
 import { resumeSuspendedRun } from './controllerSaveActions';
 import type { ControllerState } from './controllerState';
@@ -79,7 +84,7 @@ function makeMockController(world: World, initialPhase: 'hub' | 'title' | 'playi
   return { ctrl, state };
 }
 
-test('Act 1 enters connected Bastión region; Acts 2-5 and incursions stay on the stage-grid flow', () => {
+test('Act 1 enters Bastión, Act 2 enters Crisol Profano with route opening; Acts 3-5 and incursions stay on stage-grid flow', () => {
   resetRpgProfileCacheForTest(createEmptyRpgProfile());
   resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(100));
   setBastionActiveRegionOverride(null);
@@ -98,13 +103,27 @@ test('Act 1 enters connected Bastión region; Acts 2-5 and incursions stay on th
     assert.equal(world.runtime.campaignCtx?.inCampaignExpedition, true);
     assert.equal(world.runtime.campaignCtx?.actId, 'act_1_bastion');
 
-    // Act 2 -> legacy stage-grid flow
+    // Act 2 -> connected Crisol Profano territory with active campaign route opening
     world.rpgProfile = recordCampaignActCompletion(world.rpgProfile, 'act_1_bastion', 'iron_warden').profile;
+    selectCampaignRoute('la_orilla');
     enterCityHubInWorld(world, 'ACT2_ENTRY');
     launchExpeditionFromHub(ctrl, state, 'act_2_crucible');
     const act2Runtime = world.runtime;
-    assert.equal(act2Runtime.worldRegion, null);
-    assert.equal(act2Runtime.stageGraph?.actId, 'act_2_crucible');
+    assert.equal(act2Runtime.worldRegion?.regionId, ACT2_CRUCIBLE_REGION_ID);
+    assert.equal(act2Runtime.worldRegion?.activeSectorId, ACT2_CRUCIBLE_ENTRY_SECTOR_ID);
+    assert.equal(act2Runtime.worldRegion?.act2RouteId, 'la_orilla');
+    assert.equal(act2Runtime.worldRegion?.act2OpeningTitle, 'La cola del horno');
+    assert.equal(act2Runtime.stageGraph, null);
+    assert.equal(act2Runtime.campaignCtx?.inCampaignExpedition, true);
+    assert.equal(act2Runtime.campaignCtx?.actId, 'act_2_crucible');
+
+    // Act 3 (Acts 3-5) -> stays on stage-grid flow
+    world.rpgProfile = recordCampaignActCompletion(world.rpgProfile, 'act_2_crucible', 'sigil_oracle').profile;
+    enterCityHubInWorld(world, 'ACT3_ENTRY');
+    launchExpeditionFromHub(ctrl, state, 'act_3_veil');
+    const act3Runtime = world.runtime;
+    assert.equal(act3Runtime.worldRegion, null);
+    assert.equal(act3Runtime.stageGraph?.actId, 'act_3_veil');
 
     // Dedicated incursion profile -> stays on stage-grid incursion flow
     enterCityHubInWorld(world, 'INC_ENTRY');
@@ -119,7 +138,7 @@ test('Act 1 enters connected Bastión region; Acts 2-5 and incursions stay on th
   }
 });
 
-test('Save safety: legacy pre-Bastión stage-grid save falls back cleanly, and Bastión save round-trips', () => {
+test('Save safety: legacy stage-grid saves (Act 1 & Act 2) fall back cleanly, and Bastión/Crisol saves round-trip', () => {
   resetRpgProfileCacheForTest(createEmptyRpgProfile());
   resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(200));
   const store = createMemStorage();
@@ -156,6 +175,42 @@ test('Save safety: legacy pre-Bastión stage-grid save falls back cleanly, and B
     assert.equal(resumedBastionWorld.runtime.worldRegion?.regionId, BASTION_REGION_ID);
     assert.equal(resumedBastionWorld.runtime.worldRegion?.activeSectorId, BASTION_ENTRY_SECTOR_ID);
     assert.deepEqual(resumedBastionWorld.runtime.worldRegion?.unlockedShortcuts, ['shortcut_r1_patio']);
+
+    // 3. Legacy pre-PR7 Act 2 stage-grid suspended save loads losslessly on stage-grid flow
+    const legacyAct2World = new World(new EventBus<GameEvents>(2), 'LEGACY_ACT2');
+    legacyAct2World.rpgProfile = recordCampaignActCompletion(legacyAct2World.rpgProfile, 'act_1_bastion', 'iron_warden').profile;
+    launchExpeditionFromCityHub(legacyAct2World, 'act_2_crucible', 'LEGACY_ACT2');
+    assert.ok(legacyAct2World.runtime.stageGraph !== null && legacyAct2World.runtime.worldRegion === null);
+    const legacyAct2Save = captureRunSuspendSave(legacyAct2World, createRunSessionState(), 'save_and_exit', 6500)!;
+    assert.equal(legacyAct2Save.activeRegionId, undefined);
+    assert.equal(saveRunSuspendSave(legacyAct2Save, store), true);
+
+    const resumedLegacyAct2 = new World(new EventBus<GameEvents>(2), 'FRESH_A2');
+    const { ctrl: la2Ctrl, state: la2State } = makeMockController(resumedLegacyAct2, 'title');
+    assert.equal(resumeSuspendedRun(la2Ctrl, la2State, store), true);
+    assert.equal(resumedLegacyAct2.runtime.stageGraph?.actId, 'act_2_crucible');
+    assert.equal(resumedLegacyAct2.runtime.worldRegion, null);
+
+    // 4. Connected Act 2 Crisol Profano suspended save round-trips cleanly with route & shortcuts
+    const act2World = new World(new EventBus<GameEvents>(2), 'ACT2_RESUME');
+    act2World.rpgProfile = recordCampaignActCompletion(act2World.rpgProfile, 'act_1_bastion', 'iron_warden').profile;
+    selectCampaignRoute('el_umbral');
+    enterCityHubInWorld(act2World, 'ACT2_RESUME');
+    const { ctrl: a2Ctrl, state: a2State } = makeMockController(act2World, 'hub');
+    launchExpeditionFromHub(a2Ctrl, a2State, 'act_2_crucible');
+    act2World.runtime.worldRegion!.unlockedShortcuts.push('west_shortcut');
+    const act2Save = captureRunSuspendSave(act2World, a2State.session, 'save_and_exit', 7000)!;
+    assert.equal(act2Save.activeRegionId, ACT2_CRUCIBLE_REGION_ID);
+    assert.equal(act2Save.preview.actId, 'act_2_crucible');
+    assert.equal(saveRunSuspendSave(act2Save, store), true);
+
+    const resumedAct2 = new World(new EventBus<GameEvents>(2), 'OTHER_A2');
+    const { ctrl: ra2Ctrl, state: ra2State } = makeMockController(resumedAct2, 'title');
+    assert.equal(resumeSuspendedRun(ra2Ctrl, ra2State, store), true);
+    assert.equal(resumedAct2.runtime.worldRegion?.regionId, ACT2_CRUCIBLE_REGION_ID);
+    assert.equal(resumedAct2.runtime.worldRegion?.activeSectorId, ACT2_CRUCIBLE_ENTRY_SECTOR_ID);
+    assert.equal(resumedAct2.runtime.worldRegion?.act2RouteId, 'el_umbral');
+    assert.deepEqual(resumedAct2.runtime.worldRegion?.unlockedShortcuts, ['west_shortcut']);
   } finally {
     setBastionActiveRegionOverride(null);
     resetWorldSaveV2CacheForTest(null);

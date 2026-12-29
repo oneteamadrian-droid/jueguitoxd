@@ -46,7 +46,8 @@ import {
   toggleEndgameModifier,
 } from '../rpg/campaignAndContracts';
 import { BASTION_REGION_ID, setBastionActiveRegionOverride } from '../worldRegion/bastionAct1Loader';
-import { enterBastionCampaignFromHub } from './controllerWorldRegion';
+import { ACT2_CRUCIBLE_WORLD_REGION_ID, isAct2CrucibleRegionId } from '../worldRegion/act2CrucibleLoader';
+import { enterAct2CrucibleCampaignFromHub, enterBastionCampaignFromHub } from './controllerWorldRegion';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
 import { allocDeterministicLogId, resetRunSessionCounters, resetRunSessionDraft } from '../world/runStateStore';
 import { coopAfterRunStart } from './controllerCoopHost';
@@ -157,9 +158,11 @@ export function launchExpeditionFromHub(
       : (profile.campaignState!.selectedRouteStyle as CampaignRouteStyleId));
   const resolvedAct = getCampaignActById(resolvedActId);
 
-  if (resolvedAct.worldRegionId === BASTION_REGION_ID && !incursionProfile) {
-    enterBastionCampaignFromHub(ctrl, state, resolvedAct.id, resolvedRouteStyle);
-    return;
+  if (!incursionProfile && resolvedAct.worldRegionId === BASTION_REGION_ID) {
+    enterBastionCampaignFromHub(ctrl, state, resolvedAct.id, resolvedRouteStyle); return;
+  }
+  if (!incursionProfile && resolvedAct.worldRegionId === ACT2_CRUCIBLE_WORLD_REGION_ID) {
+    enterAct2CrucibleCampaignFromHub(ctrl, state, resolvedAct.id, resolvedRouteStyle); return;
   }
 
   setBastionActiveRegionOverride(null);
@@ -201,11 +204,8 @@ export function launchExpeditionFromHub(
 export function retryExpedition(ctrl: GameController, state: ControllerState): void {
   if (ctrl.world.netRole === 'client') return;
   const ctx = getWorldCampaignContext(ctrl.world);
-  if (
-    ctx.inCampaignExpedition ||
-    Boolean(ctrl.world.runtime.stageGraph) ||
-    ctrl.world.runtime.worldRegion?.regionId === BASTION_REGION_ID
-  ) {
+  const wrId = ctrl.world.runtime.worldRegion?.regionId;
+  if (ctx.inCampaignExpedition || Boolean(ctrl.world.runtime.stageGraph) || wrId === BASTION_REGION_ID || isAct2CrucibleRegionId(wrId)) {
     const incursionProfile = ctrl.world.runtime.activeIncursionProfile ?? null;
     launchExpeditionFromHub(ctrl, state, ctx.actId, incursionProfile);
     return;

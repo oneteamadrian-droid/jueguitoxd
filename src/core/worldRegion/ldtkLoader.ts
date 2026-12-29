@@ -319,7 +319,7 @@ export function getPilotWorldRegion(): WorldRegionIR {
 
 export function getWorldRegionById(regionId: string): WorldRegionIR | null {
   if (regionId === BASTION_REGION_ID) return activeBastionRegionOverride ?? getBastionAct1Region();
-  if (regionId === CRUCIBLE_REGION_1_ID) return getCrucibleRegion1();
+  if (regionId === CRUCIBLE_REGION_1_ID || regionId === 'crucibleRegion1') return getCrucibleRegion1();
   if (regionId === VOLTAIC_SANCTUM_2_ID) return getVoltaicSanctumRegion2();
   if (regionId === PILOT_REGION_ID) return getPilotWorldRegion();
   return null;

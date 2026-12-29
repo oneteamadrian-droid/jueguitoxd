@@ -13,10 +13,21 @@ import {
   isBastionRefugeSector,
   setBastionActiveRegionOverride,
 } from '../worldRegion/bastionAct1Loader';
+import {
+  ACT2_CRUCIBLE_ACT_ID,
+  ACT2_CRUCIBLE_REGION_ID,
+  isAct2CrucibleRegionId,
+  resolveAct2RouteOpening,
+} from '../worldRegion/act2CrucibleLoader';
 import { CRUCIBLE_REGION_1_ID, getWorldRegionById } from '../worldRegion/ldtkLoader';
 import { preloadRegion } from '../worldRegion/regionRegistry';
 import { clearCityHubState } from '../hub/cityHubState';
-import { beginWorldCampaignExpedition } from '../rpg/campaignAndContracts';
+import { beginWorldCampaignExpedition, getWorldCampaignContext } from '../rpg/campaignAndContracts';
+import {
+  standUpFromAct2DescentExit,
+  startAct2Descent,
+  stepAct2Descent,
+} from '../../systems/act2DescentSystem';
 import { setPlatformRichPresence } from '../platform/platformBridge';
 import { validateHostAuthority } from '../../engine/net/netSecurityGuard';
 import { applyBastionRefugeEntry } from '../../systems/bastionRefugeSystem';
@@ -81,6 +92,37 @@ export function enterBastionCampaignFromHub(
   sceneOnExpeditionStart(ctrl, state);
 }
 
+/**
+ * Launches Act 2 ("Crisol Profano") directly into the connected 9-sector `crucibleRegion1` territory
+ * with the active campaign route opening (`la_linea`, `la_orilla`, or `el_umbral`).
+ */
+export function enterAct2CrucibleCampaignFromHub(
+  ctrl: GameController,
+  state: ControllerState,
+  actId: CampaignActId,
+  routeStyle: CampaignRouteStyleId,
+): void {
+  if (!validateHostAuthority(ctrl.world.netRole, 'sector_gate_transition').allowed) return;
+  const act = getCampaignActById(actId);
+  const opening = resolveAct2RouteOpening(getNarrativeMemory());
+  clearCityHubState(ctrl.world);
+  beginWorldCampaignExpedition(ctrl.world, act.id, routeStyle);
+  ctrl.world.route.biomeOverrideIndex = act.biomeIndex;
+  ctrl.world.resetRun(ctrl.world.seed, false, act.startingStage, false, undefined, false);
+  ctrl.world.route.biomeOverrideIndex = act.biomeIndex;
+  ctrl.world.runtime.activeIncursionProfile = null;
+  setBastionActiveRegionOverride(null);
+  enterWorldRegionInController(ctrl, state, ACT2_CRUCIBLE_REGION_ID, opening.entrySectorId, opening.entrySpawnId);
+  if (ctrl.world.runtime.worldRegion) {
+    ctrl.world.runtime.worldRegion.act2RouteId = opening.routeId;
+    ctrl.world.runtime.worldRegion.act2OpeningTitle = opening.title;
+    checkpointRoomEntry(ctrl, state);
+  }
+  notify(state, `❖ ACTO II · ${opening.title.toUpperCase()} — ${opening.guideName}`);
+  emitHudNow(ctrl, state);
+  sceneOnExpeditionStart(ctrl, state);
+}
+
 /** Enters a semi-open LDtk region directly from the City-Hub (Solo or Co-op Host). */
 export function enterWorldRegionInController(
   ctrl: GameController,
@@ -138,6 +180,10 @@ export function stepWorldRegionInController(
   dt: number,
 ): boolean {
   if (!ctrl.world.runtime.worldRegion) return false;
+  const descent = stepAct2Descent(ctrl.world, dt);
+  if (descent && descent.musicMuted && !descent.radioAvailable) {
+    ctrl.audio.stopRadioAudio?.();
+  }
   const res = updateWorldRegionRuntime(ctrl.world, dt);
   if (res.transitionedToSectorId) {
     if (!validateHostAuthority(ctrl.world.netRole, 'sector_gate_transition').allowed) return true;
@@ -184,6 +230,10 @@ export function interactWorldRegionInController(
   actorSlot?: number,
 ): boolean {
   if (!ctrl.world.runtime.worldRegion || !ctrl.fsm.is('playing')) return false;
+  if (ctrl.world.runtime.act2Descent?.phase === 'exit_room' && standUpFromAct2DescentExit(ctrl.world)) {
+    emitHudNow(ctrl, state);
+    return true;
+  }
   const actor =
     actorSlot !== undefined
       ? (ctrl.world.getPlayerBySlot(actorSlot) ?? ctrl.world.getLocalPlayer())
@@ -206,6 +256,17 @@ export function interactWorldRegionInController(
     return true;
   }
   if (res.kind === 'launch_expedition') {
+    const wr = ctrl.world.runtime.worldRegion;
+    if (
+      res.nodeId === 'cr1_s6_tide_pit_portal' &&
+      isAct2CrucibleRegionId(wr?.regionId) &&
+      getWorldCampaignContext(ctrl.world).actId === ACT2_CRUCIBLE_ACT_ID
+    ) {
+      startAct2Descent(ctrl.world);
+      notify(state, '⬇ EL DESCENSO · PISO UNO');
+      emitHudNow(ctrl, state);
+      return true;
+    }
     ctrl.audio.playPickup();
     openDecisionRiskPact(ctrl, state, res.nodeId, res.incursionProfile);
     return true;

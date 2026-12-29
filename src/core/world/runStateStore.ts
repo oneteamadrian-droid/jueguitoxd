@@ -42,6 +42,7 @@ import type { MovementFeelRuntime } from '../../systems/movementFeel';
 import type { SomaticFearRuntime } from '../../systems/somaticFearSystem';
 import type { EchoNamesRunState } from '../narrative/echoNameTypes';
 import type { Act1MontesRuntimeState } from '../../systems/act1MontesSystem';
+import type { Act2DescentRuntimeState } from '../../systems/act2DescentSystem';
 import type { CentinelaNarrativeState } from '../../systems/enemyAI/bosses/centinelaNarrativeAI';
 
 export interface WorldPropRuntime {
@@ -117,6 +118,8 @@ export interface RunStateStore {
   act1Rooms: Act1RoomsRunState | null;
   /** Act 1 Antesala ORDEN 9, Centinela dual climax ending, and Military Silence state. */
   act1Montes: Act1MontesRuntimeState | null;
+  /** Act 2 "El Descenso" 4-floor exhaustion gauntlet & exit room state. */
+  act2Descent: Act2DescentRuntimeState | null;
   /** Reactive 3-phase Centinela de Hierro narrative combat state. */
   centinelaNarrative: CentinelaNarrativeState | null;
   /** Act 1 solo story rooms (`storyRoomSystem.ts`). Null outside Act 1 solo and in pre-PR saves. */
@@ -212,6 +215,7 @@ export function createRunStateStore(): RunStateStore {
     echoNames: null,
     act1Rooms: null,
     act1Montes: null,
+    act2Descent: null,
     centinelaNarrative: null,
     storyRooms: null,
     truce: null,
@@ -260,6 +264,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.echoNames = null;
   store.act1Rooms = null;
   store.act1Montes = null;
+  store.act2Descent = null;
   store.centinelaNarrative = null;
   store.storyRooms = null;
   store.truce = null;
