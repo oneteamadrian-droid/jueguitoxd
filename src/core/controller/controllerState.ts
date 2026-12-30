@@ -158,6 +158,7 @@ export function notify(state: ControllerState, text: string): void {
   emitNotice(state, { kind: 'toast', text });
 }
 
+import { heroKitKey } from '../heroKit';
 import { mergeLegacyRunCounters, updateCachedRpgProfile } from '../rpg/rpgPersistence';
 
 export function buildHudKey(snap: HudSnapshot): string {
@@ -170,7 +171,7 @@ export function buildHudKey(snap: HudSnapshot): string {
   const px = Math.round(snap.minimap.playerX / 16);
   const py = Math.round(snap.minimap.playerY / 16);
   const app = snap.appearance;
-  const appKey = `${app.helmet}:${app.backGear}:${app.shoulderStyle}:${app.armorColor}:${app.visorColor}`;
+  const appKey = `${app.armorColor}:${app.visorColor}:${heroKitKey(app)}`;
   const relicKey = `${snap.relics.map((r) => `${r.id}${r.stacks}`).join(',')}|${snap.tagSynergies.length}|${snap.relicBanner?.title ?? ''}|${snap.canTransmuteCommons ? 1 : 0}|${snap.nearNarrativeEvent ? 1 : 0}${snap.nearWaveringEcho ? 'w' : ''}${snap.nearStoryPrompt ?? ''}${snap.storyVoice?.text ?? ''}|${snap.riskSkulls}|${snap.secretWallFound ? 1 : 0}`;
   const eqKey = snap.rpg?.equipment
     ? `${Object.entries(snap.rpg.equipment.equippedGear).map(([k, v]) => `${k}=${v ?? ''}`).join(',')}:${snap.rpg.equipment.gearInventory.length}`

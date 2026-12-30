@@ -42,8 +42,8 @@ export function drawHeroBody(ctx: CanvasRenderingContext2D, look: HeroLook, plac
   drawFigure(ctx, describe(look, place, hit ? HERO_FLASH : pale));
 }
 
-/** The same hero for a menu: painted on `sheet`, without the atlas. */
-export function composeHero(ctx: CanvasRenderingContext2D, sheet: HTMLCanvasElement, look: HeroLook, facing: number, clock: number, pixelsPerPx: number): void {
+/** The same hero for a menu: painted on `sheet`, without the atlas. `bare` leaves the hands empty, to see the clothes. */
+export function composeHero(ctx: CanvasRenderingContext2D, sheet: HTMLCanvasElement, look: HeroLook, facing: number, clock: number, pixelsPerPx: number, bare = false): void {
   const place: HeroPlace = { actor: look, state: { pose: 'idle', clock }, facing, radius: 16, x: 0, y: 0, scaleX: 1, scaleY: 1 };
-  composeFigure(ctx, sheet, describe(look, place, 0), pixelsPerPx);
+  composeFigure(ctx, sheet, { ...describe(look, place, 0), bare }, pixelsPerPx);
 }

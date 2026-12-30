@@ -2,7 +2,7 @@
  * Abyss Stalker [Q] Active Skill: Paso de Cuchilla.
  * Supports Shadow, Executioner, and Hematic `active_mod` / `keystone` flags.
  */
-import { HEAL_HEX, PLAYER_SLASH_HEX } from '../../../data/visualPalette';
+import { HEAL_HEX, PLAYER_SLASH_HEX, TRADE_HEX } from '../../../data/visualPalette';
 import { tryConsumeRoomCombatHeal } from '../../../core/combat/combatCaps';
 import { clampEntityToArena } from '../../../core/World';
 import { isLevantado } from '../../corpseRising';
@@ -12,6 +12,7 @@ import {
   pushClassZone,
   type ClassSkillExecutor,
 } from './classSkillShared';
+import { plantTool } from '../tradeTools';
 
 export const executeAbyssStalkerSkill: ClassSkillExecutor = ({
   world,
@@ -34,8 +35,8 @@ export const executeAbyssStalkerSkill: ClassSkillExecutor = ({
   player.predatorBuffTimer = 2.6;
 
   const dmg = Math.round(52 * (1 + mods.damagePct));
-  world.spawnBeamFlash(startX, startY, player.x, player.y, '#38bdf8', 11, 0.22);
-  world.spawnSlashEffect(player.x, player.y, player.aimAngle, 92, Math.PI * 0.9, '#38bdf8');
+  world.spawnBeamFlash(startX, startY, player.x, player.y, TRADE_HEX.abyss_stalker, 11, 0.22);
+  world.spawnSlashEffect(player.x, player.y, player.aimAngle, 92, Math.PI * 0.9, TRADE_HEX.abyss_stalker);
 
   let hitMarkedOrKilled = false;
   let bleedingHits = 0;
@@ -68,7 +69,7 @@ export const executeAbyssStalkerSkill: ClassSkillExecutor = ({
     radius: 96,
     timer: 0.35,
     maxTimer: 0.35,
-    color: '#38bdf8',
+    color: TRADE_HEX.abyss_stalker,
     secondaryColor: '#d92638',
     damage: Math.round(dmg * 0.7),
     flags: [...mods.flags],
@@ -77,7 +78,7 @@ export const executeAbyssStalkerSkill: ClassSkillExecutor = ({
   if (mods.flags.has('q_stalker_reset_blade') && hitMarkedOrKilled) {
     player.classSkillCooldownTimer = +(cooldown * 0.55).toFixed(2);
     player.dashCooldownTimer = 0;
-    world.spawnFloatingText(player.x, player.y - 54, '¡ECO INCESANTE!', '#38bdf8', 'callout', 1.0);
+    world.spawnFloatingText(player.x, player.y - 54, '¡ECO INCESANTE!', TRADE_HEX.abyss_stalker, 'callout', 1.0);
   }
 
   if (mods.flags.has('q_stalker_pierce_lance')) {
@@ -116,5 +117,6 @@ export const executeAbyssStalkerSkill: ClassSkillExecutor = ({
     }
   }
 
+  plantTool(world, player, 'snare', startX, startY);
   emitClassAbilityUsed(world, player.x, player.y, 0);
 };

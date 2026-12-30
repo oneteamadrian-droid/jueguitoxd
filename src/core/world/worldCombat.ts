@@ -22,6 +22,7 @@ import { damageRegionCoverInBlast } from '../../systems/worldRegionCollision';
 import { recordWagerT2Hit } from '../../systems/decisionNodeRuntime';
 import { onCoopEnemyHitSynergy, onCoopPlayerDowned } from '../../systems/coopSynergyAndRescue';
 import { resetPlayerCombatCommitment } from '../../systems/weapons/combatCommitmentAndParry';
+import { markLitTarget } from '../../systems/weapons/weaponMounts';
 import { damageArenaBossConstruct } from '../../systems/enemyAI/arenaBossAI';
 import { shatterChronoDomesInBlast, tryBreakArcWeaverAnchor } from '../../systems/enemyAI/voltaicCombatAI';
 import { damageRiftCrystalsInBlast } from '../../systems/corruptedSectors';
@@ -249,6 +250,7 @@ export function damageEnemy(
   }
 
   if (remainingToHp > 0) {
+    markLitTarget(world, enemy);
     enemy.hp -= remainingToHp;
     enemy.hitFlashTimer = FEEL.hitFlash.enemySec;
   }

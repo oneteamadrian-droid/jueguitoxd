@@ -10,6 +10,7 @@ import { drawHeroBody, resolveHeroPose } from '../atlas/heroBody';
 import type { PoseState } from '../figures/figurePose';
 import { heroFigure } from '../figures/heroFigure';
 import type { HeroLook } from '../figures/heroGear';
+import { notchesOf } from '../figures/weaponArt';
 import { drawContactShadow, INK, lerp } from './drawUtils';
 import { computePlayerVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { drawHeroTransformBack, drawHeroTransformFront } from './heroTransformLayer';
@@ -185,6 +186,8 @@ export function drawSinglePlayer(
     classId: p.classId ?? world.rpgProfile.selectedClassId,
     weapon: p.activeWeapon,
     dashing: p.dashTimer > 0,
+    forge: p.weaponLevels[p.activeWeapon],
+    notches: notchesOf(p.weaponKills?.[p.activeWeapon] ?? 0),
   };
 
   if (p.hp <= 0) {

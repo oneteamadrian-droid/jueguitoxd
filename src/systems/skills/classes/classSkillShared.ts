@@ -7,7 +7,8 @@ import type { ClassSkillModifiers } from '../../../core/rpg/rpgClasses';
 import type { ClassSkillZoneEntity, EnemyEntity, PlayerEntity } from '../../../core/types';
 import type { World } from '../../../core/World';
 
-export const MAX_CLASS_ZONES = 8;
+/** Four people with their skill and their tool out. */
+export const MAX_CLASS_ZONES = 14;
 
 export interface ClassSkillContext {
   readonly world: World;

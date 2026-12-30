@@ -121,7 +121,7 @@ const STALKER_SKILL_NODES: readonly SkillNodeDef[] = [
     kind: 'active_mod',
     name: 'Eco Incesante',
     description:
-      'MOD [Q]: Si Paso de Cuchilla elimina un enemigo o corta a un objetivo marcado, recupera 45% de su CD y resetea tu Dash.',
+      'MOD [Q]: Si Paso corto elimina un enemigo o corta a un objetivo marcado, recupera 45% de su CD y resetea tu Dash.',
     synergyTags: ['MOD [Q]', 'Dash', 'Baja'],
     modifiers: {},
     flags: ['q_stalker_reset_blade'],
@@ -183,7 +183,7 @@ const STALKER_SKILL_NODES: readonly SkillNodeDef[] = [
     kind: 'active_mod',
     name: 'Sentencia Perforante',
     description:
-      'MOD [Q]: Paso de Cuchilla dispara además una lanza perforante de precisión a lo largo de la trayectoria que marca toda la fila.',
+      'MOD [Q]: Paso corto dispara además una lanza perforante de precisión a lo largo de la trayectoria que marca toda la fila.',
     synergyTags: ['MOD [Q]', 'Perforación', 'Marca'],
     modifiers: {},
     flags: ['q_stalker_pierce_lance'],
@@ -245,7 +245,7 @@ const STALKER_SKILL_NODES: readonly SkillNodeDef[] = [
     kind: 'active_mod',
     name: 'Cosecha Carmesí',
     description:
-      'MOD [Q]: Si Paso de Cuchilla atraviesa ≥2 objetivos sangrantes (o un jefe sangrando), drena +1 HP (enfriamiento 10 s).',
+      'MOD [Q]: Si Paso corto atraviesa ≥2 objetivos sangrantes (o un jefe sangrando), drena +1 HP (enfriamiento 10 s).',
     synergyTags: ['MOD [Q]', 'Sangrado', 'Curación'],
     modifiers: {},
     flags: ['q_stalker_blood_reap'],

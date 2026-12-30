@@ -150,6 +150,10 @@ export function finalizeEnemyDeath(
   const ws = getCachedWorldSaveV2();
   const masteryRes = recordWeaponMasteryKill(ws, world.player.activeWeapon, enemy.isBoss);
   updateCachedWorldSaveV2(ws);
+  const killer = world.player;
+  const kills = killer.weaponKills ??= {};
+  // Yours are counted for life; the ones of a squadmate, since the run began.
+  kills[killer.activeWeapon] = killer.slot === world.localSlot ? masteryRes.kills : (kills[killer.activeWeapon] ?? 0) + 1;
   if (masteryRes.masteredNow) {
     world.spawnLocalFloatingText(world.player.x, world.player.y - 46, '★ MAESTRÍA DE ARMA DESBLOQUEADA', '#fde047', 'callout', 1.18);
   }

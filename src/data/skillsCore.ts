@@ -47,7 +47,7 @@ export const VANGUARD_ACOLYTE_SKILL_NODES: readonly SkillNodeDef[] = [
     kind: 'active_mod',
     name: 'Égida Reflectante',
     description:
-      'MOD [Q]: Égida Sísmica extiende el bloqueo a 0.75 s y devuelve proyectiles bloqueados como lanzas de acero guiadas.',
+      'MOD [Q]: Golpe de zapa extiende el bloqueo a 0.75 s y devuelve proyectiles bloqueados como lanzas de acero guiadas.',
     synergyTags: ['MOD [Q]', 'Parry', 'Reflejo'],
     modifiers: {},
     flags: ['q_vanguard_reflect'],
@@ -109,7 +109,7 @@ export const VANGUARD_ACOLYTE_SKILL_NODES: readonly SkillNodeDef[] = [
     kind: 'active_mod',
     name: 'Yunque Incandescente',
     description:
-      'MOD [Q]: Égida Sísmica incendia el suelo en anillo fundido (3.8 s), aplica Quemadura y rompe escudos al instante.',
+      'MOD [Q]: Golpe de zapa incendia el suelo en anillo fundido (3.8 s), aplica Quemadura y rompe escudos al instante.',
     synergyTags: ['MOD [Q]', 'Fuego', 'Fractura'],
     modifiers: {},
     flags: ['q_vanguard_molten_ring'],
@@ -171,7 +171,7 @@ export const VANGUARD_ACOLYTE_SKILL_NODES: readonly SkillNodeDef[] = [
     kind: 'active_mod',
     name: 'Baliza de Asedio',
     description:
-      'MOD [Q]: Égida Sísmica despliega una mini-torreta de asedio (máx. 2 activas) o sobrecarga las existentes.',
+      'MOD [Q]: Golpe de zapa despliega una mini-torreta de asedio (máx. 2 activas) o sobrecarga las existentes.',
     synergyTags: ['MOD [Q]', 'Torretas', 'Control'],
     modifiers: {},
     flags: ['q_vanguard_siege_turret'],
@@ -234,7 +234,7 @@ export const VANGUARD_ACOLYTE_SKILL_NODES: readonly SkillNodeDef[] = [
     kind: 'active_mod',
     name: 'Doble Pira Sigilista',
     description:
-      'MOD [Q]: Sello de Convergencia traza un segundo sigilo térmico desplazado que incendia el suelo y aplica Quemadura intensa.',
+      'MOD [Q]: Fuego pedido traza un segundo sigilo térmico desplazado que incendia el suelo y aplica Quemadura intensa.',
     synergyTags: ['MOD [Q]', 'Fuego', 'Zona'],
     modifiers: {},
     flags: ['q_acolyte_double_pyre'],
@@ -296,7 +296,7 @@ export const VANGUARD_ACOLYTE_SKILL_NODES: readonly SkillNodeDef[] = [
     kind: 'active_mod',
     name: 'Sello Criogénico',
     description:
-      'MOD [Q]: Sello de Convergencia congela instantáneamente el área (3.0 s) y libera 6 esquirlas gélidas perforantes.',
+      'MOD [Q]: Fuego pedido congela instantáneamente el área (3.0 s) y libera 6 esquirlas gélidas perforantes.',
     synergyTags: ['MOD [Q]', 'Hielo', 'Perforación'],
     modifiers: {},
     flags: ['q_acolyte_frost_sigil'],
@@ -358,7 +358,7 @@ export const VANGUARD_ACOLYTE_SKILL_NODES: readonly SkillNodeDef[] = [
     kind: 'active_mod',
     name: 'Red de Tormenta',
     description:
-      'MOD [Q]: Sello de Convergencia descarga un rayo directo entre tú y el sigilo, reduciendo su CD 1.4 s si golpea ≥2 objetivos.',
+      'MOD [Q]: Fuego pedido descarga un rayo directo entre tú y el sigilo, reduciendo su CD 1.4 s si golpea ≥2 objetivos.',
     synergyTags: ['MOD [Q]', 'Rayo', 'Posicionamiento'],
     modifiers: {},
     flags: ['q_acolyte_storm_tether'],

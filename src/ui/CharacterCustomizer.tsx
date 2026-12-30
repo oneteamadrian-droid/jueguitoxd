@@ -1,346 +1,246 @@
-import React, { useEffect, useRef } from 'react';
-import {
-  ARMOR_SWATCHES,
-  BACK_GEAR_OPTIONS,
-  CHARACTER_PRESETS,
-  HELMET_OPTIONS,
-  randomizeCharacterAppearance,
-  SHOULDER_OPTIONS,
-  VISOR_SWATCHES,
-} from '../core/character';
+import React, { useState } from 'react';
+import { ARMOR_SWATCHES, CHARACTER_PRESETS, randomizeCharacterAppearance, summarizeAppearance, VISOR_SWATCHES } from '../core/character';
+import { getHeroKit, heroKitKey, wearKit } from '../core/heroKit';
+import { loadOutfits, saveOutfits, type OutfitRack } from '../core/outfits';
 import type { CharacterAppearance, WeaponId } from '../core/types';
 import type { RpgClassId } from '../data/classes';
-import { composeHero } from '../renderer/atlas/heroBody';
+import { KIT_OPTIONS, SECOND_SWATCHES, type HeroKit, type KitPartKey, type KitSwatch } from '../data/heroKit';
+import { BACK, FRONT, HeroPreviewCanvas, HeroTile, WHOLE, type Framing } from './wardrobe/HeroPicture';
+import { WeaponBench } from './wardrobe/WeaponBench';
 
-/** The figure stands taller than its hit circle: share of the requested zoom that fits it in the frame. */
-const HERO_PREVIEW_ZOOM = 0.7;
+type WardrobeTab = 'head' | 'back' | 'shoulders' | 'chest' | 'legs' | 'belt' | 'paint' | 'bench' | 'outfits';
 
-interface HeroPreviewCanvasProps {
+const TABS: ReadonlyArray<{ id: WardrobeTab; label: string }> = [
+  { id: 'outfits', label: 'Conjuntos' },
+  { id: 'head', label: 'Cabeza' },
+  { id: 'back', label: 'Espalda' },
+  { id: 'shoulders', label: 'Hombros' },
+  { id: 'chest', label: 'Pecho' },
+  { id: 'legs', label: 'Piernas' },
+  { id: 'belt', label: 'Cinturón' },
+  { id: 'paint', label: 'Pintura' },
+  { id: 'bench', label: 'Arma' },
+];
+
+const FRAMES: Partial<Record<KitPartKey, Framing>> = {
+  head: { y: -30, span: 46, facing: FRONT },
+  back: { y: -19, span: 84, facing: BACK },
+  shoulders: { y: -20, span: 48, facing: FRONT },
+  chest: { y: -10, span: 44, facing: FRONT },
+  legs: { y: 4, span: 40, facing: FRONT },
+  belt: { y: -1, span: 36, facing: FRONT },
+  camo: { y: -16, span: 60, facing: FRONT },
+  mark: { y: -14, span: 46, facing: BACK },
+  wear: { y: -16, span: 60, facing: FRONT },
+};
+
+/** Where each part was found before there were layers. */
+const TEST_PREFIX: Partial<Record<KitPartKey, string>> = { head: 'helmet', shoulders: 'shoulder' };
+
+const sameLook = (a: CharacterAppearance, b: CharacterAppearance): boolean =>
+  heroKitKey(a) === heroKitKey(b) && a.armorColor === b.armorColor && a.visorColor === b.visorColor;
+
+const tileClass = (active: boolean): string =>
+  `y2k-cut-sm p-1.5 border text-left cursor-pointer transition-colors ${active ? 'bg-[#211b10] border-[#c9973e]' : 'bg-[#101218] border-[#3a3e47] hover:border-[#7d818d]'}`;
+
+interface PieceGridProps {
+  part: KitPartKey;
   appearance: CharacterAppearance;
-  size?: number;
-  zoom?: number;
-  weapon?: WeaponId;
   classId?: RpgClassId;
-  className?: string;
+  onWear: (patch: Partial<HeroKit>) => void;
 }
 
-/**
- * Live animated Canvas preview rendering the exact customizable in-game character sprite.
- */
-export const HeroPreviewCanvas: React.FC<HeroPreviewCanvasProps> = ({
-  appearance,
-  size = 148,
-  zoom = 2.6,
-  weapon = 'flick',
-  classId,
-  className = '',
-}) => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+/** Every piece of a layer, worn by the Tres you are dressing. */
+const PieceGrid: React.FC<PieceGridProps> = ({ part, appearance, classId, onWear }) => (
+  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-1.5">
+    {KIT_OPTIONS[part].map((option) => {
+      const active = getHeroKit(appearance)[part] === option.id;
+      const patch: Partial<HeroKit> = { [part]: option.id };
+      return (
+        <button key={option.id} type="button" data-testid={`${TEST_PREFIX[part] ?? part}-${option.id}`} aria-pressed={active} onClick={() => onWear(patch)} className={tileClass(active)}>
+          <HeroTile appearance={wearKit(appearance, patch)} classId={classId} view={FRAMES[part] ?? WHOLE} width={132} height={104} />
+          <span className="block mt-1 text-sm font-bold text-[#e5dfd2] leading-tight">{option.label}</span>
+          <span className="block text-xs text-[#b7b0a2] leading-snug landscape-short-hide">{option.note}</span>
+        </button>
+      );
+    })}
+  </div>
+);
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+interface SwatchRowProps {
+  title: string;
+  swatches: readonly KitSwatch[];
+  value: string;
+  onPick: (hex: string) => void;
+}
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(size * dpr);
-    canvas.height = Math.round(size * dpr);
+const SwatchRow: React.FC<SwatchRowProps> = ({ title, swatches, value, onPick }) => (
+  <div>
+    <h3 className="m-0 mb-1.5 text-sm font-bold text-[#c9973e]">
+      {title}: <span className="font-normal text-[#e5dfd2]">{swatches.find((s) => s.hex === value)?.label ?? 'Como la chapa'}</span>
+    </h3>
+    <div className="flex flex-wrap gap-1.5">
+      {swatches.map((swatch) => (
+        <button
+          key={swatch.id}
+          type="button"
+          title={swatch.label}
+          aria-label={`${title} ${swatch.label}`}
+          aria-pressed={value === swatch.hex}
+          onClick={() => onPick(swatch.hex)}
+          className={`h-11 w-11 border-2 cursor-pointer ${value === swatch.hex ? 'border-[#e5dfd2]' : 'border-[#3a3e47] hover:border-[#9b968a]'}`}
+          style={{ backgroundColor: swatch.hex }}
+        />
+      ))}
+    </div>
+  </div>
+);
 
-    const sheet = document.createElement('canvas');
-    const look = { appearance, weapon, classId: classId ?? 'iron_vanguard', dashing: false } as const;
-    let rafId = 0;
-    const start = performance.now();
+interface OutfitWallProps {
+  appearance: CharacterAppearance;
+  classId?: RpgClassId;
+  weapon: WeaponId;
+  onChange: (next: CharacterAppearance) => void;
+}
 
-    const frame = (now: number) => {
-      const clock = (now - start) / 1000;
-      ctx.save();
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      // Raw brutalist concrete terminal backdrop
-      ctx.fillStyle = '#090a0e';
-      ctx.fillRect(0, 0, size, size);
-
-      // Subtle Y2K targeting crosshair grid + sigil ring
-      ctx.strokeStyle = 'rgba(229, 223, 210, 0.08)';
-      ctx.lineWidth = 1;
-      const mid = size * 0.5;
-      ctx.beginPath();
-      ctx.moveTo(mid, 8);
-      ctx.lineTo(mid, size - 8);
-      ctx.moveTo(8, mid);
-      ctx.lineTo(size - 8, mid);
-      ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(201, 151, 62, 0.24)';
-      ctx.beginPath();
-      ctx.arc(mid, mid, size * 0.36, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Corner bracket accents (Y2K industrial)
-      ctx.strokeStyle = '#c9973e';
-      ctx.lineWidth = 1.6;
-      const b = 10;
-      const pad = 5;
-      ctx.beginPath();
-      ctx.moveTo(pad, pad + b);
-      ctx.lineTo(pad, pad);
-      ctx.lineTo(pad + b, pad);
-      ctx.moveTo(size - pad - b, pad);
-      ctx.lineTo(size - pad, pad);
-      ctx.lineTo(size - pad, pad + b);
-      ctx.moveTo(pad, size - pad - b);
-      ctx.lineTo(pad, size - pad);
-      ctx.lineTo(pad + b, size - pad);
-      ctx.moveTo(size - pad - b, size - pad);
-      ctx.lineTo(size - pad, size - pad);
-      ctx.lineTo(size - pad, size - pad - b);
-      ctx.stroke();
-
-      // The figure stands on its shadow, a little under the middle of the ring.
-      const scale = zoom * HERO_PREVIEW_ZOOM;
-      ctx.translate(mid, mid + 16 * scale);
-      ctx.scale(scale, scale);
-      ctx.fillStyle = 'rgba(6, 6, 9, 0.78)';
-      ctx.beginPath();
-      ctx.ellipse(0, 15, 21, 7, 0, 0, Math.PI * 2);
-      ctx.fill();
-      composeHero(ctx, sheet, look, Math.sin(clock * 1.3) * 0.35 - 0.05, clock, scale * dpr);
-
-      ctx.restore();
-      rafId = window.requestAnimationFrame(frame);
-    };
-
-    rafId = window.requestAnimationFrame(frame);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [appearance, size, zoom, weapon, classId]);
-
+/** Outfits of the front, and four hooks for your own. */
+const OutfitWall: React.FC<OutfitWallProps> = ({ appearance, classId, weapon, onChange }) => {
+  const [rack, setRack] = useState<OutfitRack>(loadOutfits);
+  const hang = (at: number, look: CharacterAppearance | null): void => {
+    const next = rack.map((old, i) => (i === at ? look : old));
+    setRack(next);
+    saveOutfits(next);
+  };
+  const { muzzle, under, magazine } = getHeroKit(appearance);
   return (
-    <canvas
-      ref={canvasRef}
-      style={{ width: size, height: size }}
-      className={`block border border-[#4a4e59] ${className}`}
-      aria-label="Vista previa del personaje"
-    />
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+        {CHARACTER_PRESETS.map((preset) => {
+          // An outfit is clothes: the parts of your weapon stay on it.
+          const look = wearKit(preset.appearance, { muzzle, under, magazine });
+          return (
+            <button key={preset.id} type="button" data-testid={`preset-${preset.id}`} aria-pressed={sameLook(look, appearance)} onClick={() => onChange(look)} className={tileClass(sameLook(look, appearance))}>
+              <HeroTile appearance={look} classId={classId} weapon={weapon} view={WHOLE} width={150} height={132} />
+              <span className="block mt-1 text-sm font-bold text-[#e5dfd2]">{preset.label}</span>
+            </button>
+          );
+        })}
+      </div>
+      <h3 className="m-0 text-sm font-bold text-[#c9973e]">Tus ganchos</h3>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        {rack.map((look, i) => (
+          <div key={i} data-testid={`outfit-hook-${i + 1}`} className="bg-[#0b0c10] border border-[#2c303a] p-1.5 flex flex-col gap-1.5">
+            {look ? (
+              <button type="button" aria-label={`Ponerse el conjunto ${i + 1}`} onClick={() => onChange(look)} className={tileClass(sameLook(look, appearance))}>
+                <HeroTile appearance={look} classId={classId} weapon={weapon} view={WHOLE} width={120} height={108} />
+              </button>
+            ) : (
+              <div className="h-[122px] flex items-center justify-center text-xs text-[#9b968a]">Vacío</div>
+            )}
+            <button type="button" onClick={() => hang(i, look ? null : appearance)} className="y2k-btn-ghost min-h-[44px] text-sm font-bold cursor-pointer">
+              {look ? 'Quitar' : 'Colgar este'}
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 };
 
 interface CharacterCustomizerProps {
   appearance: CharacterAppearance;
+  weapon?: WeaponId;
+  classId?: RpgClassId;
   onChange: (next: CharacterAppearance) => void;
   onClose: () => void;
 }
 
-/**
- * Modal de Personalización del Personaje estilo Y2K Industrial / Cyber-Oculto.
- */
-export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({
-  appearance,
-  onChange,
-  onClose,
-}) => {
-  const update = (patch: Partial<CharacterAppearance>) => {
-    onChange({ ...appearance, ...patch });
+/** The locker room of Tres: clothes by layers, paint, and the bench for the weapon. */
+export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({ appearance, weapon = 'flick', classId, onChange, onClose }) => {
+  const [tab, setTab] = useState<WardrobeTab>('outfits');
+  const [turned, setTurned] = useState(false);
+  const [armed, setArmed] = useState(true);
+  const kit = getHeroKit(appearance);
+  const wear = (patch: Partial<HeroKit>): void => onChange(wearKit(appearance, patch));
+  const open = (next: WardrobeTab): void => {
+    setTab(next);
+    setTurned(next === 'back');
+    setArmed(next === 'bench' || next === 'outfits' || next === 'back');
   };
+  const pieces = (part: KitPartKey): React.ReactNode => <PieceGrid part={part} appearance={appearance} classId={classId} onWear={wear} />;
 
   return (
-    <div
-      data-testid="character-customizer-modal"
-      className="fixed inset-0 z-40 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#060609]/92 y2k-scanlines"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Personalizar Personaje"
-    >
-      <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
-      <div className="y2k-frame y2k-frame-reticle w-full max-w-3xl border-[#5a5f6b] p-5 sm:p-6 my-auto shrink-0 modal-card-compact modal-pad-tight flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-[#3a3e47] shrink-0">
-          <div>
-            <div className="y2k-label text-[10px] font-bold text-[#c9973e]">
-              ARMERÍA TÁCTICA // UNIDAD DE COMBATE
-            </div>
-            <h2 className="font-display font-bold text-xl sm:text-2xl uppercase tracking-[0.06em] text-[#e5dfd2]">
-              Personalizar Personaje
-            </h2>
+    <div data-testid="character-customizer-modal" className="fixed inset-0 z-40 select-none bg-[#060609]/95 flex items-center justify-center p-2 sm:p-4" role="dialog" aria-modal="true" aria-label="Taquilla de Tres">
+      <div className="y2k-frame w-full max-w-6xl h-full max-h-[860px] border-[#5a5f6b] p-3 sm:p-5 flex flex-col gap-3 min-h-0">
+        <div className="flex items-center justify-between gap-3 shrink-0">
+          <div className="min-w-0">
+            <h2 className="m-0 font-display font-bold text-xl sm:text-2xl text-[#e5dfd2]">Taquilla de Tres</h2>
+            <p className="m-0 text-sm text-[#b7b0a2] truncate landscape-short-hide">{summarizeAppearance(appearance)}</p>
           </div>
-
-          <button
-            type="button"
-            data-testid="randomize-character-button"
-            onClick={() => onChange(randomizeCharacterAppearance())}
-            className="y2k-btn-ghost min-h-[40px] px-3.5 py-1.5 border-[#c9973e]/80 text-[#c9973e] font-mono text-xs font-bold uppercase tracking-[0.14em] cursor-pointer whitespace-nowrap shrink-0"
-          >
-            Aleatorio
-          </button>
+          <div className="flex gap-2 shrink-0">
+            <button type="button" data-testid="randomize-character-button" onClick={() => onChange(randomizeCharacterAppearance(appearance))} className="y2k-btn-ghost min-h-[44px] px-3 text-sm font-bold cursor-pointer">
+              A ciegas
+            </button>
+            <button type="button" data-testid="close-customizer-button" onClick={onClose} className="y2k-btn-primary min-h-[44px] px-5 text-sm font-bold cursor-pointer">
+              Listo
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-[210px_1fr] gap-5 items-start flex-1 min-h-0 overflow-y-auto safe-overlay-scroll pr-1">
-          {/* Columna izquierda: Vista previa + Presets */}
-          <div className="flex flex-col items-center gap-3">
-            <HeroPreviewCanvas appearance={appearance} size={186} zoom={3.0} weapon="flick" />
-
-            <div className="w-full">
-              <div className="y2k-label text-[9px] text-[#9b968a] mb-1.5">PERFILES RÁPIDOS //</div>
-              <div className="grid grid-cols-2 md:grid-cols-1 gap-1.5">
-                {CHARACTER_PRESETS.map((preset) => {
-                  const isMatch =
-                    preset.appearance.helmet === appearance.helmet &&
-                    preset.appearance.backGear === appearance.backGear &&
-                    preset.appearance.shoulderStyle === appearance.shoulderStyle &&
-                    preset.appearance.armorColor === appearance.armorColor &&
-                    preset.appearance.visorColor === appearance.visorColor;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      data-testid={`preset-${preset.id}`}
-                      onClick={() => onChange({ ...preset.appearance })}
-                      className={`y2k-cut-sm min-h-[36px] px-3 py-1.5 text-left font-mono text-xs font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
-                        isMatch
-                          ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]'
-                          : 'bg-[#101218] border-[#3a3e47] text-[#9b968a] hover:border-[#7d818d] hover:text-[#e5dfd2]'
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  );
-                })}
-              </div>
+        <div className="flex-1 min-h-0 grid grid-cols-[132px_1fr] md:grid-cols-[300px_1fr] gap-3">
+          <div className="flex flex-col gap-2 min-w-0">
+            <div className="hidden md:block landscape-short-hide">
+              <HeroPreviewCanvas appearance={appearance} classId={classId} weapon={weapon} bare={!armed} facing={turned ? BACK : FRONT} width={300} height={380} />
+            </div>
+            <div className="md:hidden">
+              <HeroPreviewCanvas appearance={appearance} classId={classId} weapon={weapon} bare={!armed} facing={turned ? BACK : FRONT} width={132} height={168} />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+              <button type="button" data-testid="turn-preview-button" onClick={() => setTurned(!turned)} className="y2k-btn-ghost min-h-[44px] text-sm font-bold cursor-pointer">
+                {turned ? 'De frente' : 'De espaldas'}
+              </button>
+              <button type="button" data-testid="arm-preview-button" onClick={() => setArmed(!armed)} className="y2k-btn-ghost min-h-[44px] text-sm font-bold cursor-pointer">
+                {armed ? 'Sin arma' : 'Con arma'}
+              </button>
             </div>
           </div>
 
-          {/* Columna derecha: Selector de piezas y colores */}
-          <div className="flex flex-col gap-3.5">
-            <div>
-              <div className="y2k-label text-[10px] text-[#9b968a] mb-1.5">CASCO / CABEZA //</div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                {HELMET_OPTIONS.map((opt) => {
-                  const active = appearance.helmet === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      data-testid={`helmet-${opt.id}`}
-                      onClick={() => update({ helmet: opt.id })}
-                      className={`y2k-cut-sm min-h-[38px] px-2.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider border transition-colors cursor-pointer whitespace-nowrap ${
-                        active
-                          ? 'bg-[#231015] border-[#d92638] text-[#e5dfd2]'
-                          : 'bg-[#101218] border-[#3a3e47] text-[#9b968a] hover:border-[#7d818d] hover:text-[#e5dfd2]'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
+          <div className="flex flex-col gap-2 min-h-0 min-w-0">
+            <div className="flex gap-1.5 overflow-x-auto shrink-0 pb-1" role="tablist" aria-label="Capas">
+              {TABS.map((entry) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  role="tab"
+                  data-testid={`wardrobe-tab-${entry.id}`}
+                  aria-selected={tab === entry.id}
+                  onClick={() => open(entry.id)}
+                  className={`y2k-cut-sm min-h-[44px] px-3 text-sm font-bold border whitespace-nowrap cursor-pointer ${tab === entry.id ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]' : 'bg-[#0b0c10] border-[#3a3e47] text-[#9b968a] hover:text-[#e5dfd2]'}`}
+                >
+                  {entry.label}
+                </button>
+              ))}
             </div>
-
-            <div>
-              <div className="y2k-label text-[10px] text-[#9b968a] mb-1.5">ACCESORIO DORSAL //</div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                {BACK_GEAR_OPTIONS.map((opt) => {
-                  const active = appearance.backGear === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      data-testid={`back-${opt.id}`}
-                      onClick={() => update({ backGear: opt.id })}
-                      className={`y2k-cut-sm min-h-[38px] px-2.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider border transition-colors cursor-pointer whitespace-nowrap ${
-                        active
-                          ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]'
-                          : 'bg-[#101218] border-[#3a3e47] text-[#9b968a] hover:border-[#7d818d] hover:text-[#e5dfd2]'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <div className="y2k-label text-[10px] text-[#9b968a] mb-1.5">HOMBRERAS Y CUELLO //</div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                {SHOULDER_OPTIONS.map((opt) => {
-                  const active = appearance.shoulderStyle === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      data-testid={`shoulder-${opt.id}`}
-                      onClick={() => update({ shoulderStyle: opt.id })}
-                      className={`y2k-cut-sm min-h-[38px] px-2.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider border transition-colors cursor-pointer whitespace-nowrap ${
-                        active
-                          ? 'bg-[#1c1f26] border-[#e5dfd2] text-[#e5dfd2]'
-                          : 'bg-[#101218] border-[#3a3e47] text-[#9b968a] hover:border-[#7d818d] hover:text-[#e5dfd2]'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
-              <div>
-                <div className="y2k-label text-[10px] text-[#9b968a] mb-1.5">COLOR DE ARMADURA //</div>
-                <div className="grid grid-cols-6 gap-1.5">
-                  {ARMOR_SWATCHES.map((swatch) => {
-                    const active = appearance.armorColor === swatch.hex;
-                    return (
-                      <button
-                        key={swatch.id}
-                        type="button"
-                        title={swatch.label}
-                        aria-label={`Armadura ${swatch.label}`}
-                        onClick={() => update({ armorColor: swatch.hex })}
-                        className={`h-9 border-2 transition-transform cursor-pointer ${
-                          active ? 'border-[#e5dfd2] scale-105' : 'border-[#3a3e47] hover:border-[#9b968a]'
-                        }`}
-                        style={{ backgroundColor: swatch.hex }}
-                      />
-                    );
-                  })}
+            <div key={tab} className="flex-1 min-h-0 overflow-y-auto safe-overlay-scroll pr-1">
+              {tab === 'outfits' && <OutfitWall appearance={appearance} classId={classId} weapon={weapon} onChange={onChange} />}
+              {tab === 'bench' && <WeaponBench appearance={appearance} weapon={weapon} onWear={wear} />}
+              {tab === 'paint' && (
+                <div className="flex flex-col gap-4">
+                  <SwatchRow title="Chapa" swatches={ARMOR_SWATCHES} value={appearance.armorColor} onPick={(armorColor) => onChange({ ...appearance, kit, armorColor })} />
+                  <SwatchRow title="Segundo color" swatches={SECOND_SWATCHES} value={kit.second} onPick={(second) => wear({ second })} />
+                  <SwatchRow title="Visor" swatches={VISOR_SWATCHES} value={appearance.visorColor} onPick={(visorColor) => onChange({ ...appearance, visorColor })} />
+                  {([['camo', 'Camuflaje'], ['mark', 'Marca'], ['wear', 'Desgaste']] as const).map(([part, title]) => (
+                    <div key={part}>
+                      <h3 className="m-0 mb-1.5 text-sm font-bold text-[#c9973e]">{title}</h3>
+                      {pieces(part)}
+                    </div>
+                  ))}
                 </div>
-              </div>
-
-              <div>
-                <div className="y2k-label text-[10px] text-[#9b968a] mb-1.5">VISOR Y ENERGÍA //</div>
-                <div className="grid grid-cols-6 gap-1.5">
-                  {VISOR_SWATCHES.map((swatch) => {
-                    const active = appearance.visorColor === swatch.hex;
-                    return (
-                      <button
-                        key={swatch.id}
-                        type="button"
-                        title={swatch.label}
-                        aria-label={`Visor ${swatch.label}`}
-                        onClick={() => update({ visorColor: swatch.hex })}
-                        className={`h-9 border-2 transition-transform cursor-pointer ${
-                          active ? 'border-[#e5dfd2] scale-105' : 'border-[#3a3e47] hover:border-[#9b968a]'
-                        }`}
-                        style={{ backgroundColor: swatch.hex }}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
+              )}
+              {tab !== 'outfits' && tab !== 'bench' && tab !== 'paint' && pieces(tab)}
             </div>
           </div>
         </div>
-
-        <div className="mt-5 pt-4 border-t border-[#3a3e47] flex justify-end shrink-0">
-          <button
-            type="button"
-            data-testid="close-customizer-button"
-            onClick={onClose}
-            className="y2k-btn-primary min-h-[44px] px-7 py-2 font-display font-bold uppercase tracking-[0.14em] text-sm cursor-pointer"
-          >
-            Guardar y Volver
-          </button>
-        </div>
-      </div>
       </div>
     </div>
   );

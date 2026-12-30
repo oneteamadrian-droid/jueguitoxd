@@ -1,5 +1,6 @@
 import { MAX_PLAYERS } from '../config';
-import type { PlayerEntity, RoomLayout, SquadSeat } from '../types';
+import { getCachedWorldSaveV2 } from '../save/worldSaveStore';
+import type { PlayerEntity, RoomLayout, SquadSeat, WeaponId } from '../types';
 import type { World } from '../World';
 import { createPlayer } from '../../entities/Player';
 import { computeBuildCombatSnapshot } from '../rpg/rpgBuilds';
@@ -18,6 +19,11 @@ export function getSpawnOffset(index: number, count: number): { x: number; y: nu
   return { x: Math.cos(ang) * 38, y: Math.sin(ang) * 38 };
 }
 
+function readLifetimeKills(): Partial<Record<WeaponId, number>> {
+  const { weaponMasteryProgress } = getCachedWorldSaveV2();
+  return Object.fromEntries(Object.entries(weaponMasteryProgress).map(([id, seen]) => [id, seen.kills]));
+}
+
 /** (Re)creates every squad member from `squadRoster` and points `player` at the local one. */
 export function initPlayers(world: World): void {
   const seats: SquadSeat[] =
@@ -34,6 +40,7 @@ export function initPlayers(world: World): void {
     const seatProfile = seat.loadout
       ? hydrateRpgProfileFromLoadout(seat.loadout, world.rpgProfile)
       : world.rpgProfile;
+    if (seat.slot === world.localSlot) p.weaponKills = readLifetimeKills();
     applyClassStartingLoadout(p, seatProfile);
     applyEquipmentStartingLoadout(p, seatProfile);
     syncRpgBonusesToPlayer(p, seatProfile);

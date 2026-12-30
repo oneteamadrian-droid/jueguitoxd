@@ -1,3 +1,5 @@
+import { BACK_OPTIONS, HEAD_OPTIONS, type HeroKit, type KitOption } from '../data/heroKit';
+import { getHeroKit, randomKit, sanitizeHeroKit, wearKit } from './heroKit';
 import type {
   BackGearStyle,
   CharacterAppearance,
@@ -18,26 +20,26 @@ export interface ColorSwatch {
 }
 
 export const HELMET_OPTIONS: readonly StyleOption<HelmetStyle>[] = [
-  { id: 'spartan', label: 'Visor MK-V' },
-  { id: 'reaper', label: 'Capucha' },
-  { id: 'cyber', label: 'Cíclope' },
-  { id: 'knight', label: 'Yelmo' },
-  { id: 'oni', label: 'Máscara Oni' },
+  { id: 'spartan', label: 'Casco de dique' },
+  { id: 'reaper', label: 'Capucha de trinchera' },
+  { id: 'cyber', label: 'Escafandra de zapa' },
+  { id: 'knight', label: 'Visera de vigía' },
+  { id: 'oni', label: 'Careta de asalto' },
 ];
 
 export const BACK_GEAR_OPTIONS: readonly StyleOption<BackGearStyle>[] = [
-  { id: 'jetpack', label: 'Propulsor' },
-  { id: 'cape', label: 'Capa Táctica' },
-  { id: 'katana', label: 'Doble Katana' },
-  { id: 'halo_ring', label: 'Aro Orbital' },
-  { id: 'core', label: 'Núcleo Dorsal' },
+  { id: 'jetpack', label: 'Bombonas' },
+  { id: 'cape', label: 'Capote' },
+  { id: 'katana', label: 'Machetes cruzados' },
+  { id: 'halo_ring', label: 'Bobina de cable' },
+  { id: 'core', label: 'Radio de campaña' },
 ];
 
 export const SHOULDER_OPTIONS: readonly StyleOption<ShoulderStyle>[] = [
-  { id: 'heavy', label: 'Blindaje Pesado' },
-  { id: 'scarf', label: 'Bufanda' },
-  { id: 'spiked', label: 'Púas' },
-  { id: 'sleek', label: 'Sigilo' },
+  { id: 'heavy', label: 'Placa remachada' },
+  { id: 'scarf', label: 'Bufanda de lana' },
+  { id: 'spiked', label: 'Alambre de espino' },
+  { id: 'sleek', label: 'Hombrera lisa' },
 ];
 
 export const ARMOR_SWATCHES: readonly ColorSwatch[] = [
@@ -47,10 +49,16 @@ export const ARMOR_SWATCHES: readonly ColorSwatch[] = [
   { id: 'obsidian', label: 'Obsidiana', hex: '#27293d' },
   { id: 'titanium', label: 'Titanio', hex: '#94a3b8' },
   { id: 'crimson', label: 'Carmesí', hex: '#be123c' },
+  { id: 'olive', label: 'Oliva', hex: '#6f7b4a' },
+  { id: 'sand', label: 'Arena', hex: '#a8966b' },
+  { id: 'rust', label: 'Óxido', hex: '#9a5d3f' },
+  { id: 'bone', label: 'Hueso', hex: '#b8b09c' },
+  { id: 'moss', label: 'Musgo', hex: '#4f7058' },
+  { id: 'navy', label: 'Marino', hex: '#46607f' },
 ];
 
 export const VISOR_SWATCHES: readonly ColorSwatch[] = [
-  { id: 'halo_blue', label: 'Azul CE', hex: '#38bdf8' },
+  { id: 'halo_blue', label: 'Azul de guardia', hex: '#38bdf8' },
   { id: 'plasma_purple', label: 'Violeta', hex: '#c084fc' },
   { id: 'amber_visor', label: 'Ámbar', hex: '#fbbf24' },
   { id: 'emerald', label: 'Esmeralda', hex: '#34d399' },
@@ -64,56 +72,31 @@ export interface CharacterPreset {
   appearance: CharacterAppearance;
 }
 
+const LINE_ISSUE: CharacterAppearance = {
+  helmet: 'spartan',
+  backGear: 'jetpack',
+  shoulderStyle: 'heavy',
+  armorColor: '#475569',
+  visorColor: '#38bdf8',
+};
+
+const outfit = (id: string, label: string, armorColor: string, visorColor: string, kit: Partial<HeroKit>): CharacterPreset => ({
+  id,
+  label,
+  appearance: wearKit({ ...LINE_ISSUE, armorColor, visorColor }, kit),
+});
+
+/** Whole outfits, each one with a story behind it. */
 export const CHARACTER_PRESETS: readonly CharacterPreset[] = [
-  {
-    id: 'spartan_ce',
-    label: 'Centinela CE',
-    appearance: {
-      helmet: 'spartan',
-      backGear: 'jetpack',
-      shoulderStyle: 'heavy',
-      armorColor: '#475569',
-      visorColor: '#38bdf8',
-    },
-  },
-  {
-    id: 'covenant_wraith',
-    label: 'Espectro Violeta',
-    appearance: {
-      helmet: 'reaper',
-      backGear: 'cape',
-      shoulderStyle: 'spiked',
-      armorColor: '#7c3aed',
-      visorColor: '#c084fc',
-    },
-  },
-  {
-    id: 'cyber_ronin',
-    label: 'Ciber-Ronin',
-    appearance: {
-      helmet: 'oni',
-      backGear: 'katana',
-      shoulderStyle: 'scarf',
-      armorColor: '#27293d',
-      visorColor: '#fb7185',
-    },
-  },
-  {
-    id: 'orbital_knight',
-    label: 'Caballero Orbital',
-    appearance: {
-      helmet: 'knight',
-      backGear: 'halo_ring',
-      shoulderStyle: 'heavy',
-      armorColor: '#2563eb',
-      visorColor: '#f8fafc',
-    },
-  },
+  outfit('line', 'Recién llegado', '#475569', '#38bdf8', { second: '#6f7a88', mark: 'three' }),
+  outfit('breach', 'Primero en la brecha', '#9a5d3f', '#fbbf24', { head: 'bell', back: 'shovel', shoulders: 'shield', chest: 'welded', legs: 'greaves', belt: 'tools', second: '#3f434a', camo: 'splinter', mark: 'gear', wear: 'battered' }),
+  outfit('coast', 'Vuelto de la costa', '#46607f', '#f8fafc', { head: 'reaper', back: 'cape', shoulders: 'rope', chest: 'tunic', legs: 'waders', belt: 'canteen', second: '#b9ad93', camo: 'mud', mark: 'wave', wear: 'used' }),
+  outfit('stretcher', 'Camillero sin camilla', '#b8b09c', '#34d399', { head: 'brim', back: 'stretcher', shoulders: 'sleek', chest: 'vest', legs: 'puttees', belt: 'canteen', second: '#8a4038', mark: 'cross', wear: 'used' }),
+  outfit('pit', 'Lo que salió del pozo', '#6f7b4a', '#fbbf24', { head: 'gasmask', back: 'lantern', shoulders: 'fur', chest: 'apron', legs: 'skirt', belt: 'tags', second: '#8f8257', camo: 'blotch', mark: 'tally', wear: 'burnt' }),
+  outfit('belt', 'Nido vacío', '#a8966b', '#fb7185', { head: 'crew', back: 'beltbox', shoulders: 'bare', chest: 'bandolier', legs: 'puttees', belt: 'grenades', second: '#66713f', camo: 'bands', mark: 'none', wear: 'battered' }),
 ];
 
-export const DEFAULT_CHARACTER_APPEARANCE: CharacterAppearance = {
-  ...CHARACTER_PRESETS[0].appearance,
-};
+export const DEFAULT_CHARACTER_APPEARANCE: CharacterAppearance = LINE_ISSUE;
 
 const STORAGE_KEY = 'solo_roguelike_character_v1';
 
@@ -137,7 +120,9 @@ export function sanitizeAppearance(raw: Partial<CharacterAppearance> | null | un
     ? (raw.visorColor as string)
     : DEFAULT_CHARACTER_APPEARANCE.visorColor;
 
-  return { helmet, backGear, shoulderStyle, armorColor, visorColor };
+  const look = { helmet, backGear, shoulderStyle, armorColor, visorColor };
+  const kit = sanitizeHeroKit(raw.kit, look);
+  return kit ? { ...look, kit } : look;
 }
 
 export function loadCharacterAppearance(): CharacterAppearance {
@@ -163,19 +148,16 @@ export function saveCharacterAppearance(appearance: CharacterAppearance): void {
   }
 }
 
-export function randomizeCharacterAppearance(rng?: SeededRng): CharacterAppearance {
+export function randomizeCharacterAppearance(current?: CharacterAppearance, rng?: SeededRng): CharacterAppearance {
   const source = rng ?? SeededRng.fromEntropy();
-  return {
-    helmet: source.pick(HELMET_OPTIONS).id,
-    backGear: source.pick(BACK_GEAR_OPTIONS).id,
-    shoulderStyle: source.pick(SHOULDER_OPTIONS).id,
-    armorColor: source.pick(ARMOR_SWATCHES).hex,
-    visorColor: source.pick(VISOR_SWATCHES).hex,
-  };
+  return randomKit(
+    { ...(current ?? LINE_ISSUE), armorColor: source.pick(ARMOR_SWATCHES).hex, visorColor: source.pick(VISOR_SWATCHES).hex },
+    source,
+  );
 }
 
 export function summarizeAppearance(appearance: CharacterAppearance): string {
-  const helmet = HELMET_OPTIONS.find((o) => o.id === appearance.helmet)?.label ?? 'Visor MK-V';
-  const back = BACK_GEAR_OPTIONS.find((o) => o.id === appearance.backGear)?.label ?? 'Propulsor';
-  return `${helmet} · ${back}`;
+  const { head, back } = getHeroKit(appearance);
+  const label = (options: readonly KitOption[], id: string): string => options.find((o) => o.id === id)?.label ?? '';
+  return `${label(HEAD_OPTIONS, head)} · ${label(BACK_OPTIONS, back)}`;
 }

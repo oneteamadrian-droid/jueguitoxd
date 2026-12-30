@@ -1,6 +1,7 @@
 import type { BossArchetypeId, BossPhase } from '../../data/bosses';
 import type { RpgClassId } from '../../data/classes';
 import type { EliteAffixId, RoomMutatorId } from '../../data/encounters';
+import type { HeroKit } from '../../data/heroKit';
 import type { LevantadoInfection } from '../../data/infection';
 import type { EquipmentInstance, EquipmentSlot } from '../../data/equipment';
 import type { RelicId } from '../../data/relics';
@@ -78,6 +79,8 @@ export interface SquadLoadoutSnapshot {
   unlockedSkills: Record<string, number>;
   equippedGear: Partial<Record<EquipmentSlot, string>>;
   equippedItems: EquipmentInstance[];
+  /** Clothes and weapon parts: the lobby server only knows the five original choices of a look. */
+  kit?: HeroKit;
 }
 
 /** A seat in the squad roster (one per connected player). */
@@ -308,6 +311,8 @@ export interface NetWorldSnapshot {
     activeWeapon: WeaponId;
     unlockedWeapons: WeaponId[];
     weaponLevels: Record<WeaponId, number>;
+    /** Only whole notches, so that it changes seldom. */
+    weaponKills?: Partial<Record<WeaponId, number>>;
     weaponCooldowns?: Partial<Record<WeaponId, number>>;
     appearance: CharacterAppearance;
     walkDistance: number;

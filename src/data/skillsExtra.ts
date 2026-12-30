@@ -49,7 +49,7 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     kind: 'active_mod',
     name: 'Frasco de Panacea',
     description:
-      'MOD [Q]: Alambique Volátil otorga 1 Escudo Alquímico a ti y aliados en el área y acelera reanimaciones +80%.',
+      'MOD [Q]: Bote de cal otorga 1 Escudo Alquímico a ti y aliados en el área y acelera reanimaciones +80%.',
     synergyTags: ['MOD [Q]', 'Escudo', 'Co-op'],
     modifiers: { maxHpBonusPerRank: 1 },
     flags: ['q_alchemist_panacea'],
@@ -111,7 +111,7 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     kind: 'active_mod',
     name: 'Caldero Epidémico',
     description:
-      'MOD [Q]: Alambique Volátil arroja 3 frascos en abanico que saturan el suelo con charcos corrosivos duraderos.',
+      'MOD [Q]: Bote de cal arroja 3 frascos en abanico que saturan el suelo con charcos corrosivos duraderos.',
     synergyTags: ['MOD [Q]', 'Veneno', 'Zona'],
     modifiers: {},
     flags: ['q_alchemist_triple_flask'],
@@ -173,7 +173,7 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     kind: 'active_mod',
     name: 'Catalizador Triple',
     description:
-      'MOD [Q]: Alambique Volátil detona inmediatamente Quemadura, Escarcha y Veneno en su radio como reacción química masiva.',
+      'MOD [Q]: Bote de cal detona inmediatamente Quemadura, Escarcha y Veneno en su radio como reacción química masiva.',
     synergyTags: ['MOD [Q]', 'Reacción', 'Co-op'],
     modifiers: {},
     flags: ['q_alchemist_detonate_all'],
@@ -236,7 +236,7 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     kind: 'active_mod',
     name: 'Paradoja Cinética',
     description:
-      'MOD [Q]: Cúpula de Éxtasis borra balas enemigas dentro y convierte hasta 6 en esquirlas cronales teledirigidas.',
+      'MOD [Q]: Parada borra balas enemigas dentro y convierte hasta 6 en esquirlas cronales teledirigidas.',
     synergyTags: ['MOD [Q]', 'Parry', 'Proyectiles'],
     modifiers: {},
     flags: ['q_chrono_bullet_convert'],
@@ -298,7 +298,7 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     kind: 'active_mod',
     name: 'Espiral del Nexo',
     description:
-      'MOD [Q]: Cúpula de Éxtasis libera 4 chakrams temporales que perforan, rebotan y regresan hacia ti.',
+      'MOD [Q]: Parada libera 4 chakrams temporales que perforan, rebotan y regresan hacia ti.',
     synergyTags: ['MOD [Q]', 'Bumerán', 'Rebote'],
     modifiers: {},
     flags: ['q_chrono_chakram_fan'],
@@ -360,7 +360,7 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     kind: 'active_mod',
     name: 'Anomalía Gemela',
     description:
-      'MOD [Q]: Cúpula de Éxtasis dispara 3 pulsos de grieta teledirigidos hacia el enemigo con mayor HP de la sala.',
+      'MOD [Q]: Parada dispara 3 pulsos de grieta teledirigidos hacia el enemigo con mayor HP de la sala.',
     synergyTags: ['MOD [Q]', 'Jefes', 'Grieta'],
     modifiers: {},
     flags: ['q_chrono_rift_pulses'],

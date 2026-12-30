@@ -4,14 +4,14 @@ import { summarizeAppearance } from '../../core/character';
 import type { HudSnapshot } from '../../core/types';
 import { CLASS_MAP, DEFAULT_RPG_CLASS_ID } from '../../data/classes';
 import { EQUIPMENT_TEMPLATE_MAP } from '../../data/equipment';
-import { HeroPreviewCanvas } from '../CharacterCustomizer';
+import { HeroPreviewCanvas } from '../wardrobe/HeroPicture';
 import { ClassSelectorPanel } from '../rpg/ClassSelectorPanel';
 import { EquipmentPaperDollTab } from '../rpg/EquipmentPaperDollTab';
 
 type LockerTab = 'hero' | 'gear';
 
 const TABS: ReadonlyArray<{ id: LockerTab; label: string }> = [
-  { id: 'hero', label: 'Clase y aspecto' },
+  { id: 'hero', label: 'Oficio y ropa' },
   { id: 'gear', label: 'Equipo' },
 ];
 
@@ -23,7 +23,7 @@ interface LockerPanelProps {
 }
 
 /** The weapon in the preview: the one worn, or the one the class starts with. */
-function resolvePreviewWeapon(hud: HudSnapshot) {
+export function resolvePreviewWeapon(hud: HudSnapshot) {
   const equipment = hud.rpg?.equipment;
   const worn = equipment?.gearInventory.find((item) => item.uid === equipment.equippedGear.base_weapon);
   const template = worn ? EQUIPMENT_TEMPLATE_MAP[worn.templateId] : undefined;
@@ -63,8 +63,8 @@ export const LockerPanel: React.FC<LockerPanelProps> = ({ hud, controller, onOpe
           <div className="bg-[#0b0c10] border border-[#2c303a] p-3 flex md:flex-col items-center gap-3">
             <HeroPreviewCanvas
               appearance={hud.appearance}
-              size={132}
-              zoom={1.9}
+              width={194}
+              height={230}
               weapon={previewWeapon}
               classId={hud.rpg?.selectedClassId ?? DEFAULT_RPG_CLASS_ID}
               className="shrink-0"
@@ -80,14 +80,14 @@ export const LockerPanel: React.FC<LockerPanelProps> = ({ hud, controller, onOpe
               )}
               {solo && (
                 <button type="button" data-testid="open-customizer-button" onClick={onOpenAppearance} className="y2k-btn-ghost min-h-[44px] px-3 border-[#c9973e]/75 text-sm font-bold cursor-pointer">
-                  Cambiar aspecto
+                  Abrir la taquilla
                 </button>
               )}
             </div>
           </div>
           <div className="flex flex-col gap-2">
-            {!solo && <p className="m-0 text-sm text-[#c9973e]">En cooperativo entras como vienes. La clase se elige en la sala.</p>}
-            <ClassSelectorPanel rpg={hud.rpg} onSelectClass={solo ? (classId) => controller.selectRpgClass(classId) : undefined} />
+            {!solo && <p className="m-0 text-sm text-[#c9973e]">En cooperativo entras como vienes. El oficio se elige en la sala.</p>}
+            <ClassSelectorPanel rpg={hud.rpg} appearance={hud.appearance} onSelectClass={solo ? (classId) => controller.selectRpgClass(classId) : undefined} />
           </div>
         </div>
       )}

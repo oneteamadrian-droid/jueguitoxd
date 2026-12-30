@@ -81,7 +81,9 @@ export interface BossBeamTelegraph extends HostileOrigin {
 
 export interface ClassSkillZoneEntity {
   id: number;
-  kind: 'convergence_seal' | 'pyre_seal' | 'blade_echo' | 'alchemist_cloud' | 'stasis_dome';
+  kind: 'convergence_seal' | 'pyre_seal' | 'blade_echo' | 'alchemist_cloud' | 'stasis_dome'
+    /** What a trade leaves in the room: see `tradeTools.ts`. */
+    | 'parapet' | 'beacon' | 'snare' | 'lime' | 'charge';
   ownerSlot: number;
   x: number;
   y: number;
@@ -94,6 +96,8 @@ export interface ClassSkillZoneEntity {
   flags: string[];
   accumDamage?: number;
   tickAccum?: number;
+  /** Where a parapet looks. */
+  angle?: number;
 }
 
 export interface PendingWaveSpawnTelegraph {

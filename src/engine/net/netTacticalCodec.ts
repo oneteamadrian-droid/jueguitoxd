@@ -242,6 +242,11 @@ const CLASS_ZONE_KINDS: readonly ClassSkillZoneEntity['kind'][] = [
   'blade_echo',
   'alchemist_cloud',
   'stasis_dome',
+  'parapet',
+  'beacon',
+  'snare',
+  'lime',
+  'charge',
 ];
 
 export function encodeClassSkillZonesWire(
@@ -261,7 +266,8 @@ export function encodeClassSkillZonesWire(
       q2(z.maxTimer),
       z.color,
       z.secondaryColor,
-    ];
+      ...(z.angle ? [q2(z.angle)] : []),
+    ] as CompactWireClassSkillZone;
   });
 }
 
@@ -282,6 +288,7 @@ export function decodeClassSkillZonesWire(
     secondaryColor: z[9],
     damage: 0,
     flags: [],
+    ...(z[10] !== undefined ? { angle: z[10] } : {}),
   }));
 }
 

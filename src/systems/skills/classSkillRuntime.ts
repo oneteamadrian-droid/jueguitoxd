@@ -9,6 +9,7 @@ import type { ClassSkillZoneEntity, EnemyEntity, PlayerEntity } from '../../core
 import { isEchoWavering } from '../echoWavering';
 import { isEnemyAutoTargetable, isEnemyPassiveDamageTarget } from '../enemyTargetability';
 import { isEnemySurrendered } from '../mareaMorale';
+import { isTradeTool, tickTradeTool } from './tradeTools';
 
 /** Ticks class cooldowns, active sigils/zones, reflective aegis, chronal orbitals, and enemy class statuses. */
 export function updateClassSkillRuntime(world: World, dt: number): void {
@@ -83,6 +84,14 @@ export function updateClassSkillRuntime(world: World, dt: number): void {
     const z = world.classSkillZones[i];
     z.timer -= dt;
     const owner = world.getPlayerBySlot(z.ownerSlot) ?? world.player;
+
+    if (isTradeTool(z)) {
+      if (tickTradeTool(world, owner, z, dt)) {
+        const at = world.classSkillZones.indexOf(z);
+        if (at >= 0) world.classSkillZones.splice(at, 1);
+      }
+      continue;
+    }
 
     if (z.kind === 'alchemist_cloud' || z.kind === 'stasis_dome') {
       z.tickAccum = (z.tickAccum ?? 0) + dt;

@@ -1,21 +1,28 @@
-/** Everything the player can choose for the hero: helmets, back gear, shoulders and the signature of each class. */
-import { CLASS_CREST_HEX, FIGURE_HEX } from '../../data/visualPalette';
+/** What the hero is made of: the stuff of each layer, painted plates with their wear, and the signature of each trade. */
+import { getHeroKit } from '../../core/heroKit';
 import type { CharacterAppearance, WeaponId } from '../../core/types';
 import type { RpgClassId } from '../../data/classes';
+import type { HeroKit } from '../../data/heroKit';
+import { CLASS_CREST_HEX, FIGURE_HEX } from '../../data/visualPalette';
 import { lightnessOf, mixHex, withLightness } from './figureColor';
-import { material, type Material, type Pen } from './figureKit';
+import { material, type Material, type Pen, type Pts } from './figureKit';
 import type { Motion } from './figurePose';
+import { STUFF } from './weaponKit';
 
 export interface HeroLook {
   readonly appearance: CharacterAppearance;
   readonly classId: RpgClassId;
   readonly weapon: WeaponId;
   readonly dashing: boolean;
+  /** Levels from the forge and notches of the weapon in the hands. */
+  readonly forge?: number;
+  readonly notches?: number;
 }
 
 export interface HeroStuff {
+  readonly kit: HeroKit;
   readonly plate: Material;
-  /** Same colour the player picked, for the second row of plates and the cloth. */
+  /** Second colour: second row of plates and the cloth. */
   readonly second: Material;
   readonly cloth: Material;
   readonly suit: Material;
@@ -26,18 +33,30 @@ export interface HeroStuff {
   readonly visor: string;
   readonly crest: string;
   readonly crestStuff: Material;
+  /** Paint of the camouflage and of the marks. */
+  readonly camo: string;
+  readonly mark: string;
 }
 
 /** L* range of the big plates: the picked colour stays itself, and the hero stays lighter than the Noise. */
 const PLATE_MIN_L = 54;
 const PLATE_MAX_L = 66;
 const SECOND_L = 48;
+/** The colour of a trade is paint on steel, not a lamp. */
+const CREST_DUST = 0.24;
+
+const within = (hex: string, min: number, max: number): string => withLightness(hex, Math.min(max, Math.max(min, lightnessOf(hex))));
 
 export function heroStuff({ appearance, classId }: HeroLook): HeroStuff {
   const { armorColor, visorColor } = appearance;
-  const second = lightnessOf(armorColor) < SECOND_L ? withLightness(armorColor, SECOND_L) : armorColor;
+  const kit = getHeroKit(appearance);
+  const second = lightnessOf(kit.second) < SECOND_L ? withLightness(kit.second, SECOND_L) : kit.second;
+  const plate = withLightness(mixHex(armorColor, FIGURE_HEX.heroPlateLight, 0.12), Math.min(PLATE_MAX_L, Math.max(PLATE_MIN_L, lightnessOf(armorColor))));
+  const crest = mixHex(CLASS_CREST_HEX[classId], FIGURE_HEX.heroSuit, CREST_DUST);
+  const plateL = lightnessOf(plate);
   return {
-    plate: material(withLightness(mixHex(armorColor, FIGURE_HEX.heroPlateLight, 0.12), Math.min(PLATE_MAX_L, Math.max(PLATE_MIN_L, lightnessOf(armorColor)))), 'metal', 0.85),
+    kit,
+    plate: material(plate, 'metal', 0.85),
     second: material(second, 'metal', 0.9),
     cloth: material(second, 'cloth', 0.8),
     suit: material(FIGURE_HEX.heroSuit, 'cloth', 0.8),
@@ -45,249 +64,189 @@ export function heroStuff({ appearance, classId }: HeroLook): HeroStuff {
     dark: material(FIGURE_HEX.gunmetal, 'metal', 0.8),
     hollow: material(FIGURE_HEX.heroVoid, null, 0.4),
     visor: visorColor,
-    crest: CLASS_CREST_HEX[classId],
-    crestStuff: material(CLASS_CREST_HEX[classId], null, 0.7),
+    crest,
+    crestStuff: material(crest, null, 0.7),
+    // Camouflage must be seen on its plate even when both colours are the same.
+    camo: within(kit.second, plateL - 34, plateL - 17),
+    mark: mixHex(FIGURE_HEX.bandage, plate, 0.08),
   };
 }
 
-const VOID = FIGURE_HEX.heroVoid;
-
-/** Big shell of the line helmet, shared by every head. */
-const SHELL = [-15, -6, -10, -14, 5, -15, 14, -9, 16, 5, 9, 12, -9, 12, -15, 5];
-
-/** Radio microphone on the chin: the hero does not speak, they knock on it. */
-function microphone(pen: Pen): void {
-  pen.wire(FIGURE_HEX.gunmetal, 1.4, [-6, 9, 2, 13, 9, 10]);
-  pen.dot(FIGURE_HEX.ink, 10, 9.6, 2.4);
-}
-
-/** Head centred at the origin, looking to the right. The ids are the saved ones; the shapes are the line soldier's. */
-export function heroHelmet(pen: Pen, k: HeroStuff, look: HeroLook, back: boolean): void {
-  switch (look.appearance.helmet) {
-    case 'reaper': {
-      // Field hood over the shell.
-      pen.shape(k.plate, SHELL, { round: 6 });
-      pen.soft(k.cloth, [-17, 10, -19, -6, -8, -19, 8, -19, 17, -8, 11, -9, 1, -11, -6, -4, -5, 11]);
-      if (back) {
-        pen.soft(k.cloth, [-16, 11, -17, -6, -6, -17, 8, -17, 17, -5, 14, 11, 0, 14]);
-        pen.line(FIGURE_HEX.ink, 0.9, [0, -16, 0, 12], 0.55);
-        return;
-      }
-      pen.shape(k.hollow, [-4, -7, 13, -6, 14, 5, 1, 7], { round: 3 });
-      pen.flat(k.visor, [-1, -3, 3.6, -2, 3.4, 1, -0.6, 0.4]);
-      pen.flat(k.visor, [7, -2, 12, -3, 11.6, 0.4, 7.2, 1]);
-      microphone(pen);
+function paintCamo(pen: Pen, k: HeroStuff, x: number, y: number, w: number, h: number): void {
+  const c = k.camo;
+  switch (k.kit.camo) {
+    case 'bands':
+      for (let i = -1; i < 4; i++) pen.line(c, 3.4, [x + i * 8.4, y + h + 2, x + i * 8.4 + h * 0.8, y - 2], 0.9);
       return;
-    }
-    case 'cyber': {
-      // Sapper's diving helmet with its porthole.
-      pen.shape(k.plate, [-14, -4, -9, -15, 7, -16, 14, -6, 13, 7, 4, 13, -8, 11, -14, 5], { round: 8 });
-      pen.shape(k.second, [-13, -2, -7, -4, -7, 7, -12, 6], { round: 2 });
-      if (back) {
-        for (const y of [-7, -1, 5]) pen.line(FIGURE_HEX.ink, 1, [-5, y, 9, y], 0.6);
-        return;
-      }
-      pen.oval(k.crestStuff, 5, -1, 9, 9);
-      pen.dot(FIGURE_HEX.ink, 5, -1, 6.6);
-      pen.dot(k.visor, 5, -1, 5);
-      pen.dot(FIGURE_HEX.nameRim, 3, -3, 1.6);
-      microphone(pen);
+    case 'splinter':
+      pen.flat(c, [x - 1, y - 1, x + w * 0.46, y - 1, x + w * 0.2, y + h * 0.5], 0.92);
+      pen.flat(c, [x + w * 0.5, y + h * 0.34, x + w + 1, y + h * 0.1, x + w * 0.72, y + h + 1], 0.92);
+      pen.flat(c, [x + w * 0.06, y + h * 0.74, x + w * 0.44, y + h * 0.56, x + w * 0.32, y + h + 1], 0.92);
       return;
-    }
-    case 'knight': {
-      // Watchman: angled shell, crest fin and a T-shaped visor.
-      pen.shape(k.plate, [-13, -9, -4, -16, 10, -13, 16, -2, 13, 10, -9, 12, -15, 2], { round: 3 });
-      pen.shape(k.second, [-3, -19, 5, -19, 9, -12, -6, -13], { round: 1.5 });
-      if (back) {
-        pen.line(FIGURE_HEX.ink, 1, [1, -13, 0, 11], 0.6);
-        return;
-      }
-      pen.line(FIGURE_HEX.ink, 5.4, [-1, -3, 15, -2]);
-      pen.line(k.visor, 3, [0, -3, 15, -2]);
-      pen.line(FIGURE_HEX.ink, 4, [8, -2, 8, 8]);
-      pen.line(k.visor, 1.8, [8, -2, 8, 8]);
-      microphone(pen);
-      return;
-    }
-    case 'oni': {
-      for (const x of [-7, 8]) pen.shape(k.crestStuff, [x - 3.4, -11, x + (x < 0 ? -6 : 6), -22, x + 3.4, -12], { round: 0.7 });
-      pen.shape(k.second, SHELL, { round: 6 });
-      if (back) {
-        pen.line(FIGURE_HEX.ink, 0.9, [-13, 2, 14, 2], 0.6);
-        return;
-      }
-      pen.shape(k.plate, [-3, -8, 6, -9, 15, -6, 15, 6, 8, 12, -2, 11, -4, 3], { round: 3 });
-      pen.flat(VOID, [-1, -5, 5, -2, 4, 1.6, -1.6, 0]);
-      pen.flat(VOID, [7.6, -2, 14, -5, 13.4, 0.6, 8, 1.6]);
-      pen.flat(k.visor, [0, -3, 4.4, -1.2, 3.8, 0.6, 0, -0.4]);
-      pen.flat(k.visor, [8.4, -1.2, 13, -3.2, 12.4, -0.4, 8.6, 0.6]);
-      pen.flat(VOID, [0, 5, 12, 5, 10, 9, 2, 9]);
-      for (const x of [2, 8]) pen.flat(FIGURE_HEX.nameRim, [x, 9, x + 1.2, 3.6, x + 2.4, 9]);
-      return;
-    }
-    default: {
-      // Dike helmet: the line issue.
-      pen.shape(k.plate, SHELL, { round: 6 });
-      pen.shape(k.second, [-6, -15.6, 6, -15.6, 7, -11, -7, -11], { round: 1.5 });
-      if (back) {
-        pen.line(FIGURE_HEX.ink, 0.9, [-13, 4, 14, 4], 0.6);
-        return;
-      }
-      pen.shape(k.hollow, [-3, -6, 15.6, -5, 14, 4, 0, 4], { round: 3 });
-      pen.flat(k.visor, [0, -3, 14, -2.4, 13, 1.4, 2, 1.4]);
-      pen.oval(k.crestStuff, -9, 2, 4, 4);
-      microphone(pen);
-    }
-  }
-}
-
-/** What hangs from the back. The origin is the middle of the shoulders. */
-export function heroBackGear(pen: Pen, m: Motion, k: HeroStuff, look: HeroLook, back: boolean): void {
-  const s = m.breath * 0.8 + Math.sin(m.step) * 2 * m.stride;
-  const blown = (look.dashing ? 9 : 0) + m.stride * 5;
-  switch (look.appearance.backGear) {
-    case 'jetpack': {
-      for (const x of back ? [-10, 3] : [-17, 9.6]) {
-        pen.flat(k.visor, [x + 1.4, 15, x + 5.8, 15, x + 3.6, 20 + Math.abs(s) + (look.dashing ? 12 : 2)]);
-        pen.shape(k.dark, [x, -5, x + 3.4, -9, x + 7.4, -5, x + 7.6, 13, x + 5.6, 16, x + 1.6, 16, x - 0.2, 13], { round: 1.8 });
-        pen.strap(k.second.mid, 2.6, [x + 0.6, 1, x + 7, 1]);
-      }
-      if (back) pen.shape(k.second, [-4, -4, 4, -4, 4, 9, -4, 9], { round: 1.4 });
-      return;
-    }
-    case 'cape': {
-      const flare = back ? 13 : 9;
-      pen.shape(k.cloth, [-11, -4, back ? 11 : 6, -4, flare - blown * 0.6, 24 + s, -2 - blown, 30 - blown * 0.3, -flare - 4 - blown, 25 - s], { round: 2 });
-      for (const x of back ? [-5, 1, 6] : [-8, -3]) pen.line(FIGURE_HEX.ink, 0.9, [x, 1, x * 1.3 - blown * 0.7, 24], 0.5);
-      pen.line(k.cloth.light, 0.9, [-9.6, 0, -flare - 2 - blown * 0.8, 21 - s], 0.7);
-      pen.line(k.visor, 1.1, [flare - blown * 0.6, 21 + s, -2 - blown, 27 - blown * 0.3, -flare - 3 - blown, 22 - s], 0.9);
-      return;
-    }
-    case 'katana': {
-      for (const dir of [1, -1]) {
-        pen.at(dir * 1.5, 3, dir * 0.72, () => {
-          pen.shape(k.dark, [-2, -11, 2, -11, 2, 21, 0, 23, -2, 21], { round: 0.8 });
-          pen.shape(k.crestStuff, [-3.6, -13, 3.6, -13, 3.6, -11, -3.6, -11], { round: 0.6 });
-          pen.shape(k.second, [-1.6, -22, 1.6, -22, 1.6, -13, -1.6, -13], { round: 0.6 });
-          for (const y of [-19.6, -16.4]) pen.line(k.visor, 0.9, [-1.4, y, 1.4, y + 1]);
-        });
+    case 'blotch':
+      for (const [u, v, r] of [[0.14, 0.2, 3.6], [0.56, 0.08, 2.8], [0.86, 0.42, 3.8], [0.4, 0.58, 3.4], [0.08, 0.86, 2.8], [0.72, 0.94, 3.2]] as const) {
+        pen.dot(c, x + w * u, y + h * v, r * 1.25, r * 0.86, 0.9);
       }
       return;
-    }
-    case 'halo_ring': {
-      const r = 19;
-      for (let i = 0; i < 6; i++) {
-        const a = i * 1.047 + 0.2 + m.breath * 0.05;
-        pen.limb(i % 2 ? k.second : k.plate, [Math.cos(a) * r, -4 + Math.sin(a) * r, Math.cos(a + 0.42) * r * 1.02, -4 + Math.sin(a + 0.42) * r * 1.02, Math.cos(a + 0.84) * r, -4 + Math.sin(a + 0.84) * r], 3.4, 3.4, 0.9);
-        pen.dot(k.visor, Math.cos(a + 0.42) * r, -4 + Math.sin(a + 0.42) * r, 1);
-      }
+    case 'mud':
+      pen.flat(FIGURE_HEX.noiseRustDark, [x - 1, y + h * 0.56, x + w * 0.2, y + h * 0.4, x + w * 0.42, y + h * 0.62, x + w * 0.7, y + h * 0.36, x + w + 1, y + h * 0.58, x + w + 1, y + h + 1, x - 1, y + h + 1], 0.86);
+      pen.dot(FIGURE_HEX.noiseRustDark, x + w * 0.3, y + h * 0.24, 1.1);
       return;
-    }
-    default: {
-      // Energy core: a box with a fin.
-      pen.shape(k.second, back ? [-3, -14, 3, -14, 4, -4, -4, -4] : [-17, -14, -11, -10, -9, 0, -14, 1], { round: 1 });
-      pen.shape(k.dark, back ? [-9, -5, 9, -5, 9, 11, -9, 11] : [-16, -4, -7, -6, -6, 11, -15, 11], { round: 2 });
-      const x = back ? 0 : -12;
-      pen.dot(FIGURE_HEX.ink, x, 3, 4, 4.6);
-      pen.dot(k.visor, x, 3, 2.4, 3 + m.breath * 0.3);
-    }
-  }
-}
-
-/** One shoulder; `side` -1 is the near one, on the left of a body that looks to the right. */
-export function heroShoulder(pen: Pen, k: HeroStuff, look: HeroLook, side: 1 | -1): void {
-  const m = side < 0 ? k.plate : k.second;
-  const far = side > 0 ? 0.84 : 1;
-  const x = (v: number): number => v * side * far;
-  const heavy = look.classId === 'iron_vanguard' ? 1.12 : 1;
-  switch (look.appearance.shoulderStyle) {
-    case 'heavy':
-      pen.shape(m, [x(-1), -5 * heavy, x(8), -7 * heavy, x(14 * heavy), -1, x(13 * heavy), 8 * heavy, x(3), 7], { round: 2.6 });
-      pen.shape(k.second, [x(3), 6, x(12.6), 7, x(11.4), 12, x(4), 11], { round: 1.4 });
-      pen.line(k.crest, 1.6, [x(3.6), 1, x(11), 2.4], 0.95);
+    case 'snow':
+      pen.flat(FIGURE_HEX.nameCloth, [x - 1, y - 1, x + w + 1, y - 1, x + w + 1, y + h * 0.4, x + w * 0.74, y + h * 0.56, x + w * 0.5, y + h * 0.34, x + w * 0.24, y + h * 0.6, x - 1, y + h * 0.42], 0.86);
       return;
-    case 'spiked':
-      pen.shape(k.dark, [x(5), -5, x(11), -16, x(10.6), -4], { round: 0.5 });
-      pen.shape(k.dark, [x(9), -3, x(19), -8, x(12), 3], { round: 0.5 });
-      pen.shape(m, [x(-1), -5, x(8), -6, x(12.6), 1, x(9), 7, x(1), 6], { round: 2 });
-      return;
-    case 'scarf':
-      pen.shape(m, [x(0), -4, x(7), -4.6, x(10.6), 1, x(8), 6, x(1), 5], { round: 2.4 });
+    case 'checks':
+      for (let i = 0; i * 4.4 < w; i++) for (let j = i % 2; j * 4.4 < h; j += 2) pen.flat(c, [x + i * 4.4, y + j * 4.4, x + i * 4.4 + 4.4, y + j * 4.4, x + i * 4.4 + 4.4, y + j * 4.4 + 4.4, x + i * 4.4, y + j * 4.4 + 4.4], 0.9);
       return;
     default:
-      pen.shape(m, [x(-1), -5, x(7), -5.4, x(11), 0, x(10), 5.6, x(1), 5], { round: 3 });
-      pen.line(k.crest, 1.2, [x(3), 3, x(9.4), 3.4], 0.9);
   }
 }
 
-/** Scarf of the `scarf` shoulders: over the collar, with a loose end behind. */
-export function heroScarf(pen: Pen, m: Motion, k: HeroStuff, look: HeroLook): void {
-  if (look.appearance.shoulderStyle !== 'scarf') return;
-  const s = m.breath + Math.sin(m.step) * 2.4 * m.stride;
-  const back = m.stride * 7 + (look.dashing ? 8 : 0);
-  pen.shape(k.cloth, [-7, -5, -11, 3, -19 - back, 9 - back * 0.5 + s, -15 - back, 15 - back * 0.6 + s, -8, 8, -3, 0], { round: 1.4 });
-  pen.soft(k.cloth, [-9, -6, 0, -8, 9, -6, 9, 0, 1, 3.4, -9, 1]);
-  pen.line(FIGURE_HEX.ink, 0.8, [-7, -2, 1, 0.6, 8, -2], 0.55);
+function paintWear(pen: Pen, k: HeroStuff, m: Material, x: number, y: number, w: number, h: number): void {
+  const { wear } = k.kit;
+  if (wear === 'issue') return;
+  const scratch = (u: number, v: number, du: number, dv: number): void => {
+    const pts = [x + w * u, y + h * v, x + w * (u + du), y + h * (v + dv)];
+    pen.line(FIGURE_HEX.ink, 1.5, pts, 0.42);
+    pen.line(m.edge, 0.8, pts, 0.95);
+  };
+  scratch(0.16, 0.36, 0.18, 0.2);
+  scratch(0.62, 0.2, 0.2, 0.1);
+  if (wear === 'used') return;
+  if (wear === 'battered') {
+    scratch(0.42, 0.66, 0.24, 0.16);
+    pen.flat(FIGURE_HEX.noiseRust, [x + w * 0.66, y + h * 0.56, x + w + 1, y + h * 0.44, x + w + 1, y + h + 1, x + w * 0.74, y + h * 0.86], 0.85);
+    pen.flat(FIGURE_HEX.noiseRustDark, [x + w * 0.82, y + h * 0.66, x + w + 1, y + h * 0.6, x + w + 1, y + h + 1], 0.8);
+    pen.dot(FIGURE_HEX.ink, x + w * 0.3, y + h * 0.7, 1.5, 1.3, 0.8);
+    pen.dot(m.edge, x + w * 0.3 - 0.5, y + h * 0.7 - 0.5, 0.6);
+    return;
+  }
+  pen.flat(FIGURE_HEX.ink, [x - 1, y + h * 0.5, x + w * 0.22, y + h * 0.3, x + w * 0.4, y + h * 0.52, x + w * 0.62, y + h * 0.2, x + w * 0.8, y + h * 0.46, x + w + 1, y + h * 0.3, x + w + 1, y + h + 1, x - 1, y + h + 1], 0.6);
+  pen.flat(FIGURE_HEX.ink, [x - 1, y + h * 0.78, x + w * 0.5, y + h * 0.66, x + w + 1, y + h * 0.74, x + w + 1, y + h + 1, x - 1, y + h + 1], 0.5);
 }
 
-/** Signature of the class behind the head and shoulders. The origin is the middle of the shoulders. */
-export function heroClassBack(pen: Pen, m: Motion, k: HeroStuff, { classId }: HeroLook): void {
+/** A big plate of the armour, with the camouflage and the wear the player chose. */
+export function plate(pen: Pen, k: HeroStuff, m: Material, pts: Pts, round = 1.2): void {
+  pen.shape(m, pts, { round });
+  if (!pen.painting || (k.kit.camo === 'plain' && k.kit.wear === 'issue')) return;
+  const xs = pts.filter((_, i) => i % 2 === 0);
+  const ys = pts.filter((_, i) => i % 2 === 1);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  const w = Math.max(...xs) - x;
+  const h = Math.max(...ys) - y;
+  pen.inside(pts, round, () => {
+    paintCamo(pen, k, x, y, w, h);
+    paintWear(pen, k, m, x, y, w, h);
+  });
+}
+
+/** What was painted by hand on the near shoulder and on the back. The origin is the middle of the mark. */
+export function heroMark(pen: Pen, k: HeroStuff, size = 1): void {
+  const c = k.mark;
+  const s = (pts: Pts): number[] => pts.map((v) => v * size);
+  switch (k.kit.mark) {
+    case 'three':
+      pen.line(c, 1.5 * size, s([-2.4, -3.6, 1.6, -3.6, -0.4, -0.6, 2, 0.8, 1.4, 3, -2.4, 3.4]));
+      return;
+    case 'stripe':
+      pen.flat(c, s([-2, -9, 1.6, -9, 2.4, 9, -1.4, 9]), 0.95);
+      return;
+    case 'bell':
+      pen.flat(c, s([-1.2, -4, 1.2, -4, 2.4, 0.6, 3.6, 2.4, -3.6, 2.4, -2.4, 0.6]));
+      pen.dot(c, 0, 3.6 * size, 1.1 * size);
+      return;
+    case 'key':
+      pen.dot(c, 0, -2.6 * size, 2.2 * size);
+      pen.dot(FIGURE_HEX.ink, 0, -2.6 * size, 0.9 * size);
+      pen.line(c, 1.3 * size, s([0, -1, 0, 4, 2.2, 4]));
+      pen.line(c, 1.1 * size, s([0, 2, 1.8, 2]));
+      return;
+    case 'gear':
+      for (let i = 0; i < 6; i++) pen.dot(c, Math.cos(i * 1.047) * 3 * size, Math.sin(i * 1.047) * 3 * size, 1.1 * size);
+      pen.dot(c, 0, 0, 2.8 * size);
+      pen.dot(FIGURE_HEX.ink, 0, 0, 1.2 * size);
+      return;
+    case 'wave':
+      for (const y of [-2.8, 0, 2.8]) pen.line(c, 1.1 * size, s([-3.6, y + 0.8, -1.8, y - 0.8, 0, y + 0.8, 1.8, y - 0.8, 3.6, y + 0.8]));
+      return;
+    case 'tally':
+      for (const x of [-2.4, -0.8, 0.8, 2.4]) pen.line(c, 1 * size, s([x, -3, x, 3]));
+      pen.line(c, 1 * size, s([-3.8, 2, 3.8, -2]));
+      return;
+    case 'cross':
+      pen.flat(c, s([-4, -4, 4, -4, 4, 4, -4, 4]));
+      pen.flat(FIGURE_HEX.reyesPencil, s([-1.1, -3.2, 1.1, -3.2, 1.1, -1.1, 3.2, -1.1, 3.2, 1.1, 1.1, 1.1, 1.1, 3.2, -1.1, 3.2, -1.1, 1.1, -3.2, 1.1, -3.2, -1.1, -1.1, -1.1]));
+      return;
+    default:
+  }
+}
+
+/** The tool of the trade on the back: it changes the outline and it is what [Q] leaves on the floor. Origin: between the shoulders. */
+export function heroTradeBack(pen: Pen, m: Motion, k: HeroStuff, { classId }: HeroLook): void {
   const s = m.breath + Math.sin(m.step) * 2 * m.stride;
-  if (classId === 'sigil_acolyte') {
-    // Broken halo of seals.
-    for (let i = 0; i < 5; i++) {
-      const a = -2.75 + i * 0.6;
-      const r = 17;
-      pen.limb(k.crestStuff, [Math.cos(a) * r, -9 + Math.sin(a) * r, Math.cos(a + 0.42) * r, -9 + Math.sin(a + 0.42) * r], 2.6, 2.6, 0.9);
-    }
-  } else if (classId === 'abyss_stalker') {
-    // Two long tails.
-    const far = m.stride * 8;
-    pen.shape(k.crestStuff, [-6, -5, -10, 2, -22 - far, 12 - far * 0.6 + s, -18 - far, 17 - far * 0.6 + s, -7, 7], { round: 1 });
-    pen.shape(k.crestStuff, [-6, 0, -14 - far * 0.7, 20 - far * 0.5 - s, -9 - far * 0.7, 23 - far * 0.5 - s, -2, 6], { round: 1 });
-  } else if (classId === 'plague_alchemist') {
-    for (const x of [-15.6, -9.6]) {
-      pen.shape(k.dark, [x - 2.8, -10, x + 2.8, -10, x + 2.8, 6, x - 2.8, 6], { round: 1.4 });
-      pen.flat(k.crest, [x - 1.5, -5 + m.breath * 0.6, x + 1.5, -5 + m.breath * 0.6, x + 1.5, 4, x - 1.5, 4]);
-      pen.shape(k.plate, [x - 2, -13, x + 2, -13, x + 2, -10, x - 2, -10], { round: 0.6 });
-    }
-  } else if (classId === 'chrono_warden') {
-    // Clock ring at the back, with its two hands.
-    for (let i = 0; i < 8; i++) {
-      const a = i * 0.785;
-      pen.limb(k.crestStuff, [Math.cos(a) * 15, -2 + Math.sin(a) * 17, Math.cos(a + 0.6) * 15, -2 + Math.sin(a + 0.6) * 17], 2.4, 2.4, 0.9);
-    }
-  }
-}
-
-/** Emblem on the chest; every class has its own sign. The origin is the middle of the chest. */
-export function heroEmblem(pen: Pen, k: HeroStuff, { classId }: HeroLook): void {
-  const c = k.crest;
   if (classId === 'iron_vanguard') {
-    pen.flat(c, [-4.4, 1.4, 0, -3, 4.4, 1.4, 4.4, 4.4, 0, 0.4, -4.4, 4.4]);
+    // Folded parapet: two sheets of corrugated iron.
+    pen.at(-6, -3, -0.16, () => {
+      pen.shape(k.dark, [-13, -15, 1, -17, 2, 12, -12, 13], { round: 1.4 });
+      for (const x of [-9.4, -5.6, -1.8]) pen.line(FIGURE_HEX.ink, 1.2, [x, -14, x + 0.6, 11], 0.7);
+      pen.shape(k.crestStuff, [-13, -15, 1, -17, 1.2, -12, -12.8, -10], { round: 0.8 });
+      pen.rivets(FIGURE_HEX.nameMetal, [-11, -12.6, -1, -14]);
+    });
   } else if (classId === 'sigil_acolyte') {
-    pen.flat(c, [0, -4.4, 3.4, 0, 0, 4.4, -3.4, 0]);
-    pen.dot(VOID, 0, 0, 1.2);
+    // Whip antenna with its pennant and the beacon box.
+    const bend = s * 1.4 - m.stride * 5;
+    pen.wire(FIGURE_HEX.noiseSteelPale, 1.5, [-9, -4, -11, -18, -14 + bend, -33]);
+    pen.shape(k.crestStuff, [-12.6 + bend * 0.6, -28, -24 + bend, -26 + s, -21 + bend, -22 + s, -12, -21], { round: 0.6 });
+    pen.shape(k.dark, [-15, -8, -4, -9, -4, 5, -15, 5], { round: 1.4 });
+    pen.dot(k.visor, -11, -3, 1.6);
   } else if (classId === 'abyss_stalker') {
-    pen.flat(c, [-4, -3.4, -0.4, 0, -4, 4, -2, 0]);
-    pen.flat(c, [4, -3.4, 0.4, 0, 4, 4, 2, 0]);
+    // Leg trap hung open, and the rope that holds it.
+    pen.wire(FIGURE_HEX.leather, 1.8, [0, -8, -8, -5, -15, -8]);
+    pen.at(-15, -11 + s * 0.4, 0.3 + m.stride * 0.2, () => {
+      pen.ctx.scale(1.25, 1.25);
+      for (const side of [1, -1]) {
+        pen.at(0, 0, 0, () => pen.shape(k.dark, [0, -2, 3, -8, 8, -10, 7, -6, 9.6, -5, 6.4, -2, 8, 1, 3, 2], { round: 0.4 }), side < 0);
+      }
+      pen.oval(k.crestStuff, 0, 0, 3, 3);
+    });
   } else if (classId === 'plague_alchemist') {
-    pen.dot(c, 0, 1, 3.2, 3.4);
-    pen.flat(c, [-1.2, -4.6, 1.2, -4.6, 1.2, 0, -1.2, 0]);
-    pen.dot(VOID, 0.6, 1.8, 1, 1);
+    // Sack of quicklime with a scoop.
+    pen.wire(FIGURE_HEX.crateWood, 2.2, [-9, -14, -15, -27]);
+    pen.shape(STUFF.pale, [-18, -33, -12, -31, -13, -25, -18, -26], { round: 1.4 });
+    pen.soft(STUFF.bone, [-23, -13, -16, -20, -5, -17, -3, 0, -9, 7, -22, 4]);
+    pen.strap(FIGURE_HEX.leather, 2.4, [-20.6, -13.4, -5, -14.6]);
+    pen.flat(k.crest, [-16, -10, -13, -10, -13, -7, -10, -7, -10, -4, -13, -4, -13, -1, -16, -1, -16, -4, -19, -4, -19, -7, -16, -7]);
   } else {
-    pen.dot(c, 0, 0, 4, 4);
-    pen.dot(VOID, 0, 0, 2.8, 2.8);
-    pen.line(c, 1, [0, -2.4, 0, 0, 1.8, 1]);
+    // Timed charge: brass drum, dial and two wires.
+    pen.at(-4, -8, 0, () => {
+      pen.wire(FIGURE_HEX.bloodOld, 1.3, [-10, -12, -5, -19, 1, -12]);
+      pen.wire(FIGURE_HEX.brass, 1.3, [-14, -11, -11, -18, -4, -13]);
+      pen.oval(STUFF.brass, -11, -3, 9.4, 9.4);
+      pen.dot(FIGURE_HEX.ink, -11, -3, 6.6);
+      pen.dot(FIGURE_HEX.bandage, -11, -3, 5.8);
+      pen.line(FIGURE_HEX.ink, 1.3, [-11, -3, -11, -7]);
+      pen.line(k.crest, 1.5, [-11, -3, -8, -1.4]);
+    });
   }
 }
 
-/** Crest over the helmet: the mark that tells the class from above. The origin is the centre of the head. */
-export function heroCrest(pen: Pen, m: Motion, k: HeroStuff, { classId }: HeroLook): void {
+/** Badge on the chest. The origin is the middle of the badge. */
+export function heroEmblem(pen: Pen, k: HeroStuff, { classId }: HeroLook): void {
+  const c = FIGURE_HEX.ink;
   if (classId === 'iron_vanguard') {
-    const s = Math.sin(m.step) * 1.4 * m.stride;
-    pen.shape(k.crestStuff, [1, -15, -2, -20, -9, -20.6, -16 - s, -15, -18 - s, -6, -13, -9, -8, -14], { round: 1.4 });
-    for (const x of [-5, -10]) pen.line(FIGURE_HEX.ink, 0.7, [x, -20, x - 1, -15], 0.5);
-  } else if (classId === 'abyss_stalker') pen.shape(k.crestStuff, [4, -13, 9, -22, 10, -11], { round: 0.5 });
-  else if (classId === 'plague_alchemist') pen.oval(k.crestStuff, 9, -13, 2.6, 2.4);
+    pen.flat(c, [-3.4, 1, 0, -3, 3.4, 1, 3.4, 3.4, 0, 0, -3.4, 3.4]);
+  } else if (classId === 'sigil_acolyte') {
+    pen.line(c, 1.2, [0, 3.4, 0, -1.6]);
+    pen.line(c, 1.1, [-3, -1, -1.4, -3.2, 1.4, -3.2, 3, -1]);
+  } else if (classId === 'abyss_stalker') {
+    pen.line(c, 1.3, [-3, -2.4, 0, 1, 3, -2.4]);
+    pen.line(c, 1.3, [-3, 0.6, 0, 4, 3, 0.6]);
+  } else if (classId === 'plague_alchemist') {
+    pen.flat(c, [-1.2, -3.4, 1.2, -3.4, 1.2, -1.2, 3.4, -1.2, 3.4, 1.2, 1.2, 1.2, 1.2, 3.4, -1.2, 3.4, -1.2, 1.2, -3.4, 1.2, -3.4, -1.2, -1.2, -1.2]);
+  } else {
+    pen.dot(c, 0, 0, 3.4);
+    pen.dot(k.crest, 0, 0, 2.2);
+    pen.line(c, 1, [0, -2, 0, 0, 1.6, 1]);
+  }
 }

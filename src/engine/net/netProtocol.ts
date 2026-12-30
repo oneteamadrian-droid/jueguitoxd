@@ -183,6 +183,7 @@ export interface CompactPlayerMeta {
   ap: CharacterAppearance;
   uw: WeaponId[];
   wl: Record<WeaponId, number>;
+  wk?: NetPlayerSnapshot['weaponKills'];
   cl?: NetPlayerSnapshot['classId'];
 }
 
@@ -340,6 +341,8 @@ export type CompactWireClassSkillZone = [
   number,
   string,
   string,
+  /** Angle, only for what looks somewhere. */
+  number?,
 ];
 /** [id, kind, x, y, radius, hp, maxHp, hitFlash] */
 export type CompactWireHazard = [number, HazardKind, number, number, number, number, number, number];

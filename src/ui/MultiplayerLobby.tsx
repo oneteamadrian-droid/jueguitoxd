@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameController } from '../core/GameController';
 import { COOP_SCALING, MAX_PLAYERS, PLAYER_SLOT_COLORS } from '../core/config';
+import { getHeroKit } from '../core/heroKit';
 import { extractSquadLoadoutSnapshot } from '../core/rpg/squadLoadout';
 import { setPlatformRichPresence } from '../core/platform/platformBridge';
 import { registerModalNav } from '../engine/input/gamepadNavigation';
@@ -187,7 +188,7 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
         const updated = await net.setLocalLanMode(true);
         if (aliveRef.current && updated) setNetInfo(updated);
       }
-      const loadout = extractSquadLoadoutSnapshot(controller.world.rpgProfile);
+      const loadout = { ...extractSquadLoadoutSnapshot(controller.world.rpgProfile), kit: getHeroKit(appearance) };
       await net.createRoom({ mode, playerName: effectiveName, seed, appearance, loadout });
     } finally {
       if (aliveRef.current) setBusy(false);
@@ -199,7 +200,7 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
     rememberName();
     setBusy(true);
     try {
-      const loadout = extractSquadLoadoutSnapshot(controller.world.rpgProfile);
+      const loadout = { ...extractSquadLoadoutSnapshot(controller.world.rpgProfile), kit: getHeroKit(appearance) };
       await net.joinRoom({ roomCode: code, playerName: effectiveName, appearance, loadout });
     } finally {
       setBusy(false);
