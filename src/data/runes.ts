@@ -102,7 +102,7 @@ export const RUNE_CATALOG: readonly RuneDef[] = [
     effectKind: 'cinder_flare', rarity: 'uncommon', weight: 24, glyph: '🜂', accentColor: '#f97316',
     cooldownSec: 0.9, value: 22, radius: 88, allowedSlots: 'any',
     ruleSummary: 'Críticos o impactos sobre quemados detonan bengala ígnea (88px) y fracturan blindaje.',
-    synergyHint: 'Conecta con Piromante, Sortija de Brasa y Reacciones Térmicas.',
+    synergyHint: 'Conecta con Fósforo, Sortija de Brasa y Reacciones Térmicas.',
   },
   {
     id: 'rune_pyre_wake', name: 'Runa de Estela Piroclástica', tag: 'fuego', event: 'onDash',
@@ -124,7 +124,7 @@ export const RUNE_CATALOG: readonly RuneDef[] = [
     effectKind: 'blight_spore_burst', rarity: 'rare', weight: 18, glyph: '⚗', accentColor: '#a3e635',
     cooldownSec: 1.1, value: 24, radius: 108, durationSec: 3.2, allowedSlots: 'any',
     ruleSummary: 'Abatir un objetivo envenenado libera esporas (108px) que propagan Veneno y Fractura.',
-    synergyHint: 'Escala en salas densas junto a Alquimista y Caparazón Alquímico.',
+    synergyHint: 'Escala en salas densas junto a Sanidad y Caparazón Alquímico.',
   },
   // ---- ESCARCHA (2) ----
   {
@@ -154,7 +154,7 @@ export const RUNE_CATALOG: readonly RuneDef[] = [
     effectKind: 'kill_storm_relay', rarity: 'epic', weight: 12, glyph: '✦', accentColor: '#a855f7',
     cooldownSec: 0.9, value: 30, radius: 215, allowedSlots: 'any',
     ruleSummary: 'Cada baja encadena un rayo de 30 daño (215px) y recorta 0.6s el enfriamiento de [Q].',
-    synergyHint: 'Acelera ciclos de Sello de Convergencia y Tejedor Voltaico.',
+    synergyHint: 'Acelera ciclos de Fuego pedido y Alta tensión.',
   },
   // ---- REBOTE (2) ----
   {
@@ -162,7 +162,7 @@ export const RUNE_CATALOG: readonly RuneDef[] = [
     effectKind: 'kinetic_prism_shard', rarity: 'uncommon', weight: 24, glyph: '↺', accentColor: '#fde047',
     cooldownSec: 1.3, value: 19, allowedSlots: 'any',
     ruleSummary: 'Al disparar libera una esquirla rebotante (2 rebotes) que atraviesa ángulos cerrados.',
-    synergyHint: 'Se potencia con Custodio del Nexo y reliquias de Rebote.',
+    synergyHint: 'Se potencia con Relojería y reliquias de Rebote.',
   },
   {
     id: 'rune_vector_echo', name: 'Runa de Eco Vectorial', tag: 'rebote', event: 'onDash',
@@ -177,14 +177,14 @@ export const RUNE_CATALOG: readonly RuneDef[] = [
     effectKind: 'mark_apex_target', rarity: 'uncommon', weight: 22, glyph: '⌖', accentColor: '#fbbf24',
     cooldownSec: 3.0, value: 1, durationSec: 5.0, allowedSlots: 'any',
     ruleSummary: 'Al entrar en sala marca 5.0s al enemigo de mayor vida (priorizando Jefe/Élite).',
-    synergyHint: 'Abre prioridad de blanco para Acechador Ejecutor y Riel.',
+    synergyHint: 'Abre prioridad de blanco para Rastreo Tiro único y Riel.',
   },
   {
     id: 'rune_verdict_spark', name: 'Runa de Chispa de Veredicto', tag: 'critico', event: 'onHit',
     effectKind: 'verdict_crit_strike', rarity: 'epic', weight: 12, glyph: '❖', accentColor: '#f59e0b',
     cooldownSec: 0.85, value: 26, allowedSlots: 'any',
     ruleSummary: 'Críticos contra objetivos Marcados o Fracturados descargan corte extra y +8 MP.',
-    synergyHint: 'Conecta marcas de Casco, Paso de Cuchilla y Doctrina de Sentencia.',
+    synergyHint: 'Conecta marcas de Casco, Paso corto y Doctrina de Sentencia.',
   },
   // ---- DASH (2) ----
   {
@@ -207,7 +207,7 @@ export const RUNE_CATALOG: readonly RuneDef[] = [
     effectKind: 'enter_ambush_mark', rarity: 'rare', weight: 18, glyph: '☾', accentColor: '#e11d48',
     cooldownSec: 4.0, value: 1, durationSec: 2.0, allowedSlots: 'any',
     ruleSummary: 'Al entrar en sala activa 2.0s de Emboscada (+Crít/+Vel) y marca al flanqueador cercano.',
-    synergyHint: 'Combina con Acechador Sombra, Capucha y Astrolabio.',
+    synergyHint: 'Combina con Rastreo Sin ruido, Capucha y Astrolabio.',
   },
   {
     id: 'rune_phantom_reap', name: 'Runa de Cosecha de Ruido', tag: 'sigilo', event: 'onKill',
@@ -222,7 +222,7 @@ export const RUNE_CATALOG: readonly RuneDef[] = [
     effectKind: 'damage_riposte_fracture', rarity: 'uncommon', weight: 22, glyph: '⛨', accentColor: '#2ea893',
     cooldownSec: 2.6, value: 26, radius: 138, allowedSlots: 'any',
     ruleSummary: 'Al recibir impacto emite onda repulsiva (138px) que empuja y aplica Fractura 3.5s.',
-    synergyHint: 'Sinergiza con Vanguardia Bastión y contraataques de parry.',
+    synergyHint: 'Sinergiza con Zapa Contrafuerte y contraataques de parry.',
   },
   {
     id: 'rune_aegis_temper', name: 'Runa de Temple de Égida', tag: 'defensa', event: 'onRoomClear',

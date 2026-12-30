@@ -2,6 +2,7 @@
  * Chrono Warden [Q] Active Skill: Cúpula de Éxtasis.
  * Supports Stasis, Orbital, and Rift `active_mod` / `keystone` flags.
  */
+import { TRADE_HEX } from '../../../data/visualPalette';
 import {
   emitClassAbilityUsed,
   findHighestHpLivingEnemy,
@@ -9,6 +10,7 @@ import {
   resolveAimTarget,
   type ClassSkillExecutor,
 } from './classSkillShared';
+import { plantTool } from '../tradeTools';
 
 export const executeChronoWardenSkill: ClassSkillExecutor = ({
   world,
@@ -21,7 +23,7 @@ export const executeChronoWardenSkill: ClassSkillExecutor = ({
   const pt = resolveAimTarget(world, player, 280, aimWorldX, aimWorldY);
   const radius = 165;
   const dmg = Math.round(38 * elemScale);
-  world.spawnShockwave(pt.x, pt.y, radius, '#22d3ee', 0.36);
+  world.spawnShockwave(pt.x, pt.y, radius, TRADE_HEX.chrono_warden, 0.36);
 
   pushClassZone(world, {
     kind: 'stasis_dome',
@@ -31,7 +33,7 @@ export const executeChronoWardenSkill: ClassSkillExecutor = ({
     radius,
     timer: 2.6,
     maxTimer: 2.6,
-    color: '#22d3ee',
+    color: TRADE_HEX.chrono_warden,
     secondaryColor: '#fde047',
     damage: dmg,
     flags: [...mods.flags],
@@ -65,7 +67,7 @@ export const executeChronoWardenSkill: ClassSkillExecutor = ({
             maxLife: 0.75,
             pierceLeft: 0,
             relicGen: 1,
-            color: '#22d3ee',
+            color: TRADE_HEX.chrono_warden,
           });
         }
       }
@@ -126,5 +128,6 @@ export const executeChronoWardenSkill: ClassSkillExecutor = ({
     }
   }
 
+  plantTool(world, player, 'charge', pt.x, pt.y);
   emitClassAbilityUsed(world, pt.x, pt.y, converted);
 };

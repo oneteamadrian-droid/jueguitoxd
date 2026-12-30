@@ -550,6 +550,14 @@
     { "feature": "brine_flight", "file": "src/systems/brineFlight.ts", "symbol": "tickBrineFlight" },
     { "feature": "pozo_witnesses", "file": "src/systems/pozoWitnesses.ts", "symbol": "tickPozoWitnesses" },
     { "feature": "interlude_layer", "file": "src/renderer/layers/interludeLayer.ts", "symbol": "appendInterludeYSortItems" },
-    { "feature": "interlude_marks_at_the_table", "file": "src/systems/act5StorySystem.ts", "symbol": "interludeEchoLines" }
+    { "feature": "interlude_marks_at_the_table", "file": "src/systems/act5StorySystem.ts", "symbol": "interludeEchoLines" },
+    { "feature": "hero_kit", "file": "src/core/heroKit.ts", "symbol": "wearKit" },
+    { "feature": "weapon_mounts", "file": "src/systems/weapons/weaponMounts.ts", "symbol": "getMountFireStats" },
+    { "feature": "trade_tools", "file": "src/systems/skills/tradeTools.ts", "symbol": "plantTool" },
+    { "feature": "trade_tools_layer", "file": "src/renderer/layers/tradeToolsLayer.ts", "symbol": "appendTradeTools" },
+    { "feature": "weapon_art", "file": "src/renderer/figures/weaponArt.ts", "symbol": "paintWeaponAlone" },
+    { "feature": "weapon_bench", "file": "src/ui/wardrobe/WeaponBench.tsx", "symbol": "WeaponBench" },
+    { "feature": "outfit_hooks", "file": "src/core/outfits.ts", "symbol": "sanitizeOutfits" },
+    { "feature": "smoke_puff", "file": "src/renderer/layers/smokePuff.ts", "symbol": "drawSmokePuff" }
   ]
 }

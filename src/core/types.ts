@@ -1,3 +1,5 @@
+import type { HeroKit } from '../data/heroKit';
+
 export type { BossArchetypeId, BossPhase } from '../data/bosses';
 export type { EliteAffixId, RoomMutatorId } from '../data/encounters';
 export type { CampaignRouteId } from './narrative/campaignRoutes';
@@ -63,6 +65,8 @@ export interface CharacterAppearance {
   shoulderStyle: ShoulderStyle;
   armorColor: string;
   visorColor: string;
+  /** Clothes and weapon parts over the five original choices. Missing in looks saved before they existed. */
+  kit?: HeroKit;
 }
 
 export type EnemyArchetype =

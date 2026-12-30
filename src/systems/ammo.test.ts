@@ -103,7 +103,8 @@ test('1. Runs saved before #118 resume without throwing, and ammo survives a sav
   assert.deepEqual(counts(w3, 'shotgun'), [6, AMMO_TABLE.heavy.weaponGrant]);
 
   const hostile = sanitizeAmmoBySlot({ 0: { rounds: { shotgun: 999, flick: 4, nope: 3 }, reserve: { heavy: -5, light: 'x' } }, 1: null });
-  assert.deepEqual(hostile[0].rounds, { shotgun: 6 });
+  // A saved magazine may be a drum, the largest one that fits.
+  assert.deepEqual(hostile[0].rounds, { shotgun: 10 });
   assert.deepEqual(hostile[0].reserve, { light: 0, heavy: 0, explosive: 0 });
   assert.equal(hostile[1], undefined);
 });

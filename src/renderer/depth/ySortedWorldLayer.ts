@@ -23,6 +23,7 @@ import {
   isNearInteractableTacticalProp,
   isSolidTacticalProp,
 } from '../../core/world/tacticalRoomProps';
+import { appendTradeTools } from '../layers/tradeToolsLayer';
 import { drawPet, drawSinglePlayer } from '../layers/actorsLayer';
 import { drawSquadAlly } from '../layers/squadAllyLayer';
 import {
@@ -203,6 +204,8 @@ export function buildRoomYSortQueue(
       draw: (ctx) => drawCornerFixture25D(ctx, anchor, palette, clock, lampsLit),
     });
   }
+
+  appendTradeTools(queue, world, clock);
 
   // 4. Destructible hazards (crates & elemental barrels)
   for (let i = 0; i < world.hazards.length; i++) {

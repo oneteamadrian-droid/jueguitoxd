@@ -9,6 +9,7 @@ import type { ClassSkillZoneEntity, EnemyEntity, PlayerEntity } from '../../core
 import { isEchoWavering } from '../echoWavering';
 import { isEnemyAutoTargetable, isEnemyPassiveDamageTarget } from '../enemyTargetability';
 import { isEnemySurrendered } from '../mareaMorale';
+import { isTradeTool, tickTradeTool } from './tradeTools';
 
 /** Ticks class cooldowns, active sigils/zones, reflective aegis, chronal orbitals, and enemy class statuses. */
 export function updateClassSkillRuntime(world: World, dt: number): void {
@@ -23,7 +24,7 @@ export function updateClassSkillRuntime(world: World, dt: number): void {
 
     if (p.hp <= 0) continue;
 
-    // Vanguard Égida Sísmica active projectile block / reflect window
+    // Zapa blow: projectile block / reflect window
     if ((p.aegisReflectTimer ?? 0) > 0) {
       const reflectMod = p.classSkillMods?.flags.has('q_vanguard_reflect') ?? false;
       world.projectiles.forEachActive((proj) => {
@@ -84,6 +85,14 @@ export function updateClassSkillRuntime(world: World, dt: number): void {
     z.timer -= dt;
     const owner = world.getPlayerBySlot(z.ownerSlot) ?? world.player;
 
+    if (isTradeTool(z)) {
+      if (tickTradeTool(world, owner, z, dt)) {
+        const at = world.classSkillZones.indexOf(z);
+        if (at >= 0) world.classSkillZones.splice(at, 1);
+      }
+      continue;
+    }
+
     if (z.kind === 'alchemist_cloud' || z.kind === 'stasis_dome') {
       z.tickAccum = (z.tickAccum ?? 0) + dt;
       if (z.tickAccum >= 0.4) {
@@ -123,7 +132,7 @@ export function updateClassSkillRuntime(world: World, dt: number): void {
         });
       } else if (z.kind === 'stasis_dome' && z.flags.includes('keystone_chronal_collapse')) {
         world.spawnShockwave(z.x, z.y, z.radius + 20, '#fde047', 0.36);
-        world.spawnFloatingText(z.x, z.y - 20, '¡COLAPSO CRONAL!', '#fde047', 'callout', 1.12);
+        world.spawnFloatingText(z.x, z.y - 20, '¡FIN DE LA CUERDA!', '#fde047', 'callout', 1.12);
         world.withPlayer(owner, () => {
           for (const e of world.enemies) {
             if (!e.dying && Math.hypot(e.x - z.x, e.y - z.y) <= z.radius + e.radius) {

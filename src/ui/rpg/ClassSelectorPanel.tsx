@@ -1,50 +1,51 @@
-import React from 'react';
-import type { HudRpgSnapshot } from '../../core/types';
-import {
-  CLASS_CATALOG,
-  CLASS_MAP,
-  DEFAULT_RPG_CLASS_ID,
-  getBranchesForClass,
-  type RpgClassId,
-} from '../../data/classes';
+import React, { useEffect, useRef } from 'react';
+import { DEFAULT_CHARACTER_APPEARANCE } from '../../core/character';
+import type { CharacterAppearance, HudRpgSnapshot } from '../../core/types';
+import { CLASS_CATALOG, CLASS_MAP, DEFAULT_RPG_CLASS_ID, getBranchesForClass, type RpgClassId } from '../../data/classes';
 import { RPG_ATTRIBUTE_META } from '../../data/rpgCore';
 import { WEAPON_META_MAP } from '../../data/weapons';
+import { drawTradeTool } from '../../renderer/layers/tradeToolsLayer';
+import { BACK, HeroTile } from '../wardrobe/HeroPicture';
+
+const TRADE_VIEW = { y: -10, span: 54, facing: BACK } as const;
+const TOOL_BOX = { width: 124, height: 96, scale: 1.9 } as const;
 
 interface ClassSelectorPanelProps {
   rpg?: HudRpgSnapshot;
+  appearance?: CharacterAppearance;
   onSelectClass?: (classId: RpgClassId) => void;
 }
 
-/**
- * Compact Y2K-RPG 5-Class selector, in the Hub locker and the co-op lobby:
- * surfaces emblem, starting weapon, passive, [Q] active skill, and 3 specialization branches.
- */
-export const ClassSelectorPanel: React.FC<ClassSelectorPanelProps> = ({
-  rpg,
-  onSelectClass,
-}) => {
-  const selectedId: RpgClassId = rpg?.selectedClassId ?? DEFAULT_RPG_CLASS_ID;
-  const activeClass = CLASS_MAP[selectedId];
-  const weaponMeta = WEAPON_META_MAP[activeClass.startingWeapon];
-  const branches = getBranchesForClass(selectedId);
+/** What the trade leaves on the floor, as it will be seen in the room. */
+const ToolPicture: React.FC<{ classId: RpgClassId }> = ({ classId }) => {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = TOOL_BOX.width * dpr;
+    canvas.height = TOOL_BOX.height * dpr;
+    ctx.setTransform(TOOL_BOX.scale * dpr, 0, 0, TOOL_BOX.scale * dpr, canvas.width / 2, canvas.height * 0.68);
+    drawTradeTool(ctx, classId);
+  }, [classId]);
+  return <canvas ref={ref} style={{ width: TOOL_BOX.width, height: TOOL_BOX.height }} className="block shrink-0 bg-[#1d1a17] border border-[#2c303a]" aria-hidden="true" />;
+};
+
+/** The five trades, in the locker and in the co-op lobby: what each one carries, does and leaves behind. */
+export const ClassSelectorPanel: React.FC<ClassSelectorPanelProps> = ({ rpg, appearance = DEFAULT_CHARACTER_APPEARANCE, onSelectClass }) => {
+  const selectedId = rpg?.selectedClassId ?? DEFAULT_RPG_CLASS_ID;
+  const trade = CLASS_MAP[selectedId];
   const skillPts = rpg?.skillPointsAvailable ?? 1;
 
   return (
-    <div
-      data-testid="class-selector-panel"
-      className="w-full y2k-frame y2k-frame-reticle p-2.5 text-left"
-    >
+    <div data-testid="class-selector-panel" className="w-full y2k-frame p-2.5 text-left">
       <div className="flex items-center justify-between gap-2 mb-1.5">
-        <span className="y2k-label text-[9px] font-bold text-[#c9973e] truncate">
-          CLASE TÁCTICA // 5 ARQUETIPOS
-        </span>
-        <span className="font-mono text-[10px] font-bold text-[#fde047] shrink-0">
-          NVL {rpg?.level ?? 1} · {skillPts} PT{skillPts === 1 ? '' : 'S'} HAB.
-        </span>
+        <h3 className="m-0 text-sm font-bold text-[#c9973e]">Oficio</h3>
+        <span className="text-xs font-bold text-[#e5dfd2]">Nivel {rpg?.level ?? 1} · {skillPts} por aprender</span>
       </div>
 
-      {/* 5 compact class tabs */}
-      <div className="grid grid-cols-5 gap-1 mb-1.5">
+      <div className="grid grid-cols-5 gap-1 mb-2">
         {CLASS_CATALOG.map((cls) => {
           const active = cls.id === selectedId;
           return (
@@ -55,84 +56,44 @@ export const ClassSelectorPanel: React.FC<ClassSelectorPanelProps> = ({
               aria-pressed={active}
               data-testid={`select-class-${cls.id}`}
               onClick={() => onSelectClass?.(cls.id)}
-              style={{ borderColor: active ? cls.accentColor : '#2c303a' }}
-              className={`y2k-cut-sm min-h-[44px] px-1 py-1.5 border text-center flex flex-col items-center justify-center transition-colors cursor-pointer ${
-                active
-                  ? 'bg-[#171923] text-[#e5dfd2]'
-                  : 'bg-[#0b0c10] text-[#8d887d] hover:text-[#dad5c7] hover:border-[#4a4e59]'
-              }`}
+              style={{ borderColor: active ? cls.accentColor : undefined }}
+              className={`y2k-cut-sm min-h-[44px] p-1 border border-[#2c303a] text-center cursor-pointer ${active ? 'bg-[#211b10] text-[#e5dfd2]' : 'bg-[#0b0c10] text-[#9b968a] hover:text-[#e5dfd2]'}`}
             >
-              <div className="text-sm leading-none" style={{ color: cls.accentColor }}>
-                {cls.glyph}
-              </div>
-              <div className="font-display font-bold text-[10px] uppercase tracking-wide mt-1 truncate max-w-full">
-                {cls.shortName}
-              </div>
+              <span className="block landscape-short-hide">
+                <HeroTile appearance={appearance} classId={cls.id} view={TRADE_VIEW} width={112} height={96} />
+              </span>
+              <span className="block text-xs sm:text-sm font-bold leading-tight mt-0.5">{cls.name}</span>
             </button>
           );
         })}
       </div>
 
-      {/* Selected class summary card */}
-      <div
-        className="y2k-cut-sm bg-[#0c0d12] border px-2.5 py-1.5 flex flex-col gap-1.5"
-        style={{ borderColor: `${activeClass.accentColor}88` }}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className="text-base leading-none" style={{ color: activeClass.accentColor }}>
-              {activeClass.glyph}
-            </span>
-            <span className="font-display font-bold text-xs sm:text-sm uppercase tracking-wider text-[#e5dfd2]">
-              {activeClass.name}
-            </span>
-            <span className="font-mono text-[9px] text-[#9b968a] hidden sm:inline landscape-short-hide">
-              · {activeClass.title}
-            </span>
-          </div>
-          <div className="flex items-center gap-1 font-mono text-[9px]">
-            <span className="px-1.5 py-0.5 bg-[#151821] border border-[#3a3e48] text-[#e5dfd2] font-bold">
-              ARMA: {weaponMeta.shortLabel}
-            </span>
-            {activeClass.primaryAttrs.map((a) => (
-              <span
-                key={a}
-                className="px-1 py-0.5 bg-[#12141b] border font-bold"
-                style={{
-                  color: RPG_ATTRIBUTE_META[a].accentColor,
-                  borderColor: `${RPG_ATTRIBUTE_META[a].accentColor}66`,
-                }}
-              >
-                {RPG_ATTRIBUTE_META[a].shortCode}
-              </span>
-            ))}
+      <div className="bg-[#0c0d12] border border-[#2c303a] p-2.5 flex flex-col gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <span className="text-base font-bold" style={{ color: trade.accentColor }}>{trade.name}</span>
+          <span className="text-sm text-[#e5dfd2]">{trade.title}</span>
+          <span className="text-xs text-[#b7b0a2]">
+            Sale con {WEAPON_META_MAP[trade.startingWeapon].name} · {trade.primaryAttrs.map((a) => RPG_ATTRIBUTE_META[a].name).join(' y ')}
+          </span>
+        </div>
+        <p className="m-0 text-sm italic text-[#b7b0a2]">{trade.master.name}: «{trade.master.line}»</p>
+        <div className="flex gap-2.5 landscape-short-hide">
+          <ToolPicture classId={selectedId} />
+          <div className="min-w-0 flex flex-col gap-1.5 text-xs sm:text-sm leading-snug text-[#d2ccbf]">
+            <p className="m-0">
+              <b className="text-[#e5dfd2]">[Q] {trade.activeSkill.name}</b> ({trade.activeSkill.manaCost} MP, {trade.activeSkill.cooldownSec} s). {trade.activeSkill.summary}
+            </p>
+            <p className="m-0"><b className="text-[#e5dfd2]">{trade.passiveName}.</b> {trade.passiveSummary}</p>
           </div>
         </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-mono text-[10px] leading-snug landscape-short-hide">
-          <div className="bg-[#101219] border border-[#262a34] px-2 py-1">
-            <span className="font-bold text-[#c9973e]">PASIVA · {activeClass.passiveName}: </span>
-            <span className="text-[#c7c2b6]">{activeClass.passiveSummary}</span>
-          </div>
-          <div className="bg-[#101219] border border-[#262a34] px-2 py-1">
-            <span className="font-bold" style={{ color: activeClass.accentColor }}>
-              [Q] {activeClass.activeSkill.name} ({activeClass.activeSkill.manaCost} MP · {activeClass.activeSkill.cooldownSec}s):{' '}
-            </span>
-            <span className="text-[#c7c2b6]">{activeClass.activeSkill.summary}</span>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 font-mono text-[9px] text-[#9b968a] landscape-short-hide">
-          <span className="uppercase font-bold text-[#8d887d]">RAMAS:</span>
-          {branches.map((b) => (
-            <span
-              key={b.id}
-              className="px-1.5 py-0.5 bg-[#13151d] border border-[#2f3440] text-[#dad5c7]"
-            >
-              <span style={{ color: b.accentColor }}>{b.glyph}</span> {b.name}
-            </span>
+        <ul className="m-0 p-0 list-none grid grid-cols-1 sm:grid-cols-3 gap-1.5 landscape-short-hide">
+          {getBranchesForClass(selectedId).map((b) => (
+            <li key={b.id} className="bg-[#13151d] border border-[#2f3440] p-1.5">
+              <span className="block text-sm font-bold text-[#e5dfd2]">{b.name}</span>
+              <span className="block text-xs text-[#b7b0a2] leading-snug">{b.fantasy}</span>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </div>
   );

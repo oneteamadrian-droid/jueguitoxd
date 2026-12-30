@@ -2,6 +2,7 @@
  * Sigil Acolyte [Q] Active Skill: Sello de Convergencia.
  * Supports Pyro, Cryo, and Volt `active_mod` / `keystone` flags.
  */
+import { TRADE_HEX } from '../../../data/visualPalette';
 import {
   clampClassSkillTarget,
   emitClassAbilityUsed,
@@ -9,6 +10,7 @@ import {
   resolveAimTarget,
   type ClassSkillExecutor,
 } from './classSkillShared';
+import { plantTool } from '../tradeTools';
 
 export const executeSigilAcolyteSkill: ClassSkillExecutor = ({
   world,
@@ -32,7 +34,7 @@ export const executeSigilAcolyteSkill: ClassSkillExecutor = ({
     radius,
     timer: 0.45,
     maxTimer: 0.45,
-    color: '#c084fc',
+    color: TRADE_HEX.sigil_acolyte,
     secondaryColor: '#38bdf8',
     damage: dmg,
     flags: flagArr,
@@ -59,6 +61,7 @@ export const executeSigilAcolyteSkill: ClassSkillExecutor = ({
     });
   }
 
-  world.spawnParticles(pt.x, pt.y, '#c084fc', 16, 180, [2.2, 4.4]);
+  world.spawnParticles(pt.x, pt.y, TRADE_HEX.sigil_acolyte, 16, 180, [2.2, 4.4]);
+  plantTool(world, player, 'beacon', pt.x, pt.y);
   emitClassAbilityUsed(world, pt.x, pt.y, 0);
 };

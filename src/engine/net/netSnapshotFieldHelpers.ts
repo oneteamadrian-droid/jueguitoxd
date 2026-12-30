@@ -41,6 +41,7 @@ export function encodePlayerFieldWire(
     ap: p.appearance,
     uw: p.unlockedWeapons,
     wl: p.weaponLevels,
+    ...(p.weaponKills ? { wk: p.weaponKills } : {}),
     ...(p.classId ? { cl: p.classId } : {}),
   };
   const metaKey = JSON.stringify(meta);
@@ -125,6 +126,7 @@ export function decodePlayerFieldWire(
     activeWeapon: wp.aw,
     unlockedWeapons: cached?.uw ?? [wp.aw],
     weaponLevels: cached?.wl ?? ({ [wp.aw]: 1 } as Record<WeaponId, number>),
+    ...(cached?.wk ? { weaponKills: cached.wk } : {}),
     appearance: cached?.ap ?? FALLBACK_APPEARANCE,
     walkDistance: wp.wd,
     trackingActive: (flags & 2) !== 0,

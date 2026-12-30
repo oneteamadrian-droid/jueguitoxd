@@ -178,7 +178,7 @@ export const EQUIPMENT_TEMPLATES: readonly EquipmentTemplate[] = [
     summary: 'Convierte críticos contra enemigos quemados en detonaciones de área.',
   },
   {
-    id: 'helm_cowl_veil', name: 'Capucha del Acechador', slot: 'helmet', rarity: 'epic', weight: 12,
+    id: 'helm_cowl_veil', name: 'Capucha de Rastreo', slot: 'helmet', rarity: 'epic', weight: 12,
     glyph: '☾', accentColor: '#e11d48', tags: ['sigilo', 'critico'], mods: { critChance: 0.07, cdrPct: 0.06, mitigationPct: -0.04 },
     trigger: { event: 'onDash', effectKind: 'stealth_ambush', cooldownSec: 2.6, chance: 1, value: 1, durationSec: 1.8, tag: 'sigilo', description: 'Tras el Dash entras en Emboscada 1.8s (+18% Crít, +10% Vel).' },
     summary: 'Dash activa ventana de emboscada; armadura más ligera (-4% mitigación).',

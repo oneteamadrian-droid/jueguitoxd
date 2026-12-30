@@ -98,7 +98,7 @@ export interface RemoteClientAction {
 
 const SERVER_URL_KEY = 'jueguitoxd.serverUrl';
 /** Must match PROTOCOL_VERSION in serverMultiplayer.ts. */
-export const NET_PROTOCOL_VERSION = '1.6';
+export const NET_PROTOCOL_VERSION = '1.7';
 
 export interface ServerEndpoints {
   /** e.g. http://192.168.1.20:3000 (no trailing slash) */
@@ -183,6 +183,7 @@ export interface CompactPlayerMeta {
   ap: CharacterAppearance;
   uw: WeaponId[];
   wl: Record<WeaponId, number>;
+  wk?: NetPlayerSnapshot['weaponKills'];
   cl?: NetPlayerSnapshot['classId'];
 }
 
@@ -340,6 +341,8 @@ export type CompactWireClassSkillZone = [
   number,
   string,
   string,
+  /** Angle, only for what looks somewhere. */
+  number?,
 ];
 /** [id, kind, x, y, radius, hp, maxHp, hitFlash] */
 export type CompactWireHazard = [number, HazardKind, number, number, number, number, number, number];

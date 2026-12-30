@@ -17,6 +17,7 @@ import { AMMO_RULES, getWeaponCalibre } from '../data/ammoTable';
 import { getWeaponImpact } from '../data/weaponImpactTable';
 import { getAmmoReadout, refillMagazine } from './ammo';
 import { MP_ECONOMY_CONFIG } from './weapons/combatCommitmentAndParry';
+import { takeReloadSeconds } from './weapons/weaponMounts';
 import { setWeaponCooldown } from './weapons/weaponStats';
 
 export const ACTIVE_RELOAD_CONFIG = {
@@ -161,7 +162,7 @@ export function triggerActiveReloadPress(world: World, player: PlayerEntity): Ac
   st.active = true;
   st.jammed = false;
   st.progress = 0;
-  st.durationSec = riftSynced ? ACTIVE_RELOAD_CONFIG.riftBeatCycleSec : impact.reloadSec;
+  st.durationSec = riftSynced ? ACTIVE_RELOAD_CONFIG.riftBeatCycleSec : takeReloadSeconds(player);
   st.riftSynced = riftSynced;
   st.sweetStart = riftSynced ? 0.51 : impact.sweetSpotStart;
   st.sweetEnd = riftSynced ? 0.51 + ACTIVE_RELOAD_CONFIG.riftSweetWidth : impact.sweetSpotEnd;

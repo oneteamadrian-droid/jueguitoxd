@@ -32,6 +32,7 @@ import {
   type KillingBlow,
 } from './combatRemainsLayer';
 import { playerProjectileColor } from './drawUtils';
+import { drawSmokePuff } from './smokePuff';
 import type { DynamicLightsSnapshot } from '../rendererContract';
 
 export const MAX_SHELLS_HIGH = 120;
@@ -176,7 +177,7 @@ export function spawnDebrisBurst(
 }
 
 export function spawnSmokePlumes(
-  state: CombatPhysicsDebrisState, x: number, y: number, count: number, tintColor: string, lowQuality: boolean,
+  state: CombatPhysicsDebrisState, x: number, y: number, count: number, tintColor: string, lowQuality: boolean, spread = 8,
 ): void {
   const cap = lowQuality ? MAX_SMOKE_LOW : MAX_SMOKE_HIGH;
   const n = lowQuality ? Math.max(1, Math.ceil(count * 0.45)) : count;
@@ -185,7 +186,7 @@ export function spawnSmokePlumes(
     state.smokeCursor = (state.smokeCursor + 1) % cap;
     const ang = nextDetFloat(state, 71 + i) * Math.PI * 2;
     const spd = 12 + nextDetFloat(state, 73 + i) * 32;
-    sm.active = true; sm.x = x + Math.cos(ang) * 8; sm.y = y + Math.sin(ang) * 8;
+    sm.active = true; sm.x = x + Math.cos(ang) * spread; sm.y = y + Math.sin(ang) * spread;
     sm.vx = Math.cos(ang) * spd; sm.vy = Math.sin(ang) * spd - 10;
     sm.radius = 10 + nextDetFloat(state, 79 + i) * 8; sm.maxRadius = 32 + nextDetFloat(state, 83 + i) * 26;
     sm.maxLife = 2.2 + nextDetFloat(state, 89 + i) * 0.6; sm.life = sm.maxLife; sm.tintColor = tintColor;
@@ -276,7 +277,8 @@ export function stepCombatPhysicsDebris(
       state.seenShockwaves[state.seenShockwaveCursor] = sw;
       state.seenShockwaveCursor = (state.seenShockwaveCursor + 1) % SEEN_REF_CAP;
       spawnDebrisBurst(state, sw.x, sw.y, sw.maxRadius >= 110 ? 10 : 6, FIGURE_HEX.noiseSteelDark, FIGURE_HEX.noiseSteel, lowQuality);
-      spawnSmokePlumes(state, sw.x, sw.y, sw.maxRadius >= 110 ? 5 : 3, sw.color, lowQuality);
+      // The blast pushes its smoke outwards: what is in the middle stays in sight.
+      spawnSmokePlumes(state, sw.x, sw.y, sw.maxRadius >= 110 ? 5 : 3, sw.color, lowQuality, 14 + sw.maxRadius * 0.42);
     }
   }
   stepRemains(state.remains, dt, minX, minY, maxX, maxY);
@@ -459,13 +461,8 @@ export function drawCombatPhysicsAirborne(ctx: CanvasRenderingContext2D, state: 
     const lifeR = Math.max(0, sm.life / Math.max(0.1, sm.maxLife));
     const alpha = Math.min(maxSmokeA, Math.min(1, lifeR * 1.45) * Math.min(1, (1 - lifeR) * 6 + 0.25) * 0.44);
     if (alpha <= 0.01) continue;
-    ctx.globalAlpha = alpha; ctx.fillStyle = '#141923';
-    ctx.beginPath(); ctx.arc(sm.x, sm.y, sm.radius, 0, Math.PI * 2); ctx.fill();
-    if (lifeR > 0.25) {
-      ctx.strokeStyle = sm.tintColor; ctx.lineWidth = Math.max(1.5, sm.radius * 0.16);
-      ctx.globalAlpha = Math.min(maxSmokeA * 0.85, alpha * lifeR * 0.95);
-      ctx.beginPath(); ctx.arc(sm.x, sm.y, sm.radius * 0.84, 0, Math.PI * 2); ctx.stroke();
-    }
+    ctx.globalAlpha = alpha;
+    drawSmokePuff(ctx, sm.x, sm.y, sm.radius, sm.tintColor, i * 1.9);
   }
   ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
   for (let i = 0; i < MAX_WALL_SPARKS; i++) {

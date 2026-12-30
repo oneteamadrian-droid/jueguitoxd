@@ -157,6 +157,24 @@ export const CLASS_CREST_HEX = {
   chrono_warden: '#22d3ee',
 } as const;
 
+/** The same trades away from the body: paint, dust and canvas on the floor and in the menus. */
+export const TRADE_HEX = {
+  iron_vanguard: '#d09a45',
+  sigil_acolyte: '#a79bcf',
+  abyss_stalker: '#83b8ad',
+  plague_alchemist: '#b5c06e',
+  chrono_warden: '#86b4c4',
+} as const;
+
+/** Room behind Tres in the menus. */
+export const MENU_HEX = {
+  lockerWall: '#15161b',
+  lockerSeam: '#0b0c10',
+  lockerFloor: '#1d1a17',
+  lamp: '#d8a662',
+  shadow: '#060609c7',
+} as const;
+
 export type ElementalKind = 'burn' | 'frost' | 'shock' | 'toxic' | 'void';
 
 /** Light & emissive accent color of each elemental status. */

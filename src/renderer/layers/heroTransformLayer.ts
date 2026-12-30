@@ -1,7 +1,7 @@
 import type { PlayerEntity } from '../../core/types';
 import type { HeroVisualProfile } from '../../data/relics';
 import { compactAround, FOOT_RATIO } from '../atlas/compactActor';
-import { HERO_GRIP_Y, HERO_HEAD_Y, HERO_SHOULDER_Y } from '../figures/heroFigure';
+import { HERO_HEAD_Y, HERO_SHOULDER_Y } from '../figures/heroFigure';
 import { INK } from './drawUtils';
 
 /**
@@ -42,12 +42,14 @@ export function drawHeroTransformBack(
     const flap = Math.sin(clock * 9) * 0.16;
     ctx.save();
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 1.5;
     compactAround(ctx, 0, feet);
     for (const side of [-1, 1]) {
       ctx.save();
       ctx.translate(side * 8, feet + HERO_SHOULDER_Y + 3);
-      ctx.rotate(side * (0.28 + flap));
+      ctx.rotate(side * (flap - 0.12));
+      // Past the widest shoulders and the tallest pack: what a relic does to the body is never under the clothes.
+      ctx.scale(1.85, 1.85);
       ctx.fillStyle = traits.accentColor;
       ctx.beginPath();
       ctx.moveTo(0, 0);
@@ -68,18 +70,18 @@ export function drawHeroTransformBack(
   if (traits.halo) {
     ctx.save();
     compactAround(ctx, 0, feet);
-    ctx.translate(0, feet + HERO_HEAD_Y);
+    ctx.translate(0, feet + HERO_HEAD_Y - 4);
     ctx.rotate(clock * 1.4);
     for (let q = 0; q < 4; q++) {
       const a0 = q * Math.PI * 0.5 + 0.25;
       const a1 = (q + 1) * Math.PI * 0.5 - 0.25;
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 4.2;
+      ctx.lineWidth = 5.4;
       ctx.beginPath();
-      ctx.arc(0, 0, 18, a0, a1);
+      ctx.arc(0, 0, 26, a0, a1);
       ctx.stroke();
       ctx.strokeStyle = traits.accentColor;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.8;
       ctx.stroke();
     }
     ctx.restore();
@@ -89,16 +91,14 @@ export function drawHeroTransformBack(
 /**
  * Draws Relics 2.0 visible hero transformations in front of the hero:
  * - Curved obsidian/crimson demonic horns on the helmet
- * - Held barbed crystalline Aguijoneador Óseo (`stinger`) carbine when active
  */
 export function drawHeroTransformFront(
   ctx: CanvasRenderingContext2D,
   p: PlayerEntity,
   traits: HeroVisualProfile,
-  clock: number,
 ): void {
   const feet = p.radius * FOOT_RATIO;
-  // 1. Curved grimdark horns atop helmet
+  // Curved grimdark horns atop helmet
   if (traits.horns) {
     ctx.save();
     ctx.fillStyle = traits.accentColor;
@@ -115,53 +115,6 @@ export function drawHeroTransformFront(
       ctx.fill();
       ctx.stroke();
     }
-    ctx.restore();
-  }
-
-  // 2. Held Stinger Carbine (Aguijoneador Óseo) with glowing crystalline bone spines
-  if (p.activeWeapon === 'stinger') {
-    const facingLeft = Math.cos(p.aimAngle) < 0;
-    const pulse = 0.75 + 0.25 * Math.sin(clock * 12);
-    ctx.save();
-    compactAround(ctx, 0, feet);
-    ctx.translate(0, feet + HERO_GRIP_Y);
-    ctx.rotate(p.aimAngle);
-    if (facingLeft) ctx.scale(1, -1);
-    const kick = -p.recoilKick * 0.7;
-    ctx.translate(8 + kick, 0);
-
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.4;
-    // Curved dark bone-steel receiver
-    ctx.fillStyle = '#2b2235';
-    ctx.beginPath();
-    ctx.moveTo(-4, -4);
-    ctx.lineTo(15, -5.5);
-    ctx.lineTo(22, -1.5);
-    ctx.lineTo(19, 4);
-    ctx.lineTo(-4, 4.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Glowing dorsal crystal needle magazine (3 barbed spikes)
-    ctx.fillStyle = '#e879f9';
-    ctx.globalAlpha = pulse;
-    for (let s = 0; s < 3; s++) {
-      const sx = 2 + s * 5;
-      ctx.beginPath();
-      ctx.moveTo(sx, -4.5);
-      ctx.lineTo(sx + 2.5, -11.5);
-      ctx.lineTo(sx + 4.5, -4.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-
-    // Bright bone muzzle emitter tip
-    ctx.fillStyle = '#f5d0fe';
-    ctx.fillRect(19, -2, 4.5, 3.6);
     ctx.restore();
   }
 }

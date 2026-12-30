@@ -5,6 +5,8 @@ import type { HeroLook } from '../figures/heroGear';
 import { HURT_HP_RATIO, walkPose, type PoseState } from '../figures/figurePose';
 import { composeFigure, drawFigure, type FigureDraw } from './figureBodies';
 
+/** Seen this close, the contour that separates the hero from a dark room would look like a sticker. */
+const MENU_RIM = { rimWidth: 0.7, rimShade: 0.7 } as const;
 /** White over the body on a hit: strong, but the visor still reads. */
 const HERO_FLASH = 0.9;
 /** World px of one step cycle. */
@@ -42,8 +44,9 @@ export function drawHeroBody(ctx: CanvasRenderingContext2D, look: HeroLook, plac
   drawFigure(ctx, describe(look, place, hit ? HERO_FLASH : pale));
 }
 
-/** The same hero for a menu: painted on `sheet`, without the atlas. */
-export function composeHero(ctx: CanvasRenderingContext2D, sheet: HTMLCanvasElement, look: HeroLook, facing: number, clock: number, pixelsPerPx: number): void {
+/** The same hero for a menu: painted on `sheet`, without the atlas. `bare` leaves the hands empty, to see the clothes. */
+export function composeHero(ctx: CanvasRenderingContext2D, sheet: HTMLCanvasElement, look: HeroLook, facing: number, clock: number, pixelsPerPx: number, bare = false): void {
   const place: HeroPlace = { actor: look, state: { pose: 'idle', clock }, facing, radius: 16, x: 0, y: 0, scaleX: 1, scaleY: 1 };
-  composeFigure(ctx, sheet, describe(look, place, 0), pixelsPerPx);
+  const drawn = describe(look, place, 0);
+  composeFigure(ctx, sheet, { ...drawn, bare, figure: { ...drawn.figure, pen: { ...drawn.figure.pen, ...MENU_RIM } } }, pixelsPerPx);
 }
