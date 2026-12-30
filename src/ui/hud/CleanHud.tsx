@@ -8,8 +8,9 @@ import { DiegeticCueOverlay } from '../DiegeticCueOverlay';
 import type { MobileLayoutState } from '../mobile/viewportLayout';
 import { CoopDoorVoteBar } from './CoopDoorVoteBar';
 import { hasInteractionPrompt, type InteractionPromptActions, InteractionPrompts } from './InteractionPrompts';
-import { resolveSubtitlePlacement, SubtitleLine } from './Subtitle';
+import { resolveSubtitlePlacement } from './Subtitle';
 import { useScreenText } from './useScreenClarity';
+import { VoiceSubtitle } from './VoiceSubtitle';
 
 const OBJECTIVE_HOLD_MS = 3200;
 const EXIT_WORDS: Record<ExitDirection, string> = { north: 'al norte', south: 'al sur', east: 'al este', west: 'al oeste' };
@@ -94,10 +95,8 @@ export const CleanHud: React.FC<CleanHudProps> = ({ hud, mobileLayout, inputMode
   }, []);
 
   const boss = hud.boss;
-  const taunt = playing ? boss?.taunt ?? null : null;
   const cue = playing ? hud.decisions?.onboardingCue ?? null : null;
   const prompting = hasInteractionPrompt(hud);
-  const tauntHasLine = useScreenText('taunt', Boolean(taunt));
   const promptHasLine = useScreenText('prompt', prompting);
   const objectiveHasLine = useScreenText('objective', playing && objectiveOpen);
   const cueHasLine = useScreenText('cue', Boolean(cue));
@@ -110,11 +109,7 @@ export const CleanHud: React.FC<CleanHudProps> = ({ hud, mobileLayout, inputMode
         <CoopDoorVoteBar hud={hud} onVoteDoor={onVoteDoor} />
       </div>
 
-      {boss && taunt && tauntHasLine && (
-        <div data-testid="boss-taunt" className="fixed" style={line}>
-          <SubtitleLine name={boss.name} color={boss.sigilColor} text={taunt} />
-        </div>
-      )}
+      <VoiceSubtitle hud={hud} mobileLayout={mobileLayout} hudMode="clean" />
       {objectiveHasLine && (
         <div data-testid="objective-line" role="status" className="fixed" style={line}>
           <p className="subtitle-line m-0 text-center text-[15px] sm:text-[19px]" style={{ color: UI_ROLE_HEX }}>{describeObjective(hud)}</p>

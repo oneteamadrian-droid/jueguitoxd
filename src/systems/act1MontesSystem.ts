@@ -23,6 +23,7 @@ import {
 } from '../data/act1CentinelaData';
 import { getPalette } from '../data/visualPalette';
 import { clearAfflictions, standDown } from './echoWavering';
+import { noteStoryVoice } from './story/storyLinePlayer';
 
 export * from '../data/act1CentinelaData';
 
@@ -149,6 +150,7 @@ export function isCentinelaThresholdGraceActive(world: World, boss: EnemyEntity)
 
 function emitExchangeBeat(world: World, st: Act1MontesRuntimeState, beat: MontesDialogueBeat): void {
   st.emittedExchangeLines.push(beat);
+  noteStoryVoice(world, beat.speaker, beat.text);
   world.encounter.bossTaunt = beat.text;
   world.encounter.bossTauntTimer = Math.max(2.2, beat.pauseAfterSec + 0.8);
   world.bus.emit('centinelaVoiceLine', {

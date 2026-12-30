@@ -209,11 +209,22 @@ export class InputManager implements PlayerInputSource {
     this.classSkillBufferTimer = 0.18;
   }
 
-  public clearAll(): void {
-    this.keysHeld.clear();
+  /** For a door: forgets what was tapped and keeps what the player still holds, so nobody stops walking or shooting. */
+  public clearTaps(): void {
     this.keysJustPressed.clear();
-    this.primaryHeld = false;
     this.primaryJustPressed = false;
+    this.dashBufferTimer = 0;
+    this.flickBufferTimer = 0;
+    this.meleeBufferTimer = 0;
+    this.abilityBufferTimer = 0;
+    this.classSkillBufferTimer = 0;
+    this.reloadBufferTimer = 0;
+  }
+
+  public clearAll(): void {
+    this.clearTaps();
+    this.keysHeld.clear();
+    this.primaryHeld = false;
     this.secondaryHeld = false;
     this.virtualMoveX = 0;
     this.virtualMoveY = 0;
@@ -224,12 +235,6 @@ export class InputManager implements PlayerInputSource {
     this.virtualMedkitHeld = false;
     this.pointer.primaryHeld = false;
     this.pointer.secondaryHeld = false;
-    this.dashBufferTimer = 0;
-    this.flickBufferTimer = 0;
-    this.meleeBufferTimer = 0;
-    this.abilityBufferTimer = 0;
-    this.classSkillBufferTimer = 0;
-    this.reloadBufferTimer = 0;
   }
 
   public updateWorldPointer(
@@ -370,7 +375,8 @@ export class InputManager implements PlayerInputSource {
       return;
     }
 
-    const isFresh = !this.keysHeld.has(e.code);
+    // The keyboard repeats a held key: after a menu cleared the state, that is not a new press.
+    const isFresh = !e.repeat && !this.keysHeld.has(e.code);
     this.keysHeld.add(e.code);
 
     if (isFresh) {

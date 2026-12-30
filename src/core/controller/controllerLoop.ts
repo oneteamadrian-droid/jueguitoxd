@@ -221,7 +221,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
     ctrl.world.loadNextCombatRoom();
     checkpointRoomEntry(ctrl, state);
     snapCameraToLocal(ctrl);
-    ctrl.input.clearAll();
+    ctrl.input.clearTaps();
     ctrl.loop.resetAccumulator();
     if (ctrl.world.room.isBossRoom && ctrl.world.getLivingBoss()) {
       enterBossIntro(ctrl, state);

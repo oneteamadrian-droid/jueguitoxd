@@ -16,7 +16,8 @@ import {
 } from '../narrative/campaignRoutes';
 import type { NarrativeMemory } from '../narrative/narrativeMemory';
 import { hasStoryFact } from '../narrative/storyFacts';
-import { CRUCIBLE_REGION_1_ID, getCrucibleRegion1 } from './ldtkLoader';
+import { CRUCIBLE_REGION_1_ID } from '../save/worldSaveTypes';
+import { getCrucibleRegion1 } from './ldtkLoader';
 import { REGION_CELL, type WorldRegionIR, type WorldSectorIR } from './worldRegionTypes';
 
 export const ACT2_CRUCIBLE_ACT_ID = 'act_2_crucible' as const;

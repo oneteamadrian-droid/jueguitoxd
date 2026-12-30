@@ -23,6 +23,7 @@ import {
 } from '../../../data/act5Scenes';
 import { buildLaMesaChairRoster, triggerFirstEchoTurn, type FirstEchoTurnResult, type LaMesaMemoryView } from '../../act5StorySystem';
 import { spawnBossMortarCapped, spawnBossOrb } from './bossPatternShared';
+import { noteStoryVoice } from '../../story/storyLinePlayer';
 
 export * from '../../../data/act5Scenes';
 
@@ -81,7 +82,8 @@ function emitVossCue(world: World, st: VossNarrativeState, cue: VossVoiceCue): V
   st.emittedCues.push(cue);
   st.lastCue = cue;
   st.lastCueTimerSec = cue.pauseSec ?? 2.3;
-  if (cue.text.length > 0) {
+  if (cue.text.length > 0 && cue.phase !== 'echo_turn') {
+    noteStoryVoice(world, cue.speaker, cue.text);
     world.encounter.bossTaunt = cue.text;
     world.encounter.bossTauntTimer = Math.max(2.0, st.lastCueTimerSec);
   }

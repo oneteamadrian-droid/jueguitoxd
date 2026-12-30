@@ -26,6 +26,7 @@ import { MAX_DYNAMIC_LIGHTS, type PooledDynamicLightBuffer } from '../layers/lig
 import type { DynamicLightCategory } from '../rendererContract';
 import { drawMultiBandRectAO } from './allBiomesMaterialBake';
 import { DEPTH_25D, hashUnitFloat, hashVisual32 } from './depth25DMetrics';
+import { isStoryOwnedNode } from '../../systems/story/storyBeatDriver';
 
 const NORMAL_NEUTRAL = 'rgb(128, 128, 255)';
 const NORMAL_SOUTH = 'rgb(128, 230, 165)';
@@ -442,6 +443,7 @@ export function renderWorldRegionEmissivePass(ctx: CanvasRenderingContext2D, wor
   for (let i = 0; i < sector.interactables.length; i++) {
     const n = sector.interactables[i];
     if (n.nodeId === ORDER_9_NODE_ID) { drawOrder9PlaqueEmissive(ctx, n); continue; }
+    if (isStoryOwnedNode(world, n.nodeId)) continue;
     ctx.fillStyle = n.nodeKind === 'camp_forge' ? '#fb923c' : n.nodeKind === 'reactive_event' ? '#c084fc' : '#38bdf8'; ctx.globalAlpha = 0.82;
     ctx.beginPath(); ctx.arc(n.x, n.y, Math.max(10, n.radius * 0.45), 0, Math.PI * 2); ctx.fill();
   }

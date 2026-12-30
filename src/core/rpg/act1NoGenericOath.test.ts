@@ -49,7 +49,7 @@ function createMemoryStorage(initial: Record<string, string> = {}): StorageLike 
 const mockController = {
   getSuspendSavePreview: () => null,
   subscribeNotice: () => noop,
-  input: { clearAll: noop },
+  input: { clearAll: noop, clearTaps: noop },
   audio: { playPageTurn: noop },
 } as unknown as GameController;
 

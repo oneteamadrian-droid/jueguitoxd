@@ -30,6 +30,7 @@ import { stepMedkitChannel } from './medkitSystem';
 import { consumeEmpoweredRound, tickActiveReload, triggerActiveReloadPress } from './activeReload';
 import { tickPlayerAmmo } from './ammo';
 import { ACT1_LAMP_AMBER_HEX, MUZZLE_WARM_WHITE_HEX } from '../data/visualPalette';
+import { trackStoryInteractInput } from './story/storyBeatDriver';
 
 export { executeActiveAbility, executeClassActiveSkill, executeMeleeSlash };
 
@@ -68,7 +69,8 @@ export function updateWeaponSystem(
     trackOlmedoRecognizeInput(world, player, Boolean(snap.interactHeld)) ||
     trackSovereignRecognizeAttempt(world, player, Boolean(snap.interactHeld)) ||
     trackAdaRecognizeInput(world, player, Boolean(snap.interactHeld)) ||
-    trackVossChairRecognizeInput(world, player, Boolean(snap.interactHeld));
+    trackVossChairRecognizeInput(world, player, Boolean(snap.interactHeld)) ||
+    trackStoryInteractInput(world, player, Boolean(snap.interactHeld));
   const heavyCut = stepHeavyCorpseCutHold(world, player, Boolean(snap.interactHeld || snap.secondaryHeld), dt);
   const wantsFire = input.consumeFlickBuffer() || snap.primaryHeld;
   const abilityPressed = input.consumeAbilityBuffer();

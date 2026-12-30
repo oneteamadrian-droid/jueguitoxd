@@ -1,0 +1,81 @@
+/** Contracts of the story scenes placed in the connected acts. Each act writes a list; `storyBeatDriver` plays it. */
+import type { NarrativeMemory } from '../../core/narrative/narrativeMemory';
+import type { StoryFactId } from '../../core/narrative/storyFacts';
+import type { World } from '../../core/World';
+import type { StoryLine } from './storyLinePlayer';
+
+export type StoryFigureId = 'nadir' | 'anhel' | 'goran_leal' | 'marga';
+
+export interface StoryBeatContext {
+  readonly world: World;
+  readonly memory: NarrativeMemory;
+  readonly sectorId: string;
+  /** Every encounter of this sector is over. */
+  readonly sectorCalm: boolean;
+  readonly has: (fact: StoryFactId) => boolean;
+  readonly cleared: (zoneId: string) => boolean;
+}
+
+/** Scenes put their lines in the act state; whatever is returned here is shown after them. */
+export type StoryRun = (world: World) => readonly StoryLine[] | void;
+
+export interface StoryChoice {
+  readonly id: string;
+  readonly label: string;
+  /** Text that explains why it cannot be chosen yet, or `null` when it can. */
+  readonly locked?: (ctx: StoryBeatContext) => string | null;
+  readonly hidden?: (ctx: StoryBeatContext) => boolean;
+  readonly run: StoryRun;
+}
+
+export interface StoryAnchor {
+  /** Beside this LDtk node, never on top of it. */
+  readonly nodeId?: string;
+  /** Fraction of the sector when there is no node. */
+  readonly fx?: number;
+  readonly fy?: number;
+}
+
+export interface StoryBeat {
+  readonly id: string;
+  /** Left out for a scene that can happen in any sector of the act. */
+  readonly sectorId?: string;
+  readonly done: (ctx: StoryBeatContext) => boolean;
+  readonly ready?: (ctx: StoryBeatContext) => boolean;
+  readonly at?: StoryAnchor;
+  readonly figure?: StoryFigureId;
+  /** Said once, when the player first sees the mark. */
+  readonly opening?: readonly StoryLine[];
+  /** Happens by itself as soon as it is ready. */
+  readonly auto?: StoryRun;
+  /** Stand beside it. */
+  readonly collect?: { readonly label: string; readonly run: StoryRun };
+  /** Hold Interact beside one of them. */
+  readonly choices?: readonly StoryChoice[];
+  /** Tap Interact twice beside it while it is ready. */
+  readonly knock?: { readonly label: string; readonly run: StoryRun };
+}
+
+export interface ActStoryScript {
+  readonly actId: string;
+  readonly isRegion: (regionId: string) => boolean;
+  /** Creates the act state on the first tick and gives back the lines its scenes wrote. */
+  readonly emittedLines: (world: World) => readonly StoryLine[];
+  /** Map nodes that a scene replaces: they are not drawn and [E] on them opens nothing generic. */
+  readonly ownedNodeIds?: readonly string[];
+  readonly beats: readonly StoryBeat[];
+  readonly onTick?: (ctx: StoryBeatContext, dt: number) => void;
+}
+
+export interface StoryMarker {
+  readonly beatId: string;
+  readonly choiceId: string | null;
+  readonly kind: 'collect' | 'hold' | 'knock';
+  readonly label: string;
+  readonly locked: boolean;
+  readonly figure: StoryFigureId | null;
+  readonly x: number;
+  readonly y: number;
+  progress: number;
+  near: boolean;
+}

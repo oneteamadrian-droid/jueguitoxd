@@ -17,6 +17,7 @@ import { onRivalHunterKilled } from '../../systems/factionWorldState';
 import { getEchoNameId, tryHoldEchoDeath } from '../../systems/echoWavering';
 import { tryHoldCentinelaDefeatThreshold } from '../../systems/act1MontesSystem';
 import { cleanupCentinelaArenaWalls } from '../../systems/enemyAI/bosses/centinelaNarrativeAI';
+import { isArenaBossEntity } from '../../systems/enemyAI/arenaBossAI';
 import { tryHoldOlmedoDefeatThreshold } from '../../systems/enemyAI/bosses/olmedoNarrativeAI';
 import { onSovereignDefeated } from '../../systems/enemyAI/bosses/sovereignNarrativeAI';
 import { tryHoldAdaDefeatThreshold } from '../../systems/enemyAI/bosses/adaNarrativeAI';
@@ -47,7 +48,9 @@ export function finalizeEnemyDeath(
 ): void {
   if (enemy.dying || tryHoldEchoDeath(world, enemy)) return;
   if (tryHoldCentinelaDefeatThreshold(world, enemy)) return;
-  if (tryHoldOlmedoDefeatThreshold(world, enemy)) return;
+  // The world bosses borrow the body of the act bosses, not their story.
+  const isWorldBoss = isArenaBossEntity(world, enemy) !== null;
+  if (!isWorldBoss && tryHoldOlmedoDefeatThreshold(world, enemy)) return;
   if (tryHoldAdaDefeatThreshold(world, enemy)) return;
   if (enemy.isBoss && enemy.bossArchetype === 'iron_warden' && world.runtime.centinelaNarrative) {
     cleanupCentinelaArenaWalls(world, world.runtime.centinelaNarrative);
@@ -55,7 +58,7 @@ export function finalizeEnemyDeath(
   if (enemy.isBoss && enemy.bossArchetype === 'glass_sovereign') {
     onSovereignDefeated(world, enemy);
   }
-  if (enemy.isBoss && enemy.bossArchetype === 'abyss_architect') {
+  if (!isWorldBoss && enemy.isBoss && enemy.bossArchetype === 'abyss_architect') {
     onVossDefeatedStartEchoTurn(world, enemy);
   }
   const echoNameId = getEchoNameId(enemy);

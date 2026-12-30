@@ -68,7 +68,7 @@ export const SubtitleLine: React.FC<SubtitleLineProps> = ({
 }) => (
   <p className={`subtitle-line m-0 text-center text-[15px] sm:text-[19px] leading-snug ${echo ? 'radio-comm-echo' : ''}`} style={{ color: UI_ROLE_HEX }}>
     {speaker && <><BreathBars speaker={speaker} color={color} inBreath={inBreath} />{' '}</>}
-    <span className="font-semibold mr-2" style={{ color }}>{name}</span>
+    {name && <span className="font-semibold mr-2" style={{ color }}>{name}</span>}
     <span data-testid={textTestId} className="radio-comm-text">{text}</span>
     {knockMarksTestId && <>{' '}<KnockMarks testId={knockMarksTestId} /></>}
   </p>

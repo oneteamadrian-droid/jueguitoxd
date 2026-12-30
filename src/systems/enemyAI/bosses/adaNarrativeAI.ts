@@ -17,6 +17,8 @@ import {
 } from '../../../data/act4Scenes';
 import { ensureAct4StoryState, triggerLaUltimaOrden } from '../../act4StorySystem';
 import { clearAfflictions, standDown } from '../../echoWavering';
+import { noteStoryVoice } from '../../story/storyLinePlayer';
+import { announceBossRoomCleared } from '../../regionActBoss';
 
 export * from '../../../data/act4Scenes';
 
@@ -46,7 +48,8 @@ function emitAdaCue(world: World, st: AdaNarrativeState, cue: AdaVoiceCue): AdaV
   st.emittedCues.push(cue);
   st.lastCue = cue;
   st.lastCueTimerSec = cue.pauseSec ?? 2.3;
-  if (cue.text.length > 0 && cue.phase !== 'kael_breath') {
+  if (cue.text.length > 0 && cue.phase !== 'kael_breath' && cue.phase !== 'last_order') {
+    noteStoryVoice(world, cue.speaker, cue.text);
     world.encounter.bossTaunt = cue.text;
     world.encounter.bossTauntTimer = Math.max(2.0, st.lastCueTimerSec);
   }
@@ -157,7 +160,7 @@ export function tryRecognizeAda(world: World, boss: EnemyEntity, storage?: RunSa
     breath: first.breath === 'R' ? 'R' : 'S',
     text: first.text, phase: 'ending', pauseSec: first.pauseAfterSec,
   });
-  world.bus.emit('roomCleared', { roomNumber: world.room.roomNumber, floorNumber: world.room.floorNumber, isBossRoom: true });
+  announceBossRoomCleared(world);
   return { ok: true, laUltimaOrdenTriggered, exchange: ADA_RECOGNIZE_EXCHANGE };
 }
 
