@@ -18,7 +18,8 @@ Contrato escrito antes de programar. Un revisor sin contexto compara las captura
 2. **Cinco máquinas de sala**, una por sala de combate, con [E] y un solo uso: *carga colgada* (cae y se queda de parapeto), *reflector* (ciega a quien pilla dentro), *compuerta* (el agua cruza la sala y arrastra a todos), *llamador* (el Ruido y los Levantados acuden a él y dejan de mirarte) y *gas* (se llena una esquina y arde con el primer disparo).
 3. **Puertas que cuentan lo que hay detrás:** tablas clavadas, planchas dobladas desde dentro, una mano de sangre, zapatos en fila, un casco colgado, dos trazos de tiza en un refugio y uno en la sala que ya acabó.
 4. **Cinco rastros, uno por acto.** Una persona con nombre, cuatro escenas montadas con sus cosas en cuatro salas y su marca en el suelo hacia la puerta siguiente. La última es ella.
-5. **Cada ruta con su materia.** La línea mete vanguardia y trinchera; La orilla, puerto y casas; El umbral, lo namar y más infección. También cambian la planta de cada sala y cómo acaba.
+5. **Cada ruta deja lo suyo en las salas que ya existen**, sin cambiarles el suelo, las paredes ni las cosas: La línea, un casco sobre un fusil, un nido de munición o una radio descolgada; La orilla, mantas, ropa tendida o zapatos en fila; El umbral, un nombre repetido en la piedra, dos sillas o velas gastadas. La ruta también decide cuál de las cuatro plantas toca y cómo acaba la sala.
+6. **Las salas están vivas cuando nadie mira**, también en el Acto 1: ratas junto a la pared que huyen si te acercas, cuervos que levantan el vuelo con un disparo, polillas en las lámparas, goteras y el polvo que suelta el techo cuando cae una bomba lejos.
 
 ## Qué se reemplaza
 
@@ -28,6 +29,7 @@ Contrato escrito antes de programar. Un revisor sin contexto compara las captura
 
 ## Lo que no se puede perder
 
+- Las salas que Adrian ya dio por buenas: aquí se les añade detalle, no se rehacen.
 - Todo lo de [PLACES](../art/PLACES.md), el Patio de munición incluido.
 - Ninguna sala se queda sin poder terminarse, y ninguna sala de ruta es obligatoria.
 - Una máquina avisa antes de hacer daño, con una sola señal.

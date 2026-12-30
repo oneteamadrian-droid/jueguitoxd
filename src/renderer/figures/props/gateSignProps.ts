@@ -5,7 +5,7 @@
 import { FIGURE_HEX, PROP_HEX } from '../../../data/visualPalette';
 import type { GateSign } from '../../../systems/gateSigns';
 import type { Material, Pen } from '../figureKit';
-import { CLOTH, HOLE, INK, IRON, IRON_DARK, OLIVE, WOOD, WOOD_DARK, prop, slab } from './propKit';
+import { CANVAS, CLOTH, HOLE, INK, IRON, IRON_DARK, OLIVE, PAPER, WOOD, WOOD_DARK, prop, slab } from './propKit';
 
 export interface GateSignLook {
   readonly sign: GateSign;
@@ -49,6 +49,20 @@ function sheet(pen: Pen, x: number, y: number, side: 1 | -1, h: number): void {
   for (const t of [0.8, 0.45, 0.2]) pen.line(PROP_HEX.rim, 1.6, [x + side * 3, y - h * t, x + side * 13, y - h * (t - 0.06)], 0.8);
 }
 
+/** Something pale under it, or it is lost in the dark of a wall. */
+function nailedLinen(pen: Pen, x: number, y: number, w: number, h: number): void {
+  pen.soft(CANVAS, [x - w / 2, y - h / 2, x + w / 2, y - h / 2 + 2, x + w / 2 - 3, y + h / 2 - 3, x + w * 0.1, y + h / 2 + 3, x - w / 2 + 2, y + h / 2 - 1]);
+  pen.rivets(PROP_HEX.ironDark, [x - w / 2 + 4, y - h / 2 + 4, x + w / 2 - 4, y - h / 2 + 5], 1.8);
+}
+
+function shoeRow(pen: Pen, x: number, y: number): void {
+  pen.shape(PAPER, [x - 40, y - 13, x + 38, y - 15, x + 42, y + 15, x - 37, y + 17], { round: 1.5 });
+  for (const dy of [-6, 1, 8]) pen.line(PROP_HEX.ironDark, 0.8, [x - 33, y + dy, x + 34, y + dy - 1], 0.4);
+  shoe(pen, WOOD_DARK, x - 25, y - 1, 1.15);
+  shoe(pen, CLOTH, x + 2, y - 1, 1);
+  shoe(pen, WOOD, x + 25, y + 1, 0.66);
+}
+
 const helmet = (pen: Pen, x: number, y: number): void => {
   pen.shape(OLIVE, [x - 13, y, x - 12, y - 10, x - 5, y - 16, x + 5, y - 16, x + 12, y - 10, x + 13, y], { round: 4 });
   pen.shape(OLIVE, [x - 17, y - 1, x + 17, y - 1, x + 15, y + 4, x - 15, y + 4], { round: 1.6 });
@@ -64,13 +78,13 @@ const WALL: Readonly<Record<GateSign, (pen: Pen) => void>> = {
     pen.at(0, 0, 0, () => { plank(pen, WOOD_DARK, 66, -44, 52, Math.PI - 0.2, true); plank(pen, WOOD, 68, -16, 60, Math.PI + 0.26, true); });
   },
   plates: (pen) => { sheet(pen, -55, 0, 1, 54); sheet(pen, 55, 0, -1, 50); },
-  hand: (pen) => { hand(pen, 66, -46, 0.12, 1.1); hand(pen, -64, -28, -0.4, 0.86); },
-  shoes: (pen) => { shoe(pen, CLOTH, -122, -2); shoe(pen, WOOD_DARK, -98, -2, 0.92); shoe(pen, CLOTH, -76, -1, 0.62); },
+  hand: (pen) => { nailedLinen(pen, 76, -34, 36, 56); hand(pen, 76, -44, 0.1, 1.15); hand(pen, -64, -28, -0.4, 0.86); },
+  shoes: (pen) => shoeRow(pen, 92, 4),
   helmet: (pen) => { pen.dot(PROP_HEX.ironDark, 70, -50, 2.6); pen.wire(PROP_HEX.straw, 1.8, [58, -30, 70, -50, 82, -30]); helmet(pen, 70, -28); },
 };
 
 const FLOOR: Readonly<Record<GateSign, (pen: Pen) => void>> = {
-  refuge: (pen) => { for (const x of [-7, 5]) pen.line(CHALK, 5, [x, -15, x + 3, 14], 0.85); },
+  refuge: (pen) => { for (const x of [-7, 5]) pen.line(CHALK, 7, [x * 1.7, -24, x * 1.7 + 4, 18], 0.95); },
   over: (pen) => pen.line(CHALK, 4, [-11, 9, 11, -10], 0.65),
   planks: (pen) => { plank(pen, WOOD_DARK, -32, 4, 60, -0.24, true); plank(pen, WOOD, -20, -12, 54, 0.36, true); plank(pen, WOOD, -36, 12, 30, 0.1, true); },
   plates: (pen) => {
@@ -78,8 +92,8 @@ const FLOOR: Readonly<Record<GateSign, (pen: Pen) => void>> = {
     pen.shape(IRON, [-30, -13, -4, -20, 24, -13, 10, -3, -12, 1], { round: 1.4 });
     for (const x of [-18, 0, 16]) pen.line(PROP_HEX.rim, 1.8, [x, -11, x + 5, 7], 0.8);
   },
-  hand: (pen) => hand(pen, 0, -8, 0.5, 1.2),
-  shoes: (pen) => { shoe(pen, CLOTH, -28, 0); shoe(pen, WOOD_DARK, -2, 0, 0.92); shoe(pen, CLOTH, 20, 1, 0.62); },
+  hand: (pen) => { nailedLinen(pen, 0, 0, 50, 46); hand(pen, -2, -10, 0.3, 1.1); },
+  shoes: (pen) => shoeRow(pen, 0, 0),
   helmet: (pen) => { helmet(pen, 0, 0); pen.wire(PROP_HEX.straw, 1.8, [-12, 3, -20, 10, -4, 12]); slab(pen, WOOD_DARK, 16, 9, 22, 4, 0.5); },
 };
 

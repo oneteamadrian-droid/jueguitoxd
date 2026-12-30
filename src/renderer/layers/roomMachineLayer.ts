@@ -2,15 +2,18 @@
  * Paints the machine of the room (`systems/roomMachines.ts`): what is pulled, the load over the floor or on it, the beam,
  * the water that crosses and the gas. Its danger is marked by the collector of the telegraphs, like every other one.
  */
+import type { EnemyEntity, Vec2 } from '../../core/types';
 import type { World } from '../../core/World';
 import type { WorldSectorIR } from '../../core/worldRegion/worldRegionTypes';
 import { MACHINE_LABELS, MACHINE_RULES, type RoomMachineKind } from '../../data/roomMachines';
-import { PROP_HEX, PROP_GLOW_HEX, TILE_ACCENT_HEX, UI_ROLE_HEX, YARD_HEX } from '../../data/visualPalette';
-import { gasShare, getRoomMachine, isMachineInReach, isSearchlightOn, searchlightAngle, sluiceFront, type ActiveRoomMachine } from '../../systems/roomMachines';
+import { FIGURE_HEX, PROP_HEX, PROP_GLOW_HEX, TILE_ACCENT_HEX, UI_ROLE_HEX, YARD_HEX } from '../../data/visualPalette';
+import { gasShare, getRoomMachine, isInBeam, isMachineInReach, isSearchlightOn, searchlightAngle, sluiceFront, type ActiveRoomMachine } from '../../systems/roomMachines';
 import type { Figure } from '../atlas/figureBodies';
+import { enemyTopPx, restingFill } from '../atlas/enemyBodies';
 import { drawAnchoredShadow, hashUnitFloat, SORT_SUBLAYER, type YSortableItem } from '../depth/depth25DMetrics';
 import type { PropLook } from '../figures/props/propKit';
 import { FALLEN_LOAD, GAS_TAP, HANGING_LOAD, LOAD_BRAKE, SEARCHLIGHT, SHIFT_BELL, SLUICE_WHEEL } from '../figures/props/roomMachineProps';
+import { inkText } from './drawUtils';
 import { drawRegionProp, FOOT_PX } from './regionPropDraw';
 import { drawSmokePuff } from './smokePuff';
 import type { PooledDynamicLightBuffer } from './dynamicLightPool';
@@ -53,6 +56,7 @@ export function appendRoomMachineYSortItems(queue: YSortableItem[], world: World
       drawRegionProp(ctx, LEVERS[kind], { used: used && !(kind === 'caller' && run.over) }, `${used ? 1 : 0}`, lever.x, footY, moves ? clock * 5 : 0);
     },
   });
+  if (isSearchlightOn(m)) for (const e of world.enemies) if (!e.dying && !e.isBoss && isInBeam(m, e)) queue.push(shieldedEyes(e, lever));
   if (kind === 'gas' && used && !run.over) {
     queue.push({ footY: world.room.height, subLayer: SORT_SUBLAYER.overhead, stableId: 764, draw: (ctx) => drawGas(ctx, m, clock) });
   }
@@ -90,11 +94,38 @@ export function appendRoomMachineYSortItems(queue: YSortableItem[], world: World
   });
 }
 
+/** Whoever is caught in the light covers their eyes with an arm. */
+function shieldedEyes(e: EnemyEntity, lamp: Vec2): YSortableItem {
+  const side = lamp.x < e.x ? -1 : 1;
+  const top = e.y - enemyTopPx(e);
+  return {
+    footY: e.y + e.radius + 1,
+    subLayer: SORT_SUBLAYER.prop,
+    stableId: 80500 + e.id,
+    draw: (ctx) => {
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const [color, width] of [[FIGURE_HEX.ink, 9], [restingFill(e), 5.6]] as const) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(e.x - side * 7, top + 21);
+        ctx.lineTo(e.x + side * 12, top + 15);
+        ctx.lineTo(e.x - side * 3, top + 7);
+        ctx.stroke();
+      }
+    },
+  };
+}
+
 /** Under everybody's feet: the beam on the floor, the water and the gas. */
 export function drawRoomMachineFloor(ctx: CanvasRenderingContext2D, world: World, sector: WorldSectorIR, clock: number): void {
   const m = getRoomMachine(world);
   if (!m || m.run.over || m.run.clock < 0) return;
-  if (isSearchlightOn(m)) drawBeam(ctx, m);
+  if (isSearchlightOn(m)) {
+    drawBeam(ctx, m);
+    for (const e of world.enemies) if (!e.dying && isInBeam(m, e)) drawLongShadow(ctx, m.plan.lever, e);
+  }
   const front = sluiceFront(m, sector.widthPx);
   if (front !== null) drawWater(ctx, sector, front, m.plan.dir, clock);
 }
@@ -119,6 +150,27 @@ function drawBeam(ctx: CanvasRenderingContext2D, m: ActiveRoomMachine): void {
     ctx.closePath();
     ctx.fill();
   }
+  ctx.restore();
+}
+
+/** What the light throws behind whoever stands in it. */
+function drawLongShadow(ctx: CanvasRenderingContext2D, lamp: Vec2, e: EnemyEntity): void {
+  const a = Math.atan2(e.y - lamp.y, e.x - lamp.x);
+  const long = 190;
+  ctx.save();
+  ctx.translate(e.x, e.y + e.radius * 0.6);
+  ctx.rotate(a);
+  const dark = ctx.createLinearGradient(0, 0, long, 0);
+  dark.addColorStop(0, `${FIGURE_HEX.ink}d0`);
+  dark.addColorStop(1, `${FIGURE_HEX.ink}00`);
+  ctx.fillStyle = dark;
+  ctx.beginPath();
+  ctx.moveTo(0, -e.radius * 0.6);
+  ctx.lineTo(long, -e.radius * 1.7);
+  ctx.lineTo(long, e.radius * 1.7);
+  ctx.lineTo(0, e.radius * 0.6);
+  ctx.closePath();
+  ctx.fill();
   ctx.restore();
 }
 
@@ -200,7 +252,9 @@ export function drawRoomMachineName(ctx: CanvasRenderingContext2D, world: World)
   const near = isMachineInReach(m.plan, local);
   ctx.fillStyle = UI_ROLE_HEX;
   ctx.globalAlpha = near ? 1 : 0.7;
-  ctx.fillText(near ? `[E] ${MACHINE_LABELS[kind].use}` : MACHINE_LABELS[kind].name, lever.x, lever.y - 90);
+  // Against the wall of the north there is no screen left over it.
+  const [dx, dy] = lever.y < 220 ? [100, -34] : [0, -90];
+  inkText(ctx, near ? `[E] ${MACHINE_LABELS[kind].use}` : MACHINE_LABELS[kind].name, lever.x + dx, lever.y + dy);
   ctx.globalAlpha = 1;
 }
 

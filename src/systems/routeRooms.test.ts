@@ -11,7 +11,7 @@ import { hasOwnRoomLook } from '../data/regionRooms';
 import { REGION_LAYOUTS } from '../data/regionLayouts';
 import { ROUTE_ROOMS } from '../data/routeRooms';
 import { EventBus } from '../engine/EventBus';
-import { resolveRoomLook } from '../renderer/regionArt/roomLook';
+import { planRoomTraces } from '../renderer/regionArt/roomTraces';
 import { verifySectorAnchorsConnected } from './bastionVariableStretches';
 import { planActClimaxes } from './climaxPlan';
 import { activateRegionLayout, nextLayoutSeedAfterDeath, resolveRegionForOuting } from './regionVariation';
@@ -42,8 +42,9 @@ test('with the same seed two routes give other rooms in Acts 2 to 5', () => {
       for (const [p, q] of [[a, b], [b, c], [a, c]]) {
         assert.notDeepEqual(p.sectorById[s.id].collisionGrid, q.sectorById[s.id].collisionGrid, `${s.id} ${seed}`);
       }
-      const places = [a, b, c].map((r) => { const { breach } = resolveRoomLook(r.sectorById[s.id]); return breach!.theme.face + breach!.theme.cover; });
-      assert.equal(new Set(places).size, 3, `${s.id} ${seed} looks the same for two routes`);
+      // The people of each route left their own things, and never those of another.
+      const left = [a, b, c].map((r) => planRoomTraces(r.sectorById[s.id])[0]?.kind);
+      assert.equal(new Set(left).size, 3, `${s.id} ${seed} looks the same for two routes`);
     }
   }
   const kinds = CAMPAIGN_ROUTE_IDS.map((r) => ACTS.flatMap((id) => planActClimaxes(id, `K7M2QX@${r}`).map((c) => c.kind)).join());

@@ -574,6 +574,8 @@
     { "feature": "room_machine_layer", "file": "src/renderer/layers/roomMachineLayer.ts", "symbol": "appendRoomMachineYSortItems" },
     { "feature": "door_signs", "file": "src/systems/gateSigns.ts", "symbol": "readGateSign" },
     { "feature": "act_trails", "file": "src/systems/roomTrail.ts", "symbol": "planTrailSpot" },
-    { "feature": "route_room_scenes", "file": "src/systems/story/roomBeats.ts", "symbol": "ROOM_BEATS" }
+    { "feature": "route_room_scenes", "file": "src/systems/story/roomBeats.ts", "symbol": "ROOM_BEATS" },
+    { "feature": "route_traces_in_rooms", "file": "src/renderer/regionArt/roomTraces.ts", "symbol": "planRoomTraces" },
+    { "feature": "room_life", "file": "src/renderer/layers/roomLifeLayer.ts", "symbol": "appendRoomLifeYSortItems" }
   ]
 }

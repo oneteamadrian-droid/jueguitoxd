@@ -9,6 +9,7 @@ import {
   BEATING_SHEET, BED_BODY, DOOR_FLESH, FLOOR_HANDS, HEAP, PIPE_HANDS, RIFLE_BODY, WALL_HANDS, WALL_PEOPLE, type InfectedPropLook,
 } from '../figures/props/infectedProps';
 import { planInfection, type InfectedKind, type PlacedInfection } from '../regionArt/infectionPlan';
+import { planRoomTraces } from '../regionArt/roomTraces';
 import { drawRegionProp } from './regionPropDraw';
 
 const FIGURES: Readonly<Record<InfectedKind, Figure<InfectedPropLook>>> = {
@@ -23,7 +24,7 @@ let planned: { readonly key: string; readonly items: readonly PlacedInfection[] 
 
 export function appendInfectionYSortItems(queue: YSortableItem[], sector: WorldSectorIR, clock: number): void {
   const key = `${sector.id}:${sector.layoutKey ?? ''}`;
-  if (planned?.key !== key) planned = { key, items: planInfection(sector, getSectorInfection(sector).phase, toldThings(sector)) };
+  if (planned?.key !== key) planned = { key, items: planInfection(sector, getSectorInfection(sector).phase, [...toldThings(sector), ...planRoomTraces(sector)]) };
   if (planned.items.length === 0) return;
   const covered = getReducedViolencePreference();
   planned.items.forEach((it, i) => {

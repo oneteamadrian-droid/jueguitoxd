@@ -6,6 +6,7 @@
 import type { World } from '../../core/World';
 import { REGION_CELL, type WorldRegionRuntimeState, type WorldSectorIR } from '../../core/worldRegion/worldRegionTypes';
 import type { CoverSet, WallDecorKind } from '../../data/regionThemes';
+import type { RoomTraceKind } from '../../data/roomTraces';
 import { REGION_YARDS, type YardDef } from '../../data/regionYards';
 import { getWagonBox, getWagonLoad } from '../../systems/regionWagon';
 import { getRegionCoverHp } from '../../systems/worldRegionCollision';
@@ -14,14 +15,17 @@ import { COVERS } from '../figures/props/coverProps';
 import { COVER_REMAINS, LITTER } from '../figures/props/litterProps';
 import { LEVER } from '../figures/props/machineProps';
 import { CRANE_BEAM, CRANE_LEG, CRANE_LOAD, WAGON_DECK } from '../figures/props/yardProps';
+import { ROOM_TRACES } from '../figures/props/routeTraceProps';
 import { WALL_DECOR } from '../figures/props/wallProps';
 import { materialsAt, resolveRoomLook } from '../regionArt/roomLook';
 import { planLitter, planWallDecor, type PlacedDecor, type PlacedLitter } from '../regionArt/roomPlan';
+import { planRoomTraces, type PlacedTrace } from '../regionArt/roomTraces';
 import { appendBossTraceYSortItems } from './bossTraceLayer';
 import { appendFollowerYSortItems } from './followerLayer';
 import { appendInterludeYSortItems } from './interludeLayer';
 import { appendInfectionYSortItems } from './infectionLayer';
 import { appendTrailYSortItems } from './roomStoryLayer';
+import { appendRoomLifeYSortItems } from './roomLifeLayer';
 import { appendRoomMachineYSortItems } from './roomMachineLayer';
 import { drawRegionProp } from './regionPropDraw';
 
@@ -29,8 +33,11 @@ interface Dressing {
   readonly key: string;
   readonly decor: readonly PlacedDecor[];
   readonly litter: readonly PlacedLitter[];
+  readonly traces: readonly PlacedTrace[];
 }
 let dressing: Dressing | null = null;
+/** The rest lies on the ground or hangs from a rope. */
+const STANDING_TRACES: ReadonlySet<RoomTraceKind> = new Set(['helmet_rifle', 'ammo_nest', 'field_radio', 'name_wall']);
 
 /** Worked out once per room and outing. */
 function getDressing(sector: WorldSectorIR): Dressing {
@@ -38,7 +45,9 @@ function getDressing(sector: WorldSectorIR): Dressing {
   if (dressing?.key === key) return dressing;
   const look = resolveRoomLook(sector);
   const yard = REGION_YARDS[sector.id];
-  dressing = { key, decor: yard?.wallDecor ?? planWallDecor(sector, look), litter: yard?.litter ?? planLitter(sector, look) };
+  const traces = planRoomTraces(sector);
+  const litter = yard?.litter ?? planLitter(sector, look).filter((l) => traces.every((t) => Math.hypot(t.x - l.x, t.y - l.y) > 96));
+  dressing = { key, decor: yard?.wallDecor ?? planWallDecor(sector, look), litter, traces };
   return dressing;
 }
 
@@ -156,7 +165,7 @@ function appendCrane(queue: YSortableItem[], world: World, sector: WorldSectorIR
 }
 
 export function appendYardYSortItems(queue: YSortableItem[], world: World, sector: WorldSectorIR, state: WorldRegionRuntimeState, clock: number): void {
-  const { decor, litter } = getDressing(sector);
+  const { decor, litter, traces } = getDressing(sector);
   const ts = sector.tileSize;
   decor.forEach((d, i) => {
     if (d.kind === 'sign') return;
@@ -167,6 +176,13 @@ export function appendYardYSortItems(queue: YSortableItem[], world: World, secto
   litter.forEach((l, i) => {
     queue.push({ footY: l.y - 40, subLayer: SORT_SUBLAYER.rubble, stableId: 600 + i, draw: (ctx) => drawRegionProp(ctx, LITTER[l.kind], null, '', l.x, l.y, 0, 0, i % 2 === 1) });
   });
+  traces.forEach((t, i) => {
+    queue.push({
+      footY: t.y, subLayer: SORT_SUBLAYER.prop, stableId: 740 + i,
+      draw: (ctx) => { if (STANDING_TRACES.has(t.kind)) drawAnchoredShadow(ctx, t.x, t.y - 1, 44, 10, 0, 0.5); drawRegionProp(ctx, ROOM_TRACES[t.kind], null, '', t.x, t.y); },
+    });
+  });
+  appendRoomLifeYSortItems(queue, world, sector, clock);
   appendCover(queue, sector, state);
   appendInfectionYSortItems(queue, sector, clock);
   appendBossTraceYSortItems(queue, world, sector, state, clock);

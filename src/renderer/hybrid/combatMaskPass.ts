@@ -1,6 +1,6 @@
 /**
  * Combat mask: who is who on the screen, for the shaders that must not lose anybody.
- * Red is a hostile projectile or telegraph, green an enemy and blue the hero and the squad. Half resolution, black
+ * Red is a hostile projectile, a telegraph or a word to read, green an enemy and blue the hero and the squad. Half resolution, black
  * where nobody is, and always opaque so the upload cannot change the values.
  */
 import type { World } from '../../core/World';
@@ -8,6 +8,7 @@ import type { EnemyEncounterVisualSnapshot } from '../../systems/telegraphSystem
 import { drawQueuedSilhouettes, type LiveEntry } from '../atlas/actorFrameQueue';
 import { lerp } from '../layers/drawUtils';
 import { drawUnifiedTelegraphsEmissive } from '../layers/unifiedTelegraphLayer';
+import { drawRoomWords } from '../layers/roomWordsLayer';
 import { applyBufferCamera, type BufferView } from './bufferCamera';
 
 export const COMBAT_MASK_SCALE = 0.35;
@@ -128,6 +129,8 @@ export function renderCombatMaskFrame(state: CombatMaskState, frame: CombatMaskF
   if (!frame.isHub) {
     begin(flat, frame);
     drawThreatShapes(flat.ctx, frame);
+    // What has to be read is not lost in the dark either.
+    drawRoomWords(flat.ctx, frame.world);
     flatten(flat, THREAT_CHANNEL);
     flat.ctx.restore();
     stamp(ctx, flat, 'lighter');

@@ -2,9 +2,7 @@
  * What each room is made of, and what other places got into it. The first look of a room is its own; its
  * other three shapes (`regionLayouts.ts`) each bring a different place in, so the next outing changes more than walls.
  */
-import type { CampaignRouteId } from '../core/types';
-import { getRouteRoom } from './routeRooms';
-import { floorMark, makeLook, type BreachText, type RoomLook, type ThemeId } from './regionThemes';
+import { floorMark, makeLook, type BreachText, type RoomLook } from './regionThemes';
 
 const ROOMS: Readonly<Record<string, RoomLook>> = {
   // Act 1: from the bunker at the back to the last thing the Pact built
@@ -178,30 +176,4 @@ export function hasOwnRoomLook(sectorId: string): boolean {
 /** What got into the room in each of its shapes. Shape 0 is the room as it was built. */
 export function getRoomBreach(sectorId: string, shape: number): BreachText | null {
   return BREACHES[sectorId]?.[shape - 1] ?? null;
-}
-
-/** What the war of each route leaves wherever it passes, in order of preference. */
-const ROUTE_PLACES: Readonly<Record<CampaignRouteId, readonly [ThemeId, ThemeId, ThemeId]>> = {
-  la_linea: ['vanguard', 'bastion', 'hospital'],
-  la_orilla: ['port', 'civil', 'house'],
-  el_umbral: ['ancient', 'aqueduct', 'hospital'],
-};
-
-/**
- * What got into the room for whoever goes with somebody: the place of their route, where the breach of that shape was.
- * A room that is already that place, or that has already seen it, takes the next one. The room of the route is whole.
- */
-export function getRouteBreach(sectorId: string, shape: number, route: CampaignRouteId): BreachText | null {
-  if (getRouteRoom(sectorId)) return null;
-  const known = BREACHES[sectorId];
-  if (!known) return null;
-  const [, side, percent] = (known[shape - 1] ?? known[0]).split(':');
-  const own = getRoomLook(sectorId);
-  const options = ROUTE_PLACES[route].filter((id) => {
-    const theme = makeLook(id, 'cross');
-    return theme.face !== own.face && theme.cover !== own.cover;
-  });
-  // Neighbours do not all bring the first one: that would be another way of being always the same.
-  const pick = options[shape % 2 === 0 ? 0 : 1] ?? options[0];
-  return `${pick}:${side}:${percent}` as BreachText;
 }
