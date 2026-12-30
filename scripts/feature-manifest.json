@@ -576,6 +576,15 @@
     { "feature": "act_trails", "file": "src/systems/roomTrail.ts", "symbol": "planTrailSpot" },
     { "feature": "route_room_scenes", "file": "src/systems/story/roomBeats.ts", "symbol": "ROOM_BEATS" },
     { "feature": "route_traces_in_rooms", "file": "src/renderer/regionArt/roomTraces.ts", "symbol": "planRoomTraces" },
-    { "feature": "room_life", "file": "src/renderer/layers/roomLifeLayer.ts", "symbol": "appendRoomLifeYSortItems" }
+    { "feature": "room_life", "file": "src/renderer/layers/roomLifeLayer.ts", "symbol": "appendRoomLifeYSortItems" },
+    { "feature": "radio_voices", "file": "src/systems/radioVoices.ts", "symbol": "tickRadioVoices" },
+    { "feature": "radio_dial", "file": "src/systems/radioDial.ts", "symbol": "stepRadioDial" },
+    { "feature": "radio_dial_input", "file": "src/core/controller/controllerRadioDial.ts", "symbol": "stepRadioDialInput" },
+    { "feature": "radio_dial_sound", "file": "src/engine/audio/sfxRadioDial.ts", "symbol": "playDialCue" },
+    { "feature": "radio_dial_layer", "file": "src/renderer/layers/radioDialLayer.ts", "symbol": "drawRadioDial" },
+    { "feature": "radio_callers", "file": "src/renderer/layers/callerLayer.ts", "symbol": "appendCallerYSortItems" },
+    { "feature": "radio_arrivals", "file": "src/systems/story/voiceBeats.ts", "symbol": "VOICE_BEATS" },
+    { "feature": "radio_ledger", "file": "src/core/narrative/voiceLedger.ts", "symbol": "sanitizeVoiceLedger" },
+    { "feature": "listening_table", "file": "src/systems/listeningTable.ts", "symbol": "visitListeningTable" }
   ]
 }

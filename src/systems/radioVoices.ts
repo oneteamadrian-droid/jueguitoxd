@@ -131,8 +131,8 @@ export function planVoiceSpot(sector: WorldSectorIR): Vec2 | null {
   const regionId = ACT_REGION_IDS.find((id) => getWorldRegionById(id)?.sectorById[sector.id]);
   const trace = regionId ? planBossTrace(regionId, sector) : null;
   const rng = new SeededRng(`${sector.layoutKey ?? 'mapa'}:voz:${sector.id}`);
-  const taken = [...toldThings(sector), ...(wounded ? [wounded] : []), ...(trace ? [trace] : [])];
-  const spot = placeStoryMarker(sector, { fx: 0.3 + rng.next() * 0.4, fy: 0.35 + rng.next() * 0.35 }, taken);
+  const taken = [...toldThings(sector), ...(wounded ? [wounded] : []), ...(trace ? [trace] : []), ...sector.lights];
+  const spot = placeStoryMarker(sector, { fx: 0.3 + rng.next() * 0.4, fy: 0.35 + rng.next() * 0.35, wide: true }, taken);
   spots.set(sector, spot);
   return spot;
 }
@@ -172,6 +172,12 @@ function pickDead(act: number, ledger: VoiceLedger): RadioVoice | null {
     .filter((v) => ledger.people[v.id]?.fate === 'lost' && ledger.outings - (ledger.people[v.id]?.lostAt ?? 0) >= RULES.outingsToReturn)
     .sort((a, b) => (ledger.people[a.id]?.lostAt ?? 0) - (ledger.people[b.id]?.lostAt ?? 0));
   return back[0] ?? DEAD_VOICES.find((v) => v.act === act && ledger.people[v.id]?.fate !== 'rested') ?? null;
+}
+
+/** Who would be on the air in an act if somebody went there now. */
+export function whoCalls(act: number): { readonly living: RadioVoice | null; readonly dead: RadioVoice | null } {
+  const ledger = getVoiceLedger();
+  return { living: pickLiving(act, ledger), dead: pickDead(act, ledger) };
 }
 
 /** Whoever was heard before and is still waiting gets worse with each outing. Returns who did not last. */

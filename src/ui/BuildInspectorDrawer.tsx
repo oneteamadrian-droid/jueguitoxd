@@ -440,6 +440,7 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
                     <span><strong className="text-[#e5dfd2]">E</strong> Interactuar</span>
                     <span><strong className="text-[#e5dfd2]">TAB</strong> Build/RPG/Hab</span>
                     <span><strong className="text-[#c9973e]">M</strong> Mapa Ruta</span>
+                    <span><strong className="text-[#e5dfd2]">T</strong> Radio (mantén)</span>
                   </div>
                 </div>
               </section>

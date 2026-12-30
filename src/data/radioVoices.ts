@@ -336,6 +336,7 @@ export const RADIO_TEXTS = {
 
 /** The listening table of Amarra, with nobody new to hear. */
 export const LISTENING_TABLE_TEXTS = {
+  title: 'Mesa de escucha',
   empty: ['Tres pares de auriculares y una silla vacía. Se oye mar, o algo que suena igual.', 'Alguien ha dejado escrito: «Mantengan la radio en alto y giren despacio».'],
   hears: (who: string, act: string) => `${who} se aprieta el casco. «Hay alguien en ${act}. Y coge aire.»`,
   hearsOnlyDead: (who: string, act: string) => `${who} se quita el casco. «En ${act} llaman. No me gusta cómo no respira.»`,

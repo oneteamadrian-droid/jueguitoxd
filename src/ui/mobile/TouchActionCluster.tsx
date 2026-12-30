@@ -11,6 +11,8 @@ export interface TouchUtilityClusterProps {
   onCycleWeapon: () => void;
   onToggleBuildDrawer?: () => void;
   onPause?: () => void;
+  /** The radio of Tres: a tap is two knocks, held is the dial. */
+  onRadioHold?: (held: boolean) => void;
 }
 
 /**
@@ -25,6 +27,7 @@ export const TouchUtilityCluster: React.FC<TouchUtilityClusterProps> = React.mem
   onCycleWeapon,
   onToggleBuildDrawer,
   onPause,
+  onRadioHold,
 }) => {
   const currentWeaponMeta = WEAPON_META_MAP[activeWeapon];
   const btnSize = metrics.utilityButtonPx;
@@ -81,6 +84,28 @@ export const TouchUtilityCluster: React.FC<TouchUtilityClusterProps> = React.mem
               +{pendingBuildPoints}
             </span>
           )}
+        </button>
+      )}
+
+      {onRadioHold && (
+        <button
+          type="button"
+          data-testid="touch-radio-button"
+          aria-label="Radio: dos golpes; mantener para buscar voces"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            e.currentTarget.setPointerCapture(e.pointerId);
+            onRadioHold(true);
+          }}
+          onPointerUp={() => onRadioHold(false)}
+          onPointerCancel={() => onRadioHold(false)}
+          style={{ width: btnSize, height: btnSize, touchAction: 'none' }}
+          className="y2k-cut-sm flex items-center justify-center border border-[#5a5f6b]/85 bg-[#0a0b0e]/64 active:bg-[#1a1d26] active:scale-95 text-[#e5dfd2] transition-transform duration-75 cursor-pointer"
+        >
+          <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M9 9 7 2M7 9h10v13H7zM10 13h4M10 16h4" />
+          </svg>
         </button>
       )}
 

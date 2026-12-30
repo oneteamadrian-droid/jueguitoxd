@@ -160,7 +160,7 @@ export function interactHubStation(
     emitNotice(state, { kind: 'hub_station', station });
     return station;
   }
-  if (station === 'infirmary' || station === 'brun_desk' || station === 'square_kids') {
+  if (station === 'infirmary' || station === 'brun_desk' || station === 'square_kids' || station === 'listening_table') {
     const res = interactAmarraLivingStationAction(ctrl, state, station);
     return res ? station : null;
   }
@@ -208,7 +208,7 @@ export function getReyesNotebookPageCountAction(): number {
   return countLoosePages(getNarrativeMemory());
 }
 
-/** Interacts with a grounded living Amarra station (`infirmary`, `brun_desk`, `square_kids`). */
+/** Interacts with a grounded living Amarra station (`infirmary`, `brun_desk`, `square_kids`, `listening_table`). */
 export function interactAmarraLivingStationAction(
   ctrl: GameController,
   state: ControllerState,
@@ -232,6 +232,7 @@ export function interactAmarraLivingStationAction(
 
   if (stationId === 'brun_desk') ctrl.audio.playPageTurn();
   else if (stationId === 'square_kids') ctrl.audio.playPickup();
+  else if (stationId === 'listening_table') ctrl.audio.playRadioKnock('live');
   else if (result.bed7Triggered) {
     ctrl.audio.playEchoPlatePickup();
     launchBed7SceneIfTriggered(ctrl, state, result);

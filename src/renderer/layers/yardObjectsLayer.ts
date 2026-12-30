@@ -3,11 +3,13 @@
  * munitions yard the wagon with its levers and the crane. Everything joins the depth queue. Ground and walls are baked
  * apart (`regionArt/yardBake.ts`).
  */
+import type { Vec2 } from '../../core/types';
 import type { World } from '../../core/World';
 import { REGION_CELL, type WorldRegionRuntimeState, type WorldSectorIR } from '../../core/worldRegion/worldRegionTypes';
 import type { CoverSet, WallDecorKind } from '../../data/regionThemes';
 import type { RoomTraceKind } from '../../data/roomTraces';
 import { REGION_YARDS, type YardDef } from '../../data/regionYards';
+import { getSignalHere, planVoiceSpot } from '../../systems/radioVoices';
 import { getWagonBox, getWagonLoad } from '../../systems/regionWagon';
 import { getRegionCoverHp } from '../../systems/worldRegionCollision';
 import { drawAnchoredShadow, SORT_SUBLAYER, type YSortableItem } from '../depth/depth25DMetrics';
@@ -21,6 +23,7 @@ import { materialsAt, resolveRoomLook } from '../regionArt/roomLook';
 import { planLitter, planWallDecor, type PlacedDecor, type PlacedLitter } from '../regionArt/roomPlan';
 import { planRoomTraces, type PlacedTrace } from '../regionArt/roomTraces';
 import { appendBossTraceYSortItems } from './bossTraceLayer';
+import { appendCallerYSortItems } from './callerLayer';
 import { appendFollowerYSortItems } from './followerLayer';
 import { appendInterludeYSortItems } from './interludeLayer';
 import { appendInfectionYSortItems } from './infectionLayer';
@@ -40,13 +43,15 @@ let dressing: Dressing | null = null;
 const STANDING_TRACES: ReadonlySet<RoomTraceKind> = new Set(['helmet_rifle', 'ammo_nest', 'field_radio', 'name_wall']);
 
 /** Worked out once per room and outing. */
-function getDressing(sector: WorldSectorIR): Dressing {
-  const key = `${sector.id}:${sector.layoutKey ?? ''}`;
+function getDressing(sector: WorldSectorIR, caller: Vec2 | null): Dressing {
+  const key = `${sector.id}:${sector.layoutKey ?? ''}:${caller ? 'v' : ''}`;
   if (dressing?.key === key) return dressing;
   const look = resolveRoomLook(sector);
   const yard = REGION_YARDS[sector.id];
-  const traces = planRoomTraces(sector);
-  const litter = yard?.litter ?? planLitter(sector, look).filter((l) => traces.every((t) => Math.hypot(t.x - l.x, t.y - l.y) > 96));
+  // Whoever calls from here has the place for themselves.
+  const free = (p: Vec2): boolean => !caller || Math.hypot(p.x - caller.x, p.y - caller.y) > 130;
+  const traces = planRoomTraces(sector).filter(free);
+  const litter = yard?.litter ?? planLitter(sector, look).filter((l) => free(l) && traces.every((t) => Math.hypot(t.x - l.x, t.y - l.y) > 96));
   dressing = { key, decor: yard?.wallDecor ?? planWallDecor(sector, look), litter, traces };
   return dressing;
 }
@@ -165,7 +170,7 @@ function appendCrane(queue: YSortableItem[], world: World, sector: WorldSectorIR
 }
 
 export function appendYardYSortItems(queue: YSortableItem[], world: World, sector: WorldSectorIR, state: WorldRegionRuntimeState, clock: number): void {
-  const { decor, litter, traces } = getDressing(sector);
+  const { decor, litter, traces } = getDressing(sector, getSignalHere(world) ? planVoiceSpot(sector) : null);
   const ts = sector.tileSize;
   decor.forEach((d, i) => {
     if (d.kind === 'sign') return;
@@ -190,6 +195,7 @@ export function appendYardYSortItems(queue: YSortableItem[], world: World, secto
   appendInterludeYSortItems(queue, world, sector, state, clock);
   appendRoomMachineYSortItems(queue, world, clock);
   appendTrailYSortItems(queue, sector, state);
+  appendCallerYSortItems(queue, world, sector, clock);
   const yard = REGION_YARDS[sector.id];
   if (!yard) return;
   appendWagon(queue, sector, state, yard);

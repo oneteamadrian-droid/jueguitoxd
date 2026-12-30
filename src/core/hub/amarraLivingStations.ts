@@ -1,5 +1,5 @@
 /**
- * Grounded physical Amarra living stations (`infirmary`, `brun_desk`, `square_kids`)
+ * Grounded physical Amarra living stations (`infirmary`, `brun_desk`, `square_kids`, `listening_table`)
  * and structural integration hooks for `amarraLivingHub.ts` & `campaignRoutes.ts`.
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
@@ -9,7 +9,7 @@ import type { World } from '../World';
 import type { HubStationDef } from './cityHubState';
 import { getSixthBedLines, resolveAmarraFall } from './hubVisitor';
 
-export type AmarraLivingStationId = 'infirmary' | 'brun_desk' | 'square_kids';
+export type AmarraLivingStationId = 'infirmary' | 'brun_desk' | 'square_kids' | 'listening_table';
 export type AmarraRouteId = 'la_linea' | 'la_orilla' | 'el_umbral';
 export type AmarraBrunDeskMode = 'absent' | 'desk' | 'sealed_crate';
 
@@ -39,6 +39,7 @@ export interface AmarraLivingHubHooks {
   readonly interactBed7?: (world: World) => AmarraStationInteractionResult | null;
   readonly interactBrunDesk?: (world: World) => AmarraStationInteractionResult | null;
   readonly interactSquareKids?: (world: World) => AmarraStationInteractionResult | null;
+  readonly interactListeningTable?: (world: World) => AmarraStationInteractionResult;
   readonly selectCampaignRoute?: (routeId: AmarraRouteId) => { ok: boolean; reason?: string };
   readonly getActiveCampaignRoute?: (memory: NarrativeMemory) => AmarraRouteId | null;
 }
@@ -91,10 +92,25 @@ export const SQUARE_KIDS_STATION: HubStationDef = {
   interactRadius: 84,
 };
 
+/** Three sets that take in every channel, and whoever was brought back from the air (`systems/listeningTable.ts`). */
+export const LISTENING_TABLE_STATION: HubStationDef = {
+  id: 'listening_table',
+  name: 'Mesa de escucha',
+  shortLabel: 'ESCUCHA',
+  actionHint: 'Ponerse unos auriculares',
+  glyph: '≈',
+  accentColor: ACT1_LAMP_AMBER_HEX,
+  x: 566,
+  y: 446,
+  radius: 0,
+  interactRadius: 86,
+};
+
 export const AMARRA_LIVING_STATIONS: readonly HubStationDef[] = [
   INFIRMARY_STATION,
   BRUN_DESK_STATION,
   SQUARE_KIDS_STATION,
+  LISTENING_TABLE_STATION,
 ];
 
 let registeredHooks: AmarraLivingHubHooks = {};
@@ -162,6 +178,7 @@ export function evaluateAmarraLivingSpots(
     livingStations.push(INFIRMARY_STATION);
     if (brunState === 'desk') livingStations.push(BRUN_DESK_STATION);
     if (kidsSquareActive) livingStations.push(SQUARE_KIDS_STATION);
+    livingStations.push(LISTENING_TABLE_STATION);
   }
 
   return { bed7Active, brunState, kidsSquareActive, activeRouteId, livingStations };
@@ -208,6 +225,8 @@ export function resolveAmarraStationInteraction(
       lines: ['Brun empuja la hoja de suministros sobre la madera: una firma y el depósito sigue andando.'],
     };
   }
+
+  if (stationId === 'listening_table') return registeredHooks.interactListeningTable?.(world) ?? null;
 
   const fromHook = registeredHooks.interactSquareKids?.(world);
   if (fromHook) return fromHook;

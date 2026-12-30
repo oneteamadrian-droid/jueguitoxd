@@ -8,10 +8,11 @@ import { applyRunSuspendSave, captureRunSuspendSave } from '../core/save/runSave
 import { getNarrativeMemory, updateNarrativeMemory } from '../core/save/worldSaveStore';
 import { hasRegionMark } from '../core/worldRegion/regionMarks';
 import type { CampaignActId } from '../data/campaignActs';
-import { DEAD_VOICES, LIVING_VOICES, RADIO_TEXTS, RADIO_VOICES, RADIO_VOICE_MAP, type VoiceId } from '../data/radioVoices';
+import { DEAD_VOICES, LISTENING_TABLE_TEXTS, LIVING_VOICES, RADIO_TEXTS, RADIO_VOICES, RADIO_VOICE_MAP, type VoiceId } from '../data/radioVoices';
 import { VOICE_FREE_ROOMS, VOICE_REGIONS, VOICE_RULES } from '../data/radioVoiceRules';
 import { ensureCrucibleState } from './crucibleRuntime';
 import { getRoomInfection, restedRoomMark } from './infectionState';
+import { getListeners, visitListeningTable } from './listeningTable';
 import { getPlayerMedkitState } from './medkitSystem';
 import {
   answerVoice, fightsLeft, getSignalHere, getVoiceLedger, getVoiceSignals, hearVoice, isLate, isOnAir, planVoiceSpot,
@@ -275,3 +276,23 @@ test('the texts: what the living say is never the same twice, the dead only repe
   for (const v of DEAD_VOICES) assert.equal((RADIO_VOICE_MAP[v.toldBy] as { act: number }).act, v.act);
   assert.equal(RADIO_VOICE_MAP.adela.pitchHz, RADIO_VOICE_MAP.elisa.pitchHz);
 });
+
+test('at the listening table each one tells once what they remember, and then says who is on the air', () => withFreshSaves(() => {
+  withLedger({});
+  assert.deepEqual(visitListeningTable(1).lines, LISTENING_TABLE_TEXTS.empty);
+  withLedger({ people: { lorenzo: { fate: 'saved' }, adela: { fate: 'saved' } } });
+  assert.deepEqual(getListeners().map((v) => v.id), ['lorenzo', 'adela']);
+  assert.deepEqual(visitListeningTable(1), { title: 'Lorenzo Abril', lines: [RADIO_VOICE_MAP.luna.kind === 'dead' ? RADIO_VOICE_MAP.luna.told : ''] });
+  assert.equal(visitListeningTable(1).title, 'Adela Roca');
+  assert.deepEqual(getVoiceLedger().told, ['luna', 'elisa']);
+  const seen = new Set<string>();
+  for (let i = 0; i < 8; i++) {
+    const { lines } = visitListeningTable(1);
+    assert.equal(lines.length, 2);
+    assert.ok(lines[1].includes('el Bastión') && lines[1].includes('coge aire'), lines[1]);
+    seen.add(lines[0]);
+  }
+  assert.equal(seen.size, 8, 'three things about home and one about whoever they knew, for two people');
+  withLedger({ people: { ...getVoiceLedger().people, sabina: { fate: 'rested' }, luna: { fate: 'rested' } } });
+  assert.ok(!visitListeningTable(1).lines.some((l) => l.includes('coge aire')));
+}));
