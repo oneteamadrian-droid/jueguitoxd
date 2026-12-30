@@ -40,7 +40,8 @@ import type {
   PeakMomentVisualEvent,
   WorldRegionVisualState,
 } from '../rendererContract';
-import { drawBiomeTraps, drawFloorDecals } from './arenaFloorLayer';
+import { drawFloorDecals } from './arenaFloorLayer';
+import { drawBiomeTraps } from './biomeTrapsLayer';
 import { drawArenaFloorProps } from './arenaFloorPropsLayer';
 import { drawCityHubWorld } from './cityHubLayer';
 import { drawClassPlayerOverlays, drawClassSkillZones, drawEnemyClassStatuses } from './classSkillsLayer';

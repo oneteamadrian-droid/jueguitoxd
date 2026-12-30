@@ -20,10 +20,18 @@ import { facingAngle } from './bakedBody';
 import { compactActorY, FOOT_RATIO } from './compactActor';
 import { drawEnemyBody, enemyTopPx, liveVolume } from './enemyBodies';
 import { drawFigure, FIGURE_CELL, figureTopPx, PART_CELL, type Figure, type FigureDraw } from './figureBodies';
+import * as AMARRA_PROPS from '../figures/props/amarraProps';
+import * as ARENA_PROPS from '../figures/props/arenaProps';
 import * as CAMP_PROPS from '../figures/props/campProps';
+import { COVERS } from '../figures/props/coverProps';
 import { GATE } from '../figures/props/gateProps';
+import { MAST } from '../figures/props/hubProps';
+import { LAMPS } from '../figures/props/lampProps';
+import { COVER_REMAINS, LITTER } from '../figures/props/litterProps';
 import * as MACHINE_PROPS from '../figures/props/machineProps';
 import type { PropLook } from '../figures/props/propKit';
+import { TRAPS } from '../figures/props/trapProps';
+import { WALL_DECOR } from '../figures/props/wallProps';
 import * as YARD_PROPS from '../figures/props/yardProps';
 
 const PAGE = { width: 400, height: 400 };
@@ -286,6 +294,27 @@ test('no picture of any figure reaches the edge of its bake cell, so nothing is 
   const { COVER_STACK, ...yard } = YARD_PROPS;
   for (const figure of Object.values(yard)) all(figure, null);
   for (const variant of [0, 1, 2]) for (const cracked of [false, true]) all(COVER_STACK, { variant, cracked });
+  for (const place of Object.keys(COVERS) as (keyof typeof COVERS)[]) {
+    for (const variant of [0, 1, 2]) for (const cracked of [false, true]) all(COVERS[place], { variant, cracked });
+    for (const lamp of Object.values(LAMPS[place])) all(lamp, { used: false });
+    all(ARENA_PROPS.SUPPORT_REMAINS, { place });
+    for (const on of [false, true]) {
+      all(ARENA_PROPS.SUPPORT, { place, worn: on ? 2 : 0 });
+      all(ARENA_PROPS.CHARGE, { place, ready: on });
+      all(ARENA_PROPS.BARRICADE, { place, wide: on });
+    }
+  }
+  for (const heading of ['n', 's', 'w', 'e'] as const) for (const ready of [false, true]) all(ARENA_PROPS.CONDUIT, { heading, ready });
+  for (const figure of [...Object.values(LITTER), ...Object.values(COVER_REMAINS), ...Object.values(WALL_DECOR)]) all(figure, null);
+  for (const figure of Object.values(TRAPS)) for (const phase of ['rest', 'warn', 'live'] as const) all(figure, { phase });
+  // Amarra
+  all(MAST, { used: false });
+  all(AMARRA_PROPS.NOTICE_BOARD, { taken: 4, due: true });
+  all(AMARRA_PROPS.NAME_WALL, { slots: 'rk-rk-rk' });
+  for (const figure of [AMARRA_PROPS.CHART_TABLE, AMARRA_PROPS.LOCKERS, AMARRA_PROPS.TROPHY]) all(figure, null);
+  for (const mode of ['normal', 'armored', 'boss'] as const) all(AMARRA_PROPS.DUMMY, { mode });
+  for (const warm of [false, true]) all(AMARRA_PROPS.COT, { warm });
+  for (const washing of ['fresh', 'left'] as const) all(AMARRA_PROPS.SHIP_HOUSE, { lit: true, washing });
   assert.ok(pictures > 1000, `${pictures} pictures`);
   assert.equal(BRUN.kind, 'friendly');
   assert.equal(STOREROOM.kind, 'prop');

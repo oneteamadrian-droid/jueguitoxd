@@ -65,6 +65,13 @@ function createMock2DRecorder(): Mock2DRecorder {
     setLineDash: noop,
     fillText: noop,
     setTransform: noop,
+    translate: noop,
+    rotate: noop,
+    scale: noop,
+    quadraticCurveTo: noop,
+    bezierCurveTo: noop,
+    roundRect: noop,
+    arcTo: noop,
     fillRect() { rec.fillRects += 1; },
     drawImage() { rec.drawImages += 1; },
     createLinearGradient: () => grad,
@@ -126,7 +133,7 @@ test('computeWorldRegionCacheKey is deterministic across static frames and inval
   assert.notEqual(kPalette, k1, 'Changing palette must change key');
 });
 
-test('getOrBakeWorldRegionSector caches static frames, rebakes into fresh canvas on mutation, and resets cleanly', () => {
+test('getOrBakeWorldRegionSector keeps one canvas while only the cover changes, bakes a fresh one when a wall opens, and resets cleanly', () => {
   clearWorldRegionTileCache();
   const world = new World(new EventBus<GameEvents>(3), 'REGION-CACHE-TEST');
   assert.ok(enterWorldRegion(world));
@@ -165,16 +172,10 @@ test('getOrBakeWorldRegionSector caches static frames, rebakes into fresh canvas
   }
   assert.ok(coverCol >= 0, 'Active WorldRegion sector should have at least one COVER cell');
   assert.equal(damageRegionCoverAtCell(world, coverCol, coverRow, false), 'cracked');
-  const bakedCracked = getOrBakeWorldRegionSector(region.regionId, sector, state, palette0, factory.make);
-  assert.ok(bakedCracked);
-  assert.notStrictEqual(bakedCracked.canvas, baked1.canvas, 'Rebake must allocate a fresh canvas for GpuTextures');
-  assert.equal(factory.created, 2);
-
+  assert.strictEqual(getOrBakeWorldRegionSector(region.regionId, sector, state, palette0, factory.make), baked1, 'Cover is drawn apart: the ground stays');
   assert.equal(damageRegionCoverAtCell(world, coverCol, coverRow, false), 'broken');
-  const bakedBroken = getOrBakeWorldRegionSector(region.regionId, sector, state, palette0, factory.make);
-  assert.ok(bakedBroken);
-  assert.notStrictEqual(bakedBroken.canvas, bakedCracked.canvas);
-  assert.equal(factory.created, 3);
+  assert.strictEqual(getOrBakeWorldRegionSector(region.regionId, sector, state, palette0, factory.make), baked1);
+  assert.equal(factory.created, 1);
 
   // Hit a SECRET_WALL cell if present in the sector (or simulate secret wall hit on state)
   let secretCol = -1;
@@ -197,13 +198,13 @@ test('getOrBakeWorldRegionSector caches static frames, rebakes into fresh canvas
   const keyAfterSecret = buildWorldRegionCacheKeyForSector(region.regionId, sector, state, palette0);
   assert.notEqual(keyAfterSecret, keyBeforeSecret);
   const bakedSecret = getOrBakeWorldRegionSector(region.regionId, sector, state, palette0, factory.make);
-  assert.ok(bakedSecret && bakedSecret.canvas !== bakedBroken.canvas);
-  assert.equal(factory.created, 4);
+  assert.ok(bakedSecret && bakedSecret.canvas !== baked1.canvas, 'A fresh canvas for GpuTextures');
+  assert.equal(factory.created, 2);
 
   // Palette change triggers rebake
   const bakedPalette = getOrBakeWorldRegionSector(region.regionId, sector, state, palette1, factory.make);
   assert.ok(bakedPalette && bakedPalette.canvas !== bakedSecret.canvas);
-  assert.equal(factory.created, 5);
+  assert.equal(factory.created, 3);
 
   // Surface shimmer draws cleanly on mock 2D context
   const shimmerRec = createMock2DRecorder();
