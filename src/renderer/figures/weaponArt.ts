@@ -1,7 +1,7 @@
 /** A weapon as it is right now: its own body, the parts of the bench, what the forge added and what it has killed. */
 import type { WeaponId } from '../../core/types';
 import { NOTCH_RULES, type HeroKit } from '../../data/heroKit';
-import { FIGURE_HEX } from '../../data/visualPalette';
+import { FIGURE_HEX, PROP_HEX } from '../../data/visualPalette';
 import { Pen, type PenStyle } from './figureKit';
 import { GUN_ART, type WeaponArt } from './weaponArtGuns';
 import { MELEE_ART } from './weaponArtMelee';
@@ -98,8 +98,9 @@ function paintNotches(pen: Pen, count: number, [x, y]: readonly [number, number]
     const group = Math.floor(i / 5) * 6.4;
     const n = i % 5;
     const left = x - 5 + group;
-    if (n === 4) pen.line(FIGURE_HEX.nameRim, 0.9, [left - 1, y + 1.4, left + 4.8, y - 1.4]);
-    else pen.line(FIGURE_HEX.nameRim, 0.8, [left + n * 1.3, y - 1.7, left + n * 1.3, y + 1.7], 0.95);
+    const cut = n === 4 ? [left - 1, y + 1.4, left + 4.8, y - 1.4] : [left + n * 1.3, y - 1.7, left + n * 1.3, y + 1.7];
+    pen.line(FIGURE_HEX.ink, 1.5, cut, 0.7);
+    pen.line(PROP_HEX.linen, 0.7, cut, 0.95);
   }
 }
 
@@ -111,7 +112,11 @@ export function paintWeapon(pen: Pen, weaponId: WeaponId, state: WeaponState = {
     paintMagazine(pen, mounts.magazine, art.magazine);
   }
   art.paint(pen, turn);
-  if (mounts) paintMuzzle(pen, mounts.muzzle, art.muzzle);
+  if (mounts) {
+    // A launcher vents at the back: the blade goes in front, and what tames the shot goes behind.
+    if (art.vent && mounts.muzzle !== 'bayonet') pen.at(art.vent[0], art.vent[1], Math.PI, () => paintMuzzle(pen, mounts.muzzle, [0, 0]));
+    else paintMuzzle(pen, mounts.muzzle, art.muzzle);
+  }
   paintForge(pen, state.forge ?? 0, art);
   paintNotches(pen, state.notches ?? 0, art.butt);
 }

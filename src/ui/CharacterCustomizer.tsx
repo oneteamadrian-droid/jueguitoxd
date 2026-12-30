@@ -191,15 +191,15 @@ export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({ appear
           </div>
         </div>
 
-        <div className="flex-1 min-h-0 grid grid-cols-[132px_1fr] md:grid-cols-[300px_1fr] gap-3">
-          <div className="flex flex-col gap-2 min-w-0">
+        <div className="flex-1 min-h-0 grid grid-cols-1 grid-rows-[auto_minmax(0,1fr)] md:grid-rows-1 md:grid-cols-[300px_1fr] [@media(max-height:500px)]:!grid-rows-1 [@media(max-height:500px)]:!grid-cols-[150px_1fr] gap-3">
+          <div className="flex flex-row md:flex-col [@media(max-height:500px)]:!flex-col items-center md:items-stretch gap-2 min-w-0 min-h-0 overflow-y-auto">
             <div className="hidden md:block landscape-short-hide">
               <HeroPreviewCanvas appearance={appearance} classId={classId} weapon={weapon} bare={!armed} facing={turned ? BACK : FRONT} width={300} height={380} />
             </div>
-            <div className="md:hidden">
+            <div className="md:hidden [@media(max-height:500px)]:!block">
               <HeroPreviewCanvas appearance={appearance} classId={classId} weapon={weapon} bare={!armed} facing={turned ? BACK : FRONT} width={132} height={168} />
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+            <div className="flex-1 md:flex-none w-full grid grid-cols-1 md:grid-cols-2 [@media(max-height:500px)]:!grid-cols-1 gap-1.5">
               <button type="button" data-testid="turn-preview-button" onClick={() => setTurned(!turned)} className="y2k-btn-ghost min-h-[44px] text-sm font-bold cursor-pointer">
                 {turned ? 'De frente' : 'De espaldas'}
               </button>
@@ -218,7 +218,7 @@ export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({ appear
           </div>
 
           <div className="flex flex-col gap-2 min-h-0 min-w-0">
-            <div className="flex gap-1.5 overflow-x-auto shrink-0 pb-1" role="tablist" aria-label="Capas">
+            <div className="flex gap-1.5 overflow-x-auto shrink-0 pb-1 pr-8 [mask-image:linear-gradient(90deg,#000_calc(100%-32px),transparent)]" role="tablist" aria-label="Capas">
               {TABS.map((entry) => (
                 <button
                   key={entry.id}

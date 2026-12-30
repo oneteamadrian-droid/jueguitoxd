@@ -212,5 +212,9 @@ const BELTS: Record<BeltPiece, (pen: Pen, k: HeroStuff, sway: number) => void> =
 
 export function heroBelt(pen: Pen, m: Motion, k: HeroStuff): void {
   pen.strap(FIGURE_HEX.leather, 3.6, [-11, -18, 11, -18]);
-  BELTS[k.kit.belt](pen, k, m.breath * 0.6 + Math.sin(m.step) * 3 * m.stride);
+  // Big enough to come out from under the arm and the weapon.
+  pen.at(-9, -17, 0, () => {
+    pen.ctx.scale(1.4, 1.4);
+    pen.at(9, 17, 0, () => BELTS[k.kit.belt](pen, k, m.breath * 0.6 + Math.sin(m.step) * 3 * m.stride));
+  });
 }

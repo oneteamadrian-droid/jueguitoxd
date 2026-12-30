@@ -7,6 +7,8 @@ import { block, BORE, GLOW, grip, ring, row, stock, STUFF as S, tube } from './w
 /** Where the parts of the bench are fitted: end of the barrel, under it, magazine and flat of the stock. */
 export interface WeaponArt {
   readonly muzzle: readonly [number, number];
+  /** Rear mouth of a launcher. */
+  readonly vent?: readonly [number, number];
   readonly under: readonly [number, number];
   readonly magazine: readonly [number, number];
   readonly butt: readonly [number, number];
@@ -325,7 +327,7 @@ export const GUN_ART = {
   shotgun: art(trenchShotgun, [35, 0], [30, 5.4], [12, 5]),
   sniper: art(railRifle, [45, 0], [32, 4], [11, 4], [-7, 2.6]),
   plasma: art(weldingArc, [36, 0], [18, 5], [9, 4], [3, -2.4]),
-  rocket: art(slagLauncher, [40, 0], [22, 5.6], [15, 5], [-2, -3]),
+  rocket: { ...art(slagLauncher, [27, 3.4], [22, 5.6], [15, 5], [-1, -3]), vent: [-9, 0] },
   stinger: art(boneHarpoon, [40, 0], [21, 5], [14, 6]),
   sawblade: art(sawThrower, [38, 0], [16, 3], [8, 5], [5, 2.8]),
   flamethrower: art(slagTongue, [38, -1], [27, 5], [10, 9], [5, -2.2]),

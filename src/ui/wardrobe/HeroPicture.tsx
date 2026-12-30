@@ -112,7 +112,7 @@ export const HeroTile: React.FC<HeroTileProps> = ({ appearance, classId = 'iron_
     // The key says everything that changes the picture.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [key]);
-  return <canvas ref={ref} style={{ width, height, maxWidth: '100%' }} className="block mx-auto pointer-events-none" aria-hidden="true" />;
+  return <canvas ref={ref} style={{ width, aspectRatio: `${width} / ${height}`, maxWidth: '100%' }} className="block mx-auto pointer-events-none" aria-hidden="true" />;
 };
 
 interface HeroPreviewCanvasProps {

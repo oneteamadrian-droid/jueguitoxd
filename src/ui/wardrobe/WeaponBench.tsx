@@ -34,7 +34,7 @@ const WeaponPicture: React.FC<{ weapon: WeaponId; mounts: Mounts; width: number 
     ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height / 2);
     paintWeaponAlone(ctx, weapon, { mounts: { muzzle, under, magazine } });
   }, [weapon, muzzle, under, magazine, width, height]);
-  return <canvas ref={ref} style={{ width, height, maxWidth: '100%' }} className="block mx-auto pointer-events-none" aria-hidden="true" />;
+  return <canvas ref={ref} style={{ width, aspectRatio: `${width} / ${height}`, maxWidth: '100%' }} className="block mx-auto pointer-events-none" aria-hidden="true" />;
 };
 
 interface WeaponBenchProps {

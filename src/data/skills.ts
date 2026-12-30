@@ -79,7 +79,7 @@ export interface SkillNodeDef {
 }
 
 const STALKER_SKILL_NODES: readonly SkillNodeDef[] = [
-  // ======================== ACECHADOR DEL ABISMO ========================
+  // ======================== RASTREO (abyss_stalker) ========================
   // Rama 1: Sombra
   {
     id: 'ss_phantom_step',

@@ -94,12 +94,12 @@ function hookedCable(pen: Pen): void {
 const art = (paint: (pen: Pen) => void, reach: number, butt: readonly [number, number]): WeaponArt => ({ paint, butt, muzzle: [reach, 0], under: [18, 3], magazine: [12, 3] });
 
 export const MELEE_ART = {
-  reaper_scythe: art(noiseScythe, 36, [18, 0]),
-  rust_cleaver: art(rustAxe, 37, [15, 0]),
+  reaper_scythe: art(noiseScythe, 36, [0, 0]),
+  rust_cleaver: art(rustAxe, 37, [-1, 0]),
   voltaic_katana: art(wiredSabre, 44, [2, 0]),
-  furnace_hammer: art(furnaceSledge, 36, [14, 0]),
-  cryo_halberd: art(frostHalberd, 50, [13, 0]),
+  furnace_hammer: art(furnaceSledge, 36, [-1, 0]),
+  cryo_halberd: art(frostHalberd, 50, [-1, 0]),
   plague_claws: art(pitClaws, 34, [0, 0]),
-  astral_lance: art(boardingPike, 56, [15, 0]),
+  astral_lance: art(boardingPike, 56, [-1, 0]),
   abyssal_whip: art(hookedCable, 50, [2, 0]),
 } satisfies Partial<Record<WeaponId, WeaponArt>>;

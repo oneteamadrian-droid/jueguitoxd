@@ -1,7 +1,7 @@
 /**
  * Skill Tree Nodes for Classes 4 & 5:
  * - Plague Alchemist (Alquimista de Plaga): 3 branches × 4 nodes = 12 nodes
- * - Chrono Warden (Custodio del Nexo): 3 branches × 4 nodes = 12 nodes
+ * - Chrono Warden (Relojería): 3 branches × 4 nodes = 12 nodes
  * Re-exported unified with the 36 core class nodes from `src/data/skills.ts` (60 total).
  */
 import type { SkillNodeDef } from './skills';
@@ -194,7 +194,7 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     flags: ['keystone_philosopher_stone'],
   },
 
-  // ======================== CUSTODIO DEL NEXO ========================
+  // ======================== RELOJERÍA (chrono_warden) ========================
   // Rama 1: Cronomante
   {
     id: 'cs_time_dilation',

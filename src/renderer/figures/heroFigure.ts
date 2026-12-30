@@ -1,5 +1,6 @@
 /** The hero: a compact line soldier. Big helmet, heavy boots and gloves, no thin limbs, own back view. */
 import { FIGURE_HEX } from '../../data/visualPalette';
+import type { RpgClassId } from '../../data/classes';
 import { WEAPON_META_MAP } from '../../data/weapons';
 import { PART_LONG_CELL, type Figure } from '../atlas/figureBodies';
 import type { Pen, PenStyle } from './figureKit';
@@ -18,6 +19,15 @@ const HERO_HEIGHT = 64;
 export const HERO_GRIP_Y = -21;
 export const HERO_SHOULDER_Y = -34;
 export const HERO_HEAD_Y = -47;
+/** Where the tool of the trade hangs: seen from behind, and from the front, clear of the near arm. */
+const HERO_HIP_Y = -13;
+const HIP_SPOT: Readonly<Record<RpgClassId, readonly [number, number]>> = {
+  iron_vanguard: [-10, -12],
+  sigil_acolyte: [-15, -13],
+  abyss_stalker: [-15, 3],
+  plague_alchemist: [-12, -13],
+  chrono_warden: [-15, 3],
+};
 const WEAPON_SCALE = 1.08;
 const WEAPON_LOOP = { frames: 8, loopSec: (Math.PI * 2) / 14 } as const;
 
@@ -51,7 +61,11 @@ function standing(pen: Pen, m: Motion, look: HeroLook, back: boolean, k: HeroStu
         pen.ctx.scale(1.3, 1.3);
         heroBack(pen, m, k, look.dashing, back);
       });
-      if (!back) pen.at(-8, HERO_SHOULDER_Y - 4, 0, () => heroTradeBack(pen, m, k, look));
+      // On the hip: the shoulders belong to what the player chose to carry.
+      if (!back) {
+        const [x, y] = HIP_SPOT[look.classId];
+        pen.at(x, y, 0, () => heroTradeBack(pen, m, k, look));
+      }
     };
     if (!back) gear();
     armour(pen, m, k, look, back);
@@ -66,10 +80,7 @@ function standing(pen: Pen, m: Motion, look: HeroLook, back: boolean, k: HeroStu
     pen.at(1 + m.lean * 5, HERO_HEAD_Y + m.breath * 0.35 + m.recoil * 1.6, m.recoil * -0.2 + m.hurt * 0.12, () => heroHead(pen, k, back));
     shoulder(-1);
     // Seen from behind, the trade is what is closest to the eye: that is how you know who walks in front of you.
-    if (back) pen.at(4, HERO_SHOULDER_Y + 9, 0, () => {
-      pen.ctx.scale(1.15, 1.15);
-      heroTradeBack(pen, m, k, look);
-    });
+    if (back) pen.at(18, HERO_HIP_Y - 1, 0, () => heroTradeBack(pen, m, k, look));
   })));
 }
 

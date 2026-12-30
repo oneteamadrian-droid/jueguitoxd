@@ -7,6 +7,12 @@ export const PARAPET_TURNS = 8;
 const SHEET_H = 27;
 const SMALL = { width: 80, height: 90, originX: 40, originY: 66 };
 
+/** Tools are yours: they carry the same light contour as the one who left them. */
+const tool: typeof prop = (id, height, glow, body, cell) => ({
+  ...prop(id, height, glow, body, cell),
+  pen: { rim: FIGURE_HEX.heroRim, ink: INK, rimWidth: 1.7, rimShade: 0.3 },
+});
+
 export interface ParapetLook {
   /** Which way the wall runs, in steps of half a turn over `PARAPET_TURNS`. */
   readonly turn: number;
@@ -19,7 +25,7 @@ const PENNANT = material(TRADE_HEX.sigil_acolyte, 'cloth', 0.9);
 const JAW = material(FIGURE_HEX.nameMetal, 'metal', 1);
 
 /** Three sheets of corrugated iron nailed to stakes, with the bags that hold them. */
-export const TOOL_PARAPET = prop<ParapetLook>('tool_parapet', 34, [], (pen, _m, { turn, worn }) => {
+export const TOOL_PARAPET = tool<ParapetLook>('tool_parapet', 34, [], (pen, _m, { turn, worn }) => {
   const a = (turn * Math.PI) / PARAPET_TURNS;
   // Seen from the side the sheets overlap like a folding screen instead of becoming a stick.
   const side = Math.abs(Math.sin(a));
@@ -52,7 +58,7 @@ export const TOOL_PARAPET = prop<ParapetLook>('tool_parapet', 34, [], (pen, _m, 
 }, { width: 150, height: 130, originX: 75, originY: 82 });
 
 /** Box with a whip antenna, a pennant and one valve that blinks. */
-export const TOOL_BEACON = prop<{ readonly on: boolean }>('tool_beacon', 46, [PROP_GLOW_HEX.flame], (pen, _m, { on }) => {
+export const TOOL_BEACON = tool<{ readonly on: boolean }>('tool_beacon', 46, [PROP_GLOW_HEX.flame], (pen, _m, { on }) => {
   for (const x of [-9, 0, 9]) pen.limb(IRON_DARK, [x * 0.3, -14, x, 3 - Math.abs(x) * 0.3], 2.4, 2);
   slab(pen, IRON, -9, -8, 18, 14, 1.6);
   pen.shape(PAPER, [-6.6, -19.6, 0.6, -19.6, 0.6, -12, -6.6, -12], { round: 0.6 });
@@ -65,7 +71,7 @@ export const TOOL_BEACON = prop<{ readonly on: boolean }>('tool_beacon', 46, [PR
 }, SMALL);
 
 /** Leg trap: two toothed jaws, the plate in the middle and its chain. */
-export const TOOL_SNARE = prop<{ readonly armed: boolean }>('tool_snare', 14, [], (pen, _m, { armed }) => {
+export const TOOL_SNARE = tool<{ readonly armed: boolean }>('tool_snare', 14, [], (pen, _m, { armed }) => {
   pen.wire(FIGURE_HEX.noiseSteelDark, 1.8, [12, 2, 19, 6, 25, 3]);
   slab(pen, IRON_DARK, 23, 5, 4, 7, 0.6);
   pen.oval(RUST, 0, 0, 16, 8);
@@ -85,7 +91,7 @@ export const TOOL_SNARE = prop<{ readonly armed: boolean }>('tool_snare', 14, []
 export const CHARGE_HOURS = 12;
 
 /** Brass drum with a dial, and the wires that nobody should touch. `hour` is how much is gone. */
-export const TOOL_CHARGE = prop<{ readonly hour: number }>('tool_charge', 26, [], (pen, _m, { hour }) => {
+export const TOOL_CHARGE = tool<{ readonly hour: number }>('tool_charge', 26, [], (pen, _m, { hour }) => {
   for (const x of [-9, 9]) pen.limb(IRON_DARK, [x * 0.8, -4, x * 1.3, 3], 3, 2.4);
   pen.wire(FIGURE_HEX.bloodOld, 1.5, [-8, -18, -3, -28, 7, -18]);
   pen.wire(PROP_HEX.copper, 1.5, [-4, -20, 4, -29, 10, -14]);
@@ -102,7 +108,7 @@ export const TOOL_CHARGE = prop<{ readonly hour: number }>('tool_charge', 26, []
 }, SMALL);
 
 /** Iron stake that holds the cable of Relojería. */
-export const TOOL_STAKE = prop<null>('tool_stake', 22, [], (pen) => {
+export const TOOL_STAKE = tool<null>('tool_stake', 22, [], (pen) => {
   pen.dot(PROP_HEX.stoneDark, 0, 2, 5, 2.4, 0.8);
   slab(pen, IRON, -1.7, 2, 3.4, 23, 0.6);
   pen.shape(BRASS, [-3.4, -22, 3.4, -22, 2.4, -17, -2.4, -17], { round: 0.8 });
