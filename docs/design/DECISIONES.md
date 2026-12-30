@@ -91,21 +91,26 @@ Nada se borra sin aprobación. Las reliquias, runas y recetas guardan ids en las
 | --- | --- |
 | Primero | HUD, menú y limpieza de señales, sin descuidar el resto |
 | Quién ejecuta | Claude programa y decide con criterio qué se despacha a Antigravity (agy) |
-| Cuota | Optimizada: sin capturas de pantalla, sin pruebas repetidas ni pasos redundantes |
+| Cuota | Sin pruebas repetidas ni pasos redundantes, pero la calidad va antes que el ahorro (30 de diciembre de 2026) |
 | Pruebas | El dueño juega, revisa y avisa solo si hay problemas |
 | Tamaño de entrega | Grande o mediana, con ritmo fluido |
-| Ramas y PR | Autorizado subir ramas y abrir PR en este repositorio; quién fusiona cambió el 27 de diciembre de 2026 (abajo) |
+| Ramas y PR | Autorizado subir ramas y abrir PR en este repositorio; quién fusiona cambió el 30 de diciembre de 2026 (abajo) |
 | Cooperativo | Sigue funcionando; sin novedades hasta cerrar el Acto 1 |
 | Voces | Sonidos de licencia libre y lo que Claude o agy puedan generar |
 | Referencias | Con pinzas: se toma el porqué, se mejora y se profundiza. Los «30 segundos de diversión» se descartan como modelo |
 | Lo que más le frustra | Que tras varios PR baje la calidad y cada chat trabaje distinto |
 | Zonas intocables | Ninguna por diseño; el criterio es de quien dirige |
 
-## Decisión del 27 de diciembre de 2026: el relevo
+## Decisión del 30 de diciembre de 2026: flujo automático
+
+Sustituye a la del 27 de diciembre, que creó el relevo de PowerShell. El relevo queda retirado.
 
 | Tema | Decisión del dueño |
 | --- | --- |
-| Quién fusiona | El relevo fusiona sus PR cuando el CI está en verde. Los agentes nunca fusionan ni empujan a `main` |
+| Quién fusiona | Las entregas se fusionan solas, sin que él intervenga. Las condiciones están en [FLUJO](../FLUJO.md) |
+| Qué busca | Mantener el flujo con calidad, automatizado y bien planeado. Ahorrar cuota no es el único fin |
+| Reparto | Claude dirige y lanza a agy por su cuenta. agy usa Gemini Neon en esfuerzo alto |
+| Playtest | Lo hace él, cuando quiere |
 
 ## Decisión del 29 de diciembre de 2026: Mega-hito 25–40+ h y Acto 1
 

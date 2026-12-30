@@ -55,6 +55,6 @@ CI ejecuta además un smoke test del servidor de producción contra `/api/health
 1. Lee `AGENTS.md` y comprueba el estado de la rama antes de editar.
 2. Trabaja en una rama dedicada y mantén el cambio enfocado.
 3. Ejecuta las comprobaciones locales de `AGENTS.md`; el CI ejecuta el resto.
-4. Abre un Pull Request hacia `main`; no hagas push directo a `main`. Los PR del relevo se fusionan solos con el CI en verde; los demás los fusiona el dueño. Los agentes nunca fusionan.
+4. Abre un Pull Request hacia `main`; no hagas push directo a `main`. Quién fusiona y con qué condiciones está en [docs/FLUJO.md](docs/FLUJO.md).
 
 El código, los tests, `package.json`, los manifiestos y CI son la fuente de verdad cuando una descripción documental no coincide con el comportamiento implementado.

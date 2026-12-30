@@ -3,6 +3,7 @@
 ## Retomar aquí
 
 - **Dirección vigente:** `docs/design/DIRECCION.md` (terror militar crudo). El dueño aprobó el plan entero el 30-12-2026. Entregas A a G, en orden.
+- **En `main` (#168 a #175), entregas A a G.** Los «Hecho, pendiente» de abajo ya están fusionados; falta que el dueño los juegue.
 - **En `main` (#168), pendiente de que el dueño lo juegue: entrega A, ninguna partida igual:**
   - Al volver a Amarra la mesa trae otra semilla; se puede cambiar o repetir a mano. Al morir en una región cambian las salas de esa región.
   - Las salas cambian de forma (`src/data/regionLayouts.ts`, `regionVariation.ts`), de enemigos y de lámparas. La semilla de salas va en el guardado y en el cooperativo (protocolo `1.5`); una partida antigua conserva las salas del mapa.
@@ -44,8 +45,8 @@
   - **PR 10 (Acto 5: El Trono del Fin):** nuevo mapa LDtk conectado `tronoAct5.ldtk.json` (6 sectores blanco cálido, Antesala de supervivientes con `resolveAntesalaSurvivors`, 2 atajos permanentes) y despachador unificado de entrada de campaña de los 5 Actos (`controllerActCampaignEntry.ts`, sacando `controllerWorldRegion.ts` y `controllerHubActions.ts` de la zona roja); **Orrem Dal**, rescate de Ishune (`act5.ishune.freed`), puerta de Marga Soler, cinta de Voss vivo (`act5.tape.found`), **La Mesa dinámica** (`buildLaMesaChairRoster`), **Ilyan Voss** reactivo de 3 fases (*La cena*, *Las sillas* reconocibles en combate, *Solo* con pausa de la cinta) y turno del **Primer Eco** (`triggerFirstEchoTurn`, retirando sin pérdida `crossroads_act_5`); **100 % de cobertura de arte pintado** (12/12 jefes de `BOSS_CATALOG` + 3/3 `ARENA_BOSS_CATALOG` + 100 % arquetipos de enemigos, `clipped = 0`).
   - **Final del Acto 1 corregido (`fix/acto1-final-del-centinela`):** el Núcleo hace aparecer al Centinela de Hierro real (3 fases, barra de jefe, sin escuadra ni mini-jefe); los dos cierres despejan la zona, completan el Acto 1 y abren el Acto 2 y el regreso a Amarra; la placa ORDEN 9 se ve y se lee en su nodo; guardar y reanudar reinicia el combate limpio (`bastionCentinelaZone.ts`).
   - **En `main` (#150, #158, #159):** Actos 1–4 conectados completos (Bastión Quebrado, Crisol Profano, Ciudadela del Velo, Territorio de las Cenizas), combate visceral + audio 6 estados, Amarra viva + Cama 7 + 3 Rutas y co-op narrativo Acto 1 + C3.
-- **El dueño hace los playtests.** La Fase 6 espera.
-- **En espera:** **Fase 6 — PR 11 (Cinco Finales + Epílogos, test exhaustivo de alcanzabilidad de rutas y Ensayos de la Grieta post-campaña)**.
+- **Flujo de trabajo:** [FLUJO](FLUJO.md). El dueño hace los playtests cuando quiere; no se le espera para fusionar.
+- **Siguiente:** 12a (personajes y personalización) y 12b (estilo por ruta) de [ROADMAP](ROADMAP.md); después C4 y los finales (12c).
 - **Sin comprobar jugando:**
   - La entrega G entera: dificultad de la huida y de las tres noches, sonidos nuevos y los interludios en cooperativo con dos equipos.
   - Dificultad de los jefes de mitad de acto, de la huida y del asedio, y la entrega E en cooperativo.
@@ -55,7 +56,7 @@
   - PR 10 (Acto 5: El Trono del Fin): `tronoAct5`, Antesala con supervivientes, Orrem Dal, La Mesa dinámica, Ilyan Voss reactivo de 3 fases, turno del Primer Eco y las figuras pintadas finales.
   - Actos 1–4 en `main` en solitario y cooperativo (protocolo `1.4`), más medición de `?renderer=gpu` en la Radeon 780M (< 16,6 ms).
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 3 de 3 entregas (próxima consolidación C4 en PR 12).
+- **Contador de consolidación:** 3 de 3 entregas (próxima consolidación: C4, antes de los finales).
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 
