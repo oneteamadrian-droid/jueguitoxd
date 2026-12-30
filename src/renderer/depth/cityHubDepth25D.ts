@@ -36,6 +36,7 @@ import {
   type YSortableItem,
 } from './depth25DMetrics';
 import { paintHub } from '../regionArt/hubGround';
+import { TROPHY } from '../figures/props/amarraProps';
 import { MAST } from '../figures/props/hubProps';
 import { drawRegionProp } from '../layers/regionPropDraw';
 import { clearHubRegionDeferredCaches } from './hubAndRegionDeferredOverhaul';
@@ -214,18 +215,9 @@ export function buildCityHubYSortQueue(
       subLayer: SORT_SUBLAYER.prop,
       stableId: 300 + idx,
       draw: (ctx) => {
-        const glow = 0.5 + 0.28 * Math.sin(clock * 3 + idx);
         ctx.save();
         drawAnchoredShadow(ctx, tx, ty + 11, 18, 7, 0, 0.65);
-        ctx.fillStyle = '#1b1f29';
-        ctx.strokeStyle = '#c9973e';
-        ctx.lineWidth = 1.6;
-        ctx.fillRect(tx - 16, ty - 22, 32, 30);
-        ctx.strokeRect(tx - 16, ty - 22, 32, 30);
-        ctx.fillStyle = `rgba(251, 191, 36, ${glow.toFixed(2)})`;
-        ctx.beginPath();
-        ctx.arc(tx, ty - 14 - Math.sin(clock * 3.5 + idx) * 2.5, 8.5, 0, Math.PI * 2);
-        ctx.fill();
+        drawRegionProp(ctx, TROPHY, null, '', tx, ty + 6);
         ctx.fillStyle = '#e5dfd2';
         ctx.font = 'bold 9px monospace';
         ctx.textAlign = 'center';

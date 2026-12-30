@@ -306,7 +306,7 @@ export function renderEmissiveBufferFrame(state: Pick<EmissiveBufferState, 'ctx'
   applyBufferCamera(ctx, EMISSIVE_BUFFER_SCALE, frame);
 
   if (isHub) {
-    renderHubEmissivePass(ctx, world, timeSec);
+    renderHubEmissivePass(ctx, world);
   } else if (world.runtime.worldRegion) {
     renderWorldRegionEmissivePass(ctx, world, timeSec);
   } else {

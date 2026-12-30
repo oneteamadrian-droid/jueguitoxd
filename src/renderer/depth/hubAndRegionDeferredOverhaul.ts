@@ -77,10 +77,6 @@ export function bakeHubNormalMapToContext(ctx: CanvasRenderingContext2D, hub: Ci
     const ob = hub.obstacles[i];
     drawOpaqueVolumeNormal(ctx, ob.x, ob.y - DEPTH_25D.hubColumnExtrudeH, ob.w, ob.h + DEPTH_25D.hubColumnExtrudeH, DEPTH_25D.hubColumnExtrudeH, 4);
   }
-  for (let i = 0; i < hub.stations.length; i++) {
-    const st = hub.stations[i];
-    drawOpaqueVolumeNormal(ctx, st.x - st.radius, st.y - st.radius - 14, st.radius * 2, st.radius * 1.65 + 14, 22, 5);
-  }
 }
 
 /** Stamps cached Hub opaque Normal Map into `ctx` (zero per-frame allocs). */
@@ -110,35 +106,13 @@ export function renderWorldRegionNormalPass(ctx: CanvasRenderingContext2D, world
   return true;
 }
 
-/** Renders Hub emissive portals, Forge furnace, Sanctuary/Contracts runes, lamps & conduits into Emissive Buffer. */
-export function renderHubEmissivePass(ctx: CanvasRenderingContext2D, world: World, timeSec: number): boolean {
+/** Light behind the portholes of the hulls. */
+export function renderHubEmissivePass(ctx: CanvasRenderingContext2D, world: World): boolean {
   const hub = getCityHubState(world);
   if (!hub) return false;
-  const act = getCampaignActById(hub.selectedActId);
-  const pulse = 0.72 + 0.28 * Math.sin(timeSec * 3.4);
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
 
-  for (let i = 0; i < hub.stations.length; i++) {
-    const st = hub.stations[i];
-    if (st.id === 'expedition_portal') {
-      ctx.fillStyle = act.accentColor; ctx.globalAlpha = 0.85 * pulse; ctx.beginPath(); ctx.arc(st.x, st.y - 6, st.radius * 0.78, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#e0f2fe'; ctx.globalAlpha = 0.72; ctx.beginPath(); ctx.arc(st.x, st.y - 6, st.radius * 0.32, 0, Math.PI * 2); ctx.fill();
-    } else if (st.id === 'blacksmith_forge') {
-      ctx.fillStyle = '#ea580c'; ctx.globalAlpha = 0.92; ctx.fillRect(st.x - 22, st.y - 28, 44, 20);
-      ctx.fillStyle = '#fef08a'; ctx.globalAlpha = 0.95; ctx.fillRect(st.x - 11, st.y - 22, 22, 10);
-    } else if (st.id === 'cartographer_table') {
-      ctx.fillStyle = '#38bdf8'; ctx.globalAlpha = 0.75; ctx.fillRect(st.x - 26, st.y - 26, 52, 18);
-    } else if (st.id === 'contract_board') {
-      ctx.fillStyle = '#fbbf24'; ctx.globalAlpha = 0.7; ctx.fillRect(st.x - 24, st.y - 34, 48, 22);
-    } else if (st.id === 'name_wall') {
-      ctx.fillStyle = UI_ROLE_HEX; ctx.globalAlpha = 0.36; ctx.fillRect(st.x - 36, st.y - 54, 72, 3);
-    } else if (st.id === 'locker') {
-      ctx.fillStyle = LOCKER_ACCENT_HEX; ctx.globalAlpha = 0.34; ctx.fillRect(st.x - 11, st.y - 53, 22, 3);
-    } else {
-      ctx.fillStyle = hub.dummy.shield > 0 ? '#38bdf8' : '#f43f5e'; ctx.globalAlpha = 0.78;
-      ctx.beginPath(); ctx.arc(st.x, st.y - 10, 12, 0, Math.PI * 2); ctx.fill();
-    }
-  }
+  // Stations bring their own light from their pictures
   ctx.fillStyle = PROP_GLOW_HEX.flame;
   ctx.globalAlpha = 0.5;
   for (const x of portholesOf(hub)) {

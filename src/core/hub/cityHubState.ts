@@ -11,7 +11,7 @@ import {
   type CampaignRouteStyleId,
 } from '../../data/campaignActs';
 import { RADIO_SPEAKERS } from '../../data/radioCommsCatalog';
-import { LOCKER_ACCENT_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
+import { ACT1_LAMP_AMBER_HEX, LOCKER_ACCENT_HEX, PROP_GLOW_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
 import { getUnlockedHubNpcs, computeHubEvolutionTier, getCampaignState, resolveHubNpcDialogue } from '../rpg/campaignAndContracts';
 import type { EnemyEntity, ObstacleRect, RpgProfileV4Like, Vec2 } from './hubInternalTypes';
 import type { RpgProfileV4 } from '../../data/rpgCore';
@@ -319,10 +319,10 @@ const CITY_HUB_OBSTACLES: readonly ObstacleRect[] = [
 
 const CITY_HUB_LIGHTS: readonly HubLightAnchor[] = [
   { x: 660, y: 165, radius: 220, color: '#38bdf8', intensity: 0.45 },
-  { x: 265, y: 365, radius: 210, color: '#fb923c', intensity: 0.52 },
-  { x: 1045, y: 365, radius: 195, color: '#f43f5e', intensity: 0.36 },
-  { x: 325, y: 620, radius: 185, color: '#c9973e', intensity: 0.42 },
-  { x: 995, y: 620, radius: 190, color: '#2ea893', intensity: 0.42 },
+  { x: 265, y: 365, radius: 210, color: PROP_GLOW_HEX.flame, intensity: 0.52 },
+  { x: 1045, y: 365, radius: 195, color: ACT1_LAMP_AMBER_HEX, intensity: 0.3 },
+  { x: 325, y: 620, radius: 185, color: ACT1_LAMP_AMBER_HEX, intensity: 0.42 },
+  { x: 995, y: 620, radius: 190, color: PROP_GLOW_HEX.flameCore, intensity: 0.34 },
   { x: 330, y: 155, radius: 175, color: UI_ROLE_HEX, intensity: 0.28 },
   { x: 990, y: 155, radius: 175, color: LOCKER_ACCENT_HEX, intensity: 0.28 },
   { x: 660, y: 445, radius: 240, color: '#e5dfd2', intensity: 0.16 },

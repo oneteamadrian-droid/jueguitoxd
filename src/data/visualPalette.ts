@@ -341,6 +341,7 @@ export const PROP_HEX = {
   glassDark: '#34536a',
   moss: '#50653f',
   linen: '#cfc6b2',
+  straw: '#b39a58',
   linenShade: '#9d9382',
   leather: '#6b4630',
 } as const;
