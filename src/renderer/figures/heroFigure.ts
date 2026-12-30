@@ -142,6 +142,6 @@ export function heroFigure(look: HeroLook): Figure<HeroLook> {
   return figure;
 }
 
-export function heroLookKey({ appearance: a, classId, weapon, dashing }: HeroLook, fallen: boolean): string {
-  return `${heroKitKey(a)}|${a.armorColor}|${a.visorColor}|${classId}|${dashing ? 'd' : ''}|${fallen ? weapon : ''}`;
+export function heroLookKey({ appearance: a, classId, weapon, dashing, forge, notches }: HeroLook, fallen: boolean): string {
+  return `${heroKitKey(a)}|${a.armorColor}|${a.visorColor}|${classId}|${dashing ? 'd' : ''}|${fallen ? `${weapon}${weaponStateKey({ forge, notches })}` : ''}`;
 }

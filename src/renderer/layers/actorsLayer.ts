@@ -287,7 +287,7 @@ export function drawSinglePlayer(
     kick: Math.max(-4, Math.min(12, p.recoilKick)),
   };
   drawHeroBody(ctx, look, place, p.hitFlashTimer > 0);
-  drawHeroTransformFront(ctx, p, heroTraits, pulseClock);
+  drawHeroTransformFront(ctx, p, heroTraits);
   ctx.restore();
 
   if (squad) drawNameTag(ctx, p, appearance.visorColor, isLocal, figureTopPx(heroFigure(look), p.radius));
