@@ -52,7 +52,8 @@ export type SubBiomeId =
   | 'slag_workshops'
   | 'crucible_crown'
   | 'capacitor_galleries'
-  | 'sovereign_spire';
+  | 'sovereign_spire'
+  | 'ashen_salinar';
 
 export interface TerrainTileIR {
   readonly col: number;
@@ -226,6 +227,10 @@ export interface WorldRegionRuntimeState {
   /** Optional Act 3 Ciudadela del Velo active campaign route & confidant framing (backward-compatible). */
   act3RouteId?: CampaignRouteId;
   act3ConfidantId?: 'kael' | 'yhara' | 'mara';
+  /** Optional Act 4 Territorio de las Cenizas active campaign route, chapter title & El Depósito ally count (backward-compatible). */
+  act4RouteId?: CampaignRouteId;
+  act4OpeningTitle?: string;
+  act4DepositoAlliesCount?: number;
 }
 
 export interface HudWorldRegionSnapshot {

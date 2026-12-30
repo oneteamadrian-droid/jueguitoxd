@@ -167,3 +167,36 @@ test('Act 3 canonical facts enforce mutual exclusion across Nera and Seren group
   ]);
   resetWorldSaveV2CacheForTest(null);
 });
+
+test('Act 4 canonical facts enforce mutual exclusion across echo, watch, and Ada groups without disturbing independent facts', () => {
+  resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1));
+  const world = { netRole: 'solo' } as const;
+  recordStoryFact(world, 'act4.leal.spared');
+  recordStoryFact(world, 'act4.kael.confessed');
+  recordStoryFact(world, 'act4.kael.unheard');
+
+  for (const id of ['act4.echo.believed', 'act4.echo.ignored'] as const) {
+    recordStoryFact(world, id);
+    const echoFacts = getNarrativeMemory().facts.filter((f) => f.startsWith('act4.echo.'));
+    assert.deepEqual(echoFacts, [id]);
+  }
+  for (const id of ['act4.watch.relieved', 'act4.watch.enlisted', 'act4.watch.deceived'] as const) {
+    recordStoryFact(world, id);
+    const watchFacts = getNarrativeMemory().facts.filter((f) => f.startsWith('act4.watch.'));
+    assert.deepEqual(watchFacts, [id]);
+  }
+  for (const id of ['act4.ada.rested', 'act4.ada.finished'] as const) {
+    recordStoryFact(world, id);
+    const adaFacts = getNarrativeMemory().facts.filter((f) => f.startsWith('act4.ada.'));
+    assert.deepEqual(adaFacts, [id]);
+  }
+  assert.deepEqual(getNarrativeMemory().facts, [
+    'act4.leal.spared',
+    'act4.kael.confessed',
+    'act4.kael.unheard',
+    'act4.echo.ignored',
+    'act4.watch.deceived',
+    'act4.ada.finished',
+  ]);
+  resetWorldSaveV2CacheForTest(null);
+});

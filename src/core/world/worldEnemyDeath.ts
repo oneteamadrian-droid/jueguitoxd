@@ -19,6 +19,7 @@ import { tryHoldCentinelaDefeatThreshold } from '../../systems/act1MontesSystem'
 import { cleanupCentinelaArenaWalls } from '../../systems/enemyAI/bosses/centinelaNarrativeAI';
 import { tryHoldOlmedoDefeatThreshold } from '../../systems/enemyAI/bosses/olmedoNarrativeAI';
 import { onSovereignDefeated } from '../../systems/enemyAI/bosses/sovereignNarrativeAI';
+import { tryHoldAdaDefeatThreshold } from '../../systems/enemyAI/bosses/adaNarrativeAI';
 import { onArenaBossDefeated } from '../../systems/enemyAI/arenaBossAI';
 import { onRiftPressureEnemyKilled } from '../../systems/riftPressureRuntime';
 import { onCrucibleEnemyKilled } from '../../systems/crucibleRuntime';
@@ -46,6 +47,7 @@ export function finalizeEnemyDeath(
   if (enemy.dying || tryHoldEchoDeath(world, enemy)) return;
   if (tryHoldCentinelaDefeatThreshold(world, enemy)) return;
   if (tryHoldOlmedoDefeatThreshold(world, enemy)) return;
+  if (tryHoldAdaDefeatThreshold(world, enemy)) return;
   if (enemy.isBoss && enemy.bossArchetype === 'iron_warden' && world.runtime.centinelaNarrative) {
     cleanupCentinelaArenaWalls(world, world.runtime.centinelaNarrative);
   }

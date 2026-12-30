@@ -48,7 +48,8 @@ import {
 import { BASTION_REGION_ID, setBastionActiveRegionOverride } from '../worldRegion/bastionAct1Loader';
 import { ACT2_CRUCIBLE_WORLD_REGION_ID, isAct2CrucibleRegionId } from '../worldRegion/act2CrucibleLoader';
 import { ACT3_CITADEL_WORLD_REGION_ID, isAct3CitadelRegionId } from '../worldRegion/act3CitadelLoader';
-import { enterAct2CrucibleCampaignFromHub, enterAct3CitadelCampaignFromHub, enterBastionCampaignFromHub } from './controllerWorldRegion';
+import { CENIZAS_REGION_ID, isCenizasRegionId } from '../worldRegion/act4CenizasLoader';
+import { enterAct2CrucibleCampaignFromHub, enterAct3CitadelCampaignFromHub, enterAct4CenizasCampaignFromHub, enterBastionCampaignFromHub } from './controllerWorldRegion';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
 import { allocDeterministicLogId, resetRunSessionCounters, resetRunSessionDraft } from '../world/runStateStore';
 import { coopAfterRunStart } from './controllerCoopHost';
@@ -163,6 +164,7 @@ export function launchExpeditionFromHub(
     if (resolvedAct.worldRegionId === BASTION_REGION_ID) { enterBastionCampaignFromHub(ctrl, state, resolvedAct.id, resolvedRouteStyle); return; }
     if (resolvedAct.worldRegionId === ACT2_CRUCIBLE_WORLD_REGION_ID) { enterAct2CrucibleCampaignFromHub(ctrl, state, resolvedAct.id, resolvedRouteStyle); return; }
     if (resolvedAct.worldRegionId === ACT3_CITADEL_WORLD_REGION_ID) { enterAct3CitadelCampaignFromHub(ctrl, state, resolvedAct.id, resolvedRouteStyle); return; }
+    if (resolvedAct.worldRegionId === CENIZAS_REGION_ID) { enterAct4CenizasCampaignFromHub(ctrl, state, resolvedAct.id, resolvedRouteStyle); return; }
   }
 
   setBastionActiveRegionOverride(null);
@@ -205,7 +207,7 @@ export function retryExpedition(ctrl: GameController, state: ControllerState): v
   if (ctrl.world.netRole === 'client') return;
   const ctx = getWorldCampaignContext(ctrl.world);
   const wrId = ctrl.world.runtime.worldRegion?.regionId;
-  if (ctx.inCampaignExpedition || Boolean(ctrl.world.runtime.stageGraph) || wrId === BASTION_REGION_ID || isAct2CrucibleRegionId(wrId) || isAct3CitadelRegionId(wrId)) {
+  if (ctx.inCampaignExpedition || Boolean(ctrl.world.runtime.stageGraph) || wrId === BASTION_REGION_ID || isAct2CrucibleRegionId(wrId) || isAct3CitadelRegionId(wrId) || isCenizasRegionId(wrId)) {
     const incursionProfile = ctrl.world.runtime.activeIncursionProfile ?? null;
     launchExpeditionFromHub(ctrl, state, ctx.actId, incursionProfile);
     return;

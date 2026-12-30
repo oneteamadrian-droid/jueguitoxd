@@ -35,6 +35,19 @@ import {
   type Act3BossLook,
   type Act3EnemyLook,
 } from '../figures/act3CastBodies';
+import {
+  ACT4_ASH_FIGURES,
+  act4EnemyLookKey,
+  CINDER_SERAPH_FIGURE,
+  cinderSeraphLookKey,
+  isAct4AshArchetype,
+  NECROTIC_HIVE_FIGURE,
+  necroticHiveLookKey,
+  VOLTAIC_JUDGE_FIGURE,
+  voltaicJudgeLookKey,
+  type Act4BossLook,
+  type Act4EnemyLook,
+} from '../figures/act4CastBodies';
 import { personLook } from '../figures/allyFigures';
 import { ECHO_FIGURES } from '../figures/allyRoster';
 import { CENTINELA_FIGURE, centinelaLookKey, type CentinelaLook } from '../figures/centinelaBody';
@@ -110,6 +123,21 @@ const BOSS_FIGURES: Partial<Record<BossArchetypeId, (e: EnemyEntity) => EnemyFig
     const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
     const look: Act3BossLook = { phase };
     return wear(GLASS_SOVEREIGN_FIGURE, look, glassSovereignLookKey(look));
+  },
+  cinder_seraph: (e) => {
+    const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
+    const look: Act4BossLook = { phase };
+    return wear(CINDER_SERAPH_FIGURE, look, cinderSeraphLookKey(look));
+  },
+  necrotic_hive: (e) => {
+    const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
+    const look: Act4BossLook = { phase };
+    return wear(NECROTIC_HIVE_FIGURE, look, necroticHiveLookKey(look));
+  },
+  voltaic_judge: (e) => {
+    const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
+    const look: Act4BossLook = { phase };
+    return wear(VOLTAIC_JUDGE_FIGURE, look, voltaicJudgeLookKey(look));
   },
 };
 
@@ -206,6 +234,14 @@ export function resolveEnemyFigure(e: EnemyEntity, clock: number): EnemyFigure |
     const look: Act3EnemyLook = { archetype: e.archetype, charged };
     return wear(ACT3_CITADEL_FIGURES[e.archetype], look, act3EnemyLookKey(look));
   }
+  if (isAct4AshArchetype(e.archetype)) {
+    const charged =
+      e.attackState === 'windup' ||
+      e.attackState === 'active' ||
+      (e.verbState?.channelTimer ?? 0) > 0;
+    const look: Act4EnemyLook = { archetype: e.archetype, charged };
+    return wear(ACT4_ASH_FIGURES[e.archetype], look, act4EnemyLookKey(look));
+  }
   return null;
 }
 
@@ -223,7 +259,8 @@ export function hasPaintedFigure(archetype: EnemyArchetype): boolean {
     archetype.startsWith('resonante_') ||
     NOISE_FIGURES[archetype] !== undefined ||
     isAct2FoundryArchetype(archetype) ||
-    isAct3CitadelArchetype(archetype)
+    isAct3CitadelArchetype(archetype) ||
+    isAct4AshArchetype(archetype)
   );
 }
 

@@ -387,6 +387,7 @@ export const CAMPAIGN_ACTS: readonly CampaignActDef[] = [
     factionConflict: 'Conflicto abierto entre facciones: los Guardianes de Ceniza exigen elegir a quién salvar en el páramo.',
     worldUnlocksOnClear: ['hub_tier_4', 'route_secret_breach', 'act_5_unlocked', 'trophy_ash_seraph'],
     crossroadsId: 'crossroads_act_4',
+    worldRegionId: 'cenizasAct4',
     hostile: {
       enemyHpMult: 1.36,
       bonusAttackTokens: 3,

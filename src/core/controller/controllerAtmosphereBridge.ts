@@ -231,6 +231,10 @@ export function bindReactiveCombatAudioEvents(ctrl: GameController): void {
   ctrl.bus.on('act1RoomCue', ({ cue }) => {
     if (cue === 'act1_antesala_hush') ctrl.audio.stopAllMusic();
   });
+  ctrl.bus.on('adaPhase3Silence', ({ active }) => {
+    if (active) ctrl.audio.stopAllMusic();
+    else syncSoundtrack(ctrl);
+  });
   ctrl.bus.on('wallLampsExtinguishWave', ({ x }) => {
     applySceneLampCueToWorld(ctrl.world, 'extinguish_wave');
     ctrl.audio.atWorldX(x, () => ctrl.audio.playLampsDie?.());

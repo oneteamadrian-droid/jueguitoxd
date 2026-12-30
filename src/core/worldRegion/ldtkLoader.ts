@@ -8,6 +8,7 @@ import outskirtsLdtkJson from '../../data/maps/outskirtsRegion.ldtk.json';
 import crucibleRegion1LdtkJson from '../../data/maps/crucibleRegion1.ldtk.json';
 import voltaicSanctum2LdtkJson from '../../data/maps/voltaicSanctum2.ldtk.json';
 import bastionAct1LdtkJson from '../../data/maps/bastionAct1.ldtk.json';
+import cenizasAct4LdtkJson from '../../data/maps/cenizasAct4.ldtk.json';
 import type { BiomeId } from '../types';
 import {
   getLdtkField,
@@ -34,6 +35,7 @@ export const PILOT_REGION_ID = 'outskirts_region' as const;
 export const CRUCIBLE_REGION_1_ID = 'crucible_region_1' as const;
 export const VOLTAIC_SANCTUM_2_ID = 'voltaic_sanctum_2' as const;
 export const BASTION_REGION_ID = 'bastionAct1' as const;
+export const CENIZAS_REGION_ID = 'cenizasAct4' as const;
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -74,6 +76,7 @@ const VALID_SUB_BIOMES: ReadonlySet<string> = new Set<SubBiomeId>([
   'crucible_crown',
   'capacitor_galleries',
   'sovereign_spire',
+  'ashen_salinar',
 ]);
 
 const isRecord = (v: unknown): v is UnknownRecord => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -258,7 +261,21 @@ let cachedPilotRegion: WorldRegionIR | null = null;
 let cachedCrucibleRegion1: WorldRegionIR | null = null;
 let cachedVoltaicSanctum2: WorldRegionIR | null = null;
 let cachedBastionAct1: WorldRegionIR | null = null;
+let cachedCenizasAct4: WorldRegionIR | null = null;
 let activeBastionRegionOverride: WorldRegionIR | null = null;
+
+/** Returns the canonical immutable `WorldRegionIR` for Act 4 ("Territorio de las Cenizas", 8 sectors). */
+export function getCenizasAct4Region(): WorldRegionIR {
+  if (!cachedCenizasAct4) {
+    cachedCenizasAct4 = parseLdtkWorldRegion(cenizasAct4LdtkJson, {
+      regionId: CENIZAS_REGION_ID,
+      title: 'Territorio de las Cenizas',
+      entrySectorId: 'cenizas_r1_tercer_poste',
+      entrySpawnId: 'hub_entry',
+    });
+  }
+  return cachedCenizasAct4;
+}
 
 /** Returns the canonical immutable `WorldRegionIR` for Act 1 ("Bastión Quebrado", 10 sectors). */
 export function getBastionAct1Region(): WorldRegionIR {
@@ -319,6 +336,7 @@ export function getPilotWorldRegion(): WorldRegionIR {
 
 export function getWorldRegionById(regionId: string): WorldRegionIR | null {
   if (regionId === BASTION_REGION_ID) return activeBastionRegionOverride ?? getBastionAct1Region();
+  if (regionId === CENIZAS_REGION_ID) return getCenizasAct4Region();
   if (regionId === CRUCIBLE_REGION_1_ID || regionId === 'crucibleRegion1') return getCrucibleRegion1();
   if (regionId === VOLTAIC_SANCTUM_2_ID || regionId === 'voltaicSanctum2') return getVoltaicSanctumRegion2();
   if (regionId === PILOT_REGION_ID) return getPilotWorldRegion();

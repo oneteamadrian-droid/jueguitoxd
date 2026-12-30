@@ -12,6 +12,7 @@ import {
   spawnBossOrb,
   type BossAttackHandler,
 } from './bossPatternShared';
+import { onAdaPatternRelease } from './adaNarrativeAI';
 
 export type CinderSeraphAttack = Extract<BossAttackKind, `seraph_${string}`>;
 
@@ -41,6 +42,7 @@ function makeWingBarrageHandler(withEclipse: boolean): BossAttackHandler {
       if (withEclipse) {
         spawnSweepingSpokes(world, boss, 3, toPlayer + 0.5, 0.28, cfg.sigilColor, 'Eclipse de Brasas', 24, 0.9);
       }
+      onAdaPatternRelease(world, boss);
       world.bus.emit('enemyAttack', { enemyId: boss.id, archetype: 'boss', x: boss.x, y: boss.y, variant: 'volley' });
       boss.attackState = 'recovery';
       boss.attackTimer = 0.54;
@@ -58,6 +60,7 @@ export const cinderSeraphPatterns = createBossPatternModule<CinderSeraphAttack>(
       boss.telegraphDuration = 0.56;
     },
     release({ world, boss, chillMult }) {
+      onAdaPatternRelease(world, boss);
       releaseExtraDash(world, boss, chillMult, 0.44, 3.9);
     },
     updateActive({ world, boss, cfg }) {
@@ -83,6 +86,7 @@ export const cinderSeraphPatterns = createBossPatternModule<CinderSeraphAttack>(
           'fire',
         );
       }
+      onAdaPatternRelease(world, boss);
       world.bus.emit('enemyAttack', {
         enemyId: boss.id,
         archetype: 'boss',
@@ -120,6 +124,7 @@ export const cinderSeraphPatterns = createBossPatternModule<CinderSeraphAttack>(
         );
       }
       spawnBossMortarCapped(world, boss.x, boss.y, 82, 1.04, cfg.accentColor, 'fire', boss.isHeavyTelegraph);
+      onAdaPatternRelease(world, boss);
       world.bus.emit('enemyAttack', { enemyId: boss.id, archetype: 'boss', x: boss.x, y: boss.y, variant: 'slam' });
       setPunishRecovery(world, boss, 1.0);
     },

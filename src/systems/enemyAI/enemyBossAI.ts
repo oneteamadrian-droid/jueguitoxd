@@ -34,6 +34,12 @@ import {
   onSovereignPhaseChange,
   updateSovereignNarrativeAI,
 } from './bosses/sovereignNarrativeAI';
+import {
+  isAdaInDefeatThreshold,
+  onAdaPhase1Start,
+  onAdaPhaseChange,
+  updateAdaNarrativeAI,
+} from './bosses/adaNarrativeAI';
 
 function clearHostileProjectilesNearBoss(world: World, e: EnemyEntity, radius: number): void {
   const rSq = radius * radius;
@@ -120,6 +126,8 @@ function enterBossPhase(
     onOlmedoPhaseChange(world, e, nextPhase);
   } else if (cfg.id === 'glass_sovereign') {
     onSovereignPhaseChange(world, e, nextPhase);
+  } else if (cfg.id === 'cinder_seraph') {
+    onAdaPhaseChange(world, e, nextPhase);
   }
 
   world.bus.emit('bossPhaseChanged', {
@@ -220,6 +228,16 @@ export function updateBossAI(
     if (!ambientOnly) {
       if (e.bossPhase === 1) onSovereignPhase1Start(world, e);
       if (updateSovereignNarrativeAI(world, e, player, dt)) return;
+    }
+  } else if (cfg.id === 'cinder_seraph') {
+    if (isAdaInDefeatThreshold(world, e)) {
+      e.vx = 0;
+      e.vy = 0;
+      return;
+    }
+    if (!ambientOnly) {
+      if (e.bossPhase === 1) onAdaPhase1Start(world, e);
+      if (updateAdaNarrativeAI(world, e, player, dt)) return;
     }
   }
 
