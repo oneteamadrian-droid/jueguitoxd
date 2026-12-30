@@ -3,6 +3,7 @@ import type { CoverSet, LitterKind } from '../../../data/regionThemes';
 import { PIT_HEX, PROP_HEX, TILE_HEX } from '../../../data/visualPalette';
 import type { Figure } from '../../atlas/figureBodies';
 import { material, type Material, type Pen } from '../figureKit';
+import { CHUNKS, FRONT_LITTER, HOSPITAL_LITTER, PORT_LITTER } from './frontCovers';
 import { BRASS, CLOTH, HOLE, INK, IRON, IRON_DARK, PAPER, RUST, STONE, STONE_DARK, WOOD, WOOD_DARK, prop, slab } from './propKit';
 import { FALLEN_BAGS, RUBBLE, SPENT_SHELLS, TARP } from './yardProps';
 
@@ -110,9 +111,10 @@ const TOY = prop<unknown>('litter_toy', 18, [], (pen) => {
 });
 
 export const LITTER: Readonly<Record<LitterKind, Figure<unknown>>> = {
-  shells: SPENT_SHELLS, bags: FALLEN_BAGS, tarp: TARP, rubble: RUBBLE, scrap: SCRAP, ingots: INGOTS, stones: STONES, reeds: REEDS, shards: SHARDS, drift: DRIFT,
+  shells: SPENT_SHELLS, bags: FALLEN_BAGS, tarp: TARP, rubble: CHUNKS, scrap: SCRAP, ingots: INGOTS, stones: STONES, reeds: REEDS, shards: SHARDS, drift: DRIFT,
   suitcase: SUITCASE, wheel: WHEEL, husks: HUSKS, shoes: SHOES, letters: LETTERS, plates: PLATES, toy: TOY,
+  belts: FRONT_LITTER, bandages: HOSPITAL_LITTER, nets: PORT_LITTER,
 };
 
 /** What is left of each cover once it breaks. */
-export const COVER_REMAINS: Readonly<Record<CoverSet, Figure<unknown>>> = { war: RUBBLE, foundry: SCRAP, stone: STONES, glass: SHARDS, road: SUITCASE, home: RUBBLE, table: PLATES };
+export const COVER_REMAINS: Readonly<Record<CoverSet, Figure<unknown>>> = { war: RUBBLE, foundry: SCRAP, stone: STONES, glass: SHARDS, road: SUITCASE, home: RUBBLE, table: PLATES, front: SCRAP, hospital: HOSPITAL_LITTER, port: SCRAP, ancient: STONES };

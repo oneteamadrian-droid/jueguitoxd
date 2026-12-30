@@ -1,4 +1,5 @@
 import type { CharacterAppearance, NetWorldSnapshot, PickupKind, WeaponId } from '../../core/types';
+import type { InfectionPhase } from '../../data/infection';
 import { decodeEchoNameWire, encodeEchoNameWire } from './echoNamesNetCodec';
 import { decodeMareaRankWire, encodeMareaRankWire } from '../../core/net/mareaRankNetCodec';
 import { decodeFallenEchoWire, encodeFallenEchoWire } from './encounterNetCodec';
@@ -189,6 +190,7 @@ export function encodeEnemyFieldWire(e: NetWorldSnapshot['enemies'][number]): Co
   const echoName = encodeEchoNameWire(e);
   if (echoName) out.en = echoName;
   if (e.risenFromCorpseId !== undefined) out.lv = e.risenFromCorpseId;
+  if (e.infection) out.iv = [e.infection.phase, ...e.infection.fused];
   const marea = encodeMareaRankWire(e.marea);
   if (marea) out.mr = marea;
   return out;
@@ -232,6 +234,7 @@ export function decodeEnemyFieldWire(we: CompactWireEnemy): NetWorldSnapshot['en
     ...decodeFallenEchoWire(we.fe),
     ...decodeEchoNameWire(we.en, we.x, we.y),
     ...(we.lv !== undefined ? { risenFromCorpseId: we.lv } : {}),
+    ...(we.iv?.length ? { infection: { phase: we.iv[0] as InfectionPhase, fused: we.iv.slice(1) } } : {}),
     ...decodeMareaRankWire(we.mr),
   };
 }

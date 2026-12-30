@@ -9,6 +9,7 @@ import { getRoomCornerLightAnchors } from './arenaPropsLayer';
 import { playerProjectileColor } from './drawUtils';
 import { injectCorpseLightsPooled, readRiftEntryPulse } from './riftLightCues';
 import { resolveRoomLightingMood } from './roomAtmosphere';
+import { getFlashlightPower } from '../../systems/flashlightBeats';
 import { injectStoryRoomLightsPooled } from './storyRoomLayer';
 import { injectWorldRegionLightsPooled } from './worldRegionLayer';
 
@@ -234,7 +235,11 @@ export function collectDynamicLightsPooled(
       writePooledLight(pool, tp.x, tp.y, tp.state === 'telegraph' ? 148 : 112 + Math.sin(pulseClock * 5 + tp.id) * 8, col, tp.state === 'telegraph' ? 0.24 : tp.state === 'cooldown' ? 0.06 : 0.16, tp.state === 'telegraph' ? 75 : 28, 'station');
     }
   }
+  const firstLamp = pool.count;
   injectWorldRegionLightsPooled(world, pulseClock, pool, cameraX, cameraY, writePooledLight);
+  // When the flashlight fails the lamps of the place go with it.
+  const power = getFlashlightPower(world);
+  if (power < 1) for (let i = firstLamp; i < pool.count; i++) pool.slots[i].alpha *= 0.12 + 0.88 * power;
   injectCorpseLightsPooled(world, pool, writePooledLight);
   injectStoryRoomLightsPooled(world, pulseClock, pool, writePooledLight);
   const riftPulse = readRiftEntryPulse(world, pulseClock);

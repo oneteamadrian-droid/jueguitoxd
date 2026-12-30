@@ -33,17 +33,17 @@ export function resolveHeroPose(p: PlayerEntity, clock: number): PoseState {
 
 type HeroPlace = Pick<FigureDraw<HeroLook>, 'actor' | 'state' | 'facing' | 'radius' | 'x' | 'y' | 'scaleX' | 'scaleY' | 'kick'>;
 
-function describe(look: HeroLook, place: HeroPlace, hit: boolean): FigureDraw<HeroLook> {
-  return { ...place, figure: heroFigure(look), look, lookKey: heroLookKey(look, place.state.pose === 'fall'), flash: hit ? HERO_FLASH : 0 };
+function describe(look: HeroLook, place: HeroPlace, flash: number): FigureDraw<HeroLook> {
+  return { ...place, figure: heroFigure(look), look, lookKey: heroLookKey(look, place.state.pose === 'fall'), flash };
 }
 
-/** Draws the hero at the origin of `ctx`, which is already squashed. `actor` is the player entity. */
-export function drawHeroBody(ctx: CanvasRenderingContext2D, look: HeroLook, place: HeroPlace, hit: boolean): void {
-  drawFigure(ctx, describe(look, place, hit));
+/** Draws the hero at the origin of `ctx`, which is already squashed. `actor` is the player entity; `pale` washes the body. */
+export function drawHeroBody(ctx: CanvasRenderingContext2D, look: HeroLook, place: HeroPlace, hit: boolean, pale = 0): void {
+  drawFigure(ctx, describe(look, place, hit ? HERO_FLASH : pale));
 }
 
 /** The same hero for a menu: painted on `sheet`, without the atlas. */
 export function composeHero(ctx: CanvasRenderingContext2D, sheet: HTMLCanvasElement, look: HeroLook, facing: number, clock: number, pixelsPerPx: number): void {
   const place: HeroPlace = { actor: look, state: { pose: 'idle', clock }, facing, radius: 16, x: 0, y: 0, scaleX: 1, scaleY: 1 };
-  composeFigure(ctx, sheet, describe(look, place, false), pixelsPerPx);
+  composeFigure(ctx, sheet, describe(look, place, 0), pixelsPerPx);
 }

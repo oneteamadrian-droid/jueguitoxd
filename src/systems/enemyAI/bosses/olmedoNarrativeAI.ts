@@ -11,6 +11,7 @@ import type { RunSaveStorageLike } from '../../../core/save/runSaveTypes';
 import { getNarrativeMemory } from '../../../core/save/worldSaveStore';
 import type { EnemyEntity, PlayerEntity } from '../../../core/types';
 import type { World } from '../../../core/World';
+import { ARENA_BOSS_MAP } from '../../../data/arenaBosses';
 import type { BossArchetypeConfig } from '../../../data/bosses';
 import {
   OLMEDO_FINISH_LINE, OLMEDO_HABIT_BROKEN_LINES, OLMEDO_NARRATIVE_RULES,
@@ -40,7 +41,7 @@ export interface OlmedoEndingResult {
 }
 
 export const isOlmedoBoss = (boss: EnemyEntity | null | undefined): boss is EnemyEntity =>
-  Boolean(boss && boss.isBoss && boss.bossArchetype === 'sigil_oracle');
+  Boolean(boss && boss.isBoss && boss.bossArchetype === 'sigil_oracle' && boss.bossName !== ARENA_BOSS_MAP.crucible_architect.name);
 
 const mapCopiedHabit = (habit: CopiedPlayerHabit | null | undefined): OlmedoDodgeDirection | null =>
   habit === 'flank_left' ? 'left' : habit === 'flank_right' ? 'right' :

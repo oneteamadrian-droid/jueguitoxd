@@ -17,9 +17,11 @@ import {
   type AmarraStationInteractionResult,
 } from '../hub/amarraLivingStations';
 import { getActiveCampaignRoute, selectCampaignRoute } from '../narrative/campaignRoutes';
+import { getCityHubState } from '../hub/cityHubState';
+import { isVisitorAbroad, type HubVisitorPhase } from '../hub/hubVisitor';
 import { getNarrativeMemory } from '../save/worldSaveStore';
 import { startControllerScene } from './controllerScenes';
-import type { ControllerState } from './controllerState';
+import { notify, type ControllerState } from './controllerState';
 
 let hooksRegistered = false;
 
@@ -77,6 +79,32 @@ export function onControllerEnterAmarra(ctrl: GameController): boolean {
     return true;
   }
   return false;
+}
+
+const VISITOR_LINES: Partial<Record<HubVisitorPhase, string>> = {
+  pounding: 'Mara: «Todos dentro. Apaguen las luces.»',
+  walking: 'Mara: «Es el de la cama seis. Mire por dónde va.»',
+  still: 'Mara: «Ya está. No late.»',
+  down: 'Mara: «Iba a su cama.»',
+};
+let heardPhase: HubVisitorPhase | null = null;
+
+/** Music and words of who comes back to the sixth bed (`hubVisitor.ts`). Called on every step in Amarra. */
+export function followAmarraVisitor(ctrl: GameController, state: ControllerState): void {
+  const visitor = getCityHubState(ctrl.world)?.visitor ?? null;
+  const phase = visitor?.phase ?? null;
+  if (phase === heardPhase) return;
+  const wasAbroad = heardPhase === 'pounding' || heardPhase === 'walking' || heardPhase === 'lying';
+  heardPhase = phase;
+  const isAbroad = isVisitorAbroad(visitor);
+  if (isAbroad && !wasAbroad) {
+    ctrl.audio.setMusicState('paused', ctrl.world.room.biomeId, false);
+    ctrl.audio.playLampsDie();
+  } else if (wasAbroad && phase === 'still') {
+    ctrl.audio.setMusicState('explore', ctrl.world.room.biomeId, false);
+  }
+  const line = phase ? VISITOR_LINES[phase] : undefined;
+  if (line) notify(state, line);
 }
 
 /** Launches the Bed 7 framing scene (with audio fade and 0 story facts written) when triggered. */

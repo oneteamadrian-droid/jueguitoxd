@@ -14,6 +14,7 @@ import { computeRubbleFallZ, DEPTH_25D, drawAnchoredShadow } from './depth25DMet
 /** What the charge of each place is called. */
 const CHARGE_LABEL: Readonly<Record<CoverSet, string>> = {
   war: 'BATERÍA', foundry: 'BRASERO', stone: 'BRASERO', glass: 'PRISMA', road: 'BULBO', home: 'CANDELABRO', table: 'CANDELABRO',
+  front: 'BATERÍA', hospital: 'BATERÍA', port: 'BRASERO', ancient: 'BRASERO',
 };
 
 function headingOf(angle: number): Heading {

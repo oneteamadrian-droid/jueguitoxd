@@ -26,6 +26,10 @@ import {
   stampBloodSpray,
   stampCoverWearChip,
   stampFallenEnemyRemains,
+  archiveRemains,
+  pickWound,
+  resetCombatRemainsState,
+  restoreRemains,
 } from '../renderer/layers/combatRemainsLayer';
 import {
   ACTIVE_RELOAD_CONFIG,
@@ -220,6 +224,19 @@ test('5. Fixed-cap combat remains, reduced-violence toggle, and Act 1 lamp-amber
   setReducedViolencePreference(true);
   assert.equal(getReducedViolencePreference(), true);
   setReducedViolencePreference(false);
+
+  // The dead stay in their room, and only in their room
+  archiveRemains(remains, 'room-a');
+  resetCombatRemainsState(remains);
+  restoreRemains(remains, 'room-b');
+  assert.equal(remains.activeFallen, 0);
+  restoreRemains(remains, 'room-a');
+  assert.equal(remains.fallen.filter((f) => f.active).length, MAX_FALLEN_IMPRINTS_HIGH);
+
+  // What is missing depends on what killed them: a pistol never takes an arm off, an explosion never leaves them whole
+  const rolls = Array.from({ length: 50 }, (_, i) => i / 50);
+  assert.ok(rolls.every((r) => !['arm', 'leg', 'head', 'torn'].includes(pickWound('light', r))));
+  assert.ok(rolls.every((r) => !['clean', 'shot', 'back'].includes(pickWound('blast', r))));
 
   // Act 1 (tech): lamp amber strong accent, never threat red
   const act1 = BIOME_PALETTES[0];

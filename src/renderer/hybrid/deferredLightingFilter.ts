@@ -19,6 +19,7 @@ import {
   emitCombatBurstLights,
   resolveSynergySurge,
 } from '../layers/combatDynamicLights';
+import { getFlashlightPower } from '../../systems/flashlightBeats';
 import { HERO_CONE_RANGE_PX } from '../layers/dramaticLightingLayer';
 import { lerp } from '../layers/drawUtils';
 import { resolveRoomLightingMood, type RoomLightingMood } from '../layers/roomAtmosphere';
@@ -293,9 +294,10 @@ export function createDeferredLightingFilter(initialNormalSource?: TextureSource
 
       resolutionVec[0] = vw;
       resolutionVec[1] = vh;
-      ambientVec[0] = amb[0];
-      ambientVec[1] = amb[1];
-      ambientVec[2] = amb[2];
+      const roomLight = input.isHub ? 1 : 0.4 + 0.6 * getFlashlightPower(input.world);
+      ambientVec[0] = amb[0] * roomLight;
+      ambientVec[1] = amb[1] * roomLight;
+      ambientVec[2] = amb[2] * roomLight;
       heroConeColVec[0] = coneCol[0];
       heroConeColVec[1] = coneCol[1];
       heroConeColVec[2] = coneCol[2];
@@ -309,7 +311,7 @@ export function createDeferredLightingFilter(initialNormalSource?: TextureSource
       coneSpecVec[0] = rangeUv;
       coneSpecVec[1] = Math.cos(0.54); // ~62° outer cone
       coneSpecVec[2] = Math.cos(0.22); // ~25° inner crisp beam
-      coneSpecVec[3] = coneActive ? (input.isHub ? 0.58 : me.hp <= 2 ? 1.24 : 1.12) : 0;
+      coneSpecVec[3] = coneActive ? (input.isHub ? 0.58 : (me.hp <= 2 ? 1.24 : 1.12) * getFlashlightPower(input.world)) : 0;
 
       const count = packDeferredLights(
         {

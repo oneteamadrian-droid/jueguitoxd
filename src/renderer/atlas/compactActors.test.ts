@@ -28,6 +28,8 @@ import { GATE } from '../figures/props/gateProps';
 import { MAST } from '../figures/props/hubProps';
 import { LAMPS } from '../figures/props/lampProps';
 import { COVER_REMAINS, LITTER } from '../figures/props/litterProps';
+import { MINER_FIGURE } from '../figures/minerFigure';
+import * as INTERLUDE_PROPS from '../figures/props/interludeProps';
 import * as MACHINE_PROPS from '../figures/props/machineProps';
 import type { PropLook } from '../figures/props/propKit';
 import { TRAPS } from '../figures/props/trapProps';
@@ -290,6 +292,16 @@ test('no picture of any figure reaches the edge of its bake cell, so nothing is 
     for (const figure of Object.values(file) as Figure<PropLook>[]) for (const used of [false, true]) all(figure, { used });
   }
   for (const thrown of [false, true]) all(MACHINE_PROPS.LEVER, { thrown });
+  for (const variant of [0, 1, 2, 3]) all(MINER_FIGURE, { variant });
+  for (const on of [false, true]) {
+    all(INTERLUDE_PROPS.NAMELESS_STONE, { named: on });
+    all(INTERLUDE_PROPS.SHIRT_LINE, { used: on });
+    all(INTERLUDE_PROPS.WINCH, { used: on });
+    all(INTERLUDE_PROPS.LISTENER, { filled: on });
+    all(INTERLUDE_PROPS.SLUICE, { shut: on, dents: on ? 3 : 0 });
+    for (const state of ['cold', 'embers', 'burning'] as const) all(INTERLUDE_PROPS.PYRE, { state, covered: on });
+  }
+  all(INTERLUDE_PROPS.MUSIC_STAND, null);
   for (const side of ['n', 's', 'w', 'e'] as const) for (const shut of [false, true]) all(GATE, { side, shut });
   const { COVER_STACK, ...yard } = YARD_PROPS;
   for (const figure of Object.values(yard)) all(figure, null);

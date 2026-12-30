@@ -211,6 +211,8 @@ export interface WorldRegionRuntimeState {
   wagonBySector?: Record<string, { x: number; target: number }>;
   unlockedShortcuts: string[];
   usedInteractableIds: string[];
+  /** What already happened in the scenes of an interlude (`interludeRegions.ts`). */
+  marks?: string[];
   gateTransition: SectorGateTransitionState | null;
   /** Optional Act 1 Bastión live front state (synced with `WorldSaveV2.act1Front`). */
   bastionFront?: Act1FrontSaveState;
@@ -273,6 +275,9 @@ export interface NetWorldRegionSnapshot {
   gateInsideSlots?: number[];
   /** Wagon of the sector: left end and the stop it goes to. */
   wagon?: [number, number];
+  marks?: string[];
+  /** Flight of the sluices: front of the water, what comes with it (x, y, facing) and the gates that are shut. */
+  brine?: [waterX: number, x: number, y: number, facing: number, sluices: number];
 }
 
 /** Read-only backend-agnostic visual state exposed by `IGameRenderer.getWorldRegionVisualState?()`. */

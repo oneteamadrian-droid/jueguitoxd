@@ -71,6 +71,14 @@ export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   combatPresentation: CombatPresentationFx;
   fallenEchoSpawned: { enemyId: number; allyId: SquadAllyId; name: string; x: number; y: number };
   act1RoomCue: { cue: 'act1_battery_seen' | 'act1_batteries_chosen' | 'act1_brun_call' | 'act1_brun_call_lure' | 'act1_truce_rise' | 'act1_truce_together' | 'act1_reyes_lesson' | 'act1_reyes_warning' | 'act1_reyes_intro' | 'act1_reyes_down' | 'act1_reyes_knocks' | 'act1_lamps_out' | 'act1_stalk_entry' | 'act1_duel_entry' | 'act1_duel_pair_entry' | 'act1_story_teo_note' | 'act1_story_barred_radio' | 'act1_story_radio_off' | 'act1_story_barred_door' | 'act1_story_shared_water' | 'act1_antesala_hush' | 'act1_order9_read' | 'act1_military_silence' };
+  /** Something walks on the other side of the wall. */
+  wallKnock: { x: number };
+  /** A step of what follows you (`systems/follower.ts`). */
+  followerStep: { x: number };
+  /** A sheet of steel goes down or gives way (`systems/brineFlight.ts`). */
+  sluiceDrop: { x: number };
+  /** The people of Puerto Cal vote with their hands. */
+  calClap: { x: number };
   wallLampsExtinguishWave: { x: number; y: number; wallLengthKm: number; lampCount: number };
   centinelaVoiceLine: { speaker: 'montes' | 'kael' | 'lia' | 'ilsa' | 'teo' | 'brun'; breath: 'R' | 'S'; text: string; phase: 1 | 2 | 3 | 'ending'; pauseSec?: number; factId?: string };
   act1MilitarySilenceChanged: { active: boolean; source: 'antechamber' | 'relieved' | 'finished' | 'amarra_return' };

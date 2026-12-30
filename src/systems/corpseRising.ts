@@ -5,9 +5,10 @@
  */
 import type { ActorFaction, RisingCorpse } from '../core/factionTypes';
 import { emitCombatPresentationFx } from '../core/net/combatPresentationFx';
-import type { EnemyEntity, PlayerEntity } from '../core/types';
+import type { EnemyArchetype, EnemyEntity, PlayerEntity, Vec2 } from '../core/types';
 import type { World } from '../core/World';
 import { isRiftPresentInRoom } from '../core/world/riftRoom';
+import { FUSED_HP_SHARE, FUSED_RADIUS_PER_BODY, FUSED_SPEED_PER_BODY, resolveBodyPhase } from '../data/infection';
 import { CORPSE_RULES, isHumanoidArchetype } from '../data/levantados';
 import { isResonanteArchetype } from '../data/resonanteEntities';
 import { SeededRng } from '../engine/SeededRng';
@@ -17,6 +18,7 @@ import {
   isLevantadoLastAction,
   recordEnemyLastActionOnDeath,
 } from './levantadoBehavior';
+import { findFusingCorpses, getBodyInfectionPhase } from './infectionState';
 import { isReyesDown } from './reyesState';
 import { triggerSomaticFearBeat } from './somaticFearSystem';
 import { isTruceBody, layTruceBody, mayLeaveTruceBody } from './truceState';
@@ -195,26 +197,35 @@ export function removeBeatingCorpse(world: World, corpseId: number): void {
   world.runtime.risingCorpses = world.runtime.risingCorpses.filter((c) => c.id !== corpseId);
 }
 
-function raiseLevantado(world: World, corpse: RisingCorpse): EnemyEntity {
+/** `fused`: the bodies that were beating beside it and get up inside it. */
+function raiseLevantado(world: World, corpse: RisingCorpse, fused: readonly RisingCorpse[] = []): EnemyEntity {
   const rng = new SeededRng(`${world.seed}:levantado:${world.room.roomNumber}:${corpse.id}`);
   const e = createEnemy(world.allocId(), corpse.archetype, corpse, Math.max(1, world.room.floorNumber), rng, {
-    isElite: corpse.isElite,
+    isElite: corpse.isElite || fused.some((c) => c.isElite),
     noHpBloat: true,
   });
   e.faction = 'levantado';
   e.risenFromCorpseId = corpse.id;
   if (corpse.risenAs) e.risenAs = corpse.risenAs;
-  e.radius = corpse.radius;
-  e.baseRadius = corpse.radius;
-  e.maxHp = Math.max(1, Math.round(corpse.maxHp * CORPSE_RULES.risenHpFraction));
+  else e.infection = { phase: resolveBodyPhase(getBodyInfectionPhase(world), fused.length), fused: fused.map((c) => c.id) };
+  e.radius = Math.round(corpse.radius * (1 + FUSED_RADIUS_PER_BODY * fused.length));
+  e.baseRadius = e.radius;
+  const life = fused.reduce((sum, c) => sum + c.maxHp * FUSED_HP_SHARE, corpse.maxHp);
+  e.maxHp = Math.max(1, Math.round(life * CORPSE_RULES.risenHpFraction));
   e.hp = e.maxHp;
-  e.baseSpeed = corpse.baseSpeed * CORPSE_RULES.risenSpeedFraction;
+  e.baseSpeed = corpse.baseSpeed * CORPSE_RULES.risenSpeedFraction * (1 - FUSED_SPEED_PER_BODY * fused.length);
   e.speed = e.baseSpeed;
   e.attackCooldown = Math.max(e.attackCooldown, RISE_ATTACK_DELAY_SEC);
   initLevantadoLoopState(world, e, corpse.lastAction ?? 'hold_line');
   world.enemies.push(e);
   emitCombatPresentationFx(world, { type: 'levantado_rise', x: e.x, y: e.y, radius: e.radius });
   return e;
+}
+
+/** Somebody who was already dead when the squad came in gets up. Used by a crowd (`roomClimax.ts`). */
+export function raiseFromTheFloor(world: World, archetype: EnemyArchetype, at: Readonly<Vec2>): EnemyEntity {
+  const { radius, baseHp, baseSpeed } = ENEMY_CONFIGS[archetype];
+  return raiseLevantado(world, { id: world.allocId(), archetype, x: at.x, y: at.y, angle: 0, radius, isElite: false, elapsed: 0, maxHp: baseHp, baseSpeed });
 }
 
 /** Host/solo tick, once per simulation step. */
@@ -239,8 +250,15 @@ export function updateCorpseRisingSystem(world: World, dt: number): void {
     if (c.elapsed >= CORPSE_RULES.riseSec - TIMER_EPSILON) risen.push(c);
   }
   if (risen.length === 0) return;
-  world.runtime.risingCorpses = world.runtime.risingCorpses.filter((c) => !risen.includes(c));
-  for (const c of risen) raiseLevantado(world, c);
+  const phase = getBodyInfectionPhase(world);
+  for (const c of risen) {
+    const beating = world.runtime.risingCorpses;
+    // Another one took it on its way up.
+    if (!beating.includes(c)) continue;
+    const fused = findFusingCorpses(c, beating.filter((o) => !isTruceBody(world, o.id)), phase);
+    world.runtime.risingCorpses = beating.filter((o) => o !== c && !fused.includes(o));
+    raiseLevantado(world, c, fused);
+  }
 }
 
 /** Second death: remains on the floor and nothing else. No score, loot, mastery, codex or kill hooks. */

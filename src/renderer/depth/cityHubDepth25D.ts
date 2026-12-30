@@ -18,6 +18,8 @@ import { drawHubResidentFigure } from '../figures/hubResidents';
 import { drawBrun } from '../layers/act1RoomsLayer';
 import { drawSinglePlayer } from '../layers/actorsLayer';
 import { lerp } from '../layers/drawUtils';
+import { isVisitorAbroad } from '../../core/hub/hubVisitor';
+import { appendVisitorYSortItem, drawAmarraFall, withVisitor } from './amarraFallLayer';
 import {
   deriveAmarraVisualPropsFromMemory,
   drawAmarraLivingProps,
@@ -227,7 +229,9 @@ export function buildCityHubYSortQueue(
     });
   });
 
-  if (visualProps.brunState === 'desk' || getNarrativeMemory().facts.includes('act1.brun.saved')) {
+  const indoors = isVisitorAbroad(hub.visitor);
+  appendVisitorYSortItem(queue, hub, clock);
+  if (!indoors && (visualProps.brunState === 'desk' || getNarrativeMemory().facts.includes('act1.brun.saved'))) {
     queue.push({
       footY: BRUN_AT_HOME.y + 13,
       subLayer: SORT_SUBLAYER.actor,
@@ -248,7 +252,7 @@ export function buildCityHubYSortQueue(
     });
   }
 
-  hub.npcs.forEach((npc, idx) => {
+  (indoors ? [] : hub.npcs).forEach((npc, idx) => {
     const nearNpc =
       localNear === npc.stationId ||
       (localPlayer !== null && Math.hypot(localPlayer.x - npc.x, localPlayer.y - npc.y) <= 78);
@@ -295,10 +299,11 @@ export function drawCityHubWorld25D(
   const hub = getCityHubState(world);
   if (!hub) return;
   const localPlayer = world.players[world.localSlot] ?? world.players[0] ?? null;
-  const visualProps = livingProps ?? deriveAmarraVisualPropsFromMemory(getNarrativeMemory(), localPlayer);
+  const visualProps = withVisitor(livingProps ?? deriveAmarraVisualPropsFromMemory(getNarrativeMemory(), localPlayer), hub);
   drawBakedCitadelBase(ctx, hub);
   drawHubAtmosphereAndBanners(ctx, hub, clock);
   drawAmarraLivingProps(ctx, visualProps, clock);
+  drawAmarraFall(ctx, hub, getNarrativeMemory(), clock);
   const queue = buildCityHubYSortQueue(world, hub, alpha, clock, visualProps);
   for (let i = 0; i < queue.length; i++) queue[i].draw(ctx);
   warmRoster();

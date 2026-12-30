@@ -33,6 +33,7 @@ import type { World } from '../World';
 import { resolveCircleVsRect } from '../world/worldGeometry';
 import { clearTransientRoomState, initAmbientMotes } from '../world/worldRoomLifecycle';
 import { beginStageExpedition } from '../expedition/stageRoomPersistence';
+import { createHubVisitor, hitHubVisitor, isOnHubVisitor, updateHubVisitor } from './hubVisitor';
 import { evaluateAmarraLivingSpots, getAmarraLivingHooks } from './amarraLivingStations';
 import {
   CITY_HUB_DIMS,
@@ -130,6 +131,7 @@ export function enterCityHubInWorld(world: World, seed?: string): CityHubState {
   const living = evaluateAmarraLivingSpots(getNarrativeMemory(), world.netRole !== 'client');
   hub.livingStations = living.livingStations;
   hub.bed7Active = living.bed7Active;
+  if (world.netRole !== 'client') hub.visitor = createHubVisitor(hub.evolutionTier, getNarrativeMemory());
   hub.brunState = living.brunState;
   hub.activeRouteId = living.activeRouteId;
   world.room = buildCityHubRoomLayout(hub, world.seed);
@@ -273,6 +275,7 @@ export function updateCityHubSimulation(
       if (prevMeleeCd <= 0 && p.meleeCooldownTimer > 0 && distToDummy <= p.stats.meleeRange + hub.dummy.radius + 18) {
         strikeTrainingDummy(world, p, p.stats.meleeDamage, { knockX: hub.dummy.x - p.x, knockY: hub.dummy.y - p.y, allowCrit: true });
       }
+      if (prevMeleeCd <= 0 && p.meleeCooldownTimer > 0 && isOnHubVisitor(hub, p.x, p.y, p.stats.meleeRange)) hitHubVisitor(world, hub, p.stats.meleeDamage);
       if (prevAbilityCd <= 0 && p.abilityCooldownTimer > 0 && distToDummy <= 185 + hub.dummy.radius) {
         strikeTrainingDummy(world, p, Math.round(p.stats.meleeDamage * 1.35), { allowCrit: true, statusHint: 'shock' });
       }
@@ -301,6 +304,11 @@ export function updateCityHubSimulation(
       world.projectiles.release(proj);
       return;
     }
+    if (proj.owner === 'player' && isOnHubVisitor(hub, proj.x, proj.y, proj.radius)) {
+      hitHubVisitor(world, hub, proj.damage);
+      world.projectiles.release(proj);
+      return;
+    }
     if (proj.owner === 'player' && Math.hypot(proj.x - d.x, proj.y - d.y) <= proj.radius + d.radius) {
       const statusHint =
         proj.kind === 'flame'
@@ -318,6 +326,7 @@ export function updateCityHubSimulation(
   });
 
   tickTrainingDummyRuntime(hub, dt);
+  updateHubVisitor(world, hub, dt);
 
   let launchExpedition = false;
   if (hub.portal.launching && world.players.length <= 1) {

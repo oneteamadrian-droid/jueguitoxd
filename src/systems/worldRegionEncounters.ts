@@ -45,6 +45,7 @@ import {
 } from './encounterPacingDirector';
 import { spawnArenaBoss } from './enemyAI/arenaBossAI';
 import { isActFinaleZone, spawnActFinaleBoss } from './regionActBoss';
+import { closeZoneClimax, getZoneClimax, midBossName, startZoneClimax } from './roomClimax';
 import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
 import { maybeInjectRivalHunterElite } from './factionWorldState';
 import {
@@ -199,11 +200,11 @@ function spawnZoneSquad(
   const isBastion = state.regionId === BASTION_REGION_ID;
   if (isBastion) {
     alignAct1RoomsSlotForBastionSector(world, sector.id);
-    if (spawnTruceSquad(world) || spawnStalkers(world) || spawnDuelists(world)) {
+    if (spawnTruceSquad(world) || startZoneClimax(world, sector, state, zone) || spawnStalkers(world) || spawnDuelists(world)) {
       onAct1CombatRoomSpawned(world);
       return;
     }
-  }
+  } else if (startZoneClimax(world, sector, state, zone)) return;
 
   const owner = isBastion ? getActiveBastionSectorOwner(world) : null;
   const ownerProfile = owner ? getSectorSpawnProfileForOwner(owner) : null;
@@ -304,6 +305,8 @@ export function resolveRegionEncounterCleared(
   const isCentinela = isCentinelaZone(state.regionId, clearedId);
   const isActFinale = isActFinaleZone(world, clearedId);
   const isBossZone = isCentinela || isActFinale || Boolean(clearedZone?.bossId);
+  const climax = getZoneClimax(world, state, clearedId);
+  const midBoss = closeZoneClimax(world, state, clearedId);
   if (isCentinela) dismissCentinelaAdds(world);
   state.activeEncounterZoneId = null;
   state.activeEncounterWaves = null;
@@ -312,7 +315,9 @@ export function resolveRegionEncounterCleared(
   if (state.regionId === BASTION_REGION_ID) {
     markSquadBreachOnStageRoomCleared(world);
   }
-  world.addScore(isBossZone ? 1600 : clearedZone?.miniBossName ? 900 : 450);
+  // The map names whoever used to stand here: this time the room may have ended another way.
+  const fallenName = midBoss ? midBossName(midBoss) : isActFinale || (climax && climax.kind !== 'squad') ? undefined : clearedZone?.miniBossName;
+  world.addScore(isBossZone ? 1600 : fallenName ? 900 : 450);
   const lead = alive[0] ?? world.player;
   const baseDrop = isBossZone ? 85 : 28;
   const scaledDrop = Math.round(baseDrop * getCrucibleShardMultiplier(world));
@@ -323,14 +328,14 @@ export function resolveRegionEncounterCleared(
     purifyCorruptedSector(world, sector.id);
   }
 
-  if (clearedZone?.miniBossName && !isActFinale) {
+  if (fallenName) {
     const wTags = WEAPON_META_MAP[lead.activeWeapon]?.fantasyTags ?? [];
     const targeted = RELIC_CATALOG.filter(
       (r) => (r.rarity === 'rare' || r.rarity === 'epic') && resolveRelicFantasyTags(r.id, r.tags).some((t) => wTags.includes(t)),
     );
     const pool = targeted.length > 0 ? targeted : RELIC_CATALOG.filter((r) => r.rarity === 'rare' || r.rarity === 'epic');
     if (pool.length > 0) grantRelic(world, lead, world.rngs.loot.pick(pool).id);
-    world.spawnFloatingText(lead.x, lead.y - 52, `★ ${clearedZone.miniBossName.toUpperCase()} CAÍDO · RELIQUIA`, '#fde047', 'callout', 1.24);
+    world.spawnFloatingText(lead.x, lead.y - 52, midBoss ? `${fallenName} · RELIQUIA` : `★ ${fallenName.toUpperCase()} CAÍDO · RELIQUIA`, '#fde047', 'callout', 1.24);
   } else if (clearedZone?.bossId === 'crucible_architect') {
     if (!state.unlockedShortcuts.includes('bastion_lift')) state.unlockedShortcuts.push('bastion_lift');
     recordRegionConquered(state.regionId);
@@ -341,7 +346,7 @@ export function resolveRegionEncounterCleared(
     recordRegionConquered(state.regionId);
     updateCachedWorldSaveV2(syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2()));
     world.spawnFloatingText(lead.x, lead.y - 54, '♛ SAGRARIO VOLTAICO CONQUISTADO · ASCENSOR V1 ABIERTO', '#38bdf8', 'callout', 1.3);
-  } else {
+  } else if (climax?.kind !== 'quiet') {
     const more = findPendingRoomFight(world, sector, state) !== null;
     world.spawnFloatingText(lead.x, lead.y - 44, more ? 'VIENEN MÁS' : '✓ SECTOR DESPEJADO', more ? '#f97316' : '#34d399', 'callout', 1.18);
   }

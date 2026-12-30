@@ -4,6 +4,7 @@
 import { getCampaignActById, type CampaignRouteStyleId } from '../../data/campaignActs';
 import { isRetiredCrossroadsActId } from '../../data/campaignWorldLore';
 import type { World } from '../World';
+import { packHubVisitor, unpackHubVisitor } from './hubVisitor';
 import {
   AMARRA_ROUTE_LABELS,
   CITY_HUB_STATION_MAP,
@@ -28,6 +29,7 @@ export function buildNetHubSnapshot(world: World): NetHubSnapshot | undefined {
     portalReadySlots: [...hub.portal.readySlots],
     portalCountdownSec: Math.round(hub.portal.countdownSec * 10) / 10,
     evolutionTier: hub.evolutionTier,
+    ...(hub.visitor ? { visitor: packHubVisitor(hub.visitor) } : {}),
   };
 }
 
@@ -46,6 +48,7 @@ export function applyNetHubSnapshot(world: World, snap: NetHubSnapshot): void {
   hub.dummy.maxShield = snap.dummyMaxShield;
   hub.portal.readySlots = [...snap.portalReadySlots];
   hub.portal.countdownSec = snap.portalCountdownSec;
+  hub.visitor = unpackHubVisitor(snap.visitor);
 }
 
 export function buildHudCityHubSnapshot(world: World): HudCityHubSnapshot | undefined {

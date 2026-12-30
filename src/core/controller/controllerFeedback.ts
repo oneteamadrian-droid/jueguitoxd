@@ -13,6 +13,7 @@ import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { interactWithStoryRoom } from '../../systems/storyRoomSystem';
 import { interactWorldRegionInController } from './controllerWorldRegion';
 import { isBlockingSceneActive, isSceneActive, skipCurrentScene } from './controllerScenes';
+import { getBodyInfectionPhase } from '../../systems/infectionState';
 import { isRoomPacified } from '../../systems/corpseRising';
 import { emitHudNow, type ControllerState } from './controllerState';
 import {
@@ -309,7 +310,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
       else if (fx.type === 'echo_waver') ctrl.audio.playEchoWaverOnset();
       else if (fx.type === 'echo_rested') ctrl.audio.playEchoRest();
       else if (fx.type === 'echo_revive') ctrl.audio.playEchoRevive();
-      else if (fx.type === 'levantado_rise') ctrl.audio.playLevantadoKnock(fx.x);
+      else if (fx.type === 'levantado_rise') ctrl.audio.playLevantadoRise(fx.x, getBodyInfectionPhase(ctrl.world));
       else if (fx.type === 'corpse_cut' || fx.type === 'levantado_fall') ctrl.audio.playCorpseCut();
     });
     // The second death weighs like the first, even though it pays nothing.

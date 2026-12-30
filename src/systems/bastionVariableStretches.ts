@@ -131,7 +131,7 @@ function collectProtectedAnchors(sector: WorldSectorIR): AnchorTile[] {
 function isWalkable(grid: Uint8Array, cols: number, rows: number, col: number, row: number): boolean {
   if (col < 0 || col >= cols || row < 0 || row >= rows) return false;
   const cell = grid[row * cols + col];
-  return cell === REGION_CELL.EMPTY || cell === REGION_CELL.BRIDGE;
+  return cell === REGION_CELL.EMPTY || cell === REGION_CELL.BRIDGE || cell === REGION_CELL.VOLTAIC_CONDUIT;
 }
 
 /** Verifies every spawn, gate, switch, and story interactable in `sector` remains mutually reachable. */

@@ -1,6 +1,8 @@
 /** Contracts of the story scenes placed in the connected acts. Each act writes a list; `storyBeatDriver` plays it. */
 import type { NarrativeMemory } from '../../core/narrative/narrativeMemory';
 import type { StoryFactId } from '../../core/narrative/storyFacts';
+import type { Vec2 } from '../../core/types';
+import type { WorldSectorIR } from '../../core/worldRegion/worldRegionTypes';
 import type { World } from '../../core/World';
 import type { StoryLine } from './storyLinePlayer';
 
@@ -34,6 +36,8 @@ export interface StoryAnchor {
   /** Fraction of the sector when there is no node. */
   readonly fx?: number;
   readonly fy?: number;
+  /** Where it has to be in the plan of this outing. */
+  readonly spot?: (sector: WorldSectorIR) => Vec2;
 }
 
 export interface StoryBeat {

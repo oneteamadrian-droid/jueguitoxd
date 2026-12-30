@@ -182,6 +182,7 @@ export function captureRunSuspendSave(
           ...(world.runtime.worldRegion.layoutSeed ? { layoutSeed: world.runtime.worldRegion.layoutSeed } : {}),
           activeSectorId: world.runtime.worldRegion.activeSectorId,
           clearedZoneIds: [...world.runtime.worldRegion.clearedZoneIds],
+          ...(world.runtime.worldRegion.marks ? { regionMarks: [...world.runtime.worldRegion.marks] } : {}),
           unlockedShortcuts: [...world.runtime.worldRegion.unlockedShortcuts],
         }
       : {}),
@@ -353,6 +354,7 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
       unlockedShortcuts: save.unlockedShortcuts ? [...save.unlockedShortcuts] : (prevWr?.unlockedShortcuts ?? []),
       usedInteractableIds: prevWr?.usedInteractableIds ?? [],
       gateTransition: null,
+      ...(save.regionMarks ? { marks: [...save.regionMarks] } : {}),
       ...(prevWr?.act2RouteId ? { act2RouteId: prevWr.act2RouteId } : {}),
       ...(prevWr?.act2OpeningTitle ? { act2OpeningTitle: prevWr.act2OpeningTitle } : {}),
       ...(prevWr?.act3RouteId ? { act3RouteId: prevWr.act3RouteId } : {}),

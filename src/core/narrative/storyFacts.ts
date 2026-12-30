@@ -67,6 +67,22 @@ export const STORY_FACT_IDS = [
   'act4.ada.finished',
   'act5.ishune.freed',
   'act5.tape.found',
+  'follower.seen',
+  'follower.shot',
+  'inter.diques.done',
+  'inter.diques.named',
+  'inter.diques.blank',
+  'inter.cal.done',
+  'inter.cal.fausta',
+  'inter.cal.eladio',
+  'inter.cal.nobody',
+  'inter.pozo.done',
+  'inter.pozo.shot',
+  'inter.pozo.returned',
+  'inter.pozo.kept',
+  'amarra.visitor.came',
+  'amarra.visitor.rested',
+  'amarra.visitor.finished',
 ] as const;
 export type StoryFactId = (typeof STORY_FACT_IDS)[number];
 
@@ -85,6 +101,10 @@ const EXCLUSIVE_FACT_GROUPS: readonly (readonly StoryFactId[])[] = [
   ['act4.echo.believed', 'act4.echo.ignored'],
   ['act4.watch.relieved', 'act4.watch.enlisted', 'act4.watch.deceived'],
   ['act4.ada.rested', 'act4.ada.finished'],
+  ['inter.diques.named', 'inter.diques.blank'],
+  ['inter.cal.fausta', 'inter.cal.eladio', 'inter.cal.nobody'],
+  ['inter.pozo.returned', 'inter.pozo.kept'],
+  ['amarra.visitor.rested', 'amarra.visitor.finished'],
 ];
 
 type FactLedger = Pick<NarrativeMemory, 'facts'>;

@@ -1,6 +1,7 @@
 import type { BossArchetypeId, BossPhase } from '../../data/bosses';
 import type { RpgClassId } from '../../data/classes';
 import type { EliteAffixId, RoomMutatorId } from '../../data/encounters';
+import type { LevantadoInfection } from '../../data/infection';
 import type { EquipmentInstance, EquipmentSlot } from '../../data/equipment';
 import type { RelicId } from '../../data/relics';
 import type { CatalystId, RunFantasyId } from '../../data/runFantasies';
@@ -377,6 +378,7 @@ export interface NetWorldSnapshot {
     fallenEchoState?: EnemyEntity['fallenEchoState'];
     echoName?: EnemyEntity['echoName'];
     risenFromCorpseId?: number;
+    infection?: LevantadoInfection;
     marea?: NetMareaRankState;
   }>;
   projectiles: Array<{

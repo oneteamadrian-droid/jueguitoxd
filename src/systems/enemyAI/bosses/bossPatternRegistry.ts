@@ -16,6 +16,7 @@ import type {
 import { cinderSeraphPatterns, type CinderSeraphAttack } from './cinderSeraphPatterns';
 import { glassSovereignPatterns, type GlassSovereignAttack } from './glassSovereignPatterns';
 import { ironWardenPatterns, type IronWardenAttack } from './ironWardenPatterns';
+import { margaSolerPatterns, type MargaSolerAttack } from './margaSolerPatterns';
 import { mithrixColossusPatterns, type MithrixColossusAttack } from './mithrixColossusPatterns';
 import { necroticHivePatterns, type NecroticHiveAttack } from './necroticHivePatterns';
 import { obsidianPendulumPatterns, type ObsidianPendulumAttack } from './obsidianPendulumPatterns';
@@ -36,7 +37,8 @@ type CoveredBossAttacks =
   | AshenTyrantAttack
   | MithrixColossusAttack
   | BlightMatriarchAttack
-  | BreachForemanAttack;
+  | BreachForemanAttack
+  | MargaSolerAttack;
 
 // Compile-time exhaustiveness guard: fails tsc if any BossAttackKind is not covered by a module.
 type AssertAllBossAttacksCovered = Exclude<BossAttackKind, CoveredBossAttacks> extends never ? true : never;
@@ -57,4 +59,5 @@ export const BOSS_PATTERN_REGISTRY: Readonly<Record<BossArchetypeId, BossPattern
     mithrix_colossus: mithrixColossusPatterns,
     blight_matriarch: blightMatriarchPatterns,
     breach_foreman: breachForemanPatterns,
+    marga_soler: margaSolerPatterns,
   });

@@ -3,6 +3,7 @@ import type { WallDecorKind } from '../../../data/regionThemes';
 import { FIGURE_HEX, PIT_HEX, PROP_GLOW_HEX, PROP_HEX, TILE_HEX } from '../../../data/visualPalette';
 import type { Figure } from '../../atlas/figureBodies';
 import { material } from '../figureKit';
+import { WALL_HATCH, WALL_JUNCTION, WALL_NICHE, WALL_PORTHOLE, WALL_TRIAGE } from './frontCovers';
 import { BRASS, CLOTH, HOLE, INK, IRON, IRON_DARK, PAPER, RUST, STONE_DARK, WOOD, WOOD_DARK, prop, slab } from './propKit';
 import { WALL_PIPE, WALL_VENT, WALL_WINDOW } from './yardProps';
 
@@ -138,4 +139,5 @@ const CLOCK = prop<unknown>('wall_clock', 66, [], (pen) => {
 export const WALL_DECOR: Readonly<Record<Exclude<WallDecorKind, 'sign'>, Figure<unknown>>> = {
   window: WALL_WINDOW, pipe: WALL_PIPE, vent: WALL_VENT, furnace: FURNACE, gauge: GAUGE, chain: CHAIN, grille: GRILLE, moss: MOSS_FALL, needles: NEEDLES,
   frost_window: FROST_WINDOW, boards: BOARDS, wire: WIRE, home_window: HOME_WINDOW, portrait: PORTRAIT, shelf: SHELF, clock: CLOCK,
+  hatch: WALL_HATCH, junction: WALL_JUNCTION, triage: WALL_TRIAGE, porthole: WALL_PORTHOLE, niche: WALL_NICHE,
 };

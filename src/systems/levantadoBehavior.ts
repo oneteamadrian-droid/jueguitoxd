@@ -37,8 +37,16 @@ export const LEVANTADO_BEHAVIOR_CONFIG = {
   directAttackCooldownSec: 1.35,
   counterAttackCooldownSec: 0.95,
   minHabitThreshold: 0.25,
+  /** Acts 4 and 5: one in three has one habit of yours, badly learnt. */
+  wearsHabitOneIn: 3,
+  habitStepSec: 0.2,
+  habitStepSpeedPx: 430,
+  habitCooldownSec: 2.6,
 } as const;
 
+const SINGLE_SHOT: readonly number[] = [0];
+const SQUAD_SHOT_SPREAD: readonly number[] = [-0.3, 0, 0.3];
+const HABIT_REGIONS: ReadonlySet<string> = new Set(['cenizasAct4', 'tronoAct5', 'interlude_cal', 'interlude_pozo']);
 const HABIT_ORDER: readonly CopiedPlayerHabit[] = ['flank_left', 'flank_right', 'dash_close', 'long_kite', 'melee_rush'];
 
 export function isLevantadoLastAction(raw: unknown): raw is LevantadoLastAction {
@@ -103,6 +111,12 @@ export function initLevantadoLoopState(
     counterHabit: getNarrativeMemory(storage).copiedHabit ?? null,
     lastObservedHp: enemy.hp,
   };
+  if (state.counterHabit && HABIT_REGIONS.has(world.runtime.worldRegion?.regionId ?? '') && enemy.id % LEVANTADO_BEHAVIOR_CONFIG.wearsHabitOneIn === 0) {
+    state.wearsHabit = true;
+    // Who has your habit does not also know how to answer it.
+    state.counterHabit = null;
+    state.wornHabit = getNarrativeMemory(storage).copiedHabit ?? null;
+  }
   enemy.lastAction = lastAction;
   enemy.levantadoLoop = state;
   return state;
@@ -172,6 +186,31 @@ export function resolveLevantadoPursuitVector(
   return { angle, speedMult, attackCdSec };
 }
 
+/** The way your habit moves you, seen from the one who copies it. */
+export function resolveWornHabitAngle(habit: CopiedPlayerHabit, toPlayer: number): number {
+  if (habit === 'flank_left') return toPlayer - Math.PI / 2;
+  if (habit === 'flank_right') return toPlayer + Math.PI / 2;
+  return habit === 'long_kite' ? toPlayer + Math.PI : toPlayer;
+}
+
+/** Hit, it dodges the way you do. Always the same way, so it can be read. */
+function stepWornHabit(enemy: EnemyEntity, player: PlayerEntity, loop: LevantadoLoopState, wasHit: boolean, dt: number): boolean {
+  if (!loop.wearsHabit || !loop.wornHabit) return false;
+  const cfg = LEVANTADO_BEHAVIOR_CONFIG;
+  loop.habitCooldownSec = Math.max(0, (loop.habitCooldownSec ?? 0) - dt);
+  if (wasHit && loop.habitCooldownSec <= 0) {
+    loop.habitCooldownSec = cfg.habitCooldownSec;
+    loop.habitStepSec = cfg.habitStepSec;
+    loop.habitAngle = resolveWornHabitAngle(loop.wornHabit, Math.atan2(player.y - enemy.y, player.x - enemy.x));
+  }
+  if ((loop.habitStepSec ?? 0) <= 0) return false;
+  loop.habitStepSec = Math.max(0, (loop.habitStepSec ?? 0) - dt);
+  enemy.attackState = 'idle';
+  enemy.vx = Math.cos(loop.habitAngle ?? 0) * cfg.habitStepSpeedPx;
+  enemy.vy = Math.sin(loop.habitAngle ?? 0) * cfg.habitStepSpeedPx;
+  return true;
+}
+
 /** Ticks a risen Levantado: loops `lastAction` until interrupted, then relentlessly pursues straight ahead. */
 export function stepLevantadoBehavior(
   world: World,
@@ -199,12 +238,14 @@ export function stepLevantadoBehavior(
     loop.interrupted = true;
     enemy.attackState = 'idle';
   }
+  const wasHit = enemy.hp < loop.lastObservedHp;
   loop.lastObservedHp = enemy.hp;
 
   if (!loop.interrupted) {
     stepInPlaceLastAction(enemy, loop, dt);
     return true;
   }
+  if (stepWornHabit(enemy, player, loop, wasHit, dt)) return true;
 
   const pursuit = resolveLevantadoPursuitVector(enemy, player, loop.counterHabit);
   const dist = Math.hypot(player.x - enemy.x, player.y - enemy.y);
@@ -223,14 +264,19 @@ export function stepLevantadoBehavior(
       world.bus.emit('enemyAttack', { enemyId: enemy.id, archetype: enemy.archetype, x: enemy.x, y: enemy.y, variant: 'levantado_lunge' });
     } else if (dist <= LEVANTADO_BEHAVIOR_CONFIG.directShotRangePx) {
       enemy.attackState = 'active';
-      enemy.attackCooldown = pursuit.attackCdSec + 0.25;
-      world.spawnProjectile({
-        owner: 'enemy', kind: 'enemy',
-        x: enemy.x + Math.cos(directAngle) * (enemy.radius + 6),
-        y: enemy.y + Math.sin(directAngle) * (enemy.radius + 6),
-        vx: Math.cos(directAngle) * 310, vy: Math.sin(directAngle) * 310,
-        radius: 5.5, damage: 1, damageAmount: 1, maxLife: 1.4, pierceLeft: 0, color: '#f43f5e',
-      });
+      const isSquad = enemy.infection?.phase === 4;
+      enemy.attackCooldown = pursuit.attackCdSec + (isSquad ? 0.7 : 0.25);
+      // A whole squad fires what it had in hand, each to where it was looking.
+      for (const spread of isSquad ? SQUAD_SHOT_SPREAD : SINGLE_SHOT) {
+        const at = directAngle + spread;
+        world.spawnProjectile({
+          owner: 'enemy', kind: 'enemy',
+          x: enemy.x + Math.cos(at) * (enemy.radius + 6),
+          y: enemy.y + Math.sin(at) * (enemy.radius + 6),
+          vx: Math.cos(at) * 310, vy: Math.sin(at) * 310,
+          radius: 5.5, damage: 1, damageAmount: 1, maxLife: 1.4, pierceLeft: 0, color: '#f43f5e',
+        });
+      }
     }
   } else {
     enemy.attackState = 'idle';

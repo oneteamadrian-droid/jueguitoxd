@@ -1,15 +1,17 @@
 /**
- * What changes between two outings to the same act: the floor plan of a third of the rooms
- * (`src/data/regionLayouts.ts`) and the state of the lamps of the rest. Everything comes from one text, the layout
+ * What changes between two outings to the same act: the floor plan of every room (`src/data/regionLayouts.ts`) and the
+ * state of the lamps. Everything comes from one text, the layout
  * seed, which lives in the region state, in the save and in the co-op snapshot, so everybody stands on the same floor.
  */
 import type { World } from '../core/World';
 import { BASTION_REGION_ID } from '../core/worldRegion/bastionAct1Loader';
+import { isInterludeRegionId } from '../core/worldRegion/interludeRegions';
 import { getBaseWorldRegionById, setActiveRegionOverride } from '../core/worldRegion/ldtkLoader';
 import { REGION_CELL, type RegionLightIR, type WorldRegionIR, type WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { REGION_LAYOUTS, type RegionLayoutPlan } from '../data/regionLayouts';
 import { generateSeedCode, SeededRng } from '../engine/SeededRng';
 import { applyBastionStretchVariation } from './bastionVariableStretches';
+import { clearBossFloor, findSectorBoss } from './climaxPlan';
 
 const STAMP_CELL: Readonly<Record<string, number>> = {
   W: REGION_CELL.WALL,
@@ -18,8 +20,9 @@ const STAMP_CELL: Readonly<Record<string, number>> = {
   C: REGION_CELL.COVER,
   V: REGION_CELL.VOLTAIC_CONDUIT,
   P: REGION_CELL.PHASE_GATE,
+  E: REGION_CELL.EMPTY,
 };
-const MAX_ROLLS = 900;
+const MAX_ROLLS = 4000;
 
 /** Which plan a room gets: 0 is the one of the map, 1.. are the hand-made ones. */
 export function pickRegionLayoutIndex(sectorId: string, layoutSeed: string): number {
@@ -60,7 +63,7 @@ export function applyRegionLayoutPlan(sector: WorldSectorIR, layout: RegionLayou
   const { cols, rows } = sector;
   const fixed = buildFixedMask(sector);
   const grid = new Uint8Array(sector.collisionGrid);
-  for (let row = 1; row < rows - 1; row++) {
+  for (let row = 1; row < rows - 1 && !layout.overMap; row++) {
     for (let col = 1; col < cols - 1; col++) {
       const i = row * cols + col;
       if (!fixed[i] || grid[i] === REGION_CELL.BRIDGE) grid[i] = REGION_CELL.EMPTY;
@@ -109,12 +112,21 @@ function varyLamps(sector: WorldSectorIR, layoutSeed: string): WorldSectorIR {
   };
 }
 
+function openBossFloor(regionId: string, original: WorldSectorIR, sector: WorldSectorIR, layoutSeed: string): WorldSectorIR {
+  const boss = findSectorBoss(regionId, layoutSeed, sector.id);
+  if (!boss?.present) return sector;
+  const fixed = buildFixedMask(original);
+  const grid = new Uint8Array(sector.collisionGrid);
+  clearBossFloor(sector, grid, boss.id, (i) => fixed[i] === 1);
+  return { ...sector, collisionGrid: grid };
+}
+
 export function resolveRegionForOuting(base: WorldRegionIR, layoutSeed: string): WorldRegionIR {
   const sectors = base.sectors.map((sector): WorldSectorIR => {
     const index = pickRegionLayoutIndex(sector.id, layoutSeed);
     const shaped = index > 0 ? applyRegionLayoutPlan(sector, REGION_LAYOUTS[sector.id][index - 1]) : sector;
     const dressed = base.regionId === BASTION_REGION_ID && index === 0 ? applyBastionStretchVariation(shaped, layoutSeed, 0) : shaped;
-    return { ...varyLamps(dressed, layoutSeed), layoutKey: layoutSeed };
+    return { ...varyLamps(openBossFloor(base.regionId, sector, dressed, layoutSeed), layoutSeed), layoutKey: layoutSeed };
   });
   return { ...base, sectors, sectorById: Object.fromEntries(sectors.map((s) => [s.id, s])) };
 }
@@ -131,7 +143,9 @@ export function activateRegionLayout(regionId: string, layoutSeed: string | unde
     setActiveRegionOverride(null);
     return;
   }
-  lastSeedByRegion.set(base.regionId, layoutSeed);
+  lastSeedByRegion.delete(base.regionId);
+  // An interlude is walked once: it does not take the place of an act that will be walked again.
+  if (!isInterludeRegionId(base.regionId)) lastSeedByRegion.set(base.regionId, layoutSeed);
   const key = `${base.regionId}|${layoutSeed}`;
   if (key === active && setActiveRegionOverride(undefined)?.regionId === base.regionId) return;
   active = key;
@@ -155,15 +169,30 @@ export function nextLayoutSeedAfterDeath(regionId: string, layoutSeed: string): 
   return next;
 }
 
-/** A new seed for the next outing. No room that changes keeps the plan it had last time, whatever act comes next. */
+/**
+ * A new seed for the next outing. Every room of the two acts walked last gets another plan; the rest of the campaign
+ * changes as much as the best of the seeds tried allows.
+ */
 export function rollOutingSeed(world: World, regionIdOfAct: (actId: string) => string | undefined): string {
-  const previous = new Map<string, string>();
+  const previous = new Map<string, string>([...lastSeedByRegion].reverse());
   for (const entry of world.rpgProfile.campaignState?.expeditionLog ?? []) {
     const regionId = getBaseWorldRegionById(regionIdOfAct(entry.actId) ?? '')?.regionId;
     if (regionId && !previous.has(regionId)) previous.set(regionId, entry.seed);
   }
-  for (const [regionId, seed] of lastSeedByRegion) previous.set(regionId, seed);
-  let seed = generateSeedCode();
-  for (let i = 0; i < MAX_ROLLS && ![...previous].every(([id, old]) => everyRoomDiffers(id, seed, old)); i++) seed = generateSeedCode();
-  return seed;
+  const regions = [...previous];
+  let best = generateSeedCode();
+  let bestScore = -1;
+  for (let i = 0; i < MAX_ROLLS; i++) {
+    const seed = generateSeedCode();
+    if (previous.size > 0 && regions.some(([, old]) => old === seed)) continue;
+    if (!regions.slice(0, 2).every(([id, old]) => everyRoomDiffers(id, seed, old))) continue;
+    const score = regions.reduce((n, [id, old]) => n + countRoomsThatDiffer(id, seed, old), 0);
+    if (score > bestScore) { best = seed; bestScore = score; }
+    if (regions.length <= 2) break;
+  }
+  return best;
+}
+
+function countRoomsThatDiffer(regionId: string, a: string, b: string): number {
+  return getBaseWorldRegionById(regionId)?.sectors.filter((s) => pickRegionLayoutIndex(s.id, a) !== pickRegionLayoutIndex(s.id, b)).length ?? 0;
 }

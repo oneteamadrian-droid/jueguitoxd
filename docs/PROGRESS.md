@@ -3,13 +3,39 @@
 ## Retomar aquí
 
 - **Dirección vigente:** `docs/design/DIRECCION.md` (terror militar crudo). El dueño aprobó el plan entero el 30-12-2026. Entregas A a G, en orden.
-- **Hecho, pendiente de que el dueño lo juegue: entrega A, ninguna partida igual (`feat/ninguna-partida-igual`):**
+- **En `main` (#168), pendiente de que el dueño lo juegue: entrega A, ninguna partida igual:**
   - Al volver a Amarra la mesa trae otra semilla; se puede cambiar o repetir a mano. Al morir en una región cambian las salas de esa región.
-  - 14 de las 41 salas conectadas tienen cuatro formas (`src/data/regionLayouts.ts`, `regionVariation.ts`) y nunca repiten la anterior. Las demás salas de combate cambian de enemigos y de lámparas. La semilla de salas va en el guardado y en el cooperativo (protocolo `1.5`); una partida antigua conserva las salas del mapa.
+  - Las salas cambian de forma (`src/data/regionLayouts.ts`, `regionVariation.ts`), de enemigos y de lámparas. La semilla de salas va en el guardado y en el cooperativo (protocolo `1.5`); una partida antigua conserva las salas del mapa.
   - Los siete enemigos que no salían vuelven en seis escuadras de acto (`actSquads.ts`, `actCompositions.ts`).
-- **Sigue: entrega B, crudo y a oscuras** (cuerpos por piezas que se quedan, heridos vivos, linterna y sombras). Los cambios de dueño, sucesos y fase de infección por sala llegan con las entregas C y D.
+- **Hecho, pendiente de que el dueño lo juegue: entrega B, crudo y a oscuras (`feat/crudo-y-a-oscuras`):**
+  - Cuerpos y piezas dibujados (`remainsArt.ts`): la herida depende del arma, y cada sala guarda a sus muertos durante la salida. La sangre es sangre, sin colores de enemigo.
+  - Heridos vivos de los dos bandos (`woundedSystem.ts`, `data/wounded.ts`): vendar gasta una cura, quedarse gasta tiempo, irse los mata. Sin aviso ni premio.
+  - La linterna tiene un haz suave y falla en cinco salas escritas (`data/flashlightBeats.ts`), una vez por salida, con sonido antes y sin enemigos.
+- **Hecho, pendiente de que el dueño lo juegue: entrega A2 (`feat/todas-las-salas`):** las 41 salas conectadas tienen cuatro formas, también refugios y jefes (`regionLayouts.ts`). El Patio de munición conserva su foso, su vagón y su grúa.
+- **Hecho, pendiente de que el dueño lo juegue: entrega C (`feat/cada-lugar-su-material`):**
+  - La distancia al frente decide el material: blindaje, chapa, azulejo de hospital, casco de barco, piedra negra y hueso, con sus coberturas, lámparas y restos (`texelsFront.ts`, `frontCovers.ts`).
+  - Un lugar se mete en otro (`regionRooms.ts`, `roomLook.ts`): cada forma nueva de una sala trae otro material a un lado. El Patio de munición no se mezcla.
+  - Madera y ladrillo solo donde vivió alguien o con motivo escrito; lo vigila `regionRooms.test.ts`.
+- **Hecho, pendiente de que el dueño lo juegue: entrega D (`feat/la-infeccion-avanza`):**
+  - Cuatro fases por acto (`data/infection.ts`, `infectionState.ts`): cada sala y sus cuerpos salen de la región, la sala y la salida, igual para anfitrión, invitado y dibujo. Los refugios quedan limpios.
+  - **Los actos 2 a 5 tienen Levantados.** Antes casi no salían, porque la regla miraba el número de sala y en las salas conectadas siempre es 1. Los cuerpos que laten juntos se levantan juntos (`corpseRising.ts`); cortarlos a tiempo lo evita.
+  - Las salas se pintan según su fase (`infectedGround.ts`, `infectionPlan.ts`, `infectedProps.ts`), sin colisión y lejos de puertas, palancas y lámparas.
+  - Amarra (`hubVisitor.ts`): cama seis que late, pasillo clavado y, tras el Acto 4, alguien vuelve a su cama una sola vez. Escribe `amarra.visitor.*`. El aviso de la enfermería estaba al otro lado del mapa; ya está junto a las camas.
+- **Hecho, pendiente de que el dueño lo juegue: entrega E (`feat/los-jefes-que-faltan`):**
+  - La semilla de la salida decide cómo acaba cada sala (`data/roomClimax.ts`, `climaxPlan.ts`, `roomClimax.ts`): jefe, asedio, huida, acecho, duelo, rescate, decisión o silencio.
+  - Vuelven diez jefes a su sala y Marga Soler estrena cuerpo y seis ataques (`margaSolerPatterns.ts`, `margaBossBody.ts`). Uno o dos por acto; no cierran el acto ni lo conquistan.
+  - El que no sale deja un objeto y una frase (`bossTrace.ts`, `bossTraceProps.ts`).
+  - La guardia ya no es una burbuja brillante: son planchas a sus pies (`enemiesLayer.ts`).
+- **Hecho, pendiente de que el dueño lo juegue: entrega F (`feat/lo-que-te-sigue`):**
+  - Tu ensayo aparece una vez en el Acto 1 y otra en el 2 (`data/follower.ts`, `systems/follower.ts`, `followerLayer.ts`): pasos con retraso, huellas que llegan solas y tu cuerpo, quieto. Solo en solitario; no hace daño y no se le puede matar. Escribe `follower.seen` y `follower.shot`, que el Soberano de Vidrio lee.
+  - En los Actos 4 y 5, uno de cada tres Levantados esquiva como tú (`levantadoBehavior.ts`).
+- **Hecho, pendiente de que el dueño lo juegue: entrega G (`feat/tres-interludios`):**
+  - Tres lugares entre actos, 15 salas con cuatro formas (`data/interludes.ts`, `core/worldRegion/interludeRegions.ts`). Se juegan una vez, al salir hacia los Actos 3, 4 y 5, y la salida sigue con lo que llevas. Ninguno termina con un jefe.
+  - **Los Diques:** once nombres, una lavandería al acecho y una huida con el agua detrás y tres compuertas que cerrar (`brineFlight.ts`). **Puerto Cal:** tres noches en la plaza; tu voto decide cómo es la última (`interludeRules.ts`). **Pozo Once:** un descenso sin combates; la gente de las paredes se vuelve cuando no la miras (`pozoWitnesses.ts`).
+  - Escenas en `story/interludeBeats.ts` y textos en `data/interludeScenes.ts`. Las marcas de la salida (`regionMarks`) van en el guardado y en el cooperativo (protocolo `1.6`). Hechos `inter.*`: los leen la antesala y La Mesa, y quien ardió en Puerto Cal ocupa una silla.
+- **Plan de terror militar completo (A a G).** Falta el estilo por ruta, que espera a que las rutas cambien las salas, y los cinco finales (Fase 6), que leerán los hechos `inter.*`.
 - **Hecho, pendiente de que el dueño lo juegue (`feat/biomas-de-verdad`):**
-  - **Cada lugar con lo suyo, todo el juego a la vez:** suelos, muros, cobertura, lámparas, puertas y trampas propias en los cinco actos, en las 21 variantes de sala de carrera (`arenaLooks.ts`) y en las salas conectadas (`regionThemes.ts`). Reglas y lista de lo que no se puede perder: `docs/art/PLACES.md`.
+  - **Cada lugar con lo suyo, todo el juego a la vez:** suelos, muros, cobertura, lámparas, puertas y trampas propias en los cinco actos, en las 21 variantes de sala de carrera (`arenaLooks.ts`) y en las salas conectadas (`regionThemes.ts`, `regionRooms.ts`). Reglas y lista de lo que no se puede perder: `docs/art/PLACES.md`.
   - **Amarra es un puerto de barcos tumbados** (`hubGround.ts`, `amarraProps.ts`): sus estaciones, camas y casas son figuras.
   - **La luz de una lámpara tiene su color** (`LAMP_LIGHT_HEX`), y el fuego del suelo son llamas.
   - **Tirones en Brave:** el navegador altera píxeles sueltos al leer un lienzo, el recorte del atlas los contaba como pintura y se horneaba sin parar. `findPaintedBox` ya los ignora.
@@ -21,6 +47,9 @@
 - **El dueño hace los playtests.** La Fase 6 espera.
 - **En espera:** **Fase 6 — PR 11 (Cinco Finales + Epílogos, test exhaustivo de alcanzabilidad de rutas y Ensayos de la Grieta post-campaña)**.
 - **Sin comprobar jugando:**
+  - La entrega G entera: dificultad de la huida y de las tres noches, sonidos nuevos y los interludios en cooperativo con dos equipos.
+  - Dificultad de los jefes de mitad de acto, de la huida y del asedio, y la entrega E en cooperativo.
+  - Dificultad de los actos 2 a 5 con Levantados, sonido de las voces juntas y la visita a Amarra en cooperativo.
   - Vagón y combates de sala entera en cooperativo con dos equipos.
   - Final del Acto 1: sensación del combate en el Núcleo conectado, placa ORDEN 9 en los tres renderers y sonido de los dos cierres.
   - PR 10 (Acto 5: El Trono del Fin): `tronoAct5`, Antesala con supervivientes, Orrem Dal, La Mesa dinámica, Ilyan Voss reactivo de 3 fases, turno del Primer Eco y las figuras pintadas finales.

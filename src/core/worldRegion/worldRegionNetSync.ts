@@ -12,6 +12,7 @@ import {
   type WorldRegionRuntimeState,
 } from './worldRegionTypes';
 import { activateRegionLayout } from '../../systems/regionVariation';
+import { packBrine, unpackBrine } from '../../systems/brineFlight';
 import { buildSectorRoomLayout } from '../../systems/worldRegionRuntime';
 
 export interface CompactWireWorldRegion {
@@ -27,6 +28,8 @@ export interface CompactWireWorldRegion {
   gc?: number;
   gs?: number[];
   wg?: [number, number];
+  mk?: string[];
+  br?: NonNullable<NetWorldRegionSnapshot['brine']>;
 }
 
 const r2 = (n: number): number => Math.round(n * 100) / 100;
@@ -55,6 +58,8 @@ export function buildNetWorldRegionSnapshot(world: World): NetWorldRegionSnapsho
         }
       : {}),
     ...(wagon ? { wagon: [r2(wagon.x), wagon.target] } : {}),
+    ...(st.marks?.length ? { marks: [...st.marks] } : {}),
+    ...(world.runtime.brine ? { brine: packBrine(world.runtime.brine) } : {}),
   };
 }
 
@@ -73,6 +78,8 @@ export function encodeWorldRegionWire(wr?: NetWorldRegionSnapshot): CompactWireW
     ...(wr.gateCountdownSec !== undefined ? { gc: r2(wr.gateCountdownSec) } : {}),
     ...(wr.gateInsideSlots && wr.gateInsideSlots.length > 0 ? { gs: wr.gateInsideSlots } : {}),
     ...(wr.wagon ? { wg: wr.wagon } : {}),
+    ...(wr.marks ? { mk: wr.marks } : {}),
+    ...(wr.brine ? { br: wr.brine } : {}),
   };
 }
 
@@ -91,12 +98,15 @@ export function decodeWorldRegionWire(w?: CompactWireWorldRegion): NetWorldRegio
     ...(w.gc !== undefined ? { gateCountdownSec: w.gc } : {}),
     ...(Array.isArray(w.gs) ? { gateInsideSlots: [...w.gs] } : {}),
     ...(Array.isArray(w.wg) && w.wg.length === 2 ? { wagon: [w.wg[0], w.wg[1]] } : {}),
+    ...(Array.isArray(w.mk) ? { marks: [...w.mk] } : {}),
+    ...(Array.isArray(w.br) && w.br.length === 5 && w.br.every(Number.isFinite) ? { brine: w.br } : {}),
   };
 }
 
 export function applyNetWorldRegionSnapshot(world: World, snap?: NetWorldRegionSnapshot): void {
   if (!snap) {
     world.runtime.worldRegion = null;
+    world.runtime.brine = null;
     return;
   }
   const prev = world.runtime.worldRegion;
@@ -136,9 +146,11 @@ export function applyNetWorldRegionSnapshot(world: World, snap?: NetWorldRegionS
             aliveCount,
           }
         : null,
+    ...(snap.marks ? { marks: [...snap.marks] } : {}),
     ...(snap.wagon ? { wagonBySector: { [snap.sectorId]: { x: snap.wagon[0], target: snap.wagon[1] } } } : {}),
   };
   world.runtime.worldRegion = next;
+  world.runtime.brine = snap.brine ? unpackBrine(snap.sectorId, snap.brine, world.runtime.brine) : null;
 
   if (sectorChanged && region && sector) {
     const sp = sector.spawns[0] ?? { x: sector.widthPx * 0.5, y: sector.heightPx * 0.5 };

@@ -5,7 +5,7 @@
  */
 import type { World } from '../../core/World';
 import { REGION_CELL, type WorldRegionRuntimeState, type WorldSectorIR } from '../../core/worldRegion/worldRegionTypes';
-import { getRoomLook, type CoverSet, type WallDecorKind } from '../../data/regionThemes';
+import type { CoverSet, WallDecorKind } from '../../data/regionThemes';
 import { REGION_YARDS, type YardDef } from '../../data/regionYards';
 import { getWagonBox, getWagonLoad } from '../../systems/regionWagon';
 import { getRegionCoverHp } from '../../systems/worldRegionCollision';
@@ -15,22 +15,28 @@ import { COVER_REMAINS, LITTER } from '../figures/props/litterProps';
 import { LEVER } from '../figures/props/machineProps';
 import { CRANE_BEAM, CRANE_LEG, CRANE_LOAD, WAGON_DECK } from '../figures/props/yardProps';
 import { WALL_DECOR } from '../figures/props/wallProps';
+import { materialsAt, resolveRoomLook } from '../regionArt/roomLook';
 import { planLitter, planWallDecor, type PlacedDecor, type PlacedLitter } from '../regionArt/roomPlan';
+import { appendBossTraceYSortItems } from './bossTraceLayer';
+import { appendFollowerYSortItems } from './followerLayer';
+import { appendInterludeYSortItems } from './interludeLayer';
+import { appendInfectionYSortItems } from './infectionLayer';
 import { drawRegionProp } from './regionPropDraw';
 
 interface Dressing {
-  readonly sectorId: string;
+  readonly key: string;
   readonly decor: readonly PlacedDecor[];
   readonly litter: readonly PlacedLitter[];
 }
 let dressing: Dressing | null = null;
 
-/** Worked out once per room. */
+/** Worked out once per room and outing. */
 function getDressing(sector: WorldSectorIR): Dressing {
-  if (dressing?.sectorId === sector.id) return dressing;
-  const look = getRoomLook(sector.id);
+  const key = `${sector.id}:${sector.layoutKey ?? ''}`;
+  if (dressing?.key === key) return dressing;
+  const look = resolveRoomLook(sector);
   const yard = REGION_YARDS[sector.id];
-  dressing = { sectorId: sector.id, decor: yard?.wallDecor ?? planWallDecor(sector, look), litter: yard?.litter ?? planLitter(sector, look) };
+  dressing = { key, decor: yard?.wallDecor ?? planWallDecor(sector, look), litter: yard?.litter ?? planLitter(sector, look) };
   return dressing;
 }
 
@@ -51,7 +57,7 @@ function coverVariant(sector: WorldSectorIR, set: CoverSet, col: number, row: nu
 
 function appendCover(queue: YSortableItem[], sector: WorldSectorIR, state: WorldRegionRuntimeState): void {
   const ts = sector.tileSize;
-  const set = getRoomLook(sector.id).cover;
+  const look = resolveRoomLook(sector);
   sector.collisionGrid.forEach((cell, i) => {
     if (cell !== REGION_CELL.COVER) return;
     const col = i % sector.cols;
@@ -59,6 +65,7 @@ function appendCover(queue: YSortableItem[], sector: WorldSectorIR, state: World
     const hp = getRegionCoverHp(sector, state, col, row);
     const x = (col + 0.5) * ts;
     const bottom = (row + 1) * ts;
+    const set = materialsAt(sector, look, x, bottom - ts / 2).cover;
     queue.push(hp > 0
       ? { footY: bottom - 4, subLayer: SORT_SUBLAYER.solid, stableId: 1000 + i, draw: (ctx) => drawCover(ctx, set, coverVariant(sector, set, col, row), hp === 1, x, bottom - 4) }
       : { footY: bottom - ts, subLayer: SORT_SUBLAYER.rubble, stableId: 1000 + i, draw: (ctx) => drawRegionProp(ctx, COVER_REMAINS[set], null, '', x, bottom - 22) });
@@ -159,6 +166,10 @@ export function appendYardYSortItems(queue: YSortableItem[], world: World, secto
     queue.push({ footY: l.y - 40, subLayer: SORT_SUBLAYER.rubble, stableId: 600 + i, draw: (ctx) => drawRegionProp(ctx, LITTER[l.kind], null, '', l.x, l.y, 0, 0, i % 2 === 1) });
   });
   appendCover(queue, sector, state);
+  appendInfectionYSortItems(queue, sector, clock);
+  appendBossTraceYSortItems(queue, world, sector, state, clock);
+  appendFollowerYSortItems(queue, world);
+  appendInterludeYSortItems(queue, world, sector, state, clock);
   const yard = REGION_YARDS[sector.id];
   if (!yard) return;
   appendWagon(queue, sector, state, yard);

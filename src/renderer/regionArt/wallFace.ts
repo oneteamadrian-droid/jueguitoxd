@@ -1,9 +1,10 @@
 /** Side of a wall that looks at the room: its material, a plinth, coping stones and the damp that runs down. */
+import type { RegionTheme } from '../../data/regionThemes';
 import { PROP_HEX } from '../../data/visualPalette';
 import { hashUnitFloat } from '../depth/depth25DMetrics';
 import { FACE_SOUTH, FLAT, INK, fillTile, type GroundPainter } from './yardPainter';
 
-export function paintFace(p: Pick<GroundPainter, 'ctx' | 'channel' | 'look'>, x: number, y: number, w: number, h: number, seed: number): void {
+export function paintFace(p: Pick<GroundPainter, 'ctx' | 'channel'> & { readonly look: Pick<RegionTheme, 'face' | 'trim'> }, x: number, y: number, w: number, h: number, seed: number): void {
   const { ctx, look } = p;
   fillTile(p, look.face, [x, y, w, h]);
   if (p.channel === 'normal') {

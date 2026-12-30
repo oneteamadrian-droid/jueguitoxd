@@ -92,6 +92,7 @@ function applyFallenEcho(world: World, snap: NetWorldSnapshot): void {
     enemy.fallenEchoState = src.fallenEchoState ? { ...src.fallenEchoState } : undefined;
     enemy.echoName = src.echoName ? { ...src.echoName } : undefined;
     enemy.risenFromCorpseId = src.risenFromCorpseId;
+    enemy.infection = src.infection;
     enemy.faction = resolveEnemyFaction(enemy);
     applyNetEnemyMarea(enemy, src.marea);
   }

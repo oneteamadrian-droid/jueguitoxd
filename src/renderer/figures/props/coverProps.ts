@@ -7,6 +7,7 @@ import { FIGURE_HEX, PIT_HEX, PROP_GLOW_HEX, PROP_HEX, TILE_HEX } from '../../..
 import type { Figure } from '../../atlas/figureBodies';
 import { material, type Pen } from '../figureKit';
 import { BRASS, CANVAS, CANVAS_DARK, CLOTH, COPPER, HOLE, INK, IRON, IRON_DARK, PAPER, RUST, SAND, STONE, STONE_DARK, WOOD, WOOD_DARK, box, boards, lighter, prop, sandbags, slab } from './propKit';
+import { ANCIENT_COVER, HOSPITAL_COVER, PORT_COVER, VANGUARD_COVER } from './frontCovers';
 import { COVER_STACK, type CoverLook } from './yardProps';
 
 const GLASS = material(PROP_HEX.glass, 'metal', 1.3, 0.3);
@@ -230,4 +231,5 @@ const TABLE_PIECE = prop<CoverLook>('cover_table', 64, [PROP_GLOW_HEX.flame, PRO
 
 export const COVERS: Readonly<Record<CoverSet, Figure<CoverLook>>> = {
   war: COVER_STACK, foundry: FOUNDRY, stone: STONEWORK, glass: GLASSWORK, road: ROAD, home: HOME, table: TABLE_PIECE,
+  front: VANGUARD_COVER, hospital: HOSPITAL_COVER, port: PORT_COVER, ancient: ANCIENT_COVER,
 };

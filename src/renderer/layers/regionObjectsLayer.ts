@@ -19,11 +19,11 @@ import { figureTopPx, type Figure } from '../atlas/figureBodies';
 import { drawAnchoredShadow, SORT_SUBLAYER, type YSortableItem } from '../depth/depth25DMetrics';
 import { STOREROOM } from '../figures/brunFigure';
 import { BREAKER, CAMP, DOOR, FALLEN_RIFLES, FLOOR_LANTERN, FORGE, LAMP_POST, MEMORIAL_POST, RADIO, SIGNPOST, SUPPLY_CRATE, TABLE, TABLE_LAMP, TRAPPED_CRATE } from '../figures/props/campProps';
-import { getRoomLook } from '../../data/regionThemes';
 import { LAMPS } from '../figures/props/lampProps';
 import { GATE, type GateSide } from '../figures/props/gateProps';
 import { ALTAR, ARCH, BELL, CONSOLE, LEVER, NAME_MACHINE, RECORDER, STANDARDS, STANDING_STONE, VALVE } from '../figures/props/machineProps';
 import { PROP_RADIUS, type PropLook } from '../figures/props/propKit';
+import { materialsAt, resolveRoomLook } from '../regionArt/roomLook';
 import { drawRegionProp, FOOT_PX } from './regionPropDraw';
 import { appendYardYSortItems } from './yardObjectsLayer';
 
@@ -92,10 +92,11 @@ function appendGates(queue: YSortableItem[], world: World, sector: WorldSectorIR
 
 /** A lamp hangs on a wall, stands on its own, or is the lantern beside the thing it lights. */
 function appendLamps(queue: YSortableItem[], sector: WorldSectorIR): void {
-  const lamps = LAMPS[getRoomLook(sector.id).cover];
+  const look = resolveRoomLook(sector);
   sector.lights.forEach((l, i) => {
     const cell = sector.collisionGrid[Math.floor(l.y / sector.tileSize) * sector.cols + Math.floor(l.x / sector.tileSize)];
     if (cell === REGION_CELL.PIT) return;
+    const lamps = LAMPS[materialsAt(sector, look, l.x, l.y).cover];
     const near = [...sector.interactables, ...sector.switches].some((n) => Math.hypot(n.x - l.x, n.y - l.y) < LANTERN_REACH_PX);
     const figure = cell !== REGION_CELL.EMPTY && cell !== REGION_CELL.BRIDGE ? lamps.wall : near ? FLOOR_LANTERN : lamps.post;
     const x = l.x + (near ? 50 : 0);

@@ -13,6 +13,7 @@ import { ACT2_STORY_SCRIPT } from './act2StoryBeats';
 import { ACT3_STORY_SCRIPT } from './act3StoryBeats';
 import { ACT4_STORY_SCRIPT } from './act4StoryBeats';
 import { ACT5_STORY_SCRIPT } from './act5StoryBeats';
+import { INTERLUDE_SCRIPTS } from './interludeBeats';
 import type { ActStoryScript, StoryBeat, StoryBeatContext, StoryChoice, StoryFigureId, StoryMarker, StoryRun } from './storyBeatTypes';
 import { isStoryTalking, queueStoryLines, type StoryLine, updateStoryLinePlayer } from './storyLinePlayer';
 import { placeStoryMarker } from './storyMarkerPlacement';
@@ -24,7 +25,7 @@ export const STORY_HOLD_SEC = 1.5;
 export const STORY_KNOCK_GAP_SEC = 1.2;
 
 /** Read when needed: these modules load in a circle with the region runtime. */
-const scripts = (): readonly ActStoryScript[] => [ACT2_STORY_SCRIPT, ACT3_STORY_SCRIPT, ACT4_STORY_SCRIPT, ACT5_STORY_SCRIPT];
+const scripts = (): readonly ActStoryScript[] => [ACT2_STORY_SCRIPT, ACT3_STORY_SCRIPT, ACT4_STORY_SCRIPT, ACT5_STORY_SCRIPT, ...INTERLUDE_SCRIPTS];
 const NO_MARKERS: readonly StoryMarker[] = [];
 
 interface DriverState {

@@ -20,6 +20,8 @@ La guerra ocupa todo: desde la vanguardia más avanzada hasta la cocina de algui
 - Las franjas se mezclan cuando la guerra avanza: un búnker metido en una escuela, un hospital dentro de un casco, una casa cortada por una trinchera.
 - La luz sale de algo que existe: bombilla, foco, bengala, horno, soldadura, linterna. Emisión pequeña y sucia. Ningún objeto brilla para parecer moderno.
 
+**Cómo está hecho.** `src/data/regionThemes.ts` guarda los lugares (línea, vanguardia, hospital, puerto, casa civil, lo namar y los de cada acto). `src/data/regionRooms.ts` dice de qué es cada una de las 41 salas y qué otro lugar se le ha metido dentro en cada una de sus otras tres formas: suelo, muros, coberturas, lámparas y restos de esa parte cambian juntos. La forma original de la sala es la sala entera. Una prueba (`regionRooms.test.ts`) impide que vuelva la madera sin motivo escrito.
+
 ## La infección avanza con la historia
 
 La Grieta sigue sin pensar y sin contagiar ([CANON](../lore/CANON.md)). «Infección» es lo que se ve: graba mal y junta lo que estaba cerca.
@@ -32,6 +34,8 @@ La Grieta sigue sin pensar y sin contagiar ([CANON](../lore/CANON.md)). «Infecc
 | 4. Montón | Actos 4 y 5 | Una escuadra entera que camina junta | Salas tomadas. El camino de ayer ya no existe |
 
 **Amarra también cae, despacio.** Acto 2: una cama que late. Acto 3: un pasillo cerrado. Acto 4: entra algo una sola vez en toda la campaña y cierra el acto. Respeta la regla de que un refugio nunca miente.
+
+**Cómo está hecho.** `src/data/infection.ts` da a cada acto su fase, cuántas salas van una por delante y en cuántas está la Grieta. Es siempre el mismo hombre el que cae en Amarra (`src/core/hub/hubVisitor.ts`): muere en la cama seis, lo encierran en el pasillo de la casa norte y, tras el Acto 4, vuelve andando a acostarse, que era lo último que había hecho. No toca a nadie. El jugador puede tirarlo o dejarlo pasar, y Mara lo recuerda. La cama siete sigue sin explicación.
 
 ## Crudeza
 
@@ -55,8 +59,11 @@ Una sola presencia: **tu ensayo**, el que en el Acto 3 es el Soberano de Vidrio 
 
 - Aparece una vez en cada uno de los Actos 1 y 2 y es protagonista de Los Diques. Así el jefe del Acto 3 llega con historia.
 - Primero se oye y deja huellas. Después se le ve quieto. En Los Diques ya te persigue.
+- **Cómo se le reconoce antes de verlo** (`src/systems/follower.ts`): en una sala ya vacía, por cada paso tuyo suena otro detrás, y uno más cuando te paras. En otra sala posterior, las huellas de tus botas entran solas desde una puerta, de una en una. Cuando acaban, está ahí: tu cuerpo y el arma que más usas, sin respirar y con el visor apagado.
+- En el Acto 1 no se mueve. En el Acto 2 repite lo que haces, tarde y del revés. Si te acercas, le disparas o lo miras mucho rato, se va con tu esquiva. El Soberano recuerda si le disparaste.
+- Solo sale jugando solo: con alguien al lado siempre hay otros pasos.
 - Antes del Acto 3 no se le mata. Se le esquiva, se le encierra o se le engaña haciendo algo que nunca haces.
-- En los Actos 4 y 5, algunos Levantados usan una sola costumbre tuya. No es el eco de radio.
+- En los Actos 4 y 5, uno de cada tres Levantados usa una sola costumbre tuya: al recibir un disparo esquiva hacia donde sueles hacerlo tú. No es el eco de radio.
 
 ## Biomas mezclados
 
@@ -89,6 +96,13 @@ Los cinco actos y los cinco finales se conservan. Entre ellos entran tres interl
 
 Cada acto combina al menos cuatro de estos clímax: jefe, asedio, huida, acecho, duelo con un vivo, rescate, decisión con testigos o sala sin enemigos. Nunca se repite el mismo dos veces seguidas.
 
+La semilla de la salida reparte los clímax (`src/data/roomClimax.ts`, `climaxPlan.ts`) y morir no los cambia. El Acto 1 es la excepción: allí ya los pone el frente, y la semilla solo elige su jefe perdido. Reglas de cada uno:
+
+- **Asedio:** entran por las puertas en cuatro oleadas, y acaba cuando no queda nadie por entrar.
+- **Huida:** solo se cierra la puerta por la que entraste. Salir por otra cuenta como haber pasado; quedarse y matarlos a todos, también.
+- **Rescate:** alguien se desangra mientras disparan. Se le puede vendar en pleno combate.
+- **Sala sin enemigos:** la puerta se cierra, algo cruza por detrás del muro y se vuelve a abrir. No sale nadie.
+
 ### Los jefes vuelven a su sitio
 
 El código tiene quince jefes. En los combates de las salas conectadas salen cinco; los otros diez no, y alguno solo en las incursiones. En el Acto 5, el Campanero Hueco y Marga Soler son un enemigo común con escudo y otro nombre.
@@ -101,7 +115,9 @@ El código tiene quince jefes. En los combates de las salas conectadas salen cin
 | 4 | Serafín de Ceniza | Matriarca del Llanto · Juez Voltaico | Refinería · Tribunal |
 | 5 | Arquitecto del Abismo | Campanero Hueco, con su cuerpo de verdad · Marga Soler, con cuerpo propio nuevo | Atrio · Umbral |
 
-No salen todos en cada partida: en cada acto la ruta y la semilla eligen uno o dos. Quien no apareció deja rastro.
+No salen todos en cada partida: en cada acto la ruta y la semilla eligen uno o dos. Quien no apareció deja rastro. Un jefe de mitad de acto dura menos que el final, no cierra el acto y al caer dice quién era. Marga Soler pelea con una pica y una silla a la espalda, sin proyectiles ni rayos.
+
+La guardia de cualquier enemigo son planchas de acero de pie alrededor de sus pies, que caen de una en una. Nunca una burbuja: el cuerpo se ve siempre.
 
 ### Los enemigos vuelven a su acto
 
@@ -112,9 +128,9 @@ No salen todos en cada partida: en cada acto la ruta y la semilla eligen uno o d
 Antes de la entrega A, 38 de las 41 salas conectadas tenían siempre el mismo suelo y la semilla no se renovaba entre salidas.
 
 1. **Semilla nueva en cada salida y tras cada muerte.** Se guarda, para que cargar partida devuelva lo mismo.
-2. **Un tercio de las salas cambia de forma:** unas 14 de 41. Cada una tiene al menos tres trazados hechos a mano y nunca repite el de la salida anterior.
-3. **Las demás cambian de estado:** quién la ocupa, qué ha pasado, si hay luz, qué fase de infección y por dónde se entra.
-4. **Escenas de historia, refugios y jefes finales no se mueven.** Son lo que el jugador reconoce.
+2. **Todas las salas cambian de forma:** las 41. Cada una tiene el plano del mapa y tres más hechos a mano. En los dos últimos actos jugados no se repite ninguno; en los demás cambia la mayoría. Lo pidió el dueño después de ver que en la entrega A solo cambiaban 14.
+3. **También cambia su estado:** quién la ocupa, qué ha pasado, si hay luz, qué fase de infección y por dónde se entra.
+4. **Lo que se usa no se mueve:** puertas, palancas, radios, bancos, mesas y escenas están donde siempre, y los jefes conservan el centro libre. Eso es lo que el jugador reconoce.
 5. **Nada al azar sin motivo.** Cada cambio se explica por el frente, por la Grieta o por algo que hizo el jugador.
 6. **Las rutas cambian el estilo:** La línea cruza más vanguardia; La orilla, más puertos y casas; El umbral, más lugar namar e infección.
 

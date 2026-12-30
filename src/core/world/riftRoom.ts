@@ -10,6 +10,7 @@ import {
   hasAdjacentGrietaSector,
   isBastionRefugeSector,
 } from '../../systems/frontStateSystem';
+import { getRoomInfection } from '../../systems/infectionState';
 import type { World } from '../World';
 
 export interface RiftPreWarningState {
@@ -56,6 +57,7 @@ export function isRiftPresentInRoom(world: World): boolean {
     return world.enemies.some((e) => e.echoName !== undefined || e.fallenEchoAllyId !== undefined);
   }
 
+  if (getRoomInfection(world).carriesRift) return true;
   const { roomNumber, mutator, biomeId } = world.room;
   const { firstRiftRoom, riftRoomPeriod } = CORPSE_RULES;
   if (roomNumber >= firstRiftRoom && (roomNumber - firstRiftRoom) % riftRoomPeriod === 0) return true;

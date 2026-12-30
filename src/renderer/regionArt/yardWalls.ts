@@ -1,7 +1,9 @@
 /** Walls of a room, seen from above and in front, in the materials of its place. */
 import { REGION_CELL } from '../../core/worldRegion/worldRegionTypes';
+import type { RegionTheme } from '../../data/regionThemes';
 import { PROP_HEX } from '../../data/visualPalette';
 import { hashUnitFloat } from '../depth/depth25DMetrics';
+import { materialsAt } from './roomLook';
 import { signCol } from './roomPlan';
 import { paintFace } from './wallFace';
 import { paintWallEdge, type WallSide } from './wallEdges';
@@ -39,8 +41,9 @@ function depthIntoWall(p: Painter): Uint8Array {
 
 /** Roofs that sink into the night, faces, their shade on the ground and what runs along the edges. */
 export function paintWalls(p: Painter): void {
-  const { ctx, sector, channel, look } = p;
+  const { ctx, sector, channel } = p;
   const { cols, rows, tileSize: ts } = sector;
+  const lookAt = (x: number, y: number): RegionTheme => materialsAt(sector, p.look, x + ts / 2, y + ts / 2);
   const depth = depthIntoWall(p);
   const each = (visit: (col: number, row: number, x: number, y: number) => void): void => {
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (p.isWall(c, r)) visit(c, r, c * ts, r * ts);
@@ -66,7 +69,7 @@ export function paintWalls(p: Painter): void {
     });
   }
   each((c, r, x, y) => {
-    fillTile(p, look.top, [x, y, ts, ts]);
+    fillTile(p, lookAt(x, y).top, [x, y, ts, ts]);
     if (channel === 'normal') return;
     ctx.fillStyle = INK;
     ctx.globalAlpha = Math.min(0.94, 0.12 + depth[r * cols + c] * 0.3);
@@ -75,7 +78,8 @@ export function paintWalls(p: Painter): void {
   });
   each((c, r, x, y) => {
     if (r + 1 >= rows || p.isWall(c, r + 1)) return;
-    paintFace(p, x, y, ts, ts, c * 7 + r);
+    const look = lookAt(x, y);
+    paintFace({ ctx, channel, look }, x, y, ts, ts, c * 7 + r);
     if (channel === 'normal') return;
     // Where a face ends against the open air, its corner is seen.
     for (const [dc, ex] of [[-1, x], [1, x + ts - 7]] as const) {
@@ -92,12 +96,13 @@ export function paintWalls(p: Painter): void {
     if (p.cell(c, r) === REGION_CELL.SECRET_WALL) paintCrack(ctx, x, y);
     const sides: readonly (readonly [WallSide, number, number])[] = [['n', 0, -1], ['w', -1, 0], ['e', 1, 0], ['s', 0, 1]];
     const face = r + 1 < rows && !p.isWall(c, r + 1);
+    const look = lookAt(x, y);
     for (const [side, dc, dr] of sides) {
       const [nc, nr] = [c + dc, r + dr];
       if (nc < 0 || nr < 0 || nc >= cols || nr >= rows || p.isWall(nc, nr)) continue;
       // A face already tells its own corners.
       if (face && (side === 'w' || side === 'e')) continue;
-      paintWallEdge(p, side, x, y, c * 37 + r * 11 + dc * 5 + dr * 3);
+      paintWallEdge({ ctx, look }, side, x, y, c * 37 + r * 11 + dc * 5 + dr * 3);
     }
   });
 }

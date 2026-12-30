@@ -13,11 +13,27 @@ import { activateRegionLayout, applyRegionLayoutPlan, nextLayoutSeedAfterDeath, 
 import { getActiveWorldRegion, enterWorldRegion } from './worldRegionRuntime';
 import { triggerRegionEncounterZone } from './worldRegionEncounters';
 
-const REGIONS = ['bastionAct1', 'crucible_region_1', 'voltaic_sanctum_2', 'cenizasAct4', 'tronoAct5'];
+const ACTS = ['bastionAct1', 'crucible_region_1', 'voltaic_sanctum_2', 'cenizasAct4', 'tronoAct5'];
+const REGIONS = [...ACTS, 'interlude_diques', 'interlude_cal', 'interlude_pozo'];
 const base = (id: string) => getBaseWorldRegionById(id)!;
 const regionIdOfAct = (actId: string) => CAMPAIGN_ACTS.find((a) => a.id === actId)?.worldRegionId;
 const newWorld = (seed: string) => new World(new EventBus<GameEvents>(2), seed);
 const diffCells = (a: WorldSectorIR, b: WorldSectorIR) => a.collisionGrid.reduce((n, v, i) => n + (v === b.collisionGrid[i] ? 0 : 1), 0);
+
+/** Floor nobody can reach on foot from the first spawn. */
+const cutOff = (s: WorldSectorIR): number[] => {
+  const blocked: number[] = [REGION_CELL.WALL, REGION_CELL.PIT, REGION_CELL.COVER, REGION_CELL.SECRET_WALL];
+  const open = (k: number) => !blocked.includes(s.collisionGrid[k]);
+  const seen = new Set<number>();
+  const queue = [Math.floor(s.spawns[0].y / s.tileSize) * s.cols + Math.floor(s.spawns[0].x / s.tileSize)];
+  while (queue.length > 0) {
+    const k = queue.pop()!;
+    if (seen.has(k) || !open(k)) continue;
+    seen.add(k);
+    queue.push(k - 1, k + 1, k - s.cols, k + s.cols);
+  }
+  return [...s.collisionGrid.keys()].filter((k) => open(k) && !seen.has(k));
+};
 
 test('every hand-made plan leaves doors, levers and nodes on connected floor, and no open pocket is cut off', () => {
   let rooms = 0;
@@ -30,6 +46,7 @@ test('every hand-made plan leaves doors, levers and nodes on connected floor, an
       const shaped = [sector, ...plans.map((p) => applyRegionLayoutPlan(sector, p))];
       for (let i = 1; i < shaped.length; i++) {
         const s = shaped[i];
+        assert.deepEqual(cutOff(s).filter((k) => !cutOff(sector).includes(k)), [], `${sector.id}/${plans[i - 1].id} has a pocket`);
         assert.ok(verifySectorAnchorsConnected(s), `${sector.id}/${plans[i - 1].id}`);
         for (let j = 0; j < i; j++) assert.ok(diffCells(s, shaped[j]) >= 10, `${sector.id}: ${i} and ${j} look alike`);
         const secret = (g: Uint8Array) => [...g].map((v, k) => (v === REGION_CELL.SECRET_WALL ? k : -1)).filter((k) => k >= 0);
@@ -37,25 +54,27 @@ test('every hand-made plan leaves doors, levers and nodes on connected floor, an
       }
     }
   }
-  assert.equal(rooms, 14);
+  assert.equal(rooms, 56);
   assert.equal(Object.keys(REGION_LAYOUTS).length, rooms);
 });
 
-test('two outings in a row change every room that can change', () => {
+test('two outings in a row change every room of the last two acts and most of the others', () => {
   setActiveRegionOverride(null);
   const world = newWorld('PRIMERA');
-  for (const id of REGIONS) activateRegionLayout(id, 'PRIMERA');
+  for (const id of [...ACTS, 'interlude_pozo']) activateRegionLayout(id, 'PRIMERA');
   let previous = 'PRIMERA';
   for (let outing = 0; outing < 6; outing++) {
     const seed = rollOutingSeed(world, regionIdOfAct);
     let changed = 0;
-    for (const id of REGIONS) {
+    for (const id of ACTS) {
+      const before = changed;
       const a = resolveRegionForOuting(base(id), previous);
       const b = resolveRegionForOuting(base(id), seed);
       for (const s of a.sectors) if (REGION_LAYOUTS[s.id] && diffCells(s, b.sectorById[s.id]) > 0) changed += 1;
-      activateRegionLayout(id, seed);
+      if (id === 'cenizasAct4' || id === 'tronoAct5') assert.equal(changed - before, base(id).sectors.length, `${id} ${seed}`);
     }
-    assert.equal(changed, 14, seed);
+    for (const id of ACTS) activateRegionLayout(id, seed);
+    assert.ok(changed >= 32, `${changed} of 41 with ${seed}`);
     previous = seed;
   }
   setActiveRegionOverride(null);

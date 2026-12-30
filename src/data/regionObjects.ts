@@ -58,6 +58,12 @@ const BY_NODE: Readonly<Record<string, RegionObjectId>> = {
   cenizas_l6_ada_beacon: 'lamp_post',
   // Act 5
   trono_r1_return_amarra: 'radio',
+  diques_r1_return_amarra: 'radio',
+  diques_r1_camp: 'camp',
+  cal_r1_return_amarra: 'radio',
+  cal_r1_camp: 'camp',
+  pozo_r1_return_amarra: 'radio',
+  pozo_r1_camp: 'camp',
   trono_r1_antesala_table: 'table',
   trono_l1_convergence_shrine: 'lamp_post',
   trono_l2_three_armies: 'standards',

@@ -6,6 +6,7 @@ import { FEEL } from '../data/feel';
 import type { PlayerInputSource } from '../engine/InputManager';
 import { getEffectiveDashCooldown } from './RelicSystem';
 import { getExpandedRelicStats, hasAnchorRule } from './relicExpandedHooks';
+import { getBrineWadeFactor, holdAtSluice } from './brineFlight';
 import { onPlayerDashRelics } from './relicMobilityHooks';
 import { onClassSkillPlayerDash } from './skills/skillCombatHooks';
 import { onEquipmentPlayerDash, tickPlayerEquipmentTimers } from './rpg/equipmentCombatHooks';
@@ -180,7 +181,7 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
       : 1.0;
     const rpgMove = player.buildSnapshot?.moveSpeedPct ?? player.rpgBonuses?.moveSpeedPct ?? 0;
     const relicSpeedMult = 1 + getExpandedRelicStats(player).moveSpeedPct + rpgMove;
-    const speedMult = relicSpeedMult * trackFactor * chillFactor * commitFactor * medkitFactor * exposedFactor;
+    const speedMult = relicSpeedMult * trackFactor * chillFactor * commitFactor * medkitFactor * exposedFactor * getBrineWadeFactor(world, player);
     const targetVx = snap.moveX * player.stats.moveSpeed * speedMult;
     const targetVy = snap.moveY * player.stats.moveSpeed * speedMult;
     const step = stepMovementInertia(player.vx, player.vy, targetVx, targetVy, dt);
@@ -241,5 +242,6 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
     });
   }
   resolveWorldRegionActorCollision(world, player, player.dashTimer > 0);
+  holdAtSluice(world, player);
   clampEntityToArena(player, world.room);
 }

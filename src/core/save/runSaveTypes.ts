@@ -127,6 +127,7 @@ export interface RunSuspendSaveV1 {
   layoutSeed?: string;
   activeSectorId?: string;
   clearedZoneIds?: string[];
+  regionMarks?: string[];
   unlockedShortcuts?: string[];
   /** Optional Decision Nodes, Forge, Reactive Events & Faction World flags (backward-compatible). */
   activePacts?: ActiveSacrificePact[];

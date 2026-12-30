@@ -4,8 +4,9 @@
  */
 import { REGION_CELL } from '../../core/worldRegion/worldRegionTypes';
 import type { WorldSectorIR } from '../../core/worldRegion/worldRegionTypes';
-import type { LitterKind, RoomLook, TileKind, WallDecorKind } from '../../data/regionThemes';
+import type { Breach, LitterKind, RoomLook, TileKind, WallDecorKind } from '../../data/regionThemes';
 import { hashUnitFloat } from '../depth/depth25DMetrics';
+import { materialsAt } from './roomLook';
 import { seedOf, type RoomGround } from './yardPainter';
 
 export interface FloorZone {
@@ -88,6 +89,19 @@ export function planFloors(sector: RoomGround, look: RoomLook): readonly FloorZo
   return zones;
 }
 
+/** Floors of the place that got in: its ground, what gave way in it and the way to its doors. */
+export function planBreachFloors(sector: RoomGround, breach: Breach): readonly FloorZone[] {
+  const { widthPx: w, heightPx: h } = sector;
+  const seed = seedOf(sector.id) + 400;
+  const { theme } = breach;
+  const zones: FloorZone[] = [{ kind: theme.ground, outline: [-40, -40, w + 40, -40, w + 40, h + 40, -40, h + 40] }];
+  for (let i = 0; i < 7; i++) {
+    zones.push({ kind: theme.patches[i % theme.patches.length], outline: blob(w * hashUnitFloat(seed, i), h * hashUnitFloat(seed + 1, i), 80 + hashUnitFloat(seed + 2, i) * 130, 60 + hashUnitFloat(seed + 3, i) * 90, seed + 9 + i) });
+  }
+  for (const g of sector.gates) zones.push({ kind: theme.path, outline: strip([g.x + g.width * 0.5, g.y + g.height * 0.5], [w * 0.5, h * 0.5], 112) });
+  return zones;
+}
+
 /** Things on the faces of the walls that look at the room. */
 export function planWallDecor(sector: WorldSectorIR, look: RoomLook): readonly PlacedDecor[] {
   const { cols, rows, tileSize: ts, collisionGrid: grid } = sector;
@@ -106,7 +120,8 @@ export function planWallDecor(sector: WorldSectorIR, look: RoomLook): readonly P
       || (look.sign !== undefined && r === 0 && Math.abs(c - signCol(sector)) < 2);
     if (taken || c - last < (r === 0 ? 2 : 1) || hashUnitFloat(seed + 5, i) < 0.36) continue;
     last = c;
-    out.push({ kind: look.decor[Math.floor(hashUnitFloat(seed + 6, i) * look.decor.length)], col: c, row: r });
+    const { decor } = materialsAt(sector, look, x, y - ts / 2);
+    out.push({ kind: decor[Math.floor(hashUnitFloat(seed + 6, i) * decor.length)], col: c, row: r });
   }
   return out;
 }
@@ -131,7 +146,9 @@ export function planLitter(sector: WorldSectorIR, look: RoomLook): readonly Plac
     const busy = [...sector.interactables, ...sector.switches].some((n) => Math.hypot(n.x - x, n.y - y) < 110)
       || sector.gates.some((g) => Math.hypot(g.x + g.width * 0.5 - x, g.y + g.height * 0.5 - y) < 120)
       || out.some((o) => Math.hypot(o.x - x, o.y - y) < 130);
-    if (!busy) out.push({ kind: look.litter[Math.floor(hashUnitFloat(seed + 13, i) * look.litter.length)], x, y });
+    if (busy) continue;
+    const { litter } = materialsAt(sector, look, x, y);
+    out.push({ kind: litter[Math.floor(hashUnitFloat(seed + 13, i) * litter.length)], x, y });
   }
   return out;
 }

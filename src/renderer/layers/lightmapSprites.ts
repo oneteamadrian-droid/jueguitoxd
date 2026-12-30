@@ -16,6 +16,8 @@ const CONE_SIZE = 256;
 const CONE_ORIGIN_X = 16;
 const CONE_ORIGIN_Y = 128;
 const CONE_LENGTH = 232;
+const CONE_HALF_DEG = 31;
+const CONE_LAYERS = 18;
 
 function makeRadialSprite(size: number, color: string, midStop: number, midColor: string): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
@@ -47,26 +49,26 @@ function buildConeSprite(color: string, innerAlpha: number, outerAlpha: number):
   const gctx = c.getContext('2d');
   if (!gctx) return null;
 
-  const drawWedge = (halfDeg: number, alphaAtOrigin: number, midStop: number, midAlpha: number): void => {
-    const halfRad = (halfDeg * Math.PI) / 180;
-    const grad = gctx.createRadialGradient(CONE_ORIGIN_X, CONE_ORIGIN_Y, 4, CONE_ORIGIN_X, CONE_ORIGIN_Y, CONE_LENGTH);
-    grad.addColorStop(0, color); grad.addColorStop(midStop, color); grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    gctx.save();
-    gctx.globalAlpha = alphaAtOrigin;
-    gctx.beginPath(); gctx.moveTo(CONE_ORIGIN_X, CONE_ORIGIN_Y);
-    gctx.arc(CONE_ORIGIN_X, CONE_ORIGIN_Y, CONE_LENGTH, -halfRad, halfRad);
-    gctx.closePath(); gctx.fillStyle = grad; gctx.fill();
-    gctx.restore();
-    gctx.save();
-    gctx.globalAlpha = midAlpha;
-    gctx.beginPath(); gctx.moveTo(CONE_ORIGIN_X, CONE_ORIGIN_Y);
-    gctx.arc(CONE_ORIGIN_X, CONE_ORIGIN_Y, CONE_LENGTH * 0.86, -halfRad * 0.78, halfRad * 0.78);
-    gctx.closePath(); gctx.fillStyle = grad; gctx.fill();
-    gctx.restore();
-  };
-  // Outer soft ~54° cone (±27°) and inner crisp ~26° beam (±13°)
-  drawWedge(27, outerAlpha, 0.52, outerAlpha * 0.35);
-  drawWedge(13, innerAlpha, 0.45, innerAlpha * 0.4);
+  // Many thin layers, each narrower than the last: the beam has no edge, like the glass of a real flashlight.
+  const grad = gctx.createRadialGradient(CONE_ORIGIN_X, CONE_ORIGIN_Y, 4, CONE_ORIGIN_X, CONE_ORIGIN_Y, CONE_LENGTH);
+  grad.addColorStop(0, color);
+  grad.addColorStop(0.5, color);
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  gctx.fillStyle = grad;
+  let covered = 0;
+  for (let i = 0; i < CONE_LAYERS; i++) {
+    const t = (i + 1) / CONE_LAYERS;
+    // Wanted light at this angle, and the layer that takes what is already there up to it.
+    const wanted = outerAlpha * Math.min(1, t * 2) + (innerAlpha - outerAlpha) * Math.max(0, t * 2 - 1);
+    gctx.globalAlpha = Math.max(0, Math.min(1, (wanted - covered) / (1 - covered)));
+    covered = wanted;
+    const half = ((CONE_HALF_DEG * (1 - i / CONE_LAYERS) ** 0.85 + 3) * Math.PI) / 180;
+    gctx.beginPath();
+    gctx.moveTo(CONE_ORIGIN_X, CONE_ORIGIN_Y);
+    gctx.arc(CONE_ORIGIN_X, CONE_ORIGIN_Y, CONE_LENGTH, -half, half);
+    gctx.closePath();
+    gctx.fill();
+  }
   return c;
 }
 

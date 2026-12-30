@@ -10,7 +10,11 @@
 import type { RisingCorpse } from '../../core/factionTypes';
 import { CORPSE_RULES } from '../../data/levantados';
 import { ELEMENTAL_LIGHT_HEX, FIGURE_HEX, getPalette } from '../../data/visualPalette';
+import type { InfectionPhase } from '../../data/infection';
 import { evaluateRiftDoubleBeat } from '../../systems/activeReload';
+import { findFusingCorpses } from '../../systems/infectionState';
+import { getBodySprite, stampSprite } from '../figures/remainsArt';
+import { FLESH_HEX } from '../figures/infectedBodies';
 import { drawLevantadoNeckPulseGesture } from '../figures/levantadoOverlay';
 
 /** Distance along the killing blow where a fallen body settles, in radii. */
@@ -117,23 +121,15 @@ export function drawRisingCorpse(
   ctx.ellipse(0, 1.5, r * 1.2, r * 0.6 * swell, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Original faction coat mass & swelling chest
-  ctx.globalAlpha = 0.88;
-  ctx.fillStyle = isPact ? FIGURE_HEX.reyesCoat : FIGURE_HEX.sahriCloth;
-  ctx.beginPath();
-  ctx.ellipse(-r * 0.4, 0, r * 0.62, r * 0.36, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = isPact ? FIGURE_HEX.reyesCap : FIGURE_HEX.sahriCape;
-  ctx.beginPath();
-  ctx.ellipse(r * 0.08, 0, r * 0.44 * swell, r * 0.42 * swell, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Living head profile (grey salt-skinned Sahri or Pact field cap)
-  ctx.fillStyle = isPact ? FIGURE_HEX.skinWarm : FIGURE_HEX.sahriSkin;
-  ctx.beginPath();
-  ctx.arc(r * 0.68, -1, r * 0.3, 0, Math.PI * 2);
-  ctx.fill();
+  // The same body it would leave as remains, with a chest that swells in two knocks
+  ctx.globalAlpha = 1;
+  const body = getBodySprite(isPact ? 'pact' : 'sahri', reduced ? 'clean' : 'shot');
+  if (body) {
+    ctx.save();
+    ctx.scale(1 + beat * 0.03, 0.84 * (1 + beat * 0.14));
+    stampSprite(ctx, body, corpse.radius / 19);
+    ctx.restore();
+  }
 
   // Rising Rift seam opening over the chest
   ctx.strokeStyle = ELEMENTAL_LIGHT_HEX.void;
@@ -155,6 +151,35 @@ export function drawRisingCorpse(
     handColor: isPact ? FIGURE_HEX.skinWarm : FIGURE_HEX.sahriSkin,
   });
 
+  ctx.restore();
+}
+
+/**
+ * Bodies that will get up as one reach for each other first: a cord from each to the next, tighter as the time runs
+ * out. Cutting one of them breaks its cord, so the danger is seen before it stands.
+ */
+export function drawFusingCords(ctx: CanvasRenderingContext2D, corpses: readonly RisingCorpse[], phase: InfectionPhase): void {
+  if (phase < 3 || corpses.length < 2) return;
+  const first = corpses.reduce((a, b) => (b.elapsed > a.elapsed ? b : a));
+  const grown = Math.min(1, first.elapsed / (CORPSE_RULES.riseSec * 0.55));
+  const beat = evaluateRiftDoubleBeat(first.elapsed / CORPSE_RULES.beatSec);
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (const c of findFusingCorpses(first, corpses, phase)) {
+    const dx = (first.x - c.x) * grown;
+    const dy = (first.y - c.y) * grown;
+    const sag = (1 - grown * 0.7) * 26;
+    for (const [side, width] of [[-0.4, 2.2], [0.5, 3.4], [1.3, 1.8]] as const) {
+      for (const [color, w] of [[FIGURE_HEX.ink, width + 2], [FLESH_HEX, width + beat]] as const) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        ctx.moveTo(c.x + side * 5, c.y + side * 3);
+        ctx.bezierCurveTo(c.x + dx * 0.3, c.y + dy * 0.3 + sag * side, c.x + dx * 0.7, c.y + dy * 0.7 - sag * side * 0.6, c.x + dx, c.y + dy);
+        ctx.stroke();
+      }
+    }
+  }
   ctx.restore();
 }
 

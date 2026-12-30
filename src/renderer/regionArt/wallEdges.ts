@@ -1,5 +1,5 @@
 /** What runs along the top of the walls of each place: sandbags, pipes, glass, corn, moulding or loose stone. */
-import type { WallEdge } from '../../data/regionThemes';
+import type { RegionTheme, WallEdge } from '../../data/regionThemes';
 import { PIT_HEX, PROP_HEX, TILE_ACCENT_HEX, TILE_HEX } from '../../data/visualPalette';
 import { hashUnitFloat } from '../depth/depth25DMetrics';
 import { mixHex } from '../figures/figureColor';
@@ -201,11 +201,57 @@ const stones: DrawEdge = (ctx, x, y, ts, side, seed) => {
   }
 };
 
+/** Coils of razor wire, one over the next. */
+const wire: DrawEdge = (ctx, x, y, ts, side, seed) => {
+  if (side === 's') return;
+  const flat = side === 'n';
+  for (let i = 0; i < 6; i++) {
+    const at = (i + 0.5) * (ts / 6);
+    const [cx, cy] = flat ? [x + at, y + 13] : [side === 'w' ? x + 13 : x + ts - 13, y + at];
+    const r = 11 + hashUnitFloat(seed, i) * 4;
+    for (const [color, width] of [[INK, 3.6], [i % 3 ? PROP_HEX.rim : PROP_HEX.copper, 1.5]] as const) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, flat ? r * 0.72 : r, flat ? r : r * 0.72, 0.3, 0, Math.PI * 2);
+      for (let k = 0; k < 4; k++) {
+        const a = k * 1.57 + hashUnitFloat(seed + 3, i) * 1.5;
+        const [bx, by] = [cx + Math.cos(a) * r * 0.8, cy + Math.sin(a) * r * 0.8];
+        ctx.moveTo(bx - 3, by - 2.4);
+        ctx.lineTo(bx + 3, by + 2.4);
+      }
+      ctx.stroke();
+    }
+  }
+};
+
+/** Old bone, or what it was made to look like, coming out of the black stone. */
+const ribs: DrawEdge = (ctx, x, y, ts, side, seed) => {
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 2; i++) {
+    const at = (i + 0.5) * (ts / 2);
+    const long = 22 + hashUnitFloat(seed, i) * 12;
+    const lean = (hashUnitFloat(seed + 1, i) - 0.5) * 10;
+    const [bx, by, tx, ty] = side === 'n' ? [x + at, y + 24, x + at + lean, y + 24 - long]
+      : side === 's' ? [x + at, y + 2, x + at + lean * 0.4, y + 2 + long]
+        : side === 'w' ? [x + 24, y + at, x + 24 - long, y + at - 12] : [x + ts - 24, y + at, x + ts - 24 + long, y + at - 12];
+    for (const [color, width] of [[INK, 12], [TILE_ACCENT_HEX.bone ?? PROP_HEX.paper, 8], [PROP_HEX.paper, 2]] as const) {
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = width === 2 ? 0.3 : 1;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.quadraticCurveTo((bx + tx) / 2 + lean, (by + ty) / 2, tx, ty);
+      ctx.stroke();
+    }
+  }
+};
+
 /** Length of wall that each call covers. */
 export const EDGE_STEP = 64;
-const DRAW: Readonly<Record<WallEdge, DrawEdge>> = { bags, pipes, needles, corn, cornice, stones };
+const DRAW: Readonly<Record<WallEdge, DrawEdge>> = { bags, pipes, needles, corn, cornice, stones, wire, ribs };
 
-export function paintWallEdge(p: Pick<GroundPainter, 'ctx' | 'look'>, side: WallSide, x: number, y: number, seed: number): void {
+export function paintWallEdge(p: Pick<GroundPainter, 'ctx'> & { readonly look: Pick<RegionTheme, 'edge'> }, side: WallSide, x: number, y: number, seed: number): void {
   p.ctx.save();
   DRAW[p.look.edge](p.ctx, x, y, EDGE_STEP, side, seed);
   p.ctx.restore();

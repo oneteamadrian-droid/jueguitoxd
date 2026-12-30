@@ -26,6 +26,32 @@ import {
 import { bendForTruce, drawTruceGesture } from './truceLayer';
 import { bendForSurrender, drawMareaRankOverlay } from './mareaRankLayer';
 
+const GUARD_PLATES = 10;
+
+/** What still protects it, as steel plates standing around its feet: it never covers the body, and one falls at a time. */
+function drawGuardPlates(ctx: CanvasRenderingContext2D, e: EnemyEntity): void {
+  const left = Math.max(1, Math.ceil((GUARD_PLATES * e.shield) / Math.max(1, e.maxShield)));
+  const rx = e.radius + 9;
+  const ry = rx * 0.52;
+  const y = e.radius * 0.62;
+  const step = (Math.PI * 2) / GUARD_PLATES;
+  const plate = (from: number, width: number, color: string): void => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    for (let i = from; i < left; i++) {
+      // The front one is the last to fall.
+      const mid = Math.PI / 2 + (i % 2 === 0 ? 1 : -1) * Math.ceil(i / 2) * step;
+      ctx.moveTo(Math.cos(mid - step * 0.36) * rx, y + Math.sin(mid - step * 0.36) * ry);
+      ctx.ellipse(0, y, rx, ry, 0, mid - step * 0.36, mid + step * 0.36);
+    }
+    ctx.stroke();
+  };
+  ctx.lineCap = 'butt';
+  plate(0, e.isBoss ? 9 : 7, INK);
+  plate(0, e.isBoss ? 5.5 : 4, e.shieldFlashTimer > 0 ? '#f3ead8' : '#8d8a82');
+}
+
 export function drawSingleEnemy(
   ctx: CanvasRenderingContext2D,
   world: World,
@@ -218,34 +244,7 @@ export function drawSingleEnemy(
       ctx.restore();
     }
 
-    // Faceted polygonal energy shield dome (ink-cased)
-    if (e.shield > 0) {
-      const sRatio = Math.max(0.25, e.shield / Math.max(1, e.maxShield));
-      const sr = e.radius + 7;
-      ctx.beginPath();
-      for (let s = 0; s < 6; s++) {
-        const a = (s * Math.PI) / 3 + Math.PI / 6;
-        const sx = Math.cos(a) * sr;
-        const sy = bob + Math.sin(a) * sr;
-        if (s === 0) ctx.moveTo(sx, sy);
-        else ctx.lineTo(sx, sy);
-      }
-      ctx.closePath();
-      ctx.fillStyle = e.shieldFlashTimer > 0 ? 'rgba(255, 255, 255, 0.45)' : 'rgba(229, 223, 210, 0.1)';
-      ctx.fill();
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = e.isBoss ? 5 : 4;
-      ctx.stroke();
-      ctx.strokeStyle = e.shieldFlashTimer > 0 ? '#ffffff' : '#dad5c7';
-      ctx.lineWidth = e.isBoss ? 2.6 : 2;
-      ctx.stroke();
-
-      ctx.strokeStyle = '#2ea893';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.arc(0, bob, sr + 2, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * sRatio);
-      ctx.stroke();
-    }
+    if (e.shield > 0) drawGuardPlates(ctx, e);
 
     ctx.restore();
 

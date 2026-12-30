@@ -165,12 +165,12 @@ test('zero hardcoded hex colors in act5CastBodies.ts and sideBossBodies.ts', () 
   assert.equal(/#[0-9a-f]{3,8}\b/i.test(sideSrc), false, 'sideBossBodies.ts must contain zero hardcoded hex colors');
 });
 
-test('100% of BOSS_CATALOG (12), ARENA_BOSS_CATALOG (3), and non-boss ENEMY_CONFIGS have painted figures', () => {
+test('100% of BOSS_CATALOG (13), ARENA_BOSS_CATALOG (3), and non-boss ENEMY_CONFIGS have painted figures', () => {
   const act5 = getCampaignActById('act_5_throne');
   assert.equal(act5.bossId, 'abyss_architect');
 
-  // 100% of BOSS_CATALOG (all 12 campaign & side bosses)
-  assert.equal(BOSS_CATALOG.length, 12);
+  // 100% of BOSS_CATALOG (all 13 campaign & side bosses)
+  assert.equal(BOSS_CATALOG.length, 13);
   const bossIds = new Set<string>();
   for (const cfg of BOSS_CATALOG) {
     assert.equal(hasPaintedBossFigure(cfg.id), true, `BOSS_CATALOG boss ${cfg.id} must have a painted figure`);
@@ -184,7 +184,7 @@ test('100% of BOSS_CATALOG (12), ARENA_BOSS_CATALOG (3), and non-boss ENEMY_CONF
     }
     assert.equal(phaseKeys.size, 3, `${cfg.id} must expose 3 distinct phase lookKeys`);
   }
-  assert.equal(bossIds.size, 12, 'every boss in BOSS_CATALOG must map to its own unique figure id');
+  assert.equal(bossIds.size, 13, 'every boss in BOSS_CATALOG must map to its own unique figure id');
 
   // 100% of ARENA_BOSS_CATALOG (all 3 dynamic arena bosses)
   assert.equal(ARENA_BOSS_CATALOG.length, 3);

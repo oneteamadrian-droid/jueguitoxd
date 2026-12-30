@@ -12,6 +12,7 @@ import { syncLiveBossSpawnSpectacle } from './controllerSpectacleBridge';
 import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controllerModals';
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import { radioOnDefeat } from './controllerRadioComms';
+import { followAmarraVisitor } from './controllerAmarraBridge';
 import { getActiveSceneCameraFrame, isBlockingSceneActive, isSceneActive, tickSceneForPhase } from './controllerScenes';
 import { stepBastionDoorListen, stepWorldRegionInController } from './controllerWorldRegion';
 import { openDecisionSquadBreach, tickDecisionModalVote } from './controllerDecisions';
@@ -22,6 +23,7 @@ import { syncCorpseAudioFrame } from '../narrative/corpseCues';
 import { syncLampAudioFrame } from '../narrative/lampCues';
 import { syncStalkAudioFrame } from '../narrative/stalkCues';
 import { syncStoryRoomAudioFrame } from '../narrative/storyRoomCues';
+import { stepFlashlight } from '../../systems/flashlightBeats';
 import { syncEchoNamesAudioFrame } from '../narrative/echoNamesCues';
 import { syncTruceAudioFrame } from '../narrative/truceCues';
 import { syncMareaBreathAudioFrame } from '../../engine/audio/sfxMareaBreath';
@@ -31,6 +33,7 @@ import {
   evaluateElasticPunchOffset,
   findActiveFramingBoss,
 } from '../../systems/atmosphereAndCamera';
+import { isInterludeRegionId } from '../worldRegion/interludeRegions';
 import { nextLayoutSeedAfterDeath } from '../../systems/regionVariation';
 import { handleIncursionDeath, handleSemiOpenWorldDeath } from '../save/worldSaveStore';
 import {
@@ -76,6 +79,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
       return;
     }
     const hubOutcome = runHubSquadSystems(ctrl, state, fixedDt);
+    followAmarraVisitor(ctrl, state);
     if (hubOutcome.launchExpedition) {
       ctrl.launchExpeditionFromHub(hubOutcome.actId);
     }
@@ -151,7 +155,12 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
       }
       const wr = ctrl.world.runtime.worldRegion;
       if (wr?.layoutSeed) wr.layoutSeed = nextLayoutSeedAfterDeath(wr.regionId, wr.layoutSeed);
-      if (deathRes.destination === 'waypoint' && deathRes.waypoint) {
+      if (wr && isInterludeRegionId(wr.regionId)) {
+        // Back to its refuge, with the fights already won behind.
+        const { clearedZoneIds, marks } = wr;
+        ctrl.enterWorldRegion(wr.regionId);
+        Object.assign(ctrl.world.runtime.worldRegion!, { clearedZoneIds, marks, triggeredZoneIds: [...clearedZoneIds] });
+      } else if (deathRes.destination === 'waypoint' && deathRes.waypoint) {
         ctrl.enterWorldRegion(deathRes.waypoint.regionId, deathRes.waypoint.sectorId, deathRes.waypoint.spawnId);
       } else {
         ctrl.returnToCityHub();
@@ -248,6 +257,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
   syncLampAudioFrame(ctrl.world, ctrl.audio, phase === 'playing');
   syncStalkAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   syncStoryRoomAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
+  stepFlashlight(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   const echoWavering = syncEchoNamesAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   if (phase === 'playing') {
     const me = ctrl.world.getLocalPlayer();

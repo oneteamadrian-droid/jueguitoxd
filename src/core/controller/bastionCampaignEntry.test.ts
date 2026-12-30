@@ -13,7 +13,7 @@ import { enterCityHubInWorld, launchExpeditionFromCityHub } from '../hub/cityHub
 import { createEmptyRpgProfile } from '../rpg/rpgCharacter';
 import { recordCampaignActCompletion } from '../rpg/campaignAndContracts';
 import { resetRpgProfileCacheForTest } from '../rpg/rpgPersistence';
-import { createDefaultWorldSaveV2, resetWorldSaveV2CacheForTest } from '../save/worldSaveStore';
+import { createDefaultWorldSaveV2, resetWorldSaveV2CacheForTest, updateNarrativeMemory } from '../save/worldSaveStore';
 import { captureRunSuspendSave } from '../save/runSaveSerializer';
 import { saveRunSuspendSave } from '../save/runSaveStorage';
 import type { RunSaveStorageLike } from '../save/runSaveTypes';
@@ -97,9 +97,13 @@ function makeMockController(world: World, initialPhase: 'hub' | 'title' | 'playi
   return { ctrl, state };
 }
 
+/** The places between acts are already behind (`interludes.test.ts` walks them). */
+const walkRoads = (): void => void updateNarrativeMemory({ facts: ['inter.diques.done', 'inter.cal.done', 'inter.pozo.done'] });
+
 test('Acts 1-5 enter connected LDtk regions; dedicated incursions stay on stage-grid flow', () => {
   resetRpgProfileCacheForTest(createEmptyRpgProfile());
   resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(100));
+  walkRoads();
   setActiveRegionOverride(null);
 
   try {
@@ -186,6 +190,7 @@ test('Acts 1-5 enter connected LDtk regions; dedicated incursions stay on stage-
 test('a resumed run stands on the floor it was saved on; runs saved before rooms changed keep the map', () => {
   resetRpgProfileCacheForTest(createEmptyRpgProfile());
   resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(200));
+  walkRoads();
   const store = createMemStorage();
   const at = 'ruined_courtyard';
   try {
@@ -224,6 +229,7 @@ test('a resumed run stands on the floor it was saved on; runs saved before rooms
 test('Save safety: legacy stage-grid saves (Acts 1-5) fall back cleanly, and Acts 1-5 connected region saves round-trip', () => {
   resetRpgProfileCacheForTest(createEmptyRpgProfile());
   resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(200));
+  walkRoads();
   const store = createMemStorage();
 
   try {

@@ -98,7 +98,7 @@ export interface RemoteClientAction {
 
 const SERVER_URL_KEY = 'jueguitoxd.serverUrl';
 /** Must match PROTOCOL_VERSION in serverMultiplayer.ts. */
-export const NET_PROTOCOL_VERSION = '1.5';
+export const NET_PROTOCOL_VERSION = '1.6';
 
 export interface ServerEndpoints {
   /** e.g. http://192.168.1.20:3000 (no trailing slash) */
@@ -309,6 +309,7 @@ export interface CompactWireEnemy {
   en?: CompactWireEchoName;
   /** Levantado: id of the body it got up from. */
   lv?: number;
+  iv?: number[];
   /** Living Marea rank & surrender/silence flags (`core/net/mareaRankNetCodec.ts`). */
   mr?: CompactWireMareaRank;
 }
@@ -381,6 +382,7 @@ export interface CompactWireHubState {
   pr: number[]; // portalReadySlots
   pc: number; // portalCountdownSec
   ev: number; // evolutionTier
+  vi?: number[]; // visitor
 }
 
 export interface CompactWireSnapshot extends CompactWireEncounterFields {

@@ -2,11 +2,12 @@
 import type { World } from '../core/World';
 import { isWaitingDuelist } from '../data/duelRoom';
 
-/** A booked duel room of Act 1 (host/solo authoritative; clients mirror enemies). */
+/** A booked duel room of Act 1, or the one of another act (`roomClimax.ts`) (host/solo authoritative; clients mirror enemies). */
 export function isDuelRoom(world: World): boolean {
   if (world.netRole === 'client' || world.room.isBossRoom || world.room.isBonusRoom) {
     return false;
   }
+  if (world.room.isDuel) return true;
   const g = world.runtime.stageGraph;
   return g?.nodes[g.currentNodeId]?.encounterKind === 'duelo';
 }

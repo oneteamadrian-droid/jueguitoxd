@@ -202,6 +202,20 @@ export const LA_MESA_LIVING_FRIEND_SEEDS: Readonly<Record<string, LivingFriendCh
   },
 };
 
+/** Who burnt in the square of Puerto Cal, sitting at the same place. */
+export const LA_MESA_CAL_CHAIRS: Readonly<Record<'fausta' | 'eladio', LaMesaChairEntry>> = {
+  fausta: {
+    id: 'cal_fausta', name: 'Fausta Brel', speaker: 'voss', breath: 'C', line: 'Fausta Brel no quiere manta. Dice que ya tuvo calor.',
+    triggerFact: 'inter.cal.fausta', isLivingNameplate: false, phase2AttackKind: 'crowd_ring',
+    trueMemoryHint: 'Fausta Brel tejía, y escribió en el yeso todo lo que iban quemando.',
+  },
+  eladio: {
+    id: 'cal_eladio', name: 'Eladio Cruz', speaker: 'voss', breath: 'C', line: 'Eladio Cruz ha traído el violín. Aquí sí hay sillas.',
+    triggerFact: 'inter.cal.eladio', isLivingNameplate: false, phase2AttackKind: 'watch_barrage',
+    trueMemoryHint: 'Eladio Cruz aplazó su función por falta de sillas.',
+  },
+};
+
 export const DEFAULT_LIVING_SQUAD_KEYS: readonly string[] = ['ilsa', 'teo', 'kael'];
 
 /** 7. Ilyan Voss (`abyss_architect`) calm domestic [C] lines across all 3 phases. */

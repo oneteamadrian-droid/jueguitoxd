@@ -5,14 +5,16 @@
 import type { TileKind } from '../../data/regionThemes';
 import { TILE_ACCENT_HEX, TILE_HEX } from '../../data/visualPalette';
 import { SIZE, type Texel } from './texelKit';
+import * as front from './texelsFront';
 import * as war from './texelsWar';
 import * as world from './texelsWorld';
 
-const TEXELS: Readonly<Record<TileKind, (x: number, y: number) => Texel>> = { ...war, ...world };
+const TEXELS: Readonly<Record<TileKind, (x: number, y: number) => Texel>> = { ...war, ...world, ...front };
 /** How deep each relief is for the lamps. */
 const RELIEF: Readonly<Record<TileKind, number>> = {
   cobble: 1.5, concrete: 1.1, mud: 2.4, plank: 1.2, plate: 0.9, brick: 1.1, roof: 1, firebrick: 1.2, slag: 2.2, ashlar: 1.3, frost: 1.3, pane: 1,
   furrow: 2, asphalt: 0.8, ash: 1.8, parquet: 0.7, marble: 0.5, carpet: 0.6, ironwall: 1.1, shard: 1.3, corn: 1.6, stalks: 1.4, wallpaper: 0.7, seabed: 1.6, deck: 1,
+  armor: 1.1, bulkhead: 1.3, corrugated: 1.2, tile: 0.8, tilewall: 0.8, hull: 1.3, basalt: 0.8, bone: 1.9,
 };
 
 export interface GroundTile {

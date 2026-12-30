@@ -15,6 +15,7 @@ import type { RunSaveStorageLike } from '../../../core/save/runSaveTypes';
 import { getNarrativeMemory } from '../../../core/save/worldSaveStore';
 import type { EnemyEntity, PlayerEntity, WeaponId } from '../../../core/types';
 import type { World } from '../../../core/World';
+import { FOLLOWER_MET_LINES } from '../../../data/follower';
 import type { BossArchetypeConfig } from '../../../data/bosses';
 import {
   SOVEREIGN_BLANK_PLATE_EXCHANGE, SOVEREIGN_DEFEAT_EXCHANGE, SOVEREIGN_NARRATIVE_RULES,
@@ -60,6 +61,7 @@ export function ensureSovereignNarrativeState(
   const seeded = mapCopiedHabitToDirection(mem.copiedHabit);
   return (world.runtime.sovereignNarrative = {
     bossId: boss.id, entryLineSpoken: false, phase1Line: resolveSovereignPhase1Line(mem),
+    metLine: hasStoryFact(mem, 'follower.shot') ? FOLLOWER_MET_LINES.shot : hasStoryFact(mem, 'follower.seen') ? FOLLOWER_MET_LINES.spared : null,
     phaseCueIndex: { 1: 0, 2: 0, 3: 0 }, seededHabitDirection: seeded,
     mirroredWeaponId: world.player.activeWeapon, mirroredDirection: seeded,
     recentStrikeWeapons: [], recentStrikeDirections: [], recentDodges: [],
@@ -249,7 +251,7 @@ export function onSovereignAttackCue(world: World, boss: EnemyEntity): Sovereign
   const st = ensureSovereignNarrativeState(world, boss);
   const phase = boss.bossPhase;
   const text = phase === 1
-    ? st.phase1Line
+    ? (st.phaseCueIndex[1] === 0 && st.metLine) || st.phase1Line
     : (phase === 2 ? SOVEREIGN_PHASE2_LINES : SOVEREIGN_PHASE3_LINES)[st.phaseCueIndex[phase] % 2];
   st.phaseCueIndex[phase] += 1;
   return emitSovereignCue(world, st, { speaker: 'sovereign', breath: 'C', text, phase });

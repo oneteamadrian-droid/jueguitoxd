@@ -5,7 +5,7 @@
 import { resolveWorldDifficultyContext } from '../core/difficultyCurve';
 import { computeCampaignActCombatModifiers, getWorldCampaignContext } from '../core/rpg/campaignAndContracts';
 import { applyBossVariantToBoss, resolveBossVariant } from '../core/rpg/rpgEncounterDirector';
-import type { EnemyEntity } from '../core/types';
+import type { BossArchetypeId, EnemyEntity, Vec2 } from '../core/types';
 import type { World } from '../core/World';
 import type { EncounterZoneEntityIR, WorldRegionRuntimeState, WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { BOSS_TAUNT_DURATION_SEC, getBossConfig } from '../data/bosses';
@@ -26,16 +26,11 @@ export function isActFinaleZone(world: World, zoneId: string | null | undefined)
   return Boolean(zoneId && ctx.inCampaignExpedition && FINAL_ZONE_BY_ACT[ctx.actId] === zoneId);
 }
 
-export function spawnActFinaleBoss(
-  world: World,
-  sector: WorldSectorIR,
-  state: WorldRegionRuntimeState,
-  zone: EncounterZoneEntityIR,
-): EnemyEntity {
+/** A boss with its own figure and attacks, standing in a room of the act being played. */
+export function spawnRegionBoss(world: World, bossId: BossArchetypeId, pos: Vec2): EnemyEntity {
   const act = getCampaignActById(getWorldCampaignContext(world).actId);
-  const cfg = getBossConfig(act.bossId, act.biomeIndex);
+  const cfg = getBossConfig(bossId, act.biomeIndex);
   const diff = resolveWorldDifficultyContext(world);
-  const pos = findWalkableSectorPosition(sector, state, zone.x + zone.width * 0.5, zone.y + zone.height * 0.45);
   const boss = createEnemy(world.allocId(), 'boss', pos, diff.stageIndex, world.rngs.ai, {
     bossArchetype: cfg.id,
     bossName: cfg.name,
@@ -45,6 +40,23 @@ export function spawnActFinaleBoss(
     stageIndex: diff.stageIndex,
     roomStepFromEntry: diff.roomStepFromEntry,
   });
+  boss.biomeTag = world.room.biomeId;
+  world.room.isBossRoom = true;
+  world.roomElapsedTime = 0;
+  world.enemies.push(boss);
+  world.encounter.bossTaunt = cfg.phaseTaunts.intro;
+  world.encounter.bossTauntTimer = BOSS_TAUNT_DURATION_SEC;
+  return boss;
+}
+
+export function spawnActFinaleBoss(
+  world: World,
+  sector: WorldSectorIR,
+  state: WorldRegionRuntimeState,
+  zone: EncounterZoneEntityIR,
+): EnemyEntity {
+  const act = getCampaignActById(getWorldCampaignContext(world).actId);
+  const boss = spawnRegionBoss(world, act.bossId, findWalkableSectorPosition(sector, state, zone.x + zone.width * 0.5, zone.y + zone.height * 0.45));
   const shieldMult = computeCampaignActCombatModifiers(act.id, world.rpgProfile).bossShieldMult;
   if (shieldMult > 1) {
     boss.maxShield = Math.round(boss.maxShield * shieldMult);
@@ -54,12 +66,6 @@ export function spawnActFinaleBoss(
     boss,
     resolveBossVariant(world.room.floorNumber, world.curses, world.room.riskSkulls ?? 3, world.route.biomeOverrideIndex !== null),
   );
-  boss.biomeTag = world.room.biomeId;
-  world.room.isBossRoom = true;
-  world.roomElapsedTime = 0;
-  world.enemies.push(boss);
-  world.encounter.bossTaunt = cfg.phaseTaunts.intro;
-  world.encounter.bossTauntTimer = BOSS_TAUNT_DURATION_SEC;
   return boss;
 }
 
