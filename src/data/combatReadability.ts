@@ -42,7 +42,7 @@ export const BLOOM_LIMITS = {
 } as const;
 
 /** Opacity of everything on the floor that is only there to be looked at. Obstacles, pickups and hazards use 1. */
-export const FLOOR_DECOR_ALPHA = 0.55;
+export const FLOOR_DECOR_ALPHA = 1;
 
 /** Red and blue split on a hit. */
 export const DAMAGE_FRINGE = {

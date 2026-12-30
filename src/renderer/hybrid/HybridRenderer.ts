@@ -168,7 +168,7 @@ export class HybridRenderer implements IGameRenderer {
     const inner = this.options.innerFactory ? this.options.innerFactory(offscreen) : new CanvasRenderer(offscreen);
     inner.mount(offscreen); inner.resize(this.viewportWidth, this.viewportHeight); this.inner = inner;
     inner.setExternalDegradeTier?.(this.adaptive.degradeTier);
-    inner.setLowQualityLighting?.(this.userLowQualityLighting || this.bloomQuality === 'off');
+    inner.setLowQualityLighting?.(this.userLowQualityLighting);
     this.canvasSource = new CanvasSource({ resource: offscreen, resolution: this.dpr, autoDensity: false });
     this.screenTexture = new Texture({ source: this.canvasSource, dynamic: true });
     this.pipeline.setBaseTexture(this.screenTexture);
@@ -224,7 +224,7 @@ export class HybridRenderer implements IGameRenderer {
     this.destroyTextureAndWebGL(); this.inner?.dispose(); this.inner = null; this.offscreenCanvas = null;
     const mounted = mountHybridCanvasFallback({
       canvas: this.canvas, viewportWidth: this.viewportWidth, viewportHeight: this.viewportHeight, dpr: this.dpr,
-      bloomQuality: this.bloomQuality, lowQualityLighting: this.userLowQualityLighting || this.bloomQuality === 'off',
+      bloomQuality: this.bloomQuality, lowQualityLighting: this.userLowQualityLighting,
       factory: this.options.fallbackFactory ?? ((c: HTMLCanvasElement): IGameRenderer => new CanvasRenderer(c)),
     });
     if (!mounted) { this.fallbackRenderer = null; return false; }
@@ -330,7 +330,8 @@ export class HybridRenderer implements IGameRenderer {
       this.pipeline.syncGeometry(this.viewportWidth, this.viewportHeight, this.dpr);
     }
     this.syncDeferredMode();
-    const lowLit = this.userLowQualityLighting || quality === 'off';
+    // Bloom quality never turns the room's lights off: reduced motion and slow frames lower the bloom, not the lamps
+    const lowLit = this.userLowQualityLighting;
     this.inner?.setExternalDegradeTier?.(this.adaptive.degradeTier);
     this.inner?.setLowQualityLighting?.(lowLit);
     this.fallbackRenderer?.setBloomQuality?.(quality);
@@ -338,7 +339,7 @@ export class HybridRenderer implements IGameRenderer {
   }
   public setLowQualityLighting(enabled: boolean) {
     this.userLowQualityLighting = Boolean(enabled);
-    this.delegate?.setLowQualityLighting?.(this.userLowQualityLighting || this.bloomQuality === 'off');
+    this.delegate?.setLowQualityLighting?.(this.userLowQualityLighting);
   }
   public setExternalDegradeTier(tier: number | null) { this.delegate?.setExternalDegradeTier?.(tier); }
   public setBloomQuality(quality: BloomQuality) {

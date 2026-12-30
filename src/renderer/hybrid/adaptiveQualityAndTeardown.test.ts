@@ -1,3 +1,4 @@
+import { HybridRenderer } from './HybridRenderer';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Container, Texture, type TextureSource, type WebGLRenderer } from 'pixi.js';
@@ -234,4 +235,14 @@ test('teardownHybridStageResources clears filters and rebinds shader textures be
     assert.ok(idx !== -1 && idx < firstDestroyIdx, `Expected ${requiredBefore} before any destroy (order: ${order.join(', ')})`);
   }
   assert.ok(order.indexOf('channels.release') < order.indexOf('destroy.webglRenderer'));
+});
+
+test('bloom Off never turns the room lights off: only the lights toggle does', () => {
+  const lowLit: boolean[] = [];
+  const renderer = new HybridRenderer();
+  Object.assign(renderer, { inner: { setLowQualityLighting: (v: boolean) => lowLit.push(v), setExternalDegradeTier: () => {} } });
+  renderer.setBloomQuality('off');
+  assert.equal(lowLit.at(-1), false);
+  renderer.setLowQualityLighting(true);
+  assert.equal(lowLit.at(-1), true);
 });
