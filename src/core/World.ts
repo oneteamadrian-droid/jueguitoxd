@@ -1,3 +1,4 @@
+import type { StrikeInfo } from './woundTypes';
 import { ENGINE_CONFIG, getCoopScaling } from './config';
 import { generateRoomLayout } from './RoomGenerator';
 import { loadCharacterAppearance } from './character';
@@ -413,8 +414,8 @@ export class World {
   public detonateExplosion(x: number, y: number, radius: number, enemyDamage: number, playerSelfDamage: number, kind: HazardKind | 'rocket', canChainHazards: boolean): void {
     combat.detonateExplosion(this, x, y, radius, enemyDamage, playerSelfDamage, kind, canChainHazards);
   }
-  public damageEnemy(enemy: EnemyEntity, rawDamage: number, knockX: number, knockY: number, allowReflexCrit: boolean): { killed: boolean; isReflexCrit: boolean; finalDamage: number; reactionMs?: number } {
-    return combat.damageEnemy(this, enemy, rawDamage, knockX, knockY, allowReflexCrit);
+  public damageEnemy(enemy: EnemyEntity, rawDamage: number, knockX: number, knockY: number, allowReflexCrit: boolean, strike?: StrikeInfo): { killed: boolean; isReflexCrit: boolean; finalDamage: number; reactionMs?: number } {
+    return combat.damageEnemy(this, enemy, rawDamage, knockX, knockY, allowReflexCrit, strike);
   }
   public damagePlayer(amount: number, sourceLabel: string): boolean { return combat.damagePlayer(this, amount, sourceLabel); }
   public addScore(points: number): void { combat.addScore(this, points); }

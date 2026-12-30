@@ -222,7 +222,7 @@ export function warmFigure<K>(d: Omit<FigureDraw<K>, 'state'>, pose: FigurePose)
 
 /** Paints a character without the atlas, for a menu. `sheet` is a spare canvas: figures need an empty surface. */
 export function composeFigure<K>(ctx: CanvasRenderingContext2D, sheet: HTMLCanvasElement, d: FigureDraw<K>, pixelsPerPx: number): void {
-  const side = 200;
+  const side = Math.max(200, (d.figure.cell?.height ?? 0) * 1.4);
   const pen = sheet.getContext('2d');
   if (!pen) return;
   sheet.width = Math.ceil(side * pixelsPerPx);

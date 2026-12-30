@@ -17,6 +17,7 @@ import type { PlayerEntity } from '../types';
 import type { World } from '../World';
 import { buildNetPlayerAmmo } from './ammoNetSync';
 import { buildNetEnemyMarea } from './mareaRankNetCodec';
+import { buildNetEnemyWounds } from './woundNetCodec';
 import { buildNetNarrativeSnapshot } from './narrativeNetSync';
 import type { SceneSnapshot } from '../narrative/sceneDirector';
 
@@ -247,6 +248,7 @@ export function buildNetSnapshot(
         ...(e.risenFromCorpseId !== undefined ? { risenFromCorpseId: e.risenFromCorpseId } : {}),
         ...(e.infection ? { infection: e.infection } : {}),
         ...buildNetEnemyMarea(e),
+        ...buildNetEnemyWounds(e),
         ...(e.echoName
           ? { echoName: { ...e.echoName, waverRemaining: r2(e.echoName.waverRemaining), recognizeSec: r2(e.echoName.recognizeSec) } }
           : {}),

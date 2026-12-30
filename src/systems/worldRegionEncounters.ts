@@ -9,6 +9,7 @@
  */
 import type { EnemyArchetype, PlayerEntity, Vec2 } from '../core/types';
 import type { World } from '../core/World';
+import { injectActOddity } from './enemyAI/oddArchetypesAI';
 import {
   getCachedWorldSaveV2,
   recordRegionConquered,
@@ -245,6 +246,7 @@ function spawnZoneSquad(
   } else if (world.enemies.length < firstWaveSize) {
     spawnAdditionalUnits(world, sector, compId, firstWaveSize - world.enemies.length, zone.isElite);
   }
+  if (bastionKind === null || bastionKind === 'escuadra' || bastionKind === 'horda_media') injectActOddity(world, state.regionId);
   if (wavePlan.waveSizes.length > 1) {
     state.activeEncounterWaves = {
       kind: wavePlan.kind,

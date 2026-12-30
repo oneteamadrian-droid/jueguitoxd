@@ -11,6 +11,7 @@ import { ensureEchoNamesRunState } from '../../systems/echoNamesSystem';
 import type { NetWorldSnapshot } from '../types';
 import type { World } from '../World';
 import { applyNetEnemyMarea } from './mareaRankNetCodec';
+import { applyNetEnemyWounds } from './woundNetCodec';
 import { applyNetNarrativeSnapshot } from './narrativeNetSync';
 
 /** Call after `world.enemies` was rebuilt from `snap.enemies` (same order) and before pruning `seen`. */
@@ -95,6 +96,7 @@ function applyFallenEcho(world: World, snap: NetWorldSnapshot): void {
     enemy.infection = src.infection;
     enemy.faction = resolveEnemyFaction(enemy);
     applyNetEnemyMarea(enemy, src.marea);
+    applyNetEnemyWounds(enemy, src.wounds);
   }
   const charges = snap.fallenEchoCharges ?? [];
   if (charges.length > 0) world.runtime.fallenEcho ??= createDefaultFallenEchoRunState();

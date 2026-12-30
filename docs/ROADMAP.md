@@ -19,7 +19,7 @@ Orden de construcción. El diseño está en [docs/design](design/); el estado, e
 | 8 a 11 | **Actos 2 a 5** | Un acto por bloque, con sus rutas | Hecha: los cinco actos conectados están en `main`, pendiente de que el dueño los juegue |
 | T | **Una guerra que se pudre** | Plan de terror militar, entregas A a G de [DIRECCION](design/DIRECCION.md) | Hecha (#168 a #175), pendiente de que el dueño la juegue |
 | 12a | **Tres se viste, su oficio deja huella y su arma recuerda** | [Contrato](design/ENTREGA_1_TRES.md): ropa por capas, 32 armas con piezas, cinco herramientas que se quedan en la sala | Un revisor sin contexto compara las capturas con el contrato, y cargan las apariencias guardadas |
-| 12b | **Enemigos, jefes y combate** | Contrato propio antes de programar | Igual: capturas contra contrato |
+| 12b | **Enemigos, jefes y combate** | [Contrato](design/ENTREGA_2_COMBATE.md): jefes que se rompen por piezas, heridas que cambian cómo pelean, cinco enemigos con regla propia y remate | Igual: capturas contra contrato |
 | 12c | **Salas** | Incluye que la ruta cambie por dónde pasas: La línea cruza más vanguardia; La orilla, más puertos y casas; El umbral, más lugar namar e infección | Con la misma semilla, dos rutas dan salas distintas en los actos 2 a 5 |
 | 12d | **Cinco finales y epílogo** | [RUTAS](design/RUTAS.md); leen la ruta, los aliados y los hechos `inter.*` | Una prueba recorre todas las rutas y ninguna se queda sin final |
 | 12e | **Amarra, menú, interfaz, sonido y rendimiento** | Contrato propio; absorbe la consolidación C4 | Sin empeorar ninguna medida |

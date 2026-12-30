@@ -237,7 +237,7 @@ function fireSniperWeapon({ world, player, meta, snap, dirX, dirY, muzzleX, muzz
     applySniperSynergies(world, player, directEnemy);
     world.damageEnemy(
       directEnemy, Math.round(shotDmg * shieldBonus),
-      dirX * FEEL.knockback.sniper, dirY * FEEL.knockback.sniper, true,
+      dirX * FEEL.knockback.sniper, dirY * FEEL.knockback.sniper, true, { x: muzzleX, y: muzzleY, dirX, dirY, kind: 'shot' },
     );
     world.spawnDirectionalParticles(directEnemy.x, directEnemy.y, dirX, dirY, '#fde047', 16, 300);
   } else if (directHazard) {
@@ -275,7 +275,7 @@ function fireSniperWeapon({ world, player, meta, snap, dirX, dirY, muzzleX, muzz
       applySniperSynergies(world, player, target);
       world.damageEnemy(
         target, Math.round(amplifiedShotDmg * shieldBonus),
-        dirX * FEEL.knockback.sniper, dirY * FEEL.knockback.sniper, true,
+        dirX * FEEL.knockback.sniper, dirY * FEEL.knockback.sniper, true, { x: muzzleX, y: muzzleY, dirX, dirY, kind: 'shot' },
       );
       world.spawnDirectionalParticles(target.x, target.y, dirX, dirY, '#fde047', 14, 280);
     }

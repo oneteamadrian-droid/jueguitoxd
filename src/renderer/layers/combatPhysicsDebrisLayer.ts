@@ -29,9 +29,10 @@ import {
   stepRemains,
   syncBeatingBodies,
   type CombatRemainsState,
-  type KillingBlow,
 } from './combatRemainsLayer';
 import { playerProjectileColor } from './drawUtils';
+import { killingBlowOn, throwLostPieces } from './lostPieces';
+import { bossBodyIdOf } from '../../systems/bossBreaking';
 import { drawSmokePuff } from './smokePuff';
 import type { DynamicLightsSnapshot } from '../rendererContract';
 
@@ -72,6 +73,8 @@ export interface CombatPhysicsDebrisState {
   readonly remains: CombatRemainsState;
   readonly seenMuzzles: (MuzzleFlashEffect | null)[]; seenMuzzleCursor: number;
   readonly seenShockwaves: (ShockwaveEffect | null)[]; seenShockwaveCursor: number;
+  /** What each enemy of the room had already lost in the last frame. */
+  readonly seenWounds: Map<number, number>;
   readonly seenDeadIds: Int32Array; seenDeadCursor: number;
   prevProjCount: number;
   readonly prevProjIds: Int32Array; readonly prevProjX: Float32Array; readonly prevProjY: Float32Array;
@@ -113,7 +116,7 @@ export function createCombatPhysicsDebrisState(): CombatPhysicsDebrisState {
     remains: createCombatRemainsState(),
     seenMuzzles: new Array<MuzzleFlashEffect | null>(SEEN_REF_CAP).fill(null), seenMuzzleCursor: 0,
     seenShockwaves: new Array<ShockwaveEffect | null>(SEEN_REF_CAP).fill(null), seenShockwaveCursor: 0,
-    seenDeadIds: new Int32Array(32), seenDeadCursor: 0, prevProjCount: 0,
+    seenWounds: new Map(), seenDeadIds: new Int32Array(32), seenDeadCursor: 0, prevProjCount: 0,
     prevProjIds: new Int32Array(TRACKED_PROJ_CAP), prevProjX: new Float32Array(TRACKED_PROJ_CAP),
     prevProjY: new Float32Array(TRACKED_PROJ_CAP), prevProjVx: new Float32Array(TRACKED_PROJ_CAP),
     prevProjVy: new Float32Array(TRACKED_PROJ_CAP), prevProjColor: new Array<string>(TRACKED_PROJ_CAP).fill('#fde047'),
@@ -134,7 +137,7 @@ export function resetCombatPhysicsDebrisState(state: CombatPhysicsDebrisState, n
   if (nextRoomKey) restoreRemains(state.remains, nextRoomKey);
   state.seenMuzzles.fill(null); state.seenMuzzleCursor = 0;
   state.seenShockwaves.fill(null); state.seenShockwaveCursor = 0;
-  state.seenDeadIds.fill(0); state.seenDeadCursor = 0; state.prevProjCount = 0;
+  state.seenWounds.clear(); state.seenDeadIds.fill(0); state.seenDeadCursor = 0; state.prevProjCount = 0;
 }
 
 export function spawnShellCasing(
@@ -233,15 +236,6 @@ function findWallNormalIfNear(room: RoomLayout, x: number, y: number, vx: number
   return null;
 }
 
-/** How somebody died, from what is on screen: a blast that reaches the body, or the weapon in hand. */
-function killingBlowOn(world: World, x: number, y: number): KillingBlow {
-  if (world.slashes.some((s) => !s.hostile && Math.hypot(s.x - x, s.y - y) <= s.radius + 24)) return 'blade';
-  if (world.shockwaves.some((s) => Math.hypot(s.x - x, s.y - y) <= s.maxRadius)) return 'blast';
-  const impact = getWeaponImpact(world.getLocalPlayer().activeWeapon);
-  if (impact.family === 'melee') return 'blade';
-  return impact.ammoKind === 'explosive' ? 'blast' : impact.ammoKind === 'heavy' ? 'heavy' : 'light';
-}
-
 /** Observes live combat snapshots and advances 2.5D casings, debris, smoke & wall sparks (zero allocs). */
 export function stepCombatPhysicsDebris(
   state: CombatPhysicsDebrisState, world: World, lightsSnap: DynamicLightsSnapshot, dtSec: number, lowQuality: boolean,
@@ -285,6 +279,12 @@ export function stepCombatPhysicsDebris(
   syncBeatingBodies(state.remains, world, lowQuality);
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
+    const lost = (e.wounds?.mask ?? 0) & ~(state.seenWounds.get(e.id) ?? 0);
+    if (lost) {
+      state.seenWounds.set(e.id, e.wounds?.mask ?? 0);
+      throwLostPieces(state.remains, e, lost, bossBodyIdOf(e), lowQuality);
+      if (e.isBoss) spawnDebrisBurst(state, e.x, e.y, 10, FIGURE_HEX.noiseSteelDark, FIGURE_HEX.noiseSteel, lowQuality);
+    }
     if (!e.dying) {
       if (e.hitFlashTimer > 0.072 && e.lastHitDirX !== undefined && e.lastHitDirY !== undefined) {
         stampBloodSpray(state.remains, e.x, e.y, e.lastHitDirX, e.lastHitDirY, 1, e.radius * 0.9, lowQuality);
@@ -296,7 +296,7 @@ export function stepCombatPhysicsDebris(
     if (!seen) {
       state.seenDeadIds[state.seenDeadCursor] = e.id;
       state.seenDeadCursor = (state.seenDeadCursor + 1) % state.seenDeadIds.length;
-      if (!e.risenAs && !isBodyBeating(state.remains, e.id)) stampFallenEnemyRemains(state.remains, e, e.lastHitDirX ?? 1, e.lastHitDirY ?? 0, lowQuality, killingBlowOn(world, e.x, e.y));
+      if (!e.risenAs && !isBodyBeating(state.remains, e.id)) stampFallenEnemyRemains(state.remains, e, e.lastHitDirX ?? 1, e.lastHitDirY ?? 0, lowQuality, killingBlowOn(world, e.x, e.y), e.isBoss ? 0 : e.wounds?.mask ?? 0);
       spawnDebrisBurst(state, e.x, e.y, e.isBoss ? 14 : 6, FIGURE_HEX.noiseSteelDark, FIGURE_HEX.noiseSteel, lowQuality);
       spawnSmokePlumes(state, e.x, e.y, e.isBoss ? 5 : 2, '#fb923c', lowQuality);
     }

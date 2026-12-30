@@ -5,6 +5,7 @@ import type { World } from '../core/World';
 import { applyStingerNeedleHit } from '../core/world/balanceScaling';
 import { damageTacticalProp, getWorldTacticalProps, isSolidTacticalProp } from '../core/world/tacticalRoomProps';
 import { FEEL } from '../data/feel';
+import { shotTouchesBossPart } from './bossBreaking';
 import { checkFrontalShieldReflection } from './enemyAI/eliteActiveAffixes';
 import {
   checkNewArchetypeOrAffixShieldBlock,
@@ -265,7 +266,8 @@ export function resolvePlayerProjectileEnemyHits(
         enemy.x,
         enemy.y,
         enemy.radius + proj.radius,
-      )
+      ) &&
+      !shotTouchesBossPart(enemy, proj.prevX, proj.prevY, proj.x, proj.y, proj.radius)
     ) {
       continue;
     }
@@ -324,6 +326,7 @@ export function resolvePlayerProjectileEnemyHits(
       (proj.vx / speed) * FEEL.knockback.projectile,
       (proj.vy / speed) * FEEL.knockback.projectile,
       allowCrit,
+      { x: proj.prevX, y: proj.prevY, dirX: proj.vx / speed, dirY: proj.vy / speed, kind: proj.kind === 'slash_wave' ? 'blade' : 'shot' },
     );
     if (proj.manaRefund > 0 && proj.kind === 'slash_wave') {
       const refunded = computeCappedHitManaRefund(

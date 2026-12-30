@@ -26,6 +26,7 @@ import type { NetNarrativeSnapshot } from './narrativeNetSync';
 import type { NamePlate } from '../narrative/echoNameTypes';
 import type { NetRisingCorpse } from '../factionTypes';
 import type { NetMareaRankState } from './mareaRankNetCodec';
+import type { NetWoundState } from './woundNetCodec';
 import type { NetWorldRegionSnapshot } from '../worldRegion/worldRegionTypes';
 import type { CoopBossNetPayload } from '../../engine/net/coopBossCodec';
 import type {
@@ -153,7 +154,8 @@ export type CombatPresentationFxType =
   | 'name_plate'
   | 'corpse_cut'
   | 'levantado_rise'
-  | 'levantado_fall';
+  | 'levantado_fall'
+  | 'boss_piece' | 'body_wound' | 'odd_cue';
 
 export interface CombatPresentationFx
   extends Pick<NetFxEvent, 'archetype' | 'isElite' | 'kind' | 'radius' | 'value' | 'amount'> {
@@ -385,6 +387,7 @@ export interface NetWorldSnapshot {
     risenFromCorpseId?: number;
     infection?: LevantadoInfection;
     marea?: NetMareaRankState;
+    wounds?: NetWoundState;
   }>;
   projectiles: Array<{
     id: number;

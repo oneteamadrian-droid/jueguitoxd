@@ -23,6 +23,7 @@ import { NEW_ARCHETYPE_PARAMS } from '../../data/enemyArchetypesNew';
 import { createEnemy } from '../../entities/Enemy';
 import { ensureSafeSpawnClearance } from '../encounterDirector';
 import { emitCoverShrapnel, grantSmuggledRelic, type SmuggledRelicPair } from '../systemicInterconnect';
+import { armHeldBossTelegraph, bossRestMult, bossSpeedLeft, isKneeling } from '../bossBreaking';
 import { armUnifiedEnemyTelegraph, scheduleFairT2ImpactDelay } from '../telegraphSystem';
 import {
   damageAetherSovereignPhaseNode,
@@ -337,6 +338,7 @@ export function updateArenaBossAI(
   }
   if ((boss.stunTimer ?? 0) > 0) { boss.stunTimer = Math.max(0, (boss.stunTimer ?? 0) - dt); boss.vx *= 0.85; boss.vy *= 0.85; return true; }
   if (evaluateArenaBossPhaseTransition(world, boss)) return true;
+  if (isKneeling(boss)) { boss.vx *= 0.82; boss.vy *= 0.82; return true; }
 
   if (boss.attackState === 'windup') {
     boss.vx *= 0.84; boss.vy *= 0.84; boss.attackTimer -= dt * chillMult;
@@ -346,10 +348,10 @@ export function updateArenaBossAI(
   }
   if (boss.attackState === 'recovery') {
     boss.vx *= 0.86; boss.vy *= 0.86; boss.attackTimer -= dt;
-    if (boss.attackTimer <= 0) { boss.attackState = 'idle'; boss.bossPatternIndex += 1; boss.attackCooldown = boss.bossPhase === 3 ? 0.68 : 0.92; }
+    if (boss.attackTimer <= 0) { boss.attackState = 'idle'; boss.bossPatternIndex += 1; boss.attackCooldown = (boss.bossPhase === 3 ? 0.68 : 0.92) * bossRestMult(boss); }
     return true;
   }
-  const speed = boss.baseSpeed * (1 + (boss.bossPhase - 1) * 0.14) * chillMult;
+  const speed = boss.baseSpeed * (1 + (boss.bossPhase - 1) * 0.14) * chillMult * bossSpeedLeft(boss);
   boss.vx += (Math.cos(angleToPlayer + 0.35) * speed - boss.vx) * Math.min(1, dt * 4);
   boss.vy += (Math.sin(angleToPlayer + 0.35) * speed - boss.vy) * Math.min(1, dt * 4);
   boss.angle = angleToPlayer;
@@ -361,18 +363,18 @@ function startArenaBossWindup(world: World, boss: EnemyEntity, st: ArenaBossRunt
   boss.telegraphAngle = angleToPlayer;
   const even = boss.bossPatternIndex % 2 === 0;
   if (st.bossId === 'crucible_architect') {
-    if (boss.bossPhase === 1) armUnifiedEnemyTelegraph(world, boss, even ? 'T1' : 'T2', even ? ARENA_BOSS_PARAMS.crucible.t1ArcWindupSec : ARENA_BOSS_PARAMS.crucible.t2BeamWindupSec);
-    else if (boss.bossPhase === 2) armUnifiedEnemyTelegraph(world, boss, even ? 'T3' : 'T2', even ? ARENA_BOSS_PARAMS.crucible.t3FurnaceDurationSec : ARENA_BOSS_PARAMS.crucible.t2BeamWindupSec);
-    else { const tier = st.p3ComboStep === 0 ? 'T1' : 'T2'; armUnifiedEnemyTelegraph(world, boss, tier, tier === 'T1' ? 0.4 : 0.68); }
+    if (boss.bossPhase === 1) armHeldBossTelegraph(world, boss, even ? 'T1' : 'T2', even ? ARENA_BOSS_PARAMS.crucible.t1ArcWindupSec : ARENA_BOSS_PARAMS.crucible.t2BeamWindupSec);
+    else if (boss.bossPhase === 2) armHeldBossTelegraph(world, boss, even ? 'T3' : 'T2', even ? ARENA_BOSS_PARAMS.crucible.t3FurnaceDurationSec : ARENA_BOSS_PARAMS.crucible.t2BeamWindupSec);
+    else { const tier = st.p3ComboStep === 0 ? 'T1' : 'T2'; armHeldBossTelegraph(world, boss, tier, tier === 'T1' ? 0.4 : 0.68); }
     return;
   }
   if (st.bossId === 'aether_sovereign') {
     startAetherSovereignWindup(world, boss, angleToPlayer);
     return;
   }
-  if (boss.bossPhase === 1) armUnifiedEnemyTelegraph(world, boss, 'T1', ARENA_BOSS_PARAMS.riftWeaver.t1OrbWindupSec);
-  else if (boss.bossPhase === 2) armUnifiedEnemyTelegraph(world, boss, even ? 'T3' : 'T1', even ? ARENA_BOSS_PARAMS.riftWeaver.t3CollapseDurationSec : 0.44);
-  else armUnifiedEnemyTelegraph(world, boss, 'T2', ARENA_BOSS_PARAMS.riftWeaver.t2LanceWindupSec);
+  if (boss.bossPhase === 1) armHeldBossTelegraph(world, boss, 'T1', ARENA_BOSS_PARAMS.riftWeaver.t1OrbWindupSec);
+  else if (boss.bossPhase === 2) armHeldBossTelegraph(world, boss, even ? 'T3' : 'T1', even ? ARENA_BOSS_PARAMS.riftWeaver.t3CollapseDurationSec : 0.44);
+  else armHeldBossTelegraph(world, boss, 'T2', ARENA_BOSS_PARAMS.riftWeaver.t2LanceWindupSec);
 }
 
 function releaseArenaBossAttack(world: World, boss: EnemyEntity, player: PlayerEntity, st: ArenaBossRuntimeState, angleToPlayer: number): void {

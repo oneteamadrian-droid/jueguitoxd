@@ -92,6 +92,11 @@ export type EnemyArchetype =
   | 'chrono_bulwark'
   | 'resonante_repetidor'
   | 'resonante_portavoz'
+  | 'camillero'
+  | 'vertido'
+  | 'zurdo'
+  | 'quieto'
+  | 'comensal'
   | 'boss';
 
 export type WeaponRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'cursed';

@@ -13,6 +13,7 @@ import type { World } from '../../core/World';
 import { AETHER_SOVEREIGN_PARAMS } from '../../data/voltaicEntities';
 import { createEnemy } from '../../entities/Enemy';
 import { ensureSafeSpawnClearance } from '../encounterDirector';
+import { armHeldBossTelegraph } from '../bossBreaking';
 import { armUnifiedEnemyTelegraph, scheduleFairT2ImpactDelay } from '../telegraphSystem';
 import {
   overloadVoltaicConduitFromEnemyT2,
@@ -134,11 +135,11 @@ export function startAetherSovereignWindup(world: World, boss: EnemyEntity, angl
   const even = boss.bossPatternIndex % 2 === 0;
   boss.telegraphAngle = angleToPlayer;
   if (boss.bossPhase === 1) {
-    armUnifiedEnemyTelegraph(world, boss, even ? 'T1' : 'T2', even ? cfg.t1SweepWindupSec : cfg.t2SweepWindupSec);
+    armHeldBossTelegraph(world, boss, even ? 'T1' : 'T2', even ? cfg.t1SweepWindupSec : cfg.t2SweepWindupSec);
   } else if (boss.bossPhase === 2) {
-    armUnifiedEnemyTelegraph(world, boss, even ? 'T3' : 'T1', even ? cfg.t3SingularityDurationSec : 0.44);
+    armHeldBossTelegraph(world, boss, even ? 'T3' : 'T1', even ? cfg.t3SingularityDurationSec : 0.44);
   } else {
-    armUnifiedEnemyTelegraph(world, boss, 'T2', cfg.p3FanLanceWindupSec);
+    armHeldBossTelegraph(world, boss, 'T2', cfg.p3FanLanceWindupSec);
   }
 }
 

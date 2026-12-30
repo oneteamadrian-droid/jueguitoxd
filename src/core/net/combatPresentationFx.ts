@@ -172,6 +172,21 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
       world.spawnParticles(x, y, FIGURE_HEX.noiseRim, 8, 90, [1.4, 2.8]);
       notifyEchoNamePresentationCue(world, fx);
       break;
+    // Something comes off: chips, no word and no number. The piece itself is thrown by the remains layer.
+    case 'boss_piece':
+      world.spawnParticles(x, y, FIGURE_HEX.noiseSteel, 18, 240, [2.2, 5]);
+      world.spawnShockwave(x, y, 70, FIGURE_HEX.noiseRim, 0.22);
+      notifyEchoNamePresentationCue(world, fx);
+      break;
+    case 'body_wound':
+      world.spawnParticles(x, y, FIGURE_HEX.noiseBone, 6, 170, [1.4, 3.2]);
+      notifyEchoNamePresentationCue(world, fx);
+      break;
+    // One of the five has done its own thing (`ODD_CUE`): mostly heard.
+    case 'odd_cue':
+      world.spawnParticles(x, y, FIGURE_HEX.noiseRim, 6, 90, [1.2, 2.6]);
+      notifyEchoNamePresentationCue(world, fx);
+      break;
     case 'levantado_fall':
       world.spawnParticles(x, y, FIGURE_HEX.noiseRim, 12, 190, [1.8, 3.8]);
       world.addFloorDecal(x, y, 'splatter', FIGURE_HEX.noiseSteelDark, radius * 1.18, 0.38);

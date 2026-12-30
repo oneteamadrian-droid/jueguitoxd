@@ -2,77 +2,42 @@
  * Picks the picture of an enemy: painted atlas figures across Acts 1–5 (100% of enemy archetypes,
  * all 12 campaign/side bosses, and all 3 arena bosses), keeping the live fallback only for untyped custom entities.
  */
-import { MARGA_BOSS_FIGURE, margaBossLookKey, type MargaBossLook } from '../figures/margaBossBody';
 import type { BossArchetypeId, EnemyArchetype, EnemyEntity } from '../../core/types';
 import { ACTOR_VISUAL_SCALE } from '../../data/actorScale';
-import { ARENA_BOSS_MAP, type ArenaBossId } from '../../data/arenaBosses';
+import type { ArenaBossId } from '../../data/arenaBosses';
 import { ECHO_NAME_LIST, type EchoNameId } from '../../data/echoNames';
 import { FEEL } from '../../data/feel';
 import { isHumanoidArchetype } from '../../data/levantados';
 import { FIGURE_HEX, HIT_FLASH_HEX } from '../../data/visualPalette';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
+import { bossBodyIdOf, brokenPartsOf, isKneeling } from '../../systems/bossBreaking';
 import { isLevantado } from '../../systems/corpseRising';
 import { getReducedViolencePreference } from '../../systems/screenClarity';
+import { CAMILLERO_LIFTING, COMENSAL_ANGRY, isOddArchetype, QUIETO_STILL, VERTIDO_STATUE } from '../../systems/enemyAI/oddArchetypesAI';
 import { isEnemySurrendered } from '../../systems/mareaMorale';
 import { isTruceHeld } from '../../systems/truceState';
 import {
   ACT2_FOUNDRY_FIGURES,
   act2EnemyLookKey,
-  CRUCIBLE_ARCHITECT_FIGURE,
-  crucibleArchitectLookKey,
   isAct2FoundryArchetype,
-  SIGIL_ORACLE_FIGURE,
-  sigilOracleLookKey,
-  type Act2BossLook,
   type Act2EnemyLook,
 } from '../figures/act2CastBodies';
 import {
   ACT3_CITADEL_FIGURES,
   act3EnemyLookKey,
-  AETHER_SOVEREIGN_FIGURE,
-  aetherSovereignLookKey,
-  GLASS_SOVEREIGN_FIGURE,
-  glassSovereignLookKey,
   isAct3CitadelArchetype,
-  type Act3BossLook,
   type Act3EnemyLook,
 } from '../figures/act3CastBodies';
 import {
   ACT4_ASH_FIGURES,
   act4EnemyLookKey,
-  CINDER_SERAPH_FIGURE,
-  cinderSeraphLookKey,
   isAct4AshArchetype,
-  NECROTIC_HIVE_FIGURE,
-  necroticHiveLookKey,
-  VOLTAIC_JUDGE_FIGURE,
-  voltaicJudgeLookKey,
-  type Act4BossLook,
   type Act4EnemyLook,
 } from '../figures/act4CastBodies';
-import {
-  ABYSS_ARCHITECT_FIGURE,
-  abyssArchitectLookKey,
-  MITHRIX_COLOSSUS_FIGURE,
-  mithrixColossusLookKey,
-  RIFT_WEAVER_BOSS_FIGURE,
-  riftWeaverBossLookKey,
-  type Act5BossLook,
-} from '../figures/act5CastBodies';
-import {
-  ASHEN_TYRANT_FIGURE,
-  ashenTyrantLookKey,
-  BLIGHT_MATRIARCH_FIGURE,
-  blightMatriarchLookKey,
-  BREACH_FOREMAN_FIGURE,
-  breachForemanLookKey,
-  OBSIDIAN_PENDULUM_FIGURE,
-  obsidianPendulumLookKey,
-  type SideBossLook,
-} from '../figures/sideBossBodies';
 import { personLook } from '../figures/allyFigures';
 import { ECHO_FIGURES } from '../figures/allyRoster';
-import { CENTINELA_FIGURE, centinelaLookKey, type CentinelaLook } from '../figures/centinelaBody';
+import { bossLookKey } from '../figures/bosses/bossRig';
+import { BOSS_FIGURES } from '../figures/bosses/bossRoster';
 import { resolveEnemyPose, type PoseState } from '../figures/figurePose';
 import { levantadoLookKey, wrapLevantadoFigure, type LevantadoGesture } from '../figures/levantadoOverlay';
 import {
@@ -84,7 +49,12 @@ import {
 import { LIA_FIGURE, PORTAVOZ, REPETIDOR_NAME, REPETIDOR_NOISE } from '../figures/nameFigures';
 import { NOISE_FIGURES, STALKER_FIGURE } from '../figures/noiseRoster';
 import { AEGIS_LANCER_BARE } from '../figures/noiseSoldiers';
+import {
+  CAMILLERO, COMENSAL, oddLookKey, QUIETO, VERTIDO, ZURDO,
+  type ComensalLook, type QuietoLook, type VertidoLook,
+} from '../figures/oddBodies';
 import { RISEN_REYES_FIGURE } from '../figures/reyesFigure';
+import { isWoundBare, woundLookKey, wrapWoundedFigure } from '../figures/woundOverlay';
 import { drawElitePhysicalGear } from '../layers/enemyArticulatedGear';
 import { drawAggressiveEnemy } from '../layers/enemySilhouettesLayer';
 import { isLureGlitching, isLuring } from '../layers/resonantesLayer';
@@ -102,6 +72,8 @@ export interface EnemyFigure {
   readonly height: number;
   readonly radius: number;
   draw(ctx: CanvasRenderingContext2D, rest: Omit<FigureDraw<never>, 'figure' | 'look' | 'lookKey'>): void;
+  /** The same one without what it has lost. */
+  wounded(wound: number, reduced: boolean): EnemyFigure;
 }
 
 function wear<K>(figure: Figure<K>, look: K, lookKey = ''): EnemyFigure {
@@ -111,59 +83,39 @@ function wear<K>(figure: Figure<K>, look: K, lookKey = ''): EnemyFigure {
     height: figure.height,
     radius: figure.radius,
     draw: (ctx, rest) => drawFigure(ctx, { ...rest, figure, look, lookKey }),
+    wounded: (wound, reduced) => wear(wrapWoundedFigure(figure), { base: look, wound, reduced }, woundLookKey(lookKey, wound, reduced)),
   };
-}
-
-function isCrucibleArchitectBoss(e: EnemyEntity): boolean {
-  return (
-    e.bossName === ARENA_BOSS_MAP.crucible_architect.name ||
-    e.bossName === 'crucible_architect' ||
-    String(e.bossArchetype ?? '') === 'crucible_architect'
-  );
-}
-
-function isAetherSovereignBoss(e: EnemyEntity): boolean {
-  return (
-    e.bossName === ARENA_BOSS_MAP.aether_sovereign.name ||
-    e.bossName === 'aether_sovereign' ||
-    String(e.bossArchetype ?? '') === 'aether_sovereign'
-  );
-}
-
-function isRiftWeaverArenaBoss(e: EnemyEntity): boolean {
-  return (
-    e.bossName === ARENA_BOSS_MAP.rift_weaver.name ||
-    e.bossName === 'rift_weaver' ||
-    String(e.bossArchetype ?? '') === 'rift_weaver'
-  );
 }
 
 const bossPhaseOf = (e: EnemyEntity): 1 | 2 | 3 => (e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1);
 
-function wearBoss<K extends { readonly phase: 1 | 2 | 3 }>(
-  figure: Figure<K>,
-  keyOf: (look: K) => string,
-  e: EnemyEntity,
-): EnemyFigure {
-  const look = { phase: bossPhaseOf(e) } as K;
-  return wear(figure, look, keyOf(look));
+function wearBoss(e: EnemyEntity): EnemyFigure | null {
+  const id = bossBodyIdOf(e);
+  if (!id) return null;
+  const look = { phase: bossPhaseOf(e), broken: brokenPartsOf(e) };
+  return wear(BOSS_FIGURES[id], look, bossLookKey(id, look));
 }
 
-const BOSS_FIGURES: Record<BossArchetypeId, (e: EnemyEntity) => EnemyFigure> = {
-  iron_warden: (e) => wearBoss<CentinelaLook>(CENTINELA_FIGURE, centinelaLookKey, e),
-  sigil_oracle: (e) => wearBoss<Act2BossLook>(SIGIL_ORACLE_FIGURE, sigilOracleLookKey, e),
-  glass_sovereign: (e) => wearBoss<Act3BossLook>(GLASS_SOVEREIGN_FIGURE, glassSovereignLookKey, e),
-  cinder_seraph: (e) => wearBoss<Act4BossLook>(CINDER_SERAPH_FIGURE, cinderSeraphLookKey, e),
-  necrotic_hive: (e) => wearBoss<Act4BossLook>(NECROTIC_HIVE_FIGURE, necroticHiveLookKey, e),
-  voltaic_judge: (e) => wearBoss<Act4BossLook>(VOLTAIC_JUDGE_FIGURE, voltaicJudgeLookKey, e),
-  abyss_architect: (e) => wearBoss<Act5BossLook>(ABYSS_ARCHITECT_FIGURE, abyssArchitectLookKey, e),
-  mithrix_colossus: (e) => wearBoss<Act5BossLook>(MITHRIX_COLOSSUS_FIGURE, mithrixColossusLookKey, e),
-  obsidian_pendulum: (e) => wearBoss<SideBossLook>(OBSIDIAN_PENDULUM_FIGURE, obsidianPendulumLookKey, e),
-  ashen_tyrant: (e) => wearBoss<SideBossLook>(ASHEN_TYRANT_FIGURE, ashenTyrantLookKey, e),
-  blight_matriarch: (e) => wearBoss<SideBossLook>(BLIGHT_MATRIARCH_FIGURE, blightMatriarchLookKey, e),
-  breach_foreman: (e) => wearBoss<SideBossLook>(BREACH_FOREMAN_FIGURE, breachForemanLookKey, e),
-  marga_soler: (e) => wearBoss<MargaBossLook>(MARGA_BOSS_FIGURE, margaBossLookKey, e),
-};
+/** The five with a rule of their own show it in the body (`oddArchetypesAI.ts`). */
+function wearOdd(e: EnemyEntity): EnemyFigure | null {
+  switch (e.archetype) {
+    case 'camillero': return wear(CAMILLERO, null);
+    case 'zurdo': return wear(ZURDO, null);
+    case 'vertido': {
+      const look: VertidoLook = { stage: e.oddStage === VERTIDO_STATUE ? 2 : e.oddStage === 1 ? 1 : 0 };
+      return wear(VERTIDO, look, oddLookKey('vertido', look));
+    }
+    case 'quieto': {
+      const look: QuietoLook = { still: e.oddStage === QUIETO_STILL };
+      return wear(QUIETO, look, oddLookKey('quieto', look));
+    }
+    case 'comensal': {
+      const look: ComensalLook = { angry: e.oddStage === COMENSAL_ANGRY };
+      return wear(COMENSAL, look, oddLookKey('comensal', look));
+    }
+    default: return null;
+  }
+}
 
 function nameFigure(id: EchoNameId): EnemyFigure {
   if (id === 'ilsa' || id === 'teo') return wear(ECHO_FIGURES[id], personLook(id, true));
@@ -172,13 +124,13 @@ function nameFigure(id: EchoNameId): EnemyFigure {
 
 /** Figure of an enemy, or null while its archetype or boss is painted live. */
 export function resolveEnemyFigure(e: EnemyEntity, clock: number): EnemyFigure | null {
-  if (e.isBoss) {
-    if (isCrucibleArchitectBoss(e)) return wearBoss<Act2BossLook>(CRUCIBLE_ARCHITECT_FIGURE, crucibleArchitectLookKey, e);
-    if (isAetherSovereignBoss(e)) return wearBoss<Act3BossLook>(AETHER_SOVEREIGN_FIGURE, aetherSovereignLookKey, e);
-    if (isRiftWeaverArenaBoss(e)) return wearBoss<Act5BossLook>(RIFT_WEAVER_BOSS_FIGURE, riftWeaverBossLookKey, e);
-    const paintedBoss = e.bossArchetype ? BOSS_FIGURES[e.bossArchetype] : undefined;
-    return paintedBoss ? paintedBoss(e) : null;
-  }
+  const whole = resolveWholeFigure(e, clock);
+  const wound = e.isBoss ? 0 : e.wounds?.mask ?? 0;
+  return whole && wound ? whole.wounded(wound, getReducedViolencePreference()) : whole;
+}
+
+function resolveWholeFigure(e: EnemyEntity, clock: number): EnemyFigure | null {
+  if (e.isBoss) return wearBoss(e);
   const gesture: LevantadoGesture = e.truceHold?.gesture === 'neck' ? 'neck_pulse' : 'none';
   if (e.risenAs === 'reyes') {
     const risenReyes = wrapLevantadoFigure(RISEN_REYES_FIGURE, 'pacto');
@@ -233,6 +185,8 @@ export function resolveEnemyFigure(e: EnemyEntity, clock: number): EnemyFigure |
     return wear(MAREA_SOLDIER_FIGURES[rank], look, mareaLookKey(look));
   }
 
+  const odd = wearOdd(e);
+  if (odd) return odd;
   if (e.archetype === 'phase_stalker') {
     const faded = (e.verbState?.phasedTimer ?? 0) > 0;
     return wear(STALKER_FIGURE, { faded }, faded ? 'faded' : '');
@@ -266,9 +220,7 @@ export function resolveEnemyFigure(e: EnemyEntity, clock: number): EnemyFigure |
 
 /** True when a boss archetype or arena boss has a painted atlas figure instead of live silhouette art. */
 export function hasPaintedBossFigure(bossId: BossArchetypeId | ArenaBossId | undefined): boolean {
-  if (bossId === undefined) return false;
-  if (bossId === 'crucible_architect' || bossId === 'aether_sovereign' || bossId === 'rift_weaver') return true;
-  return bossId in BOSS_FIGURES;
+  return bossId !== undefined && bossId in BOSS_FIGURES;
 }
 
 /** Archetypes with a painted figure: the rest still use the live art of `enemyArticulatedLayer.ts`. */
@@ -277,6 +229,7 @@ export function hasPaintedFigure(archetype: EnemyArchetype): boolean {
     archetype === 'phase_stalker' ||
     archetype.startsWith('resonante_') ||
     NOISE_FIGURES[archetype] !== undefined ||
+    isOddArchetype(archetype) ||
     isAct2FoundryArchetype(archetype) ||
     isAct3CitadelArchetype(archetype) ||
     isAct4AshArchetype(archetype)
@@ -301,10 +254,12 @@ function resolveLook(e: EnemyEntity, toPlayerX: number, toPlayerY: number): numb
 
 /** Who kneels in the truce is bent over, whatever else happens to him, and who has just fired beside the player shows it. */
 function poseOf(e: EnemyEntity, clock: number): PoseState {
-  if ((isTruceHeld(e) && e.truceHold?.gesture === 'kneel') || isEnemySurrendered(e)) {
+  if ((isTruceHeld(e) && e.truceHold?.gesture === 'kneel') || isEnemySurrendered(e) || (!e.dying && (isKneeling(e) || (e.archetype === 'camillero' && e.oddStage === CAMILLERO_LIFTING)))) {
     return { pose: 'hurt', clock: clock + e.id * 0.37 };
   }
   if (isTruceHeld(e) && e.truceHold?.shot) return { pose: 'strike', clock: 0 };
+  // A statue and a scarecrow hold one frame.
+  if (!e.dying && ((e.archetype === 'vertido' && e.oddStage === VERTIDO_STATUE) || (e.archetype === 'quieto' && e.oddStage === QUIETO_STILL))) return { pose: 'idle', clock: 0 };
   return resolveEnemyPose(e, clock);
 }
 
@@ -343,7 +298,7 @@ export function drawEnemyBody(
       radius: e.radius,
       flash: isHitFlash ? 1 : 0,
       tint: fill === restingFill(e) ? undefined : fill,
-      bare: e.truceHold?.unarmed || isEnemySurrendered(e),
+      bare: e.truceHold?.unarmed || isEnemySurrendered(e) || (!e.isBoss && isWoundBare(e.wounds?.mask ?? 0)),
     });
     // Bosses and echoes wear no elite trophies.
     if (e.isBoss || e.fallenEchoAllyId || pose.pose === 'fall') return;

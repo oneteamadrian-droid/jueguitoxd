@@ -23,7 +23,12 @@ export type NewEnemyArchetypeId =
   | 'arc_weaver'
   | 'chrono_bulwark'
   | 'resonante_repetidor'
-  | 'resonante_portavoz';
+  | 'resonante_portavoz'
+  | 'camillero'
+  | 'vertido'
+  | 'zurdo'
+  | 'quieto'
+  | 'comensal';
 
 export type RuleEliteAffixId =
   | 'prismatic_link'
