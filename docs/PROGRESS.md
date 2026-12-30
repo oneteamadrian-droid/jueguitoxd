@@ -26,7 +26,10 @@
   - Vuelven diez jefes a su sala y Marga Soler estrena cuerpo y seis ataques (`margaSolerPatterns.ts`, `margaBossBody.ts`). Uno o dos por acto; no cierran el acto ni lo conquistan.
   - El que no sale deja un objeto y una frase (`bossTrace.ts`, `bossTraceProps.ts`).
   - La guardia ya no es una burbuja brillante: son planchas a sus pies (`enemiesLayer.ts`).
-- **Sigue: entrega F, lo que te sigue.** El cambio de estilo por ruta queda para cuando las rutas cambien las salas.
+- **Hecho, pendiente de que el dueño lo juegue: entrega F (`feat/lo-que-te-sigue`):**
+  - Tu ensayo aparece una vez en el Acto 1 y otra en el 2 (`data/follower.ts`, `systems/follower.ts`, `followerLayer.ts`): pasos con retraso, huellas que llegan solas y tu cuerpo, quieto. Solo en solitario; no hace daño y no se le puede matar. Escribe `follower.seen` y `follower.shot`, que el Soberano de Vidrio lee.
+  - En los Actos 4 y 5, uno de cada tres Levantados esquiva como tú (`levantadoBehavior.ts`).
+- **Sigue: entrega G, los tres interludios.** El cambio de estilo por ruta queda para cuando las rutas cambien las salas.
 - **Hecho, pendiente de que el dueño lo juegue (`feat/biomas-de-verdad`):**
   - **Cada lugar con lo suyo, todo el juego a la vez:** suelos, muros, cobertura, lámparas, puertas y trampas propias en los cinco actos, en las 21 variantes de sala de carrera (`arenaLooks.ts`) y en las salas conectadas (`regionThemes.ts`, `regionRooms.ts`). Reglas y lista de lo que no se puede perder: `docs/art/PLACES.md`.
   - **Amarra es un puerto de barcos tumbados** (`hubGround.ts`, `amarraProps.ts`): sus estaciones, camas y casas son figuras.

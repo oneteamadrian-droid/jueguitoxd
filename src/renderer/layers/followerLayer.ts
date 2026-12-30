@@ -1,0 +1,60 @@
+/** Paints what follows you (`systems/follower.ts`): your boot prints, and you, without breath, light or name. */
+import type { World } from '../../core/World';
+import { getFollowerWeapon, isFollowerVisible, type FollowerPrint } from '../../systems/follower';
+import { drawHeroBody } from '../atlas/heroBody';
+import { drawAnchoredShadow, SORT_SUBLAYER, type YSortableItem } from '../depth/depth25DMetrics';
+
+const PRINT_HEX = '#170f0e';
+/** Too clean: the edges of the armour are the only thing that shines on it. */
+const GLASS = 0.2;
+/** Nobody looks from behind this visor. */
+const BLIND_VISOR_HEX = '#23282b';
+const STEP_CYCLE_PX = 116;
+
+function drawPrint(ctx: CanvasRenderingContext2D, p: FollowerPrint): void {
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.scale(1, 0.72);
+  ctx.rotate(p.angle);
+  ctx.fillStyle = PRINT_HEX;
+  ctx.globalAlpha *= 0.74;
+  ctx.beginPath();
+  ctx.ellipse(3.5, 0, 6.6, 3.9, 0, 0, Math.PI * 2);
+  ctx.ellipse(-6.5, p.left ? 0.5 : -0.5, 3.7, 3.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+export function appendFollowerYSortItems(queue: YSortableItem[], world: World): void {
+  const st = world.runtime.follower;
+  if (!st || st.sectorId !== world.runtime.worldRegion?.activeSectorId) return;
+  if (st.prints.length > 0) {
+    const { prints } = st;
+    queue.push({ footY: -1000, subLayer: SORT_SUBLAYER.rubble, stableId: 790, draw: (ctx) => prints.forEach((p) => drawPrint(ctx, p)) });
+  }
+  if (!isFollowerVisible(st)) return;
+  const me = world.player;
+  const { x, y, shown, facing, dashSec } = st;
+  const moving = Math.hypot(st.vx, st.vy) > 22;
+  const look = {
+    appearance: { ...world.appearance, visorColor: BLIND_VISOR_HEX },
+    classId: me.classId ?? world.rpgProfile.selectedClassId,
+    weapon: getFollowerWeapon(st, me.activeWeapon),
+    dashing: dashSec > 0,
+  };
+  const pose = dashSec > 0 ? 'strike' : moving ? 'move' : 'idle';
+  const clock = moving && dashSec <= 0 ? (st.walkDistance / STEP_CYCLE_PX) * 0.5 : 0;
+  queue.push({
+    footY: y + me.radius,
+    subLayer: SORT_SUBLAYER.actor,
+    stableId: 791,
+    draw: (ctx) => {
+      ctx.save();
+      ctx.globalAlpha *= shown;
+      ctx.translate(x, y);
+      drawAnchoredShadow(ctx, 0, me.radius * 0.96, me.radius * 1.18, me.radius * 0.46, 0, 0.78);
+      drawHeroBody(ctx, look, { actor: st, state: { pose, clock }, facing, radius: me.radius, x, y, scaleX: 1, scaleY: 1 }, false, GLASS);
+      ctx.restore();
+    },
+  });
+}

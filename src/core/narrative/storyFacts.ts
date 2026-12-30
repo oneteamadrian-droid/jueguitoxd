@@ -67,6 +67,8 @@ export const STORY_FACT_IDS = [
   'act4.ada.finished',
   'act5.ishune.freed',
   'act5.tape.found',
+  'follower.seen',
+  'follower.shot',
   'amarra.visitor.came',
   'amarra.visitor.rested',
   'amarra.visitor.finished',

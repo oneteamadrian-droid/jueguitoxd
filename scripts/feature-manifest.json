@@ -542,6 +542,8 @@
     { "feature": "act_climax_plan", "file": "src/systems/climaxPlan.ts", "symbol": "planActClimaxes" },
     { "feature": "room_climaxes", "file": "src/systems/roomClimax.ts", "symbol": "startZoneClimax" },
     { "feature": "boss_traces", "file": "src/systems/bossTrace.ts", "symbol": "tickBossTrace" },
-    { "feature": "marga_soler_boss", "file": "src/renderer/figures/margaBossBody.ts", "symbol": "MARGA_BOSS_FIGURE" }
+    { "feature": "marga_soler_boss", "file": "src/renderer/figures/margaBossBody.ts", "symbol": "MARGA_BOSS_FIGURE" },
+    { "feature": "what_follows_you", "file": "src/systems/follower.ts", "symbol": "tickFollower" },
+    { "feature": "follower_body_and_prints", "file": "src/renderer/layers/followerLayer.ts", "symbol": "appendFollowerYSortItems" }
   ]
 }

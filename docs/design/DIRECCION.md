@@ -59,8 +59,11 @@ Una sola presencia: **tu ensayo**, el que en el Acto 3 es el Soberano de Vidrio 
 
 - Aparece una vez en cada uno de los Actos 1 y 2 y es protagonista de Los Diques. Así el jefe del Acto 3 llega con historia.
 - Primero se oye y deja huellas. Después se le ve quieto. En Los Diques ya te persigue.
+- **Cómo se le reconoce antes de verlo** (`src/systems/follower.ts`): en una sala ya vacía, por cada paso tuyo suena otro detrás, y uno más cuando te paras. En otra sala posterior, las huellas de tus botas entran solas desde una puerta, de una en una. Cuando acaban, está ahí: tu cuerpo y el arma que más usas, sin respirar y con el visor apagado.
+- En el Acto 1 no se mueve. En el Acto 2 repite lo que haces, tarde y del revés. Si te acercas, le disparas o lo miras mucho rato, se va con tu esquiva. El Soberano recuerda si le disparaste.
+- Solo sale jugando solo: con alguien al lado siempre hay otros pasos.
 - Antes del Acto 3 no se le mata. Se le esquiva, se le encierra o se le engaña haciendo algo que nunca haces.
-- En los Actos 4 y 5, algunos Levantados usan una sola costumbre tuya. No es el eco de radio.
+- En los Actos 4 y 5, uno de cada tres Levantados usa una sola costumbre tuya: al recibir un disparo esquiva hacia donde sueles hacerlo tú. No es el eco de radio.
 
 ## Biomas mezclados
 

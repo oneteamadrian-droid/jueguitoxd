@@ -21,6 +21,12 @@ export interface LevantadoLoopState {
   anchorY: number;
   /** Single rotating copied player habit this Levantado counters once interrupted. */
   counterHabit: CopiedPlayerHabit | null;
+  /** Acts 4 and 5: this one has a single habit of yours and does it when it is hit. */
+  wearsHabit?: boolean;
+  wornHabit?: CopiedPlayerHabit | null;
+  habitStepSec?: number;
+  habitCooldownSec?: number;
+  habitAngle?: number;
   lastObservedHp: number;
 }
 

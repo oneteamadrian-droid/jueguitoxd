@@ -57,6 +57,7 @@ import {
 import { BASTION_REGION_ID } from './frontStateSystem';
 import { inferSectorGateEdge, type CardinalEdge } from './atmosphereAndCamera';
 import { activateRegionLayout } from './regionVariation';
+import { tickFollower } from './follower';
 import { dressClimaxRoom, escapeFlight, findEntryGate, isClimaxPending, isFlightOn, tickRoomClimax } from './roomClimax';
 import { resetSectorVoltaicTransientState } from './voltaicTerrainSystem';
 
@@ -307,6 +308,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   stepRegionWagon(world, sector, state, dt);
   returnStrayEnemies(world, sector, state, dt);
   tickRoomClimax(world, sector, state, dt);
+  tickFollower(world, sector, state, dt);
   holdCentinelaThreshold(world, state);
   let encounterTriggeredZoneId: string | null = null;
   let encounterClearedZoneId: string | null = null;

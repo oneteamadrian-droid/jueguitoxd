@@ -32,6 +32,7 @@ import type { FallenEchoRunState } from '../../systems/fallenEchoSystem';
 import type { Act1RoomsRunState } from '../../systems/act1RoomsSystem';
 import type { StoryRoomsRunState } from '../../systems/storyRoomPersistence';
 import type { TruceRunState } from '../../systems/truceState';
+import type { FollowerState } from '../../systems/follower';
 import type { ReyesRunState } from '../../systems/reyesState';
 import type { YharaRunState } from '../../systems/yharaState';
 import type { ActiveReloadState } from '../../systems/activeReload';
@@ -151,6 +152,8 @@ export interface RunStateStore {
   truce: TruceRunState | null;
   /** Sergeant Reyes. Null wherever the truce is, once she has fallen for good and in runs saved before she existed. */
   reyes: ReyesRunState | null;
+  /** What follows you in Acts 1 and 2. Null in co-op; not saved, only that it was heard and seen. */
+  follower: FollowerState | null;
   /** Yhara Dal, from the moment Teru stands up until she leaves. Null otherwise and in runs saved before she existed. */
   yhara: YharaRunState | null;
   /** Living Marea squad unison, hesitation, surrender, and Anudado callout state for the current room. */
@@ -252,6 +255,7 @@ export function createRunStateStore(): RunStateStore {
     storyRooms: null,
     truce: null,
     reyes: null,
+    follower: null,
     yhara: null,
     mareaMorale: null,
     movementFeelBySlot: {},

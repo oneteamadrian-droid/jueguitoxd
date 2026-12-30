@@ -272,6 +272,8 @@ export interface SovereignNarrativeState {
   bossId: number;
   entryLineSpoken: boolean;
   phase1Line: string;
+  /** What it says when you had already met in Acts 1 or 2. */
+  metLine: string | null;
   phaseCueIndex: Record<1 | 2 | 3, number>;
   seededHabitDirection: SovereignDirection | null;
   mirroredWeaponId: WeaponId | null;
