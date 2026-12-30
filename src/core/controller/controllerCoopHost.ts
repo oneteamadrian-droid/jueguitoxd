@@ -43,6 +43,7 @@ import {
   sanitizeNetPacket,
 } from '../../engine/net/netSecurityGuard';
 import { emitHudNow, SNAPSHOT_EVERY_TICKS, type ControllerState } from './controllerState';
+import { isStoryInteractInReach } from '../../systems/story/storyBeatDriver';
 
 const hostSecurityByState = new WeakMap<ControllerState, { guard: NetSecurityGuard; grace: ReconnectGraceManager }>();
 function getHostSecurity(state: ControllerState): { guard: NetSecurityGuard; grace: ReconnectGraceManager } {
@@ -152,7 +153,7 @@ function drainRemoteOneShots(ctrl: GameController, state: ControllerState, p: Pl
 function hostInteract(ctrl: GameController, state: ControllerState, slot: number): void {
   const w = ctrl.world;
   const p = w.getPlayerBySlot(slot);
-  if (!p || p.hp <= 0 || !ctrl.fsm.is('playing') || isWaveringEchoInReach(w, p)) return;
+  if (!p || p.hp <= 0 || !ctrl.fsm.is('playing') || isWaveringEchoInReach(w, p) || isStoryInteractInReach(w, p)) return;
   w.withPlayer(p, () => {
     if (w.isNearBonusAltar()) ctrl.openBonusAltar();
     else if (w.isNearGashapon()) ctrl.spinGashapon();

@@ -99,7 +99,7 @@ const mockController = {
   subscribeNotice: () => noop,
   getReyesNotebookOpeningPage: () => 0,
   getReyesNotebookPageCount: () => 1,
-  input: { clearAll: noop },
+  input: { clearAll: noop, clearTaps: noop },
   audio: { playPageTurn: noop },
 } as unknown as GameController;
 

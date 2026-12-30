@@ -43,6 +43,7 @@ import {
   type BastionEncounterKind,
 } from './encounterPacingDirector';
 import { spawnArenaBoss } from './enemyAI/arenaBossAI';
+import { isActFinaleZone, spawnActFinaleBoss } from './regionActBoss';
 import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
 import { maybeInjectRivalHunterElite } from './factionWorldState';
 import {
@@ -160,6 +161,10 @@ export function triggerRegionEncounterZone(
   world.room.exitGate.unlocked = false;
 
   if (triggerCentinelaZone(world, sector, state, zone)) return;
+  if (isActFinaleZone(world, zone.zoneId)) {
+    spawnActFinaleBoss(world, sector, state, zone);
+    return;
+  }
 
   const bossId =
     zone.bossId ?? (sector.id === 'sector_c' && zone.isElite ? pickArenaBossForContext('sector_c', world.seed).id : undefined);
@@ -281,7 +286,8 @@ export function resolveRegionEncounterCleared(
   const clearedId = state.activeEncounterZoneId!;
   const clearedZone = sector.encounterZones.find((z) => z.zoneId === clearedId);
   const isCentinela = isCentinelaZone(state.regionId, clearedId);
-  const isBossZone = isCentinela || Boolean(clearedZone?.bossId);
+  const isActFinale = isActFinaleZone(world, clearedId);
+  const isBossZone = isCentinela || isActFinale || Boolean(clearedZone?.bossId);
   if (isCentinela) dismissCentinelaAdds(world);
   state.activeEncounterZoneId = null;
   state.activeEncounterWaves = null;
@@ -301,7 +307,7 @@ export function resolveRegionEncounterCleared(
     purifyCorruptedSector(world, sector.id);
   }
 
-  if (clearedZone?.miniBossName) {
+  if (clearedZone?.miniBossName && !isActFinale) {
     const wTags = WEAPON_META_MAP[lead.activeWeapon]?.fantasyTags ?? [];
     const targeted = RELIC_CATALOG.filter(
       (r) => (r.rarity === 'rare' || r.rarity === 'epic') && resolveRelicFantasyTags(r.id, r.tags).some((t) => wTags.includes(t)),

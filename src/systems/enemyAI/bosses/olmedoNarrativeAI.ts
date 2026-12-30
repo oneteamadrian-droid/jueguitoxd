@@ -21,6 +21,8 @@ import {
 import { hasCollectedAllOlmedoPapers } from '../../act2StorySystem';
 import { clearAfflictions, standDown } from '../../echoWavering';
 import { clampArenaPos, spawnBossMortarCapped } from './bossPatternShared';
+import { noteStoryVoice } from '../../story/storyLinePlayer';
+import { announceBossRoomCleared } from '../../regionActBoss';
 
 export * from '../../../data/act2Scenes';
 
@@ -63,6 +65,7 @@ function emitOlmedoCue(world: World, st: OlmedoNarrativeState, cue: OlmedoVoiceC
   st.lastCue = cue;
   st.lastCueTimerSec = cue.pauseSec ?? 2.3;
   if (cue.text.length > 0 && cue.phase !== 'farewell') {
+    noteStoryVoice(world, cue.speaker, cue.text);
     world.encounter.bossTaunt = cue.text;
     world.encounter.bossTauntTimer = Math.max(2.0, st.lastCueTimerSec);
   }
@@ -238,7 +241,7 @@ export function tryRecognizeOlmedo(world: World, boss: EnemyEntity, storage?: Ru
   st.activeExchange = { ending: 'rested', beatIndex: 0, beatTimerSec: first.pauseAfterSec ?? 1.4, completed: false };
   emitOlmedoCue(world, st, { speaker: 'orin', breath: 'R', text: first.text, phase: 'ending', pauseSec: first.pauseAfterSec });
   startRadioFarewellChorus(world, st);
-  world.bus.emit('roomCleared', { roomNumber: world.room.roomNumber, floorNumber: world.room.floorNumber, isBossRoom: true });
+  announceBossRoomCleared(world);
   return { ok: true, exchange: OLMEDO_RECOGNIZE_EXCHANGE };
 }
 

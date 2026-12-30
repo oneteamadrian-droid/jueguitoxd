@@ -36,6 +36,8 @@ import {
   buildHudWorldRegionSnapshot,
   buildRoomMutatorHudInfo,
 } from './worldHudSnapshotSections';
+import { isStoryInteractInReach } from '../../systems/story/storyBeatDriver';
+import { buildStoryVoiceHud } from '../../systems/story/storyLinePlayer';
 
 export function buildHudSnapshot(
   world: World,
@@ -164,7 +166,8 @@ export function buildHudSnapshot(
     nearNpc: world.isNearNpc() && world.room.npc ? world.room.npc.kind : null,
     npcUsesLeft: world.room.npc?.usesLeft ?? 0,
     nearWeaponDrop: world.isNearWeaponDrop() && world.room.weaponDrop ? world.room.weaponDrop.weaponId : null,
-    nearWaveringEcho: isWaveringEchoInReach(world, world.getLocalPlayer()),
+    nearWaveringEcho: isWaveringEchoInReach(world, world.getLocalPlayer()) || isStoryInteractInReach(world, world.getLocalPlayer()),
+    storyVoice: buildStoryVoiceHud(world, boss),
     nearStoryPrompt: getStoryRoomInteractPrompt(world),
     act1Letter: getActiveAct1LetterState(world),
     gashaponMessage: world.gashaponMessage,

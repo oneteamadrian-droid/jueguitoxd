@@ -59,7 +59,7 @@ function createHarness(seed = 'SCENE-TEST') {
     bus,
     fsm,
     camera: { zoom: 1.32, setZoom: (z: number) => audioLog.push(`cam_zoom:${z}`) },
-    input: { clearAll: () => undefined },
+    input: { clearAll: () => undefined, clearTaps: () => undefined },
     loop: { resetAccumulator: () => undefined },
     getSnapshot: () => world.buildHudSnapshot(fsm.phase, false, 0, false),
     audio: {

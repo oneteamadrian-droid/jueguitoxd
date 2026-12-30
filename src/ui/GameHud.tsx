@@ -20,6 +20,7 @@ import { BuildChipRow } from './hud/BuildChipRow';
 import { DecisionHudAndModal } from './hud/DecisionHudAndModal';
 import type { DecisionActionPayload } from '../core/controller/controllerDecisions';
 import { StageHeaderBar } from './hud/StageHeaderBar';
+import { VoiceSubtitle } from './hud/VoiceSubtitle';
 import { TelemetryAndControls } from './hud/TelemetryAndControls';
 import { WeaponSlotsBar } from './hud/WeaponSlotsBar';
 import { useHudMode } from './hud/useScreenClarity';
@@ -109,6 +110,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           onPause={onPause}
         />
         <DiegeticCueOverlay cue={hud.decisions?.onboardingCue} inputMode={inputMode} />
+        <VoiceSubtitle hud={hud} mobileLayout={mobileLayout} hudMode="full" />
         {hud.decisions?.activeModal && (
           <DecisionHudAndModal
             decisions={hud.decisions}
@@ -128,6 +130,7 @@ export const GameHud: React.FC<GameHudProps> = ({
 
   return (
   <div className="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-2 sm:p-3.5 crucible-hud-safe-frame select-none">
+    <VoiceSubtitle hud={hud} mobileLayout={mobileLayout} hudMode="full" />
     {/* Barra superior */}
     <div className="flex items-start justify-between gap-1.5 sm:gap-3">
       {/* Arriba-Izquierda: Vida, Maná, Calor y una sola fila con el estado de la build */}

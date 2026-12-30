@@ -50,6 +50,7 @@ import type {
   HudNetTelemetry,
   HudOnboardingCueSnapshot,
 } from './hud/hudWorldTypes';
+import type { StoryVoiceHud } from '../systems/story/storyLinePlayer';
 
 export type {
   BossHudInfo,
@@ -141,6 +142,8 @@ export interface HudSnapshot {
   nearWeaponDrop: WeaponId | null;
   /** A wavering echo is within recognition reach (shows the touch hold button). */
   nearWaveringEcho?: boolean;
+  /** Who is talking in the scene and what they say, with or without a boss alive. */
+  storyVoice?: StoryVoiceHud | null;
   /** Short diegetic `[E]` label when standing beside an Act 1 story room interactable. */
   nearStoryPrompt?: string | null;
   gashaponMessage: string;

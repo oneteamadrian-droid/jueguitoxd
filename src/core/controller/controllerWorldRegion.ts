@@ -72,6 +72,8 @@ export {
   enterAct5TronoCampaignFromHub,
   enterBastionCampaignFromHub,
 } from './controllerActCampaignEntry';
+import { isStoryOwnedNode } from '../../systems/story/storyBeatDriver';
+import { takeStoryHubReturn } from '../../systems/story/storyHubReturn';
 
 /** Enters a semi-open LDtk region directly from the City-Hub (Solo or Co-op Host). */
 export function enterWorldRegionInController(
@@ -132,6 +134,10 @@ export function stepWorldRegionInController(
   dt: number,
 ): boolean {
   if (!ctrl.world.runtime.worldRegion) return false;
+  if (takeStoryHubReturn(ctrl.world)) {
+    ctrl.returnToCityHub();
+    return true;
+  }
   const descent = stepAct2Descent(ctrl.world, dt);
   stepAct3NineMinutes(ctrl.world, dt);
   if (descent && descent.musicMuted && !descent.radioAvailable) {
@@ -151,7 +157,7 @@ export function stepWorldRegionInController(
     triggerDirectionalSectorWipe(ctrl.world, res.transitionedGateEdge ?? 'E', nextSector?.name ?? res.transitionedToSectorId);
     ctrl.renderer.clearRoomCaches();
     snapCameraToLocal(ctrl);
-    ctrl.input.clearAll();
+    ctrl.input.clearTaps();
     ctrl.loop.resetAccumulator();
     const activeRegionId = ctrl.world.runtime.worldRegion?.regionId;
     if (activeRegionId === BASTION_REGION_ID && isBastionRefugeSector(res.transitionedToSectorId)) {
@@ -174,7 +180,7 @@ export function stepWorldRegionInController(
     checkpointCalmRoom(ctrl, state);
     emitHudNow(ctrl, state);
   } else if (res.encounterTriggeredZoneId) {
-    if (ctrl.world.getLivingBoss()?.bossArchetype === 'iron_warden') syncSoundtrack(ctrl);
+    if (ctrl.world.getLivingBoss()) syncSoundtrack(ctrl);
     else ctrl.audio.setMusicState('combat', ctrl.world.room.biomeId, false);
     emitHudNow(ctrl, state);
   }
@@ -197,7 +203,7 @@ export function interactWorldRegionInController(
       ? (ctrl.world.getPlayerBySlot(actorSlot) ?? ctrl.world.getLocalPlayer())
       : ctrl.world.getLocalPlayer();
   const res = interactWorldRegionNearby(ctrl.world, actor);
-  if (res.kind === 'none') return false;
+  if (res.kind === 'none' || ('nodeId' in res && isStoryOwnedNode(ctrl.world, res.nodeId))) return false;
 
   if (res.kind === 'shortcut_unlocked') {
     ctrl.audio.playSynergyActivated();

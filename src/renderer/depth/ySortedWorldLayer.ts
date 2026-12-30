@@ -55,6 +55,7 @@ import {
   type YSortableItem,
 } from './depth25DMetrics';
 import { drawTacticalProp25D } from './tacticalPropsRender25D';
+import { appendStoryFigureYSortItems } from '../layers/storyMarkerLayer';
 
 function extrudeHeightForVariant(variant: ObstaclePropVariant): number {
   if (variant === 'monolith') return DEPTH_25D.monolithExtrudeH;
@@ -392,6 +393,7 @@ export function buildRoomYSortQueue(
     });
   }
 
+  appendStoryFigureYSortItems(queue, world, clock);
   sortYQueue(queue);
   return { queue, occludedPlayers: Array.from(occludedSet) };
 }

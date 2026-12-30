@@ -37,6 +37,7 @@ import {
   triggerPeakMomentAtmospherePulse,
   triggerT3InterruptAtmospherePulse,
 } from './controllerAtmosphereBridge';
+import { isStoryInteractInReach } from '../../systems/story/storyBeatDriver';
 
 export { enterBossIntro, syncSoundtrack };
 
@@ -375,8 +376,9 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
     if (code === 'Escape' || code === 'KeyP') {
       ctrl.pause();
     } else if (code === 'KeyE') {
-      if (isWaveringEchoInReach(ctrl.world, ctrl.world.getLocalPlayer())) {
-        return; // Holding Interact here recognizes the echo (`echoWavering.ts`).
+      const local = ctrl.world.getLocalPlayer();
+      if (isWaveringEchoInReach(ctrl.world, local) || isStoryInteractInReach(ctrl.world, local)) {
+        return; // Holding Interact here recognizes the echo (`echoWavering.ts`) or decides a scene.
       } else if (ctrl.world.netRole === 'client') {
         ctrl.net.sendAction({ type: 'interact' });
       } else if (ctrl.world.isNearBonusAltar()) {

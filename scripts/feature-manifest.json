@@ -503,6 +503,14 @@
     { "feature": "voss_narrative_ai", "file": "src/systems/enemyAI/bosses/vossNarrativeAI.ts", "symbol": "updateVossNarrativeAI" },
     { "feature": "voss_pattern_release_chairs", "file": "src/systems/enemyAI/bosses/vossNarrativeAI.ts", "symbol": "onVossPatternRelease" },
     { "feature": "voss_chair_recognize_input", "file": "src/systems/enemyAI/bosses/vossNarrativeAI.ts", "symbol": "trackVossChairRecognizeInput" },
-    { "feature": "voss_defeat_first_echo_turn", "file": "src/systems/enemyAI/bosses/vossNarrativeAI.ts", "symbol": "onVossDefeatedStartEchoTurn" }
+    { "feature": "voss_defeat_first_echo_turn", "file": "src/systems/enemyAI/bosses/vossNarrativeAI.ts", "symbol": "onVossDefeatedStartEchoTurn" },
+    { "feature": "story_beat_driver", "file": "src/systems/story/storyBeatDriver.ts", "symbol": "updateStoryBeats" },
+    { "feature": "story_beat_interact_input", "file": "src/systems/story/storyBeatDriver.ts", "symbol": "trackStoryInteractInput" },
+    { "feature": "story_owned_nodes", "file": "src/systems/story/storyBeatDriver.ts", "symbol": "isStoryOwnedNode" },
+    { "feature": "story_voice_hud", "file": "src/systems/story/storyLinePlayer.ts", "symbol": "buildStoryVoiceHud" },
+    { "feature": "story_boss_voice", "file": "src/systems/story/storyLinePlayer.ts", "symbol": "noteStoryVoice" },
+    { "feature": "story_hub_return", "file": "src/systems/story/storyHubReturn.ts", "symbol": "takeStoryHubReturn" },
+    { "feature": "region_act_finale_boss", "file": "src/systems/regionActBoss.ts", "symbol": "spawnActFinaleBoss" },
+    { "feature": "story_marker_layer", "file": "src/renderer/layers/storyMarkerLayer.ts", "symbol": "drawStoryMarkers" }
   ]
 }

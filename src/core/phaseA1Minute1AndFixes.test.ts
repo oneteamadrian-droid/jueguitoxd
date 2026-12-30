@@ -33,7 +33,7 @@ function createMockControllerForWorld(world: World): { ctrl: GameController; sta
       playBossIntroStinger: noop,
       setMusicState: noop,
     },
-    input: { clearAll: noop },
+    input: { clearAll: noop, clearTaps: noop },
     loop: { resetAccumulator: noop, tickCount: 0 },
     camera: { zoom: 1, computeTargetZoom: () => 1, setZoom: noop, snapTo: noop, snapToClamped: noop, updateZoom: noop, addTrauma: noop },
     renderer: {

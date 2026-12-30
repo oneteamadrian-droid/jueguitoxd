@@ -28,6 +28,7 @@ import { FEEL } from '../../../data/feel';
 import type { SquadAllyId } from '../../../data/squadAllies';
 import { ensureCrucibleState } from '../../crucibleRuntime';
 import { clampArenaPos, spawnBossAddCapped } from './bossPatternShared';
+import { noteStoryVoice } from '../../story/storyLinePlayer';
 
 export * from '../../../data/act1CentinelaData';
 
@@ -60,6 +61,7 @@ function emitVoiceCue(world: World, st: CentinelaNarrativeState, cue: CentinelaV
   st.lastCue = cue;
   st.lastCueTimerSec = cue.pauseSec ?? 2.4;
   if (cue.text.length > 0) {
+    noteStoryVoice(world, cue.speaker, cue.text);
     world.encounter.bossTaunt = cue.text;
     world.encounter.bossTauntTimer = Math.max(2.0, st.lastCueTimerSec);
   }

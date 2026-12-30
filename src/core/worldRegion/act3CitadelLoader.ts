@@ -17,7 +17,8 @@ import {
 } from '../narrative/campaignRoutes';
 import type { NarrativeMemory } from '../narrative/narrativeMemory';
 import { hasStoryFact } from '../narrative/storyFacts';
-import { VOLTAIC_SANCTUM_2_ID, getVoltaicSanctumRegion2 } from './ldtkLoader';
+import { VOLTAIC_SANCTUM_2_ID } from '../save/worldSaveTypes';
+import { getVoltaicSanctumRegion2 } from './ldtkLoader';
 import { REGION_CELL, type WorldRegionIR, type WorldSectorIR } from './worldRegionTypes';
 
 export const ACT3_CITADEL_ACT_ID = 'act_3_veil' as const;

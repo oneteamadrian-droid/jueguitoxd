@@ -659,7 +659,7 @@ test('teardownRunRadio, returnToTitle, and guest radio_flush cancel active radio
       isMuted: false,
       isMusicMuted: false,
     },
-    input: { clearAll: () => undefined },
+    input: { clearAll: () => undefined, clearTaps: () => undefined },
     loop: { resetAccumulator: () => undefined, tickCount: 0 },
     renderer: { clearRoomCaches: () => undefined, getViewportMetrics: () => ({ width: 1280, height: 720, dpr: 1 }) },
     camera: { snapTo: () => undefined },

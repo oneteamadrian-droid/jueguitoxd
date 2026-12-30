@@ -21,6 +21,7 @@ import {
   drawWorldRegionSurfaceShimmer,
   getOrBakeWorldRegionSector,
 } from './worldRegionTileCache';
+import { isStoryOwnedNode } from '../../systems/story/storyBeatDriver';
 
 export { clearWorldRegionTileCache };
 
@@ -247,6 +248,7 @@ export function drawWorldRegionSector(
       drawOrder9Plaque(ctx, n, near, pulseClock);
       continue;
     }
+    if (isStoryOwnedNode(world, n.nodeId)) continue;
     const col =
       n.nodeKind === 'region_portal'
         ? '#38bdf8'

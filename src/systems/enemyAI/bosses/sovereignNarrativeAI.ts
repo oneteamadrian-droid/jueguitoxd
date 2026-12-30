@@ -23,6 +23,7 @@ import {
   type Act3DialogueLine, type SovereignDirection, type SovereignNarrativeState, type SovereignVoiceCue,
 } from '../../../data/act3Scenes';
 import { spawnBossOrb } from './bossPatternShared';
+import { noteStoryVoice } from '../../story/storyLinePlayer';
 
 export * from '../../../data/act3Scenes';
 
@@ -71,7 +72,11 @@ export function ensureSovereignNarrativeState(
 
 function emitSovereignCue(world: World, st: SovereignNarrativeState, cue: SovereignVoiceCue): SovereignVoiceCue {
   st.emittedCues.push(cue); st.lastCue = cue; st.lastCueTimerSec = cue.pauseSec ?? 2.3;
-  if (cue.text.length > 0) { world.encounter.bossTaunt = cue.text; world.encounter.bossTauntTimer = Math.max(2.0, st.lastCueTimerSec); }
+  if (cue.text.length > 0) {
+    noteStoryVoice(world, cue.speaker, cue.text);
+    world.encounter.bossTaunt = cue.text;
+    world.encounter.bossTauntTimer = Math.max(2.0, st.lastCueTimerSec);
+  }
   world.bus.emit('sovereignVoiceLine', cue);
   return cue;
 }

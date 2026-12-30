@@ -76,6 +76,7 @@ import { stepLampCutter, updateRoomLampsSystem } from './roomLamps';
 import { stepStalker, updateStalkSystem } from './stalkRoom';
 import { stepDuelist, updateDuelSystem } from './duelRoom';
 import { updateStoryRoomSystem } from './storyRoomSystem';
+import { updateStoryBeats } from './story/storyBeatDriver';
 
 export { triggerEnemyFeint };
 
@@ -124,6 +125,7 @@ export function updateEnemyAISystem(
     updateAdaDefeatAndAftermath(world, dt);
     updateAct5StorySystem(world, dt);
     updateVossAftermath(world, dt);
+    updateStoryBeats(world, dt);
     updateStoryRoomSystem(world, dt);
     tickSomaticFearSystem(world, dt);
     tickTelegraphLockInCues(world);

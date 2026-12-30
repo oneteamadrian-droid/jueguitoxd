@@ -134,6 +134,7 @@ import {
   drawVoltaicTerrainLayer,
   type VoltaicTerrainVisualState,
 } from './voltaicTerrainLayer';
+import { drawStoryMarkers } from './storyMarkerLayer';
 
 export interface CanvasWorldPassMutableState {
   pulseClock: number;
@@ -239,6 +240,7 @@ export function renderGameplayWorldPass(
     state.subBiomeAmbienceState = stepSubBiomeAmbience(state.subBiomeTracker, world, realDt);
     drawWorldRegionSector(ctx, world, palette, state.pulseClock);
     drawWorldRegionDepthAccents(ctx, world);
+    drawStoryMarkers(ctx, world, state.pulseClock);
     drawSubBiomeAmbientWash(ctx, state.subBiomeAmbienceState, world.room.width, world.room.height, state.pulseClock);
     drawFactionWorldOverlays(ctx, state.factionWorldVisualState, false, state.pulseClock, world.room.width, world.room.height);
     state.worldRegionVisualState = buildWorldRegionVisualState(world);

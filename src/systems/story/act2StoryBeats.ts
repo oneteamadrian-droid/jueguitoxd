@@ -1,0 +1,130 @@
+/** Act 2 ("Crisol Profano") scenes on the map. What each one means lives in `act2StorySystem`; this says where and when. */
+import type { World } from '../../core/World';
+import { ACT2_CRUCIBLE_ACT_ID, isAct2CrucibleRegionId } from '../../core/worldRegion/act2CrucibleLoader';
+import {
+  ACT2_FIRE_DECISION_OPTIONS, type Act2FireChoiceId, type Act2JokePartId, type Act2StoryRuntimeState,
+  answerFirstEchoAct2, canChooseRekindleForge, collectAct2JokePart, collectAct2YieldTable, collectOlmedoPaper,
+  ensureAct2StoryState, FIRST_ECHO_ACT2_SCENE, KORVUS_CONFESSION_SCENE, markAct2WeaponUpgraded, markBrineWellDefended,
+  type OlmedoPaperId, resolveAct2FireDecision, resolveGalleryNineChoir, resolveKorvusConfession, startKorvusConfession,
+  triggerFirstEchoAct2Line, triggerNadirRecruitment,
+} from '../act2StorySystem';
+import type { ActStoryScript, StoryAnchor, StoryBeat, StoryBeatContext, StoryChoice } from './storyBeatTypes';
+import { isStoryTalking, type StoryLine } from './storyLinePlayer';
+import { returnHomeBeat } from './storyHubReturn';
+
+const read = (text: string): readonly StoryLine[] => [{ speaker: 'narrator', text }];
+
+const paper = (paperId: OlmedoPaperId, sectorId: string, at: StoryAnchor, afterZone?: string): StoryBeat => ({
+  id: `olmedo_${paperId}`,
+  sectorId,
+  at,
+  done: ({ world, has }) => ensureAct2StoryState(world).olmedoPapersFound.includes(paperId) || has('act2.forge.rekindled'),
+  ready: ({ cleared }) => !afterZone || cleared(afterZone),
+  collect: { label: 'Papel de Olmedo', run: (world) => read(collectOlmedoPaper(world, paperId).text) },
+});
+
+const joke = (partId: Act2JokePartId, sectorId: string, at: StoryAnchor): StoryBeat => ({
+  id: `joke_${partId}`,
+  sectorId,
+  at,
+  done: ({ world, has }) => ensureAct2StoryState(world).jokePartsFound.includes(partId) || has('act2.joke.found'),
+  collect: { label: 'Algo escrito', run: (world) => read(collectAct2JokePart(world, partId).text) },
+});
+
+const fire = (id: Act2FireChoiceId, hidden?: (ctx: StoryBeatContext) => boolean): StoryChoice => ({
+  id,
+  label: `El horno · ${ACT2_FIRE_DECISION_OPTIONS[id].label}`,
+  ...(hidden ? { hidden } : {}),
+  run: (world) => {
+    const res = resolveAct2FireDecision(world, id);
+    return res.ok ? read(ACT2_FIRE_DECISION_OPTIONS[id].summary) : [];
+  },
+});
+
+/** Improving a weapon anywhere in the act closes the third way out for the forge. */
+const weaponLevels = new WeakMap<World, { readonly of: Act2StoryRuntimeState; total: number }>();
+
+function watchWeaponUpgrades(world: World): void {
+  const of = ensureAct2StoryState(world);
+  const total = Object.values(world.player.weaponLevels).reduce((sum, level) => sum + level, 0);
+  const seen = weaponLevels.get(world);
+  if (seen?.of === of && total > seen.total) markAct2WeaponUpgraded(world);
+  if (seen?.of !== of || seen.total !== total) weaponLevels.set(world, { of, total });
+}
+
+export const ACT2_STORY_SCRIPT: ActStoryScript = {
+  actId: ACT2_CRUCIBLE_ACT_ID,
+  isRegion: isAct2CrucibleRegionId,
+  emittedLines: (world) => ensureAct2StoryState(world).emittedLines,
+  beats: [
+    {
+      id: 'nadir', sectorId: 'ruined_courtyard', at: { fx: 0.5, fy: 0.45 }, figure: 'nadir',
+      done: ({ has }) => has('act2.nadir.joined'),
+      ready: ({ cleared }) => cleared('cr1_s2_west_plaza'),
+      collect: { label: 'Nadir', run: (world) => void triggerNadirRecruitment(world) },
+    },
+    paper('paper_1', 'ruined_courtyard', { nodeId: 'cr1_s2_shrine' }),
+    paper('paper_2', 'sunken_aqueduct', { nodeId: 'cr1_s3_wager_shrine' }),
+    paper('paper_3', 'obsidian_bridge', { fx: 0.5, fy: 0.5 }, 'cr1_s7_bridge_ambush'),
+    joke('joke_a', 'sunken_aqueduct', { fx: 0.78, fy: 0.3 }),
+    joke('joke_b', 'slag_crossroads', { fx: 0.25, fy: 0.3 }),
+    joke('joke_c', 'flooded_catacomb_entry', { fx: 0.2, fy: 0.75 }),
+    {
+      id: 'yield_table', sectorId: 'foundry_watch', at: { fx: 0.25, fy: 0.3 },
+      done: ({ has }) => has('act2.yield.found'),
+      collect: { label: 'Tabla de rendimiento', run: (world) => read(collectAct2YieldTable(world).text) },
+    },
+    {
+      id: 'korvus', sectorId: 'foundry_watch', at: { nodeId: 'cr1_s4_camp_forge' },
+      done: ({ world }) => ensureAct2StoryState(world).korvusOutcome !== null || ensureAct2StoryState(world).korvusPromptActive,
+      ready: ({ sectorCalm }) => sectorCalm,
+      collect: { label: 'Korvus, junto al crisol', run: (world) => void startKorvusConfession(world) },
+    },
+    {
+      id: 'korvus_answer', sectorId: 'foundry_watch', at: { nodeId: 'cr1_s4_camp_forge' },
+      done: ({ world }) => !ensureAct2StoryState(world).korvusPromptActive,
+      knock: { label: 'Dos golpes: sí. Callar también contesta', run: (world) => void resolveKorvusConfession(world, 'two_tap_yes') },
+    },
+    {
+      id: 'gallery_nine', sectorId: 'flooded_catacomb_entry', at: { fx: 0.5, fy: 0.42 },
+      done: ({ has, world }) => has('act2.rian.rested') || has('act2.rian.finished') || ensureAct2StoryState(world).galleryNineOutcome !== null,
+      ready: ({ cleared }) => cleared('cr1_s6_catacomb_guard'),
+      choices: [
+        {
+          id: 'tell_joke', label: 'Contar el chiste',
+          // An unfinished joke changes nothing: the choir answers and keeps waiting.
+          run: (world) => {
+            const res = resolveGalleryNineChoir(world, 'tell_joke');
+            return res.ok ? [] : res.lines;
+          },
+        },
+        { id: 'finish', label: 'Rematar el coro', run: (world) => void resolveGalleryNineChoir(world, 'finish') },
+      ],
+    },
+    {
+      id: 'fire', sectorId: 'crucible_sanctum', at: { fx: 0.32, fy: 0.62 },
+      done: ({ has, world }) =>
+        has('act2.forge.burning') || has('act2.forge.doused') || has('act2.forge.rekindled') || ensureAct2StoryState(world).fireDecision !== null,
+      choices: [fire('burning'), fire('doused'), fire('rekindled', ({ world }) => !canChooseRekindleForge(world))],
+    },
+    {
+      id: 'first_echo', sectorId: 'architect_forge_arena',
+      done: ({ world }) => ensureAct2StoryState(world).firstEchoLineSpoken,
+      auto: (world) => void triggerFirstEchoAct2Line(world),
+    },
+    {
+      id: 'first_echo_answer', sectorId: 'architect_forge_arena', at: { fx: 0.5, fy: 0.9 },
+      done: ({ world, has, cleared }) =>
+        ensureAct2StoryState(world).echoRepliesInAct2 >= FIRST_ECHO_ACT2_SCENE.repliesRequiredForFed || has('act2.echo.fed') || cleared('cr1_s9_world_boss'),
+      knock: { label: 'Contestar al eco con dos golpes', run: (world) => void answerFirstEchoAct2(world) },
+    },
+    returnHomeBeat('architect_forge_arena', 'cr1_s9_world_boss'),
+  ],
+  onTick: ({ world, sectorId, sectorCalm }) => {
+    const st = ensureAct2StoryState(world);
+    watchWeaponUpgrades(world);
+    if (!st.brineWellDefended && sectorId === 'sunken_aqueduct' && sectorCalm) markBrineWellDefended(world);
+    // The time to answer starts when Korvus has finished asking.
+    if (st.korvusPromptActive && isStoryTalking(world)) st.korvusPromptTimerSec = KORVUS_CONFESSION_SCENE.promptTimeoutSec;
+  },
+};
