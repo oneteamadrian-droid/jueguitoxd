@@ -478,6 +478,27 @@
     { "feature": "ada_narrative_ai", "file": "src/systems/enemyAI/bosses/adaNarrativeAI.ts", "symbol": "updateAdaNarrativeAI" },
     { "feature": "ada_pattern_release_cue", "file": "src/systems/enemyAI/bosses/adaNarrativeAI.ts", "symbol": "onAdaPatternRelease" },
     { "feature": "ada_defeat_threshold", "file": "src/systems/enemyAI/bosses/adaNarrativeAI.ts", "symbol": "tryHoldAdaDefeatThreshold" },
-    { "feature": "ada_recognize_input", "file": "src/systems/enemyAI/bosses/adaNarrativeAI.ts", "symbol": "trackAdaRecognizeInput" }
+    { "feature": "ada_recognize_input", "file": "src/systems/enemyAI/bosses/adaNarrativeAI.ts", "symbol": "trackAdaRecognizeInput" },
+
+    { "feature": "act5_trono_ldtk_map", "file": "src/core/worldRegion/ldtkLoader.ts", "symbol": "getTronoAct5Region" },
+    { "feature": "act5_antesala_survivors", "file": "src/core/worldRegion/act5TronoLoader.ts", "symbol": "resolveAntesalaSurvivors" },
+    { "feature": "act5_trono_campaign_entry", "file": "src/core/controller/controllerActCampaignEntry.ts", "symbol": "enterAct5TronoCampaignFromHub" },
+    { "feature": "act_campaign_entry_dispatcher", "file": "src/core/controller/controllerActCampaignEntry.ts", "symbol": "tryLaunchConnectedActCampaignFromHub" },
+    { "feature": "Ilyan Voss (Arquitecto del Abismo) Act 5 Boss Painted Figure", "file": "src/renderer/figures/act5CastBodies.ts", "symbol": "ABYSS_ARCHITECT_FIGURE" },
+    { "feature": "El Campanero Hueco (Mithrix Colossus) Act 5 Boss Painted Figure", "file": "src/renderer/figures/act5CastBodies.ts", "symbol": "MITHRIX_COLOSSUS_FIGURE" },
+    { "feature": "La Tejedora de Mareas (Rift Weaver) Arena Boss Painted Figure", "file": "src/renderer/figures/act5CastBodies.ts", "symbol": "RIFT_WEAVER_BOSS_FIGURE" },
+    { "feature": "La Pretoriana (Marga Soler) Act 5 Grounded Sentinel Painted Figure", "file": "src/renderer/figures/act5CastBodies.ts", "symbol": "MARGA_SOLER_FIGURE" },
+    { "feature": "Péndulo de Obsidiana Side Boss Painted Figure", "file": "src/renderer/figures/sideBossBodies.ts", "symbol": "OBSIDIAN_PENDULUM_FIGURE" },
+    { "feature": "Tirano de Ceniza Side Boss Painted Figure", "file": "src/renderer/figures/sideBossBodies.ts", "symbol": "ASHEN_TYRANT_FIGURE" },
+    { "feature": "Matriarca del Llanto Side Boss Painted Figure", "file": "src/renderer/figures/sideBossBodies.ts", "symbol": "BLIGHT_MATRIARCH_FIGURE" },
+    { "feature": "Capataz de Brecha Side Boss Painted Figure", "file": "src/renderer/figures/sideBossBodies.ts", "symbol": "BREACH_FOREMAN_FIGURE" },
+    { "feature": "act5_scenes_catalog", "file": "src/data/act5Scenes.ts", "symbol": "LA_MESA_LOSS_CHAIR_CATALOG" },
+    { "feature": "act5_story_system", "file": "src/systems/act5StorySystem.ts", "symbol": "updateAct5StorySystem" },
+    { "feature": "act5_la_mesa_roster", "file": "src/systems/act5StorySystem.ts", "symbol": "buildLaMesaChairRoster" },
+    { "feature": "act5_first_echo_turn", "file": "src/systems/act5StorySystem.ts", "symbol": "triggerFirstEchoTurn" },
+    { "feature": "voss_narrative_ai", "file": "src/systems/enemyAI/bosses/vossNarrativeAI.ts", "symbol": "updateVossNarrativeAI" },
+    { "feature": "voss_pattern_release_chairs", "file": "src/systems/enemyAI/bosses/vossNarrativeAI.ts", "symbol": "onVossPatternRelease" },
+    { "feature": "voss_chair_recognize_input", "file": "src/systems/enemyAI/bosses/vossNarrativeAI.ts", "symbol": "trackVossChairRecognizeInput" },
+    { "feature": "voss_defeat_first_echo_turn", "file": "src/systems/enemyAI/bosses/vossNarrativeAI.ts", "symbol": "onVossDefeatedStartEchoTurn" }
   ]
 }
