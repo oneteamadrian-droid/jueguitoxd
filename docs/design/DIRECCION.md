@@ -105,11 +105,11 @@ No salen todos en cada partida: en cada acto la ruta y la semilla eligen uno o d
 
 ### Los enemigos vuelven a su acto
 
-`bulwark`, `blinker`, `mortar`, `censor`, `aegis_warden`, `harrier` y `rift_weaver` no salen en los combates de las salas conectadas. Entran en los actos que ya les asigna `campaignActs.ts`, con la grabación de [BESTIARY](../lore/BESTIARY.md).
+`bulwark`, `blinker`, `mortar`, `censor`, `aegis_warden`, `harrier` y `rift_weaver` no salían en los combates de las salas conectadas. Desde la entrega A entran en los actos que ya les asigna `campaignActs.ts`, con la grabación de [BESTIARY](../lore/BESTIARY.md).
 
 ## Variabilidad
 
-Hoy 38 de las 41 salas conectadas tienen siempre el mismo suelo, y la semilla no se renueva entre salidas.
+Antes de la entrega A, 38 de las 41 salas conectadas tenían siempre el mismo suelo y la semilla no se renovaba entre salidas.
 
 1. **Semilla nueva en cada salida y tras cada muerte.** Se guarda, para que cargar partida devuelva lo mismo.
 2. **Un tercio de las salas cambia de forma:** unas 14 de 41. Cada una tiene al menos tres trazados hechos a mano y nunca repite el de la salida anterior.

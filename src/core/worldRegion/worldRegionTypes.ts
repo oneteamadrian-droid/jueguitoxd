@@ -161,6 +161,8 @@ export interface WorldSectorIR {
   readonly encounterZones: readonly EncounterZoneEntityIR[];
   readonly interactables: readonly InteractableNodeEntityIR[];
   readonly lights: readonly RegionLightIR[];
+  /** Set when the room was changed for this outing: whoever caches its picture needs it in the key. */
+  readonly layoutKey?: string;
 }
 
 export interface WorldRegionIR {
@@ -186,6 +188,8 @@ export interface SectorGateTransitionState {
 /** Serializable live runtime state stored at `world.runtime.worldRegion`. */
 export interface WorldRegionRuntimeState {
   regionId: string;
+  /** Which floor plans this outing has. Without it (runs saved before they changed), those of the map. */
+  layoutSeed?: string;
   activeSectorId: string;
   activeSpawnId: string;
   /** Flat tile indices (`row * cols + col`) of permanently broken cover cells per sector. */
@@ -257,6 +261,7 @@ export interface HudWorldRegionSnapshot {
 /** Compact co-op snapshot payload synchronized from host to clients. */
 export interface NetWorldRegionSnapshot {
   regionId: string;
+  layoutSeed?: string;
   sectorId: string;
   brokenCovers: number[];
   crackedCovers: number[];

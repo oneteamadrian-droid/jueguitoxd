@@ -10,11 +10,10 @@
 import {
   BASTION_REGION_ID,
   getBastionAct1Region,
-  setBastionActiveRegionOverride,
 } from './ldtkLoader';
 import { REGION_CELL, type WorldRegionIR, type WorldSectorIR } from './worldRegionTypes';
 
-export { BASTION_REGION_ID, getBastionAct1Region, setBastionActiveRegionOverride };
+export { BASTION_REGION_ID, getBastionAct1Region };
 
 export type BastionSectorRole = 'landmark' | 'refuge' | 'stretch';
 

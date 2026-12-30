@@ -94,7 +94,10 @@ export function enterWorldRegionInController(
   state.pausedFromPhase = 'playing';
   clearSoloRunSuspendSave(ctrl, state);
 
-  const wrState = enterWorldRegion(ctrl.world, regionId, sectorId, spawnId);
+  // Walking back in during the same outing finds the same rooms; a new outing or a death does not.
+  const before = ctrl.world.runtime.worldRegion;
+  const layoutSeed = before?.layoutSeed && before.regionId === getWorldRegionById(regionId)?.regionId ? before.layoutSeed : ctrl.world.seed;
+  const wrState = enterWorldRegion(ctrl.world, regionId, sectorId, spawnId, layoutSeed);
   const region = getWorldRegionById(wrState.regionId);
   const sector = region?.sectorById[wrState.activeSectorId];
   if (wrState.regionId === BASTION_REGION_ID && isBastionRefugeSector(wrState.activeSectorId)) {

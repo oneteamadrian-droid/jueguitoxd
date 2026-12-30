@@ -211,7 +211,7 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
 
 ## G. Cooperativo (1–4 Jugadores), Red y Servidor LAN/Electron
 
-- **Capacidad canónica y protocolo**: `MAX_PLAYERS = 4` (`src/core/config.ts`); protocolo de red vigente `1.4` (`NET_PROTOCOL_VERSION` en `src/engine/net/netProtocol.ts` y `PROTOCOL_VERSION` en `serverMultiplayer.ts`).
+- **Capacidad canónica y protocolo**: `MAX_PLAYERS = 4` (`src/core/config.ts`); protocolo de red vigente `1.5` (`NET_PROTOCOL_VERSION` en `src/engine/net/netProtocol.ts` y `PROTOCOL_VERSION` en `serverMultiplayer.ts`).
 - **Paridad host-guest y loadouts por asiento**: `src/core/rpg/squadLoadout.ts` y `src/core/controller/coopClientInput.ts` garantizan loadouts RPG independientes por slot, cursor remoto, paridad de combate y sincronización táctica.
 - **Módulos de red (`src/core/net/` y `src/engine/net/`)**:
   - Contratos y snapshots: `netTypes.ts`, `snapshotSerializer.ts`, `snapshotApplier.ts`, `netSnapshotCodec.ts`, `netTacticalCodec.ts`, `netFxPipeline.ts`.

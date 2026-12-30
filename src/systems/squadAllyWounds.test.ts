@@ -413,7 +413,7 @@ test('12) Saves from before allies could be hurt load standing, whole and withou
 });
 
 test('13) The guest sees every state of the wound and decides none', () => {
-  assert.equal(NET_PROTOCOL_VERSION, '1.4');
+  assert.equal(NET_PROTOCOL_VERSION, '1.5');
   assert.equal(PROTOCOL_VERSION, NET_PROTOCOL_VERSION);
   const { world: host } = arena('teo', true);
   const guest = new World(new EventBus<GameEvents>(), 'WOUNDS');

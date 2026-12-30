@@ -22,6 +22,7 @@ import {
   type WorldSectorIR,
 } from '../core/worldRegion/worldRegionTypes';
 import { pickArenaBossForContext } from '../data/arenaBosses';
+import { ACT_SQUADS_BY_REGION } from '../data/actSquads';
 import { RELIC_CATALOG } from '../data/relics';
 import { resolveRelicFantasyTags } from '../data/runFantasies';
 import { WEAPON_META_MAP } from '../data/weapons';
@@ -207,7 +208,8 @@ function spawnZoneSquad(
   const owner = isBastion ? getActiveBastionSectorOwner(world) : null;
   const ownerProfile = owner ? getSectorSpawnProfileForOwner(owner) : null;
   const squadPool = ownerProfile && ownerProfile.squadPool.length > 0 ? ownerProfile.squadPool : zone.squadPool;
-  const compId = world.rngs.ai.pick(squadPool);
+  const actSquads = owner === 'grieta' ? [] : (ACT_SQUADS_BY_REGION[state.regionId] ?? []);
+  const compId = world.rngs.ai.pick([...squadPool, ...actSquads]);
 
   // Lift the legacy 10-enemy hard cap: use Bastión pacing kind or zone budget with rolling wave cap.
   const bastionKind: BastionEncounterKind | null = isBastion

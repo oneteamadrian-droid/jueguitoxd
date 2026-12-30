@@ -123,6 +123,8 @@ export interface RunSuspendSaveV1 {
   codexDiscoveries?: RunSaveCodexDiscoveries;
   /** Optional semi-open LDtk WorldRegion persistence fields (backward-compatible). */
   activeRegionId?: string;
+  /** Which floor plans the outing has (`src/systems/regionVariation.ts`). Older runs keep those of the map. */
+  layoutSeed?: string;
   activeSectorId?: string;
   clearedZoneIds?: string[];
   unlockedShortcuts?: string[];

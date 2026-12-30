@@ -433,7 +433,7 @@ test('5) Audio breath cue runs unison vs broken rhythm, cuts for Mudo silence, a
 });
 
 test('6) Pre-PR save resumes cleanly without rank/surrender fields; co-op v1.4 snapshot/protocol round-trip replicates rank and surrender', () => {
-  assert.equal(NET_PROTOCOL_VERSION, '1.4');
+  assert.equal(NET_PROTOCOL_VERSION, '1.5');
   assert.equal(PROTOCOL_VERSION, NET_PROTOCOL_VERSION);
 
   // Save/resume: pre-PR save lacking mareaRank/mareaMorale/runtime.mareaMorale

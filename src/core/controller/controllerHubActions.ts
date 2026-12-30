@@ -41,7 +41,7 @@ import {
   selectCampaignRouteStyle,
   toggleEndgameModifier,
 } from '../rpg/campaignAndContracts';
-import { setBastionActiveRegionOverride } from '../worldRegion/bastionAct1Loader';
+import { rollOutingSeed } from '../../systems/regionVariation';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
 import { allocDeterministicLogId, resetRunSessionDraft } from '../world/runStateStore';
 import { clearSoloRunSuspendSave } from './controllerSaveActions';
@@ -63,6 +63,10 @@ import {
 
 export { launchExpeditionFromHub, retryExpedition };
 
+/** What the map table of Amarra shows: the next outing, never the one just played. */
+export const rollNextOutingSeed = (world: GameController['world']): string =>
+  rollOutingSeed(world, (actId) => getCampaignActById(actId as CampaignActId).worldRegionId);
+
 /** Enters the playable 2.5D City-Hub (Solo or Co-op Host). */
 export function enterCityHub(
   ctrl: GameController,
@@ -77,10 +81,9 @@ export function enterCityHub(
   ctrl.loop.resetAccumulator();
   resetRunSessionDraft(state.session);
   state.pausedFromPhase = 'hub';
-  setBastionActiveRegionOverride(null);
   ensureAmarraLivingHooksRegistered();
 
-  enterCityHubInWorld(ctrl.world, seed);
+  enterCityHubInWorld(ctrl.world, seed ?? rollNextOutingSeed(ctrl.world));
   ctrl.world.modalOwnerSlot = ctrl.world.localSlot;
   snapCameraToLocal(ctrl);
   ctrl.fsm.forceSet('hub');
@@ -127,7 +130,7 @@ export function returnToCityHub(ctrl: GameController, state: ControllerState): v
   }
   persistRunEquipmentProfile(ctrl.world);
   clearSoloRunSuspendSave(ctrl, state);
-  enterCityHub(ctrl, state, ctrl.world.seed, true);
+  enterCityHub(ctrl, state, undefined, true);
 }
 
 /** Interacts with the nearest physical City-Hub station (or explicit station ID). */

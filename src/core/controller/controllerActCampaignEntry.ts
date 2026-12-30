@@ -11,7 +11,6 @@ import { getCampaignActById, type CampaignActDef, type CampaignActId, type Campa
 import { INCURSION_PROFILE_MAP, type IncursionProfileId } from '../../data/incursionProfiles';
 import { validateHostAuthority } from '../../engine/net/netSecurityGuard';
 import { resolveDepositoAllies } from '../../systems/act4DepositoSystem';
-import { resolveBastionRegionForRun } from '../../systems/bastionVariableStretches';
 import { launchExpeditionFromCityHub } from '../hub/cityHubSimulation';
 import { clearCityHubState, getCityHubState } from '../hub/cityHubState';
 import { getActiveCampaignRoute } from '../narrative/campaignRoutes';
@@ -19,7 +18,7 @@ import { noteNotebookOuting } from '../narrative/reyesNotebook';
 import { beginWorldCampaignExpedition, ensureCampaignProfile, getWorldCampaignContext } from '../rpg/campaignAndContracts';
 import { getNarrativeMemory } from '../save/worldSaveStore';
 import { resetRunSessionCounters, resetRunSessionDraft } from '../world/runStateStore';
-import { BASTION_REGION_ID, setBastionActiveRegionOverride } from '../worldRegion/bastionAct1Loader';
+import { BASTION_REGION_ID } from '../worldRegion/bastionAct1Loader';
 import { ACT2_CRUCIBLE_REGION_ID, ACT2_CRUCIBLE_WORLD_REGION_ID, isAct2CrucibleRegionId, resolveAct2RouteOpening } from '../worldRegion/act2CrucibleLoader';
 import { ACT3_CITADEL_REGION_ID, ACT3_CITADEL_WORLD_REGION_ID, isAct3CitadelRegionId, resolveAct3RouteConfidant } from '../worldRegion/act3CitadelLoader';
 import { CENIZAS_REGION_ID, isCenizasRegionId, resolveAct4RouteOpening } from '../worldRegion/act4CenizasLoader';
@@ -55,6 +54,7 @@ function prepareConnectedActCampaignRun(
   ctrl.world.resetRun(ctrl.world.seed, false, act.startingStage, false, undefined, false);
   ctrl.world.route.biomeOverrideIndex = act.biomeIndex;
   ctrl.world.runtime.activeIncursionProfile = null;
+  ctrl.world.runtime.worldRegion = null;
   return act;
 }
 
@@ -67,7 +67,6 @@ export function enterBastionCampaignFromHub(
 ): void {
   if (!validateHostAuthority(ctrl.world.netRole, 'sector_gate_transition').allowed) return;
   prepareConnectedActCampaignRun(ctrl, actId, routeStyle);
-  setBastionActiveRegionOverride(resolveBastionRegionForRun(ctrl.world.seed, getNarrativeMemory().runsCompleted));
   enterWorldRegionInController(ctrl, state, BASTION_REGION_ID);
   sceneOnExpeditionStart(ctrl, state);
 }
@@ -82,7 +81,6 @@ export function enterAct2CrucibleCampaignFromHub(
   if (!validateHostAuthority(ctrl.world.netRole, 'sector_gate_transition').allowed) return;
   const opening = resolveAct2RouteOpening(getNarrativeMemory());
   prepareConnectedActCampaignRun(ctrl, actId, routeStyle);
-  setBastionActiveRegionOverride(null);
   enterWorldRegionInController(ctrl, state, ACT2_CRUCIBLE_REGION_ID, opening.entrySectorId, opening.entrySpawnId);
   const wr = ctrl.world.runtime.worldRegion;
   if (wr) {
@@ -105,7 +103,6 @@ export function enterAct3CitadelCampaignFromHub(
   if (!validateHostAuthority(ctrl.world.netRole, 'sector_gate_transition').allowed) return;
   const confidant = resolveAct3RouteConfidant(getNarrativeMemory());
   const act = prepareConnectedActCampaignRun(ctrl, actId, routeStyle);
-  setBastionActiveRegionOverride(null);
   enterWorldRegionInController(ctrl, state, ACT3_CITADEL_REGION_ID, confidant.entrySectorId, confidant.entrySpawnId);
   const wr = ctrl.world.runtime.worldRegion;
   if (wr) {
@@ -130,7 +127,6 @@ export function enterAct4CenizasCampaignFromHub(
   const opening = resolveAct4RouteOpening(memory);
   const deposito = resolveDepositoAllies(memory, opening.routeId);
   prepareConnectedActCampaignRun(ctrl, actId, routeStyle);
-  setBastionActiveRegionOverride(null);
   enterWorldRegionInController(ctrl, state, CENIZAS_REGION_ID, opening.entrySectorId, opening.entrySpawnId);
   const wr = ctrl.world.runtime.worldRegion;
   if (wr) {
@@ -156,7 +152,6 @@ export function enterAct5TronoCampaignFromHub(
   const routeId = getActiveCampaignRoute(memory) ?? 'la_linea';
   const antesala = resolveAntesalaSurvivors(memory);
   prepareConnectedActCampaignRun(ctrl, actId, routeStyle);
-  setBastionActiveRegionOverride(null);
   enterWorldRegionInController(ctrl, state, TRONO_REGION_ID, TRONO_ENTRY_SECTOR_ID, TRONO_ENTRY_SPAWN_ID);
   const wr = ctrl.world.runtime.worldRegion;
   if (wr) {
@@ -210,7 +205,6 @@ export function launchExpeditionFromHub(
 
   if (!incursionProfile && tryLaunchConnectedActCampaignFromHub(ctrl, state, resolvedActId, resolvedRouteStyle)) return;
 
-  setBastionActiveRegionOverride(null);
   ctrl.audio.unlock();
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();

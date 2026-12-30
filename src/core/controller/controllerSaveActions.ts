@@ -29,8 +29,10 @@ import {
   getNarrativeMemory,
   invalidateWorldSaveV2Cache,
 } from '../save/worldSaveStore';
-import { BASTION_REGION_ID, setBastionActiveRegionOverride } from '../worldRegion/bastionAct1Loader';
+import { BASTION_REGION_ID } from '../worldRegion/bastionAct1Loader';
+import { setActiveRegionOverride } from '../worldRegion/ldtkLoader';
 import { resolveBastionRegionForRun } from '../../systems/bastionVariableStretches';
+import { activateRegionLayout } from '../../systems/regionVariation';
 import {
   applyRunSuspendSave,
   bindRunSaveAutoClear,
@@ -163,7 +165,7 @@ export function saveAndExitRun(
   state.roomEntryCheckpoint = null;
 
   if (destination === 'hub') {
-    ctrl.enterCityHub(ctrl.world.seed, true);
+    ctrl.enterCityHub(undefined, true);
   } else {
     ctrl.returnToTitle();
   }
@@ -197,11 +199,13 @@ export function resumeSuspendedRun(
   ctrl.loop.resetAccumulator();
   state.pausedFromPhase = 'playing';
   clearCityHubState(ctrl.world);
-  if (save.activeRegionId === BASTION_REGION_ID) {
+  if (save.activeRegionId && save.layoutSeed) {
+    activateRegionLayout(save.activeRegionId, save.layoutSeed);
+  } else if (save.activeRegionId === BASTION_REGION_ID) {
     const frontStep = getNarrativeMemory(storage).runsCompleted;
-    setBastionActiveRegionOverride(resolveBastionRegionForRun(save.seed, frontStep));
+    setActiveRegionOverride(resolveBastionRegionForRun(save.seed, frontStep));
   } else {
-    setBastionActiveRegionOverride(null);
+    setActiveRegionOverride(null);
   }
 
   applyRunSuspendSave(ctrl.world, save, state.session);
