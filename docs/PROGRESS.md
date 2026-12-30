@@ -2,15 +2,15 @@
 
 ## Retomar aquí
 
-- **Hecho:** **Fase 1 (PR 1–PR 5: #150–#154)**, **Fase 1.5 — PR 6 (#155, co-op narrativo Acto 1 + C3)** y **Fase 2 — PR 7 (Acto 2: Crisol Profano)** completas:
-  - **PR 7 (Acto 2: Crisol Profano):** región conectada `crucibleRegion1` integrada en campaña con las **3 aperturas de ruta** (`La Línea` / `La Orilla` / `El Umbral`), **El Descenso** (4 pisos de agotamiento somático con sala de salida sin cronómetro), 11 hechos del Acto 2 (`act2.*`), Nadir, confesión de Korvus, coro de **Galería Nueve** (3 variantes), **Decisión del Fuego** (arder / apagar / reencender con los 3 papeles de Olmedo, retirando `crossroads_act_2`), **Berta Olmedo** reactiva de 3 fases con runas predictivas por hábito + reconocimiento/remate + despedida de radio de 60 s, y 6 figuras pintadas del Acto 2 (`sigil_oracle`, `crucible_architect`, `nadir`, `mortar`, `blinker`, `censor`, `clipped = 0`).
-  - **Fase 1 + 1.5 (#150–#155):** 3 ranuras de campaña, Bastión Quebrado LDtk conectado con frente dinámico, combate visceral + 6 estados de audio, La Compuerta + Centinela 3 fases + silencio militar, Amarra viva + 12 residentes pintados + Cama 7 + 3 Rutas, sincronización narrativa co-op del Acto 1 y Consolidación C3.
-- **Sigue:** **Fase 3 — PR 8 (Acto 3: Ciudadela del Velo — `voltaicSanctum2`, salas que te recuerdan mal, Anhel, Los Nueve Minutos, confesión de Mara, Nera y Soberano de Vidrio)**.
+- **Hecho:** **PR 1–PR 7 (#150 y #158 cubriendo #151–#156) fusionados en `main`** y **Fase 3 — PR 8 (Acto 3: Ciudadela del Velo)** completa:
+  - **PR 8 (Acto 3: Ciudadela del Velo):** región conectada `voltaicSanctum2` integrada en campaña (`act3CitadelLoader.ts`) con confidentes por ruta, salas que te recuerdan mal, **Los Nueve Minutos** (`act3NineMinutesSystem.ts`) y el latido somático de los cien cuerpos (`hundred_bodies_gesture`); 9 hechos canónicos (`act3.*`), **Confesión de Mara**, espejo del Primer Eco, **Decisión de Nera** (retirando sin pérdida `crossroads_act_3`), **Soberano de Vidrio** reactivo (espejo de hábitos, bloqueo de rutinas, rechazo de placa en blanco y desenlace), y 6 figuras pintadas del Acto 3 (`glass_sovereign`, `aether_sovereign`, `anhel`, `rift_weaver`, `arc_weaver`, `chrono_bulwark`, `clipped = 0`).
+  - **En `main` (#150, #158):** Fases 1, 1.5 y 2 completas (Bastión Quebrado conectado, combate visceral + audio 6 estados, La Compuerta + Centinela 3 fases, Amarra viva + Cama 7 + 3 Rutas, co-op narrativo Acto 1 + C3, y Acto 2 Crisol Profano + Berta Olmedo).
+- **Sigue:** **Fase 4 — PR 9 (Acto 4: Territorio de las Cenizas — 3 capítulos de ruta, Kilómetro Nueve, Los Nueve, El Depósito y Ada Rivas)**.
 - **Sin comprobar jugando:**
-  - PR 7 (Acto 2: Crisol Profano): las 3 aperturas de ruta desde Amarra, El Descenso de 4 pisos, Nadir, Galería Nueve, Decisión del Fuego, Berta Olmedo reactiva de 3 fases y figuras pintadas del elenco del Acto 2.
-  - Fase 1 y 1.5 (#150–#155) en solitario y cooperativo (protocolo `1.4`), más medición de `?renderer=gpu` en la Radeon 780M (< 16,6 ms).
+  - PR 8 (Acto 3: Ciudadela del Velo): entrada por ruta en `voltaicSanctum2`, salas que te recuerdan mal, Los Nueve Minutos, Confesión de Mara, Nera, Soberano de Vidrio y figuras pintadas del Acto 3.
+  - Fases 1, 1.5 y 2 en `main` en solitario y cooperativo (protocolo `1.4`), más medición de `?renderer=gpu` en la Radeon 780M (< 16,6 ms).
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 1 de 3 entregas (tras Consolidación C3 en PR 6; próxima C4 tras cerrar PR 7, PR 8 y PR 9).
+- **Contador de consolidación:** 2 de 3 entregas (tras C3 en PR 6; próxima C4 tras cerrar PR 7, PR 8 y PR 9).
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 

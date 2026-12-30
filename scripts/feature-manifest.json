@@ -444,6 +444,23 @@
     { "feature": "Berta Olmedo (Oráculo Sigilista) Act 2 Boss Painted Figure", "file": "src/renderer/figures/act2CastBodies.ts", "symbol": "SIGIL_ORACLE_FIGURE" },
     { "feature": "El Maestro de Hornada (Crucible Architect) Act 2 Boss Painted Figure", "file": "src/renderer/figures/act2CastBodies.ts", "symbol": "CRUCIBLE_ARCHITECT_FIGURE" },
     { "feature": "Act 2 Foundry Enemy Painted Figures (Mortar, Blinker, Censor)", "file": "src/renderer/figures/act2CastBodies.ts", "symbol": "ACT2_FOUNDRY_FIGURES" },
-    { "feature": "Nadir Act 2 Grounded Spotter Painted Figure", "file": "src/renderer/figures/act2CastBodies.ts", "symbol": "NADIR_FIGURE" }
+    { "feature": "Nadir Act 2 Grounded Spotter Painted Figure", "file": "src/renderer/figures/act2CastBodies.ts", "symbol": "NADIR_FIGURE" },
+
+    { "feature": "Act 3 Ciudadela del Velo Route Confidant Resolver", "file": "src/core/worldRegion/act3CitadelLoader.ts", "symbol": "resolveAct3RouteConfidant" },
+    { "feature": "Act 3 Ciudadela del Velo Campaign Region Entry", "file": "src/core/controller/controllerWorldRegion.ts", "symbol": "enterAct3CitadelCampaignFromHub" },
+    { "feature": "Act 3 Los Nueve Minutos Start", "file": "src/systems/act3NineMinutesSystem.ts", "symbol": "startAct3NineMinutes" },
+    { "feature": "Act 3 Los Nueve Minutos Clock Countdown Step", "file": "src/systems/act3NineMinutesSystem.ts", "symbol": "stepAct3NineMinutes" },
+    { "feature": "Act 3 Hundred-Body Gesture Somatic Fear Beat", "file": "src/systems/act3NineMinutesSystem.ts", "symbol": "triggerHundredBodiesBeat" },
+    { "feature": "Soberano de Vidrio (Glass Sovereign) Act 3 Boss Painted Figure", "file": "src/renderer/figures/act3CastBodies.ts", "symbol": "GLASS_SOVEREIGN_FIGURE" },
+    { "feature": "La Soberana del Éter (Aether Sovereign) Archive Boss Painted Figure", "file": "src/renderer/figures/act3CastBodies.ts", "symbol": "AETHER_SOVEREIGN_FIGURE" },
+    { "feature": "Act 3 Citadel Enemy Painted Figures (Rift Weaver, Arc Weaver, Chrono Bulwark)", "file": "src/renderer/figures/act3CastBodies.ts", "symbol": "ACT3_CITADEL_FIGURES" },
+    { "feature": "Hermano Anhel Act 3 Grounded Lantern-Bearer Painted Figure", "file": "src/renderer/figures/act3CastBodies.ts", "symbol": "ANHEL_FIGURE" },
+    { "feature": "act3_scenes_catalog", "file": "src/data/act3Scenes.ts", "symbol": "ACT3_NERA_DECISION_OPTIONS" },
+    { "feature": "act3_story_system", "file": "src/systems/act3StorySystem.ts", "symbol": "updateAct3StorySystem" },
+    { "feature": "sovereign_narrative_ai", "file": "src/systems/enemyAI/bosses/sovereignNarrativeAI.ts", "symbol": "updateSovereignNarrativeAI" },
+    { "feature": "sovereign_routine_block", "file": "src/systems/enemyAI/bosses/sovereignNarrativeAI.ts", "symbol": "trySovereignRoutineBlock" },
+    { "feature": "sovereign_blank_plate_rejection", "file": "src/systems/enemyAI/bosses/sovereignNarrativeAI.ts", "symbol": "trackSovereignRecognizeAttempt" },
+    { "feature": "sovereign_defeat_aftermath", "file": "src/systems/enemyAI/bosses/sovereignNarrativeAI.ts", "symbol": "onSovereignDefeated" },
+    { "feature": "sovereign_pattern_habit_mirror", "file": "src/systems/enemyAI/bosses/sovereignNarrativeAI.ts", "symbol": "mirrorPlayerHabitOnPattern" }
   ]
 }
