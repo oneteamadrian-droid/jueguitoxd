@@ -5,13 +5,11 @@
  * Campaign Act/Route selection, Faction Contracts, Crossroads Decisions, and Endgame Modifiers.
  */
 import { getCampaignActById, type CampaignActId, type CampaignRouteStyleId } from '../../data/campaignActs';
-import { INCURSION_PROFILE_MAP, type IncursionProfileId } from '../../data/incursionProfiles';
 import { persistRunEquipmentProfile } from '../../systems/rpg/equipmentCombatHooks';
 import type { GameController } from '../GameController';
 import {
   cycleHubDummyMode,
   enterCityHubInWorld,
-  launchExpeditionFromCityHub,
   toggleHubPortalReady,
 } from '../hub/cityHubSimulation';
 import {
@@ -28,7 +26,6 @@ import {
   correctReport,
   countLoosePages,
   getOpeningPage,
-  noteNotebookOuting,
   readNotebookPage,
 } from '../narrative/reyesNotebook';
 import { getNarrativeMemory } from '../save/worldSaveStore';
@@ -37,7 +34,6 @@ import {
   acceptContract,
   claimCompletedContract,
   commitCrossroadsDecision,
-  ensureCampaignProfile,
   getWorldCampaignContext,
   recordExpeditionLogEntry,
   rerollContractBoard,
@@ -45,22 +41,17 @@ import {
   selectCampaignRouteStyle,
   toggleEndgameModifier,
 } from '../rpg/campaignAndContracts';
-import { BASTION_REGION_ID, setBastionActiveRegionOverride } from '../worldRegion/bastionAct1Loader';
-import { ACT2_CRUCIBLE_WORLD_REGION_ID, isAct2CrucibleRegionId } from '../worldRegion/act2CrucibleLoader';
-import { ACT3_CITADEL_WORLD_REGION_ID, isAct3CitadelRegionId } from '../worldRegion/act3CitadelLoader';
-import { CENIZAS_REGION_ID, isCenizasRegionId } from '../worldRegion/act4CenizasLoader';
-import { enterAct2CrucibleCampaignFromHub, enterAct3CitadelCampaignFromHub, enterAct4CenizasCampaignFromHub, enterBastionCampaignFromHub } from './controllerWorldRegion';
+import { setBastionActiveRegionOverride } from '../worldRegion/bastionAct1Loader';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
-import { allocDeterministicLogId, resetRunSessionCounters, resetRunSessionDraft } from '../world/runStateStore';
-import { coopAfterRunStart } from './controllerCoopHost';
-import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
-import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
+import { allocDeterministicLogId, resetRunSessionDraft } from '../world/runStateStore';
+import { clearSoloRunSuspendSave } from './controllerSaveActions';
 import { extractIncursionToWorldSave } from '../save/worldSaveStore';
 import { recordSquadAllyActCleared } from '../../systems/squadAllySystem';
 import { settleSquadAllyBandage } from '../../systems/squadAllyWounds';
-import { radioOnActCleared, radioOnHubEntered, radioOnOathTaken, radioOnRunStart, teardownRunRadio } from './controllerRadioComms';
+import { radioOnActCleared, radioOnHubEntered, radioOnOathTaken, teardownRunRadio } from './controllerRadioComms';
 import { ensureAmarraLivingHooksRegistered, launchBed7SceneIfTriggered, onControllerEnterAmarra } from './controllerAmarraBridge';
-import { sceneOnExpeditionStart, sceneOnHubEntered } from './controllerScenes';
+import { sceneOnHubEntered } from './controllerScenes';
+import { launchExpeditionFromHub, retryExpedition } from './controllerActCampaignEntry';
 import {
   blurActiveElement,
   emitHudNow,
@@ -69,6 +60,8 @@ import {
   snapCameraToLocal,
   type ControllerState,
 } from './controllerState';
+
+export { launchExpeditionFromHub, retryExpedition };
 
 /** Enters the playable 2.5D City-Hub (Solo or Co-op Host). */
 export function enterCityHub(
@@ -135,84 +128,6 @@ export function returnToCityHub(ctrl: GameController, state: ControllerState): v
   persistRunEquipmentProfile(ctrl.world);
   clearSoloRunSuspendSave(ctrl, state);
   enterCityHub(ctrl, state, ctrl.world.seed, true);
-}
-
-/** Launches a Campaign Expedition directly from the City-Hub Expedition Portal. */
-export function launchExpeditionFromHub(
-  ctrl: GameController,
-  state: ControllerState,
-  actIdOverride?: CampaignActId,
-  incursionProfile?: IncursionProfileId | null,
-): void {
-  if (ctrl.world.netRole === 'client') return;
-  noteNotebookOuting(ctrl.world);
-  const hub = getCityHubState(ctrl.world);
-  const profile = ensureCampaignProfile(ctrl.world.rpgProfile);
-  const prevCtx = getWorldCampaignContext(ctrl.world);
-  const resolvedActId =
-    actIdOverride ??
-    hub?.selectedActId ??
-    (prevCtx.inCampaignExpedition ? prevCtx.actId : profile.campaignState!.selectedActId);
-  const resolvedRouteStyle =
-    hub?.selectedRouteStyle ??
-    (prevCtx.inCampaignExpedition
-      ? prevCtx.routeStyle
-      : (profile.campaignState!.selectedRouteStyle as CampaignRouteStyleId));
-  const resolvedAct = getCampaignActById(resolvedActId);
-
-  if (!incursionProfile) {
-    if (resolvedAct.worldRegionId === BASTION_REGION_ID) { enterBastionCampaignFromHub(ctrl, state, resolvedAct.id, resolvedRouteStyle); return; }
-    if (resolvedAct.worldRegionId === ACT2_CRUCIBLE_WORLD_REGION_ID) { enterAct2CrucibleCampaignFromHub(ctrl, state, resolvedAct.id, resolvedRouteStyle); return; }
-    if (resolvedAct.worldRegionId === ACT3_CITADEL_WORLD_REGION_ID) { enterAct3CitadelCampaignFromHub(ctrl, state, resolvedAct.id, resolvedRouteStyle); return; }
-    if (resolvedAct.worldRegionId === CENIZAS_REGION_ID) { enterAct4CenizasCampaignFromHub(ctrl, state, resolvedAct.id, resolvedRouteStyle); return; }
-  }
-
-  setBastionActiveRegionOverride(null);
-  ctrl.audio.unlock();
-  ctrl.input.clearAll();
-  ctrl.loop.resetAccumulator();
-  resetRunSessionDraft(state.session);
-  state.pausedFromPhase = 'playing';
-  resetRunSessionCounters(state.session);
-  clearSoloRunSuspendSave(ctrl, state);
-
-  const launched = launchExpeditionFromCityHub(ctrl.world, actIdOverride, undefined, incursionProfile);
-  ctrl.renderer.clearRoomCaches();
-  checkpointRoomEntry(ctrl, state);
-  ctrl.world.modalOwnerSlot = ctrl.world.localSlot;
-  snapCameraToLocal(ctrl);
-  if (ctrl.world.netRole === 'host') coopAfterRunStart(ctrl, state);
-
-  if (ctrl.world.room.isBossRoom && ctrl.world.getLivingBoss()) {
-    enterBossIntro(ctrl, state);
-  } else {
-    ctrl.fsm.forceSet('playing');
-    syncSoundtrack(ctrl);
-  }
-  const act = getCampaignActById(launched.actId);
-  const incDef = launched.incursionProfile ? INCURSION_PROFILE_MAP[launched.incursionProfile] : null;
-  notify(state, incDef ? `❖ INCURSIÓN: ${incDef.name.toUpperCase()}` : `❖ ACTO ${act.roman}: ${act.name.toUpperCase()}`);
-  blurActiveElement();
-  emitHudNow(ctrl, state);
-  sceneOnExpeditionStart(ctrl, state);
-  radioOnRunStart(ctrl, state);
-}
-
-/**
- * Relaunches the active Campaign / Incursion expedition cleanly through the expedition launcher,
- * preserving act, route style, and incursion profile. Falls back to `startNewRun` only for
- * standalone non-expedition runs (e.g. Daily Challenge).
- */
-export function retryExpedition(ctrl: GameController, state: ControllerState): void {
-  if (ctrl.world.netRole === 'client') return;
-  const ctx = getWorldCampaignContext(ctrl.world);
-  const wrId = ctrl.world.runtime.worldRegion?.regionId;
-  if (ctx.inCampaignExpedition || Boolean(ctrl.world.runtime.stageGraph) || wrId === BASTION_REGION_ID || isAct2CrucibleRegionId(wrId) || isAct3CitadelRegionId(wrId) || isCenizasRegionId(wrId)) {
-    const incursionProfile = ctrl.world.runtime.activeIncursionProfile ?? null;
-    launchExpeditionFromHub(ctrl, state, ctx.actId, incursionProfile);
-    return;
-  }
-  ctrl.startNewRun(undefined, true);
 }
 
 /** Interacts with the nearest physical City-Hub station (or explicit station ID). */

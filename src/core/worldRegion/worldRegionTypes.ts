@@ -53,7 +53,8 @@ export type SubBiomeId =
   | 'crucible_crown'
   | 'capacitor_galleries'
   | 'sovereign_spire'
-  | 'ashen_salinar';
+  | 'ashen_salinar'
+  | 'trono_del_fin';
 
 export interface TerrainTileIR {
   readonly col: number;
@@ -231,6 +232,9 @@ export interface WorldRegionRuntimeState {
   act4RouteId?: CampaignRouteId;
   act4OpeningTitle?: string;
   act4DepositoAlliesCount?: number;
+  /** Optional Act 5 El Trono del Fin active campaign route & Antesala survivor count (backward-compatible). */
+  act5RouteId?: CampaignRouteId;
+  act5AntesalaSurvivorCount?: number;
 }
 
 export interface HudWorldRegionSnapshot {

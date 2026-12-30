@@ -32,6 +32,10 @@ import {
   CENIZAS_ENTRY_SECTOR_ID,
   CENIZAS_REGION_ID,
 } from '../worldRegion/act4CenizasLoader';
+import {
+  TRONO_ENTRY_SECTOR_ID,
+  TRONO_REGION_ID,
+} from '../worldRegion/act5TronoLoader';
 import { selectCampaignRoute } from '../narrative/campaignRoutes';
 import { launchExpeditionFromHub } from './controllerHubActions';
 import { resumeSuspendedRun } from './controllerSaveActions';
@@ -92,7 +96,7 @@ function makeMockController(world: World, initialPhase: 'hub' | 'title' | 'playi
   return { ctrl, state };
 }
 
-test('Acts 1-4 enter connected LDtk regions; Act 5 and incursions stay on stage-grid flow', () => {
+test('Acts 1-5 enter connected LDtk regions; dedicated incursions stay on stage-grid flow', () => {
   resetRpgProfileCacheForTest(createEmptyRpgProfile());
   resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(100));
   setBastionActiveRegionOverride(null);
@@ -151,13 +155,19 @@ test('Acts 1-4 enter connected LDtk regions; Act 5 and incursions stay on stage-
     assert.equal(act4Runtime.campaignCtx?.inCampaignExpedition, true);
     assert.equal(act4Runtime.campaignCtx?.actId, 'act_4_ashes');
 
-    // Act 5 -> stays on stage-grid flow until PR 10
+    // Act 5 -> connected El Trono del Fin with survivor Antesala (0 enemies on entry)
     world.rpgProfile = recordCampaignActCompletion(world.rpgProfile, 'act_4_ashes', 'cinder_seraph').profile;
     enterCityHubInWorld(world, 'ACT5_ENTRY');
     launchExpeditionFromHub(ctrl, state, 'act_5_throne');
     const act5Runtime = world.runtime;
-    assert.equal(act5Runtime.worldRegion, null);
-    assert.equal(act5Runtime.stageGraph?.actId, 'act_5_throne');
+    assert.equal(act5Runtime.worldRegion?.regionId, TRONO_REGION_ID);
+    assert.equal(act5Runtime.worldRegion?.activeSectorId, TRONO_ENTRY_SECTOR_ID);
+    assert.equal(act5Runtime.worldRegion?.act5RouteId, 'la_orilla');
+    assert.equal(act5Runtime.worldRegion?.act5AntesalaSurvivorCount, 1);
+    assert.equal(world.enemies.length, 0);
+    assert.equal(act5Runtime.stageGraph, null);
+    assert.equal(act5Runtime.campaignCtx?.inCampaignExpedition, true);
+    assert.equal(act5Runtime.campaignCtx?.actId, 'act_5_throne');
 
     // Dedicated incursion profile -> stays on stage-grid incursion flow
     enterCityHubInWorld(world, 'INC_ENTRY');
@@ -172,7 +182,7 @@ test('Acts 1-4 enter connected LDtk regions; Act 5 and incursions stay on stage-
   }
 });
 
-test('Save safety: legacy stage-grid saves (Acts 1-4) fall back cleanly, and Bastión/Crisol/Ciudadela/Cenizas saves round-trip', () => {
+test('Save safety: legacy stage-grid saves (Acts 1-5) fall back cleanly, and Acts 1-5 connected region saves round-trip', () => {
   resetRpgProfileCacheForTest(createEmptyRpgProfile());
   resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(200));
   const store = createMemStorage();
@@ -325,6 +335,49 @@ test('Save safety: legacy stage-grid saves (Acts 1-4) fall back cleanly, and Bas
     assert.equal(resumedAct4.runtime.worldRegion?.act4RouteId, 'el_umbral');
     assert.equal(resumedAct4.runtime.worldRegion?.act4OpeningTitle, 'El tercer poste');
     assert.deepEqual(resumedAct4.runtime.worldRegion?.unlockedShortcuts, ['shortcut_r1_bastion']);
+
+    // 9. Legacy pre-PR10 Act 5 stage-grid suspended save loads losslessly on stage-grid flow
+    const legacyAct5World = new World(new EventBus<GameEvents>(2), 'LEGACY_ACT5');
+    legacyAct5World.rpgProfile = recordCampaignActCompletion(legacyAct5World.rpgProfile, 'act_1_bastion', 'iron_warden').profile;
+    legacyAct5World.rpgProfile = recordCampaignActCompletion(legacyAct5World.rpgProfile, 'act_2_crucible', 'sigil_oracle').profile;
+    legacyAct5World.rpgProfile = recordCampaignActCompletion(legacyAct5World.rpgProfile, 'act_3_veil', 'glass_sovereign').profile;
+    legacyAct5World.rpgProfile = recordCampaignActCompletion(legacyAct5World.rpgProfile, 'act_4_ashes', 'cinder_seraph').profile;
+    launchExpeditionFromCityHub(legacyAct5World, 'act_5_throne', 'LEGACY_ACT5');
+    assert.ok(legacyAct5World.runtime.stageGraph !== null && legacyAct5World.runtime.worldRegion === null);
+    const legacyAct5Save = captureRunSuspendSave(legacyAct5World, createRunSessionState(), 'save_and_exit', 9500)!;
+    assert.equal(legacyAct5Save.activeRegionId, undefined);
+    assert.equal(saveRunSuspendSave(legacyAct5Save, store), true);
+
+    const resumedLegacyAct5 = new World(new EventBus<GameEvents>(2), 'FRESH_A5');
+    const { ctrl: la5Ctrl, state: la5State } = makeMockController(resumedLegacyAct5, 'title');
+    assert.equal(resumeSuspendedRun(la5Ctrl, la5State, store), true);
+    assert.equal(resumedLegacyAct5.runtime.stageGraph?.actId, 'act_5_throne');
+    assert.equal(resumedLegacyAct5.runtime.worldRegion, null);
+
+    // 10. Connected Act 5 El Trono del Fin suspended save round-trips cleanly with Antesala survivor count & shortcuts
+    const act5World = new World(new EventBus<GameEvents>(2), 'ACT5_RESUME');
+    act5World.rpgProfile = recordCampaignActCompletion(act5World.rpgProfile, 'act_1_bastion', 'iron_warden').profile;
+    act5World.rpgProfile = recordCampaignActCompletion(act5World.rpgProfile, 'act_2_crucible', 'sigil_oracle').profile;
+    act5World.rpgProfile = recordCampaignActCompletion(act5World.rpgProfile, 'act_3_veil', 'glass_sovereign').profile;
+    act5World.rpgProfile = recordCampaignActCompletion(act5World.rpgProfile, 'act_4_ashes', 'cinder_seraph').profile;
+    selectCampaignRoute('el_umbral');
+    enterCityHubInWorld(act5World, 'ACT5_RESUME');
+    const { ctrl: a5Ctrl, state: a5State } = makeMockController(act5World, 'hub');
+    launchExpeditionFromHub(a5Ctrl, a5State, 'act_5_throne');
+    act5World.runtime.worldRegion!.unlockedShortcuts.push('shortcut_r1_atrio');
+    const act5Save = captureRunSuspendSave(act5World, a5State.session, 'save_and_exit', 10000)!;
+    assert.equal(act5Save.activeRegionId, TRONO_REGION_ID);
+    assert.equal(act5Save.preview.actId, 'act_5_throne');
+    assert.equal(saveRunSuspendSave(act5Save, store), true);
+
+    const resumedAct5 = new World(new EventBus<GameEvents>(2), 'OTHER_A5');
+    const { ctrl: ra5Ctrl, state: ra5State } = makeMockController(resumedAct5, 'title');
+    assert.equal(resumeSuspendedRun(ra5Ctrl, ra5State, store), true);
+    assert.equal(resumedAct5.runtime.worldRegion?.regionId, TRONO_REGION_ID);
+    assert.equal(resumedAct5.runtime.worldRegion?.activeSectorId, TRONO_ENTRY_SECTOR_ID);
+    assert.equal(resumedAct5.runtime.worldRegion?.act5RouteId, 'el_umbral');
+    assert.equal(resumedAct5.runtime.worldRegion?.act5AntesalaSurvivorCount, 1);
+    assert.deepEqual(resumedAct5.runtime.worldRegion?.unlockedShortcuts, ['shortcut_r1_atrio']);
   } finally {
     setBastionActiveRegionOverride(null);
     resetWorldSaveV2CacheForTest(null);
