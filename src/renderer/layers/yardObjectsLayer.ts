@@ -21,6 +21,7 @@ import { appendBossTraceYSortItems } from './bossTraceLayer';
 import { appendFollowerYSortItems } from './followerLayer';
 import { appendInterludeYSortItems } from './interludeLayer';
 import { appendInfectionYSortItems } from './infectionLayer';
+import { appendTrailYSortItems } from './roomStoryLayer';
 import { appendRoomMachineYSortItems } from './roomMachineLayer';
 import { drawRegionProp } from './regionPropDraw';
 
@@ -172,6 +173,7 @@ export function appendYardYSortItems(queue: YSortableItem[], world: World, secto
   appendFollowerYSortItems(queue, world);
   appendInterludeYSortItems(queue, world, sector, state, clock);
   appendRoomMachineYSortItems(queue, world, clock);
+  appendTrailYSortItems(queue, sector, state);
   const yard = REGION_YARDS[sector.id];
   if (!yard) return;
   appendWagon(queue, sector, state, yard);

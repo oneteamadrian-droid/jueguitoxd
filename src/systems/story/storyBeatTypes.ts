@@ -38,6 +38,8 @@ export interface StoryAnchor {
   readonly fy?: number;
   /** Where it has to be in the plan of this outing. */
   readonly spot?: (sector: WorldSectorIR) => Vec2;
+  /** Something that already stands there in this outing: the mark goes on it and nowhere else. */
+  readonly exact?: (sector: WorldSectorIR) => Vec2 | null;
 }
 
 export interface StoryBeat {

@@ -11,7 +11,7 @@ import type { NarrativeMemory } from '../core/narrative/narrativeMemory';
 import { hasStoryFact, recordStoryFact, type StoryFactId } from '../core/narrative/storyFacts';
 import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
 import {
-  getCachedWorldSaveV2, getNarrativeMemory, updateCachedWorldSaveV2, updateNarrativeMemory,
+  getNarrativeMemory,
 } from '../core/save/worldSaveStore';
 import type { World } from '../core/World';
 import {
@@ -21,8 +21,8 @@ import {
   type Act3DialogueLine, type Act3ListCopyId, type Act3NeraChoiceId,
   type Act3StoryRuntimeState, type Act3WrongMemoryKind,
 } from '../data/act3Scenes';
-import { RIFT_PRESSURE_MAX } from '../data/crucibleMutators';
 import { ensureCrucibleState } from './crucibleRuntime';
+import { raiseRiftPressure } from './riftPressure';
 
 export * from '../data/act3Scenes';
 
@@ -197,14 +197,7 @@ export function resolveFirstEchoMirror(
   st.echoMirrorOutcome = response;
 
   const crucible = ensureCrucibleState(world, storage);
-  if (response === 'answer') {
-    const nextPressure = Math.min(RIFT_PRESSURE_MAX, crucible.riftPressure + 1);
-    crucible.riftPressure = nextPressure;
-    const save = getCachedWorldSaveV2(storage);
-    if (nextPressure > (save.riftPressure ?? 0)) updateCachedWorldSaveV2({ ...save, riftPressure: nextPressure }, storage);
-    const mem = getNarrativeMemory(storage);
-    if (nextPressure > mem.highestRiftPressureSeen) updateNarrativeMemory({ highestRiftPressureSeen: nextPressure }, storage);
-  }
+  if (response === 'answer') raiseRiftPressure(world, storage);
 
   const lines: Act3DialogueLine[] = [
     response === 'answer' ? FIRST_ECHO_MIRROR_SCENE.answeredLine : FIRST_ECHO_MIRROR_SCENE.silenceLine,

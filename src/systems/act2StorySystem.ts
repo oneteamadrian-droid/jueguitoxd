@@ -9,7 +9,7 @@ import type { NarrativeMemory } from '../core/narrative/narrativeMemory';
 import { hasStoryFact, recordStoryFact, type StoryFactId } from '../core/narrative/storyFacts';
 import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
 import {
-  getCachedWorldSaveV2, getNarrativeMemory, updateCachedWorldSaveV2, updateNarrativeMemory,
+  getNarrativeMemory,
 } from '../core/save/worldSaveStore';
 import type { WeaponId } from '../core/types';
 import type { World } from '../core/World';
@@ -20,8 +20,7 @@ import {
   type Act2DialogueLine, type Act2FireChoiceId, type Act2GalleryNineVariant,
   type Act2JokePartId, type Act2StoryRuntimeState, type OlmedoPaperId,
 } from '../data/act2Scenes';
-import { RIFT_PRESSURE_MAX } from '../data/crucibleMutators';
-import { ensureCrucibleState } from './crucibleRuntime';
+import { raiseRiftPressure } from './riftPressure';
 import { describeWeaponMemory, getWeaponMemoryEntry, recordWeaponLandmark } from './weaponMemorySystem';
 
 export * from '../data/act2Scenes';
@@ -300,13 +299,7 @@ export function answerFirstEchoAct2(world: World, storage?: RunSaveStorageLike |
   }
   const st = ensureAct2StoryState(world);
   st.echoRepliesInAct2 += 1;
-  const crucible = ensureCrucibleState(world, storage);
-  const nextPressure = Math.min(RIFT_PRESSURE_MAX, crucible.riftPressure + 1);
-  crucible.riftPressure = nextPressure;
-  const save = getCachedWorldSaveV2(storage);
-  if (nextPressure > (save.riftPressure ?? 0)) updateCachedWorldSaveV2({ ...save, riftPressure: nextPressure }, storage);
-  const mem = getNarrativeMemory(storage);
-  if (nextPressure > mem.highestRiftPressureSeen) updateNarrativeMemory({ highestRiftPressureSeen: nextPressure }, storage);
+  const nextPressure = raiseRiftPressure(world, storage);
   const fedNow = st.echoRepliesInAct2 >= FIRST_ECHO_ACT2_SCENE.repliesRequiredForFed;
   const line = fedNow ? FIRST_ECHO_ACT2_SCENE.secondReplyFedLine : FIRST_ECHO_ACT2_SCENE.firstReplyAck;
   if (fedNow) recordStoryFact(world, 'act2.echo.fed', storage);
