@@ -35,8 +35,9 @@ export const POST_FX_DEFAULTS = {
   bloomIntensityLow: 0.65,
   blurHigh: { strength: 8, quality: 3, resolution: 1 } as PostFxBlurConfig,
   blurLow: { strength: 5, quality: 1, resolution: 0.5 } as PostFxBlurConfig,
-  emissiveCoreHigh: { strength: 5, quality: 3, resolution: 1 } as PostFxBlurConfig,
-  emissiveWideHigh: { strength: 22, quality: 3, resolution: 0.5 } as PostFxBlurConfig,
+  // The emissive picture has 0.35 of the screen: blurring it at full resolution costs a millisecond and shows nothing more
+  emissiveCoreHigh: { strength: 5, quality: 3, resolution: 0.5 } as PostFxBlurConfig,
+  emissiveWideHigh: { strength: 22, quality: 3, resolution: 0.25 } as PostFxBlurConfig,
   emissiveCoreLow: { strength: 6, quality: 1, resolution: 0.5 } as PostFxBlurConfig,
   vignetteRadius: CINEMATIC_ATMOSPHERE_DEFAULTS.vignetteRadius,
   vignetteStrength: CINEMATIC_ATMOSPHERE_DEFAULTS.vignetteStrength,
