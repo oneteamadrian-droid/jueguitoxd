@@ -34,7 +34,7 @@ const baked: Record<'normal' | 'glow', BakedChannel> = { normal: { key: '', canv
 export function getRoomChannel(sector: WorldSectorIR, state: WorldRegionRuntimeState, channel: 'normal' | 'glow'): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
   const slot = baked[channel];
-  const key = `${sector.id}:${state.openedSecretCellsBySector?.[sector.id]?.length ?? 0}`;
+  const key = `${sector.id}:${sector.layoutKey ?? ''}:${state.openedSecretCellsBySector?.[sector.id]?.length ?? 0}`;
   if (slot.key === key) return slot.canvas;
   const canvas = document.createElement('canvas');
   canvas.width = sector.widthPx;

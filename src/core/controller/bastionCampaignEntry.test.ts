@@ -1,3 +1,5 @@
+import { pickRegionLayoutIndex } from '../../systems/regionVariation';
+import { getBaseWorldRegionById, getWorldRegionById, setActiveRegionOverride } from '../worldRegion/ldtkLoader';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { EventBus } from '../../engine/EventBus';
@@ -18,7 +20,6 @@ import type { RunSaveStorageLike } from '../save/runSaveTypes';
 import {
   BASTION_ENTRY_SECTOR_ID,
   BASTION_REGION_ID,
-  setBastionActiveRegionOverride,
 } from '../worldRegion/bastionAct1Loader';
 import {
   ACT2_CRUCIBLE_ENTRY_SECTOR_ID,
@@ -99,7 +100,7 @@ function makeMockController(world: World, initialPhase: 'hub' | 'title' | 'playi
 test('Acts 1-5 enter connected LDtk regions; dedicated incursions stay on stage-grid flow', () => {
   resetRpgProfileCacheForTest(createEmptyRpgProfile());
   resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(100));
-  setBastionActiveRegionOverride(null);
+  setActiveRegionOverride(null);
 
   try {
     const world = new World(new EventBus<GameEvents>(2), 'ACT1_ENTRY');
@@ -177,7 +178,45 @@ test('Acts 1-5 enter connected LDtk regions; dedicated incursions stay on stage-
     assert.equal(incRuntime.activeIncursionProfile, 'tide_pit');
     assert.ok(incRuntime.stageGraph !== null);
   } finally {
-    setBastionActiveRegionOverride(null);
+    setActiveRegionOverride(null);
+    resetWorldSaveV2CacheForTest(null);
+  }
+});
+
+test('a resumed run stands on the floor it was saved on; runs saved before rooms changed keep the map', () => {
+  resetRpgProfileCacheForTest(createEmptyRpgProfile());
+  resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(200));
+  const store = createMemStorage();
+  const at = 'ruined_courtyard';
+  try {
+    // A seed whose courtyard is not the one of the map
+    const seed = Array.from({ length: 40 }, (_, i) => `PISO${i}`).find((s) => pickRegionLayoutIndex(at, s) > 0)!;
+    const world = new World(new EventBus<GameEvents>(2), seed);
+    enterCityHubInWorld(world, seed);
+    const { ctrl, state } = makeMockController(world, 'hub');
+    launchExpeditionFromHub(ctrl, state, 'act_2_crucible');
+    assert.equal(world.runtime.worldRegion?.layoutSeed, seed, 'the outing uses the seed on the table');
+    const floor = [...getWorldRegionById(ACT2_CRUCIBLE_REGION_ID)!.sectorById[at].collisionGrid];
+    const map = [...getBaseWorldRegionById(ACT2_CRUCIBLE_REGION_ID)!.sectorById[at].collisionGrid];
+    assert.notDeepEqual(floor, map);
+    const save = captureRunSuspendSave(world, state.session, 'save_and_exit', 9000)!;
+
+    for (const old of [false, true]) {
+      const stored = JSON.parse(JSON.stringify(save)) as typeof save;
+      if (old) {
+        delete stored.layoutSeed;
+        delete stored.world.runtime.worldRegion!.layoutSeed;
+      }
+      assert.equal(saveRunSuspendSave(stored, store), true);
+      setActiveRegionOverride(null);
+      const resumed = new World(new EventBus<GameEvents>(2), 'OTRA');
+      const mock = makeMockController(resumed, 'title');
+      assert.equal(resumeSuspendedRun(mock.ctrl, mock.state, store), true);
+      assert.equal(resumed.runtime.worldRegion?.layoutSeed, old ? undefined : seed);
+      assert.deepEqual([...getWorldRegionById(ACT2_CRUCIBLE_REGION_ID)!.sectorById[at].collisionGrid], old ? map : floor);
+    }
+  } finally {
+    setActiveRegionOverride(null);
     resetWorldSaveV2CacheForTest(null);
   }
 });
@@ -379,7 +418,7 @@ test('Save safety: legacy stage-grid saves (Acts 1-5) fall back cleanly, and Act
     assert.equal(resumedAct5.runtime.worldRegion?.act5AntesalaSurvivorCount, 1);
     assert.deepEqual(resumedAct5.runtime.worldRegion?.unlockedShortcuts, ['shortcut_r1_atrio']);
   } finally {
-    setBastionActiveRegionOverride(null);
+    setActiveRegionOverride(null);
     resetWorldSaveV2CacheForTest(null);
   }
 });

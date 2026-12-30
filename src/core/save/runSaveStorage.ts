@@ -207,6 +207,7 @@ export function validateRunSuspendSave(raw: unknown): RunSuspendSaveV1 | null {
   if (!isValidSession(raw.session)) return null;
   if (!isValidWorldPayload(raw.world)) return null;
   if (raw.activeRegionId !== undefined && !isNonEmptyStr(raw.activeRegionId)) return null;
+  if (raw.layoutSeed !== undefined && !isNonEmptyStr(raw.layoutSeed)) return null;
   if (raw.activeSectorId !== undefined && !isNonEmptyStr(raw.activeSectorId)) return null;
   if (raw.clearedZoneIds !== undefined && !isStringArray(raw.clearedZoneIds)) return null;
   if (raw.unlockedShortcuts !== undefined && !isStringArray(raw.unlockedShortcuts)) return null;

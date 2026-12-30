@@ -24,6 +24,7 @@ import { isNewVerbArchetype, NEW_ENEMY_ARCHETYPE_MAP } from '../data/enemyArchet
 import { TELEGRAPH_FAIRNESS } from '../data/telegraphRules';
 import type { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
+import { ACT_ENCOUNTER_COMPOSITIONS } from './actCompositions';
 import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
 import { getCrucibleMinElitesPerSquad } from './crucibleRuntime';
 import { maybeNameResonante } from './echoNamesSystem';
@@ -41,7 +42,13 @@ export type EncounterCompositionId =
   | 'jaula_angular'
   | 'emboscada_de_eco'
   | 'red_de_estasis'
-  | 'tormenta_de_rele';
+  | 'tormenta_de_rele'
+  | 'muro_de_escudos'
+  | 'turno_de_colada'
+  | 'los_mal_recordados'
+  | 'retirada_repetida'
+  | 'los_del_grano'
+  | 'ultima_guardia';
 
 export interface EncounterCompositionDef {
   readonly id: EncounterCompositionId;
@@ -138,6 +145,12 @@ export const ENCOUNTER_COMPOSITION_MAP: Readonly<Record<EncounterCompositionId, 
   emboscada_de_eco: ENCOUNTER_COMPOSITIONS[5],
   red_de_estasis: REGION2_ENCOUNTER_COMPOSITIONS[0],
   tormenta_de_rele: REGION2_ENCOUNTER_COMPOSITIONS[1],
+  muro_de_escudos: ACT_ENCOUNTER_COMPOSITIONS[0],
+  turno_de_colada: ACT_ENCOUNTER_COMPOSITIONS[1],
+  los_mal_recordados: ACT_ENCOUNTER_COMPOSITIONS[2],
+  retirada_repetida: ACT_ENCOUNTER_COMPOSITIONS[3],
+  los_del_grano: ACT_ENCOUNTER_COMPOSITIONS[4],
+  ultima_guardia: ACT_ENCOUNTER_COMPOSITIONS[5],
 };
 
 const UNIT_BUDGET_COST: Partial<Record<Exclude<EnemyArchetype, 'boss'>, number>> = {
@@ -174,6 +187,12 @@ const UNIT_ROOM_CAP: Partial<Record<Exclude<EnemyArchetype, 'boss'>, number>> = 
   chrono_bulwark: 2,
   mortar: 2,
   sniper: 3,
+  bulwark: 2,
+  blinker: 2,
+  censor: 2,
+  aegis_warden: 1,
+  rift_weaver: 1,
+  harrier: 3,
 };
 
 export interface DirectedSquadMemberPlan {

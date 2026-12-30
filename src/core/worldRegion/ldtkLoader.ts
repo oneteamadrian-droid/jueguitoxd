@@ -266,7 +266,7 @@ let cachedVoltaicSanctum2: WorldRegionIR | null = null;
 let cachedBastionAct1: WorldRegionIR | null = null;
 let cachedCenizasAct4: WorldRegionIR | null = null;
 let cachedTronoAct5: WorldRegionIR | null = null;
-let activeBastionRegionOverride: WorldRegionIR | null = null;
+let activeRegionOverride: WorldRegionIR | null = null;
 
 /** Returns the canonical immutable `WorldRegionIR` for Act 5 ("El Trono del Fin", 6 sectors). */
 export function getTronoAct5Region(): WorldRegionIR {
@@ -307,9 +307,10 @@ export function getBastionAct1Region(): WorldRegionIR {
   return cachedBastionAct1;
 }
 
-/** Installs or clears a seeded run-time variation override for Act 1 Bastión variable stretches. */
-export function setBastionActiveRegionOverride(region: WorldRegionIR | null): void {
-  activeBastionRegionOverride = region;
+/** Installs (or clears, with null) the rooms of this outing for one region. With undefined, only answers what is there. */
+export function setActiveRegionOverride(region: WorldRegionIR | null | undefined): WorldRegionIR | null {
+  if (region !== undefined) activeRegionOverride = region;
+  return activeRegionOverride;
 }
 
 /** Returns the cached immutable `WorldRegionIR` for Region 1 ("Las Tierras del Crisol", 9 sectors). */
@@ -351,8 +352,16 @@ export function getPilotWorldRegion(): WorldRegionIR {
   return cachedPilotRegion;
 }
 
+/** The rooms of a region as they are in this outing (`src/systems/regionVariation.ts`). */
 export function getWorldRegionById(regionId: string): WorldRegionIR | null {
-  if (regionId === BASTION_REGION_ID) return activeBastionRegionOverride ?? getBastionAct1Region();
+  if (activeRegionOverride?.regionId === regionId) return activeRegionOverride;
+  const base = getBaseWorldRegionById(regionId);
+  return base && activeRegionOverride?.regionId === base.regionId ? activeRegionOverride : base;
+}
+
+/** The rooms of a region as drawn in its map. */
+export function getBaseWorldRegionById(regionId: string): WorldRegionIR | null {
+  if (regionId === BASTION_REGION_ID) return getBastionAct1Region();
   if (regionId === CENIZAS_REGION_ID) return getCenizasAct4Region();
   if (regionId === TRONO_REGION_ID) return getTronoAct5Region();
   if (regionId === CRUCIBLE_REGION_1_ID || regionId === 'crucibleRegion1') return getCrucibleRegion1();

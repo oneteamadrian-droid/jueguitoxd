@@ -31,6 +31,7 @@ import {
   evaluateElasticPunchOffset,
   findActiveFramingBoss,
 } from '../../systems/atmosphereAndCamera';
+import { nextLayoutSeedAfterDeath } from '../../systems/regionVariation';
 import { handleIncursionDeath, handleSemiOpenWorldDeath } from '../save/worldSaveStore';
 import {
   buildHudKey,
@@ -148,6 +149,8 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
         p.downed = false;
         p.reviveProgress = 0;
       }
+      const wr = ctrl.world.runtime.worldRegion;
+      if (wr?.layoutSeed) wr.layoutSeed = nextLayoutSeedAfterDeath(wr.regionId, wr.layoutSeed);
       if (deathRes.destination === 'waypoint' && deathRes.waypoint) {
         ctrl.enterWorldRegion(deathRes.waypoint.regionId, deathRes.waypoint.sectorId, deathRes.waypoint.spawnId);
       } else {

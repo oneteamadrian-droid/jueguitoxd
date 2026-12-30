@@ -22,7 +22,7 @@ import type { RunSaveStorageLike } from '../save/runSaveTypes';
 import { createDefaultWorldSaveV2, getNarrativeMemory, resetWorldSaveV2CacheForTest } from '../save/worldSaveStore';
 import type { EnemyEntity, GameEvents } from '../types';
 import { createRunSessionState } from '../world/runStateStore';
-import { setBastionActiveRegionOverride } from '../worldRegion/bastionAct1Loader';
+import { setActiveRegionOverride } from '../worldRegion/ldtkLoader';
 import { bindCampaignCombatTracker } from '../rpg/contractTracker';
 import { launchExpeditionFromHub, returnToCityHub } from './controllerHubActions';
 import { hostFixedUpdate } from './controllerLoop';
@@ -94,11 +94,11 @@ function makeRig(seed: string): Rig {
 function withFreshSaves(fn: () => void): void {
   resetRpgProfileCacheForTest(createEmptyRpgProfile());
   resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(100));
-  setBastionActiveRegionOverride(null);
+  setActiveRegionOverride(null);
   try {
     fn();
   } finally {
-    setBastionActiveRegionOverride(null);
+    setActiveRegionOverride(null);
     resetWorldSaveV2CacheForTest(null);
     resetRpgProfileCacheForTest(createEmptyRpgProfile());
   }

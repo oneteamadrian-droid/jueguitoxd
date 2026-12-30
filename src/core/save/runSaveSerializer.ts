@@ -179,6 +179,7 @@ export function captureRunSuspendSave(
     ...(world.runtime.worldRegion
       ? {
           activeRegionId: world.runtime.worldRegion.regionId,
+          ...(world.runtime.worldRegion.layoutSeed ? { layoutSeed: world.runtime.worldRegion.layoutSeed } : {}),
           activeSectorId: world.runtime.worldRegion.activeSectorId,
           clearedZoneIds: [...world.runtime.worldRegion.clearedZoneIds],
           unlockedShortcuts: [...world.runtime.worldRegion.unlockedShortcuts],
@@ -341,6 +342,7 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
     const prevWr = world.runtime.worldRegion;
     world.runtime.worldRegion = {
       regionId: save.activeRegionId,
+      ...(save.layoutSeed ? { layoutSeed: save.layoutSeed } : {}),
       activeSectorId: save.activeSectorId,
       activeSpawnId: prevWr?.activeSpawnId ?? 'hub_entry',
       brokenCoverBySector: prevWr?.brokenCoverBySector ?? {},

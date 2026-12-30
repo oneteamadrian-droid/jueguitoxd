@@ -56,6 +56,7 @@ import {
 } from './bastionStoryBridge';
 import { BASTION_REGION_ID } from './frontStateSystem';
 import { inferSectorGateEdge, type CardinalEdge } from './atmosphereAndCamera';
+import { activateRegionLayout } from './regionVariation';
 import { resetSectorVoltaicTransientState } from './voltaicTerrainSystem';
 
 export interface ActiveWorldRegionContext {
@@ -194,6 +195,17 @@ function hydrateSectorIntoWorld(
   hydrateCorruptedSectorOnEntry(world, sector);
   applyShatteredHorizonCoverReduction(world);
   hydrateBastionSectorIntoWorld(world, region, sector, state);
+  bringEchoToFloor(sector, state);
+}
+
+/** What was dropped on dying may have a wall on top now that the room changed. */
+function bringEchoToFloor(sector: WorldSectorIR, state: WorldRegionRuntimeState): void {
+  const save = getCachedWorldSaveV2();
+  const echo = save.recoveryEcho;
+  if (!echo || echo.sectorId !== sector.id || echo.regionId !== state.regionId) return;
+  const floor = findWalkableSectorPosition(sector, state, echo.x, echo.y);
+  if (floor.x === echo.x && floor.y === echo.y) return;
+  updateCachedWorldSaveV2({ ...save, recoveryEcho: { ...echo, x: Math.round(floor.x), y: Math.round(floor.y) } });
 }
 
 /** Fuel drums of a painted yard. They come back each time somebody walks in. */
@@ -209,7 +221,9 @@ export function enterWorldRegion(
   regionId: string = CRUCIBLE_REGION_1_ID,
   sectorId?: string,
   spawnId?: string,
+  layoutSeed?: string,
 ): WorldRegionRuntimeState {
+  if (layoutSeed) activateRegionLayout(regionId, layoutSeed);
   const region = getWorldRegionById(regionId);
   if (!region) throw new Error(`[worldRegionRuntime] Unknown world region "${regionId}".`);
   clearCityHubState(world);
@@ -223,6 +237,7 @@ export function enterWorldRegion(
     spawnId ?? (targetSector.id === region.entrySectorId ? region.entrySpawnId : targetSector.spawns[0].spawnId);
   const state: WorldRegionRuntimeState = {
     regionId: region.regionId,
+    ...(layoutSeed ? { layoutSeed } : {}),
     activeSectorId: targetSector.id,
     activeSpawnId: resolvedSpawn,
     brokenCoverBySector: {},

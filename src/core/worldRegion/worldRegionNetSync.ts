@@ -11,10 +11,12 @@ import {
   type NetWorldRegionSnapshot,
   type WorldRegionRuntimeState,
 } from './worldRegionTypes';
+import { activateRegionLayout } from '../../systems/regionVariation';
 import { buildSectorRoomLayout } from '../../systems/worldRegionRuntime';
 
 export interface CompactWireWorldRegion {
   r: string;
+  ls?: string;
   s: string;
   bc?: number[];
   cc?: number[];
@@ -38,6 +40,7 @@ export function buildNetWorldRegionSnapshot(world: World): NetWorldRegionSnapsho
   const wagon = st.wagonBySector?.[st.activeSectorId];
   return {
     regionId: st.regionId,
+    ...(st.layoutSeed ? { layoutSeed: st.layoutSeed } : {}),
     sectorId: st.activeSectorId,
     brokenCovers: [...broken],
     crackedCovers: [...cracked],
@@ -59,6 +62,7 @@ export function encodeWorldRegionWire(wr?: NetWorldRegionSnapshot): CompactWireW
   if (!wr) return undefined;
   return {
     r: wr.regionId,
+    ...(wr.layoutSeed ? { ls: wr.layoutSeed } : {}),
     s: wr.sectorId,
     ...(wr.brokenCovers.length > 0 ? { bc: wr.brokenCovers } : {}),
     ...(wr.crackedCovers.length > 0 ? { cc: wr.crackedCovers } : {}),
@@ -76,6 +80,7 @@ export function decodeWorldRegionWire(w?: CompactWireWorldRegion): NetWorldRegio
   if (!w) return undefined;
   return {
     regionId: w.r,
+    ...(typeof w.ls === 'string' ? { layoutSeed: w.ls } : {}),
     sectorId: w.s,
     brokenCovers: Array.isArray(w.bc) ? [...w.bc] : [],
     crackedCovers: Array.isArray(w.cc) ? [...w.cc] : [],
@@ -95,7 +100,8 @@ export function applyNetWorldRegionSnapshot(world: World, snap?: NetWorldRegionS
     return;
   }
   const prev = world.runtime.worldRegion;
-  const sectorChanged = !prev || prev.regionId !== snap.regionId || prev.activeSectorId !== snap.sectorId;
+  const sectorChanged = !prev || prev.regionId !== snap.regionId || prev.activeSectorId !== snap.sectorId || prev.layoutSeed !== snap.layoutSeed;
+  if (sectorChanged) activateRegionLayout(snap.regionId, snap.layoutSeed);
   const brokenBySector = prev && prev.regionId === snap.regionId ? prev.brokenCoverBySector : {};
   const crackedBySector = prev && prev.regionId === snap.regionId ? prev.crackedCoverBySector : {};
   brokenBySector[snap.sectorId] = [...snap.brokenCovers];
@@ -108,6 +114,7 @@ export function applyNetWorldRegionSnapshot(world: World, snap?: NetWorldRegionS
 
   const next: WorldRegionRuntimeState = {
     regionId: snap.regionId,
+    ...(snap.layoutSeed ? { layoutSeed: snap.layoutSeed } : {}),
     activeSectorId: snap.sectorId,
     activeSpawnId: prev?.activeSpawnId ?? sector?.spawns[0]?.spawnId ?? 'hub_entry',
     brokenCoverBySector: brokenBySector,

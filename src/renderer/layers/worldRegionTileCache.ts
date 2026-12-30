@@ -96,7 +96,7 @@ export function buildWorldRegionCacheKeyForSector(
   const secretId = getSectorSecretId(regionId, sector.id);
   return computeWorldRegionCacheKey({
     regionId,
-    sectorId: sector.id,
+    sectorId: sector.layoutKey ? `${sector.id}~${sector.layoutKey}` : sector.id,
     cols: sector.cols,
     rows: sector.rows,
     tileSize: sector.tileSize,
