@@ -16,6 +16,7 @@ import { getUnlockedHubNpcs, computeHubEvolutionTier, getCampaignState, resolveH
 import type { EnemyEntity, ObstacleRect, RpgProfileV4Like, Vec2 } from './hubInternalTypes';
 import type { RpgProfileV4 } from '../../data/rpgCore';
 import type { World } from '../World';
+import type { HubVisitor } from './hubVisitor';
 import { AMARRA_LIVING_STATIONS, INFIRMARY_STATION, SQUARE_KIDS_STATION, type AmarraBrunDeskMode, type AmarraRouteId } from './amarraLivingStations';
 
 export { AMARRA_LIVING_STATIONS, AMARRA_ROUTE_LABELS, BRUN_DESK_STATION, INFIRMARY_STATION, SQUARE_KIDS_STATION, getAmarraLivingHooks, registerAmarraLivingHooks, resetAmarraLivingHooksForTest } from './amarraLivingStations';
@@ -116,6 +117,8 @@ export interface NetHubSnapshot {
   portalReadySlots: number[];
   portalCountdownSec: number;
   evolutionTier: number;
+  /** `packHubVisitor`, while there is one. */
+  visitor?: number[];
 }
 
 export interface HudCityHubSnapshot {
@@ -194,6 +197,8 @@ export interface CityHubState {
   bannerFactions: string[];
   /** Non-lethal virtual enemy mirror synced with dummy for WeaponSystem & PR #28 hooks. */
   dummyEntity: EnemyEntity | null;
+  /** Who comes back to the sixth bed, once in the campaign. */
+  visitor: HubVisitor | null;
 }
 
 export const CITY_HUB_DIMS = {
@@ -415,6 +420,7 @@ export function createCityHubState(profile: RpgProfileV4): CityHubState {
     trophies,
     bannerFactions,
     dummyEntity: null,
+    visitor: null,
   };
 }
 

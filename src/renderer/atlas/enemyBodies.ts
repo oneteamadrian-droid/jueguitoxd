@@ -11,6 +11,7 @@ import { isHumanoidArchetype } from '../../data/levantados';
 import { FIGURE_HEX, HIT_FLASH_HEX } from '../../data/visualPalette';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { isLevantado } from '../../systems/corpseRising';
+import { getReducedViolencePreference } from '../../systems/screenClarity';
 import { isEnemySurrendered } from '../../systems/mareaMorale';
 import { isTruceHeld } from '../../systems/truceState';
 import {
@@ -191,24 +192,26 @@ export function resolveEnemyFigure(e: EnemyEntity, clock: number): EnemyFigure |
   if (name) return nameFigure(name);
 
   if (isLevantado(e) || e.faction === 'levantado') {
+    const phase = e.infection?.phase ?? 1;
+    const covered = phase > 1 && getReducedViolencePreference();
     if (e.mareaRank !== undefined || isHumanoidArchetype(e.archetype)) {
       const rank = e.mareaRank ?? inferMareaRankFromArchetype(e.archetype);
       const baseLook: MareaSoldierLook = { rank, shieldDropped: Boolean(e.shieldDropped) };
       const baseFigure = MAREA_SOLDIER_FIGURES[rank];
-      const wrapped = wrapLevantadoFigure(baseFigure, 'marea');
+      const wrapped = wrapLevantadoFigure(baseFigure, 'marea', phase);
       return wear(
         wrapped,
-        { base: baseLook, originFaction: 'marea', gesture },
-        levantadoLookKey('marea', mareaLookKey(baseLook), gesture),
+        { base: baseLook, originFaction: 'marea', gesture, phase, covered },
+        levantadoLookKey('marea', mareaLookKey(baseLook), gesture, phase, covered),
       );
     }
     const noiseBase = NOISE_FIGURES[e.archetype];
     if (noiseBase) {
-      const wrapped = wrapLevantadoFigure(noiseBase, 'pacto');
+      const wrapped = wrapLevantadoFigure(noiseBase, 'pacto', phase);
       return wear(
         wrapped,
-        { base: null, originFaction: 'pacto', gesture },
-        levantadoLookKey('pacto', noiseBase.id, gesture),
+        { base: null, originFaction: 'pacto', gesture, phase, covered },
+        levantadoLookKey('pacto', noiseBase.id, gesture, phase, covered),
       );
     }
     return null;

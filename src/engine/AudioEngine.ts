@@ -66,7 +66,7 @@ import {
   playEchoWaverOnsetSfx,
 } from './audio/sfxEchoNames';
 import { playPageTurnSfx, playPencilStrokeSfx } from './audio/sfxNotebook';
-import { playCorpseCutSfx, playCorpseKnockSfx, playLevantadoKnockSfx, SECOND_KNOCK_MS } from './audio/sfxCorpses';
+import { playCorpseCutSfx, playCorpseKnockSfx, playJoinedVoicesSfx, playLevantadoKnockSfx, SECOND_KNOCK_MS } from './audio/sfxCorpses';
 import { playLampLeverSfx, playLampsDieSfx, playLampsReturnSfx } from './audio/sfxLamps';
 import { playStalkStepSfx } from './audio/sfxStalk';
 import { playSahriBreathSfx, playTruceDrumSfx, playYharaNoteSfx } from './audio/sfxTruce';
@@ -279,6 +279,11 @@ export class AudioEngine extends AudioEngineCore {
   public playLampsReturn(): void { this.withBus('ambient', 'lamps_return', () => playLampsReturnSfx(this.bus)); }
   public playLevantadoKnock(worldX: number): void {
     this.knockTwice(worldX, () => this.withBus('ambient', 'levantado_knock', () => playLevantadoKnockSfx(this.bus)));
+  }
+  /** What is getting up is more than one. `phase` as in `data/infection.ts`. */
+  public playLevantadoRise(worldX: number, phase: number): void {
+    this.playLevantadoKnock(worldX);
+    if (phase > 1) this.withBus('ambient', 'levantado_voices', () => playJoinedVoicesSfx(this.bus, phase));
   }
   /** The second knock sets its bus and its side again: by then the first call has given them back. */
   private knockTwice(worldX: number, knock: () => void): void {

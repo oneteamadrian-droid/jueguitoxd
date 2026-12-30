@@ -4,12 +4,14 @@
  * crooked shoulder offset, delayed/stiff knee tilt, stitched seams, double-beat chest swell without breathing,
  * and the hand-to-neck pulse gesture. Zero hardcoded hexes; `glow: []`; deterministic from `motion` + `look`.
  */
+import type { InfectionPhase } from '../../data/infection';
 import { ELEMENTAL_LIGHT_HEX, FIGURE_HEX, getPalette } from '../../data/visualPalette';
 import { evaluateRiftDoubleBeat } from '../../systems/activeReload';
 import { FIGURE_HEAVY_CELL, type Figure, type FigurePart } from '../atlas/figureBodies';
 import { mixHex } from './figureColor';
 import { material, type Pen } from './figureKit';
 import { arm } from './figureParts';
+import { paintInfected, SQUAD_CELL } from './infectedBodies';
 import type { Motion } from './figurePose';
 
 export type LevantadoOriginFaction = 'pacto' | 'marea';
@@ -19,6 +21,10 @@ export interface LevantadoFigureLook<K> {
   readonly base: K;
   readonly originFaction: LevantadoOriginFaction;
   readonly gesture: LevantadoGesture;
+  /** How badly the Rift put it together. The first when absent. */
+  readonly phase?: InfectionPhase;
+  /** Reduced violence. */
+  readonly covered?: boolean;
 }
 
 /** Deterministic atlas cache key encoding origin faction, underlying uniform key, and gesture. */
@@ -26,9 +32,11 @@ export function levantadoLookKey(
   originFaction: LevantadoOriginFaction,
   baseLookKey: string,
   gesture: LevantadoGesture = 'none',
+  phase: InfectionPhase = 1,
+  covered = false,
 ): string {
   const basePart = baseLookKey.length > 0 ? baseLookKey : 'default';
-  return `levantado:${originFaction}:${basePart}${gesture !== 'none' ? `:${gesture}` : ''}`;
+  return `levantado:${originFaction}:${basePart}${gesture !== 'none' ? `:${gesture}` : ''}${phase > 1 ? `:f${phase}${covered ? 'c' : ''}` : ''}`;
 }
 
 const TECH_UI = getPalette('tech').ui;
@@ -88,7 +96,12 @@ export function paintLevantadoBody<K>(
     const crooked = 0.085;
     pen.ctx.transform(1 + beat * 0.055, crooked, -crooked * 0.6, 1, 1.8, 0);
   }
-  baseBody(pen, lm, look.base, back);
+  paintInfected(pen, lm, {
+    phase: look.phase ?? 1,
+    covered: Boolean(look.covered),
+    sleeve: look.originFaction === 'pacto' ? FIGURE_HEX.reyesCoat : FIGURE_HEX.sahriCloth,
+    skin: look.originFaction === 'pacto' ? FIGURE_HEX.skinPale : FIGURE_HEX.sahriSkin,
+  }, height, (p, motion) => baseBody(p, motion, look.base, back));
   pen.ctx.restore();
 
   if (!pen.painting) return;
@@ -121,7 +134,7 @@ export function paintLevantadoBody<K>(
   if (look.gesture === 'neck_pulse') paintNeckPulseArm(pen, m, height, look.originFaction);
 }
 
-const wrappedCache = new WeakMap<Figure<never>, Partial<Record<LevantadoOriginFaction, Figure<LevantadoFigureLook<never>>>>>();
+const wrappedCache = new WeakMap<Figure<never>, Partial<Record<string, Figure<LevantadoFigureLook<never>>>>>();
 
 function wrapPart<K>(part: FigurePart<K>): FigurePart<LevantadoFigureLook<K>> {
   return {
@@ -142,6 +155,7 @@ function wrapPart<K>(part: FigurePart<K>): FigurePart<LevantadoFigureLook<K>> {
 export function wrapLevantadoFigure<K>(
   base: Figure<K>,
   originFaction: LevantadoOriginFaction,
+  phase: InfectionPhase = 1,
 ): Figure<LevantadoFigureLook<K>> {
   const keyTarget = base as unknown as Figure<never>;
   let byOrigin = wrappedCache.get(keyTarget);
@@ -149,22 +163,23 @@ export function wrapLevantadoFigure<K>(
     byOrigin = {};
     wrappedCache.set(keyTarget, byOrigin);
   }
-  const existing = byOrigin[originFaction] as Figure<LevantadoFigureLook<K>> | undefined;
+  const slot = phase === 1 ? originFaction : `${originFaction}_f${phase}`;
+  const existing = byOrigin[slot] as Figure<LevantadoFigureLook<K>> | undefined;
   if (existing) return existing;
 
   const wrapped: Figure<LevantadoFigureLook<K>> = {
-    id: `${base.id}_levantado_${originFaction}`,
+    id: `${base.id}_levantado_${slot}`,
     height: base.height,
     radius: base.radius,
     size: base.size,
     pen: { ...base.pen, rim: FIGURE_HEX.noiseRim, rimShade: 0.48 },
     glow: [],
-    cell: base.cell ?? FIGURE_HEAVY_CELL,
+    cell: phase === 4 ? SQUAD_CELL : phase === 1 ? base.cell ?? FIGURE_HEAVY_CELL : FIGURE_HEAVY_CELL,
     hasBack: base.hasBack,
     body: (pen, m, look, back) => paintLevantadoBody(pen, m, look, back, base.height, base.body),
     parts: base.parts?.map(wrapPart),
   };
-  byOrigin[originFaction] = wrapped as unknown as Figure<LevantadoFigureLook<never>>;
+  byOrigin[slot] = wrapped as unknown as Figure<LevantadoFigureLook<never>>;
   return wrapped;
 }
 

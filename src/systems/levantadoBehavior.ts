@@ -39,6 +39,8 @@ export const LEVANTADO_BEHAVIOR_CONFIG = {
   minHabitThreshold: 0.25,
 } as const;
 
+const SINGLE_SHOT: readonly number[] = [0];
+const SQUAD_SHOT_SPREAD: readonly number[] = [-0.3, 0, 0.3];
 const HABIT_ORDER: readonly CopiedPlayerHabit[] = ['flank_left', 'flank_right', 'dash_close', 'long_kite', 'melee_rush'];
 
 export function isLevantadoLastAction(raw: unknown): raw is LevantadoLastAction {
@@ -223,14 +225,19 @@ export function stepLevantadoBehavior(
       world.bus.emit('enemyAttack', { enemyId: enemy.id, archetype: enemy.archetype, x: enemy.x, y: enemy.y, variant: 'levantado_lunge' });
     } else if (dist <= LEVANTADO_BEHAVIOR_CONFIG.directShotRangePx) {
       enemy.attackState = 'active';
-      enemy.attackCooldown = pursuit.attackCdSec + 0.25;
-      world.spawnProjectile({
-        owner: 'enemy', kind: 'enemy',
-        x: enemy.x + Math.cos(directAngle) * (enemy.radius + 6),
-        y: enemy.y + Math.sin(directAngle) * (enemy.radius + 6),
-        vx: Math.cos(directAngle) * 310, vy: Math.sin(directAngle) * 310,
-        radius: 5.5, damage: 1, damageAmount: 1, maxLife: 1.4, pierceLeft: 0, color: '#f43f5e',
-      });
+      const isSquad = enemy.infection?.phase === 4;
+      enemy.attackCooldown = pursuit.attackCdSec + (isSquad ? 0.7 : 0.25);
+      // A whole squad fires what it had in hand, each to where it was looking.
+      for (const spread of isSquad ? SQUAD_SHOT_SPREAD : SINGLE_SHOT) {
+        const at = directAngle + spread;
+        world.spawnProjectile({
+          owner: 'enemy', kind: 'enemy',
+          x: enemy.x + Math.cos(at) * (enemy.radius + 6),
+          y: enemy.y + Math.sin(at) * (enemy.radius + 6),
+          vx: Math.cos(at) * 310, vy: Math.sin(at) * 310,
+          radius: 5.5, damage: 1, damageAmount: 1, maxLife: 1.4, pierceLeft: 0, color: '#f43f5e',
+        });
+      }
     }
   } else {
     enemy.attackState = 'idle';

@@ -533,6 +533,11 @@
     { "feature": "flashlight_written_failures", "file": "src/systems/flashlightBeats.ts", "symbol": "stepFlashlight" },
     { "feature": "rooms_by_distance_to_front", "file": "src/data/regionRooms.ts", "symbol": "getRoomLook" },
     { "feature": "places_inside_places", "file": "src/renderer/regionArt/roomLook.ts", "symbol": "resolveRoomLook" },
-    { "feature": "front_hospital_port_ancient_covers", "file": "src/renderer/figures/props/frontCovers.ts", "symbol": "VANGUARD_COVER" }
+    { "feature": "front_hospital_port_ancient_covers", "file": "src/renderer/figures/props/frontCovers.ts", "symbol": "VANGUARD_COVER" },
+    { "feature": "infection_phase_per_room", "file": "src/systems/infectionState.ts", "symbol": "getSectorInfection" },
+    { "feature": "bodies_rise_joined", "file": "src/renderer/figures/infectedBodies.ts", "symbol": "paintInfected" },
+    { "feature": "infected_rooms", "file": "src/renderer/layers/infectionLayer.ts", "symbol": "appendInfectionYSortItems" },
+    { "feature": "infected_ground", "file": "src/renderer/regionArt/infectedGround.ts", "symbol": "paintInfectedGround" },
+    { "feature": "amarra_falls", "file": "src/core/hub/hubVisitor.ts", "symbol": "updateHubVisitor" }
   ]
 }

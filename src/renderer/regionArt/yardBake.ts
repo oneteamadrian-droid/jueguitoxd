@@ -3,7 +3,9 @@
  * lamps, and in light for what burns by itself. What stands on the ground is drawn apart (`yardObjectsLayer.ts`).
  */
 import type { WorldRegionRuntimeState, WorldSectorIR } from '../../core/worldRegion/worldRegionTypes';
+import { getSectorInfection } from '../../systems/infectionState';
 import { paintFloorMarks } from './floorMarks';
+import { paintInfectedGround } from './infectedGround';
 import { paintPatioWear, paintWagonTrench } from './patioArt';
 import { paintGround } from './roomGround';
 import { resolveRoomLook } from './roomLook';
@@ -15,6 +17,7 @@ export function paintRoom(ctx: CanvasRenderingContext2D, sector: WorldSectorIR, 
   const p = createPainter(ctx, sector, resolveRoomLook(sector), channel, state);
   paintGround(p);
   if (channel !== 'glow') paintFloorMarks(p);
+  paintInfectedGround(p, getSectorInfection(sector).phase);
   if (p.yard) {
     if (channel === 'color') paintPatioWear(p, p.yard);
     if (channel !== 'glow') paintWagonTrench(p);

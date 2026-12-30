@@ -10,6 +10,8 @@ import { CENTINELA_FIGURE, centinelaLookKey, type CentinelaPhase } from '../figu
 import { POSE_TIMING, type FigurePose } from '../figures/figurePose';
 import { levantadoLookKey, wrapLevantadoFigure } from '../figures/levantadoOverlay';
 import { MAREA_SOLDIER_FIGURES, mareaLookKey, type MareaSoldierLook } from '../figures/mareaSoldiers';
+import { AEGIS_LANCER_BARE } from '../figures/noiseSoldiers';
+import * as INFECTED_PROPS from '../figures/props/infectedProps';
 import { RISEN_REYES_FIGURE } from '../figures/reyesFigure';
 import { drawNamedCorpsePulseOverlay, drawRisingCorpse, isNamedRisingCorpse } from '../layers/corpseRisingLayer';
 import { beginActorFrame, clearActorAtlas, getActorAtlasStats } from './actorAtlas';
@@ -354,6 +356,14 @@ test('all new painted figures fit strictly inside their atlas cells with clipped
   }
   const levReyes = wrapLevantadoFigure(RISEN_REYES_FIGURE, 'pacto');
   verifyBounds(levReyes, { base: null, originFaction: 'pacto', gesture: 'neck_pulse' }, levantadoLookKey('pacto', 'reyes', 'neck_pulse'), levReyes.radius);
+  for (const phase of [2, 3, 4] as const) {
+    const soldier = wrapLevantadoFigure(AEGIS_LANCER_BARE, 'pacto', phase);
+    const joined = AEGIS_LANCER_BARE.radius * (phase === 4 ? 1.27 : 1.09);
+    verifyBounds(soldier, { base: null, originFaction: 'pacto', gesture: 'none', phase }, levantadoLookKey('pacto', 'aegis', 'none', phase), joined * ELITE_RADIUS);
+  }
+  for (const figure of Object.values(INFECTED_PROPS)) {
+    for (const variant of [0, 1, 2]) verifyBounds(figure, { covered: variant === 1, variant }, `${variant}`, figure.radius);
+  }
   for (const phase of [1, 2, 3] as readonly CentinelaPhase[]) {
     verifyBounds(CENTINELA_FIGURE, { phase }, centinelaLookKey({ phase }), CENTINELA_FIGURE.radius);
   }

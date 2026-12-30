@@ -32,7 +32,7 @@ export interface RemainsSprite {
 }
 
 type Ctx = CanvasRenderingContext2D;
-type Rand = () => number;
+export type Rand = () => number;
 
 const BAKE_SCALE = 3;
 const BODY_BOX = 112;
@@ -44,13 +44,13 @@ const GUT = '#7a3a34';
 const BONE = '#b7ab94';
 const { ink: INK, hollow: HOLLOW } = FIGURE_HEX;
 
-function seeded(seed: number): Rand {
+export function seeded(seed: number): Rand {
   let step = 0;
   return () => (hashVisual32(++step, seed, 374761393) & 0xffffff) / 0x1000000;
 }
 
 /** A limb or anything round and long: contour, shade, middle tone and a line of light. */
-function tube(g: Ctx, pts: readonly number[], width: number, color: string, ink = 1.1): void {
+export function tube(g: Ctx, pts: readonly number[], width: number, color: string, ink = 1.1): void {
   const path = (lift: number): void => {
     g.beginPath();
     g.moveTo(pts[0], pts[1] - lift);
@@ -76,7 +76,7 @@ function tube(g: Ctx, pts: readonly number[], width: number, color: string, ink 
   line(width * 0.22, width * 0.2, mixHex(color, '#ffffff', 0.2));
 }
 
-function lump(g: Ctx, x: number, y: number, rx: number, ry: number, color: string, r: Rand, rough = 0.16): void {
+export function lump(g: Ctx, x: number, y: number, rx: number, ry: number, color: string, r: Rand, rough = 0.16): void {
   const n = 11;
   const at: [number, number][] = [];
   for (let i = 0; i < n; i++) {
@@ -103,7 +103,7 @@ function lump(g: Ctx, x: number, y: number, rx: number, ry: number, color: strin
 }
 
 /** Torn end of a limb: ragged meat, a splinter of bone off the middle and strands that did not break. */
-function stump(g: Ctx, x: number, y: number, radius: number): void {
+export function stump(g: Ctx, x: number, y: number, radius: number): void {
   const r = seeded(Math.round(radius * 10 + x * 7 + y * 3));
   for (let i = 0; i < 5; i++) {
     const a = r() * 6.28;
@@ -115,7 +115,7 @@ function stump(g: Ctx, x: number, y: number, radius: number): void {
   tube(g, [x, y, x + Math.cos(a) * radius * 0.62, y + Math.sin(a) * radius * 0.5], Math.max(0.8, radius * 0.24), mixHex(BONE, FLESH, 0.25), 0.3);
 }
 
-function hand(g: Ctx, x: number, y: number, angle: number, skin: string): void {
+export function hand(g: Ctx, x: number, y: number, angle: number, skin: string): void {
   g.save();
   g.translate(x, y);
   g.rotate(angle);
@@ -127,7 +127,7 @@ function hand(g: Ctx, x: number, y: number, angle: number, skin: string): void {
   g.restore();
 }
 
-function pool(g: Ctx, x: number, y: number, reach: number, r: Rand): void {
+export function pool(g: Ctx, x: number, y: number, reach: number, r: Rand): void {
   for (let i = 0; i < 11; i++) {
     const a = r() * 6.28;
     const d = r() * reach * 0.62;
@@ -162,7 +162,7 @@ function helmet(g: Ctx, x: number, y: number, color: string): void {
   g.stroke();
 }
 
-function head(g: Ctx, x: number, y: number, color: string, skin: string, r: Rand, covered: boolean): void {
+export function head(g: Ctx, x: number, y: number, color: string, skin: string, r: Rand, covered: boolean): void {
   lump(g, x, y, 5, 4.7, skin, r, 0.04);
   if (covered) helmet(g, x + 1.4, y, color);
   else {
@@ -179,7 +179,7 @@ function head(g: Ctx, x: number, y: number, color: string, skin: string, r: Rand
   }
 }
 
-function torso(g: Ctx, from: number, to: number, color: string): void {
+export function torso(g: Ctx, from: number, to: number, color: string): void {
   g.beginPath();
   g.roundRect(from, -8, to - from, 16, 5.5);
   const light = g.createLinearGradient(0, -9, 0, 9);
@@ -193,7 +193,7 @@ function torso(g: Ctx, from: number, to: number, color: string): void {
   g.stroke();
 }
 
-function straps(g: Ctx): void {
+export function straps(g: Ctx): void {
   tube(g, [-9.5, -5.5, -9.5, 6], 2.4, FIGURE_HEX.leather, 0.6);
   tube(g, [-7, -6, 0, 0, 9, 5], 1.6, FIGURE_HEX.leather, 0.5);
   for (const y of [-3.5, 1]) {
@@ -204,7 +204,7 @@ function straps(g: Ctx): void {
   }
 }
 
-function openWound(g: Ctx, x: number, r: Rand): void {
+export function openWound(g: Ctx, x: number, r: Rand): void {
   g.fillStyle = FLESH_DEEP;
   g.beginPath();
   g.ellipse(x, 0, 7.6, 5, 0.1, 0, 6.3);
@@ -217,7 +217,7 @@ function openWound(g: Ctx, x: number, r: Rand): void {
   tube(g, [x + 1, 3, x + 4, 7, x + 1, 11, x - 5, 13 + r() * 2], 2, FLESH, 0.55);
 }
 
-function legs(g: Ctx, hipX: number, color: string, gone: boolean): void {
+export function legs(g: Ctx, hipX: number, color: string, gone: boolean): void {
   const trousers = mixHex(color, INK, 0.36);
   const boot = mixHex(FIGURE_HEX.leather, INK, 0.62);
   if (gone) {

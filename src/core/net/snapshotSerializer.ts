@@ -233,6 +233,7 @@ export function buildNetSnapshot(
             }
           : {}),
         ...(e.risenFromCorpseId !== undefined ? { risenFromCorpseId: e.risenFromCorpseId } : {}),
+        ...(e.infection ? { infection: e.infection } : {}),
         ...buildNetEnemyMarea(e),
         ...(e.echoName
           ? { echoName: { ...e.echoName, waverRemaining: r2(e.echoName.waverRemaining), recognizeSec: r2(e.echoName.recognizeSec) } }

@@ -16,7 +16,12 @@
   - La distancia al frente decide el material: blindaje, chapa, azulejo de hospital, casco de barco, piedra negra y hueso, con sus coberturas, lámparas y restos (`texelsFront.ts`, `frontCovers.ts`).
   - Un lugar se mete en otro (`regionRooms.ts`, `roomLook.ts`): cada forma nueva de una sala trae otro material a un lado. El Patio de munición no se mezcla.
   - Madera y ladrillo solo donde vivió alguien o con motivo escrito; lo vigila `regionRooms.test.ts`.
-- **Sigue: entrega D, la infección avanza en cuatro fases**, con los sucesos por sala. El cambio de estilo por ruta queda para cuando las rutas cambien las salas.
+- **Hecho, pendiente de que el dueño lo juegue: entrega D (`feat/la-infeccion-avanza`):**
+  - Cuatro fases por acto (`data/infection.ts`, `infectionState.ts`): cada sala y sus cuerpos salen de la región, la sala y la salida, igual para anfitrión, invitado y dibujo. Los refugios quedan limpios.
+  - **Los actos 2 a 5 tienen Levantados.** Antes casi no salían, porque la regla miraba el número de sala y en las salas conectadas siempre es 1. Los cuerpos que laten juntos se levantan juntos (`corpseRising.ts`); cortarlos a tiempo lo evita.
+  - Las salas se pintan según su fase (`infectedGround.ts`, `infectionPlan.ts`, `infectedProps.ts`), sin colisión y lejos de puertas, palancas y lámparas.
+  - Amarra (`hubVisitor.ts`): cama seis que late, pasillo clavado y, tras el Acto 4, alguien vuelve a su cama una sola vez. Escribe `amarra.visitor.*`. El aviso de la enfermería estaba al otro lado del mapa; ya está junto a las camas.
+- **Sigue: entrega E, los jefes que faltan y los clímax sin jefe.** El cambio de estilo por ruta queda para cuando las rutas cambien las salas.
 - **Hecho, pendiente de que el dueño lo juegue (`feat/biomas-de-verdad`):**
   - **Cada lugar con lo suyo, todo el juego a la vez:** suelos, muros, cobertura, lámparas, puertas y trampas propias en los cinco actos, en las 21 variantes de sala de carrera (`arenaLooks.ts`) y en las salas conectadas (`regionThemes.ts`, `regionRooms.ts`). Reglas y lista de lo que no se puede perder: `docs/art/PLACES.md`.
   - **Amarra es un puerto de barcos tumbados** (`hubGround.ts`, `amarraProps.ts`): sus estaciones, camas y casas son figuras.
@@ -30,6 +35,7 @@
 - **El dueño hace los playtests.** La Fase 6 espera.
 - **En espera:** **Fase 6 — PR 11 (Cinco Finales + Epílogos, test exhaustivo de alcanzabilidad de rutas y Ensayos de la Grieta post-campaña)**.
 - **Sin comprobar jugando:**
+  - Dificultad de los actos 2 a 5 con Levantados, sonido de las voces juntas y la visita a Amarra en cooperativo.
   - Vagón y combates de sala entera en cooperativo con dos equipos.
   - Final del Acto 1: sensación del combate en el Núcleo conectado, placa ORDEN 9 en los tres renderers y sonido de los dos cierres.
   - PR 10 (Acto 5: El Trono del Fin): `tronoAct5`, Antesala con supervivientes, Orrem Dal, La Mesa dinámica, Ilyan Voss reactivo de 3 fases, turno del Primer Eco y las figuras pintadas finales.

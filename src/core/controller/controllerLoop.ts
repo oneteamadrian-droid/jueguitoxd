@@ -12,6 +12,7 @@ import { syncLiveBossSpawnSpectacle } from './controllerSpectacleBridge';
 import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controllerModals';
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import { radioOnDefeat } from './controllerRadioComms';
+import { followAmarraVisitor } from './controllerAmarraBridge';
 import { getActiveSceneCameraFrame, isBlockingSceneActive, isSceneActive, tickSceneForPhase } from './controllerScenes';
 import { stepBastionDoorListen, stepWorldRegionInController } from './controllerWorldRegion';
 import { openDecisionSquadBreach, tickDecisionModalVote } from './controllerDecisions';
@@ -77,6 +78,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
       return;
     }
     const hubOutcome = runHubSquadSystems(ctrl, state, fixedDt);
+    followAmarraVisitor(ctrl, state);
     if (hubOutcome.launchExpedition) {
       ctrl.launchExpeditionFromHub(hubOutcome.actId);
     }

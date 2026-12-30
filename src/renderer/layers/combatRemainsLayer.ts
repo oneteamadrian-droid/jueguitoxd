@@ -357,7 +357,7 @@ export function isBodyBeating(state: CombatRemainsState, enemyId: number): boole
 export function syncBeatingBodies(state: CombatRemainsState, world: World, lowQuality: boolean): void {
   const now = world.runtime.risingCorpses;
   for (const c of state.beating) {
-    if (now.some((n) => n.id === c.id) || world.enemies.some((e) => e.risenFromCorpseId === c.id)) continue;
+    if (now.some((n) => n.id === c.id) || world.enemies.some((e) => e.risenFromCorpseId === c.id || e.infection?.fused.includes(c.id))) continue;
     stampFallenEnemyRemains(state, { ...c, isBoss: false }, Math.cos(c.angle), Math.sin(c.angle), lowQuality);
   }
   state.beating = now.length > 0 ? now.slice() : [];

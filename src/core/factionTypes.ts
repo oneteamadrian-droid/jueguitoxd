@@ -3,6 +3,7 @@ import type { EchoNameId } from '../data/echoNames';
 import type { EnemyArchetype } from './types';
 import type { DuelState } from '../data/duelRoom';
 import type { MareaMoraleState, MareaRank } from '../data/mareaRanks';
+import type { LevantadoInfection } from '../data/infection';
 import type { LurkState } from '../data/stalkRoom';
 import type { CopiedPlayerHabit } from './narrative/narrativeMemory';
 
@@ -58,6 +59,8 @@ export interface EnemyFactionState extends FactionMember {
   /** Set only on a Levantado: id of the body it got up from. */
   risenFromCorpseId?: number;
   risenAs?: RisenPerson;
+  /** How badly it was put together, and who else is in it (`data/infection.ts`). Only on a Levantado. */
+  infection?: LevantadoInfection;
   /** Last action captured at death for Levantado behavior (`systems/levantadoBehavior.ts`). */
   lastAction?: LevantadoLastAction;
   /** Live loop & interruption state for a risen Levantado (`systems/levantadoBehavior.ts`). */

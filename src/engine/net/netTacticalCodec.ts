@@ -298,6 +298,7 @@ export function encodeHubStateWire(hub?: NetHubSnapshot): CompactWireHubState | 
     pr: hub.portalReadySlots.slice(0, 6),
     pc: q1(hub.portalCountdownSec),
     ev: Math.max(0, Math.min(5, Math.floor(hub.evolutionTier))),
+    ...(hub.visitor ? { vi: hub.visitor } : {}),
   };
 }
 
@@ -314,6 +315,7 @@ export function decodeHubStateWire(wh?: CompactWireHubState): NetHubSnapshot | u
     portalReadySlots: Array.isArray(wh.pr) ? [...wh.pr] : [],
     portalCountdownSec: wh.pc,
     evolutionTier: wh.ev,
+    ...(Array.isArray(wh.vi) ? { visitor: wh.vi.slice(0, 5) } : {}),
   };
 }
 

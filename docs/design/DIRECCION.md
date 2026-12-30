@@ -35,6 +35,8 @@ La Grieta sigue sin pensar y sin contagiar ([CANON](../lore/CANON.md)). «Infecc
 
 **Amarra también cae, despacio.** Acto 2: una cama que late. Acto 3: un pasillo cerrado. Acto 4: entra algo una sola vez en toda la campaña y cierra el acto. Respeta la regla de que un refugio nunca miente.
 
+**Cómo está hecho.** `src/data/infection.ts` da a cada acto su fase, cuántas salas van una por delante y en cuántas está la Grieta. Es siempre el mismo hombre el que cae en Amarra (`src/core/hub/hubVisitor.ts`): muere en la cama seis, lo encierran en el pasillo de la casa norte y, tras el Acto 4, vuelve andando a acostarse, que era lo último que había hecho. No toca a nadie. El jugador puede tirarlo o dejarlo pasar, y Mara lo recuerda. La cama siete sigue sin explicación.
+
 ## Crudeza
 
 - Miembros cortados y cuerpos abiertos, con piezas preparadas y dibujadas. Se quedan en el suelo de la sala. Los óvalos de `combatRemainsLayer.ts` se sustituyen.

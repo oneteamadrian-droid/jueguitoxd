@@ -9,6 +9,8 @@
  */
 import { enqueueFoleyCue } from '../../audio/combatFoleyAndSpatial';
 import { ARENA_CONFIG } from '../../core/config';
+import { getBodyInfectionPhase } from '../../systems/infectionState';
+import { drawFusingCords } from './corpseRisingLayer';
 import type { MuzzleFlashEffect, ObstacleRect, RoomLayout, ShockwaveEffect } from '../../core/types';
 import type { World } from '../../core/World';
 import { AMMO_HEAVY_HEX, AMMO_LIGHT_HEX, FIGURE_HEX } from '../../data/visualPalette';
@@ -403,6 +405,7 @@ export function stepCombatPhysicsDebris(
 export function drawCombatPhysicsGrounded(
   ctx: CanvasRenderingContext2D, state: CombatPhysicsDebrisState, world: World, lightsSnap: DynamicLightsSnapshot, timeSec: number,
 ): void {
+  drawFusingCords(ctx, world.runtime.risingCorpses, getBodyInfectionPhase(world));
   drawCombatRemainsGrounded(ctx, state.remains, lightsSnap.lowQuality);
   const hero = world.getLocalPlayer();
   const aimCos = Math.cos(hero.aimAngle); const aimSin = Math.sin(hero.aimAngle);

@@ -7,6 +7,7 @@ import { ACT1_LAMP_AMBER_HEX, BRUN_ROLE_HEX, UI_ROLE_HEX } from '../../data/visu
 import type { NarrativeMemory } from '../narrative/narrativeMemory';
 import type { World } from '../World';
 import type { HubStationDef } from './cityHubState';
+import { getSixthBedLines, resolveAmarraFall } from './hubVisitor';
 
 export type AmarraLivingStationId = 'infirmary' | 'brun_desk' | 'square_kids';
 export type AmarraRouteId = 'la_linea' | 'la_orilla' | 'el_umbral';
@@ -48,7 +49,7 @@ export const AMARRA_ROUTE_LABELS: Readonly<Record<AmarraRouteId, string>> = {
   el_umbral: 'El Umbral',
 };
 
-/** Mara's infirmary wing (west-south alcove, clear of forge and contracts). */
+/** Mara's infirmary wing: the foot of its two rows of beds (`AMARRA_PROP_ANCHORS.infirmary`). */
 export const INFIRMARY_STATION: HubStationDef = {
   id: 'infirmary',
   name: 'Enfermería de Mara',
@@ -56,8 +57,8 @@ export const INFIRMARY_STATION: HubStationDef = {
   actionHint: 'Revisar la sala de camas',
   glyph: '+',
   accentColor: ACT1_LAMP_AMBER_HEX,
-  x: 150,
-  y: 505,
+  x: 1166,
+  y: 268,
   radius: 0,
   interactRadius: 88,
 };
@@ -193,7 +194,7 @@ export function resolveAmarraStationInteraction(
     return {
       stationId: 'infirmary',
       title: 'Enfermería de Mara',
-      lines: ['Seis catres alineados bajo lámpara cálida. Mara revisa las gasas en silencio.'],
+      lines: getSixthBedLines(resolveAmarraFall(world.runtime.cityHub?.evolutionTier ?? 0, memory)),
     };
   }
 

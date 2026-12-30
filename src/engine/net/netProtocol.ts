@@ -309,6 +309,7 @@ export interface CompactWireEnemy {
   en?: CompactWireEchoName;
   /** Levantado: id of the body it got up from. */
   lv?: number;
+  iv?: number[];
   /** Living Marea rank & surrender/silence flags (`core/net/mareaRankNetCodec.ts`). */
   mr?: CompactWireMareaRank;
 }
@@ -381,6 +382,7 @@ export interface CompactWireHubState {
   pr: number[]; // portalReadySlots
   pc: number; // portalCountdownSec
   ev: number; // evolutionTier
+  vi?: number[]; // visitor
 }
 
 export interface CompactWireSnapshot extends CompactWireEncounterFields {
