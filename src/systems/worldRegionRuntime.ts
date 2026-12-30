@@ -32,6 +32,7 @@ import type { IncursionProfileId } from '../data/incursionProfiles';
 import { REGION_YARDS } from '../data/regionYards';
 import { initWorldTacticalProps } from '../core/world/tacticalRoomProps';
 import { pullWagonLever, stepRegionWagon } from './regionWagon';
+import { pullRoomMachine, tickRoomMachine } from './roomMachines';
 import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
 import { decayDecisionsOnStageOrSectorAdvance, tickWagerAltar } from './decisionNodeRuntime';
 import { buildFactionWorldVisualState, tickFactionWorldRuntime } from './factionWorldState';
@@ -81,6 +82,7 @@ export type WorldRegionInteractResult =
   | { readonly kind: 'none' }
   | { readonly kind: 'shortcut_unlocked'; readonly shortcutId: string; readonly gateKey: string; readonly checkpointNeeded: true }
   | { readonly kind: 'wagon_lever'; readonly x: number }
+  | { readonly kind: 'room_machine' }
   | { readonly kind: 'launch_expedition'; readonly nodeId: string; readonly incursionProfile?: IncursionProfileId }
   | { readonly kind: 'return_hub'; readonly nodeId: string }
   | { readonly kind: 'faction_field_npc'; readonly nodeId: string }
@@ -307,6 +309,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   tickBastionSectorRuntime(world, sector, state);
   tickWorldRegionEncounterWaves(world, sector, state, dt);
   stepRegionWagon(world, sector, state, dt);
+  tickRoomMachine(world, dt);
   returnStrayEnemies(world, sector, state, dt);
   tickRoomClimax(world, sector, state, dt);
   tickFollower(world, sector, state, dt);
@@ -402,6 +405,8 @@ export function interactWorldRegionNearby(world: World, player: PlayerEntity): W
 
   const pulled = pullWagonLever(world, sector, state, player);
   if (pulled !== null) return pulled ? { kind: 'wagon_lever', x: player.x } : { kind: 'none' };
+
+  if (pullRoomMachine(world, state, player)) return { kind: 'room_machine' };
 
   const factionVis = buildFactionWorldVisualState(world);
   if (factionVis.sectorAFieldNpc?.active && Math.hypot(player.x - factionVis.sectorAFieldNpc.x, player.y - factionVis.sectorAFieldNpc.y) <= 78) {

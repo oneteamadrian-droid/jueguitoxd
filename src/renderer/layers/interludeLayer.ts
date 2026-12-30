@@ -1,6 +1,7 @@
 /** Paints what only happens between acts: the water, who comes with it, the pyre, and the people against the walls. */
 import type { World } from '../../core/World';
-import { hasRegionMark, isInterludeRegionId } from '../../core/worldRegion/interludeRegions';
+import { isInterludeRegionId } from '../../core/worldRegion/interludeRegions';
+import { hasRegionMark } from '../../core/worldRegion/regionMarks';
 import type { WorldRegionRuntimeState, WorldSectorIR } from '../../core/worldRegion/worldRegionTypes';
 import { SLUICE_COLS } from '../../data/interludes';
 import { YARD_HEX } from '../../data/visualPalette';

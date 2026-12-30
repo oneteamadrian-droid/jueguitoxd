@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { RisingCorpse } from '../core/factionTypes';
 import { getBaseWorldRegionById } from '../core/worldRegion/ldtkLoader';
+import { CAMPAIGN_ROUTE_IDS } from '../core/narrative/narrativeMemory';
+import { withRouteRoom } from '../core/worldRegion/routeRoomRegion';
 import { CLEAN_ROOMS, getInfectionRule, REGION_INFECTION, resolveBodyPhase } from '../data/infection';
 import { planInfection } from '../renderer/regionArt/infectionPlan';
 import { findFusingCorpses, getSectorInfection } from './infectionState';
 
 const REGIONS = Object.keys(REGION_INFECTION) as (keyof typeof REGION_INFECTION)[];
-const sectorsOf = (id: string) => getBaseWorldRegionById(id)!.sectors;
+const sectorsOf = (id: string) => [null, ...CAMPAIGN_ROUTE_IDS].flatMap((route) => withRouteRoom(getBaseWorldRegionById(id)!, route).sectors);
 
 test('every room of the campaign has the rule of its act, and its refuges are clean', () => {
   for (const id of REGIONS) {

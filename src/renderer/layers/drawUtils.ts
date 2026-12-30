@@ -1,5 +1,5 @@
 import type { ProjectileEntity } from '../../core/types';
-import { avoidDangerHue, PLAYER_ROCKET_HEX, PLAYER_SLASH_HEX } from '../../data/visualPalette';
+import { avoidDangerHue, FIGURE_HEX, PLAYER_ROCKET_HEX, PLAYER_SLASH_HEX } from '../../data/visualPalette';
 
 export const INK = '#060609';
 
@@ -38,4 +38,13 @@ export function drawContactShadow(
   ctx.ellipse(x, y, rx * 0.88, ry * 0.82, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+}
+
+/** Letters that can be read on any floor. */
+export function inkText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number): void {
+  ctx.strokeStyle = FIGURE_HEX.ink;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 4;
+  ctx.strokeText(text, x, y);
+  ctx.fillText(text, x, y);
 }

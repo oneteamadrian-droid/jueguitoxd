@@ -5,7 +5,9 @@
 import type { RisingCorpse } from '../core/factionTypes';
 import type { World } from '../core/World';
 import type { WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
-import { FUSION_RULES, getInfectionRule, type InfectionPhase } from '../data/infection';
+import { hasRegionMark } from '../core/worldRegion/regionMarks';
+import { routeOfSeed } from '../core/worldRegion/routeSeed';
+import { FUSION_RULES, getInfectionRule, UMBRAL_INFECTION, type InfectionPhase } from '../data/infection';
 import { SeededRng } from '../engine/SeededRng';
 
 export interface RoomInfection {
@@ -13,6 +15,9 @@ export interface RoomInfection {
   readonly phase: InfectionPhase | 0;
   readonly carriesRift: boolean;
 }
+
+/** A Name went to rest next door: nobody gets up here any more in this outing. */
+export const restedRoomMark = (sectorId: string): string => `calla:${sectorId}`;
 
 const CLEAN: RoomInfection = { phase: 0, carriesRift: false };
 
@@ -30,10 +35,11 @@ export function getSectorInfection(sector: Pick<WorldSectorIR, 'id' | 'layoutKey
   if (known) return known;
   if (cache.size > 200) cache.clear();
   const rng = new SeededRng(`${outing}:infeccion:${sector.id}`);
-  const isAhead = rng.next() < rule.aheadShare;
+  const more = routeOfSeed(outing) === 'el_umbral' ? UMBRAL_INFECTION : null;
+  const isAhead = rng.next() < rule.aheadShare + (more?.aheadShare ?? 0);
   const found: RoomInfection = {
     phase: (isAhead ? Math.min(4, rule.phase + 1) : rule.phase) as InfectionPhase,
-    carriesRift: rng.next() < rule.riftShare,
+    carriesRift: rng.next() < rule.riftShare + (more?.riftShare ?? 0),
   };
   cache.set(key, found);
   return found;
@@ -42,7 +48,8 @@ export function getSectorInfection(sector: Pick<WorldSectorIR, 'id' | 'layoutKey
 export function getRoomInfection(world: World): RoomInfection {
   const region = world.runtime.worldRegion;
   if (!region || world.runtime.cityHub) return CLEAN;
-  return getSectorInfection({ id: region.activeSectorId, layoutKey: region.layoutSeed });
+  const found = getSectorInfection({ id: region.activeSectorId, layoutKey: region.layoutSeed });
+  return found.carriesRift && hasRegionMark(region, restedRoomMark(region.activeSectorId)) ? { ...found, carriesRift: false } : found;
 }
 
 /** Phase of the bodies that get up here. Outside the five acts they are as in the first. */

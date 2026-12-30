@@ -1,5 +1,5 @@
 /**
- * What each of the 56 rooms is made of, and what other places got into it. The first look of a room is its own; its
+ * What each room is made of, and what other places got into it. The first look of a room is its own; its
  * other three shapes (`regionLayouts.ts`) each bring a different place in, so the next outing changes more than walls.
  */
 import { floorMark, makeLook, type BreachText, type RoomLook } from './regionThemes';
@@ -73,6 +73,21 @@ const ROOMS: Readonly<Record<string, RoomLook>> = {
   pozo_l2_osario: makeLook('ancient', 'bands', { ground: 'ash', path: 'basalt', patches: ['basalt', 'ash'], litter: ['stones', 'shoes', 'stones', 'rubble'], marks: [floorMark('footprints', [2, 9], [17, 15])] }),
   pozo_l3_cuerdas: makeLook('ancient', 'ring', { path: 'ash', patches: ['ash', 'ash'], marks: [floorMark('cables', [11, 2], [11, 17]), floorMark('crater', [18, 13])] }),
   pozo_l4_maquina: makeLook('ancient', 'plaza', { ground: 'basalt', path: 'marble', patches: ['basalt', 'ash'], litter: ['stones'], marks: [floorMark('inlay', [14, 9])] }),
+  // Only for whoever chose the route. La línea: the best the Pact had, left where it stood
+  ruta2_linea: makeLook('vanguard', 'plaza', { ground: 'concrete', path: 'armor', patches: ['slag', 'plate'], sign: 'POSICIÓN 4', marks: [floorMark('cables', [12, 3], [21, 13]), floorMark('crater', [5, 9]), floorMark('ruts', [1, 7], [20, 14])] }),
+  ruta3_linea: makeLook('vanguard', 'cross', { path: 'frost', patches: ['frost', 'concrete'], litter: ['belts', 'drift', 'letters', 'bags'], sign: 'RELEVO 0', marks: [floorMark('footprints', [5, 2], [18, 13]), floorMark('number', [12, 7], undefined, '0')] }),
+  ruta4_linea: makeLook('bastion', 'nave', { ground: 'ash', path: 'corrugated', patches: ['mud', 'furrow'], face: 'corrugated', edge: 'bags', sign: 'COTA 64', marks: [floorMark('crater', [4, 12]), floorMark('crater', [20, 5]), floorMark('cables', [2, 2], [21, 14])] }),
+  ruta5_linea: makeLook('bastion', 'bands', { ground: 'mud', path: 'plate', patches: ['concrete', 'ash'], edge: 'wire', cover: 'front', sign: 'AQUÍ', marks: [floorMark('crater', [4, 11]), floorMark('crater', [19, 11]), floorMark('ruts', [4, 14], [19, 14])] }),
+  // La orilla: somebody lives here and is not in
+  ruta2_orilla: makeLook('civil', 'plaza', { ground: 'tile', path: 'parquet', patches: ['parquet', 'tile'], face: 'brick', decor: ['shelf', 'portrait', 'pipe', 'shelf'], litter: ['shoes', 'plates'], marks: [floorMark('rug', [12, 5], [4, 3])] }),
+  ruta3_orilla: makeLook('port', 'nave', { ground: 'hull', path: 'plate', patches: ['hull', 'seabed'], litter: ['nets', 'shoes'], decor: ['porthole', 'chain', 'porthole'], sign: 'LA PACIENCIA', marks: [floorMark('rug', [6, 6], [4, 2])] }),
+  ruta4_orilla: makeLook('civil', 'halves', { ground: 'parquet', path: 'plank', patches: ['tile', 'parquet'], face: 'wallpaper', decor: ['shelf', 'home_window', 'clock', 'shelf'], litter: ['plates', 'toy', 'shoes'], marks: [floorMark('rug', [12, 5], [5, 3])] }),
+  ruta5_orilla: makeLook('civil', 'cross', { ground: 'parquet', path: 'carpet', patches: ['parquet', 'tile'], decor: ['portrait', 'home_window', 'shelf'], litter: ['toy', 'letters'], marks: [floorMark('rug', [5, 6], [4, 3])] }),
+  // El umbral: rooms made for two, with nobody left to share them
+  ruta2_umbral: makeLook('ancient', 'cross', { patches: ['ash', 'slag'], marks: [floorMark('inlay', [10, 7])] }),
+  ruta3_umbral: makeLook('ancient', 'bands', { path: 'frost', patches: ['frost', 'basalt'], decor: ['niche', 'gauge', 'niche'], pit: 'frostvoid', marks: [floorMark('inlay', [7, 7])] }),
+  ruta4_umbral: makeLook('ancient', 'nave', { ground: 'ash', path: 'basalt', patches: ['basalt', 'mud'], litter: ['stones', 'husks'], marks: [floorMark('inlay', [16, 6])] }),
+  ruta5_umbral: makeLook('ancient', 'plaza', { path: 'marble', patches: ['marble', 'basalt'], decor: ['niche', 'portrait', 'niche'], marks: [floorMark('inlay', [10, 7])] }),
   // The way out
   sector_a: makeLook('bastion', 'plaza', { ground: 'mud', path: 'corrugated', patches: ['concrete', 'ash'], pit: 'flood', marks: [floorMark('ruts', [1, 8], [23, 8])] }),
   sector_b: makeLook('foundry', 'halves', { ground: 'concrete', path: 'firebrick', patches: ['mud', 'slag'], marks: [floorMark('crater', [20, 10])] }),

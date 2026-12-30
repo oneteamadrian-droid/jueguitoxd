@@ -4,7 +4,7 @@
  */
 import type { Vec2 } from '../core/types';
 import type { World } from '../core/World';
-import { hasRegionMark } from '../core/worldRegion/interludeRegions';
+import { hasRegionMark } from '../core/worldRegion/regionMarks';
 import type { WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { SeededRng } from '../engine/SeededRng';
 import { WALKABLE } from './regionPaths';

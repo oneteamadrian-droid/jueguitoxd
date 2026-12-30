@@ -3,7 +3,14 @@
 ## Retomar aquí
 
 - **Dirección vigente:** `docs/design/DIRECCION.md` (terror militar crudo). El dueño aprobó el plan entero el 30-12-2026. Entregas A a G, en orden.
-- **Hecho (`feat/enemigos-jefes-combate`): entrega 12b, enemigos, jefes y combate.** Contrato en `docs/design/ENTREGA_2_COMBATE.md`. Sigue la 12c, salas.
+- **Hecho (`feat/estilo-por-ruta`): entrega 12c, las salas.** Contrato en `docs/design/ENTREGA_3_SALAS.md`. Sigue la 12d, finales y epílogo.
+  - **La ruta viaja dentro de la semilla** (`K7M2QX@la_orilla`, `core/worldRegion/routeSeed.ts`): decide cuál de sus plantas toca a cada sala, cómo acaba y cuánta infección tiene. El suelo, las paredes y las cosas de cada sala son los de siempre. Una salida guardada antes conserva sus salas.
+  - **Doce salas de ruta** (`data/routeRooms.ts`, `data/routeRoomScenes.ts`): posiciones de La línea, casas de La orilla y escuchas de El umbral. Ninguna es obligatoria.
+  - **Cinco máquinas** con [E] y un solo uso (`data/roomMachines.ts`, `systems/roomMachines.ts`): carga, reflector, compuerta, campana y gas. No hay máquina en la sala donde espera un jefe.
+  - **Señales en las puertas** (`systems/gateSigns.ts`) en lugar de las flechas; el nombre sale al acercarse. **Cinco rastros**, uno por acto (`data/roomTrails.ts`, `systems/roomTrail.ts`).
+  - **Detalle sobre las salas que ya había:** tres cosas de la gente de cada ruta (`data/roomTraces.ts`, `regionArt/roomTraces.ts`) y vida pequeña en todas: ratas, cuervos, polillas, goteras y polvo (`layers/roomLifeLayer.ts`). El dueño pidió añadir y no rehacer.
+  - Todo lo que pasa en una sala son marcas de la salida (`regionMarks.ts`), que ya iban en el guardado y en la red. Protocolo `1.9`.
+- **En `main` (#178): entrega 12b, enemigos, jefes y combate.** Contrato en `docs/design/ENTREGA_2_COMBATE.md`.
   - **Los 16 jefes se rompen por piezas** (`data/bossParts.ts`, `systems/bossBreaking.ts`, `figures/bosses/`): tres piezas cada uno, se rompen por donde pega el golpe, quitan ataques, lo arrodillan y se quedan en el suelo.
   - **Heridas** (`data/woundRules.ts`, `systems/wounds.ts`, `figures/woundOverlay.ts`): sin arma, sin piernas o sin cabeza, un enemigo pelea de otra manera. Todo herido se desangra a los 18 s, así ninguna sala se queda abierta.
   - **Remate** con [F] a quien está de rodillas o en el suelo: devuelve munición.

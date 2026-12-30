@@ -36,8 +36,12 @@ export interface StoryAnchor {
   /** Fraction of the sector when there is no node. */
   readonly fx?: number;
   readonly fy?: number;
+  /** What goes there is as big as a table: it looks for floor of its size. */
+  readonly wide?: boolean;
   /** Where it has to be in the plan of this outing. */
   readonly spot?: (sector: WorldSectorIR) => Vec2;
+  /** Something that already stands there in this outing: the mark goes on it and nowhere else. */
+  readonly exact?: (sector: WorldSectorIR) => Vec2 | null;
 }
 
 export interface StoryBeat {
@@ -78,6 +82,8 @@ export interface StoryMarker {
   readonly label: string;
   readonly locked: boolean;
   readonly figure: StoryFigureId | null;
+  /** It is on a thing of the room, and its name goes over it. */
+  readonly standsOn: boolean;
   readonly x: number;
   readonly y: number;
   progress: number;

@@ -3,7 +3,7 @@
  * `GpuPen` runs the same calls: keep to fills, strokes, gradients and text.
  */
 import type { World } from '../../core/World';
-import { ACT1_LAMP_AMBER_HEX, ACT1_LAMP_HOT_HEX, FIGURE_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
+import { ACT1_LAMP_AMBER_HEX, ACT1_LAMP_HOT_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
 import { getStoryFigures, getStoryMarkers } from '../../systems/story/storyBeatDriver';
 import type { StoryFigureId, StoryMarker } from '../../systems/story/storyBeatTypes';
 import { SORT_SUBLAYER, type YSortableItem } from '../depth/depth25DMetrics';
@@ -11,6 +11,7 @@ import { drawNadirFigure } from '../figures/act2CastBodies';
 import { drawAnhelFigure } from '../figures/act3CastBodies';
 import { drawGoranLealFigure } from '../figures/act4CastBodies';
 import { drawMargaSolerFigure } from '../figures/act5CastBodies';
+import { inkText } from './drawUtils';
 
 const GLOW_R = 46;
 const RING_R = 22;
@@ -46,22 +47,29 @@ function drawMarker(ctx: CanvasRenderingContext2D, m: StoryMarker, clock: number
     ctx.arc(m.x, m.y, RING_R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, m.progress));
     ctx.stroke();
   }
+}
+
+function drawLabel(ctx: CanvasRenderingContext2D, m: StoryMarker): void {
   const text = promptOf(m);
-  const y = m.y - (m.figure ? 74 : 30);
+  const y = m.y - (m.figure ? 74 : m.standsOn ? 100 : 30);
   ctx.globalAlpha = m.locked ? 0.6 : m.near ? 1 : 0.82;
-  ctx.fillStyle = FIGURE_HEX.ink;
-  ctx.fillText(text, m.x + 1, y + 1.5);
   ctx.fillStyle = m.near && !m.locked ? ACT1_LAMP_HOT_HEX : UI_ROLE_HEX;
-  ctx.fillText(text, m.x, y);
+  inkText(ctx, text, m.x, y);
 }
 
 export function drawStoryMarkers(ctx: CanvasRenderingContext2D, world: World, clock: number): void {
   const markers = getStoryMarkers(world);
   if (markers.length === 0) return;
   ctx.save();
+  for (const m of markers) drawMarker(ctx, m, clock);
+  ctx.restore();
+}
+
+export function drawStoryLabels(ctx: CanvasRenderingContext2D, world: World): void {
+  ctx.save();
   ctx.textAlign = 'center';
   ctx.font = 'bold 13px monospace';
-  for (const m of markers) drawMarker(ctx, m, clock);
+  for (const m of getStoryMarkers(world)) drawLabel(ctx, m);
   ctx.restore();
 }
 

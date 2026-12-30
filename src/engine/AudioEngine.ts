@@ -76,6 +76,8 @@ import {
 } from './audio/sfxBreaking';
 import { playLampLeverSfx, playLampsDieSfx, playLampsReturnSfx } from './audio/sfxLamps';
 import { playCalClapSfx, playSluiceDropSfx } from './audio/sfxInterludes';
+import { playRoomMachineSfx } from './audio/sfxMachines';
+import type { RoomMachineKind } from '../data/roomMachines';
 import { playStalkStepSfx } from './audio/sfxStalk';
 import { playSahriBreathSfx, playTruceDrumSfx, playYharaNoteSfx } from './audio/sfxTruce';
 import { playMareaCombatBreathSfx, type MareaBreathMode } from './audio/sfxMareaBreath';
@@ -290,6 +292,9 @@ export class AudioEngine extends AudioEngineCore {
   }
   public playSluiceDrop(worldX: number): void {
     this.atWorldX(worldX, () => this.withBus('ambient', 'sluice_drop', () => playSluiceDropSfx(this.bus)));
+  }
+  public playRoomMachine(kind: RoomMachineKind, step: 'used' | 'acts', worldX: number): void {
+    this.atWorldX(worldX, () => this.withBus('ambient', 'room_machine', () => playRoomMachineSfx(this.bus, kind, step)));
   }
   public playCalClap(worldX: number): void {
     this.atWorldX(worldX, () => this.withBus('ambient', 'cal_clap', () => playCalClapSfx(this.bus)));

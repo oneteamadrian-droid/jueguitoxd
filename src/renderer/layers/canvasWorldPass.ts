@@ -135,6 +135,7 @@ import {
   drawVoltaicTerrainLayer,
   type VoltaicTerrainVisualState,
 } from './voltaicTerrainLayer';
+import { drawRoomWords } from './roomWordsLayer';
 import { drawStoryMarkers } from './storyMarkerLayer';
 
 export interface CanvasWorldPassMutableState {
@@ -370,6 +371,8 @@ export function renderGameplayWorldPass(
   // 5. Dramatic carved darkness lightmap + aim-aligned tactical cone (the coloured light spill is already on the floor, under the actors)
   // Strictly AFTER Y-sorted world geometry and strictly BEFORE emissive telegraphs, projectiles, flashes & reticle.
   drawDramaticLightingPass(ctx, state.dramaticLightmap, lighting);
+
+  if (phase === 'playing') drawRoomWords(ctx, world);
 
   // 6. Diegetic Telegraph Pass B (Crisp Emissive Sightlines & Rims) strictly ABOVE darkness mask & <=2 HP pulse
   drawUnifiedTelegraphsEmissive(ctx, world, state.enemyVisualState);

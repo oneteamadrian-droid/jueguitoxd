@@ -10,7 +10,7 @@ const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1,
 export interface Reach { readonly from: Int32Array; readonly px: Float32Array }
 
 /** Shortest way to every cell of the floor from one of them, without cutting corners. */
-export function reachFrom(sector: WorldSectorIR, state: WorldRegionRuntimeState, start: number): Reach {
+export function reachFrom(sector: WorldSectorIR, state: WorldRegionRuntimeState | null, start: number): Reach {
   const { cols, rows, tileSize: ts } = sector;
   const floor = (c: number, r: number): boolean => WALKABLE.has(getEffectiveCollisionCell(sector, state, c, r));
   const from = new Int32Array(cols * rows).fill(-1);

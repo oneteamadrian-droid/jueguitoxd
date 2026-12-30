@@ -241,6 +241,7 @@ export function bindReactiveCombatAudioEvents(ctrl: GameController): void {
   });
   ctrl.bus.on('wallKnock', ({ x }) => ctrl.audio.playCorpseKnock(x));
   ctrl.bus.on('sluiceDrop', ({ x }) => ctrl.audio.playSluiceDrop(x));
+  ctrl.bus.on('roomMachine', ({ kind, step, x }) => ctrl.audio.playRoomMachine(kind, step, x));
   ctrl.bus.on('calClap', ({ x }) => ctrl.audio.playCalClap(x));
   ctrl.bus.on('followerStep', ({ x }) => ctrl.audio.playStalkStep(x));
   ctrl.bus.on('shotFired', () => {

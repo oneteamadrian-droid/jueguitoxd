@@ -1,4 +1,5 @@
 import type { GameController, MpNotice } from '../GameController';
+import { tickRoomMachine } from '../../systems/roomMachines';
 import {
   applyNetFx,
   applyNetNarrativeSnapshot,
@@ -433,6 +434,8 @@ export function clientFixedUpdate(ctrl: GameController, state: ControllerState, 
       trap.active = cycle >= 2.2 && cycle < 3.2;
     }
   }
+
+  if (ctrl.fsm.is('playing')) tickRoomMachine(w, dt);
 
   const phase = ctrl.fsm.phase;
   if (phase === 'playing' || phase === 'hub') {

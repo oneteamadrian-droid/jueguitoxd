@@ -9,7 +9,6 @@ import {
   WORLD_REGION_TILE_SIZE as TS,
   type SectorGateEntityIR,
   type WorldRegionIR,
-  type WorldRegionRuntimeState,
   type WorldSectorIR,
 } from './worldRegionTypes';
 
@@ -32,13 +31,8 @@ export function pendingInterludeBefore(actId: string, memory: Pick<NarrativeMemo
   return def && !memory.facts.includes(DONE_FACT[def.id]) ? def.id : null;
 }
 
-/** What already happened in this region during the outing. Saved with it. */
-export const hasRegionMark = (state: WorldRegionRuntimeState | null | undefined, mark: string): boolean => state?.marks?.includes(mark) ?? false;
-export function addRegionMark(state: WorldRegionRuntimeState | null | undefined, mark: string): void {
-  if (state && !hasRegionMark(state, mark)) (state.marks ??= []).push(mark);
-}
 
-function buildGate(room: InterludeRoomDef, text: string, roomName: (id: string) => string, taken: Map<string, number>): { gate: SectorGateEntityIR; spawnId: string; x: number; y: number } {
+export function buildGate(room: Pick<InterludeRoomDef, 'id' | 'size'>, text: string, roomName: (id: string) => string, taken: Map<string, number>): { gate: SectorGateEntityIR; spawnId: string; x: number; y: number } {
   const [place, target] = text.split('>');
   const [side, first] = place.split(':');
   const [cols, rows] = room.size;
@@ -60,7 +54,8 @@ function buildGate(room: InterludeRoomDef, text: string, roomName: (id: string) 
   };
 }
 
-function buildSector(def: InterludeDef, room: InterludeRoomDef): WorldSectorIR {
+/** One hand-drawn room as a sector. `def` says whose place it is. */
+export function buildSector(def: Pick<InterludeDef, 'title' | 'biomeId' | 'biomeIndex' | 'ambient' | 'lamp' | 'rooms'>, room: InterludeRoomDef, nameOf = (id: string): string => def.rooms.find((r) => r.id === id)?.name ?? id): WorldSectorIR {
   const [cols, rows] = room.size;
   const collisionGrid = new Uint8Array(cols * rows);
   const terrainSurfaceGrid = new Uint8Array(cols * rows);
@@ -76,7 +71,7 @@ function buildSector(def: InterludeDef, room: InterludeRoomDef): WorldSectorIR {
   for (const stamp of room.stamps.split(' ')) fill(collisionGrid, stamp.slice(1), STAMP_CELL[stamp[0]]);
   if (room.water) fill(terrainSurfaceGrid, room.water, TERRAIN_SURFACE_CODE.shallow_water);
   const taken = new Map<string, number>();
-  const doors = room.doors.map((d) => buildGate(room, d, (id) => def.rooms.find((r) => r.id === id)?.name ?? id, taken));
+  const doors = room.doors.map((d) => buildGate(room, d, nameOf, taken));
   const spawns = doors.map((d) => ({ kind: 'PlayerSpawn' as const, id: `sp_${room.id}_${d.spawnId}`, spawnId: d.spawnId, x: d.x, y: d.y }));
   if (room.entry) spawns.unshift({ kind: 'PlayerSpawn', id: `sp_${room.id}_hub`, spawnId: 'hub_entry', x: (room.entry[0] + 0.5) * TS, y: (room.entry[1] + 0.5) * TS });
   return {

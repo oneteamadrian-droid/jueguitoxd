@@ -24,7 +24,10 @@ import { GATE, type GateSide } from '../figures/props/gateProps';
 import { ALTAR, ARCH, BELL, CONSOLE, LEVER, NAME_MACHINE, RECORDER, STANDARDS, STANDING_STONE, VALVE } from '../figures/props/machineProps';
 import { PROP_RADIUS, type PropLook } from '../figures/props/propKit';
 import { materialsAt, resolveRoomLook } from '../regionArt/roomLook';
+import { inkText } from './drawUtils';
 import { drawRegionProp, FOOT_PX } from './regionPropDraw';
+import { appendGateSigns } from './roomStoryLayer';
+import { drawRoomMachineName } from './roomMachineLayer';
 import { appendYardYSortItems } from './yardObjectsLayer';
 
 const OBJECTS: Readonly<Record<RegionObjectId, Figure<PropLook>>> = {
@@ -119,9 +122,9 @@ export function appendRegionObjectYSortItems(queue: YSortableItem[], world: Worl
   const { sector, state } = active;
   const held = areRegionDoorsHeld(world);
   appendGates(queue, world, sector, (g) => !held && isRegionGateUnlocked(state, g.lockKey));
+  appendGateSigns(queue, world, sector, state, (g) => resolveGateSide(sector, g));
   appendLamps(queue, sector);
   appendYardYSortItems(queue, world, sector, state, clock);
-  queue.push({ footY: sector.heightPx * 2, subLayer: SORT_SUBLAYER.overhead, stableId: 99, draw: (ctx) => drawRegionNames(ctx, world) });
   sector.switches.forEach((sw, i) => {
     const thrown = state.unlockedShortcuts.includes(sw.unlocksGateKey);
     const footY = sw.y + FOOT_PX;
@@ -153,47 +156,40 @@ export function appendRegionObjectYSortItems(queue: YSortableItem[], world: Worl
   });
 }
 
-/** Worn plate of each threshold: arrows point the way out while the door is open. */
-function drawThreshold(ctx: CanvasRenderingContext2D, g: SectorGateEntityIR, side: GateSide, open: boolean): void {
+/** Worn plate of each threshold, polished in the middle by everyone who went through. */
+function drawThreshold(ctx: CanvasRenderingContext2D, g: SectorGateEntityIR): void {
   ctx.globalAlpha = 0.5;
   ctx.fillStyle = PROP_HEX.ironDark;
   ctx.fillRect(g.x + 6, g.y + 4, g.width - 12, g.height - 8);
-  const [dx, dy] = side === 'n' ? [0, -1] : side === 's' ? [0, 1] : side === 'w' ? [-1, 0] : [1, 0];
-  const cx = g.x + g.width * 0.5;
-  const cy = g.y + g.height * 0.5;
-  ctx.globalAlpha = open ? 0.75 : 0.3;
-  ctx.strokeStyle = open ? PROP_GLOW_HEX.ready : PROP_HEX.stone;
-  ctx.lineWidth = 4;
-  for (const s of [-9, 5]) {
-    ctx.beginPath();
-    ctx.moveTo(cx + dx * s - dy * 15 - dx * 7, cy + dy * s - dx * 15 - dy * 7);
-    ctx.lineTo(cx + dx * (s + 7), cy + dy * (s + 7));
-    ctx.lineTo(cx + dx * s + dy * 15 - dx * 7, cy + dy * s + dx * 15 - dy * 7);
-    ctx.stroke();
-  }
+  ctx.globalAlpha = 0.16;
+  ctx.fillStyle = PROP_HEX.rim;
+  const [w, h] = g.width >= g.height ? [g.width * 0.42, g.height - 14] : [g.width - 14, g.height * 0.42];
+  ctx.fillRect(g.x + (g.width - w) / 2, g.y + (g.height - h) / 2, w, h);
   ctx.globalAlpha = 1;
 }
 
-/** Thresholds and where each door leads, on the ground. */
 export function drawRegionThresholds(ctx: CanvasRenderingContext2D, world: World): void {
+  for (const g of getActiveWorldRegion(world)?.sector.gates ?? []) drawThreshold(ctx, g);
+}
+
+/** Where a door leads, for whoever comes near it. */
+export function drawDoorNames(ctx: CanvasRenderingContext2D, world: World): void {
   const active = getActiveWorldRegion(world);
   if (!active) return;
   const { sector, state } = active;
   const held = areRegionDoorsHeld(world);
+  const local = world.getLocalPlayer();
   ctx.save();
   ctx.textAlign = 'center';
   ctx.font = 'bold 11px monospace';
   for (const g of sector.gates) {
-    const keyed = isRegionGateUnlocked(state, g.lockKey);
-    const open = keyed && !held;
-    const side = resolveGateSide(sector, g);
-    drawThreshold(ctx, g, side, open);
+    const open = isRegionGateUnlocked(state, g.lockKey) && !held;
     const gt = state.gateTransition?.gateId === g.id ? state.gateTransition : null;
+    if (!gt && Math.hypot(local.x - g.x - g.width / 2, local.y - g.y - g.height / 2) > LABEL_REACH_PX) continue;
+    const side = resolveGateSide(sector, g);
     ctx.fillStyle = open ? PROP_GLOW_HEX.ready : UI_ROLE_HEX;
-    const caption = gt && open
-      ? `${gt.countdownSec.toFixed(1)} s (${gt.insideSlots.length}/${gt.aliveCount})`
-      : held ? 'Despeja la sala' : g.label;
-    ctx.fillText(caption, g.x + g.width * 0.5, side === 'n' ? g.y + g.height + 12 : g.y - (side === 's' ? 8 : 44));
+    const caption = gt && open ? `${gt.countdownSec.toFixed(1)} s (${gt.insideSlots.length}/${gt.aliveCount})` : held ? 'Despeja la sala' : g.label;
+    inkText(ctx, caption, g.x + g.width * 0.5, side === 'n' ? g.y + g.height + 12 : g.y - (side === 's' ? 8 : 44));
   }
   ctx.restore();
 }
@@ -212,15 +208,16 @@ export function drawRegionNames(ctx: CanvasRenderingContext2D, world: World): vo
     if (reach > LABEL_REACH_PX) continue;
     const thrown = state.unlockedShortcuts.includes(sw.unlocksGateKey);
     ctx.fillStyle = thrown ? PROP_GLOW_HEX.ready : UI_ROLE_HEX;
-    ctx.fillText(thrown ? 'Atajo abierto' : reach <= 90 ? `[E] ${sw.label}` : sw.label, sw.x, sw.y - 62);
+    inkText(ctx, thrown ? 'Atajo abierto' : reach <= 90 ? `[E] ${sw.label}` : sw.label, sw.x, sw.y - 62);
   }
   const wagon = getWagonBox(sector, state);
   for (const l of getWagonTrack(sector.id)?.levers ?? []) {
     const reach = Math.hypot(local.x - l.x, local.y - l.y);
     if (reach > LABEL_REACH_PX) continue;
     ctx.fillStyle = UI_ROLE_HEX;
-    ctx.fillText(wagon?.moving ? 'Vagón en marcha' : reach <= WAGON_LEVER_REACH_PX ? '[E] Mover el vagón' : 'Palanca del vagón', l.x, l.y - 76);
+    inkText(ctx, wagon?.moving ? 'Vagón en marcha' : reach <= WAGON_LEVER_REACH_PX ? '[E] Mover el vagón' : 'Palanca del vagón', l.x, l.y - 76);
   }
+  drawRoomMachineName(ctx, world);
   for (const n of sector.interactables) {
     const reach = Math.hypot(local.x - n.x, local.y - n.y);
     if (reach > LABEL_REACH_PX || !isNodeDrawn(world, n)) continue;
@@ -228,7 +225,7 @@ export function drawRegionNames(ctx: CanvasRenderingContext2D, world: World): vo
     const top = n.nodeId === STOREROOM_NODE_ID ? STOREROOM : OBJECTS[resolveRegionObject(n.nodeId, n.nodeKind)];
     ctx.fillStyle = UI_ROLE_HEX;
     ctx.globalAlpha = near ? 1 : 0.7;
-    ctx.fillText(near ? `[E] ${n.label}` : n.label, n.x, n.y - figureTopPx(top, PROP_RADIUS) - 6);
+    inkText(ctx, near ? `[E] ${n.label}` : n.label, n.x, n.y - figureTopPx(top, PROP_RADIUS) - 6);
   }
   ctx.restore();
 }

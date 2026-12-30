@@ -78,6 +78,7 @@ import { stepDuelist, updateDuelSystem } from './duelRoom';
 import { updateStoryRoomSystem } from './storyRoomSystem';
 import { stepOddArchetype } from './enemyAI/oddArchetypesAI';
 import { stepWounded, tickWounds } from './wounds';
+import { stepMachineLure } from './roomMachines';
 import { updateStoryBeats } from './story/storyBeatDriver';
 
 export { triggerEnemyFeint };
@@ -243,11 +244,12 @@ export function updateEnemyAISystem(
       stepStalker(world, e, dt, chillMult) ||
       stepDuelist(world, e) ||
       stepWounded(world, e, player, dt, chillMult) ||
+      stepMachineLure(world, e, dt, chillMult) ||
       stepLevantadoBehavior(world, e, player, dt, chillMult) ||
       stepOddArchetype(world, e, player, dt, ambientOnly, chillMult)
     ) {
       // A Levantado of the truce hunts a soldier, a Mudo punishes a surrendering Orillero, a Marea cutter pulls the
-      // lamp panel, a stalker prowls, or a duelist waits or drops his shield.
+      // lamp panel, somebody is blind or goes to the bell, a stalker prowls, or a duelist waits or drops his shield.
     } else if (e.archetype === 'feinter') {
       updateFeinterAI(world, e, player, pointer, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);
     } else if (e.archetype === 'zigzag') {

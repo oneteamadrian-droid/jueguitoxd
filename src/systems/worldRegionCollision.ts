@@ -15,6 +15,7 @@ import {
 } from '../core/worldRegion/worldRegionTypes';
 import { emitCoverShrapnel } from './systemicInterconnect';
 import { onCruciblePrismaAstilladoBounce } from './crucibleRuntime';
+import { isUnderFallenLoad } from './roomMachinePlan';
 import { getWagonCell, hitsMovingWagonLoad, holdWagonRider } from './regionWagon';
 import {
   canProjectileRicochetPhaseGate,
@@ -75,6 +76,7 @@ export function getEffectiveCollisionCell(
     return REGION_CELL.EMPTY;
   }
   if (raw === REGION_CELL.PIT) return getWagonCell(sector, state, col, row) ?? raw;
+  if (raw === REGION_CELL.EMPTY && state?.marks && isUnderFallenLoad(state.regionId, sector, state.marks, idx)) return REGION_CELL.WALL;
   return raw;
 }
 

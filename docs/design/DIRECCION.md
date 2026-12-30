@@ -132,7 +132,7 @@ Antes de la entrega A, 38 de las 41 salas conectadas tenían siempre el mismo su
 3. **También cambia su estado:** quién la ocupa, qué ha pasado, si hay luz, qué fase de infección y por dónde se entra.
 4. **Lo que se usa no se mueve:** puertas, palancas, radios, bancos, mesas y escenas están donde siempre, y los jefes conservan el centro libre. Eso es lo que el jugador reconoce.
 5. **Nada al azar sin motivo.** Cada cambio se explica por el frente, por la Grieta o por algo que hizo el jugador.
-6. **Las rutas cambian el estilo:** La línea cruza más vanguardia; La orilla, más puertos y casas; El umbral, más lugar namar e infección.
+6. **Las rutas cambian por dónde se pasa:** La línea cruza más vanguardia; La orilla, más puertos y casas; El umbral, más lugar namar e infección. En los actos 2 a 5 cada ruta abre además una sala que solo existe para ella (`src/data/routeRooms.ts`).
 
 Se comprueba con una prueba sin pantalla: dos salidas seguidas deben dar suelos distintos en al menos 12 salas y enemigos distintos en la mayoría.
 

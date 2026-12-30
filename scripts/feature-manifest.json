@@ -567,6 +567,15 @@
     { "feature": "weapon_art", "file": "src/renderer/figures/weaponArt.ts", "symbol": "paintWeaponAlone" },
     { "feature": "weapon_bench", "file": "src/ui/wardrobe/WeaponBench.tsx", "symbol": "WeaponBench" },
     { "feature": "outfit_hooks", "file": "src/core/outfits.ts", "symbol": "sanitizeOutfits" },
-    { "feature": "smoke_puff", "file": "src/renderer/layers/smokePuff.ts", "symbol": "drawSmokePuff" }
+    { "feature": "smoke_puff", "file": "src/renderer/layers/smokePuff.ts", "symbol": "drawSmokePuff" },
+    { "feature": "route_in_the_seed", "file": "src/core/worldRegion/routeSeed.ts", "symbol": "seedForRegion" },
+    { "feature": "route_rooms", "file": "src/core/worldRegion/routeRoomRegion.ts", "symbol": "withRouteRoom" },
+    { "feature": "room_machines", "file": "src/systems/roomMachines.ts", "symbol": "tickRoomMachine" },
+    { "feature": "room_machine_layer", "file": "src/renderer/layers/roomMachineLayer.ts", "symbol": "appendRoomMachineYSortItems" },
+    { "feature": "door_signs", "file": "src/systems/gateSigns.ts", "symbol": "readGateSign" },
+    { "feature": "act_trails", "file": "src/systems/roomTrail.ts", "symbol": "planTrailSpot" },
+    { "feature": "route_room_scenes", "file": "src/systems/story/roomBeats.ts", "symbol": "ROOM_BEATS" },
+    { "feature": "route_traces_in_rooms", "file": "src/renderer/regionArt/roomTraces.ts", "symbol": "planRoomTraces" },
+    { "feature": "room_life", "file": "src/renderer/layers/roomLifeLayer.ts", "symbol": "appendRoomLifeYSortItems" }
   ]
 }

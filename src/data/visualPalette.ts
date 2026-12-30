@@ -366,6 +366,8 @@ export const PROP_HEX = {
   moss: '#50653f',
   linen: '#cfc6b2',
   straw: '#b39a58',
+  /** Gas of the lamps of the works: it stains. */
+  lampGas: '#b3ab58',
   linenShade: '#9d9382',
   leather: '#6b4630',
 } as const;
