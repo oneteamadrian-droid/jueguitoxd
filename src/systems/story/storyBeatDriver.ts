@@ -9,7 +9,7 @@ import { getWorldCampaignContext } from '../../core/rpg/campaignAndContracts';
 import type { PlayerEntity, Vec2 } from '../../core/types';
 import type { World } from '../../core/World';
 import { getActiveWorldRegion } from '../worldRegionRuntime';
-import { planTrailSpot } from '../roomTrail';
+import { planRoutePiece, planTrailSpot } from '../roomTrail';
 import { ACT2_STORY_SCRIPT } from './act2StoryBeats';
 import { ACT3_STORY_SCRIPT } from './act3StoryBeats';
 import { ACT4_STORY_SCRIPT } from './act4StoryBeats';
@@ -95,7 +95,7 @@ function refreshMarkers(d: DriverState, ctx: StoryBeatContext, open: readonly St
   const sector = getActiveWorldRegion(ctx.world)!.sector;
   const wanted: Array<Omit<StoryMarker, 'x' | 'y'> & { readonly beat: StoryBeat }> = [];
   for (const beat of open) {
-    const base = { beat, beatId: beat.id, figure: beat.figure ?? null, locked: false, progress: 0, near: false };
+    const base = { beat, beatId: beat.id, figure: beat.figure ?? null, standsOn: Boolean(beat.at?.exact), locked: false, progress: 0, near: false };
     if (beat.collect) wanted.push({ ...base, choiceId: null, kind: 'collect', label: beat.collect.label });
     if (beat.knock) wanted.push({ ...base, choiceId: null, kind: 'knock', label: beat.knock.label });
     for (const c of visibleChoices(beat, ctx)) {
@@ -107,7 +107,7 @@ function refreshMarkers(d: DriverState, ctx: StoryBeatContext, open: readonly St
   const keys = new Set(wanted.map(keyOf));
   for (const key of d.spots.keys()) if (!keys.has(key)) d.spots.delete(key);
   // The scene of a trail stands there for everybody, read or not: nothing else is put on top of it.
-  const trail = planTrailSpot(ctx.world.runtime.worldRegion!.regionId, sector);
+  const trail = planTrailSpot(ctx.world.runtime.worldRegion!.regionId, sector) ?? planRoutePiece(sector);
   d.markers = [];
   for (const { beat, ...m } of wanted) {
     const spot = d.spots.get(keyOf(m)) ?? beat.at?.exact?.(sector) ?? placeStoryMarker(sector, beat.at, trail ? [trail, ...d.spots.values()] : [...d.spots.values()], owned);

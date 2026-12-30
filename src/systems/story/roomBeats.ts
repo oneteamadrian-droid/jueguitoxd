@@ -11,7 +11,7 @@ import { addReserveAmmo } from '../ammo';
 import { restedRoomMark } from '../infectionState';
 import { getPlayerMedkitState, refillPlayerMedkits } from '../medkitSystem';
 import { raiseRiftPressure } from '../riftPressure';
-import { planTrailSpot, trailMark } from '../roomTrail';
+import { planRoutePiece, planTrailSpot, trailMark } from '../roomTrail';
 import type { StoryBeat, StoryBeatContext } from './storyBeatTypes';
 import { isStoryTalking, type StoryLine } from './storyLinePlayer';
 
@@ -67,7 +67,7 @@ const homes = HOME_SCENES.flatMap(({ sectorId, arrival, note, leave, take }): St
   return [
     said(`${sectorId}:llegada`, sectorId, arrival),
     {
-      id: `${sectorId}:nota`, sectorId, at: { fx: 0.5, fy: 0.3 }, done: (ctx) => marked(ctx, `${sectorId}:nota`),
+      id: `${sectorId}:nota`, sectorId, at: { exact: planRoutePiece }, done: (ctx) => marked(ctx, `${sectorId}:nota`),
       collect: { label: note.label, run: (world) => { mark(world, `${sectorId}:nota`); return say(note.lines); } },
     },
     {
@@ -96,7 +96,7 @@ const listenings = LISTENING_SCENES.flatMap((scene): StoryBeat[] => {
   return [
     said(`${sectorId}:voz`, sectorId, scene.voice),
     {
-      id: `${sectorId}:pista`, sectorId, at: { fx: 0.5, fy: 0.25 }, done: (ctx) => marked(ctx, `${sectorId}:pista`),
+      id: `${sectorId}:pista`, sectorId, at: { exact: planRoutePiece }, done: (ctx) => marked(ctx, `${sectorId}:pista`),
       collect: { label: scene.clue.label, run: (world) => { mark(world, `${sectorId}:pista`); return say(scene.clue.lines); } },
     },
     {

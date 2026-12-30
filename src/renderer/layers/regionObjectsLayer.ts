@@ -27,6 +27,7 @@ import { materialsAt, resolveRoomLook } from '../regionArt/roomLook';
 import { drawRegionProp, FOOT_PX } from './regionPropDraw';
 import { appendGateSigns } from './roomStoryLayer';
 import { drawRoomMachineName } from './roomMachineLayer';
+import { drawStoryLabels } from './storyMarkerLayer';
 import { appendYardYSortItems } from './yardObjectsLayer';
 
 const OBJECTS: Readonly<Record<RegionObjectId, Figure<PropLook>>> = {
@@ -124,7 +125,7 @@ export function appendRegionObjectYSortItems(queue: YSortableItem[], world: Worl
   appendGateSigns(queue, world, sector, state, (g) => resolveGateSide(sector, g));
   appendLamps(queue, sector);
   appendYardYSortItems(queue, world, sector, state, clock);
-  queue.push({ footY: sector.heightPx * 2, subLayer: SORT_SUBLAYER.overhead, stableId: 99, draw: (ctx) => drawRegionNames(ctx, world) });
+  queue.push({ footY: sector.heightPx * 2, subLayer: SORT_SUBLAYER.overhead, stableId: 99, draw: (ctx) => { drawRegionNames(ctx, world); drawStoryLabels(ctx, world); } });
   sector.switches.forEach((sw, i) => {
     const thrown = state.unlockedShortcuts.includes(sw.unlocksGateKey);
     const footY = sw.y + FOOT_PX;

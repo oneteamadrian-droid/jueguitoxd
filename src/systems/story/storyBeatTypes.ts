@@ -80,6 +80,8 @@ export interface StoryMarker {
   readonly label: string;
   readonly locked: boolean;
   readonly figure: StoryFigureId | null;
+  /** It is on a thing of the room, and its name goes over it. */
+  readonly standsOn: boolean;
   readonly x: number;
   readonly y: number;
   progress: number;

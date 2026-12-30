@@ -46,8 +46,11 @@ function drawMarker(ctx: CanvasRenderingContext2D, m: StoryMarker, clock: number
     ctx.arc(m.x, m.y, RING_R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, m.progress));
     ctx.stroke();
   }
+}
+
+function drawLabel(ctx: CanvasRenderingContext2D, m: StoryMarker): void {
   const text = promptOf(m);
-  const y = m.y - (m.figure ? 74 : 30);
+  const y = m.y - (m.figure ? 74 : m.standsOn ? 100 : 30);
   ctx.globalAlpha = m.locked ? 0.6 : m.near ? 1 : 0.82;
   ctx.fillStyle = FIGURE_HEX.ink;
   ctx.fillText(text, m.x + 1, y + 1.5);
@@ -59,9 +62,16 @@ export function drawStoryMarkers(ctx: CanvasRenderingContext2D, world: World, cl
   const markers = getStoryMarkers(world);
   if (markers.length === 0) return;
   ctx.save();
+  for (const m of markers) drawMarker(ctx, m, clock);
+  ctx.restore();
+}
+
+/** Over everything that stands, or the thing they name would cover them. */
+export function drawStoryLabels(ctx: CanvasRenderingContext2D, world: World): void {
+  ctx.save();
   ctx.textAlign = 'center';
   ctx.font = 'bold 13px monospace';
-  for (const m of markers) drawMarker(ctx, m, clock);
+  for (const m of getStoryMarkers(world)) drawLabel(ctx, m);
   ctx.restore();
 }
 

@@ -4,6 +4,7 @@ import type { GameEvents } from '../core/types';
 import { CAMPAIGN_ROUTE_IDS } from '../core/narrative/narrativeMemory';
 import { World } from '../core/World';
 import { getBaseWorldRegionById, getWorldRegionById, setActiveRegionOverride } from '../core/worldRegion/ldtkLoader';
+import { withRouteRoom } from '../core/worldRegion/routeRoomRegion';
 import { routeOfSeed, seedForRegion, seedWithoutRoute } from '../core/worldRegion/routeSeed';
 import { applyNetWorldRegionSnapshot, buildNetWorldRegionSnapshot, decodeWorldRegionWire, encodeWorldRegionWire } from '../core/worldRegion/worldRegionNetSync';
 import { hasOwnRoomLook } from '../data/regionRooms';
@@ -89,4 +90,18 @@ test('a run saved before routes keeps its rooms', () => {
   activateRegionLayout('cenizasAct4', 'VIEJA~2');
   assert.equal(getWorldRegionById('cenizasAct4')!.sectors.length, base('cenizasAct4').sectors.length);
   setActiveRegionOverride(null);
+});
+
+test('on the map, the room of the route covers no other', () => {
+  const covered: string[] = [];
+  for (const def of ROUTE_ROOMS) {
+    const sectors = withRouteRoom(base(def.regionId), def.route).sectors;
+    const { x, y } = sectors.find((s) => s.id === def.id)!.mapPos!;
+    for (const s of sectors) {
+      if (s.id === def.id) continue;
+      if (def.id.startsWith('ruta2') || def.id.startsWith('ruta3')) assert.ok(s.mapPos, s.id);
+      if (s.mapPos && Math.abs(s.mapPos.x - x) < 1 && Math.abs(s.mapPos.y - y) < 1) covered.push(`${def.id} ${x},${y} / ${s.id} ${s.mapPos.x},${s.mapPos.y}`);
+    }
+  }
+  assert.deepEqual(covered, []);
 });

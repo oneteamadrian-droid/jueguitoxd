@@ -81,4 +81,7 @@ export const TRAIL_MARKS: Readonly<Record<TrailPersonId, (pen: Pen) => void>> = 
   camillero: (pen) => { for (const y of [-5, 5]) pen.line(PROP_HEX.paper, 2.6, [-16, y, 14, y], 0.8); pen.line(PROP_HEX.paper, 2.2, [6, -9, 16, 0, 6, 9], 0.8); },
   violin: (pen) => { for (const y of [-7, -3.5, 0, 3.5, 7]) pen.line(PROP_HEX.paper, 1.1, [-16, y, 15, y], 0.6); pen.dot(PROP_HEX.paper, 5, 3, 4.4, 3.2, 0.95); pen.line(PROP_HEX.paper, 2, [9, 2, 9, -13], 0.95); },
 };
-export const TRAIL_MARK = prop<{ readonly id: TrailPersonId; readonly turn: number }>('trail_mark', 16, [], (pen, _m, { id, turn }) => pen.at(0, 0, turn, () => TRAIL_MARKS[id](pen)), { width: 60, height: 60, originX: 30, originY: 30 });
+export const TRAIL_MARK = prop<{ readonly id: TrailPersonId; readonly turn: number }>('trail_mark', 16, [], (pen, _m, { id, turn }) => pen.at(0, 0, turn, () => {
+  pen.ctx.scale(1.7, 1.7);
+  TRAIL_MARKS[id](pen);
+}), { width: 84, height: 84, originX: 42, originY: 42 });

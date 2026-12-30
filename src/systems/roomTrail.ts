@@ -3,6 +3,7 @@ import type { Vec2 } from '../core/types';
 import { getWorldRegionById } from '../core/worldRegion/ldtkLoader';
 import type { WorldRegionIR, WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { ROOM_TRAILS, type RoomTrail, type TrailScene } from '../data/roomTrails';
+import { getRouteRoom } from '../data/routeRooms';
 import { planBossTrace } from './bossTrace';
 import { cellOf, centreOf, reachFrom } from './regionPaths';
 import { placeStoryMarker } from './story/storyMarkerPlacement';
@@ -41,6 +42,18 @@ function place(regionId: string, sector: WorldSectorIR): TrailSpot | null {
   const region = getWorldRegionById(regionId);
   const to = all[index + 1]?.sectorId;
   return { trail, index, scene: all[index], x: at.x, y: at.y, marks: to && region ? marksTo(region, sector, at, to) : [] };
+}
+
+const pieces = new WeakMap<WorldSectorIR, Vec2 | null>();
+
+/** The table, the bench or the clock of a room of La orilla or El umbral. */
+export function planRoutePiece(sector: WorldSectorIR): Vec2 | null {
+  const known = pieces.get(sector);
+  if (known !== undefined) return known;
+  const route = getRouteRoom(sector.id)?.route;
+  const at = route && route !== 'la_linea' ? placeStoryMarker(sector, { fx: 0.5, fy: 0.4 }, []) : null;
+  pieces.set(sector, at);
+  return at;
 }
 
 /** First door of the shortest way through doors that need no key. */
