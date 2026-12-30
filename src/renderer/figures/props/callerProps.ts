@@ -192,7 +192,7 @@ export const LISTENING_TABLE = prop<ListeningTableLook>('listening_table', 74, F
   box(pen, material(FIGURE_HEX.sahriCloth, 'metal', 0.9), 26, -34, 26, 21, 7);
   for (const [x, y, r] of [[-48, -45, 6], [-1, -44, 5], [40, -45, 6.4]] as const) { pen.oval(IRON_DARK, x, y, r, r); pen.oval(HOLE, x, y, r * 0.62, r * 0.62); }
   for (const x of [-34, -29, 9, 13]) pen.oval(BRASS, x, -41, 1.8, 1.8);
-  for (const [x, on] of [[-32, true], [11, busy], [49, busy]] as const) pen.dot(on ? PROP_GLOW_HEX.flame : FIGURE_HEX.hollow, x, -49, 1.9, 1.9);
+  for (const x of [-32, 11, 49]) pen.dot(busy ? PROP_GLOW_HEX.flame : FIGURE_HEX.hollow, x, -49, 1.9, 1.9);
   pen.wire(PROP_HEX.iron, 1.8, [-28, -64, -26, -84, -30, -104]);
   pen.wire(PROP_HEX.iron, 1.8, [44, -62, 48, -78, 46, -92]);
   pen.wire(PROP_HEX.ironDark, 1.4, [-30, -98, 0, -88, 46, -90]);

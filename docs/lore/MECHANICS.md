@@ -26,6 +26,7 @@
 | **Centinela que acorta su lista** | La fase 3 se salta los Nombres descansados | Explorar el acto ablanda al jefe: recompensa clara y visible |
 | **Regalo de quien se queda** | Al cerrar la compuerta, la bonificación llega como la munición y el botiquín que te lanza tu aliado, y la ranura dice de quién eran | Misma tentación, sin que el juego parezca premiar la muerte |
 | **Silencio militar** | Tras cada jefe de acto, una recompensa sonora: sin radio, voces libres, la pregunta, la despedida | Pausa merecida y marca de identidad por acto |
+| **La radio de Tres** | [T] mantenido busca voces: quien vive respira distinto cada vez, quien murió no respira o respira siempre igual. Contestar ayuda al vivo y alimenta al muerto | La regla del aliento se usa para decidir a dónde ir |
 | **Oráculo que aprende** | Registra tu dirección de esquiva preferida y marca ahí; cambiarla dos veces abre una ventana | Un jefe que enseña a mejorar |
 | **Cooperación con vivos** | Los vivos se rinden al 25 % si ningún jugador los ataca durante 2 s | Menos combate obligado y consecuencias en el Acto 5 |
 | **Guardia de los nueve** | Nueve reconocimientos encadenados con enemigos que solo atacan a quien reconoce | En cooperativo reparte papeles: unos cubren, otro reconoce |
