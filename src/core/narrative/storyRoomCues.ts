@@ -8,6 +8,7 @@
  */
 import { ACT1_STORY_RULES } from '../../data/act1StoryRooms';
 import { getActiveStoryRoomInstance, resolveBarredDoorAnchor } from '../../systems/storyRoomSystem';
+import { getActiveWounded } from '../../systems/woundedSystem';
 import type { RoomLayout } from '../types';
 import type { World } from '../World';
 
@@ -29,6 +30,25 @@ interface StoryRoomAudioRuntime {
 const TIMER_EPSILON = 1e-6;
 const runtimeByWorld = new WeakMap<World, StoryRoomAudioRuntime>();
 
+const callClock = new WeakMap<World, number>();
+const WOUNDED_CALL_SEC = 3.4;
+const WOUNDED_HEARD_PX = 620;
+
+/** You hear them before you see them: a sahri breathes alone, a soldier of the Pact knocks on the floor. */
+function syncWoundedAudio(world: World, audio: StoryRoomAudioTarget, dt: number): void {
+  const w = getActiveWounded(world);
+  if (!w || w.fate !== 'calling') {
+    callClock.delete(world);
+    return;
+  }
+  const next = (callClock.get(world) ?? WOUNDED_CALL_SEC * 0.6) + dt;
+  callClock.set(world, next >= WOUNDED_CALL_SEC ? 0 : next);
+  const me = world.getLocalPlayer();
+  if (next < WOUNDED_CALL_SEC || Math.hypot(me.x - w.x, me.y - w.y) > WOUNDED_HEARD_PX) return;
+  if (w.side === 'sahri') audio.playMareaBreath?.(w.x, 0, 0, 'broken', false);
+  else audio.playCorpseKnock?.(w.x);
+}
+
 export function syncStoryRoomAudioFrame(
   world: World,
   audio: StoryRoomAudioTarget,
@@ -36,6 +56,7 @@ export function syncStoryRoomAudioFrame(
   isPlaying: boolean,
 ): void {
   if (!isPlaying || dt <= 0) return;
+  syncWoundedAudio(world, audio, dt);
   const inst = getActiveStoryRoomInstance(world);
   if (!inst) {
     runtimeByWorld.delete(world);

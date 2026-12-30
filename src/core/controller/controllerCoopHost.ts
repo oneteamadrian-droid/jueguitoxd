@@ -34,6 +34,7 @@ import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { castDoorVote, createDoorVoteState } from '../world/runDoors';
 import { interactWorldRegionInController } from './controllerWorldRegion';
 import { emitTacticalPing } from '../../systems/coopSynergyAndRescue';
+import { beginWoundedCare } from '../../systems/woundedSystem';
 import { isWaveringEchoInReach } from '../../systems/echoWavering';
 import {
   capturePeerReconnectSnapshot,
@@ -161,6 +162,7 @@ function hostInteract(ctrl: GameController, state: ControllerState, slot: number
     else if (w.isNearNpc()) ctrl.openRoomNpc();
     else if (w.isNearWeaponDrop()) ctrl.interactWeaponDrop();
     else if (interactWithNearbyTacticalProp(w, p)) return;
+    else if (beginWoundedCare(w)) return;
     else if (interactWorldRegionInController(ctrl, state, slot)) return;
     else if (isNearNarrativeLandmark(w)) ctrl.openNarrativeEvent();
   });

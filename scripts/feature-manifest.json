@@ -525,6 +525,11 @@
     { "feature": "story_boss_voice", "file": "src/systems/story/storyLinePlayer.ts", "symbol": "noteStoryVoice" },
     { "feature": "story_hub_return", "file": "src/systems/story/storyHubReturn.ts", "symbol": "takeStoryHubReturn" },
     { "feature": "region_act_finale_boss", "file": "src/systems/regionActBoss.ts", "symbol": "spawnActFinaleBoss" },
-    { "feature": "story_marker_layer", "file": "src/renderer/layers/storyMarkerLayer.ts", "symbol": "drawStoryMarkers" }
+    { "feature": "story_marker_layer", "file": "src/renderer/layers/storyMarkerLayer.ts", "symbol": "drawStoryMarkers" },
+    { "feature": "remains_by_wound", "file": "src/renderer/figures/remainsArt.ts", "symbol": "getBodySprite" },
+    { "feature": "remains_stay_in_room", "file": "src/renderer/layers/combatRemainsLayer.ts", "symbol": "restoreRemains" },
+    { "feature": "living_wounded", "file": "src/systems/woundedSystem.ts", "symbol": "updateWoundedSystem" },
+    { "feature": "living_wounded_layer", "file": "src/renderer/layers/woundedLayer.ts", "symbol": "appendWoundedYSortItem" },
+    { "feature": "flashlight_written_failures", "file": "src/systems/flashlightBeats.ts", "symbol": "stepFlashlight" }
   ]
 }

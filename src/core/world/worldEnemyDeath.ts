@@ -1,4 +1,4 @@
-import { HEAL_HEX } from '../../data/visualPalette';
+import { BLOOD_DARK_HEX, HEAL_HEX } from '../../data/visualPalette';
 import { FEEL } from '../../data/feel';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import { createPickup } from '../../entities/Pickup';
@@ -91,7 +91,7 @@ export function finalizeEnemyDeath(
   const awarded = Math.round(cfg.scoreValue * eliteMult * world.combo);
   world.addScore(awarded);
 
-  world.addFloorDecal(enemy.x, enemy.y, 'splatter', cfg.color, enemy.isBoss ? 48 : enemy.radius * 1.18, 0.38);
+  world.addFloorDecal(enemy.x, enemy.y, 'splatter', BLOOD_DARK_HEX, enemy.isBoss ? 48 : enemy.radius * 1.18, 0.38);
   if (enemy.isBoss || enemy.isElite) {
     world.addFloorDecal(enemy.x, enemy.y, 'scorch', '#09090b', enemy.isBoss ? 34 : 20, 0.44);
   }

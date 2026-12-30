@@ -15,15 +15,19 @@ import { AMMO_HEAVY_HEX, AMMO_LIGHT_HEX, FIGURE_HEX } from '../../data/visualPal
 import { getWeaponImpact, type CasingKind, type WallChipKind } from '../../data/weaponImpactTable';
 import { hashVisual32 } from '../depth/depth25DMetrics';
 import {
+  archiveRemains,
   createCombatRemainsState,
   drawCombatRemainsGrounded,
   isBodyBeating,
   resetCombatRemainsState,
+  restoreRemains,
   stampBloodSpray,
   stampCoverWearChip,
   stampFallenEnemyRemains,
+  stepRemains,
   syncBeatingBodies,
   type CombatRemainsState,
+  type KillingBlow,
 } from './combatRemainsLayer';
 import { playerProjectileColor } from './drawUtils';
 import type { DynamicLightsSnapshot } from '../rendererContract';
@@ -79,8 +83,11 @@ function nextDetFloat(state: CombatPhysicsDebrisState, salt: number): number {
   return (hashVisual32(state.rngStep, salt, 2654435761) & 0x00ffffff) / 0x01000000;
 }
 
-function makeRoomKey(room: RoomLayout): string {
-  return `${room.roomNumber}:${room.floorNumber}:${room.biomeId}:${room.width}x${room.height}`;
+/** The rooms of a region share number and often size, so the sector is part of the key; the seed keeps outings apart. */
+function makeRoomKey(world: World): string {
+  const { room } = world;
+  const at = world.runtime.worldRegion;
+  return `${at ? `${at.layoutSeed ?? world.seed}:${at.activeSectorId}` : world.seed}:${room.roomNumber}:${room.floorNumber}:${room.biomeId}:${room.width}x${room.height}`;
 }
 
 export function createCombatPhysicsDebrisState(): CombatPhysicsDebrisState {
@@ -112,6 +119,7 @@ export function createCombatPhysicsDebrisState(): CombatPhysicsDebrisState {
 }
 
 export function resetCombatPhysicsDebrisState(state: CombatPhysicsDebrisState, nextRoomKey = ''): void {
+  archiveRemains(state.remains, state.roomKey);
   state.roomKey = nextRoomKey;
   state.shellCursor = 0; state.debrisCursor = 0; state.smokeCursor = 0; state.sparkCursor = 0;
   state.activeShells = 0; state.activeDebris = 0; state.activeSmoke = 0; state.activeSparks = 0;
@@ -120,6 +128,7 @@ export function resetCombatPhysicsDebrisState(state: CombatPhysicsDebrisState, n
   for (let i = 0; i < state.smoke.length; i++) state.smoke[i].active = false;
   for (let i = 0; i < state.sparks.length; i++) state.sparks[i].active = false;
   resetCombatRemainsState(state.remains);
+  if (nextRoomKey) restoreRemains(state.remains, nextRoomKey);
   state.seenMuzzles.fill(null); state.seenMuzzleCursor = 0;
   state.seenShockwaves.fill(null); state.seenShockwaveCursor = 0;
   state.seenDeadIds.fill(0); state.seenDeadCursor = 0; state.prevProjCount = 0;
@@ -221,12 +230,21 @@ function findWallNormalIfNear(room: RoomLayout, x: number, y: number, vx: number
   return null;
 }
 
+/** How somebody died, from what is on screen: a blast that reaches the body, or the weapon in hand. */
+function killingBlowOn(world: World, x: number, y: number): KillingBlow {
+  if (world.slashes.some((s) => !s.hostile && Math.hypot(s.x - x, s.y - y) <= s.radius + 24)) return 'blade';
+  if (world.shockwaves.some((s) => Math.hypot(s.x - x, s.y - y) <= s.maxRadius)) return 'blast';
+  const impact = getWeaponImpact(world.getLocalPlayer().activeWeapon);
+  if (impact.family === 'melee') return 'blade';
+  return impact.ammoKind === 'explosive' ? 'blast' : impact.ammoKind === 'heavy' ? 'heavy' : 'light';
+}
+
 /** Observes live combat snapshots and advances 2.5D casings, debris, smoke & wall sparks (zero allocs). */
 export function stepCombatPhysicsDebris(
   state: CombatPhysicsDebrisState, world: World, lightsSnap: DynamicLightsSnapshot, dtSec: number, lowQuality: boolean,
 ): void {
   worldDebrisRegistry.set(world, state);
-  const key = makeRoomKey(world.room);
+  const key = makeRoomKey(world);
   if (state.roomKey !== key) resetCombatPhysicsDebrisState(state, key);
 
   const dt = Number.isFinite(dtSec) && dtSec > 0 ? Math.min(0.05, dtSec) : 0;
@@ -255,10 +273,11 @@ export function stepCombatPhysicsDebris(
     if (!seen) {
       state.seenShockwaves[state.seenShockwaveCursor] = sw;
       state.seenShockwaveCursor = (state.seenShockwaveCursor + 1) % SEEN_REF_CAP;
-      spawnDebrisBurst(state, sw.x, sw.y, sw.maxRadius >= 110 ? 10 : 6, '#1e293b', sw.color, lowQuality);
+      spawnDebrisBurst(state, sw.x, sw.y, sw.maxRadius >= 110 ? 10 : 6, FIGURE_HEX.noiseSteelDark, FIGURE_HEX.noiseSteel, lowQuality);
       spawnSmokePlumes(state, sw.x, sw.y, sw.maxRadius >= 110 ? 5 : 3, sw.color, lowQuality);
     }
   }
+  stepRemains(state.remains, dt, minX, minY, maxX, maxY);
   syncBeatingBodies(state.remains, world, lowQuality);
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
@@ -273,8 +292,8 @@ export function stepCombatPhysicsDebris(
     if (!seen) {
       state.seenDeadIds[state.seenDeadCursor] = e.id;
       state.seenDeadCursor = (state.seenDeadCursor + 1) % state.seenDeadIds.length;
-      if (!e.risenAs && !isBodyBeating(state.remains, e.id)) stampFallenEnemyRemains(state.remains, e, e.lastHitDirX ?? 1, e.lastHitDirY ?? 0, lowQuality);
-      spawnDebrisBurst(state, e.x, e.y, e.isBoss ? 14 : 6, FIGURE_HEX.noiseSteelDark, e.isBoss ? '#f43f5e' : FIGURE_HEX.noiseRim, lowQuality);
+      if (!e.risenAs && !isBodyBeating(state.remains, e.id)) stampFallenEnemyRemains(state.remains, e, e.lastHitDirX ?? 1, e.lastHitDirY ?? 0, lowQuality, killingBlowOn(world, e.x, e.y));
+      spawnDebrisBurst(state, e.x, e.y, e.isBoss ? 14 : 6, FIGURE_HEX.noiseSteelDark, FIGURE_HEX.noiseSteel, lowQuality);
       spawnSmokePlumes(state, e.x, e.y, e.isBoss ? 5 : 2, '#fb923c', lowQuality);
     }
   }

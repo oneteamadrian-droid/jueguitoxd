@@ -16,6 +16,7 @@ import type { PointerState } from '../../engine/InputManager';
 import { isCosmeticFeatureEnabled, type AtmosphereRuntimeState } from '../../systems/atmosphereAndCamera';
 import { getActiveSectorLookup, getRegionCoverHp } from '../../systems/worldRegionCollision';
 import { ENEMY_VISIBILITY } from '../../data/combatReadability';
+import { getFlashlightPower } from '../../systems/flashlightBeats';
 import { isHiddenInDark } from '../../data/stalkRoom';
 import { cutEnemiesOutOfDarkness } from '../atlas/actorFrameQueue';
 import { markLiveCanvas } from '../liveCanvas';
@@ -140,15 +141,17 @@ export interface DramaticLightingPassParams {
   readonly cameraView?: { readonly aimX: number; readonly aimY: number; readonly zoom: number; readonly shakeX: number; readonly shakeY: number } | null;
 }
 
-function resolveHeroCone({ world, pointer, alpha, isHub }: DramaticLightingPassParams): { heroX: number; heroY: number; aimAngle: number; coneActive: boolean } {
+function resolveHeroCone({ world, pointer, alpha, isHub }: DramaticLightingPassParams): { heroX: number; heroY: number; aimAngle: number; coneActive: boolean; power: number } {
   const me = world.getLocalPlayer();
+  const power = isHub ? 1 : getFlashlightPower(world);
   const heroX = lerp(me.prevX, me.x, alpha);
   const heroY = lerp(me.prevY, me.y, alpha);
   return {
     heroX,
     heroY,
     aimAngle: pointer.inside ? Math.atan2(pointer.worldY - heroY, pointer.worldX - heroX) : me.aimAngle,
-    coneActive: me.hp > 0 && (!isHub || pointer.inside),
+    coneActive: me.hp > 0 && power > 0.02 && (!isHub || pointer.inside),
+    power,
   };
 }
 
@@ -176,6 +179,7 @@ export function drawDramaticLightingPass(
     biomeId, mood, localPlayerHp: me.hp, corruptionClarityTimer: params.corruptionClarityTimer, isHub,
   });
   if (params.lowQuality) effectiveAlpha *= 0.6;
+  if (!isHub) effectiveAlpha += Math.max(0, 0.93 - effectiveAlpha) * (1 - getFlashlightPower(world));
   if (effectiveAlpha <= 0.01) return;
 
   const lmW = lightmapState.width;
@@ -184,7 +188,7 @@ export function drawDramaticLightingPass(
   const zoom = Math.max(0.5, cv ? cv.zoom : camera.zoom);
   const camX = cv ? cv.aimX : camera.x; const camY = cv ? cv.aimY : camera.y;
   const camShakeX = cv ? cv.shakeX : camera.shakeX; const camShakeY = cv ? cv.shakeY : camera.shakeY;
-  const { heroX, heroY, aimAngle, coneActive } = resolveHeroCone(params);
+  const { heroX, heroY, aimAngle, coneActive, power } = resolveHeroCone(params);
   const castShadows = !params.lowQuality && isCosmeticFeatureEnabled(params.degradeTier ?? 0, 'light_aware_shadows');
   const lights = params.lightsSnapshot.lights;
 
@@ -236,7 +240,7 @@ export function drawDramaticLightingPass(
 
   if (coneActive) {
     const coneCutout = getTacticalConeCutoutSprite();
-    if (coneCutout) drawOrientedCone(lctx, coneCutout, heroX, heroY, aimAngle, HERO_CONE_RANGE_PX, isHub ? 0.62 : me.hp <= 2 ? 0.98 : 0.94);
+    if (coneCutout) drawOrientedCone(lctx, coneCutout, heroX, heroY, aimAngle, HERO_CONE_RANGE_PX, (isHub ? 0.62 : me.hp <= 2 ? 0.98 : 0.94) * power);
   }
 
   // Real-time 2D shadow occlusion wedges re-darkened behind geometry (skipped on lowQuality/degraded tier)
@@ -253,7 +257,7 @@ export function drawDramaticLightingPass(
     const p = world.players[i];
     if (p.hp <= 0 && !p.downed) continue;
     const isLocal = p.slot === world.localSlot;
-    drawCutoutDisc(lctx, cutout, lerp(p.prevX, p.x, params.alpha), lerp(p.prevY, p.y, params.alpha), isLocal ? HERO_AURA_RADIUS_PX : 132, isLocal ? 0.98 : 0.88);
+    drawCutoutDisc(lctx, cutout, lerp(p.prevX, p.x, params.alpha), lerp(p.prevY, p.y, params.alpha), isLocal ? HERO_AURA_RADIUS_PX * (0.62 + 0.38 * power) : 132, isLocal ? 0.98 : 0.88);
   }
   cutEnemiesOutOfDarkness(lctx, cutout, ENEMY_VISIBILITY.darknessCut);
   if (isHub) {
@@ -283,12 +287,12 @@ export function drawFloorLightSpill(ctx: CanvasRenderingContext2D, params: Drama
   const isHub = Boolean(params.isHub);
   const biomeId: BiomeId = isHub ? 'tech' : world.room.biomeId;
   const profile = BIOME_LIGHTING_PROFILES[biomeId] ?? BIOME_LIGHTING_PROFILES.tech;
-  const { heroX, heroY, aimAngle, coneActive } = resolveHeroCone(params);
+  const { heroX, heroY, aimAngle, coneActive, power } = resolveHeroCone(params);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   if (coneActive) {
     const coloredCone = getColoredConeSprite(profile.heroConeTint);
-    if (coloredCone) drawOrientedCone(ctx, coloredCone, heroX, heroY, aimAngle, HERO_CONE_RANGE_PX * 0.96, isHub ? 0.05 : biomeId === 'tech' ? 0.09 : 0.105);
+    if (coloredCone) drawOrientedCone(ctx, coloredCone, heroX, heroY, aimAngle, HERO_CONE_RANGE_PX * 0.96, (isHub ? 0.05 : biomeId === 'tech' ? 0.09 : 0.105) * power);
   }
   drawDynamicLightSpill(ctx, params.lightsSnapshot.lights);
   ctx.restore();

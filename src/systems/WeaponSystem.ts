@@ -3,6 +3,7 @@ import type { World } from '../core/World';
 import { isNearNarrativeLandmark } from '../core/world/worldEvents';
 import { isNearInteractableTacticalProp } from '../core/world/tacticalRoomProps';
 import { isNearStoryRoomInteractable } from './storyRoomSystem';
+import { isBesideWounded } from './woundedSystem';
 import type { PlayerInputSource } from '../engine/InputManager';
 import { updateTrackingBeam } from './weapons/weaponBallistics';
 import { updateChargeAndBeamWeapons } from './weapons/weaponChargeAndBeam';
@@ -123,7 +124,8 @@ export function updateWeaponSystem(
       !world.isNearWeaponDrop() &&
       !isNearNarrativeLandmark(world) &&
       !isNearInteractableTacticalProp(world) &&
-      !isNearStoryRoomInteractable(world)
+      !isNearStoryRoomInteractable(world) &&
+      !isBesideWounded(world, player)
     ) {
       executeMeleeSlash(world);
     }

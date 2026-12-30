@@ -11,6 +11,7 @@ import type { RisingCorpse } from '../../core/factionTypes';
 import { CORPSE_RULES } from '../../data/levantados';
 import { ELEMENTAL_LIGHT_HEX, FIGURE_HEX, getPalette } from '../../data/visualPalette';
 import { evaluateRiftDoubleBeat } from '../../systems/activeReload';
+import { getBodySprite, stampSprite } from '../figures/remainsArt';
 import { drawLevantadoNeckPulseGesture } from '../figures/levantadoOverlay';
 
 /** Distance along the killing blow where a fallen body settles, in radii. */
@@ -117,23 +118,15 @@ export function drawRisingCorpse(
   ctx.ellipse(0, 1.5, r * 1.2, r * 0.6 * swell, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Original faction coat mass & swelling chest
-  ctx.globalAlpha = 0.88;
-  ctx.fillStyle = isPact ? FIGURE_HEX.reyesCoat : FIGURE_HEX.sahriCloth;
-  ctx.beginPath();
-  ctx.ellipse(-r * 0.4, 0, r * 0.62, r * 0.36, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = isPact ? FIGURE_HEX.reyesCap : FIGURE_HEX.sahriCape;
-  ctx.beginPath();
-  ctx.ellipse(r * 0.08, 0, r * 0.44 * swell, r * 0.42 * swell, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Living head profile (grey salt-skinned Sahri or Pact field cap)
-  ctx.fillStyle = isPact ? FIGURE_HEX.skinWarm : FIGURE_HEX.sahriSkin;
-  ctx.beginPath();
-  ctx.arc(r * 0.68, -1, r * 0.3, 0, Math.PI * 2);
-  ctx.fill();
+  // The same body it would leave as remains, with a chest that swells in two knocks
+  ctx.globalAlpha = 1;
+  const body = getBodySprite(isPact ? 'pact' : 'sahri', reduced ? 'clean' : 'shot');
+  if (body) {
+    ctx.save();
+    ctx.scale(1 + beat * 0.03, 0.84 * (1 + beat * 0.14));
+    stampSprite(ctx, body, corpse.radius / 19);
+    ctx.restore();
+  }
 
   // Rising Rift seam opening over the chest
   ctx.strokeStyle = ELEMENTAL_LIGHT_HEX.void;

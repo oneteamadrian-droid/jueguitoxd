@@ -3,11 +3,15 @@
 ## Retomar aquí
 
 - **Dirección vigente:** `docs/design/DIRECCION.md` (terror militar crudo). El dueño aprobó el plan entero el 30-12-2026. Entregas A a G, en orden.
-- **Hecho, pendiente de que el dueño lo juegue: entrega A, ninguna partida igual (`feat/ninguna-partida-igual`):**
+- **En `main` (#168), pendiente de que el dueño lo juegue: entrega A, ninguna partida igual:**
   - Al volver a Amarra la mesa trae otra semilla; se puede cambiar o repetir a mano. Al morir en una región cambian las salas de esa región.
   - 14 de las 41 salas conectadas tienen cuatro formas (`src/data/regionLayouts.ts`, `regionVariation.ts`) y nunca repiten la anterior. Las demás salas de combate cambian de enemigos y de lámparas. La semilla de salas va en el guardado y en el cooperativo (protocolo `1.5`); una partida antigua conserva las salas del mapa.
   - Los siete enemigos que no salían vuelven en seis escuadras de acto (`actSquads.ts`, `actCompositions.ts`).
-- **Sigue: entrega B, crudo y a oscuras** (cuerpos por piezas que se quedan, heridos vivos, linterna y sombras). Los cambios de dueño, sucesos y fase de infección por sala llegan con las entregas C y D.
+- **Hecho, pendiente de que el dueño lo juegue: entrega B, crudo y a oscuras (`feat/crudo-y-a-oscuras`):**
+  - Cuerpos y piezas dibujados (`remainsArt.ts`): la herida depende del arma, y cada sala guarda a sus muertos durante la salida. La sangre es sangre, sin colores de enemigo.
+  - Heridos vivos de los dos bandos (`woundedSystem.ts`, `data/wounded.ts`): vendar gasta una cura, quedarse gasta tiempo, irse los mata. Sin aviso ni premio.
+  - La linterna tiene un haz suave y falla en cinco salas escritas (`data/flashlightBeats.ts`), una vez por salida, con sonido antes y sin enemigos.
+- **Sigue: entrega A2, por petición del dueño:** las 27 salas conectadas que quedan también cambian de forma. Después, la C. Los cambios de dueño, sucesos y fase de infección por sala llegan con las entregas C y D.
 - **Hecho, pendiente de que el dueño lo juegue (`feat/biomas-de-verdad`):**
   - **Cada lugar con lo suyo, todo el juego a la vez:** suelos, muros, cobertura, lámparas, puertas y trampas propias en los cinco actos, en las 21 variantes de sala de carrera (`arenaLooks.ts`) y en las salas conectadas (`regionThemes.ts`). Reglas y lista de lo que no se puede perder: `docs/art/PLACES.md`.
   - **Amarra es un puerto de barcos tumbados** (`hubGround.ts`, `amarraProps.ts`): sus estaciones, camas y casas son figuras.

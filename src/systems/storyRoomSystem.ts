@@ -38,6 +38,7 @@ import {
   type BarredDoorAnchor,
 } from './storyRoomPlacement';
 import { normalizeAngleDiff } from './weapons/weaponBallistics';
+import { beginWoundedCare, getWoundedPrompt, tryHitWounded, updateWoundedSystem } from './woundedSystem';
 
 export {
   createStoryRoomsRunState,
@@ -102,6 +103,7 @@ export function onStoryRoomEntered(world: World, storage?: RunSaveStorageLike | 
 
 /** Solo simulation tick for transient story room animations and Teo's delayed joke offer. */
 export function updateStoryRoomSystem(world: World, dt: number): void {
+  updateWoundedSystem(world, dt);
   if (dt <= 0 || !isSoloAct1StoryContext(world)) return;
   const inst = getActiveStoryRoomInstance(world);
   if (!inst) return;
@@ -187,11 +189,11 @@ export function findNearbyStoryInteractTarget(world: World): StoryInteractTarget
 }
 
 export function getStoryRoomInteractPrompt(world: World): string | null {
-  return findNearbyStoryInteractTarget(world)?.label ?? null;
+  return findNearbyStoryInteractTarget(world)?.label ?? getWoundedPrompt(world);
 }
 
 export function isNearStoryRoomInteractable(world: World): boolean {
-  return findNearbyStoryInteractTarget(world) !== null;
+  return findNearbyStoryInteractTarget(world) !== null || getWoundedPrompt(world) !== null;
 }
 
 function grantLightBallisticMagazine(world: World): boolean {
@@ -211,7 +213,7 @@ export function interactWithStoryRoom(world: World, storage?: RunSaveStorageLike
   if (world.netRole === 'client') return false;
   const inst = getActiveStoryRoomInstance(world);
   const target = findNearbyStoryInteractTarget(world);
-  if (!inst || !target) return false;
+  if (!inst || !target) return beginWoundedCare(world);
 
   if (target.kind === 'teo_knock') {
     inst.primaryDone = true;
@@ -331,6 +333,7 @@ export function tryHitStoryRoomTargetWithSegment(
   radius: number,
   storage?: RunSaveStorageLike | null,
 ): boolean {
+  if (tryHitWounded(world, (x, y, r) => segmentHitsCircle(x1, y1, x2, y2, x, y, r + radius))) return true;
   const inst = getActiveStoryRoomInstance(world);
   if (!inst || inst.roomId !== 'wounded_sahri' || inst.sahriOutcome === 'shot') return false;
   if (!segmentHitsCircle(x1, y1, x2, y2, inst.x, inst.y, ACT1_STORY_RULES.sahriHitRadiusPx + radius)) {
@@ -349,15 +352,15 @@ export function tryHitStoryRoomTargetWithArc(
   arcHalf: number,
   storage?: RunSaveStorageLike | null,
 ): boolean {
+  const reaches = (x: number, y: number, hitR: number): boolean => {
+    const dist = Math.hypot(x - originX, y - originY);
+    if (dist > range + hitR) return false;
+    const closeEnough = dist <= world.player.radius + hitR + 12;
+    return closeEnough || Math.abs(normalizeAngleDiff(Math.atan2(y - originY, x - originX), aimAngle)) <= arcHalf;
+  };
+  if (tryHitWounded(world, reaches)) return true;
   const inst = getActiveStoryRoomInstance(world);
   if (!inst || inst.roomId !== 'wounded_sahri' || inst.sahriOutcome === 'shot') return false;
-  const dx = inst.x - originX;
-  const dy = inst.y - originY;
-  const dist = Math.hypot(dx, dy);
-  const hitR = ACT1_STORY_RULES.sahriHitRadiusPx;
-  if (dist > range + hitR) return false;
-  const ang = Math.atan2(dy, dx);
-  const closeEnough = dist <= world.player.radius + hitR + 12;
-  if (!closeEnough && Math.abs(normalizeAngleDiff(ang, aimAngle)) > arcHalf) return false;
+  if (!reaches(inst.x, inst.y, ACT1_STORY_RULES.sahriHitRadiusPx)) return false;
   return killWoundedSahriQuietly(world, inst, storage);
 }

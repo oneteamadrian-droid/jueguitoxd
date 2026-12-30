@@ -27,6 +27,7 @@ import { NOISE_FIGURES } from '../figures/noiseRoster';
 import type { DynamicLightCategory } from '../rendererContract';
 import { INK } from './drawUtils';
 import type { PooledDynamicLightBuffer } from './lightingLayer';
+import { appendWoundedYSortItem } from './woundedLayer';
 
 type WriteLight = (
   pool: PooledDynamicLightBuffer,
@@ -333,6 +334,7 @@ function drawWoundedSahriScene(ctx: CanvasRenderingContext2D, inst: StoryRoomIns
 
 /** Appends Y-sorted story room props, figures, and in-world `[E]` prompt into `buildRoomYSortQueue`. */
 export function appendStoryRoomYSortItems(queue: YSortableItem[], world: World, clock: number): void {
+  appendWoundedYSortItem(queue, world, clock);
   const inst = getActiveStoryRoomInstance(world);
   if (!inst) return;
   const uiColor = getPalette(world.room.biomeId).ui;
