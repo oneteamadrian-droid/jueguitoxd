@@ -21,18 +21,22 @@ export interface PixelBox {
   readonly height: number;
 }
 
+/**
+ * Some browsers (Brave) change a few loose pixels of every canvas that is read, against tracking. They have almost no
+ * alpha, and counting them as paint kept the whole cell of every picture: ten times the memory, and baking without end.
+ */
+const MIN_PAINTED_ALPHA = 8;
+
 /** Smallest even-sized box around the painted pixels plus one px of margin, or null when nothing was painted. */
 export function findPaintedBox(rgba: Uint8ClampedArray, width: number, height: number): PixelBox | null {
   let minX = width;
   let minY = height;
   let maxX = -1;
   let maxY = -1;
-  // Unpainted pixels are 0 in every channel, so one 32-bit read per pixel is enough.
-  const pixels = new Uint32Array(rgba.buffer, rgba.byteOffset, width * height);
   for (let y = 0; y < height; y++) {
     const row = y * width;
     for (let x = 0; x < width; x++) {
-      if (pixels[row + x] === 0) continue;
+      if (rgba[(row + x) * 4 + 3] < MIN_PAINTED_ALPHA) continue;
       if (x < minX) minX = x;
       if (x > maxX) maxX = x;
       if (y < minY) minY = y;

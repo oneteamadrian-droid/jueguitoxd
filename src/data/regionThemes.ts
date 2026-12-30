@@ -2,7 +2,7 @@
  * What the rooms of the connected maps are made of. A theme is a place of the story (the wall, the foundry, the glass
  * citadel, the Salinar, the house at the end); a room picks its theme, its own floors and how they are laid out.
  */
-import type { TILE_HEX } from './visualPalette';
+import { ACT1_LAMP_AMBER_HEX, PROP_GLOW_HEX, type TILE_HEX } from './visualPalette';
 
 export type TileKind = keyof typeof TILE_HEX;
 /** How the floors of a room are laid out, always from its real doors. */
@@ -10,6 +10,10 @@ export type FloorPlan = 'cross' | 'plaza' | 'nave' | 'halves' | 'bands' | 'ring'
 export type WallEdge = 'bags' | 'pipes' | 'needles' | 'corn' | 'cornice' | 'stones';
 export type PitKind = 'trench' | 'melt' | 'flood' | 'frostvoid' | 'night';
 export type CoverSet = 'war' | 'foundry' | 'stone' | 'glass' | 'road' | 'home' | 'table';
+/** Light of the lamps of each place: what the floor gets is what the lamp gives. */
+export const LAMP_LIGHT_HEX: Readonly<Record<CoverSet, string>> = {
+  war: ACT1_LAMP_AMBER_HEX, foundry: PROP_GLOW_HEX.flame, stone: PROP_GLOW_HEX.flameCore, glass: PROP_GLOW_HEX.rune, road: ACT1_LAMP_AMBER_HEX, home: PROP_GLOW_HEX.flameCore, table: PROP_GLOW_HEX.flameCore,
+};
 export type WallDecorKind =
   | 'window' | 'pipe' | 'sign' | 'vent' | 'furnace' | 'gauge' | 'chain' | 'grille' | 'moss' | 'needles' | 'frost_window'
   | 'boards' | 'wire' | 'home_window' | 'portrait' | 'shelf' | 'clock';

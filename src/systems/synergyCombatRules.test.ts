@@ -1,3 +1,4 @@
+import { PROP_GLOW_HEX } from '../data/visualPalette';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { GameEvents, ProjectileEntity, TurretPodEntity } from '../core/types';
@@ -502,6 +503,7 @@ test('Rule 5 & Deliverable (d) — <= 2 HP Canvas2D draw layering, <= 0.45 conti
     arc() {},
     ellipse() {},
     arcTo() {},
+    roundRect() {},
     bezierCurveTo() {},
     quadraticCurveTo() {},
     rect() {},
@@ -632,13 +634,12 @@ test('Rule 5 & Deliverable (d) — <= 2 HP Canvas2D draw layering, <= 0.45 conti
     assert.ok(op.alpha <= 0.45 + 1e-6, `Ascensión Carmesí alpha ${op.alpha} exceeded 0.45 cap`);
   }
 
-  const slagZoneOps = preTelegraphOps.filter(
-    (o) => (o.op === 'fill' && o.fill === '#7c2d12') || (o.op === 'stroke' && o.stroke === '#f97316'),
-  );
-  assert.ok(slagZoneOps.length > 0, 'Expected slag/fire zone draw ops strictly before telegraphs');
-  for (const op of slagZoneOps) {
-    assert.ok(op.alpha <= 0.45 + 1e-6, `Slag zone alpha ${op.alpha} exceeded 0.45 cap`);
-  }
+  // The burnt ground is the area; the tongues of fire on it are small shapes, and they too stay under the telegraphs
+  const isTongue = (o: { op: string; fill?: string }): boolean => o.op === 'fill' && o.fill === PROP_GLOW_HEX.flame;
+  const firstTongue = preTelegraphOps.findIndex(isTongue);
+  assert.ok(firstTongue > 0, 'Expected slag/fire zone draw ops strictly before telegraphs');
+  const burnt = preTelegraphOps[firstTongue - 1];
+  assert.ok(burnt.op === 'fill' && burnt.alpha <= 0.45 + 1e-6, `Burnt ground alpha ${burnt.alpha} exceeded 0.45 cap`);
 
   // Verify heavy enemy plasma bolt (#f43f5e fill) also renders strictly AFTER all pre-telegraph synergy VFX
   const lastHeavyBoltIdx = ops.reduce(

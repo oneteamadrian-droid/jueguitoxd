@@ -368,6 +368,7 @@ function recordingContext(): { ctx: CanvasRenderingContext2D; arcs: Array<{ x: n
     get: (target, key) => {
       if (key === 'arc') return (x: number, y: number) => { arcs.push({ x, y }); };
       if (key === 'drawImage') return (image: unknown) => { images.push(image); };
+      if (key === 'createImageData') return (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) });
       if (key in target) return target[key];
       return () => gradient;
     },
