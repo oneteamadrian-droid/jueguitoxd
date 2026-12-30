@@ -12,9 +12,11 @@ import {
   type WorldRegionRuntimeState,
   type WorldSectorIR,
 } from '../../core/worldRegion/worldRegionTypes';
+import { REGION_YARDS } from '../../data/regionYards';
 import { ACT1_LAMP_HOT_HEX, ELEMENTAL_LIGHT_HEX, getPalette } from '../../data/visualPalette';
 import { getRegionCoverHp, getRegionSecretWallHits, getSectorSecretId } from '../../systems/worldRegionCollision';
 import { drawWorldRegionContactAO, drawWorldRegionDarkTile } from '../depth/hubAndRegionDeferredOverhaul';
+import { paintYard } from '../regionArt/yardBake';
 
 const EMPTY_NUMBERS: readonly number[] = [];
 
@@ -108,8 +110,9 @@ export function buildWorldRegionCacheKeyForSector(
     rows: sector.rows,
     tileSize: sector.tileSize,
     paletteKey: resolveWorldRegionPaletteKey(palette),
-    brokenCovers: state.brokenCoverBySector[sector.id] ?? EMPTY_NUMBERS,
-    crackedCovers: state.crackedCoverBySector[sector.id] ?? EMPTY_NUMBERS,
+    // The cover of a yard stands in the depth queue: breaking it does not touch the ground.
+    brokenCovers: (!REGION_YARDS[sector.id] && state.brokenCoverBySector[sector.id]) || EMPTY_NUMBERS,
+    crackedCovers: (!REGION_YARDS[sector.id] && state.crackedCoverBySector[sector.id]) || EMPTY_NUMBERS,
     openedSecrets: state.openedSecretCellsBySector?.[sector.id] ?? EMPTY_NUMBERS,
     secretWallHits: state.secretWallHitsBySector?.[sector.id],
     secretDiscovered: Boolean(state.discoveredSecrets?.includes(secretId)),
@@ -189,7 +192,9 @@ export function getOrBakeWorldRegionSector(
   const bakeCtx = canvas.getContext('2d');
   if (!bakeCtx) return null;
 
-  drawWorldRegionStaticTilesDirect(bakeCtx, sector, state, palette, 0);
+  const yard = REGION_YARDS[sector.id];
+  if (yard) paintYard(bakeCtx, sector, yard, 'color');
+  else drawWorldRegionStaticTilesDirect(bakeCtx, sector, state, palette, 0);
   const { emberCells, waterCells } = collectAnimatedSurfaceCells(sector, state);
   cachedEntry = { key, canvas, width, height, emberCells, waterCells };
   totalBakeCount += 1;

@@ -201,6 +201,10 @@ export interface WorldRegionRuntimeState {
   clearedZoneIds: string[];
   triggeredZoneIds: string[];
   activeEncounterZoneId: string | null;
+  /** Breath left before the next fight of the same room. */
+  nextFightDelaySec?: number;
+  /** Left end of each wagon and the stop it goes to, in px (`regionWagon.ts`). */
+  wagonBySector?: Record<string, { x: number; target: number }>;
   unlockedShortcuts: string[];
   usedInteractableIds: string[];
   gateTransition: SectorGateTransitionState | null;
@@ -262,6 +266,8 @@ export interface NetWorldRegionSnapshot {
   gateId?: string;
   gateCountdownSec?: number;
   gateInsideSlots?: number[];
+  /** Wagon of the sector: left end and the stop it goes to. */
+  wagon?: [number, number];
 }
 
 /** Read-only backend-agnostic visual state exposed by `IGameRenderer.getWorldRegionVisualState?()`. */

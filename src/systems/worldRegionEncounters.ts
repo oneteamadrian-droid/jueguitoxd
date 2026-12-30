@@ -53,6 +53,7 @@ import {
   getSectorSpawnProfileForOwner,
 } from './frontStateSystem';
 import { assignRoomMareaRanks } from './mareaMorale';
+import { collectRoomFightSpawns, findPendingRoomFight, isWholeRoomZone, settleRoomFight } from './regionRoomFight';
 import { grantRelic } from './RelicSystem';
 import { stackExtraEliteAffixes } from './riftPressureRuntime';
 import { markSquadBreachOnStageRoomCleared } from './squadAllySystem';
@@ -139,6 +140,8 @@ export function tickWorldRegionEncounterWaves(
   }
   waves.spawnCooldownSec = ROLLING_WAVE_COOLDOWN_SEC;
 
+  const zone = sector.encounterZones.find((z) => z.zoneId === state.activeEncounterZoneId);
+  if (zone && isWholeRoomZone(world, state.regionId, sector, zone)) world.room.enemySpawns = collectRoomFightSpawns(world, sector, state);
   spawnAdditionalUnits(world, sector, waves.compositionId, spawnNow, waves.isElite);
   assignRoomMareaRanks(world, { isEliteEncounter: waves.isElite });
   if (waves.remainingWaveSizes.length === 0) {
@@ -156,7 +159,18 @@ export function triggerRegionEncounterZone(
   state.triggeredZoneIds.push(zone.zoneId);
   state.activeEncounterZoneId = zone.zoneId;
   state.activeEncounterWaves = null;
-  world.room.enemySpawns = collectWalkableZoneSpawns(sector, state, zone);
+  const wholeRoom = isWholeRoomZone(world, state.regionId, sector, zone);
+  world.room.enemySpawns = wholeRoom ? collectRoomFightSpawns(world, sector, state) : collectWalkableZoneSpawns(sector, state, zone);
+  spawnZoneSquad(world, sector, state, zone);
+  if (wholeRoom && state.activeEncounterZoneId === zone.zoneId) settleRoomFight(world, sector, state);
+}
+
+function spawnZoneSquad(
+  world: World,
+  sector: WorldSectorIR,
+  state: WorldRegionRuntimeState,
+  zone: EncounterZoneEntityIR,
+): void {
   world.room.isEliteRoom = zone.isElite;
   world.room.exitGate.unlocked = false;
 
@@ -326,7 +340,8 @@ export function resolveRegionEncounterCleared(
     updateCachedWorldSaveV2(syncWorldSaveFromLiveWorld(world, getCachedWorldSaveV2()));
     world.spawnFloatingText(lead.x, lead.y - 54, '♛ SAGRARIO VOLTAICO CONQUISTADO · ASCENSOR V1 ABIERTO', '#38bdf8', 'callout', 1.3);
   } else {
-    world.spawnFloatingText(lead.x, lead.y - 44, '✓ SECTOR DESPEJADO', '#34d399', 'callout', 1.18);
+    const more = findPendingRoomFight(world, sector, state) !== null;
+    world.spawnFloatingText(lead.x, lead.y - 44, more ? 'VIENEN MÁS' : '✓ SECTOR DESPEJADO', more ? '#f97316' : '#34d399', 'callout', 1.18);
   }
 
   world.bus.emit('roomCleared', {

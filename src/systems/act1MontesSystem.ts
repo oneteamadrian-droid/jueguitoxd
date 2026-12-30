@@ -145,7 +145,8 @@ export function isCentinelaInDefeatThreshold(world: World, boss?: EnemyEntity | 
 
 export function isCentinelaThresholdGraceActive(world: World, boss: EnemyEntity): boolean {
   const th = world.runtime.act1Montes?.defeatThreshold;
-  return Boolean(th && th.bossId === boss.id && th.graceRemainingSec > 0);
+  // Nothing decides for the player while the key to relieve is held: gear also strikes on its own.
+  return Boolean(th && th.bossId === boss.id && (th.graceRemainingSec > 0 || th.reliefHoldSec > 0));
 }
 
 function emitExchangeBeat(world: World, st: Act1MontesRuntimeState, beat: MontesDialogueBeat): void {

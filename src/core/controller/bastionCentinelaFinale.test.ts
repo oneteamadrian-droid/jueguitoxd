@@ -8,6 +8,7 @@ import { ACT1_MONTES_RULES } from '../../data/act1CentinelaData';
 import { EventBus } from '../../engine/EventBus';
 import { InputManager } from '../../engine/InputManager';
 import { getActiveWorldRegion } from '../../systems/worldRegionRuntime';
+import { areRegionDoorsHeld } from '../../systems/regionRoomFight';
 import type { GameController } from '../GameController';
 import { RunStateMachine } from '../RunStateMachine';
 import { World } from '../World';
@@ -126,6 +127,16 @@ function pressE(rig: Rig, nodeId: string): boolean {
   return interactWorldRegionInController(rig.ctrl, rig.state);
 }
 
+/** The doors only open once the fight of the room is won. */
+function winRoom(rig: Rig): void {
+  tick(rig, DT);
+  for (let i = 0; i < 400 && areRegionDoorsHeld(rig.world); i++) {
+    for (const e of [...rig.world.enemies]) if (!e.dying) { e.shield = 0; rig.world.damageEnemy(e, 99999, 1, 0, false); }
+    tick(rig, 0.1);
+  }
+  assert.equal(areRegionDoorsHeld(rig.world), false, `${sectorOf(rig).id} never opens`);
+}
+
 /** Launches Act 1 and crosses real gates (shortest open path) until `target`. */
 function travelTo(rig: Rig, target: string): void {
   const region = getActiveWorldRegion(rig.world)!.region;
@@ -145,6 +156,7 @@ function travelTo(rig: Rig, target: string): void {
   }
   assert.ok(path.length > 1 || from === target, `no open path to ${target}`);
   for (const next of path.slice(1)) {
+    winRoom(rig);
     const gate = sectorOf(rig).gates.find((g) => g.targetSectorId === next && !g.lockKey)!;
     place(rig, gate.x + gate.width * 0.5, gate.y + gate.height * 0.5);
     tick(rig, DT);

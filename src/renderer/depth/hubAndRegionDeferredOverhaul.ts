@@ -6,6 +6,8 @@
  *   both City Hub stations/portals/lamps and LDtk cover/wall/conduit/hazard/gate tiles
  * - Zero-allocation Hub dynamic light pool injector so deferred lighting works from second 1.
  */
+import { REGION_YARDS } from '../../data/regionYards';
+import { getYardNormals } from '../regionArt/yardBake';
 import type { BiomePalette } from '../../core/config';
 import { getCityHubState, type CityHubState } from '../../core/hub/cityHubState';
 import type { World } from '../../core/World';
@@ -20,13 +22,12 @@ import { getCampaignActById } from '../../data/campaignActs';
 import { ORDER_9_NODE_ID } from '../../data/act1CentinelaData';
 import { LOCKER_ACCENT_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
 import { getRegionCoverHp } from '../../systems/worldRegionCollision';
-import { getActiveWorldRegion, isRegionGateUnlocked } from '../../systems/worldRegionRuntime';
+import { getActiveWorldRegion } from '../../systems/worldRegionRuntime';
 import { drawOrder9PlaqueEmissive } from '../layers/order9PlaqueLayer';
 import { MAX_DYNAMIC_LIGHTS, type PooledDynamicLightBuffer } from '../layers/lightingLayer';
 import type { DynamicLightCategory } from '../rendererContract';
 import { drawMultiBandRectAO } from './allBiomesMaterialBake';
 import { DEPTH_25D, hashUnitFloat, hashVisual32 } from './depth25DMetrics';
-import { isStoryOwnedNode } from '../../systems/story/storyBeatDriver';
 
 const NORMAL_NEUTRAL = 'rgb(128, 128, 255)';
 const NORMAL_SOUTH = 'rgb(128, 230, 165)';
@@ -314,6 +315,9 @@ export function renderWorldRegionNormalPass(ctx: CanvasRenderingContext2D, world
   const active = getActiveWorldRegion(world);
   if (!active) return false;
   const { sector, state } = active;
+  const yard = REGION_YARDS[sector.id];
+  const yardNormals = yard && getYardNormals(sector, yard);
+  if (yardNormals) { ctx.drawImage(yardNormals, 0, 0); return true; }
   const ts = sector.tileSize;
   const key = `${sector.id}:${sector.cols}x${sector.rows}:${ts}`;
 
@@ -401,7 +405,7 @@ export function renderHubEmissivePass(ctx: CanvasRenderingContext2D, world: Worl
   return true;
 }
 
-/** Renders LDtk voltaic/phase conduits, ember tiles, sector gates, switches, interactables & torches into Emissive Buffer. */
+/** Renders LDtk voltaic/phase conduits, ember tiles & the engraved plate into Emissive Buffer. */
 export function renderWorldRegionEmissivePass(ctx: CanvasRenderingContext2D, world: World, timeSec: number): boolean {
   const active = getActiveWorldRegion(world);
   if (!active) return false;
@@ -425,32 +429,14 @@ export function renderWorldRegionEmissivePass(ctx: CanvasRenderingContext2D, wor
         ctx.fillStyle = '#e0f2fe'; ctx.globalAlpha = 0.8; ctx.fillRect(x + 14, y + ts * 0.5 - 1.5, ts - 28, 3);
       } else if (cell === REGION_CELL.PHASE_GATE) {
         ctx.fillStyle = '#a855f7'; ctx.globalAlpha = 0.88; ctx.fillRect(x + 6, y + 6, 10, 10); ctx.fillRect(x + ts - 16, y + ts - 16, 10, 10);
-      } else if (cell === REGION_CELL.COVER && getRegionCoverHp(sector, state, col, row) === 1) {
+      } else if (cell === REGION_CELL.COVER && !REGION_YARDS[sector.id] && getRegionCoverHp(sector, state, col, row) === 1) {
         ctx.fillStyle = '#fb923c'; ctx.globalAlpha = 0.75; ctx.fillRect(x + 18, y + 18, ts - 36, 4);
       }
     }
   }
-  for (let i = 0; i < sector.gates.length; i++) {
-    const g = sector.gates[i]; const open = isRegionGateUnlocked(state, g.lockKey);
-    ctx.fillStyle = open ? '#38bdf8' : '#ef4444'; ctx.globalAlpha = open ? 0.78 * pulse : 0.65;
-    ctx.fillRect(g.x + 3, g.y + 3, Math.max(4, g.width - 6), Math.max(4, g.height - 6));
-  }
-  for (let i = 0; i < sector.switches.length; i++) {
-    const sw = sector.switches[i];
-    ctx.fillStyle = state.unlockedShortcuts.includes(sw.unlocksGateKey) ? '#34d399' : '#fbbf24'; ctx.globalAlpha = 0.85;
-    ctx.beginPath(); ctx.arc(sw.x, sw.y, 10, 0, Math.PI * 2); ctx.fill();
-  }
-  for (let i = 0; i < sector.interactables.length; i++) {
-    const n = sector.interactables[i];
-    if (n.nodeId === ORDER_9_NODE_ID) { drawOrder9PlaqueEmissive(ctx, n); continue; }
-    if (isStoryOwnedNode(world, n.nodeId)) continue;
-    ctx.fillStyle = n.nodeKind === 'camp_forge' ? '#fb923c' : n.nodeKind === 'reactive_event' ? '#c084fc' : '#38bdf8'; ctx.globalAlpha = 0.82;
-    ctx.beginPath(); ctx.arc(n.x, n.y, Math.max(10, n.radius * 0.45), 0, Math.PI * 2); ctx.fill();
-  }
-  for (let i = 0; i < sector.lights.length; i++) {
-    const l = sector.lights[i];
-    ctx.fillStyle = l.color; ctx.globalAlpha = 0.92; ctx.beginPath(); ctx.arc(l.x, l.y, 7.5, 0, Math.PI * 2); ctx.fill();
-  }
+  // Doors, levers, lamps and objects bring their own light from their pictures
+  const plate = sector.interactables.find((n) => n.nodeId === ORDER_9_NODE_ID);
+  if (plate) drawOrder9PlaqueEmissive(ctx, plate);
   ctx.restore();
   return true;
 }
