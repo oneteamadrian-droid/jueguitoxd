@@ -180,5 +180,5 @@ test('floor decoration is copied once under its own voice', () => {
     if (before) Object.defineProperty(globalThis, 'document', before);
     else Reflect.deleteProperty(globalThis, 'document');
   }
-  assert.ok(FLOOR_DECOR_ALPHA < 0.7);
+  assert.equal(FLOOR_DECOR_ALPHA, 1);
 });

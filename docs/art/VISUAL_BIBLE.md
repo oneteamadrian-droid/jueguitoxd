@@ -72,7 +72,7 @@ Flat light, mean L of the body in `idle`, measured with the sheet.
 - Noise and allies keep 8 L or more between them, and so do hero and Names. Hero and allies touch: contour, crest and shape separate them.
 - **Hero.** Armour colours run from L 17 to L 66. `withLightness` lifts the big plates to L 72 whatever the player picks; the second row of plates and the cloth keep the picked colour. The light contour is fixed.
 - **Hybrid light.** The deferred filter has a soft shoulder above 0.55, so light bodies keep their plates next to a lamp. A combat mask tells it who is who: the hero and the squad have a ceiling of light, enemies have a floor and a thin contour, and glow is taken away over bodies and threats. The numbers are in `src/data/combatReadability.ts`.
-- **Floor decoration.** Grates, cables, stains and pools are drawn at `FLOOR_DECOR_ALPHA` (0.55). Obstacles, pickups, hazards and things the player can use are not.
+- **Floor decoration.** Grates, cables, stains and pools are drawn at `FLOOR_DECOR_ALPHA` (1: the owner wants the rooms at full detail). Keep threats readable with their own rims and layers, never by fading the room.
 - **Outline.** The outer contour is a rim of at least 1.5 drawing px (about 1.2 world px after the shared scale), 25 L or more above the floor. Ink stays for inner lines.
 - **Threat.** `PLAYER_THREAT_HEX` is only L 56. In greyscale the warning needs its light edge: `DANGER_ROLE_HEX`, L 96.
 - **Hit flash.** White for 60 ms (`FEEL.hitFlash.enemySolidWhiteSec`) is the only time a body may leave its band.
