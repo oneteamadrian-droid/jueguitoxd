@@ -110,7 +110,11 @@ function refreshMarkers(d: DriverState, ctx: StoryBeatContext, open: readonly St
   const trail = planTrailSpot(ctx.world.runtime.worldRegion!.regionId, sector) ?? planRoutePiece(sector);
   d.markers = [];
   for (const { beat, ...m } of wanted) {
-    const spot = d.spots.get(keyOf(m)) ?? beat.at?.exact?.(sector) ?? placeStoryMarker(sector, beat.at, trail ? [trail, ...d.spots.values()] : [...d.spots.values()], owned);
+    const thing = beat.at?.exact?.(sector);
+    // Of several answers about one thing, the first goes on it and the rest around.
+    const beside = thing ? { fx: thing.x / sector.widthPx, fy: thing.y / sector.heightPx } : beat.at;
+    const spot = d.spots.get(keyOf(m)) ?? (thing && ![...d.spots.values()].some((t) => t.x === thing.x && t.y === thing.y) ? thing : null) ??
+      placeStoryMarker(sector, beside, trail ? [trail, ...d.spots.values()] : [...d.spots.values()], owned);
     if (!spot) continue;
     d.spots.set(keyOf(m), spot);
     d.markers.push({ ...m, x: spot.x, y: spot.y });

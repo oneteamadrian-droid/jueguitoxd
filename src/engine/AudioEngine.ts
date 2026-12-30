@@ -65,6 +65,8 @@ import {
   playEchoReviveSnapSfx,
   playEchoWaverOnsetSfx,
 } from './audio/sfxEchoNames';
+import { playDialCue, playRadioSetEnd, RadioStatic, type RadioSetEnd } from './audio/sfxRadioDial';
+import type { DialCue } from '../systems/radioDial';
 import { playPageTurnSfx, playPencilStrokeSfx } from './audio/sfxNotebook';
 import { playCorpseCutSfx, playCorpseKnockSfx, playJoinedVoicesSfx, playLevantadoKnockSfx, SECOND_KNOCK_MS } from './audio/sfxCorpses';
 import {
@@ -108,6 +110,8 @@ export type { MusicMode, AudioMusicState, AudioActId, BreathCueKind, DoorAmbienc
  * - Positional stereo panning + rate-limited physical Foley + cyclic multi-layered weapon/enemy SFX
  */
 export class AudioEngine extends AudioEngineCore {
+  private readonly radioStatic = new RadioStatic();
+
   public playFlickShot(): void {
     const pitch = this.nextPlayerPitch();
     this.withBus('player', 'player_shot', () => playFlickShotSfx(this.bus, this.shotVariationIdx % 3), pitch);
@@ -272,6 +276,14 @@ export class AudioEngine extends AudioEngineCore {
     for (const step of buildRadioKnockSteps(mode)) {
       this.scheduleRadioStep(step.atMs, () => this.withBus('player', 'player_radio', () => step.play(this.bus)));
     }
+  }
+  /** The radio of Tres while it is up (`systems/radioDial.ts`). */
+  public playRadioDial(cues: readonly DialCue[]): void {
+    this.withBus('player', 'player_dial', () => cues.forEach((cue) => playDialCue(this.bus, cue)));
+  }
+  public setRadioStatic(level: number): void { this.withBus('player', null, () => this.radioStatic.set(this.bus, level)); }
+  public playRadioSet(end: RadioSetEnd, worldX: number): void {
+    this.atWorldX(worldX, () => this.withBus('ambient', 'radio_set', () => playRadioSetEnd(this.bus, end)));
   }
   public playAmmoDryClick(): void { this.withBus('player', 'ammo_dry', () => playAmmoDryClickSfx(this.bus)); }
   public playChaliceDryClick(): void { this.withBus('danger', 'danger_chalice', () => playChaliceDryClickSfx(this.bus)); }

@@ -182,7 +182,7 @@ function playRadioBreath(bus: AudioBusContext, params: RadioBreathStepParams): v
  * (F1 & F2, Q 3.5–6, gain-normalized) + gated voice-grit noise -> click-free ADSR ->
  * WaveShaper soft-clip -> 350–2800 Hz military radio passband -> existing radio bus.
  */
-function playRadioSyllable(bus: AudioBusContext, params: RadioVoiceSyllableParams): void {
+export function playRadioSyllable(bus: AudioBusContext, params: RadioVoiceSyllableParams): void {
   const { ctx, sfxGain, noiseBuffer, muted, registerVoice } = bus;
   if (muted || !ctx || !sfxGain || ctx.state !== 'running') return;
   const now = ctx.currentTime;

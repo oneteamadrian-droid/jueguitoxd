@@ -320,6 +320,10 @@ export const isLivingVoice = (v: RadioVoice): v is LivingVoice => v.kind === 'li
 /** Words that belong to no voice in particular. */
 export const RADIO_TEXTS = {
   unnamed: 'SIN NOMBRE',
+  /** Somebody who already said everything there was to say. */
+  breathing: '(Ya no habla. Respira.)',
+  /** Act 3: the answer comes before the question. */
+  knocksFirst: '(Dos golpes. Tú todavía no habías llamado.)',
   openCarrier: '(Nadie. Un aparato encendido que no aprieta nadie.)',
   silenced: 'La radio se calla. Quien hablaba, no se sabe.',
   trap: 'La voz se corta a media palabra. En el suelo, algo se mueve.',

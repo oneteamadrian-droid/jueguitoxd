@@ -12,8 +12,16 @@ export const DIAL_RULES = {
   hearClarity: 0.55,
   /** Seconds after letting go in which two knocks still go to the voice that was tuned. */
   answerSec: 6,
-  /** Seconds the needle and the last words stay after letting go. */
+  /** The needle comes up and goes down in this long. */
+  raiseSec: 0.12,
   fadeSec: 0.35,
+  /** Two voices behind the same door are this far apart on the dial, each to its side. */
+  sameDoorRad: 0.34,
+  /** The living take this long to answer. The dead do not. */
+  replySec: 1.1,
+  /** The trace on the ring: samples kept and samples per second. */
+  traceSize: 96,
+  traceHz: 32,
 } as const;
 
 export const BREATH_RULES = {

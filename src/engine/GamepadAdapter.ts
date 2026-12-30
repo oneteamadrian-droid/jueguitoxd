@@ -78,6 +78,7 @@ export class GamepadAdapter {
     if (edge(14)) actions.cycleWeapon(-1);
     if (edge(15)) actions.cycleWeapon(1);
     if (edge(8)) actions.radioKnock?.();
+    if (pressed(8) || this.prev[8]) input.setVirtualRadio(pressed(8));
     if (edge(9)) actions.togglePause();
     this.prev = pad.buttons.map((b) => b.pressed);
     return true;
@@ -87,6 +88,10 @@ export class GamepadAdapter {
     if (this.prev[3]) {
       input.setVirtualInteract(false);
       this.prev[3] = false;
+    }
+    if (this.prev[8]) {
+      input.setVirtualRadio(false);
+      this.prev[8] = false;
     }
     if (!this.driving) return;
     this.driving = false;

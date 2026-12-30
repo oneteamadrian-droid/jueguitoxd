@@ -12,6 +12,7 @@ import { syncLiveBossSpawnSpectacle } from './controllerSpectacleBridge';
 import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controllerModals';
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import { radioOnDefeat } from './controllerRadioComms';
+import { stepRadioDialInput, syncRadioStatic } from './controllerRadioDial';
 import { followAmarraVisitor } from './controllerAmarraBridge';
 import { getActiveSceneCameraFrame, isBlockingSceneActive, isSceneActive, tickSceneForPhase } from './controllerScenes';
 import { stepBastionDoorListen, stepWorldRegionInController } from './controllerWorldRegion';
@@ -112,6 +113,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
   state.session.runSeconds += fixedDt;
   tickDecisionModalVote(ctrl, state, fixedDt);
   ctrl.input.tickBuffers(fixedDt);
+  stepRadioDialInput(ctrl, state, fixedDt);
   runSquadSystems(ctrl, state, fixedDt);
 
   const livingBoss = ctrl.world.getLivingBoss();
@@ -299,6 +301,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
   }
   syncAdaptiveAudioScene(ctrl, realDt);
   syncTruceAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
+  syncRadioStatic(ctrl);
   syncMareaBreathAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing' && !isSceneActive(ctrl.world));
 
   if (phase === 'title') {

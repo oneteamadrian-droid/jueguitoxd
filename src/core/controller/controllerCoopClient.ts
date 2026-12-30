@@ -27,6 +27,7 @@ import { receiveRadioFx } from './controllerRadioComms';
 import { enterCityHubInWorld } from '../hub/cityHubSimulation';
 import type { StageGraph } from '../expedition/stageGraphGenerator';
 import { pollGamepad, syncSoundtrack } from './controllerFeedback';
+import { stepRadioDialInput } from './controllerRadioDial';
 import {
   blurActiveElement,
   CLIENT_INPUT_EVERY_TICKS,
@@ -440,7 +441,10 @@ export function clientFixedUpdate(ctrl: GameController, state: ControllerState, 
   const phase = ctrl.fsm.phase;
   if (phase === 'playing' || phase === 'hub') {
     pollGamepad(ctrl, state);
-    if (phase === 'playing') state.session.runSeconds += dt;
+    if (phase === 'playing') {
+      state.session.runSeconds += dt;
+      stepRadioDialInput(ctrl, state, dt);
+    }
   }
   if ((phase === 'playing' || phase === 'hub') && state.clientTick % CLIENT_INPUT_EVERY_TICKS === 0) {
     sendCoopClientInput(ctrl, state, dt);
