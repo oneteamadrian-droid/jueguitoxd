@@ -110,7 +110,7 @@ test('a stray shot in a fight never kills them; one in a quiet room does', () =>
 });
 
 test('the flashlight fails once in its room, warns first, and a fight brings it back', () => {
-  for (const beat of FLASHLIGHT_BEATS) assert.ok(REGIONS.some((id) => getWorldRegionById(id)!.sectorById[beat.sectorId]), beat.sectorId);
+  for (const beat of FLASHLIGHT_BEATS) assert.ok([...REGIONS, 'interlude_pozo'].some((id) => getWorldRegionById(id)!.sectorById[beat.sectorId]), beat.sectorId);
   const beat = FLASHLIGHT_BEATS.find((b) => b.sectorId === 'sunken_aqueduct')!;
   assert.equal(flashlightPowerAt(beat, FLASHLIGHT_WARNING_SEC + 1, false), 0);
   const world = new World(new EventBus<GameEvents>(2), 'LINTERNA');

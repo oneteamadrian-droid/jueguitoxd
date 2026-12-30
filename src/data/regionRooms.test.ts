@@ -7,7 +7,7 @@ import { parseBreach, type RegionTheme, type TileKind } from './regionThemes';
 import { ARENA_LOOKS } from './arenaLooks';
 import { isInBreach, resolveRoomLook } from '../renderer/regionArt/roomLook';
 
-const SECTORS = ['bastionAct1', 'crucible_region_1', 'voltaic_sanctum_2', 'cenizasAct4', 'tronoAct5'].flatMap((id) => getBaseWorldRegionById(id)?.sectors ?? []);
+const SECTORS = ['bastionAct1', 'crucible_region_1', 'voltaic_sanctum_2', 'cenizasAct4', 'tronoAct5', 'interlude_diques', 'interlude_cal', 'interlude_pozo'].flatMap((id) => getBaseWorldRegionById(id)?.sectors ?? []);
 const HOMELY: ReadonlySet<TileKind> = new Set(['plank', 'cobble', 'brick', 'parquet', 'deck']);
 /** Rooms that are not a home and still have wood or brick, and who brought it. */
 const REASONS: Readonly<Record<string, string>> = {
@@ -17,7 +17,7 @@ const tilesOf = (t: RegionTheme): readonly TileKind[] => [t.ground, t.path, ...t
 const isHome = (t: RegionTheme): boolean => t.cover === 'home' || t.cover === 'table';
 
 test('wood, cobble and brick only appear in homes or with a written reason', () => {
-  assert.equal(SECTORS.length, 41);
+  assert.equal(SECTORS.length, 56);
   for (const s of SECTORS) {
     assert.ok(hasOwnRoomLook(s.id), s.id);
     const look = getRoomLook(s.id);

@@ -3,6 +3,8 @@
  * historia"). It does not spread by touch and it does not think: it records the same operation again, over whoever is
  * near, and each copy is worse than the last.
  */
+import { INTERLUDE_REFUGES, type InterludeRegionId } from './interludes';
+
 export const INFECTION_PHASES = ['reciente', 'mal_montado', 'fundido', 'monton'] as const;
 export type InfectionPhase = 1 | 2 | 3 | 4;
 
@@ -21,12 +23,16 @@ export interface RegionInfection {
   readonly riftShare: number;
 }
 
-export const REGION_INFECTION: Readonly<Record<'bastionAct1' | 'crucible_region_1' | 'voltaic_sanctum_2' | 'cenizasAct4' | 'tronoAct5', RegionInfection>> = {
+export const REGION_INFECTION: Readonly<Record<'bastionAct1' | 'crucible_region_1' | 'voltaic_sanctum_2' | 'cenizasAct4' | 'tronoAct5' | InterludeRegionId, RegionInfection>> = {
   bastionAct1: { phase: 1, aheadShare: 0.2, riftShare: 0 },
   crucible_region_1: { phase: 2, aheadShare: 0.25, riftShare: 0.5 },
   voltaic_sanctum_2: { phase: 3, aheadShare: 0, riftShare: 0.65 },
   cenizasAct4: { phase: 4, aheadShare: 0, riftShare: 0.85 },
   tronoAct5: { phase: 4, aheadShare: 0, riftShare: 1 },
+  // Between acts, each as far along as the road that leads to it.
+  interlude_diques: { phase: 2, aheadShare: 0.5, riftShare: 0.6 },
+  interlude_cal: { phase: 3, aheadShare: 0.25, riftShare: 0.75 },
+  interlude_pozo: { phase: 4, aheadShare: 0, riftShare: 1 },
 };
 
 const CRUCIBLE_ROOMS: ReadonlySet<string> = new Set([
@@ -40,7 +46,7 @@ const SANCTUM_ROOMS: ReadonlySet<string> = new Set([
 /** Refuges of the five acts. Nothing shows in them and nobody gets up. */
 export const CLEAN_ROOMS: ReadonlySet<string> = new Set([
   'bastion_r1_casamata_sur', 'bastion_r2_puesto_relevo', 'outpost_gate', 'crucible_sanctum', 'sanctum_threshold',
-  'cenizas_r1_tercer_poste', 'cenizas_r2_puesto_lluvia', 'trono_r1_antesala',
+  'cenizas_r1_tercer_poste', 'cenizas_r2_puesto_lluvia', 'trono_r1_antesala', ...INTERLUDE_REFUGES,
 ]);
 
 /** Rule of the act a room belongs to, or null outside the campaign and in its refuges. */
@@ -49,6 +55,9 @@ export function getInfectionRule(sectorId: string): RegionInfection | null {
   if (sectorId.startsWith('bastion_')) return REGION_INFECTION.bastionAct1;
   if (sectorId.startsWith('cenizas_')) return REGION_INFECTION.cenizasAct4;
   if (sectorId.startsWith('trono_')) return REGION_INFECTION.tronoAct5;
+  if (sectorId.startsWith('diques_')) return REGION_INFECTION.interlude_diques;
+  if (sectorId.startsWith('cal_')) return REGION_INFECTION.interlude_cal;
+  if (sectorId.startsWith('pozo_')) return REGION_INFECTION.interlude_pozo;
   if (CRUCIBLE_ROOMS.has(sectorId)) return REGION_INFECTION.crucible_region_1;
   return SANCTUM_ROOMS.has(sectorId) ? REGION_INFECTION.voltaic_sanctum_2 : null;
 }

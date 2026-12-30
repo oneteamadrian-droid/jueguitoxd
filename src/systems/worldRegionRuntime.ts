@@ -57,6 +57,7 @@ import {
 import { BASTION_REGION_ID } from './frontStateSystem';
 import { inferSectorGateEdge, type CardinalEdge } from './atmosphereAndCamera';
 import { activateRegionLayout } from './regionVariation';
+import { isBrineRunning, tickBrineFlight } from './brineFlight';
 import { tickFollower } from './follower';
 import { dressClimaxRoom, escapeFlight, findEntryGate, isClimaxPending, isFlightOn, tickRoomClimax } from './roomClimax';
 import { resetSectorVoltaicTransientState } from './voltaicTerrainSystem';
@@ -309,6 +310,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   returnStrayEnemies(world, sector, state, dt);
   tickRoomClimax(world, sector, state, dt);
   tickFollower(world, sector, state, dt);
+  tickBrineFlight(world, sector, state, dt);
   holdCentinelaThreshold(world, state);
   let encounterTriggeredZoneId: string | null = null;
   let encounterClearedZoneId: string | null = null;
@@ -332,7 +334,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   let activeGate: SectorGateEntityIR | null = null;
   let activeInsideSlots: number[] = [];
   const fleeing = isFlightOn(world, state, sector);
-  if (alive.length > 0 && (fleeing || !areRegionDoorsHeld(world))) {
+  if (alive.length > 0 && (fleeing || !(areRegionDoorsHeld(world) || isBrineRunning(world)))) {
     const entry = fleeing ? findEntryGate(world, sector) : null;
     for (let g = 0; g < sector.gates.length; g++) {
       const gate = sector.gates[g];

@@ -33,6 +33,7 @@ import {
   evaluateElasticPunchOffset,
   findActiveFramingBoss,
 } from '../../systems/atmosphereAndCamera';
+import { isInterludeRegionId } from '../worldRegion/interludeRegions';
 import { nextLayoutSeedAfterDeath } from '../../systems/regionVariation';
 import { handleIncursionDeath, handleSemiOpenWorldDeath } from '../save/worldSaveStore';
 import {
@@ -154,7 +155,12 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
       }
       const wr = ctrl.world.runtime.worldRegion;
       if (wr?.layoutSeed) wr.layoutSeed = nextLayoutSeedAfterDeath(wr.regionId, wr.layoutSeed);
-      if (deathRes.destination === 'waypoint' && deathRes.waypoint) {
+      if (wr && isInterludeRegionId(wr.regionId)) {
+        // Back to its refuge, with the fights already won behind.
+        const { clearedZoneIds, marks } = wr;
+        ctrl.enterWorldRegion(wr.regionId);
+        Object.assign(ctrl.world.runtime.worldRegion!, { clearedZoneIds, marks, triggeredZoneIds: [...clearedZoneIds] });
+      } else if (deathRes.destination === 'waypoint' && deathRes.waypoint) {
         ctrl.enterWorldRegion(deathRes.waypoint.regionId, deathRes.waypoint.sectorId, deathRes.waypoint.spawnId);
       } else {
         ctrl.returnToCityHub();

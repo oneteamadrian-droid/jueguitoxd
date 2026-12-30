@@ -1,4 +1,5 @@
 /** Paints what follows you (`systems/follower.ts`): your boot prints, and you, without breath, light or name. */
+import type { WeaponId } from '../../core/types';
 import type { World } from '../../core/World';
 import { getFollowerWeapon, isFollowerVisible, type FollowerPrint } from '../../systems/follower';
 import { drawHeroBody } from '../atlas/heroBody';
@@ -25,6 +26,37 @@ function drawPrint(ctx: CanvasRenderingContext2D, p: FollowerPrint): void {
   ctx.restore();
 }
 
+export interface DoubleDraw {
+  readonly x: number;
+  readonly y: number;
+  readonly facing: number;
+  readonly shown: number;
+  readonly walkDistance: number;
+  readonly moving: boolean;
+  readonly striking: boolean;
+  readonly weapon: WeaponId;
+  readonly actor: object;
+}
+
+/** You, with your own armour and weapon, and nobody inside. */
+export function drawDouble(ctx: CanvasRenderingContext2D, world: World, d: DoubleDraw): void {
+  const { radius, classId } = world.player;
+  const look = {
+    appearance: { ...world.appearance, visorColor: BLIND_VISOR_HEX },
+    classId: classId ?? world.rpgProfile.selectedClassId,
+    weapon: d.weapon,
+    dashing: d.striking,
+  };
+  const pose = d.striking ? 'strike' : d.moving ? 'move' : 'idle';
+  const clock = d.moving && !d.striking ? (d.walkDistance / STEP_CYCLE_PX) * 0.5 : 0;
+  ctx.save();
+  ctx.globalAlpha *= d.shown;
+  ctx.translate(d.x, d.y);
+  drawAnchoredShadow(ctx, 0, radius * 0.96, radius * 1.18, radius * 0.46, 0, 0.78);
+  drawHeroBody(ctx, look, { actor: d.actor, state: { pose, clock }, facing: d.facing, radius, x: d.x, y: d.y, scaleX: 1, scaleY: 1 }, false, GLASS);
+  ctx.restore();
+}
+
 export function appendFollowerYSortItems(queue: YSortableItem[], world: World): void {
   const st = world.runtime.follower;
   if (!st || st.sectorId !== world.runtime.worldRegion?.activeSectorId) return;
@@ -33,28 +65,8 @@ export function appendFollowerYSortItems(queue: YSortableItem[], world: World): 
     queue.push({ footY: -1000, subLayer: SORT_SUBLAYER.rubble, stableId: 790, draw: (ctx) => prints.forEach((p) => drawPrint(ctx, p)) });
   }
   if (!isFollowerVisible(st)) return;
-  const me = world.player;
-  const { x, y, shown, facing, dashSec } = st;
+  const { x, y, dashSec } = st;
   const moving = Math.hypot(st.vx, st.vy) > 22;
-  const look = {
-    appearance: { ...world.appearance, visorColor: BLIND_VISOR_HEX },
-    classId: me.classId ?? world.rpgProfile.selectedClassId,
-    weapon: getFollowerWeapon(st, me.activeWeapon),
-    dashing: dashSec > 0,
-  };
-  const pose = dashSec > 0 ? 'strike' : moving ? 'move' : 'idle';
-  const clock = moving && dashSec <= 0 ? (st.walkDistance / STEP_CYCLE_PX) * 0.5 : 0;
-  queue.push({
-    footY: y + me.radius,
-    subLayer: SORT_SUBLAYER.actor,
-    stableId: 791,
-    draw: (ctx) => {
-      ctx.save();
-      ctx.globalAlpha *= shown;
-      ctx.translate(x, y);
-      drawAnchoredShadow(ctx, 0, me.radius * 0.96, me.radius * 1.18, me.radius * 0.46, 0, 0.78);
-      drawHeroBody(ctx, look, { actor: st, state: { pose, clock }, facing, radius: me.radius, x, y, scaleX: 1, scaleY: 1 }, false, GLASS);
-      ctx.restore();
-    },
-  });
+  const double: DoubleDraw = { x, y, facing: st.facing, shown: st.shown, walkDistance: st.walkDistance, actor: st, moving, striking: dashSec > 0, weapon: getFollowerWeapon(st, world.player.activeWeapon) };
+  queue.push({ footY: y + world.player.radius, subLayer: SORT_SUBLAYER.actor, stableId: 791, draw: (ctx) => drawDouble(ctx, world, double) });
 }

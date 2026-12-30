@@ -29,7 +29,11 @@
 - **Hecho, pendiente de que el dueño lo juegue: entrega F (`feat/lo-que-te-sigue`):**
   - Tu ensayo aparece una vez en el Acto 1 y otra en el 2 (`data/follower.ts`, `systems/follower.ts`, `followerLayer.ts`): pasos con retraso, huellas que llegan solas y tu cuerpo, quieto. Solo en solitario; no hace daño y no se le puede matar. Escribe `follower.seen` y `follower.shot`, que el Soberano de Vidrio lee.
   - En los Actos 4 y 5, uno de cada tres Levantados esquiva como tú (`levantadoBehavior.ts`).
-- **Sigue: entrega G, los tres interludios.** El cambio de estilo por ruta queda para cuando las rutas cambien las salas.
+- **Hecho, pendiente de que el dueño lo juegue: entrega G (`feat/tres-interludios`):**
+  - Tres lugares entre actos, 15 salas con cuatro formas (`data/interludes.ts`, `core/worldRegion/interludeRegions.ts`). Se juegan una vez, al salir hacia los Actos 3, 4 y 5, y la salida sigue con lo que llevas. Ninguno termina con un jefe.
+  - **Los Diques:** once nombres, una lavandería al acecho y una huida con el agua detrás y tres compuertas que cerrar (`brineFlight.ts`). **Puerto Cal:** tres noches en la plaza; tu voto decide cómo es la última (`interludeRules.ts`). **Pozo Once:** un descenso sin combates; la gente de las paredes se vuelve cuando no la miras (`pozoWitnesses.ts`).
+  - Escenas en `story/interludeBeats.ts` y textos en `data/interludeScenes.ts`. Las marcas de la salida (`regionMarks`) van en el guardado y en el cooperativo (protocolo `1.6`). Hechos `inter.*`: los leen la antesala y La Mesa, y quien ardió en Puerto Cal ocupa una silla.
+- **Plan de terror militar completo (A a G).** Falta el estilo por ruta, que espera a que las rutas cambien las salas, y los cinco finales (Fase 6), que leerán los hechos `inter.*`.
 - **Hecho, pendiente de que el dueño lo juegue (`feat/biomas-de-verdad`):**
   - **Cada lugar con lo suyo, todo el juego a la vez:** suelos, muros, cobertura, lámparas, puertas y trampas propias en los cinco actos, en las 21 variantes de sala de carrera (`arenaLooks.ts`) y en las salas conectadas (`regionThemes.ts`, `regionRooms.ts`). Reglas y lista de lo que no se puede perder: `docs/art/PLACES.md`.
   - **Amarra es un puerto de barcos tumbados** (`hubGround.ts`, `amarraProps.ts`): sus estaciones, camas y casas son figuras.
@@ -43,6 +47,7 @@
 - **El dueño hace los playtests.** La Fase 6 espera.
 - **En espera:** **Fase 6 — PR 11 (Cinco Finales + Epílogos, test exhaustivo de alcanzabilidad de rutas y Ensayos de la Grieta post-campaña)**.
 - **Sin comprobar jugando:**
+  - La entrega G entera: dificultad de la huida y de las tres noches, sonidos nuevos y los interludios en cooperativo con dos equipos.
   - Dificultad de los jefes de mitad de acto, de la huida y del asedio, y la entrega E en cooperativo.
   - Dificultad de los actos 2 a 5 con Levantados, sonido de las voces juntas y la visita a Amarra en cooperativo.
   - Vagón y combates de sala entera en cooperativo con dos equipos.

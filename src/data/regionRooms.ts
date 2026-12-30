@@ -1,5 +1,5 @@
 /**
- * What each of the 41 rooms is made of, and what other places got into it. The first look of a room is its own; its
+ * What each of the 56 rooms is made of, and what other places got into it. The first look of a room is its own; its
  * other three shapes (`regionLayouts.ts`) each bring a different place in, so the next outing changes more than walls.
  */
 import { floorMark, makeLook, type BreachText, type RoomLook } from './regionThemes';
@@ -55,6 +55,24 @@ const ROOMS: Readonly<Record<string, RoomLook>> = {
   trono_l3_atrio_vacio: makeLook('house', 'cross', { ground: 'parquet', path: 'marble', patches: ['parquet', 'marble'], decor: ['clock', 'portrait', 'clock', 'home_window'], marks: [floorMark('inlay', [13, 9])] }),
   trono_l4_umbral_marga: makeLook('house', 'halves', { ground: 'parquet', path: 'carpet', patches: ['marble', 'parquet'], marks: [floorMark('rug', [7, 6], [6, 4]), floorMark('rug', [19, 6], [6, 4])] }),
   trono_l5_la_mesa: makeLook('house', 'plaza', { path: 'parquet', ground: 'parquet', patches: ['marble', 'marble'], cover: 'table', litter: ['letters', 'plates'], marks: [floorMark('rug', [14, 10], [16, 9])] }),
+  // Los Diques: the sea that was let in on purpose, and what it did to its own side
+  diques_r1_caseta: makeLook('port', 'plaza', { ground: 'concrete', path: 'plate', patches: ['mud', 'seabed'], edge: 'pipes', decor: ['gauge', 'pipe', 'window', 'pipe'], sign: 'COMPUERTAS', marks: [floorMark('drain', [15, 10]), floorMark('ruts', [1, 7], [18, 7])] }),
+  diques_l1_monumento: makeLook('aqueduct', 'nave', { ground: 'ashlar', path: 'marble', patches: ['seabed', 'mud'], litter: ['stones', 'shoes', 'letters', 'reeds'], marks: [floorMark('inlay', [13, 5]), floorMark('footprints', [3, 8], [22, 8])] }),
+  diques_l2_lavanderia: makeLook('hospital', 'bands', { ground: 'tile', path: 'seabed', patches: ['tile', 'mud'], decor: ['pipe', 'window', 'pipe', 'gauge'], litter: ['shoes', 'bandages', 'letters', 'shoes'], pit: 'flood', sign: 'LAVANDERÍA', marks: [floorMark('drain', [12, 8]), floorMark('drain', [6, 12]), floorMark('cables', [2, 2], [21, 4])] }),
+  diques_l3_casco: makeLook('port', 'halves', { patches: ['hull', 'mud'], litter: ['nets', 'scrap', 'shoes', 'belts'], sign: 'S. ELMO', marks: [floorMark('crater', [14, 15]), floorMark('ruts', [4, 2], [4, 16]), floorMark('footprints', [24, 3], [24, 14])] }),
+  diques_l4_compuertas: makeLook('works', 'nave', { ground: 'seabed', path: 'concrete', patches: ['mud', 'seabed'], face: 'ironwall', edge: 'pipes', cover: 'port', decor: ['chain', 'gauge', 'pipe', 'grille'], litter: ['nets', 'stones', 'reeds', 'shoes'], sign: 'N 11', marks: [floorMark('drain', [8, 9]), floorMark('number', [20, 14], undefined, '1'), floorMark('number', [33, 3], undefined, '2'), floorMark('number', [46, 14], undefined, '3')] }),
+  // Puerto Cal: everything that burns was burnt
+  cal_r1_apeadero: makeLook('works', 'plaza', { ground: 'concrete', path: 'tile', patches: ['ash', 'mud'], face: 'concrete', sign: 'PUERTO CAL', litter: ['suitcase', 'letters', 'shoes', 'husks'], marks: [floorMark('rails', [1, 12], [18, 12]), floorMark('rug', [9, 7], [3, 2])] }),
+  cal_l1_calle_mayor: makeLook('civil', 'nave', { ground: 'cobble', path: 'ash', patches: ['ash', 'cobble'], face: 'brick', edge: 'stones', pit: 'trench', decor: ['boards', 'window', 'boards', 'pipe'], sign: 'CALLE MAYOR', marks: [floorMark('crater', [17, 11]), floorMark('crater', [8, 5]), floorMark('rails', [1, 8], [28, 8])] }),
+  cal_l2_cafe: makeLook('civil', 'plaza', { ground: 'tile', path: 'tile', patches: ['ash', 'tile'], decor: ['portrait', 'clock', 'boards', 'window'], litter: ['letters', 'plates', 'rubble'], sign: 'CAFÉ', marks: [floorMark('rows', [4, 3]), floorMark('footprints', [10, 12], [11, 4])] }),
+  cal_l3_casas: makeLook('civil', 'cross', { ground: 'ash', path: 'parquet', patches: ['parquet', 'ash'], decor: ['boards', 'boards', 'home_window', 'boards'], litter: ['rubble', 'plates', 'rubble', 'shoes'], marks: [floorMark('crater', [13, 9]), floorMark('crater', [21, 13]), floorMark('rug', [4, 5], [3, 2])] }),
+  cal_l4_plaza: makeLook('civil', 'ring', { ground: 'cobble', path: 'cobble', patches: ['ash', 'ash'], face: 'brick', edge: 'stones', pit: 'night', decor: ['window', 'boards', 'clock', 'window'], litter: ['rubble', 'shoes', 'letters'], marks: [floorMark('crater', [15, 11]), floorMark('inlay', [15, 5]), floorMark('ruts', [1, 11], [28, 11])] }),
+  // Pozo Once: a mine, then what the mine found, then what was listening
+  pozo_r1_bocamina: makeLook('bastion', 'halves', { ground: 'mud', path: 'concrete', patches: ['ash', 'concrete'], face: 'corrugated', pit: 'night', sign: 'POZO 11', litter: ['tarp', 'shoes', 'scrap', 'rubble'], marks: [floorMark('rails', [1, 9], [18, 6]), floorMark('ruts', [2, 2], [9, 12])] }),
+  pozo_l1_galeria: makeLook('bastion', 'nave', { ground: 'basalt', path: 'mud', patches: ['mud', 'ash'], top: 'basalt', face: 'corrugated', edge: 'stones', pit: 'night', decor: ['pipe', 'junction', 'boards'], litter: ['rubble', 'stones', 'scrap', 'shoes'], marks: [floorMark('rails', [1, 6], [30, 9]), floorMark('cables', [2, 2], [29, 3])] }),
+  pozo_l2_osario: makeLook('ancient', 'bands', { ground: 'ash', path: 'basalt', patches: ['basalt', 'ash'], litter: ['stones', 'shoes', 'stones', 'rubble'], marks: [floorMark('footprints', [2, 9], [17, 15])] }),
+  pozo_l3_cuerdas: makeLook('ancient', 'ring', { path: 'ash', patches: ['ash', 'ash'], marks: [floorMark('cables', [11, 2], [11, 17]), floorMark('crater', [18, 13])] }),
+  pozo_l4_maquina: makeLook('ancient', 'plaza', { ground: 'basalt', path: 'marble', patches: ['basalt', 'ash'], litter: ['stones'], marks: [floorMark('inlay', [14, 9])] }),
   // The way out
   sector_a: makeLook('bastion', 'plaza', { ground: 'mud', path: 'corrugated', patches: ['concrete', 'ash'], pit: 'flood', marks: [floorMark('ruts', [1, 8], [23, 8])] }),
   sector_b: makeLook('foundry', 'halves', { ground: 'concrete', path: 'firebrick', patches: ['mud', 'slag'], marks: [floorMark('crater', [20, 10])] }),
@@ -108,6 +126,24 @@ const BREACHES: Readonly<Record<string, readonly [BreachText, BreachText, Breach
   trono_l3_atrio_vacio: ['ancient:w:40', 'salinar:e:38', 'port:n:34'],
   trono_l4_umbral_marga: ['salinar:w:40', 'ancient:e:40', 'hospital:s:36'],
   trono_l5_la_mesa: ['ancient:n:28', 'vanguard:s:28', 'foundry:n:28'],
+  // The brine carried whole rooms from one side of the line to the other
+  diques_r1_caseta: ['bastion:w:44', 'civil:e:40', 'aqueduct:n:42'],
+  diques_l1_monumento: ['port:s:46', 'bastion:e:42', 'civil:w:36'],
+  diques_l2_lavanderia: ['civil:e:46', 'port:w:46', 'bastion:n:40'],
+  diques_l3_casco: ['hospital:e:44', 'vanguard:w:46', 'aqueduct:s:42'],
+  diques_l4_compuertas: ['aqueduct:e:48', 'vanguard:w:42', 'port:s:46'],
+  // Whoever held the street last left their walls in it
+  cal_r1_apeadero: ['civil:e:46', 'port:w:42', 'bastion:n:42'],
+  cal_l1_calle_mayor: ['bastion:w:46', 'port:e:44', 'hospital:n:40'],
+  cal_l2_cafe: ['bastion:e:42', 'hospital:w:44', 'works:n:38'],
+  cal_l3_casas: ['port:e:44', 'bastion:w:44', 'hospital:s:42'],
+  cal_l4_plaza: ['bastion:n:40', 'port:s:44', 'vanguard:e:42'],
+  // The mine and what it broke into are never cut at the same place
+  pozo_r1_bocamina: ['works:w:46', 'ancient:e:42', 'civil:n:36'],
+  pozo_l1_galeria: ['ancient:e:50', 'works:w:44', 'hospital:n:34'],
+  pozo_l2_osario: ['bastion:w:42', 'works:n:38', 'hospital:e:36'],
+  pozo_l3_cuerdas: ['foundry:n:36', 'bastion:e:42', 'port:w:36'],
+  pozo_l4_maquina: ['house:s:30', 'bastion:w:36', 'citadel:e:36'],
   sector_a: ['port:e:46', 'civil:w:40', 'vanguard:n:42'],
   sector_b: ['ancient:w:42', 'bastion:e:44', 'port:s:40'],
   sector_c: ['civil:w:40', 'citadel:e:44', 'vanguard:n:40'],

@@ -12,6 +12,8 @@ import { ACT2_CRUCIBLE_ACT_ID, isAct2CrucibleRegionId } from '../worldRegion/act
 import { ACT3_CITADEL_ACT_ID, isAct3CitadelRegionId } from '../worldRegion/act3CitadelLoader';
 import { isCenizasRegionId } from '../worldRegion/act4CenizasLoader';
 import { isTronoRegionId } from '../worldRegion/act5TronoLoader';
+import { isInterludeRegionId } from '../worldRegion/interludeRegions';
+import { continueToActAfterInterlude } from './controllerActCampaignEntry';
 import { examineOrder9Plaque } from '../../systems/act1MontesSystem';
 import { resolveDepositoAllies } from '../../systems/act4DepositoSystem';
 import { CRUCIBLE_REGION_1_ID, getWorldRegionById } from '../worldRegion/ldtkLoader';
@@ -73,6 +75,7 @@ export {
   enterBastionCampaignFromHub,
 } from './controllerActCampaignEntry';
 import { isStoryOwnedNode } from '../../systems/story/storyBeatDriver';
+import { takeInterludeExit } from '../../systems/story/interludeExit';
 import { takeStoryHubReturn } from '../../systems/story/storyHubReturn';
 
 /** Enters a semi-open LDtk region directly from the City-Hub (Solo or Co-op Host). */
@@ -111,7 +114,7 @@ export function enterWorldRegionInController(
   if (ctrl.world.netRole === 'host') coopAfterRunStart(ctrl, state);
 
   ctrl.fsm.forceSet('playing');
-  if (wrState.regionId !== BASTION_REGION_ID && !isCenizasRegionId(wrState.regionId) && !isTronoRegionId(wrState.regionId)) {
+  if (wrState.regionId !== BASTION_REGION_ID && !isCenizasRegionId(wrState.regionId) && !isTronoRegionId(wrState.regionId) && !isInterludeRegionId(wrState.regionId)) {
     preloadRegion(wrState.regionId);
   }
   setPlatformRichPresence({
@@ -124,7 +127,8 @@ export function enterWorldRegionInController(
   notify(state, `⛰ ${(region?.title ?? 'REGIÓN').toUpperCase()} · ${(sector?.name ?? wrState.activeSectorId).toUpperCase()}`);
   blurActiveElement();
   emitHudNow(ctrl, state);
-  if (isNewRun) radioOnRunStart(ctrl, state);
+  // The radio opens the act, not the road to it.
+  if (isNewRun && !isInterludeRegionId(wrState.regionId)) radioOnRunStart(ctrl, state);
 }
 
 /**
@@ -139,6 +143,10 @@ export function stepWorldRegionInController(
   if (!ctrl.world.runtime.worldRegion) return false;
   if (takeStoryHubReturn(ctrl.world)) {
     ctrl.returnToCityHub();
+    return true;
+  }
+  if (takeInterludeExit(ctrl.world)) {
+    continueToActAfterInterlude(ctrl, state);
     return true;
   }
   const descent = stepAct2Descent(ctrl.world, dt);

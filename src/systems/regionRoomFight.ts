@@ -20,6 +20,7 @@ import { ensureAct5StoryState } from './act5StorySystem';
 import { isCentinelaZone } from './bastionCentinelaZone';
 import { BASTION_REGION_ID } from './frontStateSystem';
 import { isActFinaleZone } from './regionActBoss';
+import { isInterludeHoldingFire } from './interludeRules';
 import { isOnMovingWagon } from './regionWagon';
 import { getActiveSectorLookup, getEffectiveCollisionCell } from './worldRegionCollision';
 
@@ -87,6 +88,7 @@ export function pickZoneToStart(
       state.nextFightDelaySec = Math.max(0, state.nextFightDelaySec! - dt);
       return null;
     }
+    if (isInterludeHoldingFire(state, roomFight.zoneId)) return null;
     return isStoryHoldingFire(world, roomFight.zoneId) && !alive.some((p) => isInside(p, roomFight)) ? null : roomFight;
   }
   return (

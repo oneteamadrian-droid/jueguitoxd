@@ -13,7 +13,8 @@ import { activateRegionLayout, applyRegionLayoutPlan, nextLayoutSeedAfterDeath, 
 import { getActiveWorldRegion, enterWorldRegion } from './worldRegionRuntime';
 import { triggerRegionEncounterZone } from './worldRegionEncounters';
 
-const REGIONS = ['bastionAct1', 'crucible_region_1', 'voltaic_sanctum_2', 'cenizasAct4', 'tronoAct5'];
+const ACTS = ['bastionAct1', 'crucible_region_1', 'voltaic_sanctum_2', 'cenizasAct4', 'tronoAct5'];
+const REGIONS = [...ACTS, 'interlude_diques', 'interlude_cal', 'interlude_pozo'];
 const base = (id: string) => getBaseWorldRegionById(id)!;
 const regionIdOfAct = (actId: string) => CAMPAIGN_ACTS.find((a) => a.id === actId)?.worldRegionId;
 const newWorld = (seed: string) => new World(new EventBus<GameEvents>(2), seed);
@@ -53,26 +54,26 @@ test('every hand-made plan leaves doors, levers and nodes on connected floor, an
       }
     }
   }
-  assert.equal(rooms, 41);
+  assert.equal(rooms, 56);
   assert.equal(Object.keys(REGION_LAYOUTS).length, rooms);
 });
 
 test('two outings in a row change every room of the last two acts and most of the others', () => {
   setActiveRegionOverride(null);
   const world = newWorld('PRIMERA');
-  for (const id of REGIONS) activateRegionLayout(id, 'PRIMERA');
+  for (const id of [...ACTS, 'interlude_pozo']) activateRegionLayout(id, 'PRIMERA');
   let previous = 'PRIMERA';
   for (let outing = 0; outing < 6; outing++) {
     const seed = rollOutingSeed(world, regionIdOfAct);
     let changed = 0;
-    for (const id of REGIONS) {
+    for (const id of ACTS) {
       const before = changed;
       const a = resolveRegionForOuting(base(id), previous);
       const b = resolveRegionForOuting(base(id), seed);
       for (const s of a.sectors) if (REGION_LAYOUTS[s.id] && diffCells(s, b.sectorById[s.id]) > 0) changed += 1;
       if (id === 'cenizasAct4' || id === 'tronoAct5') assert.equal(changed - before, base(id).sectors.length, `${id} ${seed}`);
     }
-    for (const id of REGIONS) activateRegionLayout(id, seed);
+    for (const id of ACTS) activateRegionLayout(id, seed);
     assert.ok(changed >= 32, `${changed} of 41 with ${seed}`);
     previous = seed;
   }

@@ -46,7 +46,7 @@ export const LEVANTADO_BEHAVIOR_CONFIG = {
 
 const SINGLE_SHOT: readonly number[] = [0];
 const SQUAD_SHOT_SPREAD: readonly number[] = [-0.3, 0, 0.3];
-const HABIT_REGIONS: ReadonlySet<string> = new Set(['cenizasAct4', 'tronoAct5']);
+const HABIT_REGIONS: ReadonlySet<string> = new Set(['cenizasAct4', 'tronoAct5', 'interlude_cal', 'interlude_pozo']);
 const HABIT_ORDER: readonly CopiedPlayerHabit[] = ['flank_left', 'flank_right', 'dash_close', 'long_kite', 'melee_rush'];
 
 export function isLevantadoLastAction(raw: unknown): raw is LevantadoLastAction {

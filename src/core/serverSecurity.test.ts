@@ -278,7 +278,7 @@ test('Per-IP connection limit on /api/multiplayer ignores spoofed X-Forwarded-Fo
       assert.equal(b1.ok, true);
       if (b1.ok) {
         // Confirm b1 stays open and functional (can create a room)
-        b1.ws.send(JSON.stringify({ type: 'create_room', protocol: '1.5', mode: 'online', playerName: 'ProxyOk' }));
+        b1.ws.send(JSON.stringify({ type: 'create_room', protocol: '1.6', mode: 'online', playerName: 'ProxyOk' }));
         const state = await nextMessage(b1.ws);
         assert.equal(state.type, 'room_state');
         b1.ws.close();
@@ -307,7 +307,7 @@ test('/api/multiplayer handles non-object WS frames cleanly and rate-limits clie
     assert.equal(err2.type, 'error');
 
     // Create room as host
-    hostWs.send(JSON.stringify({ type: 'create_room', protocol: '1.5', mode: 'online', playerName: 'Host' }));
+    hostWs.send(JSON.stringify({ type: 'create_room', protocol: '1.6', mode: 'online', playerName: 'Host' }));
     const createdState = await nextMessage(hostWs);
     assert.equal(createdState.type, 'room_state');
     const roomCode = String(createdState.roomCode);
@@ -321,7 +321,7 @@ test('/api/multiplayer handles non-object WS frames cleanly and rate-limits clie
     const clientWs = clientConn.ws;
 
     const hostRoomUpdate = nextMessage(hostWs);
-    clientWs.send(JSON.stringify({ type: 'join_room', protocol: '1.5', roomCode, playerName: 'Ally' }));
+    clientWs.send(JSON.stringify({ type: 'join_room', protocol: '1.6', roomCode, playerName: 'Ally' }));
     await nextMessage(clientWs);
     await hostRoomUpdate;
 

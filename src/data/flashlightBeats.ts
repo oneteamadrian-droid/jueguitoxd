@@ -21,4 +21,7 @@ export const FLASHLIGHT_BEATS: readonly FlashlightBeat[] = [
   { sectorId: 'phase_cloister', afterSec: 2.5, darkSec: 3.4, heard: 'steps' },
   { sectorId: 'cenizas_l1_trinchera_caidos', afterSec: 3, darkSec: 3, heard: 'breath' },
   { sectorId: 'trono_l2_salon_juramentos', afterSec: 3, darkSec: 3.8, heard: 'steps' },
+  // The well: nobody fights down there, so the dark comes to whoever is walking.
+  { sectorId: 'pozo_l1_galeria', afterSec: 5, darkSec: 3.6, heard: 'knock' },
+  { sectorId: 'pozo_l2_osario', afterSec: 9, darkSec: 4.4, heard: 'breath' },
 ];

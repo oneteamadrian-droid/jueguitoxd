@@ -9,6 +9,7 @@
 import type { GameController } from '../GameController';
 import { getCampaignActById, type CampaignActDef, type CampaignActId, type CampaignRouteStyleId } from '../../data/campaignActs';
 import { INCURSION_PROFILE_MAP, type IncursionProfileId } from '../../data/incursionProfiles';
+import type { InterludeRegionId } from '../../data/interludes';
 import { validateHostAuthority } from '../../engine/net/netSecurityGuard';
 import { resolveDepositoAllies } from '../../systems/act4DepositoSystem';
 import { launchExpeditionFromCityHub } from '../hub/cityHubSimulation';
@@ -23,6 +24,7 @@ import { ACT2_CRUCIBLE_REGION_ID, ACT2_CRUCIBLE_WORLD_REGION_ID, isAct2CrucibleR
 import { ACT3_CITADEL_REGION_ID, ACT3_CITADEL_WORLD_REGION_ID, isAct3CitadelRegionId, resolveAct3RouteConfidant } from '../worldRegion/act3CitadelLoader';
 import { CENIZAS_REGION_ID, isCenizasRegionId, resolveAct4RouteOpening } from '../worldRegion/act4CenizasLoader';
 import { TRONO_ENTRY_SECTOR_ID, TRONO_ENTRY_SPAWN_ID, TRONO_REGION_ID, isTronoRegionId, resolveAntesalaSurvivors } from '../worldRegion/act5TronoLoader';
+import { isInterludeRegionId, pendingInterludeBefore } from '../worldRegion/interludeRegions';
 import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import { radioOnRunStart } from './controllerRadioComms';
@@ -38,7 +40,8 @@ export function isConnectedActCampaignRegionId(regionId: string | null | undefin
     isAct2CrucibleRegionId(regionId) ||
     isAct3CitadelRegionId(regionId) ||
     isCenizasRegionId(regionId) ||
-    isTronoRegionId(regionId)
+    isTronoRegionId(regionId) ||
+    isInterludeRegionId(regionId)
   );
 }
 
@@ -48,6 +51,11 @@ function prepareConnectedActCampaignRun(
   routeStyle: CampaignRouteStyleId,
 ): CampaignActDef {
   const act = getCampaignActById(actId);
+  // Out of an interlude the outing goes on: same body, same weapons, same relics.
+  if (isInterludeRegionId(ctrl.world.runtime.worldRegion?.regionId)) {
+    ctrl.world.runtime.worldRegion = null;
+    return act;
+  }
   clearCityHubState(ctrl.world);
   beginWorldCampaignExpedition(ctrl.world, act.id, routeStyle);
   ctrl.world.route.biomeOverrideIndex = act.biomeIndex;
@@ -169,6 +177,26 @@ export function enterAct5TronoCampaignFromHub(
   sceneOnExpeditionStart(ctrl, state);
 }
 
+/** The road to the act, walked the first time. */
+function enterInterludeFromHub(
+  ctrl: GameController,
+  state: ControllerState,
+  actId: CampaignActId,
+  routeStyle: CampaignRouteStyleId,
+  regionId: InterludeRegionId,
+): void {
+  if (!validateHostAuthority(ctrl.world.netRole, 'sector_gate_transition').allowed) return;
+  ctrl.world.runtime.worldRegion = null;
+  prepareConnectedActCampaignRun(ctrl, actId, routeStyle);
+  enterWorldRegionInController(ctrl, state, regionId);
+}
+
+/** From the end of an interlude to the first room of its act. */
+export function continueToActAfterInterlude(ctrl: GameController, state: ControllerState): void {
+  const { actId, routeStyle } = getWorldCampaignContext(ctrl.world);
+  if (tryLaunchConnectedActCampaignFromHub(ctrl, state, actId, routeStyle)) radioOnRunStart(ctrl, state);
+}
+
 /** Dispatches a campaign act into its connected LDtk region (Acts 1–5); returns `false` for non-region acts. */
 export function tryLaunchConnectedActCampaignFromHub(
   ctrl: GameController,
@@ -177,6 +205,8 @@ export function tryLaunchConnectedActCampaignFromHub(
   routeStyle: CampaignRouteStyleId,
 ): boolean {
   const act = getCampaignActById(actId);
+  const interlude = pendingInterludeBefore(act.id, getNarrativeMemory());
+  if (interlude) { enterInterludeFromHub(ctrl, state, act.id, routeStyle, interlude); return true; }
   if (act.worldRegionId === BASTION_REGION_ID) { enterBastionCampaignFromHub(ctrl, state, act.id, routeStyle); return true; }
   if (act.worldRegionId === ACT2_CRUCIBLE_WORLD_REGION_ID) { enterAct2CrucibleCampaignFromHub(ctrl, state, act.id, routeStyle); return true; }
   if (act.worldRegionId === ACT3_CITADEL_WORLD_REGION_ID) { enterAct3CitadelCampaignFromHub(ctrl, state, act.id, routeStyle); return true; }

@@ -5,6 +5,7 @@
  */
 import type { World } from '../core/World';
 import { BASTION_REGION_ID } from '../core/worldRegion/bastionAct1Loader';
+import { isInterludeRegionId } from '../core/worldRegion/interludeRegions';
 import { getBaseWorldRegionById, setActiveRegionOverride } from '../core/worldRegion/ldtkLoader';
 import { REGION_CELL, type RegionLightIR, type WorldRegionIR, type WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { REGION_LAYOUTS, type RegionLayoutPlan } from '../data/regionLayouts';
@@ -143,7 +144,8 @@ export function activateRegionLayout(regionId: string, layoutSeed: string | unde
     return;
   }
   lastSeedByRegion.delete(base.regionId);
-  lastSeedByRegion.set(base.regionId, layoutSeed);
+  // An interlude is walked once: it does not take the place of an act that will be walked again.
+  if (!isInterludeRegionId(base.regionId)) lastSeedByRegion.set(base.regionId, layoutSeed);
   const key = `${base.regionId}|${layoutSeed}`;
   if (key === active && setActiveRegionOverride(undefined)?.regionId === base.regionId) return;
   active = key;

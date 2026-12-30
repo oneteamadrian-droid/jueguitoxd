@@ -102,6 +102,24 @@ export const ACT_CLIMAXES: Readonly<Record<string, ActClimaxDef>> = {
   },
 };
 
+/** Fights between acts. They are always the same ones: the night of a vote cannot fall on a duel. */
+export interface FixedClimax extends ClimaxRoom {
+  readonly kind: RoomClimaxKind;
+  readonly waves?: readonly number[];
+  readonly line?: string;
+}
+
+const fixed = (zoneId: string, sectorId: string, kind: RoomClimaxKind, more: Pick<FixedClimax, 'waves' | 'line'> = {}): [string, FixedClimax] =>
+  [zoneId, { zoneId, sectorId, kinds: [kind], kind, ...more }];
+
+export const FIXED_CLIMAXES: ReadonlyMap<string, FixedClimax> = new Map([
+  fixed('diq_l2_lavanderia', 'diques_l2_lavanderia', 'stalk'),
+  fixed('cal_l1_calle', 'cal_l1_calle_mayor', 'flight'),
+  fixed('cal_l4_noche_1', 'cal_l4_plaza', 'siege', { waves: [4, 4], line: 'Primera noche. Vienen por las cuatro calles.' }),
+  fixed('cal_l4_noche_2', 'cal_l4_plaza', 'siege', { waves: [4, 5, 4], line: 'Segunda noche. Los que entran llevan el brazalete de Puerto Cal.' }),
+  fixed('cal_l4_noche_3', 'cal_l4_plaza', 'siege', { waves: [5, 5, 6], line: 'Tercera noche.' }),
+]);
+
 /** They stand in the middle of an act, so they last less than the one that closes it. */
 export const MID_BOSS_HP_SHARE = 0.72;
 

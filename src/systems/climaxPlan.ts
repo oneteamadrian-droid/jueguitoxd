@@ -3,7 +3,7 @@
  * whoever paints the room. Dying changes the rooms but not who waits in them.
  */
 import { REGION_CELL, type WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
-import { ACT_CLIMAXES, type ActClimaxDef, type ClimaxRoom, type MidBossId, type RoomClimaxKind } from '../data/roomClimax';
+import { ACT_CLIMAXES, FIXED_CLIMAXES, type ActClimaxDef, type ClimaxRoom, type MidBossId, type RoomClimaxKind } from '../data/roomClimax';
 import { SeededRng } from '../engine/SeededRng';
 import { ARENA_BOSS_MAP, type ArenaBossId } from '../data/arenaBosses';
 
@@ -42,7 +42,7 @@ export function planActClimaxes(regionId: string, layoutSeed: string): readonly 
 }
 
 export const findPlannedClimax = (regionId: string, layoutSeed: string | undefined, zoneId: string): PlannedClimax | null =>
-  (layoutSeed && planActClimaxes(regionId, layoutSeed).find((c) => c.zoneId === zoneId)) || null;
+  FIXED_CLIMAXES.get(zoneId) ?? ((layoutSeed && planActClimaxes(regionId, layoutSeed).find((c) => c.zoneId === zoneId)) || null);
 
 /** The boss that belongs to a room, whether it is there this time or only what it left. */
 export function findSectorBoss(regionId: string, layoutSeed: string | undefined, sectorId: string): { readonly id: MidBossId; readonly present: boolean } | null {

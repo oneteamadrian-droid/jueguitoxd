@@ -16,6 +16,8 @@ import { areRegionDoorsHeld } from '../../systems/regionRoomFight';
 import { getActiveWorldRegion, isRegionGateUnlocked } from '../../systems/worldRegionRuntime';
 import type { DynamicLightCategory } from '../rendererContract';
 import type { PooledDynamicLightBuffer } from './lightingLayer';
+import { PROP_GLOW_HEX } from '../../data/visualPalette';
+import { getPyreSpot } from './interludeLayer';
 import { paintRoom } from '../regionArt/yardBake';
 import { drawOrder9Plaque } from './order9PlaqueLayer';
 import { drawRegionThresholds } from './regionObjectsLayer';
@@ -57,6 +59,11 @@ export function injectWorldRegionLightsPooled(
 ): void {
   const ctx = getActiveWorldRegion(world);
   if (!ctx) return;
+  const pyre = getPyreSpot(world, ctx.sector);
+  if (pyre && pyre.state !== 'cold') {
+    const burning = pyre.state === 'burning';
+    writeLight(pool, pyre.x, pyre.y - 40, (burning ? 640 : 220) * (1 + Math.sin(pulseClock * 7.7) * 0.03), PROP_GLOW_HEX.flame, burning ? 0.24 : 0.16, 60, 'brazier');
+  }
   const lights = ctx.sector.lights;
   const count = Math.min(lights.length, MAX_REGION_LIGHT_SCRATCH);
   if (count === 0) return;

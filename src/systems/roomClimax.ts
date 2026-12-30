@@ -9,7 +9,8 @@ import type { World } from '../core/World';
 import type { EncounterZoneEntityIR, SectorGateEntityIR, WorldRegionRuntimeState, WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { ARENA_BOSS_MAP } from '../data/arenaBosses';
 import { getBossConfig } from '../data/bosses';
-import { CLIMAX_LINES, CLIMAX_RULES as RULES, MID_BOSS_HP_SHARE, MID_BOSS_STORY, type MidBossId, type RoomClimaxKind } from '../data/roomClimax';
+import { dressInterludeRoom, hasLitSquare, LIT_SQUARE_WAVES } from './interludeRules';
+import { CLIMAX_LINES, CLIMAX_RULES as RULES, FIXED_CLIMAXES, MID_BOSS_HP_SHARE, MID_BOSS_STORY, type MidBossId, type RoomClimaxKind } from '../data/roomClimax';
 import { createEnemy } from '../entities/Enemy';
 import { ACT_SQUADS_BY_REGION } from '../data/actSquads';
 import { tickBossTrace } from './bossTrace';
@@ -59,6 +60,7 @@ export const midBossName = (id: MidBossId): string => (isArenaBossId(id) ? ARENA
 
 /** A room that is dark or a duel has to be so before anybody walks in. */
 export function dressClimaxRoom(world: World, sector: WorldSectorIR, state: WorldRegionRuntimeState): void {
+  dressInterludeRoom(world, sector.id, state);
   for (const z of sector.encounterZones) {
     if (state.clearedZoneIds.includes(z.zoneId)) continue;
     const kind = getZoneClimax(world, state, z.zoneId)?.kind;
@@ -161,10 +163,11 @@ export function startZoneClimax(world: World, sector: WorldSectorIR, state: Worl
   // The director of ordinary fights has nothing left to send.
   Object.assign(world.encounter, { totalWaves: 1, wavesSpawned: 1 });
   if (climax.kind === 'siege') {
-    const [first, ...rest] = RULES.siege.waves.map((n) => n + extra * RULES.siege.perExtraPlayer);
+    const written = FIXED_CLIMAXES.get(zone.zoneId);
+    const [first, ...rest] = (hasLitSquare(state, zone.zoneId) ? LIT_SQUARE_WAVES : written?.waves ?? RULES.siege.waves).map((n) => n + extra * RULES.siege.perExtraPlayer);
     rt.waves = rest;
     rt.nextIn = RULES.siege.everySec;
-    say(world, CLIMAX_LINES.siege);
+    say(world, written?.line ?? CLIMAX_LINES.siege);
     sendThroughDoors(world, sector, state, rt, first);
   } else if (climax.kind === 'flight') {
     const { pool, group, first, graceSec } = RULES.flight;

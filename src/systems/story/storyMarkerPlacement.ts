@@ -45,7 +45,7 @@ export function placeStoryMarker(
   ownedNodeIds: readonly string[] = [],
 ): Vec2 | null {
   const node = anchor?.nodeId ? sector.interactables.find((n) => n.nodeId === anchor.nodeId) : undefined;
-  const want = node ?? { x: sector.widthPx * (anchor?.fx ?? 0.5), y: sector.heightPx * (anchor?.fy ?? 0.5) };
+  const want = anchor?.spot?.(sector) ?? node ?? { x: sector.widthPx * (anchor?.fx ?? 0.5), y: sector.heightPx * (anchor?.fy ?? 0.5) };
   const usesInteract = (p: Vec2): boolean =>
     sector.interactables.every((n) => ownedNodeIds.includes(n.nodeId) || far(p, n, NODE_CLEARANCE)) &&
     sector.switches.every((s) => far(p, s, NODE_CLEARANCE)) &&

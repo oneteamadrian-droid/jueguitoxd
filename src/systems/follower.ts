@@ -7,9 +7,10 @@ import { recordStoryFact } from '../core/narrative/storyFacts';
 import { getWorldCampaignContext } from '../core/rpg/campaignAndContracts';
 import type { PlayerEntity, Vec2, WeaponId } from '../core/types';
 import type { World } from '../core/World';
-import { REGION_CELL, type SectorGateEntityIR, type WorldRegionRuntimeState, type WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
+import type { SectorGateEntityIR, WorldRegionRuntimeState, WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { FOLLOWER_ACTS, FOLLOWER_LINES, FOLLOWER_RULES as RULES, type FollowerShow } from '../data/follower';
 import { SeededRng } from '../engine/SeededRng';
+import { canStand, cellOf, centreOf, isShotNear, reachFrom, WALKABLE } from './regionPaths';
 import { isStoryTalking, queueStoryLines } from './story/storyLinePlayer';
 import { getEffectiveCollisionCell } from './worldRegionCollision';
 import { normalizeAngleDiff } from './weapons/weaponBallistics';
@@ -80,39 +81,6 @@ export function getFollowerWeapon(st: FollowerState, fallback: WeaponId): Weapon
 
 // ---------------------------------------------------------------- floor
 
-const FLOOR: ReadonlySet<number> = new Set([REGION_CELL.EMPTY, REGION_CELL.BRIDGE, REGION_CELL.VOLTAIC_CONDUIT]);
-const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
-
-interface Reach { readonly from: Int32Array; readonly px: Float32Array }
-
-/** Shortest way to every cell of the floor from one of them, without cutting corners. */
-function reachFrom(sector: WorldSectorIR, state: WorldRegionRuntimeState, start: number): Reach {
-  const { cols, rows, tileSize: ts } = sector;
-  const floor = (c: number, r: number): boolean => FLOOR.has(getEffectiveCollisionCell(sector, state, c, r));
-  const from = new Int32Array(cols * rows).fill(-1);
-  const px = new Float32Array(cols * rows).fill(Infinity);
-  px[start] = 0;
-  const queue = [start];
-  for (let head = 0; head < queue.length; head++) {
-    const at = queue[head];
-    const c = at % cols;
-    const r = Math.floor(at / cols);
-    for (const [dc, dr] of AROUND) {
-      if (!floor(c + dc, r + dr) || (dc !== 0 && dr !== 0 && (!floor(c + dc, r) || !floor(c, r + dr)))) continue;
-      const next = (r + dr) * cols + c + dc;
-      const cost = px[at] + ts * Math.hypot(dc, dr);
-      if (cost >= px[next] - 0.01) continue;
-      px[next] = cost;
-      from[next] = at;
-      queue.push(next);
-    }
-  }
-  return { from, px };
-}
-
-const cellOf = (s: WorldSectorIR, p: Vec2): number => Math.floor(p.y / s.tileSize) * s.cols + Math.floor(p.x / s.tileSize);
-const centreOf = (s: WorldSectorIR, i: number): Vec2 => ({ x: ((i % s.cols) + 0.5) * s.tileSize, y: (Math.floor(i / s.cols) + 0.5) * s.tileSize });
-
 /** The floor cell where one stands after coming through a gate. */
 function gateCell(sector: WorldSectorIR, state: WorldRegionRuntimeState, gate: SectorGateEntityIR): number | null {
   const gx = gate.x + gate.width / 2;
@@ -121,7 +89,7 @@ function gateCell(sector: WorldSectorIR, state: WorldRegionRuntimeState, gate: S
   let bestD = 170;
   for (let row = 0; row < sector.rows; row++) {
     for (let col = 0; col < sector.cols; col++) {
-      if (!FLOOR.has(getEffectiveCollisionCell(sector, state, col, row))) continue;
+      if (!WALKABLE.has(getEffectiveCollisionCell(sector, state, col, row))) continue;
       const d = Math.hypot((col + 0.5) * sector.tileSize - gx, (row + 0.5) * sector.tileSize - gy);
       if (d < bestD) { bestD = d; best = row * sector.cols + col; }
     }
@@ -217,12 +185,6 @@ function tickEchoes(world: World, st: FollowerState, p: PlayerEntity, dt: number
   }
 }
 
-function canStand(world: World, sector: WorldSectorIR, state: WorldRegionRuntimeState, x: number, y: number): boolean {
-  const r = world.player.radius;
-  return [[-r, 0], [r, 0], [0, -r], [0, r]].every(([dx, dy]) =>
-    FLOOR.has(getEffectiveCollisionCell(sector, state, Math.floor((x + dx) / sector.tileSize), Math.floor((y + dy) / sector.tileSize))));
-}
-
 /** Does what you did a moment ago, the other way round. */
 function mirrorPlayer(world: World, sector: WorldSectorIR, state: WorldRegionRuntimeState, st: FollowerState, p: PlayerEntity, dt: number): void {
   st.past.push({ t: st.clock, vx: p.vx, vy: p.vy });
@@ -235,17 +197,6 @@ function mirrorPlayer(world: World, sector: WorldSectorIR, state: WorldRegionRun
   if (canStand(world, sector, state, st.x, st.y + st.vy * dt)) st.y += st.vy * dt;
   else st.vy = 0;
   st.walkDistance += Math.hypot(st.vx, st.vy) * dt;
-}
-
-function wasShotAt(world: World, st: FollowerState, dt: number): boolean {
-  let hit = false;
-  world.projectiles.forEachActive((b) => {
-    if (hit || b.owner !== 'player') return;
-    const len = Math.hypot(b.vx, b.vy) * dt;
-    const t = len > 0 ? Math.max(0, Math.min(1, ((st.x - b.x) * b.vx + (st.y - b.y) * b.vy) / (len * Math.hypot(b.vx, b.vy)))) : 0;
-    hit = Math.hypot(b.x + b.vx * dt * t - st.x, b.y + b.vy * dt * t - st.y) <= RULES.shotPx;
-  });
-  return hit;
 }
 
 function startLeaving(sector: WorldSectorIR, state: WorldRegionRuntimeState, st: FollowerState): void {
@@ -371,7 +322,7 @@ export function tickFollower(world: World, sector: WorldSectorIR, state: WorldRe
     st.facing = Math.atan2(p.y - st.y, p.x - st.x);
     if (show === 'mirror') mirrorPlayer(world, sector, state, st, p, dt);
     if (lookingAt(p, st)) st.lookedSec += dt;
-    st.wasShot = wasShotAt(world, st, dt);
+    st.wasShot = isShotNear(world, st, RULES.shotPx, dt);
     if (st.wasShot || Math.hypot(p.x - st.x, p.y - st.y) < RULES.tooClosePx || st.lookedSec >= RULES.lookedSec[show]) startLeaving(sector, state, st);
     return;
   }

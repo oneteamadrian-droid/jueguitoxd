@@ -4,6 +4,8 @@
  */
 import type { World } from '../core/World';
 import { FLASHLIGHT_BEATS, FLASHLIGHT_RETURN_SEC, FLASHLIGHT_WARNING_SEC, type FlashlightBeat } from '../data/flashlightBeats';
+import { hasRegionMark, isInterludeRegionId } from '../core/worldRegion/interludeRegions';
+import { POZO_DARK_MARK } from './interludeRules';
 import { getReduceMotionPreference } from './atmosphereAndCamera';
 
 export interface FlashlightAudioTarget {
@@ -67,13 +69,17 @@ export function stepFlashlight(world: World, audio: FlashlightAudioTarget, dt: n
     st.quietSec = 0;
     st.clock = -1;
   }
+  if (hasRegionMark(region, POZO_DARK_MARK)) {
+    st.power = Math.max(0, st.power - dt / FLASHLIGHT_WARNING_SEC);
+    return;
+  }
   const { beat } = st;
   if (!beat) {
     st.power = 1;
     return;
   }
   const me = world.getLocalPlayer();
-  const quiet = me.hp > 0 && !region.activeEncounterZoneId && !world.enemies.some((e) => !e.dying) && region.clearedZoneIds.length > 0;
+  const quiet = me.hp > 0 && !region.activeEncounterZoneId && !world.enemies.some((e) => !e.dying) && (region.clearedZoneIds.length > 0 || isInterludeRegionId(region.regionId));
   if (st.clock < 0) {
     st.quietSec = quiet ? st.quietSec + dt : 0;
     if (st.quietSec < beat.afterSec) return;

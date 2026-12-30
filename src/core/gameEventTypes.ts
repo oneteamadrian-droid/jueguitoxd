@@ -75,6 +75,10 @@ export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   wallKnock: { x: number };
   /** A step of what follows you (`systems/follower.ts`). */
   followerStep: { x: number };
+  /** A sheet of steel goes down or gives way (`systems/brineFlight.ts`). */
+  sluiceDrop: { x: number };
+  /** The people of Puerto Cal vote with their hands. */
+  calClap: { x: number };
   wallLampsExtinguishWave: { x: number; y: number; wallLengthKm: number; lampCount: number };
   centinelaVoiceLine: { speaker: 'montes' | 'kael' | 'lia' | 'ilsa' | 'teo' | 'brun'; breath: 'R' | 'S'; text: string; phase: 1 | 2 | 3 | 'ending'; pauseSec?: number; factId?: string };
   act1MilitarySilenceChanged: { active: boolean; source: 'antechamber' | 'relieved' | 'finished' | 'amarra_return' };

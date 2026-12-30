@@ -5,6 +5,8 @@
  * A plan is a list of stamps `<kind>x,y,w,h` in cells, painted in order over the empty room:
  * W wall, O pit, B bridge, C cover, V live conduit, P phase gate, E open floor.
  */
+import { CHANNEL_PLANS } from './interludes';
+
 export interface RegionLayoutPlan {
   readonly id: string;
   readonly stamps: string;
@@ -229,5 +231,83 @@ export const REGION_LAYOUTS: Readonly<Record<string, readonly RegionLayoutPlan[]
     plan('bancadas', 'W7,6,3,1 W16,6,3,1 W7,11,3,1 W16,11,3,1 C12,8,3,1 C5,13,2,1'),
     plan('naves', 'W6,1,1,5 W18,1,1,6 W18,12,1,5 W6,12,1,5 C10,6,2,1 C14,10,3,1'),
     plan('pilares', 'W9,6,2,2 W15,6,2,2 W12,9,2,2 W8,12,2,2 W17,12,2,2 C5,6,1,2 C20,5,2,1'),
+  ],
+  // ---- Between acts. Los Diques
+  diques_r1_caseta: [
+    plan('sacos_dentro', 'W13,1,1,3 C4,3,1,1 C3,10,3,1 C14,10,2,1 C8,2,2,1'),
+    plan('techo_caido', 'W5,2,3,1 W1,10,5,3 C13,3,2,2 C14,10,1,2'),
+    plan('dos_piezas', 'W8,9,1,4 W14,1,1,4 C3,10,3,1 C11,11,3,1 C5,2,1,2'),
+  ],
+  diques_l1_monumento: [
+    plan('losa_partida', 'O10,10,6,4 B12,10,2,4 C5,4,2,1 C19,4,2,1 W3,12,3,2 W20,12,3,2'),
+    plan('explanada', 'C7,5,1,2 C18,5,1,2 C7,11,3,1 C16,11,3,1 W1,1,3,3 W22,1,3,3'),
+    plan('agua_por_medio', 'O4,11,18,3 B12,11,2,3 C8,7,2,1 C16,7,2,1 W5,1,2,3 W19,1,2,3'),
+  ],
+  diques_l2_lavanderia: [
+    plan('calderas', 'W8,4,2,2 W14,4,2,2 W8,10,2,2 W14,10,2,2 C11,4,2,1 C11,11,2,1 C19,7,1,2'),
+    plan('tendederos', 'C5,3,1,3 C9,3,1,3 C13,3,1,3 C17,3,1,3 C7,10,1,3 C11,10,1,3 C15,10,1,3 C19,10,1,3'),
+    plan('suelo_hundido', 'O8,5,7,5 B11,5,1,5 C5,3,2,1 C17,3,2,1 C5,12,2,1 C17,11,2,1 W20,1,3,3'),
+  ],
+  diques_l3_casco: [
+    plan('de_costado', 'W5,5,12,1 W10,12,12,1 C7,8,2,1 C18,8,2,1 C13,9,2,1 C14,14,2,1 C22,4,1,2'),
+    plan('tres_trozos', 'W5,5,3,4 W12,9,4,3 W20,4,3,3 C9,13,2,1 C18,13,2,1 C9,7,1,2 O4,13,3,3 O21,12,3,3'),
+    plan('quilla', 'O6,8,16,3 B9,8,2,3 B17,8,2,3 W4,5,1,2 W23,12,1,3 C12,5,3,1 C12,13,3,1 C6,13,2,1'),
+  ],
+  diques_l4_compuertas: [
+    plan('a_contramano', CHANNEL_PLANS.contrario),
+    plan('derrumbe', CHANNEL_PLANS.derrumbe),
+    plan('islas', CHANNEL_PLANS.islas),
+  ],
+  // ---- Puerto Cal
+  cal_r1_apeadero: [
+    plan('via_muerta', 'O5,11,10,2 C5,3,2,1 C12,3,2,1 W15,1,1,4'),
+    plan('taquilla', 'W6,1,1,3 W13,9,1,4 C3,10,2,1 C15,3,2,1 C8,10,2,1'),
+    plan('banco_corrido', 'C6,3,6,1 C5,10,6,1 W14,10,3,3 W14,1,3,3'),
+  ],
+  cal_l1_calle_mayor: [
+    plan('barricada', 'W5,1,3,3 W14,1,3,4 W5,12,3,3 W14,11,3,4 C10,5,1,6 C24,5,1,2 C24,10,1,2'),
+    plan('fachadas_caidas', 'W8,1,6,4 W4,11,5,4 W16,10,6,5 C6,6,2,1 C15,7,2,1 C24,4,1,3'),
+    plan('zanja', 'O9,6,2,9 B9,8,2,2 O17,1,2,8 B17,6,2,2 C5,4,2,1 C13,11,2,1 C22,11,2,1 C13,4,1,2'),
+  ],
+  cal_l2_cafe: [
+    plan('sin_barra', 'C3,3,1,2 C7,6,2,1 C13,6,2,1 C18,3,1,2 W1,10,4,3 W17,10,4,3'),
+    plan('escenario', 'W4,3,3,2 W15,3,3,2 C5,8,1,2 C16,8,1,2 C10,7,2,1'),
+    plan('techo_abajo', 'W1,1,6,3 W15,1,6,4 C4,7,2,1 C12,8,1,2 C17,8,2,1'),
+  ],
+  cal_l3_casas: [
+    plan('patio_interior', 'W5,4,5,1 W5,4,1,4 W15,4,6,1 W20,4,1,4 W5,13,5,1 W15,13,6,1 C12,8,2,2'),
+    plan('pared_medianera', 'W12,1,1,7 W12,11,1,6 W5,5,4,1 W16,5,5,1 W5,12,4,1 W16,12,5,1 C14,3,2,1'),
+    plan('agujero_de_obus', 'O9,6,7,6 B12,6,1,6 W4,3,3,1 W18,3,4,1 W4,14,3,1 W18,14,4,1'),
+  ],
+  cal_l4_plaza: [
+    plan('fuente_seca', 'O8,9,2,4 O20,9,2,4 W5,6,1,3 W24,6,1,3 W5,14,1,3 W24,14,1,3 C10,6,1,2 C19,6,1,2 C10,15,1,2 C19,15,1,2'),
+    plan('soportales', 'W7,4,3,1 W20,4,3,1 W7,17,3,1 W20,17,3,1 C6,8,1,2 C23,8,1,2 C6,13,1,2 C23,13,1,2 C12,6,2,1 C16,15,2,1'),
+    plan('mercado', 'C8,6,3,1 C19,6,3,1 C8,9,3,1 C19,12,3,1 C8,15,3,1 C19,15,3,1 W4,4,2,2 W24,4,2,2 W4,16,2,2 W24,16,2,2'),
+  ],
+  // ---- Pozo Once
+  pozo_r1_bocamina: [
+    plan('castillete', 'W7,2,2,2 W14,9,2,4 C4,10,1,2 C11,3,2,1'),
+    plan('vagonetas', 'C6,3,2,1 C9,3,2,1 C6,10,2,1 C13,10,2,1 W15,1,1,3'),
+    plan('entibado_roto', 'W1,1,4,3 W12,9,4,4 C7,10,2,1 C7,2,1,2'),
+  ],
+  pozo_l1_galeria: [
+    plan('tres_curvas', 'W6,5,1,7 W12,1,1,7 W19,5,1,7 W25,1,1,6 C9,3,2,1 C15,10,2,1 C22,3,1,2'),
+    plan('pilares', 'W6,3,2,2 W12,8,2,2 W12,3,2,2 W18,7,2,2 W18,3,2,2 W24,3,2,3 C6,9,2,1 C23,10,2,1'),
+    plan('hundimiento', 'W5,1,6,3 W8,9,8,3 W15,1,5,4 W21,8,4,4 C6,6,1,2 C18,7,2,1 C24,3,2,1'),
+  ],
+  pozo_l2_osario: [
+    plan('naves', 'W5,4,1,10 W10,2,1,9 W15,7,1,9 W21,3,1,9 O12,13,2,3'),
+    plan('nichos', 'W4,4,3,1 W10,4,3,1 W16,4,3,1 W22,4,3,1 W4,12,3,1 W10,12,3,1 W20,12,3,1 W13,8,2,2'),
+    plan('desplome', 'W4,3,4,2 W13,2,3,5 W21,5,3,4 W5,12,5,2 O12,10,4,3 B13,10,1,3 W21,13,3,2'),
+  ],
+  pozo_l3_cuerdas: [
+    plan('garganta', 'O5,6,12,8 B8,6,1,8 B13,6,1,8 W2,15,3,2 W17,2,3,2 W3,4,1,2'),
+    plan('media_luna', 'O4,7,9,8 B7,7,1,8 W15,5,3,2 W16,10,2,3 W3,3,2,1 W3,17,3,1'),
+    plan('pasarelas', 'O6,5,10,10 B6,9,10,1 B10,5,2,10 W2,2,2,2 W18,6,2,2 W2,15,2,2'),
+  ],
+  pozo_l4_maquina: [
+    plan('corazon', 'W5,3,2,3 W21,3,2,3 W5,12,2,3 W21,12,2,3 O9,13,3,3 O16,13,3,3 C10,4,1,2 C17,4,1,2'),
+    plan('costillas', 'W5,2,1,4 W9,2,1,3 W18,2,1,3 W22,2,1,4 W5,12,1,4 W9,13,1,3 W18,13,1,3 W22,12,1,4'),
+    plan('orillas', 'O2,2,4,4 O22,2,4,4 O2,13,6,3 O20,13,6,3 W9,4,1,1 W18,4,1,1 W10,12,1,2 W17,12,1,2'),
   ],
 };

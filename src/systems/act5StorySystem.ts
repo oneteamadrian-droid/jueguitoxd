@@ -15,11 +15,12 @@ import type { World } from '../core/World';
 import {
   ACT5_ANTESALA_ARRIVAL_LINES, ACT5_THREE_ARMIES_BEAT, DEFAULT_LIVING_SQUAD_KEYS,
   FIRST_ECHO_TURN_SCENE, ISHUNE_RESCUE_SCENE, LA_MESA_LIVING_FRIEND_SEEDS,
-  LA_MESA_LOSS_CHAIR_CATALOG, LA_MESA_NOBODY_LOST_LINE, LA_MESA_NOBODY_LOST_NOTE,
+  LA_MESA_CAL_CHAIRS, LA_MESA_LOSS_CHAIR_CATALOG, LA_MESA_NOBODY_LOST_LINE, LA_MESA_NOBODY_LOST_NOTE,
   LA_MESA_OPENING_LINES, LIVE_VOSS_TAPE_SCENE, MARGA_SOLER_DOORWAY_SCENE,
   ORREM_DAL_VOZ_DE_PASO_SCENE,
   type Act5DialogueLine, type Act5StoryRuntimeState, type LaMesaChairEntry, type LaMesaChairRoster,
 } from '../data/act5Scenes';
+import { INTERLUDE_ECHOES } from '../data/interludeScenes';
 
 export * from '../data/act5Scenes';
 
@@ -69,6 +70,11 @@ function pushLines(world: World, st: Act5StoryRuntimeState, beat: string, lines:
   world.bus.emit('act5StoryBeat', { beat, lineCount: lines.length, ...(factId ? { factId } : {}) });
 }
 
+const INTERLUDE_ECHO_FACTS: readonly (readonly [StoryFactId, keyof typeof INTERLUDE_ECHOES])[] = [
+  ['inter.diques.named', 'named'], ['inter.diques.blank', 'blank'], ['inter.cal.nobody', 'nobody'],
+  ['inter.pozo.returned', 'returned'], ['inter.pozo.kept', 'kept'], ['inter.pozo.shot', 'shot'],
+];
+
 const isAllyLost = (memory: LaMesaMemoryView, allyId: 'ilsa' | 'teo'): boolean =>
   memory.fallenAllies.includes(allyId)
   || (hasStoryFact(memory, 'act1.gate.sacrificed') && memory.act1GateSacrificedAllyId === allyId);
@@ -95,6 +101,14 @@ function buildLivingFriendChairs(memory: LaMesaMemoryView): LaMesaChairEntry[] {
   });
 }
 
+/** What the antechamber and the table keep of the places between acts. */
+export function interludeEchoLines(memory: Pick<NarrativeMemory, 'facts'>, where: 'antesala' | 'mesa'): Act5DialogueLine[] {
+  return INTERLUDE_ECHO_FACTS.flatMap(([fact, id]) => {
+    const text = hasStoryFact(memory, fact) ? INTERLUDE_ECHOES[id][where] : '';
+    return text ? [{ speaker: where === 'mesa' ? 'voss' : 'narrator', breath: where === 'mesa' ? 'C' : 'none', text }] : [];
+  });
+}
+
 /**
  * Pure deterministic builder for La Mesa's seated chairs from NarrativeMemory:
  * - Includes every occupied chair matching a lost ally or recorded cost fact:
@@ -111,14 +125,17 @@ export function buildLaMesaChairRoster(memory: LaMesaMemoryView): LaMesaChairRos
   if (hasStoryFact(memory, 'act1.lia.finished')) occupied.push(LA_MESA_LOSS_CHAIR_CATALOG.lia);
   if (hasStoryFact(memory, 'act3.nera.delivered')) occupied.push(LA_MESA_LOSS_CHAIR_CATALOG.nera);
   if (hasStoryFact(memory, 'act4.watch.enlisted')) occupied.push(LA_MESA_LOSS_CHAIR_CATALOG.ada);
+  if (hasStoryFact(memory, 'inter.cal.fausta')) occupied.push(LA_MESA_CAL_CHAIRS.fausta);
+  if (hasStoryFact(memory, 'inter.cal.eladio')) occupied.push(LA_MESA_CAL_CHAIRS.eladio);
+  const road = interludeEchoLines(memory, 'mesa');
   if (occupied.length === 0) {
     return {
       isNobodyLostVariant: true,
-      openingLines: [...LA_MESA_OPENING_LINES, LA_MESA_NOBODY_LOST_LINE, LA_MESA_NOBODY_LOST_NOTE],
+      openingLines: [...LA_MESA_OPENING_LINES, ...road, LA_MESA_NOBODY_LOST_LINE, LA_MESA_NOBODY_LOST_NOTE],
       chairs: buildLivingFriendChairs(memory),
     };
   }
-  return { isNobodyLostVariant: false, openingLines: LA_MESA_OPENING_LINES, chairs: occupied };
+  return { isNobodyLostVariant: false, openingLines: [...LA_MESA_OPENING_LINES, ...road], chairs: occupied };
 }
 
 /** Pure resolver for La antesala arrivals from NarrativeMemory. */
@@ -157,7 +174,8 @@ export function triggerAct5AntesalaBeat(
   const arrivalLines: Act5DialogueLine[] = arrivals
     .filter((id) => Boolean(ACT5_ANTESALA_ARRIVAL_LINES[id]))
     .map((id) => ({ speaker: 'narrator', breath: 'none', text: ACT5_ANTESALA_ARRIVAL_LINES[id] }));
-  const lines = [...arrivalLines, ...ACT5_THREE_ARMIES_BEAT];
+  const road = interludeEchoLines(memoryOverride ?? getNarrativeMemory(storage), 'antesala');
+  const lines = [...arrivalLines, ...road, ...ACT5_THREE_ARMIES_BEAT];
   pushLines(world, st, 'antesala_three_armies', lines);
   return { ok: true, lines };
 }

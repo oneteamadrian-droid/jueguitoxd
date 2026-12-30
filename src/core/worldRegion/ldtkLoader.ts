@@ -11,6 +11,7 @@ import bastionAct1LdtkJson from '../../data/maps/bastionAct1.ldtk.json';
 import cenizasAct4LdtkJson from '../../data/maps/cenizasAct4.ldtk.json';
 import tronoAct5LdtkJson from '../../data/maps/tronoAct5.ldtk.json';
 import type { BiomeId } from '../types';
+import { getInterludeRegion } from './interludeRegions';
 import {
   getLdtkField,
   getLdtkNum,
@@ -367,5 +368,5 @@ export function getBaseWorldRegionById(regionId: string): WorldRegionIR | null {
   if (regionId === CRUCIBLE_REGION_1_ID || regionId === 'crucibleRegion1') return getCrucibleRegion1();
   if (regionId === VOLTAIC_SANCTUM_2_ID || regionId === 'voltaicSanctum2') return getVoltaicSanctumRegion2();
   if (regionId === PILOT_REGION_ID) return getPilotWorldRegion();
-  return null;
+  return getInterludeRegion(regionId);
 }
