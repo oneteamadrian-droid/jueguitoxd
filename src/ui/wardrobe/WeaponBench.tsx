@@ -16,6 +16,9 @@ const SLOTS: ReadonlyArray<{ id: MountSlot; label: string }> = [
 ];
 const GUNS: readonly WeaponId[] = WEAPON_LIST.map((w) => w.id).filter(acceptsMounts);
 
+/** The baked cell leaves room for the longest weapon; here it is seen closer. */
+const CLOSE = 1.22;
+
 const WeaponPicture: React.FC<{ weapon: WeaponId; mounts: Mounts; width: number }> = ({ weapon, mounts, width }) => {
   const ref = useRef<HTMLCanvasElement | null>(null);
   const height = (width * WEAPON_PICTURE.height) / WEAPON_PICTURE.width;
@@ -25,7 +28,7 @@ const WeaponPicture: React.FC<{ weapon: WeaponId; mounts: Mounts; width: number 
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const scale = (width * dpr) / WEAPON_PICTURE.width;
+    const scale = ((width * dpr) / WEAPON_PICTURE.width) * CLOSE;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height / 2);
@@ -75,7 +78,7 @@ export const WeaponBench: React.FC<WeaponBenchProps> = ({ appearance, weapon, on
                   onClick={() => onWear({ [slot.id]: option.id })}
                   className={`y2k-cut-sm min-h-[64px] p-2 border text-left flex items-center gap-2 cursor-pointer ${active ? 'bg-[#211b10] border-[#c9973e]' : 'bg-[#101218] border-[#3a3e47] hover:border-[#7d818d]'}`}
                 >
-                  <span className="shrink-0 w-[84px]"><WeaponPicture weapon={shown} mounts={mounts} width={84} /></span>
+                  <span className="shrink-0 w-[104px]"><WeaponPicture weapon={shown} mounts={mounts} width={104} /></span>
                   <span className="min-w-0">
                     <span className="block text-sm font-bold text-[#e5dfd2]">{option.label}</span>
                     <span className="block text-xs text-[#b7b0a2] leading-snug">{option.note}</span>

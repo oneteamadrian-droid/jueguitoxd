@@ -7,8 +7,8 @@ import { WEAPON_META_MAP } from '../../data/weapons';
 import { drawTradeTool } from '../../renderer/layers/tradeToolsLayer';
 import { BACK, HeroTile } from '../wardrobe/HeroPicture';
 
-const TRADE_VIEW = { y: -17, span: 88, facing: BACK } as const;
-const TOOL_BOX = { width: 124, height: 96, scale: 1.3 } as const;
+const TRADE_VIEW = { y: -10, span: 54, facing: BACK } as const;
+const TOOL_BOX = { width: 124, height: 96, scale: 1.9 } as const;
 
 interface ClassSelectorPanelProps {
   rpg?: HudRpgSnapshot;
@@ -60,7 +60,7 @@ export const ClassSelectorPanel: React.FC<ClassSelectorPanelProps> = ({ rpg, app
               className={`y2k-cut-sm min-h-[44px] p-1 border border-[#2c303a] text-center cursor-pointer ${active ? 'bg-[#211b10] text-[#e5dfd2]' : 'bg-[#0b0c10] text-[#9b968a] hover:text-[#e5dfd2]'}`}
             >
               <span className="block landscape-short-hide">
-                <HeroTile appearance={appearance} classId={cls.id} view={TRADE_VIEW} width={84} height={84} />
+                <HeroTile appearance={appearance} classId={cls.id} view={TRADE_VIEW} width={112} height={96} />
               </span>
               <span className="block text-xs sm:text-sm font-bold leading-tight mt-0.5">{cls.name}</span>
             </button>

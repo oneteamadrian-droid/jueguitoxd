@@ -1,5 +1,5 @@
 /**
- * Iron Vanguard [Q] Active Skill: Égida Sísmica.
+ * Iron Vanguard [Q] Active Skill: a blow on the ground, and a parapet.
  * Supports Bastion, Breaker, and Siege `active_mod` / `keystone` flags.
  */
 import { TRADE_HEX } from '../../../data/visualPalette';

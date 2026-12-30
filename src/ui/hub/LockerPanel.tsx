@@ -80,7 +80,7 @@ export const LockerPanel: React.FC<LockerPanelProps> = ({ hud, controller, onOpe
               )}
               {solo && (
                 <button type="button" data-testid="open-customizer-button" onClick={onOpenAppearance} className="y2k-btn-ghost min-h-[44px] px-3 border-[#c9973e]/75 text-sm font-bold cursor-pointer">
-                  Abrir la taquilla
+                  Vestir a Tres
                 </button>
               )}
             </div>

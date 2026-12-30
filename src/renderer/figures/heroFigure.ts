@@ -51,7 +51,7 @@ function standing(pen: Pen, m: Motion, look: HeroLook, back: boolean, k: HeroStu
         pen.ctx.scale(1.3, 1.3);
         heroBack(pen, m, k, look.dashing, back);
       });
-      pen.at(back ? 2 : -8, HERO_SHOULDER_Y - 4, 0, () => heroTradeBack(pen, m, k, look));
+      if (!back) pen.at(-8, HERO_SHOULDER_Y - 4, 0, () => heroTradeBack(pen, m, k, look));
     };
     if (!back) gear();
     armour(pen, m, k, look, back);
@@ -65,6 +65,11 @@ function standing(pen: Pen, m: Motion, look: HeroLook, back: boolean, k: HeroStu
     pen.occlude(1, HERO_SHOULDER_Y - 1, 13, 5, 0.6);
     pen.at(1 + m.lean * 5, HERO_HEAD_Y + m.breath * 0.35 + m.recoil * 1.6, m.recoil * -0.2 + m.hurt * 0.12, () => heroHead(pen, k, back));
     shoulder(-1);
+    // Seen from behind, the trade is what is closest to the eye: that is how you know who walks in front of you.
+    if (back) pen.at(4, HERO_SHOULDER_Y + 9, 0, () => {
+      pen.ctx.scale(1.15, 1.15);
+      heroTradeBack(pen, m, k, look);
+    });
   })));
 }
 

@@ -17,7 +17,9 @@ export interface Framing {
   readonly facing: number;
 }
 
-export const WHOLE: Framing = { y: -17, span: 92, facing: FRONT };
+export const WHOLE: Framing = { y: -9, span: 60, facing: FRONT };
+/** Room for the longest weapon. */
+const STAGE: Framing = { y: -11, span: 74, facing: FRONT };
 
 /** Pictures wait their turn, one per frame, so that opening a tab never stops the game. */
 const waiting = new Set<() => void>();
@@ -135,7 +137,7 @@ export const HeroPreviewCanvas: React.FC<HeroPreviewCanvasProps> = ({ appearance
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     const look: HeroLook = { appearance, weapon, classId, dashing: false };
-    const paint = (clock: number): void => paintHeroIn(ctx, look, bare, width, height, dpr, { ...WHOLE, facing }, clock, true);
+    const paint = (clock: number): void => paintHeroIn(ctx, look, bare, width, height, dpr, { ...STAGE, facing }, clock, true);
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       paint(0);
       return;

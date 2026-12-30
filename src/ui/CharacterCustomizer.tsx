@@ -23,16 +23,20 @@ const TABS: ReadonlyArray<{ id: WardrobeTab; label: string }> = [
 ];
 
 const FRAMES: Partial<Record<KitPartKey, Framing>> = {
-  head: { y: -30, span: 46, facing: FRONT },
-  back: { y: -19, span: 84, facing: BACK },
-  shoulders: { y: -20, span: 48, facing: FRONT },
-  chest: { y: -10, span: 44, facing: FRONT },
-  legs: { y: 4, span: 40, facing: FRONT },
-  belt: { y: -1, span: 36, facing: FRONT },
-  camo: { y: -16, span: 60, facing: FRONT },
-  mark: { y: -14, span: 46, facing: BACK },
-  wear: { y: -16, span: 60, facing: FRONT },
+  head: { y: -17, span: 32, facing: FRONT },
+  back: { y: -9, span: 54, facing: BACK },
+  shoulders: { y: -9, span: 34, facing: FRONT },
+  chest: { y: -3, span: 28, facing: FRONT },
+  legs: { y: 6, span: 27, facing: FRONT },
+  belt: { y: 3, span: 24, facing: FRONT },
+  camo: { y: -7, span: 46, facing: FRONT },
+  mark: { y: -5, span: 32, facing: BACK },
+  wear: { y: -7, span: 46, facing: FRONT },
 };
+
+const WORN: ReadonlyArray<readonly [KitPartKey, string]> = [
+  ['head', 'Cabeza'], ['back', 'Espalda'], ['shoulders', 'Hombros'], ['chest', 'Pecho'], ['legs', 'Piernas'], ['belt', 'Cinturón'], ['muzzle', 'Boca'], ['under', 'Bajo cañón'], ['magazine', 'Cargador'],
+];
 
 /** Where each part was found before there were layers. */
 const TEST_PREFIX: Partial<Record<KitPartKey, string>> = { head: 'helmet', shoulders: 'shoulder' };
@@ -58,7 +62,7 @@ const PieceGrid: React.FC<PieceGridProps> = ({ part, appearance, classId, onWear
       const patch: Partial<HeroKit> = { [part]: option.id };
       return (
         <button key={option.id} type="button" data-testid={`${TEST_PREFIX[part] ?? part}-${option.id}`} aria-pressed={active} onClick={() => onWear(patch)} className={tileClass(active)}>
-          <HeroTile appearance={wearKit(appearance, patch)} classId={classId} view={FRAMES[part] ?? WHOLE} width={132} height={104} />
+          <HeroTile appearance={wearKit(appearance, patch)} classId={classId} view={FRAMES[part] ?? WHOLE} width={168} height={118} />
           <span className="block mt-1 text-sm font-bold text-[#e5dfd2] leading-tight">{option.label}</span>
           <span className="block text-xs text-[#b7b0a2] leading-snug landscape-short-hide">{option.note}</span>
         </button>
@@ -120,7 +124,7 @@ const OutfitWall: React.FC<OutfitWallProps> = ({ appearance, classId, weapon, on
           const look = wearKit(preset.appearance, { muzzle, under, magazine });
           return (
             <button key={preset.id} type="button" data-testid={`preset-${preset.id}`} aria-pressed={sameLook(look, appearance)} onClick={() => onChange(look)} className={tileClass(sameLook(look, appearance))}>
-              <HeroTile appearance={look} classId={classId} weapon={weapon} view={WHOLE} width={150} height={132} />
+              <HeroTile appearance={look} classId={classId} weapon={weapon} view={WHOLE} width={200} height={136} />
               <span className="block mt-1 text-sm font-bold text-[#e5dfd2]">{preset.label}</span>
             </button>
           );
@@ -132,7 +136,7 @@ const OutfitWall: React.FC<OutfitWallProps> = ({ appearance, classId, weapon, on
           <div key={i} data-testid={`outfit-hook-${i + 1}`} className="bg-[#0b0c10] border border-[#2c303a] p-1.5 flex flex-col gap-1.5">
             {look ? (
               <button type="button" aria-label={`Ponerse el conjunto ${i + 1}`} onClick={() => onChange(look)} className={tileClass(sameLook(look, appearance))}>
-                <HeroTile appearance={look} classId={classId} weapon={weapon} view={WHOLE} width={120} height={108} />
+                <HeroTile appearance={look} classId={classId} weapon={weapon} view={WHOLE} width={150} height={108} />
               </button>
             ) : (
               <div className="h-[122px] flex items-center justify-center text-xs text-[#9b968a]">Vacío</div>
@@ -170,11 +174,11 @@ export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({ appear
   const pieces = (part: KitPartKey): React.ReactNode => <PieceGrid part={part} appearance={appearance} classId={classId} onWear={wear} />;
 
   return (
-    <div data-testid="character-customizer-modal" className="fixed inset-0 z-40 select-none bg-[#060609]/95 flex items-center justify-center p-2 sm:p-4" role="dialog" aria-modal="true" aria-label="Taquilla de Tres">
+    <div data-testid="character-customizer-modal" className="fixed inset-0 z-40 select-none bg-[#060609]/95 flex items-center justify-center p-2 sm:p-4" role="dialog" aria-modal="true" aria-label="Vestir a Tres">
       <div className="y2k-frame w-full max-w-6xl h-full max-h-[860px] border-[#5a5f6b] p-3 sm:p-5 flex flex-col gap-3 min-h-0">
         <div className="flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <h2 className="m-0 font-display font-bold text-xl sm:text-2xl text-[#e5dfd2]">Taquilla de Tres</h2>
+            <h2 className="m-0 font-display font-bold text-xl sm:text-2xl text-[#e5dfd2]">Vestir a Tres</h2>
             <p className="m-0 text-sm text-[#b7b0a2] truncate landscape-short-hide">{summarizeAppearance(appearance)}</p>
           </div>
           <div className="flex gap-2 shrink-0">
@@ -203,6 +207,14 @@ export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({ appear
                 {armed ? 'Sin arma' : 'Con arma'}
               </button>
             </div>
+            <dl className="m-0 hidden md:grid grid-cols-[84px_1fr] gap-x-2 gap-y-1 text-sm landscape-short-hide">
+              {WORN.map(([part, title]) => (
+                <React.Fragment key={part}>
+                  <dt className="text-[#9b968a]">{title}</dt>
+                  <dd className="m-0 text-[#e5dfd2] truncate">{KIT_OPTIONS[part].find((o) => o.id === kit[part])?.label}</dd>
+                </React.Fragment>
+              ))}
+            </dl>
           </div>
 
           <div className="flex flex-col gap-2 min-h-0 min-w-0">

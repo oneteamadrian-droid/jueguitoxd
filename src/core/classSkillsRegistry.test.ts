@@ -159,8 +159,7 @@ test('Deterministic [Q] execution for all 5 classes: cooldown, MP consumption, z
   assert.equal(van.abilityEvents[0].converted, 1);
 
   const aco = runSnapshot('sigil_acolyte');
-  assert.equal(aco.zonesAfterCast.length, 1);
-  assert.equal(aco.zonesAfterCast[0].kind, 'convergence_seal');
+  assert.deepEqual(aco.zonesAfterCast.map((z) => z.kind), ['convergence_seal', 'beacon']);
 
   const stk = runSnapshot('abyss_stalker');
   assert.ok(stk.playerStateAfterCast.x > 640, 'Abyss Stalker [Q] must blink forward');
@@ -168,13 +167,11 @@ test('Deterministic [Q] execution for all 5 classes: cooldown, MP consumption, z
   assert.equal(stk.zonesAfterCast[0]?.kind, 'blade_echo');
 
   const alc = runSnapshot('plague_alchemist');
-  assert.equal(alc.zonesAfterCast.length, 1);
-  assert.equal(alc.zonesAfterCast[0].kind, 'alchemist_cloud');
+  assert.deepEqual(alc.zonesAfterCast.map((z) => z.kind), ['alchemist_cloud', 'lime']);
   assert.ok(alc.enemyStatuses.poison > 0);
 
   const chr = runSnapshot('chrono_warden');
-  assert.equal(chr.zonesAfterCast.length, 1);
-  assert.equal(chr.zonesAfterCast[0].kind, 'stasis_dome');
+  assert.deepEqual(chr.zonesAfterCast.map((z) => z.kind), ['stasis_dome', 'charge']);
   assert.ok(chr.enemyStatuses.freeze > 0 && chr.enemyStatuses.mark > 0);
 
   // Guard checks: insufficient mana & dead player
@@ -217,9 +214,7 @@ test('Talent & active_mod flags remain active after per-class extraction across 
     'av_mana_overflow',
   ]);
   assert.equal(executeClassActiveSkill(aco, 760, 520), true);
-  assert.equal(aco.classSkillZones.length, 2, 'q_acolyte_double_pyre must spawn 2 sigil zones');
-  assert.equal(aco.classSkillZones[0].kind, 'convergence_seal');
-  assert.equal(aco.classSkillZones[1].kind, 'pyre_seal');
+  assert.deepEqual(aco.classSkillZones.map((z) => z.kind), ['convergence_seal', 'pyre_seal', 'beacon'], 'q_acolyte_double_pyre must spawn 2 sigil zones');
   assert.equal(
     aco.classSkillZones[0].radius,
     Math.round(135 * 1.22),

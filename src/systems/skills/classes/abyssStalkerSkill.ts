@@ -78,7 +78,7 @@ export const executeAbyssStalkerSkill: ClassSkillExecutor = ({
   if (mods.flags.has('q_stalker_reset_blade') && hitMarkedOrKilled) {
     player.classSkillCooldownTimer = +(cooldown * 0.55).toFixed(2);
     player.dashCooldownTimer = 0;
-    world.spawnFloatingText(player.x, player.y - 54, '¡ECO INCESANTE!', TRADE_HEX.abyss_stalker, 'callout', 1.0);
+    world.spawnFloatingText(player.x, player.y - 54, '¡OTRA VEZ!', TRADE_HEX.abyss_stalker, 'callout', 1.0);
   }
 
   if (mods.flags.has('q_stalker_pierce_lance')) {
@@ -103,7 +103,7 @@ export const executeAbyssStalkerSkill: ClassSkillExecutor = ({
     mods.flags.has('q_stalker_blood_reap') &&
     bleedingHits >= 2 &&
     (player.bloodReapCdTimer ?? 0) <= 0 &&
-    tryConsumeRoomCombatHeal(world, player, 1, '+1 HP (COSECHA)', HEAL_HEX) > 0
+    tryConsumeRoomCombatHeal(world, player, 1, '+1 HP (COBRARSE)', HEAL_HEX) > 0
   ) {
     player.bloodReapCdTimer = 10.0;
   }

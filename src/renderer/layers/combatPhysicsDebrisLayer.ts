@@ -32,6 +32,7 @@ import {
   type KillingBlow,
 } from './combatRemainsLayer';
 import { playerProjectileColor } from './drawUtils';
+import { drawSmokePuff } from './smokePuff';
 import type { DynamicLightsSnapshot } from '../rendererContract';
 
 export const MAX_SHELLS_HIGH = 120;
@@ -459,13 +460,8 @@ export function drawCombatPhysicsAirborne(ctx: CanvasRenderingContext2D, state: 
     const lifeR = Math.max(0, sm.life / Math.max(0.1, sm.maxLife));
     const alpha = Math.min(maxSmokeA, Math.min(1, lifeR * 1.45) * Math.min(1, (1 - lifeR) * 6 + 0.25) * 0.44);
     if (alpha <= 0.01) continue;
-    ctx.globalAlpha = alpha; ctx.fillStyle = '#141923';
-    ctx.beginPath(); ctx.arc(sm.x, sm.y, sm.radius, 0, Math.PI * 2); ctx.fill();
-    if (lifeR > 0.25) {
-      ctx.strokeStyle = sm.tintColor; ctx.lineWidth = Math.max(1.5, sm.radius * 0.16);
-      ctx.globalAlpha = Math.min(maxSmokeA * 0.85, alpha * lifeR * 0.95);
-      ctx.beginPath(); ctx.arc(sm.x, sm.y, sm.radius * 0.84, 0, Math.PI * 2); ctx.stroke();
-    }
+    ctx.globalAlpha = alpha;
+    drawSmokePuff(ctx, sm.x, sm.y, sm.radius, sm.tintColor, i * 1.9);
   }
   ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
   for (let i = 0; i < MAX_WALL_SPARKS; i++) {
