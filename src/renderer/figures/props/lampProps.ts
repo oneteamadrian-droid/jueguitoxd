@@ -93,6 +93,47 @@ const TORCH = prop<PropLook>('sconce_torch', 34, FLAME_GLOW, (pen) => {
   flame(pen, 0, -21, 0.9);
 }, WALL);
 
+/** Searchlight on three legs, fed by a cable. The glass is cracked and the light comes out dirty. */
+const SEARCHLIGHT = prop<PropLook>('lamp_front', 72, FLAME_GLOW, (pen) => {
+  for (const [x, y] of [[-16, 3], [15, 4], [2, 8]] as const) pen.limb(IRON_DARK, [0, -36, x, y], 4, 3);
+  pen.wire(PROP_HEX.ironDark, 2.4, [6, -40, 16, -20, 10, -4, 28, 6]);
+  pen.shape(IRON, [-17, -66, 12, -70, 17, -56, 12, -42, -17, -40, -21, -53], { round: 4 });
+  pen.oval(IRON_DARK, -8, -53, 15, 15);
+  pen.oval(PAPER, -8, -53, 11.5, 11.5);
+  pen.dot(PROP_GLOW_HEX.flameCore, -8, -53, 9.5, 9.5, 0.9);
+  pen.line(PROP_HEX.ironDark, 1.8, [-8, -64, -8, -42]);
+  pen.line(PROP_HEX.ironDark, 1.2, [-14, -60, -6, -52, -9, -45]);
+}, POST);
+
+/** Bulb in its cage, on a pole that somebody bent. */
+const WARD_BULB = prop<PropLook>('lamp_hospital', 82, FLAME_GLOW, (pen) => {
+  pen.oval(IRON_DARK, 0, 3, 13, 5);
+  pen.limb(IRON, [0, 2, 0, -62, 6, -80], 3.6, 3);
+  pen.wire(PROP_HEX.iron, 3, [6, -80, 15, -80, 17, -72]);
+  pen.shape(IRON_DARK, [8, -66, 12, -74, 22, -74, 27, -66], { round: 2 });
+  pen.oval(PAPER, 17.4, -62, 5, 5.6);
+  pen.dot(PROP_GLOW_HEX.flameCore, 17.4, -62, 4.4, 5);
+  for (const x of [13, 17.4, 22]) pen.line(PROP_HEX.ironDark, 1.1, [x, -66, x, -56]);
+}, POST);
+
+const CAGED_BULB = prop<PropLook>('sconce_cage', 34, FLAME_GLOW, (pen) => {
+  slab(pen, IRON_DARK, -9, -20, 18, 7, 1);
+  pen.oval(PAPER, 0, -13, 5.4, 6.4);
+  pen.dot(PROP_GLOW_HEX.flameCore, 0, -13, 4.6, 5.6);
+  for (const x of [-5, 0, 5]) pen.line(PROP_HEX.ironDark, 1.2, [x, -19, x * 0.8, -6]);
+  pen.wire(PROP_HEX.ironDark, 2, [8, -24, 14, -30, 24, -30]);
+}, WALL);
+
+/** Lantern of a mast that no longer points up. */
+const MAST = prop<PropLook>('lamp_port', 84, FLAME_GLOW, (pen) => {
+  for (const [x, y] of [[-9, 4], [8, 5]] as const) pen.oval(STONE_DARK, x, y, 9, 4.4);
+  pen.limb(RUST, [0, 4, 3, -78], 6.4, 4);
+  pen.limb(WOOD_DARK, [-13, -64, 19, -70], 3.4, 3);
+  pen.line(PROP_HEX.straw, 1.4, [18, -70, 18, -58]);
+  lantern(pen, 18, -38, true, 1.1);
+  pen.wire(PROP_HEX.straw, 1.4, [-12, -64, -16, -30, -10, -4]);
+}, POST);
+
 export interface PlaceLamps {
   readonly post: Figure<PropLook>;
   readonly wall: Figure<PropLook>;
@@ -106,4 +147,9 @@ export const LAMPS: Readonly<Record<CoverSet, PlaceLamps>> = {
   road: { post: ROAD, wall: TORCH },
   home: { post: HOME, wall: SCONCE },
   table: { post: HOME, wall: SCONCE },
+  front: { post: SEARCHLIGHT, wall: CAGED_BULB },
+  hospital: { post: WARD_BULB, wall: CAGED_BULB },
+  port: { post: MAST, wall: CAGED_BULB },
+  // The old stone gives no light: these came down with whoever dug here.
+  ancient: { post: WARD_BULB, wall: CAGED_BULB },
 };

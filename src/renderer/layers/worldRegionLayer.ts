@@ -9,7 +9,8 @@ import type { BiomePalette } from '../../core/config';
 import type { World } from '../../core/World';
 import type { WorldRegionVisualState } from '../../core/worldRegion/worldRegionTypes';
 import { ORDER_9_NODE_ID } from '../../data/act1CentinelaData';
-import { getRoomLook, LAMP_LIGHT_HEX } from '../../data/regionThemes';
+import { LAMP_LIGHT_HEX } from '../../data/regionThemes';
+import { materialsAt, resolveRoomLook } from '../regionArt/roomLook';
 import { isInertBastionNode } from '../../systems/bastionCentinelaZone';
 import { areRegionDoorsHeld } from '../../systems/regionRoomFight';
 import { getActiveWorldRegion, isRegionGateUnlocked } from '../../systems/worldRegionRuntime';
@@ -85,7 +86,7 @@ export function injectWorldRegionLightsPooled(
     scratchLightDistSq[j + 1] = keyDist;
   }
 
-  const color = LAMP_LIGHT_HEX[getRoomLook(ctx.sector.id).cover];
+  const look = resolveRoomLook(ctx.sector);
   const maxInject = Math.min(count, 10);
   for (let i = 0; i < maxInject; i++) {
     const l = lights[scratchLightIdx[i]];
@@ -93,7 +94,7 @@ export function injectWorldRegionLightsPooled(
     const radius = l.radius * (1 + flickerWave * 0.14);
     const alpha = Math.max(0.1, Math.min(0.34, 0.22 + flickerWave * 0.08));
     // Priority 38..29 descending by camera proximity so nearest torches always win pool slots
-    writeLight(pool, l.x, l.y, radius, color, alpha, 38 - i, 'brazier');
+    writeLight(pool, l.x, l.y, radius, LAMP_LIGHT_HEX[materialsAt(ctx.sector, look, l.x, l.y).cover], alpha, 38 - i, 'brazier');
   }
 }
 

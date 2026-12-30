@@ -44,8 +44,8 @@ export const PATIO_MUNICION_ID = 'bastion_b2_patio_municion';
 export const REGION_YARDS: Readonly<Record<string, YardDef>> = {
   [PATIO_MUNICION_ID]: {
     zones: [
-      // North: the timber loading dock under the crane
-      { kind: 'plank', outline: [512, 58, 1152, 58, 1152, 268, 1050, 282, 620, 282, 512, 262] },
+      // North: the armoured loading dock under the crane
+      { kind: 'armor', outline: [512, 58, 1152, 58, 1152, 268, 1050, 282, 620, 282, 512, 262] },
       // The storeroom's own floor, to the west
       { kind: 'concrete', outline: [120, 180, 380, 180, 396, 420, 330, 470, 120, 460] },
       // The battery's platform, to the east

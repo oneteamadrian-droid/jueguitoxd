@@ -12,9 +12,13 @@
   - Heridos vivos de los dos bandos (`woundedSystem.ts`, `data/wounded.ts`): vendar gasta una cura, quedarse gasta tiempo, irse los mata. Sin aviso ni premio.
   - La linterna tiene un haz suave y falla en cinco salas escritas (`data/flashlightBeats.ts`), una vez por salida, con sonido antes y sin enemigos.
 - **Hecho, pendiente de que el dueño lo juegue: entrega A2 (`feat/todas-las-salas`):** las 41 salas conectadas tienen cuatro formas, también refugios y jefes (`regionLayouts.ts`). El Patio de munición conserva su foso, su vagón y su grúa.
-- **Sigue: entrega C, cada lugar con su material y biomas mezclados.** Los cambios de dueño, sucesos y fase de infección por sala llegan con las entregas C y D.
+- **Hecho, pendiente de que el dueño lo juegue: entrega C (`feat/cada-lugar-su-material`):**
+  - La distancia al frente decide el material: blindaje, chapa, azulejo de hospital, casco de barco, piedra negra y hueso, con sus coberturas, lámparas y restos (`texelsFront.ts`, `frontCovers.ts`).
+  - Un lugar se mete en otro (`regionRooms.ts`, `roomLook.ts`): cada forma nueva de una sala trae otro material a un lado. El Patio de munición no se mezcla.
+  - Madera y ladrillo solo donde vivió alguien o con motivo escrito; lo vigila `regionRooms.test.ts`.
+- **Sigue: entrega D, la infección avanza en cuatro fases**, con los sucesos por sala. El cambio de estilo por ruta queda para cuando las rutas cambien las salas.
 - **Hecho, pendiente de que el dueño lo juegue (`feat/biomas-de-verdad`):**
-  - **Cada lugar con lo suyo, todo el juego a la vez:** suelos, muros, cobertura, lámparas, puertas y trampas propias en los cinco actos, en las 21 variantes de sala de carrera (`arenaLooks.ts`) y en las salas conectadas (`regionThemes.ts`). Reglas y lista de lo que no se puede perder: `docs/art/PLACES.md`.
+  - **Cada lugar con lo suyo, todo el juego a la vez:** suelos, muros, cobertura, lámparas, puertas y trampas propias en los cinco actos, en las 21 variantes de sala de carrera (`arenaLooks.ts`) y en las salas conectadas (`regionThemes.ts`, `regionRooms.ts`). Reglas y lista de lo que no se puede perder: `docs/art/PLACES.md`.
   - **Amarra es un puerto de barcos tumbados** (`hubGround.ts`, `amarraProps.ts`): sus estaciones, camas y casas son figuras.
   - **La luz de una lámpara tiene su color** (`LAMP_LIGHT_HEX`), y el fuego del suelo son llamas.
   - **Tirones en Brave:** el navegador altera píxeles sueltos al leer un lienzo, el recorte del atlas los contaba como pintura y se horneaba sin parar. `findPaintedBox` ya los ignora.

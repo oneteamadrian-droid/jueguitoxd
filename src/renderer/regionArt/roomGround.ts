@@ -1,16 +1,17 @@
 /** Ground of a room: its floors, the water, what still burns, and the wear of years. */
 import { TERRAIN_SURFACE_CODE } from '../../core/worldRegion/worldRegionTypes';
-import type { TileKind } from '../../data/regionThemes';
+import type { Breach, TileKind } from '../../data/regionThemes';
 import { PROP_HEX, TILE_HEX, YARD_HEX } from '../../data/visualPalette';
 import { hashUnitFloat } from '../depth/depth25DMetrics';
 import { mixHex } from '../figures/figureColor';
 import { softSpot, traceCells, traceRough } from './groundShapes';
-import { planFloors, type FloorZone } from './roomPlan';
+import { breachOutline } from './roomLook';
+import { planBreachFloors, planFloors, type FloorZone } from './roomPlan';
 import { FLAT, INK, fillTile, type GroundPainter, type Rect } from './yardPainter';
 
 /** How broken the edge of each floor is. What nature laid has no line around it. */
-const ROUGH: Partial<Record<TileKind, number>> = { mud: 26, ash: 30, frost: 24, furrow: 20, slag: 22, plank: 9, plate: 1, carpet: 0, parquet: 1, marble: 1, pane: 2 };
-const WILD: ReadonlySet<TileKind> = new Set(['mud', 'ash', 'frost', 'furrow', 'slag']);
+const ROUGH: Partial<Record<TileKind, number>> = { mud: 26, ash: 30, frost: 24, furrow: 20, slag: 22, plank: 9, plate: 1, carpet: 0, parquet: 1, marble: 1, pane: 2, tile: 3, armor: 2, corrugated: 4, basalt: 1, seabed: 22 };
+const WILD: ReadonlySet<TileKind> = new Set(['mud', 'ash', 'frost', 'furrow', 'slag', 'seabed']);
 
 function fullRect(p: GroundPainter): Rect {
   return [0, 0, p.sector.widthPx, p.sector.heightPx];
@@ -153,10 +154,21 @@ function paintWater(p: GroundPainter): void {
   ctx.globalAlpha = 1;
 }
 
+/** The other place, over a seam of broken ground: nobody finished the joint. */
+function paintBreach(p: GroundPainter, breach: Breach): void {
+  paintZone(p, { kind: 'ash', outline: breachOutline(p.sector, breach, 34) }, p.seed + 140);
+  p.ctx.save();
+  traceRough(p.ctx, breachOutline(p.sector, breach, 0), ROUGH[breach.theme.ground] ?? 7, p.seed + 141);
+  p.ctx.clip();
+  planBreachFloors(p.sector, breach).forEach((z, i) => paintZone(p, z, p.seed + 150 + i * 3));
+  p.ctx.restore();
+}
+
 export function paintGround(p: GroundPainter): void {
   fillTile(p, p.look.ground, fullRect(p));
   const zones = p.yard?.zones ?? planFloors(p.sector, p.look);
   zones.forEach((z, i) => paintZone(p, z, p.seed + 70 + i * 3));
+  if (p.look.breach) paintBreach(p, p.look.breach);
   paintEmbers(p);
   if (p.channel === 'color') paintStains(p);
   paintWater(p);

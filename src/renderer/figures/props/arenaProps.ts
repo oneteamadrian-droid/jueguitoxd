@@ -85,6 +85,10 @@ const SUPPORTS: Readonly<Record<CoverSet, (pen: Pen) => void>> = {
     pen.wire(PROP_HEX.olive, 4, [-18, -74, -20, -48, 0, -42, 20, -54, 18, -74]);
   },
   table: (pen) => SUPPORTS.home(pen),
+  front: (pen) => SUPPORTS.war(pen),
+  hospital: (pen) => SUPPORTS.war(pen),
+  port: (pen) => SUPPORTS.foundry(pen),
+  ancient: (pen) => SUPPORTS.stone(pen),
 };
 
 export const SUPPORT = prop<SupportLook>('support', 84, [PROP_GLOW_HEX.flame], (pen, _m, { place, worn }) => {
@@ -94,7 +98,7 @@ export const SUPPORT = prop<SupportLook>('support', 84, [PROP_GLOW_HEX.flame], (
 
 /** On the ground after the support fell. */
 export const SUPPORT_REMAINS = prop<{ readonly place: CoverSet }>('support_remains', 16, [], (pen, _m, { place }) => {
-  const m = { war: STONE, foundry: BRICK, stone: STONE, glass: GLASS, road: WOOD_DARK, home: WOOD, table: WOOD }[place];
+  const m = { war: STONE, foundry: BRICK, stone: STONE, glass: GLASS, road: WOOD_DARK, home: WOOD, table: WOOD, front: STONE, hospital: STONE, port: RUST, ancient: STONE_DARK }[place];
   for (const [x, y, w, h, turn] of [[-9, 0, 19, 13, 0.3], [9, 5, 15, 11, -0.5], [-2, -8, 12, 9, 0.9]] as const) {
     pen.at(x, y, turn, () => pen.shape(m, [-w / 2, -h, w / 2 - 2, -h - 2, w / 2, 0, -w / 2 + 3, 1], { round: 1 }));
   }
@@ -157,6 +161,10 @@ const CHARGES: Readonly<Record<CoverSet, Charge>> = {
     }
   },
   table: (pen, m, ready) => CHARGES.home(pen, m, ready),
+  front: (pen, m, ready) => CHARGES.war(pen, m, ready),
+  hospital: (pen, m, ready) => CHARGES.war(pen, m, ready),
+  port: (pen, m, ready) => CHARGES.foundry(pen, m, ready),
+  ancient: (pen, m, ready) => CHARGES.foundry(pen, m, ready),
 };
 
 export const CHARGE = prop<ChargeLook>('charge', 64, [PROP_GLOW_HEX.rune, PROP_GLOW_HEX.flame, PROP_GLOW_HEX.flameCore, PROP_GLOW_HEX.ready], (pen, m, { place, ready }) => CHARGES[place](pen, m, ready));
@@ -197,7 +205,7 @@ export interface BarricadeLook {
 }
 
 export const BARRICADE = prop<BarricadeLook>('barricade', 40, [], (pen, _m, { place, wide }) => {
-  const m = { war: WOOD, foundry: RUST, stone: STONE, glass: GLASS_DARK, road: WOOD_DARK, home: WOOD, table: WOOD }[place];
+  const m = { war: WOOD, foundry: RUST, stone: STONE, glass: GLASS_DARK, road: WOOD_DARK, home: WOOD, table: WOOD, front: IRON, hospital: IRON, port: RUST, ancient: STONE_DARK }[place];
   if (!wide) {
     for (const y of [-26, -6, 14]) box(pen, m, -11, y, 22, 20, 9);
     pen.limb(WOOD_DARK, [-10, 13, 9, -44], 5, 5);

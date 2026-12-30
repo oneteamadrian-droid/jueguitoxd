@@ -4,6 +4,7 @@ import { PROP_HEX, TILE_ACCENT_HEX, TILE_HEX } from '../../data/visualPalette';
 import { hashUnitFloat } from '../depth/depth25DMetrics';
 import { mixHex } from '../figures/figureColor';
 import { softSpot } from './groundShapes';
+import { isInBreach } from './roomLook';
 import { FACE_SOUTH, FLAT, INK, fillTile, type GroundPainter } from './yardPainter';
 
 type Draw = (p: GroundPainter, x: number, y: number, x2: number, y2: number, m: FloorMark) => void;
@@ -317,6 +318,8 @@ const DRAW: Readonly<Record<FloorMarkKind, Draw>> = { rails, crater, drain, cabl
 export function paintFloorMarks(p: GroundPainter): void {
   const ts = p.sector.tileSize;
   for (const m of p.look.marks) {
+    // The place that got in covers what was painted or laid there.
+    if (isInBreach(p.sector, p.look, (m.at[0] + 0.5) * p.sector.tileSize, (m.at[1] + 0.5) * p.sector.tileSize)) continue;
     const [c, r] = m.at;
     const [c2, r2] = m.to ?? m.at;
     DRAW[m.kind](p, (c + 0.5) * ts, (r + 0.5) * ts, (c2 + 0.5) * ts, (r2 + 0.5) * ts, m);

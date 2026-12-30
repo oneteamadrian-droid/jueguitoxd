@@ -20,6 +20,8 @@ La guerra ocupa todo: desde la vanguardia más avanzada hasta la cocina de algui
 - Las franjas se mezclan cuando la guerra avanza: un búnker metido en una escuela, un hospital dentro de un casco, una casa cortada por una trinchera.
 - La luz sale de algo que existe: bombilla, foco, bengala, horno, soldadura, linterna. Emisión pequeña y sucia. Ningún objeto brilla para parecer moderno.
 
+**Cómo está hecho.** `src/data/regionThemes.ts` guarda los lugares (línea, vanguardia, hospital, puerto, casa civil, lo namar y los de cada acto). `src/data/regionRooms.ts` dice de qué es cada una de las 41 salas y qué otro lugar se le ha metido dentro en cada una de sus otras tres formas: suelo, muros, coberturas, lámparas y restos de esa parte cambian juntos. La forma original de la sala es la sala entera. Una prueba (`regionRooms.test.ts`) impide que vuelva la madera sin motivo escrito.
+
 ## La infección avanza con la historia
 
 La Grieta sigue sin pensar y sin contagiar ([CANON](../lore/CANON.md)). «Infección» es lo que se ve: graba mal y junta lo que estaba cerca.

@@ -385,7 +385,7 @@
     { "feature": "Rooms That Change Between Outings", "file": "src/systems/regionVariation.ts", "symbol": "activateRegionLayout" },
     { "feature": "New Seed For Every Outing", "file": "src/systems/regionVariation.ts", "symbol": "rollOutingSeed" },
     { "feature": "New Rooms After Dying In A Region", "file": "src/systems/regionVariation.ts", "symbol": "nextLayoutSeedAfterDeath" },
-    { "feature": "Hand-made Floor Plans Of 14 Connected Rooms", "file": "src/data/regionLayouts.ts", "symbol": "REGION_LAYOUTS" },
+    { "feature": "Hand-made Floor Plans Of The Connected Rooms", "file": "src/data/regionLayouts.ts", "symbol": "REGION_LAYOUTS" },
     { "feature": "Squads Of Each Act", "file": "src/data/actSquads.ts", "symbol": "ACT_SQUADS_BY_REGION" },
     { "feature": "Act 1 Bastión Refuge Autosave & Medkit Refill", "file": "src/systems/bastionRefugeSystem.ts", "symbol": "applyBastionRefugeEntry" },
     { "feature": "Act 1 Bastión Connected Campaign Entry", "file": "src/core/controller/controllerWorldRegion.ts", "symbol": "enterBastionCampaignFromHub" },
@@ -530,6 +530,9 @@
     { "feature": "remains_stay_in_room", "file": "src/renderer/layers/combatRemainsLayer.ts", "symbol": "restoreRemains" },
     { "feature": "living_wounded", "file": "src/systems/woundedSystem.ts", "symbol": "updateWoundedSystem" },
     { "feature": "living_wounded_layer", "file": "src/renderer/layers/woundedLayer.ts", "symbol": "appendWoundedYSortItem" },
-    { "feature": "flashlight_written_failures", "file": "src/systems/flashlightBeats.ts", "symbol": "stepFlashlight" }
+    { "feature": "flashlight_written_failures", "file": "src/systems/flashlightBeats.ts", "symbol": "stepFlashlight" },
+    { "feature": "rooms_by_distance_to_front", "file": "src/data/regionRooms.ts", "symbol": "getRoomLook" },
+    { "feature": "places_inside_places", "file": "src/renderer/regionArt/roomLook.ts", "symbol": "resolveRoomLook" },
+    { "feature": "front_hospital_port_ancient_covers", "file": "src/renderer/figures/props/frontCovers.ts", "symbol": "VANGUARD_COVER" }
   ]
 }
