@@ -195,12 +195,12 @@ function drawLive(e: EnemyEntity): string[] {
   return scales;
 }
 
-test('live bodies of later acts are compacted and bosses are left alone', () => {
+test('live fallback bodies are compacted and untyped live bosses are left alone', () => {
   const shared = `${ACTOR_VISUAL_SCALE.width},${ACTOR_VISUAL_SCALE.height}`;
   const plain = enemyOf('boss', false);
-  plain.bossArchetype = 'abyss_architect';
+  plain.bossArchetype = undefined;
   const boss = enemyOf('boss', true);
-  boss.bossArchetype = 'abyss_architect';
+  boss.bossArchetype = undefined;
   assert.equal(drawLive(plain)[0], shared);
   assert.ok(!drawLive(boss).includes(shared));
 

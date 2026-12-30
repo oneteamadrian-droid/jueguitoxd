@@ -156,7 +156,7 @@ test('zero hardcoded hex colors in act2CastBodies.ts', () => {
   assert.equal(/#[0-9a-f]{3,8}\b/i.test(src), false, 'act2CastBodies.ts must contain zero hardcoded hex colors');
 });
 
-test('enemyBodies routes Act 2 bosses & foundry enemies to act2CastBodies with distinct lookKeys while keeping Act 3-5 bosses null', () => {
+test('enemyBodies routes Act 2 bosses & foundry enemies to act2CastBodies with distinct lookKeys', () => {
   assert.equal(hasPaintedBossFigure('sigil_oracle'), true);
   assert.equal(hasPaintedBossFigure('crucible_architect'), true);
   assert.equal(hasPaintedBossFigure('iron_warden'), true);
@@ -204,13 +204,13 @@ test('enemyBodies routes Act 2 bosses & foundry enemies to act2CastBodies with d
   for (const look of nadirLooks) allLookKeys.add(nadirLookKey(look));
   assert.equal(allLookKeys.size, 3 + 3 + 6 + 4, 'all 16 Act 2 figure lookKeys must be strictly distinct');
 
-  // Unpainted Act 5 bosses remain null cleanly
-  const unpaintedBosses: readonly BossArchetypeId[] = ['abyss_architect', 'mithrix_colossus'];
-  for (const bossArchetype of unpaintedBosses) {
-    assert.equal(hasPaintedBossFigure(bossArchetype), false);
-    assert.equal(resolveEnemyFigure(makeEnemy('boss', { isBoss: true, bossArchetype }), 0), null);
+  // Act 5 bosses & rift_weaver arena boss now also resolve to painted figures (100% boss coverage)
+  const act5Bosses: readonly BossArchetypeId[] = ['abyss_architect', 'mithrix_colossus'];
+  for (const bossArchetype of act5Bosses) {
+    assert.equal(hasPaintedBossFigure(bossArchetype), true);
+    assert.ok(resolveEnemyFigure(makeEnemy('boss', { isBoss: true, bossArchetype }), 0) !== null);
   }
-  assert.equal(hasPaintedBossFigure('rift_weaver'), false);
+  assert.equal(hasPaintedBossFigure('rift_weaver'), true);
 });
 
 test('all 6 Act 2 figures carry zero glow in fills, zero threat hues, grounded Nadir shadow, and 6 distinct poses', () => {

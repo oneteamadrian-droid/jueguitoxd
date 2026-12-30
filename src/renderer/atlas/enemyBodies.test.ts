@@ -185,7 +185,7 @@ test('all four living Marea ranks resolve to painted mareaSoldiers figures with 
   assert.ok(truceFig !== null && truceFig.id.startsWith('marea_'));
 });
 
-test('iron_warden, sigil_oracle, and crucible_architect resolve to painted figures while unpainted Act 3-5 bosses return null cleanly', () => {
+test('iron_warden, sigil_oracle, crucible_architect, and Act 5 bosses resolve to painted figures', () => {
   assert.equal(hasPaintedBossFigure('iron_warden'), true);
   assert.equal(hasPaintedBossFigure('sigil_oracle'), true);
   assert.equal(hasPaintedBossFigure('crucible_architect'), true);
@@ -200,12 +200,14 @@ test('iron_warden, sigil_oracle, and crucible_architect resolve to painted figur
   }
   assert.equal(phaseKeys.size, 3);
 
-  const unpaintedBosses: readonly BossArchetypeId[] = ['abyss_architect', 'mithrix_colossus'];
-  for (const bossArchetype of unpaintedBosses) {
-    assert.equal(hasPaintedBossFigure(bossArchetype), false);
+  const act5Bosses: readonly BossArchetypeId[] = ['abyss_architect', 'mithrix_colossus'];
+  for (const bossArchetype of act5Bosses) {
+    assert.equal(hasPaintedBossFigure(bossArchetype), true);
     const boss = makeEnemy('boss', { isBoss: true, bossArchetype });
-    assert.equal(resolveEnemyFigure(boss, 0), null, `${bossArchetype} must remain unpainted (null)`);
+    assert.ok(resolveEnemyFigure(boss, 0) !== null, `${bossArchetype} must resolve to a painted Act 5 figure`);
   }
+  assert.equal(hasPaintedBossFigure(undefined), false);
+  assert.equal(resolveEnemyFigure(makeEnemy('boss', { isBoss: true, bossArchetype: undefined }), 0), null);
 });
 
 test('risen Levantados route through original uniform + levantadoOverlay with Levantado lookKeys', () => {

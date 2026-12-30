@@ -1,6 +1,6 @@
 /**
- * Picks the picture of an enemy: a painted figure on the atlas for the cast of Act 1, and the live art for bosses and
- * for the archetypes of later acts that still have no figure.
+ * Picks the picture of an enemy: painted atlas figures across Acts 1–5 (100% of enemy archetypes,
+ * all 12 campaign/side bosses, and all 3 arena bosses), keeping the live fallback only for untyped custom entities.
  */
 import type { BossArchetypeId, EnemyArchetype, EnemyEntity } from '../../core/types';
 import { ACTOR_VISUAL_SCALE } from '../../data/actorScale';
@@ -48,6 +48,26 @@ import {
   type Act4BossLook,
   type Act4EnemyLook,
 } from '../figures/act4CastBodies';
+import {
+  ABYSS_ARCHITECT_FIGURE,
+  abyssArchitectLookKey,
+  MITHRIX_COLOSSUS_FIGURE,
+  mithrixColossusLookKey,
+  RIFT_WEAVER_BOSS_FIGURE,
+  riftWeaverBossLookKey,
+  type Act5BossLook,
+} from '../figures/act5CastBodies';
+import {
+  ASHEN_TYRANT_FIGURE,
+  ashenTyrantLookKey,
+  BLIGHT_MATRIARCH_FIGURE,
+  blightMatriarchLookKey,
+  BREACH_FOREMAN_FIGURE,
+  breachForemanLookKey,
+  OBSIDIAN_PENDULUM_FIGURE,
+  obsidianPendulumLookKey,
+  type SideBossLook,
+} from '../figures/sideBossBodies';
 import { personLook } from '../figures/allyFigures';
 import { ECHO_FIGURES } from '../figures/allyRoster';
 import { CENTINELA_FIGURE, centinelaLookKey, type CentinelaLook } from '../figures/centinelaBody';
@@ -108,37 +128,38 @@ function isAetherSovereignBoss(e: EnemyEntity): boolean {
   );
 }
 
-const BOSS_FIGURES: Partial<Record<BossArchetypeId, (e: EnemyEntity) => EnemyFigure>> = {
-  iron_warden: (e) => {
-    const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
-    const look: CentinelaLook = { phase };
-    return wear(CENTINELA_FIGURE, look, centinelaLookKey(look));
-  },
-  sigil_oracle: (e) => {
-    const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
-    const look: Act2BossLook = { phase };
-    return wear(SIGIL_ORACLE_FIGURE, look, sigilOracleLookKey(look));
-  },
-  glass_sovereign: (e) => {
-    const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
-    const look: Act3BossLook = { phase };
-    return wear(GLASS_SOVEREIGN_FIGURE, look, glassSovereignLookKey(look));
-  },
-  cinder_seraph: (e) => {
-    const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
-    const look: Act4BossLook = { phase };
-    return wear(CINDER_SERAPH_FIGURE, look, cinderSeraphLookKey(look));
-  },
-  necrotic_hive: (e) => {
-    const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
-    const look: Act4BossLook = { phase };
-    return wear(NECROTIC_HIVE_FIGURE, look, necroticHiveLookKey(look));
-  },
-  voltaic_judge: (e) => {
-    const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
-    const look: Act4BossLook = { phase };
-    return wear(VOLTAIC_JUDGE_FIGURE, look, voltaicJudgeLookKey(look));
-  },
+function isRiftWeaverArenaBoss(e: EnemyEntity): boolean {
+  return (
+    e.bossName === ARENA_BOSS_MAP.rift_weaver.name ||
+    e.bossName === 'rift_weaver' ||
+    String(e.bossArchetype ?? '') === 'rift_weaver'
+  );
+}
+
+const bossPhaseOf = (e: EnemyEntity): 1 | 2 | 3 => (e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1);
+
+function wearBoss<K extends { readonly phase: 1 | 2 | 3 }>(
+  figure: Figure<K>,
+  keyOf: (look: K) => string,
+  e: EnemyEntity,
+): EnemyFigure {
+  const look = { phase: bossPhaseOf(e) } as K;
+  return wear(figure, look, keyOf(look));
+}
+
+const BOSS_FIGURES: Record<BossArchetypeId, (e: EnemyEntity) => EnemyFigure> = {
+  iron_warden: (e) => wearBoss<CentinelaLook>(CENTINELA_FIGURE, centinelaLookKey, e),
+  sigil_oracle: (e) => wearBoss<Act2BossLook>(SIGIL_ORACLE_FIGURE, sigilOracleLookKey, e),
+  glass_sovereign: (e) => wearBoss<Act3BossLook>(GLASS_SOVEREIGN_FIGURE, glassSovereignLookKey, e),
+  cinder_seraph: (e) => wearBoss<Act4BossLook>(CINDER_SERAPH_FIGURE, cinderSeraphLookKey, e),
+  necrotic_hive: (e) => wearBoss<Act4BossLook>(NECROTIC_HIVE_FIGURE, necroticHiveLookKey, e),
+  voltaic_judge: (e) => wearBoss<Act4BossLook>(VOLTAIC_JUDGE_FIGURE, voltaicJudgeLookKey, e),
+  abyss_architect: (e) => wearBoss<Act5BossLook>(ABYSS_ARCHITECT_FIGURE, abyssArchitectLookKey, e),
+  mithrix_colossus: (e) => wearBoss<Act5BossLook>(MITHRIX_COLOSSUS_FIGURE, mithrixColossusLookKey, e),
+  obsidian_pendulum: (e) => wearBoss<SideBossLook>(OBSIDIAN_PENDULUM_FIGURE, obsidianPendulumLookKey, e),
+  ashen_tyrant: (e) => wearBoss<SideBossLook>(ASHEN_TYRANT_FIGURE, ashenTyrantLookKey, e),
+  blight_matriarch: (e) => wearBoss<SideBossLook>(BLIGHT_MATRIARCH_FIGURE, blightMatriarchLookKey, e),
+  breach_foreman: (e) => wearBoss<SideBossLook>(BREACH_FOREMAN_FIGURE, breachForemanLookKey, e),
 };
 
 function nameFigure(id: EchoNameId): EnemyFigure {
@@ -149,16 +170,9 @@ function nameFigure(id: EchoNameId): EnemyFigure {
 /** Figure of an enemy, or null while its archetype or boss is painted live. */
 export function resolveEnemyFigure(e: EnemyEntity, clock: number): EnemyFigure | null {
   if (e.isBoss) {
-    if (isCrucibleArchitectBoss(e)) {
-      const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
-      const look: Act2BossLook = { phase };
-      return wear(CRUCIBLE_ARCHITECT_FIGURE, look, crucibleArchitectLookKey(look));
-    }
-    if (isAetherSovereignBoss(e)) {
-      const phase = e.bossPhase === 3 ? 3 : e.bossPhase === 2 ? 2 : 1;
-      const look: Act3BossLook = { phase };
-      return wear(AETHER_SOVEREIGN_FIGURE, look, aetherSovereignLookKey(look));
-    }
+    if (isCrucibleArchitectBoss(e)) return wearBoss<Act2BossLook>(CRUCIBLE_ARCHITECT_FIGURE, crucibleArchitectLookKey, e);
+    if (isAetherSovereignBoss(e)) return wearBoss<Act3BossLook>(AETHER_SOVEREIGN_FIGURE, aetherSovereignLookKey, e);
+    if (isRiftWeaverArenaBoss(e)) return wearBoss<Act5BossLook>(RIFT_WEAVER_BOSS_FIGURE, riftWeaverBossLookKey, e);
     const paintedBoss = e.bossArchetype ? BOSS_FIGURES[e.bossArchetype] : undefined;
     return paintedBoss ? paintedBoss(e) : null;
   }
@@ -248,7 +262,7 @@ export function resolveEnemyFigure(e: EnemyEntity, clock: number): EnemyFigure |
 /** True when a boss archetype or arena boss has a painted atlas figure instead of live silhouette art. */
 export function hasPaintedBossFigure(bossId: BossArchetypeId | ArenaBossId | undefined): boolean {
   if (bossId === undefined) return false;
-  if (bossId === 'crucible_architect' || bossId === 'aether_sovereign') return true;
+  if (bossId === 'crucible_architect' || bossId === 'aether_sovereign' || bossId === 'rift_weaver') return true;
   return bossId in BOSS_FIGURES;
 }
 
