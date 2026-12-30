@@ -8,9 +8,7 @@
 import type { NarrativeMemory } from '../core/narrative/narrativeMemory';
 import { hasStoryFact, recordStoryFact, type StoryFactId } from '../core/narrative/storyFacts';
 import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
-import {
-  getNarrativeMemory,
-} from '../core/save/worldSaveStore';
+import { getNarrativeMemory } from '../core/save/worldSaveStore';
 import type { WeaponId } from '../core/types';
 import type { World } from '../core/World';
 import {

@@ -13,7 +13,8 @@ import { updateEnemyAISystem } from './EnemyAISystem';
 import { getRegionSolids } from './regionSolids';
 import { cellOf, reachFrom } from './regionPaths';
 import { resolveRegionForOuting } from './regionVariation';
-import { machineOverMark, planRoomMachine } from './roomMachinePlan';
+import { findSectorBoss } from './climaxPlan';
+import { machineOverMark, planMachineSpot, planRoomMachine } from './roomMachinePlan';
 import { getMachineDanger, getRoomMachine, isInBeam, sluiceFront, tickRoomMachine } from './roomMachines';
 import { getEffectiveCollisionCell } from './worldRegionCollision';
 import { enterWorldRegion, getActiveWorldRegion, interactWorldRegionNearby } from './worldRegionRuntime';
@@ -202,4 +203,19 @@ test('a guest sees the same machine at the same moment, and hurts nobody', () =>
   // Coming back later, for either of them, it is simply on the floor.
   const { sector, state } = getActiveWorldRegion(guest)!;
   assert.equal(getEffectiveCollisionCell(sector, state, machine(guest).plan.cells[0] % sector.cols, Math.floor(machine(guest).plan.cells[0] / sector.cols)), REGION_CELL.WALL);
+});
+
+test('whether a boss waits decides the machine, whoever asks first where it would stand', () => {
+  let without = 0;
+  for (const id of ACTS) for (const seed of ['A1', 'B2', 'C3', 'K7M2QX']) {
+    const sectors = resolveRegionForOuting(getBaseWorldRegionById(id)!, id === 'bastionAct1' ? seed : `${seed}@la_linea`).sectors;
+    for (const s of sectors) {
+      // The marks of the story ask without knowing the region.
+      const spot = planMachineSpot(s);
+      const boss = Boolean(findSectorBoss(id, s.layoutKey, s.id)?.present);
+      assert.equal(planRoomMachine(id, s), boss ? null : spot, `${id} ${s.id} ${seed}`);
+      if (boss && spot) without++;
+    }
+  }
+  assert.ok(without > 0);
 });

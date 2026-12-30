@@ -200,7 +200,8 @@ test('a resumed run stands on the floor it was saved on; runs saved before rooms
     enterCityHubInWorld(world, seed);
     const { ctrl, state } = makeMockController(world, 'hub');
     launchExpeditionFromHub(ctrl, state, 'act_2_crucible');
-    assert.equal(world.runtime.worldRegion?.layoutSeed, seed, 'the outing uses the seed on the table');
+    const walked = `${seed}@la_linea`;
+    assert.equal(world.runtime.worldRegion?.layoutSeed, walked, 'the outing uses the seed on the table, and the route inside it');
     const floor = [...getWorldRegionById(ACT2_CRUCIBLE_REGION_ID)!.sectorById[at].collisionGrid];
     const map = [...getBaseWorldRegionById(ACT2_CRUCIBLE_REGION_ID)!.sectorById[at].collisionGrid];
     assert.notDeepEqual(floor, map);
@@ -217,7 +218,7 @@ test('a resumed run stands on the floor it was saved on; runs saved before rooms
       const resumed = new World(new EventBus<GameEvents>(2), 'OTRA');
       const mock = makeMockController(resumed, 'title');
       assert.equal(resumeSuspendedRun(mock.ctrl, mock.state, store), true);
-      assert.equal(resumed.runtime.worldRegion?.layoutSeed, old ? undefined : seed);
+      assert.equal(resumed.runtime.worldRegion?.layoutSeed, old ? undefined : walked);
       assert.deepEqual([...getWorldRegionById(ACT2_CRUCIBLE_REGION_ID)!.sectorById[at].collisionGrid], old ? map : floor);
     }
   } finally {

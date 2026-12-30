@@ -19,15 +19,28 @@ export interface RoomMachinePlan {
 const NEAR_DOOR = 3.4;
 const NEAR_NODE = 3;
 const LEVER_FAR = 9;
-const plans = new WeakMap<WorldSectorIR, RoomMachinePlan | null>();
+const spots = new WeakMap<WorldSectorIR, RoomMachinePlan | null>();
+const plans = new Map<string, WeakMap<WorldSectorIR, RoomMachinePlan | null>>();
+
+/** Where it would stand, whether or not a boss waits here this time. */
+export function planMachineSpot(sector: WorldSectorIR): RoomMachinePlan | null {
+  const known = spots.get(sector);
+  if (known !== undefined) return known;
+  const kind = ROOM_MACHINES[sector.id];
+  const spot = kind ? place(kind, sector) : null;
+  spots.set(sector, spot);
+  return spot;
+}
 
 /** The rooms of an act where a boss waits keep their floor free: no machine that time. */
 export function planRoomMachine(regionId: string, sector: WorldSectorIR): RoomMachinePlan | null {
-  const known = plans.get(sector);
+  let ofRegion = plans.get(regionId);
+  if (!ofRegion) plans.set(regionId, (ofRegion = new WeakMap()));
+  const known = ofRegion.get(sector);
   if (known !== undefined) return known;
-  const kind = ROOM_MACHINES[sector.id];
-  const plan = kind && !findSectorBoss(regionId, sector.layoutKey, sector.id)?.present ? place(kind, sector) : null;
-  plans.set(sector, plan);
+  const spot = planMachineSpot(sector);
+  const plan = spot && !findSectorBoss(regionId, sector.layoutKey, sector.id)?.present ? spot : null;
+  ofRegion.set(sector, plan);
   return plan;
 }
 
