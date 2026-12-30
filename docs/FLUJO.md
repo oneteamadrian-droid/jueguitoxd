@@ -12,7 +12,7 @@ El relevo fusionaba con el CI en verde y nada más. Nadie miraba la pantalla, ca
 2. **Primer ejemplo.** Claude construye el primero de cada cosa y fija el listón.
 3. **Reparto.** agy (Gemini Neon, esfuerzo alto) extiende lo que ya tiene ejemplo, según [ORDENES](ORDENES.md). Trabaja en un clon aparte y nunca sube ni fusiona.
 4. **Revisión.** Claude lee todo el diff de agy, corrige y lo une en la rama de la entrega.
-5. **Puertas.** Se cumplen las de abajo y Claude fusiona.
+5. **Puertas.** Se cumplen las de abajo y Claude fusiona el PR. «Sola» quiere decir sin el dueño: a propósito no hay un robot en GitHub que fusione al ver el CI en verde, porque ese no puede leer el diff ni mirar las capturas. Antes se atienden los comentarios que haya en el PR.
 6. **Aviso.** Una nota corta al dueño: qué cambió, qué mirar al jugar y qué quedó sin comprobar. No espera respuesta.
 7. **Siguiente.** Se pasa a la próxima entrega de [ROADMAP](ROADMAP.md). Lo que el dueño encuentre jugando va antes.
 
