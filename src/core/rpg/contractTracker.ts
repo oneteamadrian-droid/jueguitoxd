@@ -14,6 +14,7 @@ import {
 } from '../../data/factionContracts';
 import type { RpgProfileV4 } from '../../data/rpgCore';
 import { SeededRng } from '../../engine/SeededRng';
+import { BASTION_REGION_ID } from '../../systems/frontStateSystem';
 import type { World } from '../World';
 import { grantCraftMaterials, grantRuneToInventory } from './blacksmithCrafting';
 import { MAX_ACTIVE_CONTRACTS, sanitizeCampaignProfileExtensions } from './campaignSanitizer';
@@ -283,12 +284,15 @@ export function bindCampaignCombatTracker(world: World): void {
     if (isBossRoom && ctx.inCampaignExpedition && !ctx.actClearedBannerSent) {
       const act = getCampaignActById(ctx.actId);
       const sg = world.runtime.stageGraph;
-      const isActFinale = sg
+      // The connected Bastión has one boss room, the Centinela's, whatever stage its sector projects.
+      const isBastionFinale =
+        ctx.actId === 'act_1_bastion' && world.runtime.worldRegion?.regionId === BASTION_REGION_ID;
+      const isActFinale = isBastionFinale || (sg
         ? sg.stageIndex === EXPEDITION_STAGES_PER_ACT && sg.nodes[sg.currentNodeId]?.kind === 'boss'
-        : world.room.floorNumber >= act.startingStage;
+        : world.room.floorNumber >= act.startingStage);
       if (isActFinale) {
         ctx.actClearedBannerSent = true;
-        const comp = recordCampaignActCompletion(world.rpgProfile, ctx.actId, ctx.bossDefeatedInRun ?? act.bossId);
+        const comp = recordCampaignActCompletion(world.rpgProfile, ctx.actId, isBastionFinale ? 'iron_warden' : ctx.bossDefeatedInRun ?? act.bossId);
         world.rpgProfile = updateCachedRpgProfile(comp.profile);
       }
     }

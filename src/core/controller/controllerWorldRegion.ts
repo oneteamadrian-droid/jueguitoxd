@@ -12,6 +12,7 @@ import { ACT2_CRUCIBLE_ACT_ID, isAct2CrucibleRegionId } from '../worldRegion/act
 import { ACT3_CITADEL_ACT_ID, isAct3CitadelRegionId } from '../worldRegion/act3CitadelLoader';
 import { isCenizasRegionId } from '../worldRegion/act4CenizasLoader';
 import { isTronoRegionId } from '../worldRegion/act5TronoLoader';
+import { examineOrder9Plaque } from '../../systems/act1MontesSystem';
 import { resolveDepositoAllies } from '../../systems/act4DepositoSystem';
 import { CRUCIBLE_REGION_1_ID, getWorldRegionById } from '../worldRegion/ldtkLoader';
 import { preloadRegion } from '../worldRegion/regionRegistry';
@@ -173,7 +174,8 @@ export function stepWorldRegionInController(
     checkpointCalmRoom(ctrl, state);
     emitHudNow(ctrl, state);
   } else if (res.encounterTriggeredZoneId) {
-    ctrl.audio.setMusicState('combat', ctrl.world.room.biomeId, false);
+    if (ctrl.world.getLivingBoss()?.bossArchetype === 'iron_warden') syncSoundtrack(ctrl);
+    else ctrl.audio.setMusicState('combat', ctrl.world.room.biomeId, false);
     emitHudNow(ctrl, state);
   }
   return true;
@@ -235,6 +237,11 @@ export function interactWorldRegionInController(
     }
     ctrl.audio.playPickup();
     openDecisionRiskPact(ctrl, state, res.nodeId, res.incursionProfile);
+    return true;
+  }
+  if (res.kind === 'order9_plaque') {
+    examineOrder9Plaque(ctrl.world);
+    emitHudNow(ctrl, state);
     return true;
   }
   if (res.kind === 'reactive_event') {

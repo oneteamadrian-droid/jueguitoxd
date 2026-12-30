@@ -405,6 +405,10 @@
     { "feature": "Act 1 Antesala ORDEN 9 & Montes Hush", "file": "src/systems/act1MontesSystem.ts", "symbol": "enterAntesalaMonolito" },
     { "feature": "Act 1 Centinela Dual Climax Ending & Threshold", "file": "src/systems/act1MontesSystem.ts", "symbol": "tryHoldCentinelaDefeatThreshold" },
     { "feature": "Act 1 Post-Centinela Military Silence", "file": "src/systems/act1MontesSystem.ts", "symbol": "isRadioSuppressedByMontes" },
+    { "feature": "Act 1 Centinela Boss Zone in the connected Bastión", "file": "src/systems/bastionCentinelaZone.ts", "symbol": "triggerCentinelaZone" },
+    { "feature": "Act 1 Centinela Closure -> Zone Clear", "file": "src/systems/bastionCentinelaZone.ts", "symbol": "isCentinelaClosurePending" },
+    { "feature": "Act 1 Centinela Save/Resume Restart", "file": "src/systems/bastionCentinelaZone.ts", "symbol": "resumeCentinelaSectors" },
+    { "feature": "Act 1 Orden 9 Floor Plaque", "file": "src/renderer/layers/order9PlaqueLayer.ts", "symbol": "drawOrder9Plaque" },
     { "feature": "Act 1 Centinela 3-Phase Narrative Combat AI", "file": "src/systems/enemyAI/bosses/centinelaNarrativeAI.ts", "symbol": "updateCentinelaNarrativeAI" },
     { "feature": "Act 1 Centinela Phase 3 Roll Call & Two-Tap Reply", "file": "src/systems/enemyAI/bosses/centinelaNarrativeAI.ts", "symbol": "onCentinelaTwoTapReply" },
 

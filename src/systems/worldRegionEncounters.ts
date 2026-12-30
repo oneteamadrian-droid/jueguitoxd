@@ -29,6 +29,7 @@ import { createEnemy } from '../entities/Enemy';
 import { createPickup } from '../entities/Pickup';
 import { onAct1CombatRoomSpawned } from './act1RoomsSystem';
 import { shouldSuppressNoiseSpawns } from './act1MontesSystem';
+import { dismissCentinelaAdds, isCentinelaZone, triggerCentinelaZone } from './bastionCentinelaZone';
 import { alignAct1RoomsSlotForBastionSector } from './bastionStoryBridge';
 import { maybeSpawnRiftHeraldInZone, purifyCorruptedSector } from './corruptedSectors';
 import { getCrucibleShardMultiplier } from './crucibleRuntime';
@@ -158,6 +159,8 @@ export function triggerRegionEncounterZone(
   world.room.isEliteRoom = zone.isElite;
   world.room.exitGate.unlocked = false;
 
+  if (triggerCentinelaZone(world, sector, state, zone)) return;
+
   const bossId =
     zone.bossId ?? (sector.id === 'sector_c' && zone.isElite ? pickArenaBossForContext('sector_c', world.seed).id : undefined);
   if (bossId) {
@@ -277,6 +280,9 @@ export function resolveRegionEncounterCleared(
 ): string {
   const clearedId = state.activeEncounterZoneId!;
   const clearedZone = sector.encounterZones.find((z) => z.zoneId === clearedId);
+  const isCentinela = isCentinelaZone(state.regionId, clearedId);
+  const isBossZone = isCentinela || Boolean(clearedZone?.bossId);
+  if (isCentinela) dismissCentinelaAdds(world);
   state.activeEncounterZoneId = null;
   state.activeEncounterWaves = null;
   world.room.exitGate.unlocked = true;
@@ -284,12 +290,12 @@ export function resolveRegionEncounterCleared(
   if (state.regionId === BASTION_REGION_ID) {
     markSquadBreachOnStageRoomCleared(world);
   }
-  world.addScore(clearedZone?.bossId ? 1600 : clearedZone?.miniBossName ? 900 : 450);
+  world.addScore(isBossZone ? 1600 : clearedZone?.miniBossName ? 900 : 450);
   const lead = alive[0] ?? world.player;
-  const baseDrop = clearedZone?.bossId ? 85 : 28;
+  const baseDrop = isBossZone ? 85 : 28;
   const scaledDrop = Math.round(baseDrop * getCrucibleShardMultiplier(world));
   world.pickups.push(createPickup(world.allocId(), 'shard', lead.x + 24, lead.y, 0, -40, scaledDrop));
-  if (!clearedZone?.bossId) maybeDropNamePlate(world, `${sector.id}:${clearedId}`, lead.x - 24, lead.y);
+  if (!isBossZone) maybeDropNamePlate(world, `${sector.id}:${clearedId}`, lead.x - 24, lead.y);
   const cSector = world.runtime.crucible?.corruptedSectors.find((s) => s.sectorId === sector.id && !s.purified);
   if (cSector && (cSector.heraldZoneId === clearedId || cSector.heraldSpawned)) {
     purifyCorruptedSector(world, sector.id);
@@ -320,7 +326,7 @@ export function resolveRegionEncounterCleared(
   world.bus.emit('roomCleared', {
     roomNumber: world.room.roomNumber,
     floorNumber: world.room.floorNumber,
-    isBossRoom: Boolean(clearedZone?.bossId),
+    isBossRoom: isBossZone,
   });
   return clearedId;
 }
