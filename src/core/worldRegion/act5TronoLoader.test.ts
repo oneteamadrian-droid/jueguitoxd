@@ -225,6 +225,7 @@ test('Trono entry spawns 0 enemies and permanent ShortcutSwitches link L3 & L4 b
   assert.equal(isRegionGateUnlocked(l3State, 'shortcut_r1_atrio'), true);
 
   const gate = l3.gates.find((g) => g.lockKey === 'shortcut_r1_atrio')!;
+  world.runtime.worldRegion!.clearedZoneIds.push(...l3.encounterZones.map((z) => z.zoneId));
   world.player.x = gate.x + gate.width * 0.5;
   world.player.y = gate.y + gate.height * 0.5;
   const step = updateWorldRegionRuntime(world, 0.016);

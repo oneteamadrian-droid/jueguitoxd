@@ -20,6 +20,11 @@ import { facingAngle } from './bakedBody';
 import { compactActorY, FOOT_RATIO } from './compactActor';
 import { drawEnemyBody, enemyTopPx, liveVolume } from './enemyBodies';
 import { drawFigure, FIGURE_CELL, figureTopPx, PART_CELL, type Figure, type FigureDraw } from './figureBodies';
+import * as CAMP_PROPS from '../figures/props/campProps';
+import { GATE } from '../figures/props/gateProps';
+import * as MACHINE_PROPS from '../figures/props/machineProps';
+import type { PropLook } from '../figures/props/propKit';
+import * as YARD_PROPS from '../figures/props/yardProps';
 
 const PAGE = { width: 400, height: 400 };
 const SPARE = {
@@ -272,6 +277,15 @@ test('no picture of any figure reaches the edge of its bake cell, so nothing is 
     all(STALKER_FIGURE, { faded: false }, STALKER_FIGURE.radius * size);
     for (const figure of Object.values(NOISE_FIGURES)) all(figure, null, figure.radius * size);
   }
+  // The objects of the maps. Each file exports only figures.
+  for (const file of [CAMP_PROPS, MACHINE_PROPS]) {
+    for (const figure of Object.values(file) as Figure<PropLook>[]) for (const used of [false, true]) all(figure, { used });
+  }
+  for (const thrown of [false, true]) all(MACHINE_PROPS.LEVER, { thrown });
+  for (const side of ['n', 's', 'w', 'e'] as const) for (const shut of [false, true]) all(GATE, { side, shut });
+  const { COVER_STACK, ...yard } = YARD_PROPS;
+  for (const figure of Object.values(yard)) all(figure, null);
+  for (const variant of [0, 1, 2]) for (const cracked of [false, true]) all(COVER_STACK, { variant, cracked });
   assert.ok(pictures > 1000, `${pictures} pictures`);
   assert.equal(BRUN.kind, 'friendly');
   assert.equal(STOREROOM.kind, 'prop');

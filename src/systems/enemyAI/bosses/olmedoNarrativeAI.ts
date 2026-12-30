@@ -208,8 +208,10 @@ export const canRecognizeOlmedo = (world: World, storage?: RunSaveStorageLike | 
   world.netRole !== 'client' && (hasStoryFact(getNarrativeMemory(storage), 'act2.yield.found') || hasCollectedAllOlmedoPapers(world));
 export const isOlmedoInDefeatThreshold = (world: World, boss?: EnemyEntity | null): boolean =>
   Boolean(world.runtime.olmedoNarrative?.defeatThreshold && (!boss || world.runtime.olmedoNarrative.defeatThreshold.bossId === boss.id));
+/** Nothing decides for the player while the key to recognise is held: gear also strikes on its own. */
+const isLastBlowHeld = (th: { graceRemainingSec: number; recognizeHoldSec: number }): boolean => th.graceRemainingSec > 0 || th.recognizeHoldSec > 0;
 export const isOlmedoThresholdGraceActive = (world: World, boss: EnemyEntity): boolean =>
-  Boolean(world.runtime.olmedoNarrative?.defeatThreshold?.bossId === boss.id && world.runtime.olmedoNarrative.defeatThreshold.graceRemainingSec > 0);
+  Boolean(world.runtime.olmedoNarrative?.defeatThreshold?.bossId === boss.id && isLastBlowHeld(world.runtime.olmedoNarrative.defeatThreshold));
 
 function emitFarewellLine(world: World, st: OlmedoNarrativeState): void {
   const line = OLMEDO_RADIO_FAREWELL_CHORUS[st.radioFarewellIndex % OLMEDO_RADIO_FAREWELL_CHORUS.length];

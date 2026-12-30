@@ -316,3 +316,49 @@ const PALETTES_BY_BIOME: Record<BiomeId, VisualRolePalette> = {
 export function getPalette(biomeId: BiomeId): VisualRolePalette {
   return PALETTES_BY_BIOME[biomeId] ?? PALETTES_BY_BIOME.tech;
 }
+
+/** Materials of the objects that stand in the connected maps (`src/renderer/figures/props/`). Middle tones, like `FIGURE_HEX`. */
+export const PROP_HEX = {
+  rim: '#8d8f8c',
+  canvas: '#77745a',
+  canvasDark: '#55543f',
+  wood: '#7d6241',
+  woodDark: '#574430',
+  iron: '#4b5058',
+  ironDark: '#2f343b',
+  olive: '#5c6243',
+  drum: '#8a3f2e',
+  stone: '#6d6c6a',
+  stoneDark: '#4a4a4c',
+  brick: '#6d4a3d',
+  sand: '#8b7d5e',
+  cloth: '#7f3f38',
+  paper: '#c7bd9f',
+  copper: '#a2683f',
+  yellow: '#c39a35',
+  shell: '#b08d45',
+} as const;
+
+/** The only colours of those objects that give light. */
+export const PROP_GLOW_HEX = {
+  flame: '#ff9a3c',
+  flameCore: '#ffe3a1',
+  ready: '#6fe0b4',
+  shut: '#ff5a4a',
+  rune: '#7cc8f2',
+  rift: '#c79bff',
+} as const;
+
+/** Ground and walls of the painted yards (`src/renderer/regionArt/`). */
+export const YARD_HEX = {
+  cobble: '#4b4d50',
+  concrete: '#56554f',
+  mud: '#453b2f',
+  plank: '#5d4a34',
+  plate: '#3f454c',
+  brick: '#5c4238',
+  roof: '#2b2f35',
+  coping: '#7b7a73',
+  trench: '#15171b',
+  water: '#26363d',
+} as const;

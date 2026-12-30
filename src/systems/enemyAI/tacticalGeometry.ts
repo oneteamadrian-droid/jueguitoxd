@@ -66,7 +66,7 @@ export function hasClearLineOfSight(
   pad = 4,
 ): boolean {
   for (let i = 0; i < solids.length; i++) {
-    if (segmentIntersectsRect(x1, y1, x2, y2, solids[i], pad)) return false;
+    if (!solids[i].low && segmentIntersectsRect(x1, y1, x2, y2, solids[i], pad)) return false;
   }
   return true;
 }

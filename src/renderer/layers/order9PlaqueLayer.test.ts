@@ -9,6 +9,7 @@ import { enterWorldRegion, getActiveWorldRegion } from '../../systems/worldRegio
 import { renderWorldRegionEmissivePass } from '../depth/hubAndRegionDeferredOverhaul';
 import { parsePenColor } from '../gpu/penColor';
 import { ORDER_9_PLATE_LABEL } from './order9PlaqueLayer';
+import { drawRegionNames } from './regionObjectsLayer';
 import { drawWorldRegionSector } from './worldRegionLayer';
 
 /** Records what is written and where the fills land; everything else is accepted and ignored. */
@@ -54,7 +55,7 @@ test("Montes's console stays as a landmark without a prompt", () => {
   world.player.x = x;
   world.player.y = y;
   const rec = recorder();
-  drawWorldRegionSector(rec.ctx, world, BIOME_PALETTES[0], 0);
+  drawRegionNames(rec.ctx, world);
   assert.ok(rec.texts.some(([t]) => t === 'Consola de Montes'));
   assert.equal(rec.texts.some(([t]) => t.includes('[E] Consola')), false);
 });

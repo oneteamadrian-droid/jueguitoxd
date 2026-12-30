@@ -5,6 +5,8 @@ import { PLAYER_SLASH_HEX, PLAYER_THREAT_HEX } from '../../data/visualPalette';
 import { getPickupCalibre } from '../../data/ammoTable';
 import { drawAmmoPickup } from './ammoPickupArt';
 import { drawContactShadow, INK } from './drawUtils';
+import { DRUM, LOOSE_CRATE } from '../figures/props/machineProps';
+import { drawRegionProp } from './regionPropDraw';
 import { drawOrganicShockwaves, drawOrganicStatusZones } from './organicVfxLayer';
 import { drawCrosshairBrackets } from './sigilArt';
 
@@ -30,61 +32,9 @@ export function drawSingleHazard(
 
   drawContactShadow(ctx, 0, h.radius * 0.78, h.radius * 1.12, h.radius * 0.46, 0.62);
 
-  if (h.kind === 'crate') {
-    // Grounded industrial steel/timber supply crate with tonal bevels & soft shadow
-    ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#4a311e';
-    ctx.fillRect(-16, -16, 32, 32);
-    ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#644228';
-    ctx.fillRect(-14, -14, 28, 22);
-    ctx.fillStyle = 'rgba(5, 6, 10, 0.36)';
-    ctx.fillRect(-16, 6, 32, 10);
-
-    ctx.strokeStyle = h.hitFlashTimer > 0 ? '#ffffff' : 'rgba(138, 92, 52, 0.72)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-12, -12);
-    ctx.lineTo(12, 12);
-    ctx.moveTo(12, -12);
-    ctx.lineTo(-12, 12);
-    ctx.stroke();
-
-    ctx.fillStyle = PROP_TOP_SPEC;
-    ctx.fillRect(-15, -15, 30, 1.5);
-    ctx.fillStyle = '#9c7d42';
-    ctx.fillRect(-15, -15, 4, 4);
-    ctx.fillRect(11, -15, 4, 4);
-    ctx.fillRect(-15, 11, 4, 4);
-    ctx.fillRect(11, 11, 4, 4);
-
-    ctx.strokeStyle = PROP_SHADE_EDGE;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(-16, -16, 32, 32);
-  } else if (h.kind === 'explosive') {
-    ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#7a1924';
-    ctx.fillRect(-14, -17, 28, 34);
-    ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#962230';
-    ctx.fillRect(-12, -15, 24, 18);
-    ctx.fillStyle = 'rgba(5, 6, 10, 0.35)';
-    ctx.fillRect(-14, 6, 28, 11);
-
-    ctx.fillStyle = '#1b1e28';
-    ctx.fillRect(-14, -9, 28, 3.5);
-    ctx.fillRect(-14, 6, 28, 3.5);
-    ctx.fillStyle = PROP_TOP_SPEC;
-    ctx.fillRect(-13, -16, 26, 1.5);
-
-    ctx.fillStyle = '#e5dfd2';
-    ctx.beginPath();
-    ctx.moveTo(0, -5);
-    ctx.lineTo(5.5, 1);
-    ctx.lineTo(0, 6.5);
-    ctx.lineTo(-5.5, 1);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.strokeStyle = PROP_SHADE_EDGE;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(-14, -17, 28, 34);
+  if (h.kind === 'crate' || h.kind === 'explosive') {
+    ctx.translate(-h.x, -h.y);
+    drawRegionProp(ctx, h.kind === 'crate' ? LOOSE_CRATE : DRUM, { used: false }, '', h.x, h.y + h.radius * 0.8, 0, h.hitFlashTimer > 0 ? 1 : 0);
   } else if (h.kind === 'cryo') {
     ctx.fillStyle = h.hitFlashTimer > 0 ? '#ffffff' : '#1b5a5c';
     ctx.beginPath();

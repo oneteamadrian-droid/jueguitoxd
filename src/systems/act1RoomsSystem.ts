@@ -37,6 +37,7 @@ import {
 import { hasBeatingCorpses } from './corpseRising';
 import { ensureEchoNamesRunState } from './echoNamesSystem';
 import { isAllyInAct1Squad } from './squadRosterSystem';
+import { getActiveSectorLookup } from './worldRegionCollision';
 
 export {
   createAct1RoomsRunState,
@@ -120,7 +121,16 @@ function ensureState(world: World): Act1RoomsRunState {
   return (world.runtime.act1Rooms ??= createAct1RoomsRunState(world.seed));
 }
 
+/** Maps that already have the object on a node of their own: the prop is that object, not a second one. */
+const NODES_BY_KIND: Partial<Record<Act1PropKind, readonly string[]>> = {
+  lia_door: ['bastion_b1_lia_door'],
+  battery_switch: ['bastion_b2_battery_switch_1', 'bastion_b3_battery_switch_2'],
+  storeroom: ['bastion_b2_brun_storeroom'],
+};
+
 function placeSafeProp(world: World, kind: Act1PropKind, targetX: number, targetY: number, radius: number): Act1Prop {
+  const node = getActiveSectorLookup(world)?.sector.interactables.find((n) => NODES_BY_KIND[kind]?.includes(n.nodeId));
+  if (node) return { kind, x: node.x, y: node.y, hold: 0, done: false };
   const pos = findSafeArenaPosition(world.room, targetX, targetY, radius, world.room.playerSpawn);
   return { kind, x: pos.x, y: pos.y, hold: 0, done: false };
 }

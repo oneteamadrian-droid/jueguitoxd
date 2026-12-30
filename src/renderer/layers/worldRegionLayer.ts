@@ -2,7 +2,7 @@
  * WorldRegionIR Canvas2D Presentation Layer & Zero-Allocation Pooled Light Injector:
  * - Renders 64x64 LDtk Terrain tiles (`stone`, `embers`, `shallow_water`)
  * - Renders Collision cells (walls `1`, abyssal pits `2`, intact/cracked/broken cover `3`, bridges `4`)
- * - Renders SectorGates (locked bars vs unlocked portals + co-op countdown), ShortcutSwitches & InteractableNodes
+ * - Leaves doors, levers and objects to `regionObjectsLayer.ts`
  * - Injects static LDtk `Lights` by camera proximity into PR #50's pre-allocated 24-light pool (zero allocs/frame)
  * - Builds read-only `WorldRegionVisualState` for `IGameRenderer.getWorldRegionVisualState?()` parity.
  */
@@ -11,17 +11,18 @@ import type { World } from '../../core/World';
 import type { WorldRegionVisualState } from '../../core/worldRegion/worldRegionTypes';
 import { ORDER_9_NODE_ID } from '../../data/act1CentinelaData';
 import { isInertBastionNode } from '../../systems/bastionCentinelaZone';
+import { areRegionDoorsHeld } from '../../systems/regionRoomFight';
 import { getActiveWorldRegion, isRegionGateUnlocked } from '../../systems/worldRegionRuntime';
 import type { DynamicLightCategory } from '../rendererContract';
 import type { PooledDynamicLightBuffer } from './lightingLayer';
 import { drawOrder9Plaque } from './order9PlaqueLayer';
+import { drawRegionThresholds } from './regionObjectsLayer';
 import {
   clearWorldRegionTileCache,
   drawWorldRegionStaticTilesDirect,
   drawWorldRegionSurfaceShimmer,
   getOrBakeWorldRegionSector,
 } from './worldRegionTileCache';
-import { isStoryOwnedNode } from '../../systems/story/storyBeatDriver';
 
 export { clearWorldRegionTileCache };
 
@@ -104,6 +105,7 @@ export function buildWorldRegionVisualState(world: World): WorldRegionVisualStat
   const crackedCovers = state.crackedCoverBySector[sector.id] ?? [];
   const openedSecrets = state.openedSecretCellsBySector?.[sector.id] ?? [];
   const gt = state.gateTransition;
+  const doorsHeld = areRegionDoorsHeld(world);
 
   return {
     regionId: region.regionId,
@@ -125,7 +127,7 @@ export function buildWorldRegionVisualState(world: World): WorldRegionVisualStat
       width: g.width,
       height: g.height,
       label: g.label,
-      locked: !isRegionGateUnlocked(state, g.lockKey),
+      locked: doorsHeld || !isRegionGateUnlocked(state, g.lockKey),
       ...(g.lockKey ? { lockKey: g.lockKey } : {}),
       countdownSec: gt && gt.gateId === g.id ? gt.countdownSec : 0,
       insideCount: gt && gt.gateId === g.id ? gt.insideSlots.length : 0,
@@ -154,7 +156,7 @@ export function buildWorldRegionVisualState(world: World): WorldRegionVisualStat
   };
 }
 
-/** Draws 64x64 LDtk Terrain, Collision (walls/pits/cover/bridges), SectorGates, Switches, and Interactables. */
+/** Draws the LDtk ground and walls, the thresholds of the doors and the names of what is near. */
 export function drawWorldRegionSector(
   ctx: CanvasRenderingContext2D,
   world: World,
@@ -175,111 +177,12 @@ export function drawWorldRegionSector(
     drawWorldRegionStaticTilesDirect(ctx, sector, state, palette, pulseClock);
   }
 
-  // 2. EncounterZone boundary highlight when active
-  for (let i = 0; i < sector.encounterZones.length; i++) {
-    const z = sector.encounterZones[i];
-    if (state.activeEncounterZoneId === z.zoneId) {
-      ctx.save();
-      ctx.strokeStyle = z.isElite ? 'rgba(192, 132, 252, 0.55)' : 'rgba(244, 63, 94, 0.45)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([10, 8]);
-      ctx.strokeRect(z.x, z.y, z.width, z.height);
-      ctx.restore();
-    }
+  // 2. Thresholds and the engraved plate; what stands is in the depth queue (`regionObjectsLayer.ts`)
+  drawRegionThresholds(ctx, world);
+  const plate = sector.interactables.find((n) => n.nodeId === ORDER_9_NODE_ID);
+  if (plate) {
+    const near = !isInertBastionNode(state, plate.nodeId) && Math.hypot(local.x - plate.x, local.y - plate.y) <= plate.radius + 54;
+    drawOrder9Plaque(ctx, plate, near, pulseClock);
   }
-
-  // 3. SectorGates (locked crimson bars vs unlocked glowing portal + co-op countdown)
-  ctx.save();
-  ctx.textAlign = 'center';
-  ctx.font = 'bold 11px monospace';
-  for (let i = 0; i < sector.gates.length; i++) {
-    const g = sector.gates[i];
-    const unlocked = isRegionGateUnlocked(state, g.lockKey);
-    const pulse = 0.65 + 0.35 * Math.sin(pulseClock * 4.5 + i);
-    ctx.fillStyle = unlocked ? `rgba(56, 189, 248, ${(0.22 * pulse).toFixed(2)})` : 'rgba(217, 38, 56, 0.22)';
-    ctx.fillRect(g.x, g.y, g.width, g.height);
-    ctx.strokeStyle = unlocked ? '#38bdf8' : '#d92638';
-    ctx.lineWidth = 2.5;
-    ctx.strokeRect(g.x + 2, g.y + 2, g.width - 4, g.height - 4);
-    if (!unlocked) {
-      ctx.strokeStyle = '#f43f5e';
-      for (let b = 12; b < g.height; b += 18) {
-        ctx.beginPath();
-        ctx.moveTo(g.x + 6, g.y + b);
-        ctx.lineTo(g.x + g.width - 6, g.y + b);
-        ctx.stroke();
-      }
-    }
-    const cx = g.x + g.width * 0.5;
-    const cy = g.y - 10;
-    ctx.fillStyle = unlocked ? '#bae6fd' : '#fda4af';
-    const gt = state.gateTransition;
-    const caption =
-      !unlocked
-        ? `🔒 ${g.label}`
-        : gt && gt.gateId === g.id
-          ? `⏳ ${gt.countdownSec.toFixed(1)}s (${gt.insideSlots.length}/${gt.aliveCount})`
-          : `⇢ ${g.label}`;
-    ctx.fillText(caption, cx, cy);
-  }
-
-  // 4. ShortcutSwitches
-  for (let i = 0; i < sector.switches.length; i++) {
-    const sw = sector.switches[i];
-    const open = state.unlockedShortcuts.includes(sw.unlocksGateKey);
-    const near = Math.hypot(local.x - sw.x, local.y - sw.y) <= 90;
-    ctx.fillStyle = open ? '#064e3b' : '#3f2e12';
-    ctx.beginPath();
-    ctx.arc(sw.x, sw.y, 20, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = open ? '#34d399' : '#fbbf24';
-    ctx.lineWidth = near ? 3 : 2;
-    ctx.stroke();
-    ctx.fillStyle = open ? '#34d399' : '#fde047';
-    ctx.fillText(open ? '✓ ATAJO ABIERTO' : near ? `[E] ${sw.label}` : '⚙ PALANCA', sw.x, sw.y - 26);
-  }
-
-  // 5. InteractableNodes
-  for (let i = 0; i < sector.interactables.length; i++) {
-    const n = sector.interactables[i];
-    const used = state.usedInteractableIds.includes(n.nodeId);
-    const near = !isInertBastionNode(state, n.nodeId) && Math.hypot(local.x - n.x, local.y - n.y) <= n.radius + 54;
-    if (n.nodeId === ORDER_9_NODE_ID) {
-      drawOrder9Plaque(ctx, n, near, pulseClock);
-      continue;
-    }
-    if (isStoryOwnedNode(world, n.nodeId)) continue;
-    const col =
-      n.nodeKind === 'region_portal'
-        ? '#38bdf8'
-        : n.nodeKind === 'expedition_portal'
-        ? (n.incursionProfile === 'abyssal_furnace' ? '#f97316' : '#38bdf8')
-        : n.nodeKind === 'reactive_event'
-          ? '#c084fc'
-          : n.nodeKind === 'shrine'
-            ? (used ? '#64748b' : '#fbbf24')
-            : n.nodeKind === 'camp_forge'
-              ? '#fb923c'
-              : '#2ea893';
-    ctx.fillStyle = 'rgba(9, 11, 16, 0.85)';
-    ctx.beginPath();
-    ctx.arc(n.x, n.y, n.radius * 0.72, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = col;
-    ctx.lineWidth = near ? 3.5 : 2;
-    ctx.stroke();
-    ctx.fillStyle = col;
-    ctx.fillText(near ? `[E] ${n.label}` : n.label, n.x, n.y - n.radius * 0.85 - 8);
-  }
-
-  // 6. Subtle torch braziers for static Lights
-  for (let i = 0; i < sector.lights.length; i++) {
-    const l = sector.lights[i];
-    ctx.fillStyle = l.color;
-    ctx.beginPath();
-    ctx.arc(l.x, l.y, 5 + Math.sin(pulseClock * 8 + i) * 1.2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
   return true;
 }

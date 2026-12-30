@@ -40,6 +40,8 @@ export interface ObstacleRect {
   y: number;
   w: number;
   h: number;
+  /** Stops feet but not sight nor shots, like a pit. */
+  low?: boolean;
 }
 
 export interface HazardEntity {

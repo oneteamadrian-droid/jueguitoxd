@@ -15,6 +15,7 @@ import {
 } from '../core/worldRegion/worldRegionTypes';
 import { emitCoverShrapnel } from './systemicInterconnect';
 import { onCruciblePrismaAstilladoBounce } from './crucibleRuntime';
+import { getWagonCell, hitsMovingWagonLoad, holdWagonRider } from './regionWagon';
 import {
   canProjectileRicochetPhaseGate,
   isElectricConduitAttack,
@@ -73,6 +74,7 @@ export function getEffectiveCollisionCell(
   if (raw === REGION_CELL.SECRET_WALL && state && isSectorSecretOpened(sector, state, idx)) {
     return REGION_CELL.EMPTY;
   }
+  if (raw === REGION_CELL.PIT) return getWagonCell(sector, state, col, row) ?? raw;
   return raw;
 }
 
@@ -198,6 +200,7 @@ export function resolveWorldRegionActorCollision(
   const { sector, state } = active;
   const ts = sector.tileSize;
   let collided = false;
+  const riding = holdWagonRider(sector, state, entity);
   const minCol = Math.max(0, Math.floor((entity.x - entity.radius) / ts));
   const maxCol = Math.min(sector.cols - 1, Math.floor((entity.x + entity.radius) / ts));
   const minRow = Math.max(0, Math.floor((entity.y - entity.radius) / ts));
@@ -207,7 +210,7 @@ export function resolveWorldRegionActorCollision(
     for (let col = minCol; col <= maxCol; col++) {
       const cell = getEffectiveCollisionCell(sector, state, col, row);
       if (cell === REGION_CELL.EMPTY || cell === REGION_CELL.BRIDGE || cell === REGION_CELL.VOLTAIC_CONDUIT) continue;
-      if (cell === REGION_CELL.PIT && isDashing) continue;
+      if (cell === REGION_CELL.PIT && (isDashing || riding)) continue;
       if (cell === REGION_CELL.PHASE_GATE && (isDashing || !isPhaseGateClosed(world, sector))) continue;
       if (resolveCircleVsTileAabb(entity, col * ts, row * ts, ts)) collided = true;
     }
@@ -226,7 +229,7 @@ export function resolveWorldRegionProjectileCollision(world: World, proj: Projec
     const sy = step === 0 ? (proj.prevY + proj.y) * 0.5 : proj.y;
     const col = Math.floor(sx / ts);
     const row = Math.floor(sy / ts);
-    const cell = getEffectiveCollisionCell(sector, state, col, row);
+    const cell = hitsMovingWagonLoad(sector, state, sx, sy, proj) ? REGION_CELL.WALL : getEffectiveCollisionCell(sector, state, col, row);
     if (cell === REGION_CELL.EMPTY || cell === REGION_CELL.PIT || cell === REGION_CELL.BRIDGE) continue;
 
     if (cell === REGION_CELL.VOLTAIC_CONDUIT) {

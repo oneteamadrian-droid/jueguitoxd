@@ -2,7 +2,7 @@
  * Semi-Open WorldRegion Runtime:
  * - Sector entry & seamless co-op SectorGate transitions (100% instant, >= 50% 3.0s countdown)
  * - Permanent metroidvania ShortcutSwitch unlocks (`unlocksGateKey` -> `unlockedShortcuts[]`)
- * - EncounterZone Director ambush triggers & clear rewards (delegated to `worldRegionEncounters.ts`)
+ * - Fights that start on entering the room and hold its doors (`regionRoomFight.ts`), and their clear rewards
  * - InteractableNode bridge (`expedition_portal`, `camp_forge`, `shrine`, `npc_hub`, `reactive_event`)
  * Pure headless TypeScript (SeededRng only, zero DOM).
  */
@@ -29,6 +29,9 @@ import {
   type WorldSectorIR,
 } from '../core/worldRegion/worldRegionTypes';
 import type { IncursionProfileId } from '../data/incursionProfiles';
+import { REGION_YARDS } from '../data/regionYards';
+import { initWorldTacticalProps } from '../core/world/tacticalRoomProps';
+import { pullWagonLever, stepRegionWagon } from './regionWagon';
 import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
 import { decayDecisionsOnStageOrSectorAdvance, tickWagerAltar } from './decisionNodeRuntime';
 import { buildFactionWorldVisualState, tickFactionWorldRuntime } from './factionWorldState';
@@ -43,6 +46,7 @@ import {
   tickWorldRegionEncounterWaves,
   triggerRegionEncounterZone,
 } from './worldRegionEncounters';
+import { areRegionDoorsHeld, findPendingRoomFight, NEXT_ROOM_FIGHT_DELAY_SEC, pickZoneToStart, returnStrayEnemies } from './regionRoomFight';
 import { holdCentinelaThreshold, isCentinelaClosurePending, isInertBastionNode } from './bastionCentinelaZone';
 import { ORDER_9_NODE_ID } from '../data/act1CentinelaData';
 import {
@@ -72,6 +76,7 @@ export interface WorldRegionStepResult {
 export type WorldRegionInteractResult =
   | { readonly kind: 'none' }
   | { readonly kind: 'shortcut_unlocked'; readonly shortcutId: string; readonly gateKey: string; readonly checkpointNeeded: true }
+  | { readonly kind: 'wagon_lever'; readonly x: number }
   | { readonly kind: 'launch_expedition'; readonly nodeId: string; readonly incursionProfile?: IncursionProfileId }
   | { readonly kind: 'return_hub'; readonly nodeId: string }
   | { readonly kind: 'faction_field_npc'; readonly nodeId: string }
@@ -154,6 +159,7 @@ function hydrateSectorIntoWorld(
   state.activeSectorId = sector.id;
   state.activeSpawnId = sp.spawnId;
   state.activeEncounterZoneId = null;
+  state.nextFightDelaySec = 0;
   state.gateTransition = null;
   state.triggeredZoneIds = state.triggeredZoneIds.filter((zid) => state.clearedZoneIds.includes(zid));
 
@@ -182,10 +188,19 @@ function hydrateSectorIntoWorld(
     }
   }
   initAmbientMotes(world);
+  initWorldTacticalProps(world);
+  spawnYardBarrels(world, sector.id);
   resetSectorVoltaicTransientState(world);
   hydrateCorruptedSectorOnEntry(world, sector);
   applyShatteredHorizonCoverReduction(world);
   hydrateBastionSectorIntoWorld(world, region, sector, state);
+}
+
+/** Fuel drums of a painted yard. They come back each time somebody walks in. */
+function spawnYardBarrels(world: World, sectorId: string): void {
+  for (const b of REGION_YARDS[sectorId]?.barrels ?? []) {
+    world.hazards.push({ id: world.allocId(), kind: 'explosive', x: b.x, y: b.y, radius: 19, hp: 18, maxHp: 18, hitFlashTimer: 0, detonated: false });
+  }
 }
 
 /** Enters a semi-open LDtk WorldRegion from the City-Hub (or fresh run). */
@@ -271,6 +286,8 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   tickCorruptedSectorRuntime(world, dt);
   tickBastionSectorRuntime(world, sector, state);
   tickWorldRegionEncounterWaves(world, sector, state, dt);
+  stepRegionWagon(world, sector, state, dt);
+  returnStrayEnemies(world, sector, state, dt);
   holdCentinelaThreshold(world, state);
   let encounterTriggeredZoneId: string | null = null;
   let encounterClearedZoneId: string | null = null;
@@ -282,24 +299,18 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   ) {
     encounterClearedZoneId = resolveRegionEncounterCleared(world, sector, state, alive);
     checkpointNeeded = true;
+    if (findPendingRoomFight(world, sector, state)) state.nextFightDelaySec = NEXT_ROOM_FIGHT_DELAY_SEC;
   }
 
-  if (!state.activeEncounterZoneId && alive.length > 0) {
-    for (let i = 0; i < sector.encounterZones.length; i++) {
-      const zone = sector.encounterZones[i];
-      if (zone.respawnMode !== 'on_reenter' && state.clearedZoneIds.includes(zone.zoneId)) continue;
-      if (state.triggeredZoneIds.includes(zone.zoneId)) continue;
-      if (alive.some((p) => pointInRect(p.x, p.y, zone))) {
-        triggerRegionEncounterZone(world, sector, state, zone);
-        encounterTriggeredZoneId = zone.zoneId;
-        break;
-      }
-    }
+  const zone = pickZoneToStart(world, sector, state, alive, dt);
+  if (zone) {
+    triggerRegionEncounterZone(world, sector, state, zone);
+    encounterTriggeredZoneId = zone.zoneId;
   }
 
   let activeGate: SectorGateEntityIR | null = null;
   let activeInsideSlots: number[] = [];
-  if (alive.length > 0) {
+  if (alive.length > 0 && !areRegionDoorsHeld(world)) {
     for (let g = 0; g < sector.gates.length; g++) {
       const gate = sector.gates[g];
       if (!isRegionGateUnlocked(state, gate.lockKey)) continue;
@@ -361,6 +372,9 @@ export function interactWorldRegionNearby(world: World, player: PlayerEntity): W
       return { kind: 'none' };
     }
   }
+
+  const pulled = pullWagonLever(world, sector, state, player);
+  if (pulled !== null) return pulled ? { kind: 'wagon_lever', x: player.x } : { kind: 'none' };
 
   const factionVis = buildFactionWorldVisualState(world);
   if (factionVis.sectorAFieldNpc?.active && Math.hypot(player.x - factionVis.sectorAFieldNpc.x, player.y - factionVis.sectorAFieldNpc.y) <= 78) {

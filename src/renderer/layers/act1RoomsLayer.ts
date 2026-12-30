@@ -10,7 +10,11 @@ import { figureTopPx, drawFigure } from '../atlas/figureBodies';
 import { drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { BRUN, STOREROOM } from '../figures/brunFigure';
 import type { PoseState } from '../figures/figurePose';
+import { BREAKER, DOOR } from '../figures/props/campProps';
+import { PROP_RADIUS } from '../figures/props/propKit';
+import { FOOT_RATIO } from '../atlas/compactActor';
 import { INK } from './drawUtils';
+import { drawRegionProp } from './regionPropDraw';
 
 function holdSec(p: Act1Prop): number {
   if (p.kind === 'lia_door') return ACT1_ROOM_RULES.doorOpenSec;
@@ -73,27 +77,10 @@ function drawProp(ctx: CanvasRenderingContext2D, world: World, p: Act1Prop, cloc
   const pal = getPalette(world.room.biomeId);
   ctx.save();
   ctx.lineWidth = 2;
-  if (p.kind === 'lia_door') {
-    // A sealed side door; it stands ajar once opened.
-    ctx.fillStyle = INK;
-    ctx.strokeStyle = p.done ? pal.world : pal.ui;
-    ctx.fillRect(p.x - 18, p.y - 30, 36, 52);
-    ctx.strokeRect(p.x - 18, p.y - 30, 36, 52);
-    if (!p.done) {
-      ctx.globalAlpha = 0.35 + 0.25 * Math.sin(clock * 3);
-      ctx.fillStyle = pal.ui;
-      ctx.fillRect(p.x - 14, p.y + 18, 28, 3);
-    }
-  } else if (p.kind === 'battery_switch') {
-    ctx.fillStyle = INK;
-    ctx.strokeStyle = p.done ? pal.world : pal.danger;
-    ctx.fillRect(p.x - 14, p.y - 16, 28, 32);
-    ctx.strokeRect(p.x - 14, p.y - 16, 28, 32);
-    ctx.strokeStyle = p.done ? pal.world : pal.ui;
-    ctx.beginPath();
-    ctx.moveTo(p.x, p.y + 8);
-    ctx.lineTo(p.x + (p.done ? -9 : 9), p.y - 10);
-    ctx.stroke();
+  if (p.kind === 'lia_door' || p.kind === 'battery_switch') {
+    const footY = p.y + PROP_RADIUS * FOOT_RATIO;
+    drawAnchoredShadow(ctx, p.x, footY - 2, 30, 10, 0, 0.62);
+    drawRegionProp(ctx, p.kind === 'lia_door' ? DOOR : BREAKER, { used: p.done }, p.done ? '1' : '0', p.x, footY);
   } else if (p.kind === 'ilsa_letter') {
     if (!p.done) {
       ctx.fillStyle = pal.ui;

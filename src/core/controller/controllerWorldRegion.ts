@@ -214,6 +214,10 @@ export function interactWorldRegionInController(
     emitHudNow(ctrl, state);
     return true;
   }
+  if (res.kind === 'wagon_lever') {
+    ctrl.audio.playLampLever(res.x);
+    return true;
+  }
   if (res.kind === 'enter_region') {
     ctrl.audio.playSynergyActivated();
     enterWorldRegionInController(ctrl, state, res.regionId);

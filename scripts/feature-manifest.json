@@ -392,6 +392,11 @@
     { "feature": "Act 1 Rift Pre-Warning State", "file": "src/core/world/riftRoom.ts", "symbol": "getRiftPreWarningState" },
     { "feature": "Act 1 Encounter Pacing Director", "file": "src/systems/encounterPacingDirector.ts", "symbol": "planNextBastionSectorBeat" },
     { "feature": "WorldRegion Rolling Wave Spawner", "file": "src/systems/worldRegionEncounters.ts", "symbol": "tickWorldRegionEncounterWaves" },
+    { "feature": "WorldRegion Whole-Room Fights", "file": "src/systems/regionRoomFight.ts", "symbol": "pickZoneToStart" },
+    { "feature": "WorldRegion Painted Objects & Doors", "file": "src/renderer/layers/regionObjectsLayer.ts", "symbol": "appendRegionObjectYSortItems" },
+    { "feature": "Painted Yard Ground & Walls", "file": "src/renderer/regionArt/yardBake.ts", "symbol": "paintYard" },
+    { "feature": "Painted Yard Crane, Wagon & Cover", "file": "src/renderer/layers/yardObjectsLayer.ts", "symbol": "appendYardYSortItems" },
+    { "feature": "Patio de Munición Rail Wagon", "file": "src/systems/regionWagon.ts", "symbol": "pullWagonLever" },
     { "feature": "Act 1 Bastión Story Bridge", "file": "src/systems/bastionStoryBridge.ts", "symbol": "hydrateBastionSectorIntoWorld" },
 
     { "feature": "Act 1 Retired Generic Crossroads Oath Guard", "file": "src/data/campaignWorldLore.ts", "symbol": "isRetiredCrossroadsActId" },

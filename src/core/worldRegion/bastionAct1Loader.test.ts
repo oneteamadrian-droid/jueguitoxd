@@ -132,6 +132,7 @@ test('Bastión permanent bulkhead ShortcutSwitch unlocks gate and links B2 back 
   assert.equal(isRegionGateUnlocked(st, 'shortcut_r1_patio'), true);
 
   const gate = b2.gates.find((g) => g.lockKey === 'shortcut_r1_patio')!;
+  world.runtime.worldRegion!.clearedZoneIds.push(...b2.encounterZones.map((z) => z.zoneId));
   world.player.x = gate.x + gate.width * 0.5;
   world.player.y = gate.y + gate.height * 0.5;
   const step = updateWorldRegionRuntime(world, 0.016);

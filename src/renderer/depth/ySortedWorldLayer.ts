@@ -7,6 +7,7 @@
 import { queueCover } from '../atlas/actorFrameQueue';
 import { warmRoomFigures } from '../atlas/warmFigures';
 import { drawAct1RoomProp } from '../layers/act1RoomsLayer';
+import { appendRegionObjectYSortItems } from '../layers/regionObjectsLayer';
 import { appendStoryRoomYSortItems } from '../layers/storyRoomLayer';
 import { isSquadAllyOccupiedByStoryRoom } from '../../systems/storyRoomSystem';
 import { drawDroppedShield } from '../layers/duelShieldLayer';
@@ -212,9 +213,9 @@ export function buildRoomYSortQueue(
     });
   }
 
-  // 3. Corner braziers & beacons
+  // 3. Corner braziers & beacons; the connected maps have lamps of their own
   const lampsLit = !areRoomLampsOut(room);
-  const anchors = getRoomCornerLightAnchors(room);
+  const anchors = world.runtime.worldRegion ? [] : getRoomCornerLightAnchors(room);
   for (let i = 0; i < anchors.length; i++) {
     const anchor = anchors[i];
     queue.push({
@@ -339,6 +340,7 @@ export function buildRoomYSortQueue(
       });
     });
   }
+  appendRegionObjectYSortItems(queue, world, clock);
   appendStoryRoomYSortItems(queue, world, clock);
   const droppedWeapon = getTruceDroppedWeapon(world);
   if (droppedWeapon) {

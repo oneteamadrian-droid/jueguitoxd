@@ -24,6 +24,7 @@ export interface CompactWireWorldRegion {
   gi?: string;
   gc?: number;
   gs?: number[];
+  wg?: [number, number];
 }
 
 const r2 = (n: number): number => Math.round(n * 100) / 100;
@@ -34,6 +35,7 @@ export function buildNetWorldRegionSnapshot(world: World): NetWorldRegionSnapsho
   const broken = st.brokenCoverBySector[st.activeSectorId] ?? [];
   const cracked = st.crackedCoverBySector[st.activeSectorId] ?? [];
   const gt = st.gateTransition;
+  const wagon = st.wagonBySector?.[st.activeSectorId];
   return {
     regionId: st.regionId,
     sectorId: st.activeSectorId,
@@ -49,6 +51,7 @@ export function buildNetWorldRegionSnapshot(world: World): NetWorldRegionSnapsho
           gateInsideSlots: [...gt.insideSlots],
         }
       : {}),
+    ...(wagon ? { wagon: [r2(wagon.x), wagon.target] } : {}),
   };
 }
 
@@ -65,6 +68,7 @@ export function encodeWorldRegionWire(wr?: NetWorldRegionSnapshot): CompactWireW
     ...(wr.gateId ? { gi: wr.gateId } : {}),
     ...(wr.gateCountdownSec !== undefined ? { gc: r2(wr.gateCountdownSec) } : {}),
     ...(wr.gateInsideSlots && wr.gateInsideSlots.length > 0 ? { gs: wr.gateInsideSlots } : {}),
+    ...(wr.wagon ? { wg: wr.wagon } : {}),
   };
 }
 
@@ -81,6 +85,7 @@ export function decodeWorldRegionWire(w?: CompactWireWorldRegion): NetWorldRegio
     ...(w.gi ? { gateId: w.gi } : {}),
     ...(w.gc !== undefined ? { gateCountdownSec: w.gc } : {}),
     ...(Array.isArray(w.gs) ? { gateInsideSlots: [...w.gs] } : {}),
+    ...(Array.isArray(w.wg) && w.wg.length === 2 ? { wagon: [w.wg[0], w.wg[1]] } : {}),
   };
 }
 
@@ -124,6 +129,7 @@ export function applyNetWorldRegionSnapshot(world: World, snap?: NetWorldRegionS
             aliveCount,
           }
         : null,
+    ...(snap.wagon ? { wagonBySector: { [snap.sectorId]: { x: snap.wagon[0], target: snap.wagon[1] } } } : {}),
   };
   world.runtime.worldRegion = next;
 

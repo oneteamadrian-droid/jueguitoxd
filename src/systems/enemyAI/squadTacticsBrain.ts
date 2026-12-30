@@ -19,6 +19,7 @@ import {
   hasClearLineOfSight,
   segmentIntersectsRect,
 } from './tacticalGeometry';
+import { getRegionSolids } from '../regionSolids';
 import { squadAllyTargetFor } from '../squadAllyWounds';
 import { applyDefensiveOrilleroSpacing, isEnemySurrendered } from '../mareaMorale';
 import {
@@ -105,7 +106,8 @@ function getCachedSolids(room: RoomLayout, cache: SquadBrainState): readonly Obs
 }
 
 export function getRoomSolids(world: World): readonly ObstacleRect[] {
-  return getCachedSolids(world.room, getOrCreateCache(world));
+  // The boss rooms of the maps keep their open floor; the Centinela raises its own walls as room obstacles.
+  return world.runtime.worldRegion && !world.room.isBossRoom ? getRegionSolids(world) : getCachedSolids(world.room, getOrCreateCache(world));
 }
 
 export function inferDefaultTaskForEnemy(enemy: EnemyEntity): TacticalTokenTask {
@@ -260,7 +262,7 @@ function findFlushHazardNearPlayer(world: World, player: PlayerEntity): { x: num
 }
 
 function evaluateSquadOrders(world: World, cache: SquadBrainState, dtHabit: number): void {
-  const solids = getCachedSolids(world.room, cache);
+  const solids = getRoomSolids(world);
   const livingPlayers = world.players.filter((p) => p.hp > 0).sort((a, b) => a.slot - b.slot);
   const targets = livingPlayers.length > 0 ? livingPlayers : [world.player];
   const livingEnemies = world.enemies

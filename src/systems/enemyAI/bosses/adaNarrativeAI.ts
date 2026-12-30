@@ -126,8 +126,10 @@ export const isAdaWaitingKaelBreath = (world: World): boolean =>
 export const canRecognizeAda = (world: World): boolean => world.netRole !== 'client';
 export const isAdaInDefeatThreshold = (world: World, boss?: EnemyEntity | null): boolean =>
   Boolean(world.runtime.adaNarrative?.defeatThreshold && (!boss || world.runtime.adaNarrative.defeatThreshold.bossId === boss.id));
+/** Nothing decides for the player while the key to recognise is held: gear also strikes on its own. */
+const isLastBlowHeld = (th: { graceRemainingSec: number; recognizeHoldSec: number }): boolean => th.graceRemainingSec > 0 || th.recognizeHoldSec > 0;
 export const isAdaThresholdGraceActive = (world: World, boss: EnemyEntity): boolean =>
-  Boolean(world.runtime.adaNarrative?.defeatThreshold?.bossId === boss.id && world.runtime.adaNarrative.defeatThreshold.graceRemainingSec > 0);
+  Boolean(world.runtime.adaNarrative?.defeatThreshold?.bossId === boss.id && isLastBlowHeld(world.runtime.adaNarrative.defeatThreshold));
 
 function emitLaUltimaOrdenCues(world: World, st: AdaNarrativeState): void {
   const kaelLine = LA_ULTIMA_ORDEN_SCENE.lines.find((l) => l.speaker === 'kael');

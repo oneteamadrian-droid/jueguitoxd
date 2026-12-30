@@ -242,6 +242,8 @@ export function collectDynamicLightsPooled(
     if (room.lampPanel) writePooledLight(pool, room.lampPanel.x, room.lampPanel.y, 70, ACT1_LAMP_AMBER_HEX, 0.12, 30, 'station');
     return pool.count;
   }
+  // The connected maps place their own lamps: no light without an object under it.
+  if (world.runtime.worldRegion) return pool.count;
   const anchors = getRoomCornerLightAnchors(room);
   for (let i = 0; i < anchors.length; i++) {
     const a = anchors[i];
