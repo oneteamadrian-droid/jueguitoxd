@@ -354,6 +354,9 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
       ...(prevWr?.act2OpeningTitle ? { act2OpeningTitle: prevWr.act2OpeningTitle } : {}),
       ...(prevWr?.act3RouteId ? { act3RouteId: prevWr.act3RouteId } : {}),
       ...(prevWr?.act3ConfidantId ? { act3ConfidantId: prevWr.act3ConfidantId } : {}),
+      ...(prevWr?.act4RouteId ? { act4RouteId: prevWr.act4RouteId } : {}),
+      ...(prevWr?.act4OpeningTitle ? { act4OpeningTitle: prevWr.act4OpeningTitle } : {}),
+      ...(prevWr?.act4DepositoAlliesCount !== undefined ? { act4DepositoAlliesCount: prevWr.act4DepositoAlliesCount } : {}),
     };
   }
   world.room = data.room;

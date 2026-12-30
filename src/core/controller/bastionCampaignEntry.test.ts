@@ -28,6 +28,10 @@ import {
   ACT3_CITADEL_ENTRY_SECTOR_ID,
   ACT3_CITADEL_REGION_ID,
 } from '../worldRegion/act3CitadelLoader';
+import {
+  CENIZAS_ENTRY_SECTOR_ID,
+  CENIZAS_REGION_ID,
+} from '../worldRegion/act4CenizasLoader';
 import { selectCampaignRoute } from '../narrative/campaignRoutes';
 import { launchExpeditionFromHub } from './controllerHubActions';
 import { resumeSuspendedRun } from './controllerSaveActions';
@@ -88,7 +92,7 @@ function makeMockController(world: World, initialPhase: 'hub' | 'title' | 'playi
   return { ctrl, state };
 }
 
-test('Act 1 enters Bastión, Act 2 enters Crisol Profano, Act 3 enters Ciudadela del Velo; Acts 4-5 and incursions stay on stage-grid flow', () => {
+test('Acts 1-4 enter connected LDtk regions; Act 5 and incursions stay on stage-grid flow', () => {
   resetRpgProfileCacheForTest(createEmptyRpgProfile());
   resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(100));
   setBastionActiveRegionOverride(null);
@@ -134,13 +138,26 @@ test('Act 1 enters Bastión, Act 2 enters Crisol Profano, Act 3 enters Ciudadela
     assert.equal(act3Runtime.campaignCtx?.inCampaignExpedition, true);
     assert.equal(act3Runtime.campaignCtx?.actId, 'act_3_veil');
 
-    // Act 4 (Acts 4-5) -> stays on stage-grid flow
+    // Act 4 -> connected Territorio de las Cenizas with active route chapter
     world.rpgProfile = recordCampaignActCompletion(world.rpgProfile, 'act_3_veil', 'glass_sovereign').profile;
     enterCityHubInWorld(world, 'ACT4_ENTRY');
     launchExpeditionFromHub(ctrl, state, 'act_4_ashes');
     const act4Runtime = world.runtime;
-    assert.equal(act4Runtime.worldRegion, null);
-    assert.equal(act4Runtime.stageGraph?.actId, 'act_4_ashes');
+    assert.equal(act4Runtime.worldRegion?.regionId, CENIZAS_REGION_ID);
+    assert.equal(act4Runtime.worldRegion?.activeSectorId, CENIZAS_ENTRY_SECTOR_ID);
+    assert.equal(act4Runtime.worldRegion?.act4RouteId, 'la_orilla');
+    assert.equal(act4Runtime.worldRegion?.act4OpeningTitle, 'La otra orilla');
+    assert.equal(act4Runtime.stageGraph, null);
+    assert.equal(act4Runtime.campaignCtx?.inCampaignExpedition, true);
+    assert.equal(act4Runtime.campaignCtx?.actId, 'act_4_ashes');
+
+    // Act 5 -> stays on stage-grid flow until PR 10
+    world.rpgProfile = recordCampaignActCompletion(world.rpgProfile, 'act_4_ashes', 'cinder_seraph').profile;
+    enterCityHubInWorld(world, 'ACT5_ENTRY');
+    launchExpeditionFromHub(ctrl, state, 'act_5_throne');
+    const act5Runtime = world.runtime;
+    assert.equal(act5Runtime.worldRegion, null);
+    assert.equal(act5Runtime.stageGraph?.actId, 'act_5_throne');
 
     // Dedicated incursion profile -> stays on stage-grid incursion flow
     enterCityHubInWorld(world, 'INC_ENTRY');
@@ -155,7 +172,7 @@ test('Act 1 enters Bastión, Act 2 enters Crisol Profano, Act 3 enters Ciudadela
   }
 });
 
-test('Save safety: legacy stage-grid saves (Acts 1-3) fall back cleanly, and Bastión/Crisol/Ciudadela saves round-trip', () => {
+test('Save safety: legacy stage-grid saves (Acts 1-4) fall back cleanly, and Bastión/Crisol/Ciudadela/Cenizas saves round-trip', () => {
   resetRpgProfileCacheForTest(createEmptyRpgProfile());
   resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(200));
   const store = createMemStorage();
@@ -267,6 +284,47 @@ test('Save safety: legacy stage-grid saves (Acts 1-3) fall back cleanly, and Bas
     assert.equal(resumedAct3.runtime.worldRegion?.act3RouteId, 'el_umbral');
     assert.equal(resumedAct3.runtime.worldRegion?.act3ConfidantId, 'mara');
     assert.deepEqual(resumedAct3.runtime.worldRegion?.unlockedShortcuts, ['conduit_bypass']);
+
+    // 7. Legacy pre-PR9 Act 4 stage-grid suspended save loads losslessly on stage-grid flow
+    const legacyAct4World = new World(new EventBus<GameEvents>(2), 'LEGACY_ACT4');
+    legacyAct4World.rpgProfile = recordCampaignActCompletion(legacyAct4World.rpgProfile, 'act_1_bastion', 'iron_warden').profile;
+    legacyAct4World.rpgProfile = recordCampaignActCompletion(legacyAct4World.rpgProfile, 'act_2_crucible', 'sigil_oracle').profile;
+    legacyAct4World.rpgProfile = recordCampaignActCompletion(legacyAct4World.rpgProfile, 'act_3_veil', 'glass_sovereign').profile;
+    launchExpeditionFromCityHub(legacyAct4World, 'act_4_ashes', 'LEGACY_ACT4');
+    assert.ok(legacyAct4World.runtime.stageGraph !== null && legacyAct4World.runtime.worldRegion === null);
+    const legacyAct4Save = captureRunSuspendSave(legacyAct4World, createRunSessionState(), 'save_and_exit', 8500)!;
+    assert.equal(legacyAct4Save.activeRegionId, undefined);
+    assert.equal(saveRunSuspendSave(legacyAct4Save, store), true);
+
+    const resumedLegacyAct4 = new World(new EventBus<GameEvents>(2), 'FRESH_A4');
+    const { ctrl: la4Ctrl, state: la4State } = makeMockController(resumedLegacyAct4, 'title');
+    assert.equal(resumeSuspendedRun(la4Ctrl, la4State, store), true);
+    assert.equal(resumedLegacyAct4.runtime.stageGraph?.actId, 'act_4_ashes');
+    assert.equal(resumedLegacyAct4.runtime.worldRegion, null);
+
+    // 8. Connected Act 4 Territorio de las Cenizas suspended save round-trips cleanly with route chapter & shortcuts
+    const act4World = new World(new EventBus<GameEvents>(2), 'ACT4_RESUME');
+    act4World.rpgProfile = recordCampaignActCompletion(act4World.rpgProfile, 'act_1_bastion', 'iron_warden').profile;
+    act4World.rpgProfile = recordCampaignActCompletion(act4World.rpgProfile, 'act_2_crucible', 'sigil_oracle').profile;
+    act4World.rpgProfile = recordCampaignActCompletion(act4World.rpgProfile, 'act_3_veil', 'glass_sovereign').profile;
+    selectCampaignRoute('el_umbral');
+    enterCityHubInWorld(act4World, 'ACT4_RESUME');
+    const { ctrl: a4Ctrl, state: a4State } = makeMockController(act4World, 'hub');
+    launchExpeditionFromHub(a4Ctrl, a4State, 'act_4_ashes');
+    act4World.runtime.worldRegion!.unlockedShortcuts.push('shortcut_r1_bastion');
+    const act4Save = captureRunSuspendSave(act4World, a4State.session, 'save_and_exit', 9000)!;
+    assert.equal(act4Save.activeRegionId, CENIZAS_REGION_ID);
+    assert.equal(act4Save.preview.actId, 'act_4_ashes');
+    assert.equal(saveRunSuspendSave(act4Save, store), true);
+
+    const resumedAct4 = new World(new EventBus<GameEvents>(2), 'OTHER_A4');
+    const { ctrl: ra4Ctrl, state: ra4State } = makeMockController(resumedAct4, 'title');
+    assert.equal(resumeSuspendedRun(ra4Ctrl, ra4State, store), true);
+    assert.equal(resumedAct4.runtime.worldRegion?.regionId, CENIZAS_REGION_ID);
+    assert.equal(resumedAct4.runtime.worldRegion?.activeSectorId, CENIZAS_ENTRY_SECTOR_ID);
+    assert.equal(resumedAct4.runtime.worldRegion?.act4RouteId, 'el_umbral');
+    assert.equal(resumedAct4.runtime.worldRegion?.act4OpeningTitle, 'El tercer poste');
+    assert.deepEqual(resumedAct4.runtime.worldRegion?.unlockedShortcuts, ['shortcut_r1_bastion']);
   } finally {
     setBastionActiveRegionOverride(null);
     resetWorldSaveV2CacheForTest(null);

@@ -25,6 +25,8 @@ import {
   isAct3CitadelRegionId,
   resolveAct3RouteConfidant,
 } from '../worldRegion/act3CitadelLoader';
+import { CENIZAS_REGION_ID, isCenizasRegionId, resolveAct4RouteOpening } from '../worldRegion/act4CenizasLoader';
+import { resolveDepositoAllies } from '../../systems/act4DepositoSystem';
 import { CRUCIBLE_REGION_1_ID, getWorldRegionById } from '../worldRegion/ldtkLoader';
 import { preloadRegion } from '../worldRegion/regionRegistry';
 import { clearCityHubState } from '../hub/cityHubState';
@@ -165,6 +167,38 @@ export function enterAct3CitadelCampaignFromHub(
   sceneOnExpeditionStart(ctrl, state);
 }
 
+/** Launches Act 4 ("Territorio de las Cenizas") into `cenizasAct4` with the active route chapter. */
+export function enterAct4CenizasCampaignFromHub(
+  ctrl: GameController,
+  state: ControllerState,
+  actId: CampaignActId,
+  routeStyle: CampaignRouteStyleId,
+): void {
+  if (!validateHostAuthority(ctrl.world.netRole, 'sector_gate_transition').allowed) return;
+  const act = getCampaignActById(actId);
+  const memory = getNarrativeMemory();
+  const opening = resolveAct4RouteOpening(memory);
+  const deposito = resolveDepositoAllies(memory, opening.routeId);
+  clearCityHubState(ctrl.world);
+  beginWorldCampaignExpedition(ctrl.world, act.id, routeStyle);
+  ctrl.world.route.biomeOverrideIndex = act.biomeIndex;
+  ctrl.world.resetRun(ctrl.world.seed, false, act.startingStage, false, undefined, false);
+  ctrl.world.route.biomeOverrideIndex = act.biomeIndex;
+  ctrl.world.runtime.activeIncursionProfile = null;
+  setBastionActiveRegionOverride(null);
+  enterWorldRegionInController(ctrl, state, CENIZAS_REGION_ID, opening.entrySectorId, opening.entrySpawnId);
+  const wr = ctrl.world.runtime.worldRegion;
+  if (wr) {
+    wr.act4RouteId = opening.routeId;
+    wr.act4OpeningTitle = opening.title;
+    wr.act4DepositoAlliesCount = deposito.arrivedAllies.length;
+    checkpointRoomEntry(ctrl, state);
+  }
+  notify(state, `❖ ACTO IV · ${opening.title.toUpperCase()} — ${opening.guideName}`);
+  emitHudNow(ctrl, state);
+  sceneOnExpeditionStart(ctrl, state);
+}
+
 /** Enters a semi-open LDtk region directly from the City-Hub (Solo or Co-op Host). */
 export function enterWorldRegionInController(
   ctrl: GameController,
@@ -198,7 +232,7 @@ export function enterWorldRegionInController(
   if (ctrl.world.netRole === 'host') coopAfterRunStart(ctrl, state);
 
   ctrl.fsm.forceSet('playing');
-  if (wrState.regionId !== BASTION_REGION_ID) preloadRegion(wrState.regionId);
+  if (wrState.regionId !== BASTION_REGION_ID && !isCenizasRegionId(wrState.regionId)) preloadRegion(wrState.regionId);
   setPlatformRichPresence({
     regionId: wrState.regionId,
     sectorId: wrState.activeSectorId,
@@ -252,6 +286,10 @@ export function stepWorldRegionInController(
           ? `✦ ${nextSector?.name ?? 'Refugio'} · Guardado automático · ${refuge.ammoHint}`
           : `✦ ${nextSector?.name ?? 'Refugio'} · Guardado automático`,
       );
+    } else if (isCenizasRegionId(activeRegionId) && res.transitionedToSectorId === 'cenizas_l6_deposito') {
+      const deposito = resolveDepositoAllies(getNarrativeMemory(), ctrl.world.runtime.worldRegion?.act4RouteId);
+      if (ctrl.world.runtime.worldRegion) ctrl.world.runtime.worldRegion.act4DepositoAlliesCount = deposito.arrivedAllies.length;
+      notify(state, `❖ EL DEPÓSITO · ${deposito.summary}`);
     }
     checkpointRoomEntry(ctrl, state);
     syncSoundtrack(ctrl);
