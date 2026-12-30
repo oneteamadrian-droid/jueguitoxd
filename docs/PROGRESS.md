@@ -2,16 +2,17 @@
 
 ## Retomar aquí
 
-- **Hecho, pendiente de que el dueño lo juegue (`feat/combate-en-toda-la-sala`):**
-  - **Combates de sala entera:** en los mapas conectados el combate empieza al entrar, usa todo el suelo y las puertas se cierran hasta acabar (`regionRoomFight.ts`). Se borró el cordón. Las salas de jefe conservan su umbral. Los enemigos rodean muros, cobertura y fosos (`regionSolids.ts`).
-  - **Objetos pintados en todos los mapas:** campamentos, radios, palancas, lámparas y puertas son figuras (`regionObjectsLayer.ts`, `figures/props/`). Un nodo nuevo se dibuja con `data/regionObjects.ts`; no se vuelve a pintar un círculo ni una luz sin objeto.
-  - **Perdonar a un jefe ya no se rompe solo:** mientras se mantiene la tecla, un efecto del equipo no puede matar a Montes, Olmedo ni Ada.
-  - **Patio de munición, sala de muestra:** suelo por zonas, muros con fachada, grúa, barriles y un vagón que se mueve con palanca y transporta a quien va encima. Datos en `data/regionYards.ts`; añadir otra sala ahí la pinta entera.
+- **Hecho, pendiente de que el dueño lo juegue (`feat/biomas-de-verdad`):**
+  - **Cada lugar con lo suyo, todo el juego a la vez:** suelos, muros, cobertura, lámparas, puertas y trampas propias en los cinco actos, en las 21 variantes de sala de carrera (`arenaLooks.ts`) y en las salas conectadas (`regionThemes.ts`). Reglas y lista de lo que no se puede perder: `docs/art/PLACES.md`.
+  - **Amarra es un puerto de barcos tumbados** (`hubGround.ts`, `amarraProps.ts`): sus estaciones, camas y casas son figuras.
+  - **La luz de una lámpara tiene su color** (`LAMP_LIGHT_HEX`), y el fuego del suelo son llamas.
+  - **Tirones en Brave:** el navegador altera píxeles sueltos al leer un lienzo, el recorte del atlas los contaba como pintura y se horneaba sin parar. `findPaintedBox` ya los ignora.
+- **En `main` (#165):** combates de sala entera, objetos pintados y Patio de munición.
 - **Hecho antes:** **PR 1–PR 9 (#159) en `main`** y **Fase 5 — PR 10 (Acto 5: El Trono del Fin)** completa:
   - **PR 10 (Acto 5: El Trono del Fin):** nuevo mapa LDtk conectado `tronoAct5.ldtk.json` (6 sectores blanco cálido, Antesala de supervivientes con `resolveAntesalaSurvivors`, 2 atajos permanentes) y despachador unificado de entrada de campaña de los 5 Actos (`controllerActCampaignEntry.ts`, sacando `controllerWorldRegion.ts` y `controllerHubActions.ts` de la zona roja); **Orrem Dal**, rescate de Ishune (`act5.ishune.freed`), puerta de Marga Soler, cinta de Voss vivo (`act5.tape.found`), **La Mesa dinámica** (`buildLaMesaChairRoster`), **Ilyan Voss** reactivo de 3 fases (*La cena*, *Las sillas* reconocibles en combate, *Solo* con pausa de la cinta) y turno del **Primer Eco** (`triggerFirstEchoTurn`, retirando sin pérdida `crossroads_act_5`); **100 % de cobertura de arte pintado** (12/12 jefes de `BOSS_CATALOG` + 3/3 `ARENA_BOSS_CATALOG` + 100 % arquetipos de enemigos, `clipped = 0`).
   - **Final del Acto 1 corregido (`fix/acto1-final-del-centinela`):** el Núcleo hace aparecer al Centinela de Hierro real (3 fases, barra de jefe, sin escuadra ni mini-jefe); los dos cierres despejan la zona, completan el Acto 1 y abren el Acto 2 y el regreso a Amarra; la placa ORDEN 9 se ve y se lee en su nodo; guardar y reanudar reinicia el combate limpio (`bastionCentinelaZone.ts`).
   - **En `main` (#150, #158, #159):** Actos 1–4 conectados completos (Bastión Quebrado, Crisol Profano, Ciudadela del Velo, Territorio de las Cenizas), combate visceral + audio 6 estados, Amarra viva + Cama 7 + 3 Rutas y co-op narrativo Acto 1 + C3.
-- **Sigue:** el dueño juega esta entrega y **él hace los playtests** (Claude no juega partidas de principio a fin). Después, foco solo visual: inmersión unida a la historia, con referencias, antes de la Fase 6.
+- **Sigue:** el dueño juega esta entrega (**él hace los playtests**). Después, solo visual y en todo el juego a la vez: luz con sombras, formas de sala nuevas, y personajes, armas, enemigos, jefes e interfaz. La Fase 6 espera.
 - **En espera:** **Fase 6 — PR 11 (Cinco Finales + Epílogos, test exhaustivo de alcanzabilidad de rutas y Ensayos de la Grieta post-campaña)**.
 - **Sin comprobar jugando:**
   - Vagón y combates de sala entera en cooperativo con dos equipos.

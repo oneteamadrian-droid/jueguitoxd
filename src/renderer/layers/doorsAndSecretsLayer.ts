@@ -6,13 +6,12 @@
  * 3. Narrative Event Shrine (`?` monolith in event/sanctuary rooms with `[E]` prompt aura).
  */
 import type { AestheticThemeConfig, BiomePalette } from '../../core/config';
-import type { BiomeId } from '../../core/types';
+import type { RoomLayout } from '../../core/types';
 import type { World } from '../../core/World';
 import { findNearRouteDoor, type PhysicalRouteDoor } from '../../core/world/runDoors';
 import { NARRATIVE_EVENT_MAP } from '../../data/narrativeEvents';
 import { isRoomPacified } from '../../systems/corpseRising';
-import { drawMonumentalRouteDoorFrame25D } from '../depth/allBiomesMonumental25D';
-import { drawExitGate } from './arenaWallsLayer';
+import { drawArenaGate, drawExitGate } from './arenaGates';
 import { COMBAT_DOOR_MEDALLION_RADIUS, drawCombatDoorSign } from './combatDoorSign';
 import { INK } from './drawUtils';
 import { drawRitualSigil } from './sigilArt';
@@ -32,8 +31,8 @@ function traceChamfer(ctx: CanvasRenderingContext2D, x: number, y: number, w: nu
 
 function drawSingleRouteDoor(
   ctx: CanvasRenderingContext2D,
+  room: RoomLayout,
   door: PhysicalRouteDoor,
-  biomeId: BiomeId,
   unlocked: boolean,
   isNear: boolean,
   voteCount: number,
@@ -45,8 +44,7 @@ function drawSingleRouteDoor(
   const color = door.accentColor;
 
   ctx.save();
-  // Monumental 2.5D sculpted archway (stepped stanchions, lintel, portcullis & emissive status bars)
-  drawMonumentalRouteDoorFrame25D(ctx, door, biomeId, unlocked, isNear, pulseClock);
+  drawArenaGate(ctx, room, door, unlocked);
 
   // Reward Sigil Medallion projecting slightly into the room threshold
   let mx = cx;
@@ -90,7 +88,7 @@ function drawSingleRouteDoor(
     ctx.fillText(skulls, mx, my + medallionR + (isBiomePortal ? 8 : 7));
   }
 
-  drawCombatDoorSign(ctx, door, biomeId, mx, my);
+  drawCombatDoorSign(ctx, door, room.biomeId, mx, my);
 
   // Co-op vote badge on door when players are voting
   if (voteCount > 0) {
@@ -165,13 +163,11 @@ function drawDoorTooltip(
 export function drawRouteDoorsAndTooltips(
   ctx: CanvasRenderingContext2D,
   world: World,
-  palette: BiomePalette,
-  theme: AestheticThemeConfig,
   pulseClock: number,
 ): void {
   const doors = world.room.routeDoors;
   if (!doors || doors.length === 0 || (world.room.isBonusRoom && !world.runtime.stageGraph)) {
-    drawExitGate(ctx, world, palette, theme, pulseClock);
+    drawExitGate(ctx, world.room, pulseClock);
     return;
   }
 
@@ -188,7 +184,7 @@ export function drawRouteDoorsAndTooltips(
 
   for (let i = 0; i < doors.length; i++) {
     const d = doors[i];
-    drawSingleRouteDoor(ctx, d, world.room.biomeId, unlocked, nearDoor?.id === d.id, voteCounts[d.id] ?? 0, pulseClock);
+    drawSingleRouteDoor(ctx, world.room, d, unlocked, nearDoor?.id === d.id, voteCounts[d.id] ?? 0, pulseClock);
   }
 
   if (nearDoor && unlocked) {

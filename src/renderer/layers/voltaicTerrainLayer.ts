@@ -13,6 +13,8 @@ import {
   PHASE_GATE_CYCLE_SEC,
 } from '../../systems/voltaicTerrainSystem';
 import { getActiveWorldRegion } from '../../systems/worldRegionRuntime';
+import { hashUnitFloat } from '../depth/depth25DMetrics';
+import { INK } from './drawUtils';
 
 export interface VoltaicTerrainVisualState {
   readonly regionId: string | null;
@@ -140,6 +142,64 @@ export function buildVoltaicTerrainVisualState(world: World): VoltaicTerrainVisu
   };
 }
 
+/** Blades of glass that rise from the slot. Closed they stand as tall as a person; open, only their tips show. */
+function drawGateBlades(ctx: CanvasRenderingContext2D, x: number, y: number, closed: boolean, shine: number): void {
+  for (let k = 0; k < 5; k++) {
+    const own = hashUnitFloat(733 + k, x * 7 + y);
+    const bx = x + 8 + k * 12 + (own - 0.5) * 5;
+    const foot = y + 38 + ((k * 7) % 3) * 7;
+    const tall = closed ? 44 + own * 22 : 7;
+    const half = closed ? 7 + own * 3 : 3.5;
+    ctx.globalAlpha = closed ? 0.9 : 0.6;
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.moveTo(bx - half - 1.6, foot + 1.6);
+    ctx.lineTo(bx - half * 0.7 - 1.4, foot - tall * 0.72);
+    ctx.lineTo(bx + 1, foot - tall - 3);
+    ctx.lineTo(bx + half + 1.6, foot - tall * 0.6);
+    ctx.lineTo(bx + half + 1.4, foot + 1.6);
+    ctx.fill();
+    ctx.fillStyle = '#7c4bb8';
+    ctx.beginPath();
+    ctx.moveTo(bx - half, foot);
+    ctx.lineTo(bx - half * 0.7, foot - tall * 0.72);
+    ctx.lineTo(bx + 1, foot - tall);
+    ctx.lineTo(bx + half, foot - tall * 0.6);
+    ctx.lineTo(bx + half, foot);
+    ctx.fill();
+    ctx.globalAlpha = closed ? 0.75 * shine : 0.6;
+    ctx.fillStyle = '#c9a4f2';
+    ctx.beginPath();
+    ctx.moveTo(bx - half, foot);
+    ctx.lineTo(bx - half * 0.7, foot - tall * 0.72);
+    ctx.lineTo(bx + 1, foot - tall);
+    ctx.lineTo(bx - half * 0.1, foot);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Sparks that jump out of a live rail. */
+function drawArcs(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, alpha: number, clock: number, seed: number): void {
+  const step = Math.floor(clock * 9);
+  for (const [width, a] of [[7, 0.28], [2, 1]] as const) {
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = alpha * a;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    for (let k = 0; k < 3; k++) {
+      const turn = (k / 3) * Math.PI * 2 + hashUnitFloat(741 + k, step + seed) * 1.6;
+      ctx.moveTo(x, y);
+      for (let j = 1; j <= 3; j++) {
+        const bend = turn + (hashUnitFloat(745 + k, step * 5 + seed + j) - 0.5) * 1.1;
+        ctx.lineTo(x + Math.cos(bend) * j * 10, y + Math.sin(bend) * j * 9);
+      }
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
 /** Draws Region 2 systemic terrain & combat overlays strictly BELOW T1/T2/T3 telegraphs. */
 export function drawVoltaicTerrainLayer(
   ctx: CanvasRenderingContext2D,
@@ -152,38 +212,22 @@ export function drawVoltaicTerrainLayer(
   // 1. Cycling IntGrid 7 Phase Gates
   for (let i = 0; i < vis.phaseGates.length; i++) {
     const g = vis.phaseGates[i];
-    if (g.closed) {
-      const shimmer = 0.24 + 0.1 * Math.sin(pulseClock * 8 + i);
-      ctx.fillStyle = `rgba(168, 85, 247, ${shimmer.toFixed(2)})`;
-      ctx.fillRect(g.x + 6, g.y + 6, 52, 52);
-      ctx.strokeStyle = '#c084fc';
-      ctx.lineWidth = 2.2;
-      ctx.strokeRect(g.x + 7, g.y + 7, 50, 50);
-    } else {
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-      ctx.setLineDash([5, 5]);
-      ctx.lineWidth = 1.4;
-      ctx.strokeRect(g.x + 10, g.y + 10, 44, 44);
-      ctx.setLineDash([]);
-    }
+    drawGateBlades(ctx, g.x, g.y, g.closed, 0.86 + 0.14 * Math.sin(pulseClock * 3 + i));
   }
 
   // 2. Energized & Overloaded IntGrid 6 Conduit Rails
   for (let i = 0; i < vis.energizedRails.length; i++) {
     const r = vis.energizedRails[i];
-    ctx.fillStyle = `rgba(56, 189, 248, ${(0.32 * r.ratio).toFixed(2)})`;
-    ctx.fillRect(r.x - 28, r.y - 28, 56, 56);
-    ctx.strokeStyle = `rgba(125, 211, 252, ${(0.85 * r.ratio).toFixed(2)})`;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(r.x - 26, r.y - 26, 52, 52);
+    drawArcs(ctx, r.x, r.y, '#7dd3fc', 0.9 * r.ratio, pulseClock, i);
   }
   for (let i = 0; i < vis.overloadedRails.length; i++) {
     const o = vis.overloadedRails[i];
-    ctx.fillStyle = `rgba(244, 63, 94, ${(0.18 + 0.24 * o.ratio).toFixed(2)})`;
-    ctx.fillRect(o.x - 28, o.y - 28, 56, 56);
+    drawArcs(ctx, o.x, o.y, '#fb7185', 0.45 + 0.55 * o.ratio, pulseClock, i + 50);
     ctx.strokeStyle = '#fb7185';
     ctx.lineWidth = 2.4;
-    ctx.strokeRect(o.x - 26, o.y - 26, 52, 52);
+    ctx.beginPath();
+    ctx.arc(o.x, o.y, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * o.ratio);
+    ctx.stroke();
   }
 
   // 3. `voltaic_storm` 0.7s static flash telegraph on target rail

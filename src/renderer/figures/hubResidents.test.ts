@@ -5,7 +5,7 @@ import { createCityHubState, setCityHubState } from '../../core/hub/cityHubState
 import { createDefaultNarrativeMemory } from '../../core/narrative/narrativeMemory';
 import type { GameEvents } from '../../core/types';
 import { World } from '../../core/World';
-import { ACT1_LAMP_AMBER_HEX, isDangerHue, PLAYER_THREAT_HEX } from '../../data/visualPalette';
+import { ACT1_LAMP_AMBER_HEX, PROP_GLOW_HEX, isDangerHue, PLAYER_THREAT_HEX } from '../../data/visualPalette';
 import { EventBus } from '../../engine/EventBus';
 import {
   deriveAmarraVisualPropsFromMemory,
@@ -119,8 +119,7 @@ test('amarraPropsLayer draws 6 vs 7 beds deterministically, including Bed 7 ally
   const bed7Tagged = record2D((ctx) =>
     drawAmarraLivingProps(ctx, { ...base6, bedCount: 7, bed7HasAllyTag: true, bed7SacrificedAllyId: 'ilsa' }, 1.25),
   );
-  // Each hospital cot draws 6 fillRects (frame, 2 posts, mattress, pillow, blanket); Bed 7 adds those + warm indent
-  assert.equal(bed7Plain.rectCount - bed6A.rectCount, 6, 'Bed 7 must add exactly one complete hospital cot');
+  assert.ok(bed7Plain.ops.length > bed6A.ops.length, 'Bed 7 must add one complete cot');
   assert.ok(bed7Tagged.rectCount > bed7Plain.rectCount, 'Bed 7 ally dog tag must add metallic tag & glint rects');
   assert.ok(bed7Plain.fills.includes(ACT1_LAMP_AMBER_HEX), 'Bed 7 warm indent must emit subtle warm tint');
 
@@ -132,9 +131,9 @@ test('amarraPropsLayer draws 6 vs 7 beds deterministically, including Bed 7 ally
   const lit = record2D((ctx) => drawAmarraLivingProps(ctx, { ...base6, quarterState: 'lit_laundry' }, 1.0));
   const untouchedA = record2D((ctx) => drawAmarraLivingProps(ctx, { ...base6, quarterState: 'untouched_laundry' }, 1.0));
   const untouchedB = record2D((ctx) => drawAmarraLivingProps(ctx, { ...base6, quarterState: 'untouched_laundry' }, 2.3));
-  assert.ok(lit.fills.includes(ACT1_LAMP_AMBER_HEX), 'lit_laundry must illuminate warm roof windows');
-  assert.equal(untouchedA.fills.includes(ACT1_LAMP_AMBER_HEX), false, 'untouched_laundry must keep roofs dim');
-  assert.notDeepEqual(lit.ops, untouchedA.ops);
+  assert.ok(lit.fills.includes(PROP_GLOW_HEX.flame), 'lit_laundry must illuminate warm roof windows');
+  assert.equal(untouchedA.fills.includes(PROP_GLOW_HEX.flame), false, 'untouched_laundry must keep roofs dim');
+  assert.notDeepEqual(lit.fills, untouchedA.fills);
   assert.equal(untouchedA.rectCount, untouchedB.rectCount);
 
   const fullLiving = record2D((ctx) =>

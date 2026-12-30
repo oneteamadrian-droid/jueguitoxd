@@ -106,38 +106,6 @@ export function drawGroundedContactShadows(
   ctx.restore();
 }
 
-/** 2.5D wall top-edge lip on IntGrid 1/5 and deep multi-step recess shading on IntGrid 2 pits. */
-export function drawWorldRegionDepthAccents(ctx: CanvasRenderingContext2D, world: World): void {
-  const active = getActiveSectorLookup(world);
-  if (!active) return;
-  const { sector, state } = active;
-  const { tileSize: ts, cols, rows, collisionGrid: grid } = sector;
-  ctx.save();
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const cell = grid[r * cols + c];
-      const x = c * ts; const y = r * ts;
-      if (cell === REGION_CELL.WALL || (cell === REGION_CELL.SECRET_WALL && getRegionSecretWallHits(sector, state, c, r) < 3)) {
-        const northWall = r > 0 && (grid[(r - 1) * cols + c] === REGION_CELL.WALL || grid[(r - 1) * cols + c] === REGION_CELL.SECRET_WALL);
-        const southFloor = r + 1 < rows && grid[(r + 1) * cols + c] !== REGION_CELL.WALL && grid[(r + 1) * cols + c] !== REGION_CELL.SECRET_WALL;
-        if (!northWall) {
-          ctx.fillStyle = cell === REGION_CELL.SECRET_WALL ? 'rgba(251, 191, 36, 0.24)' : 'rgba(226, 232, 240, 0.22)';
-          ctx.fillRect(x + 2, y + 1, ts - 4, 4);
-        }
-        if (southFloor) {
-          ctx.fillStyle = 'rgba(2, 4, 9, 0.56)'; ctx.fillRect(x, y + ts - 10, ts, 10);
-          ctx.fillStyle = 'rgba(2, 4, 9, 0.34)'; ctx.fillRect(x, y + ts, ts, 9);
-        }
-      } else if (cell === REGION_CELL.PIT) {
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.72)'; ctx.fillRect(x + 2, y + 2, ts - 4, 11);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)'; ctx.fillRect(x + 2, y + 13, ts - 4, 10);
-        ctx.fillStyle = 'rgba(2, 6, 14, 0.85)'; ctx.fillRect(x + 11, y + 14, ts - 22, ts - 22);
-      }
-    }
-  }
-  ctx.restore();
-}
-
 /** Crisp silhouette outlines behind cover/pillars — NEVER degraded by the Frame-Budget Guard. */
 export function drawOccludedActorSilhouettes(ctx: CanvasRenderingContext2D, world: World, alpha: number): void {
   const active = getActiveSectorLookup(world);

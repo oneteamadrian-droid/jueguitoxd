@@ -1,15 +1,11 @@
 /**
  * Deterministic Offscreen Room Architecture Baker (Canvas 2D, 60 FPS Desktop & Mobile).
- * Pre-renders static floor slabs, cracks, biome inlays, extruded 2.5D north wall architecture,
- * non-square cutout ramparts, and base contact ambient occlusion into a cached offscreen canvas.
- * STRICT RULE: Uses pure visual hash ONLY — zero simulation RNG mutations, strictly deterministic.
+ * Keeps the ground and walls of the last rooms of a run on an offscreen canvas (`regionArt/arenaBake.ts` paints them).
  */
-import { ARENA_CONFIG, type AestheticThemeConfig, type BiomePalette } from '../../core/config';
+import type { AestheticThemeConfig } from '../../core/config';
 import type { BiomeId, RoomLayout, RoomVisualTheme } from '../../core/types';
 import { resolveRoomVisualTheme } from '../../core/world/tacticalRoomProps';
-import { bakeAllBiomesRoomFloorAndAO, clearAllBiomesMaterialCache } from './allBiomesMaterialBake';
-import { drawMonumentalPerimeterWalls25D, drawMonumentalWallBlock25D } from './allBiomesMonumental25D';
-import { DEPTH_25D, hashString32 } from './depth25DMetrics';
+import { paintArena } from '../regionArt/arenaBake';
 
 export interface RoomArchitectureDescriptor {
   biomeId: BiomeId;
@@ -33,7 +29,6 @@ const MAX_BAKED_ROOMS = 3;
 
 export function clearRoomArchitectureBakeCache(): void {
   roomBakeCache.length = 0;
-  clearAllBiomesMaterialCache();
 }
 
 /** Pure headless-safe architectural descriptor per room + biome + visual sub-theme. */
@@ -122,34 +117,13 @@ function buildBakeKey(
 export function bakeRoomArchitectureToContext(
   ctx: CanvasRenderingContext2D,
   room: RoomLayout,
-  palette: BiomePalette,
-  _aesthetic: AestheticThemeConfig,
   transparentVoid = false,
 ): void {
-  const { width, height } = room;
-  const w = ARENA_CONFIG.wallThickness;
-  const desc = getRoomArchitectureDescriptor(room);
-  const seed = hashString32(`${room.roomNumber}:${room.biomeId}:${desc.theme}:${room.shape}`);
-
-  // Unified dark commercial floor materiality + biome landmarks + 28-30px multi-band AO (all 5 biomes)
-  bakeAllBiomesRoomFloorAndAO(ctx, room, desc, palette, seed);
-
-  // Monumental 3-plane 2.5D perimeter walls, corner pilasters, and cutout wallBlocks (all 5 biomes)
-  const parapetH = Math.max(16, w - Math.min(26, Math.round(DEPTH_25D.northWallExtrudeH * 0.68)));
-  const facadeH = w - parapetH;
-  drawMonumentalPerimeterWalls25D(ctx, room, desc, parapetH, facadeH);
-  const techAccent =
-    room.biomeId === 'tech' && (desc.theme === 'tech_maintenance_bay' || desc.theme === 'tech_outskirts_gate')
-      ? '#fbbf24'
-      : '#67e8f9';
-  for (let i = 0; i < room.wallBlocks.length; i++) {
-    drawMonumentalWallBlock25D(ctx, room.wallBlocks[i], width, height, w, room.biomeId, palette, techAccent, transparentVoid);
-  }
+  paintArena(ctx, room, 'color', transparentVoid);
 }
 
 export function getOrBakeRoomArchitecture(
   room: RoomLayout,
-  palette: BiomePalette,
   aesthetic: AestheticThemeConfig,
   rubbleVersion: number,
   transparentVoid = false,
@@ -164,7 +138,7 @@ export function getOrBakeRoomArchitecture(
   off.height = Math.max(1, Math.round(room.height));
   const octx = off.getContext('2d');
   if (!octx) return null;
-  bakeRoomArchitectureToContext(octx, room, palette, aesthetic, transparentVoid);
+  bakeRoomArchitectureToContext(octx, room, transparentVoid);
   if (roomBakeCache.length >= MAX_BAKED_ROOMS) roomBakeCache.shift();
   roomBakeCache.push({ key, canvas: off });
   return off;
@@ -173,12 +147,11 @@ export function getOrBakeRoomArchitecture(
 export function drawBakedRoomArchitecture(
   ctx: CanvasRenderingContext2D,
   room: RoomLayout,
-  palette: BiomePalette,
   aesthetic: AestheticThemeConfig,
   rubbleVersion: number,
   transparentVoid = false,
 ): void {
-  const baked = getOrBakeRoomArchitecture(room, palette, aesthetic, rubbleVersion, transparentVoid);
+  const baked = getOrBakeRoomArchitecture(room, aesthetic, rubbleVersion, transparentVoid);
   if (baked) ctx.drawImage(baked, 0, 0);
-  else bakeRoomArchitectureToContext(ctx, room, palette, aesthetic, transparentVoid);
+  else bakeRoomArchitectureToContext(ctx, room, transparentVoid);
 }

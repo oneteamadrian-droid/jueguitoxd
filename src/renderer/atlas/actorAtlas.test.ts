@@ -199,3 +199,13 @@ test('warmRoomFigures pre-warms AEGIS_LANCER_BARE in duel rooms so shield drop t
     else Object.defineProperty(globalThis, 'document', { configurable: true, value: prevDoc });
   }
 });
+
+test('loose pixels that a browser adds against tracking do not count as paint', () => {
+  const size = 64;
+  const rgba = new Uint8ClampedArray(size * size * 4);
+  for (let y = 20; y < 30; y++) for (let x = 24; x < 40; x++) rgba[(y * size + x) * 4 + 3] = 255;
+  const clean = findPaintedBox(rgba, size, size);
+  rgba[0] = 1;
+  rgba[(size * size - 1) * 4 + 3] = 3;
+  assert.deepEqual(findPaintedBox(rgba, size, size), clean);
+});

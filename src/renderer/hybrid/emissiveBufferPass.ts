@@ -21,11 +21,7 @@ import { computeWaverSignalAlpha } from '../../core/narrative/echoNamesCues';
 import { isEchoWavering } from '../../systems/echoWavering';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import type { EnemyEncounterVisualSnapshot } from '../../systems/telegraphSystem';
-import { getBiomeLandmarkRects } from '../depth/allBiomesMaterialBake';
-import {
-  drawMonumentalArchitectureEmissive,
-  drawMonumentalGatesEmissive,
-} from '../depth/allBiomesMonumental25D';
+import { paintArena } from '../regionArt/arenaBake';
 import { getRoomArchitectureDescriptor } from '../depth/biomeArchitectureBake';
 import { DEPTH_25D, hashString32, hashUnitFloat } from '../depth/depth25DMetrics';
 import {
@@ -49,113 +45,6 @@ const MAX_BAKED_EMISSIVE_ROOMS = 3;
 
 export function clearRoomEmissiveBakeCache(): void { roomEmissiveCache.length = 0; }
 
-function isAreaClear(room: RoomLayout, x: number, y: number, w: number, h: number, pad: number): boolean {
-  const wt = ARENA_CONFIG.wallThickness;
-  if (x < wt + 18 || y < wt + 18 || x + w > room.width - wt - 18 || y + h > room.height - wt - 18) return false;
-  const hit = (b: ObstacleRect) => x < b.x + b.w + pad && x + w > b.x - pad && y < b.y + b.h + pad && y + h > b.y - pad;
-  for (let i = 0; i < room.wallBlocks.length; i++) if (hit(room.wallBlocks[i])) return false;
-  for (let i = 0; i < room.obstacles.length; i++) if (hit(room.obstacles[i])) return false;
-  return true;
-}
-
-function bakeRoomEmissiveToContext(ctx: CanvasRenderingContext2D, room: RoomLayout): void {
-  const { width, height, obstacles, wallBlocks, exitGate } = room;
-  const wt = ARENA_CONFIG.wallThickness;
-  const innerW = width - wt * 2;
-  const innerH = height - wt * 2;
-  const desc = getRoomArchitectureDescriptor(room);
-  const seed = hashString32(`${room.roomNumber}:${room.biomeId}:${desc.theme}:${room.shape}`);
-  const parapetH = Math.max(16, wt - Math.min(26, Math.round(DEPTH_25D.northWallExtrudeH * 0.68)));
-  const facadeH = wt - parapetH;
-  ctx.clearRect(0, 0, width, height);
-
-  if (room.biomeId === 'tech') {
-    const mainCol = ACT1_LAMP_AMBER_HEX;
-    const hotCol = ACT1_LAMP_HOT_HEX;
-    const grates = [
-      { x: Math.round(width * 0.5 - 128), y: Math.round(height * 0.5 - 46), w: 256, h: 92 },
-      { x: wt + 108, y: wt + 102, w: 148, h: 64 },
-      { x: width - wt - 256, y: wt + 102, w: 148, h: 64 },
-      { x: wt + 108, y: height - wt - 166, w: 148, h: 64 },
-      { x: width - wt - 256, y: height - wt - 166, w: 148, h: 64 },
-    ];
-    for (let i = 0; i < grates.length; i++) {
-      const g = grates[i];
-      if (!isAreaClear(room, g.x, g.y, g.w, g.h, 8)) continue;
-      ctx.fillStyle = mainCol; ctx.globalAlpha = 0.72; ctx.fillRect(g.x + 8, g.y + g.h * 0.5 - 5, g.w - 16, 10);
-      ctx.fillStyle = hotCol; ctx.globalAlpha = 0.85; ctx.fillRect(g.x + 14, g.y + g.h * 0.5 - 2, g.w - 28, 4);
-      ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 0.88;
-      for (let bx = g.x + 8; bx < g.x + g.w - 4; bx += 14) ctx.fillRect(bx, g.y + 1, 6, g.h - 2);
-      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-    }
-    ctx.fillStyle = mainCol;
-    for (let mx = wt + 74; mx < width - wt - 74; mx += 148) {
-      if (exitGate.direction === 'north' && mx > exitGate.x - 44 && mx < exitGate.x + exitGate.width + 44) continue;
-      if (wallBlocks.some((wb) => wb.y <= wt + 12 && mx > wb.x - 32 && mx < wb.x + wb.w + 32)) continue;
-      ctx.fillRect(mx - 16, parapetH + Math.max(4, facadeH - 9), 20, 2.8);
-      ctx.fillRect(mx + 12, parapetH + 5, 4.5, 2.8);
-    }
-    for (let i = 0; i < wallBlocks.length; i++) {
-      const b = wallBlocks[i];
-      if (b.w < 48 || b.y + b.h >= height - wt - 2) continue;
-      const faceH = Math.min(26, Math.max(16, Math.round(wt * 0.52)));
-      ctx.fillRect(b.x + Math.round(b.w * 0.25), b.y + b.h - faceH + Math.round(faceH * 0.48), Math.min(28, Math.round(b.w * 0.5)), 2.8);
-    }
-    for (let i = 0; i < obstacles.length; i++) {
-      const o = obstacles[i]; const extH = DEPTH_25D.pillarExtrudeH;
-      const slitW = Math.min(o.w - 14, Math.max(12, Math.round(o.w * 0.46)));
-      ctx.fillRect(o.x + Math.round((o.w - slitW) * 0.5), o.y + o.h - extH + Math.round(extH * 0.46), slitW, 2.8);
-    }
-  } else if (room.biomeId === 'lava') {
-    const grates = getBiomeLandmarkRects(room);
-    for (let i = 0; i < grates.length; i++) {
-      const g = grates[i];
-      ctx.fillStyle = '#ea580c'; ctx.globalAlpha = 0.78; ctx.fillRect(g.x + 8, g.y + g.h * 0.5 - 5, g.w - 16, 10);
-      ctx.fillStyle = '#fde047'; ctx.globalAlpha = 0.85; ctx.fillRect(g.x + 14, g.y + g.h * 0.5 - 2, g.w - 28, 4);
-      ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 0.86;
-      for (let bx = g.x + 8; bx < g.x + g.w - 4; bx += 14) ctx.fillRect(bx, g.y + 1, 6, g.h - 2);
-      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-    }
-    for (let f = 0; f < 6; f++) {
-      const fx = wt + 100 + hashUnitFloat(seed, 30 + f) * Math.max(40, innerW - 200);
-      const fy = wt + 90 + hashUnitFloat(seed, 50 + f) * Math.max(40, innerH - 180);
-      ctx.strokeStyle = '#ff5a1f'; ctx.lineWidth = 4.2;
-      ctx.beginPath(); ctx.moveTo(fx - 46, fy - 12); ctx.lineTo(fx - 10, fy + 8); ctx.lineTo(fx + 22, fy - 6); ctx.lineTo(fx + 54, fy + 14); ctx.stroke();
-      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.6; ctx.stroke();
-    }
-    drawMonumentalArchitectureEmissive(ctx, room);
-  } else if (room.biomeId === 'ice') {
-    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4;
-    for (let c = 0; c < 6; c++) {
-      const sx = wt + 80 + hashUnitFloat(seed, 80 + c) * Math.max(40, innerW - 160);
-      const sy = wt + 80 + hashUnitFloat(seed, 95 + c) * Math.max(40, innerH - 160);
-      ctx.beginPath(); ctx.moveTo(sx - 52, sy + 14); ctx.lineTo(sx, sy - 6); ctx.lineTo(sx + 48, sy + 18); ctx.moveTo(sx, sy - 6); ctx.lineTo(sx + 16, sy - 42); ctx.stroke();
-    }
-    ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 1.8; ctx.beginPath();
-    for (let s = 0; s < 6; s++) {
-      const a = (s * Math.PI) / 3;
-      const hx = width * 0.5 + Math.cos(a) * 86; const hy = height * 0.5 + Math.sin(a) * 86;
-      if (s === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
-    }
-    ctx.closePath(); ctx.stroke();
-    drawMonumentalArchitectureEmissive(ctx, room);
-  } else if (room.biomeId === 'toxic') {
-    ctx.strokeStyle = '#84cc16'; ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(wt + 72, wt + innerH * 0.27); ctx.lineTo(width - wt - 72, wt + innerH * 0.27);
-    ctx.moveTo(wt + 72, wt + innerH * 0.73); ctx.lineTo(width - wt - 72, wt + innerH * 0.73);
-    ctx.stroke();
-    ctx.strokeStyle = '#d9f99d'; ctx.lineWidth = 1.6; ctx.stroke();
-    drawMonumentalArchitectureEmissive(ctx, room);
-  } else {
-    ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(width * 0.5, height * 0.5, 118, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.arc(width * 0.5, height * 0.5, 84, 0, Math.PI * 2); ctx.stroke();
-    drawMonumentalArchitectureEmissive(ctx, room);
-  }
-}
-
 export function getOrBakeRoomEmissiveMask(room: RoomLayout): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
   const desc = getRoomArchitectureDescriptor(room);
@@ -165,7 +54,7 @@ export function getOrBakeRoomEmissiveMask(room: RoomLayout): HTMLCanvasElement |
   off.width = Math.max(1, Math.round(room.width)); off.height = Math.max(1, Math.round(room.height));
   const octx = off.getContext('2d');
   if (!octx) return null;
-  bakeRoomEmissiveToContext(octx, room);
+  paintArena(octx, room, 'glow');
   if (roomEmissiveCache.length >= MAX_BAKED_EMISSIVE_ROOMS) roomEmissiveCache.shift();
   roomEmissiveCache.push({ key, canvas: off });
   return off;
@@ -293,9 +182,6 @@ function drawWorldLiveEmissives(
   if (altar && !altar.used) { ctx.fillStyle = '#f43f5e'; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(altar.x, altar.y - 34, 11, 0, Math.PI * 2); ctx.fill(); }
   const ob = world.room.challengeObelisk;
   if (ob && ob.state !== 'completed') { ctx.fillStyle = ob.state === 'active' ? '#ff4d6d' : '#fbbf24'; ctx.globalAlpha = 0.88; ctx.fillRect(ob.x - 3.5, ob.y - 36, 7, 40); }
-  if (!isHub && !world.runtime.worldRegion) {
-    drawMonumentalGatesEmissive(ctx, world.room);
-  }
   const sectors = world.runtime.crucible?.corruptedSectors;
   if (sectors) {
     const activeSecId = world.runtime.worldRegion?.activeSectorId;
@@ -420,7 +306,7 @@ export function renderEmissiveBufferFrame(state: Pick<EmissiveBufferState, 'ctx'
   applyBufferCamera(ctx, EMISSIVE_BUFFER_SCALE, frame);
 
   if (isHub) {
-    renderHubEmissivePass(ctx, world, timeSec);
+    renderHubEmissivePass(ctx, world);
   } else if (world.runtime.worldRegion) {
     renderWorldRegionEmissivePass(ctx, world, timeSec);
   } else {
@@ -430,7 +316,6 @@ export function renderEmissiveBufferFrame(state: Pick<EmissiveBufferState, 'ctx'
     ctx.globalAlpha = BLOOM_LIMITS.roomEmissive;
     if (baked) ctx.drawImage(baked, 0, 0);
     ctx.globalAlpha = 1;
-    drawLivingFloorEmissives(ctx, world, timeSec);
   }
   drawCombatPhysicsEmissiveForWorld(ctx, world);
   drawWorldLiveEmissives(ctx, world, frame.enemyVisualState, frame.alpha, timeSec, isHub, frame.quality);

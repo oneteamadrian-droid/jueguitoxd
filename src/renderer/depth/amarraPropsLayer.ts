@@ -12,13 +12,13 @@ import {
   ACT1_LAMP_HOT_HEX,
   ELEMENTAL_LIGHT_HEX,
   FIGURE_HEX,
-  getPalette,
   HIT_FLASH_HEX,
-  LOCKER_HEX,
   PICKUP_ROLE_HEX,
-  UI_ROLE_HEX,
 } from '../../data/visualPalette';
 import { drawHubResidentFigure } from '../figures/hubResidents';
+import { COT, SHIP_HOUSE } from '../figures/props/amarraProps';
+import { BELL } from '../figures/props/machineProps';
+import { drawRegionProp } from '../layers/regionPropDraw';
 import { drawAnchoredShadow } from './depth25DMetrics';
 
 export type AmarraQuarterState = 'default' | 'lit_laundry' | 'untouched_laundry';
@@ -102,16 +102,9 @@ function drawHospitalCot(
   const w = 34; const h = 18;
   ctx.save();
   drawAnchoredShadow(ctx, x + w * 0.5, y + h + 2, w * 0.54, 5.5, 0, 0.65);
-  box(ctx, x - 1, y - 2, w + 2, h + 4, FIGURE_HEX.noiseSteelDark);
-  box(ctx, x - 2, y - 3, 3, h + 6, FIGURE_HEX.gunmetal);
-  box(ctx, x + w - 1, y - 3, 3, h + 6, FIGURE_HEX.gunmetal);
-  box(ctx, x + 2, y + 1, w - 4, h - 2, FIGURE_HEX.bandage);
-  box(ctx, x + 3, y + 3, 7, h - 6, UI_ROLE_HEX);
-  box(ctx, x + 11, y + 2, w - 14, h - 4, isBed7 ? FIGURE_HEX.ilsaApron : FIGURE_HEX.sahriCloth);
+  drawRegionProp(ctx, COT, { warm: isBed7 }, isBed7 ? '1' : '0', x + w * 0.5, y + h);
   if (isBed7) {
-    // Warm rumpled blanket indent («Está tibia.»)
-    ctx.fillStyle = FIGURE_HEX.noiseCoatBrown; ctx.globalAlpha = 0.42;
-    ctx.beginPath(); ctx.ellipse(x + 19, y + h * 0.5, 7.5, 4.2, -0.15, 0, Math.PI * 2); ctx.fill();
+    // Still warm («Está tibia.»)
     ctx.fillStyle = ACT1_LAMP_AMBER_HEX; ctx.globalAlpha = 0.24 + 0.08 * Math.sin(clock * 2.4);
     ctx.beginPath(); ctx.ellipse(x + 19, y + h * 0.5, 11, 6.2, 0, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 1;
@@ -124,17 +117,12 @@ function drawHospitalCot(
       ctx.globalAlpha = 1;
     }
   }
-  ctx.strokeStyle = FIGURE_HEX.ink; ctx.lineWidth = 1; ctx.strokeRect(x + 1, y, w - 2, h);
   ctx.restore();
 }
 
 function drawInfirmaryWing(ctx: CanvasRenderingContext2D, props: AmarraVisualProps, clock: number): void {
   const { x, y } = AMARRA_PROP_ANCHORS.infirmary;
-  const palette = getPalette('tech');
   ctx.save();
-  ctx.globalAlpha = 0.62; box(ctx, x - 14, y - 10, 136, 98, LOCKER_HEX.body);
-  ctx.globalAlpha = 0.4; ctx.strokeStyle = palette.ui; ctx.lineWidth = 1.2; ctx.strokeRect(x - 14, y - 10, 136, 98);
-  ctx.globalAlpha = 1;
   for (let i = 0; i < 6; i++) drawHospitalCot(ctx, x + (i % 3) * 40, y + Math.floor(i / 3) * 32, false, false, null, clock);
   if (props.bedCount === 7) {
     drawHospitalCot(ctx, x + 80, y + 64, true, Boolean(props.bed7HasAllyTag), props.bed7SacrificedAllyId ?? null, clock);
@@ -176,17 +164,9 @@ function drawBellTowerProp(ctx: CanvasRenderingContext2D, props: AmarraVisualPro
   const imp = props.bellSwayTimer !== undefined ? Math.max(0, Math.min(1, props.bellSwayTimer)) : props.bellShouldRingNow ? 0.85 : 0;
   const sway = imp > 0 ? Math.sin(clock * 6.4) * Math.exp(-((clock % 4) * 0.45)) * 0.24 * imp : 0;
   ctx.save();
-  box(ctx, x - 22, y - 18, 8, 34, FIGURE_HEX.storeroomWall);
-  box(ctx, x + 14, y - 18, 8, 34, FIGURE_HEX.storeroomWall);
-  box(ctx, x - 25, y - 22, 50, 6, FIGURE_HEX.storeroomFrame, FIGURE_HEX.ink, 1.2);
-  seg(ctx, x + 9, y - 15, x + 10 + sway * 10, y + 18, FIGURE_HEX.crateWood, 1.4);
-  ctx.save();
-  ctx.translate(x, y - 15); ctx.rotate(sway);
-  ctx.fillStyle = FIGURE_HEX.noiseSteelDark; ctx.strokeStyle = FIGURE_HEX.noiseSteelPale; ctx.lineWidth = 1.1;
-  ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.lineTo(11, 18); ctx.lineTo(-11, 18); ctx.closePath();
-  ctx.fill(); ctx.stroke();
-  ctx.fillStyle = FIGURE_HEX.brass; ctx.beginPath(); ctx.arc(sway * 10, 19.5, 2.6, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
+  drawAnchoredShadow(ctx, x, y + 18, 30, 9, 0, 0.6);
+  // It hangs from its own post: the whole of it leans with the stroke.
+  drawRegionProp(ctx, BELL, { used: false }, '', x + sway * 14, y + 20, clock);
   if (imp > 0.15) {
     const wave = (clock * 1.4) % 1;
     ctx.strokeStyle = ACT1_LAMP_HOT_HEX; ctx.globalAlpha = (1 - wave) * 0.45 * imp; ctx.lineWidth = 1.2;
@@ -217,34 +197,12 @@ function drawReyesOpenNotebookProp(ctx: CanvasRenderingContext2D, visible: boole
 }
 
 function drawResidentialOverhangBlock(
-  ctx: CanvasRenderingContext2D, x: number, y: number, w: number, state: AmarraQuarterState, clock: number,
+  ctx: CanvasRenderingContext2D, x: number, y: number, w: number, state: AmarraQuarterState,
 ): void {
-  const isLit = state === 'lit_laundry';
-  const isUntouched = state === 'untouched_laundry';
-  ctx.save();
-  box(ctx, x, y - 16, w, 20, isLit ? FIGURE_HEX.noiseCoatBrown : FIGURE_HEX.noiseSteelDark, FIGURE_HEX.ink, 1.2);
-  box(ctx, x - 4, y - 18, w + 8, 6, isLit ? FIGURE_HEX.noiseRust : FIGURE_HEX.storeroomWall);
-  for (let i = 0; i < 3; i++) {
-    const wx = x + 18 + i * ((w - 48) / 2);
-    box(ctx, wx, y - 10, 14, 9, isLit ? ACT1_LAMP_AMBER_HEX : isUntouched ? FIGURE_HEX.hollow : FIGURE_HEX.noiseSteel, FIGURE_HEX.ink, 1);
-    if (isLit) {
-      ctx.globalAlpha = 0.72 + 0.14 * Math.sin(clock * 2.1 + i);
-      box(ctx, wx + 2, y - 8, 10, 5, ACT1_LAMP_HOT_HEX);
-      ctx.globalAlpha = 1;
-    }
-  }
-  const lineY = y + 12;
-  ctx.strokeStyle = FIGURE_HEX.noiseBone; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(x + 6, lineY - 2); ctx.quadraticCurveTo(x + w * 0.5, lineY + 4, x + w - 6, lineY - 2); ctx.stroke();
-  const colors = [FIGURE_HEX.bandage, FIGURE_HEX.ilsaCoat, FIGURE_HEX.ilsaApron, FIGURE_HEX.sahriCape];
-  const amp = isUntouched ? 0 : isLit ? 2.8 : 1.1;
-  for (let i = 0; i < 4; i++) {
-    const lx = x + 22 + i * ((w - 52) / 3);
-    const sway = amp > 0 ? Math.sin(clock * 2.4 + i * 1.1) * amp : 0;
-    ctx.fillStyle = isUntouched ? FIGURE_HEX.noiseSteel : colors[i]; ctx.globalAlpha = isUntouched ? 0.55 : 0.9;
-    ctx.beginPath(); ctx.moveTo(lx - 5, lineY); ctx.lineTo(lx + 5, lineY); ctx.lineTo(lx + 5 + sway, lineY + 12); ctx.lineTo(lx - 5 + sway, lineY + 12); ctx.closePath(); ctx.fill();
-  }
-  ctx.restore();
+  const lit = state === 'lit_laundry';
+  const washing = state === 'untouched_laundry' ? 'left' : 'fresh';
+  drawAnchoredShadow(ctx, x + w * 0.5, y + 10, w * 0.52, 9, 0, 0.6);
+  drawRegionProp(ctx, SHIP_HOUSE, { lit, washing }, `${lit ? 1 : 0}${washing}`, x + w * 0.5, y + 18);
 }
 
 function drawKidsHelmetSquare(ctx: CanvasRenderingContext2D, props: AmarraVisualProps, clock: number): void {
@@ -301,8 +259,8 @@ function drawLivingPlazaResidents(ctx: CanvasRenderingContext2D, props: AmarraVi
 export function drawAmarraLivingProps(ctx: CanvasRenderingContext2D, props: AmarraVisualProps, clock: number): void {
   const quarter: AmarraQuarterState = props.quarterState ?? 'default';
   const brun: AmarraBrunState = props.brunState ?? 'absent';
-  drawResidentialOverhangBlock(ctx, AMARRA_PROP_ANCHORS.residentialLeft.x, AMARRA_PROP_ANCHORS.residentialLeft.y, 152, quarter, clock);
-  drawResidentialOverhangBlock(ctx, AMARRA_PROP_ANCHORS.residentialRight.x, AMARRA_PROP_ANCHORS.residentialRight.y, 180, quarter, clock);
+  drawResidentialOverhangBlock(ctx, AMARRA_PROP_ANCHORS.residentialLeft.x, AMARRA_PROP_ANCHORS.residentialLeft.y, 152, quarter);
+  drawResidentialOverhangBlock(ctx, AMARRA_PROP_ANCHORS.residentialRight.x, AMARRA_PROP_ANCHORS.residentialRight.y, 180, quarter);
   drawBellTowerProp(ctx, props, clock);
   drawInfirmaryWing(ctx, props, clock);
   drawBrunStationProp(ctx, brun, clock);

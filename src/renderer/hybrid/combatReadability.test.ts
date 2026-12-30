@@ -10,7 +10,6 @@ import type { ActorSheet, BodyPlacement } from '../atlas/actorAtlas';
 import { clearActorQueue, cutEnemiesOutOfDarkness, queueBakedActor, queueCover, queueLiveActor } from '../atlas/actorFrameQueue';
 import { buildSilhouette } from '../atlas/bakeChannels';
 import type { ActorSide } from '../atlas/bakedBody';
-import { bakeFloorDecor } from '../depth/floorDecor';
 import { COMBAT_MASK_SCALE, createCombatMaskState, ensureCombatMaskSurface, renderCombatMaskFrame } from './combatMaskPass';
 import { DamageFringe, fringeWeightAt } from './damageFringe';
 import { DEFERRED_LIGHTING_FRAG } from './deferredLightingShader';
@@ -162,23 +161,4 @@ test('silhouettes keep one channel per side and let part of the eyes glow', () =
   assert.deepEqual([...friend.subarray(0, 4)], [0, 0, 255, 255]);
   assert.ok(enemy[7] > 100 && enemy[7] < 150);
   assert.equal(enemy[11], 0);
-});
-
-test('floor decoration is copied once under its own voice', () => {
-  const layer = recorder();
-  const before = Object.getOwnPropertyDescriptor(globalThis, 'document');
-  Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: () => layer.canvas } });
-  try {
-    const floor = recorder();
-    bakeFloorDecor(floor.ctx, 100, 50, (target) => target.fillRect(1, 2, 3, 4));
-    const copies = floor.calls.filter((c) => c.name === 'drawImage');
-    assert.equal(copies.length, 1);
-    assert.equal(copies[0].alpha, FLOOR_DECOR_ALPHA);
-    assert.equal(floor.calls.some((c) => c.name === 'fillRect'), false);
-    assert.equal(layer.calls.some((c) => c.name === 'fillRect'), true);
-  } finally {
-    if (before) Object.defineProperty(globalThis, 'document', before);
-    else Reflect.deleteProperty(globalThis, 'document');
-  }
-  assert.equal(FLOOR_DECOR_ALPHA, 1);
 });

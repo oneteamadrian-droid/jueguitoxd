@@ -1,86 +1,18 @@
-import { ARENA_CONFIG, type BiomePalette } from '../../core/config';
 import type { World } from '../../core/World';
-import { FLOOR_DECOR_ALPHA } from '../../data/combatReadability';
-import { hashDeterministic } from './arenaPropsLayer';
 import { drawRitualSigil } from './sigilArt';
 
 const SHADE_EDGE = 'rgba(6, 8, 14, 0.55)';
 const TOP_SPEC = 'rgba(226, 232, 240, 0.16)';
 
 /**
- * Draws recessed floor ventilation grates with deep abyssal glow and narrative event landmarks.
- * Rendered underneath actors and solid props so entities walk cleanly across floor grates.
+ * Draws the narrative event landmarks under actors and solid props.
  */
 export function drawArenaFloorProps(
   ctx: CanvasRenderingContext2D,
   world: World,
-  palette: BiomePalette,
   pulseClock: number,
 ): void {
-  const room = world.room;
-  const wall = ARENA_CONFIG.wallThickness;
-  const grateW = 74;
-  const grateH = 44;
-  const pulse = 0.6 + 0.4 * Math.sin(pulseClock * 2.6);
-
-  // 2-3 deterministic recessed floor ventilation grates with abyssal under-glow
-  const candidates = [
-    { x: room.width * 0.26, y: room.height * 0.5 },
-    { x: room.width * 0.74, y: room.height * 0.5 },
-    { x: room.width * 0.5, y: room.height * 0.25 },
-  ];
-
-  for (let i = 0; i < candidates.length; i++) {
-    const h = hashDeterministic(room.roomNumber, room.biomeIndex, i * 31);
-    if (i === 2 && h % 2 === 0) continue;
-    const gx = Math.round(candidates[i].x - grateW * 0.5);
-    const gy = Math.round(candidates[i].y - grateH * 0.5);
-
-    // Avoid overlapping solid obstacles or non-square wallBlock cutouts
-    let blocked = gx < wall + 20 || gy < wall + 20;
-    for (let o = 0; o < room.obstacles.length && !blocked; o++) {
-      const ob = room.obstacles[o];
-      if (gx < ob.x + ob.w + 8 && gx + grateW > ob.x - 8 && gy < ob.y + ob.h + 8 && gy + grateH > ob.y - 8) {
-        blocked = true;
-      }
-    }
-    for (let wbIdx = 0; wbIdx < room.wallBlocks.length && !blocked; wbIdx++) {
-      const wb = room.wallBlocks[wbIdx];
-      if (gx < wb.x + wb.w + 12 && gx + grateW > wb.x - 12 && gy < wb.y + wb.h + 12 && gy + grateH > wb.y - 12) {
-        blocked = true;
-      }
-    }
-    if (blocked) continue;
-
-    ctx.save();
-    ctx.globalAlpha = FLOOR_DECOR_ALPHA;
-    // Recessed abyss pit
-    ctx.fillStyle = '#040407';
-    ctx.fillRect(gx, gy, grateW, grateH);
-    // Faint abyssal under-glow from deep shaft below
-    ctx.fillStyle = palette.accent;
-    ctx.globalAlpha = (0.12 + pulse * 0.08) * FLOOR_DECOR_ALPHA;
-    ctx.fillRect(gx + 5, gy + 5, grateW - 10, grateH - 10);
-    ctx.globalAlpha = FLOOR_DECOR_ALPHA;
-    // Heavy cast-iron grate bars
-    ctx.fillStyle = '#1f232c';
-    for (let bx = gx + 9; bx < gx + grateW - 6; bx += 11) {
-      ctx.fillRect(bx, gy + 3, 4.5, grateH - 6);
-    }
-    ctx.fillRect(gx + 3, gy + grateH * 0.5 - 2, grateW - 6, 4);
-    // Beveled outer steel lip & rivets (zero flat cartoon INK outline)
-    ctx.fillStyle = '#090d14';
-    ctx.fillRect(gx - 2, gy - 2, grateW + 4, 2);
-    ctx.fillRect(gx - 2, gy + grateH, grateW + 4, 2);
-    ctx.strokeStyle = room.biomeId === 'tech' ? 'rgba(176, 206, 236, 0.18)' : 'rgba(229, 223, 210, 0.14)';
-    ctx.lineWidth = 1.0;
-    ctx.strokeRect(gx - 1, gy - 1, grateW + 2, grateH + 2);
-    ctx.strokeStyle = SHADE_EDGE;
-    ctx.lineWidth = 1.0;
-    ctx.strokeRect(gx, gy, grateW, grateH);
-    ctx.restore();
-  }
-
+  const { room } = world;
   // Narrative Event Landmark (Altar de Sangre, Mercader Maldito, Prisionero Encadenado, Forja Olvidada)
   const lm = room.narrativeLandmark;
   if (lm) {

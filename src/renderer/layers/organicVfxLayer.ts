@@ -1,6 +1,7 @@
 import type { ShockwaveEffect, StatusZoneEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { SYNERGY_VFX_POLICY } from '../../data/synergyBalance';
+import { PROP_GLOW_HEX } from '../../data/visualPalette';
 import { INK } from './drawUtils';
 import { drawRitualSigil } from './sigilArt';
 
@@ -176,6 +177,7 @@ function drawCryoFrostSheet(
   ctx.restore();
 }
 
+/** Burnt ground with tongues of fire on it, each with its own beat. */
 function drawFireEmberPatch(
   ctx: CanvasRenderingContext2D,
   z: StatusZoneEntity,
@@ -185,45 +187,41 @@ function drawFireEmberPatch(
 ): void {
   ctx.save();
   ctx.translate(z.x, z.y);
-
-  // Scorched jagged ash footprint + molten orange glow core
-  const pts = 10;
-  ctx.beginPath();
-  for (let p = 0; p < pts; p++) {
-    const a = (p / pts) * Math.PI * 2 + seed * 0.5;
-    const w = 0.86 + 0.18 * Math.sin(p * 2.7 + clock * 4.5 + seed);
-    const rx = Math.cos(a) * z.radius * w;
-    const ry = Math.sin(a) * z.radius * w;
-    if (p === 0) ctx.moveTo(rx, ry);
-    else ctx.lineTo(rx, ry);
-  }
-  ctx.closePath();
-
-  ctx.globalAlpha = Math.min(MAX_ZONE_ALPHA, 0.3 * fade);
-  ctx.fillStyle = '#7c2d12';
-  ctx.fill();
-  ctx.globalAlpha = Math.min(MAX_ZONE_ALPHA, 0.45 * fade);
-  ctx.strokeStyle = '#f97316';
-  ctx.lineWidth = 2.2;
-  ctx.stroke();
-
-  // Animated dancing flame tongues across the burning patch (strictly capped <= 0.45 opacity)
-  for (let f = 0; f < 6; f++) {
-    const ang = f * 1.08 + seed;
-    const dist = z.radius * (0.22 + (f % 3) * 0.2);
-    const fx = Math.cos(ang) * dist;
-    const fy = Math.sin(ang) * dist;
-    const flicker = 8 + 7 * Math.sin(clock * 12 + f * 2.1 + seed);
-    ctx.globalAlpha = Math.min(MAX_ZONE_ALPHA, 0.45 * fade);
-    ctx.fillStyle = f % 2 === 0 ? '#f97316' : '#ef4444';
+  ctx.globalAlpha = MAX_ZONE_ALPHA * fade;
+  ctx.fillStyle = INK;
+  for (let k = 0; k < 6; k++) {
+    const a = k * 1.05 + z.id;
+    const out = z.radius * (0.3 + (k % 3) * 0.14);
     ctx.beginPath();
-    ctx.moveTo(fx - 6, fy + 3);
-    ctx.lineTo(fx, fy - flicker);
-    ctx.lineTo(fx + 6, fy + 3);
-    ctx.closePath();
+    ctx.ellipse(Math.cos(a) * out, Math.sin(a) * out * 0.8, z.radius * 0.42, z.radius * 0.3, a, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(fx - 2, fy - flicker * 0.42, 4, 4);
+  }
+  // From the back to the front, so the near ones cover the far ones.
+  const count = Math.max(5, Math.min(13, Math.round(z.radius / 5)));
+  for (let k = 0; k < count; k++) {
+    const row = k / (count - 1);
+    const y = z.radius * (row * 1.5 - 0.75);
+    const half = Math.sqrt(Math.max(0, 1 - (y / z.radius) ** 2)) * z.radius * 0.8;
+    const x = (((k * 0.618 + z.id * 0.37) % 1) * 2 - 1) * half;
+    const beat = Math.sin(clock * (7 + (k % 3) * 1.7) + k * 2.1 + seed);
+    const h = (12 + ((k * 7) % 10) + beat * 4) * (0.45 + 0.55 * fade);
+    const lean = Math.sin(clock * 3.1 + k) * 3;
+    ctx.globalAlpha = 0.88 * fade;
+    for (const [color, w, tall] of [[PROP_GLOW_HEX.flame, 6.5, 1], [PROP_GLOW_HEX.flameCore, 3, 0.55]] as const) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x - w, y);
+      ctx.quadraticCurveTo(x - w * 1.1, y - h * tall * 0.5, x + lean * tall, y - h * tall);
+      ctx.quadraticCurveTo(x + w * 1.2, y - h * tall * 0.4, x + w, y);
+      ctx.quadraticCurveTo(x, y + w * 0.6, x - w, y);
+      ctx.fill();
+    }
+  }
+  ctx.fillStyle = PROP_GLOW_HEX.flameCore;
+  for (let k = 0; k < 4; k++) {
+    const rise = (clock * 0.8 + k * 0.27 + z.id * 0.11) % 1;
+    ctx.globalAlpha = (1 - rise) * 0.8 * fade;
+    ctx.fillRect(Math.cos(k * 1.9 + z.id) * z.radius * 0.5 + Math.sin(clock * 4 + k) * 3, -8 - rise * 34, 1.8, 1.8);
   }
   ctx.restore();
 }

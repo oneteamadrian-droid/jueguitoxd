@@ -7,10 +7,10 @@ import { PROP_RADIUS } from '../figures/props/propKit';
 export const FOOT_PX = PROP_RADIUS * FOOT_RATIO;
 
 /** Draws a prop with its feet at (x, footY). */
-export function drawRegionProp<K>(ctx: CanvasRenderingContext2D, figure: Figure<K>, look: K, lookKey: string, x: number, footY: number, clock = 0, flash = 0): void {
+export function drawRegionProp<K>(ctx: CanvasRenderingContext2D, figure: Figure<K>, look: K, lookKey: string, x: number, footY: number, clock = 0, flash = 0, flip = false): void {
   const y = footY - FOOT_PX;
   ctx.save();
   ctx.translate(x, y);
-  drawFigure(ctx, { figure, look, lookKey, actor: figure, state: { pose: 'idle', clock }, facing: 0, radius: PROP_RADIUS, x, y, scaleX: 1, scaleY: 1, flash });
+  drawFigure(ctx, { figure, look, lookKey, actor: figure, state: { pose: 'idle', clock }, facing: 0, radius: PROP_RADIUS, x, y, scaleX: flip ? -1 : 1, scaleY: 1, flash });
   ctx.restore();
 }

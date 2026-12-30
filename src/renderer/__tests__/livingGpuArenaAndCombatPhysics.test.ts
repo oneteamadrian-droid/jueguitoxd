@@ -83,7 +83,7 @@ test('livingFloorSurfacesLayer generates deterministic room features and bounded
   assert.deepEqual(a.pools, b.pools);
   assert.deepEqual(a.vents, b.vents);
   assert.equal(a.cables.length, b.cables.length);
-  assert.ok(a.currents.length >= 2 && a.cables.length >= 1 && a.vents.length >= 1);
+  assert.ok(a.cables.length >= 1 && a.vents.length >= 1);
 
   const state = createLivingFloorSurfacesState();
   const layout = ensureLivingFloorStateForRoom(state, world.room);

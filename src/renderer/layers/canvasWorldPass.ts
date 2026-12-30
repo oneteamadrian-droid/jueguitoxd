@@ -23,7 +23,6 @@ import {
   drawOccludedActorSilhouettes,
   drawSubBiomeColorGrading,
   drawSystemicWeatherLayer,
-  drawWorldRegionDepthAccents,
 } from './atmosphereDepthLayer';
 import {
   drawBiomeAmbientParticles,
@@ -41,9 +40,9 @@ import type {
   PeakMomentVisualEvent,
   WorldRegionVisualState,
 } from '../rendererContract';
-import { drawBiomeTraps, drawFloorDecals } from './arenaFloorLayer';
+import { drawFloorDecals } from './arenaFloorLayer';
+import { drawBiomeTraps } from './biomeTrapsLayer';
 import { drawArenaFloorProps } from './arenaFloorPropsLayer';
-import { isPaintedYard } from './yardObjectsLayer';
 import { drawCityHubWorld } from './cityHubLayer';
 import { drawClassPlayerOverlays, drawClassSkillZones, drawEnemyClassStatuses } from './classSkillsLayer';
 import { drawParticles, drawProjectiles } from './combatFeedbackLayer';
@@ -240,7 +239,6 @@ export function renderGameplayWorldPass(
     state.factionWorldVisualState = buildFactionWorldVisualState(world);
     state.subBiomeAmbienceState = stepSubBiomeAmbience(state.subBiomeTracker, world, realDt);
     drawWorldRegionSector(ctx, world, palette, state.pulseClock);
-    if (!isPaintedYard(world)) drawWorldRegionDepthAccents(ctx, world);
     drawStoryMarkers(ctx, world, state.pulseClock);
     drawSubBiomeAmbientWash(ctx, state.subBiomeAmbienceState, world.room.width, world.room.height, state.pulseClock);
     drawFactionWorldOverlays(ctx, state.factionWorldVisualState, false, state.pulseClock, world.room.width, world.room.height);
@@ -249,12 +247,12 @@ export function renderGameplayWorldPass(
     state.factionWorldVisualState = buildFactionWorldVisualState(world);
     state.worldRegionVisualState = null;
     state.subBiomeAmbienceState = stepSubBiomeAmbience(state.subBiomeTracker, world, realDt);
-    drawBakedRoomArchitecture(ctx, world.room, palette, theme, getWorldRubbleVersion(world), state.deferredLightingActive);
+    drawBakedRoomArchitecture(ctx, world.room, theme, getWorldRubbleVersion(world), state.deferredLightingActive);
     drawBiomeAnimatedRoomDetails(ctx, world.room, palette, state.pulseClock);
   }
   drawFloorDecals(ctx, world, state.pulseClock);
   drawBiomeTraps(ctx, world, state.pulseClock);
-  if (!isPaintedYard(world)) drawArenaFloorProps(ctx, world, palette, state.pulseClock);
+  if (!world.runtime.worldRegion) drawArenaFloorProps(ctx, world, state.pulseClock);
 
   // 2. Run Fantasy & Catalyst area/tether/nova/Peak VFX — strictly BELOW enemy telegraphs & enemy projectiles
   state.activeDeployableLinks = collectDeployableNetworkLinks(world);
@@ -324,7 +322,7 @@ export function renderGameplayWorldPass(
 
   // 3. Doorways, secrets & grounded combat trails underneath Y-sorted actors
   drawSecretWallAndDust(ctx, world, state.pulseClock);
-  drawRouteDoorsAndTooltips(ctx, world, palette, theme, state.pulseClock);
+  drawRouteDoorsAndTooltips(ctx, world, state.pulseClock);
   drawTrackingBeam(ctx, world);
   drawDashGhosts(ctx, world);
   drawTurretPods(ctx, world);
