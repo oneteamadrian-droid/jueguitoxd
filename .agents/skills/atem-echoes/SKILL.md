@@ -16,6 +16,7 @@ Solo al dirigir, diseñar o escribir órdenes; una orden cerrada usa solo `AGENT
 | --- | --- |
 | Código | `AGENTS.md` y secciones afectadas de `ARCHITECTURE.md` |
 | HUD, cámara, color, disparo, sonido | `docs/design/SENSACION.md` |
+| Estilo, biomas, infección, crudeza, variabilidad, jefes por acto | `docs/design/DIRECCION.md` |
 | Combate, armas, enemigos, salas, dificultad | `docs/design/JUGABILIDAD.md` |
 | Escenas, diálogos, personajes | `docs/design/HISTORIA.md`, `docs/lore/CANON.md` y el que indique `docs/lore/BIBLE.md` |
 | Decisiones, consecuencias, finales | `docs/design/RUTAS.md` |

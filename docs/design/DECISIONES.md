@@ -120,3 +120,22 @@ Nada se borra sin aprobación. Las reliquias, runas y recetas guardan ids en las
 | Audio reactivo | Audio reactivo completo de 6 estados + tope de 2 silencios por acto en WebAudio avanzado |
 | Hoja de ruta y cooperativo | Cooperativo narrativo del Acto 1 inmediatamente tras cerrar Fase 1 (PR 6); encadenar Fase 1 (PR 1–5) y Fases 2–6 (Actos 2–5, 3 Rutas, 5 Finales, Ensayos) en PRs apilados sin pausa |
 
+## Decisiones del 30 de diciembre de 2026: terror militar, crudo y variable
+
+El desarrollo completo está en [DIRECCION](DIRECCION.md).
+
+| Tema | Decisión del dueño |
+| --- | --- |
+| Tono | Inmersión, terror, drama y crudeza. Sin neón ni brillos justificados con «futuro» o «tecnología» |
+| Infección | En cuerpos y lugares, y llega a Amarra conforme avanza la historia |
+| Crudeza | Miembros cortados, cuerpos abiertos que se quedan y heridos vivos que piden ayuda |
+| Levantados | Recientes al principio; cada vez más deformes y fundidos |
+| Cuerpo de Tres | No se toca: ya cambia con las mejoras |
+| La guerra | Avanzada en la vanguardia, industrial y naval detrás, y doméstica donde vive la gente. Ahí se justifica la madera |
+| Biomas | Muchos y mezclados; se conservan los que hay y se añaden más |
+| Variabilidad | Un tercio de las salas cambia en cada salida o muerte, bien planteado; se pide más variabilidad en general |
+| Linterna | Siempre funciona; falla solo como recurso narrativo |
+| Perseguidor | Sí, pocas veces: algo que aprende tus costumbres |
+| Lo namar | Piedra negra, parecido a hueso y maquinaria enorme, las tres juntas |
+| Contenido sin usar | Recuperar los jefes y enemigos que existen y no aparecen |
+| Más historia | Autorizado a ampliar actos y clímax sin jefe. Claude eligió tres interludios y conservar cinco actos |
