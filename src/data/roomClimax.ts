@@ -4,7 +4,9 @@
  * rooms. Which ones comes from the seed of the outing (`src/systems/climaxPlan.ts`).
  */
 import type { ArenaBossId } from './arenaBosses';
+import type { CampaignRouteId } from '../core/types';
 import type { BossArchetypeId } from './bosses';
+import { POSITION_CLIMAX, ROUTE_ROOMS } from './routeRooms';
 
 /**
  * `squad` is the ordinary fight of the room. In Act 1 it stands for whatever the front decides. `scene` is also an
@@ -118,7 +120,15 @@ export const FIXED_CLIMAXES: ReadonlyMap<string, FixedClimax> = new Map([
   fixed('cal_l4_noche_1', 'cal_l4_plaza', 'siege', { waves: [4, 4], line: 'Primera noche. Vienen por las cuatro calles.' }),
   fixed('cal_l4_noche_2', 'cal_l4_plaza', 'siege', { waves: [4, 5, 4], line: 'Segunda noche. Los que entran llevan el brazalete de Puerto Cal.' }),
   fixed('cal_l4_noche_3', 'cal_l4_plaza', 'siege', { waves: [5, 5, 6], line: 'Tercera noche.' }),
+  ...ROUTE_ROOMS.flatMap((r) => (r.fights ?? []).map(([zoneId]) => fixed(zoneId, r.id, POSITION_CLIMAX.kind, POSITION_CLIMAX))),
 ]);
+
+/** How each route tends to end its rooms: holding, getting somebody out, or being listened to. */
+export const ROUTE_CLIMAX_LEAN: Readonly<Record<CampaignRouteId, readonly RoomClimaxKind[]>> = {
+  la_linea: ['siege', 'duel'],
+  la_orilla: ['rescue', 'flight'],
+  el_umbral: ['stalk', 'quiet'],
+};
 
 /** They stand in the middle of an act, so they last less than the one that closes it. */
 export const MID_BOSS_HP_SHARE = 0.72;

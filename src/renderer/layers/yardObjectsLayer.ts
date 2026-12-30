@@ -21,6 +21,7 @@ import { appendBossTraceYSortItems } from './bossTraceLayer';
 import { appendFollowerYSortItems } from './followerLayer';
 import { appendInterludeYSortItems } from './interludeLayer';
 import { appendInfectionYSortItems } from './infectionLayer';
+import { appendRoomMachineYSortItems } from './roomMachineLayer';
 import { drawRegionProp } from './regionPropDraw';
 
 interface Dressing {
@@ -170,6 +171,7 @@ export function appendYardYSortItems(queue: YSortableItem[], world: World, secto
   appendBossTraceYSortItems(queue, world, sector, state, clock);
   appendFollowerYSortItems(queue, world);
   appendInterludeYSortItems(queue, world, sector, state, clock);
+  appendRoomMachineYSortItems(queue, world, clock);
   const yard = REGION_YARDS[sector.id];
   if (!yard) return;
   appendWagon(queue, sector, state, yard);

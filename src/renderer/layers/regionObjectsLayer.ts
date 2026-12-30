@@ -25,6 +25,7 @@ import { ALTAR, ARCH, BELL, CONSOLE, LEVER, NAME_MACHINE, RECORDER, STANDARDS, S
 import { PROP_RADIUS, type PropLook } from '../figures/props/propKit';
 import { materialsAt, resolveRoomLook } from '../regionArt/roomLook';
 import { drawRegionProp, FOOT_PX } from './regionPropDraw';
+import { drawRoomMachineName } from './roomMachineLayer';
 import { appendYardYSortItems } from './yardObjectsLayer';
 
 const OBJECTS: Readonly<Record<RegionObjectId, Figure<PropLook>>> = {
@@ -221,6 +222,7 @@ export function drawRegionNames(ctx: CanvasRenderingContext2D, world: World): vo
     ctx.fillStyle = UI_ROLE_HEX;
     ctx.fillText(wagon?.moving ? 'Vagón en marcha' : reach <= WAGON_LEVER_REACH_PX ? '[E] Mover el vagón' : 'Palanca del vagón', l.x, l.y - 76);
   }
+  drawRoomMachineName(ctx, world);
   for (const n of sector.interactables) {
     const reach = Math.hypot(local.x - n.x, local.y - n.y);
     if (reach > LABEL_REACH_PX || !isNodeDrawn(world, n)) continue;

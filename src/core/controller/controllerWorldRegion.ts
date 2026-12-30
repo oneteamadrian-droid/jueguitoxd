@@ -58,6 +58,7 @@ import {
   openDecisionWaypoint,
 } from './controllerDecisions';
 import { activateWorldWaypoint, getNarrativeMemory } from '../save/worldSaveStore';
+import { seedForRegion } from '../worldRegion/routeSeed';
 import { radioOnRunStart } from './controllerRadioComms';
 import {
   blurActiveElement,
@@ -99,7 +100,7 @@ export function enterWorldRegionInController(
 
   // Walking back in during the same outing finds the same rooms; a new outing or a death does not.
   const before = ctrl.world.runtime.worldRegion;
-  const layoutSeed = before?.layoutSeed && before.regionId === getWorldRegionById(regionId)?.regionId ? before.layoutSeed : ctrl.world.seed;
+  const layoutSeed = before?.layoutSeed && before.regionId === getWorldRegionById(regionId)?.regionId ? before.layoutSeed : seedForRegion(getWorldRegionById(regionId)?.regionId, ctrl.world.seed, getNarrativeMemory());
   const wrState = enterWorldRegion(ctrl.world, regionId, sectorId, spawnId, layoutSeed);
   const region = getWorldRegionById(wrState.regionId);
   const sector = region?.sectorById[wrState.activeSectorId];
@@ -225,6 +226,8 @@ export function interactWorldRegionInController(
     emitHudNow(ctrl, state);
     return true;
   }
+  // Its own cue says it: the same one a guest hears.
+  if (res.kind === 'room_machine') return true;
   if (res.kind === 'wagon_lever') {
     ctrl.audio.playLampLever(res.x);
     return true;

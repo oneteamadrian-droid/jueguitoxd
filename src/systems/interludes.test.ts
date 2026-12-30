@@ -6,7 +6,7 @@ import { updateNarrativeMemory, getNarrativeMemory } from '../core/save/worldSav
 import { applyRunSuspendSave, captureRunSuspendSave } from '../core/save/runSaveSerializer';
 import { validateRunSuspendSave } from '../core/save/runSaveStorage';
 import { decodeWorldRegionWire, encodeWorldRegionWire, applyNetWorldRegionSnapshot, buildNetWorldRegionSnapshot } from '../core/worldRegion/worldRegionNetSync';
-import { hasRegionMark } from '../core/worldRegion/interludeRegions';
+import { hasRegionMark } from '../core/worldRegion/regionMarks';
 import { getBaseWorldRegionById, setActiveRegionOverride } from '../core/worldRegion/ldtkLoader';
 import { INTERLUDES, SLUICE_COLS } from '../data/interludes';
 import { LA_MESA_NOBODY_LOST_LINE } from '../data/act5Scenes';

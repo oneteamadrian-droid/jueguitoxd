@@ -1,5 +1,5 @@
 /** What the scenes of the interludes change in their rooms. Everything is read from the marks of the outing. */
-import { hasRegionMark } from '../core/worldRegion/interludeRegions';
+import { hasRegionMark } from '../core/worldRegion/regionMarks';
 import type { World } from '../core/World';
 import type { WorldRegionRuntimeState } from '../core/worldRegion/worldRegionTypes';
 

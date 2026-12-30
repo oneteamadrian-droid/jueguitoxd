@@ -1,4 +1,5 @@
 import type { EchoNameId } from '../data/echoNames';
+import type { RoomMachineKind } from '../data/roomMachines';
 import type { RelicId, RelicRarity, RelicTag, TagSynergyId } from '../data/relics';
 import type { RpgAttributeId, RpgFactionId } from '../data/rpgCore';
 import type { CatalystId, RunFantasyId } from '../data/runFantasies';
@@ -77,6 +78,8 @@ export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   followerStep: { x: number };
   /** A sheet of steel goes down or gives way (`systems/brineFlight.ts`). */
   sluiceDrop: { x: number };
+  /** The machine of the room is used, or does what it does (`systems/roomMachines.ts`). */
+  roomMachine: { kind: RoomMachineKind; step: 'used' | 'acts'; x: number };
   /** The people of Puerto Cal vote with their hands. */
   calClap: { x: number };
   wallLampsExtinguishWave: { x: number; y: number; wallLengthKm: number; lampCount: number };

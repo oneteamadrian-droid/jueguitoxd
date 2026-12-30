@@ -3,7 +3,8 @@
  * whoever paints the room. Dying changes the rooms but not who waits in them.
  */
 import { REGION_CELL, type WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
-import { ACT_CLIMAXES, FIXED_CLIMAXES, type ActClimaxDef, type ClimaxRoom, type MidBossId, type RoomClimaxKind } from '../data/roomClimax';
+import { routeOfSeed } from '../core/worldRegion/routeSeed';
+import { ACT_CLIMAXES, FIXED_CLIMAXES, ROUTE_CLIMAX_LEAN, type ActClimaxDef, type ClimaxRoom, type MidBossId, type RoomClimaxKind } from '../data/roomClimax';
 import { SeededRng } from '../engine/SeededRng';
 import { ARENA_BOSS_MAP, type ArenaBossId } from '../data/arenaBosses';
 
@@ -31,9 +32,12 @@ export function planActClimaxes(regionId: string, layoutSeed: string): readonly 
   if (known) return known;
   if (plans.size > 200) plans.clear();
   const rng = new SeededRng(`${outing}:climax:${regionId}`);
+  const route = routeOfSeed(outing);
+  const lean = route ? ROUTE_CLIMAX_LEAN[route] : [];
   let kinds: RoomClimaxKind[] = [];
   for (let i = 0; i < MAX_ROLLS; i++) {
-    kinds = act.rooms.map((r) => rng.pick(r.kinds));
+    // What the route leans to goes in the hat twice more.
+    kinds = act.rooms.map((r) => rng.pick([...r.kinds, ...r.kinds.filter((k) => lean.includes(k)), ...r.kinds.filter((k) => lean.includes(k))]));
     if (isClimaxPlanValid(act, kinds)) break;
   }
   const plan = act.rooms.map((r, i): PlannedClimax => ({ ...r, kind: kinds[i] }));

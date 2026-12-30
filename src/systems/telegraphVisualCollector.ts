@@ -25,6 +25,7 @@ import {
   TELEGRAPH_TIERS,
 } from '../data/telegraphRules';
 import { PLAYER_THREAT_HEX } from '../data/visualPalette';
+import { getMachineDanger } from './roomMachines';
 import { ACTIVE_AFFIX_CONSTANTS, isOverchargeFrontalShieldActive } from './enemyAI/eliteActiveAffixes';
 
 /** Structured active telegraph descriptor exposed on IGameRenderer for Canvas2D & PixiJS parity. */
@@ -362,6 +363,9 @@ export function collectEnemyEncounterVisualState(world: World): EnemyEncounterVi
       lockInActive: tier === 'T2' && m.timer <= lead, interruptible: false,
     });
   }
+
+  const machine = getMachineDanger(world);
+  if (machine) telegraphs.push({ id: -7601, enemyId: -1, tier: 'T2', shape: 'circle', angle: 0, interruptible: false, ...machine });
 
   for (let i = 0; i < world.bossBeams.length; i++) {
     const b = world.bossBeams[i];

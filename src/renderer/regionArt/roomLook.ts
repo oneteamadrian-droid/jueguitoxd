@@ -1,6 +1,7 @@
 /** Which materials each spot of a room has: its own, or those of the place that got into it in this outing. */
 import type { WorldSectorIR } from '../../core/worldRegion/worldRegionTypes';
-import { getRoomBreach, getRoomLook } from '../../data/regionRooms';
+import { routeOfSeed } from '../../core/worldRegion/routeSeed';
+import { getRoomBreach, getRoomLook, getRouteBreach } from '../../data/regionRooms';
 import { parseBreach, type Breach, type RegionTheme, type RoomLook } from '../../data/regionThemes';
 import { pickRegionLayoutIndex } from '../../systems/regionVariation';
 import { hashUnitFloat } from '../depth/depth25DMetrics';
@@ -15,7 +16,9 @@ export function resolveRoomLook(sector: Pick<WorldSectorIR, 'id' | 'layoutKey'>)
   const key = `${sector.id}:${sector.layoutKey ?? ''}`;
   if (lastLook && lastKey === key) return lastLook;
   const own = getRoomLook(sector.id);
-  const text = sector.layoutKey ? getRoomBreach(sector.id, pickRegionLayoutIndex(sector.id, sector.layoutKey)) : null;
+  const shape = sector.layoutKey ? pickRegionLayoutIndex(sector.id, sector.layoutKey) : 0;
+  const route = routeOfSeed(sector.layoutKey);
+  const text = route ? getRouteBreach(sector.id, shape, route) : getRoomBreach(sector.id, shape);
   lastKey = key;
   lastLook = text ? { ...own, breach: parseBreach(text) } : own;
   return lastLook;

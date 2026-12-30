@@ -6,7 +6,7 @@ import { hasStoryFact } from '../core/narrative/storyFacts';
 import { getNarrativeMemory } from '../core/save/worldSaveStore';
 import type { PlayerEntity, Vec2 } from '../core/types';
 import type { World } from '../core/World';
-import { addRegionMark, hasRegionMark } from '../core/worldRegion/interludeRegions';
+import { addRegionMark, hasRegionMark } from '../core/worldRegion/regionMarks';
 import type { NetWorldRegionSnapshot, WorldRegionRuntimeState, WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { BRINE_LINES, BRINE_ROOM_ID, BRINE_RULES as RULES } from '../data/brineFlight';
 import { SLUICE_COLS } from '../data/interludes';

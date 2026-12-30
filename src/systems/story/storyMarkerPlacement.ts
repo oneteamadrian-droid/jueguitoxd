@@ -1,6 +1,7 @@
 /** Finds floor for the story markers: reachable on foot, and away from the nodes, gates and levers that also use [E]. */
 import type { Vec2 } from '../../core/types';
 import { REGION_CELL, type WorldSectorIR } from '../../core/worldRegion/worldRegionTypes';
+import { planRoomMachine } from '../roomMachinePlan';
 import type { StoryAnchor } from './storyBeatTypes';
 
 const NODE_CLEARANCE = 150;
@@ -46,7 +47,10 @@ export function placeStoryMarker(
 ): Vec2 | null {
   const node = anchor?.nodeId ? sector.interactables.find((n) => n.nodeId === anchor.nodeId) : undefined;
   const want = anchor?.spot?.(sector) ?? node ?? { x: sector.widthPx * (anchor?.fx ?? 0.5), y: sector.heightPx * (anchor?.fy ?? 0.5) };
+  // Planned without the region: at worst it keeps clear of a machine that is not there this time.
+  const lever = planRoomMachine('', sector)?.lever;
   const usesInteract = (p: Vec2): boolean =>
+    (!lever || far(p, lever, NODE_CLEARANCE)) &&
     sector.interactables.every((n) => ownedNodeIds.includes(n.nodeId) || far(p, n, NODE_CLEARANCE)) &&
     sector.switches.every((s) => far(p, s, NODE_CLEARANCE)) &&
     sector.gates.every((g) => far(p, { x: g.x + g.width * 0.5, y: g.y + g.height * 0.5 }, GATE_CLEARANCE));

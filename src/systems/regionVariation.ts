@@ -8,6 +8,8 @@ import { BASTION_REGION_ID } from '../core/worldRegion/bastionAct1Loader';
 import { isInterludeRegionId } from '../core/worldRegion/interludeRegions';
 import { getBaseWorldRegionById, setActiveRegionOverride } from '../core/worldRegion/ldtkLoader';
 import { REGION_CELL, type RegionLightIR, type WorldRegionIR, type WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
+import { routeOfSeed, seedWithoutRoute } from '../core/worldRegion/routeSeed';
+import { withRouteRoom } from '../core/worldRegion/routeRoomRegion';
 import { REGION_LAYOUTS, type RegionLayoutPlan } from '../data/regionLayouts';
 import { generateSeedCode, SeededRng } from '../engine/SeededRng';
 import { applyBastionStretchVariation } from './bastionVariableStretches';
@@ -24,10 +26,20 @@ const STAMP_CELL: Readonly<Record<string, number>> = {
 };
 const MAX_ROLLS = 4000;
 
+/** With the same seed, each route walks another plan of every room. */
+const ROUTE_STEP = { la_linea: 0, la_orilla: 1, el_umbral: 2 } as const;
+
+/** What the seed alone chooses, whoever you go with. */
+function pickSeedIndex(sectorId: string, layoutSeed: string): number {
+  const plans = REGION_LAYOUTS[sectorId];
+  return plans ? new SeededRng(`${seedWithoutRoute(layoutSeed)}:layout:${sectorId}`).int(0, plans.length) : 0;
+}
+
 /** Which plan a room gets: 0 is the one of the map, 1.. are the hand-made ones. */
 export function pickRegionLayoutIndex(sectorId: string, layoutSeed: string): number {
   const plans = REGION_LAYOUTS[sectorId];
-  return plans ? new SeededRng(`${layoutSeed}:layout:${sectorId}`).int(0, plans.length) : 0;
+  const route = routeOfSeed(layoutSeed);
+  return plans ? (pickSeedIndex(sectorId, layoutSeed) + (route ? ROUTE_STEP[route] : 0)) % (plans.length + 1) : 0;
 }
 
 /** Cells no plan may touch: whatever people arrive at or use, and the hidden rooms with their walls. */
@@ -122,7 +134,8 @@ function openBossFloor(regionId: string, original: WorldSectorIR, sector: WorldS
 }
 
 export function resolveRegionForOuting(base: WorldRegionIR, layoutSeed: string): WorldRegionIR {
-  const sectors = base.sectors.map((sector): WorldSectorIR => {
+  const whole = withRouteRoom(base, routeOfSeed(layoutSeed));
+  const sectors = whole.sectors.map((sector): WorldSectorIR => {
     const index = pickRegionLayoutIndex(sector.id, layoutSeed);
     const shaped = index > 0 ? applyRegionLayoutPlan(sector, REGION_LAYOUTS[sector.id][index - 1]) : sector;
     const dressed = base.regionId === BASTION_REGION_ID && index === 0 ? applyBastionStretchVariation(shaped, layoutSeed, 0) : shaped;
@@ -145,7 +158,7 @@ export function activateRegionLayout(regionId: string, layoutSeed: string | unde
   }
   lastSeedByRegion.delete(base.regionId);
   // An interlude is walked once: it does not take the place of an act that will be walked again.
-  if (!isInterludeRegionId(base.regionId)) lastSeedByRegion.set(base.regionId, layoutSeed);
+  if (!isInterludeRegionId(base.regionId)) lastSeedByRegion.set(base.regionId, seedWithoutRoute(layoutSeed));
   const key = `${base.regionId}|${layoutSeed}`;
   if (key === active && setActiveRegionOverride(undefined)?.regionId === base.regionId) return;
   active = key;
@@ -155,7 +168,7 @@ export function activateRegionLayout(regionId: string, layoutSeed: string | unde
 function everyRoomDiffers(regionId: string, a: string, b: string): boolean {
   const region = getBaseWorldRegionById(regionId);
   if (!region || a === b) return false;
-  return region.sectors.every((s) => !REGION_LAYOUTS[s.id] || pickRegionLayoutIndex(s.id, a) !== pickRegionLayoutIndex(s.id, b));
+  return region.sectors.every((s) => !REGION_LAYOUTS[s.id] || pickSeedIndex(s.id, a) !== pickSeedIndex(s.id, b));
 }
 
 /** The seed after dying in a region: same outing, but the Rift put the rooms together again another way. */
@@ -194,5 +207,5 @@ export function rollOutingSeed(world: World, regionIdOfAct: (actId: string) => s
 }
 
 function countRoomsThatDiffer(regionId: string, a: string, b: string): number {
-  return getBaseWorldRegionById(regionId)?.sectors.filter((s) => pickRegionLayoutIndex(s.id, a) !== pickRegionLayoutIndex(s.id, b)).length ?? 0;
+  return getBaseWorldRegionById(regionId)?.sectors.filter((s) => pickSeedIndex(s.id, a) !== pickSeedIndex(s.id, b)).length ?? 0;
 }

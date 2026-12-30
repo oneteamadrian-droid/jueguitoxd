@@ -1,7 +1,8 @@
 /** Scenes of the three places between acts. What they decide is a fact; what already happened is a mark of the outing. */
 import { recordStoryFact, type StoryFactId } from '../../core/narrative/storyFacts';
 import type { World } from '../../core/World';
-import { addRegionMark, hasRegionMark, interludeDoneFact } from '../../core/worldRegion/interludeRegions';
+import { interludeDoneFact } from '../../core/worldRegion/interludeRegions';
+import { addRegionMark, hasRegionMark } from '../../core/worldRegion/regionMarks';
 import { CAL_SCENE, DIQUES_SCENE, POZO_SCENE } from '../../data/interludeScenes';
 import { INTERLUDES, SLUICE_COLS, type InterludeRegionId } from '../../data/interludes';
 import { BRINE_OVER_MARK, canShutSluice, getSluices, shutSluice } from '../brineFlight';

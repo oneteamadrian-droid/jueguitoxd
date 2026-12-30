@@ -35,6 +35,9 @@ export const REGION_INFECTION: Readonly<Record<'bastionAct1' | 'crucible_region_
   interlude_pozo: { phase: 4, aheadShare: 0, riftShare: 1 },
 };
 
+/** Whoever goes with Mara walks nearer to the dead: this is added to the rule of the act. */
+export const UMBRAL_INFECTION = { aheadShare: 0.35, riftShare: 0.25 } as const;
+
 const CRUCIBLE_ROOMS: ReadonlySet<string> = new Set([
   'outpost_gate', 'ruined_courtyard', 'sunken_aqueduct', 'foundry_watch', 'slag_crossroads', 'flooded_catacomb_entry',
   'obsidian_bridge', 'crucible_sanctum', 'architect_forge_arena',
@@ -47,19 +50,21 @@ const SANCTUM_ROOMS: ReadonlySet<string> = new Set([
 export const CLEAN_ROOMS: ReadonlySet<string> = new Set([
   'bastion_r1_casamata_sur', 'bastion_r2_puesto_relevo', 'outpost_gate', 'crucible_sanctum', 'sanctum_threshold',
   'cenizas_r1_tercer_poste', 'cenizas_r2_puesto_lluvia', 'trono_r1_antesala', ...INTERLUDE_REFUGES,
+  // Somebody keeps these swept.
+  'ruta2_orilla', 'ruta3_orilla', 'ruta4_orilla', 'ruta5_orilla',
 ]);
 
 /** Rule of the act a room belongs to, or null outside the campaign and in its refuges. */
 export function getInfectionRule(sectorId: string): RegionInfection | null {
   if (CLEAN_ROOMS.has(sectorId)) return null;
   if (sectorId.startsWith('bastion_')) return REGION_INFECTION.bastionAct1;
-  if (sectorId.startsWith('cenizas_')) return REGION_INFECTION.cenizasAct4;
-  if (sectorId.startsWith('trono_')) return REGION_INFECTION.tronoAct5;
+  if (sectorId.startsWith('cenizas_') || sectorId.startsWith('ruta4_')) return REGION_INFECTION.cenizasAct4;
+  if (sectorId.startsWith('trono_') || sectorId.startsWith('ruta5_')) return REGION_INFECTION.tronoAct5;
   if (sectorId.startsWith('diques_')) return REGION_INFECTION.interlude_diques;
   if (sectorId.startsWith('cal_')) return REGION_INFECTION.interlude_cal;
   if (sectorId.startsWith('pozo_')) return REGION_INFECTION.interlude_pozo;
-  if (CRUCIBLE_ROOMS.has(sectorId)) return REGION_INFECTION.crucible_region_1;
-  return SANCTUM_ROOMS.has(sectorId) ? REGION_INFECTION.voltaic_sanctum_2 : null;
+  if (CRUCIBLE_ROOMS.has(sectorId) || sectorId.startsWith('ruta2_')) return REGION_INFECTION.crucible_region_1;
+  return SANCTUM_ROOMS.has(sectorId) || sectorId.startsWith('ruta3_') ? REGION_INFECTION.voltaic_sanctum_2 : null;
 }
 
 export interface FusionRule {

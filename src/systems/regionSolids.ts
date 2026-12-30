@@ -1,12 +1,13 @@
 /**
  * Walls, cover and pits of the active map room as rectangles, so enemies walk around them and do not aim through them.
  * Rebuilt only when the room, its broken cover or its secret walls change,
- * or when the wagon of the room leaves or arrives.
+ * when the wagon of the room leaves or arrives, or when its load falls.
  */
 import type { ObstacleRect } from '../core/types';
 import type { World } from '../core/World';
 import { REGION_CELL, type WorldRegionRuntimeState, type WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { getWagonTravel } from './regionWagon';
+import { machineOverMark } from './roomMachinePlan';
 import { getActiveSectorLookup, getEffectiveCollisionCell } from './worldRegionCollision';
 
 const NONE: readonly ObstacleRect[] = [];
@@ -50,7 +51,7 @@ export function getRegionSolids(world: World): readonly ObstacleRect[] {
   if (!active) return NONE;
   const { sector, state } = active;
   const wagon = getWagonTravel(sector, state);
-  const key = `${state.brokenCoverBySector[sector.id]?.join() ?? ''}:${state.openedSecretCellsBySector?.[sector.id]?.join() ?? ''}:${wagon ? (wagon.x === wagon.target ? wagon.x : 'moving') : ''}`;
+  const key = `${state.brokenCoverBySector[sector.id]?.join() ?? ''}:${state.openedSecretCellsBySector?.[sector.id]?.join() ?? ''}:${wagon ? (wagon.x === wagon.target ? wagon.x : 'moving') : ''}:${state.marks?.includes(machineOverMark(sector.id)) ? 1 : 0}`;
   const cached = cache.get(sector);
   if (cached?.key === key) return cached.rects;
   const rects = buildRects(sector, state);

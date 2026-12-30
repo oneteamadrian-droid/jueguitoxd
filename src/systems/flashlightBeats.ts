@@ -4,7 +4,8 @@
  */
 import type { World } from '../core/World';
 import { FLASHLIGHT_BEATS, FLASHLIGHT_RETURN_SEC, FLASHLIGHT_WARNING_SEC, type FlashlightBeat } from '../data/flashlightBeats';
-import { hasRegionMark, isInterludeRegionId } from '../core/worldRegion/interludeRegions';
+import { isInterludeRegionId } from '../core/worldRegion/interludeRegions';
+import { hasRegionMark } from '../core/worldRegion/regionMarks';
 import { POZO_DARK_MARK } from './interludeRules';
 import { getReduceMotionPreference } from './atmosphereAndCamera';
 
