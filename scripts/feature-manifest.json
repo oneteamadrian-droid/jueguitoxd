@@ -461,6 +461,23 @@
     { "feature": "sovereign_routine_block", "file": "src/systems/enemyAI/bosses/sovereignNarrativeAI.ts", "symbol": "trySovereignRoutineBlock" },
     { "feature": "sovereign_blank_plate_rejection", "file": "src/systems/enemyAI/bosses/sovereignNarrativeAI.ts", "symbol": "trackSovereignRecognizeAttempt" },
     { "feature": "sovereign_defeat_aftermath", "file": "src/systems/enemyAI/bosses/sovereignNarrativeAI.ts", "symbol": "onSovereignDefeated" },
-    { "feature": "sovereign_pattern_habit_mirror", "file": "src/systems/enemyAI/bosses/sovereignNarrativeAI.ts", "symbol": "mirrorPlayerHabitOnPattern" }
+    { "feature": "sovereign_pattern_habit_mirror", "file": "src/systems/enemyAI/bosses/sovereignNarrativeAI.ts", "symbol": "mirrorPlayerHabitOnPattern" },
+
+    { "feature": "act4_cenizas_ldtk_map", "file": "src/core/worldRegion/ldtkLoader.ts", "symbol": "getCenizasAct4Region" },
+    { "feature": "act4_cenizas_route_openings", "file": "src/core/worldRegion/act4CenizasLoader.ts", "symbol": "resolveAct4RouteOpening" },
+    { "feature": "act4_cenizas_campaign_entry", "file": "src/core/controller/controllerWorldRegion.ts", "symbol": "enterAct4CenizasCampaignFromHub" },
+    { "feature": "act4_el_deposito_three_army", "file": "src/systems/act4DepositoSystem.ts", "symbol": "resolveDepositoAllies" },
+    { "feature": "Ada Rivas (Serafín de Ceniza) Act 4 Boss Painted Figure", "file": "src/renderer/figures/act4CastBodies.ts", "symbol": "CINDER_SERAPH_FIGURE" },
+    { "feature": "Goran Leal Act 4 Grounded Deserter Painted Figure", "file": "src/renderer/figures/act4CastBodies.ts", "symbol": "GORAN_LEAL_FIGURE" },
+    { "feature": "Act 4 Ash & Remaining Legacy Enemy Painted Figures (Harrier, Aegis Warden)", "file": "src/renderer/figures/act4CastBodies.ts", "symbol": "ACT4_ASH_FIGURES" },
+    { "feature": "Madre Necrótica (Necrotic Hive) Side Boss Painted Figure", "file": "src/renderer/figures/act4CastBodies.ts", "symbol": "NECROTIC_HIVE_FIGURE" },
+    { "feature": "Juez Voltaico (Voltaic Judge) Side Boss Painted Figure", "file": "src/renderer/figures/act4CastBodies.ts", "symbol": "VOLTAIC_JUDGE_FIGURE" },
+    { "feature": "act4_scenes_catalog", "file": "src/data/act4Scenes.ts", "symbol": "ACT4_WATCH_DECISION_OPTIONS" },
+    { "feature": "act4_story_system", "file": "src/systems/act4StorySystem.ts", "symbol": "updateAct4StorySystem" },
+    { "feature": "act4_la_ultima_orden", "file": "src/systems/act4StorySystem.ts", "symbol": "triggerLaUltimaOrden" },
+    { "feature": "ada_narrative_ai", "file": "src/systems/enemyAI/bosses/adaNarrativeAI.ts", "symbol": "updateAdaNarrativeAI" },
+    { "feature": "ada_pattern_release_cue", "file": "src/systems/enemyAI/bosses/adaNarrativeAI.ts", "symbol": "onAdaPatternRelease" },
+    { "feature": "ada_defeat_threshold", "file": "src/systems/enemyAI/bosses/adaNarrativeAI.ts", "symbol": "tryHoldAdaDefeatThreshold" },
+    { "feature": "ada_recognize_input", "file": "src/systems/enemyAI/bosses/adaNarrativeAI.ts", "symbol": "trackAdaRecognizeInput" }
   ]
 }

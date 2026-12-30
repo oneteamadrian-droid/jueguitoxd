@@ -2,15 +2,15 @@
 
 ## Retomar aquí
 
-- **Hecho:** **PR 1–PR 7 (#150 y #158 cubriendo #151–#156) fusionados en `main`** y **Fase 3 — PR 8 (Acto 3: Ciudadela del Velo)** completa:
-  - **PR 8 (Acto 3: Ciudadela del Velo):** región conectada `voltaicSanctum2` integrada en campaña (`act3CitadelLoader.ts`) con confidentes por ruta, salas que te recuerdan mal, **Los Nueve Minutos** (`act3NineMinutesSystem.ts`) y el latido somático de los cien cuerpos (`hundred_bodies_gesture`); 9 hechos canónicos (`act3.*`), **Confesión de Mara**, espejo del Primer Eco, **Decisión de Nera** (retirando sin pérdida `crossroads_act_3`), **Soberano de Vidrio** reactivo (espejo de hábitos, bloqueo de rutinas, rechazo de placa en blanco y desenlace), y 6 figuras pintadas del Acto 3 (`glass_sovereign`, `aether_sovereign`, `anhel`, `rift_weaver`, `arc_weaver`, `chrono_bulwark`, `clipped = 0`).
-  - **En `main` (#150, #158):** Fases 1, 1.5 y 2 completas (Bastión Quebrado conectado, combate visceral + audio 6 estados, La Compuerta + Centinela 3 fases, Amarra viva + Cama 7 + 3 Rutas, co-op narrativo Acto 1 + C3, y Acto 2 Crisol Profano + Berta Olmedo).
-- **Sigue:** **Fase 4 — PR 9 (Acto 4: Territorio de las Cenizas — 3 capítulos de ruta, Kilómetro Nueve, Los Nueve, El Depósito y Ada Rivas)**.
+- **Hecho:** **PR 1–PR 8 en `main`** y **Fase 4 — PR 9 (Acto 4: Territorio de las Cenizas)** completa:
+  - **PR 9 (Acto 4: Territorio de las Cenizas):** nuevo mapa LDtk conectado `cenizasAct4.ldtk.json` (8 sectores, 2 refugios, 3 atajos permanentes, paleta Salinar) con los **3 capítulos de ruta** (`act4CenizasLoader.ts`) y batalla a tres ejércitos en **El Depósito** (`act4DepositoSystem.ts`); hechos canónicos `act4.*` (retirando sin pérdida `crossroads_act_4`), 3 avisos verdaderos del Eco, **Goran Leal**, confesión de **Kilómetro Nueve**, **Los Nueve** (Ciro Vela y las 8 memorias), *La última orden* y **Ada Rivas** (`Serafín de Ceniza`) reactiva de 3 fases con silencio en Fase 3 y umbral Reconocer/Rematar (`adaNarrativeAI.ts`); 6 figuras pintadas del Acto 4 (`cinder_seraph`, `goran_leal`, `harrier`, `aegis_warden`, `necrotic_hive`, `voltaic_judge`, `clipped = 0`).
+  - **En `main`:** Fases 1, 1.5, 2 y 3 completas (Actos 1–3 conectados, combate visceral + audio 6 estados, Amarra viva + Cama 7 + 3 Rutas, co-op narrativo Acto 1 + C3, Berta Olmedo, Soberano de Vidrio).
+- **Sigue:** **Fase 5 — PR 10 (Acto 5: El Trono del Fin, Antesala con supervivientes, La Mesa, Ilyan Voss reactivo y figuras pintadas finales)**.
 - **Sin comprobar jugando:**
-  - PR 8 (Acto 3: Ciudadela del Velo): entrada por ruta en `voltaicSanctum2`, salas que te recuerdan mal, Los Nueve Minutos, Confesión de Mara, Nera, Soberano de Vidrio y figuras pintadas del Acto 3.
-  - Fases 1, 1.5 y 2 en `main` en solitario y cooperativo (protocolo `1.4`), más medición de `?renderer=gpu` en la Radeon 780M (< 16,6 ms).
+  - PR 9 (Acto 4: Territorio de las Cenizas): mapa `cenizasAct4`, 3 capítulos de ruta, 3 avisos verdaderos, Goran Leal, Kilómetro Nueve, Los Nueve, El Depósito, Ada Rivas reactiva de 3 fases y figuras pintadas del Acto 4.
+  - Actos 1–3 en `main` en solitario y cooperativo (protocolo `1.4`), más medición de `?renderer=gpu` en la Radeon 780M (< 16,6 ms).
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 2 de 3 entregas (tras C3 en PR 6; próxima C4 tras cerrar PR 7, PR 8 y PR 9).
+- **Contador de consolidación:** 3 de 3 entregas (tras C3 en PR 6; próxima consolidación C4 en PR 12).
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 
