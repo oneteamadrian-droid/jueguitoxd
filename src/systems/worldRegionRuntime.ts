@@ -60,6 +60,7 @@ import { inferSectorGateEdge, type CardinalEdge } from './atmosphereAndCamera';
 import { activateRegionLayout } from './regionVariation';
 import { isBrineRunning, tickBrineFlight } from './brineFlight';
 import { tickFollower } from './follower';
+import { tickRadioVoices } from './radioVoices';
 import { dressClimaxRoom, escapeFlight, findEntryGate, isClimaxPending, isFlightOn, tickRoomClimax } from './roomClimax';
 import { resetSectorVoltaicTransientState } from './voltaicTerrainSystem';
 
@@ -313,6 +314,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   returnStrayEnemies(world, sector, state, dt);
   tickRoomClimax(world, sector, state, dt);
   tickFollower(world, sector, state, dt);
+  tickRadioVoices(world, dt);
   tickBrineFlight(world, sector, state, dt);
   holdCentinelaThreshold(world, state);
   let encounterTriggeredZoneId: string | null = null;
