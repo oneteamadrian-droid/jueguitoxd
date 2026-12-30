@@ -16,7 +16,7 @@ Contrato escrito antes de programar. Un revisor sin contexto compara las captura
    - *La orilla, casas:* nadie dispara. Alguien vive ahí y no está. Dejar una cura o llevarse lo suyo; quien deja encuentra después un atajo abierto desde dentro.
    - *El umbral, escuchas:* a oscuras, una voz con Nombre y tres recuerdos. Solo uno es suyo. Si se acierta, descansa, y los muertos de las dos salas vecinas ya no se levantan. Si se falla, sube la Presión.
 2. **Cinco máquinas de sala**, una por sala de combate, con [E] y un solo uso: *carga colgada* (cae y se queda de parapeto), *reflector* (ciega a quien pilla dentro), *compuerta* (el agua cruza la sala y arrastra a todos), *llamador* (el Ruido y los Levantados acuden a él y dejan de mirarte) y *gas* (se llena una esquina y arde con el primer disparo).
-3. **Puertas que cuentan lo que hay detrás:** tablas clavadas, planchas dobladas desde dentro, una mano de sangre, zapatos en fila, dos trazos de tiza en un refugio.
+3. **Puertas que cuentan lo que hay detrás:** tablas clavadas, planchas dobladas desde dentro, una mano de sangre, zapatos en fila, un casco colgado, dos trazos de tiza en un refugio y uno en la sala que ya acabó.
 4. **Cinco rastros, uno por acto.** Una persona con nombre, cuatro escenas montadas con sus cosas en cuatro salas y su marca en el suelo hacia la puerta siguiente. La última es ella.
 5. **Cada ruta con su materia.** La línea mete vanguardia y trinchera; La orilla, puerto y casas; El umbral, lo namar y más infección. También cambian la planta de cada sala y cómo acaba.
 

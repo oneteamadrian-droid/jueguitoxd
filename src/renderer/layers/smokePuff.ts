@@ -7,8 +7,9 @@ const SIDE = 96;
 const LUMPS = 26;
 const puffs = new Map<string, HTMLCanvasElement>();
 
-function getPuff(tint: string): HTMLCanvasElement | null {
-  const known = puffs.get(tint);
+function getPuff(tint: string, stain: number): HTMLCanvasElement | null {
+  const key = `${tint}:${stain}`;
+  const known = puffs.get(key);
   if (known) return known;
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
@@ -16,8 +17,8 @@ function getPuff(tint: string): HTMLCanvasElement | null {
   canvas.height = SIDE;
   const g = canvas.getContext('2d');
   if (!g) return null;
-  const soot = mixHex(FIGURE_HEX.noiseSteelDark, tint, 0.08);
-  const lit = mixHex(FIGURE_HEX.noiseSteelPale, tint, 0.24);
+  const soot = mixHex(FIGURE_HEX.noiseSteelDark, tint, 0.08 + stain * 0.7);
+  const lit = mixHex(FIGURE_HEX.noiseSteelPale, tint, 0.24 + stain * 0.7);
   for (let i = 0; i < LUMPS; i++) {
     const a = hashUnitFloat(7, i * 3) * Math.PI * 2;
     const far = hashUnitFloat(7, i * 3 + 1) * SIDE * 0.29;
@@ -32,13 +33,13 @@ function getPuff(tint: string): HTMLCanvasElement | null {
     g.fillStyle = lump;
     g.fillRect(x - r, y - r, r * 2, r * 2);
   }
-  puffs.set(tint, canvas);
+  puffs.set(key, canvas);
   return canvas;
 }
 
-/** Draws one puff with the alpha that is already set. `turn` keeps two of them from looking alike. */
-export function drawSmokePuff(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, tint: string, turn: number): void {
-  const puff = getPuff(tint);
+/** Draws one puff with the alpha that is already set. `turn` keeps two of them from looking alike; `stain` (0 to 1) is how much of it is colour and not soot. */
+export function drawSmokePuff(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, tint: string, turn: number, stain = 0): void {
+  const puff = getPuff(tint, stain);
   if (!puff) return;
   const size = radius * 2.7;
   ctx.save();

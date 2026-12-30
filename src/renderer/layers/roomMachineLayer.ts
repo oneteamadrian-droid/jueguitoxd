@@ -5,7 +5,7 @@
 import type { World } from '../../core/World';
 import type { WorldSectorIR } from '../../core/worldRegion/worldRegionTypes';
 import { MACHINE_LABELS, MACHINE_RULES, type RoomMachineKind } from '../../data/roomMachines';
-import { PROP_GLOW_HEX, TILE_ACCENT_HEX, UI_ROLE_HEX, YARD_HEX } from '../../data/visualPalette';
+import { PROP_HEX, PROP_GLOW_HEX, TILE_ACCENT_HEX, UI_ROLE_HEX, YARD_HEX } from '../../data/visualPalette';
 import { gasShare, getRoomMachine, isMachineInReach, isSearchlightOn, searchlightAngle, sluiceFront, type ActiveRoomMachine } from '../../systems/roomMachines';
 import type { Figure } from '../atlas/figureBodies';
 import { drawAnchoredShadow, hashUnitFloat, SORT_SUBLAYER, type YSortableItem } from '../depth/depth25DMetrics';
@@ -19,7 +19,7 @@ import type { WritePooledLightFn } from './worldRegionLayer';
 const LEVERS: Readonly<Record<Exclude<RoomMachineKind, 'searchlight'>, Figure<PropLook>>> = { load: LOAD_BRAKE, sluice: SLUICE_WHEEL, caller: SHIFT_BELL, gas: GAS_TAP };
 const LOAD_HEIGHT_PX = 150;
 /** Not a blue: the lamp gas of the works, which stains. */
-const GAS_HEX = '#8d8a55';
+const GAS_HEX = PROP_HEX.lampGas;
 const FOAM_HEX = TILE_ACCENT_HEX.frost!;
 const LABEL_REACH_PX = 190;
 
@@ -183,8 +183,8 @@ function drawGas(ctx: CanvasRenderingContext2D, m: ActiveRoomMachine, clock: num
   for (let i = 0; i < 22; i++) {
     const a = hashUnitFloat(41, i) * Math.PI * 2 + clock * (i % 2 ? 0.05 : -0.04);
     const far = Math.sqrt(hashUnitFloat(42, i)) * radiusPx * 0.86 * share;
-    ctx.globalAlpha = 0.72 * share * leaving;
-    drawSmokePuff(ctx, at.x + Math.cos(a) * far, at.y + Math.sin(a) * far * 0.86, 52 + hashUnitFloat(43, i) * 40, GAS_HEX, i);
+    ctx.globalAlpha = 0.85 * share * leaving;
+    drawSmokePuff(ctx, at.x + Math.cos(a) * far, at.y + Math.sin(a) * far * 0.86, 52 + hashUnitFloat(43, i) * 40, GAS_HEX, i, 1);
   }
   ctx.restore();
 }

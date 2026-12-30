@@ -20,7 +20,7 @@ Orden de construcción. El diseño está en [docs/design](design/); el estado, e
 | T | **Una guerra que se pudre** | Plan de terror militar, entregas A a G de [DIRECCION](design/DIRECCION.md) | Hecha (#168 a #175), pendiente de que el dueño la juegue |
 | 12a | **Tres se viste, su oficio deja huella y su arma recuerda** | [Contrato](design/ENTREGA_1_TRES.md): ropa por capas, 32 armas con piezas, cinco herramientas que se quedan en la sala | Un revisor sin contexto compara las capturas con el contrato, y cargan las apariencias guardadas |
 | 12b | **Enemigos, jefes y combate** | [Contrato](design/ENTREGA_2_COMBATE.md): jefes que se rompen por piezas, heridas que cambian cómo pelean, cinco enemigos con regla propia y remate | Igual: capturas contra contrato |
-| 12c | **Salas** | Incluye que la ruta cambie por dónde pasas: La línea cruza más vanguardia; La orilla, más puertos y casas; El umbral, más lugar namar e infección | Con la misma semilla, dos rutas dan salas distintas en los actos 2 a 5 |
+| 12c | **Salas** | [Contrato](design/ENTREGA_3_SALAS.md): doce salas de ruta, cinco máquinas, puertas que avisan, cinco rastros y la ruta en el material y la planta de cada sala | Con la misma semilla, dos rutas dan salas distintas en los actos 2 a 5 |
 | 12d | **Cinco finales y epílogo** | [RUTAS](design/RUTAS.md); leen la ruta, los aliados y los hechos `inter.*` | Una prueba recorre todas las rutas y ninguna se queda sin final |
 | 12e | **Amarra, menú, interfaz, sonido y rendimiento** | Contrato propio; absorbe la consolidación C4 | Sin empeorar ninguna medida |
 | 13 | Pulido | Dificultad, accesibilidad, táctil, cooperativo | Sin bajar de 60 FPS en la sala más cargada |
