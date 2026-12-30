@@ -3,6 +3,17 @@
 ## Retomar aquí
 
 - **Dirección vigente:** `docs/design/DIRECCION.md` (terror militar crudo). El dueño aprobó el plan entero el 30-12-2026. Entregas A a G, en orden.
+- **Hecho (`feat/enemigos-jefes-combate`): entrega 12b, enemigos, jefes y combate.** Contrato en `docs/design/ENTREGA_2_COMBATE.md`. Sigue la 12c, salas.
+  - **Los 16 jefes se rompen por piezas** (`data/bossParts.ts`, `systems/bossBreaking.ts`, `figures/bosses/`): tres piezas cada uno, se rompen por donde pega el golpe, quitan ataques, lo arrodillan y se quedan en el suelo.
+  - **Heridas** (`data/woundRules.ts`, `systems/wounds.ts`, `figures/woundOverlay.ts`): sin arma, sin piernas o sin cabeza, un enemigo pelea de otra manera. Todo herido se desangra a los 18 s, así ninguna sala se queda abierta.
+  - **Remate** con [F] a quien está de rodillas o en el suelo: devuelve munición.
+  - **Cinco enemigos con regla propia**, uno por acto (`data/oddRules.ts`, `data/oddEntities.ts`, `systems/enemyAI/oddArchetypesAI.ts`): Camillero, Vertido, Zurdo, Quieto y Comensal.
+  - Cooperativo: protocolo `1.8` (`core/net/woundNetCodec.ts`). Los guardados no cambian.
+- **En `main` (#177): entrega 12a, Tres, su equipo, los oficios y las armas.** Contrato en `docs/design/ENTREGA_1_TRES.md`.
+  - **Ropa por capas** (`data/heroKit.ts`, `core/heroKit.ts`): cabeza, espalda, hombros, pecho, piernas, cinturón, segundo color, camuflaje, marca y desgaste. Va en `appearance.kit`, opcional: un aspecto antiguo carga igual. Cuatro ganchos para guardar conjuntos (`core/outfits.ts`).
+  - **32 armas dibujadas de nuevo** (`figures/weaponArt*.ts`), con refuerzos de forja y una muesca cada 25 bajas. **Nueve piezas** que cambian cómo se juega (`systems/weapons/weaponMounts.ts`); sin piezas, los números aprobados no cambian.
+  - **Oficios** Zapa, Radio, Rastreo, Sanidad y Relojería, con nombres nuevos en sus 60 mejoras. [Q] deja una herramienta que sigue trabajando: parapeto, baliza, cepo, cal o carga (`systems/skills/tradeTools.ts`, `layers/tradeToolsLayer.ts`).
+  - Pantalla «Vestir a Tres» (`ui/CharacterCustomizer.tsx`, `ui/wardrobe/`). El humo ya no es un círculo (`layers/smokePuff.ts`).
 - **En `main` (#168 a #175), entregas A a G.** Los «Hecho, pendiente» de abajo ya están fusionados; falta que el dueño los juegue.
 - **En `main` (#168), pendiente de que el dueño lo juegue: entrega A, ninguna partida igual:**
   - Al volver a Amarra la mesa trae otra semilla; se puede cambiar o repetir a mano. Al morir en una región cambian las salas de esa región.
@@ -46,8 +57,9 @@
   - **Final del Acto 1 corregido (`fix/acto1-final-del-centinela`):** el Núcleo hace aparecer al Centinela de Hierro real (3 fases, barra de jefe, sin escuadra ni mini-jefe); los dos cierres despejan la zona, completan el Acto 1 y abren el Acto 2 y el regreso a Amarra; la placa ORDEN 9 se ve y se lee en su nodo; guardar y reanudar reinicia el combate limpio (`bastionCentinelaZone.ts`).
   - **En `main` (#150, #158, #159):** Actos 1–4 conectados completos (Bastión Quebrado, Crisol Profano, Ciudadela del Velo, Territorio de las Cenizas), combate visceral + audio 6 estados, Amarra viva + Cama 7 + 3 Rutas y co-op narrativo Acto 1 + C3.
 - **Flujo de trabajo:** [FLUJO](FLUJO.md). El dueño hace los playtests cuando quiere; no se le espera para fusionar.
-- **Siguiente:** 12a (personajes y personalización) y 12b (estilo por ruta) de [ROADMAP](ROADMAP.md); después C4 y los finales (12c).
+- **Siguiente:** 12b (enemigos, jefes y combate) de [ROADMAP](ROADMAP.md); después salas, finales y Amarra.
 - **Sin comprobar jugando:**
+  - La entrega 12a: si alguna pieza de arma o herramienta de oficio desequilibra, y las cinco herramientas en cooperativo con dos equipos.
   - La entrega G entera: dificultad de la huida y de las tres noches, sonidos nuevos y los interludios en cooperativo con dos equipos.
   - Dificultad de los jefes de mitad de acto, de la huida y del asedio, y la entrega E en cooperativo.
   - Dificultad de los actos 2 a 5 con Levantados, sonido de las voces juntas y la visita a Amarra en cooperativo.
@@ -56,7 +68,7 @@
   - PR 10 (Acto 5: El Trono del Fin): `tronoAct5`, Antesala con supervivientes, Orrem Dal, La Mesa dinámica, Ilyan Voss reactivo de 3 fases, turno del Primer Eco y las figuras pintadas finales.
   - Actos 1–4 en `main` en solitario y cooperativo (protocolo `1.4`), más medición de `?renderer=gpu` en la Radeon 780M (< 16,6 ms).
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 3 de 3 entregas (próxima consolidación: C4, antes de los finales).
+- **Contador de consolidación:** la consolidación C4 va dentro de 12e.
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 

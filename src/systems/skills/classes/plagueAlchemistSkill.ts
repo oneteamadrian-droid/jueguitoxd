@@ -2,6 +2,7 @@
  * Plague Alchemist [Q] Active Skill: Alambique Volátil.
  * Supports Apothecary, Blight, and Mutagen `active_mod` / `keystone` flags.
  */
+import { TRADE_HEX } from '../../../data/visualPalette';
 import {
   clampClassSkillTarget,
   emitClassAbilityUsed,
@@ -9,6 +10,7 @@ import {
   resolveAimTarget,
   type ClassSkillExecutor,
 } from './classSkillShared';
+import { plantTool } from '../tradeTools';
 
 export const executePlagueAlchemistSkill: ClassSkillExecutor = ({
   world,
@@ -39,8 +41,8 @@ export const executePlagueAlchemistSkill: ClassSkillExecutor = ({
   const dmg = Math.round(44 * elemScale);
 
   for (const pt of points) {
-    world.spawnShockwave(pt.x, pt.y, radius, '#84cc16', 0.34);
-    world.spawnParticles(pt.x, pt.y, '#a3e635', 18, 240, [2.4, 4.8]);
+    world.spawnShockwave(pt.x, pt.y, radius, TRADE_HEX.plague_alchemist, 0.34);
+    world.spawnParticles(pt.x, pt.y, TRADE_HEX.plague_alchemist, 18, 240, [2.4, 4.8]);
     pushClassZone(world, {
       kind: 'alchemist_cloud',
       ownerSlot: player.slot,
@@ -49,7 +51,7 @@ export const executePlagueAlchemistSkill: ClassSkillExecutor = ({
       radius,
       timer: 4.0,
       maxTimer: 4.0,
-      color: '#84cc16',
+      color: TRADE_HEX.plague_alchemist,
       secondaryColor: '#2ea893',
       damage: 14,
       flags: [...mods.flags],
@@ -81,5 +83,6 @@ export const executePlagueAlchemistSkill: ClassSkillExecutor = ({
     }
   }
 
+  plantTool(world, player, 'lime', center.x, center.y);
   emitClassAbilityUsed(world, center.x, center.y, 0);
 };

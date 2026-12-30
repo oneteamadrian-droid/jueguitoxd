@@ -29,7 +29,7 @@ Floor: L 6 (median of the room; the central landmark reaches L 33). Ink outline:
 
 | Character | Drawn by (`src/renderer/figures/`) | Hit radius | Body W×H | Mean L | p90 L |
 |---|---|---|---|---|---|
-| Hero | `heroFigure.ts`, `heroGear.ts` | 16 | 48×48 | 42 | 76 |
+| Hero | `heroFigure.ts`, `heroHeads.ts`, `heroBacks.ts`, `heroClothes.ts`, `heroGear.ts` | 16 | 48×48 | 42 | 76 |
 | Ilsa | `allyFigures.ts` | 14 | 33×42 | 40 | 69 |
 | Teo | `allyFigures.ts` | 14 | 29×39 | 37 | 68 |
 | Brun | `brunFigure.ts` | none | 41×36, crates included | 35 | 62 |
@@ -52,7 +52,7 @@ Floor: L 6 (median of the room; the central landmark reaches L 33). Ink outline:
 | Noise: rift_siphon | `noiseMachines.ts` | 18 | 43×39 | 23 | 42 |
 | Noise: volatile_husk | `noiseMachines.ts` | 17 | 35×35 | 21 | 40 |
 
-The hero row uses the default look and the Iron Vanguard class. Sizes include the light contour, weapons, crest and antenna, after the shared actor scale.
+The hero row uses the default look and the Zapa trade. Sizes include the light contour, weapons, trade gear and antenna, after the shared actor scale.
 
 ## 3. Value
 
@@ -83,7 +83,7 @@ Test: fill the body with one flat grey at real zoom. Its role must still be clea
 
 | Character | Base shape | One feature nobody else has | Never |
 |---|---|---|---|
-| Hero | Upright wedge, wide shoulders | Class crest above the helmet | Round or crouched outline |
+| Hero | Upright wedge, wide shoulders | The tool of the trade on the back, drawn last when seen from behind | Round or crouched outline |
 | Ilsa | Wide block | Shield as tall as she is, on the facing side | A blade |
 | Teo | Narrow and tilted, heavy pack | Antenna and satchel | A shield |
 | Brun | Low and broken: seated or leaning, one arm on the wound | The only human who is not standing | A raised weapon |

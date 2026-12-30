@@ -8,6 +8,7 @@ import { FEEL } from '../data/feel';
 import { AMMO_TABLE, getPickupCalibre } from '../data/ammoTable';
 import { addReserveAmmo, hasReserveRoom } from './ammo';
 import { ANTI_STATIC_CONFIG } from './enemyAI/antiStaticPressure';
+import { isOddHarmless } from './enemyAI/oddArchetypesAI';
 import { isEnemyPhasedIntangible, tryParryEnemyStrike } from './enemyAI/verbCounterplayHooks';
 import { getGoldMultiplierFromRelics } from './RelicSystem';
 import { onGoldPickupRelics } from './relicMobilityHooks';
@@ -47,12 +48,16 @@ function contactLabelForEnemy(e: EnemyEntity): string {
   if (e.archetype === 'chrono_bulwark') return 'Baluarte Crono';
   if (e.archetype === 'resonante_repetidor') return 'Repetidor';
   if (e.archetype === 'resonante_portavoz') return 'Portavoz';
+  if (e.archetype === 'vertido') return 'Vertido';
+  if (e.archetype === 'zurdo') return 'Zurdo';
+  if (e.archetype === 'quieto') return 'Quieto';
+  if (e.archetype === 'comensal') return 'Un Comensal';
   return 'Acechador de Hoja';
 }
 
 /** Bodies that touch without hurting: fading, intangible, or just arrived. */
 function isTouchHarmless(e: EnemyEntity): boolean {
-  return e.dying || isEchoWavering(e) || isTruceHeld(e) || isEnemySurrendered(e) || isWaitingDuelist(e) || isEnemyPhasedIntangible(e) || (e.isBoss && e.phaseTransitionTimer > 0) || (e.contactDamageGraceTimer ?? 0) > 0;
+  return e.dying || isEchoWavering(e) || isTruceHeld(e) || isEnemySurrendered(e) || isOddHarmless(e) || isWaitingDuelist(e) || isEnemyPhasedIntangible(e) || (e.isBoss && e.phaseTransitionTimer > 0) || (e.contactDamageGraceTimer ?? 0) > 0;
 }
 
 /** A body that runs into the squad ally. In the middle of a charge it costs double. */

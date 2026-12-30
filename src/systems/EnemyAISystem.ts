@@ -76,6 +76,8 @@ import { stepLampCutter, updateRoomLampsSystem } from './roomLamps';
 import { stepStalker, updateStalkSystem } from './stalkRoom';
 import { stepDuelist, updateDuelSystem } from './duelRoom';
 import { updateStoryRoomSystem } from './storyRoomSystem';
+import { stepOddArchetype } from './enemyAI/oddArchetypesAI';
+import { stepWounded, tickWounds } from './wounds';
 import { updateStoryBeats } from './story/storyBeatDriver';
 
 export { triggerEnemyFeint };
@@ -174,6 +176,9 @@ export function updateEnemyAISystem(
       if (e.dying) continue;
     }
 
+    tickWounds(world, e, dt);
+    if (e.dying) continue;
+
     // Decay rolling boss 1s burst damage window and embedded Stinger crystal stacks
     if (e.isBoss && e.bossRecentDamage > 0) {
       const decayRate = e.maxHp * (BOSS_BALANCE.dpsSoftThresholdRatio / BOSS_BALANCE.dpsWindowSec);
@@ -237,7 +242,9 @@ export function updateEnemyAISystem(
       stepLampCutter(world, e, dt, chillMult) ||
       stepStalker(world, e, dt, chillMult) ||
       stepDuelist(world, e) ||
-      stepLevantadoBehavior(world, e, player, dt, chillMult)
+      stepWounded(world, e, player, dt, chillMult) ||
+      stepLevantadoBehavior(world, e, player, dt, chillMult) ||
+      stepOddArchetype(world, e, player, dt, ambientOnly, chillMult)
     ) {
       // A Levantado of the truce hunts a soldier, a Mudo punishes a surrendering Orillero, a Marea cutter pulls the
       // lamp panel, a stalker prowls, or a duelist waits or drops his shield.

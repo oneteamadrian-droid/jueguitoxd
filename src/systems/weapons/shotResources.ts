@@ -8,6 +8,7 @@ import { AMMO_RULES, AMMO_TABLE, getWeaponCalibre } from '../../data/ammoTable';
 import { getActiveReloadState, getEmpoweredDamageMult, triggerActiveReloadPress } from '../activeReload';
 import { getPlayerAmmo, spendRound } from '../ammo';
 import { prepareShotWithRelics, type ShotRelicPlan } from '../relicCombatHooks';
+import { getMountDamageMult, getMountRecoilMult } from './weaponMounts';
 import { evaluateRangedShotCommitment, type CommittedShotModifiers } from './combatCommitmentAndParry';
 
 /** Shorter than its own interval, so a held trigger never piles the notice up in the callout queue. */
@@ -59,6 +60,7 @@ export function beginCommittedShot(
     player.relicShots = Math.max(0, player.relicShots - 1);
     return null;
   }
-  plan.damageMult *= commit.damageMult * getEmpoweredDamageMult(world, player);
+  plan.damageMult *= commit.damageMult * getEmpoweredDamageMult(world, player) * getMountDamageMult(player);
+  commit.recoilMult *= getMountRecoilMult(player);
   return { ...plan, commit };
 }

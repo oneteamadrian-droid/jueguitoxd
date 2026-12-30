@@ -18,6 +18,7 @@ import type {
 } from '../types';
 import { MultiplayerClient, type MultiplayerLobbyState } from '../../engine/MultiplayerClient';
 import { RemoteInput } from '../../engine/RemoteInput';
+import { sanitizeHeroKit } from '../heroKit';
 import { sanitizeSquadLoadoutSnapshot } from '../rpg/squadLoadout';
 import * as coopHost from './controllerCoopHost';
 import { sendCoopClientInput } from './coopClientInput';
@@ -176,10 +177,11 @@ export function handleGameStarted(
     .sort((a, b) => a.slot - b.slot)
     .map((pl) => {
       const loadout = pl.loadout ? sanitizeSquadLoadoutSnapshot(pl.loadout) : undefined;
+      const kit = sanitizeHeroKit(pl.loadout?.kit, pl.appearance);
       return {
         slot: pl.slot,
         name: (pl.name || `J${pl.slot + 1}`).slice(0, 16),
-        appearance: pl.appearance,
+        appearance: kit ? { ...pl.appearance, kit } : pl.appearance,
         ...(loadout ? { loadout } : {}),
       };
     });

@@ -9,6 +9,8 @@ import type { EnemyVerbRuntimeState, RuleEliteAffixId, TelegraphTier } from './e
 import type { EnemyFactionState } from './factionTypes';
 import type { EchoNameState } from './narrative/echoNameTypes';
 import type { BiomeId, EnemyArchetype } from './types';
+import type { OddRuntimeState } from './oddTypes';
+import type { EnemyWoundState } from './woundTypes';
 
 export type ActiveEliteAffixId = 'suppressor' | 'tether' | 'hunter' | 'overcharge_aura';
 
@@ -123,6 +125,11 @@ export interface EnemyEntity extends SpatialEntry, EnemyFactionState {
   telegraphAngle: number;
   telegraphDuration: number;
   hasAttackToken: boolean;
+  /** What it has lost in this fight: absent while it is whole. */
+  wounds?: EnemyWoundState;
+  /** State an odd enemy shows (`oddArchetypesAI.ts`): crust of a Vertido, stillness of a Quieto, anger of a Comensal. */
+  oddStage?: number;
+  odd?: OddRuntimeState;
   dying: boolean;
   deathTimer: number;
   maxDeathTimer: number;

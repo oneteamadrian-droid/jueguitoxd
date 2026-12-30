@@ -149,6 +149,11 @@ export const LEGACY_ATTACK_TELEGRAPH_MAP: Readonly<Record<EnemyArchetype, Legacy
   chrono_bulwark: { archetype: 'chrono_bulwark', defaultTier: 'T3', heavyTier: 'T3', shape: 'ring', defaultRangePx: 130, tell: 'floor' },
   resonante_repetidor: { archetype: 'resonante_repetidor', defaultTier: 'T3', heavyTier: 'T3', shape: 'circle', defaultRangePx: 125, tell: 'floor' },
   resonante_portavoz: { archetype: 'resonante_portavoz', defaultTier: 'T1', heavyTier: 'T1', shape: 'line', defaultRangePx: 190, tell: 'floor', lane: 'body' },
+  camillero: { archetype: 'camillero', defaultTier: 'T1', heavyTier: 'T1', shape: 'circle', defaultRangePx: 72, tell: 'body' },
+  vertido: { archetype: 'vertido', defaultTier: 'T2', heavyTier: 'T2', shape: 'circle', defaultRangePx: 96, tell: 'spawned' },
+  zurdo: { archetype: 'zurdo', defaultTier: 'T1', heavyTier: 'T1', shape: 'line', defaultRangePx: 420, tell: 'body', lane: 'shot' },
+  quieto: { archetype: 'quieto', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 140, tell: 'body', lane: 'body' },
+  comensal: { archetype: 'comensal', defaultTier: 'T1', heavyTier: 'T1', shape: 'arc', defaultRangePx: 88, tell: 'body' },
   boss: { archetype: 'boss', defaultTier: 'T1', heavyTier: 'T2', shape: 'line', defaultRangePx: 440, tell: 'floor', lane: 'body' },
 };
 

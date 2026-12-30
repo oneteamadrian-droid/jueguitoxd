@@ -31,6 +31,7 @@ import { recordCodexDiscovery } from '../codex';
 import { getCachedWorldSaveV2, recordWeaponMasteryKill, updateCachedWorldSaveV2 } from '../save/worldSaveStore';
 import type { EnemyEntity } from '../types';
 import type { World } from '../World';
+import { rememberFallen } from '../../systems/enemyAI/oddArchetypesAI';
 import { spawnBalancedEnemyGoldDrops } from './balanceScaling';
 
 /**
@@ -62,6 +63,7 @@ export function finalizeEnemyDeath(
     onVossDefeatedStartEchoTurn(world, enemy);
   }
   const echoNameId = getEchoNameId(enemy);
+  rememberFallen(world, enemy);
   enemy.hp = 0;
   enemy.dying = true;
   enemy.deathTimer = enemy.maxDeathTimer;
@@ -150,6 +152,10 @@ export function finalizeEnemyDeath(
   const ws = getCachedWorldSaveV2();
   const masteryRes = recordWeaponMasteryKill(ws, world.player.activeWeapon, enemy.isBoss);
   updateCachedWorldSaveV2(ws);
+  const killer = world.player;
+  const kills = killer.weaponKills ??= {};
+  // Yours are counted for life; the ones of a squadmate, since the run began.
+  kills[killer.activeWeapon] = killer.slot === world.localSlot ? masteryRes.kills : (kills[killer.activeWeapon] ?? 0) + 1;
   if (masteryRes.masteredNow) {
     world.spawnLocalFloatingText(world.player.x, world.player.y - 46, '★ MAESTRÍA DE ARMA DESBLOQUEADA', '#fde047', 'callout', 1.18);
   }

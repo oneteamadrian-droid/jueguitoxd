@@ -29,9 +29,11 @@ import {
   stepRemains,
   syncBeatingBodies,
   type CombatRemainsState,
-  type KillingBlow,
 } from './combatRemainsLayer';
 import { playerProjectileColor } from './drawUtils';
+import { killingBlowOn, throwLostPieces } from './lostPieces';
+import { bossBodyIdOf } from '../../systems/bossBreaking';
+import { drawSmokePuff } from './smokePuff';
 import type { DynamicLightsSnapshot } from '../rendererContract';
 
 export const MAX_SHELLS_HIGH = 120;
@@ -71,6 +73,8 @@ export interface CombatPhysicsDebrisState {
   readonly remains: CombatRemainsState;
   readonly seenMuzzles: (MuzzleFlashEffect | null)[]; seenMuzzleCursor: number;
   readonly seenShockwaves: (ShockwaveEffect | null)[]; seenShockwaveCursor: number;
+  /** What each enemy of the room had already lost in the last frame. */
+  readonly seenWounds: Map<number, number>;
   readonly seenDeadIds: Int32Array; seenDeadCursor: number;
   prevProjCount: number;
   readonly prevProjIds: Int32Array; readonly prevProjX: Float32Array; readonly prevProjY: Float32Array;
@@ -112,7 +116,7 @@ export function createCombatPhysicsDebrisState(): CombatPhysicsDebrisState {
     remains: createCombatRemainsState(),
     seenMuzzles: new Array<MuzzleFlashEffect | null>(SEEN_REF_CAP).fill(null), seenMuzzleCursor: 0,
     seenShockwaves: new Array<ShockwaveEffect | null>(SEEN_REF_CAP).fill(null), seenShockwaveCursor: 0,
-    seenDeadIds: new Int32Array(32), seenDeadCursor: 0, prevProjCount: 0,
+    seenWounds: new Map(), seenDeadIds: new Int32Array(32), seenDeadCursor: 0, prevProjCount: 0,
     prevProjIds: new Int32Array(TRACKED_PROJ_CAP), prevProjX: new Float32Array(TRACKED_PROJ_CAP),
     prevProjY: new Float32Array(TRACKED_PROJ_CAP), prevProjVx: new Float32Array(TRACKED_PROJ_CAP),
     prevProjVy: new Float32Array(TRACKED_PROJ_CAP), prevProjColor: new Array<string>(TRACKED_PROJ_CAP).fill('#fde047'),
@@ -133,7 +137,7 @@ export function resetCombatPhysicsDebrisState(state: CombatPhysicsDebrisState, n
   if (nextRoomKey) restoreRemains(state.remains, nextRoomKey);
   state.seenMuzzles.fill(null); state.seenMuzzleCursor = 0;
   state.seenShockwaves.fill(null); state.seenShockwaveCursor = 0;
-  state.seenDeadIds.fill(0); state.seenDeadCursor = 0; state.prevProjCount = 0;
+  state.seenWounds.clear(); state.seenDeadIds.fill(0); state.seenDeadCursor = 0; state.prevProjCount = 0;
 }
 
 export function spawnShellCasing(
@@ -176,7 +180,7 @@ export function spawnDebrisBurst(
 }
 
 export function spawnSmokePlumes(
-  state: CombatPhysicsDebrisState, x: number, y: number, count: number, tintColor: string, lowQuality: boolean,
+  state: CombatPhysicsDebrisState, x: number, y: number, count: number, tintColor: string, lowQuality: boolean, spread = 8,
 ): void {
   const cap = lowQuality ? MAX_SMOKE_LOW : MAX_SMOKE_HIGH;
   const n = lowQuality ? Math.max(1, Math.ceil(count * 0.45)) : count;
@@ -185,7 +189,7 @@ export function spawnSmokePlumes(
     state.smokeCursor = (state.smokeCursor + 1) % cap;
     const ang = nextDetFloat(state, 71 + i) * Math.PI * 2;
     const spd = 12 + nextDetFloat(state, 73 + i) * 32;
-    sm.active = true; sm.x = x + Math.cos(ang) * 8; sm.y = y + Math.sin(ang) * 8;
+    sm.active = true; sm.x = x + Math.cos(ang) * spread; sm.y = y + Math.sin(ang) * spread;
     sm.vx = Math.cos(ang) * spd; sm.vy = Math.sin(ang) * spd - 10;
     sm.radius = 10 + nextDetFloat(state, 79 + i) * 8; sm.maxRadius = 32 + nextDetFloat(state, 83 + i) * 26;
     sm.maxLife = 2.2 + nextDetFloat(state, 89 + i) * 0.6; sm.life = sm.maxLife; sm.tintColor = tintColor;
@@ -232,15 +236,6 @@ function findWallNormalIfNear(room: RoomLayout, x: number, y: number, vx: number
   return null;
 }
 
-/** How somebody died, from what is on screen: a blast that reaches the body, or the weapon in hand. */
-function killingBlowOn(world: World, x: number, y: number): KillingBlow {
-  if (world.slashes.some((s) => !s.hostile && Math.hypot(s.x - x, s.y - y) <= s.radius + 24)) return 'blade';
-  if (world.shockwaves.some((s) => Math.hypot(s.x - x, s.y - y) <= s.maxRadius)) return 'blast';
-  const impact = getWeaponImpact(world.getLocalPlayer().activeWeapon);
-  if (impact.family === 'melee') return 'blade';
-  return impact.ammoKind === 'explosive' ? 'blast' : impact.ammoKind === 'heavy' ? 'heavy' : 'light';
-}
-
 /** Observes live combat snapshots and advances 2.5D casings, debris, smoke & wall sparks (zero allocs). */
 export function stepCombatPhysicsDebris(
   state: CombatPhysicsDebrisState, world: World, lightsSnap: DynamicLightsSnapshot, dtSec: number, lowQuality: boolean,
@@ -276,13 +271,20 @@ export function stepCombatPhysicsDebris(
       state.seenShockwaves[state.seenShockwaveCursor] = sw;
       state.seenShockwaveCursor = (state.seenShockwaveCursor + 1) % SEEN_REF_CAP;
       spawnDebrisBurst(state, sw.x, sw.y, sw.maxRadius >= 110 ? 10 : 6, FIGURE_HEX.noiseSteelDark, FIGURE_HEX.noiseSteel, lowQuality);
-      spawnSmokePlumes(state, sw.x, sw.y, sw.maxRadius >= 110 ? 5 : 3, sw.color, lowQuality);
+      // The blast pushes its smoke outwards: what is in the middle stays in sight.
+      spawnSmokePlumes(state, sw.x, sw.y, sw.maxRadius >= 110 ? 5 : 3, sw.color, lowQuality, 14 + sw.maxRadius * 0.42);
     }
   }
   stepRemains(state.remains, dt, minX, minY, maxX, maxY);
   syncBeatingBodies(state.remains, world, lowQuality);
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
+    const lost = (e.wounds?.mask ?? 0) & ~(state.seenWounds.get(e.id) ?? 0);
+    if (lost) {
+      state.seenWounds.set(e.id, e.wounds?.mask ?? 0);
+      throwLostPieces(state.remains, e, lost, bossBodyIdOf(e), lowQuality);
+      if (e.isBoss) spawnDebrisBurst(state, e.x, e.y, 10, FIGURE_HEX.noiseSteelDark, FIGURE_HEX.noiseSteel, lowQuality);
+    }
     if (!e.dying) {
       if (e.hitFlashTimer > 0.072 && e.lastHitDirX !== undefined && e.lastHitDirY !== undefined) {
         stampBloodSpray(state.remains, e.x, e.y, e.lastHitDirX, e.lastHitDirY, 1, e.radius * 0.9, lowQuality);
@@ -294,7 +296,7 @@ export function stepCombatPhysicsDebris(
     if (!seen) {
       state.seenDeadIds[state.seenDeadCursor] = e.id;
       state.seenDeadCursor = (state.seenDeadCursor + 1) % state.seenDeadIds.length;
-      if (!e.risenAs && !isBodyBeating(state.remains, e.id)) stampFallenEnemyRemains(state.remains, e, e.lastHitDirX ?? 1, e.lastHitDirY ?? 0, lowQuality, killingBlowOn(world, e.x, e.y));
+      if (!e.risenAs && !isBodyBeating(state.remains, e.id)) stampFallenEnemyRemains(state.remains, e, e.lastHitDirX ?? 1, e.lastHitDirY ?? 0, lowQuality, killingBlowOn(world, e.x, e.y), e.isBoss ? 0 : e.wounds?.mask ?? 0);
       spawnDebrisBurst(state, e.x, e.y, e.isBoss ? 14 : 6, FIGURE_HEX.noiseSteelDark, FIGURE_HEX.noiseSteel, lowQuality);
       spawnSmokePlumes(state, e.x, e.y, e.isBoss ? 5 : 2, '#fb923c', lowQuality);
     }
@@ -459,13 +461,8 @@ export function drawCombatPhysicsAirborne(ctx: CanvasRenderingContext2D, state: 
     const lifeR = Math.max(0, sm.life / Math.max(0.1, sm.maxLife));
     const alpha = Math.min(maxSmokeA, Math.min(1, lifeR * 1.45) * Math.min(1, (1 - lifeR) * 6 + 0.25) * 0.44);
     if (alpha <= 0.01) continue;
-    ctx.globalAlpha = alpha; ctx.fillStyle = '#141923';
-    ctx.beginPath(); ctx.arc(sm.x, sm.y, sm.radius, 0, Math.PI * 2); ctx.fill();
-    if (lifeR > 0.25) {
-      ctx.strokeStyle = sm.tintColor; ctx.lineWidth = Math.max(1.5, sm.radius * 0.16);
-      ctx.globalAlpha = Math.min(maxSmokeA * 0.85, alpha * lifeR * 0.95);
-      ctx.beginPath(); ctx.arc(sm.x, sm.y, sm.radius * 0.84, 0, Math.PI * 2); ctx.stroke();
-    }
+    ctx.globalAlpha = alpha;
+    drawSmokePuff(ctx, sm.x, sm.y, sm.radius, sm.tintColor, i * 1.9);
   }
   ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
   for (let i = 0; i < MAX_WALL_SPARKS; i++) {

@@ -221,7 +221,7 @@ export function fireChargedWeapon(
       target.burnTimer = Math.max(target.burnTimer ?? 0, fullCharge ? 3.8 : 2.2);
       target.bleedTimer = Math.max(target.bleedTimer ?? 0, fullCharge ? 3.6 : 2.0);
     }
-    world.damageEnemy(target, shotDmg, dirX * (isBrimstone ? 170 : 280), dirY * (isBrimstone ? 170 : 280), true);
+    world.damageEnemy(target, shotDmg, dirX * (isBrimstone ? 170 : 280), dirY * (isBrimstone ? 170 : 280), true, { x: muzzleX, y: muzzleY, dirX, dirY, kind: 'shot' });
     triggerDirectHitRelics(world, player, target, shotDmg, dirX, dirY, bounces, plan.overcharged);
     world.spawnDirectionalParticles(target.x, target.y, dirX, dirY, avoidDangerHue(meta.color), 12, 280);
   }
@@ -332,7 +332,7 @@ export function fireContinuousBeamTick(world: World, player: PlayerEntity, meta:
   if (bestEnemy) {
     endX = bestEnemy.x;
     endY = bestEnemy.y;
-    world.damageEnemy(bestEnemy, tickDmg, dirX * 26, dirY * 26, true);
+    world.damageEnemy(bestEnemy, tickDmg, dirX * 26, dirY * 26, true, { x: muzzleX, y: muzzleY, dirX, dirY, kind: 'shot' });
   } else {
     tryHitStoryRoomTargetWithSegment(world, muzzleX, muzzleY, endX, endY, 9);
   }

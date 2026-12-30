@@ -10,11 +10,13 @@ import { ABILITY_MOD_MAP } from '../../data/rpgMasteries';
 import { cutCorpsesInMeleeArc } from '../corpseRising';
 import { tryHitStoryRoomTargetWithArc } from '../storyRoomSystem';
 import { breakOverchargeShieldOnCounter } from '../enemyAI/eliteActiveAffixes';
+import { loadRounds } from '../ammo';
 import { getRelicCount, spawnChainArc, spawnStatusZoneCapped } from '../RelicSystem';
 import { getExpandedRelicStats } from '../relicExpandedHooks';
 import { onClassSkillMeleeOrParry, onClassSkillPulseSynergy } from '../skills/skillCombatHooks';
 import { grantAggressiveVitalityTrickle, MP_ECONOMY_CONFIG, openStrictParryWindow } from './combatCommitmentAndParry';
 import { normalizeAngleDiff } from './weaponBallistics';
+import { hasBayonet, MOUNT_RULES } from './weaponMounts';
 
 /**
  * Active Character Ability [C]: PULSO DE RUPTURA (0 Maná, 10s CD)
@@ -168,12 +170,13 @@ export function executeMeleeSlash(world: World): boolean {
   if (player.hp <= 0 || player.meleeCooldownTimer > 0) return false;
 
   const bladeRank = world.rpgProfile.masteries.blade_melee?.rank ?? 0;
-  const range = Math.round(player.stats.meleeRange * (bladeRank >= 1 ? 1.1 : 1));
+  const bayonet = hasBayonet(player) ? MOUNT_RULES.bayonet : null;
+  const range = Math.round(player.stats.meleeRange * (bladeRank >= 1 ? 1.1 : 1) * (bayonet?.meleeRangeMult ?? 1));
   const arcHalf = (135 * Math.PI) / 360;
   const dirX = Math.cos(player.aimAngle);
   const dirY = Math.sin(player.aimAngle);
   const meleeMult = player.buildSnapshot?.meleeDamageMult ?? 1 + (player.rpgBonuses?.meleeDamagePct ?? 0);
-  const meleeDmg = Math.round(player.stats.meleeDamage * (1 + getExpandedRelicStats(player).meleeDamagePct) * meleeMult);
+  const meleeDmg = Math.round(player.stats.meleeDamage * (1 + getExpandedRelicStats(player).meleeDamagePct) * meleeMult * (bayonet?.meleeDamageMult ?? 1));
   const knockMult = 1 + (player.rpgBonuses?.knockbackPct ?? 0);
 
   player.meleeCooldownTimer = player.stats.meleeCooldown;
@@ -236,7 +239,7 @@ export function executeMeleeSlash(world: World): boolean {
         const nx = dist > 0.1 ? dx / dist : dirX;
         const ny = dist > 0.1 ? dy / dist : dirY;
         breakOverchargeShieldOnCounter(world, e);
-        const dmgRes = world.damageEnemy(e, meleeDmg, nx * FEEL.knockback.melee * knockMult, ny * FEEL.knockback.melee * knockMult, true);
+        const dmgRes = world.damageEnemy(e, meleeDmg, nx * FEEL.knockback.melee * knockMult, ny * FEEL.knockback.melee * knockMult, true, { x: player.x, y: player.y, dirX: nx, dirY: ny, kind: 'melee' });
         if (dmgRes.killed) finishers += 1;
         if (player.synergies.cryoRounds || getRelicCount(player, 'brittle_frost') > 0) {
           e.freezeTimer = Math.max(e.freezeTimer, 2.2);
@@ -272,6 +275,7 @@ export function executeMeleeSlash(world: World): boolean {
     onClassSkillMeleeOrParry(world, player, hits, 0);
     if (finishers > 0) {
       grantAggressiveVitalityTrickle(world, player, 'finisher');
+      if (bayonet) loadRounds(world, player, finishers * bayonet.roundsPerKill);
     }
   }
 

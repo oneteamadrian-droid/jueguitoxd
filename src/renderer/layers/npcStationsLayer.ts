@@ -1,6 +1,6 @@
 import { WEAPON_META_MAP, WEAPON_RARITY_META } from '../../core/config';
 import type { World } from '../../core/World';
-import { drawPedestalWeaponSprite } from '../weaponSprites';
+import { WEAPON_PICTURE, weaponPicture } from '../figures/weaponArt';
 import { compactActorY, compactAround } from '../atlas/compactActor';
 import { drawContactShadow, INK } from './drawUtils';
 import { drawCrosshairBrackets } from './sigilArt';
@@ -201,7 +201,9 @@ export function drawWeaponDrop(
 
   ctx.save();
   ctx.translate(0, -18 + bob);
-  drawPedestalWeaponSprite(ctx, drop.weaponId, cleared, pulseClock);
+  const picture = weaponPicture(drop.weaponId);
+  if (!cleared) ctx.globalAlpha = 0.65;
+  if (picture) ctx.drawImage(picture, -WEAPON_PICTURE.width / 2, -WEAPON_PICTURE.height / 2, WEAPON_PICTURE.width, WEAPON_PICTURE.height);
   ctx.restore();
 
   // Hide sealed weapon labels during active combat unless player walks up to the pedestal

@@ -1,7 +1,7 @@
 /**
  * Skill Tree Nodes for Classes 4 & 5:
  * - Plague Alchemist (Alquimista de Plaga): 3 branches × 4 nodes = 12 nodes
- * - Chrono Warden (Custodio del Nexo): 3 branches × 4 nodes = 12 nodes
+ * - Chrono Warden (Relojería): 3 branches × 4 nodes = 12 nodes
  * Re-exported unified with the 36 core class nodes from `src/data/skills.ts` (60 total).
  */
 import type { SkillNodeDef } from './skills';
@@ -17,9 +17,9 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 2,
     requires: [],
     kind: 'passive',
-    name: 'Bruma de Triaje',
+    name: 'Primeros auxilios',
     description:
-      'Tus zonas alquímicas otorgan +14% velocidad y +7 MP/s por rango a ti y aliados dentro, y acortan estados negativos.',
+      'Tus nubes otorgan +14% velocidad y +7 MP/s por rango a ti y aliados dentro, y acortan estados negativos.',
     synergyTags: ['[Q]', 'Co-op', 'MP'],
     modifiers: { moveSpeedPctPerRank: 0.04, manaRegenPerRank: 0.8 },
     flags: ['alchemist_ally_haste_zone'],
@@ -32,7 +32,7 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 2,
     requires: [],
     kind: 'passive',
-    name: 'Tónico Purificador',
+    name: 'Trago amargo',
     description:
       'Usar [Q] o [C] limpia Hielo/Veneno del escuadrón cercano y reduce el enfriamiento de [Q] 7% por rango.',
     synergyTags: ['[Q]', '[C]', 'Co-op'],
@@ -47,9 +47,9 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 1,
     requires: ['ala_triage_mist'],
     kind: 'active_mod',
-    name: 'Frasco de Panacea',
+    name: 'Venda y arriba',
     description:
-      'MOD [Q]: Alambique Volátil otorga 1 Escudo Alquímico a ti y aliados en el área y acelera reanimaciones +80%.',
+      'MOD [Q]: Bote de cal otorga 1 placa a ti y aliados en el área y acelera reanimaciones +80%.',
     synergyTags: ['MOD [Q]', 'Escudo', 'Co-op'],
     modifiers: { maxHpBonusPerRank: 1 },
     flags: ['q_alchemist_panacea'],
@@ -62,9 +62,9 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 1,
     requires: ['ala_panacea_flask', 'ala_purifying_tonic'],
     kind: 'keystone',
-    name: 'Elixir del Crisol',
+    name: 'Hospital de campaña',
     description:
-      'PIEDRA ANGULAR: Disparar o lanzar [C] dentro de tu nube alquímica imbuye toxina corrosiva al equipo y devuelve 12% del CD de [Q].',
+      'MAESTRÍA: Disparar o lanzar [C] dentro de tu nube imbuye toxina corrosiva al equipo y devuelve 12% del CD de [Q].',
     synergyTags: ['KEYSTONE', '[Q]+[C]', 'Co-op'],
     modifiers: { elementalPotencyPctPerRank: 0.12 },
     flags: ['keystone_crucible_elixir'],
@@ -79,7 +79,7 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 2,
     requires: [],
     kind: 'passive',
-    name: 'Contagio Virulento',
+    name: 'Contagio',
     description:
       'Abatir enemigos envenenados detona un charco ácido (120 px) que infecta a enemigos cercanos (+10% potencia elemental/rango).',
     synergyTags: ['Veneno', 'Baja', 'AoE'],
@@ -94,7 +94,7 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 2,
     requires: [],
     kind: 'passive',
-    name: 'Erosión Corrosiva',
+    name: 'Come chapa',
     description:
       'Tus impactos sobre enemigos envenenados aplican Fractura (+20% daño recibido) y perforan escudos 2× más rápido.',
     synergyTags: ['Veneno', 'Fractura', 'Escudos'],
@@ -109,9 +109,9 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 1,
     requires: ['alb_virulent_spread'],
     kind: 'active_mod',
-    name: 'Caldero Epidémico',
+    name: 'Tres botes',
     description:
-      'MOD [Q]: Alambique Volátil arroja 3 frascos en abanico que saturan el suelo con charcos corrosivos duraderos.',
+      'MOD [Q]: Bote de cal arroja 3 frascos en abanico que saturan el suelo con charcos corrosivos duraderos.',
     synergyTags: ['MOD [Q]', 'Veneno', 'Zona'],
     modifiers: {},
     flags: ['q_alchemist_triple_flask'],
@@ -124,9 +124,9 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 1,
     requires: ['alb_plague_cauldron', 'alb_acid_erosion'],
     kind: 'keystone',
-    name: 'Pandemia Catalítica',
+    name: 'Fosa común',
     description:
-      'PIEDRA ANGULAR: Golpear enemigos con Veneno + Fractura provoca Ruptura Corrosiva (explosión ácida de 145 px con CD interno 0.5 s).',
+      'MAESTRÍA: Golpear enemigos con Veneno + Fractura provoca una rotura ácida (explosión ácida de 145 px con CD interno 0.5 s).',
     synergyTags: ['KEYSTONE', 'Veneno+Fractura', 'Reacción'],
     modifiers: { elementalPotencyPctPerRank: 0.14 },
     flags: ['keystone_catalytic_pandemic'],
@@ -141,7 +141,7 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 2,
     requires: [],
     kind: 'passive',
-    name: 'Vial de Fuga',
+    name: 'Bote al suelo',
     description:
       'Hacer Dash suelta un frasco volátil atrás que envenena y estalla en 95 px, y reduce CD de dash 7% por rango.',
     synergyTags: ['Dash', 'Veneno', 'Explosivo'],
@@ -156,7 +156,7 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 2,
     requires: [],
     kind: 'passive',
-    name: 'Maestría Catalítica',
+    name: 'Buena mano',
     description:
       'Tus reacciones elementales ganan +16% potencia y radio por rango, y restauran +10 MP al detonar.',
     synergyTags: ['Reacción', 'Elemental', 'MP'],
@@ -171,9 +171,9 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 1,
     requires: ['alm_volatile_dash'],
     kind: 'active_mod',
-    name: 'Catalizador Triple',
+    name: 'Todo junto',
     description:
-      'MOD [Q]: Alambique Volátil detona inmediatamente Quemadura, Escarcha y Veneno en su radio como reacción química masiva.',
+      'MOD [Q]: Bote de cal detona inmediatamente Quemadura, Escarcha y Veneno en su radio como reacción química masiva.',
     synergyTags: ['MOD [Q]', 'Reacción', 'Co-op'],
     modifiers: {},
     flags: ['q_alchemist_detonate_all'],
@@ -186,15 +186,15 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 1,
     requires: ['alm_chain_vial', 'alm_catalyst_mastery'],
     kind: 'keystone',
-    name: 'Piedra Filosofal',
+    name: 'Oro entre los restos',
     description:
-      'PIEDRA ANGULAR: Cada reacción elemental transmuta +3 AU (máx. 18/sala) y libera 4 dardos alquímicos guiados.',
+      'MAESTRÍA: Cada reacción elemental deja +3 AU (máx. 18/sala) y libera 4 clavos guiados.',
     synergyTags: ['KEYSTONE', 'Reacción', 'Economía'],
     modifiers: { goldBonusPctPerRank: 0.12 },
     flags: ['keystone_philosopher_stone'],
   },
 
-  // ======================== CUSTODIO DEL NEXO ========================
+  // ======================== RELOJERÍA (chrono_warden) ========================
   // Rama 1: Cronomante
   {
     id: 'cs_time_dilation',
@@ -204,7 +204,7 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 2,
     requires: [],
     kind: 'passive',
-    name: 'Dilatación Letal',
+    name: 'Tarde siempre',
     description:
       'Enemigos ralentizados o marcados por tus habilidades reciben +12% daño extra por rango y sus ataques se retrasan.',
     synergyTags: ['[Q]', 'Control', 'Marca'],
@@ -219,9 +219,9 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 2,
     requires: [],
     kind: 'passive',
-    name: 'Reflejo Invertido',
+    name: 'Medio segundo antes',
     description:
-      'Hacer Dash cerca de enemigos o proyectiles activa Hiper-Reflejo (1.1 s) y recupera +14 MP (+7% CD dash/rango).',
+      'Hacer Dash cerca de enemigos o proyectiles activa reflejo rápido (1.1 s) y recupera +14 MP (+7% CD dash/rango).',
     synergyTags: ['Dash', 'Crítico', 'MP'],
     modifiers: { dashCdPctPerRank: 0.07, critChancePerRank: 0.04 },
     flags: ['chrono_dash_reflex'],
@@ -234,9 +234,9 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 1,
     requires: ['cs_time_dilation'],
     kind: 'active_mod',
-    name: 'Paradoja Cinética',
+    name: 'Balas paradas',
     description:
-      'MOD [Q]: Cúpula de Éxtasis borra balas enemigas dentro y convierte hasta 6 en esquirlas cronales teledirigidas.',
+      'MOD [Q]: Parada borra balas enemigas dentro y convierte hasta 6 en agujas guiadas.',
     synergyTags: ['MOD [Q]', 'Parry', 'Proyectiles'],
     modifiers: {},
     flags: ['q_chrono_bullet_convert'],
@@ -249,9 +249,9 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 1,
     requires: ['cs_bullet_freeze', 'cs_rewind_reflex'],
     kind: 'keystone',
-    name: 'Colapso Cronal',
+    name: 'Fin de la cuerda',
     description:
-      'PIEDRA ANGULAR: Al expirar [Q] o activar [C], la Cúpula implota atrayendo enemigos y detonando daño sísmico cronal.',
+      'MAESTRÍA: Al expirar [Q] o activar [C], el cercado implota atrayendo enemigos y detonando daño en área.',
     synergyTags: ['KEYSTONE', '[Q]+[C]', 'Gravedad'],
     modifiers: { classSkillCdPctPerRank: 0.1 },
     flags: ['keystone_chronal_collapse'],
@@ -266,7 +266,7 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 2,
     requires: [],
     kind: 'passive',
-    name: 'Geometría de Rebote',
+    name: 'Segundo rebote',
     description:
       'Ganas +1 rebote (Rango 1) y +1 perforación (Rango 2) en tus disparos; cada impacto devuelve +4 MP.',
     synergyTags: ['Rebote', 'Perforación', 'Armas'],
@@ -281,9 +281,9 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 2,
     requires: [],
     kind: 'passive',
-    name: 'Discos Orbitales',
+    name: 'Tres ruedas',
     description:
-      'Lanzar [Q] invoca 3 discos cronales que orbitan a tu alrededor dañando y marcando enemigos durante 5 s.',
+      'Lanzar [Q] suelta 3 ruedas dentadas que orbitan a tu alrededor dañando y marcando enemigos durante 5 s.',
     synergyTags: ['[Q]', 'Órbita', 'Melee'],
     modifiers: { fireRatePctPerRank: 0.05 },
     flags: ['chrono_orbital_blades'],
@@ -296,9 +296,9 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 1,
     requires: ['co_ricochet_geometry'],
     kind: 'active_mod',
-    name: 'Espiral del Nexo',
+    name: 'Ida y vuelta',
     description:
-      'MOD [Q]: Cúpula de Éxtasis libera 4 chakrams temporales que perforan, rebotan y regresan hacia ti.',
+      'MOD [Q]: Parada libera 4 ruedas dentadas que perforan, rebotan y regresan hacia ti.',
     synergyTags: ['MOD [Q]', 'Bumerán', 'Rebote'],
     modifiers: {},
     flags: ['q_chrono_chakram_fan'],
@@ -311,9 +311,9 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 1,
     requires: ['co_rift_boomerang', 'co_orbital_blades'],
     kind: 'keystone',
-    name: 'Órbita Perpetua',
+    name: 'Volante',
     description:
-      'PIEDRA ANGULAR: Cada 5 impactos de proyectil/disco libera una descarga radial de rayos cronales y reduce CD de [Q] 1.2 s.',
+      'MAESTRÍA: Cada 5 impactos de proyectil/disco libera una descarga radial de esquirlas y reduce CD de [Q] 1.2 s.',
     synergyTags: ['KEYSTONE', 'Órbita', 'Cadena'],
     modifiers: { fireRatePctPerRank: 0.08 },
     flags: ['keystone_perpetual_orbit'],
@@ -328,9 +328,9 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 2,
     requires: [],
     kind: 'passive',
-    name: 'Anclas de Grieta',
+    name: 'Bien clavado',
     description:
-      'Tus torretas e invocaciones ganan +15% cadencia y duración por rango, y aplican Marca a objetivos.',
+      'Tus torretas e máquinas ganan +15% cadencia y duración por rango, y aplican Marca a objetivos.',
     synergyTags: ['Invocación', 'Torretas', 'Marca'],
     modifiers: { turretFireRatePctPerRank: 0.15, turretLifePctPerRank: 0.16 },
     flags: ['chrono_summon_mark'],
@@ -343,7 +343,7 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 2,
     requires: [],
     kind: 'passive',
-    name: 'Flujo Acelerado',
+    name: 'A paso ligero',
     description:
       '[Q] otorga +16% velocidad y +15% cadencia a ti y aliados dentro; reduce CD de [C] 8% por rango.',
     synergyTags: ['[Q]', '[C]', 'Co-op'],
@@ -358,9 +358,9 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 1,
     requires: ['cr_rift_anchors'],
     kind: 'active_mod',
-    name: 'Anomalía Gemela',
+    name: 'Tres agujas',
     description:
-      'MOD [Q]: Cúpula de Éxtasis dispara 3 pulsos de grieta teledirigidos hacia el enemigo con mayor HP de la sala.',
+      'MOD [Q]: Parada dispara 3 agujas guiadas hacia el enemigo con mayor HP de la sala.',
     synergyTags: ['MOD [Q]', 'Jefes', 'Grieta'],
     modifiers: {},
     flags: ['q_chrono_rift_pulses'],
@@ -373,9 +373,9 @@ export const EXTRA_CLASS_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 1,
     requires: ['cr_twin_rift', 'cr_team_haste'],
     kind: 'keystone',
-    name: 'Convergencia del Nexo',
+    name: 'Todos a la hora',
     description:
-      'PIEDRA ANGULAR: Mientras [Q] está activo, cualquier [C] o [Q] del equipo hace eco en la Cúpula con pulso expansivo.',
+      'MAESTRÍA: Mientras [Q] está activo, cualquier [C] o [Q] del equipo hace eco en el cercado con pulso expansivo.',
     synergyTags: ['KEYSTONE', '[Q]+[C]', 'Co-op'],
     modifiers: { elementalPotencyPctPerRank: 0.12 },
     flags: ['keystone_nexus_convergence'],

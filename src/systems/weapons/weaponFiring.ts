@@ -7,6 +7,7 @@ import {
   grantZoneNetworkPierceSinceId,
 } from '../synergyDeployableNetwork';
 import { dispatchWeaponFire } from './weaponDispatchRegistry';
+import { getMountFireStats } from './weaponMounts';
 import { getWeaponCooldown, setWeaponCooldown } from './weaponStats';
 import { getDecisionHeatBuildMult, getDecisionWeaponModulatorStats } from '../decisionNodeEffects';
 
@@ -23,6 +24,7 @@ export function handlePrimaryWeaponFire(world: World, snap: InputSnapshot): void
   const dirY = Math.sin(player.aimAngle);
   const muzzleX = player.x + dirX * (player.radius + 9);
   const muzzleY = player.y + dirY * (player.radius + 9);
+  const mounts = getMountFireStats(player);
   const modStats = getDecisionWeaponModulatorStats(world, player.slot);
   const bounces = player.synergies.ricochet + getExtraBouncesFromRelics(player) + modStats.extraBounce;
   const networkPierce = weaponId === 'sniper' ? getZoneDeployableNetworkPierceBonus(world, player) : 0;
@@ -46,20 +48,23 @@ export function handlePrimaryWeaponFire(world: World, snap: InputSnapshot): void
   if (weaponId !== 'sniper') {
     grantZoneNetworkPierceSinceId(world, player, nextIdBefore);
   }
-  if (modStats.rangeMult < 1) {
+  const rangeMult = modStats.rangeMult * mounts.shotLifeMult;
+  if (rangeMult < 1) {
     world.projectiles.forEachActive((proj) => {
       if (proj.owner === 'player' && proj.id >= nextIdBefore) {
-        proj.maxLife = +(proj.maxLife * modStats.rangeMult).toFixed(3);
+        proj.maxLife = +(proj.maxLife * rangeMult).toFixed(3);
       }
     });
   }
-  if (modStats.fireCooldownMult !== 1) {
+  const cooldownMult = modStats.fireCooldownMult * mounts.cooldownMult;
+  if (cooldownMult !== 1) {
     const cdNow = getWeaponCooldown(player, weaponId);
-    if (cdNow > 0) setWeaponCooldown(player, weaponId, +(cdNow * modStats.fireCooldownMult).toFixed(3));
+    if (cdNow > 0) setWeaponCooldown(player, weaponId, +(cdNow * cooldownMult).toFixed(3));
   }
-  const heatMult = getDecisionHeatBuildMult(world, player.slot);
+  const heatMult = getDecisionHeatBuildMult(world, player.slot) * mounts.heatMult;
   if (heatMult !== 1 && (player.triggerHeat ?? 0) > heatBefore) {
     const delta = (player.triggerHeat ?? 0) - heatBefore;
     player.triggerHeat = Math.min(1, +(heatBefore + delta * heatMult).toFixed(4));
   }
+  if (mounts.freesStep) player.commitmentSlowTimer = 0;
 }

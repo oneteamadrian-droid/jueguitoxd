@@ -1,6 +1,7 @@
 import type { BossArchetypeId, BossPhase } from '../../data/bosses';
 import type { RpgClassId } from '../../data/classes';
 import type { EliteAffixId, RoomMutatorId } from '../../data/encounters';
+import type { HeroKit } from '../../data/heroKit';
 import type { LevantadoInfection } from '../../data/infection';
 import type { EquipmentInstance, EquipmentSlot } from '../../data/equipment';
 import type { RelicId } from '../../data/relics';
@@ -25,6 +26,7 @@ import type { NetNarrativeSnapshot } from './narrativeNetSync';
 import type { NamePlate } from '../narrative/echoNameTypes';
 import type { NetRisingCorpse } from '../factionTypes';
 import type { NetMareaRankState } from './mareaRankNetCodec';
+import type { NetWoundState } from './woundNetCodec';
 import type { NetWorldRegionSnapshot } from '../worldRegion/worldRegionTypes';
 import type { CoopBossNetPayload } from '../../engine/net/coopBossCodec';
 import type {
@@ -78,6 +80,8 @@ export interface SquadLoadoutSnapshot {
   unlockedSkills: Record<string, number>;
   equippedGear: Partial<Record<EquipmentSlot, string>>;
   equippedItems: EquipmentInstance[];
+  /** Clothes and weapon parts: the lobby server only knows the five original choices of a look. */
+  kit?: HeroKit;
 }
 
 /** A seat in the squad roster (one per connected player). */
@@ -150,7 +154,8 @@ export type CombatPresentationFxType =
   | 'name_plate'
   | 'corpse_cut'
   | 'levantado_rise'
-  | 'levantado_fall';
+  | 'levantado_fall'
+  | 'boss_piece' | 'body_wound' | 'odd_cue';
 
 export interface CombatPresentationFx
   extends Pick<NetFxEvent, 'archetype' | 'isElite' | 'kind' | 'radius' | 'value' | 'amount'> {
@@ -308,6 +313,8 @@ export interface NetWorldSnapshot {
     activeWeapon: WeaponId;
     unlockedWeapons: WeaponId[];
     weaponLevels: Record<WeaponId, number>;
+    /** Only whole notches, so that it changes seldom. */
+    weaponKills?: Partial<Record<WeaponId, number>>;
     weaponCooldowns?: Partial<Record<WeaponId, number>>;
     appearance: CharacterAppearance;
     walkDistance: number;
@@ -380,6 +387,7 @@ export interface NetWorldSnapshot {
     risenFromCorpseId?: number;
     infection?: LevantadoInfection;
     marea?: NetMareaRankState;
+    wounds?: NetWoundState;
   }>;
   projectiles: Array<{
     id: number;

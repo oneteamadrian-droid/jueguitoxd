@@ -1,12 +1,14 @@
 /**
- * Iron Vanguard [Q] Active Skill: Égida Sísmica.
+ * Iron Vanguard [Q] Active Skill: a blow on the ground, and a parapet.
  * Supports Bastion, Breaker, and Siege `active_mod` / `keystone` flags.
  */
+import { TRADE_HEX } from '../../../data/visualPalette';
 import {
   clampClassSkillTarget,
   emitClassAbilityUsed,
   type ClassSkillExecutor,
 } from './classSkillShared';
+import { plantTool, TOOL_RULES } from '../tradeTools';
 
 export const executeIronVanguardSkill: ClassSkillExecutor = ({
   world,
@@ -18,8 +20,8 @@ export const executeIronVanguardSkill: ClassSkillExecutor = ({
   const dmg = Math.round(44 * (1 + mods.meleeDamagePct));
   player.aegisReflectTimer = mods.flags.has('q_vanguard_reflect') ? 0.75 : 0.45;
   player.classShieldCharges = Math.min(2, (player.classShieldCharges ?? 0) + 1);
-  world.spawnShockwave(player.x, player.y, radius, '#f59e0b', 0.36);
-  world.spawnParticles(player.x, player.y, '#fbbf24', 22, 300, [2.4, 5.2]);
+  world.spawnShockwave(player.x, player.y, radius, TRADE_HEX.iron_vanguard, 0.36);
+  world.spawnParticles(player.x, player.y, TRADE_HEX.iron_vanguard, 22, 300, [2.4, 5.2]);
 
   for (const e of world.enemies) {
     if (e.dying) continue;
@@ -83,7 +85,7 @@ export const executeIronVanguardSkill: ClassSkillExecutor = ({
         fireCooldown: 0.25,
         fireInterval: Math.max(0.28, 0.52 / (1 + mods.turretFireRatePct)),
         damage: 24,
-        color: '#f59e0b',
+        color: TRADE_HEX.iron_vanguard,
       });
     }
   }
@@ -117,5 +119,8 @@ export const executeIronVanguardSkill: ClassSkillExecutor = ({
     }
   }
 
+  const { ahead } = TOOL_RULES.parapet;
+  const front = clampClassSkillTarget(world, player.x + Math.cos(player.aimAngle) * ahead, player.y + Math.sin(player.aimAngle) * ahead);
+  plantTool(world, player, 'parapet', front.x, front.y, player.aimAngle);
   emitClassAbilityUsed(world, player.x, player.y, 1);
 };

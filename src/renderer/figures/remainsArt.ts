@@ -4,9 +4,14 @@
  * Reduced violence uses the `clean` body: same place, same uniform, nothing open.
  */
 import { BLOOD_DARK_HEX, BLOOD_DEEP_HEX, BLOOD_MID_HEX, FIGURE_HEX } from '../../data/visualPalette';
+import type { EnemyArchetype, EnemyEntity } from '../../core/types';
+import type { BossBodyId } from '../../data/bossParts';
 import { hashVisual32 } from '../depth/depth25DMetrics';
+import { BOSS_PIECE_BOX, paintBossPiece } from './bosses/bossPieces';
+import { bossPen } from './bosses/bossRig';
 import { mixHex } from './figureColor';
 import { getGrainPattern } from './figureGrain';
+import { Pen } from './figureKit';
 
 /** `clean` is the only one without a wound. `torn` is two halves; `husk` is a machine or an empty uniform. */
 export const BODY_CUTS = ['clean', 'shot', 'back', 'arm', 'leg', 'head', 'open', 'torn', 'husk', 'wounded', 'bandaged'] as const;
@@ -413,6 +418,18 @@ function bake(key: string, box: number, paint: (g: Ctx, r: Rand) => void, seed: 
   return sprite;
 }
 
+/** Which uniform an enemy leaves on the floor. */
+export function remainsClothOf(archetype: EnemyArchetype | undefined, faction?: EnemyEntity['faction']): RemainsCloth {
+  switch (archetype) {
+    case 'mortar': case 'censor': case 'bulwark': case 'aegis_warden': case 'cinder_mortar': case 'vertido': return 'foundry';
+    case 'blinker': case 'arc_weaver': case 'chrono_bulwark': case 'rift_weaver': case 'zurdo': return 'citadel';
+    case 'harrier': case 'phase_stalker': case 'null_sentinel': case 'volatile_husk': case 'quieto': return 'noise';
+    case 'comensal': return 'pact';
+    case 'camillero': return 'sahri';
+    default: return faction === 'levantado' ? 'pact' : 'sahri';
+  }
+}
+
 export function getBodySprite(cloth: RemainsCloth, cut: BodyCut): RemainsSprite | null {
   const seed = 11 + BODY_CUTS.indexOf(cut) * 7;
   return bake(`body|${cloth}|${cut}`, BODY_BOX, (g, r) => paintBody(g, cloth, cut, r), seed, true);
@@ -421,6 +438,14 @@ export function getBodySprite(cloth: RemainsCloth, cut: BodyCut): RemainsSprite 
 export function getPieceSprite(cloth: RemainsCloth, kind: PieceKind): RemainsSprite | null {
   const seed = 97 + PIECE_KINDS.indexOf(kind) * 5;
   return bake(`piece|${cloth}|${kind}`, PIECE_BOX, (g, r) => paintPiece(g, cloth, kind, r), seed, true);
+}
+
+/** Piece `index` of a boss, painted like the boss it came from. */
+export function getBossPieceSprite(boss: BossBodyId, index: number): RemainsSprite | null {
+  return bake(`boss|${boss}|${index}`, BOSS_PIECE_BOX, (g) => {
+    const pen = new Pen(g, bossPen(FIGURE_HEX.noiseSteel));
+    pen.figure(() => paintBossPiece(pen, boss, index));
+  }, 401 + index, true);
 }
 
 export function getBloodSprite(shape: number): RemainsSprite | null {

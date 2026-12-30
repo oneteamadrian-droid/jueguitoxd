@@ -79,7 +79,7 @@ export interface SkillNodeDef {
 }
 
 const STALKER_SKILL_NODES: readonly SkillNodeDef[] = [
-  // ======================== ACECHADOR DEL ABISMO ========================
+  // ======================== RASTREO (abyss_stalker) ========================
   // Rama 1: Sombra
   {
     id: 'ss_phantom_step',
@@ -89,9 +89,9 @@ const STALKER_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 2,
     requires: [],
     kind: 'passive',
-    name: 'Estela Cortante',
+    name: 'Navaja al pasar',
     description:
-      'Al hacer Dash dejas un eco cortante (85 px) que daña y aplica Sangrado; reduce el CD de Dash 8% por rango.',
+      'Al hacer Dash dejas un tajo (85 px) que daña y aplica Sangrado; reduce el CD de Dash 8% por rango.',
     synergyTags: ['Dash', 'Sangrado', 'Movilidad'],
     modifiers: { dashCdPctPerRank: 0.08, moveSpeedPctPerRank: 0.04 },
     flags: ['stalker_dash_echo'],
@@ -104,7 +104,7 @@ const STALKER_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 2,
     requires: [],
     kind: 'passive',
-    name: 'Impulso de Emboscada',
+    name: 'Por la espalda',
     description:
       'Los críticos tras Dash o [Q] restauran +12 MP y otorgan +9% cadencia y probabilidad crítica por rango.',
     synergyTags: ['Dash', 'Crítico', 'MP'],
@@ -119,9 +119,9 @@ const STALKER_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 1,
     requires: ['ss_phantom_step'],
     kind: 'active_mod',
-    name: 'Eco Incesante',
+    name: 'Otra vez',
     description:
-      'MOD [Q]: Si Paso de Cuchilla elimina un enemigo o corta a un objetivo marcado, recupera 45% de su CD y resetea tu Dash.',
+      'MOD [Q]: Si Paso corto elimina un enemigo o corta a un objetivo marcado, recupera 45% de su CD y resetea tu Dash.',
     synergyTags: ['MOD [Q]', 'Dash', 'Baja'],
     modifiers: {},
     flags: ['q_stalker_reset_blade'],
@@ -134,9 +134,9 @@ const STALKER_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 1,
     requires: ['ss_reset_blade', 'ss_flank_momentum'],
     kind: 'keystone',
-    name: 'Cadena de Ecos',
+    name: 'Tajo sobre tajo',
     description:
-      'PIEDRA ANGULAR: Encadenar Dash -> Crítico -> [Q] o [C] invoca un doble eco de cuchillas hacia todos los enemigos marcados cercanos.',
+      'MAESTRÍA: Encadenar Dash -> Crítico -> [Q] o [C] suelta un doble tajo hacia todos los enemigos marcados cercanos.',
     synergyTags: ['KEYSTONE', 'Dash+[Q]', 'Ecos'],
     modifiers: { critChancePerRank: 0.08 },
     flags: ['keystone_echo_chain'],
@@ -151,7 +151,7 @@ const STALKER_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 2,
     requires: [],
     kind: 'passive',
-    name: 'Mira Perforante',
+    name: 'Bala dura',
     description:
       'Ganas +1 perforación en disparos; tus ataques contra objetivos marcados ganan +12% daño crítico por rango.',
     synergyTags: ['Marca', 'Perforación', 'Crítico'],
@@ -166,7 +166,7 @@ const STALKER_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 2,
     requires: [],
     kind: 'passive',
-    name: 'Ojo de Verdugo',
+    name: 'Aguantar el aire',
     description:
       'Armas de carga aceleran +16% por rango; tus críticos marcan automáticamente al objetivo (+5% prob. crítica/rango).',
     synergyTags: ['Carga', 'Marca', 'Armas'],
@@ -181,9 +181,9 @@ const STALKER_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 1,
     requires: ['se_marked_pierce'],
     kind: 'active_mod',
-    name: 'Sentencia Perforante',
+    name: 'Tiro de salida',
     description:
-      'MOD [Q]: Paso de Cuchilla dispara además una lanza perforante de precisión a lo largo de la trayectoria que marca toda la fila.',
+      'MOD [Q]: Paso corto dispara además una lanza perforante de precisión a lo largo de la trayectoria que marca toda la fila.',
     synergyTags: ['MOD [Q]', 'Perforación', 'Marca'],
     modifiers: {},
     flags: ['q_stalker_pierce_lance'],
@@ -196,9 +196,9 @@ const STALKER_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 1,
     requires: ['se_sniper_blink', 'se_charge_deadeye'],
     kind: 'keystone',
-    name: 'Golpe Definitivo',
+    name: 'Remate',
     description:
-      'PIEDRA ANGULAR: Impactar objetivos Marcados con perforación o bajo 30% HP detona Sentencia Crítica (+40% mult. crítico, respeta tope 14% en jefes) y propaga Marca.',
+      'MAESTRÍA: Impactar objetivos Marcados con perforación o bajo 30% HP detona un remate (+40% mult. crítico, respeta tope 14% en jefes) y propaga Marca.',
     synergyTags: ['KEYSTONE', 'Marca+Perforación', 'Ejecución'],
     modifiers: { critMultPerRank: 0.25 },
     flags: ['keystone_final_verdict'],
@@ -213,7 +213,7 @@ const STALKER_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 2,
     requires: [],
     kind: 'passive',
-    name: 'Filo Carmesí',
+    name: 'Hoja sucia',
     description:
       'Enemigos con Sangrado reciben +10% daño por rango y al morir restauran +14 MP (sinergia con armas de sangre/malditas).',
     synergyTags: ['Sangrado', 'Sangre', 'MP'],
@@ -228,9 +228,9 @@ const STALKER_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 2,
     requires: [],
     kind: 'passive',
-    name: 'Equilibrio del Pacto',
+    name: 'De pie por poco',
     description:
-      'Por debajo del 60% de HP ganas +14% daño y +12% prob. crítica; curarte al máximo otorga 1 Escudo Hemático breve.',
+      'Por debajo del 60% de HP ganas +14% daño y +12% prob. crítica; curarte al máximo otorga 1 escudo breve.',
     synergyTags: ['Riesgo HP', 'Crítico', 'Escudo'],
     modifiers: { critChancePerRank: 0.04, healEfficiencyPctPerRank: 0.12 },
     flags: ['stalker_low_hp_power'],
@@ -243,9 +243,9 @@ const STALKER_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 1,
     requires: ['sh_crimson_edge'],
     kind: 'active_mod',
-    name: 'Cosecha Carmesí',
+    name: 'Cobrarse',
     description:
-      'MOD [Q]: Si Paso de Cuchilla atraviesa ≥2 objetivos sangrantes (o un jefe sangrando), drena +1 HP (enfriamiento 10 s).',
+      'MOD [Q]: Si Paso corto atraviesa ≥2 objetivos sangrantes (o un jefe sangrando), drena +1 HP (enfriamiento 10 s).',
     synergyTags: ['MOD [Q]', 'Sangrado', 'Curación'],
     modifiers: {},
     flags: ['q_stalker_blood_reap'],
@@ -258,9 +258,9 @@ const STALKER_SKILL_NODES: readonly SkillNodeDef[] = [
     maxRank: 1,
     requires: ['sh_blood_reap', 'sh_pact_poise'],
     kind: 'keystone',
-    name: 'Juicio Hemático',
+    name: 'Desangrar',
     description:
-      'PIEDRA ANGULAR: Activar [Q] o [C] consume el Sangrado de enemigos cercanos detonando Ejecución Hemática escalada por tu riesgo vital.',
+      'MAESTRÍA: Activar [Q] o [C] consume el Sangrado de enemigos cercanos detonando un estallido escalada por tu riesgo vital.',
     synergyTags: ['KEYSTONE', 'Sangrado+Ejecución', '[Q]+[C]'],
     modifiers: { damagePctPerRank: 0.08 },
     flags: ['keystone_hematic_verdict'],

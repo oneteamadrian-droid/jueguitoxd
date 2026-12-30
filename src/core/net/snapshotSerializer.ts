@@ -12,9 +12,12 @@ import {
   type NetWorldSnapshot,
   type WeaponId,
 } from '../types';
+import { NOTCH_RULES } from '../../data/heroKit';
+import type { PlayerEntity } from '../types';
 import type { World } from '../World';
 import { buildNetPlayerAmmo } from './ammoNetSync';
 import { buildNetEnemyMarea } from './mareaRankNetCodec';
+import { buildNetEnemyWounds } from './woundNetCodec';
 import { buildNetNarrativeSnapshot } from './narrativeNetSync';
 import type { SceneSnapshot } from '../narrative/sceneDirector';
 
@@ -22,6 +25,15 @@ import type { SceneSnapshot } from '../narrative/sceneDirector';
 const r1 = (n: number): number => Math.round(n * 10) / 10;
 /** Rounds to 2 decimals (timers). */
 const r2 = (n: number): number => Math.round(n * 100) / 100;
+
+/** Deaths per weapon rounded down to the last notch: the picture is all a guest needs. */
+function notchedKills(p: PlayerEntity): { weaponKills?: Partial<Record<WeaponId, number>> } {
+  const step = NOTCH_RULES.killsPerNotch;
+  const cut = Object.entries(p.weaponKills ?? {})
+    .filter(([, kills]) => kills >= step)
+    .map(([id, kills]) => [id, Math.min(NOTCH_RULES.maxNotches, Math.floor(kills / step)) * step] as const);
+  return cut.length > 0 ? { weaponKills: Object.fromEntries(cut) } : {};
+}
 
 /**
  * Host -> everyone. A compact picture of the dynamic world. Static room geometry travels separately
@@ -121,6 +133,7 @@ export function buildNetSnapshot(
         activeWeapon: p.activeWeapon,
         unlockedWeapons: p.unlockedWeapons,
         weaponLevels: p.weaponLevels,
+        ...notchedKills(p),
         ...(hasWeaponCooldowns ? { weaponCooldowns } : {}),
         appearance: p.appearance,
         walkDistance: r1(p.walkDistance),
@@ -235,6 +248,7 @@ export function buildNetSnapshot(
         ...(e.risenFromCorpseId !== undefined ? { risenFromCorpseId: e.risenFromCorpseId } : {}),
         ...(e.infection ? { infection: e.infection } : {}),
         ...buildNetEnemyMarea(e),
+        ...buildNetEnemyWounds(e),
         ...(e.echoName
           ? { echoName: { ...e.echoName, waverRemaining: r2(e.echoName.waverRemaining), recognizeSec: r2(e.echoName.recognizeSec) } }
           : {}),

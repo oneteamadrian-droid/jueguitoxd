@@ -5,6 +5,7 @@ import { ECONOMY_BALANCE } from '../../data/balance';
 import { FEEL } from '../../data/feel';
 import { getWeaponImpact } from '../../data/weaponImpactTable';
 import type { EnemyEntity, HazardEntity, HazardKind } from '../types';
+import type { StrikeInfo } from '../woundTypes';
 import type { World } from '../World';
 import { createPickup } from '../../entities/Pickup';
 import { dropCrateAmmo } from '../../systems/ammoDrops';
@@ -22,11 +23,14 @@ import { damageRegionCoverInBlast } from '../../systems/worldRegionCollision';
 import { recordWagerT2Hit } from '../../systems/decisionNodeRuntime';
 import { onCoopEnemyHitSynergy, onCoopPlayerDowned } from '../../systems/coopSynergyAndRescue';
 import { resetPlayerCombatCommitment } from '../../systems/weapons/combatCommitmentAndParry';
+import { markLitTarget } from '../../systems/weapons/weaponMounts';
 import { damageArenaBossConstruct } from '../../systems/enemyAI/arenaBossAI';
 import { shatterChronoDomesInBlast, tryBreakArcWeaverAnchor } from '../../systems/enemyAI/voltaicCombatAI';
 import { damageRiftCrystalsInBlast } from '../../systems/corruptedSectors';
 import { onCrucibleEnemyDamaged } from '../../systems/crucibleRuntime';
 import { cutCorpsesInBlast } from '../../systems/corpseRising';
+import { isCalmComensal, onOddStruck } from '../../systems/enemyAI/oddArchetypesAI';
+import { applyStrikeWound, finisherDamage, onFinisher } from '../../systems/wounds';
 import { isEnemySurrendered } from '../../systems/mareaMorale';
 import { isEchoWavering, isEchoWaverShielded } from '../../systems/echoWavering';
 import { isCentinelaThresholdGraceActive } from '../../systems/act1MontesSystem';
@@ -164,7 +168,7 @@ export function detonateExplosion(
       const dmg = Math.round(enemyDamage * falloff);
       const nx = dist > 0.1 ? dx / dist : 0;
       const ny = dist > 0.1 ? dy / dist : -1;
-      world.damageEnemy(e, dmg, nx * FEEL.knockback.explosionEnemy, ny * FEEL.knockback.explosionEnemy, false);
+      world.damageEnemy(e, dmg, nx * FEEL.knockback.explosionEnemy, ny * FEEL.knockback.explosionEnemy, false, { x, y, dirX: nx, dirY: ny, kind: 'blast' });
     }
   }
   void enemiesHit;
@@ -203,6 +207,7 @@ export function damageEnemy(
   knockX: number,
   knockY: number,
   allowReflexCrit: boolean,
+  strike?: StrikeInfo,
 ): { killed: boolean; isReflexCrit: boolean; finalDamage: number; reactionMs?: number } {
   if (enemy.dying || !Number.isFinite(rawDamage) || rawDamage <= 0) {
     return { killed: false, isReflexCrit: false, finalDamage: 0 };
@@ -224,7 +229,7 @@ export function damageEnemy(
     world,
     player: world.player,
     enemy,
-    rawDamage,
+    rawDamage: onOddStruck(world, enemy, rawDamage, strike),
     allowReflexCrit,
   });
   const { finalDamage, isReflexCrit, reactionMs } = resolved;
@@ -232,6 +237,11 @@ export function damageEnemy(
 
   // Any hit finishes a wavering echo, however weak.
   let remainingToHp = isEchoWavering(enemy) ? Math.max(enemy.hp + enemy.shield, finalDamage) : finalDamage;
+  const finisher = finisherDamage(enemy, strike);
+  if (finisher > 0) {
+    remainingToHp += finisher;
+    onFinisher(world, enemy);
+  }
   if (enemy.shield > 0) {
     const absorbed = Math.min(enemy.shield, remainingToHp);
     enemy.shield -= absorbed;
@@ -249,6 +259,7 @@ export function damageEnemy(
   }
 
   if (remainingToHp > 0) {
+    markLitTarget(world, enemy);
     enemy.hp -= remainingToHp;
     enemy.hitFlashTimer = FEEL.hitFlash.enemySec;
   }
@@ -310,6 +321,8 @@ export function damageEnemy(
     );
   }
 
+  // A blow without an origin of its own, but with a push, is taken as a shot along the push.
+  applyStrikeWound(world, enemy, finalDamage, strike ?? (hitDirMag > 0.1 ? { x: enemy.x - yieldDirX * 120, y: enemy.y - yieldDirY * 120, dirX: yieldDirX, dirY: yieldDirY, kind: 'shot' } : undefined));
   onEnemyHitRelics(world, world.player, enemy, finalDamage, isReflexCrit);
   onClassSkillEnemyHit(world, world.player, enemy, finalDamage, isReflexCrit);
   onEquipmentEnemyHit(world, world.player, enemy, finalDamage, isReflexCrit);
@@ -430,7 +443,7 @@ export function livingEnemyCount(world: World): number {
   let count = 0;
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
-    if (!e.dying && !isEnemySurrendered(e)) count += 1;
+    if (!e.dying && !isEnemySurrendered(e) && !isCalmComensal(e)) count += 1;
   }
   return count;
 }

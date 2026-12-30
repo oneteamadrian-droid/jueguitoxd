@@ -12,6 +12,7 @@ import type { RunSavePreview } from '../../core/save/runSaveTypes';
 import type { HudSnapshot } from '../../core/types';
 import { isRetiredCrossroadsActId } from '../../data/campaignWorldLore';
 import { CharacterCustomizer } from '../CharacterCustomizer';
+import { resolvePreviewWeapon } from './LockerPanel';
 import { CrucibleSeedBoardModal } from '../CrucibleSeedBoardModal';
 import { ResumeRunBanner } from '../ResumeRunBanner';
 import { HubCampDrawer } from './HubCampDrawer';
@@ -340,6 +341,8 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
       {showAppearance && modal === 'locker' && (
         <CharacterCustomizer
           appearance={hud.appearance}
+          weapon={resolvePreviewWeapon(hud)}
+          classId={hud.rpg?.selectedClassId}
           onChange={(next) => controller.setCharacterAppearance(next)}
           onClose={() => setShowAppearance(false)}
         />

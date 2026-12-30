@@ -252,6 +252,21 @@ export class Pen {
     this.soft(m, pts, ink);
   }
 
+  /** Paint or damage that never leaves a plate: `paint` is cut by the outline and the ink goes back on top. */
+  inside(pts: Pts, round: number, paint: () => void): void {
+    if (this.rimPass) return;
+    const { ctx } = this;
+    ctx.save();
+    this.trace(pts, round, false);
+    ctx.clip();
+    paint();
+    ctx.restore();
+    this.trace(pts, round, false);
+    ctx.strokeStyle = this.style.ink;
+    ctx.lineWidth = this.inkWidth;
+    ctx.stroke();
+  }
+
   /** Tapered sleeve through its joints: [x0, y0, x1, y1, ...]. */
   limb(m: Material, joints: Pts, from: number, to: number, ink?: number): void {
     const n = joints.length / 2;

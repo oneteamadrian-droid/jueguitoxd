@@ -6,8 +6,9 @@
 import type { PlayerEntity, WeaponId } from '../core/types';
 import type { World } from '../core/World';
 import { AMMO_KINDS, AMMO_TABLE, getWeaponCalibre } from '../data/ammoTable';
-import { getWeaponImpact, type AmmoKind } from '../data/weaponImpactTable';
+import { type AmmoKind } from '../data/weaponImpactTable';
 import { WEAPON_META_MAP } from '../data/weapons';
+import { getLargestMagazine, getMagazineSize, tickMounts } from './weapons/weaponMounts';
 
 export interface PlayerAmmoState {
   /** Rounds in the magazine. A weapon keeps its entry for the whole run, so its grant is given once. */
@@ -28,20 +29,20 @@ export function createPlayerAmmoState(): PlayerAmmoState {
   return { rounds: {}, reserve: { light: 0, heavy: 0, explosive: 0 }, dryClickSec: 0, emptyTextSec: 0, pityCooldownSec: 0 };
 }
 
-function grantFirstTime(state: PlayerAmmoState, weaponId: WeaponId): void {
+function grantFirstTime(state: PlayerAmmoState, player: PlayerEntity, weaponId: WeaponId): void {
   if (state.rounds[weaponId] !== undefined) return;
   const calibre = getWeaponCalibre(weaponId);
   if (!calibre) return;
   const spec = AMMO_TABLE[calibre];
-  state.rounds[weaponId] = getWeaponImpact(weaponId).magSize;
+  state.rounds[weaponId] = getMagazineSize(player, weaponId);
   state.reserve[calibre] = Math.min(spec.maxReserve, state.reserve[calibre] + spec.weaponGrant);
 }
 
 /** Ammo state of a player, granting magazine and reserve to any carried weapon seen for the first time. */
 export function getPlayerAmmo(world: World, player: PlayerEntity): PlayerAmmoState {
   const state = (world.runtime.ammoBySlot[player.slot] ??= createPlayerAmmoState());
-  for (let i = 0; i < player.unlockedWeapons.length; i++) grantFirstTime(state, player.unlockedWeapons[i]);
-  grantFirstTime(state, player.activeWeapon);
+  for (let i = 0; i < player.unlockedWeapons.length; i++) grantFirstTime(state, player, player.unlockedWeapons[i]);
+  grantFirstTime(state, player, player.activeWeapon);
   return state;
 }
 
@@ -53,7 +54,7 @@ export function getAmmoReadout(world: World, player: PlayerEntity, weaponId: Wea
   return {
     rounds: state.rounds[weaponId] ?? 0,
     reserve: state.reserve[calibre],
-    magSize: getWeaponImpact(weaponId).magSize,
+    magSize: getMagazineSize(player, weaponId),
   };
 }
 
@@ -77,10 +78,22 @@ export function refillMagazine(world: World, player: PlayerEntity, weaponId: Wea
   if (!calibre) return 0;
   const state = getPlayerAmmo(world, player);
   const have = state.rounds[weaponId] ?? 0;
-  const moved = Math.max(0, Math.min(getWeaponImpact(weaponId).magSize - have, state.reserve[calibre]));
+  const moved = Math.max(0, Math.min(getMagazineSize(player, weaponId) - have, state.reserve[calibre]));
   state.rounds[weaponId] = have + moved;
   state.reserve[calibre] -= moved;
   return moved;
+}
+
+/** Up to `count` rounds from the reserve straight into the weapon in hand, without a reload. */
+export function loadRounds(world: World, player: PlayerEntity, count: number): void {
+  const weaponId = player.activeWeapon;
+  const calibre = getWeaponCalibre(weaponId);
+  if (!calibre) return;
+  const state = getPlayerAmmo(world, player);
+  const have = state.rounds[weaponId] ?? 0;
+  const moved = Math.max(0, Math.min(count, getMagazineSize(player, weaponId) - have, state.reserve[calibre]));
+  state.rounds[weaponId] = have + moved;
+  state.reserve[calibre] -= moved;
 }
 
 export function hasReserveRoom(world: World, player: PlayerEntity, calibre: AmmoKind): boolean {
@@ -101,6 +114,7 @@ export function keepHubReserveStocked(world: World, player: PlayerEntity): void 
 }
 
 export function tickPlayerAmmo(world: World, player: PlayerEntity, dt: number): void {
+  tickMounts(player, dt);
   const state = getPlayerAmmo(world, player);
   state.dryClickSec = Math.max(0, state.dryClickSec - dt);
   state.emptyTextSec = Math.max(0, state.emptyTextSec - dt);
@@ -121,7 +135,7 @@ export function sanitizeAmmoBySlot(raw: unknown): Record<number, PlayerAmmoState
     const state = createPlayerAmmoState();
     for (const id of Object.keys(WEAPON_META_MAP) as WeaponId[]) {
       if (typeof value.rounds[id] !== 'number' || !getWeaponCalibre(id)) continue;
-      state.rounds[id] = whole(value.rounds[id], getWeaponImpact(id).magSize);
+      state.rounds[id] = whole(value.rounds[id], getLargestMagazine(id));
     }
     for (const calibre of AMMO_KINDS) state.reserve[calibre] = whole(value.reserve[calibre], AMMO_TABLE[calibre].maxReserve);
     state.dryClickSec = seconds(value.dryClickSec);

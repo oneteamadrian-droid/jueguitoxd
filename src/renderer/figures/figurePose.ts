@@ -5,8 +5,9 @@
 import { FEEL } from '../../data/feel';
 import type { EnemyEntity } from '../../core/types';
 
-/** `strike` is the instant after a charge; `limp` is walking while hurt; `rest` is a Name that leaves in peace. */
-export type FigurePose = 'idle' | 'move' | 'charge' | 'strike' | 'hit' | 'hurt' | 'limp' | 'fall' | 'rest';
+/** `strike` is the instant after a charge; `limp` is walking while hurt; `rest` is a Name that leaves in peace; `kneel` is a boss
+ * without a piece or somebody maimed, down on one knee. */
+export type FigurePose = 'idle' | 'move' | 'charge' | 'strike' | 'hit' | 'hurt' | 'kneel' | 'limp' | 'fall' | 'rest';
 
 interface PoseTiming {
   readonly frames: number;
@@ -22,6 +23,7 @@ export const POSE_TIMING: Readonly<Record<FigurePose, PoseTiming>> = {
   strike: { frames: 1, loopSec: 0 },
   hit: { frames: 2, loopSec: 0 },
   hurt: { frames: 4, loopSec: 0.8 },
+  kneel: { frames: 2, loopSec: 1 },
   limp: { frames: 6, loopSec: 0.6 },
   fall: { frames: 6, loopSec: 0 },
   rest: { frames: 6, loopSec: 0 },
@@ -74,6 +76,8 @@ export interface Motion {
   readonly strike: number;
   readonly recoil: number;
   readonly hurt: number;
+  /** Down on one knee. Only the bosses and the maimed do it. */
+  readonly kneel: number;
   readonly fall: number;
   /** Jump of a damaged recording, -1 to 1: 0 on most frames. Only the Noise uses it. */
   readonly twitch: number;
@@ -84,7 +88,7 @@ const TWITCH = [0, 0, 1, 0] as const;
 export function motionOf(pose: FigurePose, t: number): Motion {
   const wave = Math.sin(t * Math.PI * 2);
   const moving = pose === 'move' || pose === 'limp';
-  const hurt = pose === 'hurt' || pose === 'limp' ? 1 : 0;
+  const hurt = pose === 'hurt' || pose === 'limp' || pose === 'kneel' ? 1 : 0;
   // The last frame of a fall is the body already down.
   const fall = pose === 'fall' || pose === 'rest' ? 1 - (1 - clamp01(t * 1.2)) ** 2 : 0;
   const wind = pose === 'charge' ? clamp01(0.25 + t) : 0;
@@ -103,6 +107,7 @@ export function motionOf(pose: FigurePose, t: number): Motion {
     strike,
     recoil,
     hurt,
+    kneel: pose === 'kneel' ? 1 : 0,
     fall,
     twitch: pose === 'idle' || pose === 'hurt' ? TWITCH[Math.floor(t * 4) % 4] * (hurt ? -1.4 : 1) : 0,
   };

@@ -10,6 +10,7 @@ import {
 import { BOSS_VARIANT_MAP } from '../../data/rpgEncounters';
 import { triggerBossVariantPhaseHazard } from '../../core/rpg/rpgEncounterDirector';
 import { FEEL } from '../../data/feel';
+import { bossRestMult, bossSpeedLeft, hasBossLost, isKneeling } from '../bossBreaking';
 import {
   executeBossPatternRelease,
   startBossPatternWindup,
@@ -253,10 +254,16 @@ export function updateBossAI(
     }
   }
 
+  if (isKneeling(e)) {
+    e.vx *= 0.82;
+    e.vy *= 0.82;
+    return;
+  }
+
   if (e.attackState === 'windup') {
     e.vx *= 0.84;
     e.vy *= 0.84;
-    if (e.bossTelegraphKind !== 'blink' && e.bossTelegraphKind !== 'seismic' && e.attackTimer > e.telegraphDuration * 0.35) {
+    if (e.bossTelegraphKind !== 'blink' && e.bossTelegraphKind !== 'seismic' && !hasBossLost(e, 'blind') && e.attackTimer > e.telegraphDuration * 0.35) {
       e.telegraphAngle = angleToPlayer;
     }
     e.angle = e.telegraphAngle;
@@ -287,7 +294,7 @@ export function updateBossAI(
       e.damageAmount = 1;
       e.isHeavyTelegraph = false;
       e.attackState = 'idle';
-      e.attackCooldown = 1.28 * cfg.phaseCooldownMult[e.bossPhase];
+      e.attackCooldown = 1.28 * cfg.phaseCooldownMult[e.bossPhase] * bossRestMult(e);
     }
     return;
   }
@@ -295,7 +302,7 @@ export function updateBossAI(
   // Boss stalking movement
   const orbitWave = Math.sin(world.roomElapsedTime * (1.2 + e.bossPhase * 0.25)) * 0.48;
   const orbit = angleToPlayer + orbitWave;
-  const speed = e.baseSpeed * cfg.phaseSpeedMult[e.bossPhase] * chillMult;
+  const speed = e.baseSpeed * cfg.phaseSpeedMult[e.bossPhase] * chillMult * bossSpeedLeft(e);
   const desiredVx = Math.cos(orbit) * speed;
   const desiredVy = Math.sin(orbit) * speed;
   e.vx += (desiredVx - e.vx) * Math.min(1, dt * 4.2);

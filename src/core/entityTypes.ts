@@ -191,6 +191,10 @@ export interface PlayerEntity extends FactionMember {
   sameSpotShotCount?: number; lastHeavyHitTime?: number;
   parryWindowTimer?: number; parryCooldown?: number;
   triggerHeat?: number; manaSpendPauseSec?: number; commitmentSlowTimer?: number; standaloneClockSec?: number;
+  /** Deaths with each weapon: they are cut on it. */
+  weaponKills?: Partial<Record<WeaponId, number>>;
+  /** Seconds without walking, for the bipod, and which of the two taped magazines goes next. */
+  stillSec?: number; tapedSpent?: boolean;
   /** Brief visual warning timer when sacrificial_chalice fires in dry mode at 1 HP. */
   chaliceDryCueTimer?: number;
 }

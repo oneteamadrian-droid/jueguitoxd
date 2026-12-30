@@ -2,6 +2,7 @@ import type { CharacterAppearance, NetWorldSnapshot, PickupKind, WeaponId } from
 import type { InfectionPhase } from '../../data/infection';
 import { decodeEchoNameWire, encodeEchoNameWire } from './echoNamesNetCodec';
 import { decodeMareaRankWire, encodeMareaRankWire } from '../../core/net/mareaRankNetCodec';
+import { decodeWoundWire, encodeWoundWire } from '../../core/net/woundNetCodec';
 import { decodeFallenEchoWire, encodeFallenEchoWire } from './encounterNetCodec';
 import {
   decodeEnemyTacticalWire,
@@ -41,6 +42,7 @@ export function encodePlayerFieldWire(
     ap: p.appearance,
     uw: p.unlockedWeapons,
     wl: p.weaponLevels,
+    ...(p.weaponKills ? { wk: p.weaponKills } : {}),
     ...(p.classId ? { cl: p.classId } : {}),
   };
   const metaKey = JSON.stringify(meta);
@@ -125,6 +127,7 @@ export function decodePlayerFieldWire(
     activeWeapon: wp.aw,
     unlockedWeapons: cached?.uw ?? [wp.aw],
     weaponLevels: cached?.wl ?? ({ [wp.aw]: 1 } as Record<WeaponId, number>),
+    ...(cached?.wk ? { weaponKills: cached.wk } : {}),
     appearance: cached?.ap ?? FALLBACK_APPEARANCE,
     walkDistance: wp.wd,
     trackingActive: (flags & 2) !== 0,
@@ -192,7 +195,9 @@ export function encodeEnemyFieldWire(e: NetWorldSnapshot['enemies'][number]): Co
   if (e.risenFromCorpseId !== undefined) out.lv = e.risenFromCorpseId;
   if (e.infection) out.iv = [e.infection.phase, ...e.infection.fused];
   const marea = encodeMareaRankWire(e.marea);
+  const wounds = encodeWoundWire(e.wounds);
   if (marea) out.mr = marea;
+  if (wounds) out.wd = wounds;
   return out;
 }
 
@@ -236,6 +241,7 @@ export function decodeEnemyFieldWire(we: CompactWireEnemy): NetWorldSnapshot['en
     ...(we.lv !== undefined ? { risenFromCorpseId: we.lv } : {}),
     ...(we.iv?.length ? { infection: { phase: we.iv[0] as InfectionPhase, fused: we.iv.slice(1) } } : {}),
     ...decodeMareaRankWire(we.mr),
+    ...decodeWoundWire(we.wd),
   };
 }
 

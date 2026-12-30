@@ -455,7 +455,7 @@ test('Character customization validates, randomizes, and propagates to HUD snaps
   assert.equal(hud.appearance.helmet, 'oni');
   assert.equal(hud.appearance.backGear, 'halo_ring');
   assert.equal(hud.appearance.shoulderStyle, 'spiked');
-  assert.equal(summarizeAppearance(hud.appearance), 'Máscara Oni · Aro Orbital');
+  assert.equal(summarizeAppearance(hud.appearance), 'Careta de asalto · Bobina de cable');
 
   const randomHero = randomizeCharacterAppearance();
   assert.ok(summarizeAppearance(randomHero).includes('·'));

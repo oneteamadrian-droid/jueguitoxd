@@ -8,8 +8,10 @@
  * - `getReducedViolencePreference()` keeps every body in its place, whole, and hides blood and flesh.
  */
 import type { RisingCorpse } from '../../core/factionTypes';
-import type { EnemyArchetype, EnemyEntity } from '../../core/types';
+import type { EnemyEntity } from '../../core/types';
 import type { World } from '../../core/World';
+import { WOUND } from '../../core/woundTypes';
+import type { BossBodyId } from '../../data/bossParts';
 import { isHumanoidArchetype } from '../../data/levantados';
 import { FIGURE_HEX } from '../../data/visualPalette';
 import type { WallChipKind } from '../../data/weaponImpactTable';
@@ -18,7 +20,9 @@ import { hashVisual32 } from '../depth/depth25DMetrics';
 import {
   getBloodSprite,
   getBodySprite,
+  getBossPieceSprite,
   getPieceSprite,
+  remainsClothOf,
   isInside, stampSprite, visibleRect,
   type BodyCut,
   type PieceKind,
@@ -76,6 +80,9 @@ interface SeveredPieceEntry {
   spin: number;
   cloth: RemainsCloth;
   kind: PieceKind;
+  /** Set for a piece of a boss: `kind` does not count then. */
+  boss: BossBodyId | null;
+  bossPart: number;
 }
 
 interface CoverChipEntry {
@@ -137,7 +144,7 @@ export function createCombatRemainsState(): CombatRemainsState {
       active: false, x: 0, y: 0, angle: 0, scale: 1, mirror: 1, cloth: 'sahri', cut: 'shot', wait: 0,
     })),
     pieces: Array.from({ length: MAX_SEVERED_PIECES_HIGH }, (): SeveredPieceEntry => ({
-      active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, angle: 0, spin: 0, cloth: 'sahri', kind: 'arm',
+      active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, angle: 0, spin: 0, cloth: 'sahri', kind: 'arm', boss: null, bossPart: 0,
     })),
     archive: new Map(),
     chips: Array.from({ length: MAX_COVER_CHIPS_HIGH }, () => ({
@@ -230,16 +237,6 @@ type FallenBody = Pick<EnemyEntity, 'x' | 'y' | 'angle' | 'radius' | 'isElite' |
 /** How far along the blow a body ends up, in radii. */
 const FALL_OFFSET = RISING_CORPSE_FALL_OFFSET;
 
-/** Which uniform an enemy leaves on the floor. */
-export function remainsClothOf(archetype: EnemyArchetype | undefined, faction?: EnemyEntity['faction']): RemainsCloth {
-  switch (archetype) {
-    case 'mortar': case 'censor': case 'bulwark': case 'aegis_warden': case 'cinder_mortar': return 'foundry';
-    case 'blinker': case 'arc_weaver': case 'chrono_bulwark': case 'rift_weaver': return 'citadel';
-    case 'harrier': case 'phase_stalker': case 'null_sentinel': case 'volatile_husk': return 'noise';
-    default: return faction === 'levantado' ? 'pact' : 'sahri';
-  }
-}
-
 /** Share of the deaths of each kind of blow that end in each wound. The rest is a body with a hole in it. */
 const WOUNDS: Readonly<Record<KillingBlow, readonly (readonly [BodyCut, number])[]>> = {
   light: [['back', 0.42]],
@@ -266,14 +263,14 @@ const PIECES_OF: Readonly<Partial<Record<BodyCut, readonly PieceKind[]>>> = {
   husk: ['plate', 'plate'],
 };
 
-function throwPiece(state: CombatRemainsState, kind: PieceKind, cloth: RemainsCloth, x: number, y: number, angle: number, power: number, lowQuality: boolean): void {
+export function throwPiece(state: CombatRemainsState, kind: PieceKind, cloth: RemainsCloth, x: number, y: number, angle: number, power: number, lowQuality: boolean): void {
   const cap = lowQuality ? MAX_SEVERED_PIECES_LOW : MAX_SEVERED_PIECES_HIGH;
   const p = state.pieces[state.pieceCursor % cap];
   state.pieceCursor = (state.pieceCursor + 1) % cap;
   const away = angle + (nextDet(state, 61) - 0.5) * 1.9;
   const speed = (70 + nextDet(state, 67) * 90) * power;
   Object.assign(p, {
-    active: true, x, y, z: 9, kind, cloth,
+    active: true, x, y, z: 9, kind, cloth, boss: null,
     vx: Math.cos(away) * speed, vy: Math.sin(away) * speed, vz: 90 + nextDet(state, 71) * 90,
     angle: nextDet(state, 73) * Math.PI * 2, spin: (nextDet(state, 79) - 0.5) * 16,
   });
@@ -287,6 +284,8 @@ export function stampFallenEnemyRemains(
   dirY: number,
   lowQuality: boolean,
   blow: KillingBlow = 'light',
+  /** What it had already lost: its body lies without it. */
+  wound = 0,
 ): void {
   const cap = lowQuality ? MAX_FALLEN_IMPRINTS_LOW : MAX_FALLEN_IMPRINTS_HIGH;
   const f = state.fallen[state.fallenCursor % cap];
@@ -304,13 +303,14 @@ export function stampFallenEnemyRemains(
   f.scale = bodyScale(enemy.radius);
   f.mirror = nextDet(state, 53) < 0.5 ? 1 : -1;
   f.cloth = remainsClothOf(enemy.archetype, enemy.faction);
-  f.cut = isBody ? pickWound(blow, nextDet(state, 59)) : 'husk';
+  const roll = nextDet(state, 59);
+  f.cut = !isBody ? 'husk' : wound & WOUND.head ? 'head' : wound & WOUND.legs ? 'leg' : wound & WOUND.arms ? 'arm' : pickWound(blow, roll);
   f.wait = Math.max(0, enemy.deathTimer ?? 0);
   state.activeFallen = Math.min(cap, state.activeFallen + 1);
 
   const power = blow === 'blast' ? 1.7 : blow === 'light' ? 0.6 : 1;
-  for (const kind of PIECES_OF[f.cut] ?? []) throwPiece(state, kind, f.cloth, enemy.x, enemy.y, fallAngle, power, lowQuality);
-  if (isBody) throwPiece(state, 'rifle', f.cloth, enemy.x, enemy.y, fallAngle, power * 0.7, lowQuality);
+  if (!wound) for (const kind of PIECES_OF[f.cut] ?? []) throwPiece(state, kind, f.cloth, enemy.x, enemy.y, fallAngle, power, lowQuality);
+  if (isBody && !(wound & WOUND.arms)) throwPiece(state, 'rifle', f.cloth, enemy.x, enemy.y, fallAngle, power * 0.7, lowQuality);
 
   stampBloodSpray(
     state,
@@ -433,8 +433,8 @@ export function drawCombatRemainsGrounded(
 
   // 3. Pieces: what the blow took off and the weapon that fell from the hand
   for (const p of state.pieces) {
-    if (!p.active || !isInside(view, p.x, p.y) || (reduced && (p.kind === 'arm' || p.kind === 'leg' || p.kind === 'hand' || p.kind === 'boot'))) continue;
-    const sprite = getPieceSprite(p.cloth, p.kind);
+    if (!p.active || !isInside(view, p.x, p.y) || (reduced && !p.boss && (p.kind === 'arm' || p.kind === 'leg' || p.kind === 'hand' || p.kind === 'boot'))) continue;
+    const sprite = p.boss ? getBossPieceSprite(p.boss, p.bossPart) : getPieceSprite(p.cloth, p.kind);
     if (!sprite) continue;
     ctx.save();
     ctx.translate(p.x, p.y - p.z);

@@ -42,6 +42,8 @@ const MAX_FLOOR_DECALS = FEEL.particles.maxFloorDecals;
 
 export function setCharacterAppearance(world: World, next: CharacterAppearance): void {
   world.appearance = sanitizeAppearance(next);
+  // Weapon parts count from the moment they are fitted. In co-op the seat keeps what the lobby agreed.
+  if (world.netRole === 'solo') world.player.appearance = world.appearance;
   saveCharacterAppearance(world.appearance);
 }
 

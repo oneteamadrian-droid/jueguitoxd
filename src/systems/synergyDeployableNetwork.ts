@@ -8,6 +8,7 @@
  *   telegraphed enemy/boss attacks.
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
+import { isTradeTool } from './skills/tradeTools';
 import { runGuardedProc } from '../core/combat/procExecutionContext';
 import type { PlayerEntity, ProjectileEntity } from '../core/types';
 import type { World } from '../core/World';
@@ -90,7 +91,7 @@ export function collectDeployableNetworkLinks(world: World): DeployableNetworkLi
 
     for (let i = 0; i < world.classSkillZones.length; i++) {
       const cz = world.classSkillZones[i];
-      if (cz.ownerSlot !== p.slot || cz.timer <= 0) continue;
+      if (cz.ownerSlot !== p.slot || cz.timer <= 0 || isTradeTool(cz)) continue;
       const d = Math.hypot(cz.x - p.x, cz.y - p.y);
       if (d <= maxDist) {
         links.push({
@@ -132,7 +133,7 @@ export function isPlayerLinkedToDeployableNetwork(world: World, player: PlayerEn
   }
   for (let i = 0; i < world.classSkillZones.length; i++) {
     const cz = world.classSkillZones[i];
-    if (cz.ownerSlot === player.slot && cz.timer > 0 && Math.hypot(cz.x - player.x, cz.y - player.y) <= maxDist) {
+    if (cz.ownerSlot === player.slot && cz.timer > 0 && !isTradeTool(cz) && Math.hypot(cz.x - player.x, cz.y - player.y) <= maxDist) {
       return true;
     }
   }
@@ -228,7 +229,7 @@ export function applyZoneNetworkPierceToPassingProjectile(
 
   for (let i = 0; i < world.classSkillZones.length; i++) {
     const cz = world.classSkillZones[i];
-    if (cz.ownerSlot !== player.slot || cz.timer <= 0) continue;
+    if (cz.ownerSlot !== player.slot || cz.timer <= 0 || isTradeTool(cz)) continue;
     if (Math.hypot(cz.x - player.x, cz.y - player.y) > maxDist) continue;
     if (
       pointToSegmentDistSq(proj.x, proj.y, player.x, player.y, cz.x, cz.y) <= tetherHitSq ||
@@ -274,7 +275,7 @@ export function applyZoneDeployableShotOverdrive(world: World, player: PlayerEnt
   if (!linked) {
     for (let i = 0; i < world.classSkillZones.length; i++) {
       const cz = world.classSkillZones[i];
-      if (cz.ownerSlot === player.slot && cz.timer > 0 && Math.hypot(cz.x - player.x, cz.y - player.y) <= maxDist) {
+      if (cz.ownerSlot === player.slot && cz.timer > 0 && !isTradeTool(cz) && Math.hypot(cz.x - player.x, cz.y - player.y) <= maxDist) {
         linked = true;
         break;
       }

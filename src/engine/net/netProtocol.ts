@@ -3,6 +3,7 @@ import type { CompactWireWorldRegion } from '../../core/worldRegion/worldRegionN
 import type { CompactWireCoopBoss } from './coopBossCodec';
 import type { CompactWireEchoName } from './echoNamesNetCodec';
 import type { CompactWireMareaRank } from '../../core/net/mareaRankNetCodec';
+import type { CompactWireWound } from '../../core/net/woundNetCodec';
 import type { CompactWireEncounterFields, CompactWireFallenEcho } from './encounterNetCodec';
 import type { RunFantasyId } from '../../data/runFantasies';
 import type {
@@ -98,7 +99,7 @@ export interface RemoteClientAction {
 
 const SERVER_URL_KEY = 'jueguitoxd.serverUrl';
 /** Must match PROTOCOL_VERSION in serverMultiplayer.ts. */
-export const NET_PROTOCOL_VERSION = '1.6';
+export const NET_PROTOCOL_VERSION = '1.8';
 
 export interface ServerEndpoints {
   /** e.g. http://192.168.1.20:3000 (no trailing slash) */
@@ -183,6 +184,7 @@ export interface CompactPlayerMeta {
   ap: CharacterAppearance;
   uw: WeaponId[];
   wl: Record<WeaponId, number>;
+  wk?: NetPlayerSnapshot['weaponKills'];
   cl?: NetPlayerSnapshot['classId'];
 }
 
@@ -312,6 +314,8 @@ export interface CompactWireEnemy {
   iv?: number[];
   /** Living Marea rank & surrender/silence flags (`core/net/mareaRankNetCodec.ts`). */
   mr?: CompactWireMareaRank;
+  /** What it has lost, whether it is on the knee, and the state of an odd enemy. */
+  wd?: CompactWireWound;
 }
 
 /** [id, ownerBit(0=player,1=enemy), kind, x, y, vx, vy, radius, color, flagsBitmask?, relicTint?] */
@@ -340,6 +344,8 @@ export type CompactWireClassSkillZone = [
   number,
   string,
   string,
+  /** Angle, only for what looks somewhere. */
+  number?,
 ];
 /** [id, kind, x, y, radius, hp, maxHp, hitFlash] */
 export type CompactWireHazard = [number, HazardKind, number, number, number, number, number, number];

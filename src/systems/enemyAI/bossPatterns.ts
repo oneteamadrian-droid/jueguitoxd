@@ -6,6 +6,7 @@ import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import type { BossArchetypeConfig, BossAttackKind } from '../../data/bosses';
 import { FEEL } from '../../data/feel';
+import { brokenPartsOf, isBossAttackLost } from '../bossBreaking';
 import {
   BOSS_PATTERN_REGISTRY,
   type BossActiveContext,
@@ -21,7 +22,10 @@ import {
 } from './bosses/bossPatternShared';
 
 export function pickCurrentBossAttack(cfg: BossArchetypeConfig, e: EnemyEntity): BossAttackKind {
-  const list = cfg.phasePatterns[e.bossPhase];
+  const all = cfg.phasePatterns[e.bossPhase];
+  // What it has lost it no longer uses. Every phase keeps at least one attack (`bossParts.test.ts`).
+  const left = brokenPartsOf(e) ? all.filter((attack) => !isBossAttackLost(e, attack)) : all;
+  const list = left.length > 0 ? left : all;
   return list[e.bossPatternIndex % list.length];
 }
 

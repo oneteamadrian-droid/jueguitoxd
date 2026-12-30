@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { isTradeTool } from '../systems/skills/tradeTools';
 import assert from 'node:assert/strict';
 import { applyNetSnapshot, buildNetSnapshot, ClientMirrorState } from './netSnapshot';
 import {
@@ -232,10 +233,11 @@ test('Headless simulation: all 5 [Q] active skills execute, active_mods alter be
     );
   }
 
+  const sealCount = (w: World): number => w.classSkillZones.filter((z) => !isTradeTool(z)).length;
   // Measurable active_mod delta 1: Acolyte Twin Pyre spawns 2 delayed sigils vs 1 base sigil
   const acoBase = makeTestWorld('ACO_MOD', 'sigil_acolyte', 1);
   assert.equal(executeClassActiveSkill(acoBase, 760, 520), true);
-  assert.equal(acoBase.classSkillZones.length, 1);
+  assert.equal(sealCount(acoBase), 1);
 
   const acoMod = makeTestWorld('ACO_MOD', 'sigil_acolyte', 1);
   let acoProf = grantRpgXp(selectRpgClass(createEmptyRpgProfile(), 'sigil_acolyte'), 4000).profile;
@@ -244,7 +246,7 @@ test('Headless simulation: all 5 [Q] active skills execute, active_mods alter be
   acoMod.rpgProfile = acoProf;
   acoMod.player.classSkillMods = computeClassSkillModifiers(acoProf);
   assert.equal(executeClassActiveSkill(acoMod, 760, 520), true);
-  assert.equal(acoMod.classSkillZones.length, 2, 'ap_twin_pyre MOD [Q] must spawn 2 sigil zones');
+  assert.equal(sealCount(acoMod), 2, 'ap_twin_pyre MOD [Q] must spawn 2 sigil zones');
 
   // Measurable active_mod delta 2: Vanguard Reflective Aegis extends window from 0.45s to 0.75s
   const vanBase = makeTestWorld('VAN_MOD', 'iron_vanguard', 1);

@@ -67,6 +67,13 @@ import {
 } from './audio/sfxEchoNames';
 import { playPageTurnSfx, playPencilStrokeSfx } from './audio/sfxNotebook';
 import { playCorpseCutSfx, playCorpseKnockSfx, playJoinedVoicesSfx, playLevantadoKnockSfx, SECOND_KNOCK_MS } from './audio/sfxCorpses';
+import {
+  playBodyWoundSfx,
+  playBossPieceSfx,
+  playDinnerOverSfx,
+  playStatueSetSfx,
+  playStretcherLiftSfx,
+} from './audio/sfxBreaking';
 import { playLampLeverSfx, playLampsDieSfx, playLampsReturnSfx } from './audio/sfxLamps';
 import { playCalClapSfx, playSluiceDropSfx } from './audio/sfxInterludes';
 import { playStalkStepSfx } from './audio/sfxStalk';
@@ -270,6 +277,11 @@ export class AudioEngine extends AudioEngineCore {
     this.knockTwice(worldX, () => this.withBus('ambient', 'corpse_knock', () => playCorpseKnockSfx(this.bus)));
   }
   public playCorpseCut(): void { this.withBus('player', 'corpse_cut', () => playCorpseCutSfx(this.bus)); }
+  public playBossPiece(index = 0): void { this.withBus('player', 'boss_piece', () => playBossPieceSfx(this.bus, index)); }
+  public playBodyWound(wound = 1): void { this.withBus('player', 'body_wound', () => playBodyWoundSfx(this.bus, wound)); }
+  public playStatueSet(): void { this.withBus('ambient', 'statue_set', () => playStatueSetSfx(this.bus)); }
+  public playStretcherLift(): void { this.withBus('ambient', 'stretcher_lift', () => playStretcherLiftSfx(this.bus)); }
+  public playDinnerOver(): void { this.withBus('ambient', 'dinner_over', () => playDinnerOverSfx(this.bus)); }
   public playLampLever(worldX: number): void {
     this.atWorldX(worldX, () => this.withBus('ambient', 'lamp_lever', () => playLampLeverSfx(this.bus)));
   }

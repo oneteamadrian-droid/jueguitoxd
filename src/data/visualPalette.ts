@@ -146,6 +146,12 @@ export const FIGURE_HEX = {
   storeroomFrame: '#4a525c',
   storeroomInside: '#0b0d12',
   crateWood: '#85704b',
+
+  oddMedicCoat: '#8d8a7e',
+  oddSlagHot: '#b86a32',
+  oddSlagCrust: '#5c5856',
+  oddPlasterAsh: '#a5a29a',
+  oddFormalWool: '#2c2d31',
 } as const;
 
 /** Crest colours of the hero classes. None is in the threat family. */
@@ -155,6 +161,24 @@ export const CLASS_CREST_HEX = {
   abyss_stalker: '#5eead4',
   plague_alchemist: '#84cc16',
   chrono_warden: '#22d3ee',
+} as const;
+
+/** The same trades away from the body: paint, dust and canvas on the floor and in the menus. */
+export const TRADE_HEX = {
+  iron_vanguard: '#d09a45',
+  sigil_acolyte: '#a79bcf',
+  abyss_stalker: '#83b8ad',
+  plague_alchemist: '#b5c06e',
+  chrono_warden: '#86b4c4',
+} as const;
+
+/** Room behind Tres in the menus. */
+export const MENU_HEX = {
+  lockerWall: '#15161b',
+  lockerSeam: '#0b0c10',
+  lockerFloor: '#1d1a17',
+  lamp: '#d8a662',
+  shadow: '#060609c7',
 } as const;
 
 export type ElementalKind = 'burn' | 'frost' | 'shock' | 'toxic' | 'void';

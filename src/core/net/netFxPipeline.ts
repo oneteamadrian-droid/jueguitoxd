@@ -259,6 +259,9 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
     case 'corpse_cut':
     case 'levantado_rise':
     case 'levantado_fall':
+    case 'boss_piece':
+    case 'body_wound':
+    case 'odd_cue':
       playCombatPresentationFx(world, { ...ev, type: ev.type, x, y });
       break;
     default:

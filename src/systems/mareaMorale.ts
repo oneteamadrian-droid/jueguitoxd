@@ -171,7 +171,7 @@ export function onMareaEnemyKilled(world: World, enemy: EnemyEntity): void {
   }
 }
 
-function triggerSurrender(world: World, e: EnemyEntity): void {
+export function triggerSurrender(world: World, e: EnemyEntity): void {
   const morale = (e.mareaMorale ??= { phase: 'steady', hesitationTimer: 0 });
   morale.phase = 'surrendered';
   morale.hesitationTimer = 0;
