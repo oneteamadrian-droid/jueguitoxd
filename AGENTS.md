@@ -32,8 +32,8 @@ Estas pautas orientan a cualquier persona o agente que trabaje en `oneteamadrian
 - Añade o ajusta pruebas cuando cambies comportamiento de simulación, combate, red, persistencia, seguridad, renderizado o flujos críticos de UI. Prueba invariantes observables, no cuotas artificiales de líneas o número de tests.
 - Antes de entregar, ejecuta `npm run typecheck`, `npm run check:guards` y las pruebas de lo tocado con `npx tsx --test <archivos>`. Muestra solo la salida de las pruebas que fallen y el resumen final. La suite completa, el build y el arranque del servidor los ejecuta el CI del PR: no los repitas en local.
 - Ejecuta `npm run verify` completo en local solo si cambian guardados, red o el núcleo de la simulación, o si el CI no está disponible.
-- Sin capturas ni navegador por rutina: el dueño prueba el juego. Si falla una comprobación, repite solo esa.
-- Trabaja en una rama dedicada y abre un PR hacia `main`; el dueño lo autorizó de forma permanente. Ningún agente hace push directo ni merge a `main`. El relevo fusiona sus propios PR, solo con el CI en verde; los demás los fusiona el dueño. Si te lanzó el relevo, deja los cambios sin commit: él sube la rama y abre el PR.
+- El dueño juega el juego; no se hacen partidas completas por rutina. Si el cambio se ve en pantalla, quien dirige lo mira en capturas de antes y después. Si falla una comprobación, repite solo esa.
+- Trabaja en una rama dedicada y abre un PR hacia `main`. Nadie hace push directo a `main`. Quien dirige la entrega la fusiona cuando cumple todas las puertas de [`docs/FLUJO.md`](docs/FLUJO.md); quien ejecuta una orden cerrada deja los cambios sin commit y no sube ni fusiona.
 - Un PR abierto por zona del juego. Borra en el mismo PR lo que sustituyes.
 - Todo contenido nuevo responde en su PR las cinco preguntas de docs/lore/CANON.md. Para escribir texto de juego, parte de docs/design/HISTORIA.md y docs/lore/BIBLE.md, que indica qué otro archivo leer.
 - Si no puedes ejecutar una comprobación, informa qué quedó sin ejecutar; nunca marques como verificado algo que no corriste.

@@ -22,7 +22,8 @@ Solo al dirigir, diseñar o escribir órdenes; una orden cerrada usa solo `AGENT
 | Decisiones, consecuencias, finales | `docs/design/RUTAS.md` |
 | Actos, bandos, técnica | `docs/design/VISION.md` |
 | Aspecto de personajes | `docs/art/VISUAL_BIBLE.md` |
-| Escribir órdenes o repartir | `docs/ORDENES.md` (solo quien escribe órdenes) |
+| Construir, revisar y fusionar una entrega | `docs/FLUJO.md` (siempre) |
+| Repartir a agy | `docs/ORDENES.md` |
 
 Precedencia: dueño > `docs/design/DECISIONES.md` > `docs/design/` > `docs/lore/` > `docs/ROADMAP.md`.
 
@@ -45,10 +46,13 @@ Precedencia: dueño > `docs/design/DECISIONES.md` > `docs/design/` > `docs/lore/
 - ¿Funciona en cooperativo?
 - ¿Cabe en 16,6 ms/frame en integrada (Radeon 780M)?
 - Contenido nuevo: ¿cumple las 5 preguntas de `CANON.md` y su ficha en `RUTAS.md`?
-- ¿Parece estudio profesional o prototipo?
+- ¿Parece estudio profesional o prototipo? ¿Mejora lo que había, puesto al lado?
+- Si se ve en pantalla: ¿lo has mirado en capturas de varios actos, también con movimiento reducido?
 - Un PR abierto por zona; cada 3 entregas, consolidación sin funciones nuevas.
 
-## Ramas y merge
+## Quién hace qué y fusión
 
-- Ramas y PR autorizados; ningún agente empuja ni fusiona a `main`.
-- **Solo el dueño fusiona.** Excepción: el relevo fusiona sus propios PR, solo con CI en verde (si te lanzó el relevo, deja los cambios sin commit).
+- **Claude** dirige la entrega entera, construye el primer ejemplo de cada cosa y lo delicado, y revisa todo.
+- **agy** (Gemini Neon, esfuerzo alto) extiende lo que ya tiene ejemplo. Lo lanza Claude por comando; el dueño no hace de mensajero.
+- **El dueño** juega cuando quiere y avisa. No se le pide que pruebe, revise ni fusione.
+- **Claude fusiona sus entregas** cuando cumplen todas las puertas de `docs/FLUJO.md`, que también dice qué no se fusiona solo y qué hacer si algo falla. Nadie empuja directo a `main`. agy no sube ni fusiona.
