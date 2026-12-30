@@ -221,6 +221,7 @@ export const CAMPAIGN_CROSSROADS: readonly CampaignCrossroadsDef[] = [
   {
     id: 'crossroads_act_5',
     actId: 'act_5_throne',
+    retired: true,
     title: 'Los ensayos de la Grieta',
     prompt: 'El Trono está en silencio, pero la Grieta sigue ensayando tus combates. ¿Hasta dónde bajas a escucharla?',
     options: [

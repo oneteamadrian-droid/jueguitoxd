@@ -200,3 +200,23 @@ test('Act 4 canonical facts enforce mutual exclusion across echo, watch, and Ada
   ]);
   resetWorldSaveV2CacheForTest(null);
 });
+
+test('Act 5 canonical facts (act5.ishune.freed, act5.tape.found) persist independently and stay read-only on co-op guests', () => {
+  resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(1));
+  const guest = { netRole: 'client' } as const;
+  recordStoryFact(guest, 'act5.ishune.freed');
+  recordStoryFact(guest, 'act5.tape.found');
+  assert.deepEqual(getNarrativeMemory().facts, []);
+
+  const solo = { netRole: 'solo' } as const;
+  recordStoryFact(solo, 'act4.echo.believed');
+  recordStoryFact(solo, 'act5.ishune.freed');
+  recordStoryFact(solo, 'act5.tape.found');
+  recordStoryFact(solo, 'act5.tape.found');
+  assert.deepEqual(getNarrativeMemory().facts, [
+    'act4.echo.believed',
+    'act5.ishune.freed',
+    'act5.tape.found',
+  ]);
+  resetWorldSaveV2CacheForTest(null);
+});

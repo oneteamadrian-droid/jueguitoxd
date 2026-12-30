@@ -129,15 +129,17 @@ test('Campaign 8-phase Expedition Map is deterministic, valid across all 5 Acts,
     assert.equal(check.hasAlternativeRoutes, true);
   }
 
-  // Committing Crossroads Act V mutates map deterministically (Abyssal Sovereign unlocks Secret Route; retired Act IV rejected)
+  // Retired Act IV & Act V generic Crossroads cannot be newly sealed, while legacy saved Act V oaths still mutate maps losslessly
   const mapBefore = generateCampaignActMap('ATLAS99', 'act_1_bastion', baseProfile);
   assert.equal(mapBefore.hasSecretRoute, false);
   assert.equal(commitCrossroadsDecision(baseProfile, 'crossroads_act_4', 'oath_eclipse_harvest').ok, false);
-  const dec5 = commitCrossroadsDecision(baseProfile, 'crossroads_act_5', 'oath_abyssal_sovereign');
-  assert.equal(dec5.ok, true);
-  // Cannot re-seal the same crossroads decision
-  assert.equal(commitCrossroadsDecision(dec5.profile, 'crossroads_act_5', 'oath_crown_of_iron').ok, false);
-  const mapAfter = generateCampaignActMap('ATLAS99', 'act_1_bastion', dec5.profile);
+  assert.equal(commitCrossroadsDecision(baseProfile, 'crossroads_act_5', 'oath_abyssal_sovereign').ok, false);
+  const legacyAct5OathProfile = sanitizeRpgProfile({
+    ...baseProfile,
+    campaignDecisions: { crossroads_act_5: 'oath_abyssal_sovereign' },
+  });
+  assert.equal(legacyAct5OathProfile.campaignDecisions?.crossroads_act_5, 'oath_abyssal_sovereign');
+  const mapAfter = generateCampaignActMap('ATLAS99', 'act_1_bastion', legacyAct5OathProfile);
   assert.equal(mapAfter.hasSecretRoute, true);
   assert.equal(validateCampaignActMap(mapAfter).ok, true);
   assert.ok(mapAfter.activeDecisionEffects.length >= 1);

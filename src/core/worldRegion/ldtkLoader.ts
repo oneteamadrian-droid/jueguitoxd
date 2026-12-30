@@ -9,6 +9,7 @@ import crucibleRegion1LdtkJson from '../../data/maps/crucibleRegion1.ldtk.json';
 import voltaicSanctum2LdtkJson from '../../data/maps/voltaicSanctum2.ldtk.json';
 import bastionAct1LdtkJson from '../../data/maps/bastionAct1.ldtk.json';
 import cenizasAct4LdtkJson from '../../data/maps/cenizasAct4.ldtk.json';
+import tronoAct5LdtkJson from '../../data/maps/tronoAct5.ldtk.json';
 import type { BiomeId } from '../types';
 import {
   getLdtkField,
@@ -36,6 +37,7 @@ export const CRUCIBLE_REGION_1_ID = 'crucible_region_1' as const;
 export const VOLTAIC_SANCTUM_2_ID = 'voltaic_sanctum_2' as const;
 export const BASTION_REGION_ID = 'bastionAct1' as const;
 export const CENIZAS_REGION_ID = 'cenizasAct4' as const;
+export const TRONO_REGION_ID = 'tronoAct5' as const;
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -77,6 +79,7 @@ const VALID_SUB_BIOMES: ReadonlySet<string> = new Set<SubBiomeId>([
   'capacitor_galleries',
   'sovereign_spire',
   'ashen_salinar',
+  'trono_del_fin',
 ]);
 
 const isRecord = (v: unknown): v is UnknownRecord => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -262,7 +265,21 @@ let cachedCrucibleRegion1: WorldRegionIR | null = null;
 let cachedVoltaicSanctum2: WorldRegionIR | null = null;
 let cachedBastionAct1: WorldRegionIR | null = null;
 let cachedCenizasAct4: WorldRegionIR | null = null;
+let cachedTronoAct5: WorldRegionIR | null = null;
 let activeBastionRegionOverride: WorldRegionIR | null = null;
+
+/** Returns the canonical immutable `WorldRegionIR` for Act 5 ("El Trono del Fin", 6 sectors). */
+export function getTronoAct5Region(): WorldRegionIR {
+  if (!cachedTronoAct5) {
+    cachedTronoAct5 = parseLdtkWorldRegion(tronoAct5LdtkJson, {
+      regionId: TRONO_REGION_ID,
+      title: 'El Trono del Fin',
+      entrySectorId: 'trono_r1_antesala',
+      entrySpawnId: 'hub_entry',
+    });
+  }
+  return cachedTronoAct5;
+}
 
 /** Returns the canonical immutable `WorldRegionIR` for Act 4 ("Territorio de las Cenizas", 8 sectors). */
 export function getCenizasAct4Region(): WorldRegionIR {
@@ -337,6 +354,7 @@ export function getPilotWorldRegion(): WorldRegionIR {
 export function getWorldRegionById(regionId: string): WorldRegionIR | null {
   if (regionId === BASTION_REGION_ID) return activeBastionRegionOverride ?? getBastionAct1Region();
   if (regionId === CENIZAS_REGION_ID) return getCenizasAct4Region();
+  if (regionId === TRONO_REGION_ID) return getTronoAct5Region();
   if (regionId === CRUCIBLE_REGION_1_ID || regionId === 'crucibleRegion1') return getCrucibleRegion1();
   if (regionId === VOLTAIC_SANCTUM_2_ID || regionId === 'voltaicSanctum2') return getVoltaicSanctumRegion2();
   if (regionId === PILOT_REGION_ID) return getPilotWorldRegion();

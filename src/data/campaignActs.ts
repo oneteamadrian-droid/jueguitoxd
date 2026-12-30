@@ -428,6 +428,7 @@ export const CAMPAIGN_ACTS: readonly CampaignActDef[] = [
     factionConflict: 'Todas las facciones convergen: tus alianzas determinan qué auxilios o traiciones aparecen en la antesala.',
     worldUnlocksOnClear: ['hub_tier_5', 'endgame_mastery_unlocked', 'trophy_abyss_architect'],
     crossroadsId: 'crossroads_act_5',
+    worldRegionId: 'tronoAct5',
     hostile: {
       enemyHpMult: 1.46,
       bonusAttackTokens: 4,

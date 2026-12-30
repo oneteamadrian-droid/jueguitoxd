@@ -88,6 +88,12 @@ export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   adaVoiceLine: { speaker: 'ada' | 'kael' | 'anhel'; breath: 'R' | 'S'; text: string; phase: 1 | 2 | 3 | 'kael_breath' | 'ending' | 'last_order'; pauseSec?: number };
   adaPhase3Silence: { active: boolean; bossId: number; source: 'phase3_enter' | 'ending_complete' | 'ada_finished' };
   adaKaelOpenMicBreath: { bossId: number; cycle: number; durationSec: number };
+  act5StoryBeat: { beat: string; lineCount: number; factId?: string };
+  vossVoiceLine: { speaker: 'voss' | 'voss_tape' | 'echo'; breath: 'C' | 'R'; text: string; phase: 1 | 2 | 3 | 'chair_emptied' | 'tape' | 'echo_turn'; pauseSec?: number };
+  vossChairSummoned: { bossId: number; chairId: string; name: string; phase2AttackKind: string; x: number; y: number };
+  vossChairRecognized: { bossId: number; chairId: string; name: string; phase2AttackKind: string; remainingActiveChairs: number };
+  vossTapeStagger: { bossId: number; durationSec: number; tapeLine: string; vossReplyLine: string; x: number; y: number };
+  vossDefeatedEchoTurn: { bossId: number; verdict: 'believed' | 'ignored' | 'neutral'; lineCount: number; endingsChoiceReady: true };
   riftRoomEntered: { roomNumber: number };
   playerDashed: { x: number; y: number; dirX: number; dirY: number };
   playerDamaged: { amount: number; remainingHp: number; slot?: number };

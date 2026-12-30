@@ -7,30 +7,15 @@
 import type { GameController } from '../GameController';
 import type { Vec2 } from '../types';
 import type { World } from '../World';
-import { getCampaignActById, type CampaignActId, type CampaignRouteStyleId } from '../../data/campaignActs';
-import {
-  BASTION_REGION_ID,
-  isBastionRefugeSector,
-  setBastionActiveRegionOverride,
-} from '../worldRegion/bastionAct1Loader';
-import {
-  ACT2_CRUCIBLE_ACT_ID,
-  ACT2_CRUCIBLE_REGION_ID,
-  isAct2CrucibleRegionId,
-  resolveAct2RouteOpening,
-} from '../worldRegion/act2CrucibleLoader';
-import {
-  ACT3_CITADEL_ACT_ID,
-  ACT3_CITADEL_REGION_ID,
-  isAct3CitadelRegionId,
-  resolveAct3RouteConfidant,
-} from '../worldRegion/act3CitadelLoader';
-import { CENIZAS_REGION_ID, isCenizasRegionId, resolveAct4RouteOpening } from '../worldRegion/act4CenizasLoader';
+import { BASTION_REGION_ID, isBastionRefugeSector } from '../worldRegion/bastionAct1Loader';
+import { ACT2_CRUCIBLE_ACT_ID, isAct2CrucibleRegionId } from '../worldRegion/act2CrucibleLoader';
+import { ACT3_CITADEL_ACT_ID, isAct3CitadelRegionId } from '../worldRegion/act3CitadelLoader';
+import { isCenizasRegionId } from '../worldRegion/act4CenizasLoader';
+import { isTronoRegionId } from '../worldRegion/act5TronoLoader';
 import { resolveDepositoAllies } from '../../systems/act4DepositoSystem';
 import { CRUCIBLE_REGION_1_ID, getWorldRegionById } from '../worldRegion/ldtkLoader';
 import { preloadRegion } from '../worldRegion/regionRegistry';
-import { clearCityHubState } from '../hub/cityHubState';
-import { beginWorldCampaignExpedition, getWorldCampaignContext } from '../rpg/campaignAndContracts';
+import { getWorldCampaignContext } from '../rpg/campaignAndContracts';
 import {
   standUpFromAct2DescentExit,
   startAct2Descent,
@@ -44,7 +29,6 @@ import {
 import { setPlatformRichPresence } from '../platform/platformBridge';
 import { validateHostAuthority } from '../../engine/net/netSecurityGuard';
 import { applyBastionRefugeEntry } from '../../systems/bastionRefugeSystem';
-import { resolveBastionRegionForRun } from '../../systems/bastionVariableStretches';
 import {
   createDoorListenRuntimeState,
   stepDoorListenSystem,
@@ -72,7 +56,6 @@ import {
 } from './controllerDecisions';
 import { activateWorldWaypoint, getNarrativeMemory } from '../save/worldSaveStore';
 import { radioOnRunStart } from './controllerRadioComms';
-import { sceneOnExpeditionStart } from './controllerScenes';
 import {
   blurActiveElement,
   emitHudNow,
@@ -81,123 +64,13 @@ import {
   type ControllerState,
 } from './controllerState';
 
-/**
- * Launches Act 1 ("Bastión Quebrado") directly into the connected LDtk region instead of the
- * legacy 5x5 stage grid, applying deterministic run-seeded corridor stretches.
- */
-export function enterBastionCampaignFromHub(
-  ctrl: GameController,
-  state: ControllerState,
-  actId: CampaignActId,
-  routeStyle: CampaignRouteStyleId,
-): void {
-  if (!validateHostAuthority(ctrl.world.netRole, 'sector_gate_transition').allowed) return;
-  const act = getCampaignActById(actId);
-  clearCityHubState(ctrl.world);
-  beginWorldCampaignExpedition(ctrl.world, act.id, routeStyle);
-  ctrl.world.route.biomeOverrideIndex = act.biomeIndex;
-  ctrl.world.resetRun(ctrl.world.seed, false, 1, false, undefined, false);
-  ctrl.world.route.biomeOverrideIndex = act.biomeIndex;
-  ctrl.world.runtime.activeIncursionProfile = null;
-  const frontStep = getNarrativeMemory().runsCompleted;
-  setBastionActiveRegionOverride(resolveBastionRegionForRun(ctrl.world.seed, frontStep));
-  enterWorldRegionInController(ctrl, state, BASTION_REGION_ID);
-  sceneOnExpeditionStart(ctrl, state);
-}
-
-/**
- * Launches Act 2 ("Crisol Profano") directly into the connected 9-sector `crucibleRegion1` territory
- * with the active campaign route opening (`la_linea`, `la_orilla`, or `el_umbral`).
- */
-export function enterAct2CrucibleCampaignFromHub(
-  ctrl: GameController,
-  state: ControllerState,
-  actId: CampaignActId,
-  routeStyle: CampaignRouteStyleId,
-): void {
-  if (!validateHostAuthority(ctrl.world.netRole, 'sector_gate_transition').allowed) return;
-  const act = getCampaignActById(actId);
-  const opening = resolveAct2RouteOpening(getNarrativeMemory());
-  clearCityHubState(ctrl.world);
-  beginWorldCampaignExpedition(ctrl.world, act.id, routeStyle);
-  ctrl.world.route.biomeOverrideIndex = act.biomeIndex;
-  ctrl.world.resetRun(ctrl.world.seed, false, act.startingStage, false, undefined, false);
-  ctrl.world.route.biomeOverrideIndex = act.biomeIndex;
-  ctrl.world.runtime.activeIncursionProfile = null;
-  setBastionActiveRegionOverride(null);
-  enterWorldRegionInController(ctrl, state, ACT2_CRUCIBLE_REGION_ID, opening.entrySectorId, opening.entrySpawnId);
-  if (ctrl.world.runtime.worldRegion) {
-    ctrl.world.runtime.worldRegion.act2RouteId = opening.routeId;
-    ctrl.world.runtime.worldRegion.act2OpeningTitle = opening.title;
-    checkpointRoomEntry(ctrl, state);
-  }
-  notify(state, `❖ ACTO II · ${opening.title.toUpperCase()} — ${opening.guideName}`);
-  emitHudNow(ctrl, state);
-  sceneOnExpeditionStart(ctrl, state);
-}
-
-/**
- * Launches Act 3 ("Ciudadela del Velo") directly into the connected 8-sector `voltaicSanctum2` territory
- * with route confidant framing (`la_linea` -> Kael, `la_orilla` -> Yhara, `el_umbral` -> Mara).
- */
-export function enterAct3CitadelCampaignFromHub(
-  ctrl: GameController,
-  state: ControllerState,
-  actId: CampaignActId,
-  routeStyle: CampaignRouteStyleId,
-): void {
-  if (!validateHostAuthority(ctrl.world.netRole, 'sector_gate_transition').allowed) return;
-  const act = getCampaignActById(actId);
-  const confidant = resolveAct3RouteConfidant(getNarrativeMemory());
-  clearCityHubState(ctrl.world);
-  beginWorldCampaignExpedition(ctrl.world, act.id, routeStyle);
-  ctrl.world.route.biomeOverrideIndex = act.biomeIndex;
-  ctrl.world.resetRun(ctrl.world.seed, false, act.startingStage, false, undefined, false);
-  ctrl.world.route.biomeOverrideIndex = act.biomeIndex;
-  ctrl.world.runtime.activeIncursionProfile = null;
-  setBastionActiveRegionOverride(null);
-  enterWorldRegionInController(ctrl, state, ACT3_CITADEL_REGION_ID, confidant.entrySectorId, confidant.entrySpawnId);
-  if (ctrl.world.runtime.worldRegion) {
-    ctrl.world.runtime.worldRegion.act3RouteId = confidant.routeId;
-    ctrl.world.runtime.worldRegion.act3ConfidantId = confidant.confidantId;
-    checkpointRoomEntry(ctrl, state);
-  }
-  notify(state, `❖ ACTO III · ${act.name.toUpperCase()} — ${confidant.confidantName}`);
-  emitHudNow(ctrl, state);
-  sceneOnExpeditionStart(ctrl, state);
-}
-
-/** Launches Act 4 ("Territorio de las Cenizas") into `cenizasAct4` with the active route chapter. */
-export function enterAct4CenizasCampaignFromHub(
-  ctrl: GameController,
-  state: ControllerState,
-  actId: CampaignActId,
-  routeStyle: CampaignRouteStyleId,
-): void {
-  if (!validateHostAuthority(ctrl.world.netRole, 'sector_gate_transition').allowed) return;
-  const act = getCampaignActById(actId);
-  const memory = getNarrativeMemory();
-  const opening = resolveAct4RouteOpening(memory);
-  const deposito = resolveDepositoAllies(memory, opening.routeId);
-  clearCityHubState(ctrl.world);
-  beginWorldCampaignExpedition(ctrl.world, act.id, routeStyle);
-  ctrl.world.route.biomeOverrideIndex = act.biomeIndex;
-  ctrl.world.resetRun(ctrl.world.seed, false, act.startingStage, false, undefined, false);
-  ctrl.world.route.biomeOverrideIndex = act.biomeIndex;
-  ctrl.world.runtime.activeIncursionProfile = null;
-  setBastionActiveRegionOverride(null);
-  enterWorldRegionInController(ctrl, state, CENIZAS_REGION_ID, opening.entrySectorId, opening.entrySpawnId);
-  const wr = ctrl.world.runtime.worldRegion;
-  if (wr) {
-    wr.act4RouteId = opening.routeId;
-    wr.act4OpeningTitle = opening.title;
-    wr.act4DepositoAlliesCount = deposito.arrivedAllies.length;
-    checkpointRoomEntry(ctrl, state);
-  }
-  notify(state, `❖ ACTO IV · ${opening.title.toUpperCase()} — ${opening.guideName}`);
-  emitHudNow(ctrl, state);
-  sceneOnExpeditionStart(ctrl, state);
-}
+export {
+  enterAct2CrucibleCampaignFromHub,
+  enterAct3CitadelCampaignFromHub,
+  enterAct4CenizasCampaignFromHub,
+  enterAct5TronoCampaignFromHub,
+  enterBastionCampaignFromHub,
+} from './controllerActCampaignEntry';
 
 /** Enters a semi-open LDtk region directly from the City-Hub (Solo or Co-op Host). */
 export function enterWorldRegionInController(
@@ -232,7 +105,9 @@ export function enterWorldRegionInController(
   if (ctrl.world.netRole === 'host') coopAfterRunStart(ctrl, state);
 
   ctrl.fsm.forceSet('playing');
-  if (wrState.regionId !== BASTION_REGION_ID && !isCenizasRegionId(wrState.regionId)) preloadRegion(wrState.regionId);
+  if (wrState.regionId !== BASTION_REGION_ID && !isCenizasRegionId(wrState.regionId) && !isTronoRegionId(wrState.regionId)) {
+    preloadRegion(wrState.regionId);
+  }
   setPlatformRichPresence({
     regionId: wrState.regionId,
     sectorId: wrState.activeSectorId,

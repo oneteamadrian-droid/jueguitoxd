@@ -159,7 +159,7 @@ test('zero hardcoded hex colors in act4CastBodies.ts', () => {
   assert.equal(/#[0-9a-f]{3,8}\b/i.test(src), false, 'act4CastBodies.ts must contain zero hardcoded hex colors');
 });
 
-test('enemyBodies routes Act 4 bosses & legacy archetypes to act4CastBodies with distinct lookKeys while keeping Act 5 bosses null', () => {
+test('enemyBodies routes Act 4 bosses & legacy archetypes to act4CastBodies with distinct lookKeys', () => {
   const act4 = getCampaignActById('act_4_ashes');
   assert.equal(act4.bossId, 'cinder_seraph');
   assert.equal(hasPaintedBossFigure(act4.bossId), true);
@@ -232,13 +232,13 @@ test('enemyBodies routes Act 4 bosses & legacy archetypes to act4CastBodies with
   for (const look of lealLooks) allLookKeys.add(goranLealLookKey(look));
   assert.equal(allLookKeys.size, 3 + 3 + 3 + 4 + 4, 'all 17 Act 4 figure lookKeys must be strictly distinct');
 
-  // Act 5 bosses & unpainted arena boss remain null cleanly for PR 10
-  const unpaintedBosses: readonly BossArchetypeId[] = ['abyss_architect', 'mithrix_colossus'];
-  for (const bossArchetype of unpaintedBosses) {
-    assert.equal(hasPaintedBossFigure(bossArchetype), false);
-    assert.equal(resolveEnemyFigure(makeEnemy('boss', { isBoss: true, bossArchetype }), 0), null);
+  // Act 5 bosses & rift_weaver arena boss now also resolve to painted figures (100% boss coverage)
+  const act5Bosses: readonly BossArchetypeId[] = ['abyss_architect', 'mithrix_colossus'];
+  for (const bossArchetype of act5Bosses) {
+    assert.equal(hasPaintedBossFigure(bossArchetype), true);
+    assert.ok(resolveEnemyFigure(makeEnemy('boss', { isBoss: true, bossArchetype }), 0) !== null);
   }
-  assert.equal(hasPaintedBossFigure('rift_weaver'), false);
+  assert.equal(hasPaintedBossFigure('rift_weaver'), true);
 });
 
 test('all 6 Act 4 figures carry zero glow in fills, zero threat hues, grounded Goran Leal shadow, and 6 distinct poses', () => {

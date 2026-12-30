@@ -65,6 +65,8 @@ export const STORY_FACT_IDS = [
   'act4.watch.deceived',
   'act4.ada.rested',
   'act4.ada.finished',
+  'act5.ishune.freed',
+  'act5.tape.found',
 ] as const;
 export type StoryFactId = (typeof STORY_FACT_IDS)[number];
 

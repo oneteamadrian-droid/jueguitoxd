@@ -40,6 +40,11 @@ import {
   onAdaPhaseChange,
   updateAdaNarrativeAI,
 } from './bosses/adaNarrativeAI';
+import {
+  onVossPhase1Start,
+  onVossPhaseChange,
+  updateVossNarrativeAI,
+} from './bosses/vossNarrativeAI';
 
 function clearHostileProjectilesNearBoss(world: World, e: EnemyEntity, radius: number): void {
   const rSq = radius * radius;
@@ -128,6 +133,8 @@ function enterBossPhase(
     onSovereignPhaseChange(world, e, nextPhase);
   } else if (cfg.id === 'cinder_seraph') {
     onAdaPhaseChange(world, e, nextPhase);
+  } else if (cfg.id === 'abyss_architect') {
+    onVossPhaseChange(world, e, nextPhase);
   }
 
   world.bus.emit('bossPhaseChanged', {
@@ -238,6 +245,11 @@ export function updateBossAI(
     if (!ambientOnly) {
       if (e.bossPhase === 1) onAdaPhase1Start(world, e);
       if (updateAdaNarrativeAI(world, e, player, dt)) return;
+    }
+  } else if (cfg.id === 'abyss_architect') {
+    if (!ambientOnly) {
+      if (e.bossPhase === 1) onVossPhase1Start(world, e);
+      if (updateVossNarrativeAI(world, e, player, dt)) return;
     }
   }
 

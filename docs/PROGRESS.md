@@ -2,15 +2,15 @@
 
 ## Retomar aquí
 
-- **Hecho:** **PR 1–PR 8 en `main`** y **Fase 4 — PR 9 (Acto 4: Territorio de las Cenizas)** completa:
-  - **PR 9 (Acto 4: Territorio de las Cenizas):** nuevo mapa LDtk conectado `cenizasAct4.ldtk.json` (8 sectores, 2 refugios, 3 atajos permanentes, paleta Salinar) con los **3 capítulos de ruta** (`act4CenizasLoader.ts`) y batalla a tres ejércitos en **El Depósito** (`act4DepositoSystem.ts`); hechos canónicos `act4.*` (retirando sin pérdida `crossroads_act_4`), 3 avisos verdaderos del Eco, **Goran Leal**, confesión de **Kilómetro Nueve**, **Los Nueve** (Ciro Vela y las 8 memorias), *La última orden* y **Ada Rivas** (`Serafín de Ceniza`) reactiva de 3 fases con silencio en Fase 3 y umbral Reconocer/Rematar (`adaNarrativeAI.ts`); 6 figuras pintadas del Acto 4 (`cinder_seraph`, `goran_leal`, `harrier`, `aegis_warden`, `necrotic_hive`, `voltaic_judge`, `clipped = 0`).
-  - **En `main`:** Fases 1, 1.5, 2 y 3 completas (Actos 1–3 conectados, combate visceral + audio 6 estados, Amarra viva + Cama 7 + 3 Rutas, co-op narrativo Acto 1 + C3, Berta Olmedo, Soberano de Vidrio).
-- **Sigue:** **Fase 5 — PR 10 (Acto 5: El Trono del Fin, Antesala con supervivientes, La Mesa, Ilyan Voss reactivo y figuras pintadas finales)**.
+- **Hecho:** **PR 1–PR 9 (#159) en `main`** y **Fase 5 — PR 10 (Acto 5: El Trono del Fin)** completa:
+  - **PR 10 (Acto 5: El Trono del Fin):** nuevo mapa LDtk conectado `tronoAct5.ldtk.json` (6 sectores blanco cálido, Antesala de supervivientes con `resolveAntesalaSurvivors`, 2 atajos permanentes) y despachador unificado de entrada de campaña de los 5 Actos (`controllerActCampaignEntry.ts`, sacando `controllerWorldRegion.ts` y `controllerHubActions.ts` de la zona roja); **Orrem Dal**, rescate de Ishune (`act5.ishune.freed`), puerta de Marga Soler, cinta de Voss vivo (`act5.tape.found`), **La Mesa dinámica** (`buildLaMesaChairRoster`), **Ilyan Voss** reactivo de 3 fases (*La cena*, *Las sillas* reconocibles en combate, *Solo* con pausa de la cinta) y turno del **Primer Eco** (`triggerFirstEchoTurn`, retirando sin pérdida `crossroads_act_5`); **100 % de cobertura de arte pintado** (12/12 jefes de `BOSS_CATALOG` + 3/3 `ARENA_BOSS_CATALOG` + 100 % arquetipos de enemigos, `clipped = 0`).
+  - **En `main` (#150, #158, #159):** Actos 1–4 conectados completos (Bastión Quebrado, Crisol Profano, Ciudadela del Velo, Territorio de las Cenizas), combate visceral + audio 6 estados, Amarra viva + Cama 7 + 3 Rutas y co-op narrativo Acto 1 + C3.
+- **Sigue:** **Fase 6 — PR 11 (Cinco Finales + Epílogos, test exhaustivo de alcanzabilidad de rutas y Ensayos de la Grieta post-campaña)**.
 - **Sin comprobar jugando:**
-  - PR 9 (Acto 4: Territorio de las Cenizas): mapa `cenizasAct4`, 3 capítulos de ruta, 3 avisos verdaderos, Goran Leal, Kilómetro Nueve, Los Nueve, El Depósito, Ada Rivas reactiva de 3 fases y figuras pintadas del Acto 4.
-  - Actos 1–3 en `main` en solitario y cooperativo (protocolo `1.4`), más medición de `?renderer=gpu` en la Radeon 780M (< 16,6 ms).
+  - PR 10 (Acto 5: El Trono del Fin): `tronoAct5`, Antesala con supervivientes, Orrem Dal, La Mesa dinámica, Ilyan Voss reactivo de 3 fases, turno del Primer Eco y las figuras pintadas finales.
+  - Actos 1–4 en `main` en solitario y cooperativo (protocolo `1.4`), más medición de `?renderer=gpu` en la Radeon 780M (< 16,6 ms).
 - **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** 3 de 3 entregas (tras C3 en PR 6; próxima consolidación C4 en PR 12).
+- **Contador de consolidación:** 3 de 3 entregas (próxima consolidación C4 en PR 12).
 
 Al cerrar un PR se reescribe esta sección, no se amplía.
 

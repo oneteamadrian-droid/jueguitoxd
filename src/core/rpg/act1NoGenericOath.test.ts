@@ -53,12 +53,12 @@ const mockController = {
   audio: { playPageTurn: noop },
 } as unknown as GameController;
 
-test('Completing Acts 1-4 unlocks the next act and does NOT queue retired pendingCrossroadsActId', () => {
+test('Completing Acts 1-5 unlocks the next act and does NOT queue retired pendingCrossroadsActId', () => {
   assert.equal(isRetiredCrossroadsActId('act_1_bastion'), true);
   assert.equal(isRetiredCrossroadsActId('act_2_crucible'), true);
   assert.equal(isRetiredCrossroadsActId('act_3_veil'), true);
   assert.equal(isRetiredCrossroadsActId('act_4_ashes'), true);
-  assert.equal(isRetiredCrossroadsActId('act_5_throne'), false);
+  assert.equal(isRetiredCrossroadsActId('act_5_throne'), true);
 
   const initial = createEmptyRpgProfile();
   const res = recordCampaignActCompletion(initial, 'act_1_bastion', 'iron_warden');
@@ -98,7 +98,13 @@ test('Completing Acts 1-4 unlocks the next act and does NOT queue retired pendin
   assert.equal(commitCrossroadsDecision(res4.profile, 'crossroads_act_4', 'oath_ashen_truce').ok, false);
   assert.equal(commitCrossroadsDecision(res4.profile, 'crossroads_act_4', 'oath_eclipse_harvest').ok, false);
 
-  // Boss node hints in Acts 1-4 do not promise a Crossroads Oath; Act 5 still does
+  const res5 = recordCampaignActCompletion(res4.profile, 'act_5_throne', 'abyss_architect');
+  assert.equal(res5.crossroadsQueued, false);
+  assert.equal(res5.profile.campaignState?.pendingCrossroadsActId, null);
+  assert.equal(commitCrossroadsDecision(res5.profile, 'crossroads_act_5', 'oath_crown_of_iron').ok, false);
+  assert.equal(commitCrossroadsDecision(res5.profile, 'crossroads_act_5', 'oath_abyssal_sovereign').ok, false);
+
+  // Boss node hints in Acts 1-5 do not promise a generic Crossroads Oath
   const act1Map = generateCampaignActMap('ACT1CLEAN', 'act_1_bastion', initial);
   const act2Map = generateCampaignActMap('ACT1CLEAN', 'act_2_crucible', res.profile);
   const act3Map = generateCampaignActMap('ACT1CLEAN', 'act_3_veil', res2.profile);
@@ -108,7 +114,7 @@ test('Completing Acts 1-4 unlocks the next act and does NOT queue retired pendin
   assert.equal(act2Map.nodeMap[act2Map.bossNodeId].rewardHint.includes('Encrucijada'), false);
   assert.equal(act3Map.nodeMap[act3Map.bossNodeId].rewardHint.includes('Encrucijada'), false);
   assert.equal(act4Map.nodeMap[act4Map.bossNodeId].rewardHint.includes('Encrucijada'), false);
-  assert.equal(act5Map.nodeMap[act5Map.bossNodeId].rewardHint.includes('Encrucijada'), true);
+  assert.equal(act5Map.nodeMap[act5Map.bossNodeId].rewardHint.includes('Encrucijada'), false);
 });
 
 test('Clearing Act 1 finale and returning to Amarra emits no pending crossroads banner in Hub HUD', () => {
@@ -296,7 +302,7 @@ test('Legacy profile with stale pendingCrossroadsActId="act_1_bastion" clears ob
   assert.equal(modalHtml.includes('choose-oath-oath_smuggler_tunnels'), false);
 });
 
-test('Act 5 crossroads remains fully active across completion, sanitization, sealing, and Hub UI, while legacy Act 2-4 oaths load losslessly', () => {
+test('Legacy Act 2-5 crossroads oaths load 100% losslessly while Act 5 generic Crossroads stays retired across completion, sanitization, and Hub UI', () => {
   assert.ok(CAMPAIGN_CROSSROADS_MAP.crossroads_act_2);
   assert.ok(CROSSROADS_OPTION_MAP.oath_sigil_seal);
   assert.ok(CROSSROADS_OPTION_MAP.oath_uncharted_flame);
@@ -306,57 +312,46 @@ test('Act 5 crossroads remains fully active across completion, sanitization, sea
   assert.ok(CAMPAIGN_CROSSROADS_MAP.crossroads_act_4);
   assert.ok(CROSSROADS_OPTION_MAP.oath_ashen_truce);
   assert.ok(CROSSROADS_OPTION_MAP.oath_eclipse_harvest);
+  assert.ok(CAMPAIGN_CROSSROADS_MAP.crossroads_act_5);
+  assert.ok(CROSSROADS_OPTION_MAP.oath_crown_of_iron);
+  assert.ok(CROSSROADS_OPTION_MAP.oath_abyssal_sovereign);
 
-  // Legacy saved Act 2, Act 3 & Act 4 crossroads oaths load losslessly and keep their combat modifiers
-  const legacyActs2To4 = sanitizeRpgProfile({
+  // Legacy saved Act 2-5 crossroads oaths load losslessly and keep their combat modifiers
+  const legacyActs2To5 = sanitizeRpgProfile({
     ...createEmptyRpgProfile(),
     campaignState: {
       ...createEmptyRpgProfile().campaignState!,
-      completedActIds: ['act_1_bastion', 'act_2_crucible', 'act_3_veil', 'act_4_ashes'],
+      completedActIds: ['act_1_bastion', 'act_2_crucible', 'act_3_veil', 'act_4_ashes', 'act_5_throne'],
       unlockedActIds: ['act_1_bastion', 'act_2_crucible', 'act_3_veil', 'act_4_ashes', 'act_5_throne'],
       selectedActId: 'act_5_throne',
-      pendingCrossroadsActId: 'act_4_ashes',
+      pendingCrossroadsActId: 'act_5_throne',
     },
     campaignDecisions: {
       crossroads_act_2: 'oath_sigil_seal',
       crossroads_act_3: 'oath_shatter_veil',
       crossroads_act_4: 'oath_eclipse_harvest',
+      crossroads_act_5: 'oath_crown_of_iron',
     },
   });
-  assert.equal(legacyActs2To4.campaignDecisions?.crossroads_act_2, 'oath_sigil_seal');
-  assert.equal(legacyActs2To4.campaignDecisions?.crossroads_act_3, 'oath_shatter_veil');
-  assert.equal(legacyActs2To4.campaignDecisions?.crossroads_act_4, 'oath_eclipse_harvest');
-  assert.equal(legacyActs2To4.campaignState?.pendingCrossroadsActId, null);
-  assert.equal(computeCampaignActCombatModifiers('act_5_throne', legacyActs2To4).activeOathCount, 3);
-  assert.equal(generateCampaignActMap('LEGACY4MAP', 'act_5_throne', legacyActs2To4).hasSecretRoute, true);
+  assert.equal(legacyActs2To5.campaignDecisions?.crossroads_act_2, 'oath_sigil_seal');
+  assert.equal(legacyActs2To5.campaignDecisions?.crossroads_act_3, 'oath_shatter_veil');
+  assert.equal(legacyActs2To5.campaignDecisions?.crossroads_act_4, 'oath_eclipse_harvest');
+  assert.equal(legacyActs2To5.campaignDecisions?.crossroads_act_5, 'oath_crown_of_iron');
+  assert.equal(legacyActs2To5.campaignState?.pendingCrossroadsActId, null);
+  assert.equal(computeCampaignActCombatModifiers('act_5_throne', legacyActs2To5).activeOathCount, 4);
+  assert.equal(generateCampaignActMap('LEGACY5MAP', 'act_5_throne', legacyActs2To5).hasSecretRoute, true);
 
   let profile = recordCampaignActCompletion(createEmptyRpgProfile(), 'act_1_bastion', 'iron_warden').profile;
   profile = recordCampaignActCompletion(profile, 'act_2_crucible', 'sigil_oracle').profile;
   profile = recordCampaignActCompletion(profile, 'act_3_veil', 'glass_sovereign').profile;
   profile = recordCampaignActCompletion(profile, 'act_4_ashes', 'cinder_seraph').profile;
+  const comp5 = recordCampaignActCompletion(profile, 'act_5_throne', 'abyss_architect');
+  assert.equal(comp5.crossroadsQueued, false);
+  assert.equal(comp5.profile.campaignState?.pendingCrossroadsActId, null);
+  assert.equal(commitCrossroadsDecision(comp5.profile, 'crossroads_act_5', 'oath_crown_of_iron').ok, false);
 
-  const activeActs: ReadonlyArray<readonly [string, string, string, string]> = [
-    ['act_5_throne', 'abyss_architect', 'crossroads_act_5', 'oath_crown_of_iron'],
-  ];
-
-  for (const [actId, bossId, crossroadsId, optionId] of activeActs) {
-    const comp = recordCampaignActCompletion(profile, actId, bossId);
-    assert.equal(comp.crossroadsQueued, true, `Expected crossroads queued for ${actId}`);
-    assert.equal(comp.profile.campaignState?.pendingCrossroadsActId, actId);
-
-    // Sanitizer preserves pending crossroads for Act 5
-    const sanitized = sanitizeRpgProfile(comp.profile);
-    assert.equal(sanitized.campaignState?.pendingCrossroadsActId, actId);
-
-    const sealed = commitCrossroadsDecision(sanitized, crossroadsId, optionId);
-    assert.equal(sealed.ok, true, `Expected ${crossroadsId}/${optionId} to seal`);
-    assert.equal(sealed.profile.campaignDecisions?.[crossroadsId], optionId);
-    assert.equal(sealed.profile.campaignState?.pendingCrossroadsActId, null);
-    profile = sealed.profile;
-  }
-
-  // HubOverlayHud still renders Crossroads banner when Act 5 is pending
-  const act5PendingHud = {
+  // Defense-in-depth: stale pendingCrossroadsActId='act_5_throne' renders NO generic Crossroads banner in HubOverlayHud
+  const staleAct5Hud = {
     phase: 'hub',
     isRemoteClient: false,
     multiplayerMode: 'solo',
@@ -387,7 +382,7 @@ test('Act 5 crossroads remains fully active across completion, sanitization, sea
 
   const html = renderToStaticMarkup(
     React.createElement(HubOverlayHud, {
-      hud: act5PendingHud,
+      hud: staleAct5Hud,
       controller: mockController,
       isTouchMode: false,
       dailyBest: 0,
@@ -397,6 +392,6 @@ test('Act 5 crossroads remains fully active across completion, sanitization, sea
       onReturnToTitle: noop,
     }),
   );
-  assert.ok(html.includes('open-crossroads-banner-button'));
-  assert.ok(html.includes('✦ Juramento'));
+  assert.equal(html.includes('open-crossroads-banner-button'), false);
+  assert.equal(html.includes('✦ Juramento'), false);
 });
