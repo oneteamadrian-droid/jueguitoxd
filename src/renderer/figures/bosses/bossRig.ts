@@ -77,7 +77,13 @@ interface BossSpec {
   body(pen: Pen, m: Motion, look: BossLook): void;
   /** What it aims with: it turns towards the target. */
   readonly arm?: Pick<FigurePart<BossLook>, 'at' | 'paint'>;
+  /** Height of its hip if it walks on two legs: on the knee the whole chest comes down. The others just lean. */
+  readonly hip?: number;
 }
+
+const KNEEL_TILT = 0.13;
+/** What a hip still has to come down, over being hurt, for a knee to touch the floor. */
+const kneelSink = (hipY: number): number => Math.max(0, -hipY * 0.52 - 11);
 
 export function bossFigure(s: BossSpec): Figure<BossLook> {
   return {
@@ -88,19 +94,25 @@ export function bossFigure(s: BossSpec): Figure<BossLook> {
     pen: s.pen,
     glow: [],
     cell: BOSS_CELL,
-    body: s.body,
+    body: (pen, m, look) => (m.kneel ? pen.at(0, 0, KNEEL_TILT, () => s.body(pen, m, look)) : s.body(pen, m, look)),
     parts: s.arm && [{
       id: `${s.id}_arm`, facings: 12, turns: true, cell: BOSS_PART_CELL,
       behind: UPWARDS,
-      ...s.arm,
+      paint: s.arm.paint,
+      at: (m, facing, look) => {
+        const [x, y] = s.arm!.at(m, facing, look);
+        if (!m.kneel) return [x, y];
+        const low = y + kneelSink(s.hip ?? 0);
+        return [x * Math.cos(KNEEL_TILT) - low * Math.sin(KNEEL_TILT), x * Math.sin(KNEEL_TILT) + low * Math.cos(KNEEL_TILT)];
+      },
     }],
   };
 }
 
 /** Lowest line of the chest for a boss that walks: it sinks when hurt, on the knee or falling. */
-export const hipOf = (m: Motion, hipY: number): number => hipY + m.crouch * 1.1 + m.hurt * 4 + m.fall * -hipY * 0.5 - m.bob * 0.7;
+export const hipOf = (m: Motion, hipY: number): number => hipY + m.crouch * 1.1 + m.hurt * 4 + m.kneel * kneelSink(hipY) + m.fall * -hipY * 0.5 - m.bob * 0.7;
 /** Turn of the chest over the hip. */
-export const trunkOf = (m: Motion): number => m.lean * 0.28 - m.wind * 0.1 + m.strike * 0.12 - m.recoil * 0.13 + m.hurt * 0.07;
+export const trunkOf = (m: Motion): number => m.lean * 0.28 - m.wind * 0.1 + m.strike * 0.12 - m.recoil * 0.13 + m.hurt * 0.07 + m.kneel * 0.1;
 export const swayOf = (m: Motion): number => m.breath * 0.8 + Math.sin(m.step) * 2 * m.stride;
 /** What hangs keeps moving after the body has stopped. */
 export const hangOf = (m: Motion): number => (m.breath * 0.06 + Math.sin(m.step + 0.9) * 0.13 * m.stride - m.strike * 0.3 + m.wind * 0.2 + m.recoil * 0.25) * (1 - m.fall);
@@ -122,6 +134,16 @@ interface LegSpec {
 }
 
 export function bossLegs(pen: Pen, m: Motion, { hipY, spread, width: w, boots, cloth, shoe, knee }: LegSpec): void {
+  if (m.kneel) {
+    // The far knee on the floor with the shin behind; the near foot holds the weight.
+    pen.limb(farSide(cloth), [-spread * 0.8, hipY, -spread - 3, -w * 0.45, -spread - 24, -w * 0.4], w, w * 0.8);
+    boot(pen, farSide(shoe), -spread - 27, 0, boots * 0.8);
+    const kx = spread + 15;
+    pen.limb(cloth, [spread * 0.8, hipY, kx, hipY - 2, kx, -5], w, w * 0.8);
+    if (knee) pen.shape(knee, [kx - w * 0.5, hipY - 8, kx + w * 0.6, hipY - 7, kx + w * 0.6, hipY + 3, kx - w * 0.4, hipY + 4], { round: 1.4 });
+    boot(pen, shoe, kx, 0, boots);
+    return;
+  }
   for (const side of [1, 0] as const) {
     const [dx, dy] = footOf(m, side, 9, 5);
     const near = side === 0;

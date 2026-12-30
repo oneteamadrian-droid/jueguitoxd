@@ -1,6 +1,6 @@
 /**
  * Fallen pieces of the host bosses (`hostBosses.ts`): crystal rifle, armor leg and half-helm; candelabrum, dining
- * table leg and blueprints; bell mallet, cast shin-guard and clapper; pike, greave and pauldron. Origin in the middle.
+ * table leg and blueprints; bell mallet, cast shin-guard and clapper; pike, greave and door. Origin in the middle.
  */
 import { FIGURE_HEX } from '../../../data/visualPalette';
 import { mixHex } from '../figureColor';
@@ -158,20 +158,22 @@ const margaGreave: PiecePaint = (pen) => {
   pen.occlude(0, 10, 24, 4.5, 0.5);
 };
 
-/** Layered plate-and-steel shoulder pauldron with brass trim, rivets and snapped harness strap. */
-const margaPauldron: PiecePaint = (pen) => {
-  pen.wire(FIGURE_HEX.leather, 3, [-24, 6, -34, 12, -26, 18]);
-  pen.shape(STEEL, [-20, -2, 22, -6, 26, 11, -18, 14], { round: 3 });
-  pen.shape(PLATE, [-24, -12, -4, -18, 18, -14, 25, -1, 14, 6, -16, 8], { round: 3.4 });
-  pen.line(FIGURE_HEX.brass, 2, [-19, -8, -2, -13, 16, -9, 21, -1], 0.9);
-  pen.rivets(FIGURE_HEX.brass, [-16, 2, -2, 3, 14, 1], 1.4);
-  pen.strap(FIGURE_HEX.leather, 3.2, [-12, -14, 8, 9]);
-  pen.occlude(2, 11, 22, 4.5, 0.5);
+/** The door she carried: planks, two iron hinges, the peephole and the strap that has snapped. */
+const margaDoor: PiecePaint = (pen) => {
+  pen.wire(FIGURE_HEX.leather, 3, [-10, 14, -18, 21, -4, 23]);
+  pen.shape(MAT.wood, [-42, -15, 41, -18, 43, 14, -41, 17], { round: 1.4 });
+  for (const y of [-8, 0, 8]) pen.line(FIGURE_HEX.ink, 1.3, [-41, y + 1, 42, y - 2], 0.65);
+  for (const x of [-29, 26]) {
+    pen.shape(MAT.ironDark, [x - 4, -21, x + 4, -21, x + 4, 5, x, 9, x - 4, 5], { round: 1 });
+    pen.rivets(FIGURE_HEX.noiseSteelPale, [x, -13, x, -4], 1.3);
+  }
+  pen.shape(MAT.hollow, [-15, -6, -9, -6, -9, 7, -15, 7], { round: 0.8 });
+  pen.oval(MAT.brass, 4, 10, 2.8, 2.8);
 };
 
 export const HOST_BOSS_PIECES = {
   glass_sovereign: [glassRiflePiece, glassLegPiece, glassHalfHelm],
   abyss_architect: [vossCandelabrum, vossTableLeg, vossPlans],
   mithrix_colossus: [colossusMallet, colossusLeg, colossusClapper],
-  marga_soler: [margaPike, margaGreave, margaPauldron],
+  marga_soler: [margaPike, margaGreave, margaDoor],
 } as const satisfies Record<'glass_sovereign' | 'abyss_architect' | 'mithrix_colossus' | 'marga_soler', readonly [PiecePaint, PiecePaint, PiecePaint]>;

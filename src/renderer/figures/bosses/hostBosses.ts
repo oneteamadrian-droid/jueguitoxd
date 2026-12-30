@@ -35,15 +35,40 @@ function glassRifle(pen: Pen, m: Motion): void {
   const push = -m.recoil * 4 - m.wind * 4 + m.strike * -5;
   arm(pen, farSide(GLASS), GLASS_DARK, -8, -3, 24 + push, 1, -1, 7);
   pen.shape(GLASS_DARK, [-17 + push, -4, 10 + push, -5, 10 + push, 5, -4 + push, 6, -17 + push, 7], { round: 1 });
-  pen.shape(GLASS, [8 + push, -4.4, 40 + push, -3, 60 + push, 0, 40 + push, 3.4, 8 + push, 4.4], { round: 0.4 });
-  facet(pen, [10 + push, -1, 38 + push, -0.6, 56 + push, 0]);
+  // Half rifle, half blade: the barrel never ends in a muzzle.
+  pen.shape(GLASS_DARK, [14 + push, 3, 26 + push, 4, 22 + push, 17, 15 + push, 11], { round: 0.3 });
+  pen.shape(GLASS, [8 + push, -5, 34 + push, -8.4, 82 + push, 0, 42 + push, 6.4, 8 + push, 5], { round: 0.4 });
+  facet(pen, [10 + push, -1, 40 + push, -1.4, 78 + push, 0]);
   pen.shape(GLASS_SHARD, [16 + push, -4, 24 + push, -10, 30 + push, -3.6], { round: 0.3 });
   arm(pen, GLASS, GLASS_DARK, -12, 4, 3 + push, 5, 1, 7.6);
 }
 
+/** Panes of a mirror standing on its back, higher than its head: the frame you came out of. */
+function mirror(pen: Pen, m: Motion, look: BossLook): void {
+  const split = m.wind * 0.1 + m.strike * 0.14 + m.breath * 0.012;
+  const cut = gone(look, 2);
+  for (const [turn, reach, wide] of [[-1.16, 62, 9], [-0.72, 84, 11], [-0.3, 78, 12], [0.12, 92, 12], [0.5, 66, 10]] as const) {
+    pen.at(-4, -34, turn * (1 + split), () => {
+      const top = cut && turn > -0.8 ? -reach * 0.42 : -reach;
+      pen.shape(turn < -0.5 ? farSide(GLASS_DARK) : GLASS_DARK, [-wide * 0.45, 0, -wide, top * 0.62, -wide * 0.2, top, wide, top * 0.74, wide * 0.5, 0], { round: 0.3 });
+      pen.shape(GLASS, [-wide * 0.2, -14, -wide * 0.5, top * 0.6, 0, top * 0.9, wide * 0.55, top * 0.7, wide * 0.2, -14], { round: 0.2 });
+      facet(pen, [-wide * 0.3, top * 0.5, wide * 0.4, top * 0.66]);
+    });
+  }
+}
+
+/** Coat of plates down to the calves. It rings when it walks. */
+function glassCoat(pen: Pen, m: Motion, lame: boolean): void {
+  const s = swayOf(m) * 1.4;
+  for (const [x, w, l] of lame ? [[-14, 11, 20], [-4, 10, 15]] as const : [[-15, 11, 27], [-5, 11, 31], [6, 11, 28], [14, 9, 22]] as const) {
+    pen.shape(x < 0 ? GLASS_DARK : GLASS, [x - w / 2, -4, x + w / 2, -4, x + w * 0.7 + s, l * 0.72, x + s, l, x - w * 0.75 + s, l * 0.6], { round: 0.3 });
+    facet(pen, [x, 0, x + s, l * 0.86]);
+  }
+}
+
 function paintGlass(pen: Pen, m: Motion, look: BossLook): void {
   const lame = gone(look, 1);
-  const hipY = hipOf(m, lame ? -27 : -34);
+  const hipY = hipOf(m, lame ? -30 : -40);
   toppled(pen, m, -1.08, () => {
     if (lame) {
       pen.limb(farSide(GLASS), [-6, hipY, -15, hipY + 15, -17, -4], 11, 8);
@@ -52,9 +77,9 @@ function paintGlass(pen: Pen, m: Motion, look: BossLook): void {
       shards(pen, 14, hipY + 12, 1.4, 4);
     } else bossLegs(pen, m, { hipY, spread: 7, width: 12, boots: 1.5, cloth: GLASS, shoe: GLASS_DARK, knee: GLASS_SHARD });
     pen.at(0, hipY, trunkOf(m), () => {
-      // Your pack, your plate and your straps. Nothing is dirty.
-      pen.shape(GLASS_DARK, [-22, -42, -10, -44, -9, -10, -21, -8], { round: 0.8 });
-      facet(pen, [-20, -36, -12, -26, -19, -14]);
+      if (m.fall < 0.65) mirror(pen, m, look);
+      glassCoat(pen, m, lame);
+      // Your plate and your straps. Nothing is dirty.
       pen.shape(GLASS, [-16, -44, 15, -45, 13, -4, 8, 3, -9, 3, -14, -4], { round: 0.8 });
       pen.shape(GLASS_SHARD, [-9, -43, 13, -44, 11, -23, 2, -18, -7, -24], { round: 0.6 });
       facet(pen, [-9, -43, 2, -31, 11, -23]);
@@ -63,7 +88,8 @@ function paintGlass(pen: Pen, m: Motion, look: BossLook): void {
       pen.shape(GLASS_DARK, [-15, -6, 13, -6, 12, 0, -14, 0], { round: 0.6 });
       const cracks = look.phase === 1 ? 0 : look.phase === 2 ? 3 : 6;
       for (let i = 0; i < cracks; i++) pen.line(FIGURE_HEX.heroVoid, 1.3, [-11 + i * 4, -38 + (i % 3) * 9, -6 + i * 3.4, -31 + (i % 3) * 8, -9 + i * 4.4, -23 + (i % 3) * 8], 0.8);
-      pen.shape(GLASS, [-24, -44, -11, -49, -10, -33, -22, -31], { round: 0.8 });
+      pen.shape(GLASS, [-36, -45, -25, -58, -9, -52, -8, -34, -26, -30], { round: 0.6 });
+      facet(pen, [-34, -44, -20, -44, -10, -36]);
       const hx = 1 + m.lean * 7;
       pen.shape(GLASS_DARK, [-5, -44, 7, -44, 6, -51, -4, -51], { round: 0.6 });
       if (gone(look, 2)) {
@@ -77,7 +103,8 @@ function paintGlass(pen: Pen, m: Motion, look: BossLook): void {
         pen.flat(GLASS_SHARD.edge, [hx + 1, -64.6, hx + 8, -65.2, hx + 5, -62.4, hx + 1, -62.2], 0.6 + m.wind * 0.4);
         facet(pen, [hx - 7, -75, hx - 3, -66, hx - 11, -56]);
       }
-      pen.shape(GLASS, [9, -48, 20, -44, 21, -33, 11, -32], { round: 0.8 });
+      pen.shape(GLASS, [8, -51, 24, -57, 34, -45, 27, -31, 10, -33], { round: 0.6 });
+      facet(pen, [10, -38, 21, -44, 32, -44]);
       if (gone(look, 0)) shards(pen, 18, -34, 0.6, 4);
       else if (m.fall > 0.35) pen.at(16, -30, 0.8, () => glassRifle(pen, m));
     });
@@ -85,8 +112,8 @@ function paintGlass(pen: Pen, m: Motion, look: BossLook): void {
 }
 
 export const GLASS_SOVEREIGN_FIGURE = bossFigure({
-  id: 'glass_sovereign', tall: 111, size: 1.3, pen: { ...bossPen(GLASS_HEX, 0.7), rimWidth: 2.2 }, body: paintGlass,
-  arm: { at: (m) => [13 + m.lean * 9, -70 + m.crouch * 1.1 + m.hurt * 4], paint: (pen, m, look) => { if (!gone(look, 0)) glassRifle(pen, m); } },
+  id: 'glass_sovereign', hip: -40, tall: 146, size: 1.3, pen: { ...bossPen(GLASS_HEX, 0.7), rimWidth: 2.2 }, body: paintGlass,
+  arm: { at: (m) => [13 + m.lean * 9, -76 + m.crouch * 1.1 + m.hurt * 4], paint: (pen, m, look) => { if (!gone(look, 0)) glassRifle(pen, m); } },
 });
 
 // ---------------------------------------------------------------- Ilyan Voss
@@ -223,7 +250,7 @@ function paintBell(pen: Pen, m: Motion, look: BossLook): void {
 }
 
 export const MITHRIX_COLOSSUS_FIGURE = bossFigure({
-  id: 'mithrix_colossus', tall: 136, size: 1.24, pen: bossPen(FIGURE_HEX.brass, 0.22), body: paintBell,
+  id: 'mithrix_colossus', hip: -33, tall: 136, size: 1.24, pen: bossPen(FIGURE_HEX.brass, 0.22), body: paintBell,
   arm: { at: (m) => [25 + m.lean * 8, -77 + m.crouch * 1.1 + m.hurt * 4], paint: (pen, m, look) => { if (!gone(look, 0)) mallet(pen, m); } },
 });
 
@@ -242,6 +269,21 @@ function chair(pen: Pen, look: BossLook): void {
   if (look.phase < 3) pen.limb(MAT.wood, [-24, -23, -44, -27], 5, 4);
   else pen.shape(MAT.wood, [-24, -26, -32, -28, -28, -24.4, -33, -22.6, -24, -20.6], { round: 0.3 });
   pen.occlude(0, -34, 20, 8, 0.5);
+}
+
+/** The door she held for nine minutes. She took it off its hinges and carries it on her shoulder. */
+function doorLeaf(pen: Pen, look: BossLook): void {
+  pen.shape(MAT.wood, [-26, -62, 24, -64, 26, 58, -25, 60], { round: 1.4 });
+  for (const x of [-13, 0, 13]) pen.line(FIGURE_HEX.ink, 1.3, [x, -62, x, 58], 0.65);
+  for (const y of [-46, 40]) {
+    pen.shape(MAT.ironDark, [-31, y - 4, 12, y - 3, 17, y + 1, 12, y + 5, -31, y + 5], { round: 1 });
+    pen.rivets(MAT.ironPale.light, [-22, y, -8, y, 6, y], 1.3);
+  }
+  pen.shape(MAT.hollow, [-6, -28, 9, -28, 9, -21, -6, -21], { round: 0.8 });
+  pen.oval(MAT.brass, 17, 2, 2.8, 2.8);
+  // What hit it from the other side.
+  for (let i = 0; i < look.phase * 2; i++) pen.dot(FIGURE_HEX.hollow, -17 + ((i * 11) % 34), -12 + ((i * 17) % 44), 2.2, 2, 0.95);
+  pen.strap(FIGURE_HEX.leather, 4, [-25, 18, 25, 14]);
 }
 
 function pike(pen: Pen, m: Motion): void {
@@ -273,9 +315,10 @@ function paintMarga(pen: Pen, m: Motion, look: BossLook): void {
   const hipY = hipOf(m, lame ? -36 : -42);
   const sway = swayOf(m);
   toppled(pen, m, -0.86, () => {
+    if (m.fall < 0.65 && !gone(look, 2)) pen.at(-45, Math.min(hipY - 24, -62), -0.09 + m.lean * 0.1 + m.strike * 0.05, () => doorLeaf(pen, look));
     if (m.fall < 0.65) pen.at(-5, hipY - 2, m.lean * 0.3 + m.hurt * 0.06, () => chair(pen, look));
-    bossLegs(pen, m, { hipY, spread: 9, width: 13, boots: 1.5, cloth: STEEL, shoe: MAT.ironDark, knee: lame ? undefined : PLATE });
-    if (lame) { pen.strap(FIGURE_HEX.bandage, 5, [6, -17, 18, -15]); pen.strap(FIGURE_HEX.bandage, 4, [7, -11, 18, -10]); }
+    bossLegs(pen, m, { hipY, spread: 9, width: 13, boots: 1.5, cloth: lame ? MAT.linen : STEEL, shoe: MAT.ironDark, knee: lame ? undefined : PLATE });
+    if (lame && !m.kneel) for (const y of [-19, -13, -8]) pen.strap(FIGURE_HEX.bloodOld, 3, [5, y, 18, y + 1.4]);
     pen.at(0, hipY, trunkOf(m), () => {
       pen.shape(TABARD, phase === 1
         ? [-15, -10, 15, -10, 18 + sway, 24, 6 + sway, 27, -6 + sway, 26, -18 + sway, 24]
@@ -317,6 +360,6 @@ function paintMarga(pen: Pen, m: Motion, look: BossLook): void {
 }
 
 export const MARGA_BOSS_FIGURE = bossFigure({
-  id: 'marga_soler', tall: 124, size: 1.12, pen: bossPen(FIGURE_HEX.nameRim, 0.5), body: paintMarga,
+  id: 'marga_soler', hip: -42, tall: 128, size: 1.12, pen: bossPen(FIGURE_HEX.nameRim, 0.5), body: paintMarga,
   arm: { at: (m) => [12 + m.lean * 6 - m.wind * 6 + m.strike * 9, -64 + m.crouch * 1.1 + m.hurt * 4 - m.bob * 0.6], paint: pikeArm },
 });

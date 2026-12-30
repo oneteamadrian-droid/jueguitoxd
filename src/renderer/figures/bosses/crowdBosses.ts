@@ -40,11 +40,12 @@ function hiveArm(pen: Pen, x0: number, y0: number, x1: number, y1: number, m: Mo
 function paintHive(pen: Pen, m: Motion, look: BossLook): void {
   const drop = m.crouch * 0.8 + m.hurt * 4 + m.fall * 24;
   const rock = Math.sin(m.step) * 0.05 * m.stride;
-  pen.at(0, drop * 0.2, m.fall * 0.18 + rock + (gone(look, 0) ? -0.07 : 0) + (gone(look, 1) ? 0.07 : 0), () => {
+  pen.at(0, drop * 0.2, m.fall * 0.18 + rock + (gone(look, 0) ? -0.1 : 0) + (gone(look, 1) ? 0.1 : 0), () => {
     const open = m.fall * 0.55 + m.strike * 0.1 - m.wind * 0.1;
     // The circle: the beds behind lean back, the ones at the sides close it.
-    cot(pen, -21, -12 + drop, -0.16 - open * 0.5, m, true);
-    cot(pen, 21, -12 + drop, 0.16 + open * 0.5, m, true);
+    // Without the bed of a side, the one behind goes with it and the circle stays open.
+    if (!gone(look, 1)) cot(pen, -21, -12 + drop, -0.16 - open * 0.5, m, true);
+    if (!gone(look, 0)) cot(pen, 21, -12 + drop, 0.16 + open * 0.5, m, true);
     if (gone(look, 2)) pen.wire(FIGURE_HEX.noiseSteelPale, 2.2, [4, -62 + drop, 5, -84 + drop, 14, -80 + drop]);
     else {
       pen.wire(FIGURE_HEX.noiseSteelPale, 2.4, [4, -50 + drop, 5, -116 + drop]);
@@ -63,7 +64,10 @@ function paintHive(pen: Pen, m: Motion, look: BossLook): void {
     for (const [i, s] of [[1, -1], [0, 1]] as const) {
       if (gone(look, i)) {
         pen.shape(MAT.ironPale, [s * 34, -8, s * 38, -8, s * 41, -28, s * 37, -30], { round: 0.8 });
-        pen.shape(MAT.sheet, [s * 24, -22 + drop, s * 34, -30 + drop, s * 41, -17 + drop, s * 38, 0, s * 26, -2], { round: 2 });
+        pen.shape(MAT.hollow, [s * 14, -60 + drop, s * 33, -52 + drop, s * 30, -40 + drop, s * 42, -30 + drop, s * 30, -14 + drop, s * 12, -18 + drop], { round: 3 });
+        // What was inside looks for the way out.
+        hiveArm(pen, s * 14, -50 + drop, s * 44, -46 + drop, m, i + 6, MAT.dead);
+        hiveArm(pen, s * 16, -32 + drop, s * 47, -16 + drop * 0.6, m, i + 8, MAT.dead);
         continue;
       }
       cot(pen, s * 45, 0, s * (0.12 + open), m, false);
@@ -152,10 +156,10 @@ export const RIFT_WEAVER_BOSS_FIGURE = bossFigure({ id: 'rift_weaver', tall: 146
 
 const WING = [[14, -34, 0.75], [28, -40, 0.95], [44, -34, 1.1], [58, -20, 1], [66, 0, 0.85]] as const;
 
-function wing(pen: Pen, m: Motion, look: BossLook, s: 1 | -1, broken: boolean): void {
+function wing(pen: Pen, m: Motion, look: BossLook, s: 1 | -1, broken: boolean, back: number): void {
   const flap = (Math.sin(m.step) * 0.1 * m.stride + m.breath * 0.05 + m.wind * 0.42 - m.strike * 0.4 - m.fall * 0.75) * -s;
   const iron = s < 0 ? farSide(MAT.ironDark) : MAT.ironDark;
-  pen.at(s * 9, -86, flap, () => {
+  pen.at(s * 9 + m.kneel * 14, back, flap, () => {
     if (broken) {
       pen.shape(iron, [0, -4, s * 17, -20, s * 21, -15, s * 14, -9, s * 16, -4, s * 3, 5], { round: 0.8 });
       pen.wire(FIGURE_HEX.noiseSteelPale, 1.8, [s * 15, -14, s * 22, 0, s * 18, 12]);
@@ -182,7 +186,7 @@ function paintSeraph(pen: Pen, m: Motion, look: BossLook): void {
   const hipY = hipOf(m, -32);
   const sway = swayOf(m);
   toppled(pen, m, -0.78, () => {
-    wing(pen, m, look, -1, gone(look, 1));
+    wing(pen, m, look, -1, gone(look, 1), m.kneel ? hipY - 50 : -86);
     bossLegs(pen, m, { hipY, spread: 7, width: 10, boots: 1.35, cloth: MAT.brown, shoe: MAT.leather });
     pen.at(0, hipY, trunkOf(m), () => {
       // A watchman's coat, scorched from below, and the harness that holds the street up.
@@ -205,12 +209,12 @@ function paintSeraph(pen: Pen, m: Motion, look: BossLook): void {
       if (gone(look, 2)) reaching(pen, MAT.brown, MAT.dead, 9, -42, 5, -20, 8, 1, 1);
       else if (m.fall > 0.35) pen.at(9, -36, 0.8, () => flare(pen, m));
     });
-    wing(pen, m, look, 1, gone(look, 0));
+    wing(pen, m, look, 1, gone(look, 0), m.kneel ? hipY - 50 : -86);
   });
 }
 
 export const CINDER_SERAPH_FIGURE = bossFigure({
-  id: 'cinder_seraph', tall: 134, size: 1.2, pen: bossPen(FIGURE_HEX.hairAsh, 0.3), body: paintSeraph,
+  id: 'cinder_seraph', hip: -32, tall: 134, size: 1.2, pen: bossPen(FIGURE_HEX.hairAsh, 0.3), body: paintSeraph,
   arm: { at: (m) => [9 + m.lean * 10, -71 + m.crouch * 1.1 + m.hurt * 4], paint: (pen, m, look) => { if (!gone(look, 2)) flare(pen, m); } },
 });
 

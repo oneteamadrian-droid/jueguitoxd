@@ -32,7 +32,7 @@ export interface FigurePart<K> {
   /** A part that moves by itself while nothing happens. */
   loop?(look: K): { readonly frames: number; readonly loopSec: number } | null;
   /** Drawing px from the feet of a body that looks to the right. */
-  at(m: Motion, facing: number): readonly [number, number];
+  at(m: Motion, facing: number, look: K): readonly [number, number];
   /** Drawn before the body for these looks. */
   behind(facing: number): boolean;
   paint(pen: Pen, m: Motion, look: K, facing: number): void;
@@ -182,7 +182,7 @@ function stackOf<K>(d: FigureDraw<K>): Layer<K>[] {
   const [scaleX, scaleY] = figureScale(figure, d.radius);
   const pose = partPose(state.pose);
   for (const part of figure.parts) {
-    const [px, py] = part.at(m, facing);
+    const [px, py] = part.at(m, facing, d.look);
     const kick = part.turns ? d.kick ?? 0 : 0;
     const layer: Layer<K> = {
       picture: { draw: d, pose, part, back },

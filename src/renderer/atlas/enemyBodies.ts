@@ -73,7 +73,7 @@ export interface EnemyFigure {
   readonly radius: number;
   draw(ctx: CanvasRenderingContext2D, rest: Omit<FigureDraw<never>, 'figure' | 'look' | 'lookKey'>): void;
   /** The same one without what it has lost. */
-  wounded(wound: number, reduced: boolean): EnemyFigure;
+  wounded(wound: number, reduced: boolean, yields: boolean): EnemyFigure;
 }
 
 function wear<K>(figure: Figure<K>, look: K, lookKey = ''): EnemyFigure {
@@ -83,7 +83,7 @@ function wear<K>(figure: Figure<K>, look: K, lookKey = ''): EnemyFigure {
     height: figure.height,
     radius: figure.radius,
     draw: (ctx, rest) => drawFigure(ctx, { ...rest, figure, look, lookKey }),
-    wounded: (wound, reduced) => wear(wrapWoundedFigure(figure), { base: look, wound, reduced }, woundLookKey(lookKey, wound, reduced)),
+    wounded: (wound, reduced, yields) => wear(wrapWoundedFigure(figure), { base: look, wound, reduced, yields }, woundLookKey(lookKey, wound, reduced, yields)),
   };
 }
 
@@ -126,7 +126,7 @@ function nameFigure(id: EchoNameId): EnemyFigure {
 export function resolveEnemyFigure(e: EnemyEntity, clock: number): EnemyFigure | null {
   const whole = resolveWholeFigure(e, clock);
   const wound = e.isBoss ? 0 : e.wounds?.mask ?? 0;
-  return whole && wound ? whole.wounded(wound, getReducedViolencePreference()) : whole;
+  return whole && wound ? whole.wounded(wound, getReducedViolencePreference(), e.faction === 'marea' && e.mareaRank !== undefined) : whole;
 }
 
 function resolveWholeFigure(e: EnemyEntity, clock: number): EnemyFigure | null {
@@ -254,9 +254,10 @@ function resolveLook(e: EnemyEntity, toPlayerX: number, toPlayerY: number): numb
 
 /** Who kneels in the truce is bent over, whatever else happens to him, and who has just fired beside the player shows it. */
 function poseOf(e: EnemyEntity, clock: number): PoseState {
-  if ((isTruceHeld(e) && e.truceHold?.gesture === 'kneel') || isEnemySurrendered(e) || (!e.dying && (isKneeling(e) || (e.archetype === 'camillero' && e.oddStage === CAMILLERO_LIFTING)))) {
+  if ((isTruceHeld(e) && e.truceHold?.gesture === 'kneel') || isEnemySurrendered(e) || (!e.dying && e.archetype === 'camillero' && e.oddStage === CAMILLERO_LIFTING)) {
     return { pose: 'hurt', clock: clock + e.id * 0.37 };
   }
+  if (!e.dying && isKneeling(e)) return { pose: 'kneel', clock: clock + e.id * 0.37 };
   if (isTruceHeld(e) && e.truceHold?.shot) return { pose: 'strike', clock: 0 };
   // A statue and a scarecrow hold one frame.
   if (!e.dying && ((e.archetype === 'vertido' && e.oddStage === VERTIDO_STATUE) || (e.archetype === 'quieto' && e.oddStage === QUIETO_STILL))) return { pose: 'idle', clock: 0 };

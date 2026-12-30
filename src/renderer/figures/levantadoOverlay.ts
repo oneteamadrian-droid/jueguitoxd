@@ -145,7 +145,7 @@ function wrapPart<K>(part: FigurePart<K>): FigurePart<LevantadoFigureLook<K>> {
     key: part.key ? (look) => part.key!(look.base) : undefined,
     glow: () => [],
     loop: part.loop ? (look) => part.loop!(look.base) : undefined,
-    at: (m, facing) => part.at(applyLevantadoMotion(m), facing),
+    at: (m, facing, look) => part.at(applyLevantadoMotion(m), facing, look.base),
     behind: part.behind,
     paint: (pen, m, look, facing) => part.paint(pen, applyLevantadoMotion(m), look.base, facing),
   };

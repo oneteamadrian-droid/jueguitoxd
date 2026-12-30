@@ -16,7 +16,7 @@ const PHASES: readonly BossPhase[] = [1, 2, 3];
 const BROKEN_MASKS = [0, 1, 2, 4, 7] as const;
 const SINGLE_PIECE_MASKS = [1, 2, 4] as const;
 /** idle, walk (`move`), windup (`charge`), strike, hurt, fall */
-const BOSS_POSES: readonly FigurePose[] = ['idle', 'move', 'charge', 'strike', 'hurt', 'fall'];
+const BOSS_POSES: readonly FigurePose[] = ['idle', 'move', 'charge', 'strike', 'hurt', 'kneel', 'fall'];
 const BODY_FACINGS = [0, Math.PI, -Math.PI / 2, Math.PI / 2] as const;
 
 test('zero hardcoded hex color literals in src/renderer/figures/bosses source files', () => {

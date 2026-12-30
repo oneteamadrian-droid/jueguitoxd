@@ -55,6 +55,7 @@ const FROZEN_MOTION: Motion = {
   strike: 0,
   recoil: 0,
   hurt: 0,
+  kneel: 0,
   fall: 0,
   twitch: 0,
 };

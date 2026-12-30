@@ -84,9 +84,9 @@ export const BOSS_BODIES: Readonly<Record<BossBodyId, BossBodyDef>> = {
     { name: 'la caldera', x: -36, y: -92, reach: 24, stops: ['breach_seismic_breach'], loss: 'tired', spills: 'fire' },
   ] },
   glass_sovereign: { size: 1.3, parts: [
-    { name: 'el fusil de vidrio', x: 38, y: -70, reach: 24, stops: ['glass_prism_lance', 'glass_refraction_web'] },
+    { name: 'el fusil de vidrio', x: 42, y: -76, reach: 24, stops: ['glass_prism_lance', 'glass_refraction_web'] },
     { name: 'la pierna', x: 2, y: -14, reach: 20, stops: ['glass_shatter_crown'], loss: 'slow' },
-    { name: 'medio casco', x: 2, y: -96, reach: 18, stops: [], loss: 'blind' },
+    { name: 'medio casco', x: 2, y: -104, reach: 20, stops: [], loss: 'blind' },
   ] },
   aether_sovereign: { size: 1.22, parts: [
     { name: 'la mano que mide', x: 44, y: -96, reach: 24, stops: [], stopsTier: 'T2' },
@@ -131,7 +131,7 @@ export const BOSS_BODIES: Readonly<Record<BossBodyId, BossBodyDef>> = {
   marga_soler: { size: 1.12, parts: [
     { name: 'la pica', x: 40, y: -58, reach: 24, stops: ['marga_pike_thrust', 'marga_triple_thrust'] },
     { name: 'la greba', x: 2, y: -14, reach: 20, stops: [], loss: 'slow' },
-    { name: 'la hombrera', x: -14, y: -84, reach: 20, stops: ['marga_hold_the_door'], loss: 'tired' },
+    { name: 'la puerta que carga', x: -44, y: -66, reach: 30, stops: ['marga_hold_the_door'], loss: 'tired' },
   ] },
 };
 

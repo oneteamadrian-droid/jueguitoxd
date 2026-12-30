@@ -70,7 +70,7 @@ function paintWarden(pen: Pen, m: Motion, look: BossLook): void {
 }
 
 export const IRON_WARDEN_FIGURE = bossFigure({
-  id: 'iron_warden', tall: 164, size: 1.2, pen: bossPen(FIGURE_HEX.noisePaper), body: paintWarden,
+  id: 'iron_warden', hip: -34, tall: 164, size: 1.2, pen: bossPen(FIGURE_HEX.noisePaper), body: paintWarden,
   arm: { at: (m) => [19 + m.lean * 8, -63 + m.crouch + m.hurt * 4], paint: (pen, m, look) => { if (!gone(look, 0)) wardenRam(pen, m); } },
 });
 
@@ -123,7 +123,7 @@ function paintForeman(pen: Pen, m: Motion, look: BossLook): void {
 }
 
 export const BREACH_FOREMAN_FIGURE = bossFigure({
-  id: 'breach_foreman', tall: 132, size: 1.2, pen: bossPen(FIGURE_HEX.noiseRust, 0.25), body: paintForeman,
+  id: 'breach_foreman', hip: -32, tall: 132, size: 1.2, pen: bossPen(FIGURE_HEX.noiseRust, 0.25), body: paintForeman,
   arm: { at: (m) => [24 + m.lean * 10, -50 + m.crouch + m.hurt * 4], paint: (pen, m, look) => { if (!gone(look, 0)) foremanRam(pen, m); } },
 });
 
@@ -186,7 +186,7 @@ function paintCrucible(pen: Pen, m: Motion, look: BossLook): void {
 }
 
 export const CRUCIBLE_ARCHITECT_FIGURE = bossFigure({
-  id: 'crucible_architect', tall: 141, size: 1.24, pen: bossPen(FIGURE_HEX.noiseRust, 0.3), body: paintCrucible,
+  id: 'crucible_architect', hip: -24, tall: 141, size: 1.24, pen: bossPen(FIGURE_HEX.noiseRust, 0.3), body: paintCrucible,
   arm: { at: (m) => [27 + m.lean * 8, -66 + m.crouch + m.hurt * 4], paint: (pen, m, look) => { if (!gone(look, 0)) ladle(pen, m, look); } },
 });
 

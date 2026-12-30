@@ -204,18 +204,25 @@ function etherHand(pen: Pen, m: Motion): void {
   for (const [x, y] of [[43, -4.4], [51, -3], [57, 4]] as const) pen.dot(FIGURE_HEX.ink, x + push, y, 1);
 }
 
+const ETHER_DROP = 17;
+
 function paintEther(pen: Pen, m: Motion, look: BossLook): void {
   const half = gone(look, 1);
-  const seat = -36 + m.crouch * 0.8 + m.hurt * 3 + m.fall * 16;
+  // Without the other end the bench goes down, and it stays sitting on the wreck.
+  const seat = -36 + (half ? ETHER_DROP - m.hurt * 6 : 0) + m.crouch * 0.8 + m.hurt * 3 + m.fall * (half ? 4 : 16);
   const [ldx, ldy] = tipOf(m, 0);
   const [rdx, rdy] = tipOf(m, Math.PI);
   toppled(pen, m, half ? 0.9 : -0.8, () => {
     // Bench for two, and it is on the right end.
-    const from = half ? -12 : -66;
-    pen.shape(farSide(MAT.wood), [from + 3, seat - 22, 34, seat - 22, 34, seat - 15, half ? -7 : from + 3, seat - 14], { round: 1 });
-    for (const x of half ? [28] : [-60, -16, 28]) pen.shape(MAT.ironDark, [x, seat, x + 5, seat, x + 6 + rdx * 0.4, 1 + rdy, x - 1 + rdx * 0.4, 1 + rdy], { round: 0.8 });
-    pen.shape(MAT.wood, half ? [-14, seat - 4, 38, seat - 4, 40, seat + 4, -9, seat + 4, -12, seat] : [from, seat - 4, 38, seat - 4, 40, seat + 4, from - 2, seat + 4], { round: 1.2 });
+    const from = -66;
+    if (half) {
+      pen.shape(farSide(MAT.wood), [-34, -20, 30, seat - 13, 32, seat - 6, -32, -12], { round: 1 });
+      pen.shape(MAT.ironDark, [-30, -7, -8, -9, -8, -4, -30, -2], { round: 0.8 });
+      pen.shape(MAT.wood, [-38, -8, -20, -13, 34, seat - 4, 38, seat + 5, 30, 0, -30, 0, -40, -3], { round: 0.8 });
+    } else pen.shape(farSide(MAT.wood), [from + 3, seat - 22, 34, seat - 22, 34, seat - 15, from + 3, seat - 14], { round: 1 });
+    for (const x of half ? [] : [-60, -16, 28]) pen.shape(MAT.ironDark, [x, seat, x + 5, seat, x + 6 + rdx * 0.4, 1 + rdy, x - 1 + rdx * 0.4, 1 + rdy], { round: 0.8 });
     if (!half) {
+      pen.shape(MAT.wood, [from, seat - 4, 38, seat - 4, 40, seat + 4, from - 2, seat + 4], { round: 1.2 });
       // The other place is kept with a folded blanket.
       pen.shape(MAT.sheet, [-56, seat - 15, -30, seat - 16, -28, seat - 4, -58, seat - 4], { round: 3 });
       pen.line(FIGURE_HEX.ink, 1, [-56, seat - 10, -29, seat - 10], 0.6);
@@ -255,5 +262,5 @@ function paintEther(pen: Pen, m: Motion, look: BossLook): void {
 
 export const AETHER_SOVEREIGN_FIGURE = bossFigure({
   id: 'aether_sovereign', tall: 172, size: 1.22, pen: bossPen(FIGURE_HEX.nameRim, 0.35), body: paintEther,
-  arm: { at: (m) => [15 + m.lean * 10, -102 + m.crouch * 0.8 + m.hurt * 3], paint: (pen, m, look) => { if (!gone(look, 0)) etherHand(pen, m); } },
+  arm: { at: (m, _facing, look) => [15 + m.lean * 10, -102 + (gone(look, 1) ? ETHER_DROP - m.hurt * 6 : 0) + m.crouch * 0.8 + m.hurt * 3], paint: (pen, m, look) => { if (!gone(look, 0)) etherHand(pen, m); } },
 });
