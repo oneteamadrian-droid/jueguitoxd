@@ -43,3 +43,18 @@ Hubo una primera medida que se descartó: con bloques largos, la gráfica cambia
 La idea inicial era reescribir a mano unas 60 funciones. Con `GpuPen` se conservan, y el primer PR cubre también lo que estaba previsto para el segundo.
 
 El cambio se hace cuando el combate cargado completo baje de 16,6 ms en p95 en la gráfica del dueño, sin perder ninguna señal de peligro. Si no se logra, el juego se queda con el dibujo de hoy: hasta el tercer PR no se borra nada.
+
+## Medida del juego real (29 dic 2026)
+
+Opera, Radeon 780M, 1920×1080, calidad alta. Combate de la campaña en B3 (7 enemigos), primeros segundos:
+
+| Modo de hoy | FPS | Fotograma p95 | Guion del dibujo, mediana / p95 |
+|---|---|---|---|
+| Antes | 49,6 | 33,3 ms | 17,9 / 23,9 ms |
+| Después | 60 | 16,8 ms | 4,5 / 5,7 ms |
+
+**Causa:** el grano de las figuras era un canvas de la gráfica y el horneado del atlas pinta en la CPU, así que cada figura nueva esperaba unos 15 ms a leerlo. Ahora las dos superficies están en la CPU (`figureGrain.ts`). Regla: lo que se dibuje en una superficie con `willReadFrequently` tiene que llevarlo también.
+
+El brillo se difumina a la mitad de resolución que antes: 1 ms menos por fotograma.
+
+**Sigue pendiente el cambio a `gpu`.** Coste completo, esperando a la gráfica: salas 4, 8 y 13, de 17,6–21,2 ms (`hybrid`) a 12–14,1 ms (`gpu`). En `?medir=sala` cargado (35 enemigos) baja de 22,6 a 19,8 ms, con p95 de 22,8: aún no cumple la regla de 16,6.

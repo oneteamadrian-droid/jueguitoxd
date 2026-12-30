@@ -60,7 +60,8 @@ function buildTile(kind: GrainKind): HTMLCanvasElement | null {
   const canvas = document.createElement('canvas');
   canvas.width = SIZE;
   canvas.height = SIZE;
-  const ctx = canvas.getContext('2d');
+  // The bakes paint on a CPU surface: a tile that lives on the GPU makes each of them wait for a readback (20 ms).
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
   const image = ctx.createImageData(SIZE, SIZE);
   for (let y = 0; y < SIZE; y++) {
