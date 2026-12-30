@@ -1,19 +1,59 @@
 /**
- * Hand-made floor plans of the rooms that change between outings (`docs/design/DIRECCION.md`, "Variabilidad").
+ * Hand-made floor plans of every connected room, a different one each outing (`docs/design/DIRECCION.md`, "Variabilidad").
  * The plan drawn in the LDtk map is always one more option. Doors, levers, nodes and hidden walls never move.
  *
  * A plan is a list of stamps `<kind>x,y,w,h` in cells, painted in order over the empty room:
- * W wall, O pit, B bridge, C cover, V live conduit, P phase gate.
+ * W wall, O pit, B bridge, C cover, V live conduit, P phase gate, E open floor.
  */
 export interface RegionLayoutPlan {
   readonly id: string;
   readonly stamps: string;
+  /** The stamps go over the room of the map instead of an empty one. */
+  readonly overMap?: true;
 }
 
 const plan = (id: string, stamps: string): RegionLayoutPlan => ({ id, stamps });
+const around = (id: string, stamps: string): RegionLayoutPlan => ({ id, stamps, overMap: true });
 
 export const REGION_LAYOUTS: Readonly<Record<string, readonly RegionLayoutPlan[]>> = {
   // ---- Act 1
+  // Refuges change their walls, never what they are for: the bench, the radio and the beds stay where they were.
+  bastion_r1_casamata_sur: [
+    plan('literas', 'W6,1,1,3 W6,6,1,4 W15,10,1,5 C2,5,3,1 C2,8,3,1 C17,12,3,1'),
+    plan('casamata_partida', 'W1,9,7,1 W14,5,1,4 W14,11,1,4 C7,3,2,1 C16,12,3,1 C3,5,2,1'),
+    plan('almacen', 'W9,6,1,4 W5,4,5,1 W15,10,4,1 C3,7,2,2 C13,12,3,1 C17,4,2,1'),
+  ],
+  bastion_b1_puerta_dique: [
+    plan('esclusa', 'W9,1,1,6 W9,12,1,5 W16,1,1,6 W16,12,1,5 C12,5,2,1 C12,13,2,1 C5,5,1,2 C20,13,1,2'),
+    plan('dique_roto', 'O10,1,5,6 B10,3,5,2 O13,12,5,5 B13,14,5,1 C7,7,1,2 C18,8,1,2 C9,12,2,1'),
+    plan('barricadas', 'W5,5,3,1 W18,13,3,1 C10,3,1,3 C15,6,1,3 C9,11,1,3 C14,12,1,3 W12,8,2,2'),
+  ],
+  // The trench, its wagon and the crane are the room. What changes is everything around them.
+  bastion_b2_patio_municion: [
+    around('muelle_cerrado', 'W9,3,2,1 W15,3,2,1 E13,5,1,1 C10,4,2,1 C15,4,2,1 W4,7,2,1 W21,6,1,3 E9,12,1,1 C10,12,3,1 C15,14,3,1 W19,11,2,1'),
+    around('muros_caidos', 'E2,3,2,1 E22,3,2,1 W3,6,2,2 W20,11,3,2 C6,10,2,1 C12,11,2,1 E16,12,1,1 C16,5,1,2 C20,5,2,1'),
+    around('carga_volcada', 'C5,6,1,2 C9,11,3,1 C13,11,1,2 C19,7,1,3 W14,12,3,1 E11,4,1,1 C11,5,3,1 W5,12,2,1'),
+  ],
+  bastion_r2_puesto_relevo: [
+    plan('dos_cuartos', 'W7,1,1,4 W7,11,1,4 W14,1,1,4 W14,11,1,4 C3,4,2,1 C17,4,2,1 C3,12,3,1'),
+    plan('mesa_larga', 'C5,5,4,1 C13,5,4,1 W5,11,4,1 W1,4,3,1 W18,11,3,1 C8,13,1,1'),
+    plan('puesto_hundido', 'W4,4,3,2 W15,4,3,2 W4,11,2,2 C13,10,1,2 C8,5,1,1 C18,12,2,1'),
+  ],
+  bastion_b3_galeria_pistones: [
+    plan('dos_fosos', 'O9,3,2,5 O16,8,2,6 B9,5,2,1 B16,11,2,1 C6,10,2,1 C13,4,1,2 C12,12,2,1 W12,7,2,2'),
+    plan('pistones_en_fila', 'W8,4,2,2 W14,4,2,2 W8,10,2,2 W14,10,2,2 C11,5,2,1 C11,11,2,1 C18,8,1,2'),
+    plan('gran_foso', 'O10,5,6,7 B10,8,6,1 B12,5,2,7 C7,6,1,2 C18,10,1,2 C4,4,3,1'),
+  ],
+  bastion_b4_antesala_monolito: [
+    plan('losas', 'W5,5,3,1 W14,5,3,1 W5,11,3,1 W14,11,3,1 C10,13,3,1'),
+    plan('garganta', 'W4,4,1,3 W4,10,1,4 W17,1,1,6 W17,10,1,4 C7,6,2,1 C13,10,2,1'),
+    plan('muro_partido', 'W6,6,4,1 W13,6,3,1 W6,10,3,1 W12,10,4,1 C2,13,3,1 C17,3,2,1'),
+  ],
+  bastion_b4_nucleo_monolito: [
+    plan('columnas_altas', 'C6,4,2,2 C13,3,2,2 C20,4,2,2 C6,14,2,2 C13,15,2,2 C20,14,2,1'),
+    plan('esquinas_rotas', 'W1,1,4,3 W23,1,4,3 W1,16,4,3 W23,17,4,2 C8,6,1,3 C19,6,1,3 C8,12,1,3 C19,12,1,3'),
+    plan('parapetos', 'C9,4,3,1 C16,4,3,1 C9,15,3,1 C16,15,3,1 C6,8,1,3 C20,12,1,2 W1,5,2,2 W25,4,2,2'),
+  ],
   bastion_s1_trinchera_norte: [
     plan('zigzag', 'W6,1,2,5 W6,10,2,5 W15,5,2,6 C10,7,2,1 C10,11,2,1'),
     plan('derrumbe', 'W1,1,5,4 W18,1,5,3 W1,12,6,3 W9,8,3,3 C14,6,1,3 C15,11,2,1'),
@@ -30,6 +70,37 @@ export const REGION_LAYOUTS: Readonly<Record<string, readonly RegionLayoutPlan[]
     plan('garganta', 'W1,1,6,4 W17,1,6,4 W6,12,3,3 W16,12,3,3 C9,7,1,3 C15,7,1,3'),
   ],
   // ---- Act 2
+  outpost_gate: [
+    plan('garitas', 'W5,4,3,2 W15,4,3,2 W5,11,3,2 W16,11,3,2 C11,7,2,1'),
+    plan('zanja', 'O4,6,4,1 O16,6,4,1 B9,6,6,3 C5,11,3,1 C16,11,3,1 W1,3,4,2'),
+    plan('muralla_abierta', 'W8,1,1,5 W8,10,1,5 W15,1,1,5 W15,10,1,5 C4,5,2,1 C18,10,2,1'),
+  ],
+  slag_crossroads: [
+    plan('montones', 'W6,4,3,2 W20,4,3,2 W5,11,2,3 W20,10,2,3 C11,7,2,1 C17,8,2,1 C12,16,3,1'),
+    plan('canales', 'O5,8,7,2 O18,8,6,2 B7,8,2,2 B20,8,2,2 O11,14,8,2 B14,14,2,2 C8,5,2,1 C21,5,2,1 C9,18,2,1'),
+    plan('cruce_estrecho', 'W5,1,6,4 W19,1,6,4 W5,13,2,5 W12,17,8,2 C9,9,1,2 C20,8,1,2 C13,13,3,1'),
+  ],
+  flooded_catacomb_entry: [
+    plan('nichos', 'W1,5,5,1 W18,5,5,1 W1,9,5,1 W18,9,5,1 O8,7,8,3 B11,7,2,3 C9,12,2,1 C14,12,1,1'),
+    plan('pozas', 'O3,3,4,4 O17,3,4,4 O3,11,4,4 O17,11,4,4 O10,7,4,3 B11,7,2,3 C8,6,1,2 C15,10,1,2'),
+    plan('osario', 'W7,5,2,2 W15,5,2,2 W7,10,2,2 W15,10,2,2 O10,8,4,1 C3,8,2,1 C19,8,2,1'),
+  ],
+  obsidian_bridge: [
+    plan('puente_partido', 'O6,2,7,5 O14,2,7,5 O6,9,17,3 B6,4,15,1 B14,9,2,3 C9,7,2,1 C17,8,2,1'),
+    plan('pasarelas', 'O5,3,18,9 B5,5,18,1 B5,9,18,1 B9,3,2,9 B18,3,2,9 B14,9,2,3 C10,7,1,1'),
+    plan('islas', 'O6,2,4,11 O12,2,3,11 O18,2,4,11 B6,7,17,2 B6,3,16,1 C10,5,2,1 C16,10,1,2 C15,4,2,1'),
+  ],
+  crucible_sanctum: [
+    plan('nave', 'W7,3,1,4 W7,11,1,4 W19,2,1,2 W19,15,1,2 B11,8,4,2 C10,5,1,1 C15,12,2,1'),
+    plan('capillas', 'W5,8,4,1 W14,3,1,4 W14,11,1,5 C9,13,2,1 C20,11,2,1 C8,4,1,2'),
+    plan('horno_roto', 'O9,11,4,3 O20,2,3,3 B9,12,4,1 W6,7,2,2 C10,6,2,1 C17,8,1,2'),
+  ],
+  // The boss needs the middle of the hall and its four pillars.
+  architect_forge_arena: [
+    plan('pilares_juntos', 'C10,8,1,2 C21,8,1,2 C10,14,1,2 C21,14,1,2 W1,1,4,3 W27,1,4,3 W27,19,4,4'),
+    plan('canal_de_colada', 'C8,6,2,1 C22,6,2,1 C8,16,2,1 C22,16,2,1 O2,8,2,7 O28,8,2,7'),
+    plan('naves', 'C9,5,1,2 C22,5,1,2 C9,16,1,2 C22,16,1,2 W5,9,1,5 W26,9,1,5 C15,20,1,2'),
+  ],
   ruined_courtyard: [
     plan('manzana', 'W6,4,5,1 W6,5,1,4 W10,6,1,3 W17,12,5,1 W21,13,1,4 W17,14,1,3 C8,14,3,1 C17,7,2,1'),
     plan('patio_hundido', 'O8,7,12,6 B13,7,2,6 B8,9,12,2 C6,5,2,1 C20,14,2,1'),
@@ -46,6 +117,31 @@ export const REGION_LAYOUTS: Readonly<Record<string, readonly RegionLayoutPlan[]
     plan('gran_cuba', 'O9,6,8,6 B9,8,8,2 W18,12,2,4 C7,5,1,2 C7,12,1,2'),
   ],
   // ---- Act 3
+  sanctum_threshold: [
+    plan('dos_umbrales', 'W5,3,1,4 W18,3,1,4 W5,11,1,4 W18,10,1,4 V9,6,6,1 B10,8,4,1'),
+    plan('escalinata', 'W8,5,3,1 W14,5,3,1 W8,10,2,1 W15,10,2,1 V4,12,5,1 V15,12,5,1 C4,4,2,1'),
+    plan('atrio', 'C5,4,2,2 C17,4,2,2 C5,11,2,2 C17,11,2,2 V7,8,4,1 V14,8,3,1'),
+  ],
+  static_promenade: [
+    plan('columnas', 'W6,5,2,2 W12,6,2,2 W18,6,2,2 W23,5,2,2 V6,12,8,1 V17,12,7,1 W8,15,2,2 W19,16,2,2 C14,17,2,1'),
+    plan('avenida', 'V5,8,18,1 V5,13,18,1 P10,8,1,1 P19,8,1,1 P10,13,1,1 P19,13,1,1 C7,5,2,1 C21,5,2,1 C7,17,2,1 C18,17,2,1 W1,1,4,4'),
+    plan('laberinto', 'P8,4,1,6 P21,4,1,6 V11,7,8,1 V11,14,8,1 W5,11,3,1 W22,11,3,1 C12,17,3,1 C18,17,2,1 C14,5,1,1'),
+  ],
+  clockwork_vault_entry: [
+    plan('engranaje', 'W10,8,4,2 V7,6,1,6 V16,6,1,6 P9,5,2,1 P13,5,2,1 P9,12,6,1 C4,8,1,2 C19,8,1,2'),
+    plan('doble_reja', 'P4,6,16,1 P4,11,16,1 C9,8,2,1 C13,9,2,1 V3,8,1,2 V20,8,1,2'),
+    plan('contrapesos', 'W4,4,2,3 W18,4,2,3 W4,11,2,3 W18,11,2,3 V8,7,8,1 V8,11,8,1 C11,9,2,1'),
+  ],
+  resonator_causeway: [
+    plan('tres_pasos', 'O3,5,4,6 O9,5,4,3 O17,5,5,6 B3,7,4,2 B17,8,5,1 V8,10,4,1 C8,4,1,1 C10,12,2,1'),
+    plan('calzada_rota', 'O4,4,8,3 O16,4,7,3 O4,9,8,2 O17,9,6,2 V4,7,8,1 V17,7,6,1 C7,8,2,1 C19,8,1,1 B8,4,2,3'),
+    plan('diapasones', 'W5,4,1,4 W9,4,1,4 W18,4,1,4 V6,6,3,1 V11,10,8,1 C5,10,2,1 C20,10,2,1'),
+  ],
+  sovereign_spire_arena: [
+    plan('anillo', 'V6,5,1,12 V26,5,1,12 V10,4,5,1 V19,4,5,1 V10,17,5,1 V19,17,5,1 P6,10,1,2 P26,10,1,2'),
+    plan('radios', 'V5,4,6,1 V22,4,6,1 V5,16,6,1 V22,16,6,1 C9,7,1,2 C23,7,1,2 C9,13,1,2 C23,13,1,2 W1,1,3,3 W30,1,3,3'),
+    plan('contrafuertes', 'W5,6,1,3 W5,13,1,3 W27,6,1,3 W27,13,1,3 V9,3,1,5 V23,3,1,5 V9,14,1,5 V23,14,1,5'),
+  ],
   capacitor_nave: [
     plan('tres_naves', 'V6,8,16,1 V6,12,16,1 W8,3,1,4 W8,14,1,4 W18,14,1,4 C10,10,2,1 C17,10,2,1'),
     plan('columnata', 'W7,5,2,2 W18,5,2,2 W7,14,2,2 W19,14,2,2 V13,6,1,8 V10,10,8,1 C5,8,1,2 C21,11,1,2'),
@@ -62,6 +158,31 @@ export const REGION_LAYOUTS: Readonly<Record<string, readonly RegionLayoutPlan[]
     plan('casetas', 'W7,4,1,4 W18,3,1,3 W7,11,1,4 W18,11,1,4 V9,9,8,1 O11,5,4,2 C10,11,2,1'),
   ],
   // ---- Act 4
+  cenizas_r1_tercer_poste: [
+    plan('cocina', 'W7,1,1,4 W7,7,1,3 W14,10,1,5 C2,4,3,1 C16,13,3,1 C17,4,2,1'),
+    plan('techo_caido', 'W1,1,5,3 W14,4,4,1 W8,6,1,1 W5,7,2,1 C3,9,2,1 C14,12,2,1 C18,12,2,1'),
+    plan('dormitorio', 'C3,5,3,1 C3,8,3,1 C14,5,3,1 W9,5,1,3 W13,10,4,1 C16,12,3,1'),
+  ],
+  cenizas_l2_refineria_plagada: [
+    plan('depositos', 'W6,6,3,2 W16,4,3,2 W6,12,3,2 W11,10,3,2 C13,7,2,1 C20,8,1,2 C14,13,2,1'),
+    plan('tuberias', 'W5,7,10,1 W17,7,4,1 W4,12,7,1 W13,12,4,1 C8,9,2,1 C15,10,2,1 C19,10,1,2'),
+    plan('balsa', 'O9,6,8,3 O9,10,8,3 C6,7,1,2 C19,6,1,3 C7,12,1,2 W3,14,4,2'),
+  ],
+  cenizas_r2_puesto_lluvia: [
+    plan('lonas', 'W5,5,1,2 W16,5,1,2 C7,5,3,1 C13,5,2,1 W8,11,1,3 C14,11,3,1'),
+    plan('charco', 'O4,4,4,2 O14,10,4,2 C15,5,3,1 W1,11,3,1 C7,12,2,1 W18,4,3,1'),
+    plan('sala_partida', 'W14,1,1,5 W14,10,1,5 W7,1,1,5 C3,5,2,1 C17,12,3,1 C9,10,2,1'),
+  ],
+  cenizas_l5_tribunal: [
+    plan('estrado', 'W7,6,4,1 W15,6,4,1 C9,9,1,2 C16,9,1,2 C12,8,2,1 W5,14,3,2 W18,14,3,2'),
+    plan('bancos', 'C6,7,4,1 C15,7,4,1 C6,10,4,1 C15,10,4,1 W4,3,2,2 W20,3,2,2 C12,12,1,1'),
+    plan('archivo', 'W7,4,1,4 W18,4,1,4 W9,11,1,4 W16,11,1,4 W12,7,2,1 C5,9,1,1 C20,7,2,1'),
+  ],
+  cenizas_l6_deposito: [
+    plan('estantes', 'W7,4,1,4 W7,12,1,4 W12,6,1,3 W12,11,1,3 W18,4,1,4 W18,12,1,4 C9,9,2,1 C15,9,2,1'),
+    plan('zanja_abierta', 'O8,7,5,2 O16,7,5,2 O8,12,5,2 O16,12,5,2 C6,5,2,1 C20,5,2,1 C14,8,1,1 C14,13,1,1 C5,14,2,1'),
+    plan('montones', 'W6,5,2,2 W12,4,2,2 W19,5,3,1 W6,13,2,2 W19,14,3,1 C10,9,1,2 C17,8,1,2 C15,13,2,1'),
+  ],
   cenizas_l1_trinchera_caidos: [
     plan('zigzag', 'W6,1,2,7 W11,7,2,5 W17,1,2,7 C8,12,2,1 C15,10,2,1 C20,5,2,1'),
     plan('embudos', 'O6,4,4,3 O16,11,4,3 O11,8,4,2 C9,11,2,1 C15,6,2,1'),
@@ -78,6 +199,27 @@ export const REGION_LAYOUTS: Readonly<Record<string, readonly RegionLayoutPlan[]
     plan('racimo', 'O6,4,3,3 O16,5,3,2 O10,10,4,3 C8,8,2,1 C14,7,2,1 W3,13,3,2'),
   ],
   // ---- Act 5
+  trono_r1_antesala: [
+    plan('recibidor', 'W6,1,1,4 W15,10,1,5 C2,5,3,1 C16,5,3,1 C17,12,2,1 W6,7,1,2'),
+    plan('salita', 'C4,5,2,2 C15,4,3,1 W8,5,1,2 W13,5,1,2 C16,12,3,1 W1,14,4,1'),
+    plan('pasillo', 'W1,6,7,1 W14,6,4,1 W14,10,3,1 C3,3,3,1 C16,3,3,1 C6,9,1,1 C17,13,2,1'),
+  ],
+  trono_l3_atrio_vacio: [
+    plan('campanario', 'W7,4,1,3 W18,4,1,3 W7,13,1,3 W18,15,1,2 C9,8,1,2 C16,8,1,2'),
+    plan('vacio', 'O5,5,3,3 O18,5,3,3 O6,13,3,3 O20,14,3,2 C10,6,1,1 C15,6,1,1 C9,11,2,1 C15,11,2,1'),
+    plan('columnata', 'C6,5,1,2 C9,5,1,2 C16,5,1,2 C19,5,1,2 C6,14,1,2 C9,12,1,1 C16,12,1,1 W1,1,3,3 W22,1,3,3'),
+  ],
+  trono_l4_umbral_marga: [
+    plan('biombos', 'W9,2,1,4 W16,2,1,4 W9,12,1,3 W16,12,1,3 C11,7,1,1 C14,7,1,1 C5,11,2,1 C19,7,2,1'),
+    plan('comedor', 'C10,6,2,1 C14,6,2,1 C10,11,2,1 C14,11,2,1 W3,7,3,1 W20,11,3,1 W12,2,2,2'),
+    plan('umbral_doble', 'W7,7,3,1 W16,7,3,1 W8,11,2,1 W16,11,3,1 C12,4,2,1 C5,14,1,1 C20,14,2,1'),
+  ],
+  // The table never moves. The house around it does.
+  trono_l5_la_mesa: [
+    plan('comedor_cerrado', 'C11,9,8,2 W6,3,1,4 W21,3,1,4 W6,13,1,4 C11,4,2,1 C17,4,2,1 C12,15,2,1'),
+    plan('aparadores', 'C11,9,8,2 C8,5,1,3 C21,5,1,2 C8,12,1,3 C12,2,6,1 C12,17,5,1 W1,1,3,3 W24,1,3,3'),
+    plan('casa_rota', 'C11,9,8,2 O4,3,4,3 O22,3,3,3 O5,14,4,3 W14,1,2,3 W14,16,2,3 C10,6,1,1 C19,6,1,1'),
+  ],
   trono_l1_puente_convergencia: [
     plan('dos_puentes', 'O9,6,8,8 B9,8,8,1 B9,11,8,1 C7,7,1,2 C18,10,1,2'),
     plan('crucero', 'O6,1,3,6 O6,12,3,5 O17,1,3,6 O17,12,3,5 W12,12,2,2 C11,8,1,2 C14,10,1,2'),

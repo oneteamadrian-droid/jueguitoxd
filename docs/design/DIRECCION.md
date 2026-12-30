@@ -112,9 +112,9 @@ No salen todos en cada partida: en cada acto la ruta y la semilla eligen uno o d
 Antes de la entrega A, 38 de las 41 salas conectadas tenían siempre el mismo suelo y la semilla no se renovaba entre salidas.
 
 1. **Semilla nueva en cada salida y tras cada muerte.** Se guarda, para que cargar partida devuelva lo mismo.
-2. **Un tercio de las salas cambia de forma:** unas 14 de 41. Cada una tiene al menos tres trazados hechos a mano y nunca repite el de la salida anterior.
-3. **Las demás cambian de estado:** quién la ocupa, qué ha pasado, si hay luz, qué fase de infección y por dónde se entra.
-4. **Escenas de historia, refugios y jefes finales no se mueven.** Son lo que el jugador reconoce.
+2. **Todas las salas cambian de forma:** las 41. Cada una tiene el plano del mapa y tres más hechos a mano. En los dos últimos actos jugados no se repite ninguno; en los demás cambia la mayoría. Lo pidió el dueño después de ver que en la entrega A solo cambiaban 14.
+3. **También cambia su estado:** quién la ocupa, qué ha pasado, si hay luz, qué fase de infección y por dónde se entra.
+4. **Lo que se usa no se mueve:** puertas, palancas, radios, bancos, mesas y escenas están donde siempre, y los jefes conservan el centro libre. Eso es lo que el jugador reconoce.
 5. **Nada al azar sin motivo.** Cada cambio se explica por el frente, por la Grieta o por algo que hizo el jugador.
 6. **Las rutas cambian el estilo:** La línea cruza más vanguardia; La orilla, más puertos y casas; El umbral, más lugar namar e infección.
 
