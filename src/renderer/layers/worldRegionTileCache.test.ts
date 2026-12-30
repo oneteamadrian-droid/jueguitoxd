@@ -90,7 +90,7 @@ function createMockCanvasFactory(): { make: () => HTMLCanvasElement; created: nu
   return tracker;
 }
 
-test('computeWorldRegionCacheKey is deterministic across static frames and invalidates on cover, secret, sector, or palette changes', () => {
+test('computeWorldRegionCacheKey is deterministic across static frames and invalidates on secret, sector, or palette changes', () => {
   const base = {
     regionId: 'crucible_region_1',
     sectorId: 'slag_gate',
@@ -98,26 +98,14 @@ test('computeWorldRegionCacheKey is deterministic across static frames and inval
     rows: 22,
     tileSize: 64,
     paletteKey: resolveWorldRegionPaletteKey(BIOME_PALETTES[0]),
-    brokenCovers: [12, 45],
-    crackedCovers: [88, 19],
     openedSecrets: [] as number[],
     secretWallHits: undefined as Record<number, number> | undefined,
     secretDiscovered: false,
   };
 
   const k1 = computeWorldRegionCacheKey(base);
-  const k2 = computeWorldRegionCacheKey({
-    ...base,
-    brokenCovers: [45, 12],
-    crackedCovers: [19, 88],
-  });
-  assert.equal(k1, k2, 'Static frame with reordered cover indices must produce identical key');
-
-  const kCracked = computeWorldRegionCacheKey({ ...base, crackedCovers: [...base.crackedCovers, 102] });
-  assert.notEqual(kCracked, k1, 'Cracking a cover must change key');
-
-  const kBroken = computeWorldRegionCacheKey({ ...base, brokenCovers: [...base.brokenCovers, 102] });
-  assert.notEqual(kBroken, k1, 'Breaking a cover must change key');
+  const k2 = computeWorldRegionCacheKey({ ...base });
+  assert.equal(k1, k2, 'The same room must produce the same key');
 
   const kSecretHit = computeWorldRegionCacheKey({ ...base, secretWallHits: { 205: 1 } });
   assert.notEqual(kSecretHit, k1, 'Hitting a secret wall must change key');

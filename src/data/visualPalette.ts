@@ -337,6 +337,12 @@ export const PROP_HEX = {
   copper: '#a2683f',
   yellow: '#c39a35',
   shell: '#b08d45',
+  glass: '#7fa9bd',
+  glassDark: '#34536a',
+  moss: '#50653f',
+  linen: '#cfc6b2',
+  linenShade: '#9d9382',
+  leather: '#6b4630',
 } as const;
 
 /** The only colours of those objects that give light. */
@@ -349,16 +355,26 @@ export const PROP_GLOW_HEX = {
   rift: '#c79bff',
 } as const;
 
-/** Ground and walls of the painted yards (`src/renderer/regionArt/`). */
+/** Materials of the connected maps (`src/renderer/regionArt/`), before any lamp reaches them. */
+export const TILE_HEX = {
+  cobble: '#4b4d50', concrete: '#56554f', mud: '#453b2f', plank: '#5d4a34', plate: '#3f454c', brick: '#5c4238', roof: '#2b2f35',
+  firebrick: '#5e3a2b', slag: '#2e2927', ashlar: '#4a5450', frost: '#4a6377', pane: '#2f4a60', furrow: '#322b24', asphalt: '#3f4242', ash: '#57564f',
+  parquet: '#7a5232', marble: '#8a8074', carpet: '#5f2730', ironwall: '#40444a', shard: '#2f4358', corn: '#2c3326', stalks: '#39402c', wallpaper: '#5c6650',
+} as const;
+
+/** Second colour of the materials that have one: soot, embers, moss, snow, leading, ears, veins. */
+export const TILE_ACCENT_HEX: Partial<Record<keyof typeof TILE_HEX, string>> = {
+  firebrick: '#2c2320', slag: '#e2571d', ashlar: '#46603c', frost: '#c3d6e0', pane: '#8fb4c4', furrow: '#8c7a4e', asphalt: '#8a8c84', ash: '#7d7b70',
+  parquet: '#94683f', marble: '#4f443c', carpet: '#b0854a', ironwall: '#7a4527', shard: '#b9dcea', corn: '#8a7434', stalks: '#6d6a3c', wallpaper: '#5a3a24',
+};
+
 export const YARD_HEX = {
-  cobble: '#4b4d50',
-  concrete: '#56554f',
-  mud: '#453b2f',
-  plank: '#5d4a34',
-  plate: '#3f454c',
-  brick: '#5c4238',
-  roof: '#2b2f35',
   coping: '#7b7a73',
   trench: '#15171b',
   water: '#26363d',
+} as const;
+
+/** Bottom of the holes in the floor. */
+export const PIT_HEX = {
+  melt: '#b8420f', meltDark: '#6b2408', flood: '#101c20', frost: '#0d1a2b', frostLight: '#cfe9f5', night: '#0a0b14',
 } as const;

@@ -1,9 +1,6 @@
 /**
- * Offscreen Static Tile + 2.5D Collision + Contact AO Cache for LDtk WorldRegion Sectors:
- * - Bakes the ~660 64x64 cells + grounded contact AO into a single offscreen canvas once per sector state.
- * - Allocates a fresh canvas on invalidation so `GpuTextures` uploads the updated sector texture cleanly.
- * - Pre-indexes open `embers` and `shallow_water` tiles so per-frame shimmer skips static stone cells.
- * - Pure deterministic key helper (`computeWorldRegionCacheKey`) testable headlessly in Node.
+ * Baked ground and walls of the active room of the connected maps (`regionArt/yardBake.ts`), one canvas per room. A new
+ * canvas is made whenever a hidden wall changes, so `GpuTextures` uploads it. Also the water that moves each frame.
  */
 import type { BiomePalette } from '../../core/config';
 import {
@@ -12,11 +9,10 @@ import {
   type WorldRegionRuntimeState,
   type WorldSectorIR,
 } from '../../core/worldRegion/worldRegionTypes';
-import { REGION_YARDS } from '../../data/regionYards';
-import { ACT1_LAMP_HOT_HEX, ELEMENTAL_LIGHT_HEX, getPalette } from '../../data/visualPalette';
-import { getRegionCoverHp, getRegionSecretWallHits, getSectorSecretId } from '../../systems/worldRegionCollision';
-import { drawWorldRegionContactAO, drawWorldRegionDarkTile } from '../depth/hubAndRegionDeferredOverhaul';
-import { paintYard } from '../regionArt/yardBake';
+import { PROP_HEX } from '../../data/visualPalette';
+import { getRegionSecretWallHits, getSectorSecretId } from '../../systems/worldRegionCollision';
+import { hashUnitFloat } from '../depth/depth25DMetrics';
+import { clearRoomChannels, paintRoom } from '../regionArt/yardBake';
 
 const EMPTY_NUMBERS: readonly number[] = [];
 
@@ -27,8 +23,6 @@ export interface WorldRegionCacheKeyInput {
   readonly rows: number;
   readonly tileSize: number;
   readonly paletteKey: string;
-  readonly brokenCovers: readonly number[];
-  readonly crackedCovers: readonly number[];
   readonly openedSecrets: readonly number[];
   readonly secretWallHits?: Readonly<Record<number, number>>;
   readonly secretDiscovered?: boolean;
@@ -39,7 +33,6 @@ export interface WorldRegionBakedSector {
   readonly canvas: HTMLCanvasElement;
   readonly width: number;
   readonly height: number;
-  readonly emberCells: Int32Array;
   readonly waterCells: Int32Array;
 }
 
@@ -87,12 +80,10 @@ export function resolveWorldRegionPaletteKey(palette: BiomePalette): string {
 
 /** Pure deterministic cache key for a WorldRegion sector's static terrain, cover, and secret wall state. */
 export function computeWorldRegionCacheKey(input: WorldRegionCacheKeyInput): string {
-  const broken = serializeIndexList(input.brokenCovers);
-  const cracked = serializeIndexList(input.crackedCovers);
   const opened = serializeIndexList(input.openedSecrets);
   const hits = serializeSecretHits(input.secretWallHits);
   const discovered = input.secretDiscovered ? '1' : '0';
-  return `${input.regionId}|${input.sectorId}|${input.cols}x${input.rows}@${input.tileSize}|${input.paletteKey}|b:${broken}|c:${cracked}|o:${opened}|h:${hits}|d:${discovered}`;
+  return `${input.regionId}|${input.sectorId}|${input.cols}x${input.rows}@${input.tileSize}|${input.paletteKey}|o:${opened}|h:${hits}|d:${discovered}`;
 }
 
 /** Builds the deterministic cache key directly from live runtime state and active sector. */
@@ -110,61 +101,21 @@ export function buildWorldRegionCacheKeyForSector(
     rows: sector.rows,
     tileSize: sector.tileSize,
     paletteKey: resolveWorldRegionPaletteKey(palette),
-    // The cover of a yard stands in the depth queue: breaking it does not touch the ground.
-    brokenCovers: (!REGION_YARDS[sector.id] && state.brokenCoverBySector[sector.id]) || EMPTY_NUMBERS,
-    crackedCovers: (!REGION_YARDS[sector.id] && state.crackedCoverBySector[sector.id]) || EMPTY_NUMBERS,
     openedSecrets: state.openedSecretCellsBySector?.[sector.id] ?? EMPTY_NUMBERS,
     secretWallHits: state.secretWallHitsBySector?.[sector.id],
     secretDiscovered: Boolean(state.discoveredSecrets?.includes(secretId)),
   });
 }
 
-/** Direct-draw fallback for headless/test environments without offscreen canvas support. */
-export function drawWorldRegionStaticTilesDirect(
-  ctx: CanvasRenderingContext2D,
-  sector: WorldSectorIR,
-  state: WorldRegionRuntimeState,
-  palette: BiomePalette,
-  pulseClock = 0,
-): void {
-  const ts = sector.tileSize;
-  for (let row = 0; row < sector.rows; row++) {
-    for (let col = 0; col < sector.cols; col++) {
-      const idx = row * sector.cols + col;
-      const x = col * ts;
-      const y = row * ts;
-      const surf = TERRAIN_SURFACE_BY_CODE[sector.terrainSurfaceGrid[idx]] ?? 'stone';
-      const rawCell = sector.collisionGrid[idx];
-      const coverHp = rawCell === REGION_CELL.COVER ? getRegionCoverHp(sector, state, col, row) : 0;
-      const secretHits = rawCell === REGION_CELL.SECRET_WALL ? getRegionSecretWallHits(sector, state, col, row) : 0;
-      drawWorldRegionDarkTile(ctx, col, row, x, y, ts, surf, rawCell, coverHp, secretHits, palette, pulseClock);
-    }
-  }
-  drawWorldRegionContactAO(ctx, sector, state);
-}
-
-function collectAnimatedSurfaceCells(
-  sector: WorldSectorIR,
-  state: WorldRegionRuntimeState,
-): { emberCells: Int32Array; waterCells: Int32Array } {
-  const embers: number[] = [];
+function collectOpenWater(sector: WorldSectorIR, state: WorldRegionRuntimeState): Int32Array {
   const water: number[] = [];
-  for (let row = 0; row < sector.rows; row++) {
-    for (let col = 0; col < sector.cols; col++) {
-      const idx = row * sector.cols + col;
-      const surf = TERRAIN_SURFACE_BY_CODE[sector.terrainSurfaceGrid[idx]] ?? 'stone';
-      if (surf === 'stone') continue;
-      const rawCell = sector.collisionGrid[idx];
-      const uncovered =
-        rawCell === REGION_CELL.EMPTY ||
-        (rawCell === REGION_CELL.COVER && getRegionCoverHp(sector, state, col, row) === 0) ||
-        (rawCell === REGION_CELL.SECRET_WALL && getRegionSecretWallHits(sector, state, col, row) >= 3);
-      if (!uncovered) continue;
-      if (surf === 'embers') embers.push(idx);
-      else if (surf === 'shallow_water') water.push(idx);
-    }
-  }
-  return { emberCells: Int32Array.from(embers), waterCells: Int32Array.from(water) };
+  sector.terrainSurfaceGrid.forEach((code, i) => {
+    if (TERRAIN_SURFACE_BY_CODE[code] !== 'shallow_water') return;
+    const cell = sector.collisionGrid[i];
+    const opened = cell === REGION_CELL.SECRET_WALL && getRegionSecretWallHits(sector, state, i % sector.cols, Math.floor(i / sector.cols)) >= 3;
+    if (cell === REGION_CELL.EMPTY || cell === REGION_CELL.COVER || opened) water.push(i);
+  });
+  return Int32Array.from(water);
 }
 
 /**
@@ -192,55 +143,34 @@ export function getOrBakeWorldRegionSector(
   const bakeCtx = canvas.getContext('2d');
   if (!bakeCtx) return null;
 
-  const yard = REGION_YARDS[sector.id];
-  if (yard) paintYard(bakeCtx, sector, yard, 'color');
-  else drawWorldRegionStaticTilesDirect(bakeCtx, sector, state, palette, 0);
-  const { emberCells, waterCells } = collectAnimatedSurfaceCells(sector, state);
-  cachedEntry = { key, canvas, width, height, emberCells, waterCells };
+  paintRoom(bakeCtx, sector, 'color', state);
+  cachedEntry = { key, canvas, width, height, waterCells: collectOpenWater(sector, state) };
   totalBakeCount += 1;
   return cachedEntry;
 }
 
-/** Lightweight per-frame shimmer for open ember & shallow-water cells without rebaking or scanning the whole grid. */
+/** Ripples that open and fade on the shallow water, without baking again or reading the whole map. */
 export function drawWorldRegionSurfaceShimmer(
   ctx: CanvasRenderingContext2D,
   baked: WorldRegionBakedSector,
   sector: WorldSectorIR,
   pulseClock: number,
 ): void {
-  const { emberCells, waterCells } = baked;
-  if (emberCells.length === 0 && waterCells.length === 0) return;
-
-  const ts = sector.tileSize;
-  const cols = sector.cols;
-  const emberColor = ELEMENTAL_LIGHT_HEX.burn;
-  const emberCore = ACT1_LAMP_HOT_HEX;
-  const waterColor = getPalette('ice').construct;
-
+  const { waterCells } = baked;
+  if (waterCells.length === 0) return;
+  const { tileSize: ts, cols } = sector;
   ctx.save();
-  for (let i = 0; i < emberCells.length; i++) {
-    const idx = emberCells[i];
-    const col = idx % cols;
-    const row = (idx - col) / cols;
-    const x = col * ts;
-    const y = row * ts;
-    const wave = 0.5 + 0.5 * Math.sin(pulseClock * 3.5 + col + row);
-    ctx.globalAlpha = 0.22 + 0.34 * wave;
-    ctx.fillStyle = emberColor;
-    ctx.fillRect(x + 10, y + 28, ts - 20, 4);
-    ctx.globalAlpha = 0.35 + 0.45 * wave;
-    ctx.fillStyle = emberCore;
-    ctx.fillRect(x + 16, y + 29.2, ts - 32, 1.6);
-  }
+  ctx.strokeStyle = PROP_HEX.rim;
+  ctx.lineWidth = 1.4;
   for (let i = 0; i < waterCells.length; i++) {
     const idx = waterCells[i];
-    const col = idx % cols;
-    const row = (idx - col) / cols;
-    const x = col * ts;
-    const y = row * ts;
-    ctx.globalAlpha = 0.22;
-    ctx.fillStyle = waterColor;
-    ctx.fillRect(x + 10 + Math.sin(pulseClock * 2.6 + col * 0.9) * 3, y + 22, ts - 22, 2);
+    if (hashUnitFloat(911, idx) < 0.62) continue;
+    const t = (pulseClock * 0.32 + hashUnitFloat(912, idx)) % 1;
+    const r = 4 + t * 20;
+    ctx.globalAlpha = (1 - t) * 0.3;
+    ctx.beginPath();
+    ctx.ellipse(((idx % cols) + hashUnitFloat(913, idx)) * ts, (Math.floor(idx / cols) + hashUnitFloat(914, idx)) * ts, r, r * 0.55, 0, 0, Math.PI * 2);
+    ctx.stroke();
   }
   ctx.restore();
 }
@@ -249,6 +179,7 @@ export function drawWorldRegionSurfaceShimmer(
 export function clearWorldRegionTileCache(): void {
   cachedEntry = null;
   totalBakeCount = 0;
+  clearRoomChannels();
 }
 
 /** Read-only diagnostic snapshot for tests and profiling. */

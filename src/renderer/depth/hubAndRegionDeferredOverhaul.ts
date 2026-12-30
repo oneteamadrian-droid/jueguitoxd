@@ -6,22 +6,12 @@
  *   both City Hub stations/portals/lamps and LDtk cover/wall/conduit/hazard/gate tiles
  * - Zero-allocation Hub dynamic light pool injector so deferred lighting works from second 1.
  */
-import { REGION_YARDS } from '../../data/regionYards';
-import { getYardNormals } from '../regionArt/yardBake';
-import type { BiomePalette } from '../../core/config';
+import { clearRoomChannels, getRoomChannel, paintRoom } from '../regionArt/yardBake';
 import { getCityHubState, type CityHubState } from '../../core/hub/cityHubState';
 import type { World } from '../../core/World';
-import {
-  REGION_CELL,
-  TERRAIN_SURFACE_BY_CODE,
-  type TerrainSurfaceFlag,
-  type WorldRegionRuntimeState,
-  type WorldSectorIR,
-} from '../../core/worldRegion/worldRegionTypes';
 import { getCampaignActById } from '../../data/campaignActs';
 import { ORDER_9_NODE_ID } from '../../data/act1CentinelaData';
 import { LOCKER_ACCENT_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
-import { getRegionCoverHp } from '../../systems/worldRegionCollision';
 import { getActiveWorldRegion } from '../../systems/worldRegionRuntime';
 import { drawOrder9PlaqueEmissive } from '../layers/order9PlaqueLayer';
 import { MAX_DYNAMIC_LIGHTS, type PooledDynamicLightBuffer } from '../layers/lightingLayer';
@@ -41,12 +31,10 @@ const NORMAL_SOFT_E = 'rgb(174, 128, 245)';
 
 let cachedHubNormalKey = '';
 let cachedHubNormalCanvas: HTMLCanvasElement | null = null;
-let cachedRegionNormalKey = '';
-let cachedRegionNormalCanvas: HTMLCanvasElement | null = null;
 
 export function clearHubRegionDeferredCaches(): void {
   cachedHubNormalKey = ''; cachedHubNormalCanvas = null;
-  cachedRegionNormalKey = ''; cachedRegionNormalCanvas = null;
+  clearRoomChannels();
 }
 
 function drawOpaqueVolumeNormal(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, facadeH: number, chamfer = 4): void {
@@ -189,86 +177,6 @@ export function collectHubDynamicLightsPooled(hub: CityHubState, pulseClock: num
   return count;
 }
 
-/** Deepened dark-commercial LDtk tile renderer (flagstones, ember fissures, 2.5D walls/cover/conduits). */
-export function drawWorldRegionDarkTile(
-  ctx: CanvasRenderingContext2D, col: number, row: number, x: number, y: number, ts: number,
-  surf: TerrainSurfaceFlag, rawCell: number, coverHp: number, secretHits: number, _palette: BiomePalette, pulseClock: number,
-): void {
-  const raised = ((col + row) & 1) === 0;
-  ctx.fillStyle = surf === 'embers' ? (raised ? '#120808' : '#190b0a') : surf === 'shallow_water' ? (raised ? '#071420' : '#0b1e2e') : raised ? '#0b0f17' : '#101622';
-  ctx.fillRect(x, y, ts, ts);
-  ctx.fillStyle = 'rgba(3, 5, 10, 0.88)'; ctx.fillRect(x, y, ts, 2); ctx.fillRect(x, y, 2, ts);
-  ctx.fillStyle = 'rgba(148, 163, 184, 0.14)'; ctx.fillRect(x + 2, y + 2, ts - 4, 1); ctx.fillRect(x + 2, y + 2, 1, ts - 4);
-
-  if (surf === 'embers') {
-    const glow = 0.58 + 0.24 * Math.sin(pulseClock * 3.5 + col + row);
-    ctx.fillStyle = `rgba(234, 88, 12, ${glow.toFixed(2)})`; ctx.fillRect(x + 10, y + 28, ts - 20, 4);
-    ctx.fillStyle = '#fde047'; ctx.fillRect(x + 16, y + 29.2, ts - 32, 1.6);
-  } else if (surf === 'shallow_water') {
-    ctx.fillStyle = 'rgba(125, 211, 252, 0.24)'; ctx.fillRect(x + 10 + Math.sin(pulseClock * 2.6 + col * 0.9) * 3, y + 22, ts - 22, 2);
-  }
-
-  if (rawCell === REGION_CELL.WALL || (rawCell === REGION_CELL.SECRET_WALL && secretHits < 3)) {
-    const faceH = Math.round(ts * 0.34);
-    ctx.fillStyle = '#182030'; ctx.fillRect(x, y, ts, ts - faceH);
-    ctx.fillStyle = '#111724'; ctx.fillRect(x + 4, y + 4, ts - 8, ts - faceH - 8);
-    ctx.fillStyle = '#070a11'; ctx.fillRect(x, y + ts - faceH, ts, faceH);
-    ctx.fillStyle = '#1e293b'; ctx.fillRect(x + 12, y + ts - faceH + 1, 4, faceH - 2); ctx.fillRect(x + ts - 16, y + ts - faceH + 1, 4, faceH - 2);
-    ctx.fillStyle = 'rgba(125, 211, 252, 0.58)'; ctx.fillRect(x, y + ts - faceH - 1.5, ts, 1.5);
-    if (rawCell === REGION_CELL.SECRET_WALL) {
-      ctx.strokeStyle = secretHits > 0 ? '#fde047' : 'rgba(251, 191, 36, 0.42)'; ctx.lineWidth = secretHits > 0 ? 2 : 1.3;
-      ctx.beginPath(); ctx.moveTo(x + 14, y + 10); ctx.lineTo(x + 30, y + 28); ctx.lineTo(x + 24, y + 44); ctx.moveTo(x + 30, y + 28); ctx.lineTo(x + 48, y + 36); ctx.stroke();
-    }
-  } else if (rawCell === REGION_CELL.SECRET_WALL) {
-    ctx.fillStyle = 'rgba(253, 224, 71, 0.16)'; ctx.fillRect(x + 6, y + 6, ts - 12, ts - 12);
-    ctx.fillStyle = '#1a1f2b'; ctx.fillRect(x + 10, y + 12, 14, 9); ctx.fillRect(x + 38, y + 40, 16, 11);
-  } else if (rawCell === REGION_CELL.PIT) {
-    ctx.fillStyle = '#030408'; ctx.fillRect(x + 2, y + 2, ts - 4, ts - 4);
-    ctx.fillStyle = 'rgba(244, 63, 94, 0.42)'; ctx.fillRect(x + 3, y + 3, ts - 6, 2); ctx.fillRect(x + 3, y + ts - 5, ts - 6, 2);
-  } else if (rawCell === REGION_CELL.BRIDGE) {
-    ctx.fillStyle = '#1a2230'; ctx.fillRect(x + 2, y + 2, ts - 4, ts - 4);
-    ctx.fillStyle = '#253042'; ctx.fillRect(x + 6, y + 6, ts - 12, ts - 12);
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.45)'; ctx.fillRect(x + 3, y + 3, ts - 6, 1.5);
-  } else if (rawCell === REGION_CELL.COVER) {
-    if (coverHp === 0) {
-      ctx.fillStyle = 'rgba(30, 36, 48, 0.65)'; ctx.fillRect(x + 12, y + 18, 16, 10); ctx.fillRect(x + 34, y + 36, 18, 12);
-    } else {
-      ctx.fillStyle = 'rgba(2, 4, 9, 0.62)'; ctx.fillRect(x + 4, y + ts - 10, ts - 4, 12);
-      ctx.fillStyle = coverHp === 1 ? '#291512' : '#1b2230'; ctx.fillRect(x + 6, y + 6, ts - 12, ts - 22);
-      ctx.fillStyle = '#090d16'; ctx.fillRect(x + 6, y + ts - 16, ts - 12, 12);
-      ctx.fillStyle = coverHp === 1 ? '#fb923c' : 'rgba(148, 163, 184, 0.55)'; ctx.fillRect(x + 6, y + 6, ts - 12, 1.6); ctx.fillRect(x + 6, y + ts - 16, ts - 12, 1.5);
-      if (coverHp === 1) {
-        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.moveTo(x + 14, y + 12); ctx.lineTo(x + 32, y + 32); ctx.lineTo(x + 48, y + 20); ctx.stroke();
-      }
-    }
-  } else if (rawCell === REGION_CELL.VOLTAIC_CONDUIT) {
-    ctx.fillStyle = '#060c14'; ctx.fillRect(x + 4, y + 4, ts - 8, ts - 8);
-    ctx.fillStyle = '#38bdf8'; ctx.fillRect(x + 10, y + ts * 0.5 - 3, ts - 20, 6);
-    ctx.fillStyle = '#e0f2fe'; ctx.fillRect(x + 14, y + ts * 0.5 - 1.2, ts - 28, 2.4);
-  } else if (rawCell === REGION_CELL.PHASE_GATE) {
-    ctx.fillStyle = '#0d071a'; ctx.fillRect(x + 4, y + 4, ts - 8, ts - 8);
-    ctx.fillStyle = '#a855f7'; ctx.fillRect(x + 6, y + 6, 9, 9); ctx.fillRect(x + ts - 15, y + ts - 15, 9, 9);
-    ctx.fillStyle = '#fde68a'; ctx.fillRect(x + 8, y + 8, 5, 5); ctx.fillRect(x + ts - 13, y + ts - 13, 5, 5);
-  }
-}
-
-/** Stamps grounded contact AO southward from LDtk walls & intact cover tiles onto adjacent floor cells. */
-export function drawWorldRegionContactAO(ctx: CanvasRenderingContext2D, sector: WorldSectorIR, state: WorldRegionRuntimeState): void {
-  const ts = sector.tileSize;
-  ctx.fillStyle = 'rgba(2, 4, 9, 0.52)';
-  for (let row = 0; row < sector.rows - 1; row++) {
-    for (let col = 0; col < sector.cols; col++) {
-      const cell = sector.collisionGrid[row * sector.cols + col];
-      const below = sector.collisionGrid[(row + 1) * sector.cols + col];
-      if (below === REGION_CELL.WALL || below === REGION_CELL.PIT) continue;
-      if (cell === REGION_CELL.WALL || (cell === REGION_CELL.COVER && getRegionCoverHp(sector, state, col, row) > 0)) {
-        ctx.fillRect(col * ts, (row + 1) * ts, ts, 16);
-      }
-    }
-  }
-}
-
 /** Bakes 100% opaque tangent-space normal map for the City Hub (flagstones, conduits, columns, stations). */
 export function bakeHubNormalMapToContext(ctx: CanvasRenderingContext2D, hub: CityHubState): void {
   const { width, height, wallThickness: wt } = hub;
@@ -310,52 +218,13 @@ export function renderHubNormalPass(ctx: CanvasRenderingContext2D, world: World)
   return true;
 }
 
-/** Bakes static LDtk sector flagstone/wall/conduit normals + stamps live intact COVER normals (100% opaque RGB). */
+/** Relief of the active room of the connected maps (100% opaque RGB). Cover brings its own from the atlas. */
 export function renderWorldRegionNormalPass(ctx: CanvasRenderingContext2D, world: World): boolean {
   const active = getActiveWorldRegion(world);
   if (!active) return false;
-  const { sector, state } = active;
-  const yard = REGION_YARDS[sector.id];
-  const yardNormals = yard && getYardNormals(sector, yard);
-  if (yardNormals) { ctx.drawImage(yardNormals, 0, 0); return true; }
-  const ts = sector.tileSize;
-  const key = `${sector.id}:${sector.cols}x${sector.rows}:${ts}`;
-
-  const bakeStatic = (tctx: CanvasRenderingContext2D): void => {
-    const w = sector.cols * ts; const h = sector.rows * ts;
-    tctx.globalCompositeOperation = 'source-over'; tctx.globalAlpha = 1;
-    tctx.fillStyle = NORMAL_NEUTRAL; tctx.fillRect(0, 0, w, h);
-    for (let x = 0; x < w; x += ts) { tctx.fillStyle = NORMAL_SOFT_W; tctx.fillRect(x, 0, 2, h); tctx.fillStyle = NORMAL_SOFT_E; tctx.fillRect(x + 2, 0, 2, h); }
-    for (let y = 0; y < h; y += ts) { tctx.fillStyle = NORMAL_SOFT_N; tctx.fillRect(0, y, w, 2); tctx.fillStyle = NORMAL_SOFT_S; tctx.fillRect(0, y + 2, w, 2); }
-    const faceH = Math.round(ts * 0.34);
-    for (let row = 0; row < sector.rows; row++) {
-      for (let col = 0; col < sector.cols; col++) {
-        const cell = sector.collisionGrid[row * sector.cols + col];
-        const tx = col * ts; const ty = row * ts;
-        if (cell === REGION_CELL.WALL || cell === REGION_CELL.SECRET_WALL) drawOpaqueVolumeNormal(tctx, tx, ty, ts, ts, faceH, 4);
-        else if (cell === REGION_CELL.VOLTAIC_CONDUIT || cell === REGION_CELL.PHASE_GATE) {
-          tctx.fillStyle = NORMAL_SOUTH; tctx.fillRect(tx + 4, ty + 4, ts - 8, 4);
-          tctx.fillStyle = NORMAL_NORTH; tctx.fillRect(tx + 4, ty + ts - 8, ts - 8, 4);
-        }
-      }
-    }
-  };
-  if (typeof document !== 'undefined') {
-    if (cachedRegionNormalKey !== key || !cachedRegionNormalCanvas) {
-      const c = document.createElement('canvas'); c.width = sector.cols * ts; c.height = sector.rows * ts;
-      const octx = c.getContext('2d');
-      if (octx) { bakeStatic(octx); cachedRegionNormalCanvas = c; cachedRegionNormalKey = key; }
-    }
-    if (cachedRegionNormalCanvas) ctx.drawImage(cachedRegionNormalCanvas, 0, 0);
-  } else bakeStatic(ctx);
-
-  for (let row = 0; row < sector.rows; row++) {
-    for (let col = 0; col < sector.cols; col++) {
-      if (sector.collisionGrid[row * sector.cols + col] !== REGION_CELL.COVER) continue;
-      if (getRegionCoverHp(sector, state, col, row) <= 0) continue;
-      drawOpaqueVolumeNormal(ctx, col * ts + 6, row * ts + 6, ts - 12, ts - 10, 12, 3);
-    }
-  }
+  const normals = getRoomChannel(active.sector, active.state, 'normal');
+  if (normals) ctx.drawImage(normals, 0, 0);
+  else paintRoom(ctx, active.sector, 'normal', active.state);
   return true;
 }
 
@@ -405,35 +274,19 @@ export function renderHubEmissivePass(ctx: CanvasRenderingContext2D, world: Worl
   return true;
 }
 
-/** Renders LDtk voltaic/phase conduits, ember tiles & the engraved plate into Emissive Buffer. */
+/** Molten metal, embers, live rails and the engraved plate give their own light. */
 export function renderWorldRegionEmissivePass(ctx: CanvasRenderingContext2D, world: World, timeSec: number): boolean {
   const active = getActiveWorldRegion(world);
   if (!active) return false;
   const { sector, state } = active;
-  const ts = sector.tileSize;
-  const pulse = 0.75 + 0.25 * Math.sin(timeSec * 4.2);
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-
-  for (let row = 0; row < sector.rows; row++) {
-    for (let col = 0; col < sector.cols; col++) {
-      const idx = row * sector.cols + col;
-      const x = col * ts; const y = row * ts;
-      const surf = TERRAIN_SURFACE_BY_CODE[sector.terrainSurfaceGrid[idx]] ?? 'stone';
-      const cell = sector.collisionGrid[idx];
-      if (surf === 'embers') {
-        ctx.fillStyle = '#ea580c'; ctx.globalAlpha = 0.65; ctx.fillRect(x + 10, y + 28, ts - 20, 4.5);
-        ctx.fillStyle = '#fde047'; ctx.globalAlpha = 0.72; ctx.fillRect(x + 16, y + 29, ts - 32, 2);
-      }
-      if (cell === REGION_CELL.VOLTAIC_CONDUIT) {
-        ctx.fillStyle = '#38bdf8'; ctx.globalAlpha = 0.85 * pulse; ctx.fillRect(x + 8, y + ts * 0.5 - 3.5, ts - 16, 7);
-        ctx.fillStyle = '#e0f2fe'; ctx.globalAlpha = 0.8; ctx.fillRect(x + 14, y + ts * 0.5 - 1.5, ts - 28, 3);
-      } else if (cell === REGION_CELL.PHASE_GATE) {
-        ctx.fillStyle = '#a855f7'; ctx.globalAlpha = 0.88; ctx.fillRect(x + 6, y + 6, 10, 10); ctx.fillRect(x + ts - 16, y + ts - 16, 10, 10);
-      } else if (cell === REGION_CELL.COVER && !REGION_YARDS[sector.id] && getRegionCoverHp(sector, state, col, row) === 1) {
-        ctx.fillStyle = '#fb923c'; ctx.globalAlpha = 0.75; ctx.fillRect(x + 18, y + 18, ts - 36, 4);
-      }
-    }
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const glow = getRoomChannel(sector, state, 'glow');
+  if (glow) {
+    ctx.globalAlpha = 0.72 + 0.14 * Math.sin(timeSec * 1.7);
+    ctx.drawImage(glow, 0, 0);
   }
+  ctx.globalAlpha = 1;
   // Doors, levers, lamps and objects bring their own light from their pictures
   const plate = sector.interactables.find((n) => n.nodeId === ORDER_9_NODE_ID);
   if (plate) drawOrder9PlaqueEmissive(ctx, plate);

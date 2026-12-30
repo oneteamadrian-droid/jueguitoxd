@@ -23,7 +23,6 @@ import {
   drawOccludedActorSilhouettes,
   drawSubBiomeColorGrading,
   drawSystemicWeatherLayer,
-  drawWorldRegionDepthAccents,
 } from './atmosphereDepthLayer';
 import {
   drawBiomeAmbientParticles,
@@ -43,7 +42,6 @@ import type {
 } from '../rendererContract';
 import { drawBiomeTraps, drawFloorDecals } from './arenaFloorLayer';
 import { drawArenaFloorProps } from './arenaFloorPropsLayer';
-import { isPaintedYard } from './yardObjectsLayer';
 import { drawCityHubWorld } from './cityHubLayer';
 import { drawClassPlayerOverlays, drawClassSkillZones, drawEnemyClassStatuses } from './classSkillsLayer';
 import { drawParticles, drawProjectiles } from './combatFeedbackLayer';
@@ -240,7 +238,6 @@ export function renderGameplayWorldPass(
     state.factionWorldVisualState = buildFactionWorldVisualState(world);
     state.subBiomeAmbienceState = stepSubBiomeAmbience(state.subBiomeTracker, world, realDt);
     drawWorldRegionSector(ctx, world, palette, state.pulseClock);
-    if (!isPaintedYard(world)) drawWorldRegionDepthAccents(ctx, world);
     drawStoryMarkers(ctx, world, state.pulseClock);
     drawSubBiomeAmbientWash(ctx, state.subBiomeAmbienceState, world.room.width, world.room.height, state.pulseClock);
     drawFactionWorldOverlays(ctx, state.factionWorldVisualState, false, state.pulseClock, world.room.width, world.room.height);
@@ -254,7 +251,7 @@ export function renderGameplayWorldPass(
   }
   drawFloorDecals(ctx, world, state.pulseClock);
   drawBiomeTraps(ctx, world, state.pulseClock);
-  if (!isPaintedYard(world)) drawArenaFloorProps(ctx, world, palette, state.pulseClock);
+  if (!world.runtime.worldRegion) drawArenaFloorProps(ctx, world, palette, state.pulseClock);
 
   // 2. Run Fantasy & Catalyst area/tether/nova/Peak VFX — strictly BELOW enemy telegraphs & enemy projectiles
   state.activeDeployableLinks = collectDeployableNetworkLinks(world);

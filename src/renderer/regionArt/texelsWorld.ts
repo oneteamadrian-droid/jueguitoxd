@@ -1,0 +1,210 @@
+/**
+ * Materials of each act beyond the war: the foundry, the aqueduct, the glass citadel, the black fields and the house at
+ * the end. `mix` leads to the second colour of the material (`TILE_ACCENT_HEX`).
+ */
+import { SIZE, cells, clamp01, hash, layered, noise, type Texel } from './texelKit';
+
+/** Bricks laid in herringbone, `long` by `long / 2` px. */
+function herringbone(x: number, y: number, long: number): { edge: number; id: number; along: number } {
+  const s = long / 2;
+  const gx = Math.floor(x / s);
+  const gy = Math.floor(y / s);
+  const k = (((gx - gy) % 4) + 4) % 4;
+  const n = SIZE / s;
+  const fx = x - gx * s;
+  const fy = y - gy * s;
+  const flat = k < 2;
+  const ox = flat && k === 1 ? gx - 1 : gx;
+  const oy = !flat && k === 2 ? gy - 1 : gy;
+  const u = flat ? fx + (k === 1 ? s : 0) : fy + (k === 2 ? s : 0);
+  const v = flat ? fy : fx;
+  return { edge: Math.min(u, long - u, v, s - v), id: ((ox + n) % n) + ((oy + n) % n) * n + (flat ? 0 : 5000), along: u };
+}
+
+/** Fire bricks of the foundry, polished by carts and black with soot. */
+export function firebrick(x: number, y: number): Texel {
+  const { edge, id } = herringbone(x, y, 32);
+  const own = hash(id, 2, 101);
+  const soot = layered(x, y, 103);
+  if (edge < 1.3) return { h: 0.15, tone: 0.42 };
+  return { h: 0.7 + own * 0.2 - (edge < 2.6 ? 0.14 : 0), tone: 0.6 + own * 0.4 + soot * 0.3, mix: soot > 0.58 ? 0.55 : own * 0.2 };
+}
+
+/** Cooled slag: a crust in plates, with what still burns showing between them. */
+export function slag(x: number, y: number): Texel {
+  const c = cells(x, y, 32, 111, 0.9);
+  const edge = clamp01((c.f2 - c.f1) / 5);
+  const rough = layered(x, y, 113);
+  const hot = noise(x, y, 64, 64, 115) > 0.56;
+  if (edge < 0.32) return { h: 0.1, tone: hot ? 1.5 : 0.5, mix: hot ? 1 : 0 };
+  return { h: 0.45 + edge * 0.25 + rough * 0.4, tone: 0.55 + hash(c.id, 1, 116) * 0.25 + rough * 0.5 };
+}
+
+/** Squared old stone with moss in the joints. */
+export function ashlar(x: number, y: number): Texel {
+  const row = Math.floor(y / 32);
+  const w = row % 2 ? 64 : SIZE / 5;
+  const sx = (x + hash(row, 3, 121) * 40) % w;
+  const sy = y % 32;
+  const edge = Math.min(sx, w - sx, sy, 32 - sy);
+  const own = hash(Math.floor(((x + hash(row, 3, 121) * 40) % SIZE) / w), row, 122);
+  const damp = layered(x, y, 123);
+  const moss = clamp01((damp - 0.5) * 5) * clamp01(1 - edge / 9);
+  if (edge < 1.8) return { h: 0.1, tone: 0.5, mix: damp > 0.45 ? 0.9 : 0.2 };
+  return { h: 0.65 + own * 0.2 + damp * 0.15 - (edge < 4 ? 0.14 : 0), tone: 0.6 + own * 0.32 + damp * 0.3, mix: moss };
+}
+
+/** Ice over dark glass: long cracks, and snow where the wind left it. */
+export function frost(x: number, y: number): Texel {
+  const c = cells(x, y, 64, 131, 0.95);
+  const vein = c.f2 - c.f1;
+  const wind = noise(x, y, 64, 16, 133) * 0.65 + noise(x, y, 16, 8, 134) * 0.35;
+  const snow = clamp01((wind - 0.56) * 7);
+  if (vein < 1.5 && snow < 0.5) return { h: 0.35, tone: 1.35, mix: 0.7 };
+  return { h: 0.5 + snow * 0.4 + layered(x, y, 135) * 0.06, tone: 0.68 + noise(x, y, 128, 128, 136) * 0.3 + (vein < 5 ? 0.12 : 0), mix: snow * 0.85 };
+}
+
+/** Six-sided panes of the citadel with a thin metal frame. */
+export function pane(x: number, y: number): Texel {
+  const w = 64;
+  const h = SIZE / 4;
+  let best = 999;
+  let second = 999;
+  let id = 0;
+  for (let j = -1; j <= 4; j++) {
+    for (let i = -1; i <= 4; i++) {
+      const cx = (i + (Math.abs(j) % 2) * 0.5 + 0.5) * w;
+      const cy = (j + 0.5) * h;
+      const d = Math.hypot(x - cx, (y - cy) * 0.94);
+      if (d < best) {
+        second = best;
+        best = d;
+        id = ((i + 4) % 4) + ((j + 4) % 4) * 4;
+      } else if (d < second) second = d;
+    }
+  }
+  const edge = second - best;
+  if (edge < 3.2) return { h: 0.9, tone: 0.75, mix: 0.75 };
+  const streak = Math.abs(((x + y * 0.5 + hash(id, 1, 141) * 90) % 128) - 64) < 5 ? 0.24 : 0;
+  return { h: 0.45, tone: 0.62 + hash(id, 2, 142) * 0.34 + streak + layered(x, y, 143) * 0.14, mix: streak };
+}
+
+/** Ploughed black earth in straight rows, with broken stalks. */
+export function furrow(x: number, y: number): Texel {
+  const wave = noise(x, y, 64, 64, 151) * 7;
+  const ridge = 0.5 + 0.5 * Math.cos(((y + wave) / 32) * Math.PI * 2);
+  const clod = layered(x, y, 153);
+  const stalk = hash(Math.floor(x / 9), Math.floor(y / 3), 154) > 0.972 && ridge > 0.5;
+  return { h: ridge * 0.65 + clod * 0.35 + (stalk ? 0.3 : 0), tone: (stalk ? 1.1 : 0.5) + ridge * 0.3 + clod * 0.42, mix: stalk ? 1 : 0 };
+}
+
+/** An old road: grit, patches and tar in the cracks. */
+export function asphalt(x: number, y: number): Texel {
+  const grit = hash(Math.floor(x / 2), Math.floor(y / 2), 161);
+  const c = cells(x, y, 64, 163, 0.95);
+  const crack = c.f2 - c.f1 < 1.6 && noise(x, y, 64, 64, 165) > 0.42;
+  const patch = noise(x, y, 128, 64, 166);
+  if (crack) return { h: 0.2, tone: 0.42 };
+  return { h: 0.55 + grit * 0.25, tone: 0.66 + grit * 0.26 + patch * 0.26, mix: grit > 0.95 ? 0.7 : 0 };
+}
+
+/** Wet ash with bits of what burnt. */
+export function ash(x: number, y: number): Texel {
+  const drift = noise(x, y, 64, 32, 171) * 0.6 + noise(x, y, 16, 16, 172) * 0.4;
+  const bit = hash(Math.floor(x / 4), Math.floor(y / 3), 173) > 0.975;
+  return { h: drift * 0.8 + (bit ? 0.4 : 0), tone: bit ? 0.35 : 0.62 + drift * 0.55, mix: clamp01((drift - 0.6) * 3) };
+}
+
+/** Waxed herringbone parquet. */
+export function parquet(x: number, y: number): Texel {
+  const { edge, id, along } = herringbone(x, y, 64);
+  const own = hash(id, 1, 181);
+  const grain = hash(id + Math.floor(along / 23), Math.floor(edge * 1.4), 183);
+  if (edge < 0.9) return { h: 0.4, tone: 0.42 };
+  return { h: 0.62 + own * 0.05, tone: 0.68 + own * 0.36 + grain * 0.14, mix: own * 0.7 };
+}
+
+/** Big slabs of veined marble, cut on the bias so they never read as a board. */
+export function marble(x: number, y: number): Texel {
+  const u = (x + y) % 128;
+  const v = (((x - y) % 128) + 128) % 128;
+  const seam = Math.min(u, 128 - u, v, 128 - v);
+  const drift = noise(x, y, 64, 64, 191) + noise(x, y, 16, 16, 192) * 0.35;
+  const vein = Math.abs(Math.sin((x * 2 + y) * (Math.PI / 128) + drift * 7));
+  if (seam < 1.3) return { h: 0.3, tone: 0.6, mix: 1 };
+  return { h: 0.6, tone: 0.8 + drift * 0.16, mix: vein < 0.1 ? 0.8 : vein < 0.2 ? 0.3 : 0 };
+}
+
+/** Woven carpet: a border of lozenges over a dark field. */
+export function carpet(x: number, y: number): Texel {
+  const u = Math.abs((x % 64) - 32);
+  const v = Math.abs((y % 64) - 32);
+  const d = u + v;
+  const line = Math.abs(d - 25) < 2 || Math.abs(d - 9) < 2 || d < 3;
+  const weave = ((x >> 1) + (y >> 1)) & 1;
+  return { h: 0.5 + weave * 0.1 + (line ? 0.1 : 0), tone: 0.74 + weave * 0.1 + noise(x, y, 64, 64, 201) * 0.24, mix: line ? 0.85 : 0 };
+}
+
+/** Riveted iron sheets of the foundry walls, streaked with rust. */
+export function ironwall(x: number, y: number): Texel {
+  const px = x % 64;
+  const seam = Math.min(px, 64 - px, y % 128, 128 - (y % 128));
+  const rivet = Math.hypot(Math.min(px, 64 - px) - 6, ((y + 8) % 16) - 8) < 2;
+  const run = noise(x, y, 4, 64, 211) * 0.7 + noise(x, y, 16, 32, 212) * 0.3;
+  if (seam < 1.4) return { h: 0.1, tone: 0.4 };
+  return { h: 0.5 + (rivet ? 0.45 : 0), tone: 0.62 + run * 0.4 + (rivet ? 0.35 : 0), mix: clamp01((run - 0.52) * 3.4) };
+}
+
+/** Facets of glass or obsidian: long shards, each with its own light. */
+export function shard(x: number, y: number): Texel {
+  const c = cells(x, y * 0.5, 32, 221, 0.95, SIZE / 2);
+  const own = hash(c.id, 1, 223);
+  const edge = c.f2 - c.f1;
+  if (edge < 1.4) return { h: 0.95, tone: 1.35, mix: 1 };
+  return { h: own * 0.8 + c.f1 * 0.012, tone: 0.45 + own * 0.75, mix: own > 0.8 ? 0.45 : 0 };
+}
+
+/** The black corn seen from above: leaves in every direction. */
+export function corn(x: number, y: number): Texel {
+  let top = 0;
+  let tone = 0.3;
+  let ear = 0;
+  for (let k = 0; k < 3; k++) {
+    const c = cells((x + k * 37) % SIZE, (y + k * 61) % SIZE, 16, 231 + k * 5, 0.9);
+    const turn = hash(c.id, k, 233) * Math.PI;
+    const own = hash(c.id, k, 235);
+    const blade = 1 - Math.abs(Math.sin(turn) * noise(x, y, 8, 8, 236 + k) * 9 + Math.cos(turn) * (c.f1 - 4)) / 6;
+    if (blade > top) {
+      top = blade;
+      tone = 0.42 + own * 0.6 + k * 0.1;
+      ear = own > 0.93 ? 1 : 0;
+    }
+  }
+  return { h: top, tone: top < 0.12 ? 0.3 : tone, mix: ear };
+}
+
+/** Stalks of the corn seen from the front. */
+export function stalks(x: number, y: number): Texel {
+  const s = Math.floor(x / 8);
+  const own = hash(s, 1, 241);
+  const mid = 4 + Math.sin(y * 0.04 + own * 6) * 1.4;
+  const d = Math.abs((x % 8) - mid);
+  const leaf = noise(x, y, 8, 32, 243) > 0.66;
+  if (leaf) return { h: 0.8, tone: 0.8 + own * 0.3 };
+  return d < 1.7 ? { h: 0.9 - d * 0.2, tone: 0.7 + own * 0.4, mix: 0.25 } : { h: 0.1, tone: 0.24 };
+}
+
+/** Papered wall over a wooden wainscot; the pattern is a stem with leaves. */
+export function wallpaper(x: number, y: number): Texel {
+  const cy = y % 64;
+  if (cy > 38) {
+    const px = x % 32;
+    const inner = px > 5 && px < 27 && cy > 43 && cy < 59;
+    const groove = Math.abs(px - 5) < 1 || Math.abs(px - 27) < 1 || Math.abs(cy - 43) < 1 || Math.abs(cy - 59) < 1 || cy < 41;
+    return { h: groove ? 0.2 : inner ? 0.7 : 0.5, tone: groove ? 0.5 : 0.7 + noise(x, y, 4, 32, 251) * 0.3, mix: 1 };
+  }
+  const u = (x % 32) - 16;
+  const stem = Math.abs(u - Math.sin(cy * 0.196) * 5) < 1.2;
+  const leaf = Math.hypot(Math.abs(u) - 8, (cy % 16) - 8) < 3.4;
+  return { h: 0.5, tone: (stem || leaf ? 1.28 : 0.92) + layered(x, y, 253) * 0.12, mix: 0 };
+}

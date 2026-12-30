@@ -1,7 +1,6 @@
 /**
  * WorldRegionIR Canvas2D Presentation Layer & Zero-Allocation Pooled Light Injector:
- * - Renders 64x64 LDtk Terrain tiles (`stone`, `embers`, `shallow_water`)
- * - Renders Collision cells (walls `1`, abyssal pits `2`, intact/cracked/broken cover `3`, bridges `4`)
+ * - Puts the baked ground and walls of the room (`regionArt/yardBake.ts`) on screen
  * - Leaves doors, levers and objects to `regionObjectsLayer.ts`
  * - Injects static LDtk `Lights` by camera proximity into PR #50's pre-allocated 24-light pool (zero allocs/frame)
  * - Builds read-only `WorldRegionVisualState` for `IGameRenderer.getWorldRegionVisualState?()` parity.
@@ -15,11 +14,11 @@ import { areRegionDoorsHeld } from '../../systems/regionRoomFight';
 import { getActiveWorldRegion, isRegionGateUnlocked } from '../../systems/worldRegionRuntime';
 import type { DynamicLightCategory } from '../rendererContract';
 import type { PooledDynamicLightBuffer } from './lightingLayer';
+import { paintRoom } from '../regionArt/yardBake';
 import { drawOrder9Plaque } from './order9PlaqueLayer';
 import { drawRegionThresholds } from './regionObjectsLayer';
 import {
   clearWorldRegionTileCache,
-  drawWorldRegionStaticTilesDirect,
   drawWorldRegionSurfaceShimmer,
   getOrBakeWorldRegionSector,
 } from './worldRegionTileCache';
@@ -168,13 +167,13 @@ export function drawWorldRegionSector(
   const { region, sector, state } = active;
   const local = world.getLocalPlayer();
 
-  // 1. Cached static terrain + 2.5D collision + grounded contact AO (1 drawImage/frame) + live surface shimmer
+  // 1. Baked ground and walls (1 drawImage/frame) and the water that moves
   const baked = getOrBakeWorldRegionSector(region.regionId, sector, state, palette);
   if (baked) {
     ctx.drawImage(baked.canvas, 0, 0);
     drawWorldRegionSurfaceShimmer(ctx, baked, sector, pulseClock);
   } else {
-    drawWorldRegionStaticTilesDirect(ctx, sector, state, palette, pulseClock);
+    paintRoom(ctx, sector, 'color', state);
   }
 
   // 2. Thresholds and the engraved plate; what stands is in the depth queue (`regionObjectsLayer.ts`)

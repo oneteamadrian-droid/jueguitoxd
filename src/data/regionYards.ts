@@ -1,11 +1,11 @@
 /**
- * Rooms of the connected maps with a place of their own: ground by zones, tall walls, machinery and things that react
- * to the fight. Everything here is in cells or world px of the LDtk sector with the same id.
+ * Machinery and hand-placed things of the rooms that have a mechanism of their own. What each room is made of is in
+ * `regionThemes.ts`. Everything here is in cells or world px of the LDtk sector with the same id.
  */
-export type GroundKind = 'cobble' | 'concrete' | 'mud' | 'plank' | 'plate';
+import type { LitterKind, TileKind, WallDecorKind } from './regionThemes';
 
 export interface GroundZone {
-  readonly kind: GroundKind;
+  readonly kind: TileKind;
   /** Outline in world px, [x0, y0, x1, y1, ...]. Later zones cover the earlier ones. */
   readonly outline: readonly number[];
 }
@@ -28,10 +28,7 @@ export interface CraneDef {
   readonly hook: { readonly x: number; readonly y: number };
 }
 
-export type WallDecorKind = 'window' | 'pipe' | 'sign' | 'vent';
-
 export interface YardDef {
-  readonly ground: GroundKind;
   readonly zones: readonly GroundZone[];
   readonly wagon: WagonTrack;
   readonly crane: CraneDef;
@@ -39,14 +36,13 @@ export interface YardDef {
   /** On the face of the wall whose foot is at `row`. */
   readonly wallDecor: readonly { readonly kind: WallDecorKind; readonly col: number; readonly row: number; readonly text?: string }[];
   /** Loose flat things people walk over. */
-  readonly litter: readonly { readonly kind: 'shells' | 'bags' | 'tarp' | 'rubble'; readonly x: number; readonly y: number }[];
+  readonly litter: readonly { readonly kind: LitterKind; readonly x: number; readonly y: number }[];
 }
 
 export const PATIO_MUNICION_ID = 'bastion_b2_patio_municion';
 
 export const REGION_YARDS: Readonly<Record<string, YardDef>> = {
   [PATIO_MUNICION_ID]: {
-    ground: 'cobble',
     zones: [
       // North: the timber loading dock under the crane
       { kind: 'plank', outline: [512, 58, 1152, 58, 1152, 268, 1050, 282, 620, 282, 512, 262] },

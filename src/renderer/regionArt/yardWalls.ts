@@ -1,7 +1,9 @@
-/** Walls of a painted yard, seen from above and in front. */
+/** Walls of a room, seen from above and in front, in the materials of its place. */
+import { REGION_CELL } from '../../core/worldRegion/worldRegionTypes';
 import { PROP_HEX } from '../../data/visualPalette';
 import { hashUnitFloat } from '../depth/depth25DMetrics';
-import { mixHex } from '../figures/figureColor';
+import { signCol } from './roomPlan';
+import { paintWallEdge, type WallSide } from './wallEdges';
 import { FACE_SOUTH, FLAT, INK, fillTile, type Painter, type Rect } from './yardPainter';
 
 /** Steps from each wall cell to the nearest open cell, to sink the far roofs into the night. */
@@ -34,50 +36,18 @@ function depthIntoWall(p: Painter): Uint8Array {
   return depth;
 }
 
-/** A filled sack, laid on the edge of the roof. */
-function bag(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, seed: number): void {
-  const tone = 0.62 + hashUnitFloat(361, seed) * 0.4;
-  const round = Math.min(w, h) * 0.42;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate((hashUnitFloat(362, seed) - 0.5) * 0.22);
-  const trace = (grow: number): void => {
-    ctx.beginPath();
-    ctx.roundRect(-w / 2 - grow, -h / 2 - grow, w + grow * 2, h + grow * 2, round);
-  };
-  ctx.fillStyle = INK;
-  trace(1.6);
-  ctx.fill();
-  const g = ctx.createLinearGradient(-w * 0.2, -h * 0.5, w * 0.2, h * 0.5);
-  g.addColorStop(0, mixHex(INK, PROP_HEX.paper, 0.5 * tone));
-  g.addColorStop(0.45, mixHex(INK, PROP_HEX.sand, 0.72 * tone));
-  g.addColorStop(1, mixHex(INK, PROP_HEX.sand, 0.3));
-  ctx.fillStyle = g;
-  trace(0);
-  ctx.fill();
-  ctx.strokeStyle = INK;
-  ctx.globalAlpha = 0.45;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  if (w >= h) {
-    ctx.moveTo(-w * 0.34, 1);
-    ctx.lineTo(w * 0.36, 0);
-  } else {
-    ctx.moveTo(1, -h * 0.34);
-    ctx.lineTo(0, h * 0.36);
-  }
-  ctx.stroke();
-  ctx.restore();
-}
-
-/** Roofs that sink into the night, faces of brick, their shade on the ground and the sandbags on the edges. */
+/** Roofs that sink into the night, faces, their shade on the ground and what runs along the edges. */
 export function paintWalls(p: Painter): void {
-  const { ctx, sector, channel } = p;
+  const { ctx, sector, channel, look } = p;
   const { cols, rows, tileSize: ts } = sector;
   const depth = depthIntoWall(p);
   const each = (visit: (col: number, row: number, x: number, y: number) => void): void => {
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (p.isWall(c, r)) visit(c, r, c * ts, r * ts);
   };
+  if (channel === 'glow') {
+    each((_c, _r, x, y) => ctx.clearRect(x, y, ts, ts));
+    return;
+  }
   // Shade on the ground first, so the walls cover its start.
   if (channel === 'color') {
     each((c, r, x, y) => {
@@ -95,7 +65,7 @@ export function paintWalls(p: Painter): void {
     });
   }
   each((c, r, x, y) => {
-    fillTile(p, 'roof', [x, y, ts, ts]);
+    fillTile(p, look.top, [x, y, ts, ts]);
     if (channel === 'normal') return;
     ctx.fillStyle = INK;
     ctx.globalAlpha = Math.min(0.94, 0.12 + depth[r * cols + c] * 0.3);
@@ -104,7 +74,7 @@ export function paintWalls(p: Painter): void {
   });
   each((c, r, x, y) => {
     if (r + 1 >= rows || p.isWall(c, r + 1)) return;
-    fillTile(p, 'brick', [x, y, ts, ts]);
+    fillTile(p, look.face, [x, y, ts, ts]);
     if (channel === 'normal') {
       ctx.globalAlpha = 0.7;
       ctx.fillStyle = FACE_SOUTH;
@@ -114,7 +84,7 @@ export function paintWalls(p: Painter): void {
       ctx.fillRect(x, y - 6, ts, 12);
       return;
     }
-    fillTile(p, 'concrete', [x, y + ts - 15, ts, 15]);
+    fillTile(p, look.trim, [x, y + ts - 15, ts, 15]);
     const g = ctx.createLinearGradient(0, y, 0, y + ts);
     g.addColorStop(0, `${INK}70`);
     g.addColorStop(0.25, `${INK}10`);
@@ -123,7 +93,7 @@ export function paintWalls(p: Painter): void {
     ctx.fillStyle = g;
     ctx.fillRect(x, y, ts, ts);
     // Coping stones along the top.
-    fillTile(p, 'concrete', [x, y - 7, ts, 12]);
+    fillTile(p, look.trim, [x, y - 7, ts, 12]);
     ctx.fillStyle = PROP_HEX.rim;
     ctx.globalAlpha = 0.55;
     ctx.fillRect(x, y - 7, ts, 2);
@@ -141,7 +111,7 @@ export function paintWalls(p: Painter): void {
     // Where a face ends against the open air, its corner is seen.
     for (const [dc, ex] of [[-1, x], [1, x + ts - 7]] as const) {
       if (p.isWall(c + dc, r)) continue;
-      fillTile(p, 'concrete', [ex, y - 7, 7, ts + 7]);
+      fillTile(p, look.trim, [ex, y - 7, 7, ts + 7]);
       ctx.fillStyle = INK;
       ctx.globalAlpha = 0.5;
       ctx.fillRect(dc < 0 ? ex + 6 : ex, y, 1.5, ts);
@@ -149,32 +119,49 @@ export function paintWalls(p: Painter): void {
     }
   });
   if (channel === 'normal') return;
-  // Sandbags along the parapets that look at the yard from the sides and from below.
   each((c, r, x, y) => {
+    if (p.cell(c, r) === REGION_CELL.SECRET_WALL) paintCrack(ctx, x, y);
+    const sides: readonly (readonly [WallSide, number, number])[] = [['n', 0, -1], ['w', -1, 0], ['e', 1, 0], ['s', 0, 1]];
     const face = r + 1 < rows && !p.isWall(c, r + 1);
-    if (r > 0 && !p.isWall(c, r - 1)) {
-      for (let i = 0; i < 2; i++) bag(ctx, x + 32 + i * 32, y + 20, 30, 13, c * 37 + r * 11 + i);
-      for (let i = 0; i < 2; i++) bag(ctx, x + 16 + i * 32, y + 8, 31, 14, c * 31 + r * 7 + i);
-    }
-    if (face) return;
-    for (const [dc, ex, bx] of [[-1, x + 8, x + 20], [1, x + ts - 8, x + ts - 20]] as const) {
-      if (c + dc < 0 || c + dc >= cols || p.isWall(c + dc, r)) continue;
-      for (let i = 0; i < 2; i++) bag(ctx, bx, y + 30 + i * 32, 13, 30, c * 17 + r * 3 + i);
-      for (let i = 0; i < 2; i++) bag(ctx, ex, y + 15 + i * 32, 14, 31, c * 13 + r * 5 + i);
+    for (const [side, dc, dr] of sides) {
+      const [nc, nr] = [c + dc, r + dr];
+      if (nc < 0 || nr < 0 || nc >= cols || nr >= rows || p.isWall(nc, nr)) continue;
+      // A face already tells its own corners.
+      if (face && (side === 'w' || side === 'e')) continue;
+      paintWallEdge(p, side, x, y, c * 37 + r * 11 + dc * 5 + dr * 3);
     }
   });
 }
 
+/** The only hint of a wall that can be broken. */
+function paintCrack(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  for (const [color, off, width, alpha] of [[INK, 0, 3.4, 0.9], [PROP_HEX.paper, 1.4, 1, 0.5]] as const) {
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x + 12 + off, y + 6);
+    ctx.lineTo(x + 30 + off, y + 26);
+    ctx.lineTo(x + 22 + off, y + 42);
+    ctx.lineTo(x + 36 + off, y + 60);
+    ctx.moveTo(x + 30 + off, y + 26);
+    ctx.lineTo(x + 52 + off, y + 34);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
 /** Stencils on the faces. */
 export function paintSigns(p: Painter): void {
-  const { ctx, sector, yard } = p;
+  const { ctx, sector, yard, look } = p;
   const ts = sector.tileSize;
   ctx.textAlign = 'center';
-  for (const d of yard.wallDecor) {
-    if (d.kind !== 'sign' || !d.text) continue;
+  const signs = yard ? yard.wallDecor.filter((d) => d.kind === 'sign') : look.sign ? [{ col: signCol(sector), row: 0, text: look.sign }] : [];
+  for (const d of signs) {
+    if (!d.text) continue;
     const x = (d.col + 0.5) * ts;
     const y = (d.row + 1) * ts - ts * 0.4;
-    ctx.font = `bold ${d.text.length > 6 ? 12 : 20}px monospace`;
+    ctx.font = `bold ${yard && d.text.length > 6 ? 12 : 20}px monospace`;
     ctx.fillStyle = PROP_HEX.paper;
     ctx.globalAlpha = 0.72;
     ctx.fillText(d.text, x, y);
