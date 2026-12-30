@@ -1,6 +1,7 @@
 /** Puts what the infection did to the room in the depth queue (`regionArt/infectionPlan.ts`). */
 import type { WorldSectorIR } from '../../core/worldRegion/worldRegionTypes';
 import { getSectorInfection } from '../../systems/infectionState';
+import { toldThings } from '../../systems/roomTrail';
 import { getReducedViolencePreference } from '../../systems/screenClarity';
 import type { Figure } from '../atlas/figureBodies';
 import { drawAnchoredShadow, SORT_SUBLAYER, type YSortableItem } from '../depth/depth25DMetrics';
@@ -22,7 +23,7 @@ let planned: { readonly key: string; readonly items: readonly PlacedInfection[] 
 
 export function appendInfectionYSortItems(queue: YSortableItem[], sector: WorldSectorIR, clock: number): void {
   const key = `${sector.id}:${sector.layoutKey ?? ''}`;
-  if (planned?.key !== key) planned = { key, items: planInfection(sector, getSectorInfection(sector).phase) };
+  if (planned?.key !== key) planned = { key, items: planInfection(sector, getSectorInfection(sector).phase, toldThings(sector)) };
   if (planned.items.length === 0) return;
   const covered = getReducedViolencePreference();
   planned.items.forEach((it, i) => {

@@ -37,6 +37,15 @@ function reachableTiles(sector: WorldSectorIR): readonly Vec2[] {
   return out;
 }
 
+/** Cells under and behind something as big as a table that are not floor. */
+function crowding(sector: WorldSectorIR, p: Vec2): number {
+  const c = Math.floor(p.x / sector.tileSize);
+  const r = Math.floor(p.y / sector.tileSize);
+  let busy = 0;
+  for (let dr = -2; dr <= 1; dr++) for (let dc = -2; dc <= 2; dc++) if (!walkable(sector, c + dc, r + dr)) busy++;
+  return busy;
+}
+
 const far = (a: Vec2, b: Vec2, d: number): boolean => Math.hypot(a.x - b.x, a.y - b.y) >= d;
 
 export function placeStoryMarker(
@@ -57,7 +66,7 @@ export function placeStoryMarker(
   let best: Vec2 | null = null;
   let bestDist = Infinity;
   for (const p of reachableTiles(sector)) {
-    const d = Math.hypot(p.x - want.x, p.y - want.y);
+    const d = Math.hypot(p.x - want.x, p.y - want.y) + (anchor?.wide ? crowding(sector, p) * sector.tileSize * 2 : 0);
     if (d < bestDist && taken.every((t) => far(p, t, STORY_MARKER_SPACING)) && usesInteract(p)) {
       best = p;
       bestDist = d;

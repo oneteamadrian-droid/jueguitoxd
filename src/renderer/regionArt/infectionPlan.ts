@@ -2,6 +2,7 @@
  * Where the infection shows in a room. Worked out from its walls, doors and objects: nothing covers a door, a lever or
  * a lamp, and nothing that stands takes floor from anybody, because it leans on a wall.
  */
+import type { Vec2 } from '../../core/types';
 import { REGION_CELL, type WorldSectorIR } from '../../core/worldRegion/worldRegionTypes';
 import type { InfectionPhase } from '../../data/infection';
 import { hashUnitFloat } from '../depth/depth25DMetrics';
@@ -38,7 +39,7 @@ const PLANS: Readonly<Record<InfectionPhase, PhasePlan>> = {
 
 const WALL_GAP_PX = 190;
 
-export function planInfection(sector: WorldSectorIR, phase: InfectionPhase | 0): readonly PlacedInfection[] {
+export function planInfection(sector: WorldSectorIR, phase: InfectionPhase | 0, keepOff: readonly Vec2[] = []): readonly PlacedInfection[] {
   if (phase === 0) return [];
   const plan = PLANS[phase];
   const { cols, rows, tileSize: ts, collisionGrid: grid } = sector;
@@ -64,7 +65,7 @@ export function planInfection(sector: WorldSectorIR, phase: InfectionPhase | 0):
     }
   }
   const order = faces.map((f, i) => ({ ...f, i, roll: hashUnitFloat(seed + 2, i) })).sort((a, b) => a.roll - b.roll);
-  const taken: { readonly x: number; readonly y: number }[] = [];
+  const taken: Vec2[] = [...keepOff];
   const clear = (x: number, y: number, r: number): boolean => taken.every((t) => Math.hypot(t.x - x, t.y - y) >= r);
   let foot = 0;
   for (const f of order) {

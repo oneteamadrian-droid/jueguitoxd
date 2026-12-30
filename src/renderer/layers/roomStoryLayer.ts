@@ -3,11 +3,13 @@ import type { World } from '../../core/World';
 import type { SectorGateEntityIR, WorldRegionRuntimeState, WorldSectorIR } from '../../core/worldRegion/worldRegionTypes';
 import { getActiveWorldRegion } from '../../systems/worldRegionRuntime';
 import { readGateSign } from '../../systems/gateSigns';
-import { planTrailSpot } from '../../systems/roomTrail';
+import { planRoutePiece, planTrailSpot } from '../../systems/roomTrail';
 import { drawAnchoredShadow, SORT_SUBLAYER, type YSortableItem } from '../depth/depth25DMetrics';
+import type { Figure } from '../atlas/figureBodies';
 import type { GateSide } from '../figures/props/gateProps';
 import { GATE_SIGN } from '../figures/props/gateSignProps';
 import { LITTER } from '../figures/props/litterProps';
+import { ROUTE_PROPS } from '../figures/props/routeRoomProps';
 import { TRAIL_MARK, TRAIL_SCENES } from '../figures/props/trailProps';
 import { drawRegionProp } from './regionPropDraw';
 
@@ -30,24 +32,34 @@ export function appendGateSigns(queue: YSortableItem[], world: World, sector: Wo
   });
 }
 
-const TURNS = 16;
-
-export function appendTrailYSortItems(queue: YSortableItem[], sector: WorldSectorIR, state: WorldRegionRuntimeState): void {
-  const spot = planTrailSpot(state.regionId, sector);
-  if (!spot) return;
-  const { trail, index, scene, x, y, marks } = spot;
-  scene.around.forEach(([kind, dx, dy], i) => queue.push({
-    footY: y + dy - 40, subLayer: SORT_SUBLAYER.rubble, stableId: 770 + i, draw: (ctx) => drawRegionProp(ctx, LITTER[kind], null, '', x + dx, y + dy),
-  }));
-  queue.push({
+/** One thing of the room, on the ground, that things can stand in front of. */
+function standing(figure: Figure<unknown>, x: number, y: number): YSortableItem {
+  return {
     footY: y + 6,
     subLayer: SORT_SUBLAYER.prop,
     stableId: 769,
     draw: (ctx) => {
       drawAnchoredShadow(ctx, x, y + 4, 60, 13, 0, 0.55);
-      drawRegionProp(ctx, TRAIL_SCENES[trail.id][index], null, '', x, y);
+      drawRegionProp(ctx, figure, null, '', x, y);
     },
-  });
+  };
+}
+
+const TURNS = 16;
+
+export function appendTrailYSortItems(queue: YSortableItem[], sector: WorldSectorIR, state: WorldRegionRuntimeState): void {
+  const spot = planTrailSpot(state.regionId, sector);
+  if (!spot) {
+    const piece = ROUTE_PROPS[sector.id];
+    const at = piece ? planRoutePiece(sector) : null;
+    if (at) queue.push(standing(piece, at.x, at.y));
+    return;
+  }
+  const { trail, index, scene, x, y, marks } = spot;
+  scene.around.forEach(([kind, dx, dy], i) => queue.push({
+    footY: y + dy - 40, subLayer: SORT_SUBLAYER.rubble, stableId: 770 + i, draw: (ctx) => drawRegionProp(ctx, LITTER[kind], null, '', x + dx, y + dy),
+  }));
+  queue.push(standing(TRAIL_SCENES[trail.id][index], x, y));
   marks.forEach((m, i) => {
     const next = marks[i + 1] ?? null;
     const from = next ? m : marks[i - 1] ?? spot;

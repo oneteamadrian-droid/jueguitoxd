@@ -5,10 +5,12 @@
 import type { TrailPersonId } from '../../../data/roomTrails';
 import { FIGURE_HEX, PROP_HEX } from '../../../data/visualPalette';
 import type { Figure } from '../../atlas/figureBodies';
-import type { Pen } from '../figureKit';
+import { material, type Pen } from '../figureKit';
 import { CANVAS, CLOTH, HOLE, IRON, IRON_DARK, OLIVE, PAPER, RUST, STONE_DARK, WOOD, WOOD_DARK, box, prop, slab } from './propKit';
+import { BEARER, LAMPLIGHTER, TEACHER, VIOLIN } from './trailScenesRest';
 
 export const TRAIL_CELL = { width: 180, height: 140, originX: 90, originY: 112 };
+const SKIN = material(FIGURE_HEX.nameSkin, null, 0.7);
 type Scenes = readonly [Figure<unknown>, Figure<unknown>, Figure<unknown>, Figure<unknown>];
 const scene = (id: string, height: number, body: (pen: Pen) => void, glow: readonly string[] = []): Figure<unknown> => prop<unknown>(`trail_${id}`, height, glow, body, TRAIL_CELL);
 
@@ -66,12 +68,12 @@ const COOK: Scenes = [
     pen.soft(PAPER, [-12, -34, 2, -32, 8, -12, 12, 0, -4, 0, -13, -12]);
     pen.limb(OLIVE, [-14, -38, -2, -24, 14, -22], 9, 7);
     bowl(pen, 18, -18, true);
-    pen.oval(CLOTH, 0, -50, 10, 10);
+    pen.oval(SKIN, 0, -50, 10, 10);
     pen.shape(PAPER, [-10, -52, -9, -62, 6, -64, 11, -54, 4, -57], { round: 3 });
   }),
 ];
 
-export const TRAIL_SCENES: Readonly<Record<TrailPersonId, Scenes>> = { cocinera: COOK, farolero: COOK, maestra: COOK, camillero: COOK, violin: COOK };
+export const TRAIL_SCENES: Readonly<Record<TrailPersonId, Scenes>> = { cocinera: COOK, farolero: LAMPLIGHTER, maestra: TEACHER, camillero: BEARER, violin: VIOLIN };
 
 /** Their sign, drawn on the floor with whatever they had at hand. Points to the right. */
 export const TRAIL_MARKS: Readonly<Record<TrailPersonId, (pen: Pen) => void>> = {

@@ -37,7 +37,7 @@ function place(regionId: string, sector: WorldSectorIR): TrailSpot | null {
   const index = all.findIndex((s) => s.sectorId === sector.id);
   if (index < 0) return null;
   const trace = planBossTrace(regionId, sector);
-  const at = placeStoryMarker(sector, { fx: 0.3, fy: 0.34 }, trace ? [trace] : []);
+  const at = placeStoryMarker(sector, { fx: 0.3, fy: 0.34, wide: true }, trace ? [trace] : []);
   if (!at) return null;
   const region = getWorldRegionById(regionId);
   const to = all[index + 1]?.sectorId;
@@ -51,9 +51,16 @@ export function planRoutePiece(sector: WorldSectorIR): Vec2 | null {
   const known = pieces.get(sector);
   if (known !== undefined) return known;
   const route = getRouteRoom(sector.id)?.route;
-  const at = route && route !== 'la_linea' ? placeStoryMarker(sector, { fx: 0.5, fy: 0.4 }, []) : null;
+  const at = route && route !== 'la_linea' ? placeStoryMarker(sector, { fx: 0.5, fy: 0.4, wide: true }, []) : null;
   pieces.set(sector, at);
   return at;
+}
+
+/** The thing of this room that tells something, if there is one: nothing else is put on top. */
+export function toldThings(sector: WorldSectorIR): readonly Vec2[] {
+  const regionId = ROOM_TRAILS.find((t) => t.last.sectorId === sector.id || t.scenes.some((s) => s.sectorId === sector.id))?.regionId;
+  const at = regionId ? planTrailSpot(regionId, sector) : planRoutePiece(sector);
+  return at ? [at] : [];
 }
 
 /** First door of the shortest way through doors that need no key. */
