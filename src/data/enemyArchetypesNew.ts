@@ -9,6 +9,7 @@
  * Pure static data (zero DOM, zero simulation imports).
  */
 import type { NewEnemyArchetypeId, TelegraphTier } from '../core/enemyVerbTypes';
+import { ODD_ENEMY_ARCHETYPES } from './oddEntities';
 import { RESONANTE_ENEMY_ARCHETYPES } from './resonanteEntities';
 import { VOLTAIC_ENEMY_ARCHETYPES } from './voltaicEntities';
 
@@ -154,6 +155,11 @@ export const NEW_ENEMY_ARCHETYPE_MAP: Readonly<Record<NewEnemyArchetypeId, NewEn
   chrono_bulwark: VOLTAIC_ENEMY_ARCHETYPES[1],
   resonante_repetidor: RESONANTE_ENEMY_ARCHETYPES[0],
   resonante_portavoz: RESONANTE_ENEMY_ARCHETYPES[1],
+  camillero: ODD_ENEMY_ARCHETYPES[0],
+  vertido: ODD_ENEMY_ARCHETYPES[1],
+  zurdo: ODD_ENEMY_ARCHETYPES[2],
+  quieto: ODD_ENEMY_ARCHETYPES[3],
+  comensal: ODD_ENEMY_ARCHETYPES[4],
 };
 
 export const NEW_ARCHETYPE_PARAMS = {

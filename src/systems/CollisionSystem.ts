@@ -44,6 +44,8 @@ export function updateCollisionSystem(world: World, dt: number): void {
     if (!e.dying) world.enemyGrid.insert(e);
   }
 
+  // The pieces of a boss stick out of its round body.
+  const candidatePadPx = world.getLivingBoss() ? 150 : 46;
   const stepProjectile = (proj: ProjectileEntity): void => {
     const player = world.player;
     proj.prevX = proj.x;
@@ -109,7 +111,7 @@ export function updateCollisionSystem(world: World, dt: number): void {
         proj.prevY,
         proj.x,
         proj.y,
-        proj.radius + 46,
+        proj.radius + candidatePadPx,
         queryBuffer,
       );
       resolvePlayerProjectileEnemyHits(world, player, proj, candidates);

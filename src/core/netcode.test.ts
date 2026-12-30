@@ -72,14 +72,14 @@ test('4-player room cap: allows 4 players and cleanly rejects 5th player', async
     try {
       const host = await openWs(wsUrl);
       sockets.push(host);
-      host.send(JSON.stringify({ type: 'create_room', protocol: '1.7', mode: 'lan', playerName: 'Host' }));
+      host.send(JSON.stringify({ type: 'create_room', protocol: '1.8', mode: 'lan', playerName: 'Host' }));
       const created = await nextJson(host, (m) => m.type === 'room_state');
       const roomCode = String(created.roomCode);
 
       for (let i = 2; i <= 4; i++) {
         const guest = await openWs(wsUrl);
         sockets.push(guest);
-        guest.send(JSON.stringify({ type: 'join_room', protocol: '1.7', roomCode, playerName: `P${i}` }));
+        guest.send(JSON.stringify({ type: 'join_room', protocol: '1.8', roomCode, playerName: `P${i}` }));
         const joined = await nextJson(guest, (m) => m.type === 'room_state');
         const players = joined.players as unknown[];
         assert.equal(players.length, i);
@@ -88,7 +88,7 @@ test('4-player room cap: allows 4 players and cleanly rejects 5th player', async
       // 5th player must be cleanly rejected.
       const fifth = await openWs(wsUrl);
       sockets.push(fifth);
-      fifth.send(JSON.stringify({ type: 'join_room', protocol: '1.7', roomCode, playerName: 'P5' }));
+      fifth.send(JSON.stringify({ type: 'join_room', protocol: '1.8', roomCode, playerName: 'P5' }));
       const err = await nextJson(fifth, (m) => m.type === 'error');
       assert.match(String(err.message), /límite de 4 jugadores/i);
 
@@ -306,12 +306,12 @@ test('relay sustains 4 players at 60 Hz continuous input without drops, enforces
     const host = await openWs(wsUrl);
     const guests = await Promise.all([openWs(wsUrl), openWs(wsUrl), openWs(wsUrl)]);
     try {
-      host.send(JSON.stringify({ type: 'create_room', protocol: '1.7', mode: 'lan', playerName: 'Host' }));
+      host.send(JSON.stringify({ type: 'create_room', protocol: '1.8', mode: 'lan', playerName: 'Host' }));
       const created = await nextJson(host, (m) => m.type === 'room_state');
       const roomCode = String(created.roomCode);
 
       for (let i = 0; i < guests.length; i++) {
-        guests[i].send(JSON.stringify({ type: 'join_room', protocol: '1.7', roomCode, playerName: `G${i + 1}` }));
+        guests[i].send(JSON.stringify({ type: 'join_room', protocol: '1.8', roomCode, playerName: `G${i + 1}` }));
         await nextJson(guests[i], (m) => m.type === 'room_state');
       }
       host.send(JSON.stringify({ type: 'start_game' }));

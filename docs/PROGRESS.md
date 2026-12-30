@@ -3,7 +3,13 @@
 ## Retomar aquí
 
 - **Dirección vigente:** `docs/design/DIRECCION.md` (terror militar crudo). El dueño aprobó el plan entero el 30-12-2026. Entregas A a G, en orden.
-- **Hecho (`feat/personajes-terror-militar`): entrega 12a, Tres, su equipo, los oficios y las armas.** Contrato en `docs/design/ENTREGA_1_TRES.md`.
+- **Hecho (`feat/enemigos-jefes-combate`): entrega 12b, enemigos, jefes y combate.** Contrato en `docs/design/ENTREGA_2_COMBATE.md`. Sigue la 12c, salas.
+  - **Los 16 jefes se rompen por piezas** (`data/bossParts.ts`, `systems/bossBreaking.ts`, `figures/bosses/`): tres piezas cada uno, se rompen por donde pega el golpe, quitan ataques, lo arrodillan y se quedan en el suelo.
+  - **Heridas** (`data/woundRules.ts`, `systems/wounds.ts`, `figures/woundOverlay.ts`): sin arma, sin piernas o sin cabeza, un enemigo pelea de otra manera. Todo herido se desangra a los 18 s, así ninguna sala se queda abierta.
+  - **Remate** con [F] a quien está de rodillas o en el suelo: devuelve munición.
+  - **Cinco enemigos con regla propia**, uno por acto (`data/oddRules.ts`, `data/oddEntities.ts`, `systems/enemyAI/oddArchetypesAI.ts`): Camillero, Vertido, Zurdo, Quieto y Comensal.
+  - Cooperativo: protocolo `1.8` (`core/net/woundNetCodec.ts`). Los guardados no cambian.
+- **En `main` (#177): entrega 12a, Tres, su equipo, los oficios y las armas.** Contrato en `docs/design/ENTREGA_1_TRES.md`.
   - **Ropa por capas** (`data/heroKit.ts`, `core/heroKit.ts`): cabeza, espalda, hombros, pecho, piernas, cinturón, segundo color, camuflaje, marca y desgaste. Va en `appearance.kit`, opcional: un aspecto antiguo carga igual. Cuatro ganchos para guardar conjuntos (`core/outfits.ts`).
   - **32 armas dibujadas de nuevo** (`figures/weaponArt*.ts`), con refuerzos de forja y una muesca cada 25 bajas. **Nueve piezas** que cambian cómo se juega (`systems/weapons/weaponMounts.ts`); sin piezas, los números aprobados no cambian.
   - **Oficios** Zapa, Radio, Rastreo, Sanidad y Relojería, con nombres nuevos en sus 60 mejoras. [Q] deja una herramienta que sigue trabajando: parapeto, baliza, cepo, cal o carga (`systems/skills/tradeTools.ts`, `layers/tradeToolsLayer.ts`).

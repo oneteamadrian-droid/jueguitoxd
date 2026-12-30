@@ -283,4 +283,9 @@ export const ACT1_CAST: readonly CastMember[] = [
   enemy('phase_stalker', 'Cazador', 'Ruido', 'phase_stalker'),
   enemy('rift_siphon', 'Canalizador', 'Ruido', 'rift_siphon'),
   enemy('volatile_husk', 'Disruptor', 'Ruido', 'volatile_husk'),
+  enemy('camillero', 'Camillero', 'Ruido', 'camillero'),
+  enemy('vertido', 'Vertido', 'Ruido', 'vertido'),
+  enemy('zurdo', 'Zurdo', 'Ruido', 'zurdo'),
+  enemy('quieto', 'Quieto', 'Ruido', 'quieto'),
+  enemy('comensal', 'Comensal', 'Ruido', 'comensal'),
 ];

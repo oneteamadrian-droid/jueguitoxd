@@ -1,31 +1,24 @@
 /**
- * Painted Act 3 (Ciudadela del Velo) cast, bosses, and citadel enemies (`docs/art/VISUAL_BIBLE.md`, `docs/design/SENSACION.md`).
+ * Painted Act 3 (Ciudadela del Velo) cast and citadel enemies (`docs/art/VISUAL_BIBLE.md`, `docs/design/SENSACION.md`).
  * Palette: dirty white & frosted crystal base with pale-green accents from `visualPalette.ts` (`getPalette('ice')`,
  * `LOCKER_ACCENT_HEX`, `HEAL_HEX`, `FIGURE_HEX` — zero hardcoded hex literals, zero glow channel fills, zero danger hues).
  * Feet at y = 0, up negative, looking right.
  */
-import type { BossPhase, EnemyArchetype } from '../../core/types';
-import {
-  ACT1_LAMP_AMBER_HEX, ACT1_LAMP_HOT_HEX, CLASS_CREST_HEX, FIGURE_HEX,
-  getPalette, HEAL_HEX, LOCKER_ACCENT_HEX, UI_ROLE_HEX,
-} from '../../data/visualPalette';
-import type { BodyCell } from '../atlas/bakedBody';
+import type { EnemyArchetype } from '../../core/types';
+import { ACT1_LAMP_AMBER_HEX, ACT1_LAMP_HOT_HEX, CLASS_CREST_HEX, FIGURE_HEX, getPalette, HEAL_HEX, LOCKER_ACCENT_HEX } from '../../data/visualPalette';
 import { drawFigure, FIGURE_HEAVY_CELL, PART_CELL, PART_LONG_CELL, type Figure } from '../atlas/figureBodies';
 import { drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { LIVING_PEN, painOf } from './allyFigures';
 import { mixHex } from './figureColor';
-import { material, type Material, type Pen, type PenStyle } from './figureKit';
+import { material, type Pen, type PenStyle } from './figureKit';
 import { arm, boot, face, farSide, leg, orbitOf, pouch, ragged, slabCorners } from './figureParts';
-import { footOf, jointOf, type FigurePose, type Motion } from './figurePose';
+import { type FigurePose, type Motion } from './figurePose';
 
 export type Act3CitadelArchetype = 'rift_weaver' | 'arc_weaver' | 'chrono_bulwark';
-export interface Act3BossLook { readonly phase: BossPhase; }
 export interface AnhelLook { readonly lanternLit: boolean; readonly seated: boolean; }
 export interface Act3EnemyLook { readonly archetype: Act3CitadelArchetype; readonly charged: boolean; }
 export interface AnhelDrawOpts { readonly facing?: number; readonly pose?: FigurePose; readonly scale?: number; readonly lanternLit?: boolean; readonly seated?: boolean; }
 
-export const glassSovereignLookKey = (look: Act3BossLook): string => `act3:glass_sovereign:p${look.phase}`;
-export const aetherSovereignLookKey = (look: Act3BossLook): string => `act3:aether_sovereign:p${look.phase}`;
 export const anhelLookKey = (look: AnhelLook): string => `act3:anhel:${look.lanternLit ? 'lit' : 'unlit'}:${look.seated ? 'seated' : 'standing'}`;
 export const act3EnemyLookKey = (look: Act3EnemyLook): string => `act3:${look.archetype}:${look.charged ? 'charged' : 'calm'}`;
 
@@ -36,45 +29,30 @@ const PALE_GREEN_HEX = mixHex(HEAL_HEX, FIGURE_HEX.nameRim, 0.48);
 const PALE_GREEN_BRIGHT_HEX = mixHex(CLASS_CREST_HEX.abyss_stalker, FIGURE_HEX.nameRim, 0.38);
 const SAGE_HEX = mixHex(LOCKER_ACCENT_HEX, FIGURE_HEX.sahriCape, 0.32);
 
-const BOSS_PEN: PenStyle = { rim: mixHex(FIGURE_HEX.heroRim, PALE_GREEN_HEX, 0.22), ink: FIGURE_HEX.ink, rimWidth: 1.9, inkWidth: 1.3, rimShade: 0.46 };
 const CITADEL_PEN: PenStyle = { rim: mixHex(FIGURE_HEX.noiseRim, PALE_GREEN_HEX, 0.3), ink: FIGURE_HEX.ink, rimWidth: 1.5, inkWidth: 1.2, rimShade: 0.46 };
 
 const MAT = {
-  dirtyWhite: material(DIRTY_WHITE_HEX, 'cloth', 0.72), dirtySlate: material(mixHex(FIGURE_HEX.sahriCape, FIGURE_HEX.noiseSteelPale, 0.44), 'cloth', 0.8),
-  frostGlass: material(FROST_GLASS_HEX, 'metal', 0.86), glassDeep: material(mixHex(FIGURE_HEX.noiseSteelPale, ICE.construct, 0.24), 'metal', 0.92),
-  silverTag: material(mixHex(FIGURE_HEX.heroRim, UI_ROLE_HEX, 0.35), 'metal', 0.65), paleGreen: material(PALE_GREEN_HEX, 'metal', 0.72),
-  sage: material(SAGE_HEX, 'cloth', 0.82), slate: material(FIGURE_HEX.noiseSteel, 'metal', 0.96), slateDark: material(FIGURE_HEX.noiseSteelDark, 'metal', 0.94),
-  archiveCoat: material(mixHex(DIRTY_WHITE_HEX, FIGURE_HEX.sahriCape, 0.4), 'cloth', 0.78),
+  dirtyWhite: material(DIRTY_WHITE_HEX, 'cloth', 0.72),
+  dirtySlate: material(mixHex(FIGURE_HEX.sahriCape, FIGURE_HEX.noiseSteelPale, 0.44), 'cloth', 0.8),
+  frostGlass: material(FROST_GLASS_HEX, 'metal', 0.86),
+  glassDeep: material(mixHex(FIGURE_HEX.noiseSteelPale, ICE.construct, 0.24), 'metal', 0.92),
+  paleGreen: material(PALE_GREEN_HEX, 'metal', 0.72),
+  sage: material(SAGE_HEX, 'cloth', 0.82),
+  slate: material(FIGURE_HEX.noiseSteel, 'metal', 0.96),
+  slateDark: material(FIGURE_HEX.noiseSteelDark, 'metal', 0.94),
   travelerCoat: material(mixHex(FIGURE_HEX.noiseCoatBrown, FIGURE_HEX.sahriCloth, 0.42), 'cloth', 0.86),
-  trousers: material(FIGURE_HEX.ilsaTrousers, 'cloth', 0.82), leather: material(FIGURE_HEX.leather, 'cloth', 0.9),
-  brass: material(FIGURE_HEX.brass, 'metal', 0.95), paper: material(FIGURE_HEX.noisePaper, null, 0.62),
-  lanternHot: material(ACT1_LAMP_HOT_HEX, 'metal', 0.6), hollow: material(FIGURE_HEX.hollow, null, 0.2),
-  skinWarm: material(FIGURE_HEX.skinWarm, null, 0.8), hairAsh: material(FIGURE_HEX.hairAsh, null, 0.95),
+  trousers: material(FIGURE_HEX.ilsaTrousers, 'cloth', 0.82),
+  leather: material(FIGURE_HEX.leather, 'cloth', 0.9),
+  brass: material(FIGURE_HEX.brass, 'metal', 0.95),
+  paper: material(FIGURE_HEX.noisePaper, null, 0.62),
+  lanternHot: material(ACT1_LAMP_HOT_HEX, 'metal', 0.6),
+  hollow: material(FIGURE_HEX.hollow, null, 0.2),
+  skinWarm: material(FIGURE_HEX.skinWarm, null, 0.8),
+  hairAsh: material(FIGURE_HEX.hairAsh, null, 0.95),
 } as const;
 
-export const ACT3_BOSS_CELL: BodyCell = { width: 236, height: 210, originX: 118, originY: 132 };
-export const ACT3_BOSS_PART_CELL: BodyCell = { width: 204, height: 204, originX: 102, originY: 102 };
 const UPWARDS = (facing: number): boolean => Math.sin(facing) < -0.35;
 const swayOf = (m: Motion): number => m.breath * 0.72 + Math.sin(m.step) * 2.0 * m.stride;
-
-function bossLegs(pen: Pen, m: Motion, fallen: boolean, cloth: Material, shoe: Material, hipY: number, spread: number, w: number, bootScale: number, knee?: Material): void {
-  if (fallen) {
-    pen.limb(farSide(cloth), [-spread * 0.8, -18, -spread * 1.5, -6, -spread * 2.0, -2], w * 0.92, w * 0.74);
-    boot(pen, farSide(shoe), -spread * 2.0, 0, bootScale * 0.94);
-    pen.limb(cloth, [spread * 0.6, -16, spread * 1.3, -5, spread * 0.8, -1.5], w * 0.95, w * 0.76);
-    boot(pen, shoe, spread * 0.8, 0, bootScale * 0.96);
-    return;
-  }
-  for (const side of [1, 0] as const) {
-    const [dx, dy] = footOf(m, side, 9, 4.5);
-    const hipX = side ? -spread : spread * 0.9, fx = (side ? -spread * 1.25 : spread * 1.15) + dx, bone = (-hipY - 7) * 0.55;
-    const [kx, ky] = jointOf(hipX, hipY, fx, dy - 7, bone, bone, -1);
-    pen.limb(side ? farSide(cloth) : cloth, [hipX, hipY, kx, ky, fx, dy - 5], w, w * 0.78);
-    if (knee) pen.shape(side ? farSide(knee) : knee, [kx - w * 0.42, ky - 5, kx + w * 0.5, ky - 4, kx + w * 0.55, ky + 3, kx - w * 0.35, ky + 5], { round: 1.4 });
-    boot(pen, side ? farSide(shoe) : shoe, fx, dy, bootScale);
-    pen.occlude(kx, ky, w * 0.55, 5, 0.42);
-  }
-}
 
 function citadelLegs(pen: Pen, m: Motion, hipY: number, hipX: number, footX: number, w: number, reach: number, bootSize: number): void {
   leg(pen, m, 1, MAT.slateDark, MAT.glassDeep, { hipX: -hipX, hipY, footX: -footX, width: w, reach, bootSize });
@@ -86,115 +64,6 @@ function prismFacet(pen: Pen, x: number, y: number, w: number, h: number, lit: b
   pen.shape(lit ? MAT.paleGreen : MAT.glassDeep, [x, y - hh, x + hw, y, x, y + hh, x - hw, y], { round: 0.6, ink: 0.9 });
   pen.flat(lit ? PALE_GREEN_BRIGHT_HEX : FROST_GLASS_HEX, [x, y - hh * 0.62, x + hw * 0.55, y, x, y + hh * 0.62, x - hw * 0.55, y], 0.78);
 }
-
-/** 1. Soberano de Vidrio (`glass_sovereign`): frosted-glass mirror silhouette of Tres, motionless posture, blank silver tag. */
-function paintMirrorBlade(pen: Pen, m: Motion, phase: BossPhase): void {
-  const t = m.strike * 10 - m.wind * 7, bx = 18 + t;
-  pen.shape(MAT.slateDark, [-14 + t * 0.3, -4.5, 10 + t * 0.3, -4.2, 10 + t * 0.3, 4.2, -14 + t * 0.3, 4.5], { round: 1.4 });
-  pen.shape(MAT.frostGlass, [8 + t * 0.4, -7.8, 16 + t * 0.4, -10.5, 20 + t * 0.4, 0, 16 + t * 0.4, 10.5, 8 + t * 0.4, 7.8], { round: 1.2 });
-  pen.shape(MAT.frostGlass, [bx, -5.2, bx + 36, -3.4, bx + 48, 0, bx + 36, 3.4, bx, 5.2], { round: 0.7 });
-  pen.line(PALE_GREEN_BRIGHT_HEX, 1.5, [bx + 3, 0, bx + 42, 0], 0.92);
-  pen.line(FIGURE_HEX.ink, 0.9, [bx + 12, -4.2, bx + 20, 4.2], 0.65);
-  if (phase >= 2) pen.line(PALE_GREEN_HEX, 1.1, [bx + 24, -3.2, bx + 30, 3.2], 0.85);
-  pen.oval(MAT.glassDeep, -2 + t * 0.2, 0, 6.2, 5.8);
-}
-
-function paintGlassSovereign(pen: Pen, m: Motion, { phase }: Act3BossLook): void {
-  // Un-trembling motionless posture: no chest breath wobble, rigid frosted-glass silhouette mirroring Tres.
-  const flat = m.fall, phaseShift = m.pose === 'idle' ? Math.sin(m.t * Math.PI * 2) * 0.4 : 0;
-  const hipY = -44 + m.crouch * 0.85 + flat * 22 - m.bob * 0.6;
-  pen.at(flat * 16, flat * 6, flat * 0.72, () => {
-    bossLegs(pen, m, flat >= 0.65, MAT.slate, MAT.frostGlass, hipY, 13, 13.4, 1.72, MAT.glassDeep);
-    pen.at(0, hipY, m.lean * 0.28 - m.wind * 0.1 + m.strike * 0.12 - m.recoil * 0.15, () => {
-      const fin = 1 + (phase - 1) * 0.12;
-      pen.shape(farSide(MAT.glassDeep), [-34 * fin, -50, -18, -64, -14, -12, -32 * fin, 10, -24, -18], { round: 1.4 });
-      if (phase >= 2) {
-        pen.shape(MAT.frostGlass, [-40, -58 + phaseShift, -24, -68, -22, -48, -36, -42], { round: 1.0 });
-        pen.line(PALE_GREEN_HEX, 1.2, [-36, -54, -24, -62], 0.85);
-      }
-      pen.shape(farSide(MAT.frostGlass), [18, -50, 38, -56, 44, -34, 30, -24, 16, -30], { round: 2.2 });
-      pen.shape(MAT.slate, [-18, -16, 18, -16, 16, 4, -16, 4], { round: 2.0 });
-      pen.shape(MAT.frostGlass, [-28, -56, -14, -62, 16, -62, 28, -54, 24, -16, 0, -10, -24, -16], { round: 2.8 });
-      pen.line(FIGURE_HEX.ink, 1.0, [-14, -60, -8, -14], 0.58); pen.line(FIGURE_HEX.ink, 1.0, [14, -60, 10, -14], 0.58);
-      pen.line(PALE_GREEN_HEX, 1.3, [-24, -34, 24, -34], 0.78); pen.strap(FIGURE_HEX.noiseSteelDark, 3.6, [-22, -14, 22, -14]);
-      // Blank silver tag plate on left chest: deliberately empty (no name or emblem)
-      pen.shape(MAT.silverTag, [-16, -49, -1, -49, -1, -37, -16, -37], { round: 0.9, ink: 1.0 });
-      pen.rivets(MAT.slateDark.dark, [-14, -47, -3, -47, -14, -39, -3, -39], 0.75);
-      prismFacet(pen, 10, -42, 12, 14, phase >= 2 || m.wind > 0.3);
-      if (phase === 3) { pen.line(FIGURE_HEX.ink, 1.6, [-18, -54, -4, -32, -12, -18], 0.9); pen.line(PALE_GREEN_BRIGHT_HEX, 1.0, [-17, -53, -3.5, -32, -11, -18.5], 0.85); }
-      pen.occlude(0, -14, 22, 6, 0.55);
-      pen.shape(MAT.frostGlass, [-44, -46, -38, -60, -18, -62, -12, -46, -16, -26, -40, -28], { round: 2.2 });
-      pen.line(PALE_GREEN_HEX, 1.2, [-38, -42, -18, -44], 0.82); pen.occlude(-16, -42, 10, 18, 0.52);
-      pen.at(2 + m.lean * 4, -68 + m.recoil * 1.5, m.recoil * -0.14, () => {
-        pen.shape(MAT.frostGlass, [-16, 4, -18, -14, -8, -24, 12, -24, 20, -12, 18, 4, 2, 8], { round: 2.4 });
-        pen.shape(MAT.paleGreen, [-4, -22, 2, -36 - phase * 1.5, 11, -24, 4, -20], { round: 0.9 });
-        pen.shape(MAT.hollow, [-4, -12, 18, -12, 17, -2, -4, -2], { round: 1.0, edge: false });
-        if (flat < 0.65) { pen.flat(phase === 3 ? PALE_GREEN_BRIGHT_HEX : PALE_GREEN_HEX, [-1, -9.5, 15, -9.5, 14.5, -4.5, -1, -4.5], 0.92); pen.line(FIGURE_HEX.ink, 1.1, [6, -11, 6, -3], 0.82); }
-      });
-      pen.occlude(2, -62, 18, 6, 0.56);
-    });
-  });
-  if (flat > 0.35) pen.at(20, -5, 0.14, () => paintMirrorBlade(pen, m, phase));
-}
-
-export const GLASS_SOVEREIGN_FIGURE: Figure<Act3BossLook> = {
-  id: 'glass_sovereign', height: 128, radius: 42, pen: BOSS_PEN, glow: [], cell: ACT3_BOSS_CELL, body: paintGlassSovereign,
-  parts: [{
-    id: 'mirror_blade', facings: 12, turns: true, cell: ACT3_BOSS_PART_CELL, key: (look) => `p${look.phase}`, behind: UPWARDS,
-    at: (m) => [12 + m.lean * 6 - m.wind * 6 + m.strike * 10, -70 + m.crouch * 0.85 - m.bob * 0.6],
-    paint(pen, m, look) { pen.at(0, 0, -m.wind * 0.36 + m.strike * 0.16, () => { paintMirrorBlade(pen, m, look.phase); arm(pen, MAT.glassDeep, MAT.frostGlass, -18, 4, 2 + m.strike * 4, 1, 1, 10.2); }); },
-  }],
-};
-
-/** 2. La Soberana del Éter (`aether_sovereign`): tall crystal-ribbed archive sentinel with suspended prism rings. */
-function paintPrismScepter(pen: Pen, m: Motion, phase: BossPhase): void {
-  const p = m.strike * 9 - m.wind * 6, tip = 34 + p, open = 1 + m.wind * 0.25 + (phase - 1) * 0.12;
-  pen.shape(MAT.slateDark, [-28 + p, -2.4, 34 + p, -2.0, 34 + p, 2.0, -28 + p, 2.4], { round: 0.9 });
-  pen.shape(MAT.frostGlass, [-8 + p, -3.6, 18 + p, -3.2, 18 + p, 3.2, -8 + p, 3.6], { round: 0.9 });
-  pen.shape(MAT.frostGlass, [tip - 4, -4, tip + 12, -13 * open, tip + 24, 0, tip + 12, 13 * open, tip - 4, 4], { round: 1.0 });
-  prismFacet(pen, tip + 10, 0, 12, 14 * open, phase >= 2 || m.wind > 0.3);
-}
-
-function paintAetherSovereign(pen: Pen, m: Motion, { phase }: Act3BossLook): void {
-  const flat = m.fall, s = swayOf(m), float = m.pose === 'idle' ? Math.sin(m.t * Math.PI * 2) * 1.4 : 0;
-  const hipY = -46 + m.crouch * 0.9 + flat * 22 - m.bob * 0.65 + float;
-  pen.at(flat * 16, flat * 5, -flat * 0.78, () => {
-    bossLegs(pen, m, flat >= 0.65, MAT.slateDark, MAT.glassDeep, hipY, 10, 9.8, 1.32);
-    pen.at(0, hipY, m.lean * 0.3 - m.wind * 0.1 + m.strike * 0.12 - m.recoil * 0.12, () => {
-      const ringR = 26 + phase * 3 + m.wind * 3;
-      pen.wire(MAT.frostGlass.mid, 2.2, [-ringR, -44, -ringR * 0.65, -66, 0, -72 - phase * 2, ringR * 0.65, -66, ringR, -44]);
-      pen.wire(PALE_GREEN_HEX, 1.5, [-ringR * 0.78, -32, -ringR * 0.95, -52, 0, -64, ringR * 0.95, -52, ringR * 0.78, -32]);
-      for (const sx of [-ringR * 0.85, 0, ringR * 0.85]) prismFacet(pen, sx, sx === 0 ? -72 - phase * 2 : -52, 8, 11, phase >= 2);
-      pen.shape(MAT.archiveCoat, [-18, -56, -9, -62, 9, -62, 18, -56, 21, -8, 26 + s, 26, 6 + s, 30, -8 + s, 30, -26 + s, 26, -21, -8], { round: 3.0 });
-      pen.shape(MAT.dirtySlate, [-14, -54, 14, -54, 17, 18, -17, 18], { round: 2.0 });
-      for (const ry of [-46, -34, -22]) {
-        pen.shape(MAT.frostGlass, [-19, ry - 3, -4, ry - 1.5, -4, ry + 3, -18, ry + 2], { round: 0.9 });
-        pen.shape(MAT.frostGlass, [4, ry - 1.5, 19, ry - 3, 18, ry + 2, 4, ry + 3], { round: 0.9 });
-      }
-      prismFacet(pen, 0, -34, 10, 26, phase === 3 || m.wind > 0.35);
-      pen.line(PALE_GREEN_HEX, 1.5, [-22 + s * 0.6, 12, 22 + s * 0.6, 12], 0.85);
-      pen.occlude(0, -14, 19, 6, 0.52); pen.occlude(0, -56, 15, 5, 0.54);
-      if (flat < 0.5) arm(pen, farSide(MAT.archiveCoat), MAT.frostGlass, 16, -50, 26 + m.wind * 4, -28 - m.wind * 5, -1, 8.6);
-      else arm(pen, MAT.archiveCoat, MAT.frostGlass, -14, -48, 10, -30, 1, 8.6);
-      pen.at(2 + m.lean * 4, -74 + m.recoil * 1.6, m.lean * 0.14, () => {
-        pen.shape(MAT.frostGlass, [-13, 6, -15, -14, -7, -26, 7, -26, 15, -14, 14, 6, 0, 10], { round: 2.2 });
-        pen.shape(MAT.dirtyWhite, [-9, -20, 0, -35, 9, -20, 4, -14, -4, -14], { round: 1.0 });
-        pen.shape(MAT.hollow, [-6, -10, 12, -10, 12, -1, -6, -1], { round: 0.8, edge: false });
-        if (flat < 0.65) pen.flat(phase === 3 ? PALE_GREEN_BRIGHT_HEX : PALE_GREEN_HEX, [-3, -7.5, 9.5, -7.5, 9.5, -3.5, -3, -3.5], 0.92);
-      });
-    });
-  });
-  if (flat > 0.35) pen.at(16, -4, 0.1, () => paintPrismScepter(pen, m, phase));
-}
-
-export const AETHER_SOVEREIGN_FIGURE: Figure<Act3BossLook> = {
-  id: 'aether_sovereign', height: 138, radius: 42, pen: BOSS_PEN, glow: [], cell: ACT3_BOSS_CELL, body: paintAetherSovereign,
-  parts: [{
-    id: 'prism_scepter', facings: 12, turns: true, cell: ACT3_BOSS_PART_CELL, key: (look) => `p${look.phase}`, behind: UPWARDS,
-    at: (m) => [10 + m.lean * 6 - m.wind * 5 + m.strike * 9, -74 + m.crouch * 0.9 - m.bob * 0.65],
-    paint(pen, m, look) { pen.at(0, 0, -m.wind * 0.3 + m.strike * 0.15, () => { paintPrismScepter(pen, m, look.phase); arm(pen, MAT.archiveCoat, MAT.frostGlass, -16, 4, 4 + m.strike * 4, 2, 1, 8.6); }); },
-  }],
-};
 
 /** 3. Hermano Anhel (`anhel`): long traveler coat, name-list ledger, and cooking-oil brass lantern. */
 function paintBrassLantern(pen: Pen, lit: boolean, swing: number): void {

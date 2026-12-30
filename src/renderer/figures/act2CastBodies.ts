@@ -1,27 +1,23 @@
 /**
- * Painted Act 2 (Crisol Profano) cast, bosses, and foundry enemies (`docs/art/VISUAL_BIBLE.md`, `docs/design/SENSACION.md`).
+ * Painted Act 2 (Crisol Profano) cast and foundry enemies (`docs/art/VISUAL_BIBLE.md`, `docs/design/SENSACION.md`).
  * Palette: soot & rust base with furnace-orange accents from `visualPalette.ts` (`getPalette('lava')` & `FIGURE_HEX` —
  * zero hardcoded hex literals, zero glow channel fills, zero danger hues). Feet at y = 0, up negative, looking right.
  */
-import type { BossPhase, EnemyArchetype } from '../../core/types';
+import type { EnemyArchetype } from '../../core/types';
 import { ACT1_LAMP_AMBER_HEX, ACT1_LAMP_HOT_HEX, ELEMENTAL_LIGHT_HEX, FIGURE_HEX, getPalette } from '../../data/visualPalette';
-import type { BodyCell } from '../atlas/bakedBody';
 import { drawFigure, FIGURE_HEAVY_CELL, PART_CELL, PART_LONG_CELL, type Figure } from '../atlas/figureBodies';
 import { drawAnchoredShadow } from '../depth/depth25DMetrics';
 import { LIVING_PEN, painOf } from './allyFigures';
 import { mixHex } from './figureColor';
-import { material, type Material, type Pen, type PenStyle } from './figureKit';
+import { material, type Pen, type PenStyle } from './figureKit';
 import { arm, boot, face, farSide, leg, pouch, ragged } from './figureParts';
-import { footOf, jointOf, type FigurePose, type Motion } from './figurePose';
+import { type FigurePose, type Motion } from './figurePose';
 
 export type Act2FoundryArchetype = 'mortar' | 'blinker' | 'censor';
-export interface Act2BossLook { readonly phase: BossPhase; }
 export interface NadirLook { readonly braced: boolean; readonly rangefinderUp: boolean; }
 export interface Act2EnemyLook { readonly archetype: Act2FoundryArchetype; readonly heated: boolean; }
 export interface NadirDrawOpts { readonly facing?: number; readonly pose?: FigurePose; readonly scale?: number; readonly braced?: boolean; readonly rangefinderUp?: boolean; }
 
-export const sigilOracleLookKey = (look: Act2BossLook): string => `act2:sigil_oracle:p${look.phase}`;
-export const crucibleArchitectLookKey = (look: Act2BossLook): string => `act2:crucible_architect:p${look.phase}`;
 export const nadirLookKey = (look: NadirLook): string => `act2:nadir:${look.braced ? 'braced' : 'ready'}:${look.rangefinderUp ? 'optic' : 'hip'}`;
 export const act2EnemyLookKey = (look: Act2EnemyLook): string => `act2:${look.archetype}:${look.heated ? 'hot' : 'cold'}`;
 
@@ -29,29 +25,29 @@ const LAVA = getPalette('lava');
 const TECH = getPalette('tech');
 const FURNACE = LAVA.construct;
 const EMBER = ELEMENTAL_LIGHT_HEX.burn;
-const BOSS_PEN: PenStyle = { rim: mixHex(FIGURE_HEX.noiseRim, LAVA.ui, 0.28), ink: FIGURE_HEX.ink, rimWidth: 1.9, inkWidth: 1.35, rimShade: 0.54 };
 const FOUNDRY_PEN: PenStyle = { rim: mixHex(FIGURE_HEX.noiseRim, FURNACE, 0.2), ink: FIGURE_HEX.ink, rimWidth: 1.5, inkWidth: 1.2, rimShade: 0.48 };
 
 const MAT = {
   soot: material(mixHex(FIGURE_HEX.noiseCoat, LAVA.world, 0.45), 'cloth', 0.88),
-  iron: material(FIGURE_HEX.noiseSteel, 'metal', 1.0), ironDark: material(FIGURE_HEX.noiseSteelDark, 'metal', 0.95),
-  ironPale: material(FIGURE_HEX.noiseSteelPale, 'metal', 0.95), rust: material(FIGURE_HEX.noiseRust, 'rust', 0.92),
+  iron: material(FIGURE_HEX.noiseSteel, 'metal', 1.0),
+  ironDark: material(FIGURE_HEX.noiseSteelDark, 'metal', 0.95),
+  ironPale: material(FIGURE_HEX.noiseSteelPale, 'metal', 0.95),
+  rust: material(FIGURE_HEX.noiseRust, 'rust', 0.92),
   rustDark: material(FIGURE_HEX.noiseRustDark, 'rust', 0.9),
   apron: material(mixHex(FIGURE_HEX.leather, FIGURE_HEX.noiseRustDark, 0.35), 'cloth', 0.92),
-  labCoat: material(mixHex(FIGURE_HEX.ilsaApron, FIGURE_HEX.noisePaper, 0.42), 'cloth', 0.78),
-  labScorch: material(mixHex(FIGURE_HEX.noiseCoat, FIGURE_HEX.noiseRustDark, 0.4), 'cloth', 0.85),
   coastal: material(mixHex(FIGURE_HEX.noiseCoatBlue, FIGURE_HEX.noiseCoat, 0.36), 'cloth', 0.86),
-  trousers: material(FIGURE_HEX.ilsaTrousers, 'cloth', 0.82), brass: material(FIGURE_HEX.brass, 'metal', 0.95),
-  furnace: material(FURNACE, 'metal', 0.78), emberHot: material(ACT1_LAMP_HOT_HEX, 'metal', 0.65),
-  paper: material(FIGURE_HEX.noisePaper, null, 0.62), leather: material(FIGURE_HEX.leather, 'cloth', 0.9),
-  hollow: material(FIGURE_HEX.hollow, null, 0.2), skinWarm: material(FIGURE_HEX.skinWarm, null, 0.8),
-  skinPale: material(FIGURE_HEX.skinPale, null, 0.8), hairAsh: material(FIGURE_HEX.hairAsh, null, 0.95),
+  trousers: material(FIGURE_HEX.ilsaTrousers, 'cloth', 0.82),
+  brass: material(FIGURE_HEX.brass, 'metal', 0.95),
+  furnace: material(FURNACE, 'metal', 0.78),
+  emberHot: material(ACT1_LAMP_HOT_HEX, 'metal', 0.65),
+  paper: material(FIGURE_HEX.noisePaper, null, 0.62),
+  leather: material(FIGURE_HEX.leather, 'cloth', 0.9),
+  hollow: material(FIGURE_HEX.hollow, null, 0.2),
+  skinWarm: material(FIGURE_HEX.skinWarm, null, 0.8),
   hairChestnut: material(FIGURE_HEX.hairChestnut, null, 0.95),
   prism: material(mixHex(TECH.ui, EMBER, 0.28), 'metal', 0.88),
 } as const;
 
-export const ACT2_BOSS_CELL: BodyCell = { width: 236, height: 210, originX: 118, originY: 132 };
-export const ACT2_BOSS_PART_CELL: BodyCell = { width: 204, height: 204, originX: 102, originY: 102 };
 const UPWARDS = (facing: number): boolean => Math.sin(facing) < -0.35;
 const swayOf = (m: Motion): number => m.breath * 0.75 + Math.sin(m.step) * 2.0 * m.stride;
 
@@ -66,144 +62,10 @@ function grateBox(pen: Pen, x: number, y: number, w: number, h: number, hot: boo
   }
 }
 
-function bossLegs(pen: Pen, m: Motion, fallen: boolean, cloth: Material, shoe: Material, hipY: number, spread: number, w: number, bootScale: number): void {
-  if (fallen) {
-    pen.limb(farSide(cloth), [-spread * 0.8, -18, -spread * 1.6, -6, -spread * 2.1, -2], w * 0.92, w * 0.74);
-    boot(pen, farSide(shoe), -spread * 2.1, 0, bootScale * 0.94);
-    pen.limb(cloth, [spread * 0.6, -16, spread * 1.4, -5, spread * 0.8, -1.5], w * 0.95, w * 0.76);
-    boot(pen, shoe, spread * 0.8, 0, bootScale * 0.96);
-    return;
-  }
-  for (const side of [1, 0] as const) {
-    const [dx, dy] = footOf(m, side, 9, 4.5);
-    const hipX = side ? -spread : spread * 0.9, fx = (side ? -spread * 1.3 : spread * 1.2) + dx, bone = (-hipY - 7) * 0.55;
-    const [kx, ky] = jointOf(hipX, hipY, fx, dy - 7, bone, bone, -1);
-    pen.limb(side ? farSide(cloth) : cloth, [hipX, hipY, kx, ky, fx, dy - 5], w, w * 0.78);
-    boot(pen, side ? farSide(shoe) : shoe, fx, dy, bootScale);
-    pen.occlude(kx, ky, w * 0.55, 5, 0.42);
-  }
-}
-
 function foundryPairLegs(pen: Pen, m: Motion, hipY: number, hipX: number, footX: number, w: number, reach: number, bootSize: number): void {
   leg(pen, m, 1, MAT.soot, MAT.ironDark, { hipX: -hipX, hipY, footX: -footX, width: w, reach, bootSize });
   leg(pen, m, 0, MAT.soot, MAT.ironDark, { hipX, hipY: hipY + 0.5, footX, width: w + 0.4, reach, bootSize: bootSize + 0.05 });
 }
-
-/** 1. Berta Olmedo (`sigil_oracle`): ash-scorched Pact engineer lab coat, brass caliper staff, calm analytical posture. */
-function paintCaliperStaff(pen: Pen, m: Motion, phase: BossPhase): void {
-  const p = m.strike * 8 - m.wind * 5;
-  pen.shape(MAT.ironDark, [-28 + p, -2.6, 36 + p, -2.2, 36 + p, 2.2, -28 + p, 2.6], { round: 1.0 });
-  pen.shape(MAT.brass, [-10 + p, -3.8, 22 + p, -3.4, 22 + p, 3.4, -10 + p, 3.8], { round: 1.0 });
-  for (const x of [-4, 6, 16]) pen.line(FIGURE_HEX.ink, 0.9, [x + p, -2.6, x + p, 2.6], 0.75);
-  const jx = 32 + p;
-  const sp = 1 + m.wind * 0.35 + (phase - 1) * 0.14;
-  pen.shape(MAT.brass, [jx, -4, jx + 16, -15 * sp, jx + 25, -9 * sp, jx + 15, -6 * sp, jx + 4, -1.5], { round: 1.2 });
-  pen.shape(MAT.brass, [jx, 4, jx + 16, 15 * sp, jx + 25, 9 * sp, jx + 15, 6 * sp, jx + 4, 1.5], { round: 1.2 });
-  pen.dot(phase === 3 ? ACT1_LAMP_HOT_HEX : FURNACE, jx + 13, 0, 3.6 + m.wind * 1.4, 3.6 + m.wind * 1.4, 0.92);
-  pen.rivets(MAT.ironPale.edge, [jx + 2, -2, jx + 2, 2], 0.9);
-}
-
-function paintOlmedo(pen: Pen, m: Motion, { phase }: Act2BossLook): void {
-  const flat = m.fall, s = swayOf(m), hipY = -42 + m.crouch * 0.9 + flat * 20 - m.bob * 0.7;
-  pen.at(flat * 18, flat * 4, -flat * 0.85, () => {
-    bossLegs(pen, m, flat >= 0.65, MAT.trousers, MAT.leather, hipY, 11, 10.8, 1.38);
-    pen.at(0, hipY, m.lean * 0.35 - m.wind * 0.1 + m.strike * 0.1 - m.recoil * 0.12, () => {
-      const ch = 1 + m.breath * 0.018;
-      pen.wire(MAT.brass.mid, 2.0, [-30, -46 - phase * 2, -16, -62 - phase * 2, 16, -62 - phase * 2, 30, -46 - phase * 2]);
-      if (phase >= 2) pen.wire(FURNACE, 1.5, [-25, -54, 0, -68, 25, -54]);
-      if (flat < 0.5) arm(pen, farSide(MAT.labCoat), MAT.skinPale, 15, -42, 26 + m.wind * 4, -22 - m.wind * 5, -1, 9.5);
-      pen.shape(MAT.labCoat, [-18 * ch, -48, -9, -54, 9, -54, 18 * ch, -48, 20, -12, 26 + s * 1.1, 22, 6 + s, 26, -8 + s, 26, -26 + s * 1.1, 22, -20, -12], { round: 3.4 });
-      pen.shape(MAT.labScorch, [-23 + s * 0.7, 6, 23 + s * 0.7, 6, 26 + s * 1.1, 22, 6 + s, 26, -8 + s, 26, -26 + s * 1.1, 22], { round: 2.2 });
-      pen.line(FURNACE, 2.2, [-22 + s * 0.6, 5.5, 22 + s * 0.6, 5.5], 0.92);
-      pen.line(MAT.labCoat.dark, 1.4, [4, -50, 3.5, -6, 6 + s * 0.8, 23], 0.75);
-      pen.strap(FIGURE_HEX.leather, 3.2, [-20, -11, 20, -11]);
-      pen.shape(MAT.leather, [-22, -11, -10, -11, -10.5, 4, -21.5, 4], { round: 1.4 });
-      pen.shape(MAT.paper, [-20, -16, -12, -16, -12, -9, -20, -9], { round: 0.7, ink: 0.85 });
-      pen.line(FURNACE, 1.1, [-18.5, -13, -13.5, -13], 0.85);
-      if (phase === 3) { pen.line(FIGURE_HEX.ink, 1.6, [-14, -36, -6, -22, -11, -10], 0.88); pen.line(EMBER, 1.0, [-13, -35, -5.5, -22, -10, -10.5], 0.8); }
-      pen.occlude(0, -11, 20, 6, 0.5); pen.occlude(0, -49, 14, 5, 0.52);
-      if (flat >= 0.5) arm(pen, MAT.labCoat, MAT.skinPale, -14, -42, 10, -28, 1, 9.5);
-      const hx = 2.5 + m.lean * 4, hy = -66 + m.recoil * 1.8;
-      pen.limb(MAT.skinPale, [-1, -52, hx - 1, hy + 9], 8.2, 7.6);
-      pen.oval(MAT.hairAsh, hx - 12.5, hy + 3, 6.2, 5.4);
-      face(pen, hx, hy, 10.2, { skin: MAT.skinPale, line: FIGURE_HEX.personLine, pain: painOf(m), eyes: flat > 0.6 ? 'closed' : 'open' });
-      pen.soft(MAT.hairAsh, [hx - 11.5, hy - 2, hx - 11, hy - 13, hx - 1, hy - 17, hx + 10.5, hy - 13.5, hx + 11.5, hy - 7, hx + 2, hy - 9, hx - 6.5, hy - 4]);
-      pen.oval(MAT.brass, hx + 2.2, hy - 0.5, 3.6, 3.0, 0.9); pen.oval(MAT.brass, hx + 8.6, hy - 0.5, 3.2, 2.8, 0.9);
-      pen.line(MAT.brass.light, 1.2, [hx - 3, hy - 1.2, hx + 11.2, hy - 1.2], 0.85);
-    });
-  });
-  if (flat > 0.35) pen.at(12, -4, 0.1, () => paintCaliperStaff(pen, m, phase));
-}
-
-export const SIGIL_ORACLE_FIGURE: Figure<Act2BossLook> = {
-  id: 'sigil_oracle', height: 122, radius: 42, pen: BOSS_PEN, glow: [], cell: ACT2_BOSS_CELL, body: paintOlmedo,
-  parts: [{
-    id: 'caliper_staff', facings: 12, turns: true, cell: ACT2_BOSS_PART_CELL, key: (look) => `p${look.phase}`, behind: UPWARDS,
-    at: (m) => [10 + m.lean * 6 - m.wind * 5 + m.strike * 9, -68 + m.crouch * 0.9 - m.bob * 0.7],
-    paint(pen, m, look) {
-      pen.at(0, 0, -m.wind * 0.32 + m.strike * 0.14, () => {
-        paintCaliperStaff(pen, m, look.phase);
-        arm(pen, MAT.labCoat, MAT.skinPale, -16, 4, 4 + m.strike * 4, 2, 1, 9.2);
-      });
-    },
-  }],
-};
-
-/** 2. El Maestro de Hornada (`crucible_architect`): heavy foundry leather apron, slag tongs/ladle, iron grate visor. */
-function paintCrucibleLadle(pen: Pen, m: Motion, phase: BossPhase): void {
-  const t = m.strike * 10 - m.wind * 7;
-  pen.shape(MAT.ironDark, [-14, -7, 16, -6.5, 16, 6.5, -14, 7], { round: 2.2 });
-  pen.shape(MAT.iron, [12, -5.2, 42 + t * 0.5, -6.2, 42 + t * 0.5, -1.6, 12, -1.4], { round: 0.9 });
-  pen.shape(MAT.iron, [12, 1.4, 42 + t * 0.5, 1.6, 42 + t * 0.5, 6.2, 12, 5.2], { round: 0.9 });
-  const bx = 36 + t;
-  pen.shape(MAT.ironDark, [bx, -13, bx + 20, -15, bx + 26, -4, bx + 26, 6, bx + 18, 15, bx, 13], { round: 2.4 });
-  pen.shape(MAT.rust, [bx + 3, -10, bx + 18, -11, bx + 22, 0, bx + 18, 11, bx + 3, 10], { round: 1.8 });
-  pen.flat(phase === 3 ? ACT1_LAMP_HOT_HEX : FURNACE, [bx + 6, -8, bx + 19, -7, bx + 21, 0, bx + 19, 7, bx + 6, 8], 0.94);
-  if (phase >= 2) pen.dot(ACT1_LAMP_HOT_HEX, bx + 13, 0, 4.4, 4.0, 0.85);
-  pen.rivets(MAT.ironPale.edge, [bx + 3, -10.5, bx + 3, 10.5, 8, -4, 8, 4], 1.0);
-  pen.occlude(14, 0, 8, 9, 0.45);
-}
-
-function paintMaestro(pen: Pen, m: Motion, { phase }: Act2BossLook): void {
-  const flat = m.fall, heave = m.pose === 'idle' ? Math.sin(m.t * Math.PI * 2) * 1.6 : 0;
-  const hipY = -42 + m.crouch * 1.2 + flat * 22 - m.bob * 0.8 + heave;
-  pen.at(flat * 16, flat * 6, flat * 0.52, () => {
-    bossLegs(pen, m, flat >= 0.7, MAT.soot, MAT.rustDark, hipY, 16, 15.2, 1.88);
-    pen.at(0, hipY, m.lean * 0.42 - m.wind * 0.14 + m.strike * 0.14 - m.recoil * 0.12, () => {
-      pen.shape(MAT.ironDark, [-42, -60, -16, -64, -14, -14, -40, -16], { round: 2.8 });
-      grateBox(pen, -28, -42, 16, 20, phase >= 2, 3, false);
-      pen.shape(farSide(MAT.rust), [18, -56, 44, -60, 48, -26, 32, -18, 16, -24], { round: 3.0 });
-      pen.shape(MAT.soot, [-34, -54, -20, -64, 20, -64, 34, -52, 30, -10, -30, -10], { round: 3.4 });
-      pen.shape(MAT.apron, [-26, -54, 26, -54, 30, -6, 28, 22, -28, 22, -30, -6], { round: 2.8 });
-      pen.shape(MAT.iron, [-27, 13, 27, 13, 28, 22, -28, 22], { round: 1.6 });
-      pen.strap(FIGURE_HEX.leather, 4.2, [-29, -8, 29, -8]);
-      pen.strap(FIGURE_HEX.leather, 3.2, [-18, -62, -18, -50]); pen.strap(FIGURE_HEX.leather, 3.2, [18, -62, 18, -50]);
-      grateBox(pen, 2, -32, 22, 16, phase === 3, 3, true);
-      pen.rivets(MAT.brass.light, [-22, -48, 22, -48, -22, 17, 22, 17, 0, 17], 1.15);
-      pen.occlude(0, -10, 28, 7, 0.62);
-      pen.shape(MAT.rust, [-48, -50, -42, -66, -18, -68, -12, -50, -16, -24, -42, -24], { round: 3.0 });
-      pen.occlude(-18, -42, 11, 20, 0.52);
-      pen.at(4 + m.lean * 5, -66 + m.recoil * 2, m.lean * 0.2, () => {
-        pen.shape(MAT.ironDark, [-18, 2, -20, -18, -8, -27, 14, -27, 22, -16, 20, 2], { round: 3.0 });
-        pen.shape(MAT.rustDark, [-14, -18, -6, -29, 12, -29, 18, -18, 12, -12, -10, -12], { round: 2.0 });
-        if (flat < 0.65) grateBox(pen, 5, -8, 22, 11, phase >= 2, 4, true);
-        else pen.shape(MAT.hollow, [-6, -13, 16, -13, 16, -2, -6, -2], { round: 1.0, edge: false });
-        pen.rivets(MAT.brass.light, [-14, -20, 14, -20], 1.0);
-      });
-      pen.occlude(2, -62, 20, 6.5, 0.58);
-    });
-  });
-  if (flat > 0.35) pen.at(24, -5, 0.12, () => paintCrucibleLadle(pen, m, phase));
-}
-
-export const CRUCIBLE_ARCHITECT_FIGURE: Figure<Act2BossLook> = {
-  id: 'crucible_architect', height: 136, radius: 42, pen: BOSS_PEN, glow: [], cell: ACT2_BOSS_CELL, body: paintMaestro,
-  parts: [{
-    id: 'crucible_ladle', facings: 12, turns: true, cell: ACT2_BOSS_PART_CELL, key: (look) => `p${look.phase}`, behind: UPWARDS,
-    at: (m) => [14 + m.lean * 7 - m.wind * 8 + m.strike * 10, -72 + m.crouch * 1.2 - m.bob * 0.8],
-    paint(pen, m, look) { pen.at(0, 0, -m.wind * 0.42 + m.strike * 0.16, () => paintCrucibleLadle(pen, m, look.phase)); },
-  }],
-};
 
 /** 3. Nadir (`nadir`): spotter/rifleman in low-profile coastal coat with rangefinder — grounded, never climbs towers. */
 function paintSpotterRifle(pen: Pen): void {

@@ -173,10 +173,10 @@ test('LAN host/client origin validation blocks DNS rebinding (Origin == Host) an
       if (!hostConn.ok || !guestConn.ok) return;
 
       try {
-        hostConn.ws.send(JSON.stringify({ type: 'create_room', protocol: '1.7', mode: 'lan', playerName: 'HostPC' }));
+        hostConn.ws.send(JSON.stringify({ type: 'create_room', protocol: '1.8', mode: 'lan', playerName: 'HostPC' }));
         const hostState = await waitJson(hostConn.ws, (m) => m.type === 'room_state');
         const roomCode = String(hostState.roomCode);
-        guestConn.ws.send(JSON.stringify({ type: 'join_room', protocol: '1.7', roomCode, playerName: 'GuestLAN' }));
+        guestConn.ws.send(JSON.stringify({ type: 'join_room', protocol: '1.8', roomCode, playerName: 'GuestLAN' }));
         const guestState = await waitJson(guestConn.ws, (m) => m.type === 'room_state');
         assert.equal(guestState.roomCode, roomCode);
         assert.equal((guestState.players as unknown[]).length, 2);
@@ -207,12 +207,12 @@ test('mid-match guest disconnect reserves slot, allows sessionToken reconnect wi
     let expiredWs: WebSocket | null = null;
 
     try {
-      hostConn.ws.send(JSON.stringify({ type: 'create_room', protocol: '1.7', mode: 'lan', playerName: 'Host' }));
+      hostConn.ws.send(JSON.stringify({ type: 'create_room', protocol: '1.8', mode: 'lan', playerName: 'Host' }));
       const created = await waitJson(hostConn.ws, (m) => m.type === 'room_state');
       const roomCode = String(created.roomCode);
       assert.ok(typeof created.sessionToken === 'string' && created.sessionToken.length >= 16);
 
-      guestConn.ws.send(JSON.stringify({ type: 'join_room', protocol: '1.7', roomCode, playerName: 'Guest1' }));
+      guestConn.ws.send(JSON.stringify({ type: 'join_room', protocol: '1.8', roomCode, playerName: 'Guest1' }));
       const joined = await waitJson(guestConn.ws, (m) => m.type === 'room_state');
       const guestToken = String(joined.sessionToken);
       assert.ok(guestToken.length >= 16);
@@ -234,7 +234,7 @@ test('mid-match guest disconnect reserves slot, allows sessionToken reconnect wi
       assert.equal(badConn.ok, true);
       if (!badConn.ok) return;
       badTokenWs = badConn.ws;
-      badTokenWs.send(JSON.stringify({ type: 'reconnect_room', protocol: '1.7', roomCode, sessionToken: 'INVALID_TOKEN_1234567890' }));
+      badTokenWs.send(JSON.stringify({ type: 'reconnect_room', protocol: '1.8', roomCode, sessionToken: 'INVALID_TOKEN_1234567890' }));
       assert.equal((await waitJson(badTokenWs, (m) => m.type === 'reconnect_rejected')).reason, 'invalid_token');
 
       // Valid (roomCode, sessionToken) within grace window restores slot 1 mid-match + receives host resync.
@@ -244,7 +244,7 @@ test('mid-match guest disconnect reserves slot, allows sessionToken reconnect wi
       reconnWs = goodConn.ws;
 
       const hostReconnP = waitJson(hostConn.ws, (m) => m.type === 'player_reconnected');
-      reconnWs.send(JSON.stringify({ type: 'reconnect_room', protocol: '1.7', roomCode, sessionToken: guestToken }));
+      reconnWs.send(JSON.stringify({ type: 'reconnect_room', protocol: '1.8', roomCode, sessionToken: guestToken }));
       const [reconnMsg, hostNotice] = await Promise.all([waitJson(reconnWs, (m) => m.type === 'reconnected'), hostReconnP]);
       assert.equal(reconnMsg.slot, 1);
       assert.equal(reconnMsg.inProgress, true);
@@ -270,7 +270,7 @@ test('mid-match guest disconnect reserves slot, allows sessionToken reconnect wi
       assert.equal(lateConn.ok, true);
       if (!lateConn.ok) return;
       expiredWs = lateConn.ws;
-      expiredWs.send(JSON.stringify({ type: 'reconnect_room', protocol: '1.7', roomCode, sessionToken: guestToken }));
+      expiredWs.send(JSON.stringify({ type: 'reconnect_room', protocol: '1.8', roomCode, sessionToken: guestToken }));
       assert.equal((await waitJson(expiredWs, (m) => m.type === 'reconnect_rejected')).reason, 'invalid_token');
     } finally {
       hostConn.ws.close();

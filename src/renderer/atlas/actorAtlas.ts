@@ -86,6 +86,8 @@ function blitHalf(target: ImageData, source: Uint8ClampedArray, w: number, h: nu
   for (let y = 0; y < h; y++) target.data.set(source.subarray(y * w * 4, (y + 1) * w * 4), ((dy + y) * target.width + dx) * 4);
 }
 
+const EMPTY_BOX = { x: 0, y: 0, width: 2, height: 2 } as const;
+
 function bakeSheet<T>(body: BakedBody<T>, subject: T, clock: number, facing: number): ActorSheet | null {
   const { cell } = body;
   const cellW = cell.width * bakeScale;
@@ -95,9 +97,10 @@ function bakeSheet<T>(body: BakedBody<T>, subject: T, clock: number, facing: num
   surface.setTransform(bakeScale, 0, 0, bakeScale, cell.originX * bakeScale, cell.originY * bakeScale);
   body.paint(surface, subject, clock, facing);
   const pixels = surface.getImageData(0, 0, cellW, cellH).data;
-  const box = findPaintedBox(pixels, cellW, cellH);
-  if (!box) return null;
-  if (box.x === 0 || box.y === 0 || box.x + box.width >= cellW || box.y + box.height >= cellH) clippedKeys += 1;
+  const painted = findPaintedBox(pixels, cellW, cellH);
+  // A part that is not there any more (a piece a boss has lost) is an empty picture, not a reason to paint it live.
+  const box = painted ?? EMPTY_BOX;
+  if (painted && (box.x === 0 || box.y === 0 || box.x + box.width >= cellW || box.y + box.height >= cellH)) clippedKeys += 1;
 
   const canvas = document.createElement('canvas');
   canvas.width = box.width * 2;

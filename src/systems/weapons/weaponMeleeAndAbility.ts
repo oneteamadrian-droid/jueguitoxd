@@ -239,7 +239,7 @@ export function executeMeleeSlash(world: World): boolean {
         const nx = dist > 0.1 ? dx / dist : dirX;
         const ny = dist > 0.1 ? dy / dist : dirY;
         breakOverchargeShieldOnCounter(world, e);
-        const dmgRes = world.damageEnemy(e, meleeDmg, nx * FEEL.knockback.melee * knockMult, ny * FEEL.knockback.melee * knockMult, true);
+        const dmgRes = world.damageEnemy(e, meleeDmg, nx * FEEL.knockback.melee * knockMult, ny * FEEL.knockback.melee * knockMult, true, { x: player.x, y: player.y, dirX: nx, dirY: ny, kind: 'melee' });
         if (dmgRes.killed) finishers += 1;
         if (player.synergies.cryoRounds || getRelicCount(player, 'brittle_frost') > 0) {
           e.freezeTimer = Math.max(e.freezeTimer, 2.2);

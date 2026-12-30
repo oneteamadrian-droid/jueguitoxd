@@ -146,6 +146,12 @@ export const FIGURE_HEX = {
   storeroomFrame: '#4a525c',
   storeroomInside: '#0b0d12',
   crateWood: '#85704b',
+
+  oddMedicCoat: '#8d8a7e',
+  oddSlagHot: '#b86a32',
+  oddSlagCrust: '#5c5856',
+  oddPlasterAsh: '#a5a29a',
+  oddFormalWool: '#2c2d31',
 } as const;
 
 /** Crest colours of the hero classes. None is in the threat family. */

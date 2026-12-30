@@ -182,7 +182,8 @@ export function packDeferredLights(
       const isFlicker = l.category === 'brazier' || l.category === 'portal' || l.category === 'thermal_zone';
       const flicker = isFlicker ? 1 + Math.sin(input.timeSec * 7.2 + l.x * 0.037 + i * 1.7) * 0.06 : 1;
       const zH = l.category === 'explosion' || l.category === 'flash' ? 0.19 : l.category === 'boss' ? 0.22 : 0.13;
-      const intensity = Math.min(1.85, (0.55 + l.alpha * 3.4) * flicker);
+      // The lamp of a boss only tints the floor around it: at full strength it washed its own body in one colour.
+      const intensity = l.category === 'boss' ? 0.1 + l.alpha * 1.5 : Math.min(1.85, (0.55 + l.alpha * 3.4) * flicker);
       pushLight(l.x, l.y, l.radius * 1.38 * flicker, l.color, intensity, zH);
     }
   };

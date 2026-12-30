@@ -113,7 +113,7 @@ export function firePrimaryMeleeWeapon(
         world.restoreMana(10, false);
         world.spawnFloatingText(e.x, e.y - 24, '¡QUIEBRE GÉLIDO!', '#7dd3fc', 'callout', 0.9);
       }
-      world.damageEnemy(e, finalDmg, nx * knock, ny * knock, true);
+      world.damageEnemy(e, finalDmg, nx * knock, ny * knock, true, { x: player.x, y: player.y, dirX: nx, dirY: ny, kind: 'melee' });
       if (step === 2 && !e.dying) {
         checkChannelInterruptOnHit(world, player, e, finalDmg, true);
       }

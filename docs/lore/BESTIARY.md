@@ -28,8 +28,19 @@ Cada cuerpo es un puesto del muro repitiendo su instrucción.
 | `phase_stalker` | Cazador | La patrulla que volvía de noche y no quería ser vista | Rombo que se apaga | Hierba pisada donde no hay hierba | El rastro en el suelo dice adónde va |
 | `null_sentinel` | Supresor | La orden de silencio de radio | Anillo con ojo | Absorbe el sonido: baja la música cerca | Te quita recursos, no vida |
 | `volatile_husk` | Disruptor | Quien corría con la carga puesta | Mochila con piernas | Mecha | Explota también contra los suyos |
+| `camillero` | Camillero | Dos camilleros recogiendo a los caídos del patio | Dos batas sucias unidas por una camilla con bulto | Pasos a destiempo y madera que cruje | No ataca; recoge a los caídos y los devuelve de pie |
 
 **Afijos de élite.** Un élite es el mismo gesto grabado más veces. *Eco de Muerte* es la única parte que se grabó dos veces: el final.
+
+### Uno distinto por acto
+
+En cada acto hay un cuerpo que no sigue las reglas de un soldado.
+
+- **Camillero** (`camillero`, Acto 1). Dos batas sucias de campaña unidas por una camilla con un bulto cubierto; sin cara, una sola rendija. Recoge a los caídos y los devuelve de pie; no ataca a nadie.
+- **Vertido** (`vertido`, Acto 2). Un fundidor cuyo torso es un derrame de escoria. Caliente, quema el suelo; si recibe fuego seguido se endurece hasta quedarse en estatua gris con los brazos en alto, y entonces se rompe de un golpe.
+- **Zurdo** (`zurdo`, Acto 3). Copia tuya con el fusil en la mano izquierda, los botones en el lado contrario y una placa lisa donde debería ir la cara. Repite tus pasos en espejo y dispara cuando disparas.
+- **Quieto** (`quieto`, Acto 4). Cuerpo alto y delgado cubierto de ceniza como yeso, brazos hasta las rodillas y cabeza ladeada. No se mueve ni respira mientras lo apuntas; cuando avanza, el yeso se abre mostrando negro.
+- **Comensal** (`comensal`, Acto 5). Invitado con ropa formal gastada, una silla y una servilleta. Camina tranquilo con la silla al costado y no hace nada si no lo tocas; si hieres a uno, alzan la silla como garrote y se levantan todos.
 
 ### Resonantes
 

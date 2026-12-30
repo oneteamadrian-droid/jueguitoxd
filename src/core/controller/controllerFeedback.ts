@@ -15,6 +15,7 @@ import { interactWorldRegionInController } from './controllerWorldRegion';
 import { isBlockingSceneActive, isSceneActive, skipCurrentScene } from './controllerScenes';
 import { getBodyInfectionPhase } from '../../systems/infectionState';
 import { isRoomPacified } from '../../systems/corpseRising';
+import { ODD_CUE } from '../oddTypes';
 import { emitHudNow, type ControllerState } from './controllerState';
 import {
   emitAlignedWorldShockwave,
@@ -292,17 +293,9 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     triggerPeakMomentAtmospherePulse(ctrl);
   });
 
-  ctrl.bus.on('ammoDryFire', ({ x }) => {
-    ctrl.audio.atWorldX(x, () => ctrl.audio.playAmmoDryClick());
-  });
-
-  ctrl.bus.on('chaliceDryFire', () => {
-    ctrl.audio.playChaliceDryClick();
-  });
-
-  ctrl.bus.on('echoNameRested', ({ nameId }) => {
-    markEchoNameRestedThisSession(nameId);
-  });
+  ctrl.bus.on('ammoDryFire', ({ x }) => ctrl.audio.atWorldX(x, () => ctrl.audio.playAmmoDryClick()));
+  ctrl.bus.on('chaliceDryFire', () => ctrl.audio.playChaliceDryClick());
+  ctrl.bus.on('echoNameRested', ({ nameId }) => markEchoNameRestedThisSession(nameId));
 
   subscribeEchoNamePresentationCue(ctrl.world, (fx) => {
     ctrl.audio.atWorldX(fx.x, () => {
@@ -312,7 +305,19 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
       else if (fx.type === 'echo_revive') ctrl.audio.playEchoRevive();
       else if (fx.type === 'levantado_rise') ctrl.audio.playLevantadoRise(fx.x, getBodyInfectionPhase(ctrl.world));
       else if (fx.type === 'corpse_cut' || fx.type === 'levantado_fall') ctrl.audio.playCorpseCut();
+      else if (fx.type === 'body_wound') ctrl.audio.playBodyWound(fx.value);
+      else if (fx.type === 'boss_piece') ctrl.audio.playBossPiece(fx.value ?? 0);
+      else if (fx.type === 'odd_cue') {
+        if (fx.value === ODD_CUE.statue) ctrl.audio.playStatueSet();
+        else if (fx.value === ODD_CUE.lifted) ctrl.audio.playStretcherLift();
+        else if (fx.value === ODD_CUE.dinnerOver) ctrl.audio.playDinnerOver();
+      }
     });
+    if (fx.type === 'boss_piece') {
+      ctrl.audio.triggerImpactDuck('heavy');
+      hitstop(ctrl, FEEL.hitstop.explosionLight);
+      trauma(ctrl, FEEL.shake.trauma.explosionHeavy);
+    }
     // The second death weighs like the first, even though it pays nothing.
     if (fx.type === 'levantado_fall') {
       const stopSec = resolveWeaponImpactHitstopSec(ctrl.world.getLocalPlayer().activeWeapon, 'kill');
