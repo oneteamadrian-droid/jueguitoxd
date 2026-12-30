@@ -21,11 +21,6 @@ import { computeWaverSignalAlpha } from '../../core/narrative/echoNamesCues';
 import { isEchoWavering } from '../../systems/echoWavering';
 import { ENEMY_CONFIGS } from '../../entities/Enemy';
 import type { EnemyEncounterVisualSnapshot } from '../../systems/telegraphSystem';
-import { getBiomeLandmarkRects } from '../depth/allBiomesMaterialBake';
-import {
-  drawMonumentalArchitectureEmissive,
-  drawMonumentalGatesEmissive,
-} from '../depth/allBiomesMonumental25D';
 import { paintArena } from '../regionArt/arenaBake';
 import { getRoomArchitectureDescriptor } from '../depth/biomeArchitectureBake';
 import { DEPTH_25D, hashString32, hashUnitFloat } from '../depth/depth25DMetrics';
@@ -187,9 +182,6 @@ function drawWorldLiveEmissives(
   if (altar && !altar.used) { ctx.fillStyle = '#f43f5e'; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(altar.x, altar.y - 34, 11, 0, Math.PI * 2); ctx.fill(); }
   const ob = world.room.challengeObelisk;
   if (ob && ob.state !== 'completed') { ctx.fillStyle = ob.state === 'active' ? '#ff4d6d' : '#fbbf24'; ctx.globalAlpha = 0.88; ctx.fillRect(ob.x - 3.5, ob.y - 36, 7, 40); }
-  if (!isHub && !world.runtime.worldRegion) {
-    drawMonumentalGatesEmissive(ctx, world.room);
-  }
   const sectors = world.runtime.crucible?.corruptedSectors;
   if (sectors) {
     const activeSecId = world.runtime.worldRegion?.activeSectorId;

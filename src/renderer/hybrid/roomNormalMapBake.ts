@@ -13,7 +13,6 @@ import type { World } from '../../core/World';
 import type { BloomQuality } from '../../data/visualPalette';
 import type { Camera } from '../../engine/Camera';
 import type { CombatCameraView } from '../combatCameraChoreography';
-import { getBiomeLandmarkRects } from '../depth/allBiomesMaterialBake';
 import { isMasonry, paintArena } from '../regionArt/arenaBake';
 import { getRoomArchitectureDescriptor } from '../depth/biomeArchitectureBake';
 import { DEPTH_25D, hashString32, hashUnitFloat } from '../depth/depth25DMetrics';

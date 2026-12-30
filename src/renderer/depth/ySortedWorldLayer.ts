@@ -53,6 +53,7 @@ import {
   sortYQueue,
   type YSortableItem,
 } from './depth25DMetrics';
+import { getArenaLook } from '../regionArt/arenaBake';
 import { drawTacticalProp25D } from './tacticalPropsRender25D';
 import { appendStoryFigureYSortItems } from '../layers/storyMarkerLayer';
 
@@ -170,6 +171,7 @@ export function buildRoomYSortQueue(
 
   // 2. Tactical interactable room props (5 families)
   const props = getWorldTacticalProps(world);
+  const place = getArenaLook(room).cover;
   const nearProp = isNearInteractableTacticalProp(world);
   for (let i = 0; i < props.length; i++) {
     const prop = props[i];
@@ -185,7 +187,7 @@ export function buildRoomYSortQueue(
       footY: prop.state === 'collapsed' ? prop.y - 2000 : computePropFootY(prop.y, prop.radius),
       subLayer: prop.state === 'collapsed' ? SORT_SUBLAYER.rubble : SORT_SUBLAYER.prop,
       stableId: 2000 + prop.id,
-      draw: (ctx) => drawTacticalProp25D(ctx, prop, palette, nearProp?.id === prop.id, occluded, clock),
+      draw: (ctx) => drawTacticalProp25D(ctx, prop, place, nearProp?.id === prop.id, occluded, clock),
     });
   }
 

@@ -52,8 +52,10 @@ const SHARDS = prop<unknown>('litter_shards', 12, [], (pen) => scatter(pen, SPOT
   pen.line(PIT_HEX.frostLight, 1, [-s, 1, s * 0.2, -s * 0.42, s, 0], 0.9);
 }));
 
+const SNOW = material(PIT_HEX.frostLight, 'cloth', 0.7, 0.4);
+
 const DRIFT = prop<unknown>('litter_drift', 14, [], (pen) => {
-  pen.soft(LINEN, [-42, 4, -26, -7, -4, -12, 18, -7, 41, 2, 24, 9, -8, 11, -30, 10], 0);
+  pen.soft(SNOW, [-42, 4, -26, -7, -4, -12, 18, -7, 41, 2, 24, 9, -8, 11, -30, 10], 0);
   pen.line(PIT_HEX.frostLight, 1.4, [-28, -3, -6, -8, 16, -4], 0.6);
 });
 

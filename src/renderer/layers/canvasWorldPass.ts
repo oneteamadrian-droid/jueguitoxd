@@ -321,7 +321,7 @@ export function renderGameplayWorldPass(
 
   // 3. Doorways, secrets & grounded combat trails underneath Y-sorted actors
   drawSecretWallAndDust(ctx, world, state.pulseClock);
-  drawRouteDoorsAndTooltips(ctx, world, palette, theme, state.pulseClock);
+  drawRouteDoorsAndTooltips(ctx, world, state.pulseClock);
   drawTrackingBeam(ctx, world);
   drawDashGhosts(ctx, world);
   drawTurretPods(ctx, world);

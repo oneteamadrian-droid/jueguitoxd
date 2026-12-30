@@ -56,12 +56,18 @@ export function ashlar(x: number, y: number): Texel {
 
 /** Ice over dark glass: long cracks, and snow where the wind left it. */
 export function frost(x: number, y: number): Texel {
-  const c = cells(x, y, 64, 131, 0.95);
-  const vein = c.f2 - c.f1;
-  const wind = noise(x, y, 64, 16, 133) * 0.65 + noise(x, y, 16, 8, 134) * 0.35;
-  const snow = clamp01((wind - 0.56) * 7);
-  if (vein < 1.5 && snow < 0.5) return { h: 0.35, tone: 1.35, mix: 0.7 };
-  return { h: 0.5 + snow * 0.4 + layered(x, y, 135) * 0.06, tone: 0.68 + noise(x, y, 128, 128, 136) * 0.3 + (vein < 5 ? 0.12 : 0), mix: snow * 0.85 };
+  const c = cells(x, y, SIZE / 2, 131, 0.95);
+  const fine = cells(x, y, 32, 137, 0.95);
+  // Long faults of the ice; the small ones only show inside some plates.
+  const fault = c.f2 - c.f1 + (noise(x, y, 16, 16, 138) - 0.5) * 9;
+  const hair = fine.f2 - fine.f1 < 1.1 && hash(c.id, 3, 139) > 0.45 && noise(x, y, 32, 32, 132) > 0.52;
+  const drift = noise(x, y + noise(x, y, 64, 64, 133) * 34, 128, 32, 134) * 0.7 + noise(x, y, 32, 8, 140) * 0.3;
+  const snow = clamp01((drift - 0.5) * 3.4);
+  const own = hash(c.id, 1, 136) * 0.16;
+  const grain = layered(x, y, 135);
+  if (fault < 2.6 && snow < 0.6) return { h: 0.2, tone: 0.42, mix: 0 };
+  const lip = fault < 6 && snow < 0.6 ? 0.2 : 0;
+  return { h: 0.45 + snow * 0.45 + grain * 0.1, tone: 0.66 + own + lip + grain * 0.2 + (hair ? 0.14 : 0), mix: snow * 0.62 + lip * 0.6 };
 }
 
 /** Six-sided panes of the citadel with a thin metal frame. */
@@ -84,7 +90,7 @@ export function pane(x: number, y: number): Texel {
     }
   }
   const edge = second - best;
-  if (edge < 3.2) return { h: 0.9, tone: 0.75, mix: 0.75 };
+  if (edge < 2.6) return { h: 0.9, tone: 0.72, mix: 0.4 };
   const streak = Math.abs(((x + y * 0.5 + hash(id, 1, 141) * 90) % 128) - 64) < 5 ? 0.24 : 0;
   return { h: 0.45, tone: 0.62 + hash(id, 2, 142) * 0.34 + streak + layered(x, y, 143) * 0.14, mix: streak };
 }
@@ -164,7 +170,7 @@ export function shard(x: number, y: number): Texel {
   const c = cells(x, y * 0.5, 32, 221, 0.95, SIZE / 2);
   const own = hash(c.id, 1, 223);
   const edge = c.f2 - c.f1;
-  if (edge < 1.4) return { h: 0.95, tone: 1.35, mix: 1 };
+  if (edge < 1.1) return { h: 0.95, tone: 0.95, mix: 0.45 };
   return { h: own * 0.8 + c.f1 * 0.012, tone: 0.45 + own * 0.75, mix: own > 0.8 ? 0.45 : 0 };
 }
 
