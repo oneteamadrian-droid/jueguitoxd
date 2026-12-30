@@ -8,6 +8,11 @@ import type { EchoNameId } from './echoNames';
 
 export const ANTESALA_SECTOR_ID = 'bastion_b4_antesala_monolito' as const;
 export const NUCLEO_SECTOR_ID = 'bastion_b4_nucleo_monolito' as const;
+/** LDtk ids of the Act 1 finale. */
+export const CENTINELA_ZONE_ID = 'bz_b4_centinela' as const;
+export const ORDER_9_NODE_ID = 'bastion_b4_orden_9' as const;
+export const MONTES_CONSOLE_NODE_ID = 'bastion_b4_consola_montes' as const;
+export const RETURN_AMARRA_NODE_ID = 'bastion_b4_return_amarra' as const;
 
 export const ORDER_9_PLAQUE_TEXT =
   'ORDEN 9. Que no pase nadie. Vigente hasta que yo la retire. — Cap. E. Montes';

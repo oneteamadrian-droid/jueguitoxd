@@ -8,6 +8,7 @@
  */
 import { DEFAULT_CAMPAIGN_ACT_ID } from '../../data/campaignActs';
 import { restoreRngStates, captureRngStates } from '../../engine/rngStreams';
+import { resumeCentinelaSectors } from '../../systems/bastionCentinelaZone';
 import { rehydrateWorldRegionRoomFromSave } from '../../systems/worldRegionRuntime';
 import { getCodexSnapshot, recordCodexDiscovery } from '../codex';
 import { invalidatePlayerStatCache } from '../combat/playerStatCache';
@@ -437,6 +438,7 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   player.buildSnapshot = computeBuildCombatSnapshot(player, world.rpgProfile);
   evaluatePlayerSynergies(world, player, { recordCodex: true, force: true });
   placePlayerForResume(world, isCurrentRoomHostile(world));
+  resumeCentinelaSectors(world);
 
   if (session) {
     Object.assign(session, save.session);

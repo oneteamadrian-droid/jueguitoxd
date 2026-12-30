@@ -8,12 +8,15 @@ import { getNarrativeMemory } from '../core/save/worldSaveStore';
 import type { EnemyEntity, PlayerEntity } from '../core/types';
 import type { World } from '../core/World';
 import { findSafeArenaPosition } from '../core/world/worldGeometry';
+import { getWorldRegionById } from '../core/worldRegion/ldtkLoader';
 import {
   ACT1_MONTES_RULES,
   ANTESALA_SECTOR_ID,
   CENTINELA_FINISH_EXCHANGE,
   CENTINELA_RELIEF_EXCHANGE,
+  CENTINELA_ZONE_ID,
   NUCLEO_SECTOR_ID,
+  ORDER_9_NODE_ID,
   ORDER_9_PLAQUE_TEXT,
   type Act1MontesRuntimeState,
   type MontesDialogueBeat,
@@ -67,11 +70,19 @@ function isAct1CentinelaContext(world: World): boolean {
   );
 }
 
+/** The plaque sits on its LDtk node; stage-grid runs have no node and keep the point by the far wall. */
+function resolveOrder9PlaquePosition(world: World): { x: number; y: number } {
+  const wr = world.runtime.worldRegion;
+  const sector = wr ? getWorldRegionById(wr.regionId)?.sectorById[wr.activeSectorId] : undefined;
+  const node = sector?.interactables.find((n) => n.nodeId === ORDER_9_NODE_ID);
+  return node ?? findSafeArenaPosition(world.room, world.room.width * 0.5, world.room.height * 0.2, 24, world.room.playerSpawn);
+}
+
 /** Entering `bastion_b4_antesala_monolito`: silences music/radio and places the concrete Order 9 plaque (host/solo only). */
 export function enterAntesalaMonolito(world: World, storage?: RunSaveStorageLike | null): Act1MontesRuntimeState {
   const st = ensureAct1MontesState(world);
   if (world.netRole === 'client') return st;
-  const pos = findSafeArenaPosition(world.room, world.room.width * 0.5, world.room.height * 0.2, 24, world.room.playerSpawn);
+  const pos = resolveOrder9PlaquePosition(world);
   st.antechamberHushActive = true;
   st.plaque = {
     x: pos.x,
@@ -190,6 +201,7 @@ export function clearMilitarySilence(world: World): void {
   const st = world.runtime.act1Montes;
   if (!st) return;
   const wasActive = st.militarySilenceActive || st.antechamberHushActive;
+  st.climaxOutcome = null;
   st.antechamberHushActive = false;
   st.militarySilenceActive = false;
   st.suppressSirens = false;
@@ -226,7 +238,10 @@ export function tryRelieveCentinela(world: World, boss: EnemyEntity, storage?: R
     lampCount: ACT1_MONTES_RULES.wallLampCount,
   });
   activateMilitarySilence(world, 'relieved');
-  world.bus.emit('roomCleared', { roomNumber: world.room.roomNumber, floorNumber: world.room.floorNumber, isBossRoom: true });
+  // Inside the connected Bastión the encounter zone closes itself and announces the clear exactly once.
+  if (world.runtime.worldRegion?.activeEncounterZoneId !== CENTINELA_ZONE_ID) {
+    world.bus.emit('roomCleared', { roomNumber: world.room.roomNumber, floorNumber: world.room.floorNumber, isBossRoom: true });
+  }
   return { ok: true, exchange: CENTINELA_RELIEF_EXCHANGE };
 }
 

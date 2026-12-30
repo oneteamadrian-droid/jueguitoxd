@@ -8,6 +8,7 @@ import { fitInTopStrip } from '../../data/hudLayout';
 import type { World } from '../../core/World';
 import { RPG_FACTION_META } from '../../data/rpgCore';
 import { buildFactionWorldVisualState } from '../../systems/factionWorldState';
+import { isCentinelaZone } from '../../systems/bastionCentinelaZone';
 import { getActiveWorldRegion } from '../../systems/worldRegionRuntime';
 
 export const SUB_BIOME_BANNER_DURATION_SEC = 2.2 as const;
@@ -70,7 +71,7 @@ export function stepSubBiomeAmbience(
     ? RPG_FACTION_META[factionVis.dominantFactionId].name
     : 'Territorio en Disputa';
 
-  const hasBossZone = sector.encounterZones.some((z) => Boolean(z.bossId));
+  const hasBossZone = sector.encounterZones.some((z) => Boolean(z.bossId) || isCentinelaZone(region.regionId, z.zoneId));
   const hasMiniBoss = sector.encounterZones.some((z) => Boolean(z.miniBossName));
   const allCleared =
     sector.encounterZones.length > 0 &&

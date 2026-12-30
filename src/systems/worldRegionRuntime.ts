@@ -43,6 +43,8 @@ import {
   tickWorldRegionEncounterWaves,
   triggerRegionEncounterZone,
 } from './worldRegionEncounters';
+import { holdCentinelaThreshold, isCentinelaClosurePending, isInertBastionNode } from './bastionCentinelaZone';
+import { ORDER_9_NODE_ID } from '../data/act1CentinelaData';
 import {
   hydrateBastionSectorIntoWorld,
   initBastionRegionSession,
@@ -75,6 +77,7 @@ export type WorldRegionInteractResult =
   | { readonly kind: 'faction_field_npc'; readonly nodeId: string }
   | { readonly kind: 'decision_shrine'; readonly nodeId: string }
   | { readonly kind: 'reactive_event'; readonly nodeId: string }
+  | { readonly kind: 'order9_plaque'; readonly nodeId: string }
   | { readonly kind: 'shrine_claimed'; readonly nodeId: string; readonly checkpointNeeded: true }
   | { readonly kind: 'camp_forge'; readonly nodeId: string }
   | { readonly kind: 'waypoint'; readonly waypointId: string; readonly nodeId: string }
@@ -268,11 +271,15 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   tickCorruptedSectorRuntime(world, dt);
   tickBastionSectorRuntime(world, sector, state);
   tickWorldRegionEncounterWaves(world, sector, state, dt);
+  holdCentinelaThreshold(world, state);
   let encounterTriggeredZoneId: string | null = null;
   let encounterClearedZoneId: string | null = null;
   let checkpointNeeded = false;
 
-  if (state.activeEncounterZoneId && !hasPendingRegionEncounterWaves(state) && isRoomPacified(world)) {
+  if (
+    state.activeEncounterZoneId &&
+    ((!hasPendingRegionEncounterWaves(state) && isRoomPacified(world)) || isCentinelaClosurePending(world, state))
+  ) {
     encounterClearedZoneId = resolveRegionEncounterCleared(world, sector, state, alive);
     checkpointNeeded = true;
   }
@@ -362,6 +369,7 @@ export function interactWorldRegionNearby(world: World, player: PlayerEntity): W
 
   for (let i = 0; i < sector.interactables.length; i++) {
     const node = sector.interactables[i];
+    if (isInertBastionNode(state, node.nodeId)) continue;
     if (Math.hypot(player.x - node.x, player.y - node.y) <= node.radius + 54) {
       if (node.nodeKind === 'region_portal' && node.targetRegionId) {
         if (!isRegionUnlocked(node.targetRegionId)) {
@@ -374,6 +382,7 @@ export function interactWorldRegionNearby(world: World, player: PlayerEntity): W
       if (node.nodeKind === 'expedition_portal') {
         return { kind: 'launch_expedition', nodeId: node.nodeId, ...(node.incursionProfile ? { incursionProfile: node.incursionProfile } : {}) };
       }
+      if (node.nodeId === ORDER_9_NODE_ID) return { kind: 'order9_plaque', nodeId: node.nodeId };
       if (node.nodeKind === 'reactive_event') return { kind: 'reactive_event', nodeId: node.nodeId };
       if (node.nodeKind === 'npc_hub') {
         const wpId = node.waypointId ?? findWaypointForAnchor(node.nodeId)?.id;

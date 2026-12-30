@@ -9,9 +9,12 @@
 import type { BiomePalette } from '../../core/config';
 import type { World } from '../../core/World';
 import type { WorldRegionVisualState } from '../../core/worldRegion/worldRegionTypes';
+import { ORDER_9_NODE_ID } from '../../data/act1CentinelaData';
+import { isInertBastionNode } from '../../systems/bastionCentinelaZone';
 import { getActiveWorldRegion, isRegionGateUnlocked } from '../../systems/worldRegionRuntime';
 import type { DynamicLightCategory } from '../rendererContract';
 import type { PooledDynamicLightBuffer } from './lightingLayer';
+import { drawOrder9Plaque } from './order9PlaqueLayer';
 import {
   clearWorldRegionTileCache,
   drawWorldRegionStaticTilesDirect,
@@ -239,7 +242,11 @@ export function drawWorldRegionSector(
   for (let i = 0; i < sector.interactables.length; i++) {
     const n = sector.interactables[i];
     const used = state.usedInteractableIds.includes(n.nodeId);
-    const near = Math.hypot(local.x - n.x, local.y - n.y) <= n.radius + 54;
+    const near = !isInertBastionNode(state, n.nodeId) && Math.hypot(local.x - n.x, local.y - n.y) <= n.radius + 54;
+    if (n.nodeId === ORDER_9_NODE_ID) {
+      drawOrder9Plaque(ctx, n, near, pulseClock);
+      continue;
+    }
     const col =
       n.nodeKind === 'region_portal'
         ? '#38bdf8'

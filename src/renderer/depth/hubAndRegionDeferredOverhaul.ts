@@ -17,9 +17,11 @@ import {
   type WorldSectorIR,
 } from '../../core/worldRegion/worldRegionTypes';
 import { getCampaignActById } from '../../data/campaignActs';
+import { ORDER_9_NODE_ID } from '../../data/act1CentinelaData';
 import { LOCKER_ACCENT_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
 import { getRegionCoverHp } from '../../systems/worldRegionCollision';
 import { getActiveWorldRegion, isRegionGateUnlocked } from '../../systems/worldRegionRuntime';
+import { drawOrder9PlaqueEmissive } from '../layers/order9PlaqueLayer';
 import { MAX_DYNAMIC_LIGHTS, type PooledDynamicLightBuffer } from '../layers/lightingLayer';
 import type { DynamicLightCategory } from '../rendererContract';
 import { drawMultiBandRectAO } from './allBiomesMaterialBake';
@@ -439,6 +441,7 @@ export function renderWorldRegionEmissivePass(ctx: CanvasRenderingContext2D, wor
   }
   for (let i = 0; i < sector.interactables.length; i++) {
     const n = sector.interactables[i];
+    if (n.nodeId === ORDER_9_NODE_ID) { drawOrder9PlaqueEmissive(ctx, n); continue; }
     ctx.fillStyle = n.nodeKind === 'camp_forge' ? '#fb923c' : n.nodeKind === 'reactive_event' ? '#c084fc' : '#38bdf8'; ctx.globalAlpha = 0.82;
     ctx.beginPath(); ctx.arc(n.x, n.y, Math.max(10, n.radius * 0.45), 0, Math.PI * 2); ctx.fill();
   }
