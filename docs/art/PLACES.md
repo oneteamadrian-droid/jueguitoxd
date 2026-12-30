@@ -1,6 +1,6 @@
 # Places: what each room is made of
 
-The cast has its own rules in [VISUAL_BIBLE.md](VISUAL_BIBLE.md). This file is for rooms, objects and light. No place is a recolour of another.
+The cast has its own rules in [VISUAL_BIBLE.md](VISUAL_BIBLE.md). This file is for rooms, objects and light. No place is a recolour of another. What each place should become, and when wood or cobble is allowed, is in [DIRECCION](../design/DIRECCION.md).
 
 | Place | Ground and walls | Lamp | Trap | Learns from |
 |---|---|---|---|---|
