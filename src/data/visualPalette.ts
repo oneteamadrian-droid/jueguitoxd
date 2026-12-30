@@ -359,13 +359,13 @@ export const PROP_GLOW_HEX = {
 export const TILE_HEX = {
   cobble: '#4b4d50', concrete: '#56554f', mud: '#453b2f', plank: '#5d4a34', plate: '#3f454c', brick: '#5c4238', roof: '#2b2f35',
   firebrick: '#5e3a2b', slag: '#2e2927', ashlar: '#4a5450', frost: '#4a6377', pane: '#2f4a60', furrow: '#322b24', asphalt: '#3f4242', ash: '#57564f',
-  parquet: '#7a5232', marble: '#8a8074', carpet: '#5f2730', ironwall: '#40444a', shard: '#2f4358', corn: '#2c3326', stalks: '#39402c', wallpaper: '#5c6650',
+  parquet: '#66442b', marble: '#6f675d', carpet: '#512029', seabed: '#574d3e', deck: '#54473a', ironwall: '#40444a', shard: '#2f4358', corn: '#2c3326', stalks: '#39402c', wallpaper: '#5c6650',
 } as const;
 
 /** Second colour of the materials that have one: soot, embers, moss, snow, leading, ears, veins. */
 export const TILE_ACCENT_HEX: Partial<Record<keyof typeof TILE_HEX, string>> = {
   firebrick: '#2c2320', slag: '#e2571d', ashlar: '#46603c', frost: '#c3d6e0', pane: '#8fb4c4', furrow: '#8c7a4e', asphalt: '#8a8c84', ash: '#7d7b70',
-  parquet: '#94683f', marble: '#4f443c', carpet: '#b0854a', ironwall: '#7a4527', shard: '#b9dcea', corn: '#8a7434', stalks: '#6d6a3c', wallpaper: '#5a3a24',
+  seabed: '#9a917d', deck: '#6f6a5e', parquet: '#80583a', marble: '#40372f', carpet: '#b0854a', ironwall: '#7a4527', shard: '#b9dcea', corn: '#8a7434', stalks: '#6d6a3c', wallpaper: '#5a3a24',
 };
 
 export const YARD_HEX = {

@@ -3,7 +3,7 @@ import type { WallEdge } from '../../data/regionThemes';
 import { PIT_HEX, PROP_HEX, TILE_ACCENT_HEX, TILE_HEX } from '../../data/visualPalette';
 import { hashUnitFloat } from '../depth/depth25DMetrics';
 import { mixHex } from '../figures/figureColor';
-import { INK, type Painter } from './yardPainter';
+import { INK, type GroundPainter } from './yardPainter';
 
 /** One side of a wall cell that looks at the room: `n` is the side above it, `s` the face. */
 export type WallSide = 'n' | 'e' | 's' | 'w';
@@ -201,10 +201,12 @@ const stones: DrawEdge = (ctx, x, y, ts, side, seed) => {
   }
 };
 
+/** Length of wall that each call covers. */
+export const EDGE_STEP = 64;
 const DRAW: Readonly<Record<WallEdge, DrawEdge>> = { bags, pipes, needles, corn, cornice, stones };
 
-export function paintWallEdge(p: Painter, side: WallSide, x: number, y: number, seed: number): void {
+export function paintWallEdge(p: Pick<GroundPainter, 'ctx' | 'look'>, side: WallSide, x: number, y: number, seed: number): void {
   p.ctx.save();
-  DRAW[p.look.edge](p.ctx, x, y, p.sector.tileSize, side, seed);
+  DRAW[p.look.edge](p.ctx, x, y, EDGE_STEP, side, seed);
   p.ctx.restore();
 }

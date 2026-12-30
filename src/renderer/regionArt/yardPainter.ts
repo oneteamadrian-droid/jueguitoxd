@@ -15,16 +15,26 @@ export const FACE_SOUTH = 'rgb(128, 222, 172)';
 export const FLAT = 'rgb(128, 128, 255)';
 export const LIP_NORTH = 'rgb(128, 60, 226)';
 
-export interface Painter {
+/** Size and doors of a room, whatever system it belongs to. */
+export interface RoomGround extends Pick<WorldSectorIR, 'id' | 'cols' | 'rows' | 'tileSize' | 'widthPx' | 'heightPx' | 'terrainSurfaceGrid'> {
+  readonly gates: readonly { readonly x: number; readonly y: number; readonly width: number; readonly height: number }[];
+}
+
+/** Enough to paint floors and materials. */
+export interface GroundPainter {
   readonly ctx: CanvasRenderingContext2D;
   readonly channel: Channel;
-  readonly sector: WorldSectorIR;
+  readonly sector: RoomGround;
   readonly look: RoomLook;
-  readonly yard: YardDef | undefined;
+  readonly yard?: YardDef;
   readonly seed: number;
+  isWall(col: number, row: number): boolean;
+}
+
+export interface Painter extends GroundPainter {
+  readonly sector: WorldSectorIR;
   /** Collision code, `WALL` outside the room. */
   cell(col: number, row: number): number;
-  isWall(col: number, row: number): boolean;
 }
 
 export function seedOf(id: string): number {
@@ -50,7 +60,7 @@ export function createPainter(ctx: CanvasRenderingContext2D, sector: WorldSector
   };
 }
 
-export function fillTile(p: Painter, kind: TileKind, [x, y, w, h]: Rect, alpha = 1): void {
+export function fillTile(p: Pick<GroundPainter, 'ctx' | 'channel'>, kind: TileKind, [x, y, w, h]: Rect, alpha = 1): void {
   const tile = getGroundTile(kind);
   const source = tile?.[p.channel];
   if (p.channel === 'glow' && !source) return;

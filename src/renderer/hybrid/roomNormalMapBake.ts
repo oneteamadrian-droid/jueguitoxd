@@ -14,6 +14,7 @@ import type { BloomQuality } from '../../data/visualPalette';
 import type { Camera } from '../../engine/Camera';
 import type { CombatCameraView } from '../combatCameraChoreography';
 import { getBiomeLandmarkRects } from '../depth/allBiomesMaterialBake';
+import { isMasonry, paintArena } from '../regionArt/arenaBake';
 import { getRoomArchitectureDescriptor } from '../depth/biomeArchitectureBake';
 import { DEPTH_25D, hashString32, hashUnitFloat } from '../depth/depth25DMetrics';
 import {
@@ -83,17 +84,6 @@ function drawBeveledVolumeNormals(
   }
 }
 
-function drawRecessedTrenchNormals(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, barStep: number): void {
-  ctx.fillStyle = NORMAL_SOUTH_FACADE_RGB; ctx.fillRect(x, y, w, 5);
-  ctx.fillStyle = NORMAL_NORTH_BEVEL_RGB; ctx.fillRect(x, y + h - 5, w, 5);
-  ctx.fillStyle = NORMAL_RIGHT_CHAMFER_RGB; ctx.fillRect(x, y, 5, h);
-  ctx.fillStyle = NORMAL_LEFT_CHAMFER_RGB; ctx.fillRect(x + w - 5, y, 5, h);
-  for (let bx = x + 8; bx < x + w - 4; bx += barStep) {
-    ctx.fillStyle = NORMAL_LEFT_CHAMFER_RGB; ctx.fillRect(bx, y + 2, 2, h - 4);
-    ctx.fillStyle = NORMAL_RIGHT_CHAMFER_RGB; ctx.fillRect(bx + 4, y + 2, 2, h - 4);
-  }
-}
-
 function buildRadialNormalDome(size: number, strength: number): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
@@ -127,164 +117,19 @@ export function getEntityDomeSprite(): HTMLCanvasElement | null {
   return cachedDomeSprite;
 }
 
-function getBoltDomeSprite(): HTMLCanvasElement | null {
-  if (!cachedBoltDomeSprite) cachedBoltDomeSprite = buildRadialNormalDome(8, 0.78);
-  return cachedBoltDomeSprite;
-}
-
-function isAreaClear(room: RoomLayout, x: number, y: number, w: number, h: number, pad: number): boolean {
-  const wt = ARENA_CONFIG.wallThickness;
-  if (x < wt + 18 || y < wt + 18 || x + w > room.width - wt - 18 || y + h > room.height - wt - 18) return false;
-  const hit = (b: ObstacleRect) => x < b.x + b.w + pad && x + w > b.x - pad && y < b.y + b.h + pad && y + h > b.y - pad;
-  for (let i = 0; i < room.wallBlocks.length; i++) if (hit(room.wallBlocks[i])) return false;
-  for (let i = 0; i < room.obstacles.length; i++) if (hit(room.obstacles[i])) return false;
-  return true;
-}
-
-function bakeFloorReliefByBiome(ctx: CanvasRenderingContext2D, room: RoomLayout, biomeId: BiomeId, slab: number, seed: number): void {
-  const { width, height } = room;
-  const wt = ARENA_CONFIG.wallThickness;
-  const innerW = width - wt * 2;
-  const innerH = height - wt * 2;
-  ctx.save();
-  ctx.beginPath(); ctx.rect(wt, wt, innerW, innerH); ctx.clip();
-
-  if (biomeId === 'tech') {
-    const tile = 64;
-    for (let x = wt; x < width - wt; x += tile) {
-      ctx.fillStyle = NORMAL_LEFT_CHAMFER_RGB; ctx.fillRect(x, wt, 2, innerH);
-      ctx.fillStyle = NORMAL_RIGHT_CHAMFER_RGB; ctx.fillRect(x + 2, wt, 2, innerH);
-    }
-    for (let y = wt; y < height - wt; y += tile) {
-      ctx.fillStyle = NORMAL_NORTH_BEVEL_RGB; ctx.fillRect(wt, y, innerW, 2);
-      ctx.fillStyle = NORMAL_SOFT_SOUTH_RGB; ctx.fillRect(wt, y + 2, innerW, 2);
-    }
-    const bolt = getBoltDomeSprite();
-    if (bolt) {
-      for (let ty = wt; ty < height - wt - 12; ty += tile) {
-        for (let tx = wt; tx < width - wt - 12; tx += tile) {
-          ctx.drawImage(bolt, tx + 5, ty + 5, 6, 6);
-          ctx.drawImage(bolt, tx + tile - 11, ty + 5, 6, 6);
-          ctx.drawImage(bolt, tx + 5, ty + tile - 11, 6, 6);
-          ctx.drawImage(bolt, tx + tile - 11, ty + tile - 11, 6, 6);
-        }
-      }
-    }
-    const grates = [
-      { x: Math.round(width * 0.5 - 128), y: Math.round(height * 0.5 - 46), w: 256, h: 92 },
-      { x: wt + 108, y: wt + 102, w: 148, h: 64 },
-      { x: width - wt - 256, y: wt + 102, w: 148, h: 64 },
-      { x: wt + 108, y: height - wt - 166, w: 148, h: 64 },
-      { x: width - wt - 256, y: height - wt - 166, w: 148, h: 64 },
-    ];
-    for (let i = 0; i < grates.length; i++) {
-      const g = grates[i];
-      if (isAreaClear(room, g.x, g.y, g.w, g.h, 8)) drawRecessedTrenchNormals(ctx, g.x, g.y, g.w, g.h, 14);
-    }
-  } else if (biomeId === 'lava') {
-    for (let x = wt + slab; x < width - wt; x += slab) {
-      ctx.fillStyle = NORMAL_SOFT_WEST_RGB; ctx.fillRect(x - 2, wt, 2, innerH);
-      ctx.fillStyle = NORMAL_SOFT_EAST_RGB; ctx.fillRect(x, wt, 2, innerH);
-    }
-    for (let y = wt + slab; y < height - wt; y += slab) {
-      ctx.fillStyle = NORMAL_SOFT_NORTH_RGB; ctx.fillRect(wt, y - 2, innerW, 2);
-      ctx.fillStyle = NORMAL_SOFT_SOUTH_RGB; ctx.fillRect(wt, y, innerW, 2);
-    }
-    const lavaGrates = getBiomeLandmarkRects(room);
-    for (let i = 0; i < lavaGrates.length; i++) {
-      const g = lavaGrates[i];
-      drawRecessedTrenchNormals(ctx, g.x, g.y, g.w, g.h, 14);
-    }
-    ctx.lineWidth = 3;
-    for (let f = 0; f < 8; f++) {
-      const fx = wt + 80 + hashUnitFloat(seed, 30 + f) * Math.max(40, innerW - 160);
-      const fy = wt + 70 + hashUnitFloat(seed, 50 + f) * Math.max(40, innerH - 140);
-      for (const [col, dy] of [[NORMAL_NORTH_BEVEL_RGB, 0], [NORMAL_SOUTH_FACADE_RGB, 3]] as const) {
-        ctx.strokeStyle = col;
-        ctx.beginPath();
-        ctx.moveTo(fx - 48, fy - 12 + dy); ctx.lineTo(fx - 10, fy + 8 + dy);
-        ctx.lineTo(fx + 22, fy - 6 + dy); ctx.lineTo(fx + 54, fy + 14 + dy);
-        ctx.stroke();
-      }
-    }
-  } else if (biomeId === 'ice') {
-    for (let c = 0; c < 9; c++) {
-      const sx = wt + 70 + hashUnitFloat(seed, 80 + c) * Math.max(40, innerW - 140);
-      const sy = wt + 70 + hashUnitFloat(seed, 95 + c) * Math.max(40, innerH - 140);
-      ctx.fillStyle = NORMAL_LEFT_CHAMFER_RGB;
-      ctx.beginPath(); ctx.moveTo(sx, sy - 26); ctx.lineTo(sx - 24, sy + 14); ctx.lineTo(sx, sy + 6); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = NORMAL_RIGHT_CHAMFER_RGB;
-      ctx.beginPath(); ctx.moveTo(sx, sy - 26); ctx.lineTo(sx + 24, sy + 14); ctx.lineTo(sx, sy + 6); ctx.closePath(); ctx.fill();
-    }
-    ctx.strokeStyle = NORMAL_NORTH_BEVEL_RGB; ctx.lineWidth = 4; ctx.beginPath();
-    for (let s = 0; s < 6; s++) {
-      const a = (s * Math.PI) / 3;
-      const hx = width * 0.5 + Math.cos(a) * 86; const hy = height * 0.5 + Math.sin(a) * 86;
-      if (s === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
-    }
-    ctx.closePath(); ctx.stroke();
-  } else if (biomeId === 'toxic') {
-    for (let x = wt + slab; x < width - wt; x += slab) {
-      ctx.fillStyle = NORMAL_SOFT_WEST_RGB; ctx.fillRect(x - 2, wt, 2, innerH);
-      ctx.fillStyle = NORMAL_SOFT_EAST_RGB; ctx.fillRect(x, wt, 2, innerH);
-    }
-    drawRecessedTrenchNormals(ctx, wt + 54, Math.round(wt + innerH * 0.27) - 10, Math.max(40, innerW - 108), 20, 18);
-    drawRecessedTrenchNormals(ctx, wt + 54, Math.round(wt + innerH * 0.73) - 10, Math.max(40, innerW - 108), 20, 18);
-  } else {
-    for (let x = wt + slab; x < width - wt; x += slab) {
-      ctx.fillStyle = NORMAL_LEFT_CHAMFER_RGB; ctx.fillRect(x - 1, wt, 2, innerH);
-      ctx.fillStyle = NORMAL_RIGHT_CHAMFER_RGB; ctx.fillRect(x + 1, wt, 2, innerH);
-    }
-    for (let y = wt + slab; y < height - wt; y += slab) {
-      ctx.fillStyle = NORMAL_NORTH_BEVEL_RGB; ctx.fillRect(wt, y - 1, innerW, 2);
-      ctx.fillStyle = NORMAL_SOFT_SOUTH_RGB; ctx.fillRect(wt, y + 1, innerW, 2);
-    }
-    ctx.strokeStyle = NORMAL_NORTH_BEVEL_RGB; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(width * 0.5, height * 0.5, 118, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = NORMAL_SOUTH_FACADE_RGB; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(width * 0.5, height * 0.5, 122, 0, Math.PI * 2); ctx.stroke();
-  }
-  ctx.restore();
-}
-
-/** Bakes a 100% opaque tangent-space normal map for `room` into `ctx`. */
 export function bakeRoomNormalMapToContext(ctx: CanvasRenderingContext2D, room: RoomLayout): void {
   const { width, height, wallBlocks, obstacles } = room;
   const wt = ARENA_CONFIG.wallThickness;
-  const innerW = width - wt * 2;
-  const innerH = height - wt * 2;
-  const desc = getRoomArchitectureDescriptor(room);
-  const seed = hashString32(`norm:${room.roomNumber}:${room.biomeId}:${desc.theme}:${room.shape}`);
-
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
   ctx.fillStyle = NORMAL_NEUTRAL_RGB;
   ctx.fillRect(0, 0, width, height);
-  bakeFloorReliefByBiome(ctx, room, room.biomeId, desc.slabSize, seed);
-
-  const parapetH = Math.max(16, wt - Math.min(26, Math.round(DEPTH_25D.northWallExtrudeH * 0.68)));
-  const facadeH = wt - parapetH;
-  ctx.fillStyle = NORMAL_NEUTRAL_RGB; ctx.fillRect(0, 0, width, parapetH);
-  ctx.fillStyle = NORMAL_NORTH_BEVEL_RGB; ctx.fillRect(wt - 6, parapetH - 3, innerW + 12, 3);
-  ctx.fillStyle = NORMAL_SOUTH_FACADE_RGB; ctx.fillRect(wt - 6, parapetH, innerW + 12, facadeH);
-  for (let rx = wt + 32; rx < width - wt - 24; rx += 64) {
-    ctx.fillStyle = NORMAL_LEFT_CHAMFER_RGB; ctx.fillRect(rx, parapetH + 1, 2, facadeH - 2);
-    ctx.fillStyle = NORMAL_RIGHT_CHAMFER_RGB; ctx.fillRect(rx + 2, parapetH + 1, 2, facadeH - 2);
-  }
-  ctx.fillStyle = NORMAL_RIGHT_CHAMFER_RGB; ctx.fillRect(wt - 6, wt, 6, innerH);
-  ctx.fillStyle = NORMAL_LEFT_CHAMFER_RGB; ctx.fillRect(width - wt, wt, 6, innerH);
-  ctx.fillStyle = NORMAL_NORTH_BEVEL_RGB; ctx.fillRect(wt - 6, height - wt, innerW + 12, 4);
-
-  for (let i = 0; i < wallBlocks.length; i++) {
-    const b = wallBlocks[i];
-    const bFaceH = b.y + b.h >= height - wt - 2 ? 0 : Math.min(26, Math.max(14, Math.round(wt * 0.52)));
-    drawBeveledVolumeNormals(ctx, b.x, b.y, b.w, b.h, bFaceH, 4);
-  }
-  for (let i = 0; i < obstacles.length; i++) {
-    const o = obstacles[i];
+  paintArena(ctx, room, 'normal');
+  room.obstacles.forEach((o, i) => {
+    if (!isMasonry(room, i)) return;
     const extH = DEPTH_25D.pillarExtrudeH;
     drawBeveledVolumeNormals(ctx, o.x, o.y - extH, o.w, o.h + extH, extH, 4);
-  }
+  });
   // Monumental Exit Gate & Route Door stanchion/lintel bevels (100% opaque RGB)
   const gate = room.exitGate;
   if (gate.direction === 'north' || gate.direction === 'south') {

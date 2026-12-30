@@ -60,3 +60,18 @@ export function cells(x: number, y: number, cell: number, seed: number, jitter =
   }
   return { f1, f2, id };
 }
+
+/** Crumbs strewn over a material, each one turned its own way. 0 outside, or how pale the crumb is. */
+export function crumbs(x: number, y: number, cell: number, seed: number, chance: number): number {
+  const n = SIZE / cell;
+  const cx = Math.floor(x / cell);
+  const cy = Math.floor(y / cell);
+  if (hash(cx % n, cy % n, seed) > chance) return 0;
+  const turn = hash(cx, cy, seed + 1) * Math.PI;
+  const size = cell * (0.12 + hash(cx, cy, seed + 2) * 0.16);
+  const dx = x - (cx + 0.32 + hash(cx, cy, seed + 3) * 0.36) * cell;
+  const dy = y - (cy + 0.32 + hash(cx, cy, seed + 4) * 0.36) * cell;
+  const u = dx * Math.cos(turn) + dy * Math.sin(turn);
+  const v = dy * Math.cos(turn) - dx * Math.sin(turn);
+  return Math.hypot(u, v * 1.8) < size ? 0.4 + hash(cx, cy, seed + 5) * 0.6 : 0;
+}

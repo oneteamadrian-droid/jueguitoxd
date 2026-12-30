@@ -156,7 +156,7 @@ export function appendYardYSortItems(queue: YSortableItem[], world: World, secto
     queue.push({ footY: footY - 40, subLayer: SORT_SUBLAYER.rubble, stableId: 530 + i, draw: (ctx) => drawRegionProp(ctx, figure, null, '', (d.col + 0.5) * ts, footY) });
   });
   litter.forEach((l, i) => {
-    queue.push({ footY: l.y - 40, subLayer: SORT_SUBLAYER.rubble, stableId: 600 + i, draw: (ctx) => drawRegionProp(ctx, LITTER[l.kind], null, '', l.x, l.y) });
+    queue.push({ footY: l.y - 40, subLayer: SORT_SUBLAYER.rubble, stableId: 600 + i, draw: (ctx) => drawRegionProp(ctx, LITTER[l.kind], null, '', l.x, l.y, 0, 0, i % 2 === 1) });
   });
   appendCover(queue, sector, state);
   const yard = REGION_YARDS[sector.id];

@@ -4,11 +4,11 @@ import { PROP_HEX, TILE_ACCENT_HEX, TILE_HEX } from '../../data/visualPalette';
 import { hashUnitFloat } from '../depth/depth25DMetrics';
 import { mixHex } from '../figures/figureColor';
 import { softSpot } from './groundShapes';
-import { FACE_SOUTH, FLAT, INK, fillTile, type Painter } from './yardPainter';
+import { FACE_SOUTH, FLAT, INK, fillTile, type GroundPainter } from './yardPainter';
 
-type Draw = (p: Painter, x: number, y: number, x2: number, y2: number, m: FloorMark) => void;
+type Draw = (p: GroundPainter, x: number, y: number, x2: number, y2: number, m: FloorMark) => void;
 
-function along(p: Painter, x: number, y: number, x2: number, y2: number, paint: (len: number) => void): void {
+function along(p: GroundPainter, x: number, y: number, x2: number, y2: number, paint: (len: number) => void): void {
   const { ctx } = p;
   ctx.save();
   ctx.translate(x, y);
@@ -314,7 +314,7 @@ const inlay: Draw = (p, x, y) => {
 
 const DRAW: Readonly<Record<FloorMarkKind, Draw>> = { rails, crater, drain, cables, ruts, footprints, rows, rug, number, inlay };
 
-export function paintFloorMarks(p: Painter): void {
+export function paintFloorMarks(p: GroundPainter): void {
   const ts = p.sector.tileSize;
   for (const m of p.look.marks) {
     const [c, r] = m.at;

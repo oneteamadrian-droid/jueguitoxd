@@ -35,11 +35,10 @@ import {
   sortYQueue,
   type YSortableItem,
 } from './depth25DMetrics';
-import {
-  bakeCitadelPlazaDarkMateriality,
-  clearHubRegionDeferredCaches,
-  drawSculptedHubColumn25D,
-} from './hubAndRegionDeferredOverhaul';
+import { paintHub } from '../regionArt/hubGround';
+import { MAST } from '../figures/props/hubProps';
+import { drawRegionProp } from '../layers/regionPropDraw';
+import { clearHubRegionDeferredCaches } from './hubAndRegionDeferredOverhaul';
 import { drawReyesNotebook25D } from './reyesNotebook25D';
 
 let cachedHubKey = '';
@@ -51,10 +50,6 @@ export function clearCityHubBakeCache(): void {
   clearHubRegionDeferredCaches();
 }
 
-function bakeCitadelPlaza(ctx: CanvasRenderingContext2D, hub: CityHubState): void {
-  bakeCitadelPlazaDarkMateriality(ctx, hub);
-}
-
 function drawBakedCitadelBase(ctx: CanvasRenderingContext2D, hub: CityHubState): void {
   const key = `${hub.width}x${hub.height}:${hub.evolutionTier}:${hub.selectedActId}`;
   if (typeof document !== 'undefined') {
@@ -64,7 +59,7 @@ function drawBakedCitadelBase(ctx: CanvasRenderingContext2D, hub: CityHubState):
       c.height = hub.height;
       const octx = c.getContext('2d');
       if (octx) {
-        bakeCitadelPlaza(octx, hub);
+        paintHub(octx, hub, 'color');
         cachedHubCanvas = c;
         cachedHubKey = key;
       }
@@ -74,7 +69,7 @@ function drawBakedCitadelBase(ctx: CanvasRenderingContext2D, hub: CityHubState):
       return;
     }
   }
-  bakeCitadelPlaza(ctx, hub);
+  paintHub(ctx, hub, 'color');
 }
 
 function drawHubAtmosphereAndBanners(ctx: CanvasRenderingContext2D, hub: CityHubState, clock: number): void {
@@ -99,16 +94,17 @@ function drawHubAtmosphereAndBanners(ctx: CanvasRenderingContext2D, hub: CityHub
   ctx.beginPath();
   ctx.rect(wt, wt, width - wt * 2, height - wt * 2);
   ctx.clip();
-  for (let i = 0; i < 3; i++) {
-    const bx = wt + 180 + i * 320;
-    const shimmer = 0.055 + 0.015 * Math.sin(clock * 1.2 + i * 1.7);
-    ctx.fillStyle = `rgba(246, 232, 198, ${shimmer.toFixed(3)})`;
+  // The lighthouse still turns, because the children sleep better.
+  const turn = clock * 0.16 + 0.6;
+  const beam = ctx.createRadialGradient(cx, -160, 60, cx, -160, 1150);
+  beam.addColorStop(0, 'rgba(255, 226, 164, 0.2)');
+  beam.addColorStop(1, 'rgba(255, 226, 164, 0)');
+  ctx.fillStyle = beam;
+  for (const [from, half] of [[turn, 0.15], [turn, 0.07], [turn + Math.PI, 0.15], [turn + Math.PI, 0.07]]) {
     ctx.beginPath();
-    ctx.moveTo(bx, wt);
-    ctx.lineTo(bx + 128, wt);
-    ctx.lineTo(bx - 70, height - wt);
-    ctx.lineTo(bx - 198, height - wt);
-    ctx.closePath();
+    ctx.moveTo(cx, -160);
+    ctx.lineTo(cx + Math.cos(from - half) * 1300, -160 + Math.sin(from - half) * 1300);
+    ctx.lineTo(cx + Math.cos(from + half) * 1300, -160 + Math.sin(from + half) * 1300);
     ctx.fill();
   }
   ctx.restore();
@@ -162,13 +158,13 @@ function drawHubAtmosphereAndBanners(ctx: CanvasRenderingContext2D, hub: CityHub
   ctx.restore();
 }
 
-function drawCitadelColumn25D(
-  ctx: CanvasRenderingContext2D,
-  ob: { x: number; y: number; w: number; h: number },
-  occluded: boolean,
-  clock: number,
-): void {
-  drawSculptedHubColumn25D(ctx, ob, occluded, clock);
+function drawMast(ctx: CanvasRenderingContext2D, ob: { x: number; y: number; w: number; h: number }, occluded: boolean): void {
+  const x = ob.x + ob.w * 0.5;
+  ctx.save();
+  drawAnchoredShadow(ctx, x + 6, ob.y + ob.h - 4, 30, 11, 0, 0.7);
+  if (occluded) ctx.globalAlpha = DEPTH_25D.occlusionAlpha;
+  drawRegionProp(ctx, MAST, { used: false }, '', x, ob.y + ob.h - 3);
+  ctx.restore();
 }
 
 /** By the wall of names, out of the way of every station. */
@@ -197,7 +193,7 @@ export function buildCityHubYSortQueue(
       footY: computeRectFootY(ob),
       subLayer: SORT_SUBLAYER.solid,
       stableId: 100 + idx,
-      draw: (ctx) => drawCitadelColumn25D(ctx, ob, occ, clock),
+      draw: (ctx) => drawMast(ctx, ob, occ),
     });
   });
 

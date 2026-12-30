@@ -1,5 +1,5 @@
 /** Materials of the war: cobbles, concrete, mud, planks, steel, brick and roofing. */
-import { SIZE, clamp01, hash, layered, noise, type Texel } from './texelKit';
+import { SIZE, clamp01, crumbs, hash, layered, noise, type Texel } from './texelKit';
 
 export function cobble(x: number, y: number): Texel {
   const cell = 16;
@@ -46,8 +46,8 @@ export function concrete(x: number, y: number): Texel {
 export function mud(x: number, y: number): Texel {
   const lump = layered(x, y, 21);
   const rut = 0.5 + 0.5 * Math.sin((y + noise(x, y, 64, 32, 24) * 26) * 0.147);
-  const pebble = hash(Math.floor(x / 3), Math.floor(y / 3), 25) > 0.985;
-  return { h: lump * 0.75 + rut * 0.2 + (pebble ? 0.35 : 0), tone: (pebble ? 1.35 : 0.6) + lump * 0.62 + rut * 0.06 };
+  const pebble = crumbs(x, y, 8, 25, 0.13);
+  return { h: lump * 0.75 + rut * 0.2 + pebble * 0.35, tone: 0.6 + pebble * 0.55 + lump * 0.62 + rut * 0.06 };
 }
 
 export function plank(x: number, y: number): Texel {

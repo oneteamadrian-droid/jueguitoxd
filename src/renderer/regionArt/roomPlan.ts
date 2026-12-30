@@ -6,7 +6,7 @@ import { REGION_CELL } from '../../core/worldRegion/worldRegionTypes';
 import type { WorldSectorIR } from '../../core/worldRegion/worldRegionTypes';
 import type { LitterKind, RoomLook, TileKind, WallDecorKind } from '../../data/regionThemes';
 import { hashUnitFloat } from '../depth/depth25DMetrics';
-import { seedOf } from './yardPainter';
+import { seedOf, type RoomGround } from './yardPainter';
 
 export interface FloorZone {
   readonly kind: TileKind;
@@ -50,7 +50,7 @@ function strip([ax, ay]: Point, [bx, by]: Point, w: number): number[] {
 }
 
 /** Floors from the first laid to the last. */
-export function planFloors(sector: WorldSectorIR, look: RoomLook): readonly FloorZone[] {
+export function planFloors(sector: RoomGround, look: RoomLook): readonly FloorZone[] {
   const { widthPx: w, heightPx: h } = sector;
   const seed = seedOf(sector.id);
   const u = (i: number): number => hashUnitFloat(seed, i);

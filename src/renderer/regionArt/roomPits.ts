@@ -207,32 +207,28 @@ function paintConduits(p: Painter): void {
   });
 }
 
-/** Threshold of the gates that come and go: a sill of metal with its two prisms. */
+/** Threshold of the gates that come and go: a slot in the floor, all along the row, with its teeth of glass. */
 function paintPhaseSills(p: Painter): void {
   const { ctx } = p;
   const ts = p.sector.tileSize;
-  eachCell(p, REGION_CELL.PHASE_GATE, (_c, _r, x, y) => {
-    if (p.channel === 'normal') return;
+  if (p.channel === 'normal') return;
+  eachCell(p, REGION_CELL.PHASE_GATE, (c, r, x, y) => {
+    const same = (dc: number, dr: number): boolean => p.cell(c + dc, r + dr) === REGION_CELL.PHASE_GATE;
+    const tall = same(0, -1) || same(0, 1);
+    const band = (width: number, color: string, alpha: number): void => {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      if (tall) ctx.fillRect(x + (ts - width) / 2, y, width, ts);
+      else ctx.fillRect(x, y + (ts - width) / 2, ts, width);
+    };
     if (p.channel === 'color') {
-      ctx.fillStyle = INK;
-      ctx.globalAlpha = 0.5;
-      ctx.fillRect(x + 1, y + 3, ts - 2, ts - 3);
-      ctx.globalAlpha = 1;
-      fillTile(p, 'plate', [x + 3, y + 3, ts - 6, ts - 6]);
-      ctx.strokeStyle = PROP_HEX.rim;
-      ctx.globalAlpha = 0.5;
-      ctx.strokeRect(x + 4, y + 4, ts - 8, ts - 8);
-      ctx.globalAlpha = 1;
+      band(38, INK, 0.45);
+      band(32, PROP_HEX.iron, 1);
+      band(28, PROP_HEX.ironDark, 1);
+      band(14, INK, 1);
     }
-    for (const [px, py] of [[x + 12, y + 12], [x + ts - 12, y + 12], [x + 12, y + ts - 12], [x + ts - 12, y + ts - 12]]) {
-      ctx.fillStyle = PROP_GLOW_HEX.rift;
-      ctx.beginPath();
-      ctx.moveTo(px, py - 6);
-      ctx.lineTo(px + 4, py);
-      ctx.lineTo(px, py + 6);
-      ctx.lineTo(px - 4, py);
-      ctx.fill();
-    }
+    band(4, PROP_GLOW_HEX.rift, 0.7);
+    ctx.globalAlpha = 1;
   });
 }
 

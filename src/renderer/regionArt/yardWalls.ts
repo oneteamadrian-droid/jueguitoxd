@@ -3,8 +3,9 @@ import { REGION_CELL } from '../../core/worldRegion/worldRegionTypes';
 import { PROP_HEX } from '../../data/visualPalette';
 import { hashUnitFloat } from '../depth/depth25DMetrics';
 import { signCol } from './roomPlan';
+import { paintFace } from './wallFace';
 import { paintWallEdge, type WallSide } from './wallEdges';
-import { FACE_SOUTH, FLAT, INK, fillTile, type Painter, type Rect } from './yardPainter';
+import { INK, fillTile, type Painter, type Rect } from './yardPainter';
 
 /** Steps from each wall cell to the nearest open cell, to sink the far roofs into the night. */
 function depthIntoWall(p: Painter): Uint8Array {
@@ -74,40 +75,8 @@ export function paintWalls(p: Painter): void {
   });
   each((c, r, x, y) => {
     if (r + 1 >= rows || p.isWall(c, r + 1)) return;
-    fillTile(p, look.face, [x, y, ts, ts]);
-    if (channel === 'normal') {
-      ctx.globalAlpha = 0.7;
-      ctx.fillStyle = FACE_SOUTH;
-      ctx.fillRect(x, y, ts, ts);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = FLAT;
-      ctx.fillRect(x, y - 6, ts, 12);
-      return;
-    }
-    fillTile(p, look.trim, [x, y + ts - 15, ts, 15]);
-    const g = ctx.createLinearGradient(0, y, 0, y + ts);
-    g.addColorStop(0, `${INK}70`);
-    g.addColorStop(0.25, `${INK}10`);
-    g.addColorStop(0.7, `${INK}30`);
-    g.addColorStop(1, `${INK}a8`);
-    ctx.fillStyle = g;
-    ctx.fillRect(x, y, ts, ts);
-    // Coping stones along the top.
-    fillTile(p, look.trim, [x, y - 7, ts, 12]);
-    ctx.fillStyle = PROP_HEX.rim;
-    ctx.globalAlpha = 0.55;
-    ctx.fillRect(x, y - 7, ts, 2);
-    ctx.globalAlpha = 0.8;
-    ctx.fillStyle = INK;
-    ctx.fillRect(x, y + 5, ts, 3);
-    ctx.fillRect(x, y + ts - 16, ts, 1.5);
-    // Damp that runs down.
-    for (let i = 0; i < 3; i++) {
-      const dx = hashUnitFloat(371 + c, r * 7 + i) * ts;
-      ctx.globalAlpha = 0.22;
-      ctx.fillRect(x + dx, y + 8, 2 + hashUnitFloat(372 + c, i) * 4, 14 + hashUnitFloat(373 + c, i + r) * 34);
-    }
-    ctx.globalAlpha = 1;
+    paintFace(p, x, y, ts, ts, c * 7 + r);
+    if (channel === 'normal') return;
     // Where a face ends against the open air, its corner is seen.
     for (const [dc, ex] of [[-1, x], [1, x + ts - 7]] as const) {
       if (p.isWall(c + dc, r)) continue;

@@ -44,7 +44,7 @@ function createSurface(width: number, height: number): CanvasRenderingContext2D 
 
 function drawFloor(ctx: CanvasRenderingContext2D, { world }: LineupStage): void {
   const palette = BIOME_PALETTES[world.room.biomeIndex % BIOME_PALETTES.length];
-  drawBakedRoomArchitecture(ctx, world.room, palette, AESTHETIC_THEMES[world.resolveAesthetic()], 0);
+  drawBakedRoomArchitecture(ctx, world.room, AESTHETIC_THEMES[world.resolveAesthetic()], 0);
 }
 
 /** Paints one cell with its top-left corner at (px, py) device px. */

@@ -246,12 +246,12 @@ export function renderGameplayWorldPass(
     state.factionWorldVisualState = buildFactionWorldVisualState(world);
     state.worldRegionVisualState = null;
     state.subBiomeAmbienceState = stepSubBiomeAmbience(state.subBiomeTracker, world, realDt);
-    drawBakedRoomArchitecture(ctx, world.room, palette, theme, getWorldRubbleVersion(world), state.deferredLightingActive);
+    drawBakedRoomArchitecture(ctx, world.room, theme, getWorldRubbleVersion(world), state.deferredLightingActive);
     drawBiomeAnimatedRoomDetails(ctx, world.room, palette, state.pulseClock);
   }
   drawFloorDecals(ctx, world, state.pulseClock);
   drawBiomeTraps(ctx, world, state.pulseClock);
-  if (!world.runtime.worldRegion) drawArenaFloorProps(ctx, world, palette, state.pulseClock);
+  if (!world.runtime.worldRegion) drawArenaFloorProps(ctx, world, state.pulseClock);
 
   // 2. Run Fantasy & Catalyst area/tether/nova/Peak VFX — strictly BELOW enemy telegraphs & enemy projectiles
   state.activeDeployableLinks = collectDeployableNetworkLinks(world);

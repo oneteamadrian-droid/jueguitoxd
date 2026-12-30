@@ -6,17 +6,17 @@ import { hashUnitFloat } from '../depth/depth25DMetrics';
 import { mixHex } from '../figures/figureColor';
 import { softSpot, traceCells, traceRough } from './groundShapes';
 import { planFloors, type FloorZone } from './roomPlan';
-import { FLAT, INK, fillTile, type Painter, type Rect } from './yardPainter';
+import { FLAT, INK, fillTile, type GroundPainter, type Rect } from './yardPainter';
 
 /** How broken the edge of each floor is. What nature laid has no line around it. */
 const ROUGH: Partial<Record<TileKind, number>> = { mud: 26, ash: 30, frost: 24, furrow: 20, slag: 22, plank: 9, plate: 1, carpet: 0, parquet: 1, marble: 1, pane: 2 };
 const WILD: ReadonlySet<TileKind> = new Set(['mud', 'ash', 'frost', 'furrow', 'slag']);
 
-function fullRect(p: Painter): Rect {
+function fullRect(p: GroundPainter): Rect {
   return [0, 0, p.sector.widthPx, p.sector.heightPx];
 }
 
-function paintZone(p: Painter, zone: FloorZone, seed: number): void {
+function paintZone(p: GroundPainter, zone: FloorZone, seed: number): void {
   const { ctx } = p;
   const rough = ROUGH[zone.kind] ?? 7;
   const trace = (): void => traceRough(ctx, zone.outline, rough, seed);
@@ -59,7 +59,7 @@ function paintZone(p: Painter, zone: FloorZone, seed: number): void {
 }
 
 /** Broad stains and pale patches, so no material repeats across the room. */
-function paintStains(p: Painter): void {
+function paintStains(p: GroundPainter): void {
   const { ctx, sector, seed, look } = p;
   const pale = mixHex(TILE_HEX[look.ground], PROP_HEX.paper, 0.35);
   const count = Math.round((sector.cols * sector.rows) / 15);
@@ -70,7 +70,7 @@ function paintStains(p: Painter): void {
   }
 }
 
-function surfaceCells(p: Painter, code: number): ReadonlySet<number> {
+function surfaceCells(p: GroundPainter, code: number): ReadonlySet<number> {
   const cells = new Set<number>();
   p.sector.terrainSurfaceGrid.forEach((s, i) => {
     if (s === code && !p.isWall(i % p.sector.cols, Math.floor(i / p.sector.cols))) cells.add(i);
@@ -78,8 +78,23 @@ function surfaceCells(p: Painter, code: number): ReadonlySet<number> {
   return cells;
 }
 
+/** Most of the crust is cold already: the fire shows in patches, never as an even net. */
+function coolEmbers(p: GroundPainter, cells: ReadonlySet<number>): void {
+  if (p.channel === 'normal') return;
+  const { ctx, sector, seed } = p;
+  const ts = sector.tileSize;
+  ctx.save();
+  if (p.channel === 'glow') ctx.globalCompositeOperation = 'destination-out';
+  for (const i of cells) {
+    if (hashUnitFloat(seed + 33, i) < 0.3) continue;
+    const r = ts * (0.8 + hashUnitFloat(seed + 34, i) * 0.7);
+    softSpot(ctx, TILE_HEX.slag, ((i % sector.cols) + hashUnitFloat(seed + 35, i)) * ts, (Math.floor(i / sector.cols) + hashUnitFloat(seed + 36, i)) * ts, r, r * 0.8, 0.9);
+  }
+  ctx.restore();
+}
+
 /** Ground that burns: a crust of slag where the map says it does harm. */
-function paintEmbers(p: Painter): void {
+function paintEmbers(p: GroundPainter): void {
   const cells = surfaceCells(p, TERRAIN_SURFACE_CODE.embers);
   if (cells.size === 0) return;
   const { ctx } = p;
@@ -94,11 +109,12 @@ function paintEmbers(p: Painter): void {
   traceCells(ctx, p.sector, cells, p.seed + 31);
   ctx.clip();
   fillTile(p, 'slag', fullRect(p));
+  coolEmbers(p, cells);
   ctx.restore();
 }
 
 /** Shallow water lets the floor show through. */
-function paintWater(p: Painter): void {
+function paintWater(p: GroundPainter): void {
   const cells = surfaceCells(p, TERRAIN_SURFACE_CODE.shallow_water);
   if (cells.size === 0 || p.channel === 'glow') return;
   const { ctx, sector, seed } = p;
@@ -137,7 +153,7 @@ function paintWater(p: Painter): void {
   ctx.globalAlpha = 1;
 }
 
-export function paintGround(p: Painter): void {
+export function paintGround(p: GroundPainter): void {
   fillTile(p, p.look.ground, fullRect(p));
   const zones = p.yard?.zones ?? planFloors(p.sector, p.look);
   zones.forEach((z, i) => paintZone(p, z, p.seed + 70 + i * 3));

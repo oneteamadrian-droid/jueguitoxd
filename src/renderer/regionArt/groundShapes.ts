@@ -24,7 +24,7 @@ export function traceRough(ctx: CanvasRenderingContext2D, outline: readonly numb
 }
 
 /** Uneven shore around a group of cells: one round lump on each cell and one on each joint. */
-export function traceCells(ctx: CanvasRenderingContext2D, sector: WorldSectorIR, cells: ReadonlySet<number>, seed: number, spread = 0): void {
+export function traceCells(ctx: CanvasRenderingContext2D, sector: Pick<WorldSectorIR, 'cols' | 'tileSize'>, cells: ReadonlySet<number>, seed: number, spread = 0): void {
   const { cols, tileSize: ts } = sector;
   ctx.beginPath();
   for (const i of cells) {

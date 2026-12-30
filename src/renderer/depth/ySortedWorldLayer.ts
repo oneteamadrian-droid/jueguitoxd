@@ -26,10 +26,8 @@ import {
 import { drawPet, drawSinglePlayer } from '../layers/actorsLayer';
 import { drawSquadAlly } from '../layers/squadAllyLayer';
 import {
-  getObstaclePropVariant,
   getRoomCornerLightAnchors,
   type CornerLightAnchor,
-  type ObstaclePropVariant,
 } from '../layers/arenaPropsLayer';
 import { drawSingleHazard, drawSinglePickup } from '../layers/combatFieldLayer';
 import { drawNarrativeShrine } from '../layers/doorsAndSecretsLayer';
@@ -43,7 +41,7 @@ import { drawTruceDroppedWeapon, drawTruceShots, truceShotsFootY } from '../laye
 import { getTruceDroppedWeapon } from '../../systems/truceState';
 import { isYharaDrawn } from '../../systems/yharaState';
 import { drawBonusAltar, drawChallengeObelisk, drawGashaponMachine } from '../layers/sanctuaryStationsLayer';
-import { drawMonumentalPillar25D } from './allBiomesMonumental25D';
+import { OBSTACLE_HEIGHT, appendArenaDressing, drawArenaObstacle } from '../layers/arenaObjectsLayer';
 import {
   computeActorFootY,
   computePropFootY,
@@ -57,29 +55,6 @@ import {
 } from './depth25DMetrics';
 import { drawTacticalProp25D } from './tacticalPropsRender25D';
 import { appendStoryFigureYSortItems } from '../layers/storyMarkerLayer';
-
-function extrudeHeightForVariant(variant: ObstaclePropVariant): number {
-  if (variant === 'monolith') return DEPTH_25D.monolithExtrudeH;
-  if (variant === 'pillar') return DEPTH_25D.pillarExtrudeH;
-  return DEPTH_25D.crateExtrudeH;
-}
-
-/**
- * Biome-authentic monumental 2.5D extruded obstacle pillar across all 5 biomes
- * with stepped plinth, sculpted vertical silhouette, specular bevels, and occlusion translucency.
- */
-export function drawExtrudedObstacle25D(
-  ctx: CanvasRenderingContext2D,
-  rect: ObstacleRect,
-  biomeId: BiomeId,
-  variant: ObstaclePropVariant,
-  palette: BiomePalette,
-  _theme: AestheticThemeConfig,
-  occluded: boolean,
-  clock: number,
-): void {
-  drawMonumentalPillar25D(ctx, rect, biomeId, variant, palette, occluded, clock);
-}
 
 function drawCornerFixture25D(
   ctx: CanvasRenderingContext2D,
@@ -173,8 +148,7 @@ export function buildRoomYSortQueue(
   // 1. Extruded interior obstacle structures
   for (let i = 0; i < room.obstacles.length; i++) {
     const rect = room.obstacles[i];
-    const variant = getObstaclePropVariant(rect, room.roomNumber);
-    const extrudeH = extrudeHeightForVariant(variant);
+    const extrudeH = OBSTACLE_HEIGHT;
     const occluded = isAnyPlayerBehindBox(world, rect, extrudeH);
     if (occluded) {
       for (const p of world.players) {
@@ -186,11 +160,13 @@ export function buildRoomYSortQueue(
       subLayer: SORT_SUBLAYER.solid,
       stableId: 1000 + i,
       draw: (ctx) => {
-        drawExtrudedObstacle25D(ctx, rect, room.biomeId, variant, palette, theme, occluded, clock);
+        drawArenaObstacle(ctx, room, rect, i, occluded);
         queueCover(rect, extrudeH);
       },
     });
   }
+
+  if (!world.runtime.worldRegion) appendArenaDressing(queue, room);
 
   // 2. Tactical interactable room props (5 families)
   const props = getWorldTacticalProps(world);

@@ -198,54 +198,7 @@ export function drawBiomeAnimatedRoomDetails(
   const parapetH = Math.max(16, w - 24);
 
   ctx.save();
-  // 1. Live animated north-wall fixture pulses (server LEDs, furnace fire, frost glints, pipe drips, astral runes)
-  for (let mx = w + 74; mx < room.width - w - 74; mx += 148) {
-    if (gate.direction === 'north' && mx > gate.x - 42 && mx < gate.x + gate.width + 42) continue;
-    if (room.wallBlocks.some((wb) => wb.y <= w + 12 && mx > wb.x - 32 && mx < wb.x + wb.w + 32)) continue;
-    const phase = clock * 3.4 + mx * 0.03;
-
-    if (desc.northFixtureKind === 'server_rack') {
-      const blink = Math.sin(phase * 2.2) > 0.15;
-      ctx.fillStyle = blink ? '#38bdf8' : '#f59e0b';
-      ctx.globalAlpha = blink ? 0.85 : 0.45;
-      ctx.fillRect(mx - 15, parapetH + 9, 5, 2.5);
-      ctx.fillStyle = '#22d3ee';
-      ctx.fillRect(mx + 4, parapetH + 16, 7, 2.5);
-    } else if (desc.northFixtureKind === 'furnace_grate') {
-      const heat = 0.28 + 0.24 * Math.sin(phase * 2.8);
-      ctx.globalAlpha = heat;
-      ctx.fillStyle = '#fb923c';
-      ctx.beginPath();
-      ctx.arc(mx, w - 3, 14, Math.PI, 0);
-      ctx.fill();
-    } else if (desc.northFixtureKind === 'frost_arch') {
-      const glint = Math.max(0, Math.sin(phase * 1.4));
-      ctx.globalAlpha = 0.25 + glint * 0.5;
-      ctx.fillStyle = '#e0f2fe';
-      ctx.fillRect(mx - 2, parapetH + 7, 4, 8);
-    } else if (desc.northFixtureKind === 'bio_pipe') {
-      const dropT = (clock * 0.85 + mx * 0.01) % 1;
-      ctx.globalAlpha = 0.72 * (1 - dropT);
-      ctx.fillStyle = '#a3e635';
-      ctx.beginPath();
-      ctx.arc(mx, w - 4 + dropT * 18, 2.4, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (desc.northFixtureKind === 'astral_niche') {
-      ctx.globalAlpha = 0.35 + 0.35 * Math.sin(phase * 1.7);
-      ctx.fillStyle = palette.accent;
-      ctx.beginPath();
-      ctx.arc(mx, parapetH + 12, 3.6, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.globalAlpha = 0.48 + 0.25 * Math.sin(phase * 2.5);
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath();
-      ctx.arc(mx, parapetH + 10, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  // 2. Periodic localized floor micro-events (steam hiss, frost mist wisps, lava glow pulse, void ripple)
+  // Periodic localized floor micro-events (steam hiss, frost mist wisps, lava glow pulse, void ripple)
   for (let i = 0; i < 3; i++) {
     const px = w + 120 + hashUnitFloat(seed, 200 + i) * (innerW - 240);
     const py = w + 110 + hashUnitFloat(seed, 210 + i) * (innerH - 220);
