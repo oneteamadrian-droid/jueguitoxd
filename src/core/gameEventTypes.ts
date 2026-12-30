@@ -84,6 +84,10 @@ export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   sovereignRoutineBroken: { bossId: number; reason: 'weapon_switch' | 'angle_break' | 'dash_break'; shatterSec: number; x: number; y: number };
   sovereignBlankPlate: { bossId: number; echoLine: string; x: number; y: number };
   sovereignDefeated: { bossId: number; maraLine: string; emptyRoomTableAndTwoChairs: true };
+  act4StoryBeat: { beat: string; lineCount: number; factId?: string };
+  adaVoiceLine: { speaker: 'ada' | 'kael' | 'anhel'; breath: 'R' | 'S'; text: string; phase: 1 | 2 | 3 | 'kael_breath' | 'ending' | 'last_order'; pauseSec?: number };
+  adaPhase3Silence: { active: boolean; bossId: number; source: 'phase3_enter' | 'ending_complete' | 'ada_finished' };
+  adaKaelOpenMicBreath: { bossId: number; cycle: number; durationSec: number };
   riftRoomEntered: { roomNumber: number };
   playerDashed: { x: number; y: number; dirX: number; dirY: number };
   playerDamaged: { amount: number; remainingHp: number; slot?: number };

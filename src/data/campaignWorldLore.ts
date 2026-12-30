@@ -184,6 +184,7 @@ export const CAMPAIGN_CROSSROADS: readonly CampaignCrossroadsDef[] = [
   {
     id: 'crossroads_act_4',
     actId: 'act_4_ashes',
+    retired: true,
     title: 'Pacto del Territorio de las Cenizas',
     prompt: 'Las facciones se desangran en el páramo. ¿Fuerzas una tregua armada o saqueas el convoy de ceniza para el asalto final?',
     options: [

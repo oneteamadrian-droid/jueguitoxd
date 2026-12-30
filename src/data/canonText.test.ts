@@ -24,6 +24,7 @@ import { ACT1_MONTES_SPOKEN_LINES, CENTINELA_SPOKEN_LINES } from './act1Centinel
 import { AMARRA_SCENES_ALL_TEXTS, AMARRA_SCENES_SPOKEN_LINES } from './amarraScenes';
 import { ACT2_SCENES_ALL_TEXTS, ACT2_SCENES_SPOKEN_LINES, OLMEDO_BOSS_SPOKEN_LINES } from './act2Scenes';
 import { ACT3_SCENES_ALL_TEXTS, ACT3_SCENES_SPOKEN_LINES, SOVEREIGN_BOSS_SPOKEN_LINES } from './act3Scenes';
+import { ACT4_SCENES_ALL_TEXTS, ACT4_SCENES_SPOKEN_LINES, ADA_BOSS_SPOKEN_LINES } from './act4Scenes';
 import { CAMPAIGN_ROUTE_TEXTS } from '../core/narrative/campaignRoutes';
 
 type Line = readonly [where: string, text: string];
@@ -41,6 +42,7 @@ const bossTaunts: Line[] = [
   ...ACT1_MONTES_SPOKEN_LINES.map((line, i): Line => [`montes_ending.${i}`, line]),
   ...OLMEDO_BOSS_SPOKEN_LINES.map((line, i): Line => [`olmedo_narrative.${i}`, line]),
   ...SOVEREIGN_BOSS_SPOKEN_LINES.map((line, i): Line => [`sovereign_narrative.${i}`, line]),
+  ...ADA_BOSS_SPOKEN_LINES.map((line, i): Line => [`ada_narrative.${i}`, line]),
 ];
 const spoken: Line[] = [
   ...RADIO_COMMS.map((c): Line => [c.id, c.text]),
@@ -49,6 +51,7 @@ const spoken: Line[] = [
   ...AMARRA_SCENES_SPOKEN_LINES.map((line, i): Line => [`amarra_scenes.${i}`, line]),
   ...ACT2_SCENES_SPOKEN_LINES.map((line, i): Line => [`act2_scenes.${i}`, line]),
   ...ACT3_SCENES_SPOKEN_LINES.map((line, i): Line => [`act3_scenes.${i}`, line]),
+  ...ACT4_SCENES_SPOKEN_LINES.map((line, i): Line => [`act4_scenes.${i}`, line]),
   ...CAMPAIGN_ROUTE_TEXTS.map((line, i): Line => [`campaign_routes.${i}`, line]),
   ...bossTaunts,
   ...ANUDADO_CALLOUTS.map((line, i): Line => [`anudado.${i}`, line]),
@@ -63,6 +66,7 @@ const allText: Line[] = [
   ...strings('amarra_scenes_all', AMARRA_SCENES_ALL_TEXTS),
   ...strings('act2_scenes_all', ACT2_SCENES_ALL_TEXTS),
   ...strings('act3_scenes_all', ACT3_SCENES_ALL_TEXTS),
+  ...strings('act4_scenes_all', ACT4_SCENES_ALL_TEXTS),
   ...strings('scenes', [MARAS_TABLE_OPENING_SCENE, POST_DEATH_WAKEUP_SCENE, ACT1_ROLL_CALL_SCENE]),
   ...strings('acts', CAMPAIGN_ACTS),
   ...strings('oaths', CAMPAIGN_CROSSROADS),

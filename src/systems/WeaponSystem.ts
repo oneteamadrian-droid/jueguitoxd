@@ -24,6 +24,7 @@ import { trackRecognizeInput } from './echoWavering';
 import { trackCentinelaReliefInput } from './act1MontesSystem';
 import { trackOlmedoRecognizeInput } from './enemyAI/bosses/olmedoNarrativeAI';
 import { trackSovereignRecognizeAttempt } from './enemyAI/bosses/sovereignNarrativeAI';
+import { trackAdaRecognizeInput } from './enemyAI/bosses/adaNarrativeAI';
 import { stepMedkitChannel } from './medkitSystem';
 import { consumeEmpoweredRound, tickActiveReload, triggerActiveReloadPress } from './activeReload';
 import { tickPlayerAmmo } from './ammo';
@@ -64,7 +65,8 @@ export function updateWeaponSystem(
     trackRecognizeInput(world, player, Boolean(snap.interactHeld)) ||
     trackCentinelaReliefInput(world, player, Boolean(snap.interactHeld)) ||
     trackOlmedoRecognizeInput(world, player, Boolean(snap.interactHeld)) ||
-    trackSovereignRecognizeAttempt(world, player, Boolean(snap.interactHeld));
+    trackSovereignRecognizeAttempt(world, player, Boolean(snap.interactHeld)) ||
+    trackAdaRecognizeInput(world, player, Boolean(snap.interactHeld));
   const heavyCut = stepHeavyCorpseCutHold(world, player, Boolean(snap.interactHeld || snap.secondaryHeld), dt);
   const wantsFire = input.consumeFlickBuffer() || snap.primaryHeld;
   const abilityPressed = input.consumeAbilityBuffer();

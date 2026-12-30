@@ -32,6 +32,7 @@ import { isEchoWavering, isEchoWaverShielded } from '../../systems/echoWavering'
 import { isCentinelaThresholdGraceActive } from '../../systems/act1MontesSystem';
 import { isOlmedoThresholdGraceActive } from '../../systems/enemyAI/bosses/olmedoNarrativeAI';
 import { trySovereignRoutineBlock } from '../../systems/enemyAI/bosses/sovereignNarrativeAI';
+import { isAdaThresholdGraceActive } from '../../systems/enemyAI/bosses/adaNarrativeAI';
 import { absorbTruceHit } from '../../systems/truceState';
 import { cancelMedkitChannel } from '../../systems/medkitSystem';
 import { interruptSquadCover } from '../../systems/squadAllyWounds';
@@ -209,6 +210,7 @@ export function damageEnemy(
   if (isEchoWaverShielded(enemy)) return { killed: false, isReflexCrit: false, finalDamage: 0 };
   if (isCentinelaThresholdGraceActive(world, enemy)) return { killed: false, isReflexCrit: false, finalDamage: 0 };
   if (isOlmedoThresholdGraceActive(world, enemy)) return { killed: false, isReflexCrit: false, finalDamage: 0 };
+  if (isAdaThresholdGraceActive(world, enemy)) return { killed: false, isReflexCrit: false, finalDamage: 0 };
   if (absorbTruceHit(world, enemy)) return { killed: false, isReflexCrit: false, finalDamage: 0 };
   if (enemy.isBoss && enemy.phaseTransitionTimer > 0) {
     onBlockedByBossTransition(world, enemy);

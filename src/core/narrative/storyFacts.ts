@@ -55,6 +55,16 @@ export const STORY_FACT_IDS = [
   'act3.nera.delivered',
   'act3.nera.rested',
   'act3.nera.severed',
+  'act4.echo.believed',
+  'act4.echo.ignored',
+  'act4.leal.spared',
+  'act4.kael.confessed',
+  'act4.kael.unheard',
+  'act4.watch.relieved',
+  'act4.watch.enlisted',
+  'act4.watch.deceived',
+  'act4.ada.rested',
+  'act4.ada.finished',
 ] as const;
 export type StoryFactId = (typeof STORY_FACT_IDS)[number];
 
@@ -70,6 +80,9 @@ const EXCLUSIVE_FACT_GROUPS: readonly (readonly StoryFactId[])[] = [
   ['act2.olmedo.rested', 'act2.olmedo.finished'],
   ['act3.nera.delivered', 'act3.nera.rested', 'act3.nera.severed'],
   ['act3.seren.told', 'act3.seren.shielded'],
+  ['act4.echo.believed', 'act4.echo.ignored'],
+  ['act4.watch.relieved', 'act4.watch.enlisted', 'act4.watch.deceived'],
+  ['act4.ada.rested', 'act4.ada.finished'],
 ];
 
 type FactLedger = Pick<NarrativeMemory, 'facts'>;
