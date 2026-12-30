@@ -1,7 +1,7 @@
 /** What each trade leaves in the room (`systems/skills/tradeTools.ts`): objects of sheet iron, brass and canvas. */
 import { FIGURE_HEX, PROP_GLOW_HEX, PROP_HEX, TRADE_HEX } from '../../../data/visualPalette';
 import { material } from '../figureKit';
-import { BRASS, IRON, IRON_DARK, INK, PAPER, RUST, prop, sandbags, slab } from './propKit';
+import { BRASS, IRON, IRON_DARK, INK, lighter, PAPER, RUST, prop, sandbags, slab } from './propKit';
 
 export const PARAPET_TURNS = 8;
 const SHEET_H = 27;
@@ -22,7 +22,8 @@ export interface ParapetLook {
 
 const PAINT = material(TRADE_HEX.iron_vanguard, 'rust', 0.9);
 const PENNANT = material(TRADE_HEX.sigil_acolyte, 'cloth', 0.9);
-const JAW = material(FIGURE_HEX.nameMetal, 'metal', 1);
+const JAW = lighter(material(FIGURE_HEX.nameMetal, 'metal', 1), 0.3);
+const STICK = material(FIGURE_HEX.reyesPencil, 'cloth', 0.9);
 
 /** Three sheets of corrugated iron nailed to stakes, with the bags that hold them. */
 export const TOOL_PARAPET = tool<ParapetLook>('tool_parapet', 34, [], (pen, _m, { turn, worn }) => {
@@ -90,11 +91,16 @@ export const TOOL_SNARE = tool<{ readonly armed: boolean }>('tool_snare', 14, []
 
 export const CHARGE_HOURS = 12;
 
-/** Brass drum with a dial, and the wires that nobody should touch. `hour` is how much is gone. */
+/** Four sticks of dynamite taped to a brass dial, and the wires that nobody should touch. `hour` is how much is gone. */
 export const TOOL_CHARGE = tool<{ readonly hour: number }>('tool_charge', 26, [], (pen, _m, { hour }) => {
   for (const x of [-9, 9]) pen.limb(IRON_DARK, [x * 0.8, -4, x * 1.3, 3], 3, 2.4);
   pen.wire(FIGURE_HEX.bloodOld, 1.5, [-8, -18, -3, -28, 7, -18]);
   pen.wire(PROP_HEX.copper, 1.5, [-4, -20, 4, -29, 10, -14]);
+  for (const x of [-17, -11.4, 5.8, 11.4]) {
+    pen.shape(STICK, [x, -20, x + 5.6, -20, x + 5.6, 2, x, 2], { round: 1.4 });
+    pen.dot(INK, x + 2.8, -20, 1.2);
+  }
+  for (const y of [-15, -2]) pen.strap(FIGURE_HEX.bandage, 2.6, [-17, y, 17, y]);
   pen.oval(BRASS, 0, -11, 12.6, 12.6);
   pen.dot(INK, 0, -11, 9.4);
   pen.dot(FIGURE_HEX.bandage, 0, -11, 8.4);

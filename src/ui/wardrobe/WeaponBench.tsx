@@ -52,7 +52,7 @@ export const WeaponBench: React.FC<WeaponBenchProps> = ({ appearance, weapon, on
     <div data-testid="weapon-bench" className="flex flex-col gap-3">
       <div className="bg-[#0b0c10] border border-[#2c303a] flex items-center gap-2 p-2">
         <button type="button" aria-label="Arma anterior" onClick={() => turn(-1)} className="y2k-btn-ghost min-h-[44px] min-w-[44px] cursor-pointer">◀</button>
-        <div className="flex-1 min-w-0 text-center">
+        <div className="flex-1 min-w-0 text-center [@media(max-height:500px)]:[&_canvas]:!w-[150px]">
           <WeaponPicture weapon={shown} mounts={kit} width={264} />
           <div className="text-sm font-bold text-[#e5dfd2]">{WEAPON_META_MAP[shown].name}</div>
         </div>

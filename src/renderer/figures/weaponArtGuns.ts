@@ -7,8 +7,8 @@ import { block, BORE, GLOW, grip, ring, row, stock, STUFF as S, tube } from './w
 /** Where the parts of the bench are fitted: end of the barrel, under it, magazine and flat of the stock. */
 export interface WeaponArt {
   readonly muzzle: readonly [number, number];
-  /** Rear mouth of a launcher. */
-  readonly vent?: readonly [number, number];
+  /** Where a sleeve goes around the tube of a launcher, along its length. */
+  readonly sleeve?: number;
   readonly under: readonly [number, number];
   readonly magazine: readonly [number, number];
   readonly butt: readonly [number, number];
@@ -327,7 +327,7 @@ export const GUN_ART = {
   shotgun: art(trenchShotgun, [35, 0], [30, 5.4], [12, 5]),
   sniper: art(railRifle, [45, 0], [32, 4], [11, 4], [-7, 2.6]),
   plasma: art(weldingArc, [36, 0], [18, 5], [9, 4], [3, -2.4]),
-  rocket: { ...art(slagLauncher, [27, 3.4], [22, 5.6], [15, 5], [-1, -3]), vent: [-9, 0] },
+  rocket: { ...art(slagLauncher, [28, 3.4], [15, 5.6], [15, 5], [-1, -3]), sleeve: 19 },
   stinger: art(boneHarpoon, [40, 0], [21, 5], [14, 6]),
   sawblade: art(sawThrower, [38, 0], [16, 3], [8, 5], [5, 2.8]),
   flamethrower: art(slagTongue, [38, -1], [27, 5], [10, 9], [5, -2.2]),
@@ -336,7 +336,7 @@ export const GUN_ART = {
   chakram: art(returnWheel, [38, 0], [14, 3], [8, 3], [8, -1.4]),
   tesla_staff: art(pylonStaff, [41, 0], [15, 2], [11, 2], [-6, 0]),
   beam_laser: art(purgeLamp, [36, 0], [18, 5], [12, 4], [6, 2]),
-  railgun: art(girderCannon, [48, 0], [36, 8], [6, 6], [3, 0]),
+  railgun: art(girderCannon, [48, 0], [36, 8], [21, 8], [3, 0]),
   singularity: art(pullBell, [36, 0], [16, 6], [7, 4], [4, -2]),
   turret_pod: art(foldedSentry, [34, -0.4], [22, 5], [14, 6], [8, -4]),
   blood_siphon: art(bloodSyringe, [43, 0.4], [25, 5], [14, 5], [4.6, 0]),

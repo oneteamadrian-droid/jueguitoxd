@@ -174,8 +174,8 @@ export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({ appear
   const pieces = (part: KitPartKey): React.ReactNode => <PieceGrid part={part} appearance={appearance} classId={classId} onWear={wear} />;
 
   return (
-    <div data-testid="character-customizer-modal" className="fixed inset-0 z-40 select-none bg-[#060609]/95 flex items-center justify-center p-2 sm:p-4" role="dialog" aria-modal="true" aria-label="Vestir a Tres">
-      <div className="y2k-frame w-full max-w-6xl h-full max-h-[860px] border-[#5a5f6b] p-3 sm:p-5 flex flex-col gap-3 min-h-0">
+    <div data-testid="character-customizer-modal" className="fixed inset-0 z-40 select-none bg-[#060609]/95 flex items-center justify-center p-2 sm:p-4 [@media(max-height:500px)]:!p-0" role="dialog" aria-modal="true" aria-label="Vestir a Tres">
+      <div className="y2k-frame w-full max-w-6xl h-full max-h-[860px] border-[#5a5f6b] p-3 sm:p-5 [@media(max-height:500px)]:!p-2 flex flex-col gap-3 [@media(max-height:500px)]:!gap-1.5 min-h-0">
         <div className="flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <h2 className="m-0 font-display font-bold text-xl sm:text-2xl text-[#e5dfd2]">Vestir a Tres</h2>
@@ -233,7 +233,7 @@ export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({ appear
                 </button>
               ))}
             </div>
-            <div key={tab} className="flex-1 min-h-0 overflow-y-auto safe-overlay-scroll pr-1">
+            <div key={tab} className="flex-1 min-h-0 overflow-y-auto safe-overlay-scroll pr-1 pb-6 [mask-image:linear-gradient(#000_calc(100%-24px),transparent)]">
               {tab === 'outfits' && <OutfitWall appearance={appearance} classId={classId} weapon={weapon} onChange={onChange} />}
               {tab === 'bench' && <WeaponBench appearance={appearance} weapon={weapon} onWear={wear} />}
               {tab === 'paint' && (

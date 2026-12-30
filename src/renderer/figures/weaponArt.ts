@@ -76,8 +76,18 @@ function paintMuzzle(pen: Pen, part: HeroKit['muzzle'], [x, y]: readonly [number
 }
 
 /** Plates riveted on, one more with each level. The last one is brass and carries the stamp of the Forge. */
-function paintForge(pen: Pen, level: number, art: WeaponArt): void {
+function paintForge(pen: Pen, level: number, art: WeaponArt, handle: boolean): void {
   const [x, y] = art.under;
+  if (handle) {
+    // A handle takes bands and wire, not plates.
+    if (level >= 1) ring(pen, S.brass, x - 5, y - 3, 3.6, 2.6);
+    if (level >= 2) ring(pen, S.pale, x - 9.4, y - 3, 3.6, 2.2);
+    if (level >= 3) {
+      ring(pen, S.brass, x - 13.6, y - 3, 3.8, 2.8);
+      pen.wire(FIGURE_HEX.brass, 1, [x - 12, y - 6, x - 9.4, y, x - 7, y - 6]);
+    }
+    return;
+  }
   if (level >= 1) {
     ring(pen, S.brass, x - 5, y - 4, 4.4, 2.8);
     pen.dot(FIGURE_HEX.ink, x - 3.6, y - 4, 0.8);
@@ -113,11 +123,14 @@ export function paintWeapon(pen: Pen, weaponId: WeaponId, state: WeaponState = {
   }
   art.paint(pen, turn);
   if (mounts) {
-    // A launcher vents at the back: the blade goes in front, and what tames the shot goes behind.
-    if (art.vent && mounts.muzzle !== 'bayonet') pen.at(art.vent[0], art.vent[1], Math.PI, () => paintMuzzle(pen, mounts.muzzle, [0, 0]));
+    // A launcher carries its round in the mouth: what tames the shot is a sleeve around the tube.
+    if (art.sleeve !== undefined && mounts.muzzle !== 'bayonet') pen.at(art.sleeve, 0, 0, () => {
+      pen.ctx.scale(0.8, 1.7);
+      paintMuzzle(pen, mounts.muzzle, [0, 0]);
+    });
     else paintMuzzle(pen, mounts.muzzle, art.muzzle);
   }
-  paintForge(pen, state.forge ?? 0, art);
+  paintForge(pen, state.forge ?? 0, art, weaponId in MELEE_ART);
   paintNotches(pen, state.notches ?? 0, art.butt);
 }
 

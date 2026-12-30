@@ -38,6 +38,8 @@ export interface HeroStuff {
   readonly mark: string;
 }
 
+const STICK = material(FIGURE_HEX.reyesPencil, 'cloth', 0.9);
+
 /** L* range of the big plates: the picked colour stays itself, and the hero stays lighter than the Noise. */
 const PLATE_MIN_L = 54;
 const PLATE_MAX_L = 66;
@@ -218,8 +220,10 @@ export function heroTradeBack(pen: Pen, m: Motion, k: HeroStuff, { classId }: He
     pen.strap(FIGURE_HEX.leather, 2.4, [-20.6, -13.4, -5, -14.6]);
     pen.flat(k.crest, [-16, -10, -13, -10, -13, -7, -10, -7, -10, -4, -13, -4, -13, -1, -16, -1, -16, -4, -19, -4, -19, -7, -16, -7]);
   } else {
-    // Timed charge: brass drum, dial and two wires.
+    // Timed charge: sticks of dynamite, brass dial and two wires.
     pen.at(-4, -8, 0, () => {
+      for (const x of [-22, -16.6, -4.8]) pen.shape(STICK, [x, -9, x + 5, -9, x + 5, 10, x, 10], { round: 1.2 });
+      pen.strap(FIGURE_HEX.bandage, 2.4, [-22, 7, 0, 7]);
       pen.wire(FIGURE_HEX.bloodOld, 1.3, [-10, -12, -5, -19, 1, -12]);
       pen.wire(FIGURE_HEX.brass, 1.3, [-14, -11, -11, -18, -4, -13]);
       pen.oval(STUFF.brass, -11, -3, 9.4, 9.4);

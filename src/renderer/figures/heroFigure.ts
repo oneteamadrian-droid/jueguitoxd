@@ -13,7 +13,7 @@ import { heroBelt, heroChest, heroLeg, heroScarf, heroShoulder, heroSkirt } from
 import { heroEmblem, heroMark, heroStuff, heroTradeBack, type HeroLook, type HeroStuff } from './heroGear';
 import { heroHead } from './heroHeads';
 
-const HERO_PEN: PenStyle = { rim: FIGURE_HEX.heroRim, ink: FIGURE_HEX.ink, rimWidth: 1.9, rimShade: 0.2 };
+const HERO_PEN: PenStyle = { rim: FIGURE_HEX.heroRim, ink: FIGURE_HEX.ink, rimWidth: 2.2, rimShade: 0.2 };
 const HERO_HEIGHT = 64;
 /** Pivot of the weapon over the feet: at the waist, close to where the shots are born. */
 export const HERO_GRIP_Y = -21;
@@ -57,7 +57,7 @@ function standing(pen: Pen, m: Motion, look: HeroLook, back: boolean, k: HeroStu
   pen.at(0, down, 0, () => pen.at(0, -16, m.lean * 0.7, () => pen.at(0, 16, 0, () => {
     // Larger than the torso on purpose: what hangs from the back has to change the outline.
     const gear = (): void => {
-      pen.at(back ? 0 : -9, HERO_SHOULDER_Y - 5, 0, () => {
+      pen.at(back ? 0 : -9, HERO_SHOULDER_Y + (back ? 3 : -5), 0, () => {
         pen.ctx.scale(1.3, 1.3);
         heroBack(pen, m, k, look.dashing, back);
       });
