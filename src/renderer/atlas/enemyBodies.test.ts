@@ -200,7 +200,7 @@ test('iron_warden, sigil_oracle, and crucible_architect resolve to painted figur
   }
   assert.equal(phaseKeys.size, 3);
 
-  const unpaintedBosses: readonly BossArchetypeId[] = ['necrotic_hive', 'voltaic_judge', 'abyss_architect'];
+  const unpaintedBosses: readonly BossArchetypeId[] = ['abyss_architect', 'mithrix_colossus'];
   for (const bossArchetype of unpaintedBosses) {
     assert.equal(hasPaintedBossFigure(bossArchetype), false);
     const boss = makeEnemy('boss', { isBoss: true, bossArchetype });
