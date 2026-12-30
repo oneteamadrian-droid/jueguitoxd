@@ -10,6 +10,7 @@ import {
   spawnBossOrb,
   type BossAttackHandler,
 } from './bossPatternShared';
+import { onVossPatternRelease } from './vossNarrativeAI';
 
 export type AbyssArchitectAttack = Extract<BossAttackKind, `architect_${string}`>;
 
@@ -44,7 +45,7 @@ function makeSpiralHandler(isFinale: boolean): BossAttackHandler {
       boss.bossTelegraphKind = 'ring';
       boss.telegraphDuration = 0.56;
     },
-    release({ world, boss, cfg }) {
+    release({ world, boss, player, cfg }) {
       boss.attackState = 'active';
       boss.attackTimer = isFinale ? 0.56 : 0.52;
       boss.bossSubStep = 1;
@@ -56,6 +57,7 @@ function makeSpiralHandler(isFinale: boolean): BossAttackHandler {
         world.roomElapsedTime * (isFinale ? 1.3 : 1.1),
         isFinale ? 295 : 285,
       );
+      onVossPatternRelease(world, boss, player, cfg);
       world.bus.emit('enemyAttack', { enemyId: boss.id, archetype: 'boss', x: boss.x, y: boss.y, variant: 'spiral' });
     },
     updateActive({ world, boss, cfg }) {
@@ -101,6 +103,7 @@ export const abyssArchitectPatterns = createBossPatternModule<AbyssArchitectAtta
           cfg.accentColor,
         );
       }
+      onVossPatternRelease(world, boss, player, cfg);
       world.bus.emit('enemyAttack', {
         enemyId: boss.id,
         archetype: 'boss',
@@ -149,6 +152,7 @@ export const abyssArchitectPatterns = createBossPatternModule<AbyssArchitectAtta
           cfg.accentColor,
         );
       }
+      onVossPatternRelease(world, boss, player, cfg);
       world.bus.emit('enemyAttack', { enemyId: boss.id, archetype: 'boss', x: boss.x, y: boss.y, variant: 'collapse' });
       boss.attackState = 'recovery';
       boss.attackTimer = 0.62;
@@ -159,7 +163,7 @@ export const abyssArchitectPatterns = createBossPatternModule<AbyssArchitectAtta
       boss.bossTelegraphKind = 'summon';
       boss.telegraphDuration = 0.62;
     },
-    release({ world, boss, cfg }) {
+    release({ world, boss, player, cfg }) {
       const s1 = spawnBossAddCapped(world, 'sniper', boss.x - 125, boss.y, 0.58);
       const s2 = spawnBossAddCapped(world, 'feinter', boss.x + 125, boss.y, 0.58);
       const spokes = s1 || s2 ? 8 : 12;
@@ -177,6 +181,7 @@ export const abyssArchitectPatterns = createBossPatternModule<AbyssArchitectAtta
         );
       }
       world.spawnShockwave(boss.x, boss.y, 150, cfg.sigilColor, 0.36);
+      onVossPatternRelease(world, boss, player, cfg);
       world.bus.emit('enemyAttack', { enemyId: boss.id, archetype: 'boss', x: boss.x, y: boss.y, variant: 'summon' });
       boss.attackState = 'recovery';
       boss.attackTimer = 0.62;
@@ -214,6 +219,7 @@ export const abyssArchitectPatterns = createBossPatternModule<AbyssArchitectAtta
           cfg.sigilColor,
         );
       }
+      onVossPatternRelease(world, boss, player, cfg);
       world.bus.emit('enemyAttack', { enemyId: boss.id, archetype: 'boss', x: boss.x, y: boss.y, variant: 'slam' });
       boss.attackState = 'recovery';
       boss.attackTimer = 0.38;
@@ -224,7 +230,7 @@ export const abyssArchitectPatterns = createBossPatternModule<AbyssArchitectAtta
       boss.bossTelegraphKind = 'finale';
       boss.telegraphDuration = 0.52;
     },
-    release({ world, boss, cfg }) {
+    release({ world, boss, player, cfg }) {
       // Compás 3: Total Sigil Discharge followed by a clear Punish Window
       const len = 800;
       for (let i = 0; i < 4; i++) {
@@ -249,6 +255,7 @@ export const abyssArchitectPatterns = createBossPatternModule<AbyssArchitectAtta
       boss.feintTimestampMs = world.roomElapsedTime * 1000;
       boss.squashX = FEEL.squash.enemyFire.x;
       boss.squashY = FEEL.squash.enemyFire.y;
+      onVossPatternRelease(world, boss, player, cfg);
       world.bus.emit('enemyAttack', { enemyId: boss.id, archetype: 'boss', x: boss.x, y: boss.y, variant: 'finale' });
       boss.attackState = 'recovery';
       boss.attackTimer = 1.15;

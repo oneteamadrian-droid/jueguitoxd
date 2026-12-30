@@ -48,6 +48,7 @@ import type { CentinelaNarrativeState } from '../../systems/enemyAI/bosses/centi
 import type { Act2StoryRuntimeState, OlmedoNarrativeState } from '../../data/act2Scenes';
 import type { Act3StoryRuntimeState, SovereignNarrativeState } from '../../data/act3Scenes';
 import type { Act4StoryRuntimeState, AdaNarrativeState } from '../../data/act4Scenes';
+import type { Act5StoryRuntimeState, VossNarrativeState } from '../../data/act5Scenes';
 
 export interface WorldPropRuntime {
   props: TacticalPropEntity[];
@@ -140,6 +141,10 @@ export interface RunStateStore {
   act4Story: Act4StoryRuntimeState | null;
   /** Reactive 3-phase Ada Rivas (Serafín de Ceniza) narrative combat, Phase 3 silence & defeat threshold state. */
   adaNarrative: AdaNarrativeState | null;
+  /** Act 5 El Trono del Fin story progression state (Antesala, Ishune, Orrem Dal, Marga, Tape, La Mesa, First Echo turn). */
+  act5Story: Act5StoryRuntimeState | null;
+  /** Reactive 3-phase Ilyan Voss (Arquitecto del Abismo) narrative combat, Phase 2 seated chairs & Phase 3 tape stagger state. */
+  vossNarrative: VossNarrativeState | null;
   /** Act 1 solo story rooms (`storyRoomSystem.ts`). Null outside Act 1 solo and in pre-PR saves. */
   storyRooms: StoryRoomsRunState | null;
   /** The truce of Stage 1-1. Null in co-op, in incursions, once decided and in runs saved before it existed. */
@@ -242,6 +247,8 @@ export function createRunStateStore(): RunStateStore {
     sovereignNarrative: null,
     act4Story: null,
     adaNarrative: null,
+    act5Story: null,
+    vossNarrative: null,
     storyRooms: null,
     truce: null,
     reyes: null,
@@ -298,6 +305,8 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.sovereignNarrative = null;
   store.act4Story = null;
   store.adaNarrative = null;
+  store.act5Story = null;
+  store.vossNarrative = null;
   store.storyRooms = null;
   store.truce = null;
   store.reyes = null;

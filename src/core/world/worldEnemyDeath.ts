@@ -20,6 +20,7 @@ import { cleanupCentinelaArenaWalls } from '../../systems/enemyAI/bosses/centine
 import { tryHoldOlmedoDefeatThreshold } from '../../systems/enemyAI/bosses/olmedoNarrativeAI';
 import { onSovereignDefeated } from '../../systems/enemyAI/bosses/sovereignNarrativeAI';
 import { tryHoldAdaDefeatThreshold } from '../../systems/enemyAI/bosses/adaNarrativeAI';
+import { onVossDefeatedStartEchoTurn } from '../../systems/enemyAI/bosses/vossNarrativeAI';
 import { onArenaBossDefeated } from '../../systems/enemyAI/arenaBossAI';
 import { onRiftPressureEnemyKilled } from '../../systems/riftPressureRuntime';
 import { onCrucibleEnemyKilled } from '../../systems/crucibleRuntime';
@@ -53,6 +54,9 @@ export function finalizeEnemyDeath(
   }
   if (enemy.isBoss && enemy.bossArchetype === 'glass_sovereign') {
     onSovereignDefeated(world, enemy);
+  }
+  if (enemy.isBoss && enemy.bossArchetype === 'abyss_architect') {
+    onVossDefeatedStartEchoTurn(world, enemy);
   }
   const echoNameId = getEchoNameId(enemy);
   enemy.hp = 0;
