@@ -103,6 +103,7 @@ function shieldedEyes(e: EnemyEntity, lamp: Vec2): YSortableItem {
     subLayer: SORT_SUBLAYER.prop,
     stableId: 80500 + e.id,
     draw: (ctx) => {
+      ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       for (const [color, width] of [[FIGURE_HEX.ink, 9], [restingFill(e), 5.6]] as const) {
@@ -114,6 +115,7 @@ function shieldedEyes(e: EnemyEntity, lamp: Vec2): YSortableItem {
         ctx.lineTo(e.x - side * 3, top + 7);
         ctx.stroke();
       }
+      ctx.restore();
     },
   };
 }
