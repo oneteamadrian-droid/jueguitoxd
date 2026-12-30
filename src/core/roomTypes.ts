@@ -263,6 +263,8 @@ export interface RoomLayout {
   routeNodeId?: string;
   encounterSynergyName?: string;
   lightKind?: RoomLightKind;
+  /** Booked as a duel by the climax plan of the act. */
+  isDuel?: boolean;
   lampPanel?: LampPanelState | null;
   droppedShield?: DroppedShield;
   exitGate: ExitGate;

@@ -93,6 +93,13 @@ Los cinco actos y los cinco finales se conservan. Entre ellos entran tres interl
 
 Cada acto combina al menos cuatro de estos clímax: jefe, asedio, huida, acecho, duelo con un vivo, rescate, decisión con testigos o sala sin enemigos. Nunca se repite el mismo dos veces seguidas.
 
+La semilla de la salida reparte los clímax (`src/data/roomClimax.ts`, `climaxPlan.ts`) y morir no los cambia. El Acto 1 es la excepción: allí ya los pone el frente, y la semilla solo elige su jefe perdido. Reglas de cada uno:
+
+- **Asedio:** entran por las puertas en cuatro oleadas, y acaba cuando no queda nadie por entrar.
+- **Huida:** solo se cierra la puerta por la que entraste. Salir por otra cuenta como haber pasado; quedarse y matarlos a todos, también.
+- **Rescate:** alguien se desangra mientras disparan. Se le puede vendar en pleno combate.
+- **Sala sin enemigos:** la puerta se cierra, algo cruza por detrás del muro y se vuelve a abrir. No sale nadie.
+
 ### Los jefes vuelven a su sitio
 
 El código tiene quince jefes. En los combates de las salas conectadas salen cinco; los otros diez no, y alguno solo en las incursiones. En el Acto 5, el Campanero Hueco y Marga Soler son un enemigo común con escudo y otro nombre.
@@ -105,7 +112,9 @@ El código tiene quince jefes. En los combates de las salas conectadas salen cin
 | 4 | Serafín de Ceniza | Matriarca del Llanto · Juez Voltaico | Refinería · Tribunal |
 | 5 | Arquitecto del Abismo | Campanero Hueco, con su cuerpo de verdad · Marga Soler, con cuerpo propio nuevo | Atrio · Umbral |
 
-No salen todos en cada partida: en cada acto la ruta y la semilla eligen uno o dos. Quien no apareció deja rastro.
+No salen todos en cada partida: en cada acto la ruta y la semilla eligen uno o dos. Quien no apareció deja rastro. Un jefe de mitad de acto dura menos que el final, no cierra el acto y al caer dice quién era. Marga Soler pelea con una pica y una silla a la espalda, sin proyectiles ni rayos.
+
+La guardia de cualquier enemigo son planchas de acero de pie alrededor de sus pies, que caen de una en una. Nunca una burbuja: el cuerpo se ve siempre.
 
 ### Los enemigos vuelven a su acto
 

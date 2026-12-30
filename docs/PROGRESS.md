@@ -21,7 +21,12 @@
   - **Los actos 2 a 5 tienen Levantados.** Antes casi no salían, porque la regla miraba el número de sala y en las salas conectadas siempre es 1. Los cuerpos que laten juntos se levantan juntos (`corpseRising.ts`); cortarlos a tiempo lo evita.
   - Las salas se pintan según su fase (`infectedGround.ts`, `infectionPlan.ts`, `infectedProps.ts`), sin colisión y lejos de puertas, palancas y lámparas.
   - Amarra (`hubVisitor.ts`): cama seis que late, pasillo clavado y, tras el Acto 4, alguien vuelve a su cama una sola vez. Escribe `amarra.visitor.*`. El aviso de la enfermería estaba al otro lado del mapa; ya está junto a las camas.
-- **Sigue: entrega E, los jefes que faltan y los clímax sin jefe.** El cambio de estilo por ruta queda para cuando las rutas cambien las salas.
+- **Hecho, pendiente de que el dueño lo juegue: entrega E (`feat/los-jefes-que-faltan`):**
+  - La semilla de la salida decide cómo acaba cada sala (`data/roomClimax.ts`, `climaxPlan.ts`, `roomClimax.ts`): jefe, asedio, huida, acecho, duelo, rescate, decisión o silencio.
+  - Vuelven diez jefes a su sala y Marga Soler estrena cuerpo y seis ataques (`margaSolerPatterns.ts`, `margaBossBody.ts`). Uno o dos por acto; no cierran el acto ni lo conquistan.
+  - El que no sale deja un objeto y una frase (`bossTrace.ts`, `bossTraceProps.ts`).
+  - La guardia ya no es una burbuja brillante: son planchas a sus pies (`enemiesLayer.ts`).
+- **Sigue: entrega F, lo que te sigue.** El cambio de estilo por ruta queda para cuando las rutas cambien las salas.
 - **Hecho, pendiente de que el dueño lo juegue (`feat/biomas-de-verdad`):**
   - **Cada lugar con lo suyo, todo el juego a la vez:** suelos, muros, cobertura, lámparas, puertas y trampas propias en los cinco actos, en las 21 variantes de sala de carrera (`arenaLooks.ts`) y en las salas conectadas (`regionThemes.ts`, `regionRooms.ts`). Reglas y lista de lo que no se puede perder: `docs/art/PLACES.md`.
   - **Amarra es un puerto de barcos tumbados** (`hubGround.ts`, `amarraProps.ts`): sus estaciones, camas y casas son figuras.
@@ -35,6 +40,7 @@
 - **El dueño hace los playtests.** La Fase 6 espera.
 - **En espera:** **Fase 6 — PR 11 (Cinco Finales + Epílogos, test exhaustivo de alcanzabilidad de rutas y Ensayos de la Grieta post-campaña)**.
 - **Sin comprobar jugando:**
+  - Dificultad de los jefes de mitad de acto, de la huida y del asedio, y la entrega E en cooperativo.
   - Dificultad de los actos 2 a 5 con Levantados, sonido de las voces juntas y la visita a Amarra en cooperativo.
   - Vagón y combates de sala entera en cooperativo con dos equipos.
   - Final del Acto 1: sensación del combate en el Núcleo conectado, placa ORDEN 9 en los tres renderers y sonido de los dos cierres.

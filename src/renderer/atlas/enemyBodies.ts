@@ -2,6 +2,7 @@
  * Picks the picture of an enemy: painted atlas figures across Acts 1–5 (100% of enemy archetypes,
  * all 12 campaign/side bosses, and all 3 arena bosses), keeping the live fallback only for untyped custom entities.
  */
+import { MARGA_BOSS_FIGURE, margaBossLookKey, type MargaBossLook } from '../figures/margaBossBody';
 import type { BossArchetypeId, EnemyArchetype, EnemyEntity } from '../../core/types';
 import { ACTOR_VISUAL_SCALE } from '../../data/actorScale';
 import { ARENA_BOSS_MAP, type ArenaBossId } from '../../data/arenaBosses';
@@ -161,6 +162,7 @@ const BOSS_FIGURES: Record<BossArchetypeId, (e: EnemyEntity) => EnemyFigure> = {
   ashen_tyrant: (e) => wearBoss<SideBossLook>(ASHEN_TYRANT_FIGURE, ashenTyrantLookKey, e),
   blight_matriarch: (e) => wearBoss<SideBossLook>(BLIGHT_MATRIARCH_FIGURE, blightMatriarchLookKey, e),
   breach_foreman: (e) => wearBoss<SideBossLook>(BREACH_FOREMAN_FIGURE, breachForemanLookKey, e),
+  marga_soler: (e) => wearBoss<MargaBossLook>(MARGA_BOSS_FIGURE, margaBossLookKey, e),
 };
 
 function nameFigure(id: EchoNameId): EnemyFigure {

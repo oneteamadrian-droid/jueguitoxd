@@ -57,6 +57,7 @@ import {
 import { BASTION_REGION_ID } from './frontStateSystem';
 import { inferSectorGateEdge, type CardinalEdge } from './atmosphereAndCamera';
 import { activateRegionLayout } from './regionVariation';
+import { dressClimaxRoom, escapeFlight, findEntryGate, isClimaxPending, isFlightOn, tickRoomClimax } from './roomClimax';
 import { resetSectorVoltaicTransientState } from './voltaicTerrainSystem';
 
 export interface ActiveWorldRegionContext {
@@ -195,6 +196,7 @@ function hydrateSectorIntoWorld(
   hydrateCorruptedSectorOnEntry(world, sector);
   applyShatteredHorizonCoverReduction(world);
   hydrateBastionSectorIntoWorld(world, region, sector, state);
+  dressClimaxRoom(world, sector, state);
   bringEchoToFloor(sector, state);
 }
 
@@ -280,6 +282,7 @@ export function rehydrateWorldRegionRoomFromSave(world: World): boolean {
   if (!ctx) return false;
   const sp = resolveSpawnPoint(ctx.sector, ctx.state.activeSpawnId);
   world.room = buildSectorRoomLayout(ctx.region, ctx.sector, { x: sp.x, y: sp.y });
+  dressClimaxRoom(world, ctx.sector, ctx.state);
   return true;
 }
 
@@ -303,6 +306,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   tickWorldRegionEncounterWaves(world, sector, state, dt);
   stepRegionWagon(world, sector, state, dt);
   returnStrayEnemies(world, sector, state, dt);
+  tickRoomClimax(world, sector, state, dt);
   holdCentinelaThreshold(world, state);
   let encounterTriggeredZoneId: string | null = null;
   let encounterClearedZoneId: string | null = null;
@@ -310,7 +314,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
 
   if (
     state.activeEncounterZoneId &&
-    ((!hasPendingRegionEncounterWaves(state) && isRoomPacified(world)) || isCentinelaClosurePending(world, state))
+    ((!hasPendingRegionEncounterWaves(state) && !isClimaxPending(world, state) && isRoomPacified(world)) || isCentinelaClosurePending(world, state))
   ) {
     encounterClearedZoneId = resolveRegionEncounterCleared(world, sector, state, alive);
     checkpointNeeded = true;
@@ -325,10 +329,12 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
 
   let activeGate: SectorGateEntityIR | null = null;
   let activeInsideSlots: number[] = [];
-  if (alive.length > 0 && !areRegionDoorsHeld(world)) {
+  const fleeing = isFlightOn(world, state, sector);
+  if (alive.length > 0 && (fleeing || !areRegionDoorsHeld(world))) {
+    const entry = fleeing ? findEntryGate(world, sector) : null;
     for (let g = 0; g < sector.gates.length; g++) {
       const gate = sector.gates[g];
-      if (!isRegionGateUnlocked(state, gate.lockKey)) continue;
+      if (gate === entry || !isRegionGateUnlocked(state, gate.lockKey)) continue;
       const slots = alive.filter((p) => pointInRect(p.x, p.y, gate, p.radius * 0.5)).map((p) => p.slot);
       if (slots.length > 0 && slots.length * 2 >= alive.length) {
         activeGate = gate;
@@ -341,6 +347,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   if (activeGate) {
     const gateEdge = inferSectorGateEdge(activeGate, sector.widthPx, sector.heightPx);
     if (activeInsideSlots.length >= alive.length) {
+      if (fleeing) escapeFlight(world, state);
       transitionWorldRegionSector(world, activeGate.targetSectorId, activeGate.targetSpawnId);
       return { active: true, transitionedToSectorId: activeGate.targetSectorId, transitionedGateEdge: gateEdge, encounterTriggeredZoneId, encounterClearedZoneId, checkpointNeeded: true };
     }
@@ -356,6 +363,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
       aliveCount: alive.length,
     };
     if (remaining <= 0) {
+      if (fleeing) escapeFlight(world, state);
       transitionWorldRegionSector(world, activeGate.targetSectorId, activeGate.targetSpawnId);
       return { active: true, transitionedToSectorId: activeGate.targetSectorId, transitionedGateEdge: gateEdge, encounterTriggeredZoneId, encounterClearedZoneId, checkpointNeeded: true };
     }

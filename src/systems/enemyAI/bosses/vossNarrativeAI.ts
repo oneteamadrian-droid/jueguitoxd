@@ -15,6 +15,7 @@ import type { RunSaveStorageLike } from '../../../core/save/runSaveTypes';
 import { getNarrativeMemory } from '../../../core/save/worldSaveStore';
 import type { EnemyEntity, PlayerEntity } from '../../../core/types';
 import type { World } from '../../../core/World';
+import { ARENA_BOSS_MAP } from '../../../data/arenaBosses';
 import type { BossArchetypeConfig } from '../../../data/bosses';
 import {
   LIVE_VOSS_TAPE_SCENE, VOSS_CHAIR_EMPTIED_LINES, VOSS_NARRATIVE_RULES,
@@ -43,7 +44,7 @@ export interface VossChairAssistExecution {
 }
 
 export const isVossBoss = (boss: EnemyEntity | null | undefined): boss is EnemyEntity =>
-  Boolean(boss && boss.isBoss && boss.bossArchetype === 'abyss_architect');
+  Boolean(boss && boss.isBoss && boss.bossArchetype === 'abyss_architect' && boss.bossName !== ARENA_BOSS_MAP.rift_weaver.name);
 
 function buildChairRuntimeList(boss: Pick<EnemyEntity, 'x' | 'y'>, memory: LaMesaMemoryView): {
   readonly isNobodyLostVariant: boolean; readonly chairs: VossSeatedChairRuntime[];

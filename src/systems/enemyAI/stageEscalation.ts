@@ -356,6 +356,8 @@ const SIGNATURE_HEAVY_BOSS_ATTACKS: ReadonlySet<BossAttackKind> = new Set<BossAt
   'colossus_lunar_vortex',
   'matriarch_brimstone_cross',
   'matriarch_abyssal_choir',
+  'marga_triple_thrust',
+  'marga_last_order',
 ]);
 
 /** Returns true when a boss attack in Phase 2/3 qualifies as a signature 2-HP heavy attack. */

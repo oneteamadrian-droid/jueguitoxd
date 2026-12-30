@@ -40,7 +40,9 @@ export function bindWeaponMemoryEvents(
     }
   });
 
-  ctrl.bus.on('enemyKilled', ({ isBoss }) => {
+  ctrl.bus.on('enemyKilled', ({ isBoss, enemyId }) => {
+    const archetype = ctrl.world.enemies?.find((e) => e.id === enemyId)?.bossArchetype;
+    if (archetype && archetype !== 'iron_warden') return;
     if (isBoss && isAct1CentinelaContext(ctrl)) {
       recordWeaponWitness(ctrl.world, 'centinela', storage);
     }

@@ -17,6 +17,7 @@ import { CRANE_BEAM, CRANE_LEG, CRANE_LOAD, WAGON_DECK } from '../figures/props/
 import { WALL_DECOR } from '../figures/props/wallProps';
 import { materialsAt, resolveRoomLook } from '../regionArt/roomLook';
 import { planLitter, planWallDecor, type PlacedDecor, type PlacedLitter } from '../regionArt/roomPlan';
+import { appendBossTraceYSortItems } from './bossTraceLayer';
 import { appendInfectionYSortItems } from './infectionLayer';
 import { drawRegionProp } from './regionPropDraw';
 
@@ -164,6 +165,7 @@ export function appendYardYSortItems(queue: YSortableItem[], world: World, secto
   });
   appendCover(queue, sector, state);
   appendInfectionYSortItems(queue, sector, clock);
+  appendBossTraceYSortItems(queue, world, sector, state, clock);
   const yard = REGION_YARDS[sector.id];
   if (!yard) return;
   appendWagon(queue, sector, state, yard);

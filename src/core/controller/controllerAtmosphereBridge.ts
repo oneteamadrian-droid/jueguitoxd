@@ -239,6 +239,7 @@ export function bindReactiveCombatAudioEvents(ctrl: GameController): void {
     applySceneLampCueToWorld(ctrl.world, 'extinguish_wave');
     ctrl.audio.atWorldX(x, () => ctrl.audio.playLampsDie?.());
   });
+  ctrl.bus.on('wallKnock', ({ x }) => ctrl.audio.playCorpseKnock(x));
   ctrl.bus.on('shotFired', () => {
     ctrl.audio.recordCombatEchoEvent('shot', 0.7);
   });

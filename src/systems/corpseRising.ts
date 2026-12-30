@@ -5,7 +5,7 @@
  */
 import type { ActorFaction, RisingCorpse } from '../core/factionTypes';
 import { emitCombatPresentationFx } from '../core/net/combatPresentationFx';
-import type { EnemyEntity, PlayerEntity } from '../core/types';
+import type { EnemyArchetype, EnemyEntity, PlayerEntity, Vec2 } from '../core/types';
 import type { World } from '../core/World';
 import { isRiftPresentInRoom } from '../core/world/riftRoom';
 import { FUSED_HP_SHARE, FUSED_RADIUS_PER_BODY, FUSED_SPEED_PER_BODY, resolveBodyPhase } from '../data/infection';
@@ -220,6 +220,12 @@ function raiseLevantado(world: World, corpse: RisingCorpse, fused: readonly Risi
   world.enemies.push(e);
   emitCombatPresentationFx(world, { type: 'levantado_rise', x: e.x, y: e.y, radius: e.radius });
   return e;
+}
+
+/** Somebody who was already dead when the squad came in gets up. Used by a crowd (`roomClimax.ts`). */
+export function raiseFromTheFloor(world: World, archetype: EnemyArchetype, at: Readonly<Vec2>): EnemyEntity {
+  const { radius, baseHp, baseSpeed } = ENEMY_CONFIGS[archetype];
+  return raiseLevantado(world, { id: world.allocId(), archetype, x: at.x, y: at.y, angle: 0, radius, isElite: false, elapsed: 0, maxHp: baseHp, baseSpeed });
 }
 
 /** Host/solo tick, once per simulation step. */

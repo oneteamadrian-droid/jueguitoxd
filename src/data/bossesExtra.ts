@@ -1,10 +1,11 @@
 /**
- * 7 Additional High-Difficulty Multi-Phase Bosses (bringing total boss roster to 12):
- * - 4 Original Designs:
+ * 8 Additional High-Difficulty Multi-Phase Bosses (bringing total boss roster to 13):
+ * - 5 Original Designs:
  *   1. `obsidian_pendulum` (Péndulo de Obsidiana — sweeping guillotine beams & metronome rings)
  *   2. `glass_sovereign` (Soberano de Vidrio — mirror refraction web & splitting prism lances)
  *   3. `cinder_seraph` (Serafín de Ceniza — aerial dive fire corridors & shrinking pyre halos)
  *   4. `breach_foreman` (Capataz de Brecha — Act 1 Bastión gate-siege guardian: battering charges, piston slams & slag volleys)
+ *   8. `marga_soler` (Marga Soler, La Pretoriana — pike thrusts and blows on the floor, no projectiles)
  * - 3 Reference-Inspired Designs:
  *   5. `ashen_tyrant` (Tirano de Ceniza — inspired by Hades: spear lunges, cast skulls & radial hellfire lasers)
  *   6. `mithrix_colossus` (El Campanero Hueco — hammer leap slams & rotating toll walls; the id stays because saved codices hold it)
@@ -19,7 +20,8 @@ export type ExtraBossArchetypeId =
   | 'ashen_tyrant'
   | 'mithrix_colossus'
   | 'blight_matriarch'
-  | 'breach_foreman';
+  | 'breach_foreman'
+  | 'marga_soler';
 
 export type ExtraBossAttackKind =
   | 'pendulum_sweep_arc'
@@ -63,7 +65,13 @@ export type ExtraBossAttackKind =
   | 'breach_piston_slam'
   | 'breach_shrapnel_barrage'
   | 'breach_gate_sweep'
-  | 'breach_seismic_breach';
+  | 'breach_seismic_breach'
+  | 'marga_pike_thrust'
+  | 'marga_pike_butt'
+  | 'marga_door_sweep'
+  | 'marga_triple_thrust'
+  | 'marga_hold_the_door'
+  | 'marga_last_order';
 
 export const EXTRA_BOSS_CATALOG: readonly BossArchetypeConfig[] = [
   {
@@ -240,5 +248,30 @@ export const EXTRA_BOSS_CATALOG: readonly BossArchetypeConfig[] = [
     },
     phaseSpeedMult: { 1: 1.0, 2: 1.15, 3: 1.3 },
     phaseCooldownMult: { 1: 0.98, 2: 0.84, 3: 0.72 },
+  },
+  {
+    id: 'marga_soler',
+    name: 'MARGA SOLER',
+    title: 'La Pretoriana. Guarda la puerta porque no quiere entrar',
+    biomeIndex: 4,
+    biomeId: 'void',
+    accentColor: '#c9bfae',
+    sigilColor: '#e8dcc2',
+    baseHpMult: 1.0,
+    baseSpeed: 150,
+    shieldMult: 0.5,
+    phaseThresholds: [0.66, 0.33],
+    phaseTaunts: {
+      intro: 'Él me ha dado la orden con mi propia voz.',
+      phase2: 'Mi sargento, esto ya lo dije ayer.',
+      phase3: 'Déjame la puerta. Solo la puerta.',
+    },
+    phasePatterns: {
+      1: ['marga_pike_thrust', 'marga_pike_butt'],
+      2: ['marga_door_sweep', 'marga_triple_thrust'],
+      3: ['marga_hold_the_door', 'marga_last_order'],
+    },
+    phaseSpeedMult: { 1: 1.0, 2: 1.12, 3: 1.2 },
+    phaseCooldownMult: { 1: 0.96, 2: 0.84, 3: 0.74 },
   },
 ];

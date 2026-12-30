@@ -11,9 +11,11 @@ import type { World } from '../core/World';
 import { getWorldRegionById } from '../core/worldRegion/ldtkLoader';
 import { REGION_CELL, type WorldRegionRuntimeState, type WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { isBastionRefugeSector } from '../core/worldRegion/bastionAct1Loader';
+import { CLIMAX_RULES } from '../data/roomClimax';
 import { WOUNDED_LINES, WOUNDED_PROMPTS, WOUNDED_RULES, type WoundedSide } from '../data/wounded';
 import { getPalette } from '../data/visualPalette';
 import { SeededRng } from '../engine/SeededRng';
+import { isRescueRoom } from './climaxPlan';
 import { getPlayerMedkitState } from './medkitSystem';
 
 /** `calling` until something is decided. `tended` and `kept` are the two ways of not leaving them alone. */
@@ -36,6 +38,9 @@ export interface ActiveWounded extends WoundedPlan {
 interface WoundedRuntime {
   sectorKey: string;
   spoke: boolean;
+  /** Seconds bleeding under fire, and since they last called. */
+  bleeding: number;
+  sinceCall: number;
   /** Tended before this visit: somebody already took them away. */
   gone: boolean;
   care: { readonly slot: number; readonly bandage: boolean; elapsed: number } | null;
@@ -75,7 +80,8 @@ export function planWounded(sector: WorldSectorIR, layoutSeed: string): WoundedP
 function rollWounded(sector: WorldSectorIR, layoutSeed: string): WoundedPlan | null {
   if (sector.encounterZones.length === 0 || sector.encounterZones.some((z) => z.bossId) || isBastionRefugeSector(sector.id)) return null;
   const rng = new SeededRng(`${layoutSeed}:herido:${sector.id}`);
-  if (!rng.chance(WOUNDED_RULES.roomChance)) return null;
+  const rolled = rng.chance(WOUNDED_RULES.roomChance);
+  if (!rolled && !isRescueRoom(sector.id, layoutSeed)) return null;
   const { cols, tileSize: ts, collisionGrid: grid } = sector;
   const open = reachableCells(sector);
   const busy = [
@@ -124,6 +130,14 @@ export function getActiveWounded(world: World): ActiveWounded | null {
 
 const isRoomQuiet = (world: World): boolean => !world.enemies.some((e) => !e.dying);
 
+/** Where the fight is about them, they can be reached while it lasts (`roomClimax.ts`). */
+function isRescueOn(world: World): boolean {
+  const state = world.runtime.worldRegion;
+  return Boolean(state?.layoutSeed && state.activeEncounterZoneId && isRescueRoom(state.activeSectorId, state.layoutSeed, state.activeEncounterZoneId));
+}
+
+const canBeReached = (world: World): boolean => isRoomQuiet(world) || isRescueOn(world);
+
 function say(world: World, who: Vec2, text: string): void {
   world.spawnFloatingText(who.x, who.y - 40, text, getPalette(world.room.biomeId).ui, 'voice', 1, 0, WOUNDED_RULES.voiceSec);
 }
@@ -137,7 +151,7 @@ function mark(world: World, sectorId: string, what: Parameters<typeof markOf>[1]
 /** The label of what can be done here, or null. Not during a fight nor when somebody is already doing it. */
 export function getWoundedPrompt(world: World): string | null {
   const w = getActiveWounded(world);
-  if (!w || w.fate !== 'calling' || w.care > 0 || runtimes.get(world)?.care || !isRoomQuiet(world)) return null;
+  if (!w || w.fate !== 'calling' || w.care > 0 || runtimes.get(world)?.care || !canBeReached(world)) return null;
   const p = world.getLocalPlayer();
   if (Math.hypot(p.x - w.x, p.y - w.y) > WOUNDED_RULES.reachPx) return null;
   return getPlayerMedkitState(world, p).charges > 0 ? WOUNDED_PROMPTS.bandage : WOUNDED_PROMPTS.stay;
@@ -146,7 +160,7 @@ export function getWoundedPrompt(world: World): string | null {
 /** Next to somebody who calls, the interact key helps and never cuts, also while the bandage is going on. */
 export function isBesideWounded(world: World, player: Vec2): boolean {
   const w = getActiveWounded(world);
-  return w?.fate === 'calling' && isRoomQuiet(world) && Math.hypot(player.x - w.x, player.y - w.y) <= WOUNDED_RULES.reachPx;
+  return w?.fate === 'calling' && canBeReached(world) && Math.hypot(player.x - w.x, player.y - w.y) <= WOUNDED_RULES.reachPx;
 }
 
 /** Kneels beside them. Returns true when it began. */
@@ -154,7 +168,7 @@ export function beginWoundedCare(world: World): boolean {
   const w = getActiveWounded(world);
   const rt = runtimes.get(world);
   const p = world.player;
-  if (world.netRole === 'client' || !w || !rt || rt.care || w.fate !== 'calling' || !isRoomQuiet(world)) return false;
+  if (world.netRole === 'client' || !w || !rt || rt.care || w.fate !== 'calling' || !canBeReached(world)) return false;
   if (Math.hypot(p.x - w.x, p.y - w.y) > WOUNDED_RULES.reachPx) return false;
   rt.care = { slot: p.slot, bandage: getPlayerMedkitState(world, p).charges > 0, elapsed: 0 };
   return true;
@@ -169,6 +183,25 @@ export function tryHitWounded(world: World, reaches: (x: number, y: number, radi
   const rt = runtimes.get(world);
   if (rt) rt.care = null;
   return true;
+}
+
+/** Under fire they call again and again, and do not last. True when it was too late. */
+function bleed(world: World, w: ActiveWounded, rt: WoundedRuntime, dt: number): boolean {
+  const { bleedSec, callAgainSec } = CLIMAX_RULES.rescue;
+  rt.sinceCall += dt;
+  if (!rt.care) rt.bleeding += dt;
+  if (rt.bleeding >= bleedSec) {
+    rt.care = null;
+    mark(world, w.sectorId, 'dead');
+    return true;
+  }
+  if (rt.sinceCall >= callAgainSec) {
+    rt.sinceCall = 0;
+    rt.spoke = true;
+    mark(world, w.sectorId, 'seen');
+    say(world, w, WOUNDED_LINES[w.side][w.voice].call);
+  }
+  return false;
 }
 
 /** Host/solo tick. */
@@ -187,15 +220,16 @@ export function updateWoundedSystem(world: World, dt: number): void {
     if (cameBack && world.netRole !== 'client' && fate === 'calling' && state.usedInteractableIds.includes(markOf(state.activeSectorId, 'seen'))) {
       mark(world, state.activeSectorId, 'dead');
     }
-    rt = { sectorKey, spoke: false, gone: cameBack && fate === 'tended', care: null };
+    rt = { sectorKey, spoke: false, bleeding: 0, sinceCall: Infinity, gone: cameBack && fate === 'tended', care: null };
     runtimes.set(world, rt);
   }
   if (world.netRole === 'client') return;
   const w = getActiveWounded(world);
-  if (!w || w.fate !== 'calling' || !isRoomQuiet(world)) {
+  if (!w || w.fate !== 'calling' || !canBeReached(world)) {
     rt.care = null;
     return;
   }
+  if (!isRoomQuiet(world) && bleed(world, w, rt, dt)) return;
   const near = world.livingPlayers().some((p) => Math.hypot(p.x - w.x, p.y - w.y) <= WOUNDED_RULES.callPx);
   if (near && !rt.spoke) {
     rt.spoke = true;

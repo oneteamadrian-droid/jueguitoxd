@@ -14,6 +14,7 @@ import { recordCodexDiscovery } from '../../core/codex';
 import { computeBossEnemyHpScale, resolveWorldDifficultyContext } from '../../core/difficultyCurve';
 import { getCachedWorldSaveV2, recordRegionConquered, recordWeaponMasteryKill, syncWorldSaveFromLiveWorld, updateCachedWorldSaveV2 } from '../../core/save/worldSaveStore';
 import { CRUCIBLE_REGION_1_ID, VOLTAIC_SANCTUM_2_ID } from '../../core/save/worldSaveTypes';
+import { getWorldCampaignContext } from '../../core/rpg/campaignAndContracts';
 import type { BossPhase, EnemyEntity, PlayerEntity, Vec2, WeaponId } from '../../core/types';
 import type { World } from '../../core/World';
 import { ARENA_BOSS_MAP, ARENA_BOSS_PARAMS, type ArenaBossId } from '../../data/arenaBosses';
@@ -222,7 +223,10 @@ export function onArenaBossDefeated(
   const save = getCachedWorldSaveV2();
   recordWeaponMasteryKill(save, actor.activeWeapon, true);
   updateCachedWorldSaveV2(save);
-  if (st.bossId === 'crucible_architect' && world.runtime.worldRegion?.regionId === CRUCIBLE_REGION_1_ID) {
+  // In the campaign they stand halfway through an act: beating them conquers nothing.
+  const isMidAct = getWorldCampaignContext(world).inCampaignExpedition;
+  if (isMidAct) world.runtime.arenaBoss = { ...st, slagPillars: [], conduitPylons: [] };
+  else if (st.bossId === 'crucible_architect' && world.runtime.worldRegion?.regionId === CRUCIBLE_REGION_1_ID) {
     if (!world.runtime.worldRegion.unlockedShortcuts.includes('bastion_lift')) {
       world.runtime.worldRegion.unlockedShortcuts.push('bastion_lift');
     }

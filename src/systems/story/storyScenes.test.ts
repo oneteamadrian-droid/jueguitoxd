@@ -23,6 +23,7 @@ import { createRunSessionState } from '../../core/world/runStateStore';
 import type { CampaignActId } from '../../data/campaignActs';
 import { EventBus } from '../../engine/EventBus';
 import { InputManager } from '../../engine/InputManager';
+import { isActFinaleZone } from '../regionActBoss';
 import { getActiveWorldRegion, isRegionGateUnlocked } from '../worldRegionRuntime';
 import { getStoryMarkers } from './storyBeatDriver';
 import type { StoryMarker } from './storyBeatTypes';
@@ -144,7 +145,7 @@ function clearZones(rig: Rig): void {
     if (state.clearedZoneIds.includes(z.zoneId)) continue;
     place(rig, z.x + z.width * 0.5, z.y + z.height * 0.5);
     tick(rig, DT);
-    if (rig.world.getLivingBoss()) return;
+    if (isActFinaleZone(rig.world, z.zoneId)) return;
     for (let i = 0; i < 400 && !state.clearedZoneIds.includes(z.zoneId); i++) {
       for (const e of [...rig.world.enemies]) if (!e.dying) { e.shield = 0; rig.world.damageEnemy(e, 99999, 1, 0, false); }
       tick(rig, 0.1);

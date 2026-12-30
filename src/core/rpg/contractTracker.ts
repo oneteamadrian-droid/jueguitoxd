@@ -3,6 +3,7 @@
  * anti-exploit single-claim payouts, and EventBus real-combat progress tracking (strictly ignoring City-Hub).
  * Pure headless TypeScript (zero DOM).
  */
+import { ARENA_BOSS_CATALOG } from '../../data/arenaBosses';
 import { CAMPAIGN_ACTS, getCampaignActById } from '../../data/campaignActs';
 import { EXPEDITION_STAGES_PER_ACT } from '../../data/expeditionStages';
 import { CROSSROADS_OPTION_MAP } from '../../data/campaignWorldLore';
@@ -241,11 +242,14 @@ export function bindCampaignCombatTracker(world: World): void {
     if (isBoss) {
       ctx.bossDefeatedInRun = killed?.bossArchetype ?? 'boss';
       const healsUsed = world.player.roomCombatHealsUsed ?? 0;
-      const curActOrder = getCampaignActById(ctx.actId).order;
+      const act = getCampaignActById(ctx.actId);
+      const curActOrder = act.order;
+      // The connected acts also have bosses halfway. Only one of them closes the act.
+      const closesAct = !world.runtime.worldRegion || (killed?.bossArchetype === act.bossId && !ARENA_BOSS_CATALOG.some((b) => b.name === killed.bossName));
       commitProgress((def) => {
         if (def.conditionKind === 'defeat_boss_max_one_heal') return healsUsed <= 1;
         if (def.conditionKind === 'defeat_act_boss') {
-          return !def.targetActId || getCampaignActById(def.targetActId).order <= curActOrder;
+          return closesAct && (!def.targetActId || getCampaignActById(def.targetActId).order <= curActOrder);
         }
         return false;
       }, 1);
@@ -284,7 +288,7 @@ export function bindCampaignCombatTracker(world: World): void {
       const act = getCampaignActById(ctx.actId);
       const sg = world.runtime.stageGraph;
       // A connected act has one boss room, its last, whatever stage its sector projects.
-      const isRegionFinale = Boolean(act.worldRegionId && world.runtime.worldRegion?.regionId === act.worldRegionId);
+      const isRegionFinale = Boolean(act.worldRegionId && world.runtime.worldRegion);
       const isActFinale = isRegionFinale || (sg
         ? sg.stageIndex === EXPEDITION_STAGES_PER_ACT && sg.nodes[sg.currentNodeId]?.kind === 'boss'
         : world.room.floorNumber >= act.startingStage);

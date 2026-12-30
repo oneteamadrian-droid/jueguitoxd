@@ -353,9 +353,9 @@ test('Determinism, co-op net snapshot round-trip, and co-op class synergies (Van
   assert.ok((syncedHost.classSkillCooldownTimer ?? 0) > 0);
 });
 
-test('7 extra high-difficulty 3-phase bosses (including Act 1 Breach Foreman): catalog integrity, deterministic stage selection & 3-phase headless stability', () => {
-  assert.equal(EXTRA_BOSS_CATALOG.length, 7);
-  assert.equal(BOSS_CATALOG.length, 12);
+test('8 extra high-difficulty 3-phase bosses (including Act 1 Breach Foreman): catalog integrity, deterministic stage selection & 3-phase headless stability', () => {
+  assert.equal(EXTRA_BOSS_CATALOG.length, 8);
+  assert.equal(BOSS_CATALOG.length, 13);
 
   const newIds: BossArchetypeId[] = [
     'obsidian_pendulum',

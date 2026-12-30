@@ -10,6 +10,7 @@ import { REGION_CELL, type RegionLightIR, type WorldRegionIR, type WorldSectorIR
 import { REGION_LAYOUTS, type RegionLayoutPlan } from '../data/regionLayouts';
 import { generateSeedCode, SeededRng } from '../engine/SeededRng';
 import { applyBastionStretchVariation } from './bastionVariableStretches';
+import { clearBossFloor, findSectorBoss } from './climaxPlan';
 
 const STAMP_CELL: Readonly<Record<string, number>> = {
   W: REGION_CELL.WALL,
@@ -110,12 +111,21 @@ function varyLamps(sector: WorldSectorIR, layoutSeed: string): WorldSectorIR {
   };
 }
 
+function openBossFloor(regionId: string, original: WorldSectorIR, sector: WorldSectorIR, layoutSeed: string): WorldSectorIR {
+  const boss = findSectorBoss(regionId, layoutSeed, sector.id);
+  if (!boss?.present) return sector;
+  const fixed = buildFixedMask(original);
+  const grid = new Uint8Array(sector.collisionGrid);
+  clearBossFloor(sector, grid, boss.id, (i) => fixed[i] === 1);
+  return { ...sector, collisionGrid: grid };
+}
+
 export function resolveRegionForOuting(base: WorldRegionIR, layoutSeed: string): WorldRegionIR {
   const sectors = base.sectors.map((sector): WorldSectorIR => {
     const index = pickRegionLayoutIndex(sector.id, layoutSeed);
     const shaped = index > 0 ? applyRegionLayoutPlan(sector, REGION_LAYOUTS[sector.id][index - 1]) : sector;
     const dressed = base.regionId === BASTION_REGION_ID && index === 0 ? applyBastionStretchVariation(shaped, layoutSeed, 0) : shaped;
-    return { ...varyLamps(dressed, layoutSeed), layoutKey: layoutSeed };
+    return { ...varyLamps(openBossFloor(base.regionId, sector, dressed, layoutSeed), layoutSeed), layoutKey: layoutSeed };
   });
   return { ...base, sectors, sectorById: Object.fromEntries(sectors.map((s) => [s.id, s])) };
 }

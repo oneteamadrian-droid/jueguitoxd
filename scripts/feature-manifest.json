@@ -538,6 +538,10 @@
     { "feature": "bodies_rise_joined", "file": "src/renderer/figures/infectedBodies.ts", "symbol": "paintInfected" },
     { "feature": "infected_rooms", "file": "src/renderer/layers/infectionLayer.ts", "symbol": "appendInfectionYSortItems" },
     { "feature": "infected_ground", "file": "src/renderer/regionArt/infectedGround.ts", "symbol": "paintInfectedGround" },
-    { "feature": "amarra_falls", "file": "src/core/hub/hubVisitor.ts", "symbol": "updateHubVisitor" }
+    { "feature": "amarra_falls", "file": "src/core/hub/hubVisitor.ts", "symbol": "updateHubVisitor" },
+    { "feature": "act_climax_plan", "file": "src/systems/climaxPlan.ts", "symbol": "planActClimaxes" },
+    { "feature": "room_climaxes", "file": "src/systems/roomClimax.ts", "symbol": "startZoneClimax" },
+    { "feature": "boss_traces", "file": "src/systems/bossTrace.ts", "symbol": "tickBossTrace" },
+    { "feature": "marga_soler_boss", "file": "src/renderer/figures/margaBossBody.ts", "symbol": "MARGA_BOSS_FIGURE" }
   ]
 }

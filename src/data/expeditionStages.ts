@@ -239,6 +239,7 @@ const CAMPAIGN_STORY_BOSS_IDS: ReadonlySet<BossArchetypeId> = new Set<BossArchet
   'glass_sovereign',
   'cinder_seraph',
   'abyss_architect',
+  'marga_soler',
 ]);
 
 /**
