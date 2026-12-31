@@ -8,6 +8,9 @@ import {
   type OlmedoPaperId, resolveAct2FireDecision, resolveGalleryNineChoir, resolveKorvusConfession, startKorvusConfession,
   triggerFirstEchoAct2Line, triggerNadirRecruitment,
 } from '../act2StorySystem';
+import { DESCENT_BELL, DESCENT_BRAKES, DESCENT_LINES, DESCENT_MARKS, DESCENT_RULES, DESCENT_TO, type DescentCell } from '../../data/descent';
+import { addRegionMark, hasRegionMark } from '../../core/worldRegion/regionMarks';
+import { callCage, canDecideFire, releaseBrake } from '../descent';
 import type { ActStoryScript, StoryAnchor, StoryBeat, StoryBeatContext, StoryChoice } from './storyBeatTypes';
 import { isStoryTalking, type StoryLine } from './storyLinePlayer';
 import { returnHomeBeat } from './storyHubReturn';
@@ -31,6 +34,8 @@ const joke = (partId: Act2JokePartId, sectorId: string, at: StoryAnchor): StoryB
   collect: { label: 'Algo escrito', run: (world) => read(collectAct2JokePart(world, partId).text) },
 });
 
+const FIRE_FACTS = ['act2.forge.burning', 'act2.forge.doused', 'act2.forge.rekindled'] as const;
+
 const fire = (id: Act2FireChoiceId, hidden?: (ctx: StoryBeatContext) => boolean): StoryChoice => ({
   id,
   label: `El horno · ${ACT2_FIRE_DECISION_OPTIONS[id].label}`,
@@ -40,6 +45,31 @@ const fire = (id: Act2FireChoiceId, hidden?: (ctx: StoryBeatContext) => boolean)
     return res.ok ? read(ACT2_FIRE_DECISION_OPTIONS[id].summary) : [];
   },
 });
+
+const onCell = ([col, row]: DescentCell): StoryAnchor => ({ exact: (s) => ({ x: (col + 0.5) * s.tileSize, y: (row + 0.5) * s.tileSize }) });
+
+/** The shaft of the furnace: what is used on its floors. What happens in them lives in `systems/descent.ts`. */
+const DESCENT_BEATS: readonly StoryBeat[] = [
+  ...DESCENT_BRAKES.map((cell, i): StoryBeat => ({
+    id: `descent_brake_${i + 1}`, sectorId: 'descenso_p2', at: onCell(cell),
+    done: ({ world }) => hasRegionMark(world.runtime.worldRegion, DESCENT_MARKS.brakes[i]),
+    choices: [{ id: 'release', label: 'Soltar el freno', holdSec: DESCENT_RULES.brakeHoldSec, run: (world) => releaseBrake(world, i) }],
+  })),
+  {
+    id: 'descent_bell', sectorId: 'descenso_p3', at: onCell(DESCENT_BELL),
+    done: ({ world }) => (world.runtime.descent?.cageIn ?? -1) >= 0,
+    choices: [{ id: 'call', label: 'Llamar a la jaula', run: callCage }],
+  },
+  {
+    id: 'fire_door', sectorId: DESCENT_TO,
+    done: ({ world }) => canDecideFire(world) || hasRegionMark(world.runtime.worldRegion, DESCENT_MARKS.told),
+    ready: ({ world, has }) => !isStoryTalking(world) && !FIRE_FACTS.some(has),
+    auto: (world) => {
+      addRegionMark(world.runtime.worldRegion, DESCENT_MARKS.told);
+      return DESCENT_LINES.fireDoor.map((text) => ({ speaker: 'korvus', text }));
+    },
+  },
+];
 
 /** Improving a weapon anywhere in the act closes the third way out for the forge. */
 const weaponLevels = new WeakMap<World, { readonly of: Act2StoryRuntimeState; total: number }>();
@@ -55,6 +85,8 @@ function watchWeaponUpgrades(world: World): void {
 export const ACT2_STORY_SCRIPT: ActStoryScript = {
   actId: ACT2_CRUCIBLE_ACT_ID,
   isRegion: isAct2CrucibleRegionId,
+  // Where the Tide pit opened there is now a door in the wall behind it.
+  ownedNodeIds: ['cr1_s6_tide_pit_portal'],
   emittedLines: (world) => ensureAct2StoryState(world).emittedLines,
   beats: [
     {
@@ -104,7 +136,8 @@ export const ACT2_STORY_SCRIPT: ActStoryScript = {
     {
       id: 'fire', sectorId: 'crucible_sanctum', at: { fx: 0.32, fy: 0.62 },
       done: ({ has, world }) =>
-        has('act2.forge.burning') || has('act2.forge.doused') || has('act2.forge.rekindled') || ensureAct2StoryState(world).fireDecision !== null,
+        FIRE_FACTS.some(has) || ensureAct2StoryState(world).fireDecision !== null,
+      ready: ({ world }) => canDecideFire(world),
       choices: [fire('burning'), fire('doused'), fire('rekindled', ({ world }) => !canChooseRekindleForge(world))],
     },
     {
@@ -118,6 +151,7 @@ export const ACT2_STORY_SCRIPT: ActStoryScript = {
         ensureAct2StoryState(world).echoRepliesInAct2 >= FIRST_ECHO_ACT2_SCENE.repliesRequiredForFed || has('act2.echo.fed') || cleared('cr1_s9_world_boss'),
       knock: { label: 'Contestar al eco con dos golpes', run: (world) => void answerFirstEchoAct2(world) },
     },
+    ...DESCENT_BEATS,
     returnHomeBeat('architect_forge_arena', 'cr1_s9_world_boss'),
   ],
   onTick: ({ world, sectorId, sectorCalm }) => {

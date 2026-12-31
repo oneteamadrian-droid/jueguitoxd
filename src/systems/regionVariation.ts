@@ -9,6 +9,7 @@ import { isInterludeRegionId } from '../core/worldRegion/interludeRegions';
 import { getBaseWorldRegionById, setActiveRegionOverride } from '../core/worldRegion/ldtkLoader';
 import { REGION_CELL, type RegionLightIR, type WorldRegionIR, type WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { routeOfSeed, seedWithoutRoute } from '../core/worldRegion/routeSeed';
+import { withDescent } from '../core/worldRegion/descentRegion';
 import { withRouteRoom } from '../core/worldRegion/routeRoomRegion';
 import { REGION_LAYOUTS, type RegionLayoutPlan } from '../data/regionLayouts';
 import { generateSeedCode, SeededRng } from '../engine/SeededRng';
@@ -134,7 +135,7 @@ function openBossFloor(regionId: string, original: WorldSectorIR, sector: WorldS
 }
 
 export function resolveRegionForOuting(base: WorldRegionIR, layoutSeed: string): WorldRegionIR {
-  const whole = withRouteRoom(base, routeOfSeed(layoutSeed));
+  const whole = withDescent(withRouteRoom(base, routeOfSeed(layoutSeed)), layoutSeed);
   const sectors = whole.sectors.map((sector): WorldSectorIR => {
     const index = pickRegionLayoutIndex(sector.id, layoutSeed);
     const shaped = index > 0 ? applyRegionLayoutPlan(sector, REGION_LAYOUTS[sector.id][index - 1]) : sector;

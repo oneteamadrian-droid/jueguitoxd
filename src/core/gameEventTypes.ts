@@ -40,6 +40,8 @@ export interface UpgradeOption {
   effect: UpgradeEffectDescriptor;
 }
 
+export type DescentCueKind = 'brake' | 'cage_called' | 'cage_here' | 'body' | 'heard' | 'knock' | 'line_cut' | 'door';
+
 export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   shotFired: { x: number; y: number; angle: number; weapon: WeaponId };
   meleeSwung: { x: number; y: number; angle: number; hits: number; deflected: number };
@@ -84,6 +86,8 @@ export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   radioFreed: { x: number };
   /** A sheet of steel goes down or gives way (`systems/brineFlight.ts`). */
   sluiceDrop: { x: number };
+  /** Something of the shaft of the furnace moves, falls, or hears somebody (`systems/descent.ts`). */
+  descentCue: { kind: DescentCueKind; x: number };
   /** The machine of the room is used, or does what it does (`systems/roomMachines.ts`). */
   roomMachine: { kind: RoomMachineKind; step: 'used' | 'acts'; x: number };
   /** The people of Puerto Cal vote with their hands. */

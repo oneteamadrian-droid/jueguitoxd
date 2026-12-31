@@ -6,6 +6,7 @@ import type { World } from '../core/World';
 import { FLASHLIGHT_BEATS, FLASHLIGHT_RETURN_SEC, FLASHLIGHT_WARNING_SEC, type FlashlightBeat } from '../data/flashlightBeats';
 import { isInterludeRegionId } from '../core/worldRegion/interludeRegions';
 import { hasRegionMark } from '../core/worldRegion/regionMarks';
+import { getDescentLampPower } from './descentState';
 import { POZO_DARK_MARK } from './interludeRules';
 import { getReduceMotionPreference } from './atmosphereAndCamera';
 
@@ -76,7 +77,7 @@ export function stepFlashlight(world: World, audio: FlashlightAudioTarget, dt: n
   }
   const { beat } = st;
   if (!beat) {
-    st.power = 1;
+    st.power = getDescentLampPower(world, getReduceMotionPreference());
     return;
   }
   const me = world.getLocalPlayer();

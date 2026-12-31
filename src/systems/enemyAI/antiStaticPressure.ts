@@ -5,6 +5,7 @@
  * Scales across 3 tactical punishment levels independently per player (safe for 1-4p co-op).
  * Pure headless simulation (SeededRng only, zero DOM).
  */
+import { isLineAsleep } from '../descentState';
 import { ARENA_CONFIG } from '../../core/config';
 import type { PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
@@ -127,7 +128,7 @@ export function updateAntiStaticForPlayer(
     player.sustainedFireSec = Math.max(0, (player.sustainedFireSec ?? 0) - dt * 0.72);
   }
 
-  if (player.hp <= 0) {
+  if (player.hp <= 0 || isLineAsleep(world)) {
     resetAntiStaticState(player);
     return;
   }

@@ -161,8 +161,9 @@ function tickMarker(world: World, d: DriverState, m: StoryMarker, beat: StoryBea
     m.progress = 0;
     return null;
   }
-  m.progress += dt / STORY_HOLD_SEC;
-  return m.progress >= 1 ? beat.choices!.find((c) => c.id === m.choiceId)!.run : null;
+  const choice = beat.choices!.find((c) => c.id === m.choiceId)!;
+  m.progress += dt / (choice.holdSec ?? STORY_HOLD_SEC);
+  return m.progress >= 1 ? choice.run : null;
 }
 
 export function updateStoryBeats(world: World, dt: number): void {

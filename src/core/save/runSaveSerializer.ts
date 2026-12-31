@@ -287,7 +287,8 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   world.runtime.medkitBySlot = sanitizeMedkitBySlot(world.runtime.medkitBySlot);
   if (!world.runtime.trickleHealsBySlot) world.runtime.trickleHealsBySlot = {};
   if (world.runtime.somaticFear === undefined) world.runtime.somaticFear = null;
-  if (world.runtime.act2Descent === undefined) world.runtime.act2Descent = null;
+  // The floor of the shaft begins again, with what was carried into it.
+  world.runtime.descent = null;
   if (world.runtime.act3NineMinutes === undefined) world.runtime.act3NineMinutes = null;
   if (world.runtime.combatHabitTracker === undefined) world.runtime.combatHabitTracker = null;
   world.runtime.risingCorpses = sanitizeRisingCorpses(world.runtime.risingCorpses);

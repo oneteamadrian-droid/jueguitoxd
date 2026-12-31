@@ -27,6 +27,8 @@ export interface StoryChoice {
   /** Text that explains why it cannot be chosen yet, or `null` when it can. */
   readonly locked?: (ctx: StoryBeatContext) => string | null;
   readonly hidden?: (ctx: StoryBeatContext) => boolean;
+  /** Seconds [E] has to be held. Left out, the usual ones. */
+  readonly holdSec?: number;
   readonly run: StoryRun;
 }
 

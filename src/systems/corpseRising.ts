@@ -18,6 +18,7 @@ import {
   isLevantadoLastAction,
   recordEnemyLastActionOnDeath,
 } from './levantadoBehavior';
+import { doTheFallenComeBack, getDescentRiseRate, getMaxBeating, getRisenSpeedMult } from './descentState';
 import { findFusingCorpses, getBodyInfectionPhase } from './infectionState';
 import { isReyesDown } from './reyesState';
 import { triggerSomaticFearBeat } from './somaticFearSystem';
@@ -213,7 +214,7 @@ function raiseLevantado(world: World, corpse: RisingCorpse, fused: readonly Risi
   const life = fused.reduce((sum, c) => sum + c.maxHp * FUSED_HP_SHARE, corpse.maxHp);
   e.maxHp = Math.max(1, Math.round(life * CORPSE_RULES.risenHpFraction));
   e.hp = e.maxHp;
-  e.baseSpeed = corpse.baseSpeed * CORPSE_RULES.risenSpeedFraction * (1 - FUSED_SPEED_PER_BODY * fused.length);
+  e.baseSpeed = corpse.baseSpeed * CORPSE_RULES.risenSpeedFraction * (1 - FUSED_SPEED_PER_BODY * fused.length) * getRisenSpeedMult(world);
   e.speed = e.baseSpeed;
   e.attackCooldown = Math.max(e.attackCooldown, RISE_ATTACK_DELAY_SEC);
   initLevantadoLoopState(world, e, corpse.lastAction ?? 'hold_line');
@@ -228,6 +229,15 @@ export function raiseFromTheFloor(world: World, archetype: EnemyArchetype, at: R
   return raiseLevantado(world, { id: world.allocId(), archetype, x: at.x, y: at.y, angle: 0, radius, isElite: false, elapsed: 0, maxHp: baseHp, baseSpeed });
 }
 
+/** Somebody who was already dead when they reached this floor, not on their feet yet. False when too many beat already. */
+export function layBodyOnTheFloor(world: World, archetype: EnemyArchetype, at: Readonly<Vec2>, elapsed: number): boolean {
+  if (world.netRole === 'client' || world.runtime.risingCorpses.length >= getMaxBeating(world)) return false;
+  const { radius, baseHp, baseSpeed } = ENEMY_CONFIGS[archetype];
+  const id = world.allocId();
+  world.runtime.risingCorpses.push({ id, archetype, x: at.x, y: at.y, angle: (id * 2.4) % (Math.PI * 2), radius, isElite: false, elapsed, maxHp: baseHp, baseSpeed, neckPulseActive: true, neckPulsePhase: 0 });
+  return true;
+}
+
 /** Host/solo tick, once per simulation step. */
 export function updateCorpseRisingSystem(world: World, dt: number): void {
   if (world.netRole === 'client' || dt <= 0) return;
@@ -237,6 +247,7 @@ export function updateCorpseRisingSystem(world: World, dt: number): void {
   }
   if (!hasBeatingCorpses(world)) return;
   const risen: RisingCorpse[] = [];
+  const rate = getDescentRiseRate(world);
   for (const c of world.runtime.risingCorpses) {
     // The blow still pushes the body for a moment after it dies.
     const falling = world.enemies.find((e) => e.id === c.id && e.dying);
@@ -244,7 +255,7 @@ export function updateCorpseRisingSystem(world: World, dt: number): void {
       c.x = falling.x;
       c.y = falling.y;
     }
-    c.elapsed += dt;
+    c.elapsed += dt * rate;
     c.neckPulseActive = true;
     c.neckPulsePhase = computeNeckPulsePhase(c.elapsed);
     if (c.elapsed >= CORPSE_RULES.riseSec - TIMER_EPSILON) risen.push(c);
@@ -264,6 +275,10 @@ export function updateCorpseRisingSystem(world: World, dt: number): void {
 /** Second death: remains on the floor and nothing else. No score, loot, mastery, codex or kill hooks. */
 export function settleLevantadoDeath(world: World, e: EnemyEntity): void {
   emitCombatPresentationFx(world, { type: 'levantado_fall', x: e.x, y: e.y, radius: e.radius });
+  if (!doTheFallenComeBack(world) || !layBodyOnTheFloor(world, e.archetype, e, 0)) return;
+  // The body of this enemy goes on falling: the one that beats is where it lands.
+  const body = world.runtime.risingCorpses[world.runtime.risingCorpses.length - 1];
+  body.id = e.id;
 }
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);

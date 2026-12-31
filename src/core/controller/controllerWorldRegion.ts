@@ -8,7 +8,6 @@ import type { GameController } from '../GameController';
 import type { Vec2 } from '../types';
 import type { World } from '../World';
 import { BASTION_REGION_ID, isBastionRefugeSector } from '../worldRegion/bastionAct1Loader';
-import { ACT2_CRUCIBLE_ACT_ID, isAct2CrucibleRegionId } from '../worldRegion/act2CrucibleLoader';
 import { ACT3_CITADEL_ACT_ID, isAct3CitadelRegionId } from '../worldRegion/act3CitadelLoader';
 import { isCenizasRegionId } from '../worldRegion/act4CenizasLoader';
 import { isTronoRegionId } from '../worldRegion/act5TronoLoader';
@@ -19,11 +18,6 @@ import { resolveDepositoAllies } from '../../systems/act4DepositoSystem';
 import { CRUCIBLE_REGION_1_ID, getWorldRegionById } from '../worldRegion/ldtkLoader';
 import { preloadRegion } from '../worldRegion/regionRegistry';
 import { getWorldCampaignContext } from '../rpg/campaignAndContracts';
-import {
-  standUpFromAct2DescentExit,
-  startAct2Descent,
-  stepAct2Descent,
-} from '../../systems/act2DescentSystem';
 import {
   startAct3NineMinutes,
   stepAct3NineMinutes,
@@ -153,11 +147,7 @@ export function stepWorldRegionInController(
     continueToActAfterInterlude(ctrl, state);
     return true;
   }
-  const descent = stepAct2Descent(ctrl.world, dt);
   stepAct3NineMinutes(ctrl.world, dt);
-  if (descent && descent.musicMuted && !descent.radioAvailable) {
-    ctrl.audio.stopRadioAudio?.();
-  }
   const res = updateWorldRegionRuntime(ctrl.world, dt);
   if (res.transitionedToSectorId) {
     if (!validateHostAuthority(ctrl.world.netRole, 'sector_gate_transition').allowed) return true;
@@ -209,10 +199,6 @@ export function interactWorldRegionInController(
   actorSlot?: number,
 ): boolean {
   if (!ctrl.world.runtime.worldRegion || !ctrl.fsm.is('playing')) return false;
-  if (ctrl.world.runtime.act2Descent?.phase === 'exit_room' && standUpFromAct2DescentExit(ctrl.world)) {
-    emitHudNow(ctrl, state);
-    return true;
-  }
   const actor =
     actorSlot !== undefined
       ? (ctrl.world.getPlayerBySlot(actorSlot) ?? ctrl.world.getLocalPlayer())
@@ -242,16 +228,6 @@ export function interactWorldRegionInController(
   }
   if (res.kind === 'launch_expedition') {
     const wr = ctrl.world.runtime.worldRegion;
-    if (
-      res.nodeId === 'cr1_s6_tide_pit_portal' &&
-      isAct2CrucibleRegionId(wr?.regionId) &&
-      getWorldCampaignContext(ctrl.world).actId === ACT2_CRUCIBLE_ACT_ID
-    ) {
-      startAct2Descent(ctrl.world);
-      notify(state, '⬇ EL DESCENSO · PISO UNO');
-      emitHudNow(ctrl, state);
-      return true;
-    }
     if (
       res.nodeId === 'vs2_v6_clockwork_portal' &&
       isAct3CitadelRegionId(wr?.regionId) &&

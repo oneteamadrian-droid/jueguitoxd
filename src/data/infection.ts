@@ -3,6 +3,7 @@
  * historia"). It does not spread by touch and it does not think: it records the same operation again, over whoever is
  * near, and each copy is worse than the last.
  */
+import { isDescentRoom } from './descent';
 import { INTERLUDE_REFUGES, type InterludeRegionId } from './interludes';
 
 export const INFECTION_PHASES = ['reciente', 'mal_montado', 'fundido', 'monton'] as const;
@@ -35,6 +36,9 @@ export const REGION_INFECTION: Readonly<Record<'bastionAct1' | 'crucible_region_
   interlude_pozo: { phase: 4, aheadShare: 0, riftShare: 1 },
 };
 
+/** Under the furnace every body gets up. */
+export const DESCENT_INFECTION: RegionInfection = { phase: 2, aheadShare: 0.25, riftShare: 1 };
+
 /** Whoever goes with Mara walks nearer to the dead: this is added to the rule of the act. */
 export const UMBRAL_INFECTION = { aheadShare: 0.35, riftShare: 0.25 } as const;
 
@@ -50,6 +54,8 @@ const SANCTUM_ROOMS: ReadonlySet<string> = new Set([
 export const CLEAN_ROOMS: ReadonlySet<string> = new Set([
   'bastion_r1_casamata_sur', 'bastion_r2_puesto_relevo', 'outpost_gate', 'crucible_sanctum', 'sanctum_threshold',
   'cenizas_r1_tercer_poste', 'cenizas_r2_puesto_lluvia', 'trono_r1_antesala', ...INTERLUDE_REFUGES,
+  // Nobody gets this far down but you.
+  'descenso_fogon',
   // Somebody keeps these swept.
   'ruta2_orilla', 'ruta3_orilla', 'ruta4_orilla', 'ruta5_orilla',
 ]);
@@ -57,6 +63,7 @@ export const CLEAN_ROOMS: ReadonlySet<string> = new Set([
 /** Rule of the act a room belongs to, or null outside the campaign and in its refuges. */
 export function getInfectionRule(sectorId: string): RegionInfection | null {
   if (CLEAN_ROOMS.has(sectorId)) return null;
+  if (isDescentRoom(sectorId)) return DESCENT_INFECTION;
   if (sectorId.startsWith('bastion_')) return REGION_INFECTION.bastionAct1;
   if (sectorId.startsWith('cenizas_') || sectorId.startsWith('ruta4_')) return REGION_INFECTION.cenizasAct4;
   if (sectorId.startsWith('trono_') || sectorId.startsWith('ruta5_')) return REGION_INFECTION.tronoAct5;

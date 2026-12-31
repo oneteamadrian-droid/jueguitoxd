@@ -44,7 +44,7 @@ import type { MovementFeelRuntime } from '../../systems/movementFeel';
 import type { SomaticFearRuntime } from '../../systems/somaticFearSystem';
 import type { EchoNamesRunState } from '../narrative/echoNameTypes';
 import type { Act1MontesRuntimeState } from '../../systems/act1MontesSystem';
-import type { Act2DescentRuntimeState } from '../../systems/act2DescentSystem';
+import type { DescentState } from '../../systems/descentState';
 import type { Act3NineMinutesRuntimeState } from '../../systems/act3NineMinutesSystem';
 import type { CentinelaNarrativeState } from '../../systems/enemyAI/bosses/centinelaNarrativeAI';
 import type { Act2StoryRuntimeState, OlmedoNarrativeState } from '../../data/act2Scenes';
@@ -125,8 +125,8 @@ export interface RunStateStore {
   act1Rooms: Act1RoomsRunState | null;
   /** Act 1 Antesala ORDEN 9, Centinela dual climax ending, and Military Silence state. */
   act1Montes: Act1MontesRuntimeState | null;
-  /** Act 2 "El Descenso" 4-floor exhaustion gauntlet & exit room state. */
-  act2Descent: Act2DescentRuntimeState | null;
+  /** The shaft of the furnace, only while somebody is in it. Never saved: a loaded run starts the floor again. */
+  descent: DescentState | null;
   /** Act 3 "Los Nueve Minutos" & Hundred-Body Gesture runtime state. */
   act3NineMinutes: Act3NineMinutesRuntimeState | null;
   /** Reactive 3-phase Centinela de Hierro narrative combat state. */
@@ -243,7 +243,7 @@ export function createRunStateStore(): RunStateStore {
     echoNames: null,
     act1Rooms: null,
     act1Montes: null,
-    act2Descent: null,
+    descent: null,
     act3NineMinutes: null,
     centinelaNarrative: null,
     act2Story: null,
@@ -303,7 +303,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.echoNames = null;
   store.act1Rooms = null;
   store.act1Montes = null;
-  store.act2Descent = null;
+  store.descent = null;
   store.act3NineMinutes = null;
   store.centinelaNarrative = null;
   store.act2Story = null;
