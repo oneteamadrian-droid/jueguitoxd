@@ -27,6 +27,7 @@ import {
 } from './bossBreaking';
 import { spawnArenaBoss } from './enemyAI/arenaBossAI';
 import { pickCurrentBossAttack } from './enemyAI/bossPatterns';
+import { voltaicJudgePatterns } from './enemyAI/bosses/voltaicJudgePatterns';
 import { updateBossAI } from './enemyAI/enemyBossAI';
 import { updateEnemyAISystem } from './EnemyAISystem';
 import { spawnRegionBoss } from './regionActBoss';
@@ -287,6 +288,23 @@ test('4) Boss part losses slow, tired, and blind each produce their real combat 
   updateBossAI(wBlind, blindBoss, wBlind.player, 0.05, false, newAngleToPlayer, 1);
   assert.equal(sightedBoss.telegraphAngle, newAngleToPlayer, 'sighted boss tracks player during windup');
   assert.equal(blindBoss.telegraphAngle, 0.2, 'blind boss keeps initial aim and does not correct');
+});
+
+test('4b) The Judge refills his shield until he loses the plate; then the pulse still comes, and gives nothing back', () => {
+  for (const mask of [0, 1]) {
+    const world = makeWorld('JUDGE-PLATE');
+    const judge = addActBoss(world, 'voltaic_judge', 640, 360);
+    judge.maxShield = 1000;
+    judge.shield = 200;
+    judge.wounds = { mask, kneelSec: 0 };
+    let pulses = 0;
+    world.bus.on('enemyAttack', ({ variant }) => { if (variant === 'shield_pulse') pulses += 1; });
+    voltaicJudgePatterns.release({
+      world, boss: judge, player: world.player, cfg: BOSS_MAP.voltaic_judge, attack: 'judge_shield_pulse', chillMult: 1,
+    });
+    assert.equal(pulses, 1);
+    assert.equal(judge.shield, mask ? 200 : 550);
+  }
 });
 
 test('5) Arena bosses downgrade to T1 when the piece with stopsTier is broken', () => {
