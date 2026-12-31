@@ -12,7 +12,7 @@ import { hasPendingCombatWaves } from '../../systems/waveDirector';
 import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { interactWithStoryRoom } from '../../systems/storyRoomSystem';
 import { interactWorldRegionInController } from './controllerWorldRegion';
-import { isKnockHeldBack } from './controllerRadioDial';
+import { isKnockHeldBack } from './controllerRadioComms';
 import { isBlockingSceneActive, isSceneActive, skipCurrentScene } from './controllerScenes';
 import { getBodyInfectionPhase } from '../../systems/infectionState';
 import { isRoomPacified } from '../../systems/corpseRising';
@@ -20,12 +20,6 @@ import { ODD_CUE } from '../oddTypes';
 import { emitHudNow, type ControllerState } from './controllerState';
 import {
   emitAlignedWorldShockwave,
-  triggerBossPhaseBreakSpectacle,
-  triggerEnemyKilledSpectacle,
-  triggerMeleeOrParrySpectacle,
-  triggerShotCameraChoreography,
-} from './controllerSpectacleBridge';
-import {
   enterBossIntro,
   haptic,
   hitstop,
@@ -35,9 +29,13 @@ import {
   syncSoundtrack,
   trauma,
   triggerBossKillAtmospherePulse,
+  triggerBossPhaseBreakSpectacle,
   triggerCombatHaptic,
+  triggerEnemyKilledSpectacle,
+  triggerMeleeOrParrySpectacle,
   triggerParryAtmospherePulse,
   triggerPeakMomentAtmospherePulse,
+  triggerShotCameraChoreography,
   triggerT3InterruptAtmospherePulse,
 } from './controllerAtmosphereBridge';
 import { isStoryInteractInReach } from '../../systems/story/storyBeatDriver';

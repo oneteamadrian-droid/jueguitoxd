@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { FriendChallenge } from '../core/challenge';
-import { CONTEXT_LOSS_NOTICE_TEXT } from '../core/controller/controllerContextLoss';
+import { CONTEXT_LOSS_NOTICE_TEXT } from '../core/controller/controllerRenderer';
 import type { GameController } from '../core/GameController';
 import { dailyKey, type Profile } from '../core/profile';
 import type { HudSnapshot } from '../core/types';

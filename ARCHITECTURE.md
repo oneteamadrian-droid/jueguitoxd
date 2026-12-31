@@ -18,17 +18,16 @@ src/data/*         → Catálogos estáticos puros (solo importan tipos de src/c
 src/core/*         → Simulación determinista headless (SeededRng / RngStreamRegistry, cero DOM)
    ├── Tipos base: types.ts, entityTypes.ts (+ enemyEntityTypes.ts, gameEventTypes.ts, floatingTextTypes.ts),
    │               roomTypes.ts (+ roomEffectsTypes.ts), factionTypes.ts, enemyVerbTypes.ts
-   ├── GameController.ts → controller/{GameControllerBase, controllerBootstrap, controllerActions,
-   │                                   controllerRoomInteractions, controllerPreferences, controllerHubActions,
-   │                                   controllerRpgActions, controllerLoop, controllerFeedback, controllerModals,
-   │                                   controllerCoopHost, controllerCoopClient, coopClientInput, controllerState,
-   │                                   controllerRenderer, controllerContextLoss, controllerSaveActions,
-   │                                   controllerRadioComms, controllerScenes, controllerSpectacleBridge, ...}.ts
+   ├── GameController.ts → controller/{GameControllerBase, controllerActions, controllerHubActions,
+   │                                   controllerWorldRegion, controllerRpgActions, controllerDecisions,
+   │                                   controllerLoop, controllerFeedback, controllerAtmosphereBridge,
+   │                                   controllerModals, controllerCoopHost, controllerCoopClient,
+   │                                   controllerState, controllerRenderer, controllerSaveActions,
+   │                                   controllerRadioComms, controllerScenes}.ts
    ├── RunStateMachine.ts (title | hub | boss_intro | playing | paused | upgrade | gameover)
    ├── World.ts + world/{runStateStore, balanceScaling, worldSquad, worldCombat, worldEnemyDeath,
    │                     worldSpawning, worldRoomLifecycle, worldInteractions, worldHudSnapshot,
-   │                     worldHudSnapshotSections, riftRoom, floatingTexts, tacticalRoomProps,
-   │                     tacticalPropResolvers, ...}.ts
+   │                     riftRoom, floatingTexts, tacticalRoomProps, tacticalPropResolvers, ...}.ts
    │   └── RunStateStore (world.runtime): estado vivo JSON-serializable (campaignCtx, cityHub,
    │       tacticalProps, squadBrain, parryRuntime, procContext, standaloneClock, risingCorpses,
    │       squadAlly, truce, reyes, yhara, mareaMorale, stalkRoom, duelRoom, storyRooms)
