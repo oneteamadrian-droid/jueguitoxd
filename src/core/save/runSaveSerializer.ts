@@ -289,6 +289,8 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   if (world.runtime.somaticFear === undefined) world.runtime.somaticFear = null;
   // The floor of the shaft begins again, with what was carried into it.
   world.runtime.descent = null;
+  // The water starts again with the room. What was saved of it has lost its clocks.
+  world.runtime.brine = null;
   if (world.runtime.act3NineMinutes === undefined) world.runtime.act3NineMinutes = null;
   if (world.runtime.combatHabitTracker === undefined) world.runtime.combatHabitTracker = null;
   world.runtime.risingCorpses = sanitizeRisingCorpses(world.runtime.risingCorpses);

@@ -9,8 +9,9 @@ import { isInterludeRegionId } from '../core/worldRegion/interludeRegions';
 import { getBaseWorldRegionById, setActiveRegionOverride } from '../core/worldRegion/ldtkLoader';
 import { REGION_CELL, type RegionLightIR, type WorldRegionIR, type WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { routeOfSeed, seedWithoutRoute } from '../core/worldRegion/routeSeed';
-import { withDescent } from '../core/worldRegion/descentRegion';
+import { pickDescentPlan, withDescent } from '../core/worldRegion/descentRegion';
 import { withRouteRoom } from '../core/worldRegion/routeRoomRegion';
+import { DESCENT_REGION_ID, DESCENT_ROOMS } from '../data/descent';
 import { REGION_LAYOUTS, type RegionLayoutPlan } from '../data/regionLayouts';
 import { generateSeedCode, SeededRng } from '../engine/SeededRng';
 import { applyBastionStretchVariation } from './bastionVariableStretches';
@@ -169,6 +170,7 @@ export function activateRegionLayout(regionId: string, layoutSeed: string | unde
 function everyRoomDiffers(regionId: string, a: string, b: string): boolean {
   const region = getBaseWorldRegionById(regionId);
   if (!region || a === b) return false;
+  if (regionId === DESCENT_REGION_ID && DESCENT_ROOMS.some((r) => r.plans.length > 1 && pickDescentPlan(r.id, a) === pickDescentPlan(r.id, b))) return false;
   return region.sectors.every((s) => !REGION_LAYOUTS[s.id] || pickSeedIndex(s.id, a) !== pickSeedIndex(s.id, b));
 }
 
