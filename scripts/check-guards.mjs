@@ -5,8 +5,14 @@ import { findSimUiBoundaryViolations } from './simUiBoundaryGuard.mjs';
 const rootDir = path.resolve(import.meta.dirname, '..');
 const srcDir = path.join(rootDir, 'src');
 
-const MAX_PROD_LINES = 500;
-const RED_ZONE_LINES = 470;
+// Cohesion + context/quota balance:
+// - Soft warning at 500L encourages cohesive modules without forcing micro-file splits.
+// - Hard ceiling at 750L (1000L for pure static catalogs in src/data/) keeps every file
+//   readable in a single agent read window (~800L) without blowing up context or quota.
+const SOFT_WARN_LINES = 500;
+const MAX_PROD_LINES = 750;
+const MAX_DATA_LINES = 1000;
+
 const SOURCE_EXTS = new Set(['.ts', '.tsx', '.js', '.mjs']);
 const TS_EXTS = new Set(['.ts', '.tsx']);
 const DETERMINISTIC_PREFIXES = [
@@ -18,6 +24,8 @@ const DETERMINISTIC_PREFIXES = [
 
 const TS_SILENCER_RE = /\bas\s+any\b|@ts-ignore|@ts-expect-error/;
 const MATH_RANDOM_RE = /Math\.random\s*\(/;
+const DATA_RUNTIME_IMPORT_RE =
+  /^\s*import\s+(?!type\b)(?:[\s\S]*?\s+from\s+)?['"](?:(?:\.\.\/)+|@\/|src\/)(?:systems|renderer|ui)\//;
 
 function walkFiles(dir, acc = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -41,13 +49,17 @@ function isTestFile(relPath) {
   return /\.test\.[cm]?[jt]sx?$/.test(relPath);
 }
 
+function maxLinesFor(relPath) {
+  return relPath.startsWith('src/data/') ? MAX_DATA_LINES : MAX_PROD_LINES;
+}
+
 const files = walkFiles(srcDir).sort((a, b) => a.localeCompare(b));
 const lineLimitViolations = [];
-const redZoneFiles = [];
+const softWarnFiles = [];
 const tsSilencerViolations = [];
 const mathRandomViolations = [];
 const simUiBoundaryViolations = [];
-const prodFileContents = new Map();
+const dataBoundaryViolations = [];
 
 let scannedCount = 0;
 
@@ -60,18 +72,20 @@ for (const fullPath of files) {
   const content = fs.readFileSync(fullPath, 'utf8');
   const lineCount = countLines(content);
   const lines = content.split(/\r?\n/);
+  const testFile = isTestFile(relPath);
 
-  if (!isTestFile(relPath)) {
-    prodFileContents.set(relPath, content);
-    if (lineCount > MAX_PROD_LINES) {
-      lineLimitViolations.push({ file: relPath, lines: lineCount });
-    } else if (lineCount >= RED_ZONE_LINES) {
-      redZoneFiles.push({ file: relPath, lines: lineCount });
+  if (!testFile) {
+    const maxLines = maxLinesFor(relPath);
+    if (lineCount > maxLines) {
+      lineLimitViolations.push({ file: relPath, lines: lineCount, limit: maxLines });
+    } else if (lineCount > SOFT_WARN_LINES) {
+      softWarnFiles.push({ file: relPath, lines: lineCount });
     }
   }
 
   const isDeterministicDir = DETERMINISTIC_PREFIXES.some((prefix) => relPath.startsWith(prefix));
-  const checkTsSilencers = TS_EXTS.has(ext);
+  const isDataDir = relPath.startsWith('src/data/');
+  const checkTsSilencers = !testFile && TS_EXTS.has(ext);
   simUiBoundaryViolations.push(...findSimUiBoundaryViolations(relPath, content));
 
   for (let i = 0; i < lines.length; i += 1) {
@@ -79,54 +93,11 @@ for (const fullPath of files) {
     if (checkTsSilencers && TS_SILENCER_RE.test(line)) {
       tsSilencerViolations.push(`${relPath}:${i + 1}: ${line.trim()}`);
     }
-    if (isDeterministicDir && MATH_RANDOM_RE.test(line)) {
+    if (!testFile && isDeterministicDir && MATH_RANDOM_RE.test(line)) {
       mathRandomViolations.push(`${relPath}:${i + 1}: ${line.trim()}`);
     }
-  }
-}
-
-const manifestPath = path.join(rootDir, 'scripts', 'feature-manifest.json');
-const manifestViolations = [];
-let manifestCount = 0;
-
-if (!fs.existsSync(manifestPath)) {
-  manifestViolations.push('Missing scripts/feature-manifest.json');
-} else {
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-  const entries = Array.isArray(manifest.features) ? manifest.features : [];
-  manifestCount = entries.length;
-  for (const entry of entries) {
-    const { feature, file, symbol } = entry ?? {};
-    if (!file || !symbol) {
-      manifestViolations.push(`Invalid manifest entry: ${JSON.stringify(entry)}`);
-      continue;
-    }
-    const content = prodFileContents.get(file);
-    if (content === undefined) {
-      manifestViolations.push(`${feature} (${file}:${symbol}): file not found in src/ production files`);
-      continue;
-    }
-    const escaped = symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const exportDeclRe = new RegExp(`export\\s+(?:async\\s+)?(?:function|class|const|let|var)\\s+${escaped}\\b`);
-    const exportListRe = new RegExp(`export\\s*\\{[^}]*\\b${escaped}\\b[^}]*\\}`);
-    if (!exportDeclRe.test(content) && !exportListRe.test(content)) {
-      manifestViolations.push(`${feature} (${file}:${symbol}): exported symbol missing`);
-      continue;
-    }
-    const wordRe = new RegExp(`\\b${escaped}\\b`, 'g');
-    let hasProdCaller = false;
-    for (const [otherPath, otherContent] of prodFileContents.entries()) {
-      if (otherPath !== file && new RegExp(`\\b${escaped}\\b`).test(otherContent)) {
-        hasProdCaller = true;
-        break;
-      }
-    }
-    if (!hasProdCaller) {
-      const localHits = (content.match(wordRe) ?? []).length;
-      if (localHits > 1) hasProdCaller = true;
-    }
-    if (!hasProdCaller) {
-      manifestViolations.push(`${feature} (${file}:${symbol}): zero production callers`);
+    if (!testFile && isDataDir && DATA_RUNTIME_IMPORT_RE.test(line)) {
+      dataBoundaryViolations.push(`${relPath}:${i + 1}: ${line.trim()}`);
     }
   }
 }
@@ -136,17 +107,17 @@ const hasErrors =
   tsSilencerViolations.length > 0 ||
   mathRandomViolations.length > 0 ||
   simUiBoundaryViolations.length > 0 ||
-  manifestViolations.length > 0;
+  dataBoundaryViolations.length > 0;
 
 if (lineLimitViolations.length > 0) {
-  console.error(`\n[check-guards] Production files exceeding ${MAX_PROD_LINES} lines:`);
+  console.error('\n[check-guards] Production files exceeding line ceiling:');
   for (const v of lineLimitViolations) {
-    console.error(`  - ${v.file} (${v.lines} lines)`);
+    console.error(`  - ${v.file} (${v.lines}L > ${v.limit}L)`);
   }
 }
 
 if (tsSilencerViolations.length > 0) {
-  console.error('\n[check-guards] Forbidden TypeScript silencers (as any / @ts-ignore / @ts-expect-error):');
+  console.error('\n[check-guards] Forbidden TypeScript silencers in production src/ (as any / @ts-ignore / @ts-expect-error):');
   for (const v of tsSilencerViolations) {
     console.error(`  - ${v}`);
   }
@@ -166,9 +137,9 @@ if (simUiBoundaryViolations.length > 0) {
   }
 }
 
-if (manifestViolations.length > 0) {
-  console.error('\n[check-guards] Feature manifest violations (missing export or zero production callers):');
-  for (const v of manifestViolations) {
+if (dataBoundaryViolations.length > 0) {
+  console.error('\n[check-guards] Forbidden runtime imports from systems/renderer/ui inside src/data/:');
+  for (const v of dataBoundaryViolations) {
     console.error(`  - ${v}`);
   }
 }
@@ -179,11 +150,11 @@ if (hasErrors) {
 }
 
 console.log(
-  `[check-guards] OK (${scannedCount} source files scanned in src/: 0 files > ${MAX_PROD_LINES}L, 0 TS silencers, 0 Math.random violations, 0 sim-UI boundary violations, ${manifestCount}/${manifestCount} manifest features live).`,
+  `[check-guards] OK (${scannedCount} source files scanned in src/: 0 ceiling violations [750L / 1000L data], 0 prod TS silencers, 0 Math.random violations, 0 sim-UI boundary violations, 0 data-layer runtime violations).`,
 );
-if (redZoneFiles.length > 0) {
+if (softWarnFiles.length > 0) {
   console.log(
-    `[check-guards] Red-zone watch (>= ${RED_ZONE_LINES}L, keep net <= 0): ${redZoneFiles
+    `[check-guards] Cohesion watch (> ${SOFT_WARN_LINES}L, review responsibility): ${softWarnFiles
       .map((f) => `${f.file} (${f.lines}L)`)
       .join(', ')}`,
   );

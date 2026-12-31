@@ -50,7 +50,7 @@ const ROOMS: Readonly<Record<string, RoomLook>> = {
   cenizas_l2_refineria_plagada: makeLook('works', 'halves', { patches: ['mud', 'ash'], sign: 'REFINERÍA', marks: [floorMark('drain', [6, 8]), floorMark('cables', [10, 2], [24, 7]), floorMark('rails', [2, 16], [22, 16])] }),
   cenizas_l3_bastion_ceniza: makeLook('vanguard', 'plaza', { ground: 'ash', path: 'asphalt', patches: ['mud', 'armor'], face: 'concrete', edge: 'bags', sign: 'KM 9', marks: [floorMark('crater', [17, 13]), floorMark('ruts', [1, 8], [25, 8])] }),
   // A barn: the farmers put the boards down so the carts would not sink
-  cenizas_r2_puesto_lluvia: makeLook('salinar', 'plaza', { ground: 'mud', path: 'plank', patches: ['furrow', 'ash'], marks: [floorMark('ruts', [10, 1], [10, 15]), floorMark('rows', [15, 11])] }),
+  cenizas_r2_puesto_lluvia: makeLook('salinar', 'plaza', { ground: 'mud', path: 'plank', patches: ['furrow', 'ash'], marks: [floorMark('ruts', [10, 1], [10, 15]), floorMark('rows', [15, 11])], materialReason: 'a barn: the farmers put the boards down' }),
   cenizas_l4_crater_eclipse: makeLook('salinar', 'ring', { ground: 'ash', path: 'slag', patches: ['furrow', 'mud'], marks: [floorMark('crater', [13, 9]), floorMark('crater', [6, 14]), floorMark('crater', [20, 5])] }),
   // The town hall of the Salinar, with everything a town pays for
   cenizas_l5_tribunal: makeLook('civil', 'nave', { ground: 'marble', path: 'marble', patches: ['ash', 'mud'], face: 'brick', decor: ['boards', 'portrait', 'window'], litter: ['letters', 'letters', 'rubble', 'shoes'], sign: 'TRIBUNAL', marks: [floorMark('inlay', [13, 12]), floorMark('crater', [5, 14])] }),

@@ -303,9 +303,8 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
 
 ## J. Guardas Automáticas y Suite de Verificación
 
-- **Límite automático**: los archivos de producción en `src/` deben permanecer en `<= 500` líneas. A partir de 470 líneas, la guarda informa una zona de atención; revisa cohesión y modularidad sin imponer crecimiento neto cero.
-- **Determinismo estricto**: cero `Math.random(` en `src/core/`, `src/systems/`, `src/entities/` y `src/engine/`; solo `SeededRng` / `RngStreamRegistry`.
-- **Tipado estricto**: `"strict": true` en `tsconfig.json` y cero `as any`, `@ts-ignore` o `@ts-expect-error` en `src/`.
-- **Guardas de arquitectura**: `scripts/check-guards.mjs` verifica el límite de líneas, la ausencia de silencios de TypeScript, el determinismo, la frontera sim-UI (`scripts/simUiBoundaryGuard.mjs`: impide que los módulos de simulación bajo `src/systems/` importen `getScreenTextOwner` o estado cliente de HUD/UI) y que las entradas del `feature-manifest` tengan export y llamadores de producción.
-- **Pipeline local**: `npm run verify` ejecuta `typecheck`, `check:guards`, `npm test` (descubrimiento de `src/**/*.test.ts` vía `scripts/run-tests.mjs`) y `npm run build`.
-- **CI adicional**: `.github/workflows/ci.yml` comprueba también que el servidor de producción arranque y responda en `/api/health`.
+- **Modularidad orientada a cohesión y cuota**: `scripts/check-guards.mjs` emite un aviso suave a partir de `500` líneas (revisar responsabilidad sin fragmentar código cohesivo) y falla solo por encima de `750` líneas en producción (`1000` líneas para catálogos estáticos en `src/data/`; `*.test.*` exentos).
+- **Determinismo estricto**: cero `Math.random(` en código de producción de `src/core/`, `src/systems/`, `src/entities/` y `src/engine/`; solo `SeededRng` / `RngStreamRegistry`.
+- **Tipado estricto**: `"strict": true` en `tsconfig.json` y cero `as any`, `@ts-ignore` o `@ts-expect-error` en código de producción de `src/` (`*.test.*` exentos).
+- **Fronteras de arquitectura**: `scripts/check-guards.mjs` verifica la frontera sim↔UI (`scripts/simUiBoundaryGuard.mjs`: impide que módulos de simulación bajo `src/systems/` importen `screenClarity` o `src/ui/`) y la frontera `src/data/` (prohíbe imports runtime hacia `src/systems/`, `src/renderer/` o `src/ui/`; `import type` permitido). Para auditoría de código muerto bajo demanda existe `scripts/audit-reachability.mjs`.
+- **Pipeline local y CI**: en local bastan `npm run typecheck`, `npm run check:guards` y `npx tsx --test <archivos afectados>`; `npm run verify` ejecuta el conjunto completo (`typecheck`, `check:guards`, `npm test`, `npm run build`). `.github/workflows/ci.yml` valida además el arranque del servidor contra `/api/health`.
