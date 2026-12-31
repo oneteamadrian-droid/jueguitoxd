@@ -12,6 +12,16 @@ const srcDir = path.join(rootDir, 'src');
 const SOFT_WARN_LINES = 500;
 const MAX_PROD_LINES = 750;
 const MAX_DATA_LINES = 1000;
+const SOFT_WARN_DOC_BYTES = 20_000; // Warn before Antigravity's 24,000-byte truncation ceiling
+
+const CONTEXT_DOCS_TO_WATCH = [
+  'AGENTS.md',
+  'CLAUDE.md',
+  'ARCHITECTURE.md',
+  '.agents/rules/frozen-zones.md',
+  '.agents/skills/atem-echoes/SKILL.md',
+  '.agents/skills/audit-pr/SKILL.md',
+];
 
 const SOURCE_EXTS = new Set(['.ts', '.tsx', '.js', '.mjs']);
 const TS_EXTS = new Set(['.ts', '.tsx']);
@@ -149,6 +159,16 @@ if (hasErrors) {
   process.exit(1);
 }
 
+const oversizedContextDocs = [];
+for (const docRelPath of CONTEXT_DOCS_TO_WATCH) {
+  const fullDocPath = path.join(rootDir, docRelPath);
+  if (!fs.existsSync(fullDocPath)) continue;
+  const bytes = fs.statSync(fullDocPath).size;
+  if (bytes > SOFT_WARN_DOC_BYTES) {
+    oversizedContextDocs.push({ file: docRelPath, bytes });
+  }
+}
+
 console.log(
   `[check-guards] OK (${scannedCount} source files scanned in src/: 0 ceiling violations [750L / 1000L data], 0 prod TS silencers, 0 Math.random violations, 0 sim-UI boundary violations, 0 data-layer runtime violations).`,
 );
@@ -156,6 +176,13 @@ if (softWarnFiles.length > 0) {
   console.log(
     `[check-guards] Cohesion watch (> ${SOFT_WARN_LINES}L, review responsibility): ${softWarnFiles
       .map((f) => `${f.file} (${f.lines}L)`)
+      .join(', ')}`,
+  );
+}
+if (oversizedContextDocs.length > 0) {
+  console.log(
+    `[check-guards] Context budget watch (> ${SOFT_WARN_DOC_BYTES}B, Antigravity truncates at 24KB): ${oversizedContextDocs
+      .map((d) => `${d.file} (${d.bytes}B)`)
       .join(', ')}`,
   );
 }

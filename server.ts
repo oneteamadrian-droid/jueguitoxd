@@ -30,27 +30,44 @@ let PORT = BASE_PORT;
 const EMBEDDED = process.env.EMBEDDED_SERVER === '1';
 const IS_PROD = process.env.NODE_ENV === 'production';
 
+const VIRTUAL_LAN_IFACE_RE =
+  /vethernet|wsl|hyper-v|docker|vbox|virtualbox|vmware|tailscale|zerotier|hamachi|radmin|npcap|virtual|loopback|\b(tap|tun|tunnel|wg|utun|virbr)\d*\b|\bbr-/i;
+
+function isVirtualLanInterface(name: string): boolean {
+  return VIRTUAL_LAN_IFACE_RE.test(name);
+}
+
 function lanPriority(ip: string): number {
   if (ip.startsWith('192.168.')) return 0;
   if (ip.startsWith('10.')) return 1;
   return 2;
 }
 
-/** Returns only non-internal RFC1918 private IPv4 addresses available on this machine. */
+/**
+ * Returns non-internal RFC1918 private IPv4 addresses available on this machine,
+ * prioritizing physical LAN interfaces (Wi-Fi/Ethernet) ahead of virtual adapters
+ * (WSL, Hyper-V, Docker, VMware, VPN overlays) while keeping them as fallback.
+ */
 export function getLocalLanAddresses(
   interfaces: NodeJS.Dict<os.NetworkInterfaceInfo[]> = os.networkInterfaces(),
 ): string[] {
-  const addresses: string[] = [];
-  for (const entries of Object.values(interfaces)) {
+  const rankByAddress = new Map<string, number>();
+  for (const [ifaceName, entries] of Object.entries(interfaces)) {
     if (!entries) continue;
+    const virtualRank = isVirtualLanInterface(ifaceName) ? 1 : 0;
     for (const net of entries) {
       const family = String(net.family);
       if ((family === 'IPv4' || family === '4') && !net.internal && net.address && isPrivateLanIpv4(net.address)) {
-        addresses.push(net.address);
+        const prev = rankByAddress.get(net.address);
+        if (prev === undefined || virtualRank < prev) {
+          rankByAddress.set(net.address, virtualRank);
+        }
       }
     }
   }
-  return Array.from(new Set(addresses)).sort((a, b) => lanPriority(a) - lanPriority(b) || a.localeCompare(b));
+  return Array.from(rankByAddress.entries())
+    .sort(([a, rankA], [b, rankB]) => rankA - rankB || lanPriority(a) - lanPriority(b) || a.localeCompare(b))
+    .map(([ip]) => ip);
 }
 
 export interface LanHostStatus {
@@ -140,14 +157,23 @@ export async function createAppServer(options: ServerOptions = {}): Promise<AppS
     lanAddresses: getLocalLanAddresses(getInterfaces()),
   });
 
-  const listenOnHost = async (targetPort: number, targetHost: string, attempts: number): Promise<number> => {
+  const listenOnHost = async (
+    targetPort: number,
+    targetHost: string,
+    attempts: number,
+    samePortRetries = 0,
+  ): Promise<number> => {
     await new Promise<void>((resolve, reject) => {
       let attempt = 0;
+      let samePortRetry = 0;
       const tryListen = () => {
         const port = targetPort === 0 ? 0 : targetPort + attempt;
         const onError = (err: NodeJS.ErrnoException) => {
           httpServer.off('listening', onListening);
-          if (err.code === 'EADDRINUSE' && attempt + 1 < attempts) {
+          if (err.code === 'EADDRINUSE' && attempt === 0 && targetPort > 0 && samePortRetry < samePortRetries) {
+            samePortRetry += 1;
+            setTimeout(tryListen, 45);
+          } else if (err.code === 'EADDRINUSE' && attempt + 1 < attempts) {
             attempt += 1;
             tryListen();
           } else {
@@ -191,10 +217,10 @@ export async function createAppServer(options: ServerOptions = {}): Promise<AppS
         });
       }
       try {
-        await listenOnHost(preferredPort, targetHost, embedded ? 10 : 1);
+        await listenOnHost(preferredPort, targetHost, embedded ? 10 : 1, 2);
       } catch (err) {
         if (!httpServer.listening) {
-          await listenOnHost(preferredPort, prevHost, embedded ? 10 : 1).catch(() => undefined);
+          await listenOnHost(preferredPort, prevHost, embedded ? 10 : 1, 2).catch(() => undefined);
         }
         throw err;
       }
