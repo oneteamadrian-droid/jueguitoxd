@@ -3,7 +3,12 @@
 ## Retomar aquí
 
 - **Dirección vigente:** `docs/design/DIRECCION.md` (terror militar crudo). El dueño aprobó el plan entero el 30-12-2026. Entregas A a G, en orden.
-- **Hecho (`feat/estilo-por-ruta`): entrega 12c, las salas.** Contrato en `docs/design/ENTREGA_3_SALAS.md`. Sigue la 12d, finales y epílogo.
+- **Hecho (`feat/radio-de-tres`): la radio de Tres**, fuera de la cadena 12a a 12e. Contrato en `docs/design/ENTREGA_RADIO.md`. La 12d, finales y epílogo, va aparte y no se toca desde aquí.
+  - **[T] mantenido es el dial** (`systems/radioDial.ts`, `controllerRadioDial.ts`): Tres anda despacio y sin arma, la aguja es hacia donde mira. Es de quien lo sujeta y no viaja por la red; bajar el arma y frenar se aplica a la entrada (`InputManager.raiseRadio`), así vale igual para el invitado. Lo que espera dos golpes (radio, Centinela, escenas) los recibe al pulsar, como siempre; a una voz se le contesta con un toque corto.
+  - **Quince voces** (`data/radioVoices.ts`, números en `data/radioVoiceRules.ts`): dos por salida, alguien vivo y alguien que ya no. Lo que pasa son marcas `voz:*` de la salida; lo que dura toda la campaña va en `NarrativeMemory.voices` (`voiceLedger.ts`, opcional). Sin cambio de protocolo.
+  - **Las llegadas** son escenas de sala (`systems/story/voiceBeats.ts`): rescate, quedarse, llegar tarde, trampa y descanso con un recuerdo entre tres. Quien se pierde vuelve dos salidas después como eco.
+  - **Mesa de escucha en Amarra** (`systems/listeningTable.ts`): quien salvas trabaja allí, cuenta el recuerdo de un eco y dice si se oye a alguien en el acto elegido. Figuras en `figures/survivorFigures.ts` y `props/callerProps.ts`.
+- **En `main` (#179): entrega 12c, las salas.** Contrato en `docs/design/ENTREGA_3_SALAS.md`.
   - **La ruta viaja dentro de la semilla** (`K7M2QX@la_orilla`, `core/worldRegion/routeSeed.ts`): decide cuál de sus plantas toca a cada sala, cómo acaba y cuánta infección tiene. El suelo, las paredes y las cosas de cada sala son los de siempre. Una salida guardada antes conserva sus salas.
   - **Doce salas de ruta** (`data/routeRooms.ts`, `data/routeRoomScenes.ts`): posiciones de La línea, casas de La orilla y escuchas de El umbral. Ninguna es obligatoria.
   - **Cinco máquinas** con [E] y un solo uso (`data/roomMachines.ts`, `systems/roomMachines.ts`): carga, reflector, compuerta, campana y gas. No hay máquina en la sala donde espera un jefe.
@@ -52,7 +57,7 @@
   - Tres lugares entre actos, 15 salas con cuatro formas (`data/interludes.ts`, `core/worldRegion/interludeRegions.ts`). Se juegan una vez, al salir hacia los Actos 3, 4 y 5, y la salida sigue con lo que llevas. Ninguno termina con un jefe.
   - **Los Diques:** once nombres, una lavandería al acecho y una huida con el agua detrás y tres compuertas que cerrar (`brineFlight.ts`). **Puerto Cal:** tres noches en la plaza; tu voto decide cómo es la última (`interludeRules.ts`). **Pozo Once:** un descenso sin combates; la gente de las paredes se vuelve cuando no la miras (`pozoWitnesses.ts`).
   - Escenas en `story/interludeBeats.ts` y textos en `data/interludeScenes.ts`. Las marcas de la salida (`regionMarks`) van en el guardado y en el cooperativo (protocolo `1.6`). Hechos `inter.*`: los leen la antesala y La Mesa, y quien ardió en Puerto Cal ocupa una silla.
-- **Plan de terror militar completo (A a G).** Falta el estilo por ruta, que espera a que las rutas cambien las salas, y los cinco finales (Fase 6), que leerán los hechos `inter.*`.
+- **Plan de terror militar completo (A a G).** Faltan los cinco finales (Fase 6), que leerán los hechos `inter.*`.
 - **Hecho, pendiente de que el dueño lo juegue (`feat/biomas-de-verdad`):**
   - **Cada lugar con lo suyo, todo el juego a la vez:** suelos, muros, cobertura, lámparas, puertas y trampas propias en los cinco actos, en las 21 variantes de sala de carrera (`arenaLooks.ts`) y en las salas conectadas (`regionThemes.ts`, `regionRooms.ts`). Reglas y lista de lo que no se puede perder: `docs/art/PLACES.md`.
   - **Amarra es un puerto de barcos tumbados** (`hubGround.ts`, `amarraProps.ts`): sus estaciones, camas y casas son figuras.
@@ -64,8 +69,9 @@
   - **Final del Acto 1 corregido (`fix/acto1-final-del-centinela`):** el Núcleo hace aparecer al Centinela de Hierro real (3 fases, barra de jefe, sin escuadra ni mini-jefe); los dos cierres despejan la zona, completan el Acto 1 y abren el Acto 2 y el regreso a Amarra; la placa ORDEN 9 se ve y se lee en su nodo; guardar y reanudar reinicia el combate limpio (`bastionCentinelaZone.ts`).
   - **En `main` (#150, #158, #159):** Actos 1–4 conectados completos (Bastión Quebrado, Crisol Profano, Ciudadela del Velo, Territorio de las Cenizas), combate visceral + audio 6 estados, Amarra viva + Cama 7 + 3 Rutas y co-op narrativo Acto 1 + C3.
 - **Flujo de trabajo:** [FLUJO](FLUJO.md). El dueño hace los playtests cuando quiere; no se le espera para fusionar.
-- **Siguiente:** 12b (enemigos, jefes y combate) de [ROADMAP](ROADMAP.md); después salas, finales y Amarra.
+- **Siguiente:** 12d (cinco finales y epílogo) de [ROADMAP](ROADMAP.md); después 12e, Amarra, menú y sonido.
 - **Sin comprobar jugando:**
+  - La radio de Tres: su sonido, el dial con mando y en táctil, si los plazos aprietan lo justo, y el invitado con dos equipos.
   - La entrega 12a: si alguna pieza de arma o herramienta de oficio desequilibra, y las cinco herramientas en cooperativo con dos equipos.
   - La entrega G entera: dificultad de la huida y de las tres noches, sonidos nuevos y los interludios en cooperativo con dos equipos.
   - Dificultad de los jefes de mitad de acto, de la huida y del asedio, y la entrega E en cooperativo.

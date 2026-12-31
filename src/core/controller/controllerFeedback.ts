@@ -12,6 +12,7 @@ import { hasPendingCombatWaves } from '../../systems/waveDirector';
 import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { interactWithStoryRoom } from '../../systems/storyRoomSystem';
 import { interactWorldRegionInController } from './controllerWorldRegion';
+import { isKnockHeldBack } from './controllerRadioDial';
 import { isBlockingSceneActive, isSceneActive, skipCurrentScene } from './controllerScenes';
 import { getBodyInfectionPhase } from '../../systems/infectionState';
 import { isRoomPacified } from '../../systems/corpseRising';
@@ -50,7 +51,7 @@ export function pollGamepad(ctrl: GameController, state: ControllerState): void 
     interact: () => { if (!blockingScene) handleShortcut(ctrl, state, 'KeyE'); },
     cycleWeapon: (dir) => { if (!blockingScene) ctrl.cycleWeapon(dir); },
     togglePause: () => { if (isSceneActive(ctrl.world)) skipCurrentScene(ctrl); else ctrl.pause(); },
-    radioKnock: () => ctrl.knockRadio(),
+    radioKnock: () => { if (!isKnockHeldBack(ctrl)) ctrl.knockRadio(); },
   });
   if (connected && state.gamepad.isDriving) {
     globalInputDeviceTracker.reportActivity('gamepad', Date.now());
@@ -415,7 +416,7 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
     } else if (code === 'KeyV') {
       ctrl.handleDecisionAction({ kind: 'tactical_ping' });
     } else if (code === 'KeyT') {
-      ctrl.knockRadio();
+      if (!isKnockHeldBack(ctrl)) ctrl.knockRadio();
     } else if (code === 'KeyO') {
       requestGlance();
     }

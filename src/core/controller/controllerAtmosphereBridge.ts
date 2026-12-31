@@ -244,6 +244,10 @@ export function bindReactiveCombatAudioEvents(ctrl: GameController): void {
   ctrl.bus.on('roomMachine', ({ kind, step, x }) => ctrl.audio.playRoomMachine(kind, step, x));
   ctrl.bus.on('calClap', ({ x }) => ctrl.audio.playCalClap(x));
   ctrl.bus.on('followerStep', ({ x }) => ctrl.audio.playStalkStep(x));
+  ctrl.bus.on('radioSetBroken', ({ x }) => ctrl.audio.playRadioSet('broken', x));
+  ctrl.bus.on('radioTrap', ({ x }) => ctrl.audio.playRadioSet('trap', x));
+  ctrl.bus.on('radioRested', ({ x }) => ctrl.audio.playRadioSet('rested', x));
+  ctrl.bus.on('radioFreed', ({ x }) => ctrl.audio.playRadioSet('freed', x));
   ctrl.bus.on('shotFired', () => {
     ctrl.audio.recordCombatEchoEvent('shot', 0.7);
   });

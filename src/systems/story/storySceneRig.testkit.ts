@@ -5,6 +5,7 @@ import { World } from '../../core/World';
 import type { GameController } from '../../core/GameController';
 import { launchExpeditionFromHub, returnToCityHub } from '../../core/controller/controllerHubActions';
 import { hostFixedUpdate } from '../../core/controller/controllerLoop';
+import { answerRadioComm } from '../../core/controller/controllerRadioComms';
 import type { ControllerState } from '../../core/controller/controllerState';
 import { enterWorldRegionInController } from '../../core/controller/controllerWorldRegion';
 import { enterCityHubInWorld } from '../../core/hub/cityHubSimulation';
@@ -62,6 +63,7 @@ export function makeRig(seed: string): Rig {
     audio: silentPort({ atWorldX: (_x: number, fn: () => void) => fn() }),
     net: silentPort(),
     getSnapshot: () => world.buildHudSnapshot(fsm.phase, false, 0),
+    knockRadio: () => answerRadioComm(ctrl, state),
     returnToCityHub: () => returnToCityHub(ctrl, state),
     enterWorldRegion: (...at: [string, string?, string?]) => enterWorldRegionInController(ctrl, state, ...at),
   } as unknown as GameController;

@@ -8,6 +8,7 @@ import { hasStoryFact } from '../../core/narrative/storyFacts';
 import { getWorldCampaignContext } from '../../core/rpg/campaignAndContracts';
 import type { PlayerEntity, Vec2 } from '../../core/types';
 import type { World } from '../../core/World';
+import { getSignalHere, planVoiceSpot } from '../radioVoices';
 import { getActiveWorldRegion } from '../worldRegionRuntime';
 import { planRoutePiece, planTrailSpot } from '../roomTrail';
 import { ACT2_STORY_SCRIPT } from './act2StoryBeats';
@@ -95,7 +96,7 @@ function refreshMarkers(d: DriverState, ctx: StoryBeatContext, open: readonly St
   const sector = getActiveWorldRegion(ctx.world)!.sector;
   const wanted: Array<Omit<StoryMarker, 'x' | 'y'> & { readonly beat: StoryBeat }> = [];
   for (const beat of open) {
-    const base = { beat, beatId: beat.id, figure: beat.figure ?? null, standsOn: Boolean(beat.at?.exact), locked: false, progress: 0, near: false };
+    const base = { beat, beatId: beat.id, figure: beat.figure ?? null, standsOn: Boolean(beat.at?.exact) && !beat.at?.flat, locked: false, progress: 0, near: false };
     if (beat.collect) wanted.push({ ...base, choiceId: null, kind: 'collect', label: beat.collect.label });
     if (beat.knock) wanted.push({ ...base, choiceId: null, kind: 'knock', label: beat.knock.label });
     for (const c of visibleChoices(beat, ctx)) {
@@ -106,11 +107,17 @@ function refreshMarkers(d: DriverState, ctx: StoryBeatContext, open: readonly St
   const keyOf = (m: { beatId: string; choiceId: string | null }): string => `${m.beatId}:${m.choiceId ?? ''}`;
   const keys = new Set(wanted.map(keyOf));
   for (const key of d.spots.keys()) if (!keys.has(key)) d.spots.delete(key);
-  // The scene of a trail stands there for everybody, read or not: nothing else is put on top of it.
+  // The scene of a trail and whoever calls on the radio stand there for everybody: nothing else is put on top of them.
   const trail = planTrailSpot(ctx.world.runtime.worldRegion!.regionId, sector) ?? planRoutePiece(sector);
+  const caller = getSignalHere(ctx.world) ? planVoiceSpot(sector) : null;
+  const standing = [trail, caller].filter((p) => p !== null);
   d.markers = [];
   for (const { beat, ...m } of wanted) {
-    const spot = d.spots.get(keyOf(m)) ?? beat.at?.exact?.(sector) ?? placeStoryMarker(sector, beat.at, trail ? [trail, ...d.spots.values()] : [...d.spots.values()], owned);
+    const thing = beat.at?.exact?.(sector);
+    // Of several answers about one thing, the first goes on it and the rest around.
+    const beside = thing ? { fx: thing.x / sector.widthPx, fy: thing.y / sector.heightPx } : beat.at;
+    const spot = d.spots.get(keyOf(m)) ?? (thing && ![...d.spots.values()].some((t) => t.x === thing.x && t.y === thing.y) ? thing : null) ??
+      placeStoryMarker(sector, beside, [...standing, ...d.spots.values()], owned);
     if (!spot) continue;
     d.spots.set(keyOf(m), spot);
     d.markers.push({ ...m, x: spot.x, y: spot.y });

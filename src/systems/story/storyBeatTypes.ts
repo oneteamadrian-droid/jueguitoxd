@@ -38,6 +38,8 @@ export interface StoryAnchor {
   readonly fy?: number;
   /** What goes there is as big as a table: it looks for floor of its size. */
   readonly wide?: boolean;
+  /** With `exact`: it lies on the floor, so its words go right over it. */
+  readonly flat?: boolean;
   /** Where it has to be in the plan of this outing. */
   readonly spot?: (sector: WorldSectorIR) => Vec2;
   /** Something that already stands there in this outing: the mark goes on it and nowhere else. */

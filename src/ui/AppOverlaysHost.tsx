@@ -255,6 +255,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
           onCycleWeapon={() => { controller?.audio.unlock(); controller?.cycleWeapon(1); }}
           onToggleBuildDrawer={onToggleBuildDrawer}
           onPause={() => controller?.pause()}
+          onRadioHold={isPlaying ? (held) => { controller?.audio.unlock(); controller?.input.setVirtualRadio(held); } : undefined}
           hubInteractLabel={isHub ? hud.hub?.nearStation?.name ?? null : null}
           onHubInteract={isHub ? () => controller?.interactHubStation() : undefined}
           onRecognizeHold={isPlaying && hud.nearWaveringEcho ? (held) => controller?.input.setVirtualInteract(held) : undefined}

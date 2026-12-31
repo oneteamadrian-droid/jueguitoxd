@@ -76,6 +76,12 @@ export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   wallKnock: { x: number };
   /** A step of what follows you (`systems/follower.ts`). */
   followerStep: { x: number };
+  /** The radio of one of the dead (`systems/radioVoices.ts`): broken from afar, cut in the middle of a word, or at rest. */
+  radioSetBroken: { x: number };
+  radioTrap: { x: number };
+  radioRested: { x: number };
+  /** Somebody who had called gets up and walks. */
+  radioFreed: { x: number };
   /** A sheet of steel goes down or gives way (`systems/brineFlight.ts`). */
   sluiceDrop: { x: number };
   /** The machine of the room is used, or does what it does (`systems/roomMachines.ts`). */

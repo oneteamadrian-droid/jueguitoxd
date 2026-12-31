@@ -21,6 +21,7 @@ Orden de construcción. El diseño está en [docs/design](design/); el estado, e
 | 12a | **Tres se viste, su oficio deja huella y su arma recuerda** | [Contrato](design/ENTREGA_1_TRES.md): ropa por capas, 32 armas con piezas, cinco herramientas que se quedan en la sala | Un revisor sin contexto compara las capturas con el contrato, y cargan las apariencias guardadas |
 | 12b | **Enemigos, jefes y combate** | [Contrato](design/ENTREGA_2_COMBATE.md): jefes que se rompen por piezas, heridas que cambian cómo pelean, cinco enemigos con regla propia y remate | Igual: capturas contra contrato |
 | 12c | **Salas** | [Contrato](design/ENTREGA_3_SALAS.md): doce salas de ruta, cinco máquinas, puertas que avisan, cinco rastros, lo que deja la gente de cada ruta y vida pequeña en las salas que ya había | Con la misma semilla, dos rutas dan salas distintas en los actos 2 a 5 |
+| — | **La radio de Tres** (aparte de la cadena) | [Contrato](design/ENTREGA_RADIO.md): dial con [T], quince voces, quien no alcanzas vuelve sin aliento, mesa de escucha en Amarra | Una voz oída y no alcanzada muere y llama salidas después; una partida antigua carga igual |
 | 12d | **Cinco finales y epílogo** | [RUTAS](design/RUTAS.md); leen la ruta, los aliados y los hechos `inter.*` | Una prueba recorre todas las rutas y ninguna se queda sin final |
 | 12e | **Amarra, menú, interfaz, sonido y rendimiento** | Contrato propio; absorbe la consolidación C4 | Sin empeorar ninguna medida |
 | 13 | Pulido | Dificultad, accesibilidad, táctil, cooperativo | Sin bajar de 60 FPS en la sala más cargada |

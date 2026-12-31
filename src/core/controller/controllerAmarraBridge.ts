@@ -4,6 +4,7 @@
  * and the zero-fact Bed 7 ("La cama que nadie asignó") framing scene.
  */
 import { AMARRA_POST_CENTINELA_VIGNETTES, BED7_CANON_LINES } from '../../data/amarraScenes';
+import { DEFAULT_CAMPAIGN_ACT_ID, getCampaignActById } from '../../data/campaignActs';
 import type { SceneDef, SceneStep } from '../../data/scenes';
 import {
   evaluateAmarraLivingState,
@@ -11,6 +12,7 @@ import {
   onEnterAmarraAfterExpedition,
   resolveAmarraResidentLine,
 } from '../../systems/amarraLivingHub';
+import { visitListeningTable } from '../../systems/listeningTable';
 import type { GameController } from '../GameController';
 import {
   registerAmarraLivingHooks,
@@ -61,6 +63,10 @@ export function ensureAmarraLivingHooksRegistered(): void {
         title: v.speaker,
         lines: [v.spokenLine ? `${v.sceneNote} ${v.spokenLine}` : v.sceneNote],
       };
+    },
+    interactListeningTable: (world) => {
+      const act = getCampaignActById(getCityHubState(world)?.selectedActId ?? DEFAULT_CAMPAIGN_ACT_ID).order;
+      return { stationId: 'listening_table', ...visitListeningTable(Math.max(1, Math.min(5, act)) as 1 | 2 | 3 | 4 | 5) };
     },
     selectCampaignRoute: (routeId) => {
       const res = selectCampaignRoute(routeId);

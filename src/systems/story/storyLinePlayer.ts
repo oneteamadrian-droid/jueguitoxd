@@ -3,6 +3,7 @@
  * They travel through `world.encounter.bossTaunt`, so co-op guests already receive them.
  */
 import type { World } from '../../core/World';
+import { isVoiceId, RADIO_VOICE_MAP } from '../../data/radioVoices';
 import { ACT1_LAMP_AMBER_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
 
 export interface StoryLine {
@@ -110,7 +111,7 @@ export function buildStoryVoiceHud(world: World, boss: { readonly name: string; 
   if (!text || bossTauntTimer <= 0) return null;
   const voice = states.get(world)?.voice;
   if (voice?.text === text) {
-    const name = SPEAKER_NAMES[voice.speaker.toLowerCase()] ?? '';
+    const name = SPEAKER_NAMES[voice.speaker.toLowerCase()] ?? (isVoiceId(voice.speaker) ? RADIO_VOICE_MAP[voice.speaker].name : '');
     return { name, color: name ? ACT1_LAMP_AMBER_HEX : UI_ROLE_HEX, text };
   }
   return { name: boss?.name ?? '', color: boss?.sigilColor ?? UI_ROLE_HEX, text };
