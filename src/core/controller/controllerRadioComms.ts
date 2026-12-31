@@ -21,6 +21,7 @@ import { abortActiveScene, handleSceneKnock } from '../narrative/sceneDirector';
 import { recordStoryFact } from '../narrative/storyFacts';
 import { forwardRadioFx } from '../net/netFxPipeline';
 import { getWorldCampaignContext } from '../rpg/campaignAndContracts';
+import { isDescentSilent } from '../../systems/descentState';
 import { isInterludeRegionId } from '../worldRegion/interludeRegions';
 import { getNarrativeMemory, updateNarrativeMemory } from '../save/worldSaveStore';
 import type { NetFxEvent } from '../types';
@@ -58,6 +59,8 @@ function transmit(
   posesAs: RadioSpeakerId | null = null,
 ): void {
   if (ctrl.world.netRole === 'client') return;
+  // The cable does not reach the bottom of the shaft.
+  if (trigger !== 'hub_return_death' && isDescentSilent(ctrl.world)) return;
   // Between acts there is nobody at the other end either.
   if (trigger !== 'hub_return_death' && trigger !== 'act_cleared' && (isRadioSuppressedByMontes(ctrl.world) || isInterludeRegionId(ctrl.world.runtime.worldRegion?.regionId ?? ''))) {
     return;

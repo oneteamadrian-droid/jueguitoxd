@@ -25,6 +25,7 @@ import { planRoomTraces, type PlacedTrace } from '../regionArt/roomTraces';
 import { appendBossTraceYSortItems } from './bossTraceLayer';
 import { appendCallerYSortItems } from './callerLayer';
 import { appendFollowerYSortItems } from './followerLayer';
+import { appendDescentYSortItems } from './descentLayer';
 import { appendInterludeYSortItems } from './interludeLayer';
 import { appendInfectionYSortItems } from './infectionLayer';
 import { appendTrailYSortItems } from './roomStoryLayer';
@@ -193,6 +194,7 @@ export function appendYardYSortItems(queue: YSortableItem[], world: World, secto
   appendBossTraceYSortItems(queue, world, sector, state, clock);
   appendFollowerYSortItems(queue, world);
   appendInterludeYSortItems(queue, world, sector, state, clock);
+  appendDescentYSortItems(queue, world, sector, clock);
   appendRoomMachineYSortItems(queue, world, clock);
   appendTrailYSortItems(queue, sector, state);
   appendCallerYSortItems(queue, world, sector, clock);

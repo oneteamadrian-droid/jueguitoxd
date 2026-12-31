@@ -17,6 +17,7 @@ import { createDefaultWorldSaveV2, getNarrativeMemory, updateNarrativeMemory, re
 import type { GameEvents } from '../../core/types';
 import { createRunSessionState } from '../../core/world/runStateStore';
 import type { CampaignActId } from '../../data/campaignActs';
+import { DESCENT_ROOM_IDS, DESCENT_TO, isDescentRoom } from '../../data/descent';
 import { EventBus } from '../../engine/EventBus';
 import { InputManager } from '../../engine/InputManager';
 import { isActFinaleZone } from '../regionActBoss';
@@ -119,7 +120,7 @@ export function useMarker(rig: Rig, m: StoryMarker): void {
   if (m.kind === 'collect') tick(rig, 0.8);
   else if (m.kind === 'hold') {
     rig.ctrl.input.setVirtualInteract(true);
-    tick(rig, 1.7);
+    tick(rig, m.holdSec ? m.holdSec + 0.2 : 1.7);
     rig.ctrl.input.setVirtualInteract(false);
   } else {
     for (let i = 0; i < 2; i++) {
@@ -190,12 +191,23 @@ export function walkAct(rig: Rig, actId: CampaignActId, last: string, picks: rea
         queue.push([...path, g.targetSectorId]);
       }
     }
-    const next = paths.find((p) => p[p.length - 1] !== last) ?? paths[0];
+    const ends = (p: string[]): string => p[p.length - 1];
+    // The shaft last: it only goes down, and the fire waits for whoever comes out of it.
+    const next = paths.find((p) => ends(p) !== last && !isDescentRoom(ends(p))) ?? paths.find((p) => ends(p) !== last) ?? paths[0]
+      ?? (region(rig).sector.id === DESCENT_ROOM_IDS[4] ? [DESCENT_ROOM_IDS[4], DESCENT_TO] : undefined);
     if (!next) break;
     for (const target of next.slice(1)) {
       const gate = region(rig).sector.gates.find((g) => g.targetSectorId === target && isRegionGateUnlocked(state, g.lockKey))!;
       place(rig, gate.x + gate.width * 0.5, gate.y + gate.height * 0.5);
       tick(rig, 0.1);
+      // Some doors only open with nobody of theirs beside them.
+      for (let i = 0; i < 400 && region(rig).sector.id !== target; i++) {
+        for (const e of [...rig.world.enemies]) if (!e.dying) rig.world.damageEnemy(e, 99999, 1, 0, false);
+        // Cut, or down there they get up again.
+        rig.world.runtime.risingCorpses.length = 0;
+        place(rig, gate.x + gate.width * 0.5, gate.y + gate.height * 0.5);
+        tick(rig, 0.2);
+      }
       assert.equal(region(rig).sector.id, target);
     }
     visit();

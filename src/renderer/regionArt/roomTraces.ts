@@ -4,6 +4,7 @@ import { routeOfSeed } from '../../core/worldRegion/routeSeed';
 import type { Vec2 } from '../../core/types';
 import { ROUTE_TRACES, type RoomTraceKind } from '../../data/roomTraces';
 import { getRouteRoom } from '../../data/routeRooms';
+import { getDescentFloor } from '../../data/descent';
 import { REGION_YARDS } from '../../data/regionYards';
 import { planMachineSpot } from '../../systems/roomMachinePlan';
 import { toldThings } from '../../systems/roomTrail';
@@ -29,7 +30,7 @@ export function planRoomTraces(sector: WorldSectorIR): readonly PlacedTrace[] {
 function place(sector: WorldSectorIR): readonly PlacedTrace[] {
   const route = routeOfSeed(sector.layoutKey);
   // The rooms of the route tell it whole, and the yard is as its owner drew it.
-  if (!route || getRouteRoom(sector.id) || REGION_YARDS[sector.id]) return [];
+  if (!route || getRouteRoom(sector.id) || getDescentFloor(sector.id) === 5 || REGION_YARDS[sector.id]) return [];
   const { cols, rows, tileSize: ts, collisionGrid: grid } = sector;
   const seed = seedOf(`${sector.id}:${sector.layoutKey ?? ''}`);
   const free = (c: number, r: number): boolean => grid[r * cols + c] === REGION_CELL.EMPTY;

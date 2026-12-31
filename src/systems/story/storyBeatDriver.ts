@@ -101,7 +101,7 @@ function refreshMarkers(d: DriverState, ctx: StoryBeatContext, open: readonly St
     if (beat.knock) wanted.push({ ...base, choiceId: null, kind: 'knock', label: beat.knock.label });
     for (const c of visibleChoices(beat, ctx)) {
       const why = c.locked?.(ctx) ?? null;
-      wanted.push({ ...base, choiceId: c.id, kind: 'hold', label: why ? `${c.label} · ${why}` : c.label, locked: why !== null });
+      wanted.push({ ...base, choiceId: c.id, kind: 'hold', holdSec: c.holdSec, label: why ? `${c.label} · ${why}` : c.label, locked: why !== null });
     }
   }
   const keyOf = (m: { beatId: string; choiceId: string | null }): string => `${m.beatId}:${m.choiceId ?? ''}`;

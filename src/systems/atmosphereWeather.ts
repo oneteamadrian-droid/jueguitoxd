@@ -6,6 +6,7 @@
  * - Obsidian ash / rift spores scale with Rift Pressure (0-5) & clear for 3.5s on T3 interrupt / purification.
  * - Frame-budget guard: >20ms for 2s auto-degrades in strict order; <=20ms for 5s restores step-by-step.
  */
+import { DESCENT_ROOM_IDS } from '../data/descent';
 import type { World } from '../core/World';
 
 export type WeatherKind = 'none' | 'humid_drizzle' | 'foundry_embers' | 'obsidian_ash' | 'bastion_dust' | 'voltaic_storm';
@@ -34,7 +35,7 @@ export const WEATHER_BUDGET_CONFIG = {
 } as const;
 
 export const HUMID_SECTOR_IDS = new Set<string>(['sunken_aqueduct', 'flooded_catacomb_entry', 'tide_pit']);
-export const FOUNDRY_SECTOR_IDS = new Set<string>(['foundry_watch', 'slag_crossroads']);
+export const FOUNDRY_SECTOR_IDS = new Set<string>(['foundry_watch', 'slag_crossroads', ...DESCENT_ROOM_IDS]);
 export const OBSIDIAN_SECTOR_IDS = new Set<string>(['obsidian_bridge', 'crucible_sanctum', 'architect_forge_arena']);
 export const VOLTAIC_STORM_SECTOR_IDS = new Set<string>([
   'sanctum_threshold',

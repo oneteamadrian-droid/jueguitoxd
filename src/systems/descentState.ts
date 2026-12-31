@@ -7,7 +7,7 @@ import type { World } from '../core/World';
 import { hasRegionMark } from '../core/worldRegion/regionMarks';
 import type { NetWorldRegionSnapshot, WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { CORPSE_RULES } from '../data/levantados';
-import { DESCENT_MARKS, DESCENT_RULES as RULES, getDescentFloor, type DescentFloor, type DescentRoomId } from '../data/descent';
+import { DESCENT_LINES, DESCENT_MARKS, DESCENT_RULES as RULES, getDescentFloor, type DescentFloor, type DescentRoomId } from '../data/descent';
 
 export interface DescentState {
   readonly sectorId: DescentRoomId;
@@ -67,6 +67,16 @@ export function isDescentDoorHeld(world: World): boolean {
   if (st.floor === 2 && !areBrakesLoose(world)) return true;
   if (st.floor === 3 && st.cageIn !== 0) return true;
   return st.doorClear < RULES.doorClearSec[st.floor];
+}
+
+/** Why it does not open, for whoever stands at it. Null where the shaft has nothing to say. */
+export function describeHeldDoor(world: World, sector: WorldSectorIR): string | null {
+  const st = world.runtime.descent;
+  if (!st || st.floor === 1 || !isDescentDoorHeld(world)) return null;
+  const { door } = DESCENT_LINES;
+  if (st.floor === 2 && !areBrakesLoose(world)) return door.brakes;
+  if (st.floor === 3 && st.cageIn !== 0) return st.cageIn < 0 ? door.bell : door.cage;
+  return st.floor === 4 && !isDoorCrowded(world, sector) ? door.stone : door.crowded;
 }
 
 export const getDescentRiseRate = (world: World): number => RULES.riseRate[floorOf(world) ?? 1];

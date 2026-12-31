@@ -63,11 +63,12 @@ export const DESCENT_ROOMS: readonly DescentRoomDef[] = [
       'W14,1,1,6 W28,5,1,6 C20,2,2,1 C34,8,2,1 W21,9,1,2',
       'W11,1,1,5 W22,6,1,5 W33,1,1,5 C16,9,2,1 C27,2,2,1',
     ],
-    lamps: '41,6,330',
+    // Only the light of the fire, under the last door.
+    lamps: '',
   },
   {
-    id: 'descenso_fogon', name: 'El Fogón', size: [14, 10], map: [4, 1], entry: [2, 5], doors: ['e:4>crucible_sanctum'], stamps: '',
-    plans: ['W6,1,1,2 C9,7,2,1'], lamps: '9,3,210',
+    id: 'descenso_fogon', name: 'El Fogón', size: [14, 9], map: [4, 1], entry: [2, 5], doors: ['e:4>crucible_sanctum'], stamps: '',
+    plans: ['C10,6,2,1'], lamps: '',
   },
 ];
 
@@ -131,8 +132,8 @@ export const DESCENT_RULES = {
   },
   /** The room at the bottom. */
   seatCol: 1.62,
-  seatFirstRow: 5.5,
-  seatGapRows: 1.15,
+  seatFirstRow: 4.3,
+  seatGapRows: 0.92,
   standIntentSec: 0.35,
   standUpSec: 0.9,
   companionArrivesSec: 2.6,
@@ -166,6 +167,8 @@ export const DESCENT_LINES = {
     'Esa puerta tira del mismo calor que el horno. Mientras arda como arde, no abre.',
     'A la boca del horno se baja por el pozo de carga. Desde la Galería Nueve.',
   ],
+  /** What the door says while it does not open. */
+  door: { brakes: 'Sujeta por los frenos', bell: 'No hay jaula', cage: 'La jaula sube', crowded: 'Hay alguien en la puerta', stone: 'La piedra cede' },
   silence: 'No digas nada.',
   joke: 'Era un chiste.',
 } as const;
