@@ -6,8 +6,8 @@
 - **Frente activo (Plan de higienización y arquitectura en 5 fases):**
   1. **Fase 1 (PR #183, CI en verde):** gobernanza agnóstica + disciplina de cuota (`AGENTS.md`, `SKILL.md`), reforma de `check-guards.mjs` (`500 L` aviso / `750 L` techo / `1000 L` en `src/data/`), retiro de `feature-manifest.json`, tests de invariantes, archivo de contratos históricos (`docs/archive/`) y limpieza segura de Git.
   2. **Fase 2 (`refactor/phase2-core-consolidation`, verificada con `npm run verify`):** `src/core/controller/` consolidado de `28 → 17` módulos cohesivos y `src/core/world/` de `24 → 22` (`-13` microarchivos/puentes artificiales, `1069/1069` tests en verde).
-  3. **Fase 3:** unificar el subsistema de audio (`src/audio/` + `src/engine/audio/`).
-  4. **Fase 4:** simplificar el renderizado (`hybrid`/`gpu`/`canvas`, retirar restos muertos en `src/renderer/pixi/` y hooks sin uso).
+  3. **Fase 3/4 (`refactor/phase3-audio-and-render-cleanup`):** 12 microarchivos SFX de `src/engine/audio/` consolidados en 3 módulos cohesivos (`sfxWeapons`, `sfxCombatEnv`, `sfxWorldCues`) y carpeta muerta `src/renderer/pixi/` retirada; `AmbientBiomeBed` conservado intacto para no alterar el sonido climático.
+  4. **Fase 4b (rendimiento GPU):** optimización real de `?renderer=gpu` en hordas grandes (`< 16,6 ms` en Radeon 780M) como entrega dedicada.
   5. **Fase 5:** podar eras legadas, código muerto (`audit-reachability.mjs`) y simplificar esquema de guardados.
 - **Siguiente en contenido del juego (`docs/ROADMAP.md`):** 12d (cinco finales y epílogo), 12e (Amarra, menú, interfaz, sonido y rendimiento) y 13 (pulido).
 - **Pendiente de playtest del dueño:** sensaciones y balance real de las entregas A–G, 12a–12c, Radio de Tres, El Descenso, cooperativo en dos equipos y medición p95 de `?renderer=gpu` en Radeon 780M.

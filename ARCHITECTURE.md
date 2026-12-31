@@ -78,7 +78,8 @@ src/engine/*       → Infraestructura determinista/headless (GameLoop, SeededRn
                           echoNamesNetCodec, corpseNetCodec}.ts,
                      assets/{assetManifestTypes, assetManifestValidator, assetRegistry}.ts,
                      audio/{audioEngineCore, audioMixer, ambientBiomeBed, musicSequencer, musicProfiles,
-                            radioVoiceProfiles, sfxRadioComms, sfxMareaBreath, sfxTruce, sfxNotebook, sfx*}.ts)
+                            radioVoiceProfiles, sfxRadioComms, sfxRadioDial, sfxMareaBreath, sfxTruce,
+                            sfxBreaking, sfxWeapons, sfxCombatEnv, sfxWorldCues}.ts)
    ▲
 src/audio/*        → Presentación sonora comercial Web Audio API (no-op seguro en headless, nunca muta simulación)
                      {audioMixBus, ambienceProfiles, biomeAmbienceEngine, adaptiveMusicLayers,
@@ -94,7 +95,6 @@ src/renderer/*     → Capa de presentación desacoplada vía contrato IGameRend
                      ├── gpu/ (dibujo GPU vía ?renderer=gpu dentro de HybridRenderer para combate, Hub y WorldRegion)
                      │   {gpuWorld, gpuPen, gpuBatch, gpuTextures, penPath, penShapes, penColor}.ts
                      ├── CanvasRenderer.ts (+ canvasRendererPassState.ts; opt-out con ?renderer=canvas y fallback automático sin WebGL)
-                     ├── pixi/pixiColorAndTextureUtils.ts (utilidades retenidas; no es un backend)
                      ├── Selector ?renderer=canvas|hybrid|gpu (default: hybrid pendiente de medición p95 en Radeon 780M; ?renderer=canvas opt-out; ?renderer=gpu habilita GpuWorld en combate/Hub/regiones; ?renderer=pixi alias legado de hybrid)
                      ├── depth/{depth25DMetrics, biomeArchitectureBake, cityHubDepth25D, amarraPropsLayer,
                      │          ySortedWorldLayer, ...}.ts
@@ -271,9 +271,8 @@ Definidos en `src/data/factionContracts.ts` y gestionados en `src/core/rpg/campa
    - `?renderer=canvas` es el opt-out explícito (cualquier valor inválido o vacío de `?renderer=` también selecciona `'canvas'`).
    - Mantiene una ruta de presentación 2D directa sin WebGL y actúa como fallback automático cuando `hybrid` no puede activarse o pierde el contexto WebGL.
 
-4. **Dependencia PixiJS y utilidades retenidas**:
-   - `pixi.js` es una dependencia activa del pipeline predeterminado en `src/renderer/hybrid/` (`HybridRenderer.ts`, filtros GLSL y capas PixiJS v8); retirar el renderer Pixi legado no implica retirar la librería.
-   - `src/renderer/pixi/pixiColorAndTextureUtils.ts` permanece como módulo de utilidades compartidas. Su nombre de carpeta es histórico y no indica que el backend Pixi antiguo siga existiendo.
+4. **Dependencia PixiJS**:
+   - `pixi.js` es una dependencia activa del pipeline predeterminado en `src/renderer/hybrid/` (`HybridRenderer.ts`, filtros GLSL y capas PixiJS v8); retirar el renderer Pixi legado no implica retirar la librería. La carpeta histórica `src/renderer/pixi/` ya fue eliminada al no tener llamadores en producción.
 
 5. **Sistema de Manifiesto y Registro de Assets (`src/engine/assets/`)**:
    - `assetManifestTypes.ts`, `assetManifestValidator.ts` y `assetRegistry.ts` definen y validan el manifiesto, las rutas, dimensiones y pivots. La validación y resolución de assets no deben alterar el PRNG de la simulación.
