@@ -3,6 +3,8 @@
  * biggest hull, its streets are gangways and its walls are plating with portholes, over a dry seabed.
  */
 import type { CityHubState } from '../../core/hub/cityHubState';
+import type { FurnaceFate } from '../../data/furnace';
+import { hubWindowGlow } from '../depth/hubFurnaceLight';
 import { PROP_GLOW_HEX, PROP_HEX, TILE_HEX } from '../../data/visualPalette';
 import type { TileKind } from '../../data/regionThemes';
 import { hashUnitFloat } from '../depth/depth25DMetrics';
@@ -183,7 +185,7 @@ export const portholesOf = (hub: CityHubState): readonly number[] => {
   return out;
 };
 
-function paintHullWalls(p: Paint, hub: CityHubState): void {
+function paintHullWalls(p: Paint, hub: CityHubState, fate: FurnaceFate | null): void {
   const { ctx } = p;
   const { width: w, height: h, wallThickness: wt } = hub;
   for (const rect of [[0, 0, w, wt], [0, h - wt, w, wt], [0, 0, wt, h], [w - wt, 0, wt, h]] as const) fillTile(p, 'plate', rect);
@@ -224,8 +226,9 @@ function paintHullWalls(p: Paint, hub: CityHubState): void {
     ctx.globalAlpha = 1;
   }
   portholesOf(hub).forEach((x, i) => {
-    const lit = hashUnitFloat(831, i) > 0.3;
-    for (const [r, color] of [[13, INK], [11.4, PROP_HEX.shell], [8.6, INK], [7.4, lit ? PROP_GLOW_HEX.flame : PROP_HEX.glassDark]] as const) {
+    const glow = hashUnitFloat(831, i) > 0.3 ? hubWindowGlow(x, fate, hub) : null;
+    const lit = glow !== null;
+    for (const [r, color] of [[13, INK], [11.4, PROP_HEX.shell], [8.6, INK], [7.4, glow ?? PROP_HEX.glassDark]] as const) {
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.arc(x, 35, r, 0, Math.PI * 2);
@@ -233,12 +236,12 @@ function paintHullWalls(p: Paint, hub: CityHubState): void {
     }
     if (lit) softSpot(ctx, PROP_GLOW_HEX.flameCore, x, 36, 7, 6, 0.8);
     // What each house throws on the ground.
-    if (lit) softSpot(ctx, PROP_GLOW_HEX.flame, x - 8, wt + 26, 40, 22, 0.2);
+    if (glow) softSpot(ctx, glow, x - 8, wt + 26, 40, 22, 0.2);
   });
 }
 
 /** Ground and walls of the square. */
-export function paintHub(ctx: CanvasRenderingContext2D, hub: CityHubState, channel: Paint['channel']): void {
+export function paintHub(ctx: CanvasRenderingContext2D, hub: CityHubState, channel: Paint['channel'], fate: FurnaceFate | null = null): void {
   const p: Paint = { ctx, channel };
   const { width: w, height: h } = hub;
   const all: Rect = [0, 0, w, h];
@@ -272,5 +275,5 @@ export function paintHub(ctx: CanvasRenderingContext2D, hub: CityHubState, chann
   for (const g of GANGWAYS) paintGangway(p, g);
   for (const hull of HULLS) paintHull(p, hull, all);
   if (channel === 'color') paintCompass(ctx, hub.spawnPoint.x, hub.spawnPoint.y, hub.evolutionTier >= 2 ? PROP_GLOW_HEX.flame : PROP_HEX.shell);
-  paintHullWalls(p, hub);
+  paintHullWalls(p, hub, fate);
 }

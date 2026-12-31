@@ -5,3 +5,8 @@ export const hasRegionMark = (state: Pick<WorldRegionRuntimeState, 'marks'> | nu
 export function addRegionMark(state: WorldRegionRuntimeState | null | undefined, mark: string): void {
   if (state && !hasRegionMark(state, mark)) (state.marks ??= []).push(mark);
 }
+
+const OPENED = 'abre:';
+/** A door that opens for this outing only. A permanent one is a shortcut. */
+export const openDoorMark = (lockKey: string): string => `${OPENED}${lockKey}`;
+export const getOpenedDoors = (state: Pick<WorldRegionRuntimeState, 'marks'>): string[] => (state.marks ?? []).filter((m) => m.startsWith(OPENED)).map((m) => m.slice(OPENED.length));

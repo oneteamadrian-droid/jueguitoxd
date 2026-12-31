@@ -130,8 +130,8 @@ export function computeWeaponTagResonanceBonus(player: PlayerEntity, weaponId: W
   return +(1 + Math.min(0.45, tagHits * 0.04) + synBonus).toFixed(4);
 }
 
-/** Computes effective base weapon damage before per-shot relic/commitment multipliers. */
-export function getEffectiveWeaponBaseDamage(player: PlayerEntity, weaponId: WeaponId): number {
+/** Computes effective base weapon damage before per-shot relic/commitment multipliers. `heat` is what the furnace left in it. */
+export function getEffectiveWeaponBaseDamage(player: PlayerEntity, weaponId: WeaponId, heat = 1): number {
   const meta = WEAPON_META_MAP[weaponId];
   const resonance = computeWeaponTagResonanceBonus(player, weaponId);
   const coreKey = CORE_DAMAGE_STAT_KEYS[weaponId];
@@ -143,7 +143,7 @@ export function getEffectiveWeaponBaseDamage(player: PlayerEntity, weaponId: Wea
     const forgeMult = computeDiminishingForgeMultiplier(lvl, 0.22 * WEAPON_RARITY_META[meta.rarity].forgeMult);
     base = meta.damage * forgeMult * capExoticDamageMult(player.stats.exoticDamageMult ?? 1);
   }
-  return Math.max(1, Math.round(base * resonance));
+  return Math.max(1, Math.round(base * resonance * heat));
 }
 
 /** Computes effective base fire cooldown (seconds) for any core or exotic/melee weapon. */

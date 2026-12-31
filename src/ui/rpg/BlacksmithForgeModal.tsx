@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import { FURNACE_RULES } from '../../data/furnace';
+import { getFurnaceFate } from '../../systems/furnace';
 import {
   computeDismantleReturn,
   computeUnsocketCost,
@@ -60,6 +62,8 @@ export const BlacksmithForgeModal: React.FC<BlacksmithForgeModalProps> = ({
   const slag = equipment.craftMaterials.slag_shard ?? 0;
   const essence = equipment.craftMaterials.rune_essence ?? 0;
   const discount = equipment.blacksmithDiscountPct ?? 0;
+  const fate = getFurnaceFate();
+  const fire = fate ? FURNACE_RULES[fate] : null;
   const runeInv = equipment.runeInventory ?? {};
   const lockedSet = useMemo(() => new Set(equipment.lockedGearUids ?? []), [equipment.lockedGearUids]);
   const equippedSet = useMemo(
@@ -82,7 +86,7 @@ export const BlacksmithForgeModal: React.FC<BlacksmithForgeModalProps> = ({
     (selectedUid ? equipment.gearInventory.find((g) => g.uid === selectedUid) : undefined) ?? sortedItems[0] ?? null;
   const selectedEquipped = selectedItem ? equippedSet.has(selectedItem.uid) : false;
   const selectedLocked = selectedItem ? lockedSet.has(selectedItem.uid) : false;
-  const upgradePreview = selectedItem ? previewUpgradeGear(selectedItem, discount) : null;
+  const upgradePreview = selectedItem ? previewUpgradeGear(selectedItem, discount, fire?.forgeCostMult) : null;
   const dismantlePreview = selectedItem ? computeDismantleReturn(selectedItem) : null;
   const unsocketCost = computeUnsocketCost(discount);
   const ownedRunes = useMemo(() => RUNE_CATALOG.filter((r) => (runeInv[r.id] ?? 0) > 0), [runeInv]);
@@ -150,6 +154,7 @@ export const BlacksmithForgeModal: React.FC<BlacksmithForgeModalProps> = ({
                 FORJA FÉRREA: {discount > 0 ? `-${Math.round(discount * 100)}%` : `+${Math.round(Math.abs(discount) * 100)}%`} COSTE
               </span>
             )}
+            {fire?.forgeNote && <span className="text-[10px] font-bold text-[#c9973e]">{fire.forgeNote}</span>}
           </div>
 
           <div className="grid grid-cols-3 border-b border-[#32353f] bg-[#0d0f15] font-mono text-[11px] font-bold uppercase tracking-wider shrink-0">

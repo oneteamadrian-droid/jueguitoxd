@@ -61,6 +61,9 @@ export const AMMO_ENERGY_HEX = '#8fb8c9';
 /** Warm friendly tone that replaces red accents on anything harmless to the player. */
 export const FRIENDLY_WARM_HEX = '#fbbf24';
 export const HEAL_HEX = '#34d399';
+/** The breath of whoever is out of it, in the cold, and a street with no light in it. */
+export const BREATH_HEX = '#c9d3d6';
+export const NIGHT_HEX = '#05070c';
 export const PICKUP_ROLE_HEX = '#e8b84b';
 export const UI_ROLE_HEX = '#cfd6e0';
 /** Tres's locker in the Hub: painted steel, away from danger and pickup hues. */
@@ -380,6 +383,8 @@ export const PROP_GLOW_HEX = {
   shut: '#ff5a4a',
   rune: '#7cc8f2',
   rift: '#c79bff',
+  /** Heat without fire: the lamps of Amarra when brine feeds them. */
+  brine: '#cfe6dc',
 } as const;
 
 /** Materials of the connected maps (`src/renderer/regionArt/`), before any lamp reaches them. */

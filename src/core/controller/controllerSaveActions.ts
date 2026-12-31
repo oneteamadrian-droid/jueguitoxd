@@ -48,6 +48,7 @@ import {
 } from '../save/runSaveStorage';
 import type { RunSavePreview, RunSaveStorageLike } from '../save/runSaveTypes';
 import { isRoomPacified } from '../../systems/corpseRising';
+import { isDescentFloorUnderway } from '../../systems/descentState';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import {
   blurActiveElement,
@@ -58,7 +59,7 @@ import {
 } from './controllerState';
 
 function isRoomHostile(ctrl: GameController): boolean {
-  return !ctrl.world.room.exitGate.unlocked && !isRoomPacified(ctrl.world);
+  return isDescentFloorUnderway(ctrl.world) || (!ctrl.world.room.exitGate.unlocked && !isRoomPacified(ctrl.world));
 }
 
 /** Subscribes EventBus hooks for automatic room-clear checkpointing and gameover cleanup. */

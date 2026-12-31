@@ -58,7 +58,10 @@ import {
 import { BASTION_REGION_ID } from './frontStateSystem';
 import { inferSectorGateEdge, type CardinalEdge } from './atmosphereAndCamera';
 import { activateRegionLayout } from './regionVariation';
+import { hasRegionMark, openDoorMark } from '../core/worldRegion/regionMarks';
 import { isBrineRunning, tickBrineFlight } from './brineFlight';
+import { tickDescent } from './descent';
+import { tickFurnace } from './furnace';
 import { tickFollower } from './follower';
 import { tickRadioVoices } from './radioVoices';
 import { dressClimaxRoom, escapeFlight, findEntryGate, isClimaxPending, isFlightOn, tickRoomClimax } from './roomClimax';
@@ -104,7 +107,7 @@ export function getActiveWorldRegion(world: World): ActiveWorldRegionContext | n
 }
 
 export function isRegionGateUnlocked(state: WorldRegionRuntimeState, lockKey?: string): boolean {
-  return !lockKey || state.unlockedShortcuts.includes(lockKey);
+  return !lockKey || state.unlockedShortcuts.includes(lockKey) || hasRegionMark(state, openDoorMark(lockKey));
 }
 
 function resolveSpawnPoint(sector: WorldSectorIR, spawnId?: string): { spawnId: string; x: number; y: number } {
@@ -300,7 +303,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   if (!ctx) {
     return { active: false, transitionedToSectorId: null, encounterTriggeredZoneId: null, encounterClearedZoneId: null, checkpointNeeded: false };
   }
-  const { sector, state } = ctx;
+  const { region, sector, state } = ctx;
   const alive = world.livingPlayers();
   for (let i = 0; i < alive.length; i++) tryReclaimRecoveryEcho(world, alive[i]);
   tickFactionWorldRuntime(world, dt);
@@ -316,6 +319,8 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   tickFollower(world, sector, state, dt);
   tickRadioVoices(world, dt);
   tickBrineFlight(world, sector, state, dt);
+  tickDescent(world, region, sector, state, dt);
+  tickFurnace(world, dt);
   holdCentinelaThreshold(world, state);
   let encounterTriggeredZoneId: string | null = null;
   let encounterClearedZoneId: string | null = null;

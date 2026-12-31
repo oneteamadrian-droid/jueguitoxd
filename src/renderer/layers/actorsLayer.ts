@@ -3,13 +3,15 @@ import type { PetEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { getHeroVisualTraits } from '../../data/relics';
 import { PLAYER_THREAT_HEX } from '../../data/visualPalette';
+import { getStandUp, isSeatedInDescent } from '../../systems/descentState';
 import { ANTI_STATIC_CONFIG } from '../../systems/enemyAI/antiStaticPressure';
 import { compactAround } from '../atlas/compactActor';
-import { figureTopPx } from '../atlas/figureBodies';
+import { drawFigure, figureTopPx } from '../atlas/figureBodies';
 import { drawHeroBody, resolveHeroPose } from '../atlas/heroBody';
 import type { PoseState } from '../figures/figurePose';
-import { heroFigure } from '../figures/heroFigure';
+import { heroFigure, heroLookKey } from '../figures/heroFigure';
 import type { HeroLook } from '../figures/heroGear';
+import { seatedHeroFigure } from '../figures/seatedFigures';
 import { notchesOf } from '../figures/weaponArt';
 import { drawContactShadow, INK, lerp } from './drawUtils';
 import { computePlayerVisualZ, drawAnchoredShadow } from '../depth/depth25DMetrics';
@@ -193,6 +195,19 @@ export function drawSinglePlayer(
   if (p.hp <= 0) {
     drawFallenHero(ctx, p, look, drawX, drawY, pose ?? resolveHeroPose(p, pulseClock));
     if (squad) drawDownedHero(ctx, p, appearance.visorColor, drawX, drawY, pulseClock);
+    return;
+  }
+
+  if (isSeatedInDescent(world, p.slot) && getStandUp(world, p.slot) < 0.55) {
+    ctx.save();
+    ctx.translate(drawX, drawY);
+    drawAnchoredShadow(ctx, 9, p.radius * 0.96, 34, 9, 0, 0.78);
+    drawFigure(ctx, {
+      figure: seatedHeroFigure(look), look, lookKey: heroLookKey(look, true), actor: p, state: { pose: 'idle', clock: pulseClock },
+      facing: 0, radius: p.radius, x: drawX, y: drawY, scaleX: 1, scaleY: 1, flash: 0,
+    });
+    if (squad) drawNameTag(ctx, p, appearance.visorColor, isLocal, 46);
+    ctx.restore();
     return;
   }
 

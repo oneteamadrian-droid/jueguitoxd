@@ -27,6 +27,8 @@ export interface StoryChoice {
   /** Text that explains why it cannot be chosen yet, or `null` when it can. */
   readonly locked?: (ctx: StoryBeatContext) => string | null;
   readonly hidden?: (ctx: StoryBeatContext) => boolean;
+  /** Seconds [E] has to be held. Left out, the usual ones. */
+  readonly holdSec?: number;
   readonly run: StoryRun;
 }
 
@@ -86,6 +88,8 @@ export interface StoryMarker {
   readonly figure: StoryFigureId | null;
   /** It is on a thing of the room, and its name goes over it. */
   readonly standsOn: boolean;
+  /** Longer than the usual hold. */
+  readonly holdSec?: number;
   readonly x: number;
   readonly y: number;
   progress: number;

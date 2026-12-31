@@ -13,6 +13,7 @@ import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
 import { getNarrativeMemory, updateNarrativeMemory } from '../core/save/worldSaveStore';
 import type { EnemyEntity, PlayerEntity } from '../core/types';
 import { clampEntityToArena, type World } from '../core/World';
+import { doTheFallenComeBack, isQueueRoom } from './descentState';
 import { getRoomSolids } from './enemyAI/squadTacticsBrain';
 import { hasClearLineOfSight } from './enemyAI/tacticalGeometry';
 
@@ -124,7 +125,8 @@ export function initLevantadoLoopState(
 
 function shouldInterruptLoop(world: World, enemy: EnemyEntity, player: PlayerEntity, loop: LevantadoLoopState): boolean {
   if (enemy.hp < loop.lastObservedHp || enemy.hitFlashTimer > 0) return true;
-  if (player.hp <= 0) return false;
+  if (player.hp <= 0 || isQueueRoom(world)) return false;
+  if (doTheFallenComeBack(world)) return true;
   const dist = Math.hypot(player.x - enemy.x, player.y - enemy.y);
   if (dist > LEVANTADO_BEHAVIOR_CONFIG.interruptRangePx) return false;
   if (dist <= LEVANTADO_BEHAVIOR_CONFIG.closeSenseRangePx) return true;

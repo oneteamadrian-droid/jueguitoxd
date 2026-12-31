@@ -14,6 +14,7 @@ import { addRegionMark } from '../core/worldRegion/regionMarks';
 import type { SectorGateEntityIR, WorldRegionIR, WorldRegionRuntimeState, WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { DEAD_VOICES, isVoiceId, LIVING_VOICES, RADIO_TEXTS, RADIO_VOICE_MAP, type RadioVoice, type VoiceId } from '../data/radioVoices';
 import { VOICE_FREE_ROOMS, VOICE_REGIONS, VOICE_RULES as RULES } from '../data/radioVoiceRules';
+import { isDescentRoom } from '../data/descent';
 import { getRouteRoom } from '../data/routeRooms';
 import { SeededRng } from '../engine/SeededRng';
 import { planBossTrace } from './bossTrace';
@@ -218,7 +219,7 @@ export function openTheAir(world: World): void {
   addRegionMark(state, `${PLAN_MARK}${ledger.outings}`);
   const rng = new SeededRng(`${state.layoutSeed}:voces:${ledger.outings}`);
   const rooms = region.sectors.filter((s) =>
-    s.id !== region.entrySectorId && s.encounterZones.length > 0 && !VOICE_FREE_ROOMS.has(s.id) && !s.id.startsWith('ruta') &&
+    s.id !== region.entrySectorId && s.encounterZones.length > 0 && !VOICE_FREE_ROOMS.has(s.id) && !s.id.startsWith('ruta') && !isDescentRoom(s.id) &&
     wayTo(region, state, state.activeSectorId, s.id) !== null && planVoiceSpot(s) !== null);
   const wanted: (readonly [RadioVoice | null, VoiceRole])[] = [gone ? [gone, 'late'] : [pickLiving(act, ledger), 'living'], [pickDead(act, ledger), 'dead']];
   for (const [voice, role] of wanted) {

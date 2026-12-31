@@ -78,6 +78,8 @@ import {
 } from './audio/sfxBreaking';
 import { playLampLeverSfx, playLampsDieSfx, playLampsReturnSfx } from './audio/sfxLamps';
 import { playCalClapSfx, playSluiceDropSfx } from './audio/sfxInterludes';
+import type { DescentCueKind } from '../data/descent';
+import { playDescentCueSfx, playMetalWhisperSfx, playOwnBreathSfx } from './audio/sfxDescent';
 import { playRoomMachineSfx } from './audio/sfxMachines';
 import type { RoomMachineKind } from '../data/roomMachines';
 import { playStalkStepSfx } from './audio/sfxStalk';
@@ -311,6 +313,11 @@ export class AudioEngine extends AudioEngineCore {
   public playCalClap(worldX: number): void {
     this.atWorldX(worldX, () => this.withBus('ambient', 'cal_clap', () => playCalClapSfx(this.bus)));
   }
+  public playDescentCue(kind: DescentCueKind, worldX: number): void {
+    this.atWorldX(worldX, () => this.withBus('ambient', 'descent', () => playDescentCueSfx(this.bus, kind)));
+  }
+  public playForgeWhisper(worldX: number): void { this.atWorldX(worldX, () => this.withBus('ambient', 'metal_whisper', () => playMetalWhisperSfx(this.bus))); }
+  public playOwnBreath(note: 'in' | 'out', breath: number): void { this.withBus('ambient', 'own_breath', () => playOwnBreathSfx(this.bus, note, breath)); }
   public playLampsDie(): void { this.withBus('ambient', 'lamps_die', () => playLampsDieSfx(this.bus)); }
   public playLampsReturn(): void { this.withBus('ambient', 'lamps_return', () => playLampsReturnSfx(this.bus)); }
   public playLevantadoKnock(worldX: number): void {

@@ -3,6 +3,7 @@ import { FEEL } from '../../data/feel';
 import { isRoomPacified } from '../../systems/corpseRising';
 import { isAntechamberHushActive, isMilitarySilenceActive } from '../../systems/act1MontesSystem';
 import { isSceneSilent } from '../../systems/reyesState';
+import { isDescentSilent } from '../../systems/descentState';
 import { isDuelWaiting } from '../../systems/duelState';
 import { isStalkHunt } from '../../systems/stalkState';
 import type { World } from '../World';
@@ -28,6 +29,10 @@ export function enterBossIntro(ctrl: GameController, state: ControllerState): vo
   emitHudNow(ctrl, state);
 }
 
+/** Places and moments where no music sounds. */
+const isWorldMute = (world: World): boolean =>
+  isSceneSilent(world) || isStalkHunt(world) || isDuelWaiting(world) || isAntechamberHushActive(world) || isMilitarySilenceActive(world) || isDescentSilent(world);
+
 export function syncSoundtrack(ctrl: GameController): void {
   const biome = ctrl.world.room.biomeId;
   if (ctrl.fsm.is('title')) {
@@ -45,13 +50,7 @@ export function syncSoundtrack(ctrl: GameController): void {
   if (ctrl.fsm.is('playing')) {
     // No music over the truce nor over what it leaves, nor while somebody walks in the dark room.
     // It stops dry, and the next state starts it again.
-    if (
-      isSceneSilent(ctrl.world) ||
-      isStalkHunt(ctrl.world) ||
-      isDuelWaiting(ctrl.world) ||
-      isAntechamberHushActive(ctrl.world) ||
-      isMilitarySilenceActive(ctrl.world)
-    ) {
+    if (isWorldMute(ctrl.world)) {
       ctrl.audio.stopAllMusic();
       return;
     }
@@ -166,15 +165,7 @@ type SceneSound = 'silent' | 'scene' | 'open';
 const sceneSoundByWorld = new WeakMap<World, SceneSound>();
 
 function readSceneSound(world: World): SceneSound {
-  if (
-    isSceneSilent(world) ||
-    isStalkHunt(world) ||
-    isDuelWaiting(world) ||
-    isAntechamberHushActive(world) ||
-    isMilitarySilenceActive(world)
-  ) {
-    return 'silent';
-  }
+  if (isWorldMute(world)) return 'silent';
   return isTruceScored(world) ? 'scene' : 'open';
 }
 
@@ -242,6 +233,8 @@ export function bindReactiveCombatAudioEvents(ctrl: GameController): void {
   ctrl.bus.on('wallKnock', ({ x }) => ctrl.audio.playCorpseKnock(x));
   ctrl.bus.on('sluiceDrop', ({ x }) => ctrl.audio.playSluiceDrop(x));
   ctrl.bus.on('roomMachine', ({ kind, step, x }) => ctrl.audio.playRoomMachine(kind, step, x));
+  ctrl.bus.on('descentCue', ({ kind, x }) => ctrl.audio.playDescentCue(kind, x));
+  ctrl.bus.on('weaponName', ({ x }) => ctrl.audio.playForgeWhisper(x));
   ctrl.bus.on('calClap', ({ x }) => ctrl.audio.playCalClap(x));
   ctrl.bus.on('followerStep', ({ x }) => ctrl.audio.playStalkStep(x));
   ctrl.bus.on('radioSetBroken', ({ x }) => ctrl.audio.playRadioSet('broken', x));

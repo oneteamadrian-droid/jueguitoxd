@@ -40,6 +40,7 @@ export const STORY_FACT_IDS = [
   'act2.joke.found',
   'act2.rian.rested',
   'act2.rian.finished',
+  'act2.descent.done',
   'act2.forge.burning',
   'act2.forge.doused',
   'act2.forge.rekindled',

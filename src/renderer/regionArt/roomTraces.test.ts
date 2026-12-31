@@ -18,7 +18,7 @@ test('every room that was there keeps something of whoever took that route, on f
   for (const id of REGIONS) for (const seed of ['A1', 'B2', 'C3']) for (const route of ROUTES) {
     for (const s of outing(id, `${seed}@${route}`).sectors) {
       const traces = planRoomTraces(s);
-      if (getRouteRoom(s.id)) { assert.equal(traces.length, 0); continue; }
+      if (getRouteRoom(s.id) || s.id === 'descenso_fogon') { assert.equal(traces.length, 0); continue; }
       assert.ok(traces.length > 0, `${s.id} ${seed} ${route}`);
       for (const t of traces) {
         assert.ok(ROUTE_TRACES[route].includes(t.kind));

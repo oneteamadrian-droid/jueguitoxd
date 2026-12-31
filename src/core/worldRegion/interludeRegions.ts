@@ -86,7 +86,7 @@ export function buildSector(def: Pick<InterludeDef, 'title' | 'biomeId' | 'biome
     interactables: (room.nodes ?? []).map(([nodeId, nodeKind, c, r, label]) => ({
       kind: 'InteractableNode', id: `nd_${nodeId}`, nodeId, nodeKind, x: (c + 0.5) * TS, y: (r + 0.5) * TS, radius: 42, label,
     })),
-    lights: room.lamps.split(' ').map((l, i) => {
+    lights: room.lamps.split(' ').filter(Boolean).map((l, i) => {
       const [c, r, radius] = numbers(l);
       return { id: `lt_${room.id}_${i}`, x: (c + 0.5) * TS, y: (r + 0.5) * TS, color: def.lamp, radius, flicker: 0.08 + (i % 3) * 0.05 };
     }),

@@ -2,6 +2,7 @@ import type { HazardKind, NetFxEvent, PickupKind } from '../types';
 import { isFloatingTextCategory } from '../floatingTextTypes';
 import type { World } from '../World';
 import { AMMO_TABLE, getPickupCalibre } from '../../data/ammoTable';
+import { isDescentCue } from '../../data/descent';
 import { CATALYST_MAP, RUN_FANTASY_MAP } from '../../data/runFantasies';
 import { FALLEN_ECHO_NAMES, isSquadAllyId } from '../../data/squadAllies';
 import { SYNERGY_TIER_THRESHOLDS } from '../../data/synergyBalance';
@@ -226,6 +227,13 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
       world.spawnParticles(x, y, '#fbbf24', 6, 180);
       world.bus.emit('shieldClanged', { enemyId: -1, x, y });
       break;
+    // Only heard: who plays them is whoever listens on this bus.
+    case 'descent_cue':
+      if (isDescentCue(ev.kind)) world.bus.emit('descentCue', { kind: ev.kind, x });
+      break;
+    case 'weapon_name':
+      world.bus.emit('weaponName', { x });
+      break;
     case 'echo_spawn':
       if (isSquadAllyId(ev.kind)) {
         world.spawnShockwave(x, y, 92, ELEMENTAL_LIGHT_HEX.void, 0.36);
@@ -328,6 +336,8 @@ export function bindHostFxCollector(world: World, sink: NetFxEvent[], isRecordin
     bus.on('shieldClanged', ({ x, y }) =>
       push({ type: 'shield_clang', x: r1(x), y: r1(y) }),
     ),
+    bus.on('descentCue', ({ kind, x }) => push({ type: 'descent_cue', kind, x: r1(x) })),
+    bus.on('weaponName', ({ x }) => push({ type: 'weapon_name', x: r1(x) })),
     bus.on('fallenEchoSpawned', ({ allyId, x, y }) => push({ type: 'echo_spawn', kind: allyId, x: r1(x), y: r1(y) })),
     bus.on('combatPresentation', (fx) => push({ ...fx, x: r1(fx.x), y: r1(fx.y) })),
   ];

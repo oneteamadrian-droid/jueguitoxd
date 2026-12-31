@@ -1,4 +1,5 @@
 import { avoidDangerHue, FRIENDLY_WARM_HEX, PLAYER_ROCKET_HEX } from '../../data/visualPalette';
+import { getFurnaceWeaponMult } from '../furnace';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { RELIC_MAP } from '../../data/relics';
@@ -126,7 +127,7 @@ export function fireChargedWeapon(
   const bounces = player.synergies.ricochet + getExtraBouncesFromRelics(player);
   const networkPierce = getZoneDeployableNetworkPierceBonus(world, player);
   const pierce = player.stats.pierceCount + getExtraPierceFromRelics(player) + networkPierce;
-  const baseDmg = getEffectiveWeaponBaseDamage(player, meta.id);
+  const baseDmg = getEffectiveWeaponBaseDamage(player, meta.id, getFurnaceWeaponMult(world));
   const fullCharge = chargeLevel >= 0.65;
 
   if (meta.id === 'cryo_bow') {
@@ -325,7 +326,7 @@ export function fireContinuousBeamTick(world: World, player: PlayerEntity, meta:
   }
 
   const bounces = player.synergies.ricochet + getExtraBouncesFromRelics(player);
-  const baseDmg = getEffectiveWeaponBaseDamage(player, meta.id);
+  const baseDmg = getEffectiveWeaponBaseDamage(player, meta.id, getFurnaceWeaponMult(world));
   const heatMult = 1 + player.beamHeat * 1.1;
   const tickDmg = Math.max(4, Math.round(baseDmg * heatMult * plan.damageMult));
 
@@ -446,7 +447,7 @@ export function updateChargeAndBeamWeapons(
       const dy = Math.sin(player.aimAngle);
       const snapX = player.x + dx * 180;
       const snapY = player.y + dy * 180;
-      world.detonateExplosion(snapX, snapY, 96, Math.round(getEffectiveWeaponBaseDamage(player, meta.id) * 2.4), 0, 'explosive', false);
+      world.detonateExplosion(snapX, snapY, 96, Math.round(getEffectiveWeaponBaseDamage(player, meta.id, getFurnaceWeaponMult(world)) * 2.4), 0, 'explosive', false);
       world.spawnFloatingText(player.x, player.y - 34, 'PURGA LÁSER', '#f97316', 'callout', 0.95);
       player.beamHeat = 0;
     } else {

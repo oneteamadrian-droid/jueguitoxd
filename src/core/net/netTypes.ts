@@ -190,6 +190,8 @@ export interface NetFxEvent {
     | 'ammo_dry'
     | 'channel_interrupt'
     | 'shield_clang'
+    | 'descent_cue'
+    | 'weapon_name'
     | 'radio'
     | 'radio_flush';
   x?: number;

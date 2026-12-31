@@ -3,13 +3,15 @@ import test from 'node:test';
 import type { RisingCorpse } from '../core/factionTypes';
 import { getBaseWorldRegionById } from '../core/worldRegion/ldtkLoader';
 import { CAMPAIGN_ROUTE_IDS } from '../core/narrative/narrativeMemory';
+import { withDescent } from '../core/worldRegion/descentRegion';
 import { withRouteRoom } from '../core/worldRegion/routeRoomRegion';
-import { CLEAN_ROOMS, getInfectionRule, REGION_INFECTION, resolveBodyPhase } from '../data/infection';
+import { isDescentRoom } from '../data/descent';
+import { CLEAN_ROOMS, DESCENT_INFECTION, getInfectionRule, REGION_INFECTION, resolveBodyPhase } from '../data/infection';
 import { planInfection } from '../renderer/regionArt/infectionPlan';
 import { findFusingCorpses, getSectorInfection } from './infectionState';
 
 const REGIONS = Object.keys(REGION_INFECTION) as (keyof typeof REGION_INFECTION)[];
-const sectorsOf = (id: string) => [null, ...CAMPAIGN_ROUTE_IDS].flatMap((route) => withRouteRoom(getBaseWorldRegionById(id)!, route).sectors);
+const sectorsOf = (id: string) => [null, ...CAMPAIGN_ROUTE_IDS].flatMap((route) => withDescent(withRouteRoom(getBaseWorldRegionById(id)!, route), 'A1').sectors);
 
 test('every room of the campaign has the rule of its act, and its refuges are clean', () => {
   for (const id of REGIONS) {
@@ -17,7 +19,7 @@ test('every room of the campaign has the rule of its act, and its refuges are cl
       if (CLEAN_ROOMS.has(s.id)) {
         assert.equal(getSectorInfection(s).phase, 0, s.id);
         assert.deepEqual(planInfection(s, 0), []);
-      } else assert.equal(getInfectionRule(s.id), REGION_INFECTION[id], s.id);
+      } else assert.equal(getInfectionRule(s.id), isDescentRoom(s.id) ? DESCENT_INFECTION : REGION_INFECTION[id], s.id);
     }
   }
   const all = new Set(REGIONS.flatMap((id) => sectorsOf(id).map((s) => s.id)));

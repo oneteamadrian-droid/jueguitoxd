@@ -5,6 +5,7 @@ import type { RpgAttributeId, RpgFactionId } from '../data/rpgCore';
 import type { CatalystId, RunFantasyId } from '../data/runFantasies';
 import type { SquadAllyEvents, SquadAllyId } from '../systems/squadAllyTypes';
 import type { RewardSynergyCallout } from '../systems/synergyEvaluator';
+import type { DescentCueKind } from '../data/descent';
 import type { UpgradeEffectDescriptor } from '../systems/upgradeDescriptors';
 import type { TelegraphTier } from './enemyVerbTypes';
 import type { BiomeId, CombatPresentationFx, EnemyArchetype, GamePhase, HazardKind, PickupKind, WeaponId } from './types';
@@ -39,6 +40,7 @@ export interface UpgradeOption {
   accentColor?: string;
   effect: UpgradeEffectDescriptor;
 }
+
 
 export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   shotFired: { x: number; y: number; angle: number; weapon: WeaponId };
@@ -84,6 +86,10 @@ export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   radioFreed: { x: number };
   /** A sheet of steel goes down or gives way (`systems/brineFlight.ts`). */
   sluiceDrop: { x: number };
+  /** Something of the shaft of the furnace moves, falls, or hears somebody (`systems/descent.ts`). */
+  descentCue: { kind: DescentCueKind; x: number };
+  /** A name came out of the weapon (`systems/furnace.ts`). */
+  weaponName: { x: number };
   /** The machine of the room is used, or does what it does (`systems/roomMachines.ts`). */
   roomMachine: { kind: RoomMachineKind; step: 'used' | 'acts'; x: number };
   /** The people of Puerto Cal vote with their hands. */

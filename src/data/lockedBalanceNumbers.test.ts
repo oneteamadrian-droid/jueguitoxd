@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { DESCENT_RULES } from './descent';
+import { FURNACE_AFTER, FURNACE_RULES } from './furnace';
 import { BOSS_BALANCE, PLAYER_DAMAGE_SOFT_CAP } from './balance';
 import { CRUCIBLE_CODEX_UNLOCK_THRESHOLD, CRUCIBLE_ENEMY_HP_MULT, CRUCIBLE_MAX_LEVEL, CRUCIBLE_PRECONQUEST_MAX_LEVEL, RIFT_PRESSURE_MAX, RIFT_PRESSURE_MIN } from './crucibleMutators';
 import { computeDoorGoldReward, DOOR_REWARD_BALANCE } from './doorRewards';
@@ -78,6 +80,15 @@ const LOCKED_NUMBERS: ReadonlyArray<readonly [string, unknown, unknown]> = [
   ['weather.poolCapPc', WEATHER_BUDGET_CONFIG.weatherPoolCapPc, 72],
   ['weather.poolCapMobile', WEATHER_BUDGET_CONFIG.weatherPoolCapMobile, 28],
   ['weather.maxOpacity', WEATHER_BUDGET_CONFIG.weatherMaxOpacity, 0.35],
+  ['descent.doorClearPx', DESCENT_RULES.doorClearPx, 230],
+  ['descent.lastDoorSec', DESCENT_RULES.doorClearSec[4], 8],
+  ['descent.cageSec', DESCENT_RULES.cageSec, 50],
+  ['descent.scalePool', DESCENT_RULES.scalePool, 56],
+  ['descent.breathPx', [DESCENT_RULES.breath.calmPx, DESCENT_RULES.breath.pantPx], [88, 330]],
+  ['descent.ammoMult', DESCENT_RULES.ammoMult, { 1: 1, 2: 0.5, 3: 0, 4: 0, 5: 0 }],
+  ['furnace.weaponMult', [FURNACE_RULES.burning.weaponMult, FURNACE_RULES.doused.weaponMult, FURNACE_RULES.rekindled.weaponMult], [1.1, 1, 1]],
+  ['furnace.forgeCostMult', [FURNACE_RULES.burning.forgeCostMult, FURNACE_RULES.doused.forgeCostMult, FURNACE_RULES.rekindled.forgeCostMult], [1, 1.5, 1.14]],
+  ['furnace.unburntShare', FURNACE_AFTER.unburntShare, 0.55],
   ['visualPalette.minHeroConstructHueDeg', VISUAL_PALETTE_BALANCE.minHeroConstructHueDeg, 60],
 ];
 

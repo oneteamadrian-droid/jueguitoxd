@@ -11,6 +11,7 @@ import { resolveRegionObject, type RegionObjectId } from '../../data/regionObjec
 import { PROP_GLOW_HEX, PROP_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
 import { areActiveAct1PropsRevealed, getActiveAct1RoomProps } from '../../systems/act1RoomsSystem';
 import { isInertBastionNode } from '../../systems/bastionCentinelaZone';
+import { describeHeldDoor } from '../../systems/descentState';
 import { areRegionDoorsHeld } from '../../systems/regionRoomFight';
 import { isStoryOwnedNode } from '../../systems/story/storyBeatDriver';
 import { getWagonBox, getWagonTrack, WAGON_LEVER_REACH_PX } from '../../systems/regionWagon';
@@ -188,7 +189,7 @@ export function drawDoorNames(ctx: CanvasRenderingContext2D, world: World): void
     if (!gt && Math.hypot(local.x - g.x - g.width / 2, local.y - g.y - g.height / 2) > LABEL_REACH_PX) continue;
     const side = resolveGateSide(sector, g);
     ctx.fillStyle = open ? PROP_GLOW_HEX.ready : UI_ROLE_HEX;
-    const caption = gt && open ? `${gt.countdownSec.toFixed(1)} s (${gt.insideSlots.length}/${gt.aliveCount})` : held ? 'Despeja la sala' : g.label;
+    const caption = gt && open ? `${gt.countdownSec.toFixed(1)} s (${gt.insideSlots.length}/${gt.aliveCount})` : held ? describeHeldDoor(world, sector) ?? 'Despeja la sala' : g.label;
     inkText(ctx, caption, g.x + g.width * 0.5, side === 'n' ? g.y + g.height + 12 : g.y - (side === 's' ? 8 : 44));
   }
   ctx.restore();

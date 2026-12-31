@@ -9,6 +9,7 @@ import type { World } from '../../core/World';
 import { RPG_FACTION_META } from '../../data/rpgCore';
 import { buildFactionWorldVisualState } from '../../systems/factionWorldState';
 import { isCentinelaZone } from '../../systems/bastionCentinelaZone';
+import { isDescentSilent } from '../../systems/descentState';
 import { getActiveWorldRegion } from '../../systems/worldRegionRuntime';
 
 export const SUB_BIOME_BANNER_DURATION_SEC = 2.2 as const;
@@ -61,7 +62,8 @@ export function stepSubBiomeAmbience(
   const sectorKey = `${region.regionId}:${sector.id}`;
   if (tracker.lastSectorKey !== sectorKey) {
     tracker.lastSectorKey = sectorKey;
-    tracker.bannerRemainingSec = SUB_BIOME_BANNER_DURATION_SEC;
+    // From the line down nobody names the places.
+    tracker.bannerRemainingSec = isDescentSilent(world) ? 0 : SUB_BIOME_BANNER_DURATION_SEC;
   } else if (tracker.bannerRemainingSec > 0) {
     tracker.bannerRemainingSec = Math.max(0, tracker.bannerRemainingSec - Math.max(0, dt));
   }

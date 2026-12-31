@@ -27,6 +27,13 @@ const ROOMS: Readonly<Record<string, RoomLook>> = {
   obsidian_bridge: makeLook('foundry', 'bands', { ground: 'slag', patches: ['firebrick', 'slag'], decor: ['chain', 'furnace', 'pipe'], marks: [floorMark('cables', [2, 14], [28, 13])] }),
   crucible_sanctum: makeLook('foundry', 'plaza', { ground: 'basalt', path: 'firebrick', patches: ['plate', 'slag'], decor: ['furnace', 'chain'], sign: 'CRISOL', marks: [floorMark('rails', [1, 9], [25, 9]), floorMark('cables', [3, 14], [22, 14])] }),
   architect_forge_arena: makeLook('foundry', 'ring', { decor: ['furnace', 'gauge', 'furnace', 'chain'], sign: 'HORNADA', marks: [floorMark('rails', [1, 12], [30, 12]), floorMark('drain', [16, 12])] }),
+  // The loading shaft: each floor older and hotter than the one above, down to the first stone Namar put
+  descenso_p1: makeLook('foundry', 'halves', { ground: 'plate', path: 'firebrick', patches: ['ash', 'concrete'], face: 'corrugated', decor: ['chain', 'hatch', 'pipe', 'chain'], sign: 'CARGA', marks: [floorMark('rails', [1, 7], [22, 7]), floorMark('number', [19, 12], undefined, '1')] }),
+  descenso_p2: makeLook('foundry', 'nave', { ground: 'ash', path: 'plate', patches: ['slag', 'ash'], face: 'ironwall', decor: ['pipe', 'vent', 'chain', 'pipe'], litter: ['rubble', 'scrap', 'shoes'], sign: 'CARBONERA', marks: [floorMark('rails', [2, 4], [25, 4]), floorMark('ruts', [4, 11], [23, 12]), floorMark('number', [21, 13], undefined, '2')] }),
+  descenso_p3: makeLook('foundry', 'plaza', { ground: 'firebrick', path: 'plate', patches: ['ash', 'slag'], face: 'brick', decor: ['chain', 'gauge', 'chain', 'vent'], litter: ['shoes', 'rubble', 'shoes', 'belts'], sign: 'PESAJE', marks: [floorMark('inlay', [12, 8]), floorMark('drain', [6, 12]), floorMark('drain', [18, 5]), floorMark('number', [20, 14], undefined, '3')] }),
+  // The line: two hundred metres of people who kept their place
+  descenso_p4: makeLook('ancient', 'nave', { ground: 'basalt', path: 'firebrick', patches: ['ash', 'ash'], face: 'brick', trim: 'basalt', decor: ['niche', 'niche', 'chain'], litter: ['shoes', 'letters', 'shoes', 'suitcase'], marks: [floorMark('footprints', [2, 5], [41, 6]), floorMark('footprints', [3, 7], [40, 5])] }),
+  descenso_fogon: makeLook('foundry', 'plaza', { ground: 'firebrick', path: 'firebrick', patches: ['ash', 'ash'], face: 'brick', decor: [], litter: ['rubble', 'scrap', 'rubble'], marks: [] }),
   // Act 3: glass hanging over the frost, a ward that froze and the plant underneath
   sanctum_threshold: makeLook('citadel', 'plaza', { marks: [floorMark('inlay', [12, 8])] }),
   capacitor_nave: makeLook('citadel', 'nave', { ground: 'pane', path: 'frost', patches: ['frost', 'shard'], marks: [floorMark('cables', [2, 3], [21, 4])] }),

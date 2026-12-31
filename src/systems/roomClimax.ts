@@ -9,6 +9,7 @@ import type { World } from '../core/World';
 import type { EncounterZoneEntityIR, SectorGateEntityIR, WorldRegionRuntimeState, WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { ARENA_BOSS_MAP } from '../data/arenaBosses';
 import { getBossConfig } from '../data/bosses';
+import { isDescentRoom } from '../data/descent';
 import { dressInterludeRoom, hasLitSquare, LIT_SQUARE_WAVES } from './interludeRules';
 import { CLIMAX_LINES, CLIMAX_RULES as RULES, FIXED_CLIMAXES, MID_BOSS_HP_SHARE, MID_BOSS_STORY, type MidBossId, type RoomClimaxKind } from '../data/roomClimax';
 import { createEnemy } from '../entities/Enemy';
@@ -61,6 +62,7 @@ export const midBossName = (id: MidBossId): string => (isArenaBossId(id) ? ARENA
 /** A room that is dark or a duel has to be so before anybody walks in. */
 export function dressClimaxRoom(world: World, sector: WorldSectorIR, state: WorldRegionRuntimeState): void {
   dressInterludeRoom(world, sector.id, state);
+  if (isDescentRoom(sector.id)) world.room.lightKind = 'penumbra';
   for (const z of sector.encounterZones) {
     if (state.clearedZoneIds.includes(z.zoneId)) continue;
     const kind = getZoneClimax(world, state, z.zoneId)?.kind;

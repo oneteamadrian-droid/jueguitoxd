@@ -64,6 +64,9 @@ export const HUB_NPCS: readonly HubNpcDef[] = [
         oath_smuggler_tunnels: '¿Túneles para los Carroñeros? Pues que me traigan la escoria. Y que la traigan limpia.',
       },
       reactiveLines: [
+        { id: 'korvus_fire_doused', requiresFacts: ['act2.forge.doused'], priority: 90, text: 'A martillo y en frío. Te cuesta la mitad más y a mí la espalda. No me pidas que lo encienda.' },
+        { id: 'korvus_fire_rekindled', requiresFacts: ['act2.forge.rekindled'], priority: 90, text: 'Calienta menos y cobra un poco más. Los setenta de Olmedo se turnan en el pozo. Cantan ellos.' },
+        { id: 'korvus_fire_burning', requiresFacts: ['act2.forge.burning'], priority: 90, text: 'Nunca me salió un temple así. Si le oyes algo de noche, es el metal que asienta. Es el metal.' },
         { id: 'korvus_montes_relieved', requiresFacts: ['act1.montes.relieved'], priority: 85, text: 'Apagaron las baterías sin romper la puerta. Un relevo limpio. Hacía siete años que el hierro no callaba así.' },
         { id: 'korvus_montes_finished', requiresFacts: ['act1.montes.finished'], priority: 80, text: 'Volaste el Centinela a martillazos. Trae las placas dobladas si quieres; el temple aguanta peor el rencor que el fuego.' },
         { id: 'korvus_gate_batteries', requiresFacts: ['act1.gate.batteries'], priority: 72, text: 'Cortaste las baterías del muro antes de pasar. Buen oído para el cableado; tráeme ese cobre la próxima vez.' },

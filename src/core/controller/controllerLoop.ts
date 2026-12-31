@@ -24,6 +24,8 @@ import { syncCorpseAudioFrame } from '../narrative/corpseCues';
 import { syncLampAudioFrame } from '../narrative/lampCues';
 import { syncStalkAudioFrame } from '../narrative/stalkCues';
 import { syncStoryRoomAudioFrame } from '../narrative/storyRoomCues';
+import { stepDescentSound } from '../../systems/descentSound';
+import { stepForgeWhisper } from '../../systems/furnace';
 import { stepFlashlight } from '../../systems/flashlightBeats';
 import { syncEchoNamesAudioFrame } from '../narrative/echoNamesCues';
 import { syncTruceAudioFrame } from '../narrative/truceCues';
@@ -260,6 +262,8 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
   syncStalkAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   syncStoryRoomAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   stepFlashlight(ctrl.world, ctrl.audio, realDt, phase === 'playing');
+  stepDescentSound(ctrl.world, ctrl.audio, realDt, phase === 'playing');
+  stepForgeWhisper(ctrl.world, ctrl.audio, realDt, phase === 'hub');
   const echoWavering = syncEchoNamesAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   if (phase === 'playing') {
     const me = ctrl.world.getLocalPlayer();

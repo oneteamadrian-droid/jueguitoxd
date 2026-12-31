@@ -101,7 +101,7 @@ function refreshMarkers(d: DriverState, ctx: StoryBeatContext, open: readonly St
     if (beat.knock) wanted.push({ ...base, choiceId: null, kind: 'knock', label: beat.knock.label });
     for (const c of visibleChoices(beat, ctx)) {
       const why = c.locked?.(ctx) ?? null;
-      wanted.push({ ...base, choiceId: c.id, kind: 'hold', label: why ? `${c.label} · ${why}` : c.label, locked: why !== null });
+      wanted.push({ ...base, choiceId: c.id, kind: 'hold', holdSec: c.holdSec, label: why ? `${c.label} · ${why}` : c.label, locked: why !== null });
     }
   }
   const keyOf = (m: { beatId: string; choiceId: string | null }): string => `${m.beatId}:${m.choiceId ?? ''}`;
@@ -161,8 +161,9 @@ function tickMarker(world: World, d: DriverState, m: StoryMarker, beat: StoryBea
     m.progress = 0;
     return null;
   }
-  m.progress += dt / STORY_HOLD_SEC;
-  return m.progress >= 1 ? beat.choices!.find((c) => c.id === m.choiceId)!.run : null;
+  const choice = beat.choices!.find((c) => c.id === m.choiceId)!;
+  m.progress += dt / (choice.holdSec ?? STORY_HOLD_SEC);
+  return m.progress >= 1 ? choice.run : null;
 }
 
 export function updateStoryBeats(world: World, dt: number): void {

@@ -7,6 +7,7 @@ import type { PlayerInputSource } from '../engine/InputManager';
 import { getEffectiveDashCooldown } from './RelicSystem';
 import { getExpandedRelicStats, hasAnchorRule } from './relicExpandedHooks';
 import { getBrineWadeFactor, holdAtSluice } from './brineFlight';
+import { getTiredDashMult, getTiredSpeedMult, stepSeated } from './descentState';
 import { onPlayerDashRelics } from './relicMobilityHooks';
 import { onClassSkillPlayerDash } from './skills/skillCombatHooks';
 import { onEquipmentPlayerDash, tickPlayerEquipmentTimers } from './rpg/equipmentCombatHooks';
@@ -106,13 +107,18 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
     player.aimAngle = Math.atan2(snap.pointer.worldY - player.y, snap.pointer.worldX - player.x);
   }
 
+  if (stepSeated(world, player, Math.hypot(snap.moveX, snap.moveY) > 0.2 || snap.interactHeld === true, dt)) {
+    input.consumeDashBuffer();
+    return;
+  }
+
   // Trigger buffered Dash (disabled if holding Anchor relic Fortaleza Gemela)
   if (!dashDisabled && player.dashTimer <= 0 && player.dashCooldownTimer <= 0 && input.consumeDashBuffer()) {
     const hasMove = Math.abs(snap.moveX) > 0.01 || Math.abs(snap.moveY) > 0.01;
     player.dashDirX = hasMove ? snap.moveX : Math.cos(player.aimAngle);
     player.dashDirY = hasMove ? snap.moveY : Math.sin(player.aimAngle);
     player.dashTimer = DASH_DURATION;
-    const baseDashCd = getEffectiveDashCooldown(player);
+    const baseDashCd = getEffectiveDashCooldown(player) * getTiredDashMult(world, player.slot);
     const feelRt = recordDashLaunchFeel(world, player);
     const isThirdDashExposed = feelRt.dashChain >= 3;
     player.dashCooldownTimer = isThirdDashExposed
@@ -181,7 +187,7 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
       : 1.0;
     const rpgMove = player.buildSnapshot?.moveSpeedPct ?? player.rpgBonuses?.moveSpeedPct ?? 0;
     const relicSpeedMult = 1 + getExpandedRelicStats(player).moveSpeedPct + rpgMove;
-    const speedMult = relicSpeedMult * trackFactor * chillFactor * commitFactor * medkitFactor * exposedFactor * getBrineWadeFactor(world, player);
+    const speedMult = relicSpeedMult * trackFactor * chillFactor * commitFactor * medkitFactor * exposedFactor * getBrineWadeFactor(world, player) * getTiredSpeedMult(world, player.slot);
     const targetVx = snap.moveX * player.stats.moveSpeed * speedMult;
     const targetVy = snap.moveY * player.stats.moveSpeed * speedMult;
     const step = stepMovementInertia(player.vx, player.vy, targetVx, targetVy, dt);

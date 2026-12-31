@@ -1,4 +1,5 @@
 /** What the soldiers of the front set up: tents, radios, crates, lamps and the graves of their own. */
+import type { FurnaceFate } from '../../../data/furnace';
 import { FIGURE_HEX, PROP_GLOW_HEX, PROP_HEX } from '../../../data/visualPalette';
 import { BRASS, BRICK, CANVAS, CANVAS_DARK, CLOTH, COPPER, FLAME_GLOW, HOLE, INK, IRON, IRON_DARK, OLIVE, PAPER, RUST, STONE_DARK, WOOD, WOOD_DARK, box, crate, flame, lantern, prop, sandbags, shell, slab, type PropLook } from './propKit';
 
@@ -30,14 +31,27 @@ export const CAMP = prop<PropLook>('camp', 84, FLAME_GLOW, (pen, m) => {
 }, { width: 220, height: 170, originX: 110, originY: 110 });
 
 /** Brick forge with its chimney and an anvil on a stump. */
-export const FORGE = prop<PropLook>('forge', 92, FLAME_GLOW, (pen, m) => {
+export const FORGE = prop<PropLook & { readonly fire?: FurnaceFate }>('forge', 92, [...FLAME_GLOW, PROP_GLOW_HEX.brine], (pen, m, { fire }) => {
   slab(pen, BRICK, -44, -44, 24, 46, 1);
   slab(pen, IRON_DARK, -47, -88, 30, 5, 1);
   box(pen, BRICK, -56, 0, 62, 42, 12);
   for (const y of [-9, -18, -27, -36]) pen.line(INK, 0.8, [-55, y, 5, y], 0.55);
   for (const [x, y] of [[-46, -4], [-6, -4], [-50, -13], [-2, -13], [-46, -22], [-4, -22], [-48, -32], [-4, -32]] as const) pen.line(INK, 0.8, [x, y - 4, x, y + 4], 0.5);
   pen.shape(HOLE, [-44, -4, -44, -22, -34, -31, -16, -31, -8, -22, -8, -4], { round: 3, edge: false });
-  flame(pen, -26, -5, 22, m);
+  if (fire === 'doused') {
+    // Ash, and the hammer on it.
+    pen.soft(STONE_DARK, [-42, -5, -36, -11, -26, -13, -15, -10, -10, -5]);
+    for (const [x, y] of [[-34, -8], [-24, -10], [-17, -7]] as const) pen.dot(PROP_HEX.linenShade, x, y, 3, 1.4, 0.5);
+  } else if (fire === 'rekindled') {
+    // A pipe of brine that glows, and no flame.
+    pen.flat(PROP_GLOW_HEX.brine, [-41, -7, -41, -12, -11, -12, -11, -7], 0.95);
+    pen.flat(PROP_GLOW_HEX.brine, [-38, -17, -37, -20 - m.breath, -15, -20 - m.breath, -14, -17], 0.7);
+    pen.limb(COPPER, [-42, -14.5, -10, -14.5], 3.4, 3.4);
+  } else if (fire === 'burning') {
+    flame(pen, -33, -5, 21, m);
+    flame(pen, -18, -5, 22, m);
+    flame(pen, -26, -5, 29, m);
+  } else flame(pen, -26, -5, 22, m);
   pen.strap(PROP_HEX.iron, 3, [-46, -4, -6, -4]);
   // Bellows on the side.
   pen.soft(CLOTH, [-74, -22, -58, -28, -56, -12, -73, -10]);

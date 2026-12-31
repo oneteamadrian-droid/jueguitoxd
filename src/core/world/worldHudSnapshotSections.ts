@@ -33,6 +33,7 @@ import {
 } from '../../systems/relicExpandedHooks';
 import { getSquadSacrificeDamageBonusPct } from '../../systems/squadAllySystem';
 import { getEffectiveWeaponBaseDamage } from '../../systems/weapons/weaponStats';
+import { getOpenedDoors } from '../worldRegion/regionMarks';
 import { getActiveWorldRegion } from '../../systems/worldRegionRuntime';
 import { WORLD_WAYPOINTS } from '../save/worldSaveTypes';
 import { computeEffectivePlayerDamageMultiplier } from './balanceScaling';
@@ -260,7 +261,7 @@ export function buildHudWorldRegionSnapshot(world: World): HudSnapshot['worldReg
     sectorName: sector.name,
     subBiomeName: sector.subBiomeName ?? region.title,
     ambientColor: sector.ambientColor ?? '#fb923c',
-    unlockedShortcuts: [...state.unlockedShortcuts],
+    unlockedShortcuts: [...state.unlockedShortcuts, ...getOpenedDoors(state)],
     clearedZoneIds: [...state.clearedZoneIds],
     discoveredSecrets: [...(state.discoveredSecrets ?? [])],
     atWaypoint,

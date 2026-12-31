@@ -8,6 +8,7 @@ import { ACT1_LAMP_AMBER_HEX } from '../data/visualPalette';
 import { BREATH_RULES as BREATH, DIAL_RULES as DIAL } from '../data/radioVoiceRules';
 import { isLivingVoice, RADIO_TEXTS, type RadioVoice, type VoiceId } from '../data/radioVoices';
 import { SeededRng } from '../engine/SeededRng';
+import { isDescentRadioDead } from './descentState';
 import { airOf, answerVoice, fightsLeft, getVoiceSignals, hearVoice, isLate, isOnAir, planVoiceSpot, voiceActOf, wayTo, type VoiceSignal } from './radioVoices';
 import { getActiveRiftPressure } from './riftPressureRuntime';
 import type { StoryVoiceHud } from './story/storyLinePlayer';
@@ -113,7 +114,7 @@ export interface DialSignal {
 /** Where on the dial each voice is: its spot in this room, or the first door towards it. */
 export function readDialSignals(world: World): readonly DialSignal[] {
   const active = getActiveWorldRegion(world);
-  if (!active) return [];
+  if (!active || isDescentRadioDead(world)) return [];
   const { region, state } = active;
   const me = world.getLocalPlayer();
   const doors = new Map<string, number>();
