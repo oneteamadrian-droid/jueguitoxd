@@ -27,17 +27,19 @@ interface RegionWorldMapModalProps {
   onClose: () => void;
 }
 
-const NODE_W = 176;
+/** Wide for the regions of four columns, narrow for the longest acts: the whole map is seen without scrolling. */
+const WIDE = { nodeW: 176, gap: 44 } as const;
+const NARROW = { nodeW: 130, gap: 20 } as const;
+const WIDE_COLUMNS = 4;
 const NODE_H = 88;
-const COL_GAP = 44;
 const ROW_GAP = 42;
 const PAD_X = 28;
 const PAD_Y = 24;
 
-function nodeCenter(mx: number, my: number): { cx: number; cy: number; x: number; y: number } {
-  const x = PAD_X + mx * (NODE_W + COL_GAP);
+function nodeCenter(mx: number, my: number, { nodeW, gap }: { nodeW: number; gap: number }): { cx: number; cy: number; x: number; y: number } {
+  const x = PAD_X + mx * (nodeW + gap);
   const y = PAD_Y + my * (NODE_H + ROW_GAP);
-  return { x, y, cx: x + NODE_W * 0.5, cy: y + NODE_H * 0.5 };
+  return { x, y, cx: x + nodeW * 0.5, cy: y + NODE_H * 0.5 };
 }
 
 export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, onFastTravel, onClose }) => {
@@ -116,7 +118,8 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
 
   const maxCol = Math.max(...region.sectors.map((s) => s.mapPos?.x ?? 0), 3);
   const maxRow = Math.max(...region.sectors.map((s) => s.mapPos?.y ?? 0), 2);
-  const canvasW = PAD_X * 2 + (maxCol + 1) * NODE_W + maxCol * COL_GAP;
+  const size = maxCol < WIDE_COLUMNS ? WIDE : NARROW;
+  const canvasW = PAD_X * 2 + (maxCol + 1) * size.nodeW + maxCol * size.gap;
   const canvasH = PAD_Y * 2 + (maxRow + 1) * NODE_H + maxRow * ROW_GAP;
   const globalEcho = backbone?.recoveryEcho && backbone.recoveryEcho.shards > 0 ? backbone.recoveryEcho : null;
 
@@ -124,7 +127,7 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
     <CruciblePanelShell
       testId="region-world-map-modal"
       accent={regionId === VOLTAIC_SANCTUM_2_ID ? 'cyan' : crucible && crucible.riftPressure > 0 ? 'violet' : 'gold'}
-      maxWidthClass="max-w-5xl"
+      maxWidthClass="max-w-6xl"
       onTabSwitch={tabs.length > 1 ? handleTabSwitch : undefined}
       eyebrow={`${describeRegionMapAct(info)} · MAPA [M] · ${discoveredInRegionCount}/${region.sectors.length} DESCUBIERTOS`}
       title={
@@ -221,8 +224,8 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
               const visA = discoveredSet.has(sA.id) || adjacentSet.has(sA.id);
               const visB = discoveredSet.has(sB.id) || adjacentSet.has(sB.id);
               if (!visA || !visB) return null;
-              const a = nodeCenter(sA.mapPos?.x ?? 0, sA.mapPos?.y ?? 0);
-              const b = nodeCenter(sB.mapPos?.x ?? 0, sB.mapPos?.y ?? 0);
+              const a = nodeCenter(sA.mapPos?.x ?? 0, sA.mapPos?.y ?? 0, size);
+              const b = nodeCenter(sB.mapPos?.x ?? 0, sB.mapPos?.y ?? 0, size);
               const stroke = edge.lockKey ? (edge.unlocked ? '#34d399' : '#f43f5e') : '#475569';
               return (
                 <line
@@ -238,7 +241,7 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
           </svg>
 
           {region.sectors.map((sec) => {
-            const pos = nodeCenter(sec.mapPos?.x ?? 0, sec.mapPos?.y ?? 0);
+            const pos = nodeCenter(sec.mapPos?.x ?? 0, sec.mapPos?.y ?? 0, size);
             const discovered = discoveredSet.has(sec.id);
             const adjacent = adjacentSet.has(sec.id);
             const isCurrent = activeSectorId === sec.id;
@@ -264,7 +267,7 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
                 onClick={() => canClickTravel && wp && onFastTravel(wp.id)}
                 className={`absolute text-left p-2 font-mono transition-all border ${canClickTravel ? 'cursor-pointer hover:brightness-125' : 'cursor-default'}`}
                 style={{
-                  left: pos.x, top: pos.y, width: NODE_W, height: NODE_H,
+                  left: pos.x, top: pos.y, width: size.nodeW, height: NODE_H,
                   borderColor: isCurrent ? '#38bdf8' : isCorruptedActive ? '#c026d3' : discovered ? accent : '#334155',
                   borderWidth: isCurrent || isCorruptedActive ? 2 : 1,
                   backgroundColor: isCorruptedActive ? 'rgba(42, 10, 46, 0.94)' : discovered ? 'rgba(13, 16, 26, 0.94)' : 'rgba(9, 11, 17, 0.72)',
@@ -277,7 +280,7 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
                   </span>
                   {isCurrent && <span className="text-[#38bdf8] font-extrabold">● AQUÍ</span>}
                 </div>
-                <div className="text-[11px] font-bold text-[#f8fafc] truncate mt-0.5">
+                <div className="text-[11px] font-bold text-[#f8fafc] leading-tight line-clamp-2 mt-0.5">
                   {discovered ? sec.name : '???'}
                 </div>
 
