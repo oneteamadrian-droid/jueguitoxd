@@ -20,13 +20,13 @@ Es el **pozo de carga del horno**. La trampilla de la Galería Nueve deja de ser
 | Piso | Qué se hace | Qué se pierde |
 | --- | --- | --- |
 | **Uno. El cargadero** | Una escuadra entera. La puerta espera a que no quede nadie, tampoco en el suelo latiendo | Nada: control, radio y aliento lento |
-| **Dos. Las carboneras** | Dos frenos, uno en cada punta, a oscuras. Soltarlos son tres segundos sin arma y cada uno trae gente. Se puede bajar con ellos vivos si no están en la puerta | Teo, a mitad de frase. La luz del arma parpadea. Cae la mitad de munición |
-| **Tres. La báscula** | Se llama al montacargas y tarda. Mientras, quien cae a tiros vuelve a subir antes que en ninguna otra parte; solo se queda abajo quien se corta. Y siguen cayendo por la tolva | La munición: aquí no suelta nadie. Cortar cuesta estar quieto |
-| **Cuatro. La cola** | Un pasillo largo con los muertos en fila, repitiendo su espera. Los despierta **el aliento de Tres**: andar sin parar lo vuelve jadeo y se oye más lejos; pararse lo calma. Correr lo dispara. Un disparo despierta media sala | La música, la radio y la linterna. Solo alumbra el horno, al fondo |
+| **Dos. Las carboneras** | Dos frenos, uno en cada punta, a oscuras. Soltarlos son tres segundos quieto con [E] y cada uno trae gente. Se puede bajar con ellos vivos si no están en la puerta | Teo, a mitad de frase. La luz del arma parpadea. Cae la mitad de munición |
+| **Tres. La báscula** | Se llama al montacargas y tarda. Mientras, quien cae a tiros vuelve a subir antes que en ninguna otra parte; de aquí para abajo solo se queda en el suelo quien se corta. Y siguen cayendo por la tolva, hasta que se vacía | La munición: aquí no suelta nadie. Cortar cuesta estar quieto |
+| **Cuatro. La cola** | Un pasillo largo con los muertos en fila, repitiendo su espera. Los despierta **el aliento de Tres**: andar sin parar lo vuelve jadeo y se oye más lejos; pararse lo calma. Correr lo dispara, y sin aliento las piernas pesan. Un disparo despierta media sala. Quien despierta corre, llama a golpes al que tiene al lado y a los que esperaban en la escalera. La última puerta es de piedra: solo se mueve con alguien de los tuyos empujando y nadie de ellos cerca | La música, la radio y la linterna. Solo alumbra el horno, al fondo |
 
 **El fogón.** La puerta se cierra detrás. Sin botín, sin aviso, sin música. Tres está sentado contra la pared y le tiembla la mano; se levanta cuando quien juega quiera, sin plazo. Ilsa se sienta a su lado: «No digas nada.» Pausa. «Era un chiste.» Si Ilsa cayó en la Compuerta, es Mara por radio. Si quien cayó fue Teo, la voz que se pierde en el segundo piso es la de Mara.
 
-**Cada ruta baja por otras plantas.** Las cinco salas tienen tres formas cada una, y la ruta decide cuál toca y a quién se oye en el primer piso.
+**Cada ruta baja por otras plantas.** Los cuatro pisos tienen tres formas cada uno, y la ruta decide cuál toca y a quién se oye en el primer piso.
 
 El aliento no lleva barra ni aviso. Se oye, se ve en el vaho, y los de la fila giran la cabeza un instante antes de soltarse. Es la única advertencia.
 
@@ -36,7 +36,7 @@ El aliento no lleva barra ni aviso. Se oye, se ve en el vaho, y los de la fila g
 - **Guardar y salir:** se sigue al principio del piso en el que estabas, con la vida y la munición con las que entraste en él.
 - **Volver a Amarra:** se puede, como siempre, y es abandonar la salida.
 - **Haberlo hecho ya:** queda escrito (`act2.descent.done`). Repetir el acto no obliga a bajar otra vez.
-- **Es obligatorio la primera vez.** La puerta que lleva a Olmedo tira del mismo calor que el horno y no abre hasta decidir el fuego; el fuego se decide al salir del pozo. Una partida que ya había decidido o ya había vencido a Olmedo encuentra la puerta abierta, y una salida guardada antes de este cambio también.
+- **Es obligatorio la primera vez.** La puerta que lleva a Olmedo tira del mismo calor que el horno y no abre hasta decidir el fuego; el fuego se decide al salir del pozo. Una partida que ya había decidido o ya había vencido a Olmedo encuentra la puerta abierta, y una salida de antes de que hubiera semilla también. Una salida guardada con semilla baja como cualquier otra.
 
 ## El horno: lo que cuesta cada decisión
 
@@ -56,7 +56,7 @@ El precio de mantenerlo no se anuncia. Es un arma mejor, y se aprende en el Acto
 - **¿Qué grabó la Grieta aquí?** Una cola. Cientos de personas esperando turno para quemar a los suyos.
 - **¿Qué hecho lee o escribe?** Escribe `act2.descent.done`, nuevo. Lee los tres del horno, que ya existían, y quién cayó en la Compuerta. Ningún hecho del Acto 5 ni de los finales.
 - **¿Cómo se oye?** Tres: lento, firme, pesado, jadeo. Los de la cola: nada, y ese es el problema. Ilsa: respira.
-- **¿Rompe alguna regla?** No. El aliento nunca miente. Nadie se cura ni se salva por milagro. Quien se levanta tarda lo de siempre salvo en la báscula, donde la Grieta está debajo.
+- **¿Rompe alguna regla?** No. El aliento nunca miente. Nadie se cura ni se salva por milagro. Quien se levanta tarda lo de siempre salvo en la báscula y en la cola, donde la Grieta está debajo.
 
 ## Lo que no se puede perder
 

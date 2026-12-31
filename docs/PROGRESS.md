@@ -3,7 +3,14 @@
 ## Retomar aquí
 
 - **Dirección vigente:** `docs/design/DIRECCION.md` (terror militar crudo). El dueño aprobó el plan entero el 30-12-2026. Entregas A a G, en orden.
-- **Hecho (`fix/mapa-y-juez`): el mapa [M] y el Juez Voltaico.**
+- **Hecho (`feat/descenso-y-horno`): el Descenso y el horno del Acto 2.** Contrato en `docs/design/ENTREGA_DESCENSO.md`. Sustituye al esqueleto (`act2DescentSystem.ts`, borrado).
+  - **El pozo de carga** cuelga de la trampilla de la Galería Nueve (`core/worldRegion/descentRegion.ts`): cuatro pisos con tres plantas cada uno y el fogón, que sale al Santuario. Solo se baja. Datos, números y frases en `data/descent.ts`; reglas en `systems/descent.ts`; quien pregunta algo lee `systems/descentState.ts`.
+  - **Una regla:** la puerta no abre con uno de ellos de pie al lado. Piso 2, dos frenos; piso 3, el montacargas y la tolva; piso 4, la cola que oye el aliento de Tres (`descentSound.ts`, vaho en `layers/descentLayer.ts`). Abajo se acaban munición, radio, linterna y música.
+  - **La puerta de Olmedo** (`act2_fuego`) no abre hasta decidir el fuego, y el fuego se decide al salir del pozo. Son marcas `abre:*` de la salida, no atajos permanentes. Escribe `act2.descent.done`.
+  - **El horno se paga** (`data/furnace.ts`, `systems/furnace.ts`): ardiendo, el arma pega un 10 % más y desde el Acto 3 a veces dice un nombre que atrae; apagado, reforzar cuesta la mitad más, se levantan muertos en más salas de los Actos 3 a 5 y tres calles de Amarra quedan a oscuras; con salmuera, un 14 % más y luz pálida (`depth/hubFurnaceLight.ts`).
+  - **Protocolo `1.10`.** Los guardados anteriores cargan. Máquina que juega el pozo: `systems/descentBot.testkit.ts`; si cambias un número del Descenso, pásala.
+  - **Falta que el dueño lo juegue:** dureza real a mano, sonido, mando, táctil y cooperativo entre dos equipos.
+- **En `main` (#181): el mapa [M] y el Juez Voltaico.**
   - **El mapa enseña el acto que se juega** (`core/worldRegion/regionMapView.ts`, `ui/RegionWorldMapModal.tsx`): sus salas, la de la ruta y dónde estás. Antes solo conocía dos regiones y los actos 1, 4 y 5 abrían la primera. Las pestañas de las dos regiones con viaje rápido salen solo en un Punto de Viaje o en Amarra.
   - **El Juez ya no se puede volver invencible.** Su pulso recarga el 35 % del escudo; romperle el plato le quitaba el otro ataque de la fase 1 y lo recargaba el doble. Ahora sin plato el pulso sigue saliendo, pero no recarga (`BossPartLoss` `drained`). Nada más cambia en él.
 - **En `main` (#180): la radio de Tres**, fuera de la cadena 12a a 12e. Contrato en `docs/design/ENTREGA_RADIO.md`. La 12d, finales y epílogo, va aparte y no se toca desde aquí.
