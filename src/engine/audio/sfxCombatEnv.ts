@@ -1,3 +1,4 @@
+import type { TelegraphTier } from '../../core/enemyVerbTypes';
 import type { EnemyArchetype, HazardKind } from '../../core/types';
 import { FEEL } from '../../data/feel';
 import {
@@ -11,7 +12,7 @@ import {
 } from './audioUtils';
 
 // =========================================================================
-// ENVIRONMENT, INTERACTIONS, BOSS STINGERS & ENEMY ARCHETYPE SFX
+// ENVIRONMENT, INTERACTIONS, BOSS STINGERS, TELEGRAPHS, SYNERGIES & ENEMY SFX
 // =========================================================================
 
 export function playElementalReactionSfx(bus: AudioBusContext): void {
@@ -291,4 +292,95 @@ export function playSynergyActivatedSfx(bus: AudioBusContext): void {
 export function playDefeatSfx(bus: AudioBusContext): void {
   playTone(bus, 310, 0.22, 'sawtooth', 0.11, 200, true);
   setTimeout(() => playTone(bus, 200, 0.36, 'sawtooth', 0.12, 86, true), 150);
+}
+
+// =========================================================================
+// 3-TIER UNIFIED TELEGRAPHS & COUNTERPLAY
+// =========================================================================
+
+export function playUnifiedTelegraphTierSfx(
+  bus: AudioBusContext,
+  tier: TelegraphTier,
+  lockIn = false,
+): void {
+  const jitter = jitterPitch(FEEL.audio.pitchJitterTight);
+
+  if (tier === 'T2') {
+    if (lockIn) {
+      // Crisp metallic lock-in 150ms before impact
+      playTone(bus, 1320 * jitter, 0.08, 'triangle', jitterVolume(0.11), 1760 * jitter, true);
+      playTone(bus, 2140 * jitter, 0.06, 'sine', jitterVolume(0.075), 1580 * jitter);
+      playImpactCrunch(bus, 0.075, 2900);
+      return;
+    }
+    // Deep crimson low pulse warning swell
+    playFilteredSfx(bus, 118 * jitter, 0.34, 'sawtooth', jitterVolume(0.115), 980, 74, 'lowpass', 2.4, true);
+    playTone(bus, 165 * jitter, 0.24, 'sine', jitterVolume(0.095), 98);
+    return;
+  }
+
+  if (tier === 'T3') {
+    // Rising harmonic cyan-purple channel hum
+    playTone(bus, 310 * jitter, 0.42, 'sine', jitterVolume(0.075), 620 * jitter, true);
+    playTone(bus, 465 * jitter, 0.42, 'triangle', jitterVolume(0.052), 930 * jitter, true);
+    return;
+  }
+
+  // T1: rising crisp amber-red tick
+  playTone(bus, 620 * jitter, 0.09, 'triangle', jitterVolume(0.07), 1180 * jitter);
+  playNoiseBurst(bus, 0.03, jitterVolume(0.025), 3200, 'highpass', 1.8);
+}
+
+export function playShieldClangSfx(bus: AudioBusContext): void {
+  const jitter = jitterPitch(FEEL.audio.pitchJitterMedium);
+  playTone(bus, 880 * jitter, 0.11, 'square', jitterVolume(0.085), 520 * jitter);
+  playTone(bus, 1740 * jitter, 0.15, 'triangle', jitterVolume(0.07), 1240 * jitter, true);
+  playNoiseBurst(bus, 0.045, jitterVolume(0.05), 3600, 'bandpass', 3.4);
+}
+
+export function playChannelInterruptSfx(bus: AudioBusContext): void {
+  const jitter = jitterPitch(FEEL.audio.pitchJitterTight);
+  playImpactCrunch(bus, 0.1, 2600);
+  playTone(bus, 980 * jitter, 0.14, 'triangle', jitterVolume(0.1), 420 * jitter, true);
+  playTone(bus, 1480 * jitter, 0.18, 'sine', jitterVolume(0.085), 1960 * jitter, true);
+}
+
+// =========================================================================
+// PEAK MOMENTS, CATALYSTS & SYNERGY STINGERS
+// =========================================================================
+
+/**
+ * WebAudio stinger for Tier-6 Peak Moment ignition, calibrated below critical danger alerts
+ * (heavy 2-HP telegraphs & player hurt SFX) and further ducked at <= 2 HP.
+ */
+export function playPeakMomentStingerSfx(bus: AudioBusContext, toneSeed = 0, lowHp = false): void {
+  const baseRoots = [220, 246.94, 261.63, 293.66, 329.63] as const;
+  const root = baseRoots[Math.abs(toneSeed) % baseRoots.length];
+  const scale = lowHp ? 0.58 : 0.78;
+  playTone(bus, root * 0.5, 0.3, 'sine', 0.11 * scale, root * 0.35, true);
+  playNoiseBurst(bus, 0.15, 0.055 * scale, 2200, 'bandpass', 1.4);
+  playTone(bus, root, 0.18, 'triangle', 0.09 * scale, root * 1.25, true);
+  setTimeout(() => playTone(bus, root * 1.5, 0.22, 'triangle', 0.095 * scale, root * 1.5, true), 70);
+  setTimeout(() => playTone(bus, root * 2, 0.32, 'sine', 0.1 * scale, root * 2.5, true), 140);
+  setTimeout(() => playTone(bus, root * 3, 0.36, 'sine', 0.08 * scale, undefined, true), 210);
+}
+
+/** Crisp dual-tone crystalline resonance snap when a Cross-Fantasy Catalyst procs or unlocks. */
+export function playCatalystProcSfx(bus: AudioBusContext, lowHp = false): void {
+  const scale = lowHp ? 0.58 : 0.8;
+  playTone(bus, 587.33, 0.11, 'triangle', 0.082 * scale, 880, true);
+  setTimeout(() => playTone(bus, 1174.66, 0.18, 'sine', 0.085 * scale, 1318.5, true), 55);
+}
+
+/**
+ * Unmistakable hollow metallic dry-click SFX when `sacrificial_chalice` reaches its 4th blast at 1 HP
+ * (signals dry mode: 0 HP consumed, crimson Nova suppressed until HP recovers to >= 2).
+ */
+export function playChaliceDryClickSfx(bus: AudioBusContext): void {
+  playNoiseBurst(bus, 0.032, 0.09, 3100, 'bandpass', 4.5);
+  playTone(bus, 940, 0.045, 'square', 0.075, 410);
+  setTimeout(() => {
+    playNoiseBurst(bus, 0.028, 0.075, 2400, 'bandpass', 5.0);
+    playTone(bus, 620, 0.055, 'triangle', 0.07, 260);
+  }, 48);
 }
