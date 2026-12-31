@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bindWeaponMemoryEvents } from '../core/controller/controllerWeaponMemoryBridge';
+import { bindWeaponMemoryEvents } from '../core/controller/controllerAtmosphereBridge';
 import { sanitizeNarrativeMemory } from '../core/narrative/narrativeMemory';
 import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
 import {

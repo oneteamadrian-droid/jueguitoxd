@@ -4,8 +4,8 @@
 
 - **Estado en `main` (`f608b94`, PR #182):** Actos 1 a 5 conectados, 3 interludios (Los Diques, Puerto Cal, Pozo Once), entregas de terror militar A–G, entregas 12a–12c (Tres/armas/oficios, jefes rompibles/heridas/remate, salas de ruta/máquinas/vida pequeña), Radio de Tres (#180), mapa `[M]` + Juez Voltaico (#181) y El Descenso + horno del Acto 2 (#182). Protocolo co-op vigente: `1.10`.
 - **Frente activo (Plan de higienización y arquitectura en 5 fases):**
-  1. **Fase 1 (en curso):** gobernanza agnóstica + disciplina de cuota (`AGENTS.md`, `SKILL.md`), reforma de `check-guards.mjs` (`500 L` aviso / `750 L` techo / `1000 L` en `src/data/`), retiro de `feature-manifest.json`, tests de invariantes, archivo de contratos históricos (`docs/archive/`) y limpieza segura de Git.
-  2. **Fase 2:** consolidar `GameController` (28 archivos en `controller/`) y `World` (24 archivos en `world/`) en módulos cohesivos por dominio.
+  1. **Fase 1 (PR #183, CI en verde):** gobernanza agnóstica + disciplina de cuota (`AGENTS.md`, `SKILL.md`), reforma de `check-guards.mjs` (`500 L` aviso / `750 L` techo / `1000 L` en `src/data/`), retiro de `feature-manifest.json`, tests de invariantes, archivo de contratos históricos (`docs/archive/`) y limpieza segura de Git.
+  2. **Fase 2 (`refactor/phase2-core-consolidation`, verificada con `npm run verify`):** `src/core/controller/` consolidado de `28 → 17` módulos cohesivos y `src/core/world/` de `24 → 22` (`-13` microarchivos/puentes artificiales, `1069/1069` tests en verde).
   3. **Fase 3:** unificar el subsistema de audio (`src/audio/` + `src/engine/audio/`).
   4. **Fase 4:** simplificar el renderizado (`hybrid`/`gpu`/`canvas`, retirar restos muertos en `src/renderer/pixi/` y hooks sin uso).
   5. **Fase 5:** podar eras legadas, código muerto (`audit-reachability.mjs`) y simplificar esquema de guardados.

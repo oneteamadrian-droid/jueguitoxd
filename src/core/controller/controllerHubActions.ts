@@ -1,34 +1,48 @@
 /**
- * GameController Hub & Multi-Act Campaign Actions:
- * Handles entering/returning to the City-Hub, launching Act expeditions from the Portal,
- * interacting with the physical Hub stations, Training Dummy mode switching,
- * Campaign Act/Route selection, Faction Contracts, Crossroads Decisions, and Endgame Modifiers.
+ * GameController Hub, Amarra Living Stations & Multi-Act Campaign Actions:
+ * Handles entering/returning to the City-Hub, grounded Amarra resident hooks & visitor/Bed 7 scenes,
+ * physical Hub station interactions, Training Dummy mode switching, Campaign Act/Route selection,
+ * Faction Contracts, Crossroads Decisions, and Endgame Modifiers.
  */
-import { getCampaignActById, type CampaignActId, type CampaignRouteStyleId } from '../../data/campaignActs';
-import { persistRunEquipmentProfile } from '../../systems/rpg/equipmentCombatHooks';
-import type { GameController } from '../GameController';
+import { AMARRA_POST_CENTINELA_VIGNETTES, BED7_CANON_LINES } from '../../data/amarraScenes';
+import { DEFAULT_CAMPAIGN_ACT_ID, getCampaignActById, type CampaignActId, type CampaignRouteStyleId } from '../../data/campaignActs';
+import type { SceneDef, SceneStep } from '../../data/scenes';
 import {
-  cycleHubDummyMode,
-  enterCityHubInWorld,
-  toggleHubPortalReady,
-} from '../hub/cityHubSimulation';
+  evaluateAmarraLivingState,
+  interactWithAmarraBed7,
+  onEnterAmarraAfterExpedition,
+  resolveAmarraResidentLine,
+} from '../../systems/amarraLivingHub';
+import { visitListeningTable } from '../../systems/listeningTable';
+import { rollOutingSeed } from '../../systems/regionVariation';
+import { persistRunEquipmentProfile } from '../../systems/rpg/equipmentCombatHooks';
+import { recordSquadAllyActCleared } from '../../systems/squadAllySystem';
+import { settleSquadAllyBandage } from '../../systems/squadAllyWounds';
+import type { GameController } from '../GameController';
 import {
   AMARRA_ROUTE_LABELS,
   evaluateAmarraLivingSpots,
   getAmarraLivingHooks,
+  registerAmarraLivingHooks,
   resolveAmarraStationInteraction,
   type AmarraLivingStationId,
   type AmarraRouteId,
   type AmarraStationInteractionResult,
 } from '../hub/amarraLivingStations';
+import {
+  cycleHubDummyMode,
+  enterCityHubInWorld,
+  toggleHubPortalReady,
+} from '../hub/cityHubSimulation';
 import { getCityHubState, type HubStationId, type TrainingDummyMode } from '../hub/cityHubState';
+import { isVisitorAbroad, type HubVisitorPhase } from '../hub/hubVisitor';
+import { getActiveCampaignRoute, selectCampaignRoute } from '../narrative/campaignRoutes';
 import {
   correctReport,
   countLoosePages,
   getOpeningPage,
   readNotebookPage,
 } from '../narrative/reyesNotebook';
-import { getNarrativeMemory } from '../save/worldSaveStore';
 import {
   abandonContract,
   acceptContract,
@@ -41,17 +55,12 @@ import {
   selectCampaignRouteStyle,
   toggleEndgameModifier,
 } from '../rpg/campaignAndContracts';
-import { rollOutingSeed } from '../../systems/regionVariation';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
+import { extractIncursionToWorldSave, getNarrativeMemory } from '../save/worldSaveStore';
 import { allocDeterministicLogId, resetRunSessionDraft } from '../world/runStateStore';
-import { clearSoloRunSuspendSave } from './controllerSaveActions';
-import { extractIncursionToWorldSave } from '../save/worldSaveStore';
-import { recordSquadAllyActCleared } from '../../systems/squadAllySystem';
-import { settleSquadAllyBandage } from '../../systems/squadAllyWounds';
 import { radioOnActCleared, radioOnHubEntered, radioOnOathTaken, teardownRunRadio } from './controllerRadioComms';
-import { ensureAmarraLivingHooksRegistered, launchBed7SceneIfTriggered, onControllerEnterAmarra } from './controllerAmarraBridge';
-import { sceneOnHubEntered } from './controllerScenes';
-import { launchExpeditionFromHub, retryExpedition } from './controllerActCampaignEntry';
+import { clearSoloRunSuspendSave } from './controllerSaveActions';
+import { sceneOnHubEntered, startControllerScene } from './controllerScenes';
 import {
   blurActiveElement,
   emitHudNow,
@@ -60,8 +69,166 @@ import {
   snapCameraToLocal,
   type ControllerState,
 } from './controllerState';
+import { launchExpeditionFromHub, retryExpedition } from './controllerWorldRegion';
 
 export { launchExpeditionFromHub, retryExpedition };
+
+// ===============================================================================================
+// Amarra living hub hooks, visitor audio/notices & Bed 7 scene
+// ===============================================================================================
+
+let amarraHooksRegistered = false;
+
+/** Idempotently binds `amarraLivingHub` and `campaignRoutes` to `amarraLivingStations`. */
+export function ensureAmarraLivingHooksRegistered(): void {
+  if (amarraHooksRegistered) return;
+  amarraHooksRegistered = true;
+  registerAmarraLivingHooks({
+    evaluateLivingState: (memory) => evaluateAmarraLivingState(memory),
+    onEnterAmarra: () => onEnterAmarraAfterExpedition(),
+    interactBed7: (world) => {
+      const res = interactWithAmarraBed7(undefined, world);
+      if (!res.triggered || !res.scene) return null;
+      return {
+        stationId: 'infirmary',
+        title: res.scene.title,
+        lines: res.scene.steps.map((s) => (s.speaker === 'mara' ? `Mara: «${s.text}»` : s.text)),
+        bed7Triggered: true,
+        musicFade: res.musicFadeToSilence,
+      };
+    },
+    interactBrunDesk: () => {
+      const line = resolveAmarraResidentLine('brun', getNarrativeMemory());
+      return {
+        stationId: 'brun_desk',
+        title: 'Mesa de Brun',
+        lines: [line ?? 'Brun empuja la hoja de suministros sobre la madera.'],
+      };
+    },
+    interactSquareKids: () => {
+      const st = evaluateAmarraLivingState(getNarrativeMemory());
+      const v = st.ilsaCheats
+        ? AMARRA_POST_CENTINELA_VIGNETTES.kids_helmet_ilsa_cheats
+        : AMARRA_POST_CENTINELA_VIGNETTES.kids_helmet_ball;
+      return {
+        stationId: 'square_kids',
+        title: v.speaker,
+        lines: [v.spokenLine ? `${v.sceneNote} ${v.spokenLine}` : v.sceneNote],
+      };
+    },
+    interactListeningTable: (world) => {
+      const act = getCampaignActById(getCityHubState(world)?.selectedActId ?? DEFAULT_CAMPAIGN_ACT_ID).order;
+      return { stationId: 'listening_table', ...visitListeningTable(Math.max(1, Math.min(5, act)) as 1 | 2 | 3 | 4 | 5) };
+    },
+    selectCampaignRoute: (routeId) => {
+      const res = selectCampaignRoute(routeId);
+      return { ok: res.ok };
+    },
+    getActiveCampaignRoute: (memory) => getActiveCampaignRoute(memory),
+  });
+}
+
+/** Called upon entering Amarra: rings the 7-year iron bell strictly once post-Centinela. */
+export function onControllerEnterAmarra(ctrl: GameController): boolean {
+  ensureAmarraLivingHooksRegistered();
+  const entry = onEnterAmarraAfterExpedition();
+  if (entry.ringBellNow) {
+    ctrl.audio.playAmarraBell?.();
+    return true;
+  }
+  return false;
+}
+
+const VISITOR_LINES: Partial<Record<HubVisitorPhase, string>> = {
+  pounding: 'Mara: «Todos dentro. Apaguen las luces.»',
+  walking: 'Mara: «Es el de la cama seis. Mire por dónde va.»',
+  still: 'Mara: «Ya está. No late.»',
+  down: 'Mara: «Iba a su cama.»',
+};
+let heardVisitorPhase: HubVisitorPhase | null = null;
+
+/** Music and words of who comes back to the sixth bed (`hubVisitor.ts`). Called on every step in Amarra. */
+export function followAmarraVisitor(ctrl: GameController, state: ControllerState): void {
+  const visitor = getCityHubState(ctrl.world)?.visitor ?? null;
+  const phase = visitor?.phase ?? null;
+  if (phase === heardVisitorPhase) return;
+  const wasAbroad = heardVisitorPhase === 'pounding' || heardVisitorPhase === 'walking' || heardVisitorPhase === 'lying';
+  heardVisitorPhase = phase;
+  const isAbroad = isVisitorAbroad(visitor);
+  if (isAbroad && !wasAbroad) {
+    ctrl.audio.setMusicState('paused', ctrl.world.room.biomeId, false);
+    ctrl.audio.playLampsDie();
+  } else if (wasAbroad && phase === 'still') {
+    ctrl.audio.setMusicState('explore', ctrl.world.room.biomeId, false);
+  }
+  const line = phase ? VISITOR_LINES[phase] : undefined;
+  if (line) notify(state, line);
+}
+
+/** Launches the Bed 7 framing scene (with audio fade and 0 story facts written) when triggered. */
+export function launchBed7SceneIfTriggered(
+  ctrl: GameController,
+  state: ControllerState,
+  result: AmarraStationInteractionResult,
+): boolean {
+  if (!result.bed7Triggered) return false;
+  if (result.musicFade) {
+    ctrl.audio.setMusicState?.('terror', 'act_1_bastion');
+  }
+  const maraRaw = result.lines.find((l) => l.startsWith('Mara:')) ?? BED7_CANON_LINES.maraDefaultLine;
+  const maraText = maraRaw.replace(/^Mara:\s*«?/, '').replace(/»$/, '');
+  const steps: SceneStep[] = [
+    {
+      kind: 'line',
+      id: 'amarra_bed7_examine',
+      speaker: 'mara',
+      text: BED7_CANON_LINES.examineLine,
+      durationMs: 2200,
+      lightTarget: 0.45,
+      lamps: 'dim',
+    },
+    {
+      kind: 'silence',
+      durationMs: 1200,
+      lightTarget: 0.25,
+      audioState: 'terror',
+    },
+    {
+      kind: 'line',
+      id: 'amarra_bed7_echo',
+      speaker: 'echo',
+      text: BED7_CANON_LINES.radioEchoLine,
+      durationMs: 2400,
+      stealthEcho: true,
+      lightTarget: 0.35,
+    },
+    {
+      kind: 'line',
+      id: 'amarra_bed7_mara',
+      speaker: 'mara',
+      text: maraText,
+      durationMs: 3200,
+      lightTarget: 0.85,
+    },
+  ];
+  const sceneDef: SceneDef = {
+    id: 'amarra_bed7',
+    mode: 'fullscreen',
+    stageMode: 'framing',
+    soloOnly: true,
+    blocksGameplay: true,
+    holdsRadio: true,
+    lamps: 'dim',
+    audioState: 'terror',
+    // Strictly zero story facts written by Bed 7!
+    steps,
+  };
+  return startControllerScene(ctrl, state, sceneDef);
+}
+
+// ===============================================================================================
+// City-Hub entry, return & station actions
+// ===============================================================================================
 
 /** What the map table of Amarra shows: the next outing, never the one just played. */
 export const rollNextOutingSeed = (world: GameController['world']): string =>

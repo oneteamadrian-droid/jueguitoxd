@@ -1,4 +1,12 @@
+/**
+ * Controller Atmosphere, Spectacle Choreography, Reactive Audio & Silent Weapon-Memory Bridges.
+ * Consolidates event-driven presentation feedback, camera recoil/micro-zoom, boss spectacle,
+ * adaptive soundtrack syncing, and per-weapon memory recording into one cohesive bridge module.
+ */
 import type { GameController } from '../GameController';
+import type { WeaponId } from '../types';
+import type { World } from '../World';
+import type { RunSaveStorageLike } from '../save/runSaveTypes';
 import { FEEL } from '../../data/feel';
 import { isRoomPacified } from '../../systems/corpseRising';
 import { isAntechamberHushActive, isMilitarySilenceActive } from '../../systems/act1MontesSystem';
@@ -6,18 +14,28 @@ import { isSceneSilent } from '../../systems/reyesState';
 import { isDescentSilent } from '../../systems/descentState';
 import { isDuelWaiting } from '../../systems/duelState';
 import { isStalkHunt } from '../../systems/stalkState';
-import type { World } from '../World';
 import { applySceneLampCueToWorld } from '../narrative/sceneStageCues';
 import { getRiftPreWarningState } from '../world/riftRoom';
 import { isTruceScored } from '../narrative/truceCues';
 import { triggerTactileHaptic, type HapticEventPresetId } from '../../engine/input/hapticsFeedback';
+import { resolveWeaponRecoilStrengthPx } from '../../renderer/combatCameraChoreography';
 import {
   ensureAtmosphereRuntime,
   triggerClimaxMicroPunch,
   triggerPeakMomentFraming,
+  worldToScreenWithCamera,
 } from '../../systems/atmosphereAndCamera';
+import {
+  ACT1_WEAPON_LANDMARK_LABELS,
+  recordWeaponLandmark,
+  recordWeaponWitness,
+} from '../../systems/weaponMemorySystem';
+import { radioOnBossEntry } from './controllerRadioComms';
 import { BOSS_INTRO_DURATION, emitHudNow, type ControllerState } from './controllerState';
-import { triggerBossSpawnSpectacle } from './controllerSpectacleBridge';
+
+// ===============================================================================================
+// Soundtrack, hit-stop, camera trauma & atmosphere pulses
+// ===============================================================================================
 
 export function enterBossIntro(ctrl: GameController, state: ControllerState): void {
   ctrl.world.bossIntroTimer = BOSS_INTRO_DURATION;
@@ -195,7 +213,7 @@ export function syncAdaptiveAudioScene(ctrl: GameController, realDt: number): vo
   });
 }
 
-/** Wires PR 2 reactive combat audio cues (manual medkit, somatic fear breath, and Memoria del Barro echo feed). */
+/** Wires reactive combat audio cues (manual medkit, somatic fear breath, and Memoria del Barro echo feed). */
 export function bindReactiveCombatAudioEvents(ctrl: GameController): void {
   ctrl.bus.on('medkitStarted', ({ x }) => {
     ctrl.audio.atWorldX(x, () => ctrl.audio.playMedkitChannelCue());
@@ -250,6 +268,214 @@ export function bindReactiveCombatAudioEvents(ctrl: GameController): void {
   ctrl.bus.on('playerDamaged', ({ slot }) => {
     if (slot === undefined || slot === ctrl.world.localSlot) {
       ctrl.audio.recordCombatEchoEvent('impact', 0.9);
+    }
+  });
+}
+
+// ===============================================================================================
+// Combat camera choreography & boss spectacle
+// ===============================================================================================
+
+/** Projects a world coordinate through the active renderer's effective camera view into normalized UV `[0..1]`. */
+export function emitAlignedWorldShockwave(
+  ctrl: GameController,
+  worldX: number,
+  worldY: number,
+  intensity: number,
+): void {
+  const fn = ctrl.renderer.triggerShockwave;
+  if (!fn) return;
+  const metrics = ctrl.renderer.getViewportMetrics();
+  const w = Math.max(1, metrics.width);
+  const h = Math.max(1, metrics.height);
+  const proj = ctrl.renderer.getEffectiveCameraView?.() ?? ctrl.camera.getAimProjection();
+  const pt = worldToScreenWithCamera(worldX, worldY, w, h, proj);
+  fn.call(
+    ctrl.renderer,
+    Math.max(0, Math.min(1, pt.x / w)),
+    Math.max(0, Math.min(1, pt.y / h)),
+    intensity,
+  );
+}
+
+/** Fires directional weapon recoil choreography opposite to the shot vector. */
+export function triggerShotCameraChoreography(
+  ctrl: GameController,
+  weapon: WeaponId,
+  angle: number,
+): void {
+  ctrl.renderer.notifyCameraRecoil?.(
+    Math.cos(angle),
+    Math.sin(angle),
+    resolveWeaponRecoilStrengthPx(weapon),
+  );
+}
+
+/** Fires directional melee recoil or escalating parry-chain chime + micro-zoom + emissive spark fan. */
+export function triggerMeleeOrParrySpectacle(
+  ctrl: GameController,
+  hits: number,
+  deflected: number,
+  angle: number,
+  x: number,
+  y: number,
+  isHammer: boolean,
+): void {
+  if (deflected > 0) {
+    const me = ctrl.world.getLocalPlayer();
+    ctrl.renderer.notifyCameraRecoil?.(
+      Math.cos(angle),
+      Math.sin(angle),
+      resolveWeaponRecoilStrengthPx('parry'),
+    );
+    ctrl.renderer.notifyCameraMicroZoom?.('parry');
+    const burst = ctrl.renderer.notifyCombatChainBurst?.({
+      kind: 'parry',
+      x,
+      y,
+      angle,
+      lowHp: me.hp > 0 && me.hp <= 2,
+    });
+    if (burst?.shouldPlayChime) {
+      ctrl.audio.atWorldX(x, () => ctrl.audio.playComboChainChime('parry', burst.pitchStep));
+    }
+    return;
+  }
+  if (hits > 0) {
+    ctrl.renderer.notifyCameraRecoil?.(
+      Math.cos(angle),
+      Math.sin(angle),
+      resolveWeaponRecoilStrengthPx(isHammer ? 'hammer' : 'melee'),
+    );
+  }
+}
+
+/** Fires escalating multi-kill spark burst, pitch-stepped harmonic chime, and micro-zoom on kill streaks. */
+export function triggerEnemyKilledSpectacle(
+  ctrl: GameController,
+  input: { readonly isBoss: boolean; readonly isElite: boolean; readonly x: number; readonly y: number },
+): void {
+  const me = ctrl.world.getLocalPlayer();
+  const angle = Math.atan2(input.y - me.y, input.x - me.x);
+  const burst = ctrl.renderer.notifyCombatChainBurst?.({
+    kind: 'kill',
+    x: input.x,
+    y: input.y,
+    angle,
+    isBoss: input.isBoss,
+    isElite: input.isElite,
+    lowHp: me.hp > 0 && me.hp <= 2,
+  });
+  if (burst?.shouldPlayChime) {
+    ctrl.audio.atWorldX(input.x, () => ctrl.audio.playComboChainChime('kill', burst.pitchStep));
+  }
+  if (burst?.shouldMicroZoom) {
+    ctrl.renderer.notifyCameraMicroZoom?.(input.isBoss ? 'boss_phase' : 'multi_kill');
+  }
+  if (input.isBoss) {
+    emitAlignedWorldShockwave(ctrl, input.x, input.y, 1.15);
+  }
+}
+
+/** Triggers coordinated non-blocking boss spawn spectacle (GPU shockwave, emissive flare, heavy duck, banner). */
+export function triggerBossSpawnSpectacle(ctrl: GameController, state: ControllerState): void {
+  const boss = ctrl.world.getLivingBoss();
+  if (!boss) return;
+  if (state.lastSpectacleBossId === boss.id) return;
+  state.lastSpectacleBossId = boss.id;
+  ctrl.audio.triggerImpactDuck('heavy');
+  emitAlignedWorldShockwave(ctrl, boss.x, boss.y, 0.95);
+  ctrl.renderer.notifyCameraMicroZoom?.('boss_phase');
+  ctrl.renderer.notifyBossSpectacle?.({
+    kind: 'intro',
+    title: boss.bossName || 'GUARDIÁN DEL CRISOL',
+    subtitle: `FASE I // ${ctrl.world.room.biomeId.toUpperCase()}`,
+    x: boss.x,
+    y: boss.y,
+  });
+  radioOnBossEntry(ctrl, state);
+}
+
+/** Triggers coordinated boss phase-break spectacle (GPU shockwave, emissive flare, micro-zoom, diegetic banner). */
+export function triggerBossPhaseBreakSpectacle(
+  ctrl: GameController,
+  phase: number,
+  taunt?: string,
+): void {
+  const boss = ctrl.world.getLivingBoss();
+  const bx = boss ? boss.x : ctrl.camera.x;
+  const by = boss ? boss.y : ctrl.camera.y;
+  ctrl.audio.triggerImpactDuck('heavy');
+  emitAlignedWorldShockwave(ctrl, bx, by, 1.15);
+  ctrl.renderer.notifyCameraMicroZoom?.('boss_phase');
+  const roman = phase === 2 ? 'II' : phase === 3 ? 'III' : `${phase}`;
+  ctrl.renderer.notifyBossSpectacle?.({
+    kind: 'phase',
+    title: boss?.bossName || 'JEFE DEL CRISOL',
+    subtitle: taunt ? `FASE ${roman} // ${taunt}` : `FASE ${roman} // RUPTURA`,
+    x: bx,
+    y: by,
+  });
+}
+
+/** Observes newly spawned bosses during live play/regions so spectacle fires without freezing simulation or co-op. */
+export function syncLiveBossSpawnSpectacle(ctrl: GameController, state: ControllerState): void {
+  const boss = ctrl.world.getLivingBoss();
+  if (!boss) {
+    state.lastSpectacleBossId = null;
+    return;
+  }
+  if (state.lastSpectacleBossId !== boss.id) {
+    triggerBossSpawnSpectacle(ctrl, state);
+  }
+}
+
+// ===============================================================================================
+// Silent per-weapon memory recording bridge
+// ===============================================================================================
+
+function isAct1CentinelaContext(ctrl: Pick<GameController, 'world'>): boolean {
+  const w = ctrl.world;
+  if (w.runtime.stageGraph?.actId === 'act_1_bastion') return true;
+  if (w.runtime.campaignCtx?.actId === 'act_1_bastion') return true;
+  return w.room.isBossRoom && w.room.biomeId === 'tech';
+}
+
+/** Subscribes silent weapon-memory recording to canonical gameplay bus events. */
+export function bindWeaponMemoryEvents(
+  ctrl: Pick<GameController, 'bus' | 'world'>,
+  storage?: RunSaveStorageLike | null,
+): void {
+  ctrl.bus.on('act1RoomCue', ({ cue }) => {
+    if (cue === 'act1_truce_rise' || cue === 'act1_truce_together') {
+      recordWeaponWitness(ctrl.world, 'tregua', storage);
+    } else if (cue === 'act1_batteries_chosen') {
+      recordWeaponWitness(ctrl.world, 'compuerta', storage);
+    }
+  });
+
+  ctrl.bus.on('reyesFell', () => {
+    recordWeaponWitness(ctrl.world, 'tregua', storage);
+  });
+
+  ctrl.bus.on('combatPresentation', (fx) => {
+    if (fx.type === 'breach_preserved' || fx.type === 'breach_sacrificed') {
+      recordWeaponWitness(ctrl.world, 'compuerta', storage);
+    }
+  });
+
+  ctrl.bus.on('enemyKilled', ({ isBoss, enemyId }) => {
+    const archetype = ctrl.world.enemies?.find((e) => e.id === enemyId)?.bossArchetype;
+    if (archetype && archetype !== 'iron_warden') return;
+    if (isBoss && isAct1CentinelaContext(ctrl)) {
+      recordWeaponWitness(ctrl.world, 'centinela', storage);
+    }
+  });
+
+  ctrl.bus.on('roomCleared', () => {
+    const routeId = ctrl.world.room.routeNodeId;
+    if (routeId && Object.prototype.hasOwnProperty.call(ACT1_WEAPON_LANDMARK_LABELS, routeId)) {
+      recordWeaponLandmark(ctrl.world, routeId, storage);
     }
   });
 }
