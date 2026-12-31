@@ -3,7 +3,7 @@ import type { RadioVoice } from '../../data/radioVoices';
 import type { DialCue } from '../../systems/radioDial';
 import { SeededRng } from '../SeededRng';
 import { playNoiseBurst, playTone, type AudioBusContext } from './audioUtils';
-import { buildRadioKnockSteps, playRadioSyllable, RADIO_KNOCK_GAP_MS } from './sfxRadioComms';
+import { buildRadioKnockSteps, playRadioSyllable } from './sfxRadioComms';
 
 const SILENCE = 0.0005;
 /** Only for what is heard. */
@@ -66,11 +66,8 @@ export function playDialCue(bus: AudioBusContext, cue: DialCue): void {
   else if (cue.kind === 'lower') playNoiseBurst(bus, 0.035, 0.04, 1100, 'bandpass', 2.4);
   else if (cue.kind === 'breath') playDialBreath(bus, cue.voice, cue.sec, cue.clarity, cue.copied);
   else if (cue.kind === 'syllable') playDialSyllable(bus, cue.voice, cue.clarity);
-  else {
-    const knock = buildRadioKnockSteps('live')[0];
-    knock.play(bus);
-    setTimeout(() => knock.play(bus), RADIO_KNOCK_GAP_MS);
-  }
+  else if (cue.kind === 'scratch') playNoiseBurst(bus, 0.07 + rng.next() * 0.05, 0.05 * cue.clarity, 3100 + rng.next() * 900, 'bandpass', 3);
+  else buildRadioKnockSteps('live')[0].play(bus);
 }
 
 export type RadioSetEnd = 'broken' | 'trap' | 'rested' | 'freed';
@@ -100,6 +97,7 @@ export class RadioStatic {
   private src: AudioBufferSourceNode | null = null;
   private gain: GainNode | null = null;
   private band: BiquadFilterNode | null = null;
+  private level = 0;
 
   public set(bus: AudioBusContext, level: number): void {
     const { ctx, sfxGain, noiseBuffer, muted } = bus;
@@ -119,6 +117,8 @@ export class RadioStatic {
       this.src.connect(this.band).connect(this.gain).connect(sfxGain);
       this.src.start(0, rng.next() * noiseBuffer.duration);
     }
+    if (level === this.level) return;
+    this.level = level;
     this.gain?.gain.setTargetAtTime(STATIC_PEAK * level, ctx.currentTime, 0.05);
     // Turning towards somebody closes the noise before their voice opens.
     this.band?.frequency.setTargetAtTime(1000 + level * 1100, ctx.currentTime, 0.08);
@@ -129,5 +129,6 @@ export class RadioStatic {
     this.src.stop();
     for (const node of [this.src, this.band, this.gain]) node?.disconnect();
     this.src = this.band = this.gain = null;
+    this.level = 0;
   }
 }

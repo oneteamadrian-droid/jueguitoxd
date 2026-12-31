@@ -122,7 +122,7 @@ export const LIVING_VOICES: readonly LivingVoice[] = [
     memory: { options: ['Bajaste a robar escoria', 'Bajaste porque te lo ordenaron', 'Bajaste porque oíste a tu hermana'], own: 2, rest: ['«Y la encontré. A oscuras, pero la encontré.»', 'Adela Roca deja de toser.'] },
     home: [
       'Sueldo mejor desde que duermo. Mira qué cordón.',
-      'Le he hecho a Lorenzo una silla para la mesa. Cojea ella, no él.',
+      'He hecho una silla más para la mesa. Cojea ella, no quien se siente.',
       'Hoy se me ha escapado cantar. Bien, además. Qué rabia le daría.',
     ],
   },
@@ -209,7 +209,7 @@ export const LIVING_VOICES: readonly LivingVoice[] = [
     home: [
       'Seren me riñe por los verbos. Digo «prometo» y ella corrige: «quizá».',
       'La gente de la plaza ya no se calla cuando paso. Ahora baja la voz. Es algo.',
-      'El de la corbata me enseña válvulas. Yo le enseño a callar. Vamos empatados.',
+      'En la mesa me enseñan válvulas. Yo les enseño a callar. Vamos empatados.',
     ],
   },
   {

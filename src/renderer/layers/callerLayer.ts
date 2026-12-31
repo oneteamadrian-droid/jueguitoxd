@@ -2,6 +2,7 @@
 import type { World } from '../../core/World';
 import type { WorldSectorIR } from '../../core/worldRegion/worldRegionTypes';
 import { PROP_GLOW_HEX } from '../../data/visualPalette';
+import { getReduceMotionPreference } from '../../systems/atmosphereAndCamera';
 import { getSignalHere, planVoiceSpot, type VoiceSignal } from '../../systems/radioVoices';
 import { SORT_SUBLAYER, type YSortableItem } from '../depth/depth25DMetrics';
 import { CALLER_PLACES, CALLER_SET, isCallerPlace, type CallerSetState } from '../figures/props/callerProps';
@@ -44,7 +45,7 @@ function drawSet(ctx: CanvasRenderingContext2D, state: CallerSetState, x: number
   const glow = ctx.createRadialGradient(x + 5, y - 5, 0.5, x + 5, y - 5, 15);
   glow.addColorStop(0, PROP_GLOW_HEX.flame);
   glow.addColorStop(1, `${PROP_GLOW_HEX.flame}00`);
-  ctx.globalAlpha = 0.3 + 0.16 * Math.sin(clock * 2.4);
+  ctx.globalAlpha = 0.3 + (getReduceMotionPreference() ? 0 : 0.16 * Math.sin(clock * 2.4));
   ctx.fillStyle = glow;
   ctx.beginPath();
   ctx.arc(x + 5, y - 5, 15, 0, Math.PI * 2);

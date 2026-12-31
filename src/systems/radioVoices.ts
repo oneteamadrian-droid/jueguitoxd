@@ -10,13 +10,15 @@ import { getNarrativeMemory, updateNarrativeMemory } from '../core/save/worldSav
 import type { EnemyArchetype, Vec2 } from '../core/types';
 import type { World } from '../core/World';
 import { getWorldRegionById } from '../core/worldRegion/ldtkLoader';
-import { addRegionMark, hasRegionMark } from '../core/worldRegion/regionMarks';
+import { addRegionMark } from '../core/worldRegion/regionMarks';
 import type { SectorGateEntityIR, WorldRegionIR, WorldRegionRuntimeState, WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { DEAD_VOICES, isVoiceId, LIVING_VOICES, RADIO_TEXTS, RADIO_VOICE_MAP, type RadioVoice, type VoiceId } from '../data/radioVoices';
 import { VOICE_FREE_ROOMS, VOICE_REGIONS, VOICE_RULES as RULES } from '../data/radioVoiceRules';
+import { getRouteRoom } from '../data/routeRooms';
 import { SeededRng } from '../engine/SeededRng';
 import { planBossTrace } from './bossTrace';
 import { raiseFromTheFloor } from './corpseRising';
+import { restedRoomMark } from './infectionState';
 import { centreOf, cellOf, isShotNear, reachFrom } from './regionPaths';
 import { raiseRiftPressure } from './riftPressure';
 import { toldThings } from './roomTrail';
@@ -27,8 +29,8 @@ import { planWounded } from './woundedSystem';
 
 /** `living`: waits. `dead`: calls. `late`: somebody who was heard in another outing and did not last. */
 export type VoiceRole = 'living' | 'dead' | 'late';
-/** How it ended in this outing. `sprung`: the trap went off and the radio is there to be answered. */
-export type VoiceEnd = 'saved' | 'kept' | 'late' | 'sprung' | 'silenced' | 'rested' | 'wrong';
+/** How it ended in this outing. `sprung`: the trap went off. `beaten`: and nobody is left of it, so the radio can be answered. */
+export type VoiceEnd = 'saved' | 'kept' | 'late' | 'sprung' | 'beaten' | 'silenced' | 'rested' | 'wrong';
 
 export interface VoiceSignal {
   readonly voice: RadioVoice;
@@ -43,8 +45,9 @@ export interface VoiceSignal {
   readonly lasts: number;
 }
 
-const PLAN_MARK = 'voz:plan';
-const ENDS: readonly VoiceEnd[] = ['rested', 'wrong', 'silenced', 'sprung', 'saved', 'kept', 'late'];
+/** With the number of the outing. */
+const PLAN_MARK = 'voz:plan:';
+const ENDS: readonly VoiceEnd[] = ['rested', 'wrong', 'silenced', 'beaten', 'sprung', 'saved', 'kept', 'late'];
 const ROLE_OF_MARK: Readonly<Record<string, VoiceRole>> = { viva: 'living', eco: 'dead', tarde: 'late' };
 const MARK_OF_ROLE: Readonly<Record<VoiceRole, string>> = { living: 'viva', dead: 'eco', late: 'tarde' };
 const NONE: readonly VoiceSignal[] = [];
@@ -104,6 +107,9 @@ export function getSignalHere(world: World): VoiceSignal | null {
   return getVoiceSignals(world).find((s) => s.sectorId === sectorId) ?? null;
 }
 
+/** Which outing the voices on the air belong to, or null with nobody chosen yet. */
+export const airOf = (world: World): string | null => world.runtime.worldRegion?.marks?.find((m) => m.startsWith(PLAN_MARK)) ?? null;
+
 /** Fights already won outside the room of this voice. */
 function fightsElsewhere(region: WorldRegionIR, state: WorldRegionRuntimeState, sectorId: string): number {
   const own = region.sectorById[sectorId]?.encounterZones ?? [];
@@ -114,9 +120,10 @@ function fightsElsewhere(region: WorldRegionIR, state: WorldRegionRuntimeState, 
 export function fightsLeft(world: World, s: VoiceSignal): number | null {
   const active = getActiveWorldRegion(world);
   if (!active || s.role !== 'living' || !s.heard || s.end) return null;
-  const spent = Math.max(0, fightsElsewhere(active.region, active.state, s.sectorId) - s.since);
-  return s.lasts + (s.answered ? RULES.answerFights : 0) - spent;
+  return s.lasts + (s.answered ? RULES.answerFights : 0) - fightsSpent(active.region, active.state, s);
 }
+const fightsSpent = (region: WorldRegionIR, state: WorldRegionRuntimeState, s: VoiceSignal): number => Math.max(0, fightsElsewhere(region, state, s.sectorId) - s.since);
+const heardMark = (id: VoiceId, since: number, lasts: number): string => `voz:${id}:oida:${since}:${lasts}`;
 
 // ---------------------------------------------------------------- where
 
@@ -174,14 +181,14 @@ function pickDead(act: number, ledger: VoiceLedger): RadioVoice | null {
   return back[0] ?? DEAD_VOICES.find((v) => v.act === act && ledger.people[v.id]?.fate !== 'rested') ?? null;
 }
 
-/** Who would be on the air in an act if somebody went there now. */
+/** Who would be on the air in an act if somebody went there now: getting there takes its time too. */
 export function whoCalls(act: number): { readonly living: RadioVoice | null; readonly dead: RadioVoice | null } {
-  const ledger = getVoiceLedger();
-  return { living: pickLiving(act, ledger), dead: pickDead(act, ledger) };
+  const { ledger, gone } = nextOuting(act);
+  return { living: gone ? null : pickLiving(act, ledger), dead: pickDead(act, ledger) ?? gone };
 }
 
-/** Whoever was heard before and is still waiting gets worse with each outing. Returns who did not last. */
-function ageLedger(act: number): { readonly ledger: VoiceLedger; readonly gone: RadioVoice | null } {
+/** Whoever was heard before and is still waiting gets worse with each outing. Gives back who does not last. */
+function nextOuting(act: number): { readonly ledger: VoiceLedger; readonly gone: RadioVoice | null } {
   const before = getVoiceLedger();
   const outings = before.outings + 1;
   const people = { ...before.people };
@@ -197,15 +204,18 @@ function ageLedger(act: number): { readonly ledger: VoiceLedger; readonly gone: 
     people[v.id] = { fate: 'lost', lostAt: outings };
     if (v.act === act) gone ??= v;
   }
-  const ledger: VoiceLedger = { ...before, outings, people };
-  updateNarrativeMemory({ voices: ledger });
-  return { ledger, gone };
+  return { ledger: { ...before, outings, people }, gone };
 }
 
-/** Chooses the voices of the outing and writes them down. */
-function planVoices(world: World, region: WorldRegionIR, state: WorldRegionRuntimeState, act: number): void {
-  addRegionMark(state, PLAN_MARK);
-  const { ledger, gone } = ageLedger(act);
+/** Chooses the voices of the outing and writes them down, once. Before the outing is saved: coming back to it is not another one. */
+export function openTheAir(world: World): void {
+  const act = world.netRole === 'client' ? null : voiceActOf(world);
+  const active = act ? getActiveWorldRegion(world) : null;
+  if (!act || !active || airOf(world)) return;
+  const { region, state } = active;
+  const { ledger, gone } = nextOuting(act);
+  updateNarrativeMemory({ voices: ledger });
+  addRegionMark(state, `${PLAN_MARK}${ledger.outings}`);
   const rng = new SeededRng(`${state.layoutSeed}:voces:${ledger.outings}`);
   const rooms = region.sectors.filter((s) =>
     s.id !== region.entrySectorId && s.encounterZones.length > 0 && !VOICE_FREE_ROOMS.has(s.id) && !s.id.startsWith('ruta') &&
@@ -229,7 +239,7 @@ export function hearVoice(world: World, id: VoiceId): boolean {
   const way = wayTo(region, state, state.activeSectorId, s.sectorId);
   const between = [state.activeSectorId, ...(way?.rooms ?? [])].filter((room) => room !== s.sectorId);
   const fights = between.flatMap((room) => region.sectorById[room]?.encounterZones ?? []).filter((z) => !state.clearedZoneIds.includes(z.zoneId)).length;
-  addRegionMark(state, `voz:${id}:oida:${fightsElsewhere(region, state, s.sectorId)}:${fights + RULES.spareFights}`);
+  addRegionMark(state, heardMark(id, fightsElsewhere(region, state, s.sectorId), fights + RULES.spareFights));
   if (s.role === 'living') writeVoice(id, { fate: 'heard', ...(getVoiceLedger().people[id]?.missed ? { missed: getVoiceLedger().people[id]?.missed } : {}) });
   return true;
 }
@@ -262,10 +272,15 @@ export function isVoiceRoomCalm(world: World, sector: WorldSectorIR, state: Worl
   return state.activeEncounterZoneId === null && sector.encounterZones.every((z) => state.clearedZoneIds.includes(z.zoneId)) && !world.enemies.some((e) => !e.dying);
 }
 
+/** Room where the floor is up now. Neither walking out nor coming back to a saved outing beats it: it gets up again. */
+const risenIn = new WeakMap<WorldRegionRuntimeState, string>();
+
 /** The floor around the radio gets up. */
 function springTrap(world: World, sector: WorldSectorIR, state: WorldRegionRuntimeState, s: VoiceSignal, at: Vec2): void {
+  if (s.end === null) queueStoryLines(world, [{ speaker: 'narrator', text: RADIO_TEXTS.trap }]);
   endVoice(world, s.voice.id, 'sprung');
-  queueStoryLines(world, [{ speaker: 'narrator', text: RADIO_TEXTS.trap }]);
+  risenIn.set(state, sector.id);
+  world.bus.emit('radioTrap', { x: at.x });
   const act = VOICE_REGIONS[state.regionId] ?? 1;
   const count = RULES.trapCount[act - 1] + (s.answered ? 1 : 0) + world.playerCount - 1;
   const { px } = reachFrom(sector, state, cellOf(sector, at));
@@ -283,32 +298,45 @@ function springTrap(world: World, sector: WorldSectorIR, state: WorldRegionRunti
 function tickDeadRadio(world: World, sector: WorldSectorIR, state: WorldRegionRuntimeState, s: VoiceSignal, dt: number): void {
   const at = planVoiceSpot(sector);
   if (!at || !isVoiceRoomCalm(world, sector, state)) return;
-  if (isShotNear(world, at, RULES.radioHitPx, dt)) {
+  if (risenIn.get(state) === sector.id) {
+    endVoice(world, s.voice.id, 'beaten');
+    risenIn.delete(state);
+  } else if (s.end === null && isShotNear(world, at, RULES.radioHitPx, dt)) {
     endVoice(world, s.voice.id, 'silenced');
     world.bus.emit('radioSetBroken', { x: at.x });
     queueStoryLines(world, [{ speaker: 'narrator', text: RADIO_TEXTS.silenced }]);
-  } else if (world.playersInCircle(at.x, at.y, RULES.trapPx).length > 0) {
-    world.bus.emit('radioTrap', { x: at.x });
-    springTrap(world, sector, state, s, at);
-  }
+  } else if (world.playersInCircle(at.x, at.y, RULES.trapPx).length > 0) springTrap(world, sector, state, s, at);
 }
 
 /** Host/solo tick, once per step. */
 export function tickRadioVoices(world: World, dt: number): void {
-  const act = world.netRole === 'client' || dt <= 0 ? null : voiceActOf(world);
-  const active = act ? getActiveWorldRegion(world) : null;
-  if (!act || !active) return;
-  const { region, sector, state } = active;
-  if (!hasRegionMark(state, PLAN_MARK)) planVoices(world, region, state, act);
+  const active = world.netRole === 'client' || dt <= 0 || !voiceActOf(world) ? null : getActiveWorldRegion(world);
+  if (!active) return;
+  const { sector, state } = active;
+  openTheAir(world);
+  if (risenIn.has(state) && risenIn.get(state) !== sector.id) risenIn.delete(state);
   for (const s of getVoiceSignals(world)) {
-    if (s.end) continue;
     if (s.role === 'living' && (fightsLeft(world, s) ?? 1) < 0) endVoice(world, s.voice.id, 'late');
-    else if (s.role === 'dead' && s.sectorId === sector.id) tickDeadRadio(world, sector, state, s, dt);
+    else if (s.role === 'dead' && (s.end === null || s.end === 'sprung') && s.sectorId === sector.id) tickDeadRadio(world, sector, state, s, dt);
   }
 }
 
-/** Walking back into the same rooms finds the same people on the air. */
+/** At rest: nobody makes a sound in that room nor in the ones next to it. The dead ends of a route keep their own. */
+export function quietAround(state: WorldRegionRuntimeState, sector: WorldSectorIR): void {
+  for (const g of sector.gates) if (!getRouteRoom(g.targetSectorId)) addRegionMark(state, restedRoomMark(g.targetSectorId));
+  addRegionMark(state, restedRoomMark(sector.id));
+}
+
+/** Walking back into the same rooms finds the same people on the air, with the fights they had left. */
 export function carryVoiceMarks(from: WorldRegionRuntimeState | null | undefined, to: WorldRegionRuntimeState): void {
   if (!from?.marks || from === to || from.regionId !== to.regionId || from.layoutSeed !== to.layoutSeed) return;
-  for (const m of from.marks) if (m.startsWith('voz:')) addRegionMark(to, m);
+  const region = getWorldRegionById(from.regionId);
+  const signals = readVoiceSignals(from.marks);
+  for (const m of from.marks) if (m.startsWith('voz:') && m.split(':')[2] !== 'oida') addRegionMark(to, m);
+  for (const s of signals) {
+    // The rooms are full again: what was already spent is counted off.
+    if (region && s.heard) addRegionMark(to, heardMark(s.voice.id, 0, s.lasts - fightsSpent(region, from, s)));
+    const sector = region?.sectorById[s.sectorId];
+    if (sector && s.end === 'rested') quietAround(to, sector);
+  }
 }

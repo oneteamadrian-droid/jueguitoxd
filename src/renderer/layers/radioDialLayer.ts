@@ -5,6 +5,7 @@
  */
 import type { World } from '../../core/World';
 import { ACT1_LAMP_AMBER_HEX, ACT1_LAMP_HOT_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
+import { getReduceMotionPreference } from '../../systems/atmosphereAndCamera';
 import { getDialView, type DialView } from '../../systems/radioDial';
 import { INK, lerp } from './drawUtils';
 
@@ -38,7 +39,9 @@ export function drawRadioDial(ctx: CanvasRenderingContext2D, world: World, alpha
   const { raised, aim, clarity } = d;
   ctx.save();
   ctx.translate(lerp(me.prevX, me.x, alpha), lerp(me.prevY, me.y, alpha));
-  ctx.scale(0.86 + raised * 0.14, 0.86 + raised * 0.14);
+  // The line of the channel always moves: it is what there is to read.
+  const size = getReduceMotionPreference() ? 1 : 0.86 + raised * 0.14;
+  ctx.scale(size, size);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 

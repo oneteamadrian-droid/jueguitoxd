@@ -6,10 +6,10 @@ import { getNarrativeMemory, updateNarrativeMemory } from '../core/save/worldSav
 import { skipActiveScene } from '../core/narrative/sceneDirector';
 import type { CampaignActId } from '../data/campaignActs';
 import { BREATH_RULES, DIAL_RULES } from '../data/radioVoiceRules';
-import { RADIO_TEXTS, RADIO_VOICE_MAP, type VoiceId } from '../data/radioVoices';
+import { RADIO_TEXTS, RADIO_VOICE_MAP, type LivingVoice, type VoiceId } from '../data/radioVoices';
 import { SeededRng } from '../engine/SeededRng';
 import { ensureCrucibleState } from './crucibleRuntime';
-import { alignment, breathOf, buildDialVoiceHud, getDialView, isRadioUp, readDialSignals, throughNoise } from './radioDial';
+import { alignment, breathOf, buildDialVoiceHud, getDialView, isRadioUp, knocksIn, readDialSignals, throughNoise, type DialCue } from './radioDial';
 import { getVoiceSignals, type VoiceRole, type VoiceSignal } from './radioVoices';
 import { listen, makeRig, tick, withFreshSaves, type Rig } from './story/storySceneRig.testkit';
 
@@ -67,23 +67,28 @@ test('holding raises the radio, slows down and lowers the weapon; letting go giv
   assert.ok(shots > 0, 'the weapon is back');
 }));
 
-test('a short press is still two knocks, and a dash puts the radio down until the next press', () => withFreshSaves(() => {
+test('whatever waits for two knocks gets them on the press, however long; otherwise the press raises the radio', () => withFreshSaves(() => {
   const rig = start();
   let knocks = 0;
-  Object.assign(rig.ctrl, { knockRadio: () => { knocks += 1; return true; } });
-  hold(rig, true);
-  tick(rig, 0.1);
-  hold(rig, false);
-  tick(rig, 0.05);
-  assert.equal(knocks, 1);
+  let isWaiting = true;
+  Object.assign(rig.ctrl, { knockRadio: () => { if (isWaiting) knocks += 1; return isWaiting; } });
+  for (const seconds of [0.1, 0.8]) {
+    knocks = 0;
+    hold(rig, true);
+    tick(rig, seconds);
+    assert.equal(knocks, 1);
+    assert.equal(isRadioUp(rig.world), false);
+    hold(rig, false);
+    tick(rig, 0.05);
+    assert.equal(knocks, 1);
+  }
+  isWaiting = false;
   hold(rig, true);
   tick(rig, 0.5);
+  assert.ok(isRadioUp(rig.world));
   rig.ctrl.input.triggerVirtualDash();
   tick(rig, 0.5);
-  assert.equal(isRadioUp(rig.world), false);
-  hold(rig, false);
-  tick(rig, 0.05);
-  assert.equal(knocks, 1, 'letting go of a long press never knocks');
+  assert.equal(isRadioUp(rig.world), false, 'a dash puts it down until the next press');
 }));
 
 test('pointing at the door opens the voice, past it there is only noise, and a whole line gives the name', () => withFreshSaves(() => {
@@ -188,3 +193,36 @@ test('noise takes letters and never words that are clear, and the ring fades awa
   tick(rig, DIAL_RULES.fadeSec + 0.1);
   assert.equal(getDialView(rig.world), null);
 }));
+
+test('in another outing whoever is still alive starts again', () => withFreshSaves(() => {
+  const rig = start();
+  listenTo(rig, 'lorenzo', LINE * 5);
+  hold(rig, false);
+  tick(rig, 0.1);
+  rig.ctrl.returnToCityHub();
+  tick(rig, 0.1);
+  launchExpeditionFromHub(rig.ctrl, rig.state, ACTS[0]);
+  tick(rig, 0.1);
+  skipActiveScene(rig.world);
+  listen(rig);
+  const read = listenTo(rig, 'lorenzo', LINE * 2);
+  assert.ok([...read].some((r) => r.endsWith('Perdón por ocupar el canal.')), [...read].join());
+}));
+
+test('who only knocks sounds as it is written: the one who is dying has no second knock', () => {
+  const { knockGapSec: gap, strayKnockSec: stray } = DIAL_RULES;
+  const olalla = RADIO_VOICE_MAP.olalla as LivingVoice;
+  assert.deepEqual(olalla.calls.map(knocksIn), [[0, gap], [0, gap, stray], []]);
+  assert.deepEqual(knocksIn(olalla.fading), [0]);
+  for (const line of [olalla.answer, ...olalla.last, RADIO_TEXTS.knocksFirst]) assert.deepEqual(knocksIn(line), [0, gap], line);
+  assert.deepEqual(knocksIn(RADIO_TEXTS.openCarrier), []);
+  withFreshSaves(() => {
+    updateNarrativeMemory({ voices: { outings: 0, people: { anselmo: { fate: 'saved' } }, told: [], visits: 0 } });
+    const rig = start(5);
+    const heard: string[] = [];
+    Object.assign(rig.ctrl.audio, { playRadioDial: (cues: readonly DialCue[]) => { heard.push(...cues.map((c) => c.kind)); } });
+    listenTo(rig, 'olalla', LINE * 3.2);
+    assert.equal(heard.filter((k) => k === 'knock').length, 5);
+    assert.ok(heard.filter((k) => k === 'scratch').length >= 4);
+  });
+});

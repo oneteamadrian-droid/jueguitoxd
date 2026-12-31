@@ -8,7 +8,7 @@ import { ACT1_LAMP_AMBER_HEX } from '../data/visualPalette';
 import { BREATH_RULES as BREATH, DIAL_RULES as DIAL } from '../data/radioVoiceRules';
 import { isLivingVoice, RADIO_TEXTS, type RadioVoice, type VoiceId } from '../data/radioVoices';
 import { SeededRng } from '../engine/SeededRng';
-import { answerVoice, fightsLeft, getVoiceSignals, hearVoice, isLate, isOnAir, planVoiceSpot, voiceActOf, wayTo, type VoiceSignal } from './radioVoices';
+import { airOf, answerVoice, fightsLeft, getVoiceSignals, hearVoice, isLate, isOnAir, planVoiceSpot, voiceActOf, wayTo, type VoiceSignal } from './radioVoices';
 import { getActiveRiftPressure } from './riftPressureRuntime';
 import type { StoryVoiceHud } from './story/storyLinePlayer';
 import { normalizeAngleDiff } from './weapons/weaponBallistics';
@@ -19,20 +19,27 @@ export type DialCue =
   | { readonly kind: 'raise' | 'lower' }
   | { readonly kind: 'breath'; readonly voice: RadioVoice; readonly sec: number; readonly clarity: number; readonly copied: boolean }
   | { readonly kind: 'syllable'; readonly voice: RadioVoice; readonly clarity: number }
-  | { readonly kind: 'knocks'; readonly clarity: number };
+  | { readonly kind: 'knock' | 'scratch'; readonly clarity: number };
 
 export interface DialInput {
   readonly held: boolean;
+  /** Nothing else owns the key now. A press that started in a scene is of the scene until it is let go. */
+  readonly free: boolean;
   readonly aim: number;
   /** The player wants to be somewhere else: the radio goes down until the next press. */
   readonly dash: boolean;
   /** Somebody is already speaking to Tres: the dial waits. */
   readonly busy: boolean;
+  /** Two knocks to whoever is waiting for them. True if somebody was: that press does not raise the radio. */
+  readonly knock: () => boolean;
 }
 
 type Step = 'greet' | 'breath' | 'line' | 'gap';
 
 interface DialState {
+  /** Outing of what is remembered below. */
+  air: string | null;
+  isPressed: boolean;
   heldSec: number;
   /** 0 to 1: what is seen of the ring. */
   raised: number;
@@ -45,6 +52,8 @@ interface DialState {
   stepSec: number;
   stepLength: number;
   text: string;
+  /** When each knock of the text sounds. */
+  knocks: readonly number[];
   /** Clarity added up over the line on air. */
   claritySum: number;
   nextSyllable: number;
@@ -76,8 +85,8 @@ function dialOf(world: World): DialState {
   let d = dials.get(world);
   if (!d) {
     d = {
-      heldSec: 0, raised: 0, isUp: false, isRefused: false, aim: 0, tunedId: null, clarity: 0,
-      step: 'breath', stepSec: 0, stepLength: 0, text: '', claritySum: 0, nextSyllable: 0, lastBreath: 0,
+      air: null, isPressed: false, heldSec: 0, raised: 0, isUp: false, isRefused: false, aim: 0, tunedId: null, clarity: 0,
+      step: 'breath', stepSec: 0, stepLength: 0, text: '', knocks: [], claritySum: 0, nextSyllable: 0, lastBreath: 0,
       understood: new Map(), greeted: new Set(), answerId: null, answerSec: 0, reply: null,
       trace: new Float32Array(DIAL.traceSize), head: 0, traceClock: 0, rng: new SeededRng('dial'),
     };
@@ -161,7 +170,7 @@ function begin(world: World, d: DialState, s: VoiceSignal, step: Step, cues: Dia
     d.greeted.add(s.voice.id);
     d.stepLength = 1.6;
     d.text = RADIO_TEXTS.knocksFirst;
-    cues.push({ kind: 'knocks', clarity: d.clarity });
+    d.knocks = knocksIn(d.text);
   } else if (step === 'breath') {
     const sec = breathOf(world, s, d.lastBreath, d.rng);
     d.lastBreath = sec;
@@ -173,7 +182,7 @@ function begin(world: World, d: DialState, s: VoiceSignal, step: Step, cues: Dia
     d.text = lineOf(world, d, s);
     d.claritySum = 0;
     d.nextSyllable = 0;
-    if (s.voice.pitchHz === 0 && !isLate(s)) cues.push({ kind: 'knocks', clarity: d.clarity });
+    d.knocks = knocksIn(d.text);
   } else {
     d.stepLength = BREATH.gapSec;
   }
@@ -181,6 +190,25 @@ function begin(world: World, d: DialState, s: VoiceSignal, step: Step, cues: Dia
 
 const isSpoken = (text: string): boolean => !text.startsWith('(');
 const talkSec = (text: string): number => Math.min(BREATH.lineSec - 0.35, 0.6 + text.length * 0.045);
+
+const HOW_MANY: Readonly<Record<string, number>> = { Un: 1, Dos: 2, Tres: 3 };
+/** Whoever cannot speak is written as what is heard, and that is what sounds: with one knock there is no second. */
+export function knocksIn(text: string): readonly number[] {
+  const count = HOW_MANY[text.match(/^\((Un|Dos|Tres) golpes?\./)?.[1] ?? ''] ?? 0;
+  const times = Array.from({ length: count }, (_, i) => i * DIAL.knockGapSec);
+  return text.includes('Uno más') ? [...times, DIAL.strayKnockSec] : times;
+}
+const isScratch = (text: string): boolean => text.startsWith('(Una uña');
+
+/** What sounds between two moments of a line that nobody says. */
+function rap(d: DialState, text: string, knocks: readonly number[], from: number, to: number, clarity: number, cues: DialCue[]): void {
+  for (const at of knocks) if (at >= from && at < to) cues.push({ kind: 'knock', clarity });
+  if (!isScratch(text) || to > DIAL.scratchSec) return;
+  d.nextSyllable -= to - from;
+  if (d.nextSyllable > 0) return;
+  d.nextSyllable = 0.16 + d.rng.next() * 0.2;
+  cues.push({ kind: 'scratch', clarity });
+}
 
 function speak(d: DialState, voice: RadioVoice, dt: number, cues: DialCue[]): void {
   if (!isSpoken(d.text) || voice.pitchHz === 0 || d.stepSec > talkSec(d.text)) return;
@@ -215,6 +243,7 @@ function tune(world: World, d: DialState, dt: number, cues: DialCue[]): void {
   }
   const { voice } = signal;
   if (signal.role === 'dead' && voiceActOf(world) === 3 && !d.greeted.has(voice.id) && d.clarity >= DIAL.hearClarity) begin(world, d, signal, 'greet', cues);
+  if (d.step === 'line' || d.step === 'greet') rap(d, d.text, d.knocks, d.stepSec, d.stepSec + dt, d.clarity, cues);
   d.stepSec += dt;
   if (d.step === 'line') {
     d.claritySum += d.clarity * dt;
@@ -249,9 +278,10 @@ function amplitude(d: DialState): number {
   const t = d.stepLength > 0 ? d.stepSec / d.stepLength : 0;
   let voice = 0;
   if (d.step === 'breath' && d.lastBreath > 0) voice = d.lastBreath > BREATH.human[1] ? Math.abs(Math.sin(t * Math.PI * 2)) : Math.sin(Math.min(1, t) * Math.PI);
-  else if (d.step === 'greet') voice = t < 0.08 || (t > 0.16 && t < 0.24) ? 1 : 0;
-  else if (d.step === 'line' && isSpoken(d.text) && d.stepSec < talkSec(d.text)) voice = 0.18 + d.rng.next() * 0.4;
-  else if (d.step === 'line' && d.text.startsWith('(Dos golpes')) voice = t < 0.04 || (t > 0.08 && t < 0.12) ? 1 : 0;
+  else if (d.step !== 'line' && d.step !== 'greet') voice = 0;
+  else if (d.knocks.some((at) => d.stepSec >= at && d.stepSec < at + 0.07)) voice = 1;
+  else if (isScratch(d.text) && d.stepSec < DIAL.scratchSec) voice = d.rng.next() * 0.34;
+  else if (isSpoken(d.text) && d.stepSec < talkSec(d.text)) voice = 0.18 + d.rng.next() * 0.4;
   return noise + voice * d.clarity;
 }
 
@@ -281,9 +311,10 @@ function tickReply(d: DialState, dt: number, cues: DialCue[]): void {
     r.wait -= dt;
     // The living take air first.
     if (before > 0.6 && r.wait <= 0.6) cues.push({ kind: 'breath', voice: r.voice, sec: 0.5, clarity: 0.9, copied: false });
-    if (r.wait <= 0 && r.voice.pitchHz === 0) cues.push({ kind: 'knocks', clarity: 0.9 });
     return;
   }
+  const said = BREATH.lineSec - r.left;
+  rap(d, r.text, knocksIn(r.text), said, said + dt, 0.9, cues);
   r.left -= dt;
   if (r.left <= 0) d.reply = null;
   else if (isSpoken(r.text) && r.voice.pitchHz > 0 && BREATH.lineSec - r.left < talkSec(r.text)) {
@@ -300,11 +331,23 @@ export function stepRadioDial(world: World, input: DialInput, dt: number): { rea
   const d = dialOf(world);
   const cues: DialCue[] = [];
   let tapped = false;
-  const canHold = input.held && canRaiseRadio(world) && world.getLocalPlayer().hp > 0;
+  const air = airOf(world);
+  if (d.air !== air) {
+    // Another outing: whoever calls starts again, and Tres has not heard anybody yet.
+    d.air = air;
+    d.understood.clear();
+    d.greeted.clear();
+    d.answerId = null;
+    d.reply = null;
+  }
+  const isPress = input.held && !d.isPressed;
+  d.isPressed = input.held;
+  if (isPress && (!input.free || input.knock())) d.isRefused = true;
+  const canHold = input.held && input.free && canRaiseRadio(world) && world.getLocalPlayer().hp > 0;
   if (!canHold) {
     tapped = !input.held && d.heldSec > 0 && !d.isUp && !d.isRefused && d.heldSec < DIAL.holdSec;
     d.heldSec = 0;
-    d.isRefused = false;
+    if (!input.held) d.isRefused = false;
     lower(d, cues);
   } else {
     d.heldSec += dt;

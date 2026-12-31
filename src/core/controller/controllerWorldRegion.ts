@@ -44,7 +44,7 @@ import {
   interactWorldRegionNearby,
   updateWorldRegionRuntime,
 } from '../../systems/worldRegionRuntime';
-import { carryVoiceMarks } from '../../systems/radioVoices';
+import { carryVoiceMarks, openTheAir } from '../../systems/radioVoices';
 import { triggerDirectionalSectorWipe } from '../../systems/atmosphereAndCamera';
 import { resetRunSessionCounters, resetRunSessionDraft } from '../world/runStateStore';
 import { coopAfterRunStart } from './controllerCoopHost';
@@ -104,6 +104,7 @@ export function enterWorldRegionInController(
   const layoutSeed = before?.layoutSeed && before.regionId === getWorldRegionById(regionId)?.regionId ? before.layoutSeed : seedForRegion(getWorldRegionById(regionId)?.regionId, ctrl.world.seed, getNarrativeMemory());
   const wrState = enterWorldRegion(ctrl.world, regionId, sectorId, spawnId, layoutSeed);
   carryVoiceMarks(before, wrState);
+  openTheAir(ctrl.world);
   const region = getWorldRegionById(wrState.regionId);
   const sector = region?.sectorById[wrState.activeSectorId];
   if (wrState.regionId === BASTION_REGION_ID && isBastionRefugeSector(wrState.activeSectorId)) {

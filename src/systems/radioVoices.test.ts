@@ -185,6 +185,34 @@ function beatTrap(rig: Rig): void {
   }
 }
 
+test('walking out of the trap does not beat it: whoever comes back finds the floor up again, and nothing to say until then', () => withFreshSaves(() => {
+  withLedger({ told: ['luna'] });
+  const rig = start();
+  const s = signal(rig, 'dead');
+  reach(rig, s);
+  const at = planVoiceSpot(region(rig).sector)!;
+  place(rig, at.x, at.y);
+  tick(rig, 0.05);
+  const { state } = region(rig);
+  state.activeSectorId = region(rig).region.entrySectorId;
+  rig.world.enemies = [];
+  tick(rig, 0.1);
+  state.activeSectorId = s.sectorId;
+  place(rig, at.x + VOICE_RULES.trapPx * 2, at.y);
+  tick(rig, 0.3);
+  assert.equal(marker(rig, 'luna:m2'), undefined);
+  place(rig, at.x, at.y);
+  tick(rig, 0.05);
+  assert.equal(rig.world.enemies.filter((e) => !e.dying).length, VOICE_RULES.trapCount[0]);
+  beatTrap(rig);
+  assert.equal(again(rig, 'luna').end, 'beaten');
+  use(rig, 'luna:m2');
+  assert.equal(again(rig, 'luna').end, 'rested');
+  // Going somewhere else by the map keeps the rooms around at rest.
+  rig.ctrl.enterWorldRegion(region(rig).region.regionId);
+  assert.ok(hasRegionMark(region(rig).state, restedRoomMark(s.sectorId)));
+}));
+
 test('a dead one rests with the memory that somebody told, a wrong one raises the Pressure, and untold there is nothing to say', () => {
   for (const pick of ['luna:m2', 'luna:m0', null]) withFreshSaves(() => {
     withLedger({ told: pick ? ['luna'] : [] });
@@ -248,6 +276,21 @@ test('the outing keeps its voices when it is saved and when a room is entered ag
   assert.deepEqual((region(rig).state.marks ?? []).filter((m) => m.startsWith('voz:')), marks);
 }));
 
+test('coming back to a saved outing is not another one, and moving by the map does not give fights back', () => withFreshSaves(() => {
+  const rig = start();
+  const saved = rig.state.roomEntryCheckpoint ?? assert.fail('no checkpoint');
+  assert.ok(JSON.stringify(saved).includes('voz:plan:1'), 'planned before it is saved');
+  hearVoice(rig.world, 'lorenzo');
+  const lasts = fightsLeft(rig.world, again(rig, 'lorenzo'))!;
+  const { region: map, state } = region(rig);
+  state.clearedZoneIds.push(map.sectors.filter((x) => x.id !== again(rig, 'lorenzo').sectorId).flatMap((x) => x.encounterZones)[0].zoneId);
+  assert.equal(fightsLeft(rig.world, again(rig, 'lorenzo')), lasts - 1);
+  rig.ctrl.enterWorldRegion(map.regionId);
+  assert.equal(region(rig).state.clearedZoneIds.length, 0);
+  assert.equal(fightsLeft(rig.world, again(rig, 'lorenzo')), lasts - 1);
+  assert.equal(getVoiceLedger().outings, 1);
+}));
+
 test('a guest reads the same people from the marks and decides nothing', () => withFreshSaves(() => {
   const rig = start();
   hearVoice(rig.world, 'lorenzo');
@@ -293,6 +336,8 @@ test('at the listening table each one tells once what they remember, and then sa
     seen.add(lines[0]);
   }
   assert.equal(seen.size, 8, 'three things about home and one about whoever they knew, for two people');
+  withLedger({ ...getVoiceLedger(), people: { ...getVoiceLedger().people, sabina: { fate: 'heard', missed: 1 }, luna: { fate: 'rested' } } });
+  assert.ok(!visitListeningTable(1).lines[1].includes('coge aire'), 'they would not get there in time');
   withLedger({ people: { ...getVoiceLedger().people, sabina: { fate: 'rested' }, luna: { fate: 'rested' } } });
   assert.ok(!visitListeningTable(1).lines.some((l) => l.includes('coge aire')));
 }));

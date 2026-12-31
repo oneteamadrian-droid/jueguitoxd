@@ -5,9 +5,7 @@
 import type { World } from '../../core/World';
 import { addRegionMark, hasRegionMark } from '../../core/worldRegion/regionMarks';
 import { LIVING_VOICES, RADIO_TEXTS, RADIO_VOICES, type LivingVoice, type RadioVoice } from '../../data/radioVoices';
-import { getRouteRoom } from '../../data/routeRooms';
-import { restedRoomMark } from '../infectionState';
-import { endVoice, getSignalHere, isLate, isMemoryKnown, isVoiceRoomCalm, planVoiceSpot, readMark, voiceEndMark, type VoiceSignal } from '../radioVoices';
+import { endVoice, getSignalHere, isLate, isMemoryKnown, isVoiceRoomCalm, planVoiceSpot, quietAround, readMark, voiceEndMark, type VoiceSignal } from '../radioVoices';
 import { raiseRiftPressure } from '../riftPressure';
 import { getActiveWorldRegion } from '../worldRegionRuntime';
 import { hasCure, spendCure } from './cures';
@@ -74,17 +72,16 @@ const lates = LIVING_VOICES.map((v): StoryBeat => ({
 }));
 
 function layToRest(world: World, v: RadioVoice): void {
-  const active = getActiveWorldRegion(world)!;
+  const { state, sector } = getActiveWorldRegion(world)!;
   endVoice(world, v.id, 'rested');
-  for (const g of active.sector.gates) if (!getRouteRoom(g.targetSectorId)) addRegionMark(active.state, restedRoomMark(g.targetSectorId));
-  addRegionMark(active.state, restedRoomMark(active.sector.id));
+  quietAround(state, sector);
   world.bus.emit('radioRested', { x: world.player.x });
 }
 
 /** Any of them can end up among the dead. */
 const rests = RADIO_VOICES.map((v): StoryBeat => ({
-  id: `voz:${v.id}:nombre`, at: AT_RADIO,
-  done: (ctx) => { const s = here(ctx, v); return !s || s.role !== 'dead' || s.end !== 'sprung'; },
+  id: `voz:${v.id}:nombre`, at: { ...AT_RADIO, flat: true },
+  done: (ctx) => { const s = here(ctx, v); return !s || s.role !== 'dead' || s.end !== 'beaten'; },
   ready: (ctx) => !isStoryTalking(ctx.world),
   opening: [{ speaker: 'narrator', text: RADIO_TEXTS.deadRadio }],
   choices: v.memory.options.map((label, i) => ({

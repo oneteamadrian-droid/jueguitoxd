@@ -96,7 +96,7 @@ function refreshMarkers(d: DriverState, ctx: StoryBeatContext, open: readonly St
   const sector = getActiveWorldRegion(ctx.world)!.sector;
   const wanted: Array<Omit<StoryMarker, 'x' | 'y'> & { readonly beat: StoryBeat }> = [];
   for (const beat of open) {
-    const base = { beat, beatId: beat.id, figure: beat.figure ?? null, standsOn: Boolean(beat.at?.exact), locked: false, progress: 0, near: false };
+    const base = { beat, beatId: beat.id, figure: beat.figure ?? null, standsOn: Boolean(beat.at?.exact) && !beat.at?.flat, locked: false, progress: 0, near: false };
     if (beat.collect) wanted.push({ ...base, choiceId: null, kind: 'collect', label: beat.collect.label });
     if (beat.knock) wanted.push({ ...base, choiceId: null, kind: 'knock', label: beat.knock.label });
     for (const c of visibleChoices(beat, ctx)) {

@@ -17,6 +17,11 @@ export const DIAL_RULES = {
   fadeSec: 0.35,
   /** Two voices behind the same door are this far apart on the dial, each to its side. */
   sameDoorRad: 0.34,
+  /** Between one knock and the next, and until the one that comes by mistake. */
+  knockGapSec: 0.14,
+  strayKnockSec: 1.3,
+  /** Scratching on the microphone. */
+  scratchSec: 1.9,
   /** The living take this long to answer. The dead do not. */
   replySec: 1.1,
   /** The trace on the ring: samples kept and samples per second. */
