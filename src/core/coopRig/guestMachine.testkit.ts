@@ -1,0 +1,61 @@
+/**
+ * The guest's machine: a whole game in its own thread, because saves and profile are one per process.
+ * It answers one order at a time and only then lets the host go on. Only for tests.
+ */
+import { type MessagePort, workerData } from 'node:worker_threads';
+import { clock, FakeSocket, makeMachine, type Machine } from './fakeBrowser.testkit';
+
+export interface GuestOrder {
+  readonly kind: 'step' | 'press' | 'release' | 'run' | 'drop';
+  readonly clockMs: number;
+  /** Frames the server sent since the last order. */
+  readonly inbox: readonly string[];
+  readonly code?: string;
+  readonly source?: string;
+  readonly arg?: unknown;
+}
+
+export interface GuestAnswer {
+  readonly outbox: readonly string[];
+  readonly opened: boolean;
+  readonly value?: unknown;
+  readonly error?: string;
+}
+
+const given = workerData as { flag: SharedArrayBuffer; line: MessagePort };
+const flag = new Int32Array(given.flag);
+// The compiler names inner functions through this helper, and code sent by the test brings the calls along.
+(globalThis as unknown as Record<string, unknown>).__name = (fn: unknown) => fn;
+
+let machine: Machine | null = null;
+let socket: FakeSocket | null = null;
+
+async function obey(order: GuestOrder): Promise<GuestAnswer> {
+  clock.ms = order.clockMs;
+  machine ??= makeMachine('GUEST');
+  let value: unknown;
+  let error: string | undefined;
+  try {
+    for (const frame of order.inbox) FakeSocket.last?.onmessage?.({ data: frame });
+    if (order.kind === 'step') machine.step();
+    else if (order.kind === 'press') machine.press(order.code!);
+    else if (order.kind === 'release') machine.release(order.code!);
+    else if (order.kind === 'drop') FakeSocket.last?.close();
+    else value = await (0, eval)(`(${order.source})`)(machine, order.arg);
+  } catch (err) {
+    error = err instanceof Error ? (err.stack ?? err.message) : String(err);
+  }
+  await Promise.resolve();
+  const opened = FakeSocket.last !== socket;
+  socket = FakeSocket.last;
+  return { outbox: socket?.sent.splice(0) ?? [], opened, value, ...(error ? { error } : {}) };
+}
+
+given.line.on('message', (order: GuestOrder) => {
+  void obey(order).then((answer) => {
+    given.line.postMessage(answer);
+    Atomics.store(flag, 0, 1);
+    Atomics.notify(flag, 0);
+  });
+});
+given.line.postMessage('ready');
