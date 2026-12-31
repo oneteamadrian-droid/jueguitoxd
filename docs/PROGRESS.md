@@ -3,7 +3,10 @@
 ## Retomar aquí
 
 - **Dirección vigente:** `docs/design/DIRECCION.md` (terror militar crudo). El dueño aprobó el plan entero el 30-12-2026. Entregas A a G, en orden.
-- **Hecho (`feat/radio-de-tres`): la radio de Tres**, fuera de la cadena 12a a 12e. Contrato en `docs/design/ENTREGA_RADIO.md`. La 12d, finales y epílogo, va aparte y no se toca desde aquí.
+- **Hecho (`fix/mapa-y-juez`): el mapa [M] y el Juez Voltaico.**
+  - **El mapa enseña el acto que se juega** (`core/worldRegion/regionMapView.ts`, `ui/RegionWorldMapModal.tsx`): sus salas, la de la ruta y dónde estás. Antes solo conocía dos regiones y los actos 1, 4 y 5 abrían la primera. Las pestañas de las dos regiones con viaje rápido salen solo en un Punto de Viaje o en Amarra.
+  - **El Juez ya no se puede volver invencible.** Su pulso recarga el 35 % del escudo; romperle el plato le quitaba el otro ataque de la fase 1 y lo recargaba el doble. Ahora sin plato el pulso sigue saliendo, pero no recarga (`BossPartLoss` `drained`). Nada más cambia en él.
+- **En `main` (#180): la radio de Tres**, fuera de la cadena 12a a 12e. Contrato en `docs/design/ENTREGA_RADIO.md`. La 12d, finales y epílogo, va aparte y no se toca desde aquí.
   - **[T] mantenido es el dial** (`systems/radioDial.ts`, `controllerRadioDial.ts`): Tres anda despacio y sin arma, la aguja es hacia donde mira. Es de quien lo sujeta y no viaja por la red; bajar el arma y frenar se aplica a la entrada (`InputManager.raiseRadio`), así vale igual para el invitado. Lo que espera dos golpes (radio, Centinela, escenas) los recibe al pulsar, como siempre; a una voz se le contesta con un toque corto.
   - **Quince voces** (`data/radioVoices.ts`, números en `data/radioVoiceRules.ts`): dos por salida, alguien vivo y alguien que ya no. Lo que pasa son marcas `voz:*` de la salida; lo que dura toda la campaña va en `NarrativeMemory.voices` (`voiceLedger.ts`, opcional). Sin cambio de protocolo.
   - **Las llegadas** son escenas de sala (`systems/story/voiceBeats.ts`): rescate, quedarse, llegar tarde, trampa y descanso con un recuerdo entre tres. Quien se pierde vuelve dos salidas después como eco.

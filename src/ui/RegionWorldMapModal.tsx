@@ -1,19 +1,15 @@
 /**
- * Interactive Multi-Region Topological World Map Modal (`[M]` / HUD button):
- * - Region I ("Las Tierras del Crisol", 9 sectors) & Region II ("El Sagrario Voltaico", 8 sectors) tabs
+ * Map of the outing (`[M]` / HUD button):
+ * - The rooms of the act being played, those of its route included, and where you are (`regionMapView.ts`)
+ * - Tabs for Region I & Region II only where there is something to choose: at a travel point or in Amarra
  * - Cross-region Waypoint fast travel (between any discovered Waypoint across Region I/II + Hub)
  * - Global Recovery Echo marker + per-sector badge, Corrupted Sectors (2 in R1 + 1 in R2),
  *   metroidvania shortcuts, Incursion portals, Mini-Boss / World Boss status & Secret Walls.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { CRUCIBLE_REGION_1_ID, getCrucibleRegion1, getWorldRegionById } from '../core/worldRegion/ldtkLoader';
-import {
-  getRegionRegistryEntry,
-  getRegionWaypoints,
-  preloadRegion,
-  WORLD_REGION_REGISTRY,
-  type RegisteredRegionId,
-} from '../core/worldRegion/regionRegistry';
+import { chooseRegionMap, describeRegionMapAct, getRegionMapInfo } from '../core/worldRegion/regionMapView';
+import { getRegionWaypoints } from '../core/worldRegion/regionRegistry';
 import {
   HUB_WAYPOINT_ID,
   REGION_2_CODEX_UNLOCK_THRESHOLD,
@@ -45,29 +41,25 @@ function nodeCenter(mx: number, my: number): { cx: number; cy: number; x: number
 }
 
 export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, onFastTravel, onClose }) => {
-  const liveRegionId = hud.worldRegion?.regionId === VOLTAIC_SANCTUM_2_ID ? VOLTAIC_SANCTUM_2_ID : CRUCIBLE_REGION_1_ID;
-  const [selectedRegionId, setSelectedRegionId] = useState<RegisteredRegionId>(liveRegionId);
-
+  const [picked, setPicked] = useState<string | null>(null);
   const backbone = hud.decisions?.worldBackbone;
   const r2Unlocked = Boolean(
     backbone &&
       (backbone.conqueredRegions.includes(CRUCIBLE_REGION_1_ID) || backbone.codexCount >= REGION_2_CODEX_UNLOCK_THRESHOLD),
   );
-  const activeTabRegionId: RegisteredRegionId = selectedRegionId === VOLTAIC_SANCTUM_2_ID && r2Unlocked ? VOLTAIC_SANCTUM_2_ID : CRUCIBLE_REGION_1_ID;
-  useEffect(() => {
-    preloadRegion(activeTabRegionId);
-    if (r2Unlocked) preloadRegion(VOLTAIC_SANCTUM_2_ID);
-  }, [activeTabRegionId, r2Unlocked]);
-  const handleTabSwitch = useCallback(() => {
-    if (!r2Unlocked) return;
-    setSelectedRegionId((prev) => (prev === VOLTAIC_SANCTUM_2_ID ? CRUCIBLE_REGION_1_ID : VOLTAIC_SANCTUM_2_ID));
-  }, [r2Unlocked]);
-  const regEntry = getRegionRegistryEntry(activeTabRegionId);
-  const region = useMemo(() => getWorldRegionById(activeTabRegionId) ?? getCrucibleRegion1(), [activeTabRegionId]);
+  const canFastTravel = !hud.isRemoteClient && (hud.phase === 'hub' || Boolean(hud.worldRegion?.atWaypoint));
+  const { tabs, regionId } = chooseRegionMap(hud.worldRegion?.regionId ?? null, picked, canFastTravel, r2Unlocked);
+  const handleTabSwitch = useCallback((dir: -1 | 1) => {
+    const open = tabs.filter((t) => !t.lockedBy);
+    const at = open.findIndex((t) => t.regionId === regionId);
+    setPicked(open[(at + dir + open.length) % open.length]?.regionId ?? null);
+  }, [tabs, regionId]);
+  // Not kept between renders: the rooms belong to the outing, and coming back out of Amarra changes them.
+  const region = getWorldRegionById(regionId) ?? getCrucibleRegion1();
+  const info = useMemo(() => getRegionMapInfo(region), [region]);
   const regionWaypoints = useMemo(() => getRegionWaypoints(region.regionId), [region.regionId]);
 
   const activeSectorId = hud.worldRegion?.regionId === region.regionId ? hud.worldRegion.activeSectorId : null;
-  const canFastTravel = !hud.isRemoteClient && (hud.phase === 'hub' || Boolean(hud.worldRegion?.atWaypoint));
 
   const discoveredSet = useMemo(() => {
     const set = new Set<string>(backbone?.discoveredSectors ?? []);
@@ -131,10 +123,10 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
   return (
     <CruciblePanelShell
       testId="region-world-map-modal"
-      accent={activeTabRegionId === VOLTAIC_SANCTUM_2_ID ? 'cyan' : crucible && crucible.riftPressure > 0 ? 'violet' : 'gold'}
+      accent={regionId === VOLTAIC_SANCTUM_2_ID ? 'cyan' : crucible && crucible.riftPressure > 0 ? 'violet' : 'gold'}
       maxWidthClass="max-w-5xl"
-      onTabSwitch={handleTabSwitch}
-      eyebrow={`MAPA MULTI-REGIÓN [M] · ${region.sectors.length} SECTORES · ${discoveredInRegionCount}/${region.sectors.length} DESCUBIERTOS`}
+      onTabSwitch={tabs.length > 1 ? handleTabSwitch : undefined}
+      eyebrow={`${describeRegionMapAct(info)} · MAPA [M] · ${discoveredInRegionCount}/${region.sectors.length} DESCUBIERTOS`}
       title={
         <>
           <span>{region.title}</span>
@@ -163,50 +155,45 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
       }
       onClose={onClose}
     >
-      {/* Region I / Region II Tabs + Global Recovery Echo Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-white/10">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {WORLD_REGION_REGISTRY.map((entry) => {
-            const unlocked = entry.id === CRUCIBLE_REGION_1_ID || r2Unlocked;
-            const active = activeTabRegionId === entry.id;
-            return (
+      {(tabs.length > 1 || globalEcho) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-white/10">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {tabs.length > 1 && tabs.map((tab) => (
               <button
-                key={entry.id}
+                key={tab.regionId}
                 type="button"
-                data-testid={`world-map-tab-${entry.id}`}
-                disabled={!unlocked}
-                onClick={() => unlocked && setSelectedRegionId(entry.id)}
+                data-testid={`world-map-tab-${tab.regionId}`}
+                disabled={Boolean(tab.lockedBy)}
+                onClick={() => setPicked(tab.regionId)}
                 className={`y2k-cut-sm px-3 py-1 font-mono text-[11px] font-bold border transition-all ${
-                  active
+                  regionId === tab.regionId
                     ? 'bg-[#132238] border-[#38bdf8] text-[#e0f2fe]'
-                    : unlocked
+                    : !tab.lockedBy
                       ? 'bg-[#0b0e17] border-white/20 text-[#94a3b8] hover:text-white cursor-pointer'
                       : 'bg-[#090b10] border-white/10 text-[#475569] cursor-not-allowed'
                 }`}
               >
-                {unlocked ? entry.tabLabel : `🔒 ${entry.tabLabel} (Conquista R1 o ≥${REGION_2_CODEX_UNLOCK_THRESHOLD} Códice)`}
+                {tab.lockedBy ? `🔒 ${tab.label} (${tab.lockedBy})` : tab.label}
               </button>
-            );
-          })}
+            ))}
+          </div>
+          {globalEcho && (
+            <button
+              type="button"
+              disabled={!tabs.some((t) => t.regionId === globalEcho.regionId && !t.lockedBy)}
+              onClick={() => setPicked(globalEcho.regionId)}
+              className="y2k-cut-sm px-2.5 py-1 bg-[#2a2107] border border-[#fde047] font-mono text-[10px] font-bold text-[#fde047] cursor-pointer disabled:cursor-default"
+            >
+              ✦ ECO GLOBAL: {globalEcho.shards} AU · {getWorldRegionById(globalEcho.regionId)?.title ?? 'Región perdida'}
+            </button>
+          )}
         </div>
-        {globalEcho && (
-          <button
-            type="button"
-            onClick={() => {
-              if (globalEcho.regionId === VOLTAIC_SANCTUM_2_ID && r2Unlocked) setSelectedRegionId(VOLTAIC_SANCTUM_2_ID);
-              else setSelectedRegionId(CRUCIBLE_REGION_1_ID);
-            }}
-            className="y2k-cut-sm px-2.5 py-1 bg-[#2a2107] border border-[#fde047] font-mono text-[10px] font-bold text-[#fde047] cursor-pointer"
-          >
-            ✦ ECO GLOBAL: {globalEcho.shards} AU · {getRegionRegistryEntry(globalEcho.regionId).tabLabel}
-          </button>
-        )}
-      </div>
+      )}
 
       {/* Sub-biome legend + Fast-travel status */}
       <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
         <div className="flex flex-wrap items-center gap-3">
-          {regEntry.subBiomes.map((sb) => (
+          {info.subBiomes.map((sb) => (
             <span key={sb.id} className="flex items-center gap-1 text-[#cbd5e1]">
               <i className="inline-block w-2.5 h-2.5" style={{ backgroundColor: sb.color }} /> {sb.label}
             </span>
@@ -214,11 +201,13 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
           <span className="text-[#34d399]">━ Atajo abierto</span>
           <span className="text-[#f43f5e]">┄ Atajo cerrado</span>
         </div>
-        <div className={canFastTravel ? 'text-[#38bdf8] font-bold' : 'text-[#94a3b8]'}>
-          {canFastTravel
-            ? '✦ Viaje rápido inter-regional activo: haz clic en cualquier Punto descubierto'
-            : '◇ Viaje rápido disponible desde Amarra o junto a un Punto de Viaje'}
-        </div>
+        {regionWaypoints.length > 0 && (
+          <div className={canFastTravel ? 'text-[#38bdf8] font-bold' : 'text-[#94a3b8]'}>
+            {canFastTravel
+              ? '✦ Viaje rápido inter-regional activo: haz clic en cualquier Punto descubierto'
+              : '◇ Viaje rápido disponible desde Amarra o junto a un Punto de Viaje'}
+          </div>
+        )}
       </div>
 
       {/* Topological SVG + Node Grid */}
@@ -253,7 +242,7 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
             const discovered = discoveredSet.has(sec.id);
             const adjacent = adjacentSet.has(sec.id);
             const isCurrent = activeSectorId === sec.id;
-            const accent = sec.ambientColor ?? regEntry.accentColor;
+            const accent = sec.ambientColor ?? info.accentColor;
             const wp = regionWaypoints.find((w) => w.sectorId === sec.id);
             const wpUnlocked = Boolean(wp && discoveredWaypoints.has(wp.id));
             const canClickTravel = Boolean(wp && wpUnlocked && canFastTravel);
@@ -284,7 +273,7 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
               >
                 <div className="flex items-center justify-between gap-1 text-[9px] uppercase">
                   <span className="truncate font-bold" style={{ color: discovered ? accent : '#64748b' }}>
-                    {discovered ? (sec.subBiomeName ?? regEntry.tabLabel) : 'Sin explorar'}
+                    {discovered ? (sec.subBiomeName ?? info.tabLabel) : 'Sin explorar'}
                   </span>
                   {isCurrent && <span className="text-[#38bdf8] font-extrabold">● AQUÍ</span>}
                 </div>
@@ -311,12 +300,12 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
                     )}
                     {miniBoss && (
                       <span className="px-1 border border-[#f97316] text-[#fdba74]">
-                        {clearedZones.has(miniBoss.zoneId) ? `✓ ${regEntry.miniBossShortLabel}` : `★ ${regEntry.miniBossShortLabel}`}
+                        {clearedZones.has(miniBoss.zoneId) ? `✓ ${info.miniBossShortLabel}` : `★ ${info.miniBossShortLabel}`}
                       </span>
                     )}
                     {worldBoss && (
                       <span className="px-1 border border-[#e11d48] text-[#fda4af] font-bold">
-                        {conquered ? '♛ Conquistado' : `♛ ${regEntry.bossShortLabel}`}
+                        {conquered ? '♛ Conquistado' : `♛ ${info.bossShortLabel}`}
                       </span>
                     )}
                     {secretFound && <span className="px-1 border border-[#fde047]/70 text-[#fde047]">✦ Secreto</span>}

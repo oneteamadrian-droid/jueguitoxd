@@ -1,5 +1,6 @@
 import { ARENA_CONFIG } from '../../../core/config';
 import type { BossAttackKind } from '../../../data/bosses';
+import { hasBossLost } from '../../bossBreaking';
 import {
   clampArenaPos,
   createBossPatternModule,
@@ -17,7 +18,8 @@ export const voltaicJudgePatterns = createBossPatternModule<VoltaicJudgeAttack>(
       boss.telegraphDuration = 0.56;
     },
     release({ world, boss, cfg }) {
-      if (boss.maxShield > 0) {
+      // Without the plate this is the only attack of the first phase left: refilling twice as often, nobody would get through.
+      if (boss.maxShield > 0 && !hasBossLost(boss, 'drained')) {
         boss.shield = Math.min(boss.maxShield, boss.shield + Math.round(boss.maxShield * 0.35));
         boss.shieldFlashTimer = 0.25;
       }
