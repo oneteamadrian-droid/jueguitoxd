@@ -31,7 +31,7 @@ El servidor Express integra Vite en modo middleware durante el desarrollo. Por d
 |---|---|
 | `npm run dev` | Servidor local con Vite integrado y API/WS |
 | `npm run typecheck` | Comprobación de tipos |
-| `npm run check:guards` | Guardas de tamaño, TypeScript, determinismo y feature manifest |
+| `npm run check:guards` | Guardas de tamaño (`750 L` / `1000 L` en `src/data/`), TypeScript en producción, determinismo y fronteras de capas |
 | `npm test` | Suite automática |
 | `npm run build` | Build web de producción |
 | `npm run verify` | Typecheck + guards + tests + build |
@@ -46,7 +46,7 @@ CI ejecuta además un smoke test del servidor de producción contra `/api/health
 - [Contrato de ingeniería para personas y agentes](AGENTS.md)
 - [Arquitectura y fronteras del sistema](ARCHITECTURE.md)
 - [Biblia visual del Acto 1](docs/art/VISUAL_BIBLE.md) y [progreso del plan](docs/PROGRESS.md)
-- [Registro de auditoría de integraciones y código ambiguo](docs/integration-ledger.md)
+- [Registro histórico de auditoría de integraciones (archivo)](docs/archive/integration-ledger.md)
 - [Zonas protegidas de recursos PWA](.agents/rules/frozen-zones.md)
 - [Skill de auditoría previa a PR](.agents/skills/audit-pr/SKILL.md)
 
@@ -55,6 +55,6 @@ CI ejecuta además un smoke test del servidor de producción contra `/api/health
 1. Lee `AGENTS.md` y comprueba el estado de la rama antes de editar.
 2. Trabaja en una rama dedicada y mantén el cambio enfocado.
 3. Ejecuta las comprobaciones locales de `AGENTS.md`; el CI ejecuta el resto.
-4. Abre un Pull Request hacia `main`; no hagas push directo a `main`. Quién fusiona y con qué condiciones está en [docs/FLUJO.md](docs/FLUJO.md).
+4. Abre un Pull Request hacia `main`; no hagas push directo a `main`. Las condiciones de entrega y verificación están en [AGENTS.md](AGENTS.md).
 
 El código, los tests, `package.json`, los manifiestos y CI son la fuente de verdad cuando una descripción documental no coincide con el comportamiento implementado.
