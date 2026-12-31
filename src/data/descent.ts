@@ -173,6 +173,11 @@ export const DESCENT_LINES = {
   joke: 'Era un chiste.',
 } as const;
 
+/** Everything of the shaft that is heard. Guests hear it too. */
+export const DESCENT_CUES = ['brake', 'cage_called', 'cage_here', 'body', 'heard', 'knock', 'line_cut', 'door'] as const;
+export type DescentCueKind = (typeof DESCENT_CUES)[number];
+export const isDescentCue = (kind: string | undefined): kind is DescentCueKind => DESCENT_CUES.some((k) => k === kind);
+
 export const DESCENT_MARKS = {
   brakes: ['descenso:freno_1', 'descenso:freno_2'],
   bottom: 'descenso:fondo',

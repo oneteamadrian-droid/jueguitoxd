@@ -8,7 +8,7 @@
  */
 import { paintHub, portholesOf } from '../regionArt/hubGround';
 import { getFurnaceFate } from '../../systems/furnace';
-import { hubLightsFor } from './hubFurnaceLight';
+import { hubLightsFor, hubWindowGlow } from './hubFurnaceLight';
 import { clearRoomChannels, getRoomChannel, paintRoom } from '../regionArt/yardBake';
 import { getCityHubState, type CityHubState } from '../../core/hub/cityHubState';
 import type { World } from '../../core/World';
@@ -117,9 +117,12 @@ export function renderHubEmissivePass(ctx: CanvasRenderingContext2D, world: Worl
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
 
   // Stations bring their own light from their pictures
-  ctx.fillStyle = PROP_GLOW_HEX.flame;
+  const fate = getFurnaceFate();
   ctx.globalAlpha = 0.5;
   for (const x of portholesOf(hub)) {
+    const glow = hubWindowGlow(x, fate, hub);
+    if (glow === null) continue;
+    ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(x, 35, 7, 0, Math.PI * 2);
     ctx.fill();

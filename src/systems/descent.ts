@@ -98,6 +98,7 @@ function fillRoom(world: World, sector: WorldSectorIR, state: WorldRegionRuntime
     });
   } else if (st.floor === 5) {
     world.pickups = [];
+    st.alone = isLost('ilsa');
     world.players.forEach((p, i) => {
       const seat = seatOf(sector, i);
       Object.assign(p, { x: seat.x, y: seat.y, prevX: seat.x, prevY: seat.y, vx: 0, vy: 0, dashTimer: 0, weaponCharging: false, aimAngle: 0 });
@@ -245,7 +246,7 @@ function tickQueue(world: World, st: DescentState, dt: number): void {
 }
 
 function tickBottom(world: World, st: DescentState): void {
-  const speaker = isLost('ilsa') ? 'mara' : 'ilsa';
+  const speaker = st.alone ? 'mara' : 'ilsa';
   if (st.said === 0 && st.clock >= RULES.firstLineSec) {
     st.said = 1;
     say(world, DESCENT_LINES.silence, speaker);

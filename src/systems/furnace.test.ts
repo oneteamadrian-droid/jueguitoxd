@@ -6,14 +6,19 @@ import { computeUpgradeCost, grantCraftMaterials, previewUpgradeGear, upgradeGea
 import { createEmptyRpgProfile } from '../core/rpg/rpgCharacter';
 import { getNarrativeMemory, updateNarrativeMemory } from '../core/save/worldSaveStore';
 import { hasRegionMark } from '../core/worldRegion/regionMarks';
+import type { WeaponId } from '../core/types';
+import type { World } from '../core/World';
 import type { CampaignActId } from '../data/campaignActs';
 import { FORGE_WHISPER, FURNACE_AFTER, FURNACE_NAMES, FURNACE_RULES, UNBURNT_MARK, type FurnaceFate } from '../data/furnace';
 import { CLEAN_ROOMS } from '../data/infection';
+import { WEAPON_META_MAP } from '../data/weapons';
 import { hubLightsFor, hubWindowGlow } from '../renderer/depth/hubFurnaceLight';
 import { getForgeCostMult, getForgeWhisper, getFurnaceFate, getFurnaceWeaponMult, onFurnaceKill, stepForgeWhisper, tickFurnace } from './furnace';
 import { getRoomInfection } from './infectionState';
+import { getPlayerAmmo } from './ammo';
 import { raiseFromTheFloor } from './corpseRising';
 import { listen, makeRig, place, region, tick, withFreshSaves, type Rig } from './story/storySceneRig.testkit';
+import { dispatchWeaponFire } from './weapons/weaponDispatchRegistry';
 import { getEffectiveWeaponBaseDamage } from './weapons/weaponStats';
 
 const FATES: readonly FurnaceFate[] = ['burning', 'doused', 'rekindled'];
@@ -45,6 +50,21 @@ test('burning: every shot hits harder from then on, and only in the campaign', (
     for (const id of ['flick', 'shotgun', 'sniper'] as const) {
       const cold = getEffectiveWeaponBaseDamage(rig.world.player, id);
       assert.ok(getEffectiveWeaponBaseDamage(rig.world.player, id, heat) > cold, id);
+    }
+    // And what comes out of the barrel, not only the number it starts from.
+    const shoot = (world: World, id: WeaponId): number => {
+      world.projectiles.clear();
+      getPlayerAmmo(world, world.player).rounds[id] = 5;
+      const at = { world, player: world.player, dirX: 1, dirY: 0, muzzleX: world.player.x, muzzleY: world.player.y, bounces: 0, pierce: 0 };
+      dispatchWeaponFire({ ...at, meta: WEAPON_META_MAP[id], snap: makeRig('MANOS').ctrl.input.getSnapshot() });
+      let most = 0;
+      world.projectiles.forEachActive((p) => { if (p.owner === 'player') most = Math.max(most, p.damage); });
+      return most;
+    };
+    for (const id of ['flick', 'shotgun', 'plasma', 'rocket', 'stinger'] as const) {
+      const hot = shoot(rig.world, id);
+      const cold = shoot(makeRig('FUERA').world, id);
+      assert.ok(hot > cold && hot <= Math.ceil(cold * heat) + 1, `${id}: ${cold} > ${hot}`);
     }
     rig.ctrl.returnToCityHub();
     assert.equal(getFurnaceWeaponMult(rig.world), 1);

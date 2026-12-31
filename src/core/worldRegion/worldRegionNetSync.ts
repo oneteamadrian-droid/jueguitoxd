@@ -104,7 +104,7 @@ export function decodeWorldRegionWire(w?: CompactWireWorldRegion): NetWorldRegio
     ...(Array.isArray(w.wg) && w.wg.length === 2 ? { wagon: [w.wg[0], w.wg[1]] } : {}),
     ...(Array.isArray(w.mk) ? { marks: [...w.mk] } : {}),
     ...(Array.isArray(w.br) && w.br.length === 5 && w.br.every(Number.isFinite) ? { brine: w.br } : {}),
-    ...(Array.isArray(w.ds) && w.ds.length === 12 && w.ds.every(Number.isFinite) ? { descent: w.ds } : {}),
+    ...(Array.isArray(w.ds) && w.ds.length === 13 && w.ds.every(Number.isFinite) ? { descent: w.ds } : {}),
   };
 }
 

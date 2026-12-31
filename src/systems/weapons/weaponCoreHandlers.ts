@@ -4,6 +4,7 @@ import type { EnemyEntity, HazardEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { STINGER_WEAPON_BALANCE } from '../../data/balance';
 import { FEEL } from '../../data/feel';
+import { getFurnaceWeaponMult } from '../furnace';
 import { tryHitStoryRoomTargetWithSegment } from '../storyRoomSystem';
 import { RELIC_MAP } from '../../data/relics';
 import { getWeaponImpact } from '../../data/weaponImpactTable';
@@ -41,7 +42,7 @@ function tryBeginCoreShot(
   baseManaCost: number,
 ): CommittedShotPlan | null {
   const plan = beginCommittedShot(world, player, weaponId, baseManaCost);
-  if (plan) plan.damageMult *= computeWeaponTagResonanceBonus(player, weaponId);
+  if (plan) plan.damageMult *= computeWeaponTagResonanceBonus(player, weaponId) * getFurnaceWeaponMult(world);
   return plan;
 }
 

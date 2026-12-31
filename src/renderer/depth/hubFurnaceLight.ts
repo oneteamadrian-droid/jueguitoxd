@@ -3,10 +3,9 @@ import type { CityHubState, HubLightAnchor } from '../../core/hub/cityHubState';
 import type { World } from '../../core/World';
 import { ACT2_FIRE_DECISION_OPTIONS } from '../../data/act2Scenes';
 import type { FurnaceFate } from '../../data/furnace';
-import { PROP_GLOW_HEX, PROP_HEX } from '../../data/visualPalette';
+import { NIGHT_HEX, PROP_GLOW_HEX, PROP_HEX } from '../../data/visualPalette';
 import { getForgeWhisper } from '../../systems/furnace';
 
-const NIGHT_HEX = '#05070c';
 const FORGE_LIGHT = 1;
 /** The streets that go dark, in this order: each with its lamp and the middle of its hull. */
 const STREETS = [

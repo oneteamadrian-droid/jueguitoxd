@@ -33,12 +33,16 @@ export interface DescentState {
   /** Slots still against the wall, and how far each one is into getting up. */
   seated: Set<number>;
   standing: Record<number, number>;
+  /** Slots that have let go of everything since they sat: until then, what they hold is still the walk that brought them. */
+  rested: Set<number>;
+  /** Ilsa is not coming: who sits beside him is decided by the campaign of the host. */
+  alone: boolean;
   /** Lines of the room already said. */
   said: number;
 }
 
 export const createDescentState = (sectorId: DescentRoomId): DescentState => ({
-  sectorId, floor: getDescentFloor(sectorId)!, clock: 0, cageIn: -1, doorClear: 0, pool: 0, chuteIn: 0, breath: {}, line: new Set(), heard: new Map(), up: new Map(), knocks: [], seated: new Set(), standing: {}, said: 0,
+  sectorId, floor: getDescentFloor(sectorId)!, clock: 0, cageIn: -1, doorClear: 0, pool: 0, chuteIn: 0, breath: {}, line: new Set(), heard: new Map(), up: new Map(), knocks: [], seated: new Set(), standing: {}, rested: new Set(), alone: false, said: 0,
 });
 
 /** The floor somebody stands on, or null anywhere else. */
@@ -116,9 +120,10 @@ export function seatOf(sector: WorldSectorIR, index: number): Vec2 {
 export function stepSeated(world: World, player: PlayerEntity, wantsUp: boolean, dt: number): boolean {
   const st = world.runtime.descent;
   if (!st?.seated.has(player.slot)) return false;
+  if (!wantsUp) st.rested.add(player.slot);
   const before = st.standing[player.slot] ?? 0;
   // Once he has begun, he finishes.
-  const now = wantsUp || before >= RULES.standIntentSec ? before + dt : 0;
+  const now = (wantsUp && st.rested.has(player.slot)) || before >= RULES.standIntentSec ? before + dt : 0;
   st.standing[player.slot] = now;
   if (now >= RULES.standIntentSec + RULES.standUpSec) st.seated.delete(player.slot);
   player.vx = 0;
@@ -126,6 +131,12 @@ export function stepSeated(world: World, player: PlayerEntity, wantsUp: boolean,
   player.dashTimer = 0;
   return true;
 }
+
+/** From the second floor to the fourth the room fills again when it is loaded: a save made in it is always the one of its door. */
+export const isDescentFloorUnderway = (world: World): boolean => {
+  const floor = floorOf(world);
+  return floor !== null && floor > 1 && floor < 5;
+};
 
 /** Power of the lamp on the weapon: it fails from the second floor on, and there is none on the fourth. */
 export function getDescentLampPower(world: World, reducedMotion: boolean): number {
@@ -147,7 +158,7 @@ export function packDescent(st: DescentState): NonNullable<NetWorldRegionSnapsho
   for (const slot of st.seated) seated |= 1 << slot;
   const slots = Array.from({ length: MAX_SLOTS }, (_, i) => i);
   return [
-    Math.round(st.clock * 10) / 10, Math.round(st.cageIn * 10) / 10, Math.round(st.doorClear * 10) / 10, seated,
+    Math.round(st.clock * 10) / 10, Math.round(st.cageIn * 10) / 10, Math.round(st.doorClear * 10) / 10, seated, st.alone ? 1 : 0,
     ...slots.map((i) => Math.round((st.breath[i] ?? 0) * 100) / 100), ...slots.map((i) => Math.round((st.standing[i] ?? 0) * 10) / 10),
   ];
 }
@@ -155,8 +166,8 @@ export function packDescent(st: DescentState): NonNullable<NetWorldRegionSnapsho
 export function unpackDescent(sectorId: string, wire: NonNullable<NetWorldRegionSnapshot['descent']>, before: DescentState | null): DescentState | null {
   if (getDescentFloor(sectorId) === null) return null;
   const st = before?.sectorId === sectorId ? before : createDescentState(sectorId as DescentRoomId);
-  const [clock, cageIn, doorClear, seated, ...rest] = wire;
-  Object.assign(st, { clock, cageIn, doorClear });
+  const [clock, cageIn, doorClear, seated, alone, ...rest] = wire;
+  Object.assign(st, { clock, cageIn, doorClear, alone: alone === 1 });
   st.seated = new Set(Array.from({ length: MAX_SLOTS }, (_, i) => i).filter((i) => seated & (1 << i)));
   for (let i = 0; i < MAX_SLOTS; i++) {
     st.breath[i] = rest[i] ?? 0;

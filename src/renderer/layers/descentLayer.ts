@@ -2,10 +2,8 @@
 import type { World } from '../../core/World';
 import { hasRegionMark } from '../../core/worldRegion/regionMarks';
 import type { WorldSectorIR } from '../../core/worldRegion/worldRegionTypes';
-import { getNarrativeMemory } from '../../core/save/worldSaveStore';
 import { DESCENT_BELL, DESCENT_BRAKES, DESCENT_CHUTES, DESCENT_MARKS, DESCENT_RULES as RULES, getDescentFloor, type DescentCell } from '../../data/descent';
-import { PROP_GLOW_HEX } from '../../data/visualPalette';
-import { isSquadAllyLostInMemory } from '../../systems/amarraLivingHub';
+import { BREATH_HEX, PROP_GLOW_HEX } from '../../data/visualPalette';
 import { getReduceMotionPreference } from '../../systems/atmosphereAndCamera';
 import { getBreath, getDescentDoor, isQueueRoom, seatOf, type DescentState } from '../../systems/descentState';
 import { drawFigure } from '../atlas/figureBodies';
@@ -18,7 +16,6 @@ import type { PooledDynamicLightBuffer } from './lightingLayer';
 import { drawRegionProp } from './regionPropDraw';
 import type { WritePooledLightFn } from './worldRegionLayer';
 
-const BREATH_HEX = '#c9d3d6';
 /** Columns of the mouth of the fire and of the stair, in the wall of the north of the last room. */
 const FIRE_COL = 8.4;
 const STAIR_COL = 3.7;
@@ -129,7 +126,7 @@ function appendBreath(queue: YSortableItem[], world: World, clock: number): void
 
 /** She comes down by the stair of the stokers and sits beside whoever sat first. */
 function appendCompanion(queue: YSortableItem[], sector: WorldSectorIR, st: DescentState, clock: number): void {
-  if (st.clock < RULES.companionArrivesSec || isSquadAllyLostInMemory(getNarrativeMemory(), 'ilsa')) return;
+  if (st.clock < RULES.companionArrivesSec || st.alone) return;
   const look = personLook('ilsa', false);
   const seat = seatOf(sector, -1);
   const t = Math.min(1, (st.clock - RULES.companionArrivesSec) / (RULES.companionSitsSec - RULES.companionArrivesSec));

@@ -5,6 +5,7 @@ import type { RpgAttributeId, RpgFactionId } from '../data/rpgCore';
 import type { CatalystId, RunFantasyId } from '../data/runFantasies';
 import type { SquadAllyEvents, SquadAllyId } from '../systems/squadAllyTypes';
 import type { RewardSynergyCallout } from '../systems/synergyEvaluator';
+import type { DescentCueKind } from '../data/descent';
 import type { UpgradeEffectDescriptor } from '../systems/upgradeDescriptors';
 import type { TelegraphTier } from './enemyVerbTypes';
 import type { BiomeId, CombatPresentationFx, EnemyArchetype, GamePhase, HazardKind, PickupKind, WeaponId } from './types';
@@ -40,7 +41,6 @@ export interface UpgradeOption {
   effect: UpgradeEffectDescriptor;
 }
 
-export type DescentCueKind = 'brake' | 'cage_called' | 'cage_here' | 'body' | 'heard' | 'knock' | 'line_cut' | 'door';
 
 export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   shotFired: { x: number; y: number; angle: number; weapon: WeaponId };

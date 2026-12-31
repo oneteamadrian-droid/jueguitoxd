@@ -1,19 +1,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { launchExpeditionFromHub } from '../core/controller/controllerHubActions';
+import { checkpointCalmRoom, resumeSuspendedRun, saveAndExitRun } from '../core/controller/controllerSaveActions';
 import { CAMPAIGN_ROUTE_IDS } from '../core/narrative/narrativeMemory';
 import { applyRunSuspendSave, captureRunSuspendSave } from '../core/save/runSaveSerializer';
 import { getNarrativeMemory, updateNarrativeMemory } from '../core/save/worldSaveStore';
-import type { CampaignRouteId, Vec2 } from '../core/types';
+import { applyNetFx, bindHostFxCollector } from '../core/net/netFxPipeline';
+import type { CampaignRouteId, NetFxEvent, Vec2 } from '../core/types';
 import { pickDescentPlan, withDescent } from '../core/worldRegion/descentRegion';
 import { getBaseWorldRegionById, setActiveRegionOverride } from '../core/worldRegion/ldtkLoader';
 import { addRegionMark, getOpenedDoors, hasRegionMark } from '../core/worldRegion/regionMarks';
 import { applyNetWorldRegionSnapshot, buildNetWorldRegionSnapshot, decodeWorldRegionWire, encodeWorldRegionWire } from '../core/worldRegion/worldRegionNetSync';
 import { REGION_CELL, type WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import {
-  DESCENT_BELL, DESCENT_BRAKES, DESCENT_CHUTES, DESCENT_FROM, DESCENT_LINE_LENGTH, DESCENT_LINES, DESCENT_MARKS, DESCENT_QUEUES, DESCENT_REGION_ID, DESCENT_ROOM_IDS, DESCENT_ROOMS,
+  DESCENT_BELL, DESCENT_BRAKES, DESCENT_CHUTES, DESCENT_CUES, DESCENT_FROM, DESCENT_LINE_LENGTH, DESCENT_LINES, DESCENT_MARKS, DESCENT_QUEUES, DESCENT_REGION_ID, DESCENT_ROOM_IDS, DESCENT_ROOMS,
   DESCENT_ROUTE_VOICES, DESCENT_RULES as RULES, DESCENT_TO, FIRE_DOOR_KEY, type DescentCell, type DescentRoomId,
 } from '../data/descent';
+import { simulatePredictedStep } from '../engine/net/netPrediction';
 import { canDecideFire, getQueue, releaseBrake } from './descent';
 import { playDescent } from './descentBot.testkit';
 import {
@@ -299,6 +302,21 @@ test('the bottom: no prize and no clock. He gets up when he is asked to, and who
   });
 });
 
+test('the bottom: walking in with the key held does not stand him up', () => {
+  withFreshSaves(() => {
+    const rig = goDown('SIN SOLTAR', 'descenso_p4');
+    rig.ctrl.input.setVirtualMove(1, 0);
+    rig.ctrl.enterWorldRegion(DESCENT_REGION_ID, 'descenso_fogon');
+    tick(rig, RULES.secondLineSec);
+    assert.equal(isSeatedInDescent(rig.world, 0), true, 'the walk that brought him is not asking to get up');
+    rig.ctrl.input.setVirtualMove(0, 0);
+    tick(rig, 0.1);
+    rig.ctrl.input.setVirtualMove(1, 0);
+    tick(rig, RULES.standIntentSec + RULES.standUpSec + 0.2);
+    assert.equal(isSeatedInDescent(rig.world, 0), false);
+  });
+});
+
 test('the fire is decided on the way out, and until then the door of Olmedo does not open', () => {
   withFreshSaves(() => {
     const rig = goDown('FUEGO', null);
@@ -354,6 +372,31 @@ test('saved half way, each floor begins again with what was carried into it', ()
   });
 });
 
+test('leaving from the middle of a floor goes back to its door, however quiet it is', () => {
+  for (const room of ['descenso_p2', 'descenso_p3', 'descenso_p4'] as const) withFreshSaves(() => {
+    const rig = goDown(`SALE${room}`, room);
+    const { world } = rig;
+    tick(rig, 0.4);
+    const carried = rig.state.roomEntryCheckpoint!;
+    if (room === 'descenso_p2') { releaseBrake(world, 0); releaseBrake(world, 1); }
+    if (room === 'descenso_p3') state(rig).cageIn = 3;
+    finish(rig);
+    world.player.hp = 1;
+    world.room.exitGate.unlocked = true;
+    const kept = new Map<string, string>();
+    const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
+    Object.assign(rig.ctrl, { returnToTitle: () => undefined });
+    assert.equal(checkpointCalmRoom(rig.ctrl, rig.state, store), false, 'a lull in there is not a place to save');
+    assert.equal(saveAndExitRun(rig.ctrl, rig.state, 'title', store), true);
+    assert.equal(resumeSuspendedRun(rig.ctrl, rig.state, store), true);
+    assert.equal(world.player.hp, carried.world.player.hp, 'with the life he came down with');
+    tick(rig, 0.2);
+    assert.equal(region(rig).sector.id, room);
+    assert.equal(DESCENT_MARKS.brakes.some((m) => hasRegionMark(world.runtime.worldRegion, m)), false);
+    assert.equal(isDescentDoorHeld(world), true);
+  });
+});
+
 test('an outing saved before this delivery goes on, and one without a seed keeps its fire', () => {
   withFreshSaves(() => {
     const rig = goDown('ANTERIOR', DESCENT_TO);
@@ -395,6 +438,54 @@ test('a guest stands on the same floor, sees the same door and knows who is sitt
     if (room === 'descenso_p4') assert.equal(getBreath(guest, 0), 0.75);
     if (room === 'descenso_fogon') assert.equal(isSeatedInDescent(guest, 0), true);
     applyNetWorldRegionSnapshot(guest, undefined);
+    setActiveRegionOverride(null);
+  });
+});
+
+test('a guest moves as the host moves him, hears what he hears and sees who sat down', () => {
+  withFreshSaves(() => {
+    const rig = goDown('PIERNAS', 'descenso_p4');
+    tick(rig, 0.1);
+    const host = rig.world;
+    host.runtime.descent!.breath[0] = 1;
+    const guest = makeRig('INVITADO').world;
+    guest.netRole = 'client';
+    const step = { moveX: 1, moveY: 0, aimAngle: 0, hasExplicitAim: true, dashPressed: false };
+    const pace = (): number => {
+      guest.player.vx = 0;
+      for (let i = 0; i < 60; i++) simulatePredictedStep(guest, guest.player, step, 1 / 60);
+      return guest.player.vx;
+    };
+    const fresh = pace();
+    applyNetWorldRegionSnapshot(guest, decodeWorldRegionWire(JSON.parse(JSON.stringify(encodeWorldRegionWire(buildNetWorldRegionSnapshot(host))))));
+    assert.ok(Math.abs(pace() / fresh - getTiredSpeedMult(host, 0)) < 0.02);
+
+    const sink: NetFxEvent[] = [];
+    host.netRole = 'host';
+    const off = bindHostFxCollector(host, sink, () => true);
+    const heard: string[] = [];
+    guest.bus.on('descentCue', ({ kind }) => heard.push(kind));
+    guest.bus.on('weaponName', () => heard.push('name'));
+    for (const kind of DESCENT_CUES) host.bus.emit('descentCue', { kind, x: 10 });
+    host.bus.emit('weaponName', { x: 10 });
+    for (const ev of JSON.parse(JSON.stringify(sink)) as NetFxEvent[]) applyNetFx(guest, ev);
+    applyNetFx(guest, { type: 'descent_cue', kind: 'nothing of this', x: 1 });
+    assert.deepEqual(heard, [...DESCENT_CUES, 'name']);
+    off();
+  });
+  for (const lost of [false, true]) withFreshSaves(() => {
+    if (lost) updateNarrativeMemory({ fallenAllies: ['ilsa'] });
+    const host = goDown('QUIEN SE SIENTA', 'descenso_fogon');
+    tickRaw(host);
+    const wire = JSON.parse(JSON.stringify(encodeWorldRegionWire(buildNetWorldRegionSnapshot(host.world))));
+    updateNarrativeMemory({ fallenAllies: lost ? [] : ['ilsa'] });
+    const guest = makeRig('INVITADO').world;
+    guest.netRole = 'client';
+    applyNetWorldRegionSnapshot(guest, decodeWorldRegionWire(wire));
+    assert.equal(guest.runtime.descent!.alone, lost, 'as it was for the host, not for the guest');
+    const { x } = guest.player;
+    for (let i = 0; i < 60; i++) simulatePredictedStep(guest, guest.player, { moveX: 1, moveY: 0, aimAngle: 0, hasExplicitAim: true, dashPressed: true }, 1 / 60);
+    assert.equal(guest.player.x, x, 'sitting until the host lets go of him');
     setActiveRegionOverride(null);
   });
 });

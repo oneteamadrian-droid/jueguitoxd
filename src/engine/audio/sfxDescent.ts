@@ -1,5 +1,5 @@
 /** Procedural sounds of the loading shaft (`src/data/descent.ts`): iron, stone, what falls, and one man breathing. */
-import type { DescentCueKind } from '../../core/gameEventTypes';
+import type { DescentCueKind } from '../../data/descent';
 import { playNoiseBurst, playTone, type AudioBusContext } from './audioUtils';
 import { playCorpseKnockSfx } from './sfxCorpses';
 import { playSluiceDropSfx } from './sfxInterludes';

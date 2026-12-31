@@ -78,7 +78,7 @@ import {
 } from './audio/sfxBreaking';
 import { playLampLeverSfx, playLampsDieSfx, playLampsReturnSfx } from './audio/sfxLamps';
 import { playCalClapSfx, playSluiceDropSfx } from './audio/sfxInterludes';
-import type { DescentCueKind } from '../core/gameEventTypes';
+import type { DescentCueKind } from '../data/descent';
 import { playDescentCueSfx, playMetalWhisperSfx, playOwnBreathSfx } from './audio/sfxDescent';
 import { playRoomMachineSfx } from './audio/sfxMachines';
 import type { RoomMachineKind } from '../data/roomMachines';
