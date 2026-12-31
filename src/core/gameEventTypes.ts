@@ -88,6 +88,8 @@ export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   sluiceDrop: { x: number };
   /** Something of the shaft of the furnace moves, falls, or hears somebody (`systems/descent.ts`). */
   descentCue: { kind: DescentCueKind; x: number };
+  /** A name came out of the weapon (`systems/furnace.ts`). */
+  weaponName: { x: number };
   /** The machine of the room is used, or does what it does (`systems/roomMachines.ts`). */
   roomMachine: { kind: RoomMachineKind; step: 'used' | 'acts'; x: number };
   /** The people of Puerto Cal vote with their hands. */

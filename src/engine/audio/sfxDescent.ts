@@ -46,3 +46,10 @@ export function playOwnBreathSfx(bus: AudioBusContext, note: 'in' | 'out', breat
   if (note === 'in') playNoiseBurst(bus, 0.62 - breath * 0.36, hard, 1500 + breath * 700, 'bandpass', 1.3);
   else playNoiseBurst(bus, 0.85 - breath * 0.45, hard * 1.15, 760 + breath * 380, 'bandpass', 0.9);
 }
+
+/** Somebody a long way inside the metal. It is never clear enough to be sure. */
+export function playMetalWhisperSfx(bus: AudioBusContext): void {
+  playNoiseBurst(bus, 0.7, 0.045, 2700, 'bandpass', 6, true);
+  playNoiseBurst(bus, 0.42, 0.035, 1350, 'bandpass', 8, true);
+  playTone(bus, 212, 0.9, 'sine', 0.018, 188, true);
+}

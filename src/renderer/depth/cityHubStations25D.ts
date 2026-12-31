@@ -5,6 +5,7 @@ import { HIT_FLASH_HEX, PROP_GLOW_HEX, PROP_HEX } from '../../data/visualPalette
 import { getNarrativeMemory } from '../../core/save/worldSaveStore';
 import type { CityHubState, HubStationDef } from '../../core/hub/cityHubState';
 import { CHART_TABLE, DUMMY, LOCKERS, NAME_WALL, NOTICE_BOARD } from '../figures/props/amarraProps';
+import { getFurnaceFate } from '../../systems/furnace';
 import { FORGE } from '../figures/props/campProps';
 import { ARCH } from '../figures/props/machineProps';
 import { drawRegionProp } from '../layers/regionPropDraw';
@@ -105,8 +106,10 @@ function drawPassage(ctx: CanvasRenderingContext2D, hub: CityHubState, st: HubSt
 export function drawHubStation25D(ctx: CanvasRenderingContext2D, hub: CityHubState, st: HubStationDef, isNear: boolean, activeCount: number, claimable: number, clock: number): void {
   drawAnchoredShadow(ctx, st.x, st.y + 17, st.radius * 1.15, st.radius * 0.36, 0, 0.66);
   const footY = st.y + 16;
-  if (st.id === 'blacksmith_forge') drawRegionProp(ctx, FORGE, { used: false }, '0', st.x, footY, clock);
-  else if (st.id === 'contract_board') {
+  if (st.id === 'blacksmith_forge') {
+    const fire = getFurnaceFate() ?? undefined;
+    drawRegionProp(ctx, FORGE, { used: false, fire }, fire ?? '0', st.x, footY, clock);
+  } else if (st.id === 'contract_board') {
     const taken = Math.min(4, activeCount);
     drawRegionProp(ctx, NOTICE_BOARD, { taken, due: claimable > 0 }, `${taken}${claimable > 0 ? 1 : 0}`, st.x, footY);
   } else if (st.id === 'cartographer_table') drawRegionProp(ctx, CHART_TABLE, null, '', st.x, footY);

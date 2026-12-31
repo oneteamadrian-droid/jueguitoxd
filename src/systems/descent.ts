@@ -9,7 +9,7 @@ import { getNarrativeMemory } from '../core/save/worldSaveStore';
 import type { Vec2 } from '../core/types';
 import type { World } from '../core/World';
 import { ACT2_CRUCIBLE_ACT_ID } from '../core/worldRegion/act2CrucibleLoader';
-import { addRegionMark, hasRegionMark } from '../core/worldRegion/regionMarks';
+import { addRegionMark, hasRegionMark, openDoorMark } from '../core/worldRegion/regionMarks';
 import { pickDescentPlan } from '../core/worldRegion/descentRegion';
 import { routeOfSeed } from '../core/worldRegion/routeSeed';
 import type { WorldRegionIR, WorldRegionRuntimeState, WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
@@ -48,8 +48,8 @@ function isFireSettled(world: World, state: WorldRegionRuntimeState, inAct2: boo
 function openActDoors(world: World, state: WorldRegionRuntimeState): void {
   const ctx = getWorldCampaignContext(world);
   const inAct2 = ctx.inCampaignExpedition && ctx.actId === ACT2_CRUCIBLE_ACT_ID;
-  if (inAct2) addRegionMark(state, `abre:${DESCENT_HATCH_KEY}`);
-  if (isFireSettled(world, state, inAct2)) addRegionMark(state, `abre:${FIRE_DOOR_KEY}`);
+  if (inAct2) addRegionMark(state, openDoorMark(DESCENT_HATCH_KEY));
+  if (isFireSettled(world, state, inAct2)) addRegionMark(state, openDoorMark(FIRE_DOOR_KEY));
 }
 
 /** The fire is decided coming out of the shaft. A run without it, or a campaign that already went down, decides as before. */

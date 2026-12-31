@@ -23,6 +23,7 @@ import { onSovereignDefeated } from '../../systems/enemyAI/bosses/sovereignNarra
 import { tryHoldAdaDefeatThreshold } from '../../systems/enemyAI/bosses/adaNarrativeAI';
 import { onVossDefeatedStartEchoTurn } from '../../systems/enemyAI/bosses/vossNarrativeAI';
 import { onArenaBossDefeated } from '../../systems/enemyAI/arenaBossAI';
+import { onFurnaceKill } from '../../systems/furnace';
 import { onRiftPressureEnemyKilled } from '../../systems/riftPressureRuntime';
 import { onCrucibleEnemyKilled } from '../../systems/crucibleRuntime';
 import { tryConsumeRoomCombatHeal } from '../combat/combatCaps';
@@ -179,6 +180,7 @@ export function finalizeEnemyDeath(
     );
   }
   dropEnemyAmmo(world, enemy);
+  onFurnaceKill(world, enemy);
 
   world.bus.emit('enemyKilled', {
     enemyId: enemy.id,

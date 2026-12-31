@@ -1,4 +1,5 @@
 import { avoidDangerHue, HEAL_HEX, PLAYER_SLASH_HEX } from '../../data/visualPalette';
+import { getFurnaceWeaponMult } from '../furnace';
 import { tryConsumeRoomCombatHeal } from '../../core/combat/combatCaps';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
@@ -38,7 +39,7 @@ export function firePrimaryMeleeWeapon(
   player.meleeComboStep = ((comboStep + 1) % 3) as 0 | 1 | 2;
   player.meleeComboResetTimer = 1.15;
 
-  const baseDmg = getEffectiveWeaponBaseDamage(player, meta.id);
+  const baseDmg = getEffectiveWeaponBaseDamage(player, meta.id, getFurnaceWeaponMult(world));
   const stepDmgMult = step === 2 ? 1.45 : step === 1 ? 1.08 : 0.94;
   const finalDmg = Math.round(baseDmg * stepDmgMult * plan.damageMult);
 

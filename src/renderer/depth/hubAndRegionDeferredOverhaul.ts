@@ -7,6 +7,8 @@
  * - Zero-allocation Hub dynamic light pool injector so deferred lighting works from second 1.
  */
 import { paintHub, portholesOf } from '../regionArt/hubGround';
+import { getFurnaceFate } from '../../systems/furnace';
+import { hubLightsFor } from './hubFurnaceLight';
 import { clearRoomChannels, getRoomChannel, paintRoom } from '../regionArt/yardBake';
 import { getCityHubState, type CityHubState } from '../../core/hub/cityHubState';
 import type { World } from '../../core/World';
@@ -55,8 +57,10 @@ export function collectHubDynamicLightsPooled(hub: CityHubState, pulseClock: num
     const s = pool.slots[count++];
     s.x = x; s.y = y; s.radius = radius; s.color = color; s.alpha = alpha; s.priority = priority; s.category = category;
   };
-  for (let i = 0; i < hub.lights.length; i++) {
-    const l = hub.lights[i];
+  const lights = hubLightsFor(hub, getFurnaceFate());
+  for (let i = 0; i < lights.length; i++) {
+    const l = lights[i];
+    if (l.intensity <= 0) continue;
     const flick = 1 + Math.sin(pulseClock * 5.2 + i * 1.9) * 0.05;
     push(l.x, l.y, l.radius * 1.15 * flick, i === 0 ? act.accentColor : l.color, Math.min(0.32, l.intensity * 0.55), 55 - i, i === 0 ? 'portal' : 'station');
   }

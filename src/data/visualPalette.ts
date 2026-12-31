@@ -380,6 +380,8 @@ export const PROP_GLOW_HEX = {
   shut: '#ff5a4a',
   rune: '#7cc8f2',
   rift: '#c79bff',
+  /** Heat without fire: the lamps of Amarra when brine feeds them. */
+  brine: '#cfe6dc',
 } as const;
 
 /** Materials of the connected maps (`src/renderer/regionArt/`), before any lamp reaches them. */

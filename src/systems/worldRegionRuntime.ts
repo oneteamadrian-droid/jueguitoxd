@@ -58,9 +58,10 @@ import {
 import { BASTION_REGION_ID } from './frontStateSystem';
 import { inferSectorGateEdge, type CardinalEdge } from './atmosphereAndCamera';
 import { activateRegionLayout } from './regionVariation';
-import { hasRegionMark } from '../core/worldRegion/regionMarks';
+import { hasRegionMark, openDoorMark } from '../core/worldRegion/regionMarks';
 import { isBrineRunning, tickBrineFlight } from './brineFlight';
 import { tickDescent } from './descent';
+import { tickFurnace } from './furnace';
 import { tickFollower } from './follower';
 import { tickRadioVoices } from './radioVoices';
 import { dressClimaxRoom, escapeFlight, findEntryGate, isClimaxPending, isFlightOn, tickRoomClimax } from './roomClimax';
@@ -106,7 +107,7 @@ export function getActiveWorldRegion(world: World): ActiveWorldRegionContext | n
 }
 
 export function isRegionGateUnlocked(state: WorldRegionRuntimeState, lockKey?: string): boolean {
-  return !lockKey || state.unlockedShortcuts.includes(lockKey) || hasRegionMark(state, `abre:${lockKey}`);
+  return !lockKey || state.unlockedShortcuts.includes(lockKey) || hasRegionMark(state, openDoorMark(lockKey));
 }
 
 function resolveSpawnPoint(sector: WorldSectorIR, spawnId?: string): { spawnId: string; x: number; y: number } {
@@ -319,6 +320,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   tickRadioVoices(world, dt);
   tickBrineFlight(world, sector, state, dt);
   tickDescent(world, region, sector, state, dt);
+  tickFurnace(world, dt);
   holdCentinelaThreshold(world, state);
   let encounterTriggeredZoneId: string | null = null;
   let encounterClearedZoneId: string | null = null;

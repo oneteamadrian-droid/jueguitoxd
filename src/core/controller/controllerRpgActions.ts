@@ -1,3 +1,4 @@
+import { getForgeCostMult } from '../../systems/furnace';
 import type { RpgClassId } from '../../data/classes';
 import type { EquipmentRarity, EquipmentSlot } from '../../data/equipment';
 import type { RpgAbilityModId, RpgAttributeId } from '../../data/rpgCore';
@@ -212,7 +213,7 @@ export function upgradeRpgGearAction(
   uid: string,
 ): { ok: boolean; reason?: string } {
   const discount = resolveHubBlacksmithDiscount(ctrl);
-  const res = upgradeGearItem(ctrl.world.rpgProfile, uid, discount);
+  const res = upgradeGearItem(ctrl.world.rpgProfile, uid, discount, getForgeCostMult());
   if (!res.ok) return { ok: false, reason: res.reason };
   ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
   syncUpdatedEquipmentToPlayers(ctrl);
