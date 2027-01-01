@@ -71,6 +71,9 @@ export function bindRunSaveEvents(ctrl: GameController, state: ControllerState):
   ctrl.bus.on('squadAllyWound', ({ cue }) => {
     if (cue !== 'wounded') keepSquadAllyInCheckpoint(ctrl, state);
   });
+  ctrl.bus.on('companionWound', ({ cue }) => {
+    if (cue !== 'wounded') keepSquadAllyInCheckpoint(ctrl, state);
+  });
 }
 
 /**
@@ -80,7 +83,8 @@ export function bindRunSaveEvents(ctrl: GameController, state: ControllerState):
 function keepSquadAllyInCheckpoint(ctrl: GameController, state: ControllerState): void {
   const checkpoint = state.roomEntryCheckpoint;
   if (!checkpoint || !isRunSaveEligible(ctrl.world)) return;
-  state.roomEntryCheckpoint = { ...checkpoint, squadAlly: structuredClone(ctrl.world.runtime.squadAlly) };
+  const { squadAlly, companions } = structuredClone({ squadAlly: ctrl.world.runtime.squadAlly, companions: ctrl.world.runtime.companions });
+  state.roomEntryCheckpoint = { ...checkpoint, squadAlly, world: { ...checkpoint.world, runtime: { ...checkpoint.world.runtime, companions } } };
   saveRunSuspendSave(state.roomEntryCheckpoint);
 }
 

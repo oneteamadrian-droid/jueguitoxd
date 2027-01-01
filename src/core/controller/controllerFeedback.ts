@@ -82,6 +82,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
   });
 
   ctrl.bus.on('reyesShot', ({ x }) => ctrl.audio.atWorldX(x, () => ctrl.audio.playFlickShot()));
+  ctrl.bus.on('companionShot', ({ id, x }) => ctrl.audio.atWorldX(x, () => (id === 'nadir' ? ctrl.audio.playSniperShot() : ctrl.audio.playFlickShot())));
   ctrl.bus.on('truceShot', ({ x }) => ctrl.audio.atWorldX(x, () => ctrl.audio.playFlickShot()));
   ctrl.bus.on('reyesFell', ({ x }) => ctrl.audio.atWorldX(x, () => ctrl.audio.playSniperShot()));
 

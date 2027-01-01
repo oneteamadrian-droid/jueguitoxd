@@ -6,10 +6,11 @@
  * - Obsidian ash / rift spores scale with Rift Pressure (0-5) & clear for 3.5s on T3 interrupt / purification.
  * - Frame-budget guard: >20ms for 2s auto-degrades in strict order; <=20ms for 5s restores step-by-step.
  */
+import { RAIN_ROOFS } from '../data/corrosiveRain';
 import { DESCENT_ROOM_IDS } from '../data/descent';
 import type { World } from '../core/World';
 
-export type WeatherKind = 'none' | 'humid_drizzle' | 'foundry_embers' | 'obsidian_ash' | 'bastion_dust' | 'voltaic_storm';
+export type WeatherKind = 'none' | 'humid_drizzle' | 'foundry_embers' | 'obsidian_ash' | 'bastion_dust' | 'voltaic_storm' | 'corrosive_rain';
 export type SubBiomeGradingId = 'bastion' | 'foundry' | 'crown' | 'voltaic';
 export type DegradeStepId = 'weather_particles' | 'color_grading_crossfade' | 'light_aware_shadows' | 'heat_shimmer';
 
@@ -108,6 +109,8 @@ export function resolveWeatherAndGrading(
   biomeId?: string | null,
   isCorrupted = false,
 ): { weatherKind: WeatherKind; gradingId: SubBiomeGradingId } {
+  // It hurts, so it is drawn by its own layer and no budget takes it away (`corrosiveRainLayer.ts`).
+  if (sectorId && RAIN_ROOFS[sectorId]) return { weatherKind: 'corrosive_rain', gradingId: 'bastion' };
   let gradingId: SubBiomeGradingId = 'bastion';
   const isVoltaic =
     subBiomeId === 'capacitor_galleries' ||
@@ -208,7 +211,7 @@ export function stepWeatherParticlePool(
 ): void {
   const cap = getWeatherParticleCap(opts.isMobile, opts.lowQuality, atmo.budgetGuard.degradeTier);
   const clarityMult = atmo.weatherKind === 'obsidian_ash' && atmo.corruptionClarityTimer > 0 ? 0.16 : 1;
-  const targetCount = atmo.weatherKind === 'none' ? 0 : Math.floor(cap * clarityMult);
+  const targetCount = atmo.weatherKind === 'none' || atmo.weatherKind === 'corrosive_rain' ? 0 : Math.floor(cap * clarityMult);
   const pool = atmo.weatherPool;
   const local = world.getLocalPlayer();
   const pullToWeapon = atmo.weatherKind === 'foundry_embers' && Boolean(opts.thermalPullActive) && !atmo.reduceMotion;

@@ -15,6 +15,7 @@
 import { getActiveCampaignRoute, type CampaignRouteId } from '../core/narrative/campaignRoutes';
 import type { NarrativeMemory } from '../core/narrative/narrativeMemory';
 import { hasStoryFact } from '../core/narrative/storyFacts';
+import { RAIN_RULES } from '../data/corrosiveRain';
 
 export type DepositoLineStrength = 'reinforced' | 'holding' | 'thin';
 export type DepositoTrenchRhythm = 'single_breath' | 'fractured_flank' | 'armed_standoff' | 'pacto_alone';
@@ -171,7 +172,7 @@ function resolveVigilia(memory: Pick<NarrativeMemory, 'facts'>): DepositoVigilia
 function resolveLealFilters(memory: Pick<NarrativeMemory, 'facts'>): DepositoLealFilterState {
   const active = hasFact(memory, 'act4.leal.spared');
   return {
-    active, corrosiveRainMitigation: active ? 0.5 : 0,
+    active, corrosiveRainMitigation: active ? 1 - RAIN_RULES.filterMult : 0,
     note: active
       ? 'Los filtros del Mariscal Goran Leal sostienen la respiración de la línea bajo la lluvia corrosiva.'
       : 'Sin filtros de Goran Leal: la lluvia ácida castiga sin tregua el perímetro del depósito.',

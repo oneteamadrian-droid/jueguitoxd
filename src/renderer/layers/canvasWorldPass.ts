@@ -137,6 +137,7 @@ import {
   type VoltaicTerrainVisualState,
 } from './voltaicTerrainLayer';
 import { drawRoomWords } from './roomWordsLayer';
+import { drawCorrosiveRain, drawRainFloor } from './corrosiveRainLayer';
 import { drawStoryMarkers } from './storyMarkerLayer';
 
 export interface CanvasWorldPassMutableState {
@@ -242,6 +243,7 @@ export function renderGameplayWorldPass(
     state.factionWorldVisualState = buildFactionWorldVisualState(world);
     state.subBiomeAmbienceState = stepSubBiomeAmbience(state.subBiomeTracker, world, realDt);
     drawWorldRegionSector(ctx, world, palette, state.pulseClock);
+    drawRainFloor(ctx, world, camera.getVisibleWorldBounds(state.viewportWidth, state.viewportHeight), state.pulseClock);
     drawStoryMarkers(ctx, world, state.pulseClock);
     drawSubBiomeAmbientWash(ctx, state.subBiomeAmbienceState, world.room.width, world.room.height, state.pulseClock);
     drawFactionWorldOverlays(ctx, state.factionWorldVisualState, false, state.pulseClock, world.room.width, world.room.height);
@@ -312,6 +314,9 @@ export function renderGameplayWorldPass(
   drawGroundedContactShadows(ctx, world, lightsSnap, atmo, alpha);
   drawDirectionalCastShadows(ctx, world, lightsSnap, atmo, alpha, state.lowQualityLighting);
   drawSystemicWeatherLayer(ctx, atmo, world, state.pulseClock);
+  drawCorrosiveRain(ctx, world, viewBounds, state.pulseClock, {
+    reduceMotion: atmo.reduceMotion, isLight: isMobileViewport || state.lowQualityLighting || atmo.budgetGuard.degradeTier > 0,
+  });
   drawDeployableNetworkTethers(ctx, world, state.activeDeployableLinks, alpha, state.pulseClock);
   drawShockwaves(ctx, world);
   drawPeakMomentWorldVfx(ctx, world, alpha, state.pulseClock);

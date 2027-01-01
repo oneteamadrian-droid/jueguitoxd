@@ -2,7 +2,7 @@
 
 ## Retomar aquí
 
-- **Estado en `main` (`f608b94`, PR #182):** Actos 1 a 5 conectados, 3 interludios (Los Diques, Puerto Cal, Pozo Once), entregas de terror militar A–G, entregas 12a–12c (Tres/armas/oficios, jefes rompibles/heridas/remate, salas de ruta/máquinas/vida pequeña), Radio de Tres (#180), mapa `[M]` + Juez Voltaico (#181) y El Descenso + horno del Acto 2 (#182). Protocolo co-op vigente: `1.12`.
+- **Estado en `main` (`f608b94`, PR #182):** Actos 1 a 5 conectados, 3 interludios (Los Diques, Puerto Cal, Pozo Once), entregas de terror militar A–G, entregas 12a–12c (Tres/armas/oficios, jefes rompibles/heridas/remate, salas de ruta/máquinas/vida pequeña), Radio de Tres (#180), mapa `[M]` + Juez Voltaico (#181) y El Descenso + horno del Acto 2 (#182). Protocolo co-op vigente: `1.13`.
 - **Frente activo (Plan de higienización y arquitectura en 5 fases):**
   1. **Fase 1 (PR #183, fusionado en `main`):** gobernanza agnóstica + disciplina de cuota (`AGENTS.md`, `SKILL.md`), reforma de `check-guards.mjs` (`500 L` aviso / `750 L` techo / `1000 L` en `src/data/`), retiro de `feature-manifest.json`, tests de invariantes, archivo de contratos históricos (`docs/archive/`) y limpieza segura de Git.
   2. **Fase 2 (PR #184, fusionado en `main`):** `src/core/controller/` consolidado de `28 → 17` módulos cohesivos y `src/core/world/` de `24 → 22` (`-13` microarchivos/puentes artificiales, `1069/1069` tests en verde).
@@ -14,6 +14,7 @@
   1. **Todo lo que se toca (#187):** cada acción lleva a quien la hace (`asPlayer` / `forSquad`), [E] es una sola lista y la historia la decide Tres.
   2. **Progreso, dificultad y reconexión:** lo que gana cada uno va a su partida (`core/rpg/earnings.ts`), cada uno pelea con sus números (`profileOf`), la mitad más de gente para dos (`crowdFor`), los avisos de ataque suenan también al invitado (`HOW_A_GUEST_HEARS`) y quien se corta tiene 45 s sin que nadie le espere ni le hiera (`awayPlayers`).
   - Falta jugarlo en dos equipos reales: red, mando y táctil del invitado, y si se siente igual de duro. Por internet necesita un servidor encendido: lo decide el dueño.
+- **Compañeros y lluvia** ([contrato](archive/ENTREGA_COMPANEROS.md), protocolo `1.13`): Nadir, Anhel y Goran Leal pelean en los Actos 2 a 4 (`systems/companions.ts`) y la lluvia del Acto 4 quema al raso (`systems/corrosiveRain.ts`). Cada uno cuesta lo que da y una prueba compara las mismas salas con y sin ellos. Falta jugarlo: sonido de la lluvia, mando, táctil, gráfica del dueño y dos equipos reales.
 - **Siguiente en contenido del juego (`docs/ROADMAP.md`):** 12d (cinco finales y epílogo), 12e (Amarra, menú, interfaz, sonido y rendimiento) y 13 (pulido).
 - **Pendiente de playtest del dueño:** sensaciones y balance real de las entregas A–G, 12a–12c, Radio de Tres, El Descenso, cooperativo en dos equipos y medición p95 de `?renderer=gpu` en Radeon 780M.
 - **Reglas y flujo:** [AGENTS.md](../AGENTS.md).
@@ -35,6 +36,7 @@
 | Fix | Mapa `[M]` del acto actual y Juez Voltaico | Done | #181 | Mapa conectado por acto y escudo del Juez drenado al perder plato |
 | Descenso | El Descenso y consecuencias del horno del Acto 2 | Done | #182 | Pozo de 4 pisos + fogón, precio del horno en armas/muertos/Amarra, protocolo `1.10` (`docs/archive/ENTREGA_DESCENSO.md`) |
 | Cooperativo | El segundo jugador juega de verdad | Done | #187 y siguiente | Amarra, actos, interludios y salas para los dos, progreso propio, dificultad para dos, reconexión de 45 s, protocolo `1.12` (`docs/archive/ENTREGA_COOPERATIVO.md`) |
+| Compañeros | Compañeros en combate y lluvia corrosiva | Done | #189 | Nadir, Anhel y Leal con su precio, techos y lluvia en el Acto 4, protocolo `1.13` (`docs/archive/ENTREGA_COMPANEROS.md`) |
 
 ## Notas técnicas vigentes
 

@@ -4,11 +4,13 @@
  */
 import type { World } from '../../core/World';
 import { drawDoorNames, drawRegionNames } from './regionObjectsLayer';
+import { drawLanternReading } from './companionLayer';
 import { drawStoryLabels } from './storyMarkerLayer';
 
 export function drawRoomWords(ctx: CanvasRenderingContext2D, world: World): void {
   if (!world.runtime.worldRegion || world.runtime.cityHub) return;
   drawDoorNames(ctx, world);
   drawRegionNames(ctx, world);
+  drawLanternReading(ctx, world);
   drawStoryLabels(ctx, world);
 }

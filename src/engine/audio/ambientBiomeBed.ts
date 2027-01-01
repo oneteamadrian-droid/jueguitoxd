@@ -16,7 +16,12 @@ export interface AmbientBiomeStateInput {
   readonly weatherKind: WeatherKind;
   readonly weatherDensity: number; // 0..1 scaled by active weather particle count
   readonly riftPressure?: number; // 0..5
+  /** Under a roof the rain is heard on the sheet above and not on your helmet. */
+  readonly sheltered?: boolean;
 }
+
+const RAIN_OPEN_HZ = 5200;
+const RAIN_ROOF_HZ = 620;
 
 function deterministicNoiseSample(seed: number): number {
   let x = (seed * 0x9e3779b1) >>> 0;
@@ -71,6 +76,8 @@ export class AmbientBiomeBed {
   // Weather voices
   private drizzleGain: GainNode | null = null;
   private crackleGain: GainNode | null = null;
+  private rainGain: GainNode | null = null;
+  private rainFilter: BiquadFilterNode | null = null;
   private whisperGain: GainNode | null = null;
   private voltaicGain: GainNode | null = null;
 
@@ -147,6 +154,24 @@ export class AmbientBiomeBed {
       drizzleSrc.start();
       this.activeSources.push(drizzleSrc);
       this.drizzleGain = drizzleGain;
+
+      // 4b. The rain of Salinar: wide and close in the open, low and far under a roof
+      const rainSrc = ctx.createBufferSource();
+      rainSrc.buffer = noiseBuffer;
+      rainSrc.loop = true;
+      const rainFilter = ctx.createBiquadFilter();
+      rainFilter.type = 'lowpass';
+      rainFilter.frequency.value = RAIN_OPEN_HZ;
+      rainFilter.Q.value = 0.4;
+      const rainGain = ctx.createGain();
+      rainGain.gain.value = 0.0001;
+      rainSrc.connect(rainFilter);
+      rainFilter.connect(rainGain);
+      rainGain.connect(bedMaster);
+      rainSrc.start();
+      this.activeSources.push(rainSrc);
+      this.rainGain = rainGain;
+      this.rainFilter = rainFilter;
 
       // 5. Weather layer: foundry ember crackle (resonant high-Q narrow bandpass with AM)
       const crackleSrc = ctx.createBufferSource();
@@ -263,6 +288,9 @@ export class AmbientBiomeBed {
     this.crownGain?.gain.setTargetAtTime(input.gradingId === 'crown' ? 0.024 + pressure * 0.004 : 0.0001, now, 0.25);
 
     this.drizzleGain?.gain.setTargetAtTime(input.weatherKind === 'humid_drizzle' ? 0.045 * density : 0.0001, now, 0.2);
+    const isRaining = input.weatherKind === 'corrosive_rain';
+    this.rainGain?.gain.setTargetAtTime(isRaining ? (input.sheltered ? 0.05 : 0.062) : 0.0001, now, 0.12);
+    this.rainFilter?.frequency.setTargetAtTime(input.sheltered ? RAIN_ROOF_HZ : RAIN_OPEN_HZ, now, 0.09);
     this.crackleGain?.gain.setTargetAtTime(input.weatherKind === 'foundry_embers' ? 0.028 * density : 0.0001, now, 0.2);
     this.whisperGain?.gain.setTargetAtTime(input.weatherKind === 'obsidian_ash' ? (0.03 + pressure * 0.005) * density : 0.0001, now, 0.2);
     this.voltaicGain?.gain.setTargetAtTime(

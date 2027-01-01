@@ -3,6 +3,7 @@ import type { RoomMachineKind } from '../data/roomMachines';
 import type { RelicId, RelicRarity, RelicTag, TagSynergyId } from '../data/relics';
 import type { RpgAttributeId, RpgFactionId } from '../data/rpgCore';
 import type { CatalystId, RunFantasyId } from '../data/runFantasies';
+import type { CompanionEvents } from '../systems/companionTypes';
 import type { SquadAllyEvents, SquadAllyId } from '../systems/squadAllyTypes';
 import type { RewardSynergyCallout } from '../systems/synergyEvaluator';
 import type { DescentCueKind } from '../data/descent';
@@ -42,7 +43,7 @@ export interface UpgradeOption {
 }
 
 
-export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
+export interface GameEvents extends Record<string, unknown>, SquadAllyEvents, CompanionEvents {
   shotFired: { x: number; y: number; angle: number; weapon: WeaponId };
   meleeSwung: { x: number; y: number; angle: number; hits: number; deflected: number };
   abilityUsed: { x: number; y: number; converted: number };
