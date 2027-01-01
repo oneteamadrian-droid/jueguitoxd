@@ -10,6 +10,8 @@ import type { SquadAllyId } from '../../data/squadAllies';
 import type { FallenEchoSatchelCharge } from '../../systems/fallenEchoSystem';
 import type { NetSquadAllyWound, SquadAllyEntity, SquadAllyRunState } from '../../systems/squadAllyTypes';
 import type { NetPlayerSynergyState } from '../../systems/synergyEvaluator';
+import type { DecisionView } from '../../systems/decisionHudSnapshot';
+import type { PlayerMedkitState } from '../../systems/medkitSystem';
 import type { FloatingTextCategory } from '../floatingTextTypes';
 import type {
   RpgAbilityModId,
@@ -243,6 +245,9 @@ export interface NetPrivateState {
   bossWeaponOffer: WeaponId | null;
   pendingWeaponOffer: WeaponId | null;
   modalSecondsLeft: number;
+  /** Their windows, their forge and their cures: they live on the host (`systems/decisionHudSnapshot.ts`). */
+  decisions: DecisionView;
+  medkit: PlayerMedkitState;
 }
 
 export interface NetActiveAffixVisual {

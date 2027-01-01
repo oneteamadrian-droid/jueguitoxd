@@ -1,4 +1,5 @@
 import type { GameController } from '../GameController';
+import { getWindowOf } from '../../systems/decisionWindows';
 import { updateEnemyAISystem } from '../../systems/EnemyAISystem';
 import { resolveMidRunDraftContext } from '../../systems/combatDoorRewards';
 import { updateProgressionSystem } from '../../systems/ProgressionSystem';
@@ -210,7 +211,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
   } else if (
     !ctrl.world.pendingRelicDraft &&
     ctrl.fsm.is('playing') &&
-    !ctrl.world.runtime.decisions?.activeModal &&
+    !getWindowOf(ctrl.world, ctrl.world.localSlot) &&
     shouldOpenSquadBreachDecision(ctrl.world)
   ) {
     openDecisionSquadBreach(ctrl, state);

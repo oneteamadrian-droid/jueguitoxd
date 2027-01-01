@@ -74,6 +74,7 @@ import {
   snapCameraToLocal,
   type ControllerState,
 } from './controllerState';
+import { refuseGuest } from './guestActions';
 
 // ===============================================================================================
 // Connected Act 1–5 Campaign Entry & Expedition Launch Dispatch

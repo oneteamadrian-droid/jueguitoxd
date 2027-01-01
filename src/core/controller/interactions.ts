@@ -181,6 +181,9 @@ export function interactAs(ctrl: GameController, state: ControllerState, slot: n
   const actor = world.getPlayerBySlot(slot);
   if (!actor || actor.hp <= 0 || !ctrl.fsm.is('playing') || isWaveringEchoInReach(world, actor) || isStoryInteractInReach(world, actor)) return false;
   const used = asPlayer(ctrl, state, slot, () => ROOM_THINGS.some((thing) => thing.use(ctrl, state, actor)));
-  if (used) emitHudNow(ctrl, state);
+  if (used) {
+    state.remoteInputs.get(slot)?.spendInteract();
+    emitHudNow(ctrl, state);
+  }
   return used;
 }

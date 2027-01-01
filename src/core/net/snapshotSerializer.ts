@@ -2,6 +2,8 @@ import { getCurrentStageNode } from '../expedition/stageRoomPersistence';
 import { buildNetHubSnapshot } from '../hub/cityHubState';
 import { buildNetWorldRegionSnapshot } from '../worldRegion/worldRegionNetSync';
 import { buildNetTacticalProps } from '../world/tacticalRoomProps';
+import { buildDecisionView } from '../../systems/decisionHudSnapshot';
+import { getPlayerMedkitState } from '../../systems/medkitSystem';
 import { serializeNetPlayerSynergy } from '../../systems/synergyEvaluator';
 import { buildCoopBossNetPayload } from '../../engine/net/coopBossCodec';
 import {
@@ -468,5 +470,7 @@ export function buildPrivateState(world: World, slot: number, modalSecondsLeft: 
     bossWeaponOffer: ownsModal ? world.bossWeaponOffer : null,
     pendingWeaponOffer: ownsModal ? world.pendingWeaponOffer : null,
     modalSecondsLeft,
+    decisions: world.withPlayer(p, () => buildDecisionView(world, p)),
+    medkit: { ...getPlayerMedkitState(world, p) },
   };
 }

@@ -48,7 +48,8 @@ La historia sigue siendo de una persona (`DECISIONES.md`): el anfitrión es Tres
 | Tablón de contratos, mesa del cartógrafo | Los lee: son los de esta campaña. Los firma Tres |
 | Muro de nombres, cuaderno de Reyes | Los lee tal como están en esta campaña. Corregir el informe es de Tres |
 | Enfermería, mesa de Brun, plaza, mesa de escucha | Sí, y le contestan a él. La cama siete espera a Tres |
-| Suministros, bendición de salida, alijo | Sí. El alijo se paga del oro común y se lo queda quien lo compra |
+| Suministros, bendición de salida | Sí |
+| Alijo de contrabando | No: se paga con lo que Tres tiene guardado en su partida |
 | Forja de campamento | Sí, con sus propios usos y sus reliquias. Cada uno en su ventana, a la vez |
 | Santuario, evento, pacto de riesgo | Se abren a los dos y se votan, como estaba pensado. Lo que da un evento se lo queda quien lo abrió |
 | Punto de viaje, volver a Amarra, seguir camino | Lo activa y lo propone. Lo ordena Tres |

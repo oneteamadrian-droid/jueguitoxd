@@ -8,6 +8,7 @@ export const LEAD_LINES = {
   map: 'El mapa lo firma Tres.',
   board: 'En el tablón firma Tres.',
   report: 'Ese informe lo corrige Tres, o nadie.',
+  stash: 'El alijo sale del bolsillo de Tres.',
   scene: 'Esperas. Es Tres quien está escuchando.',
   bed7: 'Mara te aparta con la mano. Está mirando a Tres.',
 } as const;

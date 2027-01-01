@@ -22,7 +22,7 @@ import {
   type WagerRewardPreview,
 } from '../data/decisionNodes';
 import type { ReactiveEventId } from '../data/reactiveEvents';
-import type { GuestDecisionView } from './decisionWindows';
+import type { DecisionView } from './decisionHudSnapshot';
 import type { IncursionProfileId } from '../data/incursionProfiles';
 import type { SquadAllyId } from '../data/squadAllies';
 import { RELIC_CATALOG, type RelicId } from '../data/relics';
@@ -128,7 +128,7 @@ export interface DecisionWorldState {
   /** A forge or a map, for whoever stands there (`decisionWindows.ts`). */
   ownWindows?: Partial<Record<number, ActiveDecisionModalState>>;
   /** Guest only: what the host says this screen shows. */
-  guestView?: GuestDecisionView;
+  guestView?: DecisionView;
   temporaryBuffs: DecisionTemporaryBuffs;
 }
 

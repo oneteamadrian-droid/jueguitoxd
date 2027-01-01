@@ -377,10 +377,12 @@ export function handleDirect(
   if (payload.kind !== 'private') return;
   const st = payload.state as NetPrivateState | undefined;
   if (!st || typeof st !== 'object' || !st.stats) return;
-  const hadModal = ctrl.world.upgradeChoices.length > 0 || Boolean(ctrl.world.pendingWeaponOffer);
+  const hasOpen = (): boolean =>
+    ctrl.world.upgradeChoices.length > 0 || Boolean(ctrl.world.pendingWeaponOffer) || Boolean(ctrl.world.runtime.decisions?.guestView?.shown.activeModal);
+  const hadModal = hasOpen();
   applyPrivateState(ctrl.world, st, state.mirror);
   state.session.modalSecondsLeft = st.modalSecondsLeft;
-  const hasModal = ctrl.world.upgradeChoices.length > 0 || Boolean(ctrl.world.pendingWeaponOffer);
+  const hasModal = hasOpen();
   if (hadModal !== hasModal || hasModal) {
     emitHudNow(ctrl, state);
   }

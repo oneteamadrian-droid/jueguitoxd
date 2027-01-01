@@ -2,7 +2,6 @@
  * Whose window it is. The ones of the group (altar, event, pact) open for everybody and are voted; a forge or a map
  * opens only for whoever stands there, and two people can have theirs open at the same time.
  */
-import type { HudDecisionSnapshot } from '../core/hudTypes';
 import type { World } from '../core/World';
 import { createCoopDecisionVote, ensureDecisionWorldState, type ActiveDecisionModalState } from './decisionNodeRuntime';
 
@@ -18,12 +17,6 @@ export const WINDOW_BELONGS_TO: Readonly<Record<DecisionWindowKind, 'one' | 'squ
   reactive_event: 'squad',
   squad_breach: 'lead',
 };
-
-/** What a guest's screen needs of a window that lives on the host (`NetPrivateState.decisions`). */
-export type GuestDecisionView = Pick<
-  HudDecisionSnapshot,
-  'activeModal' | 'activePacts' | 'activeRiskPact' | 'activeWager' | 'forgeUsesRemaining' | 'pendingMeltDraft' | 'spareRelicIds' | 'activeModulatorLabel'
-> & Pick<NonNullable<HudDecisionSnapshot['worldBackbone']>, 'forgeFreeRerollAvailable' | 'shrineFreePactAvailable' | 'fastTravelDestinations'>;
 
 export function openWindow(world: World, slot: number, modal: ActiveDecisionModalState): void {
   const ds = ensureDecisionWorldState(world);

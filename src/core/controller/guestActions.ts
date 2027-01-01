@@ -30,7 +30,6 @@ export const GUEST_RULES: Readonly<Record<DecisionActionPayload['kind'], GuestRu
   forge_pick_melted: 'ask',
   forge_free_reroll: 'ask',
   claim_departure_blessing: 'ask',
-  buy_smuggled_stash: 'ask',
   equip_mastered_weapon: 'ask',
   fast_travel: 'ask',
   tactical_ping: 'own',
@@ -47,6 +46,7 @@ export const GUEST_RULES: Readonly<Record<DecisionActionPayload['kind'], GuestRu
   select_risk_pact: 'door',
   resolve_event: 'door',
   resolve_squad_breach: 'answer',
+  buy_smuggled_stash: 'stash',
   skip_scene: 'scene',
   set_hub_attunement: 'map',
   crucible_toggle_mutator: 'map',
@@ -116,7 +116,7 @@ const NEEDS_WINDOW: Partial<Record<DecisionActionPayload['kind'], string>> = {
   forge_templar: 'camp_forge', forge_modulator: 'camp_forge', forge_melt: 'camp_forge', forge_pick_melted: 'camp_forge',
   forge_free_reroll: 'camp_forge', fast_travel: 'waypoint',
 };
-const ONLY_IN_AMARRA: ReadonlySet<DecisionActionPayload['kind']> = new Set<DecisionActionPayload['kind']>(['claim_departure_blessing', 'buy_smuggled_stash', 'equip_mastered_weapon']);
+const ONLY_IN_AMARRA: ReadonlySet<DecisionActionPayload['kind']> = new Set<DecisionActionPayload['kind']>(['claim_departure_blessing', 'equip_mastered_weapon']);
 
 /** On the host: the guest hears that it is for Tres, and Tres hears what the guest asks for. */
 export function askLead(ctrl: GameController, state: ControllerState, request: string, matter: LeadMatter = 'road'): void {
