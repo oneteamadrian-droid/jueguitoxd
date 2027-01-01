@@ -36,7 +36,7 @@
 | Fix | Mapa `[M]` del acto actual y Juez Voltaico | Done | #181 | Mapa conectado por acto y escudo del Juez drenado al perder plato |
 | Descenso | El Descenso y consecuencias del horno del Acto 2 | Done | #182 | Pozo de 4 pisos + fogón, precio del horno en armas/muertos/Amarra, protocolo `1.10` (`docs/archive/ENTREGA_DESCENSO.md`) |
 | Cooperativo | El segundo jugador juega de verdad | Done | #187 y siguiente | Amarra, actos, interludios y salas para los dos, progreso propio, dificultad para dos, reconexión de 45 s, protocolo `1.12` (`docs/archive/ENTREGA_COOPERATIVO.md`) |
-| Compañeros | Compañeros en combate y lluvia corrosiva | Done | este PR | Nadir, Anhel y Leal con su precio, techos y lluvia en el Acto 4, protocolo `1.13` (`docs/archive/ENTREGA_COMPANEROS.md`) |
+| Compañeros | Compañeros en combate y lluvia corrosiva | Done | #189 | Nadir, Anhel y Leal con su precio, techos y lluvia en el Acto 4, protocolo `1.13` (`docs/archive/ENTREGA_COMPANEROS.md`) |
 
 ## Notas técnicas vigentes
 

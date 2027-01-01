@@ -63,6 +63,7 @@ test('Two people under the rain of Act 4, with Nadir and Anhel: both see them, b
 
     const seen = guestCompanions(rig)!;
     assert.deepEqual(seen.map((c) => [c.id, c.lit]), [['nadir', false], ['anhel', true]]);
+    assert.equal(rig.guest((m) => m.ctrl.world.seed), world.seed, 'so the lantern reads the same names on both machines');
     for (const c of seen) {
       const real = getCompanion(world, c.id)!;
       assert.ok(Math.hypot(real.x - c.x, real.y - c.y) < 40, `${c.id} is where the host has them`);
