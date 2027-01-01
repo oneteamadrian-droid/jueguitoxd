@@ -89,8 +89,12 @@ function decoyOf({ body, wound }: AllyInReach): PlayerEntity {
   return decoy;
 }
 
+/** Whoever is on a tower is closer to everybody than they are. */
+const TOWER_PULL = 2;
+
 /** How much farther than the nearest player an ally may be and still be who this enemy goes for. */
 function pullOf({ body }: AllyInReach, enemy: EnemyEntity, toAlly: number): number {
+  if (!isLineSoldier(body) && 'up' in body && body.up) return TOWER_PULL;
   const isLight = !isLineSoldier(body) && body.id === 'anhel' && body.lit && enemy.faction === 'levantado' && toAlly <= ANHEL_RULES.lurePx;
   return isLight ? ANHEL_RULES.lureRatio : RULES.targetDistanceRatio;
 }

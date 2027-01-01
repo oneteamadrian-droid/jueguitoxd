@@ -61,6 +61,14 @@ export function queueStoryLines(world: World, lines: readonly StoryLine[]): void
   }
 }
 
+/** An order in the middle of a fight does not wait for what was left to say. */
+export function interruptStoryLines(world: World, lines: readonly StoryLine[]): void {
+  const st = stateOf(world);
+  st.queue = [];
+  st.remainingSec = 0;
+  queueStoryLines(world, lines);
+}
+
 export function isStoryTalking(world: World): boolean {
   const st = states.get(world);
   return Boolean(st && (st.current || st.queue.length > 0));

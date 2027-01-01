@@ -1,5 +1,5 @@
 /**
- * The line: whoever stands at your side without walking with you (`docs/design/ENTREGA_DEPOSITO.md`). Soldiers of the
+ * The line: whoever stands at your side without walking with you (`docs/archive/ENTREGA_DEPOSITO.md`). Soldiers of the
  * Tide, of the Pact and of the Vigil in the queue of the furnace, under the fallen roof of Act 3 and in the Deposito.
  * Pure static data: the rules run in `systems/lineSoldiers.ts`.
  */
@@ -57,7 +57,7 @@ export const LINE_RULES = {
 } as const;
 
 /** What stands or lies on the floor with them. */
-export const LINE_PROP_KINDS = ['fire_mouth', 'body', 'rubble', 'place'] as const;
+export const LINE_PROP_KINDS = ['fire_mouth', 'body', 'rubble', 'place', 'tower', 'crate'] as const;
 export type LinePropKind = (typeof LINE_PROP_KINDS)[number];
 /** Whose cloth a body wears. */
 export type LineCloth = 'sahri' | 'pact';

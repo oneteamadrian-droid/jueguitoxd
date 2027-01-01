@@ -7,6 +7,8 @@ import {
   triggerEchoRadioExplanation, triggerKaelThirdPostEntry, triggerKm9Confession,
 } from '../act4StorySystem';
 import { COMPANION_IDS, COMPANION_MARKS, COMPANIONS, type CompanionId } from '../../data/companions';
+import { DEPOSITO_LINES, DEPOSITO_POSTS, DEPOSITO_ROOM, DEPOSITO_TOWER } from '../../data/deposito';
+import { answerYhara, askForTheTower, canAskForTheTower, isYharaAsking } from '../depositoBattle';
 import { callCompanion, canPayCompanion, getCompanion, isCompanionWaiting, isFieldFull } from '../companions';
 import type { ActStoryScript, StoryAnchor, StoryBeat, StoryChoice } from './storyBeatTypes';
 import type { StoryLine } from './storyLinePlayer';
@@ -158,6 +160,19 @@ export const ACT4_STORY_SCRIPT: ActStoryScript = {
       choices: [watch('relieved'), watch('enlisted'), watch('deceived')],
     },
     ...CENIZAS_REFUGE_IDS.flatMap((refuge) => COMPANION_IDS.map((id, i) => waitingFor(id, refuge, { fx: 0.3 + i * 0.2, fy: 0.62 }))),
+    {
+      id: 'deposito_weapon', sectorId: DEPOSITO_ROOM, at: { exact: (s) => ({ x: DEPOSITO_POSTS.yhara.at[0] * s.tileSize, y: DEPOSITO_POSTS.yhara.at[1] * s.tileSize }) },
+      done: ({ world }) => !isYharaAsking(world),
+      choices: [
+        { id: 'give', label: DEPOSITO_LINES.give, run: (world) => answerYhara(world, true) },
+        { id: 'keep', label: DEPOSITO_LINES.keep, run: (world) => answerYhara(world, false) },
+      ],
+    },
+    {
+      id: 'deposito_tower', sectorId: DEPOSITO_ROOM, at: { exact: (s) => ({ x: DEPOSITO_TOWER[0] * s.tileSize, y: DEPOSITO_TOWER[1] * s.tileSize }), flat: true },
+      done: ({ world }) => !canAskForTheTower(world),
+      choices: [{ id: 'ask', label: DEPOSITO_LINES.towerAsk, run: askForTheTower }],
+    },
     returnHomeBeat('cenizas_l6_deposito', 'cz_l6_ada_rivas'),
   ],
 };

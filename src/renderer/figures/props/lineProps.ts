@@ -1,6 +1,6 @@
 /** What lies on the floor with the line (`data/lineSoldiers.ts`): the litter somebody carries a body on and the roof that falls on Tres. Feet at y = 0. */
 import { FIGURE_HEX, PROP_HEX } from '../../../data/visualPalette';
-import { CANVAS_DARK, INK, IRON, STONE, STONE_DARK, WOOD_DARK, lighter, prop } from './propKit';
+import { CANVAS_DARK, HOLE, INK, IRON, IRON_DARK, RUST, STONE, STONE_DARK, WOOD, WOOD_DARK, crate, lighter, prop, sandbags, slab } from './propKit';
 
 /** Two poles and a tarp, seen from above at three quarters. The body goes on top. */
 export const LITTER_BED = prop<null>('line_litter', 22, [], (pen) => {
@@ -28,3 +28,34 @@ export const ROOF_SLAB = prop<SlabLook>('line_roof', 40, [], (pen, _m, { up }) =
     for (const [x, y, dx, dy] of [[82, -12, 15, -5], [83, -7, 12, 4], [6, -16, -12, -8]] as const) pen.wire(IRON.mid, 2, [x, y, x + dx * 0.6, y + dy * 0.4, x + dx, y + dy]);
   });
 }, { width: 160, height: 110, originX: 76, originY: 78 });
+
+/** How high the floor of the tower is over its feet. */
+export const TOWER_FLOOR_PX = 104;
+
+/** The tower of the yard: four legs of iron, a ladder and a floor with no roof. The one who goes up is drawn on top. */
+export const WATCH_TOWER = prop<null>('line_tower', 150, [], (pen) => {
+  pen.dot(FIGURE_HEX.ink, 0, 4, 46, 15, 0.5);
+  const floor = -TOWER_FLOOR_PX + 10;
+  for (const [foot, top] of [[-30, -22], [30, 22]] as const) pen.limb(IRON_DARK, [foot, -10, top, floor - 6], 5.5, 4.5);
+  for (const [y, w] of [[-34, 25], [-64, 23]] as const) {
+    pen.wire(PROP_HEX.iron, 2.2, [-w, y, w, y - 26]);
+    pen.wire(PROP_HEX.iron, 2.2, [w, y, -w, y - 26]);
+  }
+  slab(pen, WOOD_DARK, -34, floor, 68, 8, 1);
+  pen.shape(WOOD, [-36, floor - 8, 36, floor - 8, 30, floor - 24, -30, floor - 24], { round: 1 });
+  for (const x of [-18, 0, 18]) pen.line(INK, 1.1, [x * 1.1, floor - 9, x * 0.94, floor - 23], 0.6);
+  for (const [foot, top] of [[-36, -32], [36, 32]] as const) pen.limb(IRON, [foot, 4, top, floor - 2], 6.5, 5.4);
+  // The ladder is worn in the middle of every rung.
+  for (const x of [-9, 9]) pen.wire(PROP_HEX.iron, 2.6, [x, 6, x * 0.9, floor + 2]);
+  for (let y = -4; y > floor + 6; y -= 13) pen.line(PROP_HEX.straw, 2, [-9, y, 9, y], 0.85);
+  pen.rivets(FIGURE_HEX.noiseBone, [-34, floor - 4, 34, floor - 4], 1.5);
+  sandbags(pen, -44, 8, 2);
+  slab(pen, RUST, 22, 8, 22, 7, 1);
+}, { width: 130, height: 190, originX: 65, originY: 158 });
+
+/** Where somebody who cannot stand sits to count. */
+export const COUNTING_BOX = prop<null>('line_box', 24, [], (pen) => {
+  pen.dot(FIGURE_HEX.ink, 0, 3, 24, 9, 0.45);
+  crate(pen, -19, 4, 38, 14, 9);
+  pen.shape(HOLE, [-4, -7, 4, -7, 4, -3, -4, -3], { round: 1 });
+}, { width: 70, height: 50, originX: 35, originY: 32 });

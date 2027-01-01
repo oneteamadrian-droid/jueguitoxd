@@ -72,13 +72,6 @@ export interface DepositoNadirTowerState {
   readonly note: string;
 }
 
-export interface DepositoCombatModifiers {
-  readonly corrosiveRainMitigation: number;
-  readonly flankBreachExtraWaves: number;
-  readonly sharedTrenchCohesionBonus: boolean;
-  readonly weaponSurrenderPenaltyActive: boolean;
-}
-
 export interface DepositoAlliesResolution {
   readonly routeId: CampaignRouteId;
   readonly pacto: DepositoPactLineState;
@@ -87,7 +80,6 @@ export interface DepositoAlliesResolution {
   readonly lealFilters: DepositoLealFilterState;
   readonly nadirTower: DepositoNadirTowerState;
   readonly arrivedAllies: readonly string[];
-  readonly combatModifiers: DepositoCombatModifiers;
   readonly summary: string;
 }
 
@@ -250,13 +242,6 @@ export function resolveDepositoAllies(memory: DepositoMemorySlice, routeId?: Cam
   if (lealFilters.active) arrivedAllies.push('goran_leal');
   if (nadirTower.joined) arrivedAllies.push('nadir');
 
-  const combatModifiers: DepositoCombatModifiers = {
-    corrosiveRainMitigation: lealFilters.corrosiveRainMitigation,
-    flankBreachExtraWaves: marea.flankLost && !nadirTower.preventsFlankCollapse ? 1 : 0,
-    sharedTrenchCohesionBonus: marea.singleBreathingRhythm,
-    weaponSurrenderPenaltyActive: marea.weaponSurrenderRequired,
-  };
-
   const summary = marea.singleBreathingRhythm
     ? 'Pacto y Marea sostienen El Depósito en una misma trinchera y a un solo aliento.'
     : marea.flankLost && nadirTower.climbsTower
@@ -271,5 +256,5 @@ export function resolveDepositoAllies(memory: DepositoMemorySlice, routeId?: Cam
               ? 'La Marea está en El Depósito, pero son menos y cada cual respira por su cuenta.'
               : 'El Depósito resiste solo con la línea que trajiste hasta Salinar.';
 
-  return { routeId: resolvedRoute, pacto, marea, vigilia, lealFilters, nadirTower, arrivedAllies, combatModifiers, summary };
+  return { routeId: resolvedRoute, pacto, marea, vigilia, lealFilters, nadirTower, arrivedAllies, summary };
 }

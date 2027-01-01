@@ -278,7 +278,8 @@ export function buildRoomYSortQueue(
 
   getCompanions(world).forEach((c, i) => {
     queue.push({
-      footY: computeActorFootY(lerp(c.prevY, c.y, alpha), c.radius),
+      // On the tower she goes over it, and behind whoever walks past its feet.
+      footY: computeActorFootY(lerp(c.prevY, c.y, alpha), c.radius) + (c.up ? 14 : 0),
       subLayer: SORT_SUBLAYER.actor,
       stableId: 7005 + i,
       draw: (ctx) => drawCompanion(ctx, world, c, alpha, clock),

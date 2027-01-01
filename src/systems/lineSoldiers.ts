@@ -103,7 +103,7 @@ function nearestPatron(world: World, s: Vec2): typeof world.player {
 }
 
 /** One round, credited to the nearest player. One of every three hits, always the same ones for the same seed. */
-export function shootFromLine(world: World, s: LineSoldier, hitsOneOf: number = RULES.hitsOneOf): boolean {
+export function shootFromLine(world: World, s: LineSoldier, hitsOneOf: number = RULES.hitsOneOf, isHeard = true): boolean {
   const target = pickTarget(world, s, RULES.shotRangePx, (e) => Math.hypot(e.x - s.x, e.y - s.y));
   if (!target) return false;
   const angle = Math.atan2(target.y - s.y, target.x - s.x);
@@ -118,7 +118,7 @@ export function shootFromLine(world: World, s: LineSoldier, hitsOneOf: number = 
     timer: RULES.tracerSec,
   };
   if (hits) world.withPlayer(nearestPatron(world, s), () => world.damageEnemy(target, RULES.shotDamage, Math.cos(angle) * 40, Math.sin(angle) * 40, false));
-  world.bus.emit('truceShot', { x: s.x });
+  if (isHeard) world.bus.emit('truceShot', { x: s.x });
   return true;
 }
 

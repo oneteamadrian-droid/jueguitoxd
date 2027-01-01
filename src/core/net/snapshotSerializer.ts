@@ -435,7 +435,7 @@ function buildNetEncounterFields(
     ...(companions.length > 0
       ? {
           companions: companions.map((c) => ({
-            id: c.id, x: r1(c.x), y: r1(c.y), facing: r2(c.facing), lit: c.lit, names: c.names, wound: toNetWound(c.wound),
+            id: c.id, x: r1(c.x), y: r1(c.y), facing: r2(c.facing), lit: c.lit, names: c.names, up: c.up, wound: toNetWound(c.wound),
             ...(c.tracer ? { shot: { x: r1(c.tracer.toX), y: r1(c.tracer.toY) } } : {}),
           })),
         }

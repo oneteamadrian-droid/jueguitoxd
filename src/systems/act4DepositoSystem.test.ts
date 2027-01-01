@@ -48,8 +48,6 @@ test('resolveDepositoAllies: act1.truce.teru_shot yields Yhara+Marea shared tren
   assert.equal(res.marea.flankLost, false);
   assert.equal(res.marea.trenchRhythm, 'single_breath');
   assert.equal(res.marea.commsState, 'ithe_translates');
-  assert.equal(res.combatModifiers.sharedTrenchCohesionBonus, true);
-  assert.equal(res.combatModifiers.flankBreachExtraWaves, 0);
 
   // Goran Leal filters & Vigilia ceasefire
   assert.equal(res.lealFilters.active, true);
@@ -83,7 +81,6 @@ test('resolveDepositoAllies: act1.truce.watched causes misread order costing a f
   assert.equal(withoutNadir.marea.flankLost, true);
   assert.equal(withoutNadir.marea.trenchRhythm, 'fractured_flank');
   assert.equal(withoutNadir.marea.commsState, 'misread_order_flank_lost');
-  assert.equal(withoutNadir.combatModifiers.flankBreachExtraWaves, 1);
 
   const withNadir = resolveDepositoAllies({
     ...createDefaultNarrativeMemory(),
@@ -96,7 +93,6 @@ test('resolveDepositoAllies: act1.truce.watched causes misread order costing a f
   assert.equal(withNadir.nadirTower.climbsTower, true);
   assert.equal(withNadir.nadirTower.preventsFlankCollapse, true);
   assert.equal(withNadir.nadirTower.state, 'climbs_under_fire');
-  assert.equal(withNadir.combatModifiers.flankBreachExtraWaves, 0);
 });
 
 test('resolveDepositoAllies: act1.truce.broken requires weapon surrender on la_orilla and excludes Marea on other routes', () => {
@@ -109,7 +105,6 @@ test('resolveDepositoAllies: act1.truce.broken requires weapon surrender on la_o
   assert.equal(onOrilla.marea.weaponSurrenderRequired, true);
   assert.equal(onOrilla.marea.trenchRhythm, 'armed_standoff');
   assert.equal(onOrilla.marea.commsState, 'weapon_surrender_required');
-  assert.equal(onOrilla.combatModifiers.weaponSurrenderPenaltyActive, true);
 
   const onLinea = resolveDepositoAllies({
     ...createDefaultNarrativeMemory(),

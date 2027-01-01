@@ -1,6 +1,6 @@
 /**
  * The two steps of the alliance with the Tide that are played between the truce of Act 1 and the Deposito
- * (`docs/design/ENTREGA_DEPOSITO.md`): the queue of the furnace in Act 2 and the debt in Act 3. Words and numbers; the
+ * (`docs/archive/ENTREGA_DEPOSITO.md`): the queue of the furnace in Act 2 and the debt in Act 3. Words and numbers; the
  * rules run in `systems/furnaceQueue.ts` and `systems/sahriDebt.ts`.
  */
 import type { StoryFactId } from '../core/types';

@@ -22,6 +22,7 @@ import { forgetWay, walkFloor, type Floor } from './allyWalk';
 import { areCompanionsHere, createCompanion, createCompanionRunState, type CompanionEntity, type CompanionRunState } from './companionTypes';
 import { isRainingOn, isRainyRoom } from './corrosiveRain';
 import { isDuelRoom } from './duelState';
+import { getLine } from './lineSoldierTypes';
 import { isEchoWavering } from './echoWavering';
 import { hasClearLineOfSight } from './enemyAI/tacticalGeometry';
 import { isEnemyAutoTargetable } from './enemyTargetability';
@@ -330,8 +331,34 @@ export function pickNadirPost(world: World, floor: Floor, c: Vec2, patron: Vec2,
   return best;
 }
 
+/** Up there she sees over every wall, the rain falls on her and everybody knows where she is. It is your ammunition. */
+function tickTower(world: World, c: CompanionEntity, patron: PlayerEntity, { floor, foes, st }: Fight, tower: Vec2, dt: number): void {
+  c.post = null;
+  c.up = Math.hypot(tower.x - c.x, tower.y - c.y) <= 12;
+  if (!c.up) {
+    walkTo(world, floor, c, tower, patron, dt, 4);
+    return;
+  }
+  Object.assign(c, { vx: 0, vy: 0 });
+  const target = nearestTo(patron, foes);
+  if (!target) return;
+  c.facing = Math.atan2(target.y - c.y, target.x - c.x);
+  if (c.shotTimer > 0) return;
+  c.shotTimer = NADIR_RULES.shotEverySec;
+  if (!payNadir(world, patron)) {
+    say(world, st, 'nadir', patron.unlockedWeapons.some((w) => getWeaponCalibre(w)) ? 'dry' : 'spent');
+    return;
+  }
+  shoot(world, c, patron, target, NADIR_RULES.shotDamage, c.shots % NADIR_RULES.missEvery !== oddShot(world, 'nadir', NADIR_RULES.missEvery));
+}
+
 function tickNadir(world: World, c: CompanionEntity, patron: PlayerEntity, fight: Fight, dt: number): void {
   const { foes, floor, st } = fight;
+  const tower = getLine(world)?.tower;
+  if (tower) {
+    tickTower(world, c, patron, fight, tower, dt);
+    return;
+  }
   if (foes.length === 0 || fight.holdsFire) {
     c.post = null;
     c.blindSec = 0;
@@ -438,6 +465,7 @@ export function updateCompanions(world: World, dt: number): void {
     c.prevY = c.y;
     if (c.tracer && (c.tracer.timer -= dt) <= 0) c.tracer = null;
     c.shotTimer = Math.max(0, c.shotTimer - dt);
+    c.up = c.up && c.wound.state === 'active' && Boolean(getLine(world)?.tower);
     const patron = patronOf(world, c);
     if (!patron || c.wound.state !== 'active') continue;
     if (c.id === 'nadir') tickNadir(world, c, patron, fight, dt);
