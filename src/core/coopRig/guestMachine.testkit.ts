@@ -3,7 +3,26 @@
  * It answers one order at a time and only then lets the host go on. Only for tests.
  */
 import { type MessagePort, workerData } from 'node:worker_threads';
+import { getCityHubState } from '../hub/cityHubState';
+import { recordStoryFact } from '../narrative/storyFacts';
+import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
+import { extractSquadLoadoutSnapshot } from '../rpg/squadLoadout';
+import { getCachedWorldSaveV2, getNarrativeMemory } from '../save/worldSaveStore';
 import { clock, FakeSocket, makeMachine, type Machine } from './fakeBrowser.testkit';
+
+/** The code that a test sends travels as text and has no imports of its own: what it may need is here. */
+const tools = { extractSquadLoadoutSnapshot, getCachedWorldSaveV2, getCityHubState, getNarrativeMemory, recordStoryFact, updateCachedRpgProfile };
+declare global {
+  var tools: GuestTools;
+}
+export type GuestTools = {
+  extractSquadLoadoutSnapshot: typeof extractSquadLoadoutSnapshot;
+  getCachedWorldSaveV2: typeof getCachedWorldSaveV2;
+  getCityHubState: typeof getCityHubState;
+  getNarrativeMemory: typeof getNarrativeMemory;
+  recordStoryFact: typeof recordStoryFact;
+  updateCachedRpgProfile: typeof updateCachedRpgProfile;
+};
 
 export interface GuestOrder {
   readonly kind: 'step' | 'press' | 'release' | 'run' | 'drop';
@@ -26,6 +45,7 @@ const given = workerData as { flag: SharedArrayBuffer; line: MessagePort };
 const flag = new Int32Array(given.flag);
 // The compiler names inner functions through this helper, and code sent by the test brings the calls along.
 (globalThis as unknown as Record<string, unknown>).__name = (fn: unknown) => fn;
+globalThis.tools = tools;
 
 let machine: Machine | null = null;
 let socket: FakeSocket | null = null;

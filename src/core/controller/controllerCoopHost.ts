@@ -1,4 +1,5 @@
 import type { GameController } from '../GameController';
+import { buildHostCampaign } from '../net/hostCampaign';
 import { buildNetSnapshot, buildPrivateState, capFxEvents } from '../netSnapshot';
 import type { PlayerEntity } from '../types';
 import type { RemoteClientAction } from '../../engine/MultiplayerClient';
@@ -32,8 +33,10 @@ import {
 import { castDoorVote, createDoorVoteState } from '../world/runDoors';
 import { emitTacticalPing } from '../../systems/coopSynergyAndRescue';
 import { forgetWindowsOf } from '../../systems/decisionWindows';
+import { asPlayer } from './actorFeedback';
+import { receiveGuestBuild } from './controllerRpgActions';
 import { handleGuestDecision } from './guestActions';
-import { interactAs } from './interactionLadder';
+import { interactAs } from './interactions';
 import {
   capturePeerReconnectSnapshot,
   NetSecurityGuard,
@@ -165,6 +168,12 @@ export function handleRemoteAction(
     case 'interact':
       interactAs(ctrl, state, slot);
       break;
+    case 'transmute':
+      asPlayer(ctrl, state, slot, () => ctrl.transmuteCommonRelics());
+      break;
+    case 'loadout':
+      receiveGuestBuild(ctrl, state, slot, a.loadout);
+      break;
     case 'decision':
       handleGuestDecision(ctrl, state, slot, a.decision);
       break;
@@ -293,6 +302,8 @@ export function handlePlayerReconnected(ctrl: GameController, state: ControllerS
 
   state.lastPrivateSent.delete(slot);
   sendPrivateStateForSlot(ctrl, state, slot);
+  state.campaignSent.delete(slot);
+  sendCampaign(ctrl, state);
 
   w.spawnFloatingText(p.x, p.y - 30, `${p.name} recupera la conexión`, '#2ea893', 'callout', 1.0);
   emitHudNow(ctrl, state);
@@ -307,6 +318,7 @@ export function handlePlayerLeft(ctrl: GameController, state: ControllerState, s
   w.players.splice(idx, 1);
   state.remoteInputs.delete(slot);
   state.lastPrivateSent.delete(slot);
+  state.campaignSent.delete(slot);
   forgetWindowsOf(w, slot);
   const secState = getHostSecurity(state);
   secState.guard.clearClient(slot);
@@ -358,6 +370,21 @@ export function coopHostAfterTick(ctrl: GameController, state: ControllerState):
     state.lastSentPhase = phase;
   }
   if (phaseChanged || state.netTick % 6 === 0) sendPrivateStates(ctrl, state);
+  if (phaseChanged || state.netTick % CAMPAIGN_EVERY_TICKS === 0) sendCampaign(ctrl, state);
+}
+
+const CAMPAIGN_EVERY_TICKS = 60;
+
+/** What the campaign looks like to who visits it. It changes a few times in an outing, and only then it travels. */
+function sendCampaign(ctrl: GameController, state: ControllerState): void {
+  if (state.remoteInputs.size === 0) return;
+  const campaign = buildHostCampaign(ctrl.world);
+  const key = JSON.stringify(campaign);
+  for (const slot of state.remoteInputs.keys()) {
+    if (state.campaignSent.get(slot) === key) continue;
+    state.campaignSent.set(slot, key);
+    ctrl.net.sendDirect(slot, { kind: 'campaign', campaign });
+  }
 }
 
 function sendPrivateStateForSlot(ctrl: GameController, state: ControllerState, slot: number): void {

@@ -91,6 +91,8 @@ export interface ControllerState {
   realAudio: AudioEngine | null;
   /** Guest: the last thing that was told to belong to Tres. */
   leadLine: { matter: LeadMatter; at: number } | null;
+  /** Host: what each guest was last told of the campaign (`core/net/hostCampaign.ts`). */
+  readonly campaignSent: Map<number, string>;
 }
 
 export function createControllerState(
@@ -143,6 +145,7 @@ export function createControllerState(
     hearing: null,
     realAudio: null,
     leadLine: null,
+    campaignSent: new Map<number, string>(),
   };
 }
 

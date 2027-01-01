@@ -268,7 +268,7 @@ export function launchExpeditionFromHub(
   actIdOverride?: CampaignActId,
   incursionProfile?: IncursionProfileId | null,
 ): void {
-  if (ctrl.world.netRole === 'client') return;
+  if (refuseGuest(ctrl, state, 'map')) return;
   noteNotebookOuting(ctrl.world);
   const hub = getCityHubState(ctrl.world);
   const profile = ensureCampaignProfile(ctrl.world.rpgProfile);

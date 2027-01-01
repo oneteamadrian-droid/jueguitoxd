@@ -3,7 +3,7 @@
  * in it, their machine reads that one, and writes nothing: their own save stays as it was.
  */
 import { evaluateAmarraLivingSpots } from '../hub/amarraLivingStations';
-import { getCityHubState, REYES_NOTEBOOK_STATION } from '../hub/cityHubState';
+import { getCityHubState, REYES_NOTEBOOK_STATION, syncCityHubFromProfile } from '../hub/cityHubState';
 import { sanitizeNarrativeMemory, type NarrativeMemory } from '../narrative/narrativeMemory';
 import { REYES_FACT_ID } from '../../data/reyes';
 import type { RpgProfileV4 } from '../../data/rpgCore';
@@ -41,8 +41,9 @@ export function openHostCampaign(world: World, raw: unknown): void {
 export function showAmarraOf(world: World): void {
   const hub = getCityHubState(world);
   if (!hub || !books.has(world)) return;
+  syncCityHubFromProfile(hub, campaignProfileOf(world));
   const memory = getNarrativeMemory();
-  const { livingStations, bed7Active, brunState, activeRouteId } = evaluateAmarraLivingSpots(memory, true);
+  const { livingStations, bed7Active, brunState, activeRouteId } = evaluateAmarraLivingSpots(memory);
   Object.assign(hub, { livingStations, bed7Active, brunState, activeRouteId, notebook: memory.facts.includes(REYES_FACT_ID) ? REYES_NOTEBOOK_STATION : null });
 }
 

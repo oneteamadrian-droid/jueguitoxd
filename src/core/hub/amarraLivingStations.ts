@@ -152,7 +152,6 @@ function readOptionalRouteId(memory: NarrativeMemory): AmarraRouteId | null {
 
 export function evaluateAmarraLivingSpots(
   memory: NarrativeMemory,
-  allowLocalSpots: boolean,
 ): EvaluatedAmarraLivingSpots {
   const bridged = registeredHooks.evaluateLivingState?.(memory);
   const postCentinela = bridged ? bridged.postCentinela : memory.facts.includes('act1.boss.defeated');
@@ -173,13 +172,10 @@ export function evaluateAmarraLivingSpots(
     ? registeredHooks.getActiveCampaignRoute(memory)
     : readOptionalRouteId(memory);
 
-  const livingStations: HubStationDef[] = [];
-  if (allowLocalSpots) {
-    livingStations.push(INFIRMARY_STATION);
-    if (brunState === 'desk') livingStations.push(BRUN_DESK_STATION);
-    if (kidsSquareActive) livingStations.push(SQUARE_KIDS_STATION);
-    livingStations.push(LISTENING_TABLE_STATION);
-  }
+  const livingStations: HubStationDef[] = [INFIRMARY_STATION];
+  if (brunState === 'desk') livingStations.push(BRUN_DESK_STATION);
+  if (kidsSquareActive) livingStations.push(SQUARE_KIDS_STATION);
+  livingStations.push(LISTENING_TABLE_STATION);
 
   return { bed7Active, brunState, kidsSquareActive, activeRouteId, livingStations };
 }

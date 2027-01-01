@@ -76,6 +76,9 @@ export function installFakeBrowser(): void {
   }
   Object.defineProperty(globalThis, 'window', { value: globalThis, configurable: true, writable: true });
   Date.now = () => clock.ms;
+  // The music keeps its own beat: it must not keep the test alive when everything else is over.
+  const everyBeat = globalThis.setInterval;
+  globalThis.setInterval = ((fn: () => void, ms?: number) => everyBeat(fn, ms).unref()) as typeof setInterval;
 }
 
 const key = (type: 'keydown' | 'keyup', code: string): void => {

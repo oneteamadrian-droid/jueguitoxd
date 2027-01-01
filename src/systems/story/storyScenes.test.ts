@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { launchExpeditionFromHub } from '../../core/controller/controllerHubActions';
-import { interactWorldRegionInController } from '../../core/controller/regionActs';
+import { interactWorldRegionInController } from '../../core/controller/interactions';
 import { applyRunSuspendSave, captureRunSuspendSave } from '../../core/save/runSaveSerializer';
 import type { CampaignActId } from '../../data/campaignActs';
 import { getStoryMarkers } from './storyBeatDriver';

@@ -91,6 +91,7 @@ export interface RemoteClientAction {
     | 'tactical_ping'
     /** What a guest asks for in a window or in Amarra (`guestActions.ts`). The host reads it with care. */
     | 'decision'
+    | 'transmute'
     | 'loadout';
   decision?: unknown;
   loadout?: unknown;

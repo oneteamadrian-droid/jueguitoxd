@@ -11,6 +11,7 @@ import { getFurnaceFate } from '../../systems/furnace';
 import { HUB_FACTION_MAP } from '../../data/factionContracts';
 import type { HubFactionId } from '../../data/campaignWorldLore';
 import { getCityHubState, type CityHubState } from '../../core/hub/cityHubState';
+import { campaignProfileOf } from '../../core/net/hostCampaign';
 import type { World } from '../../core/World';
 import { hasUnreadPage } from '../../core/narrative/reyesNotebook';
 import { getNarrativeMemory } from '../../core/save/worldSaveStore';
@@ -191,7 +192,7 @@ export function buildCityHubYSortQueue(
   const queue: YSortableItem[] = [];
   const localNear = hub.nearStationBySlot[world.localSlot] ?? null;
   const localPlayer = world.players[world.localSlot] ?? world.players[0] ?? null;
-  const activeContracts = world.rpgProfile.activeContracts ?? [];
+  const activeContracts = campaignProfileOf(world).activeContracts ?? [];
   const claimable = activeContracts.filter((c) => c.completed && !c.claimed).length;
   const visualProps = livingProps ?? deriveAmarraVisualPropsFromMemory(getNarrativeMemory(), localPlayer);
 

@@ -6,7 +6,7 @@ import { createPlayer } from '../../entities/Player';
 import { computeBuildCombatSnapshot } from '../rpg/rpgBuilds';
 import { syncRpgBonusesToPlayer } from '../rpg/rpgCharacter';
 import { applyClassStartingLoadout } from '../rpg/rpgClasses';
-import { hydrateRpgProfileFromLoadout } from '../rpg/squadLoadout';
+import { profileOf } from '../rpg/squadLoadout';
 import { applyEquipmentStartingLoadout } from '../../systems/rpg/equipmentCombatHooks';
 import { clearTransientRoomState, initAmbientMotes } from './worldRoomLifecycle';
 import { initWorldTacticalProps } from './tacticalRoomProps';
@@ -37,9 +37,7 @@ export function initPlayers(world: World): void {
       { x: spawn.x + off.x, y: spawn.y + off.y },
       { slot: seat.slot, name: seat.name, appearance: seat.appearance },
     );
-    const seatProfile = seat.loadout
-      ? hydrateRpgProfileFromLoadout(seat.loadout, world.rpgProfile)
-      : world.rpgProfile;
+    const seatProfile = profileOf(world, seat);
     if (seat.slot === world.localSlot) p.weaponKills = readLifetimeKills();
     applyClassStartingLoadout(p, seatProfile);
     applyEquipmentStartingLoadout(p, seatProfile);

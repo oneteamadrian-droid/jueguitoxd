@@ -4,7 +4,7 @@
  * Pure headless TypeScript (SeededRng only, zero DOM).
  */
 import type { EnemyEntity, PlayerEntity, WeaponId } from '../core/types';
-import { profileOf } from '../core/rpg/squadProfiles';
+import { profileOf } from '../core/rpg/squadLoadout';
 import type { World } from '../core/World';
 import {
   RISK_PACT_MAP,

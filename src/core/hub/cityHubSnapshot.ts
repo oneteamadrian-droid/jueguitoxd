@@ -3,6 +3,7 @@
  */
 import { getCampaignActById, type CampaignRouteStyleId } from '../../data/campaignActs';
 import { isRetiredCrossroadsActId } from '../../data/campaignWorldLore';
+import { campaignProfileOf } from '../net/hostCampaign';
 import type { World } from '../World';
 import { packHubVisitor, unpackHubVisitor } from './hubVisitor';
 import {
@@ -64,9 +65,10 @@ export function buildHudCityHubSnapshot(world: World): HudCityHubSnapshot | unde
   if (d.freezeTimer > 0) activeStatuses.push('CRIO');
   if (d.shockTimer > 0) activeStatuses.push('CHOQUE');
 
-  const activeContracts = world.rpgProfile.activeContracts ?? [];
+  const campaign = campaignProfileOf(world);
+  const activeContracts = campaign.activeContracts ?? [];
   const claimable = activeContracts.filter((c) => c.completed && !c.claimed).length;
-  const rawPendingCrossroads = world.rpgProfile.campaignState?.pendingCrossroadsActId ?? null;
+  const rawPendingCrossroads = campaign.campaignState?.pendingCrossroadsActId ?? null;
   const pendingCrossroadsActId =
     rawPendingCrossroads && !isRetiredCrossroadsActId(rawPendingCrossroads)
       ? rawPendingCrossroads
@@ -125,6 +127,6 @@ export function buildHudCityHubSnapshot(world: World): HudCityHubSnapshot | unde
     brunState: hub.brunState,
     activeRouteId: hub.activeRouteId,
     activeRouteLabel: hub.activeRouteId ? AMARRA_ROUTE_LABELS[hub.activeRouteId] : null,
-    expeditionsLogged: world.rpgProfile.campaignState?.expeditionLog?.length ?? 0,
+    expeditionsLogged: campaign.campaignState?.expeditionLog?.length ?? 0,
   };
 }

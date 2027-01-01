@@ -9,7 +9,7 @@ import { completeOnboardingCue } from '../../systems/diegeticOnboarding';
 import { isWaveringEchoInReach } from '../../systems/echoWavering';
 import { markEchoNameRestedThisSession, subscribeEchoNamePresentationCue } from '../narrative/echoNamesCues';
 import { hasPendingCombatWaves } from '../../systems/waveDirector';
-import { interactAs } from './interactionLadder';
+import { interactAs } from './interactions';
 import { isKnockHeldBack } from './controllerRadioComms';
 import { isBlockingSceneActive, isSceneActive, skipCurrentScene } from './controllerScenes';
 import { getBodyInfectionPhase } from '../../systems/infectionState';

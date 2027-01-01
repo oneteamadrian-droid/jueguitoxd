@@ -27,6 +27,7 @@ import type {
   HudRpgSnapshot,
   PlayerEntity,
 } from '../types';
+import { campaignProfileOf } from '../net/hostCampaign';
 import type { World } from '../World';
 import { findNearRouteDoor } from '../world/runDoors';
 import {
@@ -80,8 +81,9 @@ export function buildHudRpgSnapshot(world: World, player: PlayerEntity): HudRpgS
             ? `ESC×${player.classShieldCharges}`
             : null;
 
+  const campaign = campaignProfileOf(world);
   const factions: HudRpgFactionEntry[] = RPG_FACTION_IDS.map((id) => {
-    const rep = profile.factions[id] ?? 0;
+    const rep = campaign.factions[id] ?? 0;
     const rank = resolveFactionRank(rep);
     const meta = RPG_FACTION_META[id];
     const rankMeta = FACTION_RANK_META[rank];
@@ -170,7 +172,7 @@ export function buildHudRpgSnapshot(world: World, player: PlayerEntity): HudRpgS
 
   const gearState = cloneEquipmentState(profile);
   const gearMods = computeEquipmentModifiers(profile);
-  const cleanCamp = ensureCampaignProfile(profile);
+  const cleanCamp = ensureCampaignProfile(campaign);
   return {
     level: profile.level,
     xp: profile.xp,
@@ -254,7 +256,7 @@ export function buildHudRpgSnapshot(world: World, player: PlayerEntity): HudRpgS
     factionRanks: cleanCamp.factionRanks,
     hubUnlocks: cleanCamp.hubUnlocks,
     campaignDecisions: cleanCamp.campaignDecisions,
-    unlockedForgeRecipes: [...(cleanCamp.unlockedForgeRecipes ?? [])],
+    unlockedForgeRecipes: [...(ensureCampaignProfile(profile).unlockedForgeRecipes ?? [])],
   };
 }
 

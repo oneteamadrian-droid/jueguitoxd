@@ -56,6 +56,7 @@ import {
   toggleEndgameModifier,
 } from '../rpg/campaignAndContracts';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
+import { refuseGuest } from './guestActions';
 import { extractIncursionToWorldSave, getNarrativeMemory } from '../save/worldSaveStore';
 import { allocDeterministicLogId, resetRunSessionDraft } from '../world/runStateStore';
 import { radioOnActCleared, radioOnHubEntered, radioOnOathTaken, teardownRunRadio } from './controllerRadioComms';
@@ -300,6 +301,26 @@ export function returnToCityHub(ctrl: GameController, state: ControllerState): v
   enterCityHub(ctrl, state, undefined, true);
 }
 
+/**
+ * What each place of Amarra does, for the one in front of it. A guest opens all of them on their own screen: their
+ * forge and their locker are their own; the map, the board, the wall, the notebook and the people are those of the
+ * campaign that is being played (`core/net/hostCampaign.ts`), to look at and not to sign.
+ */
+const STATION_USE: Readonly<Record<HubStationId, 'panel' | 'visit' | 'dummy' | 'portal'>> = {
+  blacksmith_forge: 'panel',
+  contract_board: 'panel',
+  cartographer_table: 'panel',
+  name_wall: 'panel',
+  locker: 'panel',
+  reyes_notebook: 'panel',
+  infirmary: 'visit',
+  brun_desk: 'visit',
+  square_kids: 'visit',
+  listening_table: 'visit',
+  training_dummy: 'dummy',
+  expedition_portal: 'portal',
+};
+
 /** Interacts with the nearest physical City-Hub station (or explicit station ID). */
 export function interactHubStation(
   ctrl: GameController,
@@ -311,51 +332,32 @@ export function interactHubStation(
   const station = explicitStation ?? hub?.nearStationBySlot[ctrl.world.localSlot] ?? null;
   if (!station || (station === 'reyes_notebook' && !hub?.notebook)) return null;
 
+  const isGuest = ctrl.world.netRole === 'client';
   ctrl.audio.unlock();
-  if (
-    station === 'blacksmith_forge' ||
-    station === 'contract_board' ||
-    station === 'cartographer_table' ||
-    station === 'name_wall' ||
-    station === 'locker' ||
-    station === 'reyes_notebook'
-  ) {
-    if (station === 'name_wall') ctrl.audio.playEchoPlatePickup();
-    else if (station === 'reyes_notebook') ctrl.audio.playPageTurn();
-    else ctrl.audio.playPickup();
-    ctrl.input.clearAll();
-    emitNotice(state, { kind: 'hub_station', station });
-    return station;
-  }
-  if (station === 'infirmary' || station === 'brun_desk' || station === 'square_kids' || station === 'listening_table') {
-    const res = interactAmarraLivingStationAction(ctrl, state, station);
-    return res ? station : null;
-  }
-  if (station === 'training_dummy') {
-    if (ctrl.world.netRole === 'client') {
-      ctrl.net.sendAction({ type: 'hub_interact' });
+  switch (STATION_USE[station]) {
+    case 'panel':
+      if (station === 'name_wall') ctrl.audio.playEchoPlatePickup();
+      else if (station === 'reyes_notebook') ctrl.audio.playPageTurn();
+      else ctrl.audio.playPickup();
+      ctrl.input.clearAll();
+      emitNotice(state, { kind: 'hub_station', station });
+      return station;
+    case 'visit':
+      return interactAmarraLivingStationAction(ctrl, state, station as AmarraLivingStationId) ? station : null;
+    case 'dummy':
+      cycleTrainingDummyModeAction(ctrl, state);
+      return station;
+    case 'portal': {
+      ctrl.audio.playPickup();
+      if (isGuest) {
+        ctrl.net.sendAction({ type: 'hub_portal_ready' });
+        return station;
+      }
+      if (toggleHubPortalReady(ctrl.world, ctrl.world.localSlot).launched) launchExpeditionFromHub(ctrl, state);
+      else emitHudNow(ctrl, state);
       return station;
     }
-    cycleHubDummyMode(ctrl.world);
-    ctrl.audio.playWeaponSwitch();
-    emitHudNow(ctrl, state);
-    return station;
   }
-  if (station === 'expedition_portal') {
-    if (ctrl.world.netRole === 'client') {
-      ctrl.net.sendAction({ type: 'hub_portal_ready' });
-      return station;
-    }
-    const res = toggleHubPortalReady(ctrl.world, ctrl.world.localSlot);
-    ctrl.audio.playPickup();
-    if (res.launched) {
-      launchExpeditionFromHub(ctrl, state);
-    } else {
-      emitHudNow(ctrl, state);
-    }
-    return station;
-  }
-  return null;
 }
 
 export function readReyesNotebookPageAction(ctrl: GameController, index: number): void {
@@ -363,7 +365,8 @@ export function readReyesNotebookPageAction(ctrl: GameController, index: number)
 }
 
 /** The player corrects the report Kael wrote about Reyes. True only the time it happens. */
-export function correctReyesReportAction(ctrl: GameController): boolean {
+export function correctReyesReportAction(ctrl: GameController, state: ControllerState): boolean {
+  if (refuseGuest(ctrl, state, 'report')) return false;
   return correctReport(ctrl.world);
 }
 
@@ -387,11 +390,12 @@ export function interactAmarraLivingStationAction(
 
   ctrl.audio.unlock();
   ensureAmarraLivingHooksRegistered();
+  if (stationId === 'infirmary' && hub.bed7Active && refuseGuest(ctrl, state, 'bed7')) return null;
   const memory = getNarrativeMemory();
   const result = resolveAmarraStationInteraction(stationId, ctrl.world, memory, hub.bed7Active, hub.brunState);
   if (!result) return null;
 
-  const refreshed = evaluateAmarraLivingSpots(getNarrativeMemory(), ctrl.world.netRole !== 'client');
+  const refreshed = evaluateAmarraLivingSpots(getNarrativeMemory());
   hub.livingStations = refreshed.livingStations;
   hub.bed7Active = refreshed.bed7Active;
   hub.brunState = refreshed.brunState;
@@ -419,6 +423,8 @@ export function selectAmarraCampaignRouteAction(
   state: ControllerState,
   routeId: AmarraRouteId,
 ): { ok: boolean; label?: string; reason?: string } {
+  const refused = refuseGuest(ctrl, state, 'map');
+  if (refused) return refused;
   ensureAmarraLivingHooksRegistered();
   const hook = getAmarraLivingHooks().selectCampaignRoute;
   const hookRes = hook ? hook(routeId) : { ok: true };
@@ -436,6 +442,11 @@ export function cycleTrainingDummyModeAction(
   state: ControllerState,
   mode?: TrainingDummyMode,
 ): TrainingDummyMode {
+  if (ctrl.world.netRole === 'client') {
+    ctrl.audio.playWeaponSwitch();
+    ctrl.net.sendAction({ type: 'hub_interact' });
+    return getCityHubState(ctrl.world)?.dummy.mode ?? 'normal';
+  }
   const next = cycleHubDummyMode(ctrl.world, mode);
   ctrl.audio.playWeaponSwitch();
   emitHudNow(ctrl, state);
@@ -447,6 +458,8 @@ export function selectCampaignActAction(
   state: ControllerState,
   actId: CampaignActId,
 ): { ok: boolean; reason?: string } {
+  const refused = refuseGuest(ctrl, state, 'map');
+  if (refused) return refused;
   const res = selectCampaignAct(ctrl.world.rpgProfile, actId);
   if (!res.ok) return { ok: false, reason: res.reason };
   ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
@@ -462,6 +475,8 @@ export function selectCampaignRouteStyleAction(
   state: ControllerState,
   routeStyle: CampaignRouteStyleId,
 ): { ok: boolean; reason?: string } {
+  const refused = refuseGuest(ctrl, state, 'map');
+  if (refused) return refused;
   const res = selectCampaignRouteStyle(ctrl.world.rpgProfile, routeStyle);
   if (!res.ok) return { ok: false, reason: res.reason };
   ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
@@ -477,6 +492,8 @@ export function acceptHubContractAction(
   state: ControllerState,
   contractId: string,
 ): { ok: boolean; reason?: string } {
+  const refused = refuseGuest(ctrl, state, 'board');
+  if (refused) return refused;
   const res = acceptContract(ctrl.world.rpgProfile, contractId);
   if (!res.ok) return { ok: false, reason: res.reason };
   ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
@@ -490,6 +507,7 @@ export function abandonHubContractAction(
   state: ControllerState,
   contractId: string,
 ): boolean {
+  if (refuseGuest(ctrl, state, 'board')) return false;
   const res = abandonContract(ctrl.world.rpgProfile, contractId);
   if (!res.ok) return false;
   ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
@@ -503,6 +521,8 @@ export function claimHubContractAction(
   state: ControllerState,
   contractId: string,
 ): { ok: boolean; reason?: string } {
+  const refused = refuseGuest(ctrl, state, 'board');
+  if (refused) return refused;
   const res = claimCompletedContract(ctrl.world.rpgProfile, contractId);
   if (!res.ok) return { ok: false, reason: res.reason };
   ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
@@ -516,6 +536,8 @@ export function rerollHubContractsAction(
   ctrl: GameController,
   state: ControllerState,
 ): { ok: boolean; reason?: string } {
+  const refused = refuseGuest(ctrl, state, 'board');
+  if (refused) return refused;
   const res = rerollContractBoard(ctrl.world.rpgProfile);
   if (!res.ok) return { ok: false, reason: res.reason };
   ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
@@ -530,6 +552,8 @@ export function commitCrossroadsDecisionAction(
   crossroadsId: string,
   optionId: string,
 ): { ok: boolean; reason?: string } {
+  const refused = refuseGuest(ctrl, state, 'answer');
+  if (refused) return refused;
   const res = commitCrossroadsDecision(ctrl.world.rpgProfile, crossroadsId, optionId);
   if (!res.ok) return { ok: false, reason: res.reason };
   ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
@@ -545,6 +569,8 @@ export function toggleEndgameModifierAction(
   state: ControllerState,
   modifierId: string,
 ): { ok: boolean; reason?: string } {
+  const refused = refuseGuest(ctrl, state, 'map');
+  if (refused) return refused;
   const res = toggleEndgameModifier(ctrl.world.rpgProfile, modifierId);
   if (!res.ok) return { ok: false, reason: res.reason };
   ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);

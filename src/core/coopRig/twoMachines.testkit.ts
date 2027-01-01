@@ -76,7 +76,7 @@ export class TwoMachines {
       ctrl.net.setServer({ http: 'http://127.0.0.1:3000', ws: 'ws://127.0.0.1:3000/api/multiplayer', display: '' });
       return ctrl.net.joinRoom({
         roomCode: code, playerName: 'Leo', appearance: { ...ctrl.world.appearance, visorColor: '#f472b6' },
-        loadout: (globalThis as unknown as { guestLoadout?: never }).guestLoadout,
+        loadout: tools.extractSquadLoadoutSnapshot(ctrl.world.rpgProfile),
       });
     }, roomCode);
     this.pump();
@@ -154,6 +154,9 @@ export class TwoMachines {
 
   async close(): Promise<void> {
     this.server.stopCleanupTimer();
+    // Leaving closes the room: a cable that is only pulled would keep a seat waiting.
+    this.host.ctrl.net.leaveRoom();
+    this.pump();
     this.guestEnd?.close();
     this.hostEnd?.close();
     this.host.ctrl.net.disconnect();

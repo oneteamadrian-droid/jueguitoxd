@@ -8,6 +8,8 @@ import { RPG_BALANCE } from '../../data/balance';
 import { EQUIPMENT_SLOTS, type EquipmentInstance, type EquipmentSlot } from '../../data/equipment';
 import { RPG_ATTRIBUTE_IDS, WEAPON_FAMILY_IDS, type RpgProfileV4 } from '../../data/rpgCore';
 import type { SquadLoadoutSnapshot } from '../net/netTypes';
+import type { PlayerEntity } from '../types';
+import type { World } from '../World';
 import { isAbilityModUnlocked } from './rpgBuilds';
 import { cloneEquipmentInstance } from './rpgEquipment';
 import { sanitizeRpgProfile } from './rpgPersistence';
@@ -117,4 +119,16 @@ export function hydrateRpgProfileFromLoadout(
     hydrated.selectedAbilityMod = 'pulse_standard';
   }
   return hydrated;
+}
+
+const hydrated = new WeakMap<SquadLoadoutSnapshot, RpgProfileV4>();
+
+/** The own build of each one in the squad. The host runs everybody, and nobody fights with somebody else's numbers. */
+export function profileOf(world: World, player: Pick<PlayerEntity, 'slot'>): RpgProfileV4 {
+  if (player.slot === world.localSlot) return world.rpgProfile;
+  const loadout = world.squadRoster.find((seat) => seat.slot === player.slot)?.loadout;
+  if (!loadout) return world.rpgProfile;
+  let profile = hydrated.get(loadout);
+  if (!profile) hydrated.set(loadout, (profile = hydrateRpgProfileFromLoadout(loadout, world.rpgProfile)));
+  return profile;
 }
