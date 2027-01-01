@@ -48,12 +48,13 @@ src/ui/*        React HUD, modales, Hub, Lobby/LAN y táctil móvil. Nunca muta 
 - **Reglas clave de combate/narrativa que todo sistema nuevo debe respetar:**
   - *Cuerpos que se levantan:* preguntar calma de sala con `isRoomPacified`, no `livingEnemyCount() === 0`; explosiones nuevas llaman a `cutCorpsesInBlast`.
   - *Ecos con nombre / Tregua:* daño continuo o puntería automática respeta `isEchoWavering` e `isTruceHeld`.
-  - *Aliados de escuadra:* ataques enemigos llaman a `hitSquadAlly*`; ataques de jefe marcan `fromBoss`.
+  - *Aliados de escuadra:* ataques enemigos recorren `hittableAllies` (`hitSquadAlly*`, `hitAlly`): Ilsa o Teo en el Acto 1 y los compañeros (`systems/companions.ts`) en los Actos 2 a 4; ataques de jefe marcan `fromBoss`.
+  - *Lluvia del Acto 4 (`systems/corrosiveRain.ts`):* una sala nueva de Salinar declara sus techos en `data/corrosiveRain.ts` o no tiene lluvia.
   - *Hechos narrativos (`storyFacts.ts`):* solo se escriben en solitario o anfitrión, nunca desde un invitado co-op.
 
 ## 4. Cooperativo (1–4 Jugadores) y Servidor Local/LAN
 
-- **Capacidad y protocolo:** `MAX_PLAYERS = 4` (`src/core/config.ts`), protocolo vigente `1.12` (`NET_PROTOCOL_VERSION` en `src/engine/net/netProtocol.ts` y `PROTOCOL_VERSION` en `serverMultiplayer.ts`).
+- **Capacidad y protocolo:** `MAX_PLAYERS = 4` (`src/core/config.ts`), protocolo vigente `1.13` (`NET_PROTOCOL_VERSION` en `src/engine/net/netProtocol.ts` y `PROTOCOL_VERSION` en `serverMultiplayer.ts`).
 - **Autoridad del anfitrión:** el host ejecuta la simulación de toda la escuadra y el Hub compartido, envía snapshots/deltas (`core/net/`, `engine/net/`) y reenvía radio/FX (`netFxPipeline.ts`). El cliente hace predicción local de movimiento, interpolación y solo presenta radio/escenas sin mutar su `narrativeMemory`.
 - **Quién actúa:** lo que toca un jugador se resuelve en el anfitrión con ese jugador como `world.player` (`asPlayer`, `actorFeedback.ts`): `ctrl.audio` y `notify` llegan solo a su máquina; lo que es de todos pasa por `forSquad`. [E] recorre una sola lista para teclado, mando, táctil e invitados (`controller/interactions.ts`). Las ventanas de uno y las del grupo se declaran en `systems/decisionWindows.ts`.
 - **Qué puede pedir un invitado:** tablas exhaustivas (`GUEST_RULES`, `STATION_USE`, `REGION_ACTS`, `WINDOW_BELONGS_TO`, `answeredBy` en las marcas de historia). Una acción, estación u objeto nuevo sin su fila no compila.

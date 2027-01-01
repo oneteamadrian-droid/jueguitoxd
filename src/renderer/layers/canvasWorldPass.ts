@@ -243,7 +243,7 @@ export function renderGameplayWorldPass(
     state.factionWorldVisualState = buildFactionWorldVisualState(world);
     state.subBiomeAmbienceState = stepSubBiomeAmbience(state.subBiomeTracker, world, realDt);
     drawWorldRegionSector(ctx, world, palette, state.pulseClock);
-    drawRainFloor(ctx, world, state.pulseClock);
+    drawRainFloor(ctx, world, camera.getVisibleWorldBounds(state.viewportWidth, state.viewportHeight), state.pulseClock);
     drawStoryMarkers(ctx, world, state.pulseClock);
     drawSubBiomeAmbientWash(ctx, state.subBiomeAmbienceState, world.room.width, world.room.height, state.pulseClock);
     drawFactionWorldOverlays(ctx, state.factionWorldVisualState, false, state.pulseClock, world.room.width, world.room.height);

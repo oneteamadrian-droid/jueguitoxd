@@ -12,8 +12,20 @@ import { WALKABLE } from '../../systems/regionPaths';
 import { getActiveSectorLookup } from '../../systems/worldRegionCollision';
 
 interface Shed { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
-/** Eaves as [x1, y1, x2, y2], and the corners where a post holds them. */
-interface RoofArt { readonly sheds: readonly Shed[]; readonly open: readonly Shed[]; readonly eaves: readonly number[]; readonly posts: readonly number[] }
+/**
+ * Eaves and ribs as [x1, y1, x2, y2], and the corners where a post holds them. Only the rim of each roof is drawn, as if
+ * it had been cut open to look inside: whoever is under it is always seen.
+ */
+interface RoofArt {
+  readonly sheds: readonly Shed[];
+  readonly open: readonly Shed[];
+  readonly rim: readonly Shed[];
+  readonly ribs: readonly number[];
+  readonly eaves: readonly number[];
+  readonly posts: readonly number[];
+}
+const RIM_PX = 24;
+const RIB_EVERY_PX = 16;
 
 const arts = new WeakMap<WorldSectorIR, RoofArt>();
 
@@ -41,6 +53,8 @@ function roofArtOf(sector: WorldSectorIR, roof: Uint8Array): RoofArt {
   const isFloor = (c: number, r: number): boolean => c >= 0 && r >= 0 && c < cols && r < rows && WALKABLE.has(collisionGrid[r * cols + c]);
   const isRoof = (c: number, r: number): boolean => c >= 0 && r >= 0 && c < cols && r < rows && roof[r * cols + c] === 1;
   const eaves: number[] = [];
+  const rim: Shed[] = [];
+  const ribs: number[] = [];
   const corners = new Map<string, number>();
   const edge = (x1: number, y1: number, x2: number, y2: number): void => {
     eaves.push(x1, y1, x2, y2);
@@ -51,10 +65,22 @@ function roofArtOf(sector: WorldSectorIR, roof: Uint8Array): RoofArt {
     const x = c * ts;
     const y = r * ts;
     const meetsSky = (dc: number, dr: number): boolean => !isRoof(c + dc, r + dr) && (isFloor(c, r) || isFloor(c + dc, r + dr));
-    if (meetsSky(0, -1)) edge(x, y, x + ts, y);
-    if (meetsSky(0, 1)) edge(x, y + ts, x + ts, y + ts);
+    const up = meetsSky(0, -1);
+    const down = meetsSky(0, 1);
+    if (up) edge(x, y, x + ts, y);
+    if (down) edge(x, y + ts, x + ts, y + ts);
     if (meetsSky(-1, 0)) edge(x, y, x, y + ts);
     if (meetsSky(1, 0)) edge(x + ts, y, x + ts, y + ts);
+    for (const top of [...(up ? [y] : []), ...(down ? [y + ts - RIM_PX] : [])]) {
+      rim.push({ x, y: top, w: ts, h: RIM_PX });
+      for (let d = RIB_EVERY_PX / 2; d < ts; d += RIB_EVERY_PX) ribs.push(x + d, top, x + d, top + RIM_PX);
+    }
+    for (const left of [...(meetsSky(-1, 0) ? [x] : []), ...(meetsSky(1, 0) ? [x + ts - RIM_PX] : [])]) {
+      const from = y + (up ? RIM_PX : 0);
+      const to = y + ts - (down ? RIM_PX : 0);
+      rim.push({ x: left, y: from, w: RIM_PX, h: to - from });
+      for (let d = RIB_EVERY_PX / 2; d < RIM_PX; d += RIB_EVERY_PX / 2) ribs.push(left + d, from, left + d, to);
+    }
   }
   // A post stands where the eaves turn.
   const posts: number[] = [];
@@ -62,37 +88,53 @@ function roofArtOf(sector: WorldSectorIR, roof: Uint8Array): RoofArt {
   const art = {
     sheds: joinCells(cols, rows, ts, (i) => roof[i] === 1),
     open: joinCells(cols, rows, ts, (i) => roof[i] === 0 && WALKABLE.has(collisionGrid[i])),
-    eaves, posts,
+    rim, ribs, eaves, posts,
   };
   arts.set(sector, art);
   return art;
 }
 
+interface View { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }
+
+const isSeen = (v: View, x: number, y: number): boolean => x > v.left - 70 && x < v.right + 70 && y > v.top - 70 && y < v.bottom + 70;
+
+function strokeLines(ctx: CanvasRenderingContext2D, lines: readonly number[], dy: number, view: View): void {
+  ctx.beginPath();
+  for (let i = 0; i < lines.length; i += 4) {
+    if (!isSeen(view, lines[i], lines[i + 1])) continue;
+    ctx.moveTo(lines[i], lines[i + 1] + dy);
+    ctx.lineTo(lines[i + 2], lines[i + 3] + dy);
+  }
+  ctx.stroke();
+}
+
 /** Shade under each shed, its eaves dripping and the posts that hold it, and a sheen over the floor that gets wet. */
-export function drawRainFloor(ctx: CanvasRenderingContext2D, world: World, clock: number): void {
+export function drawRainFloor(ctx: CanvasRenderingContext2D, world: World, view: View, clock: number): void {
   const active = getActiveSectorLookup(world);
   const roof = active && getRoofGrid(active.sector);
   if (!active || !roof) return;
-  const { sheds, open, eaves, posts } = roofArtOf(active.sector, roof);
+  const { sheds, open, rim, ribs, eaves, posts } = roofArtOf(active.sector, roof);
   ctx.save();
   ctx.fillStyle = SALINAR_HEX.wet;
-  ctx.globalAlpha = 0.2;
+  ctx.globalAlpha = 0.24;
   for (const s of open) ctx.fillRect(s.x, s.y, s.w, s.h);
   ctx.fillStyle = SALINAR_HEX.shade;
-  ctx.globalAlpha = 0.34;
+  ctx.globalAlpha = 0.46;
   for (const s of sheds) ctx.fillRect(s.x, s.y, s.w, s.h);
+  ctx.fillStyle = SALINAR_HEX.sheet;
+  ctx.globalAlpha = 0.72;
+  for (const s of rim) ctx.fillRect(s.x, s.y, s.w, s.h);
+  ctx.strokeStyle = SALINAR_HEX.rib;
+  ctx.lineWidth = 3;
+  ctx.globalAlpha = 0.5;
+  strokeLines(ctx, ribs, 0, view);
 
   ctx.lineCap = 'square';
   for (const [color, width, dy, alpha] of [[SALINAR_HEX.shade, 9, 3, 0.55], [SALINAR_HEX.beam, 5, 0, 0.9]] as const) {
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
     ctx.globalAlpha = alpha;
-    ctx.beginPath();
-    for (let i = 0; i < eaves.length; i += 4) {
-      ctx.moveTo(eaves[i], eaves[i + 1] + dy);
-      ctx.lineTo(eaves[i + 2], eaves[i + 3] + dy);
-    }
-    ctx.stroke();
+    strokeLines(ctx, eaves, dy, view);
   }
   // Water running off the edge: this line is where it starts.
   ctx.strokeStyle = SALINAR_HEX.drop;
@@ -100,6 +142,7 @@ export function drawRainFloor(ctx: CanvasRenderingContext2D, world: World, clock
   ctx.globalAlpha = 0.55;
   ctx.beginPath();
   for (let i = 0; i < eaves.length; i += 4) {
+    if (!isSeen(view, eaves[i], eaves[i + 1])) continue;
     for (let k = 0; k < 3; k++) {
       const t = (k + 0.5) / 3;
       const x = eaves[i] + (eaves[i + 2] - eaves[i]) * t;
@@ -129,15 +172,13 @@ function scatter(a: number, b: number): number {
   return ((x ^ (x >>> 13)) >>> 0) / 4294967296;
 }
 
-const DROPS = 150;
-const DROPS_LIGHT = 56;
+const DROPS = 320;
+const DROPS_LIGHT = 110;
 const FALL_PX = 230;
-const STREAK_PX = 26;
+const STREAK_PX = 34;
 /** Share of each turn in the air; the rest is the mark it leaves. */
 const AIR = 0.74;
 const SLANT = 0.16;
-
-interface View { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }
 
 export function drawCorrosiveRain(
   ctx: CanvasRenderingContext2D, world: World, view: View, clock: number, opts: { readonly reduceMotion: boolean; readonly isLight: boolean },
@@ -168,13 +209,15 @@ export function drawCorrosiveRain(
       continue;
     }
     const high = (1 - t / AIR) * FALL_PX;
-    streaks.push(x + high * SLANT, y - high);
+    // On its way down it may cross a shed on the screen: there it is not drawn, so a dry floor always looks dry.
+    const over = Math.floor((y - high) / ts) * cols + Math.floor((x + high * SLANT) / ts);
+    if (roof[over] !== 1) streaks.push(x + high * SLANT, y - high);
   }
   ctx.save();
   ctx.lineCap = 'round';
   ctx.strokeStyle = SALINAR_HEX.drop;
-  ctx.lineWidth = 1.5;
-  ctx.globalAlpha = 0.5;
+  ctx.lineWidth = 1.7;
+  ctx.globalAlpha = 0.58;
   ctx.beginPath();
   for (let i = 0; i < streaks.length; i += 2) {
     ctx.moveTo(streaks[i], streaks[i + 1]);
