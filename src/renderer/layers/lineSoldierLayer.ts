@@ -5,7 +5,7 @@
  */
 import type { World } from '../../core/World';
 import { LINE_KIND_MAP, type LineKind, type LineSide } from '../../data/lineSoldiers';
-import { ACT1_LAMP_AMBER_HEX, ACT1_LAMP_HOT_HEX, BRUN_ROLE_HEX, FIGURE_HEX, getPalette, MUZZLE_WARM_WHITE_HEX, PROP_GLOW_HEX } from '../../data/visualPalette';
+import { ACT1_LAMP_AMBER_HEX, ACT1_LAMP_HOT_HEX, BRUN_ROLE_HEX, ELEMENTAL_LIGHT_HEX, FIGURE_HEX, getPalette, MUZZLE_WARM_WHITE_HEX, PROP_GLOW_HEX } from '../../data/visualPalette';
 import { getReduceMotionPreference } from '../../systems/atmosphereAndCamera';
 import { getLine, type LineProp, type LineSoldier } from '../../systems/lineSoldierTypes';
 import { drawFigure, figureTopPx, type Figure } from '../atlas/figureBodies';
@@ -18,7 +18,7 @@ import { getHubResidentFigure } from '../figures/hubResidents';
 import { LINE_FIGURES, type LineUniform } from '../figures/lineFigures';
 import { MAREA_ACOMPASADOR, MAREA_MUDO, MAREA_ORILLERO, mareaLookKey, type MareaSoldierLook } from '../figures/mareaSoldiers';
 import { FIRE_MOUTH } from '../figures/props/descentProps';
-import { LITTER_BED, ROOF_SLAB, type SlabLook } from '../figures/props/lineProps';
+import { COUNTING_BOX, LITTER_BED, ROOF_SLAB, WATCH_TOWER, type SlabLook } from '../figures/props/lineProps';
 import { getBodySprite, stampSprite } from '../figures/remainsArt';
 import { YHARA_FIGURE } from '../figures/yharaFigure';
 import { lerp } from './drawUtils';
@@ -29,6 +29,8 @@ import { drawShotLine } from './truceLayer';
 import type { WritePooledLightFn } from './worldRegionLayer';
 
 const SIDE_HEX: Readonly<Record<LineSide, string>> = { marea: FIGURE_HEX.sahriCord, pacto: BRUN_ROLE_HEX, vigilia: FIGURE_HEX.sahriFreckle };
+/** The cord of the Tide is too dark to be read as a name. */
+const NAME_HEX: Readonly<Record<LineSide, string>> = { ...SIDE_HEX, marea: ELEMENTAL_LIGHT_HEX.frost };
 
 interface Drawn { readonly figure: Figure<never>; readonly look: unknown; readonly key: string }
 const drawn = <K>(figure: Figure<K>, look: K, key: string): Drawn => ({ figure: figure as Figure<never>, look, key });
@@ -82,7 +84,7 @@ export function drawLineSoldier(ctx: CanvasRenderingContext2D, world: World, s: 
   const topPx = figureTopPx(figure, s.radius);
   if (s.fights) drawAllyWound(ctx, s.wound, topPx, s.radius, s.facing, getPalette(world.room.biomeId).ui);
   const { callsign } = LINE_KIND_MAP[s.kind];
-  if (callsign) drawAllyCallsign(ctx, callsign, topPx, SIDE_HEX[LINE_KIND_MAP[s.kind].side]);
+  if (callsign) drawAllyCallsign(ctx, callsign, topPx, NAME_HEX[LINE_KIND_MAP[s.kind].side]);
   ctx.restore();
   if (s.tracer) drawShotLine(ctx, { x, y }, { x: s.tracer.toX, y: s.tracer.toY }, MUZZLE_WARM_WHITE_HEX);
 }
@@ -158,6 +160,8 @@ export function appendLineYSortItems(queue: YSortableItem[], world: World, alpha
     if (p.kind === 'fire_mouth') push(p.y, SORT_SUBLAYER.prop, (ctx) => drawRegionProp(ctx, FIRE_MOUTH, null, '', p.x, p.y, getReduceMotionPreference() ? 0 : clock));
     else if (p.kind === 'place') push(-980, SORT_SUBLAYER.rubble, (ctx) => drawPlace(ctx, p));
     else if (p.kind === 'body') push(p.y + 6, SORT_SUBLAYER.rubble, (ctx) => drawBody(ctx, p));
+    else if (p.kind === 'tower') push(p.y + 12, SORT_SUBLAYER.prop, (ctx) => drawRegionProp(ctx, WATCH_TOWER, null, '', p.x, p.y + 10));
+    else if (p.kind === 'crate') push(p.y + 2, SORT_SUBLAYER.prop, (ctx) => drawRegionProp(ctx, COUNTING_BOX, null, '', p.x, p.y + 16));
     else if (p.amount < 0) push(-980, SORT_SUBLAYER.rubble, (ctx) => drawCrack(ctx, world, p, clock));
     else {
       const up = Math.min(4, Math.floor(p.amount * 4.01)) as SlabLook['up'];

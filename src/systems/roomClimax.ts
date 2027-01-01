@@ -18,6 +18,8 @@ import { ACT_SQUADS_BY_REGION } from '../data/actSquads';
 import { tickBossTrace } from './bossTrace';
 import { findPlannedClimax, isArenaBossId, type PlannedClimax } from './climaxPlan';
 import { raiseFromTheFloor } from './corpseRising';
+import { DEPOSITO_ZONE } from '../data/deposito';
+import { closeDeposito, isDepositoPending, startDeposito } from './depositoBattle';
 import { spawnDuelists } from './duelRoom';
 import { ENCOUNTER_COMPOSITION_MAP } from './encounterDirector';
 import { spawnArenaBoss } from './enemyAI/arenaBossAI';
@@ -156,6 +158,7 @@ export function startZoneClimax(world: World, sector: WorldSectorIR, state: Worl
   if (state.regionId === 'bastionAct1') return false;
   if (climax.kind === 'stalk') return spawnStalkers(world);
   if (climax.kind === 'duel') return spawnDuelists(world);
+  if (zone.zoneId === DEPOSITO_ZONE && startDeposito(world)) return true;
   if (climax.kind === 'rescue') say(world, CLIMAX_LINES.rescue);
   if (climax.kind !== 'siege' && climax.kind !== 'flight' && climax.kind !== 'quiet') return false;
 
@@ -190,6 +193,7 @@ const active = (world: World, state: WorldRegionRuntimeState): ClimaxRuntime | n
 
 /** People still to come, or a room that has not finished being empty. */
 export function isClimaxPending(world: World, state: WorldRegionRuntimeState): boolean {
+  if (state.activeEncounterZoneId === DEPOSITO_ZONE && isDepositoPending(world)) return true;
   const rt = active(world, state);
   if (!rt) return false;
   return rt.kind === 'quiet' ? rt.clock < RULES.quiet.holdSec : rt.waves.length > 0;
@@ -267,6 +271,7 @@ export function escapeFlight(world: World, state: WorldRegionRuntimeState): void
 /** What is said over the boss that has just fallen. */
 export function closeZoneClimax(world: World, state: WorldRegionRuntimeState, zoneId: string): MidBossId | null {
   runtimes.delete(world);
+  if (zoneId === DEPOSITO_ZONE) closeDeposito(world);
   const boss = getZoneMidBoss(world, state, zoneId);
   if (!boss) return null;
   world.room.isBossRoom = false;

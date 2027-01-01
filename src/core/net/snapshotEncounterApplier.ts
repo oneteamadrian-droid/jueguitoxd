@@ -107,7 +107,7 @@ function applyCompanions(
   const before = world.runtime.companions?.field;
   const field = net.map((src) => {
     const c = before?.find((o) => o.id === src.id) ?? createCompanion(src.id, src);
-    Object.assign(c, { facing: src.facing, lit: src.lit, names: src.names });
+    Object.assign(c, { facing: src.facing, lit: src.lit, names: src.names, up: src.up });
     c.wound = { ...createSquadAllyWound(), ...src.wound, returnLinePending: false };
     c.tracer = src.shot ? { toX: src.shot.x, toY: src.shot.y, timer: COMPANION_RULES.tracerSec } : null;
     interp.pushSample(seen, `companion:${c.id}`, c, src.x, src.y, now, { estimateVelocity: true });

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEBT_RULES, QUEUE_RULES } from '../../data/allianceScenes';
+import { getCompanion } from '../../systems/companions';
 import { getLine } from '../../systems/lineSoldierTypes';
 import { getStoryMarkers } from '../../systems/story/storyBeatDriver';
 import { getActiveWorldRegion } from '../../systems/worldRegionRuntime';
@@ -12,7 +13,7 @@ import type { ControllerState } from './controllerState';
 import { enterWorldRegionInController } from './controllerWorldRegion';
 
 const ROADS: readonly StoryFactId[] = ['inter.diques.done', 'inter.cal.done', 'inter.pozo.done'];
-const open = async (seed: string, act: 'act_2_crucible' | 'act_3_veil', ...facts: StoryFactId[]): Promise<TwoMachines> => {
+const open = async (seed: string, act: 'act_2_crucible' | 'act_3_veil' | 'act_4_ashes', ...facts: StoryFactId[]): Promise<TwoMachines> => {
   const rig = await TwoMachines.open(seed, {
     host: (m) => { resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(100)); for (const f of [...ROADS, ...facts]) recordStoryFact(m.ctrl.world, f); },
   });
@@ -120,6 +121,53 @@ test('Two people under the roof of Act 3: it catches Tres, and the guest who pul
   const helped = await digFor(true);
   assert.ok(helped < alone * 0.85, `${helped.toFixed(1)} s against ${alone.toFixed(1)}`);
   assert.ok(alone <= DEBT_RULES.digSec + 0.5);
+});
+
+test('Two people in the Deposito: the guest sees the line, the tower and who is on it, holds somebody up, and Yhara only asks Tres', async () => {
+  const rig = await open('DEPOSITO', 'act_4_ashes', 'act1.truce.broken', 'act2.queue.kept', 'act3.debt.paid', 'act2.nadir.joined', 'act3.veyra.parley');
+  try {
+    const { world } = rig.host.ctrl;
+    enterWorldRegionInController(rig.host.ctrl, stateOf(rig), 'cenizasAct4', 'cenizas_l6_deposito');
+    rig.steps(6);
+    const spots = [{ x: 8.5 * 64, y: 9.8 * 64 }, { x: 7.6 * 64, y: 10.6 * 64 }];
+    const stay = (): void => {
+      for (const p of world.players) { p.hp = p.maxHp; p.invulnTimer = 1; }
+      for (const s of getLine(world)?.soldiers ?? []) if (s.wound.state === 'active') s.wound.aguante = 6;
+      spots.forEach((at, slot) => put(rig, slot, at));
+    };
+    wait(rig, 6, stay);
+    assertSameLine(rig);
+    assert.ok(guestLine(rig)!.soldiers.some((s) => s.kind === 'veyra') && guestLine(rig)!.soldiers.some((s) => s.kind === 'yhara'));
+
+    const mark = getStoryMarkers(world).find((m) => m.beatId === 'deposito_weapon' && m.choiceId === 'give')!;
+    spots[1] = mark;
+    wait(rig, 0.2, stay);
+    rig.hold('guest', 'KeyE', 110);
+    assert.ok(!getLine(world)!.handedOver, 'a guest does not answer her');
+    [spots[0], spots[1]] = [mark, { x: 7.6 * 64, y: 10.6 * 64 }];
+    wait(rig, 0.2, stay);
+    rig.hold('host', 'KeyE', 110);
+    assert.equal(getLine(world)!.handedOver?.slot, 0);
+    spots[0] = { x: 8.5 * 64, y: 9.8 * 64 };
+
+    wait(rig, 30, stay, () => world.enemies.length >= 4);
+    assert.ok(world.enemies.length >= 4);
+    const fallen = getLine(world)!.soldiers.find((s) => s.kind === 'pacto')!;
+    Object.assign(fallen.wound, { state: 'wounded', aguante: 0, retireTimer: 8, coverProgress: 0 });
+    spots[1] = { x: fallen.x + 30, y: fallen.y };
+    wait(rig, 6, stay, () => fallen.wound.state === 'active');
+    assert.equal(fallen.wound.state, 'active', 'the guest holds them up');
+
+    for (const s of getLine(world)!.soldiers) if (s.id.startsWith('s')) Object.assign(s.wound, { state: 'retired', aguante: 0 });
+    const up = (): boolean => getCompanion(world, 'nadir')?.up ?? false;
+    wait(rig, 20, () => { stay(); const n = getCompanion(world, 'nadir'); if (n) n.wound.aguante = 6; }, up);
+    assert.ok(up());
+    rig.steps(4);
+    assert.ok(rig.guest((m) => m.ctrl.world.runtime.companions?.field.find((c) => c.id === 'nadir')?.up), 'and sees Nadir on the tower');
+    assert.ok(guestLine(rig)!.props.some((p) => p.kind === 'tower'));
+  } finally {
+    await rig.close();
+  }
 });
 
 const stateOf = (rig: TwoMachines): ControllerState => (rig.host.ctrl as unknown as { state: ControllerState }).state;

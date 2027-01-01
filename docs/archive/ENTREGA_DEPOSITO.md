@@ -1,6 +1,6 @@
 # El Depósito y la alianza
 
-Contrato escrito antes de programar. Un revisor sin contexto compara las capturas y el código con esta página. El Depósito es el final del Acto 4, donde llega todo lo que hiciste. El juego ya lo calcula entero (`act4DepositoSystem.ts`) y lo gasta en un aviso de texto. Aquí pasa a ser una batalla, y se juegan los dos pasos que faltaban para ganar o romper la alianza: la **cola del horno** y la **deuda**.
+Contrato escrito antes de programar. **Cerrado:** primera parte en el PR #190 y segunda en el siguiente. Lo que cambió al hacerlo está al final. Un revisor sin contexto compara las capturas y el código con esta página. El Depósito es el final del Acto 4, donde llega todo lo que hiciste. El juego ya lo calcula entero (`act4DepositoSystem.ts`) y lo gasta en un aviso de texto. Aquí pasa a ser una batalla, y se juegan los dos pasos que faltaban para ganar o romper la alianza: la **cola del horno** y la **deuda**.
 
 Va en dos partes. Primero los soldados de la línea, la cola y la deuda. Después la batalla y la voz falsa de Kael.
 
@@ -111,3 +111,23 @@ La misma sala y los mismos cobertizos, con tres flancos: **norte** (la Vigilia),
 ## Cómo se comprueba
 
 Pruebas sin pantalla de cada fila de estas tablas, y de que cada regla se alcanza jugando: recorrer los actos por sus puertas reales con las tres rutas. Dos partidas con el servidor en medio en la cola, la deuda y el Depósito. Una partida guardada antes de esto. Una máquina que pelea el Depósito con las mismas manos y la misma semilla: el asedio de hoy, la mejor línea y la peor, con golpes, tiempo y victorias. Coste por fotograma del momento con más gente. Capturas de antes y después.
+
+## Lo que cambió al hacerlo
+
+- **La cola.** Si te vas, alguien pone un casco en tu sitio: no se pierde. Una vez cumplida sigue habiendo fila, más corta, y dos disparos todavía la rompen. Dejar el botiquín lo paga quien se ponga en la fila o, si no le queda, cualquiera del grupo.
+- **La deuda.** Cae en la Nave o, si se entra por el Claustro, en el Paseo Estático: así nadie llega a la torre sin pasar por ella. La patrulla entra corriendo por la puerta más cercana que dé tiempo a verla venir. Andando desde la más lejana tardaba quince segundos.
+- **El arma entregada** sigue siendo tuya y en tu lista, pero no dispara. Con una sola arma te queda el cuchillo. Así una partida guardada a media batalla no la pierde.
+- **Los nueve** son ocho en la línea: el noveno es Kael. Tres al norte, dos al centro y tres al sur.
+- **La Vigilia enemiga** pelea sin rangos: nadie se rinde cuando cae quien manda. No tiene uniforme propio de enemigo todavía.
+- **La Marea contra ti** trae dos más por el sur en cada asalto.
+- **Las órdenes de Kael** cortan lo que se estuviera diciendo.
+- **Los cuatro cambios de combate** que se calculaban y no leía nadie se borraron: ahora cuentan los soldados.
+- **Cada salida pone sus propias paredes** en la sala: los puestos buscan el suelo libre más cercano.
+
+## Medido
+
+Las mismas manos, la misma arma y el mismo sitio, con vida de sobra para contar golpes. El asedio de antes: 27 golpes en 52 segundos. Con todos los tuyos: unos 30 en 75 segundos, y se gana siempre. Sin nadie y con la Marea enfrente: entre 41 y 59, y se gana la mitad de las veces o más. `depositoBalance.test.ts` lo vigila.
+
+La simulación del momento con más gente (16 enemigos y 25 soldados) cuesta 1,1 ms por paso, y 2,1 ms en el peor cinco por ciento. Dibujar a los veinticinco sube un 20 % el fotograma en el lienzo por programa. Falta medirlo en la gráfica del dueño.
+
+Sin probar a mano: sonido, mando, táctil, su gráfica y dos equipos reales.

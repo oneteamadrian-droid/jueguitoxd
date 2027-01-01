@@ -74,8 +74,8 @@ export const ACT4_ECHO_WARNINGS: Readonly<Record<Act4EchoWarningId, Act4EchoWarn
     warningLine: { speaker: 'echo', breath: 'C', text: 'Esa no es la voz de Kael. Respira igual que yo.' },
     believedSummary: 'Evitas una emboscada de Portavoces.',
     ignoredSummary: 'Pierdes a un soldado de línea.',
-    believedLine: { speaker: 'narrator', breath: 'none', text: 'Cortas el canal antes de girar el recodo y esquivas la emboscada de Portavoces.' },
-    ignoredLine: { speaker: 'narrator', breath: 'none', text: 'Sigues la transmisión falsa hacia la trinchera. La emboscada de Portavoces se cobra a un soldado de línea.' },
+    believedLine: { speaker: 'narrator', breath: 'none', text: 'Cortas el canal. La voz sigue un rato, hablándole a otra persona. Volverás a oírla.' },
+    ignoredLine: { speaker: 'narrator', breath: 'none', text: 'Dejas el canal abierto. La voz de Kael da la posición del cráter, tranquila, y espera respuesta.' },
   },
 };
 

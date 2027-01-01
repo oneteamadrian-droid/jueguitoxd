@@ -67,6 +67,8 @@ import { tickFurnace } from './furnace';
 import { tickFurnaceQueue } from './furnaceQueue';
 import { closeLine } from './lineSoldiers';
 import { tickSahriDebt } from './sahriDebt';
+import { tickDeposito } from './depositoBattle';
+import { tickFalseVoice } from './falseVoice';
 import { tickFollower } from './follower';
 import { tickRadioVoices } from './radioVoices';
 import { dressClimaxRoom, escapeFlight, findEntryGate, isClimaxPending, isFlightOn, tickRoomClimax } from './roomClimax';
@@ -331,6 +333,8 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   tickFurnace(world, dt);
   tickFurnaceQueue(world, sector, state, dt);
   tickSahriDebt(world, sector, state, dt);
+  tickDeposito(world, sector, state, dt);
+  tickFalseVoice(world, sector, state, dt);
   holdCentinelaThreshold(world, state);
   let encounterTriggeredZoneId: string | null = null;
   let encounterClearedZoneId: string | null = null;

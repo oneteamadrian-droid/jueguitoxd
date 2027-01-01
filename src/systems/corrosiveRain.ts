@@ -53,7 +53,7 @@ export function isRainingOn(world: World, at: Readonly<Vec2>): boolean {
 }
 
 /** What is left of the rain beside Goran Leal. He carries the filter on his back: on his knees it goes on working. */
-function filterAt(world: World, at: Readonly<Vec2>): number {
+export function filterAt(world: World, at: Readonly<Vec2>): number {
   const leal = world.runtime.companions?.field.find((c) => c.id === 'goran_leal');
   return leal && Math.hypot(leal.x - at.x, leal.y - at.y) <= RULES.filterRadiusPx ? RULES.filterMult : 1;
 }
@@ -86,7 +86,7 @@ export function canRainHurt(e: EnemyEntity): boolean {
 }
 
 /** Adds to what somebody has on and tells when it bites. Dry, it goes away as it does for a player. */
-function soak(body: Readonly<Vec2>, raining: boolean, everySec: number, dt: number): boolean {
+export function soak(body: Readonly<Vec2>, raining: boolean, everySec: number, dt: number): boolean {
   const before = soaked.get(body) ?? 0;
   const now = raining ? before + dt : Math.max(0, before - dt * 0.6);
   const bites = now >= everySec;

@@ -14,6 +14,7 @@ import { figureTopPx } from '../atlas/figureBodies';
 import { drawNadirFigure, NADIR_FIGURE } from '../figures/act2CastBodies';
 import { ANHEL_FIGURE, drawAnhelFigure } from '../figures/act3CastBodies';
 import { drawGoranLealFigure, GORAN_LEAL_FIGURE } from '../figures/act4CastBodies';
+import { TOWER_FLOOR_PX } from '../figures/props/lineProps';
 import { inkText, lerp } from './drawUtils';
 import { allyWalkPose, drawAllyCallsign, drawAllyGround, drawAllyWound, resolveWoundPose } from './squadAllyLayer';
 import { drawShotLine } from './truceLayer';
@@ -42,7 +43,7 @@ export function drawCompanion(ctx: CanvasRenderingContext2D, world: World, c: Co
   const rim = RIM_HEX[c.id];
   const { pose, clock: poseClock } = resolveWoundPose(c.wound) ?? (c.tracer ? { pose: 'strike' as const, clock: 0 } : allyWalkPose(c, c.wound, clock));
   ctx.save();
-  ctx.translate(x, y);
+  ctx.translate(x, y - (c.up ? TOWER_FLOOR_PX : 0));
   if (c.id === 'goran_leal' && isRainyRoom(world)) drawFilterReach(ctx, clock);
   drawAllyGround(ctx, c.radius, rim);
   const opts = { pose, facing: c.facing };
@@ -61,7 +62,7 @@ export function drawCompanion(ctx: CanvasRenderingContext2D, world: World, c: Co
   drawAllyWound(ctx, c.wound, topPx, c.radius, c.facing, getPalette(world.room.biomeId).ui);
   drawAllyCallsign(ctx, COMPANIONS[c.id].callsign, topPx, rim);
   ctx.restore();
-  if (c.tracer) drawShotLine(ctx, { x, y }, { x: c.tracer.toX, y: c.tracer.toY }, MUZZLE_WARM_WHITE_HEX);
+  if (c.tracer) drawShotLine(ctx, { x, y: y - (c.up ? TOWER_FLOOR_PX : 0) }, { x: c.tracer.toX, y: c.tracer.toY }, MUZZLE_WARM_WHITE_HEX);
 }
 
 /** Bodies that beat near a lit lantern: how long they have left, seen from afar, and whose they were for who has learnt to ask. */

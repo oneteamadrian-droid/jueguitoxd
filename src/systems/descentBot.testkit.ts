@@ -106,7 +106,7 @@ function safestStep(rig: Rig, awake: readonly Foe[], solids: ReturnType<typeof g
   return busy && best > -200 ? [wantX, wantY] : out;
 }
 
-function step(rig: Rig, careless = false): void {
+function step(rig: Rig, careless = false, hold?: Vec2): void {
   const { world, ctrl } = rig;
   const { input } = ctrl;
   const { sector, state } = region(rig);
@@ -116,7 +116,7 @@ function step(rig: Rig, careless = false): void {
   const asleep = world.enemies.filter((e) => !e.dying && e.levantadoLoop?.interrupted === false);
   const solids = getRoomSolids(world);
   const seen = awake.filter((e) => hasClearLineOfSight(solids, p.x, p.y, e.x, e.y, 6)).sort((a, b) => far(p, a) - far(p, b));
-  const goal = goalOf(rig);
+  const goal = hold ?? goalOf(rig);
   const bodies = [...world.runtime.risingCorpses].sort((a, b) => far(p, a) - far(p, b));
   const nearest = awake.reduce((m, e) => Math.min(m, far(p, e)), Infinity);
 
@@ -183,15 +183,15 @@ function step(rig: Rig, careless = false): void {
   if ((hit || (nearest < 62 && awake.length > 0)) && p.dashCooldownTimer <= 0 && !working) input.triggerVirtualDash();
 }
 
-/** The same hands in any other room that shuts its doors, to know what this shaft is being compared with. */
-export function playRoomFight(rig: Rig, limitSec = 180): { readonly won: boolean; readonly hits: number; readonly seconds: number } {
+/** The same hands in any other room that shuts its doors, to know what this shaft is being compared with. `hold`: a place they keep coming back to. */
+export function playRoomFight(rig: Rig, limitSec = 180, hold?: Vec2): { readonly won: boolean; readonly hits: number; readonly seconds: number } {
   const { world } = rig;
   const room = region(rig).sector.id;
   let frame = 0;
   let last = world.player.hp;
   let hits = 0;
   for (let t = 0; t < limitSec; t += DT) {
-    if (frame++ % REACTION_TICKS === 0) step(rig);
+    if (frame++ % REACTION_TICKS === 0) step(rig, false, hold);
     tickRaw(rig);
     const active = world.runtime.worldRegion;
     if (active?.activeSectorId !== room) return { won: false, hits: hits + last, seconds: t };

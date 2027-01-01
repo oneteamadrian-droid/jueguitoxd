@@ -22,6 +22,8 @@ import { BASTION_REGION_ID } from './frontStateSystem';
 import { isActFinaleZone } from './regionActBoss';
 import { isDescentRoom } from '../data/descent';
 import { isDescentDoorHeld } from './descentState';
+import { isDepositoHoldingFire } from './depositoBattle';
+import { isFalseVoiceOn } from './falseVoice';
 import { isInterludeHoldingFire } from './interludeRules';
 import { isOnMovingWagon } from './regionWagon';
 import { getActiveSectorLookup, getEffectiveCollisionCell } from './worldRegionCollision';
@@ -90,7 +92,7 @@ export function pickZoneToStart(
       state.nextFightDelaySec = Math.max(0, state.nextFightDelaySec! - dt);
       return null;
     }
-    if (isInterludeHoldingFire(state, roomFight.zoneId)) return null;
+    if (isInterludeHoldingFire(state, roomFight.zoneId) || isDepositoHoldingFire(world, roomFight.zoneId)) return null;
     return isStoryHoldingFire(world, roomFight.zoneId) && !alive.some((p) => isInside(p, roomFight)) ? null : roomFight;
   }
   return (
@@ -104,7 +106,7 @@ export function pickZoneToStart(
 export function areRegionDoorsHeld(world: World): boolean {
   const active = getActiveSectorLookup(world);
   if (!active) return false;
-  if (isDescentDoorHeld(world)) return true;
+  if (isDescentDoorHeld(world) || isFalseVoiceOn(world)) return true;
   const { sector, state } = active;
   if (world.netRole === 'client') {
     // The host decides. A client only paints it, from the enemies it can see.

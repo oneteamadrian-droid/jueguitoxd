@@ -1,6 +1,6 @@
 /** Shapes of the line (`data/lineSoldiers.ts`), shared by the simulation, the network and the renderers. Never saved: a loaded run sets the scene again. */
 import type { FactionMember } from '../core/factionTypes';
-import type { Vec2 } from '../core/types';
+import type { PlayerEntity, Vec2, WeaponId } from '../core/types';
 import type { World } from '../core/World';
 import { LINE_KIND_MAP, type LineCloth, type LineKind, type LinePropKind } from '../data/lineSoldiers';
 import { createSquadAllyWound, type NetSquadAllyWound, type SquadAllyWound } from './squadAllyTypes';
@@ -50,6 +50,10 @@ export interface LineRunState {
   readonly sectorId: string;
   soldiers: LineSoldier[];
   props: LineProp[];
+  /** The weapon somebody of the line keeps until it is over: it is still yours, and it does not fire. */
+  handedOver?: { readonly slot: number; readonly weapon: WeaponId } | null;
+  /** The foot of the tower, once Nadir has a reason to go up. */
+  tower?: Vec2 | null;
 }
 
 /** What a guest needs to draw them. */
@@ -70,6 +74,12 @@ export const createLineSoldier = (id: string, kind: LineKind, at: Readonly<Vec2>
 export function getLine(world: World): LineRunState | null {
   const { line, worldRegion } = world.runtime;
   return line && worldRegion?.activeSectorId === line.sectorId ? line : null;
+}
+
+/** Somebody else has it on their back. */
+export function isWeaponHandedOver(world: World, player: PlayerEntity): boolean {
+  const held = getLine(world)?.handedOver;
+  return Boolean(held && held.slot === player.slot && held.weapon === player.activeWeapon);
 }
 
 export const isLineSoldier = (body: object): body is LineSoldier => 'gesture' in body && 'kind' in body;

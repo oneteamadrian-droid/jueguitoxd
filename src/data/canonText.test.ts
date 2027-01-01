@@ -16,6 +16,7 @@ import { REYES_NOTEBOOK_PAGES } from './reyesNotebook';
 import { ACT1_ROLL_CALL_SCENE, MARAS_TABLE_OPENING_SCENE, POST_DEATH_WAKEUP_SCENE } from './scenes';
 import { YHARA_TEXTS } from './yhara';
 import { ANUDADO_CALLOUTS } from './mareaRanks';
+import { DEPOSITO_ASSAULTS, DEPOSITO_LINES, FALSE_VOICE } from './deposito';
 import { DUEL_LINES } from './duelRoom';
 import { DIFFICULTY_MODE_LIST } from './difficultyModes';
 import { ACT1_FOOTLOCKER_STATIC_TEXTS } from './act1Footlocker';
@@ -61,7 +62,7 @@ const spoken: Line[] = [
   ...ANUDADO_CALLOUTS.map((line, i): Line => [`anudado.${i}`, line]),
   ...strings('duelo', DUEL_LINES),
   ...strings('story_rooms', ACT1_STORY_TEXTS),
-  ...strings('alliance', [QUEUE_LINES, DEBT_LINES]),
+  ...strings('alliance', [QUEUE_LINES, DEBT_LINES, DEPOSITO_LINES, DEPOSITO_ASSAULTS.map((a) => a.order), FALSE_VOICE]),
 ];
 const allText: Line[] = [
   ...spoken,

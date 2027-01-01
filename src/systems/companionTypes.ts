@@ -22,6 +22,8 @@ export interface CompanionEntity extends FactionMember {
   /** Aguante when the place was taken: losing any makes her look for another. */
   postAguante: number;
   blindSec: number;
+  /** On top of the tower of the Deposito. Nadir only. */
+  up: boolean;
   shotTimer: number;
   /** Shots of this outing: which ones miss follows from it and from the seed. */
   shots: number;
@@ -45,7 +47,7 @@ export interface CompanionRunState {
 }
 
 /** What a guest needs to draw one. */
-export type NetCompanion = Pick<CompanionEntity, 'id' | 'x' | 'y' | 'facing' | 'lit' | 'names'> & {
+export type NetCompanion = Pick<CompanionEntity, 'id' | 'x' | 'y' | 'facing' | 'lit' | 'names' | 'up'> & {
   readonly wound: NetSquadAllyWound;
   readonly shot?: Vec2;
 };
@@ -64,7 +66,7 @@ export function areCompanionsHere(world: World): boolean {
 export function createCompanion(id: CompanionId, at: Readonly<Vec2>, bandaged = false): CompanionEntity {
   return {
     id, faction: 'pacto', x: at.x, y: at.y, prevX: at.x, prevY: at.y, vx: 0, vy: 0, radius: COMPANIONS[id].radius, facing: 0,
-    wound: createSquadAllyWound(bandaged), post: null, postAguante: 0, blindSec: 0, shotTimer: 0.8, shots: 0, streak: 0,
+    wound: createSquadAllyWound(bandaged), post: null, postAguante: 0, blindSec: 0, up: false, shotTimer: 0.8, shots: 0, streak: 0,
     tracer: null, lit: id === 'anhel', names: false,
   };
 }
