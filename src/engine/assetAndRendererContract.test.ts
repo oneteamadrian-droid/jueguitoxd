@@ -29,7 +29,6 @@ import {
 import { AssetRegistry } from './assets/assetRegistry';
 import { computeActorFootY } from '../renderer/depth/depth25DMetrics';
 import { CanvasRenderer } from '../renderer/CanvasRenderer';
-import { parseColorHex } from '../renderer/pixi/pixiColorAndTextureUtils';
 import {
   createGameRenderer,
   hasRendererBackend,
@@ -410,12 +409,9 @@ test('Deterministic sprite animation frames, state fallback, footY pivot alignme
   assert.equal(world.rng.getState(), rngBefore, 'Asset manifest validation and frame resolution must never touch world.rng');
 });
 
-test('Asset manifest supports 64 | 128 px tileSizePx, compact_rig weaponPivot, and parseColorHex', () => {
+test('Asset manifest supports 64 | 128 px tileSizePx and compact_rig weaponPivot', () => {
   assert.deepEqual([...ASSET_TILE_SIZES], [16, 32, 64, 128]);
   assert.deepEqual([...SPRITE_RENDER_MODES], ['sheet', 'compact_rig']);
-  assert.equal(parseColorHex('#d92638'), 0xd92638);
-  assert.equal(parseColorHex('#f0a'), 0xff00aa);
-  assert.equal(parseColorHex('rgb(16, 32, 48)'), 0x102030);
 
   const diskRes = validateAssetManifest(readDiskManifestRaw());
   assert.equal(diskRes.valid, true, JSON.stringify(diskRes.errors));

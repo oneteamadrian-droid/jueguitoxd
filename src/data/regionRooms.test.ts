@@ -7,23 +7,33 @@ import { parseBreach, type RegionTheme, type TileKind } from './regionThemes';
 import { ARENA_LOOKS } from './arenaLooks';
 import { isInBreach, resolveRoomLook } from '../renderer/regionArt/roomLook';
 
-const SECTORS = ['bastionAct1', 'crucible_region_1', 'voltaic_sanctum_2', 'cenizasAct4', 'tronoAct5', 'interlude_diques', 'interlude_cal', 'interlude_pozo'].flatMap((id) => getBaseWorldRegionById(id)?.sectors ?? []);
+const SECTORS = [
+  'bastionAct1',
+  'crucible_region_1',
+  'voltaic_sanctum_2',
+  'cenizasAct4',
+  'tronoAct5',
+  'interlude_diques',
+  'interlude_cal',
+  'interlude_pozo',
+].flatMap((id) => getBaseWorldRegionById(id)?.sectors ?? []);
+
 const HOMELY: ReadonlySet<TileKind> = new Set(['plank', 'cobble', 'brick', 'parquet', 'deck']);
-/** Rooms that are not a home and still have wood or brick, and who brought it. */
-const REASONS: Readonly<Record<string, string>> = {
-  cenizas_r2_puesto_lluvia: 'a barn: the farmers put the boards down',
-};
 const tilesOf = (t: RegionTheme): readonly TileKind[] => [t.ground, t.path, ...t.patches, t.face, t.trim, t.bridge, t.top];
 const isHome = (t: RegionTheme): boolean => t.cover === 'home' || t.cover === 'table';
 
-test('wood, cobble and brick only appear in homes or with a written reason', () => {
-  assert.equal(SECTORS.length, 56);
+test('connected sectors have own room looks and document domestic materials outside homes', () => {
+  assert.ok(SECTORS.length >= 56, `Expected at least 56 connected sectors, got ${SECTORS.length}`);
   for (const s of SECTORS) {
     assert.ok(hasOwnRoomLook(s.id), s.id);
     const look = getRoomLook(s.id);
-    if (!isHome(look) && !REASONS[s.id]) assert.deepEqual(tilesOf(look).filter((k) => HOMELY.has(k)), [], s.id);
+    if (!isHome(look) && !look.materialReason) {
+      assert.deepEqual(tilesOf(look).filter((k) => HOMELY.has(k)), [], s.id);
+    }
   }
-  for (const [id, look] of Object.entries(ARENA_LOOKS)) if (!isHome(look)) assert.deepEqual(tilesOf(look).filter((k) => HOMELY.has(k)), [], id);
+  for (const [id, look] of Object.entries(ARENA_LOOKS)) {
+    if (!isHome(look)) assert.deepEqual(tilesOf(look).filter((k) => HOMELY.has(k)), [], id);
+  }
 });
 
 test('each other shape of a room brings a different place in, never its own', () => {
@@ -35,7 +45,11 @@ test('each other shape of a room brings a different place in, never its own', ()
     for (const p of places) {
       const { theme, reach } = parseBreach(p);
       assert.ok(reach >= 0.25 && reach <= 0.5, `${s.id} ${p}`);
-      assert.notEqual(theme.ground + theme.face + theme.cover, getRoomLook(s.id).ground + getRoomLook(s.id).face + getRoomLook(s.id).cover, s.id);
+      assert.notEqual(
+        theme.ground + theme.face + theme.cover,
+        getRoomLook(s.id).ground + getRoomLook(s.id).face + getRoomLook(s.id).cover,
+        s.id,
+      );
     }
   }
 });

@@ -34,6 +34,9 @@ import type { MusicMode } from './audio/musicProfiles';
 import {
   playBossIntroStingerSfx,
   playBossPhaseChangeSfx,
+  playCatalystProcSfx,
+  playChaliceDryClickSfx,
+  playChannelInterruptSfx,
   playDefeatSfx,
   playElementalReactionSfx,
   playEnemyAttackSfx,
@@ -41,16 +44,17 @@ import {
   playFeintSfx,
   playGashaponSpinSfx,
   playKillSfx,
+  playPeakMomentStingerSfx,
   playPickupSfx,
   playRelicPickupSfx,
   playRerollSfx,
   playRoomClearSfx,
   playShieldBreakSfx,
+  playShieldClangSfx,
   playSynergyActivatedSfx,
   playTelegraphSfx,
+  playUnifiedTelegraphTierSfx,
 } from './audio/sfxCombatEnv';
-import { playAmmoDryClickSfx, playAmmoPickupSfx } from './audio/sfxAmmo';
-import { playCatalystProcSfx, playChaliceDryClickSfx, playPeakMomentStingerSfx } from './audio/sfxSynergy';
 import {
   buildRadioBreathStep,
   buildRadioCommSteps,
@@ -58,17 +62,8 @@ import {
   RADIO_MUSIC_DUCK_MS,
   type RadioKnockMode,
 } from './audio/sfxRadioComms';
-import {
-  playEchoEtchStrokeSfx,
-  playEchoPlatePickupSfx,
-  playEchoRestExhaleSfx,
-  playEchoReviveSnapSfx,
-  playEchoWaverOnsetSfx,
-} from './audio/sfxEchoNames';
 import { playDialCue, playRadioSetEnd, RadioStatic, type RadioSetEnd } from './audio/sfxRadioDial';
 import type { DialCue } from '../systems/radioDial';
-import { playPageTurnSfx, playPencilStrokeSfx } from './audio/sfxNotebook';
-import { playCorpseCutSfx, playCorpseKnockSfx, playJoinedVoicesSfx, playLevantadoKnockSfx, SECOND_KNOCK_MS } from './audio/sfxCorpses';
 import {
   playBodyWoundSfx,
   playBossPieceSfx,
@@ -76,18 +71,38 @@ import {
   playStatueSetSfx,
   playStretcherLiftSfx,
 } from './audio/sfxBreaking';
-import { playLampLeverSfx, playLampsDieSfx, playLampsReturnSfx } from './audio/sfxLamps';
-import { playCalClapSfx, playSluiceDropSfx } from './audio/sfxInterludes';
 import type { DescentCueKind } from '../data/descent';
-import { playDescentCueSfx, playMetalWhisperSfx, playOwnBreathSfx } from './audio/sfxDescent';
-import { playRoomMachineSfx } from './audio/sfxMachines';
 import type { RoomMachineKind } from '../data/roomMachines';
-import { playStalkStepSfx } from './audio/sfxStalk';
+import {
+  playCalClapSfx,
+  playCorpseCutSfx,
+  playCorpseKnockSfx,
+  playDescentCueSfx,
+  playEchoEtchStrokeSfx,
+  playEchoPlatePickupSfx,
+  playEchoRestExhaleSfx,
+  playEchoReviveSnapSfx,
+  playEchoWaverOnsetSfx,
+  playJoinedVoicesSfx,
+  playLampLeverSfx,
+  playLampsDieSfx,
+  playLampsReturnSfx,
+  playLevantadoKnockSfx,
+  playMetalWhisperSfx,
+  playOwnBreathSfx,
+  playPageTurnSfx,
+  playPencilStrokeSfx,
+  playRoomMachineSfx,
+  playSluiceDropSfx,
+  playStalkStepSfx,
+  SECOND_KNOCK_MS,
+} from './audio/sfxWorldCues';
 import { playSahriBreathSfx, playTruceDrumSfx, playYharaNoteSfx } from './audio/sfxTruce';
 import { playMareaCombatBreathSfx, type MareaBreathMode } from './audio/sfxMareaBreath';
-import { playChannelInterruptSfx, playShieldClangSfx, playUnifiedTelegraphTierSfx } from './audio/sfxTelegraphs';
 import {
   playAbilityPulseSfx,
+  playAmmoDryClickSfx,
+  playAmmoPickupSfx,
   playDashSfx,
   playExoticWeaponShotSfx,
   playFlickShotSfx,

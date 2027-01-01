@@ -106,6 +106,50 @@ test('RFC1918 LAN IP filtering excludes public, link-local, CGNAT, loopback, and
   assert.deepEqual(getLocalLanAddresses(mockIfaces), ['192.168.1.42', '10.0.0.5', '172.20.10.2']);
 });
 
+test('getLocalLanAddresses prioritizes physical Wi-Fi/Ethernet ahead of Windows virtual adapters while keeping fallback', () => {
+  const mixedIfaces: NodeJS.Dict<os.NetworkInterfaceInfo[]> = {
+    'vEthernet (WSL (Hyper-V firewall))': [iface('192.168.56.1'), iface('172.24.16.1')],
+    'VMware Network Adapter VMnet8': [iface('192.168.144.1')],
+    DockerNAT: [iface('10.0.75.1')],
+    'Wi-Fi': [iface('10.0.0.25')],
+    Ethernet: [iface('192.168.1.42')],
+  };
+  assert.deepEqual(getLocalLanAddresses(mixedIfaces), [
+    '192.168.1.42',
+    '10.0.0.25',
+    '192.168.144.1',
+    '192.168.56.1',
+    '10.0.75.1',
+    '172.24.16.1',
+  ]);
+
+  const virtualOnlyIfaces: NodeJS.Dict<os.NetworkInterfaceInfo[]> = {
+    Tailscale: [iface('10.100.0.2')],
+    'vEthernet (Default Switch)': [iface('192.168.200.1')],
+  };
+  assert.deepEqual(getLocalLanAddresses(virtualOnlyIfaces), ['192.168.200.1', '10.100.0.2']);
+});
+
+test('toggling embedded LAN mode on and off preserves the exact bound port', async () => {
+  await withServer(
+    { isProd: true, embedded: true, allowLanToggle: true },
+    async ({ server, port }) => {
+      assert.equal(server.getBindHost(), '127.0.0.1');
+      assert.equal(server.getLanHostStatus().port, port);
+
+      const enabledStatus = await server.setLanHostEnabled(true);
+      assert.equal(enabledStatus.lanEnabled, true);
+      assert.equal(enabledStatus.bindHost, '0.0.0.0');
+      assert.equal(enabledStatus.port, port);
+
+      const disabledStatus = await server.setLanHostEnabled(false);
+      assert.equal(disabledStatus.lanEnabled, false);
+      assert.equal(disabledStatus.bindHost, '127.0.0.1');
+      assert.equal(disabledStatus.port, port);
+    },
+  );
+});
+
 test('LAN host/client origin validation blocks DNS rebinding (Origin == Host) and restricts /api/network-info to loopback', async () => {
   const mockIfaces: NodeJS.Dict<os.NetworkInterfaceInfo[]> = {
     wifi: [iface('192.168.1.50'), iface('198.51.100.7')],

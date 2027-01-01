@@ -19,17 +19,19 @@ import { bindCampaignCombatTracker } from './rpg/campaignAndContracts';
 import type { Profile } from './profile';
 import type { RendererBackendId, RendererSelectionResult } from '../renderer/rendererContract';
 import * as actions from './controller/controllerActions';
+import * as coopClient from './controller/controllerCoopClient';
+import {
+  bindReactiveCombatAudioEvents,
+  bindWeaponMemoryEvents,
+} from './controller/controllerAtmosphereBridge';
+import * as feedback from './controller/controllerFeedback';
 import {
   attachControllerCanvasInput,
+  GameControllerBase,
   type GameControllerRendererOptions,
   type HudSubscriber,
   type MpNotice,
-} from './controller/controllerBootstrap';
-import * as coopClient from './controller/controllerCoopClient';
-import { bindReactiveCombatAudioEvents } from './controller/controllerAtmosphereBridge';
-import { bindWeaponMemoryEvents } from './controller/controllerWeaponMemoryBridge';
-import * as feedback from './controller/controllerFeedback';
-import { GameControllerBase } from './controller/GameControllerBase';
+} from './controller/GameControllerBase';
 import * as hubActions from './controller/controllerHubActions';
 import * as loopDriver from './controller/controllerLoop';
 import * as modals from './controller/controllerModals';

@@ -18,16 +18,16 @@ Orden de construcción. El diseño está en [docs/design](design/); el estado, e
 | 7 | **El Acto 1 es un lugar y una historia** | Esqueleto fijo, tramos variables, frente, refugios; ranuras de campaña; Centinela; regreso a la mesa | Hecha (#150, #158, #159), pendiente de que el dueño la juegue |
 | 8 a 11 | **Actos 2 a 5** | Un acto por bloque, con sus rutas | Hecha: los cinco actos conectados están en `main`, pendiente de que el dueño los juegue |
 | T | **Una guerra que se pudre** | Plan de terror militar, entregas A a G de [DIRECCION](design/DIRECCION.md) | Hecha (#168 a #175), pendiente de que el dueño la juegue |
-| 12a | **Tres se viste, su oficio deja huella y su arma recuerda** | [Contrato](design/ENTREGA_1_TRES.md): ropa por capas, 32 armas con piezas, cinco herramientas que se quedan en la sala | Un revisor sin contexto compara las capturas con el contrato, y cargan las apariencias guardadas |
-| 12b | **Enemigos, jefes y combate** | [Contrato](design/ENTREGA_2_COMBATE.md): jefes que se rompen por piezas, heridas que cambian cómo pelean, cinco enemigos con regla propia y remate | Igual: capturas contra contrato |
-| 12c | **Salas** | [Contrato](design/ENTREGA_3_SALAS.md): doce salas de ruta, cinco máquinas, puertas que avisan, cinco rastros, lo que deja la gente de cada ruta y vida pequeña en las salas que ya había | Con la misma semilla, dos rutas dan salas distintas en los actos 2 a 5 |
-| — | **La radio de Tres** (aparte de la cadena) | [Contrato](design/ENTREGA_RADIO.md): dial con [T], quince voces, quien no alcanzas vuelve sin aliento, mesa de escucha en Amarra | Una voz oída y no alcanzada muere y llama salidas después; una partida antigua carga igual |
-| — | **El Descenso y el horno** (aparte de la cadena) | [Contrato](design/ENTREGA_DESCENSO.md): cuatro pisos que solo se bajan, la sala donde Tres se sienta, y un horno que se paga en las armas, en los muertos y en Amarra | Una máquina que juega con el arma inicial termina cada piso; una partida anterior carga y no se queda encerrada |
+| 12a | **Tres se viste, su oficio deja huella y su arma recuerda** | [Contrato](archive/ENTREGA_1_TRES.md): ropa por capas, 32 armas con piezas, cinco herramientas que se quedan en la sala | Hecha (#177): ropa por capas, 32 armas con piezas y 5 herramientas de oficio |
+| 12b | **Enemigos, jefes y combate** | [Contrato](archive/ENTREGA_2_COMBATE.md): jefes que se rompen por piezas, heridas que cambian cómo pelean, cinco enemigos con regla propia y remate | Hecha (#178): 16 jefes rompibles, heridas con desangrado, 5 enemigos propios y remate |
+| 12c | **Salas** | [Contrato](archive/ENTREGA_3_SALAS.md): doce salas de ruta, cinco máquinas, puertas que avisan, cinco rastros, lo que deja la gente de cada ruta y vida pequeña en las salas que ya había | Hecha (#179): rutas en semilla, 12 salas de ruta, 5 máquinas, rastros y vida pequeña |
+| — | **La radio de Tres** (aparte de la cadena) | [Contrato](archive/ENTREGA_RADIO.md): dial con [T], quince voces, quien no alcanzas vuelve sin aliento, mesa de escucha en Amarra | Hecha (#180): dial [T], 15 voces, llegadas y mesa de escucha |
+| — | **El Descenso y el horno** (aparte de la cadena) | [Contrato](archive/ENTREGA_DESCENSO.md): cuatro pisos que solo se bajan, la sala donde Tres se sienta, y un horno que se paga en las armas, en los muertos y en Amarra | Hecha (#182): 4 pisos + fogón, consecuencias del horno y protocolo `1.10` |
 | 12d | **Cinco finales y epílogo** | [RUTAS](design/RUTAS.md); leen la ruta, los aliados y los hechos `inter.*` | Una prueba recorre todas las rutas y ninguna se queda sin final |
 | 12e | **Amarra, menú, interfaz, sonido y rendimiento** | Contrato propio; absorbe la consolidación C4 | Sin empeorar ninguna medida |
 | 13 | Pulido | Dificultad, accesibilidad, táctil, cooperativo | Sin bajar de 60 FPS en la sala más cargada |
 
-De 12a a 12e, una entrega a la vez y en ese orden. Cada una empieza por un contrato: qué sentirá quien juega, al menos tres cosas que hoy no existen y qué se reemplaza. Cómo se construye y se fusiona cada una: [FLUJO](FLUJO.md).
+Las entregas y reformas arquitectónicas siguen [AGENTS.md](../AGENTS.md). Cada cambio grande avanza por partes jugables y reversibles.
 
 El orden cambia si el dueño encuentra algo jugando. La 2b va antes que la 3 para no hacer dos veces los restos y el impacto.
 

@@ -1,9 +1,10 @@
 /**
- * GameController Actions for Decision Nodes, Mid-Run Camp Forge, 8 Reactive Events,
- * Co-op Decision Voting, and Faction-Reactive Hub/Sector A interactions.
+ * GameController Actions for Decision Nodes, Mid-Run Camp Forge, Reactive Events,
+ * Co-op Decision Voting, Faction-Reactive Hub/Sector A interactions, and Crucible Endgame Mutators/Seeds.
  */
 import type { GameController } from '../GameController';
 import type { WeaponId } from '../types';
+import { CRUCIBLE_MUTATOR_MAP, type CrucibleMutatorId } from '../../data/crucibleMutators';
 import {
   isRiskPactId,
   isSacrificePactId,
@@ -16,6 +17,15 @@ import type { ReactiveEventChoiceKind, ReactiveEventId } from '../../data/reacti
 import type { IncursionProfileId } from '../../data/incursionProfiles';
 import type { RelicId } from '../../data/relics';
 import type { RunFantasyId } from '../../data/runFantasies';
+import { SQUAD_BREACH_DECISION } from '../../data/squadAllies';
+import { validateHostAuthority } from '../../engine/net/netSecurityGuard';
+import { isAct1BatteriesExitOpen } from '../../systems/act1RoomsSystem';
+import { emitTacticalPing, type TacticalPingKind } from '../../systems/coopSynergyAndRescue';
+import {
+  configureCrucibleRun,
+  ensureCrucibleState,
+  getSelectableCrucibleLimit,
+} from '../../systems/crucibleRuntime';
 import { resolveReactiveEventChoice, rollNextReactiveEvent } from '../../systems/decisionNodeEffects';
 import {
   activateSacrificePact,
@@ -36,38 +46,39 @@ import {
   tickDecisionVote,
 } from '../../systems/decisionNodeRuntime';
 import { askAgain, closeWindowOf, openWindow } from '../../systems/decisionWindows';
-import { claimDepartureBlessing, claimSectorAFieldSupply } from '../../systems/factionWorldState';
-import { purchaseHubSmuggledStash } from '../../systems/systemicInterconnect';
 import { completeOnboardingCue, resetOnboardingProgress } from '../../systems/diegeticOnboarding';
-import type { DiegeticCueId } from '../hudTypes';
-import { emitTacticalPing, type TacticalPingKind } from '../../systems/coopSynergyAndRescue';
-import {
-  activateWorldWaypoint,
-  equipMasteredWeaponInHub,
-  findWaypointForAnchor,
-  setHubAttunementTag,
-} from '../save/worldSaveStore';
-import { HUB_WAYPOINT_ID } from '../save/worldSaveTypes';
-import { resolveCrossRegionWaypoint } from '../worldRegion/regionRegistry';
-import { asPlayer, forSquad, releaseHands } from './actorFeedback';
-import { checkpointCalmRoom } from './controllerSaveActions';
-import { dispatchAsGuest } from './guestActions';
-import { blurActiveElement, emitHudNow, notify, type ControllerState } from './controllerState';
-import {
-  handleCrucibleDecisionAction,
-  type CrucibleDecisionAction,
-} from './controllerCrucibleActions';
-import { SQUAD_BREACH_DECISION } from '../../data/squadAllies';
-import { getActiveSquadAllyId } from '../../systems/squadAllySystem';
-import { radioOnSquadDecision } from './controllerRadioComms';
-import { isAct1BatteriesExitOpen } from '../../systems/act1RoomsSystem';
+import { claimDepartureBlessing, claimSectorAFieldSupply } from '../../systems/factionWorldState';
 import {
   beginAct1GateStandoff,
   buildGateOrderSceneDef,
   resolveAct1GateChoice,
   type GateChoiceId,
 } from '../../systems/gateSceneSystem';
+import { getActiveSquadAllyId } from '../../systems/squadAllySystem';
+import { purchaseHubSmuggledStash } from '../../systems/systemicInterconnect';
+import type { DiegeticCueId } from '../hudTypes';
+import {
+  activateWorldWaypoint,
+  equipMasteredWeaponInHub,
+  findWaypointForAnchor,
+  getCachedWorldSaveV2,
+  setHubAttunementTag,
+} from '../save/worldSaveStore';
+import { HUB_WAYPOINT_ID } from '../save/worldSaveTypes';
+import { formatDailySeedCode, generateCrucibleSeedCode, parseRunSeedCode } from '../seeds/runSeedManager';
+import { resolveCrossRegionWaypoint } from '../worldRegion/regionRegistry';
+import { asPlayer, forSquad, releaseHands } from './actorFeedback';
+import { dispatchAsGuest } from './guestActions';
+import { radioOnSquadDecision } from './controllerRadioComms';
+import { checkpointCalmRoom } from './controllerSaveActions';
 import { skipCurrentScene, startControllerScene } from './controllerScenes';
+import { blurActiveElement, emitHudNow, notify, type ControllerState } from './controllerState';
+
+export type CrucibleDecisionAction =
+  | { kind: 'crucible_toggle_mutator'; mutatorId: CrucibleMutatorId }
+  | { kind: 'crucible_set_seed'; seedCode: string; mutators?: CrucibleMutatorId[] }
+  | { kind: 'crucible_reroll_seed' }
+  | { kind: 'crucible_start_daily'; dateUtc?: string };
 
 export type DecisionActionPayload =
   | { kind: 'close_modal' }
@@ -98,6 +109,92 @@ export type DecisionActionPayload =
   | { kind: 'resolve_squad_breach'; choice: 'preserve' | 'sacrifice' | 'batteries' }
   | { kind: 'skip_scene' }
   | CrucibleDecisionAction;
+
+export function handleCrucibleDecisionAction(
+  ctrl: GameController,
+  state: ControllerState,
+  action: CrucibleDecisionAction,
+): boolean {
+  if (!validateHostAuthority(ctrl.world.netRole, 'crucible_mutator_change').allowed) return true;
+  const save = getCachedWorldSaveV2();
+  const cs = ensureCrucibleState(ctrl.world);
+
+  if (action.kind === 'crucible_toggle_mutator') {
+    const exists = cs.activeMutators.includes(action.mutatorId);
+    const limit = getSelectableCrucibleLimit(save);
+    let nextMutators: CrucibleMutatorId[];
+    if (exists) {
+      nextMutators = cs.activeMutators.filter((m) => m !== action.mutatorId);
+    } else {
+      if (cs.activeMutators.length >= limit) {
+        notify(
+          state,
+          limit <= 2
+            ? '🔒 Niveles 3–6 requieren conquistar Región 1 o ≥ 14 entradas en el Códice.'
+            : 'Máximo 6 Mutadores de Crisol activos.',
+        );
+        return true;
+      }
+      nextMutators = [...cs.activeMutators, action.mutatorId];
+    }
+    configureCrucibleRun(ctrl.world, {
+      seedCode: cs.isDaily ? generateCrucibleSeedCode() : cs.seedCode,
+      selectedMutators: nextMutators,
+      riftPressure: save.riftPressure ?? cs.riftPressure,
+      reseedWorldRng: true,
+    });
+    const def = CRUCIBLE_MUTATOR_MAP[action.mutatorId];
+    notify(
+      state,
+      exists
+        ? `◇ Mutador desactivado: ${def.name}`
+        : `${def.glyph} Mutador activo (${nextMutators.length}/${limit}): ${def.name}`,
+    );
+    emitHudNow(ctrl, state);
+    return true;
+  }
+
+  if (action.kind === 'crucible_set_seed') {
+    const parsed = parseRunSeedCode(action.seedCode);
+    const nextMutators = action.mutators ?? (parsed.kind === 'daily' ? undefined : cs.activeMutators);
+    const configured = configureCrucibleRun(ctrl.world, {
+      seedCode: parsed.normalized,
+      selectedMutators: nextMutators,
+      riftPressure: parsed.kind === 'daily' ? undefined : (save.riftPressure ?? 0),
+      reseedWorldRng: true,
+    });
+    notify(state, `✦ Semilla aplicada: ${configured.seedCode} · Presión ${configured.riftPressure}`);
+    emitHudNow(ctrl, state);
+    return true;
+  }
+
+  if (action.kind === 'crucible_reroll_seed') {
+    const nextSeed = generateCrucibleSeedCode();
+    configureCrucibleRun(ctrl.world, {
+      seedCode: nextSeed,
+      selectedMutators: cs.activeMutators,
+      riftPressure: save.riftPressure ?? 0,
+      reseedWorldRng: true,
+    });
+    notify(state, `✦ Nueva semilla compartida: ${nextSeed}`);
+    emitHudNow(ctrl, state);
+    return true;
+  }
+
+  if (action.kind === 'crucible_start_daily') {
+    const dailyCode = formatDailySeedCode(action.dateUtc);
+    configureCrucibleRun(ctrl.world, {
+      seedCode: dailyCode,
+      reseedWorldRng: true,
+      ignoreUnlockCap: true,
+    });
+    notify(state, `♛ CRISOL DIARIO: ${dailyCode} · 2 Mutadores · Presión 3`);
+    ctrl.enterWorldRegion();
+    return true;
+  }
+
+  return false;
+}
 
 function finalizeModalChoice(ctrl: GameController, state: ControllerState, optionId: string): void {
   const ds = ensureDecisionWorldState(ctrl.world);

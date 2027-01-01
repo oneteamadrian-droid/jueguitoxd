@@ -28,7 +28,7 @@ import {
   ECHO_REST_SILENCE_SEC,
   ECHO_WAVER_AMBIENT_DUCK_GAIN,
   ECHO_WAVER_MUSIC_DUCK_GAIN,
-} from './sfxEchoNames';
+} from './sfxWorldCues';
 
 /**
  * Core audio engine lifecycle, bus routing, dynamic ducking, spatial panning scope,
