@@ -23,6 +23,7 @@ import { syncCorpseAudioFrame } from '../narrative/corpseCues';
 import { syncLampAudioFrame } from '../narrative/lampCues';
 import { syncStalkAudioFrame } from '../narrative/stalkCues';
 import { syncStoryRoomAudioFrame } from '../narrative/storyRoomCues';
+import { isRainingOn } from '../../systems/corrosiveRain';
 import { stepDescentSound } from '../../systems/descentSound';
 import { stepForgeWhisper } from '../../systems/furnace';
 import { stepFlashlight } from '../../systems/flashlightBeats';
@@ -298,6 +299,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
       weatherKind: phase === 'hub' ? 'bastion_dust' : atmo.weatherKind,
       weatherDensity: phase === 'hub' ? 0.25 : maxCap > 0 ? atmo.activeParticleCount / maxCap : 0,
       riftPressure: atmo.riftPressure,
+      sheltered: !isRainingOn(ctrl.world, ctrl.world.getLocalPlayer()),
     });
   } else {
     ctrl.audio.stopAmbientAtmosphere();

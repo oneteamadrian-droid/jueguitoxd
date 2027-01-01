@@ -25,6 +25,8 @@ import {
 } from '../../core/world/tacticalRoomProps';
 import { appendTradeTools } from '../layers/tradeToolsLayer';
 import { drawPet, drawSinglePlayer } from '../layers/actorsLayer';
+import { getCompanions } from '../../systems/companions';
+import { drawCompanion } from '../layers/companionLayer';
 import { drawSquadAlly } from '../layers/squadAllyLayer';
 import {
   getRoomCornerLightAnchors,
@@ -272,6 +274,15 @@ export function buildRoomYSortQueue(
       draw: (ctx) => drawSquadAlly(ctx, world, squadAlly, alpha, clock),
     });
   }
+
+  getCompanions(world).forEach((c, i) => {
+    queue.push({
+      footY: computeActorFootY(lerp(c.prevY, c.y, alpha), c.radius),
+      subLayer: SORT_SUBLAYER.actor,
+      stableId: 7005 + i,
+      draw: (ctx) => drawCompanion(ctx, world, c, alpha, clock),
+    });
+  });
 
   const reyes = world.runtime.reyes;
   if (reyes && isReyesDrawn(world)) {

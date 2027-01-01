@@ -187,6 +187,9 @@ export const MENU_HEX = {
 export type ElementalKind = 'burn' | 'frost' | 'shock' | 'toxic' | 'void';
 
 /** Light & emissive accent color of each elemental status. */
+/** The rain of Salinar and the sheds people put up against it (`layers/corrosiveRainLayer.ts`). */
+export const SALINAR_HEX = { drop: '#d3e29a', splash: '#a9c05e', wet: '#3a4a1c', shade: '#0b0d10', beam: '#8a7d68', post: '#4d463b', filter: '#8fb3a8' } as const;
+
 export const ELEMENTAL_LIGHT_HEX: Readonly<Record<ElementalKind, string>> = {
   burn: '#fb923c',
   frost: '#38bdf8',

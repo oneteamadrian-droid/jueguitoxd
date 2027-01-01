@@ -1,6 +1,7 @@
 import type { BiomePalette } from '../../core/config';
 import type { World } from '../../core/World';
 import { getWorldTacticalProps } from '../../core/world/tacticalRoomProps';
+import { ANHEL_RULES } from '../../data/companions';
 import { areRoomLampsOut } from '../../data/roomLight';
 import { ACT1_LAMP_AMBER_HEX, MUZZLE_WARM_WHITE_HEX } from '../../data/visualPalette';
 import { getWeaponImpact } from '../../data/weaponImpactTable';
@@ -9,6 +10,7 @@ import { getRoomCornerLightAnchors } from './arenaPropsLayer';
 import { playerProjectileColor } from './drawUtils';
 import { injectCorpseLightsPooled, readRiftEntryPulse } from './riftLightCues';
 import { resolveRoomLightingMood } from './roomAtmosphere';
+import { getCompanions } from '../../systems/companions';
 import { getFlashlightPower } from '../../systems/flashlightBeats';
 import { injectStoryRoomLightsPooled } from './storyRoomLayer';
 import { injectWorldRegionLightsPooled } from './worldRegionLayer';
@@ -204,6 +206,11 @@ export function collectDynamicLightsPooled(
       50,
       'player',
     );
+  }
+
+  // The lantern of Anhel walks with him.
+  for (const c of getCompanions(world)) {
+    if (c.lit) writePooledLight(pool, c.x, c.y - 10, ANHEL_RULES.lanternPx + Math.sin(pulseClock * 7) * 5, ACT1_LAMP_AMBER_HEX, 0.24, 55, 'station');
   }
 
   // 7. Ambient landmarks, stations, tactical props & corner braziers (Priority 20-35)
