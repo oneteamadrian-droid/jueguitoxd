@@ -49,7 +49,7 @@ export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
   elementalReaction: { x: number; y: number; kind: 'thermal_shock' | 'acid_burst' };
   gashaponSpun: { outcome: 'jackpot' | 'consumable' | 'junk' | 'explode'; label: string };
   rerollUsed: { cost: number };
-  lowMana: { x: number; y: number };
+  lowMana: { slot: number; x: number; y: number };
   explosion: { x: number; y: number; radius: number; kind: HazardKind | 'rocket' };
   shieldBroken: { enemyId: number; x: number; y: number };
   enemyFeint: { enemyId: number; archetype: EnemyArchetype; x: number; y: number };

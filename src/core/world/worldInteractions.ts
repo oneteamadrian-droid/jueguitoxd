@@ -159,7 +159,7 @@ export function spendMana(world: World, cost: number): boolean {
     if (world.lowManaTextCooldown <= 0) {
       world.lowManaTextCooldown = 0.9;
       world.spawnFloatingText(world.player.x, world.player.y - 30, 'SIN MP', '#38bdf8', 'warning', 0.95);
-      world.bus.emit('lowMana', { x: world.player.x, y: world.player.y });
+      world.bus.emit('lowMana', { slot: world.player.slot, x: world.player.x, y: world.player.y });
     }
     return false;
   }

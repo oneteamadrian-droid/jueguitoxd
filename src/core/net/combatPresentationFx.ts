@@ -23,7 +23,8 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
     case 'reinforcement': {
       const wave = fx.value ?? 2;
       const total = fx.amount ?? wave;
-      world.bus.emit('enemyTelegraph', {
+      // A guest gets this warning as every other one (`HOW_A_GUEST_HEARS`).
+      if (world.netRole !== 'client') world.bus.emit('enemyTelegraph', {
         enemyId: -wave,
         archetype: fx.archetype ?? 'feinter',
         x,
@@ -121,7 +122,7 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
     case 'portavoz_reveal':
       world.spawnParticles(x, y, PLAYER_THREAT_HEX, 12, 200, [2.0, 4.0]);
       world.spawnLocalFloatingText(x, y - 40, PORTAVOZ_REVEAL_TEXT, PLAYER_THREAT_HEX, 'voice', 1.15);
-      world.bus.emit('enemyFeint', { enemyId: -1, archetype: 'resonante_portavoz', x, y });
+      if (world.netRole !== 'client') world.bus.emit('enemyFeint', { enemyId: -1, archetype: 'resonante_portavoz', x, y });
       break;
     // Echo Names: `radius` is the echo's body radius, `value` the HP recovered, and `kind` the EchoNameId.
     case 'echo_waver':

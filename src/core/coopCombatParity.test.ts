@@ -244,7 +244,7 @@ test('3) netFxPipeline replays reinforcement, squad ally and Fallen Echo FX on g
   host.encounter.totalWaves = 2;
   host.encounter.wavesSpawned = 1;
   host.encounter.waveIsStage1Room1 = true;
-  mirrors(['reinforcement'], () => scheduleNextCombatWave(host));
+  mirrors(['cue', 'reinforcement'], () => scheduleNextCombatWave(host));
   assert.match(visuals(guest).texts[0].text, /^⚔ REFUERZOS · OLEADA 2\/2$/);
   assert.equal(cues.length, 1);
   assert.equal(cues[0].tier, 'T2');

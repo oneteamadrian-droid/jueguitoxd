@@ -198,3 +198,45 @@ test('With two, half more come to the fights of every act', () => {
   }
   assert.match(getCoopScaling(2).label, /\+50% de hostiles · jefes \+65% de vida/, 'and the room says it');
 });
+
+test('The guest hears the warnings, and each one what is only theirs', async () => {
+  const rig = await open('AVISOS');
+  try {
+    enterAct(rig, 2);
+    const heard = () => ({ guest: rig.guest((m) => m.sounds.splice(0)), host: rig.host.sounds.splice(0) });
+    const { bus, world } = rig.host.ctrl;
+    heard();
+    bus.emit('enemyTelegraph', { enemyId: 1, archetype: 'sniper', x: 10, y: 10, tier: 'T2', lockIn: true });
+    bus.emit('sluiceDrop', { x: 10 });
+    rig.steps(6);
+    let now = heard();
+    for (const sound of ['playUnifiedTelegraph', 'playSluiceDrop']) assert.ok(now.guest.includes(sound) && now.host.includes(sound), sound);
+    for (const slot of [0, 1]) {
+      world.withPlayer(world.players[slot], () => { world.players[slot].mana = 0; world.lowManaTextCooldown = 0; world.spendMana(50); });
+      rig.steps(6);
+      now = heard();
+      assert.deepEqual([now.host.includes('playLowMana'), now.guest.includes('playLowMana')], [slot === 0, slot === 1]);
+    }
+  } finally {
+    await rig.close();
+  }
+});
+
+test('The fight of somebody else’s campaign closes nothing in the guest’s', async () => {
+  const rig = await open('AJENA');
+  try {
+    const book = (): string => rig.guest((m) => {
+      const p = m.ctrl.world.rpgProfile;
+      return JSON.stringify([p.campaignState, p.activeContracts, p.campaignDecisions, p.factions]);
+    });
+    const before = book();
+    enterAct(rig, 1);
+    kill(rig, 0, { isElite: true });
+    kill(rig, 1, { boss: true });
+    rig.host.ctrl.bus.emit('roomCleared', { roomNumber: 1, floorNumber: 1, isBossRoom: true });
+    rig.steps(10);
+    assert.equal(book(), before);
+  } finally {
+    await rig.close();
+  }
+});
