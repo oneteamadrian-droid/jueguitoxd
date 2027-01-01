@@ -5,6 +5,7 @@
  * with 0.9s ground telegraphs + audio cues at safe spawn points (>= 220px from players).
  * Pure headless TypeScript (SeededRng deterministic, zero DOM).
  */
+import { crowdFor } from '../core/config';
 import { recordCodexDiscovery } from '../core/codex';
 import { resolveWorldDifficultyContext } from '../core/difficultyCurve';
 import type { EnemyArchetype, PendingWaveSpawnTelegraph, RoomMutatorId, RuleEliteAffixId } from '../core/types';
@@ -82,13 +83,13 @@ export function resolveCombatRoomWaveConfig(input: ResolveWaveConfigInput): Comb
   const act = Math.max(1, Math.floor(input.actOrder));
   const stage = Math.max(1, Math.min(5, Math.floor(input.stageIndex)));
   const extra = Math.max(0, Math.floor(input.stageExtraEnemyCount));
-  const coopAdd = Math.max(0, Math.floor((input.playerCount ?? 1) - 1)) * 2;
+  const crowd = (alone: number): number => crowdFor(alone, input.playerCount ?? 1);
 
   if (act === 1 && stage === 1 && input.isStage1Room1) {
     return {
       totalWaves: 2,
       reinforcementThresholdPct: threshold,
-      wave2Count: Math.min(4, 3 + (coopAdd > 0 ? 1 : 0)),
+      wave2Count: crowd(3),
       wave3Count: 0,
       wave2ExtraElites: input.isEliteRoom ? 1 : 0,
       wave3ExtraElites: 0,
@@ -100,7 +101,7 @@ export function resolveCombatRoomWaveConfig(input: ResolveWaveConfigInput): Comb
     return {
       totalWaves: 2,
       reinforcementThresholdPct: threshold,
-      wave2Count: 4 + extra + coopAdd,
+      wave2Count: crowd(4 + extra),
       wave3Count: 0,
       wave2ExtraElites: stage >= 3 || input.isEliteRoom ? 1 : 0,
       wave3ExtraElites: 0,
@@ -113,8 +114,8 @@ export function resolveCombatRoomWaveConfig(input: ResolveWaveConfigInput): Comb
     return {
       totalWaves,
       reinforcementThresholdPct: threshold,
-      wave2Count: 4 + extra + coopAdd,
-      wave3Count: totalWaves === 3 ? 3 + extra + coopAdd : 0,
+      wave2Count: crowd(4 + extra),
+      wave3Count: totalWaves === 3 ? crowd(3 + extra) : 0,
       wave2ExtraElites: stage >= 2 || input.isEliteRoom ? 1 : 0,
       wave3ExtraElites: totalWaves === 3 ? (input.isEliteRoom || act >= 3 ? 2 : 1) : 0,
       isFastBurstWave2: false,
@@ -125,8 +126,8 @@ export function resolveCombatRoomWaveConfig(input: ResolveWaveConfigInput): Comb
   return {
     totalWaves: 3,
     reinforcementThresholdPct: threshold,
-    wave2Count: 5 + extra + coopAdd,
-    wave3Count: 4 + extra + coopAdd,
+    wave2Count: crowd(5 + extra),
+    wave3Count: crowd(4 + extra),
     wave2ExtraElites: 1,
     wave3ExtraElites: input.isEliteRoom || act >= 5 ? 2 : 1,
     isFastBurstWave2: false,

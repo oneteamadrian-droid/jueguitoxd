@@ -3,6 +3,7 @@
  * through the doors, a crowd nobody can kill, or a room with nobody. The dark room, the duel and the wounded reuse what
  * Act 1 and the wounded already do. Host/solo decides. Pure headless TypeScript.
  */
+import { crowdFor } from '../core/config';
 import { getWorldCampaignContext } from '../core/rpg/campaignAndContracts';
 import type { EnemyArchetype, EnemyEntity, Vec2 } from '../core/types';
 import type { World } from '../core/World';
@@ -158,7 +159,6 @@ export function startZoneClimax(world: World, sector: WorldSectorIR, state: Worl
   if (climax.kind === 'rescue') say(world, CLIMAX_LINES.rescue);
   if (climax.kind !== 'siege' && climax.kind !== 'flight' && climax.kind !== 'quiet') return false;
 
-  const extra = world.playerCount - 1;
   const rt: ClimaxRuntime = { zoneId: zone.zoneId, kind: climax.kind, clock: 0, nextIn: 0, waves: [], knocks: 0, pool: climax.kind === 'siege' ? siegePool(state.regionId, zone, world) : CROWD };
   world.enemies = [];
   runtimes.set(world, rt);
@@ -166,17 +166,17 @@ export function startZoneClimax(world: World, sector: WorldSectorIR, state: Worl
   Object.assign(world.encounter, { totalWaves: 1, wavesSpawned: 1 });
   if (climax.kind === 'siege') {
     const written = FIXED_CLIMAXES.get(zone.zoneId);
-    const [first, ...rest] = (hasLitSquare(state, zone.zoneId) ? LIT_SQUARE_WAVES : written?.waves ?? RULES.siege.waves).map((n) => n + extra * RULES.siege.perExtraPlayer);
+    const [first, ...rest] = (hasLitSquare(state, zone.zoneId) ? LIT_SQUARE_WAVES : written?.waves ?? RULES.siege.waves).map((n) => crowdFor(n, world.playerCount));
     rt.waves = rest;
     rt.nextIn = RULES.siege.everySec;
     say(world, written?.line ?? CLIMAX_LINES.siege);
     sendThroughDoors(world, sector, state, rt, first);
   } else if (climax.kind === 'flight') {
     const { pool, group, first, graceSec } = RULES.flight;
-    rt.waves = Array.from({ length: Math.ceil(pool / group) }, () => group + extra);
+    rt.waves = Array.from({ length: Math.ceil(pool / group) }, () => crowdFor(group, world.playerCount));
     rt.nextIn = graceSec;
     say(world, CLIMAX_LINES.flight);
-    sendCrowd(world, sector, state, world.room.enemySpawns, first);
+    sendCrowd(world, sector, state, world.room.enemySpawns, crowdFor(first, world.playerCount));
   } else if (climax.boss !== 'marga_soler') say(world, CLIMAX_LINES.quiet[0]);
   return true;
 }

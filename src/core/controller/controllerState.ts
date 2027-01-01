@@ -24,6 +24,7 @@ import type { MultiplayerLobbyState } from '../../engine/MultiplayerClient';
 import { ClientPredictor } from '../../engine/net/netPrediction';
 import type { RemoteInput } from '../../engine/RemoteInput';
 import type { LeadMatter } from '../../data/guestLines';
+import type { Earning } from '../rpg/earnings';
 import type { Hearing } from './actorFeedback';
 import type { RendererSelectionResult } from '../../renderer/rendererContract';
 import { createRunSessionState, resetRunSessionCounters, type RunSessionState } from '../world/runStateStore';
@@ -93,6 +94,8 @@ export interface ControllerState {
   leadLine: { matter: LeadMatter; at: number } | null;
   /** Host: what each guest was last told of the campaign (`core/net/hostCampaign.ts`). */
   readonly campaignSent: Map<number, string>;
+  /** Host: what each guest has earned since it was last sent (`core/rpg/earnings.ts`). */
+  readonly earned: Map<number, Earning[]>;
 }
 
 export function createControllerState(
@@ -146,6 +149,7 @@ export function createControllerState(
     realAudio: null,
     leadLine: null,
     campaignSent: new Map<number, string>(),
+    earned: new Map<number, Earning[]>(),
   };
 }
 

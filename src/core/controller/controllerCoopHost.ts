@@ -6,6 +6,7 @@ import type { RemoteClientAction } from '../../engine/MultiplayerClient';
 import { RemoteInput } from '../../engine/RemoteInput';
 import {
   cycleHubDummyMode,
+  forgetPortalReady,
   toggleHubPortalReady,
   updateCityHubSimulation,
   type HubStepOutcome,
@@ -23,6 +24,7 @@ import { updateWeaponSystem } from '../../systems/WeaponSystem';
 import { updateClassSkillRuntime } from '../../systems/skills/classActiveSkills';
 import {
   abandonModal,
+  autoResolveModal,
   declineWeaponOfferCore,
   replaceWeaponSlotCore,
   rerollUpgradesCore,
@@ -30,6 +32,7 @@ import {
   selectUpgradeCore,
   skipCursedPactCore,
 } from './controllerModals';
+import { comeBack, stepAway } from '../world/worldSquad';
 import { castDoorVote, createDoorVoteState } from '../world/runDoors';
 import { emitTacticalPing } from '../../systems/coopSynergyAndRescue';
 import { forgetWindowsOf } from '../../systems/decisionWindows';
@@ -37,23 +40,14 @@ import { asPlayer } from './actorFeedback';
 import { receiveGuestBuild } from './controllerRpgActions';
 import { handleGuestDecision } from './guestActions';
 import { interactAs } from './interactions';
-import {
-  capturePeerReconnectSnapshot,
-  NetSecurityGuard,
-  ReconnectGraceManager,
-  restorePeerReconnectSnapshot,
-  sanitizeNetPacket,
-} from '../../engine/net/netSecurityGuard';
+import { NetSecurityGuard, sanitizeNetPacket } from '../../engine/net/netSecurityGuard';
 import { emitHudNow, SNAPSHOT_EVERY_TICKS, type ControllerState } from './controllerState';
 
-const hostSecurityByState = new WeakMap<ControllerState, { guard: NetSecurityGuard; grace: ReconnectGraceManager }>();
-function getHostSecurity(state: ControllerState): { guard: NetSecurityGuard; grace: ReconnectGraceManager } {
-  let entry = hostSecurityByState.get(state);
-  if (!entry) {
-    entry = { guard: new NetSecurityGuard(), grace: new ReconnectGraceManager() };
-    hostSecurityByState.set(state, entry);
-  }
-  return entry;
+const hostSecurityByState = new WeakMap<ControllerState, NetSecurityGuard>();
+function getHostSecurity(state: ControllerState): NetSecurityGuard {
+  let guard = hostSecurityByState.get(state);
+  if (!guard) hostSecurityByState.set(state, (guard = new NetSecurityGuard()));
+  return guard;
 }
 
 export function coopAfterRunStart(ctrl: GameController, state: ControllerState): void {
@@ -157,8 +151,7 @@ export function handleRemoteAction(
   a: RemoteClientAction,
 ): void {
   if (ctrl.world.netRole !== 'host' || !a || typeof a.type !== 'string') return;
-  const { guard } = getHostSecurity(state);
-  const rate = guard.checkPacket(slot, Date.now());
+  const rate = getHostSecurity(state).checkPacket(slot, Date.now());
   if (!rate.allowed) {
     if (rate.shouldDisconnect) handlePlayerLeft(ctrl, state, slot);
     return;
@@ -252,12 +245,15 @@ export function handlePlayerDisconnected(
   graceMs: number,
 ): void {
   const w = ctrl.world;
-  if (w.netRole !== 'host') return;
-  const p = w.getPlayerBySlot(slot);
-  if (!p || slot === w.localSlot) return;
-  state.remoteInputs.get(slot)?.clear();
-  const snap = capturePeerReconnectSnapshot(w, slot);
-  if (snap) getHostSecurity(state).grace.holdDisconnectedPeer(slot, snap, Date.now());
+  if (w.netRole !== 'host' || slot === w.localSlot) return;
+  // Their window is answered for them, as when its time runs out.
+  if (ctrl.fsm.is('upgrade') && w.modalOwnerSlot === slot) autoResolveModal(ctrl, state);
+  if (ctrl.fsm.is('upgrade') && w.modalOwnerSlot === slot) abandonModal(ctrl, state);
+  const p = stepAway(w, slot);
+  if (!p) return;
+  state.remoteInputs.delete(slot);
+  forgetWindowsOf(w, slot);
+  forgetPortalReady(w, slot);
   const sec = Math.max(1, Math.round(graceMs / 1000));
   w.spawnFloatingText(p.x, p.y - 30, `${p.name} reconectando… (${sec}s)`, '#c9973e', 'callout', 1.0);
   emitHudNow(ctrl, state);
@@ -266,15 +262,9 @@ export function handlePlayerDisconnected(
 export function handlePlayerReconnected(ctrl: GameController, state: ControllerState, slot: number): void {
   const w = ctrl.world;
   if (w.netRole !== 'host' || slot === w.localSlot) return;
-  const p = w.getPlayerBySlot(slot);
+  const p = comeBack(w, slot) ?? w.getPlayerBySlot(slot);
   if (!p) return;
-
-  const held = getHostSecurity(state).grace.claimReconnect(slot, Date.now());
-  if (held) restorePeerReconnectSnapshot(w, slot, held);
-
-  const existing = state.remoteInputs.get(slot);
-  if (existing) existing.clear();
-  else state.remoteInputs.set(slot, new RemoteInput());
+  state.remoteInputs.set(slot, new RemoteInput());
 
   // Immediately push room geometry + full keyframe snapshot + private state to the reconnected guest.
   ctrl.net.resetSnapshotEncoder();
@@ -314,17 +304,20 @@ export function handlePlayerReconnected(ctrl: GameController, state: ControllerS
 export function handlePlayerLeft(ctrl: GameController, state: ControllerState, slot: number): void {
   const w = ctrl.world;
   if (w.netRole !== 'host') return;
-  const idx = w.players.findIndex((p) => p.slot === slot);
-  if (idx <= 0) return; // the host (index 0) can never "leave" this way
-  const gone = w.players[idx];
-  w.players.splice(idx, 1);
+  if (slot === w.localSlot) return; // the host can never "leave" this way
+  const gone = w.getPlayerBySlot(slot) ?? w.awayPlayers.find((p) => p.slot === slot);
+  if (!gone) return;
+  w.players = w.players.filter((p) => p !== gone);
+  w.awayPlayers = w.awayPlayers.filter((p) => p !== gone);
+  // Nor do they come back as a body without hands in the next outing.
+  w.squadRoster = w.squadRoster.filter((seat) => seat.slot !== slot);
+  state.earned.delete(slot);
   state.remoteInputs.delete(slot);
   state.lastPrivateSent.delete(slot);
   state.campaignSent.delete(slot);
   forgetWindowsOf(w, slot);
-  const secState = getHostSecurity(state);
-  secState.guard.clearClient(slot);
-  secState.grace.pruneExpired(Date.now());
+  forgetPortalReady(w, slot);
+  getHostSecurity(state).clearClient(slot);
   state.session.draftQueue = state.session.draftQueue.filter((s) => s !== slot);
   w.spawnFloatingText(gone.x, gone.y - 30, `${gone.name} se desconectó`, '#94a3b8', 'callout', 1.0);
   if (ctrl.fsm.is('upgrade') && w.modalOwnerSlot === slot) abandonModal(ctrl, state);
@@ -373,6 +366,18 @@ export function coopHostAfterTick(ctrl: GameController, state: ControllerState):
   }
   if (phaseChanged || state.netTick % 6 === 0) sendPrivateStates(ctrl, state);
   if (phaseChanged || state.netTick % CAMPAIGN_EVERY_TICKS === 0) sendCampaign(ctrl, state);
+  if (phaseChanged || state.netTick % EARNINGS_EVERY_TICKS === 0) sendEarnings(ctrl, state);
+}
+
+const EARNINGS_EVERY_TICKS = 20;
+
+/** What each guest has earned goes to their own save. Whoever is away finds it on coming back. */
+function sendEarnings(ctrl: GameController, state: ControllerState): void {
+  for (const [slot, earned] of state.earned) {
+    if (earned.length === 0 || !state.remoteInputs.has(slot)) continue;
+    ctrl.net.sendDirect(slot, { kind: 'earned', earned });
+    state.earned.set(slot, []);
+  }
 }
 
 const CAMPAIGN_EVERY_TICKS = 60;

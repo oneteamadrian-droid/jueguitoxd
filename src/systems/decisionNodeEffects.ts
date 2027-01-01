@@ -5,6 +5,7 @@
  */
 import type { EnemyEntity, PlayerEntity, WeaponId } from '../core/types';
 import { profileOf } from '../core/rpg/squadLoadout';
+import { earnRune } from '../core/rpg/earnings';
 import type { World } from '../core/World';
 import {
   RISK_PACT_MAP,
@@ -98,8 +99,7 @@ export function resolveReactiveEventChoice(
       summary = '-1 HP → +2 esquirlas de forja (+60 AU).';
     } else if (eventId === 'obelisco_fracturado') {
       tb.nextRoomMpPenaltyPct = 0.3;
-      const inv = (world.rpgProfile.runeInventory ??= {});
-      inv.rune_sigil = (inv.rune_sigil ?? 0) + 1;
+      earnRune(world, player);
       summary = '-30% MP próxima sala → +1 mejora de Runa.';
     } else if (eventId === 'contrabandista_herido') {
       const spare = listSpareRelicsForMelt(world, player.slot);

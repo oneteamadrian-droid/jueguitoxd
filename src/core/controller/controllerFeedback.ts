@@ -126,8 +126,8 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     );
   });
 
-  ctrl.bus.on('lowMana', () => {
-    ctrl.audio.playLowMana();
+  ctrl.bus.on('lowMana', ({ slot }) => {
+    if (slot === ctrl.world.localSlot) ctrl.audio.playLowMana();
   });
 
   ctrl.bus.on('explosion', ({ kind, x, y }) => {
@@ -266,11 +266,12 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     syncSoundtrack(ctrl);
   });
 
-  ctrl.bus.on('relicAcquired', ({ rarity }) => {
-    ctrl.audio.playRelicPickup(rarity !== 'common');
+  ctrl.bus.on('relicAcquired', ({ rarity, slot }) => {
+    if (slot === ctrl.world.localSlot) ctrl.audio.playRelicPickup(rarity !== 'common');
   });
 
-  ctrl.bus.on('synergyActivated', () => {
+  ctrl.bus.on('synergyActivated', ({ slot }) => {
+    if (slot !== ctrl.world.localSlot) return;
     ctrl.audio.playSynergyActivated();
     trauma(ctrl, FEEL.shake.trauma.shieldBreak);
   });

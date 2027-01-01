@@ -21,6 +21,7 @@ import { normalizeAngleDiff } from './weaponBallistics';
 import { tryHitStoryRoomTargetWithArc } from '../storyRoomSystem';
 import { triggerDirectHitRelics } from './weaponChargeAndBeam';
 import { getEffectiveWeaponBaseCooldown, getEffectiveWeaponBaseDamage, setWeaponCooldown } from './weaponStats';
+import { profileOf } from '../../core/rpg/squadLoadout';
 
 export function firePrimaryMeleeWeapon(
   world: World,
@@ -165,7 +166,7 @@ export function firePrimaryMeleeWeapon(
     }
   }
 
-  const parryRes = openStrictParryWindow(world, player, range, arcHalf, finalDmg, world.rpgProfile.masteries.blade_melee?.rank ?? 0);
+  const parryRes = openStrictParryWindow(world, player, range, arcHalf, finalDmg, profileOf(world, player).masteries.blade_melee?.rank ?? 0);
   const deflected = parryRes.deflectedNow;
   if (meta.id === 'voltaic_katana' && (step === 2 || deflected > 0)) {
     player.dashCooldownTimer = Math.max(0, player.dashCooldownTimer - 0.4);

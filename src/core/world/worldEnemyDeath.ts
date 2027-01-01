@@ -29,7 +29,7 @@ import { onCrucibleEnemyKilled } from '../../systems/crucibleRuntime';
 import { tryConsumeRoomCombatHeal } from '../combat/combatCaps';
 import { runGuardedProc } from '../combat/procExecutionContext';
 import { recordCodexDiscovery } from '../codex';
-import { getCachedWorldSaveV2, recordWeaponMasteryKill, updateCachedWorldSaveV2 } from '../save/worldSaveStore';
+import { earn } from '../rpg/earnings';
 import type { EnemyEntity } from '../types';
 import type { World } from '../World';
 import { rememberFallen } from '../../systems/enemyAI/oddArchetypesAI';
@@ -150,16 +150,10 @@ export function finalizeEnemyDeath(
   onRivalHunterKilled(world, enemy);
   onCrucibleEnemyKilled(world, world.player, enemy);
   if (enemy.isBoss) onArenaBossDefeated(world, enemy);
-  const ws = getCachedWorldSaveV2();
-  const masteryRes = recordWeaponMasteryKill(ws, world.player.activeWeapon, enemy.isBoss);
-  updateCachedWorldSaveV2(ws);
   const killer = world.player;
-  const kills = killer.weaponKills ??= {};
-  // Yours are counted for life; the ones of a squadmate, since the run began.
-  kills[killer.activeWeapon] = killer.slot === world.localSlot ? masteryRes.kills : (kills[killer.activeWeapon] ?? 0) + 1;
-  if (masteryRes.masteredNow) {
-    world.spawnLocalFloatingText(world.player.x, world.player.y - 46, '★ MAESTRÍA DE ARMA DESBLOQUEADA', '#fde047', 'callout', 1.18);
-  }
+  // Yours are counted for life; here, the ones of a squadmate, since the run began.
+  if (killer.slot !== world.localSlot) (killer.weaponKills ??= {})[killer.activeWeapon] = (killer.weaponKills[killer.activeWeapon] ?? 0) + 1;
+  earn(world, killer, { kind: 'weapon_kill', weaponId: killer.activeWeapon, isBoss: enemy.isBoss });
 
   const dropAngle = world.rngs.loot.range(0, Math.PI * 2);
   spawnBalancedEnemyGoldDrops(world, enemy, dropAngle);

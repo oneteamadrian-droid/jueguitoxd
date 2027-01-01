@@ -12,11 +12,8 @@ import { getCampaignActById, type CampaignActDef, type CampaignActId, type Campa
 import { INCURSION_PROFILE_MAP, type IncursionProfileId } from '../../data/incursionProfiles';
 import type { InterludeRegionId } from '../../data/interludes';
 import { validateHostAuthority } from '../../engine/net/netSecurityGuard';
-import { examineOrder9Plaque } from '../../systems/act1MontesSystem';
 import {
-  startAct3NineMinutes,
   stepAct3NineMinutes,
-  triggerHundredBodiesBeat,
 } from '../../systems/act3NineMinutesSystem';
 import { resolveDepositoAllies } from '../../systems/act4DepositoSystem';
 import { triggerDirectionalSectorWipe } from '../../systems/atmosphereAndCamera';
@@ -30,11 +27,9 @@ import {
 import { getBastionSectorFrontDef, getBastionSectorOwner } from '../../systems/frontStateSystem';
 import { carryVoiceMarks, openTheAir } from '../../systems/radioVoices';
 import { takeInterludeExit } from '../../systems/story/interludeExit';
-import { isStoryOwnedNode } from '../../systems/story/storyBeatDriver';
 import { takeStoryHubReturn } from '../../systems/story/storyHubReturn';
 import {
   enterWorldRegion,
-  interactWorldRegionNearby,
   updateWorldRegionRuntime,
 } from '../../systems/worldRegionRuntime';
 import { launchExpeditionFromCityHub } from '../hub/cityHubSimulation';
@@ -43,10 +38,10 @@ import { getActiveCampaignRoute } from '../narrative/campaignRoutes';
 import { noteNotebookOuting } from '../narrative/reyesNotebook';
 import { setPlatformRichPresence } from '../platform/platformBridge';
 import { beginWorldCampaignExpedition, ensureCampaignProfile, getWorldCampaignContext } from '../rpg/campaignAndContracts';
-import { activateWorldWaypoint, getNarrativeMemory } from '../save/worldSaveStore';
+import { getNarrativeMemory } from '../save/worldSaveStore';
 import { resetRunSessionCounters, resetRunSessionDraft } from '../world/runStateStore';
 import { ACT2_CRUCIBLE_REGION_ID, ACT2_CRUCIBLE_WORLD_REGION_ID, isAct2CrucibleRegionId, resolveAct2RouteOpening } from '../worldRegion/act2CrucibleLoader';
-import { ACT3_CITADEL_ACT_ID, ACT3_CITADEL_REGION_ID, ACT3_CITADEL_WORLD_REGION_ID, isAct3CitadelRegionId, resolveAct3RouteConfidant } from '../worldRegion/act3CitadelLoader';
+import { ACT3_CITADEL_REGION_ID, ACT3_CITADEL_WORLD_REGION_ID, isAct3CitadelRegionId, resolveAct3RouteConfidant } from '../worldRegion/act3CitadelLoader';
 import { CENIZAS_REGION_ID, isCenizasRegionId, resolveAct4RouteOpening } from '../worldRegion/act4CenizasLoader';
 import { isTronoRegionId, TRONO_ENTRY_SECTOR_ID, TRONO_ENTRY_SPAWN_ID, TRONO_REGION_ID, resolveAntesalaSurvivors } from '../worldRegion/act5TronoLoader';
 import { BASTION_REGION_ID, isBastionRefugeSector } from '../worldRegion/bastionAct1Loader';
@@ -55,14 +50,6 @@ import { CRUCIBLE_REGION_1_ID, getWorldRegionById } from '../worldRegion/ldtkLoa
 import { preloadRegion } from '../worldRegion/regionRegistry';
 import { seedForRegion } from '../worldRegion/routeSeed';
 import { coopAfterRunStart } from './controllerCoopHost';
-import {
-  dispatchDecisionAction,
-  openDecisionCampForge,
-  openDecisionReactiveEvent,
-  openDecisionRiskPact,
-  openDecisionShrine,
-  openDecisionWaypoint,
-} from './controllerDecisions';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import { radioOnRunStart } from './controllerRadioComms';
 import { checkpointCalmRoom, checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';

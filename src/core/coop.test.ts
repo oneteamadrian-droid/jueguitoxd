@@ -95,14 +95,14 @@ function assertFinite(world: World): void {
 test('co-op scaling is defined and strictly harder for every squad size 1..4', () => {
   assert.equal(MAX_PLAYERS, 4);
   let prevHp = 0;
-  let prevCount = -1;
+  let prevCount = 0;
   for (let n = 1; n <= 4; n++) {
     const c = COOP_SCALING[n as 1 | 2 | 3 | 4];
     assert.equal(c.playerCount, n);
-    assert.ok(c.enemyHpMult > prevHp);
-    assert.ok(c.enemyCountBonus > prevCount);
-    prevHp = c.enemyHpMult;
-    prevCount = c.enemyCountBonus;
+    assert.ok(c.bossHpMult > prevHp);
+    assert.ok(c.crowdMult > prevCount);
+    prevHp = c.bossHpMult;
+    prevCount = c.crowdMult;
   }
   assert.equal(getCoopScaling(0).playerCount, 1);
   assert.equal(getCoopScaling(5).playerCount, 4);

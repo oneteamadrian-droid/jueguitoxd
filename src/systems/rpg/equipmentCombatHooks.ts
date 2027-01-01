@@ -15,13 +15,12 @@ import {
   tickProcCooldowns,
 } from '../../core/combat/procExecutionContext';
 import { EQUIPMENT_BALANCE } from '../../data/balance';
-import { EQUIPMENT_RARITY_META, EQUIPMENT_TEMPLATE_MAP } from '../../data/equipment';
+import { EQUIPMENT_RARITY_META } from '../../data/equipment';
 import type { RpgProfileV4 } from '../../data/rpgCore';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { computeBuildCombatSnapshot } from '../../core/rpg/rpgBuilds';
 import {
-  addGearToInventory,
   computeEquipmentModifiers,
   formatEquipmentInstanceTitle,
   rollGearDrop,
@@ -36,10 +35,12 @@ import {
   onRuneAndDoctrineShieldAbsorbed,
   tickRuneAndDoctrineTimers,
 } from './runeAndDoctrineHooks';
+import { earn } from '../../core/rpg/earnings';
+import { profileOf } from '../../core/rpg/squadLoadout';
 
 function getMods(world: World, player: PlayerEntity) {
   if (!player.equipmentMods) {
-    player.equipmentMods = computeEquipmentModifiers(world.rpgProfile);
+    player.equipmentMods = computeEquipmentModifiers(profileOf(world, player));
   }
   return player.equipmentMods;
 }
@@ -221,7 +222,7 @@ function runTriggerEffect(
           if (foe) foe.markTimer = Math.max(foe.markTimer ?? 0, 4.0);
         }
         invalidatePlayerStatCache(player, 'build');
-        player.buildSnapshot = computeBuildCombatSnapshot(player, world.rpgProfile);
+        player.buildSnapshot = computeBuildCombatSnapshot(player, profileOf(world, player));
         break;
       }
       case 'dash_cooldown_trim': {
@@ -284,7 +285,7 @@ export function tickPlayerEquipmentTimers(world: World, player: PlayerEntity, dt
     player.equipmentStealthTimer = Math.max(0, (player.equipmentStealthTimer ?? 0) - dt);
     if (player.equipmentStealthTimer <= 0) {
       invalidatePlayerStatCache(player, 'build');
-      player.buildSnapshot = computeBuildCombatSnapshot(player, world.rpgProfile);
+      player.buildSnapshot = computeBuildCombatSnapshot(player, profileOf(world, player));
     }
   }
   tickProcCooldowns(world.runtime.procContext, player.slot, dt, 'gear:');
@@ -319,7 +320,7 @@ export function onEquipmentEnemyHit(
   if ((player.equipmentStealthTimer ?? 0) > 0 && isCrit) {
     player.equipmentStealthTimer = 0;
     invalidatePlayerStatCache(player, 'build');
-    player.buildSnapshot = computeBuildCombatSnapshot(player, world.rpgProfile);
+    player.buildSnapshot = computeBuildCombatSnapshot(player, profileOf(world, player));
   }
   fireEventTriggers(world, player, 'onHit', { enemy });
   onRuneAndDoctrineEvent(world, player, 'onHit', { enemy, isCrit, finalDamage });
@@ -330,39 +331,28 @@ export function persistRunEquipmentProfile(world: World): void {
   world.rpgProfile = updateCachedRpgProfile(world.rpgProfile);
 }
 
-function tryAwardGearDrop(world: World, source: GearDropSource, x: number, y: number): void {
-  const luckShift = world.player.rpgBonuses?.lootRarityShift ?? 0;
-  const dropped = rollGearDrop(world.rngs.loot, source, world.room.floorNumber, luckShift);
-  const res = addGearToInventory(world.rpgProfile, dropped);
-  if (!res.added) return;
-  world.rpgProfile = res.profile;
-  persistRunEquipmentProfile(world);
-  const meta = EQUIPMENT_RARITY_META[dropped.rarity];
-  const tpl = EQUIPMENT_TEMPLATE_MAP[dropped.templateId];
-  const title = formatEquipmentInstanceTitle(dropped);
-  world.spawnParticles(x, y, meta.color, 14, 210, [2.2, 4.4]);
-  world.spawnFloatingText(x, y - 34, `⛨ ${title.toUpperCase()}`, meta.color, 'callout', 1.05);
-  world.relicBanner = {
-    title: `${tpl?.glyph ?? '⛨'} EQUIPO: ${title.toUpperCase()}`,
-    subtitle: `${meta.label} · Guardado en Inventario (${world.rpgProfile.gearInventory.length}/${EQUIPMENT_BALANCE.maxInventorySize})`,
-    accentColor: meta.color,
-    kind: 'relic',
-    life: 2.2,
-    maxLife: 2.2,
-  };
+function dropGear(world: World, who: PlayerEntity, source: GearDropSource, x: number, y: number): void {
+  const item = rollGearDrop(world.rngs.loot, source, world.room.floorNumber, who.rpgBonuses?.lootRarityShift ?? 0);
+  if (!earn(world, who, { kind: 'gear', item })) return;
+  const { color } = EQUIPMENT_RARITY_META[item.rarity];
+  world.spawnParticles(x, y, color, 14, 210, [2.2, 4.4]);
+  world.spawnFloatingText(x, y - 34, `⛨ ${formatEquipmentInstanceTitle(item).toUpperCase()}`, color, 'callout', 1.05);
 }
 
+/** A boss leaves something for each one; an elite, for whoever brought it down. */
 export function onEquipmentEnemyKilled(world: World, player: PlayerEntity, enemy: EnemyEntity): void {
   fireEventTriggers(world, player, 'onKill', { enemy });
   onRuneAndDoctrineEvent(world, player, 'onKill', { enemy });
   if (enemy.isBoss) {
-    tryAwardGearDrop(world, 'boss', enemy.x, enemy.y);
-    awardBlacksmithCombatDrops(world, 'boss', enemy.x, enemy.y);
+    for (const p of world.players) {
+      dropGear(world, p, 'boss', enemy.x, enemy.y);
+      awardBlacksmithCombatDrops(world, p, 'boss', enemy.x, enemy.y);
+    }
   } else if (enemy.isElite) {
     if (world.rngs.loot.chance(0.35)) {
-      tryAwardGearDrop(world, 'elite', enemy.x, enemy.y);
+      dropGear(world, player, 'elite', enemy.x, enemy.y);
     }
-    awardBlacksmithCombatDrops(world, 'elite', enemy.x, enemy.y);
+    awardBlacksmithCombatDrops(world, player, 'elite', enemy.x, enemy.y);
   }
 }
 

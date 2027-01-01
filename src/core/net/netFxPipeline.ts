@@ -1,5 +1,6 @@
 import type { HazardKind, NetFxEvent, PickupKind } from '../types';
 import { isFloatingTextCategory } from '../floatingTextTypes';
+import type { GameEvents } from '../gameEventTypes';
 import type { World } from '../World';
 import { AMMO_TABLE, getPickupCalibre } from '../../data/ammoTable';
 import { isDescentCue } from '../../data/descent';
@@ -19,6 +20,55 @@ const r2 = (n: number): number => Math.round(n * 100) / 100;
 // audio / camera / hit-stop reactions fire exactly as they do in single player.
 // ---------------------------------------------------------------------------------------------
 
+type GameEvent = keyof { [K in keyof GameEvents as string extends K ? never : K]: true };
+
+/**
+ * How each event of the host reaches a guest. `fx`: as an effect of its own, below. `cue`: it is only heard or seen,
+ * and it is played again on the guest's bus. `own`: the same, and only for the player it names. `itself`: the guest's
+ * machine finds it out from the snapshot. `host`: it only decides something, or the radio tells it. A new event has to
+ * say which one it is, or the game does not build.
+ */
+export const HOW_A_GUEST_HEARS: Readonly<Record<GameEvent, 'fx' | 'cue' | 'own' | 'itself' | 'host'>> = {
+  shotFired: 'fx', meleeSwung: 'fx', abilityUsed: 'fx', elementalReaction: 'fx', explosion: 'fx', enemyHit: 'fx', enemyKilled: 'fx',
+  playerDashed: 'fx', playerDamaged: 'fx', pickupCollected: 'fx', roomCleared: 'fx', bossPhaseChanged: 'fx', enemyAttack: 'fx',
+  shieldBroken: 'fx', fantasyTierUnlocked: 'fx', catalystTriggered: 'fx', peakMomentTriggered: 'fx', ammoDryFire: 'fx',
+  chaliceDryFire: 'fx', enemyChannelInterrupted: 'fx', shieldClanged: 'fx', fallenEchoSpawned: 'fx', combatPresentation: 'fx',
+  // A warning that is not heard is a hit that nobody could avoid.
+  enemyTelegraph: 'cue', enemyFeint: 'cue',
+  tacticalPropTriggered: 'cue', medkitStarted: 'cue', medkitCompleted: 'cue', wallKnock: 'cue', sluiceDrop: 'cue', descentCue: 'cue',
+  weaponName: 'cue', calClap: 'cue', wallLampsExtinguishWave: 'cue', adaPhase3Silence: 'cue', riftRoomEntered: 'cue',
+  truceShot: 'cue', reyesShot: 'cue', reyesFell: 'cue',
+  lowMana: 'own', relicAcquired: 'own', synergyActivated: 'own',
+  roomMachine: 'itself', radioSetBroken: 'itself', radioTrap: 'itself', radioRested: 'itself', radioFreed: 'itself',
+  act1MilitarySilenceChanged: 'itself', act1RoomCue: 'itself', phaseChanged: 'itself',
+  // His breath is only heard by Tres. The machine of prizes sounds to the hand that spins it (`actorFeedback.ts`), and what follows you only follows somebody alone.
+  somaticFearBeat: 'host', gashaponSpun: 'host', followerStep: 'host', rerollUsed: 'host', medkitCanceled: 'host', playerDowned: 'host', playerRevived: 'host',
+  echoNameRested: 'host', squadAllyWound: 'host', centinelaVoiceLine: 'host', act2StoryBeat: 'host', olmedoVoiceLine: 'host',
+  olmedoHabitBroken: 'host', olmedoRadioFarewell: 'host', act3StoryBeat: 'host', sovereignVoiceLine: 'host', sovereignRoutineBlocked: 'host',
+  sovereignRoutineBroken: 'host', sovereignBlankPlate: 'host', sovereignDefeated: 'host', act4StoryBeat: 'host', adaVoiceLine: 'host',
+  adaKaelOpenMicBreath: 'host', act5StoryBeat: 'host', vossVoiceLine: 'host', vossChairSummoned: 'host', vossChairRecognized: 'host',
+  vossTapeStagger: 'host', vossDefeatedEchoTurn: 'host',
+};
+
+const CUES = (Object.keys(HOW_A_GUEST_HEARS) as GameEvent[]).filter((e) => HOW_A_GUEST_HEARS[e] === 'cue' || HOW_A_GUEST_HEARS[e] === 'own');
+
+function onlyPlain(said: object): NonNullable<NetFxEvent['said']> {
+  const out: Record<string, string | number | boolean> = {};
+  for (const [key, value] of Object.entries(said)) {
+    if (typeof value === 'number' && Number.isFinite(value)) out[key] = r1(value);
+    else if (typeof value === 'boolean' || (typeof value === 'string' && value.length <= 48)) out[key] = value;
+  }
+  return out;
+}
+
+function replayCue(world: World, { cue, said }: NetFxEvent): void {
+  const name = CUES.find((e) => e === cue);
+  if (!name || !said) return;
+  if (HOW_A_GUEST_HEARS[name] === 'own' && said.slot !== world.localSlot) return;
+  if (name === 'descentCue' && !isDescentCue(String(said.kind))) return;
+  (world.bus.emit as (event: string, payload: unknown) => boolean).call(world.bus, name, onlyPlain(said));
+}
+
 function getPickupFxColor(kind: PickupKind): string {
   const calibre = getPickupCalibre(kind);
   if (calibre) return AMMO_TABLE[calibre].color;
@@ -37,7 +87,7 @@ export function capFxEvents(events: NetFxEvent[]): NetFxEvent[] {
   const out: NetFxEvent[] = [];
   for (const ev of events) {
     // Each text category has its own budget, so a burst of rewards never costs a guest a warning.
-    const key = ev.type === 'text' ? `text:${ev.category}` : ev.type;
+    const key = ev.type === 'text' ? `text:${ev.category}` : ev.type === 'cue' ? `cue:${ev.cue}` : ev.type;
     counts[key] = (counts[key] ?? 0) + 1;
     if (counts[key] <= (FX_CAPS[key] ?? 4)) out.push(ev);
   }
@@ -227,12 +277,8 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
       world.spawnParticles(x, y, '#fbbf24', 6, 180);
       world.bus.emit('shieldClanged', { enemyId: -1, x, y });
       break;
-    // Only heard: who plays them is whoever listens on this bus.
-    case 'descent_cue':
-      if (isDescentCue(ev.kind)) world.bus.emit('descentCue', { kind: ev.kind, x });
-      break;
-    case 'weapon_name':
-      world.bus.emit('weaponName', { x });
+    case 'cue':
+      replayCue(world, ev);
       break;
     case 'echo_spawn':
       if (isSquadAllyId(ev.kind)) {
@@ -336,10 +382,9 @@ export function bindHostFxCollector(world: World, sink: NetFxEvent[], isRecordin
     bus.on('shieldClanged', ({ x, y }) =>
       push({ type: 'shield_clang', x: r1(x), y: r1(y) }),
     ),
-    bus.on('descentCue', ({ kind, x }) => push({ type: 'descent_cue', kind, x: r1(x) })),
-    bus.on('weaponName', ({ x }) => push({ type: 'weapon_name', x: r1(x) })),
     bus.on('fallenEchoSpawned', ({ allyId, x, y }) => push({ type: 'echo_spawn', kind: allyId, x: r1(x), y: r1(y) })),
     bus.on('combatPresentation', (fx) => push({ ...fx, x: r1(fx.x), y: r1(fx.y) })),
+    ...CUES.map((cue) => bus.on(cue, (said) => push({ type: 'cue', cue, said: onlyPlain(said) }))),
   ];
   // Direct relay instead of a bus event: texts are often spawned inside nested bus handlers (depth-limited).
   world.floatingTextRelay = ({ amount, ...fx }) =>

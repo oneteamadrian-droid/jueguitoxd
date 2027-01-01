@@ -2,7 +2,7 @@
 
 ## Retomar aquí
 
-- **Estado en `main` (`f608b94`, PR #182):** Actos 1 a 5 conectados, 3 interludios (Los Diques, Puerto Cal, Pozo Once), entregas de terror militar A–G, entregas 12a–12c (Tres/armas/oficios, jefes rompibles/heridas/remate, salas de ruta/máquinas/vida pequeña), Radio de Tres (#180), mapa `[M]` + Juez Voltaico (#181) y El Descenso + horno del Acto 2 (#182). Protocolo co-op vigente: `1.11` (`1.10` hasta #186).
+- **Estado en `main` (`f608b94`, PR #182):** Actos 1 a 5 conectados, 3 interludios (Los Diques, Puerto Cal, Pozo Once), entregas de terror militar A–G, entregas 12a–12c (Tres/armas/oficios, jefes rompibles/heridas/remate, salas de ruta/máquinas/vida pequeña), Radio de Tres (#180), mapa `[M]` + Juez Voltaico (#181) y El Descenso + horno del Acto 2 (#182). Protocolo co-op vigente: `1.12`.
 - **Frente activo (Plan de higienización y arquitectura en 5 fases):**
   1. **Fase 1 (PR #183, fusionado en `main`):** gobernanza agnóstica + disciplina de cuota (`AGENTS.md`, `SKILL.md`), reforma de `check-guards.mjs` (`500 L` aviso / `750 L` techo / `1000 L` en `src/data/`), retiro de `feature-manifest.json`, tests de invariantes, archivo de contratos históricos (`docs/archive/`) y limpieza segura de Git.
   2. **Fase 2 (PR #184, fusionado en `main`):** `src/core/controller/` consolidado de `28 → 17` módulos cohesivos y `src/core/world/` de `24 → 22` (`-13` microarchivos/puentes artificiales, `1069/1069` tests en verde).
@@ -10,9 +10,10 @@
   4. **Optimización de cuota, soak determinista y LAN (`chore/quota-soak-and-lan-polish`):** `ARCHITECTURE.md` compactado `< 8 KB` (vs `48 KB`), `frozen-zones.md` bajo `trigger: glob` (`public/**`), enlace `@AGENTS.md` en `CLAUDE.md`, guardia blanda `> 20 KB` en `check-guards.mjs`, comando bajo demanda `npm run soak` (200 semillas / 5 actos / round-trip de guardados) y prioridad de adaptadores LAN físicos sobre virtuales en `server.ts`.
   5. **Fase 4b (rendimiento GPU):** optimización real de `?renderer=gpu` en hordas grandes (`< 16,6 ms` en Radeon 780M) como entrega dedicada.
   6. **Fase 5:** podar eras legadas, código muerto (`audit-reachability.mjs`) y simplificar esquema de guardados.
-- **Cooperativo de verdad para dos** ([contrato](design/ENTREGA_COOPERATIVO.md), dos PR, protocolo `1.11`):
-  1. **Todo lo que se toca (rama `feat/cooperativo-de-verdad`):** Amarra, los cinco actos, los interludios, las salas de expedición, votos, cura, mapa y escenas. Cada acción lleva a quien la hace (`asPlayer` / `forSquad` en `actorFeedback.ts`), [E] es una sola lista (`interactions.ts`) y lo que decide la historia se le niega al invitado con una frase (`guestLines.ts`). Se prueba con dos partidas enteras y el servidor en medio: `src/core/coopRig/`, `coopAmarra`, `coopActs`, `coopRooms` y `coopStory`.
-  2. **Siguiente:** números y experiencia propios del invitado en combate, la mitad más de gente por sala para dos (sin inflar vidas), sonidos que faltan y reconexión de 45 s.
+- **Cooperativo de verdad para dos** ([contrato](archive/ENTREGA_COOPERATIVO.md), protocolo `1.12`), cerrado en dos PR:
+  1. **Todo lo que se toca (#187):** cada acción lleva a quien la hace (`asPlayer` / `forSquad`), [E] es una sola lista y la historia la decide Tres.
+  2. **Progreso, dificultad y reconexión:** lo que gana cada uno va a su partida (`core/rpg/earnings.ts`), cada uno pelea con sus números (`profileOf`), la mitad más de gente para dos (`crowdFor`), los avisos de ataque suenan también al invitado (`HOW_A_GUEST_HEARS`) y quien se corta tiene 45 s sin que nadie le espere ni le hiera (`awayPlayers`).
+  - Falta jugarlo en dos equipos reales: red, mando y táctil del invitado, y si se siente igual de duro. Por internet necesita un servidor encendido: lo decide el dueño.
 - **Siguiente en contenido del juego (`docs/ROADMAP.md`):** 12d (cinco finales y epílogo), 12e (Amarra, menú, interfaz, sonido y rendimiento) y 13 (pulido).
 - **Pendiente de playtest del dueño:** sensaciones y balance real de las entregas A–G, 12a–12c, Radio de Tres, El Descenso, cooperativo en dos equipos y medición p95 de `?renderer=gpu` en Radeon 780M.
 - **Reglas y flujo:** [AGENTS.md](../AGENTS.md).
@@ -33,6 +34,7 @@
 | Radio | La radio de Tres y mesa de escucha en Amarra | Done | #180 | Dial `[T]`, 15 voces, escenas de llegada y supervivientes en Amarra (`docs/archive/ENTREGA_RADIO.md`) |
 | Fix | Mapa `[M]` del acto actual y Juez Voltaico | Done | #181 | Mapa conectado por acto y escudo del Juez drenado al perder plato |
 | Descenso | El Descenso y consecuencias del horno del Acto 2 | Done | #182 | Pozo de 4 pisos + fogón, precio del horno en armas/muertos/Amarra, protocolo `1.10` (`docs/archive/ENTREGA_DESCENSO.md`) |
+| Cooperativo | El segundo jugador juega de verdad | Done | #187 y siguiente | Amarra, actos, interludios y salas para los dos, progreso propio, dificultad para dos, reconexión de 45 s, protocolo `1.12` (`docs/archive/ENTREGA_COOPERATIVO.md`) |
 
 ## Notas técnicas vigentes
 

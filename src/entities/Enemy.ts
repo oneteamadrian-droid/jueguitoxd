@@ -315,7 +315,7 @@ export function createEnemy(
   const eliteHpMult = isElite && !zeroBloat ? 1.7 : 1;
   const eliteSpeedMult = isElite ? (zeroBloat ? 1.08 : 1.24) : 1;
   const eliteRadiusMult = isElite ? (zeroBloat ? 1.16 : 1.28) : 1;
-  const coopHpMult = isBoss ? coop.bossHpMult : zeroBloat ? 1 : coop.enemyHpMult;
+  const coopHpMult = isBoss ? coop.bossHpMult : zeroBloat ? 1 : coop.eliteHpMult;
   const bossHpMult = bossCfg ? bossCfg.baseHpMult : 1;
   const rawSpeed = bossCfg ? bossCfg.baseSpeed : cfg.baseSpeed;
 

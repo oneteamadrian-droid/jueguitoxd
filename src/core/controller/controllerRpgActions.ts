@@ -30,6 +30,7 @@ import {
 } from '../rpg/rpgClasses';
 import { equipGear, unequipGear } from '../rpg/rpgEquipment';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
+import { readEarning, take } from '../rpg/earnings';
 import { extractSquadLoadoutSnapshot, profileOf, sanitizeSquadLoadoutSnapshot } from '../rpg/squadLoadout';
 import type { PlayerEntity } from '../types';
 import type { World } from '../World';
@@ -62,6 +63,23 @@ function giveBuild(world: World, p: PlayerEntity, profile: RpgProfileV4, rearm: 
   if (recordCodex === null) return;
   markPlayerSynergiesDirty(world, p.slot);
   evaluatePlayerSynergies(world, p, { recordCodex });
+}
+
+const MAX_EARNED_AT_ONCE = 64;
+/** What changes how one fights: the level and the rank with each family. The host has to know it. */
+const strengthOf = (p: RpgProfileV4): string => `${p.level}:${Object.values(p.masteries).map((m) => m.rank).join('.')}`;
+
+/** On the guest's machine: what they have earned is written in their own save. */
+export function receiveEarnings(ctrl: ControllerRpgHost, state: ControllerState, raw: unknown): void {
+  const { world } = ctrl;
+  if (world.netRole !== 'client' || !Array.isArray(raw)) return;
+  const before = strengthOf(world.rpgProfile);
+  for (const one of raw.slice(0, MAX_EARNED_AT_ONCE)) {
+    const earning = readEarning(one);
+    if (earning) take(world, earning);
+  }
+  if (strengthOf(world.rpgProfile) !== before) sendOwnBuild(ctrl);
+  emitHudNow(ctrl, state);
 }
 
 /** Host: what a guest changed in their own build. The trade they came with stays until the squad is done. */

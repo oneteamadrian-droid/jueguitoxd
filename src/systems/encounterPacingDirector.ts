@@ -14,6 +14,7 @@
  *   4. Simultaneous living enemies capped at `MAX_SIMULTANEOUS_REGION_ENEMIES` (rolling waves).
  * Pure headless TypeScript (SeededRng only, zero DOM).
  */
+import { crowdFor } from '../core/config';
 import type { FrontOwner } from '../core/save/bastionSaveTypes';
 import type { RoomLightKind } from '../data/roomLight';
 import { SeededRng } from '../engine/SeededRng';
@@ -295,9 +296,8 @@ export function planNextBastionSectorBeat(
   }
 
   const spec = ENCOUNTER_KIND_SPECS[kind];
-  const coopAdd = Math.max(0, Math.floor((input.playerCount ?? 1) - 1));
   const rawTotal = rng.int(spec.minTotal, spec.maxTotal);
-  const totalEnemies = kind === 'acecho' || kind === 'duelo' ? rawTotal : rawTotal + coopAdd * 2;
+  const totalEnemies = crowdFor(rawTotal, input.playerCount ?? 1);
   const wavePlan = buildEncounterWavePlan(kind, totalEnemies, MAX_SIMULTANEOUS_REGION_ENEMIES);
   const { lightKind, isDark } = resolveLightForCombat(kind, input.owner, state.consecutiveDarkSectors, rng);
 

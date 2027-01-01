@@ -1,5 +1,7 @@
 # El cooperativo, de verdad para dos
 
+**Hecho** en dos PR (#187 y el siguiente), el 31 de diciembre. Medido al terminar: de a dos viene entre un 43 y un 51 % más de gente en cada acto.
+
 Contrato escrito antes de programar, con el juego ya probado entre dos: un anfitrión y un invitado con su partida entera cada uno, el servidor de salas real en medio y nadie más que ellos tocando teclas (`src/core/coopRig/`). Un revisor sin contexto compara las pruebas, las capturas y el código con esta página.
 
 La historia sigue siendo de una persona (`DECISIONES.md`): el anfitrión es Tres y quien entra es un soldado de su escuadra. Pero un soldado abre puertas, tira de palancas, cura, compra y escucha.
@@ -27,7 +29,7 @@ La historia sigue siendo de una persona (`DECISIONES.md`): el anfitrión es Tres
 | Caer, que te levanten, caer los dos | Funciona | Funciona |
 | Cortarse la conexión | Le esperan 45 s en la sala | Su sitio y su vida solo se guardan 15 s |
 
-**Dificultad para dos: está a medias.** La sala de espera promete «+45 % de vida y dos más por sala». Medido en los cinco actos: los enemigos comunes salen con la misma vida que en solitario; en el Bastión ni siquiera hay más gente, y en los otros cuatro son unos dos más por sala. Lo que sí se cumple: el jefe tiene un 65 % más, todos se mueven un 5 % más rápido y uno más puede atacar a la vez. Dos personas disparan el doble contra un tercio más de gente: de a dos, hoy es más fácil. Se corrige en la segunda parte y **sin inflar vidas**, que es regla de la casa: la mitad más de gente por sala en los cinco actos, repartida en oleadas, y el texto de la sala dirá lo que de verdad pasa.
+**Dificultad para dos: está a medias.** La sala de espera promete «+45 % de vida y dos más por sala». Medido en los cinco actos: los enemigos comunes salen con la misma vida que en solitario; en el Bastión ni siquiera hay más gente, y en los otros cuatro son unos dos más por sala. Lo que sí se cumple: el jefe tiene un 65 % más, todos se mueven un 5 % más rápido y uno más puede atacar a la vez. Dos personas disparan el doble contra un tercio más de gente: de a dos, hoy es más fácil. Se corrige en la segunda parte y **sin inflar vidas**, que es regla de la casa: la mitad más de gente por sala en los cinco actos, en oleadas cuando no caben a la vez, y el texto de la sala dirá lo que de verdad pasa.
 
 ## Una sola mano
 
@@ -43,7 +45,7 @@ La historia sigue siendo de una persona (`DECISIONES.md`): el anfitrión es Tres
 
 | Cosa | Invitado |
 | --- | --- |
-| Portal, maniquí | Sí. Salen cuando están los dos listos |
+| Portal, maniquí | Sí. Salen cuando están los dos listos, o un momento después de que lo esté Tres |
 | Forja, taquilla, vestuario | Sí, con lo suyo. Al salir pelea con lo que se ha puesto. La clase se elige antes de entrar, como hasta ahora |
 | Tablón de contratos, mesa del cartógrafo | Los lee: son los de esta campaña. Los firma Tres |
 | Muro de nombres, cuaderno de Reyes | Los lee tal como están en esta campaña. Corregir el informe es de Tres |
@@ -65,7 +67,7 @@ La historia sigue siendo de una persona (`DECISIONES.md`): el anfitrión es Tres
 
 ## Su progreso
 
-El invitado gana la experiencia de lo que mata el grupo, en su propia partida, y sube con sus números. El oro del grupo sigue siendo común. No gana nada de la historia ni de la campaña ajena: ni hechos, ni contratos, ni regiones.
+El invitado gana la experiencia de lo que mata el grupo, en su propia partida, y sube con sus números. El botín de una élite es de quien la derriba, y un jefe deja algo para cada uno. El oro del grupo sigue siendo común. No gana nada de la historia ni de la campaña ajena: ni hechos, ni contratos, ni regiones.
 
 ## Si se va o se le corta
 
@@ -94,7 +96,7 @@ Para jugar por internet hace falta un servidor siempre encendido. No se monta en
 - Nada se ablanda. En solitario, la dificultad es la misma enemigo por enemigo; de a dos, sube.
 - En solitario no cambia nada de lo que se ve, se oye ni se guarda.
 - Las partidas anteriores cargan.
-- La versión del protocolo sube a `1.11`: dos juegos de distinta versión no entran juntos y lo dicen.
+- La versión del protocolo sube (`1.11` con la primera parte, `1.12` con la segunda): dos juegos de distinta versión no entran juntos y lo dicen.
 - El anfitrión nunca se fía: lo que pide el invitado se comprueba en su máquina, con límite de frecuencia y solo de lo permitido.
 - Fuera: el servidor de internet, los cinco finales, los epílogos y sus hechos.
 

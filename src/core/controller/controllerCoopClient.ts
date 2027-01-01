@@ -39,6 +39,7 @@ import { enterCityHubInWorld, noteNearStation } from '../hub/cityHubSimulation';
 import { getCityHubState } from '../hub/cityHubState';
 import { closeHostCampaign, openHostCampaign, showAmarraOf } from '../net/hostCampaign';
 import { receiveFeedback } from './actorFeedback';
+import { receiveEarnings } from './controllerRpgActions';
 import type { StageGraph } from '../expedition/stageGraphGenerator';
 import { pollGamepad, syncSoundtrack } from './controllerFeedback';
 import {
@@ -157,6 +158,8 @@ export function resetToSoloState(ctrl: GameController, state: ControllerState): 
   state.session.modalSecondsLeft = 0;
   state.lastInProgress = false;
   state.campaignSent.clear();
+  state.earned.clear();
+  w.awayPlayers = [];
   closeHostCampaign(w);
   applyNetNarrativeSnapshot(w, undefined);
 }
@@ -210,6 +213,8 @@ export function handleGameStarted(
   state.remoteInputs.clear();
   state.lastPrivateSent.clear();
   state.campaignSent.clear();
+  state.earned.clear();
+  w.awayPlayers = [];
   state.netRoomRef = null;
   state.roomSerial = 0;
   state.lastInProgress = true;
@@ -367,6 +372,10 @@ export function handleDirect(
   }
   if (payload.kind === 'feedback') {
     receiveFeedback(ctrl, state, payload);
+    return;
+  }
+  if (payload.kind === 'earned') {
+    receiveEarnings(ctrl, state, payload.earned);
     return;
   }
   if (payload.kind === 'campaign') {

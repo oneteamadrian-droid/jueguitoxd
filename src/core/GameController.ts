@@ -1,6 +1,7 @@
 import { ENGINE_CONFIG } from './config';
 import type { CharacterAppearance, HudSnapshot, RoomNpcKind, WeaponId } from './types';
 import { bindHostFxCollector } from './netSnapshot';
+import { addEarning } from './rpg/earnings';
 import { GameLoop } from '../engine/GameLoop';
 import type { MultiplayerClient, MultiplayerLobbyState } from '../engine/MultiplayerClient';
 import type { IncursionProfileId } from '../data/incursionProfiles';
@@ -76,6 +77,11 @@ export class GameController extends GameControllerBase {
     saveActions.syncControllerProfileFromRpg(this, this.state);
     bindCampaignCombatTracker(this.world);
     bindHostFxCollector(this.world, this.state.fxBuffer, () => this.world.netRole === 'host');
+    this.world.guestEarnings = (slot, earning) => {
+      const list = this.state.earned.get(slot) ?? [];
+      addEarning(list, earning);
+      this.state.earned.set(slot, list);
+    };
 
     this.net = coopClient.createCoopNetClient(this, this.state);
 

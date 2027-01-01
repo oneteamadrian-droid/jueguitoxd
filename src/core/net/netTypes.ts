@@ -192,8 +192,7 @@ export interface NetFxEvent {
     | 'ammo_dry'
     | 'channel_interrupt'
     | 'shield_clang'
-    | 'descent_cue'
-    | 'weapon_name'
+    | 'cue'
     | 'radio'
     | 'radio_flush';
   x?: number;
@@ -226,6 +225,9 @@ export interface NetFxEvent {
   catalystId?: CatalystId;
   color?: string;
   durationSec?: number;
+  /** `cue` only: an event of the host's bus that is only heard, and what it says. */
+  cue?: string;
+  said?: Readonly<Record<string, string | number | boolean>>;
   /** `radio` only: catalog id of the line the host put on air. */
   commId?: string;
 }

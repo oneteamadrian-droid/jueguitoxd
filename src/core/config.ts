@@ -2,6 +2,7 @@ import type { PlayerStats } from './types';
 
 export {
   COOP_SCALING,
+  crowdFor,
   getCoopScaling,
   PLAYER_SLOT_COLORS,
   PLAYER_SLOT_PRESETS,

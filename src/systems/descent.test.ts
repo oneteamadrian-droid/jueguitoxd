@@ -469,7 +469,7 @@ test('a guest moves as the host moves him, hears what he hears and sees who sat 
     for (const kind of DESCENT_CUES) host.bus.emit('descentCue', { kind, x: 10 });
     host.bus.emit('weaponName', { x: 10 });
     for (const ev of JSON.parse(JSON.stringify(sink)) as NetFxEvent[]) applyNetFx(guest, ev);
-    applyNetFx(guest, { type: 'descent_cue', kind: 'nothing of this', x: 1 });
+    applyNetFx(guest, { type: 'cue', cue: 'descentCue', said: { kind: 'nothing of this', x: 1 } });
     assert.deepEqual(heard, [...DESCENT_CUES, 'name']);
     off();
   });
