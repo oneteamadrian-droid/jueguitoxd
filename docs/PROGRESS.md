@@ -15,6 +15,9 @@
   2. **Progreso, dificultad y reconexión:** lo que gana cada uno va a su partida (`core/rpg/earnings.ts`), cada uno pelea con sus números (`profileOf`), la mitad más de gente para dos (`crowdFor`), los avisos de ataque suenan también al invitado (`HOW_A_GUEST_HEARS`) y quien se corta tiene 45 s sin que nadie le espere ni le hiera (`awayPlayers`).
   - Falta jugarlo en dos equipos reales: red, mando y táctil del invitado, y si se siente igual de duro. Por internet necesita un servidor encendido: lo decide el dueño.
 - **Compañeros y lluvia** ([contrato](archive/ENTREGA_COMPANEROS.md), protocolo `1.13`): Nadir, Anhel y Goran Leal pelean en los Actos 2 a 4 (`systems/companions.ts`) y la lluvia del Acto 4 quema al raso (`systems/corrosiveRain.ts`). Cada uno cuesta lo que da y una prueba compara las mismas salas con y sin ellos. Falta jugarlo: sonido de la lluvia, mando, táctil, gráfica del dueño y dos equipos reales.
+- **El Depósito y la alianza** ([contrato](design/ENTREGA_DEPOSITO.md), protocolo `1.14`), en dos partes:
+  1. **La cola del horno y la deuda:** la línea de soldados que está a tu lado (`systems/lineSoldiers.ts`), la fila de la entrada del Acto 2 (`systems/furnaceQueue.ts`) y el techo del Acto 3 (`systems/sahriDebt.ts`). Sus cuatro hechos ya deciden si la Marea llega al Depósito.
+  2. **La batalla del Depósito y la voz falsa de Kael:** en curso.
 - **Siguiente en contenido del juego (`docs/ROADMAP.md`):** 12d (cinco finales y epílogo), 12e (Amarra, menú, interfaz, sonido y rendimiento) y 13 (pulido).
 - **Pendiente de playtest del dueño:** sensaciones y balance real de las entregas A–G, 12a–12c, Radio de Tres, El Descenso, cooperativo en dos equipos y medición p95 de `?renderer=gpu` en Radeon 780M.
 - **Reglas y flujo:** [AGENTS.md](../AGENTS.md).
