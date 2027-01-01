@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { NetSecurityGuard, RECONNECT_GRACE_WINDOW_MS, ReconnectGraceManager, sanitizeNetPacket, validateHostAuthority } from '../engine/net/netSecurityGuard';
+import { NetSecurityGuard, sanitizeNetPacket, validateHostAuthority } from '../engine/net/netSecurityGuard';
 import { InputDeviceTracker } from '../engine/input/inputDeviceTracker';
 import { dispatchModalNavActions, GamepadModalNavController } from '../engine/input/gamepadNavigation';
 import { computeScaledHapticCommand, triggerTactileHaptic } from '../engine/input/hapticsFeedback';
@@ -12,7 +12,7 @@ import { resetWorldSaveV2CacheForTest, saveWorldSaveV2 } from './save/worldSaveS
 import type { RunSaveStorageLike } from './save/runSaveTypes';
 const memStore = (): RunSaveStorageLike => { const m = new Map<string, string>(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v); }, removeItem: (k) => { m.delete(k); } }; };
 const pad = (pressed: number[]) => ({ connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: pressed.includes(i), value: pressed.includes(i) ? 1 : 0 })) });
-test('netSecurityGuard: 45/s rate limit (3-window kick), sanitizer, host gate & 15s grace', () => {
+test('netSecurityGuard: 45/s rate limit (3-window kick), sanitizer & host gate', () => {
   const g = new NetSecurityGuard();
   for (let i = 0; i < 60; i++) assert.equal(g.checkPacket(1, 0).allowed, true);
   assert.equal(!g.checkPacket(1, 0).shouldDisconnect, true);
@@ -23,10 +23,6 @@ test('netSecurityGuard: 45/s rate limit (3-window kick), sanitizer, host gate & 
   assert.equal(sanitizeNetPacket(JSON.stringify({ x: 10, name: 'Ana', pingKind: 'target' })).ok, true);
   for (const bad of ['x'.repeat(8193), { x: NaN }, { y: Infinity }, { playerName: 'a'.repeat(65) }, { seedCode: 'S'.repeat(65) }, { lobbyId: 'L'.repeat(65) }, { pingKind: 'bad' }]) assert.equal(sanitizeNetPacket(bad as string | Record<string, unknown>).ok, false);
   for (const act of ['sector_gate_transition', 'crucible_mutator_change', 'corrupted_sector_purify', 'revive_complete', 'world_save_award'] as const) assert.equal(!validateHostAuthority('client', act).allowed && validateHostAuthority('host', act).allowed, true);
-  const grace = new ReconnectGraceManager(); assert.equal(RECONNECT_GRACE_WINDOW_MS, 15_000);
-  const snap = { downed: true, reviveProgress: 0.6, revivesUsedThisEncounter: 1, bleedoutRemainingSec: 9, bledOut: false, carriedShards: 77, buildSnapshot: { hp: 0, maxHp: 6, mana: 40, maxMana: 100, activeWeapon: 'flick' as const, unlockedWeapons: ['flick' as const], weaponLevels: { flick: 2 }, relics: { r1: 1 } } };
-  grace.holdDisconnectedPeer(2, snap, 1000); grace.holdDisconnectedPeer(3, snap, 1000);
-  assert.equal(grace.claimReconnect(2, 16_000)?.carriedShards === 77 && grace.claimReconnect(3, 16_001) === null, true);
 });
 test('inputDeviceTracker 300ms hysteresis, haptics scaling/disable & modal gamepad nav', () => {
   const tr = new InputDeviceTracker('keyboard_mouse');

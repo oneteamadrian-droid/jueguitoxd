@@ -156,7 +156,7 @@ export const MID_BOSS_STORY: Readonly<Record<MidBossId, MidBossStory>> = {
 
 export const CLIMAX_RULES = {
   /** People who come through the doors, and how often. */
-  siege: { waves: [5, 5, 6, 6], everySec: 14, perExtraPlayer: 2, doorClearancePx: 300 },
+  siege: { waves: [5, 5, 6, 6], everySec: 14, doorClearancePx: 300 },
   /** More than anybody can kill. They stop coming when the pool is empty, so staying is hard, never endless. */
   flight: { first: 3, pool: 34, group: 3, everySec: 2.6, graceSec: 2.4, maxAlive: 13, clearancePx: 260, speedMult: 1.34 },
   quiet: { holdSec: 8.5, knockAtSec: [2.6, 6.2] },

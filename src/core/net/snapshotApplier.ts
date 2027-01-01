@@ -129,6 +129,10 @@ export function applyNetSnapshot(
 
   // --- players ---
   const local = world.getLocalPlayer();
+  // Whoever left is not in the place any more.
+  if (world.players.some((p) => p !== local && !snap.players.some((sp) => sp.slot === p.slot))) {
+    world.players = world.players.filter((p) => p === local || snap.players.some((sp) => sp.slot === p.slot));
+  }
   for (const sp of snap.players) {
     let p: PlayerEntity | null = world.getPlayerBySlot(sp.slot);
     if (!p) {

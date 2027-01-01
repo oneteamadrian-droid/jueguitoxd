@@ -501,7 +501,6 @@ export function buildHudSnapshot(
     localPlayerSlot: world.localSlot,
     playerCount: world.playerCount,
     difficultyLabel: getCoopScaling(world.playerCount).label,
-    difficultyHpPct: Math.round(getCoopScaling(world.playerCount).enemyHpMult * 100),
     roomCode: world.roomCode,
     isRemoteClient: world.netRole === 'client',
     modalOwnerSlot: world.modalOwnerSlot,

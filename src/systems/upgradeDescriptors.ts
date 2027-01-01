@@ -20,6 +20,7 @@ import type { RpgFactionId } from '../data/rpgCore';
 import { BLACKSMITH_OVERCLOCK_MIN_COOLDOWN } from '../data/upgradesCatalog';
 import { EXPANDED_WEAPON_FORGE_PATHS } from '../data/weaponUpgrades';
 import { grantRelic } from './RelicSystem';
+import { profileOf } from '../core/rpg/squadLoadout';
 
 export type HealerServiceKey = 'heal_hp' | 'purify_curse' | 'max_hp' | 'mana_tonic';
 
@@ -225,7 +226,7 @@ export function applyUpgradeEffect(
       return;
     }
     case 'weapon_evolve':
-      evolveWeaponItem(player, effect.targetId, world.rpgProfile);
+      evolveWeaponItem(player, effect.targetId, profileOf(world, player));
       return;
     case 'weapon_overclock':
       applyWeaponOverclock(player, effect.targetId);

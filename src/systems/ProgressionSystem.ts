@@ -23,6 +23,7 @@ import { tickWagerAltar } from './decisionNodeRuntime';
 import { maybeDropNamePlate } from './echoNamesSystem';
 import { tickFactionWorldRuntime } from './factionWorldState';
 import { hasPendingCombatWaves, updateDynamicWaveDirector } from './waveDirector';
+import { profileOf } from '../core/rpg/squadLoadout';
 
 export interface ProgressionOutcome {
   advanceDirectRoom: boolean;
@@ -230,7 +231,7 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
 
       // Refresh RPG build snapshots & trigger Superviviente Férreo room-clear sustain
       for (const sp of world.players) {
-        sp.buildSnapshot = computeBuildCombatSnapshot(sp, world.rpgProfile);
+        sp.buildSnapshot = computeBuildCombatSnapshot(sp, profileOf(world, sp));
         if (
           !isOrbOrRestHealingBlocked(world) &&
           sp.hp > 0 &&

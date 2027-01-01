@@ -21,6 +21,7 @@ import { rollWeaponItemInstance } from '../rpg/rpgItemization';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
 import { isWeaponPedestalReserved } from '../../systems/combatDoorRewards';
 import { awardBlacksmithCombatDrops } from '../../systems/rpg/runeAndDoctrineHooks';
+import { profileOf } from '../rpg/squadLoadout';
 
 export type SecretBreachSource =
   | 'explosion'
@@ -184,7 +185,7 @@ export function tryBreachSecretWall(
   const inwardX = sw.side === 'west' ? sw.x + sw.w + 42 : sw.side === 'east' ? sw.x - 42 : cx;
   const inwardY = sw.side === 'north' ? sw.y + sw.h + 42 : sw.side === 'south' ? sw.y - 42 : cy;
 
-  const rpgBonuses = computeRpgDerivedBonuses(world.rpgProfile);
+  const rpgBonuses = computeRpgDerivedBonuses(profileOf(world, world.player));
   const baseGold =
     ECONOMY_BALANCE.secretRoomBaseGold + (world.room.floorNumber - 1) * ECONOMY_BALANCE.secretRoomGoldPerStage;
   const bonusGold = Math.round(baseGold * (1 + rpgBonuses.goldBonusPct));
@@ -224,7 +225,7 @@ export function tryBreachSecretWall(
         secretRng,
         weaponId,
         world.room.floorNumber + 1,
-        world.rpgProfile.attributes.luck,
+        profileOf(world, world.player).attributes.luck,
         rpgBonuses.lootRarityShift,
         'Cámara Secreta',
       ),
@@ -236,7 +237,7 @@ export function tryBreachSecretWall(
   awardWorldRpgXp(world, RPG_XP_REWARDS.secretRoom, 'Sala Secreta');
   const repRes = adjustFactionReputation(world.rpgProfile, 'abyss_scavengers', 12);
   world.rpgProfile = updateCachedRpgProfile(repRes.profile);
-  awardBlacksmithCombatDrops(world, 'secret', inwardX, inwardY);
+  awardBlacksmithCombatDrops(world, world.player, 'secret', inwardX, inwardY);
 
   world.bus.emit('explosion', { x: cx, y: cy, radius: 110, kind: 'explosive' });
   world.spawnShockwave(cx, cy, 138, '#c9973e', 0.44);

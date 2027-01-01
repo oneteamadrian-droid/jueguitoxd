@@ -11,6 +11,7 @@
  * Pure headless TypeScript (SeededRng only, zero DOM).
  */
 import type { WeaponId } from '../core/types';
+import { earnRune } from '../core/rpg/earnings';
 import type { World } from '../core/World';
 import {
   RISK_PACT_MAP,
@@ -329,7 +330,6 @@ export function previewWagerAltar(world: World, nodeId: string): WagerRewardPrev
         title: `Mejora de Runa (${fDef.name})`,
         subtitle: `Nivel +1 de Runa · Doble premio si limpias en < 35 s o con 0 golpes T2`,
         fantasyId,
-        runeId: `rune_${fantasyId}`,
       };
 
   state.wagerPreviewsByNodeId[nodeId] = preview;
@@ -384,9 +384,7 @@ export function tickWagerAltar(world: World, dt: number): { resolved: boolean; d
       world.shards += WAGER_ALTAR_CONFIG.baseShardsOnClear;
     }
   } else {
-    const runeKey = wager.preview.runeId ?? 'rune_sigil';
-    const inv = (world.rpgProfile.runeInventory ??= {});
-    inv[runeKey] = (inv[runeKey] ?? 0) + (wager.doubleRewardEarned ? 2 : 1);
+    earnRune(world, player, wager.doubleRewardEarned ? 2 : 1);
     world.shards += wager.doubleRewardEarned ? WAGER_ALTAR_CONFIG.bonusShardsOnDouble : WAGER_ALTAR_CONFIG.baseShardsOnClear;
   }
   world.spawnFloatingText(

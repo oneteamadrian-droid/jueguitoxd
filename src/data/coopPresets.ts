@@ -1,66 +1,44 @@
+/**
+ * What changes when more people come. Nobody has more life for it except bosses, which are only one: there are more
+ * people in every fight (`crowdFor`), they move a little faster and one more may attack at the same time.
+ */
 export interface CoopScalingConfig {
   playerCount: number;
-  enemyHpMult: number;
+  /** Of an ordinary fight, how many come for each one that would come alone. */
+  crowdMult: number;
   bossHpMult: number;
-  enemyCountBonus: number;
+  /** Mini-bosses, and elites that are not made of rules. */
+  eliteHpMult: number;
   attackTokensBonus: number;
   enemySpeedMult: number;
   goldMult: number;
   label: string;
-  shortLabel: string;
 }
 
+const squadOf = (playerCount: number, cfg: Omit<CoopScalingConfig, 'playerCount' | 'label'>): CoopScalingConfig => {
+  const more = (mult: number): string => `+${Math.round((mult - 1) * 100)}%`;
+  return {
+    playerCount,
+    ...cfg,
+    // Written from the numbers, so the room never promises something else.
+    label: playerCount === 1 ? 'Estándar (1J)' : `Escuadrón x${playerCount} (${more(cfg.crowdMult)} de hostiles · jefes ${more(cfg.bossHpMult)} de vida · ${cfg.attackTokensBonus} más a la vez)`,
+  };
+};
+
 export const COOP_SCALING: Record<1 | 2 | 3 | 4, CoopScalingConfig> = {
-  1: {
-    playerCount: 1,
-    enemyHpMult: 1.0,
-    bossHpMult: 1.0,
-    enemyCountBonus: 0,
-    attackTokensBonus: 0,
-    enemySpeedMult: 1.0,
-    goldMult: 1.0,
-    label: 'Estándar (1J)',
-    shortLabel: '1J · 100%',
-  },
-  2: {
-    playerCount: 2,
-    enemyHpMult: 1.45,
-    bossHpMult: 1.65,
-    enemyCountBonus: 2,
-    attackTokensBonus: 1,
-    enemySpeedMult: 1.05,
-    goldMult: 1.25,
-    label: 'Escuadrón x2 (+45% Vida · +2 Hostiles)',
-    shortLabel: '2J · 145%',
-  },
-  3: {
-    playerCount: 3,
-    enemyHpMult: 1.9,
-    bossHpMult: 2.3,
-    enemyCountBonus: 4,
-    attackTokensBonus: 2,
-    enemySpeedMult: 1.1,
-    goldMult: 1.5,
-    label: 'Escuadrón x3 (+90% Vida · +4 Hostiles)',
-    shortLabel: '3J · 190%',
-  },
-  4: {
-    playerCount: 4,
-    enemyHpMult: 2.4,
-    bossHpMult: 3.0,
-    enemyCountBonus: 6,
-    attackTokensBonus: 3,
-    enemySpeedMult: 1.15,
-    goldMult: 1.75,
-    label: 'Asalto x4 (+140% Vida · +6 Hostiles)',
-    shortLabel: '4J · 240%',
-  },
+  1: squadOf(1, { crowdMult: 1, bossHpMult: 1, eliteHpMult: 1, attackTokensBonus: 0, enemySpeedMult: 1, goldMult: 1 }),
+  2: squadOf(2, { crowdMult: 1.5, bossHpMult: 1.65, eliteHpMult: 1.45, attackTokensBonus: 1, enemySpeedMult: 1.05, goldMult: 1.25 }),
+  3: squadOf(3, { crowdMult: 2, bossHpMult: 2.3, eliteHpMult: 1.9, attackTokensBonus: 2, enemySpeedMult: 1.1, goldMult: 1.5 }),
+  4: squadOf(4, { crowdMult: 2.5, bossHpMult: 3, eliteHpMult: 2.4, attackTokensBonus: 3, enemySpeedMult: 1.15, goldMult: 1.75 }),
 };
 
 export function getCoopScaling(playerCount: number): CoopScalingConfig {
   const clamped = Math.max(1, Math.min(4, Math.floor(playerCount) || 1)) as 1 | 2 | 3 | 4;
   return COOP_SCALING[clamped];
 }
+
+/** How many come to a fight that alone would bring `count`. Those who do not fit at the same time come in waves. */
+export const crowdFor = (count: number, playerCount: number): number => Math.ceil(count * getCoopScaling(playerCount).crowdMult);
 
 export const PLAYER_SLOT_COLORS = ['#38bdf8', '#34d399', '#fbbf24', '#f472b6'] as const;
 

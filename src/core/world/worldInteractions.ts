@@ -1,4 +1,4 @@
-import { getCoopScaling, MAX_EQUIPPED_WEAPONS, WEAPON_META_MAP } from '../config';
+import { crowdFor, MAX_EQUIPPED_WEAPONS, WEAPON_META_MAP } from '../config';
 import { recordCodexDiscovery } from '../codex';
 import { buildBlacksmithUpgrades, buildHealerServices } from '../upgrades';
 import type { EnemyArchetype, WeaponId } from '../types';
@@ -26,6 +26,7 @@ import {
   type SanctuaryDispenserResult,
 } from './act1SupplyFootlocker';
 import { findSafeArenaPosition } from './worldGeometry';
+import { profileOf } from '../rpg/squadLoadout';
 
 function ensureWeaponItemAttached(world: World, weapon: WeaponId, preRolled?: RolledWeaponItem): void {
   const p = world.player;
@@ -33,18 +34,18 @@ function ensureWeaponItemAttached(world: World, weapon: WeaponId, preRolled?: Ro
   if (preRolled) {
     p.weaponItems[weapon] = preRolled;
   } else if (!p.weaponItems[weapon]) {
-    const bonuses = computeRpgDerivedBonuses(world.rpgProfile);
+    const bonuses = computeRpgDerivedBonuses(profileOf(world, world.player));
     const rng = new SeededRng(`${world.seed}:weproll:${world.room.roomNumber}:${weapon}:${p.unlockedWeapons.length}`);
     p.weaponItems[weapon] = rollWeaponItemInstance(
       rng,
       weapon,
       world.room.floorNumber,
-      world.rpgProfile.attributes.luck,
+      profileOf(world, world.player).attributes.luck,
       bonuses.lootRarityShift,
       'Hallazgo',
     );
   }
-  p.buildSnapshot = computeBuildCombatSnapshot(p, world.rpgProfile);
+  p.buildSnapshot = computeBuildCombatSnapshot(p, profileOf(world, p));
   markPlayerSynergiesDirty(world, p.slot);
   evaluatePlayerSynergies(world, p, { recordCodex: true, announceChanges: true });
 }
@@ -121,7 +122,7 @@ export function switchWeapon(world: World, weapon: WeaponId): boolean {
   world.player.weaponCharge = 0;
   world.player.beamHeat = 0;
   world.player.meleeComboStep = 0;
-  world.player.buildSnapshot = computeBuildCombatSnapshot(world.player, world.rpgProfile);
+  world.player.buildSnapshot = computeBuildCombatSnapshot(world.player, profileOf(world, world.player));
   return true;
 }
 
@@ -135,7 +136,7 @@ export function cycleWeapon(world: World, delta: 1 | -1): WeaponId {
   world.player.weaponCharge = 0;
   world.player.beamHeat = 0;
   world.player.meleeComboStep = 0;
-  world.player.buildSnapshot = computeBuildCombatSnapshot(world.player, world.rpgProfile);
+  world.player.buildSnapshot = computeBuildCombatSnapshot(world.player, profileOf(world, world.player));
   return world.player.activeWeapon;
 }
 
@@ -206,8 +207,8 @@ export function openNpcOffers(world: World): boolean {
   if (!npc || npc.usesLeft <= 0 || !isRoomPacified(world)) return false;
   world.rerollCountInModal = 0;
   world.bossWeaponOffer = null;
-  const rpgBonuses = computeRpgDerivedBonuses(world.rpgProfile);
-  const buildSnap = computeBuildCombatSnapshot(world.player, world.rpgProfile);
+  const rpgBonuses = computeRpgDerivedBonuses(profileOf(world, world.player));
+  const buildSnap = computeBuildCombatSnapshot(world.player, profileOf(world, world.player));
   if (npc.kind === 'blacksmith') {
     world.upgradeMode = 'blacksmith';
     world.upgradeChoices = buildBlacksmithUpgrades(
@@ -216,7 +217,7 @@ export function openNpcOffers(world: World): boolean {
       world.room.floorNumber,
       world.economy.sealedRelicPurchases,
       rpgBonuses.blacksmithDiscountPct + buildSnap.itemBonuses.shopDiscountPct,
-      world.rpgProfile,
+      profileOf(world, world.player),
     );
   } else {
     world.upgradeMode = 'healer';
@@ -360,7 +361,7 @@ export function startChallengeWaves(world: World): boolean {
 
 export function spawnChallengeWave(world: World, wave: number): void {
   const waveRng = new SeededRng(`${world.seed}:challenge:${world.room.floorNumber}:${wave}`);
-  const count = 3 + wave + Math.floor(getCoopScaling(world.playerCount).enemyCountBonus * 0.6);
+  const count = crowdFor(3 + wave, world.playerCount);
   const pool: EnemyArchetype[] = ['feinter', 'zigzag', 'sniper', 'blinker', 'bulwark', 'swarmer', 'lancer', 'censor'];
   const spawns = world.room.enemySpawns;
   for (let i = 0; i < count; i++) {

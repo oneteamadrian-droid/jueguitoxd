@@ -12,12 +12,9 @@ import {
   tryConsumeUnifiedProc,
 } from '../../core/combat/procExecutionContext';
 import {
-  grantCraftMaterials,
-  grantRuneToInventory,
   rollDeterministicRuneDrop,
 } from '../../core/rpg/blacksmithCrafting';
 import { computeBuildSynergyMatrix, type BuildSynergyMatrix } from '../../core/rpg/buildSynergyMatrix';
-import { updateCachedRpgProfile } from '../../core/rpg/rpgPersistence';
 import type { PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { EQUIPMENT_BALANCE } from '../../data/balance';
@@ -34,6 +31,8 @@ import {
   spawnRuneRicochetBolt,
   type RuneCombatContext,
 } from './runeEffectExecutor';
+import { earn } from '../../core/rpg/earnings';
+import { profileOf } from '../../core/rpg/squadLoadout';
 
 export interface RuneDoctrineRuntimeState {
   cds: Record<string, number>;
@@ -64,7 +63,7 @@ function getMatrix(world: World, player: PlayerEntity): BuildSynergyMatrix {
   return (
     player.buildSnapshot?.synergyMatrix ??
     computeBuildSynergyMatrix({
-      profile: world.rpgProfile,
+      profile: profileOf(world, player),
       activeWeapon: player.activeWeapon,
       unlockedWeapons: player.unlockedWeapons,
       relics: player.relics,
@@ -354,6 +353,7 @@ export function onRuneAndDoctrineEvent(
 
 export function awardBlacksmithCombatDrops(
   world: World,
+  who: PlayerEntity,
   source: 'elite' | 'boss' | 'secret',
   x: number,
   y: number,
@@ -367,9 +367,8 @@ export function awardBlacksmithCombatDrops(
     ? rollDeterministicRuneDrop(world.rngs.loot, source, stage)
     : null;
 
-  let next = grantCraftMaterials(world.rpgProfile, { slag_shard: slag, rune_essence: essence });
-  if (dropRune) next = grantRuneToInventory(next, dropRune, 1);
-  world.rpgProfile = updateCachedRpgProfile(next);
+  earn(world, who, { kind: 'materials', slag, essence });
+  if (dropRune) earn(world, who, { kind: 'rune', runeId: dropRune, count: 1 });
 
   const label = dropRune
     ? `+${slag} ESCORIA · ${RUNE_MAP[dropRune].glyph} ${RUNE_MAP[dropRune].name.toUpperCase()}`

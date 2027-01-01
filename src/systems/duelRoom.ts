@@ -64,7 +64,7 @@ export function spawnDuelists(world: World): boolean {
 
   const diff = resolveWorldDifficultyContext(world);
   const rng = new SeededRng(`${world.seed}:duelists:${world.room.roomNumber}`);
-  const pair = diff.stageIndex >= RULES.pairFromStage;
+  const pair = diff.stageIndex >= RULES.pairFromStage || world.playerCount > 1;
   const cx = world.room.width * 0.5;
   const cy = world.room.height * 0.5;
   const door = world.room.playerSpawn;

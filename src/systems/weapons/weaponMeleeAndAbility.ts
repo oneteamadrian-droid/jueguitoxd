@@ -17,6 +17,7 @@ import { onClassSkillMeleeOrParry, onClassSkillPulseSynergy } from '../skills/sk
 import { grantAggressiveVitalityTrickle, MP_ECONOMY_CONFIG, openStrictParryWindow } from './combatCommitmentAndParry';
 import { normalizeAngleDiff } from './weaponBallistics';
 import { hasBayonet, MOUNT_RULES } from './weaponMounts';
+import { profileOf } from '../../core/rpg/squadLoadout';
 
 /**
  * Active Character Ability [C]: PULSO DE RUPTURA (0 Maná, 10s CD)
@@ -26,7 +27,7 @@ export function executeActiveAbility(world: World): boolean {
   const player = world.player;
   if (player.hp <= 0 || player.abilityCooldownTimer > 0) return false;
 
-  const modId = world.rpgProfile.selectedAbilityMod ?? 'pulse_standard';
+  const modId = profileOf(world, player).selectedAbilityMod ?? 'pulse_standard';
   const mod = ABILITY_MOD_MAP[modId] ?? ABILITY_MOD_MAP.pulse_standard;
   const cdMult = player.buildSnapshot?.abilityCooldownMult ?? 1;
   const radius = Math.round(215 * mod.radiusMult);
@@ -169,7 +170,7 @@ export function executeMeleeSlash(world: World): boolean {
   const player = world.player;
   if (player.hp <= 0 || player.meleeCooldownTimer > 0) return false;
 
-  const bladeRank = world.rpgProfile.masteries.blade_melee?.rank ?? 0;
+  const bladeRank = profileOf(world, player).masteries.blade_melee?.rank ?? 0;
   const bayonet = hasBayonet(player) ? MOUNT_RULES.bayonet : null;
   const range = Math.round(player.stats.meleeRange * (bladeRank >= 1 ? 1.1 : 1) * (bayonet?.meleeRangeMult ?? 1));
   const arcHalf = (135 * Math.PI) / 360;

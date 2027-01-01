@@ -40,13 +40,13 @@ export class TwoMachines {
   private guestEnd: ServerEnd | null = null;
   private guestInbox: string[] = [];
 
-  private constructor(seed: string) {
+  private constructor(seed: string, graceMs?: number) {
     this.host = makeMachine(seed);
-    this.server = attachMultiplayerServer(this.wss as unknown as WebSocketServer, { trustProxy: false });
+    this.server = attachMultiplayerServer(this.wss as unknown as WebSocketServer, { trustProxy: false, ...(graceMs === undefined ? {} : { reconnectGraceMs: graceMs }) });
   }
 
-  static async open(seed: string, before?: { host?: (m: Machine) => void; guest?: (m: Machine) => void }): Promise<TwoMachines> {
-    const rig = new TwoMachines(seed);
+  static async open(seed: string, before?: { host?: (m: Machine) => void; guest?: (m: Machine) => void; graceMs?: number }): Promise<TwoMachines> {
+    const rig = new TwoMachines(seed, before?.graceMs);
     // `--import tsx` does not reach a thread in every Node 22: the thread asks for it itself.
     const start = `import { register } from 'tsx/esm/api'; register(); await import(${JSON.stringify(new URL('./guestMachine.testkit.ts', import.meta.url).href)});`;
     rig.worker = new Worker(start, {
@@ -152,6 +152,18 @@ export class TwoMachines {
   cut(): void {
     this.guestEnd?.close();
     this.order({ kind: 'drop' });
+  }
+
+  /** The cable is back: the guest's own game dials again by itself, a moment later. */
+  async mend(): Promise<void> {
+    const before = this.guestEnd;
+    for (let i = 0; i < 40 && this.guestEnd === before; i++) {
+      await new Promise((resolve) => { setTimeout(resolve, 100); });
+      this.order({ kind: 'step' });
+    }
+    assert.notEqual(this.guestEnd, before, 'the guest dials again');
+    this.pump();
+    this.steps(4);
   }
 
   async close(): Promise<void> {

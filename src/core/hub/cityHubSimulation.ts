@@ -184,11 +184,20 @@ export function toggleHubPortalReady(world: World, slot: number): { launched: bo
     if (hub.portal.readySlots.length >= world.players.length) {
       hub.portal.countdownSec = 0.35;
       hub.portal.launching = true;
-    } else if (hub.portal.readySlots.length >= 1 && hub.portal.countdownSec <= 0) {
+    } else if (slot === world.localSlot && hub.portal.countdownSec <= 0) {
+      // Tres goes, and the rest have a moment. A guest alone is ready and waits: the road is not theirs.
       hub.portal.countdownSec = COOP_PORTAL_COUNTDOWN_SEC;
     }
   }
   return { launched: false, readyCount: hub.portal.readySlots.length };
+}
+
+/** Whoever goes away is not ready any more, and nobody leaves on their word. */
+export function forgetPortalReady(world: World, slot: number): void {
+  const portal = getCityHubState(world)?.portal;
+  if (!portal?.readySlots.includes(slot)) return;
+  portal.readySlots = portal.readySlots.filter((s) => s !== slot);
+  if (portal.readySlots.length === 0) Object.assign(portal, { countdownSec: 0, launching: false });
 }
 
 export function findNearestHubStation(

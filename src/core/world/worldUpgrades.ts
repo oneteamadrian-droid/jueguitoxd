@@ -21,11 +21,12 @@ import { applyUpgradeOption } from '../../systems/upgradeDescriptors';
 
 import { computeBuildCombatSnapshot } from '../rpg/rpgBuilds';
 import { computeRpgDerivedBonuses } from '../rpg/rpgCharacter';
+import { profileOf } from '../rpg/squadLoadout';
 
 export function getRerollCost(world: World): number {
   if (world.netRole === 'client' && world.rerollCostOverride !== null) return world.rerollCostOverride;
   const base = computeRerollCost(world.rerollCountInModal, world.economy.runRerolls);
-  const rpgBonuses = computeRpgDerivedBonuses(world.rpgProfile);
+  const rpgBonuses = computeRpgDerivedBonuses(profileOf(world, world.player));
   const setDiscount = world.player.buildSnapshot?.itemBonuses.shopDiscountPct ?? 0;
   const totalDiscount = Math.min(0.45, rpgBonuses.rerollDiscountPct + setDiscount);
   return totalDiscount > 0 ? Math.max(1, Math.round(base * (1 - totalDiscount))) : base;
@@ -175,7 +176,7 @@ export function applyUpgradeById(world: World, upgradeId: string): boolean {
   }
 
   applyUpgradeOption(world, world.player, found);
-  world.player.buildSnapshot = computeBuildCombatSnapshot(world.player, world.rpgProfile);
+  world.player.buildSnapshot = computeBuildCombatSnapshot(world.player, profileOf(world, world.player));
   world.appliedUpgrades.push(found.title);
 
   if (found.serviceKey === 'purify_curse' && world.curses > 0) {
@@ -205,7 +206,7 @@ export function applyUpgradeById(world: World, upgradeId: string): boolean {
     world.gashaponMessage = `${found.title} aplicada`;
     world.gashaponMessageTimer = 2.6;
     if (world.room.npc && world.room.npc.usesLeft > 0) {
-      const rpgBonuses = computeRpgDerivedBonuses(world.rpgProfile);
+      const rpgBonuses = computeRpgDerivedBonuses(profileOf(world, world.player));
       const setDisc = world.player.buildSnapshot?.itemBonuses.shopDiscountPct ?? 0;
       world.upgradeChoices =
         world.upgradeMode === 'blacksmith'
@@ -215,7 +216,7 @@ export function applyUpgradeById(world: World, upgradeId: string): boolean {
               world.room.floorNumber,
               world.economy.sealedRelicPurchases,
               rpgBonuses.blacksmithDiscountPct + setDisc,
-              world.rpgProfile,
+              profileOf(world, world.player),
             )
           : buildHealerServices(
               world.player,
@@ -253,7 +254,7 @@ export function applyUpgradeById(world: World, upgradeId: string): boolean {
       );
       world.appliedUpgrades.push('Maestría de Arsenal (+15%)');
     }
-    world.player.buildSnapshot = computeBuildCombatSnapshot(world.player, world.rpgProfile);
+    world.player.buildSnapshot = computeBuildCombatSnapshot(world.player, profileOf(world, world.player));
     return true;
   }
 
