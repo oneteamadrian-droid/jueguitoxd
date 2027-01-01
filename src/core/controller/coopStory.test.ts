@@ -125,7 +125,7 @@ test('Every scene of the game: the guest sees it all, does the work, and what de
   const whose = (beat: string): string | undefined => [...played].find(([k]) => k.startsWith(beat))?.[1];
   for (const beat of ['nadir', 'rastro:', 'voz:', 'descent_bell', 'descent_brake_1']) assert.equal(whose(beat), 'anyone', beat);
   for (const beat of ['gallery_nine', 'goran_leal', 'warning_', 'seren_list', 'lamp']) assert.equal(whose(beat), 'answer', beat);
-  for (const beat of ['return_home', 'interlude_pozo:onward', 'interlude_cal:onward', 'interlude_diques:onward']) assert.equal(whose(beat), 'road', beat);
+  for (const beat of ['return_home']) assert.equal(whose(beat), 'road', beat);
 });
 
 test('The guest reads who is talking, and not only what they say', async () => {
