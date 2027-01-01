@@ -5,6 +5,8 @@
 import type { AdaptiveInterpolator } from '../../engine/net/netInterpolation';
 import { createDefaultFallenEchoRunState } from '../../systems/fallenEchoSystem';
 import { resolveEnemyFaction } from '../../systems/corpseRising';
+import { COMPANION_RULES } from '../../data/companions';
+import { createCompanion, createCompanionRunState } from '../../systems/companionTypes';
 import { createSquadAllyEntity } from '../../systems/squadAllySystem';
 import { createSquadAllyWound } from '../../systems/squadAllyTypes';
 import { ensureEchoNamesRunState } from '../../systems/echoNamesSystem';
@@ -25,6 +27,7 @@ export function applyNetEncounterSnapshot(
 ): void {
   world.encounter.pendingWaveTelegraphs = (snap.pendingWaveTelegraphs ?? []).map((t) => ({ ...t }));
   applySquadAlly(world, snap.squadAlly, interp, seen, now);
+  applyCompanions(world, snap.companions, interp, seen, now);
   applyFallenEcho(world, snap);
   applyNetNarrativeSnapshot(world, snap.narrative);
   if (snap.narrative?.voice && snap.bossTaunt) noteStoryVoice(world, snap.narrative.voice, snap.bossTaunt);
@@ -85,6 +88,29 @@ function applySquadAlly(
     // The breach vote is resolved by the host; guests never open it themselves.
     decisionPromptPending: false,
   };
+}
+
+function applyCompanions(
+  world: World,
+  net: NetWorldSnapshot['companions'],
+  interp: AdaptiveInterpolator,
+  seen: Set<string>,
+  now: number,
+): void {
+  if (!net) {
+    world.runtime.companions = null;
+    return;
+  }
+  const before = world.runtime.companions?.field;
+  const field = net.map((src) => {
+    const c = before?.find((o) => o.id === src.id) ?? createCompanion(src.id, src);
+    Object.assign(c, { facing: src.facing, lit: src.lit, names: src.names });
+    c.wound = { ...createSquadAllyWound(), ...src.wound, returnLinePending: false };
+    c.tracer = src.shot ? { toX: src.shot.x, toY: src.shot.y, timer: COMPANION_RULES.tracerSec } : null;
+    interp.pushSample(seen, `companion:${c.id}`, c, src.x, src.y, now, { estimateVelocity: true });
+    return c;
+  });
+  world.runtime.companions = { ...createCompanionRunState(), field };
 }
 
 function applyFallenEcho(world: World, snap: NetWorldSnapshot): void {

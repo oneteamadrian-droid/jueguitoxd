@@ -5,6 +5,7 @@
  */
 import type { NetWorldSnapshot, PendingWaveSpawnTelegraph } from '../../core/types';
 import { SQUAD_ALLY_WOUND_RULES, type SquadAllyId } from '../../data/squadAllies';
+import { COMPANION_IDS } from '../../data/companions';
 import type { NetSquadAllyWound } from '../../systems/squadAllyTypes';
 import { decodeNamePlateWire, encodeNamePlateWire, type CompactWireNamePlate } from './echoNamesNetCodec';
 import { decodeCorpsesWire, encodeCorpsesWire, type CompactWireCorpse } from './corpseNetCodec';
@@ -18,7 +19,7 @@ import { q1, q2, type CompactWireSnapshot } from './netProtocol';
 type SnapEnemy = NetWorldSnapshot['enemies'][number];
 type EncounterFields = Pick<
   NetWorldSnapshot,
-  'pendingWaveTelegraphs' | 'squadAlly' | 'fallenEchoCharges' | 'namePlate' | 'risingCorpses' | 'narrative'
+  'pendingWaveTelegraphs' | 'squadAlly' | 'companions' | 'fallenEchoCharges' | 'namePlate' | 'risingCorpses' | 'narrative'
 >;
 type SquadDecision = NonNullable<NetWorldSnapshot['squadAlly']>['decision'];
 
@@ -59,9 +60,13 @@ export interface CompactWireSquadAlly {
 /** [allyId, cooldown, shieldTimer, shieldAngle] */
 export type CompactWireFallenEcho = [SquadAllyId, number, number, number];
 
+/** [index in COMPANION_IDS, x, y, facing, flags (1 = lantern lit, 2 = knows names), wound or 0, shotX?, shotY?] */
+export type CompactWireCompanion = [number, number, number, number, number, NonNullable<CompactWireSquadAlly['w']> | 0, number?, number?];
+
 export interface CompactWireEncounterFields {
   wt?: CompactWireWaveTelegraph[];
   sq?: CompactWireSquadAlly;
+  co?: CompactWireCompanion[];
   ec?: CompactWireEchoCharge[];
   np?: CompactWireNamePlate;
   rc?: CompactWireCorpse[];
@@ -153,6 +158,15 @@ export function encodeEncounterWire(snap: NetWorldSnapshot, wire: CompactWireSna
       ...(sq.sacrificeDamageBonusPct > 0 ? { b: q2(sq.sacrificeDamageBonusPct) } : {}),
     };
   }
+  if (snap.companions && snap.companions.length > 0) {
+    wire.co = snap.companions.map((c) => {
+      const out: CompactWireCompanion = [
+        COMPANION_IDS.indexOf(c.id), q1(c.x), q1(c.y), q2(c.facing), (c.lit ? 1 : 0) | (c.names ? 2 : 0), encodeWound(c.wound) ?? 0,
+      ];
+      if (c.shot) out.push(q1(c.shot.x), q1(c.shot.y));
+      return out;
+    });
+  }
   if (snap.fallenEchoCharges && snap.fallenEchoCharges.length > 0) {
     wire.ec = snap.fallenEchoCharges.map((c) => [
       c.ownerEnemyId,
@@ -221,6 +235,15 @@ export function decodeEncounterWire(wire: CompactWireEncounterFields): Encounter
             preserveCooldownMult: sq.m ?? 1,
             sacrificeDamageBonusPct: sq.b ?? 0,
           },
+        }
+      : {}),
+    ...(wire.co
+      ? {
+          companions: wire.co.filter((c) => COMPANION_IDS[c[0]]).map((c) => ({
+            id: COMPANION_IDS[c[0]], x: c[1], y: c[2], facing: c[3], lit: (c[4] & 1) !== 0, names: (c[4] & 2) !== 0,
+            wound: decodeWound(c[5] || undefined),
+            ...(c[6] !== undefined && c[7] !== undefined ? { shot: { x: c[6], y: c[7] } } : {}),
+          })),
         }
       : {}),
     ...(ec

@@ -16,7 +16,7 @@ import { damageRegionCoverInBlast } from './worldRegionCollision';
 import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
 import { cutCorpsesInBlast } from './corpseRising';
 import { isEchoWavering } from './echoWavering';
-import { hitSquadAlly, hitSquadAllyInCircle, hitSquadAllyOnLine, hittableSquadAlly } from './squadAllyWounds';
+import { hitAlly, hitSquadAllyInCircle, hitSquadAllyOnLine, hittableAllies } from './squadAllyWounds';
 import { isWaitingDuelist } from '../data/duelRoom';
 import { isEnemyPassiveDamageTarget } from './enemyTargetability';
 import { isTruceHeld } from './truceState';
@@ -60,13 +60,14 @@ function isTouchHarmless(e: EnemyEntity): boolean {
   return e.dying || isEchoWavering(e) || isTruceHeld(e) || isEnemySurrendered(e) || isOddHarmless(e) || isWaitingDuelist(e) || isEnemyPhasedIntangible(e) || (e.isBoss && e.phaseTransitionTimer > 0) || (e.contactDamageGraceTimer ?? 0) > 0;
 }
 
-/** A body that runs into the squad ally. In the middle of a charge it costs double. */
+/** A body that runs into one of ours. In the middle of a charge it costs double. */
 function touchSquadAlly(world: World, queryBuffer: EnemyEntity[]): void {
-  const ally = hittableSquadAlly(world);
-  if (!ally) return;
-  for (const e of world.enemyGrid.queryRadius(ally.x, ally.y, ally.radius + 54, queryBuffer)) {
-    if (isTouchHarmless(e) || Math.hypot(ally.x - e.x, ally.y - e.y) > ally.radius + e.radius - 3) continue;
-    if (hitSquadAlly(world, { source: e.isBoss ? 'boss' : 'enemy', heavy: e.attackState === 'active' })) return;
+  for (const ally of hittableAllies(world)) {
+    const { x, y, radius } = ally.body;
+    for (const e of world.enemyGrid.queryRadius(x, y, radius + 54, queryBuffer)) {
+      if (isTouchHarmless(e) || Math.hypot(x - e.x, y - e.y) > radius + e.radius - 3) continue;
+      if (hitAlly(world, ally, { source: e.isBoss ? 'boss' : 'enemy', heavy: e.attackState === 'active' })) break;
+    }
   }
 }
 

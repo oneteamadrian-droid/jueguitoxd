@@ -8,6 +8,7 @@ import type { RelicId } from '../../data/relics';
 import type { CatalystId, RunFantasyId } from '../../data/runFantasies';
 import type { SquadAllyId } from '../../data/squadAllies';
 import type { FallenEchoSatchelCharge } from '../../systems/fallenEchoSystem';
+import type { NetCompanion } from '../../systems/companionTypes';
 import type { NetSquadAllyWound, SquadAllyEntity, SquadAllyRunState } from '../../systems/squadAllyTypes';
 import type { NetPlayerSynergyState } from '../../systems/synergyEvaluator';
 import type { DecisionView } from '../../systems/decisionHudSnapshot';
@@ -489,6 +490,7 @@ export interface NetWorldSnapshot {
   coopBoss?: CoopBossNetPayload;
   pendingWaveTelegraphs?: PendingWaveSpawnTelegraph[];
   squadAlly?: NetSquadAllyState;
+  companions?: NetCompanion[];
   fallenEchoCharges?: FallenEchoSatchelCharge[];
   namePlate?: NamePlate;
   risingCorpses?: NetRisingCorpse[];

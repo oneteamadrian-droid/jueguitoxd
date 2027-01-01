@@ -1,14 +1,34 @@
 /** Act 4 ("Territorio de las Cenizas") scenes on the map: the three warnings, Goran Leal, kilometre nine and Los Nueve. */
-import { ACT4_CENIZAS_ACT_ID, isCenizasRegionId, resolveRefineryValveBypass } from '../../core/worldRegion/act4CenizasLoader';
+import { ACT4_CENIZAS_ACT_ID, CENIZAS_REFUGE_IDS, isCenizasRegionId, resolveRefineryValveBypass } from '../../core/worldRegion/act4CenizasLoader';
 import {
   ACT4_ECHO_WARNINGS, ACT4_WATCH_DECISION_OPTIONS, type Act4EchoWarningId, type Act4WatchChoiceId, type Act4WatchSoldierId,
   collectLosNueveMemory, ensureAct4StoryState, hasAllLosNueveMemories, LOS_NUEVE_SOLDIER_IDS, LOS_NUEVE_SOLDIERS,
   resolveAct4EchoWarning, resolveGoranLealEncounter, resolveLosNueveDecision, startLosNueveEncounter,
   triggerEchoRadioExplanation, triggerKaelThirdPostEntry, triggerKm9Confession,
 } from '../act4StorySystem';
+import { COMPANION_IDS, COMPANION_MARKS, COMPANIONS, type CompanionId } from '../../data/companions';
+import { callCompanion, canPayCompanion, getCompanion, isCompanionWaiting, isFieldFull } from '../companions';
 import type { ActStoryScript, StoryAnchor, StoryBeat, StoryChoice } from './storyBeatTypes';
 import type { StoryLine } from './storyLinePlayer';
 import { returnHomeBeat } from './storyHubReturn';
+
+/** Somebody who waits in this refuge. With two already beside you, one of them takes the place. */
+function waitingFor(id: CompanionId, sectorId: string, at: StoryAnchor): StoryBeat {
+  const { name } = COMPANIONS[id];
+  const costs = id === 'goran_leal' ? COMPANION_MARKS.toll : '';
+  const locked: StoryChoice['locked'] = ({ world }) => (canPayCompanion(world, id) ? null : COMPANION_MARKS.noMedkit);
+  return {
+    id: `refuge_${id}`, sectorId, at, figure: id, answeredBy: 'answer',
+    done: ({ world }) => !isCompanionWaiting(world, id),
+    choices: [
+      { id: 'join', label: COMPANION_MARKS.join(name) + costs, locked, hidden: ({ world }) => isFieldFull(world), run: (world) => callCompanion(world, id, null) },
+      ...COMPANION_IDS.filter((other) => other !== id).map((other): StoryChoice => ({
+        id: `swap_${other}`, label: COMPANION_MARKS.swap(name, COMPANIONS[other].name) + costs, locked,
+        hidden: ({ world }) => !isFieldFull(world) || !getCompanion(world, other), run: (world) => callCompanion(world, id, other),
+      })),
+    ],
+  };
+}
 
 const CHOIR_ZONE = 'cz_l2_refineria_coro';
 const read = (text: string): readonly StoryLine[] => [{ speaker: 'narrator', text }];
@@ -137,6 +157,7 @@ export const ACT4_STORY_SCRIPT: ActStoryScript = {
       ready: ({ world }) => ensureAct4StoryState(world).watchEncounterStarted,
       choices: [watch('relieved'), watch('enlisted'), watch('deceived')],
     },
+    ...CENIZAS_REFUGE_IDS.flatMap((refuge) => COMPANION_IDS.map((id, i) => waitingFor(id, refuge, { fx: 0.3 + i * 0.2, fy: 0.62 }))),
     returnHomeBeat('cenizas_l6_deposito', 'cz_l6_ada_rivas'),
   ],
 };

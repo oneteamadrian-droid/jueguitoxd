@@ -12,6 +12,7 @@ import { onPlayerDashRelics } from './relicMobilityHooks';
 import { onClassSkillPlayerDash } from './skills/skillCombatHooks';
 import { onEquipmentPlayerDash, tickPlayerEquipmentTimers } from './rpg/equipmentCombatHooks';
 import { onSynergyDash } from './synergyCombatHooks';
+import { biteOfRain, isRainPoison, poisonRateOf } from './corrosiveRain';
 import { resolveWorldRegionActorCollision } from './worldRegionCollision';
 import { canPlayerCrawlWhileDowned, REVIVE_CRAWL_SPEED_MULT } from './coopSynergyAndRescue';
 import { cancelMedkitChannel, getMedkitMoveSpeedMultiplier } from './medkitSystem';
@@ -44,14 +45,17 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
   if (player.freezeTimer > 0) player.freezeTimer = Math.max(0, player.freezeTimer - dt);
   tickPlayerEquipmentTimers(world, player, dt);
   if (player.poisonTimer > 0) {
+    const isRain = isRainPoison(world, player);
+    player.poisonExposure += dt * poisonRateOf(world, player);
     player.poisonTimer = Math.max(0, player.poisonTimer - dt);
-    player.poisonExposure += dt;
     if (vfxRng.chance(0.22)) {
       world.spawnParticles(player.x, player.y, '#84cc16', 1, 55, [2, 3.5]);
     }
     if (player.poisonExposure >= 1.45) {
-      player.poisonExposure = 0;
-      world.damagePlayer(1, 'Nube Tóxica');
+      if (!isRain) {
+        player.poisonExposure = 0;
+        world.damagePlayer(1, 'Nube Tóxica');
+      } else if (biteOfRain(world)) player.poisonExposure = 0;
     }
   } else if (player.poisonExposure > 0) {
     player.poisonExposure = Math.max(0, player.poisonExposure - dt * 0.6);

@@ -17,6 +17,8 @@ import { evaluatePlayerSynergies } from '../../systems/synergyEvaluator';
 import { createDefaultDecisionWorldState } from '../../systems/decisionNodeRuntime';
 import { createDefaultFactionWorldState } from '../../systems/factionWorldState';
 import { captureCrucibleSavePayload, restoreCrucibleSavePayload } from '../../systems/crucibleRuntime';
+import { placeCompanions } from '../../systems/companions';
+import { sanitizeCompanionRunState } from '../../systems/companionTypes';
 import { repositionSquadAllyAtSpawn, sanitizeSquadAllyRunState } from '../../systems/squadAllySystem';
 import { getPlayerAmmo, sanitizeAmmoBySlot } from '../../systems/ammo';
 import { sanitizeMedkitBySlot } from '../../systems/medkitSystem';
@@ -257,6 +259,7 @@ function placePlayerForResume(world: World, hostile: boolean): void {
     world.pet.prevY = world.pet.y;
   }
   if (hostile) placeReyes(world);
+  if (hostile) placeCompanions(world);
   if (world.runtime.squadAlly?.activeAlly) {
     if (hostile) {
       repositionSquadAllyAtSpawn(world);
@@ -319,6 +322,7 @@ export function applyRunSuspendSave(world: World, save: RunSuspendSaveV1, sessio
   world.runtime.squadAlly = sanitizeSquadAllyRunState(
     save.squadAlly !== undefined ? save.squadAlly : world.runtime.squadAlly,
   );
+  world.runtime.companions = sanitizeCompanionRunState(world.runtime.companions);
   world.runtime.fallenEcho = sanitizeFallenEchoRunState(
     save.fallenEcho !== undefined ? save.fallenEcho : world.runtime.fallenEcho,
   );

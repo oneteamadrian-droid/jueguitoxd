@@ -246,7 +246,9 @@ export function getStoryFigures(world: World): readonly StoryFigurePlacement[] {
   if (!d) return [];
   const out: StoryFigurePlacement[] = d.figure ? [d.figure] : [];
   for (const m of d.markers) if (m.figure && !out.some((f) => f.id === m.figure)) out.push({ id: m.figure, x: m.x, y: m.y });
-  return out;
+  // Whoever already walks with you is not also standing there.
+  const walking = world.runtime.companions?.field;
+  return walking?.length ? out.filter((f) => !walking.some((c) => c.id === f.id)) : out;
 }
 
 /** Nodes whose place in the act now belongs to a scene. */

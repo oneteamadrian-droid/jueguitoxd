@@ -8,11 +8,12 @@ import { recordStoryFact } from '../narrative/storyFacts';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
 import { extractSquadLoadoutSnapshot } from '../rpg/squadLoadout';
 import { getCachedWorldSaveV2, getNarrativeMemory } from '../save/worldSaveStore';
+import { isRainingOn } from '../../systems/corrosiveRain';
 import { getStoryFigures, getStoryMarkers } from '../../systems/story/storyBeatDriver';
 import { clock, FakeSocket, makeMachine, type Machine } from './fakeBrowser.testkit';
 
 /** The code that a test sends travels as text and has no imports of its own: what it may need is here. */
-const tools = { extractSquadLoadoutSnapshot, getCachedWorldSaveV2, getCityHubState, getNarrativeMemory, getStoryFigures, getStoryMarkers, recordStoryFact, updateCachedRpgProfile };
+const tools = { extractSquadLoadoutSnapshot, getCachedWorldSaveV2, getCityHubState, getNarrativeMemory, getStoryFigures, getStoryMarkers, isRainingOn, recordStoryFact, updateCachedRpgProfile };
 declare global {
   var tools: GuestTools;
 }
@@ -23,6 +24,7 @@ export type GuestTools = {
   getNarrativeMemory: typeof getNarrativeMemory;
   getStoryFigures: typeof getStoryFigures;
   getStoryMarkers: typeof getStoryMarkers;
+  isRainingOn: typeof isRainingOn;
   recordStoryFact: typeof recordStoryFact;
   updateCachedRpgProfile: typeof updateCachedRpgProfile;
 };

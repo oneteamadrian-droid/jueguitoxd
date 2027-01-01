@@ -60,6 +60,8 @@ import { inferSectorGateEdge, type CardinalEdge } from './atmosphereAndCamera';
 import { activateRegionLayout } from './regionVariation';
 import { hasRegionMark, openDoorMark } from '../core/worldRegion/regionMarks';
 import { isBrineRunning, tickBrineFlight } from './brineFlight';
+import { enterRoomWithCompanions } from './companions';
+import { tickCorrosiveRain } from './corrosiveRain';
 import { tickDescent } from './descent';
 import { tickFurnace } from './furnace';
 import { tickFollower } from './follower';
@@ -206,6 +208,7 @@ function hydrateSectorIntoWorld(
   hydrateBastionSectorIntoWorld(world, region, sector, state);
   dressClimaxRoom(world, sector, state);
   bringEchoToFloor(sector, state);
+  enterRoomWithCompanions(world);
 }
 
 /** What was dropped on dying may have a wall on top now that the room changed. */
@@ -318,6 +321,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   tickRoomClimax(world, sector, state, dt);
   tickFollower(world, sector, state, dt);
   tickRadioVoices(world, dt);
+  tickCorrosiveRain(world, dt);
   tickBrineFlight(world, sector, state, dt);
   tickDescent(world, region, sector, state, dt);
   tickFurnace(world, dt);
