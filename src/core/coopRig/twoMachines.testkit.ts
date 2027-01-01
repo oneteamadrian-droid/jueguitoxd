@@ -47,8 +47,10 @@ export class TwoMachines {
 
   static async open(seed: string, before?: { host?: (m: Machine) => void; guest?: (m: Machine) => void }): Promise<TwoMachines> {
     const rig = new TwoMachines(seed);
-    rig.worker = new Worker(new URL('./guestMachine.testkit.ts', import.meta.url), {
-      execArgv: ['--import', 'tsx'], workerData: { flag: rig.flag, line: rig.line.port2 }, transferList: [rig.line.port2],
+    // `--import tsx` does not reach a thread in every Node 22: the thread asks for it itself.
+    const start = `import { register } from 'tsx/esm/api'; register(); await import(${JSON.stringify(new URL('./guestMachine.testkit.ts', import.meta.url).href)});`;
+    rig.worker = new Worker(start, {
+      eval: true, execArgv: ['--input-type=module'], workerData: { flag: rig.flag, line: rig.line.port2 }, transferList: [rig.line.port2],
     });
     await new Promise((resolve, reject) => { rig.line.port1.once('message', resolve); rig.worker.once('error', reject); });
     rig.worker.removeAllListeners('error');
