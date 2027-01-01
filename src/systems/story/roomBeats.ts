@@ -27,7 +27,7 @@ const trails = ROOM_TRAILS.flatMap((trail): StoryBeat[] => [
     collect: { label: scene.label, run: (world) => { mark(world, trailMark(trail, i)); return say(scene.lines); } },
   })),
   {
-    id: trailMark(trail, 3), sectorId: trail.last.sectorId, at: { exact: (s) => planTrailSpot(trail.regionId, s) },
+    id: trailMark(trail, 3), answeredBy: 'anyone', sectorId: trail.last.sectorId, at: { exact: (s) => planTrailSpot(trail.regionId, s) },
     ready: (ctx) => ctx.sectorCalm, done: (ctx) => marked(ctx, trailMark(trail, 3)),
     knock: {
       label: trail.last.label,

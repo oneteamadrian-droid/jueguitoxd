@@ -38,7 +38,7 @@ const calling = (ctx: StoryBeatContext, v: LivingVoice): boolean => {
 };
 
 const rescues = LIVING_VOICES.map((v): StoryBeat => ({
-  id: `voz:${v.id}`, at: AT_RADIO, done: (ctx) => !calling(ctx, v),
+  id: `voz:${v.id}`, answeredBy: 'anyone', at: AT_RADIO, done: (ctx) => !calling(ctx, v),
   opening: voiceLines(v, [v.id === 'olalla' ? v.near : `«${v.near}»`]),
   choices: [
     {
@@ -80,7 +80,7 @@ function layToRest(world: World, v: RadioVoice): void {
 
 /** Any of them can end up among the dead. */
 const rests = RADIO_VOICES.map((v): StoryBeat => ({
-  id: `voz:${v.id}:nombre`, at: { ...AT_RADIO, flat: true },
+  id: `voz:${v.id}:nombre`, answeredBy: 'anyone', at: { ...AT_RADIO, flat: true },
   done: (ctx) => { const s = here(ctx, v); return !s || s.role !== 'dead' || s.end !== 'beaten'; },
   ready: (ctx) => !isStoryTalking(ctx.world),
   opening: [{ speaker: 'narrator', text: RADIO_TEXTS.deadRadio }],

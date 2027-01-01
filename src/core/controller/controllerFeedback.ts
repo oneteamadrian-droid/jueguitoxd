@@ -6,7 +6,6 @@ import { unlockGameplayAchievement } from '../platform/achievements';
 import { hasOpenModalNav } from '../../engine/input/gamepadNavigation';
 import { globalInputDeviceTracker } from '../../engine/input/inputDeviceTracker';
 import { completeOnboardingCue } from '../../systems/diegeticOnboarding';
-import { isWaveringEchoInReach } from '../../systems/echoWavering';
 import { markEchoNameRestedThisSession, subscribeEchoNamePresentationCue } from '../narrative/echoNamesCues';
 import { hasPendingCombatWaves } from '../../systems/waveDirector';
 import { interactAs } from './interactions';
@@ -36,7 +35,6 @@ import {
   triggerShotCameraChoreography,
   triggerT3InterruptAtmospherePulse,
 } from './controllerAtmosphereBridge';
-import { isStoryInteractInReach } from '../../systems/story/storyBeatDriver';
 
 export { enterBossIntro, syncSoundtrack };
 
@@ -379,14 +377,9 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
     if (code === 'Escape' || code === 'KeyP') {
       ctrl.pause();
     } else if (code === 'KeyE') {
-      const local = ctrl.world.getLocalPlayer();
-      if (isWaveringEchoInReach(ctrl.world, local) || isStoryInteractInReach(ctrl.world, local)) {
-        return; // Holding Interact here recognizes the echo (`echoWavering.ts`) or decides a scene.
-      } else if (ctrl.world.netRole === 'client') {
-        ctrl.net.sendAction({ type: 'interact' });
-      } else {
-        interactAs(ctrl, state, local.slot);
-      }
+      // Beside an echo or a mark of a scene, [E] is held instead: `interactAs` leaves it alone.
+      if (ctrl.world.netRole === 'client') ctrl.net.sendAction({ type: 'interact' });
+      else interactAs(ctrl, state, ctrl.world.localSlot);
     } else if (code === 'KeyF' && ctrl.world.room.isBonusRoom) {
       ctrl.transmuteCommonRelics();
     } else if (code === 'Digit1') {

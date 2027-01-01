@@ -9,7 +9,8 @@ import { startAct3NineMinutes, triggerHundredBodiesBeat } from '../../systems/ac
 import { beginWoundedCare } from '../../systems/woundedSystem';
 import { isWaveringEchoInReach } from '../../systems/echoWavering';
 import { interactWithStoryRoom } from '../../systems/storyRoomSystem';
-import { isStoryInteractInReach, isStoryOwnedNode } from '../../systems/story/storyBeatDriver';
+import { getStoryMarkInReach, isStoryOwnedNode, mayAnswerStory } from '../../systems/story/storyBeatDriver';
+import type { StoryMarker } from '../../systems/story/storyBeatTypes';
 import { interactWorldRegionNearby, type WorldRegionInteractResult } from '../../systems/worldRegionRuntime';
 import type { GameController } from '../GameController';
 import type { PlayerEntity } from '../types';
@@ -175,11 +176,22 @@ export const ROOM_THINGS: readonly RoomThing[] = [
   { id: 'landmark', use: when((c) => isNearNarrativeLandmark(c.world), (c) => c.openNarrativeEvent()) },
 ];
 
+/** The mark is for Tres. If it is the road, Tres hears that somebody wants to take it. */
+function turnDown(ctrl: GameController, state: ControllerState, mark: StoryMarker, name: string): void {
+  if (mark.answeredBy === 'road') askLead(ctrl, state, mark.beatId === 'return_home' ? asksForHome(name) : asksToGoOn(name));
+  else if (state.hearing) state.hearing.refused = 'answer';
+}
+
 /** Host and solo. Near an echo or a mark of the story, [E] is held instead (`echoWavering.ts`, `storyBeatDriver.ts`). */
 export function interactAs(ctrl: GameController, state: ControllerState, slot: number): boolean {
   const { world } = ctrl;
   const actor = world.getPlayerBySlot(slot);
-  if (!actor || actor.hp <= 0 || !ctrl.fsm.is('playing') || isWaveringEchoInReach(world, actor) || isStoryInteractInReach(world, actor)) return false;
+  if (!actor || actor.hp <= 0 || !ctrl.fsm.is('playing') || isWaveringEchoInReach(world, actor)) return false;
+  const mark = getStoryMarkInReach(world, actor);
+  if (mark) {
+    if (!mayAnswerStory(world, mark, slot)) asPlayer(ctrl, state, slot, () => turnDown(ctrl, state, mark, actor.name));
+    return false;
+  }
   const used = asPlayer(ctrl, state, slot, () => ROOM_THINGS.some((thing) => thing.use(ctrl, state, actor)));
   if (used) {
     state.remoteInputs.get(slot)?.spendInteract();

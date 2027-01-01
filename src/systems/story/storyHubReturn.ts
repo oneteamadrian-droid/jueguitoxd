@@ -14,6 +14,7 @@ export const returnHomeBeat = (sectorId: string, finalZoneId: string): StoryBeat
   id: 'return_home',
   sectorId,
   at: { fx: 0.5, fy: 0.75 },
+  answeredBy: 'road',
   done: ({ cleared }) => !cleared(finalZoneId),
   ready: ({ world }) => !isStoryTalking(world) && world.encounter.bossTauntTimer <= 0,
   choices: [{ id: 'home', label: 'Volver a Amarra', run: (world) => void requested.add(world) }],

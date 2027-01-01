@@ -80,7 +80,7 @@ export const ACT4_STORY_SCRIPT: ActStoryScript = {
       collect: { label: 'Preguntarle cómo lo sabe', run: (world) => void triggerEchoRadioExplanation(world) },
     },
     {
-      id: 'valve_bypass', sectorId: 'cenizas_l2_refineria_plagada', at: { nodeId: 'cenizas_l2_valve_bypass' },
+      id: 'valve_bypass', answeredBy: 'answer', sectorId: 'cenizas_l2_refineria_plagada', at: { nodeId: 'cenizas_l2_valve_bypass' },
       done: ({ cleared }) => cleared(CHOIR_ZONE),
       ready: ({ world, memory }) =>
         world.runtime.worldRegion?.activeEncounterZoneId === null &&

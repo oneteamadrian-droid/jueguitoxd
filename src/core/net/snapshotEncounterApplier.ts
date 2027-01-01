@@ -12,6 +12,7 @@ import type { NetWorldSnapshot } from '../types';
 import type { World } from '../World';
 import { applyNetEnemyMarea } from './mareaRankNetCodec';
 import { applyNetEnemyWounds } from './woundNetCodec';
+import { noteStoryVoice } from '../../systems/story/storyLinePlayer';
 import { applyNetNarrativeSnapshot } from './narrativeNetSync';
 
 /** Call after `world.enemies` was rebuilt from `snap.enemies` (same order) and before pruning `seen`. */
@@ -26,6 +27,7 @@ export function applyNetEncounterSnapshot(
   applySquadAlly(world, snap.squadAlly, interp, seen, now);
   applyFallenEcho(world, snap);
   applyNetNarrativeSnapshot(world, snap.narrative);
+  if (snap.narrative?.voice && snap.bossTaunt) noteStoryVoice(world, snap.narrative.voice, snap.bossTaunt);
   if (snap.namePlate) ensureEchoNamesRunState(world).plate = { ...snap.namePlate };
   else if (world.runtime.echoNames) world.runtime.echoNames.plate = null;
 
