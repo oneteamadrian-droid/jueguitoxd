@@ -29,13 +29,11 @@ import {
   selectUpgradeCore,
   skipCursedPactCore,
 } from './controllerModals';
-import { isNearNarrativeLandmark } from '../world/worldEvents';
-import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { castDoorVote, createDoorVoteState } from '../world/runDoors';
-import { interactWorldRegionInController } from './controllerWorldRegion';
 import { emitTacticalPing } from '../../systems/coopSynergyAndRescue';
-import { beginWoundedCare } from '../../systems/woundedSystem';
-import { isWaveringEchoInReach } from '../../systems/echoWavering';
+import { forgetWindowsOf } from '../../systems/decisionWindows';
+import { handleGuestDecision } from './guestActions';
+import { interactAs } from './interactionLadder';
 import {
   capturePeerReconnectSnapshot,
   NetSecurityGuard,
@@ -44,7 +42,6 @@ import {
   sanitizeNetPacket,
 } from '../../engine/net/netSecurityGuard';
 import { emitHudNow, SNAPSHOT_EVERY_TICKS, type ControllerState } from './controllerState';
-import { isStoryInteractInReach } from '../../systems/story/storyBeatDriver';
 
 const hostSecurityByState = new WeakMap<ControllerState, { guard: NetSecurityGuard; grace: ReconnectGraceManager }>();
 function getHostSecurity(state: ControllerState): { guard: NetSecurityGuard; grace: ReconnectGraceManager } {
@@ -147,25 +144,7 @@ function drainRemoteOneShots(ctrl: GameController, state: ControllerState, p: Pl
   if (sw !== null) w.withPlayer(p, () => w.switchWeaponSlot(sw));
   const cy = ri.takeCycleDelta();
   if (cy !== null && p.unlockedWeapons.length > 1) w.withPlayer(p, () => w.cycleWeapon(cy));
-  if (ri.takeInteract()) hostInteract(ctrl, state, p.slot);
-}
-
-/** Same priority order as the E key, but evaluated for a remote squad member. */
-function hostInteract(ctrl: GameController, state: ControllerState, slot: number): void {
-  const w = ctrl.world;
-  const p = w.getPlayerBySlot(slot);
-  if (!p || p.hp <= 0 || !ctrl.fsm.is('playing') || isWaveringEchoInReach(w, p) || isStoryInteractInReach(w, p)) return;
-  w.withPlayer(p, () => {
-    if (w.isNearBonusAltar()) ctrl.openBonusAltar();
-    else if (w.isNearGashapon()) ctrl.spinGashapon();
-    else if (w.isNearChallengeObelisk()) ctrl.startChallengeWaves();
-    else if (w.isNearNpc()) ctrl.openRoomNpc();
-    else if (w.isNearWeaponDrop()) ctrl.interactWeaponDrop();
-    else if (interactWithNearbyTacticalProp(w, p)) return;
-    else if (beginWoundedCare(w)) return;
-    else if (interactWorldRegionInController(ctrl, state, slot)) return;
-    else if (isNearNarrativeLandmark(w)) ctrl.openNarrativeEvent();
-  });
+  if (ri.takeInteract()) interactAs(ctrl, state, p.slot);
 }
 
 export function handleRemoteAction(
@@ -184,7 +163,10 @@ export function handleRemoteAction(
   if (!sanitizeNetPacket(a as unknown as Record<string, unknown>).ok) return;
   switch (a.type) {
     case 'interact':
-      hostInteract(ctrl, state, slot);
+      interactAs(ctrl, state, slot);
+      break;
+    case 'decision':
+      handleGuestDecision(ctrl, state, slot, a.decision);
       break;
     case 'hub_interact':
       if (ctrl.fsm.is('hub')) {
@@ -325,6 +307,7 @@ export function handlePlayerLeft(ctrl: GameController, state: ControllerState, s
   w.players.splice(idx, 1);
   state.remoteInputs.delete(slot);
   state.lastPrivateSent.delete(slot);
+  forgetWindowsOf(w, slot);
   const secState = getHostSecurity(state);
   secState.guard.clearClient(slot);
   secState.grace.pruneExpired(Date.now());

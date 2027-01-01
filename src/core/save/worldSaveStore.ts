@@ -140,11 +140,20 @@ export function updateCachedWorldSaveV2(next: WorldSaveV2, storage?: RunSaveStor
   return valid;
 }
 
+/** A co-op guest reads the memory of the campaign they are visiting. What they do to it is never written anywhere. */
+let lentMemory: NarrativeMemory | null = null;
+
+export function lendNarrativeMemory(memory: NarrativeMemory | null): void {
+  lentMemory = memory;
+}
+
 export function getNarrativeMemory(storage?: RunSaveStorageLike | null): NarrativeMemory {
+  if (lentMemory && storage === undefined) return lentMemory;
   return getCachedWorldSaveV2(storage).narrativeMemory ?? createDefaultNarrativeMemory();
 }
 
 export function updateNarrativeMemory(patch: Partial<NarrativeMemory>, storage?: RunSaveStorageLike | null): NarrativeMemory {
+  if (lentMemory && storage === undefined) return (lentMemory = { ...lentMemory, ...patch });
   const narrativeMemory = { ...getNarrativeMemory(storage), ...patch };
   updateCachedWorldSaveV2({ ...getCachedWorldSaveV2(storage), savedAt: Date.now(), narrativeMemory }, storage);
   return narrativeMemory;
@@ -207,10 +216,11 @@ export function recordWeaponMasteryKill(
 }
 
 /** Equips a mastered weapon inside the Hub Armory. */
-export function equipMasteredWeaponInHub(world: World, weaponId: WeaponId, storage?: RunSaveStorageLike | null): { ok: boolean; reason?: string } {
-  const save = getCachedWorldSaveV2(storage);
-  if (!save.masteredWeapons.includes(weaponId)) return { ok: false, reason: 'Requiere Maestría de Arma (15 bajas o 1 Jefe).' };
-  const p = world.getLocalPlayer();
+/** A guest's mastery is in their own save, and was looked at there. */
+export function equipMasteredWeaponInHub(world: World, weaponId: WeaponId, isMasteryKnown = false): { ok: boolean; reason?: string } {
+  const save = getCachedWorldSaveV2();
+  if (!isMasteryKnown && !save.masteredWeapons.includes(weaponId)) return { ok: false, reason: 'Requiere Maestría de Arma (15 bajas o 1 Jefe).' };
+  const p = world.player;
   if (!p.unlockedWeapons.includes(weaponId)) {
     if (p.unlockedWeapons.length < 2) p.unlockedWeapons.push(weaponId);
     else p.unlockedWeapons[Math.max(0, p.unlockedWeapons.indexOf(p.activeWeapon))] = weaponId;
@@ -342,7 +352,7 @@ export function activateWorldWaypoint(
     world.runtime.onboarding = { activeCueId: null, activeCueTimer: 0, heatReachedHigh: false, mapWaypointPrompted: true };
   }
   save = updateCachedWorldSaveV2(save, storage);
-  const local = world.getLocalPlayer();
+  const local = world.player;
   world.spawnShockwave(wp.x, wp.y, 130, '#38bdf8', 0.36);
   world.spawnParticles(wp.x, wp.y, '#fde047', 20, 220, [2.2, 4.6]);
   world.spawnFloatingText(local.x, local.y - 44, carried > 0 ? `✦ PUNTO ACTIVO · +${carried} AU ASEGURADOS` : `✦ PUNTO: ${wp.label.toUpperCase()}`, '#38bdf8', 'callout', 1.16);

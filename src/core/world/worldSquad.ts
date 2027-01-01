@@ -66,7 +66,8 @@ export function withPlayer<T>(world: World, p: PlayerEntity, fn: () => T): T {
   try {
     return fn();
   } finally {
-    world.player = prev;
+    // What was done may have rebuilt the squad (a new outing, Amarra): the old bodies are gone.
+    world.player = world.players.includes(prev) || world.players.length === 0 ? prev : getLocalPlayer(world);
   }
 }
 

@@ -263,7 +263,7 @@ export function damageRiftCrystal(
 
   let fracturedCount = 0;
   let interruptedCount = 0;
-  const actor = world.getLocalPlayer();
+  const actor = world.player;
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
     if (e.dying || e.hp <= 0) continue;
@@ -380,7 +380,7 @@ export function purifyCorruptedSector(
   const securedBonusShards = carried * 2;
   world.shards = 0;
 
-  const local = world.getLocalPlayer();
+  const local = world.player;
   grantSmuggledRelic(world, local, { sourceFactionId: dominantFaction });
   adjustCoreFactionReputation(world, dominantFaction, PURIFY_FACTION_REP_REWARD, 1);
 

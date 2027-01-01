@@ -34,7 +34,7 @@ import {
   parseJsonObject,
 } from './serverSecurity.ts';
 
-export const PROTOCOL_VERSION = '1.10';
+export const PROTOCOL_VERSION = '1.11';
 export const MAX_ROOMS = 64;
 export const MAX_ROOM_PLAYERS = 4;
 export const MAX_CONNECTIONS_PER_IP = 16;

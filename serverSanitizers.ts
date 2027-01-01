@@ -131,6 +131,9 @@ export function sanitizeInputCommand(raw: unknown): Record<string, unknown> | nu
   if (raw.interactHeld) {
     out.interactHeld = true;
   }
+  if (raw.medkitHeld) {
+    out.medkitHeld = true;
+  }
   if (raw.hasAimWorld) {
     out.hasAimWorld = true;
   }

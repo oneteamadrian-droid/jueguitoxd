@@ -9,9 +9,7 @@ import { completeOnboardingCue } from '../../systems/diegeticOnboarding';
 import { isWaveringEchoInReach } from '../../systems/echoWavering';
 import { markEchoNameRestedThisSession, subscribeEchoNamePresentationCue } from '../narrative/echoNamesCues';
 import { hasPendingCombatWaves } from '../../systems/waveDirector';
-import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
-import { interactWithStoryRoom } from '../../systems/storyRoomSystem';
-import { interactWorldRegionInController } from './controllerWorldRegion';
+import { interactAs } from './interactionLadder';
 import { isKnockHeldBack } from './controllerRadioDial';
 import { isBlockingSceneActive, isSceneActive, skipCurrentScene } from './controllerScenes';
 import { getBodyInfectionPhase } from '../../systems/infectionState';
@@ -388,24 +386,8 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
         return; // Holding Interact here recognizes the echo (`echoWavering.ts`) or decides a scene.
       } else if (ctrl.world.netRole === 'client') {
         ctrl.net.sendAction({ type: 'interact' });
-      } else if (ctrl.world.isNearBonusAltar()) {
-        ctrl.openBonusAltar();
-      } else if (ctrl.world.isNearGashapon()) {
-        ctrl.spinGashapon();
-      } else if (ctrl.world.isNearChallengeObelisk()) {
-        ctrl.startChallengeWaves();
-      } else if (ctrl.world.isNearNpc()) {
-        ctrl.openRoomNpc();
-      } else if (ctrl.world.isNearWeaponDrop()) {
-        ctrl.interactWeaponDrop();
-      } else if (interactWithNearbyTacticalProp(ctrl.world)) {
-        emitHudNow(ctrl, state);
-      } else if (interactWithStoryRoom(ctrl.world)) {
-        emitHudNow(ctrl, state);
-      } else if (interactWorldRegionInController(ctrl, state)) {
-        return;
       } else {
-        ctrl.openNarrativeEvent();
+        interactAs(ctrl, state, local.slot);
       }
     } else if (code === 'KeyF' && ctrl.world.room.isBonusRoom) {
       ctrl.transmuteCommonRelics();

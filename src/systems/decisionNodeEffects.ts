@@ -4,6 +4,7 @@
  * Pure headless TypeScript (SeededRng only, zero DOM).
  */
 import type { EnemyEntity, PlayerEntity, WeaponId } from '../core/types';
+import { profileOf } from '../core/rpg/squadProfiles';
 import type { World } from '../core/World';
 import {
   RISK_PACT_MAP,
@@ -69,14 +70,14 @@ export function resolveReactiveEventChoice(
     return { ok: false, summary: '', reason: 'Evento ya resuelto en esta partida.' };
   }
   const def = REACTIVE_EVENT_MAP[eventId];
-  const player = world.getLocalPlayer();
+  const player = world.player;
   const syn = evaluatePlayerSynergies(world, player, { recordCodex: false });
   const repMult = getActiveFactionRepMultiplier(world);
   const fw = ensureFactionWorldState(world);
   const tb = state.temporaryBuffs;
 
   if (choiceKind === 'unlock') {
-    const check = evaluateReactiveEventUnlock(def, world.rpgProfile.attributes, syn.tiers);
+    const check = evaluateReactiveEventUnlock(def, profileOf(world, player).attributes, syn.tiers);
     if (!check.unlocked) {
       return { ok: false, summary: '', reason: `Requiere: ${check.requirementLabel}` };
     }

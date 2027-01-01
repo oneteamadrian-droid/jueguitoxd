@@ -79,6 +79,7 @@ export function sendCoopClientInput(ctrl: GameController, state: ControllerState
     classSkillPressed: ctrl.input.consumeClassSkillBuffer(),
     reloadPressed: ctrl.input.consumeReloadBuffer(),
     interactHeld: snap.interactHeld,
+    medkitHeld: snap.medkitHeld,
     interactPressed: false,
   };
   if (state.pendingWeaponSwitch !== null) {
