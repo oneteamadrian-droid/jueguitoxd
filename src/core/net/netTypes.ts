@@ -9,6 +9,7 @@ import type { CatalystId, RunFantasyId } from '../../data/runFantasies';
 import type { SquadAllyId } from '../../data/squadAllies';
 import type { FallenEchoSatchelCharge } from '../../systems/fallenEchoSystem';
 import type { NetCompanion } from '../../systems/companionTypes';
+import type { NetLine } from '../../systems/lineSoldierTypes';
 import type { NetSquadAllyWound, SquadAllyEntity, SquadAllyRunState } from '../../systems/squadAllyTypes';
 import type { NetPlayerSynergyState } from '../../systems/synergyEvaluator';
 import type { DecisionView } from '../../systems/decisionHudSnapshot';
@@ -491,6 +492,8 @@ export interface NetWorldSnapshot {
   pendingWaveTelegraphs?: PendingWaveSpawnTelegraph[];
   squadAlly?: NetSquadAllyState;
   companions?: NetCompanion[];
+  /** Whoever stands at your side in this room, and what lies on the floor with them. */
+  line?: NetLine;
   fallenEchoCharges?: FallenEchoSatchelCharge[];
   namePlate?: NamePlate;
   risingCorpses?: NetRisingCorpse[];

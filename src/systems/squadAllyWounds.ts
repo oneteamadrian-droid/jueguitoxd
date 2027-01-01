@@ -12,9 +12,11 @@ import { getNarrativeMemory, updateNarrativeMemory } from '../core/save/worldSav
 import type { CombatPresentationFxType, EnemyEntity, PlayerEntity } from '../core/types';
 import type { World } from '../core/World';
 import { SQUAD_ALLY_WOUND_RULES as RULES } from '../data/squadAllies';
+import { LINE_KIND_MAP } from '../data/lineSoldiers';
 import { ANHEL_RULES, COMPANION_LINES, COMPANIONS, isCompanionId, type CompanionId } from '../data/companions';
 import { createPlayer } from '../entities/Player';
 import { areCompanionsHere, type CompanionEntity } from './companionTypes';
+import { getLine, isLineSoldier, type LineSoldier } from './lineSoldierTypes';
 import { queueStoryLines } from './story/storyLinePlayer';
 import type { SquadAllyEntity, SquadAllyId, SquadAllyWound, SquadAllyWoundCue } from './squadAllyTypes';
 import { createSquadAllyWound } from './squadAllyTypes';
@@ -38,7 +40,7 @@ export function squadAllyHitCost(hit: SquadAllyHit): 0 | 1 | 2 {
 
 /** One of ours with its wound, whichever act it walks in. */
 export interface AllyInReach {
-  readonly body: SquadAllyEntity | CompanionEntity;
+  readonly body: SquadAllyEntity | CompanionEntity | LineSoldier;
   readonly wound: SquadAllyWound;
 }
 
@@ -47,9 +49,11 @@ const NOBODY: readonly AllyInReach[] = [];
 function everybody(world: World): readonly AllyInReach[] {
   const st = world.runtime.squadAlly;
   const companions = world.runtime.companions;
-  if (!st?.activeAlly && !companions?.field.length) return NOBODY;
+  const line = getLine(world);
+  if (!st?.activeAlly && !companions?.field.length && !line?.soldiers.length) return NOBODY;
   const out: AllyInReach[] = st?.activeAlly ? [{ body: st.activeAlly, wound: st.wound }] : [];
   if (companions && areCompanionsHere(world)) for (const c of companions.field) out.push({ body: c, wound: c.wound });
+  for (const s of line?.soldiers ?? []) if (s.fights && !s.leaves) out.push({ body: s, wound: s.wound });
   return out;
 }
 
@@ -87,7 +91,7 @@ function decoyOf({ body, wound }: AllyInReach): PlayerEntity {
 
 /** How much farther than the nearest player an ally may be and still be who this enemy goes for. */
 function pullOf({ body }: AllyInReach, enemy: EnemyEntity, toAlly: number): number {
-  const isLight = body.id === 'anhel' && body.lit && enemy.faction === 'levantado' && toAlly <= ANHEL_RULES.lurePx;
+  const isLight = !isLineSoldier(body) && body.id === 'anhel' && body.lit && enemy.faction === 'levantado' && toAlly <= ANHEL_RULES.lurePx;
   return isLight ? ANHEL_RULES.lureRatio : RULES.targetDistanceRatio;
 }
 
@@ -124,6 +128,11 @@ function present(world: World, type: CombatPresentationFxType, at: { readonly x:
   emitCombatPresentationFx(world, { type, x: at.x, y: at.y, radius: at.radius });
 }
 
+/** The line says nothing: with twenty of them, whoever watches their side sees it. */
+function announce(world: World, { body }: AllyInReach, cue: SquadAllyWoundCue): void {
+  if (!isLineSoldier(body)) announceWound(world, body.id, cue);
+}
+
 /** Ilsa and Teo say it over the radio of the act; whoever came later, in person. */
 export function announceWound(world: World, id: SquadAllyId | CompanionId, cue: SquadAllyWoundCue): void {
   if (!isCompanionId(id)) {
@@ -134,13 +143,14 @@ export function announceWound(world: World, id: SquadAllyId | CompanionId, cue: 
   world.bus.emit('companionWound', { id, cue });
 }
 
-function kneel(world: World, { body, wound }: AllyInReach): void {
+function kneel(world: World, ally: AllyInReach): void {
+  const { body, wound } = ally;
   Object.assign(wound, { state: 'wounded', aguante: 0, invulnTimer: 0, retireTimer: RULES.retireSec, coverProgress: 0, coverBlockedBySlot: {} });
   body.vx = 0;
   body.vy = 0;
   if ('shieldPulseTimer' in body) body.shieldPulseTimer = 0;
   present(world, 'ally_wounded', body);
-  announceWound(world, body.id, 'wounded');
+  announce(world, ally, 'wounded');
 }
 
 /** Returns true when the blow cost aguante. */
@@ -195,10 +205,16 @@ function rememberBandage(id: SquadAllyId | CompanionId): void {
   if (!bandagedAllies.includes(id)) updateNarrativeMemory({ bandagedAllies: [...bandagedAllies, id] });
 }
 
-function retire(world: World, { body, wound }: AllyInReach): void {
+function retire(world: World, ally: AllyInReach): void {
+  const { body, wound } = ally;
   if (world.netRole === 'client') return;
   Object.assign(wound, { state: 'retired', aguante: 0, invulnTimer: 0, retireTimer: 0, coverProgress: 0, coverBlockedBySlot: {} });
   const { squadAlly, companions } = world.runtime;
+  // Their scene sends them out (`lineSoldiers.ts`).
+  if (isLineSoldier(body)) {
+    present(world, 'ally_retired', body);
+    return;
+  }
   if (companions && isCompanionId(body.id)) {
     companions.field = companions.field.filter((c) => c !== body);
     companions.retired.push(body.id);
@@ -208,7 +224,7 @@ function retire(world: World, { body, wound }: AllyInReach): void {
   }
   rememberBandage(body.id);
   present(world, 'ally_retired', body);
-  announceWound(world, body.id, 'retired');
+  announce(world, ally, 'retired');
 }
 
 /** A player who has just been hurt stops covering for a moment. What was gathered stays. */
@@ -242,12 +258,13 @@ function tickWound(world: World, ally: AllyInReach, dt: number): void {
 
   if (wound.returnLinePending && !world.room.isBonusRoom && world.enemies.length > 0 && world.roomElapsedTime >= RULES.returnLineDelaySec) {
     wound.returnLinePending = false;
-    announceWound(world, body.id, 'return');
+    announce(world, ally, 'return');
   }
 
   // With the whole squad down the run is already over: nobody retires in that half second.
   if (wound.state !== 'wounded' || world.allPlayersDown()) return;
-  if (tickCover(world, ally, dt)) {
+  const isBeyondHelp = isLineSoldier(body) && LINE_KIND_MAP[body.kind].isDead;
+  if (!isBeyondHelp && tickCover(world, ally, dt)) {
     wound.coverProgress = Math.min(RULES.coverSec, wound.coverProgress + dt);
     if (wound.coverProgress >= RULES.coverSec - TIMER_EPSILON) standUp(world, ally);
     return;

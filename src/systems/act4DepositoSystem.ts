@@ -6,7 +6,8 @@
  * 1. Pacto line (Kael, surviving squad allies, Brun if saved, Los Nueve if enlisted).
  * 2. Yhara + Marea shared trench (single breathing rhythm if allied; Ithe translates if
  *    `act1.truce.teru_shot`; misread order costs a flank if `act1.truce.watched`;
- *    weapon surrender / strained line if `act1.truce.broken`).
+ *    weapon surrender / strained line if `act1.truce.broken`). What was played after the truce counts too: the queue of
+ *    Act 2 and the debt of Act 3 bring them in when both were kept, and turn them against you when both were broken.
  * 3. Vigilia de Sal third-army posture (`act3.veyra.parley` ceasefire vs contested front).
  * 4. Goran Leal's filter support (`act4.leal.spared` -> corrosive rain filtration).
  * 5. Nadir tower breaking-point check (`act2.nadir.joined` -> climbs under fire if flank breaks).
@@ -18,7 +19,7 @@ import { hasStoryFact } from '../core/narrative/storyFacts';
 import { RAIN_RULES } from '../data/corrosiveRain';
 
 export type DepositoLineStrength = 'reinforced' | 'holding' | 'thin';
-export type DepositoTrenchRhythm = 'single_breath' | 'fractured_flank' | 'armed_standoff' | 'pacto_alone';
+export type DepositoTrenchRhythm = 'single_breath' | 'each_their_own' | 'fractured_flank' | 'armed_standoff' | 'pacto_alone' | 'against_you';
 export type DepositoCommsState =
   | 'ithe_translates' | 'misread_order_flank_lost' | 'weapon_surrender_required' | 'direct_signals' | 'no_marea_line';
 export type NadirTowerState = 'climbs_under_fire' | 'holds_low_parapet' | 'absent';
@@ -40,6 +41,10 @@ export interface DepositoMareaTrenchState {
   readonly itheTranslates: boolean;
   readonly flankLost: boolean;
   readonly weaponSurrenderRequired: boolean;
+  /** One of the two steps was broken: fewer come, and each one breathes alone. */
+  readonly strained: boolean;
+  /** Both were: the south flank is them against you. */
+  readonly hostile: boolean;
   readonly trenchRhythm: DepositoTrenchRhythm;
   readonly commsState: DepositoCommsState;
   readonly note: string;
@@ -112,19 +117,45 @@ function makeMareaState(
 ): DepositoMareaTrenchState {
   return {
     present: false, yharaPresent: false, sharedTrench: false, singleBreathingRhythm: false,
-    itheTranslates: false, flankLost: false, weaponSurrenderRequired: false,
+    itheTranslates: false, flankLost: false, weaponSurrenderRequired: false, strained: false, hostile: false,
     ...overrides,
   };
 }
 
+/** What the queue of Act 2 and the debt of Act 3 change over the truce of Act 1. A save without them stays as it was. */
 function resolveMareaTrench(memory: Pick<NarrativeMemory, 'facts'>, routeId: CampaignRouteId): DepositoMareaTrenchState {
+  const broken = Number(hasStoryFact(memory, 'act2.queue.broken')) + Number(hasStoryFact(memory, 'act3.debt.broken'));
+  if (broken === 2) {
+    return makeMareaState({
+      hostile: true, trenchRhythm: 'against_you', commsState: 'no_marea_line',
+      note: 'Rompiste la cola del horno y la deuda del derrumbe: el flanco sur son ellos contra ti.',
+    });
+  }
+  const base = resolveTruce(memory, routeId);
+  if (broken === 1 && base.present) {
+    return {
+      ...base, singleBreathingRhythm: false, strained: true, trenchRhythm: base.singleBreathingRhythm ? 'each_their_own' : base.trenchRhythm,
+      note: `${base.note} Vienen menos, y cada cual respira por su cuenta.`,
+    };
+  }
+  if (base.present || !hasStoryFact(memory, 'act2.queue.kept') || !hasStoryFact(memory, 'act3.debt.paid')) return base;
+  if (hasStoryFact(memory, 'act1.truce.broken')) return makeStandoff('Yhara viene por la cola y por la deuda, no por ti: antes de bajar a la trinchera pide tu arma.');
+  return makeMareaState({
+    present: true, yharaPresent: true, sharedTrench: true, singleBreathingRhythm: true,
+    trenchRhythm: 'single_breath', commsState: 'direct_signals',
+    note: 'Nunca hubo tregua, pero hiciste la cola y pagaste la deuda: vienen y basta.',
+  });
+}
+
+const makeStandoff = (note: string): DepositoMareaTrenchState => makeMareaState({
+  present: true, yharaPresent: true, sharedTrench: true, weaponSurrenderRequired: true,
+  trenchRhythm: 'armed_standoff', commsState: 'weapon_surrender_required', note,
+});
+
+function resolveTruce(memory: Pick<NarrativeMemory, 'facts'>, routeId: CampaignRouteId): DepositoMareaTrenchState {
   if (hasStoryFact(memory, 'act1.truce.broken')) {
     if (routeId === 'la_orilla') {
-      return makeMareaState({
-        present: true, yharaPresent: true, sharedTrench: true, weaponSurrenderRequired: true,
-        trenchRhythm: 'armed_standoff', commsState: 'weapon_surrender_required',
-        note: 'Yhara sostiene el flanco sahri con el arma en alto: la tregua rota exige entregar tu arma para mantener la alianza.',
-      });
+      return makeStandoff('Yhara sostiene el flanco sahri con el arma en alto: la tregua rota exige entregar tu arma para mantener la alianza.');
     }
     return makeMareaState({
       trenchRhythm: 'pacto_alone', commsState: 'no_marea_line',
@@ -187,7 +218,7 @@ function resolveNadirTower(
   if (!hasStoryFact(memory, 'act2.nadir.joined')) {
     return { joined: false, state: 'absent', breakingPointTriggered: false, climbsTower: false, preventsFlankCollapse: false, note: 'Nadir no llegó al depósito.' };
   }
-  const breakingPointTriggered = marea.flankLost || pacto.lineStrength === 'thin';
+  const breakingPointTriggered = marea.flankLost || marea.hostile || pacto.lineStrength === 'thin';
   if (breakingPointTriggered) {
     return {
       joined: true, state: 'climbs_under_fire', breakingPointTriggered: true, climbsTower: true, preventsFlankCollapse: true,
@@ -234,7 +265,11 @@ export function resolveDepositoAllies(memory: DepositoMemorySlice, routeId?: Cam
         ? 'Sin traductor en el cruce, una orden mal entendida abre el flanco del depósito.'
         : marea.weaponSurrenderRequired
           ? 'Alianza tensa en El Depósito: la Marea exige el arma por la tregua rota.'
-          : 'El Depósito resiste solo con la línea que trajiste hasta Salinar.';
+          : marea.hostile
+            ? 'La Marea no viene contigo a El Depósito: viene a por ti.'
+            : marea.strained
+              ? 'La Marea está en El Depósito, pero son menos y cada cual respira por su cuenta.'
+              : 'El Depósito resiste solo con la línea que trajiste hasta Salinar.';
 
   return { routeId: resolvedRoute, pacto, marea, vigilia, lealFilters, nadirTower, arrivedAllies, combatModifiers, summary };
 }

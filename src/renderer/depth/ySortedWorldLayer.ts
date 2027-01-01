@@ -27,6 +27,7 @@ import { appendTradeTools } from '../layers/tradeToolsLayer';
 import { drawPet, drawSinglePlayer } from '../layers/actorsLayer';
 import { getCompanions } from '../../systems/companions';
 import { drawCompanion } from '../layers/companionLayer';
+import { appendLineYSortItems } from '../layers/lineSoldierLayer';
 import { drawSquadAlly } from '../layers/squadAllyLayer';
 import {
   getRoomCornerLightAnchors,
@@ -283,6 +284,8 @@ export function buildRoomYSortQueue(
       draw: (ctx) => drawCompanion(ctx, world, c, alpha, clock),
     });
   });
+
+  appendLineYSortItems(queue, world, alpha, clock);
 
   const reyes = world.runtime.reyes;
   if (reyes && isReyesDrawn(world)) {

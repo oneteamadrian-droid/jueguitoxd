@@ -6,6 +6,8 @@
 import type { NetWorldSnapshot, PendingWaveSpawnTelegraph } from '../../core/types';
 import { SQUAD_ALLY_WOUND_RULES, type SquadAllyId } from '../../data/squadAllies';
 import { COMPANION_IDS } from '../../data/companions';
+import { LINE_KINDS, LINE_PROP_KINDS } from '../../data/lineSoldiers';
+import type { LineGesture } from '../../systems/lineSoldierTypes';
 import type { NetSquadAllyWound } from '../../systems/squadAllyTypes';
 import { decodeNamePlateWire, encodeNamePlateWire, type CompactWireNamePlate } from './echoNamesNetCodec';
 import { decodeCorpsesWire, encodeCorpsesWire, type CompactWireCorpse } from './corpseNetCodec';
@@ -19,7 +21,7 @@ import { q1, q2, type CompactWireSnapshot } from './netProtocol';
 type SnapEnemy = NetWorldSnapshot['enemies'][number];
 type EncounterFields = Pick<
   NetWorldSnapshot,
-  'pendingWaveTelegraphs' | 'squadAlly' | 'companions' | 'fallenEchoCharges' | 'namePlate' | 'risingCorpses' | 'narrative'
+  'pendingWaveTelegraphs' | 'squadAlly' | 'companions' | 'line' | 'fallenEchoCharges' | 'namePlate' | 'risingCorpses' | 'narrative'
 >;
 type SquadDecision = NonNullable<NetWorldSnapshot['squadAlly']>['decision'];
 
@@ -63,10 +65,17 @@ export type CompactWireFallenEcho = [SquadAllyId, number, number, number];
 /** [index in COMPANION_IDS, x, y, facing, flags (1 = lantern lit, 2 = knows names), wound or 0, shotX?, shotY?] */
 export type CompactWireCompanion = [number, number, number, number, number, NonNullable<CompactWireSquadAlly['w']> | 0, number?, number?];
 
+/** [id, index in LINE_KINDS, x, y, facing, flags (1 = armed, 2 = fights, gesture << 2), fade, wound or 0, shotX?, shotY?] */
+type CompactWireLineSoldier = [string, number, number, number, number, number, number, NonNullable<CompactWireSquadAlly['w']> | 0, number?, number?];
+/** [id, index in LINE_PROP_KINDS, x, y, amount, cloth (1 = Pact)] */
+type CompactWireLineProp = [string, number, number, number, number, number];
+const LINE_GESTURES: readonly LineGesture[] = ['still', 'work', 'aim'];
+
 export interface CompactWireEncounterFields {
   wt?: CompactWireWaveTelegraph[];
   sq?: CompactWireSquadAlly;
   co?: CompactWireCompanion[];
+  ln?: [CompactWireLineSoldier[], CompactWireLineProp[]];
   ec?: CompactWireEchoCharge[];
   np?: CompactWireNamePlate;
   rc?: CompactWireCorpse[];
@@ -167,6 +176,18 @@ export function encodeEncounterWire(snap: NetWorldSnapshot, wire: CompactWireSna
       return out;
     });
   }
+  if (snap.line) {
+    wire.ln = [
+      snap.line.soldiers.map((s) => {
+        const out: CompactWireLineSoldier = [
+          s.id, LINE_KINDS.indexOf(s.kind), q1(s.x), q1(s.y), q2(s.facing), (s.armed ? 1 : 0) | (s.fights ? 2 : 0) | (LINE_GESTURES.indexOf(s.gesture) << 2), q2(s.fade), encodeWound(s.wound) ?? 0,
+        ];
+        if (s.shot) out.push(q1(s.shot.x), q1(s.shot.y));
+        return out;
+      }),
+      snap.line.props.map((p) => [p.id, LINE_PROP_KINDS.indexOf(p.kind), q1(p.x), q1(p.y), q2(p.amount), p.cloth === 'pact' ? 1 : 0]),
+    ];
+  }
   if (snap.fallenEchoCharges && snap.fallenEchoCharges.length > 0) {
     wire.ec = snap.fallenEchoCharges.map((c) => [
       c.ownerEnemyId,
@@ -244,6 +265,18 @@ export function decodeEncounterWire(wire: CompactWireEncounterFields): Encounter
             wound: decodeWound(c[5] || undefined),
             ...(c[6] !== undefined && c[7] !== undefined ? { shot: { x: c[6], y: c[7] } } : {}),
           })),
+        }
+      : {}),
+    ...(wire.ln
+      ? {
+          line: {
+            soldiers: wire.ln[0].filter((s) => LINE_KINDS[s[1]]).map((s) => ({
+              id: s[0], kind: LINE_KINDS[s[1]], x: s[2], y: s[3], facing: s[4], armed: (s[5] & 1) !== 0, fights: (s[5] & 2) !== 0, gesture: LINE_GESTURES[s[5] >> 2] ?? 'still', fade: s[6],
+              wound: decodeWound(s[7] || undefined),
+              ...(s[8] !== undefined && s[9] !== undefined ? { shot: { x: s[8], y: s[9] } } : {}),
+            })),
+            props: wire.ln[1].filter((p) => LINE_PROP_KINDS[p[1]]).map((p) => ({ id: p[0], kind: LINE_PROP_KINDS[p[1]], x: p[2], y: p[3], amount: p[4], cloth: p[5] === 1 ? 'pact' as const : 'sahri' as const })),
+          },
         }
       : {}),
     ...(ec

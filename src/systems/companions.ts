@@ -8,7 +8,6 @@ import { hasStoryFact } from '../core/narrative/storyFacts';
 import { getNarrativeMemory } from '../core/save/worldSaveStore';
 import type { EnemyEntity, PlayerEntity, Vec2 } from '../core/types';
 import type { World } from '../core/World';
-import type { WorldRegionRuntimeState, WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { CENIZAS_REFUGE_IDS } from '../core/worldRegion/act4CenizasLoader';
 import { AMMO_KINDS, getWeaponCalibre } from '../data/ammoTable';
 import {
@@ -19,6 +18,7 @@ import { isDescentRoom } from '../data/descent';
 import type { StoryFigureId } from './story/storyBeatTypes';
 import { SeededRng } from '../engine/SeededRng';
 import { getPlayerAmmo } from './ammo';
+import { forgetWay, walkFloor, type Floor } from './allyWalk';
 import { areCompanionsHere, createCompanion, createCompanionRunState, type CompanionEntity, type CompanionRunState } from './companionTypes';
 import { isRainingOn, isRainyRoom } from './corrosiveRain';
 import { isDuelRoom } from './duelState';
@@ -26,28 +26,25 @@ import { isEchoWavering } from './echoWavering';
 import { hasClearLineOfSight } from './enemyAI/tacticalGeometry';
 import { isEnemyAutoTargetable } from './enemyTargetability';
 import { getPlayerMedkitState, isPlayerChannelingMedkit } from './medkitSystem';
-import { canStand, cellOf, centreOf, reachFrom, WALKABLE, type Reach } from './regionPaths';
+import { canStand, cellOf, centreOf, reachFrom, WALKABLE } from './regionPaths';
 import { getRegionSolids } from './regionSolids';
 import { refillSquadAllyForRoom } from './squadAllyWounds';
 import { getStoryFigures } from './story/storyBeatDriver';
 import { queueStoryLines, type StoryLine } from './story/storyLinePlayer';
 import { isTruceHeld } from './truceState';
 import { getMagazineSize } from './weapons/weaponMounts';
-import { findWalkableSectorPosition, getActiveSectorLookup, getEffectiveCollisionCell, resolveWorldRegionActorCollision } from './worldRegionCollision';
+import { findWalkableSectorPosition, getActiveSectorLookup, getEffectiveCollisionCell } from './worldRegionCollision';
 
 /** What each one is about to do. Worked out again after a save, so it is not part of the run. */
 interface Steps {
   slot: number;
-  pathSec: number;
-  way: { readonly to: number; readonly reach: Reach } | null;
-  lostSec: number;
   lookSec: number;
 }
 const steps = new WeakMap<CompanionEntity, Steps>();
 
 function stepsOf(c: CompanionEntity): Steps {
   let s = steps.get(c);
-  if (!s) steps.set(c, (s = { slot: -1, pathSec: 0, way: null, lostSec: 0, lookSec: 0 }));
+  if (!s) steps.set(c, (s = { slot: -1, lookSec: 0 }));
   return s;
 }
 
@@ -121,6 +118,7 @@ export function placeCompanions(world: World): void {
     const at = findWalkableSectorPosition(active.sector, active.state, lead.x + (i === 0 ? 46 : -46), lead.y + 14);
     Object.assign(c, { x: at.x, y: at.y, prevX: at.x, prevY: at.y, vx: 0, vy: 0, post: null, blindSec: 0, tracer: null });
     steps.delete(c);
+    forgetWay(c);
   });
 }
 
@@ -181,71 +179,11 @@ function patronOf(world: World, c: CompanionEntity): PlayerEntity | null {
   return best;
 }
 
-interface Floor { readonly sector: WorldSectorIR; readonly state: WorldRegionRuntimeState }
+const WALK = { speedPx: RULES.walkSpeedPx, pathEverySec: RULES.pathEverySec, lostSec: RULES.lostSec } as const;
 
-function isStraightWay(world: World, { sector, state }: Floor, from: Vec2, to: Vec2): boolean {
-  const far = Math.hypot(to.x - from.x, to.y - from.y);
-  for (let d = 16; d < far; d += 16) {
-    if (!canStand(world, sector, state, from.x + ((to.x - from.x) * d) / far, from.y + ((to.y - from.y) * d) / far)) return false;
-  }
-  return canStand(world, sector, state, to.x, to.y);
-}
-
-/** Goes to a place by the floor: straight when it can, and round the walls when not. */
+/** Goes to a place by the floor. Cut off from it, they come back beside whoever they cover and look for another place. */
 function walkTo(world: World, floor: Floor, c: CompanionEntity, to: Vec2, patron: PlayerEntity, dt: number, stopPx = 10): void {
-  const s = stepsOf(c);
-  const { sector } = floor;
-  let next = to;
-  let left = Math.hypot(to.x - c.x, to.y - c.y);
-  if (left > stopPx && !isStraightWay(world, floor, c, to)) {
-    s.pathSec -= dt;
-    const goal = cellOf(sector, to);
-    if (!s.way || (s.way.to !== goal && s.pathSec <= 0)) {
-      s.way = { to: goal, reach: reachFrom(sector, floor.state, goal) };
-      s.pathSec = RULES.pathEverySec;
-    }
-    const { reach } = s.way;
-    let cell = cellOf(sector, c);
-    left = reach.px[cell] ?? Infinity;
-    if (!Number.isFinite(left)) {
-      // Across a shaft or a shut gate: nobody is left behind for good.
-      s.lostSec += dt;
-      if (s.lostSec >= RULES.lostSec) {
-        const at = findWalkableSectorPosition(sector, floor.state, patron.x, patron.y + 14);
-        Object.assign(c, { x: at.x, y: at.y, prevX: at.x, prevY: at.y, vx: 0, vy: 0, post: null });
-        s.lostSec = 0;
-      }
-      left = 0;
-      next = c;
-    } else {
-      next = centreOf(sector, cell);
-      for (let i = 0; i < 4 && reach.from[cell] >= 0; i++) {
-        cell = reach.from[cell];
-        const ahead = centreOf(sector, cell);
-        if (i > 0 && !isStraightWay(world, floor, c, ahead)) break;
-        next = ahead;
-      }
-    }
-  } else {
-    s.way = null;
-  }
-  if (next !== c && Number.isFinite(left)) s.lostSec = 0;
-  const dx = next.x - c.x;
-  const dy = next.y - c.y;
-  const d = Math.hypot(dx, dy);
-  if (left > stopPx && d > 0.5) {
-    const speed = Math.min(RULES.walkSpeedPx, left * 5.6);
-    c.vx += ((dx / d) * speed - c.vx) * Math.min(1, dt * 8.5);
-    c.vy += ((dy / d) * speed - c.vy) * Math.min(1, dt * 8.5);
-    c.facing = Math.atan2(c.vy, c.vx);
-  } else {
-    const keep = Math.pow(0.85, dt * 60);
-    c.vx *= keep;
-    c.vy *= keep;
-  }
-  c.x += c.vx * dt;
-  c.y += c.vy * dt;
-  resolveWorldRegionActorCollision(world, c);
+  if (walkFloor(world, floor, c, to, { x: patron.x, y: patron.y + 14 }, WALK, dt, stopPx)) c.post = null;
 }
 
 /** A place on the floor at this angle and distance of somebody, closer to them when there is a wall. */
@@ -278,12 +216,12 @@ function wayOut(world: World, { sector, state }: Floor, c: CompanionEntity, foes
 // ---------------------------------------------------------------- shooting
 
 /** Names, bosses about to fall and whoever gave up are for somebody else to end. */
-function isFairTarget(e: EnemyEntity): boolean {
+export function isFairTarget(e: EnemyEntity): boolean {
   return e.hp > 0 && isEnemyAutoTargetable(e) && !e.echoName && !e.fallenEchoAllyId && !isEchoWavering(e) && !isTruceHeld(e) &&
     !(e.isBoss && e.hp <= e.maxHp * RULES.bossShareLeft);
 }
 
-function pickTarget(world: World, c: CompanionEntity, rangePx: number, costOf: (e: EnemyEntity) => number): EnemyEntity | null {
+export function pickTarget(world: World, c: Readonly<Vec2>, rangePx: number, costOf: (e: EnemyEntity) => number): EnemyEntity | null {
   const solids = getRegionSolids(world);
   let best: EnemyEntity | null = null;
   let bestCost = Infinity;

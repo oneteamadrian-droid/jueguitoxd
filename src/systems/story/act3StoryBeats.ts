@@ -11,6 +11,7 @@ import {
   resolveVeyraParley, startFirstEchoMirror, startNeraEncounter, triggerAct3FirstRoomEcho, triggerAnhelRecruitment,
   triggerMaraConfession, triggerRehearsedConversation, triggerWrongMemoryRoom,
 } from '../act3StorySystem';
+import { isDebtOn } from '../sahriDebt';
 import type { ActStoryScript, StoryAnchor, StoryBeat, StoryChoice } from './storyBeatTypes';
 import { isStoryTalking, queueStoryLines, type StoryLine } from './storyLinePlayer';
 import { returnHomeBeat } from './storyHubReturn';
@@ -86,7 +87,7 @@ export const ACT3_STORY_SCRIPT: ActStoryScript = {
     {
       id: 'wrong_memory', sectorId: 'capacitor_nave', at: { fx: 0.5, fy: 0.45 },
       done: ({ world }) => ensureAct3StoryState(world).wrongMemoryTriggered,
-      ready: ({ sectorCalm }) => sectorCalm,
+      ready: ({ sectorCalm, world }) => sectorCalm && !isDebtOn(world),
       collect: { label: 'Una compuerta que ya cruzaste', run: (world) => void triggerWrongMemoryRoom(world) },
     },
     {
@@ -123,7 +124,7 @@ export const ACT3_STORY_SCRIPT: ActStoryScript = {
       id: 'mirror', sectorId: 'static_promenade', at: { fx: 0.25, fy: 0.3 },
       done: ({ has, world }) =>
         has('act3.echo.revealed') || ensureAct3StoryState(world).echoMirrorOutcome !== null || ensureAct3StoryState(world).echoMirrorActive,
-      ready: ({ sectorCalm }) => sectorCalm,
+      ready: ({ sectorCalm, world }) => sectorCalm && !isDebtOn(world),
       collect: { label: 'Un espejo sin reflejo', run: (world) => void startFirstEchoMirror(world) },
     },
     {

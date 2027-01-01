@@ -29,6 +29,7 @@ import type { VoltaicTerrainRuntimeState } from '../../systems/voltaicTerrainSys
 import type { VoltaicCombatRuntimeState } from '../../systems/enemyAI/voltaicCombatAI';
 import type { SquadAllyRunState } from '../../systems/squadAllyTypes';
 import type { CompanionRunState } from '../../systems/companionTypes';
+import type { LineRunState } from '../../systems/lineSoldierTypes';
 import type { FallenEchoRunState } from '../../systems/fallenEchoSystem';
 import type { Act1RoomsRunState } from '../../systems/act1RoomsSystem';
 import type { StoryRoomsRunState } from '../../systems/storyRoomPersistence';
@@ -123,6 +124,8 @@ export interface RunStateStore {
   squadAlly: SquadAllyRunState | null;
   /** Nadir, Anhel and Goran Leal on the maps of Acts 2 to 4. Null until the first of them joins. */
   companions: CompanionRunState | null;
+  /** Whoever stands at your side in this room without walking with you. Never saved: a loaded run sets the scene again. */
+  line: LineRunState | null;
   fallenEcho: FallenEchoRunState | null;
   echoNames: EchoNamesRunState | null;
   act1Rooms: Act1RoomsRunState | null;
@@ -243,6 +246,7 @@ export function createRunStateStore(): RunStateStore {
     voltaicCombat: null,
     squadAlly: null,
     companions: null,
+    line: null,
     fallenEcho: null,
     echoNames: null,
     act1Rooms: null,
@@ -304,6 +308,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.voltaicCombat = null;
   store.squadAlly = null;
   store.companions = null;
+  store.line = null;
   store.fallenEcho = null;
   store.echoNames = null;
   store.act1Rooms = null;

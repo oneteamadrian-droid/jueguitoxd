@@ -29,7 +29,7 @@ const SPEAKER_NAMES: Readonly<Record<string, string>> = {
   lia: 'Lía', mara: 'Médica Mara', marga: 'Marga Soler', montes: 'Montes', nadir: 'Nadir', nera: 'Nera',
   olmedo: 'Berta Olmedo', orin: 'Orin', orrem_dal: 'Orrem Dal', osvaldo: 'Osvaldo', enfermero: 'Enfermero',
   seren: 'Seren', sovereign: 'Soberano de Vidrio', teo: 'Teo', vex: 'Vex', veyra: 'Veyra', voss: 'Ilyan Voss',
-  yhara: 'Yhara Dal', weapon: 'El arma', voss_tape: 'La cinta de Voss', gate_woman: 'Una mujer del fondo', watch_soldier: 'Un soldado', ally: 'Una voz conocida',
+  yhara: 'Yhara Dal', weapon: 'El arma', voss_tape: 'La cinta de Voss', gate_woman: 'Una mujer del fondo', watch_soldier: 'Un soldado', ally: 'Una voz conocida', voz_sahri: 'Voz sahri', brun: 'Brun',
 };
 
 interface PlayerState {

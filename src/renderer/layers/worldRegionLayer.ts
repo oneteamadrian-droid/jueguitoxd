@@ -18,6 +18,7 @@ import type { DynamicLightCategory } from '../rendererContract';
 import type { PooledDynamicLightBuffer } from './lightingLayer';
 import { PROP_GLOW_HEX } from '../../data/visualPalette';
 import { injectDescentLights } from './descentLayer';
+import { injectLineLights } from './lineSoldierLayer';
 import { getPyreSpot } from './interludeLayer';
 import { paintRoom } from '../regionArt/yardBake';
 import { drawOrder9Plaque } from './order9PlaqueLayer';
@@ -68,6 +69,7 @@ export function injectWorldRegionLightsPooled(
   }
   injectRoomMachineLights(world, pool, writeLight);
   injectDescentLights(world, ctx.sector, pulseClock, pool, writeLight);
+  injectLineLights(world, pulseClock, pool, writeLight);
   const lights = ctx.sector.lights;
   const count = Math.min(lights.length, MAX_REGION_LIGHT_SCRATCH);
   if (count === 0) return;

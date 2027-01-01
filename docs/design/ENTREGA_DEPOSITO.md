@@ -32,19 +32,19 @@ Para las tres rutas, la primera vez que se pisa la entrada del Crisol y hasta qu
 | Disparar una vez | Todos se giran y se quedan quietos. El siguiente disparo decide |
 | Disparar dos, o herir a alguien | Cuatro dejan a sus muertos y pelean; los demás se van. Escribe `act2.queue.broken` |
 
-Lo que se dispara contra un Levantado no cuenta. Lo que hiciste en la tregua cambia la fila: con **Teru**, Ithe te da agua y no te mira; si **miraste**, Yhara llega con dos cuerpos y uno lleva tu uniforme; si la **rompiste**, los de enfrente tienen el arma en la mano, nadie ofrece nada, y solo te hacen sitio si dejas un botiquín junto a sus heridos. Sin tregua, el agua la ofrece alguien sin nombre. El agua es un gesto: no cura.
+Lo que se dispara contra un Levantado no cuenta. Lo que hiciste en la tregua cambia la fila: con **Teru**, Ithe te da agua y no te mira; si **miraste**, Yhara llega con dos cuerpos, los de Teru e Ithe, y es el de Ithe el que late; si la **rompiste**, los de enfrente tienen el arma en la mano, nadie ofrece nada, y solo te hacen sitio si dejas un botiquín junto a sus heridos. Sin tregua, el agua la ofrece alguien sin nombre. El agua es un gesto: no cura.
 
 **Cuesta:** el tiempo con el arma baja, un cuerpo que late a un paso y, a quien rompió la tregua, un botiquín. Romperla da lo que llevaban encima, ahora; se paga en el Acto 4.
 
-## Paso tres: la deuda (Acto 3, la Nave de los Condensadores)
+## Paso tres: la deuda (Acto 3, la Nave de los Condensadores o el Paseo Estático)
 
-Por la Nave pasa todo el mundo. Cuando queda limpia, cae el techo y a Tres se le quedan las piernas debajo. **El arma y la mira siguen siendo suyas.** Entran tres sahri respirando a la vez, despacio, con el arma levantada.
+Por una de las dos salas pasa todo el mundo. Cuando queda limpia la primera que pises, cae el techo y a Tres se le quedan las piernas debajo. **El arma y la mira siguen siendo suyas.** Entran tres sahri corriendo, respirando a la vez, con el arma levantada.
 
 | Qué haces | Qué pasa |
 | --- | --- |
 | No disparar | Te sacan. La que manda te coge el arma, le quita el cargador y te la devuelve vacía; las balas se quedan en el suelo. Entonces el ruido trae a los Levantados y la patrulla, que ya se iba, está en medio. Si aguanta al menos una de las tres, `act3.debt.paid` |
 | Disparar | Pelean contigo mientras te sacas tú, más despacio. `act3.debt.broken` |
-| Irte y dejarlas | Ningún hecho. Lo que te deben y lo que debes se queda en la Nave |
+| Irte y dejarlas | Ningún hecho. Lo que te deben y lo que debes se queda en esa sala |
 
 Con la tregua rota, una de ellas te apunta a la cabeza hasta el final y tardan más.
 

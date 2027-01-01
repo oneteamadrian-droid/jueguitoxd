@@ -10,6 +10,8 @@ import {
 } from '../act2StorySystem';
 import { DESCENT_BELL, DESCENT_BRAKES, DESCENT_LINES, DESCENT_MARKS, DESCENT_RULES, DESCENT_TO, type DescentCell } from '../../data/descent';
 import { addRegionMark, hasRegionMark } from '../../core/worldRegion/regionMarks';
+import { QUEUE_LINES, QUEUE_ROOM, QUEUE_RULES } from '../../data/allianceScenes';
+import { canJoinQueue, canPayQueue, doesQueueAskMedkit, joinQueue, queuePlace } from '../furnaceQueue';
 import { callCage, canDecideFire, releaseBrake } from '../descent';
 import type { ActStoryScript, StoryAnchor, StoryBeat, StoryBeatContext, StoryChoice } from './storyBeatTypes';
 import { isStoryTalking, type StoryLine } from './storyLinePlayer';
@@ -33,6 +35,18 @@ const joke = (partId: Act2JokePartId, sectorId: string, at: StoryAnchor): StoryB
   done: ({ world, has }) => ensureAct2StoryState(world).jokePartsFound.includes(partId) || has('act2.joke.found'),
   collect: { label: 'Algo escrito', run: (world) => read(collectAct2JokePart(world, partId).text) },
 });
+
+/** The queue of the furnace: your place is after the last one. What it costs is on the mark before you pay it. */
+const standInQueue = (id: string, label: string, withMedkit: boolean): StoryChoice => ({
+  id, label, run: joinQueue,
+  hidden: ({ world }) => doesQueueAskMedkit(world) !== withMedkit,
+  locked: ({ world }) => (canPayQueue(world) ? null : QUEUE_LINES.noMedkit),
+});
+const QUEUE_BEAT: StoryBeat = {
+  id: 'furnace_queue', answeredBy: 'anyone', sectorId: QUEUE_ROOM, at: { exact: (s) => queuePlace(s, QUEUE_RULES.ahead), flat: true },
+  done: ({ world }) => !canJoinQueue(world),
+  choices: [standInQueue('join', QUEUE_LINES.join, false), standInQueue('join_medkit', QUEUE_LINES.joinWithMedkit, true)],
+};
 
 const FIRE_FACTS = ['act2.forge.burning', 'act2.forge.doused', 'act2.forge.rekindled'] as const;
 
@@ -89,6 +103,7 @@ export const ACT2_STORY_SCRIPT: ActStoryScript = {
   ownedNodeIds: ['cr1_s6_tide_pit_portal'],
   emittedLines: (world) => ensureAct2StoryState(world).emittedLines,
   beats: [
+    QUEUE_BEAT,
     {
       id: 'nadir', sectorId: 'ruined_courtyard', at: { fx: 0.5, fy: 0.45 }, figure: 'nadir',
       done: ({ has }) => has('act2.nadir.joined'),
