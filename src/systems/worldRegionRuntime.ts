@@ -64,6 +64,9 @@ import { enterRoomWithCompanions } from './companions';
 import { tickCorrosiveRain } from './corrosiveRain';
 import { tickDescent } from './descent';
 import { tickFurnace } from './furnace';
+import { tickFurnaceQueue } from './furnaceQueue';
+import { closeLine } from './lineSoldiers';
+import { tickSahriDebt } from './sahriDebt';
 import { tickFollower } from './follower';
 import { tickRadioVoices } from './radioVoices';
 import { dressClimaxRoom, escapeFlight, findEntryGate, isClimaxPending, isFlightOn, tickRoomClimax } from './roomClimax';
@@ -176,6 +179,7 @@ function hydrateSectorIntoWorld(
   state.triggeredZoneIds = state.triggeredZoneIds.filter((zid) => state.clearedZoneIds.includes(zid));
 
   clearTransientRoomState(world);
+  closeLine(world);
   world.enemies = [];
   world.hazards = [];
   world.biomeTraps = [];
@@ -325,6 +329,8 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   tickBrineFlight(world, sector, state, dt);
   tickDescent(world, region, sector, state, dt);
   tickFurnace(world, dt);
+  tickFurnaceQueue(world, sector, state, dt);
+  tickSahriDebt(world, sector, state, dt);
   holdCentinelaThreshold(world, state);
   let encounterTriggeredZoneId: string | null = null;
   let encounterClearedZoneId: string | null = null;

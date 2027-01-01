@@ -7,6 +7,8 @@ import { createDefaultFallenEchoRunState } from '../../systems/fallenEchoSystem'
 import { resolveEnemyFaction } from '../../systems/corpseRising';
 import { COMPANION_RULES } from '../../data/companions';
 import { createCompanion, createCompanionRunState } from '../../systems/companionTypes';
+import { LINE_RULES } from '../../data/lineSoldiers';
+import { createLineSoldier } from '../../systems/lineSoldierTypes';
 import { createSquadAllyEntity } from '../../systems/squadAllySystem';
 import { createSquadAllyWound } from '../../systems/squadAllyTypes';
 import { ensureEchoNamesRunState } from '../../systems/echoNamesSystem';
@@ -28,6 +30,7 @@ export function applyNetEncounterSnapshot(
   world.encounter.pendingWaveTelegraphs = (snap.pendingWaveTelegraphs ?? []).map((t) => ({ ...t }));
   applySquadAlly(world, snap.squadAlly, interp, seen, now);
   applyCompanions(world, snap.companions, interp, seen, now);
+  applyLine(world, snap.line, interp, seen, now);
   applyFallenEcho(world, snap);
   applyNetNarrativeSnapshot(world, snap.narrative);
   if (snap.narrative?.voice && snap.bossTaunt) noteStoryVoice(world, snap.narrative.voice, snap.bossTaunt);
@@ -111,6 +114,24 @@ function applyCompanions(
     return c;
   });
   world.runtime.companions = { ...createCompanionRunState(), field };
+}
+
+function applyLine(world: World, net: NetWorldSnapshot['line'], interp: AdaptiveInterpolator, seen: Set<string>, now: number): void {
+  const sectorId = world.runtime.worldRegion?.activeSectorId;
+  if (!net || !sectorId) {
+    world.runtime.line = null;
+    return;
+  }
+  const before = world.runtime.line?.soldiers;
+  const soldiers = net.soldiers.map((src) => {
+    const s = before?.find((o) => o.id === src.id && o.kind === src.kind) ?? createLineSoldier(src.id, src.kind, src);
+    Object.assign(s, { facing: src.facing, gesture: src.gesture, armed: src.armed, fights: src.fights, fade: src.fade });
+    s.wound = { ...createSquadAllyWound(), ...src.wound, returnLinePending: false };
+    s.tracer = src.shot ? { toX: src.shot.x, toY: src.shot.y, timer: LINE_RULES.tracerSec } : null;
+    interp.pushSample(seen, `line:${s.id}`, s, src.x, src.y, now, { estimateVelocity: true });
+    return s;
+  });
+  world.runtime.line = { sectorId, soldiers, props: net.props.map((p) => ({ ...p })) };
 }
 
 function applyFallenEcho(world: World, snap: NetWorldSnapshot): void {

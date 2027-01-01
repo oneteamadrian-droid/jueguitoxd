@@ -23,6 +23,7 @@ import { ACT1_STORY_PROMPTS, ACT1_STORY_TEXTS } from './act1StoryRooms';
 import { ACT1_MONTES_SPOKEN_LINES, CENTINELA_SPOKEN_LINES } from './act1CentinelaData';
 import { AMARRA_SCENES_ALL_TEXTS, AMARRA_SCENES_SPOKEN_LINES } from './amarraScenes';
 import { ACT2_SCENES_ALL_TEXTS, ACT2_SCENES_SPOKEN_LINES, OLMEDO_BOSS_SPOKEN_LINES } from './act2Scenes';
+import { DEBT_LINES, QUEUE_LINES } from './allianceScenes';
 import { ACT3_SCENES_ALL_TEXTS, ACT3_SCENES_SPOKEN_LINES, SOVEREIGN_BOSS_SPOKEN_LINES } from './act3Scenes';
 import { ACT4_SCENES_ALL_TEXTS, ACT4_SCENES_SPOKEN_LINES, ADA_BOSS_SPOKEN_LINES } from './act4Scenes';
 import { ACT5_SCENES_ALL_TEXTS, ACT5_SCENES_SPOKEN_LINES, VOSS_BOSS_SPOKEN_LINES } from './act5Scenes';
@@ -60,6 +61,7 @@ const spoken: Line[] = [
   ...ANUDADO_CALLOUTS.map((line, i): Line => [`anudado.${i}`, line]),
   ...strings('duelo', DUEL_LINES),
   ...strings('story_rooms', ACT1_STORY_TEXTS),
+  ...strings('alliance', [QUEUE_LINES, DEBT_LINES]),
 ];
 const allText: Line[] = [
   ...spoken,

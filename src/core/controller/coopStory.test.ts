@@ -144,8 +144,9 @@ test('The guest reads who is talking, and not only what they say', async () => {
 test('Whatever offers two answers is for Tres, and who is an exception is written here', () => {
   const beats = [ACT2_STORY_SCRIPT, ACT3_STORY_SCRIPT, ACT4_STORY_SCRIPT, ACT5_STORY_SCRIPT, ...INTERLUDE_SCRIPTS].flatMap((script) => script.beats).concat(ROOM_BEATS);
   const kind = (id: string): string => id.replace(/^(voz|rastro):[a-z_]+/, '$1').replace(/^interlude_[a-z]+/, 'interlude').replace(/_\d$/, '');
+  // The queue of the furnace has one answer with two labels: whoever has to leave a medkit never sees the other.
   const many = beats.filter((b) => b.knock || (b.choices?.length ?? 0) > 1);
-  assert.deepEqual([...new Set(many.filter((b) => answererOf(b) === 'anyone').map((b) => kind(b.id)))].sort(), ['cal:mesa', 'rastro:3', 'voz', 'voz:nombre']);
+  assert.deepEqual([...new Set(many.filter((b) => answererOf(b) === 'anyone').map((b) => kind(b.id)))].sort(), ['cal:mesa', 'furnace_queue', 'rastro:3', 'voz', 'voz:nombre']);
   const one = beats.filter((b) => !b.knock && b.choices?.length === 1);
   assert.deepEqual([...new Set(one.filter((b) => answererOf(b) !== 'anyone').map((b) => kind(b.id)))].sort(), ['interlude:onward', 'return_home', 'valve_bypass']);
   assert.deepEqual([...new Set(one.filter((b) => answererOf(b) === 'anyone').map((b) => kind(b.id)))].sort(), ['descent_bell', 'descent_brake', 'ishune', 'winch']);

@@ -18,6 +18,7 @@ import { updateEnemyAISystem } from '../../systems/EnemyAISystem';
 import { updateMovementSystem } from '../../systems/MovementSystem';
 import { updatePetSystem } from '../../systems/PetSystem';
 import { updateCompanions } from '../../systems/companions';
+import { updateLineSoldiers } from '../../systems/lineSoldiers';
 import { updateSquadAllySystem } from '../../systems/squadAllySystem';
 import { updateSquadAllyWounds } from '../../systems/squadAllyWounds';
 import { beginRelicTick, updateRelicSystem } from '../../systems/RelicSystem';
@@ -100,6 +101,7 @@ export function runSquadSystems(ctrl: GameController, state: ControllerState, dt
     });
   }
   updateCompanions(w, dt);
+  updateLineSoldiers(w, dt);
   updateSquadAllyWounds(w, dt);
   updateEnemyAISystem(w, ctrl.input.pointer, dt, false);
   updateRelicSystem(w, dt);

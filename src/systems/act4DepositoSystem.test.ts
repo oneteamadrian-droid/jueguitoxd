@@ -122,3 +122,23 @@ test('resolveDepositoAllies: act1.truce.broken requires weapon surrender on la_o
   assert.ok(onLinea.arrivedAllies.includes('los_nueve'));
   assert.ok(!onLinea.arrivedAllies.includes('yhara'));
 });
+
+test('resolveDepositoAllies: the queue of Act 2 and the debt of Act 3 decide who comes over the truce', () => {
+  const trench = (routeId: 'la_linea' | 'la_orilla', ...facts: string[]) =>
+    resolveDepositoAllies({ ...createDefaultNarrativeMemory(), activeRouteId: routeId, facts }).marea;
+  const KEPT = ['act2.queue.kept', 'act3.debt.paid'];
+  const rows: readonly [string, ReturnType<typeof trench>, Partial<ReturnType<typeof trench>>][] = [
+    ['Teru and both kept', trench('la_orilla', 'act1.truce.teru_shot', ...KEPT), { present: true, singleBreathingRhythm: true, itheTranslates: true, strained: false }],
+    ['looked on and both kept', trench('la_linea', 'act1.truce.watched', ...KEPT), { present: true, flankLost: true, strained: false }],
+    ['broken truce, both kept, any route', trench('la_linea', 'act1.truce.broken', ...KEPT), { present: true, weaponSurrenderRequired: true }],
+    ['no truce, both kept', trench('la_linea', ...KEPT), { present: true, singleBreathingRhythm: true, weaponSurrenderRequired: false }],
+    ['no truce, only one kept', trench('la_linea', 'act2.queue.kept'), { present: false, hostile: false }],
+    ['Teru, one broken', trench('la_orilla', 'act1.truce.teru_shot', 'act2.queue.broken', 'act3.debt.paid'), { present: true, singleBreathingRhythm: false, strained: true, itheTranslates: true }],
+    ['the other one broken', trench('la_orilla', 'act3.debt.broken'), { present: true, singleBreathingRhythm: false, strained: true }],
+    ['broken truce, one broken, La orilla', trench('la_orilla', 'act1.truce.broken', 'act3.debt.broken'), { present: true, strained: true, weaponSurrenderRequired: true }],
+    ['both broken, even with Teru', trench('la_orilla', 'act1.truce.teru_shot', 'act2.queue.broken', 'act3.debt.broken'), { present: false, hostile: true, yharaPresent: false }],
+  ];
+  for (const [name, got, want] of rows) {
+    for (const [key, value] of Object.entries(want)) assert.equal(got[key as keyof typeof got], value, `${name}: ${key}`);
+  }
+});
