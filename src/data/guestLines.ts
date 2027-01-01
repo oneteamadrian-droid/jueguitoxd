@@ -1,5 +1,5 @@
 /**
- * What a guest is told before something that belongs to Tres (`docs/design/ENTREGA_COOPERATIVO.md`). The story is for
+ * What a guest is told before something that belongs to Tres (`docs/archive/ENTREGA_COOPERATIVO.md`). The story is for
  * one person: a soldier of the squad sees it all and does not decide it.
  */
 export const LEAD_LINES = {

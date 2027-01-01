@@ -24,7 +24,7 @@ export type Earning =
   | { readonly kind: 'rune'; readonly runeId: RuneId; readonly count: number }
   | { readonly kind: 'gear'; readonly item: EquipmentInstance };
 
-type Takers = { readonly [K in Earning['kind']]: (world: World, me: PlayerEntity, e: Extract<Earning, { kind: K }>) => void };
+type Takers = { readonly [K in Earning['kind']]: (world: World, me: PlayerEntity, e: Extract<Earning, { kind: K }>) => boolean | void };
 
 const TAKE: Takers = {
   xp: (world, me, { amount, label }) => {
@@ -60,7 +60,7 @@ const TAKE: Takers = {
   },
   gear: (world, _me, { item }) => {
     const res = addGearToInventory(world.rpgProfile, item);
-    if (!res.added) return;
+    if (!res.added) return false;
     world.rpgProfile = updateCachedRpgProfile(res.profile);
     const meta = EQUIPMENT_RARITY_META[item.rarity];
     world.relicBanner = {
@@ -74,16 +74,17 @@ const TAKE: Takers = {
   },
 };
 
-/** Writes it in the save of this machine. */
-export function take(world: World, e: Earning): void {
-  (TAKE[e.kind] as (world: World, me: PlayerEntity, e: Earning) => void)(world, world.getLocalPlayer(), e);
+/** Writes it in the save of this machine. False when there is no room for it. */
+export function take(world: World, e: Earning): boolean {
+  return (TAKE[e.kind] as (world: World, me: PlayerEntity, e: Earning) => boolean | void)(world, world.getLocalPlayer(), e) !== false;
 }
 
 /** Host and solo: `who` earns it, wherever their save is. */
-export function earn(world: World, who: PlayerEntity, e: Earning): void {
-  if (world.netRole === 'client') return;
-  if (who.slot === world.localSlot) take(world, e);
-  else world.guestEarnings?.(who.slot, e);
+export function earn(world: World, who: PlayerEntity, e: Earning): boolean {
+  if (world.netRole === 'client') return false;
+  if (who.slot === world.localSlot) return take(world, e);
+  world.guestEarnings?.(who.slot, e);
+  return true;
 }
 
 /** A rune of those that exist, from the place where they are. */

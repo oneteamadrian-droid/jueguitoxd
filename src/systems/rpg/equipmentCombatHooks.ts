@@ -333,10 +333,10 @@ export function persistRunEquipmentProfile(world: World): void {
 
 function dropGear(world: World, who: PlayerEntity, source: GearDropSource, x: number, y: number): void {
   const item = rollGearDrop(world.rngs.loot, source, world.room.floorNumber, who.rpgBonuses?.lootRarityShift ?? 0);
+  if (!earn(world, who, { kind: 'gear', item })) return;
   const { color } = EQUIPMENT_RARITY_META[item.rarity];
   world.spawnParticles(x, y, color, 14, 210, [2.2, 4.4]);
   world.spawnFloatingText(x, y - 34, `⛨ ${formatEquipmentInstanceTitle(item).toUpperCase()}`, color, 'callout', 1.05);
-  earn(world, who, { kind: 'gear', item });
 }
 
 /** A boss leaves something for each one; an elite, for whoever brought it down. */

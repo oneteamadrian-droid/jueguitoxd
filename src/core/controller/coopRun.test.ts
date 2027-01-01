@@ -196,7 +196,7 @@ test('With two, half more come to the fights of every act', () => {
     const ratio = total(2) / total(1);
     assert.ok(ratio >= 1.4 && ratio <= 1.6, `act ${act.order}: ${ratio.toFixed(2)}`);
   }
-  assert.match(getCoopScaling(2).label, /\+50% de hostiles · jefes \+65% de vida/, 'and the room says it');
+  assert.match(getCoopScaling(2).detail, /^\+50% de hostiles · 1 más ataca a la vez · jefes \+65% de vida$/, 'and the room says it');
 });
 
 test('The guest hears the warnings, and each one what is only theirs', async () => {

@@ -364,6 +364,7 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
                 <div className="mb-3 text-xs font-mono text-[#dad5c7] border border-[#3a3e47] bg-[#08090c] px-3 py-2">
                   Dificultad adaptada a {count} {count === 1 ? 'jugador' : 'jugadores'}:{' '}
                   <span className="text-[#c9973e] font-bold">{scaling.label}</span>
+                  {scaling.detail && <span className="block mt-1">{scaling.detail}</span>}
                 </div>
 
                 {lobby.isHost ? (

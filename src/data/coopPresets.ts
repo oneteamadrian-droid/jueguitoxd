@@ -13,15 +13,17 @@ export interface CoopScalingConfig {
   enemySpeedMult: number;
   goldMult: number;
   label: string;
+  /** Written from the numbers, so the room never promises something else. */
+  detail: string;
 }
 
-const squadOf = (playerCount: number, cfg: Omit<CoopScalingConfig, 'playerCount' | 'label'>): CoopScalingConfig => {
+const squadOf = (playerCount: number, cfg: Omit<CoopScalingConfig, 'playerCount' | 'label' | 'detail'>): CoopScalingConfig => {
   const more = (mult: number): string => `+${Math.round((mult - 1) * 100)}%`;
   return {
     playerCount,
     ...cfg,
-    // Written from the numbers, so the room never promises something else.
-    label: playerCount === 1 ? 'Estándar (1J)' : `Escuadrón x${playerCount} (${more(cfg.crowdMult)} de hostiles · jefes ${more(cfg.bossHpMult)} de vida · ${cfg.attackTokensBonus} más a la vez)`,
+    label: playerCount === 1 ? 'Estándar (1J)' : `Escuadrón x${playerCount}`,
+    detail: playerCount === 1 ? '' : `${more(cfg.crowdMult)} de hostiles · ${cfg.attackTokensBonus} más ${cfg.attackTokensBonus === 1 ? 'ataca' : 'atacan'} a la vez · jefes ${more(cfg.bossHpMult)} de vida`,
   };
 };
 
