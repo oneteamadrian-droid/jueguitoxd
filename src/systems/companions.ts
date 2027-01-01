@@ -51,6 +51,8 @@ function stepsOf(c: CompanionEntity): Steps {
   return s;
 }
 
+/** Runs with a fight still on, to know when it ends. */
+const atWar = new WeakSet<CompanionRunState>();
 const NOBODY: readonly CompanionEntity[] = [];
 
 /** Those on the floor of this room, for whoever draws or hears them. */
@@ -320,7 +322,7 @@ function payNadir(world: World, patron: PlayerEntity): boolean {
   const inHand = getWeaponCalibre(patron.activeWeapon);
   const carried = patron.unlockedWeapons.filter((w) => getWeaponCalibre(w));
   if (carried.length === 0) {
-    if (patron.mana < NADIR_RULES.manaCost * 2) return false;
+    if (patron.mana < NADIR_RULES.manaCost) return false;
     patron.mana -= NADIR_RULES.manaCost;
     return true;
   }
@@ -425,7 +427,7 @@ function tickNadir(world: World, c: CompanionEntity, patron: PlayerEntity, fight
   if (c.shotTimer > 0) return;
   c.shotTimer = NADIR_RULES.shotEverySec;
   if (!payNadir(world, patron)) {
-    say(world, st, 'nadir', 'dry');
+    say(world, st, 'nadir', patron.unlockedWeapons.some((w) => getWeaponCalibre(w)) ? 'dry' : 'spent');
     return;
   }
   const hits = c.shots % NADIR_RULES.missEvery !== oddShot(world, 'nadir', NADIR_RULES.missEvery);
@@ -488,7 +490,10 @@ export function updateCompanions(world: World, dt: number): void {
   }
   const foes = world.enemies.filter(isFairTarget);
   // Between two fights of the same room they get their breath back, as Ilsa and Teo do between two rooms.
-  if (!region.activeEncounterZoneId && !world.enemies.some((e) => !e.dying && e.hp > 0)) refillSquadAllyForRoom(world);
+  const isCalm = !region.activeEncounterZoneId && !world.enemies.some((e) => !e.dying && e.hp > 0);
+  if (isCalm && atWar.has(st)) refillSquadAllyForRoom(world);
+  if (isCalm) atWar.delete(st);
+  else atWar.add(st);
   const fight: Fight = { floor, foes, st, holdsFire: isDuelRoom(world) };
   for (const c of st.field) {
     c.prevX = c.x;

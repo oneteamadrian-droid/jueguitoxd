@@ -67,7 +67,7 @@ export const NADIR_RULES = {
   /** Rounds of your reserve each shot takes, by calibre. She does not carry explosives. */
   reserveCost: { light: 3, heavy: 1 } as const,
   /** What she takes from somebody who carries no rounds at all. */
-  manaCost: 9,
+  manaCost: 6,
   /** Her place: near whoever she covers, or across the room when you finished Lía. */
   nearReachPx: 300,
   farFromPx: 400,
@@ -121,6 +121,7 @@ export const COMPANION_LINES: Readonly<Record<CompanionId, CompanionVoice>> = {
     return: 'Cosida. Sigo fallando una de cada nueve.',
     eight: 'Fallo una de cada nueve. Llevo ocho.',
     dry: 'Te queda el último cargador. Ese no lo toco.',
+    spent: 'Te falta el aire. Ese tiro no te lo pido.',
     near: 'Desde aquí te veo la nuca. Es una nuca con futuro.',
     far: 'Yo me pongo allí.',
     descent: 'Yo me quedo en la trampilla. Alguien tiene que no moverse de aquí.',
