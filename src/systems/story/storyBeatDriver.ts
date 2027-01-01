@@ -90,7 +90,7 @@ function buildContext(world: World): StoryBeatContext | null {
   };
 }
 
-const answererOf = (beat: StoryBeat): StoryAnswerer =>
+export const answererOf = (beat: StoryBeat): StoryAnswerer =>
   beat.answeredBy ?? (beat.knock || (beat.choices?.length ?? 0) > 1 ? 'answer' : 'anyone');
 
 export const mayAnswerStory = (world: World, m: StoryMarker, slot: number): boolean => m.answeredBy === 'anyone' || slot === world.localSlot;
