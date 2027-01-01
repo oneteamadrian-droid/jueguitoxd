@@ -171,7 +171,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
   const campAttention =
     (hub.claimableContractsCount ?? 0) > 0 ||
     Boolean(hub.bed7Active) ||
-    Boolean(!hud.isRemoteClient && hud.decisions?.departureBlessingAvailable);
+    Boolean(hud.decisions?.departureBlessingAvailable);
 
   return (
     <>

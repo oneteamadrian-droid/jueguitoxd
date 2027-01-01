@@ -14,6 +14,7 @@ import type {
   HudTagSynergyEntry,
   RoomMutatorHudInfo,
   SquadMemberHud,
+  Vec2,
   WeaponId,
 } from '../types';
 import type { World } from '../World';
@@ -62,7 +63,7 @@ import { getActiveWorldRegion } from '../../systems/worldRegionRuntime';
 import { buildStageMinimapSnapshot } from '../expedition/stageRoomBuilder';
 import { buildHudCityHubSnapshot } from '../hub/cityHubState';
 import { buildHudActRouteSnapshot, buildHudRpgSnapshot } from '../rpg/rpgHudBuilder';
-import { WORLD_WAYPOINTS } from '../save/worldSaveTypes';
+import { ALL_WORLD_WAYPOINTS } from '../save/worldSaveTypes';
 import { getOpenedDoors } from '../worldRegion/regionMarks';
 import { isAct1SupplyFootlocker } from './act1SupplyFootlocker';
 import { computeEffectivePlayerDamageMultiplier } from './balanceScaling';
@@ -280,14 +281,18 @@ export function buildHudMinimapSnapshot(world: World): HudSnapshot['minimap'] {
   };
 }
 
+/** Next to a travel point, from which the map takes you to another. */
+export function isAtWaypoint(world: World, who: Vec2): boolean {
+  const here = world.runtime.worldRegion;
+  return Boolean(here) && ALL_WORLD_WAYPOINTS.some(
+    (wp) => wp.regionId === here!.regionId && wp.sectorId === here!.activeSectorId && Math.hypot(who.x - wp.x, who.y - wp.y) <= 180,
+  );
+}
+
 export function buildHudWorldRegionSnapshot(world: World): HudSnapshot['worldRegion'] {
   const ctx = getActiveWorldRegion(world);
   if (!ctx) return undefined;
   const { region, sector, state } = ctx;
-  const local = world.getLocalPlayer();
-  const atWaypoint = WORLD_WAYPOINTS.some(
-    (wp) => wp.regionId === region.regionId && wp.sectorId === sector.id && Math.hypot(local.x - wp.x, local.y - wp.y) <= 180,
-  );
   return {
     regionId: region.regionId,
     regionTitle: region.title,
@@ -298,7 +303,7 @@ export function buildHudWorldRegionSnapshot(world: World): HudSnapshot['worldReg
     unlockedShortcuts: [...state.unlockedShortcuts, ...getOpenedDoors(state)],
     clearedZoneIds: [...state.clearedZoneIds],
     discoveredSecrets: [...(state.discoveredSecrets ?? [])],
-    atWaypoint,
+    atWaypoint: isAtWaypoint(world, world.getLocalPlayer()),
   };
 }
 

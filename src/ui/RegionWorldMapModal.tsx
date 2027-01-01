@@ -49,7 +49,9 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
     backbone &&
       (backbone.conqueredRegions.includes(CRUCIBLE_REGION_1_ID) || backbone.codexCount >= REGION_2_CODEX_UNLOCK_THRESHOLD),
   );
-  const canFastTravel = !hud.isRemoteClient && (hud.phase === 'hub' || Boolean(hud.worldRegion?.atWaypoint));
+  // A guest next to a travel point proposes the place, and Tres decides it.
+  const isAsking = hud.isRemoteClient;
+  const canFastTravel = (hud.phase === 'hub' && !isAsking) || Boolean(hud.worldRegion?.atWaypoint);
   const { tabs, regionId } = chooseRegionMap(hud.worldRegion?.regionId ?? null, picked, canFastTravel, r2Unlocked);
   const handleTabSwitch = useCallback((dir: -1 | 1) => {
     const open = tabs.filter((t) => !t.lockedBy);
@@ -152,7 +154,7 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
             onClick={() => onFastTravel(HUB_WAYPOINT_ID)}
             className="y2k-cut-sm px-2.5 py-1.5 bg-[#0e202c] hover:bg-[#173042] border border-[#22d3ee] font-mono text-[11px] font-bold text-[#7dd3fc] cursor-pointer"
           >
-            ◈ Viajar a Amarra
+            {isAsking ? '◈ Proponer Amarra' : '◈ Viajar a Amarra'}
           </button>
         ) : undefined
       }
@@ -207,7 +209,7 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
         {regionWaypoints.length > 0 && (
           <div className={canFastTravel ? 'text-[#38bdf8] font-bold' : 'text-[#94a3b8]'}>
             {canFastTravel
-              ? '✦ Viaje rápido inter-regional activo: haz clic en cualquier Punto descubierto'
+              ? isAsking ? '✦ Haz clic en un Punto descubierto para proponérselo a Tres' : '✦ Viaje rápido inter-regional activo: haz clic en cualquier Punto descubierto'
               : '◇ Viaje rápido disponible desde Amarra o junto a un Punto de Viaje'}
           </div>
         )}

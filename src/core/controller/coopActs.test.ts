@@ -203,7 +203,17 @@ test('The guest asks for the road and Tres decides it', async () => {
     rig.steps(8);
     assert.ok(rig.host.ctrl.fsm.is('playing'));
     assert.ok(guestSees(rig).texts.includes(LEAD_LINES.road));
-    assert.ok(rig.host.notices.some((n) => n.kind === 'toast' && n.text.startsWith('Leo ')));
+    const proposals = (): number => rig.host.notices.filter((n) => n.kind === 'toast' && n.text.startsWith('Leo propone')).length;
+    assert.equal(proposals(), 1);
+    // And from the map on [M], next to the same point; away from it there is nothing to propose.
+    for (const [away, expected] of [[0, 2], [900, 2]] as const) {
+      put(rig, 1, node.x + away, node.y);
+      rig.steps(4);
+      assert.equal(rig.guest((m) => m.ctrl.getSnapshot().worldRegion!.atWaypoint), away === 0);
+      rig.guest((m) => m.ctrl.handleDecisionAction({ kind: 'fast_travel', targetId: 'hub' }));
+      rig.steps(6);
+      assert.equal(proposals(), expected);
+    }
   } finally {
     await rig.close();
   }

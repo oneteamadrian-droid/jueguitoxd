@@ -7,6 +7,7 @@ import { ACT1_LAMP_AMBER_HEX } from '../../data/visualPalette';
 import { WEAPON_META_MAP } from '../../data/weapons';
 import { isRunFantasyId } from '../../data/runFantasies';
 import type { GameController } from '../GameController';
+import { isAtWaypoint } from '../world/worldHudSnapshot';
 import { equipMasteredWeaponInHub, getCachedWorldSaveV2 } from '../save/worldSaveStore';
 import { resolveCrossRegionWaypoint } from '../worldRegion/regionRegistry';
 import { getWindowOf } from '../../systems/decisionWindows';
@@ -65,7 +66,9 @@ export function sayLeadOnly(ctrl: GameController, state: ControllerState, matter
   if (!last || last.matter !== matter || state.clientClock - last.at > SAY_AGAIN_SEC) {
     state.leadLine = { matter, at: state.clientClock };
     const me = ctrl.world.getLocalPlayer();
-    ctrl.world.spawnLocalFloatingText(me.x, me.y - 46, line, ACT1_LAMP_AMBER_HEX, 'voice', 1, 0, LINE_SEC);
+    // A scene may cover the whole screen.
+    if (matter === 'scene') notify(state, line);
+    else ctrl.world.spawnLocalFloatingText(me.x, me.y - 46, line, ACT1_LAMP_AMBER_HEX, 'voice', 1, 0, LINE_SEC);
   }
   return line;
 }
@@ -138,13 +141,14 @@ export function handleGuestDecision(ctrl: GameController, state: ControllerState
   if (ONLY_IN_AMARRA.has(action.kind) ? !inHub : !inHub && !ctrl.fsm.is('playing')) return;
   const window = getWindowOf(ctrl.world, slot);
   const needed = NEEDS_WINDOW[action.kind];
-  if (needed && window?.kind !== needed) return;
+  const isOnTheMap = action.kind === 'fast_travel' && isAtWaypoint(ctrl.world, guest);
+  if (needed && window?.kind !== needed && !isOnTheMap) return;
   if (action.kind === 'vote_or_pick' && !window?.vote) return;
   asPlayer(ctrl, state, slot, () => {
     if (action.kind === 'fast_travel') {
       const place = resolveCrossRegionWaypoint(action.targetId);
       if (!place.ok) return;
-      dispatchDecisionAction(ctrl, state, { kind: 'close_modal' });
+      if (window) dispatchDecisionAction(ctrl, state, { kind: 'close_modal' });
       askLead(ctrl, state, asksForPlace(guest.name, place.isHub ? 'Amarra' : place.waypoint!.label));
       return;
     }

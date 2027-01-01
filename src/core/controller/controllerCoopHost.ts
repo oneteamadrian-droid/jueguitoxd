@@ -164,6 +164,8 @@ export function handleRemoteAction(
     return;
   }
   if (!sanitizeNetPacket(a as unknown as Record<string, unknown>).ok) return;
+  // In the window that is open, whoever opened it chooses, hears it and reads it.
+  const asModalOwner = (choose: () => void): void => asPlayer(ctrl, state, slot, () => runAsModalOwner(ctrl, slot, choose));
   switch (a.type) {
     case 'interact':
       interactAs(ctrl, state, slot);
@@ -214,23 +216,23 @@ export function handleRemoteAction(
     case 'select_upgrade':
       if (typeof a.upgradeId === 'string') {
         const id = a.upgradeId;
-        runAsModalOwner(ctrl, slot, () => selectUpgradeCore(ctrl, state, id));
+        asModalOwner(() => selectUpgradeCore(ctrl, state, id));
       }
       break;
     case 'reroll_upgrades':
-      runAsModalOwner(ctrl, slot, () => rerollUpgradesCore(ctrl, state));
+      asModalOwner(() => rerollUpgradesCore(ctrl, state));
       break;
     case 'skip_pact':
-      runAsModalOwner(ctrl, slot, () => skipCursedPactCore(ctrl, state));
+      asModalOwner(() => skipCursedPactCore(ctrl, state));
       break;
     case 'replace_weapon':
       if (a.slotIndex === 0 || a.slotIndex === 1) {
         const idx = a.slotIndex;
-        runAsModalOwner(ctrl, slot, () => replaceWeaponSlotCore(ctrl, state, idx));
+        asModalOwner(() => replaceWeaponSlotCore(ctrl, state, idx));
       }
       break;
     case 'decline_weapon':
-      runAsModalOwner(ctrl, slot, () => declineWeaponOfferCore(ctrl, state));
+      asModalOwner(() => declineWeaponOfferCore(ctrl, state));
       break;
     case 'tactical_ping': {
       const ping = emitTacticalPing(ctrl.world, slot, a.pingKind, a.pingX, a.pingY);

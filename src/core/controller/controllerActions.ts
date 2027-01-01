@@ -13,7 +13,7 @@ import {
   transmuteCommonRelicsInSanctuary,
 } from '../world/worldEvents';
 import { interactWithStoryRoom } from '../../systems/storyRoomSystem';
-import { releaseHands } from './actorFeedback';
+import { forSquad, releaseHands } from './actorFeedback';
 import type { DifficultyModeId } from '../../data/difficultyModes';
 import { FEEL, type HitstopScale, type ShakeScale } from '../../data/feel';
 import type { BloomQuality, GraphicsQualitySetting } from '../../data/visualPalette';
@@ -334,7 +334,7 @@ export function startChallengeWaves(ctrl: GameController, state: ControllerState
   if (!ctrl.world.isNearChallengeObelisk()) return;
   ctrl.audio.unlock();
   if (ctrl.world.startChallengeWaves()) {
-    ctrl.audio.playBossIntroStinger();
+    forSquad(ctrl, state, () => ctrl.audio.playBossIntroStinger());
     ctrl.audio.setMusicState('combat', ctrl.world.room.biomeId, false);
     ctrl.camera.addTrauma(FEEL.shake.trauma.challengeStart);
     blurActiveElement();

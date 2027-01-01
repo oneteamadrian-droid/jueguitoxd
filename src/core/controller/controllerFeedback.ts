@@ -8,6 +8,7 @@ import { globalInputDeviceTracker } from '../../engine/input/inputDeviceTracker'
 import { completeOnboardingCue } from '../../systems/diegeticOnboarding';
 import { markEchoNameRestedThisSession, subscribeEchoNamePresentationCue } from '../narrative/echoNamesCues';
 import { hasPendingCombatWaves } from '../../systems/waveDirector';
+import { sayLeadOnly } from './guestActions';
 import { interactAs } from './interactions';
 import { isKnockHeldBack } from './controllerRadioComms';
 import { isBlockingSceneActive, isSceneActive, skipCurrentScene } from './controllerScenes';
@@ -38,13 +39,18 @@ import {
 
 export { enterBossIntro, syncSoundtrack };
 
+function skipSceneOrSayWhose(ctrl: GameController, state: ControllerState): void {
+  if (ctrl.world.netRole === 'client') sayLeadOnly(ctrl, state, 'scene');
+  else skipCurrentScene(ctrl);
+}
+
 export function pollGamepad(ctrl: GameController, state: ControllerState): void {
   if (hasOpenModalNav()) return;
   const blockingScene = isBlockingSceneActive(ctrl.world);
   const connected = state.gamepad.poll(ctrl.input, {
     interact: () => { if (!blockingScene) handleShortcut(ctrl, state, 'KeyE'); },
     cycleWeapon: (dir) => { if (!blockingScene) ctrl.cycleWeapon(dir); },
-    togglePause: () => { if (isSceneActive(ctrl.world)) skipCurrentScene(ctrl); else ctrl.pause(); },
+    togglePause: () => { if (isSceneActive(ctrl.world)) skipSceneOrSayWhose(ctrl, state); else ctrl.pause(); },
     radioKnock: () => { if (!isKnockHeldBack(ctrl)) ctrl.knockRadio(); },
   });
   if (connected && state.gamepad.isDriving) {
@@ -354,7 +360,7 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
   const phase = ctrl.fsm.phase;
   if (phase === 'title') return; // `TitleOverlay` owns its keys.
   if (isSceneActive(ctrl.world)) {
-    if (code === 'Escape') { skipCurrentScene(ctrl); return; }
+    if (code === 'Escape') { skipSceneOrSayWhose(ctrl, state); return; }
     if (isBlockingSceneActive(ctrl.world)) {
       if (code === 'KeyT') ctrl.knockRadio();
       else if (code === 'KeyN') ctrl.toggleMute();
