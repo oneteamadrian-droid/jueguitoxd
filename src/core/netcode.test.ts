@@ -76,6 +76,12 @@ test('4-player room cap: allows 4 players and cleanly rejects 5th player', async
       const created = await nextJson(host, (m) => m.type === 'room_state');
       const roomCode = String(created.roomCode);
 
+      // A game of before the co-op of two cannot play with this one, and is told so.
+      const old = await openWs(wsUrl);
+      sockets.push(old);
+      old.send(JSON.stringify({ type: 'join_room', protocol: '1.10', roomCode, playerName: 'Viejo' }));
+      assert.match(String((await nextJson(old, (m) => m.type === 'error')).message), /otra versión/);
+
       for (let i = 2; i <= 4; i++) {
         const guest = await openWs(wsUrl);
         sockets.push(guest);

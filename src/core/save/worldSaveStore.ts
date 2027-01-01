@@ -215,8 +215,7 @@ export function recordWeaponMasteryKill(
   return { masteredNow: false, kills: next.kills, bossKills: next.bossKills };
 }
 
-/** Equips a mastered weapon inside the Hub Armory. */
-/** A guest's mastery is in their own save, and was looked at there. */
+/** Equips a mastered weapon inside the Hub Armory. A guest's mastery is in their own save, and was looked at there. */
 export function equipMasteredWeaponInHub(world: World, weaponId: WeaponId, isMasteryKnown = false): { ok: boolean; reason?: string } {
   const save = getCachedWorldSaveV2();
   if (!isMasteryKnown && !save.masteredWeapons.includes(weaponId)) return { ok: false, reason: 'Requiere Maestría de Arma (15 bajas o 1 Jefe).' };
