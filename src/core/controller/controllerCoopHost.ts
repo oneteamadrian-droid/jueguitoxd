@@ -1,4 +1,5 @@
 import type { GameController } from '../GameController';
+import { buildHostCampaign } from '../net/hostCampaign';
 import { buildNetSnapshot, buildPrivateState, capFxEvents } from '../netSnapshot';
 import type { PlayerEntity } from '../types';
 import type { RemoteClientAction } from '../../engine/MultiplayerClient';
@@ -29,13 +30,13 @@ import {
   selectUpgradeCore,
   skipCursedPactCore,
 } from './controllerModals';
-import { isNearNarrativeLandmark } from '../world/worldEvents';
-import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
 import { castDoorVote, createDoorVoteState } from '../world/runDoors';
-import { interactWorldRegionInController } from './controllerWorldRegion';
 import { emitTacticalPing } from '../../systems/coopSynergyAndRescue';
-import { beginWoundedCare } from '../../systems/woundedSystem';
-import { isWaveringEchoInReach } from '../../systems/echoWavering';
+import { forgetWindowsOf } from '../../systems/decisionWindows';
+import { asPlayer } from './actorFeedback';
+import { receiveGuestBuild } from './controllerRpgActions';
+import { handleGuestDecision } from './guestActions';
+import { interactAs } from './interactions';
 import {
   capturePeerReconnectSnapshot,
   NetSecurityGuard,
@@ -44,7 +45,6 @@ import {
   sanitizeNetPacket,
 } from '../../engine/net/netSecurityGuard';
 import { emitHudNow, SNAPSHOT_EVERY_TICKS, type ControllerState } from './controllerState';
-import { isStoryInteractInReach } from '../../systems/story/storyBeatDriver';
 
 const hostSecurityByState = new WeakMap<ControllerState, { guard: NetSecurityGuard; grace: ReconnectGraceManager }>();
 function getHostSecurity(state: ControllerState): { guard: NetSecurityGuard; grace: ReconnectGraceManager } {
@@ -147,25 +147,7 @@ function drainRemoteOneShots(ctrl: GameController, state: ControllerState, p: Pl
   if (sw !== null) w.withPlayer(p, () => w.switchWeaponSlot(sw));
   const cy = ri.takeCycleDelta();
   if (cy !== null && p.unlockedWeapons.length > 1) w.withPlayer(p, () => w.cycleWeapon(cy));
-  if (ri.takeInteract()) hostInteract(ctrl, state, p.slot);
-}
-
-/** Same priority order as the E key, but evaluated for a remote squad member. */
-function hostInteract(ctrl: GameController, state: ControllerState, slot: number): void {
-  const w = ctrl.world;
-  const p = w.getPlayerBySlot(slot);
-  if (!p || p.hp <= 0 || !ctrl.fsm.is('playing') || isWaveringEchoInReach(w, p) || isStoryInteractInReach(w, p)) return;
-  w.withPlayer(p, () => {
-    if (w.isNearBonusAltar()) ctrl.openBonusAltar();
-    else if (w.isNearGashapon()) ctrl.spinGashapon();
-    else if (w.isNearChallengeObelisk()) ctrl.startChallengeWaves();
-    else if (w.isNearNpc()) ctrl.openRoomNpc();
-    else if (w.isNearWeaponDrop()) ctrl.interactWeaponDrop();
-    else if (interactWithNearbyTacticalProp(w, p)) return;
-    else if (beginWoundedCare(w)) return;
-    else if (interactWorldRegionInController(ctrl, state, slot)) return;
-    else if (isNearNarrativeLandmark(w)) ctrl.openNarrativeEvent();
-  });
+  if (ri.takeInteract()) interactAs(ctrl, state, p.slot);
 }
 
 export function handleRemoteAction(
@@ -182,9 +164,20 @@ export function handleRemoteAction(
     return;
   }
   if (!sanitizeNetPacket(a as unknown as Record<string, unknown>).ok) return;
+  // In the window that is open, whoever opened it chooses, hears it and reads it.
+  const asModalOwner = (choose: () => void): void => asPlayer(ctrl, state, slot, () => runAsModalOwner(ctrl, slot, choose));
   switch (a.type) {
     case 'interact':
-      hostInteract(ctrl, state, slot);
+      interactAs(ctrl, state, slot);
+      break;
+    case 'transmute':
+      asPlayer(ctrl, state, slot, () => ctrl.transmuteCommonRelics());
+      break;
+    case 'loadout':
+      receiveGuestBuild(ctrl, state, slot, a.loadout);
+      break;
+    case 'decision':
+      handleGuestDecision(ctrl, state, slot, a.decision);
       break;
     case 'hub_interact':
       if (ctrl.fsm.is('hub')) {
@@ -223,23 +216,23 @@ export function handleRemoteAction(
     case 'select_upgrade':
       if (typeof a.upgradeId === 'string') {
         const id = a.upgradeId;
-        runAsModalOwner(ctrl, slot, () => selectUpgradeCore(ctrl, state, id));
+        asModalOwner(() => selectUpgradeCore(ctrl, state, id));
       }
       break;
     case 'reroll_upgrades':
-      runAsModalOwner(ctrl, slot, () => rerollUpgradesCore(ctrl, state));
+      asModalOwner(() => rerollUpgradesCore(ctrl, state));
       break;
     case 'skip_pact':
-      runAsModalOwner(ctrl, slot, () => skipCursedPactCore(ctrl, state));
+      asModalOwner(() => skipCursedPactCore(ctrl, state));
       break;
     case 'replace_weapon':
       if (a.slotIndex === 0 || a.slotIndex === 1) {
         const idx = a.slotIndex;
-        runAsModalOwner(ctrl, slot, () => replaceWeaponSlotCore(ctrl, state, idx));
+        asModalOwner(() => replaceWeaponSlotCore(ctrl, state, idx));
       }
       break;
     case 'decline_weapon':
-      runAsModalOwner(ctrl, slot, () => declineWeaponOfferCore(ctrl, state));
+      asModalOwner(() => declineWeaponOfferCore(ctrl, state));
       break;
     case 'tactical_ping': {
       const ping = emitTacticalPing(ctrl.world, slot, a.pingKind, a.pingX, a.pingY);
@@ -311,6 +304,8 @@ export function handlePlayerReconnected(ctrl: GameController, state: ControllerS
 
   state.lastPrivateSent.delete(slot);
   sendPrivateStateForSlot(ctrl, state, slot);
+  state.campaignSent.delete(slot);
+  sendCampaign(ctrl, state);
 
   w.spawnFloatingText(p.x, p.y - 30, `${p.name} recupera la conexión`, '#2ea893', 'callout', 1.0);
   emitHudNow(ctrl, state);
@@ -325,6 +320,8 @@ export function handlePlayerLeft(ctrl: GameController, state: ControllerState, s
   w.players.splice(idx, 1);
   state.remoteInputs.delete(slot);
   state.lastPrivateSent.delete(slot);
+  state.campaignSent.delete(slot);
+  forgetWindowsOf(w, slot);
   const secState = getHostSecurity(state);
   secState.guard.clearClient(slot);
   secState.grace.pruneExpired(Date.now());
@@ -375,6 +372,21 @@ export function coopHostAfterTick(ctrl: GameController, state: ControllerState):
     state.lastSentPhase = phase;
   }
   if (phaseChanged || state.netTick % 6 === 0) sendPrivateStates(ctrl, state);
+  if (phaseChanged || state.netTick % CAMPAIGN_EVERY_TICKS === 0) sendCampaign(ctrl, state);
+}
+
+const CAMPAIGN_EVERY_TICKS = 60;
+
+/** What the campaign looks like to who visits it. It changes a few times in an outing, and only then it travels. */
+function sendCampaign(ctrl: GameController, state: ControllerState): void {
+  if (state.remoteInputs.size === 0) return;
+  const campaign = buildHostCampaign(ctrl.world);
+  const key = JSON.stringify(campaign);
+  for (const slot of state.remoteInputs.keys()) {
+    if (state.campaignSent.get(slot) === key) continue;
+    state.campaignSent.set(slot, key);
+    ctrl.net.sendDirect(slot, { kind: 'campaign', campaign });
+  }
 }
 
 function sendPrivateStateForSlot(ctrl: GameController, state: ControllerState, slot: number): void {

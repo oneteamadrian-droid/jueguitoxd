@@ -22,6 +22,7 @@ import {
 } from '../types';
 import type { World } from '../World';
 import { invalidatePlayerStatCache } from '../combat/playerStatCache';
+import { ensureDecisionWorldState } from '../../systems/decisionNodeRuntime';
 import { applyNetPlayerSynergy, ensurePlayerSynergyRuntime } from '../../systems/synergyEvaluator';
 import { applyNetPlayerAmmo } from './ammoNetSync';
 import { applyNetEncounterSnapshot } from './snapshotEncounterApplier';
@@ -429,6 +430,8 @@ export function applyNetSnapshot(
 export function applyPrivateState(world: World, priv: NetPrivateState, state: ClientMirrorState): void {
   state.privateState = priv;
   const me = world.getLocalPlayer();
+  if (priv.decisions) ensureDecisionWorldState(world).guestView = priv.decisions;
+  if (priv.medkit) (world.runtime.medkitBySlot ??= {})[me.slot] = priv.medkit;
   me.stats = { ...priv.stats };
   me.synergies = { ...priv.synergies };
   if (priv.relics) {

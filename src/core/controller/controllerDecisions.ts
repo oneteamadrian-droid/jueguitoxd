@@ -33,7 +33,9 @@ import {
   applyForgeFundirReliquia,
   applyForgeModuladorTactico,
   applyForgeTemplarIdentidad,
+  type ActiveDecisionModalState,
   castDecisionVote,
+  type CoopDecisionVoteState,
   createCoopDecisionVote,
   ensureDecisionWorldState,
   openCampForgeForPlayer,
@@ -43,6 +45,7 @@ import {
   startWagerAltarAmbush,
   tickDecisionVote,
 } from '../../systems/decisionNodeRuntime';
+import { askAgain, closeWindowOf, openWindow } from '../../systems/decisionWindows';
 import { completeOnboardingCue, resetOnboardingProgress } from '../../systems/diegeticOnboarding';
 import { claimDepartureBlessing, claimSectorAFieldSupply } from '../../systems/factionWorldState';
 import {
@@ -64,6 +67,8 @@ import {
 import { HUB_WAYPOINT_ID } from '../save/worldSaveTypes';
 import { formatDailySeedCode, generateCrucibleSeedCode, parseRunSeedCode } from '../seeds/runSeedManager';
 import { resolveCrossRegionWaypoint } from '../worldRegion/regionRegistry';
+import { asPlayer, forSquad, releaseHands } from './actorFeedback';
+import { dispatchAsGuest } from './guestActions';
 import { radioOnSquadDecision } from './controllerRadioComms';
 import { checkpointCalmRoom } from './controllerSaveActions';
 import { skipCurrentScene, startControllerScene } from './controllerScenes';
@@ -195,7 +200,12 @@ function finalizeModalChoice(ctrl: GameController, state: ControllerState, optio
   const ds = ensureDecisionWorldState(ctrl.world);
   const modal = ds.activeModal;
   if (!modal) return;
+  // Whoever opened it acts; what comes of it, the whole squad hears.
+  asPlayer(ctrl, state, modal.ownerSlot ?? ctrl.world.localSlot, () => forSquad(ctrl, state, () => settleModalChoice(ctrl, state, modal, optionId)));
+}
 
+function settleModalChoice(ctrl: GameController, state: ControllerState, modal: ActiveDecisionModalState, optionId: string): void {
+  const ds = ensureDecisionWorldState(ctrl.world);
   if (modal.kind === 'shrine') {
     const wp = findWaypointForAnchor(modal.nodeId);
     if (wp) activateWorldWaypoint(ctrl.world, wp.id);
@@ -227,6 +237,7 @@ function finalizeModalChoice(ctrl: GameController, state: ControllerState, optio
       checkpointCalmRoom(ctrl, state);
     } else if (res.reason) {
       notify(state, res.reason);
+      askAgain(modal);
     }
   } else if (modal.kind === 'risk_pact') {
     if (isRiskPactId(optionId)) {
@@ -279,16 +290,13 @@ export function openDecisionSquadBreach(ctrl: GameController, state: ControllerS
   return true;
 }
 
+const voteOn = (ctrl: GameController, nodeId: string, options: readonly string[]): CoopDecisionVoteState | null =>
+  (ctrl.world.players.length > 1 ? createCoopDecisionVote(nodeId, options) : null);
+
 export function openDecisionShrine(ctrl: GameController, state: ControllerState, nodeId: string): void {
-  const ds = ensureDecisionWorldState(ctrl.world);
   previewWagerAltar(ctrl.world, nodeId);
-  const options = ['caliz_de_acero', 'voto_del_duelista', 'carga_volatil', 'wager_ambush'];
-  ds.activeModal = {
-    kind: 'shrine',
-    nodeId,
-    vote: ctrl.world.players.length > 1 ? createCoopDecisionVote(nodeId, options) : null,
-  };
-  ctrl.input.clearAll();
+  openWindow(ctrl.world, ctrl.world.player.slot, { kind: 'shrine', nodeId, vote: voteOn(ctrl, nodeId, ['caliz_de_acero', 'voto_del_duelista', 'carga_volatil', 'wager_ambush']) });
+  releaseHands(ctrl, state);
   emitHudNow(ctrl, state);
 }
 
@@ -296,12 +304,11 @@ export function openDecisionCampForge(
   ctrl: GameController,
   state: ControllerState,
   nodeId: string,
-  slot = ctrl.world.localSlot,
+  slot = ctrl.world.player.slot,
 ): void {
-  const ds = ensureDecisionWorldState(ctrl.world);
   openCampForgeForPlayer(ctrl.world, slot, nodeId);
-  ds.activeModal = { kind: 'camp_forge', nodeId, ownerSlot: slot, vote: null };
-  ctrl.input.clearAll();
+  openWindow(ctrl.world, slot, { kind: 'camp_forge', nodeId, vote: null });
+  releaseHands(ctrl, state);
   emitHudNow(ctrl, state);
 }
 
@@ -311,22 +318,19 @@ export function openDecisionRiskPact(
   nodeId: string,
   incursionProfile?: IncursionProfileId,
 ): void {
-  const ds = ensureDecisionWorldState(ctrl.world);
-  const options = ['suelo_inestable', 'escolta_de_elite', 'marea_de_calor', 'none'];
-  ds.activeModal = {
+  openWindow(ctrl.world, ctrl.world.player.slot, {
     kind: 'risk_pact',
     nodeId,
     ...(incursionProfile ? { incursionProfile } : {}),
-    vote: ctrl.world.players.length > 1 ? createCoopDecisionVote(nodeId, options) : null,
-  };
-  ctrl.input.clearAll();
+    vote: voteOn(ctrl, nodeId, ['suelo_inestable', 'escolta_de_elite', 'marea_de_calor', 'none']),
+  });
+  releaseHands(ctrl, state);
   emitHudNow(ctrl, state);
 }
 
 export function openDecisionWaypoint(ctrl: GameController, state: ControllerState, nodeId: string): void {
-  const ds = ensureDecisionWorldState(ctrl.world);
-  ds.activeModal = { kind: 'waypoint', nodeId, vote: null };
-  ctrl.input.clearAll();
+  openWindow(ctrl.world, ctrl.world.player.slot, { kind: 'waypoint', nodeId, vote: null });
+  releaseHands(ctrl, state);
   emitHudNow(ctrl, state);
 }
 
@@ -336,16 +340,10 @@ export function openDecisionReactiveEvent(
   nodeId: string,
   explicitEventId?: ReactiveEventId,
 ): boolean {
-  const ds = ensureDecisionWorldState(ctrl.world);
   const eventId = explicitEventId ?? rollNextReactiveEvent(ctrl.world);
   if (!eventId) return false;
-  ds.activeModal = {
-    kind: 'reactive_event',
-    nodeId,
-    eventId,
-    vote: ctrl.world.players.length > 1 ? createCoopDecisionVote(nodeId, ['base', 'unlock', 'faction']) : null,
-  };
-  ctrl.input.clearAll();
+  openWindow(ctrl.world, ctrl.world.player.slot, { kind: 'reactive_event', nodeId, eventId, vote: voteOn(ctrl, nodeId, ['base', 'unlock', 'faction']) });
+  releaseHands(ctrl, state);
   emitHudNow(ctrl, state);
   return true;
 }
@@ -365,22 +363,21 @@ export function dispatchDecisionAction(
   state: ControllerState,
   action: DecisionActionPayload,
 ): { ok: boolean; message?: string } {
+  const asGuest = dispatchAsGuest(ctrl, state, action);
+  if (asGuest) return asGuest;
   const ds = ensureDecisionWorldState(ctrl.world);
-  const slot = ('slot' in action && action.slot !== undefined ? action.slot : ctrl.world.localSlot);
+  const slot = 'slot' in action && action.slot !== undefined ? action.slot : ctrl.world.player.slot;
 
   if (action.kind === 'close_modal') {
-    if (ds.activeModal?.kind === 'squad_breach') return { ok: false };
-    ds.activeModal = null;
+    if (!closeWindowOf(ctrl.world, slot)) return { ok: false };
     blurActiveElement();
     emitHudNow(ctrl, state);
     return { ok: true };
   }
   if (action.kind === 'skip_scene') {
-    if (ctrl.world.netRole === 'client') return { ok: false };
     return { ok: skipCurrentScene(ctrl) };
   }
   if (action.kind === 'resolve_squad_breach') {
-    if (ctrl.world.netRole === 'client') return { ok: false };
     const choice: GateChoiceId = action.choice === 'sacrifice' ? 'sacrificed' : action.choice === 'batteries' ? 'batteries' : 'preserved';
     if (choice === 'batteries' && !isAct1BatteriesExitOpen(ctrl.world)) return { ok: false };
     return { ok: applySquadBreachChoice(ctrl, state, choice) };
@@ -463,7 +460,7 @@ export function dispatchDecisionAction(
     return { ok: true };
   }
   if (action.kind === 'fast_travel') {
-    ds.activeModal = null;
+    closeWindowOf(ctrl.world, slot);
     completeOnboardingCue(ctrl.world, 'first_map_waypoint');
     const resolved = resolveCrossRegionWaypoint(action.targetId);
     if (!resolved.ok) {

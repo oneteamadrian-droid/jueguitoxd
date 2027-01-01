@@ -347,7 +347,7 @@ test('3) Co-op client NEVER writes NarrativeMemory / StoryFactId and CANNOT comm
 
   // Controller dispatch on client refuses host-only narrative actions
   const stubCtrl = { world: client } as unknown as GameController;
-  const stubState = {} as unknown as ControllerState;
+  const stubState = { clientClock: 0, leadLine: null, noticeListeners: new Set() } as unknown as ControllerState;
   assert.equal(dispatchDecisionAction(stubCtrl, stubState, { kind: 'resolve_squad_breach', choice: 'sacrifice' }).ok, false);
   assert.equal(dispatchDecisionAction(stubCtrl, stubState, { kind: 'skip_scene' }).ok, false);
 

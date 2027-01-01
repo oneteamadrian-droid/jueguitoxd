@@ -35,7 +35,10 @@ import { sanitizeHeroKit } from '../heroKit';
 import { sanitizeSquadLoadoutSnapshot } from '../rpg/squadLoadout';
 import * as coopHost from './controllerCoopHost';
 import { receiveRadioFx, stepRadioDialInput } from './controllerRadioComms';
-import { enterCityHubInWorld } from '../hub/cityHubSimulation';
+import { enterCityHubInWorld, noteNearStation } from '../hub/cityHubSimulation';
+import { getCityHubState } from '../hub/cityHubState';
+import { closeHostCampaign, openHostCampaign, showAmarraOf } from '../net/hostCampaign';
+import { receiveFeedback } from './actorFeedback';
 import type { StageGraph } from '../expedition/stageGraphGenerator';
 import { pollGamepad, syncSoundtrack } from './controllerFeedback';
 import {
@@ -153,6 +156,8 @@ export function resetToSoloState(ctrl: GameController, state: ControllerState): 
   state.netRoomRef = null;
   state.session.modalSecondsLeft = 0;
   state.lastInProgress = false;
+  state.campaignSent.clear();
+  closeHostCampaign(w);
   applyNetNarrativeSnapshot(w, undefined);
 }
 
@@ -204,6 +209,7 @@ export function handleGameStarted(
   w.roomCode = p.roomCode;
   state.remoteInputs.clear();
   state.lastPrivateSent.clear();
+  state.campaignSent.clear();
   state.netRoomRef = null;
   state.roomSerial = 0;
   state.lastInProgress = true;
@@ -231,6 +237,7 @@ export function startClientHub(ctrl: GameController, state: ControllerState, see
   ctrl.loop.resetAccumulator();
   w.netRole = 'client';
   enterCityHubInWorld(w, seed);
+  showAmarraOf(w);
   w.enterClientMirror();
   w.modalOwnerSlot = w.localSlot;
   state.mirror = new ClientMirrorState();
@@ -326,6 +333,10 @@ export function handleRoomEvent(
     startClientHub(ctrl, state, typeof ev.seed === 'string' && ev.seed ? ev.seed : ctrl.world.seed);
     return;
   }
+  if (ev.kind === 'feedback') {
+    receiveFeedback(ctrl, state, ev);
+    return;
+  }
   if (ev.kind === 'room') {
     applySyncedRoomLayout(ctrl, state, ev.layout as RoomLayout | undefined, ev.serial, ev.stageGraph as StageGraph | undefined);
   }
@@ -354,13 +365,24 @@ export function handleDirect(
     }
     return;
   }
+  if (payload.kind === 'feedback') {
+    receiveFeedback(ctrl, state, payload);
+    return;
+  }
+  if (payload.kind === 'campaign') {
+    openHostCampaign(ctrl.world, payload.campaign);
+    emitHudNow(ctrl, state);
+    return;
+  }
   if (payload.kind !== 'private') return;
   const st = payload.state as NetPrivateState | undefined;
   if (!st || typeof st !== 'object' || !st.stats) return;
-  const hadModal = ctrl.world.upgradeChoices.length > 0 || Boolean(ctrl.world.pendingWeaponOffer);
+  const hasOpen = (): boolean =>
+    ctrl.world.upgradeChoices.length > 0 || Boolean(ctrl.world.pendingWeaponOffer) || Boolean(ctrl.world.runtime.decisions?.guestView?.shown.activeModal);
+  const hadModal = hasOpen();
   applyPrivateState(ctrl.world, st, state.mirror);
   state.session.modalSecondsLeft = st.modalSecondsLeft;
-  const hasModal = ctrl.world.upgradeChoices.length > 0 || Boolean(ctrl.world.pendingWeaponOffer);
+  const hasModal = hasOpen();
   if (hadModal !== hasModal || hasModal) {
     emitHudNow(ctrl, state);
   }
@@ -457,6 +479,7 @@ export function sendCoopClientInput(ctrl: GameController, state: ControllerState
     classSkillPressed: ctrl.input.consumeClassSkillBuffer(),
     reloadPressed: ctrl.input.consumeReloadBuffer(),
     interactHeld: snap.interactHeld,
+    medkitHeld: snap.medkitHeld,
     interactPressed: false,
   };
   if (state.pendingWeaponSwitch !== null) {
@@ -553,6 +576,8 @@ export function clientFixedUpdate(ctrl: GameController, state: ControllerState, 
   }
 
   if (ctrl.fsm.is('playing')) tickRoomMachine(w, dt);
+  const hub = ctrl.fsm.is('hub') ? getCityHubState(w) : null;
+  if (hub && noteNearStation(hub, w.getLocalPlayer())) emitHudNow(ctrl, state);
 
   const phase = ctrl.fsm.phase;
   if (phase === 'playing' || phase === 'hub') {

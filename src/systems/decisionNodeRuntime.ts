@@ -22,6 +22,7 @@ import {
   type WagerRewardPreview,
 } from '../data/decisionNodes';
 import type { ReactiveEventId } from '../data/reactiveEvents';
+import type { DecisionView } from './decisionHudSnapshot';
 import type { IncursionProfileId } from '../data/incursionProfiles';
 import type { SquadAllyId } from '../data/squadAllies';
 import { RELIC_CATALOG, type RelicId } from '../data/relics';
@@ -59,6 +60,8 @@ export interface ActiveWagerAltarState {
   preview: WagerRewardPreview;
   elapsedSec: number;
   t2HitsTaken: number;
+  /** Whoever bet. */
+  slot?: number;
   active: boolean;
   resolved: boolean;
   doubleRewardEarned: boolean;
@@ -82,6 +85,8 @@ export interface CoopDecisionVoteState {
   maxTimerSec: number;
   resolvedOptionId: string | null;
   tieBrokenByRng: boolean;
+  /** Whoever closed the window: it is not waited for. */
+  asideSlots?: number[];
 }
 
 export interface ActiveDecisionModalState {
@@ -96,6 +101,7 @@ export interface ActiveDecisionModalState {
   readOnlyForGuest?: boolean;
   /** Live Kael radio line replicated during the Compuerta standoff. */
   kaelLine?: string;
+  /** Whoever opened it: what it gives is theirs. */
   ownerSlot?: number;
   vote?: CoopDecisionVoteState | null;
 }
@@ -119,6 +125,10 @@ export interface DecisionWorldState {
   forgeStateBySlot: Record<number, PlayerForgeState>;
   resolvedEventIds: ReactiveEventId[];
   activeModal: ActiveDecisionModalState | null;
+  /** A forge or a map, for whoever stands there (`decisionWindows.ts`). */
+  ownWindows?: Partial<Record<number, ActiveDecisionModalState>>;
+  /** Guest only: what the host says this screen shows. */
+  guestView?: DecisionView;
   temporaryBuffs: DecisionTemporaryBuffs;
 }
 
@@ -187,7 +197,7 @@ export function activateSacrificePact(
   let appliedPenalty = 0;
   let targetFantasyId: RunFantasyId | undefined;
   if (pactId === 'caliz_de_acero') {
-    targetFantasyId = resolvePrimaryFantasyId(world, world.localSlot);
+    targetFantasyId = resolvePrimaryFantasyId(world, world.player.slot);
     const sys = ensureSystemicState(world);
     const freeSlot =
       (hasCodexMilestone(getCachedWorldSaveV2(), 'shrine_free_pact_slot') || isCrucibleBloodEconomyActive(world)) &&
@@ -217,8 +227,8 @@ export function activateSacrificePact(
   for (const p of world.players) {
     evaluatePlayerSynergies(world, p, { recordCodex: p.slot === world.localSlot, announceChanges: true, force: true });
   }
-  const local = world.getLocalPlayer();
-  world.spawnFloatingText(local.x, local.y - 42, `${def.glyph} PACTO: ${def.name.toUpperCase()}`, def.accentColor, 'callout', 1.15);
+  const actor = world.player;
+  world.spawnFloatingText(actor.x, actor.y - 42, `${def.glyph} PACTO: ${def.name.toUpperCase()}`, def.accentColor, 'callout', 1.15);
   return { ok: true, pact };
 }
 
@@ -298,7 +308,7 @@ export function previewWagerAltar(world: World, nodeId: string): WagerRewardPrev
   const existing = state.wagerPreviewsByNodeId[nodeId];
   if (existing) return existing;
 
-  const fantasyId = resolvePrimaryFantasyId(world, world.localSlot);
+  const fantasyId = resolvePrimaryFantasyId(world, world.player.slot);
   const fDef = RUN_FANTASY_MAP[fantasyId];
   const matchingRelics = RELIC_CATALOG.filter((r) => resolveRelicFantasyTags(r.id, r.tags).includes(fantasyId));
   const useRelic = matchingRelics.length > 0 && world.rngs.loot.chance(0.68);
@@ -335,14 +345,15 @@ export function startWagerAltarAmbush(world: World, nodeId: string): ActiveWager
     preview,
     elapsedSec: 0,
     t2HitsTaken: 0,
+    slot: world.player.slot,
     active: true,
     resolved: false,
     doubleRewardEarned: false,
   };
   state.activeWager = wager;
   spawnDirectedEncounter(world, Math.max(2, world.room.floorNumber + 1), { extraElites: 1 });
-  const local = world.getLocalPlayer();
-  world.spawnFloatingText(local.x, local.y - 44, `⚔ APUESTA ACTIVA: ${preview.title.toUpperCase()}`, '#fbbf24', 'callout', 1.18);
+  const actor = world.player;
+  world.spawnFloatingText(actor.x, actor.y - 44, `⚔ APUESTA ACTIVA: ${preview.title.toUpperCase()}`, '#fbbf24', 'callout', 1.18);
   return wager;
 }
 
@@ -363,7 +374,7 @@ export function tickWagerAltar(world: World, dt: number): { resolved: boolean; d
   const zeroT2 = wager.t2HitsTaken <= WAGER_ALTAR_CONFIG.maxT2HitsForDouble;
   wager.doubleRewardEarned = underTime || zeroT2;
 
-  const player = world.getLocalPlayer();
+  const player = world.getPlayerBySlot(wager.slot ?? world.localSlot) ?? world.getLocalPlayer();
   if (wager.preview.kind === 'fantasy_relic' && wager.preview.relicId) {
     grantRelic(world, player, wager.preview.relicId);
     if (wager.doubleRewardEarned) {
@@ -400,8 +411,8 @@ export function selectRiskPact(world: World, pactId: RiskPactId, stageOrSectorKe
   const active: ActiveRiskPactState = { pactId, stageOrSectorKey: key, completed: false, payoffClaimed: false };
   state.activeRiskPact = active;
   const def = RISK_PACT_MAP[pactId];
-  const local = world.getLocalPlayer();
-  world.spawnFloatingText(local.x, local.y - 44, `${def.glyph} PACTO DE RIESGO: ${def.name.toUpperCase()}`, def.accentColor, 'callout', 1.16);
+  const actor = world.player;
+  world.spawnFloatingText(actor.x, actor.y - 44, `${def.glyph} PACTO DE RIESGO: ${def.name.toUpperCase()}`, def.accentColor, 'callout', 1.16);
   return active;
 }
 

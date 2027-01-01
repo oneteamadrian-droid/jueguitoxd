@@ -23,6 +23,8 @@ import { GamepadAdapter } from '../../engine/GamepadAdapter';
 import type { MultiplayerLobbyState } from '../../engine/MultiplayerClient';
 import { ClientPredictor } from '../../engine/net/netPrediction';
 import type { RemoteInput } from '../../engine/RemoteInput';
+import type { LeadMatter } from '../../data/guestLines';
+import type { Hearing } from './actorFeedback';
 import type { RendererSelectionResult } from '../../renderer/rendererContract';
 import { createRunSessionState, resetRunSessionCounters, type RunSessionState } from '../world/runStateStore';
 import type { RunSuspendSaveV1 } from '../save/runSaveTypes';
@@ -84,6 +86,13 @@ export interface ControllerState {
   pendingWeaponSwitch: 0 | 1 | null;
   pendingWeaponCycle: 1 | -1 | null;
   suppressAnnounce: boolean;
+  /** Host: whose hand is moving now, when it is not the one on this machine (`actorFeedback.ts`). */
+  hearing: Hearing | null;
+  realAudio: AudioEngine | null;
+  /** Guest: the last thing that was told to belong to Tres. */
+  leadLine: { matter: LeadMatter; at: number } | null;
+  /** Host: what each guest was last told of the campaign (`core/net/hostCampaign.ts`). */
+  readonly campaignSent: Map<number, string>;
 }
 
 export function createControllerState(
@@ -133,6 +142,10 @@ export function createControllerState(
     pendingWeaponSwitch: null,
     pendingWeaponCycle: null,
     suppressAnnounce: false,
+    hearing: null,
+    realAudio: null,
+    leadLine: null,
+    campaignSent: new Map<number, string>(),
   };
 }
 
@@ -150,7 +163,14 @@ export function snapCameraToLocal(ctrl: GameController): void {
   ctrl.camera.snapToClamped(me.x, me.y, ctrl.world.room.width, ctrl.world.room.height, width, height);
 }
 
+/** What one hand says, and nobody else has to read. The rest of the notices travel on their own. */
+export const NOTICES_OF_A_HAND: ReadonlySet<MpNotice['kind']> = new Set<MpNotice['kind']>(['toast', 'hub_station', 'amarra_beat']);
+
 export function emitNotice(state: ControllerState, n: MpNotice): void {
+  if (state.hearing && NOTICES_OF_A_HAND.has(n.kind)) {
+    state.hearing.notices.push(n);
+    if (state.hearing.to !== 'squad') return;
+  }
   for (const l of state.noticeListeners) l(n);
 }
 

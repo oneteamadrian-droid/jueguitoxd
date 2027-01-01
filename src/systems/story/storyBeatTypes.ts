@@ -4,6 +4,7 @@ import type { StoryFactId } from '../../core/narrative/storyFacts';
 import type { Vec2 } from '../../core/types';
 import type { WorldSectorIR } from '../../core/worldRegion/worldRegionTypes';
 import type { World } from '../../core/World';
+import type { LeadMatter } from '../../data/guestLines';
 import type { StoryLine } from './storyLinePlayer';
 
 export type StoryFigureId = 'nadir' | 'anhel' | 'goran_leal' | 'marga';
@@ -66,7 +67,14 @@ export interface StoryBeat {
   readonly choices?: readonly StoryChoice[];
   /** Tap Interact twice beside it while it is ready. */
   readonly knock?: { readonly label: string; readonly run: StoryRun };
+  /**
+   * Who of a squad answers it. Left out, what offers two answers or is answered with knocks is for Tres, and a work with
+   * only one way of doing it is for whoever is there. What it says to a guest is in `data/guestLines.ts`.
+   */
+  readonly answeredBy?: StoryAnswerer;
 }
+
+export type StoryAnswerer = 'anyone' | Extract<LeadMatter, 'answer' | 'road'>;
 
 export interface ActStoryScript {
   readonly actId: string;
@@ -92,6 +100,7 @@ export interface StoryMarker {
   readonly holdSec?: number;
   readonly x: number;
   readonly y: number;
+  readonly answeredBy: StoryAnswerer;
   progress: number;
   near: boolean;
 }

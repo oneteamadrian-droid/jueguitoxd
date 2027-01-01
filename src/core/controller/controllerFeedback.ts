@@ -6,12 +6,10 @@ import { unlockGameplayAchievement } from '../platform/achievements';
 import { hasOpenModalNav } from '../../engine/input/gamepadNavigation';
 import { globalInputDeviceTracker } from '../../engine/input/inputDeviceTracker';
 import { completeOnboardingCue } from '../../systems/diegeticOnboarding';
-import { isWaveringEchoInReach } from '../../systems/echoWavering';
 import { markEchoNameRestedThisSession, subscribeEchoNamePresentationCue } from '../narrative/echoNamesCues';
 import { hasPendingCombatWaves } from '../../systems/waveDirector';
-import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
-import { interactWithStoryRoom } from '../../systems/storyRoomSystem';
-import { interactWorldRegionInController } from './controllerWorldRegion';
+import { sayLeadOnly } from './guestActions';
+import { interactAs } from './interactions';
 import { isKnockHeldBack } from './controllerRadioComms';
 import { isBlockingSceneActive, isSceneActive, skipCurrentScene } from './controllerScenes';
 import { getBodyInfectionPhase } from '../../systems/infectionState';
@@ -38,9 +36,13 @@ import {
   triggerShotCameraChoreography,
   triggerT3InterruptAtmospherePulse,
 } from './controllerAtmosphereBridge';
-import { isStoryInteractInReach } from '../../systems/story/storyBeatDriver';
 
 export { enterBossIntro, syncSoundtrack };
+
+function skipSceneOrSayWhose(ctrl: GameController, state: ControllerState): void {
+  if (ctrl.world.netRole === 'client') sayLeadOnly(ctrl, state, 'scene');
+  else skipCurrentScene(ctrl);
+}
 
 export function pollGamepad(ctrl: GameController, state: ControllerState): void {
   if (hasOpenModalNav()) return;
@@ -48,7 +50,7 @@ export function pollGamepad(ctrl: GameController, state: ControllerState): void 
   const connected = state.gamepad.poll(ctrl.input, {
     interact: () => { if (!blockingScene) handleShortcut(ctrl, state, 'KeyE'); },
     cycleWeapon: (dir) => { if (!blockingScene) ctrl.cycleWeapon(dir); },
-    togglePause: () => { if (isSceneActive(ctrl.world)) skipCurrentScene(ctrl); else ctrl.pause(); },
+    togglePause: () => { if (isSceneActive(ctrl.world)) skipSceneOrSayWhose(ctrl, state); else ctrl.pause(); },
     radioKnock: () => { if (!isKnockHeldBack(ctrl)) ctrl.knockRadio(); },
   });
   if (connected && state.gamepad.isDriving) {
@@ -358,7 +360,7 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
   const phase = ctrl.fsm.phase;
   if (phase === 'title') return; // `TitleOverlay` owns its keys.
   if (isSceneActive(ctrl.world)) {
-    if (code === 'Escape') { skipCurrentScene(ctrl); return; }
+    if (code === 'Escape') { skipSceneOrSayWhose(ctrl, state); return; }
     if (isBlockingSceneActive(ctrl.world)) {
       if (code === 'KeyT') ctrl.knockRadio();
       else if (code === 'KeyN') ctrl.toggleMute();
@@ -381,30 +383,9 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
     if (code === 'Escape' || code === 'KeyP') {
       ctrl.pause();
     } else if (code === 'KeyE') {
-      const local = ctrl.world.getLocalPlayer();
-      if (isWaveringEchoInReach(ctrl.world, local) || isStoryInteractInReach(ctrl.world, local)) {
-        return; // Holding Interact here recognizes the echo (`echoWavering.ts`) or decides a scene.
-      } else if (ctrl.world.netRole === 'client') {
-        ctrl.net.sendAction({ type: 'interact' });
-      } else if (ctrl.world.isNearBonusAltar()) {
-        ctrl.openBonusAltar();
-      } else if (ctrl.world.isNearGashapon()) {
-        ctrl.spinGashapon();
-      } else if (ctrl.world.isNearChallengeObelisk()) {
-        ctrl.startChallengeWaves();
-      } else if (ctrl.world.isNearNpc()) {
-        ctrl.openRoomNpc();
-      } else if (ctrl.world.isNearWeaponDrop()) {
-        ctrl.interactWeaponDrop();
-      } else if (interactWithNearbyTacticalProp(ctrl.world)) {
-        emitHudNow(ctrl, state);
-      } else if (interactWithStoryRoom(ctrl.world)) {
-        emitHudNow(ctrl, state);
-      } else if (interactWorldRegionInController(ctrl, state)) {
-        return;
-      } else {
-        ctrl.openNarrativeEvent();
-      }
+      // Beside an echo or a mark of a scene, [E] is held instead: `interactAs` leaves it alone.
+      if (ctrl.world.netRole === 'client') ctrl.net.sendAction({ type: 'interact' });
+      else interactAs(ctrl, state, ctrl.world.localSlot);
     } else if (code === 'KeyF' && ctrl.world.room.isBonusRoom) {
       ctrl.transmuteCommonRelics();
     } else if (code === 'Digit1') {

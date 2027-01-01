@@ -78,14 +78,16 @@ export const WaypointFastTravelModal: React.FC<WaypointFastTravelModalProps> = (
 interface HubWorldBackboneBarProps {
   backbone?: HudWorldBackboneSnapshot;
   onDispatch: (action: DecisionActionPayload) => void;
+  /** A guest brings the weapons they have mastered; what Amarra keeps is of whoever leads the campaign. */
+  isGuest?: boolean;
 }
 
-export const HubWorldBackboneBar: React.FC<HubWorldBackboneBarProps> = ({ backbone, onDispatch }) => {
+export const HubWorldBackboneBar: React.FC<HubWorldBackboneBarProps> = ({ backbone, onDispatch, isGuest = false }) => {
   const [expanded, setExpanded] = useState(false);
   if (!backbone) return null;
 
-  const attunementUnlocked = backbone.unlockedMilestoneIds.includes('hub_attunement');
-  const stashUnlocked = backbone.unlockedMilestoneIds.includes('hub_smuggled_stash');
+  const attunementUnlocked = !isGuest && backbone.unlockedMilestoneIds.includes('hub_attunement');
+  const stashUnlocked = !isGuest && backbone.unlockedMilestoneIds.includes('hub_smuggled_stash');
 
   return (
     <div
@@ -105,7 +107,7 @@ export const HubWorldBackboneBar: React.FC<HubWorldBackboneBarProps> = ({ backbo
         </button>
       </div>
 
-      {backbone.recoveryEcho && (
+      {!isGuest && backbone.recoveryEcho && (
         <div className="text-[#fde047] font-bold">
           ✦ Eco pendiente ({backbone.recoveryEcho.sectorId.toUpperCase()}): {backbone.recoveryEcho.shards} AU
         </div>

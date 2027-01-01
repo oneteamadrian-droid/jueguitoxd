@@ -131,7 +131,8 @@ export abstract class GameControllerBase {
   public readonly world: World;
   public readonly camera: Camera;
   public readonly input: InputManager;
-  public readonly audio: AudioEngine;
+  /** Changes hands while the host resolves what a guest does (`actorFeedback.ts`). */
+  public audio: AudioEngine;
   public abstract readonly loop: GameLoop;
   public renderer: IGameRenderer;
   public rendererSelection: RendererSelectionResult;

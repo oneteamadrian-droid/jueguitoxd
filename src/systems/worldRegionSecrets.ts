@@ -109,7 +109,7 @@ export function damageRegionSecretWallAtCell(
   world.addFloorDecal(cx, cy, 'crack', '#78716c', 30, 0.55);
   world.pickups.push(createPickup(world.allocId(), 'shard', cx, cy, 0, -35, 65));
 
-  const actor = world.getLocalPlayer();
+  const actor = world.player;
   if (sector.id === 'obsidian_bridge' || sector.id === 'resonator_causeway') {
     grantSmuggledRelic(world, actor);
     world.spawnFloatingText(cx, cy - 36, '✦ MURO SECRETO · RELIQUIA DE CONTRABANDO', '#c084fc', 'callout', 1.24);

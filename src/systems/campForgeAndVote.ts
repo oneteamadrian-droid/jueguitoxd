@@ -230,7 +230,7 @@ export function castDecisionVote(
     return { resolved: false, winner: null, tieBrokenByRng: false };
   }
   vote.votesBySlot[slot] = optionId;
-  const voterCount = Math.max(1, world.players.length);
+  const voterCount = Math.max(1, world.players.filter((p) => !vote.asideSlots?.includes(p.slot)).length);
   if (Object.keys(vote.votesBySlot).length >= voterCount) {
     const res = resolveVoteTally(world, vote);
     vote.resolvedOptionId = res.winner;

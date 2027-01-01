@@ -21,6 +21,8 @@ import { createAct1MontesRuntimeState } from '../../systems/act1MontesSystem';
 import { ensureDecisionWorldState } from '../../systems/decisionNodeRuntime';
 import { applyReplicatedGateStandoff, GATE_SCENE_TEXTS, getGateSceneState, type GateStagePhase } from '../../systems/gateSceneSystem';
 import { createReyesRunState, type ReyesPhase } from '../../systems/reyesState';
+import { getStoryFigures, getStoryMarkers, mirrorStoryFloor, type SharedStoryFloor } from '../../systems/story/storyBeatDriver';
+import { getStorySpeaker } from '../../systems/story/storyLinePlayer';
 import { getActiveStoryRoomInstance } from '../../systems/storyRoomPlacement';
 import { createTruceRunState, type TruceOutcome, type TrucePhase } from '../../systems/truceState';
 import { createYharaRunState, type YharaPhase } from '../../systems/yharaState';
@@ -37,6 +39,10 @@ export interface NetTruceHeldActor {
 }
 
 export interface NetNarrativeSnapshot {
+  /** Marks of the scenes on the floor, and who stands there. */
+  storyFloor?: SharedStoryFloor;
+  /** Who says the line that is on screen. */
+  voice?: string;
   scene?: NetActiveSceneSnapshot;
   lampsOut?: boolean;
   lightKind?: RoomLightKind;
@@ -128,6 +134,15 @@ export function buildNetNarrativeSnapshot(world: World, activeScene?: SceneSnaps
   const sceneSnap = activeScene === undefined ? getSceneSnapshot(world) : activeScene;
   const scene = sceneSnap ? buildScenePayload(world, sceneSnap) : undefined;
   if (scene) { out.scene = scene; hasAny = true; }
+
+  const marks = getStoryMarkers(world);
+  const figures = getStoryFigures(world);
+  if (marks.length > 0 || figures.length > 0) {
+    out.storyFloor = { markers: marks.map((m) => ({ ...m, x: r1(m.x), y: r1(m.y), progress: r2(m.progress) })), figures: figures.map((f) => ({ id: f.id, x: r1(f.x), y: r1(f.y) })) };
+    hasAny = true;
+  }
+  const speaker = getStorySpeaker(world);
+  if (speaker) { out.voice = speaker; hasAny = true; }
 
   const panel = world.room.lampPanel;
   const lightKind = world.room.lightKind;
@@ -317,6 +332,7 @@ function mirrorGateAndMontes(world: World, snap: NetNarrativeSnapshot | undefine
 /** Client-side idempotent hydration of host Act 1 narrative state. NEVER mutates NarrativeMemory or StoryFactId. */
 export function applyNetNarrativeSnapshot(world: World, snap: NetNarrativeSnapshot | undefined): void {
   syncedNarrativeByWorld.set(world, snap ? { ...snap } : null);
+  mirrorStoryFloor(world, snap?.storyFloor ?? null);
   mirrorSceneToClient(world, snap?.scene);
   if (snap?.lightKind) world.room.lightKind = snap.lightKind;
   else if (snap?.lampsOut) world.room.lightKind = 'oscura';

@@ -12,6 +12,8 @@ import {
   openNarrativeLandmarkModal,
   transmuteCommonRelicsInSanctuary,
 } from '../world/worldEvents';
+import { interactWithStoryRoom } from '../../systems/storyRoomSystem';
+import { forSquad, releaseHands } from './actorFeedback';
 import type { DifficultyModeId } from '../../data/difficultyModes';
 import { FEEL, type HitstopScale, type ShakeScale } from '../../data/feel';
 import type { BloomQuality, GraphicsQualitySetting } from '../../data/visualPalette';
@@ -314,10 +316,10 @@ export function spinGashapon(ctrl: GameController, state: ControllerState): void
   }
   if (res.openedDraft) {
     state.session.draftIsMidRun = true;
-    ctrl.input.clearAll();
+    releaseHands(ctrl, state);
     enterUpgradePhase(ctrl, state);
   } else if (res.needsWeaponSwap) {
-    ctrl.input.clearAll();
+    releaseHands(ctrl, state);
     enterUpgradePhase(ctrl, state);
   } else if (res.ok) {
     checkpointCalmRoom(ctrl, state);
@@ -332,7 +334,7 @@ export function startChallengeWaves(ctrl: GameController, state: ControllerState
   if (!ctrl.world.isNearChallengeObelisk()) return;
   ctrl.audio.unlock();
   if (ctrl.world.startChallengeWaves()) {
-    ctrl.audio.playBossIntroStinger();
+    forSquad(ctrl, state, () => ctrl.audio.playBossIntroStinger());
     ctrl.audio.setMusicState('combat', ctrl.world.room.biomeId, false);
     ctrl.camera.addTrauma(FEEL.shake.trauma.challengeStart);
     blurActiveElement();
@@ -347,7 +349,7 @@ export function openBonusAltar(ctrl: GameController, state: ControllerState): vo
   ctrl.audio.unlock();
   ctrl.audio.playPickup();
   ctrl.world.rollCursedPacts();
-  ctrl.input.clearAll();
+  releaseHands(ctrl, state);
   enterUpgradePhase(ctrl, state);
   emitHudNow(ctrl, state);
 }
@@ -359,7 +361,7 @@ export function openRoomNpc(ctrl: GameController, state: ControllerState): void 
   ctrl.audio.unlock();
   if (ctrl.world.openNpcOffers()) {
     ctrl.audio.playPickup();
-    ctrl.input.clearAll();
+    releaseHands(ctrl, state);
     enterUpgradePhase(ctrl, state);
     blurActiveElement();
     emitHudNow(ctrl, state);
@@ -374,7 +376,7 @@ export function interactWeaponDrop(ctrl: GameController, state: ControllerState)
   const res = ctrl.world.interactWithWeaponDrop();
   ctrl.audio.playPickup();
   if (res.needsSwap) {
-    ctrl.input.clearAll();
+    releaseHands(ctrl, state);
     enterUpgradePhase(ctrl, state);
   } else if (res.equippedWeapon) {
     checkpointCalmRoom(ctrl, state);
@@ -390,16 +392,25 @@ export function openNarrativeEvent(ctrl: GameController, state: ControllerState)
   ctrl.audio.unlock();
   if (openNarrativeLandmarkModal(ctrl.world)) {
     ctrl.audio.playPickup();
-    ctrl.input.clearAll();
+    releaseHands(ctrl, state);
     enterUpgradePhase(ctrl, state);
     blurActiveElement();
     emitHudNow(ctrl, state);
   }
 }
 
+/** The finger on the screen: the same as [E], for whatever a room of the story keeps. */
+export function interactStoryRoom(ctrl: GameController, state: ControllerState): void {
+  if (!ctrl.fsm.is('playing') || forwardInteractIfClient(ctrl)) return;
+  if (interactWithStoryRoom(ctrl.world)) emitHudNow(ctrl, state);
+}
+
 export function transmuteCommonRelics(ctrl: GameController, state: ControllerState): void {
   if (!ctrl.fsm.is('playing')) return;
-  if (ctrl.world.netRole === 'client') return;
+  if (ctrl.world.netRole === 'client') {
+    ctrl.net.sendAction({ type: 'transmute' });
+    return;
+  }
   ctrl.audio.unlock();
   if (transmuteCommonRelicsInSanctuary(ctrl.world)) {
     ctrl.audio.playRelicPickup(true);

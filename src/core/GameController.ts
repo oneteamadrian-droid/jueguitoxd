@@ -41,7 +41,6 @@ import * as saveActions from './controller/controllerSaveActions';
 import * as worldRegionActions from './controller/controllerWorldRegion';
 import { dispatchDecisionAction, type DecisionActionPayload } from './controller/controllerDecisions';
 import { emitHudNow } from './controller/controllerState';
-import { interactWithStoryRoom } from '../systems/storyRoomSystem';
 import { chooseActiveSquadAlly, type SquadPointChoiceResult } from '../systems/squadRosterSystem';
 import { describeWeaponMemory } from '../systems/weaponMemorySystem';
 import type { SquadAllyId } from '../data/squadAllies';
@@ -217,7 +216,7 @@ export class GameController extends GameControllerBase {
   }
 
   public interactStoryRoom(): void {
-    if (interactWithStoryRoom(this.world)) emitHudNow(this, this.state);
+    actions.interactStoryRoom(this, this.state);
   }
 
   public transmuteCommonRelics(): void {
@@ -346,7 +345,7 @@ export class GameController extends GameControllerBase {
   public getReyesNotebookOpeningPage(): number { return hubActions.getReyesNotebookOpeningPageAction(); }
   public getReyesNotebookPageCount(): number { return hubActions.getReyesNotebookPageCountAction(); }
   public readReyesNotebookPage(index: number): void { hubActions.readReyesNotebookPageAction(this, index); }
-  public correctReyesReport(): boolean { return hubActions.correctReyesReportAction(this); }
+  public correctReyesReport(): boolean { return hubActions.correctReyesReportAction(this, this.state); }
 
   public cycleTrainingDummyMode(mode?: TrainingDummyMode): TrainingDummyMode {
     return hubActions.cycleTrainingDummyModeAction(this, this.state, mode);

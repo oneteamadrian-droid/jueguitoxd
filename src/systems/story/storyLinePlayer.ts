@@ -13,7 +13,7 @@ export interface StoryLine {
 }
 
 export interface StoryVoiceHud {
-  /** Empty for the narrator, and for a guest that only receives the text. */
+  /** Empty for the narrator. */
   readonly name: string;
   readonly color: string;
   readonly text: string;
@@ -73,6 +73,12 @@ export function clearStoryLines(world: World): void {
 /** For systems that put their own line on screen (bosses and their endings): remembers who said it. */
 export function noteStoryVoice(world: World, speaker: string, text: string): void {
   stateOf(world).voice = { speaker, text };
+}
+
+/** Who says what is on screen now, when it is known. */
+export function getStorySpeaker(world: World): string | null {
+  const voice = states.get(world)?.voice;
+  return voice && world.encounter.bossTauntTimer > 0 && voice.text === world.encounter.bossTaunt ? voice.speaker : null;
 }
 
 function show(world: World, st: PlayerState): void {

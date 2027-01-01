@@ -404,7 +404,7 @@ export function purchaseHubSmuggledStash(world: World): { ok: boolean; relic?: S
   else return { ok: false, reason: `Requiere ${cost} AU asegurados.` };
   save.smuggledStashPurchases = (save.smuggledStashPurchases ?? 0) + 1;
   updateCachedWorldSaveV2(save);
-  return { ok: true, relic: grantSmuggledRelic(world, world.getLocalPlayer()) };
+  return { ok: true, relic: grantSmuggledRelic(world, world.player) };
 }
 
 /** T3 Channel Interrupt Payoff: trims -1.5s off [Q]/[C] CD and triggers `mp_cycle` / `parry_riposte`. */
