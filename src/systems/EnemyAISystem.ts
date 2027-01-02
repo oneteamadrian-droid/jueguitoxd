@@ -81,6 +81,7 @@ import { stepOddArchetype } from './enemyAI/oddArchetypesAI';
 import { stepWounded, tickWounds } from './wounds';
 import { stepMachineLure } from './roomMachines';
 import { updateStoryBeats } from './story/storyBeatDriver';
+import { huntDoorGuard } from './endings/lastWatchEnding';
 
 export { triggerEnemyFeint };
 
@@ -241,6 +242,7 @@ export function updateEnemyAISystem(
     if (
       stepCompanionEcho(world, e, dt, ambientOnly, chillMult) ||
       huntTruceSoldier(world, e, player, dt, chillMult) ||
+      huntDoorGuard(world, e, player, dt, chillMult) ||
       stepMudoPunishment(world, e, dt, chillMult) ||
       stepLampCutter(world, e, dt, chillMult) ||
       stepStalker(world, e, dt, chillMult) ||

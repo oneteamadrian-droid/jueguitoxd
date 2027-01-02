@@ -7,6 +7,7 @@ import type { ObstacleRect } from '../../core/types';
 import type { World } from '../../core/World';
 import { REGION_CELL } from '../../core/worldRegion/worldRegionTypes';
 import { getActiveSectorLookup, getRegionCoverHp } from '../../systems/worldRegionCollision';
+import { isDinnerLaid } from '../../systems/endings/endingRunner';
 import type { DynamicLight2D } from '../rendererContract';
 
 export const MAX_SHADOW_OCCLUDERS = 40;
@@ -101,7 +102,8 @@ export function collectRoomShadowOccluders(
     insertOccluderCandidate(outPool, wb.x, wb.y, wb.w, wb.h, originX, originY);
   }
 
-  const active = getActiveSectorLookup(world);
+  // When the dinner is laid again nobody at the table is left in the dark.
+  const active = isDinnerLaid(world) ? null : getActiveSectorLookup(world);
   if (active) {
     const { sector, state } = active;
     const ts = sector.tileSize;

@@ -18,6 +18,7 @@ import type { PointerState } from '../../engine/InputManager';
 import { isCosmeticFeatureEnabled, type AtmosphereRuntimeState } from '../../systems/atmosphereAndCamera';
 import { getActiveSectorLookup, getRegionCoverHp } from '../../systems/worldRegionCollision';
 import { ENEMY_VISIBILITY } from '../../data/combatReadability';
+import { isDinnerLaid } from '../../systems/endings/endingRunner';
 import { getFlashlightPower } from '../../systems/flashlightBeats';
 import { isHiddenInDark } from '../../data/stalkRoom';
 import { cutEnemiesOutOfDarkness } from '../atlas/actorFrameQueue';
@@ -193,6 +194,7 @@ export function drawDramaticLightingPass(
   });
   if (params.lowQuality) effectiveAlpha *= 0.6;
   if (!isHub) effectiveAlpha += Math.max(0, 0.93 - effectiveAlpha) * (1 - getFlashlightPower(world));
+  if (isDinnerLaid(world)) effectiveAlpha *= 0.45;
   if (effectiveAlpha <= 0.01) return;
 
   const lmW = lightmapState.width;

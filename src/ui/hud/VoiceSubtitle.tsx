@@ -12,7 +12,7 @@ export const VoiceSubtitle: React.FC<{ hud: HudSnapshot; mobileLayout: MobileLay
   const hasLine = useScreenText('taunt', Boolean(voice));
   if (!voice || !hasLine) return null;
   return (
-    <div data-testid="boss-taunt" className="fixed pointer-events-none" style={resolveSubtitlePlacement(mobileLayout, hudMode)}>
+    <div data-testid="boss-taunt" className="fixed z-[6] pointer-events-none" style={resolveSubtitlePlacement(mobileLayout, hudMode)}>
       <SubtitleLine name={voice.name} color={voice.color} text={voice.text} />
     </div>
   );

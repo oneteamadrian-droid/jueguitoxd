@@ -29,6 +29,8 @@ import { DEBT_LINES, QUEUE_LINES } from './allianceScenes';
 import { ACT3_SCENES_ALL_TEXTS, ACT3_SCENES_SPOKEN_LINES, SOVEREIGN_BOSS_SPOKEN_LINES } from './act3Scenes';
 import { ACT4_SCENES_ALL_TEXTS, ACT4_SCENES_SPOKEN_LINES, ADA_BOSS_SPOKEN_LINES } from './act4Scenes';
 import { ACT5_SCENES_ALL_TEXTS, ACT5_SCENES_SPOKEN_LINES, VOSS_BOSS_SPOKEN_LINES } from './act5Scenes';
+import { ENDINGS_ALL_TEXTS, ENDINGS_SPOKEN_LINES } from './endings';
+import { EPILOGUE_ALL_TEXTS, EPILOGUE_SPOKEN_LINES } from './epilogue';
 import { CAMPAIGN_ROUTE_TEXTS } from '../core/narrative/campaignRoutes';
 
 type Line = readonly [where: string, text: string];
@@ -59,6 +61,8 @@ const spoken: Line[] = [
   ...ACT4_SCENES_SPOKEN_LINES.map((line, i): Line => [`act4_scenes.${i}`, line]),
   ...ACT5_SCENES_SPOKEN_LINES.map((line, i): Line => [`act5_scenes.${i}`, line]),
   ...CAMPAIGN_ROUTE_TEXTS.map((line, i): Line => [`campaign_routes.${i}`, line]),
+  ...ENDINGS_SPOKEN_LINES.map((line, i): Line => [`endings.${i}`, line]),
+  ...EPILOGUE_SPOKEN_LINES.map((line, i): Line => [`epilogue.${i}`, line]),
   ...bossTaunts,
   ...ANUDADO_CALLOUTS.map((line, i): Line => [`anudado.${i}`, line]),
   ...strings('duelo', DUEL_LINES),
@@ -76,6 +80,8 @@ const allText: Line[] = [
   ...strings('act3_scenes_all', ACT3_SCENES_ALL_TEXTS),
   ...strings('act4_scenes_all', ACT4_SCENES_ALL_TEXTS),
   ...strings('act5_scenes_all', ACT5_SCENES_ALL_TEXTS),
+  ...strings('endings_all', ENDINGS_ALL_TEXTS),
+  ...strings('epilogue_all', EPILOGUE_ALL_TEXTS),
   ...strings('scenes', [MARAS_TABLE_OPENING_SCENE, POST_DEATH_WAKEUP_SCENE, ACT1_ROLL_CALL_SCENE]),
   ...strings('acts', CAMPAIGN_ACTS),
   ...strings('oaths', CAMPAIGN_CROSSROADS),

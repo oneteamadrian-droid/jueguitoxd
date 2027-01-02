@@ -68,7 +68,7 @@ function toneAt(
   osc.stop(endAt);
 }
 
-function filteredToneAt(
+export function filteredToneAt(
   bus: AudioBusContext,
   delaySec: number,
   freqHz: number,
@@ -117,7 +117,7 @@ function filteredToneAt(
   osc.stop(endAt);
 }
 
-function noiseAt(
+export function noiseAt(
   bus: AudioBusContext,
   delaySec: number,
   durationSec: number,

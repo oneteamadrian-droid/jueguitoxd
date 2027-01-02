@@ -3,6 +3,7 @@
  * and the hybrid lighting keeps it too (`hybrid/combatMaskPass.ts`).
  */
 import type { World } from '../../core/World';
+import { drawEndingWords } from './endingsLayer';
 import { isStageFreezing } from '../../core/narrative/sceneDirector';
 import { drawDoorNames, drawRegionNames } from './regionObjectsLayer';
 import { drawLanternReading } from './companionLayer';
@@ -15,4 +16,5 @@ export function drawRoomWords(ctx: CanvasRenderingContext2D, world: World): void
   drawRegionNames(ctx, world);
   drawLanternReading(ctx, world);
   drawStoryLabels(ctx, world);
+  drawEndingWords(ctx, world);
 }

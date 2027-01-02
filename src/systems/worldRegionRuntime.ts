@@ -58,6 +58,8 @@ import {
 import { BASTION_REGION_ID } from './frontStateSystem';
 import { inferSectorGateEdge, type CardinalEdge } from './atmosphereAndCamera';
 import { activateRegionLayout } from './regionVariation';
+import { tickEnding } from './endings/endingRunner';
+import { isEndingOn } from './endings/endingState';
 import { hasRegionMark, openDoorMark } from '../core/worldRegion/regionMarks';
 import { isBrineRunning, tickBrineFlight } from './brineFlight';
 import { enterRoomWithCompanions } from './companions';
@@ -332,6 +334,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   tickRadioVoices(world, dt);
   tickCorrosiveRain(world, dt);
   tickBrineFlight(world, sector, state, dt);
+  tickEnding(world, sector, state, dt);
   tickDescent(world, region, sector, state, dt);
   tickFurnace(world, dt);
   tickFurnaceQueue(world, sector, state, dt);
@@ -362,7 +365,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   let activeGate: SectorGateEntityIR | null = null;
   let activeInsideSlots: number[] = [];
   const fleeing = isFlightOn(world, state, sector);
-  if (alive.length > 0 && (fleeing || !(areRegionDoorsHeld(world) || isBrineRunning(world)))) {
+  if (alive.length > 0 && (fleeing || !(areRegionDoorsHeld(world) || isBrineRunning(world) || isEndingOn(world)))) {
     const entry = fleeing ? findEntryGate(world, sector) : null;
     for (let g = 0; g < sector.gates.length; g++) {
       const gate = sector.gates[g];

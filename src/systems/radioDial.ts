@@ -114,7 +114,7 @@ export interface DialSignal {
 /** Where on the dial each voice is: its spot in this room, or the first door towards it. */
 export function readDialSignals(world: World): readonly DialSignal[] {
   const active = getActiveWorldRegion(world);
-  if (!active || isDescentRadioDead(world)) return [];
+  if (!active || isDescentRadioDead(world) || world.runtime.ending) return [];
   const { region, state } = active;
   const me = world.getLocalPlayer();
   const doors = new Map<string, number>();

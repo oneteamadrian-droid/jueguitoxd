@@ -13,6 +13,7 @@ import { STAGES } from '../../data/stages';
 import { getWorldCampaignContext } from '../../core/rpg/campaignAndContracts';
 import type { PlayerEntity, Vec2 } from '../../core/types';
 import type { World } from '../../core/World';
+import { isEndingHandNeeded } from '../endings/endingRunner';
 import { getSignalHere, planVoiceSpot } from '../radioVoices';
 import { getActiveWorldRegion } from '../worldRegionRuntime';
 import { planRoutePiece, planTrailSpot } from '../roomTrail';
@@ -304,10 +305,11 @@ export function isStoryOwnedNode(world: World, nodeId: string): boolean {
 
 /** While a mark that needs [E] is in reach, [E] is for it: it does not swing the blade or open a node. */
 export function getStoryMarkInReach(world: World, at: Vec2): StoryMarker | null {
+  if (world.runtime.ending) return null;
   return getStoryMarkers(world).find((m) => m.kind !== 'collect' && !m.locked && Math.hypot(at.x - m.x, at.y - m.y) <= STORY_HOLD_REACH) ?? null;
 }
 
-export const isStoryInteractInReach = (world: World, at: Vec2): boolean => getStoryMarkInReach(world, at) !== null;
+export const isStoryInteractInReach = (world: World, at: Vec2): boolean => isEndingHandNeeded(world, at) || getStoryMarkInReach(world, at) !== null;
 
 export function trackStoryInteractInput(world: World, player: PlayerEntity, interactHeld: boolean): boolean {
   const d = drivers.get(world);

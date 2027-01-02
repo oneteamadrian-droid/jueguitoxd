@@ -62,6 +62,7 @@ import {
   RADIO_MUSIC_DUCK_MS,
   type RadioKnockMode,
 } from './audio/sfxRadioComms';
+import { playEndingSfx, type EndingSound } from './audio/sfxEndings';
 import { playDialCue, playRadioSetEnd, RadioStatic, type RadioSetEnd } from './audio/sfxRadioDial';
 import type { DialCue } from '../systems/radioDial';
 import {
@@ -312,6 +313,11 @@ export class AudioEngine extends AudioEngineCore {
   public playBodyWound(wound = 1): void { this.withBus('player', 'body_wound', () => playBodyWoundSfx(this.bus, wound)); }
   public playStatueSet(): void { this.withBus('ambient', 'statue_set', () => playStatueSetSfx(this.bus)); }
   public playStretcherLift(): void { this.withBus('ambient', 'stretcher_lift', () => playStretcherLiftSfx(this.bus)); }
+  public playEnding(sound: EndingSound, worldX?: number, weight = 1): void {
+    const play = (): void => void this.withBus('ambient', `ending_${sound}`, () => playEndingSfx(this.bus, sound, weight));
+    if (worldX === undefined) play();
+    else this.atWorldX(worldX, play);
+  }
   public playDinnerOver(): void { this.withBus('ambient', 'dinner_over', () => playDinnerOverSfx(this.bus)); }
   public playLampLever(worldX: number): void {
     this.atWorldX(worldX, () => this.withBus('ambient', 'lamp_lever', () => playLampLeverSfx(this.bus)));

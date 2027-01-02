@@ -9,6 +9,7 @@ import { startAct3NineMinutes, triggerHundredBodiesBeat } from '../../systems/ac
 import { beginWoundedCare } from '../../systems/woundedSystem';
 import { isWaveringEchoInReach } from '../../systems/echoWavering';
 import { interactWithStoryRoom } from '../../systems/storyRoomSystem';
+import { isEndingHandNeeded } from '../../systems/endings/endingRunner';
 import { getStoryMarkInReach, isStoryOwnedNode, mayAnswerStory } from '../../systems/story/storyBeatDriver';
 import type { StoryMarker } from '../../systems/story/storyBeatTypes';
 import { interactWorldRegionNearby, type WorldRegionInteractResult } from '../../systems/worldRegionRuntime';
@@ -186,7 +187,7 @@ function turnDown(ctrl: GameController, state: ControllerState, mark: StoryMarke
 export function interactAs(ctrl: GameController, state: ControllerState, slot: number): boolean {
   const { world } = ctrl;
   const actor = world.getPlayerBySlot(slot);
-  if (!actor || actor.hp <= 0 || !ctrl.fsm.is('playing') || isWaveringEchoInReach(world, actor)) return false;
+  if (!actor || actor.hp <= 0 || !ctrl.fsm.is('playing') || isWaveringEchoInReach(world, actor) || isEndingHandNeeded(world, actor)) return false;
   const mark = getStoryMarkInReach(world, actor);
   if (mark) {
     if (!mayAnswerStory(world, mark, slot)) asPlayer(ctrl, state, slot, () => turnDown(ctrl, state, mark, actor.name));

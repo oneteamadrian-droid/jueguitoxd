@@ -23,6 +23,7 @@ import { lerp } from '../layers/drawUtils';
 import { isVisitorAbroad } from '../../core/hub/hubVisitor';
 import { appendVisitorYSortItem, drawAmarraFall, withVisitor } from './amarraFallLayer';
 import {
+  AMARRA_PROP_ANCHORS,
   deriveAmarraVisualPropsFromMemory,
   drawAmarraLivingProps,
   type AmarraVisualProps,
@@ -42,6 +43,7 @@ import {
 import { paintHub } from '../regionArt/hubGround';
 import { TROPHY } from '../figures/props/amarraProps';
 import { MAST } from '../figures/props/hubProps';
+import { MEMENTO_TABLE } from '../figures/props/mementoProps';
 import { drawRegionProp } from '../layers/regionPropDraw';
 import { clearHubRegionDeferredCaches } from './hubAndRegionDeferredOverhaul';
 import { drawDarkStreets, drawForgeWhisper, hubLightsFor } from './hubFurnaceLight';
@@ -50,6 +52,8 @@ import { drawReyesNotebook25D } from './reyesNotebook25D';
 let cachedHubKey = '';
 let cachedHubCanvas: HTMLCanvasElement | null = null;
 
+/** What is on the table is small: it has to be told apart from the door of the locker. */
+const MEMENTO_SCALE = 1.4;
 export function clearCityHubBakeCache(): void {
   cachedHubKey = '';
   cachedHubCanvas = null;
@@ -279,6 +283,24 @@ export function buildCityHubYSortQueue(
       },
     });
   });
+
+  const seen = getNarrativeMemory().endingsSeen ?? [];
+  if (seen.length > 0) {
+    const at = AMARRA_PROP_ANCHORS.mementos;
+    queue.push({
+      footY: at.y,
+      subLayer: SORT_SUBLAYER.solid,
+      stableId: 397,
+      draw: (ctx) => {
+        drawAnchoredShadow(ctx, at.x, at.y, 62, 11, 0, 0.6);
+        ctx.save();
+        ctx.translate(at.x, at.y);
+        ctx.scale(MEMENTO_SCALE, MEMENTO_SCALE);
+        drawRegionProp(ctx, MEMENTO_TABLE, { seen }, seen.join(), 0, 0);
+        ctx.restore();
+      },
+    });
+  }
 
   const squad = world.players.length > 1;
   world.players.forEach((p) => {

@@ -34,9 +34,19 @@ import { stepMedkitChannel } from './medkitSystem';
 import { consumeEmpoweredRound, tickActiveReload, triggerActiveReloadPress } from './activeReload';
 import { tickPlayerAmmo } from './ammo';
 import { ACT1_LAMP_AMBER_HEX, MUZZLE_WARM_WHITE_HEX } from '../data/visualPalette';
+import { trackEndingInput } from './endings/endingRunner';
+import { isEndingUnarmed } from './endings/endingState';
 import { trackStoryInteractInput } from './story/storyBeatDriver';
 
 export { executeActiveAbility, executeClassActiveSkill, executeMeleeSlash };
+
+function dropAttackInput(input: PlayerInputSource): void {
+  input.consumeFlickBuffer();
+  input.consumeAbilityBuffer();
+  input.consumeClassSkillBuffer?.();
+  input.consumeMeleeBuffer();
+  input.consumeReloadBuffer?.();
+}
 
 const lentWarnings = new WeakMap<PlayerEntity, number>();
 /** Once every couple of seconds: whoever has your weapon is over there. */
@@ -76,7 +86,14 @@ export function updateWeaponSystem(
   }
 
   const snap = input.getSnapshot();
+  const inEnding = trackEndingInput(world, player, Boolean(snap.interactHeld));
+  if (isEndingUnarmed(world)) {
+    // Nobody shoots at the table.
+    dropAttackInput(input);
+    return;
+  }
   const interactReserved =
+    inEnding ||
     trackRecognizeInput(world, player, Boolean(snap.interactHeld)) ||
     trackCentinelaReliefInput(world, player, Boolean(snap.interactHeld)) ||
     trackOlmedoRecognizeInput(world, player, Boolean(snap.interactHeld)) ||

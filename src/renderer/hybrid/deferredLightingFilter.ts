@@ -19,6 +19,7 @@ import {
   emitCombatBurstLights,
   resolveSynergySurge,
 } from '../layers/combatDynamicLights';
+import { isDinnerLaid } from '../../systems/endings/endingRunner';
 import { isStageFreezing } from '../../core/narrative/sceneDirector';
 import { getFlashlightPower } from '../../systems/flashlightBeats';
 import { HERO_CONE_RANGE_PX } from '../layers/dramaticLightingLayer';
@@ -63,12 +64,14 @@ export interface DeferredAmbientLiftParams {
   readonly localPlayerHp: number;
   readonly isHub?: boolean;
   readonly corruptionClarityTimer?: number;
+  readonly dinnerLaid?: boolean;
 }
 
 /** Computes ambient visibility lift — raises cleanly at `<= 2 HP`, clarity buff, and in Hub. */
 export function computeDeferredAmbientLift(params: DeferredAmbientLiftParams): number {
   let lift = params.mood === 'bright_atrium' ? 0.34 : params.mood === 'balanced' ? 0.24 : 0.16;
   if (params.isHub) lift += 0.36;
+  if (params.dinnerLaid) lift += 0.22;
   if (params.localPlayerHp > 0 && params.localPlayerHp <= 2) lift += 0.18;
   if ((params.corruptionClarityTimer ?? 0) > 0) lift += 0.14;
   return lift < 0.08 ? 0.08 : lift > 0.82 ? 0.82 : lift;
@@ -336,6 +339,7 @@ export function createDeferredLightingFilter(initialNormalSource?: TextureSource
         localPlayerHp: me.hp,
         isHub: input.isHub,
         corruptionClarityTimer: input.corruptionClarityTimer,
+        dinnerLaid: isDinnerLaid(input.world),
       });
       uniforms.uniforms.uSpecularStrength = BIOME_SPECULAR_STRENGTH[biomeId] ?? 0.7;
       uniforms.uniforms.uSynergySurge = resolveSynergySurge(input.world, input.world.localSlot, me.hp);

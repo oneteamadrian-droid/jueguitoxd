@@ -55,6 +55,7 @@ export interface AmarraVisualProps {
 
 export const AMARRA_PROP_ANCHORS = {
   infirmary: { x: 1126, y: 196 },
+  mementos: { x: 1122, y: 322 },
   brunStation: { x: 420, y: 185 },
   bellTower: { x: 548, y: 74 },
   reyesNotebook: { x: 512, y: 298 },

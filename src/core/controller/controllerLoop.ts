@@ -20,6 +20,8 @@ import { stepAct1GateStandoff } from '../../systems/gateSceneSystem';
 import { shouldOpenSquadBreachDecision } from '../../systems/squadAllySystem';
 import { settleSquadAllyBandage } from '../../systems/squadAllyWounds';
 import { syncCorpseAudioFrame } from '../narrative/corpseCues';
+import { syncEndingAudioFrame } from '../narrative/endingCues';
+import { getEndingCamera } from '../../systems/endings/endingRunner';
 import { syncLampAudioFrame } from '../narrative/lampCues';
 import { syncStalkAudioFrame } from '../narrative/stalkCues';
 import { stepShownStage } from '../narrative/sceneDirector';
@@ -265,6 +267,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
   const { width: viewW, height: viewH } = ctrl.renderer.getViewportMetrics();
   ctrl.renderer.setLocalHitstopState?.(ctrl.loop.localHitstopTime, ctrl.loop.hitstopTargetId);
 
+  syncEndingAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   stepShownStage(ctrl.world, realDt);
   syncStageAudioFrame(ctrl.world, ctrl.audio, (cue) => playStageMusic(ctrl, cue));
   syncCorpseAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
@@ -365,16 +368,18 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
     const doorLean = phase === 'playing' ? stepBastionDoorListen(ctrl, realDt) : { x: 0, y: 0 };
     const sceneCam = getActiveSceneCameraFrame(ctrl.world, camTarget.x, camTarget.y, ctrl.camera.zoom);
     setStageStill(atmo.reduceMotion);
+    const ending = getEndingCamera(ctrl.world, ctrl.camera.computeTargetZoom(viewW, viewH, true));
     const stage = phase === 'playing' ? getStageCamera(ctrl.world) : null;
-    const eye = stage ?? sceneCam;
+    const eye = ending ?? stage ?? sceneCam;
     const camTargetX = eye
       ? camTarget.x + (eye.targetX - camTarget.x) * eye.weight
       : camTarget.x + doorLean.x;
     const camTargetY = eye
       ? camTarget.y + (eye.targetY - camTarget.y) * eye.weight
       : camTarget.y + doorLean.y;
-    if (sceneCam && sceneCam.weight > 0) {
-      const targetZoom = ctrl.camera.zoom + (sceneCam.zoom - ctrl.camera.zoom) * Math.min(1, realDt * 4);
+    const lens = ending ?? sceneCam;
+    if (lens && lens.weight > 0) {
+      const targetZoom = ctrl.camera.zoom + (lens.zoom - ctrl.camera.zoom) * Math.min(1, realDt * 4);
       ctrl.camera.setZoom(targetZoom);
     }
     const camOut = ctrl.camera.updateCinematic({

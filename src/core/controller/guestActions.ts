@@ -49,6 +49,8 @@ export const GUEST_RULES: Readonly<Record<DecisionActionPayload['kind'], GuestRu
   resolve_squad_breach: 'answer',
   buy_smuggled_stash: 'stash',
   skip_scene: 'scene',
+  turn_plate: 'scene',
+  say_name: 'answer',
   set_hub_attunement: 'map',
   crucible_toggle_mutator: 'map',
   crucible_set_seed: 'map',

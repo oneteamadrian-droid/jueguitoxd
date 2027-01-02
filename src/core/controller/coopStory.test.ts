@@ -179,6 +179,6 @@ test('Whatever offers two answers is for Tres, and who is an exception is writte
   const many = beats.filter((b) => b.knock || (b.choices?.length ?? 0) > 1);
   assert.deepEqual([...new Set(many.filter((b) => answererOf(b) === 'anyone').map((b) => kind(b.id)))].sort(), ['cal:mesa', 'furnace_queue', 'rastro:3', 'voz', 'voz:nombre']);
   const one = beats.filter((b) => !b.knock && b.choices?.length === 1);
-  assert.deepEqual([...new Set(one.filter((b) => answererOf(b) !== 'anyone').map((b) => kind(b.id)))].sort(), ['interlude:onward', 'return_home', 'valve_bypass']);
+  assert.deepEqual([...new Set(one.filter((b) => answererOf(b) !== 'anyone').map((b) => kind(b.id)))].sort(), ['ending_door', 'ending_let_stay', 'ending_read', 'ending_sit', 'ending_stay', 'ending_stop', 'interlude:onward', 'return_home', 'valve_bypass']);
   assert.deepEqual([...new Set(one.filter((b) => answererOf(b) === 'anyone').map((b) => kind(b.id)))].sort(), ['deposito_tower', 'descent_bell', 'descent_brake', 'ishune', 'winch']);
 });

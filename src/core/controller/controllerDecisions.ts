@@ -72,6 +72,7 @@ import { dispatchAsGuest } from './guestActions';
 import { radioOnSquadDecision } from './controllerRadioComms';
 import { checkpointCalmRoom } from './controllerSaveActions';
 import { skipCurrentScene, startControllerScene } from './controllerScenes';
+import { chooseWallName, skipPlate } from '../../systems/endings/endingRunner';
 import { blurActiveElement, emitHudNow, notify, type ControllerState } from './controllerState';
 
 export type CrucibleDecisionAction =
@@ -108,6 +109,8 @@ export type DecisionActionPayload =
   | { kind: 'reset_onboarding' }
   | { kind: 'resolve_squad_breach'; choice: 'preserve' | 'sacrifice' | 'batteries' }
   | { kind: 'skip_scene' }
+  | { kind: 'turn_plate' }
+  | { kind: 'say_name'; name: string }
   | CrucibleDecisionAction;
 
 export function handleCrucibleDecisionAction(
@@ -374,6 +377,8 @@ export function dispatchDecisionAction(
     emitHudNow(ctrl, state);
     return { ok: true };
   }
+  if (action.kind === 'turn_plate') return { ok: skipPlate(ctrl.world) };
+  if (action.kind === 'say_name') return { ok: chooseWallName(ctrl.world, action.name) };
   if (action.kind === 'skip_scene') {
     return { ok: skipCurrentScene(ctrl) };
   }

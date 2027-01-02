@@ -21,6 +21,7 @@ import { injectDescentLights } from './descentLayer';
 import { injectLineLights } from './lineSoldierLayer';
 import { getPyreSpot } from './interludeLayer';
 import { paintRoom } from '../regionArt/yardBake';
+import { injectEndingLights } from './endingsLayer';
 import { drawOrder9Plaque } from './order9PlaqueLayer';
 import { drawRoomMachineFloor, injectRoomMachineLights } from './roomMachineLayer';
 import { drawRegionThresholds } from './regionObjectsLayer';
@@ -68,6 +69,7 @@ export function injectWorldRegionLightsPooled(
     writeLight(pool, pyre.x, pyre.y - 40, (burning ? 640 : 220) * (1 + Math.sin(pulseClock * 7.7) * 0.03), PROP_GLOW_HEX.flame, burning ? 0.24 : 0.16, 60, 'brazier');
   }
   injectRoomMachineLights(world, pool, writeLight);
+  injectEndingLights(world, pool, pulseClock, writeLight);
   injectDescentLights(world, ctx.sector, pulseClock, pool, writeLight);
   injectLineLights(world, pulseClock, pool, writeLight);
   const lights = ctx.sector.lights;

@@ -43,6 +43,7 @@ import { interruptSquadCover } from '../../systems/squadAllyWounds';
 import { tryOpenSecretWallAt } from './balanceScaling';
 import { finalizeEnemyDeath } from './worldEnemyDeath';
 import { writeBestScore } from './worldPersistence';
+import { keepStanding } from '../../systems/endings/lastWatchEnding';
 
 export function damageHazard(world: World, hazard: HazardEntity, amount: number): boolean {
   if (hazard.detonated) return false;
@@ -350,10 +351,14 @@ export function damageEnemy(
   return { killed: false, isReflexCrit, finalDamage, reactionMs };
 }
 
-export function damagePlayer(world: World, amount: number, sourceLabel: string): boolean {
+export function damagePlayer(world: World, incoming: number, sourceLabel: string): boolean {
   if (world.player.invulnTimer > 0 || world.player.dashTimer > 0 || world.player.hp <= 0) {
     return false;
   }
+
+  // In an ending nobody dies by accident.
+  const amount = keepStanding(world, incoming);
+  if (amount <= 0) return false;
 
   // Anti-cheap-death guard: at most 1 heavy (2-HP) hit may resolve on the same player per 0.40s window
   const isHeavyIncoming = amount >= 2;

@@ -34,6 +34,8 @@ import { getNarrativeMemory, updateNarrativeMemory } from '../save/worldSaveStor
 import type { NetFxEvent } from '../types';
 import { bindSceneEvents, isBlockingSceneActive } from './controllerScenes';
 import { emitNotice, type ControllerState } from './controllerState';
+import { ENDING_ROOM_ID } from '../../data/endings';
+import { onEndingKnock } from '../../systems/endings/endingRunner';
 
 function resolveRadioComm(commId: string): RadioCommDef | undefined {
   const comm = RADIO_COMMS_MAP[commId] ?? SCENE_RADIO_COMMS_MAP[commId];
@@ -65,7 +67,8 @@ function transmit(
   echoName?: EchoNameId,
   posesAs: RadioSpeakerId | null = null,
 ): void {
-  if (ctrl.world.netRole === 'client') return;
+  // In the last room nobody congratulates anybody.
+  if (ctrl.world.netRole === 'client' || ctrl.world.runtime.worldRegion?.activeSectorId === ENDING_ROOM_ID) return;
   // The cable does not reach the bottom of the shaft.
   if (trigger !== 'hub_return_death' && isDescentSilent(ctrl.world)) return;
   // Between acts there is nobody at the other end either.
@@ -269,6 +272,12 @@ export function presentRadioComm(ctrl: GameController, state: ControllerState, c
  */
 export function answerRadioComm(ctrl: GameController, state: ControllerState): boolean {
   if (handleSceneKnock(ctrl.world)) return true;
+  const inEnding = onEndingKnock(ctrl.world);
+  if (inEnding !== 'none') {
+    // With the net gone there is nobody at the other side, not even noise.
+    if (inEnding === 'heard') ctrl.audio.playRadioKnock('live');
+    return true;
+  }
   if (onCentinelaTwoTapReply(ctrl.world)) {
     ctrl.audio.playRadioKnock('live');
     return true;
